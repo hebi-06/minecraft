@@ -520,7 +520,7 @@ final class GiantslayerSkills {
             Vec3 g = EarthFx.ground(lv, sp.position());
             // 2026-11-28 CI 46149108920 영상: 돌창 · 바위가 먼 영상 카메라에서 작은 돌로만 보였음 → 갈라진 줄 양옆으로 큰 돌창 (가까운 쪽부터 차례로) · 큰 바위
             int q = 0;
-            for (double s = 1.5; s <= len; s += 1.4, q++) {
+            for (double s = 2.9; s <= len; s += 1.4, q++) { // 2.9칸부터 (CI 46152183509 1인칭: 1.5칸의 돌창이 화면 옆을 크게 덮었음)
                 double side = (q % 2 == 0 ? 1 : -1) * width * (0.22 + 0.08 * (q % 3));
                 Vec3 at = EarthFx.ground(lv, V.add(V.add(g, f0, s), V.rightOf(f0), side));
                 double size = (1.0 + 0.18 * big) * (0.8 + 0.4 * Math.sin(s * 1.3) * Math.sin(s * 1.3));
