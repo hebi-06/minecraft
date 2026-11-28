@@ -150,7 +150,7 @@ public final class BossKit {
     /** 싸움에 들어간 것으로 보는 플레이어: 필드 + BOSS.combatMargin 칸 (울타리 · 성문 자리까지) 안, 싸울 수 있는 상태 */
     public static List<ServerPlayer> fighters(Bosses.Unit enc) {
         List<ServerPlayer> out = new ArrayList<>();
-        for (ServerPlayer p : Arena.playersIn(enc.a, BOSS.num("combatMargin"))) if (okTarget(p)) out.add(p);
+        for (ServerPlayer p : Arena.playersIn(enc.a, BOSS.num("combatMargin"))) if (okTarget(p) && BossFields.allowed(enc.enc, p)) out.add(p);
         return out;
     }
 

@@ -365,6 +365,7 @@ public final class ArenaBuild {
     public static void checkAltarBlocks() {
         if (Arena.server() == null) return;
         for (Arena.Altar a : new ArrayList<>(Arena.altars())) {
+            if (a.field) continue; // 보스 필드는 제단 블록이 없음
             ServerLevel level = Arena.levelOf(a);
             if (level == null) continue;
             BlockPos pos = a.pos();

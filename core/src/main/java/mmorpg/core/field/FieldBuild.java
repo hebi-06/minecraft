@@ -34,8 +34,20 @@ public final class FieldBuild {
     /** 섬 맵에 짓는 것 모두: 조각 · 자리표 (NPC · 이동 지점 · 허수아비) */
     public record Built(List<Piece> pieces, List<Blueprint.Mark> marks) {}
 
-    /** 섬 맵의 조각 모두 (다리 · 마을) */
+    /** 지형마다 한 번만 짓기 (꾸밈 자리를 고르느라 칸을 많이 봄 — 조각 · 자리표 · 벼락 · 승강기가 같은 답을 씀) */
+    private static final java.util.Map<FieldTerrain, Built> CACHE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** 섬 맵에 짓는 것 모두 (다리 · 마을 · 거점 · 헬의 영역 · 섬 꾸밈) */
     public static Built build(FieldTerrain t) {
+        Built b = CACHE.get(t);
+        if (b == null) {
+            b = make(t);
+            CACHE.put(t, b);
+        }
+        return b;
+    }
+
+    private static Built make(FieldTerrain t) {
         List<Piece> out = new ArrayList<>();
         List<Blueprint.Mark> marks = new ArrayList<>();
         for (FieldTerrain.Span s : t.spans()) out.add(new Bridge(s, t.plan().sea));
@@ -48,6 +60,8 @@ public final class FieldBuild {
             marks.addAll(r.marks());
         }
         FieldCamps.build(t, out, marks);
+        FieldHel.build(t, out, marks);
+        FieldDecor.build(t, out, marks);
         return new Built(List.copyOf(out), List.copyOf(marks));
     }
 

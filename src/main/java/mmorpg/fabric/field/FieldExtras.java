@@ -8,7 +8,6 @@ import mmorpg.core.Obj;
 import mmorpg.core.field.FieldPlan;
 import mmorpg.core.field.FieldTerrain;
 import mmorpg.fabric.Mmorpg;
-import mmorpg.fabric.boss.AltarBlocks;
 import mmorpg.fabric.boss.Arena;
 import mmorpg.fabric.boss.ArenaBlocks;
 import mmorpg.fabric.boss.ArenaThemes;
@@ -180,7 +179,7 @@ public final class FieldExtras {
 
     // ------------------------------------------------------------------ 보스 신전
 
-    /** 보스 신전: ArenaThemes 작업 (x 줄마다 z 구간 채우기 · 한 칸) 을 x 로 묶어 둠, 제단 블록도 */
+    /** 보스 신전 (싸움 원): ArenaThemes 작업 (x 줄마다 z 구간 채우기 · 한 칸) 을 x 로 묶어 둠 — 제단 블록은 없음 (보스 필드) */
     static final class Temple implements StatePiece {
         final String key;
         final BlockPos altar;
@@ -230,7 +229,7 @@ public final class FieldExtras {
                     }
                 }
             }
-            if (x == altar.getX() && z == altar.getZ()) level.setBlock(pos.set(altar), AltarBlocks.block(key).defaultBlockState(), Block.UPDATE_CLIENTS);
+            // 2026-11-28 보스 필드: 제단 블록을 놓지 않음 (사용자 "보스 이제 재단을 안만들고 필드형태로" — 싸움 원에 들어가면 도전 창, BossFields)
         }
     }
 }

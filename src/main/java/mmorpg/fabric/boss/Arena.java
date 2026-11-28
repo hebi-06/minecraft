@@ -46,6 +46,8 @@ public final class Arena {
         public final int z;
         public boolean built;
         public long cooldownUntil;
+        /** 보스 필드 (2026-11-28 — 섬 맵 신전): 제단 블록 없음, 싸움 원에 들어가면 도전 창 · 결계 (BossFields) */
+        public boolean field;
 
         public Altar(String key, String dim, int x, int y, int z, boolean built, long cooldownUntil) {
             this.key = key;
@@ -113,8 +115,10 @@ public final class Arena {
                     if (raw != null && !raw.isEmpty() && Json.parse(raw) instanceof List<?> list) {
                         for (Object o : list) {
                             if (!(o instanceof java.util.Map<?, ?> m) || !(m.get("key") instanceof String key) || BOSSES.objOrNull(key) == null) continue;
-                            cache.add(new Altar(key, String.valueOf(m.get("dim")), num(m.get("x")), num(m.get("y")), num(m.get("z")),
-                                    Boolean.TRUE.equals(m.get("built")), m.get("cooldownUntil") instanceof Number n ? n.longValue() : 0L));
+                            Altar a = new Altar(key, String.valueOf(m.get("dim")), num(m.get("x")), num(m.get("y")), num(m.get("z")),
+                                    Boolean.TRUE.equals(m.get("built")), m.get("cooldownUntil") instanceof Number n ? n.longValue() : 0L);
+                            a.field = Boolean.TRUE.equals(m.get("field"));
+                            cache.add(a);
                         }
                     }
                 } catch (RuntimeException e) {
@@ -141,6 +145,7 @@ public final class Arena {
             m.put("z", a.z);
             m.put("built", a.built);
             m.put("cooldownUntil", a.cooldownUntil);
+            if (a.field) m.put("field", true);
             out.add(m);
         }
         Props.setWorld(server, KEY, Json.stringify(out));

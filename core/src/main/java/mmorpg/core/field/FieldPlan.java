@@ -42,14 +42,20 @@ public final class FieldPlan {
         }
     }
 
-    /** 자리: kind = town · tree · camp · zone · boss. 사냥터는 mob, 보스는 boss, 거점은 지역 NPC 번호 npc (없으면 0) */
-    public record Site(String id, String kind, String island, double x, double z, double r, String mob, String boss, int npc, String name) {}
+    /**
+     * 자리: kind = town · tree · camp · zone · boss · landmark · decor. 사냥터는 mob, 보스는 boss, 거점은 지역 NPC 번호 npc (없으면 0).
+     * build = 꾸밈 자리 (decor) 에 지을 것 (FieldDecor — 오두막 · 옛 마을 터 · 초소 · 선돌 고리 …), 보스 자리 r = 보스 필드 (영역) 반지름
+     */
+    public record Site(String id, String kind, String island, double x, double z, double r, String mob, String boss, int npc, String name, String build) {}
 
     /** 다리: 두 섬의 가운데를 잇는 줄 위 (해안에서 해안까지) */
     public record Bridge(String from, String to) {}
 
-    /** 강 (바다 높이 물길) · 용암 강 (lava): 점들을 잇는 굽은 줄, 너비 = 가운데에서 물가까지 */
-    public record River(String id, String island, boolean lava, double width, List<double[]> points) {}
+    /**
+     * 강 (바다 높이 물길) · 용암 강 (lava): 점들을 잇는 굽은 줄, 너비 = 가운데에서 물가까지. bank = 물가에서 둑 위까지 (없으면 −1 → 높이에 따라 넓게 —
+     * 작으면 골짜기가 깎아지른 협곡), bridge = 길이 강을 건너는 곳마다 다리 (둑 위 두 끝을 같은 높이로 고름 — FieldTerrain.crossings)
+     */
+    public record River(String id, String island, boolean lava, double width, List<double[]> points, double bank, boolean bridge) {}
 
     /** 호수: 둘레 땅보다 낮은 둥근 웅덩이 (물 높이 = 둘레 땅 − 1) */
     public record Lake(String id, String island, double x, double z, double r) {}
@@ -113,7 +119,7 @@ public final class FieldPlan {
         List<Site> ss = new ArrayList<>();
         for (Obj s : o.objsOrNull("sites")) {
             Site site = new Site(s.str("id"), s.str("kind"), s.str("island"), s.num("x"), s.num("z"), s.numOr("r", 0), s.strOrNull("mob"), s.strOrNull("boss"),
-                    (int) s.numOr("npc", 0), s.strOrNull("name"));
+                    (int) s.numOr("npc", 0), s.strOrNull("name"), s.strOrNull("build"));
             if (!byId.containsKey(site.island())) throw new IllegalStateException("field.json: site " + site.id() + " on unknown island " + site.island());
             ss.add(site);
         }
@@ -128,7 +134,7 @@ public final class FieldPlan {
                     pts.add(new double[] {((Number) xy.get(0)).doubleValue(), ((Number) xy.get(1)).doubleValue()});
                 }
                 if (pts.size() < 2) throw new IllegalStateException("field.json: river " + r.str("id") + " needs two points");
-                rs.add(new River(r.str("id"), r.str("island"), r.truthy("lava"), r.numOr("width", 6), List.copyOf(pts)));
+                rs.add(new River(r.str("id"), r.str("island"), r.truthy("lava"), r.numOr("width", 6), List.copyOf(pts), r.numOr("bank", -1), r.truthy("bridge")));
             }
         }
         rivers = List.copyOf(rs);

@@ -44,7 +44,8 @@ import org.slf4j.LoggerFactory;
  * 2026-11-07 섬 맵 사진첩 (화면 시험): 새 세계를 "월드 유형 = 섬 맵 (mmorpg:field)" 으로 만들어 찍음.
  * only=field: 섬마다 땅 모양 (fd_*) + 확인 (생성기 · 세계 경계 · 시작 자리 · 실제 청크 = 계획 · 다리 없음 · 분수 · 제단 · 사냥터 · 메인 NPC · 이동 지점 돌).
  * 2026-11-28 다리 없이 섬을 멀리 옮김 (사진 자리도 섬과 같은 만큼) · 새 섬 셋 (눈꽃성 · 불 나라 · 균열 곶) · 도착 광장 (fc_12 ~ 14).
- * only=fieldb: 마을 (광장 · 분수 · 여신상 · 성당 · 마탑 · 길드 · 장터 · 무기소 — fb_*), only=fieldc: 거점 · 작은 마을 · 신전 · 세계수 (fc_*).
+ * only=fieldb: 마을 (광장 · 분수 · 여신상 · 성당 · 마탑 · 길드 · 장터 · 무기소 — fb_*), only=fieldc: 거점 · 작은 마을 · 신전 · 세계수 (fc_*),
+ * only=fieldr: 공허 섬 시안 (헬의 영역 · 섬 꾸밈 — fr_*, 세계 확인도).
  * 사진마다 걸린 시간 · 서버 틱 · 스레드가 머문 곳을 기록. 사진 → ci-logs 의 shots/.
  */
 @SuppressWarnings("UnstableApiUsage")
@@ -128,6 +129,21 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             new Shot("fc_22_weightless", 2740, 120, 2500, 2790, 125, 2450),
             new Shot("fc_23_scale_deck", 2602, 169, 2604, 2540, 150, 2600));
 
+    /**
+     * only=fieldr: 2026-11-28 공허 섬 시안 (사용자 "한 섬 시안 먼저") — 헬의 영역 (엘류드니르 정면 · 위에서 · 헬그린드 · 걀라르 다리 · 흐베르겔미르 폭포) ·
+     * 섬 꾸밈 (옛 마을 터 · 공허 버섯나무 · 수정 버섯 숲 · 감시 초소)
+     */
+    private static final List<Shot> SHOTS_R = List.of(
+            new Shot("fr_01_hel_hall", 0, 90, -5566, 0, 100, -5630),
+            new Shot("fr_02_hel_aerial", 75, 145, -5470, 0, 88, -5590),
+            new Shot("fr_03_helgrind", 0, 89, -5470, 0, 93, -5515),
+            new Shot("fr_04_gjallar", 48, 96, -5402, 9, 80, -5432),
+            new Shot("fr_05_hvergelmir", -80, 98, -5418, -128, 90, -5442),
+            new Shot("fr_06_ruins", -183, 93, -5083, -210, 81, -5110),
+            new Shot("fr_07_great_fungus", -20, 95, -4880, -78, 102, -4935),
+            new Shot("fr_08_grove", -250, 96, -4930, -285, 90, -4958),
+            new Shot("fr_09_outpost", 100, 93, -5012, 75, 82, -5040));
+
     /** 보이는 거리 (청크) — 12 는 CI 의 소프트웨어 그리기에서 사진마다 45초 안에 다 못 그림 (CI 42356359483) */
     private static final int VIEW = 8;
     /** 사진마다 청크를 기다리는 최대 틱 (다 그렸다는 신호는 CI 에서 끝내 오지 않음 — 45초면 사진은 다 차 있음, CI 42364178888) */
@@ -138,7 +154,8 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         boolean a = RpgProdSmoke.only("field");
         boolean b2 = RpgProdSmoke.only("fieldb");
         boolean c3 = RpgProdSmoke.only("fieldc");
-        if (RpgProdSmoke.active() || !a && !b2 && !c3) return;
+        boolean r4 = RpgProdSmoke.only("fieldr");
+        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4) return;
         ctx.getInput().resizeWindow(1280, 720);
         try (TestSingleplayerContext world = ctx.worldBuilder()
                 .setUseConsistentSettings(false)
@@ -149,7 +166,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 .create()) {
             TestServerContext server = world.getServer();
             world.getConnection().waitForChunksRender();
-            if (a) server.runOnServer(s -> checkWorld(s));
+            if (a || r4) server.runOnServer(s -> checkWorld(s));
             // 26.3 의 놀이 규칙 이름 (doDaylightCycle → advance_time, doWeatherCycle → advance_weather — 옛 이름은 "Incorrect argument" 로 무시돼 밤이 됨)
             server.runCommand("gamerule advance_time false");
             server.runCommand("gamerule advance_weather false");
@@ -172,6 +189,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 if (a) for (Shot s : SHOTS) shot(ctx, server, world, s, sampler);
                 if (b2) for (Shot s : SHOTS_B) shot(ctx, server, world, s, sampler);
                 if (c3) for (Shot s : SHOTS_C) shot(ctx, server, world, s, sampler);
+                if (r4) for (Shot s : SHOTS_R) shot(ctx, server, world, s, sampler);
             } finally {
                 sampler.stop();
             }
@@ -230,7 +248,11 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             Arena.Altar found = Arena.altarAt(NpcData.dimId(level), a.pos());
             if (found != null && found.built) built++;
             level.getChunk(a.pos().getX() >> 4, a.pos().getZ() >> 4);
-            if (a.key().equals("scarecrow_king")) check(level.getBlockState(a.pos()).getBlock() == AltarBlocks.block(a.key()), "altar block of " + a.key());
+            // 2026-11-28 보스 필드: 제단 블록 없음 · 목록의 제단은 field (싸움 원에 들어가면 도전 창)
+            if (a.key().equals("scarecrow_king") || a.key().equals("hel")) {
+                check(found != null && found.field, "field altar of " + a.key());
+                check(level.getBlockState(a.pos()).getBlock() != AltarBlocks.block(a.key()), "no altar block at " + a.key());
+            }
         }
         check(built == FieldExtras.altars().size() && built == plan.sites("boss").size(), "temples registered as built " + built + "/" + plan.sites("boss").size());
         check(HuntZones.zoneList().size() >= plan.sites("zone").size(), "hunt zones " + HuntZones.zoneList().size() + "/" + plan.sites("zone").size());
@@ -263,7 +285,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
     /** (x, z) 칸을 짓는 것 (마을 바닥 · 다리 말고 설계 조각) 이 덮는지 */
     static boolean covered(int x, int z) {
         for (FieldBuild.Piece p : FieldPieces.pieces()) {
-            if (!(p instanceof Blueprint.Ops)) continue;
+            if (p instanceof FieldBuild.Bridge) continue; // 2026-11-28 꾸밈 (숲 바닥 · 눈) 도 땅을 바꿈 — 다리만 빼고 모두
             if (x >= p.minX() && x <= p.maxX() && z >= p.minZ() && z <= p.maxZ()) return true;
         }
         return false;

@@ -34,6 +34,16 @@ public final class BuildPreview {
         if (i >= 0) n = n.substring(0, i);
         if (n.equals("air")) return null;
         String[][] map = {
+            {"pale_oak_leaves", "150,160,150"}, {"pale_hanging_moss", "170,176,170"}, {"pale_moss", "160,168,160"}, {"pale_oak", "222,214,212"},
+            {"soul_lantern", "120,230,240"}, {"soul_campfire", "90,210,230"}, {"soul_fire", "80,220,240"}, {"soul_wall_torch", "120,230,240"},
+            {"soul_soil", "84,64,52"}, {"soul_sand", "92,72,58"}, {"bone_block", "226,222,200"}, {"skull", "200,200,190"},
+            {"basalt", "80,80,86"}, {"gilded_blackstone", "120,90,40"}, {"raw_gold", "220,160,60"}, {"black_wool", "28,28,32"},
+            {"tuff", "108,110,102"}, {"cobbled_deepslate", "78,78,82"}, {"polished_deepslate", "72,72,76"}, {"cracked_deepslate", "64,64,68"},
+            {"blue_ice", "116,168,252"}, {"packed_ice", "140,180,240"}, {"snow", "248,250,252"}, {"ice", "150,190,250"},
+            {"light_blue_stained_glass", "120,180,230"}, {"cyan_stained_glass", "60,150,160"}, {"iron_bars", "110,110,110"},
+            {"polished_diorite", "200,200,200"}, {"diorite", "200,200,200"}, {"sculk", "20,40,50"}, {"crying_obsidian", "60,20,110"},
+            {"obsidian", "20,14,30"}, {"amethyst", "150,100,210"}, {"warped_wart", "20,150,140"}, {"warped", "40,110,110"}, {"shroomlight", "240,160,80"},
+            {"nylium", "40,120,110"}, {"rooted_dirt", "130,96,70"}, {"moss", "90,120,50"}, {"candle", "240,240,220"},
             {"red_concrete", "182,36,32"}, {"black_concrete", "20,20,24"}, {"polished_blackstone", "48,42,50"}, {"blackstone", "48,42,50"},
             {"oxidized", "80,160,140"}, {"weathered", "105,150,110"}, {"copper", "190,110,80"}, {"lightning_rod", "200,120,80"},
             {"gravel", "135,128,124"}, {"mossy", "100,120,90"}, {"stone_brick", "122,122,122"}, {"chiseled_stone", "118,118,118"}, {"andesite", "140,140,138"},
@@ -71,6 +81,16 @@ public final class BuildPreview {
             case PATH -> "dirt_path";
             case DIRT -> "dirt";
             case CALCITE -> "calcite";
+            case BONE -> "bone_block";
+            case SOUL -> "soul_soil";
+            case BASALT -> "basalt";
+            case SCULK -> "sculk";
+            case OBSIDIAN -> "obsidian";
+            case VOID -> "cobbled_deepslate";
+            case VOID_DARK -> "tuff";
+            case DEEPSLATE -> "polished_deepslate";
+            case BLACKSTONE -> "blackstone";
+            case SNOW -> "snow";
             default -> "stone";
         };
     }

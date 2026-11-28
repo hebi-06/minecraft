@@ -1,0 +1,782 @@
+package mmorpg.core.field;
+
+import java.util.ArrayList;
+import java.util.List;
+import mmorpg.core.Obj;
+import mmorpg.core.Rules;
+
+/**
+ * 헬의 영역 (2026-11-28 사용자: "보스 이제 재단을 안만들고 필드형태로 … 필드형태는 해당 보스의 특성에 맞게 예시로 헬이면 헬의 지역 같이 생기고 신전이 있는
+ * 느낌으로"): 공허 섬 북쪽. 남 → 북으로 걀라르 다리 (굘 강 협곡 위 · 금빛 둥근 지붕 — 북유럽 신화의 모습) → 헬그린드 (헬의 문 · 무너진 성벽) → 망자의 길과
+ * 무덤 들 → 싸움 원 (게임 쪽 ArenaThemes helheim — 안에 들어가면 도전 창) → 엘류드니르 (헬의 궁전: 서쪽 절반은 산 사람의 빛 · 동쪽 절반은 죽은 빛 —
+ * 반은 산 사람 반은 시체인 헬의 두 얼굴).
+ * <p>
+ * 흐베르겔미르 (굘 강의 샘): 강 서쪽 끝 위에 뜬 바위의 샘에서 협곡으로 쏟아지는 폭포. 영역 둘레: 마른 창백한 나무 · 거인의 갈비뼈 · 영혼 불 · 눈.
+ * 좌표: 보스 자리 S (dx, dz — 남쪽 +), 높이는 자리 땅 g (dy 0 = 땅 칸).
+ */
+public final class FieldHel {
+    private FieldHel() {}
+
+    // 궁전 (원 북쪽): 앞벽 · 뒷벽 · 반폭 · 벽 꼭대기
+    static final int HZ0 = -36;
+    static final int HZ1 = -68;
+    static final int HX = 19;
+    static final int WALL = 16;
+    static final int FLOOR = 3;
+
+    static final String PALE = "minecraft:calcite";
+    static final String DARK = "minecraft:deepslate_bricks|minecraft:deepslate_bricks|minecraft:cracked_deepslate_bricks";
+    static final String PALE_ROOF = "minecraft:pale_oak_stairs";
+    static final String DARK_ROOF = "minecraft:deepslate_tile_stairs";
+    static final String SOUL_LANTERN = "minecraft:soul_lantern[hanging=false]";
+    static final String SOUL_HANG = "minecraft:soul_lantern[hanging=true]";
+    static final String CHAIN = "minecraft:iron_chain[axis=y]";
+    static final String SKULL = "minecraft:skeleton_skull[rotation=0]";
+
+    /** 헬의 영역 모두 (보스 자리 b_hel 이 없으면 아무것도) */
+    public static void build(FieldTerrain t, List<FieldBuild.Piece> pieces, List<Blueprint.Mark> marks) {
+        FieldPlan.Site s = t.plan().site("b_hel");
+        if (s == null) return;
+        int sx = (int) Math.floor(s.x());
+        int sz = (int) Math.floor(s.z());
+        int g = FieldCamps.plotY(t, s.id(), t.plan().sea + 3);
+        Obj ar = Rules.get().obj("BOSSES").obj("hel").obj("arena");
+        int R = (int) ar.numOr("radius", 24);
+        List<Blueprint> bps = new ArrayList<>();
+        // 눈 (궁전 쪽 · 원 밖 — 건물보다 먼저: 건물이 덮음)
+        pieces.add(new Snow(sx, sz, g, R + 4, (int) Math.round(s.r()) - 4));
+        Blueprint main = new Blueprint(sx, g, sz, "south");
+        hall(main);
+        braziers(main);
+        avenue(main, R);
+        gate(main);
+        bps.add(main);
+        graves(bps, sx, g, sz, R);
+        // 마른 나무 · 갈비뼈 (영역 둘레 — 제 땅 높이)
+        deadTrees(t, bps, sx, sz, R, (int) Math.round(s.r()));
+        Blueprint ribs = new Blueprint(sx - 52, ground(t, sx - 52, sz + 8), sz + 8, "south");
+        ribcage(ribs);
+        bps.add(ribs);
+        // 걀라르 다리 · 흐베르겔미르
+        for (FieldTerrain.Crossing c : t.crossings()) {
+            if (!c.river().equals("gjoll")) continue;
+            int cx = (int) c.x();
+            int cz = (int) c.z();
+            int[] gnd = new int[2 * c.half() + 1];
+            for (int k = -c.half(); k <= c.half(); k++) gnd[k + c.half()] = ground(t, c.alongZ() ? cx : cx + k, c.alongZ() ? cz + k : cz) - c.deck();
+            double w = 5;
+            for (FieldPlan.River r : t.plan().rivers) if (r.id().equals(c.river())) w = r.width();
+            Blueprint br = new Blueprint(cx, c.deck(), cz, c.alongZ() ? "south" : "west");
+            gjallar(br, c.half(), (int) Math.ceil(w), gnd);
+            bps.add(br);
+        }
+        for (FieldPlan.River r : t.plan().rivers) {
+            if (!r.id().equals("gjoll")) continue;
+            double[] p0 = r.points().get(0);
+            double[] p1 = r.points().get(1);
+            spring(bps, marks, t, p0, p1);
+        }
+        for (Blueprint b : bps) {
+            pieces.add(b.piece("hel"));
+            marks.addAll(b.marks());
+        }
+    }
+
+    /** 칸 (x, z) 의 땅 높이 */
+    static int ground(FieldTerrain t, int x, int z) {
+        return t.sample(x, z, new FieldTerrain.Column()).ground;
+    }
+
+    // ------------------------------------------------------------------ 엘류드니르 (헬의 궁전)
+
+    /** 서쪽 (dx < 0) = 산 사람의 빛, 동쪽 = 죽은 빛, 가운데 줄 = 뼈 */
+    static String half(int dx, String pale, String dark) {
+        return dx < 0 ? pale : dx > 0 ? dark : "minecraft:bone_block[axis=y]";
+    }
+
+    static void hall(Blueprint b) {
+        // 터 비우기 (원 북쪽 담장 너머 ~ 뒤뜰)
+        b.air(-26, 1, -27, 26, 44, -76);
+        // 기단 세 단 (앞은 계단 — 원 북문에서 바로 오름)
+        String base = "minecraft:polished_deepslate|minecraft:deepslate_tiles|minecraft:polished_deepslate";
+        for (int k = 1; k <= FLOOR; k++) {
+            int w = 25 - k;
+            int front = -28 - k;
+            b.fill(-w, 0, front, w, k, -74 + k, base);
+            for (int x = -w; x <= w; x++) b.set(x, k, front, "minecraft:polished_deepslate_stairs[facing=north,half=bottom]");
+            for (int z = front + 1; z >= -74 + k; z--) {
+                b.set(-w, k, z, "minecraft:polished_deepslate_stairs[facing=east,half=bottom]");
+                b.set(w, k, z, "minecraft:polished_deepslate_stairs[facing=west,half=bottom]");
+            }
+            for (int x = -w; x <= w; x++) b.set(x, k, -74 + k, "minecraft:polished_deepslate_stairs[facing=south,half=bottom]");
+        }
+        // 계단 가운데 길 (뼈 · 흑암 띠)
+        for (int k = 1; k <= FLOOR; k++) {
+            b.set(-3, k, -28 - k, "minecraft:polished_blackstone_brick_stairs[facing=north,half=bottom]");
+            b.set(3, k, -28 - k, "minecraft:polished_blackstone_brick_stairs[facing=north,half=bottom]");
+        }
+        b.fill(-2, 0, -26, 2, 0, -28, "minecraft:polished_blackstone_bricks");
+        // 바닥: 서쪽 방해석 · 동쪽 심층암 (바둑판), 가운데 길 흑암 벽돌 (4칸마다 무늬)
+        for (int x = -HX + 1; x <= HX - 1; x++) {
+            for (int z = HZ0 - 1; z >= HZ1 + 1; z--) {
+                boolean odd = ((x + z) & 1) != 0;
+                String f = x < 0 ? (odd ? "minecraft:calcite" : "minecraft:polished_diorite") : (odd ? "minecraft:polished_deepslate" : "minecraft:deepslate_tiles");
+                if (Math.abs(x) <= 2) f = z % 4 == 0 ? "minecraft:chiseled_polished_blackstone" : "minecraft:polished_blackstone_bricks";
+                b.set(x, FLOOR, z, f);
+            }
+        }
+        // 벽 (서쪽 방해석 + 뼈 기둥 · 동쪽 심층암 벽돌 + 타일 기둥)
+        int top = WALL;
+        b.fill(-HX, FLOOR + 1, HZ0, -HX, top, HZ1, PALE);
+        b.fill(HX, FLOOR + 1, HZ0, HX, top, HZ1, DARK);
+        for (int x = -HX; x <= HX; x++) {
+            b.fill(x, FLOOR + 1, HZ0, x, top, HZ0, half(x, PALE, DARK));
+            b.fill(x, FLOOR + 1, HZ1, x, top, HZ1, half(x, PALE, DARK));
+        }
+        for (int z = HZ0; z >= HZ1; z -= 4) {
+            b.fill(-HX, FLOOR + 1, z, -HX, top, z, "minecraft:bone_block[axis=y]");
+            b.fill(HX, FLOOR + 1, z, HX, top, z, "minecraft:deepslate_tiles");
+            // 버팀벽 (바깥 한 칸 · 위가 비스듬) + 꼭대기 영혼 랜턴
+            b.fill(-HX - 1, FLOOR + 1, z, -HX - 1, top - 3, z, "minecraft:bone_block[axis=y]");
+            b.set(-HX - 1, top - 2, z, "minecraft:polished_diorite_stairs[facing=east,half=bottom]");
+            b.fill(HX + 1, FLOOR + 1, z, HX + 1, top - 3, z, "minecraft:deepslate_tiles");
+            b.set(HX + 1, top - 2, z, "minecraft:deepslate_tile_stairs[facing=west,half=bottom]");
+            if (z != HZ0 && z != HZ1) {
+                b.set(-HX - 2, FLOOR + 7, z, "minecraft:soul_wall_torch[facing=west]");
+                b.set(HX + 2, FLOOR + 7, z, "minecraft:soul_wall_torch[facing=east]");
+            }
+        }
+        // 옆 창 (기둥 사이 가운데 · 높고 좁은 차가운 빛)
+        for (int z = HZ0 - 2; z > HZ1; z -= 4) {
+            b.fill(-HX, FLOOR + 5, z, -HX, FLOOR + 10, z, "minecraft:light_blue_stained_glass");
+            b.fill(HX, FLOOR + 5, z, HX, FLOOR + 10, z, "minecraft:cyan_stained_glass");
+            b.set(-HX, FLOOR + 11, z, "minecraft:polished_diorite_stairs[facing=east,half=top]");
+            b.set(HX, FLOOR + 11, z, "minecraft:deepslate_tile_stairs[facing=west,half=top]");
+        }
+        // 정문 (가운데 아치 — 원에서 헬의 옥좌가 보임)
+        b.air(-4, FLOOR + 1, HZ0, 4, FLOOR + 8, HZ0);
+        b.air(-3, FLOOR + 9, HZ0, 3, FLOOR + 9, HZ0);
+        b.air(-2, FLOOR + 10, HZ0, 2, FLOOR + 10, HZ0);
+        b.set(-4, FLOOR + 9, HZ0, "minecraft:polished_blackstone_brick_stairs[facing=west,half=top]");
+        b.set(4, FLOOR + 9, HZ0, "minecraft:polished_blackstone_brick_stairs[facing=east,half=top]");
+        b.set(-3, FLOOR + 10, HZ0, "minecraft:polished_blackstone_brick_stairs[facing=west,half=top]");
+        b.set(3, FLOOR + 10, HZ0, "minecraft:polished_blackstone_brick_stairs[facing=east,half=top]");
+        for (int y = FLOOR + 1; y <= FLOOR + 10; y++) {
+            b.set(-5, y, HZ0 + 1, "minecraft:polished_blackstone_bricks");
+            b.set(5, y, HZ0 + 1, "minecraft:polished_blackstone_bricks");
+        }
+        b.fill(-5, FLOOR + 11, HZ0 + 1, 5, FLOOR + 11, HZ0 + 1, "minecraft:polished_blackstone_bricks");
+        b.set(0, FLOOR + 11, HZ0 + 1, "minecraft:chiseled_polished_blackstone");
+        b.set(-1, FLOOR + 11, HZ0 + 1, "minecraft:gilded_blackstone");
+        b.set(1, FLOOR + 11, HZ0 + 1, "minecraft:gilded_blackstone");
+        b.set(0, FLOOR + 12, HZ0 + 1, "minecraft:wither_skeleton_skull[rotation=0]");
+        b.set(-5, FLOOR + 11, HZ0 + 2, SOUL_LANTERN);
+        b.set(5, FLOOR + 11, HZ0 + 2, SOUL_LANTERN);
+        // 앞면: 기둥띠 (서쪽 뼈 · 동쪽 타일 — 한 칸 나옴) · 처마 높이 띠
+        for (int x : new int[] {-17, -12, 12, 17}) b.fill(x, FLOOR + 1, HZ0 + 1, x, top, HZ0 + 1, x < 0 ? "minecraft:bone_block[axis=y]" : "minecraft:deepslate_tiles");
+        b.fill(-HX - 1, top + 1, HZ0 + 1, HX + 1, top + 1, HZ0 + 1, "minecraft:polished_blackstone_bricks");
+        // 현관: 기둥 넷 (서쪽 뼈 · 동쪽 흑암) · 들보 · 작은 박공 (서쪽 창백한 참나무 · 동쪽 타일)
+        int pz0 = HZ0 + 1;
+        int pz1 = HZ0 + 4;
+        b.fill(-9, FLOOR, pz1, 9, FLOOR, pz0, "minecraft:polished_blackstone_bricks");
+        for (int x : new int[] {-9, -6, 6, 9}) {
+            String col = x < 0 ? "minecraft:bone_block[axis=y]" : "minecraft:polished_blackstone";
+            b.fill(x, FLOOR + 1, pz1, x, FLOOR + 7, pz1, col);
+            b.set(x, FLOOR + 1, pz1, x < 0 ? "minecraft:chiseled_tuff" : "minecraft:chiseled_polished_blackstone");
+            b.set(x, FLOOR + 7, pz1, x < 0 ? "minecraft:chiseled_tuff" : "minecraft:chiseled_polished_blackstone");
+        }
+        b.fill(-10, FLOOR + 8, pz1, 10, FLOOR + 8, pz0, "minecraft:polished_blackstone_bricks");
+        b.set(0, FLOOR + 8, pz1, "minecraft:gilded_blackstone");
+        for (int k = 0; k <= 8; k++) {
+            int y = FLOOR + 9 + k;
+            int wx = -11 + k;
+            for (int z = pz1 + 1; z >= pz0; z--) {
+                b.set(wx, y, z, PALE_ROOF + "[facing=east,half=bottom]");
+                b.set(-wx, y, z, DARK_ROOF + "[facing=west,half=bottom]");
+            }
+            for (int x = -(9 - k); x <= 9 - k; x++) b.set(x, y, pz1, half(x, PALE, DARK));
+        }
+        b.fill(0, FLOOR + 18, pz1 + 1, 0, FLOOR + 18, pz0, "minecraft:polished_blackstone_bricks");
+        b.set(0, FLOOR + 13, pz1 + 1, "minecraft:skeleton_wall_skull[facing=south]");
+        b.set(-2, FLOOR + 11, pz1 + 1, "minecraft:soul_wall_torch[facing=south]");
+        b.set(2, FLOOR + 11, pz1 + 1, "minecraft:soul_wall_torch[facing=south]");
+        for (int x : new int[] {-4, 4}) {
+            b.set(x, FLOOR + 7, pz0 + 1, CHAIN);
+            b.set(x, FLOOR + 6, pz0 + 1, SOUL_HANG);
+        }
+        // 지붕: 처마 (벽 바로 위) 에서 1:1 로 용마루까지 — 서쪽 창백한 참나무 · 동쪽 심층암 타일, 박공 (앞뒤 세모 벽)
+        int eave = top + 1;
+        int RW = HX + 1;
+        for (int k = 0; k < RW; k++) {
+            int y = eave + k;
+            int wx = -RW + k;
+            for (int z = HZ0 + 1; z >= HZ1 - 1; z--) {
+                b.set(wx, y, z, PALE_ROOF + "[facing=east,half=bottom]");
+                b.set(-wx, y, z, DARK_ROOF + "[facing=west,half=bottom]");
+            }
+            int span = HX - k - 1;
+            for (int x = -span; x <= span; x++) {
+                b.set(x, y, HZ0, half(x, PALE, DARK));
+                b.set(x, y, HZ1, half(x, PALE, DARK));
+            }
+            // 처마 밑 (지붕 밑면이 보이는 곳) — 반 블록 받침
+            if (k == 0) {
+                for (int z = HZ0 + 1; z >= HZ1 - 1; z--) {
+                    b.set(wx, y - 1, z, "minecraft:pale_oak_slab[type=top]");
+                    b.set(-wx, y - 1, z, "minecraft:deepslate_tile_slab[type=top]");
+                }
+            }
+        }
+        int ridge = eave + RW;
+        b.fill(0, ridge, HZ0 + 1, 0, ridge, HZ1 - 1, "minecraft:polished_blackstone_bricks");
+        b.fill(0, ridge - 1, HZ0, 0, ridge - 1, HZ1, "minecraft:bone_block[axis=z]");
+        // 박공 뿔 (서로 엇걸린 두 널 — 서쪽 뼈 · 동쪽 흑암) 앞뒤
+        for (int zz : new int[] {HZ0 + 1, HZ1 - 1}) {
+            for (int i = 0; i <= 6; i++) {
+                b.set(-2 + i, ridge - 2 + i, zz, "minecraft:bone_block[axis=y]");
+                b.set(2 - i, ridge - 2 + i, zz, "minecraft:polished_blackstone");
+            }
+            b.set(4, ridge + 5, zz, SKULL);
+            b.set(-4, ridge + 5, zz, "minecraft:wither_skeleton_skull[rotation=0]");
+        }
+        // 박공의 둥근 창 (앞: 차가운 빛)
+        int wc = eave + 7;
+        for (int x = -4; x <= 4; x++) {
+            for (int y = -4; y <= 4; y++) {
+                double r = Math.hypot(x, y);
+                if (r <= 3.6) b.set(x, wc + y, HZ0, x == 0 || y == 0 ? "minecraft:polished_blackstone" : "minecraft:light_blue_stained_glass");
+                else if (r <= 4.6) b.set(x, wc + y, HZ0, "minecraft:polished_blackstone_bricks");
+            }
+        }
+        b.set(0, wc, HZ0, "minecraft:gilded_blackstone");
+        // 안: 기둥 두 줄 (서쪽 뼈 · 동쪽 흑암) · 들보 · 매단 영혼 랜턴
+        for (int z = HZ0 - 4; z >= HZ1 + 6; z -= 5) {
+            b.fill(-9, FLOOR + 1, z, -9, top, z, "minecraft:bone_block[axis=y]");
+            b.fill(9, FLOOR + 1, z, 9, top, z, "minecraft:polished_blackstone");
+            b.set(-9, FLOOR + 1, z, "minecraft:chiseled_tuff");
+            b.set(9, FLOOR + 1, z, "minecraft:chiseled_polished_blackstone");
+            b.fill(-HX, top + 1, z, HX, top + 1, z, "minecraft:dark_oak_log[axis=x]");
+            for (int x : new int[] {-5, 5, -14, 14}) {
+                b.set(x, top, z, CHAIN);
+                b.set(x, top - 1, z, SOUL_HANG);
+            }
+        }
+        // 옥좌 단 · 헬의 옥좌 (등받이 서쪽 방해석 · 동쪽 흑암) · 영혼 화로
+        int dz0 = HZ1 + 10;
+        for (int k = 1; k <= 3; k++) {
+            int w = 9 - k * 2;
+            int fz = dz0 + 2 - k * 2;
+            b.fill(-w, FLOOR + k, fz, w, FLOOR + k, HZ1 + 1, "minecraft:polished_blackstone_bricks");
+            for (int x = -w; x <= w; x++) b.set(x, FLOOR + k, fz, "minecraft:polished_blackstone_brick_stairs[facing=north,half=bottom]");
+        }
+        int ty = FLOOR + 4;
+        int tz = HZ1 + 3;
+        b.set(0, ty, tz, "minecraft:polished_blackstone_stairs[facing=north,half=bottom]");
+        b.set(-1, ty, tz, "minecraft:calcite");
+        b.set(1, ty, tz, "minecraft:polished_blackstone");
+        b.set(-1, ty + 1, tz, "minecraft:polished_diorite_slab[type=bottom]");
+        b.set(1, ty + 1, tz, "minecraft:polished_blackstone_slab[type=bottom]");
+        b.fill(-1, ty, tz - 1, -1, ty + 6, tz - 1, "minecraft:calcite");
+        b.fill(1, ty, tz - 1, 1, ty + 6, tz - 1, "minecraft:polished_blackstone");
+        b.fill(0, ty, tz - 1, 0, ty + 7, tz - 1, "minecraft:bone_block[axis=y]");
+        b.set(-1, ty + 7, tz - 1, "minecraft:skeleton_skull[rotation=0]");
+        b.set(1, ty + 7, tz - 1, "minecraft:wither_skeleton_skull[rotation=0]");
+        b.set(0, ty + 8, tz - 1, "minecraft:gold_block");
+        for (int x : new int[] {-5, 5}) {
+            b.set(x, ty - 1, tz - 1, "minecraft:polished_blackstone_bricks");
+            b.set(x, ty, tz - 1, "minecraft:soul_campfire[lit=true,signal_fire=false,facing=south]");
+        }
+        // 뒤 벽 안쪽 깃발 대신: 두 얼굴 띠 (서쪽 흰 · 동쪽 검은 양털)
+        b.fill(-8, FLOOR + 6, HZ1 + 1, -2, FLOOR + 12, HZ1 + 1, "minecraft:white_wool");
+        b.fill(2, FLOOR + 6, HZ1 + 1, 8, FLOOR + 12, HZ1 + 1, "minecraft:black_wool");
+    }
+
+    /** 기단 앞 영혼 불 기둥 둘 · 원 북문에서 오르는 길의 등 */
+    static void braziers(Blueprint b) {
+        for (int x : new int[] {-14, 14}) {
+            b.fill(x - 1, 1, -27, x + 1, 1, -25, "minecraft:polished_blackstone_bricks");
+            b.fill(x, 2, -26, x, 9, -26, "minecraft:polished_basalt[axis=y]");
+            b.set(x, 2, -26, "minecraft:chiseled_polished_blackstone");
+            b.fill(x - 1, 10, -27, x + 1, 10, -25, "minecraft:polished_blackstone_slab[type=bottom]");
+            b.set(x, 10, -26, "minecraft:soul_campfire[lit=true,signal_fire=false,facing=south]");
+            for (int[] d : new int[][] {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) b.set(x + d[0], 9, -26 + d[1], "minecraft:soul_lantern[hanging=true]");
+            b.set(x, 6, -25, "minecraft:skeleton_wall_skull[facing=south]");
+        }
+    }
+
+    // ------------------------------------------------------------------ 망자의 길 · 헬그린드
+
+    /** 원 남문에서 헬의 문까지 (폭 5 · 6칸마다 뼈 기둥과 등이 번갈아) */
+    static void avenue(Blueprint b, int R) {
+        int z0 = R + 2;
+        int z1 = 64;
+        b.air(-3, 1, z0, 3, 4, z1);
+        b.fill(-2, 0, z0, 2, 0, z1, "minecraft:polished_deepslate|minecraft:deepslate_tiles|minecraft:cracked_deepslate_tiles|minecraft:deepslate_tiles");
+        b.fill(-3, 0, z0, -3, 0, z1, "minecraft:polished_blackstone_bricks");
+        b.fill(3, 0, z0, 3, 0, z1, "minecraft:polished_blackstone_bricks");
+        int i = 0;
+        for (int z = z0 + 3; z <= z1 - 2; z += 6, i++) {
+            for (int x : new int[] {-4, 4}) {
+                if (i % 2 == 0) {
+                    b.fill(x, 1, z, x, 4, z, "minecraft:bone_block[axis=y]");
+                    b.set(x, 5, z, SKULL);
+                } else {
+                    b.fill(x, 1, z, x, 2, z, "minecraft:polished_blackstone_wall");
+                    b.set(x, 3, z, SOUL_LANTERN);
+                }
+            }
+        }
+    }
+
+    /** 헬그린드: 탑 둘 · 아치 · 반쯤 내린 창살 · 양쪽으로 무너져 가는 성벽 */
+    static void gate(Blueprint b) {
+        int z0 = 66;
+        int z1 = 72;
+        String wall = "minecraft:deepslate_bricks|minecraft:cracked_deepslate_bricks|minecraft:deepslate_tiles|minecraft:deepslate_bricks";
+        for (int side : new int[] {-1, 1}) {
+            int xa = side < 0 ? -11 : 5;
+            int xb = side < 0 ? -5 : 11;
+            b.fill(xa, 0, z0, xb, 20, z1, wall);
+            b.air(xa + 1, 1, z0 + 1, xb - 1, 19, z1 - 1);
+            b.fill(xa + 1, 0, z0 + 1, xb - 1, 0, z1 - 1, "minecraft:polished_deepslate");
+            // 모서리 기둥 · 띠
+            for (int[] c : new int[][] {{xa, z0}, {xb, z0}, {xa, z1}, {xb, z1}}) b.fill(c[0], 0, c[1], c[0], 21, c[1], "minecraft:polished_blackstone_bricks");
+            b.fill(xa, 12, z0, xb, 12, z1, "minecraft:polished_blackstone_bricks");
+            b.walls(xa, 12, z0, xb, 12, z1, "minecraft:polished_blackstone_bricks");
+            b.air(xa + 1, 12, z0 + 1, xb - 1, 12, z1 - 1);
+            // 총안 (꼭대기 들쭉날쭉)
+            for (int x = xa; x <= xb; x += 2) {
+                b.set(x, 21, z0, "minecraft:deepslate_brick_wall");
+                b.set(x, 21, z1, "minecraft:deepslate_brick_wall");
+            }
+            for (int z = z0; z <= z1; z += 2) {
+                b.set(xa, 21, z, "minecraft:deepslate_brick_wall");
+                b.set(xb, 21, z, "minecraft:deepslate_brick_wall");
+            }
+            // 좁은 창 · 해골
+            int mx = (xa + xb) / 2;
+            b.fill(mx, 14, z1, mx, 17, z1, "minecraft:cyan_stained_glass");
+            b.fill(mx, 14, z0, mx, 17, z0, "minecraft:cyan_stained_glass");
+            b.set(mx, 8, z1 + 1, "minecraft:wither_skeleton_wall_skull[facing=south]");
+            b.set(mx, 10, z1 + 1, "minecraft:soul_wall_torch[facing=south]");
+            b.set(mx, 10, z0 - 1, "minecraft:soul_wall_torch[facing=north]");
+        }
+        // 아치 (가운데 문 — 폭 7)
+        b.fill(-4, 9, z0 + 1, 4, 15, z1 - 1, wall);
+        b.air(-3, 1, z0, 3, 8, z1);
+        for (int z = z0; z <= z1; z++) {
+            b.set(-3, 8, z, "minecraft:polished_blackstone_brick_stairs[facing=west,half=top]");
+            b.set(3, 8, z, "minecraft:polished_blackstone_brick_stairs[facing=east,half=top]");
+        }
+        b.fill(-3, 6, z0 + 3, 3, 8, z0 + 3, "minecraft:iron_bars");
+        b.fill(-4, 16, z0 + 1, 4, 16, z1 - 1, "minecraft:polished_blackstone_brick_slab[type=bottom]");
+        b.set(0, 13, z1, "minecraft:chiseled_polished_blackstone");
+        b.set(0, 12, z1, "minecraft:gilded_blackstone");
+        b.set(0, 13, z0, "minecraft:chiseled_polished_blackstone");
+        b.set(-1, 14, z1, "minecraft:bone_block[axis=x]");
+        b.set(1, 14, z1, "minecraft:bone_block[axis=x]");
+        b.set(0, 14, z1, "minecraft:bone_block[axis=y]");
+        b.set(0, 15, z1 + 1, SKULL);
+        b.fill(-3, 0, z0, 3, 0, z1, "minecraft:polished_blackstone_bricks");
+        // 성벽 날개 (탑에서 양쪽으로 — 멀수록 낮고 무너짐 · 무너진 돌)
+        for (int side : new int[] {-1, 1}) {
+            for (int k = 0; k <= 34; k++) {
+                int x = side * (12 + k);
+                double n = FieldNoise.hash(x, 7, 91);
+                int h = (int) Math.round(11 - k * 0.24 - n * 4);
+                if (k > 8 && FieldNoise.hash(x, 3, 92) < 0.16) h = Math.min(h, 1 + (int) (n * 2)); // 무너진 틈
+                if (h < 1) continue;
+                b.fill(x, 0, 68, x, h, 70, wall);
+                b.set(x, h + 1, 68, "minecraft:deepslate_brick_wall");
+                b.set(x, h + 1, 70, "minecraft:deepslate_brick_wall");
+                if (k % 7 == 3 && h > 5) b.set(x, h + 1, 69, k % 14 == 3 ? SKULL : SOUL_LANTERN);
+                // 무너진 돌 (성벽 밖)
+                if (FieldNoise.hash(x, 5, 93) < 0.3) b.set(x, 1, 72 + (int) (FieldNoise.hash(x, 6, 94) * 3), "minecraft:cobbled_deepslate|minecraft:deepslate_brick_slab[type=bottom]");
+                if (FieldNoise.hash(x, 8, 95) < 0.25) b.set(x, 1, 66 - (int) (FieldNoise.hash(x, 9, 96) * 3), "minecraft:cobbled_deepslate_slab[type=bottom]");
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ 무덤 들
+
+    /** 망자의 길 양쪽 무덤 (줄마다 조금씩 어긋남 · 비석 셋 가지 · 무덤 앞 흙 · 켠 양초 · 영혼 불) */
+    static void graves(List<Blueprint> bps, int sx, int g, int sz, int R) {
+        Blueprint b = new Blueprint(sx, g, sz, "south");
+        for (int row = 0, z = R + 8; z <= 62; z += 4, row++) {
+            for (int side : new int[] {-1, 1}) {
+                for (int k = 0; k < 14; k++) {
+                    int x = side * (8 + k * 3 + (row % 2));
+                    if (Math.hypot(x, z) > 72) continue;
+                    double h = FieldNoise.hash(sx + x, sz + z, 61);
+                    if (h < 0.28) continue;
+                    int kind = (int) (FieldNoise.hash(sx + x, sz + z, 62) * 5);
+                    switch (kind) {
+                        case 0 -> {
+                            b.set(x, 1, z, "minecraft:cobbled_deepslate_wall");
+                            b.set(x, 2, z, "minecraft:deepslate_tile_slab[type=bottom]");
+                        }
+                        case 1 -> {
+                            b.set(x, 1, z, "minecraft:deepslate_brick_wall");
+                            b.set(x, 2, z, "minecraft:deepslate_brick_wall");
+                            b.set(x - 1, 2, z, "minecraft:deepslate_brick_wall");
+                            b.set(x + 1, 2, z, "minecraft:deepslate_brick_wall");
+                            b.set(x, 3, z, "minecraft:deepslate_brick_wall");
+                        }
+                        case 2 -> b.set(x, 1, z, "minecraft:polished_blackstone_wall");
+                        case 3 -> {
+                            b.set(x, 1, z, "minecraft:mossy_stone_brick_wall");
+                            b.set(x, 2, z, "minecraft:mossy_stone_brick_slab[type=bottom]");
+                        }
+                        default -> b.set(x, 1, z, "minecraft:cobbled_deepslate_stairs[facing=south,half=bottom]");
+                    }
+                    // 무덤 흙 (비석 남쪽 두 칸)
+                    b.set(x, 0, z + 1, h > 0.8 ? "minecraft:soul_soil" : "minecraft:coarse_dirt");
+                    b.set(x, 0, z + 2, h > 0.8 ? "minecraft:soul_soil" : "minecraft:rooted_dirt");
+                    double c = FieldNoise.hash(sx + x, sz + z, 63);
+                    if (c < 0.16) b.set(x, 1, z + 1, "minecraft:white_candle[candles=" + (1 + (int) (c * 18)) + ",lit=true]");
+                    else if (c > 0.93 && h > 0.8) b.set(x, 1, z + 2, "minecraft:soul_fire");
+                    else if (c > 0.86) b.set(x, 1, z + 2, "minecraft:skeleton_skull[rotation=" + (int) (c * 97 % 16) + "]");
+                }
+            }
+        }
+        bps.add(b);
+    }
+
+    // ------------------------------------------------------------------ 마른 나무 · 갈비뼈
+
+    /** 영역 둘레의 마른 창백한 나무 (원 · 궁전 · 길 · 무덤 · 문을 피해 — 제 땅 높이) */
+    static void deadTrees(FieldTerrain t, List<Blueprint> bps, int sx, int sz, int R, int field) {
+        FieldTerrain.Column c = new FieldTerrain.Column();
+        int made = 0;
+        for (int i = 0; i < 220 && made < 34; i++) {
+            double a = FieldNoise.hash(i, 11, 71) * Math.PI * 2;
+            double r = R + 14 + FieldNoise.hash(i, 12, 72) * (field + 40 - R - 14);
+            int x = sx + (int) Math.round(Math.cos(a) * r);
+            int z = sz + (int) Math.round(Math.sin(a) * r);
+            int dx = x - sx;
+            int dz = z - sz;
+            if (dz < -22 && dz > -80 && Math.abs(dx) < 30) continue; // 궁전
+            if (Math.abs(dx) < 12 && dz > 0) continue; // 길 · 문
+            if (dz > R + 4 && dz < 64 && Math.abs(dx) < 50) continue; // 무덤 들 (따로 몇 그루)
+            if (dz > 62 && dz < 76 && Math.abs(dx) < 50) continue; // 성벽
+            if (Math.abs(dx + 52) < 12 && Math.abs(dz - 8) < 12) continue; // 갈비뼈
+            t.sample(x, z, c);
+            if (!c.land() || c.hasWater() || (c.flags & (FieldTerrain.ROAD | FieldTerrain.RIVER | FieldTerrain.LANDING)) != 0 || c.coast < 10) continue;
+            Blueprint b = new Blueprint(x, c.ground, z, "south");
+            paleTree(b, 7 + (int) (FieldNoise.hash(i, 13, 73) * 6), i);
+            bps.add(b);
+            made++;
+        }
+        // 무덤 들 사이 몇 그루
+        for (int[] p : new int[][] {{-30, 40}, {26, 52}, {-44, 58}, {41, 34}}) {
+            Blueprint b = new Blueprint(sx + p[0], ground(t, sx + p[0], sz + p[1]), sz + p[1], "south");
+            paleTree(b, 8 + Math.abs(p[0]) % 4, p[0] * 7 + p[1]);
+            bps.add(b);
+        }
+    }
+
+    /** 마른 창백한 나무: 줄기 (창백한 참나무) · 갈래 가지 셋 ~ 넷 · 늘어진 창백한 이끼 · 드문 잎 */
+    static void paleTree(Blueprint b, int h, int seed) {
+        String log = "minecraft:pale_oak_log[axis=y]";
+        b.fill(0, 0, 0, 0, h, 0, log);
+        b.set(0, 0, 0, "minecraft:pale_moss_block");
+        b.set(1, 1, 0, "minecraft:pale_oak_wood");
+        b.set(0, 1, -1, "minecraft:pale_oak_wood");
+        int arms = 3 + (int) (FieldNoise.hash(seed, 1, 74) * 2);
+        for (int k = 0; k < arms; k++) {
+            double a = (k + FieldNoise.hash(seed, k, 75) * 0.6) * Math.PI * 2 / arms;
+            int ux = (int) Math.round(Math.cos(a));
+            int uz = (int) Math.round(Math.sin(a));
+            if (ux == 0 && uz == 0) continue;
+            int y = h - 3 + (k % 3);
+            int len = 3 + (int) (FieldNoise.hash(seed, k, 76) * 3);
+            int x = 0;
+            int z = 0;
+            for (int s = 1; s <= len; s++) {
+                x += ux;
+                z += uz;
+                if (s % 2 == 0) y++;
+                String ax = ux != 0 && uz == 0 ? "x" : uz != 0 && ux == 0 ? "z" : "y";
+                b.set(x, y, z, "minecraft:pale_oak_log[axis=" + ax + "]");
+                // 늘어진 이끼 (가지 끝 쪽)
+                if (s >= len - 1 && FieldNoise.hash(seed, k * 7 + s, 77) < 0.7) {
+                    b.set(x, y - 1, z, "minecraft:pale_hanging_moss[tip=false]");
+                    b.set(x, y - 2, z, "minecraft:pale_hanging_moss[tip=true]");
+                }
+            }
+            b.set(x, y + 1, z, "minecraft:pale_oak_fence");
+            if (FieldNoise.hash(seed, k, 78) < 0.35) b.set(x, y + 2, z, "minecraft:pale_oak_leaves[persistent=true]");
+        }
+        b.set(0, h + 1, 0, "minecraft:pale_oak_fence");
+    }
+
+    /** 거인의 갈비뼈: 등뼈 (동서) · 양쪽 갈비 여덟 쌍 (반원) · 머리뼈 (동쪽 끝 — 눈구멍) */
+    static void ribcage(Blueprint b) {
+        b.air(-10, 1, -8, 12, 10, 8);
+        b.fill(-9, 1, 0, 8, 1, 0, "minecraft:bone_block[axis=x]");
+        for (int i = 0; i < 8; i++) {
+            int x = -8 + i * 2;
+            double rad = 5.5 - Math.abs(i - 3.5) * 0.45;
+            for (int side : new int[] {-1, 1}) {
+                for (int s = 0; s <= 12; s++) {
+                    double a = Math.PI * s / 12;
+                    int z = side * (int) Math.round(Math.sin(a) * rad * 0.9 + 0.4);
+                    int y = 1 + (int) Math.round((1 - Math.cos(a)) * rad * 0.62);
+                    if (s > 10 && FieldNoise.hash(i, side, 79) < 0.5) break; // 부러진 끝
+                    b.set(x, y, z, "minecraft:bone_block[axis=y]");
+                }
+            }
+        }
+        // 머리뼈
+        b.fill(9, 1, -2, 12, 4, 2, "minecraft:bone_block[axis=y]");
+        b.fill(13, 1, -1, 14, 2, 1, "minecraft:bone_block[axis=x]");
+        b.set(12, 3, -1, "minecraft:black_concrete");
+        b.set(12, 3, 1, "minecraft:black_concrete");
+        b.set(13, 3, -1, "minecraft:air");
+        b.set(13, 3, 1, "minecraft:air");
+        b.fill(14, 1, -1, 14, 1, 1, "minecraft:bone_block[axis=z]");
+        b.set(11, 5, -2, "minecraft:bone_block[axis=y]");
+        b.set(11, 6, -3, "minecraft:bone_block[axis=y]");
+        b.set(11, 5, 2, "minecraft:bone_block[axis=y]");
+        b.set(11, 6, 3, "minecraft:bone_block[axis=y]");
+        b.set(0, 0, 2, "minecraft:soul_soil");
+        b.set(0, 1, 2, "minecraft:soul_fire");
+        b.set(-3, 1, -2, "minecraft:skeleton_skull[rotation=5]");
+    }
+
+    // ------------------------------------------------------------------ 걀라르 다리
+
+    /**
+     * 걀라르 다리 (남북 — Blueprint 가 돌림): 갑판 폭 7 (가운데 금박 흑암 줄 · 가장자리 금 띠) · 둥근 금빛 지붕 (4칸마다 검은 갈비 — 갈비 사이 옆은 열려
+     * 협곡과 폭포가 보임) · 두 끝의 문. 밑: 협곡 바닥에서 선 기둥 (물가 바로 밖 · 8칸마다) 과 기둥 사이 둥근 아치 (gnd = 축을 따라 갑판에서 땅까지 높이 차,
+     * 칸 −half … half).
+     */
+    static void gjallar(Blueprint b, int half, int w, int[] gnd) {
+        String gold = "minecraft:gold_block|minecraft:gold_block|minecraft:gold_block|minecraft:raw_gold_block";
+        String dark = "minecraft:polished_blackstone_bricks";
+        b.air(-4, 1, -half, 4, 9, half);
+        // 칸 나누기: 기둥 (P) · 땅에 닿음 (S) · 빈 곳 (O — 아치)
+        char[] kind = new char[2 * half + 1];
+        for (int z = -half; z <= half; z++) kind[z + half] = gnd[z + half] >= -4 ? 'S' : 'O';
+        for (int sgn : new int[] {-1, 1}) {
+            for (int p = w + 2; p < half - 1; p += 8) {
+                if (gnd[sgn * p + half] >= -4) break;
+                for (int d = -1; d <= 1; d++) kind[sgn * p + d + half] = 'P';
+            }
+        }
+        int z0 = -half;
+        while (z0 <= half) {
+            char k = kind[z0 + half];
+            int z1 = z0;
+            while (z1 + 1 <= half && kind[z1 + 1 + half] == k) z1++;
+            for (int z = z0; z <= z1; z++) {
+                int gy = gnd[z + half];
+                if (k == 'P') {
+                    b.fill(-3, gy - 2, z, 3, -2, z, "minecraft:polished_deepslate|minecraft:deepslate_tiles|minecraft:deepslate_tiles");
+                    b.fill(-4, gy - 2, z, -4, -4, z, "minecraft:deepslate_bricks");
+                    b.fill(4, gy - 2, z, 4, -4, z, "minecraft:deepslate_bricks");
+                    b.fill(-5, -2, z, 5, -2, z, dark);
+                } else if (k == 'S') {
+                    if (gy < -1) b.fill(-3, gy, z, 3, -2, z, "minecraft:deepslate_bricks|minecraft:deepslate_tiles");
+                } else {
+                    double m = (z0 + z1) / 2.0;
+                    double ra = (z1 - z0 + 1) / 2.0;
+                    double tt = z - m;
+                    int under = -3 - (int) Math.round(ra - Math.sqrt(Math.max(0, ra * ra - tt * tt)));
+                    b.fill(-3, under, z, 3, -2, z, "minecraft:deepslate_bricks|minecraft:deepslate_tiles|minecraft:deepslate_bricks");
+                    b.set(-3, under, z, dark);
+                    b.set(3, under, z, dark);
+                    b.fill(-2, under, z, 2, under, z, dark);
+                }
+            }
+            // 기둥 위 발코니 등
+            if (k == 'P') {
+                int mz = (z0 + z1) / 2;
+                for (int x : new int[] {-5, 5}) {
+                    b.set(x, -1, mz, dark);
+                    b.set(x, 0, mz, "minecraft:polished_blackstone_wall");
+                    b.set(x, 1, mz, SOUL_LANTERN);
+                }
+            }
+            z0 = z1 + 1;
+        }
+        for (int z = -half; z <= half; z++) {
+            boolean rib = Math.floorMod(z, 4) == 0 || Math.abs(z) >= half - 1;
+            // 갑판 (두께 2) · 금 띠 (가장자리)
+            b.fill(-3, -1, z, 3, 0, z, dark);
+            b.set(0, 0, z, "minecraft:gilded_blackstone");
+            b.set(-1, 0, z, "minecraft:polished_blackstone");
+            b.set(1, 0, z, "minecraft:polished_blackstone");
+            b.set(-4, -1, z, "minecraft:gold_block");
+            b.set(4, -1, z, "minecraft:gold_block");
+            b.set(-4, 0, z, "minecraft:polished_blackstone_brick_slab[type=bottom]");
+            b.set(4, 0, z, "minecraft:polished_blackstone_brick_slab[type=bottom]");
+            String shell = rib ? dark : gold;
+            if (rib) {
+                b.fill(-4, 1, z, -4, 3, z, dark);
+                b.fill(4, 1, z, 4, 3, z, dark);
+            } else b.set(-4, 1, z, "minecraft:polished_blackstone_wall");
+            if (!rib) b.set(4, 1, z, "minecraft:polished_blackstone_wall");
+            // 둥근 지붕: (±4, 4 · 5) → (±3, 6) → (−2 … 2, 7) → 마루 (0, 8)
+            b.set(-4, 4, z, shell);
+            b.set(4, 4, z, shell);
+            b.set(-4, 5, z, shell);
+            b.set(4, 5, z, shell);
+            b.set(-3, 6, z, shell);
+            b.set(3, 6, z, shell);
+            b.fill(-2, 7, z, 2, 7, z, shell);
+            b.set(0, 8, z, rib ? "minecraft:polished_blackstone_brick_slab[type=bottom]" : "minecraft:gold_block");
+            if (rib) {
+                b.set(-3, 5, z, "minecraft:polished_blackstone_brick_stairs[facing=west,half=top]");
+                b.set(3, 5, z, "minecraft:polished_blackstone_brick_stairs[facing=east,half=top]");
+                b.set(-2, 6, z, "minecraft:polished_blackstone_brick_stairs[facing=west,half=top]");
+                b.set(2, 6, z, "minecraft:polished_blackstone_brick_stairs[facing=east,half=top]");
+            } else if (Math.floorMod(z, 8) == 2) {
+                b.set(0, 6, z, CHAIN);
+                b.set(0, 5, z, SOUL_HANG);
+            }
+        }
+        // 두 끝의 문: 굵은 기둥 · 금 · 뼈 뿔 · 영혼 랜턴
+        for (int side : new int[] {-1, 1}) {
+            int z = side * half;
+            for (int x : new int[] {-5, 5}) {
+                b.fill(x, -1, z, x, 9, z, dark);
+                b.set(x, 10, z, "minecraft:gold_block");
+                b.set(x, 11, z, "minecraft:bone_block[axis=y]");
+                b.set(x + (x < 0 ? -1 : 1), 12, z, "minecraft:bone_block[axis=y]");
+                b.set(x, 4, z + side, SOUL_LANTERN);
+                b.set(x, 3, z + side, "minecraft:polished_blackstone_wall");
+            }
+            b.fill(-4, 9, z, 4, 9, z, dark);
+            b.set(0, 9, z, "minecraft:chiseled_polished_blackstone");
+            b.set(0, 10, z, "minecraft:gold_block");
+        }
+    }
+
+    // ------------------------------------------------------------------ 흐베르겔미르 (굘 강의 샘 · 폭포)
+
+    /**
+     * 강 첫 점 위의 떠 있는 바위: 위는 샘 (물 고인 웅덩이 · 얼음 · 창백한 이끼), 강 쪽 (p1 방향) 가장자리에서 물이 협곡 강으로 떨어짐 (폭 5 — 떨어지는 물
+     * 칸을 그대로 놓음: 물 블록이 흐름을 다시 셈해도 같은 모양). 밑은 뾰족한 덩이 · 얼음 고드름. 폭포 밑에 물보라 자리 (mist).
+     */
+    static void spring(List<Blueprint> bps, List<Blueprint.Mark> marks, FieldTerrain t, double[] p0, double[] p1) {
+        int sea = t.plan().sea;
+        double len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+        double ux = (p1[0] - p0[0]) / len;
+        double uz = (p1[1] - p0[1]) / len;
+        boolean alongX = Math.abs(ux) >= Math.abs(uz);
+        // 바위 가운데: 첫 점에서 강 반대쪽으로 9칸, 반지름 11 → 폭포 (가장자리 바깥 한 칸) 가 첫 점 곁 물 위
+        int rad = 11;
+        int cx = (int) Math.round(p0[0] - ux * 9);
+        int cz = (int) Math.round(p0[1] - uz * 9);
+        int top = sea + 50;
+        Blueprint b = new Blueprint(cx, top, cz, alongX ? (ux > 0 ? "south" : "north") : (uz > 0 ? "west" : "east"));
+        // 설계 좌표: +x = 강 쪽 (south 돌림이면 동쪽)
+        for (int x = -rad - 1; x <= rad + 1; x++) {
+            for (int z = -rad - 1; z <= rad + 1; z++) {
+                double wob = rad * (0.86 + 0.18 * FieldNoise.hash(cx + x * 3, cz + z * 3, 81));
+                double r = Math.hypot(x, z);
+                if (r > wob) continue;
+                double k = 1 - (r / wob) * (r / wob);
+                int bottom = -2 - (int) Math.round(rad * 1.35 * Math.pow(k, 1.5) + 3 * FieldNoise.hash(cx + x, cz + z, 82));
+                b.fill(x, bottom, z, x, -1, z, "minecraft:deepslate|minecraft:tuff|minecraft:cobbled_deepslate|minecraft:deepslate|minecraft:calcite");
+                b.set(x, 0, z, r > wob - 1.3 ? "minecraft:cobbled_deepslate|minecraft:tuff" : "minecraft:pale_moss_block|minecraft:moss_block|minecraft:pale_moss_block");
+                if (r > wob - 1.2 && FieldNoise.hash(cx + x, cz + z, 83) < 0.3) b.set(x, 1, z, "minecraft:pale_moss_carpet[bottom=true]");
+                // 밑 고드름 (얼음 기둥)
+                if (k > 0.2 && FieldNoise.hash(cx + x, cz + z, 84) < 0.06) {
+                    int ice = 2 + (int) (FieldNoise.hash(cx + x, cz + z, 85) * 5);
+                    b.fill(x, bottom - ice, z, x, bottom - 1, z, "minecraft:packed_ice");
+                }
+                // 가장자리에서 늘어진 창백한 이끼
+                if (r > wob - 1.5 && FieldNoise.hash(cx + x, cz + z, 86) < 0.22) {
+                    b.set(x, bottom - 1, z, "minecraft:pale_hanging_moss[tip=false]");
+                    b.set(x, bottom - 2, z, "minecraft:pale_hanging_moss[tip=true]");
+                }
+            }
+        }
+        // 샘 웅덩이 (가운데 반지름 4) · 둘레 푸른 얼음 · 물길 (강 쪽 가장자리까지 폭 5)
+        for (int x = -5; x <= 5; x++) {
+            for (int z = -5; z <= 5; z++) {
+                double r = Math.hypot(x, z);
+                if (r <= 3.8) {
+                    b.set(x, 0, z, "minecraft:water");
+                    b.set(x, -1, z, "minecraft:water");
+                    b.set(x, -2, z, "minecraft:blue_ice");
+                } else if (r <= 4.9 && FieldNoise.hash(cx + x, cz + z, 87) < 0.5) b.set(x, 1, z, "minecraft:blue_ice|minecraft:packed_ice");
+            }
+        }
+        int lip = rad - 1;
+        for (int x = 3; x <= lip; x++) {
+            for (int z = -2; z <= 2; z++) {
+                b.set(x, 0, z, "minecraft:water");
+                b.set(x, -1, z, "minecraft:deepslate");
+                b.set(x, 1, z, "minecraft:air");
+            }
+            b.set(x, 1, -3, "minecraft:cobbled_deepslate_wall");
+            b.set(x, 1, 3, "minecraft:cobbled_deepslate_wall");
+        }
+        // 가장자리 바깥: 넘치는 물 (흐르는 1) · 떨어지는 물 기둥 (강 물 높이 바로 위까지)
+        int fallX = lip + 1;
+        int bottomY = sea + 1 - top;
+        for (int z = -2; z <= 2; z++) {
+            b.air(fallX, bottomY, z, fallX + 1, 1, z);
+            b.set(fallX, 0, z, "minecraft:water[level=1]");
+            b.fill(fallX, bottomY, z, fallX, -1, z, "minecraft:water[level=8]");
+        }
+        // 바위 아래 가장자리 (폭포 뒤 — 떨어지는 물과 바위 사이가 비지 않게 한 겹)
+        for (int z = -2; z <= 2; z++) b.fill(lip, -6, z, lip, -1, z, "minecraft:deepslate|minecraft:tuff");
+        b.mark("mist", fallX + 0.5, bottomY + 0.2, 0.5, "south");
+        b.mark("mist_top", fallX + 0.5, 0.6, 0.5, "south");
+        bps.add(b);
+    }
+
+    // ------------------------------------------------------------------ 눈
+
+    /** 궁전 쪽 얇은 눈 (원 밖 · 반지름 from ~ to · 북쪽일수록 많이 — 땅 바로 위 한 겹). 건물 조각이 뒤에 덮음 */
+    static final class Snow implements FieldBuild.Piece {
+        final int sx;
+        final int sz;
+        final int g;
+        final int from;
+        final int to;
+
+        Snow(int sx, int sz, int g, int from, int to) {
+            this.sx = sx;
+            this.sz = sz;
+            this.g = g;
+            this.from = from;
+            this.to = to;
+        }
+
+        @Override
+        public int minX() {
+            return sx - to;
+        }
+
+        @Override
+        public int maxX() {
+            return sx + to;
+        }
+
+        @Override
+        public int minZ() {
+            return sz - to;
+        }
+
+        @Override
+        public int maxZ() {
+            return sz + to;
+        }
+
+        @Override
+        public void column(int x, int z, FieldTerrain.Column ground, FieldBuild.Out out) {
+            double r = Math.hypot(x - sx, z - sz);
+            if (r < from || r > to || !ground.land() || ground.hasWater()) return;
+            if ((ground.flags & (FieldTerrain.ROAD | FieldTerrain.RIVER)) != 0) return;
+            double north = Math.max(0, Math.min(1, (sz + 10 - z) / 60.0));
+            double n = FieldNoise.hash(x, z, 88) * 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(x * 0.21 + z * 0.17));
+            if (n < 0.78 - north * 0.42) return;
+            out.set(ground.ground + 1, n > 0.95 ? "minecraft:snow[layers=2]" : "minecraft:snow[layers=1]");
+        }
+    }
+}

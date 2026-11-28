@@ -66,7 +66,7 @@ public final class FieldTerrain {
     public static final int RIVER = 16;
 
     /** 빈터를 두는 자리 종류 */
-    static final java.util.Set<String> CLEARED = java.util.Set.of("camp", "hamlet", "boss", "landmark");
+    static final java.util.Set<String> CLEARED = java.util.Set.of("camp", "hamlet", "boss", "landmark", "decor");
     /** 바이옴 → 같은 지역의 빈터 바이옴 (tools/field_biomes.py CLEAR — 하늘 · 안개 · 색은 같고 나무 · 큰 장식만 없음) */
     static final java.util.Map<String, String> CLEARING = java.util.Map.ofEntries(
             java.util.Map.entry("mmorpg:midgard", "mmorpg:midgard_town"), java.util.Map.entry("mmorpg:midgard_grove", "mmorpg:midgard_town"),
@@ -93,6 +93,12 @@ public final class FieldTerrain {
     /** 길 · 강 한 토막 */
     public record Segment(double ax, double az, double bx, double bz, double width) {}
 
+    /**
+     * 강 다리 (2026-11-28 걀라르 다리): 길이 강 (bridge) 을 건너는 곳 — 가운데 (x, z) · 축 (alongZ = 남북으로 놓임) · 가운데에서 끝까지 half ·
+     * 갑판 윗면 높이 deck (두 끝의 땅도 이 높이로 고름 — landing 자리)
+     */
+    public record Crossing(String river, double x, double z, boolean alongZ, int half, int deck) {}
+
     /** 굽게 나눈 강 (토막들 · 상자) */
     private record RiverPath(FieldPlan.River river, List<Segment> segs, double minX, double maxX, double minZ, double maxZ) {}
 
@@ -112,6 +118,7 @@ public final class FieldTerrain {
     private final java.util.Map<String, List<Segment>> roadTo = new java.util.HashMap<>();
     private final List<Segment> roads = new ArrayList<>();
     private final List<RiverPath> rivers = new ArrayList<>();
+    private final List<Crossing> crossings = new ArrayList<>();
     private final List<LakeAt> lakes = new ArrayList<>();
     private final List<Volcano> volcanoes = new ArrayList<>();
     private final FieldPlan.Site hel;
@@ -136,11 +143,13 @@ public final class FieldTerrain {
             double flat;
             switch (s.kind()) {
                 case "town", "camp", "hamlet", "landmark" -> flat = s.r();
+                case "decor" -> flat = "grove".equals(s.build()) || "giant_fungus".equals(s.build()) ? 0 : s.r(); // 숲 · 큰 나무는 땅을 고르지 않음
                 case "tree" -> flat = Math.max(24, s.r() * 0.5);
                 case "boss" -> {
                     Obj b = s.boss() == null ? null : bosses.objOrNull(s.boss());
                     Obj ar = b == null ? null : b.objOrNull("arena");
-                    flat = (ar == null ? 20 : ar.numOr("radius", 20)) + 12;
+                    // 2026-11-28 보스 필드 (영역 — 사용자 "헬이면 헬의 지역 같이 생기고 신전이 있는 느낌"): 자리 r 이 있으면 그만큼 (신전 · 앞길까지 평평하게)
+                    flat = Math.max((ar == null ? 20 : ar.numOr("radius", 20)) + 12, s.r());
                 }
                 default -> flat = 0;
             }
@@ -227,6 +236,76 @@ public final class FieldTerrain {
             lakes.add(new LakeAt(l, Math.max(sea, (int) Math.floor(low) - 1), li == null ? 0 : li.dx(), li == null ? 0 : li.dz()));
         }
         buildRoads();
+        buildCrossings();
+    }
+
+    /** 가장 가까운 (물) 강까지 거리 (강이 없거나 멀면 큰 수 — 강 줄은 지형을 만든 뒤에 생김: 자리 높이를 잴 때는 늘 큰 수) */
+    private double riverGap(double x, double z) {
+        double best = 1e9;
+        for (RiverPath rp : rivers) {
+            if (rp.river().lava()) continue;
+            if (x < rp.minX() - 80 || x > rp.maxX() + 80 || z < rp.minZ() - 80 || z > rp.maxZ() + 80) continue;
+            best = Math.min(best, nearest(rp.segs(), x, z, 80));
+        }
+        return best;
+    }
+
+    /** 강 다리 모두 (FieldPlan.River.bridge) */
+    public List<Crossing> crossings() {
+        return crossings;
+    }
+
+    /** 길이 다리를 놓는 강을 건너는 곳마다 다리 자리 (40칸 안의 것은 하나로) · 두 끝 땅 고르기 */
+    private void buildCrossings() {
+        for (RiverPath rp : rivers) {
+            FieldPlan.River r = rp.river();
+            if (!r.bridge() || r.lava()) continue;
+            double bank = r.bank() >= 0 ? r.bank() : 12;
+            List<double[]> found = new ArrayList<>();
+            for (Segment road : roads) {
+                for (Segment rs : rp.segs()) {
+                    double[] hit = intersect(road, rs);
+                    if (hit == null) continue;
+                    boolean dup = false;
+                    for (double[] f : found) dup |= Math.hypot(f[0] - hit[0], f[1] - hit[1]) < 40;
+                    if (!dup) found.add(new double[] {hit[0], hit[1], rs.bx() - rs.ax(), rs.bz() - rs.az()});
+                }
+            }
+            int n = 0;
+            for (double[] f : found) {
+                double len = Math.hypot(f[2], f[3]);
+                boolean alongZ = Math.abs(f[2]) >= Math.abs(f[3]); // 강이 동서로 흐르면 다리는 남북으로
+                double cos = (alongZ ? Math.abs(f[2]) : Math.abs(f[3])) / len;
+                int half = (int) Math.ceil((r.width() + bank + 7) / Math.max(0.6, cos));
+                double cx = Math.round(f[0]);
+                double cz = Math.round(f[1]);
+                double ax = alongZ ? cx : cx - half;
+                double az = alongZ ? cz - half : cz;
+                double bx = alongZ ? cx : cx + half;
+                double bz = alongZ ? cz + half : cz;
+                int deck = (int) Math.round(Math.max(Math.max(plotted(ax, az), plotted(bx, bz)), sea + 6));
+                crossings.add(new Crossing(r.id(), cx, cz, alongZ, half, deck));
+                plots.add(new Plot("cross_" + r.id() + "_" + n + "_a", "landing", ax, az, 5, 26, deck));
+                plots.add(new Plot("cross_" + r.id() + "_" + n + "_b", "landing", bx, bz, 5, 26, deck));
+                n++;
+            }
+        }
+    }
+
+    /** 두 토막이 만나는 점 (없으면 null) */
+    private static double[] intersect(Segment a, Segment b) {
+        double rx = a.bx() - a.ax();
+        double rz = a.bz() - a.az();
+        double sx = b.bx() - b.ax();
+        double sz = b.bz() - b.az();
+        double den = rx * sz - rz * sx;
+        if (Math.abs(den) < 1e-9) return null;
+        double qx = b.ax() - a.ax();
+        double qz = b.az() - a.az();
+        double t = (qx * sz - qz * sx) / den;
+        double u = (qx * rz - qz * rx) / den;
+        if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+        return new double[] {a.ax() + rx * t, a.az() + rz * t};
     }
 
     public FieldPlan plan() {
@@ -489,7 +568,12 @@ public final class FieldTerrain {
                 h += 9 * noise.fbm(X / 120, Z / 120, 3) + 4 * noise.fbm(X / 40, Z / 40, 2);
                 h = Math.floor(h / 3) * 3 + 1;
                 double c = Math.abs(noise.fbm(X / 230 + 3, Z / 230 - 7, 2));
-                if (c < 0.05 && d > 40) h = lerp(h, 14, smoothstep(0.05, 0.022, c));
+                // 균열 (깊은 틈): 2026-11-28 강 (굘 강) 둘레 60칸 · 길 둘레 30칸 안에서는 옅어져 끊김 — 강물이 틈으로 쏟아지는 벽처럼 서지 않게,
+                // 길이 틈 바닥 (높이 14) 까지 곤두박질하지 않게 (어귀 → 헬 길이 균열을 건넜음)
+                if (c < 0.05 && d > 40) {
+                    double k = smoothstep(0.05, 0.022, c) * smoothstep(22, 60, riverGap(x, z)) * smoothstep(6, 30, nearest(roads, x, z, 30));
+                    h = lerp(h, 14, k);
+                }
                 if (out != null) {
                     boolean helZone = hel != null && z < hel.z() + 230 + 70 * noise.fbm(X / 160 + 2, Z / 160, 2);
                     out.biome = helZone ? "mmorpg:helheim" : "mmorpg:void_rift";
@@ -655,7 +739,13 @@ public final class FieldTerrain {
             }
             for (FieldPlan.Site s : plan.sites) {
                 if (!s.island().equals(is.id())) continue;
-                if (s.kind().equals("zone") || s.kind().equals("boss") || s.kind().equals("tree") || s.kind().equals("hamlet")) nodes.add(new double[] {s.x(), s.z()});
+                if (s.kind().equals("boss") && s.r() > 0 && hub != null) {
+                    // 2026-11-28 보스 필드 (영역): 길은 영역 어귀 (거점 쪽 가장자리 안 — 헬그린드 문) 에서 끝남, 안쪽은 영역의 길
+                    double dx = hub[0] - s.x();
+                    double dz = hub[1] - s.z();
+                    double l = Math.max(1, Math.hypot(dx, dz));
+                    nodes.add(new double[] {s.x() + dx / l * (s.r() - 6), s.z() + dz / l * (s.r() - 6)});
+                } else if (s.kind().equals("zone") || s.kind().equals("boss") || s.kind().equals("tree") || s.kind().equals("hamlet")) nodes.add(new double[] {s.x(), s.z()});
             }
             nodes.addAll(0, camps);
             if (hub == null && !landings.isEmpty()) hub = landings.remove(0);
@@ -803,7 +893,7 @@ public final class FieldTerrain {
         for (RiverPath rp : rivers) {
             if (!rp.river().island().equals(best.id())) continue;
             double w = rp.river().width();
-            double bank = rp.river().lava() ? 3 : 12 + Math.max(0, h - sea) * 0.9;
+            double bank = rp.river().lava() ? 3 : rp.river().bank() >= 0 ? rp.river().bank() : 12 + Math.max(0, h - sea) * 0.9;
             if (x < rp.minX() - w - bank || x > rp.maxX() + w + bank || z < rp.minZ() - w - bank || z > rp.maxZ() + w + bank) continue;
             double dr = nearest(rp.segs(), x, z, w + bank);
             if (dr >= w + bank) continue;
@@ -844,7 +934,7 @@ public final class FieldTerrain {
             out.top = Surface.MAGMA;
         } else if (lakeTop > out.ground) {
             out.water = lakeTop;
-        } else if (out.ground < sea && !out.hasWater() && !best.terrain().equals("void")) {
+        } else if (out.ground < sea && !out.hasWater() && (!best.terrain().equals("void") || (out.flags & RIVER) != 0)) {
             out.water = sea;
         }
         // 계단식 논 (번개 나라 섬): 자리 · 길 · 강이 아니고 높이가 그대로인 칸만 — 한 칸 파고 물 (둑은 땅 그대로)
@@ -1057,6 +1147,14 @@ public final class FieldTerrain {
     /** 공허 섬의 떠 있는 바위: 48칸 칸마다 하나 (있으면), 아래가 뾰족한 덩이 — 칸은 무늬 자리 (섬을 옮겨도 같은 바위) */
     private void floating(FieldPlan.Island is, int wx, int wz, double d, Column out) {
         if (d < 30) return;
+        // 2026-11-28 헬의 영역 · 강 다리 · 꾸밈 자리 둘레는 비움 (떠 있는 바위가 신전 · 다리를 가리지 않게)
+        if (hel != null && Math.hypot(wx - hel.x(), wz - hel.z()) < hel.r() + 60) return;
+        for (Crossing c : crossings) if (Math.hypot(wx - c.x(), wz - c.z()) < c.half() + 24) return;
+        for (RiverPath rp : rivers) {
+            double[] src = rp.river().points().get(0);
+            if (!rp.river().lava() && rp.river().bridge() && Math.hypot(wx - src[0], wz - src[1]) < 64) return; // 흐베르겔미르 (샘 바위)
+        }
+        for (FieldPlan.Site s : plan.sites) if (s.kind().equals("decor") && Math.hypot(wx - s.x(), wz - s.z()) < s.r() + 20) return;
         int x = wx + is.dx();
         int z = wz + is.dz();
         int cx = Math.floorDiv(x, 48);
