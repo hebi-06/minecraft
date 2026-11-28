@@ -534,6 +534,127 @@ def phantom_arrow():
     return m
 
 
+
+# ------------------------------------------------------------------ 2026-11-28 새 각성 (자이언트 슬레이어 · 이그드라실 워든)
+
+IRON = ramp("#0B0C10", "#16181F", "#242833", "#363C4A", "#4E5668", "#6C7689", "#959FB2", "#C9D1DE")  # 무쇠 (짙은 쇳빛 — 푸른 그늘)
+FROST = ramp("#4B6A8E", "#7E9FC4", "#AFCAE6", "#D7E8F7", "#F1F8FF", "#FFFFFF")  # 서리 낀 강철 날 (옅은 하늘빛 흰 강철)
+RUNE_RED = ramp("#3A0508", "#7A0C10", "#C01E18", "#F2461E", "#FF8A4A", "#FFC9A0", "#FFF3E6")  # 붉은 룬 (속은 흰 주황)
+BARK = ramp("#140C08", "#24160E", "#3A2416", "#53351F", "#6E482A", "#8C6038", "#A97C4E")  # 나무껍질 (짙은 갈색 · 그늘은 검붉게)
+MOSS = ramp("#0C1A08", "#173210", "#24501A", "#367426", "#4F9A34", "#78C24A", "#B2E486")  # 이끼 (짙은 초록 → 연둣빛)
+BLOSSOM = ramp("#3A0A1E", "#7A1C42", "#C0406E", "#EE78A0", "#FFB0CA", "#FFE2EC", "#FFFFFF")  # 꽃빛 (분홍 → 흰 꽃잎)
+
+
+def rime(pal, base=0.62):
+    """서리 낀 강철 날: 넓은 면 — 날 끝 (−Z) 쪽 흰빛 · 안쪽 옅은 하늘빛 · 서리 무늬 (작은 점 · 비스듬한 결)"""
+    @factory
+    def mk(f, t):
+        (fx, fy, fz), (tx, ty, tz) = f, t
+
+        def fn(face, X, Y, Z, A, B):
+            k = np.clip((tz - Z) / max(tz - fz, 1e-6), 0, 1)
+            v = base + 0.3 * k
+            v = v + 0.06 * np.sin(Y * 3.1 + Z * 2.3) * np.sin(Y * 1.7 - Z * 4.1)
+            v = v + 0.1 * (np.sin(X * 9.0 + Y * 7.0 + Z * 5.0) > 0.92)
+            if face in ("up", "down"):
+                v = v + (0.1 if face == "up" else -0.12)
+            return rgba(pal(v))
+        return fn
+    return mk
+
+
+def bark(pal, base=0.45, moss=None):
+    """나무껍질: 결을 따라 (긴 축 = Y) 골이 진 세로 줄 · 마디 · 위를 보는 면에 이끼 (moss 램프 — 덮인 몫은 무늬로)"""
+    @factory
+    def mk(f, t):
+        def fn(face, X, Y, Z, A, B):
+            s, s0, s1, q, q0, q1 = local(face, X, Y, Z, f, t)
+            ridge = np.sin((s - s0) * 4.3 + np.sin(Y * 0.9) * 1.4)
+            v = base + 0.14 * ridge - 0.16 * (ridge < -0.55)
+            v = v + 0.08 * np.sin(Y * 0.55 + s * 0.8)
+            if face == "up":
+                v = v + 0.12
+            elif face == "down":
+                v = v - 0.14
+            v = v + bevel(face, X, Y, Z, f, t, bw=0.35, hi=0.1, lo=0.14)
+            rgb = pal(v)
+            if moss is not None:
+                n = np.sin(X * 1.3 + Z * 1.7 + Y * 0.6) + np.sin(X * 2.9 - Y * 1.1 + Z * 0.7) * 0.6
+                cover = sstep(0.55, 0.95, n) * (1.0 if face in ("up", "north", "west") else 0.45)
+                rgb = mixc(rgb, moss(0.45 + 0.35 * sstep(0.9, 1.4, n)), np.clip(cover, 0, 1))
+            return rgba(rgb)
+        return fn
+    return mk
+
+
+def giant_axe():
+    """자이언트 슬레이어 도끼 (2026-11-28 — 고른 컨셉 "맞힐 때마다 도끼가 커짐 · 색: 무쇠 · 서리 낀 강철 · 붉은 룬"): 직업 도끼와 같은 축 (+Y 자루 · −Z 날 · 손잡이
+    (8, −7, 8) · 도끼머리 가운데 (8, 19, 8)) — 무쇠 물미 (붉은 룬 보석) · 가죽 감은 자루 (무쇠 고리 셋) · 무쇠 도끼머리 (붉은 룬 띠) · 커다란 초승달 날 (무쇠 몸 ·
+    서리 낀 강철 날 끝 · 위아래 뿔) · 날의 붉은 룬 홈과 새긴 룬 셋 · 뒤 가시 · 꼭대기 창끝"""
+    m = HModel("giant_axe", "자이언트 슬레이어 도끼 (2026-11-28 HD — 무쇠 머리 · 서리 낀 강철 날 · 붉은 룬 · 가죽 자루)", d=5.0)
+    iron = metal(IRON, base=0.5, groove=0.5)
+    ironp = metal(IRON, base=0.56)
+    # 물미 (무쇠 · 붉은 룬 보석)
+    m.hbox(ironp, (6.9, -15.0, 6.9), (9.1, -13.4, 9.1), name="iron")
+    m.hbox(gem(RUNE_RED, 0.55), (7.2, -16.0, 7.2), (8.8, -15.0, 8.8), name="rune")
+    # 자루 (가죽 감음 · 무쇠 고리 셋)
+    m.hbox(wrap(LEATHER, period=1.6), (7.2, -13.4, 7.2), (8.8, 12.0, 8.8), name="grip")
+    for y in (-12.6, -2.6, 6.2):
+        m.hbox(ironp, (7.0, y, 7.0), (9.0, y + 0.8, 9.0), name="iron")
+    # 도끼머리 (자루를 감싼 무쇠 · 붉은 룬 띠 둘)
+    m.hbox(iron, (6.5, 12.0, 6.0), (9.5, 26.0, 10.0), name="iron")
+    for y in (13.0, 24.0):
+        m.hbox(energy(RUNE_RED, axis="z", c=8.0, half=2.2, ylo=y, yhi=y + 1.0, fade=0.0), (6.4, y, 5.9), (9.6, y + 0.9, 10.1), name="rune")
+    # 꼭대기 창끝 · 뒤 가시 (+Z)
+    m.hbox(ironp, (7.1, 26.0, 7.1), (8.9, 28.6, 8.9), name="iron")
+    m.hbox(rime(FROST), (7.45, 28.6, 7.45), (8.55, 31.0, 8.55), rot=("y", 45, (8, 29.8, 8)), name="frost")
+    m.hbox(iron, (7.15, 16.4, 10.0), (8.85, 21.6, 12.6), name="iron")
+    m.hbox(rime(FROST), (7.35, 17.4, 12.0), (8.65, 20.6, 15.2), rot=("x", 45, (8, 19.0, 13.6)), name="frost")
+    # 날: 목 · 몸 (바깥으로 위아래가 넓어지는 초승달) — 무쇠
+    rows = ((3.0, 6.0, 14.0, 24.0), (0.0, 3.0, 12.0, 26.0), (-3.0, 0.0, 10.0, 28.0), (-5.4, -3.0, 8.4, 29.6))
+    for (z0, z1, y0, y1) in rows:
+        m.hbox(blade(IRON, zc=(z0 + z1) / 2, ylo=y0, yhi=y1, base=-0.04, streaks=(6.0, 14.0), cool=("#9CB8E0", 0.18)), (7.15, y0, z0), (8.85, y1, z1), name="blade")
+    # 서리 낀 강철 날 끝 (가운데가 가장 바깥 · 위아래 뿔은 자루 쪽으로 휨)
+    m.hbox(rime(FROST, 0.6), (7.35, 9.4, -6.8), (8.65, 28.6, -5.4), name="frost")
+    m.hbox(rime(FROST, 0.66), (7.45, 11.2, -7.5), (8.55, 26.8, -6.8), name="frost")
+    m.hbox(rime(FROST, 0.6), (7.4, 28.6, -6.2), (8.6, 30.6, -3.6), name="frost")
+    m.hbox(rime(FROST, 0.6), (7.4, 7.0, -6.2), (8.6, 9.4, -3.6), name="frost")
+    m.hbox(rime(FROST, 0.7), (7.5, 30.6, -4.6), (8.5, 31.0, -3.0), name="frost")
+    m.hbox(rime(FROST, 0.7), (7.5, 6.4, -4.6), (8.5, 7.0, -3.0), name="frost")
+    # 붉은 룬 홈 (날의 두 넓은 면 — 조금 솟음) · 새긴 룬 셋 (가로 획 · 비스듬한 획)
+    m.hbox(energy(RUNE_RED, axis="z", c=-1.1, half=0.55, ylo=12.8, yhi=25.2, fade=0.1), (6.98, 12.8, -1.7), (9.02, 25.2, -0.5), name="rune")
+    for (y, z0, z1) in ((15.2, -4.2, -2.0), (19.0, -4.6, -2.0), (22.8, -4.2, -2.0)):
+        m.hbox(energy(RUNE_RED, axis="z", c=(z0 + z1) / 2, half=(z1 - z0) / 2, ylo=y, yhi=y + 0.7, fade=0.0), (7.02, y, z0), (8.98, y + 0.7, z1), name="rune")
+    for (y, z) in ((16.4, -3.4), (20.2, -3.6)):
+        m.hbox(energy(RUNE_RED, axis="z", c=z, half=0.4, ylo=y, yhi=y + 1.6, fade=0.0), (7.02, y, z - 0.4), (8.98, y + 1.6, z + 0.4), rot=("x", 35, (8, y + 0.8, z)),
+               name="rune")
+    return m
+
+
+def world_root():
+    """이그드라실 워든 세계수 뿌리 (2026-11-28 — 고른 컨셉 "뿌리가 적을 묶어 끌어옴 · 가시덩굴 고리 · 거대한 세계수 뿌리가 솟아 요새 · 색: 이끼 초록 · 나무껍질 갈색 ·
+    꽃빛"): +Y 가 자라는 쪽 (밑동 y −14 · 끝 y 26) — 마디마다 가늘어지며 끝이 −Z 로 휨 · 나무껍질 결 · 이끼 · 옆으로 돋은 가시 · 끝의 꽃눈 (빛)"""
+    m = HModel("world_root", "이그드라실 워든 세계수 뿌리 (2026-11-28 HD — 나무껍질 · 이끼 · 가시 · 꽃눈)", d=4.0)
+    segs = ((-14.0, -8.0, 4.4, 0.0), (-8.0, -2.0, 3.8, -0.6), (-2.0, 4.0, 3.2, -1.6), (4.0, 10.0, 2.6, -3.0), (10.0, 15.0, 2.0, -4.6), (15.0, 20.0, 1.5, -6.4),
+            (20.0, 24.0, 1.05, -8.2), (24.0, 26.0, 0.7, -9.6))
+    for (y0, y1, r, dz) in segs:
+        m.hbox(bark(BARK, 0.45, MOSS), (8 - r, y0, 8 - r + dz), (8 + r, y1, 8 + r + dz), name="bark")
+    # 밑동의 곁뿌리 (땅을 움켜쥔 — 넷)
+    for (x0, x1, z0, z1) in ((1.6, 4.0, 6.6, 9.4), (12.0, 14.4, 6.6, 9.4), (6.6, 9.4, 1.6, 4.0), (6.6, 9.4, 12.0, 14.4)):
+        m.hbox(bark(BARK, 0.4, MOSS), (x0, -14.0, z0), (x1, -11.4, z1), name="bark")
+    # 가시 (옆으로 돋음 — 짙은 껍질 · 끝은 밝게)
+    for (y, side, dz, L) in ((-6.0, 1, -0.6, 2.4), (0.5, -1, -1.6, 2.2), (6.5, 1, -3.0, 2.0), (12.5, -1, -4.6, 1.7), (17.5, 1, -6.4, 1.4)):
+        r = [s[2] for s in segs if s[0] <= y < s[1]][0]
+        x0 = 8 + r if side > 0 else 8 - r - L
+        m.hbox(metal(BARK, base=0.62, top=0.2), (x0, y, 7.6 + dz), (x0 + L, y + 0.9, 8.4 + dz), rot=("z", 25 * side, (8 + side * r, y + 0.45, 8 + dz)), name="thorn")
+    # 이끼 덩이 (바깥 굽은 등 · +Z 쪽)
+    for (y0, y1, dz, r) in ((-10.0, -5.0, 0.0, 4.4), (1.0, 5.0, -1.6, 3.2), (11.0, 14.0, -4.6, 2.0)):
+        m.hbox(metal(MOSS, base=0.52, top=0.22), (8 - r * 0.7, y0, 8 + r + dz), (8 + r * 0.7, y1, 8 + r + dz + 0.6), name="moss")
+    # 꽃눈 (끝 둘레 — 빛)
+    for (x, y, z, k) in ((8.0, 25.6, -2.2, 0.9), (9.4, 19.0, 0.2, 0.7), (6.4, 13.2, 1.6, 0.6), (9.8, 7.4, 3.4, 0.6)):
+        m.hbox(gem(BLOSSOM, 0.55), (x - k, y - k, z - k), (x + k, y + k, z + k), rot=("y", 45, (x, y, z)), name="blossom")
+    return m
+
 def forge_sword():
     """블레이드 레인저 투영 검 (단조): 검푸른 강철 날 (한쪽 날 끝이 달아오른 주황 → 노랑 · 코등이 쪽 날에 식어 가는 불빛 줄) · 검은 쇠 코등이 (가운데 달아오른 홈) ·
     호박 불씨 보석 · 숯빛 손잡이 (구리 실) · 쇠 자루 끝. 쥔 곳 · 칼끝은 투영 장검과 같음"""
@@ -943,6 +1064,7 @@ def sigil(style):
 
 
 BUILD = {"fx_bar": fx_bar, "fx_cube": fx_cube, "fx_orb": fx_orb, "fx_flame": fx_flame, "phantom_sword": phantom_sword, "phantom_arrow": phantom_arrow,
+         "giant_axe": giant_axe, "world_root": world_root,
          "forge_sword": forge_sword,
          "treasure_sword": treasure_sword, "treasure_spear": treasure_spear, "treasure_axe": treasure_axe, "gold_gate": gold_gate, "gold_link": gold_link,
          "sigil_crimson": sigil("crimson"), "sigil_gold": sigil("gold"), "sigil_forge": sigil("forge")}
@@ -950,6 +1072,7 @@ BUILD = {"fx_bar": fx_bar, "fx_cube": fx_cube, "fx_orb": fx_orb, "fx_flame": fx_
 TINTS = {"fx_bar": [(1.0, 0.42, 0.08), (1.0, 0.8, 0.6)], "fx_cube": [(1.0, 0.76, 0.2), (1.0, 0.9, 0.63)], "fx_orb": [(0.92, 0.12, 0.14), (0.98, 0.72, 0.62)],
          "fx_flame": [(1.0, 0.42, 0.08), (1.0, 0.8, 0.6)]}
 VIEWS_OF = {"phantom_sword": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "phantom_arrow": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7), (0.0001, 0.3, -1.0)],
+            "giant_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "world_root": [(1.0, 0.2, 0.0001), (0.7, 0.3, -0.7)],
             "forge_sword": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)],
             "treasure_sword": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "treasure_spear": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)],
             "treasure_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "gold_gate": [(0.0001, 0.15, -1.0), (0.7, 0.35, -1.0)],

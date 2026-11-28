@@ -91,7 +91,7 @@ public final class JobSystem {
         GuardianSkills.register();
         SwordmasterSkills.register(); // 0.51.0 2차 직업 (검사 각성 · 반전)
         BloodknightSkills.register();
-        WarlordSkills.register(); // 0.51.0 2차 직업 (전사 각성 · 반전)
+        GiantslayerSkills.register(); // 2026-11-28 전사 각성 자이언트 슬레이어 (워로드 자리 — 사용자 "전사 각성과 수호기사 각성을 추가할거임")
         FrostraiderSkills.register(); // 2026-11-07 재설계안 3판 — 전사 반전 프로스트 레이더 (글래디에이터 대신 · 0.51.0 재설계안 2판의 글래디에이터는 라이칸 대신)
         ArcanebladeSkills.register(); // 0.51.0 2차 직업 (마검사 각성 — 아케인 블레이드)
         ElementalbladeSkills.register(); // 2026-11-07 마검사 반전 엘리멘탈 블레이드 (소드 콜러 대신 — 원소 반응)
@@ -109,7 +109,7 @@ public final class JobSystem {
         TyrantSkills.register(); // 0.51.0 성기사 2차 — 타이런트 (아군을 지키는 광역 제어를 뒤집어 적의 힘을 빼앗아 홀로 커짐)
         SaintSkills.register(); // 0.51.0 사제 2차 — 세인트 (2026-11-06)
         WarlockSkills.register(); // 0.51.0 사제 2차 — 워록 (아군에게 체력을 주는 힐러를 뒤집어 팀의 체력을 빼앗아 쓰는 딜러)
-        PhoenixSkills.register(); // 0.51.0 수호기사 2차 — 피닉스 가드 (2026-11-06 다시 — 푸른 불사조)
+        WardenSkills.register(); // 2026-11-28 수호기사 각성 이그드라실 워든 (피닉스 가드 자리)
         DarkknightSkills.register(); // 0.51.0 수호기사 2차 — 다크 나이트 (막아 지키던 방패가 굶주린 아가리가 되어 물어뜯고 삼키는 딜러)
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (Tasks.now() % 5 != 0) return;
@@ -153,11 +153,29 @@ public final class JobSystem {
         return sp == null ? null : Jobs.job(jobOf(sp));
     }
 
+    /** 2026-11-28 지운 2차 직업 → 1차 직업 (들어올 때 dropHidden 이 되돌림) */
+    private static final Map<String, String> REMOVED = Map.of("warlord", "warrior", "phoenix", "guardian");
+
+    /** 시험: 저장된 직업 id 를 그대로 씀 (지운 직업이 남은 사람 — dropHidden) */
+    public static void testSetRaw(ServerPlayer sp, String id) {
+        Props.set(sp, PROP, id);
+    }
+
     /**
      * 2026-11-14 숨긴 직업 (jobs.json hidden — 사용자 "직업을 줄이자" · "둘 다 숨김") 이면 들어올 때 바꿈: 숨긴 2차 직업이고 1차 직업은 그대로면 1차로
      * (워로드 → 전사 · 피닉스 가드 → 수호기사), 1차 직업이 숨겨졌으면 직업 없음 (첫 전직처럼 무료로 다시 고름). 바꿨으면 true
      */
     public static boolean dropHidden(ServerPlayer sp) {
+        // 2026-11-28 지운 2차 직업 (워로드 · 피닉스 가드 — 그 자리에 새 각성 자이언트 슬레이어 · 이그드라실 워든) 이 남아 있으면 1차로 (모르는 직업은 비움)
+        String raw = jobOf(sp);
+        if (!raw.isEmpty() && Jobs.job(raw) == null) {
+            String base = REMOVED.get(raw);
+            Jobs.Job b = base == null ? null : Jobs.job(base);
+            setJob(sp, b == null ? null : b.id());
+            Notify.say(sp, "§7예전 직업이 없어져 " + (b != null ? "1차 직업 " + b.name() + " (으)로 되돌렸습니다 — 직업 교관에서 새 2차 직업을 고를 수 있습니다."
+                    : "직업을 비웠습니다 — 직업 교관에서 다시 고르세요 (무료)."));
+            return true;
+        }
         Jobs.Job had = job(sp);
         if (had == null || !Jobs.hidden(had.id())) return false;
         Jobs.Job base = Jobs.baseOf(had);

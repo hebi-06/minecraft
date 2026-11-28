@@ -121,6 +121,10 @@ final class PhantomFx {
     static final Lib DRAGONL = new Lib("el_dragon", 0xFF7E2E, 0xFFD060, "ember");
     /** 2026-11-16 푸른 불사조 (피닉스 가드 — 하늘빛 불꽃: 불꽃 날개 · 불사조 · 분노의 부채꼴 — tools/jobvfx/phoenix.py) */
     static final Lib PHOENIXL = new Lib("el_phoenix", 0x6EB0FF, 0xC8ECFF, "ember");
+    /** 2026-11-28 거인 (자이언트 슬레이어 — 붉은 룬 · 서리 낀 강철: tools/jobvfx/element.py giant — 전사 라인 그림 (회오리 · 도는 도끼날 · 갈라지는 땅 · 돌창) 을 붉은 룬 빛으로) */
+    static final Lib GIANT = new Lib("el_giant", 0xFF7A48, 0xCCE4FF, "ember");
+    /** 2026-11-28 세계수 (이그드라실 워든 — 이끼 초록 · 꽃빛: element.py grove — 가시 고리 · 덩굴 · 꽃 · 꽃잎 · 회복 십자 · 연꽃 · 큰 꽃 · 나비) */
+    static final Lib GROVE = new Lib("el_grove", 0x7ADC5A, 0xFFC8DC, "ember");
 
     /** 이 직업의 그림 묶음 (그리지 않은 직업은 null — 예전 길) */
     static Lib lib(Jobs.Job j) {
@@ -137,7 +141,7 @@ final class PhantomFx {
             case "trickster" -> ILLUSION; // 2026-11-16 남은 직업 위르드식 (트릭스터 · 피에로 — 그림 도구는 2026-11-15 에 있었음)
             case "pierrot" -> CIRCUS;
             case "warrior" -> RAGE; // 2026-11-16 전사 라인 (tools/jobvfx/beast.py)
-            case "warlord" -> BEAR;
+            case "giantslayer" -> GIANT; // 2026-11-28 전사 각성 (워로드 자리)
             case "frostraider" -> FROST;
             case "spellblade", "arcaneblade" -> RUNE; // 2026-11-16 마검사 라인 (tools/jobvfx/rune.py)
             case "elementalblade" -> elementLib(j.color()[0]); // 2026-11-16 원소마다 물들인 직업 (ElementalbladeSkills.tint) 은 그 원소의 묶음
@@ -153,7 +157,7 @@ final class PhantomFx {
             case "lancer" -> LANCE; // 2026-11-16 창술사 라인 (tools/jobvfx/lance.py)
             case "stormlancer" -> GALE;
             case "dragoon" -> DRAGONL;
-            case "phoenix" -> PHOENIXL; // 2026-11-16 (tools/jobvfx/phoenix.py)
+            case "yggwarden" -> GROVE; // 2026-11-28 수호기사 각성 (피닉스 가드 자리)
             default -> null;
         };
     }
@@ -1771,9 +1775,9 @@ final class PhantomFx {
             java.util.Map.entry("jglint", new Paint("flash", 1, BILL, 1, 0.7)));
 
     /** 칠한 직업 (그 직업의 두 빛으로 그린 예전 rfx 를 그 묶음의 칠한 그림으로 — 직업 빛 배열은 jobs.json 을 다시 읽으면 바뀌므로 그때그때 비교) */
-    private static final String[] PAINTED_JOBS = {"mage", "arcmage", "necromancer", "trickster", "pierrot", "warrior", "warlord", "frostraider", "spellblade",
+    private static final String[] PAINTED_JOBS = {"mage", "arcmage", "necromancer", "trickster", "pierrot", "warrior", "giantslayer", "frostraider", "spellblade",
             "arcaneblade", "elementalblade", "priest", "saint", "warlock", "guardian", "darkknight", "paladin", "thunderlord", "tyrant", "reaper", "soulreaper",
-            "executioner", "lancer", "stormlancer", "dragoon", "phoenix"};
+            "executioner", "lancer", "stormlancer", "dragoon", "yggwarden"};
     /** 스킬이 직업 빛 대신 쓰는 빛 묶음 (같은 배열) → 묶음: 아크메이지 밤빛 · 금서의 세 주문 빛 · 프리즘 레이 다섯 빛 (무지개 대신 비전 광선) · 망자의 연기 */
     private static java.util.Map<double[], Lib> palette;
 
@@ -2539,9 +2543,11 @@ final class PhantomFx {
             // 2026-11-16 드라군 (용 · 불) → 용 묶음
             for (double[] c : new double[][] {DragoonSkills.DRAGON_GLOW, DragoonSkills.DRAGON_CORE, DragoonSkills.FIRE_GLOW, DragoonSkills.FIRE_CORE})
                 m.put(c, DRAGONL);
-            // 2026-11-16 피닉스 가드 (하늘빛 · 깊은 푸른빛) → 불사조 묶음
-            for (double[] c : new double[][] {JobTraits15.AZURE, JobTraits15.AZURE_CORE, JobTraits15.DEEP, JobTraits15.DEEP_CORE})
-                m.put(c, PHOENIXL);
+            // 2026-11-28 자이언트 슬레이어 (붉은 룬 · 서리 낀 강철 · 무쇠) → 거인 묶음, 이그드라실 워든 (이끼 · 꽃빛 · 나무껍질 · 수액) → 세계수 묶음
+            for (double[] c : new double[][] {JobTraits18.RUNE, JobTraits18.STEEL, JobTraits18.IRON})
+                m.put(c, GIANT);
+            for (double[] c : new double[][] {JobTraits15.MOSS, JobTraits15.BLOSSOM, JobTraits15.BARK, JobTraits15.SAP})
+                m.put(c, GROVE);
             palette = m;
         }
         Lib L = palette.get(glow);

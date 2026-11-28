@@ -105,7 +105,7 @@ public final class JobsTest {
             check(near(k.total(), 12 * j.scale()) && near(k.cd(), stanceCd(k, 30)) && near(Jobs.paceMult(k), k.cd() / 30) && Jobs.upKeys(k).isEmpty() && !k.def().has("dur"), j.id() + " stance budget " + k.total() + " = 12 × "
                     + j.scale());
         }
-        check(stanceDamage == 12, "twelve slot-3 damage skills (2026-11-15 아스널 킹의 킹스 저지먼트 · 블레이드 레인저의 포지 브레이커 · 팬텀 아처의 팬텀 버스트 · 매지션 · 마검사 · 워로드 · 아케인 블레이드 · 아크메이지 · 네크로맨서 · 피에로 · 스톰 랜서 · 드라군 — 2026-11-07 글래디에이터의 액스 그라인더가 요툰 그립 태세로 · 아크메이지의 스펠 서지가 셀레스티얼 오빗으로 · 소울 리퍼의 랜턴 오브 소울즈가 스펙트럴 사이스 태세로) "
+        check(stanceDamage == 11, "eleven slot-3 damage skills (2026-11-28 워로드의 베어 스톰프가 빠지고 자이언트 슬레이어는 자이언트 하트 태세 · 2026-11-15 아스널 킹의 킹스 저지먼트 · 블레이드 레인저의 포지 브레이커 · 팬텀 아처의 팬텀 버스트 · 매지션 · 마검사 · 아케인 블레이드 · 아크메이지 · 네크로맨서 · 피에로 · 스톰 랜서 · 드라군 — 2026-11-07 글래디에이터의 액스 그라인더가 요툰 그립 태세로 · 아크메이지의 스펠 서지가 셀레스티얼 오빗으로 · 소울 리퍼의 랜턴 오브 소울즈가 스펙트럴 사이스 태세로) "
                 + stanceDamage);
 
         Jobs.Job sw = Jobs.job("swordsman");
@@ -142,13 +142,17 @@ public final class JobsTest {
         // 2026-11-15 궁수는 팬텀 아처로 리메이크해 다시 보임 — 옛 2차 (스나이퍼 · 배틀 아처) 만 숨김
         check(Jobs.visibleOrder().equals(List.of("swordsman", "warrior", "mage", "archer", "assassin", "priest", "guardian")), "visible order " + Jobs.visibleOrder());
         for (String id : List.of("spellblade", "lancer", "reaper", "paladin", "arcaneblade", "elementalblade", "stormlancer", "dragoon", "soulreaper",
-                "executioner", "thunderlord", "tyrant", "warlord", "phoenix")) check(Jobs.hidden(id) && Jobs.job(id) != null, "hidden " + id);
-        for (String id : List.of("swordsman", "swordmaster", "bloodknight", "warrior", "frostraider", "mage", "arcmage", "necromancer", "assassin", "trickster",
-                "pierrot", "priest", "saint", "warlock", "guardian", "darkknight", "archer", "arsenalking", "bladeranger")) check(!Jobs.hidden(id), "shown " + id);
+                "executioner", "thunderlord", "tyrant")) check(Jobs.hidden(id) && Jobs.job(id) != null, "hidden " + id);
+        // 2026-11-28 워로드 · 피닉스 가드 자리에 새 각성 (사용자 "전사 각성과 수호기사 각성을 추가할거임") — 옛 둘은 지움
+        check(Jobs.job("warlord") == null && Jobs.job("phoenix") == null && !Jobs.hiddenIds().contains("warlord") && !Jobs.hiddenIds().contains("phoenix"), "warlord · phoenix gone");
+        for (String id : List.of("swordsman", "swordmaster", "bloodknight", "warrior", "giantslayer", "frostraider", "mage", "arcmage", "necromancer", "assassin",
+                "trickster", "pierrot", "priest", "saint", "warlock", "guardian", "yggwarden", "darkknight", "archer", "arsenalking", "bladeranger"))
+            check(!Jobs.hidden(id), "shown " + id);
         check(!Jobs.hidden("") && !Jobs.hidden(null) && !Jobs.hidden("nope"), "hidden(unknown) false");
-        check(Jobs.visibleAdvance("warrior", "awaken") == null && Jobs.visibleAdvance("warrior", "invert") == Jobs.job("frostraider")
-                && Jobs.visibleAdvancedOf("warrior").equals(List.of(Jobs.job("frostraider"))) && Jobs.visibleAdvancedOf("archer").size() == 2
-                && Jobs.visibleAdvancedOf("guardian").equals(List.of(Jobs.job("darkknight"))) && Jobs.visibleAdvancedOf("swordsman").size() == 2, "visible advanced");
+        check(Jobs.visibleAdvance("warrior", "awaken") == Jobs.job("giantslayer") && Jobs.visibleAdvance("warrior", "invert") == Jobs.job("frostraider")
+                && Jobs.visibleAdvancedOf("warrior").equals(List.of(Jobs.job("giantslayer"), Jobs.job("frostraider"))) && Jobs.visibleAdvancedOf("archer").size() == 2
+                && Jobs.visibleAdvancedOf("guardian").equals(List.of(Jobs.job("yggwarden"), Jobs.job("darkknight"))) && Jobs.visibleAdvancedOf("swordsman").size() == 2,
+                "visible advanced");
         Set<String> firstWeapons = new HashSet<>();
         for (Jobs.Job j : Jobs.all()) {
             check(!j.weapons().isEmpty(), j.id() + " has weapons");
@@ -438,7 +442,7 @@ public final class JobsTest {
         Jobs.Job sm = Jobs.job("swordmaster");
         Jobs.Job bk = Jobs.job("bloodknight");
         Jobs.Job wa = Jobs.job("warrior");
-        Jobs.Job wl = Jobs.job("warlord");
+        Jobs.Job wl = Jobs.job("giantslayer"); // 2026-11-28 전사 각성 자이언트 슬레이어 (워로드 자리)
         Jobs.Job fr = Jobs.job("frostraider");
         check(sm != null && bk != null && wl != null && fr != null && Jobs.allAdvanced().size() == 22 && Jobs.job("lycan") == null && Jobs.job("gladiator") == null,
                 "advanced jobs " + Jobs.allAdvanced().size());
@@ -449,9 +453,9 @@ public final class JobsTest {
                 && Jobs.advancedOf("lancer").size() == 2 && Jobs.advancedOf("reaper").size() == 2 && Jobs.advancedOf("paladin").size() == 2
                 && Jobs.advancedOf("priest").size() == 2 && Jobs.advancedOf("guardian").size() == 2 && Jobs.advancedOf("nope").isEmpty(), "advancedOf (각성 · 반전 순서 — 열한 직업 모두)");
         check(Jobs.advance("warrior", "awaken") == wl && Jobs.advance("warrior", "invert") == fr && Jobs.baseOf(wl) == wa && Jobs.baseOf(fr) == wa, "warrior advance");
-        check(wl.display().equals("워로드") && fr.display().equals("프로스트 레이더") && "awaken".equals(wl.path()) && "invert".equals(fr.path()),
+        check(wl.display().equals("자이언트 슬레이어") && fr.display().equals("프로스트 레이더") && "awaken".equals(wl.path()) && "invert".equals(fr.path()),
                 "warrior display");
-        check(Jobs.find("워로드") == wl && Jobs.find("스타르카드") == null && Jobs.find("frostraider") == fr && Jobs.find("프로스트 레이더") == fr
+        check(Jobs.find("자이언트 슬레이어") == wl && Jobs.find("워로드") == null && Jobs.find("스타르카드") == null && Jobs.find("frostraider") == fr && Jobs.find("프로스트 레이더") == fr
                 && Jobs.find("글래디에이터") == null, "find warrior advanced");
         check(Jobs.advance("swordsman", "awaken") == sm && Jobs.advance("swordsman", "invert") == bk && Jobs.advance("swordsman", "nope") == null
                 && Jobs.advance(null, "awaken") == null, "advance(base, path)");
@@ -536,59 +540,60 @@ public final class JobsTest {
         reaperAdvance(Jobs.job("reaper"), Jobs.job("soulreaper"), Jobs.job("executioner"));
         paladinAdvance(Jobs.job("paladin"), Jobs.job("thunderlord"), Jobs.job("tyrant"));
         priestAdvance(Jobs.job("priest"), Jobs.job("saint"), Jobs.job("warlock"));
-        guardianAdvance(Jobs.job("guardian"), Jobs.job("phoenix"), Jobs.job("darkknight"));
+        guardianAdvance(Jobs.job("guardian"), Jobs.job("yggwarden"), Jobs.job("darkknight")); // 2026-11-28 이그드라실 워든 (피닉스 가드 자리)
     }
 
     /**
-     * 2026-11-06 수호기사 2차 — 피닉스 가드 · 다크 나이트 (다시 — 사용자 "레인보우 컨셉이 개짜치고 반전도 이렇다할 멋이 없음" → 고른 것: 푸른 불사조 · 타락한 흑기사):
-     * 부분 합 = 배율 합 (수호기사와 같은 4 · 2.4 · 7.2 · 32 — 칸 틀 5 · 3 · 9 · 40 × 세기 0.8) · 무적 시간 띄움 · t · w · 특성 (반격 = 1차 + 불사조의 재 20% / 탐식 —
-     * 물면 +12 · 평타 +4 · 가득이면 삼킴 최대 체력 8% (위력 × 6 까지) · 회복 6%) · 초당 피해 (피닉스 가드 × 1.2 · 다크 나이트 × 1.3 — 근접 딜러 목표 1.20 ÷ 탱커 0.92 ×
-     * 1.2 ≈ 1.565 에서 삼킴 덤 평균 +20% 쯤을 뺌)
+     * 0.51.0 수호기사 2차 — 2026-11-28 각성 이그드라실 워든 (피닉스 가드 자리 — 사용자 "전사 각성과 수호기사 각성을 추가할거임" · 고른 컨셉 "막을 때 뿌리가 내려
+     * 밀려나지 않고 막은 피해 일부가 아군 회복") · 반전 다크 나이트. 부분 합 = 배율 합 (수호기사와 같은 4 · 2.4 · 7.2 · 32), 무적 시간 띄움 · t · w · 특성 (뿌리 내림 = 반격 +
+     * 수액 / 탐식) · 유틸 · 범위
      */
-    static void guardianAdvance(Jobs.Job gu, Jobs.Job ph, Jobs.Job dk) {
-        check(ph != null && dk != null, "guardian advanced jobs");
-        if (ph == null || dk == null) return;
-        check(Jobs.advance("guardian", "awaken") == ph && Jobs.advance("guardian", "invert") == dk && Jobs.baseOf(ph) == gu && Jobs.baseOf(dk) == gu
-                && Jobs.advancedOf("guardian").equals(List.of(ph, dk)), "guardian advance");
-        check(ph.display().equals("피닉스 가드") && dk.display().equals("다크 나이트") && Jobs.find("피닉스 가드") == ph && Jobs.find("다크 나이트") == dk
-                && Jobs.find("darkknight") == dk && Jobs.find("센티널") == null && Jobs.find("어벤저") == null && Jobs.find("sentinel") == null
-                && Jobs.find("avenger") == null, "guardian display · find");
-        List<String> phIds = new ArrayList<>();
+    static void guardianAdvance(Jobs.Job gu, Jobs.Job yw, Jobs.Job dk) {
+        check(yw != null && dk != null, "guardian advanced jobs");
+        if (yw == null || dk == null) return;
+        check(Jobs.advance("guardian", "awaken") == yw && Jobs.advance("guardian", "invert") == dk && Jobs.baseOf(yw) == gu && Jobs.baseOf(dk) == gu
+                && Jobs.advancedOf("guardian").equals(List.of(yw, dk)), "guardian advance");
+        check(yw.display().equals("이그드라실 워든") && dk.display().equals("다크 나이트") && Jobs.find("이그드라실 워든") == yw && Jobs.find("다크 나이트") == dk
+                && Jobs.find("darkknight") == dk && Jobs.find("yggwarden") == yw && Jobs.find("피닉스 가드") == null && Jobs.find("센티널") == null
+                && Jobs.find("어벤저") == null && Jobs.find("sentinel") == null && Jobs.find("avenger") == null, "guardian display · find");
+        List<String> ywIds = new ArrayList<>();
         List<String> dkIds = new ArrayList<>();
-        for (Jobs.Skill k : ph.skills()) phIds.add(k.id());
+        for (Jobs.Skill k : yw.skills()) ywIds.add(k.id());
         for (Jobs.Skill k : dk.skills()) dkIds.add(k.id());
-        check(phIds.equals(List.of("phoenix_bash", "phoenix_wing", "phoenix_inferno", "phoenix_ignition", "phoenix_ult"))
+        check(ywIds.equals(List.of("yggwarden_grasp", "yggwarden_ram", "yggwarden_thorns", "yggwarden_bark", "yggwarden_ult"))
                 && dkIds.equals(List.of("darkknight_crunch", "darkknight_lunge", "darkknight_feast", "darkknight_frenzy", "darkknight_ult")), "guardian advanced skill ids");
-        for (int i : new int[] {0, 1, 2, 4}) check(near(ph.skill(i).total(), gu.skill(i).total()) && near(dk.skill(i).total(), gu.skill(i).total()), "guardian totals slot " + i);
-        Jobs.Skill pb = ph.skill(0), pw = ph.skill(1), pi = ph.skill(2), pg = ph.skill(3), pu = ph.skill(4);
+        for (int i : new int[] {0, 1, 2, 4}) check(near(yw.skill(i).total(), gu.skill(i).total()) && near(dk.skill(i).total(), gu.skill(i).total()), "guardian totals slot " + i);
+        Jobs.Skill yg = yw.skill(0), yr = yw.skill(1), yt = yw.skill(2), yb = yw.skill(3), yu = yw.skill(4);
         Jobs.Skill dc = dk.skill(0), dl = dk.skill(1), df = dk.skill(2), dz = dk.skill(3), du = dk.skill(4);
-        check(near(pb.num("bash", 0), 4) && near(pw.num("slam", 0), 2.4) && near(pi.num("rise", 0) + pi.num("burst", 0), 7.2)
-                && near(pu.num("pillar", 0) + pu.num("dive", 0), 32), "phoenix totals 4 · 2.4 · 7.2 (4.8 + 2.4) · 32 (8 + 24)");
+        check(near(yg.num("grasp", 0), 4) && near(yr.num("ram", 0), 2.4) && near(yt.num("rise", 0) + yt.num("tear", 0), 7.2)
+                && near(yu.num("rise", 0) + yu.num("fall", 0), 32), "yggwarden totals 4 · 2.4 · 7.2 (4.8 + 2.4) · 32 (8 + 24)");
         check(near(dc.num("bite", 0) + dc.num("tear", 0), 4) && near(dl.num("bite", 0), 2.4) && near(df.num("pull", 0) + df.num("bite", 0), 7.2)
                 && near(du.num("swallow", 0) + du.num("crush", 0), 32), "darkknight totals 4 (1.6 + 2.4) · 2.4 · 7.2 (2.4 + 4.8) · 32 (8 + 24)");
-        // 4번 칸: 이그니션 · 언홀리 프렌지 8초 강화 태세 (피해 칸 몫 아님)
-        check(!Jobs.stanceBudget(pg) && pg.total() == 0 && near(pg.num("dur", 0), 160) && !Jobs.stanceBudget(dz) && dz.total() == 0 && near(dz.num("dur", 0), 180),
-                "이그니션 8초 · 언홀리 프렌지 9초 태세 (2026-11-17 쿨 34.5초 — 궁극기 65 ÷ 2 + 2)");
-        // 초당 피해: 피닉스 가드 = 1차 × 1.2 · 다크 나이트 = 1차 × 1.6 (2026-11-28 피의 대가 — 특성 포함 체력 90% ×0.99 · 60% ×1.11 · 25% ×1.24, claude/job-trait-balance.md)
-        check(near(Jobs.advanceDps(ph), 1.2) && near(Jobs.advanceDps(dk), 1.6) && near(dps(ph) / dps(gu), 1.2, 0.005) && near(dps(dk) / dps(gu), 1.6, 0.005),
-                "phoenix × 1.2 · darkknight × 1.6");
-        // 같은 적을 여러 번 치는 것은 10틱 넘게 (블루 인페르노 솟음 → 터짐 · 디센트 불기둥 → 내리꽂힘 · 크런치 물기 → 찢기 (다시 누름 gap) · 피스트 감기 → 물기 · 메이 삼킴 → 터뜨림)
-        check(pi.num("burstAt", 0) - pi.num("riseAt", 0) >= 10 && pu.num("diveAt", 0) - pu.num("pillarAt", 0) >= 10
+        // 4번 칸: 바크 아머 · 언홀리 프렌지 강화 태세 (피해 칸 몫 아님)
+        check(!Jobs.stanceBudget(yb) && yb.total() == 0 && near(yb.num("dur", 0), 160) && near(yb.cd(), 32) && near(yb.num("cut", 0), 0.25)
+                && near(yb.num("thorn", 0), 0.4) && near(yb.num("every", 0), 10) && near(yb.num("sap", 0), 2) && Jobs.upKey(yb, "dur") != null
+                && !Jobs.stanceBudget(dz) && dz.total() == 0 && near(dz.num("dur", 0), 180),
+                "바크 아머 8초 (쿨 32초 = 월드 트리 포트리스 60 ÷ 2 + 2 · −25% · 가시 × 0.4 · 수액 두 배) · 언홀리 프렌지 9초 태세 (2026-11-17 쿨 34.5초)");
+        // 초당 피해: 이그드라실 워든 = 1차 × 1.2 · 다크 나이트 = 1차 × 1.6 (2026-11-28 피의 대가 — claude/job-trait-balance.md)
+        check(near(Jobs.advanceDps(yw), 1.2) && near(Jobs.advanceDps(dk), 1.6) && near(dps(yw) / dps(gu), 1.2, 0.005) && near(dps(dk) / dps(gu), 1.6, 0.005),
+                "yggwarden × 1.2 · darkknight × 1.6");
+        // 같은 적을 여러 번 치는 것은 10틱 넘게 (쏜 바인드 솟음 → 조임 · 포트리스 솟음 → 가라앉음 · 크런치 물기 → 찢기 (다시 누름 gap) · 피스트 감기 → 물기 · 메이 삼킴 → 터뜨림)
+        check(yt.num("tearAt", 0) - yt.num("riseAt", 0) >= 10 && yu.num("fallAt", 0) - yu.num("riseAt", 0) >= 10
                 && dc.num("gap", 0) + dc.num("tearAt", 0) - dc.num("biteAt", 0) >= 10 && df.num("biteAt", 0) - df.num("pullAt", 0) >= 10
                 && du.num("crushAt", 0) - du.num("swallowAt", 0) >= 10, "guardian advanced i-frame spacing");
-        // 마지막 피해 틱 = t · 첫 피해 = w (RpgJobTimingTests 와 같은 값 — 크런치는 12틱에 다시 누름)
-        check(near(pb.num("bashAt", 0), pb.num("t", 0)) && near(pb.num("bashAt", 0), pb.num("w", 0)) && near(pw.num("glide", 0), pw.num("t", 0))
-                && near(pw.num("glide", 0), pw.num("w", 0)) && near(pi.num("burstAt", 0), pi.num("t", 0)) && near(pi.num("riseAt", 0), pi.num("w", 0))
-                && near(pu.num("diveAt", 0), pu.num("t", 0)) && near(pu.num("pillarAt", 0), pu.num("w", 0)), "phoenix t 6 · 10 · 30 · 40 (w 6 · 10 · 10 · 10)");
+        // 마지막 피해 틱 = t · 첫 피해 = w (RpgJobTimingTests 와 같은 값 — 오크 램은 2.5칸 앞 과녁에 2틱쯤 닿음 · 크런치는 12틱에 다시 누름)
+        check(near(yg.num("graspAt", 0), yg.num("t", 0)) && near(yg.num("graspAt", 0), yg.num("w", 0)) && yg.num("slamAt", 0) < yg.num("graspAt", 0)
+                && near(yr.num("t", 0), 4) && near(yr.num("w", 0), 4) && near(yt.num("tearAt", 0), yt.num("t", 0)) && near(yt.num("riseAt", 0), yt.num("w", 0))
+                && near(yu.num("fallAt", 0), yu.num("t", 0)) && near(yu.num("riseAt", 0), yu.num("w", 0)) && near(yu.num("fallAt", 0) - yu.num("riseAt", 0), yu.num("dur", 0)),
+                "yggwarden t 8 · 4 · 36 · 170 (w 8 · 4 · 10 · 10 — 요새 8초)");
         check(near(dc.num("biteAt", 0), dc.num("w", 0)) && near(12 + dc.num("tearAt", 0), dc.num("t", 0)) && dc.num("gap", 0) <= 12
                 && near(dl.num("biteAt", 0), dl.num("t", 0)) && near(dl.num("biteAt", 0), dl.num("w", 0)) && near(df.num("biteAt", 0), df.num("t", 0))
                 && near(df.num("pullAt", 0), df.num("w", 0)) && near(du.num("crushAt", 0), du.num("t", 0)) && near(du.num("swallowAt", 0), du.num("w", 0))
                 && du.num("plantAt", 0) < du.num("swallowAt", 0), "darkknight t 15 · 8 · 16 · 44 (w 4 · 8 · 6 · 26)");
-        // 특성: 피닉스 가드 = 수호기사의 반격 (같은 이름 · 쌓임) + 불사조의 재, 다크 나이트 = 탐식
-        for (String key : new String[] {"rate", "cap"}) check(near(ph.trait().def().numOr(key, -1), gu.trait().def().numOr(key, -2)), "반격 " + key + " = 1차");
-        check(ph.trait().name().equals(gu.trait().name()) && ph.trait().max() == gu.trait().max() && near(ph.trait().def().numOr("ash", 0), 0.2)
-                && near(ph.trait().def().numOr("ashRadius", 0), 8) && near(ph.trait().def().numOr("ashCap", 0), 0.15) && near(pg.num("ash", 0), 2)
-                && near(pg.num("cut", 0), 0.2), "반격 + 불사조의 재 (막아 준 피해 20% → 가장 위험한 아군 보호막 · 이그니션 두 배 · −20%)");
+        // 특성: 이그드라실 워든 = 수호기사의 반격 (쌓임 그대로) + 뿌리 내림 (막을 때 밀려나지 않음 · 막은 피해 25% → 가장 위험한 아군 회복), 다크 나이트 = 탐식
+        for (String key : new String[] {"rate", "cap"}) check(near(yw.trait().def().numOr(key, -1), gu.trait().def().numOr(key, -2)), "반격 " + key + " = 1차");
+        check(yw.trait().name().equals("뿌리 내림") && yw.trait().max() == gu.trait().max() && near(yw.trait().def().numOr("sap", 0), 0.25)
+                && near(yw.trait().def().numOr("sapRadius", 0), 8), "뿌리 내림 (반격 + 수액 25% · 8칸)");
         check(dk.trait().name().equals("탐식") && dk.trait().max() == 100 && near(dk.trait().def().numOr("bite", 0), 12) && near(dk.trait().def().numOr("basic", 0), 4)
                 && near(dk.trait().def().numOr("keep", 0), 160) && near(dk.trait().def().numOr("decay", 0), 10) && near(dk.trait().def().numOr("devour", 0), 0.08)
                 && near(dk.trait().def().numOr("devourCap", 0), 6) && near(dk.trait().def().numOr("heal", 0), 0.06) && near(dz.num("bite", 0), 0.8)
@@ -596,17 +601,19 @@ public final class JobsTest {
                 && near(dk.trait().def().numOr("priceCap", 0), 0.9),
                 "탐식 +12 · 평타 +4 · 8초 뒤 10 씩 · 삼킴 8% (× 6) · 회복 6% · 프렌지 피 15% · × 0.8 · +30% · 세 배 · 피의 대가 0.4 (90% 까지)");
         // 유틸 · 범위 · 선딜
-        check("narrow".equals(Jobs.areaKind(pb)) && "narrow".equals(Jobs.areaKind(pw)) && Jobs.areaKind(pi) == null && Jobs.areaKind(pu) == null
-                && Jobs.utils(pb).equals(List.of("taunt", "lift")) && Jobs.utils(pw).equals(List.of("leap", "shield"))
-                && Jobs.utils(pi).equals(List.of("taunt", "knock")) && Jobs.utils(pu).equals(List.of("taunt", "shield", "lift")), "phoenix utils · area");
+        check("narrow".equals(Jobs.areaKind(yg)) && "narrow".equals(Jobs.areaKind(yr)) && Jobs.areaKind(yt) == null && Jobs.areaKind(yu) == null
+                && Jobs.utils(yg).equals(List.of("pull", "taunt")) && Jobs.utils(yr).equals(List.of("blink", "knock"))
+                && Jobs.utils(yt).equals(List.of("root", "taunt")) && Jobs.utils(yu).equals(List.of("allyGuard", "healAlly", "knock")), "yggwarden utils · area");
         check("single".equals(Jobs.areaKind(dc)) && "single".equals(Jobs.areaKind(dl)) && Jobs.areaKind(df) == null && Jobs.areaKind(du) == null
                 && Jobs.utils(dc).isEmpty() && Jobs.utils(dl).equals(List.of("blink", "stun05")) && Jobs.utils(df).equals(List.of("pull"))
                 && Jobs.utils(du).equals(List.of("pull", "stun1")), "darkknight utils · area");
-        check(Jobs.windupTicks(pb) == 6 && Jobs.windupTicks(pw) == 10 && Jobs.windupTicks(pi) == 10 && Jobs.windupTicks(pu) == 10 && Jobs.windupTicks(dc) == 0
-                && Jobs.windupTicks(dl) == 8 && Jobs.windupTicks(df) == 6 && Jobs.windupTicks(du) == 26, "windups 6 · 10 · 10 · 10 / 0 (4틱은 선딜 아님) · 8 · 6 · 26");
-        check(Jobs.skillLine(pb).startsWith("피닉스 배시 · 6초 · 배율 ") && Jobs.skillLine(dz).equals("언홀리 프렌지 · 34.5초"), "guardian advanced skill line " + Jobs.skillLine(dz));
-        check(ph.color()[0][2] > 0.95 && ph.color()[0][0] < 0.4 && ph.color()[1][2] > 0.95 && dk.color()[0][0] > 0.85 && dk.color()[0][1] < 0.2 && dk.color()[1][0] < 0.3,
-                "colors: phoenix azure · white / darkknight crimson · black");
+        check(Jobs.windupTicks(yg) == 8 && Jobs.windupTicks(yr) == 0 && Jobs.windupTicks(yt) == 10 && Jobs.windupTicks(yu) == 10 && Jobs.windupTicks(dc) == 0
+                && Jobs.windupTicks(dl) == 8 && Jobs.windupTicks(df) == 6 && Jobs.windupTicks(du) == 26, "windups 8 · 0 (4틱은 선딜 아님) · 10 · 10 / 0 · 8 · 6 · 26");
+        check(Jobs.skillLine(yg).startsWith("루트 그래스프 · 6초 · 배율 ") && Jobs.skillLine(yb).equals("바크 아머 · 32초") && Jobs.skillLine(dz).equals("언홀리 프렌지 · 34.5초"),
+                "guardian advanced skill line " + Jobs.skillLine(yb));
+        check(yw.color()[0][1] > 0.8 && yw.color()[0][0] < 0.5 && yw.color()[1][0] > 0.95 && dk.color()[0][0] > 0.85 && dk.color()[0][1] < 0.2 && dk.color()[1][0] < 0.3,
+                "colors: yggwarden moss · blossom / darkknight crimson · black");
+        for (Jobs.Skill k : yw.skills()) check(!k.desc().contains("롤:"), "no LoL name in desc " + k.id());
     }
 
     /**
@@ -1185,28 +1192,50 @@ public final class JobsTest {
     }
 
     /**
-     * 0.51.0 전사 2차 — 재설계안 2판 (claude/job-advance-redo.md): 워로드 새 스킬 다섯 · 2026-11-07 재설계안 3판 프로스트 레이더 (글래디에이터 대신 — 사용자 "컨셉이
-     * 마음에 안듬"). 부분 합 = 배율 합 (전사와 같은 6.5 · 3.9 · 11.7 · 52 — 대지 가르기는 끝까지 모은 값, 마지막 휘두름은 바깥 날 · 안쪽은 절반), 무적 시간 띄움 ·
-     * 다시 누름 · t · w · 특성 (분노 · 곰의 화신 / 빙결 5 · 얼어붙음 · 깨짐) · 단일 스킬의 3번 칸 이름 (주력)
+     * 0.51.0 전사 2차 — 2026-11-28 각성 자이언트 슬레이어 (워로드 자리 — 사용자 "전사 각성과 수호기사 각성을 추가할거임" · 고른 컨셉 "맞힐 때마다 도끼가 커짐 (최대
+     * 3배 — 범위 · 피해 증가), 보스에 강함") · 2026-11-07 재설계안 3판 프로스트 레이더 (글래디에이터 대신 — 사용자 "컨셉이 마음에 안듬"). 부분 합 = 배율 합 (전사와 같은
+     * 6.5 · 3.9 · 11.7 · 52), 무적 시간 띄움 · 다시 누름 · t · w · 특성 (거대화 / 빙결 5 · 얼어붙음 · 깨짐) · 단일 스킬의 3번 칸 이름 (주력)
      */
-    static void warriorAdvance(Jobs.Job wa, Jobs.Job wl, Jobs.Job fr) {
-        for (int i : new int[] {0, 1, 2, 4}) check(near(wl.skill(i).total(), wa.skill(i).total()) && near(fr.skill(i).total(), wa.skill(i).total()), "warrior totals slot " + i);
-        List<String> wlIds = new ArrayList<>();
+    static void warriorAdvance(Jobs.Job wa, Jobs.Job gs, Jobs.Job fr) {
+        for (int i : new int[] {0, 1, 2, 4}) check(near(gs.skill(i).total(), wa.skill(i).total()) && near(fr.skill(i).total(), wa.skill(i).total()), "warrior totals slot " + i);
+        List<String> gsIds = new ArrayList<>();
         List<String> frIds = new ArrayList<>();
-        for (Jobs.Skill k : wl.skills()) wlIds.add(k.id());
+        for (Jobs.Skill k : gs.skills()) gsIds.add(k.id());
         for (Jobs.Skill k : fr.skills()) frIds.add(k.id());
-        check(wlIds.equals(List.of("warlord_rend", "warlord_slumber", "warlord_hug", "warlord_stomp", "warlord_ult")), "warlord skills " + wlIds);
+        check(gsIds.equals(List.of("giantslayer_cleave", "giantslayer_leap", "giantslayer_sweep", "giantslayer_heart", "giantslayer_ult")), "giantslayer skills " + gsIds);
         check(frIds.equals(List.of("frostraider_throw", "frostraider_leap", "frostraider_shatter", "frostraider_jotunn", "frostraider_ult")), "frostraider skills " + frIds);
-        // 0.51.0 4번 칸 (사용자 "직업 중에 구지 강화 시키면 어색한 애들은 빼자"): 베어 스톰프 내려찍기 + 갈라짐 = 12 × 1.3 · 프로스트 레이더는 요툰 그립 태세 (피해 없음)
-        Jobs.Skill bs = wl.skill(3);
+        // 4번 칸: 자이언트 하트 · 요툰 그립 태세 (피해 없음)
+        Jobs.Skill gh = gs.skill(3);
         Jobs.Skill jg = fr.skill(3);
-        check(near(bs.num("stomp", 0) + bs.num("after", 0), 15.6) && bs.num("afterAt", 0) - bs.num("landAt", 0) >= 10 && near(bs.num("landAt", 0), bs.num("w", 0))
-                && near(bs.num("afterAt", 0), bs.num("t", 0)) && Jobs.utils(bs).equals(List.of("leap", "lift")), "베어 스톰프 11 + 4.6 · w 16 · t 26");
+        check(gh.total() == 0 && !Jobs.stanceBudget(gh) && near(gh.num("dur", 0), 180) && near(gh.num("cleave", 0), 0.5) && near(gh.num("guard", 0), 0.1)
+                && near(gh.cd(), 34) && Jobs.upKey(gh, "cleave") != null, "자이언트 하트 9초 태세 (쿨 34초 = 헤븐 클리버 64 ÷ 2 + 2) · 평타 +50% · −10%");
         check(jg.total() == 0 && near(jg.num("dur", 0), 180) && near(jg.num("echo", 0), 0.6) && near(jg.num("guard", 0), 0.1) && Jobs.upKey(jg, "echo") != null,
                 "요툰 그립 9초 태세 (2026-11-17 쿨 34.5초) · 거인의 일격 60% · −10%");
-        // 워로드: 대지 가르기 (끝까지 모으면 6.5 · 처음은 절반) · 동면 3.9 · 곰의 포옹 11.7 · 마지막 휘두름 바깥 52 / 안쪽 26
-        check(near(wl.skill(0).total(), 6.5) && near(wl.skill(0).num("minPower", 0), 0.5) && wl.skill(0).def().numbersOrNull("len").size() == 2
-                && near(wl.skill(4).num("outer", 0), 52) && near(wl.skill(4).num("inner", 0) * 2, wl.skill(4).num("outer", 0)), "warlord totals 6.5 · 52 (바깥) · 26 (안쪽)");
+        // 자이언트 슬레이어: 자이언트 폴 6.5 · 퀘이크 리프 3.9 · 타이탄 스윕 11.7 · 헤븐 클리버 내려찍음 30 + 쪼개짐 22 (같은 적을 두 번 — 14틱 띄움)
+        Jobs.Skill gc = gs.skill(0);
+        Jobs.Skill gl = gs.skill(1);
+        Jobs.Skill gw = gs.skill(2);
+        Jobs.Skill gu = gs.skill(4);
+        check(near(gc.num("mult", 0), 6.5) && near(gl.num("slam", 0), 3.9) && near(gw.num("sweep", 0), 11.7) && near(gu.num("slam", 0) + gu.num("split", 0), 52)
+                && gu.num("splitAt", 0) - gu.num("windup", 0) >= 10, "giantslayer totals 6.5 · 3.9 · 11.7 · 30 + 22 · 헤븐 클리버 간격");
+        // 마지막 피해 틱 = t · 첫 피해 = w (RpgJobTimingTests 와 같은 값)
+        check(near(gc.num("windup", 0), gc.num("t", 0)) && near(gc.num("windup", 0), gc.num("w", 0)) && near(gl.num("leap", 0), gl.num("t", 0))
+                && near(gl.num("leap", 0), gl.num("w", 0)) && near(gw.num("windup", 0), gw.num("t", 0)) && near(gw.num("windup", 0), gw.num("w", 0))
+                && near(gu.num("splitAt", 0), gu.num("t", 0)) && near(gu.num("windup", 0), gu.num("w", 0)), "giantslayer t 8 · 12 · 14 · 44 (w 8 · 12 · 14 · 30)");
+        // 특성 거대화: 최대 10 · 평타 +1 · 직업 스킬 +2 (10틱에 한 번) · 보스 두 배 · 4초 뒤 10틱마다 1 · 하나당 크기 20% · 피해 2% · 범위 4% · 평타 범위 10%
+        Obj gt = gs.trait().def();
+        check(gs.trait().name().equals("거대화") && gs.trait().max() == 10 && near(gt.numOr("onHit", 0), 1) && near(gt.numOr("onSkill", 0), 2)
+                && near(gt.numOr("skillGap", 0), 10) && near(gt.numOr("boss", 0), 2) && near(gt.numOr("keep", 0), 80) && near(gt.numOr("decay", 0), 1)
+                && near(gt.numOr("decayEvery", 0), 10) && near(gt.numOr("size", 0), 0.2) && near(gt.numOr("dmg", 0), 0.02) && near(gt.numOr("area", 0), 0.04)
+                && near(gt.numOr("swing", 0), 0.1) && near(1 + gs.trait().max() * gt.numOr("size", 0), 3), "거대화 10 = 도끼 3배 · 스킬 범위 +40% · 피해 +20% · 평타 범위 2배");
+        check(near(Jobs.advanceDps(gs), 1.2) && near(dps(gs) / dps(wa), 1.2, 0.005), "giantslayer × 1.2 (거대화 덤은 직업 맞춤 밖 — claude/job-trait-balance.md)");
+        check("narrow".equals(Jobs.areaKind(gc)) && "narrow".equals(Jobs.areaKind(gl)) && Jobs.areaKind(gw) == null && "narrow".equals(Jobs.areaKind(gu))
+                && Jobs.utils(gc).isEmpty() && Jobs.utils(gl).equals(List.of("leap", "lift")) && Jobs.utils(gw).equals(List.of("knock", "slow"))
+                && Jobs.utils(gu).equals(List.of("lift")) && Jobs.upKey(gw, "slowFor") != null && Jobs.upKeys(gc).isEmpty() && Jobs.upKeys(gl).isEmpty()
+                && Jobs.upKeys(gu).isEmpty(), "giantslayer utils · area · up keys");
+        check(Jobs.windupTicks(gc) == 8 && Jobs.windupTicks(gl) == 12 && Jobs.windupTicks(gw) == 14 && Jobs.windupTicks(gu) == 30, "giantslayer windups 8 · 12 · 14 · 30");
+        check(Jobs.slotRole(gw).equals("광역") && Jobs.skillLine(gh).equals("자이언트 하트 · 34초") && Jobs.skillLine(gc).startsWith("자이언트 폴 · 7초 · 배율 "),
+                "giantslayer skill line " + Jobs.skillLine(gh));
         // 프로스트 레이더: 던짐 + 되부름 = 6.5 · 내리찍기 3.9 · 내려찍기 + 깨부숨 = 11.7 · 내리꽂힘 + 깨짐 = 52
         Jobs.Skill th = fr.skill(0);
         Jobs.Skill lp = fr.skill(1);
@@ -1217,42 +1246,28 @@ public final class JobsTest {
         // 같은 적을 여러 번 치는 것은 10틱 넘게: 되부름 (다시 누를 수 있는 가장 이른 틱 gap + 뽑힘 pull) · 샤터 · 핌불윈터
         check(12 + th.num("pull", 0) - th.num("hitAt", 0) >= 11 && th.num("gap", 0) >= 10 && sh.num("shatterAt", 0) - sh.num("slamAt", 0) >= 10
                 && ul.num("shatterAt", 0) - ul.num("dropAt", 0) >= 10, "frostraider i-frame spacing");
-        check(wl.skill(0).num("gap", 0) >= 6 && wl.skill(0).num("charge", 0) > 12 && wl.skill(2).num("slamAt", 0) > wl.skill(2).num("pullAt", 0) + wl.skill(2).num("pullTicks", 0),
-                "warlord timing order");
-        // 마지막 피해 틱 = t (RpgJobTimingTests 와 같은 값 — 다시 누르는 스킬은 12틱마다 다시 누름: 대지 가르기는 12틱 모아 내려침 → slamAt 뒤 · 되부름은 12틱에 → pull 뒤)
-        check(near(12 + wl.skill(0).num("slamAt", 0), wl.skill(0).num("t", 0)) && near(wl.skill(0).num("w", 0), wl.skill(0).num("t", 0)), "대지 가르기 t 16 = 12 + 4");
-        check(near(wl.skill(1).num("dur", 0), wl.skill(1).num("t", 0)) && near(wl.skill(1).num("w", 0), wl.skill(1).num("t", 0)), "동면 t 40 = 선딜");
-        check(near(wl.skill(2).num("slamAt", 0), wl.skill(2).num("t", 0)) && near(wl.skill(2).num("w", 0), wl.skill(2).num("t", 0)), "곰의 포옹 t 12");
-        check(near(wl.skill(4).num("windup", 0), wl.skill(4).num("t", 0)) && near(wl.skill(4).num("w", 0), wl.skill(4).num("t", 0)), "마지막 휘두름 t 24 = 선딜");
         check(near(12 + th.num("pull", 0), th.num("t", 0)) && near(th.num("hitAt", 0), th.num("w", 0)) && th.num("gap", 0) <= 12, "프로스트 바이트 t 17 = 12 + 5 · w 6");
         check(near(lp.num("leap", 0), lp.num("t", 0)) && near(lp.num("leap", 0), lp.num("w", 0)), "아이스 바운드 t 10 = 착지");
         check(near(sh.num("shatterAt", 0), sh.num("t", 0)) && near(sh.num("slamAt", 0), sh.num("w", 0)), "샤터 t 28 · w 8");
         check(near(ul.num("shatterAt", 0), ul.num("t", 0)) && near(ul.num("dropAt", 0), ul.num("w", 0)), "핌불윈터 t 46 · w 26");
-        // 특성: 워로드 = 전사의 분노 + 곰의 화신 (분노 100 · 8초 · −15%), 프로스트 레이더 = 빙결 (최대 5 · 6초 · 1.5초 얼어붙음 · 깨짐 +30% · 조각 2칸 × 0.6)
-        check(wl.trait().name().equals("분노") && wl.trait().max() == 100 && near(wl.trait().def().numOr("bearFor", 0), 160) && near(wl.trait().def().numOr("bearGuard", 0), 0.15)
-                && near(wl.trait().def().numOr("onHit", 0), wa.trait().def().numOr("onHit", -1)), "분노 · 곰의 화신");
+        // 특성: 프로스트 레이더 = 빙결 (최대 5 · 6초 · 1.5초 얼어붙음 · 깨짐 +30% · 조각 2칸 × 0.6)
         check(fr.trait().name().equals("빙결") && fr.trait().max() == 5 && near(fr.trait().def().numOr("frostFor", 0), 120) && near(fr.trait().def().numOr("freezeFor", 0), 30)
                 && near(fr.trait().def().numOr("shatter", 0), 0.3) && near(fr.trait().def().numOr("shardRadius", 0), 2) && near(fr.trait().def().numOr("shard", 0), 0.6)
                 && near(fr.trait().def().numOr("bossTaken", 0), 0) && near(fr.trait().def().numOr("bossFor", 0), 80),
                 "빙결 5 · 6초 · 얼어붙음 1.5초 · 깨짐 +30% · 조각 2칸 × 0.6 · 보스는 4초 얼어붙음 (2026-11-17 받는 피해 증가 없음)");
-        // 유틸 · 범위: 대지 가르기 띄움 · 동면 피해 감소 + 밀쳐냄 · 곰의 포옹 끌당 + 기절 1초 · 마지막 휘두름 피해 감소 + 띄움 / 아이스 바운드 도약 + 보호막 · 샤터 · 핌불윈터
-        // 묶음 — 프로스트 바이트 · 샤터는 단일 (범위 보정 +15%) · 아이스 바운드 · 핌불윈터는 좁은 범위
-        check(Jobs.utils(wl.skill(0)).equals(List.of("lift")) && "narrow".equals(Jobs.areaKind(wl.skill(0))) && Jobs.windupTicks(wl.skill(0)) == 16, "대지 가르기 util · narrow · w 16");
-        check(Jobs.utils(wl.skill(1)).equals(List.of("reduce", "knock")) && near(Jobs.utilCost(wl.skill(1)), 0.15) && near(Jobs.windupBonus(wl.skill(1)), 0.3)
-                && near(wl.skill(1).num("guard", 0), 0.6), "동면 reduce · knock · 선딜 +30% (상한)");
-        check(Jobs.utils(wl.skill(2)).equals(List.of("pull", "stun1")) && near(wl.skill(2).num("stun", 0), 20) && Jobs.areaKind(wl.skill(2)) == null, "곰의 포옹 pull · stun1");
-        check(Jobs.utils(wl.skill(4)).equals(List.of("reduce", "lift")) && near(wl.skill(4).num("guard", 0), 0.5) && Jobs.windupTicks(wl.skill(4)) == 24, "마지막 휘두름 −50% · w 24");
+        // 유틸 · 범위: 아이스 바운드 도약 + 보호막 · 샤터 · 핌불윈터 묶음 — 프로스트 바이트 · 샤터는 단일 (범위 보정 +15%) · 아이스 바운드 · 핌불윈터는 좁은 범위
         check("single".equals(Jobs.areaKind(th)) && "single".equals(Jobs.areaKind(sh)) && "narrow".equals(Jobs.areaKind(lp)) && "narrow".equals(Jobs.areaKind(ul)),
                 "frostraider area");
         check(Jobs.utils(th).isEmpty() && Jobs.utils(lp).equals(List.of("leap", "shield")) && Jobs.utils(sh).equals(List.of("root", "slow"))
                 && Jobs.utils(ul).equals(List.of("root")) && near(sh.num("chill", 0), 60), "frostraider utils");
         // 칸 이름: 단일 스킬의 3번 칸은 주력 (재설계안 2판 기준 8) · 나머지는 그대로
-        check(Jobs.slotRole(sh).equals("주력") && Jobs.slotRole(wl.skill(2)).equals("광역") && Jobs.slotRole(th).equals(Jobs.slotRole(0)), "slot role 주력 for single slot 3");
-        check(Jobs.upKeys(wl.skill(3)).isEmpty() && Jobs.upKey(wl.skill(2), "stun") != null && Jobs.upKey(sh, "chill") != null, "up keys");
-        check(Jobs.skillLine(wl.skill(3)).startsWith("베어 스톰프 · 30초 · 배율 ") && Jobs.skillLine(th).startsWith("프로스트 바이트 · 8초 · 배율 ")
-                && Jobs.skillLine(jg).equals("요툰 그립 · 34.5초"), "warrior advanced skill line " + Jobs.skillLine(jg));
-        check(wl.color()[0][0] > 0.9 && fr.color()[0][2] > 0.9 && fr.color()[0][0] < 0.7 && fr.color()[1][1] > 0.95, "colors: orange · brown / ice · frost white");
+        check(Jobs.slotRole(sh).equals("주력") && Jobs.slotRole(th).equals(Jobs.slotRole(0)), "slot role 주력 for single slot 3");
+        check(Jobs.upKey(sh, "chill") != null, "up keys");
+        check(Jobs.skillLine(th).startsWith("프로스트 바이트 · 8초 · 배율 ") && Jobs.skillLine(jg).equals("요툰 그립 · 34.5초"), "warrior advanced skill line " + Jobs.skillLine(jg));
+        check(fr.color()[0][2] > 0.9 && fr.color()[0][0] < 0.7 && fr.color()[1][1] > 0.95, "colors: ice · frost white");
+        check(gs.color()[0][0] > 0.95 && gs.color()[0][1] < 0.4 && gs.color()[1][2] > 0.95, "colors: giantslayer red rune · frost steel");
         for (Jobs.Skill k : fr.skills()) check(!k.desc().contains("롤:"), "no LoL name in desc " + k.id());
+        for (Jobs.Skill k : gs.skills()) check(!k.desc().contains("롤:"), "no LoL name in desc " + k.id());
     }
 
     /** 0.50.0 직업 스킬 재설계: 유틸 값 · 시간 보정 (룬과 같은 표) · 직업 맞춤 */

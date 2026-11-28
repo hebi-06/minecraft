@@ -24,6 +24,16 @@ public final class RuneProps {
      * y 31 · 오늬 y −10.6, 그래서 RuneSwords.phantom 이 칼 자리에 그대로 놓음)
      */
     public static final String PHANTOM_ARROW = "rpg:vfx/phantom_arrow";
+    /**
+     * 2026-11-28 자이언트 슬레이어의 도끼 (사용자 "전사 각성과 수호기사 각성을 추가할거임" — tools/vfx_hd.py giant_axe: 무쇠 머리 · 서리 낀 강철 날 · 붉은 룬 홈 · 가죽
+     * 자루 · 뒤 가시. 축은 직업 도끼와 같음 — +Y 자루 (손잡이 (8, −7, 8) · 도끼머리 가운데 (8, 19, 8)) · −Z 날, 물들임 0 = 룬 빛 · 1 = 날 빛)
+     */
+    public static final String GIANT_AXE = "rpg:vfx/giant_axe";
+    /**
+     * 2026-11-28 이그드라실 워든의 세계수 뿌리 (tools/vfx_hd.py world_root: 굽은 나무껍질 뿌리 · 이끼 · 끝의 꽃눈 — +Y 가 자라는 쪽 (밑동 y −14 · 끝 y 26) · 끝이 −Z 로
+     * 휨, 물들임 0 = 이끼 빛 · 1 = 꽃빛)
+     */
+    public static final String WORLD_ROOT = "rpg:vfx/world_root";
     public static final String HAMMER = "rpg:vfx/rune_hammer";
     public static final String ICE_SPIKE = "rpg:vfx/ice_spike";
     public static final String ICE_BLADE = "rpg:vfx/ice_blade";

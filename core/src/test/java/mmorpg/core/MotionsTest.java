@@ -295,7 +295,7 @@ public final class MotionsTest {
         // (소드 콜러 — 칼빛만 · 범위 그대로 → 2026-11-07 엘리멘탈 블레이드 프로스트타이드). 2026-11-05 사용자 "직업 중에 구지 강화 시키면 어색한 애들은 빼자" — 마검 각성 · 거인의 무게 · 불사의 분노 · 스펠
         // 오버드라이브 · 다시 벼린 칼 (궁극기) 의 모습은 뺌 (피해 스킬이 됨). 2026-11-07 3판: 스펙트럴 사이스 (소울 리퍼 — 영혼 낫 · 5칸)
         Map<String, Double> scales = Map.ofEntries(Map.entry("edgeHone", 1.15), Map.entry("flurry", 1.2), Map.entry("bloodBlade", 1.3), Map.entry("cleave", 1.4),
-                Map.entry("swordGod", 1.5), Map.entry("swordsman_mirror", 1.2), Map.entry("reaper_avatar", 1.0), Map.entry("warlord_bear", 1.5),
+                Map.entry("swordGod", 1.5), Map.entry("swordsman_mirror", 1.2), Map.entry("reaper_avatar", 1.0), Map.entry("giantslayer_giant", 2.0),
                 Map.entry("elementalblade_tide", 1.0), Map.entry("swordmaster_blood", 1.15), Map.entry("bloodknight_frenzy", 1.2), Map.entry("soulreaper_scythe", 1.3));
         for (Map.Entry<String, Double> e : scales.entrySet()) {
             SwingLooks.Look l = SwingLooks.of(e.getKey());
@@ -312,7 +312,7 @@ public final class MotionsTest {
         check(Math.abs(ss.scaleAt(sb) - Math.max(1.3, 5 * sk / (3.05 * sk))) < 1e-9 && ss.fits("scythe") && !ss.fits("sword"), "spectral scythe max(× 1.3, 6.75 blocks)");
         check(SwingLooks.of("cleave").fits("sword") && SwingLooks.of("cleave").fits("bow"), "rune looks fit any weapon");
         check(!SwingLooks.of("swordsman_mirror").fits("greatsword") && SwingLooks.of("swordsman_mirror").fits("sword"), "job look weapons");
-        check(SwingLooks.of("warlord_bear").fits("axe") && !SwingLooks.of("warlord_bear").fits("sword") && SwingLooks.of("warlord_titan") == null
+        check(SwingLooks.of("giantslayer_giant").fits("axe") && !SwingLooks.of("giantslayer_giant").fits("sword") && SwingLooks.of("warlord_bear") == null
                 && SwingLooks.of("gladiator_fury") == null && SwingLooks.of("spellblade_awaken") == null && SwingLooks.of("swordmaster_ult") == null, "second-job looks: axe");
         check(SwingLooks.of("arcaneblade_overdrive") == null && SwingLooks.of("elementalblade_tide").fits("sword") && !SwingLooks.of("elementalblade_tide").fits("axe"),
                 "second-job looks: magic sword");
@@ -422,13 +422,18 @@ public final class MotionsTest {
                 && Motions.skillMotion("bloodknight_cleave:3").equals("jb_bloodknight_cleave_3") && Motions.skillMotion("bloodknight_ult:leap").equals("jb_bloodknight_ult_leap")
                 && Motions.skillMotion("bloodknight_ult:x1") == null && Motions.skillMotion("bloodknight_ult").equals("jb_bloodknight_ult"),
                 "0.51.0 2차 직업 스킬 동작 (jb_ — 받아치기 · 뛰어올라 내리꽂음은 단계 열쇠 · 2026-11-07 블레이드 에코 · 엑스칼리버는 한 동작)");
-        check(Motions.skillMotion("warlord_rend").equals("jb_warlord_rend") && Motions.skillMotion("warlord_rend:slam").equals("jb_warlord_rend_slam")
+        check(Motions.skillMotion("giantslayer_cleave").equals("jb_giantslayer_cleave") && Motions.skillMotion("giantslayer_ult").equals("jb_giantslayer_ult")
+                && Motions.skillMotion("warlord_rend") == null && Motions.skillMotion("warlord_rend:slam") == null
                 && Motions.skillMotion("frostraider_ult").equals("jb_frostraider_ult") && Motions.skillMotion("frostraider_throw").equals("jb_frostraider_throw")
                 && Motions.skillMotion("frostraider_throw:recall").equals("jb_frostraider_throw_recall") && Motions.skillMotion("lycan_fang") == null
-                && Motions.skillMotion("warlord_stomp").equals("jb_warlord_stomp") && Motions.skillMotion("warlord_titan") == null
+                && Motions.skillMotion("giantslayer_leap").equals("jb_giantslayer_leap") && Motions.skillMotion("giantslayer_sweep").equals("jb_giantslayer_sweep")
+                && Motions.skillMotion("giantslayer_heart").equals("jb_giantslayer_heart") && Motions.skillMotion("warlord_stomp") == null
                 && Motions.skillMotion("frostraider_shatter").equals("jb_frostraider_shatter") && Motions.skillMotion("frostraider_jotunn").equals("jb_frostraider_jotunn")
                 && Motions.skillMotion("gladiator_ult") == null && Motions.skillMotion("gladiator_grinder:catch") == null && Motions.skillMotion("gladiator_fury") == null,
-                "전사 2차 동작 (0.51.0 대지 가르기 내려찍기 · 2026-11-07 프로스트 바이트 되부름은 단계 열쇠 — 글래디에이터 · 울프헤딘 동작은 뺌)");
+                "전사 2차 동작 (2026-11-28 자이언트 슬레이어 — 워로드 동작은 뺌 · 2026-11-07 프로스트 바이트 되부름은 단계 열쇠 — 글래디에이터 · 울프헤딘 동작은 뺌)");
+        check(Motions.skillMotion("yggwarden_grasp").equals("jb_yggwarden_grasp") && Motions.skillMotion("yggwarden_ult:fall").equals("jb_yggwarden_ult_fall")
+                && Motions.skillMotion("yggwarden_bark").equals("jb_yggwarden_bark") && Motions.skillMotion("phoenix_ult:dive") == null && Motions.skillMotion("phoenix_bash") == null,
+                "수호기사 각성 동작 (2026-11-28 이그드라실 워든 — 포트리스 끝 내리침은 단계 열쇠 · 피닉스 가드 동작은 뺌)");
         check(Motions.skillMotion("arcaneblade_ult").equals("jb_arcaneblade_ult") && Motions.skillMotion("arcaneblade_ult:slam").equals("jb_arcaneblade_ult_slam")
                 && Motions.skillMotion("arcaneblade_crescent").equals("jb_arcaneblade_crescent") && Motions.skillMotion("arcaneblade_cross").equals("jb_arcaneblade_cross")
                 && Motions.skillMotion("elementalblade_ult:final").equals("jb_elementalblade_ult_final") && Motions.skillMotion("elementalblade_flare:spin").equals("jb_elementalblade_flare_spin")

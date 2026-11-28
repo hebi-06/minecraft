@@ -31,7 +31,7 @@ import mmorpg.fabric.job.JobTraits17;
 import mmorpg.fabric.job.JobTraits3;
 import mmorpg.fabric.job.JobTraits4;
 import mmorpg.fabric.job.JobTraits5;
-import mmorpg.fabric.job.JobTraits6;
+import mmorpg.fabric.job.JobTraits18;
 import mmorpg.fabric.job.JobTraits8;
 import mmorpg.fabric.job.NecroCrew;
 import mmorpg.fabric.job.PierrotSummons;
@@ -104,7 +104,7 @@ public final class RpgJobAdvanceTests {
     static final String ENV_ADV = "mmorpg:job_adv";
     static final String ENV_SM = "mmorpg:job_sm";
     static final String ENV_BK = "mmorpg:job_bk";
-    static final String ENV_WL = "mmorpg:job_wl";
+    static final String ENV_GS = "mmorpg:job_gs"; // 2026-11-28 자이언트 슬레이어 (워로드 자리)
     static final String ENV_FR = "mmorpg:job_fr";
     static final String ENV_AB = "mmorpg:job_ab";
     static final String ENV_EB = "mmorpg:job_eb"; // 2026-11-07 엘리멘탈 블레이드 (소드 콜러 대신)
@@ -122,7 +122,7 @@ public final class RpgJobAdvanceTests {
     static final String ENV_TY = "mmorpg:job_ty"; // 2026-11-06 타이런트
     static final String ENV_ST = "mmorpg:job_st"; // 2026-11-06 세인트
     static final String ENV_WK = "mmorpg:job_wk"; // 2026-11-06 워록
-    static final String ENV_PH = "mmorpg:job_ph"; // 2026-11-06 피닉스 가드
+    static final String ENV_YW = "mmorpg:job_yw"; // 2026-11-28 이그드라실 워든 (피닉스 가드 자리)
     static final String ENV_DK = "mmorpg:job_dk"; // 2026-11-06 다크 나이트
 
     /** 넓은 돌 바닥 (그라니의 질주가 비스듬히 내달릴 땅) */
@@ -225,11 +225,9 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(wa != null && wa.slots().get(JobTrainer.ADV_SLOT).kind() != 3, "warrior: 2차 전직 open");
             Forms.answer(sp, JobTrainer.ADV_SLOT, null);
             FormNet.ChestPayload wadv = chest(sp);
-            // 2026-11-14 워로드 (전사 각성) 는 숨김 — 각성 칸이 비고 누르면 그대로
-            h.assertTrue(wadv != null && !wadv.slots().get(JobTrainer.AWAKEN_SLOT).name().contains("워로드")
-                    && wadv.slots().get(JobTrainer.INVERT_SLOT).name().contains("프로스트 레이더"), "warrior advance cards (warlord hidden)");
-            Forms.answer(sp, JobTrainer.AWAKEN_SLOT, null);
-            h.assertTrue("warrior".equals(JobSystem.jobOf(sp)) && chest(sp) != null && chest(sp).title().contains("2차 전직"), "hidden awaken slot does nothing");
+            // 2026-11-28 전사 각성 자이언트 슬레이어 (워로드 자리 — 숨기지 않음)
+            h.assertTrue(wadv != null && wadv.slots().get(JobTrainer.AWAKEN_SLOT).name().contains("자이언트 슬레이어")
+                    && wadv.slots().get(JobTrainer.INVERT_SLOT).name().contains("프로스트 레이더"), "warrior advance cards (giant slayer · frost raider)");
             Forms.answer(sp, JobTrainer.INVERT_SLOT, null);
             h.assertTrue(chest(sp) != null && chest(sp).title().contains("2차 전직 확인"), "warrior advance confirm");
             Forms.answer(sp, 11, null);
@@ -306,9 +304,9 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(gu != null && gu.slots().get(JobTrainer.ADV_SLOT).kind() != 3, "guardian: 2차 전직 open");
             Forms.answer(sp, JobTrainer.ADV_SLOT, null);
             FormNet.ChestPayload guadv = chest(sp);
-            // 2026-11-14 피닉스 가드 (수호기사 각성) 는 숨김
-            h.assertTrue(guadv != null && !guadv.slots().get(JobTrainer.AWAKEN_SLOT).name().contains("피닉스 가드")
-                    && guadv.slots().get(JobTrainer.INVERT_SLOT).name().contains("다크 나이트"), "guardian advance cards (phoenix hidden)");
+            // 2026-11-28 수호기사 각성 이그드라실 워든 (피닉스 가드 자리 — 숨기지 않음)
+            h.assertTrue(guadv != null && guadv.slots().get(JobTrainer.AWAKEN_SLOT).name().contains("이그드라실 워든")
+                    && guadv.slots().get(JobTrainer.INVERT_SLOT).name().contains("다크 나이트"), "guardian advance cards (yggwarden · darkknight)");
             Forms.answer(sp, JobTrainer.INVERT_SLOT, null);
             h.assertTrue(chest(sp) != null && chest(sp).title().contains("2차 전직 확인"), "guardian advance confirm");
             Forms.answer(sp, 11, null);
@@ -547,155 +545,108 @@ public final class RpgJobAdvanceTests {
 
     // ------------------------------------------------------------ 워로드 — 0.51.0 재설계안 2판
 
-    /** 밀 수 있는 과녁 (끌어오기 · 밀어내기 — 넉백 저항 0) */
-    static Husk loose(GameTestHelper h, double dx, double dz) {
-        Husk m = dummy(h, dx, dz);
-        m.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.0);
-        return m;
-    }
-
-    @GameTest(environment = ENV_WL, maxTicks = 560)
-    public void warlordSkills(GameTestHelper h) {
+    /**
+     * 2026-11-28 전사 각성 자이언트 슬레이어 (워로드 자리): 거대화 (도끼 평타 +1 · 직업 스킬 +2 — 10틱에 한 번 · 하나당 직업 스킬 +2% · 평타 참격 범위 모습) · 자이언트 폴
+     * (8 에 6.5) · 퀘이크 리프 (4칸 과녁으로 뛰어 12 에 3.9) · 타이탄 스윕 (14 에 11.7 · 둔화) · 자이언트 하트 (거대화 10 · 평타 + 50% · 밀려나지 않음) · 헤븐 클리버
+     * (30 에 30 → 44 에 22 — 두 과녁)
+     */
+    @GameTest(environment = ENV_GS, maxTicks = 460)
+    public void giantslayerSkills(GameTestHelper h) {
         floor(h);
-        ServerPlayer sp = player(h, "warlord", 50);
+        ServerPlayer sp = player(h, "giantslayer", 50);
         Weapon w = Weapons.weaponFrom("axe", 0, "common");
         RpgJobTests.hold(sp, w);
-        Jobs.Job j = Jobs.job("warlord");
-        List<Husk> z = new ArrayList<>(List.of(dummy(h, 0, 2)));
+        Jobs.Job j = Jobs.job("giantslayer");
+        double dmg = j.trait().def().numOr("dmg", 0.02);
+        double cleave = j.skill(3).num("cleave", 0.5);
+        List<Husk> z = new ArrayList<>(List.of(dummy(h, 0, 2.5)));
         List<RpgJobTests.Step> steps = new ArrayList<>();
-        // 동면 (40틱): 받는 피해 −60% · 맞으면 (최대 체력 1% 마다) 분노 + 4 (맞음 +5 와 따로) → 40 에 깨어나며 둘레 3.9
+        double[] mark = {0};
+        // 거대화: 도끼 평타가 맞으면 +1 (평타 그대로) → 평타 참격 범위 모습 (giantslayer_giant)
         steps.add(new RpgJobTests.Step(1, () -> {
             home(h, sp);
-            JobTraitsMore.setRage(sp, 0);
-            h.assertTrue(JobSkills.press(sp, 1), "동면 cast");
-            var g = Guards.of(sp);
-            h.assertTrue(JobTraits6.slumbering(sp) && g != null && Math.abs(g.reduce() - 0.6) < 1e-9 && sp.hasEffect(MobEffects.SLOWNESS),
-                    "slumber: guard 60% · slowed: " + (g == null ? null : g.reduce()));
-            double max = mmorpg.fabric.RpgHealth.maxOf(sp);
-            float hp = sp.getHealth();
-            mmorpg.fabric.RpgHealth.lossHook.lost(sp, sp.damageSources().mobAttack(z.get(0)), max * 0.047, hp, hp - max * 0.047);
-            h.assertTrue(JobTraitsMore.rage(sp) == 5 + 19, "slumber rage: hurt +5 · 4.7% × 4 → +19: " + JobTraitsMore.rage(sp));
-        }));
-        steps.add(new RpgJobTests.Step(30, () -> h.assertTrue(TestDummies.dealt(z.get(0)) == 0, "동면: nothing before waking")));
-        steps.add(new RpgJobTests.Step(14, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(1), 3.9);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "동면 wake " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(RpgJobTests.ruleNumber(h, z.get(0), j), "warlord rule-colored number");
-            h.assertTrue(!JobTraits6.slumbering(sp), "slumber over");
-            // 분노 96 에서 도끼 평타 (50 이상 +10%) → +8 → 100 → 곰의 화신 (8초 · 받는 피해 −15% · 곰 발톱 평타 모습)
-            z.get(0).discard();
-            home(h, sp);
-            z.set(0, dummy(h, 0, 2));
             RpgCombat.forceCrit = false;
-            JobTraitsMore.setRage(sp, 96);
+            JobTraits18.setStacks(sp, 0);
             double base = RpgJobTests.basic(sp, w);
             sp.attack(z.get(0));
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), base * 1.1), "rage 96 basic × 1.1: " + TestDummies.dealt(z.get(0)) + " vs " + base * 1.1);
-            h.assertTrue(JobTraits6.bearOn(sp) && JobTraits6.bearLeft(sp) > 150 && JobTraitsMore.rage(sp) == 100, "bear avatar on at rage 100: " + JobTraits6.bearLeft(sp));
-            h.assertTrue(Math.abs(Guards.of(sp).reduce() - 0.15) < 1e-9, "avatar guard 15%: " + Guards.of(sp).reduce());
-            h.assertTrue("warlord_bear".equals(mmorpg.fabric.motion.SwingLook.testKey(sp)), "bear swing look: " + mmorpg.fabric.motion.SwingLook.testKey(sp));
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), base), "basic × 1: " + TestDummies.dealt(z.get(0)) + " vs " + base);
+            h.assertTrue(JobTraits18.stacks(sp) == 1, "giant +1 on an axe hit: " + JobTraits18.stacks(sp));
+            h.assertTrue("giantslayer_giant".equals(mmorpg.fabric.motion.SwingLook.testKey(sp)), "giant swing look: " + mmorpg.fabric.motion.SwingLook.testKey(sp));
         }));
-        // 곰의 화신 동안 도끼 평타 × 1.2 · 분노가 줄어듦 → 대지 가르기 (모으기 — 다시 누를 수 있는 창 · 재사용 대기 없음 · 느려짐)
-        long[] t0 = {0};
-        steps.add(new RpgJobTests.Step(14, () -> {
-            double before = TestDummies.dealt(z.get(0));
+        // 자이언트 폴: 거대화 5 → 8 에 내려찍음 6.5 × (1 + 2% × 5) · 직업 스킬이 맞혀 +2
+        steps.add(new RpgJobTests.Step(12, () -> {
+            JobTraits18.setStacks(sp, 5);
+            mark[0] = TestDummies.dealt(z.get(0));
+            h.assertTrue(JobSkills.press(sp, 0), "자이언트 폴 cast");
+        }));
+        steps.add(new RpgJobTests.Step(6, () -> h.assertTrue(TestDummies.dealt(z.get(0)) == mark[0], "no damage before the chop (8)")));
+        steps.add(new RpgJobTests.Step(5, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(0), 6.5) * (1 + dmg * 5);
+            double got = TestDummies.dealt(z.get(0)) - mark[0];
+            h.assertTrue(RpgJobTests.near(got, want), "자이언트 폴 × 1.1 (giant 5) " + got + " vs " + want);
+            h.assertTrue(JobTraits18.stacks(sp) == 7, "a job skill hit +2: " + JobTraits18.stacks(sp));
+            h.assertTrue(RpgJobTests.ruleNumber(h, z.get(0), j), "giantslayer rule-colored number");
+            // 퀘이크 리프: 거대화 0 · 4칸 앞 과녁으로 뛰어 12 에 내려찍음 3.9
+            z.get(0).discard();
+            home(h, sp);
+            z.set(0, dummy(h, 0, 4));
+            JobTraits18.setStacks(sp, 0);
+            JobSkills.resetCooldowns(sp);
+            h.assertTrue(JobSkills.press(sp, 1), "퀘이크 리프 cast");
+        }));
+        steps.add(new RpgJobTests.Step(15, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(1), 3.9);
+            double d = Math.hypot(sp.getX() - z.get(0).getX(), sp.getZ() - z.get(0).getZ());
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "퀘이크 리프 " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(d < 2.6, "leapt to the target: " + d);
+            // 타이탄 스윕: 거대화 0 · 14 에 둘레 휩쓸기 11.7 · 둔화
+            z.get(0).discard();
+            home(h, sp);
+            z.set(0, dummy(h, 0, 2.5));
+            JobTraits18.setStacks(sp, 0);
+            h.assertTrue(JobSkills.press(sp, 2), "타이탄 스윕 cast");
+        }));
+        steps.add(new RpgJobTests.Step(17, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(2), 11.7);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "타이탄 스윕 " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(z.get(0).hasEffect(MobEffects.SLOWNESS), "swept · slowed");
+            // 자이언트 하트: 태세 — 거대화 10 (줄지 않음) · 도끼 평타 + 50% · 밀려나지 않음
+            z.get(0).discard();
+            home(h, sp);
+            z.set(0, dummy(h, 0, 2.5));
+            JobTraits18.setStacks(sp, 0);
+            h.assertTrue(JobSkills.press(sp, 3), "자이언트 하트 cast");
+            h.assertTrue(JobTraits.stanceOn(sp, "giantslayer_heart") && JobTraits18.stacks(sp) == 10 && RpgCombat.isSteadfast(sp),
+                    "heart stance · giant 10 at once · steadfast: " + JobTraits18.stacks(sp));
+        }));
+        steps.add(new RpgJobTests.Step(12, () -> {
             double base = RpgJobTests.basic(sp, w);
             sp.attack(z.get(0));
             RpgCombat.forceCrit = null;
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)) - before, base * 1.2), "avatar basic × 1.2: " + (TestDummies.dealt(z.get(0)) - before) + " vs " + base * 1.2);
-            h.assertTrue(JobTraitsMore.rage(sp) < 100 && JobTraitsMore.rage(sp) > 80, "rage drains during the avatar: " + JobTraitsMore.rage(sp));
-            z.get(0).discard();
-            home(h, sp);
-            z.set(0, dummy(h, 0, 2.6));
-            t0[0] = mmorpg.fabric.job.JobKit.now();
-            h.assertTrue(JobSkills.press(sp, 0), "대지 가르기 charge");
-            h.assertTrue(JobRecast.pending(sp, "warlord_rend") && JobSkills.cooldownLeft(sp, "warlord_rend") == 0 && sp.hasEffect(MobEffects.SLOWNESS),
-                    "rend charging: recast window · no cooldown · slowed");
-        }));
-        // 12틱 모아 다시 누름 → 4 에 내려침: 6.5 × (0.5 + 0.5 × 12/24)
-        double[] frac = {0};
-        steps.add(new RpgJobTests.Step(12, () -> {
-            long held = mmorpg.fabric.job.JobKit.now() - t0[0];
-            frac[0] = 0.5 + 0.5 * Math.min(1, held / 24.0);
-            h.assertTrue(TestDummies.dealt(z.get(0)) == 0, "no damage while charging");
-            h.assertTrue(JobSkills.press(sp, 0), "대지 가르기 release (held " + held + ")");
-            h.assertTrue(!JobRecast.pending(sp, "warlord_rend") && JobSkills.cooldownLeft(sp, "warlord_rend") > 0 && !sp.hasEffect(MobEffects.SLOWNESS),
-                    "released: window closed · cooldown · not slowed");
-        }));
-        steps.add(new RpgJobTests.Step(7, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(0), 6.5 * frac[0]);
-            h.assertTrue(frac[0] < 1 && RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "대지 가르기 (part " + frac[0] + ") " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            // 끝까지 모음 (다시 누르지 않음): 24틱에 저절로 내려침 → 28 에 6.5 (돌창)
-            z.get(0).discard();
-            home(h, sp);
-            z.set(0, dummy(h, 0, 2.6));
-            JobSkills.resetCooldowns(sp);
-            h.assertTrue(JobSkills.press(sp, 0), "대지 가르기 charge (full)");
-        }));
-        steps.add(new RpgJobTests.Step(22, () -> h.assertTrue(TestDummies.dealt(z.get(0)) == 0 && JobRecast.pending(sp, "warlord_rend"), "still charging at 22")));
-        steps.add(new RpgJobTests.Step(10, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(0), 6.5);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "대지 가르기 (full) " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(!JobRecast.pending(sp, "warlord_rend") && JobSkills.cooldownLeft(sp, "warlord_rend") > 0, "auto release → cooldown");
-            // 곰의 포옹: 왼쪽 · 오른쪽 (밀 수 있는 과녁) 을 앞 1.8칸으로 끌어와 12 에 11.7 · 양쪽이라 기절
-            for (Husk x : z) x.discard();
-            z.clear();
-            home(h, sp);
-            z.add(loose(h, -2.6, 1.2));
-            z.add(loose(h, 2.6, 1.2));
-            h.assertTrue(JobSkills.press(sp, 2), "곰의 포옹 cast");
-        }));
-        steps.add(new RpgJobTests.Step(9, () -> {
-            for (Husk x : z) {
-                double dx = Math.abs(x.getX() - sp.getX());
-                h.assertTrue(dx < 1.6 && x.getZ() - sp.getZ() > 0.8, "hug pulled to the front: dx " + dx + " · dz " + (x.getZ() - sp.getZ()));
-            }
-        }));
-        steps.add(new RpgJobTests.Step(5, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(2), 11.7);
-            for (Husk x : z) {
-                h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "곰의 포옹 " + TestDummies.dealt(x) + " vs " + want);
-                var slow = x.getEffect(MobEffects.SLOWNESS);
-                h.assertTrue(slow != null && slow.getAmplifier() >= 10, "both sides → stunned");
-            }
-            // 마지막 휘두름: 24틱 모음 (받는 피해 −50%) → 둘레 8칸 한 바퀴 — 안쪽 (5칸 안) 26 · 바깥 날 52
-            for (Husk x : z) x.discard();
-            z.clear();
-            home(h, sp);
-            z.add(dummy(h, 0, 2.5));
-            z.add(dummy(h, 0, 5.6)); // 바깥 고리 (5 ~ 8칸) — 시험 자리 (8×8) 안
-            h.assertTrue(JobSkills.press(sp, 4), "마지막 휘두름 cast");
-            h.assertTrue(Math.abs(Guards.of(sp).reduce() - 0.5) < 1e-9, "windup guard 50%: " + Guards.of(sp).reduce());
-        }));
-        steps.add(new RpgJobTests.Step(20, () -> h.assertTrue(TestDummies.dealt(z.get(0)) == 0 && TestDummies.dealt(z.get(1)) == 0, "nothing during the windup")));
-        steps.add(new RpgJobTests.Step(8, () -> {
-            double inner = RpgJobTests.expected(sp, j, j.skill(4), 26);
-            double outer = RpgJobTests.expected(sp, j, j.skill(4), 52);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), inner), "마지막 휘두름 inner " + TestDummies.dealt(z.get(0)) + " vs " + inner);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(1)), outer), "마지막 휘두름 outer edge " + TestDummies.dealt(z.get(1)) + " vs " + outer);
-        }));
-        // 베어 스톰프 (0.51.0 — 거인의 무게 대신 · 사용자 "직업 중에 구지 강화 시키면 어색한 애들은 빼자"): 곰의 화신이 끝난 뒤 · 4칸 앞 과녁을 겨눠 그 앞으로
-        // 뛰어올라 16 에 내려찍음 11 → 26 에 땅이 갈라지며 솟음 4.6 (= 15.6 — 태세 칸 몫 12 × 1.3)
-        double[] from = {0};
-        steps.add(new RpgJobTests.Step(70, () -> {
-            h.assertTrue(!JobTraits6.bearOn(sp) && JobTraitsMore.rage(sp) < 50, "avatar over: rage " + JobTraitsMore.rage(sp));
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), base * (1 + cleave)), "giant's swing +50%: " + TestDummies.dealt(z.get(0)) + " vs " + base * (1 + cleave));
+            h.assertTrue(JobTraits18.stacks(sp) == 10, "giant stays at 10 in the heart");
+            // 헤븐 클리버: 태세를 끝내고 거대화 0 · 4칸 앞 과녁 (옆 1.2칸에 하나 더) — 30 에 내려찍음 30 → 44 에 쪼개짐 22 (그사이 직업 스킬 +2 → × 1.04)
+            JobTraits.testEndStance(sp);
             for (Husk x : z) x.discard();
             z.clear();
             home(h, sp);
             z.add(dummy(h, 0, 4));
-            from[0] = sp.position().z;
-            h.assertTrue(JobSkills.press(sp, 3), "베어 스톰프 cast");
-            h.assertTrue(!JobTraits.stanceOn(sp, "warlord_stomp"), "stomp is not a stance");
+            z.add(dummy(h, 1.2, 4));
+            JobTraits18.setStacks(sp, 0);
+            JobSkills.resetCooldowns(sp);
+            h.assertTrue(JobSkills.press(sp, 4), "헤븐 클리버 cast");
         }));
-        steps.add(new RpgJobTests.Step(20, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(3), 11);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "베어 스톰프 stomp " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            double moved = sp.position().z - from[0];
-            h.assertTrue(moved > 2.0 && sp.position().z < z.get(0).position().z, "leapt to just before the aimed target: " + moved);
+        steps.add(new RpgJobTests.Step(28, () -> {
+            for (Husk x : z) h.assertTrue(TestDummies.dealt(x) == 0, "no damage before the cleave (30)");
         }));
-        steps.add(new RpgJobTests.Step(10, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(3), 15.6);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "베어 스톰프 " + TestDummies.dealt(z.get(0)) + " vs " + want);
+        steps.add(new RpgJobTests.Step(4, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(4), 30);
+            for (Husk x : z) h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "헤븐 클리버 slam " + TestDummies.dealt(x) + " vs " + want);
+            h.assertTrue(JobTraits18.stacks(sp) == 2, "one +2 for the slam (two targets — 10틱에 한 번): " + JobTraits18.stacks(sp));
+        }));
+        steps.add(new RpgJobTests.Step(16, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(4), 30) + RpgJobTests.expected(sp, j, j.skill(4), 22) * (1 + dmg * 2);
+            for (Husk x : z) h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "헤븐 클리버 " + TestDummies.dealt(x) + " vs " + want);
         }));
         RpgJobTests.chain(h, steps, 0, () -> {
             RpgJobTests.cleanup(sp);
@@ -703,8 +654,6 @@ public final class RpgJobAdvanceTests {
             RpgGearTests.done(h, sp);
         });
     }
-
-    // ------------------------------------------------------------ 프로스트 레이더 — 2026-11-07 재설계안 3판 (글래디에이터 대신)
 
     @GameTest(environment = ENV_FR, maxTicks = 480)
     public void frostraiderSkills(GameTestHelper h) {
@@ -3209,47 +3158,47 @@ public final class RpgJobAdvanceTests {
     // ------------------------------------------------------------ 피닉스 가드 — 2026-11-06 (다시 — 푸른 불사조)
 
     /**
-     * 피닉스 가드: 피닉스 배시 (6 에 앞 3.8칸 120° 4 · 도발) · 반격 + 불사조의 재 (웅크려 막은 양 × 30% → 반격 게이지, × 20% → 다음 틱에 둘레 8칸에서 체력 비율이 가장
-     * 낮은 아군의 3초 보호막) · 윙 커버 (겨눈 아군 곁으로 날아들어 10 에 둘레 3칸 2.4 → 그 아군과 나 보호막 12%) · 블루 인페르노 (10 에 둘레 5칸 4.8 → 30 에 2.4) ·
-     * 이그니션 (받는 피해 −20% · 밀려나지 않음 · 맞거나 막으면 0.5초에 한 번 둘레 3칸에 위력 × 0.6 — 반격 게이지는 쓰지 않음 · 재 × 2) · 피닉스 디센트 (10 불기둥 둘레 6칸 8
-     * → 40 겨눈 과녁에 내리꽂힘 둘레 6칸 24 · 아군과 나 보호막 15%)
+     * 2026-11-28 수호기사 각성 이그드라실 워든 (피닉스 가드 자리): 뿌리 내림 (막으면 반격 + 밀려나지 않음 + 다음 틱 수액 — 막은 피해 25% 로 가장 위험한 아군 회복) · 루트 그래스프
+     * (8 에 4 · 끌어옴) · 오크 램 (닿은 과녁 2.4) · 쏜 바인드 (10 에 4.8 · 묶음 → 36 에 2.4) · 바크 아머 (−25% · 수액 두 배 · 막으면 가시) · 월드 트리 포트리스 (10 에 8 → 요새
+     * 안의 아군 회복 → 170 에 24)
      */
-    @GameTest(environment = ENV_PH, maxTicks = 500)
-    public void phoenixSkills(GameTestHelper h) {
+    @GameTest(environment = ENV_YW, maxTicks = 560)
+    public void wardenSkills(GameTestHelper h) {
         floor(h);
-        ServerPlayer sp = RpgJobTests.jobPlayer(h, "phoenix", Map.of("vit", 70), 50);
+        ServerPlayer sp = RpgJobTests.jobPlayer(h, "yggwarden", Map.of("vit", 70), 50);
         RpgJobTests.hold(sp, Weapons.weaponFrom("shield", 0, "common"));
-        Jobs.Job j = Jobs.job("phoenix");
+        Jobs.Job j = Jobs.job("yggwarden");
+        double sap = j.trait().def().numOr("sap", 0.25);
         List<Husk> z = new ArrayList<>();
         ServerPlayer[] ally = {null};
         double[] mark = {0, 0, 0};
         List<RpgJobTests.Step> steps = new ArrayList<>();
-        // 피닉스 배시: 2.5칸 앞 과녁 — 6 에 4 (도발은 과녁이 움직이지 않는 허스크라 보지 않음 — CI 42231783040: 시험 플레이어를 노리지 않았음)
+        // 루트 그래스프: 3칸 앞 과녁 — 8 에 4 (반격 0) · 끌어옴은 허스크 (밀 수 있음) 를 내 앞으로
         steps.add(new RpgJobTests.Step(1, () -> {
             home(h, sp);
             RpgCombat.forceCrit = false;
             JobTraits4.setCounter(sp, 0);
-            z.add(dummy(h, 0, 2.5));
+            z.add(dummy(h, 0, 3.5));
             RpgJobTests.clearStrays(h, z.get(0));
             sp.setHealth(sp.getMaxHealth());
-            h.assertTrue(JobSkills.press(sp, 0), "피닉스 배시 cast");
+            mark[1] = Math.hypot(z.get(0).getX() - sp.getX(), z.get(0).getZ() - sp.getZ());
+            h.assertTrue(JobSkills.press(sp, 0), "루트 그래스프 cast");
         }));
-        steps.add(new RpgJobTests.Step(4, () -> h.assertTrue(TestDummies.dealt(z.get(0)) == 0, "no damage before the bash (6)")));
-        steps.add(new RpgJobTests.Step(4, () -> {
+        steps.add(new RpgJobTests.Step(6, () -> h.assertTrue(TestDummies.dealt(z.get(0)) == 0, "no damage before the roots (8)")));
+        steps.add(new RpgJobTests.Step(10, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(0), 4);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "피닉스 배시 " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(RpgJobTests.ruleNumber(h, z.get(0), j), "phoenix rule-colored number");
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "루트 그래스프 " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(RpgJobTests.ruleNumber(h, z.get(0), j), "yggwarden rule-colored number");
         }));
-        // 반격 + 불사조의 재: 왼쪽 2칸 아군 (체력 50% — 가장 위험) · 앞 과녁의 평타를 웅크려 막음 → 반격 c (막은 양 × 30%) → 다음 틱에 그 아군 보호막 c ÷ 0.3 × 0.2
+        // 뿌리 내림: 왼쪽 2칸 아군 (체력 50%) · 앞 과녁의 평타를 웅크려 막음 → 반격 c (막은 양 × 30%) · 밀려나지 않음 → 다음 틱에 그 아군 회복 c ÷ 0.3 × 0.25
         steps.add(new RpgJobTests.Step(4, () -> {
             home(h, sp);
             JobTraits4.setCounter(sp, 0);
             JobTraits15.testClear(sp);
             ally[0] = RpgJobTests.allyAt(h, sp, -2, 0);
             ally[0].setHealth(ally[0].getMaxHealth() * 0.5F);
-            RpgHealth.clearShield(ally[0]);
-            RpgHealth.clearShield(sp);
             sp.setHealth(sp.getMaxHealth());
+            mark[2] = ally[0].getHealth();
             float hp = sp.getHealth();
             sp.setShiftKeyDown(true);
             float next = RpgHealth.onLoss(sp, sp.damageSources().mobAttack(z.get(0)), hp, hp - 10F);
@@ -3257,137 +3206,103 @@ public final class RpgJobAdvanceTests {
             sp.setHealth(next);
             mark[0] = JobTraits4.counter(sp);
             h.assertTrue(mark[0] > 0, "blocked → counter " + mark[0]);
-            h.assertTrue(RpgHealth.shieldOf(ally[0]) == 0 && JobTraits15.ashGiven(sp) == 0, "the ash comes the next tick (it does not absorb this hit)");
+            h.assertTrue(RpgCombat.isSteadfast(sp), "rooted: steadfast while blocking");
+            h.assertTrue(JobTraits15.sapGiven(sp) == 0, "the sap comes the next tick");
         }));
         steps.add(new RpgJobTests.Step(2, () -> {
-            double want = mark[0] / 0.3 * 0.2;
-            h.assertTrue(RpgJobTests.close(JobTraits15.ashGiven(sp), want, 1e-3 + want * 1e-3) && RpgJobTests.close(RpgHealth.shieldOf(ally[0]), want, 1e-3 + want * 1e-3),
-                    "phoenix ash: 20% of the blocked hit shields the most endangered ally: " + JobTraits15.ashGiven(sp) + " / " + RpgHealth.shieldOf(ally[0]) + " vs "
-                            + want);
-            h.assertTrue(RpgHealth.shieldOf(sp) == 0, "not me (the ally is lower)");
+            double want = mark[0] / 0.3 * sap;
+            h.assertTrue(RpgJobTests.close(JobTraits15.sapGiven(sp), want, 1e-3 + want * 1e-3) && RpgJobTests.close(ally[0].getHealth() - mark[2], want, 0.05 + want * 1e-3),
+                    "root sap: 25% of the blocked hit heals the most endangered ally: " + JobTraits15.sapGiven(sp) + " / " + (ally[0].getHealth() - mark[2]) + " vs " + want);
         }));
-        // 윙 커버: 앞 4칸 아군 (겨눔) 곁 (1.2칸 앞) 으로 날아들어 10 에 내려앉으며 둘레 3칸 2.4 → 그 아군과 나 보호막 12%
+        // 오크 램: 앞 3칸 과녁 — 닿으면 2.4
         steps.add(new RpgJobTests.Step(4, () -> {
             for (Husk x : z) x.discard();
             z.clear();
-            JobSystem.setJob(sp, "phoenix");
             JobTraits4.setCounter(sp, 0);
             home(h, sp);
-            RpgJobTests.moveAlly(ally[0], sp, 0, 4);
-            ally[0].setHealth(ally[0].getMaxHealth());
-            RpgHealth.clearShield(ally[0]);
-            RpgHealth.clearShield(sp);
-            z.add(dummy(h, 1.5, 4.0));
+            RpgJobTests.moveAlly(ally[0], sp, -4, -3);
+            z.add(dummy(h, 0, 3.0));
             RpgJobTests.clearStrays(h, z.get(0));
             mark[1] = sp.position().z;
-            h.assertTrue(JobSkills.press(sp, 1), "윙 커버 cast");
+            h.assertTrue(JobSkills.press(sp, 1), "오크 램 cast");
         }));
-        steps.add(new RpgJobTests.Step(12, () -> {
-            h.assertTrue(sp.position().z - mark[1] > 2.0 && sp.distanceTo(ally[0]) < 2.0, "flew beside the aimed ally: " + (sp.position().z - mark[1]) + " · "
-                    + sp.distanceTo(ally[0]));
+        steps.add(new RpgJobTests.Step(10, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(1), 2.4);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "윙 커버 " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(RpgJobTests.close(RpgHealth.shieldOf(ally[0]), RpgHealth.maxOf(ally[0]) * 0.12, 1e-3)
-                    && RpgJobTests.close(RpgHealth.shieldOf(sp), RpgHealth.maxOf(sp) * 0.12, 1e-3), "wing cover shields the ally and me (12%): "
-                    + RpgHealth.shieldOf(ally[0]) + " / " + RpgHealth.shieldOf(sp));
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "오크 램 " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(sp.position().z - mark[1] > 0.4, "rammed forward: " + (sp.position().z - mark[1]));
         }));
-        // 블루 인페르노: 앞 2.5칸 · 오른쪽 앞 과녁 — 10 에 둘레 5칸 4.8 · 도발 → 30 에 2.4 · 밀쳐냄
+        // 쏜 바인드: 2.5칸 앞 과녁 — 10 에 4.8 · 묶음 → 36 에 2.4
         steps.add(new RpgJobTests.Step(4, () -> {
             for (Husk x : z) x.discard();
             z.clear();
             JobTraits4.setCounter(sp, 0);
             home(h, sp);
-            RpgJobTests.moveAlly(ally[0], sp, -3, -2);
             z.add(dummy(h, 0, 2.5));
-            z.add(dummy(h, -3.0, 2.0));
-            RpgJobTests.clearStrays(h, z.get(0), z.get(1));
-            h.assertTrue(JobSkills.press(sp, 2), "블루 인페르노 cast");
-        }));
-        steps.add(new RpgJobTests.Step(12, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(2), 4.8);
-            for (Husk x : z) h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "블루 인페르노 솟음 " + TestDummies.dealt(x) + " vs " + want);
-        }));
-        steps.add(new RpgJobTests.Step(20, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(2), 7.2);
-            for (Husk x : z) h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "블루 인페르노 (4.8 + 터짐 2.4) " + TestDummies.dealt(x) + " vs " + want);
-        }));
-        // 이그니션: 태세 — 받는 피해 −20% · 밀려나지 않음 → 맞으면 둘레 3칸 과녁에 위력 × 0.6 (반격 게이지는 그대로) → 0.5초 뒤 막으면 한 번 더 · 재 × 2 (나 — 가장 위험)
-        steps.add(new RpgJobTests.Step(4, () -> {
-            for (Husk x : z) x.discard();
-            z.clear();
-            home(h, sp);
-            JobTraits15.testClear(sp);
-            RpgHealth.clearShield(sp);
-            RpgJobTests.moveAlly(ally[0], sp, -3, -2);
-            ally[0].setHealth(ally[0].getMaxHealth());
-            z.add(dummy(h, 0, 2.0));
             RpgJobTests.clearStrays(h, z.get(0));
-            sp.setHealth(sp.getMaxHealth() * 0.8F);
-            JobTraits4.setCounter(sp, 30);
-            h.assertTrue(JobSkills.press(sp, 3), "이그니션 cast");
-            h.assertTrue(JobTraits.stanceOn(sp, "phoenix_ignition") && RpgCombat.isSteadfast(sp), "ignition: stance · steadfast");
-            h.assertTrue(RpgJobTests.close(RpgHealth.sourceReduce.applyAsDouble(sp, sp.damageSources().mobAttack(z.get(0))), 0.2, 1e-9), "ignition: damage taken −20%");
-            float hp = sp.getHealth();
-            sp.setHealth(RpgHealth.onLoss(sp, sp.damageSources().mobAttack(z.get(0)), hp, hp - 6F));
-            double want = raw(sp, j, 0.6);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "ignition flame on being hit " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(RpgJobTests.close(JobTraits4.counter(sp), 30, 1e-9), "the flame does not use the counter gauge: " + JobTraits4.counter(sp));
+            h.assertTrue(JobSkills.press(sp, 2), "쏜 바인드 cast");
         }));
-        steps.add(new RpgJobTests.Step(12, () -> {
+        steps.add(new RpgJobTests.Step(13, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(2), 4.8);
+            var slow = z.get(0).getEffect(MobEffects.SLOWNESS);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "쏜 바인드 rise " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(slow != null && slow.getAmplifier() >= 10, "rooted by the thorn vines");
+        }));
+        steps.add(new RpgJobTests.Step(26, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(2), 7.2);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "쏜 바인드 " + TestDummies.dealt(z.get(0)) + " vs " + want);
+        }));
+        // 바크 아머: 태세 — 받는 피해 −25% · 막으면 수액 두 배 · 가시 (2.5칸 과녁에 위력 × 0.4)
+        steps.add(new RpgJobTests.Step(4, () -> {
             JobTraits4.setCounter(sp, 0);
-            mark[2] = TestDummies.dealt(z.get(0));
+            JobTraits15.testClear(sp);
+            mark[0] = TestDummies.dealt(z.get(0));
+            h.assertTrue(JobSkills.press(sp, 3), "바크 아머 cast");
+            h.assertTrue(JobTraits.stanceOn(sp, "yggwarden_bark") && RpgCombat.isSteadfast(sp), "bark stance · steadfast");
+            RpgJobTests.moveAlly(ally[0], sp, -2, 0);
+            ally[0].setHealth(ally[0].getMaxHealth() * 0.5F);
+            mark[2] = ally[0].getHealth();
+            sp.setHealth(sp.getMaxHealth());
             float hp = sp.getHealth();
             sp.setShiftKeyDown(true);
-            sp.setHealth(RpgHealth.onLoss(sp, sp.damageSources().mobAttack(z.get(0)), hp, hp - 10F));
+            float next = RpgHealth.onLoss(sp, sp.damageSources().mobAttack(z.get(0)), hp, hp - 10F);
             sp.setShiftKeyDown(false);
-            mark[0] = JobTraits4.counter(sp);
-            double want = raw(sp, j, 0.6);
-            double got = TestDummies.dealt(z.get(0)) - mark[2];
-            h.assertTrue(mark[0] > 0 && RpgJobTests.near(got, want), "blocked during ignition: the flame again " + got + " vs " + want);
+            sp.setHealth(next);
+            mark[1] = JobTraits4.counter(sp);
         }));
         steps.add(new RpgJobTests.Step(2, () -> {
-            double want = mark[0] / 0.3 * 0.2 * 2;
-            h.assertTrue(RpgJobTests.close(RpgHealth.shieldOf(sp), want, 1e-3 + want * 1e-3), "ignition: ash × 2 to me (the lowest): " + RpgHealth.shieldOf(sp) + " vs "
-                    + want);
-        }));
-        // 피닉스 디센트: 3칸 앞 과녁 (겨눔) · 왼쪽 앞 과녁 · 오른쪽 아군 → 10 불기둥 둘레 6칸 8 · 도발 → 40 겨눈 과녁에 내리꽂힘 둘레 6칸 24 · 아군과 나 보호막 15%
-        steps.add(new RpgJobTests.Step(4, () -> {
-            JobSystem.setJob(sp, "phoenix");
+            double want = mark[1] / 0.3 * sap * 2;
+            h.assertTrue(RpgJobTests.close(JobTraits15.sapGiven(sp), want, 1e-3 + want * 1e-3), "bark doubles the sap: " + JobTraits15.sapGiven(sp) + " vs " + want);
+            h.assertTrue(TestDummies.dealt(z.get(0)) > mark[0], "bark thorns hit the near target: " + (TestDummies.dealt(z.get(0)) - mark[0]));
+            // 월드 트리 포트리스: 태세를 끝내고 · 3칸 앞 과녁 · 아군 (체력 50%) 은 요새 안 — 10 에 8 → 30 에 회복 (2%) → 170 에 24
+            JobTraits.testEndStance(sp);
             for (Husk x : z) x.discard();
             z.clear();
             JobTraits4.setCounter(sp, 0);
             home(h, sp);
-            RpgJobTests.moveAlly(ally[0], sp, 2, 1);
-            RpgHealth.clearShield(ally[0]);
-            RpgHealth.clearShield(sp);
-            sp.setHealth(sp.getMaxHealth());
             z.add(dummy(h, 0, 3.0));
-            z.add(dummy(h, -3.0, 4.0));
-            RpgJobTests.clearStrays(h, z.get(0), z.get(1));
+            RpgJobTests.clearStrays(h, z.get(0));
+            RpgJobTests.moveAlly(ally[0], sp, -2, 1);
+            ally[0].setHealth(ally[0].getMaxHealth() * 0.5F);
             JobSkills.resetCooldowns(sp);
-            h.assertTrue(JobSkills.press(sp, 4), "피닉스 디센트 cast");
+            h.assertTrue(JobSkills.press(sp, 4), "월드 트리 포트리스 cast");
         }));
-        steps.add(new RpgJobTests.Step(12, () -> {
+        steps.add(new RpgJobTests.Step(13, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(4), 8);
-            for (Husk x : z) h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "피닉스 디센트 불기둥 " + TestDummies.dealt(x) + " vs " + want);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "포트리스 rise " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            mark[2] = ally[0].getHealth();
         }));
-        steps.add(new RpgJobTests.Step(30, () -> {
+        steps.add(new RpgJobTests.Step(24, () -> h.assertTrue(ally[0].getHealth() > mark[2] + 0.01, "the fortress heals the ally inside: " + (ally[0].getHealth() - mark[2]))));
+        steps.add(new RpgJobTests.Step(140, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(4), 32);
-            for (Husk x : z) h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "피닉스 디센트 (8 + 내리꽂힘 24) " + TestDummies.dealt(x) + " vs " + want);
-            h.assertTrue(RpgJobTests.close(RpgHealth.shieldOf(ally[0]), RpgHealth.maxOf(ally[0]) * 0.15, 1e-3)
-                    && RpgJobTests.close(RpgHealth.shieldOf(sp), RpgHealth.maxOf(sp) * 0.15, 1e-3), "the wings shield the ally and me (15%): "
-                    + RpgHealth.shieldOf(ally[0]) + " / " + RpgHealth.shieldOf(sp));
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "월드 트리 포트리스 " + TestDummies.dealt(z.get(0)) + " vs " + want);
         }));
         RpgJobTests.chain(h, steps, 0, () -> {
-            RpgCombat.forceCrit = null;
             RpgJobTests.cleanup(sp);
+            if (ally[0] != null) h.getLevel().getServer().getPlayerList().remove(ally[0]);
             for (Husk x : z) x.discard();
-            RpgJobTests.bye(h, ally[0]);
             RpgGearTests.done(h, sp);
         });
     }
-
-    // ------------------------------------------------------------ 다크 나이트 — 2026-11-06 (다시 — 타락한 흑기사)
 
     /**
      * 다크 나이트: 크런치 (4 에 1.6 · 굶주림 12 → 11 에 다시 누름 → 14 에 찢기 2.4 · 굶주림 24) · 헝거 런지 (굶주림 가득 → 겨눈 과녁에 뛰어들어 8 에 2.4 + 통째로 삼킴

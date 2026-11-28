@@ -537,6 +537,9 @@ def main():
     # 2026-11-15 팬텀 아처 2차 — 아스널 킹 · 블레이드 레인저 (tools/job_skill_icons_archer_adv.py — 옛 스나이퍼 · 배틀 아처 대신)
     import job_skill_icons_archer_adv
     ICONS.update(job_skill_icons_archer_adv.ICONS)
+    # 2026-11-28 전사 각성 자이언트 슬레이어 · 수호기사 각성 이그드라실 워든 (tools/job_skill_icons_awaken.py — 워로드 · 피닉스 가드 대신)
+    import job_skill_icons_awaken
+    ICONS.update(job_skill_icons_awaken.ICONS)
     slot_sprites()
     cols = job_colors()
     os.makedirs(OUT, exist_ok=True)

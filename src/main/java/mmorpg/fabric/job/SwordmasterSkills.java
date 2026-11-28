@@ -182,7 +182,10 @@ final class SwordmasterSkills {
         // 2026-11-16 막는 판은 예전처럼 앞을 보고 섬 (방패처럼 — 다른 베기는 앞을 보는 반달 CardFace.MOON)
         JobFx.slashCard(level, guard, f, 92.0, 2.6, window / 20.0, RuneKit.bodyVel(sp), j, JobFx.hide1p(sp), JobFx.CardFace.FRONT);
         JobFx.glint(level, guard, 0.6, j, window / 20.0, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
-        JobFx.eyeRing(sp, j, 2.0, 0.8, window / 20.0);
+        // 2026-11-28 1인칭: 눈앞 고리 (카메라를 보는 초승달 — 직업 도감 표시 "1인칭 참격이 앞을 안보고 있음") 대신 세운 칼날 자리의 작은 섬광 (막는 자세만 — 받아치기는 앞을 보는 베기)
+        Vec3 look = sp.getViewVector(1F);
+        JobFx.glint(level, V.add(V.add(sp.getEyePosition(), look, 1.4), JobFx.screenUp(look), -0.25), 0.35, j, window / 20.0, JobFx.only1p(sp).with("vel",
+                RuneKit.bodyVel(sp)));
         SkillFx.play(level, "item.armor.equip_iron", sp.position(), 1.2, 0.9);
         SkillFx.play(level, "block.amethyst_block.resonate", sp.position(), 1.6, 0.6);
         RuneKit.later(window, () -> {

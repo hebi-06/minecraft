@@ -524,7 +524,7 @@ final class BloodknightSkills {
         JobFx.bigWave(level, sp, low, f, speed, 3.8, 0, len / speed + 0.15, j, Opt.of("camFace", 1.0)); // 2026-11-16 앞을 보는 반달 대신 예전 그대로 (위로 불룩)
         RuneKit.later(2, () -> JobFx.bigWave(level, null, low, f, speed, 3.0, 6, len / speed + 0.1, j, MOON_GLOW, MOON_CORE, Opt.of("alpha", 0.6, "camFace", 1.0)));
         if (Lc != null) PhantomFx.rift(level, Lc, ground(level, V.add(c0, f, lead)), f, len, speed, 2.6);
-        else WarlordSkills.rift(level, ground(level, V.add(c0, f, lead)), f, len, JobFx.outer(j), 1.6, speed);
+        else EarthFx.rift(level, ground(level, V.add(c0, f, lead)), f, len, JobFx.outer(j), 1.6, speed);
         SkillFx.shock(level, V.up(hit, 0.1), JobFx.outer(j), 4.0, 0.5);
         PhantomFx.rocks(level, V.up(hit, 0.3), 10, 6.5, 0.2);
         JobFx.slash(sp, j, 2.3, 0.2, 3.2, 96.0, 0.3);

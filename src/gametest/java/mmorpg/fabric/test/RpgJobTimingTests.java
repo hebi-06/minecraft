@@ -44,7 +44,8 @@ public final class RpgJobTimingTests {
     private static final int NONE = 200;
     private static final int MAX = 400;
     /** 0.51.0 재설계안 2판: 첫 피해와 마지막 피해 사이가 QUIET 보다 긴 스킬 (없음 — 2026-11-07 홀름강 (10 에 열고 140 에 내려찍음) 이 빠짐) */
-    private static final Map<String, Integer> QUIET_OF = Map.of();
+    /** 2026-11-28 월드 트리 포트리스: 솟음 (10) 에서 무너짐 (170) 까지 160틱 조용함 */
+    private static final Map<String, Integer> QUIET_OF = Map.of("yggwarden_ult", 180);
     /** 과녁 거리 (앞 칸 — 없으면 2.5): 멀리 내려앉는 스킬 */
     // 0.50.0 시험 1: 장대 도약 과녁을 7칸에 두었더니 시험 자리 둘레 barrier 벽 속 (바닥 8×8) 이라 숨막힘 피해가 10틱마다 들어갔음 → 5.5칸
     // 2026-11-06 미라주 대시 (트릭스터 2판): 6칸 뛰어들어 내려선 자리 둘레를 벰 — 과녁을 내려설 자리에
@@ -240,10 +241,10 @@ public final class RpgJobTimingTests {
         probe(h, "bloodknight");
     }
 
-    /** 0.51.0 2차 직업 — 전사 각성 워로드 */
-    @GameTest(environment = "mmorpg:jt_wl", maxTicks = 2400)
-    public void timingWarlord(GameTestHelper h) {
-        probe(h, "warlord");
+    /** 2026-11-28 2차 직업 — 전사 각성 자이언트 슬레이어 (워로드 자리: 자이언트 폴 8, 퀘이크 리프 12, 타이탄 스윕 14, 헤븐 클리버 30 → 44 — 자이언트 하트는 피해 없는 태세) */
+    @GameTest(environment = "mmorpg:jt_gs", maxTicks = 2400)
+    public void timingGiantslayer(GameTestHelper h) {
+        probe(h, "giantslayer");
     }
 
     /**
@@ -390,12 +391,12 @@ public final class RpgJobTimingTests {
     }
 
     /**
-     * 2026-11-06 2차 직업 — 수호기사 각성 피닉스 가드 (다시 — 푸른 불사조: 피닉스 배시 6, 윙 커버 — 아군이 없어 앞 5칸으로 날아들어 10 에 내려앉음 (과녁은 2.5칸 — 둘레 3칸
-     * 안), 블루 인페르노 10 솟음 → 30 터짐, 피닉스 디센트 10 불기둥 → 40 겨눈 과녁에 내리꽂힘 — 이그니션은 피해 없는 태세 · 반격 게이지는 0)
+     * 2026-11-28 2차 직업 — 수호기사 각성 이그드라실 워든 (피닉스 가드 자리: 루트 그래스프 8, 오크 램 — 2.5칸 과녁에 닿는 2 ~ 4, 쏜 바인드 10 솟음 → 36 조임, 월드 트리
+     * 포트리스 10 솟음 → 170 무너짐 — 바크 아머는 피해 없는 태세 · 반격 게이지는 0)
      */
-    @GameTest(environment = "mmorpg:jt_ph", maxTicks = 2400)
-    public void timingPhoenix(GameTestHelper h) {
-        probe(h, "phoenix");
+    @GameTest(environment = "mmorpg:jt_yw", maxTicks = 2400)
+    public void timingWarden(GameTestHelper h) {
+        probe(h, "yggwarden");
     }
 
     /**

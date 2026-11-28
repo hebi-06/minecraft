@@ -594,7 +594,7 @@ final class SpellbladeSkills {
         // 칼끝이 지나간 길: 앞으로 달리는 큰 검기 (돌진하는 쪽으로 기운 초승달) · 땅의 빛 금
         Vec3 low = new Vec3(sp.getX(), groundY + 1.2, sp.getZ());
         JobFx.bigWave(level, sp, V.add(low, f, 1.2), f, 40.0, 2.6, i == 1 ? 90 : i == 0 ? 30 : -30, range / 40.0 + 0.12, j, Opt.empty());
-        WarlordSkills.rift(level, new Vec3(e.x, RuneKit.groundAt(level, e, groundY), e.z), V.scale(f, -1), Math.min(range * 0.5, 5.0), JobFx.outer(j), 0.9, 50);
+        EarthFx.rift(level, new Vec3(e.x, RuneKit.groundAt(level, e, groundY), e.z), V.scale(f, -1), Math.min(range * 0.5, 5.0), JobFx.outer(j), 0.9, 50);
         SkillFx.fx(level, "rpg:light_cut", V.lerp(V.up(low, 0.4), e, 0.5), Opt.of("dir", d, "size", range * 0.55, "thick", 0.3, "life", 0.35, "color", glow, "alpha",
                 1.0));
         JobFx.sparks(level, e, j, 12, 6.0);

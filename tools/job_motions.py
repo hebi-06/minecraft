@@ -24,7 +24,7 @@ import job_motions_a  # noqa: E402,F401
 import job_motions_b  # noqa: E402,F401
 import job_motions_c  # noqa: E402,F401
 import job_motions_d  # noqa: E402,F401 — 0.51.0 2차 직업 (소드마스터 · 블러드 나이트 — 재설계안 2판)
-import job_motions_e  # noqa: E402,F401 — 0.51.0 2차 직업 (워로드 — 재설계안 2판 · 프로스트 레이더 — 2026-11-07 3판)
+import job_motions_e  # noqa: E402,F401 — 0.51.0 2차 직업 (프로스트 레이더 — 2026-11-07 3판 · 워로드는 2026-11-28 지움)
 import job_motions_f  # noqa: E402,F401 — 0.51.0 2차 직업 (아케인 블레이드 · 소드 콜러)
 import job_motions_g  # noqa: E402,F401 — 0.51.0 2차 직업 (아크메이지 · 네크로맨서)
 import job_motions_h  # noqa: E402,F401 — 0.51.0 2차 직업 (스나이퍼 · 배틀 아처 — 재설계안 2판)
@@ -33,7 +33,8 @@ import job_motions_j  # noqa: E402,F401 — 0.51.0 2차 직업 (스톰 랜서 ·
 import job_motions_k  # noqa: E402,F401 — 0.51.0 2차 직업 (소울 리퍼 · 엑시큐셔너 — 2026-11-06)
 import job_motions_l  # noqa: E402,F401 — 0.51.0 2차 직업 (썬더로드 · 타이런트 — 2026-11-06)
 import job_motions_m  # noqa: E402,F401 — 0.51.0 2차 직업 (세인트 · 워록 — 2026-11-06)
-import job_motions_n  # noqa: E402,F401 — 0.51.0 2차 직업 (피닉스 가드 · 다크 나이트 — 2026-11-06 다시)
+import job_motions_n  # noqa: E402,F401 — 0.51.0 2차 직업 (다크 나이트 — 2026-11-06 다시 · 피닉스 가드는 2026-11-28 지움)
+import job_motions_o  # noqa: E402,F401 — 2026-11-28 새 각성 (자이언트 슬레이어 · 이그드라실 워든 — 워로드 · 피닉스 가드 자리)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POSES = os.path.join(ROOT, "src/main/resources/assets/mmorpg/motion/poses.json")
@@ -141,11 +142,13 @@ AIR = {
     # 하트 어코드 · 글리머윙 · 소울본드 · 에버블룸 · 블러드 노바 · 블러드 뱅큇의 긴 동작은 걸으며 쓰므로 걸음 다리를 둠
     "jb_warlock_mire": [],
     "jb_warlock_mire_rise": [],
-    # 0.51.0 피닉스 가드 · 다크 나이트 (2026-11-06 다시 — 푸른 불사조 · 타락한 흑기사): 윙 커버 (1 ~ 10 두 팔을 날개처럼 펼쳐 낮게 날아듦 — 다리가 뒤로 흐름 ·
-    # 제 다리) · 헝거 런지 (짐승처럼 엎드려 내달림 — 제 다리) 는 걸음 다리를 끔. 배시 · 무릎 꿇음 · 내디딤 · 웅크림 (job_motions_n 의 softLegs) 도 걸음 다리를 끔 —
-    # 피닉스 디센트의 하늘 보기 (34 틱) 는 걸으며 볼 수 있게 걸음 다리를 둠
-    "jb_phoenix_wing": [],
+    # 0.51.0 다크 나이트 (2026-11-06 다시 — 타락한 흑기사): 헝거 런지 (짐승처럼 엎드려 내달림 — 제 다리) 는 걸음 다리를 끔. 배시 · 무릎 꿇음 · 내디딤 · 웅크림
+    # (job_motions_n 의 softLegs) 도 걸음 다리를 끔 (2026-11-28 피닉스 가드 윙 커버는 지움)
     "jb_darkknight_lunge": [],
+    # 2026-11-28 자이언트 슬레이어 · 이그드라실 워든 (job_motions_o): 퀘이크 리프 (1.6 ~ 12 뛰어올라 떨어짐 — 제 다리) · 오크 램 (0 ~ 3 방패를 앞세워 내달림 — 제
+    # 다리) 은 걸음 다리를 끔. 나머지 내디딤 · 웅크림 · 무릎 꿇음도 softLegs 끔 — 월드 트리 포트리스의 버팀 (34 틱) 은 걸으며 쓸 수 있게 걸음 다리를 둠
+    "jb_giantslayer_leap": [],
+    "jb_yggwarden_ram": [],
 }
 
 
@@ -213,9 +216,22 @@ def air_legs():
                         pose[k] = list(v) if isinstance(v, list) else v
 
 
+def borrow(ids):
+    """2026-11-28 다른 스킬의 동작을 빌려 쓰는 열쇠 (2026-11-15 아스널 킹 · 블레이드 레인저 — rules_more MOTION.skills 에 손으로 맞춘 것, 이 도구에 그 스킬의
+    동작이 없음) 는 그대로 두고, 지운 스킬 (스나이퍼 · 배틀 아처 · 워로드 · 피닉스 가드) 의 열쇠는 표에서 뺌 — 동작은 둠 (빌린 열쇠가 가리킴)"""
+    names = {mo.name for mo in K.MOTIONS}
+    old = json.loads(open(RULES, encoding="utf-8").read())["MOTION"]["skills"]
+    for k in [k for k in K.TABLE if not is_job_key(k, ids)]:
+        del K.TABLE[k]
+    for k, v in old.items():
+        if is_job_key(k, ids) and k not in K.TABLE and v in names:
+            K.TABLE[k] = v
+
+
 def write(check=False):
     ids = job_skill_ids()
     air_legs()
+    borrow(ids)
     missing = [i for i in ids if i not in K.TABLE]
     stray = [k for k in K.TABLE if not is_job_key(k, ids)]
     if missing or stray:

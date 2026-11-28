@@ -345,6 +345,7 @@ PIXEL_LIBS = {"el_arcane": "arcane", "el_steel": "auto", "el_blood": "auto", "el
               "el_blood_aura": "hex",  # 2026-11-17 피 묶음 몸 기운 (도끼 룬 버프) — 그림 자체의 색 (auto) 은 단계가 납작해 혈주 램프 (진홍 · 분홍 · 금빛) 로
               "el_gale_smoke": "auto",  # 2026-11-17 질풍 연기 (정령 룬 부름 연기 — 박하빛 연기 램프는 질풍 램프에 없어 그림 자체의 색으로)
               "el_phoenix": "phoenix",  # 2026-11-16 피닉스 가드
+              "el_giant": "giant", "el_grove": "grove",  # 2026-11-28 자이언트 슬레이어 (거인) · 이그드라실 워든 (세계수)
               # 2026-11-16 룬 위르드식: VfxKit 의 물들이는 공용 그림 (도끼 · 정령 계열 룬 — 서버가 계열 빛으로 물들임) 은 회색 단계 도트 (pixel.sheet_cells "tint")
               **{k: "tint" for k in ("burst", "burst2", "bladering", "blood", "cinder", "crack", "fissure", "aura", "flare", "wave", "slash", "spin", "streak",
                                     "glow", "dust", "xcut", "shock")},

@@ -28,9 +28,10 @@ import net.minecraft.world.phys.Vec3;
  * 2026-11-06 2차 직업 — 수호기사 2차의 특성 (다시 — 사용자 "레인보우 컨셉이 개짜치고 반전도 이렇다할 멋이 없음" → 고른 것: 푸른 불사조 · 타락한 흑기사. 서버 — jobs.json
  * advance, 피닉스 가드의 반격 게이지는 JobTraits4 의 수호기사 줄기):
  * <ul>
- * <li>피닉스 가드 「반격」: 수호기사와 같이 막은 피해 → 반격 게이지 + 불사조의 재 — 막아 준 피해의 ash 가 푸른 불꽃 깃털이 되어 둘레 ashRadius 칸에서 체력 비율이 가장
- * 낮은 아군 (나 포함) 의 ashFor 틱 보호막으로 (한 사람에 최대 체력 × ashCap 까지 — RpgHealth.blockHook). 이그니션 (태세): 받는 피해 − cut (RpgHealth.sourceReduce) ·
- * 밀려나지 않음 · 맞거나 막을 때마다 (every 틱에 한 번) 둘레 radius 칸 적에게 불꽃이 터짐 (위력 × burst — 반격 게이지는 쓰지 않음) · 불사조의 재 × ash</li>
+ * <li>2026-11-28 이그드라실 워든 「뿌리 내림」 (피닉스 가드 자리 — 사용자 "전사 각성과 수호기사 각성을 추가할거임", 고른 컨셉 "막을 때 뿌리가 내려 밀려나지 않고 막은 피해
+ * 일부가 아군 회복"): 수호기사와 같이 막은 피해 → 반격 게이지 (JobTraits4) + 막을 때 발밑에 뿌리가 내려 밀려나지 않음 (RpgCombat.setSteadfast) · 막은 피해 × sap 이
+ * 수액이 되어 둘레 sapRadius 칸에서 체력 비율이 가장 낮은 아군 (나 포함) 을 회복 (RpgHealth.blockHook). 바크 아머 (태세): 받는 피해 − cut (RpgHealth.sourceReduce) ·
+ * 밀려나지 않음 · 맞거나 막을 때마다 (every 틱에 한 번) 껍질에서 가시가 돋아 둘레 radius 칸 적에게 위력 × thorn (반격 게이지는 쓰지 않음) · 수액 × sap</li>
  * <li>다크 나이트 「탐식」 (1차와 거꾸로 — 막아 지키던 방패가 굶주린 아가리가 되어 적을 먹어 치움): 직업 스킬로 물어뜯을 때마다 적 하나당 굶주림 + bite (방패 평타 + basic ·
  * 최대 100 · keep 틱 동안 물지 못하면 1초에 decay 씩 줄어듦) → 가득이면 다음에 무는 적을 통째로 삼킴 (그 적 최대 체력 × devour (위력 × devourCap 까지) 를 고정 피해로 더함
  * — {@link #devourTake} · 내 최대 체력 × heal 회복 · 굶주림 0). 언홀리 프렌지 (태세): 방패 평타가 물어뜯기 (평타 + 위력 × bite — RpgCombat.addWeaponBonusHook) · 공격
@@ -40,18 +41,19 @@ import net.minecraft.world.phys.Vec3;
 public final class JobTraits15 {
     private JobTraits15() {}
 
-    static final String PH = "phoenix";
+    /** 2026-11-28 이그드라실 워든 (피닉스 가드 자리 — 수호기사 줄기의 반격 게이지 · 막음 걸이를 이어 씀) */
+    static final String PH = "yggwarden";
     static final String DK = "darkknight";
-    static final String IGNITION = "phoenix_ignition";
+    static final String BARK_SKILL = "yggwarden_bark";
     static final String FRENZY = "darkknight_frenzy";
     /** 언홀리 프렌지 평타의 더한 몫 구분 (WeaponBonus.parts) */
     static final String KEY_FRENZY = "job_dk_frenzy";
 
-    /** 피닉스 가드: 푸른 불꽃 · 흰 불 · 짙은 푸른 불 */
-    static final double[] AZURE = {0.26, 0.62, 1.0};
-    static final double[] AZURE_CORE = {0.9, 0.97, 1.0};
-    static final double[] DEEP = {0.12, 0.34, 1.0};
-    static final double[] DEEP_CORE = {0.62, 0.86, 1.0};
+    /** 이그드라실 워든: 이끼 초록 · 꽃빛 · 나무껍질 · 수액 (옅은 연둣빛) */
+    static final double[] MOSS = {0.46, 0.86, 0.36};
+    static final double[] BLOSSOM = {1.0, 0.8, 0.88};
+    static final double[] BARK = {0.42, 0.28, 0.16};
+    static final double[] SAP = {0.74, 1.0, 0.58};
     /** 다크 나이트: 심연 (검은 빛 — 그림의 빛 칸) · 핏빛 (그림의 심지 칸) · 붉은 빛 · 그 속 */
     static final double[] VOID = {0.16, 0.03, 0.06};
     static final double[] BLOOD = {1.0, 0.22, 0.28};
@@ -59,10 +61,11 @@ public final class JobTraits15 {
     static final double[] CRIMSON_CORE = {1.0, 0.62, 0.6};
 
     static final class State {
-        /** 피닉스 가드: 이그니션 불꽃이 마지막으로 터진 틱 · 시험 — 불사조의 재가 준 보호막 합 · 아군마다 깃털 연출 틱 */
+        /** 이그드라실 워든: 바크 아머 가시가 마지막으로 돋은 틱 · 시험 — 수액이 회복한 합 · 아군마다 꽃잎 연출 틱 · 발밑 뿌리 연출 틱 */
         long burstAt = -9999;
-        double ashGiven;
-        final Map<UUID, Long> ashFx = new HashMap<>();
+        double sapGiven;
+        final Map<UUID, Long> sapFx = new HashMap<>();
+        long rootFx = -9999;
         /** 다크 나이트: 굶주림 (0 ~ 100) · 마지막으로 문 틱 · 마지막으로 줄어든 틱 · 시험 — 삼킨 수 */
         double hunger;
         long lastBite = -9999;
@@ -73,16 +76,16 @@ public final class JobTraits15 {
     private static final Map<UUID, State> STATES = new HashMap<>();
 
     static void init() {
-        // 이그니션: 받는 피해 − cut (다른 감소와 큰 쪽)
+        // 바크 아머: 받는 피해 − cut (다른 감소와 큰 쪽)
         java.util.function.ToDoubleBiFunction<ServerPlayer, DamageSource> sr = RpgHealth.sourceReduce;
-        RpgHealth.sourceReduce = (p, src) -> Math.max(sr.applyAsDouble(p, src), ignitionCut(p));
-        // 막음: 불사조의 재 · 이그니션 불꽃
+        RpgHealth.sourceReduce = (p, src) -> Math.max(sr.applyAsDouble(p, src), barkCut(p));
+        // 막음: 뿌리 내림 (밀려나지 않음 · 수액) · 바크 아머 가시
         RpgHealth.BlockHook bh = RpgHealth.blockHook;
         RpgHealth.blockHook = (p, src, a) -> {
             bh.blocked(p, src, a);
             onBlocked(p, src, a);
         };
-        // 받은 피해 (보호막 앞): 이그니션 불꽃
+        // 받은 피해 (보호막 앞): 바크 아머 가시
         RpgHealth.TakenHook th = RpgHealth.takenHook;
         RpgHealth.takenHook = (p, src, a) -> {
             th.taken(p, src, a);
@@ -138,36 +141,38 @@ public final class JobTraits15 {
         Taunts.tauntFor(sp, e, ticks, true);
     }
 
-    // ------------------------------------------------------------ 피닉스 가드 — 불사조의 재 · 이그니션
+    // ------------------------------------------------------------ 이그드라실 워든 — 뿌리 내림 · 바크 아머
 
-    private static double ignitionCut(ServerPlayer p) {
-        if (!JobTraits.stanceOn(p, IGNITION)) return 0;
+    private static double barkCut(ServerPlayer p) {
+        if (!JobTraits.stanceOn(p, BARK_SKILL)) return 0;
         Jobs.Job j = jobIf(p, PH);
-        Jobs.Skill k = j == null ? null : j.skill(IGNITION);
-        return k == null ? 0 : k.num("cut", 0.2);
+        Jobs.Skill k = j == null ? null : j.skill(BARK_SKILL);
+        return k == null ? 0 : k.num("cut", 0.25);
     }
 
+    /** 막음 (피해 앞): 뿌리 내림 — 이 피해에 밀려나지 않음 · 발밑에 뿌리 · 수액 (다음 틱 — 지금 회복하면 이 피해 앞이라 막은 몫이 겹침) · 바크 아머 가시 */
     private static void onBlocked(ServerPlayer p, DamageSource src, double a) {
         if (!(a > 0)) return;
         Jobs.Job j = jobIf(p, PH);
         if (j == null) return;
-        ignitionBurst(p, j);
-        double give = a * trait(j, "ash", 0.2);
-        if (JobTraits.stanceOn(p, IGNITION)) {
-            Jobs.Skill k = j.skill(IGNITION);
-            give *= k == null ? 2 : k.num("ash", 2);
+        RpgCombat.setSteadfast(p, 4);
+        rootFx(p, j);
+        barkThorns(p, j);
+        double give = a * trait(j, "sap", 0.25);
+        if (JobTraits.stanceOn(p, BARK_SKILL)) {
+            Jobs.Skill k = j.skill(BARK_SKILL);
+            give *= k == null ? 2 : k.num("sap", 2);
         }
         double g = give;
-        // 다음 틱에 줌: 지금 주면 이 피해를 (보호막 앞에서 부르므로) 방금 생긴 내 보호막이 바로 흡수함
         RuneKit.later(1, () -> {
-            if (!p.isRemoved() && p.isAlive()) ashGive(p, j, g);
+            if (!p.isRemoved() && p.isAlive()) sapGive(p, j, g);
         });
     }
 
     private static void onTaken(ServerPlayer p, DamageSource src, double a) {
         if (!(a > 0)) return;
         Jobs.Job j = jobIf(p, PH);
-        if (j != null) ignitionBurst(p, j);
+        if (j != null) barkThorns(p, j);
     }
 
     /** 둘레 r 칸에서 체력 비율이 가장 낮은 아군 (나 포함 — 같으면 나) */
@@ -185,56 +190,76 @@ public final class JobTraits15 {
         return best;
     }
 
+    /** 막을 때 발밑에 뿌리가 내림 (8틱에 한 번): 작은 3D 세계수 뿌리 셋이 방패 앞 땅을 움켜쥐었다 가라앉음 · 흙먼지 */
+    private static void rootFx(ServerPlayer sp, Jobs.Job j) {
+        State st = of(sp);
+        long now = Tasks.now();
+        if (now - st.rootFx < 8) return;
+        st.rootFx = now;
+        ServerLevel level = sp.level();
+        Vec3 f = Kit.facingOf(sp);
+        Vec3 c = sp.position();
+        for (int i = 0; i < 3; i++) {
+            double a = Math.toRadians(-50 + 50 * i);
+            Vec3 out = V.add(V.scale(f, Math.cos(a)), V.rightOf(f), Math.sin(a));
+            Vec3 g = EarthFx.ground(level, V.add(c, out, 0.55));
+            WardenSkills.root(level, g, V.unit(V.add(V.UP, out, 0.9)), V.scale(out, -1), 0.28, 2, 6, 4, null);
+        }
+        JobFx.dirt(level, c, j, 4, 2, EarthFx.DUST);
+        SkillFx.play(level, "block.rooted_dirt.break", c, 0.8, 0.7);
+    }
+
     /**
-     * 불사조의 재: give 만큼을 둘레 ashRadius 칸에서 체력 비율이 가장 낮은 아군 (나 포함) 의 ashFor 틱 보호막으로 (최대 체력 × ashCap 까지) — 내 방패에서 그 아군에게 푸른
-     * 불꽃 깃털이 날아감 (나면 방패 앞의 작은 날개)
+     * 뿌리 내림의 수액: give 만큼 둘레 sapRadius 칸에서 체력 비율이 가장 낮은 아군 (나 포함) 을 회복 (숫자) — 방패에서 그 아군에게 꽃잎이 날아가 꽃이 핌 (나면 가슴 앞의 작은
+     * 꽃 · 꽃잎)
      */
-    private static void ashGive(ServerPlayer sp, Jobs.Job j, double give) {
-        ServerPlayer o = lowest(sp, trait(j, "ashRadius", 8));
-        double got = RpgHealth.addShield(o, give, (int) trait(j, "ashFor", 60), RpgHealth.maxOf(o) * trait(j, "ashCap", 0.15));
+    private static void sapGive(ServerPlayer sp, Jobs.Job j, double give) {
+        ServerPlayer o = lowest(sp, trait(j, "sapRadius", 8));
+        double got = JobTraits4.heal(o, give);
         if (!(got > 0.01)) return;
         State st = of(sp);
-        st.ashGiven += got;
+        st.sapGiven += got;
         long now = Tasks.now();
-        Long last = st.ashFx.get(o.getUUID());
+        Long last = st.sapFx.get(o.getUUID());
         if (last != null && now - last < 6) return;
-        st.ashFx.put(o.getUUID(), now);
+        st.sapFx.put(o.getUUID(), now);
         ServerLevel level = sp.level();
         RuneKit.Hand h = RuneKit.handOf(sp);
         Vec3 from = V.up(V.add(h.hand(), h.f(), 0.4), 0.25);
         if (o == sp) {
-            JobFx15.fwings(level, V.up(sp.position(), 1.35), 1.6, 6, 2, 0.35, false, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp), "alpha", 0.85), AZURE, AZURE_CORE);
-            SkillFx.sparks(level, from, AZURE_CORE, 6, 2.5);
+            JobFx14.bloom(level, V.add(chest(sp), Kit.facingOf(sp), 0.5), 0.45, 2, 4, 0.5, false, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp), "alpha", 0.9), MOSS,
+                    BLOSSOM);
+            JobFx.petals(level, chest(sp), 4, 1.2, 0.16, j, 0.6, JobFx.hide1p(sp));
+            SkillFx.sparks(level, from, SAP, 5, 2.2);
         } else {
-            // 방패에서 아군에게 날아가는 불꽃 깃털 (0.3 ~ 0.6초) · 그 길의 옅은 불줄
+            // 방패에서 아군에게 날아가는 꽃잎 줄기 (0.3 ~ 0.6초) · 옅은 수액 줄 → 아군 가슴에 꽃이 핌
             Vec3 to = chest(o);
             Vec3 d = V.sub(to, from);
             double len = V.len(d);
             double go = Math.max(0.3, Math.min(0.6, len / 10));
             if (len > 0.3) {
-                JobFx.cells(level, "jfeather", JobFx.FEATHER, 0, JobFx.FEATHER, from, go, 12, true, Opt.of("size", 0.38, "vel", V.scale(d, 1 / go), "spin", Kit.rand() * 360,
-                        "fade", 0.2), AZURE, AZURE_CORE);
-                JobFx.line(level, from, to, AZURE, AZURE_CORE, go + 0.15, Opt.of("alpha", 0.55, "fade", 0.4));
+                for (int i = 0; i < 4; i++) JobFx.petal(level, V.add(from, V.unit(d), i * 0.3), V.unit(d), len / go, 0.18, j, go + 0.1, Opt.empty());
+                JobFx.line(level, from, to, SAP, BLOSSOM, go + 0.15, Opt.of("alpha", 0.5, "fade", 0.4));
             }
             RuneKit.later(Math.max(1, (int) Math.round(go * 20)), () -> {
                 if (o.isRemoved()) return;
-                JobFx15.fwings(o.level(), V.up(o.position(), 1.35), 1.6, 6, 2, 0.35, false, Opt.of("vel", RuneKit.bodyVel(o), "alpha", 0.85), AZURE, AZURE_CORE);
-                SkillFx.sparks(o.level(), chest(o), AZURE_CORE, 6, 2.5);
+                JobFx14.bloom(o.level(), chest(o), 0.5, 2, 4, 0.5, false, Opt.of("vel", RuneKit.bodyVel(o), "alpha", 0.9), MOSS, BLOSSOM);
+                JobFx.healCross(o.level(), V.up(o.position(), 2.1), 0.3, MOSS, BLOSSOM, 0.6, Opt.empty());
             });
         }
-        if (RuneKit.fxQuota("jobAsh" + sp.getId(), 1)) SkillFx.play(level, "block.fire.ambient", sp.position(), 1.6, 0.9);
+        if (RuneKit.fxQuota("jobSap" + sp.getId(), 1)) SkillFx.play(level, "block.azalea_leaves.break", sp.position(), 1.2, 0.9);
     }
 
-    /** 시험: 불사조의 재가 준 보호막 합 */
-    public static double ashGiven(ServerPlayer sp) {
+    /** 시험: 뿌리 내림의 수액이 회복한 합 */
+    public static double sapGiven(ServerPlayer sp) {
         State st = STATES.get(sp.getUUID());
-        return st == null ? 0 : st.ashGiven;
+        return st == null ? 0 : st.sapGiven;
     }
 
-    /** 이그니션: 맞거나 막을 때마다 (every 틱에 한 번) 둘레 radius 칸 적에게 불꽃이 터짐 (위력 × burst — 반격 게이지는 쓰지 않음) */
-    private static void ignitionBurst(ServerPlayer sp, Jobs.Job j) {
-        if (!JobTraits.stanceOn(sp, IGNITION)) return;
-        Jobs.Skill k = j.skill(IGNITION);
+    /** 바크 아머: 맞거나 막을 때마다 (every 틱에 한 번) 껍질에서 가시가 돋아 둘레 radius 칸 적에게 위력 × thorn (반격 게이지는 쓰지 않음) */
+    private static void barkThorns(ServerPlayer sp, Jobs.Job j) {
+        if (!JobTraits.stanceOn(sp, BARK_SKILL)) return;
+        Jobs.Skill k = j.skill(BARK_SKILL);
         if (k == null) return;
         State st = of(sp);
         long now = Tasks.now();
@@ -244,28 +269,20 @@ public final class JobTraits15 {
         double r = k.num("radius", 3);
         ServerLevel level = sp.level();
         Vec3 c = sp.position();
-        Vec3 g = ThunderlordSkills.ground(level, c);
-        // 날개에서 터지는 푸른 불: 발밑 고리 · 둘레 불길 · 날개 깃털
-        RuneKit.novaRing(level, c, 0.6, r / 0.6 - 1, AZURE, AZURE_CORE, Opt.of("life", 0.35));
-        JobFx15.halo(level, V.up(g, 0.06), r, 0.4, Opt.of("alpha", 0.85), AZURE, AZURE_CORE);
-        JobFx.burst(level, V.up(c, 1.1), 1.6, AZURE, AZURE_CORE, 0.28, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
+        Vec3 g = EarthFx.ground(level, c);
+        // 껍질에서 돋는 가시: 몸 둘레로 짧은 3D 뿌리 가시 여섯이 바깥으로 찌름 · 가시 고리 · 이끼 불티
         for (int i = 0; i < 6; i++) {
             double a = i * Math.PI / 3 + Kit.rand() * 0.4;
-            Vec3 p = V.add(g, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.7);
-            JobFx15.cinder(level, p, 1.5, 0, 6, 0.45, false, Opt.of("alpha", 0.85), AZURE, AZURE_CORE);
+            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+            WardenSkills.root(level, V.add(V.up(c, 0.5), out, 0.35), V.unit(V.add(out, V.UP, 0.25)), V.UP, 0.32, 2, 4, 3, null);
         }
-        SkillFx.play(level, "item.firecharge.use", c, 1.3, 0.6);
-        // 2026-11-07 원소 반응: 이그니션 (불 원소 스킬) 의 불꽃은 맞은 적에 불을 묻힘 (맞을 때 나감 — 쓰는 동안 밖이라 맥락을 정함)
-        Object elem = ElementSystem.enter(Jobs.element(k), P, true);
-        try {
-            for (LivingEntity e : Kit.around(sp, c, r, 3)) {
-                if (!e.isAlive() || e.isRemoved()) continue;
-                quietHit(sp, e, j, P, k.num("burst", 0.6));
-                if (e.level() instanceof ServerLevel el) JobFx.burst(el, Kit.bodyPoint(e), 0.8 + Kit.bodyPad(e) * 0.3, AZURE, AZURE_CORE, 0.25, Opt.of("vel",
-                        RuneKit.entVel(e)));
-            }
-        } finally {
-            ElementSystem.leave(elem);
+        JobFx15.halo(level, V.up(g, 0.06), r, 0.4, Opt.of("alpha", 0.85), MOSS, BLOSSOM);
+        JobFx.burst(level, V.up(c, 1.1), 1.4, MOSS, BLOSSOM, 0.26, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
+        SkillFx.play(level, "block.sweet_berry_bush.break", c, 0.8, 0.9);
+        for (LivingEntity e : Kit.around(sp, c, r, 3)) {
+            if (!e.isAlive() || e.isRemoved()) continue;
+            quietHit(sp, e, j, P, k.num("thorn", 0.4));
+            if (e.level() instanceof ServerLevel el) JobFx.burst(el, Kit.bodyPoint(e), 0.7 + Kit.bodyPad(e) * 0.3, MOSS, BLOSSOM, 0.25, Opt.of("vel", RuneKit.entVel(e)));
         }
     }
 
@@ -429,16 +446,13 @@ public final class JobTraits15 {
         }
     }
 
-    /** 태세 연출 (JobTraits.stanceFx — 8틱마다): 이그니션 (등의 푸른 불꽃 날개) · 언홀리 프렌지 (방패의 아가리 · 붉은 눈 · 핏빛 숨) */
+    /** 태세 연출 (JobTraits.stanceFx — 8틱마다): 바크 아머 (떨어지는 이끼 · 꽃잎) · 언홀리 프렌지 (방패의 아가리 · 붉은 눈 · 핏빛 숨) */
     static boolean stanceFx(ServerPlayer sp, Jobs.Job j, String stance) {
         ServerLevel level = sp.level();
-        if (stance.equals(IGNITION)) {
-            Vec3 back = V.up(V.add(sp.position(), Kit.facingOf(sp), -0.3), 1.35);
-            // (날갯짓은 다시 그려도 이어지게 — phase = 지금 틱의 장)
-            JobFx15.fwings(level, back, 3.6, 2, 4, 0.5, true, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp), "solo", 92.0, "fade", 0.05, "fps", 10.0, "phase",
-                    (Tasks.now() * 10 / 20.0) % 4), AZURE, AZURE_CORE);
-            SkillFx.fx(level, "rpg:arrow_spark", V.up(back, -0.4 + Kit.rand() * 0.8), Opt.of("dir", V.UP, "speed", 1.4, "size", 0.14, "grow", 0.8, "life", 0.45, "color",
-                    AZURE, "alpha", 0.95));
+        if (stance.equals(BARK_SKILL)) {
+            // 바크 아머: 몸을 감은 껍질 (3D 뿌리 — WardenSkills.bark 가 따라 붙임) 둘레로 떨어지는 이끼 · 꽃잎 · 발밑 뿌리 빛
+            JobFx.petals(level, V.up(sp.position(), 1.4), 2, 0.6, 0.14, j, 0.8, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
+            SkillFx.sparks(level, V.up(sp.position(), 0.4 + Kit.rand() * 1.2), SAP, 2, 1.2);
             return true;
         }
         if (stance.equals(FRENZY)) {
@@ -454,12 +468,15 @@ public final class JobTraits15 {
         return false;
     }
 
-    /** 태세가 끝남 (JobTraits): 이그니션 → 날개가 불꽃 깃털로 흩어짐, 언홀리 프렌지 → 아가리가 다물며 연기 */
+    /** 태세가 끝남 (JobTraits): 바크 아머 → 껍질이 벗겨져 떨어짐, 언홀리 프렌지 → 아가리가 다물며 연기 */
     static void stanceEnded(ServerPlayer sp, String id) {
         ServerLevel level = sp.level();
-        if (id.equals(IGNITION)) {
-            JobFx15.fwings(level, V.up(V.add(sp.position(), Kit.facingOf(sp), -0.3), 1.35), 3.6, 7, 1, 0.5, false, JobFx.hide1p(sp).with("solo", 92.0), AZURE, AZURE_CORE);
-            SkillFx.play(level, "block.fire.extinguish", sp.position(), 1.2, 0.5);
+        if (id.equals(BARK_SKILL)) {
+            // 껍질이 벗겨져 떨어짐: 꽃잎 · 나무 조각 · 소리
+            Jobs.Job j = jobIf(sp, PH);
+            if (j != null) JobFx.petals(level, V.up(sp.position(), 1.2), 10, 2.0, 0.2, j, 0.9, Opt.empty());
+            PhantomFx.rocks(level, V.up(sp.position(), 0.8), 5, 3.0, 0.14);
+            SkillFx.play(level, "block.wood.break", sp.position(), 0.8, 0.8);
         } else if (id.equals(FRENZY)) {
             RuneKit.Hand h = RuneKit.handOf(sp);
             JobFx15.dmaw(level, V.up(V.add(h.hand(), h.f(), 0.45), 0.2), 0.4, 7, 1, 0.4, false, JobFx.hide1p(sp).with("solo", 93.0), VOID, BLOOD);

@@ -190,17 +190,18 @@ public final class RpgJobGallery implements FabricClientGameTest {
             java.util.Map.entry("elementalblade_flare", new int[] {12})); // 2026-11-07 엘리멘탈 블레이드: 불꽃 회오리
 
     /**
-     * 0.51.0 워로드 (재설계안 2판): 대지 가르기 (24 까지 모음 → 28 내려침 · 돌창) · 동면 (40 깨어남) · 곰의 포옹 (2 ~ 8 끌어옴 · 12 내려찍음) ·
-     * 베어 스톰프 (4 ~ 16 뛰어올라 내려찍음 · 26 갈라짐) · 마지막 휘두름 (24 한 바퀴) / 2026-11-07 프로스트 레이더 (재설계안 3판 — 글래디에이터 대신): 프로스트 바이트
-     * (2 던짐 · 6 박힘 → 14 다시 누름 · 19 뽑혀 벰 · 23 받음) · 아이스 바운드 (0 ~ 10 날아가 10 내리찍음) · 샤터 (8 내려찍어 가둠 · 22 ~ 27 비틂 · 28 깨부숨) · 요툰 그립
-     * (태세 — 평타마다 거인의 도끼) · 핌불윈터 (6 하늘로 던짐 · 12 빙하 도끼 · 26 내리꽂힘 · 42 되부름 · 46 깨짐)
+     * 2026-11-28 자이언트 슬레이어 (워로드 대신 — 거대화 6): 자이언트 폴 (0 ~ 8 커진 도끼를 들어 8 내려침 · 갈라지는 땅) · 퀘이크 리프 (0 ~ 12 뛰어올라 12 내려앉으며
+     * 충격파) · 타이탄 스윕 (0 ~ 14 비틀며 도끼가 자람 → 14 ~ 19 휩쓺) · 자이언트 하트 (태세 — 도끼가 단숨에 최대 · 뒤에 평타) · 헤븐 클리버 (0 ~ 30 하늘까지 자람 →
+     * 30 내려찍음 · 44 땅이 쪼개짐) / 2026-11-07 프로스트 레이더 (재설계안 3판 — 글래디에이터 대신): 프로스트 바이트 (2 던짐 · 6 박힘 → 14 다시 누름 · 19 뽑혀 벰 ·
+     * 23 받음) · 아이스 바운드 (0 ~ 10 날아가 10 내리찍음) · 샤터 (8 내려찍어 가둠 · 22 ~ 27 비틂 · 28 깨부숨) · 요툰 그립 (태세 — 평타마다 거인의 도끼) · 핌불윈터
+     * (6 하늘로 던짐 · 12 빙하 도끼 · 26 내리꽂힘 · 42 되부름 · 46 깨짐)
      */
-    private static final Case[] CASES_WL = {
-        new Case(0, new int[] {6, 16, 24, 29, 33}, new int[] {16, 29}, 46, false),
-        new Case(1, new int[] {4, 20, 40, 42, 46}, new int[] {20, 42}, 56, false),
-        new Case(2, new int[] {2, 6, 9, 12, 14}, new int[] {6, 13}, 28, false),
-        new Case(3, new int[] {3, 8, 12, 16, 18, 26}, new int[] {10, 16, 26}, 36, false),
-        new Case(4, new int[] {6, 14, 22, 24, 26, 30, 36}, new int[] {14, 25, 30}, 50, false),
+    private static final Case[] CASES_GS = {
+        new Case(0, new int[] {2, 5, 8, 10, 14}, new int[] {5, 9}, 26, false),
+        new Case(1, new int[] {2, 6, 10, 12, 14, 18}, new int[] {7, 13}, 30, false),
+        new Case(2, new int[] {4, 8, 12, 14, 16, 20}, new int[] {10, 16}, 32, false),
+        new Case(3, new int[] {2, 6, 10, 14}, new int[] {6, 12}, 24, true),
+        new Case(4, new int[] {4, 12, 20, 26, 30, 32, 36, 44, 46, 50}, new int[] {20, 31, 45}, 64, false),
     };
     private static final Case[] CASES_FR = {
         new Case(0, new int[] {2, 6, 10, 16, 19, 23}, new int[] {6, 19}, 34, false),
@@ -398,12 +399,16 @@ public final class RpgJobGallery implements FabricClientGameTest {
      * 누름 → 15 크게 물어 찢음) · 헝거 런지 (굶주림 가득 — 겨눈 뒤 과녁에게 뛰어들어 8 통째로 삼킴 → 끌고 감) · 피스트 (6 검은 혀 → 16 거대한 아가리) · 언홀리 프렌지
      * (태세 — 방패 평타가 물어뜯기) · 어비설 메이 (10 땅이 갈라지며 검은 혀 → 26 땅의 아가리가 삼킴 → 짓씹음 → 44 터뜨림)
      */
-    private static final Case[] CASES_PH = {
-        new Case(0, new int[] {2, 4, 6, 8, 12}, new int[] {4, 7}, 22, false),
-        new Case(1, new int[] {1, 3, 6, 8, 10, 12, 16, 22}, new int[] {5, 10, 16}, 32, false),
-        new Case(2, new int[] {4, 8, 10, 12, 16, 20, 26, 30, 32, 36}, new int[] {10, 20, 31}, 46, false),
-        new Case(3, new int[] {4, 8, 10, 14, 18, 22}, new int[] {9, 19}, 28, true),
-        new Case(4, new int[] {4, 10, 12, 16, 20, 26, 32, 35, 38, 40, 42, 46, 52}, new int[] {12, 24, 37, 41}, 64, false),
+    /**
+     * 2026-11-28 이그드라실 워든 (피닉스 가드 대신): 루트 그래스프 (4 방패로 땅을 침 → 8 뿌리가 휘감아 14 까지 끌어옴) · 오크 램 (0 ~ 6 내달려 들이받음) · 쏜 바인드
+     * (10 가시덩굴 고리가 솟음 → 36 조여 찢음) · 바크 아머 (태세 — 뿌리가 감아 오름 · 8 막음 · 18 맞음 · 뒤에 평타) · 월드 트리 포트리스 (10 뿌리 요새가 솟음 → 170 무너짐)
+     */
+    private static final Case[] CASES_YW = {
+        new Case(0, new int[] {2, 4, 8, 10, 14, 18}, new int[] {8, 14}, 28, false),
+        new Case(1, new int[] {1, 3, 5, 7, 10, 14}, new int[] {3, 7}, 24, false),
+        new Case(2, new int[] {4, 10, 12, 20, 30, 36, 38}, new int[] {12, 37}, 50, false),
+        new Case(3, new int[] {4, 8, 12, 18, 22}, new int[] {8, 18}, 30, true),
+        new Case(4, new int[] {4, 10, 14, 20, 40, 80, 120, 160, 170, 174}, new int[] {14, 80, 171}, 186, false),
     };
     private static final Case[] CASES_DK = {
         new Case(0, new int[] {2, 4, 6, 10, 13, 15, 17, 22}, new int[] {4, 15}, 30, false),
@@ -688,8 +693,9 @@ public final class RpgJobGallery implements FabricClientGameTest {
         if (id.equals("swordmaster_draw")) JobTraits.setStacks(sp, 3);
         if (id.equals("swordmaster_echo")) JobTraits.setStacks(sp, 8);
         if (id.startsWith("bloodknight_")) sp.setHealth(sp.getMaxHealth() * 0.6F);
-        // 0.51.0 재설계안 2판 전사 2차: 워로드는 분노 60 (게이지) · 2026-11-07 프로스트 레이더는 앞 과녁 서리 3 (게이지 — 스킬이 서리를 더해 얼어붙는 모습)
-        if (id.startsWith("warlord_")) JobTraitsMore.setRage(sp, 60);
+        // 2026-11-28 자이언트 슬레이어는 거대화 6 (커진 도끼 — 하트는 2 에서 단숨에 최대로) · 2026-11-07 프로스트 레이더는 앞 과녁 서리 3 (게이지 — 스킬이 서리를 더해
+        // 얼어붙는 모습)
+        if (job.equals("giantslayer")) mmorpg.fabric.job.JobTraits18.setStacks(sp, id.equals("giantslayer_heart") ? 2 : 6);
         if (id.startsWith("frostraider_")) {
             List<Husk> near = sp.level().getEntitiesOfClass(Husk.class, new AABB(0.5, -60, 3.2, 0.5, -60, 3.2).inflate(0.8), h -> true);
             if (!near.isEmpty()) mmorpg.fabric.job.JobTraits16.setFrost(sp, near.get(0), 3);
@@ -743,19 +749,18 @@ public final class RpgJobGallery implements FabricClientGameTest {
                 x.setHealth(x.getMaxHealth() * 0.1F);
             }
         }
-        // 2026-11-06 피닉스 가드 · 다크 나이트: 과녁을 처음 자리에 새로 세우고 (앞 스킬이 옮긴 과녁) 굶주림 · 보호막을 지우고 아군을 스킬마다 다른 자리에 — 윙 커버는 앞 오른쪽
-        // 멀리 (겨눠 곁으로 날아듦 — 앞 과녁을 비킴), 이그니션은 오른쪽 앞 가까이 체력 35% (가장 위험 — 막은 피해가 불꽃 깃털로 날아감), 디센트는 왼쪽 앞 (날개가 덮음), 나머지는
-        // 오른쪽 뒤. 헝거 런지도 앞 과녁을 비킴 (뒤 과녁에게 멀리 뛰어듦). 피닉스 가드는 반격 60% · 다크 나이트는 굶주림 40% (헝거 런지는 가득 — 통째로 삼킴)
-        if (job.equals("phoenix") || job.equals("darkknight")) {
+        // 2026-11-28 이그드라실 워든 · 다크 나이트: 과녁을 처음 자리에 새로 세우고 (앞 스킬이 옮긴 과녁) 굶주림 · 보호막을 지우고 아군을 스킬마다 다른 자리에 — 바크 아머는
+        // 오른쪽 앞 가까이 체력 35% (막은 피해가 수액이 되어 날아감), 포트리스는 요새 안 왼쪽 앞 체력 35% (1초마다 회복), 나머지는 오른쪽 뒤. 오크 램 · 헝거 런지는 앞 과녁을
+        // 비킴 (뒤 과녁에게 내달림 · 뛰어듦). 이그드라실 워든은 반격 60% · 다크 나이트는 굶주림 40% (헝거 런지는 가득 — 통째로 삼킴)
+        if (job.equals("yggwarden") || job.equals("darkknight")) {
             spawnHusks(sp.level());
             mmorpg.fabric.job.JobTraits15.testClear(sp);
             ServerPlayer a = filmAlly(sp);
             RpgHealth.clearShield(sp);
             RpgHealth.clearShield(a);
             Vec3 at = switch (id) {
-                case "phoenix_wing" -> new Vec3(1.6, -60, 6.8);
-                case "phoenix_ignition" -> new Vec3(-1.8, -60, 1.6);
-                case "phoenix_ult" -> new Vec3(3.0, -60, 3.6);
+                case "yggwarden_bark" -> new Vec3(-1.8, -60, 1.6);
+                case "yggwarden_ult" -> new Vec3(3.0, -60, 3.6);
                 default -> new Vec3(-2.5, -60, -1.5);
             };
             a.snapTo(at.x, at.y, at.z, 180F, 0F);
@@ -763,13 +768,13 @@ public final class RpgJobGallery implements FabricClientGameTest {
             a.setYBodyRot(180F);
             a.setDeltaMovement(Vec3.ZERO);
             a.removeAllEffects();
-            a.setHealth(a.getMaxHealth() * (id.equals("phoenix_ignition") ? 0.35F : 1F));
-            if (id.equals("phoenix_wing") || id.equals("darkknight_lunge")) {
+            a.setHealth(a.getMaxHealth() * (id.equals("yggwarden_bark") || id.equals("yggwarden_ult") ? 0.35F : 1F));
+            if (id.equals("yggwarden_ram") || id.equals("darkknight_lunge")) {
                 moveHusk(sp, new Vec3(0.5, -60, 3.2), new Vec3(-1.6, -60, 2.0));
                 // 앞으로 움직이는 스킬: 따라가는 카메라 바로 앞에 서는 오른쪽 과녁을 왼쪽 뒤로 (영상 1 — 내려앉음 · 물기가 그 과녁에 가렸음)
                 moveHusk(sp, new Vec3(4.0, -60, 2.5), new Vec3(-4.2, -60, 5.4));
             }
-            if (job.equals("phoenix")) JobTraits4.setCounter(sp, JobTraits4.counterCap(sp, Jobs.job("phoenix")) * 0.6);
+            if (job.equals("yggwarden")) JobTraits4.setCounter(sp, JobTraits4.counterCap(sp, Jobs.job("yggwarden")) * 0.6);
             else mmorpg.fabric.job.JobTraits15.setHunger(sp, id.equals("darkknight_lunge") ? 100 : 40);
         }
     }
@@ -819,9 +824,9 @@ public final class RpgJobGallery implements FabricClientGameTest {
                 RpgHealth.onLoss(sp, sp.damageSources().mobAttack(near.get(0)), hp, hp - 4F);
             });
         }
-        // 2026-11-06 이그니션: 맞는 장면 (과녁이 직접 침) — 8 에 막음 (불꽃 · 불사조의 재가 다친 아군에게) · 18 에 맞음 (불꽃)
+        // 2026-11-28 바크 아머: 맞는 장면 (과녁이 직접 침) — 8 에 막음 (뿌리 · 수액이 다친 아군에게) · 18 에 맞음 (가시)
         switch (id) {
-            case "phoenix_ignition" -> {
+            case "yggwarden_bark" -> {
                 mmorpg.fabric.Tasks.later(8, () -> filmBlock(sp, huskNear(sp, new Vec3(0.5, -60, 3.2)), 8F));
                 mmorpg.fabric.Tasks.later(18, () -> filmHit(sp, huskNear(sp, new Vec3(0.5, -60, 3.2)), 8F));
             }
@@ -859,9 +864,9 @@ public final class RpgJobGallery implements FabricClientGameTest {
 
     /** 영상 묶음마다 직업 (넷 · 넷 · 셋 · 둘 · 둘 · 둘 · 둘 · 둘 · 둘 · 둘 — 넷째부터 2차 직업) */
     private static final String[][] FILM_JOBS = {{"swordsman", "spellblade", "warrior", "mage"}, {"archer", "assassin", "lancer", "reaper"},
-        {"paladin", "priest", "guardian"}, {"swordmaster", "bloodknight"}, {"warlord", "frostraider"}, {"arcaneblade", "elementalblade"}, {"arcmage", "necromancer"},
+        {"paladin", "priest", "guardian"}, {"swordmaster", "bloodknight"}, {"giantslayer", "frostraider"}, {"arcaneblade", "elementalblade"}, {"arcmage", "necromancer"},
         {"arsenalking", "bladeranger"}, {"trickster", "pierrot"}, {"stormlancer", "dragoon"}, {"soulreaper", "executioner"}, {"thunderlord", "tyrant"}, {"saint", "warlock"},
-        {"phoenix", "darkknight"}};
+        {"yggwarden", "darkknight"}};
 
     private void film(ClientGameTestContext ctx, TestServerContext server, TestServerConnection conn) {
         RpgFilm f = new RpgFilm(ctx);
@@ -883,7 +888,7 @@ public final class RpgJobGallery implements FabricClientGameTest {
                         case "priest" -> newJob(ctx, server, conn, job, "rpg:scepter_l40_hero", 5, sp -> JobTraits4.setFaith(sp, 3));
                         case "swordmaster" -> newJob(ctx, server, conn, job, "rpg:sword_l40_hero", 8, sp -> JobTraits.setStacks(sp, 6));
                         case "bloodknight" -> newJob(ctx, server, conn, job, "rpg:sword_l40_hero", 5, sp -> {});
-                        case "warlord" -> newJob(ctx, server, conn, job, "rpg:axe_l40_hero", 100, sp -> JobTraitsMore.setRage(sp, 60));
+                        case "giantslayer" -> newJob(ctx, server, conn, job, "rpg:axe_l40_hero", 10, sp -> mmorpg.fabric.job.JobTraits18.setStacks(sp, 6)); // 2026-11-28 거대화 (열)
                         case "frostraider" -> newJob(ctx, server, conn, job, "rpg:axe_l40_hero", 5, sp -> {});
                         case "arcaneblade", "elementalblade" -> newJob(ctx, server, conn, job, "rpg:sword_l40_hero", 5, sp -> {});
                         case "arcmage" -> newJob(ctx, server, conn, job, "rpg:wand_l40_hero", 5, sp -> JobTraitsMore.setChain(sp, 2));
@@ -902,8 +907,8 @@ public final class RpgJobGallery implements FabricClientGameTest {
                             filmAlly(sp);
                         });
                         case "warlock" -> newJob(ctx, server, conn, job, "rpg:scepter_l40_hero", 5, sp -> filmAlly(sp)); // 2026-11-06 생명 착취 게이지 = 다음 스킬이 빼앗을 몫 (다섯까지)
-                        case "phoenix" -> newJob(ctx, server, conn, job, "rpg:shield_l40_hero", 100, sp -> { // 2026-11-06 반격 (수호기사와 같음 — 최대 대비 100)
-                            JobTraits4.setCounter(sp, JobTraits4.counterCap(sp, Jobs.job("phoenix")) * 0.6);
+                        case "yggwarden" -> newJob(ctx, server, conn, job, "rpg:shield_l40_hero", 100, sp -> { // 2026-11-28 반격 (수호기사와 같음 — 최대 대비 100)
+                            JobTraits4.setCounter(sp, JobTraits4.counterCap(sp, Jobs.job("yggwarden")) * 0.6);
                             filmAlly(sp);
                         });
                         case "darkknight" -> newJob(ctx, server, conn, job, "rpg:shield_l40_hero", 100, sp -> { // 2026-11-06 굶주림 (100)
@@ -914,7 +919,7 @@ public final class RpgJobGallery implements FabricClientGameTest {
                                 sp -> JobTraits4.setCounter(sp, JobTraits4.counterCap(sp, Jobs.job("guardian")) * 0.6));
                     }
                     filmSkills(ctx, server, job, casesOf(job), f);
-                    if (job.equals("saint") || job.equals("warlock") || job.equals("phoenix") || job.equals("darkknight")) server.runOnServer(s -> {
+                    if (job.equals("saint") || job.equals("warlock") || job.equals("yggwarden") || job.equals("darkknight")) server.runOnServer(s -> {
                         ServerPlayer me = player(s);
                         for (ServerPlayer p : new ArrayList<>(s.getPlayerList().getPlayers())) if (p != me) s.getPlayerList().remove(p);
                     });
@@ -949,10 +954,15 @@ public final class RpgJobGallery implements FabricClientGameTest {
             case "warlock_ult" -> new double[] {12.0, 3.4, 4.2, 0.4}; // 2026-11-07 블러드 뱅큇: 웅덩이 위 하늘에서 커지는 거대한 심장 (8칸까지) — 올려다봄
             case "elementalblade_ult" -> new double[] {12.0, 3.4, 4.6, 0.4}; // 2026-11-07 엘리멘탈 칼라미티: 과녁 위 6칸 다섯 원소의 칼 · 8.7칸 백금빛 대검 — 올려다봄
             case "elementalblade_surge" -> new double[] {8.5, 3.0, 1.4, 0.5}; // 어스 서지: 앞 7칸을 내달려 지나간 길의 바위 가시가 다 보이게
-            case "phoenix_ult" -> new double[] {12.5, 3.0, 7.0, 0.4};
+            case "yggwarden_ult" -> new double[] {13.0, 4.2, 4.6, 0.4}; // 2026-11-28 월드 트리 포트리스: 둘레 7칸 뿌리 요새 — 위에서 넓게
+            case "yggwarden_thorns" -> new double[] {9.5, 3.4, 1.8, 0.5}; // 쏜 바인드: 둘레 5칸 가시덩굴 고리
+            case "yggwarden_grasp" -> new double[] {8.0, 3.0, 1.6, 0.6}; // 루트 그래스프: 앞 6칸 뿌리 · 끌려오는 과녁
+            case "giantslayer_ult" -> new double[] {15.0, 4.6, 7.0, 0.35}; // 2026-11-28 헤븐 클리버: 구름에 닿는 도끼 · 앞 14칸 쪼개짐 — 멀리서 올려다봄
+            case "giantslayer_sweep" -> new double[] {9.5, 3.4, 1.8, 0.5}; // 타이탄 스윕: 둘레 5칸 휩쓸기
+            case "giantslayer_leap" -> new double[] {8.5, 3.2, 2.2, 0.5}; // 퀘이크 리프: 높이 뛰어 내려앉는 충격파
+            case "giantslayer_heart" -> new double[] {8.5, 3.0, 2.6, 0.5}; // 자이언트 하트: 머리 위로 솟는 최대 크기 도끼
             case "darkknight_ult" -> new double[] {9.5, 3.0, 3.4, 0.5};
-            case "phoenix_inferno" -> new double[] {8.0, 3.0, 1.4, 0.6};
-            case "phoenix_wing", "darkknight_lunge" -> new double[] {7.0, 2.6, 1.3, 0.7};
+            case "yggwarden_ram", "darkknight_lunge" -> new double[] {7.0, 2.6, 1.3, 0.7};
             default -> null;
         };
     }
@@ -971,7 +981,7 @@ public final class RpgJobGallery implements FabricClientGameTest {
             case "priest" -> CASES_PR;
             case "swordmaster" -> CASES_SM;
             case "bloodknight" -> CASES_BK;
-            case "warlord" -> CASES_WL;
+            case "giantslayer" -> CASES_GS;
             case "frostraider" -> CASES_FR;
             case "arcaneblade" -> CASES_AB;
             case "elementalblade" -> CASES_EB;
@@ -989,7 +999,7 @@ public final class RpgJobGallery implements FabricClientGameTest {
             case "tyrant" -> CASES_TY;
             case "saint" -> CASES_SA;
             case "warlock" -> CASES_WK;
-            case "phoenix" -> CASES_PH;
+            case "yggwarden" -> CASES_YW;
             case "darkknight" -> CASES_DK;
             default -> CASES_GU;
         };

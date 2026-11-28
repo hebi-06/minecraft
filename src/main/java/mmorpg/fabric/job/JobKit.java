@@ -49,7 +49,8 @@ public final class JobKit {
         double frost = JobTraits16.hitMult(sp, e, j); // 2026-11-07 프로스트 레이더 깨짐 (이 사람이 얼린 적 +30%)
         double range = JobTraits9.rangeMult(sp, e, j); // 0.51.0 배틀 아처 난사 (가까운 적 +20% · 먼 적 −30%)
         double exec = JobTraits12.hitMult(sp, e, j); // 0.51.0 엑시큐셔너 처형 덤 (잃은 체력) · 선고 · 섀도 스토크
-        double base = P * mult * veil * crit * frost * range * exec * mmorpg.fabric.stattree.StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
+        double giant = JobTraits18.hitMult(sp, e, j); // 2026-11-28 자이언트 슬레이어 거대화 (하나당 +2%)
+        double base = P * mult * veil * crit * frost * range * exec * giant * mmorpg.fabric.stattree.StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
         double flat = flatAdd; // 2026-11-06 어벤저 앙갚음 (strikeFlat — 이 피해에 더하는 고정 피해)
         double dmg = base + counter + flat;
         float before = e.getHealth();
@@ -75,6 +76,7 @@ public final class JobKit {
         JobTraits5.afterJobHit(sp, e, j, got); // 0.51.0 블러드 나이트 흡혈 (피의 갈증 · 광란)
         JobTraits16.afterJobHit(sp, e, j, got); // 2026-11-07 프로스트 레이더 서리 +1 · 얼린 적이면 깨짐 (얼음 조각)
         JobTraits12.afterJobHit(sp, e, j, got); // 0.51.0 소울 리퍼 영혼 (+1 · 가득이면 해방) · 엑시큐셔너 처형
+        JobTraits18.afterJobHit(sp, e, j, got); // 2026-11-28 자이언트 슬레이어 거대화 +2 (10틱에 한 번 · 보스 두 배)
         return got;
     }
 
@@ -158,7 +160,8 @@ public final class JobKit {
         double frost = JobTraits16.hitMult(sp, e, j); // 2026-11-07 프로스트 레이더 깨짐
         double range = JobTraits9.rangeMult(sp, e, j); // 0.51.0 배틀 아처 난사
         double exec = JobTraits12.hitMult(sp, e, j); // 0.51.0 엑시큐셔너 처형 덤
-        double base = P * mult * veil * crit * frost * range * exec * mmorpg.fabric.stattree.StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
+        double giant = JobTraits18.hitMult(sp, e, j); // 2026-11-28 자이언트 슬레이어 거대화
+        double base = P * mult * veil * crit * frost * range * exec * giant * mmorpg.fabric.stattree.StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
         double flat = flatAdd; // 2026-11-06 어벤저 앙갚음 (strikeFlat — 이 피해에 더하는 고정 피해)
         double dmg = base + counter + flat;
         float before = e.getHealth();
@@ -184,6 +187,7 @@ public final class JobKit {
         JobTraits5.afterJobHit(sp, e, j, got); // 0.51.0 블러드 나이트 흡혈 (피의 갈증 · 광란)
         JobTraits16.afterJobHit(sp, e, j, got); // 2026-11-07 프로스트 레이더 서리 +1 · 얼린 적이면 깨짐 (얼음 조각)
         JobTraits12.afterJobHit(sp, e, j, got); // 0.51.0 소울 리퍼 영혼 (+1 · 가득이면 해방) · 엑시큐셔너 처형
+        JobTraits18.afterJobHit(sp, e, j, got); // 2026-11-28 자이언트 슬레이어 거대화 +2 (10틱에 한 번 · 보스 두 배)
         return got;
     }
 

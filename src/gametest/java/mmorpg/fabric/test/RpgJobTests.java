@@ -287,23 +287,27 @@ public final class RpgJobTests {
     }
 
     /**
-     * 2026-11-14 숨긴 직업 (jobs.json hidden): 들어올 때 (JobSystem.dropHidden) 숨긴 2차 직업은 1차로 (워로드 → 전사), 숨긴 1차 직업 (창술사) 이나
-     * 숨긴 1차의 2차 (드라군) 는 직업 없음, 보이는 직업 (블러드 나이트) 은 그대로
+     * 2026-11-14 숨긴 직업 (jobs.json hidden): 들어올 때 (JobSystem.dropHidden) 숨긴 1차 직업 (창술사) 이나 숨긴 1차의 2차 (드라군) 는 직업 없음, 보이는 직업 (블러드 나이트) 은
+     * 그대로. 2026-11-28 지운 2차 직업 (워로드 · 피닉스 가드 — 새 각성 자리) 이 남아 있으면 1차로 (워로드 → 전사 · 피닉스 가드 → 수호기사), 모르는 직업은 비움
      */
     @GameTest(environment = ENV, maxTicks = 20)
     public void hiddenJobsDropped(GameTestHelper h) {
-        ServerPlayer sp = jobPlayer(h, "warlord", Map.of("str", 20), 50);
+        ServerPlayer sp = jobPlayer(h, "warrior", Map.of("str", 20), 50);
         try {
-            h.assertTrue(JobSystem.dropHidden(sp) && "warrior".equals(JobSystem.jobOf(sp)), "warlord → warrior: " + JobSystem.jobOf(sp));
+            JobSystem.testSetRaw(sp, "warlord");
+            h.assertTrue(JobSystem.dropHidden(sp) && "warrior".equals(JobSystem.jobOf(sp)), "removed warlord → warrior: " + JobSystem.jobOf(sp));
+            JobSystem.testSetRaw(sp, "phoenix");
+            h.assertTrue(JobSystem.dropHidden(sp) && "guardian".equals(JobSystem.jobOf(sp)), "removed phoenix → guardian: " + JobSystem.jobOf(sp));
+            JobSystem.testSetRaw(sp, "nope_job");
+            h.assertTrue(JobSystem.dropHidden(sp) && JobSystem.jobOf(sp).isEmpty(), "unknown job → no job: " + JobSystem.jobOf(sp));
             for (String id : List.of("lancer", "dragoon")) {
                 JobSystem.setJob(sp, id);
                 h.assertTrue(JobSystem.dropHidden(sp) && JobSystem.jobOf(sp).isEmpty(), id + " → no job: " + JobSystem.jobOf(sp));
             }
-            // 2차만 숨김 (피닉스 가드) 은 1차 (수호기사) 로 (2026-11-15 옛 스나이퍼는 없어짐 — 아스널 킹으로 바뀜)
-            JobSystem.setJob(sp, "phoenix");
-            h.assertTrue(JobSystem.dropHidden(sp) && "guardian".equals(JobSystem.jobOf(sp)), "phoenix → guardian: " + JobSystem.jobOf(sp));
-            JobSystem.setJob(sp, "bloodknight");
-            h.assertTrue(!JobSystem.dropHidden(sp) && "bloodknight".equals(JobSystem.jobOf(sp)), "shown job stays");
+            for (String id : List.of("bloodknight", "giantslayer", "yggwarden")) {
+                JobSystem.setJob(sp, id);
+                h.assertTrue(!JobSystem.dropHidden(sp) && id.equals(JobSystem.jobOf(sp)), "shown job stays " + id);
+            }
         } finally {
             cleanup(sp);
         }

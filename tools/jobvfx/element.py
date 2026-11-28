@@ -1576,6 +1576,22 @@ STYLES = {
                      accent=ramp([(0.0, "#061428"), (0.5, "#5AB4F0"), (0.8, "#C8ECFF"), (1.0, "#FFFFFF")]),
                      smoke=ramp([(0.0, "#04060A"), (0.45, "#141C2A"), (0.8, "#263246"), (1.0, "#3E4C64")]),
                      ring="ticks", smoke_alpha=0.45, seed=53),
+    # 2026-11-28 자이언트 슬레이어 (거인 — 붉은 룬 · 서리 낀 강철 · 무쇠: jobs.json giantslayer [1.0, 0.32, 0.22] · [0.8, 0.9, 1.0]) — 사용자 "전사 각성과 수호기사 각성을
+    # 추가할거임" (고른 색 "무쇠 · 서리 낀 강철 · 붉은 룬"): 공용 그림 + 전사 라인 그림 (beast.py — 회오리 · 도는 도끼날 · 불꽃 꼬리 · 갈라지는 땅 · 돌창). 도끼는 3D
+    "giant": Style("el_giant", "giant",
+                   main=ramp([(0.0, "#0E0606"), (0.12, "#2A0C0A"), (0.26, "#561410"), (0.4, "#8E1C14"), (0.52, "#C42A1A"), (0.64, "#EE4626"),
+                              (0.76, "#FF7A48"), (0.86, "#FFB088"), (0.94, "#FFE6D6"), (1.0, "#FFFFFF")]),
+                   accent=ramp([(0.0, "#0E1622"), (0.5, "#6E8CB4"), (0.8, "#CCE4FF"), (1.0, "#FFFFFF")]),
+                   smoke=ramp([(0.0, "#08080A"), (0.45, "#1E2026"), (0.8, "#383C46"), (1.0, "#5A606E")]),
+                   ring="ticks", smoke_alpha=0.5, seed=55),
+    # 2026-11-28 이그드라실 워든 (세계수 — 이끼 초록 · 꽃빛 · 나무껍질: jobs.json yggwarden [0.46, 0.86, 0.36] · [1.0, 0.8, 0.88]) — 고른 색 "이끼 초록 · 나무껍질 갈색 ·
+    # 꽃빛": 공용 그림 (땅 고리는 가시) + 덩굴 (maw.py 의 혀를 덩굴 빛으로) · 꽃 · 꽃잎 (shadow.py) · 회복 십자 · 연꽃 · 큰 꽃 · 나비 (holy.py). 뿌리는 3D (world_root)
+    "grove": Style("el_grove", "grove",
+                   main=ramp([(0.0, "#040C04"), (0.12, "#0C2008"), (0.26, "#183E10"), (0.4, "#26621A"), (0.52, "#3A8A26"), (0.64, "#56B036"),
+                              (0.76, "#7ADC5A"), (0.86, "#AEEE8E"), (0.94, "#E2FBD2"), (1.0, "#FFFFFF")]),
+                   accent=ramp([(0.0, "#2A0A16"), (0.5, "#D25A8C"), (0.8, "#FFC8DC"), (1.0, "#FFF6FA")]),
+                   smoke=ramp([(0.0, "#0E0A06"), (0.45, "#2E2014"), (0.8, "#54402A"), (1.0, "#7A6448")]),
+                   ring="thorns", smoke_alpha=0.5, seed=57),
 }
 
 
@@ -1869,6 +1885,22 @@ def sets_for(S):
                    (p + "aura", lambda: [to_img(*arcane.aura_frame(S, f)) for f in range(arcane.AURA_FRAMES)], True),
                    (p + "dash", lambda: [to_img(*arcane.dash_frame(S, f)) for f in range(arcane.DASH_FRAMES)], True),
                    (p + "whirl", lambda: beast.frames_of("whirl", S), True), (p + "twister", lambda: beast.frames_of("twister", S), True)])
+    if S.kind == "giant":
+        # 2026-11-28 자이언트 슬레이어: 공용 그림 + 한 바퀴 고리 · 일섬 · 빠른 줄 · 땅 가르기 · 빛 고리 + 전사 라인 그림 (beast.USE giant)
+        from . import arcane, beast
+        out += (tiled(p + "spin", fr("spin")) + tiled(p + "spinm", mirrored("spin")) + [(p + "cut", fr("cut"), True), (p + "speed", fr("speed"), True),
+                                                                                         (p + "rift", fr("rift"), True)]
+                + tiled(p + "halo", lambda: [to_img(*arcane.halo_frame(S, f)) for f in range(arcane.HALO_FRAMES)]) + beast.sprites(S))
+    if S.kind == "grove":
+        # 2026-11-28 이그드라실 워든: 공용 그림 + 한 바퀴 고리 · 일섬 · 빠른 줄 · 돌진 줄기 · 띠 · 빛의 방패 · 빛 고리 + 덩굴 · 꽃 · 꽃잎 · 회복 십자 · 연꽃 · 큰 꽃 · 나비
+        from . import arcane, holy, maw, shadow
+        out += (tiled(p + "spin", fr("spin")) + tiled(p + "spinm", mirrored("spin")) + [(p + "cut", fr("cut"), True), (p + "speed", fr("speed"), True)]
+                + [(p + "dash", lambda: [to_img(*arcane.dash_frame(S, f)) for f in range(arcane.DASH_FRAMES)], True),
+                   (p + "aura", lambda: [to_img(*arcane.aura_frame(S, f)) for f in range(arcane.AURA_FRAMES)], True),
+                   (p + "aegis", lambda: [to_img(*arcane.aegis_frame(S, f)) for f in range(arcane.AEGIS_FRAMES)], True)]
+                + tiled(p + "halo", lambda: [to_img(*arcane.halo_frame(S, f)) for f in range(arcane.HALO_FRAMES)])
+                + maw.sprites(S, ("tendril",)) + [(p + "petal", lambda: shadow.frames_of("petal", S), True), (p + "blossom", lambda: shadow.frames_of("blossom", S), True)]
+                + holy.sprites(S, ("heal", "lotus", "bloom", "fly")))
     if S.kind in ("rage", "bear"):
         # 2026-11-16 전사 라인 (남은 직업 위르드식): 공용 그림 + 한 바퀴 베기 (칠한 직업의 JobFx.ring · ringFacing · eyeRing 은 jring2 → spin) + 대표 그림
         # (tools/jobvfx/beast.py — 늑대 · 회오리 · 도는 도끼날 · 불꽃 꼬리 · 방패 깨짐 · 갈라지는 땅 · 곰의 혼 · 앞발 · 몸의 불꽃 · 돌진 줄기)
@@ -1884,7 +1916,7 @@ def sets_for(S):
 
 
 # 2026-11-17 긴 일섬 (cutl) 을 갖는 묶음: 룬 계열 · 원소 묶음 (PhantomFx.runeLib · elementLib — 룬이 부른 예전 rpg:light_cut 을 그 묶음의 일섬으로)
-CUTL_KEYS = ("rage", "gale", "arcane", "blood", "shadow", "reap", "petal", "maw", "bear", "holy", "tyrant", "abyss", "frost", "element")
+CUTL_KEYS = ("rage", "gale", "arcane", "blood", "shadow", "reap", "petal", "maw", "bear", "holy", "tyrant", "abyss", "frost", "element", "giant", "grove")
 # 2026-11-17 방패 깨짐 (beast.py shieldbreak — 분노 묶음에만 있었음) 을 더 갖는 묶음: 받는 피해 증가 표식을 거는 룬 계열 (도끼 = 피 · 암살 = 그림자 · 민첩 = 질풍) ·
 # 원소 반응 (원소 · 서리 · 곰) — RuneMarks 의 머리 위 금 간 방패 (예전 rfx_jbreak)
 SHIELDBREAK_KEYS = ("blood", "shadow", "gale", "element", "frost", "bear")
@@ -1928,7 +1960,7 @@ FIRE_ACCENT = ramp([(0.0, "#2A1404"), (0.5, "#E08A1A"), (0.8, "#FFD060"), (1.0, 
 
 def sprites():
     out = []
-    for key in ("steel", "blood", "gold", "shadow", "arcane", "soul", "illusion", "circus", "rage", "bear", "frost", "rune", "element", "holy", "petal", "hex", "ward", "maw", "thunder", "tyrant", "abyss", "reap", "soulreap", "exec", "lance", "gale", "dragon", "phoenix"):
+    for key in ("steel", "blood", "gold", "shadow", "arcane", "soul", "illusion", "circus", "rage", "bear", "frost", "rune", "element", "holy", "petal", "hex", "ward", "maw", "thunder", "tyrant", "abyss", "reap", "soulreap", "exec", "lance", "gale", "dragon", "phoenix", "giant", "grove"):
         S = STYLES[key]
         out += sets_for(S)
         if key in CUTL_KEYS:

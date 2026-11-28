@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""0.51.0 2차 직업 스킬 아이콘 — 검사 각성 소드마스터 · 반전 블러드 나이트 · 전사 각성 워로드 · 반전 프로스트 레이더 (2026-11-07 재설계안 3판 — 글래디에이터 대신) ·
+"""0.51.0 2차 직업 스킬 아이콘 — 검사 각성 소드마스터 · 반전 블러드 나이트 · 반전 프로스트 레이더 (2026-11-07 재설계안 3판 — 글래디에이터 대신) ·
 마검사 각성 아케인 블레이드 (2026-11-05 룬 스미스 대신) · 반전 엘리멘탈 블레이드 (2026-11-07 소드 콜러 대신) · 매지션 각성 아크메이지 · 반전 네크로맨서 ·
 궁수 각성 스나이퍼 · 반전 배틀 아처 (재설계안 2판 — 섀도 헌터 대신) · 암살자 각성 트릭스터 (2026-11-06 2판) · 반전 피에로 (블레이드 댄서 대신) · 창술사 각성 스톰 랜서 · 반전 드라군 · 사신 각성 소울 리퍼 · 반전 엑시큐셔너 (메이플식 네모 스킬 그림 32×32, tools/job_skill_icons.py 와 같은 방식 — 그 스크립트가 함께 부름).
 모두 이 스크립트가 처음부터 그림 (다른 게임 그림을 쓰지 않음 — 룬 글자는 게임 그림 rfx_jglyph 와 같은 꼴, 아케인 블레이드의 검기는 rfx_jwave 와 같은 꼴).
-색: 소드마스터 = 금빛 (첫째) · 은빛 (둘째), 블러드 나이트 = 짙은 피 (첫째) · 밝은 피 (둘째), 워로드 = 주황 (첫째) · 갈색 (둘째),
+색: 소드마스터 = 금빛 (첫째) · 은빛 (둘째), 블러드 나이트 = 짙은 피 (첫째) · 밝은 피 (둘째) (2026-11-28 전사 각성 자이언트 슬레이어 · 수호기사 각성 이그드라실 워든은 tools/job_skill_icons_awaken.py),
 프로스트 레이더 = 얼음빛 (첫째) · 서리 흰빛 (둘째 — 얼어붙은 극야 바탕 · 도끼 자루는 짙은 남빛 쇠), 아케인 블레이드 = 보라 (첫째) · 청록 (둘째 — 짙은 남보라 밤 바탕),
 엘리멘탈 블레이드 = 금빛 (첫째) · 얼음빛 (둘째 — 스킬마다 원소 빛 · 짙은 남색 밤 바탕), 아크메이지 = 별빛 파랑 (첫째) · 금빛 (둘째 — 밤하늘 자주 바탕),
 네크로맨서 = 독초록 (첫째) · 뼈색 (둘째 — 짙은 녹색 안개 바탕), 스나이퍼 = 밝은 연두 (첫째) · 금빛 흰 섬광 (둘째 — 짙은 숲 바탕),
@@ -305,33 +305,9 @@ def bloodknight_ult(A, B):
                   backdrop(mix(A, DUSK, 0.8), mix(A, (90, 12, 16), 0.45)))
 
 
-# ------------------------------------------------------------ 워로드 (빛: 주황 → 갈색 곰 기운)
+# ------------------------------------------------------------ 땅 · 돌창 도우미 (옛 워로드 — 2026-11-28 워로드는 지움 · 자이언트 슬레이어는 tools/job_skill_icons_awaken.py)
 
 EMBER = (34, 14, 6)
-
-
-def warlord_back(A, B):
-    return backdrop(mix(B, EMBER, 0.82), mix(A, (70, 30, 8), 0.45))
-
-
-def bear_face(cx, cy, s=1.0, mouth=1.0):
-    """곰 얼굴 앞모습 (머리 · 귀 · 주둥이) 과 입 · 이빨 · 눈 (마스크 넷)"""
-    head = mask()
-    disc(head, cx, cy, 8.2 * s)
-    poly(head, [(cx - 9.0 * s, cy + 1.0 * s), (cx + 9.0 * s, cy + 1.0 * s), (cx + 6.5 * s, cy + 7.6 * s), (cx - 6.5 * s, cy + 7.6 * s)])
-    for side in (-1, 1):
-        disc(head, cx + side * 6.6 * s, cy - 6.4 * s, 2.8 * s)
-    mouth_m = mask()
-    if mouth > 0:
-        poly(mouth_m, [(cx - 3.6 * s, cy + 2.6 * s), (cx + 3.6 * s, cy + 2.6 * s), (cx + 2.4 * s, cy + (4.6 + 3.0 * mouth) * s),
-                       (cx - 2.4 * s, cy + (4.6 + 3.0 * mouth) * s)])
-    teeth = mask()
-    for side in (-1, 1):
-        poly(teeth, [(cx + side * 2.9 * s, cy + 2.6 * s), (cx + side * 1.6 * s, cy + 2.6 * s), (cx + side * 2.3 * s, cy + 4.9 * s)])
-    eyes = mask()
-    for side in (-1, 1):
-        poly(eyes, [(cx + side * 5.2 * s, cy - 2.6 * s), (cx + side * 1.6 * s, cy - 1.0 * s), (cx + side * 4.4 * s, cy - 0.6 * s)])
-    return head, mouth_m, teeth, eyes
 
 
 ROCK = (92, 70, 52)
@@ -370,182 +346,6 @@ def ground_layer(m, B):
 
 def rock_layer(m, A):
     return layer(m, ROCK_HI, ROCK, mix(A, WHITE, 0.45), ROCK_LO, axis=(0.7, 0.7))
-
-
-def warlord_rend(A, B):
-    # 대지 가르기: 앞으로 길게 뻗은 갈라진 땅 (가까울수록 넓음 · 지평선에서 한 점) · 금 속의 녹은 빛 · 갈라짐 양옆에서 바깥으로 기울어 솟는 돌창 (가까운 것이 큼) · 튀는 돌
-    gnd = ground(10.6)
-    rift = mask()
-    poly(rift, [(9.0, 31), (23.0, 31), (20.6, 27.0), (21.2, 23.6), (18.8, 20.2), (19.0, 17.0), (17.0, 14.0), (16.6, 11.2), (15.6, 11.2), (15.2, 13.8),
-                (13.2, 16.8), (13.6, 20.0), (11.2, 23.4), (11.8, 27.0)])
-    lava = mask()
-    poly(lava, [(12.0, 31), (20.0, 31), (18.6, 27.0), (19.2, 23.8), (17.2, 20.4), (17.4, 17.2), (16.3, 14.2), (16.1, 12.0), (15.9, 14.2),
-                (14.8, 17.0), (15.0, 20.2), (13.2, 23.6), (13.6, 27.0)])
-    side = mask()
-    for pts in (((10.0, 21.6), (5.6, 22.6), (1.6, 21.8)), ((21.6, 25.6), (26.0, 27.4), (30.4, 26.6)), ((14.0, 15.6), (10.4, 14.6)), ((18.6, 18.0), (22.6, 17.0))):
-        line(side, list(pts), 0.6)
-    spikes = mask()
-    rock_spike(spikes, 6.0, 31.0, 18.0, -2.6, 7.6)
-    rock_spike(spikes, 25.6, 28.6, 14.0, 2.4, 6.4)
-    rock_spike(spikes, 11.8, 19.6, 8.4, -1.4, 4.0)
-    rock_spike(spikes, 20.4, 16.6, 6.0, 1.0, 3.0)
-    cracks = mask()
-    line(cracks, [(6.0, 29.6), (5.4, 24.0), (6.4, 19.0)], 0.8)
-    line(cracks, [(25.6, 27.6), (26.4, 22.0), (26.0, 18.6)], 0.7)
-    line(cracks, [(11.8, 19.0), (11.4, 15.0)], 0.6)
-    rocks = mask()
-    for x, y, r in ((3.6, 6.6, 1.1), (28.0, 8.0, 1.2), (21.6, 3.6, 0.8), (10.4, 3.0, 0.8), (16.0, 6.4, 0.6)):
-        disc(rocks, x, y, r)
-    dark = mix(B, (0, 0, 0), 0.7)
-    core = mask()
-    line(core, [(16.0, 31.0), (16.2, 27.0), (16.6, 23.8), (16.0, 20.4), (16.3, 17.2), (16.1, 13.6)], 0.5)
-    subject = stack(layer(gnd, mix(B, (0, 0, 0), 0.82), mix(B, (0, 0, 0), 0.52)), layer(side, mix(A, WHITE, 0.2), A), layer(rift, (26, 12, 6), dark),
-                    layer(lava, mix(A, WHITE, 0.3), mix(A, (0, 0, 0), 0.1), None, None, axis=(0.0, -1.0)), layer(core, WHITE, mix(A, WHITE, 0.6)),
-                    rock_layer(spikes, A), layer(cracks, mix(A, WHITE, 0.5), A),
-                    layer(rocks, ROCK_HI, ROCK, None, ROCK_LO))
-    return finish(subject, [glow(lighter(lava, side, cracks, core), A, 1.8, 1.0)], warlord_back(A, B))
-
-
-def warlord_slumber(A, B):
-    # 동면: 돌창 굴 속에 웅크려 잠든 곰 (옆모습 — 둥근 등 · 왼쪽 아래로 묻은 머리 · 귀 · 주둥이 · 감은 눈) · 몸에 스며드는 주황 기운 (분노가 쌓임) · 위의 Z 숨
-    den = mask()
-    for bx, h, lean, w in ((3.2, 16.0, -1.2, 5.0), (8.0, 20.0, -0.6, 4.6), (24.2, 20.0, 0.6, 4.6), (29.0, 16.0, 1.2, 5.0)):
-        rock_spike(den, bx, 28.6, h, lean, w)
-    cave = mask()
-    disc(cave, 16.0, 26.0, 12.0)
-    gnd = ground(27.6)
-    body = mask()
-    disc(body, 18.6, 21.4, 7.4)
-    poly(body, [(11.2, 21.4), (26.0, 21.4), (26.0, 28.2), (11.2, 28.2)])
-    head = mask()
-    disc(head, 10.6, 23.4, 4.0)
-    poly(head, [(7.4, 22.0), (4.0, 23.4), (3.6, 25.6), (7.6, 27.0)])
-    disc(head, 10.0, 19.4, 1.5)
-    disc(head, 12.8, 19.6, 1.3)
-    seam = mask()
-    crescent(seam, 10.6, 23.4, 4.6, 0.8, -80, 60, taper=False)
-    eye = mask()
-    line(eye, [(8.4, 22.8), (9.6, 23.4), (10.8, 22.8)], 0.6)
-    nose = mask()
-    disc(nose, 3.8, 24.2, 0.9)
-    fur = mask()
-    for x0, y0 in ((15.4, 15.6), (19.0, 14.4), (22.6, 15.6)):
-        line(fur, [(x0, y0), (x0 + 1.0, y0 + 2.0)], 0.6)
-    aura = mask()
-    for x, y in ((19.0, 9.6), (24.0, 12.0), (14.0, 11.0)):
-        poly(aura, [(x, y - 1.6), (x + 0.7, y), (x, y + 1.6), (x - 0.7, y)])
-    zz = mask()
-    line(zz, [(24.6, 3.0), (28.2, 3.0), (24.6, 6.6), (28.2, 6.6)], 0.8)
-    line(zz, [(20.6, 4.0), (22.6, 4.0), (20.6, 6.0), (22.6, 6.0)], 0.6)
-    dark = mix(B, (0, 0, 0), 0.55)
-    fur_c = mix(B, (0, 0, 0), 0.2)
-    subject = stack(layer(cave, mix(B, (0, 0, 0), 0.62), mix(B, (0, 0, 0), 0.8)), ground_layer(gnd, B), rock_layer(den, A),
-                    layer(body, mix(fur_c, WHITE, 0.3), fur_c, mix(A, WHITE, 0.3), dark, axis=(0.3, 0.95)), layer(fur, dark, dark),
-                    layer(head, mix(fur_c, WHITE, 0.42), mix(fur_c, WHITE, 0.12), mix(A, WHITE, 0.4), dark), layer(seam, dark, dark), layer(eye, dark, dark),
-                    layer(nose, (20, 12, 8), (20, 12, 8)), layer(aura, WHITE, A), layer(zz, WHITE, mix(A, WHITE, 0.5)))
-    return finish(subject, [glow(body, A, 1.6, 0.55), glow(lighter(aura, zz), A, 1.2, 0.9)], warlord_back(A, B))
-
-
-def warlord_hug(A, B):
-    # 곰의 포옹: 위에서 으르렁대는 곰 얼굴 · 양옆 아래에서 가운데로 뻗어 오는 굵은 앞발 둘 (팔 · 발 · 발가락 셋 · 안쪽으로 뻗은 흰 발톱) · 바깥의 휩쓰는 바람 줄 · 가운데 부딪힌 섬광
-    head, mouth_m, teeth, eyes = bear_face(16.0, 9.6, 0.72, 0.8)
-    arms = mask()
-    pads = mask()
-    claws = mask()
-    for sd in (-1, 1):
-        px, py = 16.0 + sd * 6.6, 21.4
-        poly(arms, [(16.0 + sd * 15.6, 31.0), (16.0 + sd * 9.0, 31.0), (px - sd * 1.4, py + 2.6), (px + sd * 2.0, py - 2.6)])
-        disc(arms, px, py, 3.6)
-        for dx, dy in ((-2.4, -2.6), (-3.2, 0.0), (-2.4, 2.6)):
-            tx, ty = px + sd * dx, py + dy
-            disc(arms, tx, ty, 1.3)
-            poly(claws, [(tx - sd * 0.6, ty - 0.7), (tx - sd * 0.6, ty + 0.6), (tx - sd * 3.2, ty + 0.3)])
-        disc(pads, px + sd * 0.4, py + 0.2, 1.4)
-    sweep = mask()
-    for sd in (-1, 1):
-        for k, (y, l) in enumerate(((16.4, 3.4), (19.0, 4.4), (21.6, 3.4))):
-            x = 16.0 + sd * (11.2 + k % 2 * 0.8)
-            poly(sweep, [(x, y - 0.45), (x + sd * l, y), (x, y + 0.45)])
-    clash = mask()
-    star(clash, 16.0, 21.4, 4.4, 0.16, 0)
-    dark = mix(B, (0, 0, 0), 0.5)
-    fur_c = mix(B, (0, 0, 0), 0.15)
-    subject = stack(layer(sweep, mix(A, WHITE, 0.45), A), layer(head, mix(fur_c, WHITE, 0.25), fur_c, mix(A, WHITE, 0.3), dark, axis=(0.5, 0.8)),
-                    layer(mouth_m, mix(dark, (0, 0, 0), 0.3), dark), layer(teeth, WHITE, mix(A, WHITE, 0.5)), layer(eyes, WHITE, A),
-                    layer(arms, mix(fur_c, WHITE, 0.3), fur_c, mix(A, WHITE, 0.35), dark, axis=(0.4, 0.9)), layer(pads, mix(dark, (0, 0, 0), 0.2), dark),
-                    layer(claws, WHITE, mix(A, WHITE, 0.4)), layer(clash, WHITE, A))
-    return finish(subject, [glow(lighter(clash, sweep, eyes), A, 1.8, 1.0), glow(head, A, 1.3, 0.4)], warlord_back(A, B))
-
-
-def warlord_stomp(A, B):
-    # 베어 스톰프: 하늘에서 내리찍는 거대한 곰 발자국 (빛나는 곰의 혼 — 발바닥 볼록 · 발가락 넷 · 흰 발톱) · 위로 흐르는 바람 줄 (내려치는 중) · 발밑 땅의 번쩍임 ·
-    # 부채꼴로 갈라지는 땅 · 양옆에서 기울어 솟는 돌창 · 땅의 충격 고리 (롤 볼리베어 R — 2026-11-05 거인의 무게 대신)
-    pad = mask()
-    poly(pad, [(9.6, 16.2), (12.0, 12.4), (16.0, 11.0), (20.0, 12.4), (22.4, 16.2), (21.6, 19.6), (18.6, 21.0), (16.0, 19.8), (13.4, 21.0), (10.4, 19.6)])
-    toes = mask()
-    claws = mask()
-    for cx, cy, rx, ry, ang in ((8.4, 9.4, 2.2, 2.8, -28), (13.0, 5.8, 2.3, 3.0, -9), (19.0, 5.8, 2.3, 3.0, 9), (23.6, 9.4, 2.2, 2.8, 28)):
-        pts = []
-        for i in range(20):
-            t = math.radians(i * 18)
-            x, y = math.cos(t) * rx, math.sin(t) * ry
-            a = math.radians(ang)
-            pts.append((cx + x * math.cos(a) - y * math.sin(a), cy + x * math.sin(a) + y * math.cos(a)))
-        poly(toes, pts)
-        a = math.radians(ang - 90)
-        bx, by = cx + math.cos(a) * (ry - 0.2), cy + math.sin(a) * (ry - 0.2)
-        px, py = -math.sin(a), math.cos(a)
-        poly(claws, [(bx + px * 1.0, by + py * 1.0), (bx + math.cos(a) * 3.4, by + math.sin(a) * 3.4), (bx - px * 1.0, by - py * 1.0)])
-    wind = mask()
-    for x, y0, y1 in ((4.0, 1.0, 7.0), (2.4, 12.0, 18.0), (28.0, 1.0, 7.0), (29.6, 12.0, 18.0), (16.0, 0.0, 3.4)):
-        poly(wind, [(x - 0.55, y0), (x + 0.55, y0), (x, y1)])
-    gnd = ground(25.4)
-    cracks = mask()
-    line(cracks, [(16.0, 25.4), (10.4, 27.6), (4.0, 30.6)], 1.0)
-    line(cracks, [(16.0, 25.4), (21.6, 27.6), (28.0, 30.6)], 1.0)
-    line(cracks, [(16.0, 25.4), (16.8, 28.2), (15.6, 31.0)], 0.9)
-    spikes = mask()
-    for bx, h, lean, w in ((4.0, 8.0, -2.0, 4.0), (28.0, 8.0, 2.0, 4.0)):
-        rock_spike(spikes, bx, 26.0, h, lean, w)
-    shock = mask()
-    oval(shock, 16.0, 25.8, 13.6, 3.0, 0.9)
-    clash = mask()
-    star(clash, 16.0, 24.6, 5.4, 0.16, 0)
-    deep = mix(A, (60, 20, 0), 0.35)
-    subject = stack(ground_layer(gnd, B), layer(shock, mix(A, WHITE, 0.35), A), layer(cracks, WHITE, A), rock_layer(spikes, A),
-                    layer(wind, mix(A, WHITE, 0.4), A), layer(pad, mix(A, WHITE, 0.45), deep, WHITE, mix(deep, (0, 0, 0), 0.4), axis=(0.3, 0.95)),
-                    layer(toes, mix(A, WHITE, 0.45), deep, WHITE, mix(deep, (0, 0, 0), 0.4), axis=(0.3, 0.95)), layer(claws, WHITE, mix(A, WHITE, 0.5)),
-                    layer(clash, WHITE, A))
-    return finish(subject, [glow(lighter(pad, toes), A, 2.0, 1.0), glow(lighter(clash, cracks, shock), A, 1.6, 0.9)], warlord_back(A, B))
-
-
-def warlord_ult(A, B):
-    # 마지막 휘두름: 몸을 둘러 크게 도는 도끼 궤적 (누운 타원 띠 — 뒤에서 가늘게 시작해 앞에서 굵고 밝아짐) · 띠 끝의 도끼 · 바깥 고리 땅에서 솟는 돌창 셋 · 가운데 쇠빛 몸
-    gnd = mask()
-    poly(gnd, [(16.0 + math.cos(math.radians(a)) * 15.0, 25.4 + math.sin(math.radians(a)) * 5.0) for a in range(0, 361, 6)])
-    ring_l = mask()
-    line(ring_l, [(16.0 + math.cos(math.radians(a)) * 12.6, 25.4 + math.sin(math.radians(a)) * 4.0) for a in range(0, 361, 6)], 0.8)
-    spikes = mask()
-    for ang, h in ((128, 7.0), (90, 8.6), (52, 7.0)):
-        a = math.radians(ang)
-        rock_spike(spikes, 16.0 + math.cos(a) * 12.6, 25.4 + math.sin(a) * 4.0 + 1.2, h, math.cos(a) * 2.0, 3.6)
-    man = mask()
-    disc(man, 16.0, 7.8, 2.3)
-    poly(man, [(13.0, 10.6), (19.0, 10.6), (18.4, 18.0), (13.6, 18.0)])
-    line(man, [(14.6, 17.6), (13.4, 24.6)], 1.7)
-    line(man, [(17.4, 17.6), (18.6, 24.6)], 1.7)
-    back = mask()
-    ribbon(back, 16.0, 14.6, 13.4, 4.4, 186, 352, 0.4, 1.3)
-    front = mask()
-    ribbon(front, 16.0, 14.6, 13.4, 4.4, -8, 166, 1.3, 3.4)
-    trail = mask()
-    ribbon(trail, 16.0, 11.6, 11.0, 3.4, 10, 150, 0.2, 0.8)
-    axe = axe_layers((3.4, 17.0), (11.6, 13.0), blade=6.0, tint=A, side=1)
-    iron = (120, 104, 92)
-    subject = stack(layer(back, mix(A, WHITE, 0.2), A), layer(gnd, mix(B, (40, 22, 10), 0.5), mix(B, (10, 5, 2), 0.8)), layer(ring_l, WHITE, A),
-                    layer(man, mix(iron, WHITE, 0.25), iron, mix(A, WHITE, 0.4), (40, 32, 28), axis=(0.6, 0.8)), rock_layer(spikes, A),
-                    layer(trail, mix(A, WHITE, 0.5), A), layer(front, WHITE, A, WHITE, mix(A, (0, 0, 0), 0.2), axis=(1, 0)), *axe)
-    return finish(subject, [glow(lighter(front, ring_l, trail), A, 1.8, 1.0), glow(back, A, 1.2, 0.6)], warlord_back(A, B))
 
 
 # ------------------------------------------------------------ 프로스트 레이더 (빛: 얼음빛 → 서리 흰빛 — 얼어붙은 극야 바탕, 2026-11-07 재설계안 3판 · 글래디에이터 대신)
@@ -3365,138 +3165,11 @@ def warlock_ult(A, B):
     return finish(subject, [glow(heart, A, 2.4, 1.0), glow(cup, B, 1.4, 0.7), glow(sp, B, 1.0, 0.8)], warlock_back(A, B))
 
 
-# ------------------------------------------------------------ 피닉스 가드 (빛: 푸른 불꽃 → 흰 불 — 깊은 남빛 밤 바탕) — 2026-11-06 (다시 — 푸른 불사조)
-
-PH_NIGHT = (3, 8, 28)
+# 2026-11-28 피닉스 가드는 지움 (이그드라실 워든 대신 — tools/job_skill_icons_awaken.py). 아래 불빛 값은 남김: 모듈 전체를 읽은 뒤 그림을 그려 앞의 용의 피
+# (swordmaster_blood) 도 이 값을 씀 — 지금 그림 그대로
 FIRE_HI = (226, 246, 255)
 FIRE_C = (84, 172, 255)
 FIRE_LO = (22, 66, 176)
-
-
-def phoenix_back(A, B):
-    return backdrop(mix(A, PH_NIGHT, 0.86), mix(A, (40, 90, 200), 0.5))
-
-
-def kite_shield(cx, cy, w, h, ang=0.0):
-    from job_skill_icons_four import kite
-    return kite(cx, cy, w, h, ang), kite(cx, cy, w, h, ang, 0.7)
-
-
-def fire_wing(m, sx, sy, side, scale=1.0, lift=0.0, fold=0.0):
-    """불꽃 날개 하나 (어깨 sx, sy 에서 깃 다섯 — side +1 = 오른쪽 · lift = 위로 더 (도) · fold = 아래 안쪽으로 접음 (도))"""
-    for ang, L, w in ((-82, 10.5, 2.6), (-62, 12.0, 3.0), (-42, 11.6, 3.0), (-24, 10.2, 2.8), (-8, 8.2, 2.4)):
-        a = ang - lift + fold * (1 + (ang + 82) / 74)
-        if side < 0:
-            a = 180 - a
-        petal(m, sx, sy, L * scale, w * scale, a)
-    return m
-
-
-def steel_shield(A, B, cx, cy, w, h, ang=0.0):
-    """푸른 강철 방패 (몸 · 테 · 가운데 불꽃 보석)"""
-    outer, inner = kite_shield(cx, cy, w, h, ang)
-    rim = ImageChops.subtract(outer, inner)
-    gem = mask()
-    d = ImageDraw.Draw(gem)
-    d.ellipse([P(cx - w * 0.13, cy - h * 0.16), P(cx + w * 0.13, cy + h * 0.06)], fill=255)
-    return outer, [layer(inner, mix(A, (30, 50, 110), 0.35), mix(A, (8, 16, 48), 0.6), mix(A, WHITE, 0.4), None, axis=(0.5, 1)),
-                   layer(rim, mix(B, WHITE, 0.4), mix(A, B, 0.45), WHITE, mix(A, (0, 0, 0), 0.4)), layer(gem, WHITE, FIRE_C)]
-
-
-def phoenix_bash(A, B):
-    # 피닉스 배시: 머리 위로 치켜든 방패 양옆으로 펼친 불꽃 날개 · 아래로 내리쳐 땅에 번지는 푸른 충격 (금 · 섬광)
-    wings = mask()
-    fire_wing(wings, 18.0, 11.0, 1, 0.92, lift=8)
-    fire_wing(wings, 14.0, 11.0, -1, 0.92, lift=8)
-    outer, shield_layers = steel_shield(A, B, 16.0, 11.5, 9.0, 12.0)
-    hit = mask()
-    star(hit, 16.0, 27.0, 5.6, thin=0.16)
-    crack = mask()
-    line(crack, [(4.0, 28.5), (9.0, 27.6), (12.0, 28.4), (16.0, 27.4), (20.0, 28.4), (23.5, 27.6), (28.5, 28.6)], 0.9)
-    down = mask()
-    for x in (11.5, 16.0, 20.5):
-        line(down, [(x, 19.5), (x + (16.0 - x) * 0.2, 24.0)], 0.9)
-    subject = stack(layer(wings, FIRE_HI, FIRE_C, WHITE, FIRE_LO, axis=(0, 1)), *shield_layers, layer(down, FIRE_HI, FIRE_C), layer(crack, FIRE_HI, FIRE_C),
-                    layer(hit, WHITE, FIRE_C))
-    return finish(subject, [glow(wings, A, 2.2, 0.9), glow(hit, B, 2.0, 1.0)], phoenix_back(A, B))
-
-
-def phoenix_wing(A, B):
-    # 윙 커버: 작은 방패 (감싸인 아군) 를 앞에서 감싸 안는 두 불꽃 날개 (깃 끝이 아래 안쪽으로 접힘) · 왼쪽에서 날아든 불꽃 줄
-    trail = mask()
-    for i, y in enumerate((9.0, 13.0, 17.0)):
-        line(trail, [(1.5 + i, y + 1.5), (7.0, y)], 1.1 - i * 0.15)
-    wings = mask()
-    fire_wing(wings, 19.5, 12.0, 1, 0.95, lift=-6, fold=26)
-    fire_wing(wings, 12.5, 12.0, -1, 0.95, lift=-6, fold=26)
-    outer, shield_layers = steel_shield(A, B, 16.0, 18.5, 7.0, 9.5)
-    aura = mask()
-    ring(aura, 16.0, 18.0, 8.5, 0.8)
-    sp = sparkles(((27.5, 5.0, 1.6), (5.0, 26.5, 1.3), (28.0, 27.0, 1.2)))
-    subject = stack(layer(trail, FIRE_HI, FIRE_C), layer(aura, mix(B, WHITE, 0.3), A), *shield_layers, layer(wings, FIRE_HI, FIRE_C, WHITE, FIRE_LO, axis=(0, 1)),
-                    layer(sp, WHITE, B))
-    return finish(subject, [glow(wings, A, 2.0, 0.9), glow(aura, B, 1.4, 0.8)], phoenix_back(A, B))
-
-
-def phoenix_inferno(A, B):
-    # 블루 인페르노: 땅의 푸른 불꽃 고리 (타원) 위로 솟는 불의 혀 (뒤쪽 · 앞쪽 — 방패를 사이에 둠) · 가운데 박힌 방패
-    ringm = mask()
-    d = ImageDraw.Draw(ringm)
-    d.ellipse([P(2.0, 20.0), P(30.0, 29.5)], outline=255, width=int(1.5 * SS))
-    back_t, front_t = mask(), mask()
-    for k in range(10):
-        a = math.radians(k * 36 + 18)
-        x, y = 16.0 + math.cos(a) * 13.2, 24.75 + math.sin(a) * 4.5
-        petal(back_t if math.sin(a) < 0 else front_t, x, y, 6.5 + (k % 3) * 1.6, 2.6, -90 + math.cos(a) * 14)
-    outer, shield_layers = steel_shield(A, B, 16.0, 16.0, 8.0, 11.0)
-    sp = sparkles(((4.5, 6.0, 1.4), (27.5, 5.0, 1.6)))
-    fire = (FIRE_HI, FIRE_C, WHITE, FIRE_LO)
-    subject = stack(layer(back_t, *fire, axis=(0, -1)), layer(ringm, FIRE_HI, FIRE_C), *shield_layers, layer(front_t, *fire, axis=(0, -1)), layer(sp, WHITE, B))
-    both = ImageChops.lighter(back_t, front_t)
-    return finish(subject, [glow(both, A, 2.2, 0.9), glow(ringm, B, 1.6, 0.9)], phoenix_back(A, B))
-
-
-def phoenix_ignition(A, B):
-    # 이그니션: 방패 뒤로 활짝 펼친 큰 불꽃 날개 · 방패 둘레로 솟는 불길 · 가슴의 흰 불
-    wings = mask()
-    fire_wing(wings, 18.5, 16.0, 1, 1.15, lift=-4)
-    fire_wing(wings, 13.5, 16.0, -1, 1.15, lift=-4)
-    flames = mask()
-    for x, L in ((11.0, 6.0), (16.0, 8.5), (21.0, 6.0)):
-        petal(flames, x, 16.5, L, 3.0, -90)
-    outer, shield_layers = steel_shield(A, B, 16.0, 20.0, 9.0, 12.0)
-    core = mask()
-    star(core, 16.0, 18.5, 3.6, thin=0.2)
-    subject = stack(layer(wings, FIRE_HI, FIRE_C, WHITE, FIRE_LO, axis=(0, 1)), layer(flames, FIRE_HI, FIRE_C, WHITE, FIRE_LO, axis=(0, -1)), *shield_layers,
-                    layer(core, WHITE, FIRE_HI))
-    return finish(subject, [glow(wings, A, 2.4, 0.9), glow(core, B, 1.6, 1.0)], phoenix_back(A, B))
-
-
-def phoenix_ult(A, B):
-    # 피닉스 디센트: 머리를 아래로 내리꽂는 푸른 불사조 (날개를 위로 넓게 펼친 V · 위로 끌리는 꼬리 불길 셋) · 땅에 닿는 섬광 · 고리
-    wings = mask()
-    for side in (-1, 1):
-        for ang, L, w in ((-14, 12.0, 3.0), (-28, 13.5, 3.2), (-43, 13.0, 3.1), (-58, 10.5, 2.7)):
-            a = ang if side > 0 else 180 - ang
-            petal(wings, 16.0 + side * 1.2, 16.5, L, w, a)
-    trail = mask()
-    for x, L, ang in ((13.0, 7.0, -104), (16.0, 8.5, -90), (19.0, 7.0, -76)):
-        petal(trail, x, 13.5, L, 2.4, ang)
-    body = mask()
-    petal(body, 16.0, 9.5, 12.0, 5.6, 90)
-    head = mask()
-    d = ImageDraw.Draw(head)
-    d.ellipse([P(13.8, 18.6), P(18.2, 23.0)], fill=255)
-    poly(head, [(14.8, 22.2), (17.2, 22.2), (16.0, 25.0)])
-    hit = mask()
-    star(hit, 16.0, 28.2, 4.6, thin=0.16)
-    groundring = mask()
-    d = ImageDraw.Draw(groundring)
-    d.ellipse([P(4.0, 26.2), P(28.0, 30.6)], outline=255, width=int(1.0 * SS))
-    fire = (FIRE_HI, FIRE_C, WHITE, FIRE_LO)
-    subject = stack(layer(trail, *fire, axis=(0, -1)), layer(groundring, FIRE_HI, FIRE_C), layer(wings, *fire, axis=(0, -1)), layer(body, *fire),
-                    layer(head, WHITE, FIRE_HI), layer(hit, WHITE, FIRE_C))
-    return finish(subject, [glow(wings, A, 2.4, 0.9), glow(hit, B, 2.0, 1.0)], phoenix_back(A, B))
 
 
 # ------------------------------------------------------------ 다크 나이트 (빛: 핏빛 → 검정 — 검붉은 밤 바탕 · 아가리의 핏빛 목구멍) — 2026-11-06 (다시 — 타락한 흑기사)
@@ -3656,11 +3329,6 @@ ICONS = {
     "bloodknight_chains": bloodknight_chains,
     "bloodknight_frenzy": bloodknight_frenzy,
     "bloodknight_ult": bloodknight_ult,
-    "warlord_rend": warlord_rend,
-    "warlord_slumber": warlord_slumber,
-    "warlord_hug": warlord_hug,
-    "warlord_stomp": warlord_stomp,
-    "warlord_ult": warlord_ult,
     "frostraider_throw": frostraider_throw,
     "frostraider_leap": frostraider_leap,
     "frostraider_shatter": frostraider_shatter,
@@ -3746,11 +3414,6 @@ ICONS = {
     "warlock_nova": warlock_nova,
     "warlock_ash": warlock_ash,
     "warlock_ult": warlock_ult,
-    "phoenix_bash": phoenix_bash,
-    "phoenix_wing": phoenix_wing,
-    "phoenix_inferno": phoenix_inferno,
-    "phoenix_ignition": phoenix_ignition,
-    "phoenix_ult": phoenix_ult,
     "darkknight_crunch": darkknight_crunch,
     "darkknight_lunge": darkknight_lunge,
     "darkknight_feast": darkknight_feast,

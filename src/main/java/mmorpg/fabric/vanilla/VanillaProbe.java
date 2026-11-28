@@ -1567,7 +1567,7 @@ final class VanillaProbe {
             java.util.Map.entry("guardian", "14 16 30 24a3 180"),
             java.util.Map.entry("swordmaster", "28 26 36 26a3 52"),
             java.util.Map.entry("bloodknight", "42 18 46 26a3 52"),
-            java.util.Map.entry("warlord", "46 64 36 48 56"), // 2026-11-14 곰 변신: 사람으로 돌아오는 것까지 (끝 + BearForm.LINGER)
+            java.util.Map.entry("giantslayer", "30 34 40 30a4 74"), // 2026-11-28 자이언트 슬레이어 (워로드 자리 — 헤븐 클리버 쪼개짐 44 · 가라앉는 도끼까지)
             java.util.Map.entry("frostraider", "34 26 42 26a3 66"),
             java.util.Map.entry("arcaneblade", "28 22 32 30 48"),
             java.util.Map.entry("elementalblade", "30 22 50 20a4 86"),
@@ -1585,7 +1585,7 @@ final class VanillaProbe {
             java.util.Map.entry("tyrant", "22 24 54 24a3 62"),
             java.util.Map.entry("saint", "24 22 60 24a3 104"),
             java.util.Map.entry("warlock", "26 54 54 24a3 90"),
-            java.util.Map.entry("phoenix", "22 32 46 28a3 64"),
+            java.util.Map.entry("yggwarden", "26 22 52 34 186"), // 2026-11-28 이그드라실 워든 (피닉스 가드 자리 — 포트리스 8초 · 무너짐 170 까지)
             java.util.Map.entry("darkknight", "30 26 30 22a3 70"));
     /** 2026-11-28 피에로 펑! 영상의 장 수 (맞음 → 30틱 투명 → 짠 → 남은 색종이) */
     static final int POP_FRAMES = 64;
@@ -1707,10 +1707,12 @@ final class VanillaProbe {
             case "darkknight_feast" -> new double[] {8.0, 3.0, 1.6, 0.6};
             case "mage_ult" -> new double[] {12.0, 3.6, 4.0, 0.4};
             case "elementalblade_surge" -> new double[] {8.5, 3.0, 1.4, 0.5};
-            case "phoenix_ult" -> new double[] {12.5, 3.0, 7.0, 0.4};
             case "darkknight_ult" -> new double[] {9.5, 3.0, 3.4, 0.5};
-            case "phoenix_inferno" -> new double[] {8.0, 3.0, 1.4, 0.6};
-            case "phoenix_wing", "darkknight_lunge" -> new double[] {7.0, 2.6, 1.3, 0.7};
+            case "darkknight_lunge", "yggwarden_ram" -> new double[] {7.0, 2.6, 1.3, 0.7};
+            // 2026-11-28 이그드라실 워든: 세계수 뿌리 요새 (뿌리 키 6칸 남짓 · 둘레 7칸) · 가시덩굴 고리 (둘레 5칸) — 멀리 · 위를 봄
+            case "yggwarden_ult" -> new double[] {13.0, 4.2, 4.6, 0.4};
+            case "yggwarden_thorns" -> new double[] {9.5, 3.4, 1.8, 0.5};
+            case "yggwarden_grasp" -> new double[] {8.0, 3.0, 1.6, 0.6};
             // 2026-11-12 드라군의 3D 용 (곁 · 오른쪽 뒤 · 하늘): 조금 멀리 · 드래곤폴은 하늘에 탄 모습과 땅이 다 보이게 올려다봄 (영상 1: 하늘에 있는 동안 화면 밖)
             case "dragoon_jump" -> new double[] {7.5, 2.4, 2.2, 0.9};
             case "dragoon_impale" -> new double[] {7.5, 2.6, 2.0, 1.0};
@@ -1718,13 +1720,13 @@ final class VanillaProbe {
             case "dragoon_ult" -> new double[] {13.0, 4.0, 6.0, 0.5};
             // 2026-11-13 드라군 변신 (사람 대신 용 — 꼬리가 둘레 3칸을 휩쓺): 조금 멀리
             case "dragoon_tail" -> new double[] {7.5, 2.6, 1.4, 1.0};
-            // 2026-11-13 워로드 3D 곰 (일어서면 4~5칸): 멀리 · 위를 봄 (CI 43442895567 카타클리즘 — 일어선 곰의 머리가 화면 위로 잘림)
-            case "warlord_ult" -> new double[] {11.5, 3.4, 3.4, 0.4};
+            // 2026-11-28 자이언트 슬레이어: 하늘까지 닿는 도끼 (13 ~ 26칸 — 하늘로 치켜든 동안 화면에 들게 멀리 · 올려다봄) · 거대한 휩쓸기 (둘레 5 ~ 7칸) · 뛰어내려찍기
+            case "giantslayer_ult" -> new double[] {15.0, 4.6, 7.0, 0.35};
             // 2026-11-14 나글파르 (입체 배 — 길이 10칸 남짓, 모드 없는 클라이언트에도): 멀리 · 위를 봄
             case "necromancer_ult" -> new double[] {12.0, 3.6, 3.0, 0.4};
-            case "warlord_hug" -> new double[] {8.5, 3.0, 2.2, 0.5};
-            case "warlord_stomp" -> new double[] {8.5, 3.2, 2.2, 0.5};
-            case "warlord_slumber" -> new double[] {9.5, 3.2, 2.6, 0.5};
+            case "giantslayer_sweep" -> new double[] {9.5, 3.4, 1.8, 0.5};
+            case "giantslayer_leap" -> new double[] {8.5, 3.2, 2.2, 0.5};
+            case "giantslayer_heart" -> new double[] {8.5, 3.0, 2.6, 0.5};
             // 2026-11-13 3D 망령 사신 (키 3칸 남짓 — 몸 뒤 오른쪽) · 페일 하베스트의 거대한 사신 (2.4배): 멀리 · 위를 봄 (CI 43445225021 — 머리가 화면 위로 잘림)
             case "reaper_avatar" -> new double[] {8.5, 3.0, 2.0, 0.5};
             case "soulreaper_ult" -> new double[] {12.5, 3.6, 4.4, 0.4};
@@ -2300,7 +2302,7 @@ final class VanillaProbe {
         if (id.equals("swordmaster_draw")) mmorpg.fabric.job.JobTraits.setStacks(sp, 3);
         if (id.equals("swordmaster_echo")) mmorpg.fabric.job.JobTraits.setStacks(sp, 8);
         if (id.startsWith("bloodknight_")) sp.setHealth(sp.getMaxHealth() * 0.6F);
-        if (id.startsWith("warlord_")) mmorpg.fabric.job.JobTraitsMore.setRage(sp, 60);
+        if (job.equals("giantslayer")) mmorpg.fabric.job.JobTraits18.setStacks(sp, id.equals("giantslayer_heart") ? 2 : 6); // 2026-11-28 거대화 (커진 도끼가 보이게 — 하트는 단숨에 최대로)
         if (id.startsWith("frostraider_") && front != null) mmorpg.fabric.job.JobTraits16.setFrost(sp, front, 3);
         if (job.equals("elementalblade")) {
             mmorpg.fabric.job.ElementSystem.testClear();
@@ -2339,15 +2341,15 @@ final class VanillaProbe {
         if (job.equals("tyrant")) mmorpg.fabric.job.JobTraits13.setPower(sp, 4);
         // 엑시큐셔너: 체인 오브 저지먼트 · 길로틴 오브 헤븐은 앞 과녁이 체력 10% (처형 — 큰 숫자 · 해골 · 길로틴 오브 헤븐 다시 쓰기)
         if ((id.equals("executioner_chains") || id.equals("executioner_ult")) && front != null) front.setHealth(front.getMaxHealth() * 0.1F);
-        if (job.equals("phoenix") || job.equals("darkknight")) {
+        if (job.equals("yggwarden") || job.equals("darkknight")) {
             mmorpg.fabric.job.JobTraits15.testClear(sp);
             mmorpg.fabric.RpgHealth.clearShield(sp);
-            if (id.equals("phoenix_wing") || id.equals("darkknight_lunge")) {
+            if (id.equals("yggwarden_ram") || id.equals("darkknight_lunge")) {
                 // 앞으로 움직이는 스킬: 앞 과녁 · 오른쪽 과녁을 비킴 (모드 영상과 같음)
                 moveFoe(sp, foes, new Vec3(0.5, y, 3.2), new Vec3(-1.6, y, 2.0));
                 moveFoe(sp, foes, new Vec3(4.0, y, 2.5), new Vec3(-4.2, y, 5.4));
             }
-            if (job.equals("phoenix")) mmorpg.fabric.job.JobTraits4.setCounter(sp, mmorpg.fabric.job.JobTraits4.counterCap(sp, j) * 0.6);
+            if (job.equals("yggwarden")) mmorpg.fabric.job.JobTraits4.setCounter(sp, mmorpg.fabric.job.JobTraits4.counterCap(sp, j) * 0.6);
             else mmorpg.fabric.job.JobTraits15.setHunger(sp, id.equals("darkknight_lunge") ? 100 : 40);
         }
     }
@@ -2381,7 +2383,7 @@ final class VanillaProbe {
     private static void jobBeforeCast(ServerPlayer sp, String id, List<net.minecraft.world.entity.LivingEntity> foes) {
         switch (id) {
             case "swordmaster_parry" -> Tasks.later(4, () -> foeHits(sp, nearest(sp.position(), foes), 4F, false));
-            case "phoenix_ignition" -> {
+            case "yggwarden_bark" -> { // 2026-11-28 바크 아머: 막고 (수액 · 뿌리) · 맞음 (가시)
                 Tasks.later(8, () -> foeHits(sp, nearest(new Vec3(0.5, sp.getY(), 3.2), foes), 8F, true));
                 Tasks.later(18, () -> foeHits(sp, nearest(new Vec3(0.5, sp.getY(), 3.2), foes), 8F, false));
             }

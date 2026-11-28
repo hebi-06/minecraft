@@ -135,7 +135,7 @@ final class ArcanebladeSkills {
         JobFx.sparks(level, V.up(h.hand(), 0.3), j, 10, 5.0);
         if (vertical) {
             // 세로로 내려 그은 검기가 땅을 스치며 갈라 놓음 (갈라짐이 검기를 따라 달림) · 칼이 땅에 닿은 자리의 터짐
-            WarlordSkills.rift(level, ground(level, V.add(c, f, start)), f, L - start, JobFx.outer(j), 1.0, speed * 20);
+            EarthFx.rift(level, ground(level, V.add(c, f, start)), f, L - start, JobFx.outer(j), 1.0, speed * 20);
             Vec3 g = ground(level, V.add(c, f, 1.4));
             JobFx.burst(level, V.up(g, 0.3), 0.9, j, 0.28, JobFx.hide1p(sp));
             PhantomFx.rocks(level, V.up(g, 0.2), 5, 4.5, 0.14);
@@ -601,7 +601,7 @@ final class ArcanebladeSkills {
         JobFx.runeRing(level0, V.up(c0, 0.1), 2.6, j, 9, 0, slamAt / 20.0 + 0.1, Opt.of("alpha", 0.95));
         for (int side = -1; side <= 1; side += 2) {
             Vec3 edge = ground(level0, V.add(V.add(c0, f, start), right, side * (half + 0.15)));
-            WarlordSkills.rift(level0, edge, f, len - start, JobFx.outer(j), 0.55, 40);
+            EarthFx.rift(level0, edge, f, len - start, JobFx.outer(j), 0.55, 40);
         }
         // 거대한 마력 대검이 머리 위에서 자라남 (3 ~ slamAt − 3 — 칼끝이 하늘을 찌름)
         int grow = slamAt - 6;
@@ -695,7 +695,7 @@ final class ArcanebladeSkills {
         JobFx.burst(level, V.up(hit, 0.6), 2.2, j, 0.42, Opt.empty());
         JobFx.smash(level, V.up(hit, 0.05), 3.0, j, 0.5, Opt.empty());
         JobFx.bigWave(level, sp, V.up(V.add(c0, f, start), 1.8), f, 45.0, 3.4, 90, (len - start) / 45.0 + 0.15, j, Opt.empty());
-        WarlordSkills.rift(level, ground(level, V.add(c0, f, start)), f, len - start, JobFx.outer(j), 1.8, 60);
+        EarthFx.rift(level, ground(level, V.add(c0, f, start)), f, len - start, JobFx.outer(j), 1.8, 60);
         JobFx.shockRing(level, V.up(hit, 0.1), j, 4.5, 0.5);
         PhantomFx.rocks(level, V.up(hit, 0.3), 12, 7.5, 0.2);
         JobFx.sparks(level, V.up(hit, 0.8), j, 24, 8.0);

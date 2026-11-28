@@ -143,6 +143,10 @@ final class WyrdKit {
     static final Pal DRAGON = new Pal(0xF24E16, 0xFFD060, FLAME, WAX, null, SMALL_FLAME, FLAME, WAX);
     /** 2026-11-16 푸른 불사조 (피닉스 가드): 푸른 불꽃 불티 · end_rod · 푸른 불꽃 · 흰 빛 점 */
     static final Pal PHOENIX = new Pal(0x3C8CF0, 0xC8ECFF, SOUL_FLAME, END_ROD, null, SOUL_FLAME, SOUL_FLAME, WHITE_DOT);
+    /** 2026-11-28 거인 (자이언트 슬레이어 — 붉은 룬 · 서리 낀 강철): 불꽃 불티 · 흰 빛 (서리 강철) · 작은 불꽃 · 불빛 점 */
+    static final Pal GIANT = new Pal(0xEE4626, 0xCCE4FF, FLAME, END_ROD, null, SMALL_FLAME, FLAME, WAX);
+    /** 2026-11-28 세계수 (이그드라실 워든 — 이끼 · 꽃빛): 토템 초록 불티 · 흰 불꽃놀이 반짝임 · 물빛 초록 빛 점 (수액 — 발광) · 꽃빛 점 */
+    static final Pal GROVE = new Pal(0x56B036, 0xFFC8DC, TOTEM, SPARKLE, null, GLOW, TOTEM, WHITE_DOT);
 
     /** 묶음 → 겹 (그리지 않은 직업 · 묶음 없음 = null) */
     static Pal pal(PhantomFx.Lib L) {
@@ -178,6 +182,8 @@ final class WyrdKit {
             case "el_gale" -> GALE;
             case "el_dragon" -> DRAGON;
             case "el_phoenix" -> PHOENIX;
+            case "el_giant" -> GIANT; // 2026-11-28
+            case "el_grove" -> GROVE; // 2026-11-28
             default -> null;
         };
     }

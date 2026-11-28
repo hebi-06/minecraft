@@ -272,7 +272,7 @@ final class ElementalbladeSkills {
         // (영상 42346989114: 몸에서 솟는 빛 JobFx.aura 는 쓴 자리에 남아 금빛 불꽃처럼 보였음 — 뺌)
         PhantomFx.rocks(level0, V.up(c0, 0.8), 6, 2.0, 0.22);
         Vec3 g0 = ground(level0, c0);
-        WarlordSkills.rift(level0, g0, f, len, ROCK_SEAM, 0.9, len * 20 / dash);
+        EarthFx.rift(level0, g0, f, len, ROCK_SEAM, 0.9, len * 20 / dash);
         for (int t = 1; t <= dash; t += 2) {
             RuneKit.later(t, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
@@ -297,9 +297,9 @@ final class ElementalbladeSkills {
                 // 영상 42346989114: 0.75 ~ 1.2 는 과녁 (2칸) 보다 작아 보였음 → 1.15 ~ 1.65 (높이 약 2.3 ~ 3.3칸) · 양옆에 작은 가시 하나씩
                 double size = 1.15 + 0.4 * Math.sin(Math.PI * s / (len + 0.6)) + Kit.rand() * 0.1;
                 // 2026-11-13 3D 바위 가시 (직업 도감 메모 "땅 연출을 3d로" — 2D rfx_jspike 대신, 금 사이 금빛)
-                WarlordSkills.spike3d(lv, p, size, 0.1, 0.6, ROCK_SEAM);
+                EarthFx.spike3d(lv, p, size, 0.1, 0.6, ROCK_SEAM);
                 Vec3 q = ground(lv, V.add(p, r, (side > 0 ? -1 : 1) * 0.8));
-                WarlordSkills.spike3d(lv, q, size * 0.6, 0.12, 0.5, ROCK_SEAM);
+                EarthFx.spike3d(lv, q, size * 0.6, 0.12, 0.5, ROCK_SEAM);
                 RuneKit.glowCrack(lv, p, 1.1, ROCK_BODY, ROCK_SEAM, Opt.of("life", 1.0, "v", (double) ((int) (s * 3) % 2)));
             }
             PhantomFx.rocks(lv, V.up(V.add(c0, f, len * 0.5), 0.5), 10, 5.0, 0.3);

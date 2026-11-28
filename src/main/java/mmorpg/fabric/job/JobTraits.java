@@ -77,7 +77,7 @@ public final class JobTraits {
         JobTraits4.init(); // 0.30.0 성기사 · 사제 · 수호기사
         JobTraits5.init(); // 0.51.0 검사 2차 (소드마스터 치명 · 용의 피 · 블러드 나이트 피의 갈증 · 광란)
         JobImpact.init(); // 0.51.0 타격감 (큰 타격 그림 · 멈칫)
-        JobTraits6.init(); // 0.51.0 전사 2차 (워로드 곰의 화신 · 동면)
+        JobTraits18.init(); // 2026-11-28 전사 각성 자이언트 슬레이어 (거대화 · 자이언트 하트 — 워로드 곰의 화신 자리)
         JobTraits16.init(); // 2026-11-07 전사 반전 프로스트 레이더 (빙결 · 깨짐 · 요툰 그립 — 글래디에이터 대신)
         JobTraits17.init(); // 2026-11-07 마검사 반전 엘리멘탈 블레이드 (원소의 칼 · 프로스트타이드 — 소드 콜러 대신, 아케인 블레이드 각인 번짐 · 대검은 JobTraits7)
         JobTraits8.init(); // 0.51.0 매지션 2차 (아크메이지 별자리 · 스펠 서지 · 네크로맨서 망자의 군대 · 무덤 · 표식)
@@ -127,7 +127,7 @@ public final class JobTraits {
         JobTraits3.reset(sp);
         JobTraits4.reset(sp);
         JobTraits5.reset(sp);
-        JobTraits6.reset(sp);
+        JobTraits18.reset(sp);
         JobTraits16.reset(sp);
         JobTraits17.reset(sp);
         JobTraits8.reset(sp);
@@ -150,7 +150,7 @@ public final class JobTraits {
         JobTraits3.forget(id);
         JobTraits4.forget(id);
         JobTraits5.forget(id);
-        JobTraits6.forget(id);
+        JobTraits18.forget(id);
         JobTraits16.forget(id);
         FrostraiderSkills.forget(id);
         JobTraits17.forget(id);
@@ -171,7 +171,7 @@ public final class JobTraits {
         JobTraits3.lifeEnded(id);
         JobTraits4.lifeEnded(id);
         JobTraits5.lifeEnded(id);
-        JobTraits6.lifeEnded(id);
+        JobTraits18.lifeEnded(id);
         JobTraits17.lifeEnded(id);
         JobTraits8.lifeEnded(id);
         JobTraits9.lifeEnded(id);
@@ -512,7 +512,7 @@ public final class JobTraits {
                 JobTraits3.tick(sp, j, now); // 0.29.0 암영 · 창끝 · 혼
                 JobTraits4.tick(sp, j, now); // 0.30.0 수호의 맹세 회복
                 JobTraits5.tick(sp, j, now); // 0.51.0 흡혈 숫자
-                JobTraits6.tick(sp, j, now); // 0.51.0 곰의 화신
+                JobTraits18.tick(sp, j, now); // 2026-11-28 거대화가 줄어듦 · 도끼의 붉은 룬 불씨
                 JobTraits17.tick(sp, j, now); // 2026-11-07 엘리멘탈 블레이드 칼의 원소 빛
                 JobTraits8.tick(sp, j, now); // 0.51.0 아크메이지 별 · 네크로맨서 무덤 · 표식
                 JobTraits9.tick(sp, j, now); // 0.51.0 배틀 아처 갈래 게이지 · 스톰 스트라이드 이동 속도
@@ -613,8 +613,7 @@ public final class JobTraits {
         String stance = st != null && st.stanceUntil > now ? st.stanceName : "";
         int left = st != null && st.stanceUntil > now ? (int) (st.stanceUntil - now) : 0;
         int total = st != null && st.stanceUntil > now ? st.stanceTotal : 0;
-        Object[] line = stance.isEmpty() ? JobTraits6.stanceLine(sp, j) : null; // 0.51.0 곰의 화신 (태세가 아니라 따로 — 같은 줄에 보임)
-        if (line == null && stance.isEmpty()) line = JobTraits10.stanceLine(sp, j); // 0.51.0 피에로 할루시네이트 (광대 인형의 남은 시간)
+        Object[] line = stance.isEmpty() ? JobTraits10.stanceLine(sp, j) : null; // 0.51.0 피에로 할루시네이트 (광대 인형의 남은 시간)
         if (line == null && stance.isEmpty()) line = JobTraits11.stanceLine(sp, j); // 0.51.0 스톰 랜서 렌딩 게일 (바람 창이 박히는 남은 시간)
         if (line != null) {
             stance = (String) line[0];
@@ -625,6 +624,7 @@ public final class JobTraits {
         if (fervor(j)) value = st == null ? 0 : st.stacks; // 0.51.0 소드마스터도 투지 (최대 8)
         else if (j.id().equals(JobTraits5.BK)) value = JobTraits5.gaugeValue(sp, j); // 0.51.0 블러드 나이트 = 피의 갈증 (잃은 체력)
         else if (j.id().equals(JobTraits16.FR)) value = JobTraits16.gaugeValue(sp, j); // 2026-11-07 프로스트 레이더 = 마지막으로 친 적의 서리
+        else if (j.id().equals(JobTraits18.GS)) value = JobTraits18.gaugeValue(sp, j); // 2026-11-28 자이언트 슬레이어 = 거대화
         else if (j.id().equals(JobTraits17.EB)) value = JobTraits17.gaugeValue(sp, j); // 2026-11-07 엘리멘탈 블레이드 = 칼에 깃든 원소 (1 불 ~ 5 바위)
         else if (j.id().equals(JobTraits8.NC)) value = JobTraits8.gaugeValue(sp, j); // 0.51.0 네크로맨서 = 망자 선원 수
         else if (j.id().equals(JobTraits9.AK)) value = JobTraits9.gaugeValue(sp, j); // 2026-11-15 아스널 킹 = 마지막으로 맞힌 적에게 꽂힌 보물 수

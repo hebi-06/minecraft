@@ -137,13 +137,19 @@ public final class ElementsTest {
             }
         }
         check(elemSkills * 2 < skills, "무속성 직업 스킬이 더 많음 " + elemSkills + " / " + skills);
-        for (String id : List.of("frostraider", "phoenix", "thunderlord")) {
+        for (String id : List.of("frostraider", "thunderlord")) {
             Jobs.Job j = Jobs.job(id);
             String el0 = Jobs.element(j.skill(0));
             for (Jobs.Skill k : j.skills()) check(el0 != null && el0.equals(Jobs.element(k)), id + " all " + el0 + ": " + k.id());
         }
-        check("ice".equals(Jobs.element(Jobs.job("frostraider").skill(0))) && "fire".equals(Jobs.element(Jobs.job("phoenix").skill(0)))
-                && "thunder".equals(Jobs.element(Jobs.job("thunderlord").skill(0))), "frost raider ice · phoenix fire · thunder lord thunder");
+        check("ice".equals(Jobs.element(Jobs.job("frostraider").skill(0))) && "thunder".equals(Jobs.element(Jobs.job("thunderlord").skill(0))),
+                "frost raider ice · thunder lord thunder");
+        // 2026-11-28 이그드라실 워든 (피닉스 가드 자리): 땅에서 솟는 뿌리 (루트 그래스프 · 쏜 바인드 · 월드 트리 포트리스) = 바위 · 돌진 · 껍질 갑옷은 무속성
+        Jobs.Job yw = Jobs.job("yggwarden");
+        check(Jobs.job("phoenix") == null && "rock".equals(Jobs.element(yw.skill(0))) && Jobs.element(yw.skill(1)) == null && "rock".equals(Jobs.element(yw.skill(2)))
+                && Jobs.element(yw.skill(3)) == null && "rock".equals(Jobs.element(yw.skill(4))), "yggwarden roots rock · ram · bark 무속성");
+        Jobs.Job gs = Jobs.job("giantslayer");
+        for (Jobs.Skill k : gs.skills()) check(Jobs.element(k) == null, "giantslayer 무속성 " + k.id());
         Jobs.Job pa = Jobs.job("paladin");
         check("thunder".equals(Jobs.element(pa.skill(0))) && Jobs.element(pa.skill(1)) == null, "paladin smite thunder · holy charge 무속성");
         check(Jobs.element(Jobs.job("swordsman").skill(0)) == null && Jobs.element(Jobs.job("warrior").skill(4)) == null, "검사 · 전사 무속성");

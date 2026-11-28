@@ -62,9 +62,10 @@ public final class RpgElementTests {
     @GameTest(environment = ENV, maxTicks = 400)
     public void reactions(GameTestHelper h) {
         RpgJobAdvanceTests.floor(h);
-        ServerPlayer sp = RpgJobAdvanceTests.player(h, "phoenix", 50);
-        RpgJobTests.hold(sp, Weapons.weaponFrom("shield", 0, "common"));
-        Jobs.Job j = Jobs.job("phoenix");
+        // 2026-11-28 피닉스 가드를 지움 (이그드라실 워든 대신) — 불 원소 스킬은 엘리멘탈 블레이드의 플레어 엣지로
+        ServerPlayer sp = RpgJobAdvanceTests.player(h, "elementalblade", 50);
+        RpgJobTests.hold(sp, Weapons.weaponFrom("sword", 0, "common"));
+        Jobs.Job j = Jobs.job("elementalblade");
         ElementSystem.testClear();
         RpgCombat.forceCrit = false;
         double P = JobSystem.power(sp, j);
@@ -77,15 +78,15 @@ public final class RpgElementTests {
         all.add(plain);
         double[] mark = {0, 0};
         List<RpgJobTests.Step> steps = new ArrayList<>();
-        // 피닉스 배시 (불 원소 스킬 — 6 에 내리침 4): 맞은 적에 불이 묻음 (6초) · 피해 = 위력 × 피해 배율 (원소 −5% 든) × 4
+        // 플레어 엣지 (불 원소 스킬 — 5 에 가로 베기 3.4 · 다시 누르지 않음): 맞은 적에 불이 묻음 (6초) · 피해 = 위력 × 피해 배율 (원소 −5% 든) × 3.4
         steps.add(new RpgJobTests.Step(1, () -> {
             RpgJobAdvanceTests.home(h, sp);
-            h.assertTrue("fire".equals(Jobs.element(j.skill(0))) && Jobs.elementMult(j.skill(0)) < 1, "phoenix bash is a fire skill (−5%)");
-            h.assertTrue(JobSkills.press(sp, 0), "피닉스 배시 cast");
+            h.assertTrue("fire".equals(Jobs.element(j.skill(0))) && Jobs.elementMult(j.skill(0)) < 1, "flare edge is a fire skill (−5%)");
+            h.assertTrue(JobSkills.press(sp, 0), "플레어 엣지 cast");
         }));
         steps.add(new RpgJobTests.Step(10, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(0), 4);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(a), want), "bash " + TestDummies.dealt(a) + " vs " + want);
+            double want = RpgJobTests.expected(sp, j, j.skill(0), 3.4);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(a), want), "flare " + TestDummies.dealt(a) + " vs " + want);
             h.assertTrue("fire".equals(ElementSystem.auraOf(a)) && ElementSystem.auraLeft(a) > 100 && ElementSystem.auraLeft(a) <= 120, "fire attached: "
                     + ElementSystem.auraOf(a) + " " + ElementSystem.auraLeft(a));
             h.assertTrue("fire".equals(ElementSystem.iconOf(a)), "fire icon over the head: " + ElementSystem.iconOf(a));
