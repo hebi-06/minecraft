@@ -3262,6 +3262,9 @@ public final class RpgJobAdvanceTests {
         steps.add(new RpgJobTests.Step(4, () -> {
             JobTraits4.setCounter(sp, 0);
             JobTraits15.testClear(sp);
+            // 쏜 바인드 찢음 (36) 의 연속 피해 막기가 7틱 남아 가시 (무적 시간이면 버림) 가 버려졌음 — CI 46149108920
+            z.get(0).setInvulnerableTime(0);
+            z.get(0).damageCooldownTime = 0;
             mark[0] = TestDummies.dealt(z.get(0));
             h.assertTrue(JobSkills.press(sp, 3), "바크 아머 cast");
             h.assertTrue(JobTraits.stanceOn(sp, "yggwarden_bark") && RpgCombat.isSteadfast(sp), "bark stance · steadfast");

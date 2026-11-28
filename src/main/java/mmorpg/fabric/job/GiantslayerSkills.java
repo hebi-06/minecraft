@@ -195,11 +195,12 @@ final class GiantslayerSkills {
         LivingEntity t = Kit.pickTarget(sp, k.num("range", 10), 25);
         Vec3 to;
         if (t != null) {
-            Vec3 d = V.flat(V.sub(t.position(), c0));
-            double dist = V.len(d);
+            // 땅 위 거리는 뺀 그대로에서 (V.flat 은 단위 벡터 — CI 46149108920: 거리가 늘 1 이라 뛰지 않고 제자리에서 내려찍었음 · 프로스트 레이더와 같은 함정)
+            Vec3 d = new Vec3(t.getX() - c0.x, 0, t.getZ() - c0.z);
+            double dist = Math.hypot(d.x, d.z);
             to = dist > 1.4 ? V.add(c0, V.unit(d), dist - 1.1 - Kit.bodyPad(t) * 0.5) : c0;
         } else to = JobMove.landAhead(sp, k.num("fallback", 6), c0.y).apply(c0);
-        Vec3 face = V.len(V.flat(V.sub(to, c0))) > 0.5 ? V.unit(V.flat(V.sub(to, c0))) : f0;
+        Vec3 face = Math.hypot(to.x - c0.x, to.z - c0.z) > 0.5 ? V.flat(V.sub(to, c0)) : f0;
         JobMove.run(sp, JobMove.hop(0, leapT, JobMove.at(to), k.num("peak", 3.4)));
         RpgCombat.setSteadfast(sp, leapT + 4);
         double area = JobTraits18.area(sp);
@@ -311,7 +312,7 @@ final class GiantslayerSkills {
             int[] cnt = {0};
             for (LivingEntity e : Kit.around(sp, V.up(c, 1.0), R, 2.5)) {
                 Vec3 d = V.flat(V.sub(e.position(), c));
-                if (V.len(d) > 0.8) {
+                if (Math.hypot(e.getX() - c.x, e.getZ() - c.z) > 0.8) { // 땅 위 거리 (V.flat 은 단위 벡터)
                     double ang = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, V.dot(V.unit(d), f0)))));
                     if (ang > arc / 2 + 10) continue; // 바로 뒤 (휩쓸지 않은 몫)
                 }
