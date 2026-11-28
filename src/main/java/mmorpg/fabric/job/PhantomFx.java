@@ -125,6 +125,8 @@ final class PhantomFx {
     static final Lib GIANT = new Lib("el_giant", 0xFF7A48, 0xCCE4FF, "ember");
     /** 2026-11-28 세계수 (이그드라실 워든 — 이끼 초록 · 꽃빛: element.py grove — 가시 고리 · 덩굴 · 꽃 · 꽃잎 · 회복 십자 · 연꽃 · 큰 꽃 · 나비) */
     static final Lib GROVE = new Lib("el_grove", 0x7ADC5A, 0xFFC8DC, "ember");
+    /** 2026-11-28 헬헤임 (한정 룬 헬헤임의 문 — 산 쪽 보랏빛 · 죽은 쪽 얼음빛: tools/jobvfx/helheim.py — 공용 그림 + 하늘의 두 눈 · 땅 마법진 · 혼) */
+    static final Lib HEL = new Lib("el_hel", 0x9248DA, 0xA8E0FF, "ember");
 
     /** 이 직업의 그림 묶음 (그리지 않은 직업은 null — 예전 길) */
     static Lib lib(Jobs.Job j) {
@@ -2108,6 +2110,7 @@ final class PhantomFx {
             case "yggdrasil" -> HOLY;
             case "abyss" -> ABYSS; // 2026-11-17 폭군 → 심연 (더 어둡게 — 도감 메모)
             case "glacier" -> FROST;
+            case "helheim" -> HEL; // 2026-11-28 헬헤임의 문
             case "gladiator", "golem" -> WARD;
             case "holy" -> HOLY;
             default -> null;

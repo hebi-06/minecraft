@@ -453,6 +453,9 @@ public final class RuneTip {
             double shatter = Runes.bossShatter(d, Runes.utilCost(c.r()));
             if (shatter > 0) out.add("§r§b파쇄" + L + ": 보스는 얼지 않고 " + N + "+" + dmg(c, shatter) + L + " × " + Runes.bossShatterTurns(d) + "번");
         }
+        // 2026-11-28 헬헤임의 문: 보스는 끌려가지도 붙잡히지도 않는 대신 모든 타격 × 1 ÷ (1 − 유틸) (Runes.bossUtilMult — 보스에게 준 피해 = 가치 그대로)
+        double bossUtil = Runes.bossUtilMult(d, Runes.utilCost(c.r()));
+        if (bossUtil > 1) out.add("§r§5보스" + L + ": 끌려가지 않는 대신 피해 " + N + "+" + pct(bossUtil - 1) + "%");
         if (Runes.isGrace(d)) {
             out.add("§r" + L + "쓴 자리 반지름 " + d.text("radius") + "칸 안 아군 (나 포함) · " + sec(d.numOr("ticks", 0)));
             out.add("§r" + L + Runes.graceFormula(d));

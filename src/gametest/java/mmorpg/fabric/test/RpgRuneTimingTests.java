@@ -355,4 +355,9 @@ public final class RpgRuneTimingTests {
     public void timingGlacier(GameTestHelper h) {
         probe(h, "glacier");
     }
+
+    @GameTest(environment = "mmorpg:rt_helheim", maxTicks = 460)
+    public void timingHelheim(GameTestHelper h) {
+        probe(h, "helheim");
+    }
 }

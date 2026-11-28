@@ -12,7 +12,7 @@ rules.json 위에 rules_more.json 을 덧붙인 RUNE_FAMILY_ORDER 에서 애드�
   사신 (reaper): 핏빛 초승달 (왼쪽이 볼록 — 가운데가 굵음) + 아래 끝에 맺힌 핏방울
 - 아이템 모델 assets/rpg/models/item/rune_<계열>_<등급>.json (generated), 아이템 정의 assets/rpg/items/rune_<계열>_<등급>.json
   (tools/rune_break_badges.py 와 같은 모양 — custom_model_data 첫 수 = 돌파 단계로 range_dispatch → 배지 모델 composite)
-- 0.16.0 한정 초월 룬 (RUNE_LIMITED_ORDER — 초월 하나씩 · 0.17.0 무간참역 · 0.18.0 대지 가르기 · 0.19.0 세계수의 가호 · 0.20.0 심연의 낙인 더함): 같은 초월 돌 위에 여러 색 문양 (LIMITED_GLYPHS — 층마다 심지 · 빛 · 빛무리 색),
+- 0.16.0 한정 초월 룬 (RUNE_LIMITED_ORDER — 초월 하나씩 · 0.17.0 무간참역 · 0.18.0 대지 가르기 · 0.19.0 세계수의 가호 · 0.20.0 심연의 낙인 · 2026-11-28 헬헤임의 문 더함): 같은 초월 돌 위에 여러 색 문양 (LIMITED_GLYPHS — 층마다 심지 · 빛 · 빛무리 색),
   테두리의 붉은 빛을 무지갯빛으로 (가운데에서 본 각도마다 색 — 한정 룬 표시)
   만상 (arcana): 네 스탯 구슬 (위 힘 주황 · 오른쪽 민첩 초록 · 아래 체력 분홍 · 왼쪽 마력 파랑) + 잇는 고리 + 가운데 흰 네 갈래 별
   칠성 (dipper): 북두칠성 일곱 별 (흰 · 금빛 별, 푸른 빛무리) + 잇는 선
@@ -415,8 +415,37 @@ def glacier_layers():
             (flake(22.8, 7.4, 1.4), (255, 255, 255), (190, 236, 255), (40, 96, 160))]
 
 
+def helheim_layers():
+    """2026-11-28 헬헤임의 문: 뼈빛 아치 문 (둥근 머리 · 두 기둥 · 금빛 테) · 문 안 검보랏빛 · 문짝마다 헬의 눈 (왼쪽 얼음빛 · 오른쪽 보랏빛) · 가운데 맞닿은 금 ·
+    굘 강의 얼음빛 문지방"""
+    cx, cy, R = 16.0, 14.0, 6.2
+
+    def arch(g):
+        parts = [seg(cx - R, 24.2, cx - R, cy, 1.3 + g * 0.6), seg(cx + R, 24.2, cx + R, cy, 1.3 + g * 0.6)]
+        n = 10
+        for k in range(n):
+            a0, a1 = math.pi * k / n, math.pi * (k + 1) / n
+            parts.append(seg(cx + R * math.cos(a0), cy - R * math.sin(a0), cx + R * math.cos(a1), cy - R * math.sin(a1), 1.3 + g * 0.6))
+        return union(*parts)
+
+    def inside(g):
+        return lambda x, y: (abs(x - cx) <= R - 1.2 + g * 0.2 and cy <= y <= 23.6) or ((x - cx) ** 2 + (y - cy) ** 2 <= (R - 1.2 + g * 0.2) ** 2 and y <= cy)
+
+    seam = lambda g: seg(cx, cy - 4.4, cx, 23.6, 0.5 + g * 0.3)
+    sill = lambda g: seg(cx - R - 1.0, 24.8, cx + R + 1.0, 24.8, 0.9 + g * 0.5)
+    eye_l = lambda g: (lambda x, y: ((x - 13.4) / (1.5 + g * 0.4)) ** 2 + ((y - 18.0) / (0.9 + g * 0.4)) ** 2 <= 1)
+    eye_r = lambda g: (lambda x, y: ((x - 18.6) / (1.5 + g * 0.4)) ** 2 + ((y - 18.0) / (0.9 + g * 0.4)) ** 2 <= 1)
+    return [(inside, (40, 18, 66), (24, 10, 40), (10, 4, 18)),
+            (arch, (255, 246, 222), (214, 190, 150), (60, 40, 30)),
+            (seam, (255, 226, 150), (200, 150, 60), (60, 34, 10)),
+            (eye_l, (236, 250, 255), (110, 196, 255), (20, 60, 120)),
+            (eye_r, (246, 232, 255), (182, 120, 255), (60, 20, 110)),
+            (sill, (236, 250, 255), (96, 176, 240), (12, 40, 90))]
+
+
 # 2026-11-11 만상 · 칠성 · 천공 (arcana · dipper · skyeye) 을 뺌 — 그 문양 함수 (arcana_layers · dipper_layers · skyeye_layers) 는 남겨 둠 (쓰지 않음)
-LIMITED_GLYPHS = {"endless": endless_layers, "terra": terra_layers, "yggdrasil": yggdrasil_layers, "abyss": abyss_layers, "glacier": glacier_layers}
+LIMITED_GLYPHS = {"endless": endless_layers, "terra": terra_layers, "yggdrasil": yggdrasil_layers, "abyss": abyss_layers, "glacier": glacier_layers,
+                  "helheim": helheim_layers}
 
 
 # ------------------------------------------------------------ 0.25.0 두 스탯 계열 여섯 (층 문양 — 다섯 등급 같은 문양)

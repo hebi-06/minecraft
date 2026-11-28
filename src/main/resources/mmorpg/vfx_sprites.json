@@ -16371,21 +16371,363 @@
    "aspect": 6.4062,
    "colored": true
   },
+  "el_hel_xslash_00": {
+   "chars": "󱼋󱼌󱼍󱼎󱼏󱼐󱼑󱼒",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.15625,
+    -0.15625
+   ]
+  },
+  "el_hel_xslash_01": {
+   "chars": "󱼓󱼔󱼕󱼖󱼗󱼘󱼙󱼚",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.15625,
+    -0.15625
+   ]
+  },
+  "el_hel_xslash_10": {
+   "chars": "󱼛󱼜󱼝󱼞󱼟󱼠󱼡󱼢",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.15625,
+    0.15625
+   ]
+  },
+  "el_hel_xslash_11": {
+   "chars": "󱼣󱼤󱼥󱼦󱼧󱼨󱼩󱼪",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.15625,
+    0.15625
+   ]
+  },
+  "el_hel_boom_00": {
+   "chars": "󱼫󱼬󱼭󱼮󱼯󱼰󱼱󱼲󱼳󱼴󱼵󱼶󱼷󱼸",
+   "frames": 14,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.098437,
+    -0.0
+   ]
+  },
+  "el_hel_boom_01": {
+   "chars": "󱼹󱼺󱼻󱼼󱼽󱼾󱼿󱽀󱽁󱽂󱽃󱽄󱽅󱽆",
+   "frames": 14,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.101562,
+    -0.0
+   ]
+  },
+  "el_hel_boom_10": {
+   "chars": "󱽇󱽈󱽉󱽊󱽋󱽌󱽍󱽎󱽏󱽐󱽑󱽒󱽓󱽔",
+   "frames": 14,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.098437,
+    -0.0
+   ]
+  },
+  "el_hel_boom_11": {
+   "chars": "󱽕󱽖󱽗󱽘󱽙󱽚󱽛󱽜󱽝󱽞󱽟󱽠󱽡󱽢",
+   "frames": 14,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.101562,
+    -0.0
+   ]
+  },
+  "el_hel_shock_00": {
+   "chars": "󱽣󱽤󱽥󱽦󱽧󱽨󱽩󱽪",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.025174,
+    -0.0
+   ]
+  },
+  "el_hel_shock_01": {
+   "chars": "󱽫󱽬󱽭󱽮󱽯󱽰󱽱󱽲",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.03125,
+    -0.03125
+   ]
+  },
+  "el_hel_shock_10": {
+   "chars": "󱽳󱽴󱽵󱽶󱽷󱽸󱽹󱽺",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.025174,
+    0.03125
+   ]
+  },
+  "el_hel_shock_11": {
+   "chars": "󱽻󱽼󱽽󱽾󱽿󱾀󱾁󱾂",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.03125,
+    0.03125
+   ]
+  },
+  "el_hel_ring_00": {
+   "chars": "󱾃󱾄󱾅󱾆",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.03125,
+    -0.03125
+   ]
+  },
+  "el_hel_ring_01": {
+   "chars": "󱾇󱾈󱾉󱾊",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.03125,
+    -0.03125
+   ]
+  },
+  "el_hel_ring_10": {
+   "chars": "󱾋󱾌󱾍󱾎",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.03125,
+    0.03125
+   ]
+  },
+  "el_hel_ring_11": {
+   "chars": "󱾏󱾐󱾑󱾒",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.03125,
+    0.03125
+   ]
+  },
+  "el_hel_boom_s": {
+   "chars": "󱾓󱾔󱾕󱾖󱾗󱾘󱾙󱾚󱾛󱾜󱾝󱾞",
+   "frames": 12,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.003348,
+    -0.008929
+   ]
+  },
+  "el_hel_shock_s": {
+   "chars": "󱾟󱾠󱾡󱾢󱾣󱾤󱾥󱾦󱾧󱾨",
+   "frames": 10,
+   "aspect": 1.0,
+   "colored": true
+  },
+  "el_hel_crack_s": {
+   "chars": "󱾩󱾪󱾫󱾬󱾭",
+   "frames": 5,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.054688,
+    -0.023438
+   ]
+  },
+  "el_hel_flash": {
+   "chars": "󱾮󱾯󱾰󱾱󱾲󱾳󱾴󱾵",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.035938,
+    -0.053125
+   ]
+  },
+  "el_hel_charge": {
+   "chars": "󱾶󱾷󱾸󱾹󱾺󱾻󱾼󱾽󱾾󱾿",
+   "frames": 10,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.039062,
+    -0.0
+   ]
+  },
+  "el_hel_ember": {
+   "chars": "󱿀󱿁󱿂󱿃",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.002604,
+    -0.020833
+   ]
+  },
+  "el_hel_shard": {
+   "chars": "󱿄󱿅󱿆󱿇󱿈󱿉󱿊󱿋",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true
+  },
+  "el_hel_pillar": {
+   "chars": "󱿌󱿍󱿎󱿏󱿐󱿑󱿒󱿓󱿔󱿕",
+   "frames": 10,
+   "aspect": 0.5,
+   "colored": true,
+   "crop": [
+    0.0,
+    -0.015625
+   ]
+  },
+  "el_hel_dust": {
+   "chars": "󱿖󱿗󱿘󱿙󱿚󱿛󱿜󱿝",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.002604,
+    -0.145833
+   ]
+  },
+  "el_hel_eyed": {
+   "chars": "󱿞󱿟󱿠󱿡󱿢󱿣",
+   "frames": 6,
+   "aspect": 2.0,
+   "colored": true,
+   "crop": [
+    -0.014137,
+    -0.0
+   ]
+  },
+  "el_hel_eyel": {
+   "chars": "󱿤󱿥󱿦󱿧󱿨󱿩",
+   "frames": 6,
+   "aspect": 2.0,
+   "colored": true,
+   "crop": [
+    -0.014137,
+    -0.0
+   ]
+  },
+  "el_hel_soul": {
+   "chars": "󱿪󱿫󱿬󱿭󱿮󱿯",
+   "frames": 6,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.001562,
+    -0.0
+   ]
+  },
+  "el_hel_sigil_00": {
+   "chars": "󱿰󱿱",
+   "frames": 2,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.007812,
+    -0.0
+   ]
+  },
+  "el_hel_sigil_01": {
+   "chars": "󱿲󱿳",
+   "frames": 2,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.007812,
+    -0.0
+   ]
+  },
+  "el_hel_sigil_10": {
+   "chars": "󱿴󱿵",
+   "frames": 2,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.007812,
+    0.015625
+   ]
+  },
+  "el_hel_sigil_11": {
+   "chars": "󱿶󱿷",
+   "frames": 2,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.007812,
+    0.015625
+   ]
+  },
+  "el_hel_spike": {
+   "chars": "󱿸󱿹󱿺󱿻󱿼󱿽󱿾󱿿",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.031382,
+    -0.0
+   ]
+  },
+  "el_hel_smoke": {
+   "chars": "󲀀󲀁󲀂󲀃󲀄󲀅󲀆󲀇",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.016827,
+    -0.0
+   ]
+  },
+  "el_hel_crackv": {
+   "chars": "󲀈󲀉󲀊󲀋󲀌",
+   "frames": 5,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.054688,
+    -0.020833
+   ]
+  },
   "el_icon_elem": {
-   "chars": "󱼋󱼌󱼍󱼎󱼏",
+   "chars": "󲀍󲀎󲀏󲀐󲀑",
    "frames": 5,
    "aspect": 1.0,
    "colored": true
   },
   "el_icon_stun": {
-   "chars": "󱼐󱼑󱼒󱼓󱼔󱼕󱼖󱼗",
+   "chars": "󲀒󲀓󲀔󲀕󲀖󲀗󲀘󲀙",
    "frames": 8,
    "aspect": 2.0,
    "colored": true
   },
   "rn_sign": {
-   "chars": "󱼘󱼙󱼚󱼛󱼜󱼝󱼞󱼟󱼠󱼡󱼢󱼣󱼤󱼥󱼦󱼧󱼨󱼩󱼪󱼫󱼬󱼭󱼮󱼯󱼰󱼱󱼲󱼳󱼴󱼵󱼶󱼷󱼸󱼹󱼺󱼻󱼼󱼽󱼾󱼿󱽀󱽁󱽂󱽃󱽄󱽅󱽆󱽇󱽈󱽉󱽊󱽋󱽌󱽍󱽎󱽏󱽐󱽑󱽒󱽓󱽔󱽕󱽖󱽗󱽘󱽙󱽚󱽛󱽜󱽝󱽞󱽟󱽠󱽡󱽢󱽣󱽤󱽥󱽦󱽧󱽨󱽩󱽪󱽫󱽬󱽭󱽮󱽯󱽰󱽱󱽲󱽳󱽴󱽵󱽶󱽷󱽸󱽹󱽺󱽻󱽼󱽽󱽾󱽿󱾀󱾁󱾂󱾃󱾄󱾅󱾆󱾇󱾈󱾉󱾊󱾋󱾌󱾍󱾎󱾏󱾐󱾑󱾒󱾓󱾔󱾕󱾖󱾗󱾘󱾙󱾚󱾛󱾜󱾝󱾞󱾟󱾠󱾡󱾢󱾣󱾤󱾥󱾦󱾧󱾨󱾩󱾪󱾫󱾬󱾭󱾮󱾯󱾰󱾱󱾲󱾳󱾴󱾵󱾶󱾷󱾸󱾹󱾺󱾻󱾼󱾽󱾾󱾿󱿀󱿁󱿂󱿃󱿄󱿅󱿆󱿇󱿈󱿉󱿊󱿋󱿌󱿍󱿎󱿏󱿐󱿑󱿒󱿓󱿔󱿕󱿖󱿗󱿘󱿙󱿚󱿛󱿜󱿝󱿞󱿟󱿠󱿡󱿢󱿣󱿤󱿥󱿦󱿧󱿨󱿩󱿪󱿫󱿬󱿭󱿮󱿯󱿰󱿱󱿲󱿳󱿴󱿵󱿶󱿷󱿸",
-   "frames": 225,
+   "chars": "󲀚󲀛󲀜󲀝󲀞󲀟󲀠󲀡󲀢󲀣󲀤󲀥󲀦󲀧󲀨󲀩󲀪󲀫󲀬󲀭󲀮󲀯󲀰󲀱󲀲󲀳󲀴󲀵󲀶󲀷󲀸󲀹󲀺󲀻󲀼󲀽󲀾󲀿󲁀󲁁󲁂󲁃󲁄󲁅󲁆󲁇󲁈󲁉󲁊󲁋󲁌󲁍󲁎󲁏󲁐󲁑󲁒󲁓󲁔󲁕󲁖󲁗󲁘󲁙󲁚󲁛󲁜󲁝󲁞󲁟󲁠󲁡󲁢󲁣󲁤󲁥󲁦󲁧󲁨󲁩󲁪󲁫󲁬󲁭󲁮󲁯󲁰󲁱󲁲󲁳󲁴󲁵󲁶󲁷󲁸󲁹󲁺󲁻󲁼󲁽󲁾󲁿󲂀󲂁󲂂󲂃󲂄󲂅󲂆󲂇󲂈󲂉󲂊󲂋󲂌󲂍󲂎󲂏󲂐󲂑󲂒󲂓󲂔󲂕󲂖󲂗󲂘󲂙󲂚󲂛󲂜󲂝󲂞󲂟󲂠󲂡󲂢󲂣󲂤󲂥󲂦󲂧󲂨󲂩󲂪󲂫󲂬󲂭󲂮󲂯󲂰󲂱󲂲󲂳󲂴󲂵󲂶󲂷󲂸󲂹󲂺󲂻󲂼󲂽󲂾󲂿󲃀󲃁󲃂󲃃󲃄󲃅󲃆󲃇󲃈󲃉󲃊󲃋󲃌󲃍󲃎󲃏󲃐󲃑󲃒󲃓󲃔󲃕󲃖󲃗󲃘󲃙󲃚󲃛󲃜󲃝󲃞󲃟󲃠󲃡󲃢󲃣󲃤󲃥󲃦󲃧󲃨󲃩󲃪󲃫󲃬󲃭󲃮󲃯󲃰󲃱󲃲󲃳󲃴󲃵󲃶󲃷󲃸󲃹󲃺󲃻󲃼󲃽󲃾󲃿",
+   "frames": 230,
    "aspect": 1.0,
    "colored": true
   }

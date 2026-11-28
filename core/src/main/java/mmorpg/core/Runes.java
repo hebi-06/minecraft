@@ -503,6 +503,16 @@ public final class Runes {
         return total * util / (1 - util) / bossShatterTurns(k);
     }
 
+    /**
+     * 2026-11-28 헬헤임의 문 (rules_more helheim bossUtil — 사용자 "한정룬으로 헬의 힘을 쓰는 룬"): 보스는 망자의 손에 끌려가지도 붙잡히지도 않으므로 (보스 싸움의
+     * 흐름 — 만년빙하의 빙결과 같음) 그 유틸 값만큼 보스에게는 모든 타격 × 1 ÷ (1 − 유틸) → 보스에게 준 피해 합 = 가치 (예산 × 시간 보정) 그대로. 단계의 정의 k ·
+     * 유틸 값 util ({@link #utilCost}). 아니면 1
+     */
+    public static double bossUtilMult(Obj k, double util) {
+        if (k == null || !k.truthy("bossUtil") || !(util > 0) || util >= 1) return 1;
+        return 1 / (1 - util);
+    }
+
     /** 한 번 쓸 때 보스에게 빙결 차례가 오는 수 (얼음 수 ÷ chill — 보스는 얼지 않아 냉기가 계속 쌓임, 최소 1) */
     public static int bossShatterTurns(Obj k) {
         int chill = Math.max(1, (int) k.numOr("chill", 3));
@@ -786,6 +796,9 @@ public final class Runes {
         if (limited(r.family())) {
             lines.add("§r" + (dark ? "§6" : "§e") + "한정 룬" + L + " · 한정 뽑기의 초월 픽업으로만");
             lines.addAll(limitedLore(d, L, dark));
+            // 2026-11-28 헬헤임의 문: 보스는 끌려가지 않는 대신 피해 + (유틸 값만큼 — bossUtilMult)
+            double bm = bossUtilMult(d, utilCost(r));
+            if (bm > 1) lines.add("§r" + L + "보스는 끌려가지 않는 대신 피해 " + N + "+" + Js.str(Js.round((bm - 1) * 100)) + "%");
         }
         if (buff) lines.addAll(buffLore(r, L, dark));
         if (d.truthy("el")) lines.addAll(elementLore(d, L, dark));

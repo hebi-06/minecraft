@@ -346,6 +346,8 @@ PIXEL_LIBS = {"el_arcane": "arcane", "el_steel": "auto", "el_blood": "auto", "el
               "el_gale_smoke": "auto",  # 2026-11-17 질풍 연기 (정령 룬 부름 연기 — 박하빛 연기 램프는 질풍 램프에 없어 그림 자체의 색으로)
               "el_phoenix": "phoenix",  # 2026-11-16 피닉스 가드
               "el_giant": "giant", "el_grove": "grove",  # 2026-11-28 자이언트 슬레이어 (거인) · 이그드라실 워든 (세계수)
+              # 2026-11-28 한정 룬 헬헤임의 문 (헬 — 보랏빛 · 얼음빛 · 검보랏빛 안개): 하늘의 두 눈 · 땅 마법진은 금빛까지 있는 그림이라 그림 자체의 색 (auto)
+              "el_hel": "hel", "el_hel_eyed": "auto", "el_hel_eyel": "auto", "el_hel_sigil": "auto",
               # 2026-11-16 룬 위르드식: VfxKit 의 물들이는 공용 그림 (도끼 · 정령 계열 룬 — 서버가 계열 빛으로 물들임) 은 회색 단계 도트 (pixel.sheet_cells "tint")
               **{k: "tint" for k in ("burst", "burst2", "bladering", "blood", "cinder", "crack", "fissure", "aura", "flare", "wave", "slash", "spin", "streak",
                                     "glow", "dust", "xcut", "shock")},

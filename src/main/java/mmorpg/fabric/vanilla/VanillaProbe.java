@@ -1070,6 +1070,11 @@ final class VanillaProbe {
                     keys.add(k.substring(9) + ":boss");
                     continue;
                 }
+                if (k.startsWith("runeb6:")) {
+                    // 2026-11-28 6돌로 쓰는 룬 영상 (runeb6:<계열_등급> — 6돌 전용 연출 (finale) · 짙은 하늘빛까지: films/vanilla_<계열>_<등급>_b6, 210장)
+                    keys.add(k.substring(7) + ":b6");
+                    continue;
+                }
                 if (k.startsWith("runefp:")) {
                     // 2026-11-17 룬 1인칭 (runefp:<계열 또는 계열_등급> — 쓴 사람의 눈: films/vanilla_runefp_<계열>_<등급>)
                     String f = k.substring(7);
@@ -1103,6 +1108,8 @@ final class VanillaProbe {
             boolean old = k0.startsWith("old:");
             boolean preK = k0.startsWith("pre:"); // 2026-11-27 runepre:
             String k = old || preK ? k0.substring(4) : k0;
+            boolean b6k = k.endsWith(":b6"); // 2026-11-28 runeb6:
+            if (b6k) k = k.substring(0, k.length() - 3);
             boolean bossk = k.endsWith(":boss"); // 2026-11-18 runeboss:
             if (bossk) k = k.substring(0, k.length() - 5);
             boolean fpk = k.endsWith(":fp");
@@ -1113,7 +1120,11 @@ final class VanillaProbe {
             String g = k.substring(cut + 1);
             String id = mmorpg.core.Runes.runeId(fam, g);
             if (mmorpg.core.Runes.parseRune(id) == null) continue;
-            FILM_RUNES.add((old ? "old:" + id : preK ? "pre:" + id : id) + (fpk ? ":fp" : "") + (bossk ? ":boss" : ""));
+            FILM_RUNES.add((old ? "old:" + id : preK ? "pre:" + id : id) + (fpk ? ":fp" : "") + (bossk ? ":boss" : "") + (b6k ? ":b6" : ""));
+            if (b6k) {
+                FILM_FRAMES.add(210);
+                continue;
+            }
             FILM_FRAMES.add(switch (g) {
                 case "transcend" -> 150;
                 case "hero" -> 96;
@@ -1241,6 +1252,8 @@ final class VanillaProbe {
         }
         // 2026-11-17 룬 1인칭 (runefp: — 끝에 :fp)
         String entry = FILM_RUNES.get(i);
+        boolean b6Look = entry.endsWith(":b6"); // 2026-11-28 runeb6: (6돌로 씀)
+        if (b6Look) entry = entry.substring(0, entry.length() - 3);
         boolean bossLook = entry.endsWith(":boss"); // 2026-11-18 runeboss: (과녁 가운데 보스)
         if (bossLook) entry = entry.substring(0, entry.length() - 5);
         boolean fpLook = entry.endsWith(":fp");
@@ -1294,7 +1307,7 @@ final class VanillaProbe {
             SPAWNED.add(e);
         }
         String name = "vanilla_" + (fpLook ? "runefp_" : "") + (bossLook ? "runeboss_" : "") + r.family() + "_" + r.grade() + (oldLook ? "_old" : "")
-                + (preLook ? "_pre" : "");
+                + (preLook ? "_pre" : "") + (b6Look ? "_b6" : "");
         int frames = FILM_FRAMES.get(Math.min(i, FILM_FRAMES.size() - 1));
         if (fpLook) {
             // 2026-11-17 1인칭: 쓴 사람의 눈 (사진기 카메라 끔 — 눈앞 그림도 보임 · 내 뼈 몸 보기 끔, 직업 jobfp 와 같음) — 룬 그림이 1인칭 화면을 덮는지 보기
@@ -1330,7 +1343,7 @@ final class VanillaProbe {
             say(p, "film " + name + " " + frames);
             Tasks.later(3, () -> {
                 censusWatch(name, frames); // 2026-11-16 룬 영상도 파티클 다리 · 그림판 셈 (위르드식 남은 예전 그림 찾기 — 직업 영상과 같은 줄)
-                boolean ok = mmorpg.fabric.rune.RuneCast.castRune(p, r, false);
+                boolean ok = mmorpg.fabric.rune.RuneCast.castRune(p, r, false, b6Look ? 6 : 0);
                 check("film cast " + name, ok);
                 log("film " + name + " vfx " + mmorpg.fabric.vfx.Vfx.active() + " fx · props " + mmorpg.fabric.vfx.Vfx.propsMade + " · sprites "
                         + mmorpg.fabric.vfx.Vfx.spritesMade);

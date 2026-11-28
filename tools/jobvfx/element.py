@@ -1592,6 +1592,14 @@ STYLES = {
                    accent=ramp([(0.0, "#2A0A16"), (0.5, "#D25A8C"), (0.8, "#FFC8DC"), (1.0, "#FFF6FA")]),
                    smoke=ramp([(0.0, "#0E0A06"), (0.45, "#2E2014"), (0.8, "#54402A"), (1.0, "#7A6448")]),
                    ring="thorns", smoke_alpha=0.5, seed=57),
+    # 2026-11-28 한정 룬 헬헤임의 문 (헬 — 산 쪽 보랏빛 · 죽은 쪽 얼음빛 · 헬헤임의 검보랏빛 안개: 사용자 "한정룬으로 헬의 힘을 쓰는 룬"): 공용 그림 (베기 뺌) + 하늘의 두 눈 ·
+    # 땅 마법진 · 망자의 혼 (tools/jobvfx/helheim.py). 문 · 망자의 손 · 창은 3D (tools/vfx_hel.py)
+    "hel": Style("el_hel", "hel",
+                 main=ramp([(0.0, "#08030E"), (0.12, "#170828"), (0.26, "#2E0E4E"), (0.4, "#4C1880"), (0.52, "#6E28B0"), (0.64, "#9248DA"),
+                            (0.76, "#B47EF2"), (0.86, "#D4B0FF"), (0.94, "#EEE0FF"), (1.0, "#FFFFFF")]),
+                 accent=ramp([(0.0, "#061226"), (0.3, "#14407A"), (0.55, "#3A8CD0"), (0.8, "#A8E0FF"), (1.0, "#F2FBFF")]),
+                 smoke=ramp([(0.0, "#040208"), (0.45, "#120A1E"), (0.8, "#261A38"), (1.0, "#3E2E56")]),
+                 ring="ticks", smoke_alpha=0.55, seed=59),
 }
 
 
@@ -1682,6 +1690,13 @@ def sets_for(S):
 
     def mirrored(name):
         return lambda: [im.transpose(Image.FLIP_LEFT_RIGHT) for im in fr(name)()]
+    if S.kind == "hel":
+        # 2026-11-28 헬헤임의 문: 베기 (slash · slashm) 없이 공용 그림 + 하늘의 두 눈 · 땅 마법진 · 망자의 혼 (helheim.py)
+        from . import helheim
+        return (tiled(p + "xslash", fr("xslash")) + tiled(p + "boom", fr("boom")) + tiled(p + "shock", fr("shock")) + tiled(p + "ring", fr("ring"))
+                + [(p + "boom_s", fr("boom_s"), True), (p + "shock_s", fr("shock_s"), True), (p + "crack_s", fr("crack"), True), (p + "flash", fr("flash"), True),
+                   (p + "charge", fr("charge"), True), (p + "ember", lambda: ember(S), True), (p + "shard", lambda: shard(S), True),
+                   (p + "pillar", fr("pillar"), True), (p + "dust", fr("dust"), True)] + helheim.sprites_for(S))
     if S.kind == "gold":
         # 2026-11-15 한 바퀴 베기 (spin · spinm — JobFx.ring): 없으면 얇은 땅 고리로 바뀌어 예전 칼날 고리 (rfx_jring2 — 도는 초승달) 와 달랐음 (리포스트 · 블레이드 에코)
         return (tiled(p + "slash", fr("slash")) + tiled(p + "slashm", mirrored("slash")) + tiled(p + "xslash", fr("xslash"))
@@ -1921,11 +1936,11 @@ CUTL_KEYS = ("rage", "gale", "arcane", "blood", "shadow", "reap", "petal", "maw"
 # 원소 반응 (원소 · 서리 · 곰) — RuneMarks 의 머리 위 금 간 방패 (예전 rfx_jbreak)
 SHIELDBREAK_KEYS = ("blood", "shadow", "gale", "element", "frost", "bear")
 # 2026-11-17 솟는 가시 (beast.py spike — 곰 묶음의 돌창) 를 더 갖는 묶음: 얼음 가시 (예전 rpg:ice_spike — 서리 · 영혼 수확) · 심연 룬의 검은 가시 손 (rfx_thorn — 폭군)
-SPIKE_KEYS = ("frost", "soulreap", "tyrant", "abyss", "arcane")
+SPIKE_KEYS = ("frost", "soulreap", "tyrant", "abyss", "arcane", "hel")
 # 2026-11-17 뭉게 연기 (shadow.py smoke — 그 묶음의 연기 램프) 를 더 갖는 묶음: 보스의 숨결 (예전 rpg:breath — 이미르 서리 숨결) · 정령 룬의 부름 연기
 # (rfx_jsmoke2 흰빛 — 질풍 묶음, CI 43987516768 정령 초월 20: 질풍의 연기 램프는 짙은 녹색이라 옅은 박하빛 램프로 · 도트 색은 그림 자체의 색 — vfx_sprites PIXEL_LIBS) ·
 # 마력 룬 메테오의 불타는 연기 꼬리 · 버섯구름 (rfx_cloud 잿빛 — 원소 묶음의 흙빛 연기 램프 · 속빛은 불빛 FIRE_ACCENT, CI 43989923127 11)
-SMOKE_KEYS = ("frost", "gale", "element")
+SMOKE_KEYS = ("frost", "gale", "element", "hel")
 SMOKE_RAMPS = {"gale": ramp([(0.0, "#24423A"), (0.45, "#5A8A7C"), (0.8, "#9CC8BA"), (1.0, "#D4F0E6")])}
 # 2026-11-17 얼음 창 (arcane.py icelance — 얼음 빛 그대로) 을 더 갖는 묶음: 만년빙하 · 원소 얼음 룬의 날아가는 고드름 (예전 rfx_icicle)
 ICELANCE_KEYS = ("frost",)
@@ -1954,13 +1969,13 @@ DASH_KEYS = ("soul", "shadow")
 SHADE_KEYS = ("shadow",)
 # 2026-11-17 하늘 금 (crackv — 땅 금 crack_s 에서 그을린 자국을 뺀 빛나는 금): 세운 금 (RuneKit.skyPlate "crack") 을 칠하는 묶음 — 힘 초월 천붕 (분노) · 민첩 (질풍) ·
 # 마력 초월 메테오 (붉은 빛 = 원소) · 암살 초월 달 (그림자)
-CRACKV_KEYS = ("rage", "gale", "element", "shadow")
+CRACKV_KEYS = ("rage", "gale", "element", "shadow", "hel")
 FIRE_ACCENT = ramp([(0.0, "#2A1404"), (0.5, "#E08A1A"), (0.8, "#FFD060"), (1.0, "#FFF6D8")])
 
 
 def sprites():
     out = []
-    for key in ("steel", "blood", "gold", "shadow", "arcane", "soul", "illusion", "circus", "rage", "bear", "frost", "rune", "element", "holy", "petal", "hex", "ward", "maw", "thunder", "tyrant", "abyss", "reap", "soulreap", "exec", "lance", "gale", "dragon", "phoenix", "giant", "grove"):
+    for key in ("steel", "blood", "gold", "shadow", "arcane", "soul", "illusion", "circus", "rage", "bear", "frost", "rune", "element", "holy", "petal", "hex", "ward", "maw", "thunder", "tyrant", "abyss", "reap", "soulreap", "exec", "lance", "gale", "dragon", "phoenix", "giant", "grove", "hel"):
         S = STYLES[key]
         out += sets_for(S)
         if key in CUTL_KEYS:

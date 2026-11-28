@@ -16242,11 +16242,334 @@
   },
   {
    "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_xslash_00.png",
+   "height": 44,
+   "ascent": 20,
+   "chars": [
+    "󱼋󱼌󱼍󱼎󱼏󱼐󱼑󱼒"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_xslash_01.png",
+   "height": 44,
+   "ascent": 20,
+   "chars": [
+    "󱼓󱼔󱼕󱼖󱼗󱼘󱼙󱼚"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_xslash_10.png",
+   "height": 44,
+   "ascent": 20,
+   "chars": [
+    "󱼛󱼜󱼝󱼞󱼟󱼠󱼡󱼢"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_xslash_11.png",
+   "height": 44,
+   "ascent": 20,
+   "chars": [
+    "󱼣󱼤󱼥󱼦󱼧󱼨󱼩󱼪"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_boom_00.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󱼫󱼬󱼭󱼮󱼯󱼰󱼱",
+    "󱼲󱼳󱼴󱼵󱼶󱼷󱼸"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_boom_01.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󱼹󱼺󱼻󱼼󱼽󱼾󱼿",
+    "󱽀󱽁󱽂󱽃󱽄󱽅󱽆"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_boom_10.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󱽇󱽈󱽉󱽊󱽋󱽌󱽍",
+    "󱽎󱽏󱽐󱽑󱽒󱽓󱽔"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_boom_11.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󱽕󱽖󱽗󱽘󱽙󱽚󱽛",
+    "󱽜󱽝󱽞󱽟󱽠󱽡󱽢"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_shock_00.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󱽣󱽤󱽥󱽦󱽧󱽨󱽩󱽪"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_shock_01.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󱽫󱽬󱽭󱽮󱽯󱽰󱽱󱽲"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_shock_10.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󱽳󱽴󱽵󱽶󱽷󱽸󱽹󱽺"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_shock_11.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󱽻󱽼󱽽󱽾󱽿󱾀󱾁󱾂"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_ring_00.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󱾃󱾄󱾅󱾆"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_ring_01.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󱾇󱾈󱾉󱾊"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_ring_10.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󱾋󱾌󱾍󱾎"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_ring_11.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󱾏󱾐󱾑󱾒"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_boom_s.png",
+   "height": 56,
+   "ascent": 26,
+   "chars": [
+    "󱾓󱾔󱾕󱾖󱾗󱾘",
+    "󱾙󱾚󱾛󱾜󱾝󱾞"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_shock_s.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󱾟󱾠󱾡󱾢󱾣",
+    "󱾤󱾥󱾦󱾧󱾨"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_crack_s.png",
+   "height": 50,
+   "ascent": 23,
+   "chars": [
+    "󱾩󱾪󱾫󱾬󱾭"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_flash.png",
+   "height": 46,
+   "ascent": 21,
+   "chars": [
+    "󱾮󱾯󱾰󱾱󱾲󱾳󱾴󱾵"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_charge.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󱾶󱾷󱾸󱾹󱾺",
+    "󱾻󱾼󱾽󱾾󱾿"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_ember.png",
+   "height": 56,
+   "ascent": 26,
+   "chars": [
+    "󱿀󱿁󱿂󱿃"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_shard.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󱿄󱿅󱿆󱿇󱿈󱿉󱿊󱿋"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_pillar.png",
+   "height": 62,
+   "ascent": 29,
+   "chars": [
+    "󱿌󱿍󱿎󱿏󱿐",
+    "󱿑󱿒󱿓󱿔󱿕"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_dust.png",
+   "height": 24,
+   "ascent": 10,
+   "chars": [
+    "󱿖󱿗󱿘󱿙󱿚󱿛󱿜󱿝"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_eyed.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󱿞󱿟󱿠󱿡󱿢󱿣"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_eyel.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󱿤󱿥󱿦󱿧󱿨󱿩"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_soul.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󱿪󱿫󱿬󱿭󱿮󱿯"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_sigil_00.png",
+   "height": 63,
+   "ascent": 29,
+   "chars": [
+    "󱿰󱿱"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_sigil_01.png",
+   "height": 63,
+   "ascent": 29,
+   "chars": [
+    "󱿲󱿳"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_sigil_10.png",
+   "height": 63,
+   "ascent": 29,
+   "chars": [
+    "󱿴󱿵"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_sigil_11.png",
+   "height": 63,
+   "ascent": 29,
+   "chars": [
+    "󱿶󱿷"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_spike.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󱿸󱿹󱿺󱿻󱿼󱿽󱿾󱿿"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_smoke.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲀀󲀁󲀂󲀃󲀄󲀅󲀆󲀇"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_hel_crackv.png",
+   "height": 52,
+   "ascent": 24,
+   "chars": [
+    "󲀈󲀉󲀊󲀋󲀌"
+   ]
+  },
+  {
+   "type": "bitmap",
    "file": "rpg:font/vfx/el_icon_elem.png",
    "height": 64,
    "ascent": 30,
    "chars": [
-    "󱼋󱼌󱼍󱼎󱼏"
+    "󲀍󲀎󲀏󲀐󲀑"
    ]
   },
   {
@@ -16255,7 +16578,7 @@
    "height": 64,
    "ascent": 30,
    "chars": [
-    "󱼐󱼑󱼒󱼓󱼔󱼕󱼖󱼗"
+    "󲀒󲀓󲀔󲀕󲀖󲀗󲀘󲀙"
    ]
   },
   {
@@ -16264,35 +16587,35 @@
    "height": 64,
    "ascent": 30,
    "chars": [
-    "󱼘󱼙󱼚󱼛󱼜󱼝󱼞󱼟",
-    "󱼠󱼡󱼢󱼣󱼤󱼥󱼦󱼧",
-    "󱼨󱼩󱼪󱼫󱼬󱼭󱼮󱼯",
-    "󱼰󱼱󱼲󱼳󱼴󱼵󱼶󱼷",
-    "󱼸󱼹󱼺󱼻󱼼󱼽󱼾󱼿",
-    "󱽀󱽁󱽂󱽃󱽄󱽅󱽆󱽇",
-    "󱽈󱽉󱽊󱽋󱽌󱽍󱽎󱽏",
-    "󱽐󱽑󱽒󱽓󱽔󱽕󱽖󱽗",
-    "󱽘󱽙󱽚󱽛󱽜󱽝󱽞󱽟",
-    "󱽠󱽡󱽢󱽣󱽤󱽥󱽦󱽧",
-    "󱽨󱽩󱽪󱽫󱽬󱽭󱽮󱽯",
-    "󱽰󱽱󱽲󱽳󱽴󱽵󱽶󱽷",
-    "󱽸󱽹󱽺󱽻󱽼󱽽󱽾󱽿",
-    "󱾀󱾁󱾂󱾃󱾄󱾅󱾆󱾇",
-    "󱾈󱾉󱾊󱾋󱾌󱾍󱾎󱾏",
-    "󱾐󱾑󱾒󱾓󱾔󱾕󱾖󱾗",
-    "󱾘󱾙󱾚󱾛󱾜󱾝󱾞󱾟",
-    "󱾠󱾡󱾢󱾣󱾤󱾥󱾦󱾧",
-    "󱾨󱾩󱾪󱾫󱾬󱾭󱾮󱾯",
-    "󱾰󱾱󱾲󱾳󱾴󱾵󱾶󱾷",
-    "󱾸󱾹󱾺󱾻󱾼󱾽󱾾󱾿",
-    "󱿀󱿁󱿂󱿃󱿄󱿅󱿆󱿇",
-    "󱿈󱿉󱿊󱿋󱿌󱿍󱿎󱿏",
-    "󱿐󱿑󱿒󱿓󱿔󱿕󱿖󱿗",
-    "󱿘󱿙󱿚󱿛󱿜󱿝󱿞󱿟",
-    "󱿠󱿡󱿢󱿣󱿤󱿥󱿦󱿧",
-    "󱿨󱿩󱿪󱿫󱿬󱿭󱿮󱿯",
-    "󱿰󱿱󱿲󱿳󱿴󱿵󱿶󱿷",
-    "󱿸\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+    "󲀚󲀛󲀜󲀝󲀞󲀟󲀠󲀡",
+    "󲀢󲀣󲀤󲀥󲀦󲀧󲀨󲀩",
+    "󲀪󲀫󲀬󲀭󲀮󲀯󲀰󲀱",
+    "󲀲󲀳󲀴󲀵󲀶󲀷󲀸󲀹",
+    "󲀺󲀻󲀼󲀽󲀾󲀿󲁀󲁁",
+    "󲁂󲁃󲁄󲁅󲁆󲁇󲁈󲁉",
+    "󲁊󲁋󲁌󲁍󲁎󲁏󲁐󲁑",
+    "󲁒󲁓󲁔󲁕󲁖󲁗󲁘󲁙",
+    "󲁚󲁛󲁜󲁝󲁞󲁟󲁠󲁡",
+    "󲁢󲁣󲁤󲁥󲁦󲁧󲁨󲁩",
+    "󲁪󲁫󲁬󲁭󲁮󲁯󲁰󲁱",
+    "󲁲󲁳󲁴󲁵󲁶󲁷󲁸󲁹",
+    "󲁺󲁻󲁼󲁽󲁾󲁿󲂀󲂁",
+    "󲂂󲂃󲂄󲂅󲂆󲂇󲂈󲂉",
+    "󲂊󲂋󲂌󲂍󲂎󲂏󲂐󲂑",
+    "󲂒󲂓󲂔󲂕󲂖󲂗󲂘󲂙",
+    "󲂚󲂛󲂜󲂝󲂞󲂟󲂠󲂡",
+    "󲂢󲂣󲂤󲂥󲂦󲂧󲂨󲂩",
+    "󲂪󲂫󲂬󲂭󲂮󲂯󲂰󲂱",
+    "󲂲󲂳󲂴󲂵󲂶󲂷󲂸󲂹",
+    "󲂺󲂻󲂼󲂽󲂾󲂿󲃀󲃁",
+    "󲃂󲃃󲃄󲃅󲃆󲃇󲃈󲃉",
+    "󲃊󲃋󲃌󲃍󲃎󲃏󲃐󲃑",
+    "󲃒󲃓󲃔󲃕󲃖󲃗󲃘󲃙",
+    "󲃚󲃛󲃜󲃝󲃞󲃟󲃠󲃡",
+    "󲃢󲃣󲃤󲃥󲃦󲃧󲃨󲃩",
+    "󲃪󲃫󲃬󲃭󲃮󲃯󲃰󲃱",
+    "󲃲󲃳󲃴󲃵󲃶󲃷󲃸󲃹",
+    "󲃺󲃻󲃼󲃽󲃾󲃿\u0000\u0000"
    ]
   }
  ]

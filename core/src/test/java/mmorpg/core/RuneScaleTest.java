@@ -102,10 +102,11 @@ public final class RuneScaleTest {
         check(Rules.get().obj("RUNE_SET").obj("spread").obj("rampart.common").truthy("guard") && Runes.windupBonus(rune("rampart", "common")) == 0, "rampart guard");
         check("narrow".equals(Runes.areaKind(rune("lunaexec", "transcend"))), "lunaexec narrow (splash)");
         // 한정 룬끼리: 초당 예산 같음 (34 × scale ÷ 재사용 = 34 ÷ 36) — 얼음 여왕의 분노만 34 ÷ 32 (사용자 "신급 기술 … 살짝 더 좋게") · 유틸 값 × 36 ÷ 재사용
-        for (String fam : List.of("endless", "terra", "glacier")) {
+        // 2026-11-28 헬헤임의 문도 신급 (사용자 고른 세기 "신급 (얼음 여왕과 같게)" — 34 ÷ 32, 재사용 36초 · scale 1.125)
+        for (String fam : List.of("endless", "terra", "glacier", "helheim")) {
             Runes.Rune lr = rune(fam, "transcend");
             double perSec = 34 * Runes.budgetScale(lr) / lr.cd();
-            double wantSec = fam.equals("glacier") ? 34 / 32.0 : 34 / 36.0;
+            double wantSec = fam.equals("glacier") || fam.equals("helheim") ? 34 / 32.0 : 34 / 36.0;
             check(Math.abs(perSec - wantSec) < 1e-3, fam + " per-second budget " + perSec + " = " + wantSec);
             near(Runes.utilCdFactor(lr), 36 / lr.cd(), fam + " limited util cd factor");
         }
@@ -287,12 +288,12 @@ public final class RuneScaleTest {
         check(!capped.isEmpty(), "grade cap bites somewhere (노움 · 블레이드 헤일 …)");
         // 2026-11-28 다섯째: 그랜드 크로스 (초월 근접 — 상한 없이 112%) 가 한정 기준 94.4% 로
         check(capped.contains("grandcross.transcend"), "grand cross capped at the limited per-second (94.4%)");
-        check(runes == 160, "160 runes (옛 120 — 숨김 · 2026-11-17 새 룬 30 · 2026-11-28 근접 딜 5 · 지원 5) " + runes);
+        check(runes == 161, "161 runes (옛 120 — 숨김 · 2026-11-17 새 룬 30 · 2026-11-28 근접 딜 5 · 지원 5 · 한정 헬헤임의 문 1) " + runes);
         check(sets == 40, "40 set runes " + sets);
         pairs();
         supportStack();
         for (String g : Runes.GRADE_ORDER) check(Runes.familiesOf(g).size() == 8, g + ": 8 runes " + Runes.familiesOf(g));
-        check(ruled == 99, "99 runes under the rule " + ruled);
+        check(ruled == 100, "100 runes under the rule (2026-11-28 헬헤임의 문) " + ruled);
         check(leaps == 6, "6 leap runes " + leaps);
         check(singles == 10 && narrows == 35, "area kinds 10 single · 35 narrow: " + singles + " · " + narrows);
         Obj area = Rules.get().obj("RUNE_SPREAD").obj("area");
@@ -325,6 +326,11 @@ public final class RuneScaleTest {
         // 2026-11-17 한정 룬끼리 밸런스: 빙결 2초 값 × 36/32 (재사용 맞춤) · 예산 × 32/36 (scale — 초당 같게)
         // 예산은 34 그대로 (사용자 "얼음 여왕의 분노는 신급 기술 … 다른거보다 유틸이나 딜적으로 살짝 더 좋게" — 초당 예산이 다른 한정 룬보다 +12.5%)
         near(Runes.damageScale(glacier), (1 - 0.2 * 36 / 32.0) * 1.3 * 0.95, "glacier scale (얼음 원소 −5% · 유틸 재사용 맞춤)");
+        // 2026-11-28 헬헤임의 문: 끌어감 · 붙잡음 (10 + 10%, 재사용 36초라 맞춤 × 1) · 선딜 1.35초 · 장판 4초 넘게 → 상한 ×1.3 · 무속성 · 신급 예산 × 1.125
+        Runes.Rune helheim = rune("helheim", "transcend");
+        check(Runes.timeCapped(helheim) && "zoneLong".equals(Runes.spreadKind(helheim)) && Runes.windupTicks(helheim) == 27, "helheim capped · zone long · windup 27");
+        near(Runes.damageScale(helheim), 0.8 * 1.3 * 1.125, "helheim scale (유틸 20% · ×1.3 · 신급 1.125)");
+        near(Runes.damageScale(helheim) / (1 - Runes.utilCost(helheim)), 1.3 * 1.125, "helheim on bosses (× 1 ÷ (1 − 유틸)) = value");
         Runes.Rune blood = rune("strike", "hero");
         check(Runes.utils(blood).equals(List.of("lifesteal")), "blood blade lifesteal");
         near(Runes.damageScale(blood), 0.9 * 1.15, "blood blade: util · single, no time");

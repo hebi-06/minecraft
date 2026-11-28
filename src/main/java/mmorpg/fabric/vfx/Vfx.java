@@ -551,6 +551,11 @@ public final class Vfx {
             return new Quaternionf(rot);
         }
 
+        /** 2026-11-28 지금 크기 (서버가 아는 끝 모습 — 축마다 다르면 x 축): 같은 자리 · 크기로 다른 모델로 바꿀 때 (헬헤임의 문 — 솟은 손 → 움켜쥔 손) */
+        public double scale() {
+            return scale3 != null ? scale3.x : scale;
+        }
+
         /** 다음 모습: ticks 틱 동안 at · r · s 로 (0 이면 바로) */
         public Prop to(Vec3 at, Quaternionf r, double s, int ticks) {
             if (removed) return this;

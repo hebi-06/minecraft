@@ -40,6 +40,8 @@ import net.minecraft.world.phys.Vec3;
  * 적이 없으면 재사용 대기 없이 거절.
  * 0.24.0 만년빙하: 조준한 과녁 둘레 얼음 필드 — 거대한 얼음 3 × 8 + 빙하 붕괴 10 = 34 (6돌 3.5 × 12 + 13 = 55), 타격 = 얼음 8 (6돌 12) + 붕괴 1,
  * 빙결 (같은 적이 3번 꿰뚫리면 2초 기절 · ❄ · 풀리면 다시 쌓임 · 붕괴에 부서짐 · 필드 밖은 그대로).
+ * 2026-11-28 헬헤임의 문: 망자의 손 2.5 × 8 + 굘 강의 물결 14 = 34 (6돌 2.75 × 12 + 20 = 53), 타격 = 손 8 (6돌 12) + 물결 1, 끌어감 · 붙잡음 (구속 XI —
+ * 문 쪽으로) · 보스는 끌리지 않는 대신 × 1.25.
  * 사거리 · 범위가 넓어 시험마다 시험 환경을 따로 (mmorpg:lr_…) — 같은 묶음에서 함께 도는 다른 시험의 과녁을 맞히지 않게.
  */
 public final class RpgLimitedRuneTests {
@@ -183,6 +185,18 @@ public final class RpgLimitedRuneTests {
     private static double[] glacierOf(ServerPlayer sp) {
         try {
             Class<?> c = Class.forName("mmorpg.fabric.rune.RuneGlacier");
+            Method m = c.getDeclaredMethod("last", java.util.UUID.class);
+            m.setAccessible(true);
+            return (double[]) m.invoke(null, sp.getUUID());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** RuneHelheim 의 마지막 시전 {끌려간 적 수, 띄운 손 수, 문 x, 문 z, 문지방 앞 x, 문지방 앞 z, 쓴 틱} — 패키지 밖이라 리플렉션 */
+    private static double[] helheimOf(ServerPlayer sp) {
+        try {
+            Class<?> c = Class.forName("mmorpg.fabric.rune.RuneHelheim");
             Method m = c.getDeclaredMethod("last", java.util.UUID.class);
             m.setAccessible(true);
             return (double[]) m.invoke(null, sp.getUUID());
@@ -566,6 +580,121 @@ public final class RpgLimitedRuneTests {
         });
     }
 
+    /**
+     * 2026-11-28 헬헤임의 문 (0돌): 과녁 하나 (4.5칸 앞) 에 망자의 손 2.5 × 8 (27틱부터 10틱마다) + 굘 강의 물결 14 (112틱) = 34 × P, 타격 9
+     */
+    @GameTest(environment = "mmorpg:lr_helheim", maxTicks = 200)
+    public void helheimGate(GameTestHelper h) {
+        cast(h, "helheim", 0, EVEN, 2.5 * 8 + 14, 9, 140, false);
+    }
+
+    /** 헬헤임의 문 6돌: 망자의 손 2.75 × 12 + 굘 강의 물결 20 = 53 × P (마지막 물결 152틱 — 망자의 창은 피해 없음), 타격 13 */
+    @GameTest(environment = "mmorpg:lr_helheim6", maxTicks = 260)
+    public void helheimGateSixStars(GameTestHelper h) {
+        cast(h, "helheim", 6, EVEN, 2.75 * 12 + 20, 13, 190, false);
+    }
+
+    /**
+     * 헬헤임의 문 끌어감 · 붙잡음 (0돌): 조준한 과녁 (5칸 앞) 은 첫 손 (27틱) 에 묶이고 (구속 XI) 문 쪽 (뒤 — 남쪽 +z) 으로 끌려감, 다음 손까지 계속 묶임 · 더 끌려감 ·
+     * 시전 기록 끌려간 적 1 · 손이 떠 있음 (3D 물체). 범위 밖 (가운데에서 9칸) 과녁은 맞지도 끌리지도 않음. 문이 닫히는 물결 (112틱) 뒤 묶음이 풀림
+     */
+    @GameTest(environment = "mmorpg:lr_helheim_drag", maxTicks = 200)
+    public void helheimDragAndRoot(GameTestHelper h) {
+        floor(h, 16);
+        ServerPlayer sp = playerAt(h, 1.5, 1.5);
+        sp.setExperienceLevels(40);
+        RpgPlayers.checkLevelUp(sp);
+        String[] keys = {"str", "dex", "vit", "int"};
+        int[] st = {31, 31, 31, 32};
+        for (int i = 0; i < 4; i++) RpgPlayers.setStat(sp, keys[i], st[i]);
+        Husk z = dummy(h, 1.5, 2, 6.5);
+        Husk out = dummy(h, 1.5, 2, 15.5);
+        Runes.Rune r = Runes.parseRune("rpg:rune_helheim_transcend");
+        h.assertTrue(r != null && Runes.limited("helheim"), "helheim rune");
+        double[] z0 = {0};
+        int[] fx0 = {0};
+        h.runAfterDelay(2, () -> {
+            clearStrays(h, z, out);
+            sp.lookAt(EntityAnchorArgument.Anchor.EYES, z.getEyePosition());
+            z0[0] = z.getZ();
+            fx0[0] = mmorpg.fabric.vfx.Vfx.propsMade;
+            h.assertTrue(RuneCast.castRune(sp, r, false, 0), "helheim cast");
+        });
+        h.runAfterDelay(2 + 20, () -> {
+            h.assertTrue(TestDummies.dealt(z) == 0, "no damage before the hands (charge 26)");
+            h.assertTrue(mmorpg.fabric.vfx.Vfx.propsMade - fx0[0] >= 4, "gate · doors · portal props " + (mmorpg.fabric.vfx.Vfx.propsMade - fx0[0]));
+        });
+        h.runAfterDelay(2 + 34, () -> {
+            MobEffectInstance s = z.getEffect(MobEffects.SLOWNESS);
+            h.assertTrue(s != null && s.getAmplifier() >= 10, "first hand: rooted (slowness XI)");
+            h.assertTrue(TestDummies.dealt(z) > 0, "first hand hit");
+            double[] l = helheimOf(sp);
+            h.assertTrue(l != null && (int) l[0] == 1 && (int) l[1] >= 2, "dragged 1 · hands " + (l == null ? "none" : (int) l[0] + " · " + (int) l[1]));
+            h.assertTrue(l != null && l[3] > z0[0] + 2.5, "the gate stands behind the target (south) " + (l == null ? 0 : l[3]) + " vs " + z0[0]);
+            h.assertTrue(z.getZ() > z0[0] + 0.3, "dragged toward the gate " + z.getZ() + " vs " + z0[0]);
+        });
+        h.runAfterDelay(2 + 60, () -> {
+            MobEffectInstance s = z.getEffect(MobEffects.SLOWNESS);
+            h.assertTrue(s != null && s.getAmplifier() >= 10, "still held by the next hands");
+            double[] l = helheimOf(sp);
+            h.assertTrue(z.getZ() > z0[0] + 1.2 && l != null && Math.abs(z.getZ() - l[5]) < Math.abs(z0[0] - l[5]), "dragged further toward the sill " + z.getZ());
+            h.assertTrue(TestDummies.dealt(out) == 0 && Math.abs(out.getZ() - (h.absoluteVec(new Vec3(1.5, 2, 15.5)).z)) < 1e-6, "outside: untouched");
+        });
+        h.runAfterDelay(2 + 140, () -> {
+            h.assertFalse(z.hasEffect(MobEffects.SLOWNESS), "released after the gate closes");
+            h.assertTrue(TestDummies.dealt(out) == 0, "outside: no damage");
+            h.getLevel().getServer().getPlayerList().remove(sp);
+            h.succeed();
+        });
+    }
+
+    /**
+     * 헬헤임의 문 ↔ 보스 (보스는 끌려가지도 묶이지도 않음 — 대신 모든 타격 × 1 ÷ (1 − 유틸) = × 1.25): 보스에게 들어간 피해 = P × 34 × 1.25, 자리 그대로 · 묶임 없음 ·
+     * 시전 기록 끌려간 적 0 · 타격 9
+     */
+    @GameTest(environment = "mmorpg:lr_helheim_boss", maxTicks = 220)
+    public void helheimBoss(GameTestHelper h) {
+        floor(h, 16);
+        ServerPlayer sp = playerAt(h, 1.5, 1.5);
+        sp.setExperienceLevels(40);
+        RpgPlayers.checkLevelUp(sp);
+        String[] keys = {"str", "dex", "vit", "int"};
+        for (int i = 0; i < 4; i++) RpgPlayers.setStat(sp, keys[i], (int) EVEN[i]);
+        mmorpg.fabric.mob.BedrockMob b = mmorpg.fabric.mob.RpgEntities.type("rpg:boss_scarecrow_king").create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        Vec3 at = h.absoluteVec(new Vec3(1.5, 2, 7.5));
+        b.snapTo(at.x, at.y, at.z, 180F, 0F);
+        TestDummies.make(b);
+        h.getLevel().addFreshEntity(b);
+        h.assertTrue(mmorpg.fabric.boss.Bosses.isBossEntity(b), "scarecrow king is a boss entity");
+        Runes.Rune r = Runes.parseRune("rpg:rune_helheim_transcend");
+        h.assertTrue(r != null && Runes.limited("helheim"), "helheim rune");
+        double bm = Runes.bossUtilMult(r.def(), Runes.utilCost(r));
+        near(h, bm, 1.25, 1e-9, "boss × 1.25");
+        double[] P = {0};
+        h.runAfterDelay(2, () -> {
+            clearStrays(h, b);
+            sp.lookAt(EntityAnchorArgument.Anchor.EYES, b.getEyePosition());
+            P[0] = RuneCast.power(sp, "helheim") * RuneBreak.coef(0) * Runes.damageScale(r);
+            h.assertTrue(RuneCast.castRune(sp, r, false, 0), "helheim cast");
+        });
+        h.runAfterDelay(2 + 40, () -> {
+            MobEffectInstance s = b.getEffect(MobEffects.SLOWNESS);
+            h.assertTrue(s == null || s.getAmplifier() < 10, "the boss is not rooted");
+            near(h, TestDummies.dealt(b), P[0] * 2.5 * 2 * bm, 1e-2 * P[0], "two hands × 1.25 on the boss");
+        });
+        h.runAfterDelay(2 + 140, () -> {
+            near(h, TestDummies.dealt(b), P[0] * 34 * bm, 1e-2 * P[0], "boss dealt 34 × 1.25 × P (= value)");
+            near(h, b.getZ(), at.z, 1e-6, "the boss was not dragged");
+            double[] l = helheimOf(sp);
+            h.assertTrue(l != null && (int) l[0] == 0, "dragged 0: " + (l == null ? "none" : (int) l[0]));
+            double[] last = lastOf(sp, r.def().str("fn"));
+            h.assertTrue(last != null && (int) last[1] == 9, "hits 9: " + (last == null ? "none" : (int) last[1]));
+            b.discard();
+            h.getLevel().getServer().getPlayerList().remove(sp);
+            h.succeed();
+        });
+    }
+
     /** 네 스탯을 어떻게 찍어도 같은 위력 (합이 같으면) · 한 스탯만 찍은 사람의 자기 계열 룬과 같은 P */
     @GameTest(maxTicks = 20)
     public void totalStatPower(GameTestHelper h) {
@@ -576,7 +705,7 @@ public final class RpgLimitedRuneTests {
         String[] keys = {"str", "dex", "vit", "int"};
         for (double[] b : builds) {
             for (int i = 0; i < 4; i++) RpgPlayers.setStat(sp, keys[i], (int) b[i]);
-            for (String f : List.of("endless", "terra", "glacier")) {
+            for (String f : List.of("endless", "terra", "glacier", "helheim")) {
                 double P = RuneCast.power(sp, f);
                 h.assertTrue(Math.abs(P - 12 * (1 + 125 * 0.02)) < 1e-6, f + " P " + P + " for " + java.util.Arrays.toString(b));
             }

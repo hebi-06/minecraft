@@ -59,23 +59,24 @@ public final class LimitedRunesTest {
     public static void main(String[] argv) {
         check(Rules.hasMore(), "overlay present");
         List<String> lim = Runes.LIMITED_ORDER;
-        check(lim.equals(List.of("endless", "terra", "yggdrasil", "abyss", "glacier")), "limited order " + lim);
+        check(lim.equals(List.of("endless", "terra", "yggdrasil", "abyss", "glacier", "helheim")), "limited order " + lim); // 2026-11-28 헬헤임의 문
         for (String gone : List.of("arcana", "dipper", "skyeye")) {
             check(Runes.parseRune(Runes.runeId(gone, "transcend")) == null && !Runes.ALL_FAMILIES.contains(gone), gone + " removed (2026-11-11)");
         }
         check(Runes.FAMILY_ORDER.size() == 40, "draw families 40 (2026-11-17 새 룬 — 옛 계열 스물셋 숨김 · 2026-11-28 근접 딜 · 지원 다섯씩) " + Runes.FAMILY_ORDER.size());
         for (String f : lim) check(!Runes.FAMILY_ORDER.contains(f), f + " not in the draw families");
-        check(Runes.ALL_FAMILIES.size() == 68 && Runes.ALL_FAMILIES.subList(63, 68).equals(lim), "all families (2026-11-28 근접 딜 · 지원 다섯씩 더함) " + Runes.ALL_FAMILIES);
-        check(Runes.ACTIVE_FAMILIES.size() == 45 && Runes.ACTIVE_FAMILIES.subList(40, 45).equals(lim), "active families " + Runes.ACTIVE_FAMILIES);
+        check(Runes.ALL_FAMILIES.size() == 69 && Runes.ALL_FAMILIES.subList(63, 69).equals(lim), "all families (2026-11-28 근접 딜 · 지원 다섯씩 · 헬헤임 더함) " + Runes.ALL_FAMILIES);
+        check(Runes.ACTIVE_FAMILIES.size() == 46 && Runes.ACTIVE_FAMILIES.subList(40, 46).equals(lim), "active families " + Runes.ACTIVE_FAMILIES);
         check(!Runes.limited("int") && Runes.limited("endless"), "limited()");
 
         // 초월 하나씩 · 이름 · 함수 · 배율 합 34 · 재사용 대기 (36초, 2026-11-11 만년빙하 32초 — 룬의 cd)
-        String[] fams = {"endless", "terra", "glacier"};
-        String[] fns = {"endlessSlash", "earthSplitter", "glacierField"};
+        String[] fams = {"endless", "terra", "glacier", "helheim"};
+        String[] fns = {"endlessSlash", "earthSplitter", "glacierField", "helheimGate"};
         // 2026-11-17 도감 메모: 만년빙하 → 얼음 여왕의 분노 · 대지 가르기 재사용 36 → 40초 (예산 × 40/36 — scale) · 무간참역 모든 틱 같은 피해 · 재사용 40초 (× 40/36)
-        String[] names = {"무간참역", "대지 가르기", "얼음 여왕의 분노"};
-        String[] famNames = {"무간", "대지", "빙하"};
-        double[] cds = {40, 40, 32};
+        // 2026-11-28 헬헤임의 문 (신급 — 재사용 36초 · 한 번의 예산 × 36/32)
+        String[] names = {"무간참역", "대지 가르기", "얼음 여왕의 분노", "헬헤임의 문"};
+        String[] famNames = {"무간", "대지", "빙하", "헬헤임"};
+        double[] cds = {40, 40, 32, 36};
         for (int i = 0; i < fams.length; i++) {
             for (String g : Runes.GRADE_ORDER) {
                 Runes.Rune r = Runes.parseRune(Runes.runeId(fams[i], g));
@@ -177,10 +178,10 @@ public final class LimitedRunesTest {
         check(top > 100 && lostTop > 0 && lostTop < top, "transcend " + top + " lost " + lostTop);
 
         // 돌파 3 · 6돌 (배율 합: 0돌 34 · 3돌 42 · 6돌 53 — 2026-11-18 사용자 "53으로": 초월 돌파 선 32 · 39 · 50 과 같은 기울기)
-        double[][] totals = {{34, 42, 53}, {3 * 6 + 16, 3 * 7 + 21, 3.25 * 8 + 27}, {3 * 8 + 10, 3 * 10 + 12, 40.0 / 12 * 12 + 13}};
+        double[][] totals = {{34, 42, 53}, {3 * 6 + 16, 3 * 7 + 21, 3.25 * 8 + 27}, {3 * 8 + 10, 3 * 10 + 12, 40.0 / 12 * 12 + 13}, {2.5 * 8 + 14, 2.5 * 10 + 17, 2.75 * 12 + 20}};
         // 처음 설계 (다른 초월과 같은 줄) — 사용자 요청 '5% ~ 12% 더 쎄게': 0 · 3 · 6돌 모두 이 값의 1.05 ~ 1.12 배
         // (0.17.0 무간참역 · 0.18.0 대지 가르기는 처음부터 이 줄로 — 다른 초월의 기준 32 · 39 · 50 보다 5 ~ 12% 위)
-        double[][] first = {{32, 39, 50}, {32, 39, 50}, {32, 39, 50}};
+        double[][] first = {{32, 39, 50}, {32, 39, 50}, {32, 39, 50}, {32, 39, 50}};
         for (int i = 0; i < fams.length; i++) {
             Runes.Rune r = Runes.parseRune(Runes.runeId(fams[i], "transcend"));
             check(RuneBreak.tiered(r), fams[i] + " tiered");
@@ -217,6 +218,39 @@ public final class LimitedRunesTest {
             }
             check(RuneBreak.changeTexts(gla, 3).contains("빙결 2 → 2.5초") && RuneBreak.changeTexts(gla, 6).contains("얼음 필드 7 → 8칸"), "glacier change texts "
                     + RuneBreak.changeTexts(gla, 6));
+        }
+
+        // 2026-11-28 헬헤임의 문 (사용자 "한정룬으로 헬의 힘을 쓰는 룬" — 고른 것: 헬헤임의 문 · 헬의 일부만 · 신급): 망자의 손 2.5 × 8 + 굘 강의 물결 14 (→ 2.5 × 10 + 17 →
+        // 2.75 × 12 + 20), 범위 7 → 8 → 9칸 · 사거리 20, 유틸 끌어감 · 붙잡음 (20%), 보스는 끌려가지 않는 대신 모든 타격 × 1.25, 6돌 망자의 창 (피해 없음)
+        Runes.Rune hel = Runes.parseRune("rpg:rune_helheim_transcend");
+        check(hel != null, "helheim rune");
+        if (hel != null) {
+            double[][] at = {{7, 10, 2.5, 8, 14}, {8, 10, 2.5, 10, 17}, {9, 10, 2.75, 12, 20}};
+            for (int i = 0; i < 3; i++) {
+                Obj d = RuneBreak.def(hel, i * 3);
+                near(d.num("radius"), at[i][0], "helheim radius " + i * 3);
+                near(d.num("gap"), at[i][1], "helheim gap " + i * 3);
+                near(d.num("mult"), at[i][2], "helheim hands " + i * 3);
+                near(d.num("hits"), at[i][3], "helheim hits " + i * 3);
+                near(d.num("crush"), at[i][4], "helheim crush " + i * 3);
+                near(d.num("range"), 20, "helheim range " + i * 3);
+            }
+            check(Runes.utils(hel).equals(List.of("pull", "root")), "helheim utils " + Runes.utils(hel));
+            near(Runes.utilCdFactor(hel), 1, "helheim util cd factor (36 ÷ 36)");
+            near(Runes.utilCost(hel), 0.2, "helheim util 20%");
+            near(Runes.budgetScale(hel), 1.125, "helheim scale 36 ÷ 32");
+            near(34 * Runes.budgetScale(hel) / hel.cd(), 34 / 32.0, "helheim per-second budget = queen of ice (신급)");
+            check(Runes.element(hel) == null, "helheim no element");
+            near(Runes.damageScale(hel), 0.8 * 1.3 * 1.125, "helheim scale (1 − 20%) × 1.3 × 1.125");
+            near(Runes.bossUtilMult(hel.def(), Runes.utilCost(hel)), 1.25, "helheim boss × 1.25");
+            near(Runes.bossUtilMult(gla.def(), 0.225), 1, "boss util only helheim");
+            String lore = plain(Runes.runeLore(hel, false));
+            check(lore.contains("(2.5×8 + 14)") && lore.contains("재사용 36초") && lore.contains("헬헤임의 문이 솟아 열림") && lore.contains("망자의 손이 적을 붙잡아 문 앞으로 끌어감")
+                    && lore.contains("굘 강의 얼음 물결") && lore.contains("보스는 끌려가지 않는 대신 피해 +25%"), "helheim lore: " + lore);
+            check(RuneBreak.changeTexts(hel, 3).contains("망자의 손 8 → 10번") && RuneBreak.changeTexts(hel, 6).contains("굘 강의 물결 위력 ×17 → ×20"),
+                    "helheim change texts " + RuneBreak.changeTexts(hel, 6));
+            RuneBreak.Extra fin = RuneBreak.extra("helheimGate");
+            check(fin != null && fin.text().startsWith("망자의 창"), "helheim 6 finale: the spear of the dead");
         }
 
         // 0.19.0 세계수의 가호 (한정 버프 룬 — 사용자 요청 "가하는 피해 증가 버프 · 받는 피해 감소")

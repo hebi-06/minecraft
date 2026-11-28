@@ -611,6 +611,39 @@ fpl(m, 31.0, K.FP_GROUND)
 fpl(m, 37.0, FP_LOW)
 use(m, "glacierField")
 
+# 2026-11-28 헬헤임의 문 (효과: 0 하늘에 헬의 두 눈이 뜸 · 2 ~ 18 조준한 곳 뒤에 문이 솟음 · 18 ~ 26 문이 열림 · 27 부터 10틱마다 망자의 손 — 사용자
+# "한정룬으로 헬의 힘을 쓰는 룬"): 무기를 하늘로 쳐들어 헬의 시선을 부르고 (왼주먹은 가슴에) → 두 팔을 활짝 벌리며 젖혀 문을 솟게 함 → 내디디며 왼손바닥을 앞으로
+# 힘껏 밀어 문을 엶 (무기는 오른 허리) → 망자의 손이 솟는 틱 (27) 에 왼손을 움켜쥐며 허리로 당김 → 다시 뻗었다가 (32) 한 번 더 당김 (37) → 일어섬
+m = off_bare(Motion("helheim_gate", 44, "헬헤임의 문 — 무기를 하늘로 쳐들어 헬의 시선을 부르고, 두 팔을 활짝 벌려 문을 솟게 한 뒤 왼손바닥으로 문을 밀어 열고, "
+                    "주먹을 쥐어 망자의 손을 끌어당김", fade=(0.03, 0.08)))
+keyp(m, 0.0, P(W_READY, body=[4, 8, 0]))
+keyp(m, 5.0, P(W_SKY, la=L(K.A_CHEST), body=[-14, -2, 0], head=[-26, 0]), "out")
+HEL_SPREAD = P(body=[-18, 0, 0], head=[-20, 0], ra=arm([0.85, 0.5, 0.15], 8, [0.6, 0.8, 0.0]), la=L(K.A_SPREAD_UP), **K.LEGS_WIDE)
+keyp(m, 12.0, HEL_SPREAD, "inout")
+keyp(m, 15.5, P(HEL_SPREAD, body=[-20, 0, 1], head=[-22, 0], rk=16, lk=16))
+HEL_PUSH = P(body=[8, 10, 0], head=[0, 0], ra=arm([0.45, -0.45, 0.7], 40, [0.3, 0.5, 0.8]), la=L(K.A_PALM), rl=[26, 0, 4], ll=[-38, 0, -2], rk=16, lk=38,
+             root=[-0.12, 0.3])
+keyp(m, 19.0, P(HEL_PUSH, body=[2, 6, 0], la=L(arm([-0.1, 0.2, 0.95], 30, [0, 1, 0.1])), root=[-0.06, 0.12]))
+keyp(m, 23.5, HEL_PUSH, "out")
+HEL_PULL = P(body=[12, 16, 0], head=[4, 0], ra=arm([0.45, -0.5, 0.65], 50), la=L(K.A_PULL), rl=[18, 0, 4], ll=[-20, 0, -4], rk=20, lk=22, root=[-0.16, 0.05])
+keyp(m, 27.0, HEL_PULL, "in")
+keyp(m, 32.0, P(HEL_PUSH, body=[6, 8, 0], root=[-0.1, 0.2]), "inout")
+keyp(m, 37.0, HEL_PULL, "in")
+keyp(m, 42.0, P(W_READY, body=[6, 6, 0]))
+fpw(m, 5.0, FPW_SKY, "out")
+fpw(m, 15.5, FPW_SKY, dp=(0.05, 0.05, 0.1))
+fpw(m, 19.0, FPW_LOW)
+fpw(m, 42.0, FPW_LOW)
+fpl(m, 0.0, FP_LOW)
+fpl(m, 5.0, K.FP_PALM_UP, "out")
+fpl(m, 12.0, K.FP_SPREAD_UP, "inout")
+fpl(m, 23.5, FP_PALM, "out")
+fpl(m, 27.0, K.FP_CHAMBER, "in")
+fpl(m, 32.0, nudge(FP_PALM, (0, 0, 0.08)), "inout")
+fpl(m, 37.0, K.FP_CHAMBER, "in")
+fpl(m, 42.0, FP_LOW)
+use(m, "helheimGate")
+
 
 # ------------------------------------------------------------ 신성 · 체력 · 신체 (2026-11-13 묶음 D — 3D 날개 · 빛의 육각 판 · 핏빛 결정 · 투신의 화신 · 바위)
 

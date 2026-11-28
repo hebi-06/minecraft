@@ -1,0 +1,43 @@
+{
+ "credit": "tools/vfx_blocky.py — 헬헤임의 문 안 (2026-11-28 HD — 검보랏빛 안개 소용돌이 · 저편 얼음빛 · 금빛 걀라르 다리 · 굘 강 · 혼)",
+ "textures": {
+  "0": "rpg:item/vfx/hel_portal",
+  "particle": "rpg:item/vfx/hel_portal"
+ },
+ "elements": [
+  {
+   "name": "portal",
+   "from": [
+    -2.0,
+    -15.0,
+    7.95
+   ],
+   "to": [
+    18.0,
+    22.0,
+    8.05
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0625,
+      0.0625,
+      7.5625,
+      13.9375
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      7.6875,
+      0.0625,
+      15.1875,
+      13.9375
+     ],
+     "texture": "#0"
+    }
+   },
+   "light_emission": 15
+  }
+ ]
+}
