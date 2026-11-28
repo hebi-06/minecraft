@@ -289,20 +289,24 @@ public final class JobTraits18 {
         ServerLevel level = sp.level();
         Vec3 f = Kit.facingOf(sp);
         Vec3 r = V.rightOf(f);
-        Vec3 pivot = V.up(sp.position(), 1.25);
         double sgn = rightToLeft ? 1 : -1;
         double a0 = -75 * sgn;
         double a1 = 75 * sgn;
         int n = 4;
-        Vfx.Fx fx = RuneProps.fx(level, pivot, n + 9);
-        Vfx.Prop p = axe(fx, pivot, GRIP, sweepPose(f, r, a0, rightToLeft), scale * 0.85);
-        for (int i = 1; i <= n; i++) {
-            double t = i / (double) n;
-            double a = a0 + (a1 - a0) * t;
-            fx.on(i, () -> p.to(V.up(sp.position(), 1.25), sweepPose(f, r, a, rightToLeft), scale, 1));
+        // 2026-11-28 CI 46149108920 1인칭: 가슴 높이 손잡이의 자루가 화면 아래를 덮음 → 주인의 1인칭에는 무릎 높이 · 조금 앞 (도끼머리가 앞을 지나는 것만 보임)
+        for (int v = 0; v < 2; v++) {
+            boolean fp = v == 1;
+            java.util.function.Supplier<Vec3> pv = fp ? () -> V.add(V.up(sp.position(), 0.5), f, 0.5) : () -> V.up(sp.position(), 1.25);
+            Vfx.Fx fx = Vfx.at(level, pv.get(), n + 9, fp ? PhantomFx.only1p(sp) : PhantomFx.hide1p(sp));
+            Vfx.Prop p = axe(fx, pv.get(), GRIP, sweepPose(f, r, a0, rightToLeft), scale * 0.85);
+            for (int i = 1; i <= n; i++) {
+                double t = i / (double) n;
+                double a = a0 + (a1 - a0) * t;
+                fx.on(i, () -> p.to(pv.get(), sweepPose(f, r, a, rightToLeft), scale, 1));
+            }
+            fx.on(n + 2, () -> p.size(scale * 0.1, 5));
+            fx.on(n + 7, p::remove);
         }
-        fx.on(n + 2, () -> p.size(scale * 0.1, 5));
-        fx.on(n + 7, p::remove);
         // 휩쓴 자리: 도끼머리가 지나는 높이의 가로 초승달 (앞을 봄) · 붉은 불씨
         double reach = REACH * scale + 0.4;
         RuneKit.later(2, () -> {

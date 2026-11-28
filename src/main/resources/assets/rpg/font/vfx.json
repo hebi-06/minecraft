@@ -15215,8 +15215,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_slashm_00.png",
-   "height": 42,
-   "ascent": 19,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱮅󱮆󱮇󱮈󱮉",
     "󱮊󱮋󱮌󱮍󱮎"
@@ -15225,8 +15225,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_slashm_01.png",
-   "height": 42,
-   "ascent": 19,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱮏󱮐󱮑󱮒󱮓",
     "󱮔󱮕󱮖󱮗󱮘"
@@ -15235,8 +15235,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_slashm_10.png",
-   "height": 42,
-   "ascent": 19,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱮙󱮚󱮛󱮜󱮝",
     "󱮞󱮟󱮠󱮡󱮢"
@@ -15245,8 +15245,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_slashm_11.png",
-   "height": 38,
-   "ascent": 17,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱮣󱮤󱮥󱮦󱮧",
     "󱮨󱮩󱮪󱮫󱮬"
@@ -15255,8 +15255,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_xslash_00.png",
-   "height": 44,
-   "ascent": 20,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱮭󱮮󱮯󱮰󱮱󱮲󱮳󱮴"
    ]
@@ -15264,8 +15264,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_xslash_01.png",
-   "height": 44,
-   "ascent": 20,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱮵󱮶󱮷󱮸󱮹󱮺󱮻󱮼"
    ]
@@ -15273,8 +15273,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_xslash_10.png",
-   "height": 44,
-   "ascent": 20,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱮽󱮾󱮿󱯀󱯁󱯂󱯃󱯄"
    ]
@@ -15282,8 +15282,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_xslash_11.png",
-   "height": 44,
-   "ascent": 20,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱯅󱯆󱯇󱯈󱯉󱯊󱯋󱯌"
    ]
@@ -15291,8 +15291,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_boom_00.png",
-   "height": 52,
-   "ascent": 24,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱯍󱯎󱯏󱯐󱯑󱯒󱯓",
     "󱯔󱯕󱯖󱯗󱯘󱯙󱯚"
@@ -15301,8 +15301,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_boom_01.png",
-   "height": 52,
-   "ascent": 24,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱯛󱯜󱯝󱯞󱯟󱯠󱯡",
     "󱯢󱯣󱯤󱯥󱯦󱯧󱯨"
@@ -15311,8 +15311,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_boom_10.png",
-   "height": 52,
-   "ascent": 24,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱯩󱯪󱯫󱯬󱯭󱯮󱯯",
     "󱯰󱯱󱯲󱯳󱯴󱯵󱯶"
@@ -15321,8 +15321,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_boom_11.png",
-   "height": 52,
-   "ascent": 24,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱯷󱯸󱯹󱯺󱯻󱯼󱯽",
     "󱯾󱯿󱰀󱰁󱰂󱰃󱰄"
@@ -15331,8 +15331,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_shock_00.png",
-   "height": 64,
-   "ascent": 30,
+   "height": 60,
+   "ascent": 28,
    "chars": [
     "󱰅󱰆󱰇󱰈󱰉󱰊󱰋󱰌"
    ]
@@ -15340,8 +15340,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_shock_01.png",
-   "height": 64,
-   "ascent": 30,
+   "height": 60,
+   "ascent": 28,
    "chars": [
     "󱰍󱰎󱰏󱰐󱰑󱰒󱰓󱰔"
    ]
@@ -15349,8 +15349,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_shock_10.png",
-   "height": 64,
-   "ascent": 30,
+   "height": 60,
+   "ascent": 28,
    "chars": [
     "󱰕󱰖󱰗󱰘󱰙󱰚󱰛󱰜"
    ]
@@ -15358,8 +15358,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_shock_11.png",
-   "height": 64,
-   "ascent": 30,
+   "height": 60,
+   "ascent": 28,
    "chars": [
     "󱰝󱰞󱰟󱰠󱰡󱰢󱰣󱰤"
    ]
@@ -15432,8 +15432,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_flash.png",
-   "height": 64,
-   "ascent": 30,
+   "height": 46,
+   "ascent": 21,
    "chars": [
     "󱱐󱱑󱱒󱱓󱱔󱱕󱱖󱱗"
    ]
@@ -15488,8 +15488,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_spin_00.png",
-   "height": 62,
-   "ascent": 29,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱲀󱲁󱲂󱲃󱲄󱲅󱲆󱲇"
    ]
@@ -15497,8 +15497,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_spin_01.png",
-   "height": 62,
-   "ascent": 29,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱲈󱲉󱲊󱲋󱲌󱲍󱲎󱲏"
    ]
@@ -15506,8 +15506,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_spin_10.png",
-   "height": 60,
-   "ascent": 28,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱲐󱲑󱲒󱲓󱲔󱲕󱲖󱲗"
    ]
@@ -15515,8 +15515,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_spin_11.png",
-   "height": 60,
-   "ascent": 28,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱲘󱲙󱲚󱲛󱲜󱲝󱲞󱲟"
    ]
@@ -15524,8 +15524,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_spinm_00.png",
-   "height": 62,
-   "ascent": 29,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱲠󱲡󱲢󱲣󱲤󱲥󱲦󱲧"
    ]
@@ -15533,8 +15533,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_spinm_01.png",
-   "height": 62,
-   "ascent": 29,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱲨󱲩󱲪󱲫󱲬󱲭󱲮󱲯"
    ]
@@ -15542,8 +15542,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_spinm_10.png",
-   "height": 60,
-   "ascent": 28,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱲰󱲱󱲲󱲳󱲴󱲵󱲶󱲷"
    ]
@@ -15551,8 +15551,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_giant_spinm_11.png",
-   "height": 60,
-   "ascent": 28,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱲸󱲹󱲺󱲻󱲼󱲽󱲾󱲿"
    ]
@@ -15785,8 +15785,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_grove_xslash_00.png",
-   "height": 44,
-   "ascent": 20,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱶆󱶇󱶈󱶉󱶊󱶋󱶌󱶍"
    ]
@@ -15794,8 +15794,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_grove_xslash_01.png",
-   "height": 44,
-   "ascent": 20,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱶎󱶏󱶐󱶑󱶒󱶓󱶔󱶕"
    ]
@@ -15803,8 +15803,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_grove_xslash_10.png",
-   "height": 44,
-   "ascent": 20,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱶖󱶗󱶘󱶙󱶚󱶛󱶜󱶝"
    ]
@@ -15812,8 +15812,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_grove_xslash_11.png",
-   "height": 44,
-   "ascent": 20,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱶞󱶟󱶠󱶡󱶢󱶣󱶤󱶥"
    ]
@@ -15981,8 +15981,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_grove_ember.png",
-   "height": 64,
-   "ascent": 30,
+   "height": 56,
+   "ascent": 26,
    "chars": [
     "󱸻󱸼󱸽󱸾"
    ]
@@ -16009,8 +16009,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_grove_dust.png",
-   "height": 64,
-   "ascent": 30,
+   "height": 24,
+   "ascent": 10,
    "chars": [
     "󱹑󱹒󱹓󱹔󱹕󱹖󱹗󱹘"
    ]
@@ -16171,8 +16171,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_grove_tendril.png",
-   "height": 54,
-   "ascent": 25,
+   "height": 60,
+   "ascent": 28,
    "chars": [
     "󱻙󱻚󱻛󱻜"
    ]

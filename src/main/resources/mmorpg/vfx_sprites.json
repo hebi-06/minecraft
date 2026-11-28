@@ -15383,8 +15383,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.03125,
-    -0.171875
+    0.056424,
+    -0.0
    ]
   },
   "el_giant_slashm_01": {
@@ -15393,8 +15393,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.046875,
-    -0.171875
+    -0.015625,
+    -0.0
    ]
   },
   "el_giant_slashm_10": {
@@ -15403,8 +15403,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.1875,
-    0.171875
+    -0.202877,
+    -0.0
    ]
   },
   "el_giant_slashm_11": {
@@ -15413,8 +15413,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.265625,
-    0.203125
+    0.266245,
+    -0.0
    ]
   },
   "el_giant_xslash_00": {
@@ -15423,8 +15423,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.15625,
-    -0.15625
+    0.154593,
+    -0.0
    ]
   },
   "el_giant_xslash_01": {
@@ -15433,8 +15433,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.15625,
-    -0.15625
+    -0.164062,
+    -0.0
    ]
   },
   "el_giant_xslash_10": {
@@ -15443,8 +15443,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.15625,
-    0.15625
+    0.154593,
+    -0.0
    ]
   },
   "el_giant_xslash_11": {
@@ -15453,8 +15453,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.15625,
-    0.15625
+    -0.164062,
+    -0.0
    ]
   },
   "el_giant_boom_00": {
@@ -15463,8 +15463,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.09375,
-    -0.09375
+    0.088068,
+    -0.0
    ]
   },
   "el_giant_boom_01": {
@@ -15474,7 +15474,7 @@
    "colored": true,
    "crop": [
     -0.09375,
-    -0.09375
+    -0.0
    ]
   },
   "el_giant_boom_10": {
@@ -15483,8 +15483,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.09375,
-    0.09375
+    0.088068,
+    -0.0
    ]
   },
   "el_giant_boom_11": {
@@ -15494,32 +15494,48 @@
    "colored": true,
    "crop": [
     -0.09375,
-    0.09375
+    -0.0
    ]
   },
   "el_giant_shock_00": {
    "chars": "󱰅󱰆󱰇󱰈󱰉󱰊󱰋󱰌",
    "frames": 8,
    "aspect": 1.0,
-   "colored": true
+   "colored": true,
+   "crop": [
+    0.035156,
+    -0.03125
+   ]
   },
   "el_giant_shock_01": {
    "chars": "󱰍󱰎󱰏󱰐󱰑󱰒󱰓󱰔",
    "frames": 8,
    "aspect": 1.0,
-   "colored": true
+   "colored": true,
+   "crop": [
+    -0.03125,
+    -0.03125
+   ]
   },
   "el_giant_shock_10": {
    "chars": "󱰕󱰖󱰗󱰘󱰙󱰚󱰛󱰜",
    "frames": 8,
    "aspect": 1.0,
-   "colored": true
+   "colored": true,
+   "crop": [
+    0.035156,
+    0.03125
+   ]
   },
   "el_giant_shock_11": {
    "chars": "󱰝󱰞󱰟󱰠󱰡󱰢󱰣󱰤",
    "frames": 8,
    "aspect": 1.0,
-   "colored": true
+   "colored": true,
+   "crop": [
+    -0.03125,
+    0.03125
+   ]
   },
   "el_giant_ring_00": {
    "chars": "󱰥󱰦󱰧󱰨",
@@ -15567,7 +15583,7 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.00059,
+    -0.002604,
     -0.0
    ]
   },
@@ -15593,39 +15609,27 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.048054,
-    -0.0
+    0.039062,
+    -0.046875
    ]
   },
   "el_giant_charge": {
    "chars": "󱱘󱱙󱱚󱱛󱱜󱱝󱱞󱱟󱱠󱱡",
    "frames": 10,
    "aspect": 1.0,
-   "colored": true,
-   "crop": [
-    -0.007812,
-    -0.0
-   ]
+   "colored": true
   },
   "el_giant_ember": {
    "chars": "󱱢󱱣󱱤󱱥",
    "frames": 4,
    "aspect": 1.0,
-   "colored": true,
-   "crop": [
-    -0.005896,
-    -0.0
-   ]
+   "colored": true
   },
   "el_giant_shard": {
    "chars": "󱱦󱱧󱱨󱱩󱱪󱱫󱱬󱱭",
    "frames": 8,
    "aspect": 1.0,
-   "colored": true,
-   "crop": [
-    -0.007812,
-    -0.0
-   ]
+   "colored": true
   },
   "el_giant_pillar": {
    "chars": "󱱮󱱯󱱰󱱱󱱲󱱳󱱴󱱵󱱶󱱷",
@@ -15643,7 +15647,7 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.000737,
+    -0.001665,
     -0.0
    ]
   },
@@ -15653,8 +15657,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.015625,
-    -0.015625
+    0.05187,
+    -0.0
    ]
   },
   "el_giant_spin_01": {
@@ -15663,8 +15667,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.046875,
-    -0.015625
+    -0.070312,
+    -0.0
    ]
   },
   "el_giant_spin_10": {
@@ -15673,8 +15677,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.03125,
-    0.03125
+    0.069032,
+    -0.0
    ]
   },
   "el_giant_spin_11": {
@@ -15683,8 +15687,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.046875,
-    0.03125
+    -0.070312,
+    -0.0
    ]
   },
   "el_giant_spinm_00": {
@@ -15693,8 +15697,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.046875,
-    -0.015625
+    0.070998,
+    -0.0
    ]
   },
   "el_giant_spinm_01": {
@@ -15703,8 +15707,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.015625,
-    -0.015625
+    -0.054688,
+    -0.0
    ]
   },
   "el_giant_spinm_10": {
@@ -15713,8 +15717,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.046875,
-    0.03125
+    0.070998,
+    -0.0
    ]
   },
   "el_giant_spinm_11": {
@@ -15723,8 +15727,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.03125,
-    0.03125
+    -0.070312,
+    -0.0
    ]
   },
   "el_giant_cut": {
@@ -15745,7 +15749,7 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.007812,
+    -0.00024,
     -0.0
    ]
   },
@@ -15753,25 +15757,41 @@
    "chars": "󱳒󱳓󱳔󱳕󱳖󱳗󱳘󱳙",
    "frames": 8,
    "aspect": 1.0,
-   "colored": true
+   "colored": true,
+   "crop": [
+    0.02966,
+    -0.0
+   ]
   },
   "el_giant_halo_01": {
    "chars": "󱳚󱳛󱳜󱳝󱳞󱳟󱳠󱳡",
    "frames": 8,
    "aspect": 1.0,
-   "colored": true
+   "colored": true,
+   "crop": [
+    -0.023438,
+    -0.0
+   ]
   },
   "el_giant_halo_10": {
    "chars": "󱳢󱳣󱳤󱳥󱳦󱳧󱳨󱳩",
    "frames": 8,
    "aspect": 1.0,
-   "colored": true
+   "colored": true,
+   "crop": [
+    0.02966,
+    -0.0
+   ]
   },
   "el_giant_halo_11": {
    "chars": "󱳪󱳫󱳬󱳭󱳮󱳯󱳰󱳱",
    "frames": 8,
    "aspect": 1.0,
-   "colored": true
+   "colored": true,
+   "crop": [
+    -0.023438,
+    -0.0
+   ]
   },
   "el_giant_twister": {
    "chars": "󱳲󱳳󱳴󱳵󱳶󱳷󱳸󱳹",
@@ -15811,14 +15831,14 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.012972,
+    0.007086,
     -0.0
    ]
   },
   "el_giant_aura": {
    "chars": "󱴘󱴙󱴚󱴛󱴜󱴝󱴞󱴟",
    "frames": 8,
-   "aspect": 0.4906,
+   "aspect": 0.4923,
    "colored": true
   },
   "el_giant_dash": {
@@ -15933,8 +15953,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.15625,
-    -0.15625
+    0.147859,
+    -0.0
    ]
   },
   "el_grove_xslash_01": {
@@ -15943,8 +15963,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.15625,
-    -0.15625
+    -0.148438,
+    -0.0
    ]
   },
   "el_grove_xslash_10": {
@@ -15953,8 +15973,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.15625,
-    0.15625
+    0.147859,
+    -0.0
    ]
   },
   "el_grove_xslash_11": {
@@ -15963,8 +15983,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.15625,
-    0.15625
+    -0.148438,
+    -0.0
    ]
   },
   "el_grove_boom_00": {
@@ -16061,7 +16081,7 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.016215,
+    0.001875,
     -0.0
    ]
   },
@@ -16077,7 +16097,7 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.011645,
+    0.007528,
     -0.0
    ]
   },
@@ -16087,7 +16107,7 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.048054,
+    0.031789,
     -0.0
    ]
   },
@@ -16097,7 +16117,7 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    -0.007812,
+    -0.015625,
     -0.0
    ]
   },
@@ -16105,11 +16125,7 @@
    "chars": "󱸻󱸼󱸽󱸾",
    "frames": 4,
    "aspect": 1.0,
-   "colored": true,
-   "crop": [
-    -0.005896,
-    -0.0
-   ]
+   "colored": true
   },
   "el_grove_shard": {
    "chars": "󱸿󱹀󱹁󱹂󱹃󱹄󱹅󱹆",
@@ -16137,8 +16153,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.001179,
-    -0.0
+    0.0,
+    -0.166667
    ]
   },
   "el_grove_spin_00": {
@@ -16252,10 +16268,10 @@
   "el_grove_aegis": {
    "chars": "󱺳󱺴󱺵󱺶󱺷󱺸",
    "frames": 6,
-   "aspect": 0.7925,
+   "aspect": 0.8049,
    "colored": true,
    "crop": [
-    -0.00457,
+    -0.00686,
     -0.0
    ]
   },
@@ -16286,22 +16302,18 @@
   "el_grove_tendril": {
    "chars": "󱻙󱻚󱻛󱻜",
    "frames": 4,
-   "aspect": 5.3438,
+   "aspect": 5.3125,
    "colored": true,
    "crop": [
     0.0,
-    0.078125
+    0.03125
    ]
   },
   "el_grove_petal": {
    "chars": "󱻝󱻞󱻟󱻠",
    "frames": 4,
    "aspect": 1.0,
-   "colored": true,
-   "crop": [
-    -0.002653,
-    -0.0
-   ]
+   "colored": true
   },
   "el_grove_blossom": {
    "chars": "󱻡󱻢󱻣󱻤",

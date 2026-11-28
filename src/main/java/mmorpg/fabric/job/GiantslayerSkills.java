@@ -8,7 +8,6 @@ import java.util.UUID;
 import mmorpg.core.Jobs;
 import mmorpg.fabric.RpgCombat;
 import mmorpg.fabric.rune.RuneKit;
-import mmorpg.fabric.rune.RuneProps;
 import mmorpg.fabric.rune.Ult;
 import mmorpg.fabric.skill.Guards;
 import mmorpg.fabric.skill.Kit;
@@ -62,10 +61,24 @@ final class GiantslayerSkills {
      * 커진 도끼를 들어 내려침: 손잡이 자리 grip (틱마다 다시 읽음 — 뛰는 몸을 따라감) 를 축으로 a0 (뒤 위) → a1 (앞 땅) 을 up 틱 들어 올리며 자라고 (작게 → scale)
      * down 틱 내려침 (내려칠수록 빨라짐) → hold 틱 박혀 있다 오그라들며 사라짐. 도끼머리가 닿는 자리를 돌려줌 (마지막 grip 기준 — 부른 쪽은 그 틱에 다시 셈)
      */
-    static Vfx.Prop chop(ServerLevel level, java.util.function.Supplier<Vec3> grip, Vec3 f, double a0, double a1, int up, int down, int hold, double scale) {
+    static void chop(ServerPlayer sp, java.util.function.Supplier<Vec3> grip, java.util.function.Supplier<Vec3> grip1p, Vec3 f, double a0, double a0fp, double a1,
+            int up, int down, int hold, double scale) {
+        // 2026-11-28 CI 46149108920 1인칭 영상: 어깨 위 손잡이에서 자란 자루가 눈앞을 지나 화면을 갈색 띠로 덮었음 → 둘레 사람 · 3인칭은 그대로 (주인이 1인칭이면 숨김),
+        // 주인의 1인칭에는 손잡이를 눈앞 아래로 옮긴 도끼 (곧게 선 데서 내려침 — 자루가 눈 위를 지나지 않음)
+        int life = Math.max(1, up + down) + hold + 8;
+        chopIn(Vfx.at(sp.level(), grip.get(), life, PhantomFx.hide1p(sp)), grip, f, a0, a1, up, down, hold, scale);
+        chopIn(Vfx.at(sp.level(), grip1p.get(), life, PhantomFx.only1p(sp)), grip1p, f, a0fp, a1, up, down, hold, scale);
+    }
+
+    /** 1인칭 도끼 손잡이: 발 위 h · 앞 ahead · 오른쪽 side (몸을 따라감) */
+    static java.util.function.Supplier<Vec3> grip1p(ServerPlayer sp, Vec3 f, double ahead, double h, double side) {
+        Vec3 r = V.rightOf(f);
+        return () -> V.add(V.up(V.add(sp.position(), f, ahead), h), r, side);
+    }
+
+    private static Vfx.Prop chopIn(Vfx.Fx fx, java.util.function.Supplier<Vec3> grip, Vec3 f, double a0, double a1, int up, int down, int hold, double scale) {
         int n = Math.max(1, up + down);
         Vec3 g0 = grip.get();
-        Vfx.Fx fx = RuneProps.fx(level, g0, n + hold + 8);
         Vfx.Prop p = JobTraits18.axe(fx, g0, JobTraits18.GRIP, chopPose(f, a0 - 30), scale * 0.35);
         for (int i = 1; i <= n; i++) {
             int ii = i;
@@ -149,7 +162,7 @@ final class GiantslayerSkills {
         // 손잡이: 오른 어깨 위 (1인칭에서 자루가 화면 가운데를 가르지 않게 조금 오른쪽) — 몸을 따라감
         Vec3 r0 = V.rightOf(f0);
         java.util.function.Supplier<Vec3> grip = () -> V.add(V.up(V.add(sp.position(), f0, 0.4), 1.9), r0, 0.35);
-        chop(level0, grip, f0, -45, 112, Math.max(1, windup - 3), 3, 6, scale);
+        chop(sp, grip, grip1p(sp, f0, 2.0, 0.95, 0.55), f0, -45, 5, 112, Math.max(1, windup - 3), 3, 6, scale);
         JobFx.charge(sp, j, new Vec3(0.35, 2.3, -0.35), windup - 1, 0.55 + 0.1 * big);
         PhantomFx.embers(level0, PhantomFx.lib(j), V.up(grip.get(), 0.6), 4 + (int) (2 * big), 0.8, 0.2, 10);
         SkillFx.play(level0, "mob.ravager.roar", sp.position(), 1.5, 0.35);
@@ -209,7 +222,7 @@ final class GiantslayerSkills {
         Vec3 r0 = V.rightOf(face);
         java.util.function.Supplier<Vec3> grip = () -> V.add(V.up(V.add(sp.position(), face, 0.3), 1.9), r0, 0.3);
         // 뛰는 동안 머리 위로 든 도끼가 자람 (머리 뒤 −35° 로 버팀) → 마지막 3틱 내려침
-        chop(level0, grip, face, -35, 118, Math.max(1, leapT - 3), 3, 5, scale);
+        chop(sp, grip, grip1p(sp, face, 2.0, 1.0, 0.55), face, -35, 5, 118, Math.max(1, leapT - 3), 3, 5, scale);
         JobFx.dirt(level0, c0, j, 8, 3, EarthFx.DUST);
         JobFx.ring(level0, V.up(c0, 0.06), 1.4, j, false, 0.35, Opt.empty());
         SkillFx.play(level0, "mace.smash_air", c0, 0.7, 0.8);
@@ -261,23 +274,29 @@ final class GiantslayerSkills {
         // 감음: 몸 왼쪽 뒤 낮게 도끼가 자라며 붉게 달아오름 (머리는 바깥 · 자루는 몸쪽 — 가로로 누움)
         Vec3 r0 = V.rightOf(f0);
         double startDeg = arc / 2;
-        Vfx.Fx fx = RuneProps.fx(level0, sp.position(), windup + 16);
-        Vfx.Prop p = JobTraits18.axe(fx, V.up(sp.position(), 1.1), JobTraits18.GRIP, sweepPose(f0, r0, startDeg + 25), scale * 0.3);
-        for (int i = 1; i <= windup; i++) {
-            double t = i / (double) windup;
-            double a = startDeg + 25 - 25 * t;
-            double s = scale * (0.3 + 0.7 * t * (2 - t));
-            fx.on(i, () -> p.to(V.up(sp.position(), 1.1), sweepPose(f0, r0, a), s, 1));
-        }
-        // 휩쓸기: 5틱에 arc° (오른쪽으로 — 앞을 지남)
+        // 2026-11-28 CI 46149108920 1인칭 영상: 가슴 높이 손잡이의 자루가 화면 아래를 크게 덮었음 → 주인의 1인칭에는 손잡이를 무릎 높이 · 조금 앞으로 (자루는 화면 밖 아래 ·
+        // 도끼머리가 앞을 지나는 것이 보임), 둘레 사람 · 3인칭은 그대로
         int n = 5;
-        for (int i = 1; i <= n; i++) {
-            double t = i / (double) n;
-            double a = startDeg - arc * t;
-            fx.on(windup + i, () -> p.to(V.up(sp.position(), 1.1), sweepPose(f0, r0, a), scale, 1));
+        for (int v = 0; v < 2; v++) {
+            boolean fp = v == 1;
+            java.util.function.Supplier<Vec3> pv = fp ? () -> V.add(V.up(sp.position(), 0.5), f0, 0.5) : () -> V.up(sp.position(), 1.1);
+            Vfx.Fx fx = Vfx.at(level0, sp.position(), windup + 16, fp ? PhantomFx.only1p(sp) : PhantomFx.hide1p(sp));
+            Vfx.Prop p = JobTraits18.axe(fx, pv.get(), JobTraits18.GRIP, sweepPose(f0, r0, startDeg + 25), scale * 0.3);
+            for (int i = 1; i <= windup; i++) {
+                double t = i / (double) windup;
+                double a = startDeg + 25 - 25 * t;
+                double s = scale * (0.3 + 0.7 * t * (2 - t));
+                fx.on(i, () -> p.to(pv.get(), sweepPose(f0, r0, a), s, 1));
+            }
+            // 휩쓸기: 5틱에 arc° (오른쪽으로 — 앞을 지남)
+            for (int i = 1; i <= n; i++) {
+                double t = i / (double) n;
+                double a = startDeg - arc * t;
+                fx.on(windup + i, () -> p.to(pv.get(), sweepPose(f0, r0, a), scale, 1));
+            }
+            fx.on(windup + n + 3, () -> p.size(scale * 0.08, 6));
+            fx.on(windup + n + 9, p::remove);
         }
-        fx.on(windup + n + 3, () -> p.size(scale * 0.08, 6));
-        fx.on(windup + n + 9, p::remove);
         JobFx.charge(sp, j, new Vec3(-1.2, 1.0, -0.6), windup - 1, 0.6 + 0.1 * big);
         for (int q = 2; q < windup; q += 4) {
             RuneKit.later(q, () -> {
@@ -362,13 +381,23 @@ final class GiantslayerSkills {
         // 도끼가 머리 위로 솟아 단숨에 3배로 (붉은 룬이 타오름) → 손으로 거둬짐
         double scale = AXE * (1 + JobTraits18.trait(j, "size", 0.2) * (j.trait() == null ? 10 : j.trait().max()));
         Vec3 f = Kit.facingOf(sp);
-        Vfx.Fx fx = RuneProps.fx(level, c, 30);
+        Vfx.Fx fx = Vfx.at(level, c, 30, PhantomFx.hide1p(sp));
         Quaternionf upright = JobAxe3d.pose(V.UP, f);
         Vfx.Prop p = JobTraits18.axe(fx, V.up(RuneKit.handOf(sp).hand(), 0.3), JobTraits18.GRIP, upright, AXE * 0.6);
         fx.on(1, () -> p.to(V.up(sp.position(), 2.2), upright, scale, 5));
         fx.on(8, () -> p.to(V.up(sp.position(), 2.4), JobAxe3d.turn(upright, V.UP, 30), scale * 1.04, 6));
         fx.on(18, () -> p.to(V.up(RuneKit.handOf(sp).hand(), 0.3), JobAxe3d.turn(upright, V.UP, 60), AXE, 5));
         fx.on(23, p::remove);
+        // 1인칭 (머리 위는 화면 밖): 눈앞 오른쪽에서 앞으로 50° 기운 채 솟아 자람 — 도끼머리가 화면 위쪽에 보임 → 손으로 거둬짐
+        Vfx.Fx fx1 = Vfx.at(level, c, 30, PhantomFx.only1p(sp));
+        Vec3 tilt = V.unit(V.add(V.scale(V.UP, 0.64), f, 0.77));
+        Quaternionf lean = JobAxe3d.pose(tilt, V.add(V.scale(V.UP, 0.77), f, -0.64));
+        java.util.function.Supplier<Vec3> g1 = grip1p(sp, f, 1.8, 0.7, 0.75);
+        Vfx.Prop p1 = JobTraits18.axe(fx1, g1.get(), JobTraits18.GRIP, lean, AXE * 0.6);
+        fx1.on(1, () -> p1.to(g1.get(), lean, scale * 0.8, 5));
+        fx1.on(8, () -> p1.to(g1.get(), lean, scale * 0.84, 6));
+        fx1.on(18, () -> p1.to(V.up(RuneKit.handOf(sp).hand(), 0.3), lean, AXE * 0.6, 5));
+        fx1.on(23, p1::remove);
         RuneKit.later(5, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             Vec3 top = V.up(sp.position(), 2.2 + JobTraits18.REACH * scale);
@@ -414,25 +443,33 @@ final class GiantslayerSkills {
         java.util.function.Supplier<Vec3> grip = () -> V.add(V.up(sp.position(), 2.0), r0, 0.2);
         int grow = Math.max(4, windup - 6);
         int n = windup + (splitAt - windup) + 8;
-        Vfx.Fx fx = RuneProps.fx(level0, grip.get(), n + 10);
-        Vfx.Prop p = JobTraits18.axe(fx, grip.get(), JobTraits18.GRIP, chopPose(f0, 0), AXE);
-        for (int i = 1; i <= grow; i++) {
-            double t = i / (double) grow;
-            double s = AXE + (scale - AXE) * t * (2 - t);
-            double wob = Math.sin(i * 1.7) * 2.0 * t;
-            fx.on(i, () -> p.to(grip.get(), chopPose(f0, wob), s, 1));
+        // 2026-11-28 CI 46149108920 1인칭 영상: 머리 위 손잡이의 도끼는 1인칭에서 통째로 안 보였음 (눈을 품은 상자 — 거둬짐) → 주인의 1인칭에는 손잡이를 눈앞 3칸 ·
+        // 오른쪽으로 (솟는 자루가 앞에 서고 내려찍을 때 도끼머리가 하늘에서 화면 안으로 떨어짐), 둘레 사람 · 3인칭은 그대로
+        java.util.function.Supplier<Vec3> grip1 = grip1p(sp, f0, 3.2, 0.3, 0.9);
+        for (int v = 0; v < 2; v++) {
+            boolean fp = v == 1;
+            java.util.function.Supplier<Vec3> gr = fp ? grip1 : grip;
+            Vfx.Fx fx = Vfx.at(level0, gr.get(), n + 10, fp ? PhantomFx.only1p(sp) : PhantomFx.hide1p(sp));
+            Vfx.Prop p = JobTraits18.axe(fx, gr.get(), JobTraits18.GRIP, chopPose(f0, 0), AXE);
+            for (int i = 1; i <= grow; i++) {
+                double t = i / (double) grow;
+                double s = AXE + (scale - AXE) * t * (2 - t);
+                double wob = Math.sin(i * 1.7) * 2.0 * t;
+                fx.on(i, () -> p.to(gr.get(), chopPose(f0, wob), s, 1));
+            }
+            for (int i = grow + 1; i <= windup - 4; i++) {
+                double wob = Math.sin(i * 2.3) * 3.0;
+                fx.on(i, () -> p.to(gr.get(), chopPose(f0, (fp ? 4 : -8) + wob), scale, 1));
+            }
+            for (int i = windup - 3; i <= windup; i++) {
+                double t = (i - (windup - 4)) / 4.0;
+                double a0 = fp ? -6 : -25;
+                double a = a0 + (100 - a0) * t * t;
+                fx.on(i, () -> p.to(gr.get(), chopPose(f0, a), scale, 1));
+            }
+            fx.on(splitAt + 2, () -> p.size(scale * 0.05, 8));
+            fx.on(splitAt + 10, p::remove);
         }
-        for (int i = grow + 1; i <= windup - 4; i++) {
-            double wob = Math.sin(i * 2.3) * 3.0;
-            fx.on(i, () -> p.to(grip.get(), chopPose(f0, -8 + wob), scale, 1));
-        }
-        for (int i = windup - 3; i <= windup; i++) {
-            double t = (i - (windup - 4)) / 4.0;
-            double a = -25 + (100 + 25) * t * t;
-            fx.on(i, () -> p.to(grip.get(), chopPose(f0, a), scale, 1));
-        }
-        fx.on(splitAt + 2, () -> p.size(scale * 0.05, 8));
-        fx.on(splitAt + 10, p::remove);
         // 자라는 동안: 도끼 둘레로 붉은 불씨가 감겨 오름 · 도끼 끝 (하늘) 에 붉은 빛 · 발밑 룬 고리
         for (int q = 2; q < windup - 4; q += 3) {
             int qq = q;
@@ -461,7 +498,7 @@ final class GiantslayerSkills {
             JobFx.slash(sp, j, 2.6, 0.1, 3.4, 95.0, 0.26);
             for (double s = 2.0; s <= len; s += 3.0) impact(sp, j, EarthFx.ground(lv, V.add(g, f0, s)), Math.min(3.2, width * 0.6), big + 0.6);
             Ult.flash(lv, head, RUNE, Opt.empty(), sp);
-            SkillFx.shock(lv, V.up(head, 0.1), RUNE, width * 2.4, 0.5);
+            SkillFx.shock(lv, V.up(head, 0.1), RUNE, width * 1.5, 0.5);
             JobFx15.halo(lv, V.up(head, 0.08), width * 1.2, 0.5, Opt.of("alpha", 1.0), RUNE, STEEL);
             SkillFx.play(lv, "entity.generic.explode", head, 0.6, 1.0);
             SkillFx.play(lv, "item.mace.smash_ground_heavy", head, 0.6, 1.0);
@@ -481,12 +518,15 @@ final class GiantslayerSkills {
             if (!RuneKit.sameLife(sp, life)) return;
             ServerLevel lv = sp.level();
             Vec3 g = EarthFx.ground(lv, sp.position());
-            for (double s = 1.5; s <= len; s += 1.7) {
-                double side = ((int) (s * 10) % 2 == 0 ? 1 : -1) * width * 0.3;
+            // 2026-11-28 CI 46149108920 영상: 돌창 · 바위가 먼 영상 카메라에서 작은 돌로만 보였음 → 갈라진 줄 양옆으로 큰 돌창 (가까운 쪽부터 차례로) · 큰 바위
+            int q = 0;
+            for (double s = 1.5; s <= len; s += 1.4, q++) {
+                double side = (q % 2 == 0 ? 1 : -1) * width * (0.22 + 0.08 * (q % 3));
                 Vec3 at = EarthFx.ground(lv, V.add(V.add(g, f0, s), V.rightOf(f0), side));
-                EarthFx.spike3d(lv, at, 0.6 + 0.12 * big, 0.15, 0.6, RUNE);
+                double size = (1.0 + 0.18 * big) * (0.8 + 0.4 * Math.sin(s * 1.3) * Math.sin(s * 1.3));
+                RuneKit.later((int) (s / 3.0), () -> EarthFx.spike3d(lv, at, size, 0.12, 0.9, RUNE));
             }
-            EarthFx.boulders(lv, V.add(g, f0, len * 0.5), f0, 8 + (int) (2 * big), 0.5, len * 0.5, 0.5, 0.9, 1.6, RUNE);
+            EarthFx.boulders(lv, V.add(g, f0, len * 0.5), f0, 10 + (int) (2 * big), 0.5, len * 0.5, 0.8, 1.4, 1.8, RUNE);
             for (double s = 3.0; s <= len; s += 4.0) PhantomFx.embers(lv, PhantomFx.lib(j), V.up(EarthFx.ground(lv, V.add(g, f0, s)), 0.6), 8, 1.8, 0.3, 14);
             Ult.flash(lv, V.add(g, f0, len * 0.5), RUNE, Opt.empty(), sp);
             SkillFx.play(lv, "entity.generic.explode", V.add(g, f0, len * 0.5), 0.5, 1.0);
