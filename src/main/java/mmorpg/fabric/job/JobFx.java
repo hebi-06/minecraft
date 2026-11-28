@@ -205,11 +205,15 @@ final class JobFx {
         PhantomFx.Moon moon = L != null ? slashMoon(sp, down, size, tilt, 0, 0) : null;
         WyrdKit.slash(sp, PhantomFx.lib(j), at, look, tilt, size, moon); // 2026-11-16 위르드식 바닐라 파티클 겹 (3인칭 · 다른 사람은 반달을 따라)
         if (L != null) {
-            // 2026-11-15 원소 공용 묶음 (사용자 "원소 공용 + 직업 대표"): 1인칭 (주인) = 카메라를 보는 눈앞 칼빛 초승달 (+ 조금 크고 7° 기운 옅은 잔상 — 예전과 같음).
-            // 예전처럼 몸과 같이 움직임 (vel = 몸의 빠르기 — 돌진 중 베기가 뒤에 남지 않게)
+            // 2026-11-28 전방 참격 (직업 도감 표시 — 트리니티 엣지 · 블레이드 아포칼립스 · 라이트닝 드로우 · 리포스트 · 블레이드 에코 · 블러드 클레이브 "1인칭 참격이 앞을
+            // 안보고 있음", 늘 지킬 규칙 "참격은 따로 말이 없으면 칼빛이 앞을 봄 (1인칭 포함)"): 1인칭 (주인) = 카메라를 보는 눈앞 초승달 대신 룬 전방 참격과 같은 틀
+            // (PhantomFx.fpFront — 가로 = 눈 아래 앞으로 불룩한 누운 반달 · 세로 · 대각선 = 화면 가운데를 지나는 곧은 칼빛) + 조금 크고 옅은 잔상 겹. 몸과 같이 앞으로
+            // (돌진 중 베기가 뒤에 남지 않게 — 몸 빠르기의 앞쪽 몫)
             Vec3 vel = RuneKit.bodyVel(sp);
-            PhantomFx.follow(PhantomFx.eyeSlash(sp, L, at, size * 1.8, tilt), vel, 11);
-            PhantomFx.follow(PhantomFx.eyeSlash(sp, L, V.add(at, look, 0.15), size * 1.8 * 1.14, tilt + 7, 0.42), vel, 11); // 예전 1인칭 잔상 겹 (조금 크고 7° 기움)
+            Vec3 h = Kit.facingOf(sp);
+            double fwd = Math.max(0, V.dot(vel, h));
+            PhantomFx.fpFront(sp.level(), L, sp, at, h, tilt, size * 0.85, fwd, life, 1.0);
+            PhantomFx.fpFront(sp.level(), L, sp, V.add(at, h, 0.15), h, tilt, size * 0.85 * 1.14, fwd, life * 0.9, 0.42); // 1인칭 잔상 겹 (조금 크게 · 옅게)
             // 2026-11-16 3인칭 · 다른 사람 = 앞을 보는 반달 (사용자 "검사 왜 자꾸 앞을 안보고 위나 아래를 보고 있냐니깐? 반달 모양으로" — 보는 쪽에 선 판은 영상 카메라에서
             // 아래로 불룩 ∪ (그물 침대) · 위로 불룩 ∩ 으로만 보였음): 몸 앞을 감싸는 휘두른 면의 반달 (불룩한 날 = 앞) + 조금 크고 기운 옅은 잔상
             PhantomFx.moonCard(sp.level(), L, moon, PhantomFx.hide1p(sp), 0.95, life, vel);
@@ -238,8 +242,9 @@ final class JobFx {
     static PhantomFx.Moon slashMoon(ServerPlayer sp, double down, double size, double tilt, double lift, double roll) {
         Vec3 h = Kit.facingOf(sp);
         Vec3 C = V.add(V.up(sp.position(), sp.getEyeHeight() - 0.37 - 0.25 * down), h, 0.3);
-        Vec3 eye = PhantomFx.viewEye(sp, sp.level(), C);
-        return PhantomFx.moon(C, h, tilt, size * 0.85, eye, PhantomFx.MOON_LIFT + lift, roll).above(sp.getY());
+        // 2026-11-28 전방 참격: 보는 눈 쪽으로 돌리지 않음 (휘두름 면 그대로 · 앞 날만 FRONT_LIFT — 직업 도감 표시 "3인칭 참격이 다 세로로 나감" · "가로로 안휩쓸고
+        // 세로 참격이 나가는중": 눈 쪽으로 최대 65° 돌린 가로 반달이 옆 영상 카메라에서 세운 "(" 로 보였음 — 룬 전방 참격과 같음)
+        return PhantomFx.moon(C, h, tilt, size * 0.85, null, PhantomFx.FRONT_LIFT + lift, roll).above(sp.getY());
     }
 
     /**
@@ -293,8 +298,8 @@ final class JobFx {
             else {
                 // 2026-11-16 앞을 보는 반달 (사용자 "앞을 안보고 위나 아래를 보고" — 보는 쪽에 선 판은 ∪ · ∩ 로만 보였음): 그림 가운데 = at (예전 판 자리) · 칼빛 너비 w →
                 // 반지름 w / 2 · 가장 낮은 날이 땅 위
-                Vec3 eye = PhantomFx.viewEye(ownerOf(level, view), level, at);
-                PhantomFx.Moon m = PhantomFx.moon(at, dir, tilt, w / 2, eye, PhantomFx.MOON_LIFT, 0).centered(at);
+                // 2026-11-28 전방 참격: 보는 눈 쪽으로 돌리지 않음 (slashMoon 과 같음)
+                PhantomFx.Moon m = PhantomFx.moon(at, dir, tilt, w / 2, null, PhantomFx.FRONT_LIFT, 0).centered(at);
                 m = m.above(RuneKit.groundAt(level, at, -1e9));
                 PhantomFx.moonCard(level, L, m, PhantomFx.who(view), view.num("alpha", 0.95), life, vel);
             }
@@ -335,13 +340,16 @@ final class JobFx {
         if (L != null) {
             // 2026-11-15 원소 공용 묶음: 날아가는 칼빛 초승달 — 1인칭 (주인) 은 카메라를 봄 (눈앞 베기와 같은 기울기 뜻: 검기 기울기 = 베기 + 180), 3인칭 · 다른 사람은
             // 앞을 보고 선 판이 날아감 (사용자 "참격이 앞을 바라봐야 하는데 위를 보는데?")
-            PhantomFx.wave(level, L, at, d, speed, o.num("size", 1) * 0.9, o.num("spin", 0) + 180, life, PhantomFx.only1p(sp), o.num("alpha", 1));
             WyrdKit.trail(level, L, at, V.add(at, d, speed * life), (int) Math.round(life * 20), o.num("size", 1), PhantomFx.hide1p(sp)); // 2026-11-16 바닐라 꼬리
             // 3인칭 · 다른 사람: 날아가는 반달 (2026-11-16 — 불룩한 날 = 날아가는 쪽 · 눈앞 베기 반달과 같은 방향 뜻) — 예전 크기 size × CARD × 1.1 (판 모델 가로 2칸)
             double w = o.num("size", 1) * CARD * 1.1 * 2 * PhantomFx.SLASH_FILL;
-            if (Math.abs(d.y) > 0.7) PhantomFx.cardSwing(level, L, sp, at, d, speed, w, o.num("spin", 0), life, PhantomFx.hide1p(sp), o.num("alpha", 1));
-            else {
-                PhantomFx.Moon m = PhantomFx.moon(at, d, o.num("spin", 0), w / 2, PhantomFx.viewEye(sp, level, at), PhantomFx.MOON_LIFT, 0).centered(at);
+            if (Math.abs(d.y) > 0.7) {
+                PhantomFx.wave(level, L, at, d, speed, o.num("size", 1) * 0.9, o.num("spin", 0) + 180, life, PhantomFx.only1p(sp), o.num("alpha", 1));
+                PhantomFx.cardSwing(level, L, sp, at, d, speed, w, o.num("spin", 0), life, PhantomFx.hide1p(sp), o.num("alpha", 1));
+            } else {
+                // 2026-11-28 전방 참격: 1인칭은 fpFront (카메라를 보는 초승달 대신) · 3인칭 반달은 보는 눈 쪽으로 돌리지 않음
+                PhantomFx.fpFront(level, L, sp, at, d, o.num("spin", 0), w / 2, speed, life, o.num("alpha", 1));
+                PhantomFx.Moon m = PhantomFx.moon(at, d, o.num("spin", 0), w / 2, null, PhantomFx.FRONT_LIFT, 0).centered(at);
                 PhantomFx.moonFly(level, L, m.above(sp.getY()), d, speed, life, PhantomFx.hide1p(sp), o.num("alpha", 1));
             }
             return;
@@ -1464,6 +1472,13 @@ final class JobFx {
             // 따로 정한 모양 — 블러드 나이트 궁극기의 위로 불룩한 땅 검기 "참격이 위를 보게") 도 예전 그대로
             boolean steep = Math.abs(d.y) > 0.7 || o.truthy("camFace");
             if (speed > 0) WyrdKit.trail(level, L, at, V.add(at, d, speed * life), (int) Math.round(life * 20), size, sp != null ? PhantomFx.hide1p(sp) : PhantomFx.who(o));
+            if (sp != null && !steep && o.truthy("front")) {
+                // 2026-11-28 전방 참격 (slashWave — 칼질에 붙는 검기): 3인칭 반달은 보는 눈 쪽으로 돌리지 않음 · 1인칭은 fpFront (0.8칸 앞 · 0.6배 — 예전과 같은 자리)
+                PhantomFx.Moon m = PhantomFx.moon(at, d, tilt + 180, size * PhantomFx.SLASH_R, null, PhantomFx.FRONT_LIFT, 0).centered(at);
+                PhantomFx.moonFly(level, L, m.above(RuneKit.groundAt(level, at, -1e9)), d, speed, life, PhantomFx.hide1p(sp), a);
+                PhantomFx.fpFront(level, L, sp, V.add(at, d, 0.8), d, tilt + 180, size * 0.6 * PhantomFx.SLASH_R, speed, life, a);
+                return;
+            }
             if (sp != null) {
                 if (steep) PhantomFx.wave(level, L, at, d, speed, size, tilt, life, PhantomFx.hide1p(sp), a);
                 else waveMoon(level, L, sp, at, d, speed, size, tilt, life, PhantomFx.hide1p(sp), a);
@@ -1503,7 +1518,7 @@ final class JobFx {
         Vec3 f = Kit.facingOf(sp);
         Vec3 at = V.up(V.add(sp.position(), f, 0.9), 1.15);
         double L = Math.max(1.0, RuneKit.rayLength(sp.level(), at, f, len));
-        bigWave(sp.level(), sp, at, f, speed, size, slashTilt + 180, L / speed + 0.12, j, Opt.empty());
+        bigWave(sp.level(), sp, at, f, speed, size, slashTilt + 180, L / speed + 0.12, j, Opt.of("front", 1.0));
     }
 
     /**

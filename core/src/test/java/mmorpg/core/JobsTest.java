@@ -235,16 +235,16 @@ public final class JobsTest {
         check(near(mg.skill(4).num("page", 0) * mg.skill(4).num("pages", 0) + mg.skill(4).num("final", 0), 56)
                 && near(mg.skill(4).num("pages", 0) % mg.skill(4).num("waves", 1), 0), "금서 개방 3 × 12 + 20 (물결마다 같은 장 수)");
         // 2026-11-15 팬텀 아처 (궁수 리메이크 — 세기 1.4: 7 · 4.2 · 12.6 · 16.8 (태세 칸 몫) · 56)
-        check(near(sum(ar.skill(0), "swords"), 7) && near(ar.skill(0).total(), 7) && ar.skill(0).def().list("swords").size() == 3 && ar.skill(0).name().equals("소드 볼트"),
-                "소드 볼트 2 + 2 + 3");
+        check(near(sum(ar.skill(0), "swords"), 7) && near(ar.skill(0).total(), 7) && ar.skill(0).def().list("swords").size() == 3 && ar.skill(0).name().equals("팬텀 볼리"),
+                "팬텀 볼리 2 + 2 + 3 (2026-11-28 칼 → 화살)");
         check(near(ar.skill(1).num("cross", 0) + ar.skill(1).num("back", 0), 4.2) && near(ar.skill(1).total(), 4.2) && ar.skill(1).name().equals("크로스 팽"), "크로스 팽 2.8 + 1.4");
         check(near(ar.skill(2).num("wave", 0) * ar.skill(2).num("waves", 0) + ar.skill(2).num("burst", 0), 12.6) && near(ar.skill(2).total(), 12.6)
-                && ar.skill(2).name().equals("블레이드 레인"), "블레이드 레인 2.0 × 5 + 2.6");
+                && ar.skill(2).name().equals("애로우 레인"), "애로우 레인 2.0 × 5 + 2.6");
         check(near(ar.skill(3).num("hit", 0) + ar.skill(3).num("blast", 0), 16.8) && near(ar.skill(3).total(), 16.8) && Jobs.stanceBudget(ar.skill(3))
                 && ar.skill(3).name().equals("팬텀 버스트"), "팬텀 버스트 5.6 + 11.2 (태세 칸 몫 12 × 1.4)");
         check(near(ar.skill(4).num("wave", 0) * ar.skill(4).num("waves", 0) + ar.skill(4).num("final", 0), 56) && near(ar.skill(4).total(), 56)
-                && ar.skill(4).name().equals("소드 생추어리") && ar.trait().name().equals("환영 무기") && ar.trait().max() == 5 && near(ar.trait().def().num("burst"), 1.0),
-                "소드 생추어리 7 × 6 + 14 · 환영 무기 5 (평타 100%)");
+                && ar.skill(4).name().equals("애로우 생추어리") && ar.trait().name().equals("환영 화살") && ar.trait().max() == 5 && near(ar.trait().def().num("burst"), 1.0),
+                "애로우 생추어리 7 × 6 + 14 · 환영 화살 5 (평타 100%)");
         // 같은 적을 여러 번 치는 것은 10틱 넘게 (빠른 연타는 한 번에 넣고 숫자만 여러 줄 — 마탄 연사 · 속사 · 화살비 한 물결 · 금서의 주문)
         check(wa.skill(2).num("gap", 0) >= 10 && wa.skill(4).num("leapTicks", 0) >= 10 && wa.skill(4).num("finalDelay", 0) >= 10, "warrior i-frame spacing");
         check(mg.skill(2).num("gap", 0) >= 10 && mg.skill(2).num("dur", 0) - mg.skill(2).num("gap", 0) * mg.skill(2).num("pulses", 0) >= 10
@@ -334,7 +334,7 @@ public final class JobsTest {
         // 특성 수치
         check(wa.trait().max() == 100 && near(wa.trait().def().num("halfBonus"), 0.1) && near(wa.trait().def().num("fullBonus"), 0.2), "분노 0 ~ 100 · +10% · +20%");
         check(mg.trait().max() == 3 && near(mg.trait().def().num("perChain"), 0.12) && mg.trait().def().num("window") == 80, "주문 연쇄 3 · 12% · 4초");
-        check(ar.trait().max() == 5 && ar.trait().def().num("life") == 160 && ar.trait().def().num("burstDelay") >= 10 && ar.trait().def().num("radius") == 2, "환영 무기 5 · 8초 · 0.5초 · 2칸");
+        check(ar.trait().max() == 5 && ar.trait().def().num("life") == 160 && ar.trait().def().num("burstDelay") >= 10 && ar.trait().def().num("radius") == 2, "환영 화살 5 · 8초 · 0.5초 · 2칸");
         check(near(Jobs.power(mg, Map.of("int", 125.0, "lvmax", 40.0)), 42) && near(Jobs.power(ar, Map.of("dex", 125.0, "lvmax", 40.0)), 42), "mage · archer P 42");
 
         // 칸 해금 레벨: 10 · 15 · 20 · 30 · 40

@@ -1094,6 +1094,28 @@ final class PhantomFx {
     /** 세로 베기로 볼 기울기 (|cos tilt| 이 이 값 아래 — 90 · 270 에서 ±20° 안) */
     static final double FP_STRAIGHT_COS = 0.342;
 
+    /**
+     * 2026-11-28 전방 참격의 쓴 사람 1인칭 (룬 RuneKit.arc front 의 1인칭을 떼어 냄 — 직업 JobFx.slash · wave · slashWave 도 같은 틀: 직업 도감 표시 "1인칭 참격이 앞을
+     * 안보고 있음" · 사용자 "앞으로 참격 쓸때 내가 따로 말 안하면 참격 방향이 앞을 보게 하기 (1인칭 포함)"): 기울기 tilt (JobFx.slash 의 뜻) 가 세로 (90 · 270 에서 ±20°)
+     * 면 화면 가운데를 곧게 지나는 칼빛, 가로 (0 · 180 에서 ±20°) 면 눈 아래 (발 위 FRONT_FP_HEIGHT) 앞으로 불룩한 누운 반달, 그 사이 (대각선) 는 같은 기울기의 곧은
+     * 칼빛. at = 그림 가운데 · d = 앞 (수평으로 씀) · R = 반달 반지름 · speed = 앞으로 날아가는 빠르기 (칸/초 — 0 이면 그 자리)
+     */
+    static void fpFront(ServerLevel level, Lib L, ServerPlayer owner, Vec3 at, Vec3 dir, double tilt, double R, double speed, double life, double alpha) {
+        if (owner == null || L == null) return;
+        Vec3 d = V.len(V.flat(dir)) > 1e-6 ? V.flat(dir) : Kit.facingOf(owner);
+        double tc = Math.cos(Math.toRadians(tilt));
+        double half = R / SLASH_R;
+        if (Math.abs(tc) < FP_STRAIGHT_COS) {
+            waveStraight(level, L, fpFit(owner, at, d, half), d, speed, half, Math.sin(Math.toRadians(tilt)) > 0, life, only1p(owner), alpha);
+        } else if (Math.abs(tc) >= FRONT_FLAT_COS) {
+            Vec3 at1 = new Vec3(at.x, Math.min(at.y, owner.getY() + FRONT_FP_HEIGHT), at.z);
+            moonFly(level, L, moon(at1, d, tilt, R, null, 0, 0).centered(at1), d, speed, life, only1p(owner), alpha);
+        } else {
+            boolean mir = tc < 0;
+            waveStraight(level, L, fpFit(owner, at, d, half), d, speed, half, wrap180(mir ? tilt - 180 : tilt), mir, life, only1p(owner), alpha);
+        }
+    }
+
     /** 전방 곧은 칼빛 (1인칭) 의 자리: 눈에서 앞쪽 거리가 반 변 half ÷ FRONT_FP_FIT 보다 짧으면 그만큼 앞 (dir 의 수평) 으로 밈 */
     static Vec3 fpFit(ServerPlayer owner, Vec3 at, Vec3 dir, double half) {
         Vec3 h = V.len(V.flat(dir)) > 1e-6 ? V.flat(dir) : new Vec3(0, 0, 1);
@@ -2394,20 +2416,11 @@ final class PhantomFx {
                 // 2026-11-28 세로 베기 (3인칭 반달이 선 반달 — 90 · 270 에서 ±20°) 의 1인칭은 화면 가운데를 곧게 (waveStraight): 예전 카메라를 보는 초승달은
                 // 왼쪽으로 불룩한 채 눈앞 왼쪽에 (어스 브레이커) · 아래로 불룩한 V 자 (피셔 슬램 — 기울기 174) 로 보였음
                 double tc = Math.cos(Math.toRadians(tilt));
-                // 전방 곧은 칼빛 (세로 · 대각선) 의 1인칭 자리: 눈에서 반 변 ÷ FRONT_FP_FIT 보다 가까우면 앞으로 밀어 화면 안에 곧게
-                Vec3 atFp = owner != null && front ? fpFit(owner, at, d, R / SLASH_R) : at;
-                if (owner != null && Math.abs(tc) < FP_STRAIGHT_COS)
-                    waveStraight(level, Ls, atFp, d, speed, R / SLASH_R, Math.sin(Math.toRadians(tilt)) > 0, life, only1p(owner), alpha);
-                else if (owner != null && front && Math.abs(tc) >= FRONT_FLAT_COS) {
-                    // 전방 가로 베기의 1인칭: 앞으로 불룩한 누운 반달 (눈 아래 FRONT_FP_HEIGHT — 들지 않고 눈 쪽으로 돌리지 않음)
-                    Vec3 at1 = new Vec3(at.x, Math.min(at.y, owner.getY() + FRONT_FP_HEIGHT), at.z);
-                    moonFly(level, Ls, moon(at1, d, tilt, R, null, 0, 0).centered(at1), d, speed, life, only1p(owner), alpha);
-                } else if (owner != null && front) {
-                    // 전방 대각선 베기의 1인칭: 화면 가운데를 지나는 곧은 칼빛 — 3인칭 반달과 같은 기울기 (가로에서 dev · 오른쪽이 올라가면 +) · 같은 그림판
-                    // (180 근처 = 미리 뒤집은 slashm — 오른쪽 → 왼쪽) 이라 같은 쪽으로 그어지고, 불룩한 쪽이 위 (앞으로 불룩한 반달을 뒤에서 본 쪽)
-                    boolean mir = tc < 0;
-                    waveStraight(level, Ls, atFp, d, speed, R / SLASH_R, wrap180(mir ? tilt - 180 : tilt), mir, life, only1p(owner), alpha);
-                } else if (owner != null) wave(level, Ls, at, d, speed, R / SLASH_R, spin + beta, life, only1p(owner), alpha);
+                // 전방 (세로 · 가로 · 대각선) 의 1인칭은 fpFront — 대각선은 3인칭 반달과 같은 기울기 · 같은 그림판 (180 근처 = 미리 뒤집은 slashm) 의 곧은 칼빛
+                if (owner != null && front) fpFront(level, Ls, owner, at, d, tilt, R, speed, life, alpha);
+                else if (owner != null && Math.abs(tc) < FP_STRAIGHT_COS)
+                    waveStraight(level, Ls, at, d, speed, R / SLASH_R, Math.sin(Math.toRadians(tilt)) > 0, life, only1p(owner), alpha);
+                else if (owner != null) wave(level, Ls, at, d, speed, R / SLASH_R, spin + beta, life, only1p(owner), alpha);
             }
             case "flystreak" -> {
                 // 2026-11-17 날아가는 빛 (RuneKit.flyStreak — 예전 arrow_shot 빛 · 심지 두 줄): 묶음의 돌진 줄기 한 장 (dash — 같은 길 · 빠르기 · 반 길이 size)

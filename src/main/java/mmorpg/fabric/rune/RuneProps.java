@@ -19,6 +19,11 @@ public final class RuneProps {
     public static final String SWORD = "rpg:vfx/rune_sword";
     /** 2026-11-15 팬텀 아처의 투영 장검 (tools/vfx_blocky.py phantom_sword — rune_sword 와 같은 쥔 곳 · 칼끝 · 길이, 물들임 0 = 날 · 1 = 홈 · 보석) */
     public static final String PHANTOM_SWORD = "rpg:vfx/phantom_sword";
+    /**
+     * 2026-11-28 팬텀 아처의 투영 화살 (사용자 "아처 1차를 검말고 큰 화살과 화살로" — tools/vfx_hd.py phantom_arrow: 투영 장검과 같은 틀 — 쥔 곳 (8, −3.5, 8) · 촉 끝
+     * y 31 · 오늬 y −10.6, 그래서 RuneSwords.phantom 이 칼 자리에 그대로 놓음)
+     */
+    public static final String PHANTOM_ARROW = "rpg:vfx/phantom_arrow";
     public static final String HAMMER = "rpg:vfx/rune_hammer";
     public static final String ICE_SPIKE = "rpg:vfx/ice_spike";
     public static final String ICE_BLADE = "rpg:vfx/ice_blade";

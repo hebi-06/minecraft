@@ -25,7 +25,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 2026-11-15 팬텀 아처 (궁수 리메이크 — 사용자 "궁수는 정확히는 리메이크임" · "아처 1차는 … 에미야 시로 같은 느낌으로", claude/archer-remake.md): 특성 「환영
- * 무기」 와 직업이 같이 쓰는 그림.
+ * 무기」 와 직업이 같이 쓰는 그림. 2026-11-28 1차는 칼 대신 화살 (사용자 "아처 1차를 검말고 큰 화살과 화살로" · 직업 도감 표시 "검을 큰 화살로 변경" — 특성 「환영
+ * 화살」 · 투영 화살 phantom_arrow · 화살 꼴 투영 선 {@link #traceArrow2d}): 아래 "칼" 은 1차에서는 화살 (2차 아스널 킹 보물 · 블레이드 레인저 쌍검은 그대로).
  * <p>
  * 투영: 빛의 선 (푸른 흰빛 2D 선) 이 칼 모양 (칼끝 · 날 어깨 · 코등이 · 자루) 을 그린 뒤 3D 칼 (rune_sword — 반투명 강철빛 날 · 진홍 홈 · 보석) 이 커지며
  * 나타남. 활 평타는 화살 대신 투영한 칼을 쏘고, 맞은 적 몸에 칼이 꽂혀 남음 (적마다 최대 max · 칼마다 life 틱). max 째가 꽂히면 burstDelay 틱 뒤 꽂힌 칼이
@@ -58,7 +59,12 @@ public final class PhantomArcher {
     /** 아스널 킹 보물 셋 (금빛 장검 · 창 · 도끼 — 원작에 없는 새 디자인, 쥔 곳 · 칼끝은 투영 장검과 같음) */
     static final String[] TREASURES = {"rpg:vfx/treasure_sword", "rpg:vfx/treasure_spear", "rpg:vfx/treasure_axe"};
 
-    static final Pal CRIMSON_PAL = new Pal(BLADE, GEM, FIRE, FIRE_CORE, RuneProps.PHANTOM_SWORD, SIGIL_CRIMSON);
+    static final Pal CRIMSON_PAL = new Pal(BLADE, GEM, FIRE, FIRE_CORE, RuneProps.PHANTOM_ARROW, SIGIL_CRIMSON);
+
+    /** 2026-11-28 투영 화살 하나 (1차 — 칼 자리에 그대로: 쥔 곳 hilt = 깃 앞 화살대 · dir = 촉 쪽 · len = 오늬 → 촉 끝 길이 칸) */
+    static RuneSwords.Blade arrow(Vfx.Fx fx, Vec3 hilt, Vec3 dir, Vec3 face, double len, double k0) {
+        return RuneSwords.phantom(fx, RuneProps.PHANTOM_ARROW, hilt, dir, face, len, k0, BLADE, GEM);
+    }
     static final Pal GOLD_PAL = new Pal(new double[] {1.0, 0.86, 0.42}, new double[] {0.95, 0.18, 0.14}, new double[] {1.0, 0.66, 0.12}, new double[] {1.0, 0.95, 0.62},
             TREASURES[0], SIGIL_GOLD);
     static final Pal FORGE_PAL = new Pal(BLADE, new double[] {1.0, 0.42, 0.08}, new double[] {1.0, 0.42, 0.08}, new double[] {1.0, 0.86, 0.36}, FORGE_SWORD, SIGIL_FORGE);
@@ -86,6 +92,11 @@ public final class PhantomArcher {
     public static String vfxPrefix(String jobId) {
         PhantomFx.Lib L = PhantomFx.lib(mmorpg.core.Jobs.job(jobId));
         return L == null ? null : L.p() + "_";
+    }
+
+    /** 2026-11-28 1차 팬텀 아처 (화살 — 2차는 보물 · 쌍검) */
+    static boolean family1(Jobs.Job j) {
+        return j == null || j.id().equals("archer");
     }
 
     /** 팬텀 아처 줄기 (1차 · 2차 둘) */
@@ -180,6 +191,33 @@ public final class PhantomArcher {
             slash2d(level, V.add(at, bulge, -size * 0.32), V.scale(f, -1), bulge, size * 0.75, 0.38, SLASH_LIFE * 0.8, s * 0.05, color, core, false, s == 1);
         }
         spark2d(level, at, size * 0.9, color, core);
+    }
+
+    /**
+     * 2026-11-28 투영 선 (화살 꼴): 화살대 (오늬 → 촉 뿌리) · 촉 (미늘 둘 → 촉 끝) · 깃 (뒤로 벌어진 V 둘) 을 가는 푸른 흰빛 줄로 — 화살 모델 (phantom_arrow) 과 같은 자리:
+     * 쥔 곳 hilt 에서 촉 끝 0.837 × len · 촉 뿌리 0.595 · 오늬 −0.172 · 깃 끝 −0.148 (모델 단위 41.2 = len)
+     */
+    static void traceArrow2d(ServerLevel level, Vec3 hilt, Vec3 dir, double len, double life, int glow) {
+        Vec3 d = V.unit(dir);
+        Vec3 side = V.rightOf(V.flat(d));
+        if (V.len(side) < 1e-3) side = new Vec3(1, 0, 0);
+        Vec3 up = V.unit(V.cross(side, d));
+        Vec3 nock = V.add(hilt, d, -len * 0.172);
+        Vec3 base = V.add(hilt, d, len * 0.62);
+        Vec3 tip = V.add(hilt, d, len * 0.837);
+        Vec3 barb = V.add(hilt, d, len * 0.595);
+        Vec3 ba = V.add(barb, up, len * 0.11);
+        Vec3 bb = V.add(barb, up, -len * 0.11);
+        Vec3 fl = V.add(hilt, d, -len * 0.148);
+        Vec3 f0 = V.add(hilt, d, len * 0.0);
+        int t = Math.max(4, (int) Math.round(life * 20));
+        double th = 0.03 + len * 0.01;
+        mmorpg.fabric.vfx.BlockFx.beam(level, nock, base, th, TRACE, t, glow);
+        mmorpg.fabric.vfx.BlockFx.beam(level, ba, tip, th, TRACE, t, glow);
+        mmorpg.fabric.vfx.BlockFx.beam(level, bb, tip, th, TRACE, t, glow);
+        mmorpg.fabric.vfx.BlockFx.beam(level, ba, bb, th * 0.8, TRACE, t, glow);
+        mmorpg.fabric.vfx.BlockFx.beam(level, f0, V.add(fl, up, len * 0.1), th * 0.8, TRACE, t, glow);
+        mmorpg.fabric.vfx.BlockFx.beam(level, f0, V.add(fl, up, -len * 0.1), th * 0.8, TRACE, t, glow);
     }
 
     /** 투영 선: 칼 윤곽 (자루 · 코등이 · 날 양쪽 · 칼끝) 을 가는 푸른 흰빛 줄 다섯으로 — life 초 동안 가늘어지며 사라짐 */
@@ -311,7 +349,8 @@ public final class PhantomArcher {
     }
 
     /**
-     * 칼 하나를 투영: 선이 먼저 (lines) → appear 틱에 3D 칼이 2틱 동안 커지며 나타남. 칼 (fx 수명 life 틱 — 다 쓰면 remove)
+     * 칼 하나를 투영: 선이 먼저 (lines) → appear 틱에 3D 칼이 2틱 동안 커지며 나타남. 칼 (fx 수명 life 틱 — 다 쓰면 remove). 2026-11-28 1차 스킬만 쓰므로 화살
+     * (phantom_arrow · 화살 꼴 투영 선)
      */
     static RuneSwords.Blade project(ServerLevel level, Vec3 hilt, Vec3 dir, double len, int appear, int life, boolean lines) {
         return project(level, hilt, dir, len, appear, life, lines, null);
@@ -328,9 +367,9 @@ public final class PhantomArcher {
     static RuneSwords.Blade project(ServerLevel level, Vec3 hilt, Vec3 dir, double len, int appear, int life, boolean lines, PhantomFx.Lib L, double flash) {
         Vec3 d = V.unit(dir);
         Vec3 face = faceOf(d);
-        if (lines) trace2d(level, hilt, d, len, Math.max(0.3, Math.max(0.15, (appear + 3) / 20.0)), L == null ? -1 : L.trace());
+        if (lines) traceArrow2d(level, hilt, d, len, Math.max(0.3, Math.max(0.15, (appear + 3) / 20.0)), L == null ? -1 : L.trace());
         Vfx.Fx fx = RuneProps.fx(level, hilt, Math.max(appear + 4, life));
-        RuneSwords.Blade b = RuneSwords.phantom(fx, RuneProps.PHANTOM_SWORD, hilt, d, face, len, 0.05, BLADE, GEM);
+        RuneSwords.Blade b = arrow(fx, hilt, d, face, len, 0.05);
         if (L != null) b.prop.outline(L.glow());
         fx.on(Math.max(1, appear), () -> {
             b.grow(1, 2);
@@ -430,7 +469,7 @@ public final class PhantomArcher {
         Vec3 in = V.sub(body, from);
         Vec3 base = V.len(in) > 0.1 ? V.unit(in) : Kit.facingOf(sp);
         double pad = Kit.bodyPad(e);
-        double len = 1.15 + pad * 0.3; // 2026-11-15 컨셉아트: 꽂힌 칼이 몸에서 잘 보이게
+        double len = (family1(j) ? 1.35 : 1.15) + pad * 0.3; // 2026-11-15 컨셉아트: 꽂힌 칼이 몸에서 잘 보이게 (2026-11-28 1차 화살은 가늘어 조금 길게)
         for (int i = 0; i < add; i++) {
             Vec3 d = V.unit(V.add(base, new Vec3(Kit.rand() - 0.5, Kit.rand() * 0.5 - 0.35, Kit.rand() - 0.5), 0.55));
             Vec3 tip = V.add(body, new Vec3(Kit.rand() - 0.5, Kit.rand() * 0.8 - 0.3, Kit.rand() - 0.5), 0.3 + pad * 0.4);
@@ -549,7 +588,7 @@ public final class PhantomArcher {
     static void onFired(ServerPlayer sp, Jobs.Job j, Weapon w, LivingEntity target, Vec3 from, Vec3 dir, double dist) {
         ServerLevel level = sp.level();
         Vec3 d = V.unit(dir);
-        double len = 1.45; // 2026-11-15 컨셉아트: 평타 칼 크게
+        double len = family1(j) ? 1.6 : 1.45; // 2026-11-15 컨셉아트: 평타 칼 크게 (2026-11-28 1차 화살은 가늘어 조금 길게)
         int ticks = Math.max(1, (int) Math.round(RpgCombat.arrowShot(dist).life() * 20));
         Vec3 start = V.add(from, d, 0.2);
         Vfx.Fx fx = RuneProps.fx(level, start, ticks + 14);

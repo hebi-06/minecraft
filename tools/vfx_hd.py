@@ -464,6 +464,76 @@ def phantom_sword():
     return m
 
 
+FEATHER = ramp("#24040C", "#560B1C", "#93152D", "#CF2A42", "#F0647A", "#FFB9C4", "#FFF1F3")
+
+
+def feather(pal, axis, out_max, y_back, y_front):
+    """깃 (팬텀 아처 화살 — 2026-11-28 사용자 "검을 큰 화살로 변경"): 넓은 면은 깃대에서 멀수록 밝은 진홍 → 분홍 흰 끝 · 비스듬한 깃가지 줄 (깃대 쪽에서 뒤로
+    눕는) · 뒤 끝 흰빛 · 깃대 곁 짙은 줄. axis = 깃이 뻗는 축 ("z" — 넓은 면 east · west / "x" — north · south)"""
+    @factory
+    def mk(f, t):
+        def fn(face, X, Y, Z, A, B):
+            r = np.abs((Z if axis == "z" else X) - 8.0)
+            rn = np.clip(r / out_max, 0, 1)
+            gy = np.clip((Y - y_back) / max(y_front - y_back, 1e-6), 0, 1)
+            broad = face in ("east", "west") if axis == "z" else face in ("north", "south")
+            if broad:
+                v = 0.32 + 0.42 * rn + 0.16 * (1 - gy) * rn
+                ph = ((Y - y_back) * 1.1 + r * 0.9) % 1.0
+                v = v + 0.07 * np.sin(ph * 2 * math.pi)
+                v = v - 0.22 * (1 - sstep(0.0, 0.18, rn))
+                v = v + 0.18 * (1 - sstep(0.0, 0.16, gy)) * rn
+            elif face in ("up", "down"):
+                v = np.full_like(X, 0.62 if face == "up" else 0.4)
+            else:
+                v = 0.5 + 0.3 * rn
+            return rgba(pal(v))
+        return fn
+    return mk
+
+
+def phantom_arrow():
+    """팬텀 아처 투영 화살 (2026-11-28 사용자 "아처 1차를 검말고 큰 화살과 화살로" · 직업 도감 표시 "검을 큰 화살로 변경"): 투영 장검과 같은 틀 (쥔 곳 (8, −3.5, 8) ·
+    촉 끝 y 31 — 칼 자리에 그대로 들어감) — 금 오늬 · 진홍 깃 넷 (X 자 — 어느 쪽에서도 보임, 흰 끝) · 검은 칠 화살대 (금 띠 둘 · 가운데 진홍 빛 줄) · 금 촉 꽂이 (루비) ·
+    강철 넓은 촉 (등 · 빗면 · 흰 날 끝 · 진홍 빛 홈 · 뒤로 휜 미늘 둘)"""
+    m = HModel("phantom_arrow", "팬텀 아처 투영 화살 (2026-11-28 HD — 강철 넓은 촉 · 진홍 빛 홈 · 금 꽂이 · 루비 · 검은 칠 화살대 · 진홍 깃 넷)", d=5.0)
+    goldp = metal(GOLD, base=0.58)
+    gold = metal(GOLD, base=0.55, groove=0.5)
+    # 오늬 (금 — 시위가 걸리는 홈)
+    m.hbox(goldp, (7.15, -10.6, 7.15), (8.85, -9.6, 8.85), name="gold")
+    m.hbox(metal(EBONY, base=0.42), (7.5, -10.9, 7.75), (8.5, -10.6, 8.25), name="nock")
+    # 화살대 (검은 칠 — 위 빛 · 반사 띠) · 금 띠 둘
+    m.hbox(metal(EBONY, base=0.5, top=0.18, sheen=0.2), (7.25, -9.6, 7.25), (8.75, 20.4, 8.75), name="shaft")
+    for y in (-1.8, 17.6):
+        m.hbox(goldp, (7.1, y, 7.1), (8.9, y + 0.7, 8.9), name="gold")
+    # 가운데 진홍 빛 줄 (투영 — 넓은 면 · 옆면 모두)
+    m.hbox(energy(CRIMSON_E, axis="z", c=8.0, half=0.32, ylo=-1.1, yhi=17.6, fade=0.15), (7.16, -1.1, 7.68), (8.84, 17.6, 8.32), name="glow")
+    m.hbox(energy(CRIMSON_E, axis="x", c=8.0, half=0.32, ylo=-1.1, yhi=17.6, fade=0.15), (7.68, -1.1, 7.16), (8.32, 17.6, 8.84), name="glow")
+    # 깃 넷 (X 자 — 뒤가 넓고 앞으로 좁아짐)
+    prof = ((-9.6, -8.3, 3.7), (-8.3, -7.0, 4.0), (-7.0, -5.7, 3.6), (-5.7, -4.5, 2.9), (-4.5, -3.4, 2.1), (-3.4, -2.5, 1.35))
+    for (y0, y1, out) in prof:
+        m.hbox(feather(FEATHER, "z", 4.0, -9.6, -2.5), (7.72, y0, 8 - out), (8.28, y1, 8 + out), name="feather")
+        m.hbox(feather(FEATHER, "x", 4.0, -9.6, -2.5), (8 - out, y0, 7.72), (8 + out, y1, 8.28), name="feather")
+    # 촉 꽂이 (금 · 새긴 홈) · 루비 (넓은 면 양쪽)
+    m.hbox(gold, (7.0, 20.4, 7.0), (9.0, 22.3, 9.0), name="gold")
+    m.hbox(gem(RUBY, 0.5), (6.86, 20.75, 7.45), (9.14, 21.95, 8.55), name="ruby")
+    # 넓은 촉 (강철 — 뒤 미늘에서 촉 끝으로 좁아짐) · 진홍 빛 홈 · 흰 날 끝
+    # 아홉 단 (곧은 세모에 가깝게 — 여섯 단은 나무처럼 층져 보였음)
+    steps = tuple((round(22.3 + k * 0.86, 3), round(22.3 + (k + 1) * 0.86, 3), round(4.5 + k * 0.36, 3)) for k in range(9))
+    for (y0, y1, zi) in steps:
+        m.hbox(blade(STEEL, ylo=22.3, yhi=31.0, streaks=(2.6, 6.2), spill=("#FF7466", 0.4, 28.2), cool=("#7FA6FF", 0.2)), (7.4, y0, zi), (8.6, y1, 16 - zi),
+               name="blade")
+    m.hbox(blade(STEEL, ylo=22.3, yhi=31.0, base=0.05, streaks=(2.6, 6.2)), (7.42, 30.04, 7.62), (8.58, 31.0, 8.38), name="blade")
+    m.hbox(energy(CRIMSON_E, c=8.0, half=0.55, ylo=22.3, yhi=28.6), (7.28, 22.3, 7.45), (8.72, 28.4, 8.55), name="fuller")
+    for (y0, y1, zi) in steps:
+        m.hbox(edge_metal(EDGE, ylo=22.3, yhi=31.0, outer_z=zi - 0.5), (7.55, y0, zi - 0.5), (8.45, y1, zi), name="edge")
+        m.hbox(edge_metal(EDGE, ylo=22.3, yhi=31.0, outer_z=16 - zi + 0.5), (7.55, y0, 16 - zi), (8.45, y1, 16 - zi + 0.5), name="edge")
+    # 뒤로 휜 미늘 둘 (촉 뒤 모서리 — 화살 실루엣)
+    for (z0, z1) in ((3.5, 4.5), (11.5, 12.5)):
+        m.hbox(metal(STEEL, base=0.62, top=0.22), (7.45, 20.9, z0), (8.55, 22.3, z1), name="barb")
+    return m
+
+
 def forge_sword():
     """블레이드 레인저 투영 검 (단조): 검푸른 강철 날 (한쪽 날 끝이 달아오른 주황 → 노랑 · 코등이 쪽 날에 식어 가는 불빛 줄) · 검은 쇠 코등이 (가운데 달아오른 홈) ·
     호박 불씨 보석 · 숯빛 손잡이 (구리 실) · 쇠 자루 끝. 쥔 곳 · 칼끝은 투영 장검과 같음"""
@@ -766,9 +836,12 @@ def sigil_img(N, style, ss=2):
     cv.stroke(r - 0.3, 0.012, P["accent"], glow=P["accent_glow"], gw=0.016, ga=0.55)
     # 가운데 문장
     if style == "crimson":
-        blade_ = [((0, 0.26), (0.035, 0.0)), ((0.035, 0.0), (0, -0.2)), ((0, -0.2), (-0.035, 0.0)), ((-0.035, 0.0), (0, 0.26))]
-        cv.stroke(cv.segs(blade_), 0.018, P["core"], glow=P["glow"], gw=0.034, ga=0.75)
-        cv.stroke(cv.segs([((-0.1, -0.07), (0.1, -0.07))]), 0.022, P["accent"], glow=P["accent_glow"], gw=0.024, ga=0.65)
+        # 2026-11-28 팬텀 아처가 칼 대신 화살을 투영 (사용자 "검을 큰 화살로 변경"): 칼 문장 → 화살 (촉 · 미늘 · 화살대 · 깃 둘)
+        head = [((0, 0.29), (0.075, 0.15)), ((0.075, 0.15), (0, 0.19)), ((0, 0.19), (-0.075, 0.15)), ((-0.075, 0.15), (0, 0.29))]
+        cv.stroke(cv.segs(head), 0.018, P["core"], glow=P["glow"], gw=0.034, ga=0.75)
+        cv.stroke(cv.segs([((0, 0.19), (0, -0.25))]), 0.016, P["core"], glow=P["glow"], gw=0.03, ga=0.7)
+        fl = [((0, -0.13), (0.07, -0.21)), ((0, -0.13), (-0.07, -0.21)), ((0, -0.19), (0.07, -0.27)), ((0, -0.19), (-0.07, -0.27))]
+        cv.stroke(cv.segs(fl), 0.016, P["accent"], glow=P["accent_glow"], gw=0.022, ga=0.65)
     elif style == "gold":
         star = []
         for k in range(8):
@@ -869,13 +942,15 @@ def sigil(style):
     return build
 
 
-BUILD = {"fx_bar": fx_bar, "fx_cube": fx_cube, "fx_orb": fx_orb, "fx_flame": fx_flame, "phantom_sword": phantom_sword, "forge_sword": forge_sword,
+BUILD = {"fx_bar": fx_bar, "fx_cube": fx_cube, "fx_orb": fx_orb, "fx_flame": fx_flame, "phantom_sword": phantom_sword, "phantom_arrow": phantom_arrow,
+         "forge_sword": forge_sword,
          "treasure_sword": treasure_sword, "treasure_spear": treasure_spear, "treasure_axe": treasure_axe, "gold_gate": gold_gate, "gold_link": gold_link,
          "sigil_crimson": sigil("crimson"), "sigil_gold": sigil("gold"), "sigil_forge": sigil("forge")}
 
 TINTS = {"fx_bar": [(1.0, 0.42, 0.08), (1.0, 0.8, 0.6)], "fx_cube": [(1.0, 0.76, 0.2), (1.0, 0.9, 0.63)], "fx_orb": [(0.92, 0.12, 0.14), (0.98, 0.72, 0.62)],
          "fx_flame": [(1.0, 0.42, 0.08), (1.0, 0.8, 0.6)]}
-VIEWS_OF = {"phantom_sword": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "forge_sword": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)],
+VIEWS_OF = {"phantom_sword": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "phantom_arrow": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7), (0.0001, 0.3, -1.0)],
+            "forge_sword": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)],
             "treasure_sword": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "treasure_spear": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)],
             "treasure_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "gold_gate": [(0.0001, 0.15, -1.0), (0.7, 0.35, -1.0)],
             "gold_link": [(0.0001, 0.2, -1.0), (0.8, 0.4, -0.8)], "sigil_crimson": [(0.0, 1.0, 0.0001), (0.3, 1.0, 0.6)],

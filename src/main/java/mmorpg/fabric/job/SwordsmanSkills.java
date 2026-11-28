@@ -270,7 +270,9 @@ final class SwordsmanSkills {
             // 허리 높이에서 한 바퀴 도는 둥근 베기 (눕힌 그림 — 1인칭에서는 눈 아래로 둘러 보임) + 땅의 옅은 고리 + 눈앞 큰 베기 (도는 쪽)
             JobFx.ring(level, V.up(c, 1.0), r0, j, i % 2 == 1, 0.3, Opt.of("vel", RuneKit.bodyVel(sp)));
             JobFx.ring(level, V.up(cg, 0.06), r0 * 0.92, j, i % 2 == 1, 0.42, Opt.of("alpha", 0.55, "coreAlpha", 0.45));
-            JobFx.slash(sp, j, 2.5, 0.5, 1.9 + 0.3 * q, i % 2 == 0 ? 0.0 : 180.0, 0.26);
+            // 2026-11-28 직업 도감 표시 (문라이트 서클 "세로 참격 제거, 가로 원형 참격만 쓸거임"): 눈앞 큰 베기 (3인칭에서 눈 쪽으로 돈 반달 — 세로로 보였음) 를 빼고
+            // 허리 높이 둥근 베기 · 땅 고리만 (둥근 베기를 조금 짙게)
+            JobFx.ring(level, V.up(c, 1.05), r0 * 0.85, j, i % 2 == 0, 0.26, Opt.of("vel", RuneKit.bodyVel(sp), "alpha", 0.7));
             // 0.47.0 입체: 허리 높이에서 몸과 같이 한 바퀴 도는 환영 검 둘 (칼끝이 바깥 — 첫 바퀴는 오른쪽으로, 둘째는 왼쪽으로)
             JobFx3d.orbitOwner(sp, "phantom_sword", 2, new Vec3(0, 1.0, 0), 0.75, i % 2 == 0 ? -1150 : 1150, true, 0.32, 1.1 + 0.25 * q, j, Opt.of("angle", Kit.rand()
                     * 360, "fadeIn", 0.03, "fadeOut", 0.1, "shine", 0.3));

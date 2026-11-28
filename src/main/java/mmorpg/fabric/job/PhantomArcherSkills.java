@@ -23,9 +23,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 2026-11-15 팬텀 아처 직업 스킬 (궁수 리메이크 — 사용자 "아처 1차는 … 에미야 시로 같은 느낌으로", claude/archer-remake.md): 소드 볼트 · 크로스 팽 · 블레이드
- * 레인 · 팬텀 버스트 · 소드 생추어리. 칼은 모두 투영 (빛의 선 → 3D 칼 — {@link PhantomArcher#project}) 이고 맞은 적에게 꽂힘 (특성 환영 무기). 같은 적을 여러 번
- * 치는 것은 10틱 넘게 띄우고, 빠른 연타는 피해 한 번 · 숫자 여러 줄 (JobKit.strikeSplit). 화면 흔들림 없음.
+ * 2026-11-15 팬텀 아처 직업 스킬 (궁수 리메이크 — 사용자 "아처 1차는 … 에미야 시로 같은 느낌으로", claude/archer-remake.md): 팬텀 볼리 · 크로스 팽 · 애로우
+ * 레인 · 팬텀 버스트 · 애로우 생추어리 (2026-11-28 칼 → 화살 — 사용자 "아처 1차를 검말고 큰 화살과 화살로": 이름 · 3D · 투영 선 · 크로스 팽의 나는 모양 ·
+ * 생추어리 들판이 하늘에서 쏟아져 꽂힘, 숫자 · 틱은 그대로). 화살은 모두 투영 (빛의 선 → 3D 화살 — {@link PhantomArcher#project}) 이고 맞은 적에게 꽂힘 (특성 환영
+ * 화살). 아래 "칼" 은 화살. 같은 적을 여러 번 치는 것은 10틱 넘게 띄우고, 빠른 연타는 피해 한 번 · 숫자 여러 줄 (JobKit.strikeSplit). 화면 흔들림 없음.
  */
 final class PhantomArcherSkills {
     private PhantomArcherSkills() {}
@@ -41,6 +42,12 @@ final class PhantomArcherSkills {
     private static Vec3 bez(Vec3 a, Vec3 c, Vec3 b, double u) {
         double v = 1 - u;
         return new Vec3(a.x * v * v + c.x * 2 * u * v + b.x * u * u, a.y * v * v + c.y * 2 * u * v + b.y * u * u, a.z * v * v + c.z * 2 * u * v + b.z * u * u);
+    }
+
+    /** 2026-11-28 곡선의 나아가는 쪽 (접선 — 화살 촉이 길을 따라): 너무 짧으면 fallback */
+    private static Vec3 bezDir(Vec3 a, Vec3 c, Vec3 b, double u, Vec3 fallback) {
+        Vec3 t = V.add(V.scale(V.sub(c, a), 2 * (1 - u)), V.sub(b, c), 2 * u);
+        return V.len(t) > 1e-4 ? V.unit(t) : V.unit(fallback);
     }
 
     private static Vec3 ground(ServerLevel level, Vec3 p) {
@@ -176,8 +183,8 @@ final class PhantomArcherSkills {
         for (int s = 0; s < 2; s++) {
             double side = s == 0 ? -1 : 1;
             start[s] = V.add(V.up(c0, 1.15), right, side * 0.45);
-            PhantomArcher.trace2d(level0, start[s], f, len, 0.3, L.trace()); // 2026-11-15 투영 선 발광
-            bl[s] = RuneSwords.phantom(fx, start[s], f, V.UP, len, 0.05, PhantomArcher.BLADE, PhantomArcher.GEM);
+            PhantomArcher.traceArrow2d(level0, start[s], f, len, 0.3, L.trace()); // 2026-11-15 투영 선 발광 (2026-11-28 화살 꼴)
+            bl[s] = PhantomArcher.arrow(fx, start[s], f, PhantomArcher.faceOf(f), len, 0.05);
             bl[s].prop.outline(L.glow());
             int ss = s;
             fx.on(1, () -> bl[ss].grow(1, 2));
@@ -194,8 +201,9 @@ final class PhantomArcherSkills {
                     Vec3 mid = V.lerp(start[s], spot[0], 0.5);
                     Vec3 ctl = V.add(V.up(mid, 0.6), V.rightOf(V.flat(V.sub(spot[0], start[s]))), side * curve);
                     Vec3 p = bez(start[s], ctl, spot[0], u);
-                    Vec3 d = RuneSwords.rot(f, V.UP, side * tt * 62);
-                    bl[s].pose(V.add(p, d, -len * 0.45), d, V.UP, 1);
+                    // 2026-11-28 화살: 부메랑처럼 돌지 않고 촉이 길을 따라 (곡선의 접선 — 바깥으로 휘어 들어감)
+                    Vec3 d = bezDir(start[s], ctl, spot[0], u, f);
+                    bl[s].pose(V.add(p, d, -len * 0.7), d, PhantomArcher.faceOf(d), 1);
                     if (prev[s] != null) PhantomArcher.streak2d(sp.level(), prev[s], p, 0.3, glow, core);
                     prev[s] = p;
                 }
@@ -235,9 +243,11 @@ final class PhantomArcherSkills {
                     double side = s == 0 ? -1 : 1;
                     Vec3 mid = V.lerp(spot[0], hand, 0.5);
                     Vec3 ctl = V.add(V.up(mid, 0.4), V.rightOf(V.flat(V.sub(hand, spot[0]))), -side * curve * 0.7);
-                    Vec3 p = bez(spot[0], ctl, V.add(hand, V.rightOf(f), side * 0.45), u);
-                    Vec3 d = RuneSwords.rot(f, V.UP, side * tt * 62);
-                    bl[s].pose(V.add(p, d, -len * 0.45), d, V.UP, 1);
+                    Vec3 end = V.add(hand, V.rightOf(f), side * 0.45);
+                    Vec3 p = bez(spot[0], ctl, end, u);
+                    // 2026-11-28 화살: 되돌아 날아옴 (촉이 쓴 사람 쪽 — 곡선의 접선)
+                    Vec3 d = bezDir(spot[0], ctl, end, u, V.scale(f, -1));
+                    bl[s].pose(V.add(p, d, -len * 0.7), d, PhantomArcher.faceOf(d), 1);
                     if (prev[s] != null) PhantomArcher.streak2d(sp.level(), prev[s], p, 0.25, glow, core);
                     prev[s] = p;
                 }
@@ -328,7 +338,7 @@ final class PhantomArcherSkills {
                     Vec3 g = ground(level, s0);
                     Vec3 tilt = V.unit(V.add(V.DOWN, new Vec3(Kit.rand() - 0.5, 0, Kit.rand() - 0.5), 0.35));
                     Vec3 top = V.add(V.up(g, sky), new Vec3(Kit.rand() - 0.5, 0, Kit.rand() - 0.5), 1.2);
-                    RuneSwords.Blade b = RuneSwords.phantom(fx, top, tilt, PhantomArcher.faceOf(tilt), len, 0.05, PhantomArcher.BLADE, PhantomArcher.GEM);
+                    RuneSwords.Blade b = PhantomArcher.arrow(fx, top, tilt, PhantomArcher.faceOf(tilt), len, 0.05);
                     b.prop.outline(L.glow());
                     b.grow(1, 2);
                     if (RuneKit.fxQuota("bladeRainTrace", 8)) PhantomFx.flash(level, L, V.add(top, tilt, len * 0.5), 1.0);
@@ -396,7 +406,8 @@ final class PhantomArcherSkills {
         double[] core = JobKit.core(j);
         RuneKit.effect(sp, "slowness", draw + 4, 2);
         Vec3 f0 = sp.getViewVector(1F);
-        Vec3 h0 = V.add(V.add(RuneKit.bowHand(sp), V.rightOf(V.flat(f0)), 0.3), f0, 0.4);
+        // 2026-11-28 거대한 화살: 쥔 곳 뒤 오늬 · 깃 (len × 0.17) 이 눈에 닿지 않게 활 앞 0.6 → 0.3칸 (칼은 0.4 → 0.1)
+        Vec3 h0 = V.add(V.add(RuneKit.bowHand(sp), V.rightOf(V.flat(f0)), 0.3), f0, 0.6);
         // 2026-11-15 직업 전용: 투영 선 발광 · 칼 발광 · 나타날 때 섬광 3.4 (project 가 함)
         RuneSwords.Blade b = PhantomArcher.project(level0, h0, f0, len, 6, draw + blastDelay + 60, true, PhantomFx.PHANTOM, 3.4);
         SkillFx.play(level0, "block.amethyst_block.resonate", sp.position(), 0.9, 1.0);
@@ -418,7 +429,7 @@ final class PhantomArcherSkills {
                 if (!RuneKit.sameLife(sp, life)) return;
                 Vec3 f = sp.getViewVector(1F);
                 // 2026-11-15 1인칭 영상: 활 손 뒤 (−0.7 ~ −1.05칸) 는 칼자루 · 코등이가 화면 오른쪽을 크게 덮었음 → 활 앞 0.4 → 0.1칸 · 오른쪽 0.3칸
-                double pull = 0.4 - 0.3 * tt / (double) draw;
+                double pull = 0.6 - 0.3 * tt / (double) draw;
                 Vec3 h = V.add(V.add(RuneKit.bowHand(sp), V.rightOf(V.flat(f)), 0.3), f, pull);
                 if (tt > draw - 5) h = V.add(h, new Vec3(Kit.rand() - 0.5, Kit.rand() - 0.5, Kit.rand() - 0.5), 0.04);
                 b.pose(h, f, PhantomArcher.faceOf(f), 1);
@@ -728,22 +739,28 @@ final class PhantomArcherSkills {
         return Math.sqrt(in * in + (out * out - in * in) * Math.max(0, Math.min(1, u)));
     }
 
-    /** 고리 안 rad 칸 (각도는 아무렇게나) 땅에 칼 하나가 솟아 꽂힘 */
+    /**
+     * 고리 안 rad 칸 (각도는 아무렇게나) 땅에 화살 하나가 꽂힘 — 2026-11-28 화살은 하늘 (6칸 위) 에서 비스듬히 쏟아져 꽂힘 (칼은 땅에서 솟았음), 촉은 땅속 · 화살대와
+     * 깃이 땅 위로
+     */
     private static void plant(ServerLevel level, Vfx.Fx fx, List<Planted> field, Vec3 c0, double rad) {
         double a = Kit.rand() * Math.PI * 2;
         Vec3 g = ground(level, V.add(c0, new Vec3(Math.cos(a), 0, Math.sin(a)), rad));
         Vec3 d = V.unit(V.add(V.DOWN, new Vec3(Kit.rand() - 0.5, 0, Kit.rand() - 0.5), 0.5));
-        double len = 2.4 + Kit.rand() * 0.8; // 2026-11-15 미리보기: 들판 칼 더 크게 (1.8 ~ 2.6 은 3인칭에서 작았음)
+        double len = 2.3 + Kit.rand() * 0.7; // 2026-11-15 미리보기: 들판 칼 더 크게 (1.8 ~ 2.6 은 3인칭에서 작았음)
         Vec3 face = PhantomArcher.faceOf(d);
-        RuneSwords.Blade b = RuneSwords.phantom(fx, V.add(g, d, -len * 0.15), d, face, len, 0.7, PhantomArcher.BLADE, PhantomArcher.GEM);
+        Vec3 stuck = V.add(g, d, -len * 0.62);
+        RuneSwords.Blade b = PhantomArcher.arrow(fx, V.add(stuck, d, -6.0), d, face, len, 0.7);
         b.prop.outline(PhantomFx.PHANTOM.glow()); // 2026-11-15 직업 전용: 들판 칼이 진홍으로 번짐
-        b.pose(V.add(g, d, -len * 0.62), d, face, 3);
-        b.grow(1, 3);
+        b.pose(stuck, d, face, 3);
+        b.grow(1, 2);
         field.add(new Planted(b, g));
         if (RuneKit.fxQuota("sanctuaryRise", 6)) {
-            // 2026-11-15 직업 전용: 솟는 자리 흙먼지 · 작은 섬광 (예전 상자 별 · 불티 대신)
-            PhantomFx.dust(level, PhantomFx.PHANTOM, g, 1.6);
-            PhantomFx.flash(level, PhantomFx.PHANTOM, V.up(g, 0.4), 0.9);
+            // 2026-11-15 직업 전용: 꽂힌 자리 흙먼지 · 작은 섬광 (예전 상자 별 · 불티 대신) — 2026-11-28 화살이 땅에 닿는 때 (3틱 뒤)
+            RuneKit.later(3, () -> {
+                PhantomFx.dust(level, PhantomFx.PHANTOM, g, 1.6);
+                PhantomFx.flash(level, PhantomFx.PHANTOM, V.up(g, 0.4), 0.9);
+            });
         }
     }
 

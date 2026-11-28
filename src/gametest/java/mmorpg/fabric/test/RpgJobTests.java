@@ -782,11 +782,11 @@ public final class RpgJobTests {
             z.clear();
             home(h, sp);
             z.add(dummy(h, 4));
-            h.assertTrue(JobSkills.press(sp, 0), "소드 볼트 cast");
+            h.assertTrue(JobSkills.press(sp, 0), "팬텀 볼리 cast");
         }));
         steps.add(new Step(18, () -> {
             double want = expected(sp, j, j.skill(0), 7);
-            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "소드 볼트 " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "팬텀 볼리 " + TestDummies.dealt(z.get(0)) + " vs " + want);
             h.assertTrue(mmorpg.fabric.job.PhantomArcher.count(sp, z.get(0)) == 3, "three swords lodged: " + mmorpg.fabric.job.PhantomArcher.count(sp, z.get(0)));
             // 직업 스킬은 넷까지만 꽂음 (다섯째 · 터짐은 활 평타로)
             mmorpg.fabric.job.PhantomArcher.lodge(sp, j, z.get(0), 3, sp.getEyePosition());
@@ -808,12 +808,12 @@ public final class RpgJobTests {
             z.get(0).discard();
             home(h, sp);
             z.set(0, dummy(h, 5));
-            h.assertTrue(JobSkills.press(sp, 2), "블레이드 레인 cast");
+            h.assertTrue(JobSkills.press(sp, 2), "애로우 레인 cast");
         }));
         // 블레이드 레인: 2.0 × 5 + 2.6 (물결마다 꽂혀 다섯째 물결 뒤 환영 무기도 터짐 — 더 들어감)
         steps.add(new Step(64, () -> {
             double want = expected(sp, j, j.skill(2), 12.6);
-            h.assertTrue(TestDummies.dealt(z.get(0)) >= want * 0.999, "블레이드 레인 " + TestDummies.dealt(z.get(0)) + " ≥ " + want);
+            h.assertTrue(TestDummies.dealt(z.get(0)) >= want * 0.999, "애로우 레인 " + TestDummies.dealt(z.get(0)) + " ≥ " + want);
             z.get(0).discard();
             home(h, sp);
             z.set(0, dummy(h, 6));
@@ -827,11 +827,11 @@ public final class RpgJobTests {
             z.get(0).discard();
             home(h, sp);
             z.set(0, dummy(h, 6));
-            h.assertTrue(JobSkills.press(sp, 4), "소드 생추어리 cast");
+            h.assertTrue(JobSkills.press(sp, 4), "애로우 생추어리 cast");
         }));
         steps.add(new Step(104, () -> {
             double want = expected(sp, j, j.skill(4), 56);
-            h.assertTrue(TestDummies.dealt(z.get(0)) >= want * 0.999, "소드 생추어리 " + TestDummies.dealt(z.get(0)) + " ≥ " + want);
+            h.assertTrue(TestDummies.dealt(z.get(0)) >= want * 0.999, "애로우 생추어리 " + TestDummies.dealt(z.get(0)) + " ≥ " + want);
         }));
         chain(h, steps, 0, () -> {
             RpgCombat.forceCrit = null;
