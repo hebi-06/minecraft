@@ -595,19 +595,22 @@ public final class RpgLimitedRuneTests {
     }
 
     /**
-     * 헬헤임의 문 끌어감 · 붙잡음 (0돌): 조준한 과녁 (5칸 앞) 은 첫 손 (27틱) 에 묶이고 (구속 XI) 문 쪽 (뒤 — 남쪽 +z) 으로 끌려감, 다음 손까지 계속 묶임 · 더 끌려감 ·
-     * 시전 기록 끌려간 적 1 · 손이 떠 있음 (3D 물체). 범위 밖 (가운데에서 9칸) 과녁은 맞지도 끌리지도 않음. 문이 닫히는 물결 (112틱) 뒤 묶음이 풀림
+     * 헬헤임의 문 끌어감 · 붙잡음 (0돌): 조준한 과녁 (2.5칸 앞) 은 첫 손 (27틱) 에 묶이고 (구속 XI) 문 쪽 (뒤 — 남쪽 +z) 으로 끌려감, 다음 손까지 계속 묶임 · 더
+     * 끌려가 문지방 앞 (0.6칸 안) 에 붙잡힘 · 시전 기록 끌려간 적 1 · 손이 떠 있음 (3D 물체). 범위 밖 (가운데에서 12.5칸) 과녁은 맞지도 끌리지도 않음. 문이 닫히는
+     * 물결 (112틱) 뒤 묶음이 풀림
      */
     @GameTest(environment = "mmorpg:lr_helheim_drag", maxTicks = 200)
     public void helheimDragAndRoot(GameTestHelper h) {
         floor(h, 16);
-        ServerPlayer sp = playerAt(h, 1.5, 1.5);
+        // 시험 구조물 (8 × 8) 둘레는 막혀 있음 — 끌려가는 길 (과녁 → 문지방 앞 2.15칸) 이 z 8 을 넘지 않게 시전자 0.5 · 과녁 3.0 (CI 46163325239: 과녁 6.5 는
+        // 1.04칸 끌린 뒤 몸이 z 8 에 닿아 멈춤)
+        ServerPlayer sp = playerAt(h, 1.5, 0.5);
         sp.setExperienceLevels(40);
         RpgPlayers.checkLevelUp(sp);
         String[] keys = {"str", "dex", "vit", "int"};
         int[] st = {31, 31, 31, 32};
         for (int i = 0; i < 4; i++) RpgPlayers.setStat(sp, keys[i], st[i]);
-        Husk z = dummy(h, 1.5, 2, 6.5);
+        Husk z = dummy(h, 1.5, 2, 3.0);
         Husk out = dummy(h, 1.5, 2, 15.5);
         Runes.Rune r = Runes.parseRune("rpg:rune_helheim_transcend");
         h.assertTrue(r != null && Runes.limited("helheim"), "helheim rune");
