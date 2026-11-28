@@ -16457,7 +16457,7 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.025174,
+    0.02292,
     -0.0
    ]
   },
@@ -16468,7 +16468,7 @@
    "colored": true,
    "crop": [
     -0.03125,
-    -0.03125
+    -0.0
    ]
   },
   "el_hel_shock_10": {
@@ -16477,8 +16477,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.025174,
-    0.03125
+    0.02292,
+    -0.0
    ]
   },
   "el_hel_shock_11": {
@@ -16488,7 +16488,7 @@
    "colored": true,
    "crop": [
     -0.03125,
-    0.03125
+    -0.0
    ]
   },
   "el_hel_ring_00": {
@@ -16553,8 +16553,8 @@
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.054688,
-    -0.023438
+    0.050625,
+    -0.0
    ]
   },
   "el_hel_flash": {
@@ -16619,8 +16619,8 @@
    "aspect": 2.0,
    "colored": true,
    "crop": [
-    -0.014137,
-    -0.0
+    -0.003701,
+    0.059211
    ]
   },
   "el_hel_eyel": {
@@ -16629,19 +16629,15 @@
    "aspect": 2.0,
    "colored": true,
    "crop": [
-    -0.014137,
-    -0.0
+    -0.003701,
+    0.059211
    ]
   },
   "el_hel_soul": {
    "chars": "󱿪󱿫󱿬󱿭󱿮󱿯",
    "frames": 6,
    "aspect": 1.0,
-   "colored": true,
-   "crop": [
-    -0.001562,
-    -0.0
-   ]
+   "colored": true
   },
   "el_hel_sigil_00": {
    "chars": "󱿰󱿱",

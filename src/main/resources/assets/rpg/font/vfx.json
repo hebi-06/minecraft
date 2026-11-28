@@ -16328,8 +16328,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_hel_shock_01.png",
-   "height": 60,
-   "ascent": 28,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱽫󱽬󱽭󱽮󱽯󱽰󱽱󱽲"
    ]
@@ -16337,8 +16337,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_hel_shock_10.png",
-   "height": 60,
-   "ascent": 28,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱽳󱽴󱽵󱽶󱽷󱽸󱽹󱽺"
    ]
@@ -16346,8 +16346,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_hel_shock_11.png",
-   "height": 60,
-   "ascent": 28,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱽻󱽼󱽽󱽾󱽿󱾀󱾁󱾂"
    ]
@@ -16411,8 +16411,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_hel_crack_s.png",
-   "height": 50,
-   "ascent": 23,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱾩󱾪󱾫󱾬󱾭"
    ]
@@ -16476,8 +16476,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_hel_eyed.png",
-   "height": 64,
-   "ascent": 30,
+   "height": 48,
+   "ascent": 22,
    "chars": [
     "󱿞󱿟󱿠󱿡󱿢󱿣"
    ]
@@ -16485,8 +16485,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_hel_eyel.png",
-   "height": 64,
-   "ascent": 30,
+   "height": 48,
+   "ascent": 22,
    "chars": [
     "󱿤󱿥󱿦󱿧󱿨󱿩"
    ]
@@ -16494,8 +16494,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_hel_soul.png",
-   "height": 64,
-   "ascent": 30,
+   "height": 58,
+   "ascent": 27,
    "chars": [
     "󱿪󱿫󱿬󱿭󱿮󱿯"
    ]
