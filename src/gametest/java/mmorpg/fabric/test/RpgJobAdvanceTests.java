@@ -153,6 +153,13 @@ public final class RpgJobAdvanceTests {
         return m;
     }
 
+    /** 밀 수 있는 과녁 (끌어오기 · 밀어내기 — 넉백 저항 0. 2026-11-28 워로드 시험과 함께 지웠던 것을 되살림 — 아케인 블레이드 · 엘리멘탈 블레이드 시험이 씀) */
+    static Husk loose(GameTestHelper h, double dx, double dz) {
+        Husk m = dummy(h, dx, dz);
+        m.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.0);
+        return m;
+    }
+
     static ServerPlayer player(GameTestHelper h, String job, int level) {
         ServerPlayer sp = RpgJobTests.jobPlayer(h, job, Map.of("str", 50), level);
         return sp;
