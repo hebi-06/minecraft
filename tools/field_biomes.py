@@ -166,7 +166,7 @@ B = {
     # ---- 공허 섬
     'void_rift': biome(0.5, 0.0, False, '#2a1f5a', '#2a1640', fog='#3a2458', water_fog='#120a22', grass='#4a3a6a', foliage='#3a2a5a',
                        particles=[('minecraft:reverse_portal', 0.006)], music=MUSIC('minecraft:music.overworld.deep_dark'), ores=False, wg_spawn=0.0),
-    'helheim': biome(0.3, 0.0, False, '#2a3440', '#3c3f48', fog='#5c6470', water_fog='#10141a',
+    'helheim': biome(0.3, 0.0, False, '#4c7d9c', '#3c3f48', fog='#5c6470', water_fog='#10141a',
                      particles=[('minecraft:ash', 0.012), ('minecraft:soul', 0.0015)], music=MUSIC('minecraft:music.nether.soul_sand_valley'),
                      sounds={'additions': {'sound': 'minecraft:ambient.soul_sand_valley.additions', 'tick_chance': 0.0111},
                              'loop': 'minecraft:ambient.soul_sand_valley.loop',

@@ -475,39 +475,69 @@ public final class FieldHel {
         }
     }
 
-    /** 마른 창백한 나무: 줄기 (창백한 참나무) · 갈래 가지 셋 ~ 넷 · 늘어진 창백한 이끼 · 드문 잎 */
+    /**
+     * 마른 창백한 나무: 줄기 (창백한 참나무 — 위 1/3 에서 한 번 꺾임) · 비스듬히 위로 뻗는 굵은 가지 셋 ~ 넷 (나무 껍질 블록으로 이어짐) · 가지 끝 잔가지 ·
+     * 늘어진 창백한 이끼 · 드문 잎 (CI 46155552968: 가지가 수평이라 십자가처럼 보였음)
+     */
     static void paleTree(Blueprint b, int h, int seed) {
         String log = "minecraft:pale_oak_log[axis=y]";
-        b.fill(0, 0, 0, 0, h, 0, log);
+        String wood = "minecraft:pale_oak_wood";
+        double lean = FieldNoise.hash(seed, 3, 70) * Math.PI * 2;
+        int kink = Math.max(3, h * 2 / 3);
+        int tx = 0;
+        int tz = 0;
+        for (int y = 0; y <= h; y++) {
+            if (y == kink) {
+                tx = (int) Math.round(Math.cos(lean));
+                tz = (int) Math.round(Math.sin(lean));
+                b.set(tx, y - 1, tz, wood);
+            }
+            b.set(tx, y, tz, y < kink ? log : wood);
+        }
         b.set(0, 0, 0, "minecraft:pale_moss_block");
-        b.set(1, 1, 0, "minecraft:pale_oak_wood");
-        b.set(0, 1, -1, "minecraft:pale_oak_wood");
+        for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (FieldNoise.hash(seed, d[0] * 3 + d[1], 69) < 0.6) b.set(d[0], 1, d[1], wood);
         int arms = 3 + (int) (FieldNoise.hash(seed, 1, 74) * 2);
         for (int k = 0; k < arms; k++) {
-            double a = (k + FieldNoise.hash(seed, k, 75) * 0.6) * Math.PI * 2 / arms;
-            int ux = (int) Math.round(Math.cos(a));
-            int uz = (int) Math.round(Math.sin(a));
-            if (ux == 0 && uz == 0) continue;
-            int y = h - 3 + (k % 3);
+            double a = (k + FieldNoise.hash(seed, k, 75) * 0.7) * Math.PI * 2 / arms;
+            double ux = Math.cos(a);
+            double uz = Math.sin(a);
+            int y0 = h / 2 + (int) Math.round((double) k * (h - h / 2) / arms);
+            boolean upper = y0 >= kink;
+            double px = upper ? tx : 0;
+            double pz = upper ? tz : 0;
+            double py = y0;
             int len = 3 + (int) (FieldNoise.hash(seed, k, 76) * 3);
-            int x = 0;
-            int z = 0;
+            double rise = 0.55 + FieldNoise.hash(seed, k, 77) * 0.5;
+            int lx = (int) Math.round(px);
+            int ly = y0;
+            int lz = (int) Math.round(pz);
             for (int s = 1; s <= len; s++) {
-                x += ux;
-                z += uz;
-                if (s % 2 == 0) y++;
-                String ax = ux != 0 && uz == 0 ? "x" : uz != 0 && ux == 0 ? "z" : "y";
-                b.set(x, y, z, "minecraft:pale_oak_log[axis=" + ax + "]");
-                // 늘어진 이끼 (가지 끝 쪽)
-                if (s >= len - 1 && FieldNoise.hash(seed, k * 7 + s, 77) < 0.7) {
-                    b.set(x, y - 1, z, "minecraft:pale_hanging_moss[tip=false]");
-                    b.set(x, y - 2, z, "minecraft:pale_hanging_moss[tip=true]");
-                }
+                px += ux;
+                pz += uz;
+                py += rise;
+                int cx = (int) Math.round(px);
+                int cy = (int) Math.round(py);
+                int cz = (int) Math.round(pz);
+                if (cy > ly) b.set(cx, ly, cz, wood); // 비스듬한 이음
+                b.set(cx, cy, cz, wood);
+                lx = cx;
+                ly = cy;
+                lz = cz;
+                if (s == len / 2 + 1 && FieldNoise.hash(seed, k * 5 + s, 78) < 0.5) b.set(cx, cy + 1, cz, "minecraft:pale_oak_fence");
             }
-            b.set(x, y + 1, z, "minecraft:pale_oak_fence");
-            if (FieldNoise.hash(seed, k, 78) < 0.35) b.set(x, y + 2, z, "minecraft:pale_oak_leaves[persistent=true]");
+            // 끝: 잔가지 (위로) · 늘어진 이끼 · 드문 잎
+            b.set(lx, ly + 1, lz, "minecraft:pale_oak_fence");
+            if (FieldNoise.hash(seed, k, 79) < 0.5) b.set(lx, ly + 2, lz, "minecraft:pale_oak_fence");
+            if (FieldNoise.hash(seed, k, 80) < 0.7) {
+                b.set(lx, ly - 1, lz, "minecraft:pale_hanging_moss[tip=false]");
+                b.set(lx, ly - 2, lz, "minecraft:pale_hanging_moss[tip=true]");
+            }
+            if (FieldNoise.hash(seed, k, 81) < 0.3) {
+                b.set(lx, ly + 1, lz, "minecraft:pale_oak_leaves[persistent=true]");
+                b.set(lx + (ux > 0 ? 1 : -1), ly + 1, lz, "minecraft:pale_oak_leaves[persistent=true]");
+            }
         }
-        b.set(0, h + 1, 0, "minecraft:pale_oak_fence");
+        b.set(tx, h + 1, tz, "minecraft:pale_oak_fence");
     }
 
     /** 거인의 갈비뼈: 등뼈 (동서) · 양쪽 갈비 여덟 쌍 (반원) · 머리뼈 (동쪽 끝 — 눈구멍) */

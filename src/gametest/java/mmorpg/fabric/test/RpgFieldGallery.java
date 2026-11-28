@@ -135,14 +135,17 @@ public final class RpgFieldGallery implements FabricClientGameTest {
      */
     private static final List<Shot> SHOTS_R = List.of(
             new Shot("fr_01_hel_hall", 0, 90, -5566, 0, 100, -5630),
-            new Shot("fr_02_hel_aerial", 75, 145, -5470, 0, 88, -5590),
+            new Shot("fr_02_hel_aerial", 45, 130, -5530, 0, 92, -5610),
             new Shot("fr_03_helgrind", 0, 89, -5470, 0, 93, -5515),
             new Shot("fr_04_gjallar", 48, 96, -5402, 9, 80, -5432),
             new Shot("fr_05_hvergelmir", -80, 98, -5418, -128, 90, -5442),
             new Shot("fr_06_ruins", -183, 93, -5083, -210, 81, -5110),
-            new Shot("fr_07_great_fungus", -20, 95, -4880, -78, 102, -4935),
+            new Shot("fr_07_great_fungus", -30, 92, -4890, -80, 100, -4940),
             new Shot("fr_08_grove", -250, 96, -4930, -285, 90, -4958),
-            new Shot("fr_09_outpost", 100, 93, -5012, 75, 82, -5040));
+            new Shot("fr_09_outpost", 100, 93, -5012, 75, 82, -5040),
+            new Shot("fr_10_from_throne", 0, 93, -5612, 0, 84, -5520),
+            new Shot("fr_11_hut", -120, 92, -4862, -140, 85, -4880),
+            new Shot("fr_12_stones", 190, 95, -5230, 170, 84, -5250));
 
     /** 보이는 거리 (청크) — 12 는 CI 의 소프트웨어 그리기에서 사진마다 45초 안에 다 못 그림 (CI 42356359483) */
     private static final int VIEW = 8;

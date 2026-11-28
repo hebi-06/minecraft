@@ -1034,8 +1034,18 @@ public final class FieldTerrain {
             case "void" -> {
                 boolean helZone = out.biome.equals("mmorpg:helheim");
                 double m = noise.noise(X / 26.0 + 9, Z / 26.0 - 4);
-                if (helZone) out.top = m > 0.35 ? Surface.BONE : m > -0.3 ? Surface.SOUL : Surface.BASALT;
-                else out.top = m > 0.45 ? Surface.SCULK : m < -0.5 ? Surface.OBSIDIAN : n > 0.2 ? Surface.VOID_DARK : Surface.VOID;
+                double fine = noise.noise(X / 11.0 - 5, Z / 11.0 + 11);
+                if (helZone) {
+                    // 2026-11-28 (CI 46155552968 사진: 갈색 영혼 흙 위 큰 흰 뼈 얼룩이 젖소 무늬) — 어두운 현무암 · 심층암 바탕에 영혼 흙 얼룩 · 눈 덮인 곳 · 드문 뼈
+                    double frost = noise.noise(X / 64.0 + 2, Z / 64.0 - 6);
+                    if (frost > 0.3 && fine > -0.25) out.top = Surface.SNOW;
+                    else if (m > 0.22) out.top = Surface.SOUL;
+                    else if (fine > 0.66) out.top = Surface.BONE;
+                    else out.top = m < -0.3 ? Surface.DEEPSLATE : Surface.BASALT;
+                } else {
+                    // 흑요석 얼룩은 잘게 (CI 46155552968: 큰 검은 웅덩이가 옛 마을 곁을 덮음)
+                    out.top = m > 0.45 ? Surface.SCULK : m < -0.5 && fine < 0 ? Surface.OBSIDIAN : n > 0.2 ? Surface.VOID_DARK : Surface.VOID;
+                }
                 out.under = Surface.DEEPSLATE;
                 out.depth = 2;
             }

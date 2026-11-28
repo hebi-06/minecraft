@@ -41,7 +41,7 @@ public final class FieldDecor {
                 case "grove" -> grove(t, pieces, bps, s, seed);
                 case "giant_fungus" -> {
                     Blueprint b = new Blueprint(x, FieldHel.ground(t, x, z), z, "south");
-                    fungus(b, 30, 12, 3, seed, true);
+                    fungus(b, 30, 12, 4, seed, true);
                     bps.add(b);
                 }
                 default -> {
@@ -420,7 +420,7 @@ public final class FieldDecor {
                 if (r > cap + 0.4) continue;
                 double k = r / cap;
                 int y = top + (int) Math.round((1 - k * k) * cap * 0.55);
-                String blk = h(seed + x, z, 97) < 0.12 ? "minecraft:shroomlight" : "minecraft:warped_wart_block";
+                String blk = h(seed + x, z, 97) < (giant ? 0.1 : 0.07) ? "minecraft:shroomlight" : "minecraft:warped_wart_block";
                 b.set(x + ox, y, z, blk);
                 if (k > 0.75) {
                     b.set(x + ox, y - 1, z, "minecraft:warped_wart_block");
