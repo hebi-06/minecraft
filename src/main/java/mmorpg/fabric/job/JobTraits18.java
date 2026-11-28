@@ -149,7 +149,12 @@ public final class JobTraits18 {
             return;
         }
         st.lastSkill = now;
-        gain(sp, j, (int) Math.round(trait(j, "onSkill", 2) * (JobKit.isBoss(e) ? trait(j, "boss", 2) : 1)));
+        st.lastHit = now;
+        // 다음 틱에 더함: 한 번 내려찍어 여럿을 칠 때 둘째 과녁부터 커진 거대화로 셈하지 않게 (CI 46152183509 — 헤븐 클리버 둘째 과녁 × 1.04)
+        int n = (int) Math.round(trait(j, "onSkill", 2) * (JobKit.isBoss(e) ? trait(j, "boss", 2) : 1));
+        RuneKit.later(1, () -> {
+            if (!sp.isRemoved()) gain(sp, j, n);
+        });
     }
 
     /** 거대화 + n (최대 max) — 다섯 · 열에 닿으면 도끼에 붉은 룬이 타오름 */
