@@ -120,6 +120,7 @@ final class RuneHelheim {
         int hands;
         Vec3 gate;
         Vec3 sill;
+        Vec3 aim;
         final long at = Tasks.now();
     }
 
@@ -144,11 +145,11 @@ final class RuneHelheim {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> LAST.clear());
     }
 
-    /** 시험용: 이 사람의 마지막 시전 {끌려간 적 수, 띄운 손 수, 문 x, 문 z, 문지방 앞 x, 문지방 앞 z, 쓴 틱} (없으면 null) */
+    /** 시험용: 이 사람의 마지막 시전 {끌려간 적 수, 띄운 손 수, 문 x, 문 z, 문지방 앞 x, 문지방 앞 z, 쓴 틱, 조준한 곳 x, 조준한 곳 z} (없으면 null) */
     static double[] last(UUID id) {
         Cast c = LAST.get(id);
         if (c == null || c.gate == null) return null;
-        return new double[] {c.dragged.size(), c.hands, c.gate.x, c.gate.z, c.sill.x, c.sill.z, c.at};
+        return new double[] {c.dragged.size(), c.hands, c.gate.x, c.gate.z, c.sill.x, c.sill.z, c.at, c.aim.x, c.aim.z};
     }
 
     /** 땅 높이 (x, z) — hint 둘레에서 못 찾으면 hint */
@@ -235,12 +236,19 @@ final class RuneHelheim {
         double bossMult = Runes.bossUtilMult(k, Runes.utilCost(r)); // 보스는 끌려가지 않는 대신 × 1 ÷ (1 − 유틸)
         Vec3 f = V.hdist(c, sp.position()) < 1.5 ? Kit.facingOf(sp) : V.flat(V.sub(c, sp.position()));
         Vec3 right = V.rightOf(f);
-        // 문 자리: 조준한 곳에서 시전자 반대쪽 (적 무리 뒤) — 땅 높이
-        double back = Math.max(3.0, Math.min(5.2, R * 0.55));
+        // 문 자리: 조준한 곳에서 시전자 반대쪽 (적 무리 뒤) — 땅 높이. 조준한 곳 가까이 보스가 있으면 그 몸 뒤 (몸 너비의 반 + 2.4칸) 에 · 높이는 보스 키 × 1.15
+        // 이상 (11칸까지 — 판 1 은 허수아비 왕보다 작은 문이 몸에 묻혔음, CI 46161330037)
+        LivingEntity big = null;
+        for (LivingEntity e : Kit.around(sp, c, Math.min(R, 4.5), 6)) {
+            if (mmorpg.fabric.boss.Bosses.isBossEntity(e) && (big == null || e.getBbWidth() > big.getBbWidth())) big = e;
+        }
+        double back0 = Math.max(3.0, Math.min(5.2, R * 0.55));
+        double back = big != null ? Math.max(back0, V.dot(V.sub(big.position(), c), f) + big.getBbWidth() * 0.5 + 2.4) : back0;
         Vec3 g0 = V.add(c, f, back);
         double gy = groundY(level, g0.x, g0.z, c.y);
         Vec3 g = new Vec3(g0.x, Math.abs(gy - c.y) > 3 ? c.y : gy, g0.z);
-        double H = Math.max(5.5, Math.min(8.5, RuneKit.camDist(sp, V.up(g, 3)) * 0.62));
+        double H0 = Math.max(5.5, Math.min(8.5, RuneKit.camDist(sp, V.up(g, 3)) * 0.62));
+        double H = big != null ? Math.max(H0, Math.min(11.0, big.getBbHeight() * 1.15)) : H0;
         double s = H / (GATE_PX / 16.0);
         Quaternionf q = RuneProps.facing(V.scale(f, -1), V.UP);
         Vec3 sill = V.add(g, f, -1.7);
@@ -248,6 +256,7 @@ final class RuneHelheim {
         Cast cast = new Cast();
         cast.gate = g;
         cast.sill = sill;
+        cast.aim = c;
         LAST.put(sp.getUUID(), cast);
         double skyK = skyTicksOf(sp);
         RuneKit.ultSkyFor(sp, level, c, FN, (int) Math.round((crushAt + (fin ? 50 : 30)) / skyK), SKY_FOG);
@@ -270,12 +279,21 @@ final class RuneHelheim {
         SkillFx.play(level, "block.beacon.power_select", sp.position(), 0.6, 1.0);
 
         // ---- 하늘의 두 눈 (왼쪽 = 죽은 쪽 얼음빛 · 오른쪽 = 산 쪽 보랏빛): 0 감김 → 3 뜸 → 3 · 4 · 5 되풀이 → 끝에 감김
-        Vec3 eyes = RuneKit.skyPoint(sp, g, 3.5, 20, H + 1.6, H + 5.5);
-        double eyeGap = 2.9 + H * 0.06;
-        double eyeH = 2.0 + H * 0.06;
+        // 자리 (판 2): 문 양옆 위 — 시전자 눈에서 문 너머 6칸 · 올려본 각 17° · 옆으로 21° (1인칭에서도 문과 함께 화면 안 — 판 1 은 문 위 높이 띄워 1인칭 화면
+        // 위로 잘렸음, CI 46161330037) · 크기는 거리에 비례 (화면에서 늘 비슷한 크기 — 높이 = 거리 × 0.16)
+        Vec3 eye0 = sp.getEyePosition();
+        double toGate = Math.hypot(g.x - eye0.x, g.z - eye0.z);
+        Vec3 ef = toGate > 1.5 ? V.flat(V.sub(g, eye0)) : f;
+        Vec3 er = V.rightOf(ef);
+        double eh = toGate + 6.0;
+        double eyeH = Math.max(2.2, eh * 0.16);
+        double eyeGap = Math.max(H * 0.5 + eyeH * 0.9, eh * Math.tan(Math.toRadians(21)));
+        Vec3 eyes = new Vec3(eye0.x + ef.x * eh, Math.max(g.y + H * 0.8, eye0.y + Math.tan(Math.toRadians(17)) * eh), eye0.z + ef.z * eh);
+        Vec3 eyeAtL = V.add(eyes, er, -eyeGap);
+        Vec3 eyeAtR = V.add(eyes, er, eyeGap);
         Vfx.Fx sky = Vfx.at(level, eyes, end + 4);
-        Vfx.Sprite eyeL = sky.sprite(EYE_DEAD, V.add(eyes, right, -eyeGap)).frame(0).size(eyeH);
-        Vfx.Sprite eyeR = sky.sprite(EYE_LIVE, V.add(eyes, right, eyeGap)).frame(0).size(eyeH);
+        Vfx.Sprite eyeL = sky.sprite(EYE_DEAD, eyeAtL).frame(0).size(eyeH);
+        Vfx.Sprite eyeR = sky.sprite(EYE_LIVE, eyeAtR).frame(0).size(eyeH);
         // 뜸 (0 → 3, 2틱마다 — 다 뜬 뒤 지워지기 전에 되풀이로 바꿈) → 3 · 4 되풀이 (6틱마다 — 4 = 홍채가 밝아짐)
         for (Vfx.Sprite e : List.of(eyeL, eyeR)) e.play(1, 0, 4, 2, false);
         sky.on(8, () -> {
@@ -299,8 +317,8 @@ final class RuneHelheim {
         eyeR.until(closeAt + 10);
         RuneKit.later(2, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
-            RuneKit.skyFlare(level, V.add(eyes, right, -eyeGap), 1.6, DEAD, DEAD_CORE, Opt.of("life", 0.4, "grow", 0.5, "fade", 0.6));
-            RuneKit.skyFlare(level, V.add(eyes, right, eyeGap), 1.6, LIVE, LIVE_CORE, Opt.of("life", 0.4, "grow", 0.5, "fade", 0.6));
+            RuneKit.skyFlare(level, eyeAtL, eyeH * 0.75, DEAD, DEAD_CORE, Opt.of("life", 0.4, "grow", 0.5, "fade", 0.6));
+            RuneKit.skyFlare(level, eyeAtR, eyeH * 0.75, LIVE, LIVE_CORE, Opt.of("life", 0.4, "grow", 0.5, "fade", 0.6));
         });
 
         // ---- 문이 솟음 (땅이 갈라지며 · 뼈 가루 · 얼음 조각)
@@ -453,8 +471,8 @@ final class RuneHelheim {
         RuneKit.later(crushAt - 10, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             SkillFx.play(level, "entity.elder_guardian.curse", eyes, 0.5, 1.0);
-            RuneKit.skyFlare(level, V.add(eyes, right, -eyeGap), 2.0, DEAD, DEAD_CORE, Opt.of("life", 0.45, "grow", 0.5, "fade", 0.6));
-            RuneKit.skyFlare(level, V.add(eyes, right, eyeGap), 2.0, LIVE, LIVE_CORE, Opt.of("life", 0.45, "grow", 0.5, "fade", 0.6));
+            RuneKit.skyFlare(level, eyeAtL, eyeH * 0.9, DEAD, DEAD_CORE, Opt.of("life", 0.45, "grow", 0.5, "fade", 0.6));
+            RuneKit.skyFlare(level, eyeAtR, eyeH * 0.9, LIVE, LIVE_CORE, Opt.of("life", 0.45, "grow", 0.5, "fade", 0.6));
         });
         gfx.on(crushAt - CLOSE_TICKS - 2, () -> gate.to(0, 0, CLOSE_TICKS));
         RuneKit.later(crushAt - 2, () -> {
@@ -486,7 +504,7 @@ final class RuneHelheim {
 
         // ---- 끝: 문이 가라앉음 (6돌은 망자의 창이 꿰뚫은 뒤)
         if (fin) {
-            RuneKit.later(crushAt + 6, () -> spear(sp, level, gate, eyes, f, right, life, skyK));
+            RuneKit.later(crushAt + 6, () -> spear(sp, level, gate, eyes, eyeAtL, eyeAtR, eyeH, right, life, skyK));
             gfx.on(crushAt + 30, () -> gate.to(-(H + 1.0), 0, SINK));
         } else {
             gfx.on(crushAt + 8, () -> gate.to(-(H + 1.0), 0, SINK));
@@ -548,21 +566,22 @@ final class RuneHelheim {
 
     /**
      * 적 하나 둘레에 망자의 손이 솟음 (PRE 틱 — 땅속에서 손바닥을 적 쪽으로 · 조금 기울어): 끌 수 있는 적은 둘 (끌려가는 쪽의 양옆 — 앞뒤로 번갈아), 보스는 큰 손 셋
-     * (둘레). 손 높이 = 몸 높이 × 0.85 (1.1 ~ 3.5칸 — 보스는 × 0.6, 2 ~ 5칸). 시전자 눈 · 카메라에서 CLEAR 칸 안이면 띄우지 않음
+     * (둘레). 손 높이 = 몸 높이 × 1.0 (1.4 ~ 3.8칸 — 보스는 × 0.7, 2.4 ~ 6칸 — 판 2: 판 1 의 × 0.85 · 잿빛 손은 몹 옆에서 묻혔음, CI 46161330037) · 손목에 얼음빛
+     * 혼불 (솟는 동안 — 땅에서 손을 따라 오름). 시전자 눈 · 카메라에서 CLEAR 칸 안이면 띄우지 않음
      */
     static List<Vfx.Prop> raise(ServerPlayer sp, ServerLevel level, Vfx.Fx fx, LivingEntity e, Vec3 f, Vec3 right, int wave, Cast cast) {
         List<Vfx.Prop> out = new ArrayList<>();
         boolean boss = mmorpg.fabric.boss.Bosses.isBossEntity(e);
         double bw = e.getBbWidth();
         double bh = e.getBbHeight();
-        double hh = boss ? Math.max(2.0, Math.min(5.0, bh * 0.6)) : Math.max(1.1, Math.min(3.5, bh * 0.85));
+        double hh = boss ? Math.max(2.4, Math.min(6.0, bh * 0.7)) : Math.max(1.4, Math.min(3.8, bh * 1.0));
         int n = boss ? 3 : 2;
         double a0 = boss ? wave * 40.0 : (wave % 2 == 0 ? 25.0 : -25.0);
         for (int i = 0; i < n; i++) {
             Vec3 dir;
             if (boss) dir = V.turnY(f, a0 + i * 120.0);
             else dir = V.turnY(i == 0 ? right : V.scale(right, -1), i == 0 ? a0 : -a0);
-            Vec3 at = V.add(e.position(), dir, bw * 0.5 + (boss ? 0.6 : 0.35));
+            Vec3 at = V.add(e.position(), dir, bw * 0.5 + (boss ? 0.7 : 0.45));
             double gy = groundY(level, at.x, at.z, e.getY());
             if (Math.abs(gy - e.getY()) < 2.5) at = new Vec3(at.x, gy, at.z);
             if (RuneKit.camDist(sp, V.up(at, hh * 0.5)) < CLEAR) continue;
@@ -576,6 +595,13 @@ final class RuneHelheim {
             fx.on(fx.age() + 1, () -> p.to(up, null, sc, PRE - 1));
             out.add(p);
             cast.hands++;
+            // 손목의 혼불 (땅에서 손을 따라 솟고 움켜쥘 때 꺼짐)
+            Vfx.Sprite wisp = fx.sprite(SOUL, V.up(at, 0.2)).size(hh * 0.4);
+            wisp.play(fx.age(), 0, 6, 2, true);
+            Vec3 wispTo = V.add(at, axis, hh * 0.32);
+            fx.on(fx.age() + 1, () -> wisp.to(wispTo, hh * 0.62, PRE - 1));
+            wisp.fade(fx.age() + PRE, 3);
+            wisp.until(fx.age() + PRE + 4);
             RuneGlacier.shards(level, V.up(at, 0.15), 5, 0.3, 0.2, 0.1);
             SkillFx.fx(level, "rpg:dust", V.up(at, 0.35), Opt.of("size", 0.9, "life", 0.5, "color", MIST, "alpha", 0.6));
         }
@@ -672,6 +698,8 @@ final class RuneHelheim {
     static void gjoll(ServerPlayer sp, ServerLevel level, Vec3 g, Vec3 sill, Vec3 f, Vec3 right, Vec3 c, double R, double H) {
         Vec3 back = V.scale(f, -1);
         double dist = Math.max(4, V.hdist(sill, c) + R * 0.9);
+        // 시전자 앞에서 멈춤 (물마루 앞 끝 · 부서지며 1.2칸 더 감 — 시전자 3.2칸 앞까지): 판 1 은 시전자를 지나 1인칭 화면을 다 덮었음 (CI 46161330037)
+        dist = Math.max(2.0, Math.min(dist, V.hdist(sill, sp.position()) + 0.6 - 3.8 - 1.2));
         int ticks = 9;
         RuneTide.waveWall(level, V.up(V.add(sill, f, 0.6), 0.0), back, R * 1.8, 2.4, dist, ticks);
         RuneKit.novaRing(level, V.up(sill, 0.12), 1.2, 4.2, DEAD, DEAD_CORE, Opt.of("life", 0.6));
@@ -715,9 +743,9 @@ final class RuneHelheim {
      * 6돌 망자의 창 (피해 없음): 두 눈 사이 높이에 거대한 창 (길이 = 문 높이 × 1.5) 이 촉을 아래로 나타나 (금빛 · 얼음빛 섬광) 닫힌 문의 아치를 지나 문지방까지 내리꽂힘
      * (5틱) → 얼음 · 금빛 터짐 · 하늘빛이 차가운 남빛 · 창은 문과 함께 가라앉음
      */
-    static void spear(ServerPlayer sp, ServerLevel level, Gate gate, Vec3 eyes, Vec3 f, Vec3 right, String life, double skyK) {
+    static void spear(ServerPlayer sp, ServerLevel level, Gate gate, Vec3 eyes, Vec3 eyeAtL, Vec3 eyeAtR, double eyeH, Vec3 right, String life, double skyK) {
         if (!RuneKit.sameLife(sp, life)) return;
-        double L = gate.H * 1.5;
+        double L = gate.H * 1.9;
         double sc = L / (SPEAR_PX / 16.0);
         Vec3 down = V.DOWN;
         Quaternionf rot = RuneProps.along(down, right);
@@ -730,10 +758,20 @@ final class RuneHelheim {
         Vfx.Prop p = RuneProps.prop(fx, SPEAR, startMid, SPEAR_MID, rot, sc * 0.6);
         fx.on(fx.age() + 1, () -> p.size(sc, 4));
         RuneKit.skyFlare(level, V.add(startMid, down, -L * 0.4), 2.6, GOLD, GOLD_CORE, Opt.of("life", 0.5, "grow", 0.5, "fade", 0.6));
-        RuneKit.skyFlare(level, eyes, 2.4, DEAD, DEAD_CORE, Opt.of("life", 0.5, "grow", 0.5, "fade", 0.6));
+        RuneKit.skyFlare(level, eyeAtL, eyeH * 1.1, DEAD, DEAD_CORE, Opt.of("life", 0.5, "grow", 0.5, "fade", 0.6));
+        RuneKit.skyFlare(level, eyeAtR, eyeH * 1.1, LIVE, LIVE_CORE, Opt.of("life", 0.5, "grow", 0.5, "fade", 0.6));
         SkillFx.play(level, "item.trident.return", startMid, 0.5, 1.4);
         SkillFx.play(level, "block.beacon.activate", startMid, 0.6, 1.2);
         fx.on(fx.age() + 5, () -> p.move(endMid, 5));
+        // 내리꽂히는 자취 (촉 끝 — 얼음빛 · 금빛 두 줄)
+        double tipOff = (32 - SPEAR_MID[1]) / 16.0 * sc;
+        RuneKit.later(5, () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            Vec3 a = V.up(startMid, -tipOff);
+            Vec3 b = V.up(endMid, -tipOff);
+            RuneKit.streak(level, V.add(a, right, 0.25), V.add(b, right, 0.25), DEAD_CORE, 0.9, 0.35, 0.9, 0);
+            RuneKit.streak(level, V.add(a, right, -0.25), V.add(b, right, -0.25), GOLD_CORE, 0.6, 0.3, 0.85, 0.05);
+        });
         RuneKit.later(10, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             RuneKit.ultSkyFor(sp, level, gate.g, FN, (int) Math.round(60 / skyK), SPEAR_FOG);

@@ -10,8 +10,8 @@
 - hel_door_l · hel_door_r: 문짝 둘 (같은 좌표 — 틀과 겹쳐 놓음): 검은 쇠 널판 (위는 아치를 따라) · 금 띠 셋 · 뼈 징 · 가운데 눈 문양 (왼쪽 얼음빛 · 오른쪽 보랏빛).
   돌쩌귀 = (−2, −16, 8) · (18, −16, 8) — 서버가 그 점을 쥔 곳으로 돌림.
 - hel_portal: 문 안 헬헤임 (아치 꼴 판 · 앞뒤 같은 그림): 검보랏빛 안개 소용돌이 · 아래 굘 강의 얼음빛 물결 · 먼 금빛 걀라르 다리 · 얼음빛 혼.
-- dead_hand · dead_hand_grip: 망자의 손 (땅에서 솟음 — +Y 손끝 · 손바닥 +Z): 잿빛 푸른 살 · 검은 손톱 · 헬의 검은 천 · 얼음빛 핏줄 · 금 팔찌. grip = 움켜쥔 손.
-  쥔 곳 = 팔 밑동 (8, −14, 8) · 손끝까지 약 38.
+- dead_hand · dead_hand_grip: 망자의 손 (땅에서 솟음 — +Y 손끝 · 손바닥 +Z): 넋빛 살 (옅은 얼음빛 — 판 2, 잿빛 몹 옆에서도 보이게) · 빛나는 보랏빛 손톱 ·
+  보랏빛 핏줄 · 헬의 검은 천 (얼음빛 단) · 금 팔찌. grip = 움켜쥔 손. 쥔 곳 = 팔 밑동 (8, −14, 8) · 손끝까지 약 38.
 - hel_spear: 망자의 창 (6돌 — 은빛 자루 · 금 고리 · 얼음 결정 날): +Y 촉, 촉 끝 y 32 · 물미 y −16, 쥔 곳 = 자루 가운데 (8, 8, 8).
 
   cd tools && python3 vfx_blocky.py --preview /tmp/hel hel_gate hel_door_l hel_portal dead_hand dead_hand_grip hel_spear
@@ -28,6 +28,7 @@ HEL_ICE = ramp("#071530", "#0F2F5E", "#1D5A98", "#3888CC", "#68B8EC", "#A8E0FF",
 HEL_VIOLET = ramp("#14041F", "#2E0A4A", "#501682", "#7C2EBC", "#A860E6", "#D2A0FF", "#F0DEFF", "#FFFFFF")  # 산 자의 보랏빛 (산 쪽)
 HEL_IRON = ramp("#060509", "#100D16", "#1B1624", "#2A2338", "#3E3452", "#58496E", "#7A6896", "#A694C2")  # 검은 쇠 (보랏빛이 도는)
 ASH = ramp("#16121E", "#2C2734", "#4A4452", "#6C6676", "#918B9A", "#B6B0BE", "#D8D3DE", "#F3F0F6")  # 망자의 살 (잿빛 · 보랏빛 그늘 — 쇠처럼 보이지 않게)
+GHOST = ramp("#141634", "#232A5C", "#38508E", "#5A80BE", "#86AEDE", "#B4D4F4", "#DCEEFF", "#F6FBFF")  # 망자의 넋빛 살 (판 2 — 옅은 얼음빛 · 그늘은 남보랏빛)
 SHROUD = ramp("#050409", "#0D0A14", "#181220", "#251C30", "#352A44", "#4A3C5C")  # 헬의 검은 천
 NAIL = ramp("#040306", "#0C0A10", "#18141E", "#2A2432", "#40384A")
 GLACIER = ramp("#24406A", "#3C66A0", "#6A9ACC", "#A4CCEE", "#D6ECFF", "#F4FBFF", "#FFFFFF")  # 얼음 결정 (짙은 남빛 그늘 → 흰빛)
@@ -388,92 +389,99 @@ def hel_portal():
 # ------------------------------------------------------------------ 망자의 손
 
 def dead_hand(grip=False):
+    """판 2 (CI 46161330037 — 잿빛 살 · 가는 손가락은 드라우그 같은 잿빛 몹 옆에서 묻혀 거의 안 보였음): 망자의 넋빛 살 (옅은 얼음빛 — 그늘은 남보랏빛) ·
+    굵은 손 (손바닥 7.2 · 손가락 1.5) · 빛나는 보랏빛 손톱 · 보랏빛 핏줄 · 헬의 검은 천 (얼음빛 단) · 금 팔찌"""
     name = "dead_hand_grip" if grip else "dead_hand"
-    m = HModel(name, "망자의 손 (2026-11-28 HD — 잿빛 푸른 살 · 검은 손톱 · 헬의 검은 천 · 얼음빛 핏줄 · 금 팔찌%s)" % (" · 움켜쥠" if grip else ""), d=6.0)
-    arm_s = skin(ASH, 0.46, veins=(HEL_ICE, 0.75))
-    hand_s = skin(ASH, 0.55)
-    fing = skin(ASH, 0.58)
-    nail = metal(NAIL, base=0.5, top=0.2, bw=0.15)
+    m = HModel(name, "망자의 손 (2026-11-28 HD 판 2 — 넋빛 살 · 빛나는 보랏빛 손톱 · 보랏빛 핏줄 · 헬의 검은 천 · 얼음빛 단 · 금 팔찌%s)" % (" · 움켜쥠" if grip else ""), d=4.4)
+    arm_s = skin(GHOST, 0.5, veins=(HEL_VIOLET, 0.85))
+    hand_s = skin(GHOST, 0.6)
+    fing = skin(GHOST, 0.64)
+    nail = gem(HEL_VIOLET, 0.62)
     cloth = wrap(SHROUD, period=1.7, slope=0.9)
-    # 팔뚝 (밑동은 땅속 — 천이 감김) · 손목 금 팔찌
-    m.hbox(arm_s, (6.3, -14.0, 6.6), (9.7, -3.0, 9.4), name="arm")
-    m.hbox(arm_s, (6.5, -3.0, 6.8), (9.5, 4.0, 9.2), name="arm")
-    m.hbox(cloth, (5.9, -14.0, 6.2), (10.1, -6.5, 9.8), name="cloth")
-    m.hbox(cloth, (6.0, -6.5, 6.3), (9.4, -5.0, 9.7), name="cloth")
-    m.hbox(cloth, (8.4, -6.5, 6.4), (10.0, -4.2, 9.6), name="cloth")
-    m.hbox(energy(HEL_ICE, axis="x", c=8.0, half=0.3, ylo=-4.5, yhi=3.4, fade=0.1), (7.7, -4.5, 9.2), (8.3, 3.4, 9.32), name="vein")
-    m.hbox(energy(HEL_ICE, axis="x", c=8.0, half=0.3, ylo=-4.5, yhi=3.4, fade=0.1), (7.7, -4.5, 6.68), (8.3, 3.4, 6.8), name="vein")
-    m.hbox(metal(GOLD, base=0.6, top=0.22, bw=0.14), (6.2, 3.4, 6.5), (9.8, 4.6, 9.5), name="gold")
-    m.hbox(gem(HEL_VIOLET, 0.58), (7.5, 3.55, 9.45), (8.5, 4.45, 9.75), name="gem")
+    hem = metal(HEL_ICE, base=0.7, top=0.2, bw=0.12)
+    # 팔뚝 (밑동은 땅속 — 천이 감김 · 얼음빛 단) · 손목 금 팔찌
+    m.hbox(arm_s, (5.6, -14.0, 6.0), (10.4, -2.5, 10.0), name="arm")
+    m.hbox(arm_s, (5.8, -2.5, 6.2), (10.2, 4.0, 9.8), name="arm")
+    m.hbox(cloth, (5.1, -14.0, 5.5), (10.9, -6.2, 10.5), name="cloth")
+    m.hbox(cloth, (5.2, -6.2, 5.6), (8.2, -4.6, 10.4), name="cloth")
+    m.hbox(cloth, (8.6, -6.2, 5.6), (10.8, -3.6, 10.4), name="cloth")
+    m.hbox(hem, (5.0, -6.9, 5.4), (11.0, -6.1, 10.6), name="hem")
+    m.hbox(energy(HEL_VIOLET, axis="x", c=8.0, half=0.4, ylo=-4.4, yhi=3.4, fade=0.1), (7.6, -4.4, 9.8), (8.4, 3.4, 9.95), name="vein")
+    m.hbox(energy(HEL_VIOLET, axis="x", c=8.0, half=0.4, ylo=-4.4, yhi=3.4, fade=0.1), (7.6, -4.4, 6.05), (8.4, 3.4, 6.2), name="vein")
+    m.hbox(metal(GOLD, base=0.6, top=0.22, bw=0.14), (5.5, 3.6, 5.9), (10.5, 4.8, 10.1), name="gold")
+    m.hbox(gem(HEL_VIOLET, 0.6), (7.4, 3.75, 10.05), (8.6, 4.65, 10.4), name="gem")
+    m.hbox(gem(HEL_ICE, 0.6), (7.4, 3.75, 5.6), (8.6, 4.65, 5.95), name="gem")
     # 손바닥 (앞 = +Z) · 손등 마디뼈
-    m.hbox(hand_s, (5.2, 4.6, 6.9), (10.8, 10.6, 9.3), name="palm")
+    m.hbox(hand_s, (4.4, 4.8, 6.4), (11.6, 11.4, 9.6), name="palm")
     for i in range(4):
-        kx = 5.9 + i * 1.4
-        m.hbox(metal(ASH, base=0.66, top=0.18, bw=0.2), (kx - 0.5, 9.6, 6.6), (kx + 0.5, 10.6, 7.0), name="knuckle")
+        kx = 5.3 + i * 1.8
+        m.hbox(metal(GHOST, base=0.72, top=0.18, bw=0.2), (kx - 0.6, 10.2, 6.0), (kx + 0.6, 11.3, 6.5), name="knuckle")
     # 손가락 넷 (가운데가 김) · 엄지
-    lens = ((3.6, 2.8, 2.2), (4.2, 3.2, 2.5), (4.4, 3.3, 2.6), (3.8, 2.9, 2.2))
+    lens = ((4.2, 3.3, 2.6), (4.8, 3.7, 2.9), (5.0, 3.8, 3.0), (4.4, 3.4, 2.6))
     spread = (-9.0, -3.0, 3.0, 9.0)
     for i in range(4):
-        x = 5.9 + i * 1.4
+        x = 5.3 + i * 1.8
         L = lens[i]
         if grip:
             angs = (40.0, 105.0, 160.0)
         else:
             angs = (6.0, 18.0, 32.0)
-        p = (x, 10.4, 8.1)
-        # 손가락 사이를 조금 벌림 (펼친 손 — xy 면으로 기울인 첫 마디는 생략하고 x 를 옮김)
+        p = (x, 11.2, 8.0)
         if not grip:
-            p = (x + spread[i] * 0.04, 10.4, 8.1)
+            p = (x + spread[i] * 0.05, 11.2, 8.0)
         for j in range(3):
-            w = 1.12 - j * 0.12
+            w = 1.5 - j * 0.14
             p = seg_plane(m, fing, "yz", p, angs[j], L[j], w, w, "finger")
-        # 손톱 (끝 마디 끝에 검게)
+        # 손톱 (끝 마디 끝 — 빛나는 보랏빛)
         a = math.radians(angs[2])
         tip = p
-        back = (tip[0], tip[1] - math.cos(a) * 0.9, tip[2] - math.sin(a) * 0.9)
-        seg_plane(m, nail, "yz", back, angs[2], 1.25, 0.95, 1.0, "nail")
+        back = (tip[0], tip[1] - math.cos(a) * 1.1, tip[2] - math.sin(a) * 1.1)
+        seg_plane(m, nail, "yz", back, angs[2], 1.6, 1.3, 1.34, "nail")
     # 엄지 (손바닥 바깥에서 앞 · 위로)
     if grip:
-        p = (5.0, 6.0, 8.6)
-        p = seg_plane(m, fing, "yz", p, 70.0, 2.6, 1.2, 1.2, "finger")
-        p = seg_plane(m, fing, "yz", (p[0] + 0.6, p[1], p[2]), 100.0, 2.0, 1.1, 1.1, "finger")
-        seg_plane(m, nail, "yz", (p[0] + 0.6, p[1], p[2] - 0.6), 100.0, 1.0, 0.9, 0.9, "nail")
+        p = (4.2, 6.2, 8.6)
+        p = seg_plane(m, fing, "yz", p, 70.0, 3.1, 1.6, 1.6, "finger")
+        p = seg_plane(m, fing, "yz", (p[0] + 0.7, p[1], p[2]), 100.0, 2.4, 1.45, 1.45, "finger")
+        seg_plane(m, nail, "yz", (p[0] + 0.7, p[1], p[2] - 0.7), 100.0, 1.3, 1.2, 1.2, "nail")
     else:
-        p = (5.2, 6.4, 8.4)
-        p = seg_plane(m, fing, "xy", p, 140.0, 3.0, 1.25, 1.25, "finger")
-        p = seg_plane(m, fing, "xy", p, 118.0, 2.4, 1.1, 1.1, "finger")
-        seg_plane(m, nail, "xy", p, 100.0, 1.1, 0.95, 1.0, "nail")
+        p = (4.4, 6.6, 8.2)
+        p = seg_plane(m, fing, "xy", p, 140.0, 3.6, 1.65, 1.65, "finger")
+        p = seg_plane(m, fing, "xy", p, 118.0, 2.9, 1.45, 1.45, "finger")
+        seg_plane(m, nail, "xy", p, 100.0, 1.4, 1.25, 1.3, "nail")
     return m
 
 
 # ------------------------------------------------------------------ 망자의 창
 
 def hel_spear():
-    m = HModel("hel_spear", "망자의 창 (2026-11-28 HD — 은빛 자루 · 금 고리 · 헬의 검은 천 · 얼음 결정 날 · 보랏빛 · 얼음빛 보석)", d=5.0)
+    """판 2 (CI 46161330037 — 6돌 영상에서 가는 줄로 보였음): 자루 · 날 · 날밑을 굵게 (자루 2.6 · 날 너비 8.4 · 두께 2.0)"""
+    m = HModel("hel_spear", "망자의 창 (2026-11-28 HD 판 2 — 굵은 은빛 자루 · 금 고리 · 헬의 검은 천 · 넓은 얼음 결정 날 · 보랏빛 · 얼음빛 보석)", d=5.0)
     silver = metal(STEEL, base=0.64, top=0.2, bw=0.2)
     gold = metal(GOLD, base=0.62, top=0.22, bw=0.15)
     ice = crystal(GLACIER, 0.55, facets=2.0)
     # 물미 (금 · 얼음 결정)
-    m.hbox(gold, (6.8, -14.4, 6.8), (9.2, -12.6, 9.2), name="gold")
-    m.hbox(ice, (7.25, -16.0, 7.25), (8.75, -14.4, 8.75), rot=("y", 45, (8.0, -15.2, 8.0)), name="ice")
-    # 자루 (은빛) · 금 고리 셋 · 검은 천 감은 손잡이
-    m.hbox(silver, (7.15, -12.6, 7.15), (8.85, 17.0, 8.85), name="shaft")
+    m.hbox(gold, (6.2, -14.4, 6.2), (9.8, -12.4, 9.8), name="gold")
+    m.hbox(ice, (6.9, -16.0, 6.9), (9.1, -14.4, 9.1), rot=("y", 45, (8.0, -15.2, 8.0)), name="ice")
+    # 자루 (은빛) · 금 고리 셋 · 검은 천 감은 손잡이 · 자루의 얼음빛 줄
+    m.hbox(silver, (6.7, -12.4, 6.7), (9.3, 16.6, 9.3), name="shaft")
     for y in (-8.5, 0.0, 10.5):
-        m.hbox(gold, (6.85, y, 6.85), (9.15, y + 1.0, 9.15), name="gold")
-    m.hbox(wrap(SHROUD, period=1.3), (6.95, 1.6, 6.95), (9.05, 9.0, 9.05), name="wrap")
+        m.hbox(gold, (6.3, y, 6.3), (9.7, y + 1.2, 9.7), name="gold")
+    m.hbox(wrap(SHROUD, period=1.3), (6.5, 1.8, 6.5), (9.5, 9.2, 9.5), name="wrap")
+    m.hbox(energy(HEL_ICE, axis="x", c=8.0, half=0.35, ylo=-12.0, yhi=16.0, fade=0.1), (7.65, -12.0, 9.3), (8.35, 1.6, 9.42), name="core")
+    m.hbox(energy(HEL_ICE, axis="x", c=8.0, half=0.35, ylo=-12.0, yhi=16.0, fade=0.1), (7.65, 9.4, 9.3), (8.35, 16.4, 9.42), name="core")
     # 날밑 (금 · 앞 보랏빛 · 뒤 얼음빛 보석 · 양옆 얼음 날개)
-    m.hbox(gold, (6.2, 17.0, 6.6), (9.8, 19.4, 9.4), name="gold")
-    m.hbox(gem(HEL_VIOLET, 0.58), (7.3, 17.5, 9.3), (8.7, 18.9, 9.75), name="gem")
-    m.hbox(gem(HEL_ICE, 0.58), (7.3, 17.5, 6.25), (8.7, 18.9, 6.7), name="gem")
+    m.hbox(gold, (5.4, 16.6, 6.0), (10.6, 19.4, 10.0), name="gold")
+    m.hbox(gem(HEL_VIOLET, 0.6), (7.0, 17.1, 9.9), (9.0, 18.9, 10.4), name="gem")
+    m.hbox(gem(HEL_ICE, 0.6), (7.0, 17.1, 5.6), (9.0, 18.9, 6.1), name="gem")
     for sgn in (-1, 1):
-        seg_plane(m, ice, "xy", (8.0 + sgn * 1.6, 18.6, 8.0), 90 + sgn * -52, 4.6, 1.5, 1.4, "ice")
+        seg_plane(m, ice, "xy", (8.0 + sgn * 2.2, 18.4, 8.0), 90 + sgn * -52, 5.8, 2.0, 1.8, "ice")
     # 얼음 결정 날 (넓은 면 = ±Z · 끝 y 32) · 가운데 빛 줄
-    rows = ((19.4, 23.6, 2.9), (23.6, 27.2, 2.4), (27.2, 29.8, 1.7), (29.8, 31.2, 1.0))
+    rows = ((19.4, 23.6, 4.2), (23.6, 27.2, 3.4), (27.2, 29.8, 2.3), (29.8, 31.2, 1.3))
     for (y0, y1, hw) in rows:
-        m.hbox(ice, (8.0 - hw, y0, 7.35), (8.0 + hw, y1, 8.65), name="ice")
-    m.hbox(ice, (7.45, 30.6, 7.45), (8.55, 32.0, 8.55), rot=("y", 45, (8.0, 31.3, 8.0)), name="ice")
-    m.hbox(energy(HEL_ICE, axis="x", c=8.0, half=0.45, ylo=19.4, yhi=30.0, fade=0.1), (7.55, 19.4, 8.65), (8.45, 30.0, 8.85), name="core")
-    m.hbox(energy(HEL_ICE, axis="x", c=8.0, half=0.45, ylo=19.4, yhi=30.0, fade=0.1), (7.55, 19.4, 7.15), (8.45, 30.0, 7.35), name="core")
+        m.hbox(ice, (8.0 - hw, y0, 7.0), (8.0 + hw, y1, 9.0), name="ice")
+    m.hbox(ice, (7.25, 30.6, 7.25), (8.75, 32.0, 8.75), rot=("y", 45, (8.0, 31.3, 8.0)), name="ice")
+    m.hbox(energy(HEL_ICE, axis="x", c=8.0, half=0.6, ylo=19.4, yhi=30.0, fade=0.1), (7.4, 19.4, 9.0), (8.6, 30.0, 9.2), name="core")
+    m.hbox(energy(HEL_ICE, axis="x", c=8.0, half=0.6, ylo=19.4, yhi=30.0, fade=0.1), (7.4, 19.4, 6.8), (8.6, 30.0, 7.0), name="core")
     return m
 
 

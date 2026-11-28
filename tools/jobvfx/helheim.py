@@ -6,8 +6,8 @@
 - eyed · eyel (256 × 128 · 6): 하늘의 헬의 두 눈 — 죽은 쪽 (얼음빛 — 보는 사람의 왼쪽) · 산 쪽 (보랏빛 — 오른쪽). 0 감긴 눈 (빛나는 금) → 1 · 2 떠짐 →
   3 다 뜬 눈 (세로로 째진 눈동자 · 홍채 결 · 빛 번짐 · 옆으로 흐르는 안개) → 4 번쩍 (홍채가 밝아짐) → 5 눈동자가 좁아짐 (노려봄). 서버가 0 → 3 뜨고 3 · 4 · 5 를
   되풀이한 뒤 거꾸로 감음
-- sigil (2 × 2 · 512 · 2): 헬헤임의 땅 마법진 (위에서 봄) — 겉 두 고리 · 룬 띠 · 안 고리의 뼈 이빨 · 반은 얼음빛 (죽은 쪽) · 반은 보랏빛 (산 쪽) · 가운데 문 (아치) 과
-  세로 눈 · 금빛 점. 1 = 빛이 오른 모습 (맥동)
+- sigil (2 × 2 · 512 · 2): 헬헤임의 땅 마법진 (위에서 봄) — 검보랏빛 심연 · 굘 강의 소용돌이 · 겉 두 고리 · 룬 띠 · 안 고리의 뼈 이빨 · 반은 얼음빛 (죽은 쪽) ·
+  반은 보랏빛 (산 쪽) · 금빛 점. 1 = 빛이 오른 모습 (맥동). 판 2 (CI 46161330037): 가운데 아치 · 눈 · 금 가름선을 뺌 (1인칭에서 알 · 흰 기둥처럼 보였음)
 - soul (128 · 6 되풀이): 망자의 혼 — 얼음빛 혼불 (soul.py 의 혼불을 이 묶음 빛으로)
 
   cd tools && python3 -m jobvfx.helheim --preview 폴더 [--only eyed,eyel,sigil,soul]
@@ -128,11 +128,15 @@ def rune_pairs(k, th, r0, r1, wt):
 
 
 def sigil_frame(S, f, n=512):
+    """헬헤임의 땅 마법진 (위에서 봄 — 판 2, CI 46161330037: 가운데 아치 · 세로 눈 · 금 가름선을 뺌 — 1인칭의 낮은 각에서 알 · 흰 기둥 · 사다리꼴 틀로
+    보였음. 밝은 흰빛 줄 → 짙은 얼음빛 · 보랏빛): 검보랏빛 심연 (가운데 짙게) · 굘 강의 소용돌이 (가는 나선 여섯) · 겉 두 고리 · 금 고리 · 룬 띠 · 안 고리 ·
+    뼈 이빨 · 금빛 점. 반은 얼음빛 (보는 사람 왼쪽 — 죽은 쪽) · 반은 보랏빛, 가름은 좁은 띠로 섞음. 1 = 빛이 오른 모습 (맥동)"""
     g = (np.arange(n) + 0.5) / n * 2 - 1
     x, y = np.meshgrid(g, -g)
     r = np.hypot(x, y)
+    th = np.arctan2(y, x)
     px = 2.0 / n
-    k = 1.0 + 0.25 * f
+    k = 1.0 + 0.3 * f
     dead, live = S.accent, S.main
 
     def line(d, w):
@@ -140,25 +144,30 @@ def sigil_frame(S, f, n=512):
 
     def glow(d, w, gw):
         return np.exp(-(np.maximum(np.abs(d) - w / 2, 0) / gw) ** 2)
-    half = np.where(x < 0, 0.0, 1.0)
+    half = sstep(-0.04, 0.04, x)
     halfc = lambda t: dead(t) * (1 - half[..., None]) + live(t) * half[..., None]  # noqa: E731
     layers = []
-    # 바닥 빛 (반은 얼음빛 · 반은 보랏빛) · 가운데 어두운 심연
-    layers.append((halfc(0.42), (0.12 + 0.12 * (1 - r)) * (r < 0.95) * k))
+    # 심연: 가운데가 짙은 검보랏빛 (땅이 꺼진 듯) · 고리 안쪽 은은한 빛
+    layers.append((INK, (0.42 * (1 - sstep(0.05, 0.7, r))) * (r < 0.95)))
+    layers.append((halfc(0.3), (0.1 + 0.1 * sstep(0.4, 0.72, r)) * (r < 0.93) * k))
+    # 굘 강의 소용돌이: 가는 나선 여섯 (안 고리 안 — 가운데로 갈수록 옅게 · 끝은 고리에 닿기 전 사라짐)
+    sw = np.cos(6 * (th + 2.4 * np.log(np.maximum(r, 0.02) / 0.7)))
+    arms = sstep(0.86, 0.985, sw) * sstep(0.08, 0.3, r) * (1 - sstep(0.56, 0.68, r))
+    layers += [(halfc(0.5), np.clip(arms * 0.5 * k, 0, 1)), (halfc(0.72), np.clip((arms - 0.55) * 1.4 * k, 0, 1))]
     # 겉 두 고리
     d1 = r - 0.925
-    layers += [(halfc(0.55), glow(d1, 0.04, 0.04) * 0.7 * k), (halfc(0.95), line(d1, 0.04))]
+    layers += [(halfc(0.45), glow(d1, 0.04, 0.035) * 0.55 * k), (halfc(0.74), line(d1, 0.034)), (halfc(0.86), line(d1, 0.01))]
     d2 = r - 0.865
-    layers += [(GOLDC, glow(d2, 0.012, 0.016) * 0.5), (GOLD_HI, line(d2, 0.012))]
+    layers += [(GOLDC, glow(d2, 0.01, 0.014) * 0.35), (GOLDC, line(d2, 0.01))]
     # 룬 띠 (반마다 그 빛)
     pairs = []
     for i in range(30):
         pairs += rune_pairs(i, 2 * math.pi * (i + 0.5) / 30, 0.77, 0.84, 0.022)
     dr = segs_d(x, y, pairs)
-    layers += [(halfc(0.6), glow(dr, 0.012, 0.014) * 0.6 * k), (halfc(0.97), line(dr, 0.012))]
+    layers += [(halfc(0.5), glow(dr, 0.012, 0.014) * 0.5 * k), (halfc(0.8), line(dr, 0.012))]
     # 안 고리 · 고리 안쪽으로 뻗은 뼈 이빨 (헬헤임의 아가리)
     d3 = r - 0.72
-    layers += [(halfc(0.55), glow(d3, 0.022, 0.03) * 0.65 * k), (halfc(0.94), line(d3, 0.022))]
+    layers += [(halfc(0.45), glow(d3, 0.022, 0.03) * 0.55 * k), (halfc(0.72), line(d3, 0.022))]
     teeth = np.zeros_like(x)
     for i in range(24):
         a0 = 2 * math.pi * (i + 0.5) / 24
@@ -169,30 +178,14 @@ def sigil_frame(S, f, n=512):
         t = np.clip(along / L, 0, 1)
         w = 0.022 * (1 - t)
         teeth = np.maximum(teeth, (perp < w) * (along > 0) * (along < L))
-    layers += [(H("#E8DCC4"), teeth * 0.95), (H("#6A5A70"), teeth * sstep(0.5, 1.0, np.clip(0.72 - r, 0, 1) / 0.13) * 0.4)]
+    layers += [(H("#B9ACC8"), teeth * 0.9), (H("#4A3D5A"), teeth * sstep(0.5, 1.0, np.clip(0.72 - r, 0, 1) / 0.13) * 0.45)]
     # 금빛 점 여덟 (안 고리 위)
     for i in range(8):
         a0 = 2 * math.pi * i / 8 + math.pi / 8
         dd = np.abs(x - 0.72 * math.cos(a0)) + np.abs(y - 0.72 * math.sin(a0))
-        layers += [(GOLDC, np.exp(-(dd / 0.03) ** 2) * 0.6), (GOLD_HI, 1 - sstep(0.02, 0.03, dd))]
-    # 가운데를 가르는 금빛 선 (삶과 죽음의 경계 — 위아래)
-    dl = segs_d(x, y, [((0, -0.7), (0, -0.36)), ((0, 0.36), (0, 0.7))])
-    layers += [(GOLDC, glow(dl, 0.012, 0.02) * 0.5), (GOLD_HI, line(dl, 0.012))]
-    # 가운데 문 (아치) · 문 안의 세로 눈
-    arch = []
-    R = 0.2
-    cy = 0.02
-    arch += [((-R, -0.3), (-R, cy)), ((R, -0.3), (R, cy)), ((-R - 0.05, -0.3), (R + 0.05, -0.3))]
-    for i in range(12):
-        a0, a1 = math.pi * i / 12, math.pi * (i + 1) / 12
-        arch.append(((R * math.cos(a0), cy + R * math.sin(a0)), (R * math.cos(a1), cy + R * math.sin(a1))))
-    da = segs_d(x, y, arch)
-    layers += [(halfc(0.6), glow(da, 0.02, 0.012) * 0.45 * k), (GOLD_HI, line(da, 0.024))]
-    ey = np.hypot(x / 0.075, (y + 0.08) / 0.17)
-    layers += [(halfc(0.8), (1 - sstep(0.85, 1.05, ey)) * 0.95), (WHITE, (1 - sstep(0.35, 0.6, ey)) * 0.95),
-               (INK, (np.abs(x) < 0.016) * (ey < 0.85) * 0.95)]
+        layers += [(GOLDC, np.exp(-(dd / 0.028) ** 2) * 0.45), (GOLD_HI, 1 - sstep(0.016, 0.024, dd))]
     rgb, a = compose(layers, n)
-    rgb, a = bloom(rgb, a, n, thresh=0.7, sigma=0.012, gain=0.45)
+    rgb, a = bloom(rgb, a, n, thresh=0.62, sigma=0.012, gain=0.4)
     return rgb, a * (r < 0.975)
 
 

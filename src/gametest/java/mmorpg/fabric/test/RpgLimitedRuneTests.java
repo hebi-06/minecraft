@@ -613,6 +613,8 @@ public final class RpgLimitedRuneTests {
         h.assertTrue(r != null && Runes.limited("helheim"), "helheim rune");
         double[] z0 = {0};
         int[] fx0 = {0};
+        StringBuilder path = new StringBuilder();
+        double[] lastZ = {Double.NaN};
         h.runAfterDelay(2, () -> {
             clearStrays(h, z, out);
             sp.lookAt(EntityAnchorArgument.Anchor.EYES, z.getEyePosition());
@@ -620,6 +622,15 @@ public final class RpgLimitedRuneTests {
             fx0[0] = mmorpg.fabric.vfx.Vfx.propsMade;
             h.assertTrue(RuneCast.castRune(sp, r, false, 0), "helheim cast");
         });
+        // 끌려간 길 (틱마다 — 바뀐 틱만): 실패하면 메시지에 (쓴 틱 기준 +틱:z − 처음 z)
+        for (int t = 3; t <= 2 + 60; t++) {
+            final int tt = t;
+            h.runAfterDelay(t, () -> {
+                double d = z.getZ() - z0[0];
+                if (!(Math.abs(d - lastZ[0]) < 1e-3)) path.append(" +").append(tt - 2).append(':').append(String.format(java.util.Locale.ROOT, "%.2f", d));
+                lastZ[0] = d;
+            });
+        }
         h.runAfterDelay(2 + 20, () -> {
             h.assertTrue(TestDummies.dealt(z) == 0, "no damage before the hands (charge 26)");
             h.assertTrue(mmorpg.fabric.vfx.Vfx.propsMade - fx0[0] >= 4, "gate · doors · portal props " + (mmorpg.fabric.vfx.Vfx.propsMade - fx0[0]));
@@ -637,7 +648,12 @@ public final class RpgLimitedRuneTests {
             MobEffectInstance s = z.getEffect(MobEffects.SLOWNESS);
             h.assertTrue(s != null && s.getAmplifier() >= 10, "still held by the next hands");
             double[] l = helheimOf(sp);
-            h.assertTrue(z.getZ() > z0[0] + 1.2 && l != null && Math.abs(z.getZ() - l[5]) < Math.abs(z0[0] - l[5]), "dragged further toward the sill " + z.getZ());
+            h.assertTrue(l != null, "cast record");
+            String why = String.format(java.util.Locale.ROOT, "now %.2f · aim %.2f · sill %.2f · gate %.2f (from the start z) · path%s", z.getZ() - z0[0], l[8] - z0[0],
+                    l[5] - z0[0], l[3] - z0[0], path);
+            org.slf4j.LoggerFactory.getLogger("mmorpg-limited-rune-test").info("[limited-rune-test] helheim drag {}", why);
+            h.assertTrue(z.getZ() > z0[0] + 1.2, "dragged further toward the sill: " + why);
+            h.assertTrue(Math.abs(z.getZ() - l[5]) < 0.6, "held at the sill: " + why);
             h.assertTrue(TestDummies.dealt(out) == 0 && Math.abs(out.getZ() - (h.absoluteVec(new Vec3(1.5, 2, 15.5)).z)) < 1e-6, "outside: untouched");
         });
         h.runAfterDelay(2 + 140, () -> {
