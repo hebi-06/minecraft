@@ -1264,15 +1264,16 @@ final class RuneHelheim {
             Funnel m = st.main;
             m.on = false;
             r = m.rad(st.hitS);
+            // 깔때기가 부풀며 빨리 사라짐 (판 4 셋째 영상 CI 46220737692 — 1.25배 · 5틱이면 큰 반투명 띠가 화면 반을 덮어 뭉개 보였음)
             if (m.body != null && !m.body.gone()) {
-                m.body.squash(m.sx * 1.1, 1.15);
-                m.body.to(m.center(m.size * 1.25), m.size * 1.25, 2);
-                m.body.fade(age + 1, 5);
+                m.body.squash(m.sx * 1.06, 1.12);
+                m.body.to(m.center(m.size * 1.1), m.size * 1.1, 2);
+                m.body.fade(age + 1, 3);
             }
             if (m.inner != null && !m.inner.gone()) {
-                m.inner.squash(m.sx * 1.1, 1.15);
-                m.inner.to(m.center(m.size * 1.05), m.size * 1.05, 2);
-                m.inner.fade(age, 4);
+                m.inner.squash(m.sx * 1.06, 1.12);
+                m.inner.to(m.center(m.size * 0.92), m.size * 0.92, 2);
+                m.inner.fade(age, 2);
             }
             for (Ring rg : st.rings) {
                 if (rg.s.gone()) continue;
