@@ -528,9 +528,10 @@ final class RuneHelheim {
         gfx.on(stormAt - 1, () -> gate.to(0, OPEN_DEG + 14, 2));
         Vfx.Fx sfx = Vfx.at(level, sill, crushAt + 24);
         Storm[] stormRef = new Storm[1];
+        final LivingEntity bigF = big;
         RuneKit.later(stormAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
-            stormRef[0] = storm(sp, level, sfx, gate, sill, f, right, c, R, fin, life, skyK, cast, STORM_LEAD);
+            stormRef[0] = storm(sp, level, sfx, gate, sill, f, right, c, R, fin, life, skyK, cast, STORM_LEAD, bigF);
         });
         RuneKit.later(crushAt - 3, () -> {
             if (RuneKit.sameLife(sp, life)) stormSqueeze(stormRef[0]);
@@ -759,6 +760,8 @@ final class RuneHelheim {
         final Vfx.Fx fx;
         final Vec3 base;
         Vec3 off = Vec3.ZERO;
+        /** 도는 것들의 가장 작은 반지름 (보스를 감쌀 때 — 몸 안으로 들어가지 않게) */
+        double rmin;
         final double h;
         final double w;
         final double sx;
@@ -784,6 +787,11 @@ final class RuneHelheim {
         double radius(double y) {
             double q = Math.max(0, Math.min(1, y / (h * 0.93)));
             return (0.15 + 0.29 * Math.pow(q, 1.15)) * w;
+        }
+
+        /** 밑동 위 y 에서 도는 반지름 (회오리 반지름 × rk — rmin 아래로는 안 감 · 바깥으로 pad) */
+        double orbitR(double y, double rk, double pad) {
+            return Math.max(rmin, radius(y) * rk) + pad;
         }
 
         /** 회오리 그림 가운데 (그림 아래 끝의 흙먼지 고리가 땅에 — 그림 높이의 0.47 위 · 시전자 쪽으로 off) */
@@ -833,19 +841,28 @@ final class RuneHelheim {
      * 시전자 카메라에 가까우면 회오리 · 넋 · 혼불을 작게 (nearK — 1인칭 화면을 덮지 않게). 반환 = 터질 때 쓸 폭풍
      */
     static Storm storm(ServerPlayer sp, ServerLevel level, Vfx.Fx fx, Gate gate, Vec3 sill, Vec3 f, Vec3 right, Vec3 c, double R, boolean fin, String life,
-            double skyK, Cast cast, int lead) {
+            double skyK, Cast cast, int lead, LivingEntity big) {
         int a0 = fx.age();
-        Vec3 base = new Vec3(sill.x, groundY(level, sill.x, sill.z, gate.g.y), sill.z);
+        // 보스를 겨눴으면 (끌려가지 않음) 회오리가 보스를 감쌈 — 판 2 (CI 46213099419): 문지방 앞 회오리가 보스 몸 뒤에 가려졌음
+        boolean onBoss = big != null && !big.isRemoved() && big.isAlive();
+        Vec3 b0 = onBoss ? big.position() : sill;
+        Vec3 base = new Vec3(b0.x, groundY(level, b0.x, b0.z, gate.g.y), b0.z);
         // 붙잡힌 적들이 옆으로 퍼진 만큼 회오리를 넓게 (그림 너비 = 키 × 0.5 × sx — 위 끝 너비는 그림 너비의 0.86)
         double spread = 0;
         for (LivingEntity e : targets(sp, cast, c, R)) spread = Math.max(spread, Math.abs(V.dot(V.sub(e.position(), base), right)) + e.getBbWidth() * 0.5);
         // 판 2 (CI 46212048896): 키 문 × 1.12 · 10칸 안에서 작게 하니 0돌 영상에서 회오리가 적 키만 하게 작아 문 · 적에 묻혔음 → 문 × 1.4 (6돌 × 1.25) · 6칸 안에서만 작게
         double h0 = gate.H * 1.4 * (fin ? 1.25 : 1.0);
+        if (onBoss) {
+            h0 = Math.max(h0, big.getBbHeight() * 1.3);
+            spread = Math.max(spread, big.getBbWidth() * 0.5 + 0.8);
+        }
         double nk = RuneKit.nearK(sp, V.up(base, h0 * 0.5), 6.0, 0.6);
         double h = h0 * nk;
         double sx = Math.max(1.0, Math.min(1.7, ((2 * spread + 2.6) / 0.88) / (h * 0.5)));
         Storm st = new Storm(fx, base, h, sx, nk);
-        st.off = V.scale(f, -Math.min(1.2, st.w * 0.22)); // 회오리 그림 (빌보드 한 장) 을 붙잡힌 적들보다 조금 시전자 쪽에 — 적이 혼 사이로 보임
+        // 회오리 그림 (빌보드 한 장) 을 붙잡힌 적들보다 조금 시전자 쪽에 — 적이 혼 사이로 보임 (보스면 몸 앞)
+        st.off = V.scale(f, -(onBoss ? big.getBbWidth() * 0.5 + 0.7 : Math.min(1.2, st.w * 0.22)));
+        st.rmin = onBoss ? big.getBbWidth() * 0.5 + 0.6 : 0;
         Vec3 mid = gatePoint(gate.g, gate.q, gate.s, PORTAL_MID);
         // 문 안이 번쩍 · 바람 소리 · 비명
         RuneKit.skyFlare(level, mid, gate.H * 0.5, LIVE, LIVE_CORE, Opt.of("life", 0.6, "grow", 0.4, "fade", 0.6));
@@ -868,7 +885,7 @@ final class RuneHelheim {
             for (int k = 0; k < 2; k++) {
                 double hs = h * 0.62;
                 double ang = st.angleOf(V.add(base, right, k == 0 ? 1 : -1)) + 0.0;
-                double rr = st.w * 0.85 + 1.0;
+                double rr = Math.max(st.w * 0.85 + 1.0, st.rmin + 2.0);
                 Vfx.Sprite side = fx.sprite(STORM, V.up(st.at(ang, 0, rr), hs * 0.1)).vertical().size(hs * 0.2);
                 side.play(a0, k * 4, 8, 1, true);
                 Orbit o = new Orbit(side, ang, 0, rr, 7.0, 0, hs);
@@ -892,7 +909,7 @@ final class RuneHelheim {
                 double y = h * (0.12 + Kit.rand() * 0.5);
                 double rk = 0.85 + Kit.rand() * 0.5;
                 double size = (0.7 + Kit.rand() * 0.45) * nk;
-                Vec3 entry = st.at(ang, y, st.radius(y) * rk + 0.3);
+                Vec3 entry = st.at(ang, y, st.orbitR(y, rk, 0.3));
                 Vec3 bend = V.add(V.up(V.scale(V.add(from, entry), 0.5), 0.6), right, (ii % 2 == 0 ? 1 : -1) * (0.6 + Kit.rand()));
                 Vfx.Sprite s = fx.sprite(SOUL, from).size(size * 0.5);
                 s.play(fx.age() - (int) (Kit.rand() * 12), 0, 6, 2, true); // 혼불 일렁임 (칸 차례를 저마다 어긋냄)
@@ -914,7 +931,7 @@ final class RuneHelheim {
                 double ang = gateAng + 180 + (ii - (wn - 1) / 2.0) * (300.0 / wn);
                 double y = h * (0.28 + 0.45 * ((ii * 0.37) % 1.0));
                 double size = (1.6 + Kit.rand() * 0.5) * nk;
-                Vec3 p = st.at(ang, y, st.radius(y) * 1.15 + 0.7);
+                Vec3 p = st.at(ang, y, st.orbitR(y, 1.15, 0.7));
                 Vfx.Sprite s = fx.sprite(WAIL, p).size(size).frame(0);
                 int b = fx.age();
                 fx.on(b + 2, () -> s.frame(1));
@@ -933,13 +950,13 @@ final class RuneHelheim {
                 double q = Math.min(1, o.y / (st.h * 0.93));
                 o.ang += o.spin * (1.2 - 0.5 * q) * 2;
                 o.y = Math.min(st.h * 0.9, o.y + o.vy * 2);
-                o.s.to(st.at(o.ang, o.y, st.radius(o.y) * o.rk + 0.3), -1, 2);
+                o.s.to(st.at(o.ang, o.y, st.orbitR(o.y, o.rk, 0.3)), -1, 2);
             }
             for (Orbit o : st.wails) {
                 if (!o.on || o.s.gone()) continue;
                 o.ang += o.spin * 2;
                 o.y = Math.min(st.h * 0.85, o.y + o.vy * 2);
-                o.s.to(st.at(o.ang, o.y, st.radius(o.y) * o.rk + 0.7), -1, 2);
+                o.s.to(st.at(o.ang, o.y, st.orbitR(o.y, o.rk, 0.7)), -1, 2);
             }
             for (Orbit o : st.sides) {
                 if (!o.on) continue;
@@ -972,7 +989,7 @@ final class RuneHelheim {
                         SkillFx.play(level, "entity.vex.hurt", body, 0.7, 0.6 + Kit.rand() * 0.3);
                     });
                     fx.on(b + 3, () -> {
-                        o.s.to(st.at(o.ang, o.y, st.radius(o.y) * o.rk + 0.7), -1, 2);
+                        o.s.to(st.at(o.ang, o.y, st.orbitR(o.y, o.rk, 0.7)), -1, 2);
                         fx.on(fx.age() + 2, () -> o.on = true);
                     });
                 }
@@ -1042,7 +1059,7 @@ final class RuneHelheim {
                 o.s.play(age, 5, 3, 2, false);
                 o.s.to(V.up(o.s.pos(), 1.0), -1, 6);
             }
-            fx.sprite(FLASH, V.up(base, h * 0.42)).size(h * 0.6).play(age, 0, 8, 1, false);
+            fx.sprite(FLASH, V.up(V.add(base, st.off), h * 0.42)).size(h * 0.6).play(age, 0, 8, 1, false);
         }
         RuneKit.novaRing(level, V.up(base, 0.12), 1.2, 4.6, LIVE, LIVE_CORE, Opt.of("life", 0.6));
         RuneKit.later(2, () -> RuneKit.novaRing(level, V.up(base, 0.12), 1.0, 3.6, DEAD, DEAD_CORE, Opt.of("life", 0.5)));
