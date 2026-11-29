@@ -17,7 +17,16 @@ import java.util.List;
 public final class FieldDecor {
     private FieldDecor() {}
 
-    static final int CELL = 18;
+    static final int CELL = 12;
+    /** 숲 · 덮개 무늬 (자리에 매이지 않는 큰 무늬 — 2026-11-29 "아직 너무 들판인거 같음") */
+    static final FieldNoise NOISE = new FieldNoise(20261129L);
+
+    /** 헬헤임 숲 무늬 (0 ~ 1) — FOREST 넘으면 창백한 숲 */
+    static double forest(double x, double z) {
+        return 0.5 + 0.5 * NOISE.noise(x / 85.0 + 13, z / 85.0 - 7);
+    }
+
+    static final double FOREST = 0.56;
 
     public static void build(FieldTerrain t, List<FieldBuild.Piece> pieces, List<Blueprint.Mark> marks) {
         List<Blueprint> bps = new ArrayList<>();
@@ -47,6 +56,13 @@ public final class FieldDecor {
                 default -> {
                 }
             }
+        }
+        // 2026-11-29 들판을 채움: 땅 덮개 (맨 앞 — 모든 건물이 덮음) · 헬헤임 창백한 숲 · 바위 봉우리 · 얼어붙은 못 · 더 촘촘한 흩뿌림
+        for (FieldPlan.Island is : t.plan().islands) {
+            if (!is.id().equals("rift")) continue;
+            pieces.add(0, new Cover2(is));
+            paleForest(t, bps, keep, is);
+            crags(t, bps, keep, is);
         }
         scatter(t, bps, keep);
         for (Blueprint b : bps) {
@@ -512,7 +528,7 @@ public final class FieldDecor {
             for (int gx = x0; gx <= x1; gx++) {
                 for (int gz = z0; gz <= z1; gz++) {
                     double roll = h(gx, gz, 111);
-                    if (roll > 0.62) continue;
+                    if (roll > 0.66) continue;
                     int x = gx * CELL + 3 + (int) (h(gx, gz, 112) * (CELL - 6));
                     int z = gz * CELL + 3 + (int) (h(gx, gz, 113) * (CELL - 6));
                     boolean near = false;
@@ -521,7 +537,7 @@ public final class FieldDecor {
                     t.sample(x, z, c);
                     if (c.island == null || !c.island.id().equals(is.id()) || !c.land() || c.hasWater() || c.coast < 14 || c.floatTop > c.floatBottom) continue;
                     if ((c.flags & (FieldTerrain.ROAD | FieldTerrain.ROAD_EDGE | FieldTerrain.RIVER | FieldTerrain.PLOT | FieldTerrain.LANDING)) != 0) continue;
-                    if (t.roadDistance(x, z) < 7) continue;
+                    if (t.roadDistance(x, z) < 8) continue;
                     // 발밑 고르기: 둘레 네 칸 중 가장 낮은 땅 (높은 쪽은 묻힘)
                     int g = c.ground;
                     boolean steep = false;
@@ -532,20 +548,26 @@ public final class FieldDecor {
                     }
                     if (steep) continue;
                     boolean hel = c.biome.equals("mmorpg:helheim");
+                    if (hel && forest(x, z) > FOREST - 0.04) continue; // 숲은 paleForest 가
                     Blueprint b = new Blueprint(x, g, z, new String[] {"south", "west", "north", "east"}[(int) (h(gx, gz, 114) * 4)]);
-                    double k = roll / 0.62;
+                    double k = roll / 0.66;
                     int seed = gx * 7919 + gz;
                     if (hel) {
-                        if (k < 0.42) FieldHel.paleTree(b, 6 + (int) (h(gx, gz, 115) * 6), seed);
-                        else if (k < 0.6) bones(b, seed);
-                        else if (k < 0.75) graveCluster(b, seed);
-                        else if (k < 0.88) iceShard(b, seed);
+                        if (k < 0.28) FieldHel.paleTree(b, 6 + (int) (h(gx, gz, 115) * 6), seed, h(gx, gz, 117) < 0.4);
+                        else if (k < 0.46) bones(b, seed);
+                        else if (k < 0.62) graveCluster(b, seed);
+                        else if (k < 0.8) iceShard(b, seed);
+                        else if (k < 0.88) pond(b, seed);
                         else boulder(b, seed);
                     } else {
-                        if (k < 0.3) boulder(b, seed);
-                        else if (k < 0.48) crystal(b, seed);
-                        else if (k < 0.62) brokenPillar(b, seed);
-                        else if (k < 0.85) fungus(b, 4 + (int) (h(gx, gz, 116) * 4), 2, 1, seed, false);
+                        if (k < 0.16) boulder(b, seed);
+                        else if (k < 0.28) crystal(b, seed);
+                        else if (k < 0.37) brokenPillar(b, seed);
+                        else if (k < 0.57) fungus(b, 4 + (int) (h(gx, gz, 116) * 4), 2, 1, seed, false);
+                        else if (k < 0.7) copse(b, seed);
+                        else if (k < 0.79) crystalSpire(b, seed);
+                        else if (k < 0.87) voidCrack(b, seed);
+                        else if (k < 0.94) ruinedWall(b, seed);
                         else deadShrub(b, seed);
                     }
                     bps.add(b);
@@ -631,5 +653,296 @@ public final class FieldDecor {
         b.fill(0, 0, 1, 0, hh / 3, 1, "minecraft:blue_ice");
         b.set(-1, 0, 0, "minecraft:packed_ice");
         b.set(0, 1, -1, "minecraft:snow[layers=2]");
+    }
+
+    // ------------------------------------------------------------------ 2026-11-29 들판 채우기
+
+    /**
+     * 헬헤임 창백한 숲: 숲 무늬 (forest) 가 진한 곳에 6칸 격자로 창백한 참나무 (마른 것 · 잎 무리 단 것 섞음). 영역 한가운데 · 길 · 강 협곡 · 해안 ·
+     * 자리 · 가파른 곳은 비움.
+     */
+    static void paleForest(FieldTerrain t, List<Blueprint> bps, List<double[]> keep, FieldPlan.Island is) {
+        FieldTerrain.Column c = new FieldTerrain.Column();
+        FieldPlan.Site hel = t.plan().site("b_hel");
+        int R = (int) is.radius();
+        int step = 6;
+        for (int gx = (int) Math.floor((is.x() - R) / step); gx <= (int) Math.floor((is.x() + R) / step); gx++) {
+            for (int gz = (int) Math.floor((is.z() - R) / step); gz <= (int) Math.floor((is.z() + R) / step); gz++) {
+                int x = gx * step + (int) (h(gx, gz, 161) * (step - 1));
+                int z = gz * step + (int) (h(gx, gz, 162) * (step - 1));
+                double f = forest(x, z);
+                if (f < FOREST) continue;
+                double p = Math.min(0.9, (f - FOREST) / 0.12 * 0.9);
+                if (h(gx, gz, 163) > p) continue;
+                if (hel != null && Math.hypot(x - hel.x(), z - hel.z()) < hel.r() + 18) continue;
+                boolean near = false;
+                for (double[] k : keep) near |= k[2] < 100 && Math.hypot(x - k[0], z - k[1]) < k[2];
+                if (near) continue;
+                t.sample(x, z, c);
+                if (c.island == null || !c.island.id().equals(is.id()) || !c.land() || c.hasWater() || c.coast < 10 || !c.biome.equals("mmorpg:helheim")) continue;
+                if ((c.flags & (FieldTerrain.ROAD | FieldTerrain.ROAD_EDGE | FieldTerrain.RIVER | FieldTerrain.PLOT | FieldTerrain.LANDING)) != 0) continue;
+                if (t.roadDistance(x, z) < 6) continue;
+                int g = c.ground;
+                boolean steep = false;
+                for (int[] d : new int[][] {{2, 0}, {-2, 0}, {0, 2}, {0, -2}}) {
+                    int gg = FieldHel.ground(t, x + d[0], z + d[1]);
+                    steep |= Math.abs(gg - c.ground) > 3;
+                    g = Math.min(g, gg);
+                }
+                if (steep) continue;
+                Blueprint b = new Blueprint(x, g, z, "south");
+                FieldHel.paleTree(b, 7 + (int) (h(gx, gz, 164) * 7), gx * 131 + gz, h(gx, gz, 165) < 0.45);
+                bps.add(b);
+            }
+        }
+    }
+
+    /** 바위 봉우리 (48칸 격자): 헬헤임 = 흑암 · 현무암 (눈 모자), 공허 땅 = 흑요석 · 우는 흑요석 (밑에 자수정) */
+    static void crags(FieldTerrain t, List<Blueprint> bps, List<double[]> keep, FieldPlan.Island is) {
+        FieldTerrain.Column c = new FieldTerrain.Column();
+        int R = (int) is.radius();
+        int cell = 48;
+        for (int gx = (int) Math.floor((is.x() - R) / cell); gx <= (int) Math.floor((is.x() + R) / cell); gx++) {
+            for (int gz = (int) Math.floor((is.z() - R) / cell); gz <= (int) Math.floor((is.z() + R) / cell); gz++) {
+                if (h(gx, gz, 171) > 0.5) continue;
+                int x = gx * cell + 8 + (int) (h(gx, gz, 172) * (cell - 16));
+                int z = gz * cell + 8 + (int) (h(gx, gz, 173) * (cell - 16));
+                boolean near = false;
+                for (double[] k : keep) near |= Math.hypot(x - k[0], z - k[1]) < k[2] + 6;
+                if (near) continue;
+                t.sample(x, z, c);
+                if (c.island == null || !c.island.id().equals(is.id()) || !c.land() || c.hasWater() || c.coast < 16) continue;
+                if ((c.flags & (FieldTerrain.ROAD | FieldTerrain.ROAD_EDGE | FieldTerrain.RIVER | FieldTerrain.PLOT | FieldTerrain.LANDING)) != 0) continue;
+                if (t.roadDistance(x, z) < 12) continue;
+                int g = c.ground;
+                for (int[] d : new int[][] {{3, 0}, {-3, 0}, {0, 3}, {0, -3}}) g = Math.min(g, FieldHel.ground(t, x + d[0], z + d[1]));
+                if (c.ground - g > 6) continue;
+                Blueprint b = new Blueprint(x, g, z, "south");
+                crag(b, gx * 977 + gz, c.biome.equals("mmorpg:helheim"));
+                bps.add(b);
+            }
+        }
+    }
+
+    /** 봉우리: 큰 가시 하나 + 작은 가시 0 ~ 2 (위로 갈수록 가늘고 조금 기욺) */
+    static void crag(Blueprint b, int seed, boolean hel) {
+        String mat = hel ? "minecraft:blackstone|minecraft:basalt[axis=y]|minecraft:blackstone|minecraft:polished_basalt[axis=y]"
+                : "minecraft:obsidian|minecraft:obsidian|minecraft:crying_obsidian|minecraft:deepslate";
+        int n = 1 + (int) (h(seed, 1, 141) * 3);
+        for (int k = 0; k < n; k++) {
+            int ox = k == 0 ? 0 : (int) Math.round((h(seed, k, 142) - 0.5) * 8);
+            int oz = k == 0 ? 0 : (int) Math.round((h(seed, k, 143) - 0.5) * 8);
+            int H = k == 0 ? 10 + (int) (h(seed, k, 144) * 10) : 4 + (int) (h(seed, k, 144) * 6);
+            double r0 = (k == 0 ? 2.3 : 1.2) + h(seed, k, 145) * 0.8;
+            double lean = (h(seed, k, 146) - 0.5) * 0.3;
+            int peakX = ox;
+            int peakY = 0;
+            for (int y = -3; y <= H; y++) {
+                double r = r0 * (1 - (double) Math.max(0, y) / (H + 1)) + 0.3;
+                int cx = ox + (int) Math.round(lean * Math.max(0, y));
+                for (int x = -4; x <= 4; x++) {
+                    for (int z = -4; z <= 4; z++) {
+                        if (Math.hypot(x, z) <= r) {
+                            b.set(cx + x, y, oz + z, mat);
+                            if (y > peakY || y == peakY && x == 0 && z == 0) {
+                                peakY = y;
+                                peakX = cx + x;
+                            }
+                        }
+                    }
+                }
+            }
+            if (hel) {
+                b.set(peakX, peakY + 1, oz, "minecraft:snow[layers=3]");
+                if (h(seed, k, 147) < 0.5) {
+                    b.set(ox + (int) Math.ceil(r0) + 1, 0, oz, "minecraft:snow_block");
+                    b.set(ox + (int) Math.ceil(r0) + 1, 1, oz, "minecraft:snow[layers=2]");
+                }
+            } else {
+                b.set(ox + (int) Math.ceil(r0) + 1, 1, oz, "minecraft:amethyst_cluster[facing=up,waterlogged=false]");
+                b.set(ox + (int) Math.ceil(r0) + 1, 0, oz, "minecraft:budding_amethyst");
+                b.set(ox, 1, oz - (int) Math.ceil(r0) - 1, "minecraft:large_amethyst_bud[facing=up,waterlogged=false]");
+            }
+        }
+    }
+
+    /** 얼어붙은 못 (헬헤임): 얼음 원판 · 단단한 얼음 가 · 둘레 눈 · 얼음에 갇힌 해골 */
+    static void pond(Blueprint b, int seed) {
+        int R = 3 + (int) (h(seed, 1, 151) * 3);
+        for (int x = -R - 2; x <= R + 2; x++) {
+            for (int z = -R - 2; z <= R + 2; z++) {
+                double r = Math.hypot(x, z * 1.2);
+                if (r <= R - 0.7) {
+                    b.set(x, 0, z, "minecraft:ice|minecraft:ice|minecraft:packed_ice");
+                    b.set(x, -1, z, "minecraft:blue_ice");
+                    b.set(x, 1, z, "minecraft:air");
+                } else if (r <= R + 0.4) {
+                    b.set(x, 0, z, "minecraft:packed_ice|minecraft:snow_block");
+                    b.set(x, 1, z, "minecraft:air");
+                } else if (r <= R + 2 && h(seed + x, z, 152) < 0.5) b.set(x, 1, z, "minecraft:snow[layers=" + (1 + (int) (h(seed - x, z, 153) * 2)) + "]");
+            }
+        }
+        b.set(0, 1, 0, "minecraft:skeleton_skull[rotation=" + (int) (h(seed, 2, 154) * 16) + "]");
+        b.set(R, 1, 1, "minecraft:dead_bush");
+    }
+
+    /** 작은 버섯 무리 (셋 ~ 여섯 · 반지름 6 — 줄기는 땅속 3칸부터: 계단 땅에서도 뜨지 않음) */
+    static void copse(Blueprint b, int seed) {
+        int n = 3 + (int) (h(seed, 1, 155) * 4);
+        for (int k = 0; k < n; k++) {
+            double a = Math.PI * 2 * k / n + h(seed, k, 156);
+            double r = k == 0 ? 0 : 2.5 + h(seed, k, 157) * 3.5;
+            int x = (int) Math.round(Math.cos(a) * r);
+            int z = (int) Math.round(Math.sin(a) * r);
+            int hh = 4 + (int) (h(seed, k, 158) * 6);
+            b.fill(x, -3, z, x, -1, z, "minecraft:warped_stem[axis=y]");
+            for (int y = 0; y <= hh; y++) b.set(x, y, z, "minecraft:warped_stem[axis=y]");
+            int cap = 2 + (int) (h(seed, k, 159) * 2);
+            for (int dx = -cap; dx <= cap; dx++) {
+                for (int dz = -cap; dz <= cap; dz++) {
+                    double rr = Math.hypot(dx, dz);
+                    if (rr > cap + 0.4) continue;
+                    int yy = hh + 1 + (int) Math.round((1 - rr / (cap + 0.5)) * 1.5);
+                    b.set(x + dx, yy, z + dz, h(seed + dx, dz + k, 160) < 0.07 ? "minecraft:shroomlight" : "minecraft:warped_wart_block");
+                    if (rr > cap - 0.6 && h(seed - dx, dz + k, 166) < 0.35) b.set(x + dx, yy - 1, z + dz, "minecraft:warped_wart_block");
+                }
+            }
+            b.set(x + 1, 0, z, "minecraft:warped_nylium");
+            b.set(x + 1, 1, z, "minecraft:warped_roots");
+        }
+    }
+
+    /** 수정 탑: 정동석 고리 (매끈한 현무암 · 방해석) 위 자수정 기둥 (높이 5 ~ 10 · 2 × 2 → 1) · 돋은 덩이 · 송이 */
+    static void crystalSpire(Blueprint b, int seed) {
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                double r = Math.hypot(x, z);
+                if (r > 2.4) continue;
+                b.set(x, 0, z, r > 1.6 ? "minecraft:smooth_basalt" : "minecraft:calcite");
+            }
+        }
+        int H = 5 + (int) (h(seed, 1, 167) * 6);
+        for (int y = 1; y <= H; y++) {
+            boolean thick = y <= H / 2;
+            b.set(0, y, 0, y % 3 == 0 ? "minecraft:budding_amethyst" : "minecraft:amethyst_block");
+            if (thick) {
+                b.set(1, y, 0, "minecraft:amethyst_block");
+                b.set(0, y, 1, "minecraft:amethyst_block");
+                b.set(1, y, 1, y % 2 == 0 ? "minecraft:budding_amethyst" : "minecraft:amethyst_block");
+            }
+        }
+        b.set(0, H + 1, 0, "minecraft:amethyst_cluster[facing=up,waterlogged=false]");
+        b.set(1, H / 2 + 1, 1, "minecraft:large_amethyst_bud[facing=up,waterlogged=false]");
+        b.set(-1, 1, 0, "minecraft:amethyst_cluster[facing=up,waterlogged=false]");
+        b.set(2, 1, 1, "minecraft:medium_amethyst_bud[facing=up,waterlogged=false]");
+        b.set(0, 1, -1, "minecraft:small_amethyst_bud[facing=up,waterlogged=false]");
+    }
+
+    /** 균열 줄 (길이 9 ~ 17): 두 칸 깊이 틈 (바닥 우는 흑요석) · 가 흑요석 · 자수정 싹 */
+    static void voidCrack(Blueprint b, int seed) {
+        int len = 9 + (int) (h(seed, 1, 168) * 9);
+        double a = h(seed, 2, 169) * Math.PI;
+        double ux = Math.cos(a);
+        double uz = Math.sin(a);
+        for (int k = -len / 2; k <= len / 2; k++) {
+            int x = (int) Math.round(ux * k + Math.sin(k * 0.7) * 0.8 * -uz);
+            int z = (int) Math.round(uz * k + Math.sin(k * 0.7) * 0.8 * ux);
+            b.set(x, 0, z, "minecraft:air");
+            b.set(x, -1, z, "minecraft:air");
+            b.set(x, -2, z, "minecraft:crying_obsidian|minecraft:obsidian");
+            b.set(x + (int) Math.round(-uz), 0, z + (int) Math.round(ux), "minecraft:obsidian|minecraft:cobbled_deepslate");
+            b.set(x - (int) Math.round(-uz), 0, z - (int) Math.round(ux), "minecraft:crying_obsidian|minecraft:tuff");
+            if (h(seed, k, 170) < 0.25) b.set(x + (int) Math.round(-uz), 1, z + (int) Math.round(ux), "minecraft:small_amethyst_bud[facing=up,waterlogged=false]");
+        }
+    }
+
+    /** 무너진 벽 (옛 집터): 길이 5 ~ 9 · 높이가 고르지 않음 · 아치 창 하나 · 둘레 무너진 돌 */
+    static void ruinedWall(Blueprint b, int seed) {
+        int len = 5 + (int) (h(seed, 1, 175) * 5);
+        for (int x = 0; x < len; x++) {
+            int hh = 1 + (int) (h(seed, x, 176) * 4);
+            if (x == 0 || x == len - 1) hh = Math.max(hh, 4);
+            b.fill(x, 0, 0, x, hh, 0, "minecraft:tuff_bricks|minecraft:deepslate_bricks|minecraft:cracked_deepslate_bricks|minecraft:mossy_cobblestone");
+            if (h(seed, x, 177) < 0.3) b.set(x, 1, 1 + (int) (h(seed, x, 178) * 2), "minecraft:cobbled_deepslate|minecraft:tuff_brick_slab[type=bottom]");
+        }
+        int w = len / 2;
+        b.set(w, 2, 0, "minecraft:air");
+        b.set(w, 3, 0, "minecraft:tuff_brick_stairs[facing=east,half=top]");
+        b.set(0, 5, 0, "minecraft:tuff_brick_wall");
+    }
+
+    /**
+     * 섬 땅 덮개 (2026-11-29 — 맨 앞 조각이라 모든 건물이 덮음): 헬헤임 = 숲 바닥 창백한 이끼 (덩이 · 깔개) · 눈 · 드문 뼈 · 마른 덤불, 공허 땅 = 스컬크 맥 ·
+     * 빛 이끼 · 자수정 싹 · 마른 덤불 · 자갈 얼룩. 길 · 강 · 자리 · 물 · 떠 있는 바위는 그대로.
+     */
+    static final class Cover2 implements FieldBuild.Piece {
+        final FieldPlan.Island is;
+        final int minX;
+        final int maxX;
+        final int minZ;
+        final int maxZ;
+
+        Cover2(FieldPlan.Island is) {
+            this.is = is;
+            int R = (int) is.radius() + 40;
+            minX = (int) is.x() - R;
+            maxX = (int) is.x() + R;
+            minZ = (int) is.z() - R;
+            maxZ = (int) is.z() + R;
+        }
+
+        @Override
+        public int minX() {
+            return minX;
+        }
+
+        @Override
+        public int maxX() {
+            return maxX;
+        }
+
+        @Override
+        public int minZ() {
+            return minZ;
+        }
+
+        @Override
+        public int maxZ() {
+            return maxZ;
+        }
+
+        static final String VEIN = "[down=true,up=false,north=false,south=false,east=false,west=false,waterlogged=false]";
+
+        @Override
+        public void column(int x, int z, FieldTerrain.Column ground, FieldBuild.Out out) {
+            if (ground.island == null || !ground.island.id().equals(is.id()) || !ground.land() || ground.hasWater() || ground.coast < 4) return;
+            if ((ground.flags & (FieldTerrain.ROAD | FieldTerrain.ROAD_EDGE | FieldTerrain.RIVER | FieldTerrain.LANDING)) != 0) return;
+            int g = ground.ground;
+            double p = FieldNoise.hash(x, z, 181);
+            if (ground.biome.equals("mmorpg:helheim")) {
+                double f = forest(x, z);
+                if (f > FOREST - 0.05) {
+                    double m = 0.5 + 0.5 * NOISE.noise(x / 9.0 + 3, z / 9.0 - 8);
+                    if (m > 0.52) out.set(g, "minecraft:pale_moss_block");
+                    if (m > 0.6 && p < 0.55) out.set(g + 1, "minecraft:pale_moss_carpet[bottom=true]");
+                    else if (p > 0.985) out.set(g + 1, "minecraft:skeleton_skull[rotation=" + (int) (FieldNoise.hash(x, z, 182) * 16) + "]");
+                    return;
+                }
+                if (ground.top == FieldTerrain.Surface.SNOW) return;
+                if (p < 0.05) out.set(g + 1, "minecraft:snow[layers=1]");
+                else if (p < 0.062) out.set(g + 1, "minecraft:dead_bush");
+                else if (p > 0.996) out.set(g, "minecraft:bone_block[axis=" + (p > 0.998 ? "x" : "z") + "]");
+                return;
+            }
+            if ((ground.flags & FieldTerrain.PLOT) != 0) return;
+            double v = 0.5 + 0.5 * NOISE.noise(x / 14.0 - 4, z / 14.0 + 9);
+            if (v > 0.7 && p < 0.4) out.set(g + 1, "minecraft:sculk_vein" + VEIN);
+            else if (p < 0.012) out.set(g + 1, "minecraft:glow_lichen" + VEIN);
+            else if (p < 0.018) out.set(g + 1, "minecraft:small_amethyst_bud[facing=up,waterlogged=false]");
+            else if (p < 0.026) {
+                out.set(g, "minecraft:coarse_dirt");
+                out.set(g + 1, "minecraft:dead_bush");
+            } else if (v < 0.22 && p < 0.5) out.set(g, "minecraft:gravel");
+        }
     }
 }

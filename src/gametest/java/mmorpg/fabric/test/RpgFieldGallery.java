@@ -145,7 +145,12 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             new Shot("fr_09_outpost", 100, 93, -5012, 75, 82, -5040),
             new Shot("fr_10_from_throne", 0, 93, -5612, 0, 84, -5520),
             new Shot("fr_11_hut", -120, 92, -4862, -140, 85, -4880),
-            new Shot("fr_12_stones", 190, 95, -5230, 170, 84, -5250));
+            new Shot("fr_12_stones", 190, 95, -5230, 170, 84, -5250),
+            // 2026-11-29 "아직 너무 들판인거 같음 … 신전 같은거는 디테일을 좀 만 더": 궁전 정면 (탑 · 거상) · 헬헤임 창백한 숲 · 열주와 납골당 · 공허 들
+            new Shot("fr_13_hall_facade", 40, 95, -5600, 0, 98, -5640),
+            new Shot("fr_14_pale_forest", -160, 102, -5430, -230, 86, -5490),
+            new Shot("fr_15_crypts", -70, 98, -5515, -28, 85, -5562),
+            new Shot("fr_16_void_field", 170, 108, -4995, 90, 80, -5080));
 
     /** 보이는 거리 (청크) — 12 는 CI 의 소프트웨어 그리기에서 사진마다 45초 안에 다 못 그림 (CI 42356359483) */
     private static final int VIEW = 8;
