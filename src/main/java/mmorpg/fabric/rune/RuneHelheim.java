@@ -46,8 +46,8 @@ import org.joml.Vector3f;
  *       bossUtilMult) · 묶음 (구속 XI — 다음 손까지) · 문 앞 (문지방 앞 1.7칸 — 옆으로는 조금씩 남김) 으로 끌려감 (끌 수 있는 몹만 — 보스 · 플레이어 · 허수아비는 끌지
  *       않음), 움켜쥔 손은 몸을 따라옴 · 다음 손이 솟으면 앞 손은 가라앉음. 붙잡힌 적에서 혼이 빠져나와 문으로 빨려 들어감, 빈 자리에도 손이 솟았다 가라앉음</li>
  *   <li>영혼의 폭풍 (판 5 — 문짝이 열리기 시작하고 3틱 뒤부터 crush 까지): 문 구멍 가운데에서 2D 가로 회오리가 문이 보는 쪽 (시전자 쪽 정면) 으로 뻗어 나옴 (입구가
- *       좁고 바깥으로 넓어지는 긴 깔때기 — 끝 반지름 문 × 0.34 · 길이 문 × 1.4, 문지방 앞 적들을 지나 · 1인칭 눈 4.5칸 앞까지) · 처음엔 반 크기로 나와 손이 붙잡는 동안
- *       자람 (0.85배까지) · 옆모습 깔때기 두 겹 (축 둘레로 카메라를 봄 — 축 끝에서 보는 1인칭에서는 옅어짐) · 소용돌이 고리가 문에서 나와 커지며 흘러옴 (1인칭 = 문에서
+ *       좁고 바깥으로 넓어지는 긴 깔때기 — 끝 반지름 문 × 0.34 · 길이 문 × 1.4, 문지방 앞 적들을 지나 · 1인칭 눈 4.5칸 앞까지) · 처음엔 0.75배로 뻗어 나와 손이 붙잡는
+ *       동안 자람 (0.9배까지) · 옆모습 깔때기 두 겹 (축 둘레로 카메라를 봄 — 축 끝에서 보는 1인칭에서는 옅어짐) · 소용돌이 고리가 문에서 나와 커지며 흘러옴 (1인칭 = 문에서
  *       밀려오는 소용돌이 굴 · 옆에서 보면 옅어짐) · 혼불이 2틱마다 하나씩 나선을 그리며 바깥으로 → 마지막 손 무렵 (crush 앞 STORM_LEAD 틱 — 1초) 두 눈이 노려보고 문짝이 활짝
  *       젖혀지며 회오리가 다 자람 · 혼불 (범위 × 3.2) 이 몰아쳐 나옴 · 비명 지르는 넋 다섯이 문에서 나와 회오리를 돌다 붙잡힌 적에게 세 번 덮쳐 번쩍 → crush 3틱 앞 회오리가
  *       조여 들고 crush 틱에 터짐 (붙잡힌 적들 자리에서 큰 소용돌이 고리가 확 퍼짐 · 혼불이 축에서 사방으로 · 넋이 찢겨 흩어짐 · 충격 고리 · 큰 번쩍) — 범위 안 모든 적
@@ -783,11 +783,12 @@ final class RuneHelheim {
     /**
      * 판 5 (사용자 "저거 회오리 처음부터 나오게하고 위치가 이상함 문이 정면을 보면 똑같이 정면을 보게 해줘"): 회오리 축 = 문이 보는 쪽 그대로 (판 4 의 시전자 오른쪽 34° ·
      * 보스 12° 틀기를 뺌 — 문에서 비스듬히 빠져 나가 문 옆에서 나오는 것처럼 보였음) · 입구 = 문 구멍 가운데 (판 4 의 문 키 × 0.075 내리기도 뺌). 문짝이 열리기 시작하고
-     * VORTEX_DELAY 틱 뒤 회오리가 나와 (BUILD0 크기) 손이 붙잡는 동안 BUILD1 까지 자라고, 마지막 손 무렵 (crush 앞 STORM_LEAD 틱) 다 자람 (1)
+     * VORTEX_DELAY 틱 뒤 회오리가 나와 (BUILD0 크기) 손이 붙잡는 동안 BUILD1 까지 자라고, 마지막 손 무렵 (crush 앞 STORM_LEAD 틱) 다 자람 (1). 판 5 첫 영상
+     * (CI 46224045926): 0.5 → 0.85 배는 문지방 앞에 붙잡힌 적들에 가려 손이 붙잡는 동안 거의 안 보였음 → 0.75 → 0.9 배 · 고리를 짙게
      */
     static final int VORTEX_DELAY = 3;
-    static final double BUILD0 = 0.5;
-    static final double BUILD1 = 0.85;
+    static final double BUILD0 = 0.75;
+    static final double BUILD1 = 0.9;
     /** 6돌 곁 회오리 둘 (다 자랄 때 가운데 회오리 양옆으로 BRANCH_DEG 도 — 셋이 문에서 부채꼴): 길이 · 굵기 몫 */
     static final double BRANCH_DEG = 28;
     static final double BRANCH_LEN = 0.72;
@@ -1000,9 +1001,10 @@ final class RuneHelheim {
     /**
      * 영혼의 폭풍 — 회오리가 나옴 (문짝이 열리기 시작하고 VORTEX_DELAY 틱 뒤 · 사용자 "저거 회오리 처음부터 나오게하고 위치가 이상함 문이 정면을 보면 똑같이 정면을 보게
      * 해줘"): 문 구멍 가운데에서 2D 가로 회오리가 문이 보는 쪽 (시전자 쪽 정면) 으로 뻗어 나옴 — 입구 반지름 = 끝의 0.4 · 끝 반지름 = 문 × 0.34 (6돌 × 1.15) · 길이 =
-     * 문 × 1.4 (6돌 × 1.1 — 문지방 앞 적들을 지나 · 1인칭 눈에서 4.5칸 앞까지). 처음엔 BUILD0 크기로 나와 손이 붙잡는 동안 BUILD1 까지 자람 (10틱마다) — 다 자라는 것은
-     * stormSurge (crush 앞 lead 틱). 옆모습 깔때기 두 겹 (el_hel_vortex — 축 둘레로 카메라를 봄, 축 끝에서 보면 옅어짐) · 소용돌이 고리 (el_hel_whirl — 문에서 자라는
-     * 동안 3틱마다 · 다 자라면 RING_EVERY 틱마다 나와 RING_T 틱에 끝까지 흘러가며 커짐, 옆에서 보면 옅어짐) · 자라는 동안 혼불 2틱마다 하나 (작게 — 나선을 그리며 바깥으로) ·
+     * 문 × 1.4 (6돌 × 1.1 — 문지방 앞 적들을 지나 · 1인칭 눈에서 4.5칸 앞까지). 처음엔 BUILD0 크기로 뻗어 나와 (6틱) 손이 붙잡는 동안 BUILD1 까지 자람 (10틱마다) — 다
+     * 자라는 것은 stormSurge (crush 앞 lead 틱). 옆모습 깔때기 두 겹 (el_hel_vortex — 축 둘레로 카메라를 봄, 축 끝에서 보면 옅어짐) · 소용돌이 고리 (el_hel_whirl — 문에서
+     * 자라는 동안 3틱마다 · 다 자라면 RING_EVERY 틱마다 나와 RING_T 틱에 끝까지 흘러가며 커짐, 옆에서 보면 옅어짐) · 자라는 동안 혼불 2틱마다 하나 (조금 작게 — 나선을 그리며
+     * 바깥으로, 여섯에 하나는 바람 줄기) ·
      * 바람 소리 · 땅 먼지. 보스를 겨눴으면 몸 너비를 감쌀 굵기로 몸 앞까지. 반환 = 다 자라고 · 조이고 · 터질 때 쓸 폭풍
      */
     static Storm storm(ServerPlayer sp, ServerLevel level, Vfx.Fx fx, Gate gate, Vec3 sill, Vec3 f, Vec3 right, Vec3 c, double R, boolean fin, String life,
@@ -1038,8 +1040,8 @@ final class RuneHelheim {
         RuneKit.skyFlare(level, mid, gate.H * 0.32, DEAD, DEAD_CORE, Opt.of("life", 0.5, "grow", 0.4, "fade", 0.6));
         SkillFx.play(level, "entity.breeze.wind_burst", gate.g, 0.7, 0.6);
         SkillFx.play(level, "ambient.soul_sand_valley.additions", sill, 0.8, 0.7);
-        // 옆모습 깔때기: 문 구멍에서 나와 (8틱) BUILD0 → 손이 붙잡는 동안 10틱마다 조금씩 BUILD1 까지
-        spawnBody(fx, main, cam, 0.15, BUILD0, 8);
+        // 옆모습 깔때기: 문 구멍에서 뻗어 나와 (6틱) BUILD0 → 손이 붙잡는 동안 10틱마다 조금씩 BUILD1 까지
+        spawnBody(fx, main, cam, 0.15, BUILD0, 6);
         fx.each(a0 + 10, aS - 2, 10, age -> {
             if (!RuneKit.sameLife(sp, life) || main.cur >= 1) return;
             double p = Math.min(1, (age - a0) / (double) Math.max(1, aS - a0));
@@ -1054,13 +1056,13 @@ final class RuneHelheim {
                 boolean isMain = fu == main;
                 int t = age - (isMain ? a0 : aS + 1);
                 if (t < 0 || t % (isMain && full ? RING_EVERY : 3) != 0) continue;
-                double al = !isMain ? 0.85 : full ? 0.95 : 0.55 + 0.3 * (age - a0) / (double) Math.max(1, aS - a0);
+                double al = !isMain ? 0.85 : full ? 0.95 : 0.75 + 0.15 * (age - a0) / (double) Math.max(1, aS - a0);
                 ring(sp, fx, st, fu, 1.0, al);
             }
         });
         // 자라는 동안 혼불: 2틱마다 하나 (작게 — 다 자랄 때 몰아침은 stormSurge)
         fx.each(a0 + 2, aS - 1, 2, age -> {
-            if (RuneKit.sameLife(sp, life)) soulOut(sp, level, fx, st, main, 0.75, false);
+            if (RuneKit.sameLife(sp, life)) soulOut(sp, level, fx, st, main, 0.85, (age - a0) % 12 == 2);
         });
         // 2틱마다: 혼불 · 넋을 다음 자리로 · 옆모습을 카메라 쪽으로 (나온 뒤 · 카메라가 움직일 때만) · 바람 소리 · 땅 먼지
         fx.each(a0 + 3, aC + 1, 2, age -> {
