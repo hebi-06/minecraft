@@ -1,5 +1,5 @@
 {
- "credit": "tools/vfx_blocky.py — 망자 (2026-11-29 HD — 헬의 검은 천 두건 · 비명 지르는 넋빛 해골 · 얼음빛 눈 · 뻗은 넋빛 팔 · 보랏빛 손톱 · 끊긴 고랑 · 넋 꼬리)",
+ "credit": "tools/vfx_blocky.py — 망자 (2026-11-29 HD 판 2 — 헬의 검은 천 두건 · 넋빛 남색 옷 · 비명 지르는 넋빛 해골 · 얼음빛 눈 · 뻗은 넋빛 팔 · 보랏빛 손톱 · 끊긴 고랑 · 넋 꼬리)",
  "textures": {
   "0": "rpg:item/vfx/hel_dead",
   "particle": "rpg:item/vfx/hel_dead"

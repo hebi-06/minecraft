@@ -45,7 +45,7 @@ import org.joml.Vector3f;
  *       않음), 움켜쥔 손은 몸을 따라옴 · 다음 손이 솟으면 앞 손은 가라앉음. 붙잡힌 적에서 혼이 빠져나와 문으로 빨려 들어감, 빈 자리에도 손이 솟았다 가라앉음</li>
  *   <li>망자의 쇄도 (마지막 손 finish 틱 뒤 — crush 앞 HORDE_LEAD 틱부터 HORDE_SPAN 틱): 두 눈이 노려보고 문짝이 활짝 젖혀지며 문 안의 헬헤임이 번쩍 → 망자
  *       (3D — 검은 천 두건 · 비명 지르는 넋빛 해골 · 뻗은 팔 · 넋 꼬리) 떼 (범위 × 4.5) 가 문 구멍 곳곳에서 쏟아져 나와 문지방 앞에 붙잡힌 적을 지나 시전자 쪽으로
- *       부채꼴로 날아가며 넋으로 흩어짐 (시전자 카메라 3.4칸 앞까지) → crush 틱에 범위 안 모든 적 위력 × crush (보스 ×) · 타격 반응 (밀쳐냄 · 띄움 0.35), 망자의 손이
+ *       부채꼴로 날아가며 넋으로 흩어짐 (시전자 카메라 4.2칸 앞까지) → crush 틱에 범위 안 모든 적 위력 × crush (보스 ×) · 타격 반응 (밀쳐냄 · 띄움 0.35), 망자의 손이
  *       가라앉음</li>
  *   <li>끝: 망자가 다 나간 뒤 문짝이 쾅 닫히고 문이 땅으로 가라앉음 · 두 눈이 감김. 6돌 망자의 군세 (finale — 피해 없음): 망자가 1.8배 · 부채꼴이 넓어짐 · 가운데
  *       거대한 망자 셋 (2배) · 하늘빛이 차가운 남빛 (rpg:ult_helhorde)</li>
@@ -743,7 +743,7 @@ final class RuneHelheim {
 
     /**
      * 망자 떼 (rushAt 부터 HORDE_SPAN 틱): 문 안의 헬헤임이 번쩍이고 망자 n (범위 × 4.5 — 6돌 × 1.8 · 가운데 거대한 망자 셋) 이 문 구멍 곳곳에서 쏟아져 나와 문지방
-     * 앞 (붙잡힌 적) 을 지나 시전자 쪽으로 부채꼴 (±34° — 6돌 ±42°) 로 날아가며 넋으로 흩어짐 (시전자 카메라 3.4칸 앞까지). 나오는 틱은 앞쪽에 몰림 (처음 4틱에 4할 쯤).
+     * 앞 (붙잡힌 적) 을 지나 시전자 쪽으로 부채꼴 (±34° — 6돌 ±42°) 로 날아가며 넋으로 흩어짐 (시전자 카메라 4.2칸 앞까지). 나오는 틱은 앞쪽에 몰림 (처음 4틱에 4할 쯤).
      * 지나간 길에 검보랏빛 금 (시전자 발밑은 덮지 않음) · 문 둘레 찬 안개 · 망자의 울음. 6돌: 하늘빛이 차가운 남빛 (rpg:ult_helhorde)
      */
     static void horde(ServerPlayer sp, ServerLevel level, Vfx.Fx fx, Gate gate, Vec3 sill, Vec3 f, Vec3 right, Vec3 c, double R, boolean fin, String life,
@@ -790,7 +790,7 @@ final class RuneHelheim {
 
     /**
      * 망자 하나: 문 구멍 (모델 x 1 ~ 15 · y −12 ~ 10 — 거대한 망자는 아래쪽) 에서 나와 땅 위로 내려앉으며 (3틱) 부채꼴 한 줄기로 날아감 (0.62칸/틱 — 거대한 망자 0.5)
-     * → 끝에서 작아지며 솟아 넋으로 흩어짐 (4틱). 끝은 시전자 카메라에서 3.4칸 넘게 (1인칭 화면을 덮지 않게 — 길을 줄임). soul 이면 얼음빛 혼불이 한 틱 뒤에 따라감
+     * → 끝에서 작아지며 솟아 넋으로 흩어짐 (4틱). 끝은 시전자 카메라에서 4.2칸 넘게 (1인칭 화면을 덮지 않게 — 길을 줄임 · 판 2: 3.4칸은 화면 가장자리에 걸렸음). soul 이면 얼음빛 혼불이 한 틱 뒤에 따라감
      */
     static void deadOne(ServerPlayer sp, ServerLevel level, Vfx.Fx fx, Gate gate, Vec3 sill, Vec3 back, double R, double fan, double sd, boolean giant,
             boolean soul) {
@@ -803,7 +803,7 @@ final class RuneHelheim {
         double k = 1.0;
         while (k > 0.3) {
             Vec3 e = V.add(start, dir, L * k);
-            if (RuneKit.camDist(sp, new Vec3(e.x, gate.g.y + 1.2, e.z)) >= 3.4) break;
+            if (RuneKit.camDist(sp, new Vec3(e.x, gate.g.y + 1.2, e.z)) >= 4.2) break;
             k -= 0.08;
         }
         L *= Math.max(k, 0.3);
