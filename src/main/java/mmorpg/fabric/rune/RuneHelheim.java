@@ -46,14 +46,15 @@ import org.joml.Vector3f;
  *       bossUtilMult) · 묶음 (구속 XI — 다음 손까지) · 문 앞 (문지방 앞 1.7칸 — 옆으로는 조금씩 남김) 으로 끌려감 (끌 수 있는 몹만 — 보스 · 플레이어 · 허수아비는 끌지
  *       않음), 움켜쥔 손은 몸을 따라옴 · 다음 손이 솟으면 앞 손은 가라앉음. 붙잡힌 적에서 혼이 빠져나와 문으로 빨려 들어감, 빈 자리에도 손이 솟았다 가라앉음</li>
  *   <li>영혼의 폭풍 (마지막 손 무렵 — crush 앞 STORM_LEAD 틱부터 1초): 두 눈이 노려보고 문짝이 활짝 젖혀지며 문 안의 헬헤임이 번쩍 → 문 구멍 가운데에서 2D 가로
- *       회오리가 시전자 쪽으로 뻗어 나옴 (입구가 좁고 바깥으로 넓어지는 깔때기 — 끝 반지름 문 × 0.42 · 길이 문 × 0.95, 붙잡힌 적들을 지나 1인칭 눈 5칸 앞까지):
- *       옆모습 깔때기 (축 둘레로 카메라를 봄 — 축 끝에서 보는 1인칭에서는 옅어짐) · 소용돌이 고리가 2틱마다 문에서 나와 커지며 흘러옴 (1인칭 = 문에서 밀려오는 소용돌이 굴) ·
+ *       회오리가 시전자 쪽 (오른쪽으로 26° 비스듬히 — 보스는 12°) 으로 뻗어 나옴 (입구가 좁고 바깥으로 넓어지는 깔때기 — 끝 반지름 문 × 0.42 · 길이 문 × 1.15, 붙잡힌
+ *       적들을 지나 1인칭 눈 5칸 앞까지): 옆모습 깔때기 두 겹 (축 둘레로 카메라를 봄 — 축 끝에서 보면 옅어짐) · 소용돌이 고리가 2틱마다 문에서 나와 커지며 흘러옴
+ *       (1인칭에서 비스듬한 소용돌이 굴 — 옆에서 보면 옅어짐) ·
  *       혼불 (2D — 범위 × 3.2) 이 문에서 나와 나선을 그리며 바깥으로 · 비명 지르는 넋 다섯이 문에서 나와 회오리를 돌다 붙잡힌 적에게 덮쳐 번쩍 → crush 3틱 앞 회오리가
  *       조여 들고 crush 틱에 터짐 (붙잡힌 적들 자리에서 큰 소용돌이 고리가 확 퍼짐 · 혼불이 축에서 사방으로 · 넋이 찢겨 흩어짐 · 충격 고리 · 큰 번쩍) — 범위 안 모든 적
  *       위력 × crush (보스 ×) · 타격 반응 (회오리가 부는 쪽 — 시전자 쪽으로 밀쳐냄 · 띄움 0.35), 망자의 손이 가라앉음. 시전자 카메라에 가까우면 고리 · 넋 · 혼불이 작아짐.
  *       보스를 겨눴으면 회오리가 보스 몸을 감쌀 굵기로 몸 앞까지 뻗음</li>
  *   <li>끝: 폭풍이 터진 뒤 문짝이 쾅 닫히고 문이 땅으로 가라앉음 · 두 눈이 감김. 6돌 영혼의 대폭풍 (finale — 피해 없음): 회오리 굵기 1.2배 · 길이 1.1배 · 혼불 1.8배 ·
- *       넋 여덟 · 곁 회오리 둘 (문에서 양옆으로 24° 벌어져 뻗음) 이 터지기 직전 가운데 회오리로 휘어 듦 · 하늘빛이 차가운 남빛 (rpg:ult_helstorm)</li>
+ *       넋 여덟 · 곁 회오리 둘 (가운데 회오리에서 양옆으로 30° 벌어져 뻗음) 이 터지기 직전 가운데 회오리로 휘어 듦 · 하늘빛이 차가운 남빛 (rpg:ult_helstorm)</li>
  * </ol>
  * 화면 색 연출 (하늘빛 · 번쩍임) 은 3돌부터 (헬헤임의 짙은 보랏빛 밤 rpg:ult_helheim · 얼음빛 번쩍임 — rules_more ULT_RUNES_MORE). 화면 흔들림 없음 (사용자 "멀미나").
  * 쓰러지거나 차원을 옮기면 남은 것은 멈춤 (물체 · 그림은 정해진 틱 뒤 사라짐).
@@ -774,8 +775,15 @@ final class RuneHelheim {
     static final int RING_T = 11;
     static final double RING_FILL = 0.9;
     static final double NEAR_R = 0.42;
+    /**
+     * 회오리 축이 문 정면 (시전자 쪽) 에서 시전자 오른쪽으로 벌어진 각 (도): 판 4 첫 영상 (CI 46218071260) — 축이 시전자를 똑바로 보면 1인칭에서 고리가 겹쳐 납작한 소용돌이
+     * 원반으로만 보이고 (가로 모양이 안 보임) 옆 영상 카메라 (시전자 왼쪽 뒤) 에서는 고리가 비스듬히 겹쳐 덩어리로 보였음 → 비스듬히 뻗어 1인칭에서는 깔때기가 옆으로 보이고 영상
+     * 카메라에서는 거의 옆모습. 보스는 몸을 지나게 작게
+     */
+    static final double YAW = 26;
+    static final double YAW_BOSS = 12;
     /** 6돌 곁 회오리: 가운데 축에서 벌어진 각 (도) · 길이 · 굵기 몫 */
-    static final double BRANCH_DEG = 24;
+    static final double BRANCH_DEG = 30;
     static final double BRANCH_LEN = 0.72;
     static final double BRANCH_K = 0.6;
 
@@ -792,6 +800,8 @@ final class RuneHelheim {
         final double k;
         final double sx;
         Vfx.Sprite body;
+        /** 안쪽 겹 (0.8배 · 칸 차례 반 바퀴 어긋남 — 혼 띠가 촘촘해 옆에서 깔때기가 덩어리로 보이게) */
+        Vfx.Sprite inner;
         final double size;
         boolean on = true;
 
@@ -845,7 +855,29 @@ final class RuneHelheim {
             double d = V.len(to);
             if (d < 1e-3) return 0;
             double perp = V.len(V.sub(to, V.scale(a, V.dot(to, a))));
-            return Math.max(0, Math.min(1, (perp / d - 0.12) / 0.4));
+            return Math.max(0, Math.min(1, (perp / d - 0.1) / 0.3));
+        }
+
+        /** 고리의 보이는 몫 (축 위 s): 카메라가 축을 따라 보면 1, 옆에서 보면 (고리가 선으로 보임) 0 */
+        double ringAlpha(Vec3 cam, double s) {
+            Vec3 to = V.sub(cam, axis(s));
+            double d = V.len(to);
+            if (d < 1e-3) return 1;
+            return Math.max(0, Math.min(1, (Math.abs(V.dot(to, a)) / d - 0.15) / 0.35));
+        }
+
+        /** 옆모습 겹 둘을 카메라 쪽으로 (보이는 몫 · ticks 틱 보간) */
+        void faceCam(Vec3 cam, int ticks) {
+            double al = sideAlpha(cam);
+            Quaternionf q = sideQ(cam);
+            if (body != null && !body.gone()) {
+                body.alpha(al);
+                body.face(q, ticks);
+            }
+            if (inner != null && !inner.gone()) {
+                inner.alpha(al * 0.8);
+                inner.face(q, ticks);
+            }
         }
     }
 
@@ -899,7 +931,7 @@ final class RuneHelheim {
         /** 축 위 s 에서 도는 반지름 (회오리 반지름 × rk + pad — 조이면 작게, 카메라 가까이에서는 거리 × NEAR_R 까지) */
         double orbitR(Funnel fu, double s, double rk, double pad) {
             double r = fu.rad(s) * rk * (squeezed ? 0.55 : 1) + pad;
-            return Math.min(r, NEAR_R * RuneKit.camDist(sp, fu.axis(s)) + 0.2);
+            return Math.min(r, NEAR_R * viewDist(sp, fu.axis(s)) + 0.2);
         }
     }
 
@@ -929,20 +961,21 @@ final class RuneHelheim {
     }
 
     /**
-     * 영혼의 폭풍 (stormAt 부터 — crush 앞 STORM_LEAD 틱): 문 안의 헬헤임이 번쩍이고 문 구멍 가운데에서 2D 가로 회오리가 시전자 쪽으로 뻗어 나옴 (사용자 "문에서 부터
-     * 나오는 회오리로 하고 싶음 세로로 서있는게 아니라 가로로"): 입구 반지름 = 끝의 0.4 · 끝 반지름 = 문 × 0.42 (6돌 × 1.2) · 길이 = 문 × 0.95 (붙잡힌 적들 앞까지 ·
-     * 1인칭 눈에서 5칸 앞까지). 옆모습 깔때기 (el_hel_vortex — 축 둘레로 카메라를 봄, 축 끝에서 보면 옅어짐) · 소용돌이 고리 (el_hel_whirl — 문에서 RING_EVERY 틱마다
-     * 나와 RING_T 틱에 끝까지 흘러가며 커짐: 1인칭 = 문에서 밀려오는 소용돌이 굴) · 혼불 (범위 × 3.2, 6돌 × 1.8 — 문에서 나와 나선을 그리며 바깥으로) · 비명 지르는 넋
-     * (다섯, 6돌 여덟 — 문에서 나와 회오리 둘레를 돌다 붙잡힌 적에게 세 번 덮침) · 땅 먼지. 6돌 영혼의 대폭풍: 곁 회오리 둘 (24° 벌어짐 — 터지기 직전 가운데로) ·
-     * 하늘빛이 차가운 남빛. 보스를 겨눴으면 보스 몸을 감쌀 굵기 · 몸 앞까지 뻗음. 반환 = 조이고 터질 때 쓸 폭풍
+     * 영혼의 폭풍 (stormAt 부터 — crush 앞 STORM_LEAD 틱): 문 안의 헬헤임이 번쩍이고 문 구멍 가운데에서 2D 가로 회오리가 시전자 쪽 (오른쪽으로 YAW 도 비스듬히) 으로 뻗어
+     * 나옴 (사용자 "문에서 부터 나오는 회오리로 하고 싶음 세로로 서있는게 아니라 가로로"): 입구 반지름 = 끝의 0.4 · 끝 반지름 = 문 × 0.42 (6돌 × 1.2) · 길이 = 문 × 1.15
+     * (6돌 × 1.1 — 붙잡힌 적들 앞까지 · 1인칭 눈에서 5칸 앞까지). 옆모습 깔때기 두 겹 (el_hel_vortex — 축 둘레로 카메라를 봄, 축 끝에서 보면 옅어짐) · 소용돌이 고리
+     * (el_hel_whirl — 문에서 RING_EVERY 틱마다 나와 RING_T 틱에 끝까지 흘러가며 커짐, 옆에서 보면 옅어짐) · 혼불 (범위 × 3.2, 6돌 × 1.8 — 문에서 나와 나선을 그리며
+     * 바깥으로) · 비명 지르는 넋 (다섯, 6돌 여덟 — 문에서 나와 회오리 둘레를 돌다 붙잡힌 적에게 세 번 덮침) · 땅 먼지. 6돌 영혼의 대폭풍: 곁 회오리 둘 (가운데에서 30°
+     * 벌어짐 — 터지기 직전 가운데로) · 하늘빛이 차가운 남빛. 보스를 겨눴으면 몸 너비를 감쌀 굵기로 몸 앞까지 뻗음. 반환 = 조이고 터질 때 쓸 폭풍
      */
     static Storm storm(ServerPlayer sp, ServerLevel level, Vfx.Fx fx, Gate gate, Vec3 sill, Vec3 f, Vec3 right, Vec3 c, double R, boolean fin, String life,
             double skyK, Cast cast, int lead, LivingEntity big) {
         int a0 = fx.age();
-        Vec3 a = V.scale(f, -1);
         Vec3 mid = gatePoint(gate.g, gate.q, gate.s, PORTAL_MID);
         Vec3 cam = mmorpg.fabric.vfx.PBridge.eyeOf(sp);
         boolean onBoss = big != null && !big.isRemoved() && big.isAlive();
+        double yaw = Math.toRadians(onBoss ? YAW_BOSS : YAW);
+        Vec3 a = V.unit(V.add(V.scale(f, -Math.cos(yaw)), right, Math.sin(yaw)));
         // 붙잡힌 적들 가운데 (터지는 자리) · 가장 앞 (시전자 쪽) 적까지
         List<LivingEntity> ts = targets(sp, cast, c, R);
         Vec3 hit = V.up(sill, 1.0);
@@ -956,15 +989,17 @@ final class RuneHelheim {
             hit = V.scale(sum, 1.0 / ts.size());
         }
         // 길이 · 굵기: 문 크기 · 붙잡힌 적 · 보스 · 1인칭 눈 (끝이 눈에서 5칸 앞까지)
-        double len = Math.max(gate.H * 0.95 * (fin ? 1.1 : 1.0), front + 1.2);
+        double len = Math.max(gate.H * 1.15 * (fin ? 1.1 : 1.0), front + 1.2);
         double k = gate.H * 0.42 * (fin ? 1.2 : 1.0) / (VX_R0 + VX_R1);
         if (onBoss) {
+            // 보스: 몸을 지나 몸 앞까지 (굵기는 몸 너비만 — 판 4 첫 영상 CI 46218071260: 키까지 감싸게 하니 끝이 10칸 넘게 커져 화면을 덮었음)
             double db = Math.max(0.5, V.dot(V.sub(big.position(), mid), a));
             len = Math.max(len, db + big.getBbWidth() * 0.5 + 1.6);
-            double need = Math.max(big.getBbWidth() * 0.5 + 0.5, big.getBbHeight() * 0.5 + 0.3);
+            double need = big.getBbWidth() * 0.5 + 0.6;
             k = Math.max(k, need / (VX_R0 + VX_R1 * Math.pow(Math.min(1, db / len), VX_POW)));
-            hit = V.add(V.up(big.position(), big.getBbHeight() * 0.5), a, big.getBbWidth() * 0.5);
+            hit = V.add(V.up(big.position(), big.getBbHeight() * 0.5), V.scale(f, -1), big.getBbWidth() * 0.5);
         }
+        // 1인칭 눈에서 끝까지 5칸 넘게 (영상 카메라 · 3인칭은 멀어 그대로)
         Vec3 toCam = V.sub(cam, mid);
         double along = V.dot(toCam, a);
         double perp = V.len(V.sub(toCam, V.scale(a, along)));
@@ -994,9 +1029,13 @@ final class RuneHelheim {
         }
         for (Funnel fu : all) {
             double s1 = fu.size * 0.25;
-            fu.body = fx.sprite(VORTEX, fu.center(s1)).fixed(fu.sideQ(cam)).size(s1).squash(fu.sx, 1).alpha(fu.sideAlpha(cam) * 0.95);
+            fu.body = fx.sprite(VORTEX, fu.center(s1)).fixed(fu.sideQ(cam)).size(s1).squash(fu.sx, 1).alpha(fu.sideAlpha(cam));
             fu.body.play(a0 - (fu == main ? 0 : 3), 0, 8, 1, true);
             fx.on(a0 + 1, () -> fu.body.to(fu.center(fu.size), fu.size, STORM_GROW));
+            double si = fu.size * 0.8;
+            fu.inner = fx.sprite(VORTEX, fu.center(si * 0.25)).fixed(fu.sideQ(cam)).size(si * 0.25).squash(fu.sx, 1).alpha(fu.sideAlpha(cam) * 0.8);
+            fu.inner.play(a0 - (fu == main ? 4 : 7), 0, 8, 1, true);
+            fx.on(a0 + 2, () -> fu.inner.to(fu.center(si), si, STORM_GROW));
         }
         // 소용돌이 고리: 문에서 RING_EVERY 틱마다 (곁 회오리는 3틱마다) — 조이기 전까지
         fx.each(a0, a0 + lead - 4, 1, age -> {
@@ -1083,13 +1122,9 @@ final class RuneHelheim {
                 o.at += (o.goal - o.at) * 0.4;
                 o.s.to(o.fu.at(o.at, o.phi, st.orbitR(o.fu, o.at, o.rk, 0.45)), -1, 2);
             }
-            if (age >= a0 + 1 + STORM_GROW) {
+            if (age >= a0 + 2 + STORM_GROW) {
                 Vec3 eye = mmorpg.fabric.vfx.PBridge.eyeOf(sp);
-                for (Funnel fu : all) {
-                    if (!fu.on || fu.body == null || fu.body.gone()) continue;
-                    fu.body.alpha(fu.sideAlpha(eye) * 0.95);
-                    fu.body.face(fu.sideQ(eye), 2);
-                }
+                for (Funnel fu : all) if (fu.on) fu.faceCam(eye, 2);
             }
             if ((age - a0) % 6 == 3) SkillFx.play(level, "entity.breeze.whirl", main.axis(L * 0.5), 0.9, 0.55 + Kit.rand() * 0.15);
             if ((age - a0) % 4 == 1) {
@@ -1133,9 +1168,12 @@ final class RuneHelheim {
     static void ring(ServerPlayer sp, Vfx.Fx fx, Storm st, Funnel fu, double kk, double alpha) {
         double s0 = Math.min(0.45, fu.len * 0.1);
         double s1 = fu.len * 0.97;
+        // 옆에서 보면 (영상 카메라) 고리는 선으로 보여 옅게 — 거의 옆이면 내보내지 않음
+        double va = alpha * fu.ringAlpha(mmorpg.fabric.vfx.PBridge.eyeOf(sp), fu.len * 0.5);
+        if (va < 0.05) return;
         double r0 = ringR(sp, fu, s0, kk);
         double r1 = ringR(sp, fu, s1, kk);
-        Vfx.Sprite s = fx.sprite(WHIRL, fu.axis(s0)).fixed(fu.ringQ()).size(2 * r0 / RING_FILL).alpha(alpha);
+        Vfx.Sprite s = fx.sprite(WHIRL, fu.axis(s0)).fixed(fu.ringQ()).size(2 * r0 / RING_FILL).alpha(va);
         s.roll(Kit.rand() * 360, 0);
         s.play(fx.age() - (int) (Kit.rand() * 8), 0, 8, 1, true);
         int b = fx.age();
@@ -1144,9 +1182,15 @@ final class RuneHelheim {
         s.fade(b + 1 + RING_T - 4, 4);
     }
 
-    /** 축 위 s 의 고리 반지름 (회오리 반지름 × kk — 카메라에서 거리 × NEAR_R 까지) */
+    /** 축 위 s 의 고리 반지름 (회오리 반지름 × 0.92 × kk — 옆모습 깔때기 안쪽에 · 카메라에서 거리 × NEAR_R 까지) */
     static double ringR(ServerPlayer sp, Funnel fu, double s, double kk) {
-        return Math.min(fu.rad(s) * kk, NEAR_R * RuneKit.camDist(sp, fu.axis(s)));
+        return Math.min(fu.rad(s) * 0.92 * kk, NEAR_R * viewDist(sp, fu.axis(s)));
+    }
+
+    /** 보는 카메라까지 거리: 시험 영상이면 영상 카메라 (PBridge.eyeOf — 3인칭 영상에서 시전자 눈으로 재면 시전자 가까운 회오리 끝이 괜히 작아짐), 아니면 1인칭 눈 · 3인칭 근사 중 가까운 쪽 */
+    static double viewDist(ServerPlayer sp, Vec3 at) {
+        Vec3 cam = mmorpg.fabric.vfx.PBridge.eyeOf(sp);
+        return cam.distanceToSqr(sp.getEyePosition()) > 0.01 ? V.len(V.sub(at, cam)) : RuneKit.camDist(sp, at);
     }
 
     /** 폭풍이 노릴 적: 붙잡힌 적 (살아 있는) — 없으면 범위 안 적 */
@@ -1172,6 +1216,10 @@ final class RuneHelheim {
             m.body.squash(m.sx, 0.8);
             m.body.to(m.center(m.size * 0.94), m.size * 0.94, 3);
         }
+        if (m.inner != null && !m.inner.gone()) {
+            m.inner.squash(m.sx, 0.75);
+            m.inner.to(m.center(m.size * 0.72), m.size * 0.72, 3);
+        }
         int age = st.fx.age();
         for (Ring rg : st.rings) {
             if (rg.s.gone()) continue;
@@ -1184,10 +1232,12 @@ final class RuneHelheim {
         Vec3 eye = mmorpg.fabric.vfx.PBridge.eyeOf(st.sp);
         for (Funnel br : st.branches) {
             br.on = false;
-            if (br.body == null || br.body.gone()) continue;
-            br.body.face(m.sideQ(eye), 3);
-            br.body.to(m.center(br.size * 0.7), br.size * 0.7, 3);
-            br.body.fade(age + 1, 3);
+            for (Vfx.Sprite b : new Vfx.Sprite[] {br.body, br.inner}) {
+                if (b == null || b.gone()) continue;
+                b.face(m.sideQ(eye), 3);
+                b.to(m.center(b.sizeNow() * 0.7), b.sizeNow() * 0.7, 3);
+                b.fade(age + 1, 3);
+            }
         }
         SkillFx.play(st.fx.level(), "entity.breeze.inhale", m.axis(m.len * 0.5), 1.0, 0.6);
     }
@@ -1213,6 +1263,11 @@ final class RuneHelheim {
                 m.body.to(m.center(m.size * 1.25), m.size * 1.25, 2);
                 m.body.fade(age + 1, 5);
             }
+            if (m.inner != null && !m.inner.gone()) {
+                m.inner.squash(m.sx * 1.1, 1.15);
+                m.inner.to(m.center(m.size * 1.05), m.size * 1.05, 2);
+                m.inner.fade(age, 4);
+            }
             for (Ring rg : st.rings) {
                 if (rg.s.gone()) continue;
                 rg.s.to(rg.fu.axis(rg.sAt(age)), rg.sizeAt(sp, age) * 1.8, 3);
@@ -1221,10 +1276,13 @@ final class RuneHelheim {
             // 붙잡힌 적들 자리의 큰 소용돌이 고리 (확 퍼지며 사라짐)
             Vec3 at = m.axis(st.hitS);
             double r0 = ringR(sp, m, st.hitS, 1.05);
-            Vfx.Sprite blast = fx.sprite(WHIRL, at).fixed(m.ringQ()).size(2 * r0 / RING_FILL);
-            blast.play(age, 0, 8, 1, true);
-            fx.on(age + 1, () -> blast.to(null, 2 * r0 / RING_FILL * 2.2, 4));
-            blast.fade(age + 1, 5);
+            double ba = m.ringAlpha(mmorpg.fabric.vfx.PBridge.eyeOf(sp), st.hitS);
+            if (ba > 0.05) {
+                Vfx.Sprite blast = fx.sprite(WHIRL, at).fixed(m.ringQ()).size(2 * r0 / RING_FILL).alpha(ba);
+                blast.play(age, 0, 8, 1, true);
+                fx.on(age + 1, () -> blast.to(null, 2 * r0 / RING_FILL * 2.2, 4));
+                blast.fade(age + 1, 5);
+            }
             for (Orbit o : st.souls) {
                 if (o.s.gone()) continue;
                 o.on = false;
