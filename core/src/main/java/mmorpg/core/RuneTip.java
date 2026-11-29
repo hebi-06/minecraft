@@ -307,12 +307,34 @@ public final class RuneTip {
         }
         // 0.18.0 대지 가르기: 대검 내려치기 (crush) 가 먼저, 그 뒤 갈라진 땅 여진 (mult × hits)
         boolean crushFirst = "earthSplitter".equals(fn);
-        if (crush && crushFirst) out.add(crushLabel(fn, d) + " " + dmg(c, d.num("crush")));
+        // 2026-11-29 6돌 한 번 더 (again — 마무리를 둘로: 첫째 · 둘째 = 첫째 × again) · 쌍둥이 문 (twin — 손을 두 문이 번갈아: 맞은편 = 기존 × twin)
+        double[] split = Runes.againSplit(d);
+        double[] twin = Runes.twinMults(d);
+        if (crush && crushFirst) out.add(crushLabel(fn, d) + " " + dmg(c, split[0]));
         // 0.25.0: 조각 이름을 룬 정의에서 (multName · dotName — 없으면 함수마다 · 출혈 / 중독)
-        if (m > 0) out.add((d.truthy("multName") ? d.text("multName") : multLabel(fn)) + dmg(c, m) + (h > 1 ? " × " + n(h) + "번" : ""));
+        String ml = d.truthy("multName") ? d.text("multName") : multLabel(fn);
+        if (m > 0 && twin[1] > 0) {
+            out.add(ml + dmg(c, twin[0]) + " · " + dmg(c, twin[1]) + " × " + n(h) + "번 " + TWIN_NOTE);
+        } else if (m > 0) {
+            out.add(ml + dmg(c, m) + (h > 1 ? " × " + n(h) + "번" : ""));
+        }
         if (dot) out.add(Runes.dotName(c.r().family(), d) + " " + dmg(c, d.num("dot")) + " × " + n(d.num("dots")) + "번");
-        if (crush && !crushFirst) out.add(crushLabel(fn, d) + " " + dmg(c, d.num("crush")));
+        if (crush && !crushFirst) out.add(crushLabel(fn, d) + " " + dmg(c, split[0]));
+        if (crush && split[1] > 0) out.add(againLabel(fn) + " " + dmg(c, split[1]));
         return out;
+    }
+
+    /** 2026-11-29 쌍둥이 문: 손 조각 끝 (기존 문 · 맞은편 문이 번갈아 — 툴팁 줄 수를 늘리지 않게 한 줄) */
+    static final String TWIN_NOTE = "(두 문 번갈아)";
+
+    /** 2026-11-29 6돌 한 번 더 (again) 의 둘째 조각 이름 */
+    private static String againLabel(String fn) {
+        if (fn == null) return "한 번 더";
+        return switch (fn) {
+            case "earthSplitter" -> "다시 내려찍기";
+            case "glacierField" -> "무너지는 왕관";
+            default -> "한 번 더";
+        };
     }
 
     private static String multLabel(String fn) {
@@ -621,6 +643,13 @@ public final class RuneTip {
             RuneBreak.Extra ex = RuneBreak.extra(fn);
             if (ex != null && ex.at() == t && "echo".equals(ex.type())) {
                 parts.add("◆ " + ex.text().replace("위력 {mult}%", num + dmg(c, tot * ex.mult(), t) + body));
+            }
+            // 2026-11-29 피해를 나누는 6돌 전용 연출 (쌍둥이 문 twin · 한 번 더 again — 총 피해는 그대로) 은 보기 전용이 아니라 툴팁에도 한 줄
+            // (그 단계에 이르면 나눔 줄이 같은 조각 이름을 보여 줌 — 이르기 전 단계 줄에만)
+            if (ex != null && ex.at() == t && !on && "finale".equals(ex.type()) && (dt.numOr("twin", 0) > 0 || dt.numOr("again", 0) > 0)) {
+                String name = ex.text();
+                int cut = name.indexOf(" — ");
+                parts.add("◆ " + (cut > 0 ? name.substring(0, cut) : name)); // 이름만 (풀이는 나눔 줄 · 돌파 단계 줄 — 툴팁 20줄 안)
             }
             List<String> lines = wrap(parts, LINE_MAX);
             for (int i = 0; i < lines.size(); i++) {

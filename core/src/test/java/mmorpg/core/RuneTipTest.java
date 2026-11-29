@@ -166,7 +166,9 @@ public final class RuneTipTest {
         check(glj.contains("☆3돌 총 피해 " + RuneTip.fmt(42 * 1.3 * 42 * gS)) && glj.contains("얼음 필드 6 → 7칸") && glj.contains("거대한 얼음 8 → 10번")
                 && glj.contains("빙결 2 → 2.5초") && glj.contains("☆6돌 총 피해 " + RuneTip.fmt(42 * 1.6 * 53 * gS)) && glj.contains("빙결 2.5 → 3초"), "glacier tiers: " + glj);
         String gl6 = joined(RuneTip.lines(rune("glacier", "transcend"), 6, new RuneTip.Viewer(stats(31, 31, 31, 32), 1, 131)));
-        check(gl6.contains("⚔ 총 피해 " + RuneTip.fmt(42 * 1.6 * 53 * gS)) && gl6.contains("얼음 " + RuneTip.fmt(42 * 1.6 * 40.0 / 12 * gS) + " × 12번 + 빙하 붕괴 " + RuneTip.fmt(42 * 1.6 * 13 * gS))
+        // 2026-11-29 6돌 무너지는 왕관 (again 0.5 — 빙하 붕괴 13 을 둘로: 첫째 13 ÷ 1.5 · 둘째 = 첫째 × 0.5)
+        check(gl6.contains("⚔ 총 피해 " + RuneTip.fmt(42 * 1.6 * 53 * gS)) && gl6.contains("얼음 " + RuneTip.fmt(42 * 1.6 * 40.0 / 12 * gS) + " × 12번 + 빙하 붕괴 " + RuneTip.fmt(42 * 1.6 * 13 / 1.5 * gS))
+                && gl6.contains("무너지는 왕관 " + RuneTip.fmt(42 * 1.6 * 13 * 0.5 / 1.5 * gS))
                 && gl6.contains("반지름 8칸 얼음 필드") && gl6.contains("같은 적 3번 → 3초"),
                 "glacier 6: " + gl6);
 

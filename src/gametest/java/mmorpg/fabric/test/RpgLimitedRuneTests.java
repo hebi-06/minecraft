@@ -239,7 +239,8 @@ public final class RpgLimitedRuneTests {
 
     @GameTest(environment = "mmorpg:lr_terra6", maxTicks = 230)
     public void earthSplitterSixStars(GameTestHelper h) {
-        cast(h, "terra", 6, EVEN, 27 + 3.25 * 8, 9, 165, false); // 2026-11-18 여진 3.5 → 3.25 (합 53)
+        // 2026-11-18 여진 3.5 → 3.25 (합 53) · 2026-11-29 6돌 한 번 더 내려찍음 (대검 27 = 첫째 18 + 둘째 9 — 마지막 여진 뒤 다시 박힘): 타격 9 → 10, 합 그대로
+        cast(h, "terra", 6, EVEN, 27 + 3.25 * 8, 10, 165, false);
     }
 
     /**
@@ -464,9 +465,10 @@ public final class RpgLimitedRuneTests {
         cast(h, "glacier", 0, EVEN, 3 * 8 + 10, 9, 150, false);
     }
 
-    @GameTest(environment = "mmorpg:lr_glacier6", maxTicks = 250)
+    @GameTest(environment = "mmorpg:lr_glacier6", maxTicks = 300)
     public void glacierFieldSixStars(GameTestHelper h) {
-        cast(h, "glacier", 6, EVEN, 40.0 / 12 * 12 + 13, 13, 205, false); // 2026-11-18 얼음 3.5 → 3.33 (합 53)
+        // 2026-11-18 얼음 3.5 → 3.33 (합 53) · 2026-11-29 6돌 무너지는 왕관 (빙하 붕괴 13 = 첫째 8.67 + 왕관이 쓰러지며 둘째 4.33 — 붕괴 42틱 뒤): 타격 13 → 14, 합 그대로
+        cast(h, "glacier", 6, EVEN, 40.0 / 12 * 12 + 13, 14, 250, false);
     }
 
     /**
@@ -588,7 +590,10 @@ public final class RpgLimitedRuneTests {
         cast(h, "helheim", 0, EVEN, 2.5 * 8 + 14, 9, 140, false);
     }
 
-    /** 헬헤임의 문 6돌: 망자의 손 2.75 × 12 + 영혼의 폭풍 20 = 53 × P (폭풍의 큰 한 방 152틱 — 영혼의 대폭풍은 피해 없음), 타격 13 */
+    /**
+     * 헬헤임의 문 6돌: 망자의 손 2.75 × 12 + 영혼의 폭풍 20 = 53 × P (폭풍의 큰 한 방 152틱), 타격 13. 2026-11-29 쌍둥이 문: 손이 두 문에서 번갈아 (기존 문 33 ÷ 9 ×
+     * 6번 · 맞은편 문 그 절반 × 6번 — 합 그대로)
+     */
     @GameTest(environment = "mmorpg:lr_helheim6", maxTicks = 260)
     public void helheimGateSixStars(GameTestHelper h) {
         cast(h, "helheim", 6, EVEN, 2.75 * 12 + 20, 13, 190, false);

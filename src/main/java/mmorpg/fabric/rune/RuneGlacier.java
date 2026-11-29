@@ -52,8 +52,10 @@ import org.joml.Vector3fc;
  *   <li>빙하 붕괴 (마지막 얼음 finish 틱 뒤): 경계에서 가운데로 서리가 모인 뒤 필드 한가운데에서 거대한 빙하 첨탑 (키 9.5칸) 과 둘레의 큰 결정들이 꽃처럼
  *       피어 솟음 → 필드 안 모든 적 위력 × crush (얼음빛 · 흰빛 굵은 숫자 !) · 띄움 (얼어 있던 적은 얼음째 부서짐), 10틱 뒤 첨탑 · 얼음판이 한꺼번에 부서져
  *       얼음 조각이 사방으로 튐</li>
- *   <li>6돌 빙하의 왕관 (finale — 피해 없음): 부서진 뒤 필드 경계에 거대한 얼음 기둥 열이 왕관처럼 솟고 하늘에 오로라 장막 (rpg:rfx_aurora) · 눈이 내림,
- *       하늘빛이 극야 (rpg:ult_polar) 로 바뀜</li>
+ *   <li>6돌 빙하의 왕관 (finale): 부서진 뒤 필드 경계에 거대한 얼음 기둥 열이 왕관처럼 솟고 하늘에 오로라 장막 (rpg:rfx_aurora) · 눈이 내림,
+ *       하늘빛이 극야 (rpg:ult_polar) 로 바뀜. 2026-11-29 (사용자 룬 도감 표시 "6돌 효과 추가" — 무엇을 더할지는 Claude 가 정함): 왕관 기둥들이 가운데로 쓰러지며
+ *       한가운데를 내리침 → 필드 안 모든 적 위력 × 둘째 (Runes.againSplit — 빙하 붕괴 crush 를 첫째 · 둘째 = 첫째 × again 으로 나눔, 합 그대로) · 띄움, 쓰러진 기둥이
+ *       산산조각</li>
  * </ol>
  * 화면 색 연출 (하늘빛 · 번쩍임) 은 3돌부터 (짙은 사파이어 하늘 rpg:ult_glacier · 번쩍임은 하늘 가르기의 얼음빛 — RuneKit.ULT_ALIAS). 쓰러지거나 차원을 옮기면
  * 남은 것은 멈춤 (얼음은 정해진 틱 뒤 FxDisplays 가 지움, 얼어 있는 적은 제때 풀림).
@@ -96,6 +98,10 @@ final class RuneGlacier {
     /** 붕괴: 서리가 모이는 틱 (붕괴 전) · 첨탑이 서 있다 부서지기까지 */
     static final int GATHER = 10;
     static final int SHATTER = 10;
+    /** 2026-11-29 6돌 무너지는 왕관: 왕관이 솟기 시작하고 이 틱 뒤 기둥이 가운데로 쓰러짐 (FALL_T 틱) → 내리침 · 기둥이 가운데로 기우는 각 (위에서 — 도) */
+    static final int CROWN_FALL = 26;
+    static final int FALL_T = 4;
+    static final double FALL_TILT = 66;
     /** 붕괴 번쩍임 (들어옴 · 머묾 · 걷힘 초 — 3 · 6돌 돌파가 머묾 · 걷힘을 늘림): 기본보다 짧게 (첨탑이 번쩍임에 묻히지 않게 — 무간참역의 일섬과 같음) */
     static final double[] FLASH_TIME = {0.03, 0.0, 0.25};
 
@@ -235,6 +241,33 @@ final class RuneGlacier {
         return out;
     }
 
+    /**
+     * 2026-11-29 무너지는 왕관 기둥 하나 (6돌 again): 지금 땅속에 띄우고 delay 틱에 솟음 (3틱) → fallAt 틱에 가운데 (−out) 로 FALL_TILT 도 쓰러짐 (FALL_T 틱 — 밑동을
+     * 축으로) → 내리친 뒤 산산조각 (8틱 — 오그라들며 가라앉음 · 기둥을 따라 얼음 조각). core 면 속에 푸른 얼음
+     */
+    static void toppling(ServerLevel level, Vec3 base, Crystal c, Vec3 out, boolean core, int delay, int fallAt) {
+        int life = fallAt + FALL_T + 12;
+        Display.BlockDisplay outer = spawnCrystal(level, base, ICE_BLOCK, c, 0.7, life);
+        Crystal inner = new Crystal(c.axis(), c.h() * 0.9, c.w() * 0.62, c.spin() + 30);
+        Display.BlockDisplay in = core ? spawnCrystal(level, base, BLUE, inner, 0.7, life) : null;
+        Vec3 down = tilted(V.scale(out, -1), FALL_TILT);
+        Crystal cf = new Crystal(down, c.h(), c.w(), c.spin());
+        Crystal inf = new Crystal(down, inner.h(), inner.w(), inner.spin());
+        RuneKit.later(Math.max(2, delay), () -> {
+            FxDisplays.move(outer, c.at(1, 1, 1, 0), 3);
+            FxDisplays.move(in, inner.at(1, 1, 1, 0), 3);
+        });
+        RuneKit.later(fallAt, () -> {
+            FxDisplays.move(outer, cf.at(1, 1, 1, 0), FALL_T);
+            FxDisplays.move(in, inf.at(1, 1, 1, 0), FALL_T);
+        });
+        RuneKit.later(fallAt + FALL_T + 2, () -> {
+            FxDisplays.move(outer, cf.at(1, 0.25, 0.55, 0.5 + c.h() * 0.2), 8);
+            FxDisplays.move(in, inf.at(1, 0.2, 0.5, 0.5 + c.h() * 0.2), 8);
+            for (int j = 1; j <= 3; j++) shards(level, V.add(base, down, c.h() * j / 3.5), 10, 0.5, 0.3, 0.15);
+        });
+    }
+
     /** 얼음 조각 파티클 (그 자리 블록 깨짐 — 얼음) */
     static void shards(ServerLevel level, Vec3 at, int n, double spread, double up, double speed) {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ICE_BLOCK), at.x, at.y, at.z, n, spread, up, spread, speed);
@@ -274,6 +307,8 @@ final class RuneGlacier {
         int lastHit = charge + (hits - 1) * gap;
         int crushAt = lastHit + (int) k.numOr("finish", 14);
         int breakAt = crushAt + SHATTER;
+        // 2026-11-29 6돌 무너지는 왕관 (again): 빙하 붕괴를 둘로 {첫째, 둘째 = 첫째 × again} — 둘째는 왕관 기둥이 쓰러지며 내리칠 때
+        double[] split = Runes.againSplit(k);
         double refY = c.y;
         RuneLimited.Tally tally = new RuneLimited.Tally();
         Cast cast = new Cast();
@@ -454,7 +489,7 @@ final class RuneGlacier {
             for (LivingEntity e : Kit.around(sp, c, R, 5)) {
                 boolean wasFrozen = frozen(e);
                 if (wasFrozen) thaw(e, true); // 얼어 있던 적은 얼음째 부서짐
-                RuneLimited.hit(sp, life, e, P, k.num("crush"), DamageNumbers.Style.SHATTER, tally, x -> RuneKit.knock(x, V.sub(x.position(), c), 0.35, lift));
+                RuneLimited.hit(sp, life, e, P, split[0], DamageNumbers.Style.SHATTER, tally, x -> RuneKit.knock(x, V.sub(x.position(), c), 0.35, lift));
             }
         });
         RuneKit.later(breakAt, () -> {
@@ -471,9 +506,9 @@ final class RuneGlacier {
                 Vec3 d = V.unit(new Vec3(Math.cos(a), 0.25 + Kit.rand() * 0.5, Math.sin(a)));
                 RuneKit.rfx2(level, "icicle", from, Opt.of("dir", d, "speed", 9.0 + Kit.rand() * 5, "size", 0.45 + Kit.rand() * 0.25, "life", 0.5, "fade", 0.3), ICE, CORE);
             }
-            if (fin) RuneKit.later(2, () -> crown(sp, level, c, R, refY, life, skyK));
+            if (fin) RuneKit.later(2, () -> crown(sp, level, c, R, refY, life, skyK, P, split[1], tally, k.numOr("lift", 0.6)));
         });
-        RuneLimited.saveTally(sp, FN, tally, crushAt + 10);
+        RuneLimited.saveTally(sp, FN, tally, split[1] > 0 ? breakAt + 2 + CROWN_FALL + FALL_T + 12 : crushAt + 10);
         return true;
     }
 
@@ -825,11 +860,15 @@ final class RuneGlacier {
     }
 
     /**
-     * 6돌 빙하의 왕관 (피해 없음): 경계 (반지름 R × 0.92) 에 거대한 얼음 기둥 열 (높낮이가 번갈아 — 왕관, 바깥으로 10 ~ 16°, 속 푸른 얼음) 이 차례로 솟아
-     * 2초 서 있다 가라앉음 · 필드 너머 하늘에 오로라 장막 셋 (rpg:rfx_aurora — 시전자 쪽을 봄) · 눈이 내림 · 하늘빛이 오로라빛으로
+     * 6돌 빙하의 왕관: 경계 (반지름 R × 0.92) 에 거대한 얼음 기둥 열 (높낮이가 번갈아 — 왕관, 바깥으로 10 ~ 16°, 속 푸른 얼음) 이 차례로 솟아
+     * 2초 서 있다 가라앉음 · 필드 너머 하늘에 오로라 장막 셋 (rpg:rfx_aurora — 시전자 쪽을 봄) · 눈이 내림 · 하늘빛이 오로라빛으로.
+     * 2026-11-29 무너지는 왕관 (mult2 > 0 — 6돌 again): 기둥들이 CROWN_FALL 틱에 가운데로 쓰러지며 (FALL_T 틱) 한가운데를 내리침 → 필드 안 모든 적 위력 × mult2
+     * (얼음빛 · 흰빛 굵은 숫자 — 얼어 있던 적은 얼음째 부서짐) · 띄움, 쓰러진 기둥은 산산조각
      */
-    static void crown(ServerPlayer sp, ServerLevel level, Vec3 c, double R, double refY, String life, double skyK) {
+    static void crown(ServerPlayer sp, ServerLevel level, Vec3 c, double R, double refY, String life, double skyK, double P, double mult2, RuneLimited.Tally tally,
+            double lift) {
         if (!RuneKit.sameLife(sp, life)) return;
+        boolean fall = mult2 > 0;
         RuneKit.ultSkyFor(sp, level, c, FN, (int) Math.round(80 / skyK), CROWN_FOG);
         int n = 10;
         double a0 = Math.atan2(sp.getZ() - c.z, sp.getX() - c.x) + Math.PI / n; // 시전자 쪽 정면은 기둥 사이 (앞이 트임)
@@ -841,12 +880,48 @@ final class RuneGlacier {
             if (RuneKit.camDist(sp, V.up(b, 2)) < CLEAR + 0.6) continue;
             boolean tall = i % 2 == 0;
             Crystal cr = new Crystal(tilted(out, 10 + Kit.rand() * 6), tall ? 6.2 + Kit.rand() * 1.2 : 4.2 + Kit.rand() * 0.8, tall ? 1.9 : 1.5, Kit.rand() * 120);
-            erupt(level, b, cr, tall, ICE_BLOCK, 2 + i, 3, 40 - i, 12);
+            if (fall) toppling(level, b, cr, out, tall, 2 + i, CROWN_FALL + (i % 2));
+            else erupt(level, b, cr, tall, ICE_BLOCK, 2 + i, 3, 40 - i, 12);
             final Vec3 bb = b;
             final int ii = i;
             RuneKit.later(4 + i, () -> {
                 shards(level, V.up(bb, 0.5), 16, 0.6, 0.4, 0.15);
                 if (ii % 2 == 0) SkillFx.play(level, "block.amethyst_block.chime", bb, 0.6 + ii * 0.08, 1.0);
+            });
+        }
+        if (fall) {
+            // 쓰러지기 직전: 기둥이 삐걱 · 얼음 갈라지는 소리
+            RuneKit.later(CROWN_FALL - 2, () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                SkillFx.play(level, "block.glass.break", c, 0.6, 0.6);
+                SkillFx.play(level, "block.pointed_dripstone.fall", c, 0.6, 1.2);
+                SkillFx.play(level, "entity.player.hurt_freeze", c, 0.5, 0.8);
+            });
+            // 내리침: 한가운데 얼음 터짐 · 번쩍 · 고리 · 금 · 조각 · 사방으로 튀는 고드름 → 필드 안 모든 적 위력 × mult2
+            RuneKit.later(CROWN_FALL + FALL_T, () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                RuneKit.ultFlashFor(sp, level, c, FN, "flash", Opt.of("time", FLASH_TIME.clone()));
+                RuneBoost.impact(level, c, ICE, CORE, R * 0.8);
+                RuneKit.novaRing(level, c, R * 0.25, 3.4, ICE, CORE, Opt.of("life", 0.6));
+                RuneKit.later(2, () -> RuneKit.novaRing(level, c, R * 0.15, 4.2, CORE, RuneKit.WHITE, Opt.of("life", 0.55)));
+                RuneKit.glowCrack(level, c, R * 0.9, DEEP, ICE, Opt.of("life", 1.4, "fade", 0.5, "v", 0.0));
+                shards(level, V.up(c, 1.0), 80, R * 0.3, 0.8, 0.3);
+                snow(level, V.up(c, 1.5), 30, R * 0.35, 1.0, 0.08);
+                SkillFx.burst(level, V.up(c, 1.2), CORE, R * 0.4 * RuneKit.nearK(sp, V.up(c, 1), 8, 0.4), 0.45);
+                for (int i = 0; i < 12; i++) {
+                    double a = Math.PI * 2 * i / 12 + Kit.rand() * 0.3;
+                    Vec3 from = V.up(c, 1.2 + Kit.rand() * 2.5);
+                    Vec3 d = V.unit(new Vec3(Math.cos(a), 0.3 + Kit.rand() * 0.5, Math.sin(a)));
+                    RuneKit.rfx2(level, "icicle", from, Opt.of("dir", d, "speed", 8.0 + Kit.rand() * 5, "size", 0.45 + Kit.rand() * 0.25, "life", 0.5, "fade", 0.3), ICE, CORE);
+                }
+                SkillFx.play(level, "entity.generic.explode", c, 0.8, 0.9);
+                SkillFx.play(level, "block.glass.break", c, 0.45, 1.3);
+                SkillFx.play(level, "block.amethyst_cluster.break", c, 0.5, 1.3);
+                SkillFx.play(level, "item.trident.thunder", c, 1.4, 0.45);
+                for (LivingEntity e : Kit.around(sp, c, R, 5)) {
+                    if (frozen(e)) thaw(e, true);
+                    RuneLimited.hit(sp, life, e, P, mult2, DamageNumbers.Style.SHATTER, tally, x -> RuneKit.knock(x, V.sub(x.position(), c), 0.3, lift));
+                }
             });
         }
         // 오로라: 왕관 위 하늘 (시전자에서 과녁 쪽 — 가운데에서 반지름 × 0.5 ~ 뒤, 높이 9 ~ 11.5칸 — 6돌 짙은 하늘빛 (안개 6 ~ 43칸) 에 묻히지 않게 가깝게) 에

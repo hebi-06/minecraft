@@ -47,7 +47,9 @@ import org.joml.Vector3f;
  * <li>체감: 가호를 받은 사람이 맞히면 맞은 적에게 금빛 잎 · 반짝임, 가호가 막아 주면 몸 둘레에 비췻빛 고리 (자주 맞아도 잠깐에 한 번).
  * 끝에 띄우던 요약 글자 ("가호 · 더한 피해" · "가호 · 막은 피해") 는 0.20.1 에서 뺌 (사용자 "체감으로만, 거추장스럽다")</li>
  * <li>가호 동안: 상태 줄 "세계수 +20%·-20% 8.5초", 몸 둘레에 떨어지는 잎 · 1인칭 화면 아래 빛 알갱이. 죽으면 끝 (차원 이동 · 탈것으로는 끝나지 않음), 나가면 지움</li>
- * <li>6돌 (finale — 세계수 개화): 나무가 더 크게 (tree), 잎 지붕의 꽃이 피고 땅에 빛의 꽃 · 가호의 땅에 꽃잎 비 (수치는 돌파 계수 · 단계 값 그대로)</li>
+ * <li>6돌 (finale — 세계수 개화): 나무가 더 크게 (tree), 잎 지붕의 꽃이 피고 땅에 빛의 꽃 · 가호의 땅에 꽃잎 비 (수치는 돌파 계수 · 단계 값 그대로).
+ * 2026-11-29 (사용자 룬 도감 표시 "6돌 효과로 세계수가 밝게 빛나고 더 커짐"): 나무는 BIG_FROM 배로 자랐다가 잎 지붕이 피는 순간 빛나며 BIG_T 틱에 tree 크기
+ * (4.2 — 0돌 2.8 의 1.5배) 로 커짐 · 그때부터 밝게 빛남 (늘 밝음 · 발광 외곽선 — 후처리 빛 번짐 · 금빛 섬광 · 둘레 빛기둥 · 서 있는 동안 잎 지붕의 빛 · 오르는 금빛 알갱이)</li>
  * </ul>
  * 하늘빛 · 번쩍임 (3돌부터): 하늘의 활의 새벽빛 (ULT_ALIAS worldTreeGrace → skyBow).
  */
@@ -76,6 +78,9 @@ public final class RuneGrove {
     static final double CANOPY_LOW = 1.85;
     /** 자라는 틱 (charge 는 이보다 2틱 이상 — 다 자란 순간 가호) · 가호 뒤 서 있는 틱 (6돌 +20) · 오그라드는 틱 · 자랄 때 도는 각 (라디안) */
     static final int GROW = 16;
+    /** 2026-11-29 6돌: 자랄 때 크기 몫 (tree × — 잎 지붕이 피면 tree 로 커짐) · 커지는 틱 */
+    static final double BIG_FROM = 0.72;
+    static final int BIG_T = 10;
     static final int STAND = 70;
     static final int FADE = 14;
     static final float TWIST = 1.6F;
@@ -239,6 +244,7 @@ public final class RuneGrove {
         int ticks = (int) k.num("ticks");
         int charge = Math.max(GROW + 2, (int) k.numOr("charge", 18));
         double s = k.numOr("tree", 2.8);
+        double s0 = fin ? s * BIG_FROM : s; // 2026-11-29 6돌: 이만큼 자랐다가 잎 지붕이 피면 s 로
         double dist = k.numOr("dist", 12);
         double side = k.numOr("side", 6);
         // 가호 세기: 시전자의 네 스탯의 합 (장비 · 버프 포함) · 이 단계의 정의 (돌파 계수가 든 값)
@@ -258,7 +264,7 @@ public final class RuneGrove {
         ItemStack stack = new ItemStack(Items.PAPER);
         stack.set(DataComponents.ITEM_MODEL, TREE_MODEL);
         Display.ItemDisplay tree = FxDisplays.item(level, base, stack, treeAt(0.06, rot + TWIST), standEnd + FADE + 4, LIGHT);
-        RuneKit.later(2, () -> FxDisplays.move(tree, treeAt(s, rot), GROW));
+        RuneKit.later(2, () -> FxDisplays.move(tree, treeAt(s0, rot), GROW));
 
         // ---- 쓸 때: 발밑 룬 · 가호의 땅 (영역 문양 — 반지름 radius) · 시전자 → 나무 빛 뿌리 · 밑동에서 사방으로 뿌리 · 씨앗 빛 · 소리
         SkillFx.rune(level, c, Opt.of("size", 1.5, "life", (charge + 4) / 20.0, "color", JADE, "alpha", 0.9, "rate", 110.0, "progress", 1.0));
@@ -287,7 +293,7 @@ public final class RuneGrove {
                 fade(level, tree, base, s, rot);
                 return false;
             }
-            if (t < charge) grow(level, base, s, t, charge);
+            if (t < charge) grow(level, base, s0, t, charge);
             else if (t < standEnd) stand(sp, level, base, s, rot, t - charge, fin, c, radius);
             if (t >= standEnd) {
                 fade(level, tree, base, s, rot);
@@ -300,6 +306,7 @@ public final class RuneGrove {
         RuneKit.later(charge, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             RuneBoost.bloom(level, base, JADE, CREAM, Math.max(4.0, radius * 0.6)); // 0.48.2 2D 강화: 잎 지붕이 피는 순간의 빛
+            if (fin) shine(sp, level, tree, base, s, rot);
             bless(sp, level, cast, c, base, s, rot, radius, ticks, up, cut, fin);
         });
         return true;
@@ -426,6 +433,18 @@ public final class RuneGrove {
                     Opt.of("dir", V.UP, "speed", 0.6, "size", 0.12, "grow", 0.8, "life", 1.2, "color", Kit.rand() < 0.5 ? MINT : CREAM, "alpha", 1.0));
         }
         if (u % 20 == 0) SkillFx.shock(level, base, JADE, s * 0.45, 0.7);
+        if (fin && u >= BIG_T) {
+            // 2026-11-29 6돌: 밝게 빛나는 나무 — 잎 지붕의 부드러운 금빛 (10틱마다) · 둘레에서 오르는 금빛 알갱이 (2틱마다) · 밑동 고리 (20틱마다)
+            Vec3 crown = V.up(base, CANOPY_Y * s);
+            if (u % 10 == 0) RuneKit.skyFlare(level, crown, s * 1.35, GOLD, CREAM, Opt.of("life", 0.75, "grow", 0.2, "fade", 0.7, "alpha", 0.55, "spinRate", 8.0));
+            if (u % 2 == 0) {
+                double a = Kit.rand() * Math.PI * 2;
+                double rr = s * (0.3 + Kit.rand() * CANOPY_R);
+                SkillFx.fx(level, "rpg:arrow_spark", new Vec3(base.x + Math.cos(a) * rr, base.y + 0.2 + Kit.rand() * s * 2.2, base.z + Math.sin(a) * rr),
+                        Opt.of("dir", V.UP, "speed", 1.2, "size", 0.16, "grow", 0.8, "life", 1.1, "color", Kit.rand() < 0.5 ? GOLD : CREAM, "alpha", 1.0));
+            }
+            if (u % 20 == 10) RuneKit.novaRing(level, V.up(base, 0.1), s * 0.5, 1.6, GOLD, CREAM, Opt.of("life", 0.7, "alpha", 0.7));
+        }
         if (fin && u % 2 == 0) {
             // 6돌: 가호의 땅에 꽃잎 비 (시전자 바로 둘레 · 3인칭 카메라 (보는 쪽 뒤 4.5칸) 둘레는 비움 — 사진 검토: 카메라 앞을 지나는 꽃잎이 크게 보임)
             Vec3 f = Kit.facingOf(sp);
@@ -439,6 +458,26 @@ public final class RuneGrove {
                 fallingLeaf(level, p, Kit.rand() < 0.5 ? PETAL : PETAL_W, 0.14, 4.0, 1.6 + Kit.rand() * 0.6);
             }
         }
+    }
+
+    /**
+     * 2026-11-29 6돌 세계수가 밝게 빛나며 커짐 (잎 지붕이 피는 순간): BIG_T 틱에 s 크기로 · 늘 밝음 · 발광 외곽선 (후처리 빛 번짐) · 잎 지붕의 큰 금빛 섬광 · 밑동 둘레
+     * 빛기둥 여섯 · 금빛 고리 · 소리
+     */
+    private static void shine(ServerPlayer sp, ServerLevel level, Display.ItemDisplay tree, Vec3 base, double s, float rot) {
+        if (tree == null || tree.isRemoved()) return;
+        FxDisplays.move(tree, treeAt(s, rot), BIG_T);
+        tree.setBrightnessOverride(Brightness.FULL_BRIGHT);
+        tree.setGlowingTag(true);
+        Vec3 crown = V.up(base, CANOPY_Y * s);
+        RuneKit.skyFlare(level, crown, 2.4 * s, GOLD, CREAM, Opt.of("life", 1.0, "grow", 0.5, "fade", 0.6));
+        RuneKit.later(4, () -> RuneKit.skyFlare(level, V.up(base, CANOPY_LOW * s), 1.8 * s, JADE, CREAM, Opt.of("life", 0.8, "grow", 0.4, "fade", 0.6)));
+        RuneKit.godRays(sp, level, base, CANOPY_R * s * 0.9, 6, GOLD, CREAM, Opt.of("h", s * 4.2, "life", 1.6, "alpha", 0.75, "fade", 0.5, "grow", 0.15, "jitter", 20.0,
+                "skipNear", true));
+        RuneKit.novaRing(level, V.up(base, 0.1), s * 0.6, 2.6, GOLD, CREAM, Opt.of("life", 0.8));
+        glint(level, crown, 2.2, 0.6);
+        SkillFx.play(level, "block.beacon.activate", crown, 1.6, 1.0);
+        SkillFx.play(level, "block.amethyst_block.resonate", crown, 1.2, 1.0);
     }
 
     /** 오그라들며 흩어짐 (FADE 틱 — 돌며 작아짐, 잎 지붕에서 잎 · 금빛이 흩날림) → 지움 */

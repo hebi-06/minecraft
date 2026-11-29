@@ -45,6 +45,9 @@ import org.joml.Quaternionf;
  *       대검은 HOLD 틱 박혀 있다가 바위로 부서져 사라짐 (여진 동안 화면을 가리지 않게)</li>
  *   <li>갈라진 땅 여진 (gap 틱마다 hits 번): 균열을 따라 시전자 쪽에서 앞으로 바위 가시 · 불씨가 솟는 물결 (WAVE_T 틱) — 균열 안 모든 적 위력 × mult</li>
  *   <li>끝: 들린 땅이 내려앉음. 6돌 지맥 폭발 (마지막 여진 뒤): 균열 양옆으로 바위 기둥 (꼭대기 마그마) 이 줄지어 솟았다 무너짐 (피해 없음)</li>
+ *   <li>2026-11-29 6돌 한 번 더 내려찍음 (again — 사용자 룬 도감 표시 "6돌 추가 효과로 한번 더 내려찍음"): 마지막 여진 무렵 대검이 균열 앞쪽 하늘에서 다시 생겨
+ *       (커짐 → 젖힘) 균열의 0.72 자리를 내려찍음 → 균열 안 모든 적 위력 × 둘째 (Runes.againSplit — 대검 내려치기 crush 를 첫째 · 둘째 = 첫째 × again 으로 나눔,
+ *       합 그대로) · 띄움 · 기절, 박힌 자리에서 지맥 폭발 (바위 기둥)</li>
  * </ol>
  * 줄 = S (시전자 앞 start 칸) 에서 앞으로 d (0 ~ length) · 옆으로 width 칸. 화면 색 연출은 3돌부터 (옅은 모래빛 흙먼지 하늘 SKY_FOG · 메테오의 주황 번쩍임 —
  * RuneKit.ULT_ALIAS). 쓰러지면 남은 것은 멈춤 (표시 엔티티는 정해진 틱 뒤 FxDisplays 가 지움).
@@ -95,6 +98,11 @@ final class RuneTerra {
     static final String SKY_FOG = "rpg:ult_sword";
     /** 시전자 앞 이 칸 안에는 흙먼지 · 불씨 · 용암 방울을 띄우지 않음 (1인칭 화면에 크게 보이지 않게) */
     static final double NEAR_CLEAR = 4.5;
+    /** 2026-11-29 6돌 한 번 더 내려찍음: 마지막 여진 물결 뒤 박히는 틱 · 대검이 다시 생기는 틱 (박히기 앞) · 박히는 자리 (균열 길이 몫) · 칼자루를 첫 대검보다 높게 */
+    static final int AGAIN_AFTER = 10;
+    static final int AGAIN_LEAD = 16;
+    static final double AGAIN_AT = 0.72;
+    static final double AGAIN_UP = 0.8;
 
     static void register() {
         RuneCast.register("earthSplitter", RuneTerra::cast);
@@ -192,7 +200,11 @@ final class RuneTerra {
         double refY = c.y;
         Vec3 S = V.add(c, f, start);
         int lastWave = charge + CRACK_T + hits * gap + WAVE_T;
-        int settleAt = lastWave + 8;
+        // 2026-11-29 6돌 한 번 더 내려찍음 (again): 대검 내려치기를 둘로 {첫째, 둘째 = 첫째 × again} — 둘째는 마지막 여진 물결 뒤 AGAIN_AFTER 틱에 박힘
+        double[] split = Runes.againSplit(k);
+        boolean again = split[1] > 0;
+        int slam2 = lastWave + AGAIN_AFTER;
+        int settleAt = (again ? slam2 + 6 : lastWave) + 8;
         int endAt = settleAt + 18;
         RuneLimited.Tally tally = new RuneLimited.Tally();
         double skyK = skyTicksOf(sp);
@@ -393,7 +405,7 @@ final class RuneTerra {
                     if (!slammed.add(e.getUUID())) continue;
                     double sgn = Math.signum(V.dot(V.sub(e.position(), S), side));
                     Vec3 out = V.scale(side, sgn == 0 ? 1 : sgn);
-                    RuneLimited.hit(sp, life, e, P, k.num("crush"), DamageNumbers.Style.CLEAVE, tally, x -> {
+                    RuneLimited.hit(sp, life, e, P, split[0], DamageNumbers.Style.CLEAVE, tally, x -> {
                         RuneKit.knock(x, out, 0.35, lift);
                         if (stun > 0) RuneKit.stun(x, stun, AMBER, slammed.size() <= 10);
                     });
@@ -468,9 +480,138 @@ final class RuneTerra {
             SkillFx.play(level, "block.grindstone.use", V.add(S, f, L / 2), 0.4, 0.8);
             for (Plate p : plates) p.settle();
         });
-        if (fin) RuneKit.later(lastWave + 2, () -> veinBurst(sp, level, S, f, side, L, start, refY, life));
-        RuneLimited.saveTally(sp, "earthSplitter", tally, lastWave + (fin ? 34 : 10)); // 시전 기록 (시험): 마지막 여진 뒤
+        if (again) {
+            againSlam(sp, level, life, c, f, side, S, L, W, start, refY, P, split[1], lift, stun, tally, plates, slam2, endAt, dT);
+        }
+        if (fin) RuneKit.later(again ? slam2 + 1 : lastWave + 2, () -> veinBurst(sp, level, S, f, side, L, start, refY, life));
+        RuneLimited.saveTally(sp, "earthSplitter", tally, again ? slam2 + 14 : lastWave + (fin ? 34 : 10)); // 시전 기록 (시험): 마지막 피해 뒤
         return true;
+    }
+
+    /**
+     * 2026-11-29 6돌 한 번 더 내려찍음 (again): 대검이 균열 앞쪽 하늘에서 다시 생겨 (slam2 − AGAIN_LEAD 틱 — 작게 생겨 커짐 → 뒤로 젖힘) 균열의 AGAIN_AT 자리를
+     * 내려찍음 (점점 빠르게 — 칼끝 궤적 · 세운 초승달 참격) → 박힌 순간 균열 안 모든 적 위력 × mult2 (굵은 금빛 숫자) · 옆으로 띄움 · 기절, 충격 · 고리 · 금 ·
+     * 바위 · 들린 땅이 한 번 더 들썩임 → 조금 뒤 바위로 부서짐. 칼자루는 첫 대검보다 AGAIN_UP 높고 앞 (박힐 자리 − 칼 길이의 수평 몫) — 1인칭 · 3인칭 화면 위쪽에서
+     * 칼이 통째로 보이며 내려옴
+     */
+    static void againSlam(ServerPlayer sp, ServerLevel level, String life, Vec3 c, Vec3 f, Vec3 side, Vec3 S, double L, double W, double start, double refY,
+            double P, double mult2, double lift, int stun, RuneLimited.Tally tally, List<Plate> plates, int slam2, int endAt, double dT) {
+        double reach = TIP_U * SCALE / 16;
+        double d2 = Math.min(L - 1.0, Math.max(L * AGAIN_AT, dT + 3.0));
+        Vec3 g2 = V.add(S, f, d2);
+        Vec3 T2 = new Vec3(g2.x, groundY(level, g2.x, g2.z, refY) - TIP_BURY, g2.z);
+        double hy = c.y + HILT_UP + AGAIN_UP;
+        double horiz = Math.sqrt(Math.max(1, reach * reach - Math.pow(hy - T2.y, 2)));
+        Vec3 H2 = new Vec3(T2.x - f.x * horiz, hy, T2.z - f.z * horiz);
+        Vec3 u = V.unit(new Vec3(f.x, 0, f.z));
+        double eHit = -Math.toDegrees(Math.atan2(H2.y - T2.y, horiz));
+        Vec3 tip0 = V.up(T2, TIP_BURY);
+        int spawnAt = slam2 - AGAIN_LEAD;
+        int swingAt = slam2 - SWING.length;
+        int crumbleAt = slam2 + HOLD - 2;
+        RuneKit.later(spawnAt, () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            ItemStack stack = new ItemStack(Items.PAPER);
+            stack.set(DataComponents.ITEM_MODEL, BLADE_MODEL);
+            Display.ItemDisplay blade = FxDisplays.item(level, H2, stack, bladeAt(u, RAISE, 0.05), crumbleAt - spawnAt + CRUMBLE + 2, LIGHT);
+            RuneKit.later(2, () -> FxDisplays.move(blade, bladeAt(u, RAISE, 1), 5));
+            RuneKit.later(7, () -> FxDisplays.move(blade, bladeAt(u, WINDUP, 1), Math.max(1, swingAt - spawnAt - 7)));
+            for (int i = 0; i < SWING.length; i++) {
+                final double e = WINDUP + (eHit - WINDUP) * SWING[i];
+                RuneKit.later(swingAt - spawnAt + i, () -> FxDisplays.move(blade, bladeAt(u, e, 1), 1));
+            }
+            RuneKit.later(slam2 - spawnAt + 1, () -> FxDisplays.move(blade, bladeAt(u, eHit + 2.5, 1), 2));
+            RuneKit.later(slam2 - spawnAt + 3, () -> FxDisplays.move(blade, bladeAt(u, eHit, 1), 3));
+            RuneKit.later(crumbleAt - spawnAt, () -> {
+                if (!RuneKit.sameLife(sp, life)) {
+                    FxDisplays.remove(blade);
+                    return;
+                }
+                FxDisplays.move(blade, bladeAt(u, eHit, 0.02), CRUMBLE);
+                Vec3 dir = bladeDir(u, eHit);
+                for (int i = 2; i <= 9; i++) {
+                    Vec3 p = V.add(H2, dir, reach * i / 9.0);
+                    RuneKit.rockBurst(level, p, 3, 3.5, 0.26);
+                    if (i % 2 == 0 && V.len(V.sub(p, sp.getEyePosition())) > NEAR_CLEAR) {
+                        SkillFx.fx(level, "rpg:dust", p, Opt.of("size", 1.4, "life", 0.7, "color", DUST, "alpha", 0.45));
+                    }
+                }
+                SkillFx.play(level, "block.deepslate.break", T2, 0.6, 1.5);
+                SkillFx.play(level, "block.stone.break", H2, 0.7, 1.2);
+            });
+            // 다시 생길 때: 칼자루 둘레에 바위 · 흙이 모여 듦 · 소리
+            RuneKit.rockBurst(level, H2, 8, 4, 0.3);
+            SkillFx.fx(level, "rpg:dust", H2, Opt.of("size", 2.2, "life", 0.6, "color", DUST, "alpha", 0.45));
+            SkillFx.play(level, "entity.warden.emerge", H2, 0.6, 0.9);
+            SkillFx.play(level, "block.deepslate.break", H2, 0.6, 1.0);
+        });
+        RuneKit.later(swingAt - 3, () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            SkillFx.play(level, "entity.warden.sonic_charge", H2, 0.9, 0.9);
+            SkillFx.play(level, "item.trident.riptide_3", H2, 0.6, 0.8);
+        });
+        // 칼끝 궤적 (첫 대검과 같은 부채꼴 — 칼끝 쪽일수록 밝고 굵게)
+        double[] radii = {0.62, 0.84, 1.0};
+        for (int i = 0; i < SWING.length; i++) {
+            final double e0 = WINDUP + (eHit - WINDUP) * (i == 0 ? 0 : SWING[i - 1]);
+            final double e1 = WINDUP + (eHit - WINDUP) * SWING[i];
+            final int ii = i;
+            RuneKit.later(swingAt + i, () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                for (int sub = 0; sub < 3; sub++) {
+                    double a0 = e0 + (e1 - e0) * sub / 3;
+                    double a1 = e0 + (e1 - e0) * (sub + 1) / 3;
+                    for (int q = 0; q < radii.length; q++) {
+                        double rr = reach * radii[q];
+                        Vec3 p0 = V.add(H2, bladeDir(u, a0), rr);
+                        Vec3 p1 = V.add(H2, bladeDir(u, a1), rr);
+                        double w = (0.35 + 0.6 * radii[q]) * (ii >= SWING.length - 2 ? 1.4 : 1.0);
+                        RuneKit.streak(level, p0, p1, AMBER, w, 0.32, 0.35 + 0.5 * radii[q], 0);
+                        if (q == radii.length - 1) RuneKit.streak(level, p0, p1, MOLTEN, w * 0.4, 0.3, 1.0, 0);
+                    }
+                }
+                if (ii == 1) SkillFx.play(level, "entity.player.attack.sweep", H2, 0.5, 1.4);
+            });
+        }
+        // 세운 초승달 참격 (박히기 한 틱 전 · 박힐 때 — 칼이 내려오는 자리)
+        for (int i = 0; i < 2; i++) {
+            final int ii = i;
+            RuneKit.later(slam2 - 1 + i, () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                Vec3 at = new Vec3(T2.x - f.x * (4.0 + ii * 0.5), refY + 3.5 - ii * 0.6, T2.z - f.z * (4.0 + ii * 0.5));
+                SkillFx.arc(level, at, V.scale(f, -1), Opt.of("shape", "heavy", "flip", ii == 1, "size", 4.2 + ii * 1.0, "life", 0.3, "spin", ii * 8.0, "color", AMBER,
+                        "aura", MOLTEN));
+            });
+        }
+        // 박힘: 충격 · 고리 · 금 · 바위 · 불티 · 들린 땅이 들썩 → 균열 안 모든 적 위력 × mult2
+        RuneKit.later(slam2, () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            RuneKit.ultFlashFor(sp, level, T2, "earthSplitter", "flash", Opt.empty());
+            RuneBoost.impact(level, tip0, AMBER, MOLTEN, 4.2);
+            SkillFx.play(level, "item.mace.smash_ground_heavy", T2, 0.6, 1.6);
+            SkillFx.play(level, "entity.generic.explode", T2, 0.7, 1.2);
+            SkillFx.play(level, "block.anvil.land", T2, 0.55, 0.7);
+            SkillFx.shock(level, tip0, AMBER, 3.0, 0.5);
+            SkillFx.shock(level, tip0, DUST, 4.6, 0.7);
+            RuneKit.novaRing(level, tip0, 1.1, 4.2, AMBER, MOLTEN, Opt.of("life", 0.45));
+            RuneKit.glowCrack(level, tip0, 3.2, AMBER, MOLTEN, Opt.of("life", Math.max(0.6, (endAt - slam2) / 20.0), "fade", 0.25, "v", 0.0));
+            RuneKit.rockBurst(level, V.up(T2, 0.6), 14, 8, 0.32);
+            SkillFx.fx(level, "rpg:dust", V.up(T2, 1.2), Opt.of("size", 3.6, "life", 1.0, "color", DUST, "alpha", 0.5));
+            SkillFx.burst(level, V.up(tip0, 0.4), AMBER, 2.6, 0.35);
+            SkillFx.sparks(level, V.up(tip0, 0.6), MOLTEN, 18, 7);
+            RuneKit.streak(level, V.up(S, 0.08), V.up(V.add(S, f, L), 0.08), MOLTEN, 0.45, 0.4, 0.9, 0);
+            for (Plate p : plates) p.bump();
+            int n = 0;
+            for (LivingEntity e : inRift(sp, S, f, L, W, refY)) {
+                double sgn = Math.signum(V.dot(V.sub(e.position(), S), side));
+                Vec3 out = V.scale(side, sgn == 0 ? 1 : sgn);
+                final boolean cue = n++ < 10;
+                RuneLimited.hit(sp, life, e, P, mult2, DamageNumbers.Style.CLEAVE, tally, x -> {
+                    RuneKit.knock(x, out, 0.3, lift);
+                    if (stun > 0) RuneKit.stun(x, stun, AMBER, cue);
+                });
+            }
+        });
     }
 
     /** 이 사람이 지금 쓴 대지 가르기의 하늘빛 시간 배율 (3돌 미만이면 1 — 긴 룬이라 6돌 배율 1.5 를 나눠 씀) */

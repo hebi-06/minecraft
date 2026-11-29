@@ -29,7 +29,7 @@ import org.joml.Vector3f;
  * → 고른 것: 컨셉 "헬헤임의 문 — 겨눈 곳에 헬헤임의 거대한 문 (뼈 · 얼음 · 금 장식) 이 솟아 열리고, 망자의 손 수십이 둘레 적을 붙잡아 문 앞으로 끌어간 뒤, 문이 닫히는
  * 순간 굘 강의 얼음 물결이 터져 나옴" · 헬 모습 "헬의 일부만 (하늘의 두 눈 · 망자의 창 — 보스 모델과 따로)" · 세기 "신급 (얼음 여왕과 같게)").
  * 다른 한정 룬처럼 위력 P 의 적용 스탯 = 네 스탯의 합 × 1.0, 마법 피해 (무속성 — 흰 · 노랑 숫자), 피해는 몹 무적 시간을 피해 (RuneLimited.hit). 수치는 RUNES.helheim
- * (rules_more.json — 망자의 손 2.5 × 8 + 영혼의 폭풍 14, 재사용 36초 · 신급 예산 × 1.125), 돌파는 rune_break.json (3 · 6돌 + 6돌 영혼의 대폭풍 — finale, 피해 없음).
+ * (rules_more.json — 망자의 손 2.5 × 8 + 영혼의 폭풍 14, 재사용 36초 · 신급 예산 × 1.125), 돌파는 rune_break.json (3 · 6돌 + 6돌 쌍둥이 문 — finale, 총 피해는 그대로).
  * 3D 물체 = tools/vfx_hel.py (문 틀 · 문짝 둘 · 문 안 · 망자의 손 · 움켜쥔 손), 2D = 묶음 el_hel (tools/jobvfx/helheim.py — 하늘의 두 눈 · 땅 마법진 · 혼 · 가로 회오리
  * 옆모습 · 소용돌이 고리 · 비명 지르는 넋 + 공용 그림). 보는 사람의 왼쪽 = 헬의 오른쪽 = 죽은 쪽 (얼음빛), 오른쪽 = 산 쪽 (보랏빛).
  * 2026-11-29 도감 메모 (사용자 "파도랑 창 없애고 망자들이 밖으로 엄청 많이 나가면서 폭딜을 넣는거로 하자"): 끝의 굘 강 물결 (3D 파도) · 6돌 망자의 창을 빼고 망자의 쇄도
@@ -53,8 +53,13 @@ import org.joml.Vector3f;
  *       조여 들고 crush 틱에 터짐 (붙잡힌 적들 자리에서 큰 소용돌이 고리가 확 퍼짐 · 혼불이 축에서 사방으로 · 넋이 찢겨 흩어짐 · 충격 고리 · 큰 번쩍) — 범위 안 모든 적
  *       위력 × crush (보스 ×) · 타격 반응 (회오리가 부는 쪽 — 시전자 쪽으로 밀쳐냄 · 띄움 0.35), 망자의 손이 가라앉음. 시전자 카메라에 가까우면 고리 · 넋 · 혼불이 작아짐.
  *       보스를 겨눴으면 회오리가 몸 너비를 감쌀 굵기로 몸 앞까지 뻗음</li>
- *   <li>끝: 폭풍이 터진 뒤 문짝이 쾅 닫히고 문이 땅으로 가라앉음 · 두 눈이 감김. 6돌 영혼의 대폭풍 (finale — 피해 없음): 회오리 굵기 1.15배 · 길이 1.1배 · 혼불 1.8배 ·
- *       넋 여덟 · 곁 회오리 둘 (다 자랄 때 가운데 회오리 양옆 28° — 셋이 문에서 부채꼴로 뻗음) 이 터지기 직전 가운데 회오리로 휘어 듦 · 하늘빛이 차가운 남빛 (rpg:ult_helstorm)</li>
+ *   <li>끝: 폭풍이 터진 뒤 문짝이 쾅 닫히고 문이 땅으로 가라앉음 · 두 눈이 감김</li>
+ *   <li>6돌 쌍둥이 문 (finale — 2026-11-29 사용자 룬 도감 표시 "6돌 특수효과로 문 한개 더 소환해서 양쪽에서 끌어가면서 딜 주는걸로 대신 추가된 문은 기존 문보다 약하게
+ *       떄림" · 물음 답 "좌우로 마주 봄" · "총합 그대로 나눔"): 조준한 곳 (보스를 겨눴으면 그 몸) 양옆에 문 둘이 마주 보고 솟음 (기존 문 = 시전자 왼쪽 · 맞은편 문 =
+ *       오른쪽, TWIN_SIZE 배 크기). 망자의 손이 두 문에서 번갈아 (기존 문 = 0 · 2 · 4 … 번째) 적을 붙잡아 가운데로 끌어감 — 맞은편 문의 손 하나 = 기존 문의 손 × twin
+ *       (Runes.twinMults — 손 합은 mult × hits 그대로), 혼은 그 차례 문으로 빨려 들어가고 문에서 적으로 혼 줄기. 두 문에서 회오리가 가운데로 뻗어 붙잡힌 적들 자리에서
+ *       부딪쳐 터짐 (큰 한 방은 하나 — crush 그대로) · 혼불 1.8배 · 넋 여덟 (기존 문 다섯 · 맞은편 셋) · 하늘빛이 차가운 남빛 (rpg:ult_helstorm). 예전 6돌 영혼의 대폭풍
+ *       (곁 회오리 둘) 은 뺌</li>
  * </ol>
  * 화면 색 연출 (하늘빛 · 번쩍임) 은 3돌부터 (헬헤임의 짙은 보랏빛 밤 rpg:ult_helheim · 얼음빛 번쩍임 — rules_more ULT_RUNES_MORE). 화면 흔들림 없음 (사용자 "멀미나").
  * 쓰러지거나 차원을 옮기면 남은 것은 멈춤 (물체 · 그림은 정해진 틱 뒤 사라짐).
@@ -132,6 +137,35 @@ final class RuneHelheim {
     static final double CLEAR = 2.4;
     /** 적이 많으면 손은 이만큼의 적까지 (피해는 모두) */
     static final int HAND_TARGETS = 10;
+    /**
+     * 2026-11-29 6돌 쌍둥이 문: 맞은편 문 크기 (기존 문 × — 약한 문) · 문이 가운데에서 떨어진 거리 (반지름 × 0.6 을 이 안으로 — 보스면 몸 너비의 반 + 2.4칸 넘게)
+     */
+    static final double TWIN_SIZE = 0.85;
+    static final double TWIN_GAP_MIN = 4.6;
+    static final double TWIN_GAP_MAX = 6.0;
+
+    /** 2026-11-29 문 하나 (6돌 쌍둥이 문이면 둘): 문 · 그 연출 · 정면 (문지방 앞 · 회오리가 뻗는 쪽) · 옆 (문 너비 쪽) · 문지방 앞 · 기존 문인지 */
+    static final class Door {
+        final Gate gate;
+        final Vfx.Fx fx;
+        final Vec3 face;
+        final Vec3 lat;
+        final Vec3 sill;
+        final boolean main;
+
+        Door(Gate gate, Vfx.Fx fx, Vec3 face, Vec3 lat, Vec3 sill, boolean main) {
+            this.gate = gate;
+            this.fx = fx;
+            this.face = face;
+            this.lat = lat;
+            this.sill = sill;
+            this.main = main;
+        }
+
+        Vec3 portal() {
+            return gatePoint(gate.g, gate.q, gate.s, PORTAL_MID);
+        }
+    }
 
     /** 시전 하나 (시험 · 사진첩): 끌려간 적 · 띄운 손 수 · 문 자리 · 문지방 앞 (끌려가는 곳) · 쓴 틱 */
     static final class Cast {
@@ -141,6 +175,8 @@ final class RuneHelheim {
         Vec3 gate;
         Vec3 sill;
         Vec3 aim;
+        /** 2026-11-29 6돌 쌍둥이 문: 끌려가는 가운데 (두 문 사이) — 없으면 문지방 앞 */
+        Vec3 meet;
         final long at = Tasks.now();
     }
 
@@ -305,6 +341,9 @@ final class RuneHelheim {
         int lastWave = charge + (hits - 1) * gap;
         int crushAt = lastWave + (int) k.numOr("finish", 16);
         double bossMult = Runes.bossUtilMult(k, Runes.utilCost(r)); // 보스는 끌려가지 않는 대신 × 1 ÷ (1 − 유틸)
+        // 2026-11-29 6돌 쌍둥이 문 (twin): 망자의 손이 두 문에서 번갈아 — 손 하나의 배율 {기존 문, 맞은편 문} (합 = mult × hits 그대로)
+        double[] tw = Runes.twinMults(k);
+        boolean twin = tw[1] > 0;
         Vec3 f = V.hdist(c, sp.position()) < 1.5 ? Kit.facingOf(sp) : V.flat(V.sub(c, sp.position()));
         Vec3 right = V.rightOf(f);
         // 문 자리: 조준한 곳에서 시전자 반대쪽 (적 무리 뒤) — 땅 높이. 조준한 곳 가까이 보스가 있으면 그 몸 뒤 (몸 너비의 반 + 2.4칸) 에 · 높이는 보스 키 × 1.15
@@ -315,19 +354,26 @@ final class RuneHelheim {
         }
         double back0 = Math.max(3.0, Math.min(5.2, R * 0.55));
         double back = big != null ? Math.max(back0, V.dot(V.sub(big.position(), c), f) + big.getBbWidth() * 0.5 + 2.4) : back0;
-        Vec3 g0 = V.add(c, f, back);
-        double gy = groundY(level, g0.x, g0.z, c.y);
-        Vec3 g = new Vec3(g0.x, Math.abs(gy - c.y) > 3 ? c.y : gy, g0.z);
+        Vec3 g = onGround(level, V.add(c, f, back), c.y);
+        // 6돌 쌍둥이 문: 가운데 (보스를 겨눴으면 그 몸) 양옆에 마주 봄 — 기존 문 = 시전자 왼쪽 · 맞은편 문 = 오른쪽, 문지방 앞이 가운데 쪽 (사용자 물음 답 "좌우로 마주 봄")
+        Vec3 meet = null;
+        double gapD = 0;
+        if (twin) {
+            meet = big != null ? new Vec3(big.getX(), c.y, big.getZ()) : c;
+            gapD = Math.max(TWIN_GAP_MIN, Math.min(TWIN_GAP_MAX, R * 0.6));
+            if (big != null) gapD = Math.max(gapD, big.getBbWidth() * 0.5 + 2.4);
+            g = onGround(level, V.add(meet, right, -gapD), c.y);
+        }
         double H0 = Math.max(5.5, Math.min(8.5, RuneKit.camDist(sp, V.up(g, 3)) * 0.62));
         double H = big != null ? Math.max(H0, Math.min(11.0, big.getBbHeight() * 1.15)) : H0;
-        double s = H / (GATE_PX / 16.0);
-        Quaternionf q = RuneProps.facing(V.scale(f, -1), V.UP);
-        Vec3 sill = V.add(g, f, -1.7);
+        Vec3 face = twin ? right : V.scale(f, -1);
+        Vec3 sill = V.add(g, face, 1.7);
         RuneLimited.Tally tally = new RuneLimited.Tally();
         Cast cast = new Cast();
         cast.gate = g;
         cast.sill = sill;
         cast.aim = c;
+        cast.meet = meet;
         LAST.put(sp.getUUID(), cast);
         double skyK = skyTicksOf(sp);
         RuneKit.ultSkyFor(sp, level, c, FN, (int) Math.round((crushAt + 34) / skyK), SKY_FOG);
@@ -355,20 +401,22 @@ final class RuneHelheim {
 
         // ---- 하늘의 두 눈 (왼쪽 = 죽은 쪽 얼음빛 · 오른쪽 = 산 쪽 보랏빛): 0 감김 → 3 뜸 → 3 · 4 · 5 되풀이 → 끝에 감김. 두 벌 (보는 사람마다 하나):
         // 쓴 사람 1인칭 = 문 양옆 (시전자 눈에서 문 너머 6칸 · 올려본 각 17° · 옆으로 21° · 크기는 거리 × 0.16 — 문 위에 띄우면 1인칭 화면 위로 잘림,
-        // CI 46161330037), 다른 사람 · 3인칭 (영상 카메라 포함) = 문 위 (판 1 자리 — 옆에서 보면 양옆 눈 하나가 화면 밖으로 나감, CI 46163325239)
+        // CI 46161330037), 다른 사람 · 3인칭 (영상 카메라 포함) = 문 위 (판 1 자리 — 옆에서 보면 양옆 눈 하나가 화면 밖으로 나감, CI 46163325239).
+        // 6돌 쌍둥이 문은 두 문 사이 (가운데) 위
+        Vec3 eyeAt = twin ? meet : g;
         boolean selfAbove = mmorpg.fabric.vfx.PBridge.thirdPersonOf(sp);
         int closeAt = closeDoorAt + 2;
-        Vec3 aboveMid = RuneKit.skyPoint(sp, g, 3.5, 20, H + 1.6, H + 5.5);
+        Vec3 aboveMid = RuneKit.skyPoint(sp, eyeAt, 3.5, 20, H + 1.6, H + 5.5);
         List<Eyes> eyePairs = new ArrayList<>();
         eyePairs.add(new Eyes(level, aboveMid, right, 2.9 + H * 0.06, 2.0 + H * 0.06, end + 4, selfAbove ? null : p -> p != sp));
         if (!selfAbove) {
             Vec3 eye0 = sp.getEyePosition();
-            double toGate = Math.hypot(g.x - eye0.x, g.z - eye0.z);
-            Vec3 ef = toGate > 1.5 ? V.flat(V.sub(g, eye0)) : f;
+            double toGate = Math.hypot(eyeAt.x - eye0.x, eyeAt.z - eye0.z);
+            Vec3 ef = toGate > 1.5 ? V.flat(V.sub(eyeAt, eye0)) : f;
             double eh = toGate + 6.0;
             double fh = Math.max(2.2, eh * 0.16);
             double fgap = Math.max(H * 0.5 + fh * 0.9, eh * Math.tan(Math.toRadians(21)));
-            Vec3 flankMid = new Vec3(eye0.x + ef.x * eh, Math.max(g.y + H * 0.8, eye0.y + Math.tan(Math.toRadians(17)) * eh), eye0.z + ef.z * eh);
+            Vec3 flankMid = new Vec3(eye0.x + ef.x * eh, Math.max(eyeAt.y + H * 0.8, eye0.y + Math.tan(Math.toRadians(17)) * eh), eye0.z + ef.z * eh);
             eyePairs.add(new Eyes(level, flankMid, V.rightOf(ef), fgap, fh, end + 4, p -> p == sp));
         }
         for (Eyes e : eyePairs) e.animate(crushAt, closeAt);
@@ -378,68 +426,78 @@ final class RuneHelheim {
             for (Eyes e : eyePairs) e.flash(0.75);
         });
 
-        // ---- 문이 솟음 (땅이 갈라지며 · 뼈 가루 · 얼음 조각)
-        Vfx.Fx gfx = Vfx.at(level, g, end + 6);
-        Gate gate = new Gate(gfx, g, q, s, H);
-        gate.spawn(-(H + 0.8));
-        gfx.on(RISE_FROM, () -> gate.to(0, 0, RISE_TO - RISE_FROM));
-        RuneKit.glowCrack(level, g, H * 0.55, VIOLET, DEAD_CORE, Opt.of("life", (RISE_TO + 10) / 20.0, "fade", 0.5, "v", 1.0));
+        // ---- 문이 솟음 (땅이 갈라지며 · 뼈 가루 · 얼음 조각) — 6돌 쌍둥이 문은 둘 (맞은편 문은 TWIN_SIZE 배)
+        List<Door> doors = new ArrayList<>();
+        doors.add(door(level, g, face, twin ? f : right, H, end, true));
+        if (twin) doors.add(door(level, onGround(level, V.add(meet, right, gapD), c.y), V.scale(right, -1), f, H * TWIN_SIZE, end, false));
+        for (Door d : doors) {
+            d.gate.spawn(-(d.gate.H + 0.8));
+            d.fx.on(RISE_FROM, () -> d.gate.to(0, 0, RISE_TO - RISE_FROM));
+            RuneKit.glowCrack(level, d.gate.g, d.gate.H * 0.55, VIOLET, DEAD_CORE, Opt.of("life", (RISE_TO + 10) / 20.0, "fade", 0.5, "v", 1.0));
+            SkillFx.play(level, "block.respawn_anchor.charge", d.gate.g, 0.5, 1.2);
+            SkillFx.play(level, "entity.warden.emerge", d.gate.g, 0.8, 1.0);
+        }
         Kit.ticks(t -> {
             if (!RuneKit.sameLife(sp, life) || t > RISE_TO - RISE_FROM) return false;
-            if (t % 2 == 0) {
-                Vec3 base = V.add(g, right, (Kit.rand() - 0.5) * H * 0.8);
-                RuneGlacier.shards(level, V.up(base, 0.2), 6, 0.5, 0.3, 0.12);
-                SkillFx.fx(level, "rpg:dust", V.up(base, 0.4), Opt.of("size", 1.4, "life", 0.7, "color", MIST, "alpha", 0.55));
-            }
-            if (t % 5 == 0) {
-                SkillFx.play(level, "block.deepslate.break", g, 0.5 + t * 0.01, 1.2);
-                SkillFx.play(level, "block.bone_block.break", g, 0.6, 1.0);
+            for (Door d : doors) {
+                if (t % 2 == 0) {
+                    Vec3 base = V.add(d.gate.g, d.lat, (Kit.rand() - 0.5) * d.gate.H * 0.8);
+                    RuneGlacier.shards(level, V.up(base, 0.2), 6, 0.5, 0.3, 0.12);
+                    SkillFx.fx(level, "rpg:dust", V.up(base, 0.4), Opt.of("size", 1.4, "life", 0.7, "color", MIST, "alpha", 0.55));
+                }
+                if (t % 5 == 0) {
+                    SkillFx.play(level, "block.deepslate.break", d.gate.g, 0.5 + t * 0.01, 1.2);
+                    SkillFx.play(level, "block.bone_block.break", d.gate.g, 0.6, 1.0);
+                }
             }
             return true;
         });
-        SkillFx.play(level, "block.respawn_anchor.charge", g, 0.5, 1.2);
-        SkillFx.play(level, "entity.warden.emerge", g, 0.8, 1.0);
 
         // ---- 문이 열림 (안쪽으로) · 찬 안개 · 문 안의 빛
         int openAt = charge - OPEN_TICKS - 1;
-        gfx.on(openAt, () -> gate.to(0, OPEN_DEG, OPEN_TICKS));
-        RuneKit.later(openAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            SkillFx.play(level, "block.iron_door.open", g, 0.5, 1.6);
-            SkillFx.play(level, "entity.warden.sonic_charge", g, 0.55, 1.0);
-            SkillFx.play(level, "block.portal.trigger", g, 1.4, 0.35);
-        });
-        RuneKit.later(charge - 2, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            Vec3 mid = gatePoint(g, q, s, PORTAL_MID);
-            RuneKit.skyFlare(level, mid, H * 0.38, DEAD, DEAD_CORE, Opt.of("life", 0.5, "grow", 0.4, "fade", 0.6));
-            RuneKit.novaRing(level, V.up(sill, 0.1), 1.0, 3.0, DEAD, DEAD_CORE, Opt.of("life", 0.5));
-            for (int i = 0; i < 7; i++) {
-                Vec3 from = V.add(V.up(g, 0.4), right, (i - 3) * H * 0.07);
-                Vec3 to = V.add(V.add(from, f, -(R * 0.8)), right, (i - 3) * 0.5);
-                RuneKit.flyStreak(level, from, V.up(to, 0.2), 14, MIST, FROST, 0.9, 0.35);
-            }
-        });
-        // 문이 열려 있는 동안: 문지방에서 찬 안개 · 문 안의 혼 반짝임 (4틱마다)
-        RuneKit.later(charge, () -> Kit.ticks(t -> {
-            if (!RuneKit.sameLife(sp, life) || t >= stormAt - 1 - charge) return false;
-            if (t % 4 != 0) return true;
-            Vec3 p = V.add(V.add(sill, right, (Kit.rand() - 0.5) * H * 0.5), f, -Kit.rand() * 1.5);
-            if (RuneKit.camDist(sp, p) > 3) SkillFx.fx(level, "rpg:dust", V.up(p, 0.3), Opt.of("size", 1.6, "life", 0.9, "color", MIST, "alpha", 0.45));
-            RuneGlacier.snow(level, V.up(p, 0.6), 2, 0.4, 0.2, 0.01);
-            if (t % 8 == 0) {
-                Vec3 mid = gatePoint(g, q, s, PORTAL_MID);
-                RuneKit.skyFlare(level, V.add(mid, right, (Kit.rand() - 0.5) * H * 0.3), 0.7, DEAD, DEAD_CORE, Opt.of("life", 0.35, "grow", 0.3, "fade", 0.6));
-            }
-            return true;
-        }));
+        double mistReach = twin ? gapD * 0.85 : R * 0.8;
+        for (Door d : doors) {
+            d.fx.on(openAt, () -> d.gate.to(0, OPEN_DEG, OPEN_TICKS));
+            RuneKit.later(openAt, () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                SkillFx.play(level, "block.iron_door.open", d.gate.g, 0.5, 1.6);
+                SkillFx.play(level, "entity.warden.sonic_charge", d.gate.g, 0.55, 1.0);
+                SkillFx.play(level, "block.portal.trigger", d.gate.g, 1.4, 0.35);
+            });
+            RuneKit.later(charge - 2, () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                Vec3 mid = d.portal();
+                RuneKit.skyFlare(level, mid, d.gate.H * 0.38, DEAD, DEAD_CORE, Opt.of("life", 0.5, "grow", 0.4, "fade", 0.6));
+                RuneKit.novaRing(level, V.up(d.sill, 0.1), 1.0, 3.0, DEAD, DEAD_CORE, Opt.of("life", 0.5));
+                for (int i = 0; i < 7; i++) {
+                    Vec3 from = V.add(V.up(d.gate.g, 0.4), d.lat, (i - 3) * d.gate.H * 0.07);
+                    Vec3 to = V.add(V.add(from, d.face, mistReach), d.lat, (i - 3) * 0.5);
+                    RuneKit.flyStreak(level, from, V.up(to, 0.2), 14, MIST, FROST, 0.9, 0.35);
+                }
+            });
+            // 문이 열려 있는 동안: 문지방에서 찬 안개 · 문 안의 혼 반짝임 (4틱마다)
+            RuneKit.later(charge, () -> Kit.ticks(t -> {
+                if (!RuneKit.sameLife(sp, life) || t >= stormAt - 1 - charge) return false;
+                if (t % 4 != 0) return true;
+                Vec3 p = V.add(V.add(d.sill, d.lat, (Kit.rand() - 0.5) * d.gate.H * 0.5), d.face, Kit.rand() * 1.5);
+                if (RuneKit.camDist(sp, p) > 3) SkillFx.fx(level, "rpg:dust", V.up(p, 0.3), Opt.of("size", 1.6, "life", 0.9, "color", MIST, "alpha", 0.45));
+                RuneGlacier.snow(level, V.up(p, 0.6), 2, 0.4, 0.2, 0.01);
+                if (t % 8 == 0) {
+                    Vec3 mid = d.portal();
+                    RuneKit.skyFlare(level, V.add(mid, d.lat, (Kit.rand() - 0.5) * d.gate.H * 0.3), 0.7, DEAD, DEAD_CORE, Opt.of("life", 0.35, "grow", 0.3, "fade", 0.6));
+                }
+                return true;
+            }));
+        }
 
-        // ---- 망자의 손 (gap 틱마다 hits 번)
+        // ---- 망자의 손 (gap 틱마다 hits 번 — 6돌 쌍둥이 문은 두 문에서 번갈아: 기존 문 = 0 · 2 · 4 … 번째, 맞은편 문의 손 = 기존 문 × twin)
         Vfx.Fx hfx = Vfx.at(level, c, end + 4);
         for (int i = 0; i < hits; i++) {
             final int at = charge + i * gap;
             final int wave = i;
             final int left = hits - i;
+            final Door hd = doors.get(twin ? i % 2 : 0);
+            final double wm = twin ? tw[i % 2] : k.num("mult");
             Map<UUID, List<Vfx.Prop>> risen = new HashMap<>();
             RuneKit.later(at - PRE, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
@@ -465,6 +523,7 @@ final class RuneHelheim {
             RuneKit.later(at, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 // 움켜쥠: 솟은 손 → 움켜쥔 손 (같은 자리) · 앞 손은 가라앉음
+                Vec3 portal = hd.portal();
                 for (Map.Entry<UUID, List<Vfx.Prop>> en : risen.entrySet()) {
                     Hold h = cast.holds.get(en.getKey());
                     LivingEntity e = h != null ? h.e : findIn(level, c, R + 6, en.getKey());
@@ -486,12 +545,15 @@ final class RuneHelheim {
                         h.grips.add(gp);
                         h.offs.add(V.sub(gp.pos(), e.position()));
                     }
-                    soul(sp, level, RuneLimited.body(e), gatePoint(g, q, s, PORTAL_MID), 12 + (int) (Kit.rand() * 4));
+                    soul(sp, level, RuneLimited.body(e), portal, 12 + (int) (Kit.rand() * 4));
+                    // 6돌 쌍둥이 문: 이 차례 문에서 붙잡힌 적으로 혼 줄기 (어느 쪽 문이 끄는지 — 기존 문 얼음빛 · 맞은편 문 보랏빛)
+                    if (twin) RuneKit.streak(level, portal, RuneLimited.body(e), hd.main ? DEAD : LIVE, 0.14, 0.35, 0.55, 0);
                 }
                 for (int j = 0; j < 2; j++) {
                     Vec3 p = RuneGlacier.anywhere(c, R * 0.85, c.y);
-                    if (RuneKit.camDist(sp, p) > 3) soul(sp, level, V.up(p, 0.4), gatePoint(g, q, s, PORTAL_MID), 16 + (int) (Kit.rand() * 5));
+                    if (RuneKit.camDist(sp, p) > 3) soul(sp, level, V.up(p, 0.4), portal, 16 + (int) (Kit.rand() * 5));
                 }
+                if (twin) RuneKit.skyFlare(level, portal, hd.gate.H * 0.26, hd.main ? DEAD : LIVE, hd.main ? DEAD_CORE : LIVE_CORE, Opt.of("life", 0.35, "grow", 0.3, "fade", 0.6));
                 for (Vfx.Sprite t : sigil) t.frame(1);
                 ground.on(ground.age() + 3, () -> {
                     for (Vfx.Sprite t : sigil) t.frame(0);
@@ -500,14 +562,13 @@ final class RuneHelheim {
                 SkillFx.play(level, "block.soul_sand.break", mid, 0.55, 1.4);
                 SkillFx.play(level, "entity.skeleton.ambient", mid, 0.45 + Kit.rand() * 0.1, 0.9);
                 if (wave % 2 == 0) SkillFx.play(level, "entity.drowned.ambient", mid, 0.5, 0.8);
-                SkillFx.play(level, "block.chain.place", mid, 0.6, 0.8);
+                SkillFx.play(level, "block.chain.place", twin ? hd.gate.g : mid, 0.6, 0.8);
             });
             RuneKit.later(at + STRIKE, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 for (LivingEntity e : Kit.around(sp, c, R, 4)) {
                     boolean boss = mmorpg.fabric.boss.Bosses.isBossEntity(e);
-                    RuneLimited.hit(sp, life, e, P, k.num("mult") * (boss ? bossMult : 1), DamageNumbers.Style.HAND, tally, x -> grabbed(sp, level, x, cast, g, f, right,
-                            c, R, left, gap, boss));
+                    RuneLimited.hit(sp, life, e, P, wm * (boss ? bossMult : 1), DamageNumbers.Style.HAND, tally, x -> grabbed(sp, level, x, cast, f, right, c, left, gap, boss));
                 }
             });
         }
@@ -527,32 +588,48 @@ final class RuneHelheim {
         // ---- 영혼의 폭풍 (사용자 "영혼의 폭풍이 불어서 쟤네를 공격하는 거임 · 옛날 사신 1차 궁 같은 느낌" · "3d로 하지 말고 2d 느낌으로" · 판 4 "문에서 부터 나오는
         // 회오리로 하고 싶음 세로로 서있는게 아니라 가로로" · 판 5 "저거 회오리 처음부터 나오게하고 위치가 이상함 문이 정면을 보면 똑같이 정면을 보게 해줘"): 문짝이 열리기
         // 시작하면 문 구멍 가운데에서 2D 가로 회오리가 문이 보는 쪽 (시전자 쪽 정면) 으로 뻗어 나와 손이 붙잡는 동안 자람 → 마지막 손 무렵 두 눈이 노려보고 문짝이 활짝
-        // 젖혀지며 회오리가 다 자라고 넋이 덮침 → crush 틱에 폭풍이 터지며 큰 한 방
+        // 젖혀지며 회오리가 다 자라고 넋이 덮침 → crush 틱에 폭풍이 터지며 큰 한 방. 6돌 쌍둥이 문은 두 문에서 회오리가 가운데로 뻗어 붙잡힌 적들 자리에서 부딪쳐 터짐
         RuneKit.later(stormAt - 1, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             SkillFx.play(level, "entity.elder_guardian.curse", aboveMid, 0.5, 1.0);
-            SkillFx.play(level, "block.iron_door.open", g, 0.5, 0.7);
+            for (Door d : doors) SkillFx.play(level, "block.iron_door.open", d.gate.g, 0.5, 0.7);
             for (Eyes e : eyePairs) e.flash(0.9);
         });
-        gfx.on(stormAt - 1, () -> gate.to(0, OPEN_DEG + 14, 2));
-        Vfx.Fx sfx = Vfx.at(level, sill, crushAt + 24);
-        Storm[] stormRef = new Storm[1];
+        for (Door d : doors) d.fx.on(stormAt - 1, () -> d.gate.to(0, OPEN_DEG + 14, 2));
+        Storm[] stormRef = new Storm[doors.size()];
         final LivingEntity bigF = big;
+        final Vec3 meetF = meet;
         int vortexAt = openAt + VORTEX_DELAY;
-        RuneKit.later(vortexAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            stormRef[0] = storm(sp, level, sfx, gate, sill, f, right, c, R, fin, life, cast, crushAt - vortexAt, STORM_LEAD, bigF);
-        });
+        for (int di = 0; di < doors.size(); di++) {
+            final int dd = di;
+            final Door d = doors.get(di);
+            Vfx.Fx sfx = Vfx.at(level, d.sill, crushAt + 24);
+            RuneKit.later(vortexAt, () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                stormRef[dd] = storm(sp, level, sfx, d.gate, d.sill, d.face, c, R, fin, life, cast, crushAt - vortexAt, STORM_LEAD, bigF, meetF);
+            });
+        }
         RuneKit.later(stormAt, () -> {
-            if (RuneKit.sameLife(sp, life)) stormSurge(sp, level, stormRef[0], gate, sill, c, R, fin, life, skyK, cast);
+            if (!RuneKit.sameLife(sp, life)) return;
+            for (int di = 0; di < doors.size(); di++) {
+                Door d = doors.get(di);
+                // 혼불 몫 · 넋 수: 한 문이면 6돌 1.8배 · 여덟, 쌍둥이 문은 기존 문 1.1 · 다섯 + 맞은편 문 0.7 · 셋 (합 1.8 · 여덟)
+                double soulK = twin ? (d.main ? 1.1 : 0.7) : fin ? 1.8 : 1.0;
+                int wailN = twin ? (d.main ? 5 : 3) : fin ? 8 : 5;
+                stormSurge(sp, level, stormRef[di], d.gate, d.sill, c, R, life, skyK, cast, soulK, wailN, fin && !twin, fin && d.main);
+            }
         });
         RuneKit.later(crushAt - 3, () -> {
-            if (RuneKit.sameLife(sp, life)) stormSqueeze(stormRef[0]);
+            if (!RuneKit.sameLife(sp, life)) return;
+            for (Storm st : stormRef) stormSqueeze(st);
         });
         RuneKit.later(crushAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             RuneKit.later(1, () -> RuneKit.ultFlashFor(sp, level, c, FN, "flash", Opt.of("time", new double[] {0.03, 0.0, 0.3})));
-            stormBurst(sp, level, stormRef[0], sill, f);
+            for (int di = 0; di < doors.size(); di++) {
+                Door d = doors.get(di);
+                stormBurst(sp, level, stormRef[di], twin ? meetF : d.sill, f, !d.main);
+            }
             for (LivingEntity e : Kit.around(sp, c, R, 5)) {
                 boolean boss = mmorpg.fabric.boss.Bosses.isBossEntity(e);
                 RuneLimited.hit(sp, life, e, P, k.num("crush") * (boss ? bossMult : 1), DamageNumbers.Style.SOULSTORM, tally, x -> {
@@ -572,26 +649,42 @@ final class RuneHelheim {
         RuneLimited.saveTally(sp, FN, tally, crushAt + 10);
 
         // ---- 끝: 폭풍이 터진 뒤 문짝이 쾅 닫히고 문이 가라앉음
-        gfx.on(closeDoorAt, () -> gate.to(0, 0, CLOSE_TICKS));
-        RuneKit.later(closeDoorAt + CLOSE_TICKS, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            SkillFx.play(level, "entity.zombie.attack_iron_door", g, 0.5, 1.4);
-            SkillFx.play(level, "block.iron_door.close", g, 0.45, 1.4);
-            SkillFx.play(level, "block.anvil.land", g, 0.45, 0.9);
-            SkillFx.fx(level, "rpg:dust", V.up(sill, 0.3), Opt.of("size", 2.6, "life", 0.8, "color", MIST, "alpha", 0.7));
-            RuneKit.novaRing(level, V.up(g, 0.1), H * 0.15, 3.0, GOLD, GOLD_CORE, Opt.of("life", 0.4));
-        });
-        gfx.on(sinkAt, () -> gate.to(-(H + 1.0), 0, SINK));
-        RuneKit.later(sinkAt, () -> {
-            SkillFx.play(level, "block.deepslate.break", g, 0.45, 1.2);
-            SkillFx.play(level, "block.bone_block.break", g, 0.5, 1.0);
-            for (int i = 0; i < 6; i++) {
-                Vec3 base = V.add(g, right, (i - 2.5) * H * 0.14);
-                SkillFx.fx(level, "rpg:dust", V.up(base, 0.4), Opt.of("size", 1.6, "life", 0.9, "color", MIST, "alpha", 0.55));
-            }
-        });
-        gfx.on(sinkAt + SINK + 1, gate::remove);
+        for (Door d : doors) {
+            d.fx.on(closeDoorAt, () -> d.gate.to(0, 0, CLOSE_TICKS));
+            RuneKit.later(closeDoorAt + CLOSE_TICKS, () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                SkillFx.play(level, "entity.zombie.attack_iron_door", d.gate.g, 0.5, 1.4);
+                SkillFx.play(level, "block.iron_door.close", d.gate.g, 0.45, 1.4);
+                SkillFx.play(level, "block.anvil.land", d.gate.g, 0.45, 0.9);
+                SkillFx.fx(level, "rpg:dust", V.up(d.sill, 0.3), Opt.of("size", 2.6, "life", 0.8, "color", MIST, "alpha", 0.7));
+                RuneKit.novaRing(level, V.up(d.gate.g, 0.1), d.gate.H * 0.15, 3.0, GOLD, GOLD_CORE, Opt.of("life", 0.4));
+            });
+            d.fx.on(sinkAt, () -> d.gate.to(-(d.gate.H + 1.0), 0, SINK));
+            RuneKit.later(sinkAt, () -> {
+                SkillFx.play(level, "block.deepslate.break", d.gate.g, 0.45, 1.2);
+                SkillFx.play(level, "block.bone_block.break", d.gate.g, 0.5, 1.0);
+                for (int i = 0; i < 6; i++) {
+                    Vec3 base = V.add(d.gate.g, d.lat, (i - 2.5) * d.gate.H * 0.14);
+                    SkillFx.fx(level, "rpg:dust", V.up(base, 0.4), Opt.of("size", 1.6, "life", 0.9, "color", MIST, "alpha", 0.55));
+                }
+            });
+            d.fx.on(sinkAt + SINK + 1, d.gate::remove);
+        }
         return true;
+    }
+
+    /** 땅 위 자리 (p 의 땅 높이 — refY 에서 3칸 넘게 다르면 refY) */
+    static Vec3 onGround(ServerLevel level, Vec3 p, double refY) {
+        double gy = groundY(level, p.x, p.z, refY);
+        return new Vec3(p.x, Math.abs(gy - refY) > 3 ? refY : gy, p.z);
+    }
+
+    /** 2026-11-29 문 하나를 만듦 (땅 g · 정면 face · 옆 lat · 높이 H — 연출은 end + 6 틱): 아직 띄우지 않음 (spawn 은 부르는 쪽) */
+    static Door door(ServerLevel level, Vec3 g, Vec3 face, Vec3 lat, double H, int end, boolean main) {
+        Vfx.Fx gfx = Vfx.at(level, g, end + 6);
+        double s = H / (GATE_PX / 16.0);
+        Gate gate = new Gate(gfx, g, RuneProps.facing(face, V.UP), s, H);
+        return new Door(gate, gfx, face, lat, V.add(g, face, 1.7), main);
     }
 
     /** 이 사람이 지금 쓴 헬헤임의 문의 하늘빛 시간 배율 (3돌 미만이면 1 — 긴 룬이라 6돌 배율 1.5 를 나눠 씀) */
@@ -722,17 +815,23 @@ final class RuneHelheim {
 
     /**
      * 망자의 손에 맞음 (피해가 들어간 뒤): 끌 수 있는 적은 문 앞 (문지방 앞 1.7칸 + 옆으로 남긴 몫) 쪽으로 이번 손 몫만큼 (남은 손 수로 나눔 · 0.8 ~ 2.8칸) 6틱에 끌려감,
-     * 보스가 아니면 묶음 (구속 XI — 다음 손까지 · 마지막 손은 문이 닫힐 때까지). 몸에서 얼음빛 혼 조각
+     * 보스가 아니면 묶음 (구속 XI — 다음 손까지 · 마지막 손은 문이 닫힐 때까지). 몸에서 얼음빛 혼 조각. 6돌 쌍둥이 문은 두 문 사이 가운데 (cast.meet — 앞뒤로 남긴 몫) 로
      */
-    static void grabbed(ServerPlayer sp, ServerLevel level, LivingEntity x, Cast cast, Vec3 g, Vec3 f, Vec3 right, Vec3 c, double R, int left, int gap, boolean boss) {
+    static void grabbed(ServerPlayer sp, ServerLevel level, LivingEntity x, Cast cast, Vec3 f, Vec3 right, Vec3 c, int left, int gap, boolean boss) {
         if (x.isRemoved() || !x.isAlive()) return;
         SkillFx.fx(level, "rpg:arrow_spark", RuneLimited.body(x), Opt.of("dir", V.UP, "speed", 3.0, "size", 0.3, "grow", 0.8, "life", 0.4, "color", DEAD_CORE, "alpha", 1.0));
         if (boss) return;
         RuneKit.effect(x, "slowness", gap + 6, 10);
         if (!RuneGravity.gravityMovable(x) || Kit.hasFamily(x, "rpg_dummy")) return;
         Vec3 from = x.position();
-        double lat = Math.max(-2.2, Math.min(2.2, V.dot(V.sub(from, c), right))) * 0.6;
-        Vec3 hold = V.add(V.add(cast.sill, right, lat), f, -0.0);
+        Vec3 hold;
+        if (cast.meet != null) {
+            double al = Math.max(-2.2, Math.min(2.2, V.dot(V.sub(from, cast.meet), f))) * 0.6;
+            hold = V.add(cast.meet, f, al);
+        } else {
+            double lat = Math.max(-2.2, Math.min(2.2, V.dot(V.sub(from, c), right))) * 0.6;
+            hold = V.add(cast.sill, right, lat);
+        }
         Vec3 d = new Vec3(hold.x - from.x, 0, hold.z - from.z);
         double dist = Math.hypot(d.x, d.z);
         if (dist < 0.5) return;
@@ -958,6 +1057,8 @@ final class RuneHelheim {
         Vec3 hitC;
         double hitS;
         boolean squeezed;
+        /** 2026-11-29 6돌 쌍둥이 문: 두 회오리가 만나는 가운데 (없으면 null) */
+        Vec3 meet;
 
         Storm(Vfx.Fx fx, ServerPlayer sp, Funnel main) {
             this.fx = fx;
@@ -1007,22 +1108,23 @@ final class RuneHelheim {
      * 바깥으로, 여섯에 하나는 바람 줄기) ·
      * 바람 소리 · 땅 먼지. 보스를 겨눴으면 몸 너비를 감쌀 굵기로 몸 앞까지. 반환 = 다 자라고 · 조이고 · 터질 때 쓸 폭풍
      */
-    static Storm storm(ServerPlayer sp, ServerLevel level, Vfx.Fx fx, Gate gate, Vec3 sill, Vec3 f, Vec3 right, Vec3 c, double R, boolean fin, String life,
-            Cast cast, int span, int lead, LivingEntity big) {
+    static Storm storm(ServerPlayer sp, ServerLevel level, Vfx.Fx fx, Gate gate, Vec3 sill, Vec3 a, Vec3 c, double R, boolean fin, String life,
+            Cast cast, int span, int lead, LivingEntity big, Vec3 meet) {
         int a0 = fx.age();
         int aS = a0 + span - lead;
         int aC = a0 + span;
         Vec3 cam = mmorpg.fabric.vfx.PBridge.eyeOf(sp);
         boolean onBoss = big != null && !big.isRemoved() && big.isAlive();
         Vec3 mid = gatePoint(gate.g, gate.q, gate.s, PORTAL_MID);
-        Vec3 a = V.scale(f, -1);
-        // 길이 · 굵기: 문 크기 · 문지방 앞 (1.7칸) 의 적을 지나 · 보스 · 1인칭 눈 (끝이 눈에서 4.5칸 앞까지)
+        // 길이 · 굵기: 문 크기 · 문지방 앞 (1.7칸) 의 적을 지나 · 보스 · 1인칭 눈 (끝이 눈에서 4.5칸 앞까지). 6돌 쌍둥이 문 (meet) 은 두 회오리가 가운데에서 만남
+        // (입구에서 가운데 너머 0.3칸까지 — 굵기는 문 크기 그대로 · 맞은편 문은 문이 작아 가늘게)
         double len = Math.max(gate.H * 1.4 * (fin ? 1.1 : 1.0), 1.7 + 1.8);
         double k = gate.H * 0.34 * (fin ? 1.15 : 1.0) / (VX_R0 + VX_R1);
+        if (meet != null) len = Math.max(3.0, V.dot(V.sub(meet, mid), a) + 0.3);
         if (onBoss) {
-            // 보스: 몸을 지나 몸 앞까지 (굵기는 몸 너비만 — 판 4 CI 46218071260: 키까지 감싸게 하니 끝이 10칸 넘게 커져 화면을 덮었음)
+            // 보스: 몸을 지나 몸 앞까지 (굵기는 몸 너비만 — 판 4 CI 46218071260: 키까지 감싸게 하니 끝이 10칸 넘게 커져 화면을 덮었음). 쌍둥이 문은 몸 가운데에서 만남
             double db = Math.max(0.5, V.dot(V.sub(big.position(), mid), a));
-            len = Math.max(len, db + big.getBbWidth() * 0.5 + 1.6);
+            if (meet == null) len = Math.max(len, db + big.getBbWidth() * 0.5 + 1.6);
             double need = big.getBbWidth() * 0.5 + 0.6;
             k = Math.max(k, need / (VX_R0 + VX_R1 * Math.pow(Math.min(1, db / len), VX_POW)));
         }
@@ -1034,7 +1136,8 @@ final class RuneHelheim {
         Storm st = new Storm(fx, sp, main);
         st.surgeAt = aS;
         st.crushAt = aC;
-        st.hitC = V.up(sill, 1.0);
+        st.meet = meet;
+        st.hitC = V.up(meet != null ? meet : sill, 1.0);
         st.hitS = Math.max(0.5, Math.min(len * 0.9, V.dot(V.sub(st.hitC, mid), a)));
         // 문 안이 번쩍 (작게) · 바람 소리
         RuneKit.skyFlare(level, mid, gate.H * 0.32, DEAD, DEAD_CORE, Opt.of("life", 0.5, "grow", 0.4, "fade", 0.6));
@@ -1105,7 +1208,8 @@ final class RuneHelheim {
      * 5틱 앞). 6돌 영혼의 대폭풍: 곁 회오리 둘 (가운데 회오리 양옆 BRANCH_DEG 도 — 셋이 부채꼴, 터지기 직전 가운데로) · 하늘빛이 차가운 남빛. 붙잡힌 적들 가운데 (터지는
      * 자리) 를 다시 셈
      */
-    static void stormSurge(ServerPlayer sp, ServerLevel level, Storm st, Gate gate, Vec3 sill, Vec3 c, double R, boolean fin, String life, double skyK, Cast cast) {
+    static void stormSurge(ServerPlayer sp, ServerLevel level, Storm st, Gate gate, Vec3 sill, Vec3 c, double R, String life, double skyK, Cast cast, double soulK,
+            int wailN, boolean branches, boolean sky) {
         if (st == null) return;
         Vfx.Fx fx = st.fx;
         int a0 = fx.age();
@@ -1123,7 +1227,8 @@ final class RuneHelheim {
         }
         for (LivingEntity b : ts) {
             if (!mmorpg.fabric.boss.Bosses.isBossEntity(b)) continue;
-            st.hitC = V.add(V.up(b.position(), b.getBbHeight() * 0.5), main.a, b.getBbWidth() * 0.5);
+            // 보스: 몸 앞 (회오리가 부는 쪽) — 쌍둥이 문은 두 회오리가 몸 가운데에서 만남
+            st.hitC = st.meet != null ? V.up(b.position(), b.getBbHeight() * 0.5) : V.add(V.up(b.position(), b.getBbHeight() * 0.5), main.a, b.getBbWidth() * 0.5);
             break;
         }
         st.hitS = Math.max(0.5, Math.min(main.len * 0.9, V.dot(V.sub(st.hitC, mid), main.a)));
@@ -1133,9 +1238,9 @@ final class RuneHelheim {
         SkillFx.play(level, "entity.breeze.wind_burst", gate.g, 1.0, 0.55);
         SkillFx.play(level, "entity.vex.charge", sill, 0.7, 0.6);
         SkillFx.play(level, "ambient.soul_sand_valley.additions", sill, 1.0, 0.7);
-        if (fin) RuneKit.ultSkyFor(sp, level, c, FN, (int) Math.round(50 / skyK), STORM_FOG);
-        // 6돌: 곁 회오리 둘 (가운데 회오리 양옆 — 셋이 부채꼴)
-        if (fin) {
+        if (sky) RuneKit.ultSkyFor(sp, level, c, FN, (int) Math.round(50 / skyK), STORM_FOG);
+        // 6돌 (한 문 — 쌍둥이 문 전): 곁 회오리 둘 (가운데 회오리 양옆 — 셋이 부채꼴)
+        if (branches) {
             Vec3 f = V.scale(main.a, -1);
             for (int side = -1; side <= 1; side += 2) {
                 Funnel br = new Funnel(mid, yawed(f, main.u, side * BRANCH_DEG), main.len * BRANCH_LEN, main.k * BRANCH_K);
@@ -1145,7 +1250,7 @@ final class RuneHelheim {
             }
         }
         // 혼불이 몰아쳐 나옴 (앞의 4분의 3 동안 고르게)
-        int n = (int) Math.round(R * 3.2 * (fin ? 1.8 : 1.0));
+        int n = (int) Math.round(R * 3.2 * soulK);
         for (int i = 0; i < n; i++) {
             double uu = (i + Kit.rand() * 0.9) / n;
             int dt = (int) Math.round(Math.max(0, lead - 6) * uu);
@@ -1155,7 +1260,7 @@ final class RuneHelheim {
             });
         }
         // 비명 지르는 넋: 문에서 나와 회오리 둘레를 돌며 비명 → 붙잡힌 적에게 덮침
-        int wn = fin ? 8 : 5;
+        int wn = wailN;
         for (int i = 0; i < wn; i++) {
             final int ii = i;
             fx.on(a0 + 2 + i, () -> {
@@ -1334,9 +1439,9 @@ final class RuneHelheim {
      * crush 틱 — 폭풍이 터짐: 깔때기가 부풀며 사라짐 · 고리가 크게 퍼지며 사라짐 · 붙잡힌 적들 자리에 큰 소용돌이 고리 (확 퍼짐) · 혼불이 축에서 사방으로 흩날림
      * (시전자 카메라 쪽은 위로) · 넋이 찢겨 흩어짐 · 큰 번쩍 (2D) · 보랏빛 · 얼음빛 충격 고리 · 넋빛 터짐 (카메라 가까우면 작게) · 혼 조각 · 소리
      */
-    static void stormBurst(ServerPlayer sp, ServerLevel level, Storm st, Vec3 sill, Vec3 f) {
-        Vec3 hit = st != null ? st.hitC : V.up(sill, 1.0);
-        Vec3 ground = sill;
+    static void stormBurst(ServerPlayer sp, ServerLevel level, Storm st, Vec3 ground, Vec3 f, boolean minor) {
+        if (minor && st == null) return;
+        Vec3 hit = st != null ? st.hitC : V.up(ground, 1.0);
         double r = 2.4;
         Vec3 a = V.scale(f, -1);
         Vec3 u = V.UP.cross(a);
@@ -1392,8 +1497,9 @@ final class RuneHelheim {
                 out = V.len(out) < 0.05 ? V.UP : V.unit(out);
                 o.s.to(V.up(V.add(p, out, 0.8), 0.6), -1, 6);
             }
-            fx.sprite(FLASH, hit).size(2 * r * 0.9 * RuneKit.nearK(sp, hit, 7.0, 0.5)).play(age, 0, 8, 1, false);
+            if (!minor) fx.sprite(FLASH, hit).size(2 * r * 0.9 * RuneKit.nearK(sp, hit, 7.0, 0.5)).play(age, 0, 8, 1, false);
         }
+        if (minor) return; // 2026-11-29 쌍둥이 문의 맞은편 회오리: 번쩍 · 충격 고리 · 불티 · 소리는 기존 문 쪽 한 번만
         RuneKit.novaRing(level, V.up(ground, 0.12), 1.2, 4.6, LIVE, LIVE_CORE, Opt.of("life", 0.6));
         RuneKit.later(2, () -> RuneKit.novaRing(level, V.up(ground, 0.12), 1.0, 3.6, DEAD, DEAD_CORE, Opt.of("life", 0.5)));
         SkillFx.burst(level, hit, DEAD_CORE, 1.8 * RuneKit.nearK(sp, hit, 8, 0.4), 0.4);

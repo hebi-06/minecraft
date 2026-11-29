@@ -251,7 +251,36 @@ public final class LimitedRunesTest {
             check(RuneBreak.changeTexts(hel, 3).contains("망자의 손 8 → 10번") && RuneBreak.changeTexts(hel, 6).contains("영혼의 폭풍 위력 ×17 → ×20"),
                     "helheim change texts " + RuneBreak.changeTexts(hel, 6));
             RuneBreak.Extra fin = RuneBreak.extra("helheimGate");
-            check(fin != null && fin.text().startsWith("영혼의 대폭풍"), "helheim 6 finale: the great soul storm");
+            // 2026-11-29 6돌 쌍둥이 문 (사용자 룬 도감 표시 · 물음 답 "좌우로 마주 봄" · "총합 그대로 나눔"): 맞은편 문의 손 = 기존 문 × 0.5, 손 합 그대로 (2.75 × 12 = 33)
+            check(fin != null && fin.text().startsWith("쌍둥이 문"), "helheim 6 finale: twin gates " + (fin == null ? "none" : fin.text()));
+            for (int lv : new int[] {0, 3, 5}) near(Runes.twinMults(RuneBreak.def(hel, lv))[1], 0, "helheim no twin below 6 (" + lv + ")");
+            double[] tw = Runes.twinMults(RuneBreak.def(hel, 6));
+            near(RuneBreak.def(hel, 6).num("twin"), 0.5, "helheim 6 twin 0.5");
+            near(tw[0], 33.0 / 9, "helheim 6 main gate hand 33 ÷ (6 + 0.5 × 6)");
+            near(tw[1], tw[0] * 0.5, "helheim 6 twin gate hand = main × 0.5");
+            near(tw[0] * 6 + tw[1] * 6, 2.75 * 12, "helheim 6 hands sum 33");
+            near(Runes.runeTotalMult(RuneBreak.def(hel, 6)), 53, "helheim 6 total 53 with the twin gate");
+            List<String> tip6 = RuneTip.lines(hel, 6, null).stream().map(x -> x.replaceAll("§.", "")).toList();
+            check(tip6.stream().anyMatch(l -> l.contains(RuneTip.TWIN_NOTE)), "helheim 6 tip twin " + tip6);
+            check(RuneTip.lines(hel, 3, null).stream().map(x -> x.replaceAll("§.", "")).anyMatch(l -> l.contains("◆ 쌍둥이 문")), "helheim 3 tip: 6돌 twin gate line");
+            check(RuneTip.lines(hel, 0, null).stream().map(x -> x.replaceAll("§.", "")).noneMatch(l -> l.contains(RuneTip.TWIN_NOTE)), "helheim 0 tip no twin");
+        }
+
+        // 2026-11-29 6돌 한 번 더 (again — 대지 가르기 "6돌 추가 효과로 한번 더 내려찍음" · 얼음 여왕의 분노 "6돌 효과 추가"): 마무리를 둘로 — 둘째 = 첫째 × 0.5, 합 그대로
+        for (String[] fa : new String[][] {{"terra", "다시 내려찍기", "◆ 한 번 더 내려찍음"}, {"glacier", "무너지는 왕관", "◆ 무너지는 왕관"}}) {
+            Runes.Rune ar = Runes.parseRune(Runes.runeId(fa[0], "transcend"));
+            check(ar != null, fa[0] + " rune");
+            if (ar == null) continue;
+            for (int lv : new int[] {0, 3, 5}) near(Runes.againSplit(RuneBreak.def(ar, lv))[1], 0, fa[0] + " no again below 6 (" + lv + ")");
+            Obj d6 = RuneBreak.def(ar, 6);
+            double[] sp = Runes.againSplit(d6);
+            near(sp[0] + sp[1], d6.num("crush"), fa[0] + " 6 split sum = crush");
+            near(sp[1], sp[0] * 0.5, fa[0] + " 6 second = first × 0.5");
+            near(Runes.runeTotalMult(d6), 53, fa[0] + " 6 total 53");
+            List<String> t6 = RuneTip.lines(ar, 6, null).stream().map(x -> x.replaceAll("§.", "")).toList();
+            List<String> t0 = RuneTip.lines(ar, 0, null).stream().map(x -> x.replaceAll("§.", "")).toList();
+            check(t6.stream().anyMatch(l -> l.contains(fa[1])) && t0.stream().anyMatch(l -> l.contains(fa[2])) && t0.stream().noneMatch(l -> l.contains(fa[1] + " ")),
+                    fa[0] + " tips " + t6 + " / " + t0);
         }
 
         // 0.19.0 세계수의 가호 (한정 버프 룬 — 사용자 요청 "가하는 피해 증가 버프 · 받는 피해 감소")
@@ -280,7 +309,7 @@ public final class LimitedRunesTest {
             near(Runes.graceCut(RuneBreak.def(ygg, 3), S), 0.26, "3 cut 26%");
             near(Runes.graceUp(RuneBreak.def(ygg, 6), S), 0.32, "6 up 32%");
             near(Runes.graceCut(RuneBreak.def(ygg, 6), 600), 0.22 * 1.6, "6 cap 35.2%");
-            double[][] tier = {{240, 8, 2.8}, {280, 10, 2.8}, {320, 12, 3.4}};
+            double[][] tier = {{240, 8, 2.8}, {280, 10, 2.8}, {320, 12, 4.2}}; // 2026-11-29 6돌 "세계수가 밝게 빛나고 더 커짐" — 3.4 → 4.2
             for (int i = 0; i < 3; i++) {
                 Obj d = RuneBreak.def(ygg, i * 3);
                 near(d.num("ticks"), tier[i][0], "ticks " + i * 3);

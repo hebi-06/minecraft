@@ -513,6 +513,34 @@ public final class Runes {
         return 1 / (1 - util);
     }
 
+    /**
+     * 2026-11-29 헬헤임의 문 6돌 쌍둥이 문 (rune_break helheimGate twin — 사용자 룬 도감 표시 "6돌 특수효과로 문 한개 더 소환해서 양쪽에서 끌어가면서 딜 주는걸로 대신
+     * 추가된 문은 기존 문보다 약하게 떄림" · 물음 답 "총합 그대로 나눔"): 망자의 손이 기존 문 (0 · 2 · 4 … 번째) · 맞은편 문 (1 · 3 · 5 … 번째) 에서 번갈아 나오고 맞은편 문의
+     * 손 하나 = 기존 문의 손 × twin. 손 합 = mult × hits 그대로 (총 피해 · 예산이 바뀌지 않음). 반환 = {기존 문의 손 하나, 맞은편 문의 손 하나} (twin 이 없으면 {mult, 0})
+     */
+    public static double[] twinMults(Obj d) {
+        double m = d.numOr("mult", 0);
+        double k = d.numOr("twin", 0);
+        int h = (int) Math.round(d.numOr("hits", 1));
+        if (!(k > 0) || h < 2) return new double[] {m, 0};
+        int nA = (h + 1) / 2;
+        int nB = h / 2;
+        double a = m * h / (nA + k * nB);
+        return new double[] {a, a * k};
+    }
+
+    /**
+     * 2026-11-29 6돌 한 번 더 (rune_break earthSplitter · glacierField again — 사용자 룬 도감 표시 "6돌 추가 효과로 한번 더 내려찍음" (대지 가르기) · "6돌 효과 추가"
+     * (얼음 여왕의 분노 — 무너지는 왕관, Claude 가 정함)): 마무리 (crush) 를 둘로 나눔 — 둘째 = 첫째 × again, 합 = crush 그대로. 반환 = {첫째, 둘째} (again 이 없으면
+     * {crush, 0})
+     */
+    public static double[] againSplit(Obj d) {
+        double c = d.numOr("crush", 0);
+        double k = d.numOr("again", 0);
+        if (!(k > 0)) return new double[] {c, 0};
+        return new double[] {c / (1 + k), c * k / (1 + k)};
+    }
+
     /** 한 번 쓸 때 보스에게 빙결 차례가 오는 수 (얼음 수 ÷ chill — 보스는 얼지 않아 냉기가 계속 쌓임, 최소 1) */
     public static int bossShatterTurns(Obj k) {
         int chill = Math.max(1, (int) k.numOr("chill", 3));
