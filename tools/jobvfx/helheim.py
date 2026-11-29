@@ -13,7 +13,7 @@
   wail (128 × 160 · 8): 비명 지르는 넋 (둥근 머리 · 일렁이는 꼬리 — 얼음빛 몸 · 보랏빛 꼬리 끝 · 퀭한 눈 · 보랏빛 눈동자 · 0 ~ 2 모임 → 3 · 4 비명 →
   5 ~ 7 찢겨 흩어짐). 판 3 의 세운 회오리 (storm) · 밑동 땅 회오리 (gust) 는 판 4 에서 뺌
 - 2026-11-29 판 4 (사용자 "문에서 부터 나오는 회오리로 하고 싶음 세로로 서있는게 아니라 가로로"): 문 구멍에서 시전자 쪽으로 뻗는 가로 회오리 —
-  vortex (320 × 256 · 8 되풀이): 옆모습 깔때기 (왼쪽 = 문 · 바깥으로 넓어짐 — 서버가 축 둘레로 돌려 카메라를 보게 함) ·
+  vortex (448 × 256 · 8 되풀이): 옆모습 긴 깔때기 (왼쪽 = 문 · 바깥으로 넓어짐 — 서버가 축 둘레로 돌려 카메라를 보게 함) ·
   whirl (256 · 8 되풀이): 축을 따라 본 소용돌이 고리 (가운데가 빔 — 서버가 문에서 시전자 쪽으로 흘려 보내며 키움)
 
   cd tools && python3 -m jobvfx.helheim --preview 폴더 [--only eyed,eyel,sigil,soul]
@@ -236,29 +236,31 @@ class Canvas:
         np.maximum(mask[r0:r1, c0:c1], m, out=mask[r0:r1, c0:c1])
 
 
-def vortex_frame(S, f, h=256, w=320, frames=VORTEX_FRAMES):
+def vortex_frame(S, f, h=256, w=448, frames=VORTEX_FRAMES):
     """
-    2026-11-29 판 4 (사용자 "문에서 부터 나오는 회오리로 하고 싶음 세로로 서있는게 아니라 가로로"): 가로 회오리의 옆모습 (5 : 4 · 8칸 되풀이 — 왼쪽 끝 = 문 구멍,
-    오른쪽 = 바깥 · 시전자 쪽): 문에서 나와 바깥으로 넓어지는 혼의 깔때기 (입구 반지름 = 끝의 0.4). 넓은 혼 띠 (얼음빛 · 보랏빛) 가 깔때기를 비스듬히 감고 ·
+    2026-11-29 판 4 (사용자 "문에서 부터 나오는 회오리로 하고 싶음 세로로 서있는게 아니라 가로로"): 가로 회오리의 옆모습 (7 : 4 · 8칸 되풀이 — 왼쪽 끝 = 문 구멍,
+    오른쪽 = 바깥): 문에서 나와 바깥으로 넓어지는 긴 혼의 깔때기 (입구 반지름 = 끝의 0.4 · 길이 = 끝 반지름의 3.65 배 — 5 : 4 판은 옆에서 봐도 키만 해 가로로 안 보였음,
+    CI 46219331997). 넓은 혼 띠 (얼음빛 · 보랏빛) 가 깔때기를 비스듬히 감고 ·
     혼 (머리가 밝은 혼불 · 꼬리가 나선을 따라 가늘어짐) 이 축을 따라 바깥 (오른쪽) 으로 흘러가며 돎 — 앞쪽은 아래로 (서버가 그림을 축 둘레로 돌려 카메라를 보게 함:
     카메라가 반대쪽이면 그림이 위아래로 뒤집혀 도는 쪽이 그대로 맞음), 뒤쪽은 어둡게 · 가는 바람 줄 · 깔때기 겉을 따라 바깥으로 흐르는 곧은 바람 줄 · 둘레 불티 ·
     문 쪽 끝의 빛 (문 안 헬헤임의 빛이 새어 나옴). 나선 한 바퀴 = 깔때기 길이 (혼이 비스듬히 감겨 가로로 흐르는 게 보이게).
     되풀이: 혼마다 같은 나선 위에 120° · 길이 1/3 씩 어긋난 세 벌 → 한 바퀴 (8장) 에 모두 120° 돌고 1/3 나아가면 처음 그림과 같음 (두 끝은 흐려짐)
     """
-    x, y = gridhw(h, w)  # x −1 ~ 1 · y −0.8 ~ 0.8
+    x, y = gridhw(h, w)  # x −1 ~ 1 · y −0.571 ~ 0.571
     cv = Canvas(h, w)
     lt = f / frames
     rng = np.random.default_rng(S.seed + 82)
-    X0, X1 = -0.95, 0.93
+    X0, X1 = -0.96, 0.94
     adv = 1.0 / 3.0
     per_rad = adv / (2 * math.pi / 3)
     copies = 3
+    u = 0.714  # 굵기 단위 (5 : 4 판의 칸 단위 → 7 : 4 판 — 픽셀 굵기를 같게)
 
     def R(q):
-        return 0.3 + 0.44 * q ** 0.9
+        return 0.21 + 0.31 * q ** 0.9
 
     def cy(q):
-        return 0.02 * math.sin(q * 4.4 - lt * 2 * math.pi) * (0.3 + q)
+        return 0.014 * math.sin(q * 4.4 - lt * 2 * math.pi) * (0.3 + q)
 
     def env(q):
         return min(1.0, q / 0.06) * (1 - sstep(0.78, 1.0, q))
@@ -296,18 +298,18 @@ def vortex_frame(S, f, h=256, w=320, frames=VORTEX_FRAMES):
     # 바람 줄 (회오리의 결 — 긴 나선 · 가늚)
     for k in range(7):
         a0, q0, rk = rng.uniform(0, 2 * math.pi), rng.uniform(0, 1), rng.uniform(0.9, 1.12)
-        helix(a0, q0, lambda a, q, rk=rk: stroke(a, q, rk, 3.4, 0.01, 0.004, lines_f, lines_b, head_val=0.25))
+        helix(a0, q0, lambda a, q, rk=rk: stroke(a, q, rk, 3.4, 0.01 * u, 0.004 * u, lines_f, lines_b, head_val=0.25))
     # 혼 띠 (깔때기를 비스듬히 감는 긴 띠 — 얼음빛 · 보랏빛 번갈아 · 끝으로 가늘어짐)
     for k in range(6):
         a0, q0, rk = rng.uniform(0, 2 * math.pi), rng.uniform(0, 1), rng.uniform(0.92, 1.05)
         arc_ = rng.uniform(2.2, 3.0)
         ice = k % 2 == 0
-        helix(a0, q0, lambda a, q, rk=rk, ice=ice, arc_=arc_: stroke(a, q, rk, arc_, 0.05, 0.01, fi if ice else fv, bi if ice else bv,
+        helix(a0, q0, lambda a, q, rk=rk, ice=ice, arc_=arc_: stroke(a, q, rk, arc_, 0.05 * u, 0.01 * u, fi if ice else fv, bi if ice else bv,
                                                                      head_val=0.4, widen=0.5))
     # 혼 (머리 · 꼬리)
     for k in range(12):
         a0, q0, rk = rng.uniform(0, 2 * math.pi), rng.uniform(0, 1), rng.uniform(0.75, 1.15)
-        hw, tail = rng.uniform(0.032, 0.046), rng.uniform(1.0, 1.6)
+        hw, tail = rng.uniform(0.032, 0.046) * u, rng.uniform(1.0, 1.6)
         ice = k % 2 == 1
         helix(a0, q0, lambda a, q, rk=rk, hw=hw, tail=tail, ice=ice: stroke(a, q, rk, tail, hw, hw * 0.22, fi if ice else fv, bi if ice else bv,
                                                                             hot=core, widen=0.35))
@@ -327,7 +329,7 @@ def vortex_frame(S, f, h=256, w=320, frames=VORTEX_FRAMES):
                 if q <= 0.02 or q >= 0.98:
                     continue
                 px, py, z = point(a, q, rk)
-                cv.stamp(flow, px, py, 0.009, 0.006, env(q) * (1 - t) ** 0.7)
+                cv.stamp(flow, px, py, 0.009 * u, 0.006 * u, env(q) * (1 - t) ** 0.7)
     # 둘레 불티 (회오리 밖으로 튐)
     sparks = np.zeros_like(x)
     for k in range(10):
@@ -335,12 +337,12 @@ def vortex_frame(S, f, h=256, w=320, frames=VORTEX_FRAMES):
         for m in range(copies):
             a = a0 + m * 2 * math.pi / 3 + lt * 2 * math.pi / 3
             q = (q0 + m * adv + lt * adv) % 1.0
-            px, py, z = point(a, q, 1.22 + 0.12 * math.sin(a0 * 3 + m))
+            px, py, z = point(a, q, 1.14 + 0.06 * math.sin(a0 * 3 + m))
             if z > -0.2 and 0.05 < q < 0.95:
-                cv.stamp(sparks, px, py, 0.014, 0.012, env(q))
+                cv.stamp(sparks, px, py, 0.014 * u, 0.012 * u, env(q))
     # 문 쪽 끝의 빛 (문 안 헬헤임의 빛 — 깔때기 입구를 채움 · 일렁임)
     nz = Noise3(S.seed + 81)
-    mouth_d = np.hypot((x - X0 - 0.03) / 0.1, y / (R(0) * 0.9))
+    mouth_d = np.hypot((x - X0 - 0.025) / 0.075, y / (R(0) * 0.9))
     mouth_n = nz.fbm(y * 5 + lt * 2 * math.pi, x * 5, 1.0, oct=2)
     mouth = np.exp(-mouth_d ** 2 * 1.6) * (0.75 + 0.35 * mouth_n)
     layers = [(S.main(0.26), lines_b * 0.6),
@@ -356,7 +358,7 @@ def vortex_frame(S, f, h=256, w=320, frames=VORTEX_FRAMES):
               (S.accent(0.97), sparks)]
     rgb, a = compose(layers, (h, w))
     rgb, a = bloom(rgb, a, (h, w), thresh=0.72, sigma=0.008, gain=0.45)
-    return rgb, a * (1 - sstep(0.77, 0.8, np.abs(y))) * (1 - sstep(0.97, 1.0, np.abs(x)))
+    return rgb, a * (1 - sstep(0.54, 0.57, np.abs(y))) * (1 - sstep(0.97, 1.0, np.abs(x)))
 
 
 def whirl_frame(S, f, n=256, frames=WHIRL_FRAMES):

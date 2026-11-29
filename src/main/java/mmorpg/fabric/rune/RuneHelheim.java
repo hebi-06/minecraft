@@ -46,15 +46,15 @@ import org.joml.Vector3f;
  *       bossUtilMult) · 묶음 (구속 XI — 다음 손까지) · 문 앞 (문지방 앞 1.7칸 — 옆으로는 조금씩 남김) 으로 끌려감 (끌 수 있는 몹만 — 보스 · 플레이어 · 허수아비는 끌지
  *       않음), 움켜쥔 손은 몸을 따라옴 · 다음 손이 솟으면 앞 손은 가라앉음. 붙잡힌 적에서 혼이 빠져나와 문으로 빨려 들어감, 빈 자리에도 손이 솟았다 가라앉음</li>
  *   <li>영혼의 폭풍 (마지막 손 무렵 — crush 앞 STORM_LEAD 틱부터 1초): 두 눈이 노려보고 문짝이 활짝 젖혀지며 문 안의 헬헤임이 번쩍 → 문 구멍 가운데에서 2D 가로
- *       회오리가 시전자 쪽 (오른쪽으로 26° 비스듬히 — 보스는 12°) 으로 뻗어 나옴 (입구가 좁고 바깥으로 넓어지는 깔때기 — 끝 반지름 문 × 0.42 · 길이 문 × 1.15, 붙잡힌
- *       적들을 지나 1인칭 눈 5칸 앞까지): 옆모습 깔때기 두 겹 (축 둘레로 카메라를 봄 — 축 끝에서 보면 옅어짐) · 소용돌이 고리가 2틱마다 문에서 나와 커지며 흘러옴
+ *       회오리가 시전자 쪽 (오른쪽으로 34° 비스듬히 — 보스는 12°) 으로 뻗어 나옴 (입구가 좁고 바깥으로 넓어지는 긴 깔때기 — 끝 반지름 문 × 0.34 · 길이 문 × 1.4,
+ *       붙잡힌 적들의 가슴께를 지남 · 1인칭 눈 4.5칸 앞까지): 옆모습 깔때기 두 겹 (축 둘레로 카메라를 봄 — 축 끝에서 보면 옅어짐) · 소용돌이 고리가 2틱마다 문에서 나와 커지며 흘러옴
  *       (1인칭에서 비스듬한 소용돌이 굴 — 옆에서 보면 옅어짐) ·
  *       혼불 (2D — 범위 × 3.2) 이 문에서 나와 나선을 그리며 바깥으로 · 비명 지르는 넋 다섯이 문에서 나와 회오리를 돌다 붙잡힌 적에게 덮쳐 번쩍 → crush 3틱 앞 회오리가
  *       조여 들고 crush 틱에 터짐 (붙잡힌 적들 자리에서 큰 소용돌이 고리가 확 퍼짐 · 혼불이 축에서 사방으로 · 넋이 찢겨 흩어짐 · 충격 고리 · 큰 번쩍) — 범위 안 모든 적
  *       위력 × crush (보스 ×) · 타격 반응 (회오리가 부는 쪽 — 시전자 쪽으로 밀쳐냄 · 띄움 0.35), 망자의 손이 가라앉음. 시전자 카메라에 가까우면 고리 · 넋 · 혼불이 작아짐.
  *       보스를 겨눴으면 회오리가 보스 몸을 감쌀 굵기로 몸 앞까지 뻗음</li>
- *   <li>끝: 폭풍이 터진 뒤 문짝이 쾅 닫히고 문이 땅으로 가라앉음 · 두 눈이 감김. 6돌 영혼의 대폭풍 (finale — 피해 없음): 회오리 굵기 1.2배 · 길이 1.1배 · 혼불 1.8배 ·
- *       넋 여덟 · 곁 회오리 둘 (가운데 회오리에서 양옆으로 30° 벌어져 뻗음) 이 터지기 직전 가운데 회오리로 휘어 듦 · 하늘빛이 차가운 남빛 (rpg:ult_helstorm)</li>
+ *   <li>끝: 폭풍이 터진 뒤 문짝이 쾅 닫히고 문이 땅으로 가라앉음 · 두 눈이 감김. 6돌 영혼의 대폭풍 (finale — 피해 없음): 회오리 굵기 1.15배 · 길이 1.1배 · 혼불 1.8배 ·
+ *       넋 여덟 · 곁 회오리 둘 (문 정면 · 왼쪽 34° — 셋이 문에서 부채꼴로 뻗음) 이 터지기 직전 가운데 회오리로 휘어 듦 · 하늘빛이 차가운 남빛 (rpg:ult_helstorm)</li>
  * </ol>
  * 화면 색 연출 (하늘빛 · 번쩍임) 은 3돌부터 (헬헤임의 짙은 보랏빛 밤 rpg:ult_helheim · 얼음빛 번쩍임 — rules_more ULT_RUNES_MORE). 화면 흔들림 없음 (사용자 "멀미나").
  * 쓰러지거나 차원을 옮기면 남은 것은 멈춤 (물체 · 그림은 정해진 틱 뒤 사라짐).
@@ -761,14 +761,14 @@ final class RuneHelheim {
     // ------------------------------------------------------------ 영혼의 폭풍 (2026-11-29 판 4 — 2D 가로 회오리)
 
     /**
-     * 가로 회오리 옆모습 그림 (tools/jobvfx/helheim.py vortex_frame — 320 × 256) 의 모양 (그림 단위 — 너비의 반 = 1): 그림 높이 · 깔때기 입구가 그림 가운데에서 문 쪽으로
-     * 떨어진 몫 · 깔때기 길이 · 반지름 (입구 VX_R0 + VX_R1 × 몫^VX_POW — 끝 0.74)
+     * 가로 회오리 옆모습 그림 (tools/jobvfx/helheim.py vortex_frame — 448 × 256) 의 모양 (그림 단위 — 너비의 반 = 1): 그림 높이 · 깔때기 입구가 그림 가운데에서 문 쪽으로
+     * 떨어진 몫 · 깔때기 길이 · 반지름 (입구 VX_R0 + VX_R1 × 몫^VX_POW — 끝 0.52)
      */
-    static final double VX_H = 1.6;
-    static final double VX_MOUTH = 0.95;
-    static final double VX_LEN = 1.88;
-    static final double VX_R0 = 0.3;
-    static final double VX_R1 = 0.44;
+    static final double VX_H = 1.143;
+    static final double VX_MOUTH = 0.96;
+    static final double VX_LEN = 1.9;
+    static final double VX_R0 = 0.21;
+    static final double VX_R1 = 0.31;
     static final double VX_POW = 0.9;
     /** 소용돌이 고리 (whirl_frame): 문에서 몇 틱마다 하나 · 끝까지 흘러가는 틱 · 팔이 닿는 그림 반지름 몫 · 카메라에서 이 거리 몫보다 크게 그리지 않음 (1인칭 화면을 덮지 않게) */
     static final int RING_EVERY = 2;
@@ -777,13 +777,13 @@ final class RuneHelheim {
     static final double NEAR_R = 0.42;
     /**
      * 회오리 축이 문 정면 (시전자 쪽) 에서 시전자 오른쪽으로 벌어진 각 (도): 판 4 첫 영상 (CI 46218071260) — 축이 시전자를 똑바로 보면 1인칭에서 고리가 겹쳐 납작한 소용돌이
-     * 원반으로만 보이고 (가로 모양이 안 보임) 옆 영상 카메라 (시전자 왼쪽 뒤) 에서는 고리가 비스듬히 겹쳐 덩어리로 보였음 → 비스듬히 뻗어 1인칭에서는 깔때기가 옆으로 보이고 영상
-     * 카메라에서는 거의 옆모습. 보스는 몸을 지나게 작게
+     * 원반으로만 보이고 (가로 모양이 안 보임) 옆 영상 카메라 (시전자 왼쪽 뒤) 에서는 고리가 비스듬히 겹쳐 덩어리로 보였음 → 26° (CI 46219331997): 영상 카메라에서는 옆모습이
+     * 되었으나 1인칭에서는 깔때기가 짧게 겹쳐 세운 소용돌이처럼 보였음 → 34° · 긴 깔때기 (1인칭에서 문에서 화면 오른쪽으로 길게 뻗음 · 시전자 눈에서 축까지 5칸 넘게).
+     * 보스는 몸을 지나게 작게
      */
-    static final double YAW = 26;
+    static final double YAW = 34;
     static final double YAW_BOSS = 12;
-    /** 6돌 곁 회오리: 가운데 축에서 벌어진 각 (도) · 길이 · 굵기 몫 */
-    static final double BRANCH_DEG = 30;
+    /** 6돌 곁 회오리 둘 (문 정면 · 가운데 회오리와 거울인 왼쪽 — 셋이 문에서 부채꼴): 길이 · 굵기 몫 */
     static final double BRANCH_LEN = 0.72;
     static final double BRANCH_K = 0.6;
 
@@ -961,21 +961,21 @@ final class RuneHelheim {
     }
 
     /**
-     * 영혼의 폭풍 (stormAt 부터 — crush 앞 STORM_LEAD 틱): 문 안의 헬헤임이 번쩍이고 문 구멍 가운데에서 2D 가로 회오리가 시전자 쪽 (오른쪽으로 YAW 도 비스듬히) 으로 뻗어
-     * 나옴 (사용자 "문에서 부터 나오는 회오리로 하고 싶음 세로로 서있는게 아니라 가로로"): 입구 반지름 = 끝의 0.4 · 끝 반지름 = 문 × 0.42 (6돌 × 1.2) · 길이 = 문 × 1.15
-     * (6돌 × 1.1 — 붙잡힌 적들 앞까지 · 1인칭 눈에서 5칸 앞까지). 옆모습 깔때기 두 겹 (el_hel_vortex — 축 둘레로 카메라를 봄, 축 끝에서 보면 옅어짐) · 소용돌이 고리
+     * 영혼의 폭풍 (stormAt 부터 — crush 앞 STORM_LEAD 틱): 문 안의 헬헤임이 번쩍이고 문 구멍 (가운데보다 조금 아래) 에서 2D 가로 회오리가 시전자 쪽 (오른쪽으로 YAW 도
+     * 비스듬히) 으로 뻗어 나옴 (사용자 "문에서 부터 나오는 회오리로 하고 싶음 세로로 서있는게 아니라 가로로"): 입구 반지름 = 끝의 0.4 · 끝 반지름 = 문 × 0.34 (6돌 × 1.15) ·
+     * 길이 = 문 × 1.4 (6돌 × 1.1 — 붙잡힌 적들 앞까지 · 1인칭 눈에서 4.5칸 앞까지). 옆모습 깔때기 두 겹 (el_hel_vortex — 축 둘레로 카메라를 봄, 축 끝에서 보면 옅어짐) · 소용돌이 고리
      * (el_hel_whirl — 문에서 RING_EVERY 틱마다 나와 RING_T 틱에 끝까지 흘러가며 커짐, 옆에서 보면 옅어짐) · 혼불 (범위 × 3.2, 6돌 × 1.8 — 문에서 나와 나선을 그리며
-     * 바깥으로) · 비명 지르는 넋 (다섯, 6돌 여덟 — 문에서 나와 회오리 둘레를 돌다 붙잡힌 적에게 세 번 덮침) · 땅 먼지. 6돌 영혼의 대폭풍: 곁 회오리 둘 (가운데에서 30°
-     * 벌어짐 — 터지기 직전 가운데로) · 하늘빛이 차가운 남빛. 보스를 겨눴으면 몸 너비를 감쌀 굵기로 몸 앞까지 뻗음. 반환 = 조이고 터질 때 쓸 폭풍
+     * 바깥으로) · 비명 지르는 넋 (다섯, 6돌 여덟 — 문에서 나와 회오리 둘레를 돌다 붙잡힌 적에게 세 번 덮침) · 땅 먼지. 6돌 영혼의 대폭풍: 곁 회오리 둘 (문 정면 · 왼쪽
+     * YAW 도 — 셋이 부채꼴, 터지기 직전 가운데로) · 하늘빛이 차가운 남빛. 보스를 겨눴으면 몸 너비를 감쌀 굵기로 몸 앞까지 뻗음. 반환 = 조이고 터질 때 쓸 폭풍
      */
     static Storm storm(ServerPlayer sp, ServerLevel level, Vfx.Fx fx, Gate gate, Vec3 sill, Vec3 f, Vec3 right, Vec3 c, double R, boolean fin, String life,
             double skyK, Cast cast, int lead, LivingEntity big) {
         int a0 = fx.age();
-        Vec3 mid = gatePoint(gate.g, gate.q, gate.s, PORTAL_MID);
         Vec3 cam = mmorpg.fabric.vfx.PBridge.eyeOf(sp);
         boolean onBoss = big != null && !big.isRemoved() && big.isAlive();
-        double yaw = Math.toRadians(onBoss ? YAW_BOSS : YAW);
-        Vec3 a = V.unit(V.add(V.scale(f, -Math.cos(yaw)), right, Math.sin(yaw)));
+        // 입구: 문 구멍 가운데보다 조금 아래 (문 키 × 0.3 — 붙잡힌 적의 가슴께가 깔때기 안에) · 보스는 문 구멍 가운데
+        Vec3 mid = V.up(gatePoint(gate.g, gate.q, gate.s, PORTAL_MID), onBoss ? 0 : -gate.H * 0.075);
+        Vec3 a = yawed(f, right, onBoss ? YAW_BOSS : YAW);
         // 붙잡힌 적들 가운데 (터지는 자리) · 가장 앞 (시전자 쪽) 적까지
         List<LivingEntity> ts = targets(sp, cast, c, R);
         Vec3 hit = V.up(sill, 1.0);
@@ -989,8 +989,8 @@ final class RuneHelheim {
             hit = V.scale(sum, 1.0 / ts.size());
         }
         // 길이 · 굵기: 문 크기 · 붙잡힌 적 · 보스 · 1인칭 눈 (끝이 눈에서 5칸 앞까지)
-        double len = Math.max(gate.H * 1.15 * (fin ? 1.1 : 1.0), front + 1.2);
-        double k = gate.H * 0.42 * (fin ? 1.2 : 1.0) / (VX_R0 + VX_R1);
+        double len = Math.max(gate.H * 1.4 * (fin ? 1.1 : 1.0), front + 1.2);
+        double k = gate.H * 0.34 * (fin ? 1.15 : 1.0) / (VX_R0 + VX_R1);
         if (onBoss) {
             // 보스: 몸을 지나 몸 앞까지 (굵기는 몸 너비만 — 판 4 첫 영상 CI 46218071260: 키까지 감싸게 하니 끝이 10칸 넘게 커져 화면을 덮었음)
             double db = Math.max(0.5, V.dot(V.sub(big.position(), mid), a));
@@ -999,11 +999,11 @@ final class RuneHelheim {
             k = Math.max(k, need / (VX_R0 + VX_R1 * Math.pow(Math.min(1, db / len), VX_POW)));
             hit = V.add(V.up(big.position(), big.getBbHeight() * 0.5), V.scale(f, -1), big.getBbWidth() * 0.5);
         }
-        // 1인칭 눈에서 끝까지 5칸 넘게 (영상 카메라 · 3인칭은 멀어 그대로)
+        // 1인칭 눈에서 끝까지 4.5칸 넘게 (축이 비스듬해 보통은 그대로 — 영상 카메라 · 3인칭은 멀어 그대로)
         Vec3 toCam = V.sub(cam, mid);
         double along = V.dot(toCam, a);
         double perp = V.len(V.sub(toCam, V.scale(a, along)));
-        if (along > 0 && perp < 5) len = Math.min(len, Math.max(2.2, along - Math.sqrt(25 - perp * perp)));
+        if (along > 0 && perp < 4.5) len = Math.min(len, Math.max(2.2, along - Math.sqrt(4.5 * 4.5 - perp * perp)));
         Funnel main = new Funnel(mid, a, len, k);
         final double L = len;
         Storm st = new Storm(fx, sp, main);
@@ -1020,9 +1020,9 @@ final class RuneHelheim {
         List<Funnel> all = new ArrayList<>();
         all.add(main);
         if (fin) {
-            for (int side = -1; side <= 1; side += 2) {
-                Vec3 ab = V.turnY(a, side * BRANCH_DEG);
-                Funnel br = new Funnel(V.add(mid, main.u, side * main.rad(0) * 0.3), ab, L * BRANCH_LEN, k * BRANCH_K);
+            // 곁 회오리 둘: 문 정면 (시전자 쪽) 과 그 왼쪽 (가운데 회오리와 거울) — 셋이 문에서 부채꼴로 뻗음
+            for (double yb : new double[] {0, -(onBoss ? YAW_BOSS : YAW)}) {
+                Funnel br = new Funnel(mid, yawed(f, right, yb), L * BRANCH_LEN, k * BRANCH_K);
                 st.branches.add(br);
                 all.add(br);
             }
@@ -1162,6 +1162,12 @@ final class RuneHelheim {
             });
         }
         return st;
+    }
+
+    /** 문 정면 (시전자 쪽 −f) 에서 시전자 오른쪽으로 deg 도 돌린 수평 방향 */
+    static Vec3 yawed(Vec3 f, Vec3 right, double deg) {
+        double y = Math.toRadians(deg);
+        return V.unit(V.add(V.scale(f, -Math.cos(y)), right, Math.sin(y)));
     }
 
     /** 소용돌이 고리 하나: 문 앞 s0 에서 생겨 RING_T 틱에 끝 (길이 × 0.97) 까지 흘러가며 커짐 · 끝 4틱에 옅어짐 (돌림 · 칸 차례는 저마다 다르게) */

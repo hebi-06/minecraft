@@ -16642,10 +16642,10 @@
   "el_hel_vortex": {
    "chars": "󱿰󱿱󱿲󱿳󱿴󱿵󱿶󱿷",
    "frames": 8,
-   "aspect": 1.25,
+   "aspect": 1.7532,
    "colored": true,
    "crop": [
-    -0.039062,
+    -0.054688,
     -0.0
    ]
   },
