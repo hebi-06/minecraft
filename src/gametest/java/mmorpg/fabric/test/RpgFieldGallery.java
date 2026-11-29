@@ -295,7 +295,8 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 if (b2) for (Shot s : SHOTS_B) shot(ctx, server, world, s, sampler);
                 if (c3) for (Shot s : SHOTS_C) shot(ctx, server, world, s, sampler);
                 if (r4) for (Shot s : SHOTS_R) shot(ctx, server, world, s, sampler);
-                if (d5) for (Shot s : domainShots()) shot(ctx, server, world, s, sampler);
+                // 보스 영역: 원 뒤 높은 조형물 (우로보로스 고리) 이 있는 먼 청크까지 (2026-11-29 CI 46224880507 · 46226576258 — 45초 안에 다 그려지지 않아 고리가 빠짐)
+                if (d5) for (Shot s : domainShots()) shot(ctx, server, world, s, sampler, CHUNK_WAIT * 2);
                 if (i6) for (Shot s : poiShots()) shot(ctx, server, world, s, sampler);
                 if (o7) for (Shot s : overviewShots()) shot(ctx, server, world, s, sampler);
             } finally {
@@ -441,6 +442,11 @@ public final class RpgFieldGallery implements FabricClientGameTest {
     }
 
     private static void shot(ClientGameTestContext ctx, TestServerContext server, TestSingleplayerContext world, Shot s, Sampler sampler) {
+        shot(ctx, server, world, s, sampler, CHUNK_WAIT);
+    }
+
+    /** wait = 청크가 다 그려지길 기다리는 최대 틱 */
+    private static void shot(ClientGameTestContext ctx, TestServerContext server, TestSingleplayerContext world, Shot s, Sampler sampler, int wait) {
         double dx = s.tx() - s.px();
         double dz = s.tz() - s.pz();
         double dy = s.ty() - (s.py() + 1.62);
@@ -455,7 +461,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         ctx.waitTicks(60);
         boolean all = true;
         try {
-            world.getConnection().waitForChunksRender(true, CHUNK_WAIT);
+            world.getConnection().waitForChunksRender(true, wait);
         } catch (AssertionError e) {
             all = false;
         }
