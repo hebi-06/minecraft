@@ -1,6 +1,7 @@
 """2026-11-28 한정 룬 헬헤임의 문 (사용자 "한정룬으로 헬의 힘을 쓰는 룬을 만들거임 … 이거는 잘 만들어야 함" → 고른 것: 컨셉 "헬헤임의 문" ·
 헬 모습 "헬의 일부만 (하늘의 두 눈 — 보스 모델과 따로)" · 세기 "신급") 의 3D 물체 — tools/vfx_hd.py 의 HD 칠 (모델 좌표 셰이더) 그대로.
-2026-11-29 도감 메모 "파도랑 창 없애고 망자들이 밖으로 엄청 많이 나가면서 폭딜을 넣는거로 하자" → 망자의 창 (hel_spear) 을 지우고 망자 (hel_dead) 를 더함.
+2026-11-29 도감 메모 "파도랑 창 없애고 망자들이 밖으로 엄청 많이 나가면서 폭딜을 넣는거로 하자" → 망자의 창 (hel_spear) 을 지우고 망자 (hel_dead) 를 더함 →
+같은 날 판 3 (사용자 "영혼의 폭풍 … 옛날 사신 1차 궁 같은 느낌" · "3d로 하지 말고 2d 느낌으로") 망자 (hel_dead) 도 지움 — 영혼의 폭풍은 2D (tools/jobvfx/helheim.py).
 
 색 (세계관 헬 — 몸의 오른쪽은 죽음 (검은 천 · 얼음빛 눈), 왼쪽은 삶 (보랏빛 천 · 보랏빛 눈), 금빛 장식): 뼈 (상아 · 보랏빛 그늘) · 검은 쇠 · 금 · 얼음빛 (죽은 쪽) ·
 보랏빛 (산 쪽). 앞 (마주 보는 사람 쪽) = 모델 +Z, 보는 사람의 왼쪽 (−X) = 헬의 오른쪽 = 죽은 쪽 (얼음빛), 오른쪽 (+X) = 산 쪽 (보랏빛).
@@ -13,10 +14,8 @@
 - hel_portal: 문 안 헬헤임 (아치 꼴 판 · 앞뒤 같은 그림): 검보랏빛 안개 소용돌이 · 아래 굘 강의 얼음빛 물결 · 먼 금빛 걀라르 다리 · 얼음빛 혼.
 - dead_hand · dead_hand_grip: 망자의 손 (땅에서 솟음 — +Y 손끝 · 손바닥 +Z): 넋빛 살 (옅은 얼음빛 — 판 2, 잿빛 몹 옆에서도 보이게) · 빛나는 보랏빛 손톱 ·
   보랏빛 핏줄 · 헬의 검은 천 (얼음빛 단) · 금 팔찌. grip = 움켜쥔 손. 쥔 곳 = 팔 밑동 (8, −14, 8) · 손끝까지 약 38.
-- hel_dead: 망자 (쇄도 — 문 안에서 떼로 쏟아져 나옴): 검은 천 두건 · 비명 지르는 넋빛 해골 (얼음빛 눈) · 앞으로 뻗은 넋빛 팔 (보랏빛 손톱) · 넋 꼬리.
-  앞 = +Z · 쥔 곳 = 몸 가운데 (8, 4, 8) · 꼬리 끝 y −14.6 ~ 두건 끝 y 18.4.
 
-  cd tools && python3 vfx_blocky.py --preview /tmp/hel hel_gate hel_door_l hel_portal dead_hand dead_hand_grip hel_dead
+  cd tools && python3 vfx_blocky.py --preview /tmp/hel hel_gate hel_door_l hel_portal dead_hand dead_hand_grip
 """
 import math
 
@@ -32,7 +31,6 @@ HEL_IRON = ramp("#060509", "#100D16", "#1B1624", "#2A2338", "#3E3452", "#58496E"
 ASH = ramp("#16121E", "#2C2734", "#4A4452", "#6C6676", "#918B9A", "#B6B0BE", "#D8D3DE", "#F3F0F6")  # 망자의 살 (잿빛 · 보랏빛 그늘 — 쇠처럼 보이지 않게)
 GHOST = ramp("#141634", "#232A5C", "#38508E", "#5A80BE", "#86AEDE", "#B4D4F4", "#DCEEFF", "#F6FBFF")  # 망자의 넋빛 살 (판 2 — 옅은 얼음빛 · 그늘은 남보랏빛)
 SHROUD = ramp("#050409", "#0D0A14", "#181220", "#251C30", "#352A44", "#4A3C5C")  # 헬의 검은 천
-SPECTRE = ramp("#100C24", "#1C1A44", "#2A2E66", "#3C4A8E", "#5468B6", "#7590D8", "#A4BCF0")  # 망자의 옷 (넋빛 남색 — 2026-11-29 판 2: 검은 천은 떼로 모이면 검은 덩이로 보였음)
 NAIL = ramp("#040306", "#0C0A10", "#18141E", "#2A2432", "#40384A")
 GLACIER = ramp("#24406A", "#3C66A0", "#6A9ACC", "#A4CCEE", "#D6ECFF", "#F4FBFF", "#FFFFFF")  # 얼음 결정 (짙은 남빛 그늘 → 흰빛)
 
@@ -454,68 +452,11 @@ def dead_hand(grip=False):
     return m
 
 
-# ------------------------------------------------------------------ 망자 (쇄도)
-
-def hel_dead():
-    """2026-11-29 망자 (사용자 도감 메모 "파도랑 창 없애고 망자들이 밖으로 엄청 많이 나가면서 폭딜을 넣는거로 하자" — 문에서 쏟아져 나오는 망자 떼의 하나):
-    헬의 검은 천 두건 · 비명을 지르는 넋빛 해골 (얼음빛으로 빛나는 눈 · 벌린 턱) · 검은 천 옷 (가슴에 보랏빛 룬 · 얼음빛 단) · 앞으로 뻗은 넋빛 팔 (보랏빛 손톱 ·
-    한 손목에 끊긴 검은 쇠 고랑) · 다리 대신 뒤로 흐르는 넋 꼬리 (검은 천 → 끝은 옅은 넋빛). 앞 = +Z (날아가는 쪽) · 쥔 곳 = 몸 가운데 (8, 4, 8) ·
-    꼬리 끝 y −14.6 ~ 두건 끝 y 18.4 (약 33)"""
-    m = HModel("hel_dead", "망자 (2026-11-29 HD 판 2 — 헬의 검은 천 두건 · 넋빛 남색 옷 · 비명 지르는 넋빛 해골 · 얼음빛 눈 · 뻗은 넋빛 팔 · 보랏빛 손톱 · 끊긴 고랑 · 넋 꼬리)", d=4.0)
-    hood = wrap(SHROUD, period=1.6, slope=0.9)
-    cloth = wrap(SPECTRE, period=1.6, slope=0.9)  # 판 2 (CI 46205548882): 옷 · 소매 · 꼬리 윗단은 넋빛 남색 (두건만 검게 — 얼굴이 돋보이게)
-    face = skin(GHOST, 0.66)
-    arm = skin(GHOST, 0.56, veins=(HEL_VIOLET, 0.7))
-    claw = skin(GHOST, 0.62)
-    nail = gem(HEL_VIOLET, 0.62)
-    hole = metal(NAIL, base=0.15, top=0.05, bw=0.1)
-    eye = gem(HEL_ICE, 0.75)
-    hem = metal(HEL_ICE, base=0.7, top=0.2, bw=0.12)
-    # 두건 · 두건 끝 (뒤 위로)
-    m.hbox(hood, (4.4, 9.0, 5.6), (11.6, 17.0, 11.4), name="hood")
-    m.hbox(hood, (6.2, 16.6, 4.8), (9.8, 18.4, 8.4), name="hood")
-    # 해골 얼굴 (두건 앞으로 나옴) · 눈구멍 · 얼음빛 눈 · 벌린 입 · 떨어진 턱
-    m.hbox(face, (5.4, 10.4, 7.6), (10.6, 15.6, 11.9), name="skull")
-    m.hbox(hole, (5.9, 12.3, 11.85), (7.6, 13.9, 12.0), name="socket")
-    m.hbox(hole, (8.4, 12.3, 11.85), (10.1, 13.9, 12.0), name="socket")
-    m.hbox(eye, (6.25, 12.65, 11.95), (7.25, 13.55, 12.2), name="eye")
-    m.hbox(eye, (8.75, 12.65, 11.95), (9.75, 13.55, 12.2), name="eye")
-    m.hbox(hole, (6.8, 10.6, 11.85), (9.2, 11.9, 12.0), name="mouth")
-    m.hbox(face, (6.0, 8.4, 8.4), (10.0, 9.8, 11.7), name="jaw")
-    m.hbox(hole, (6.6, 9.8, 9.0), (9.4, 10.4, 11.6), name="mouth")
-    # 몸 (검은 천 옷) · 가슴의 보랏빛 룬 · 얼음빛 단
-    m.hbox(cloth, (4.6, -1.0, 6.0), (11.4, 9.2, 10.6), name="robe")
-    m.hbox(energy(HEL_VIOLET, axis="x", c=8.0, half=1.0, ylo=3.6, yhi=7.4, fade=0.12), (6.9, 3.6, 10.55), (9.1, 7.4, 10.8), name="rune")
-    m.hbox(hem, (4.5, -1.6, 5.9), (11.5, -0.7, 10.7), name="hem")
-    # 넋 꼬리 (다리 대신 — 아래로 가늘어지며 뒤로 흐름, 끝은 옅은 넋빛)
-    tail = ((5.2, -5.0, 5.6, 10.8, -1.0, 10.0, cloth), (5.8, -8.6, 5.0, 10.2, -5.0, 9.2, cloth),
-            (6.4, -11.8, 4.4, 9.6, -8.6, 8.2, wrap(GHOST, period=1.6, slope=0.9)), (7.0, -14.6, 3.8, 9.0, -11.8, 7.0, wrap(GHOST, period=1.4, slope=0.9)))
-    for (x0, y0, z0, x1, y1, z1, sh) in tail:
-        m.hbox(sh, (x0, y0, z0), (x1, y1, z1), name="tail")
-    # 옷자락 · 넋 가닥 (아래 뒤로 — 끝에서 몸 쪽으로 그림: seg_plane 각 ±45° 안)
-    for sgn in (-1, 1):
-        seg_plane(m, cloth, "yz", (8.0 + sgn * 3.0, -6.54, 3.2), 30.0, 6.4, 1.3, 0.9, "tatter")
-        seg_plane(m, wrap(GHOST, period=1.4, slope=0.9), "yz", (8.0 + sgn * 2.0, -9.56, 2.95), 22.0, 6.0, 1.1, 0.8, "wisp")
-    # 앞으로 뻗은 팔 (어깨 → 팔꿈치 → 손목: 소매는 검은 천 · 아래팔은 넋빛 살) · 손가락 셋 · 보랏빛 손톱
-    for side, (a0, a1) in ((-1, (72.0, 86.0)), (1, (80.0, 94.0))):
-        x = 8.0 + side * 3.9
-        elbow = seg_plane(m, cloth, "yz", (x, 8.0, 8.4), a0, 5.0, 2.5, 2.5, "sleeve")
-        wrist = seg_plane(m, arm, "yz", elbow, a1, 4.6, 1.9, 1.9, "arm")
-        if side < 0:
-            seg_plane(m, metal(HEL_IRON, base=0.5, top=0.2, bw=0.15), "yz", (x, elbow[1] + (wrist[1] - elbow[1]) * 0.55, elbow[2] + (wrist[2] - elbow[2]) * 0.55),
-                      a1, 1.3, 2.4, 2.4, "shackle")
-        for j, dx in enumerate((-0.65, 0.0, 0.65)):
-            tip = seg_plane(m, claw, "yz", (x + dx, wrist[1], wrist[2]), a1 + 22 + j * 6, 2.0, 0.62, 0.62, "finger")
-            seg_plane(m, nail, "yz", tip, a1 + 48 + j * 6, 0.9, 0.58, 0.6, "nail")
-    return m
-
-
 BUILD = {"hel_gate": hel_gate, "hel_door_l": lambda: hel_door(-1), "hel_door_r": lambda: hel_door(1), "hel_portal": hel_portal,
-         "dead_hand": lambda: dead_hand(False), "dead_hand_grip": lambda: dead_hand(True), "hel_dead": hel_dead}
+         "dead_hand": lambda: dead_hand(False), "dead_hand_grip": lambda: dead_hand(True)}
 VIEWS_OF = {"hel_gate": [(0.0001, 0.12, 1.0), (0.75, 0.3, 1.0)], "hel_door_l": [(0.0001, 0.12, 1.0), (0.8, 0.3, 0.6)],
             "hel_door_r": [(0.0001, 0.12, 1.0), (-0.8, 0.3, 0.6)], "hel_portal": [(0.0001, 0.1, 1.0)],
-            "dead_hand": [(0.0001, 0.15, 1.0), (1.0, 0.2, 0.0001), (0.6, 0.35, 0.8)], "dead_hand_grip": [(0.0001, 0.15, 1.0), (1.0, 0.2, 0.0001), (0.6, 0.35, 0.8)],
-            "hel_dead": [(0.0001, 0.12, 1.0), (1.0, 0.15, 0.0001), (0.7, 0.3, 0.7)]}
+            "dead_hand": [(0.0001, 0.15, 1.0), (1.0, 0.2, 0.0001), (0.6, 0.35, 0.8)], "dead_hand_grip": [(0.0001, 0.15, 1.0), (1.0, 0.2, 0.0001), (0.6, 0.35, 0.8)]}
 
 hd.BUILD.update(BUILD)
 hd.VIEWS_OF.update(VIEWS_OF)

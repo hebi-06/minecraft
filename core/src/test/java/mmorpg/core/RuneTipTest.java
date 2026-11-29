@@ -170,14 +170,14 @@ public final class RuneTipTest {
                 && gl6.contains("반지름 8칸 얼음 필드") && gl6.contains("같은 적 3번 → 3초"),
                 "glacier 6: " + gl6);
 
-        // 2026-11-28 헬헤임의 문 (한정 · 신급): 망자의 손 2.5 × 8 + 망자의 쇄도 14 (P 42 → 105 × 8번 + 588 — 2026-11-29 굘 강의 물결에서 바뀜), 유틸 끌어감 · 붙잡음 −20% ·
+        // 2026-11-28 헬헤임의 문 (한정 · 신급): 망자의 손 2.5 × 8 + 영혼의 폭풍 14 (P 42 → 105 × 8번 + 588 — 2026-11-29 굘 강의 물결 → 망자의 쇄도 → 영혼의 폭풍), 유틸 끌어감 · 붙잡음 −20% ·
         // 시간 +30% · 무속성,
         // 흐름 줄 셋 · 보스 줄 (끌려가지 않는 대신 +25%), 3 · 6돌 (범위 · 횟수 · 위력)
         List<String> hl = plain(RuneTip.lines(rune("helheim", "transcend"), 0, new RuneTip.Viewer(stats(31, 31, 31, 32), 1, 131)));
         String hlj = String.join("\n", hl);
         double hS = Runes.damageScale(rune("helheim", "transcend"));
         check(near(hS, 0.8 * 1.3 * 1.125) && hl.get(0).equals("재사용 36초 · 한정") && hl.contains("⚔ 총 피해 " + RuneTip.fmt(42 * 34 * hS))
-                && hlj.contains("망자의 손 " + RuneTip.fmt(105 * hS) + " × 8번") && hlj.contains("망자의 쇄도 " + RuneTip.fmt(588 * hS))
+                && hlj.contains("망자의 손 " + RuneTip.fmt(105 * hS) + " × 8번") && hlj.contains("영혼의 폭풍 " + RuneTip.fmt(588 * hS))
                 && hlj.contains("유틸 −20%") && hlj.contains("조준한 곳 반지름 7칸 · 그 뒤에 헬헤임의 문이 솟아 열림") && hlj.contains("0.5초마다 망자의 손이 적을 붙잡아 문 앞으로 끌어감")
                 && hlj.contains("보스: 끌려가지 않는 대신 피해 +25%"), "helheim: " + hl);
         check(hlj.contains("☆3돌 총 피해 " + RuneTip.fmt(42 * 1.3 * 42 * hS)) && hlj.contains("망자의 손 8 → 10번") && hlj.contains("☆6돌 총 피해 " + RuneTip.fmt(42 * 1.6 * 53 * hS))

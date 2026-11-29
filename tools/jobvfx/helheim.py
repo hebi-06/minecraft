@@ -9,6 +9,10 @@
 - sigil (2 × 2 · 512 · 2): 헬헤임의 땅 마법진 (위에서 봄) — 검보랏빛 심연 · 굘 강의 소용돌이 · 겉 두 고리 · 룬 띠 · 안 고리의 뼈 이빨 · 반은 얼음빛 (죽은 쪽) ·
   반은 보랏빛 (산 쪽) · 금빛 점. 1 = 빛이 오른 모습 (맥동). 판 2 (CI 46161330037): 가운데 아치 · 눈 · 금 가름선을 뺌 (1인칭에서 알 · 흰 기둥처럼 보였음)
 - soul (128 · 6 되풀이): 망자의 혼 — 얼음빛 혼불 (soul.py 의 혼불을 이 묶음 빛으로)
+- 2026-11-29 판 3 영혼의 폭풍 (사용자 "영혼의 폭풍이 불어서 쟤네를 공격하는 거임 · 옛날 사신 1차 궁 같은 느낌" · "3d로 하지 말고 2d 느낌으로" — 3D 망자 떼 대신):
+  storm (256 × 512 · 8 되풀이 — 세움, 아래 끝 = 땅): 얼음빛 · 보랏빛 혼 띠 여섯이 감아 오르는 회오리 (혼불 머리가 띠를 타고 오름 · 띠 사이는 비어 안이 보임) ·
+  gust (256 · 8 되풀이 — 땅에 누움): 밑동의 바람 팔 여섯 · wail (128 × 160 · 8): 비명 지르는 넋 (둥근 머리 · 일렁이는 꼬리 — 얼음빛 몸 · 보랏빛 꼬리 끝 · 퀭한 눈 · 보랏빛 눈동자 ·
+  0 ~ 2 모임 → 3 · 4 비명 → 5 ~ 7 찢겨 흩어짐)
 
   cd tools && python3 -m jobvfx.helheim --preview 폴더 [--only eyed,eyel,sigil,soul]
 """
@@ -17,7 +21,8 @@ import sys
 
 import numpy as np
 
-from .base import H, WHITE, bloom, compose, preview, ramp, sstep, tiled, to_img
+from .base import H, Noise3, WHITE, bloom, compose, grid, preview, ramp, sstep, tiled, to_img
+from .beast import disk, gridhw
 
 EYE_FRAMES = 6
 SIGIL_FRAMES = 2
@@ -189,6 +194,223 @@ def sigil_frame(S, f, n=512):
     return rgb, a * (r < 0.975)
 
 
+# ------------------------------------------------------------------ 영혼의 폭풍 (2026-11-29 판 3 — 도감 메모 뒤 사용자 "영혼의 폭풍이 불어서 쟤네를 공격하는 거임 ·
+# 옛날 사신 1차 궁 같은 느낌" · "3d로 하지 말고 2d 느낌으로": 3D 망자 떼 대신 칠한 2D 혼의 회오리)
+
+STORM_FRAMES = 8
+GUST_FRAMES = 8
+WAIL_FRAMES = 8
+
+
+def wrap(a):
+    """각 (라디안) 을 −π ~ π 로"""
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+class Canvas:
+    """gridhw (높이 h · 너비 w) 좌표의 그림 판에 둥근 점을 찍는 도구 (점 둘레 상자만 셈 — 혼 수백 개를 찍어도 빠름)"""
+
+    def __init__(self, h, w):
+        self.h, self.w = h, w
+        self.s = max(h, w) / 2.0
+        self.aa = 2.0 / max(h, w)
+
+    def stamp(self, mask, cx, cy, rx, ry, val=1.0):
+        """mask 에 (cx, cy) 둘레 반지름 rx · ry 의 부드러운 원을 val 까지 (큰 쪽)"""
+        h, w, s = self.h, self.w, self.s
+        c0 = int(math.floor((cx - rx * 1.6) * s + w / 2 - 0.5))
+        c1 = int(math.ceil((cx + rx * 1.6) * s + w / 2 - 0.5)) + 1
+        r0 = int(math.floor(h / 2 - 0.5 - (cy + ry * 1.6) * s))
+        r1 = int(math.ceil(h / 2 - 0.5 - (cy - ry * 1.6) * s)) + 1
+        c0, c1, r0, r1 = max(0, c0), min(w, c1), max(0, r0), min(h, r1)
+        if c0 >= c1 or r0 >= r1:
+            return
+        xs = ((np.arange(c0, c1) + 0.5) - w / 2) / s
+        ys = -((np.arange(r0, r1) + 0.5) - h / 2) / s
+        X, Y = np.meshgrid(xs, ys)
+        d = np.hypot((X - cx) / rx, (Y - cy) / ry)
+        k = min(rx, ry)
+        m = (1 - sstep(1 - self.aa / k, 1 + self.aa / k, d)) * val
+        np.maximum(mask[r0:r1, c0:c1], m, out=mask[r0:r1, c0:c1])
+
+
+def storm_frame(S, f, h=512, w=256, frames=STORM_FRAMES):
+    """
+    영혼의 폭풍 (세움 · 1 : 2 · 8칸 되풀이 — 아래 끝 = 땅, 가운데 = 그림 가운데): 아래가 좁고 위로 넓어지는 혼의 회오리.
+    혼 (머리가 밝은 혼불 · 꼬리가 나선을 따라 가늘어짐) 수십이 나선을 따라 감아 오르며 돎 — 얼음빛 (죽은 쪽) · 보랏빛 (산 쪽) 이 섞임, 뒤쪽 혼은 어둡게 ·
+    가는 바람 줄 (회오리의 결) · 둘레로 튀는 불티 · 바닥 흙먼지 고리. 혼 사이는 비어 안의 적이 보임.
+    되풀이: 혼마다 같은 나선 위에 120° · 높이 1/6 씩 어긋난 여섯 벌 → 한 바퀴 (8장) 에 모두 120° 돌고 1/6 오르면 처음 그림과 같음 (높이는 위아래가 이어짐 — 끝에서 흐려짐)
+    """
+    x, y = gridhw(h, w)  # x −0.5 ~ 0.5 · y −1 ~ 1
+    cv = Canvas(h, w)
+    lt = f / frames
+    rng = np.random.default_rng(S.seed + 72)
+    Y0, Y1 = -0.95, 0.9
+    rise = 1.0 / 6.0
+    per_rad = rise / (2 * math.pi / 3)
+
+    def R(q):
+        return 0.06 + 0.37 * q ** 1.2
+
+    def cx(q):
+        return 0.03 * math.sin(q * 4.4 - lt * 2 * math.pi) * (0.3 + q)
+
+    def env(q):
+        return min(1.0, q / 0.08) * (1 - sstep(0.78, 1.0, q))
+
+    def point(a, q, rk):
+        return cx(q) + R(q) * rk * math.sin(a), Y0 + (Y1 - Y0) * q + 0.025 * math.cos(a) * (0.3 + q), math.cos(a)
+
+    fi, fv, bi, bv, core, lines_f, lines_b = (np.zeros_like(x) for _ in range(7))
+
+    def stroke(a_head, q_head, rk, arc, w0, w1, front, back, hot=None, head_val=0.45):
+        """나선을 따라 머리 (a_head, q_head) 에서 뒤로 arc 라디안: 굵기 w0 → w1 · 밝기 1 → 0 (점 사이가 굵기의 0.4 배를 넘지 않게 촘촘히)"""
+        length = arc * R(min(1.0, max(0.0, q_head))) * rk + arc * per_rad * (Y1 - Y0)
+        n = max(6, int(math.ceil(length / (0.4 * min(w0, w1)))))
+        for j in range(n):
+            t = j / (n - 1)
+            a = a_head - t * arc
+            q = q_head - t * arc * per_rad
+            if q <= 0 or q >= 1:
+                continue
+            px, py, z = point(a, q, rk)
+            e = env(q)
+            if e <= 0.01:
+                continue
+            r_ = (w0 + (w1 - w0) * t) * (0.7 + 0.3 * (0.5 + 0.5 * z))
+            cv.stamp(front if z > 0 else back, px, py, r_, r_ * 1.12, e * (head_val + (1 - head_val) * (1 - t) ** 0.8))
+            if hot is not None and t < 0.12 and z > 0:
+                cv.stamp(hot, px, py, r_ * 0.55, r_ * 0.62, e)
+
+    # 바람 줄 (회오리의 결 — 긴 나선 · 가늚)
+    for k in range(4):
+        a0 = rng.uniform(0, 2 * math.pi)
+        q0 = rng.uniform(0, 1)
+        rk = rng.uniform(0.85, 1.12)
+        for m in range(6):
+            stroke(a0 + m * 2 * math.pi / 3 + lt * 2 * math.pi / 3, (q0 + m * rise + lt * rise) % 1.0, rk, 3.0, 0.007, 0.003, lines_f, lines_b, head_val=0.2)
+    # 혼 (머리 · 꼬리)
+    for k in range(13):
+        a0 = rng.uniform(0, 2 * math.pi)
+        q0 = rng.uniform(0, 1)
+        rk = rng.uniform(0.72, 1.18)
+        hw = rng.uniform(0.024, 0.04)
+        tail = rng.uniform(0.9, 1.7)
+        ice = k % 2 == 0
+        for m in range(6):
+            stroke(a0 + m * 2 * math.pi / 3 + lt * 2 * math.pi / 3, (q0 + m * rise + lt * rise) % 1.0, rk, tail, hw, hw * 0.22,
+                   fi if ice else fv, bi if ice else bv, hot=core)
+    # 둘레 불티 (회오리 밖으로 튐)
+    sparks = np.zeros_like(x)
+    for k in range(6):
+        a0 = rng.uniform(0, 2 * math.pi)
+        q0 = rng.uniform(0.1, 0.95)
+        for m in range(6):
+            a = a0 + m * 2 * math.pi / 3 + lt * 2 * math.pi / 3
+            q = (q0 + m * rise + lt * rise) % 1.0
+            px, py, z = point(a, q, 1.3 + 0.15 * math.sin(a0 * 3 + m))
+            if z > -0.2 and 0.05 < q < 0.95:
+                cv.stamp(sparks, px, py, 0.008, 0.01, env(q))
+    # 바닥 흙먼지 고리 (돎)
+    nz = Noise3(S.seed + 71)
+    gr = np.hypot(x / 0.24, (y + 0.935) / 0.04)
+    dust_n = nz.fbm(np.arctan2(y + 0.935, x) * 2 + lt * 2 * math.pi, gr * 2, 3.0, oct=3)
+    dust = np.exp(-((gr - 0.85) / 0.35) ** 2) * sstep(0.4, 0.7, dust_n) * 0.85
+    layers = [(S.smoke(0.75), dust),
+              (S.main(0.3), lines_b * 0.75),
+              (S.main(0.3), sstep(0.2, 0.6, bv) * 0.85),
+              (S.accent(0.3), sstep(0.2, 0.6, bi) * 0.85),
+              (S.main(0.62), lines_f * 0.85),
+              (S.main(0.2), np.clip(sstep(0.1, 0.25, np.maximum(fi, fv)) - sstep(0.3, 0.55, np.maximum(fi, fv)), 0, 1) * 0.8),
+              (S.main(0.45 + 0.45 * fv), sstep(0.3, 0.55, fv)),
+              (S.accent(0.5 + 0.47 * fi), sstep(0.3, 0.55, fi)),
+              (WHITE, sstep(0.3, 0.7, core) * 0.95),
+              (S.accent(0.97), sparks)]
+    rgb, a = compose(layers, (h, w))
+    rgb, a = bloom(rgb, a, (h, w), thresh=0.72, sigma=0.008, gain=0.45)
+    return rgb, a * (1 - sstep(0.47, 0.5, np.abs(x)))
+
+
+def gust_frame(S, f, n=256, frames=GUST_FRAMES):
+    """
+    폭풍 밑동의 땅 회오리 (땅에 누움 · 위에서 봄 · 8칸 되풀이): 얼음빛 · 보랏빛 바람 팔 여섯이 번갈아 안쪽으로 감기며 돎 (장마다 15° — 8장이면 120° 이어짐) ·
+    팔을 따라 흩날리는 넋 조각 · 가운데 얼음빛 고리 · 반지름 0.95 에서 흐려짐
+    """
+    x, y = grid(n)
+    aa = 2.0 / n
+    lt = f / frames
+    rot = lt * 2 * math.pi / 3
+    r = np.hypot(x, y)
+    th = np.arctan2(y, x)
+    nz = Noise3(S.seed + 74)
+    env = sstep(0.1, 0.28, r) * (1 - sstep(0.72, 0.97, r))
+    arm_i = np.zeros_like(x)
+    arm_v = np.zeros_like(x)
+    for j in range(6):
+        phase = wrap(th - (j * math.pi / 3 + rot) + 3.2 * r)
+        m = np.exp(-(phase / (0.13 + 0.12 * (1 - r))) ** 2) * env
+        flick = 0.65 + 0.5 * nz.fbm(r * 6 - lt * 4, (th - rot) * 2, 2.0 + j, oct=2)
+        if j % 2 == 0:
+            arm_i = np.maximum(arm_i, m * flick)
+        else:
+            arm_v = np.maximum(arm_v, m * flick)
+    ring = np.exp(-((r - 0.13) / 0.025) ** 2)
+    layers = [(S.main(0.16), np.clip((arm_i + arm_v) * 1.6, 0, 1) * 0.55),
+              (S.main(0.55 + 0.35 * arm_v), sstep(0.35, 0.65, arm_v)),
+              (S.accent(0.55 + 0.4 * arm_i), sstep(0.35, 0.65, arm_i)),
+              (S.accent(0.92), ring),
+              (WHITE, sstep(0.85, 1.0, np.maximum(arm_i, arm_v)) * 0.7)]
+    rgb, a = compose(layers, n)
+    rgb, a = bloom(rgb, a, n, thresh=0.75, sigma=0.02, gain=0.3)
+    return rgb, a * (1 - sstep(0.95, 0.995, r))
+
+
+def wail_frame(S, f, h=160, w=128, frames=WAIL_FRAMES):
+    """
+    비명 지르는 넋 (세움 · 4 : 5 · 8칸): 둥근 머리 · 아래로 가늘어지며 일렁이는 꼬리 (끝은 세 갈래) — 얼음빛 몸 (죽은 쪽) · 꼬리 끝은 보랏빛 (산 쪽),
+    퀭한 눈구멍 (보랏빛 눈동자가 빛남) · 길게 벌어지는 입. 0 ~ 2 안개에서 모임 → 3 · 4 비명 (입이 크게 — 서버가 되풀이) → 5 ~ 7 찢겨 흩어짐 (위로 흩날림)
+    """
+    x, y = gridhw(h, w)  # x −0.8 ~ 0.8 · y −1 ~ 1
+    aa = 2.0 / h
+    nz = Noise3(S.seed + 76)
+    form = [0.45, 0.72, 0.92, 1.0, 1.0, 1.0, 1.0, 1.0][f]
+    tear = [0, 0, 0, 0, 0, 0.3, 0.55, 0.8][f]
+    scream = [0.3, 0.45, 0.7, 0.95, 1.15, 1.1, 0.9, 0.7][f]
+    lift = [0, 0, 0, 0, 0, 0.05, 0.12, 0.2][f]
+    X = x / form
+    Y = (y - 0.12 - lift) / form + 0.12
+    qq = np.clip((0.3 - Y) / 1.22, 0, 1)
+    wave = (0.2 * np.sin(Y * 3.2 + f * 0.85) + 0.14) * qq ** 1.3  # 꼬리는 S 자로 일렁이며 한쪽으로 끌림
+    head = np.hypot(X / 0.4, (Y - 0.36) / 0.47)
+    q = np.clip((0.3 - Y) / 1.22, 0, 1)  # 0 머리 아래 → 1 꼬리 끝
+    tongue = 0.55 + 0.45 * np.abs(np.sin((X - wave) * 7.5 + f * 0.6))
+    half = (0.41 * (1 - q) ** 0.85 + 0.025) * np.where(q > 0.6, tongue, 1.0)
+    tail = (np.abs(X - wave) < half) * (Y < 0.36) * (Y > -0.93)
+    body = np.clip(np.maximum(1 - sstep(0.94, 1.02, head), tail.astype(float)), 0, 1)
+    mist = nz.fbm(x * 4, y * 4 + f * 0.3, f * 0.7, oct=3)
+    if tear > 0:
+        body = body * sstep(tear * 0.95, tear * 0.95 + 0.12, mist + 0.25 * (1 - q) - 0.1)
+    if f < 2:
+        body = body * sstep(0.62 - 0.25 * f, 0.8 - 0.25 * f, mist + 0.4)
+    # 빛: 위 왼쪽이 밝음 · 테는 짙게 · 꼬리 끝은 보랏빛
+    shade = np.clip(0.55 + 0.45 * (-(X + 0.15) * 0.8 + (Y - 0.2) * 0.6), 0, 1)
+    rim = np.clip(body - sstep(0.88, 0.94, head) * 0 - (1 - sstep(0.8, 0.9, head)) * (Y > 0.05), 0, 1) * (head > 0.82) * (Y > -0.1)
+    eyes = disk(X, Y, -0.16, 0.42, 0.1, 0.14, aa) + disk(X, Y, 0.16, 0.42, 0.1, 0.14, aa)
+    pupil = disk(X, Y, -0.15, 0.4, 0.035, 0.04, aa) + disk(X, Y, 0.15, 0.4, 0.035, 0.04, aa)
+    mouth = disk(X, Y, 0, 0.1 - 0.05 * scream, 0.11 * (0.6 + 0.4 * scream), 0.19 * scream, aa)
+    holes = np.clip(eyes + mouth, 0, 1) * (f >= 1) * body
+    glow = pupil * (f >= 2) * body
+    layers = [(S.accent(np.clip(0.5 + 0.42 * shade, 0, 1)), body),
+              (S.main(np.clip(0.55 + 0.3 * shade, 0, 1)), body * sstep(0.45, 1.0, q) * 0.85),
+              (S.accent(0.32), rim * 0.9),
+              (S.smoke(0.06), holes),
+              (S.main(0.92), glow),
+              (WHITE, glow * (1 - sstep(0.4, 0.8, np.hypot((X - np.sign(X) * 0.15) / 0.02, (Y - 0.4) / 0.02))) * 0.9)]
+    rgb, a = compose(layers, (h, w))
+    rgb, a = bloom(rgb, a, (h, w), thresh=0.75, sigma=0.02, gain=0.35)
+    return rgb, a * (1 - sstep(0.76, 0.8, np.abs(x)))
+
+
 # ------------------------------------------------------------------ 목록
 
 def frames_of(name, S=None):
@@ -202,6 +424,12 @@ def frames_of(name, S=None):
     if name == "soul":
         from . import soul
         return [to_img(*soul.soul_frame(S, f)) for f in range(soul.SOUL_FRAMES)]
+    if name == "storm":
+        return [to_img(*storm_frame(S, f)) for f in range(STORM_FRAMES)]
+    if name == "gust":
+        return [to_img(*gust_frame(S, f)) for f in range(GUST_FRAMES)]
+    if name == "wail":
+        return [to_img(*wail_frame(S, f)) for f in range(WAIL_FRAMES)]
     raise KeyError(name)
 
 
@@ -216,11 +444,12 @@ def sprites_for(S):
                 cache[name] = frames_of(name, S)
             return cache[name]
         return mk
-    return [(p + "eyed", fr("eyed"), True), (p + "eyel", fr("eyel"), True), (p + "soul", fr("soul"), True)] + tiled(p + "sigil", fr("sigil"))
+    return ([(p + "eyed", fr("eyed"), True), (p + "eyel", fr("eyel"), True), (p + "soul", fr("soul"), True), (p + "storm", fr("storm"), True),
+             (p + "gust", fr("gust"), True), (p + "wail", fr("wail"), True)] + tiled(p + "sigil", fr("sigil")))
 
 
 if __name__ == "__main__":
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
-        names = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else ["eyed", "eyel", "sigil", "soul"]
+        names = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else ["eyed", "eyel", "sigil", "soul", "storm", "gust", "wail"]
         preview({k: frames_of(k) for k in names}, out)
