@@ -250,7 +250,8 @@ def storm_frame(S, f, h=512, w=256, frames=STORM_FRAMES):
     per_rad = rise / (2 * math.pi / 3)
 
     def R(q):
-        return 0.06 + 0.37 * q ** 1.2
+        # 판 2 (CI 46212048896): 밑동이 0.06 이면 붙잡힌 적 높이에서 회오리가 가늘어 적에 가려 보이지 않았음 → 밑동부터 굵게
+        return 0.15 + 0.29 * q ** 1.15
 
     def cx(q):
         return 0.03 * math.sin(q * 4.4 - lt * 2 * math.pi) * (0.3 + q)
@@ -290,7 +291,7 @@ def storm_frame(S, f, h=512, w=256, frames=STORM_FRAMES):
         for m in range(6):
             stroke(a0 + m * 2 * math.pi / 3 + lt * 2 * math.pi / 3, (q0 + m * rise + lt * rise) % 1.0, rk, 3.0, 0.007, 0.003, lines_f, lines_b, head_val=0.2)
     # 혼 (머리 · 꼬리)
-    for k in range(13):
+    for k in range(15):
         a0 = rng.uniform(0, 2 * math.pi)
         q0 = rng.uniform(0, 1)
         rk = rng.uniform(0.72, 1.18)

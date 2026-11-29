@@ -44,12 +44,12 @@ import org.joml.Vector3f;
  *   <li>망자의 손 (charge 틱부터 gap 틱마다 hits 번): 범위 안 적마다 발밑이 갈라지며 망자의 손 둘 (보스는 큰 손 셋) 이 솟아 (PRE 틱) 움켜쥠 → 위력 × mult (보스 ×
  *       bossUtilMult) · 묶음 (구속 XI — 다음 손까지) · 문 앞 (문지방 앞 1.7칸 — 옆으로는 조금씩 남김) 으로 끌려감 (끌 수 있는 몹만 — 보스 · 플레이어 · 허수아비는 끌지
  *       않음), 움켜쥔 손은 몸을 따라옴 · 다음 손이 솟으면 앞 손은 가라앉음. 붙잡힌 적에서 혼이 빠져나와 문으로 빨려 들어감, 빈 자리에도 손이 솟았다 가라앉음</li>
- *   <li>영혼의 폭풍 (마지막 손 바로 뒤 — crush 앞 STORM_LEAD 틱부터): 두 눈이 노려보고 문짝이 활짝 젖혀지며 문 안의 헬헤임이 번쩍 → 혼불 (2D — 범위 × 3.2) 이
- *       문 구멍에서 거센 바람처럼 불어 나와 (바람 줄기) 문지방 앞으로 감겨 들고, 그 자리 (붙잡힌 적들) 에 2D 혼의 회오리 (키 = 문 × 1.12 · 붙잡힌 적들을 감쌀 너비) 가
+ *   <li>영혼의 폭풍 (마지막 손 무렵 — crush 앞 STORM_LEAD 틱부터 1초): 두 눈이 노려보고 문짝이 활짝 젖혀지며 문 안의 헬헤임이 번쩍 → 혼불 (2D — 범위 × 3.2) 이
+ *       문 구멍에서 거센 바람처럼 불어 나와 (바람 줄기) 문지방 앞으로 감겨 들고, 그 자리 (붙잡힌 적들) 에 2D 혼의 회오리 (키 = 문 × 1.4 · 붙잡힌 적들을 감쌀 너비) 가
  *       땅에서 솟아 돎 · 밑동의 땅 회오리 · 혼불이 회오리를 따라 감아 오름 · 비명 지르는 넋 다섯이 회오리를 돌다 붙잡힌 적에게 달려들어 번쩍 → crush 3틱 앞 회오리가
  *       조여 들고 crush 틱에 터짐 (혼불이 사방으로 · 넋이 찢겨 흩어짐 · 충격 고리 · 큰 번쩍) — 범위 안 모든 적 위력 × crush (보스 ×) · 타격 반응 (밀쳐냄 · 띄움 0.35),
  *       망자의 손이 가라앉음. 시전자 카메라에 가까우면 회오리 · 넋 · 혼불이 작아짐</li>
- *   <li>끝: 폭풍이 터진 뒤 문짝이 쾅 닫히고 문이 땅으로 가라앉음 · 두 눈이 감김. 6돌 영혼의 대폭풍 (finale — 피해 없음): 회오리 1.3배 · 혼불 1.8배 · 넋 여덟 ·
+ *   <li>끝: 폭풍이 터진 뒤 문짝이 쾅 닫히고 문이 땅으로 가라앉음 · 두 눈이 감김. 6돌 영혼의 대폭풍 (finale — 피해 없음): 회오리 1.25배 · 혼불 1.8배 · 넋 여덟 ·
  *       곁 회오리 둘이 둘레를 돌다 터지기 직전 가운데로 빨려 듦 · 하늘빛이 차가운 남빛 (rpg:ult_helstorm)</li>
  * </ol>
  * 화면 색 연출 (하늘빛 · 번쩍임) 은 3돌부터 (헬헤임의 짙은 보랏빛 밤 rpg:ult_helheim · 얼음빛 번쩍임 — rules_more ULT_RUNES_MORE). 화면 흔들림 없음 (사용자 "멀미나").
@@ -92,8 +92,11 @@ final class RuneHelheim {
     /** 망자의 손: 쥔 곳 = 팔 밑동 · 밑동에서 손끝까지 (픽셀) */
     static final double[] HAND_BASE = {8, -14, 8};
     static final double HAND_PX = 38;
-    /** 영혼의 폭풍: crush 앞 몇 틱부터 (문에서 혼이 불어 나옴 — 마지막 손 바로 뒤) · 회오리가 다 솟는 틱 수 · crush 뒤 문짝이 닫히는 틱 */
-    static final int STORM_LEAD = 12;
+    /**
+     * 영혼의 폭풍: crush 앞 몇 틱부터 (문에서 혼이 불어 나옴 — 마지막 손 앞 · 판 2 CI 46212048896: 12틱이면 회오리가 솟자마자 터져 0.3초밖에 안 보였음) ·
+     * 회오리가 다 솟는 틱 수 · crush 뒤 문짝이 닫히는 틱
+     */
+    static final int STORM_LEAD = 20;
     static final int STORM_GROW = 6;
     static final int CLOSE_AFTER = 6;
     /** 2D 그림판 (묶음 el_hel) */
@@ -748,10 +751,14 @@ final class RuneHelheim {
 
     // ------------------------------------------------------------ 영혼의 폭풍 (2026-11-29 판 3 — 2D)
 
-    /** 폭풍 하나 (터질 때 씀): 회오리 · 땅 회오리 · 곁 회오리 (6돌) · 혼불 · 넋 · 밑동 · 회오리 키 · 그림 너비 · 가로 배율 · 땅 회오리 지름 · 보이는 크기 배율 */
+    /**
+     * 폭풍 하나 (터질 때 씀): 회오리 · 땅 회오리 · 곁 회오리 (6돌) · 혼불 · 넋 · 밑동 · 회오리 그림을 시전자 쪽으로 옮긴 것 (붙잡힌 적들 위에 그려지게) · 회오리 키 · 그림 너비 ·
+     * 가로 배율 · 땅 회오리 지름 · 보이는 크기 배율
+     */
     static final class Storm {
         final Vfx.Fx fx;
         final Vec3 base;
+        Vec3 off = Vec3.ZERO;
         final double h;
         final double w;
         final double sx;
@@ -776,12 +783,12 @@ final class RuneHelheim {
         /** 밑동 위 y 칸의 회오리 반지름 (그림 storm_frame 의 R(q) × 그림 너비 — 회오리는 그림 높이의 0.93) */
         double radius(double y) {
             double q = Math.max(0, Math.min(1, y / (h * 0.93)));
-            return (0.06 + 0.37 * Math.pow(q, 1.2)) * w;
+            return (0.15 + 0.29 * Math.pow(q, 1.15)) * w;
         }
 
-        /** 회오리 그림 가운데 (그림 아래 끝의 흙먼지 고리가 땅에 — 그림 높이의 0.47 위) */
+        /** 회오리 그림 가운데 (그림 아래 끝의 흙먼지 고리가 땅에 — 그림 높이의 0.47 위 · 시전자 쪽으로 off) */
         Vec3 center(double size) {
-            return V.up(base, size * 0.47);
+            return V.up(V.add(base, off), size * 0.47);
         }
 
         /** 각 ang (도 — 커질수록 위에서 봐서 반시계: 그림처럼 앞쪽이 보는 사람의 오른쪽으로 감) · 밑동 위 y · 반지름 r 의 자리 */
@@ -820,7 +827,7 @@ final class RuneHelheim {
 
     /**
      * 영혼의 폭풍 (stormAt 부터 — crush 앞 STORM_LEAD 틱): 문 안의 헬헤임이 번쩍이고 혼불 (2D) 이 문 구멍에서 거센 바람처럼 불어 나와 (바람 줄기 · 혼불 n —
-     * 범위 × 3.2, 6돌 × 1.8) 문지방 앞으로 감겨 듦 → 그 자리에 2D 혼의 회오리 (el_hel_storm — 붙잡힌 적들을 감쌀 너비 · 키는 문 × 1.12, 6돌 × 1.3) 가 땅에서
+     * 범위 × 3.2, 6돌 × 1.8) 문지방 앞으로 감겨 듦 → 그 자리에 2D 혼의 회오리 (el_hel_storm — 붙잡힌 적들을 감쌀 너비 · 키는 문 × 1.4, 6돌 × 1.25 — 그림은 시전자 쪽으로 조금 앞) 가 땅에서
      * 솟아 돎 · 밑동의 땅 회오리 (el_hel_gust) · 비명 지르는 넋 (el_hel_wail — 다섯, 6돌 여덟) 이 회오리 둘레를 돌다 붙잡힌 적에게 달려듦 (번쩍 — 피해는 crush 한 번) ·
      * 혼불이 회오리를 따라 감아 오름. 6돌 영혼의 대폭풍: 곁 회오리 둘이 둘레를 돌다 터지기 직전 가운데로 빨려 듦 · 하늘빛이 차가운 남빛 (rpg:ult_helstorm).
      * 시전자 카메라에 가까우면 회오리 · 넋 · 혼불을 작게 (nearK — 1인칭 화면을 덮지 않게). 반환 = 터질 때 쓸 폭풍
@@ -832,11 +839,13 @@ final class RuneHelheim {
         // 붙잡힌 적들이 옆으로 퍼진 만큼 회오리를 넓게 (그림 너비 = 키 × 0.5 × sx — 위 끝 너비는 그림 너비의 0.86)
         double spread = 0;
         for (LivingEntity e : targets(sp, cast, c, R)) spread = Math.max(spread, Math.abs(V.dot(V.sub(e.position(), base), right)) + e.getBbWidth() * 0.5);
-        double h0 = gate.H * 1.12 * (fin ? 1.3 : 1.0);
-        double nk = RuneKit.nearK(sp, V.up(base, h0 * 0.5), 10.0, 0.55);
+        // 판 2 (CI 46212048896): 키 문 × 1.12 · 10칸 안에서 작게 하니 0돌 영상에서 회오리가 적 키만 하게 작아 문 · 적에 묻혔음 → 문 × 1.4 (6돌 × 1.25) · 6칸 안에서만 작게
+        double h0 = gate.H * 1.4 * (fin ? 1.25 : 1.0);
+        double nk = RuneKit.nearK(sp, V.up(base, h0 * 0.5), 6.0, 0.6);
         double h = h0 * nk;
-        double sx = Math.max(0.85, Math.min(1.5, ((2 * spread + 1.6) / 0.86) / (h * 0.5)));
+        double sx = Math.max(1.0, Math.min(1.7, ((2 * spread + 2.6) / 0.88) / (h * 0.5)));
         Storm st = new Storm(fx, base, h, sx, nk);
+        st.off = V.scale(f, -Math.min(1.2, st.w * 0.22)); // 회오리 그림 (빌보드 한 장) 을 붙잡힌 적들보다 조금 시전자 쪽에 — 적이 혼 사이로 보임
         Vec3 mid = gatePoint(gate.g, gate.q, gate.s, PORTAL_MID);
         // 문 안이 번쩍 · 바람 소리 · 비명
         RuneKit.skyFlare(level, mid, gate.H * 0.5, LIVE, LIVE_CORE, Opt.of("life", 0.6, "grow", 0.4, "fade", 0.6));
@@ -873,7 +882,7 @@ final class RuneHelheim {
         double gateAng = st.angleOf(gate.g);
         for (int i = 0; i < n; i++) {
             double u = (i + Kit.rand() * 0.9) / n;
-            int dt = (int) Math.round(Math.max(0, lead - 6) * Math.pow(u, 1.4));
+            int dt = (int) Math.round(Math.max(0, lead - 8) * Math.pow(u, 1.4));
             final int ii = i;
             fx.on(a0 + dt, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
@@ -941,14 +950,14 @@ final class RuneHelheim {
             if ((age - a0) % 4 == 0 && RuneKit.camDist(sp, V.up(base, 0.3)) > 3)
                 SkillFx.fx(level, "rpg:dust", V.up(base, 0.3), Opt.of("size", 1.8 + st.gustD * 0.3, "life", 0.7, "color", MIST, "alpha", 0.5));
         });
-        // 넋이 달려듦 (폭풍 나이 7 · 10 — 둘에 하나씩): 가장 가까운 붙잡힌 적의 몸으로 2틱 → 번쩍 → 2틱에 돌아옴
-        for (int wave = 0; wave < 2; wave++) {
+        // 넋이 달려듦 (터지기 11 · 8 · 5틱 앞 — 셋에 하나씩): 가장 가까운 붙잡힌 적의 몸으로 2틱 → 번쩍 → 2틱에 돌아옴
+        for (int wave = 0; wave < 3; wave++) {
             final int ww = wave;
-            fx.on(a0 + lead - 7 + wave * 3, () -> {
+            fx.on(a0 + lead - 11 + wave * 3, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 List<LivingEntity> ts = targets(sp, cast, c, R);
                 if (ts.isEmpty()) return;
-                for (int i = ww; i < st.wails.size(); i += 2) {
+                for (int i = ww; i < st.wails.size(); i += 3) {
                     Orbit o = st.wails.get(i);
                     if (!o.on || o.s.gone()) continue;
                     Vec3 p = o.s.pos();
