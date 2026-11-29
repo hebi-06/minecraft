@@ -189,7 +189,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         };
     }
 
-    /** only=fieldi: 볼거리 가까이 (종류마다 하나 — 아직 안 찍은 섬의 것 먼저 · 앞 22 ~ 27칸 · 옆 9칸 · 위 12 ~ 13칸에서) */
+    /** only=fieldi: 볼거리 가까이 (종류마다 하나 — 아직 안 찍은 섬의 것 먼저 · 앞 13 ~ 18칸 · 옆 5 ~ 6칸 · 위 8 ~ 11칸에서) */
     private static List<Shot> poiShots() {
         FieldTerrain t = FieldWorld.terrain();
         List<Shot> out = new ArrayList<>();
@@ -208,15 +208,17 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             Blueprint.Mark m = pick;
             String island = islandOf(t, m.x(), m.z());
             used.add(island);
+            // 눈 자리는 볼거리 둘레 빈터 안 (숲 섬에서 바닐라 나무가 가리지 않게 — CI 46213562596)
             double[] f = front(m.facing());
             boolean fall = kind.endsWith("fall");
-            double d = fall ? 27 : 22;
-            double px = m.x() + f[0] * d + f[1] * 9;
-            double pz = m.z() + f[1] * d - f[0] * 9;
-            double py = Math.max(m.y() + (fall ? 12 : 13), t.surfaceAt((int) Math.floor(px), (int) Math.floor(pz)) + 5);
+            double d = fall ? 18 : 13;
+            double side = fall ? 6 : 5;
+            double px = m.x() + f[0] * d + f[1] * side;
+            double pz = m.z() + f[1] * d - f[0] * side;
+            double py = Math.max(m.y() + (fall ? 11 : 8), t.surfaceAt((int) Math.floor(px), (int) Math.floor(pz)) + 4);
             double tx = m.x() + (fall ? f[0] : 0);
             double tz = m.z() + (fall ? f[1] : 0);
-            out.add(new Shot(String.format(Locale.ROOT, "fi_%02d_%s_%s", out.size() + 1, kind, island), px, py, pz, tx, m.y() + (fall ? 7 : 4), tz));
+            out.add(new Shot(String.format(Locale.ROOT, "fi_%02d_%s_%s", out.size() + 1, kind, island), px, py, pz, tx, m.y() + (fall ? 8 : 3), tz));
         }
         return out;
     }

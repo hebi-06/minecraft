@@ -123,6 +123,9 @@ public final class FieldTerrain {
     private final List<Volcano> volcanoes = new ArrayList<>();
     private final FieldPlan.Site hel;
     private final FieldPlan.Site oasis;
+    /** 2026-11-29 섬마다 볼거리 (FieldIsles.choose — 지형을 다 만든 뒤 고름) · 그 둘레 빈터 (x, z, 반지름 — 바닐라 나무 · 큰 장식이 나지 않게) */
+    private List<FieldIsles.Poi> pois = List.of();
+    private double[][] poiClear = new double[0][];
 
     public FieldTerrain(FieldPlan plan) {
         this.plan = plan;
@@ -237,6 +240,16 @@ public final class FieldTerrain {
         }
         buildRoads();
         buildCrossings();
+        // 볼거리 자리 (지형 · 길 · 건널목을 다 만든 뒤 — 고르는 동안 볼거리 빈터는 없음) → 빈터
+        pois = List.copyOf(FieldIsles.choose(this));
+        double[][] pc = new double[pois.size()][];
+        for (int i = 0; i < pc.length; i++) pc[i] = new double[] {pois.get(i).x() + 0.5, pois.get(i).z() + 0.5, FieldIsles.clearRadius(pois.get(i).kind())};
+        poiClear = pc;
+    }
+
+    /** 섬마다 볼거리 (폭포 바위산 · 오두막 · 선돌 …) — 자리 · 종류 · 땅 높이 · 앞 */
+    public List<FieldIsles.Poi> pois() {
+        return pois;
     }
 
     /** 가장 가까운 (물) 강까지 거리 (강이 없거나 멀면 큰 수 — 강 줄은 지형을 만든 뒤에 생김: 자리 높이를 잴 때는 늘 큰 수) */
@@ -906,6 +919,13 @@ public final class FieldTerrain {
             if (r < p.flat()) out.flags |= p.kind().equals("landing") ? LANDING : PLOT;
             if (r < p.flat() && p.kind().equals("town")) out.biome = "mmorpg:midgard_town"; // 마을 안: 나무가 저절로 나지 않는 바이옴 (건물 · 길 사이는 설계한 나무)
             else if (r < p.flat() + 6 && CLEARED.contains(p.kind())) clearing = true;
+        }
+        // 볼거리 둘레 빈터 (2026-11-29 CI 46213562596 사진: 숲 섬의 선돌 · 어부 집 · 언 폭포가 바닐라 숲에 묻힘)
+        for (double[] q : poiClear) {
+            if (Math.abs(x - q[0]) < q[2] && Math.abs(z - q[1]) < q[2] && Math.hypot(x - q[0], z - q[1]) < q[2]) {
+                clearing = true;
+                break;
+            }
         }
         // 거점 · 작은 마을 · 신전 자리: 같은 지역의 "빈터" 바이옴 (나무 · 선인장 · 현무암 기둥 · 얼음 가시가 나지 않음 — CI 42359496849 사진: 항구 · 사냥막이 숲에 묻힘)
         if (clearing && out != null) out.biome = CLEARING.getOrDefault(out.biome, out.biome);

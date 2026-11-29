@@ -65,13 +65,58 @@ public final class FieldIsles {
         return biome.endsWith("_clearing") || biome.equals("mmorpg:midgard_town");
     }
 
-    public static void build(FieldTerrain t, List<FieldBuild.Piece> pieces, List<Blueprint> bps, List<double[]> keep0) {
-        List<double[]> keep = new ArrayList<>(keep0);
-        // 큰 저울 (저울대 좌우 80칸 · 끝마다 접시) · 세계수 (뿌리 · 가지)
+    /** 볼거리 하나: 섬 · 종류 · 자리 (x, z) · 땅 높이 g · 앞 (문 · 폭포 — 가까운 길 쪽) */
+    public record Poi(String island, String kind, int x, int g, int z, String face) {}
+
+    /** 볼거리 둘레 빈터 반지름 (FieldTerrain — 이 안은 같은 지역의 빈터 바이옴: 바닐라 나무 · 선인장 · 현무암 기둥이 나지 않음) */
+    static double clearRadius(String kind) {
+        return kind.endsWith("fall") ? 22 : kind.equals("orchard") ? 18 : 15;
+    }
+
+    /** 꾸밈이 피할 둥근 자리 (보스 영역 · 자리 · 건널목 · 큰 저울 · 세계수) — FieldDecor.build 의 것 + 큰 것 둘 */
+    static List<double[]> baseKeep(FieldTerrain t) {
+        List<double[]> keep = new ArrayList<>();
+        for (FieldPlan.Site s : t.plan().sites) {
+            if (s.kind().equals("boss")) keep.add(new double[] {s.x(), s.z(), Math.max(40, s.r() + 50)});
+            else if (s.r() > 0) keep.add(new double[] {s.x(), s.z(), s.r() + 8});
+        }
+        for (FieldTerrain.Crossing c : t.crossings()) keep.add(new double[] {c.x(), c.z(), c.half() + 8});
+        bigKeep(t, keep);
+        return keep;
+    }
+
+    /** 큰 저울 (저울대 좌우 80칸 · 끝마다 접시) · 세계수 (뿌리 · 가지) */
+    static void bigKeep(FieldTerrain t, List<double[]> keep) {
         FieldPlan.Site scale = t.plan().site("sage_scale");
         if (scale != null) keep.add(new double[] {scale.x(), scale.z(), 105});
         FieldPlan.Site tree = t.plan().site("tree");
         if (tree != null) keep.add(new double[] {tree.x(), tree.z(), tree.r() * 1.8});
+    }
+
+    static List<double[]> near(List<double[]> keep, FieldPlan.Island is) {
+        List<double[]> mine = new ArrayList<>();
+        for (double[] q : keep) if (Math.hypot(q[0] - is.x(), q[1] - is.z()) < is.radius() + q[2] + 40) mine.add(q);
+        return mine;
+    }
+
+    /** 볼거리 자리 고르기 (FieldTerrain 을 만들 때 한 번 — 볼거리 둘레를 빈터 바이옴으로 하려고) */
+    static List<Poi> choose(FieldTerrain t) {
+        List<double[]> keep = baseKeep(t);
+        Ctx k = new Ctx(t, new ArrayList<>());
+        List<Poi> out = new ArrayList<>();
+        for (FieldPlan.Island is : t.plan().islands) {
+            if (is.terrain().equals("void")) continue;
+            Style st = style(is);
+            if (st == null) continue;
+            k.island(is);
+            autoPois(k, near(keep, is), is, st, out);
+        }
+        return out;
+    }
+
+    public static void build(FieldTerrain t, List<FieldBuild.Piece> pieces, List<Blueprint> bps, List<double[]> keep0) {
+        List<double[]> keep = new ArrayList<>(keep0);
+        bigKeep(t, keep);
         Ctx k = new Ctx(t, bps);
         for (FieldPlan.Island is : t.plan().islands) {
             if (is.terrain().equals("void")) continue; // 공허 섬은 FieldDecor (시안)
@@ -79,9 +124,14 @@ public final class FieldIsles {
             if (st == null) continue;
             k.island(is);
             // 이 섬 둘레의 피할 자리만
-            List<double[]> mine = new ArrayList<>();
-            for (double[] q : keep) if (Math.hypot(q[0] - is.x(), q[1] - is.z()) < is.radius() + q[2] + 40) mine.add(q);
-            autoPois(k, mine, is, st);
+            List<double[]> mine = near(keep, is);
+            for (Poi p : t.pois()) {
+                if (!p.island().equals(is.id())) continue;
+                Blueprint b = k.add(p.x(), p.g(), p.z(), p.face());
+                poi(k, b, p.kind(), is.terrain(), p.x(), p.g(), p.z(), p.face(), p.x() * 31 + p.z() * 17);
+                b.mark("poi_" + p.kind(), 0.5, 0, 0.5, "south");
+                mine.add(new double[] {p.x(), p.z(), p.kind().endsWith("fall") ? 22 : p.kind().equals("orchard") ? 16 : 13});
+            }
             crags(k, mine, is, st);
             scatter(k, mine, is, st);
             // 숲 · 땅 덮개 (맨 앞 조각 — 모든 건물이 덮음 · 볼거리 · 봉우리 둘레는 비움)
@@ -212,7 +262,7 @@ public final class FieldIsles {
         return true;
     }
 
-    static void autoPois(Ctx k, List<double[]> keep, FieldPlan.Island is, Style st) {
+    static void autoPois(Ctx k, List<double[]> keep, FieldPlan.Island is, Style st, List<Poi> out) {
         if (st.pois().length == 0) return;
         int R = (int) is.radius();
         int cell = 36;
@@ -232,12 +282,13 @@ public final class FieldIsles {
             Need n = need(kind);
             // 처음엔 길에서 150칸 안 (길에서 보이게), 없으면 어디든
             for (int pass = 0; pass < 2; pass++) {
-                if (tryPoi(k, keep, is, kind, n, cand, used, placed, pass == 0 ? 150 : 1e9)) break;
+                if (tryPoi(k, keep, is, kind, n, cand, used, placed, pass == 0 ? 150 : 1e9, out)) break;
             }
         }
     }
 
-    static boolean tryPoi(Ctx k, List<double[]> keep, FieldPlan.Island is, String kind, Need n, List<int[]> cand, boolean[] used, List<int[]> placed, double roadMax) {
+    static boolean tryPoi(Ctx k, List<double[]> keep, FieldPlan.Island is, String kind, Need n, List<int[]> cand, boolean[] used, List<int[]> placed, double roadMax,
+            List<Poi> out) {
         for (int i = 0; i < cand.size(); i++) {
             if (used[i]) continue;
             int x = cand.get(i)[0];
@@ -253,11 +304,7 @@ public final class FieldIsles {
             if (g < 0 || !roomy(k, is, x, z, n.reach() + 2)) continue;
             used[i] = true;
             placed.add(new int[] {x, z});
-            int seed = x * 31 + z * 17;
-            String face = faceRoad(k, x, z);
-            Blueprint b = k.add(x, g, z, face);
-            poi(k, b, kind, is.terrain(), x, g, z, face, seed);
-            b.mark("poi_" + kind, 0.5, 0, 0.5, "south");
+            out.add(new Poi(is.id(), kind, x, g, z, faceRoad(k, x, z)));
             keep.add(new double[] {x, z, kind.endsWith("fall") ? 22 : kind.equals("orchard") ? 16 : 13});
             return true;
         }
