@@ -32,7 +32,7 @@ public final class FieldDecor {
         List<Blueprint> bps = new ArrayList<>();
         List<double[]> keep = new ArrayList<>(); // 흩뿌림이 피할 둥근 자리 (x, z, r)
         for (FieldPlan.Site s : t.plan().sites) {
-            if (s.kind().equals("boss")) keep.add(new double[] {s.x(), s.z(), Math.max(40, s.r() + 50)});
+            if (s.kind().equals("boss")) keep.add(new double[] {s.x(), s.z(), FieldDomains.keepRadius(s)});
             else if (s.r() > 0) keep.add(new double[] {s.x(), s.z(), s.r() + 8});
         }
         for (FieldTerrain.Crossing c : t.crossings()) keep.add(new double[] {c.x(), c.z(), c.half() + 8});

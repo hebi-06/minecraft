@@ -23,6 +23,8 @@ public final class BuildPreview {
     private BuildPreview() {}
 
     static final Map<String, Color> CACHE = new HashMap<>();
+    /** 미리 보기에 더할 조각 (게임 쪽 설계를 흉내 낸 것 — 시험 도구용) */
+    public static final java.util.List<FieldBuild.Piece> EXTRA = new java.util.ArrayList<>();
 
     static Color color(String b) {
         return CACHE.computeIfAbsent(b, BuildPreview::pick);
@@ -130,7 +132,9 @@ public final class BuildPreview {
                 if (c.hasWater()) for (int y = c.ground + 1; y <= c.water && y < y0 + H; y++) if (y >= y0) vox[base * H + (y - y0)] = "water";
                 if (c.floatTop > c.floatBottom) for (int y = Math.max(y0, c.floatBottom); y <= c.floatTop && y < y0 + H; y++) vox[base * H + (y - y0)] = "sandstone";
                 final int fb = base;
-                for (FieldBuild.Piece p : built.pieces()) {
+                java.util.List<FieldBuild.Piece> all = new java.util.ArrayList<>(built.pieces());
+                all.addAll(EXTRA);
+                for (FieldBuild.Piece p : all) {
                     if (x < p.minX() || x > p.maxX() || z < p.minZ() || z > p.maxZ()) continue;
                     p.column(x, z, c, (y, b) -> {
                         if (y < y0 || y >= y0 + H) return;

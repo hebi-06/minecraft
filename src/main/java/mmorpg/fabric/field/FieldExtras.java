@@ -95,7 +95,10 @@ public final class FieldExtras {
             if (plan == null) continue;
             int radius = (int) ar.numOr("radius", 20);
             List<ArenaThemes.StageOps> stages = ArenaThemes.planOps(at.getX(), at.getY(), at.getZ(), radius, plan);
-            out.add(new Temple(s.boss(), at, radius + 3, stages));
+            // 2026-11-29 보스 영역 (헬 말고 — 사용자 "경계가 잘 안보이게 울타리 없애고 … 자연스럽게 연결되게"): 반지름 R − 1 밖 (가장자리 · 담장 · 울타리 · 성문 ·
+            // 기둥 · 탑) 은 놓지 않음, core FieldDomains.Blend 가 같은 무늬 바닥을 원 밖으로 이어 감. 싸움 구조물 (토템 · 기둥 · 구덩이 · 선돌 · 모닥불 · 사슬 · 결정) 은 모두 안쪽
+            double trim = "hel".equals(s.boss()) ? 0 : radius - 1;
+            out.add(new Temple(s.boss(), at, radius + 3, stages, trim, "roots".equals(ar.strOrNull("theme"))));
             alt.add(new AltarSpot(s.boss(), at));
         }
         Mmorpg.LOG.info("[field] extras: world tree at {}, {} temples", base == null ? "-" : base.toShortString(), alt.size());
@@ -179,17 +182,24 @@ public final class FieldExtras {
 
     // ------------------------------------------------------------------ 보스 신전
 
-    /** 보스 신전 (싸움 원): ArenaThemes 작업 (x 줄마다 z 구간 채우기 · 한 칸) 을 x 로 묶어 둠 — 제단 블록은 없음 (보스 필드) */
+    /**
+     * 보스 신전 (싸움 원): ArenaThemes 작업 (x 줄마다 z 구간 채우기 · 한 칸) 을 x 로 묶어 둠 — 제단 블록은 없음 (보스 필드). trim &gt; 0 이면 제단에서 그보다 먼 칸은
+     * 놓지 않음 (뿌리 테마의 세계수 뿌리 — 나무 · 버섯불 — 는 놓음: 원 밖에서 솟아 원 위로 휨, 자르면 공중에 뜸).
+     */
     static final class Temple implements StatePiece {
         final String key;
         final BlockPos altar;
         final int span;
+        final double trim;
+        final boolean roots;
         final Map<Integer, List<ArenaThemes.Op>> byX = new HashMap<>();
 
-        Temple(String key, BlockPos altar, int span, List<ArenaThemes.StageOps> stages) {
+        Temple(String key, BlockPos altar, int span, List<ArenaThemes.StageOps> stages, double trim, boolean roots) {
             this.key = key;
             this.altar = altar;
             this.span = span;
+            this.trim = trim;
+            this.roots = roots;
             for (ArenaThemes.StageOps st : stages) {
                 for (ArenaThemes.Op o : st.ops()) {
                     for (int x = Math.min(o.x(), o.x2()); x <= Math.max(o.x(), o.x2()); x++) byX.computeIfAbsent(x, k -> new ArrayList<>()).add(o);
@@ -221,8 +231,10 @@ public final class FieldExtras {
         public void place(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z, int minY, int maxY) {
             List<ArenaThemes.Op> ops = byX.get(x);
             if (ops != null) {
+                boolean outside = trim > 0 && Math.hypot(x - altar.getX(), z - altar.getZ()) > trim;
                 for (ArenaThemes.Op o : ops) {
                     if (z < Math.min(o.z(), o.z2()) || z > Math.max(o.z(), o.z2())) continue;
+                    if (outside && !(roots && rootBlock(o.block()))) continue;
                     BlockState s = ArenaBlocks.state(o.block(), o.states());
                     for (int y = Math.max(minY, Math.min(o.y(), o.y2())); y <= Math.min(maxY, Math.max(o.y(), o.y2())); y++) {
                         level.setBlock(pos.set(x, y, z), s, Block.UPDATE_CLIENTS);
@@ -230,6 +242,11 @@ public final class FieldExtras {
                 }
             }
             // 2026-11-28 보스 필드: 제단 블록을 놓지 않음 (사용자 "보스 이제 재단을 안만들고 필드형태로" — 싸움 원에 들어가면 도전 창, BossFields)
+        }
+
+        /** 뿌리 테마의 세계수 뿌리 블록 (애드온 이름) */
+        static boolean rootBlock(String b) {
+            return b.endsWith("_wood") || b.equals("minecraft:shroomlight");
         }
     }
 }

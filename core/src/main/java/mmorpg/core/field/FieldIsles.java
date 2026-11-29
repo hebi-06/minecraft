@@ -77,7 +77,7 @@ public final class FieldIsles {
     static List<double[]> baseKeep(FieldTerrain t) {
         List<double[]> keep = new ArrayList<>();
         for (FieldPlan.Site s : t.plan().sites) {
-            if (s.kind().equals("boss")) keep.add(new double[] {s.x(), s.z(), Math.max(40, s.r() + 50)});
+            if (s.kind().equals("boss")) keep.add(new double[] {s.x(), s.z(), FieldDomains.keepRadius(s)});
             else if (s.r() > 0) keep.add(new double[] {s.x(), s.z(), s.r() + 8});
         }
         for (FieldTerrain.Crossing c : t.crossings()) keep.add(new double[] {c.x(), c.z(), c.half() + 8});
