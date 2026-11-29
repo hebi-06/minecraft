@@ -16502,18 +16502,18 @@
   },
   {
    "type": "bitmap",
-   "file": "rpg:font/vfx/el_hel_storm.png",
-   "height": 60,
-   "ascent": 28,
+   "file": "rpg:font/vfx/el_hel_vortex.png",
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱿰󱿱󱿲󱿳󱿴󱿵󱿶󱿷"
    ]
   },
   {
    "type": "bitmap",
-   "file": "rpg:font/vfx/el_hel_gust.png",
-   "height": 57,
-   "ascent": 26,
+   "file": "rpg:font/vfx/el_hel_whirl.png",
+   "height": 60,
+   "ascent": 28,
    "chars": [
     "󱿸󱿹󱿺󱿻󱿼󱿽󱿾󱿿"
    ]

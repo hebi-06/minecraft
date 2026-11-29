@@ -30,11 +30,12 @@ import org.joml.Vector3f;
  * 순간 굘 강의 얼음 물결이 터져 나옴" · 헬 모습 "헬의 일부만 (하늘의 두 눈 · 망자의 창 — 보스 모델과 따로)" · 세기 "신급 (얼음 여왕과 같게)").
  * 다른 한정 룬처럼 위력 P 의 적용 스탯 = 네 스탯의 합 × 1.0, 마법 피해 (무속성 — 흰 · 노랑 숫자), 피해는 몹 무적 시간을 피해 (RuneLimited.hit). 수치는 RUNES.helheim
  * (rules_more.json — 망자의 손 2.5 × 8 + 영혼의 폭풍 14, 재사용 36초 · 신급 예산 × 1.125), 돌파는 rune_break.json (3 · 6돌 + 6돌 영혼의 대폭풍 — finale, 피해 없음).
- * 3D 물체 = tools/vfx_hel.py (문 틀 · 문짝 둘 · 문 안 · 망자의 손 · 움켜쥔 손), 2D = 묶음 el_hel (tools/jobvfx/helheim.py — 하늘의 두 눈 · 땅 마법진 · 혼 · 혼의 회오리 ·
- * 땅 회오리 · 비명 지르는 넋 + 공용 그림). 보는 사람의 왼쪽 = 헬의 오른쪽 = 죽은 쪽 (얼음빛), 오른쪽 = 산 쪽 (보랏빛).
+ * 3D 물체 = tools/vfx_hel.py (문 틀 · 문짝 둘 · 문 안 · 망자의 손 · 움켜쥔 손), 2D = 묶음 el_hel (tools/jobvfx/helheim.py — 하늘의 두 눈 · 땅 마법진 · 혼 · 가로 회오리
+ * 옆모습 · 소용돌이 고리 · 비명 지르는 넋 + 공용 그림). 보는 사람의 왼쪽 = 헬의 오른쪽 = 죽은 쪽 (얼음빛), 오른쪽 = 산 쪽 (보랏빛).
  * 2026-11-29 도감 메모 (사용자 "파도랑 창 없애고 망자들이 밖으로 엄청 많이 나가면서 폭딜을 넣는거로 하자"): 끝의 굘 강 물결 (3D 파도) · 6돌 망자의 창을 빼고 망자의 쇄도
  * (3D 망자 떼) 로 → 같은 날 판 3 (사용자 "저런 느낌말고 영혼의 폭풍이 불어서 쟤네를 공격하는 거임 예시로 옛날 사신 1차 궁 같은 느낌" · "3d로 하지 말고 2d 느낌으로"):
- * 3D 망자를 빼고 2D 영혼의 폭풍 (혼의 회오리 · 넋 · 혼불 — 사신 게이트 오브 언더월드의 혼 터짐처럼 도트 2D). 피해 · 틱 · 유틸은 그대로.
+ * 3D 망자를 빼고 2D 영혼의 폭풍 (혼의 회오리 · 넋 · 혼불 — 사신 게이트 오브 언더월드의 혼 터짐처럼 도트 2D) → 판 4 (사용자 "문에서 부터 나오는 회오리로 하고 싶음
+ * 세로로 서있는게 아니라 가로로"): 세운 회오리 대신 문 구멍에서 시전자 쪽으로 뻗는 가로 회오리. 피해 · 틱 · 유틸은 그대로.
  * <ol>
  *   <li>쓸 때 (0 ~ 6): 조준한 곳 (range 칸) 에 헬헤임의 땅 마법진 (반은 얼음빛 · 반은 보랏빛 — 반지름 radius) 이 퍼지고, 그 뒤 하늘에 헬의 두 눈 (왼쪽 얼음빛 ·
  *       오른쪽 보랏빛) 이 뜸 · 종소리</li>
@@ -44,13 +45,15 @@ import org.joml.Vector3f;
  *   <li>망자의 손 (charge 틱부터 gap 틱마다 hits 번): 범위 안 적마다 발밑이 갈라지며 망자의 손 둘 (보스는 큰 손 셋) 이 솟아 (PRE 틱) 움켜쥠 → 위력 × mult (보스 ×
  *       bossUtilMult) · 묶음 (구속 XI — 다음 손까지) · 문 앞 (문지방 앞 1.7칸 — 옆으로는 조금씩 남김) 으로 끌려감 (끌 수 있는 몹만 — 보스 · 플레이어 · 허수아비는 끌지
  *       않음), 움켜쥔 손은 몸을 따라옴 · 다음 손이 솟으면 앞 손은 가라앉음. 붙잡힌 적에서 혼이 빠져나와 문으로 빨려 들어감, 빈 자리에도 손이 솟았다 가라앉음</li>
- *   <li>영혼의 폭풍 (마지막 손 무렵 — crush 앞 STORM_LEAD 틱부터 1초): 두 눈이 노려보고 문짝이 활짝 젖혀지며 문 안의 헬헤임이 번쩍 → 혼불 (2D — 범위 × 3.2) 이
- *       문 구멍에서 거센 바람처럼 불어 나와 (바람 줄기) 문지방 앞으로 감겨 들고, 그 자리 (붙잡힌 적들) 에 2D 혼의 회오리 (키 = 문 × 1.4 · 붙잡힌 적들을 감쌀 너비) 가
- *       땅에서 솟아 돎 · 밑동의 땅 회오리 · 혼불이 회오리를 따라 감아 오름 · 비명 지르는 넋 다섯이 회오리를 돌다 붙잡힌 적에게 달려들어 번쩍 → crush 3틱 앞 회오리가
- *       조여 들고 crush 틱에 터짐 (혼불이 사방으로 · 넋이 찢겨 흩어짐 · 충격 고리 · 큰 번쩍) — 범위 안 모든 적 위력 × crush (보스 ×) · 타격 반응 (밀쳐냄 · 띄움 0.35),
- *       망자의 손이 가라앉음. 시전자 카메라에 가까우면 회오리 · 넋 · 혼불이 작아짐</li>
- *   <li>끝: 폭풍이 터진 뒤 문짝이 쾅 닫히고 문이 땅으로 가라앉음 · 두 눈이 감김. 6돌 영혼의 대폭풍 (finale — 피해 없음): 회오리 1.25배 · 혼불 1.8배 · 넋 여덟 ·
- *       곁 회오리 둘이 둘레를 돌다 터지기 직전 가운데로 빨려 듦 · 하늘빛이 차가운 남빛 (rpg:ult_helstorm)</li>
+ *   <li>영혼의 폭풍 (마지막 손 무렵 — crush 앞 STORM_LEAD 틱부터 1초): 두 눈이 노려보고 문짝이 활짝 젖혀지며 문 안의 헬헤임이 번쩍 → 문 구멍 가운데에서 2D 가로
+ *       회오리가 시전자 쪽으로 뻗어 나옴 (입구가 좁고 바깥으로 넓어지는 깔때기 — 끝 반지름 문 × 0.42 · 길이 문 × 0.95, 붙잡힌 적들을 지나 1인칭 눈 5칸 앞까지):
+ *       옆모습 깔때기 (축 둘레로 카메라를 봄 — 축 끝에서 보는 1인칭에서는 옅어짐) · 소용돌이 고리가 2틱마다 문에서 나와 커지며 흘러옴 (1인칭 = 문에서 밀려오는 소용돌이 굴) ·
+ *       혼불 (2D — 범위 × 3.2) 이 문에서 나와 나선을 그리며 바깥으로 · 비명 지르는 넋 다섯이 문에서 나와 회오리를 돌다 붙잡힌 적에게 덮쳐 번쩍 → crush 3틱 앞 회오리가
+ *       조여 들고 crush 틱에 터짐 (붙잡힌 적들 자리에서 큰 소용돌이 고리가 확 퍼짐 · 혼불이 축에서 사방으로 · 넋이 찢겨 흩어짐 · 충격 고리 · 큰 번쩍) — 범위 안 모든 적
+ *       위력 × crush (보스 ×) · 타격 반응 (회오리가 부는 쪽 — 시전자 쪽으로 밀쳐냄 · 띄움 0.35), 망자의 손이 가라앉음. 시전자 카메라에 가까우면 고리 · 넋 · 혼불이 작아짐.
+ *       보스를 겨눴으면 회오리가 보스 몸을 감쌀 굵기로 몸 앞까지 뻗음</li>
+ *   <li>끝: 폭풍이 터진 뒤 문짝이 쾅 닫히고 문이 땅으로 가라앉음 · 두 눈이 감김. 6돌 영혼의 대폭풍 (finale — 피해 없음): 회오리 굵기 1.2배 · 길이 1.1배 · 혼불 1.8배 ·
+ *       넋 여덟 · 곁 회오리 둘 (문에서 양옆으로 24° 벌어져 뻗음) 이 터지기 직전 가운데 회오리로 휘어 듦 · 하늘빛이 차가운 남빛 (rpg:ult_helstorm)</li>
  * </ol>
  * 화면 색 연출 (하늘빛 · 번쩍임) 은 3돌부터 (헬헤임의 짙은 보랏빛 밤 rpg:ult_helheim · 얼음빛 번쩍임 — rules_more ULT_RUNES_MORE). 화면 흔들림 없음 (사용자 "멀미나").
  * 쓰러지거나 차원을 옮기면 남은 것은 멈춤 (물체 · 그림은 정해진 틱 뒤 사라짐).
@@ -105,9 +108,12 @@ final class RuneHelheim {
     static final String SIGIL = "el_hel_sigil";
     static final String SOUL = "el_hel_soul";
     static final String FLASH = "el_hel_flash";
-    /** 영혼의 폭풍 (2026-11-29 판 3 — 사용자 "3d로 하지 말고 2d 느낌으로"): 혼의 회오리 (세움 · 되풀이) · 밑동 땅 회오리 (눕힘 · 되풀이) · 비명 지르는 넋 */
-    static final String STORM = "el_hel_storm";
-    static final String GUST = "el_hel_gust";
+    /**
+     * 영혼의 폭풍 (2026-11-29 판 4 — 사용자 "문에서 부터 나오는 회오리로 하고 싶음 세로로 서있는게 아니라 가로로"): 가로 회오리의 옆모습 깔때기 (축 둘레로 카메라를 봄 ·
+     * 되풀이) · 축을 따라 본 소용돌이 고리 (문에서 흘러나옴 · 되풀이) · 비명 지르는 넋. 판 3 의 세운 회오리 · 밑동 땅 회오리는 뺌
+     */
+    static final String VORTEX = "el_hel_vortex";
+    static final String WHIRL = "el_hel_whirl";
     static final String WAIL = "el_hel_wail";
     /** 문: 솟기 시작 · 다 솟음 · 문짝이 열리는 틱 수 (charge 안에 다 열림) · 문이 닫히는 틱 수 (폭풍이 터진 뒤 — 쾅) · 가라앉는 틱 수 */
     static final int RISE_FROM = 2;
@@ -517,8 +523,9 @@ final class RuneHelheim {
             return true;
         });
 
-        // ---- 영혼의 폭풍 (사용자 "영혼의 폭풍이 불어서 쟤네를 공격하는 거임 · 옛날 사신 1차 궁 같은 느낌" · "3d로 하지 말고 2d 느낌으로"): 두 눈이 노려보고
-        // 문짝이 활짝 젖혀짐 → 문 안에서 혼이 거센 바람처럼 불어 나와 문지방 앞에 2D 혼의 회오리 · 넋이 붙잡힌 적을 덮침 → crush 틱에 폭풍이 터지며 큰 한 방
+        // ---- 영혼의 폭풍 (사용자 "영혼의 폭풍이 불어서 쟤네를 공격하는 거임 · 옛날 사신 1차 궁 같은 느낌" · "3d로 하지 말고 2d 느낌으로" · 판 4 "문에서 부터 나오는
+        // 회오리로 하고 싶음 세로로 서있는게 아니라 가로로"): 두 눈이 노려보고 문짝이 활짝 젖혀짐 → 문 구멍에서 2D 가로 회오리가 시전자 쪽으로 뻗어 나와 붙잡힌 적들을
+        // 휩쓺 · 넋이 덮침 → crush 틱에 폭풍이 터지며 큰 한 방
         RuneKit.later(stormAt - 1, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             SkillFx.play(level, "entity.elder_guardian.curse", aboveMid, 0.5, 1.0);
@@ -750,120 +757,223 @@ final class RuneHelheim {
         w.until(ticks + 1);
     }
 
-    // ------------------------------------------------------------ 영혼의 폭풍 (2026-11-29 판 3 — 2D)
+    // ------------------------------------------------------------ 영혼의 폭풍 (2026-11-29 판 4 — 2D 가로 회오리)
 
     /**
-     * 폭풍 하나 (터질 때 씀): 회오리 · 땅 회오리 · 곁 회오리 (6돌) · 혼불 · 넋 · 밑동 · 회오리 그림을 시전자 쪽으로 옮긴 것 (붙잡힌 적들 위에 그려지게) · 회오리 키 · 그림 너비 ·
-     * 가로 배율 · 땅 회오리 지름 · 보이는 크기 배율
+     * 가로 회오리 옆모습 그림 (tools/jobvfx/helheim.py vortex_frame — 320 × 256) 의 모양 (그림 단위 — 너비의 반 = 1): 그림 높이 · 깔때기 입구가 그림 가운데에서 문 쪽으로
+     * 떨어진 몫 · 깔때기 길이 · 반지름 (입구 VX_R0 + VX_R1 × 몫^VX_POW — 끝 0.74)
      */
-    static final class Storm {
-        final Vfx.Fx fx;
-        final Vec3 base;
-        Vec3 off = Vec3.ZERO;
-        /** 도는 것들의 가장 작은 반지름 (보스를 감쌀 때 — 몸 안으로 들어가지 않게) */
-        double rmin;
-        final double h;
-        final double w;
+    static final double VX_H = 1.6;
+    static final double VX_MOUTH = 0.95;
+    static final double VX_LEN = 1.88;
+    static final double VX_R0 = 0.3;
+    static final double VX_R1 = 0.44;
+    static final double VX_POW = 0.9;
+    /** 소용돌이 고리 (whirl_frame): 문에서 몇 틱마다 하나 · 끝까지 흘러가는 틱 · 팔이 닿는 그림 반지름 몫 · 카메라에서 이 거리 몫보다 크게 그리지 않음 (1인칭 화면을 덮지 않게) */
+    static final int RING_EVERY = 2;
+    static final int RING_T = 11;
+    static final double RING_FILL = 0.9;
+    static final double NEAR_R = 0.42;
+    /** 6돌 곁 회오리: 가운데 축에서 벌어진 각 (도) · 길이 · 굵기 몫 */
+    static final double BRANCH_DEG = 24;
+    static final double BRANCH_LEN = 0.72;
+    static final double BRANCH_K = 0.6;
+
+    /**
+     * 가로 회오리 하나 (가운데 · 6돌 곁 회오리 둘): 입구 m (문 구멍 가운데) · 축 a (수평 — 바깥, 시전자 쪽) · u (축에 수직인 수평 — u × 위 = a: 각이 커지면 a 둘레 양의
+     * 쪽 = 시전자에게 반시계, 그림이 도는 쪽) · 길이 (칸) · 그림 단위 하나의 칸 k (끝 반지름 0.74 k) · 그림 가로 배율 · 옆모습 그림 · 그 크기 (그림 높이 — 칸) ·
+     * 아직 고리를 내보내는지
+     */
+    static final class Funnel {
+        final Vec3 m;
+        final Vec3 a;
+        final Vec3 u;
+        final double len;
+        final double k;
         final double sx;
-        final double gustD;
-        final double nk;
         Vfx.Sprite body;
-        Vfx.Sprite gust;
-        final List<Orbit> sides = new ArrayList<>();
-        final List<Orbit> souls = new ArrayList<>();
-        final List<Orbit> wails = new ArrayList<>();
+        final double size;
+        boolean on = true;
 
-        Storm(Vfx.Fx fx, Vec3 base, double h, double sx, double nk) {
-            this.fx = fx;
-            this.base = base;
-            this.h = h;
-            this.sx = sx;
-            this.w = h * 0.5 * sx;
-            this.gustD = Math.max(2.4, w * 1.15);
-            this.nk = nk;
+        Funnel(Vec3 m, Vec3 a, double len, double k) {
+            this.m = m;
+            this.a = a;
+            this.u = V.UP.cross(a);
+            this.len = len;
+            this.k = k;
+            this.sx = len / (VX_LEN * k);
+            this.size = VX_H * k;
         }
 
-        /** 밑동 위 y 칸의 회오리 반지름 (그림 storm_frame 의 R(q) × 그림 너비 — 회오리는 그림 높이의 0.93) */
-        double radius(double y) {
-            double q = Math.max(0, Math.min(1, y / (h * 0.93)));
-            return (0.15 + 0.29 * Math.pow(q, 1.15)) * w;
+        /** 입구에서 s 칸의 회오리 반지름 (그림 깔때기와 같은 모양) */
+        double rad(double s) {
+            double q = Math.max(0, Math.min(1, s / len));
+            return k * (VX_R0 + VX_R1 * Math.pow(q, VX_POW));
         }
 
-        /** 밑동 위 y 에서 도는 반지름 (회오리 반지름 × rk — rmin 아래로는 안 감 · 바깥으로 pad) */
-        double orbitR(double y, double rk, double pad) {
-            return Math.max(rmin, radius(y) * rk) + pad;
+        Vec3 axis(double s) {
+            return V.add(m, a, s);
         }
 
-        /** 회오리 그림 가운데 (그림 아래 끝의 흙먼지 고리가 땅에 — 그림 높이의 0.47 위 · 시전자 쪽으로 off) */
-        Vec3 center(double size) {
-            return V.up(V.add(base, off), size * 0.47);
+        /** 입구에서 s 칸 · 각 phi (도) · 축에서 rho 칸 */
+        Vec3 at(double s, double phi, double rho) {
+            double p = Math.toRadians(phi);
+            return V.add(V.add(axis(s), u, Math.cos(p) * rho), V.UP, Math.sin(p) * rho);
         }
 
-        /** 각 ang (도 — 커질수록 위에서 봐서 반시계: 그림처럼 앞쪽이 보는 사람의 오른쪽으로 감) · 밑동 위 y · 반지름 r 의 자리 */
-        Vec3 at(double ang, double y, double r) {
-            double a = Math.toRadians(ang);
-            return new Vec3(base.x + Math.cos(a) * r, base.y + y, base.z - Math.sin(a) * r);
+        /** 옆모습 그림의 가운데 (크기 sz — 입구 끝이 m 에) */
+        Vec3 center(double sz) {
+            return V.add(m, a, VX_MOUTH * sz / VX_H * sx);
         }
 
-        /** 이 자리의 각 (도) */
-        double angleOf(Vec3 p) {
-            return Math.toDegrees(Math.atan2(-(p.z - base.z), p.x - base.x));
+        /** 고리: 축에 수직으로 서서 앞면이 바깥 (시전자 쪽) */
+        Quaternionf ringQ() {
+            return Vfx.basis(u, V.UP, a);
+        }
+
+        /** 옆모습: 그림 가로 = 축 · 앞면 = 축 둘레로 카메라 쪽 (카메라가 반대쪽이면 그림이 위아래로 뒤집혀 혼이 도는 쪽이 그대로) */
+        Quaternionf sideQ(Vec3 cam) {
+            Vec3 to = V.sub(cam, center(size));
+            Vec3 n = V.sub(to, V.scale(a, V.dot(to, a)));
+            n = V.len(n) < 1e-3 ? V.UP : V.unit(n);
+            return Vfx.basis(a, n.cross(a), n);
+        }
+
+        /** 옆모습의 보이는 몫: 카메라가 축 끝에서 보면 (1인칭 — 시전자는 늘 축 위) 납작한 판이라 0, 옆으로 갈수록 1 */
+        double sideAlpha(Vec3 cam) {
+            Vec3 to = V.sub(cam, center(size));
+            double d = V.len(to);
+            if (d < 1e-3) return 0;
+            double perp = V.len(V.sub(to, V.scale(a, V.dot(to, a))));
+            return Math.max(0, Math.min(1, (perp / d - 0.12) / 0.4));
         }
     }
 
-    /** 회오리를 도는 것 하나: 그림 · 각 (도) · 밑동 위 높이 · 반지름 배율 · 각속도 (도/틱) · 오르는 빠르기 (칸/틱) · 크기 · 도는 중인지 (달려들거나 터지면 거짓) */
+    /** 고리 하나: 그림 · 회오리 · 흘러가기 시작한 틱 · 입구에서 s0 → s1 (칸) · 크기 배율 */
+    static final class Ring {
+        final Vfx.Sprite s;
+        final Funnel fu;
+        final int from;
+        final double s0;
+        final double s1;
+        final double kk;
+
+        Ring(Vfx.Sprite s, Funnel fu, int from, double s0, double s1, double kk) {
+            this.s = s;
+            this.fu = fu;
+            this.from = from;
+            this.s0 = s0;
+            this.s1 = s1;
+            this.kk = kk;
+        }
+
+        double sAt(int age) {
+            return s0 + (s1 - s0) * Math.max(0, Math.min(1, (age - from) / (double) RING_T));
+        }
+
+        /** 나이 age 의 그림 크기 (칸 — 흘러가며 커지는 중간) */
+        double sizeAt(ServerPlayer sp, int age) {
+            return 2 * ringR(sp, fu, sAt(age), kk) / RING_FILL;
+        }
+    }
+
+    /** 폭풍 하나 (조이고 터질 때 씀): 가운데 회오리 · 6돌 곁 회오리 · 고리 · 혼불 · 넋 · 붙잡힌 적들 가운데 (터지는 자리) · 그 축 위 자리 (칸) · 조였는지 */
+    static final class Storm {
+        final Vfx.Fx fx;
+        final ServerPlayer sp;
+        final Funnel main;
+        final List<Funnel> branches = new ArrayList<>();
+        final List<Ring> rings = new ArrayList<>();
+        final List<Orbit> souls = new ArrayList<>();
+        final List<Orbit> wails = new ArrayList<>();
+        Vec3 hitC;
+        double hitS;
+        boolean squeezed;
+
+        Storm(Vfx.Fx fx, ServerPlayer sp, Funnel main) {
+            this.fx = fx;
+            this.sp = sp;
+            this.main = main;
+        }
+
+        /** 축 위 s 에서 도는 반지름 (회오리 반지름 × rk + pad — 조이면 작게, 카메라 가까이에서는 거리 × NEAR_R 까지) */
+        double orbitR(Funnel fu, double s, double rk, double pad) {
+            double r = fu.rad(s) * rk * (squeezed ? 0.55 : 1) + pad;
+            return Math.min(r, NEAR_R * RuneKit.camDist(sp, fu.axis(s)) + 0.2);
+        }
+    }
+
+    /** 회오리를 도는 것 하나 (혼불 · 넋): 그림 · 회오리 · 축 위 자리 (칸) · 각 (도) · 반지름 배율 · 바깥으로 (칸/틱) · 각속도 (도/틱) · 크기 · 넋이 머물 자리 · 도는 중인지 */
     static final class Orbit {
         final Vfx.Sprite s;
-        double ang;
-        double y;
+        final Funnel fu;
+        double at;
+        double phi;
         final double rk;
+        final double ds;
         final double spin;
-        final double vy;
         final double size;
+        double goal = -1;
         boolean on;
 
-        Orbit(Vfx.Sprite s, double ang, double y, double rk, double spin, double vy, double size) {
+        Orbit(Vfx.Sprite s, Funnel fu, double at, double phi, double rk, double ds, double spin, double size) {
             this.s = s;
-            this.ang = ang;
-            this.y = y;
+            this.fu = fu;
+            this.at = at;
+            this.phi = phi;
             this.rk = rk;
+            this.ds = ds;
             this.spin = spin;
-            this.vy = vy;
             this.size = size;
         }
     }
 
     /**
-     * 영혼의 폭풍 (stormAt 부터 — crush 앞 STORM_LEAD 틱): 문 안의 헬헤임이 번쩍이고 혼불 (2D) 이 문 구멍에서 거센 바람처럼 불어 나와 (바람 줄기 · 혼불 n —
-     * 범위 × 3.2, 6돌 × 1.8) 문지방 앞으로 감겨 듦 → 그 자리에 2D 혼의 회오리 (el_hel_storm — 붙잡힌 적들을 감쌀 너비 · 키는 문 × 1.4, 6돌 × 1.25 — 그림은 시전자 쪽으로 조금 앞) 가 땅에서
-     * 솟아 돎 · 밑동의 땅 회오리 (el_hel_gust) · 비명 지르는 넋 (el_hel_wail — 다섯, 6돌 여덟) 이 회오리 둘레를 돌다 붙잡힌 적에게 달려듦 (번쩍 — 피해는 crush 한 번) ·
-     * 혼불이 회오리를 따라 감아 오름. 6돌 영혼의 대폭풍: 곁 회오리 둘이 둘레를 돌다 터지기 직전 가운데로 빨려 듦 · 하늘빛이 차가운 남빛 (rpg:ult_helstorm).
-     * 시전자 카메라에 가까우면 회오리 · 넋 · 혼불을 작게 (nearK — 1인칭 화면을 덮지 않게). 반환 = 터질 때 쓸 폭풍
+     * 영혼의 폭풍 (stormAt 부터 — crush 앞 STORM_LEAD 틱): 문 안의 헬헤임이 번쩍이고 문 구멍 가운데에서 2D 가로 회오리가 시전자 쪽으로 뻗어 나옴 (사용자 "문에서 부터
+     * 나오는 회오리로 하고 싶음 세로로 서있는게 아니라 가로로"): 입구 반지름 = 끝의 0.4 · 끝 반지름 = 문 × 0.42 (6돌 × 1.2) · 길이 = 문 × 0.95 (붙잡힌 적들 앞까지 ·
+     * 1인칭 눈에서 5칸 앞까지). 옆모습 깔때기 (el_hel_vortex — 축 둘레로 카메라를 봄, 축 끝에서 보면 옅어짐) · 소용돌이 고리 (el_hel_whirl — 문에서 RING_EVERY 틱마다
+     * 나와 RING_T 틱에 끝까지 흘러가며 커짐: 1인칭 = 문에서 밀려오는 소용돌이 굴) · 혼불 (범위 × 3.2, 6돌 × 1.8 — 문에서 나와 나선을 그리며 바깥으로) · 비명 지르는 넋
+     * (다섯, 6돌 여덟 — 문에서 나와 회오리 둘레를 돌다 붙잡힌 적에게 세 번 덮침) · 땅 먼지. 6돌 영혼의 대폭풍: 곁 회오리 둘 (24° 벌어짐 — 터지기 직전 가운데로) ·
+     * 하늘빛이 차가운 남빛. 보스를 겨눴으면 보스 몸을 감쌀 굵기 · 몸 앞까지 뻗음. 반환 = 조이고 터질 때 쓸 폭풍
      */
     static Storm storm(ServerPlayer sp, ServerLevel level, Vfx.Fx fx, Gate gate, Vec3 sill, Vec3 f, Vec3 right, Vec3 c, double R, boolean fin, String life,
             double skyK, Cast cast, int lead, LivingEntity big) {
         int a0 = fx.age();
-        // 보스를 겨눴으면 (끌려가지 않음) 회오리가 보스를 감쌈 — 판 2 (CI 46213099419): 문지방 앞 회오리가 보스 몸 뒤에 가려졌음
-        boolean onBoss = big != null && !big.isRemoved() && big.isAlive();
-        Vec3 b0 = onBoss ? big.position() : sill;
-        Vec3 base = new Vec3(b0.x, groundY(level, b0.x, b0.z, gate.g.y), b0.z);
-        // 붙잡힌 적들이 옆으로 퍼진 만큼 회오리를 넓게 (그림 너비 = 키 × 0.5 × sx — 위 끝 너비는 그림 너비의 0.86)
-        double spread = 0;
-        for (LivingEntity e : targets(sp, cast, c, R)) spread = Math.max(spread, Math.abs(V.dot(V.sub(e.position(), base), right)) + e.getBbWidth() * 0.5);
-        // 판 2 (CI 46212048896): 키 문 × 1.12 · 10칸 안에서 작게 하니 0돌 영상에서 회오리가 적 키만 하게 작아 문 · 적에 묻혔음 → 문 × 1.4 (6돌 × 1.25) · 6칸 안에서만 작게
-        double h0 = gate.H * 1.4 * (fin ? 1.25 : 1.0);
-        if (onBoss) {
-            h0 = Math.max(h0, big.getBbHeight() * 1.3);
-            spread = Math.max(spread, big.getBbWidth() * 0.5 + 0.8);
-        }
-        double nk = RuneKit.nearK(sp, V.up(base, h0 * 0.5), 6.0, 0.6);
-        double h = h0 * nk;
-        double sx = Math.max(1.0, Math.min(1.7, ((2 * spread + 2.6) / 0.88) / (h * 0.5)));
-        Storm st = new Storm(fx, base, h, sx, nk);
-        // 회오리 그림 (빌보드 한 장) 을 붙잡힌 적들보다 조금 시전자 쪽에 — 적이 혼 사이로 보임 (보스면 몸 앞)
-        st.off = V.scale(f, -(onBoss ? big.getBbWidth() * 0.5 + 0.7 : Math.min(1.2, st.w * 0.22)));
-        st.rmin = onBoss ? big.getBbWidth() * 0.5 + 0.6 : 0;
+        Vec3 a = V.scale(f, -1);
         Vec3 mid = gatePoint(gate.g, gate.q, gate.s, PORTAL_MID);
+        Vec3 cam = mmorpg.fabric.vfx.PBridge.eyeOf(sp);
+        boolean onBoss = big != null && !big.isRemoved() && big.isAlive();
+        // 붙잡힌 적들 가운데 (터지는 자리) · 가장 앞 (시전자 쪽) 적까지
+        List<LivingEntity> ts = targets(sp, cast, c, R);
+        Vec3 hit = V.up(sill, 1.0);
+        double front = 0;
+        if (!ts.isEmpty()) {
+            Vec3 sum = Vec3.ZERO;
+            for (LivingEntity e : ts) {
+                sum = V.add(sum, RuneLimited.body(e));
+                front = Math.max(front, V.dot(V.sub(e.position(), mid), a) + e.getBbWidth() * 0.5);
+            }
+            hit = V.scale(sum, 1.0 / ts.size());
+        }
+        // 길이 · 굵기: 문 크기 · 붙잡힌 적 · 보스 · 1인칭 눈 (끝이 눈에서 5칸 앞까지)
+        double len = Math.max(gate.H * 0.95 * (fin ? 1.1 : 1.0), front + 1.2);
+        double k = gate.H * 0.42 * (fin ? 1.2 : 1.0) / (VX_R0 + VX_R1);
+        if (onBoss) {
+            double db = Math.max(0.5, V.dot(V.sub(big.position(), mid), a));
+            len = Math.max(len, db + big.getBbWidth() * 0.5 + 1.6);
+            double need = Math.max(big.getBbWidth() * 0.5 + 0.5, big.getBbHeight() * 0.5 + 0.3);
+            k = Math.max(k, need / (VX_R0 + VX_R1 * Math.pow(Math.min(1, db / len), VX_POW)));
+            hit = V.add(V.up(big.position(), big.getBbHeight() * 0.5), a, big.getBbWidth() * 0.5);
+        }
+        Vec3 toCam = V.sub(cam, mid);
+        double along = V.dot(toCam, a);
+        double perp = V.len(V.sub(toCam, V.scale(a, along)));
+        if (along > 0 && perp < 5) len = Math.min(len, Math.max(2.2, along - Math.sqrt(25 - perp * perp)));
+        Funnel main = new Funnel(mid, a, len, k);
+        final double L = len;
+        Storm st = new Storm(fx, sp, main);
+        st.hitC = hit;
+        st.hitS = Math.max(0.5, Math.min(L * 0.9, V.dot(V.sub(hit, mid), a)));
         // 문 안이 번쩍 · 바람 소리 · 비명
         RuneKit.skyFlare(level, mid, gate.H * 0.5, LIVE, LIVE_CORE, Opt.of("life", 0.6, "grow", 0.4, "fade", 0.6));
         RuneKit.later(2, () -> RuneKit.skyFlare(level, mid, gate.H * 0.4, DEAD, DEAD_CORE, Opt.of("life", 0.5, "grow", 0.4, "fade", 0.6)));
@@ -871,131 +981,172 @@ final class RuneHelheim {
         SkillFx.play(level, "entity.vex.charge", sill, 0.7, 0.6);
         SkillFx.play(level, "ambient.soul_sand_valley.additions", sill, 1.0, 0.7);
         if (fin) RuneKit.ultSkyFor(sp, level, c, FN, (int) Math.round(50 / skyK), STORM_FOG);
-        // 회오리: 땅에서 솟아 (STORM_GROW 틱) 돎
-        double h1 = h * 0.22;
-        st.body = fx.sprite(STORM, st.center(h1)).vertical().size(h1).squash(sx, 1);
-        st.body.play(a0, 0, 8, 1, true);
-        fx.on(a0 + 1, () -> st.body.to(st.center(h), h, STORM_GROW));
-        Quaternionf flat = Vfx.basis(right, f, V.UP);
-        st.gust = fx.sprite(GUST, V.up(base, 0.09)).fixed(flat).size(st.gustD * 0.3);
-        st.gust.play(a0, 0, 8, 1, true);
-        fx.on(a0 + 1, () -> st.gust.to(null, st.gustD, STORM_GROW));
-        // 6돌: 곁 회오리 둘 (둘레를 돌다 터지기 직전 가운데로)
+        // 옆모습 깔때기: 문 구멍에서 뻗어 나옴 (STORM_GROW 틱 — 입구 끝은 문에 붙은 채로 커짐)
+        List<Funnel> all = new ArrayList<>();
+        all.add(main);
         if (fin) {
-            for (int k = 0; k < 2; k++) {
-                double hs = h * 0.62;
-                double ang = st.angleOf(V.add(base, right, k == 0 ? 1 : -1)) + 0.0;
-                double rr = Math.max(st.w * 0.85 + 1.0, st.rmin + 2.0);
-                Vfx.Sprite side = fx.sprite(STORM, V.up(st.at(ang, 0, rr), hs * 0.1)).vertical().size(hs * 0.2);
-                side.play(a0, k * 4, 8, 1, true);
-                Orbit o = new Orbit(side, ang, 0, rr, 7.0, 0, hs);
-                o.on = true;
-                st.sides.add(o);
-                fx.on(a0 + 2, () -> side.to(V.up(st.at(o.ang, 0, rr), hs * 0.47), hs, STORM_GROW));
+            for (int side = -1; side <= 1; side += 2) {
+                Vec3 ab = V.turnY(a, side * BRANCH_DEG);
+                Funnel br = new Funnel(V.add(mid, main.u, side * main.rad(0) * 0.3), ab, L * BRANCH_LEN, k * BRANCH_K);
+                st.branches.add(br);
+                all.add(br);
             }
         }
-        // 혼불: 문 구멍 곳곳에서 불어 나와 (앞쪽에 몰림) 회오리 둘레로 감겨 듦 → 회오리를 따라 감아 오름
+        for (Funnel fu : all) {
+            double s1 = fu.size * 0.25;
+            fu.body = fx.sprite(VORTEX, fu.center(s1)).fixed(fu.sideQ(cam)).size(s1).squash(fu.sx, 1).alpha(fu.sideAlpha(cam) * 0.95);
+            fu.body.play(a0 - (fu == main ? 0 : 3), 0, 8, 1, true);
+            fx.on(a0 + 1, () -> fu.body.to(fu.center(fu.size), fu.size, STORM_GROW));
+        }
+        // 소용돌이 고리: 문에서 RING_EVERY 틱마다 (곁 회오리는 3틱마다) — 조이기 전까지
+        fx.each(a0, a0 + lead - 4, 1, age -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            int t = age - a0;
+            for (Funnel fu : all) {
+                if (!fu.on) continue;
+                boolean isMain = fu == main;
+                if (t % (isMain ? RING_EVERY : 3) != (isMain ? 0 : 1)) continue;
+                ring(sp, fx, st, fu, 1.0, isMain ? 0.95 : 0.85);
+            }
+        });
+        // 혼불: 문 구멍에서 불어 나와 나선을 그리며 바깥으로 (앞의 4분의 3 동안 고르게 나옴)
         int n = (int) Math.round(R * 3.2 * (fin ? 1.8 : 1.0));
-        double gateAng = st.angleOf(gate.g);
+        double nkSoul = RuneKit.nearK(sp, main.axis(L * 0.6), 7.0, 0.6);
         for (int i = 0; i < n; i++) {
-            double u = (i + Kit.rand() * 0.9) / n;
-            int dt = (int) Math.round(Math.max(0, lead - 8) * Math.pow(u, 1.4));
+            double uu = (i + Kit.rand() * 0.9) / n;
+            int dt = (int) Math.round(Math.max(0, lead - 6) * uu);
             final int ii = i;
             fx.on(a0 + dt, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
-                double[] px = {1 + Kit.rand() * 14, -10 + Kit.rand() * 18, 9.0};
-                Vec3 from = gatePoint(gate.g, gate.q, gate.s, px);
-                double ang = gateAng + (Kit.rand() - 0.5) * 120;
-                double y = h * (0.12 + Kit.rand() * 0.5);
-                double rk = 0.85 + Kit.rand() * 0.5;
-                double size = (0.7 + Kit.rand() * 0.45) * nk;
-                Vec3 entry = st.at(ang, y, st.orbitR(y, rk, 0.3));
-                Vec3 bend = V.add(V.up(V.scale(V.add(from, entry), 0.5), 0.6), right, (ii % 2 == 0 ? 1 : -1) * (0.6 + Kit.rand()));
-                Vfx.Sprite s = fx.sprite(SOUL, from).size(size * 0.5);
-                s.play(fx.age() - (int) (Kit.rand() * 12), 0, 6, 2, true); // 혼불 일렁임 (칸 차례를 저마다 어긋냄)
-                Orbit o = new Orbit(s, ang, y, rk, 20 + Kit.rand() * 10, 0.08 + Kit.rand() * 0.07, size);
+                Funnel fu = main;
+                double phi = Kit.rand() * 360;
+                double rk = 0.65 + Kit.rand() * 0.45;
+                double size = (0.65 + Kit.rand() * 0.45) * nkSoul;
+                double ds = L * (0.05 + Kit.rand() * 0.022);
+                Orbit o = new Orbit(fx.sprite(SOUL, fu.at(0.25, phi, fu.rad(0.25) * rk * 0.5)).size(size * 0.5), fu, 0.25, phi, rk, ds, 22 + Kit.rand() * 10, size);
+                o.s.play(fx.age() - (int) (Kit.rand() * 12), 0, 6, 2, true); // 혼불 일렁임 (칸 차례를 저마다 어긋냄)
                 st.souls.add(o);
                 int b = fx.age();
-                fx.on(b + 1, () -> s.to(bend, size, 2));
-                fx.on(b + 3, () -> s.to(entry, size, 2));
-                fx.on(b + 5, () -> o.on = true);
-                if (ii % 4 == 0) RuneKit.flyStreak(level, from, entry, 26, ii % 8 == 0 ? DEAD : LIVE, ii % 8 == 0 ? DEAD_CORE : LIVE_CORE, 0.8, 0.26);
+                fx.on(b + 1, () -> {
+                    o.at += o.ds * 2;
+                    o.phi += o.spin * 2;
+                    o.s.to(fu.at(o.at, o.phi, st.orbitR(fu, o.at, o.rk, 0)), o.size, 2);
+                });
+                fx.on(b + 3, () -> o.on = true);
+                if (ii % 4 == 0) {
+                    Vec3 from = fu.at(0.3, phi, fu.rad(0.3) * 0.8);
+                    Vec3 to = fu.at(L * 0.9, phi + 140, st.orbitR(fu, L * 0.9, 1.0, 0));
+                    RuneKit.flyStreak(level, from, to, 30, ii % 8 == 0 ? DEAD : LIVE, ii % 8 == 0 ? DEAD_CORE : LIVE_CORE, 0.8, 0.26);
+                }
             });
         }
-        // 비명 지르는 넋: 회오리 바깥을 돌며 비명 → 붙잡힌 적에게 달려듦
+        // 비명 지르는 넋: 문에서 나와 회오리 둘레를 돌며 비명 → 붙잡힌 적에게 덮침
         int wn = fin ? 8 : 5;
         for (int i = 0; i < wn; i++) {
             final int ii = i;
             fx.on(a0 + 2 + i, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
-                double ang = gateAng + 180 + (ii - (wn - 1) / 2.0) * (300.0 / wn);
-                double y = h * (0.28 + 0.45 * ((ii * 0.37) % 1.0));
-                double size = (1.6 + Kit.rand() * 0.5) * nk;
-                Vec3 p = st.at(ang, y, st.orbitR(y, 1.15, 0.7));
-                Vfx.Sprite s = fx.sprite(WAIL, p).size(size).frame(0);
+                Funnel fu = main;
+                double phi = 90 + ii * (360.0 / wn) + (Kit.rand() - 0.5) * 30;
+                double goal = L * (0.3 + 0.32 * ((ii * 0.37) % 1.0));
+                double size = (1.5 + Kit.rand() * 0.4) * RuneKit.nearK(sp, fu.axis(goal), 7.0, 0.6);
+                Vfx.Sprite s = fx.sprite(WAIL, fu.at(0.4, phi, fu.rad(0.4) * 0.6)).size(size * 0.6).frame(0);
+                Orbit o = new Orbit(s, fu, 0.4, phi, 1.1, 0, 13 + Kit.rand() * 5, size);
+                o.goal = goal;
+                st.wails.add(o);
                 int b = fx.age();
+                fx.on(b + 1, () -> s.to(null, size, 3));
                 fx.on(b + 2, () -> s.frame(1));
                 fx.on(b + 4, () -> s.frame(2));
                 s.play(b + 6, 3, 2, 3, true);
-                Orbit o = new Orbit(s, ang, y, 1.15, 17 + Kit.rand() * 5, 0.03, size);
                 o.on = true;
-                st.wails.add(o);
-                if (ii % 2 == 0) SkillFx.play(level, "entity.vex.ambient", p, 0.6, 0.5 + Kit.rand() * 0.3);
+                if (ii % 2 == 0) SkillFx.play(level, "entity.vex.ambient", fu.axis(goal), 0.6, 0.5 + Kit.rand() * 0.3);
             });
         }
-        // 2틱마다: 도는 것들을 다음 자리로 · 바람 소리 · 땅 먼지
-        fx.each(a0 + 2, a0 + lead + 1, 2, age -> {
+        // 2틱마다: 혼불 · 넋을 다음 자리로 · 옆모습을 카메라 쪽으로 (다 뻗은 뒤) · 바람 소리 · 땅 먼지
+        fx.each(a0 + 3, a0 + lead + 1, 2, age -> {
+            if (!RuneKit.sameLife(sp, life)) return;
             for (Orbit o : st.souls) {
                 if (!o.on || o.s.gone()) continue;
-                double q = Math.min(1, o.y / (st.h * 0.93));
-                o.ang += o.spin * (1.2 - 0.5 * q) * 2;
-                o.y = Math.min(st.h * 0.9, o.y + o.vy * 2);
-                o.s.to(st.at(o.ang, o.y, st.orbitR(o.y, o.rk, 0.3)), -1, 2);
+                o.at += o.ds * 2;
+                o.phi += o.spin * 2;
+                if (o.at >= o.fu.len * 0.96) {
+                    o.on = false;
+                    o.s.fade(age, 3);
+                    continue;
+                }
+                o.s.to(o.fu.at(o.at, o.phi, st.orbitR(o.fu, o.at, o.rk, 0)), -1, 2);
             }
             for (Orbit o : st.wails) {
                 if (!o.on || o.s.gone()) continue;
-                o.ang += o.spin * 2;
-                o.y = Math.min(st.h * 0.85, o.y + o.vy * 2);
-                o.s.to(st.at(o.ang, o.y, st.orbitR(o.y, o.rk, 0.7)), -1, 2);
+                o.phi += o.spin * 2;
+                o.at += (o.goal - o.at) * 0.4;
+                o.s.to(o.fu.at(o.at, o.phi, st.orbitR(o.fu, o.at, o.rk, 0.45)), -1, 2);
             }
-            for (Orbit o : st.sides) {
-                if (!o.on) continue;
-                o.ang += o.spin * 2;
-                o.s.to(V.up(st.at(o.ang, 0, o.rk), o.size * 0.47), -1, 2);
+            if (age >= a0 + 1 + STORM_GROW) {
+                Vec3 eye = mmorpg.fabric.vfx.PBridge.eyeOf(sp);
+                for (Funnel fu : all) {
+                    if (!fu.on || fu.body == null || fu.body.gone()) continue;
+                    fu.body.alpha(fu.sideAlpha(eye) * 0.95);
+                    fu.body.face(fu.sideQ(eye), 2);
+                }
             }
-            if ((age - a0) % 6 == 2) SkillFx.play(level, "entity.breeze.whirl", base, 0.9, 0.55 + Kit.rand() * 0.15);
-            if ((age - a0) % 4 == 0 && RuneKit.camDist(sp, V.up(base, 0.3)) > 3)
-                SkillFx.fx(level, "rpg:dust", V.up(base, 0.3), Opt.of("size", 1.8 + st.gustD * 0.3, "life", 0.7, "color", MIST, "alpha", 0.5));
+            if ((age - a0) % 6 == 3) SkillFx.play(level, "entity.breeze.whirl", main.axis(L * 0.5), 0.9, 0.55 + Kit.rand() * 0.15);
+            if ((age - a0) % 4 == 1) {
+                Vec3 g = main.axis(L * (0.3 + Kit.rand() * 0.6));
+                Vec3 p = new Vec3(g.x, groundY(level, g.x, g.z, gate.g.y) + 0.3, g.z);
+                if (RuneKit.camDist(sp, p) > 3) SkillFx.fx(level, "rpg:dust", p, Opt.of("size", 1.4 + main.rad(L * 0.6) * 0.4, "life", 0.7, "color", MIST, "alpha", 0.5));
+            }
         });
-        // 넋이 달려듦 (터지기 11 · 8 · 5틱 앞 — 셋에 하나씩): 가장 가까운 붙잡힌 적의 몸으로 2틱 → 번쩍 → 2틱에 돌아옴
+        // 넋이 덮침 (터지기 11 · 8 · 5틱 앞 — 셋에 하나씩): 가장 가까운 붙잡힌 적의 몸으로 2틱 → 번쩍 → 2틱에 돌아옴
         for (int wave = 0; wave < 3; wave++) {
             final int ww = wave;
             fx.on(a0 + lead - 11 + wave * 3, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
-                List<LivingEntity> ts = targets(sp, cast, c, R);
-                if (ts.isEmpty()) return;
+                List<LivingEntity> tt = targets(sp, cast, c, R);
+                if (tt.isEmpty()) return;
                 for (int i = ww; i < st.wails.size(); i += 3) {
                     Orbit o = st.wails.get(i);
                     if (!o.on || o.s.gone()) continue;
                     Vec3 p = o.s.pos();
                     LivingEntity best = null;
-                    for (LivingEntity e : ts) if (best == null || e.distanceToSqr(p) < best.distanceToSqr(p)) best = e;
+                    for (LivingEntity e : tt) if (best == null || e.distanceToSqr(p) < best.distanceToSqr(p)) best = e;
                     Vec3 body = RuneLimited.body(best);
                     o.on = false;
                     o.s.to(V.add(body, V.unit(V.sub(p, body)), 0.4), -1, 2);
                     int b = fx.age();
                     fx.on(b + 2, () -> {
-                        strikeFlash(sp, level, fx, body, st.nk);
+                        strikeFlash(sp, level, fx, body, RuneKit.nearK(sp, body, 6.0, 0.6));
                         SkillFx.play(level, "entity.vex.hurt", body, 0.7, 0.6 + Kit.rand() * 0.3);
                     });
                     fx.on(b + 3, () -> {
-                        o.s.to(st.at(o.ang, o.y, st.orbitR(o.y, o.rk, 0.7)), -1, 2);
+                        o.s.to(o.fu.at(o.at, o.phi, st.orbitR(o.fu, o.at, o.rk, 0.45)), -1, 2);
                         fx.on(fx.age() + 2, () -> o.on = true);
                     });
                 }
             });
         }
         return st;
+    }
+
+    /** 소용돌이 고리 하나: 문 앞 s0 에서 생겨 RING_T 틱에 끝 (길이 × 0.97) 까지 흘러가며 커짐 · 끝 4틱에 옅어짐 (돌림 · 칸 차례는 저마다 다르게) */
+    static void ring(ServerPlayer sp, Vfx.Fx fx, Storm st, Funnel fu, double kk, double alpha) {
+        double s0 = Math.min(0.45, fu.len * 0.1);
+        double s1 = fu.len * 0.97;
+        double r0 = ringR(sp, fu, s0, kk);
+        double r1 = ringR(sp, fu, s1, kk);
+        Vfx.Sprite s = fx.sprite(WHIRL, fu.axis(s0)).fixed(fu.ringQ()).size(2 * r0 / RING_FILL).alpha(alpha);
+        s.roll(Kit.rand() * 360, 0);
+        s.play(fx.age() - (int) (Kit.rand() * 8), 0, 8, 1, true);
+        int b = fx.age();
+        st.rings.add(new Ring(s, fu, b + 1, s0, s1, kk));
+        fx.on(b + 1, () -> s.to(fu.axis(s1), 2 * r1 / RING_FILL, RING_T));
+        s.fade(b + 1 + RING_T - 4, 4);
+    }
+
+    /** 축 위 s 의 고리 반지름 (회오리 반지름 × kk — 카메라에서 거리 × NEAR_R 까지) */
+    static double ringR(ServerPlayer sp, Funnel fu, double s, double kk) {
+        return Math.min(fu.rad(s) * kk, NEAR_R * RuneKit.camDist(sp, fu.axis(s)));
     }
 
     /** 폭풍이 노릴 적: 붙잡힌 적 (살아 있는) — 없으면 범위 안 적 */
@@ -1012,43 +1163,75 @@ final class RuneHelheim {
         SkillFx.fx(level, "rpg:arrow_spark", at, Opt.of("dir", V.UP, "speed", 3.0, "size", 0.35, "grow", 0.8, "life", 0.4, "color", DEAD_CORE, "alpha", 1.0));
     }
 
-    /** 회오리가 조여 듦 (crush 3틱 앞): 조금 작아지며 · 6돌 곁 회오리가 가운데로 빨려 듦 */
+    /** 회오리가 조여 듦 (crush 3틱 앞): 깔때기가 가늘어지고 고리가 오므라듦 · 혼불이 축으로 감겨 듦 · 6돌 곁 회오리가 가운데 축으로 휘어 들어 사라짐 */
     static void stormSqueeze(Storm st) {
-        if (st == null || st.body == null || st.body.gone()) return;
-        st.body.to(st.center(st.h * 0.86), st.h * 0.86, 3);
-        for (Orbit o : st.sides) {
-            o.on = false;
-            o.s.to(st.center(st.h * 0.3), st.h * 0.3, 3);
-            o.s.until(st.fx.age() + 4);
+        if (st == null) return;
+        st.squeezed = true;
+        Funnel m = st.main;
+        if (m.body != null && !m.body.gone()) {
+            m.body.squash(m.sx, 0.8);
+            m.body.to(m.center(m.size * 0.94), m.size * 0.94, 3);
         }
-        SkillFx.play(st.fx.level(), "entity.breeze.inhale", st.base, 1.0, 0.6);
+        int age = st.fx.age();
+        for (Ring rg : st.rings) {
+            if (rg.s.gone()) continue;
+            if (rg.fu != m) {
+                rg.s.fade(age, 3);
+                continue;
+            }
+            rg.s.to(null, rg.sizeAt(st.sp, age + 3) * 0.78, 3);
+        }
+        Vec3 eye = mmorpg.fabric.vfx.PBridge.eyeOf(st.sp);
+        for (Funnel br : st.branches) {
+            br.on = false;
+            if (br.body == null || br.body.gone()) continue;
+            br.body.face(m.sideQ(eye), 3);
+            br.body.to(m.center(br.size * 0.7), br.size * 0.7, 3);
+            br.body.fade(age + 1, 3);
+        }
+        SkillFx.play(st.fx.level(), "entity.breeze.inhale", m.axis(m.len * 0.5), 1.0, 0.6);
     }
 
     /**
-     * crush 틱 — 폭풍이 터짐: 회오리가 크게 부풀며 사라짐 · 땅 회오리가 퍼지며 사라짐 · 혼불이 사방으로 흩날림 (시전자 카메라 쪽은 위로) · 넋이 찢겨 흩어짐 ·
-     * 보랏빛 · 얼음빛 충격 고리 · 큰 번쩍 (2D) · 넋빛 터짐 (카메라 가까우면 작게) · 혼 조각 · 소리
+     * crush 틱 — 폭풍이 터짐: 깔때기가 부풀며 사라짐 · 고리가 크게 퍼지며 사라짐 · 붙잡힌 적들 자리에 큰 소용돌이 고리 (확 퍼짐) · 혼불이 축에서 사방으로 흩날림
+     * (시전자 카메라 쪽은 위로) · 넋이 찢겨 흩어짐 · 큰 번쩍 (2D) · 보랏빛 · 얼음빛 충격 고리 · 넋빛 터짐 (카메라 가까우면 작게) · 혼 조각 · 소리
      */
     static void stormBurst(ServerPlayer sp, ServerLevel level, Storm st, Vec3 sill, Vec3 f) {
-        Vec3 base = st != null ? st.base : sill;
-        double h = st != null ? st.h : 6.0;
+        Vec3 hit = st != null ? st.hitC : V.up(sill, 1.0);
+        Vec3 ground = sill;
+        double r = 2.4;
+        Vec3 a = V.scale(f, -1);
+        Vec3 u = V.UP.cross(a);
         if (st != null) {
             Vfx.Fx fx = st.fx;
             int age = fx.age();
-            if (st.body != null && !st.body.gone()) {
-                st.body.to(st.center(h * 1.3), h * 1.3, 2);
-                st.body.fade(age + 1, 5);
+            Funnel m = st.main;
+            m.on = false;
+            r = m.rad(st.hitS);
+            if (m.body != null && !m.body.gone()) {
+                m.body.squash(m.sx * 1.1, 1.15);
+                m.body.to(m.center(m.size * 1.25), m.size * 1.25, 2);
+                m.body.fade(age + 1, 5);
             }
-            if (st.gust != null && !st.gust.gone()) {
-                st.gust.to(null, st.gustD * 1.8, 4);
-                st.gust.fade(age, 6);
+            for (Ring rg : st.rings) {
+                if (rg.s.gone()) continue;
+                rg.s.to(rg.fu.axis(rg.sAt(age)), rg.sizeAt(sp, age) * 1.8, 3);
+                rg.s.fade(age, 4);
             }
+            // 붙잡힌 적들 자리의 큰 소용돌이 고리 (확 퍼지며 사라짐)
+            Vec3 at = m.axis(st.hitS);
+            double r0 = ringR(sp, m, st.hitS, 1.05);
+            Vfx.Sprite blast = fx.sprite(WHIRL, at).fixed(m.ringQ()).size(2 * r0 / RING_FILL);
+            blast.play(age, 0, 8, 1, true);
+            fx.on(age + 1, () -> blast.to(null, 2 * r0 / RING_FILL * 2.2, 4));
+            blast.fade(age + 1, 5);
             for (Orbit o : st.souls) {
                 if (o.s.gone()) continue;
                 o.on = false;
                 Vec3 p = o.s.pos();
-                Vec3 out = V.flat(V.sub(p, base));
-                out = V.len(out) < 0.05 ? V.turnY(f, Kit.rand() * 360) : V.unit(out);
-                Vec3 to = V.add(V.up(p, 1.0 + Kit.rand() * 2.5), out, 2.5 + Kit.rand() * 2.5);
+                Vec3 out = V.sub(p, o.fu.axis(o.at));
+                out = V.len(out) < 0.05 ? V.UP : V.unit(out);
+                Vec3 to = V.add(V.add(p, out, 2.0 + Kit.rand() * 2.5), o.fu.a, 0.8 + Kit.rand() * 1.2);
                 if (RuneKit.camDist(sp, to) < 4.2) to = V.up(p, 2.5);
                 o.s.to(to, o.size * 0.35, 6);
                 o.s.fade(age + 2, 5);
@@ -1057,21 +1240,25 @@ final class RuneHelheim {
                 if (o.s.gone()) continue;
                 o.on = false;
                 o.s.play(age, 5, 3, 2, false);
-                o.s.to(V.up(o.s.pos(), 1.0), -1, 6);
+                Vec3 p = o.s.pos();
+                Vec3 out = V.sub(p, o.fu.axis(o.at));
+                out = V.len(out) < 0.05 ? V.UP : V.unit(out);
+                o.s.to(V.up(V.add(p, out, 0.8), 0.6), -1, 6);
             }
-            fx.sprite(FLASH, V.up(V.add(base, st.off), h * 0.42)).size(h * 0.6).play(age, 0, 8, 1, false);
+            fx.sprite(FLASH, hit).size(2 * r * 0.9 * RuneKit.nearK(sp, hit, 7.0, 0.5)).play(age, 0, 8, 1, false);
         }
-        RuneKit.novaRing(level, V.up(base, 0.12), 1.2, 4.6, LIVE, LIVE_CORE, Opt.of("life", 0.6));
-        RuneKit.later(2, () -> RuneKit.novaRing(level, V.up(base, 0.12), 1.0, 3.6, DEAD, DEAD_CORE, Opt.of("life", 0.5)));
-        SkillFx.burst(level, V.up(base, h * 0.35), DEAD_CORE, 1.8 * RuneKit.nearK(sp, V.up(base, h * 0.35), 8, 0.4), 0.4);
+        RuneKit.novaRing(level, V.up(ground, 0.12), 1.2, 4.6, LIVE, LIVE_CORE, Opt.of("life", 0.6));
+        RuneKit.later(2, () -> RuneKit.novaRing(level, V.up(ground, 0.12), 1.0, 3.6, DEAD, DEAD_CORE, Opt.of("life", 0.5)));
+        SkillFx.burst(level, hit, DEAD_CORE, 1.8 * RuneKit.nearK(sp, hit, 8, 0.4), 0.4);
         for (int i = 0; i < 12; i++) {
-            Vec3 d = V.unit(V.add(V.turnY(f, i * 30 + Kit.rand() * 10), V.UP, 0.35 + Kit.rand() * 0.4));
-            SkillFx.fx(level, "rpg:arrow_spark", V.up(base, h * 0.3), Opt.of("dir", d, "speed", 6.0 + Kit.rand() * 3, "size", 0.4, "grow", 0.8, "life", 0.5,
+            double t = Math.toRadians(i * 30 + Kit.rand() * 10);
+            Vec3 d = V.unit(V.add(V.add(V.scale(u, Math.cos(t)), V.UP, Math.sin(t) * 0.85), a, 0.35));
+            SkillFx.fx(level, "rpg:arrow_spark", hit, Opt.of("dir", d, "speed", 6.0 + Kit.rand() * 3, "size", 0.4, "grow", 0.8, "life", 0.5,
                     "color", i % 2 == 0 ? DEAD_CORE : LIVE_CORE, "alpha", 1.0));
         }
-        SkillFx.play(level, "entity.warden.sonic_boom", base, 0.5, 1.5);
-        SkillFx.play(level, "entity.breeze.wind_burst", base, 1.2, 0.5);
-        SkillFx.play(level, "entity.vex.death", base, 0.6, 0.6);
-        SkillFx.play(level, "particle.soul_escape", base, 1.6, 0.7);
+        SkillFx.play(level, "entity.warden.sonic_boom", hit, 0.5, 1.5);
+        SkillFx.play(level, "entity.breeze.wind_burst", hit, 1.2, 0.5);
+        SkillFx.play(level, "entity.vex.death", hit, 0.6, 0.6);
+        SkillFx.play(level, "particle.soul_escape", hit, 1.6, 0.7);
     }
 }

@@ -16639,24 +16639,24 @@
    "aspect": 1.0,
    "colored": true
   },
-  "el_hel_storm": {
+  "el_hel_vortex": {
    "chars": "󱿰󱿱󱿲󱿳󱿴󱿵󱿶󱿷",
    "frames": 8,
-   "aspect": 0.5,
+   "aspect": 1.25,
    "colored": true,
    "crop": [
-    -0.007812,
-    -0.03125
+    -0.039062,
+    -0.0
    ]
   },
-  "el_hel_gust": {
+  "el_hel_whirl": {
    "chars": "󱿸󱿹󱿺󱿻󱿼󱿽󱿾󱿿",
    "frames": 8,
    "aspect": 1.0,
    "colored": true,
    "crop": [
-    0.007812,
-    0.007812
+    0.00558,
+    0.004464
    ]
   },
   "el_hel_wail": {
