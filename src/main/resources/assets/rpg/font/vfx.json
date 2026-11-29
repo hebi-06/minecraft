@@ -16420,8 +16420,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_hel_flash.png",
-   "height": 46,
-   "ascent": 21,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󱾮󱾯󱾰󱾱󱾲󱾳󱾴󱾵"
    ]
@@ -16512,8 +16512,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_hel_gust.png",
-   "height": 58,
-   "ascent": 27,
+   "height": 57,
+   "ascent": 26,
    "chars": [
     "󱿸󱿹󱿺󱿻󱿼󱿽󱿾󱿿"
    ]
