@@ -45,8 +45,8 @@ import org.joml.Quaternionf;
  *       대검은 HOLD 틱 박혀 있다가 바위로 부서져 사라짐 (여진 동안 화면을 가리지 않게)</li>
  *   <li>갈라진 땅 여진 (gap 틱마다 hits 번): 균열을 따라 시전자 쪽에서 앞으로 바위 가시 · 불씨가 솟는 물결 (WAVE_T 틱) — 균열 안 모든 적 위력 × mult</li>
  *   <li>끝: 들린 땅이 내려앉음. 6돌 지맥 폭발 (마지막 여진 뒤): 균열 양옆으로 바위 기둥 (꼭대기 마그마) 이 줄지어 솟았다 무너짐 (피해 없음)</li>
- *   <li>2026-11-29 6돌 한 번 더 내려찍음 (again — 사용자 룬 도감 표시 "6돌 추가 효과로 한번 더 내려찍음"): 마지막 여진 무렵 대검이 균열 앞쪽 하늘에서 다시 생겨
- *       (커짐 → 젖힘) 균열의 0.72 자리를 내려찍음 → 균열 안 모든 적 위력 × 둘째 (Runes.againSplit — 대검 내려치기 crush 를 첫째 · 둘째 = 첫째 × again 으로 나눔,
+ *   <li>2026-11-29 6돌 한 번 더 내려찍음 (again — 사용자 룬 도감 표시 "6돌 추가 효과로 한번 더 내려찍음"): 마지막 여진 무렵 대검이 하늘에서 다시 생겨
+ *       (커짐 → 젖힘) 첫 대검이 박힌 자리 1칸 너머를 내려찍음 → 균열 안 모든 적 위력 × 둘째 (Runes.againSplit — 대검 내려치기 crush 를 첫째 · 둘째 = 첫째 × again 으로 나눔,
  *       합 그대로) · 띄움 · 기절, 박힌 자리에서 지맥 폭발 (바위 기둥)</li>
  * </ol>
  * 줄 = S (시전자 앞 start 칸) 에서 앞으로 d (0 ~ length) · 옆으로 width 칸. 화면 색 연출은 3돌부터 (옅은 모래빛 흙먼지 하늘 SKY_FOG · 메테오의 주황 번쩍임 —
@@ -98,10 +98,13 @@ final class RuneTerra {
     static final String SKY_FOG = "rpg:ult_sword";
     /** 시전자 앞 이 칸 안에는 흙먼지 · 불씨 · 용암 방울을 띄우지 않음 (1인칭 화면에 크게 보이지 않게) */
     static final double NEAR_CLEAR = 4.5;
-    /** 2026-11-29 6돌 한 번 더 내려찍음: 마지막 여진 물결 뒤 박히는 틱 · 대검이 다시 생기는 틱 (박히기 앞) · 박히는 자리 (균열 길이 몫) · 칼자루를 첫 대검보다 높게 */
+    /**
+     * 2026-11-29 6돌 한 번 더 내려찍음: 마지막 여진 물결 뒤 박히는 틱 · 대검이 다시 생기는 틱 (박히기 앞) · 박히는 자리 (첫 대검이 박힌 자리 너머 칸 — CI 46231166149: 균열
+     * 끝 (0.72) 은 적 무리에서 멀어 영상 화면 끝에 걸렸음) · 칼자루를 첫 대검보다 높게
+     */
     static final int AGAIN_AFTER = 10;
     static final int AGAIN_LEAD = 16;
-    static final double AGAIN_AT = 0.72;
+    static final double AGAIN_PAST = 1.0;
     static final double AGAIN_UP = 0.8;
 
     static void register() {
@@ -489,7 +492,7 @@ final class RuneTerra {
     }
 
     /**
-     * 2026-11-29 6돌 한 번 더 내려찍음 (again): 대검이 균열 앞쪽 하늘에서 다시 생겨 (slam2 − AGAIN_LEAD 틱 — 작게 생겨 커짐 → 뒤로 젖힘) 균열의 AGAIN_AT 자리를
+     * 2026-11-29 6돌 한 번 더 내려찍음 (again): 대검이 하늘에서 다시 생겨 (slam2 − AGAIN_LEAD 틱 — 작게 생겨 커짐 → 뒤로 젖힘) 첫 대검이 박힌 자리 AGAIN_PAST 칸 너머를
      * 내려찍음 (점점 빠르게 — 칼끝 궤적 · 세운 초승달 참격) → 박힌 순간 균열 안 모든 적 위력 × mult2 (굵은 금빛 숫자) · 옆으로 띄움 · 기절, 충격 · 고리 · 금 ·
      * 바위 · 들린 땅이 한 번 더 들썩임 → 조금 뒤 바위로 부서짐. 칼자루는 첫 대검보다 AGAIN_UP 높고 앞 (박힐 자리 − 칼 길이의 수평 몫) — 1인칭 · 3인칭 화면 위쪽에서
      * 칼이 통째로 보이며 내려옴
@@ -497,7 +500,7 @@ final class RuneTerra {
     static void againSlam(ServerPlayer sp, ServerLevel level, String life, Vec3 c, Vec3 f, Vec3 side, Vec3 S, double L, double W, double start, double refY,
             double P, double mult2, double lift, int stun, RuneLimited.Tally tally, List<Plate> plates, int slam2, int endAt, double dT) {
         double reach = TIP_U * SCALE / 16;
-        double d2 = Math.min(L - 1.0, Math.max(L * AGAIN_AT, dT + 3.0));
+        double d2 = Math.min(L - 1.0, dT + AGAIN_PAST);
         Vec3 g2 = V.add(S, f, d2);
         Vec3 T2 = new Vec3(g2.x, groundY(level, g2.x, g2.z, refY) - TIP_BURY, g2.z);
         double hy = c.y + HILT_UP + AGAIN_UP;

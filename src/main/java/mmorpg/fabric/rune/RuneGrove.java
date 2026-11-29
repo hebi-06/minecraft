@@ -251,10 +251,13 @@ public final class RuneGrove {
         double applied = Runes.runeStat(RpgStats.effective(sp), r.family()).value();
         double up = Runes.graceUp(k, applied);
         double cut = Runes.graceCut(k, applied);
-        // 나무 자리: 앞 dist 칸 · 왼쪽 side 칸 (1인칭 화면 왼쪽에 나무 전체가 들고 가운데 (조준 · 적) 는 비게, 3인칭에서 몸에 가리지 않게)
-        Vec3 g0 = V.add(V.add(c, f, dist), V.rightOf(f), -side);
+        // 나무 자리: 앞 dist 칸 · 왼쪽 side 칸 (1인칭 화면 왼쪽에 나무 전체가 들고 가운데 (조준 · 적) 는 비게, 3인칭에서 몸에 가리지 않게). 앞 · 왼쪽은 시전자 카메라
+        // (영상이면 영상 카메라) 에서 시전자를 보는 쪽 (2026-11-29 CI 46231166149: 옆에서 찍는 영상 카메라에서는 6돌 큰 나무가 화면 밖 — 1인칭 · 게임에서는 그대로)
+        Vec3 cam = mmorpg.fabric.vfx.PBridge.eyeOf(sp);
+        Vec3 vf = V.hdist(c, cam) < 1.5 ? f : V.flat(V.sub(c, cam));
+        Vec3 g0 = V.add(V.add(c, vf, dist), V.rightOf(vf), -side);
         Vec3 base = new Vec3(g0.x, RuneTerra.groundY(level, g0.x, g0.z, c.y), g0.z);
-        float rot = (float) Math.atan2(f.x, f.z);
+        float rot = (float) Math.atan2(vf.x, vf.z);
         int standEnd = charge + STAND + (fin ? 20 : 0);
         Cast cast = new Cast(sp.getUUID(), Tasks.now() + charge + ticks);
         LAST.put(sp.getUUID(), cast);

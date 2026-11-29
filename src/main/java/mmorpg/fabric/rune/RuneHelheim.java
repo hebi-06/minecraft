@@ -175,8 +175,9 @@ final class RuneHelheim {
         Vec3 gate;
         Vec3 sill;
         Vec3 aim;
-        /** 2026-11-29 6돌 쌍둥이 문: 끌려가는 가운데 (두 문 사이) — 없으면 문지방 앞 */
+        /** 2026-11-29 6돌 쌍둥이 문: 끌려가는 가운데 (두 문 사이) — 없으면 문지방 앞 · 가운데를 보는 쪽 (두 문을 잇는 줄에 수직 — 그 쪽으로 남긴 몫만큼 앞뒤로) */
         Vec3 meet;
+        Vec3 meetF;
         final long at = Tasks.now();
     }
 
@@ -355,18 +356,25 @@ final class RuneHelheim {
         double back0 = Math.max(3.0, Math.min(5.2, R * 0.55));
         double back = big != null ? Math.max(back0, V.dot(V.sub(big.position(), c), f) + big.getBbWidth() * 0.5 + 2.4) : back0;
         Vec3 g = onGround(level, V.add(c, f, back), c.y);
-        // 6돌 쌍둥이 문: 가운데 (보스를 겨눴으면 그 몸) 양옆에 마주 봄 — 기존 문 = 시전자 왼쪽 · 맞은편 문 = 오른쪽, 문지방 앞이 가운데 쪽 (사용자 물음 답 "좌우로 마주 봄")
+        // 6돌 쌍둥이 문: 가운데 (보스를 겨눴으면 그 몸) 양옆에 마주 봄 — 기존 문 = 보는 사람 왼쪽 · 맞은편 문 = 오른쪽, 문지방 앞이 가운데 쪽 (사용자 물음 답 "좌우로 마주
+        // 봄"). 양옆은 시전자 카메라 (영상이면 영상 카메라 — CI 46231166149: 시전자 기준이면 옆에서 찍는 영상 카메라 앞에 기존 문이 서서 화면 반을 가렸음) 에서 가운데를 보는
+        // 쪽 (tf) 의 왼쪽 · 오른쪽 (tr)
         Vec3 meet = null;
         double gapD = 0;
+        Vec3 tf = f;
+        Vec3 tr = right;
         if (twin) {
             meet = big != null ? new Vec3(big.getX(), c.y, big.getZ()) : c;
+            Vec3 cam = mmorpg.fabric.vfx.PBridge.eyeOf(sp);
+            tf = V.hdist(meet, cam) < 1.5 ? f : V.flat(V.sub(meet, cam));
+            tr = V.rightOf(tf);
             gapD = Math.max(TWIN_GAP_MIN, Math.min(TWIN_GAP_MAX, R * 0.6));
             if (big != null) gapD = Math.max(gapD, big.getBbWidth() * 0.5 + 2.4);
-            g = onGround(level, V.add(meet, right, -gapD), c.y);
+            g = onGround(level, V.add(meet, tr, -gapD), c.y);
         }
         double H0 = Math.max(5.5, Math.min(8.5, RuneKit.camDist(sp, V.up(g, 3)) * 0.62));
         double H = big != null ? Math.max(H0, Math.min(11.0, big.getBbHeight() * 1.15)) : H0;
-        Vec3 face = twin ? right : V.scale(f, -1);
+        Vec3 face = twin ? tr : V.scale(f, -1);
         Vec3 sill = V.add(g, face, 1.7);
         RuneLimited.Tally tally = new RuneLimited.Tally();
         Cast cast = new Cast();
@@ -374,6 +382,7 @@ final class RuneHelheim {
         cast.sill = sill;
         cast.aim = c;
         cast.meet = meet;
+        cast.meetF = tf;
         LAST.put(sp.getUUID(), cast);
         double skyK = skyTicksOf(sp);
         RuneKit.ultSkyFor(sp, level, c, FN, (int) Math.round((crushAt + 34) / skyK), SKY_FOG);
@@ -428,8 +437,8 @@ final class RuneHelheim {
 
         // ---- 문이 솟음 (땅이 갈라지며 · 뼈 가루 · 얼음 조각) — 6돌 쌍둥이 문은 둘 (맞은편 문은 TWIN_SIZE 배)
         List<Door> doors = new ArrayList<>();
-        doors.add(door(level, g, face, twin ? f : right, H, end, true));
-        if (twin) doors.add(door(level, onGround(level, V.add(meet, right, gapD), c.y), V.scale(right, -1), f, H * TWIN_SIZE, end, false));
+        doors.add(door(level, g, face, twin ? tf : right, H, end, true));
+        if (twin) doors.add(door(level, onGround(level, V.add(meet, tr, gapD), c.y), V.scale(tr, -1), tf, H * TWIN_SIZE, end, false));
         for (Door d : doors) {
             d.gate.spawn(-(d.gate.H + 0.8));
             d.fx.on(RISE_FROM, () -> d.gate.to(0, 0, RISE_TO - RISE_FROM));
@@ -492,6 +501,8 @@ final class RuneHelheim {
 
         // ---- 망자의 손 (gap 틱마다 hits 번 — 6돌 쌍둥이 문은 두 문에서 번갈아: 기존 문 = 0 · 2 · 4 … 번째, 맞은편 문의 손 = 기존 문 × twin)
         Vfx.Fx hfx = Vfx.at(level, c, end + 4);
+        final Vec3 tfF = tf;
+        final Vec3 trF = tr;
         for (int i = 0; i < hits; i++) {
             final int at = charge + i * gap;
             final int wave = i;
@@ -504,7 +515,7 @@ final class RuneHelheim {
                 int drawn = 0;
                 for (LivingEntity e : Kit.around(sp, c, R, 4)) {
                     if (drawn++ >= HAND_TARGETS) break;
-                    risen.put(e.getUUID(), raise(sp, level, hfx, e, f, right, wave, cast));
+                    risen.put(e.getUUID(), raise(sp, level, hfx, e, tfF, trF, wave, cast)); // 쌍둥이 문은 손이 두 문 쪽 (tr) 에서
                     RuneKit.glowCrack(level, V.up(e.position(), 0.05), 1.0 + e.getBbWidth(), VIOLET, DEAD_CORE,
                             Opt.of("life", 0.6, "fade", 0.5, "v", (double) (wave % 2)));
                 }
@@ -826,8 +837,9 @@ final class RuneHelheim {
         Vec3 from = x.position();
         Vec3 hold;
         if (cast.meet != null) {
-            double al = Math.max(-2.2, Math.min(2.2, V.dot(V.sub(from, cast.meet), f))) * 0.6;
-            hold = V.add(cast.meet, f, al);
+            Vec3 mf = cast.meetF != null ? cast.meetF : f;
+            double al = Math.max(-2.2, Math.min(2.2, V.dot(V.sub(from, cast.meet), mf))) * 0.6;
+            hold = V.add(cast.meet, mf, al);
         } else {
             double lat = Math.max(-2.2, Math.min(2.2, V.dot(V.sub(from, c), right))) * 0.6;
             hold = V.add(cast.sill, right, lat);
