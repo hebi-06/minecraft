@@ -245,10 +245,21 @@ public final class FieldDomains {
             }
             if (r > R + 3 && p < 0.05 * (1 - v)) return; // 덩이 안 군데군데 섬 땅
             out.set(ground.ground, f);
-            if (r > R + 1.5 && h(x, z, 774) < 0.02) {
-                String d = deco(boss, f, x, z);
-                if (d != null) out.set(ground.ground + 1, d);
+            String d = r > R + 1.5 && h(x, z, 774) < 0.02 ? deco(boss, f, x, z) : null;
+            if (d != null) out.set(ground.ground + 1, d);
+            // 위에 얹힌 것 (2026-11-29 CI 46224880507 사진: 북쪽 섬은 바닐라 눈 한 겹이 이어 깐 바닥을 덮어 원만 둥글게 드러남 · 눈 가장자리가 원 테두리처럼 보임):
+            // 원 가까이 (세기가 큰 곳) 는 눈 · 풀을 걷어 바닥이 보이고, 바깥으로 갈수록 잡음 덩이 · 낱칸으로 눈 · 풀이 남아 섬 땅과 섞임
+            if (bare(x, z, v)) {
+                if (d == null) out.set(ground.ground + 1, "minecraft:air");
+                out.set(ground.ground + 2, "minecraft:air"); // 두 칸 풀 윗동
             }
+        }
+
+        /** 바닥 위 눈 · 풀을 걷을 칸 */
+        boolean bare(int x, int z, double v) {
+            double s = v + 0.2 * FieldDecor.NOISE.fbm(x / 6.0 + 5.3, z / 6.0 - 2.9, 2);
+            if (s < 0.54) return false;
+            return h(x, z, 775) >= 0.3 * Math.max(0, Math.min(1, (0.85 - v) / 0.35));
         }
     }
 
