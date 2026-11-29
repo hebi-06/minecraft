@@ -65,6 +65,8 @@ public final class FieldDecor {
             crags(t, bps, keep, is);
         }
         scatter(t, bps, keep);
+        // 2026-11-29 "이런 느낌으로 다른 섬도 하자": 다른 섬 모두 (볼거리 · 바위 봉우리 · 흩뿌림 · 땅 덮개)
+        FieldIsles.build(t, pieces, bps, keep);
         for (Blueprint b : bps) {
             pieces.add(b.piece("decor"));
             marks.addAll(b.marks());

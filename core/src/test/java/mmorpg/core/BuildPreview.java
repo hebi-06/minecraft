@@ -34,7 +34,17 @@ public final class BuildPreview {
         if (i >= 0) n = n.substring(0, i);
         if (n.equals("air")) return null;
         String[][] map = {
-            {"pale_oak_leaves", "150,160,150"}, {"pale_hanging_moss", "170,176,170"}, {"pale_moss", "160,168,160"}, {"pale_oak", "222,214,212"},
+            {"pale_oak_leaves", "150,160,150"}, {"pale_hanging_moss", "170,176,170"}, {"pale_moss", "160,168,160"}, {"pale_oak", "222,214,212"}, {"spruce_leaves", "48,84,52"}, {"birch_leaves", "112,150,74"}, {"jungle_leaves", "58,140,40"},
+            {"mangrove_leaves", "74,118,40"}, {"flowering_azalea", "120,140,70"}, {"azalea_leaves", "84,128,52"}, {"oak_leaves", "72,124,44"},
+            {"vine", "58,108,30"}, {"large_fern", "70,130,50"}, {"fern", "70,130,50"}, {"cactus", "60,130,50"}, {"dead_bush", "130,100,60"},
+            {"jack_o", "230,150,40"}, {"pumpkin", "220,130,30"}, {"bamboo", "110,170,50"}, {"red_sandstone", "182,98,42"}, {"red_sand", "190,102,42"},
+            {"orange_terracotta", "162,84,38"}, {"brown_terracotta", "77,51,36"}, {"red_terracotta", "143,61,46"}, {"terracotta", "152,94,67"},
+            {"magma", "150,62,20"}, {"lava", "236,104,20"}, {"cobweb", "225,225,225"}, {"birch_log", "216,214,204"}, {"jungle_log", "88,68,38"},
+            {"bee_nest", "200,160,60"}, {"farmland", "96,66,40"}, {"carrots", "100,170,60"}, {"potatoes", "100,170,60"}, {"wheat", "180,170,70"},
+            {"beetroots", "100,150,60"}, {"composter", "110,80,50"}, {"quartz", "236,230,222"}, {"poppy", "200,40,40"}, {"cornflower", "70,100,220"},
+            {"dandelion", "240,220,40"}, {"oxeye", "230,230,220"}, {"blue_orchid", "40,160,220"}, {"chest", "150,110,50"}, {"furnace", "110,110,110"},
+            {"orange_wool", "240,118,20"}, {"yellow_wool", "248,198,40"}, {"brown_wool", "114,72,40"}, {"green_wool", "84,110,28"},
+            {"light_blue_wool", "58,175,217"}, {"light_gray_wool", "142,142,134"}, {"white", "236,236,236"}, {"sea_pickle", "100,120,40"},
             {"soul_lantern", "120,230,240"}, {"soul_campfire", "90,210,230"}, {"soul_fire", "80,220,240"}, {"soul_wall_torch", "120,230,240"},
             {"soul_soil", "84,64,52"}, {"soul_sand", "92,72,58"}, {"bone_block", "226,222,200"}, {"skull", "200,200,190"},
             {"basalt", "80,80,86"}, {"gilded_blackstone", "120,90,40"}, {"raw_gold", "220,160,60"}, {"black_wool", "28,28,32"},

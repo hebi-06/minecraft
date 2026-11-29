@@ -250,6 +250,35 @@ public final class FieldTerrain {
         return best;
     }
 
+    /**
+     * 보스 필드 (영역) 의 어귀 방향 (2026-11-29): 섬의 첫 거점 (없으면 붙은 섬의 첫 거점) 쪽을 동서남북 가운데 가까운 것으로 — {dx, dz} (한 칸).
+     * 영역 설계 (FieldHel · FieldDomains) 는 이 방향을 +z (남쪽) 로 놓고 돌림.
+     */
+    public int[] fieldDir(FieldPlan.Site s) {
+        double[] hub = null;
+        FieldPlan.Island own = null;
+        for (FieldPlan.Island is : plan.islands) if (is.id().equals(s.island())) own = is;
+        for (String id : new String[] {s.island(), own == null ? null : own.with()}) {
+            if (id == null || hub != null) continue;
+            for (FieldPlan.Site c : plan.sites) {
+                if (c.island().equals(id) && (c.kind().equals("camp") || c.kind().equals("town"))) {
+                    hub = new double[] {c.x(), c.z()};
+                    break;
+                }
+            }
+        }
+        if (hub == null) return new int[] {0, 1};
+        double dx = hub[0] - s.x();
+        double dz = hub[1] - s.z();
+        return Math.abs(dx) >= Math.abs(dz) ? new int[] {dx >= 0 ? 1 : -1, 0} : new int[] {0, dz >= 0 ? 1 : -1};
+    }
+
+    /** fieldDir 를 Blueprint 방향 이름으로 (설계 +z = 어귀) */
+    public String fieldFacing(FieldPlan.Site s) {
+        int[] d = fieldDir(s);
+        return d[0] > 0 ? "east" : d[0] < 0 ? "west" : d[1] < 0 ? "north" : "south";
+    }
+
     /** 강 다리 모두 (FieldPlan.River.bridge) */
     public List<Crossing> crossings() {
         return crossings;
@@ -740,11 +769,10 @@ public final class FieldTerrain {
             for (FieldPlan.Site s : plan.sites) {
                 if (!s.island().equals(is.id())) continue;
                 if (s.kind().equals("boss") && s.r() > 0 && hub != null) {
-                    // 2026-11-28 보스 필드 (영역): 길은 영역 어귀 (거점 쪽 가장자리 안 — 헬그린드 문) 에서 끝남, 안쪽은 영역의 길
-                    double dx = hub[0] - s.x();
-                    double dz = hub[1] - s.z();
-                    double l = Math.max(1, Math.hypot(dx, dz));
-                    nodes.add(new double[] {s.x() + dx / l * (s.r() - 6), s.z() + dz / l * (s.r() - 6)});
+                    // 2026-11-28 보스 필드 (영역): 길은 영역 어귀 (거점 쪽 가장자리 안 — 문) 에서 끝남, 안쪽은 영역의 길.
+                    // 2026-11-29 어귀는 동서남북 가운데 거점 쪽 (영역 설계가 네 방향으로만 돌기 때문 — fieldDir)
+                    int[] d = fieldDir(s);
+                    nodes.add(new double[] {s.x() + d[0] * (s.r() - 6), s.z() + d[1] * (s.r() - 6)});
                 } else if (s.kind().equals("zone") || s.kind().equals("boss") || s.kind().equals("tree") || s.kind().equals("hamlet")) nodes.add(new double[] {s.x(), s.z()});
             }
             nodes.addAll(0, camps);

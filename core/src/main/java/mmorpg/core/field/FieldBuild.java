@@ -61,6 +61,7 @@ public final class FieldBuild {
         }
         FieldCamps.build(t, out, marks);
         FieldHel.build(t, out, marks);
+        FieldDomains.build(t, out, marks);
         FieldDecor.build(t, out, marks);
         return new Built(List.copyOf(out), List.copyOf(marks));
     }

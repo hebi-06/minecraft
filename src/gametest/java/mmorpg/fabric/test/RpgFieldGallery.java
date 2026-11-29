@@ -46,6 +46,7 @@ import org.slf4j.LoggerFactory;
  * 2026-11-28 다리 없이 섬을 멀리 옮김 (사진 자리도 섬과 같은 만큼) · 새 섬 셋 (눈꽃성 · 불 나라 · 균열 곶) · 도착 광장 (fc_12 ~ 14).
  * only=fieldb: 마을 (광장 · 분수 · 여신상 · 성당 · 마탑 · 길드 · 장터 · 무기소 — fb_*), only=fieldc: 거점 · 작은 마을 · 신전 · 세계수 (fc_*),
  * only=fieldr: 공허 섬 시안 (헬의 영역 · 섬 꾸밈 — fr_*, 세계 확인도).
+ * 2026-11-29 only=fieldd: 보스 영역 열 곳 (fdm_*), only=fieldi: 섬마다 볼거리 가까이 (fi_*), only=fieldo: 섬마다 멀리서 (fo_*) — 자리는 자리표에서 셈.
  * 사진마다 걸린 시간 · 서버 틱 · 스레드가 머문 곳을 기록. 사진 → ci-logs 의 shots/.
  */
 @SuppressWarnings("UnstableApiUsage")
@@ -152,6 +153,97 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             new Shot("fr_15_crypts", -70, 98, -5515, -28, 85, -5562),
             new Shot("fr_16_void_field", 170, 108, -4995, 90, 80, -5080));
 
+    /**
+     * only=fieldd: 2026-11-29 보스 영역 열 곳 (사용자 "이런 느낌으로 다른 섬도 하자") — 어귀 위 (자리표 view_보스) 에서 원 뒤 신전 (look_보스) 쪽.
+     * 눈 자리가 땅에 묻히지 않게 그 칸 땅 + 6 이상.
+     */
+    private static List<Shot> domainShots() {
+        FieldTerrain t = FieldWorld.terrain();
+        Map<String, Blueprint.Mark> look = new HashMap<>();
+        List<Blueprint.Mark> view = new ArrayList<>();
+        for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
+            if (m.id().startsWith("view_")) view.add(m);
+            if (m.id().startsWith("look_")) look.put(m.id().substring(5), m);
+        }
+        List<Shot> out = new ArrayList<>();
+        for (Blueprint.Mark v : view) {
+            String boss = v.id().substring(5);
+            Blueprint.Mark l = look.get(boss);
+            if (l == null) continue;
+            double y = Math.max(v.y(), t.surfaceAt((int) Math.floor(v.x()), (int) Math.floor(v.z())) + 6);
+            out.add(new Shot(String.format(Locale.ROOT, "fdm_%02d_%s", out.size() + 1, boss), v.x(), y, v.z(), l.x(), l.y(), l.z()));
+        }
+        return out;
+    }
+
+    /** 볼거리 차례 (사진마다 하나 — 섬마다 꾸밈 FieldIsles 의 자리표 poi_종류) */
+    static final List<String> POI_KINDS = List.of("waterfall", "oasisfall", "frozenfall", "lavafall", "hut", "lodge", "stones", "ruins", "camp", "orchard", "stilts", "wreck",
+            "barrow", "obelisks");
+
+    static double[] front(String facing) {
+        return switch (facing) {
+            case "north" -> new double[] {0, -1};
+            case "east" -> new double[] {1, 0};
+            case "west" -> new double[] {-1, 0};
+            default -> new double[] {0, 1};
+        };
+    }
+
+    /** only=fieldi: 볼거리 가까이 (종류마다 하나 — 아직 안 찍은 섬의 것 먼저 · 앞 22 ~ 27칸 · 옆 9칸 · 위 12 ~ 13칸에서) */
+    private static List<Shot> poiShots() {
+        FieldTerrain t = FieldWorld.terrain();
+        List<Shot> out = new ArrayList<>();
+        java.util.Set<String> used = new java.util.HashSet<>();
+        for (String kind : POI_KINDS) {
+            Blueprint.Mark pick = null;
+            for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
+                if (!m.id().equals("poi_" + kind)) continue;
+                if (pick == null) pick = m;
+                if (!used.contains(islandOf(t, m.x(), m.z()))) {
+                    pick = m;
+                    break;
+                }
+            }
+            if (pick == null) continue;
+            Blueprint.Mark m = pick;
+            String island = islandOf(t, m.x(), m.z());
+            used.add(island);
+            double[] f = front(m.facing());
+            boolean fall = kind.endsWith("fall");
+            double d = fall ? 27 : 22;
+            double px = m.x() + f[0] * d + f[1] * 9;
+            double pz = m.z() + f[1] * d - f[0] * 9;
+            double py = Math.max(m.y() + (fall ? 12 : 13), t.surfaceAt((int) Math.floor(px), (int) Math.floor(pz)) + 5);
+            double tx = m.x() + (fall ? f[0] : 0);
+            double tz = m.z() + (fall ? f[1] : 0);
+            out.add(new Shot(String.format(Locale.ROOT, "fi_%02d_%s_%s", out.size() + 1, kind, island), px, py, pz, tx, m.y() + (fall ? 7 : 4), tz));
+        }
+        return out;
+    }
+
+    /** only=fieldo: 섬마다 멀리서 (첫 볼거리 앞 70칸 · 옆 25칸 · 위 40칸 — 숲 · 바위 봉우리 · 흩뿌림이 함께 보이게) */
+    private static List<Shot> overviewShots() {
+        FieldTerrain t = FieldWorld.terrain();
+        List<Shot> out = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
+            if (!m.id().startsWith("poi_")) continue;
+            String island = islandOf(t, m.x(), m.z());
+            if (island.equals("gull") || island.equals("seal") || island.equals("serpent") || !seen.add(island)) continue;
+            double[] f = front(m.facing());
+            double px = m.x() + f[0] * 70 + f[1] * 25;
+            double pz = m.z() + f[1] * 70 - f[0] * 25;
+            double py = Math.max(m.y() + 40, t.surfaceAt((int) Math.floor(px), (int) Math.floor(pz)) + 25);
+            out.add(new Shot(String.format(Locale.ROOT, "fo_%02d_%s", out.size() + 1, island), px, py, pz, m.x() + f[0] * 5, m.y() + 2, m.z() + f[1] * 5));
+        }
+        return out;
+    }
+
+    static String islandOf(FieldTerrain t, double x, double z) {
+        FieldPlan.Island is = t.sample((int) Math.floor(x), (int) Math.floor(z), new FieldTerrain.Column()).island;
+        return is == null ? "sea" : is.id();
+    }
+
     /** 보이는 거리 (청크) — 12 는 CI 의 소프트웨어 그리기에서 사진마다 45초 안에 다 못 그림 (CI 42356359483) */
     private static final int VIEW = 8;
     /** 사진마다 청크를 기다리는 최대 틱 (다 그렸다는 신호는 CI 에서 끝내 오지 않음 — 45초면 사진은 다 차 있음, CI 42364178888) */
@@ -163,7 +255,10 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         boolean b2 = RpgProdSmoke.only("fieldb");
         boolean c3 = RpgProdSmoke.only("fieldc");
         boolean r4 = RpgProdSmoke.only("fieldr");
-        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4) return;
+        boolean d5 = RpgProdSmoke.only("fieldd");
+        boolean i6 = RpgProdSmoke.only("fieldi");
+        boolean o7 = RpgProdSmoke.only("fieldo");
+        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4 && !d5 && !i6 && !o7) return;
         ctx.getInput().resizeWindow(1280, 720);
         try (TestSingleplayerContext world = ctx.worldBuilder()
                 .setUseConsistentSettings(false)
@@ -198,6 +293,9 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 if (b2) for (Shot s : SHOTS_B) shot(ctx, server, world, s, sampler);
                 if (c3) for (Shot s : SHOTS_C) shot(ctx, server, world, s, sampler);
                 if (r4) for (Shot s : SHOTS_R) shot(ctx, server, world, s, sampler);
+                if (d5) for (Shot s : domainShots()) shot(ctx, server, world, s, sampler);
+                if (i6) for (Shot s : poiShots()) shot(ctx, server, world, s, sampler);
+                if (o7) for (Shot s : overviewShots()) shot(ctx, server, world, s, sampler);
             } finally {
                 sampler.stop();
             }
@@ -290,11 +388,20 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         }
     }
 
-    /** (x, z) 칸을 짓는 것 (마을 바닥 · 다리 말고 설계 조각) 이 덮는지 */
+    /**
+     * (x, z) 칸을 짓는 것 (다리 말고) 이 덮는지 — 2026-11-29 섬마다 숲 · 땅 덮개 조각 (FieldIsles.Wild) 이 섬 전체 네모를 차지해 네모로만 보면 모든 칸이 덮임
+     * → 그 칸에 실제로 블록을 놓는 조각만 셈 (조각의 column 을 돌려 봄).
+     */
     static boolean covered(int x, int z) {
+        FieldTerrain t = FieldWorld.terrain();
+        FieldTerrain.Column c = new FieldTerrain.Column();
+        boolean[] hit = new boolean[1];
         for (FieldBuild.Piece p : FieldPieces.pieces()) {
             if (p instanceof FieldBuild.Bridge) continue; // 2026-11-28 꾸밈 (숲 바닥 · 눈) 도 땅을 바꿈 — 다리만 빼고 모두
-            if (x >= p.minX() && x <= p.maxX() && z >= p.minZ() && z <= p.maxZ()) return true;
+            if (x < p.minX() || x > p.maxX() || z < p.minZ() || z > p.maxZ()) continue;
+            t.sample(x, z, c);
+            p.column(x, z, c, (y, b) -> hit[0] = true);
+            if (hit[0]) return true;
         }
         return false;
     }

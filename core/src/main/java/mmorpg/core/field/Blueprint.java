@@ -157,7 +157,44 @@ public final class Blueprint {
 
     /** 설계를 조각 하나로 (상자를 차례대로 — 뒤의 상자가 앞을 덮음) */
     public FieldBuild.Piece piece(String name) {
-        return new Ops(name, List.copyOf(boxes));
+        return new Ops(name, merge(boxes));
+    }
+
+    /**
+     * 2026-11-29 상자 줄이기 (섬마다 꾸밈 — 잎 · 바위를 칸마다 놓아 상자가 백만 개 넘음): 차례가 이웃한 두 상자가 같은 블록이고 합치면 꼭 상자 하나가 되면 (한 축으로
+     * 맞붙고 다른 두 축이 같음 · 한쪽이 다른 쪽을 품음) 하나로. 사이에 다른 상자가 없으니 놓이는 블록은 그대로.
+     */
+    static List<Box> merge(List<Box> in) {
+        List<Box> out = new ArrayList<>(in.size());
+        for (Box b : in) {
+            if (!out.isEmpty()) {
+                Box m = join(out.get(out.size() - 1), b);
+                if (m != null) {
+                    out.set(out.size() - 1, m);
+                    continue;
+                }
+            }
+            out.add(b);
+        }
+        return List.copyOf(out);
+    }
+
+    static Box join(Box a, Box b) {
+        if (!a.block().equals(b.block())) return null;
+        boolean sx = a.x1() == b.x1() && a.x2() == b.x2();
+        boolean sy = a.y1() == b.y1() && a.y2() == b.y2();
+        boolean sz = a.z1() == b.z1() && a.z2() == b.z2();
+        if (sy && sz && (b.x1() == a.x2() + 1 || a.x1() == b.x2() + 1)) return new Box(Math.min(a.x1(), b.x1()), a.y1(), a.z1(), Math.max(a.x2(), b.x2()), a.y2(), a.z2(), a.block());
+        if (sx && sz && (b.y1() == a.y2() + 1 || a.y1() == b.y2() + 1)) return new Box(a.x1(), Math.min(a.y1(), b.y1()), a.z1(), a.x2(), Math.max(a.y2(), b.y2()), a.z2(), a.block());
+        if (sx && sy && (b.z1() == a.z2() + 1 || a.z1() == b.z2() + 1)) return new Box(a.x1(), a.y1(), Math.min(a.z1(), b.z1()), a.x2(), a.y2(), Math.max(a.z2(), b.z2()), a.block());
+        if (inside(a, b)) return b;
+        if (inside(b, a)) return a;
+        return null;
+    }
+
+    /** a 가 b 안에 */
+    static boolean inside(Box a, Box b) {
+        return a.x1() >= b.x1() && a.x2() <= b.x2() && a.y1() >= b.y1() && a.y2() <= b.y2() && a.z1() >= b.z1() && a.z2() <= b.z2();
     }
 
     /** 상자 목록 조각 */
