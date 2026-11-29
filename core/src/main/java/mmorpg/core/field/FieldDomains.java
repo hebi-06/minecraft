@@ -132,7 +132,7 @@ public final class FieldDomains {
             }
             // 사진첩 자리표: 어귀 쪽 위 (view_*) 에서 원 가운데 조금 뒤 (look_*) 쪽 — 원 · 이어지는 바닥 · 조형물이 함께 보이게
             Blueprint v = new Blueprint(d.sx, d.g, d.sz, d.facing);
-            v.mark("view_" + s.boss(), 0.5, 30, d.R + 30.5, "north");
+            v.mark("view_" + s.boss(), 0.5, 32, d.R + 24.5, "north"); // 사진첩 눈 자리 — 보이는 청크 (눈에서 약 5청크) 안에 원 뒤 조형물까지
             v.mark("look_" + s.boss(), 0.5, 0, -6.5, "north");
             marks.addAll(v.marks());
         }

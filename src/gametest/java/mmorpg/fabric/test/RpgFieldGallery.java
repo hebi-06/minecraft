@@ -295,8 +295,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 if (b2) for (Shot s : SHOTS_B) shot(ctx, server, world, s, sampler);
                 if (c3) for (Shot s : SHOTS_C) shot(ctx, server, world, s, sampler);
                 if (r4) for (Shot s : SHOTS_R) shot(ctx, server, world, s, sampler);
-                // 보스 영역: 원 뒤 높은 조형물 (우로보로스 고리) 이 있는 먼 청크까지 (2026-11-29 CI 46224880507 · 46226576258 — 45초 안에 다 그려지지 않아 고리가 빠짐)
-                if (d5) for (Shot s : domainShots()) shot(ctx, server, world, s, sampler, CHUNK_WAIT * 2);
+                if (d5) for (Shot s : domainShots()) shot(ctx, server, world, s, sampler);
                 if (i6) for (Shot s : poiShots()) shot(ctx, server, world, s, sampler);
                 if (o7) for (Shot s : overviewShots()) shot(ctx, server, world, s, sampler);
             } finally {
