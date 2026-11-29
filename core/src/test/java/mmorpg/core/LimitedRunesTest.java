@@ -220,8 +220,9 @@ public final class LimitedRunesTest {
                     + RuneBreak.changeTexts(gla, 6));
         }
 
-        // 2026-11-28 헬헤임의 문 (사용자 "한정룬으로 헬의 힘을 쓰는 룬" — 고른 것: 헬헤임의 문 · 헬의 일부만 · 신급): 망자의 손 2.5 × 8 + 굘 강의 물결 14 (→ 2.5 × 10 + 17 →
-        // 2.75 × 12 + 20), 범위 7 → 8 → 9칸 · 사거리 20, 유틸 끌어감 · 붙잡음 (20%), 보스는 끌려가지 않는 대신 모든 타격 × 1.25, 6돌 망자의 창 (피해 없음)
+        // 2026-11-28 헬헤임의 문 (사용자 "한정룬으로 헬의 힘을 쓰는 룬" — 고른 것: 헬헤임의 문 · 헬의 일부만 · 신급): 망자의 손 2.5 × 8 + 망자의 쇄도 14 (→ 2.5 × 10 + 17 →
+        // 2.75 × 12 + 20), 범위 7 → 8 → 9칸 · 사거리 20, 유틸 끌어감 · 붙잡음 (20%), 보스는 끌려가지 않는 대신 모든 타격 × 1.25, 6돌 망자의 군세 (피해 없음).
+        // 2026-11-29 도감 메모 "파도랑 창 없애고 망자들이 밖으로 엄청 많이 나가면서 폭딜을 넣는거로 하자" — 굘 강의 물결 · 망자의 창 → 망자의 쇄도 · 망자의 군세 (값 그대로)
         Runes.Rune hel = Runes.parseRune("rpg:rune_helheim_transcend");
         check(hel != null, "helheim rune");
         if (hel != null) {
@@ -246,11 +247,11 @@ public final class LimitedRunesTest {
             near(Runes.bossUtilMult(gla.def(), 0.225), 1, "boss util only helheim");
             String lore = plain(Runes.runeLore(hel, false));
             check(lore.contains("(2.5×8 + 14)") && lore.contains("재사용 36초") && lore.contains("헬헤임의 문이 솟아 열림") && lore.contains("망자의 손이 적을 붙잡아 문 앞으로 끌어감")
-                    && lore.contains("굘 강의 얼음 물결") && lore.contains("보스는 끌려가지 않는 대신 피해 +25%"), "helheim lore: " + lore);
-            check(RuneBreak.changeTexts(hel, 3).contains("망자의 손 8 → 10번") && RuneBreak.changeTexts(hel, 6).contains("굘 강의 물결 위력 ×17 → ×20"),
+                    && lore.contains("망자들이 쏟아져 나와 적을 휩쓺") && !lore.contains("굘 강") && lore.contains("보스는 끌려가지 않는 대신 피해 +25%"), "helheim lore: " + lore);
+            check(RuneBreak.changeTexts(hel, 3).contains("망자의 손 8 → 10번") && RuneBreak.changeTexts(hel, 6).contains("망자의 쇄도 위력 ×17 → ×20"),
                     "helheim change texts " + RuneBreak.changeTexts(hel, 6));
             RuneBreak.Extra fin = RuneBreak.extra("helheimGate");
-            check(fin != null && fin.text().startsWith("망자의 창"), "helheim 6 finale: the spear of the dead");
+            check(fin != null && fin.text().startsWith("망자의 군세"), "helheim 6 finale: the host of the dead");
         }
 
         // 0.19.0 세계수의 가호 (한정 버프 룬 — 사용자 요청 "가하는 피해 증가 버프 · 받는 피해 감소")

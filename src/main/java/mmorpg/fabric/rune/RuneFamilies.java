@@ -29,7 +29,7 @@ final class RuneFamilies {
         RuneGrove.register(); // 0.19.0: 한정 룬 세계수의 가호 (버프)
         RuneAbyss.register(); // 0.20.0: 한정 룬 심연의 낙인 (적 약화)
         RuneGlacier.register(); // 0.24.0: 한정 초월 룬 만년빙하 (얼음 필드 · 빙결)
-        RuneHelheim.register(); // 2026-11-28: 한정 초월 룬 헬헤임의 문 (망자의 손 · 끌어감 · 굘 강의 물결)
+        RuneHelheim.register(); // 2026-11-28: 한정 초월 룬 헬헤임의 문 (망자의 손 · 끌어감 · 망자의 쇄도 — 2026-11-29)
         // 0.25.0: 두 스탯 계열 여섯 (마력+체력 해류 · 체력+마력 골렘 · 민첩+힘 무투 · 민첩+체력 사냥꾼 · 힘+마력 화산 · 체력+민첩 투사)
         RuneTide.register();
         RuneGolem.register();
