@@ -675,13 +675,15 @@ public final class FieldDecor {
                 double p = Math.min(0.9, (f - FOREST) / 0.12 * 0.9);
                 if (h(gx, gz, 163) > p) continue;
                 if (hel != null && Math.hypot(x - hel.x(), z - hel.z()) < hel.r() + 18) continue;
+                // 헬그린드 앞 (다리 → 문): 문이 보이게 비움 (CI 46205586090 fr_03: 잎 무리가 문을 가림)
+                if (hel != null && Math.abs(x - hel.x()) < 60 && z - hel.z() > 60 && z - hel.z() < 135) continue;
                 boolean near = false;
                 for (double[] k : keep) near |= k[2] < 100 && Math.hypot(x - k[0], z - k[1]) < k[2];
                 if (near) continue;
                 t.sample(x, z, c);
                 if (c.island == null || !c.island.id().equals(is.id()) || !c.land() || c.hasWater() || c.coast < 10 || !c.biome.equals("mmorpg:helheim")) continue;
                 if ((c.flags & (FieldTerrain.ROAD | FieldTerrain.ROAD_EDGE | FieldTerrain.RIVER | FieldTerrain.PLOT | FieldTerrain.LANDING)) != 0) continue;
-                if (t.roadDistance(x, z) < 6) continue;
+                if (t.roadDistance(x, z) < 10) continue; // 잎 무리가 길 위로 뻗지 않게
                 int g = c.ground;
                 boolean steep = false;
                 for (int[] d : new int[][] {{2, 0}, {-2, 0}, {0, 2}, {0, -2}}) {
@@ -929,7 +931,9 @@ public final class FieldDecor {
                     return;
                 }
                 if (ground.top == FieldTerrain.Surface.SNOW) return;
-                if (p < 0.05) out.set(g + 1, "minecraft:snow[layers=1]");
+                // 눈: 낱칸 점 대신 덩이 (CI 46205586090 위에서 본 사진: 흰 점이 소금처럼 흩어짐)
+                double sn = 0.5 + 0.5 * NOISE.noise(x / 11.0 + 21, z / 11.0 - 17);
+                if (sn > 0.7 || sn > 0.64 && p < 0.5) out.set(g + 1, "minecraft:snow[layers=1]");
                 else if (p < 0.062) out.set(g + 1, "minecraft:dead_bush");
                 else if (p > 0.996) out.set(g, "minecraft:bone_block[axis=" + (p > 0.998 ? "x" : "z") + "]");
                 return;

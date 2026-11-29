@@ -785,11 +785,13 @@ public final class FieldHel {
                 lx = cx;
                 ly = cy;
                 lz = cz;
-                if (s == len / 2 + 1 && FieldNoise.hash(seed, k * 5 + s, 78) < 0.5) b.set(cx, cy + 1, cz, "minecraft:pale_oak_fence");
+                if (!leafy && s == len / 2 + 1 && FieldNoise.hash(seed, k * 5 + s, 78) < 0.5) b.set(cx, cy + 1, cz, "minecraft:pale_oak_fence");
             }
-            // 끝: 잔가지 (위로) · 늘어진 이끼 · 드문 잎
-            b.set(lx, ly + 1, lz, "minecraft:pale_oak_fence");
-            if (FieldNoise.hash(seed, k, 79) < 0.5) b.set(lx, ly + 2, lz, "minecraft:pale_oak_fence");
+            // 끝: 잔가지 (위로 — 잎 무리 단 나무는 없음: 흰 막대가 잎 위로 솟아 양초처럼 보였음) · 늘어진 이끼 · 드문 잎
+            if (!leafy) {
+                b.set(lx, ly + 1, lz, "minecraft:pale_oak_fence");
+                if (FieldNoise.hash(seed, k, 79) < 0.5) b.set(lx, ly + 2, lz, "minecraft:pale_oak_fence");
+            }
             if (FieldNoise.hash(seed, k, 80) < 0.7) {
                 b.set(lx, ly - 1, lz, "minecraft:pale_hanging_moss[tip=false]");
                 b.set(lx, ly - 2, lz, "minecraft:pale_hanging_moss[tip=true]");
@@ -813,7 +815,7 @@ public final class FieldHel {
                 b.set(lx + (ux > 0 ? 1 : -1), ly + 1, lz, "minecraft:pale_oak_leaves[persistent=true]");
             }
         }
-        b.set(tx, h + 1, tz, "minecraft:pale_oak_fence");
+        if (!leafy) b.set(tx, h + 1, tz, "minecraft:pale_oak_fence");
     }
 
     /** 거인의 갈비뼈: 등뼈 (동서) · 양쪽 갈비 여덟 쌍 (반원) · 머리뼈 (동쪽 끝 — 눈구멍) */
@@ -1080,8 +1082,10 @@ public final class FieldHel {
             if (r < from || r > to || !ground.land() || ground.hasWater()) return;
             if ((ground.flags & (FieldTerrain.ROAD | FieldTerrain.RIVER)) != 0) return;
             double north = Math.max(0, Math.min(1, (sz + 10 - z) / 60.0));
-            double n = FieldNoise.hash(x, z, 88) * 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(x * 0.21 + z * 0.17));
-            if (n < 0.78 - north * 0.42) return;
+            // 덩이진 눈 (2026-11-29: 낱칸 점이 소금처럼 보였음) — 가장자리만 조금 흩어짐
+            double n = 0.5 + 0.5 * FieldDecor.NOISE.noise(x / 10.0 - 5, z / 10.0 + 3);
+            double cut = 0.66 - north * 0.26;
+            if (n < cut - 0.03 || n < cut + 0.03 && FieldNoise.hash(x, z, 88) < 0.5) return;
             out.set(ground.ground + 1, n > 0.95 ? "minecraft:snow[layers=2]" : "minecraft:snow[layers=1]");
         }
     }
