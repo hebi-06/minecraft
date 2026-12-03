@@ -123,6 +123,9 @@ public final class FieldTerrain {
     private final List<Volcano> volcanoes = new ArrayList<>();
     private final FieldPlan.Site hel;
     private final FieldPlan.Site oasis;
+    /** 세계수 · 큰 저울 (둘레 뜰 빈터 — FieldGrounds.glade) */
+    private final FieldPlan.Site worldTree;
+    private final FieldPlan.Site bigScale;
     /** 2026-11-29 섬마다 볼거리 (FieldIsles.choose — 지형을 다 만든 뒤 고름) · 그 둘레 빈터 (x, z, 반지름 — 바닐라 나무 · 큰 장식이 나지 않게) */
     private List<FieldIsles.Poi> pois = List.of();
     private double[][] poiClear = new double[0][];
@@ -134,6 +137,8 @@ public final class FieldTerrain {
         this.sea = plan.sea;
         this.hel = plan.site("b_hel");
         this.oasis = plan.site("desert_camp");
+        this.worldTree = plan.site("tree");
+        this.bigScale = plan.site("sage_scale");
         FieldPlan.Island mus = plan.island("muspel");
         if (mus != null) {
             volcanoes.add(new Volcano(mus.x() - 250, mus.z() - 70, 130, 74));
@@ -927,10 +932,13 @@ public final class FieldTerrain {
                 break;
             }
         }
+        // 세계수 · 큰 저울 둘레 뜰 (2026-12-03 FieldGrounds — 꽃 · 길 · 꽃밭이 땅 위 한 칸을 바꾸므로 바닐라 나무가 잘려 뜨지 않게,
+        // CI 47032013234 사진: 미미르의 샘이 바닐라 숲에 묻힘)
+        if (!clearing && FieldGrounds.glade(worldTree, bigScale, best, x, z)) clearing = true;
         // 거점 · 작은 마을 · 신전 자리: 같은 지역의 "빈터" 바이옴 (나무 · 선인장 · 현무암 기둥 · 얼음 가시가 나지 않음 — CI 42359496849 사진: 항구 · 사냥막이 숲에 묻힘)
         if (clearing && out != null) out.biome = CLEARING.getOrDefault(out.biome, out.biome);
         if (best.terrain().equals("village")) {
-            FieldPlan.Site tree = plan.site("tree");
+            FieldPlan.Site tree = worldTree;
             if (tree != null) {
                 double r = Math.hypot(x - tree.x(), z - tree.z());
                 if (r < tree.r() * 1.8) h = Math.max(h, sea + 12 - Math.max(0, r - tree.r() * 0.45) * 0.22);

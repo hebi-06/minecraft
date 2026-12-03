@@ -164,8 +164,9 @@ final class FieldClusters {
     // ================================================================== 사막
 
     /** 띠 무늬 (사암 사이 주황 · 흰 · 노란 점토 — 모래 위에서 눈에 띄게) */
-    static final String[] DUNE_BANDS = {"minecraft:sandstone", "minecraft:smooth_sandstone", "minecraft:orange_terracotta", "minecraft:sandstone", "minecraft:white_terracotta",
-        "minecraft:cut_sandstone", "minecraft:yellow_terracotta", "minecraft:smooth_sandstone"};
+    // 2026-12-03 CI 47032013234 사진: 흰 테라코타 (분홍빛) · 노랑 띠가 두 칸마다 바뀌어 층 케이크처럼 보임 → 사암 바탕에 주황 · 노랑 띠는 드물게
+    static final String[] DUNE_BANDS = {"minecraft:sandstone", "minecraft:smooth_sandstone", "minecraft:sandstone", "minecraft:orange_terracotta", "minecraft:sandstone",
+        "minecraft:cut_sandstone", "minecraft:smooth_sandstone", "minecraft:sandstone", "minecraft:yellow_terracotta", "minecraft:smooth_sandstone"};
     static final String[] MESA_BANDS = {"minecraft:red_sandstone", "minecraft:terracotta", "minecraft:orange_terracotta", "minecraft:red_sandstone", "minecraft:white_terracotta",
         "minecraft:brown_terracotta", "minecraft:red_terracotta", "minecraft:smooth_red_sandstone"};
     static final String[] WAR_BANDS = {"minecraft:red_sandstone", "minecraft:red_terracotta", "minecraft:smooth_red_sandstone", "minecraft:brown_terracotta", "minecraft:terracotta",

@@ -37,6 +37,24 @@ final class FieldGrounds {
         return dz > 0 ? "south" : "north";
     }
 
+    /**
+     * 뜰 빈터 (FieldTerrain.sample 이 칸마다 부름 — 바이옴만 같은 지역 빈터로): 뜰은 칸마다 땅 위 한 칸 (꽃 · 길 · 꽃밭 · 산울타리) 을 바꾸고 샘 · 사슴 · 선돌을
+     * 놓으므로 그 안에 바닐라 나무가 나면 줄기가 잘려 뜨거나 볼거리를 가림 (CI 47032013234 사진: 미미르의 샘이 마을 숲 바이옴에 묻힘).
+     * 세계수 = 반지름 100 또는 꽃 들 가장자리 + 2 안, 큰 저울 = 반지름 104 안 (끝 전망대까지).
+     */
+    static boolean glade(FieldPlan.Site tree, FieldPlan.Site scale, FieldPlan.Island is, double x, double z) {
+        if (tree != null && Math.abs(x - tree.x()) < 122 && Math.abs(z - tree.z()) < 122) {
+            double cx = Math.floor(tree.x()) + 0.5;
+            double cz = Math.floor(tree.z()) + 0.5;
+            double r = Math.hypot(x + 0.5 - cx, z + 0.5 - cz);
+            if (r < 100 || r < 122 && r < TreeMeadow.edge(Math.atan2(z + 0.5 - cz, x + 0.5 - cx)) + 2) return is != null && is.id().equals(tree.island());
+        }
+        if (scale != null && Math.abs(x - scale.x()) < 104 && Math.abs(z - scale.z()) < 104 && Math.hypot(x - scale.x(), z - scale.z()) < 104) {
+            return is != null && is.id().equals(scale.island());
+        }
+        return false;
+    }
+
     public static void build(FieldTerrain t, List<FieldBuild.Piece> pieces, List<Blueprint> bps) {
         FieldPlan.Site tree = t.plan().site("tree");
         if (tree != null) worldTree(t, tree, pieces, bps);
@@ -303,9 +321,10 @@ final class FieldGrounds {
                 }
             }
         }
-        // 세 노른 (바깥쪽 · 못을 봄): 우르드 (지난 — 잿빛) · 베르단디 (지금 — 흰) · 스쿨드 (올 — 검은 너울)
-        String[][] norns = {{"minecraft:light_gray_wool", "minecraft:light_gray_wool"}, {"minecraft:white_wool", "minecraft:white_wool"},
-            {"minecraft:gray_wool", "minecraft:black_wool"}};
+        // 세 노른 석상 (바깥쪽 · 못을 봄): 우르드 (지난 — 잿빛 돌) · 베르단디 (지금 — 흰 돌) · 스쿨드 (올 — 검은 돌 · 너울)
+        // (CI 47032013234 사진: 양털 옷 + 검은 두건이 멀리서 펭귄처럼 보임 → 옷과 두건을 같은 빛 돌로)
+        String[][] norns = {{"minecraft:polished_andesite", "minecraft:andesite"}, {"minecraft:calcite", "minecraft:smooth_quartz"},
+            {"minecraft:polished_deepslate", "minecraft:deepslate_tiles"}};
         for (int i = 0; i < 3; i++) {
             double a = aU + (i - 1) * 0.62;
             int x = (int) Math.round(ux + Math.cos(a) * (rp + 3.6));
@@ -574,6 +593,11 @@ final class FieldGrounds {
             return (int) Math.ceil(cz + OUT + 2);
         }
 
+        /** 꽃 들 바깥 가장자리 반지름 (방향 ang 마다 96 ± 22) */
+        static double edge(double ang) {
+            return 96 + 14 * Math.sin(3 * ang + 1.7) + 8 * FieldDecor.NOISE.noise(Math.cos(ang) * 2.1 + 5, Math.sin(ang) * 2.1 - 3);
+        }
+
         boolean path(int x, int z, double r) {
             double wob = 0.5 * FieldDecor.NOISE.noise(x / 7.0, z / 7.0);
             if (Math.abs(r - RING) < 1.9 + wob) return true;
@@ -600,8 +624,7 @@ final class FieldGrounds {
                 return;
             }
             // 바깥 가장자리: 방향마다 흔들리는 반지름 (96 ± 22) 에서 18칸에 걸쳐 옅어짐 — 둥근 테두리 없이 섬 들로 섞임
-            double ang = Math.atan2(z + 0.5 - cz, x + 0.5 - cx);
-            double edge = 96 + 14 * Math.sin(3 * ang + 1.7) + 8 * FieldDecor.NOISE.noise(Math.cos(ang) * 2.1 + 5, Math.sin(ang) * 2.1 - 3);
+            double edge = edge(Math.atan2(z + 0.5 - cz, x + 0.5 - cx));
             double fade = 1 - smooth(edge - 18, edge, r);
             if (fade <= 0) return;
             if (r < 36) {
@@ -822,7 +845,7 @@ final class FieldGrounds {
     }
 
     /**
-     * 저울의 뜰 꽃밭 (칸마다 · 맨 앞 조각): 계단 길 양쪽 (|v| 12 ~ 72 · 회의장에서 20 ~ 반지름 98) 의 기하학 꽃밭 — 16칸마다 13 × 13 밭 (회양목 울 · 모서리 둥근 기둥),
+     * 저울의 뜰 꽃밭 (칸마다 · 맨 앞 조각): 계단 길 양쪽 (|v| 12 ~ 60 · 회의장에서 20 ~ 길 끝 − 4 · 반지름 92 안) 의 기하학 꽃밭 — 16칸마다 13 × 13 밭 (회양목 울 · 모서리 둥근 기둥),
      * 밭마다 무늬 (여덟 갈래 별 · 고리 · 대각) 와 꽃 색 둘셋, 밭 사이 모래 길. 남북 거울. 가파른 칸 · 길 · 접시 둘레는 비움.
      */
     static final class Parterre implements FieldBuild.Piece {
@@ -890,7 +913,8 @@ final class FieldGrounds {
             int az = Math.abs(lz);
             if (ax > 6 || az > 6) {
                 // 밭 사이 길
-                out.set(g, "minecraft:sand|minecraft:sandstone|minecraft:sand");
+                // 칸마다 계산하는 조각은 "a|b" 섞기를 모름 (CI 47032013234 unknown block) — 칸 해시로 고름
+                out.set(g, FieldNoise.hash(x, z, 993) < 0.33 ? "minecraft:sandstone" : "minecraft:sand");
                 out.set(g + 1, "minecraft:air");
                 return;
             }
