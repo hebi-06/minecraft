@@ -34,17 +34,17 @@ PLACE = {
     "bubble": (15, 1),
 }
 
-# 2026-12-03 파티 채팅 (사용자 "파티 챗도 구현하고 싶음"): 채팅 줄 앞 파티 표시 (사람 둘 — 앞 밝은 초록 · 뒤 짙은 초록, 글자 줄 높이 8 · ascent 7) ·
+# 2026-12-03 파티 채팅 (사용자 "파티 챗도 구현하고 싶음"): 채팅 줄 앞 파티 표시 (초록 말풍선, 글자 줄 높이 8 · ascent 7) ·
 # 파티 창의 말풍선 (말한 파티원의 머리 틀 오른쪽 위 — 3초)
-CHAT_ICON = [
-    ".....BBB.",
-    ".FFF.BBB.",
-    ".FFF.BBB.",
-    ".FFF.....",
-    "....BBBBB",
-    "FFFFFBBBB",
-    "FFFFFBBBB",
-    "FFFFF....",
+CHAT_ICON = [  # 2026-12-03 2판: 초록 말풍선 (CI 47099837952 — 사람 둘 모양은 실제 크기에서 막대로 보였음)
+    ".GGGGGGG.",
+    "GGGGGGGGG",
+    "GGdGdGdGG",
+    "GGGGGGGGG",
+    ".GGGGGGG.",
+    "...GG....",
+    "..G......",
+    ".........",
 ]
 BUBBLE = [
     ".######.",
@@ -189,7 +189,7 @@ def main():
             glyphs["%s_%d" % (kind, w)] = [ch, w + 1]
 
     # 채팅 줄 앞 파티 표시 (글자 줄 위가 그림 위 — ascent 7) · 말풍선 (틀 안 자리)
-    single("chat_icon", pixels(CHAT_ICON, {"F": (130, 245, 160, 255), "B": (70, 175, 105, 255)}), 0)
+    single("chat_icon", pixels(CHAT_ICON, {"G": (90, 215, 130, 255), "d": (20, 70, 40, 255)}), 0)
     single("bubble", pixels(BUBBLE, {"#": (246, 246, 255, 255), "d": (88, 98, 132, 255)}), PLACE["bubble"][1])
 
     meta = {"providers": providers, "glyphs": glyphs, "strips": STRIPS, "frame": [FRAME_W, FRAME_H],

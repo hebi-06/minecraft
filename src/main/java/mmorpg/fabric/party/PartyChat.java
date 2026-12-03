@@ -34,7 +34,7 @@ import net.minecraft.world.item.component.ResolvableProfile;
  * <li>/p 메시지 · /ㅍ 메시지 · /파티챗 메시지 · /파티 말 메시지 — 한 줄</li>
  * <li>/p · /ㅍ (메시지 없이) · /파티 채팅 — 파티 채팅 켬 / 끔: 켜면 그냥 치는 채팅이 모두 파티원에게만 (ServerMessageEvents — 모두에게는 가지 않음).
  * 접속 중에만 기억 · 파티에서 빠지면 저절로 꺼짐</li>
- * <li>줄 모양: 파티 표시 (사람 둘 — 초록) · 말한 사람 머리 (스킨) · 파티장 왕관 · 이름 (파티장 금빛 · 파티원 초록) : 말 (옅은 초록빛 흰색). 이름을 누르면 채팅 칸에 "/p "</li>
+ * <li>줄 모양: 파티 표시 (초록 말풍선) · 말한 사람 머리 (스킨) · 파티장 왕관 · 이름 (파티장 금빛 · 파티원 초록) : 말 (옅은 초록빛 흰색). 이름을 누르면 채팅 칸에 "/p "</li>
  * <li>파티 창 (VanillaPartyHud): 말한 파티원의 머리 틀 오른쪽 위에 말풍선 3초</li>
  * <li>서버 기록 (콘솔): [party-chat] #파티 이름: 말</li>
  * </ul>
@@ -59,7 +59,10 @@ public final class PartyChat {
 
     static void init() {
         ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> onChat(message.signedContent(), sender));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> MODE.remove(handler.player.getUUID()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> {
+            MODE.remove(handler.player.getUUID());
+            LAST.remove(handler.player.getUUID());
+        });
         Parties.CHANGED.add(party -> {
             // 파티에서 빠진 사람 · 흩어진 파티: 파티 채팅을 끔 (다음 말이 모두에게 새지 않게 — 끈 것을 알림)
             for (UUID id : List.copyOf(MODE)) {
