@@ -260,4 +260,60 @@ public final class WaterArt {
     public static Vfx.Sprite orb(Vfx.Fx fx, Vec3 at, double size) {
         return PhantomFx.charge(fx, PhantomFx.WATER, at, size, false);
     }
+
+    // ------------------------------------------------------------ 2026-12-03 4묶음 지원 둘 (워터 베일 · 힐링 레인 — water.py cloud · rain · ripple · veil)
+
+    /** 그림판이 있는지 (리소스 팩에 없으면 부르는 쪽이 예전 그림 · 바닐라로) */
+    public static boolean has(String name) {
+        return Vfx.hasSheet(L().n(name));
+    }
+
+    /**
+     * 밝은 비구름 한 덩이 (카메라를 봄 · 높이 size · 너비 size × 2 칸): 0 ~ 1 모여 듦 (3틱마다) → 부르는 쪽이 loop 로 2 ~ 5 일렁임 · 6 ~ 7 흩어짐 (play)
+     */
+    public static Vfx.Sprite cloud(Vfx.Fx fx, Vec3 at, double size) {
+        Vfx.Sprite s = fx.sprite(L().n("cloud"), at);
+        s.size(size);
+        s.play(0, 0, 2, 3, false);
+        return s;
+    }
+
+    /** 빗줄기 다발 (세로축만 카메라를 봄 · 높이 size · 너비 size ÷ 2 칸 — 4칸이 1틱마다 되풀이: 빗줄기가 떨어짐) */
+    public static Vfx.Sprite rain(Vfx.Fx fx, Vec3 at, double size) {
+        Vfx.Sprite s = fx.sprite(L().n("rain"), at);
+        s.vertical();
+        s.size(size);
+        s.play(0, 0, 4, 1, true);
+        return s;
+    }
+
+    /** 빗방울 물결 (땅에 누움 · 지름 size 칸 — 여덟 칸을 every 틱마다 한 번) · 볼 사람 */
+    public static void ripple(ServerLevel level, Vec3 g, double size, int every, Predicate<ServerPlayer> who) {
+        String n = L().n("ripple");
+        if (!Vfx.hasSheet(n)) return;
+        int frames = Vfx.sheet(n).frames();
+        int e = Math.max(1, every);
+        Vfx.Fx fx = Vfx.at(level, g, frames * e + 3, who);
+        Vfx.Sprite s = fx.sprite(n, V.up(g, 0.04));
+        s.fixed(Vfx.flat(Kit.rand() * 360));
+        s.size(size);
+        s.play(0, 0, frames, e, false);
+        s.fade(frames * e - 3, 3);
+    }
+
+    /**
+     * 몸을 감싸는 물의 장막 (세로축만 카메라를 봄 · 높이 size · 너비 size × 0.7 칸): 0 ~ 1 아래에서 솟아 감쌈 (2틱마다) → 부르는 쪽이 loop 로 2 ~ 5 일렁임 · 6 ~ 7 깨짐 (play)
+     */
+    public static Vfx.Sprite veil(Vfx.Fx fx, Vec3 at, double size) {
+        Vfx.Sprite s = fx.sprite(L().n("veil"), at);
+        s.vertical();
+        s.size(size);
+        s.play(0, 0, 2, 2, false);
+        return s;
+    }
+
+    /** 물보라 터짐 (덩이 · 물방울 — 가운데 at · 크기 size) */
+    public static void impact(ServerLevel level, Vec3 at, double size) {
+        with(() -> PhantomFx.impact(level, PhantomFx.WATER, at, size));
+    }
 }

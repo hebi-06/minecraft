@@ -415,6 +415,9 @@ public final class RuneTip {
             out.add("§r§b◈ " + L + "보호막 " + N + hp(c, d.num("shield")) + "씩" + L + " (최대 " + hpRaw(c, d.num("cap")) + ")");
         } else if (d.truthy("shield")) {
             out.add("§r§b◈ " + L + "보호막 " + N + "§l" + hp(c, d.num("shield")));
+            // 2026-12-03 워터 베일: 둘레 아군 몫 (share) · 끝날 때 남은 보호막의 endHeal 만큼 회복
+            if (d.truthy("share")) out.add("§r§b◈ " + L + "아군 보호막 " + N + hp(c, d.num("shield") * d.num("share")));
+            if (d.truthy("endHeal")) out.add("§r§a✚ " + L + "끝날 때 남은 보호막의 " + N + pct(d.num("endHeal")) + "%" + L + " 회복");
         }
         return out;
     }

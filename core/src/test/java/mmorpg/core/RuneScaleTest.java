@@ -78,7 +78,7 @@ public final class RuneScaleTest {
                 check(cd >= want[gi][0] - 1e-9 && cd <= want[gi][1] + 1e-9, fam + " cd " + cd + " in the " + g + " range " + want[gi][0] + " ~ " + want[gi][1]);
             }
         }
-        check(sets == 54, "54 set runes in grade ranges (2026-11-28 근접 딜 · 지원 다섯씩 · 2026-12-03 번개 다섯 · 물 넷 · 쏘고 던지는 다섯) " + sets);
+        check(sets == 59, "59 set runes in grade ranges (2026-11-28 근접 딜 · 지원 다섯씩 · 2026-12-03 번개 다섯 · 물 넷 · 쏘고 던지는 다섯 · 힘 · 체력 · 지원 다섯) " + sets);
         Obj p = Rules.get().obj("RUNE_SET").obj("pairs");
         Set<String> skills = new java.util.HashSet<>();
         int n = 0;
@@ -97,7 +97,7 @@ public final class RuneScaleTest {
                 n++;
             }
         }
-        check(n == 41, "41 rune ↔ job skill pairs (2026-11-28 근접 딜 다섯 · 지원 넷 더함 — 에덴 블룸은 짝 없음 · 2026-12-03 스톰 클라우드 ↔ 셀레스티얼 오빗 · 타이드 래시 ↔ 루트 그래스프 · 팰컨 다이브 ↔ 애로우 레인 · 크레센트 글레이브 ↔ 문라이트 서클 · 스카이 보우 ↔ 킹스 저지먼트) " + n);
+        check(n == 42, "42 rune ↔ job skill pairs (2026-11-28 근접 딜 다섯 · 지원 넷 더함 — 에덴 블룸은 짝 없음 · 2026-12-03 스톰 클라우드 ↔ 셀레스티얼 오빗 · 타이드 래시 ↔ 루트 그래스프 · 팰컨 다이브 ↔ 애로우 레인 · 크레센트 글레이브 ↔ 문라이트 서클 · 스카이 보우 ↔ 킹스 저지먼트 · 볼더 토스 ↔ 타이탄 스윕) " + n);
         // 2026-11-17 등급 안 밸런스 (사용자 "각 등급끼리만 봤을때 밸런스"): 램파트는 막는 선딜 (선딜 보정 없음) · 루나 엑시큐션은 달빛 폭발이 둘레도 쳐 좁은 범위
         check(Rules.get().obj("RUNE_SET").obj("spread").obj("rampart.common").truthy("guard") && Runes.windupBonus(rune("rampart", "common")) == 0, "rampart guard");
         check("narrow".equals(Runes.areaKind(rune("lunaexec", "transcend"))), "lunaexec narrow (splash)");
@@ -288,12 +288,12 @@ public final class RuneScaleTest {
         check(!capped.isEmpty(), "grade cap bites somewhere (노움 · 블레이드 헤일 …)");
         // 2026-11-28 다섯째: 그랜드 크로스 (초월 근접 — 상한 없이 112%) 가 한정 기준 94.4% 로
         check(capped.contains("grandcross.transcend"), "grand cross capped at the limited per-second (94.4%)");
-        check(runes == 175, "175 runes (옛 120 — 숨김 · 2026-11-17 새 룬 30 · 2026-11-28 근접 딜 5 · 지원 5 · 한정 헬헤임의 문 1 · 2026-12-03 번개 5 · 물 4 · 쏘고 던지는 5) " + runes);
-        check(sets == 54, "54 set runes " + sets);
+        check(runes == 180, "180 runes (옛 120 — 숨김 · 2026-11-17 새 룬 30 · 2026-11-28 근접 딜 5 · 지원 5 · 한정 헬헤임의 문 1 · 2026-12-03 번개 5 · 물 4 · 쏘고 던지는 5 · 힘 · 체력 · 지원 5) " + runes);
+        check(sets == 59, "59 set runes " + sets);
         pairs();
         supportStack();
         // 2026-12-03 새 룬 19 의 1묶음 번개 다섯 (일반 · 희귀 · 영웅 하나 · 고귀 둘) · 2묶음 물 넷 (일반 · 희귀 · 고귀 · 영웅 하나) — 등급마다 룬 수가 다름
-        java.util.Map<String, Integer> per = java.util.Map.of("common", 11, "rare", 12, "noble", 12, "hero", 10, "transcend", 9); // 2026-12-03 3묶음 쏘고 던지는 다섯 (일반 · 고귀 · 초월 하나 · 희귀 둘)
+        java.util.Map<String, Integer> per = java.util.Map.of("common", 11, "rare", 13, "noble", 15, "hero", 11, "transcend", 9); // 2026-12-03 3묶음 쏘고 던지는 다섯 (일반 · 고귀 · 초월 하나 · 희귀 둘) · 4묶음 힘 · 체력 · 지원 다섯 (희귀 · 영웅 하나 · 고귀 셋)
         for (String g : Runes.GRADE_ORDER) check(Runes.familiesOf(g).size() == per.get(g), g + ": " + per.get(g) + " runes " + Runes.familiesOf(g));
         check(ruled == 100, "100 runes under the rule (2026-11-28 헬헤임의 문) " + ruled);
         check(leaps == 6, "6 leap runes " + leaps);

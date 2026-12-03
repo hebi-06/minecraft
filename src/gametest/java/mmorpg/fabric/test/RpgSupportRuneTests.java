@@ -9,6 +9,8 @@ import mmorpg.fabric.RpgHealth;
 import mmorpg.fabric.RpgPlayers;
 import mmorpg.fabric.RpgStats;
 import mmorpg.fabric.rune.RuneCast;
+import mmorpg.fabric.rune.RuneKit;
+import mmorpg.fabric.vfx.VfxKit;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -28,6 +30,9 @@ import net.minecraft.world.phys.Vec3;
  * <li>새크리드 서클: 원 안 (2칸) 아군 · 나 회복 (아군 절반) · 아군의 나쁜 효과 하나 (구속 — 약화보다 앞 차례) 만 걷힘 · 원 밖 그대로</li>
  * <li>발키리 송: 나 · 아군 가하는 피해 ×1.15 · 받는 피해 −15% (12칸 밖 그대로) → 10초 뒤 돌아옴</li>
  * <li>에덴 블룸: 나 · 아군 가하는 피해 ×1.18 (12칸 밖 그대로) · 회복 다섯 번 (나 heal · 아군 절반) → 12초 뒤 돌아옴</li>
+ * <li>2026-12-03 워터 베일 (rune.RuneRain): 나 (최대 체력 × shield × 회복 배율) · 3칸 아군 절반 보호막 (8칸 밖 그대로) → 6초 끝에 남은 보호막을 거두고 그 절반만큼 회복</li>
+ * <li>2026-12-03 힐링 레인: 내려다본 땅 (앞 3칸쯤) 의 비구름 아래 나 · 아군 회복 (gap 틱마다 heal ÷ pulses · 아군 절반 · 구름 밖 그대로) · 처음 들어설 때 나쁜 효과
+ * 하나 (구속) 만 걷힘 — 다음 회복에 약화는 그대로</li>
  * </ul>
  * 범위가 넓어 시험마다 시험 환경을 따로 (mmorpg:sr_…) — 같은 묶음의 다른 시험 사람이 버프 · 회복을 받지 않게. 스탯 31 · 31 · 31 · 32 (합 125 → 회복 배율 2.25)
  */
@@ -256,6 +261,92 @@ public final class RpgSupportRuneTests {
         h.runAfterDelay(2 + charge + ticks + 6, () -> {
             near(h, RpgCombat.dealtMult.applyAsDouble(sp), 1, 1e-9, "caster back");
             done(h, List.of(sp, ally, far));
+        });
+    }
+
+    @GameTest(environment = "mmorpg:sr_veil", maxTicks = 200)
+    public void waterVeil(GameTestHelper h) {
+        floor(h, 18);
+        ServerPlayer sp = caster(h, 3.5, 3.5);
+        ServerPlayer ally = player(h, 6.5, 3.5);
+        ServerPlayer far = player(h, 14.5, 3.5);
+        Runes.Rune r = rune("waterveil", "noble");
+        double shield = r.def().num("shield");
+        double share = r.def().num("share");
+        double endHeal = r.def().num("endHeal");
+        int ticks = (int) r.def().num("shieldTicks");
+        double scale = Runes.supportScale(RpgStats.effective(sp), r.family());
+        double[] want = new double[2];
+        double[] before = new double[2];
+        h.runAfterDelay(2, () -> {
+            for (ServerPlayer p : List.of(sp, ally, far)) RpgHealth.clearShield(p);
+            h.assertTrue(RuneCast.castRune(sp, r, false, 0), "water veil cast");
+        });
+        // 장막: 나는 3틱 · 3칸 아군은 물 구슬이 닿는 5틱 뒤
+        h.runAfterDelay(2 + 10, () -> {
+            want[0] = RpgHealth.maxOf(sp) * shield * scale;
+            want[1] = RpgHealth.maxOf(ally) * shield * scale * share;
+            near(h, RpgHealth.shieldOf(sp), want[0], 1e-6, "caster shield");
+            near(h, RpgHealth.shieldOf(ally), want[1], 1e-6, "ally shield (share)");
+            near(h, RpgHealth.shieldOf(far), 0, 1e-9, "far: none");
+        });
+        // 끝날 무렵 체력을 낮춰 둠 → 끝에 남은 보호막을 거두고 그 endHeal 만큼 회복
+        h.runAfterDelay(2 + ticks - 20, () -> {
+            for (ServerPlayer p : List.of(sp, ally)) hp(p, 0.3);
+            before[0] = sp.getHealth();
+            before[1] = ally.getHealth();
+        });
+        h.runAfterDelay(2 + 5 + ticks + 3, () -> {
+            near(h, RpgHealth.shieldOf(sp), 0, 1e-6, "caster shield gone");
+            near(h, RpgHealth.shieldOf(ally), 0, 1e-6, "ally shield gone");
+            near(h, sp.getHealth() - before[0], want[0] * endHeal, eps(sp), "caster end heal");
+            near(h, ally.getHealth() - before[1], want[1] * endHeal, eps(ally), "ally end heal");
+            done(h, List.of(sp, ally, far));
+        });
+    }
+
+    @GameTest(environment = "mmorpg:sr_rain", maxTicks = 260)
+    public void mendRain(GameTestHelper h) {
+        floor(h, 22);
+        ServerPlayer sp = caster(h, 4.5, 4.5);
+        sp.snapTo(sp.getX(), sp.getY(), sp.getZ(), 0F, 30F); // 앞 땅 (3칸쯤) 을 내려다봄 — 비구름이 그 위
+        ServerPlayer ally = player(h, 6.5, 6.5);
+        ServerPlayer out = player(h, 17.5, 7.5);
+        Runes.Rune r = rune("healingrain", "hero");
+        double heal = r.def().num("heal");
+        int pulses = (int) r.def().num("pulses");
+        int gap = (int) r.def().num("gap");
+        int first = (int) r.def().num("first");
+        double radius = r.def().num("radius");
+        double scale = Runes.supportScale(RpgStats.effective(sp), r.family());
+        double per = heal / pulses * scale;
+        double[] before = new double[3];
+        Vec3[] c = new Vec3[1];
+        h.runAfterDelay(2, () -> {
+            c[0] = VfxKit.ground(h.getLevel(), RuneKit.groundAim(sp, r.def().num("range")));
+            h.assertTrue(c[0].distanceTo(sp.position()) < radius - 1 && c[0].distanceTo(ally.position()) < radius - 1
+                    && c[0].distanceTo(out.position()) > radius + 1, "rain spot " + c[0] + " caster " + sp.position());
+            for (ServerPlayer p : List.of(sp, ally, out)) hp(p, 0.1);
+            before[0] = sp.getHealth();
+            before[1] = ally.getHealth();
+            before[2] = out.getHealth();
+            ally.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 400, 0));
+            ally.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 0));
+            h.assertTrue(RuneCast.castRune(sp, r, false, 0), "healing rain cast");
+        });
+        h.runAfterDelay(2 + first - 2, () -> h.assertTrue(ally.hasEffect(MobEffects.SLOWNESS), "no cleanse before the first pulse"));
+        h.runAfterDelay(2 + first + 3, () -> h.assertTrue(!ally.hasEffect(MobEffects.SLOWNESS) && ally.hasEffect(MobEffects.WEAKNESS),
+                "cleanse one on entering (slowness first) · weakness stays"));
+        // 두 번 회복 뒤 (나는 다 받으면 최대 체력을 넘으므로 여기서 셈)
+        h.runAfterDelay(2 + first + gap + 4, () -> {
+            near(h, sp.getHealth() - before[0], RpgHealth.maxOf(sp) * per * 2, eps(sp), "caster two pulses");
+            near(h, ally.getHealth() - before[1], RpgHealth.maxOf(ally) * per * 2 * 0.5, eps(ally), "ally two pulses (half)");
+            h.assertTrue(ally.hasEffect(MobEffects.WEAKNESS), "cleanse only on the first entry");
+        });
+        h.runAfterDelay(2 + first + (pulses - 1) * gap + 6, () -> {
+            near(h, ally.getHealth() - before[1], RpgHealth.maxOf(ally) * heal * scale * 0.5, eps(ally), "ally all pulses (half)");
+            near(h, out.getHealth() - before[2], 0, 2.01, "outside the cloud: none");
+            done(h, List.of(sp, ally, out));
         });
     }
 }

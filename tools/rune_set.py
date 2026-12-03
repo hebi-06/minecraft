@@ -178,6 +178,14 @@ SET = [
               "multName": "칼날 ", "crushName": "칼날 터짐",
               "flow": ["칼날 {blades}개를 앞 부채꼴 ({fan}° · {range}칸) 로 던짐", "박힌 칼날이 한꺼번에 터짐 — 둘레 {radius}칸"]},
          spread={"t": 19, "w": 4}, desc="칼날 일곱을 부채꼴로 던지고 박힌 칼날을 한꺼번에 터뜨림", use="중거리 부채꼴 · 터짐"),
+    # 2026-12-03 새 룬 19 의 4묶음 힘 · 체력 · 지원 다섯 (rune.RuneBrawn — 땅 · 바위 · 사슬, 지원 둘은 rune.RuneWater 의 물결 그림).
+    # 어퍼 크래시 = 힘 · 근거리: slashAt 틱에 무기로 앞 range 칸 (cone 도) 을 퍼 올려 벰 (앞을 보는 세로 칼빛 · 흙기둥) · 맞은 적을 lift 칸 띄움 (보스 제외) → 뛰어올라
+    # (몸이 포물선 — 앞으로 조금) slam 틱에 공중에서 내리꽂아 내려선 자리 둘레 radius 칸 (충격 고리 · 금 간 땅 · 튀는 돌). 동작 rn_lift_slam (2틱에 퍼 올림 · 18틱에 내리꽂음)
+    dict(key="uppercrash", name="어퍼 크래시", grade="rare", cd=17, r="melee", stat_fam="str", look="terra:rare", u=["lift"],
+         set={"fn": "upperCrash", "mult": 1.0, "crush": 1.6, "range": 3.2, "cone": 120, "lift": 2, "radius": 3.0, "slashAt": 2, "slam": 18,
+              "multName": "올려 베기 ", "crushName": "내리꽂기",
+              "flow": ["무기로 앞 {range}칸을 퍼 올려 적을 {lift}칸 띄움", "뛰어올라 공중에서 내리꽂음 — 둘레 {radius}칸"]},
+         spread={"t": 18, "w": 2}, desc="무기로 퍼 올려 띄운 적을 뛰어올라 공중에서 내리꽂음", use="근접 띄움 · 내리꽂기 2타"),
     # ---------------------------------------------------------------- 고귀 (초당 67%)
     dict(key="fissureslam", name="피셔 슬램", grade="noble", cd=16, r="mid", src="str.noble", u=["lift"], a="narrow",
          set={"vuln": 0, "vulnTicks": 0}, desc="위에서 아래로 내려찍어 앞 땅을 가름 · 띄움", use="직선 관통 · 띄움"),
@@ -233,6 +241,31 @@ SET = [
               "multName": "튀며 베기 ", "crushName": "돌아오며 베기",
               "flow": ["초승달 원반을 겨눈 적 ({range}칸) 에게 던짐", "둘레 {bounceRange}칸 적 {bounces}명 사이를 {t:gap}마다 튐", "손으로 돌아오며 지나는 길을 다시 벰"]},
          spread={"t": 13, "w": 3}, desc="초승달 원반이 적 사이를 튀며 베고 손으로 돌아오며 다시 벰", use="중거리 연쇄 · 돌아오며 2타"),
+    # 2026-12-03 새 룬 19 의 4묶음: 볼더 토스 = 힘 · 원거리 시전 0.6초 · 바위 — 땅에서 큰 바위 (3D) 를 뜯어 머리 위로 들고 (0 ~ throwAt 틱) 조준한 곳 (range 칸) 으로 던짐
+    # (포물선 · throwAt 틱부터 flight 틱 — 떨어지는 틱 = 시전) → 떨어진 자리에서 깨지며 둘레 radius 칸 (위력 × mult · 기절 stun 틱) → 깨진 조각이 사방으로 튀어 shardAt 틱 뒤
+    # 둘레 shardRadius 칸 (위력 × crush). 짝 자이언트 슬레이어 타이탄 스윕 16초. 동작 rn_titan_smash (두 손을 머리 위로 든 채 시작 · 6틱에 앞으로 내던짐 — 바위는
+    # 땅에서 뜯겨 두 손 위로 떠오름)
+    dict(key="bouldertoss", name="볼더 토스", grade="noble", cd=16, pair=["giantslayer_sweep"], r="far", stat_fam="str", look="terra:noble", elem="rock", u=["stun05"],
+         cast=0.6,
+         set={"fn": "boulderToss", "mult": 1.0, "crush": 0.6, "range": 16, "radius": 3.5, "shardRadius": 5, "throwAt": 6, "flight": 6, "shardAt": 10, "stun": 10,
+              "multName": "바위 ", "crushName": "튀는 조각",
+              "flow": ["땅에서 큰 바위를 뜯어 머리 위로 듦", "조준한 곳 ({range}칸) 에 던져 둘레 {radius}칸 · 기절 {t:stun}", "깨진 조각이 튀어 둘레 {shardRadius}칸을 한 번 더"]},
+         spread={"t": 22, "w": 12}, desc="땅에서 뜯은 큰 바위를 던져 깨뜨리고 조각이 튐", use="원거리 광역 · 기절 0.5초 · 조각"),
+    # 체인 훅 = 체력 · 중거리: throwAt 틱에 사슬 갈고리 (3D) 를 겨눈 적 (range 칸 · cone 도) 에게 던져 fly 틱에 걸고 (위력 × mult) pullTicks 틱에 내 앞으로 끌어옴 (보스는
+    # 끌려오지 않음) → slamAt 틱에 사슬을 머리 위로 휘둘러 끌어온 자리를 내려침 (둘레 radius 칸 · 위력 × crush · 기절 stun 틱). 동작 rn_chain_hook (0.8틱에 던짐 · 4.4틱에
+    # 당김) → slamAt − 8 틱에 rn_war_chains_slam (rune:hookSlam:slam — 8.4틱에 내려침)
+    dict(key="chainhook", name="체인 훅", grade="noble", cd=17, r="mid", stat_fam="vit", look="gladiator:noble", u=["pull", "stun05"],
+         set={"fn": "hookSlam", "mult": 1.0, "crush": 1.5, "range": 12, "cone": 30, "radius": 2.5, "throwAt": 1, "fly": 3, "pullTicks": 4, "slamAt": 17, "stun": 10,
+              "multName": "갈고리 ", "crushName": "사슬 내려치기",
+              "flow": ["사슬 갈고리를 겨눈 적 ({range}칸) 에게 던져 내 앞으로 끌어옴", "사슬을 휘둘러 내려침 — 둘레 {radius}칸 · 기절 {t:stun}"]},
+         spread={"t": 17, "w": 4}, desc="사슬 갈고리로 적을 끌어와 사슬로 내려침", use="중거리 끌당 · 내려치기 · 기절 0.5초"),
+    # 지원: 워터 베일 = 체력 · 중거리 — 물의 장막이 둘레 radius 칸 아군 (나 포함 · 둘레 아군은 share 몫) 을 감싸 shieldTicks 틱 보호막 (값 = 회복과 같은 비율 SUPPORT_HEAL — 막은
+    # 만큼 = 회복한 만큼, 컨셉 "보호막 값의 기준은 회복과 같은 비율로 새로 정함") → 끝날 때 남은 보호막의 endHeal 만큼 회복 (다 막으면 0 — 보호막 값 안이라 따로 셈하지
+    # 않음). 동작 rn_spirit_water
+    dict(key="waterveil", name="워터 베일", grade="noble", cd=20, r="mid", stat_fam="vit", look="tide:noble", u=[], support=True,
+         set={"fn": "waterVeil", "radius": 8, "shieldTicks": 120, "share": 0.5, "endHeal": 0.5,
+              "flow": ["물의 장막이 둘레 {radius}칸 아군 (나 포함) 을 감쌈", "보호막 {t:shieldTicks} (아군은 절반)", "끝날 때 남은 보호막의 절반만큼 회복"]},
+         desc="물의 장막으로 나와 둘레 아군을 감싸 보호막 · 끝에 회복", use="보호막 6초 — 나 {shield} · 아군 {allyShield} · 끝에 회복"),
     # ---------------------------------------------------------------- 영웅 (초당 77%)
     dict(key="titanhammer", name="타이탄 해머", grade="hero", cd=37, pair=["warrior_spirit"], r="melee", src="str.hero", u=["leap", "stun1"],
          set={"range": 12}, desc="겨눈 곳으로 높이 뛰어 거대한 망치와 함께 내려찍음 · 기절", use="도약 · 기절 1초"),
@@ -281,6 +314,14 @@ SET = [
               "multName": "덮침 ", "crushName": "부서지는 파도",
               "flow": ["조준한 곳 ({range}칸) 왼쪽에 큰 파도가 솟음", "높이 {height}칸 · 폭 {span}칸 — 오른쪽으로 {sweep}칸 휩쓺", "{t:gap}마다 덮침 · 밀쳐냄 — 끝에서 부서짐"]},
          spread={"t": 44, "w": 20}, desc="조준한 곳 옆에서 거대한 파도가 솟아 휩쓸고 지나가 부서짐", use="원거리 광역 3타 · 밀쳐냄"),
+    # 2026-12-03 새 룬 19 의 4묶음 지원: 힐링 레인 = 체력 · 원거리 장판 — 조준한 곳 (range 칸) 위에 밝은 비구름 (반지름 radius 칸) 이 zoneTicks 틱 머묾: first 틱부터 gap
+    # 틱마다 구름 아래 아군 (나 포함 · 둘레 아군은 share) 회복 (pulses 번) · 처음 들어설 때 나쁜 효과 cleanse 개 제거 (사람마다 한 번 — 정화 몫을 먼저 · 남는 예산이 회복,
+    # 장판 4초 넘게 +15%). 숨긴 옛 치유의 비 (healingRain) 와 겹치지 않게 mendRain. 동작 rn_healing_rain
+    dict(key="healingrain", name="힐링 레인", grade="hero", cd=33, r="far", stat_fam="vit", look="tide:hero", u=[], support=True,
+         zone=True, set={"fn": "mendRain", "range": 18, "radius": 6, "pulses": 8, "gap": 20, "first": 20, "share": 0.5, "cleanse": 1, "zoneTicks": 160,
+                         "flow": ["조준한 곳 ({range}칸) 위에 비구름 (반지름 {radius}칸) {t:zoneTicks}", "{t:gap}마다 구름 아래 나 · 아군 회복 (아군은 절반)",
+                                  "처음 들어설 때 나쁜 효과 {cleanse}개 제거"]},
+         desc="밝은 비구름이 머물며 빗줄기로 아군을 회복 · 나쁜 기운을 씻음", use="장판 8초 — 나 {heal} · 아군 {ally} · 나쁜 효과 하나 제거"),
     # ---------------------------------------------------------------- 초월 (초당 89%)
     # 2026-11-17 도감 메모 (천붕 → 스카이폴 "유틸 삭제 및 쿨타임 증가, 이에 따른 데미지 소량 증가"): 띄움을 뺌 (유틸 −5% 가 피해로 · 쿨 50초 = 예산 × 50/36)
     dict(key="skyfall", name="스카이폴", grade="transcend", cd=50, pair=["swordmaster_ult"], r="far", src="str.transcend", u=[], cast=1.0,
@@ -431,11 +472,13 @@ def support_split(e, d, budget, S, premium=0.0):
         if heal_units <= 0:
             raise SystemExit("지원 룬의 버프가 예산을 다 씀 (회복 몫 없음): " + e["name"])
         want = heal_units * SUPPORT_HEAL * zone
-        if "heal" in d:
-            if abs(d["heal"] / want - 1) > SUPPORT_TOL:
-                raise SystemExit("지원 룬 회복이 예산과 다름: {} {} ↔ {:.4f}".format(e["name"], d["heal"], want))
+        # 2026-12-03 워터 베일 (보호막 — shieldTicks): 남는 예산이 보호막 (회복과 같은 비율 — 막은 만큼 = 회복한 만큼)
+        key = "shield" if "shieldTicks" in d else "heal"
+        if key in d:
+            if abs(d[key] / want - 1) > SUPPORT_TOL:
+                raise SystemExit("지원 룬 회복이 예산과 다름: {} {} ↔ {:.4f}".format(e["name"], d[key], want))
         else:
-            d["heal"] = round(want, 4)
+            d[key] = round(want, 4)
     elif abs(spent / budget - 1) > SUPPORT_TOL:
         raise SystemExit("지원 룬 버프가 예산과 다름: {} {:.2f} ↔ 예산 {:.2f}".format(e["name"], spent, budget))
     out = {"guard": round((heal_units + cut + cleanse) / budget, 3), "boost": round((up + haste + move) / budget, 3)}
@@ -445,7 +488,10 @@ def support_split(e, d, budget, S, premium=0.0):
 
 
 def support_text(t, d):
-    """설명 글의 {heal} · {ally} = 기준 회복 배율 (SUPPORT_REF_SCALE) 의 회복 % (쓴 사람 · 둘레 아군)"""
+    """설명 글의 {heal} · {ally} = 기준 회복 배율 (SUPPORT_REF_SCALE) 의 회복 % (쓴 사람 · 둘레 아군) · {shield} · {allyShield} = 보호막 % (2026-12-03 워터 베일)"""
+    if "{shield}" in t:
+        pct = lambda f: "{:.0f}%".format(f * SUPPORT_REF_SCALE * 100)
+        return t.replace("{shield}", pct(d["shield"])).replace("{allyShield}", pct(d["shield"] * d.get("share", 0)))
     if "{heal}" not in t:
         return t
     pct = lambda f: "{:.0f}%".format(f * SUPPORT_REF_SCALE * 100)

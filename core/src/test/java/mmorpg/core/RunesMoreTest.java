@@ -48,7 +48,7 @@ public final class RunesMoreTest {
         check(Rules.hasMore(), "overlay present");
         // 2026-11-17 룬 재개발: 데이터 순서 = 새 룬 30 (등급 순), 옛 계열 스물셋 (2026-11-14 숨긴 열넷 + 남겨 쓰던 아홉) 은 모두 숨김 — 정의 · 아이템은 남김 (접속 때 새 룬으로)
         // 2026-12-03 새 룬 19 의 1묶음 번개 다섯 (스파크 체인 · 라이트닝 스트라이크 · 스태틱 케이지 · 썬더 클리브 · 스톰 클라우드) → 45 · 2묶음 물 넷 → 49
-        check(Runes.DATA_ORDER.size() == 54 && Runes.DATA_ORDER.stream().allMatch(Runes::isSet), "family order (data) = 54 set runes (2026-12-03 번개 다섯 · 물 넷 · 쏘고 던지는 다섯) " + Runes.DATA_ORDER);
+        check(Runes.DATA_ORDER.size() == 59 && Runes.DATA_ORDER.stream().allMatch(Runes::isSet), "family order (data) = 59 set runes (2026-12-03 번개 다섯 · 물 넷 · 쏘고 던지는 다섯 · 힘 · 체력 · 지원 다섯) " + Runes.DATA_ORDER);
         check(Runes.HIDDEN.size() == 23 && Runes.HIDDEN.containsAll(List.of("str", "dex", "vit", "int", "axe", "bow", "assassin", "blade", "spirit", "holy", "storm",
                 "spellblade", "element", "gravity", "reaper", "tide", "golem", "monk", "hunter", "volcano", "gladiator", "body", "strike")), "hidden families " + Runes.HIDDEN);
         check(Runes.FAMILY_ORDER.equals(Runes.DATA_ORDER), "draw families = set runes " + Runes.FAMILY_ORDER);
@@ -116,7 +116,7 @@ public final class RunesMoreTest {
         check(Runes.parseRune(Runes.runeId(roll.family(), roll.grade())) != null, "rolled rune exists");
         // 2026-12-03 등급마다 룬 수가 다름 (일반 9 · 희귀 9 · 고귀 10 · 영웅 9 · 초월 8) → "등급 안의 룬 중 하나"
         check(String.valueOf(Rules.get().obj("RUNE").list("ticketLore")).contains("등급 안의 룬 중 하나"), "ticket lore any rune in grade");
-        check(Runes.drawCount() == 54, "draw count 54 " + Runes.drawCount());
+        check(Runes.drawCount() == 59, "draw count 59 " + Runes.drawCount());
         check(Rules.get().obj("RUNE").obj("color").has("reaper"), "reaper color");
 
         // 적월 강림 돌파

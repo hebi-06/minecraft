@@ -1129,8 +1129,10 @@ final class VanillaProbe {
             FILM_FRAMES.add(switch (g) {
                 case "transcend" -> 150;
                 // 2026-12-03 스톰 클라우드 (시전 4틱 + 큰 벼락 102틱 + 구름이 흩어짐) 는 140장
-                case "hero" -> "stormcloud".equals(fam) ? 140 : 96;
-                case "noble" -> 76;
+                // 2026-12-03 힐링 레인 (비구름 모임 · 빗줄기 · 회복 여덟 번 160틱 · 구름이 흩어짐) 은 186장
+                case "hero" -> "stormcloud".equals(fam) ? 140 : "healingrain".equals(fam) ? 186 : 96;
+                // 2026-12-03 워터 베일 (보호막 120틱 — 끝에 장막이 물방울로 흩어지며 회복) 은 136장
+                case "noble" -> "waterveil".equals(fam) ? 136 : 76;
                 // 2026-12-03 메일스트롬 (소용돌이 58틱 + 물기둥) 은 86장
                 default -> "maelstrom".equals(fam) ? 86 : 66;
             });

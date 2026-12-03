@@ -277,6 +277,18 @@
    "sum": true,
    "set": true
   },
+  "uppercrash": {
+   "stat": "str",
+   "name": "어퍼 크래시",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
   "fissureslam": {
    "stat": "str",
    "name": "피셔 슬램",
@@ -421,6 +433,42 @@
    "sum": true,
    "set": true
   },
+  "bouldertoss": {
+   "stat": "str",
+   "name": "볼더 토스",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
+  "chainhook": {
+   "stat": "vit",
+   "name": "체인 훅",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
+  "waterveil": {
+   "stat": "vit",
+   "name": "워터 베일",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
   "titanhammer": {
    "stat": "str",
    "name": "타이탄 해머",
@@ -532,6 +580,18 @@
   "tidalwave": {
    "stat": "int",
    "name": "타이달 웨이브",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
+  "healingrain": {
+   "stat": "vit",
+   "name": "힐링 레인",
    "coef": {
     "str": 1,
     "dex": 1,
@@ -1125,6 +1185,31 @@
     "scale": 3.0333
    }
   },
+  "uppercrash": {
+   "rare": {
+    "fn": "upperCrash",
+    "mult": 1.0,
+    "crush": 1.6,
+    "range": 3.2,
+    "cone": 120,
+    "lift": 2,
+    "radius": 3.0,
+    "slashAt": 2,
+    "slam": 18,
+    "multName": "올려 베기 ",
+    "crushName": "내리꽂기",
+    "flow": [
+     "무기로 앞 {range}칸을 퍼 올려 적을 {lift}칸 띄움",
+     "뛰어올라 공중에서 내리꽂음 — 둘레 {radius}칸"
+    ],
+    "name": "어퍼 크래시",
+    "desc": "무기로 퍼 올려 띄운 적을 뛰어올라 공중에서 내리꽂음",
+    "use": "근접 띄움 · 내리꽂기 2타",
+    "cd": 17,
+    "look": "terra:rare",
+    "scale": 3.8141
+   }
+  },
   "fissureslam": {
    "noble": {
     "fn": "fissure",
@@ -1383,6 +1468,80 @@
     "scale": 5.0
    }
   },
+  "bouldertoss": {
+   "noble": {
+    "fn": "boulderToss",
+    "mult": 1.0,
+    "crush": 0.6,
+    "range": 16,
+    "radius": 3.5,
+    "shardRadius": 5,
+    "throwAt": 6,
+    "flight": 6,
+    "shardAt": 10,
+    "stun": 10,
+    "multName": "바위 ",
+    "crushName": "튀는 조각",
+    "flow": [
+     "땅에서 큰 바위를 뜯어 머리 위로 듦",
+     "조준한 곳 ({range}칸) 에 던져 둘레 {radius}칸 · 기절 {t:stun}",
+     "깨진 조각이 튀어 둘레 {shardRadius}칸을 한 번 더"
+    ],
+    "name": "볼더 토스",
+    "desc": "땅에서 뜯은 큰 바위를 던져 깨뜨리고 조각이 튐",
+    "use": "원거리 광역 · 기절 0.5초 · 조각",
+    "cd": 16,
+    "look": "terra:noble",
+    "scale": 6.6667
+   }
+  },
+  "chainhook": {
+   "noble": {
+    "fn": "hookSlam",
+    "mult": 1.0,
+    "crush": 1.5,
+    "range": 12,
+    "cone": 30,
+    "radius": 2.5,
+    "throwAt": 1,
+    "fly": 3,
+    "pullTicks": 4,
+    "slamAt": 17,
+    "stun": 10,
+    "multName": "갈고리 ",
+    "crushName": "사슬 내려치기",
+    "flow": [
+     "사슬 갈고리를 겨눈 적 ({range}칸) 에게 던져 내 앞으로 끌어옴",
+     "사슬을 휘둘러 내려침 — 둘레 {radius}칸 · 기절 {t:stun}"
+    ],
+    "name": "체인 훅",
+    "desc": "사슬 갈고리로 적을 끌어와 사슬로 내려침",
+    "use": "중거리 끌당 · 내려치기 · 기절 0.5초",
+    "cd": 17,
+    "look": "gladiator:noble",
+    "scale": 4.5333
+   }
+  },
+  "waterveil": {
+   "noble": {
+    "fn": "waterVeil",
+    "radius": 8,
+    "shieldTicks": 120,
+    "share": 0.5,
+    "endHeal": 0.5,
+    "flow": [
+     "물의 장막이 둘레 {radius}칸 아군 (나 포함) 을 감쌈",
+     "보호막 {t:shieldTicks} (아군은 절반)",
+     "끝날 때 남은 보호막의 절반만큼 회복"
+    ],
+    "name": "워터 베일",
+    "desc": "물의 장막으로 나와 둘레 아군을 감싸 보호막 · 끝에 회복",
+    "use": "보호막 6초 — 나 57% · 아군 29% · 끝에 회복",
+    "cd": 20,
+    "look": "tide:noble",
+    "shield": 0.254
+   }
+  },
   "titanhammer": {
    "hero": {
     "fn": "titanSmash",
@@ -1588,6 +1747,30 @@
     "cd": 36,
     "look": "tide:hero",
     "scale": 6.9231
+   }
+  },
+  "healingrain": {
+   "hero": {
+    "fn": "mendRain",
+    "range": 18,
+    "radius": 6,
+    "pulses": 8,
+    "gap": 20,
+    "first": 20,
+    "share": 0.5,
+    "cleanse": 1,
+    "zoneTicks": 160,
+    "flow": [
+     "조준한 곳 ({range}칸) 위에 비구름 (반지름 {radius}칸) {t:zoneTicks}",
+     "{t:gap}마다 구름 아래 나 · 아군 회복 (아군은 절반)",
+     "처음 들어설 때 나쁜 효과 {cleanse}개 제거"
+    ],
+    "name": "힐링 레인",
+    "desc": "밝은 비구름이 머물며 빗줄기로 아군을 회복 · 나쁜 기운을 씻음",
+    "use": "장판 8초 — 나 119% · 아군 59% · 나쁜 효과 하나 제거",
+    "cd": 33,
+    "look": "tide:hero",
+    "heal": 0.5283
    }
   },
   "skyfall": {
@@ -1812,6 +1995,7 @@
   "maelstrom",
   "falcondive",
   "bladefan",
+  "uppercrash",
   "fissureslam",
   "bladehail",
   "thundervolley",
@@ -1824,6 +2008,9 @@
   "thundercleave",
   "hydrocannon",
   "crescentglaive",
+  "bouldertoss",
+  "chainhook",
+  "waterveil",
   "titanhammer",
   "runejavelin",
   "shadowblitz",
@@ -1834,6 +2021,7 @@
   "valkyriesong",
   "stormcloud",
   "tidalwave",
+  "healingrain",
   "skyfall",
   "berserker",
   "lunaexec",
@@ -2129,6 +2317,14 @@
     "u": [],
     "r": "mid"
    },
+   "uppercrash.rare": {
+    "t": 18,
+    "w": 2,
+    "u": [
+     "lift"
+    ],
+    "r": "melee"
+   },
    "fissureslam.noble": {
     "a": "narrow",
     "t": 1,
@@ -2231,6 +2427,34 @@
     "u": [],
     "r": "mid"
    },
+   "bouldertoss.noble": {
+    "t": 22,
+    "w": 12,
+    "u": [
+     "stun05"
+    ],
+    "elem": "rock",
+    "r": "far",
+    "cast": 0.6,
+    "castAdd": 0
+   },
+   "chainhook.noble": {
+    "t": 17,
+    "w": 4,
+    "u": [
+     "pull",
+     "stun05"
+    ],
+    "r": "mid"
+   },
+   "waterveil.noble": {
+    "u": [],
+    "r": "mid",
+    "sup": {
+     "guard": 1.0,
+     "boost": 0.0
+    }
+   },
    "titanhammer.hero": {
     "t": 12,
     "w": 12,
@@ -2323,6 +2547,14 @@
     "r": "far",
     "cast": 1.0,
     "castAdd": 0
+   },
+   "healingrain.hero": {
+    "u": [],
+    "r": "far",
+    "sup": {
+     "guard": 1.0,
+     "boost": 0.0
+    }
    },
    "skyfall.transcend": {
     "t": 24,
@@ -2522,6 +2754,9 @@
    ],
    "crescentglaive": [
     "swordsman_moon"
+   ],
+   "bouldertoss": [
+    "giantslayer_sweep"
    ],
    "titanhammer": [
     "warrior_spirit"

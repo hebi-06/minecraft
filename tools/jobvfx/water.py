@@ -15,6 +15,12 @@
 - orb (256 · 10칸 되풀이 → charge 자리): 물 구슬 — 속에서 도는 물살 · 윤기 · 둘레를 도는 방울
 - drop (128 · 8칸 → shard 자리): 구르는 물방울 (꼬리가 도는 방향이 칸마다 다름)
 - geyser · pool (hex.py 의 피 기둥 · 웅덩이를 물빛으로): 물기둥 · 젖은 땅
+- 2026-12-03 4묶음 지원 둘 (워터 베일 · 힐링 레인 — rune.RuneWater):
+  cloud (384 × 192 · 8칸 — JobFx.cloud 와 같은 차례: 0 ~ 1 모여 듦 · 2 ~ 5 일렁임 (되풀이) · 6 ~ 7 흩어짐): 밝은 비구름 (해를 받은 흰 위 · 옅은 남빛 밑 · 속빛)
+  rain (128 × 256 · 4칸 되풀이 — 세움): 빗줄기 다발 (가는 흰 물빛 줄 열넷이 칸마다 1/4 내려와 이음매 없이 되풀이 · 위 · 아래 끝은 옅게)
+  ripple (256 · 8칸 — 땅에 누움): 빗방울 물결 — 0 ~ 1 가운데 튀는 방울 · 고리 셋이 차례로 퍼지며 옅어짐
+  veil (224 × 320 · 8칸 — 세움, 몸을 감싸는 물의 장막): 0 ~ 1 아래에서 솟아 감쌈 · 2 ~ 5 일렁임 (되풀이 — 위로 흐르는 물결 띠 · 도는 윤기) · 6 깨짐 (위에서
+  갈라져 방울로) · 7 방울이 떨어지며 흐려짐
 
   cd tools && python3 -m jobvfx.water --preview 폴더 [--only vortex,wave]
 """
@@ -35,6 +41,10 @@ WALL_FRAMES = 8
 SPLASH_FRAMES = 8
 ORB_FRAMES = 10
 DROP_FRAMES = 8
+CLOUD_FRAMES = 8
+RAIN_FRAMES = 4
+RIPPLE_FRAMES = 8
+VEIL_FRAMES = 8
 
 
 def _foam_noise(N, x, y, t, s=6.0):
@@ -454,6 +464,160 @@ def drop_frames(S, n=128, frames=DROP_FRAMES):
     return out
 
 
+# ------------------------------------------------------------------ 밝은 비구름 (384 × 192 · 8칸 — JobFx.cloud 차례)
+
+def cloud_frame(S, f, h=192, w=384, frames=CLOUD_FRAMES):
+    x, y = gridhw(h, w)  # x −1 ~ 1 · y −0.5 ~ 0.5
+    N = Noise3(7700)
+    grow = [0.55, 0.8, 1.0, 1.0, 1.0, 1.0, 1.05, 1.1][f]
+    k = [0.65, 0.9, 1, 1, 1, 1, 0.6, 0.28][f]
+    drift = [0.0, 0.0, 0.0, 0.03, 0.05, 0.03, 0.0, 0.0][f]
+    puffs = [(-0.56, -0.04, 0.3), (-0.22, 0.09, 0.37), (0.18, 0.07, 0.36), (0.54, -0.03, 0.3), (-0.8, -0.13, 0.19), (0.8, -0.12, 0.2), (0.0, -0.1, 0.33),
+             (-0.38, 0.2, 0.2), (0.36, 0.19, 0.21)]
+    body = np.zeros_like(x)
+    lit = np.zeros_like(x)
+    for i, (cx, cy, r) in enumerate(puffs):
+        cx = cx * grow + drift * math.sin(i * 1.7 + f)
+        r = r * grow * 0.95 * (1 + 0.04 * math.sin(i * 2.3 + f * 1.4))
+        d = np.hypot((x - cx) / r, (y - cy) / (r * 0.8))
+        sph = np.sqrt(np.clip(1 - d * d, 0, 1))
+        body = np.maximum(body, sph)
+        lit = np.maximum(lit, sph * np.clip(0.55 + 0.55 * ((y - cy) / r) - 0.15 * ((x - cx) / r), 0, 1))
+    fine = N.fbm(x * 4 + 0.25 * f, y * 4, 0.2 * f, 4)
+    fluff = N.fbm(x * 11 - 0.2 * f, y * 11, 1.3 + 0.15 * f, 3)
+    dens = body * (0.82 + 0.36 * fine) + 0.22 * (fluff - 0.5) - 0.25 * (f >= 6) * (f - 5) / 2
+    alpha = sstep(0.08, 0.42, dens) * k
+    # 밑 (옅은 하늘빛 그늘) → 위 (해를 받은 흰빛) — 먹구름과 다르게 밝게
+    under = sstep(0.0, -0.22, y)
+    tone = np.clip(0.88 + 0.12 * lit + 0.05 * (fine - 0.5) - 0.1 * under, 0, 1)
+    layers = [(S.main(np.clip(tone, 0, 1)), alpha)]
+    # 속빛 (구름 속에서 은은히 빛남) · 위 테 흰빛
+    glow = np.exp(-((x / 0.55) ** 2 + ((y - 0.02) / 0.22) ** 2)) * alpha
+    layers.append((S.accent(0.9), glow * 0.35 * (1 if 2 <= f <= 5 else 0.6)))
+    rim = alpha * sstep(0.55, 0.95, lit) * (1 - under)
+    layers.append((WHITE, rim * 0.55))
+    rgb, a = compose(layers, (h, w))
+    rgb, a = bloom(rgb, a, (h, w), thresh=0.82, sigma=0.02, gain=0.25)
+    return rgb, a * (1 - sstep(0.94, 1.0, np.abs(x))) * (1 - sstep(0.46, 0.5, np.abs(y)))
+
+
+# ------------------------------------------------------------------ 빗줄기 다발 (128 × 256 · 4칸 되풀이 — 세움)
+
+def rain_frame(S, f, h=256, w=128, frames=RAIN_FRAMES):
+    x, y = gridhw(h, w)  # x −0.5 ~ 0.5 · y −1 ~ 1
+    aa = 2.0 / h
+    rng = np.random.default_rng(7800)
+    streak = np.zeros_like(x)
+    core = np.zeros_like(x)
+    for i in range(20):
+        cx = rng.uniform(-0.42, 0.42)
+        L = rng.uniform(0.26, 0.48)
+        y0 = rng.uniform(-1, 1)
+        wd = rng.uniform(0.014, 0.022)
+        # 칸마다 한 주기의 1/4 (높이 2) 만큼 내려옴 — 위로 감싸 이음매 없음
+        yc = ((y0 - f * 2.0 / frames + 1) % 2.0) - 1
+        for off in (-2.0, 0.0, 2.0):
+            ty = yc + off
+            d = np.abs(x - cx)
+            along = (y - (ty - L / 2)) / L  # 0 = 아래 끝 (앞) · 1 = 위 끝 (꼬리)
+            band = sstep(-0.05, 0.05, along) * (1 - sstep(0.95, 1.05, along))
+            fall = np.clip(1 - along, 0, 1) ** 0.6
+            m = (1 - sstep(wd - aa, wd + aa, d)) * band * fall
+            streak = np.maximum(streak, m)
+            core = np.maximum(core, (1 - sstep(wd * 0.4 - aa, wd * 0.4 + aa, d)) * band * fall * sstep(0.0, 0.25, 1 - along))
+    ends = sstep(1.0, 0.75, np.abs(y))
+    layers = [(S.main(0.84), streak * ends), (WHITE, core * ends)]
+    rgb, a = compose(layers, (h, w))
+    rgb, a = bloom(rgb, a, (h, w), thresh=0.7, sigma=0.012, gain=0.5)
+    return rgb, a * (1 - sstep(0.46, 0.5, np.abs(x)))
+
+
+# ------------------------------------------------------------------ 빗방울 물결 (256 · 8칸 — 땅에 누움)
+
+def ripple_frame(S, f, n=256, frames=RIPPLE_FRAMES):
+    x, y = grid(n)
+    aa = 2.0 / n
+    r = np.hypot(x, y)
+    N = Noise3(7900)
+    layers = []
+    for j, (t0, gain) in enumerate(((0, 1.0), (1.5, 0.75), (3, 0.55))):
+        t = f - t0
+        if t < 0:
+            continue
+        u = t / (frames - 1 - t0 * 0.5)
+        rr = 0.12 + 0.8 * u
+        wd = 0.025 + 0.02 * u
+        fade = (1 - sstep(0.55, 1.0, u)) * gain
+        ring = np.exp(-((r - rr) / wd) ** 2) * (0.85 + 0.3 * (N.fbm(x * 6, y * 6, f * 0.3 + j, 2) - 0.5))
+        inner = np.exp(-((r - rr + wd * 1.8) / (wd * 0.8)) ** 2)
+        layers += [(S.main(0.55), inner * 0.35 * fade), (S.main(0.86), ring * 0.85 * fade), (WHITE, ring * sstep(0.55, 0.9, ring) * 0.6 * fade)]
+    if f <= 1:
+        # 가운데 튀는 방울 · 번쩍
+        bd, hd = drops_layer(x, y, [(0.0, 0.05 + 0.08 * f, 0.07 - 0.02 * f, 0.0, 1.0, 1.0)], aa)
+        layers += [(S.main(0.75), bd), (WHITE, hd * bd * 0.9), (WHITE, np.exp(-(r / 0.12) ** 2) * (0.7 - 0.4 * f))]
+    rgb, a = compose(layers, n)
+    return rgb, a * (1 - sstep(0.95, 1.0, r))
+
+
+# ------------------------------------------------------------------ 물의 장막 (224 × 320 · 8칸 — 세움, 몸을 감쌈)
+
+def veil_frame(S, f, h=320, w=224, frames=VEIL_FRAMES):
+    x, y = gridhw(h, w)  # x −0.7 ~ 0.7 · y −1 ~ 1
+    aa = 2.0 / h
+    N = Noise3(8000)
+    rng = np.random.default_rng(8001 + f)
+    rx, ry = 0.62, 0.95
+    th = np.arctan2(y / ry, x / rx)
+    ph = (f - 2) / 4.0 if 2 <= f <= 5 else 0.0
+    wob = 0.015 * np.sin(th * 4 + ph * 2 * math.pi) + 0.01 * np.sin(th * 7 - ph * 2 * math.pi)
+    d = np.hypot(x / rx, y / ry) - wob
+    shell = 1 - sstep(1 - aa * 2, 1 + aa * 2, d)
+    q = np.clip(d, 0, 1)
+    # 솟아 감쌈 (0 ~ 1): 아래에서 위로 채워짐
+    fill = [-0.25, 0.55, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2][f]
+    risen = 1 - sstep(fill - 0.08, fill + 0.08, y)
+    k = [0.8, 0.95, 1, 1, 1, 1, 0.75, 0.0][f]
+    layers = []
+    if f <= 5:
+        # 막 (가운데는 거의 비침 · 테는 짙음 — 물을 비스듬히 봄)
+        film = shell * (0.08 + 0.55 * q ** 4) * risen * k
+        bands = 0.5 + 0.5 * np.sin(y * 9 - ph * 2 * math.pi * 2 + 1.5 * N.fbm(x * 3, y * 3, ph, 2))
+        flow = shell * sstep(0.55, 0.95, bands) * (0.06 + 0.5 * q ** 2) * risen * k
+        rim = np.exp(-((d - 0.97) / 0.035) ** 2) * risen * k
+        spin = np.exp(-(((th - (0.9 + ph * 2 * math.pi)) % (2 * math.pi) - math.pi) / 0.35) ** 2) * rim
+        spec = np.exp(-(((x + 0.3) / 0.08) ** 2 + ((y - 0.55) / 0.16) ** 2)) * shell * risen * k
+        layers += [(S.main(0.6), film), (S.main(0.82), flow * 0.8), (S.main(0.9), rim * 0.9), (S.accent(0.92), np.clip(spin * 1.4, 0, 1)),
+                   (WHITE, np.clip(spec * 1.2 + rim * 0.25, 0, 1))]
+        if f <= 1:
+            # 솟는 물 끝 (흰 거품 띠)
+            crest = np.exp(-((y - fill) / 0.05) ** 2) * shell
+            layers.append((WHITE, crest * 0.7))
+        # 둘레를 도는 작은 방울
+        items = []
+        for i in range(5):
+            a = ph * 2 * math.pi + i * 2 * math.pi / 5 + 0.4
+            items.append((rx * 1.02 * math.cos(a), ry * 0.9 * math.sin(a) * 0.6 - 0.1, 0.025, -math.sin(a), math.cos(a) * 0.6, 0.9 * (f >= 1)))
+        bd, hd = drops_layer(x, y, items, aa)
+        layers += [(S.main(0.72), bd * k), (WHITE, hd * bd * 0.8 * k)]
+    else:
+        # 깨짐 (6): 위에서 갈라져 방울로 · (7) 떨어지며 흐려짐
+        items = []
+        for i in range(26):
+            a = rng.uniform(0, 2 * math.pi)
+            px, py = rx * math.cos(a), ry * math.sin(a)
+            out = 0.08 if f == 6 else 0.2
+            fall = 0.0 if f == 6 else 0.25
+            items.append((px * (1 + out), py * (1 + out * 0.5) - fall, rng.uniform(0.02, 0.04), math.cos(a), math.sin(a) - (0 if f == 6 else 2), 0.95 if f == 6 else 0.6))
+        bd, hd = drops_layer(x, y, items, aa)
+        rim = np.exp(-((d - 0.97) / 0.05) ** 2) * sstep(0.2, -0.4, y) * (f == 6)
+        layers += [(S.main(0.8), rim * 0.6), (S.main(0.72), bd), (WHITE, hd * bd * 0.85)]
+        if f == 6:
+            layers.append((WHITE, np.exp(-((x / 0.5) ** 2 + ((y - 0.8) / 0.2) ** 2)) * 0.5))
+    rgb, a = compose(layers, (h, w))
+    rgb, a = bloom(rgb, a, (h, w), thresh=0.8, sigma=0.02, gain=0.35)
+    return rgb, a * (1 - sstep(0.66, 0.7, np.abs(x)))
+
+
 FRAMES = {
     "vortex": (VORTEX_FRAMES, vortex_frame),
     "jet": (JET_FRAMES, jet_frame),
@@ -461,6 +625,10 @@ FRAMES = {
     "wall": (WALL_FRAMES, wall_frame),
     "splash": (SPLASH_FRAMES, splash_frame),
     "orb": (ORB_FRAMES, orb_frame),
+    "cloud": (CLOUD_FRAMES, cloud_frame),
+    "rain": (RAIN_FRAMES, rain_frame),
+    "ripple": (RIPPLE_FRAMES, ripple_frame),
+    "veil": (VEIL_FRAMES, veil_frame),
 }
 
 
@@ -471,7 +639,7 @@ def frames_of(name, S):
     return [to_img(*fn(S, f)) for f in range(n)]
 
 
-def sprites(S, names=("vortex", "jet", "wave", "wall", "splash")):
+def sprites(S, names=("vortex", "jet", "wave", "wall", "splash", "cloud", "rain", "ripple", "veil")):
     """물 묶음에만 있는 그림판 (orb · drop 은 charge · shard 자리 — element.frames_of, geyser · pool 은 hex.py)"""
     p = S.lib + "_"
     cache = {}

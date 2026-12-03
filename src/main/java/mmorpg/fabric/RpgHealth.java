@@ -180,6 +180,20 @@ public final class RpgHealth {
         SHIELDS.remove(sp.getUUID());
     }
 
+    /**
+     * 2026-12-03 보호막을 amount 만큼 조용히 거둠 (깨지는 · 흡수 연출 없이 — 워터 베일: 끝날 때 남은 제 몫을 회복으로 바꾸고 거둠, 다른 보호막과 한 덩이라 남은 양에서 뺌).
+     * 실제로 거둔 양
+     */
+    public static double takeShield(ServerPlayer sp, double amount) {
+        Shield sh = SHIELDS.get(sp.getUUID());
+        if (sh == null || sh.until() <= Tasks.now() || !(amount > 0)) return 0;
+        double used = Math.min(sh.amount(), amount);
+        double left = sh.amount() - used;
+        if (left <= 1e-6) SHIELDS.remove(sp.getUUID());
+        else SHIELDS.put(sp.getUUID(), new Shield(left, sh.until()));
+        return used;
+    }
+
     /** 남은 보호막 (없으면 0) */
     public static double shieldOf(ServerPlayer sp) {
         Shield sh = SHIELDS.get(sp.getUUID());
