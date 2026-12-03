@@ -413,6 +413,7 @@ final class RuneVolt {
         // 오그라듦: 기둥이 가운데 쪽으로 (두 번) → 가운데에서 터짐
         for (int s = 1; s <= 2; s++) {
             final double q = 1 - s / 3.0;
+            final double pitch = 1.4 + s * 0.2;
             RuneKit.later(shrink + (s - 1) * 3, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 ServerLevel d = sp.level();
@@ -422,7 +423,7 @@ final class RuneVolt {
                     RuneArt.pillar(d, in[i], POST_H * (0.75 + q * 0.25), 3, 2, 0.15, false, Opt.of());
                     RuneArt.arc(d, V.up(in[i], 0.8 + Kit.rand() * 1.6), V.up(in[(i + 1) % n], 0.8 + Kit.rand() * 1.6), 0.15, Opt.of("flash", true));
                 }
-                SkillFx.play(d, "block.beacon.power_select", g, 0.6, 1.4 + s * 0.2);
+                SkillFx.play(d, "block.beacon.power_select", g, 0.6, pitch);
             });
         }
         double crush = k.num("crush");
