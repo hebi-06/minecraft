@@ -427,6 +427,11 @@ public final class RuneKit {
         });
     }
 
+    /** 2026-12-03 파티 기여도 (party.Contrib): 지원 룬 버프를 건 사람과 세기 (RuneSupport.givers — dealt = 가하는 피해 + (basic 이면 공격 속도 + 도), 아니면 받는 피해 −) */
+    public static void supportGivers(ServerPlayer p, boolean dealt, boolean basic, java.util.function.BiConsumer<java.util.UUID, Double> out) {
+        RuneSupport.givers(p, dealt, basic, out);
+    }
+
     /** 결투 중인 사람을 도울 수 있는지 (6단계 결투에서 정함 — 그 전에는 늘 됨) */
     public static java.util.function.BiPredicate<ServerPlayer, ServerPlayer> canAssist = (a, b) -> true;
 

@@ -147,6 +147,23 @@ public final class Parties {
         return out;
     }
 
+    /**
+     * 보스 필드 시작 규칙 (wip-map 의 BossFields.startRule 에 이을 것 — 합칠 때): 도전한 사람의 파티원 중 접속해 있는데 원 안 (inside) 에 없는 사람이 있으면
+     * 알림 글자 ("파티원이 모두 원 안에 있어야 합니다: 이름 · 이름"), 모두 있으면 null. 접속이 끊긴 파티원은 기다리지 않음
+     */
+    public static String startRule(ServerPlayer by, List<ServerPlayer> inside) {
+        Party party = by == null ? null : BY_PLAYER.get(by.getUUID());
+        if (party == null) return null;
+        java.util.Set<UUID> in = new java.util.HashSet<>();
+        for (ServerPlayer p : inside) in.add(p.getUUID());
+        List<String> missing = new ArrayList<>();
+        for (ServerPlayer p : online(by.level().getServer(), party)) {
+            if (party.offline(p.getUUID()) || in.contains(p.getUUID())) continue;
+            missing.add(p.getPlainTextName());
+        }
+        return missing.isEmpty() ? null : "§c파티원이 모두 원 안에 있어야 합니다: §f" + String.join(" §7· §f", missing);
+    }
+
     // ------------------------------------------------------------ 바꾸기 (PartySystem · 시험)
 
     /** 새 파티 (파티장 하나 — 바로 다음에 join 으로 둘째가 들어옴) */

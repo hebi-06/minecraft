@@ -156,7 +156,7 @@ public final class Contrib {
                 best[0] = g;
             }
         };
-        mmorpg.fabric.rune.RuneSupport.givers(sp, false, false, take);
+        mmorpg.fabric.rune.RuneKit.supportGivers(sp, false, false, take);
         mmorpg.fabric.rune.RuneGrove.givers(sp, false, take);
         mmorpg.fabric.relic.RelicPassives.hornGivers(sp, false, take);
         return best[0];
@@ -170,7 +170,7 @@ public final class Contrib {
         java.util.function.BiConsumer<UUID, Double> take = (g, u) -> {
             if (g != null && !g.equals(attacker.getUUID()) && u > 0) out.add(new Up(g, u));
         };
-        mmorpg.fabric.rune.RuneSupport.givers(attacker, true, basic, take);
+        mmorpg.fabric.rune.RuneKit.supportGivers(attacker, true, basic, take);
         mmorpg.fabric.rune.RuneGrove.givers(attacker, true, take);
         mmorpg.fabric.relic.RelicPassives.hornGivers(attacker, true, take);
         return out;
