@@ -121,7 +121,8 @@ final class RuneWater {
             Vec3 h = RuneKit.bowHand(sp);
             o3.to(h, 0.25 + 0.35 * q, 1);
             o1.to(fpHand(sp, 1.0), 0.08 + 0.08 * q, 1);
-            if (t % 2 == 0) SkillFx.particle(sp.level(), ParticleTypes.SPLASH, h, 3, 0.15, 0.05);
+            // 2026-12-03 CI 47045787410 1인칭: 손의 바닐라 물보라는 눈앞에서 큰 파란 네모로 화면을 덮었음 → 3인칭 손의 물방울 그림만 (1인칭에 숨김)
+            if (t % 3 == 0) WaterArt.drops(sp.level(), h, 2, 0.5, 0.22, 8);
         });
         o3.fade(ticks, 3);
         o1.fade(ticks, 3);
@@ -310,13 +311,6 @@ final class RuneWater {
             Vec3 c = chest(sp);
             o3.to(c, 0.3 + 0.75 * q, 1);
             o1.to(fpLow(sp), 0.08 + 0.12 * q, 1);
-            if (t % 2 == 0) {
-                // 둘레에서 빨려 드는 물방울 (바닐라 물보라 · 떨어지는 물)
-                Vec3 p = V.add(c, new Vec3((Kit.rand() - 0.5) * 2.2, (Kit.rand() - 0.3) * 1.4, (Kit.rand() - 0.5) * 2.2), 1);
-                Vec3 v = V.sub(c, p);
-                sp.level().sendParticles(ParticleTypes.SPLASH, p.x, p.y, p.z, 0, v.x, v.y, v.z, 0.35);
-                sp.level().sendParticles(ParticleTypes.FALLING_WATER, c.x, c.y, c.z, 2, 0.25, 0.25, 0.25, 0);
-            }
         });
         o3.fade(charge, 2);
         o1.fade(charge, 2);
@@ -337,12 +331,11 @@ final class RuneWater {
             Vec3 dir = V.scale(dv, 1 / len);
             // 물대포: 3인칭 · 둘레 사람 — 가슴 앞부터 굵게, 쓴 사람 1인칭 — 눈앞 1.5칸 (조준점 조금 아래) 부터 가늘게 (화면을 덮지 않게)
             WaterArt.jet(d, from, end, width * 0.8, 0.6, WaterArt.hide1p(sp));
-            Vec3 f1 = V.add(V.add(eyeP, view, 1.5), screenUp(view), -0.25);
-            WaterArt.jet(d, f1, end, width * 0.42, 0.6, WaterArt.only1p(sp).with("alpha", 0.9));
+            // 1인칭: 줄기 판은 눈에서 줄기 쪽으로 보면 눕은 판이 되어 보이지 않았음 (CI 47045787410) → 화면 아래 가운데에서 조준한 곳으로 물 구슬이 틱마다 날아감
+            stream1p(sp, life, end, 10);
             WaterArt.flash(d, V.add(from, dir, 0.7), 1.6, WaterArt.hideFor(sp));
-            WaterArt.drops(d, from, 8, 1.0, 0.3, 10);
             // 줄기를 따라 물보라 · 끝에 닿은 자리 물보라 왕관
-            for (double s = 1.5; s < len; s += 2.0) {
+            for (double s = 2.6; s < len; s += 2.0) { // 눈앞 (가슴 앞 2.5칸 안) 은 빼 1인칭 화면에 큰 물보라 네모가 뜨지 않게
                 Vec3 p = V.add(from, dir, s);
                 d.sendParticles(ParticleTypes.SPLASH, p.x, p.y, p.z, 6, 0.3, 0.3, 0.3, 0.15);
             }
@@ -377,6 +370,25 @@ final class RuneWater {
             });
         });
         return true;
+    }
+
+    /**
+     * 쓴 사람 1인칭의 물대포: 화면 아래 가운데 (눈앞 1.3칸) 에서 조준한 곳 to 로 물 구슬이 틱마다 하나씩 (ticks 개) 날아감 — 멀어질수록 작게 보여 눈에서 뻗는 줄기처럼
+     */
+    private static void stream1p(ServerPlayer sp, String life, Vec3 to, int ticks) {
+        for (int t = 0; t < ticks; t++) {
+            RuneKit.later(t, () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                ServerLevel d = sp.level();
+                Vec3 view = sp.getViewVector(1F);
+                Vec3 from = V.add(V.add(sp.getEyePosition(), view, 1.3), screenUp(view), -0.32);
+                int fly = Math.max(2, (int) Math.round(V.len(V.sub(to, from)) / 1.6));
+                Vfx.Fx fx = Vfx.at(d, from, fly + 4, WaterArt.onlyFor(sp));
+                Vfx.Sprite o = WaterArt.orb(fx, from, 0.34);
+                fx.on(1, () -> o.to(to, 0.95, fly));
+                o.fade(fly, 2);
+            });
+        }
     }
 
     // ------------------------------------------------------------ 타이달 웨이브 (영웅)

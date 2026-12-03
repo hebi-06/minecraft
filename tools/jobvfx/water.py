@@ -120,14 +120,15 @@ def jet_frame(S, f, w=256, h=64, frames=JET_FRAMES):
         seg = 0.5 + 0.5 * np.sin(2 * math.pi * (k * (x + 1) / 2 - t) + ph0)
         flow = np.maximum(flow, lane * sstep(0.35, 0.75, seg) * wgt)
     grain = N.fbm(x * 6, y * 30, 0.5, 3)
-    T = 0.42 + 0.38 * (1 - rel ** 2) + 0.12 * flow + 0.08 * (grain - 0.5)
+    # 2026-12-03 CI 47045787410 영상: 몸이 거의 흰 하늘빛이라 물대포가 옅은 안개처럼 보였음 → 몸은 푸른 바다빛 · 흰 심은 가늘게
+    T = 0.3 + 0.3 * (1 - rel ** 2) + 0.14 * flow + 0.06 * (grain - 0.5)
     layers = [(S.main(0.45), np.exp(-(d / (hw * 1.9)) ** 2) * tp * 0.45)]
     layers.append((S.main(np.clip(T, 0, 1)), body * 0.95))
     # 위쪽 윤기 줄 · 흰 심
     spec = np.exp(-(((y - wob) / hw - 0.5) / 0.14) ** 2) * body
-    layers.append((S.accent(0.86), spec * 0.7))
-    core = np.exp(-(((y - wob) / hw) / 0.28) ** 2) * body
-    layers.append((S.main(0.9), core * 0.55))
+    layers.append((S.accent(0.86), spec * 0.55))
+    core = np.exp(-(((y - wob) / hw) / 0.18) ** 2) * body
+    layers.append((S.main(0.86), core * 0.4))
     layers.append((S.accent(0.92), np.clip(flow * body * 1.1, 0, 1) * 0.8))
     layers.append((WHITE, np.clip(flow * core * 1.5 - 0.4, 0, 1)))
     # 가장자리 거품 (끊긴 흰 테)

@@ -17265,8 +17265,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_water_boom_00.png",
-   "height": 36,
-   "ascent": 16,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󲉶󲉷󲉸󲉹󲉺󲉻󲉼",
     "󲉽󲉾󲉿󲊀󲊁󲊂󲊃"
@@ -17275,8 +17275,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_water_boom_01.png",
-   "height": 40,
-   "ascent": 18,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󲊄󲊅󲊆󲊇󲊈󲊉󲊊",
     "󲊋󲊌󲊍󲊎󲊏󲊐󲊑"
@@ -17444,8 +17444,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_water_dust.png",
-   "height": 64,
-   "ascent": 30,
+   "height": 26,
+   "ascent": 11,
    "chars": [
     "󲌙󲌚󲌛󲌜󲌝󲌞󲌟󲌠"
    ]
@@ -17507,8 +17507,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_water_pool.png",
-   "height": 61,
-   "ascent": 28,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󲍏󲍐󲍑󲍒󲍓󲍔󲍕󲍖"
    ]

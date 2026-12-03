@@ -241,9 +241,10 @@ SET = [
          spread={"t": 102, "w": 12, "zone": True}, desc="조준한 곳 하늘에 먹구름이 머물며 벼락을 내리고 끝에 큰 벼락", use="원거리 장판 5초 · 벼락 9번 + 큰 벼락"),
     # 2026-12-03 새 룬 19 물: 타이달 웨이브 = 마력 · 원거리 시전 1초 — 조준한 곳 (range 칸) 왼쪽에 높이 height 칸 · 폭 span 칸 파도가 솟아 (0 ~ first 틱 — 시전) 오른쪽으로
     # sweep 칸을 휩쓸며 first 틱부터 gap 틱마다 덮침 (hits 번 · 밀쳐냄 knock — 보스 제외) → 끝에서 부서짐 (위력 × crush). 파도는 쓴 사람 쪽으로 오지 않음 (1인칭 화면을
-    # 가로질러 지나감). 동작 rn_leviathan (두 손을 치켜들어 파도를 일으킨 뒤 20틱에 앞으로 내지름)
+    # 가로질러 지나감). 동작 rn_leviathan (두 손을 치켜들어 파도를 일으킨 뒤 20틱에 앞으로 내지름). 2026-12-03 CI 47045787410 3인칭 영상: 휩쓰는 길이 14칸은
+    # 솟는 자리가 왼쪽 옆 영상 카메라에 붙어 화면 왼쪽을 덮었음 → 10칸 (파도 자리 12 × 12칸)
     dict(key="tidalwave", name="타이달 웨이브", grade="hero", cd=36, r="far", stat_fam="int", look="tide:hero", elem="water", u=["knock"], cast=1.0,
-         set={"fn": "tidalSweep", "mult": 1.0, "hits": 2, "crush": 2.0, "range": 20, "height": 4, "span": 12, "sweep": 14, "first": 20, "gap": 12, "knock": 0.6,
+         set={"fn": "tidalSweep", "mult": 1.0, "hits": 2, "crush": 2.0, "range": 20, "height": 4, "span": 12, "sweep": 10, "first": 20, "gap": 12, "knock": 0.6,
               "multName": "덮침 ", "crushName": "부서지는 파도",
               "flow": ["조준한 곳 ({range}칸) 왼쪽에 큰 파도가 솟음", "높이 {height}칸 · 폭 {span}칸 — 오른쪽으로 {sweep}칸 휩쓺", "{t:gap}마다 덮침 · 밀쳐냄 — 끝에서 부서짐"]},
          spread={"t": 44, "w": 20}, desc="조준한 곳 옆에서 거대한 파도가 솟아 휩쓸고 지나가 부서짐", use="원거리 광역 3타 · 밀쳐냄"),

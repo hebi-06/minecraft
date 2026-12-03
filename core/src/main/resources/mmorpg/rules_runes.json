@@ -1406,7 +1406,7 @@
     "range": 20,
     "height": 4,
     "span": 12,
-    "sweep": 14,
+    "sweep": 10,
     "first": 20,
     "gap": 12,
     "knock": 0.6,

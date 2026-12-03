@@ -100,27 +100,44 @@ public final class WaterArt {
     }
 
     /**
-     * 물대포 줄기 (from → to — 그림 +x 가 가는 쪽으로 누워 보는 사람마다 그 사람의 눈 쪽을 봄 · 굵기 thick 칸 · life 초 동안 흐르는 결이 되풀이): 조각을 조금씩 겹쳐
-     * 이음 (끝은 그림에서 옅음). o = 보는 사람 값 (view · owner) · alpha
+     * 물대포 줄기 (from → to — 그림 +x 가 가는 쪽으로 누워 보는 사람마다 그 사람의 눈 쪽을 봄 (2틱마다 다시 돌림) · 굵기 thick 칸 · life 초 동안 흐르는 결이 되풀이):
+     * 조각을 조금씩 겹쳐 이음 (끝은 그림에서 옅음). 줄기가 짧으면 조각 하나를 가로로 눌러 맞춤 (2026-12-03 CI 47045787410 — 길이에 맞춰 그림 높이를 줄이던 1판은
+     * 3칸 줄기가 0.4칸 굵기로 가늘어졌음). o = 보는 사람 값 (view · owner) · alpha
      */
     public static void jet(ServerLevel level, Vec3 from, Vec3 to, double thick, double life, Opt o) {
         String s = L().n("jet");
         if (!Vfx.hasSheet(s)) return;
-        Vec3 d = V.sub(to, from);
-        double len = V.len(d);
+        Vec3 dv = V.sub(to, from);
+        double len = V.len(dv);
         if (len < 0.3) return;
-        d = V.scale(d, 1 / len);
+        final Vec3 d = V.scale(dv, 1 / len);
+        double aspect = Vfx.sheet(s).aspect();
         double H = thick / 0.6; // 그림 높이 (몸 굵기 = 높이의 0.6)
-        double W = H * Vfx.sheet(s).aspect();
+        double W = H * aspect;
         int n = Math.max(1, (int) Math.ceil((len - W * 0.1) / (W * 0.9)));
         double w = len / (n * 0.9 + 0.1); // 조각 너비 (겹침 0.1)
-        double h = w / Vfx.sheet(s).aspect();
+        double sx = Math.min(1, w / W);
+        int ticks = Math.max(2, (int) Math.round(life * 20));
         int frames = Vfx.sheet(s).frames();
-        for (int i = 0; i < n; i++) {
-            Vec3 c = V.add(from, d, w * 0.5 + i * w * 0.9);
-            Opt b = Opt.of("dir", d, "size", h / 2, "life", life, "frames", (double) frames, "fps", 20.0, "loop", true, "phase", (double) (i * 2 % frames), "fade",
-                    0.25, "alpha", Math.min(1, o.num("alpha", 1)), "view", o.num("view", 0), "owner", o.num("owner", 0));
-            PhantomFx.rfx(level, s, 1, 0, c, b, PhantomFx.LOOK_DIR, 1);
+        double alpha = Math.min(1, o.num("alpha", 1));
+        Predicate<ServerPlayer> base = PhantomFx.who(o);
+        for (ServerPlayer p : level.players()) {
+            if (p.distanceToSqr(from) > 128 * 128 || (base != null && !base.test(p))) continue;
+            int id = p.getId();
+            Predicate<ServerPlayer> one = q -> q.getId() == id;
+            Predicate<ServerPlayer> each = base == null ? one : base instanceof Vfx.FirstPerson ? (Vfx.FirstPerson) q -> base.test(q) && one.test(q) : base.and(one);
+            Vfx.Fx fx = Vfx.at(level, V.add(from, d, len / 2), ticks + 2, each);
+            for (int i = 0; i < n; i++) {
+                final Vec3 c = V.add(from, d, w * 0.5 + i * w * 0.9);
+                Vfx.Sprite sp = fx.sprite(s, c);
+                sp.fixed(PhantomFx.lookDir(d, c, p));
+                sp.size(H);
+                if (sx < 0.999) sp.squash(sx, 1);
+                if (alpha < 0.999) sp.alpha(alpha);
+                sp.play(0, 0, frames, 1, true);
+                sp.fade(Math.max(1, ticks - 4), 4);
+                fx.each(2, ticks, 2, t -> sp.face(PhantomFx.lookDir(d, c, p), 2));
+            }
         }
     }
 
