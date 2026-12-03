@@ -73,6 +73,16 @@ for f in $P; do
     break
   fi
 done
+# 2026-12-03 파티 창: 글자 속 머리 (PlayerSprite) 의 나아감 · 크기 (상수 · GlyphInfo 만)
+for f in $P; do
+  if unzip -Z1 "$f" 2>/dev/null | grep -q "net/minecraft/client/gui/font/PlayerGlyphProvider.class"; then
+    for c in $(unzip -Z1 "$f" | grep -E "^net/minecraft/client/gui/font/(PlayerGlyphProvider|AtlasGlyphProvider|GlyphInfo)" | sed 's/\.class$//; s#/#.#g'); do
+      echo "----- $c (상수 · GlyphInfo)"
+      "$JAVA_HOME/bin/javap" -c -p -constants -cp "$f" "$c" 2>&1 | grep -E "static final|ldc|fconst|bipush|sipush|GlyphInfo|advance|Advance|float|Method .*(simple|of)" | sed -E 's/^ +[0-9]+: //' | head -40
+    done
+    break
+  fi
+done
 # 2026-12-03 우리 core/text.vsh 와 26.3 원본을 줄마다 견줌 (공개 저장소 — 내용 없이 같음 · 다름 · 줄 번호만): // RPG 줄 · RPG BEGIN ~ END 는 뺌
 OURS=src/main/resources/assets/minecraft/shaders/core/text.vsh
 if [ -f "$OURS" ]; then
