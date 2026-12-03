@@ -12,6 +12,7 @@ import java.util.function.Predicate;
 import mmorpg.core.Obj;
 import mmorpg.core.Runes;
 import mmorpg.fabric.Notify;
+import mmorpg.fabric.RpgCombat;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.job.SkyArt;
 import mmorpg.fabric.skill.Kit;
@@ -31,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
  * 겹치지 않게 새 이름.
  * <ul>
  * <li>피어싱 애로 (일반 · 시전 0.5초): 손 앞에 빛의 활이 그려지며 시위를 당김 (charge 틱 — 3인칭 몸 앞에 세운 활 · 1인칭 조준점 아래) → 3D 빛 화살이 앞 range 칸 (벽 앞까지)
- * 을 speed 칸/틱으로 꿰뚫음 (폭 width 칸 · 위력 × mult) → 지나간 자리마다 split 틱 뒤 빛줄이 갈라지며 한 번 더 (위력 × crush). 동작 rn_pierce_arrow (motionAt — 놓는 칸)</li>
+ * 을 speed 칸/틱으로 꿰뚫음 (겨눈 적이 있으면 그 몸을 지나 · 폭 width 칸 · 위력 × mult) → 지나간 자리마다 split 틱 뒤 빛줄이 갈라지며 한 번 더 (위력 × crush). 동작 rn_pierce_arrow (motionAt — 놓는 칸)</li>
  * <li>팰컨 다이브 (희귀 · 단일): 빛의 매가 어깨에서 날아올라 겨눈 적 (range 칸 · cone 도) 위를 돌고 first 틱부터 gap 틱마다 내리꽂힘 (hits 번 · 위력 × mult) → 넷째 가장
  * 큰 급강하 (둘레 radius 칸 · 위력 × crush) 뒤 빛 깃털로 흩어짐. 동작 rn_falcon_strike</li>
  * <li>블레이드 팬 (희귀 · 중거리): throwAt 틱에 투영 칼날 blades 개를 앞 부채꼴 (fan 도 · range 칸) 로 던짐 (speed 칸/틱 — 처음 닿은 적 · 벽 · 끝에 박힘, 적마다 한 번
@@ -40,7 +41,8 @@ import net.minecraft.world.phys.Vec3;
  * bounces 명 사이를 gap 틱마다 튀며 벰 (위력 × mult · 튄 자리를 잇는 달빛 줄) → 마지막 적에서 돌다가 (첫 적을 친 지 10틱 넘게) 손으로 휘어 돌아오며 지나는 길 (폭 width
  * 칸) 의 적을 다시 벰 (위력 × crush). 동작 rn_axe_boomerang</li>
  * <li>스카이 보우 (초월 · 시전 1초): 조준한 곳 (range 칸) 하늘에 거대한 빛의 활이 그려지며 시위가 당겨지고 first 틱부터 gap 틱마다 거대한 3D 빛 화살 hits 발이 내리꽂힘
- * (둘레 radius 칸 · 꽂힌 자리 빛기둥 · 위력 × mult) → 마지막 화살 gap 틱 뒤 둘레 rainRadius 칸에 화살비 (위력 × crush). 6돌 쌍둥이 활 (finale — 하늘의 활이 둘 · 화살비가
+ * (둘레 radius 칸 · 꽂힌 자리 빛기둥 · 위력 × mult) → 마지막 화살 gap 틱 뒤 둘레 rainRadius 칸에 화살비 (위력 × crush). 쓴 사람의 1인칭에는 조준한 곳 너머
+ * 하늘 (화면 위쪽) 에 같은 활. 6돌 쌍둥이 활 (finale — 하늘의 활이 둘 · 화살비가
  * 두 겹, 피해는 그대로). 동작 rn_sky_bow</li>
  * </ul>
  * 피해 시각 = 표 (RUNE_SPREAD) 의 w · t. 같은 적은 10틱 넘게 띄움 (Kit.reserveHit — 몹 무적 시간). 화면 흔들림은 없음 (사용자 "화면 흔들림은 넣지마 멀미나").
@@ -164,11 +166,21 @@ final class RuneSky {
             Vec3 eye = sp.getEyePosition();
             Vec3 view = sp.getViewVector(1F);
             Vec3 from = RuneKit.bowHand(sp);
-            double reach = Math.max(1, RuneKit.rayLength(d, eye, view, range));
-            Vec3 end = V.add(eye, view, reach);
-            Vec3 dv = V.sub(end, from);
-            double len = Math.max(0.5, V.len(dv));
-            Vec3 dir = V.scale(dv, 1 / len);
+            // 2026-12-03 겨눈 적이 있으면 (조준 보정 — 활 스킬과 같음) 손에서 그 몸 가운데를 지나 range 칸까지 (벽 앞): 시선이 땅에 먼저 닿아 앞 무리를 비껴가던 것
+            // (영상 CI 47054195321 — 내려다보며 쏘면 줄이 과녁 앞 땅에 꽂힘)
+            RpgCombat.Aim aim = RpgCombat.aimTarget(sp, range, RuneKit.BOW.numOr("aimAssist", 0));
+            Vec3 dir;
+            double len;
+            if (aim.target() != null && !aim.target().isRemoved()) {
+                dir = V.unit(V.sub(body(aim.target()), from));
+                len = Math.max(0.5, RuneKit.rayLength(d, from, dir, range));
+            } else {
+                double reach = Math.max(1, RuneKit.rayLength(d, eye, view, range));
+                Vec3 dv = V.sub(V.add(eye, view, reach), from);
+                len = Math.max(0.5, V.len(dv));
+                dir = V.scale(dv, 1 / len);
+            }
+            Vec3 end = V.add(from, dir, len);
             int fly = Math.max(1, (int) Math.ceil(len / speed));
             SkyArt.arrow(d, from, end, fly, 2.0, 12, null);
             // 쏘는 축을 감싸는 바람 고리 · 활 섬광 (1인칭 눈 바로 앞은 거름)
@@ -217,13 +229,18 @@ final class RuneSky {
 
     // ------------------------------------------------------------ 팰컨 다이브 (희귀)
 
-    /** 매가 도는 높이 · 반지름 (겨눈 적 발 위) */
-    private static final double FALCON_H = 4.2;
-    private static final double FALCON_R = 2.2;
+    /**
+     * 매가 도는 높이 · 반지름 (겨눈 적 발 위) · 크기 (칸 — 돌 때 · 넷째 급강하). 2026-12-03 영상 (CI 47054195321): 4.2칸 위 1.6칸 매가 3인칭 화면 위쪽 끝에 작게 · 1인칭은 화면
+     * 밖 → 머리 위 (2.3칸) 를 더 넓게 · 크게 돎 (1인칭에서 먼 쪽 반 바퀴가 화면 안)
+     */
+    private static final double FALCON_H = 2.3;
+    private static final double FALCON_R = 2.4;
+    private static final double FALCON_SIZE = 2.0;
+    private static final double FALCON_BIG = 2.6;
 
     /**
      * 팰컨 다이브: 0 ~ 8틱 오른쪽 어깨에서 날아올라 겨눈 적 위로 (날갯짓) → 겨눈 적 위 FALCON_H 칸 · 반지름 FALCON_R 칸을 돎 (틱마다 24°) → 급강하 넷: 맞는 틱 3틱 앞에
-     * 머리를 아래로 (칸 6 · 판 180°) 내리꽂혀 그 틱에 몸에 닿음 (위력 × mult · 넷째는 둘레 radius 칸 위력 × crush) → 4틱에 다시 돌던 자리로 솟음. 넷째 뒤 빛 깃털로 흩어짐.
+     * 머리를 아래로 (칸 6 · 판 180°) 적 바로 위로 치솟았다가 내리꽂혀 그 틱에 몸에 닿음 (위력 × mult · 넷째는 둘레 radius 칸 위력 × crush) → 4틱에 다시 돌던 자리로 솟음. 넷째 뒤 빛 깃털로 흩어짐.
      * 매는 적을 따라감 (틱마다 그 적의 자리로)
      */
     static boolean falconDive(ServerPlayer sp, Runes.Rune r, double P, Obj k) {
@@ -273,18 +290,19 @@ final class RuneSky {
                 if (t > dives[i] && t <= dives[i] + 4) up = i;
             }
             boolean big = dv == hits;
-            double size = big ? 2.3 : 1.6;
+            double size = big ? FALCON_BIG : FALCON_SIZE;
             if (t <= 8) {
                 double u = t / 8.0;
                 Vec3 p = V.lerp(shoulder, circ, u);
                 p = V.up(p, Math.sin(Math.PI * u) * 1.6);
-                bird.to(p, 0.6 + (1.6 - 0.6) * u, 1);
+                bird.to(p, 0.6 + (FALCON_SIZE - 0.6) * u, 1);
                 if (t == 1) bird.play(1, 0, 5, 1, true); // 날아오를 때는 빠른 날갯짓
                 if (t == 7) bird.play(7, 0, 5, 2, true);
             } else if (dv >= 0) {
+                // 2026-12-03 급강하: 1틱에 적 바로 위 (돌던 높이 + 1칸 — 날개를 접음) 로 치솟았다가 2틱에 곧장 내리꽂힘 (낮게 돌아도 내리꽂는 맛 · 1인칭은 화면 위에서 들어옴)
                 int t0 = dives[dv] - 3;
-                double u = (t - t0) / 3.0;
-                Vec3 p = V.lerp(circ, V.up(tb, 0.4), u * u);
+                Vec3 peak = new Vec3(circ.x + (tb.x - circ.x) * 0.75, circ.y + 1.0, circ.z + (tb.z - circ.z) * 0.75);
+                Vec3 p = t == t0 + 1 ? peak : V.lerp(peak, V.up(tb, 0.4), (t - t0 - 1) / 2.0);
                 if (t == t0 + 1) {
                     bird.play(t, 6, 1, 1, true);
                     bird.roll(180, 1);
@@ -292,7 +310,7 @@ final class RuneSky {
                 }
                 bird.to(p, size, 1);
                 // 내리꽂히는 빛줄 (매 뒤를 따라 · 짧게)
-                if (t == t0 + 1) SkyArt.cut(sp.level(), circ, V.up(tb, 0.6), 2, false, null);
+                if (t == t0 + 2) SkyArt.cut(sp.level(), peak, V.up(tb, 0.6), 1, false, null);
             } else if (up >= 0) {
                 double u = (t - dives[up]) / 4.0;
                 Vec3 p = V.lerp(V.up(tb, 0.6), circ, 1 - (1 - u) * (1 - u));
@@ -301,9 +319,9 @@ final class RuneSky {
                     bird.play(t, 0, 5, 1, true);
                 }
                 if (t == dives[up] + 4) bird.play(t, 0, 5, 2, true);
-                bird.to(p, 1.6, 1);
+                bird.to(p, FALCON_SIZE, 1);
             } else {
-                bird.to(circ, 1.6, 1);
+                bird.to(circ, FALCON_SIZE, 1);
             }
         });
         // 급강하가 닿는 틱: 피해 · 바람 고리 · 깃털 · 섬광
@@ -346,6 +364,9 @@ final class RuneSky {
     }
 
     // ------------------------------------------------------------ 블레이드 팬 (희귀)
+
+    /** 칼날이 나타나는 자리 (손 앞 칸 — 1인칭 눈앞을 덮지 않게) */
+    private static final double BLADE_START = 1.5;
 
     /**
      * 블레이드 팬: throwAt 틱에 쓴 사람의 오른손 앞에서 투영 칼날 blades 개가 앞 부채꼴 (fan 도 — 보는 쪽 높낮이 절반을 따름) 로 speed 칸/틱 날아감 (칼끝 앞 · 축 둘레로 돎) →
@@ -396,12 +417,15 @@ final class RuneSky {
                 int ticks = Math.max(1, (int) Math.ceil(stopAt / speed));
                 stuck.add(end);
                 Vec3 face0 = V.rightOf(V.flat(dir).lengthSqr() < 1e-6 ? f : V.unit(V.flat(dir)));
-                RuneSwords.Blade b = RuneSwords.blade(fx, hand, dir, face0, 1.25, 0.4, GLOW, CORE);
-                fx.on(1, () -> b.grow(1, 1));
+                // 2026-12-03 손 앞 BLADE_START 칸에서 작게 나타나 커지며 날아감 (영상 CI 47054195321: 손에서 일곱 자루가 다 자란 채 겹쳐 던지는 틱의 1인칭 화면을 덮었음)
+                final double s0 = Math.min(BLADE_START, stopAt * 0.5);
+                RuneSwords.Blade b = RuneSwords.blade(fx, V.add(hand, dir, s0), dir, face0, 1.25, 0.25, GLOW, CORE);
+                fx.on(1, () -> b.grow(0.6, 1));
+                fx.on(2, () -> b.grow(1, 1));
                 for (int t = 1; t <= ticks; t++) {
                     final double u = t / (double) ticks;
                     final Vec3 face = RuneSwords.rot(face0, dir, t * 70.0);
-                    fx.on(t, () -> b.pose(V.add(hand, dir, stopAt * u - b.reach()), dir, face, 1));
+                    fx.on(t, () -> b.pose(V.add(hand, dir, s0 + (stopAt - s0) * u - b.reach()), dir, face, 1));
                 }
                 // 박힘: 끝이 조금 아래로 기울어 꽂힌 채 머묾 → 터질 때 사라짐
                 final Vec3 tilt = V.unit(V.add(dir, V.DOWN, 0.35));
@@ -608,15 +632,63 @@ final class RuneSky {
 
     // ------------------------------------------------------------ 스카이 보우 (초월)
 
-    /** 하늘의 활 높이 (조준한 곳 위 — 칸) · 크기 (그림 너비 — 활대는 너비의 0.84) */
-    private static final double SKYBOW_H = 10.5;
-    private static final double SKYBOW_SIZE = 13.0;
+    /**
+     * 하늘의 활 (3인칭 — 조준한 곳 위, 카메라를 보는 판 · 화살이 화면 아래): 가운데 높이 · 크기 (칸 — 그림 너비, 활대는 0.85). 2026-12-03 영상 (CI 47054195321): 10.5칸 위 13칸
+     * 활이 3인칭 영상 카메라 · 1인칭 화면 위로 잘려 화살만 보였음 → 5.9칸 · 7.5칸 (화살촉 2.9 ~ 오늬 8.7칸 — 이름표 위 · 영상 카메라에 거의 다)
+     */
+    private static final double SKYBOW_H = 5.9;
+    private static final double SKYBOW_SIZE = 7.5;
+    /** 그림 안 자리 (크기 몫 · 그림 가운데에서 — sky.py bow 다 당긴 칸): 화살촉 0.4 (화살 쪽) · 오늬 0.37 (반대쪽) */
+    private static final double BOW_TIP = 0.4;
+    private static final double BOW_NOCK = 0.37;
+    /**
+     * 1인칭 활 (쓴 사람의 1인칭에만 — 조준한 곳 너머 하늘): 거리 = 조준한 곳 + FP_BACK 칸 (FP_MIN 칸 넘게) · 크기 = 거리 × FP_SIZE (세로 약 20°) · 화살촉 높이 = 눈에서
+     * (보는 높낮이 + FP_TIP°, −3° 아래로는 안 감 — 내려다보면 하늘이 화면 위 1/3 뿐이라 활 전체가 그 안에 들게) · 땅 위 0.5칸 넘게
+     */
+    private static final double FP_BACK = 8;
+    private static final double FP_MIN = 14;
+    private static final double FP_SIZE = 0.45;
+    private static final double FP_TIP = 9;
+    /** 6돌 쌍둥이 활: 옆으로 떨어진 거리 (3인칭 칸 · 1인칭 거리 몫) · 크기 몫 */
+    private static final double TWIN_SIDE = 3.0;
+    private static final double TWIN_FP = 0.24;
+    private static final double TWIN_SIZE = 0.85;
+    /** 거대한 화살 길이 (칸 — 활에 메긴 화살 0.77 × 7.5 ≈ 5.8 의 9할) */
+    private static final double SKYBOW_ARROW = 5.2;
+
+    /** 하늘의 활 하나 (카메라를 봄 · 화살이 화면 아래) — 크기 size 칸까지 6틱에 자라고 시위를 당기고 놓는 시간표 (조준한 곳에 화살이 꽂히는 틱 lands · 화살비 rainAt) */
+    private static SkyArt.Bow skyBow(ServerLevel level, Vec3 at, double size, int[] lands, int rainAt, int end, Predicate<ServerPlayer> who) {
+        SkyArt.Bow b = SkyArt.bowFacing(level, at, size * 0.25, end + 2, who);
+        b.roll(180, 0);
+        b.fx.on(1, () -> b.size(size, 6));
+        b.play(0, 0, 3, 2, false);
+        b.fx.on(6, () -> b.play(6, 3, 1, 4, false));
+        b.fx.on(10, () -> b.play(10, 4, 2, 2, true));
+        for (int land : lands) {
+            int rel = land - 3;
+            b.fx.on(rel, () -> b.play(rel, 6, 1, 2, false));
+            b.fx.on(rel + 2, () -> b.play(rel + 2, 3, 1, 2, false));
+            b.fx.on(rel + 4, () -> b.play(rel + 4, 4, 2, 2, true));
+        }
+        b.fx.on(rainAt - 4, () -> b.play(rainAt - 4, 6, 1, 3, false));
+        b.fx.on(rainAt + 2, () -> b.play(rainAt + 2, 7, 1, 4, false));
+        b.fade(rainAt + 2, 8);
+        b.until(end);
+        return b;
+    }
+
+    /** 수평 보는 쪽 f 에서 위로 deg 도 (길이 1) */
+    private static Vec3 elevated(Vec3 f, double deg) {
+        double a = Math.toRadians(deg);
+        return V.add(V.scale(f, Math.cos(a)), V.UP, Math.sin(a));
+    }
 
     /**
-     * 스카이 보우: 조준한 곳 c (range 칸 · 땅) 위 SKYBOW_H 칸에 쓴 사람 쪽을 보는 거대한 빛의 활 (화살이 아래 — 앞뒤 두 면) 이 그려지며 (0 ~ 6틱) 시위가 당겨짐 (6 ~ first 틱) →
-     * first 틱부터 gap 틱마다: 3틱 앞에 시위를 놓아 (칸 6) 거대한 3D 빛 화살이 c 둘레로 떨어져 꽂힘 (빛줄 · 빛기둥 · 충격파 — 둘레 radius 칸 위력 × mult) → 다시 당김 →
-     * 마지막 화살 gap 틱 뒤 둘레 rainRadius 칸에 화살비 (작은 3D 화살 · 하늘에서 쏟아지는 빛줄 — 위력 × crush, 큰 터짐) → 활이 흩어짐. 6돌 쌍둥이 활 (finale): 활이 좌우로 하나
-     * 더 · 화살비가 두 겹 (피해는 그대로)
+     * 스카이 보우: 조준한 곳 c (range 칸 · 땅) 위 SKYBOW_H 칸에 거대한 빛의 활 (카메라를 보는 판 · 화살이 아래) 이 그려지며 (0 ~ 6틱) 시위가 당겨짐 (6 ~ first 틱) → first
+     * 틱부터 gap 틱마다: 3틱 앞에 시위를 놓아 (칸 6) 거대한 3D 빛 화살이 활에서 c 둘레로 꽂힘 (빛줄 · 빛기둥 · 충격파 — 둘레 radius 칸 위력 × mult) → 다시 당김 → 마지막 화살
+     * gap 틱 뒤 둘레 rainRadius 칸에 화살비 (작은 3D 화살 · 하늘에서 쏟아지는 빛줄 — 위력 × crush, 큰 터짐) → 활이 흩어짐. 쓴 사람의 1인칭에는 그 활 대신 조준한 곳 너머 하늘
+     * (화면 위쪽) 에 같은 활이 그려지고 화살이 거기서 날아옴 (1인칭 활 — 내려다보면 조준한 곳 위 하늘이 화면 밖). 6돌 쌍둥이 활 (finale): 활이 둘 (옆으로 나란히 — 화살도 두
+     * 발씩) · 화살비가 두 겹 (피해는 그대로)
      */
     static boolean heavenBow(ServerPlayer sp, Runes.Rune r, double P, Obj k) {
         ServerLevel level = sp.level();
@@ -633,49 +705,58 @@ final class RuneSky {
         Vec3 c = ground(level, RuneKit.groundAim(sp, range));
         Vec3 toMe = V.flat(V.sub(sp.position(), c));
         Vec3 face = V.len(toMe) < 1e-4 ? V.scale(front(sp), -1) : V.unit(toMe);
+        Vec3 side = V.rightOf(V.scale(face, -1));
         int rainAt = first + hits * gap;
         int end = rainAt + 12;
+        int[] lands = new int[hits];
+        for (int i = 0; i < hits; i++) lands[i] = first + i * gap;
+        Predicate<ServerPlayer> others = SkyArt.hideFor(sp);
+        Predicate<ServerPlayer> mine = SkyArt.onlyFor(sp);
+        double twin = fin ? TWIN_SIZE : 1;
+        // 하늘의 활 (조준한 곳 위 — 쓴 사람의 1인칭에는 숨김): 하나 · 6돌은 옆으로 둘
         Vec3 sky = V.up(c, SKYBOW_H);
-        Vec3 side = V.rightOf(V.scale(face, -1));
-        List<SkyArt.Bow> bows = new ArrayList<>();
-        bows.add(SkyArt.bow(level, sky, V.DOWN, face, SKYBOW_SIZE, end + 2, null));
-        if (fin) {
-            bows.add(SkyArt.bow(level, V.add(V.up(sky, -1.2), side, 7.5), V.unit(V.add(V.DOWN, side, -0.35)), face, SKYBOW_SIZE * 0.7, end + 2, null));
-            bows.add(SkyArt.bow(level, V.add(V.up(sky, -1.2), side, -7.5), V.unit(V.add(V.DOWN, side, 0.35)), face, SKYBOW_SIZE * 0.7, end + 2, null));
-        }
-        for (SkyArt.Bow b : bows) {
-            b.size(SKYBOW_SIZE * 0.25, 0);
-            b.fx.on(1, () -> b.size(b == bows.get(0) ? SKYBOW_SIZE : SKYBOW_SIZE * 0.7, 6));
-            b.play(0, 0, 3, 2, false);
-            b.fx.on(6, () -> b.play(6, 3, 1, 4, false));
-            b.fx.on(10, () -> b.play(10, 4, 2, 2, true));
-            for (int i = 0; i < hits; i++) {
-                int rel = first + i * gap - 3;
-                b.fx.on(rel, () -> b.play(rel, 6, 1, 2, false));
-                b.fx.on(rel + 2, () -> b.play(rel + 2, 3, 1, 2, false));
-                b.fx.on(rel + 4, () -> b.play(rel + 4, 4, 2, 2, true));
-            }
-            b.fx.on(rainAt - 4, () -> b.play(rainAt - 4, 6, 1, 3, false));
-            b.fx.on(rainAt + 2, () -> b.play(rainAt + 2, 7, 1, 4, false));
-            b.fade(rainAt + 2, 8);
-            b.until(end);
-        }
-        // 땅의 예고 고리 · 하늘 · 소리
-        SkyArt.ring(level, V.up(c, 0.05), rainR, 6, rainAt - 6);
+        double size3 = SKYBOW_SIZE * twin;
+        List<Vec3> at3 = fin ? List.of(V.add(sky, side, -TWIN_SIDE), V.add(sky, side, TWIN_SIDE)) : List.of(sky);
+        // 1인칭 활 (쓴 사람의 1인칭에만): 조준한 곳 너머 하늘 · 화면 위쪽
+        Vec3 eye = sp.getEyePosition();
+        Vec3 look = sp.getViewVector(1F);
+        Vec3 f1 = front(sp);
+        double rb = Math.max(FP_MIN, Math.hypot(c.x - eye.x, c.z - eye.z) + FP_BACK);
+        double size1 = rb * FP_SIZE * twin;
+        double pitch = Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, look.y))));
+        double tipDeg = Math.min(45, Math.max(-3, pitch + FP_TIP));
+        Vec3 tipAt = V.add(eye, elevated(f1, tipDeg), rb);
+        if (tipAt.y < c.y + 0.5) tipAt = new Vec3(tipAt.x, c.y + 0.5, tipAt.z);
+        Vec3 up1 = screenUp(V.unit(V.sub(tipAt, eye)));
+        Vec3 mid1 = V.add(tipAt, up1, BOW_TIP * size1);
+        Vec3 right1 = V.rightOf(f1);
+        List<Vec3> at1 = fin ? List.of(V.add(mid1, right1, -rb * TWIN_FP), V.add(mid1, right1, rb * TWIN_FP)) : List.of(mid1);
+        for (Vec3 a : at3) skyBow(level, a, size3, lands, rainAt, end, others);
+        for (Vec3 a : at1) skyBow(level, a, size1, lands, rainAt, end, mine);
         RuneKit.ultSkyFor(sp, level, c, "heavenBow", end + 20, null);
         SkillFx.play(level, "block.beacon.activate", sky, 1.4, 1.6);
         SkillFx.play(level, "item.crossbow.loading_start", sp.position(), 0.8, 1.0);
+        double arrowLen = SKYBOW_ARROW * twin;
         Set<UUID> rained = new HashSet<>();
         for (int i = 0; i < hits; i++) {
             final int ii = i;
-            int land = first + i * gap;
-            // 놓음 (3틱 앞) — 거대한 3D 화살이 활에서 떨어짐 · 빛줄
+            int land = lands[i];
+            // 놓음 (3틱 앞) — 거대한 3D 화살이 활의 오늬에서 꽂히는 자리로 · 빛줄 (하늘의 활 → 그 밖의 사람 · 1인칭 활 → 쓴 사람의 1인칭)
             RuneKit.later(land - 3, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 ServerLevel d = sp.level();
-                Vec3 g = ii == 0 ? c : V.add(c, RuneKit.turn(face, ii * 72 + 20), radius * 0.35);
-                BowFx.fallArrow(d, g, 5.2, SKYBOW_H - 2.0, 3, 16, GLOW, CORE);
-                SkyArt.cut(d, V.up(g, SKYBOW_H - 1.5), V.up(g, 0.2), 3, false, null);
+                Vec3 g = ground(d, ii == 0 ? c : V.add(c, RuneKit.turn(face, ii * 72 + 20), radius * 0.35));
+                Vec3 in = V.up(g, -0.6);
+                for (Vec3 a : at3) {
+                    SkyArt.arrow(d, V.up(a, BOW_NOCK * size3), in, 3, arrowLen, 16, null, others);
+                    SkyArt.cut(d, V.up(a, -BOW_TIP * size3), V.up(g, 0.2), 3, false, others);
+                }
+                for (Vec3 a : at1) {
+                    Vec3 u1 = screenUp(V.unit(V.sub(a, eye)));
+                    SkyArt.arrow(d, V.add(a, u1, BOW_NOCK * size1), in, 3, SKYBOW_ARROW / SKYBOW_SIZE * size1, 16, null, mine);
+                    SkyArt.cut(d, V.add(a, u1, -BOW_TIP * size1), V.up(g, 0.2), 3, false, mine);
+                    SkyArt.flash(d, V.add(a, u1, -BOW_TIP * size1), size1 * 0.22, mine);
+                }
                 SkillFx.play(d, "item.crossbow.shoot", sky, 0.7, 1.6);
                 if (ii == 0) RuneKit.ultFlashFor(sp, d, c, "heavenBow", "flash", mmorpg.fabric.skill.Opt.of("time", new double[] {0.03, 0, 0.3}));
             });
@@ -695,7 +776,8 @@ final class RuneSky {
                 }
             });
         }
-        // 화살비: rainAt − 8 ~ rainAt − 2 틱에 하늘에서 작은 3D 화살 · 빛줄이 둘레에 쏟아짐 → rainAt 에 큰 터짐 · 피해
+        // 화살비: rainAt − 9 ~ rainAt − 3 틱에 하늘에서 작은 3D 화살 · 빛줄이 둘레에 쏟아짐 → rainAt 에 큰 터짐 · 피해 (땅 범위 고리는 없음 — 굵은 도트 띠, 1묶음 스톰
+        // 클라우드와 같은 까닭)
         int n = fin ? 40 : 22;
         for (int j = 0; j < n; j++) {
             int startAt = rainAt - 9 + (j % 7);

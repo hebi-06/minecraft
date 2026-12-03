@@ -225,10 +225,10 @@ SET = [
               "flow": ["두 손에 모은 물대포가 조준한 곳 ({range}칸) 까지 꿰뚫음", "폭 {width}칸 · 맞은 적은 밀려남", "{t:burst} 뒤 끝에서 터짐 — 둘레 {splash}칸"]},
          spread={"t": 28, "w": 16}, desc="두 손 앞에 모은 물을 거대한 물대포로 쏘아 꿰뚫고 끝에서 터뜨림", use="원거리 관통 · 밀쳐냄 · 끝 폭발"),
     # 2026-12-03 새 룬 19 쏘고 던지는 다섯: 크레센트 글레이브 = 민첩 · 중거리 — 초승달 원반을 겨눈 적 (range 칸 · cone 도 — 없으면 앞으로 range 칸) 에게 던져 (throwAt 틱 ·
-    # speed 칸/틱) 둘레 bounceRange 칸의 안 맞은 적 bounces 명 사이를 gap 틱마다 튀며 벰 (적마다 한 번) → 마지막 적에서 돌다가 (첫 적을 친 지 10틱 넘게 — 같은 적 10틱)
+    # speed 칸/틱) 둘레 bounceRange 칸의 안 맞은 적 bounces 명 사이를 gap 틱마다 튀며 벰 (적마다 한 번 — 컨셉 0.15초 → 0.2초: 툴팁이 0.1초 단위) → 마지막 적에서 돌다가 (첫 적을 친 지 10틱 넘게 — 같은 적 10틱)
     # 손으로 휘어 돌아오며 지나는 길 (폭 width 칸) 의 적을 다시 벰. 짝 검사 문라이트 서클 15초 (달). 동작 rn_axe_boomerang (0.9틱에 던지고 21.8틱에 받음)
     dict(key="crescentglaive", name="크레센트 글레이브", grade="noble", cd=15, pair=["swordsman_moon"], r="mid", stat_fam="dex", look="strike:noble", u=[],
-         set={"fn": "crescentGlaive", "mult": 1.0, "crush": 1.0, "range": 12, "cone": 14, "bounces": 5, "bounceRange": 6, "speed": 1.5, "gap": 3, "width": 1.4,
+         set={"fn": "crescentGlaive", "mult": 1.0, "crush": 1.0, "range": 12, "cone": 14, "bounces": 5, "bounceRange": 6, "speed": 1.5, "gap": 4, "width": 1.4,
               "throwAt": 1,
               "multName": "튀며 베기 ", "crushName": "돌아오며 베기",
               "flow": ["초승달 원반을 겨눈 적 ({range}칸) 에게 던짐", "둘레 {bounceRange}칸 적 {bounces}명 사이를 {t:gap}마다 튐", "손으로 돌아오며 지나는 길을 다시 벰"]},

@@ -85,6 +85,12 @@ public final class SkyArt {
             return this;
         }
 
+        /** 화면에서 돌림 (카메라를 보는 활 — 180 = 화살이 화면 아래) */
+        public Bow roll(double deg, int ticks) {
+            for (Vfx.Sprite x : s) x.roll(deg, ticks);
+            return this;
+        }
+
         public Bow fade(int from, int ticks) {
             for (Vfx.Sprite x : s) x.fade(from, ticks);
             return this;
@@ -129,7 +135,7 @@ public final class SkyArt {
         return new Bow(fx, s, true);
     }
 
-    /** 카메라를 보는 빛의 활 (화살 = 화면 위 — 1인칭 조준점 아래) */
+    /** 카메라를 보는 빛의 활 (화살 = 화면 위 — 1인칭 조준점 아래 · roll 180 이면 화살이 화면 아래 — 하늘의 활) */
     public static Bow bowFacing(ServerLevel level, Vec3 at, double size, int life, Predicate<ServerPlayer> who) {
         String n = L().n("bow");
         Vfx.Fx fx = Vfx.at(level, at, life + 2, who);
@@ -188,6 +194,11 @@ public final class SkyArt {
      */
     public static void arrow(ServerLevel level, Vec3 from, Vec3 to, int ticks, double len, int stick, LivingEntity follow) {
         ArrowFx.arrow3d(level, from, to, ticks, len, stick, follow, GLOW, CORE);
+    }
+
+    /** 같은 것 — 볼 사람 걸러내기 (who: null 이면 모두) */
+    public static void arrow(ServerLevel level, Vec3 from, Vec3 to, int ticks, double len, int stick, LivingEntity follow, Predicate<ServerPlayer> who) {
+        ArrowFx.arrow3d(level, from, to, ticks, len, stick, follow, GLOW, CORE, who);
     }
 
     // ------------------------------------------------------------ 공용 그림 (은빛 강철 결)

@@ -129,6 +129,11 @@ final class RuneSupport {
         return k;
     }
 
+    /** 2026-12-03 시험용: 버프를 모두 지움 (RuneMarks.testClear 가 부름 — 룬 시간 재기에서 에덴 블룸의 가하는 피해 + 가 다음 룬 (스카이 보우) 에 남아 피해가 7.5% 넘었음, CI 47054195321) */
+    static void testClear() {
+        BUFFS.clear();
+    }
+
     /** 시험용: 걸린 버프 (없으면 null) */
     static Buff buffOf(ServerPlayer sp, String kind) {
         Map<String, Buff> m = sp == null ? null : BUFFS.get(sp.getUUID());

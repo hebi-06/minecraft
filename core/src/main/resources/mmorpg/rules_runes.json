@@ -1365,7 +1365,7 @@
     "bounces": 5,
     "bounceRange": 6,
     "speed": 1.5,
-    "gap": 3,
+    "gap": 4,
     "width": 1.4,
     "throwAt": 1,
     "multName": "튀며 베기 ",

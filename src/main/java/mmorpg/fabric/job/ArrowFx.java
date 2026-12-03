@@ -43,13 +43,19 @@ final class ArrowFx {
      * 같음) → stick 틱 꽂혀 있다가 작아지며 사라짐. follow 가 있으면 꽂힌 동안 그 몸을 따라감
      */
     static void arrow3d(ServerLevel level, Vec3 from, Vec3 to, int ticks, double len, int stick, LivingEntity follow, double[] glow, double[] core) {
+        arrow3d(level, from, to, ticks, len, stick, follow, glow, core, null);
+    }
+
+    /** 같은 것 — 볼 사람 걸러내기 (who: null 이면 모두 — 2026-12-03 스카이 보우: 1인칭 활의 화살은 쓴 사람의 1인칭에만 · 하늘의 활 화살은 그 밖에) */
+    static void arrow3d(ServerLevel level, Vec3 from, Vec3 to, int ticks, double len, int stick, LivingEntity follow, double[] glow, double[] core,
+            java.util.function.Predicate<ServerPlayer> who) {
         Vec3 d0 = V.sub(to, from);
         if (V.len(d0) < 0.2) return;
         Vec3 d = V.unit(d0);
         Vec3 face = faceOf(d);
         double r = reach(len);
         int t = Math.max(1, ticks);
-        Vfx.Fx fx = RuneProps.fx(level, from, t + stick + 10);
+        Vfx.Fx fx = who == null ? RuneProps.fx(level, from, t + stick + 10) : Vfx.at(level, from, t + stick + 10, who);
         RuneSwords.Blade a = RuneSwords.arrow(fx, from, d, face, len, 0.7, glow, core);
         Vec3 nockEnd = V.add(to, d, -r);
         fx.on(1, () -> {

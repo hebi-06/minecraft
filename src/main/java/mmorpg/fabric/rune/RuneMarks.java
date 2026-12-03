@@ -234,9 +234,10 @@ public final class RuneMarks {
         return String.join(" §8| ", out);
     }
 
-    /** 시험 · 사진첩: 표식 · 버프를 모두 지움 */
+    /** 시험 · 사진첩: 표식 · 버프를 모두 지움 (2026-12-03 지원 룬 버프도 — RuneSupport) */
     public static void testClear() {
         VULN.clear();
         BUFF.clear();
+        RuneSupport.testClear();
     }
 }
