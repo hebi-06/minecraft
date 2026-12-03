@@ -17148,11 +17148,387 @@
   },
   {
    "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_slash_00.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲈆󲈇󲈈󲈉󲈊",
+    "󲈋󲈌󲈍󲈎󲈏"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_slash_01.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲈐󲈑󲈒󲈓󲈔",
+    "󲈕󲈖󲈗󲈘󲈙"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_slash_10.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲈚󲈛󲈜󲈝󲈞",
+    "󲈟󲈠󲈡󲈢󲈣"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_slash_11.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲈤󲈥󲈦󲈧󲈨",
+    "󲈩󲈪󲈫󲈬󲈭"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_slashm_00.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲈮󲈯󲈰󲈱󲈲",
+    "󲈳󲈴󲈵󲈶󲈷"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_slashm_01.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲈸󲈹󲈺󲈻󲈼",
+    "󲈽󲈾󲈿󲉀󲉁"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_slashm_10.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲉂󲉃󲉄󲉅󲉆",
+    "󲉇󲉈󲉉󲉊󲉋"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_slashm_11.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲉌󲉍󲉎󲉏󲉐",
+    "󲉑󲉒󲉓󲉔󲉕"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_xslash_00.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲉖󲉗󲉘󲉙󲉚󲉛󲉜󲉝"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_xslash_01.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲉞󲉟󲉠󲉡󲉢󲉣󲉤󲉥"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_xslash_10.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲉦󲉧󲉨󲉩󲉪󲉫󲉬󲉭"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_xslash_11.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲉮󲉯󲉰󲉱󲉲󲉳󲉴󲉵"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_boom_00.png",
+   "height": 36,
+   "ascent": 16,
+   "chars": [
+    "󲉶󲉷󲉸󲉹󲉺󲉻󲉼",
+    "󲉽󲉾󲉿󲊀󲊁󲊂󲊃"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_boom_01.png",
+   "height": 40,
+   "ascent": 18,
+   "chars": [
+    "󲊄󲊅󲊆󲊇󲊈󲊉󲊊",
+    "󲊋󲊌󲊍󲊎󲊏󲊐󲊑"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_boom_10.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲊒󲊓󲊔󲊕󲊖󲊗󲊘",
+    "󲊙󲊚󲊛󲊜󲊝󲊞󲊟"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_boom_11.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲊠󲊡󲊢󲊣󲊤󲊥󲊦",
+    "󲊧󲊨󲊩󲊪󲊫󲊬󲊭"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_shock_00.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲊮󲊯󲊰󲊱󲊲󲊳󲊴󲊵"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_shock_01.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲊶󲊷󲊸󲊹󲊺󲊻󲊼󲊽"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_shock_10.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲊾󲊿󲋀󲋁󲋂󲋃󲋄󲋅"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_shock_11.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲋆󲋇󲋈󲋉󲋊󲋋󲋌󲋍"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_ring_00.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲋎󲋏󲋐󲋑"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_ring_01.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲋒󲋓󲋔󲋕"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_ring_10.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲋖󲋗󲋘󲋙"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_ring_11.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲋚󲋛󲋜󲋝"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_boom_s.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲋞󲋟󲋠󲋡󲋢󲋣",
+    "󲋤󲋥󲋦󲋧󲋨󲋩"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_shock_s.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲋪󲋫󲋬󲋭󲋮",
+    "󲋯󲋰󲋱󲋲󲋳"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_crack_s.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲋴󲋵󲋶󲋷󲋸"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_flash.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲋹󲋺󲋻󲋼󲋽󲋾󲋿󲌀"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_charge.png",
+   "height": 48,
+   "ascent": 22,
+   "chars": [
+    "󲌁󲌂󲌃󲌄󲌅",
+    "󲌆󲌇󲌈󲌉󲌊"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_ember.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲌋󲌌󲌍󲌎"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_pillar.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲌏󲌐󲌑󲌒󲌓",
+    "󲌔󲌕󲌖󲌗󲌘"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_dust.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲌙󲌚󲌛󲌜󲌝󲌞󲌟󲌠"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_vortex.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲌡󲌢󲌣󲌤󲌥󲌦󲌧󲌨"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_jet.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲌩󲌪󲌫󲌬󲌭󲌮"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_wave.png",
+   "height": 56,
+   "ascent": 26,
+   "chars": [
+    "󲌯󲌰󲌱󲌲󲌳󲌴󲌵󲌶"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_wall.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲌷󲌸󲌹󲌺󲌻󲌼󲌽󲌾"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_splash.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲌿󲍀󲍁󲍂󲍃󲍄󲍅󲍆"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_geyser.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲍇󲍈󲍉󲍊󲍋󲍌󲍍󲍎"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_pool.png",
+   "height": 61,
+   "ascent": 28,
+   "chars": [
+    "󲍏󲍐󲍑󲍒󲍓󲍔󲍕󲍖"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_water_shard.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲍗󲍘󲍙󲍚󲍛󲍜󲍝󲍞"
+   ]
+  },
+  {
+   "type": "bitmap",
    "file": "rpg:font/vfx/el_icon_elem.png",
    "height": 64,
    "ascent": 30,
    "chars": [
-    "󲈆󲈇󲈈󲈉󲈊"
+    "󲍟󲍠󲍡󲍢󲍣"
    ]
   },
   {
@@ -17161,7 +17537,7 @@
    "height": 64,
    "ascent": 30,
    "chars": [
-    "󲈋󲈌󲈍󲈎󲈏󲈐󲈑󲈒"
+    "󲍤󲍥󲍦󲍧󲍨󲍩󲍪󲍫"
    ]
   },
   {
@@ -17170,38 +17546,41 @@
    "height": 64,
    "ascent": 30,
    "chars": [
-    "󲈓󲈔󲈕󲈖󲈗󲈘󲈙󲈚",
-    "󲈛󲈜󲈝󲈞󲈟󲈠󲈡󲈢",
-    "󲈣󲈤󲈥󲈦󲈧󲈨󲈩󲈪",
-    "󲈫󲈬󲈭󲈮󲈯󲈰󲈱󲈲",
-    "󲈳󲈴󲈵󲈶󲈷󲈸󲈹󲈺",
-    "󲈻󲈼󲈽󲈾󲈿󲉀󲉁󲉂",
-    "󲉃󲉄󲉅󲉆󲉇󲉈󲉉󲉊",
-    "󲉋󲉌󲉍󲉎󲉏󲉐󲉑󲉒",
-    "󲉓󲉔󲉕󲉖󲉗󲉘󲉙󲉚",
-    "󲉛󲉜󲉝󲉞󲉟󲉠󲉡󲉢",
-    "󲉣󲉤󲉥󲉦󲉧󲉨󲉩󲉪",
-    "󲉫󲉬󲉭󲉮󲉯󲉰󲉱󲉲",
-    "󲉳󲉴󲉵󲉶󲉷󲉸󲉹󲉺",
-    "󲉻󲉼󲉽󲉾󲉿󲊀󲊁󲊂",
-    "󲊃󲊄󲊅󲊆󲊇󲊈󲊉󲊊",
-    "󲊋󲊌󲊍󲊎󲊏󲊐󲊑󲊒",
-    "󲊓󲊔󲊕󲊖󲊗󲊘󲊙󲊚",
-    "󲊛󲊜󲊝󲊞󲊟󲊠󲊡󲊢",
-    "󲊣󲊤󲊥󲊦󲊧󲊨󲊩󲊪",
-    "󲊫󲊬󲊭󲊮󲊯󲊰󲊱󲊲",
-    "󲊳󲊴󲊵󲊶󲊷󲊸󲊹󲊺",
-    "󲊻󲊼󲊽󲊾󲊿󲋀󲋁󲋂",
-    "󲋃󲋄󲋅󲋆󲋇󲋈󲋉󲋊",
-    "󲋋󲋌󲋍󲋎󲋏󲋐󲋑󲋒",
-    "󲋓󲋔󲋕󲋖󲋗󲋘󲋙󲋚",
-    "󲋛󲋜󲋝󲋞󲋟󲋠󲋡󲋢",
-    "󲋣󲋤󲋥󲋦󲋧󲋨󲋩󲋪",
-    "󲋫󲋬󲋭󲋮󲋯󲋰󲋱󲋲",
-    "󲋳󲋴󲋵󲋶󲋷󲋸󲋹󲋺",
-    "󲋻󲋼󲋽󲋾󲋿󲌀󲌁󲌂",
-    "󲌃󲌄󲌅󲌆󲌇󲌈󲌉󲌊",
-    "󲌋󲌌󲌍󲌎󲌏󲌐󲌑\u0000"
+    "󲍬󲍭󲍮󲍯󲍰󲍱󲍲󲍳",
+    "󲍴󲍵󲍶󲍷󲍸󲍹󲍺󲍻",
+    "󲍼󲍽󲍾󲍿󲎀󲎁󲎂󲎃",
+    "󲎄󲎅󲎆󲎇󲎈󲎉󲎊󲎋",
+    "󲎌󲎍󲎎󲎏󲎐󲎑󲎒󲎓",
+    "󲎔󲎕󲎖󲎗󲎘󲎙󲎚󲎛",
+    "󲎜󲎝󲎞󲎟󲎠󲎡󲎢󲎣",
+    "󲎤󲎥󲎦󲎧󲎨󲎩󲎪󲎫",
+    "󲎬󲎭󲎮󲎯󲎰󲎱󲎲󲎳",
+    "󲎴󲎵󲎶󲎷󲎸󲎹󲎺󲎻",
+    "󲎼󲎽󲎾󲎿󲏀󲏁󲏂󲏃",
+    "󲏄󲏅󲏆󲏇󲏈󲏉󲏊󲏋",
+    "󲏌󲏍󲏎󲏏󲏐󲏑󲏒󲏓",
+    "󲏔󲏕󲏖󲏗󲏘󲏙󲏚󲏛",
+    "󲏜󲏝󲏞󲏟󲏠󲏡󲏢󲏣",
+    "󲏤󲏥󲏦󲏧󲏨󲏩󲏪󲏫",
+    "󲏬󲏭󲏮󲏯󲏰󲏱󲏲󲏳",
+    "󲏴󲏵󲏶󲏷󲏸󲏹󲏺󲏻",
+    "󲏼󲏽󲏾󲏿󲐀󲐁󲐂󲐃",
+    "󲐄󲐅󲐆󲐇󲐈󲐉󲐊󲐋",
+    "󲐌󲐍󲐎󲐏󲐐󲐑󲐒󲐓",
+    "󲐔󲐕󲐖󲐗󲐘󲐙󲐚󲐛",
+    "󲐜󲐝󲐞󲐟󲐠󲐡󲐢󲐣",
+    "󲐤󲐥󲐦󲐧󲐨󲐩󲐪󲐫",
+    "󲐬󲐭󲐮󲐯󲐰󲐱󲐲󲐳",
+    "󲐴󲐵󲐶󲐷󲐸󲐹󲐺󲐻",
+    "󲐼󲐽󲐾󲐿󲑀󲑁󲑂󲑃",
+    "󲑄󲑅󲑆󲑇󲑈󲑉󲑊󲑋",
+    "󲑌󲑍󲑎󲑏󲑐󲑑󲑒󲑓",
+    "󲑔󲑕󲑖󲑗󲑘󲑙󲑚󲑛",
+    "󲑜󲑝󲑞󲑟󲑠󲑡󲑢󲑣",
+    "󲑤󲑥󲑦󲑧󲑨󲑩󲑪󲑫",
+    "󲑬󲑭󲑮󲑯󲑰󲑱󲑲󲑳",
+    "󲑴󲑵󲑶󲑷󲑸󲑹󲑺󲑻",
+    "󲑼󲑽󲑾\u0000\u0000\u0000\u0000\u0000"
    ]
   }
  ]

@@ -17299,21 +17299,393 @@
     -0.0
    ]
   },
+  "el_water_slash_00": {
+   "chars": "󲈆󲈇󲈈󲈉󲈊󲈋󲈌󲈍󲈎󲈏",
+   "frames": 10,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.01441,
+    -0.0
+   ]
+  },
+  "el_water_slash_01": {
+   "chars": "󲈐󲈑󲈒󲈓󲈔󲈕󲈖󲈗󲈘󲈙",
+   "frames": 10,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.039062,
+    -0.0
+   ]
+  },
+  "el_water_slash_10": {
+   "chars": "󲈚󲈛󲈜󲈝󲈞󲈟󲈠󲈡󲈢󲈣",
+   "frames": 10,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.26684,
+    -0.0
+   ]
+  },
+  "el_water_slash_11": {
+   "chars": "󲈤󲈥󲈦󲈧󲈨󲈩󲈪󲈫󲈬󲈭",
+   "frames": 10,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.203472,
+    -0.0
+   ]
+  },
+  "el_water_slashm_00": {
+   "chars": "󲈮󲈯󲈰󲈱󲈲󲈳󲈴󲈵󲈶󲈷",
+   "frames": 10,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.035417,
+    -0.0
+   ]
+  },
+  "el_water_slashm_01": {
+   "chars": "󲈸󲈹󲈺󲈻󲈼󲈽󲈾󲈿󲉀󲉁",
+   "frames": 10,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.007812,
+    -0.0
+   ]
+  },
+  "el_water_slashm_10": {
+   "chars": "󲉂󲉃󲉄󲉅󲉆󲉇󲉈󲉉󲉊󲉋",
+   "frames": 10,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.207639,
+    -0.0
+   ]
+  },
+  "el_water_slashm_11": {
+   "chars": "󲉌󲉍󲉎󲉏󲉐󲉑󲉒󲉓󲉔󲉕",
+   "frames": 10,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.266493,
+    -0.0
+   ]
+  },
+  "el_water_xslash_00": {
+   "chars": "󲉖󲉗󲉘󲉙󲉚󲉛󲉜󲉝",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.183949,
+    -0.0
+   ]
+  },
+  "el_water_xslash_01": {
+   "chars": "󲉞󲉟󲉠󲉡󲉢󲉣󲉤󲉥",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.148438,
+    -0.0
+   ]
+  },
+  "el_water_xslash_10": {
+   "chars": "󲉦󲉧󲉨󲉩󲉪󲉫󲉬󲉭",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.117424,
+    -0.0
+   ]
+  },
+  "el_water_xslash_11": {
+   "chars": "󲉮󲉯󲉰󲉱󲉲󲉳󲉴󲉵",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.164062,
+    -0.0
+   ]
+  },
+  "el_water_boom_00": {
+   "chars": "󲉶󲉷󲉸󲉹󲉺󲉻󲉼󲉽󲉾󲉿󲊀󲊁󲊂󲊃",
+   "frames": 14,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.171875,
+    -0.21875
+   ]
+  },
+  "el_water_boom_01": {
+   "chars": "󲊄󲊅󲊆󲊇󲊈󲊉󲊊󲊋󲊌󲊍󲊎󲊏󲊐󲊑",
+   "frames": 14,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.140625,
+    -0.1875
+   ]
+  },
+  "el_water_boom_10": {
+   "chars": "󲊒󲊓󲊔󲊕󲊖󲊗󲊘󲊙󲊚󲊛󲊜󲊝󲊞󲊟",
+   "frames": 14,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.109375,
+    -0.0
+   ]
+  },
+  "el_water_boom_11": {
+   "chars": "󲊠󲊡󲊢󲊣󲊤󲊥󲊦󲊧󲊨󲊩󲊪󲊫󲊬󲊭",
+   "frames": 14,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.09375,
+    -0.0
+   ]
+  },
+  "el_water_shock_00": {
+   "chars": "󲊮󲊯󲊰󲊱󲊲󲊳󲊴󲊵",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.02741,
+    -0.0
+   ]
+  },
+  "el_water_shock_01": {
+   "chars": "󲊶󲊷󲊸󲊹󲊺󲊻󲊼󲊽",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.023438,
+    -0.0
+   ]
+  },
+  "el_water_shock_10": {
+   "chars": "󲊾󲊿󲋀󲋁󲋂󲋃󲋄󲋅",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.02741,
+    -0.0
+   ]
+  },
+  "el_water_shock_11": {
+   "chars": "󲋆󲋇󲋈󲋉󲋊󲋋󲋌󲋍",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.023438,
+    -0.0
+   ]
+  },
+  "el_water_ring_00": {
+   "chars": "󲋎󲋏󲋐󲋑",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.033266,
+    -0.0
+   ]
+  },
+  "el_water_ring_01": {
+   "chars": "󲋒󲋓󲋔󲋕",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.03125,
+    -0.0
+   ]
+  },
+  "el_water_ring_10": {
+   "chars": "󲋖󲋗󲋘󲋙",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.033266,
+    -0.0
+   ]
+  },
+  "el_water_ring_11": {
+   "chars": "󲋚󲋛󲋜󲋝",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.03125,
+    -0.0
+   ]
+  },
+  "el_water_boom_s": {
+   "chars": "󲋞󲋟󲋠󲋡󲋢󲋣󲋤󲋥󲋦󲋧󲋨󲋩",
+   "frames": 12,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.030729,
+    -0.0
+   ]
+  },
+  "el_water_shock_s": {
+   "chars": "󲋪󲋫󲋬󲋭󲋮󲋯󲋰󲋱󲋲󲋳",
+   "frames": 10,
+   "aspect": 1.0,
+   "colored": true
+  },
+  "el_water_crack_s": {
+   "chars": "󲋴󲋵󲋶󲋷󲋸",
+   "frames": 5,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.023742,
+    -0.0
+   ]
+  },
+  "el_water_flash": {
+   "chars": "󲋹󲋺󲋻󲋼󲋽󲋾󲋿󲌀",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.03285,
+    -0.0
+   ]
+  },
+  "el_water_charge": {
+   "chars": "󲌁󲌂󲌃󲌄󲌅󲌆󲌇󲌈󲌉󲌊",
+   "frames": 10,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.001116,
+    -0.0
+   ]
+  },
+  "el_water_ember": {
+   "chars": "󲌋󲌌󲌍󲌎",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.003646,
+    -0.0
+   ]
+  },
+  "el_water_pillar": {
+   "chars": "󲌏󲌐󲌑󲌒󲌓󲌔󲌕󲌖󲌗󲌘",
+   "frames": 10,
+   "aspect": 0.4923,
+   "colored": true
+  },
+  "el_water_dust": {
+   "chars": "󲌙󲌚󲌛󲌜󲌝󲌞󲌟󲌠",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.001202,
+    -0.0
+   ]
+  },
+  "el_water_vortex": {
+   "chars": "󲌡󲌢󲌣󲌤󲌥󲌦󲌧󲌨",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true
+  },
+  "el_water_jet": {
+   "chars": "󲌩󲌪󲌫󲌬󲌭󲌮",
+   "frames": 6,
+   "aspect": 4.0,
+   "colored": true
+  },
+  "el_water_wave": {
+   "chars": "󲌯󲌰󲌱󲌲󲌳󲌴󲌵󲌶",
+   "frames": 8,
+   "aspect": 1.6023,
+   "colored": true,
+   "crop": [
+    0.0,
+    -0.0625
+   ]
+  },
+  "el_water_wall": {
+   "chars": "󲌷󲌸󲌹󲌺󲌻󲌼󲌽󲌾",
+   "frames": 8,
+   "aspect": 1.6023,
+   "colored": true
+  },
+  "el_water_splash": {
+   "chars": "󲌿󲍀󲍁󲍂󲍃󲍄󲍅󲍆",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true
+  },
+  "el_water_geyser": {
+   "chars": "󲍇󲍈󲍉󲍊󲍋󲍌󲍍󲍎",
+   "frames": 8,
+   "aspect": 0.5,
+   "colored": true
+  },
+  "el_water_pool": {
+   "chars": "󲍏󲍐󲍑󲍒󲍓󲍔󲍕󲍖",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.007812,
+    0.015625
+   ]
+  },
+  "el_water_shard": {
+   "chars": "󲍗󲍘󲍙󲍚󲍛󲍜󲍝󲍞",
+   "frames": 8,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.023438,
+    -0.0
+   ]
+  },
   "el_icon_elem": {
-   "chars": "󲈆󲈇󲈈󲈉󲈊",
+   "chars": "󲍟󲍠󲍡󲍢󲍣",
    "frames": 5,
    "aspect": 1.0,
    "colored": true
   },
   "el_icon_stun": {
-   "chars": "󲈋󲈌󲈍󲈎󲈏󲈐󲈑󲈒",
+   "chars": "󲍤󲍥󲍦󲍧󲍨󲍩󲍪󲍫",
    "frames": 8,
    "aspect": 2.0,
    "colored": true
   },
   "rn_sign": {
-   "chars": "󲈓󲈔󲈕󲈖󲈗󲈘󲈙󲈚󲈛󲈜󲈝󲈞󲈟󲈠󲈡󲈢󲈣󲈤󲈥󲈦󲈧󲈨󲈩󲈪󲈫󲈬󲈭󲈮󲈯󲈰󲈱󲈲󲈳󲈴󲈵󲈶󲈷󲈸󲈹󲈺󲈻󲈼󲈽󲈾󲈿󲉀󲉁󲉂󲉃󲉄󲉅󲉆󲉇󲉈󲉉󲉊󲉋󲉌󲉍󲉎󲉏󲉐󲉑󲉒󲉓󲉔󲉕󲉖󲉗󲉘󲉙󲉚󲉛󲉜󲉝󲉞󲉟󲉠󲉡󲉢󲉣󲉤󲉥󲉦󲉧󲉨󲉩󲉪󲉫󲉬󲉭󲉮󲉯󲉰󲉱󲉲󲉳󲉴󲉵󲉶󲉷󲉸󲉹󲉺󲉻󲉼󲉽󲉾󲉿󲊀󲊁󲊂󲊃󲊄󲊅󲊆󲊇󲊈󲊉󲊊󲊋󲊌󲊍󲊎󲊏󲊐󲊑󲊒󲊓󲊔󲊕󲊖󲊗󲊘󲊙󲊚󲊛󲊜󲊝󲊞󲊟󲊠󲊡󲊢󲊣󲊤󲊥󲊦󲊧󲊨󲊩󲊪󲊫󲊬󲊭󲊮󲊯󲊰󲊱󲊲󲊳󲊴󲊵󲊶󲊷󲊸󲊹󲊺󲊻󲊼󲊽󲊾󲊿󲋀󲋁󲋂󲋃󲋄󲋅󲋆󲋇󲋈󲋉󲋊󲋋󲋌󲋍󲋎󲋏󲋐󲋑󲋒󲋓󲋔󲋕󲋖󲋗󲋘󲋙󲋚󲋛󲋜󲋝󲋞󲋟󲋠󲋡󲋢󲋣󲋤󲋥󲋦󲋧󲋨󲋩󲋪󲋫󲋬󲋭󲋮󲋯󲋰󲋱󲋲󲋳󲋴󲋵󲋶󲋷󲋸󲋹󲋺󲋻󲋼󲋽󲋾󲋿󲌀󲌁󲌂󲌃󲌄󲌅󲌆󲌇󲌈󲌉󲌊󲌋󲌌󲌍󲌎󲌏󲌐󲌑",
-   "frames": 255,
+   "chars": "󲍬󲍭󲍮󲍯󲍰󲍱󲍲󲍳󲍴󲍵󲍶󲍷󲍸󲍹󲍺󲍻󲍼󲍽󲍾󲍿󲎀󲎁󲎂󲎃󲎄󲎅󲎆󲎇󲎈󲎉󲎊󲎋󲎌󲎍󲎎󲎏󲎐󲎑󲎒󲎓󲎔󲎕󲎖󲎗󲎘󲎙󲎚󲎛󲎜󲎝󲎞󲎟󲎠󲎡󲎢󲎣󲎤󲎥󲎦󲎧󲎨󲎩󲎪󲎫󲎬󲎭󲎮󲎯󲎰󲎱󲎲󲎳󲎴󲎵󲎶󲎷󲎸󲎹󲎺󲎻󲎼󲎽󲎾󲎿󲏀󲏁󲏂󲏃󲏄󲏅󲏆󲏇󲏈󲏉󲏊󲏋󲏌󲏍󲏎󲏏󲏐󲏑󲏒󲏓󲏔󲏕󲏖󲏗󲏘󲏙󲏚󲏛󲏜󲏝󲏞󲏟󲏠󲏡󲏢󲏣󲏤󲏥󲏦󲏧󲏨󲏩󲏪󲏫󲏬󲏭󲏮󲏯󲏰󲏱󲏲󲏳󲏴󲏵󲏶󲏷󲏸󲏹󲏺󲏻󲏼󲏽󲏾󲏿󲐀󲐁󲐂󲐃󲐄󲐅󲐆󲐇󲐈󲐉󲐊󲐋󲐌󲐍󲐎󲐏󲐐󲐑󲐒󲐓󲐔󲐕󲐖󲐗󲐘󲐙󲐚󲐛󲐜󲐝󲐞󲐟󲐠󲐡󲐢󲐣󲐤󲐥󲐦󲐧󲐨󲐩󲐪󲐫󲐬󲐭󲐮󲐯󲐰󲐱󲐲󲐳󲐴󲐵󲐶󲐷󲐸󲐹󲐺󲐻󲐼󲐽󲐾󲐿󲑀󲑁󲑂󲑃󲑄󲑅󲑆󲑇󲑈󲑉󲑊󲑋󲑌󲑍󲑎󲑏󲑐󲑑󲑒󲑓󲑔󲑕󲑖󲑗󲑘󲑙󲑚󲑛󲑜󲑝󲑞󲑟󲑠󲑡󲑢󲑣󲑤󲑥󲑦󲑧󲑨󲑩󲑪󲑫󲑬󲑭󲑮󲑯󲑰󲑱󲑲󲑳󲑴󲑵󲑶󲑷󲑸󲑹󲑺󲑻󲑼󲑽󲑾",
+   "frames": 275,
    "aspect": 1.0,
    "colored": true
   }

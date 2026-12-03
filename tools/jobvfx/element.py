@@ -38,7 +38,7 @@ class Style:
 
     @property
     def drops(self):
-        return self.kind in ("blood", "hex")
+        return self.kind in ("blood", "hex", "water")
 
 
 def edge_fade(x, y, lo=0.93, hi=0.99):
@@ -196,7 +196,7 @@ def slash_frame(S, f, n=512):
     layers.append((WHITE, edge * sp_ ** 1.2 * k))
     head = vis * np.exp(-(((s - sh) * 4.0) ** 2 + (d / 0.045) ** 2) / 0.008) * (1 - sstep(2.5, 4.0, f))
     layers.append((WHITE, np.clip(head * 1.5, 0, 1)))
-    if S.kind == "blood":
+    if S.kind in ("blood", "water"):  # 2026-12-03 물 묶음 (물 채찍 — 튀는 물방울 · 흩뿌린 자국)
         items = []
         for i in range(22):
             se = rng.uniform(0.06, 0.98)
@@ -506,7 +506,7 @@ def boom_splash(S, f, n=512, frames=BOOM_FRAMES, seed_add=0):
 
 
 def boom_frame(S, f, n=512, frames=BOOM_FRAMES, seed_add=0):
-    return (boom_splash if S.kind in ("blood", "hex") else boom_light)(S, f, n, frames, seed_add)
+    return (boom_splash if S.kind in ("blood", "hex", "water") else boom_light)(S, f, n, frames, seed_add)
 
 
 # ------------------------------------------------------------------ 땅 충격파 (2 × 2 · 256)
@@ -714,7 +714,7 @@ def flash_splash(S, f, n=256):
 
 
 def flash_frame(S, f, n=256):
-    return (flash_splash if S.kind in ("blood", "hex") else flash_light)(S, f, n)
+    return (flash_splash if S.kind in ("blood", "hex", "water") else flash_light)(S, f, n)
 
 
 CHARGE_FRAMES = 10
@@ -908,7 +908,7 @@ def pillar_geyser(S, f, w=128, h=256):
 
 
 def pillar_frame(S, f):
-    return (pillar_geyser if S.kind in ("blood", "hex") else pillar_beam)(S, f)
+    return (pillar_geyser if S.kind in ("blood", "hex", "water") else pillar_beam)(S, f)
 
 
 # ------------------------------------------------------------------ 꽂힌 · 내려친 자리 (256)
@@ -1521,6 +1521,15 @@ STYLES = {
                     accent=ramp([(0.0, "#2A0408"), (0.5, "#D8303C"), (0.8, "#FF8080"), (1.0, "#FFECEC")]),
                     smoke=ramp([(0.0, "#08040C"), (0.45, "#1E1028"), (0.8, "#382246"), (1.0, "#563A66")]),
                     ring="ticks", smoke_alpha=0.45, seed=39),
+    # 2026-12-03 물결 (새 룬 19 의 2묶음 물 넷 — 타이드 래시 · 메일스트롬 · 하이드로 캐논 · 타이달 웨이브, 룬 계열 tide 빛 · 원소 물 빛 [0.18, 0.5, 1] · [0.7, 0.92, 1]):
+    # 바닷빛 몸 (남빛 → 푸른 바다 → 하늘빛 → 흰 거품 — 피 묶음과 같은 물 그림이 먹물처럼 짙지 않게 어두운 끝을 밝게) · 하늘빛 물보라 (accent) · 물안개 (smoke). 공용 그림은 피 묶음과 같은 물 결 (튀는 방울 · 윤기 —
+    # Style.drops) 을 바닷빛으로 + 물 묶음 그림 (tools/jobvfx/water.py — 소용돌이 · 물대포 줄기 · 옆모습 파도 · 물벽 · 물보라 왕관 · 물 구슬 · 물방울)
+    "water": Style("el_water", "water",
+                   main=ramp([(0.0, "#0A2450"), (0.12, "#0F3672"), (0.26, "#174E9A"), (0.4, "#2068BE"), (0.52, "#2E86DA"), (0.64, "#46A4EE"),
+                              (0.76, "#6CC2F8"), (0.86, "#A2DCFC"), (0.94, "#DCF3FF"), (1.0, "#FFFFFF")]),
+                   accent=ramp([(0.0, "#0A2A40"), (0.5, "#6CD2F2"), (0.8, "#D6F6FF"), (1.0, "#FFFFFF")]),
+                   smoke=ramp([(0.0, "#040A14"), (0.45, "#16304A"), (0.8, "#3A6286"), (1.0, "#7AA2C2")]),
+                   ring="ticks", smoke_alpha=0.45, seed=61),
     # 2026-12-03 전격 (새 룬 번개 다섯 — 스파크 체인 · 라이트닝 스트라이크 · 스태틱 케이지 · 썬더 클리브 · 스톰 클라우드, 룬 계열 storm 빛 [0.62, 0.48, 1] · [0.9, 0.92, 1] ·
     # 원소 전기 빛 [0.72, 0.38, 1]): 뇌광 · 폭군과 같은 그림 (벼락 · 번개 고리 · 번개 줄 · 먹구름 · 번개 기둥 · 바퀴 자국) 을 남보랏빛 몸 · 푸른 흰 번개 (accent) ·
     # 짙은 먹구름빛 연기로. 폭군의 핏빛 번개 · 뇌광의 금빛 몸과 다르게 전기 원소의 보랏빛 (kind volt — 폭군 그림 묶음에서 타이런트가 남긴 예전 그림 (혼 · 분신 · 빛 고리) 은 뺌)
@@ -1624,6 +1633,9 @@ def frames_of(S, name):
         if S.kind == "soul":
             from . import soul
             return soul.frames_of("soulhit", S)
+        if S.kind == "water":
+            # 2026-12-03 물 묶음의 맞은 자리 (룬 맞은 자국 hitmark · PhantomFx.hit — 같은 자리 2 × 2): X 베기 대신 사방으로 튀는 물보라 (피 물보라와 같은 그림 · 빠르게)
+            return [to_img(*boom_splash(S, f, n=512, frames=XSLASH_FRAMES, seed_add=11)) for f in range(XSLASH_FRAMES)]
         return [to_img(*xslash_frame(S, f)) for f in range(XSLASH_FRAMES)]
     if name == "boom":
         return [to_img(*boom_frame(S, f)) for f in range(BOOM_FRAMES)]
@@ -1642,6 +1654,9 @@ def frames_of(S, name):
     if name == "flash":
         return [to_img(*flash_frame(S, f)) for f in range(FLASH_FRAMES)]
     if name == "charge":
+        if S.kind == "water":
+            from . import water
+            return water.frames_of("orb", S)  # 2026-12-03 물 구슬 (모으는 빛 자리 — 같은 칸 수)
         return [to_img(*charge_frame(S, f)) for f in range(CHARGE_FRAMES)]
     if name == "small":
         return ember(S) + shard(S)
@@ -1822,6 +1837,14 @@ def sets_for(S):
             from . import clone, soul
             out += ([(p + "soul", lambda: soul.frames_of("soul", S), True), (p + "shade", lambda: clone.frames(S), True)]
                     + tiled(p + "halo", lambda: [to_img(*arcane.halo_frame(S, f)) for f in range(arcane.HALO_FRAMES)]))
+    if S.kind == "water":
+        # 2026-12-03 물결 (새 룬 물 넷 — rune.RuneWater): 공용 그림 (물 결) + 물 묶음 그림 (water.py — 소용돌이 · 물대포 줄기 · 옆모습 파도 · 물벽 · 물보라 왕관) +
+        # 물기둥 · 젖은 땅 (hex.py 의 피 기둥 · 웅덩이를 물빛으로). 조각 (shard) 은 구르는 물방울 (water.drop — 큰 폭발의 조각 자리)
+        from . import hex as hexart
+        from . import water
+        out = [(n_, mk, c) for n_, mk, c in out if n_ != p + "shard"]
+        out += water.sprites(S) + [(p + "geyser", lambda: hexart.frames_of("geyser", S), True), (p + "pool", lambda: hexart.frames_of("pool", S), True),
+                                   (p + "shard", lambda: water.frames_of("drop", S), True)]
     if S.kind == "maw":
         # 2026-11-16 다크 나이트 (아가리 — 남은 직업 위르드식): 공용 그림 + 한 바퀴 고리 · 일섬 · 연기 (shadow.py 를 아가리 빛으로) · 빠른 줄 · 땅 가르기 +
         # 대표 그림 (tools/jobvfx/maw.py — 방패의 아가리 · 검은 혀 · 땅의 아가리 · 불씨 기둥)
@@ -1986,7 +2009,7 @@ FIRE_ACCENT = ramp([(0.0, "#2A1404"), (0.5, "#E08A1A"), (0.8, "#FFD060"), (1.0, 
 
 def sprites():
     out = []
-    for key in ("steel", "blood", "gold", "shadow", "arcane", "soul", "illusion", "circus", "rage", "bear", "frost", "rune", "element", "holy", "petal", "hex", "ward", "maw", "thunder", "tyrant", "abyss", "reap", "soulreap", "exec", "lance", "gale", "dragon", "phoenix", "giant", "grove", "hel", "volt"):
+    for key in ("steel", "blood", "gold", "shadow", "arcane", "soul", "illusion", "circus", "rage", "bear", "frost", "rune", "element", "holy", "petal", "hex", "ward", "maw", "thunder", "tyrant", "abyss", "reap", "soulreap", "exec", "lance", "gale", "dragon", "phoenix", "giant", "grove", "hel", "volt", "water"):
         S = STYLES[key]
         out += sets_for(S)
         if key in CUTL_KEYS:

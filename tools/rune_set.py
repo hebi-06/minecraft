@@ -107,6 +107,15 @@ SET = [
          set={"fn": "sparkChain", "mult": 1, "range": 18, "cone": 12, "chains": 4, "chainRange": 5, "gap": 2.4, "charge": 10, "motionAt": 9,
               "flow": ["손끝에 번개를 모아 겨눈 적 ({range}칸) 에 꽂음", "둘레 {chainRange}칸 안 맞은 적에게 {chains}번 튐 (0.12초마다)"]},
          spread={"t": 10, "w": 10}, desc="손끝에 모은 번개가 겨눈 적에 꽂힌 뒤 둘레 적에게 튐", use="원거리 · 연쇄 4번"),
+    # 2026-12-03 새 룬 19 의 2묶음 물 넷 (물 원소 · 그림 묶음 tide = el_water 바닷빛 물 — 소용돌이 · 물대포 줄기 · 파도 · 물보라 왕관, RuneWater). 타이드 래시 = 민첩 · 중거리:
+    # 손에서 뻗은 물 채찍이 앞 range 칸 부채꼴 (cone 도) 을 오른쪽 → 왼쪽 (first 틱), gap 틱 뒤 왼쪽 → 오른쪽으로 휘감아 침 · 둘째에 맞은 적을 pull 칸 끌어옴 (보스 제외).
+    # 짝 이그드라실 워든 루트 그래스프 6초 (둘 다 끌어옴). 동작 rn_gale_slash (motionAt 틱 뒤 — 오른쪽 → 왼쪽 휘두름 0.1 ~ 3.6틱) → 둘째 맞는 틱 3틱 앞에
+    # rn_blood_crescent (rune:tideLash:back — 왼쪽 → 오른쪽 0 ~ 3.6틱). 룬 동작은 rn_ 만 (MotionsTest)
+    dict(key="tidelash", name="타이드 래시", grade="common", cd=6, pair=["yggwarden_grasp"], r="mid", stat_fam="dex", look="tide:common", elem="water", u=["pull"],
+         set={"fn": "tideLash", "mult": 1.0, "crush": 1.0, "range": 7, "cone": 100, "first": 6, "gap": 10, "pull": 1.5, "motionAt": 3, "multName": "채찍 ",
+              "crushName": "휘감기",
+              "flow": ["물 채찍이 앞 {range}칸 부채꼴을 오른쪽 → 왼쪽", "{t:gap} 뒤 왼쪽 → 오른쪽 — 맞은 적을 {pull}칸 끌어옴"]},
+         spread={"t": 16, "w": 6}, desc="물 채찍으로 앞 부채꼴을 두 번 휘감아 치고 끌어옴", use="중거리 부채꼴 2타 · 끌당"),
     # ---------------------------------------------------------------- 희귀 (초당 58%)
     dict(key="solarwave", name="솔라 웨이브", grade="rare", cd=13, pair=["swordmaster_echo"], r="mid", src="blade.rare", u=[], look="holy:rare",
          desc="크게 감아 가로로 베어 태양빛 검기를 날림", use="직선 관통 검기"),
@@ -138,6 +147,13 @@ SET = [
          set={"fn": "lightningStrike", "mult": 1.0, "hits": 2, "crush": 1.6, "radius": 3, "range": 20, "first": 12, "gap": 10, "stun": 10, "multName": "벼락 ", "crushName": "셋째 벼락",
               "flow": ["조준한 곳 ({range}칸) 하늘에 먹구름", "{t:gap}마다 벼락 세 줄기 — 둘레 {radius}칸", "셋째 벼락에 {t:stun} 기절"]},
          spread={"t": 32, "w": 12}, desc="조준한 곳에 먹구름이 끼고 벼락 세 줄기가 떨어짐 · 기절", use="원거리 장판 3타 · 기절 0.5초"),
+    # 2026-12-03 새 룬 19 물: 메일스트롬 = 마력 · 중거리 · 장판 — 조준한 곳 (range 칸 안) 땅에 소용돌이 (반지름 radius 칸) 가 first 틱부터 gap 틱마다 물살로 hits 번 치며
+    # 가운데로 끌어당기고 (pull — 보스 제외) 끝 (first + hits × gap 틱) 에 가운데서 물기둥이 솟아 터지며 띄움 (lift — 보스 제외). 동작 rn_maelstrom (휘젓다가 두 손을 치켜듦 = 물기둥)
+    dict(key="maelstrom", name="메일스트롬", grade="rare", cd=19, r="mid", stat_fam="int", look="tide:rare", elem="water", u=["pull", "lift"],
+         set={"fn": "whirlpool", "mult": 1.0, "hits": 5, "crush": 2.5, "radius": 3.5, "range": 8, "first": 8, "gap": 10, "pull": 0.35, "lift": 0.75,
+              "multName": "물살 ", "crushName": "물기둥",
+              "flow": ["조준한 곳 ({range}칸 안) 에 소용돌이 (반지름 {radius}칸)", "{t:gap}마다 물살 {hits}번 — 가운데로 끌어당김", "끝에 물기둥이 솟아 터지며 띄움"]},
+         spread={"t": 58, "w": 8, "zone": True}, desc="소용돌이가 적을 가운데로 끌어당기며 휘감고 물기둥으로 띄움", use="장판 2.5초 · 끌당 · 띄움"),
     # ---------------------------------------------------------------- 고귀 (초당 67%)
     dict(key="fissureslam", name="피셔 슬램", grade="noble", cd=16, r="mid", src="str.noble", u=["lift"], a="narrow",
          set={"vuln": 0, "vulnTicks": 0}, desc="위에서 아래로 내려찍어 앞 땅을 가름 · 띄움", use="직선 관통 · 띄움"),
@@ -176,6 +192,14 @@ SET = [
               "crushName": "번개 갈래",
               "flow": ["번개를 감은 무기로 앞 {range}칸을 내려찍음", "찍은 자리에서 번개 {forks}갈래가 땅을 타고 앞 {forkLen}칸까지 뻗어 터짐"]},
          spread={"t": 18, "w": 8}, desc="번개를 감은 무기로 내려찍고 세 갈래 번개가 땅을 타고 뻗어 터짐", use="근접 내려찍기 · 앞 7칸 세 갈래"),
+    # 2026-12-03 새 룬 19 물: 하이드로 캐논 = 마력 · 원거리 시전 0.8초 — 두 손 앞에 물이 모였다가 (charge 틱 — 시전) 조준한 곳 (range 칸 · 벽 앞까지) 까지 물대포가
+    # 꿰뚫음 (폭 width 칸 · 맞은 적 모두 · 밀쳐냄 knock — 보스 제외), burst 틱 뒤 끝에서 물이 터져 둘레 splash 칸을 한 번 더. 동작 rn_palm_blast (motionAt 틱 뒤 — 두 손을
+    # 내지르는 칸 = 쏘는 틱)
+    dict(key="hydrocannon", name="하이드로 캐논", grade="noble", cd=18, r="far", stat_fam="int", look="tide:noble", elem="water", u=["knock"], cast=0.8,
+         set={"fn": "hydroCannon", "mult": 1.0, "crush": 0.5, "range": 20, "width": 2, "splash": 3, "charge": 16, "burst": 12, "knock": 0.9, "motionAt": 6,
+              "multName": "물대포 ", "crushName": "물 터짐",
+              "flow": ["두 손에 모은 물대포가 조준한 곳 ({range}칸) 까지 꿰뚫음", "폭 {width}칸 · 맞은 적은 밀려남", "{t:burst} 뒤 끝에서 터짐 — 둘레 {splash}칸"]},
+         spread={"t": 28, "w": 16}, desc="두 손 앞에 모은 물을 거대한 물대포로 쏘아 꿰뚫고 끝에서 터뜨림", use="원거리 관통 · 밀쳐냄 · 끝 폭발"),
     # ---------------------------------------------------------------- 영웅 (초당 77%)
     dict(key="titanhammer", name="타이탄 해머", grade="hero", cd=37, pair=["warrior_spirit"], r="melee", src="str.hero", u=["leap", "stun1"],
          set={"range": 12}, desc="겨눈 곳으로 높이 뛰어 거대한 망치와 함께 내려찍음 · 기절", use="도약 · 기절 1초"),
@@ -215,6 +239,14 @@ SET = [
               "flow": ["조준한 곳 ({range}칸) 하늘에 먹구름 (반지름 {radius}칸)", "{t:gap}마다 구름 아래 적에게 벼락 {hits}번 (둘레 {strike}칸)", "가까운 적부터 돌아가며 내리침",
                        "끝에 구름 가운데로 큰 벼락 — 둘레 {finalRadius}칸"]},
          spread={"t": 102, "w": 12, "zone": True}, desc="조준한 곳 하늘에 먹구름이 머물며 벼락을 내리고 끝에 큰 벼락", use="원거리 장판 5초 · 벼락 9번 + 큰 벼락"),
+    # 2026-12-03 새 룬 19 물: 타이달 웨이브 = 마력 · 원거리 시전 1초 — 조준한 곳 (range 칸) 왼쪽에 높이 height 칸 · 폭 span 칸 파도가 솟아 (0 ~ first 틱 — 시전) 오른쪽으로
+    # sweep 칸을 휩쓸며 first 틱부터 gap 틱마다 덮침 (hits 번 · 밀쳐냄 knock — 보스 제외) → 끝에서 부서짐 (위력 × crush). 파도는 쓴 사람 쪽으로 오지 않음 (1인칭 화면을
+    # 가로질러 지나감). 동작 rn_leviathan (두 손을 치켜들어 파도를 일으킨 뒤 20틱에 앞으로 내지름)
+    dict(key="tidalwave", name="타이달 웨이브", grade="hero", cd=36, r="far", stat_fam="int", look="tide:hero", elem="water", u=["knock"], cast=1.0,
+         set={"fn": "tidalSweep", "mult": 1.0, "hits": 2, "crush": 2.0, "range": 20, "height": 4, "span": 12, "sweep": 14, "first": 20, "gap": 12, "knock": 0.6,
+              "multName": "덮침 ", "crushName": "부서지는 파도",
+              "flow": ["조준한 곳 ({range}칸) 왼쪽에 큰 파도가 솟음", "높이 {height}칸 · 폭 {span}칸 — 오른쪽으로 {sweep}칸 휩쓺", "{t:gap}마다 덮침 · 밀쳐냄 — 끝에서 부서짐"]},
+         spread={"t": 44, "w": 20}, desc="조준한 곳 옆에서 거대한 파도가 솟아 휩쓸고 지나가 부서짐", use="원거리 광역 3타 · 밀쳐냄"),
     # ---------------------------------------------------------------- 초월 (초당 89%)
     # 2026-11-17 도감 메모 (천붕 → 스카이폴 "유틸 삭제 및 쿨타임 증가, 이에 따른 데미지 소량 증가"): 띄움을 뺌 (유틸 −5% 가 피해로 · 쿨 50초 = 예산 × 50/36)
     dict(key="skyfall", name="스카이폴", grade="transcend", cd=50, pair=["swordmaster_ult"], r="far", src="str.transcend", u=[], cast=1.0,

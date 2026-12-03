@@ -1131,7 +1131,8 @@ final class VanillaProbe {
                 // 2026-12-03 스톰 클라우드 (시전 4틱 + 큰 벼락 102틱 + 구름이 흩어짐) 는 140장
                 case "hero" -> "stormcloud".equals(fam) ? 140 : 96;
                 case "noble" -> 76;
-                default -> 66;
+                // 2026-12-03 메일스트롬 (소용돌이 58틱 + 물기둥) 은 86장
+                default -> "maelstrom".equals(fam) ? 86 : 66;
             });
         }
         log("film list " + spec + " → " + FILM_RUNES.size() + " films" + (census ? " (census)" : ""));

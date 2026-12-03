@@ -132,6 +132,11 @@ final class PhantomFx {
      * 번개 줄 · 먹구름 · 번개 기둥 · 바퀴 자국 · 빛의 창) 을 전기 원소의 보랏빛으로
      */
     static final Lib VOLT = new Lib("el_volt", 0xA88EFF, 0xA8DCFF, "ember");
+    /**
+     * 2026-12-03 물결 (새 룬 19 의 2묶음 물 넷 — rune.RuneWater · job.WaterArt, tools/jobvfx/element.py water · water.py): 바닷빛 몸 · 하늘빛 물보라 · 흰 거품 —
+     * 공용 그림은 피 묶음과 같은 물 결 (튀는 방울 · 윤기), 묶음 그림은 소용돌이 · 물대포 줄기 · 옆모습 파도 · 물벽 · 물보라 왕관 · 물 구슬 · 물기둥 · 젖은 땅
+     */
+    static final Lib WATER = new Lib("el_water", 0x6CC2F8, 0xD6F6FF, "ember");
 
     /** 이 직업의 그림 묶음 (그리지 않은 직업은 null — 예전 길) */
     static Lib lib(Jobs.Job j) {
@@ -2090,6 +2095,7 @@ final class PhantomFx {
             case "el_bear" -> BEAR;
             case "el_dragon" -> DRAGONL;
             case "el_volt" -> VOLT; // 2026-12-03 새 룬 번개 다섯 (RuneArt)
+            case "el_water" -> WATER; // 2026-12-03 새 룬 물 넷 (WaterArt)
             default -> null;
         };
     }
@@ -2118,6 +2124,7 @@ final class PhantomFx {
             case "glacier" -> FROST;
             case "helheim" -> HEL; // 2026-11-28 헬헤임의 문
             case "storm" -> VOLT; // 2026-12-03 새 룬 번개 다섯 (그림 묶음 계열 storm — RuneVolt)
+            case "tide" -> WATER; // 2026-12-03 새 룬 물 넷 (그림 묶음 계열 tide — RuneWater · 숨긴 옛 해류 룬도 이 묶음)
             case "gladiator", "golem" -> WARD;
             case "holy" -> HOLY;
             default -> null;
@@ -2561,6 +2568,9 @@ final class PhantomFx {
             // 2026-12-03 새 룬 번개 다섯 (RuneArt 의 빛 — 룬 꼬리표 없이 부른 그림도 전격 묶음)
             for (double[] c : new double[][] {RuneArt.GLOW, RuneArt.CORE, RuneArt.SPARK})
                 m.put(c, VOLT);
+            // 2026-12-03 새 룬 물 넷 (WaterArt 의 빛 — 물 채찍 판 · 룬 꼬리표 없이 부른 그림도 물결 묶음)
+            for (double[] c : new double[][] {WaterArt.GLOW, WaterArt.CORE, WaterArt.FOAM})
+                m.put(c, WATER);
             palette = m;
         }
         Lib L = palette.get(glow);
