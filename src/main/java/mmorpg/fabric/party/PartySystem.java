@@ -43,6 +43,7 @@ import net.minecraft.world.phys.Vec3;
  * 파티가 없으면 초대한 사람이 파티장, 파티가 있으면 파티장만 초대 (자리는 PARTY.max — 4)</li>
  * <li>/파티 만 치면 파티 창 (파티원 · 체력, 초대하기 · 파티장 넘기기 · 내보내기 · 나가기 · 해산, 받은 초대 · 초대 받지 않기)</li>
  * <li>/파티 나가기 · 추방 닉네임 · 위임 닉네임 · 해산 · 차단 (초대 받지 않기 — 다시 치면 받기) · 목록</li>
+ * <li>/파티 채팅 (켬 / 끔) · /파티 말 메시지 — 파티 채팅 ({@link PartyChat} — /p · /ㅍ · /파티챗)</li>
  * <li>회복 · 보호막 · 버프는 자기 자신과 파티원에게만 (RuneKit.canAssist — 결투 규칙과 함께). 사냥 경험치는 나누지 않음.
  * 보스는 도전한 사람의 파티만 함께 싸움 (Bosses — 피해 · 대상 · 보상 · 기여도)</li>
  * </ul>
@@ -63,6 +64,8 @@ public final class PartySystem {
     static final Set<String> BLOCK_WORDS = Set.of("차단", "block");
     static final Set<String> LIST_WORDS = Set.of("목록", "list", "정보", "info");
     static final Set<String> INVITE_WORDS = Set.of("초대", "invite");
+    static final Set<String> CHAT_WORDS = Set.of("채팅", "chat", "챗");
+    static final Set<String> SAY_WORDS = Set.of("말", "say");
 
     /** 파티 색 (연출 — 초록빛 금색) */
     static final double[] JOIN_COLOR = {0.45, 1.0, 0.55};
@@ -96,6 +99,7 @@ public final class PartySystem {
         BiPredicate<ServerPlayer, ServerPlayer> duel = RuneKit.canAssist;
         RuneKit.canAssist = (a, b) -> duel.test(a, b) && Parties.canAssist(a, b);
         Contrib.init();
+        PartyChat.init(); // 2026-12-03 파티 채팅 (/p · /ㅍ · /파티챗 — 켜면 그냥 치는 채팅도 파티원에게만)
         ServerPlayConnectionEvents.JOIN.register((handler, sender, s) -> onJoin(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> onLeave(handler.player, s));
         ServerTickEvents.END_SERVER_TICK.register(s -> {
@@ -108,7 +112,14 @@ public final class PartySystem {
             Parties.clearAll();
             server = null;
         });
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            register(dispatcher);
+            PartyChat.register(dispatcher);
+        });
+    }
+
+    static MinecraftServer serverOrNull() {
+        return server;
     }
 
     // ------------------------------------------------------------ 찾기 · 말하기
@@ -541,6 +552,8 @@ public final class PartySystem {
         else if (PROMOTE_WORDS.contains(head)) promote(player, rest);
         else if (DISBAND_WORDS.contains(head)) disband(player);
         else if (BLOCK_WORDS.contains(head)) setBlock(player, !blocksInvites(player));
+        else if (CHAT_WORDS.contains(head) && rest.isEmpty()) PartyChat.toggle(player);
+        else if (SAY_WORDS.contains(head) || CHAT_WORDS.contains(head)) PartyChat.send(player, rest);
         else if (LIST_WORDS.contains(head)) {
             Parties.Party party = Parties.of(player);
             say(player, party == null ? "§7파티에 있지 않습니다." : "§a[파티] §7(" + party.size() + " / " + Parties.max() + ")\n" + roster(server, party));
@@ -553,7 +566,7 @@ public final class PartySystem {
     }
 
     private static final SuggestionProvider<CommandSourceStack> ARGS = (c, b) -> {
-        List<String> l = new ArrayList<>(List.of("수락", "거절", "나가기", "추방", "위임", "해산", "차단", "목록"));
+        List<String> l = new ArrayList<>(List.of("수락", "거절", "나가기", "추방", "위임", "해산", "차단", "목록", "채팅", "말"));
         for (ServerPlayer p : c.getSource().getServer().getPlayerList().getPlayers()) if (p != c.getSource().getPlayer()) l.add(nameOf(p));
         return SharedSuggestionProvider.suggest(l, b);
     };

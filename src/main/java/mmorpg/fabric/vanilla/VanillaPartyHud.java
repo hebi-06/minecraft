@@ -48,9 +48,9 @@ public final class VanillaPartyHud {
     static final int TEXT_SHADOW = 0xC0101018, NO_SHADOW = 0;
 
     /** 파티원 하나 (나 빼고): 그릴 것 */
-    record Frame(UUID id, String name, boolean leader, boolean dead, boolean offline, int fill, int shield, int pct, int level) {
+    record Frame(UUID id, String name, boolean leader, boolean dead, boolean offline, int fill, int shield, int pct, int level, boolean talking) {
         String key() {
-            return id + "," + name + "," + leader + "," + dead + "," + offline + "," + fill + "," + shield + "," + pct + "," + level;
+            return id + "," + name + "," + leader + "," + dead + "," + offline + "," + fill + "," + shield + "," + pct + "," + level + "," + talking;
         }
     }
 
@@ -81,7 +81,8 @@ public final class VanillaPartyHud {
             int fill = (int) Math.round(BAR_W * ratio);
             if (ratio > 0 && fill == 0) fill = 1;
             int level = off ? 0 : Math.min(999, Math.max(RpgData.of(p).lvmax(), p.experienceLevel));
-            out.add(new Frame(id, off ? party.name(id) : p.getPlainTextName(), id.equals(party.leader()), dead, off, fill, (int) Math.round(BAR_W * shield), pct, level));
+            out.add(new Frame(id, off ? party.name(id) : p.getPlainTextName(), id.equals(party.leader()), dead, off, fill, (int) Math.round(BAR_W * shield), pct, level,
+                    mmorpg.fabric.party.PartyChat.talking(id)));
         }
         return out;
     }
@@ -101,6 +102,7 @@ public final class VanillaPartyHud {
             l.object(x0 - H + 4, head(f.id()), HEAD_ADV, f.dead() || f.offline() ? 0x707070 : WHITE, NO_SHADOW);
             if (f.dead()) glyph(l, x0 + 4, "head_cover", 0x8A1818);
             if (f.leader()) glyph(l, x0 + 8, "crown", WHITE);
+            if (f.talking()) glyph(l, x0 + 15, "bubble", WHITE); // 2026-12-03 파티 채팅 말풍선 (3초)
             String name = fit(f.name(), RIGHT - BAR_X - 3 - (f.level() > 0 ? VanillaGui.width("Lv" + f.level()) : 0));
             if (f.dead() || f.offline()) {
                 String t = f.dead() ? "쓰러짐" : "접속 끊김";
@@ -121,7 +123,8 @@ public final class VanillaPartyHud {
     }
 
     /**
-     * 시험용: 이 사람의 파티 틀을 그린 액션바 조각 — {틀 수, 머리 수, 가장 왼쪽 자리 (가운데 기준), 그린 뒤 처음 자리로 돌아왔는지 (1/0), 틀 이름들 (쉼표)}
+     * 시험용: 이 사람의 파티 틀을 그린 액션바 조각 — {틀 수, 머리 수, 가장 왼쪽 자리 (가운데 기준), 그린 뒤 처음 자리로 돌아왔는지 (1/0), 틀 이름들 (쉼표 —
+     * 파티장 *, 쓰러짐 !, 말풍선 ~)}
      */
     public static Object[] testLayout(ServerPlayer sp) {
         List<Frame> fr = frames(sp);
@@ -133,8 +136,14 @@ public final class VanillaPartyHud {
         int c = Math.max(0, fr.size() - 1);
         int minX = fr.isEmpty() ? 0 : -(K + (fr.size() - 1) * S + c * C + H);
         StringBuilder names = new StringBuilder();
-        for (Frame f : fr) names.append(names.length() > 0 ? "," : "").append(f.name()).append(f.leader() ? "*" : "").append(f.dead() ? "!" : "");
+        for (Frame f : fr) names.append(names.length() > 0 ? "," : "").append(f.name()).append(f.leader() ? "*" : "").append(f.dead() ? "!" : "").append(f.talking() ? "~" : "");
         return new Object[] {fr.size(), heads, minX, l.cursor == 0 ? 1 : 0, names.toString()};
+    }
+
+    /** 2026-12-03 파티 글꼴 (rpg:party) 의 그림 글자 하나 (파티 채팅 줄의 파티 표시 · 왕관 — 없으면 빈 글자) */
+    public static String glyph(String name) {
+        String[] g = glyphs().get(name);
+        return g == null ? "" : g[0];
     }
 
     /** 이름을 너비 w 안으로 (넘치면 잘라 ".." ) */

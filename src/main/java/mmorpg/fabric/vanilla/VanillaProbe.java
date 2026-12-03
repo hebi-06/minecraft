@@ -2065,9 +2065,13 @@ final class VanillaProbe {
         java.util.UUID a = p.getUUID();
         java.util.UUID b = java.util.UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5");
         java.util.UUID c = java.util.UUID.fromString("853c80ef-3c37-49fd-aa49-938b674adae6");
-        List<VanillaPartyHud.Frame> three = List.of(new VanillaPartyHud.Frame(a, "Probe", true, false, false, 54, 10, 82, 45),
-                new VanillaPartyHud.Frame(b, "Healer_Kim", false, false, false, 30, 0, 46, 44),
-                new VanillaPartyHud.Frame(c, "Tanker99", false, true, false, 0, 0, 0, 46));
+        List<VanillaPartyHud.Frame> three = List.of(new VanillaPartyHud.Frame(a, "Probe", true, false, false, 54, 10, 82, 45, false),
+                new VanillaPartyHud.Frame(b, "Healer_Kim", false, false, false, 30, 0, 46, 44, false),
+                new VanillaPartyHud.Frame(c, "Tanker99", false, true, false, 0, 0, 0, 46, false));
+        // 2026-12-03 파티 채팅 (사진 vanilla_party_chat): 줄 셋 (파티장 · 파티원 · 긴 줄) + 말한 파티원의 말풍선
+        List<VanillaPartyHud.Frame> talk = List.of(new VanillaPartyHud.Frame(a, "Probe", true, false, false, 54, 10, 82, 45, false),
+                new VanillaPartyHud.Frame(b, "Healer_Kim", false, false, false, 30, 0, 46, 44, true),
+                new VanillaPartyHud.Frame(c, "Tanker99", false, true, false, 0, 0, 0, 46, false));
         VanillaPartyHud.testFrames = sp -> three;
         Tasks.later(40, () -> say(p, "shot vanilla_party_3"));
         Tasks.later(60, () -> mmorpg.fabric.Notify.notify(p, "§e파티 창 시험 §f— 알림 글자가 있어도 같은 자리", 80));
@@ -2076,7 +2080,17 @@ final class VanillaProbe {
         Tasks.later(115, () -> say(p, "shot vanilla_party_2"));
         Tasks.later(135, () -> VanillaPartyHud.testFrames = sp -> three.subList(1, 2));
         Tasks.later(155, () -> say(p, "shot vanilla_party_1"));
-        Tasks.later(175, () -> {
+        Tasks.later(165, () -> {
+            say(p, "cam first"); // 채팅 지움 (사진기 신호 줄)
+            VanillaPartyHud.testFrames = sp -> talk;
+        });
+        Tasks.later(172, () -> {
+            mmorpg.fabric.party.PartyChat.testLine(p, a, "Probe", true, "보스 들어갑니다 — 왼쪽으로 모여 주세요");
+            mmorpg.fabric.party.PartyChat.testLine(p, b, "Healer_Kim", false, "넵! 보호막 먼저 걸게요");
+            mmorpg.fabric.party.PartyChat.testLine(p, c, "Tanker99", false, "ㅠㅠ 부활 대기 중... 30초만 버텨 주세요");
+        });
+        Tasks.later(190, () -> say(p, "shot vanilla_party_chat"));
+        Tasks.later(205, () -> {
             VanillaPartyHud.testFrames = null;
             check("party shots", true);
             film(p, step + 1);

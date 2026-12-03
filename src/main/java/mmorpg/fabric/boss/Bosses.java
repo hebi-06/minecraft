@@ -138,7 +138,7 @@ public final class Bosses {
     /**
      * 싸움에 든 사람 (보상 · 즉사 대상): 준 피해 합 · 마지막으로 때린 틱 · 쓰러진 틱.
      * 2026-12-03 파티 기여도 (party.Contrib — 모두 피해 같은 값): given = 내 피해 중 다른 파티원의 버프가 늘린 몫 (그 사람의 buff 로 감) · heal · shield · buff · tank,
-     * 받은 덤 (bonusSilver · bonusGold · bonusTickets · mvp — 시험 · 알림)
+     * 받은 덤 (bonusSilver · bonusGold · mvp — 시험 · 알림)
      */
     public static final class Part {
         public ServerPlayer p;
@@ -155,7 +155,6 @@ public final class Bosses {
         public long diedAt = -1;
         public int bonusSilver;
         public int bonusGold;
-        public int bonusTickets;
         public boolean mvp;
 
         Part(ServerPlayer p, long last) {
@@ -1195,8 +1194,8 @@ public final class Bosses {
 
     /**
      * 2026-12-03 파티 덤 (사용자 "1등 추가 보상" · "기여도에 따라 보상 추가 지급" — 기본 보상은 모두 그대로): 기여한 사람이 PARTY.contrib.minPlayers (2) 명
-     * 이상이면 — 덤 = 실버 · 골드 평균 × PARTY.reward.pool × 기여한 사람 수 를 기여도 몫대로, 1등 = 실버 · 골드 평균 × mvpSilver · mvpGold + 룬 뽑기권
-     * 하나 (mvpTicket 확률). 사람 → 받은 덤 글자
+     * 이상이면 — 덤 = 실버 · 골드 평균 × PARTY.reward.pool × 기여한 사람 수 를 기여도 몫대로, 1등 = 실버 · 골드 평균 × mvpSilver · mvpGold.
+     * 룬 뽑기권은 넣지 않음 (사용자 "뽑기권은 이제 길드코인이나 골드, 이런걸로 뺄거라서"). 사람 → 받은 덤 글자
      */
     static Map<UUID, List<String>> partyBonus(Enc enc, Map<UUID, ServerPlayer> who) {
         Map<UUID, List<String>> out = new HashMap<>();
@@ -1238,15 +1237,8 @@ public final class Bosses {
                 Wallet.give(p, Economy.Kind.GOLD, gd);
                 got.add("§6골드 +" + gd + "§r§f");
             }
-            int tk = 0;
-            if (mvp && Math.random() < rw.numOr("mvpTicket", 0.3)) {
-                tk = 1;
-                Inv.give(p, RuneItems.ticket(1, false));
-                got.add("룬 뽑기권 +1");
-            }
             x.bonusSilver = sv;
             x.bonusGold = gd;
-            x.bonusTickets = tk;
             x.mvp = mvp;
             if (mvp) got.add(0, "§6♛ 1등§r§f");
             got.add("§7(기여도 " + Js.str(Js.round(share * 100)) + "%)");

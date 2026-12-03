@@ -4,6 +4,7 @@ import java.util.List;
 import mmorpg.fabric.RpgHealth;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.party.Parties;
+import mmorpg.fabric.party.PartyChat;
 import mmorpg.fabric.party.PartySystem;
 import mmorpg.fabric.rune.RuneKit;
 import mmorpg.fabric.ui.Forms;
@@ -114,6 +115,40 @@ public final class RpgPartyTests {
         Object[] lb = VanillaPartyHud.testLayout(b);
         h.assertTrue(((String) lb[4]).contains("*"), "b sees the leader a with a crown " + lb[4]);
         LOG.info("[party-test] OK party HUD frames {} heads {} left {}", l[0], l[1], l[2]);
+        done(h, a, b, c);
+    }
+
+    /**
+     * 2026-12-03 파티 채팅: 파티가 없으면 보내지 않음, 접속한 파티원에게만 (밖의 사람 없음 · § 서식 뺌 · 앞뒤 빈칸 자름), 켜면 그냥 치는 채팅이 파티로 (모두에게 안 감),
+     * 파티 창의 말풍선, 파티에서 빠지면 저절로 꺼짐
+     */
+    @GameTest(environment = "mmorpg:party", maxTicks = 40)
+    public void partyChat(GameTestHelper h) {
+        ServerPlayer a = player(h);
+        ServerPlayer b = player(h);
+        ServerPlayer c = player(h);
+        PartyChat.testReset(a);
+        h.assertFalse(PartyChat.send(a, "hi"), "no party: not sent");
+        Parties.testParty(a, b);
+        h.assertTrue(PartyChat.send(a, "  §c안녕  "), "sent");
+        PartyChat.Delivery d = PartyChat.lastDelivery();
+        h.assertTrue(d != null && d.from().equals(a.getUUID()) && d.to().contains(a.getUUID()) && d.to().contains(b.getUUID()) && !d.to().contains(c.getUUID())
+                && d.text().equals("안녕"), "party only, cleaned " + (d == null ? "-" : d.to().size() + " '" + d.text() + "'"));
+        h.assertTrue(((String) VanillaPartyHud.testLayout(b)[4]).contains("~"), "speech bubble on a's frame for b " + VanillaPartyHud.testLayout(b)[4]);
+        // 켜기: 그냥 치는 채팅이 파티로 (모두에게 가지 않음 — false), 끄면 모두에게 (true)
+        h.assertTrue(PartyChat.onChat("public", a), "mode off: public chat");
+        PartyChat.toggle(a);
+        h.assertTrue(PartyChat.mode(a) && !PartyChat.onChat("to party", a) && "to party".equals(PartyChat.lastDelivery().text()), "mode on: chat goes to the party");
+        PartyChat.toggle(a);
+        h.assertTrue(!PartyChat.mode(a) && PartyChat.onChat("public again", a), "mode off again");
+        // 켠 채 파티가 흩어지면 꺼짐
+        PartyChat.toggle(a);
+        PartySystem.leave(b);
+        h.assertTrue(!PartyChat.mode(a), "party gone: party chat off");
+        // 파티가 없는데 켜려 하면 켜지지 않음
+        PartyChat.toggle(c);
+        h.assertFalse(PartyChat.mode(c), "no party: cannot turn on");
+        LOG.info("[party-test] OK party chat (party only · cleaned · bubble · mode on/off · off when the party is gone)");
         done(h, a, b, c);
     }
 

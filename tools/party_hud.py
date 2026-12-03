@@ -31,7 +31,30 @@ PLACE = {
     "bar_frame": (BAR_X - 1, BAR_Y - 1),
     "fill": (BAR_X, BAR_Y),
     "shield": (BAR_X, BAR_Y + BAR_H - 2),
+    "bubble": (15, 1),
 }
+
+# 2026-12-03 파티 채팅 (사용자 "파티 챗도 구현하고 싶음"): 채팅 줄 앞 파티 표시 (사람 둘 — 앞 밝은 초록 · 뒤 짙은 초록, 글자 줄 높이 8 · ascent 7) ·
+# 파티 창의 말풍선 (말한 파티원의 머리 틀 오른쪽 위 — 3초)
+CHAT_ICON = [
+    ".....BBB.",
+    ".FFF.BBB.",
+    ".FFF.BBB.",
+    ".FFF.....",
+    "....BBBBB",
+    "FFFFFBBBB",
+    "FFFFFBBBB",
+    "FFFFF....",
+]
+BUBBLE = [
+    ".######.",
+    "########",
+    "#d#d#d##",
+    "########",
+    ".######.",
+    ".##.....",
+    ".#......",
+]
 
 
 def rounded(w, h, r, fill_top, fill_bottom, border, highlight=None, shade=None):
@@ -101,6 +124,15 @@ def strip(w, h, kind):
     return img
 
 
+def pixels(rows, colors):
+    img = Image.new("RGBA", (len(rows[0]), len(rows)), (0, 0, 0, 0))
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c in colors:
+                img.putpixel((x, y), colors[c])
+    return img
+
+
 def advance(img):
     bb = img.getchannel("A").getbbox()
     return 1 if not bb else bb[2] + 1
@@ -155,6 +187,10 @@ def main():
         providers.append({"type": "bitmap", "file": f"{NS}:gui/party/{kind}.png", "height": h, "ascent": 7 - y0, "chars": [chars]})
         for w, ch in zip(STRIPS, chars):
             glyphs["%s_%d" % (kind, w)] = [ch, w + 1]
+
+    # 채팅 줄 앞 파티 표시 (글자 줄 위가 그림 위 — ascent 7) · 말풍선 (틀 안 자리)
+    single("chat_icon", pixels(CHAT_ICON, {"F": (130, 245, 160, 255), "B": (70, 175, 105, 255)}), 0)
+    single("bubble", pixels(BUBBLE, {"#": (246, 246, 255, 255), "d": (88, 98, 132, 255)}), PLACE["bubble"][1])
 
     meta = {"providers": providers, "glyphs": glyphs, "strips": STRIPS, "frame": [FRAME_W, FRAME_H],
             "bar": [BAR_X, BAR_Y, BAR_W, BAR_H], "place": PLACE}

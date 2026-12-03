@@ -682,7 +682,7 @@ public final class RpgSurtrTests {
                     // 0.34.0: 처치 뒤 부위 파괴 · 반격 · 업화 · 속박 줄은 패턴 이름이 드러나 숨김 (BOSS_HINTS.chat) — 셈은 그대로
                     List<String> note = Bosses.module(KEY).killNote(enc);
                     h.assertTrue(note != null && note.isEmpty(), "no kill note (pattern names hidden) " + note);
-                    // 2026-12-03 파티 덤 (둘이 함께 잡음 — 기여도 1,100 : 500): p1 이 1등 (덤 실버 · 골드 · 뽑기권은 따로 셈 — 기본 보상은 그대로)
+                    // 2026-12-03 파티 덤 (둘이 함께 잡음 — 기여도 1,100 : 500): p1 이 1등 (덤 실버 · 골드는 따로 셈 — 기본 보상은 그대로, 덤에 뽑기권 없음)
                     Bosses.Part bp1 = enc.parts.get(p1.getUUID());
                     Bosses.Part bp2 = enc.parts.get(p2.getUUID());
                     h.assertTrue(bp1 != null && bp1.mvp && bp1.bonusSilver > 0 && bp1.bonusGold > 0 && bp2 != null && !bp2.mvp && bp2.bonusSilver > 0
@@ -693,7 +693,7 @@ public final class RpgSurtrTests {
                             && cboard.get(2).contains("500"), "contribution board " + cboard);
                     int em = RpgGearTests.silver(p1) - bp1.bonusSilver;
                     int adv = RpgGearTests.countIn(p1, RuneItems.ADV_TICKET);
-                    int tickets = RpgGearTests.countIn(p1, RuneItems.TICKET) - bp1.bonusTickets;
+                    int tickets = RpgGearTests.countIn(p1, RuneItems.TICKET);
                     int heart = RpgGearTests.countIn(p1, GearItems.byId("rpg:muspel_heart"));
                     int shard = RpgGearTests.countIn(p1, GearItems.byId("rpg:laevateinn_shard"));
                     h.assertTrue(em >= 48 && em <= 64, "silver " + em);
