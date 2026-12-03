@@ -11,7 +11,8 @@ echo "[shader-probe] jar ${J:-none}"
 echo "----- shader · post_effect files"
 unzip -Z1 "$J" | grep -E "^assets/minecraft/(shaders|post_effect)/" | sort
 DECL='^\s*(#version|#extension|#moj_import|#define|#ifdef|#ifndef|#if |#if\(|#else|#elif|#endif|layout|uniform|in |out |flat |struct |(vec[234]|float|int|void|mat[34]|bool) [a-zA-Z_0-9]+\s*\()'
-for f in $(unzip -Z1 "$J" | grep -E "^assets/minecraft/shaders/(core/(entity|rendertype_item|rendertype_entity_translucent|rendertype_text|text|item)|include/|post/(entity_outline|entity_sobel|box_blur|blit|blur|bloom))"); do
+# 2026-12-03 파티 창 (화면 왼쪽 가장자리 가운데 — 글자 셰이더로 옮김): GUI 글자 · 그림 셰이더 (gui · position_tex · text) 의 선언 줄도
+for f in $(unzip -Z1 "$J" | grep -E "^assets/minecraft/shaders/(core/(entity|rendertype_item|rendertype_entity_translucent|rendertype_text|text|item|gui|position_tex|position_color|rendertype_gui)|include/|post/(entity_outline|entity_sobel|box_blur|blit|blur|bloom))"); do
   echo "----- $f (선언 · 분기 줄만)"
   unzip -p "$J" "$f" | grep -E "$DECL"
 done
@@ -26,6 +27,18 @@ P=$(find .gradle "$HOME/.gradle" -name "*.jar" -path "*26.3*" 2>/dev/null | head
 for f in $P; do
   if unzip -Z1 "$f" 2>/dev/null | grep -q "net/minecraft/client/renderer/RenderPipelines.class"; then
     "$JAVA_HOME/bin/javap" -cp "$f" net.minecraft.client.renderer.RenderPipelines 2>&1 | grep -E "ENTITY|ITEM|TEXT|OUTLINE|GLOW|static" | head -60
+    break
+  fi
+done
+# 2026-12-03 GUI 파이프라인이 쓰는 셰이더 이름 (RenderPipelines 정적 초기화의 "core/…" 문자열 · GUI 필드 차례) · 글자 속 플레이어 머리 (PlayerGlyphProvider) 가 쓰는 파이프라인
+for f in $P; do
+  if unzip -Z1 "$f" 2>/dev/null | grep -q "net/minecraft/client/renderer/RenderPipelines.class"; then
+    echo "----- RenderPipelines <clinit> (셰이더 이름 · GUI 필드)"
+    "$JAVA_HOME/bin/javap" -c -p -cp "$f" net.minecraft.client.renderer.RenderPipelines 2>&1 | grep -E "String (minecraft:)?core/|String pipeline/|putstatic.*Field (GUI|TEXT)[A-Z_]*:|Field [A-Z_]*SNIPPET:" | sed -E 's/^ +[0-9]+: //' | head -150
+    for c in net.minecraft.client.gui.font.PlayerGlyphProvider 'net.minecraft.client.gui.font.PlayerGlyphProvider$Instance' net.minecraft.client.gui.font.glyphs.BakedSheetGlyph 'net.minecraft.client.gui.font.glyphs.BakedSheetGlyph$GlyphInstance' net.minecraft.client.gui.render.TextureSetup; do
+      echo "----- $c (파이프라인 · 렌더 타입 참조)"
+      "$JAVA_HOME/bin/javap" -c -p -cp "$f" "$c" 2>&1 | grep -E "RenderPipelines\.|RenderType|RenderPipeline |Field .*GUI|Field .*TEXT|String " | sed -E 's/^ +[0-9]+: //' | sort -u | head -40
+    done
     break
   fi
 done
