@@ -158,7 +158,8 @@ final class RuneRain {
             v.fade(fx.age() + 3, 3);
             v.until(fx.age() + 7);
             WaterArt.drops(level, V.up(pl.position(), 1.2), 6, 1.0, 0.26, 14, RuneSupport.others(pl));
-            WaterArt.impact(level, RuneSupport.chest(pl), 0.7);
+            // 가슴 섬광은 다른 사람에게만 (물보라 터짐의 물방울이 그 사람 1인칭 화면 아래에 큰 파란 덩어리로 날았음, CI 47070760838)
+            WaterArt.flash(level, RuneSupport.chest(pl), 1.1, RuneSupport.others(pl));
             SkillFx.play(level, "entity.player.splash", pl.position(), 0.8, 1.3);
             if (left > 1e-6) {
                 SkillFx.play(level, "block.amethyst_block.chime", pl.position(), 1.0, 1.4);
@@ -271,7 +272,7 @@ final class RuneRain {
                     Vec3 ch = RuneSupport.chest(pl);
                     if (got > 0) WaterArt.drops(lv, V.up(ch, 0.4), 3, 0.6, 0.22, 12, RuneSupport.others(pl));
                     if (cleaned) {
-                        WaterArt.impact(lv, ch, 0.8);
+                        WaterArt.flash(lv, ch, 1.3, RuneSupport.others(pl));
                         WaterArt.splash(lv, pl.position(), 1.6, 0.4, RuneSupport.others(pl));
                         SkillFx.play(lv, "block.fire.extinguish", pl.position(), 1.2, 0.6);
                         mmorpg.fabric.Notify.notify(pl, "§b정화 §7나쁜 효과 하나를 씻어 냈습니다", 30);

@@ -273,7 +273,8 @@ final class RuneBrawn {
                 Vec3 a = from[0] != null ? from[0] : held[0];
                 Vec3 p = V.add(V.lerp(a, hitAt, u), V.UP, BOULDER_ARC * 4 * u * (1 - u));
                 b.to(p, RuneProps.tumble(seed, tt, 38), s, 1);
-                if (tt % 2 == 0) BrawnArt.dust(EARTH, sp.level(), V.up(p, -0.4), 0.7);
+                // 날아가는 바위 뒤 불티 (흙먼지는 14틱 머물러 하늘 높이 주황 얼룩으로 남았음, CI 47070760838)
+                BrawnArt.sparks(EARTH, sp.level(), V.up(p, -0.2), 3, 0.5, 0.22, 7, null);
             });
         }
         fx.on(land, b::remove);
@@ -416,10 +417,13 @@ final class RuneBrawn {
         return new Chain(fx, hook, links, hs, hookLen, fp, link);
     }
 
-    /** 1인칭 사슬을 돌리는 자리 (눈앞 2.6칸 · 화면 위 0.85 — 사슬이 눈 가까이를 지나지 않게: 머리 위로 돌리면 고리가 화면을 큰 잿빛 판으로 덮었음, CI 47066456717) */
+    /**
+     * 1인칭 사슬을 돌리는 자리 (눈앞 1.7칸 · 화면 위 0.62 — 사슬이 눈 가까이를 지나지 않게: 머리 위로 돌리면 고리가 화면을 큰 잿빛 판으로 덮었음, CI 47066456717 ·
+     * 2.6칸이면 끌어온 적 (내 앞 1.8칸 + 몸) 뒤에 가려 안 보였음, CI 47070760838)
+     */
     private static Vec3 fpHub(ServerPlayer sp) {
         Vec3 view = sp.getViewVector(1F);
-        return V.add(V.add(sp.getEyePosition(), view, 2.6), screenUp(view), 0.85);
+        return V.add(V.add(sp.getEyePosition(), view, 1.7), screenUp(view), 0.62);
     }
 
     /** 갈고리 끝 tip (갈고리가 a → tip 쪽을 봄) · 사슬 a → 갈고리 꼬리 (크기 k 몫 · 늘어짐 sag) */
@@ -490,8 +494,8 @@ final class RuneBrawn {
                     double ang = Math.toRadians((t - back) * 50.0);
                     Vec3 ff = front(sp);
                     if (ch.fp()) {
-                        Vec3 rim = V.add(V.add(fpHub(sp), V.rightOf(ff), Math.cos(ang) * 0.45), screenUp(sp.getViewVector(1F)), Math.sin(ang) * 0.3);
-                        pose(ch, a, rim, 0.7, 0.05);
+                        Vec3 rim = V.add(V.add(fpHub(sp), V.rightOf(ff), Math.cos(ang) * 0.36), screenUp(sp.getViewVector(1F)), Math.sin(ang) * 0.22);
+                        pose(ch, a, rim, 0.6, 0.04);
                     } else {
                         Vec3 hub = V.up(sp.position(), sp.getBbHeight() + 0.75);
                         Vec3 rim = V.add(V.add(hub, ff, Math.cos(ang) * 1.25), V.rightOf(ff), Math.sin(ang) * 1.25);
