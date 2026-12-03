@@ -576,7 +576,7 @@ public final class RpgBossTests {
             double sh0 = c2.shield;
             double wantGrant = mmorpg.fabric.party.Contrib.hpToDamage(p2.getUUID(), p2, p1, added * 0.5);
             h.assertTrue(added > 0 && Math.abs(sh0 - wantGrant) <= 1e-6 * Math.max(1, wantGrant), "shield grant credit " + sh0 + " want " + wantGrant);
-            p1.invulnerableTime = 0;
+            p1.setInvulnerableTime(0);
             double shBefore = mmorpg.fabric.RpgHealth.shieldOf(p1);
             p1.hurtServer(level, level.damageSources().generic(), 8F);
             double absorbed = shBefore - mmorpg.fabric.RpgHealth.shieldOf(p1);
@@ -589,12 +589,12 @@ public final class RpgBossTests {
             } finally {
                 Tasks.actor(prev);
             }
-            p1.invulnerableTime = 0;
+            p1.setInvulnerableTime(0);
             p1.hurtServer(level, level.damageSources().generic(), 10F);
             h.assertTrue(c2.buff > 0, "guard from p2 → p2 buff " + c2.buff);
             mmorpg.fabric.skill.Guards.clear(p1.getUUID());
             mmorpg.fabric.skill.Guards.set(p1, 100, 0.5, null, null);
-            p1.invulnerableTime = 0;
+            p1.setInvulnerableTime(0);
             p1.hurtServer(level, level.damageSources().generic(), 10F);
             Bosses.Part c1 = enc.parts.get(p1.getUUID());
             h.assertTrue(c1 != null && c1.tank > 0, "own guard → p1 tank " + (c1 == null ? -1 : c1.tank));
