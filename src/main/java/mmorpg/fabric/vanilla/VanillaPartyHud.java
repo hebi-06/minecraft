@@ -36,8 +36,8 @@ public final class VanillaPartyHud {
     static final int K = 4000, S = 2000, C = 400, H = 200;
     /** 틀 너비 · 체력 막대 (tools/party_hud.py) */
     static final int FRAME_W = 120, BAR_X = 24, BAR_W = 66, RIGHT = 117;
-    /** 글자 글꼴의 d (글자 칸 위 = 틀 위 − 3 + d): 이름 · Lv 줄, 쓰러짐 · 접속 끊김 줄 / 숫자 글꼴: 체력 % */
-    public static final int[] TEXT_D = {4, 14};
+    /** 글자 글꼴의 d (글자 칸 위 = 틀 위 − 3 + d): 이름 · Lv 줄, 쓰러짐 · 접속 끊김 줄 (CI 47095553412 사진: 14 는 이름 줄에 붙어 16 으로) / 숫자 글꼴: 체력 % */
+    public static final int[] TEXT_D = {4, 16};
     public static final int[] NUM_D = {14};
     /** 글자 속 머리의 나아감 (26.3 PlayerGlyphProvider GLYPH_INFO = GlyphInfo.simple(8.0F) — CI 셰이더 시험 47092909568) */
     static final int HEAD_ADV = 8;
