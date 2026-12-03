@@ -52,7 +52,6 @@ public final class FieldIsles {
         return FieldNoise.hash(a, b, salt);
     }
 
-    /** 숲 바이옴 (바닐라 나무가 이미 빽빽 — 흩뿌림을 줄이고 낮은 것만 · 볼거리는 안 둠) */
     /**
      * 꾸밈이 도는 반지름 (흩뿌림 · 바위 봉우리 · 숲 · 땅 덮개 · 섬 끝 볼거리): 섬 땅은 기준 반지름의 1.06 ~ 1.45배까지 나감 (FieldTerrain.edgeOf — 해안 잡음 · 늘림 · 비틀림).
      * 2026-12-03 빈 곳 점검 (사용자 "땅 끝까지 늘려"): 전에는 반지름 (+ 20) 까지만 돌아 섬 끝 (사막 남북 끝 · 농장 북쪽 들 · 불 나라 남북 끝 …) 이 비었음.
@@ -61,6 +60,7 @@ public final class FieldIsles {
         return (int) Math.ceil(is.radius() * 1.6) + 24;
     }
 
+    /** 숲 바이옴 (바닐라 나무가 이미 빽빽 — 흩뿌림을 줄이고 낮은 것만 · 볼거리는 안 둠) */
     static boolean forested(String biome) {
         return switch (biome) {
             case "mmorpg:midgard_grove", "mmorpg:harvest_woods", "mmorpg:fjord_coast", "mmorpg:frost_taiga", "mmorpg:mire", "mmorpg:inae_grove" -> true;
