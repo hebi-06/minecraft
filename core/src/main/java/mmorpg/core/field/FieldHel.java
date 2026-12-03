@@ -43,8 +43,13 @@ public final class FieldHel {
         Obj ar = Rules.get().obj("BOSSES").obj("hel").obj("arena");
         int R = (int) ar.numOr("radius", 24);
         List<Blueprint> bps = new ArrayList<>();
-        // 눈 (궁전 쪽 · 원 밖 — 건물보다 먼저: 건물이 덮음)
-        pieces.add(new Snow(sx, sz, g, R + 4, (int) Math.round(s.r()) - 4));
+        // 2026-12-03 사용자 "헬도 같이 하자" (다른 보스 영역 2026-11-29 손질과 같이): 원 담장 · 문 · 뼈 첨탑은 게임 쪽 (FieldExtras) 에서 놓지 않고, 원 바닥 무늬가
+        // 원 밖으로 이어지다 헬헤임 땅으로 흩어짐 (건물보다 앞 — 길 · 기단 · 무덤이 덮음 · 원 가까이 섬 땅 덮개 눈은 걷음). 납골당 넷은 없앰.
+        // 궁전 · 헬그린드 (탑 · 아치) 는 남김: 7장 이야기 무대 (claude/quest-story-ch5-7.md — "다리 끝 신전 문" · "신전 안").
+        pieces.add(new FieldDomains.Blend(new FieldDomains.Dom(t, s, pieces, marks)));
+        // 눈 (궁전 쪽 · 원 밖 — 이음 바닥 뒤 · 건물보다 먼저: 건물이 덮음). 2026-12-03 안쪽 끝을 원 가장자리로 당기고 18칸에 걸쳐 드물어지게 (전에는 원 + 4 에서
+        // 딱 끊겨 이음 바닥 둘레가 둥근 눈 테두리로 보임 — core 미리 보기)
+        pieces.add(new Snow(sx, sz, g, R, (int) Math.round(s.r()) - 4));
         Blueprint main = new Blueprint(sx, g, sz, "south");
         hall(main);
         braziers(main);
@@ -54,12 +59,13 @@ public final class FieldHel {
         colonnade(main, R);
         bps.add(main);
         graves(bps, sx, g, sz, R);
-        crypts(bps, sx, g, sz);
         // 마른 나무 · 갈비뼈 (영역 둘레 — 제 땅 높이)
         deadTrees(t, bps, sx, sz, R, (int) Math.round(s.r()));
         Blueprint ribs = new Blueprint(sx - 52, ground(t, sx - 52, sz + 8), sz + 8, "south");
         ribcage(ribs);
         bps.add(ribs);
+        // 영역 가장자리 띠 (고른 터 끝 — 섬 흩뿌림은 자리 + 4 밖부터)
+        fringe(t, s, bps);
         // 걀라르 다리 · 흐베르겔미르
         for (FieldTerrain.Crossing c : t.crossings()) {
             if (!c.river().equals("gjoll")) continue;
@@ -428,20 +434,26 @@ public final class FieldHel {
     }
 
     /**
-     * 원 동서의 무너진 열주 (2026-11-29): 반지름 36 · 10° 마다 (동서 문 앞은 비움) · 기둥 높이 8 ~ 11 (셋에 하나는 부러짐 · 굴러 떨어진 토막) · 머리 ·
-     * 이웃한 기둥끼리 들보 · 들보 가운데 매단 영혼 랜턴. 동서 문에서 열주 사이로 나가는 길.
+     * 원 동서의 무너진 열주 (2026-11-29): 10° 마다 (동서 문 앞은 비움) · 기둥 높이 8 ~ 11 (부러진 것 · 굴러 떨어진 토막) · 머리 · 이웃한 기둥끼리 들보 · 들보
+     * 가운데 매단 영혼 랜턴. 원에서 열주 사이로 나가는 길.
+     * 2026-12-03 사용자 "헬도 같이 하자" (다른 보스 영역의 "원 둘레에 고리처럼 늘어서 경계로 보이던 것은 거리 · 각도를 흩뜨림" 과 같이): 반지름 36 한 줄 고리 →
+     * 기둥마다 반지름 34 ~ 44 · 각도 ±3° 로 흩뜨림, 다섯에 하나는 빠지고 다섯에 둘은 부러짐, 들보는 이웃이 비슷한 반지름일 때 몇 칸만, 길 끝은 흩어짐.
      */
     static void colonnade(Blueprint b, int R) {
-        double rad = R + 12;
         for (int side : new int[] {-1, 1}) {
             int[][] tops = new int[9][];
+            double[] rads = new double[9];
             for (int i = -4; i <= 4; i++) {
                 if (i == 0) continue;
-                double a = Math.toRadians(i * 10);
+                int key = side * 7 + i;
+                if (FieldNoise.hash(key, 5, 133) < 0.2) continue; // 빠진 기둥
+                double rad = R + 10 + FieldNoise.hash(key, 6, 134) * 10;
+                double a = Math.toRadians(i * 10 + (FieldNoise.hash(key, 7, 135) - 0.5) * 6);
+                rads[i + 4] = rad;
                 int x = (int) Math.round(side * Math.cos(a) * rad);
                 int z = (int) Math.round(Math.sin(a) * rad);
-                double h = FieldNoise.hash(side * 7 + i, 3, 131);
-                boolean broken = h < 0.33;
+                double h = FieldNoise.hash(key, 3, 131);
+                boolean broken = h < 0.4;
                 int hp = broken ? 2 + (int) (h * 9) : 8 + (int) (FieldNoise.hash(i, side, 132) * 4);
                 b.set(x, 1, z, "minecraft:chiseled_deepslate");
                 b.fill(x, 2, z, x, hp, z, "minecraft:deepslate_tiles|minecraft:polished_deepslate|minecraft:deepslate_tiles");
@@ -462,6 +474,8 @@ public final class FieldHel {
                 int[] q = tops[i + 1];
                 if (i == 3) q = null; // 문 앞 틈
                 if (p == null || q == null) continue;
+                // 들보는 이웃 기둥이 비슷한 반지름일 때 몇 칸만 (고리처럼 이어지지 않게)
+                if (Math.abs(rads[i] - rads[i + 1]) > 3.5 || FieldNoise.hash(side, i, 136) > 0.6) continue;
                 int y = Math.min(p[1], q[1]) + 1;
                 int n = Math.max(Math.abs(q[0] - p[0]), Math.abs(q[2] - p[2]));
                 for (int k = 0; k <= n; k++) {
@@ -477,61 +491,66 @@ public final class FieldHel {
                 b.fill(p[0], p[1], p[2], p[0], y, p[2], "minecraft:polished_blackstone_bricks");
                 b.fill(q[0], q[1], q[2], q[0], y, q[2], "minecraft:polished_blackstone_bricks");
             }
-            // 동서 문에서 나가는 길 (열주 사이)
+            // 원에서 열주 사이로 나가는 길 (끝 여섯 칸은 흩어지며 땅으로 — 곧은 끝 없이)
             for (int k = R + 2; k <= R + 16; k++) {
                 int x = side * k;
-                b.fill(x, 0, -2, x, 0, 2, "minecraft:polished_deepslate|minecraft:deepslate_tiles|minecraft:cracked_deepslate_tiles");
+                for (int z = -2; z <= 2; z++) {
+                    double fade = Math.max(0, (k - (R + 10)) / 7.0) + (Math.abs(z) == 2 ? 0.25 : 0);
+                    if (FieldNoise.hash(x, z, 137) < fade) continue;
+                    b.set(x, 0, z, "minecraft:polished_deepslate|minecraft:deepslate_tiles|minecraft:cracked_deepslate_tiles");
+                }
                 b.air(x, 1, -2, x, 4, 2);
             }
         }
     }
 
     /**
-     * 무덤 들의 납골당 넷 (2026-11-29): 계단 기단 · 심층암 벽돌 벽 · 흑암 모서리 기둥 · 박공 지붕 (타일) · 쇠창살 문 · 문 위 해골 · 모서리 영혼 랜턴 · 양초.
-     * 문이 망자의 길을 봄.
+     * 영역 가장자리 (2026-12-03 사용자 "헬도 같이 하자" — 다른 보스 영역의 FieldDomains.fringe 와 같은 띠): 고른 터 끝 (자리 r − 2 ~ r + 7) 에 8칸 격자마다
+     * (0.62) 헬헤임 흩뿌림과 같은 것 (마른 창백한 나무 · 뼈 무더기 · 무덤 무리 · 얼음 가시 · 바위). 길 · 강 · 물가 · 헬그린드 둘레와 그 앞 · 궁전 기단 바로 뒤는 비움.
+     * 2026-11-29 납골당 넷 (박공 지붕 집) 은 이 손질에서 없앰 (사용자 "보스쪽에 집 같은거 지우고").
      */
-    static void crypts(List<Blueprint> bps, int sx, int g, int sz) {
-        int[][] at = {{-24, 40}, {-38, 56}, {24, 40}, {38, 56}};
-        for (int[] p : at) {
-            Blueprint b = new Blueprint(sx + p[0], g, sz + p[1], p[0] < 0 ? "east" : "west");
-            b.air(-5, 1, -6, 5, 12, 7);
-            b.fill(-4, 0, -5, 4, 1, 5, "minecraft:deepslate_tiles|minecraft:polished_deepslate");
-            b.fill(-3, 2, -4, 3, 6, 4, "minecraft:deepslate_bricks|minecraft:deepslate_bricks|minecraft:cracked_deepslate_bricks");
-            b.air(-2, 2, -3, 2, 5, 3);
-            for (int[] c : new int[][] {{-3, -4}, {3, -4}, {-3, 4}, {3, 4}}) b.fill(c[0], 2, c[1], c[0], 7, c[1], "minecraft:polished_blackstone_bricks");
-            b.walls(-3, 7, -4, 3, 7, 4, "minecraft:polished_blackstone_bricks");
-            // 지붕 (앞뒤로 긴 박공)
-            for (int k = 0; k <= 4; k++) {
-                int y = 8 + k;
-                for (int z = -5; z <= 5; z++) {
-                    if (k < 4) {
-                        b.set(-4 + k, y, z, "minecraft:deepslate_tile_stairs[facing=east,half=bottom]");
-                        b.set(4 - k, y, z, "minecraft:deepslate_tile_stairs[facing=west,half=bottom]");
-                    } else b.set(0, y, z, "minecraft:deepslate_tile_slab[type=bottom]");
+    static void fringe(FieldTerrain t, FieldPlan.Site s, List<Blueprint> out) {
+        FieldTerrain.Column c = new FieldTerrain.Column();
+        int sx = (int) Math.floor(s.x());
+        int sz = (int) Math.floor(s.z());
+        double F = s.r();
+        int cell = 8;
+        int reach = (int) Math.ceil(F + 8);
+        for (int gx = Math.floorDiv(sx - reach, cell); gx <= Math.floorDiv(sx + reach, cell); gx++) {
+            for (int gz = Math.floorDiv(sz - reach, cell); gz <= Math.floorDiv(sz + reach, cell); gz++) {
+                double roll = FieldNoise.hash(gx, gz, 821);
+                if (roll > 0.62) continue;
+                int x = gx * cell + 2 + (int) (FieldNoise.hash(gx, gz, 822) * (cell - 4));
+                int z = gz * cell + 2 + (int) (FieldNoise.hash(gx, gz, 823) * (cell - 4));
+                int dx = x - sx;
+                int dz = z - sz;
+                double r = Math.hypot(dx, dz);
+                if (r < F - 2 || r > F + 7) continue;
+                if (Math.abs(dx) < 30 && dz > 54 && dz < 92) continue; // 헬그린드 (탑 · 성벽 토막 · 무너진 돌) 와 그 앞 (다리에서 문이 보이게)
+                if (Math.abs(dx) < 28 && dz < -60 && dz > -77) continue; // 궁전 기단 바로 뒤
+                t.sample(x, z, c);
+                if (c.island == null || !c.land() || c.hasWater() || c.coast < 6 || c.floatTop > c.floatBottom) continue;
+                if ((c.flags & (FieldTerrain.ROAD | FieldTerrain.ROAD_EDGE | FieldTerrain.RIVER | FieldTerrain.LANDING)) != 0) continue;
+                if (t.roadDistance(x, z) < 4) continue;
+                // 발밑: 둘레 네 칸 중 가장 낮은 땅 (FieldDecor.scatter 와 같음 — 높은 쪽은 묻힘)
+                int g = c.ground;
+                boolean steep = false;
+                for (int[] d : new int[][] {{2, 0}, {-2, 0}, {0, 2}, {0, -2}}) {
+                    int gg = ground(t, x + d[0], z + d[1]);
+                    steep |= Math.abs(gg - c.ground) > 3;
+                    g = Math.min(g, gg);
                 }
-                if (k < 4) {
-                    for (int x = -3 + k; x <= 3 - k; x++) {
-                        b.set(x, y, -4, "minecraft:deepslate_bricks");
-                        b.set(x, y, 4, "minecraft:deepslate_bricks");
-                    }
-                }
+                if (steep) continue;
+                Blueprint b = new Blueprint(x, g, z, FieldIsles.FACES[(int) (FieldNoise.hash(gx, gz, 824) * 4)]);
+                double k = roll / 0.62;
+                int seed = gx * 7919 + gz * 31 + 29;
+                if (k < 0.3) paleTree(b, 5 + (int) (FieldNoise.hash(gx, gz, 825) * 4), seed, FieldNoise.hash(gx, gz, 826) < 0.35);
+                else if (k < 0.5) FieldDecor.bones(b, seed);
+                else if (k < 0.68) FieldDecor.graveCluster(b, seed);
+                else if (k < 0.82) FieldDecor.iceShard(b, seed);
+                else FieldDecor.boulder(b, seed);
+                out.add(b);
             }
-            // 문 (쇠창살) · 문 위 해골 · 계단 · 양초 · 모서리 랜턴
-            b.air(-1, 2, 4, 1, 4, 4);
-            b.fill(-1, 2, 4, 1, 4, 4, "minecraft:iron_bars");
-            b.set(0, 4, 4, "minecraft:chiseled_polished_blackstone");
-            b.set(0, 6, 5, "minecraft:skeleton_wall_skull[facing=south]");
-            for (int x = -2; x <= 2; x++) b.set(x, 1, 6, "minecraft:polished_deepslate_stairs[facing=north,half=bottom]");
-            b.set(-2, 2, 5, "minecraft:white_candle[candles=3,lit=true]");
-            b.set(2, 2, 5, "minecraft:white_candle[candles=2,lit=true]");
-            for (int x : new int[] {-3, 3}) b.set(x, 8, 4, SOUL_LANTERN);
-            b.set(0, 11, 4, "minecraft:bone_block[axis=y]");
-            b.set(0, 12, 4, SKULL);
-            // 안: 돌 관
-            b.fill(-1, 2, -2, 1, 2, 1, "minecraft:polished_deepslate");
-            b.fill(-1, 3, -2, 1, 3, 1, "minecraft:polished_deepslate_slab[type=bottom]");
-            b.set(0, 3, -2, "minecraft:skeleton_skull[rotation=0]");
-            bps.add(b);
         }
     }
 
@@ -572,7 +591,7 @@ public final class FieldHel {
         }
     }
 
-    /** 헬그린드: 탑 둘 · 아치 · 반쯤 내린 창살 · 양쪽으로 무너져 가는 성벽 */
+    /** 헬그린드: 탑 둘 · 아치 · 반쯤 내린 창살 · 탑 곁 무너진 성벽 토막 (2026-12-03 — 전에는 ±46 까지 이어진 성벽) */
     static void gate(Blueprint b) {
         int z0 = 66;
         int z1 = 72;
@@ -634,21 +653,23 @@ public final class FieldHel {
         b.set(0, 14, z1, "minecraft:bone_block[axis=y]");
         b.set(0, 15, z1 + 1, SKULL);
         b.fill(-3, 0, z0, 3, 0, z1, "minecraft:polished_blackstone_bricks");
-        // 성벽 날개 (탑에서 양쪽으로 — 멀수록 낮고 무너짐 · 무너진 돌)
+        // 성벽 날개: 2026-12-03 사용자 "헬도 같이 하자" — 탑에서 양쪽 ±46 까지 이어진 성벽이 영역 경계 담처럼 보임 → 탑 곁 짧은 토막만
+        // (멀수록 빠르게 낮아지고 끊김 · 약 8칸) · 그 밖 ±28 까지는 흩어진 돌 (바깥으로 갈수록 드묾)
         for (int side : new int[] {-1, 1}) {
-            for (int k = 0; k <= 34; k++) {
+            for (int k = 0; k <= 16; k++) {
                 int x = side * (12 + k);
                 double n = FieldNoise.hash(x, 7, 91);
-                int h = (int) Math.round(11 - k * 0.24 - n * 4);
-                if (k > 8 && FieldNoise.hash(x, 3, 92) < 0.16) h = Math.min(h, 1 + (int) (n * 2)); // 무너진 틈
-                if (h < 1) continue;
-                b.fill(x, 0, 68, x, h, 70, wall);
-                b.set(x, h + 1, 68, "minecraft:deepslate_brick_wall");
-                b.set(x, h + 1, 70, "minecraft:deepslate_brick_wall");
-                if (k % 7 == 3 && h > 5) b.set(x, h + 1, 69, k % 14 == 3 ? SKULL : SOUL_LANTERN);
-                // 무너진 돌 (성벽 밖)
-                if (FieldNoise.hash(x, 5, 93) < 0.3) b.set(x, 1, 72 + (int) (FieldNoise.hash(x, 6, 94) * 3), "minecraft:cobbled_deepslate|minecraft:deepslate_brick_slab[type=bottom]");
-                if (FieldNoise.hash(x, 8, 95) < 0.25) b.set(x, 1, 66 - (int) (FieldNoise.hash(x, 9, 96) * 3), "minecraft:cobbled_deepslate_slab[type=bottom]");
+                int h = (int) Math.round(9 - k * 0.95 - n * 3);
+                if (k > 2 && FieldNoise.hash(x, 3, 92) < 0.3) h = Math.min(h, (int) (n * 2)); // 무너진 틈
+                if (h >= 1) {
+                    b.fill(x, 0, 68, x, h, 70, wall);
+                    if (FieldNoise.hash(x, 4, 97) < 0.6) b.set(x, h + 1, 68 + (int) (FieldNoise.hash(x, 2, 98) * 3), "minecraft:deepslate_brick_wall");
+                    if (k == 2 && h > 4) b.set(x, h + 1, 69, side < 0 ? SKULL : SOUL_LANTERN);
+                }
+                // 무너진 돌 (토막 앞뒤)
+                double spill = 0.5 - k * 0.022;
+                if (FieldNoise.hash(x, 5, 93) < spill) b.set(x, 1, 72 + (int) (FieldNoise.hash(x, 6, 94) * 4), "minecraft:cobbled_deepslate|minecraft:deepslate_brick_slab[type=bottom]");
+                if (FieldNoise.hash(x, 8, 95) < spill * 0.8) b.set(x, 1, 66 - (int) (FieldNoise.hash(x, 9, 96) * 4), "minecraft:cobbled_deepslate_slab[type=bottom]");
             }
         }
     }
@@ -714,7 +735,7 @@ public final class FieldHel {
             if (dz < -22 && dz > -80 && Math.abs(dx) < 30) continue; // 궁전
             if (Math.abs(dx) < 12 && dz > 0) continue; // 길 · 문
             if (dz > R + 4 && dz < 64 && Math.abs(dx) < 50) continue; // 무덤 들 (따로 몇 그루)
-            if (dz > 62 && dz < 76 && Math.abs(dx) < 50) continue; // 성벽
+            if (dz > 60 && dz < 80 && Math.abs(dx) < 32) continue; // 헬그린드 · 성벽 토막 (2026-12-03 긴 성벽을 뺀 자리는 나무가 이어짐)
             if (Math.abs(dx + 52) < 12 && Math.abs(dz - 8) < 12) continue; // 갈비뼈
             if (Math.abs(dz) < 24 && Math.abs(dx) > 30 && Math.abs(dx) < 54) continue; // 열주 · 동서 길
             t.sample(x, z, c);
@@ -1085,6 +1106,7 @@ public final class FieldHel {
             // 덩이진 눈 (2026-11-29: 낱칸 점이 소금처럼 보였음) — 가장자리만 조금 흩어짐
             double n = 0.5 + 0.5 * FieldDecor.NOISE.noise(x / 10.0 - 5, z / 10.0 + 3);
             double cut = 0.66 - north * 0.26;
+            cut += 0.3 * (1 - Math.max(0, Math.min(1, (r - from) / 18.0))); // 원 가까이는 드문 덩이만
             if (n < cut - 0.03 || n < cut + 0.03 && FieldNoise.hash(x, z, 88) < 0.5) return;
             out.set(ground.ground + 1, n > 0.95 ? "minecraft:snow[layers=2]" : "minecraft:snow[layers=1]");
         }

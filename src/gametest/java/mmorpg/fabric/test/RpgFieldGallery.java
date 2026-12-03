@@ -150,8 +150,11 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             // 2026-11-29 "아직 너무 들판인거 같음 … 신전 같은거는 디테일을 좀 만 더": 궁전 정면 (탑 · 거상) · 헬헤임 창백한 숲 · 열주와 납골당 · 공허 들
             new Shot("fr_13_hall_facade", 40, 95, -5600, 0, 98, -5640),
             new Shot("fr_14_pale_forest", -160, 102, -5430, -230, 86, -5490),
-            new Shot("fr_15_crypts", -70, 98, -5515, -28, 85, -5562),
-            new Shot("fr_16_void_field", 170, 108, -4995, 90, 80, -5080));
+            new Shot("fr_15_graves", -70, 98, -5515, -28, 85, -5562), // 2026-12-03 납골당을 뺀 무덤 들 (전 fr_15_crypts)
+            new Shot("fr_16_void_field", 170, 108, -4995, 90, 80, -5080),
+            // 2026-12-03 사용자 "헬도 같이 하자": 원 담장을 뺀 원 가장자리 · 이음 바닥 · 흩뜨린 열주 (서쪽 · 동남쪽에서)
+            new Shot("fr_17_hel_edge_west", -62, 98, -5596, 4, 83, -5578),
+            new Shot("fr_18_hel_edge_southeast", 56, 97, -5540, -6, 83, -5584));
 
     /**
      * only=fieldd: 2026-11-29 보스 영역 열 곳 (사용자 "이런 느낌으로 다른 섬도 하자") — 어귀 위 (자리표 view_보스) 에서 원 뒤 신전 (look_보스) 쪽.

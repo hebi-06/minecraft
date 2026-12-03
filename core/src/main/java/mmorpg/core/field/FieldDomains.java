@@ -145,20 +145,21 @@ public final class FieldDomains {
     }
 
     /**
-     * 섬 꾸밈 (FieldDecor · FieldIsles) 이 비워 둘 보스 자리 반지름: 헬은 영역 둘레 건물 (헬그린드 성벽 · 열주 · 납골당) 때문에 자리 + 50, 다른 보스는 2026-11-29
-     * 영역에서 건물 · 문을 뺀 뒤 자리 + 16 (영역 밖 숲 · 바위 · 흩뿌림이 가까이 와서 영역이 섬 땅과 이어지게).
+     * 섬 꾸밈 (FieldDecor · FieldIsles) 이 비워 둘 보스 자리 반지름: 2026-11-29 영역에서 건물 · 문을 뺀 뒤 자리 + 16 (영역 밖 숲 · 바위 · 흩뿌림이 가까이 와서
+     * 영역이 섬 땅과 이어지게). 헬은 영역 둘레 건물 (헬그린드 성벽 · 열주 · 납골당) 때문에 자리 + 50 이었다가 2026-12-03 (사용자 "헬도 같이 하자") 납골당 ·
+     * 긴 성벽을 빼고 같은 값.
      */
     public static double keepRadius(FieldPlan.Site s) {
-        return "hel".equals(s.boss()) || s.r() <= 0 ? Math.max(40, s.r() + 50) : s.r() + 16;
+        return s.r() <= 0 ? Math.max(40, s.r() + 50) : s.r() + 16;
     }
 
     /**
      * 섬 흩뿌림 · 바위 봉우리 · 숲이 비워 둘 반지름 (볼거리 자리 고르기는 {@link #keepRadius} 그대로 — 볼거리가 옮겨지지 않게). 2026-12-03 빈 곳 점검 (사용자 "채워"):
      * 자리 + 16 이면 고른 터 끝 (자리 r) 과 그 사이 띠가 비었음 (전갈 어귀 1,000칸² · 대지렁이 어귀 530칸²) → 자리 + 4 (빈터 바이옴이 자리 + 6 이라 흩뿌림은 그 밖부터),
-     * 그 안쪽 띠는 {@link #fringe} 가 채움. 헬은 그대로.
+     * 그 안쪽 띠는 {@link #fringe} 가 채움 (헬은 FieldHel.fringe — 헬헤임 흩뿌림과 같은 것).
      */
     public static double decorKeep(FieldPlan.Site s) {
-        return "hel".equals(s.boss()) || s.r() <= 0 ? keepRadius(s) : s.r() + 4;
+        return s.r() <= 0 ? keepRadius(s) : s.r() + 4;
     }
 
     /** 영역 가장자리 낱 꾸밈 표 (보스마다 — 울타리 · 담 줄 · 기둥 줄처럼 경계로 보일 것은 없음) */
@@ -245,7 +246,8 @@ public final class FieldDomains {
             cx = d.sx;
             cz = d.sz;
             R = d.R;
-            W = blendWidth(d.R, d.F);
+            // 헬: 원 둘레가 무덤 들 (원 + 8 부터) · 열주 · 궁전 기단이라 좁게 (넓으면 무덤 들까지 돌판 광장이 됨)
+            W = "hel".equals(boss) ? 16 : blendWidth(d.R, d.F);
             ph1 = h(cx, cz, 771) * 6.283;
             ph2 = h(cz, cx, 772) * 6.283;
         }
@@ -293,6 +295,8 @@ public final class FieldDomains {
             if (!ground.land() || ground.hasWater() || (ground.flags & (FieldTerrain.ROAD | FieldTerrain.RIVER | FieldTerrain.LANDING)) != 0) return;
             double v = strength(x, z);
             double p = h(x, z, 773);
+            // 헬 (2026-12-03): 헬헤임 땅의 눈 (겉면 눈 블록 덩이) 은 바닥 띠 안에도 큰 잡음 덩이로 남김 — 검은 바닥이 원 둘레에 둥근 판으로 보이지 않게
+            if ("hel".equals(boss) && ground.top == FieldTerrain.Surface.SNOW && !bare(x, z, v)) return;
             String f = floor(boss, dx, dz, x, z);
             if (v < 0.5) {
                 // 덩이 밖: 드문 낱 블록 (흩어진 돌판 · 흙) — 바깥으로 갈수록 드묾
@@ -313,6 +317,11 @@ public final class FieldDomains {
 
         /** 바닥 위 눈 · 풀을 걷을 칸 */
         boolean bare(int x, int z, double v) {
+            if ("hel".equals(boss)) {
+                // 헬 (2026-12-03): 땅 덮개 눈 (흰 덩이) 과 검은 바닥의 대비가 커서 다른 보스처럼 걷으면 원 둘레가 둥근 검은 띠로 보임 (core 미리 보기) →
+                // 큰 잡음 덩이로 걷음 (원 가까이도 눈 덩이가 군데군데 남고, 멀리도 걷힌 곳이 군데군데)
+                return v + 0.5 * FieldDecor.NOISE.fbm(x / 7.0 + 5.3, z / 7.0 - 2.9, 2) >= 0.75;
+            }
             double s = v + 0.2 * FieldDecor.NOISE.fbm(x / 6.0 + 5.3, z / 6.0 - 2.9, 2);
             if (s < 0.54) return false;
             return h(x, z, 775) >= 0.3 * Math.max(0, Math.min(1, (0.85 - v) / 0.35));
@@ -408,6 +417,14 @@ public final class FieldDomains {
                 if (muspelPatch(dx, dz, 5.3) > 1.6) yield q < 0.6 ? "minecraft:cracked_polished_blackstone_bricks" : "minecraft:polished_blackstone";
                 yield "minecraft:blackstone";
             }
+            // 헬 (ArenaThemes.helheim 의 강둑 밖 바닥과 같은 식): 영혼 흙 얼룩 · 3.2칸마다 윤나는 심층암 줄 · 심층암 타일 (금 간 것 7%)
+            case "hel" -> {
+                double soul = Math.sin(dx * 0.37 + 1.3) + Math.sin(dz * 0.41 + 2.1) + Math.sin((dx - dz) * 0.23 + 0.7);
+                if (soul > 1.9) yield "minecraft:soul_soil";
+                double band = (Math.hypot(dx, dz) - 13.5) / 3.2;
+                if (band - Math.floor(band) < 0.25) yield "minecraft:polished_deepslate";
+                yield q < 0.07 ? "minecraft:cracked_deepslate_tiles" : "minecraft:deepslate_tiles";
+            }
             // 심층암 타일 · 흑암 띠 (잡음 덩이) · 흑요석 조각
             case "void_knight" -> {
                 if (q < 0.04) yield q < 0.012 ? "minecraft:crying_obsidian" : "minecraft:obsidian";
@@ -437,6 +454,8 @@ public final class FieldDomains {
             case "surtr" -> q < 0.4 ? "minecraft:basalt[axis=y]" : q < 0.7 ? "minecraft:gilded_blackstone" : "minecraft:wither_skeleton_skull[rotation=" + rot + "]";
             case "void_knight" -> q < 0.45 ? "minecraft:amethyst_cluster[facing=up,waterlogged=false]" : q < 0.75 ? "minecraft:black_candle[candles=2,lit=true,waterlogged=false]"
                     : "minecraft:wither_skeleton_skull[rotation=" + rot + "]";
+            case "hel" -> q < 0.35 ? "minecraft:skeleton_skull[rotation=" + rot + "]" : q < 0.7 ? "minecraft:white_candle[candles=" + (1 + rot % 3) + ",lit=true,waterlogged=false]"
+                    : q < 0.85 ? "minecraft:soul_lantern[hanging=false,waterlogged=false]" : "minecraft:bone_block[axis=x]";
             default -> null;
         };
     }

@@ -95,9 +95,10 @@ public final class FieldExtras {
             if (plan == null) continue;
             int radius = (int) ar.numOr("radius", 20);
             List<ArenaThemes.StageOps> stages = ArenaThemes.planOps(at.getX(), at.getY(), at.getZ(), radius, plan);
-            // 2026-11-29 보스 영역 (헬 말고 — 사용자 "경계가 잘 안보이게 울타리 없애고 … 자연스럽게 연결되게"): 반지름 R − 1 밖 (가장자리 · 담장 · 울타리 · 성문 ·
-            // 기둥 · 탑) 은 놓지 않음, core FieldDomains.Blend 가 같은 무늬 바닥을 원 밖으로 이어 감. 싸움 구조물 (토템 · 기둥 · 구덩이 · 선돌 · 모닥불 · 사슬 · 결정) 은 모두 안쪽
-            double trim = "hel".equals(s.boss()) ? 0 : radius - 1;
+            // 2026-11-29 보스 영역 (사용자 "경계가 잘 안보이게 울타리 없애고 … 자연스럽게 연결되게"): 반지름 R − 1 밖 (가장자리 · 담장 · 울타리 · 성문 ·
+            // 기둥 · 탑) 은 놓지 않음, core FieldDomains.Blend 가 같은 무늬 바닥을 원 밖으로 이어 감. 싸움 구조물 (토템 · 기둥 · 구덩이 · 선돌 · 모닥불 · 사슬 · 결정) 은 모두 안쪽.
+            // 2026-12-03 사용자 "헬도 같이 하자": 헬도 (담장 고리 · 성문 넷 · 뼈 첨탑 여덟 · 강둑 — 얼어붙은 굘 강 고리 · 가운데 섬은 안쪽이라 남음)
+            double trim = radius - 1;
             out.add(new Temple(s.boss(), at, radius + 3, stages, trim, "roots".equals(ar.strOrNull("theme"))));
             alt.add(new AltarSpot(s.boss(), at));
         }
