@@ -191,27 +191,28 @@ public final class RpgRuneTimingTests {
         });
     }
 
-    @GameTest(environment = "mmorpg:rt_set_common", maxTicks = 2400)
+    // 2026-12-03 새 룬 19 (등급마다 9 ~ 15 — 룬 하나에 마지막 피해 + 조용한 100틱 · 지원 룬 200틱): 2400 → 4000틱
+    @GameTest(environment = "mmorpg:rt_set_common", maxTicks = 4000)
     public void timingSetCommon(GameTestHelper h) {
         probeGrade(h, "common");
     }
 
-    @GameTest(environment = "mmorpg:rt_set_rare", maxTicks = 2400)
+    @GameTest(environment = "mmorpg:rt_set_rare", maxTicks = 4000)
     public void timingSetRare(GameTestHelper h) {
         probeGrade(h, "rare");
     }
 
-    @GameTest(environment = "mmorpg:rt_set_noble", maxTicks = 2400)
+    @GameTest(environment = "mmorpg:rt_set_noble", maxTicks = 4000)
     public void timingSetNoble(GameTestHelper h) {
         probeGrade(h, "noble");
     }
 
-    @GameTest(environment = "mmorpg:rt_set_hero", maxTicks = 2400)
+    @GameTest(environment = "mmorpg:rt_set_hero", maxTicks = 4000)
     public void timingSetHero(GameTestHelper h) {
         probeGrade(h, "hero");
     }
 
-    @GameTest(environment = "mmorpg:rt_set_transcend", maxTicks = 2400)
+    @GameTest(environment = "mmorpg:rt_set_transcend", maxTicks = 4000)
     public void timingSetTranscend(GameTestHelper h) {
         probeGrade(h, "transcend");
     }

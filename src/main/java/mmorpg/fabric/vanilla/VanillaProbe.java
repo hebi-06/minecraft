@@ -1128,7 +1128,8 @@ final class VanillaProbe {
             }
             FILM_FRAMES.add(switch (g) {
                 case "transcend" -> 150;
-                case "hero" -> 96;
+                // 2026-12-03 스톰 클라우드 (시전 4틱 + 큰 벼락 102틱 + 구름이 흩어짐) 는 140장
+                case "hero" -> "stormcloud".equals(fam) ? 140 : 96;
                 case "noble" -> 76;
                 default -> 66;
             });

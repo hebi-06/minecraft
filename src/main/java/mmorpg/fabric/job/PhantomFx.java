@@ -127,6 +127,11 @@ final class PhantomFx {
     static final Lib GROVE = new Lib("el_grove", 0x7ADC5A, 0xFFC8DC, "ember");
     /** 2026-11-28 헬헤임 (한정 룬 헬헤임의 문 — 산 쪽 보랏빛 · 죽은 쪽 얼음빛: tools/jobvfx/helheim.py — 공용 그림 + 하늘의 두 눈 · 땅 마법진 · 혼) */
     static final Lib HEL = new Lib("el_hel", 0x9248DA, 0xA8E0FF, "ember");
+    /**
+     * 2026-12-03 전격 (새 룬 번개 다섯 — 룬 계열 storm: 남보랏빛 몸 · 푸른 흰 번개 · 먹구름빛 연기, tools/jobvfx/element.py volt): 뇌광 · 폭군과 같은 그림 (벼락 · 번개 고리 ·
+     * 번개 줄 · 먹구름 · 번개 기둥 · 바퀴 자국 · 빛의 창) 을 전기 원소의 보랏빛으로
+     */
+    static final Lib VOLT = new Lib("el_volt", 0xA88EFF, 0xA8DCFF, "ember");
 
     /** 이 직업의 그림 묶음 (그리지 않은 직업은 null — 예전 길) */
     static Lib lib(Jobs.Job j) {
@@ -2084,6 +2089,7 @@ final class PhantomFx {
             case "el_frost" -> FROST;
             case "el_bear" -> BEAR;
             case "el_dragon" -> DRAGONL;
+            case "el_volt" -> VOLT; // 2026-12-03 새 룬 번개 다섯 (RuneArt)
             default -> null;
         };
     }
@@ -2111,6 +2117,7 @@ final class PhantomFx {
             case "abyss" -> ABYSS; // 2026-11-17 폭군 → 심연 (더 어둡게 — 도감 메모)
             case "glacier" -> FROST;
             case "helheim" -> HEL; // 2026-11-28 헬헤임의 문
+            case "storm" -> VOLT; // 2026-12-03 새 룬 번개 다섯 (그림 묶음 계열 storm — RuneVolt)
             case "gladiator", "golem" -> WARD;
             case "holy" -> HOLY;
             default -> null;
@@ -2551,6 +2558,9 @@ final class PhantomFx {
                 m.put(c, GIANT);
             for (double[] c : new double[][] {JobTraits15.MOSS, JobTraits15.BLOSSOM, JobTraits15.BARK, JobTraits15.SAP})
                 m.put(c, GROVE);
+            // 2026-12-03 새 룬 번개 다섯 (RuneArt 의 빛 — 룬 꼬리표 없이 부른 그림도 전격 묶음)
+            for (double[] c : new double[][] {RuneArt.GLOW, RuneArt.CORE, RuneArt.SPARK})
+                m.put(c, VOLT);
             palette = m;
         }
         Lib L = palette.get(glow);

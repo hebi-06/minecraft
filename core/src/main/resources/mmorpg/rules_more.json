@@ -1148,6 +1148,8 @@
       "rune:brutalCleave": "rn_cleave", "rune:phantomThrust": "rn_frost_thrust", "rune:mortalStrike": "rn_execute",
       "rune:grandCross": "rn_blade_triple", "rune:lifeBolt": "rn_fireball", "rune:warDrum": "rn_fighting_spirit",
       "rune:sacredCircle": "rn_light_barrier", "rune:valkyrieSong": "rn_archangel", "rune:edenBloom": "rn_world_tree",
+      "rune:sparkChain": "rn_chain_lightning", "rune:lightningStrike": "rn_divine_smite", "rune:staticCage": "rn_static_prison",
+      "rune:thunderCleave": "rn_execute", "rune:stormCloud": "rn_thundercloud",
       "rune:rageSlam": "rn_divine_smite", "rune:javelin": "rn_thunder_spear", "rune:fissure": "rn_fissure",
       "rune:flameSlash": "rn_flame_slash", "rune:flurry": "rn_flurry", "rune:flyingKick": "rn_flying_kick",
       "rune:frostNova": "rn_frost_nova", "rune:frostThrust": "rn_frost_thrust", "rune:galeSlash": "rn_gale_slash",

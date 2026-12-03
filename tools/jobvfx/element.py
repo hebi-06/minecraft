@@ -1521,6 +1521,15 @@ STYLES = {
                     accent=ramp([(0.0, "#2A0408"), (0.5, "#D8303C"), (0.8, "#FF8080"), (1.0, "#FFECEC")]),
                     smoke=ramp([(0.0, "#08040C"), (0.45, "#1E1028"), (0.8, "#382246"), (1.0, "#563A66")]),
                     ring="ticks", smoke_alpha=0.45, seed=39),
+    # 2026-12-03 전격 (새 룬 번개 다섯 — 스파크 체인 · 라이트닝 스트라이크 · 스태틱 케이지 · 썬더 클리브 · 스톰 클라우드, 룬 계열 storm 빛 [0.62, 0.48, 1] · [0.9, 0.92, 1] ·
+    # 원소 전기 빛 [0.72, 0.38, 1]): 뇌광 · 폭군과 같은 그림 (벼락 · 번개 고리 · 번개 줄 · 먹구름 · 번개 기둥 · 바퀴 자국) 을 남보랏빛 몸 · 푸른 흰 번개 (accent) ·
+    # 짙은 먹구름빛 연기로. 폭군의 핏빛 번개 · 뇌광의 금빛 몸과 다르게 전기 원소의 보랏빛 (kind volt — 폭군 그림 묶음에서 타이런트가 남긴 예전 그림 (혼 · 분신 · 빛 고리) 은 뺌)
+    "volt": Style("el_volt", "volt",
+                  main=ramp([(0.0, "#08061A"), (0.12, "#170F3E"), (0.26, "#2C1E70"), (0.4, "#4630A8"), (0.52, "#6446D8"), (0.64, "#8466F6"),
+                             (0.76, "#A88EFF"), (0.86, "#C8B8FF"), (0.94, "#EAE4FF"), (1.0, "#FFFFFF")]),
+                  accent=ramp([(0.0, "#04122A"), (0.5, "#3C8CFF"), (0.8, "#A8DCFF"), (1.0, "#F2FAFF")]),
+                  smoke=ramp([(0.0, "#05050C"), (0.45, "#16162A"), (0.8, "#2C2C48"), (1.0, "#48486A")]),
+                  ring="ticks", smoke_alpha=0.5, seed=45),
     # 2026-11-17 심연 (한정 룬 심연의 낙인 — 도감 메모 "좀 더 어두웠으면 좋겠음"): 폭군과 같은 그림을 짙은 심연빛으로 — 몸은 거의 검은 보라에서 가라앉은 자줏빛까지
     # (흰빛 끝 없음 · 가장 밝은 테도 짙은 보라 — CI 44057837261 1판은 고리 테가 옅은 라일락 · 분홍, CI 44063758248 2판도 테 · 가시가 밝은 보라 · 진홍이었음), 둘째 빛은 검붉은 진홍, 연기는 먹빛 (짙게)
     "abyss": Style("el_abyss", "tyrant",
@@ -1797,7 +1806,7 @@ def sets_for(S):
                 (p + "dash", lambda: [to_img(*arcane.dash_frame(S, f)) for f in range(arcane.DASH_FRAMES)], True),
                 (p + "beam", lambda: [to_img(*arcane.beam_frame(S, f)) for f in range(arcane.BEAM_FRAMES)], True),
                 (p + "shade", lambda: clone.frames(S), True)]
-    if S.kind in ("thunder", "tyrant"):
+    if S.kind in ("thunder", "tyrant", "volt"):
         # 2026-11-16 성기사 · 썬더로드 · 타이런트 (뇌광 · 폭군 — 남은 직업 위르드식): 공용 그림 + 한 바퀴 고리 · 일섬 · 빠른 줄 · 돌진 줄기 · 빛의 방패 · 띠 · 연기 +
         # 벼락 · 번개 고리 · 빛의 창 (storm.py) + 번개 줄 · 먹구름 · 돌 껍데기 · 번개 문장 · 바퀴 자국 · 번개 망치 · 거인의 손 · 번개 기둥 (thunder.py)
         from . import arcane, shadow, storm, thunder, ward
@@ -1807,10 +1816,12 @@ def sets_for(S):
                    (p + "dash", lambda: [to_img(*arcane.dash_frame(S, f)) for f in range(arcane.DASH_FRAMES)], True),
                    (p + "smoke", lambda: shadow.frames_of("smoke", S), True)]
                 + storm.sprites(S) + thunder.sprites(S) + ward.sprites(S, ("chain",)))  # 썬더로드 번개 사슬 (JobFx.chain)
-        # 2026-11-16 CI 43903024474 에 남은 예전 그림: 혼 (jsoul2 — 타이런트 강탈 · 궁 108장) · 분신 (rfx_shade — 섀클) · 빛 고리 (jhalo)
-        from . import clone, soul
-        out += ([(p + "soul", lambda: soul.frames_of("soul", S), True), (p + "shade", lambda: clone.frames(S), True)]
-                + tiled(p + "halo", lambda: [to_img(*arcane.halo_frame(S, f)) for f in range(arcane.HALO_FRAMES)]))
+        # 2026-11-16 CI 43903024474 에 남은 예전 그림: 혼 (jsoul2 — 타이런트 강탈 · 궁 108장) · 분신 (rfx_shade — 섀클) · 빛 고리 (jhalo).
+        # 2026-12-03 전격 묶음 (새 룬 번개 다섯) 은 타이런트가 남긴 이 예전 그림을 쓰지 않음 — 뺌 (빛 고리 2 × 2 가 가장 큼)
+        if S.kind != "volt":
+            from . import clone, soul
+            out += ([(p + "soul", lambda: soul.frames_of("soul", S), True), (p + "shade", lambda: clone.frames(S), True)]
+                    + tiled(p + "halo", lambda: [to_img(*arcane.halo_frame(S, f)) for f in range(arcane.HALO_FRAMES)]))
     if S.kind == "maw":
         # 2026-11-16 다크 나이트 (아가리 — 남은 직업 위르드식): 공용 그림 + 한 바퀴 고리 · 일섬 · 연기 (shadow.py 를 아가리 빛으로) · 빠른 줄 · 땅 가르기 +
         # 대표 그림 (tools/jobvfx/maw.py — 방패의 아가리 · 검은 혀 · 땅의 아가리 · 불씨 기둥)
@@ -1931,7 +1942,7 @@ def sets_for(S):
 
 
 # 2026-11-17 긴 일섬 (cutl) 을 갖는 묶음: 룬 계열 · 원소 묶음 (PhantomFx.runeLib · elementLib — 룬이 부른 예전 rpg:light_cut 을 그 묶음의 일섬으로)
-CUTL_KEYS = ("rage", "gale", "arcane", "blood", "shadow", "reap", "petal", "maw", "bear", "holy", "tyrant", "abyss", "frost", "element", "giant", "grove")
+CUTL_KEYS = ("rage", "gale", "arcane", "blood", "shadow", "reap", "petal", "maw", "bear", "holy", "tyrant", "abyss", "frost", "element", "giant", "grove", "volt")
 # 2026-11-17 방패 깨짐 (beast.py shieldbreak — 분노 묶음에만 있었음) 을 더 갖는 묶음: 받는 피해 증가 표식을 거는 룬 계열 (도끼 = 피 · 암살 = 그림자 · 민첩 = 질풍) ·
 # 원소 반응 (원소 · 서리 · 곰) — RuneMarks 의 머리 위 금 간 방패 (예전 rfx_jbreak)
 SHIELDBREAK_KEYS = ("blood", "shadow", "gale", "element", "frost", "bear")
@@ -1975,7 +1986,7 @@ FIRE_ACCENT = ramp([(0.0, "#2A1404"), (0.5, "#E08A1A"), (0.8, "#FFD060"), (1.0, 
 
 def sprites():
     out = []
-    for key in ("steel", "blood", "gold", "shadow", "arcane", "soul", "illusion", "circus", "rage", "bear", "frost", "rune", "element", "holy", "petal", "hex", "ward", "maw", "thunder", "tyrant", "abyss", "reap", "soulreap", "exec", "lance", "gale", "dragon", "phoenix", "giant", "grove", "hel"):
+    for key in ("steel", "blood", "gold", "shadow", "arcane", "soul", "illusion", "circus", "rage", "bear", "frost", "rune", "element", "holy", "petal", "hex", "ward", "maw", "thunder", "tyrant", "abyss", "reap", "soulreap", "exec", "lance", "gale", "dragon", "phoenix", "giant", "grove", "hel", "volt"):
         S = STYLES[key]
         out += sets_for(S)
         if key in CUTL_KEYS:

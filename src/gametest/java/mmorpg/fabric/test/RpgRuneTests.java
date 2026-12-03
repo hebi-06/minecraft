@@ -151,11 +151,11 @@ public final class RpgRuneTests {
     @GameTest(maxTicks = 40)
     public void runeSignFlashes(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        h.assertTrue(mmorpg.fabric.vfx.Vfx.hasSheet("rn_sign") && mmorpg.fabric.vfx.Vfx.sheet("rn_sign").frames() == 46 * RuneSign.FRAMES,
-                "sheet rn_sign 46 runes (룬 40 + 한정 6 — 2026-11-28 근접 딜 · 지원 다섯씩 · 헬헤임의 문) × " + RuneSign.FRAMES);
-        h.assertTrue(RuneSign.cellOf("earthbreaker") == 0 && RuneSign.cellOf("immortaloath") == 37 && RuneSign.cellOf("grandcross") == 38
-                && RuneSign.cellOf("edenbloom") == 39 && RuneSign.cellOf("endless") == 40 && RuneSign.cellOf("glacier") == 44 && RuneSign.cellOf("helheim") == 45
-                && RuneSign.cellOf("str") == -1,
+        h.assertTrue(mmorpg.fabric.vfx.Vfx.hasSheet("rn_sign") && mmorpg.fabric.vfx.Vfx.sheet("rn_sign").frames() == 51 * RuneSign.FRAMES,
+                "sheet rn_sign 51 runes (룬 45 + 한정 6 — 2026-11-28 근접 딜 · 지원 다섯씩 · 헬헤임의 문 · 2026-12-03 번개 다섯) × " + RuneSign.FRAMES);
+        h.assertTrue(RuneSign.cellOf("earthbreaker") == 0 && RuneSign.cellOf("sparkchain") == 8 && RuneSign.cellOf("stormcloud") == 36
+                && RuneSign.cellOf("immortaloath") == 42 && RuneSign.cellOf("grandcross") == 43 && RuneSign.cellOf("edenbloom") == 44
+                && RuneSign.cellOf("endless") == 45 && RuneSign.cellOf("glacier") == 49 && RuneSign.cellOf("helheim") == 50 && RuneSign.cellOf("str") == -1,
                 "cells " + RuneSign.cellOf("earthbreaker") + " " + RuneSign.cellOf("glacier"));
         boolean[] target = {false};
         RuneCast.register("mmorpgSignRune", (p, r, P, k) -> target[0]);

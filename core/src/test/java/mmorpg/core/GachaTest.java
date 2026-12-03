@@ -56,7 +56,7 @@ public final class GachaTest {
         near(std.rate("transcend"), 0.015, 1e-12, "standard transcend 1.5%");
         near(std.rate("hero"), 0.065, 1e-12, "standard hero 6.5%");
         near(std.rate("common"), 0.5, 1e-12, "standard common 50%");
-        check(std.families().size() == Runes.FAMILY_ORDER.size() && std.families().size() == 40, "standard: 40 runes (2026-11-17 새 룬 30 · 2026-11-28 근접 딜 5 · 지원 5) " + std.families().size());
+        check(std.families().size() == Runes.FAMILY_ORDER.size() && std.families().size() == 45, "standard: 45 runes (2026-11-17 새 룬 30 · 2026-11-28 근접 딜 5 · 지원 5 · 2026-12-03 번개 5) " + std.families().size());
         for (String f : Runes.HIDDEN) check(!std.families().contains(f) && !Gacha.advanced().families().contains(f), "hidden family not drawn " + f);
         check(!std.pickup(), "standard has no pickup");
 

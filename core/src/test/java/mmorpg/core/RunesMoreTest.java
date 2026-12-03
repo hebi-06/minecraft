@@ -47,7 +47,8 @@ public final class RunesMoreTest {
     public static void main(String[] argv) {
         check(Rules.hasMore(), "overlay present");
         // 2026-11-17 룬 재개발: 데이터 순서 = 새 룬 30 (등급 순), 옛 계열 스물셋 (2026-11-14 숨긴 열넷 + 남겨 쓰던 아홉) 은 모두 숨김 — 정의 · 아이템은 남김 (접속 때 새 룬으로)
-        check(Runes.DATA_ORDER.size() == 40 && Runes.DATA_ORDER.stream().allMatch(Runes::isSet), "family order (data) = 40 set runes (2026-11-28 근접 딜 다섯 · 지원 다섯) " + Runes.DATA_ORDER);
+        // 2026-12-03 새 룬 19 의 1묶음 번개 다섯 (스파크 체인 · 라이트닝 스트라이크 · 스태틱 케이지 · 썬더 클리브 · 스톰 클라우드) → 45
+        check(Runes.DATA_ORDER.size() == 45 && Runes.DATA_ORDER.stream().allMatch(Runes::isSet), "family order (data) = 45 set runes (2026-12-03 번개 다섯) " + Runes.DATA_ORDER);
         check(Runes.HIDDEN.size() == 23 && Runes.HIDDEN.containsAll(List.of("str", "dex", "vit", "int", "axe", "bow", "assassin", "blade", "spirit", "holy", "storm",
                 "spellblade", "element", "gravity", "reaper", "tide", "golem", "monk", "hunter", "volcano", "gladiator", "body", "strike")), "hidden families " + Runes.HIDDEN);
         check(Runes.FAMILY_ORDER.equals(Runes.DATA_ORDER), "draw families = set runes " + Runes.FAMILY_ORDER);
@@ -105,15 +106,17 @@ public final class RunesMoreTest {
 
         // 뽑기 (2026-11-17 룬 재개발): 등급 → 그 등급의 룬 여섯 중 같은 확률 — 샐러맨더 자리
         List<String> draw = Runes.familiesOf("common");
-        check(draw.size() == 8 && draw.contains("salamander") && draw.contains("crosscut") && draw.contains("lifebolt") && !draw.contains("spirit"), "common pool 8 " + draw);
+        check(draw.size() == 9 && draw.contains("salamander") && draw.contains("crosscut") && draw.contains("lifebolt") && draw.contains("sparkchain") && !draw.contains("spirit"),
+                "common pool 9 " + draw);
         int at = draw.indexOf("salamander");
         double[] seq = {0.0, (at + 0.5) / draw.size()};
         int[] k = {0};
         Runes.Roll roll = Runes.rollRune(() -> seq[k[0]++], false);
         check(roll.family().equals("salamander") && roll.grade().equals("common"), "roll salamander " + roll);
         check(Runes.parseRune(Runes.runeId(roll.family(), roll.grade())) != null, "rolled rune exists");
-        check(String.valueOf(Rules.get().obj("RUNE").list("ticketLore")).contains("등급마다 룬 8개"), "ticket lore 8");
-        check(Runes.drawCount() == 40, "draw count 40 " + Runes.drawCount());
+        // 2026-12-03 등급마다 룬 수가 다름 (일반 9 · 희귀 9 · 고귀 10 · 영웅 9 · 초월 8) → "등급 안의 룬 중 하나"
+        check(String.valueOf(Rules.get().obj("RUNE").list("ticketLore")).contains("등급 안의 룬 중 하나"), "ticket lore any rune in grade");
+        check(Runes.drawCount() == 45, "draw count 45 " + Runes.drawCount());
         check(Rules.get().obj("RUNE").obj("color").has("reaper"), "reaper color");
 
         // 적월 강림 돌파

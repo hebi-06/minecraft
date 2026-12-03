@@ -100,6 +100,13 @@ SET = [
          set={"fn": "lifeBolt", "range": 16, "splash": 3, "share": 0.5, "flight": 6,
               "flow": ["겨눈 아군 ({range}칸 — 없으면 나) 에게 생명의 빛살", "닿은 자리 둘레 {splash}칸 아군은 절반"]},
          desc="생명의 빛살로 겨눈 아군 (없으면 나) 을 회복 · 빛 꽃이 핌", use="회복 — 대상 {heal} · 둘레 아군 {ally}"),
+    # 2026-12-03 새 룬 19 (사용자 "일반 3개 추가, 희귀 5개 추가, 고귀 7개 추가 영우 3개 추가 초월 1개 더 추가하자" → 컨셉 문서 「새 룬 19」 확인 "이대로 진행해") —
+    # 1묶음 번개 다섯 (전기 원소 · 그림 묶음 storm = el_volt 남보랏빛 번개, RuneVolt). 스파크 체인 = 마력 · 원거리 시전 0.5초: 손끝에 번개가 모였다가 (charge 틱 — 시전) 겨눈 적에
+    # 꽂히고 둘레의 안 맞은 적에게 chains 번 튐 (적마다 한 번 — 같은 적을 두 번 치지 않음, 0.12초마다). 동작 rn_chain_lightning 을 motionAt 틱 뒤 (쏘는 칸 = 꽂히는 틱)
+    dict(key="sparkchain", name="스파크 체인", grade="common", cd=7, r="far", stat_fam="int", look="storm:common", elem="thunder", u=[], cast=0.5,
+         set={"fn": "sparkChain", "mult": 1, "range": 18, "cone": 12, "chains": 4, "chainRange": 5, "gap": 2.4, "charge": 10, "motionAt": 9,
+              "flow": ["손끝에 번개를 모아 겨눈 적 ({range}칸) 에 꽂음", "둘레 {chainRange}칸 안 맞은 적에게 {chains}번 튐 (0.12초마다)"]},
+         spread={"t": 10, "w": 10}, desc="손끝에 모은 번개가 겨눈 적에 꽂힌 뒤 둘레 적에게 튐", use="원거리 · 연쇄 4번"),
     # ---------------------------------------------------------------- 희귀 (초당 58%)
     dict(key="solarwave", name="솔라 웨이브", grade="rare", cd=13, pair=["swordmaster_echo"], r="mid", src="blade.rare", u=[], look="holy:rare",
          desc="크게 감아 가로로 베어 태양빛 검기를 날림", use="직선 관통 검기"),
@@ -125,6 +132,12 @@ SET = [
          set={"fn": "warDrum", "haste": 0.35, "speedAmp": 0, "buffTicks": 100, "radius": 8, "beats": 3, "beatGap": 6,
               "flow": ["전쟁 북을 {beats}번 울림 — 나와 둘레 {radius}칸 아군 {t:buffTicks}"]},
          desc="전쟁 북을 세 번 울려 나와 둘레 아군을 북돋움", use="공격 속도 +35% · 이동 속도 +20% (5초)"),
+    # 2026-12-03 새 룬 19 번개: 라이트닝 스트라이크 = 마력 · 원거리 시전 0.6초 — 조준한 곳 하늘에 작은 먹구름 → 벼락 세 줄기 (gap 틱마다 · 둘레 radius 칸 — 셋째가 가장 큼 · 기절).
+    # 컨셉의 0.4초 간격은 같은 적 10틱 (몹 무적 시간) 에 걸려 0.5초. 동작 rn_divine_smite (12틱에 내리침 = 첫 벼락)
+    dict(key="lightningstrike", name="라이트닝 스트라이크", grade="rare", cd=14, r="far", stat_fam="int", look="storm:rare", elem="thunder", u=["stun05"], cast=0.6,
+         set={"fn": "lightningStrike", "mult": 1.0, "hits": 2, "crush": 1.6, "radius": 3, "range": 20, "first": 12, "gap": 10, "stun": 10, "multName": "벼락 ", "crushName": "셋째 벼락",
+              "flow": ["조준한 곳 ({range}칸) 하늘에 먹구름", "{t:gap}마다 벼락 세 줄기 — 둘레 {radius}칸", "셋째 벼락에 {t:stun} 기절"]},
+         spread={"t": 32, "w": 12}, desc="조준한 곳에 먹구름이 끼고 벼락 세 줄기가 떨어짐 · 기절", use="원거리 장판 3타 · 기절 0.5초"),
     # ---------------------------------------------------------------- 고귀 (초당 67%)
     dict(key="fissureslam", name="피셔 슬램", grade="noble", cd=16, r="mid", src="str.noble", u=["lift"], a="narrow",
          set={"vuln": 0, "vulnTicks": 0}, desc="위에서 아래로 내려찍어 앞 땅을 가름 · 띄움", use="직선 관통 · 띄움"),
@@ -148,6 +161,21 @@ SET = [
          zone=True, set={"fn": "sacredCircle", "radius": 4.5, "pulses": 6, "gap": 20, "share": 0.5, "cleanse": 1, "zoneTicks": 100,
                          "flow": ["발밑 반지름 {radius}칸 성스러운 원 {t:zoneTicks}", "안의 나 · 아군 회복 (아군은 절반)", "처음에 나쁜 효과 {cleanse}개 제거"]},
          desc="발밑에 성스러운 원 — 안의 아군 회복 · 나쁜 기운을 걷음", use="장판 5초 — 나 {heal} · 아군 {ally} · 나쁜 효과 하나 제거"),
+    # 2026-12-03 새 룬 19 번개: 스태틱 케이지 = 마력 · 원거리 시전 0.7초 — 조준한 곳에 번개 기둥 여섯이 둥글게 솟아 우리 → 기둥 사이 번개가 gap 틱마다 안의 적을 hits 번 →
+    # 우리가 오그라들며 터짐 (기절). 동작 rn_static_prison (창을 꽂고 10틱에 움켜쥠 = 첫 번개)
+    dict(key="staticcage", name="스태틱 케이지", grade="noble", cd=21, r="far", stat_fam="int", look="storm:noble", elem="thunder", u=["stun1"], cast=0.7,
+         set={"fn": "staticCage", "mult": 1.0, "hits": 4, "crush": 3.0, "radius": 3, "range": 18, "pillars": 6, "first": 10, "gap": 10, "stun": 20, "multName": "감전 ",
+              "crushName": "우리 붕괴",
+              "flow": ["조준한 곳 ({range}칸) 에 번개 기둥 {pillars}개 우리 (반지름 {radius}칸)", "{t:gap}마다 기둥 사이 번개가 안의 적을 {hits}번",
+                       "우리가 오그라들며 터짐 — {t:stun} 기절"]},
+         spread={"t": 50, "w": 10, "zone": True}, desc="번개 기둥 우리가 안의 적을 감전시키고 오그라들며 터짐", use="원거리 장판 5타 · 기절 1초"),
+    # 썬더 클리브 = 힘 · 근거리 — 번개를 감은 무기를 치켜들어 앞 range 칸을 내려찍고 (동작 rn_execute 8틱), 찍은 자리에서 번개 forks 갈래가 땅을 타고 앞 forkLen 칸까지 뻗어
+    # crawl 틱 뒤 갈래 끝 · 길에서 터짐 (적마다 한 번)
+    dict(key="thundercleave", name="썬더 클리브", grade="noble", cd=19, r="melee", stat_fam="str", look="storm:noble", elem="thunder", u=[],
+         set={"fn": "thunderCleave", "mult": 2.0, "crush": 1.0, "range": 3.5, "cone": 110, "slam": 8, "forks": 3, "forkLen": 7, "fan": 26, "crawl": 10, "multName": "내려찍기 ",
+              "crushName": "번개 갈래",
+              "flow": ["번개를 감은 무기로 앞 {range}칸을 내려찍음", "찍은 자리에서 번개 {forks}갈래가 땅을 타고 앞 {forkLen}칸까지 뻗어 터짐"]},
+         spread={"t": 18, "w": 8}, desc="번개를 감은 무기로 내려찍고 세 갈래 번개가 땅을 타고 뻗어 터짐", use="근접 내려찍기 · 앞 7칸 세 갈래"),
     # ---------------------------------------------------------------- 영웅 (초당 77%)
     dict(key="titanhammer", name="타이탄 해머", grade="hero", cd=37, pair=["warrior_spirit"], r="melee", src="str.hero", u=["leap", "stun1"],
          set={"range": 12}, desc="겨눈 곳으로 높이 뛰어 거대한 망치와 함께 내려찍음 · 기절", use="도약 · 기절 1초"),
@@ -178,6 +206,15 @@ SET = [
               "flow": ["발키리의 노래 — 나와 둘레 {radius}칸 아군 {t:buffTicks}", "받는 피해 감소는 다른 감소와 겹치지 않음",
                        "가하는 피해는 다른 버프와 곱 (세기에 반영)"]},
          desc="발키리의 노래가 나와 둘레 아군에게 전장의 가호를 내림", use="가하는 피해 +13% · 받는 피해 −15% (10초)"),
+    # 2026-12-03 새 룬 19 번개: 스톰 클라우드 = 마력 · 원거리 시전 0.8초 · 장판 — 조준한 곳 하늘에 큰 먹구름 (반지름 radius 칸) 이 머물며 gap 틱마다 구름 아래 적에게 벼락
+    # (가까운 적부터 돌아가며 · 둘레 strike 칸 · hits 번) → 끝에 구름 가운데로 큰 벼락 (둘레 finalRadius 칸). 짝 아크메이지 셀레스티얼 오빗 30초 (둘 다 가까운 적에게 차례로).
+    # 동작 rn_thundercloud (12틱에 겨눔 = 첫 벼락)
+    dict(key="stormcloud", name="스톰 클라우드", grade="hero", cd=30, pair=["arcmage_orbit"], r="far", stat_fam="int", look="storm:hero", elem="thunder", u=[], cast=0.8,
+         set={"fn": "stormCloud", "mult": 1.0, "hits": 9, "crush": 4.0, "radius": 7, "strike": 2, "range": 22, "first": 12, "gap": 10, "finalRadius": 5, "multName": "벼락 ",
+              "crushName": "큰 벼락",
+              "flow": ["조준한 곳 ({range}칸) 하늘에 먹구름 (반지름 {radius}칸)", "{t:gap}마다 구름 아래 적에게 벼락 {hits}번 (둘레 {strike}칸)", "가까운 적부터 돌아가며 내리침",
+                       "끝에 구름 가운데로 큰 벼락 — 둘레 {finalRadius}칸"]},
+         spread={"t": 102, "w": 12, "zone": True}, desc="조준한 곳 하늘에 먹구름이 머물며 벼락을 내리고 끝에 큰 벼락", use="원거리 장판 5초 · 벼락 9번 + 큰 벼락"),
     # ---------------------------------------------------------------- 초월 (초당 89%)
     # 2026-11-17 도감 메모 (천붕 → 스카이폴 "유틸 삭제 및 쿨타임 증가, 이에 따른 데미지 소량 증가"): 띄움을 뺌 (유틸 −5% 가 피해로 · 쿨 50초 = 예산 × 50/36)
     dict(key="skyfall", name="스카이폴", grade="transcend", cd=50, pair=["swordmaster_ult"], r="far", src="str.transcend", u=[], cast=1.0,
@@ -495,7 +532,7 @@ def build():
         "RUNE_FAMILY_ORDER": order,
         "RUNE_HIDDEN": hidden,
         "RUNE": {"ticketLore": ["§r§7보스·퀘스트·룬술사에게서 얻음", "§r§7들고 누르면 룬 하나를 뽑습니다", "§r§7일반 50% · 희귀 28% · 고귀 14%",
-                                "§r§7영웅 6.5% · 초월 1.5%", "§r§7등급마다 룬 8개 중 하나 (같은 확률)"]},
+                                "§r§7영웅 6.5% · 초월 1.5%", "§r§7등급 안의 룬 중 하나 (같은 확률)"]},
         "RUNE_SET": {
             "range": RANGE,
             "rangeName": {"melee": "근거리", "mid": "중거리", "far": "원거리"},

@@ -97,6 +97,18 @@
    "sum": true,
    "set": true
   },
+  "sparkchain": {
+   "stat": "int",
+   "name": "스파크 체인",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
   "solarwave": {
    "stat": "str",
    "name": "솔라 웨이브",
@@ -184,6 +196,18 @@
   "wardrum": {
    "stat": "vit",
    "name": "워 드럼",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
+  "lightningstrike": {
+   "stat": "int",
+   "name": "라이트닝 스트라이크",
    "coef": {
     "str": 1,
     "dex": 1,
@@ -289,6 +313,30 @@
    "sum": true,
    "set": true
   },
+  "staticcage": {
+   "stat": "int",
+   "name": "스태틱 케이지",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
+  "thundercleave": {
+   "stat": "str",
+   "name": "썬더 클리브",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
   "titanhammer": {
    "stat": "str",
    "name": "타이탄 해머",
@@ -376,6 +424,18 @@
   "valkyriesong": {
    "stat": "vit",
    "name": "발키리 송",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
+  "stormcloud": {
+   "stat": "int",
+   "name": "스톰 클라우드",
    "coef": {
     "str": 1,
     "dex": 1,
@@ -628,6 +688,29 @@
     "heal": 0.0572
    }
   },
+  "sparkchain": {
+   "common": {
+    "fn": "sparkChain",
+    "mult": 1,
+    "range": 18,
+    "cone": 12,
+    "chains": 4,
+    "chainRange": 5,
+    "gap": 2.4,
+    "charge": 10,
+    "motionAt": 9,
+    "flow": [
+     "손끝에 번개를 모아 겨눈 적 ({range}칸) 에 꽂음",
+     "둘레 {chainRange}칸 안 맞은 적에게 {chains}번 튐 (0.12초마다)"
+    ],
+    "name": "스파크 체인",
+    "desc": "손끝에 모은 번개가 겨눈 적에 꽂힌 뒤 둘레 적에게 튐",
+    "use": "원거리 · 연쇄 4번",
+    "cd": 7,
+    "look": "storm:common",
+    "scale": 3.5
+   }
+  },
   "solarwave": {
    "rare": {
     "fn": "swordWave",
@@ -777,6 +860,32 @@
     "use": "공격 속도 +35% · 이동 속도 +20% (5초)",
     "cd": 12,
     "look": "str:rare"
+   }
+  },
+  "lightningstrike": {
+   "rare": {
+    "fn": "lightningStrike",
+    "mult": 1.0,
+    "hits": 2,
+    "crush": 1.6,
+    "radius": 3,
+    "range": 20,
+    "first": 12,
+    "gap": 10,
+    "stun": 10,
+    "multName": "벼락 ",
+    "crushName": "셋째 벼락",
+    "flow": [
+     "조준한 곳 ({range}칸) 하늘에 먹구름",
+     "{t:gap}마다 벼락 세 줄기 — 둘레 {radius}칸",
+     "셋째 벼락에 {t:stun} 기절"
+    ],
+    "name": "라이트닝 스트라이크",
+    "desc": "조준한 곳에 먹구름이 끼고 벼락 세 줄기가 떨어짐 · 기절",
+    "use": "원거리 장판 3타 · 기절 0.5초",
+    "cd": 14,
+    "look": "storm:rare",
+    "scale": 2.2685
    }
   },
   "fissureslam": {
@@ -929,6 +1038,59 @@
     "heal": 0.2081
    }
   },
+  "staticcage": {
+   "noble": {
+    "fn": "staticCage",
+    "mult": 1.0,
+    "hits": 4,
+    "crush": 3.0,
+    "radius": 3,
+    "range": 18,
+    "pillars": 6,
+    "first": 10,
+    "gap": 10,
+    "stun": 20,
+    "multName": "감전 ",
+    "crushName": "우리 붕괴",
+    "flow": [
+     "조준한 곳 ({range}칸) 에 번개 기둥 {pillars}개 우리 (반지름 {radius}칸)",
+     "{t:gap}마다 기둥 사이 번개가 안의 적을 {hits}번",
+     "우리가 오그라들며 터짐 — {t:stun} 기절"
+    ],
+    "name": "스태틱 케이지",
+    "desc": "번개 기둥 우리가 안의 적을 감전시키고 오그라들며 터짐",
+    "use": "원거리 장판 5타 · 기절 1초",
+    "cd": 21,
+    "look": "storm:noble",
+    "scale": 2.0
+   }
+  },
+  "thundercleave": {
+   "noble": {
+    "fn": "thunderCleave",
+    "mult": 2.0,
+    "crush": 1.0,
+    "range": 3.5,
+    "cone": 110,
+    "slam": 8,
+    "forks": 3,
+    "forkLen": 7,
+    "fan": 26,
+    "crawl": 10,
+    "multName": "내려찍기 ",
+    "crushName": "번개 갈래",
+    "flow": [
+     "번개를 감은 무기로 앞 {range}칸을 내려찍음",
+     "찍은 자리에서 번개 {forks}갈래가 땅을 타고 앞 {forkLen}칸까지 뻗어 터짐"
+    ],
+    "name": "썬더 클리브",
+    "desc": "번개를 감은 무기로 내려찍고 세 갈래 번개가 땅을 타고 뻗어 터짐",
+    "use": "근접 내려찍기 · 앞 7칸 세 갈래",
+    "cd": 19,
+    "look": "storm:noble",
+    "scale": 4.2222
+   }
+  },
   "titanhammer": {
    "hero": {
     "fn": "titanSmash",
@@ -1078,6 +1240,34 @@
     "use": "가하는 피해 +13% · 받는 피해 −15% (10초)",
     "cd": 37,
     "look": "gladiator:hero"
+   }
+  },
+  "stormcloud": {
+   "hero": {
+    "fn": "stormCloud",
+    "mult": 1.0,
+    "hits": 9,
+    "crush": 4.0,
+    "radius": 7,
+    "strike": 2,
+    "range": 22,
+    "first": 12,
+    "gap": 10,
+    "finalRadius": 5,
+    "multName": "벼락 ",
+    "crushName": "큰 벼락",
+    "flow": [
+     "조준한 곳 ({range}칸) 하늘에 먹구름 (반지름 {radius}칸)",
+     "{t:gap}마다 구름 아래 적에게 벼락 {hits}번 (둘레 {strike}칸)",
+     "가까운 적부터 돌아가며 내리침",
+     "끝에 구름 가운데로 큰 벼락 — 둘레 {finalRadius}칸"
+    ],
+    "name": "스톰 클라우드",
+    "desc": "조준한 곳 하늘에 먹구름이 머물며 벼락을 내리고 끝에 큰 벼락",
+    "use": "원거리 장판 5초 · 벼락 9번 + 큰 벼락",
+    "cd": 30,
+    "look": "storm:hero",
+    "scale": 1.7751
    }
   },
   "skyfall": {
@@ -1261,6 +1451,7 @@
   "rampart",
   "crosscut",
   "lifebolt",
+  "sparkchain",
   "solarwave",
   "chainarrow",
   "shadowstrike",
@@ -1269,6 +1460,7 @@
   "grove",
   "brutalcleave",
   "wardrum",
+  "lightningstrike",
   "fissureslam",
   "bladehail",
   "thundervolley",
@@ -1277,6 +1469,8 @@
   "fortress",
   "phantomthrust",
   "sacredcircle",
+  "staticcage",
+  "thundercleave",
   "titanhammer",
   "runejavelin",
   "shadowblitz",
@@ -1285,6 +1479,7 @@
   "bastion",
   "mortalstrike",
   "valkyriesong",
+  "stormcloud",
   "skyfall",
   "berserker",
   "lunaexec",
@@ -1325,7 +1520,7 @@
    "§r§7들고 누르면 룬 하나를 뽑습니다",
    "§r§7일반 50% · 희귀 28% · 고귀 14%",
    "§r§7영웅 6.5% · 초월 1.5%",
-   "§r§7등급마다 룬 8개 중 하나 (같은 확률)"
+   "§r§7등급 안의 룬 중 하나 (같은 확률)"
   ]
  },
  "RUNE_SET": {
@@ -1451,6 +1646,15 @@
      "boost": 0.0
     }
    },
+   "sparkchain.common": {
+    "t": 10,
+    "w": 10,
+    "u": [],
+    "elem": "thunder",
+    "r": "far",
+    "cast": 0.5,
+    "castAdd": 0
+   },
    "solarwave.rare": {
     "t": 2,
     "u": [],
@@ -1518,6 +1722,17 @@
      "boost": 0.994
     }
    },
+   "lightningstrike.rare": {
+    "t": 32,
+    "w": 12,
+    "u": [
+     "stun05"
+    ],
+    "elem": "thunder",
+    "r": "far",
+    "cast": 0.6,
+    "castAdd": 0
+   },
    "fissureslam.noble": {
     "a": "narrow",
     "t": 1,
@@ -1583,6 +1798,25 @@
      "guard": 1.0,
      "boost": 0.0
     }
+   },
+   "staticcage.noble": {
+    "t": 50,
+    "w": 10,
+    "zone": true,
+    "u": [
+     "stun1"
+    ],
+    "elem": "thunder",
+    "r": "far",
+    "cast": 0.7,
+    "castAdd": 4
+   },
+   "thundercleave.noble": {
+    "t": 18,
+    "w": 8,
+    "u": [],
+    "elem": "thunder",
+    "r": "melee"
    },
    "titanhammer.hero": {
     "t": 12,
@@ -1655,6 +1889,16 @@
      "boost": 0.511,
      "stack": 0.185
     }
+   },
+   "stormcloud.hero": {
+    "t": 102,
+    "w": 12,
+    "zone": true,
+    "u": [],
+    "elem": "thunder",
+    "r": "far",
+    "cast": 0.8,
+    "castAdd": 4
    },
    "skyfall.transcend": {
     "t": 24,
@@ -1861,6 +2105,9 @@
    ],
    "valkyriesong": [
     "warlock_ash"
+   ],
+   "stormcloud": [
+    "arcmage_orbit"
    ],
    "skyfall": [
     "swordmaster_ult"

@@ -16592,11 +16592,567 @@
   },
   {
    "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_slash_00.png",
+   "height": 48,
+   "ascent": 22,
+   "chars": [
+    "󲀥󲀦󲀧󲀨󲀩",
+    "󲀪󲀫󲀬󲀭󲀮"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_slash_01.png",
+   "height": 48,
+   "ascent": 22,
+   "chars": [
+    "󲀯󲀰󲀱󲀲󲀳",
+    "󲀴󲀵󲀶󲀷󲀸"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_slash_10.png",
+   "height": 48,
+   "ascent": 22,
+   "chars": [
+    "󲀹󲀺󲀻󲀼󲀽",
+    "󲀾󲀿󲁀󲁁󲁂"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_slash_11.png",
+   "height": 48,
+   "ascent": 22,
+   "chars": [
+    "󲁃󲁄󲁅󲁆󲁇",
+    "󲁈󲁉󲁊󲁋󲁌"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_slashm_00.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲁍󲁎󲁏󲁐󲁑",
+    "󲁒󲁓󲁔󲁕󲁖"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_slashm_01.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲁗󲁘󲁙󲁚󲁛",
+    "󲁜󲁝󲁞󲁟󲁠"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_slashm_10.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲁡󲁢󲁣󲁤󲁥",
+    "󲁦󲁧󲁨󲁩󲁪"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_slashm_11.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲁫󲁬󲁭󲁮󲁯",
+    "󲁰󲁱󲁲󲁳󲁴"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_xslash_00.png",
+   "height": 44,
+   "ascent": 20,
+   "chars": [
+    "󲁵󲁶󲁷󲁸󲁹󲁺󲁻󲁼"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_xslash_01.png",
+   "height": 44,
+   "ascent": 20,
+   "chars": [
+    "󲁽󲁾󲁿󲂀󲂁󲂂󲂃󲂄"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_xslash_10.png",
+   "height": 44,
+   "ascent": 20,
+   "chars": [
+    "󲂅󲂆󲂇󲂈󲂉󲂊󲂋󲂌"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_xslash_11.png",
+   "height": 44,
+   "ascent": 20,
+   "chars": [
+    "󲂍󲂎󲂏󲂐󲂑󲂒󲂓󲂔"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_boom_00.png",
+   "height": 52,
+   "ascent": 24,
+   "chars": [
+    "󲂕󲂖󲂗󲂘󲂙󲂚󲂛",
+    "󲂜󲂝󲂞󲂟󲂠󲂡󲂢"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_boom_01.png",
+   "height": 54,
+   "ascent": 25,
+   "chars": [
+    "󲂣󲂤󲂥󲂦󲂧󲂨󲂩",
+    "󲂪󲂫󲂬󲂭󲂮󲂯󲂰"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_boom_10.png",
+   "height": 52,
+   "ascent": 24,
+   "chars": [
+    "󲂱󲂲󲂳󲂴󲂵󲂶󲂷",
+    "󲂸󲂹󲂺󲂻󲂼󲂽󲂾"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_boom_11.png",
+   "height": 52,
+   "ascent": 24,
+   "chars": [
+    "󲂿󲃀󲃁󲃂󲃃󲃄󲃅",
+    "󲃆󲃇󲃈󲃉󲃊󲃋󲃌"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_shock_00.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲃍󲃎󲃏󲃐󲃑󲃒󲃓󲃔"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_shock_01.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲃕󲃖󲃗󲃘󲃙󲃚󲃛󲃜"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_shock_10.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲃝󲃞󲃟󲃠󲃡󲃢󲃣󲃤"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_shock_11.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲃥󲃦󲃧󲃨󲃩󲃪󲃫󲃬"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_ring_00.png",
+   "height": 62,
+   "ascent": 29,
+   "chars": [
+    "󲃭󲃮󲃯󲃰"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_ring_01.png",
+   "height": 62,
+   "ascent": 29,
+   "chars": [
+    "󲃱󲃲󲃳󲃴"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_ring_10.png",
+   "height": 62,
+   "ascent": 29,
+   "chars": [
+    "󲃵󲃶󲃷󲃸"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_ring_11.png",
+   "height": 62,
+   "ascent": 29,
+   "chars": [
+    "󲃹󲃺󲃻󲃼"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_boom_s.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲃽󲃾󲃿󲄀󲄁󲄂",
+    "󲄃󲄄󲄅󲄆󲄇󲄈"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_shock_s.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲄉󲄊󲄋󲄌󲄍",
+    "󲄎󲄏󲄐󲄑󲄒"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_crack_s.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲄓󲄔󲄕󲄖󲄗"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_flash.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲄘󲄙󲄚󲄛󲄜󲄝󲄞󲄟"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_charge.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲄠󲄡󲄢󲄣󲄤",
+    "󲄥󲄦󲄧󲄨󲄩"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_ember.png",
+   "height": 56,
+   "ascent": 26,
+   "chars": [
+    "󲄪󲄫󲄬󲄭"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_shard.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲄮󲄯󲄰󲄱󲄲󲄳󲄴󲄵"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_pillar.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲄶󲄷󲄸󲄹󲄺",
+    "󲄻󲄼󲄽󲄾󲄿"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_dust.png",
+   "height": 32,
+   "ascent": 14,
+   "chars": [
+    "󲅀󲅁󲅂󲅃󲅄󲅅󲅆󲅇"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_spin_00.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󲅈󲅉󲅊󲅋󲅌󲅍󲅎󲅏"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_spin_01.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󲅐󲅑󲅒󲅓󲅔󲅕󲅖󲅗"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_spin_10.png",
+   "height": 56,
+   "ascent": 26,
+   "chars": [
+    "󲅘󲅙󲅚󲅛󲅜󲅝󲅞󲅟"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_spin_11.png",
+   "height": 56,
+   "ascent": 26,
+   "chars": [
+    "󲅠󲅡󲅢󲅣󲅤󲅥󲅦󲅧"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_spinm_00.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󲅨󲅩󲅪󲅫󲅬󲅭󲅮󲅯"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_spinm_01.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󲅰󲅱󲅲󲅳󲅴󲅵󲅶󲅷"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_spinm_10.png",
+   "height": 56,
+   "ascent": 26,
+   "chars": [
+    "󲅸󲅹󲅺󲅻󲅼󲅽󲅾󲅿"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_spinm_11.png",
+   "height": 56,
+   "ascent": 26,
+   "chars": [
+    "󲆀󲆁󲆂󲆃󲆄󲆅󲆆󲆇"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_cut.png",
+   "height": 18,
+   "ascent": 7,
+   "chars": [
+    "󲆈󲆉󲆊󲆋󲆌󲆍󲆎󲆏"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_speed.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲆐󲆑󲆒󲆓"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_aegis.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲆔󲆕󲆖󲆗󲆘󲆙"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_aura.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲆚󲆛󲆜󲆝󲆞󲆟󲆠󲆡"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_dash.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲆢󲆣󲆤󲆥󲆦󲆧"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_smoke.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲆨󲆩󲆪󲆫󲆬󲆭󲆮󲆯"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_thunder.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲆰󲆱󲆲󲆳󲆴󲆵"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_volt.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲆶󲆷󲆸󲆹󲆺󲆻󲆼󲆽"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_spear.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲆾󲆿󲇀󲇁"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_arc.png",
+   "height": 56,
+   "ascent": 26,
+   "chars": [
+    "󲇂󲇃󲇄󲇅󲇆󲇇󲇈󲇉"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_cloud.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲇊󲇋󲇌󲇍󲇎󲇏󲇐󲇑"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_stone.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲇒󲇓󲇔󲇕󲇖󲇗󲇘󲇙"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_judge.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲇚󲇛󲇜󲇝"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_wheel.png",
+   "height": 56,
+   "ascent": 26,
+   "chars": [
+    "󲇞󲇟󲇠󲇡󲇢󲇣"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_maulswing.png",
+   "height": 54,
+   "ascent": 25,
+   "chars": [
+    "󲇤󲇥󲇦󲇧󲇨󲇩"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_grip.png",
+   "height": 57,
+   "ascent": 26,
+   "chars": [
+    "󲇪󲇫󲇬󲇭󲇮󲇯󲇰󲇱"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_rpillar.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲇲󲇳󲇴󲇵󲇶󲇷󲇸󲇹"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_chain.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲇺󲇻󲇼󲇽"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/el_volt_cutl.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲇾󲇿󲈀󲈁󲈂󲈃󲈄󲈅"
+   ]
+  },
+  {
+   "type": "bitmap",
    "file": "rpg:font/vfx/el_icon_elem.png",
    "height": 64,
    "ascent": 30,
    "chars": [
-    "󲀥󲀦󲀧󲀨󲀩"
+    "󲈆󲈇󲈈󲈉󲈊"
    ]
   },
   {
@@ -16605,7 +17161,7 @@
    "height": 64,
    "ascent": 30,
    "chars": [
-    "󲀪󲀫󲀬󲀭󲀮󲀯󲀰󲀱"
+    "󲈋󲈌󲈍󲈎󲈏󲈐󲈑󲈒"
    ]
   },
   {
@@ -16614,35 +17170,38 @@
    "height": 64,
    "ascent": 30,
    "chars": [
-    "󲀲󲀳󲀴󲀵󲀶󲀷󲀸󲀹",
-    "󲀺󲀻󲀼󲀽󲀾󲀿󲁀󲁁",
-    "󲁂󲁃󲁄󲁅󲁆󲁇󲁈󲁉",
-    "󲁊󲁋󲁌󲁍󲁎󲁏󲁐󲁑",
-    "󲁒󲁓󲁔󲁕󲁖󲁗󲁘󲁙",
-    "󲁚󲁛󲁜󲁝󲁞󲁟󲁠󲁡",
-    "󲁢󲁣󲁤󲁥󲁦󲁧󲁨󲁩",
-    "󲁪󲁫󲁬󲁭󲁮󲁯󲁰󲁱",
-    "󲁲󲁳󲁴󲁵󲁶󲁷󲁸󲁹",
-    "󲁺󲁻󲁼󲁽󲁾󲁿󲂀󲂁",
-    "󲂂󲂃󲂄󲂅󲂆󲂇󲂈󲂉",
-    "󲂊󲂋󲂌󲂍󲂎󲂏󲂐󲂑",
-    "󲂒󲂓󲂔󲂕󲂖󲂗󲂘󲂙",
-    "󲂚󲂛󲂜󲂝󲂞󲂟󲂠󲂡",
-    "󲂢󲂣󲂤󲂥󲂦󲂧󲂨󲂩",
-    "󲂪󲂫󲂬󲂭󲂮󲂯󲂰󲂱",
-    "󲂲󲂳󲂴󲂵󲂶󲂷󲂸󲂹",
-    "󲂺󲂻󲂼󲂽󲂾󲂿󲃀󲃁",
-    "󲃂󲃃󲃄󲃅󲃆󲃇󲃈󲃉",
-    "󲃊󲃋󲃌󲃍󲃎󲃏󲃐󲃑",
-    "󲃒󲃓󲃔󲃕󲃖󲃗󲃘󲃙",
-    "󲃚󲃛󲃜󲃝󲃞󲃟󲃠󲃡",
-    "󲃢󲃣󲃤󲃥󲃦󲃧󲃨󲃩",
-    "󲃪󲃫󲃬󲃭󲃮󲃯󲃰󲃱",
-    "󲃲󲃳󲃴󲃵󲃶󲃷󲃸󲃹",
-    "󲃺󲃻󲃼󲃽󲃾󲃿󲄀󲄁",
-    "󲄂󲄃󲄄󲄅󲄆󲄇󲄈󲄉",
-    "󲄊󲄋󲄌󲄍󲄎󲄏󲄐󲄑",
-    "󲄒󲄓󲄔󲄕󲄖󲄗\u0000\u0000"
+    "󲈓󲈔󲈕󲈖󲈗󲈘󲈙󲈚",
+    "󲈛󲈜󲈝󲈞󲈟󲈠󲈡󲈢",
+    "󲈣󲈤󲈥󲈦󲈧󲈨󲈩󲈪",
+    "󲈫󲈬󲈭󲈮󲈯󲈰󲈱󲈲",
+    "󲈳󲈴󲈵󲈶󲈷󲈸󲈹󲈺",
+    "󲈻󲈼󲈽󲈾󲈿󲉀󲉁󲉂",
+    "󲉃󲉄󲉅󲉆󲉇󲉈󲉉󲉊",
+    "󲉋󲉌󲉍󲉎󲉏󲉐󲉑󲉒",
+    "󲉓󲉔󲉕󲉖󲉗󲉘󲉙󲉚",
+    "󲉛󲉜󲉝󲉞󲉟󲉠󲉡󲉢",
+    "󲉣󲉤󲉥󲉦󲉧󲉨󲉩󲉪",
+    "󲉫󲉬󲉭󲉮󲉯󲉰󲉱󲉲",
+    "󲉳󲉴󲉵󲉶󲉷󲉸󲉹󲉺",
+    "󲉻󲉼󲉽󲉾󲉿󲊀󲊁󲊂",
+    "󲊃󲊄󲊅󲊆󲊇󲊈󲊉󲊊",
+    "󲊋󲊌󲊍󲊎󲊏󲊐󲊑󲊒",
+    "󲊓󲊔󲊕󲊖󲊗󲊘󲊙󲊚",
+    "󲊛󲊜󲊝󲊞󲊟󲊠󲊡󲊢",
+    "󲊣󲊤󲊥󲊦󲊧󲊨󲊩󲊪",
+    "󲊫󲊬󲊭󲊮󲊯󲊰󲊱󲊲",
+    "󲊳󲊴󲊵󲊶󲊷󲊸󲊹󲊺",
+    "󲊻󲊼󲊽󲊾󲊿󲋀󲋁󲋂",
+    "󲋃󲋄󲋅󲋆󲋇󲋈󲋉󲋊",
+    "󲋋󲋌󲋍󲋎󲋏󲋐󲋑󲋒",
+    "󲋓󲋔󲋕󲋖󲋗󲋘󲋙󲋚",
+    "󲋛󲋜󲋝󲋞󲋟󲋠󲋡󲋢",
+    "󲋣󲋤󲋥󲋦󲋧󲋨󲋩󲋪",
+    "󲋫󲋬󲋭󲋮󲋯󲋰󲋱󲋲",
+    "󲋳󲋴󲋵󲋶󲋷󲋸󲋹󲋺",
+    "󲋻󲋼󲋽󲋾󲋿󲌀󲌁󲌂",
+    "󲌃󲌄󲌅󲌆󲌇󲌈󲌉󲌊",
+    "󲌋󲌌󲌍󲌎󲌏󲌐󲌑\u0000"
    ]
   }
  ]
