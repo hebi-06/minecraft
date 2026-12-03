@@ -1036,6 +1036,12 @@ final class VanillaProbe {
                     }
                     continue;
                 }
+                if (k.startsWith("party:")) {
+                    // 2026-12-03 파티 창 (party:hud — 사진: shots/vanilla_party_*): 화면 왼쪽 가장자리 가운데 (셰이더 core/text.vsh)
+                    FILM_RUNES.add(k);
+                    FILM_FRAMES.add(1);
+                    continue;
+                }
                 if (k.startsWith("elem:")) {
                     // 2026-11-25 원소 표시 · 반응 (elem:react — 3인칭: films/vanilla_elem_react)
                     FILM_RUNES.add(k);
@@ -1253,6 +1259,10 @@ final class VanillaProbe {
         }
         if (FILM_RUNES.get(i).startsWith("elem:")) {
             elemFilm(p, step, FILM_RUNES.get(i).substring(5), FILM_FRAMES.get(Math.min(i, FILM_FRAMES.size() - 1)), y);
+            return;
+        }
+        if (FILM_RUNES.get(i).startsWith("party:")) {
+            partyShots(p, step, y);
             return;
         }
         // 2026-11-17 룬 1인칭 (runefp: — 끝에 :fp)
@@ -2035,6 +2045,41 @@ final class VanillaProbe {
                         + " moved " + String.format(java.util.Locale.ROOT, "%.1f", Math.hypot(p.getX() - 0.5, p.getZ() - 0.5))));
             });
             Tasks.later(frames + 24, () -> film(p, step + 1));
+        });
+    }
+
+    /**
+     * 2026-12-03 파티 창 사진 (party:hud — shots/vanilla_party_3 · _3msg · _2 · _1): 1인칭 · HUD 켬. 파티원 셋 (파티장 82% + 보호막 · 46% · 쓰러짐 —
+     * 머리는 프로브 자신 · 다른 UUID 둘 (기본 스킨)) 을 VanillaPartyHud.testFrames 로 → 셰이더가 왼쪽 가장자리 가운데로 옮겼는지. 알림 글자가 있어도
+     * (액션바 가운데 맞춤이 바뀌어도) 같은 자리인지 · 둘 · 하나일 때 세로 가운데
+     */
+    private static void partyShots(ServerPlayer p, int step, int y) {
+        MinecraftServer server = p.level().getServer();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        clearStrays(server);
+        run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 5");
+        run(server, "time set noon");
+        say(p, "cam off");
+        say(p, "cam first");
+        java.util.UUID a = p.getUUID();
+        java.util.UUID b = java.util.UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        java.util.UUID c = java.util.UUID.fromString("853c80ef-3c37-49fd-aa49-938b674adae6");
+        List<VanillaPartyHud.Frame> three = List.of(new VanillaPartyHud.Frame(a, "Probe", true, false, false, 54, 10, 82, 45),
+                new VanillaPartyHud.Frame(b, "Healer_Kim", false, false, false, 30, 0, 46, 44),
+                new VanillaPartyHud.Frame(c, "Tanker99", false, true, false, 0, 0, 0, 46));
+        VanillaPartyHud.testFrames = sp -> three;
+        Tasks.later(40, () -> say(p, "shot vanilla_party_3"));
+        Tasks.later(60, () -> mmorpg.fabric.Notify.notify(p, "§e파티 창 시험 §f— 알림 글자가 있어도 같은 자리", 80));
+        Tasks.later(75, () -> say(p, "shot vanilla_party_3msg"));
+        Tasks.later(95, () -> VanillaPartyHud.testFrames = sp -> three.subList(0, 2));
+        Tasks.later(115, () -> say(p, "shot vanilla_party_2"));
+        Tasks.later(135, () -> VanillaPartyHud.testFrames = sp -> three.subList(1, 2));
+        Tasks.later(155, () -> say(p, "shot vanilla_party_1"));
+        Tasks.later(175, () -> {
+            VanillaPartyHud.testFrames = null;
+            check("party shots", true);
+            film(p, step + 1);
         });
     }
 

@@ -335,6 +335,7 @@ public final class RpgRelicTests {
     public void passiveHorn(GameTestHelper h) {
         ServerPlayer sp = player(h, 50);
         ServerPlayer ally = player(h, 10);
+        mmorpg.fabric.party.Parties.testJoin(sp, ally); // 2026-12-03 나팔의 가호는 파티원에게만
         Husk z = dummy(h, 1.5F, 3.5F);
         put(sp, "gjallarhorn", "common", 0, 1, 2);
         int t = RelicSystem.tier(sp, "gjallarhorn");

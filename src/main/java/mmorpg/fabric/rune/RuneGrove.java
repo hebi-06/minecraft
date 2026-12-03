@@ -166,6 +166,14 @@ public final class RuneGrove {
         return g == null ? 0 : g.cut();
     }
 
+    /** 2026-12-03 파티 기여도: 걸린 가호를 건 사람과 세기 (dealt = 가하는 피해 +, 아니면 받는 피해 −) */
+    public static void givers(ServerPlayer sp, boolean dealt, java.util.function.BiConsumer<UUID, Double> out) {
+        Grace g = active(sp);
+        if (g == null || g.cast() == null || g.cast().caster == null) return;
+        double v = dealt ? g.up() : g.cut();
+        if (v > 0) out.accept(g.cast().caster, v);
+    }
+
     /** 가호를 받은 사람이 준 피해가 들어감: 맞은 적에게 금빛 잎 (공격자마다 6틱에 한 번) */
     private static void dealt(ServerPlayer attacker, LivingEntity victim, double dealt) {
         Grace g = active(attacker);

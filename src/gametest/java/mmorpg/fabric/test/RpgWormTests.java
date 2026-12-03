@@ -179,6 +179,7 @@ public final class RpgWormTests {
         ServerPlayer p2 = RpgGearTests.player(h);
         ServerPlayer p3 = RpgGearTests.player(h);
         put(p1, a, 0, 6);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             freeze(enc, 1000);
@@ -237,6 +238,7 @@ public final class RpgWormTests {
         ServerPlayer p2 = RpgGearTests.player(h);
         put(p1, a, 0, 5);
         put(p2, a, 13, 0);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             freeze(enc, 1000);
@@ -291,6 +293,7 @@ public final class RpgWormTests {
         ServerPlayer light = RpgGearTests.player(h);
         put(dark, a, 6, 0);
         put(light, a, 3, 0);
+        mmorpg.fabric.party.Parties.testParty(dark, light); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, dark);
         h.runAfterDelay(64, () -> {
             freeze(enc, 1000);
@@ -338,6 +341,7 @@ public final class RpgWormTests {
         ServerPlayer sneaker = RpgGearTests.player(h);
         put(walker, a, 8, 0);
         put(sneaker, a, -8, 0);
+        mmorpg.fabric.party.Parties.testParty(walker, sneaker); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, walker);
         h.runAfterDelay(64, () -> {
             freeze(enc, 1000);

@@ -38,6 +38,7 @@
       "mmorpg.fabric.test.RpgFieldTests",
       "mmorpg.fabric.test.RpgMountTests",
       "mmorpg.fabric.test.RpgDuelTests",
+      "mmorpg.fabric.test.RpgPartyTests",
       "mmorpg.fabric.test.RpgStatTreeTests",
       "mmorpg.fabric.test.RpgCommonSkillTests",
       "mmorpg.fabric.test.RpgSkillKeyTests",

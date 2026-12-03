@@ -187,6 +187,7 @@ public final class RpgNidhoggTests {
         tough(p2, 4);
         put(p1, a, 0, 9);
         put(p2, a, -8, -4);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         long[] t0 = {0};
@@ -249,6 +250,7 @@ public final class RpgNidhoggTests {
         tough(near, 4);
         put(far, a, 0, 11);
         put(near, a, -4, 0);
+        mmorpg.fabric.party.Parties.testParty(far, near); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, far);
         int windup = (int) enc.def.obj("snare").num("windup");
         int root = (int) enc.def.obj("snare").num("root");
@@ -295,6 +297,7 @@ public final class RpgNidhoggTests {
         put(p1, a, 8, 8);
         put(p2, a, 8, 10);
         put(lone, a, -10, -6);
+        mmorpg.fabric.party.Parties.testParty(lone, p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, lone);
         int time = (int) enc.def.obj("brand").num("time");
         float[] hp = {0};

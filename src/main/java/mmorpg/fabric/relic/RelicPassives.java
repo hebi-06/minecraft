@@ -81,7 +81,7 @@ public final class RelicPassives {
     }
 
     /** 나팔의 가호 (받은 사람): 끝나는 틱 · 가하는 피해 + · 받는 피해 − (비율) */
-    record HornBuff(long until, double dealt, double cut) {}
+    record HornBuff(long until, double dealt, double cut, UUID giver) {}
 
     /** 묶인 적: 끝나는 틱 · 다시 묶을 수 있는 틱 · 받는 피해 + (비율) */
     record Bind(long until, long again, double taken) {}
@@ -385,6 +385,14 @@ public final class RelicPassives {
         return h == null || Tasks.now() >= h.until() ? 0 : h.dealt();
     }
 
+    /** 2026-12-03 파티 기여도: 걸린 나팔의 가호를 분 사람과 세기 (dealt = 가하는 피해 +, 아니면 받는 피해 −) */
+    public static void hornGivers(ServerPlayer sp, boolean dealt, java.util.function.BiConsumer<UUID, Double> out) {
+        HornBuff h = sp == null ? null : HORN.get(sp.getUUID());
+        if (h == null || Tasks.now() >= h.until() || h.giver() == null) return;
+        double v = dealt ? h.dealt() : h.cut();
+        if (v > 0) out.accept(h.giver(), v);
+    }
+
     private static double hornCut(ServerPlayer sp) {
         HornBuff h = HORN.get(sp.getUUID());
         return h == null || Tasks.now() >= h.until() ? 0 : h.cut();
@@ -425,10 +433,10 @@ public final class RelicPassives {
         List<ServerPlayer> got = new ArrayList<>();
         for (ServerPlayer o : level.players()) {
             if (o.isSpectator() || o.distanceTo(sp) > radius) continue;
-            if (o != sp && Kit.duelPartner.test(sp, o)) continue;
+            if (o != sp && !mmorpg.fabric.rune.RuneKit.canAssist.test(sp, o)) continue; // 2026-12-03 파티원에게만 (결투 규칙과 함께 — RuneKit.canAssist)
             HornBuff cur = HORN.get(o.getUUID());
             if (cur != null && Tasks.now() < cur.until() && cur.dealt() > dealt) continue;
-            HORN.put(o.getUUID(), new HornBuff(until, dealt, cut));
+            HORN.put(o.getUUID(), new HornBuff(until, dealt, cut, sp.getUUID()));
             got.add(o);
         }
         Vec3 c = sp.position();

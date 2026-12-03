@@ -649,6 +649,7 @@ public final class JobTraits4 {
             SkillFx.play(level, "item.shield.block", g.position(), 1.2, 0.5);
         }
         DamageNumbers.show(g, taken, DamageNumbers.Style.PLAYER, "", 0);
+        mmorpg.fabric.party.Contrib.absorbedFor(p, g, relieved); // 2026-12-03 파티 기여도: 대신 받은 피해 = 탱
         return relieved;
     }
 

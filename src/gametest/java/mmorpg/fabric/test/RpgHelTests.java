@@ -250,6 +250,7 @@ public final class RpgHelTests {
         ServerPlayer p2 = fighter(h);
         RpgNidhoggTests.put(p1, a, 0, 4);
         RpgNidhoggTests.put(p2, a, 0, -5);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         Obj d = def().obj("claw");
@@ -283,6 +284,7 @@ public final class RpgHelTests {
         ServerPlayer p2 = fighter(h);
         RpgNidhoggTests.put(p1, a, 3, 3);
         RpgNidhoggTests.put(p2, a, -4, 6);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         Obj d = def().obj("hands");
@@ -316,6 +318,7 @@ public final class RpgHelTests {
         ServerPlayer p2 = fighter(h);
         RpgNidhoggTests.put(p1, a, 2, 6);
         RpgNidhoggTests.put(p2, a, -2, -6);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         Obj d = def().obj("divide");
@@ -355,6 +358,7 @@ public final class RpgHelTests {
         RpgNidhoggTests.put(p1, a, 5, 1);
         RpgNidhoggTests.put(p2, a, 0, 6);
         RpgNidhoggTests.put(p3, a, -8, -2);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         Obj d = def().obj("river");
@@ -396,6 +400,7 @@ public final class RpgHelTests {
         RpgNidhoggTests.put(p1, a, 3, 2);
         RpgNidhoggTests.put(p2, a, 0, 14);
         RpgNidhoggTests.put(p3, a, 0, 9);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         Obj d = def().obj("gaze");
@@ -436,6 +441,7 @@ public final class RpgHelTests {
         ServerPlayer p2 = fighter(h);
         RpgNidhoggTests.put(p1, a, 0, 8);
         RpgNidhoggTests.put(p2, a, 2, -2);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         Obj b = def().obj("blink");
@@ -518,6 +524,7 @@ public final class RpgHelTests {
         ServerPlayer p2 = fighter(h);
         RpgNidhoggTests.put(p1, a, 8, 0.5);
         RpgNidhoggTests.put(p2, a, 0, 8);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         Obj B = def().obj("bridge");
@@ -591,6 +598,7 @@ public final class RpgHelTests {
         RpgNidhoggTests.put(tank, a, -1.5, 4);
         RpgNidhoggTests.put(hammer, a, 0, 4.5);
         RpgNidhoggTests.put(sword, a, 1.5, 4);
+        mmorpg.fabric.party.Parties.testParty(tank, hammer, sword); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, tank);
         Vec3 c = Arena.arenaCenter(a);
         Obj d = def().obj("claw");

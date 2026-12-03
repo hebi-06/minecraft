@@ -218,16 +218,18 @@ public final class VanillaHud {
         VanillaInput.Mode mode = VanillaInput.mode(sp);
         Slot[] runes = runeSlots(sp, now);
         Slot[] jobs = keySlots(sp, now);
+        List<VanillaPartyHud.Frame> party = VanillaPartyHud.frames(sp); // 2026-12-03 파티 창
         StringBuilder key = new StringBuilder().append(fill).append('|').append(trailW).append('|').append(absorbW).append('|').append(warn).append('|')
                 .append(hpText).append(maxText).append('|').append(armor).append('|').append(level).append('|').append(points).append('|').append(mode)
                 .append('|').append(msg);
         for (Slot s : runes) key.append('|').append(s.key());
         for (Slot s : jobs) key.append('|').append(s.key());
+        for (VanillaPartyHud.Frame f : party) key.append("|p").append(f.key());
         String k = key.toString();
         if (!force && k.equals(st.key) && now - st.sent < KEEP) return null;
         st.key = k;
         st.sent = now;
-        return new ClientboundSetActionBarTextPacket(build(fill, trailW, absorbW, warn, hpText, maxText, armor, level, points, mode, runes, jobs, msg));
+        return new ClientboundSetActionBarTextPacket(build(fill, trailW, absorbW, warn, hpText, maxText, armor, level, points, mode, runes, jobs, msg, party));
     }
 
     /** 룬 칸 8 (SkillBar): 그림 = 룬 그림 (아이템 모델 이름 — 룬 텍스처와 같음), 테 = 등급 색 (모드 SkillBarHud.gradeColor) */
@@ -329,6 +331,11 @@ public final class VanillaHud {
     /** HUD 글자 (가운데 기준 자리 → + W / 2) + 알림 글자 */
     static Component build(int fill, int trailW, int absorbW, boolean warn, String hpText, String maxText, int armor, int level, int points,
                            VanillaInput.Mode mode, Slot[] runes, Slot[] jobs, String msg) {
+        return build(fill, trailW, absorbW, warn, hpText, maxText, armor, level, points, mode, runes, jobs, msg, List.of());
+    }
+
+    static Component build(int fill, int trailW, int absorbW, boolean warn, String hpText, String maxText, int armor, int level, int points,
+                           VanillaInput.Mode mode, Slot[] runes, Slot[] jobs, String msg, List<VanillaPartyHud.Frame> party) {
         String m = drawableKeep(msg);
         int base = VanillaGui.width(m) / 2;
         Line l = new Line();
@@ -373,6 +380,8 @@ public final class VanillaHud {
         for (int i = 0; i < jobs.length; i++) {
             slot(l, base - JOB_RIGHT - 3 * PITCH + 1 + (i % 3) * PITCH, i / 3, "key_" + keys[i].id, jobs[i], true, false);
         }
+        // 2026-12-03 파티 창 (가운데에서 아주 왼쪽에 그리면 셰이더가 화면 왼쪽 가장자리 가운데로 옮김 — VanillaPartyHud)
+        VanillaPartyHud.draw(l, base, party);
         // 알림 줄 (처음 자리부터 — 가운데 맞춤)
         l.move(0);
         if (!m.isEmpty()) l.text(textFont(MSG_D), 0, m, WHITE);
@@ -423,19 +432,60 @@ public final class VanillaHud {
         int cursor;
         private Identifier font;
         private int color;
+        /** 2026-12-03 그림자 색 (null = 바닐라 그대로 — 파티 창: 그림 조각은 0 (없음), 글자는 어두운 색) */
+        private Integer shadow;
         private final StringBuilder run = new StringBuilder();
 
         private void flush() {
             if (run.length() == 0) return;
-            root.append(Component.literal(run.toString()).withStyle(Style.EMPTY.withFont(new FontDescription.Resource(font)).withColor(color)));
+            Style st = Style.EMPTY.withFont(new FontDescription.Resource(font)).withColor(color);
+            if (shadow != null) st = st.withShadowColor(shadow);
+            root.append(Component.literal(run.toString()).withStyle(st));
             run.setLength(0);
         }
 
         private void use(Identifier f, int rgb) {
-            if (f.equals(font) && rgb == color) return;
+            use(f, rgb, null);
+        }
+
+        private void use(Identifier f, int rgb, Integer sh) {
+            if (f.equals(font) && rgb == color && java.util.Objects.equals(sh, shadow)) return;
             flush();
             font = f;
             color = rgb;
+            shadow = sh;
+        }
+
+        /** 2026-12-03 글자 하나 (나아감 adv 를 아는 그림 — 파티 창) */
+        void raw(Identifier f, int x, String ch, int adv, int rgb, int sh) {
+            use(f, rgb, sh);
+            move(x);
+            run.append(ch);
+            cursor += adv;
+        }
+
+        /** 2026-12-03 글자 (그림자 색을 정함 — 파티 창) */
+        void text(Identifier f, int x, String s, int rgb, int sh) {
+            if (s == null || s.isEmpty()) return;
+            String t = drawableKeep(s);
+            use(f, rgb, sh);
+            move(x);
+            run.append(t);
+            String path = f.getPath();
+            cursor += path.startsWith("hud_n") || path.startsWith("party_n") ? VanillaGui.numWidth(t) : VanillaGui.width(t);
+            if (t.indexOf('§') >= 0) {
+                flush();
+                font = null;
+            }
+        }
+
+        /** 2026-12-03 글자가 아닌 조각 (글자 속 플레이어 머리 — 나아감 adv) */
+        void object(int x, Component obj, int adv, int rgb, int sh) {
+            move(x);
+            flush();
+            root.append(obj.copy().withStyle(Style.EMPTY.withColor(rgb).withShadowColor(sh)));
+            font = null;
+            cursor += adv;
         }
 
         void move(int x) {
@@ -482,7 +532,7 @@ public final class VanillaHud {
             use(f, rgb);
             move(x);
             run.append(t);
-            cursor += f.getPath().startsWith("hud_n") ? VanillaGui.numWidth(t) : VanillaGui.width(t);
+            cursor += f.getPath().startsWith("hud_n") || f.getPath().startsWith("party_n") ? VanillaGui.numWidth(t) : VanillaGui.width(t);
             if (t.indexOf('§') >= 0) {
                 flush();
                 font = null;

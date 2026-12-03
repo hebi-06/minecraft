@@ -253,6 +253,7 @@ public final class RpgLimitedRuneTests {
         floor(h, 16);
         ServerPlayer sp = playerAt(h, 1.5, 1.5);
         ServerPlayer ally = playerAt(h, 1.5, 6.5);
+        mmorpg.fabric.party.Parties.testJoin(sp, ally); // 2026-12-03 회복 · 버프는 파티원에게만
         ServerPlayer far = playerAt(h, 14.5, 1.5);
         sp.setExperienceLevels(40);
         RpgPlayers.checkLevelUp(sp);
@@ -318,6 +319,7 @@ public final class RpgLimitedRuneTests {
         floor(h, 17);
         ServerPlayer sp = playerAt(h, 1.5, 1.5);
         ServerPlayer ally = playerAt(h, 1.5, 11.5);
+        mmorpg.fabric.party.Parties.testJoin(sp, ally); // 2026-12-03 회복 · 버프는 파티원에게만
         ServerPlayer far = playerAt(h, 15.5, 1.5);
         sp.setExperienceLevels(40);
         RpgPlayers.checkLevelUp(sp);

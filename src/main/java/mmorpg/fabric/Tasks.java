@@ -33,17 +33,20 @@ public final class Tasks {
      */
     public static void later(int ticks, Runnable run) {
         int own = owner;
+        int act = actor;
         String tg = tag;
         Object el = elem;
         Object pt = paint;
         String lb = lib;
-        TASKS.add(new Task(now + Math.max(1, ticks), own == 0 && tg == null && el == null && pt == null && lb == null ? run : () -> {
+        TASKS.add(new Task(now + Math.max(1, ticks), own == 0 && act == 0 && tg == null && el == null && pt == null && lb == null ? run : () -> {
             int prev = owner;
+            int prevAct = actor;
             String prevTag = tag;
             Object prevEl = elem;
             Object prevPt = paint;
             String prevLib = lib;
             owner = own;
+            actor = act;
             tag = tg;
             elem = el;
             paint = pt;
@@ -52,6 +55,7 @@ public final class Tasks {
                 run.run();
             } finally {
                 owner = prev;
+                actor = prevAct;
                 tag = prevTag;
                 elem = prevEl;
                 paint = prevPt;
@@ -66,16 +70,19 @@ public final class Tasks {
      */
     public static Runnable bind(Runnable run) {
         int own = owner;
+        int act = actor;
         String tg = tag;
         Object pt = paint;
         String lb = lib;
-        if (own == 0 && tg == null && pt == null && lb == null) return run;
+        if (own == 0 && act == 0 && tg == null && pt == null && lb == null) return run;
         return () -> {
             int prev = owner;
+            int prevAct = actor;
             String prevTag = tag;
             Object prevPt = paint;
             String prevLib = lib;
             owner = own;
+            actor = act;
             tag = tg;
             paint = pt;
             lib = lb;
@@ -83,6 +90,7 @@ public final class Tasks {
                 run.run();
             } finally {
                 owner = prev;
+                actor = prevAct;
                 tag = prevTag;
                 paint = prevPt;
                 lib = prevLib;
@@ -93,16 +101,19 @@ public final class Tasks {
     /** bind 의 나이를 받는 꼴 (Vfx.Fx.each) */
     public static java.util.function.IntConsumer bind(java.util.function.IntConsumer fn) {
         int own = owner;
+        int act = actor;
         String tg = tag;
         Object pt = paint;
         String lb = lib;
-        if (own == 0 && tg == null && pt == null && lb == null) return fn;
+        if (own == 0 && act == 0 && tg == null && pt == null && lb == null) return fn;
         return t -> {
             int prev = owner;
+            int prevAct = actor;
             String prevTag = tag;
             Object prevPt = paint;
             String prevLib = lib;
             owner = own;
+            actor = act;
             tag = tg;
             paint = pt;
             lib = lb;
@@ -110,6 +121,7 @@ public final class Tasks {
                 fn.accept(t);
             } finally {
                 owner = prev;
+                actor = prevAct;
                 tag = prevTag;
                 paint = prevPt;
                 lib = prevLib;
@@ -199,6 +211,24 @@ public final class Tasks {
     public static int owner(int id) {
         int prev = owner;
         owner = id;
+        return prev;
+    }
+
+    /**
+     * 2026-12-03 지금 회복 · 보호막 · 버프를 주는 사람 (엔티티 번호, 0 = 없음 — 직업 스킬을 쓰는 동안 JobSystem 이 정함, later · bind 가 이어 줌):
+     * 파티 기여도 (party.Contrib) 가 준 사람을 앎. 그림에는 쓰지 않음 (주인 owner 와 따로 — 직업 스킬의 1인칭 그림이 바뀌지 않게)
+     */
+    private static int actor;
+
+    /** 주는 사람: 정한 사람, 없으면 효과 주인 (룬 · 공용 스킬 — RuneKit.enter) */
+    public static int actor() {
+        return actor != 0 ? actor : owner;
+    }
+
+    /** 주는 사람을 바꾸고 예전 값을 돌려줌 (끝나면 되돌림) */
+    public static int actor(int id) {
+        int prev = actor;
+        actor = id;
         return prev;
     }
 

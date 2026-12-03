@@ -215,7 +215,13 @@ public final class JobTraits15 {
      */
     private static void sapGive(ServerPlayer sp, Jobs.Job j, double give) {
         ServerPlayer o = lowest(sp, trait(j, "sapRadius", 8));
-        double got = JobTraits4.heal(o, give);
+        int prevActor = Tasks.actor(sp.getId()); // 2026-12-03 파티 기여도: 수액 회복은 이 사람의 것
+        double got;
+        try {
+            got = JobTraits4.heal(o, give);
+        } finally {
+            Tasks.actor(prevActor);
+        }
         if (!(got > 0.01)) return;
         State st = of(sp);
         st.sapGiven += got;

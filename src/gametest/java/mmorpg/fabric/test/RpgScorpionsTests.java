@@ -270,6 +270,7 @@ public final class RpgScorpionsTests {
             if (list.contains(p1)) killed.add(new Object[] {k, List.copyOf(list)});
         };
         Bosses.addBossKillHook(hook);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             try {
@@ -327,6 +328,7 @@ public final class RpgScorpionsTests {
         put(p1, a, 2, 12);
         put(p2, a, 3.5, 12);
         put(p3, a, -2, -13);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             quiet(enc);
@@ -375,6 +377,7 @@ public final class RpgScorpionsTests {
         ServerPlayer away = RpgGearTests.player(h);
         put(looking, a, 8, 8, 180F);
         put(away, a, 8, -8, 180F);
+        mmorpg.fabric.party.Parties.testParty(looking, away); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, looking);
         h.runAfterDelay(64, () -> {
             quiet(enc);
@@ -409,6 +412,7 @@ public final class RpgScorpionsTests {
         ServerPlayer other = RpgGearTests.player(h);
         put(target, a, -8, 4);
         put(other, a, 0, 13);
+        mmorpg.fabric.party.Parties.testParty(target, other); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, target);
         h.runAfterDelay(64, () -> {
             quiet(enc);
@@ -448,6 +452,7 @@ public final class RpgScorpionsTests {
         ServerPlayer jumper = RpgGearTests.player(h);
         put(ground, a, 8, 5);
         put(jumper, a, 8, -5);
+        mmorpg.fabric.party.Parties.testParty(ground, jumper); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, ground);
         h.runAfterDelay(64, () -> {
             quiet(enc);

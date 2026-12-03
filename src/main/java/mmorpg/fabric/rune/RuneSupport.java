@@ -67,7 +67,8 @@ final class RuneSupport {
     // ------------------------------------------------------------ 버프
 
     /** 버프 하나 (사람마다 · 룬마다): 끝 틱 · 가하는 피해 + · 받는 피해 − · 공격 속도 + · 신속 단계 (−1 = 없음) · 걸 때의 죽음 표 */
-    record Buff(String kind, long until, double up, double cut, double haste, int speed, int deaths) {}
+    /** 2026-12-03 giver = 건 사람 (파티 기여도 — 모르면 null) */
+    record Buff(String kind, long until, double up, double cut, double haste, int speed, int deaths, UUID giver) {}
 
     private static final Map<UUID, Map<String, Buff>> BUFFS = new HashMap<>();
     private static final Map<String, String> NAMES = Map.of("wardrum", "§6워 드럼", "valkyrie", "§b발키리 송", "eden", "§d에덴 블룸");
@@ -153,8 +154,25 @@ final class RuneSupport {
             double sn = up + cut + haste;
             if (so > sn + 1e-9 || (Math.abs(so - sn) <= 1e-9 && old.until() >= until)) return;
         }
-        m.put(kind, new Buff(kind, until, up, cut, haste, speed, deaths));
+        m.put(kind, new Buff(kind, until, up, cut, haste, speed, deaths, mmorpg.fabric.skill.Guards.giverNow(pl)));
         if (speed >= 0) RuneKit.effect(pl, "speed", ticks, speed);
+    }
+
+    /**
+     * 2026-12-03 파티 기여도: 걸린 버프를 건 사람과 세기 — dealt = true 면 가하는 피해 + (basic 이면 공격 속도 + 도 — 평타만 빠르게 함), false 면 받는 피해 −
+     */
+    public static void givers(ServerPlayer p, boolean dealt, boolean basic, java.util.function.BiConsumer<UUID, Double> out) {
+        Map<String, Buff> m = p == null ? null : BUFFS.get(p.getUUID());
+        if (m == null || m.isEmpty()) return;
+        long now = Tasks.now();
+        int deaths = RuneKit.deathToken(p);
+        for (Buff b : m.values()) {
+            if (!live(b, now, deaths) || b.giver() == null) continue;
+            if (dealt) {
+                if (b.up() > 0) out.accept(b.giver(), b.up());
+                if (basic && b.haste() > 0) out.accept(b.giver(), b.haste());
+            } else if (b.cut() > 0) out.accept(b.giver(), b.cut());
+        }
     }
 
     /** 상태 줄: "워 드럼 공속 +35% 4.5초 · 발키리 송 +15%·-15% 8.2초" */

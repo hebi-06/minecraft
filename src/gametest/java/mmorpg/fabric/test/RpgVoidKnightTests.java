@@ -188,6 +188,7 @@ public final class RpgVoidKnightTests {
         ServerPlayer p2 = fighter(h, 900);
         RpgNidhoggTests.put(p1, a, 0, 4);
         RpgNidhoggTests.put(p2, a, 0, -5);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         Obj d = def().obj("cleave");
@@ -235,6 +236,7 @@ public final class RpgVoidKnightTests {
         ServerPlayer p2 = fighter(h, 900);
         RpgNidhoggTests.put(p1, a, 0, 9);
         RpgNidhoggTests.put(p2, a, 2.5, -1);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         Obj t = def().obj("thrust");
@@ -293,6 +295,7 @@ public final class RpgVoidKnightTests {
         ServerPlayer p2 = fighter(h, 900);
         RpgNidhoggTests.put(p1, a, 0, 3);
         RpgNidhoggTests.put(p2, a, 0, -8.6);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         Obj s = def().obj("spin");
@@ -407,6 +410,7 @@ public final class RpgVoidKnightTests {
         ServerPlayer p2 = fighter(h, 900);
         RpgNidhoggTests.put(p1, a, 0, 3);
         RpgNidhoggTests.put(p2, a, 0, 12);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         Obj P = def().obj("phase2");
@@ -469,6 +473,7 @@ public final class RpgVoidKnightTests {
         Arena.Altar a = field(level, 7, hold);
         ServerPlayer p1 = fighter(h, 900);
         ServerPlayer p2 = fighter(h, 900);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         Obj C = def().obj("cross");

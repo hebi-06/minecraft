@@ -303,10 +303,13 @@ public final class JobSystem {
             int move0 = JobMove.gen(sp);
             // 2026-11-07 원소 스킬 (jobs.json elem): 쓰는 동안 (later 로 이어지는 타격까지) 맞은 적에 원소를 묻힘 — 반응 위력의 바탕 = 직업 위력
             Object elem = ElementSystem.enter(Jobs.element(k), power(sp, job), true);
+            // 2026-12-03 파티 기여도: 이 스킬 (later 로 이어지는 것까지) 이 주는 회복 · 보호막 · 버프는 이 사람의 것 (그림의 주인 owner 는 그대로)
+            int prevActor = Tasks.actor(sp.getId());
             boolean ok;
             try {
                 ok = impl.cast(sp, job, k, P);
             } finally {
+                Tasks.actor(prevActor);
                 ElementSystem.leave(elem);
             }
             // 0.50.0 새 스킬이 나가면 앞 스킬의 몸 움직임 (JobMove) 은 그만 — 새 스킬이 제 움직임을 시작했으면 이미 바뀜 (순간 이동 · 돌진이 끌려 돌아가지 않게)

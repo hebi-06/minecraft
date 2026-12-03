@@ -41,10 +41,11 @@ public final class Guards {
         }
     }
 
-    private record Layer(long until, double reduce, Reflect reflect, Predicate<ServerPlayer> cond) {}
+    /** 버프 한 겹 (2026-12-03 giver = 건 사람 — 파티 기여도, 모르면 null) */
+    private record Layer(long until, double reduce, Reflect reflect, Predicate<ServerPlayer> cond, UUID giver) {}
 
-    /** 지금 걸린 버프를 합친 것 */
-    public record Guard(long until, double reduce, Reflect reflect) {}
+    /** 지금 걸린 버프를 합친 것 (giver = 가장 센 감소를 건 사람 — 모르면 null) */
+    public record Guard(long until, double reduce, Reflect reflect, UUID giver) {}
 
     private static final Map<UUID, List<Layer>> GUARDS = new HashMap<>();
 
@@ -59,8 +60,16 @@ public final class Guards {
         long now = Tasks.now();
         List<Layer> list = new ArrayList<>();
         for (Layer g : GUARDS.getOrDefault(sp.getUUID(), List.of())) if (g.until() > now) list.add(g);
-        list.add(new Layer(now + ticks, reduce, reflect, cond));
+        list.add(new Layer(now + ticks, reduce, reflect, cond, giverNow(sp)));
         GUARDS.put(sp.getUUID(), list);
+    }
+
+    /** 2026-12-03 지금 효과를 주는 사람 (Tasks.actor — 직업 스킬 · 룬을 쓰는 동안, 없으면 null) */
+    public static UUID giverNow(ServerPlayer sp) {
+        int act = Tasks.actor();
+        if (act == 0) return null;
+        net.minecraft.world.entity.Entity e = sp.level().getEntity(act);
+        return e instanceof ServerPlayer o ? o.getUUID() : null;
     }
 
     /** 모두 지움 (죽음 · 나감) */
@@ -83,6 +92,7 @@ public final class Guards {
         double reduce = 0;
         long until = now;
         Reflect reflect = null;
+        UUID giver = null;
         boolean any = false;
         for (Layer g : list) {
             if (g.cond() != null) {
@@ -95,11 +105,12 @@ public final class Guards {
                 if (!on) continue;
             }
             any = true;
+            if (g.reduce() > reduce || giver == null && g.reduce() >= reduce) giver = g.giver();
             reduce = Math.max(reduce, g.reduce());
             until = Math.max(until, g.until());
             if (g.reflect() != null) reflect = g.reflect();
         }
-        return any ? new Guard(until, reduce, reflect) : null;
+        return any ? new Guard(until, reduce, reflect, giver) : null;
     }
 
     /**

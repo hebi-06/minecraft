@@ -503,7 +503,7 @@ public final class BossScarecrow implements BossModule {
      */
     static List<ServerPlayer> reapTargets(Bosses.Enc enc) {
         Map<UUID, ServerPlayer> who = new LinkedHashMap<>();
-        for (ServerPlayer p : Arena.playersIn(enc.a, 8)) who.put(p.getUUID(), p);
+        for (ServerPlayer p : Arena.playersIn(enc.a, 8)) if (Bosses.allowed(enc, p)) who.put(p.getUUID(), p); // 2026-12-03 도전한 파티만
         long now = Tasks.now();
         for (Map.Entry<UUID, Bosses.Part> e : enc.parts.entrySet()) {
             Bosses.Part part = e.getValue();

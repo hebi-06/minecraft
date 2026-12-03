@@ -211,6 +211,7 @@ public final class RpgKrakenTests {
         ServerPlayer p2 = RpgGearTests.player(h);
         put(p1, a, 0, 9);
         put(p2, a, 0, -9);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             quiet(enc);
@@ -326,6 +327,7 @@ public final class RpgKrakenTests {
         ServerPlayer doomed = RpgGearTests.player(h);
         put(safe, a, 0, 12);
         put(doomed, a, 0, -12);
+        mmorpg.fabric.party.Parties.testParty(safe, doomed); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, safe);
         h.runAfterDelay(64, () -> {
             quiet(enc);

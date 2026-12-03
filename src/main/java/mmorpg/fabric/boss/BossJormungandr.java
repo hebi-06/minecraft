@@ -900,7 +900,7 @@ public final class BossJormungandr implements BossModule {
         double need = d.num("need");
         // 독을 빼 줄 수 있는 사람: 필드 둘레 (표식이 붙은 사람이 필드 밖으로 밀려나도 동료가 따라가 빼 줄 수 있게)
         List<ServerPlayer> all = new ArrayList<>();
-        for (ServerPlayer p : Arena.playersIn(u.a, leave)) if (okTarget(p)) all.add(p);
+        for (ServerPlayer p : Arena.playersIn(u.a, leave)) if (okTarget(p) && Bosses.allowed(u, p)) all.add(p); // 2026-12-03 도전한 파티만
         for (Mark mk : V.marks()) {
             if (mk.done) continue;
             ServerPlayer p = mk.p;

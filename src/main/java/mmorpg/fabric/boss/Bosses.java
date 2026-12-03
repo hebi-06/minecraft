@@ -135,16 +135,38 @@ public final class Bosses {
         }
     }
 
-    /** 싸움에 든 사람 (보상 · 즉사 대상): 준 피해 합 · 마지막으로 때린 틱 · 쓰러진 틱 */
+    /**
+     * 싸움에 든 사람 (보상 · 즉사 대상): 준 피해 합 · 마지막으로 때린 틱 · 쓰러진 틱.
+     * 2026-12-03 파티 기여도 (party.Contrib — 모두 피해 같은 값): given = 내 피해 중 다른 파티원의 버프가 늘린 몫 (그 사람의 buff 로 감) · heal · shield · buff · tank,
+     * 받은 덤 (bonusSilver · bonusGold · bonusTickets · mvp — 시험 · 알림)
+     */
     public static final class Part {
         public ServerPlayer p;
+        public String name;
         public double dmg;
+        public double given;
+        public double heal;
+        public double shield;
+        public double buff;
+        public double tank;
         public long last;
+        /** 마지막으로 도운 틱 (회복 · 보호막 · 버프 · 탱 — 보상을 받을 사람: participantGrace 안) */
+        public long helped = -1000000L;
         public long diedAt = -1;
+        public int bonusSilver;
+        public int bonusGold;
+        public int bonusTickets;
+        public boolean mvp;
 
         Part(ServerPlayer p, long last) {
             this.p = p;
             this.last = last;
+            this.name = p != null ? p.getName().getString() : "?";
+        }
+
+        /** 기여도 (피해 같은 값): 내 몫의 피해 + 회복 + 보호막 + 버프 + 탱 */
+        public double total() {
+            return Math.max(0, dmg - given) + heal + shield + buff + tank;
         }
     }
 
@@ -241,6 +263,11 @@ public final class Bosses {
         public Long emptySince;
         public final Set<Entity> props = new LinkedHashSet<>();
         public ServerPlayer starter;
+        /**
+         * 2026-12-03 함께 싸울 수 있는 사람 (사용자 "도전한 파티만"): 도전한 사람의 파티원 (도전할 때 — 파티가 없으면 혼자), null = 누구나 (명령 · 시험의 소환).
+         * 이 밖의 사람은 피해가 막히고 · 보스가 노리지 않고 · 보상 · 기여도가 없음
+         */
+        public Set<UUID> allowed;
         public List<FarShot> farShots = new ArrayList<>();
         public boolean farTold;
         public final Map<UUID, Long> farSince = new HashMap<>();
@@ -406,6 +433,18 @@ public final class Bosses {
         enc.staggerUntil = 0;
         enc.mem = new Mem();
         enc.starter = by;
+        enc.allowed = by == null ? null : new LinkedHashSet<>(mmorpg.fabric.party.Parties.circle(by));
+        if (enc.allowed != null && enc.allowed.size() >= 2) {
+            // 2026-12-03 파티원에게: 누가 함께 싸우는지 (파티원만 — 피해 · 보상 · 기여도)
+            List<String> who = new ArrayList<>();
+            mmorpg.fabric.party.Parties.Party party = mmorpg.fabric.party.Parties.of(by);
+            for (UUID id : enc.allowed) who.add(party != null ? party.name(id) : id.toString());
+            for (UUID id : enc.allowed) {
+                ServerPlayer m = dim.getServer().getPlayerList().getPlayer(id);
+                if (m != null) m.sendSystemMessage(Component.literal(BedrockText.toJava("§a[파티] §6" + def.str("name") + "§f에게 도전합니다: §f"
+                        + String.join(" §7· §f", who) + " §8(파티원만 함께 싸우고 기여도로 덤을 받습니다)")));
+            }
+        }
         enc.held = false;
         enc.api = API;
         enc.alive = true;
@@ -572,6 +611,13 @@ public final class Bosses {
         if (src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return null; // /kill · 세계 밖
         ServerPlayer p = attackerOf(src);
         if (p == null) return false; // 환경 · 몹 피해 없음
+        if (!allowed(enc, p)) { // 2026-12-03 도전한 파티만 (사용자 "도전한 파티만")
+            if (Tasks.now() - farWarned.getOrDefault(p.getUUID(), -100L) > 40) {
+                farWarned.put(p.getUUID(), Tasks.now());
+                BossKit.notify(p, "§c다른 파티가 도전 중인 보스입니다 §8· §7도전한 파티만 함께 싸울 수 있습니다", 50);
+            }
+            return false;
+        }
         damage = (float) (damage * Math.max(0, RpgCombat.takenMult.applyAsDouble(e))); // 0.20.0 심연의 낙인 (낙인 찍힌 보스 · 소품은 더 아픔 — 무적 시간 비교도 이 값으로)
         long now = Tasks.now();
         // 무적 시간 칸: 평타 (근접 · 활 · 완드) 와 스킬 · 룬 피해는 따로 (v2.1.0: 평타 바로 뒤에 쓴 스킬이 막히거나 줄지 않게)
@@ -667,7 +713,7 @@ public final class Bosses {
     }
 
     /** 싸움에 든 사람 (보상 · 즉사 대상): 피해가 들어간 공격만 셈. dealt = 실제로 준 피해 (v2.12.0 딜 순위 — 무적일 때 때린 것은 싸움에 든 것으로만) */
-    static void noteHit(Enc enc, ServerPlayer p, double amount, long now, double dealt) {
+    static void noteHit(Enc enc, ServerPlayer p, double amount, long now, double dealt, boolean basic) {
         if (!(amount > 0)) return;
         Part part = enc.parts.get(p.getUUID());
         if (part == null) {
@@ -677,6 +723,72 @@ public final class Bosses {
         part.dmg += Math.max(0, dealt);
         part.last = now;
         part.p = p;
+        part.name = p.getName().getString();
+        // 2026-12-03 파티 기여도: 다른 파티원의 가하는 피해 + 버프가 늘린 몫은 그 사람의 것
+        if (dealt > 0) {
+            Part mine = part;
+            mmorpg.fabric.party.Contrib.splitDealt(p, dealt, basic, (u, share) -> {
+                if (enc.allowed != null && !enc.allowed.contains(u.giver())) return;
+                Part g = partOf(enc, u.giver(), null);
+                if (g == null) return;
+                g.buff += share;
+                mine.given += share;
+            });
+        }
+    }
+
+    /** 이 싸움의 사람 몫 (없으면 만듦 — 접속하지 않은 파티원은 이름만, 모르는 사람이면 null) */
+    static Part partOf(Enc enc, UUID id, ServerPlayer online) {
+        Part part = enc.parts.get(id);
+        if (part != null) {
+            if (online != null) part.p = online;
+            return part;
+        }
+        ServerPlayer p = online != null ? online : enc.dim.getServer().getPlayerList().getPlayer(id);
+        mmorpg.fabric.party.Parties.Party party = mmorpg.fabric.party.Parties.of(id);
+        if (p == null && party == null) return null;
+        part = new Part(p, -1000000L);
+        if (p == null) part.name = party.name(id);
+        enc.parts.put(id, part);
+        return part;
+    }
+
+    /** 2026-12-03 도전한 파티의 사람인지 (allowed 가 없으면 누구나) */
+    public static boolean allowed(Unit u, ServerPlayer p) {
+        Enc enc = u == null ? null : u.enc;
+        return enc == null || enc.allowed == null || p != null && enc.allowed.contains(p.getUUID());
+    }
+
+    /** 2026-12-03 이 사람이 함께 싸우는 보스 싸움 (도전한 파티 · 싸우는 중), 없으면 null */
+    public static Enc fightOf(UUID id) {
+        if (id == null) return null;
+        for (Enc enc : encs.values()) {
+            if (!"fight".equals(enc.state)) continue;
+            if (enc.allowed != null ? enc.allowed.contains(id) : enc.parts.containsKey(id)) return enc;
+        }
+        return null;
+    }
+
+    /**
+     * 2026-12-03 파티 기여도 (party.Contrib): who 가 target 에게 한 일 (회복 · 보호막 · 버프 · 탱 — 피해 같은 값) — 둘이 같은 보스 싸움에 들었을 때만.
+     * amount 는 셀 때만 계산
+     */
+    public static void credit(UUID who, ServerPlayer online, ServerPlayer target, mmorpg.fabric.party.Contrib.Kind kind, java.util.function.DoubleSupplier amount) {
+        Enc enc = fightOf(who);
+        if (enc == null || target == null) return;
+        if (enc.allowed != null ? !enc.allowed.contains(target.getUUID()) : fightOf(target.getUUID()) != enc) return;
+        double v = amount.getAsDouble();
+        if (!(v > 0) || Double.isNaN(v) || Double.isInfinite(v)) return;
+        Part part = partOf(enc, who, online);
+        if (part == null) return;
+        part.helped = Tasks.now();
+        switch (kind) {
+            case HEAL -> part.heal += v;
+            case SHIELD -> part.shield += v;
+            case BUFF -> part.buff += v;
+            case TANK -> part.tank += v;
+            default -> part.dmg += v;
+        }
     }
 
     /** 맞는 소품 (촉수 등): 체력을 줄이고 번쩍임 · 피해 숫자 → 모듈 propHit, 체력 0 이면 propDied (치우기는 모듈) */
@@ -684,7 +796,7 @@ public final class Bosses {
         Enc enc = h.enc;
         if (!"fight".equals(enc.state) || h.info.dead || !(h.amount > 0)) return;
         double amount = h.amount;
-        noteHit(enc, h.p, amount, now, amount);
+        noteHit(enc, h.p, amount, now, amount, !h.skill);
         double left = Math.max(0, h.target.getHealth() - amount);
         if (left > 0) h.target.setHealth((float) left);
         flash(h.target);
@@ -733,7 +845,7 @@ public final class Bosses {
             LOG.warn("[mmorpg] boss hurt", e);
         }
         if (!live(enc) || !u.alive) return;
-        noteHit(enc, h.p, amount, now, u.immune ? 0 : amount);
+        noteHit(enc, h.p, amount, now, u.immune ? 0 : amount, !h.skill);
         if (u.immune || amount <= 0) {
             showFaceText(h.p, "§7무적", Opt.of("dist", 2.4, "side", 0.5, "up", 0.1));
             return;
@@ -1042,31 +1154,143 @@ public final class Bosses {
         return lines;
     }
 
+    /**
+     * 2026-12-03 기여도 순위 (사용자 "순위 표시"): 기여도 (Part.total — 피해 같은 값) 많은 순서로 8명까지, 줄마다 몫 (피해 · 회복 · 보호 · 버프 · 탱).
+     * 1등은 ♛ (MVP — 1등 덤 보상)
+     */
+    public static List<String> contribBoard(Enc enc) {
+        List<Part> list = new ArrayList<>();
+        for (Part x : enc.parts.values()) if (x.total() > 0) list.add(x);
+        list.sort(Comparator.comparingDouble(Part::total).reversed());
+        double total = 0;
+        for (Part x : list) total += x.total();
+        if (!(total > 0)) return List.of();
+        List<String> lines = new ArrayList<>();
+        lines.add("§6[기여도 순위] §f" + enc.def.str("name") + " §7— 모두 §f" + commas(total));
+        for (int i = 0; i < Math.min(8, list.size()); i++) {
+            Part x = list.get(i);
+            List<String> kinds = new ArrayList<>();
+            double dealt = Math.max(0, x.dmg - x.given);
+            if (dealt >= 0.5) kinds.add("§c피해 " + commas(dealt));
+            if (x.heal >= 0.5) kinds.add("§a회복 " + commas(x.heal));
+            if (x.shield >= 0.5) kinds.add("§e보호 " + commas(x.shield));
+            if (x.buff >= 0.5) kinds.add("§d버프 " + commas(x.buff));
+            if (x.tank >= 0.5) kinds.add("§9탱 " + commas(x.tank));
+            lines.add((i == 0 && list.size() > 1 ? "§6♛ " : "§e" + (i + 1) + ". ") + "§f" + x.name + " §6" + commas(x.total()) + " §7("
+                    + Js.str(Js.round((x.total() / total) * 100)) + "%)" + (kinds.isEmpty() ? "" : " §8· " + String.join(" §8· ", kinds)));
+        }
+        return lines;
+    }
+
+    /** 덤을 나눌 사람: 보상을 받는 사람 중 기여도가 있는 사람 (많은 순서) */
+    static List<Part> contributors(Enc enc, Map<UUID, ServerPlayer> who) {
+        List<Part> out = new ArrayList<>();
+        for (Map.Entry<UUID, ServerPlayer> e : who.entrySet()) {
+            Part x = enc.parts.get(e.getKey());
+            if (x != null && x.total() > 0) out.add(x);
+        }
+        out.sort(Comparator.comparingDouble(Part::total).reversed());
+        return out;
+    }
+
+    /**
+     * 2026-12-03 파티 덤 (사용자 "1등 추가 보상" · "기여도에 따라 보상 추가 지급" — 기본 보상은 모두 그대로): 기여한 사람이 PARTY.contrib.minPlayers (2) 명
+     * 이상이면 — 덤 = 실버 · 골드 평균 × PARTY.reward.pool × 기여한 사람 수 를 기여도 몫대로, 1등 = 실버 · 골드 평균 × mvpSilver · mvpGold + 룬 뽑기권
+     * 하나 (mvpTicket 확률). 사람 → 받은 덤 글자
+     */
+    static Map<UUID, List<String>> partyBonus(Enc enc, Map<UUID, ServerPlayer> who) {
+        Map<UUID, List<String>> out = new HashMap<>();
+        Obj P = mmorpg.fabric.party.Parties.PARTY;
+        Obj rw = P.objOrNull("reward");
+        Obj cb = P.objOrNull("contrib");
+        List<Part> list = contributors(enc, who);
+        int min = (int) (cb == null ? 2 : cb.numOr("minPlayers", 2));
+        if (rw == null || list.size() < Math.max(2, min)) return out;
+        double total = 0;
+        for (Part x : list) total += x.total();
+        if (!(total > 0)) return out;
+        Obj L = enc.def.objOrNull("loot");
+        List<Double> em = L == null ? null : L.numbersOrNull("emerald");
+        double silverAvg = em == null || em.isEmpty() ? 0 : (em.get(0) + em.get(Math.min(1, em.size() - 1))) / 2;
+        int[] gr = Economy.bossGold(enc.key);
+        double goldAvg = (gr[0] + gr[1]) / 2.0;
+        int n = list.size();
+        for (int i = 0; i < n; i++) {
+            Part x = list.get(i);
+            ServerPlayer p = who.get(uuidOf(enc, x));
+            if (p == null) continue;
+            double share = x.total() / total;
+            double silver = silverAvg * rw.numOr("pool", 0.3) * n * share;
+            double gold = goldAvg * rw.numOr("pool", 0.3) * n * share;
+            boolean mvp = i == 0;
+            if (mvp) {
+                silver += silverAvg * rw.numOr("mvpSilver", 0.5);
+                gold += goldAvg * rw.numOr("mvpGold", 0.5);
+            }
+            List<String> got = new ArrayList<>();
+            int sv = (int) Math.round(silver);
+            int gd = (int) Math.round(gold);
+            if (sv > 0) {
+                Inv.earn(p, sv);
+                got.add(Inv.CURRENCY_NAME + " +" + sv);
+            }
+            if (gd > 0) {
+                Wallet.give(p, Economy.Kind.GOLD, gd);
+                got.add("§6골드 +" + gd + "§r§f");
+            }
+            int tk = 0;
+            if (mvp && Math.random() < rw.numOr("mvpTicket", 0.3)) {
+                tk = 1;
+                Inv.give(p, RuneItems.ticket(1, false));
+                got.add("룬 뽑기권 +1");
+            }
+            x.bonusSilver = sv;
+            x.bonusGold = gd;
+            x.bonusTickets = tk;
+            x.mvp = mvp;
+            if (mvp) got.add(0, "§6♛ 1등§r§f");
+            got.add("§7(기여도 " + Js.str(Js.round(share * 100)) + "%)");
+            out.put(p.getUUID(), got);
+        }
+        return out;
+    }
+
+    private static UUID uuidOf(Enc enc, Part x) {
+        for (Map.Entry<UUID, Part> e : enc.parts.entrySet()) if (e.getValue() == x) return e.getKey();
+        return null;
+    }
+
     /** 처치: 보상 · 재사용 대기 · 알림 · 연출 (at = 마지막으로 쓰러진 자리) */
     private static void celebrate(Enc enc, ServerPlayer lastHitter, Vec3 at) {
         long now = Tasks.now();
         String name = enc.def.str("name");
         // 보상 받을 사람: 지금 필드 안이거나 participantGrace 안에 때린 사람 (크리에이티브 · 관전은 빼고, 방금 쓰러진 사람은 받음)
+        // 2026-12-03 도전한 파티만 (allowed) · 필드 밖에서 도운 파티원 (회복 · 보호막 · 버프 — participantGrace 안) 도
         Map<UUID, ServerPlayer> who = new LinkedHashMap<>();
-        for (ServerPlayer p : Arena.playersIn(enc.a, 2)) if (canReward(p)) who.put(p.getUUID(), p);
+        for (ServerPlayer p : Arena.playersIn(enc.a, 2)) if (canReward(p) && allowed(enc, p)) who.put(p.getUUID(), p);
         for (Map.Entry<UUID, Part> e : enc.parts.entrySet()) {
-            if (now - e.getValue().last <= BOSS.num("participantGrace") && canReward(e.getValue().p)) who.put(e.getKey(), e.getValue().p);
+            Part pt = e.getValue();
+            if (now - Math.max(pt.last, pt.helped) <= BOSS.num("participantGrace") && canReward(pt.p) && allowed(enc, pt.p)) who.put(e.getKey(), pt.p);
         }
         List<String> names = new ArrayList<>();
         for (ServerPlayer p : who.values()) names.add(p.getName().getString());
+        Map<UUID, List<String>> bonus = partyBonus(enc, who);
         for (ServerPlayer p : who.values()) {
             List<String> got = reward(enc, p);
-            p.sendSystemMessage(Component.literal(BedrockText.toJava("§6[보스] §f" + name + " 처치! §7보상: §f" + (got.isEmpty() ? "없음" : String.join("§7, §f", got)))));
+            List<String> more = bonus.getOrDefault(p.getUUID(), List.of());
+            p.sendSystemMessage(Component.literal(BedrockText.toJava("§6[보스] §f" + name + " 처치! §7보상: §f" + (got.isEmpty() ? "없음" : String.join("§7, §f", got))
+                    + (more.isEmpty() ? "" : "\n§a[파티] §7기여도 덤: §f" + String.join("§7, §f", more)))));
         }
-        // v2.12.0 초월 보스 (0.33.0: 설정 board 인 보스도 — 공허 기사): 준 피해 순위 + 모듈이 남기는 줄 — 보상을 받은 사람과 필드 둘레의 사람에게
-        if ("transcend".equals(enc.def.strOrNull("tier")) || enc.def.truthy("board")) {
+        // v2.12.0 초월 보스 (0.33.0: 설정 board 인 보스도 — 공허 기사): 순위 + 모듈이 남기는 줄 — 보상을 받은 사람과 필드 둘레의 사람에게
+        // 2026-12-03 순위는 기여도 (피해 · 회복 · 보호막 · 버프 · 탱 — 사용자 "순위 표시"), 둘 이상이 함께 잡으면 어느 보스든
+        if ("transcend".equals(enc.def.strOrNull("tier")) || enc.def.truthy("board") || contributors(enc, who).size() >= 2) {
             List<String> notes = null;
             try {
                 notes = enc.mod.killNote(enc);
             } catch (RuntimeException e) {
                 LOG.warn("[mmorpg] boss kill note", e);
             }
-            List<String> lines = new ArrayList<>(damageBoard(enc));
+            List<String> lines = new ArrayList<>(contribBoard(enc));
             if (notes != null) lines.addAll(notes);
             Map<UUID, ServerPlayer> to = new LinkedHashMap<>();
             for (ServerPlayer p : audience(enc)) to.put(p.getUUID(), p);
@@ -1689,8 +1913,13 @@ public final class Bosses {
             for (Obj u : units) names.add(u.str("name"));
             with = "\n§7함께 나옴: §f" + String.join(" §7· §f", names) + " §7(모두 쓰러뜨려야 보상)";
         }
+        // 2026-12-03 도전한 파티만 함께 싸움 (파티원 이름)
+        mmorpg.fabric.party.Parties.Party party = mmorpg.fabric.party.Parties.of(player);
+        String partyLine = party == null ? "\n§a파티: §7없음 — 혼자 싸웁니다 §8(/파티 로 파티를 만들면 함께 싸울 수 있습니다)"
+                : "\n§a파티 " + party.size() + "명이 함께 싸웁니다: §f" + String.join(" §7· §f", party.ordered().stream().map(party::name).toList())
+                        + " §8(기여도 1등 · 몫대로 덤)";
         String body = (transcend ? "§c§l[초월 보스]§r " : "") + "§f" + def.strOr("title", "") + " §7— §fLv." + Js.str(def.num("level")) + with
-                + "\n§7권장: " + (transcend ? "초월 장비를 갖춘 4명 파티" : def.strOr("party", "3~4명 파티 (혼자서는 사실상 어려움)")) + rule + notes
+                + "\n§7권장: " + (transcend ? "초월 장비를 갖춘 4명 파티" : def.strOr("party", "3~4명 파티 (혼자서는 사실상 어려움)")) + partyLine + rule + notes
                 + "\n\n§7보상: 실버 · §6골드§7 · 경험치 · 룬 뽑기권" + (transcend ? " · 고급 룬 뽑기권" : "") + " · 강화 재료" + matNote
                 + "\n§7잡힌 뒤 " + Js.str(Js.round(def.numOr("cooldown", 600) / 60)) + "분 동안 다시 나오지 않습니다";
         return new MenuForm("§l" + def.str("name") + "에게 도전", body).button("§4도전").button("취소");

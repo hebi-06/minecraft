@@ -99,6 +99,7 @@ public final class RpgSupportRuneTests {
         ServerPlayer sp = caster(h, 1.5, 1.5);
         ServerPlayer side = player(h, 4.0, 1.5);
         ServerPlayer far = player(h, 12.5, 1.5);
+        mmorpg.fabric.party.Parties.testParty(sp, side, far); // 2026-12-03 회복 · 버프는 파티원에게만 — 시험의 여럿을 한 파티로
         Runes.Rune r = rune("lifebolt", "common");
         double heal = r.def().num("heal");
         double scale = Runes.supportScale(RpgStats.effective(sp), r.family());
@@ -120,6 +121,7 @@ public final class RpgSupportRuneTests {
         ServerPlayer[] front = new ServerPlayer[1];
         h.runAfterDelay(18, () -> {
             front[0] = player(h, 1.5, 7.5);
+            mmorpg.fabric.party.Parties.testJoin(sp, front[0]); // 2026-12-03 파티원
             RuneCast.resetCooldowns(sp);
             for (ServerPlayer p : List.of(sp, side, front[0])) hp(p, 0.3);
             before[0] = sp.getHealth();
@@ -139,6 +141,7 @@ public final class RpgSupportRuneTests {
         ServerPlayer sp = caster(h, 1.5, 1.5);
         ServerPlayer ally = player(h, 1.5, 5.5);
         ServerPlayer far = player(h, 13.5, 1.5);
+        mmorpg.fabric.party.Parties.testParty(sp, ally, far); // 2026-12-03 회복 · 버프는 파티원에게만 — 시험의 여럿을 한 파티로
         Runes.Rune r = rune("wardrum", "rare");
         double haste = r.def().num("haste");
         int ticks = (int) r.def().num("buffTicks");
@@ -172,6 +175,7 @@ public final class RpgSupportRuneTests {
         ServerPlayer sp = caster(h, 3.5, 3.5);
         ServerPlayer ally = player(h, 5.5, 3.5);
         ServerPlayer out = player(h, 12.5, 3.5);
+        mmorpg.fabric.party.Parties.testParty(sp, ally, out); // 2026-12-03 회복 · 버프는 파티원에게만 — 시험의 여럿을 한 파티로
         Runes.Rune r = rune("sacredcircle", "noble");
         double heal = r.def().num("heal");
         int pulses = (int) r.def().num("pulses");
@@ -203,6 +207,7 @@ public final class RpgSupportRuneTests {
         ServerPlayer sp = caster(h, 1.5, 1.5);
         ServerPlayer ally = player(h, 1.5, 5.5);
         ServerPlayer far = player(h, 13.5, 1.5);
+        mmorpg.fabric.party.Parties.testParty(sp, ally, far); // 2026-12-03 회복 · 버프는 파티원에게만 — 시험의 여럿을 한 파티로
         Runes.Rune r = rune("valkyriesong", "hero");
         double up = r.def().num("buffUp");
         double cut = r.def().num("buffCut");
@@ -233,6 +238,7 @@ public final class RpgSupportRuneTests {
         ServerPlayer sp = caster(h, 5.5, 5.5);
         ServerPlayer ally = player(h, 7.5, 5.5);
         ServerPlayer far = player(h, 18.5, 5.5);
+        mmorpg.fabric.party.Parties.testParty(sp, ally, far); // 2026-12-03 회복 · 버프는 파티원에게만 — 시험의 여럿을 한 파티로
         Runes.Rune r = rune("edenbloom", "transcend");
         double heal = r.def().num("heal");
         double up = r.def().num("buffUp");
@@ -270,6 +276,7 @@ public final class RpgSupportRuneTests {
         ServerPlayer sp = caster(h, 3.5, 3.5);
         ServerPlayer ally = player(h, 6.5, 3.5);
         ServerPlayer far = player(h, 14.5, 3.5);
+        mmorpg.fabric.party.Parties.testParty(sp, ally, far); // 2026-12-03 회복 · 버프는 파티원에게만 — 시험의 여럿을 한 파티로
         Runes.Rune r = rune("waterveil", "noble");
         double shield = r.def().num("shield");
         double share = r.def().num("share");
@@ -312,6 +319,7 @@ public final class RpgSupportRuneTests {
         sp.snapTo(sp.getX(), sp.getY(), sp.getZ(), 0F, 30F); // 앞 땅 (3칸쯤) 을 내려다봄 — 비구름이 그 위
         ServerPlayer ally = player(h, 6.5, 6.5);
         ServerPlayer out = player(h, 17.5, 7.5);
+        mmorpg.fabric.party.Parties.testParty(sp, ally, out); // 2026-12-03 회복 · 버프는 파티원에게만 — 시험의 여럿을 한 파티로
         Runes.Rune r = rune("healingrain", "hero");
         double heal = r.def().num("heal");
         int pulses = (int) r.def().num("pulses");

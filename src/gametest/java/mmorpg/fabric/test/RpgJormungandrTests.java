@@ -129,6 +129,7 @@ public final class RpgJormungandrTests {
         ServerPlayer out = RpgGearTests.player(h);
         RpgWormTests.put(in, a, 3, 0);
         RpgWormTests.put(out, a, 10, 0);
+        mmorpg.fabric.party.Parties.testParty(in, out); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, in);
         h.runAfterDelay(64, () -> {
             quiet(enc, 1000);
@@ -169,6 +170,7 @@ public final class RpgJormungandrTests {
         ServerPlayer wall = RpgGearTests.player(h);
         RpgWormTests.put(gap, a, 0, 5);
         RpgWormTests.put(wall, a, 0, -5);
+        mmorpg.fabric.party.Parties.testParty(gap, wall); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, gap);
         h.runAfterDelay(64, () -> {
             quiet(enc, 1000);
@@ -214,6 +216,7 @@ public final class RpgJormungandrTests {
         ServerPlayer friend = RpgGearTests.player(h);
         RpgWormTests.put(marked, a, 0, 4);
         RpgWormTests.put(friend, a, 1.5, 4);
+        mmorpg.fabric.party.Parties.testParty(marked, friend); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, marked);
         h.runAfterDelay(64, () -> {
             quiet(enc, 1000);

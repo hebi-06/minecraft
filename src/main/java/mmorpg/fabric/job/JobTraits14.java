@@ -215,19 +215,24 @@ public final class JobTraits14 {
     static double saintHeal(ServerPlayer saint, ServerPlayer to, double amount) {
         if (to == null || !(amount > 0)) return 0;
         double a = amount * healMult(saint);
-        double got = JobTraits4.heal(to, a);
-        Jobs.Job j = jobIf(saint, SA);
-        double over = a - got;
-        if (j != null && over > 0.05 && RpgHealth.isRpgMode(to) && to.isAlive()) {
-            double max = RpgHealth.maxOf(to);
-            double added = RpgHealth.addShield(to, over * trait(j, "overShield", 1.0), (int) trait(j, "overFor", 80), max * trait(j, "overCap", 0.2));
-            if (added > 0.05 && RuneKit.fxQuota("saintOver" + to.getId(), 1)) {
-                ServerLevel level = to.level();
-                JobFx14.lotus(level, V.up(to.position(), 0.08), 0.9, 2, 4, 0.5, false, Opt.of("alpha", 0.85, "vel", RuneKit.bodyVel(to)), PETAL, PETAL_CORE);
-                JobFx.aegis(level, V.up(to.position(), 1.1), 0.42, j, 0, 0.4, (to == saint ? JobFx.hide1p(saint) : Opt.empty()).with("vel", RuneKit.bodyVel(to)));
+        int prevActor = Tasks.actor(saint.getId()); // 2026-12-03 파티 기여도: 세인트의 회복 (넘친 만큼의 보호막 포함)
+        try {
+            double got = JobTraits4.heal(to, a);
+            Jobs.Job j = jobIf(saint, SA);
+            double over = a - got;
+            if (j != null && over > 0.05 && RpgHealth.isRpgMode(to) && to.isAlive()) {
+                double max = RpgHealth.maxOf(to);
+                double added = RpgHealth.addShield(to, over * trait(j, "overShield", 1.0), (int) trait(j, "overFor", 80), max * trait(j, "overCap", 0.2));
+                if (added > 0.05 && RuneKit.fxQuota("saintOver" + to.getId(), 1)) {
+                    ServerLevel level = to.level();
+                    JobFx14.lotus(level, V.up(to.position(), 0.08), 0.9, 2, 4, 0.5, false, Opt.of("alpha", 0.85, "vel", RuneKit.bodyVel(to)), PETAL, PETAL_CORE);
+                    JobFx.aegis(level, V.up(to.position(), 1.1), 0.42, j, 0, 0.4, (to == saint ? JobFx.hide1p(saint) : Opt.empty()).with("vel", RuneKit.bodyVel(to)));
+                }
             }
+            return got;
+        } finally {
+            Tasks.actor(prevActor);
         }
-        return got;
     }
 
     /** 시험: 이 세인트가 소울본드로 이은 아군 (태세가 아니면 null) */
@@ -272,6 +277,7 @@ public final class JobTraits14 {
             SkillFx.play(level, "block.amethyst_block.hit", s.position(), 1.4, 0.6);
         }
         DamageNumbers.show(s, taken, DamageNumbers.Style.PLAYER, "", 0);
+        mmorpg.fabric.party.Contrib.absorbedFor(p, s, Math.min(moved, taken)); // 2026-12-03 파티 기여도: 대신 받은 피해 = 탱
         return Math.min(moved, taken);
     }
 
@@ -554,7 +560,12 @@ public final class JobTraits14 {
             JobFx.soulFly(level, V.up(from, 0.3), chest(o), 13, 0.2, WGOLD, WGOLD_CORE, Opt.empty());
             RuneKit.later(Math.max(1, ticks), () -> {
                 if (o.isRemoved() || !o.isAlive()) return;
-                JobTraits4.heal(o, amount);
+                int prevActor = Tasks.actor(-1); // 2026-12-03 빼앗았던 체력을 되돌림 — 파티 기여도 (회복) 로 세지 않음
+                try {
+                    JobTraits4.heal(o, amount);
+                } finally {
+                    Tasks.actor(prevActor);
+                }
                 JobFx.burst(o.level(), chest(o), 0.45, WGOLD, WGOLD_CORE, 0.25, (o == sp ? JobFx.hide1p(sp) : Opt.empty()).with("vel", RuneKit.bodyVel(o)));
             });
             n++;

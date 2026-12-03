@@ -46,8 +46,42 @@ public final class RpgHealth {
     /** 마지막으로 저장한 체력 비율 */
     private static final Map<UUID, Double> SAVED = new HashMap<>();
 
-    /** 보호막 (hp.js shields — 성기사 룬 등): 남은 양 · 끝나는 틱. 받는 피해를 체력보다 먼저 흡수 (죽지 않는 피해는 흡수하지 않음) */
-    private record Shield(double amount, long until) {}
+    /**
+     * 보호막 (hp.js shields — 성기사 룬 등): 남은 양 · 끝나는 틱. 받는 피해를 체력보다 먼저 흡수 (죽지 않는 피해는 흡수하지 않음).
+     * 2026-12-03 준 사람마다 남은 몫 (givers — 파티 기여도: 흡수한 양을 몫대로 준 사람에게, 모르면 {@link #NOBODY})
+     */
+    private record Shield(double amount, long until, Map<UUID, Double> givers) {}
+
+    /** 보호막을 준 사람을 모름 (몫의 열쇠) */
+    public static final UUID NOBODY = new UUID(0L, 0L);
+
+    /**
+     * 2026-12-03 파티 기여도 (party.Contrib 가 넣음): 회복이 들어감 — 받은 사람 · 정한 양 · 실제로 오른 양
+     */
+    public interface HealHook {
+        void healed(ServerPlayer sp, double amount, double got);
+    }
+
+    public static HealHook healHook = (p, a, g) -> {};
+
+    /** 2026-12-03 파티 기여도: 보호막 — 준 사람 (모르면 NOBODY) · 양 · used (false = 더해짐, true = 피해를 흡수함) */
+    public interface ShieldHook {
+        void shield(ServerPlayer sp, UUID giver, double amount, boolean used);
+    }
+
+    public static ShieldHook shieldHook = (p, g, a, u) -> {};
+    /** 2026-12-03 보호막을 준 사람 (party.Contrib — 지금 효과를 주는 사람 Tasks.actor, 모르면 NOBODY) */
+    public static java.util.function.Function<ServerPlayer, UUID> shieldGiver = p -> NOBODY;
+
+    /**
+     * 2026-12-03 파티 기여도: 막아 준 피해 (감소가 없었을 때의 깎임 − 감소 뒤, 스탯 트리 · 결투 배율은 빼고) — 방패 몫 (shieldSaved — 맞은 사람),
+     * 나머지 몫 (restSaved) 과 그 까닭 kind (0 = Guards (guard 가 준 것), 1 = 창벽 정면 · 망령 걸음 같은 원천 감소 (맞은 사람), 2 = 버프 — 가호 · 지원 룬 · 나팔)
+     */
+    public interface PreventHook {
+        void prevented(ServerPlayer sp, DamageSource source, double shieldSaved, double restSaved, int kind, Guards.Guard guard);
+    }
+
+    public static PreventHook preventHook = (p, src, a, b, k, g) -> {};
 
     private static final Map<UUID, Shield> SHIELDS = new HashMap<>();
     /** 보호막이 깨짐 · 피해를 흡수함 (룬이 연출을 넣음 — 다음 틱에) */
@@ -171,8 +205,48 @@ public final class RpgHealth {
         Shield live = cur != null && cur.until() > now ? cur : null;
         double have = live != null ? live.amount() : 0;
         double next = Math.max(have, Math.min(cap, have + Math.max(0, amount)));
-        SHIELDS.put(sp.getUUID(), new Shield(next, Math.max(live != null ? live.until() : 0, now + ticks)));
-        return next - have;
+        double added = next - have;
+        Map<UUID, Double> givers = new HashMap<>(live != null ? live.givers() : Map.of());
+        UUID by = NOBODY;
+        if (added > 0) {
+            try {
+                by = shieldGiver.apply(sp);
+            } catch (RuntimeException e) {
+                Mmorpg.LOG.warn("[mmorpg] shield giver", e);
+            }
+            if (by == null) by = NOBODY;
+            givers.merge(by, added, Double::sum);
+        }
+        SHIELDS.put(sp.getUUID(), new Shield(next, Math.max(live != null ? live.until() : 0, now + ticks), givers));
+        if (added > 0) {
+            try {
+                shieldHook.shield(sp, by, added, false);
+            } catch (RuntimeException e) {
+                Mmorpg.LOG.warn("[mmorpg] shield hook", e);
+            }
+        }
+        return added;
+    }
+
+    /** 보호막이 used 만큼 줄어듦: 준 사람마다 몫대로 덜어 냄 (report = 흡수함 — 기여도 훅에 알림). 남은 몫 */
+    private static Map<UUID, Double> spend(ServerPlayer sp, Shield sh, double used, boolean report) {
+        Map<UUID, Double> out = new HashMap<>();
+        double total = sh.amount();
+        if (!(total > 0)) return out;
+        double k = Math.max(0, Math.min(1, used / total));
+        for (Map.Entry<UUID, Double> e : sh.givers().entrySet()) {
+            double part = e.getValue() * k;
+            double left = e.getValue() - part;
+            if (left > 1e-6) out.put(e.getKey(), left);
+            if (report && part > 1e-6) {
+                try {
+                    shieldHook.shield(sp, e.getKey(), part, true);
+                } catch (RuntimeException ex) {
+                    Mmorpg.LOG.warn("[mmorpg] shield hook", ex);
+                }
+            }
+        }
+        return out;
     }
 
     /** 2026-11-06 보호막을 지움 (깨지는 연출 없이 — 시험 · 영상: 앞 스킬이 남긴 보호막의 금빛 고리가 다음 스킬 영상에 남지 않게) */
@@ -190,7 +264,7 @@ public final class RpgHealth {
         double used = Math.min(sh.amount(), amount);
         double left = sh.amount() - used;
         if (left <= 1e-6) SHIELDS.remove(sp.getUUID());
-        else SHIELDS.put(sp.getUUID(), new Shield(left, sh.until()));
+        else SHIELDS.put(sp.getUUID(), new Shield(left, sh.until(), spend(sp, sh, used, false)));
         return used;
     }
 
@@ -210,13 +284,14 @@ public final class RpgHealth {
         }
         double used = Math.min(sh.amount(), loss);
         double left = sh.amount() - used;
+        Map<UUID, Double> rest = spend(sp, sh, used, true);
         if (left <= 1e-6) {
             SHIELDS.remove(sp.getUUID());
             Tasks.later(1, () -> {
                 if (!sp.isRemoved()) shieldBroken.accept(sp);
             });
         } else {
-            SHIELDS.put(sp.getUUID(), new Shield(left, sh.until()));
+            SHIELDS.put(sp.getUUID(), new Shield(left, sh.until(), rest));
             if (used > 0) Tasks.later(1, () -> {
                 if (!sp.isRemoved()) shieldAbsorbed.accept(sp, used);
             });
@@ -326,6 +401,17 @@ public final class RpgHealth {
             Mmorpg.LOG.warn("[mmorpg] taken up", e);
         }
         double loss = duel.scale(sp, source, raw * CONFIG.num("DAMAGE_TAKEN_SCALE") * (1 - reduce) * tree * (1 + up)); // 결투 상대의 피해 × PVP.mult
+        if (reduce > 0 && !isNonLethal(sp, source, raw)) {
+            // 2026-12-03 파티 기여도: 막아 준 양 — 방패 몫 (먼저 곱함) · 나머지 (Guards · 원천 감소 · 버프 중 센 것 하나)
+            double base = raw * CONFIG.num("DAMAGE_TAKEN_SCALE") * tree * (1 + up);
+            double rest = Math.max(gsr, buff);
+            int kind = buff > gsr ? 2 : gr >= sr ? 0 : 1;
+            try {
+                preventHook.prevented(sp, source, base * shield, base * (1 - shield) * rest, kind, g);
+            } catch (RuntimeException e) {
+                Mmorpg.LOG.warn("[mmorpg] prevent hook", e);
+            }
+        }
         if (blocked && shield > 0) {
             // 0.30.0 막아 준 양 (방패 감소 몫): 다른 감소 (Guards · 창벽 · 가호) · 스탯 트리 뒤의 피해 × 방패 감소
             try {
@@ -410,7 +496,13 @@ public final class RpgHealth {
         float before = sp.getHealth();
         float next = (float) Math.min(sp.getMaxHealth(), before + amount);
         if (next > before) sp.setHealth(next);
-        return Math.max(0, next - before);
+        double got = Math.max(0, next - before);
+        try {
+            healHook.healed(sp, amount, got); // 2026-12-03 파티 기여도 (준 사람 = Tasks.actor)
+        } catch (RuntimeException e) {
+            Mmorpg.LOG.warn("[mmorpg] heal hook", e);
+        }
+        return got;
     }
 
     /**

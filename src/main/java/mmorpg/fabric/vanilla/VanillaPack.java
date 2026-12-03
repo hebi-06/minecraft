@@ -163,6 +163,7 @@ final class VanillaPack {
             glyphFonts(builder, dir, gson);
             cineFonts(builder, dir.resolve("cine"), gson);
             hudFonts(builder, dir.resolve("hud"), rows, numRows, nums.get("space").getAsInt(), gson);
+            partyFonts(builder, dir.resolve("party"), rows, numRows, nums.get("space").getAsInt(), gson);
             int big = bigRunes(builder, root);
             Mmorpg.LOG.info("[vanilla] gui backgrounds {}, line fonts {} + {}, tiles {}, icons {}, big runes {}", VanillaGui.Bg.values().length,
                     VanillaGui.LINES.length, VanillaGui.NUM_LINES.length, VanillaMenu.TILES.size(), spriteModels(builder, dir.resolve("icons"), "vui", true), big);
@@ -244,6 +245,31 @@ final class VanillaPack {
             builder.addData("assets/minecraft/textures/gui/sprites/hud/heart/" + k + "_blinking.png", blank);
         }
         for (String k : BAR_SPRITES) builder.addData("assets/minecraft/textures/gui/sprites/hud/" + k + ".png", blank);
+    }
+
+    /**
+     * 2026-12-03 파티 창 (VanillaPartyHud — tools/party_hud.py): 그림 rpg:gui/party/*.png · 글꼴 rpg:party (party.json 의 제공자 그대로 — 틀 안의 세로 자리는
+     * ascent), 글자 글꼴 rpg:party_t&lt;d&gt; · 숫자 글꼴 rpg:party_n&lt;d&gt; (줄 글꼴과 같은 글자판 — 액션바 글자 줄 기준). 셰이더 (shaders/core/text.vsh) 가 틀째
+     * 화면 왼쪽 가장자리 가운데로 옮김
+     */
+    private static void partyFonts(eu.pb4.polymer.resourcepack.api.ResourcePackBuilder builder, Path dir, com.google.gson.JsonArray rows,
+                                   com.google.gson.JsonArray numRows, int numSpace, com.google.gson.Gson gson) throws IOException {
+        Path meta = dir.resolve("party.json");
+        if (!Files.exists(meta)) return;
+        try (var files = Files.list(dir)) {
+            for (Path png : (Iterable<Path>) files::iterator) {
+                String name = png.getFileName().toString();
+                if (name.endsWith(".png")) builder.addData("assets/" + Mmorpg.NS + "/textures/gui/party/" + name, Files.readAllBytes(png));
+            }
+        }
+        com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(Files.readString(meta, StandardCharsets.UTF_8)).getAsJsonObject();
+        builder.addStringData("assets/" + Mmorpg.NS + "/font/party.json", gson.toJson(providers(withMoves(o.getAsJsonArray("providers")))));
+        for (int d : VanillaPartyHud.TEXT_D) {
+            builder.addStringData("assets/" + Mmorpg.NS + "/font/party_t" + d + ".json", gson.toJson(providers(withMoves(lineFont("text.png", rows, d, 4)))));
+        }
+        for (int d : VanillaPartyHud.NUM_D) {
+            builder.addStringData("assets/" + Mmorpg.NS + "/font/party_n" + d + ".json", gson.toJson(providers(withMoves(lineFont("num.png", numRows, d, numSpace)))));
+        }
     }
 
     /** 제공자 목록 맨 앞에 자리 옮김 글자 (U+F801 ~ U+F809 = −1 ~ −256, U+F811 ~ U+F819 = +1 ~ +256 — rpg:gui_space 와 같음) */

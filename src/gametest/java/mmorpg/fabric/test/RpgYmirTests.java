@@ -230,6 +230,7 @@ public final class RpgYmirTests {
         ServerPlayer far = fighter(h);
         put(near, a, 0, 4);
         put(far, a, 0, 9);
+        mmorpg.fabric.party.Parties.testParty(near, far); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, near);
         Obj C = Rules.get().obj("BOSSES").obj(KEY).obj("crack");
         double need = C.num("need");
@@ -319,6 +320,7 @@ public final class RpgYmirTests {
         put(target, a, 2, 8);
         put(side, a, -8, 8);
         put(behind, a, 0, -5);
+        mmorpg.fabric.party.Parties.testParty(target, side, behind); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, target);
         h.runAfterDelay(SPAWNED, () -> {
             quiet(enc);
@@ -415,6 +417,7 @@ public final class RpgYmirTests {
         ServerPlayer cold = fighter(h);
         put(warm, a, 6, 6);
         put(cold, a, 0, 8);
+        mmorpg.fabric.party.Parties.testParty(cold, warm); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, cold);
         Obj B = Rules.get().obj("BOSSES").obj(KEY).obj("breath");
         h.runAfterDelay(SPAWNED, () -> {
@@ -502,6 +505,7 @@ public final class RpgYmirTests {
             if (list.contains(p1)) killed.add(new Object[] {k, List.copyOf(list)});
         };
         Bosses.addBossKillHook(hook);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(SPAWNED, () -> {
             quiet(enc);

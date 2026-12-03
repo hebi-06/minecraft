@@ -197,6 +197,7 @@ public final class RpgBossTests {
         put(p2, a, 0, -10);
         put(p3, a, 10, 0);
         put(out, a, 0, R + 4);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3, out); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.assertTrue(enc != null, "summoned");
         h.runAfterDelay(64, () -> {
@@ -268,6 +269,7 @@ public final class RpgBossTests {
             if (list.contains(p1)) killed.add(new Object[] {k, List.copyOf(list)});
         };
         Bosses.addBossKillHook(hook);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             try {
@@ -338,6 +340,7 @@ public final class RpgBossTests {
         ServerPlayer p2 = RpgGearTests.player(h);
         put(p1, a, 0, 12);
         put(p2, a, 0, 7);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             freeze(enc, 1000);
@@ -409,6 +412,7 @@ public final class RpgBossTests {
         ServerPlayer doomed = RpgGearTests.player(h);
         put(safe, a, 0, 10);
         put(doomed, a, 0, -11);
+        mmorpg.fabric.party.Parties.testParty(safe, doomed); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, safe);
         h.runAfterDelay(64, () -> {
             freeze(enc, 1000);
@@ -513,6 +517,104 @@ public final class RpgBossTests {
                 h.assertFalse(hangul(textsNear(level, p1)), "caged: numbers only " + textsNear(level, p1));
                 LOG.info("[boss-test] OK pattern hints hidden (BOSS_HINTS all off): hint* held back, far shot · prison show no text, counts are numbers");
                 finish(h, level, a, hold, p1);
+            });
+        });
+    }
+
+    /**
+     * 2026-12-03 도전한 파티만 (사용자 "도전한 파티만") · 기여도 (회복 · 보호막 · 버프 · 탱 → 피해 같은 값) · 덤 (1등 · 몫): 파티 밖 사람은 필드 안이어도 피해가 막히고
+     * 보스가 노리지 않고 보상이 없음. 회복 = 오른 양 + 넘친 양 × 0.5, 보호막 = 줄 때 절반 + 흡수할 때 절반, 남이 건 Guards = 버프, 내 Guards = 탱
+     */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 220)
+    public void partyOnlyAndContribution(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 9, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        ServerPlayer p2 = RpgGearTests.player(h);
+        ServerPlayer out = RpgGearTests.player(h);
+        Forms.HEADLESS.add(p1.getUUID());
+        put(p1, a, 0, 10);
+        put(p2, a, 0, -10);
+        put(out, a, 10, 0);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(64, () -> {
+            h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
+            freeze(enc, 1000);
+            BedrockMob b = enc.boss;
+            near(p1, b, a, 0, 8);
+            h.assertTrue(enc.allowed != null && enc.allowed.contains(p1.getUUID()) && enc.allowed.contains(p2.getUUID()) && !enc.allowed.contains(out.getUUID()),
+                    "allowed = the challenging party");
+            List<ServerPlayer> f = BossKit.fighters(enc);
+            h.assertTrue(f.contains(p1) && f.contains(p2) && !f.contains(out), "boss targets the party only " + f.size());
+            float hp0 = b.getHealth();
+            h.assertFalse(hit(out, b, 100F), "outsider blocked");
+            h.assertTrue(b.getHealth() == hp0, "outsider took nothing");
+            h.assertTrue(hit(p1, b, 1000F), "p1 lands");
+            // 회복 (p2 → p1): 빠진 만큼 + 넘친 만큼 × overheal 0.5
+            p1.setHealth(p1.getMaxHealth() * 0.5F);
+            double missing = p1.getMaxHealth() - p1.getHealth();
+            int prev = Tasks.actor(p2.getId());
+            double got;
+            try {
+                got = mmorpg.fabric.RpgHealth.healBy(p1, missing + 10);
+            } finally {
+                Tasks.actor(prev);
+            }
+            Bosses.Part c2 = enc.parts.get(p2.getUUID());
+            double want = mmorpg.fabric.party.Contrib.hpToDamage(p2.getUUID(), p2, p1, got + 10 * 0.5);
+            h.assertTrue(c2 != null && want > 0 && Math.abs(c2.heal - want) <= 1e-6 * Math.max(1, want), "heal credit " + (c2 == null ? -1 : c2.heal) + " want " + want);
+            // 보호막 (p2 → p1): 줄 때 절반 · 흡수할 때 절반
+            prev = Tasks.actor(p2.getId());
+            double added;
+            try {
+                added = mmorpg.fabric.RpgHealth.addShield(p1, 20, 200, 1000);
+            } finally {
+                Tasks.actor(prev);
+            }
+            double sh0 = c2.shield;
+            double wantGrant = mmorpg.fabric.party.Contrib.hpToDamage(p2.getUUID(), p2, p1, added * 0.5);
+            h.assertTrue(added > 0 && Math.abs(sh0 - wantGrant) <= 1e-6 * Math.max(1, wantGrant), "shield grant credit " + sh0 + " want " + wantGrant);
+            p1.invulnerableTime = 0;
+            double shBefore = mmorpg.fabric.RpgHealth.shieldOf(p1);
+            p1.hurtServer(level, level.damageSources().generic(), 8F);
+            double absorbed = shBefore - mmorpg.fabric.RpgHealth.shieldOf(p1);
+            h.assertTrue(absorbed > 0 && c2.shield > sh0, "shield absorb credit " + absorbed + " → " + c2.shield);
+            // 막아 준 피해: p2 가 건 Guards → p2 버프, p1 이 스스로 건 Guards → p1 탱
+            mmorpg.fabric.RpgHealth.clearShield(p1);
+            prev = Tasks.actor(p2.getId());
+            try {
+                mmorpg.fabric.skill.Guards.set(p1, 100, 0.4, null, null);
+            } finally {
+                Tasks.actor(prev);
+            }
+            p1.invulnerableTime = 0;
+            p1.hurtServer(level, level.damageSources().generic(), 10F);
+            h.assertTrue(c2.buff > 0, "guard from p2 → p2 buff " + c2.buff);
+            mmorpg.fabric.skill.Guards.clear(p1.getUUID());
+            mmorpg.fabric.skill.Guards.set(p1, 100, 0.5, null, null);
+            p1.invulnerableTime = 0;
+            p1.hurtServer(level, level.damageSources().generic(), 10F);
+            Bosses.Part c1 = enc.parts.get(p1.getUUID());
+            h.assertTrue(c1 != null && c1.tank > 0, "own guard → p1 tank " + (c1 == null ? -1 : c1.tank));
+            mmorpg.fabric.skill.Guards.clear(p1.getUUID());
+            int outSilver = RpgGearTests.silver(out);
+            b.setHealth(50F);
+            h.runAfterDelay(11, () -> {
+                h.assertTrue(hit(p1, b, 100F), "killing blow");
+                h.assertTrue("dead".equals(enc.state), "down " + enc.state);
+                Bosses.Part k1 = enc.parts.get(p1.getUUID());
+                Bosses.Part k2 = enc.parts.get(p2.getUUID());
+                h.assertTrue(k1.mvp && !k2.mvp && k1.bonusSilver > 0 && k1.bonusSilver > k2.bonusSilver, "mvp p1 " + k1.bonusSilver + " · p2 " + k2.bonusSilver);
+                h.assertTrue(RpgGearTests.silver(p2) >= 8, "p2 (party, in the field) rewarded");
+                h.assertTrue(RpgGearTests.silver(out) == outSilver, "outsider not rewarded");
+                List<String> board = Bosses.contribBoard(enc);
+                h.assertTrue(board.size() == 3 && board.get(0).contains("[기여도 순위]") && board.get(1).contains("♛") && board.get(2).contains("회복")
+                        && board.get(2).contains("보호") && board.get(2).contains("버프"), "board " + board);
+                LOG.info("[boss-test] OK party only (outsider blocked · not targeted · no reward) · contribution heal {} shield {} buff {} tank {} · mvp bonus {}",
+                        Math.round(k2.heal), Math.round(k2.shield), Math.round(k2.buff), Math.round(k1.tank), k1.bonusSilver);
+                finish(h, level, a, hold, p1, p2, out);
             });
         });
     }

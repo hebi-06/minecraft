@@ -147,6 +147,7 @@ public final class RpgSkollTests {
         RpgNidhoggTests.put(east, a, 8, 0);
         RpgNidhoggTests.put(west, a, -8, 0);
         RpgNidhoggTests.put(south, a, 0, 8);
+        mmorpg.fabric.party.Parties.testParty(south, east, west); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, south);
         Vec3 c = Arena.arenaCenter(a);
         h.runAfterDelay(ARRIVED, () -> {
@@ -211,6 +212,7 @@ public final class RpgSkollTests {
         RpgNidhoggTests.tough(good, 4);
         RpgNidhoggTests.put(good, a, 3, 9);
         RpgNidhoggTests.put(bad, a, -3, 9);
+        mmorpg.fabric.party.Parties.testParty(good, bad); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, good);
         Vec3 c = Arena.arenaCenter(a);
         Obj J = enc.def.obj("judge");

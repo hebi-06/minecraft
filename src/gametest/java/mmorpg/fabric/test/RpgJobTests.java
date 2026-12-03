@@ -1187,6 +1187,7 @@ public final class RpgJobTests {
     static ServerPlayer allyAt(GameTestHelper h, ServerPlayer sp, double dx, double dz) {
         ServerPlayer o = RpgGearTests.player(h);
         o.snapTo(sp.getX() + dx, sp.getY(), sp.getZ() + dz, 180F, 0F);
+        mmorpg.fabric.party.Parties.testJoin(sp, o); // 2026-12-03 회복 · 버프는 파티원에게만 — 시험의 아군은 sp 의 파티원
         return o;
     }
 

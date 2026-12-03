@@ -887,7 +887,7 @@ public final class BossKraken implements BossModule {
         // 먹물 웅덩이는 씻겨 나감
         m.puddles.removeIf(pd -> (pd.at().x - c.x) * T.dir.x + (pd.at().z - c.z) * T.dir.z <= f1);
         for (ServerPlayer p : Arena.playersIn(u.a, 6)) {
-            if (!okTarget(p)) continue;
+            if (!okTarget(p) || !Bosses.allowed(u, p)) continue; // 2026-12-03 도전한 파티만
             double s = (p.getX() - c.x) * T.dir.x + (p.getZ() - c.z) * T.dir.z;
             double was = T.last.getOrDefault(p.getUUID(), s);
             T.last.put(p.getUUID(), s);

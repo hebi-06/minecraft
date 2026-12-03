@@ -501,6 +501,7 @@ public final class RpgSurtrTests {
         ServerPlayer doomed = fighter(h);
         put(safe, a, 0, 20);
         put(doomed, a, -20, 0);
+        mmorpg.fabric.party.Parties.testParty(safe, doomed); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, safe);
         h.runAfterDelay(62, () -> {
             BossSurtr.skipArrive(enc);
@@ -553,6 +554,7 @@ public final class RpgSurtrTests {
         ServerPlayer p2 = fighter(h);
         put(p1, a, 0, 15);
         put(p2, a, 0, -30);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(62, () -> {
             BossSurtr.skipArrive(enc);
@@ -650,6 +652,7 @@ public final class RpgSurtrTests {
             if (list.contains(p1)) killed.add(new Object[] {k, List.copyOf(list)});
         };
         Bosses.addBossKillHook(hook);
+        mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(62, () -> {
             {
@@ -679,13 +682,24 @@ public final class RpgSurtrTests {
                     // 0.34.0: 처치 뒤 부위 파괴 · 반격 · 업화 · 속박 줄은 패턴 이름이 드러나 숨김 (BOSS_HINTS.chat) — 셈은 그대로
                     List<String> note = Bosses.module(KEY).killNote(enc);
                     h.assertTrue(note != null && note.isEmpty(), "no kill note (pattern names hidden) " + note);
-                    int em = RpgGearTests.silver(p1);
+                    // 2026-12-03 파티 덤 (둘이 함께 잡음 — 기여도 1,100 : 500): p1 이 1등 (덤 실버 · 골드 · 뽑기권은 따로 셈 — 기본 보상은 그대로)
+                    Bosses.Part bp1 = enc.parts.get(p1.getUUID());
+                    Bosses.Part bp2 = enc.parts.get(p2.getUUID());
+                    h.assertTrue(bp1 != null && bp1.mvp && bp1.bonusSilver > 0 && bp1.bonusGold > 0 && bp2 != null && !bp2.mvp && bp2.bonusSilver > 0
+                            && bp1.bonusSilver > bp2.bonusSilver, "party bonus mvp p1 " + (bp1 == null ? "-" : bp1.bonusSilver + "/" + bp1.bonusGold)
+                            + " p2 " + (bp2 == null ? "-" : bp2.bonusSilver));
+                    List<String> cboard = Bosses.contribBoard(enc);
+                    h.assertTrue(cboard.size() == 3 && cboard.get(0).contains("[기여도 순위]") && cboard.get(1).contains("♛") && cboard.get(1).contains("1,100")
+                            && cboard.get(2).contains("500"), "contribution board " + cboard);
+                    int em = RpgGearTests.silver(p1) - bp1.bonusSilver;
                     int adv = RpgGearTests.countIn(p1, RuneItems.ADV_TICKET);
-                    int tickets = RpgGearTests.countIn(p1, RuneItems.TICKET);
+                    int tickets = RpgGearTests.countIn(p1, RuneItems.TICKET) - bp1.bonusTickets;
                     int heart = RpgGearTests.countIn(p1, GearItems.byId("rpg:muspel_heart"));
                     int shard = RpgGearTests.countIn(p1, GearItems.byId("rpg:laevateinn_shard"));
                     h.assertTrue(em >= 48 && em <= 64, "silver " + em);
-                    h.assertTrue(RpgGearTests.bossGold(p1, KEY), "0.21.0 boss gold " + RpgGearTests.gold(p1) + " in " + java.util.Arrays.toString(mmorpg.core.Economy.bossGold(KEY)));
+                    int[] gr = mmorpg.core.Economy.bossGold(KEY);
+                    int g1 = RpgGearTests.gold(p1) - bp1.bonusGold;
+                    h.assertTrue(gr[1] > 0 && g1 >= gr[0] && g1 <= gr[1], "0.21.0 boss gold " + g1 + " in " + java.util.Arrays.toString(gr));
                     h.assertTrue(adv >= 1 && adv <= 2, "advanced rune tickets " + adv);
                     h.assertTrue(tickets >= 2 && tickets <= 4, "rune tickets " + tickets);
                     h.assertTrue(heart >= 2 && heart <= 4, "muspel heart (1~2 +30% +1 crown) " + heart);
