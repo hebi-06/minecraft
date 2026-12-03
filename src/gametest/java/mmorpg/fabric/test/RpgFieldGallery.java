@@ -137,7 +137,9 @@ public final class RpgFieldGallery implements FabricClientGameTest {
     private static final List<Shot> SHOTS_R = List.of(
             new Shot("fr_01_hel_north", 0, 90, -5566, 0, 92, -5615), // 2026-12-03 궁전을 없앤 원 북쪽 (거상 둘) — 전 fr_01_hel_hall
             new Shot("fr_02_hel_aerial", 45, 130, -5530, 0, 92, -5610),
-            new Shot("fr_03_hel_entrance", 0, 89, -5470, 0, 86, -5545), // 2026-12-03 헬그린드를 없앤 영역 어귀 · 망자의 길 — 전 fr_03_helgrind
+            // 2026-12-03 헬그린드를 없앤 영역 어귀 · 망자의 길 — 전 fr_03_helgrind. 눈은 섬 길 가운데 (x 6) 위 10칸: x 0 은 길에서 6칸이라
+            // 다리 앞 비움을 뺀 뒤 창백한 숲 잎 무리 속이었음 (CI 47099263255)
+            new Shot("fr_03_hel_entrance", 6, 92, -5468, 0, 86, -5545),
             new Shot("fr_04_gjallar", 48, 96, -5402, 9, 80, -5432),
             new Shot("fr_05_hvergelmir", -80, 98, -5418, -128, 90, -5442),
             new Shot("fr_06_ruins", -183, 93, -5083, -210, 81, -5110),
