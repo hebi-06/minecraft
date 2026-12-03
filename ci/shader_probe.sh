@@ -42,4 +42,23 @@ for f in $P; do
     break
   fi
 done
+# 2026-12-03 파티 창 셰이더 (core/text.vsh 덮어쓰기) 에 필요한 이음새만 — 공개 저장소라 본문은 찍지 않음:
+# 전처리 줄 (#include 등 — # 로 시작하는 모든 줄) · 유니폼 블록의 멤버 (형 · 이름) · gl_Position 을 정하는 줄 · 글자 그림 종류가 쓰는 파이프라인
+for f in assets/minecraft/shaders/core/text.vsh assets/minecraft/shaders/core/position_tex_color.vsh assets/minecraft/shaders/core/gui.vsh; do
+  echo "----- $f (전처리 줄 · gl_Position 줄)"
+  unzip -p "$J" "$f" | grep -nE '^\s*#|gl_Position' | head -40
+done
+for f in assets/minecraft/shaders/include/dynamictransforms.glsl assets/minecraft/shaders/include/projection.glsl assets/minecraft/shaders/include/globals.glsl assets/minecraft/shaders/include/fog.glsl; do
+  echo "----- $f (블록 멤버)"
+  unzip -p "$J" "$f" | grep -nE '^\s*#|^\s*(mat[234]|vec[234]|ivec[234]|float|int|uint|bool)\s+[A-Za-z_0-9]+\s*;' | head -40
+done
+for f in $P; do
+  if unzip -Z1 "$f" 2>/dev/null | grep -q "net/minecraft/client/gui/font/GlyphRenderTypes.class"; then
+    for c in net.minecraft.client.gui.font.GlyphRenderTypes 'net.minecraft.client.renderer.PlayerSkinRenderCache$RenderInfo' net.minecraft.client.renderer.PlayerSkinRenderCache; do
+      echo "----- $c (파이프라인 참조)"
+      "$JAVA_HOME/bin/javap" -c -p -cp "$f" "$c" 2>&1 | grep -E "public|static|RenderPipelines\.|Field .*GUI|Field .*TEXT|createFor" | sed -E 's/^ +[0-9]+: //' | head -40
+    done
+    break
+  fi
+done
 echo "[shader-probe] done"
