@@ -228,8 +228,8 @@ final class RuneBrawn {
         int land = throwAt + flight;
         double s = RuneProps.scaleFor(BOULDER, RuneProps.BOULDER_D);
         long seed = (long) (Kit.rand() * 1e9);
-        // 3D 바위 (모두 — 1인칭은 머리 위라 화면 밖, 던지면 화면 위에서 날아 들어옴)
-        Vfx.Fx fx = RuneProps.fx(level, rip, land + 4);
+        // 3D 바위 (다른 사람 · 쓴 사람 3인칭 — 쓴 사람 1인칭에서는 숨김: 머리 위 바위가 화면 위 끝에 검은 쐐기로 걸쳤음, 1인칭 영상 CI 47066456717)
+        Vfx.Fx fx = Vfx.at(level, rip, land + 4, BrawnArt.hideFor(sp));
         Vfx.Prop b = RuneProps.prop(fx, RuneProps.BOULDER, V.up(rip, -BOULDER * 0.5), RuneProps.MID, RuneProps.tumble(seed, 0, 0), s * 0.55, EARTH_GLOW);
         // 1인칭 화면 위쪽 작은 바위 (쓴 사람의 1인칭에만 — 던질 때 사라짐)
         Vfx.Fx fpx = Vfx.at(level, fpOverhead(sp), throwAt + 2, BrawnArt.onlyFor(sp));
@@ -258,13 +258,14 @@ final class RuneBrawn {
         fx.on(1, () -> BrawnArt.sparks(EARTH, level, V.up(rip, 0.6), 5, 1.0, 0.26, 12, null));
         // 던짐: 머리 위 → 조준한 곳 (포물선 · 빠르게 구름)
         Vec3[] from = {null};
+        Vec3 hitAt = V.up(c, BOULDER * 0.42);
         fx.on(throwAt, () -> {
             from[0] = RuneKit.sameLife(sp, life) ? overhead(sp) : held[0];
             fb.remove();
+            if (RuneKit.sameLife(sp, life)) fpFlight(sp, fpOverhead(sp), hitAt, flight, seed, fs);
             SkillFx.play(sp.level(), "entity.player.attack.strong", sp.position(), 1.2, 0.6);
             SkillFx.play(sp.level(), "entity.breeze.shoot", sp.position(), 1.0, 0.5);
         });
-        Vec3 hitAt = V.up(c, BOULDER * 0.42);
         for (int i = 1; i <= flight; i++) {
             final double u = i / (double) flight;
             final int tt = throwAt + i;
@@ -300,6 +301,23 @@ final class RuneBrawn {
             shards(sp, life, d, g, shardR, shardAt, seed, P, crush, r);
         });
         return true;
+    }
+
+    /**
+     * 쓴 사람 1인칭의 던진 바위 (그 사람 1인칭에만): 화면 위쪽 작은 바위 자리 (from) 에서 조준한 곳 (to) 까지 포물선 (flight 틱 · 굴러 돎) — 크기는 작은 바위 (fs) 에서 큰 바위로
+     * 자라 멀어질수록 화면에서 같은 크기쯤
+     */
+    private static void fpFlight(ServerPlayer sp, Vec3 from, Vec3 to, int flight, long seed, double fs) {
+        ServerLevel level = sp.level();
+        double s = RuneProps.scaleFor(BOULDER, RuneProps.BOULDER_D);
+        Vfx.Fx fx = Vfx.at(level, from, flight + 2, BrawnArt.onlyFor(sp));
+        Vfx.Prop q = RuneProps.prop(fx, RuneProps.BOULDER, from, RuneProps.MID, RuneProps.tumble(seed, 0, 0), fs, EARTH_GLOW);
+        for (int i = 1; i <= flight; i++) {
+            final double u = i / (double) flight;
+            final int tt = i;
+            fx.on(i, () -> q.to(V.add(V.lerp(from, to, u), V.UP, BOULDER_ARC * 0.6 * 4 * u * (1 - u)), RuneProps.tumble(seed, tt, 38), fs + (s - fs) * u, 1));
+        }
+        fx.on(flight, q::remove);
     }
 
     /** 깨진 바위 조각 여섯: g 에서 사방 2 ~ shardR 칸으로 포물선 (shardAt 틱 · 굴러 돎) → 떨어진 자리 흙먼지 · 튀는 돌 → 둘레 shardR 칸 위력 × crush (적마다 한 번) */
@@ -349,6 +367,7 @@ final class RuneBrawn {
 
     /** 사슬 고리 크기 (모델 몫 — 1 = 고리 0.6칸 · 간격 0.41칸) · 고리 수 (12칸 넘게) */
     private static final double LINK = 0.8;
+    private static final double LINK_3P = 1.05;
     private static final int LINKS = 40;
 
     /** 고리 i 의 회전 (긴 축 = dir, 짝 · 홀이 긴 축 둘레로 90° 엇갈림) */
@@ -382,18 +401,25 @@ final class RuneBrawn {
         return V.add(V.add(V.add(sp.getEyePosition(), view, 1.5), screenUp(view), -0.42), V.rightOf(front(sp)), 0.3);
     }
 
-    /** 사슬 갈고리 한 벌 (갈고리 · 고리들 — 볼 사람 who) */
-    private record Chain(Vfx.Fx fx, Vfx.Prop hook, Vfx.Prop[] links, double hs, double hookLen, boolean fp) {}
+    /** 사슬 갈고리 한 벌 (갈고리 · 고리들 — 볼 사람 who · 고리 크기 link: 3인칭은 굵게 — 영상 카메라 거리에서 가늘었음, CI 47066456717) */
+    private record Chain(Vfx.Fx fx, Vfx.Prop hook, Vfx.Prop[] links, double hs, double hookLen, boolean fp, double link) {}
 
     private static Chain chain(ServerLevel level, Vec3 at, int life, Predicate<ServerPlayer> who, boolean fp) {
         Vfx.Fx fx = Vfx.at(level, at, life, who);
-        double hs = RuneProps.scaleFor(0.95, RuneProps.GRAPPLE_HOOK_LEN);
+        double hs = RuneProps.scaleFor(fp ? 0.95 : 1.25, RuneProps.GRAPPLE_HOOK_LEN);
         double hookLen = RuneProps.GRAPPLE_HOOK_LEN / 16.0 * hs;
+        double link = fp ? LINK : LINK_3P;
         Vec3 u0 = new Vec3(1, 0, 0);
         Vfx.Prop hook = RuneProps.prop(fx, RuneProps.GRAPPLE_HOOK, at, RuneProps.GRAPPLE_HOOK_TAIL, RuneProps.along(u0, V.cross(u0, V.UP)), hs * 0.4, WARD_GLOW, WARD_CORE);
         Vfx.Prop[] links = new Vfx.Prop[LINKS];
-        for (int i = 0; i < LINKS; i++) links[i] = RuneProps.prop(fx, RuneProps.CHAIN_LINK, at, RuneProps.MID, linkRot(u0, i), LINK * 0.02, WARD_GLOW);
-        return new Chain(fx, hook, links, hs, hookLen, fp);
+        for (int i = 0; i < LINKS; i++) links[i] = RuneProps.prop(fx, RuneProps.CHAIN_LINK, at, RuneProps.MID, linkRot(u0, i), link * 0.02, WARD_GLOW);
+        return new Chain(fx, hook, links, hs, hookLen, fp, link);
+    }
+
+    /** 1인칭 사슬을 돌리는 자리 (눈앞 2.6칸 · 화면 위 0.85 — 사슬이 눈 가까이를 지나지 않게: 머리 위로 돌리면 고리가 화면을 큰 잿빛 판으로 덮었음, CI 47066456717) */
+    private static Vec3 fpHub(ServerPlayer sp) {
+        Vec3 view = sp.getViewVector(1F);
+        return V.add(V.add(sp.getEyePosition(), view, 2.6), screenUp(view), 0.85);
     }
 
     /** 갈고리 끝 tip (갈고리가 a → tip 쪽을 봄) · 사슬 a → 갈고리 꼬리 (크기 k 몫 · 늘어짐 sag) */
@@ -404,7 +430,7 @@ final class RuneBrawn {
         Vec3 tail = V.add(tip, u, -ch.hookLen() * k);
         Vec3 side = V.cross(u, V.UP).lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : V.cross(u, V.UP);
         ch.hook().to(tail, RuneProps.along(u, side), ch.hs() * k, 1);
-        layLinks(ch.links(), a, tail, LINK * k, sag, 1);
+        layLinks(ch.links(), a, tail, ch.link() * k, sag, 1);
     }
 
     private static void drop(Chain ch) {
@@ -460,16 +486,21 @@ final class RuneBrawn {
                     double u = (t - pulled) / 3.0;
                     pose(ch, a, V.lerp(tipAt[0], V.add(a, front(sp), 0.6), u), 1.0 - 0.3 * u, 0.4 * (1 - u));
                 } else if (t < slamAt - 1) {
-                    // 머리 위에서 돎 (반지름 1.2 · 틱마다 50°)
+                    // 머리 위에서 돎 (반지름 1.25 · 틱마다 50°) — 1인칭은 눈앞 2.6칸 화면 위쪽의 작은 원 (반지름 0.45)
                     double ang = Math.toRadians((t - back) * 50.0);
                     Vec3 ff = front(sp);
-                    Vec3 hub = V.up(sp.position(), sp.getBbHeight() + 0.75);
-                    Vec3 rim = V.add(V.add(hub, ff, Math.cos(ang) * 1.25), V.rightOf(ff), Math.sin(ang) * 1.25);
-                    pose(ch, ch.fp() ? V.add(a, V.UP, 0.4) : V.add(a, V.UP, 0.5), rim, 0.85, 0.1);
+                    if (ch.fp()) {
+                        Vec3 rim = V.add(V.add(fpHub(sp), V.rightOf(ff), Math.cos(ang) * 0.45), screenUp(sp.getViewVector(1F)), Math.sin(ang) * 0.3);
+                        pose(ch, a, rim, 0.7, 0.05);
+                    } else {
+                        Vec3 hub = V.up(sp.position(), sp.getBbHeight() + 0.75);
+                        Vec3 rim = V.add(V.add(hub, ff, Math.cos(ang) * 1.25), V.rightOf(ff), Math.sin(ang) * 1.25);
+                        pose(ch, V.add(a, V.UP, 0.5), rim, 0.85, 0.1);
+                    }
                 } else {
-                    // 내려침 (slamAt − 1 ~ slamAt: 머리 위 → 앞 땅)
+                    // 내려침 (slamAt − 1 ~ slamAt: 머리 위 → 앞 땅, 1인칭은 화면 위쪽 → 앞 땅)
                     double u = Math.min(1, (t - (slamAt - 1)) / 1.0);
-                    Vec3 up = V.up(V.add(sp.position(), front(sp), 0.6), sp.getBbHeight() + 1.4);
+                    Vec3 up = ch.fp() ? fpHub(sp) : V.up(V.add(sp.position(), front(sp), 0.6), sp.getBbHeight() + 1.4);
                     pose(ch, a, V.lerp(up, V.up(slamPt[0], 0.1), u), 1.0, 0.0);
                 }
                 if (t <= pulled) tipAt[0] = tb;
@@ -515,7 +546,10 @@ final class RuneBrawn {
             if (RuneKit.sameLife(sp, life)) mmorpg.fabric.motion.MotionSystem.skill(sp, "rune:hookSlam:slam");
         });
         RuneKit.later(back + 1, () -> {
-            if (RuneKit.sameLife(sp, life)) SkillFx.play(sp.level(), "item.trident.riptide_1", sp.position(), 0.8, 1.2);
+            if (!RuneKit.sameLife(sp, life)) return;
+            SkillFx.play(sp.level(), "item.trident.riptide_1", sp.position(), 0.8, 1.2);
+            // 머리 위에서 도는 사슬의 한 바퀴 베기 고리 (수호 묶음 spin — 눕힘 · 3인칭 · 다른 사람: 3D 사슬만으로는 도는 것이 잘 안 보였음)
+            BrawnArt.spin(WARD, sp.level(), V.up(sp.position(), sp.getBbHeight() + 0.75), 1.35, false, 0.85, BrawnArt.hideFor(sp));
         });
         // 내려침
         RuneKit.later(slamAt, () -> {

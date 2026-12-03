@@ -13,9 +13,9 @@ import mmorpg.fabric.job.WaterArt;
 import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.V;
+import mmorpg.fabric.vfx.PBridge;
 import mmorpg.fabric.vfx.Vfx;
 import mmorpg.fabric.vfx.VfxKit;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -229,7 +229,9 @@ final class RuneRain {
                 for (int j = 0; j < 2; j++) {
                     Vec3 g = VfxKit.ground(fx.level(), rainSpot(c, radius, c.y));
                     WaterArt.ripple(fx.level(), g, 1.0 + Kit.rand() * 0.9, 1, null);
-                    SkillFx.particle(fx.level(), ParticleTypes.SPLASH, V.up(g, 0.1), 4, 0.25, 0.05);
+                    // 바닐라 물보라 알갱이는 1인칭 눈 3칸 안이면 그 사람에게 보내지 않음 (구름 아래 선 쓴 사람 1인칭 화면 아래에 파란 네모, CI 47066456717)
+                    Vec3 sp0 = V.up(g, 0.1);
+                    WaterArt.splashDots(fx.level(), sp0, 4, 0.25, 0.05, p -> PBridge.thirdPersonOf(p) || p.getEyePosition().distanceTo(sp0) > 3.0);
                 }
             }
         });

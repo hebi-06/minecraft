@@ -73,7 +73,22 @@ public final class WaterArt {
         int frames = Vfx.sheet(s).frames();
         sp.play(0, 0, frames, Math.max(1, ticks / frames), false);
         sp.until(ticks + 1);
-        SkillFx.particle(level, ParticleTypes.SPLASH, V.up(g, 0.3), (int) Math.round(6 + h * 6), 0.3 + h * 0.15, 0.2);
+        splashDots(level, V.up(g, 0.3), (int) Math.round(6 + h * 6), 0.3 + h * 0.15, 0.2, who);
+    }
+
+    /**
+     * 2026-12-03 바닐라 물보라 알갱이 (ParticleTypes.SPLASH) — 볼 사람 who 에게만 (null = 모두). 쓴 사람 발밑 물보라의 알갱이가 그 사람 1인칭 화면 가장자리에 파란 네모로 떴음
+     * (워터 베일 1인칭 영상 CI 47066456717) → 물보라 그림과 같은 걸러내기
+     */
+    public static void splashDots(ServerLevel level, Vec3 at, int count, double spread, double speed, Predicate<ServerPlayer> who) {
+        if (who == null) {
+            SkillFx.particle(level, ParticleTypes.SPLASH, at, count, spread, speed);
+            return;
+        }
+        for (ServerPlayer p : level.players()) {
+            if (p.distanceToSqr(at) > 64 * 64 || !who.test(p)) continue;
+            level.sendParticles(p, ParticleTypes.SPLASH, false, false, at.x, at.y, at.z, count, spread, spread, spread, speed);
+        }
     }
 
     /**

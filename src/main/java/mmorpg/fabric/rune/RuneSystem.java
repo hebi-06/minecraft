@@ -90,14 +90,17 @@ public final class RuneSystem {
         if (last != null && now - last < 5) return;
         SHIELD_FX_AT.put(sp.getUUID(), now);
         ServerLevel level = sp.level();
-        SkillFx.ring(level, V.up(sp.position(), 1.0), sp.getViewVector(1F), RuneKit.colorOf("holy")[0], 1.0, 0.3, 0);
+        // 2026-12-03 가슴 높이 · 보는 쪽을 향한 고리라 그 사람의 1인칭에서는 눈앞 화면을 덮음 (워터 베일 1인칭 영상 — 화면 위쪽이 노란 판) → 그 사람 1인칭에서는 숨김
+        SkillFx.fx(level, "rpg:bash_ring", V.up(sp.position(), 1.0), Opt.of("dir", sp.getViewVector(1F), "speed", 0.0, "size", 1.0, "life", 0.3, "color",
+                RuneKit.colorOf("holy")[0], "alpha", 0.9, "view", 1.0, "owner", (double) sp.getId()));
         SkillFx.play(level, "item.shield.block", sp.position(), 1.4, 0.6);
     }
 
     /** 보호막이 있는 동안 몸 둘레 금빛 고리 (다른 사람에게도 보임 — 10틱마다) */
     private static void shieldTick(ServerPlayer sp) {
         if (RpgHealth.shieldOf(sp) <= 0) return;
+        // 2026-12-03 그 사람의 1인칭에서는 숨김 (가슴 앞 고리가 눈앞 화면 위쪽을 노란 판으로 덮었음 — 워터 베일 1인칭 영상 CI 47066456717)
         SkillFx.fx(sp.level(), "rpg:bash_ring", V.up(sp.position(), 1.0), Opt.of("dir", sp.getViewVector(1F), "size", 0.85, "life", 0.5, "color",
-                RuneKit.colorOf("holy")[0], "alpha", 0.45));
+                RuneKit.colorOf("holy")[0], "alpha", 0.45, "view", 1.0, "owner", (double) sp.getId()));
     }
 }

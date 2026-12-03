@@ -132,6 +132,11 @@ public final class BrawnArt {
         return PhantomFx.eyeSlash(sp, L(lib), at, width, tilt);
     }
 
+    /** 한 바퀴 베기 고리 (눕힘 — 가운데 c · 반지름 radius 칸 · reverse = 반시계 · 불투명 alpha) · 볼 사람 */
+    public static void spin(String lib, ServerLevel level, Vec3 c, double radius, boolean reverse, double alpha, Predicate<ServerPlayer> who) {
+        with(lib, () -> PhantomFx.spin(level, L(lib), c, radius, reverse, alpha, 6, who));
+    }
+
     /** 땅 고리 (grow 틱에 커지고 hold 틱 머문 뒤 옅어짐) */
     public static Vfx.Fx ring(String lib, ServerLevel level, Vec3 center, double r, int grow, int hold) {
         return PhantomFx.ring(level, L(lib), center, r, grow, hold);
