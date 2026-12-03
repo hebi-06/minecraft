@@ -161,17 +161,17 @@ final class RuneVolt {
     }
 
     /**
-     * 벼락 하나 (하늘 높이 h 에서 땅 p 로): 굵은 번개 기둥 (내리꽂힘 → 땅에 튐 → 지직임 → 끊어짐) · 곁의 보랏빛 벼락 · 땅의 번개 고리 · 충격파 · 섬광 · 그을린 땅 · 불티 · 소리
-     * (scale — 크기). 2026-12-03 CI 47032704936: 가는 벼락 (thunder) 하나는 3인칭 영상에서 실처럼 가늘었음 → 기둥을 더함
+     * 벼락 하나 (하늘 높이 h 에서 땅 p 로): 굵은 번개 기둥 (내리꽂힘 → 땅에 튐 → 지직임 → 끊어짐) · 곁의 보랏빛 벼락 · 땅의 번개 고리 · 섬광 · 그을린 땅 · 불티 · 소리
+     * (scale — 크기). 2026-12-03 CI 47032704936: 가는 벼락 (thunder) 하나는 3인칭 영상에서 실처럼 가늘었음 → 기둥을 더함 (충격파 2 × 2 는 CI 47035231552 영상에서
+     * 벼락이 잦은 스톰 클라우드의 그림 수만 늘려 뺌)
      */
     private static void bolt(ServerLevel level, Vec3 p, double h, double scale) {
         RuneArt.pillar(level, p, h, 1, 6, 0.42, false, Opt.of());
         RuneArt.thunder(level, jitter(p, 0.35), h, 0.34, Opt.of());
         RuneArt.volt(level, V.up(p, 0.06), 1.2 * scale, 0.42, Opt.of());
-        RuneArt.shock(level, p, 2.8 * scale, 1, null);
         RuneArt.flash(level, V.up(p, 0.5), 2.1 * scale, null);
         RuneArt.crack(level, p, 2.2 * scale, null);
-        RuneArt.embers(level, V.up(p, 0.3), (int) Math.round(9 * scale), 1.4 * scale, 0.32, 16);
+        RuneArt.embers(level, V.up(p, 0.3), (int) Math.round(7 * scale), 1.4 * scale, 0.32, 16);
         SkillFx.play(level, "entity.lightning_bolt.impact", p, 0.7, 1.1 + Kit.rand() * 0.25);
     }
 
@@ -348,8 +348,9 @@ final class RuneVolt {
         int end = first + (bolts - 1) * gap;
         Vec3 sky = V.up(g, SKY_LOW);
         RuneArt.cloud(level, sky, 2.0, 0, 2, 0.4, false, Opt.of());
+        // 일렁임은 흩어지는 구름 (end + 6) 이 나온 뒤까지 (CI 47035231552 영상 — 셋째 벼락 전에 구름이 옅어졌다가 흩어지는 구름이 다시 짙게 나옴)
         RuneKit.later(8, () -> {
-            if (RuneKit.sameLife(sp, life)) RuneArt.cloud(sp.level(), sky, 2.3, 2, 4, (end - 8) / 20.0 + 0.15, true, Opt.of());
+            if (RuneKit.sameLife(sp, life)) RuneArt.cloud(sp.level(), sky, 2.3, 2, 4, (end + 9 - 8) / 20.0, true, Opt.of("fade", 0.05));
         });
         RuneArt.ring(level, V.up(g, 0.03), R, first - 2, end - first + 8);
         SkillFx.play(level, "entity.lightning_bolt.thunder", g, 0.35, 1.6);
@@ -389,7 +390,7 @@ final class RuneVolt {
                 }
             });
         }
-        RuneKit.later(end + 2, () -> {
+        RuneKit.later(end + 6, () -> {
             if (RuneKit.sameLife(sp, life)) RuneArt.cloud(sp.level(), sky, 2.3, 6, 2, 0.5, false, Opt.of());
         });
         return true;
@@ -674,14 +675,10 @@ final class RuneVolt {
         // 일렁임은 흩어지는 구름 (end + 2) 이 나온 뒤까지 옅어지지 않게 (fade 몫 작게 — CI 47032704936: 끝 1초 동안 옅어졌다가 흩어지는 구름이 다시 짙게 나와 깜빡였음)
         RuneKit.later(9, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
-            for (int i = 0; i < 5; i++) RuneArt.cloud(sp.level(), puffs[i], sizes[i], 2, 4, (end + 5 - 9) / 20.0, true, Opt.of("alpha", 0.95, "fade", 0.03));
+            for (int i = 0; i < 5; i++) RuneArt.cloud(sp.level(), puffs[i], sizes[i], 2, 4, (end + 9 - 9) / 20.0, true, Opt.of("alpha", 0.95, "fade", 0.03));
         });
-        // 땅의 범위: 1초마다 지직이는 번개 고리 (반지름 radius — 땅 고리 그림 ring 은 반지름 7칸에서 굵은 도트 띠로 화면 아래를 덮었음)
-        for (int t = 6; t < end; t += 20) {
-            RuneKit.later(t, () -> {
-                if (RuneKit.sameLife(sp, life)) RuneArt.volt(sp.level(), V.up(g, 0.05), R, 0.6, Opt.of("alpha", 0.6));
-            });
-        }
+        // 땅의 범위 고리는 두지 않음 (구름 다섯이 범위를 덮음): 땅 고리 그림 ring 은 반지름 7칸에서 굵은 도트 띠 (CI 47032704936), 번개 고리 volt 는 나타나는 칸이
+        // 잿빛 띠로 보였음 (CI 47035231552)
         SkillFx.play(level, "entity.lightning_bolt.thunder", g, 0.45, 0.8);
         SkillFx.play(level, "block.beacon.activate", sp.position(), 0.6, 1.4);
         // 구름 속 번쩍임 (8틱마다)
@@ -730,7 +727,7 @@ final class RuneVolt {
             SkillFx.play(d, "entity.lightning_bolt.impact", g, 1.0, 0.9);
             for (LivingEntity e : Kit.around(sp, g, fr, 5)) hit(sp, life, e, P, crush, r.stat(), null);
         });
-        RuneKit.later(end + 2, () -> {
+        RuneKit.later(end + 6, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             for (int i = 0; i < 5; i++) RuneArt.cloud(sp.level(), puffs[i], sizes[i], 6, 2, 0.6, false, Opt.of());
         });

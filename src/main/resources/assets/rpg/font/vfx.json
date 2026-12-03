@@ -16709,8 +16709,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_volt_boom_00.png",
-   "height": 52,
-   "ascent": 24,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󲂕󲂖󲂗󲂘󲂙󲂚󲂛",
     "󲂜󲂝󲂞󲂟󲂠󲂡󲂢"
@@ -16719,8 +16719,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_volt_boom_01.png",
-   "height": 54,
-   "ascent": 25,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󲂣󲂤󲂥󲂦󲂧󲂨󲂩",
     "󲂪󲂫󲂬󲂭󲂮󲂯󲂰"
@@ -16729,8 +16729,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_volt_boom_10.png",
-   "height": 52,
-   "ascent": 24,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󲂱󲂲󲂳󲂴󲂵󲂶󲂷",
     "󲂸󲂹󲂺󲂻󲂼󲂽󲂾"
@@ -16739,8 +16739,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_volt_boom_11.png",
-   "height": 52,
-   "ascent": 24,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󲂿󲃀󲃁󲃂󲃃󲃄󲃅",
     "󲃆󲃇󲃈󲃉󲃊󲃋󲃌"
@@ -16785,8 +16785,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_volt_ring_00.png",
-   "height": 62,
-   "ascent": 29,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󲃭󲃮󲃯󲃰"
    ]
@@ -16794,8 +16794,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_volt_ring_01.png",
-   "height": 62,
-   "ascent": 29,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󲃱󲃲󲃳󲃴"
    ]
@@ -16803,8 +16803,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_volt_ring_10.png",
-   "height": 62,
-   "ascent": 29,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󲃵󲃶󲃷󲃸"
    ]
@@ -16812,8 +16812,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_volt_ring_11.png",
-   "height": 62,
-   "ascent": 29,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󲃹󲃺󲃻󲃼"
    ]
@@ -17095,8 +17095,8 @@
   {
    "type": "bitmap",
    "file": "rpg:font/vfx/el_volt_wheel.png",
-   "height": 56,
-   "ascent": 26,
+   "height": 64,
+   "ascent": 30,
    "chars": [
     "󲇞󲇟󲇠󲇡󲇢󲇣"
    ]
