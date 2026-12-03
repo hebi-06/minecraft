@@ -522,7 +522,6 @@ public final class FieldDecor {
     /** 섬마다의 흩뿌림 (지금은 공허 섬) */
     static void scatter(FieldTerrain t, List<Blueprint> bps, List<double[]> keep) {
         FieldTerrain.Column c = new FieldTerrain.Column();
-        FieldPlan.Site helSite = t.plan().site("b_hel");
         for (FieldPlan.Island is : t.plan().islands) {
             if (!is.id().equals("rift")) continue;
             int R = FieldIsles.reach(is); // 2026-12-03 섬 끝까지 (전에는 기준 반지름)
@@ -558,8 +557,6 @@ public final class FieldDecor {
                     double k = roll / 0.66;
                     int seed = gx * 7919 + gz;
                     if (hel) {
-                        // 다리 → 헬그린드 길 둘레 (2026-12-03 — 헬 비움이 자리 + 4 로 줄어 흩뿌림이 문 앞까지 옴): 키 큰 것 (나무 · 얼음 가시) 대신 뼈 · 무덤 · 바위
-                        if (helSite != null && Math.abs(x - helSite.x()) < 16 && z - helSite.z() > 60 && z - helSite.z() < 150 && (k < 0.28 || k >= 0.62 && k < 0.8)) k = 0.3 + 0.3 * h(gx, gz, 118);
                         if (k < 0.28) FieldHel.paleTree(b, 6 + (int) (h(gx, gz, 115) * 6), seed, h(gx, gz, 117) < 0.4);
                         else if (k < 0.46) bones(b, seed);
                         else if (k < 0.62) graveCluster(b, seed);
@@ -683,8 +680,7 @@ public final class FieldDecor {
                 if (h(gx, gz, 163) > p) continue;
                 // 영역 가운데 (2026-12-03 사용자 "헬도 같이 하자": 자리 + 18 → 다른 보스와 같은 자리 + 4 — 숲이 영역 가장자리까지 와서 섬 땅과 이어짐)
                 if (hel != null && Math.hypot(x - hel.x(), z - hel.z()) < FieldDomains.decorKeep(hel)) continue;
-                // 헬그린드 앞 (다리 → 문): 문이 보이게 비움 (CI 46205586090 fr_03: 잎 무리가 문을 가림)
-                if (hel != null && Math.abs(x - hel.x()) < 60 && z - hel.z() > 60 && z - hel.z() < 135) continue;
+                // (헬그린드 앞을 비우던 네모 — CI 46205586090 fr_03: 잎 무리가 문을 가림 — 는 2026-12-03 헬그린드를 없애며 뺌)
                 boolean near = false;
                 for (double[] k : keep) near |= k[2] < 100 && Math.hypot(x - k[0], z - k[1]) < k[2];
                 if (near) continue;
@@ -710,7 +706,6 @@ public final class FieldDecor {
     /** 바위 봉우리 (48칸 격자): 헬헤임 = 흑암 · 현무암 (눈 모자), 공허 땅 = 흑요석 · 우는 흑요석 (밑에 자수정) */
     static void crags(FieldTerrain t, List<Blueprint> bps, List<double[]> keep, FieldPlan.Island is) {
         FieldTerrain.Column c = new FieldTerrain.Column();
-        FieldPlan.Site hel = t.plan().site("b_hel");
         int R = FieldIsles.reach(is);
         int cell = 48;
         for (int gx = (int) Math.floor((is.x() - R) / cell); gx <= (int) Math.floor((is.x() + R) / cell); gx++) {
@@ -721,8 +716,6 @@ public final class FieldDecor {
                 boolean near = false;
                 for (double[] k : keep) near |= Math.hypot(x - k[0], z - k[1]) < k[2] + 6;
                 if (near) continue;
-                // 다리 → 헬그린드 길 둘레는 비움 (봉우리가 문을 가리지 않게 — paleForest 와 같은 네모)
-                if (hel != null && Math.abs(x - hel.x()) < 60 && z - hel.z() > 60 && z - hel.z() < 150) continue;
                 t.sample(x, z, c);
                 if (c.island == null || !c.island.id().equals(is.id()) || !c.land() || c.hasWater() || c.coast < 16) continue;
                 if ((c.flags & (FieldTerrain.ROAD | FieldTerrain.ROAD_EDGE | FieldTerrain.RIVER | FieldTerrain.PLOT | FieldTerrain.LANDING)) != 0) continue;

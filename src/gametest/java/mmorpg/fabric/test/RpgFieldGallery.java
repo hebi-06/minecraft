@@ -131,24 +131,24 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             new Shot("fc_23_scale_deck", 2602, 169, 2604, 2540, 150, 2600));
 
     /**
-     * only=fieldr: 2026-11-28 공허 섬 시안 (사용자 "한 섬 시안 먼저") — 헬의 영역 (엘류드니르 정면 · 위에서 · 헬그린드 · 걀라르 다리 · 흐베르겔미르 폭포) ·
+     * only=fieldr: 2026-11-28 공허 섬 시안 (사용자 "한 섬 시안 먼저") — 헬의 영역 (원 북쪽 · 위에서 · 어귀 · 걀라르 다리 · 흐베르겔미르 폭포 — 2026-12-03 궁전 · 헬그린드를 없앰) ·
      * 섬 꾸밈 (옛 마을 터 · 공허 버섯나무 · 수정 버섯 숲 · 감시 초소)
      */
     private static final List<Shot> SHOTS_R = List.of(
-            new Shot("fr_01_hel_hall", 0, 90, -5566, 0, 100, -5630),
+            new Shot("fr_01_hel_north", 0, 90, -5566, 0, 92, -5615), // 2026-12-03 궁전을 없앤 원 북쪽 (거상 둘) — 전 fr_01_hel_hall
             new Shot("fr_02_hel_aerial", 45, 130, -5530, 0, 92, -5610),
-            new Shot("fr_03_helgrind", 0, 89, -5470, 0, 93, -5515),
+            new Shot("fr_03_hel_entrance", 0, 89, -5470, 0, 86, -5545), // 2026-12-03 헬그린드를 없앤 영역 어귀 · 망자의 길 — 전 fr_03_helgrind
             new Shot("fr_04_gjallar", 48, 96, -5402, 9, 80, -5432),
             new Shot("fr_05_hvergelmir", -80, 98, -5418, -128, 90, -5442),
             new Shot("fr_06_ruins", -183, 93, -5083, -210, 81, -5110),
             new Shot("fr_07_great_fungus", -30, 92, -4890, -80, 100, -4940),
             new Shot("fr_08_grove", -250, 96, -4930, -285, 90, -4958),
             new Shot("fr_09_outpost", 100, 93, -5012, 75, 82, -5040),
-            new Shot("fr_10_from_throne", 0, 93, -5612, 0, 84, -5520),
+            new Shot("fr_10_from_north", 0, 93, -5612, 0, 84, -5520), // 전 fr_10_from_throne (궁전 앞 자리)
             new Shot("fr_11_hut", -120, 92, -4862, -140, 85, -4880),
             new Shot("fr_12_stones", 190, 95, -5230, 170, 84, -5250),
             // 2026-11-29 "아직 너무 들판인거 같음 … 신전 같은거는 디테일을 좀 만 더": 궁전 정면 (탑 · 거상) · 헬헤임 창백한 숲 · 열주와 납골당 · 공허 들
-            new Shot("fr_13_hall_facade", 40, 95, -5600, 0, 98, -5640),
+            new Shot("fr_13_colossi", 30, 91, -5576, -2, 93, -5607), // 2026-12-03 헬의 거상 둘 — 전 fr_13_hall_facade
             new Shot("fr_14_pale_forest", -160, 102, -5430, -230, 86, -5490),
             new Shot("fr_15_graves", -70, 98, -5515, -28, 85, -5562), // 2026-12-03 납골당을 뺀 무덤 들 (전 fr_15_crypts)
             new Shot("fr_16_void_field", 170, 108, -4995, 90, 80, -5080),
