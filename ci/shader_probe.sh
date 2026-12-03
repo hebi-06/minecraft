@@ -61,4 +61,26 @@ for f in $P; do
     break
   fi
 done
+# 2026-12-03 파티 창: 글자 속 플레이어 머리 (ObjectContents · PlayerSprite) 와 프로필 (ResolvableProfile) 의 만들기 함수 이름
+for f in $P; do
+  if unzip -Z1 "$f" 2>/dev/null | grep -q "net/minecraft/network/chat/contents/objects/PlayerSprite.class"; then
+    for c in net.minecraft.network.chat.contents.objects.PlayerSprite net.minecraft.network.chat.contents.ObjectContents net.minecraft.world.item.component.ResolvableProfile 'net.minecraft.world.item.component.ResolvableProfile$Dynamic' 'net.minecraft.world.item.component.ResolvableProfile$Static'; do
+      echo "----- $c (공개 선언)"
+      "$JAVA_HOME/bin/javap" -cp "$f" "$c" 2>&1 | grep -E "public|static" | head -30
+    done
+    echo "----- net.minecraft.network.chat.Component (object)"
+    "$JAVA_HOME/bin/javap" -cp "$f" net.minecraft.network.chat.Component 2>&1 | grep -iE "object" | head -10
+    break
+  fi
+done
+# 2026-12-03 우리 core/text.vsh 와 26.3 원본을 줄마다 견줌 (공개 저장소 — 내용 없이 같음 · 다름 · 줄 번호만): // RPG 줄 · RPG BEGIN ~ END 는 뺌
+OURS=src/main/resources/assets/minecraft/shaders/core/text.vsh
+if [ -f "$OURS" ]; then
+  echo "----- core/text.vsh 견줌"
+  unzip -p "$J" assets/minecraft/shaders/core/text.vsh > /tmp/orig_text.vsh
+  python3 ci/shader_diff.py /tmp/orig_text.vsh "$OURS"
+fi
+echo "----- include/sample_lightmap.glsl (함수 선언 · 줄 수)"
+unzip -p "$J" assets/minecraft/shaders/include/sample_lightmap.glsl | grep -nE '^\s*#|^\s*(vec[234]|float|int|void|mat[34]|bool)\s+[A-Za-z_0-9]+\s*\(' | head
+echo "lines: $(unzip -p "$J" assets/minecraft/shaders/include/sample_lightmap.glsl | wc -l)"
 echo "[shader-probe] done"
