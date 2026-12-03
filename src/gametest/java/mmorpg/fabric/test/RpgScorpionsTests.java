@@ -298,10 +298,16 @@ public final class RpgScorpionsTests {
                 r.boss.setHealth(5F);
                 h.assertTrue(hit(p2, r.boss, 50F), "killing blow on the rock scorpion");
                 h.assertTrue(Bosses.encounterAt(a) == null && "dead".equals(enc.state), "encounter over " + enc.state);
-                int em = RpgGearTests.silver(p1);
+                // 2026-12-03 둘이 함께 잡음 (둘 다 기여) → 파티 덤 (기여도 몫 · 1등) 은 따로 셈 — 기본 보상은 그대로
+                Bosses.Part bp1 = enc.parts.get(p1.getUUID());
+                Bosses.Part bp2 = enc.parts.get(p2.getUUID());
+                h.assertTrue(bp1 != null && bp2 != null && (bp1.mvp ^ bp2.mvp) && bp1.bonusSilver > 0 && bp2.bonusSilver > 0, "party bonus to both, one mvp");
+                int em = RpgGearTests.silver(p1) - bp1.bonusSilver;
                 h.assertTrue(em >= 12 && em <= 18, "silver 12~18: " + em);
-                h.assertTrue(RpgGearTests.bossGold(p1, KEY), "0.21.0 boss gold " + RpgGearTests.gold(p1) + " in " + java.util.Arrays.toString(mmorpg.core.Economy.bossGold(KEY)));
-                h.assertTrue(RpgGearTests.silver(p2) >= 12, "p2 rewarded too");
+                int[] gr = mmorpg.core.Economy.bossGold(KEY);
+                int g1 = RpgGearTests.gold(p1) - bp1.bonusGold;
+                h.assertTrue(gr[1] > 0 && g1 >= gr[0] && g1 <= gr[1], "0.21.0 boss gold " + g1 + " in " + java.util.Arrays.toString(gr));
+                h.assertTrue(RpgGearTests.silver(p2) - bp2.bonusSilver >= 12, "p2 rewarded too");
                 int stone = RpgGearTests.countIn(p1, GearItems.byId("rpg:enhance_stone"));
                 h.assertTrue(stone >= 5 && stone <= 8, "enhance stones 5~8: " + stone);
                 h.assertTrue(killed.size() == 1 && KEY.equals(killed.get(0)[0]) && ((List<?>) killed.get(0)[1]).containsAll(List.of(p1, p2)), "kill hook once (quests)");

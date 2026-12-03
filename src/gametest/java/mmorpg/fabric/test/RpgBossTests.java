@@ -595,7 +595,7 @@ public final class RpgBossTests {
             mmorpg.fabric.skill.Guards.clear(p1.getUUID());
             mmorpg.fabric.skill.Guards.set(p1, 100, 0.5, null, null);
             p1.setInvulnerableTime(0);
-            p1.hurtServer(level, level.damageSources().generic(), 10F);
+            p1.hurtServer(level, level.damageSources().generic(), 14F); // 앞 피해 (10) 보다 세게 — 같은 틱의 같은 세기는 막힘
             Bosses.Part c1 = enc.parts.get(p1.getUUID());
             h.assertTrue(c1 != null && c1.tank > 0, "own guard → p1 tank " + (c1 == null ? -1 : c1.tank));
             mmorpg.fabric.skill.Guards.clear(p1.getUUID());
