@@ -92,21 +92,86 @@ final class RuneVolt {
         return V.add(V.add(V.add(sp.getEyePosition(), view, ahead), right, 0.34 * ahead / 0.9), screenUp(view), -0.27 * ahead / 0.9);
     }
 
-    /** 가는 번개 줄 (step 칸마다 조각 — 칠한 줄의 굵기 = 조각 길이 / 4 라 눈 가까이에서는 짧게 나눔: 1인칭 줄이 화면을 덮지 않게) */
-    private static void fineArc(ServerLevel level, Vec3 from, Vec3 to, double step, double life, Opt o) {
+    /** 1인칭 화면 위쪽 가운데 (눈앞 1.2칸 · 위 0.42 — 치켜든 무기 자리) */
+    private static Vec3 fpTop(ServerPlayer sp) {
+        Vec3 view = sp.getViewVector(1F);
+        return V.add(V.add(sp.getEyePosition(), view, 1.2), screenUp(view), 0.42);
+    }
+
+    /**
+     * 가는 번개 줄 (step 칸마다 조각 — 칠한 줄의 굵기 = 조각 길이 / 4 라 눈 가까이에서는 짧게 나눔: 1인칭 줄이 화면을 덮지 않게). eye 가 있으면 그 눈에서 1.4칸 안의 조각은
+     * 뺌 (눈 바로 앞 조각은 굵게 화면을 가림)
+     */
+    private static void fineArc(ServerLevel level, Vec3 eye, Vec3 from, Vec3 to, double step, double life, Opt o) {
         double len = V.len(V.sub(to, from));
         if (len < 0.2) return;
         int n = Math.max(1, (int) Math.ceil(len / step));
-        for (int i = 0; i < n; i++) RuneArt.arc(level, V.lerp(from, to, i / (double) n), V.lerp(from, to, (i + 1) / (double) n), life, o);
+        for (int i = 0; i < n; i++) {
+            Vec3 a = V.lerp(from, to, i / (double) n);
+            Vec3 b = V.lerp(from, to, (i + 1) / (double) n);
+            if (eye != null && V.len(V.sub(V.lerp(a, b, 0.5), eye)) < 1.4) continue;
+            RuneArt.arc(level, a, b, life, o);
+        }
     }
 
-    /** 벼락 하나 (하늘 높이 h 에서 땅 p 로): 벼락 · 땅의 번개 고리 · 섬광 · 그을린 땅 · 불티 · 소리 (scale — 크기) */
+    /** 쓴 사람의 1인칭 눈에서 이만큼 안을 지나는 번개 줄은 그 눈에 가는 줄로 (zap) */
+    private static final double NEAR_EYE = 2.6;
+
+    /** 3D 거리: p 에서 선분 a → b 까지 */
+    private static double segDist3(Vec3 p, Vec3 a, Vec3 b) {
+        Vec3 ab = V.sub(b, a);
+        double l2 = V.dot(ab, ab);
+        double t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, V.dot(V.sub(p, a), ab) / l2));
+        return V.len(V.sub(p, V.add(a, ab, t)));
+    }
+
+    /** 꺾인 번개 길 (from → to 를 약 1.6칸 마디로 · 마디 끝을 옆으로 amp 칸까지 비틂 — 끝 두 점은 그대로) */
+    private static List<Vec3> zigzag(Vec3 from, Vec3 to, double amp) {
+        Vec3 ab = V.sub(to, from);
+        double len = V.len(ab);
+        List<Vec3> out = new ArrayList<>();
+        out.add(from);
+        int n = Math.max(1, (int) Math.round(len / 1.6));
+        if (n > 1 && amp > 0) {
+            Vec3 d = V.scale(ab, 1 / len);
+            Vec3 side = Math.abs(d.y) > 0.95 ? new Vec3(1, 0, 0) : V.unit(V.cross(d, V.UP));
+            Vec3 up = V.unit(V.cross(side, d));
+            for (int i = 1; i < n; i++) {
+                Vec3 p = V.lerp(from, to, i / (double) n);
+                out.add(V.add(V.add(p, side, (Kit.rand() - 0.5) * 2 * amp), up, (Kit.rand() - 0.5) * 1.4 * amp));
+            }
+        }
+        out.add(to);
+        return out;
+    }
+
+    /**
+     * 꺾인 번개 줄 (zigzag 마디마다 칠한 번개 줄 — o 의 flash 면 번쩍 한 번). 쓴 사람 (sp) 의 1인칭 눈 가까이 (NEAR_EYE 칸 안) 를 지나면 그 눈에는 굵은 조각 대신 짧게 나눈
+     * 가는 줄 (2026-12-03 CI 47032704936 1인칭 — 둘레를 지나는 번개 줄 조각이 화면 위를 굵은 띠로 가로질렀음)
+     */
+    private static void zap(ServerPlayer sp, ServerLevel level, Vec3 from, Vec3 to, double amp, double life, Opt o) {
+        List<Vec3> pts = zigzag(from, to, amp);
+        boolean near = sp != null && segDist3(sp.getEyePosition(), from, to) < NEAR_EYE;
+        Opt all = near ? o.with("view", 1.0, "owner", (double) sp.getId()) : o;
+        for (int i = 0; i + 1 < pts.size(); i++) RuneArt.arc(level, pts.get(i), pts.get(i + 1), life, all);
+        if (!near) return;
+        Opt fp = o.with("view", 2.0, "owner", (double) sp.getId(), "alpha", 0.8 * o.num("alpha", 1));
+        Vec3 eye = sp.getEyePosition();
+        for (int i = 0; i + 1 < pts.size(); i++) fineArc(level, eye, pts.get(i), pts.get(i + 1), 0.9, life, fp);
+    }
+
+    /**
+     * 벼락 하나 (하늘 높이 h 에서 땅 p 로): 굵은 번개 기둥 (내리꽂힘 → 땅에 튐 → 지직임 → 끊어짐) · 곁의 보랏빛 벼락 · 땅의 번개 고리 · 충격파 · 섬광 · 그을린 땅 · 불티 · 소리
+     * (scale — 크기). 2026-12-03 CI 47032704936: 가는 벼락 (thunder) 하나는 3인칭 영상에서 실처럼 가늘었음 → 기둥을 더함
+     */
     private static void bolt(ServerLevel level, Vec3 p, double h, double scale) {
-        RuneArt.thunder(level, p, h, 0.34, Opt.of());
-        RuneArt.volt(level, V.up(p, 0.06), 1.1 * scale, 0.42, Opt.of());
-        RuneArt.flash(level, V.up(p, 0.5), 1.8 * scale, null);
+        RuneArt.pillar(level, p, h, 1, 6, 0.42, false, Opt.of());
+        RuneArt.thunder(level, jitter(p, 0.35), h, 0.34, Opt.of());
+        RuneArt.volt(level, V.up(p, 0.06), 1.2 * scale, 0.42, Opt.of());
+        RuneArt.shock(level, p, 2.8 * scale, 1, null);
+        RuneArt.flash(level, V.up(p, 0.5), 2.1 * scale, null);
         RuneArt.crack(level, p, 2.2 * scale, null);
-        RuneArt.embers(level, V.up(p, 0.3), (int) Math.round(8 * scale), 1.3 * scale, 0.32, 16);
+        RuneArt.embers(level, V.up(p, 0.3), (int) Math.round(9 * scale), 1.4 * scale, 0.32, 16);
         SkillFx.play(level, "entity.lightning_bolt.impact", p, 0.7, 1.1 + Kit.rand() * 0.25);
     }
 
@@ -121,14 +186,14 @@ final class RuneVolt {
         o.fade(life, 5);
     }
 
-    /** 땅에 번지는 번개 줄 n 갈래 (가운데 p 에서 len 칸 — 바퀴 자국 · 끝의 잔 번개) */
-    private static void spread(ServerLevel level, Vec3 p, int n, double len, double life) {
+    /** 땅에 번지는 번개 줄 n 갈래 (가운데 p 에서 len 칸 — 바퀴 자국 · 끝의 잔 번개, 쓴 사람의 1인칭 눈 가까이는 가는 줄) */
+    private static void spread(ServerPlayer sp, ServerLevel level, Vec3 p, int n, double len, double life) {
         double a0 = Kit.rand() * 360;
         for (int i = 0; i < n; i++) {
             Vec3 d = RuneKit.turn(new Vec3(1, 0, 0), a0 + i * 360.0 / n + (Kit.rand() - 0.5) * 40);
             Vec3 end = VfxKit.ground(level, V.add(p, d, len * (0.7 + Kit.rand() * 0.5)));
             RuneArt.wheel(level, V.up(p, 0.06), V.up(end, 0.06), life, Opt.of());
-            RuneArt.arc(level, V.up(p, 0.15), V.up(end, 0.15), 0.18, Opt.of("flash", true));
+            zap(sp, level, V.up(p, 0.15), V.up(end, 0.15), 0.25, 0.18, Opt.of("flash", true));
         }
     }
 
@@ -182,22 +247,26 @@ final class RuneVolt {
                     spots[ii] = to;
                     double hold = (last - at) / 20.0 + 0.3; // 연쇄가 끝날 때까지 잇는 줄이 남음
                     if (ii == 0) {
+                        // 손에서 겨눈 적으로: 3인칭 · 둘레 사람 — 꺾인 번개 두 가닥 (번쩍 · 남는 잔광), 쓴 사람 1인칭 — 화면 오른쪽 아래에서 조준점으로 가는 줄
                         Vec3 hand = RuneKit.bowHand(sp);
-                        RuneArt.arc(lv, hand, to, 0.3, RuneArt.hide1p(sp).with("flash", true));
-                        RuneArt.arc(lv, hand, to, hold, RuneArt.hide1p(sp).with("alpha", 0.75));
-                        RuneArt.flash(lv, hand, 0.9, RuneArt.hideFor(sp));
+                        zap(null, lv, hand, to, 0.4, 0.3, RuneArt.hide1p(sp).with("flash", true));
+                        zap(null, lv, hand, to, 0.3, hold, RuneArt.hide1p(sp).with("alpha", 0.75));
+                        RuneArt.flash(lv, hand, 1.1, RuneArt.hideFor(sp));
+                        Vec3 eye = sp.getEyePosition();
                         Vec3 fp = fpHand(sp, 1.1);
-                        fineArc(lv, fp, to, 1.5, 0.3, RuneArt.only1p(sp).with("flash", true));
-                        fineArc(lv, fp, to, 1.5, hold, RuneArt.only1p(sp).with("alpha", 0.7));
+                        fineArc(lv, eye, fp, to, 1.2, 0.3, RuneArt.only1p(sp).with("flash", true));
+                        fineArc(lv, eye, fp, to, 1.2, hold, RuneArt.only1p(sp).with("alpha", 0.7));
                         SkillFx.play(lv, "item.trident.thunder", to, 0.35, 1.7);
                     } else {
+                        // 튐: 꺾인 번개 두 가닥 (번쩍 · 연쇄가 끝날 때까지 지직이는 잔광)
                         Vec3 from = spots[ii - 1];
-                        RuneArt.arc(lv, from, to, 0.3, Opt.of("flash", true));
-                        RuneArt.arc(lv, from, to, hold, Opt.of("alpha", 0.75));
+                        zap(sp, lv, from, to, 0.45, 0.3, Opt.of("flash", true));
+                        zap(sp, lv, from, to, 0.3, hold, Opt.of("alpha", 0.75));
                     }
                     double pad = Kit.bodyPad(e);
-                    orbOn(lv, e, to, (int) Math.round(hold * 20) + 4, 0.75 + pad * 0.5);
-                    RuneArt.flash(lv, to, 1.3 + pad * 0.5, null);
+                    orbOn(lv, e, to, (int) Math.round(hold * 20) + 4, 0.9 + pad * 0.5);
+                    RuneArt.flash(lv, to, 1.7 + pad * 0.5, null);
+                    RuneArt.burst(lv, to, 0.9 + pad * 0.3, 0.3, Opt.of());
                     RuneArt.volt(lv, V.up(e.position(), 0.06), 0.8 + pad * 0.5, 0.35, Opt.of("vel", RuneKit.entVel(e)));
                     RuneArt.embers(lv, to, 6, 1.0, 0.3, 12);
                     SkillFx.play(lv, "entity.lightning_bolt.impact", to, 0.45, 1.5 + ii * 0.08);
@@ -238,7 +307,7 @@ final class RuneVolt {
         ServerLevel level = sp.level();
         Vec3 h0 = RuneKit.bowHand(sp);
         Vfx.Fx out = Vfx.at(level, h0, ticks + 5, RuneArt.hideFor(sp));
-        Vfx.Sprite o3 = RuneArt.orb(out, h0, 0.25);
+        Vfx.Sprite o3 = RuneArt.orb(out, h0, 0.3);
         Vec3 f0 = fpHand(sp, 1.0);
         Vfx.Fx eye = Vfx.at(level, f0, ticks + 5, RuneArt.onlyFor(sp));
         Vfx.Sprite o1 = RuneArt.orb(eye, f0, 0.1);
@@ -250,12 +319,10 @@ final class RuneVolt {
             }
             double q = t / (double) Math.max(1, ticks);
             Vec3 h = RuneKit.bowHand(sp);
-            o3.to(h, 0.25 + 0.45 * q, 1);
+            o3.to(h, 0.3 + 0.6 * q, 1);
             o1.to(fpHand(sp, 1.0), 0.1 + 0.14 * q, 1);
-            if (t % 2 == 0) {
-                ServerLevel lv = sp.level();
-                RuneArt.arc(lv, V.add(h, new Vec3(Kit.rand() - 0.5, Kit.rand() - 0.5, Kit.rand() - 0.5), 0.7), h, 0.1, RuneArt.hide1p(sp).with("alpha", 0.85));
-            }
+            // 2026-12-03 CI 47032704936: 손 둘레의 짧은 번개 줄은 3인칭 영상에서 몸을 가로지르는 긴 가로 막대로 보였음 → 손에서 튀는 번개 불티
+            if (t % 2 == 0) RuneArt.embers(sp.level(), h, 3, 0.6, 0.22, 8);
         });
         o3.fade(ticks, 3);
         o1.fade(ticks, 3);
@@ -294,7 +361,7 @@ final class RuneVolt {
                 RuneArt.arc(d, V.add(sky, new Vec3((Kit.rand() - 0.5) * 2.6, -0.3, (Kit.rand() - 0.5) * 2.6)),
                         V.add(sky, new Vec3((Kit.rand() - 0.5) * 2.6, -0.6, (Kit.rand() - 0.5) * 2.6)), 0.12, Opt.of("alpha", 0.85));
                 Vec3 p = VfxKit.ground(d, jitter(g, R));
-                RuneArt.arc(d, V.up(p, 0.1), V.up(VfxKit.ground(d, jitter(p, 1.2)), 0.1), 0.15, Opt.of("alpha", 0.7));
+                zap(sp, d, V.up(p, 0.1), V.up(VfxKit.ground(d, jitter(p, 1.4)), 0.1), 0.2, 0.15, Opt.of("alpha", 0.7));
             });
         }
         double mult = k.num("mult");
@@ -314,7 +381,7 @@ final class RuneVolt {
                     RuneArt.pillar(d, p, h, 1, 7, 0.55, false, Opt.of());
                     RuneArt.volt(d, V.up(p, 0.08), R, 0.5, Opt.of());
                     RuneArt.shock(d, p, R * 2.3, 1, null);
-                    spread(d, p, 4, R * 0.9, 0.6);
+                    spread(sp, d, p, 4, R * 0.9, 0.6);
                     SkillFx.play(d, "entity.lightning_bolt.thunder", p, 0.6, 1.25);
                 }
                 for (LivingEntity e : Kit.around(sp, g, R, 4)) {
@@ -379,7 +446,7 @@ final class RuneVolt {
                 if (!RuneKit.sameLife(sp, life)) return;
                 ServerLevel d = sp.level();
                 for (int i = 0; i < n; i++) {
-                    RuneArt.arc(d, V.up(posts[i], 0.5 + Kit.rand() * 2.6), V.up(posts[(i + 1) % n], 0.5 + Kit.rand() * 2.6), 0.22, Opt.of("alpha", 0.9));
+                    zap(sp, d, V.up(posts[i], 0.5 + Kit.rand() * 2.6), V.up(posts[(i + 1) % n], 0.5 + Kit.rand() * 2.6), 0.25, 0.22, Opt.of("alpha", 0.9));
                 }
             });
         }
@@ -395,8 +462,8 @@ final class RuneVolt {
                     if (drawn++ < 5) {
                         int a = (int) (Kit.rand() * n);
                         int c = (a + 1 + (int) (Kit.rand() * (n - 1))) % n;
-                        RuneArt.arc(d, V.up(posts[a], 1.2 + Kit.rand() * 1.6), b, 0.28, Opt.of("flash", true));
-                        RuneArt.arc(d, V.up(posts[c], 1.2 + Kit.rand() * 1.6), b, 0.28, Opt.of("flash", true));
+                        zap(sp, d, V.up(posts[a], 1.2 + Kit.rand() * 1.6), b, 0.35, 0.28, Opt.of("flash", true));
+                        zap(sp, d, V.up(posts[c], 1.2 + Kit.rand() * 1.6), b, 0.35, 0.28, Opt.of("flash", true));
                         RuneArt.flash(d, b, 1.1 + Kit.bodyPad(e) * 0.4, null);
                     }
                     hit(sp, life, e, P, mult, r.stat(), null);
@@ -404,7 +471,7 @@ final class RuneVolt {
                 // 안을 가로지르는 번개 (맞은 적이 없어도)
                 for (int j = 0; j < 2; j++) {
                     int a = (int) (Kit.rand() * n);
-                    RuneArt.arc(d, V.up(posts[a], 1.0 + Kit.rand() * 1.8), V.up(posts[(a + n / 2) % n], 1.0 + Kit.rand() * 1.8), 0.25, Opt.of("flash", true));
+                    zap(sp, d, V.up(posts[a], 1.0 + Kit.rand() * 1.8), V.up(posts[(a + n / 2) % n], 1.0 + Kit.rand() * 1.8), 0.4, 0.25, Opt.of("flash", true));
                 }
                 RuneArt.volt(d, V.up(g, 0.06), R * 0.85, 0.4, Opt.of());
                 SkillFx.play(d, "entity.lightning_bolt.impact", g, 0.5, 1.7);
@@ -421,7 +488,7 @@ final class RuneVolt {
                 for (int i = 0; i < n; i++) in[i] = VfxKit.ground(d, V.lerp(g, posts[i], q));
                 for (int i = 0; i < n; i++) {
                     RuneArt.pillar(d, in[i], POST_H * (0.75 + q * 0.25), 3, 2, 0.15, false, Opt.of());
-                    RuneArt.arc(d, V.up(in[i], 0.8 + Kit.rand() * 1.6), V.up(in[(i + 1) % n], 0.8 + Kit.rand() * 1.6), 0.15, Opt.of("flash", true));
+                    zap(sp, d, V.up(in[i], 0.8 + Kit.rand() * 1.6), V.up(in[(i + 1) % n], 0.8 + Kit.rand() * 1.6), 0.2, 0.15, Opt.of("flash", true));
                 }
                 SkillFx.play(d, "block.beacon.power_select", g, 0.6, pitch);
             });
@@ -436,8 +503,8 @@ final class RuneVolt {
             RuneArt.volt(d, V.up(g, 0.08), R + 0.5, 0.5, Opt.of());
             RuneArt.shock(d, g, (R + 0.5) * 2.4, 1, null);
             RuneArt.flash(d, V.up(g, 1.2), 3.0, null);
-            for (int i = 0; i < n; i++) RuneArt.arc(d, V.up(g, 1.0), V.up(posts[i], 0.3), 0.3, Opt.of("flash", true));
-            spread(d, g, 5, R + 0.8, 0.7);
+            for (int i = 0; i < n; i++) zap(sp, d, V.up(g, 1.0), V.up(posts[i], 0.3), 0.3, 0.3, Opt.of("flash", true));
+            spread(sp, d, g, 5, R + 0.8, 0.7);
             SkillFx.play(d, "entity.lightning_bolt.thunder", g, 0.7, 1.35);
             SkillFx.play(d, "entity.lightning_bolt.impact", g, 0.9, 1.0);
             for (LivingEntity e : Kit.around(sp, g, R + 0.5, 3)) hit(sp, life, e, P, crush, r.stat(), x -> RuneKit.stun(x, stun, GLOW, true));
@@ -465,22 +532,27 @@ final class RuneVolt {
         Vec3 c0 = sp.position();
         // 치켜듦: 3D 룬 칼 (세로 — 뒤 위에서 앞 아래로 내려찍음, slam − 2 ~ slam) · 칼날을 감는 번개 · 머리 위 전기 구슬
         RuneSwing.sword(sp, life, 1.2, 0.6, 3.6, 90, 95, -70, Math.max(1, slam - 3), 3, 4, "in", GLOW, CORE);
+        // 2026-12-03 CI 47032704936: 머리 위 짧은 번개 줄은 3인칭 영상에서 칼자루를 가로지르는 긴 가로 막대로 보였음 → 전기 구슬 · 튀는 번개 불티.
+        // 1인칭: 치켜든 칼이 화면 위 밖이라 화면 위쪽 가운데에 작은 전기 구슬
         Vec3 top0 = V.add(V.up(sp.getEyePosition(), 1.1), f, -0.3);
         Vfx.Fx up = Vfx.at(level, top0, slam + 4, RuneArt.hideFor(sp));
         Vfx.Sprite ball = RuneArt.orb(up, top0, 0.35);
+        Vec3 fpTop0 = fpTop(sp);
+        Vfx.Fx upFp = Vfx.at(level, fpTop0, slam + 4, RuneArt.onlyFor(sp));
+        Vfx.Sprite ballFp = RuneArt.orb(upFp, fpTop0, 0.08);
         up.each(1, slam - 1, 1, t -> {
             if (!RuneKit.sameLife(sp, life)) {
                 ball.remove();
+                ballFp.remove();
                 return;
             }
             Vec3 top = V.add(V.up(sp.getEyePosition(), 1.1), front(sp), -0.3);
-            ball.to(top, 0.35 + 0.5 * t / slam, 1);
-            if (t % 2 == 1) {
-                ServerLevel lv = sp.level();
-                RuneArt.arc(lv, top, V.add(top, new Vec3(Kit.rand() - 0.5, Kit.rand() - 0.9, Kit.rand() - 0.5), 1.1), 0.1, RuneArt.hide1p(sp));
-            }
+            ball.to(top, 0.35 + 0.55 * t / slam, 1);
+            ballFp.to(fpTop(sp), 0.08 + 0.14 * t / slam, 1);
+            if (t % 2 == 1) RuneArt.embers(sp.level(), top, 3, 0.7, 0.24, 8);
         });
         ball.fade(slam - 1, 2);
+        ballFp.fade(slam - 1, 2);
         SkillFx.play(level, "item.trident.thunder", c0, 0.35, 1.6);
         SkillFx.play(level, "block.beacon.power_select", c0, 0.5, 1.3);
         // 내려찍음
@@ -491,6 +563,9 @@ final class RuneVolt {
             Vec3 ff = front(sp);
             RuneKit.arc(d, V.up(V.add(sp.position(), ff, 2.2), 1.3), ff, Opt.of("shape", "heavy", "flip", false, "size", 3.4, "life", 0.26, "speed", 1.5, "spin", -6.0,
                     "front", true, "color", GLOW, "aura", CORE));
+            // 칼에 감긴 번개가 찍은 자리로 떨어짐 (하늘에서 내리꽂는 벼락 · 번개 기둥)
+            RuneArt.pillar(d, g, 4.6, 1, 6, 0.38, false, Opt.of());
+            RuneArt.thunder(d, jitter(g, 0.3), 4.6, 0.3, Opt.of());
             RuneArt.flash(d, V.up(g, 0.6), 2.4, null);
             RuneArt.volt(d, V.up(g, 0.07), 1.8, 0.45, Opt.of());
             RuneArt.crack(d, g, 3.2, null);
@@ -523,7 +598,7 @@ final class RuneVolt {
                     Vec3 a = paths[i][ss - 1];
                     Vec3 b = paths[i][ss];
                     RuneArt.wheel(d, V.up(a, 0.06), V.up(b, 0.06), 0.6 + (crawl - ss) * 0.05, Opt.of());
-                    RuneArt.arc(d, V.up(a, 0.2), V.up(b, 0.25), 0.12, Opt.of("flash", true));
+                    zap(sp, d, V.up(a, 0.2), V.up(b, 0.25), 0, 0.12, Opt.of("flash", true));
                     if (ss % 2 == 0) RuneArt.embers(d, V.up(b, 0.2), 3, 0.6, 0.22, 10);
                 }
                 if (ss % 3 == 0) SkillFx.play(d, "entity.lightning_bolt.impact", paths[forks / 2][ss], 0.25, 1.9);
@@ -536,7 +611,7 @@ final class RuneVolt {
             Set<UUID> struck = new HashSet<>();
             for (int i = 0; i < forks; i++) {
                 Vec3 end = paths[i][crawl];
-                fineArc(d, V.up(paths[i][0], 0.3), V.up(end, 0.3), 3.5, 0.3, Opt.of("flash", true));
+                zap(sp, d, V.up(paths[i][0], 0.3), V.up(end, 0.3), 0.3, 0.3, Opt.of("flash", true));
                 RuneArt.pillar(d, end, 3.2, 1, 6, 0.4, false, Opt.of());
                 RuneArt.burst(d, V.up(end, 0.8), 1.4, 0.35, Opt.of());
                 RuneArt.volt(d, V.up(end, 0.07), 1.6, 0.45, Opt.of());
@@ -565,8 +640,8 @@ final class RuneVolt {
 
     // ------------------------------------------------------------ 스톰 클라우드 (영웅)
 
-    /** 큰 먹구름 높이 (땅 위) */
-    private static final double SKY_HIGH = 6.6;
+    /** 큰 먹구름 높이 (땅 위 — 2026-12-03 CI 47032704936: 6.6칸은 영웅 3인칭 영상 화면 위로 구름 아래 절반만 보였음 → 5.6) */
+    private static final double SKY_HIGH = 5.6;
 
     /**
      * 스톰 클라우드: 조준한 곳 (range 칸) 하늘에 큰 먹구름 (가운데 하나 · 둘레 넷 — 반지름 radius 칸을 덮음) 이 모여 머묾 (땅에 범위 고리 · 구름 속 번쩍임) → first 틱부터
@@ -589,18 +664,24 @@ final class RuneVolt {
         Vec3[] puffs = new Vec3[5];
         double[] sizes = new double[5];
         puffs[0] = sky;
-        sizes[0] = 4.0;
+        sizes[0] = 3.6;
         double a0 = Kit.rand() * 90;
         for (int i = 1; i < 5; i++) {
-            puffs[i] = V.add(V.up(sky, (Kit.rand() - 0.5) * 0.8), RuneKit.turn(new Vec3(1, 0, 0), a0 + i * 90), R * 0.6);
-            sizes[i] = 2.8;
+            puffs[i] = V.add(V.up(sky, (Kit.rand() - 0.5) * 0.6), RuneKit.turn(new Vec3(1, 0, 0), a0 + i * 90), R * 0.55);
+            sizes[i] = 2.5;
         }
         for (int i = 0; i < 5; i++) RuneArt.cloud(level, puffs[i], sizes[i] * 0.85, 0, 2, 0.45, false, Opt.of());
+        // 일렁임은 흩어지는 구름 (end + 2) 이 나온 뒤까지 옅어지지 않게 (fade 몫 작게 — CI 47032704936: 끝 1초 동안 옅어졌다가 흩어지는 구름이 다시 짙게 나와 깜빡였음)
         RuneKit.later(9, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
-            for (int i = 0; i < 5; i++) RuneArt.cloud(sp.level(), puffs[i], sizes[i], 2, 4, (end - 9) / 20.0 + 0.2, true, Opt.of("alpha", 0.95));
+            for (int i = 0; i < 5; i++) RuneArt.cloud(sp.level(), puffs[i], sizes[i], 2, 4, (end + 5 - 9) / 20.0, true, Opt.of("alpha", 0.95, "fade", 0.03));
         });
-        RuneArt.ring(level, V.up(g, 0.03), R, 8, end - 4);
+        // 땅의 범위: 1초마다 지직이는 번개 고리 (반지름 radius — 땅 고리 그림 ring 은 반지름 7칸에서 굵은 도트 띠로 화면 아래를 덮었음)
+        for (int t = 6; t < end; t += 20) {
+            RuneKit.later(t, () -> {
+                if (RuneKit.sameLife(sp, life)) RuneArt.volt(sp.level(), V.up(g, 0.05), R, 0.6, Opt.of("alpha", 0.6));
+            });
+        }
         SkillFx.play(level, "entity.lightning_bolt.thunder", g, 0.45, 0.8);
         SkillFx.play(level, "block.beacon.activate", sp.position(), 0.6, 1.4);
         // 구름 속 번쩍임 (8틱마다)
@@ -627,7 +708,7 @@ final class RuneVolt {
                     p = VfxKit.ground(d, tgt.position());
                 }
                 bolt(d, p, sky.y - p.y - 0.4, 1.15);
-                spread(d, p, 3, sr + 0.6, 0.5);
+                spread(sp, d, p, 3, sr + 0.6, 0.5);
                 for (LivingEntity e : Kit.around(sp, p, sr, 4)) hit(sp, life, e, P, mult, r.stat(), null);
             });
         }
@@ -644,11 +725,14 @@ final class RuneVolt {
             RuneArt.shock(d, g, fr * 2.4, 1, null);
             RuneArt.crack(d, g, fr * 1.3, null);
             RuneArt.flash(d, V.up(g, 1.5), 3.4, null);
-            spread(d, g, 6, fr + 1.0, 0.8);
+            spread(sp, d, g, 6, fr + 1.0, 0.8);
             SkillFx.play(d, "entity.lightning_bolt.thunder", g, 0.9, 1.0);
             SkillFx.play(d, "entity.lightning_bolt.impact", g, 1.0, 0.9);
             for (LivingEntity e : Kit.around(sp, g, fr, 5)) hit(sp, life, e, P, crush, r.stat(), null);
-            for (int i = 0; i < 5; i++) RuneArt.cloud(d, puffs[i], sizes[i], 6, 2, 0.6, false, Opt.of());
+        });
+        RuneKit.later(end + 2, () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            for (int i = 0; i < 5; i++) RuneArt.cloud(sp.level(), puffs[i], sizes[i], 6, 2, 0.6, false, Opt.of());
         });
         return true;
     }
