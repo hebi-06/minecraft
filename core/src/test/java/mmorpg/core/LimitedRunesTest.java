@@ -63,12 +63,12 @@ public final class LimitedRunesTest {
         for (String gone : List.of("arcana", "dipper", "skyeye")) {
             check(Runes.parseRune(Runes.runeId(gone, "transcend")) == null && !Runes.ALL_FAMILIES.contains(gone), gone + " removed (2026-11-11)");
         }
-        check(Runes.FAMILY_ORDER.size() == 49, "draw families 49 (2026-11-17 새 룬 — 옛 계열 스물셋 숨김 · 2026-11-28 근접 딜 · 지원 다섯씩 · 2026-12-03 번개 다섯 · 물 넷) "
+        check(Runes.FAMILY_ORDER.size() == 54, "draw families 54 (2026-11-17 새 룬 — 옛 계열 스물셋 숨김 · 2026-11-28 근접 딜 · 지원 다섯씩 · 2026-12-03 번개 다섯 · 물 넷 · 쏘고 던지는 다섯) "
                 + Runes.FAMILY_ORDER.size());
         for (String f : lim) check(!Runes.FAMILY_ORDER.contains(f), f + " not in the draw families");
-        check(Runes.ALL_FAMILIES.size() == 78 && Runes.ALL_FAMILIES.subList(72, 78).equals(lim), "all families (2026-11-28 근접 딜 · 지원 다섯씩 · 헬헤임 · 2026-12-03 번개 다섯 · 물 넷 더함) "
+        check(Runes.ALL_FAMILIES.size() == 83 && Runes.ALL_FAMILIES.subList(77, 83).equals(lim), "all families (2026-11-28 근접 딜 · 지원 다섯씩 · 헬헤임 · 2026-12-03 번개 다섯 · 물 넷 · 쏘고 던지는 다섯 더함) "
                 + Runes.ALL_FAMILIES);
-        check(Runes.ACTIVE_FAMILIES.size() == 55 && Runes.ACTIVE_FAMILIES.subList(49, 55).equals(lim), "active families " + Runes.ACTIVE_FAMILIES);
+        check(Runes.ACTIVE_FAMILIES.size() == 60 && Runes.ACTIVE_FAMILIES.subList(54, 60).equals(lim), "active families " + Runes.ACTIVE_FAMILIES);
         check(!Runes.limited("int") && Runes.limited("endless"), "limited()");
 
         // 초월 하나씩 · 이름 · 함수 · 배율 합 34 · 재사용 대기 (36초, 2026-11-11 만년빙하 32초 — 룬의 cd)

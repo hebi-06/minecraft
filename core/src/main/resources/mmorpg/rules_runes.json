@@ -121,6 +121,18 @@
    "sum": true,
    "set": true
   },
+  "piercingarrow": {
+   "stat": "dex",
+   "name": "피어싱 애로",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
   "solarwave": {
    "stat": "str",
    "name": "솔라 웨이브",
@@ -232,6 +244,30 @@
   "maelstrom": {
    "stat": "int",
    "name": "메일스트롬",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
+  "falcondive": {
+   "stat": "dex",
+   "name": "팰컨 다이브",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
+  "bladefan": {
+   "stat": "dex",
+   "name": "블레이드 팬",
    "coef": {
     "str": 1,
     "dex": 1,
@@ -364,6 +400,18 @@
   "hydrocannon": {
    "stat": "int",
    "name": "하이드로 캐논",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
+  },
+  "crescentglaive": {
+   "stat": "dex",
+   "name": "크레센트 글레이브",
    "coef": {
     "str": 1,
     "dex": 1,
@@ -588,6 +636,18 @@
    },
    "sum": true,
    "set": true
+  },
+  "skybow": {
+   "stat": "dex",
+   "name": "스카이 보우",
+   "coef": {
+    "str": 1,
+    "dex": 1,
+    "vit": 1,
+    "int": 1
+   },
+   "sum": true,
+   "set": true
   }
  },
  "RUNES": {
@@ -782,6 +842,31 @@
     "cd": 6,
     "look": "tide:common",
     "scale": 1.5
+   }
+  },
+  "piercingarrow": {
+   "common": {
+    "fn": "lightPierce",
+    "mult": 1.0,
+    "crush": 1.0,
+    "range": 24,
+    "width": 1.4,
+    "charge": 9,
+    "speed": 3,
+    "split": 10,
+    "motionAt": 8,
+    "multName": "빛 화살 ",
+    "crushName": "빛줄 갈라짐",
+    "flow": [
+     "손 앞에 빛의 활을 그려 앞 {range}칸을 꿰뚫음",
+     "{t:split} 뒤 지나간 줄이 빛으로 갈라지며 한 번 더"
+    ],
+    "name": "피어싱 애로",
+    "desc": "빛의 활로 쏜 화살이 일직선을 꿰뚫고 지나간 줄이 빛으로 갈라짐",
+    "use": "원거리 관통 2타",
+    "cd": 10,
+    "look": "strike:common",
+    "scale": 2.5
    }
   },
   "solarwave": {
@@ -986,6 +1071,58 @@
     "cd": 19,
     "look": "tide:rare",
     "scale": 1.4778
+   }
+  },
+  "falcondive": {
+   "rare": {
+    "fn": "falconDive",
+    "mult": 1.0,
+    "hits": 3,
+    "crush": 2.0,
+    "range": 24,
+    "cone": 12,
+    "radius": 1.5,
+    "first": 14,
+    "gap": 10,
+    "multName": "급강하 ",
+    "crushName": "마지막 급강하",
+    "flow": [
+     "빛의 매가 겨눈 적 ({range}칸) 위를 돎",
+     "{t:gap}마다 네 번 내리꽂힘",
+     "넷째가 가장 큼 — 둘레 {radius}칸"
+    ],
+    "name": "팰컨 다이브",
+    "desc": "빛의 매가 겨눈 적 위를 돌다가 네 번 내리꽂힘",
+    "use": "원거리 단일 4타",
+    "cd": 15,
+    "look": "strike:rare",
+    "scale": 1.75
+   }
+  },
+  "bladefan": {
+   "rare": {
+    "fn": "fanBlades",
+    "mult": 1.0,
+    "crush": 1.5,
+    "blades": 7,
+    "fan": 70,
+    "range": 10,
+    "speed": 1.5,
+    "throwAt": 2,
+    "burst": 19,
+    "radius": 1.6,
+    "multName": "칼날 ",
+    "crushName": "칼날 터짐",
+    "flow": [
+     "칼날 {blades}개를 앞 부채꼴 ({fan}° · {range}칸) 로 던짐",
+     "박힌 칼날이 한꺼번에 터짐 — 둘레 {radius}칸"
+    ],
+    "name": "블레이드 팬",
+    "desc": "칼날 일곱을 부채꼴로 던지고 박힌 칼날을 한꺼번에 터뜨림",
+    "use": "중거리 부채꼴 · 터짐",
+    "cd": 13,
+    "look": "strike:rare",
+    "scale": 3.0333
    }
   },
   "fissureslam": {
@@ -1216,6 +1353,34 @@
     "cd": 18,
     "look": "tide:noble",
     "scale": 8.0
+   }
+  },
+  "crescentglaive": {
+   "noble": {
+    "fn": "crescentGlaive",
+    "mult": 1.0,
+    "crush": 1.0,
+    "range": 12,
+    "cone": 14,
+    "bounces": 5,
+    "bounceRange": 6,
+    "speed": 1.5,
+    "gap": 3,
+    "width": 1.4,
+    "throwAt": 1,
+    "multName": "튀며 베기 ",
+    "crushName": "돌아오며 베기",
+    "flow": [
+     "초승달 원반을 겨눈 적 ({range}칸) 에게 던짐",
+     "둘레 {bounceRange}칸 적 {bounces}명 사이를 {t:gap}마다 튐",
+     "손으로 돌아오며 지나는 길을 다시 벰"
+    ],
+    "name": "크레센트 글레이브",
+    "desc": "초승달 원반이 적 사이를 튀며 베고 손으로 돌아오며 다시 벰",
+    "use": "중거리 연쇄 · 돌아오며 2타",
+    "cd": 15,
+    "look": "strike:noble",
+    "scale": 5.0
    }
   },
   "titanhammer": {
@@ -1595,6 +1760,32 @@
     "look": "vit:transcend",
     "heal": 0.3819
    }
+  },
+  "skybow": {
+   "transcend": {
+    "fn": "heavenBow",
+    "mult": 4.0,
+    "hits": 5,
+    "crush": 12.0,
+    "range": 28,
+    "radius": 3,
+    "rainRadius": 7,
+    "first": 20,
+    "gap": 10,
+    "multName": "거대한 화살 ",
+    "crushName": "화살비",
+    "flow": [
+     "조준한 곳 ({range}칸) 하늘에 거대한 빛의 활",
+     "{t:gap}마다 거대한 화살 {hits}발 — 둘레 {radius}칸",
+     "끝에 둘레 {rainRadius}칸 화살비"
+    ],
+    "name": "스카이 보우",
+    "desc": "하늘에 그린 거대한 빛의 활이 화살을 내리꽂고 화살비를 쏟음",
+    "use": "원거리 광역 5타 · 화살비",
+    "cd": 37.5,
+    "look": "strike:transcend",
+    "scale": 1.0416
+   }
   }
  },
  "RUNE_FAMILY_ORDER": [
@@ -1608,6 +1799,7 @@
   "lifebolt",
   "sparkchain",
   "tidelash",
+  "piercingarrow",
   "solarwave",
   "chainarrow",
   "shadowstrike",
@@ -1618,6 +1810,8 @@
   "wardrum",
   "lightningstrike",
   "maelstrom",
+  "falcondive",
+  "bladefan",
   "fissureslam",
   "bladehail",
   "thundervolley",
@@ -1629,6 +1823,7 @@
   "staticcage",
   "thundercleave",
   "hydrocannon",
+  "crescentglaive",
   "titanhammer",
   "runejavelin",
   "shadowblitz",
@@ -1646,7 +1841,8 @@
   "spiritking",
   "immortaloath",
   "grandcross",
-  "edenbloom"
+  "edenbloom",
+  "skybow"
  ],
  "RUNE_HIDDEN": [
   "spirit",
@@ -1823,6 +2019,14 @@
     "elem": "water",
     "r": "mid"
    },
+   "piercingarrow.common": {
+    "t": 20,
+    "w": 10,
+    "u": [],
+    "r": "far",
+    "cast": 0.5,
+    "castAdd": 0
+   },
    "solarwave.rare": {
     "t": 2,
     "u": [],
@@ -1910,6 +2114,19 @@
      "lift"
     ],
     "elem": "water",
+    "r": "mid"
+   },
+   "falcondive.rare": {
+    "t": 44,
+    "w": 14,
+    "u": [],
+    "a": "narrow",
+    "r": "far"
+   },
+   "bladefan.rare": {
+    "t": 19,
+    "w": 4,
+    "u": [],
     "r": "mid"
    },
    "fissureslam.noble": {
@@ -2007,6 +2224,12 @@
     "r": "far",
     "cast": 0.8,
     "castAdd": 0
+   },
+   "crescentglaive.noble": {
+    "t": 13,
+    "w": 3,
+    "u": [],
+    "r": "mid"
    },
    "titanhammer.hero": {
     "t": 12,
@@ -2181,6 +2404,14 @@
      "boost": 0.499,
      "stack": 0.1737
     }
+   },
+   "skybow.transcend": {
+    "t": 70,
+    "w": 20,
+    "u": [],
+    "r": "far",
+    "cast": 1.0,
+    "castAdd": 0
    }
   },
   "migrateFamilies": [
@@ -2268,6 +2499,9 @@
    "wardrum": [
     "saint_veil"
    ],
+   "falcondive": [
+    "archer_blades"
+   ],
    "bladehail": [
     "bloodknight_chains"
    ],
@@ -2285,6 +2519,9 @@
    ],
    "sacredcircle": [
     "saint_wing"
+   ],
+   "crescentglaive": [
+    "swordsman_moon"
    ],
    "titanhammer": [
     "warrior_spirit"
@@ -2331,6 +2568,9 @@
    ],
    "grandcross": [
     "darkknight_frenzy"
+   ],
+   "skybow": [
+    "arsenalking_judge"
    ]
   }
  }

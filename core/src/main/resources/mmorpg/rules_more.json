@@ -1152,6 +1152,8 @@
       "rune:thunderCleave": "rn_execute", "rune:stormCloud": "rn_thundercloud",
       "rune:tideLash": "rn_gale_slash", "rune:tideLash:back": "rn_blood_crescent", "rune:whirlpool": "rn_maelstrom",
       "rune:hydroCannon": "rn_palm_blast", "rune:tidalSweep": "rn_leviathan",
+      "rune:lightPierce": "rn_pierce_arrow", "rune:falconDive": "rn_falcon_strike", "rune:fanBlades": "rn_blade_fan",
+      "rune:crescentGlaive": "rn_axe_boomerang", "rune:heavenBow": "rn_sky_bow",
       "rune:rageSlam": "rn_divine_smite", "rune:javelin": "rn_thunder_spear", "rune:fissure": "rn_fissure",
       "rune:flameSlash": "rn_flame_slash", "rune:flurry": "rn_flurry", "rune:flyingKick": "rn_flying_kick",
       "rune:frostNova": "rn_frost_nova", "rune:frostThrust": "rn_frost_thrust", "rune:galeSlash": "rn_gale_slash",

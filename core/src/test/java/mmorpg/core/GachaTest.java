@@ -56,7 +56,7 @@ public final class GachaTest {
         near(std.rate("transcend"), 0.015, 1e-12, "standard transcend 1.5%");
         near(std.rate("hero"), 0.065, 1e-12, "standard hero 6.5%");
         near(std.rate("common"), 0.5, 1e-12, "standard common 50%");
-        check(std.families().size() == Runes.FAMILY_ORDER.size() && std.families().size() == 49, "standard: 49 runes (2026-11-17 새 룬 30 · 2026-11-28 근접 딜 5 · 지원 5 · 2026-12-03 번개 5 · 물 4) " + std.families().size());
+        check(std.families().size() == Runes.FAMILY_ORDER.size() && std.families().size() == 54, "standard: 54 runes (2026-11-17 새 룬 30 · 2026-11-28 근접 딜 5 · 지원 5 · 2026-12-03 번개 5 · 물 4 · 쏘고 던지는 5) " + std.families().size());
         for (String f : Runes.HIDDEN) check(!std.families().contains(f) && !Gacha.advanced().families().contains(f), "hidden family not drawn " + f);
         check(!std.pickup(), "standard has no pickup");
 
@@ -141,8 +141,8 @@ public final class GachaTest {
             Gacha.Pull x = Gacha.pull(lim, Gacha.Counter.ZERO, 1, script(0.0, 0.9, f)).pulls().get(0);
             lostFamilies.add(x.family());
         }
-        check(!lostFamilies.contains("spiritking") && lostFamilies.size() == 7 && lostFamilies.stream().noneMatch(Runes::hidden)
-                && lostFamilies.stream().allMatch(f -> Runes.hasGrade(f, "transcend")), "lost pool = 7 other transcend runes (2026-11-17 · 2026-11-28 그랜드 크로스 · 에덴 블룸) " + lostFamilies);
+        check(!lostFamilies.contains("spiritking") && lostFamilies.size() == 8 && lostFamilies.stream().noneMatch(Runes::hidden)
+                && lostFamilies.stream().allMatch(f -> Runes.hasGrade(f, "transcend")), "lost pool = 8 other transcend runes (2026-11-17 · 2026-11-28 그랜드 크로스 · 에덴 블룸 · 2026-12-03 스카이 보우) " + lostFamilies);
 
         // ---------------------------------------------------------- 고급 · 한 계열
         Gacha.Banner adv = Gacha.advanced();

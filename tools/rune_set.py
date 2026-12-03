@@ -116,6 +116,15 @@ SET = [
               "crushName": "휘감기",
               "flow": ["물 채찍이 앞 {range}칸 부채꼴을 오른쪽 → 왼쪽", "{t:gap} 뒤 왼쪽 → 오른쪽 — 맞은 적을 {pull}칸 끌어옴"]},
          spread={"t": 16, "w": 6}, desc="물 채찍으로 앞 부채꼴을 두 번 휘감아 치고 끌어옴", use="중거리 부채꼴 2타 · 끌당"),
+    # 2026-12-03 새 룬 19 의 3묶음 쏘고 던지는 다섯 (무속성 · 그림 묶음 strike = 검사의 은빛 달빛 묶음 el_steel + 새 그림 매 · 초승달 원반 · 빛의 활 — rune.RuneSky).
+    # 피어싱 애로 = 민첩 · 원거리 시전 0.5초: 손 앞에 빛의 활이 그려지며 시위를 당김 (charge 틱 — 시전) → 빛의 화살이 앞 range 칸 (벽 앞까지) 을 일직선으로 꿰뚫음 (speed 칸/틱 ·
+    # 폭 width 칸 · 맞은 적 모두) → 화살이 지나간 자리마다 split 틱 뒤 줄이 빛으로 갈라지며 한 번 더 (컨셉 0.3초 → 0.5초: 같은 적 10틱 — 몹 무적 시간).
+    # 동작 rn_pierce_arrow (당긴 채 시작 · 1틱에 놓음) 을 motionAt 틱 뒤 (놓는 칸 = 쏘는 틱)
+    dict(key="piercingarrow", name="피어싱 애로", grade="common", cd=10, r="far", stat_fam="dex", look="strike:common", u=[], cast=0.5,
+         set={"fn": "lightPierce", "mult": 1.0, "crush": 1.0, "range": 24, "width": 1.4, "charge": 9, "speed": 3, "split": 10, "motionAt": 8,
+              "multName": "빛 화살 ", "crushName": "빛줄 갈라짐",
+              "flow": ["손 앞에 빛의 활을 그려 앞 {range}칸을 꿰뚫음", "{t:split} 뒤 지나간 줄이 빛으로 갈라지며 한 번 더"]},
+         spread={"t": 20, "w": 10}, desc="빛의 활로 쏜 화살이 일직선을 꿰뚫고 지나간 줄이 빛으로 갈라짐", use="원거리 관통 2타"),
     # ---------------------------------------------------------------- 희귀 (초당 58%)
     dict(key="solarwave", name="솔라 웨이브", grade="rare", cd=13, pair=["swordmaster_echo"], r="mid", src="blade.rare", u=[], look="holy:rare",
          desc="크게 감아 가로로 베어 태양빛 검기를 날림", use="직선 관통 검기"),
@@ -154,6 +163,21 @@ SET = [
               "multName": "물살 ", "crushName": "물기둥",
               "flow": ["조준한 곳 ({range}칸 안) 에 소용돌이 (반지름 {radius}칸)", "{t:gap}마다 물살 {hits}번 — 가운데로 끌어당김", "끝에 물기둥이 솟아 터지며 띄움"]},
          spread={"t": 58, "w": 8, "zone": True}, desc="소용돌이가 적을 가운데로 끌어당기며 휘감고 물기둥으로 띄움", use="장판 2.5초 · 끌당 · 띄움"),
+    # 2026-12-03 새 룬 19 쏘고 던지는 다섯: 팰컨 다이브 = 민첩 · 원거리 단일 — 빛의 매가 어깨에서 날아올라 겨눈 적 (range 칸 · cone 도 안) 위를 돌고 first 틱부터 gap 틱마다
+    # 내리꽂힘 (hits 번 + 넷째 = 가장 큰 급강하 · 둘레 radius 칸 — 좁은 범위). 컨셉 0.4초 간격 → 0.5초 (같은 적 10틱). 짝 팬텀 아처 애로우 레인 15초.
+    # 동작 rn_falcon_strike (1틱에 매를 띄우고 4.4 · 14.4 · 24.4 · 34.4 틱에 가리킴 = 급강하 셋)
+    dict(key="falcondive", name="팰컨 다이브", grade="rare", cd=15, pair=["archer_blades"], r="far", stat_fam="dex", look="strike:rare", u=[], a="narrow",
+         set={"fn": "falconDive", "mult": 1.0, "hits": 3, "crush": 2.0, "range": 24, "cone": 12, "radius": 1.5, "first": 14, "gap": 10,
+              "multName": "급강하 ", "crushName": "마지막 급강하",
+              "flow": ["빛의 매가 겨눈 적 ({range}칸) 위를 돎", "{t:gap}마다 네 번 내리꽂힘", "넷째가 가장 큼 — 둘레 {radius}칸"]},
+         spread={"t": 44, "w": 14}, desc="빛의 매가 겨눈 적 위를 돌다가 네 번 내리꽂힘", use="원거리 단일 4타"),
+    # 블레이드 팬 = 민첩 · 중거리: 손을 휘둘러 (throwAt 틱) 칼날 blades 개를 앞 부채꼴 (fan 도 · range 칸) 로 던짐 — 칼날은 speed 칸/틱으로 날아 처음 닿은 적 · 벽 · 끝에 박힘
+    # (적마다 한 번) → burst 틱에 박힌 칼날이 한꺼번에 터짐 (둘레 radius 칸 — 적마다 한 번). 동작 rn_blade_fan (2.2틱에 던짐)
+    dict(key="bladefan", name="블레이드 팬", grade="rare", cd=13, r="mid", stat_fam="dex", look="strike:rare", u=[],
+         set={"fn": "fanBlades", "mult": 1.0, "crush": 1.5, "blades": 7, "fan": 70, "range": 10, "speed": 1.5, "throwAt": 2, "burst": 19, "radius": 1.6,
+              "multName": "칼날 ", "crushName": "칼날 터짐",
+              "flow": ["칼날 {blades}개를 앞 부채꼴 ({fan}° · {range}칸) 로 던짐", "박힌 칼날이 한꺼번에 터짐 — 둘레 {radius}칸"]},
+         spread={"t": 19, "w": 4}, desc="칼날 일곱을 부채꼴로 던지고 박힌 칼날을 한꺼번에 터뜨림", use="중거리 부채꼴 · 터짐"),
     # ---------------------------------------------------------------- 고귀 (초당 67%)
     dict(key="fissureslam", name="피셔 슬램", grade="noble", cd=16, r="mid", src="str.noble", u=["lift"], a="narrow",
          set={"vuln": 0, "vulnTicks": 0}, desc="위에서 아래로 내려찍어 앞 땅을 가름 · 띄움", use="직선 관통 · 띄움"),
@@ -200,6 +224,15 @@ SET = [
               "multName": "물대포 ", "crushName": "물 터짐",
               "flow": ["두 손에 모은 물대포가 조준한 곳 ({range}칸) 까지 꿰뚫음", "폭 {width}칸 · 맞은 적은 밀려남", "{t:burst} 뒤 끝에서 터짐 — 둘레 {splash}칸"]},
          spread={"t": 28, "w": 16}, desc="두 손 앞에 모은 물을 거대한 물대포로 쏘아 꿰뚫고 끝에서 터뜨림", use="원거리 관통 · 밀쳐냄 · 끝 폭발"),
+    # 2026-12-03 새 룬 19 쏘고 던지는 다섯: 크레센트 글레이브 = 민첩 · 중거리 — 초승달 원반을 겨눈 적 (range 칸 · cone 도 — 없으면 앞으로 range 칸) 에게 던져 (throwAt 틱 ·
+    # speed 칸/틱) 둘레 bounceRange 칸의 안 맞은 적 bounces 명 사이를 gap 틱마다 튀며 벰 (적마다 한 번) → 마지막 적에서 돌다가 (첫 적을 친 지 10틱 넘게 — 같은 적 10틱)
+    # 손으로 휘어 돌아오며 지나는 길 (폭 width 칸) 의 적을 다시 벰. 짝 검사 문라이트 서클 15초 (달). 동작 rn_axe_boomerang (0.9틱에 던지고 21.8틱에 받음)
+    dict(key="crescentglaive", name="크레센트 글레이브", grade="noble", cd=15, pair=["swordsman_moon"], r="mid", stat_fam="dex", look="strike:noble", u=[],
+         set={"fn": "crescentGlaive", "mult": 1.0, "crush": 1.0, "range": 12, "cone": 14, "bounces": 5, "bounceRange": 6, "speed": 1.5, "gap": 3, "width": 1.4,
+              "throwAt": 1,
+              "multName": "튀며 베기 ", "crushName": "돌아오며 베기",
+              "flow": ["초승달 원반을 겨눈 적 ({range}칸) 에게 던짐", "둘레 {bounceRange}칸 적 {bounces}명 사이를 {t:gap}마다 튐", "손으로 돌아오며 지나는 길을 다시 벰"]},
+         spread={"t": 13, "w": 3}, desc="초승달 원반이 적 사이를 튀며 베고 손으로 돌아오며 다시 벰", use="중거리 연쇄 · 돌아오며 2타"),
     # ---------------------------------------------------------------- 영웅 (초당 77%)
     dict(key="titanhammer", name="타이탄 해머", grade="hero", cd=37, pair=["warrior_spirit"], r="melee", src="str.hero", u=["leap", "stun1"],
          set={"range": 12}, desc="겨눈 곳으로 높이 뛰어 거대한 망치와 함께 내려찍음 · 기절", use="도약 · 기절 1초"),
@@ -293,6 +326,15 @@ SET = [
               "flow": ["둘레 {radius}칸 꽃밭 — 나 · 아군 회복 (아군은 절반)", "나와 아군 가하는 피해 {t:buffTicks}",
                        "가하는 피해는 다른 버프와 곱 (세기에 반영)"]},
          desc="낙원의 꽃이 피어 둘레가 꽃밭으로 — 회복 · 아군을 북돋움", use="나 {heal} · 아군 {ally} 회복 · 가하는 피해 +15% 12초"),
+    # 2026-12-03 새 룬 19 쏘고 던지는 다섯: 스카이 보우 = 민첩 · 원거리 시전 1초 — 조준한 곳 (range 칸) 하늘에 거대한 빛의 활이 그려지며 시위가 당겨지고 (first 틱 — 시전)
+    # first 틱부터 gap 틱마다 거대한 화살 hits 발이 내리꽂힘 (둘레 radius 칸 · 꽂힌 자리 빛기둥) → 마지막 화살 gap 틱 뒤 둘레 rainRadius 칸에 화살비 (위력 × crush).
+    # 컨셉 0.3초 간격 → 0.5초 (같은 적 10틱). 배율 합 32 (초월 돌파 선 32 · 39 · 50 — rune_break.json heavenBow) × scale. 짝 아스널 킹 킹스 저지먼트 37.5초 (둘 다
+    # 하늘에서 내리꽂음). 동작 rn_sky_bow (하늘을 겨눠 당기고 16.6틱에 놓음)
+    dict(key="skybow", name="스카이 보우", grade="transcend", cd=37.5, pair=["arsenalking_judge"], r="far", stat_fam="dex", look="strike:transcend", u=[], cast=1.0,
+         set={"fn": "heavenBow", "mult": 4.0, "hits": 5, "crush": 12.0, "range": 28, "radius": 3, "rainRadius": 7, "first": 20, "gap": 10,
+              "multName": "거대한 화살 ", "crushName": "화살비",
+              "flow": ["조준한 곳 ({range}칸) 하늘에 거대한 빛의 활", "{t:gap}마다 거대한 화살 {hits}발 — 둘레 {radius}칸", "끝에 둘레 {rainRadius}칸 화살비"]},
+         spread={"t": 70, "w": 20}, desc="하늘에 그린 거대한 빛의 활이 화살을 내리꽂고 화살비를 쏟음", use="원거리 광역 5타 · 화살비"),
 ]
 
 
@@ -549,6 +591,10 @@ def build():
             tm = time_mult(sp, more, e.get("cast"))
             mods = RANGE[e["r"]] * el * (1 - util) * tm * area
             cap = grade_cap(g)
+            # 2026-12-03 등급 상한에 걸린 룬 (보정 곱 > 상한 — 피해가 꼭 상한) 은 scale 을 내림 (넷째 자리): 반올림이 올라가면 0돌 피해/초가 다음 등급을 0.003% 넘었음
+            # (스카이 보우 1.041667 → 1.0417 — RuneScaleTest "0돌 피해/초 ≤ 다음 등급"). 이때까지 상한에 걸린 다른 룬은 모두 반올림이 내림과 같음
+            if not e.get("support") and old > 0 and mods > cap:
+                d["scale"] = math.floor(budget / old * 10000) / 10000
             eff = 0 if e.get("support") else budget * 100 * min(mods, cap)
             rows.append(dict(grade=g, key=key, name=e["name"], cd=e["cd"], r=e["r"], elem=e.get("elem"), u=[S["utils"][u]["name"] for u in e["u"]], sup=sup,
                              budget=budget * 100, tm=tm, area=area, eff=eff, cast=sp.get("cast"), look=d["look"],

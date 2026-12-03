@@ -814,7 +814,7 @@ public final class RuneKit {
      */
     private static final Map<String, String> ULT_ALIAS = Map.ofEntries(Map.entry("spiritKing", "summonSpirits"), Map.entry("crimsonMoon", "berserker"), Map.entry("rageSlam", "berserker"), Map.entry("grandCross", "archangel"), Map.entry("edenBloom", "skyBow"),
             Map.entry("earthSplitter", "meteor"), Map.entry("worldTreeGrace", "skyBow"), Map.entry("abyssBrand", "blackHole"),
-            Map.entry("glacierField", "heavenSplit"));
+            Map.entry("glacierField", "heavenSplit"), Map.entry("heavenBow", "skyBow")); // 2026-12-03 스카이 보우 (새 룬 19) = 옛 천궁의 새벽빛
 
     /**
      * 하늘빛: 룬 함수 fn 의 하늘빛 (fogId 를 주면 그것) 을 at 둘레 사람에게 ticks 틱. 씌운 사람 수.

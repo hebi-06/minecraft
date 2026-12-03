@@ -1768,6 +1768,9 @@ def sets_for(S):
     if S.kind == "steel":
         out += (tiled(p + "spin", fr("spin")) + tiled(p + "spinm", mirrored("spin")) + [(p + "rift", fr("rift"), True), (p + "cut", fr("cut"), True)]
                 + tiled(p + "wings", fr("wings")))
+        # 2026-12-03 새 룬 19 의 3묶음 쏘고 던지는 다섯 (rune.RuneSky — 그림 묶음 계열 strike): 빛의 매 · 초승달 원반 · 빛의 활 (sky.py) + 깃털 (lance.py)
+        from . import lance, sky
+        out += sky.sprites(S) + lance.sprites(S, ("feather",))
     if S.kind == "ward":
         # 2026-11-16 수호기사 (수호 — 남은 직업 위르드식): 공용 그림 (베기 — 칠한 묶음의 반달 · 날아가는 검기가 씀, 없으면 그림판 없음 오류) + 한 바퀴 고리 · 일섬 · 빛의 방패 (arcane.aegis) · 깨지는 방패 (arcane.shatter) ·
         # 띠 · 돌진 줄기 · 빠른 줄 + 대표 그림 (tools/jobvfx/ward.py — 도는 방패 · 빛의 다리 · 빛의 사슬)

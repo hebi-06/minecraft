@@ -2138,6 +2138,7 @@ final class PhantomFx {
             case "helheim" -> HEL; // 2026-11-28 헬헤임의 문
             case "storm" -> VOLT; // 2026-12-03 새 룬 번개 다섯 (그림 묶음 계열 storm — RuneVolt)
             case "tide" -> WATER; // 2026-12-03 새 룬 물 넷 (그림 묶음 계열 tide — RuneWater · 숨긴 옛 해류 룬도 이 묶음)
+            case "strike" -> STEEL; // 2026-12-03 새 룬 쏘고 던지는 다섯 (그림 묶음 계열 strike = 검사의 은빛 달빛 — RuneSky · 숨긴 옛 일격 룬도 이 묶음)
             case "gladiator", "golem" -> WARD;
             case "holy" -> HOLY;
             default -> null;
