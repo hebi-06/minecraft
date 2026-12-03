@@ -365,8 +365,9 @@ final class RuneSky {
 
     // ------------------------------------------------------------ 블레이드 팬 (희귀)
 
-    /** 칼날이 나타나는 자리 (손 앞 칸 — 1인칭 눈앞을 덮지 않게) */
+    /** 칼날이 나타나는 자리 (손 앞 칸 — 1인칭 눈앞을 덮지 않게) · 칼날 뒤 빛줄이 시작하는 자리 */
     private static final double BLADE_START = 1.5;
+    private static final double TRAIL_FROM = 3.0;
 
     /**
      * 블레이드 팬: throwAt 틱에 쓴 사람의 오른손 앞에서 투영 칼날 blades 개가 앞 부채꼴 (fan 도 — 보는 쪽 높낮이 절반을 따름) 로 speed 칸/틱 날아감 (칼끝 앞 · 축 둘레로 돎) →
@@ -426,6 +427,19 @@ final class RuneSky {
                     final double u = t / (double) ticks;
                     final Vec3 face = RuneSwords.rot(face0, dir, t * 70.0);
                     fx.on(t, () -> b.pose(V.add(hand, dir, s0 + (stopAt - s0) * u - b.reach()), dir, face, 1));
+                }
+                // 2026-12-03 날아가는 칼날 뒤 빛줄 (두 토막 — 칼날이 그 토막에 들어서는 틱, 손 앞 TRAIL_FROM 칸부터: 1인칭 눈앞을 덮지 않게). 영상 (CI 47059104383):
+                // 3D 칼날만으로는 3인칭에서 작고 1인칭에서는 뒤에서 보여 어둡게 보였음
+                double a0 = Math.min(TRAIL_FROM, stopAt);
+                if (stopAt - a0 > 1.0) {
+                    double a1 = (a0 + stopAt) / 2;
+                    for (double[] seg : new double[][] {{a0, a1}, {a1, stopAt}}) {
+                        int at = Math.max(1, (int) Math.ceil((seg[0] - s0) / Math.max(0.1, stopAt - s0) * ticks));
+                        RuneKit.later(at, () -> {
+                            if (!RuneKit.sameLife(sp, life)) return;
+                            SkyArt.cut(sp.level(), V.add(hand, dir, seg[0]), V.add(hand, dir, seg[1]), 2, false, null);
+                        });
+                    }
                 }
                 // 박힘: 끝이 조금 아래로 기울어 꽂힌 채 머묾 → 터질 때 사라짐
                 final Vec3 tilt = V.unit(V.add(dir, V.DOWN, 0.35));
@@ -642,13 +656,15 @@ final class RuneSky {
     private static final double BOW_TIP = 0.4;
     private static final double BOW_NOCK = 0.37;
     /**
-     * 1인칭 활 (쓴 사람의 1인칭에만 — 조준한 곳 너머 하늘): 거리 = 조준한 곳 + FP_BACK 칸 (FP_MIN 칸 넘게) · 크기 = 거리 × FP_SIZE (세로 약 20°) · 화살촉 높이 = 눈에서
-     * (보는 높낮이 + FP_TIP°, −3° 아래로는 안 감 — 내려다보면 하늘이 화면 위 1/3 뿐이라 활 전체가 그 안에 들게) · 땅 위 0.5칸 넘게
+     * 1인칭 활 (쓴 사람의 1인칭에만 — 조준한 곳 너머 하늘): 거리 = 조준한 곳 + FP_BACK 칸 (FP_MIN 칸 넘게) · 크기 = 거리 × FP_SIZE (세로 약 17°) · 가운데 = 보는 쪽에서
+     * 위로 FP_UP° (화면 위쪽 — 오늬가 화면 위 끝 안, 활대 · 줌통이 적 이름표 위) · 땅에서 FP_LOW° 아래로는 안 감 (내려다보면 땅속). 2026-12-03 영상 (CI 47059104383):
+     * 화살촉을 눈높이 −3° 에 두니 활대 · 줌통이 5칸 앞 적의 머리 · 이름표 뒤에 숨어 시위만 보였음
      */
     private static final double FP_BACK = 8;
     private static final double FP_MIN = 14;
-    private static final double FP_SIZE = 0.45;
-    private static final double FP_TIP = 9;
+    private static final double FP_SIZE = 0.40;
+    private static final double FP_UP = 26;
+    private static final double FP_LOW = 10;
     /** 6돌 쌍둥이 활: 옆으로 떨어진 거리 (3인칭 칸 · 1인칭 거리 몫) · 크기 몫 */
     private static final double TWIN_SIDE = 3.0;
     private static final double TWIN_FP = 0.24;
@@ -724,11 +740,9 @@ final class RuneSky {
         double rb = Math.max(FP_MIN, Math.hypot(c.x - eye.x, c.z - eye.z) + FP_BACK);
         double size1 = rb * FP_SIZE * twin;
         double pitch = Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, look.y))));
-        double tipDeg = Math.min(45, Math.max(-3, pitch + FP_TIP));
-        Vec3 tipAt = V.add(eye, elevated(f1, tipDeg), rb);
-        if (tipAt.y < c.y + 0.5) tipAt = new Vec3(tipAt.x, c.y + 0.5, tipAt.z);
-        Vec3 up1 = screenUp(V.unit(V.sub(tipAt, eye)));
-        Vec3 mid1 = V.add(tipAt, up1, BOW_TIP * size1);
+        Vec3 mid1 = V.add(eye, elevated(f1, Math.min(60, Math.max(FP_LOW, pitch + FP_UP))), rb);
+        double tipY = mid1.y - BOW_TIP * size1;
+        if (tipY < c.y + 0.5) mid1 = V.up(mid1, c.y + 0.5 - tipY);
         Vec3 right1 = V.rightOf(f1);
         List<Vec3> at1 = fin ? List.of(V.add(mid1, right1, -rb * TWIN_FP), V.add(mid1, right1, rb * TWIN_FP)) : List.of(mid1);
         for (Vec3 a : at3) skyBow(level, a, size3, lands, rainAt, end, others);
