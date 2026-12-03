@@ -32,7 +32,7 @@ public final class FieldDecor {
         List<Blueprint> bps = new ArrayList<>();
         List<double[]> keep = new ArrayList<>(); // 흩뿌림이 피할 둥근 자리 (x, z, r)
         for (FieldPlan.Site s : t.plan().sites) {
-            if (s.kind().equals("boss")) keep.add(new double[] {s.x(), s.z(), FieldDomains.keepRadius(s)});
+            if (s.kind().equals("boss")) keep.add(new double[] {s.x(), s.z(), FieldDomains.decorKeep(s)});
             else if (s.r() > 0) keep.add(new double[] {s.x(), s.z(), s.r() + 8});
         }
         for (FieldTerrain.Crossing c : t.crossings()) keep.add(new double[] {c.x(), c.z(), c.half() + 8});
@@ -65,6 +65,8 @@ public final class FieldDecor {
             crags(t, bps, keep, is);
         }
         scatter(t, bps, keep);
+        // 2026-12-03 "세계수나 큰 저울 같은거는 퀄을 올려": 세계수의 뜰 · 저울의 뜰 (섬 꾸밈이 비워 두는 둘레를 채움)
+        FieldGrounds.build(t, pieces, bps);
         // 2026-11-29 "이런 느낌으로 다른 섬도 하자": 다른 섬 모두 (볼거리 · 바위 봉우리 · 흩뿌림 · 땅 덮개)
         FieldIsles.build(t, pieces, bps, keep);
         for (Blueprint b : bps) {
@@ -522,7 +524,7 @@ public final class FieldDecor {
         FieldTerrain.Column c = new FieldTerrain.Column();
         for (FieldPlan.Island is : t.plan().islands) {
             if (!is.id().equals("rift")) continue;
-            int R = (int) is.radius();
+            int R = FieldIsles.reach(is); // 2026-12-03 섬 끝까지 (전에는 기준 반지름)
             int x0 = (int) Math.floor((is.x() - R) / CELL);
             int x1 = (int) Math.floor((is.x() + R) / CELL);
             int z0 = (int) Math.floor((is.z() - R) / CELL);
@@ -666,7 +668,7 @@ public final class FieldDecor {
     static void paleForest(FieldTerrain t, List<Blueprint> bps, List<double[]> keep, FieldPlan.Island is) {
         FieldTerrain.Column c = new FieldTerrain.Column();
         FieldPlan.Site hel = t.plan().site("b_hel");
-        int R = (int) is.radius();
+        int R = FieldIsles.reach(is);
         int step = 6;
         for (int gx = (int) Math.floor((is.x() - R) / step); gx <= (int) Math.floor((is.x() + R) / step); gx++) {
             for (int gz = (int) Math.floor((is.z() - R) / step); gz <= (int) Math.floor((is.z() + R) / step); gz++) {
@@ -704,7 +706,7 @@ public final class FieldDecor {
     /** 바위 봉우리 (48칸 격자): 헬헤임 = 흑암 · 현무암 (눈 모자), 공허 땅 = 흑요석 · 우는 흑요석 (밑에 자수정) */
     static void crags(FieldTerrain t, List<Blueprint> bps, List<double[]> keep, FieldPlan.Island is) {
         FieldTerrain.Column c = new FieldTerrain.Column();
-        int R = (int) is.radius();
+        int R = FieldIsles.reach(is);
         int cell = 48;
         for (int gx = (int) Math.floor((is.x() - R) / cell); gx <= (int) Math.floor((is.x() + R) / cell); gx++) {
             for (int gz = (int) Math.floor((is.z() - R) / cell); gz <= (int) Math.floor((is.z() + R) / cell); gz++) {
@@ -888,7 +890,7 @@ public final class FieldDecor {
 
         Cover2(FieldPlan.Island is) {
             this.is = is;
-            int R = (int) is.radius() + 40;
+            int R = FieldIsles.reach(is) + 8;
             minX = (int) is.x() - R;
             maxX = (int) is.x() + R;
             minZ = (int) is.z() - R;

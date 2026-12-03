@@ -34,16 +34,16 @@ public final class FieldIsles {
         return switch (is.terrain()) {
             case "village" -> new Style(15, 0.5, 0.2, new String[] {"waterfall", "hut", "stones", "hut"});
             case "farm" -> new Style(14, 0.55, 0.16, new String[] {"waterfall", "orchard", "hut", "stones", "camp", "orchard", "hut", "ruins"});
-            case "desert" -> new Style(13, 0.6, 0.5, new String[] {"oasisfall", "ruins", "camp", "obelisks", "ruins", "camp", "obelisks"});
+            case "desert" -> new Style(11, 0.72, 0.62, new String[] {"oasisfall", "ruins", "camp", "obelisks", "ruins", "camp", "obelisks"});
             case "sea" -> new Style(15, 0.55, 0.35, new String[] {"waterfall", "stilts", "wreck", "hut", "stones", "wreck", "waterfall", "barrow"});
             case "islet" -> new Style(14, 0.45, 0.45, is.radius() >= 80 ? new String[] {"wreck"} : new String[] {});
             case "north" -> new Style(14, 0.55, 0.45, new String[] {"frozenfall", "lodge", "barrow", "stones", "lodge", "frozenfall", "barrow", "camp"});
             case "snowcrown" -> new Style(14, 0.55, 0.45, new String[] {"frozenfall", "lodge", "stones", "barrow"});
-            case "cape" -> new Style(12, 0.62, 0.5, new String[] {"ruins", "stones"});
-            case "shieldwall" -> new Style(13, 0.6, 0.5, new String[] {"lavafall", "ruins", "camp", "stones"});
+            case "cape" -> new Style(11, 0.72, 0.62, new String[] {"ruins", "stones"});
+            case "shieldwall" -> new Style(11, 0.72, 0.62, new String[] {"lavafall", "ruins", "camp", "stones"});
             case "muspel" -> new Style(13, 0.62, 0.55, new String[] {"lavafall", "ruins", "lavafall", "ruins"});
             case "thunder" -> new Style(14, 0.5, 0.18, new String[] {"waterfall", "hut", "waterfall", "stones"});
-            case "sage" -> new Style(14, 0.55, 0.35, new String[] {"ruins", "stones", "camp", "oasisfall"});
+            case "sage" -> new Style(12, 0.68, 0.5, new String[] {"ruins", "stones", "camp", "oasisfall"});
             default -> null;
         };
     }
@@ -53,6 +53,14 @@ public final class FieldIsles {
     }
 
     /** 숲 바이옴 (바닐라 나무가 이미 빽빽 — 흩뿌림을 줄이고 낮은 것만 · 볼거리는 안 둠) */
+    /**
+     * 꾸밈이 도는 반지름 (흩뿌림 · 바위 봉우리 · 숲 · 땅 덮개 · 섬 끝 볼거리): 섬 땅은 기준 반지름의 1.06 ~ 1.45배까지 나감 (FieldTerrain.edgeOf — 해안 잡음 · 늘림 · 비틀림).
+     * 2026-12-03 빈 곳 점검 (사용자 "땅 끝까지 늘려"): 전에는 반지름 (+ 20) 까지만 돌아 섬 끝 (사막 남북 끝 · 농장 북쪽 들 · 불 나라 남북 끝 …) 이 비었음.
+     */
+    static int reach(FieldPlan.Island is) {
+        return (int) Math.ceil(is.radius() * 1.6) + 24;
+    }
+
     static boolean forested(String biome) {
         return switch (biome) {
             case "mmorpg:midgard_grove", "mmorpg:harvest_woods", "mmorpg:fjord_coast", "mmorpg:frost_taiga", "mmorpg:mire", "mmorpg:inae_grove" -> true;
@@ -95,7 +103,7 @@ public final class FieldIsles {
 
     static List<double[]> near(List<double[]> keep, FieldPlan.Island is) {
         List<double[]> mine = new ArrayList<>();
-        for (double[] q : keep) if (Math.hypot(q[0] - is.x(), q[1] - is.z()) < is.radius() + q[2] + 40) mine.add(q);
+        for (double[] q : keep) if (Math.hypot(q[0] - is.x(), q[1] - is.z()) < reach(is) + q[2] + 40) mine.add(q);
         return mine;
     }
 
@@ -133,6 +141,8 @@ public final class FieldIsles {
                 mine.add(new double[] {p.x(), p.z(), p.kind().endsWith("fall") ? 22 : p.kind().equals("orchard") ? 16 : 13});
             }
             crags(k, mine, is, st);
+            // 2026-12-03 성긴 섬 (사막 · 불 나라 · 균열 곶 · 바위 나라) 의 큰 무리 — 흩뿌림보다 먼저 (흩뿌림이 비켜 감)
+            FieldClusters.place(k, mine, is);
             scatter(k, mine, is, st);
             // 숲 · 땅 덮개 (맨 앞 조각 — 모든 건물이 덮음 · 볼거리 · 봉우리 둘레는 비움)
             pieces.add(0, new Wild(t, is, List.copyOf(mine)));
@@ -155,7 +165,7 @@ public final class FieldIsles {
 
         void island(FieldPlan.Island is) {
             List<FieldTerrain.Segment> out = new ArrayList<>();
-            double pad = is.radius() + 200;
+            double pad = reach(is) + 200;
             for (FieldTerrain.Segment s : t.roads()) {
                 if (Math.max(s.ax(), s.bx()) < is.x() - pad || Math.min(s.ax(), s.bx()) > is.x() + pad) continue;
                 if (Math.max(s.az(), s.bz()) < is.z() - pad || Math.min(s.az(), s.bz()) > is.z() + pad) continue;
@@ -285,6 +295,40 @@ public final class FieldIsles {
                 if (tryPoi(k, keep, is, kind, n, cand, used, placed, pass == 0 ? 150 : 1e9, out)) break;
             }
         }
+        // 2026-12-03 섬 끝 (기준 반지름 밖 — 사용자 "땅 끝까지 늘려"): 안쪽 볼거리는 그대로 (후보 · 차례 그대로) 두고 바깥 후보로만 몇 곳 더
+        String[] outer = outerPois(is.terrain());
+        if (outer.length == 0) return;
+        int RR = reach(is);
+        List<int[]> oc = new ArrayList<>();
+        for (int gx = (int) Math.floor((is.x() - RR) / cell); gx <= (int) Math.floor((is.x() + RR) / cell); gx++) {
+            for (int gz = (int) Math.floor((is.z() - RR) / cell); gz <= (int) Math.floor((is.z() + RR) / cell); gz++) {
+                int x = gx * cell + 6 + (int) (h(gx, gz, 401) * (cell - 12));
+                int z = gz * cell + 6 + (int) (h(gx, gz, 402) * (cell - 12));
+                double d = Math.hypot(x - is.x(), z - is.z());
+                if (d <= R || d > RR) continue;
+                oc.add(new int[] {x, z, (int) (h(gx, gz, 403) * 1_000_000)});
+            }
+        }
+        oc.sort((a, b) -> Integer.compare(a[2], b[2]));
+        boolean[] ou = new boolean[oc.size()];
+        for (String kind : outer) tryPoi(k, keep, is, kind, need(kind), oc, ou, placed, 1e9, out);
+    }
+
+    /** 섬 끝 (기준 반지름 밖) 볼거리 — 해안 가까운 땅이 많아 어부 집 · 난파선 · 무덤 언덕 · 터 위주 */
+    static String[] outerPois(String terrain) {
+        return switch (terrain) {
+            case "village" -> new String[] {"stilts", "wreck"};
+            case "farm" -> new String[] {"stilts", "wreck", "hut"};
+            case "desert" -> new String[] {"ruins", "camp", "obelisks", "wreck"};
+            case "sea" -> new String[] {"stilts", "wreck"};
+            case "north" -> new String[] {"barrow", "lodge"};
+            case "snowcrown" -> new String[] {"barrow", "lodge", "stones"};
+            case "cape", "muspel" -> new String[] {"ruins"};
+            case "shieldwall" -> new String[] {"ruins", "camp", "wreck"};
+            case "thunder" -> new String[] {"stilts", "stones", "wreck"};
+            case "sage" -> new String[] {"ruins", "stones", "camp"};
+            default -> new String[] {};
+        };
     }
 
     static boolean tryPoi(Ctx k, List<double[]> keep, FieldPlan.Island is, String kind, Need n, List<int[]> cand, boolean[] used, List<int[]> placed, double roadMax,
@@ -977,7 +1021,7 @@ public final class FieldIsles {
     // ================================================================== 바위 봉우리
 
     static void crags(Ctx k, List<double[]> keep, FieldPlan.Island is, Style st) {
-        int R = (int) is.radius();
+        int R = reach(is);
         int cell = 48;
         for (int gx = (int) Math.floor((is.x() - R) / cell); gx <= (int) Math.floor((is.x() + R) / cell); gx++) {
             for (int gz = (int) Math.floor((is.z() - R) / cell); gz <= (int) Math.floor((is.z() + R) / cell); gz++) {
@@ -997,7 +1041,7 @@ public final class FieldIsles {
                 switch (is.terrain()) {
                     case "desert" -> {
                         if (biome.contains("mesa")) hoodoo(b, seed, 7, 9);
-                        else spire(b, seed, "minecraft:sandstone|minecraft:smooth_sandstone|minecraft:sandstone|minecraft:cut_sandstone", null, 0.75);
+                        else FieldClusters.butte(b, seed, FieldClusters.DUNE_BANDS, 0.85); // 2026-12-03 띠 무늬 뷰트 (사암 첨탑은 모래와 같은 빛이라 멀리서 안 보였음)
                     }
                     case "shieldwall" -> {
                         if (biome.contains("fissure")) FieldDecor.crag(b, seed, false);
@@ -1148,7 +1192,7 @@ public final class FieldIsles {
     }
 
     static void scatter(Ctx k, List<double[]> keep, FieldPlan.Island is, Style st) {
-        int R = (int) is.radius();
+        int R = reach(is);
         int cell = st.cell();
         for (int gx = (int) Math.floor((is.x() - R) / cell); gx <= (int) Math.floor((is.x() + R) / cell); gx++) {
             for (int gz = (int) Math.floor((is.z() - R) / cell); gz <= (int) Math.floor((is.z() + R) / cell); gz++) {
@@ -1156,7 +1200,7 @@ public final class FieldIsles {
                 if (roll > st.roll()) continue;
                 int x = gx * cell + 3 + (int) (h(gx, gz, 452) * (cell - 6));
                 int z = gz * cell + 3 + (int) (h(gx, gz, 453) * (cell - 6));
-                if (Math.hypot(x - is.x(), z - is.z()) > R + 20 || near(keep, x, z, 0)) continue;
+                if (Math.hypot(x - is.x(), z - is.z()) > R || near(keep, x, z, 0)) continue;
                 FieldTerrain.Column c = k.c;
                 if (!free(k.t, c, is, x, z, 8, 7)) continue;
                 boolean forest = forested(c.biome);
@@ -1717,10 +1761,10 @@ public final class FieldIsles {
             case "sea", "islet" -> new double[] {0.6, 0.7};
             case "north" -> new double[] {0.56, 0.75};
             case "snowcrown" -> new double[] {0.56, 0.7};
-            case "shieldwall" -> new double[] {0.62, 0.45};
+            case "shieldwall" -> new double[] {0.58, 0.55};
             case "muspel" -> new double[] {0.6, 0.5};
             case "thunder" -> new double[] {0.6, 0.75};
-            case "sage" -> new double[] {0.6, 0.7};
+            case "sage" -> new double[] {0.55, 0.75};
             default -> null;
         };
     }
@@ -1731,7 +1775,7 @@ public final class FieldIsles {
         return switch (terrain) {
             case "village" -> r < 0.6 ? "oak" : "birch";
             case "farm" -> r < 0.8 ? "oak" : "birch";
-            case "desert" -> biome.contains("mesa") ? "dead" : biome.contains("oasis") ? "palm" : null;
+            case "desert" -> biome.contains("mesa") ? "dead" : biome.contains("oasis") ? "palm" : r < 0.45 ? "dead" : null; // 2026-12-03 모래 언덕에도 드문 마른 나무 무리
             case "sea", "islet" -> "spruce";
             case "north" -> biome.contains("glacier") ? null : "snowspruce";
             case "snowcrown" -> "snowspruce";
@@ -1820,7 +1864,7 @@ public final class FieldIsles {
             this.is = is;
             this.keep = keep;
             this.woods = woods(is.terrain());
-            int R = (int) is.radius() + 40;
+            int R = reach(is) + 8;
             minX = (int) is.x() - R;
             maxX = (int) is.x() + R;
             minZ = (int) is.z() - R;

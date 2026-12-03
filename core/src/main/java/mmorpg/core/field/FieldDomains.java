@@ -124,6 +124,8 @@ public final class FieldDomains {
                     continue;
                 }
             }
+            // 영역 가장자리 낱 꾸밈 (2026-12-03 — 고른 터 끝과 섬 흩뿌림 사이 빈 띠)
+            fringe(t, s, d.bps);
             // 영역 바닥 (원 밖으로 이어짐) — 영역 조각보다 앞 (길 · 조형물이 덮음)
             pieces.add(new Blend(d));
             for (Blueprint b : d.bps) {
@@ -148,6 +150,60 @@ public final class FieldDomains {
      */
     public static double keepRadius(FieldPlan.Site s) {
         return "hel".equals(s.boss()) || s.r() <= 0 ? Math.max(40, s.r() + 50) : s.r() + 16;
+    }
+
+    /**
+     * 섬 흩뿌림 · 바위 봉우리 · 숲이 비워 둘 반지름 (볼거리 자리 고르기는 {@link #keepRadius} 그대로 — 볼거리가 옮겨지지 않게). 2026-12-03 빈 곳 점검 (사용자 "채워"):
+     * 자리 + 16 이면 고른 터 끝 (자리 r) 과 그 사이 띠가 비었음 (전갈 어귀 1,000칸² · 대지렁이 어귀 530칸²) → 자리 + 4 (빈터 바이옴이 자리 + 6 이라 흩뿌림은 그 밖부터),
+     * 그 안쪽 띠는 {@link #fringe} 가 채움. 헬은 그대로.
+     */
+    public static double decorKeep(FieldPlan.Site s) {
+        return "hel".equals(s.boss()) || s.r() <= 0 ? keepRadius(s) : s.r() + 4;
+    }
+
+    /** 영역 가장자리 낱 꾸밈 표 (보스마다 — 울타리 · 담 줄 · 기둥 줄처럼 경계로 보일 것은 없음) */
+    static final java.util.Map<String, FieldIsles.Table> FRINGE = java.util.Map.of(
+            "scarecrow_king", new FieldIsles.Table("hay:18 pumpkins:16 scarecrow:10 bush_oak:16 rocks_moss:12 cart:6 log_oak:10 stump_oak:8 shrine:4"),
+            "scorpions", new FieldIsles.Table("bones_sand:20 deadbush_sand:20 rocks_sand:18 cactus:14 skull_sand:10 pillar_sand:10 ruin_sand:8"),
+            "great_worm", new FieldIsles.Table("rocks_red:22 bones_red:18 deadbush_red:18 cactus_red:12 hoodoo:10 pillar_red:10 ruin_red:10"),
+            "kraken", new FieldIsles.Table("driftwood:24 bones_sea:18 rocks_moss:22 cairn_cobble:12 log_spruce:12 bush_spruce:12"),
+            "jormungandr", new FieldIsles.Table("rocks_moss:26 driftwood:20 bones_sea:16 cairn_cobble:14 bush_spruce:12 log_spruce:12"),
+            "nidhogg", new FieldIsles.Table("rocks_snow:22 frozenbones:20 log_spruce:14 stump_spruce:14 cairn_cobble:14 iceshard:8 bush_spruce:8"),
+            "skoll_hati", new FieldIsles.Table("rocks_snow:24 frozenbones:18 iceshard:14 cairn_cobble:14 stump_spruce:12 log_spruce:10 shrine_soul:8"),
+            "ymir", new FieldIsles.Table("iceshard:26 rocks_snow:24 frozenbones:22 cairn_cobble:14 log_spruce:8 frostlamp:6"),
+            "void_knight", new FieldIsles.Table("boulder:22 crystal:18 vpillar:16 vspire:12 obsidian:14 vcrack:10 copse:8"),
+            "surtr", new FieldIsles.Table("lavavent:16 charred:20 rocks_basalt:24 obsidian:16 bones_soul:12 ruin_black:12"));
+
+    /**
+     * 영역 가장자리 (2026-12-03 빈 곳 점검 — 사용자 "채워"): 고른 터 끝 (자리 r − 2 ~ r + 7 — 조형물 · 밀밭 · 뿌리 아치는 r − 3 안쪽) 에 8칸 격자마다 (0.62) 보스다운 낱 꾸밈.
+     * 길 · 강 · 물가는 비움. 빈터 바이옴 안이라 섬 흩뿌림이 들어오지 못하는 띠를 메움.
+     */
+    static void fringe(FieldTerrain t, FieldPlan.Site s, List<Blueprint> out) {
+        FieldIsles.Table tb = FRINGE.get(s.boss());
+        FieldPlan.Island is = t.plan().island(s.island());
+        if (tb == null || is == null) return;
+        FieldIsles.Ctx k = new FieldIsles.Ctx(t, out);
+        double F = s.r();
+        int cell = 8;
+        int R = (int) Math.ceil(F + 8);
+        for (int gx = (int) Math.floor((s.x() - R) / cell); gx <= (int) Math.floor((s.x() + R) / cell); gx++) {
+            for (int gz = (int) Math.floor((s.z() - R) / cell); gz <= (int) Math.floor((s.z() + R) / cell); gz++) {
+                double roll = h(gx, gz, 811);
+                if (roll > 0.62) continue;
+                int x = gx * cell + 2 + (int) (h(gx, gz, 812) * (cell - 4));
+                int z = gz * cell + 2 + (int) (h(gx, gz, 813) * (cell - 4));
+                double r = Math.hypot(x - s.x(), z - s.z());
+                if (r < F - 2 || r > F + 7) continue;
+                FieldTerrain.Column c = t.sample(x, z, k.c);
+                if (c.island == null || !c.island.id().equals(is.id()) || !c.land() || c.hasWater() || c.coast < 6 || c.floatTop > c.floatBottom) continue;
+                if ((c.flags & (FieldTerrain.ROAD | FieldTerrain.ROAD_EDGE | FieldTerrain.RIVER | FieldTerrain.LANDING)) != 0) continue;
+                if (t.roadDistance(x, z) < 4) continue;
+                int g = FieldIsles.foot(k, x, z, 1, 3);
+                if (g < 0) continue;
+                String face = FieldIsles.FACES[(int) (h(gx, gz, 814) * 4)];
+                FieldIsles.place(k, is, tb.pick(roll / 0.62), x, g, z, face, gx * 7919 + gz * 31 + 17);
+            }
+        }
     }
 
     // ================================================================== 공통
