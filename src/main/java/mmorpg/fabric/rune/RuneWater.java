@@ -121,8 +121,9 @@ final class RuneWater {
             Vec3 h = RuneKit.bowHand(sp);
             o3.to(h, 0.25 + 0.35 * q, 1);
             o1.to(fpHand(sp, 1.0), 0.08 + 0.08 * q, 1);
-            // 2026-12-03 CI 47045787410 1인칭: 손의 바닐라 물보라는 눈앞에서 큰 파란 네모로 화면을 덮었음 → 3인칭 손의 물방울 그림만 (1인칭에 숨김)
-            if (t % 3 == 0) WaterArt.drops(sp.level(), h, 2, 0.5, 0.22, 8);
+            // 2026-12-03 CI 47045787410 1인칭: 손의 바닐라 물보라는 눈앞에서 큰 파란 네모로 화면을 덮었음 → 3인칭 손의 물방울 그림만.
+            // CI 47048098101 1인칭: 그 물방울도 눈 0.5칸 앞이라 화면 가운데 큰 덩어리 → 쓴 사람 1인칭에서 거름 (1인칭은 화면 아래 구슬만)
+            if (t % 3 == 0) WaterArt.drops(sp.level(), h, 2, 0.5, 0.22, 8, WaterArt.hideFor(sp));
         });
         o3.fade(ticks, 3);
         o1.fade(ticks, 3);
@@ -376,17 +377,28 @@ final class RuneWater {
      * 쓴 사람 1인칭의 물대포: 화면 아래 가운데 (눈앞 1.3칸) 에서 조준한 곳 to 로 물 구슬이 틱마다 하나씩 (ticks 개) 날아감 — 멀어질수록 작게 보여 눈에서 뻗는 줄기처럼
      */
     private static void stream1p(ServerPlayer sp, String life, Vec3 to, int ticks) {
+        // 2026-12-03 CI 47048098101 1인칭: 틱마다 구슬 하나 (1.6칸 간격) 는 줄기가 아니라 따로 나는 구슬로 보였음 → 틱마다 셋을 줄기 위 0.53칸 간격으로 (1.6칸/틱 ÷ 3)
+        // 놓아 이어진 물줄기로, 눈 가까운 첫 구슬이 화면 아래를 크게 덮지 않게 눈앞 1.6칸 · 작게 (멀수록 커짐)
+        final int per = 3;
         for (int t = 0; t < ticks; t++) {
             RuneKit.later(t, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 ServerLevel d = sp.level();
                 Vec3 view = sp.getViewVector(1F);
-                Vec3 from = V.add(V.add(sp.getEyePosition(), view, 1.3), screenUp(view), -0.32);
-                int fly = Math.max(2, (int) Math.round(V.len(V.sub(to, from)) / 1.6));
-                Vfx.Fx fx = Vfx.at(d, from, fly + 4, WaterArt.onlyFor(sp));
-                Vfx.Sprite o = WaterArt.orb(fx, from, 0.34);
-                fx.on(1, () -> o.to(to, 0.95, fly));
-                o.fade(fly, 2);
+                Vec3 from = V.add(V.add(sp.getEyePosition(), view, 1.6), screenUp(view), -0.34);
+                Vec3 dv = V.sub(to, from);
+                double len = Math.max(0.5, V.len(dv));
+                Vec3 u = V.scale(dv, 1 / len);
+                for (int i = 0; i < per; i++) {
+                    double s = i * 1.6 / per;
+                    if (s >= len) break;
+                    Vec3 p = V.add(from, u, s);
+                    int fly = Math.max(1, (int) Math.round((len - s) / 1.6));
+                    Vfx.Fx fx = Vfx.at(d, p, fly + 4, WaterArt.onlyFor(sp));
+                    Vfx.Sprite o = WaterArt.orb(fx, p, 0.24 + 0.5 * (s / len));
+                    fx.on(1, () -> o.to(to, 0.95, fly));
+                    o.fade(fly, 2);
+                }
             });
         }
     }

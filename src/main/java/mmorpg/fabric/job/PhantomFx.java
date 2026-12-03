@@ -421,6 +421,14 @@ final class PhantomFx {
         if (WyrdKit.direct()) WyrdKit.embers(level, L, c, n, dist); // 2026-11-16 위르드식 바닐라 파티클 겹 (스킬이 직접 부를 때)
     }
 
+    /**
+     * 2026-12-03 같은 것 — 볼 사람을 걸러냄 (바닐라 겹 없음 — 바닐라 파티클은 사람마다 거를 수 없음). 쓴 사람의 눈 바로 앞 (3인칭 손) 에서 튀는 방울은 1인칭 화면에 큰
+     * 덩어리로 보이므로 hide1p 로 거름
+     */
+    static void embersFor(ServerLevel level, Lib L, Vec3 c, int n, double dist, double size, int life, Predicate<ServerPlayer> who) {
+        fly(level, c, n, dist, size, life, L.n(L.ember()), 1.0, who);
+    }
+
     /** 칼 조각 n 개 (묶음 shard — 납작한 강철 조각이 구르는 여덟 칸 · 깨진 가장자리가 달아오름): 불씨보다 낮고 멀리 · 빨리 떨어짐 */
     static void shards(ServerLevel level, Vec3 c, int n, double dist, double size, int life) {
         shards(level, PHANTOM, c, n, dist, size, life);
@@ -444,9 +452,14 @@ final class PhantomFx {
 
     /** 날아가는 작은 그림 (불씨 · 조각): 솟음 → 둥글게 넘어감 → 떨어짐 (세 토막 보간) · 칸은 되풀이 (불씨는 깜박임 · 조각은 구름) */
     private static void fly(ServerLevel level, Vec3 c, int n, double dist, double size, int life, String sheet, double lift) {
+        fly(level, c, n, dist, size, life, sheet, lift, null);
+    }
+
+    /** 같은 것 — 볼 사람 걸러내기 (who: null 이면 모두) */
+    private static void fly(ServerLevel level, Vec3 c, int n, double dist, double size, int life, String sheet, double lift, Predicate<ServerPlayer> who) {
         if (n <= 0) return;
         int L = Math.max(8, life);
-        Vfx.Fx fx = Vfx.at(level, c, L + 4);
+        Vfx.Fx fx = Vfx.at(level, c, L + 4, who);
         Vfx.Sheet sh = Vfx.sheet(sheet);
         for (int i = 0; i < n; i++) {
             double a = Kit.rand() * Math.PI * 2;

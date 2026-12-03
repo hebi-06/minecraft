@@ -246,6 +246,11 @@ public final class WaterArt {
         with(() -> PhantomFx.embers(level, PhantomFx.WATER, c, n, dist, size, life));
     }
 
+    /** 같은 것 — 볼 사람 걸러내기 (바닐라 겹 없음 · 쓴 사람 손 둘레처럼 1인칭 눈 바로 앞이면 hideFor) */
+    public static void drops(ServerLevel level, Vec3 c, int n, double dist, double size, int life, Predicate<ServerPlayer> who) {
+        with(() -> PhantomFx.embersFor(level, PhantomFx.WATER, c, n, dist, size, life, who));
+    }
+
     /** 물안개 (땅 g · 크기 size) */
     public static void mist(ServerLevel level, Vec3 ground, double size) {
         with(() -> PhantomFx.dust(level, PhantomFx.WATER, ground, size));
