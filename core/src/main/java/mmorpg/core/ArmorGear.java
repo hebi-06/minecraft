@@ -154,8 +154,9 @@ public final class ArmorGear {
         return List.copyOf(DEFS.values());
     }
 
+    /** 아이템 ID (rpg:armor_&lt;섬&gt;_&lt;컨셉 — 소문자&gt;_&lt;부위&gt; — 마인크래프트 ID 는 소문자만: critDmg → critdmg) */
     public static String id(String island, String concept, String piece) {
-        return PREFIX + island + "_" + concept + "_" + piece;
+        return PREFIX + island.toLowerCase(java.util.Locale.ROOT) + "_" + concept.toLowerCase(java.util.Locale.ROOT) + "_" + piece;
     }
 
     /** 이 ID 의 새 갑옷 (아니면 null — 예전 갑옷 ID 도 null) */

@@ -215,7 +215,7 @@ def main():
         for concept in idef["concepts"]:
             crgb = tuple(concepts[concept]["rgb"])
             for piece in PIECES:
-                name = f"{isle}_{concept}_{piece}"
+                name = f"{isle}_{concept.lower()}_{piece}"  # 마인크래프트 ID · 자원 경로는 소문자만 (critDmg → critdmg — ArmorGear.id)
                 base_icon(isle, look, concept, piece, crgb).save(os.path.join(OUT_TEX, f"{name}.png"))
                 write_json(os.path.join(OUT_MODEL, f"{name}.json"),
                            {"parent": "minecraft:item/generated", "textures": {"layer0": f"rpg:item/armor2/{name}", "layer1": "rpg:item/armor2/gem"}})

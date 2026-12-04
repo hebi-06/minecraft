@@ -55,6 +55,10 @@ public final class ArmorGearTest {
         check(d != null && d.island().equals("sands") && d.concept().equals("crit") && d.piece().equals("chest") && d.level() == 8, "parse rpg:armor_sands_crit_chest");
         check(ArmorGear.def("rpg:armor_str_l40_common_chest") == null && ArmorGear.def("rpg:armor_sands_hp_chest") == null, "old ids · concepts off the island are not items");
         check(Armor.parseArmor("rpg:armor_sands_crit_chest") == null, "new id is not old armor");
+        // 마인크래프트 ID 는 [a-z0-9/._-] 만 (2026-12-04 CI: rpg:armor_sands_critDmg_helmet 으로 서버가 못 뜸)
+        boolean lower = true;
+        for (ArmorGear.Def x : ArmorGear.all()) lower &= x.id().matches("rpg:[a-z0-9/._-]+") && ArmorGear.def(x.id()) == x;
+        check(lower && ArmorGear.def("sands", "critDmg", "helmet").id().equals("rpg:armor_sands_critdmg_helmet"), "ids are lowercase (critDmg → critdmg)");
 
         // 주옵션
         for (String c : ArmorGear.concepts()) {
