@@ -446,7 +446,7 @@ public final class RpgSkollTests {
             BlockPos ep = new BlockPos(edge.x(), edge.y(), edge.z());
             net.minecraft.world.level.block.state.BlockState before = level.getBlockState(ep);
             h.runAfterDelay(40, () -> {
-                h.assertTrue(E.eaten > 0 && level.getBlockState(ep).is(net.minecraft.world.level.block.Blocks.BLACK_CONCRETE), "the edge is eaten first " + E.eaten);
+                h.assertTrue(E.eaten > 0 && level.getBlockState(ep).is(mmorpg.fabric.boss.ArenaBlocks.state("minecraft:black_concrete", null).getBlock()), "the edge is eaten first " + E.eaten);
                 // 4% 를 깎음 → 멈춤
                 h.assertTrue(RpgNidhoggTests.hit(p1, enc.boss, enc.boss.getMaxHealth() * 0.045F), "big hit");
                 h.runAfterDelay(2, () -> {
