@@ -149,7 +149,8 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
     private void inventory(ClientGameTestContext ctx, TestServerContext server) {
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
-            sp.getInventory().clearContent();
+            sp.getInventory().clearContent(); // (갑옷 칸도 비움 — 아래에서 다시 입힘)
+            for (int i = 0; i < 4; i++) sp.setItemSlot(SLOTS[i], piece("muspel", "atk", i, "transcend"));
             ArmorGear.Island isle = ArmorGear.island("shieldwall");
             String[] grades = {"rare", "noble", "hero", "transcend"};
             for (int c = 0; c < 4; c++) {

@@ -108,10 +108,14 @@ public final class RpgHud {
         // ---------------------------------------------------------- 방어 · 레벨 · 포인트 (오른쪽, 배고픔 줄 자리)
         int ry = h - 45;
         int ax = cx + 12;
-        sprite(g, ARMOR_BADGE, ax, ry, 29, 13);
+        // 2026-12-04 갑옷 개편: RPG 방어력 (바닐라 방어 점수는 0 — 세 자리면 배지를 넓힘)
+        String armorText = mmorpg.core.ArmorGear.enabled() ? String.valueOf(Math.min(999, Math.round(mmorpg.fabric.gear.ArmorData.defenseOf(p))))
+                : String.valueOf(Math.min(99, p.getArmorValue()));
+        int aw = Math.max(29, 17 + font.width(armorText));
+        sprite(g, ARMOR_BADGE, ax, ry, aw, 13);
         sprite(g, ARMOR_ICON, ax + 3, ry + 2, 9, 9);
-        g.text(font, String.valueOf(Math.min(99, p.getArmorValue())), ax + 14, ry + 3, 0xFFFFFFFF, true);
-        int lx = ax + 32;
+        g.text(font, armorText, ax + 14, ry + 3, 0xFFFFFFFF, true);
+        int lx = ax + aw + 3;
         int level = Math.max(ClientRpgState.lvmax(), p.experienceLevel);
         String lv = String.valueOf(Math.min(999, level));
         int lw = Math.max(34, 8 + font.width("Lv") + 2 + font.width(lv));

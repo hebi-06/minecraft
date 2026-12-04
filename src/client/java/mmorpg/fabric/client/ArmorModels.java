@@ -39,7 +39,23 @@ public final class ArmorModels {
 
     /** 클라이언트 시작: 모델을 모두 읽고, RPG 갑옷 240 에 그리기를 맡김 */
     static void init() {
-        if (!DRAW) return;
+        if (!DRAW) {
+            // 2026-12-04 CI 사진 (ag_front): 그림 (asset) 없는 투구는 바닐라 머리 층이 아이템 모양 (평면 아이콘) 을 머리에 그림 — 빈 그리기를 맡겨 막음
+            ArmorRenderer hide = new ArmorRenderer() {
+                @Override
+                public void render(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.renderer.SubmitNodeCollector collector, ItemStack stack,
+                        HumanoidRenderState state, net.minecraft.world.entity.EquipmentSlot slot, int light,
+                        net.minecraft.client.model.HumanoidModel<HumanoidRenderState> contextModel) {}
+
+                @Override
+                public boolean shouldRenderDefaultHeadItem(LivingEntity entity, ItemStack stack) {
+                    return false;
+                }
+            };
+            ArmorRenderer.register(hide, GearItems.armor().toArray(new mmorpg.fabric.gear.RpgArmorItem[0]));
+            ArmorRenderer.register(hide, GearItems.legacyArmor().toArray(new LegacyArmorItem[0]));
+            return;
+        }
         for (LegacyArmorItem item : GearItems.legacyArmor()) {
             Armor.Piece a = item.piece();
             String key = a.set() + "_" + a.piece();

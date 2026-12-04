@@ -248,7 +248,7 @@ public final class CharacterPanel extends AbstractWidget {
         int dmgColor = now == null ? 0xFF8A8A8A : now[3] > 0 ? 0xFFFFFFFF : 0xFFFF5555;
         row(g, font, "피해", dmg, x, y + 100, dmgColor);
         row(g, font, "치명타", now == null ? "—" : num(now[1] * 100) + "%", x, y + 110, now == null ? 0xFF8A8A8A : 0xFFFFFFFF);
-        row(g, font, "방어", String.valueOf(p.getArmorValue()), x, y + 120, 0xFFFFFFFF);
+        row(g, font, "방어", armorText(p), x, y + 120, 0xFFFFFFFF);
         RpgUi.sep(g, x + 8, x + W - 8, y + 130);
 
         // 골드 · 실버
@@ -321,7 +321,12 @@ public final class CharacterPanel extends AbstractWidget {
             } else {
                 tip.add(Component.literal("§7RPG 무기를 가지고 있으면 실제 피해가 나옵니다"));
             }
-            tip.add(Component.literal("§7방어 §f" + p.getArmorValue() + " §8(갑옷)"));
+            if (mmorpg.core.ArmorGear.enabled()) {
+                double d = mmorpg.fabric.gear.ArmorData.defenseOf(p);
+                tip.add(Component.literal("§7방어력 §f" + Math.round(d) + " §7· 받는 피해 §f−" + num(mmorpg.core.ArmorGear.reduction(d) * 100) + "% §8(갑옷)"));
+            } else {
+                tip.add(Component.literal("§7방어 §f" + p.getArmorValue() + " §8(갑옷)"));
+            }
         } else if (my >= y + 131 && my < y + 145 && mx >= x && mx < x + W) {
             tip = List.of(Component.literal(BedrockText.toJava(Economy.amount(Economy.Kind.GOLD, ClientWallet.total(Economy.Kind.GOLD)))),
                     Component.literal(BedrockText.toJava(Economy.amount(Economy.Kind.SILVER, ClientWallet.total(Economy.Kind.SILVER)))),
@@ -371,5 +376,11 @@ public final class CharacterPanel extends AbstractWidget {
     @Override
     protected void updateWidgetNarration(NarrationElementOutput output) {
         defaultButtonNarrationText(output);
+    }
+
+    /** 2026-12-04 방어 줄: RPG 방어력 (갑옷 개편 — 바닐라 방어 점수는 0) */
+    private static String armorText(net.minecraft.world.entity.player.Player p) {
+        if (!mmorpg.core.ArmorGear.enabled()) return String.valueOf(p.getArmorValue());
+        return String.valueOf(Math.round(mmorpg.fabric.gear.ArmorData.defenseOf(p)));
     }
 }

@@ -46,6 +46,23 @@ public final class ArmorData {
                 DataComponentType.<Data>builder().persistent(Data.CODEC).networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(Data.CODEC)).build());
     }
 
+    private static final net.minecraft.world.entity.EquipmentSlot[] WORN_SLOTS = {net.minecraft.world.entity.EquipmentSlot.HEAD,
+        net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+
+    /**
+     * 입은 갑옷의 방어력 (모드 클라이언트 표시용 — HUD · 캐릭터 창: 바닐라 방어 점수는 0). 서버의 값은 ArmorSystem.defense (요구 레벨이 모자란 것은 서버가 벗김 —
+     * 여기서는 입은 것을 모두 셈)
+     */
+    public static double defenseOf(net.minecraft.world.entity.LivingEntity e) {
+        if (e == null || TYPE == null) return 0;
+        java.util.List<ArmorGear.Worn> worn = new java.util.ArrayList<>();
+        for (int i = 0; i < WORN_SLOTS.length; i++) {
+            ArmorGear.Worn w = worn(e.getItemBySlot(WORN_SLOTS[i]));
+            if (w != null && w.def().piece().equals(ArmorGear.PIECES.get(i))) worn.add(w);
+        }
+        return worn.isEmpty() ? 0 : ArmorGear.defenseTotal(worn, ArmorGear.totals(worn));
+    }
+
     /** 이 갑옷의 값 (구성 요소가 없으면 일반 · 부옵션 없음 · +0) */
     public static Data of(ItemStack stack) {
         Data d = stack == null || TYPE == null ? null : stack.get(TYPE);
