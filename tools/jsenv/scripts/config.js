@@ -1271,9 +1271,9 @@ export const BOSSES = {
         // 2026-12-04 모래 폭풍: 모래 속에 숨고 (무적) 서쪽 끝에 모래 벽 windup 틱 → 틱마다 speed 칸 동쪽으로 쓸고 감. 벽이 지날 때 서쪽 7칸 안에 단단한 블록
         // (바위 기둥 · 무더기 · 갈비뼈) 이 없으면 피해 damage (= 독침) + 실명 blind 틱 + 동쪽으로 push
         storm: { every: [600, 680], windup: 40, speed: 0.45, damage: 14, blind: 40, push: 1.0 },
-        // 2026-12-04 유사 구덩이 (체력 from 아래): 서쪽 구덩이 둘이 windup 틱 돌다가 hold 틱 동안 radius 칸 안을 가운데로 끌어당김 (틱마다 pull),
+        // 2026-12-04 유사 구덩이 (체력 from 아래): 서쪽 구덩이 둘이 windup 틱 돌다가 hold 틱 동안 radius 칸 안을 가운데로 끌어당김 (tug 틱마다 속도 pull — 가까울수록 셈),
         // 가운데 core 칸에 닿으면 묻힘 (속박 bury 틱 · 초마다 dps — 다 받으면 맹독 표식 한 사람 몫) — 끌어당김이 멈춘 뒤 동료가 2칸 안에서 웅크리면 save 틱 뒤 구출
-        quicksand: { from: 0.5, every: 800, windup: 30, hold: 60, radius: 4.5, pull: 0.11, core: 1.6, bury: 160, dps: 8, save: 40 },
+        quicksand: { from: 0.5, every: 800, windup: 30, hold: 60, radius: 4.5, pull: 0.26, tug: 5, core: 1.6, bury: 160, dps: 8, save: 40 },
         sounds: { swing: "mob.spider.say", hit: "mob.hoglin.attack", death: "mob.spider.death" },
       },
       {

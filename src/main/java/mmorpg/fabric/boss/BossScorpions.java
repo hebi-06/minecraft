@@ -28,6 +28,7 @@ import mmorpg.core.Js;
 import mmorpg.core.Obj;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.npc.NpcData;
+import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
@@ -628,9 +629,11 @@ public final class BossScorpions implements BossModule {
                             bury(enc, sd.u(), p, now);
                             break;
                         }
-                        double k = d.num("pull") / Math.max(0.3, L);
-                        p.push(dx * k, 0, dz * k);
-                        p.hurtMarked = true;
+                        // tug 틱마다 가운데 쪽으로 속도를 줌 (크라켄 소용돌이와 같은 길 — 바깥으로 달리면 빠져나감)
+                        if ((now - sd.start()) % (long) d.num("tug") == 0) {
+                            double k = d.num("pull") / Math.max(0.3, L);
+                            Kit.knockback(p, dx * k, dz * k, 0);
+                        }
                         break;
                     }
                 }
