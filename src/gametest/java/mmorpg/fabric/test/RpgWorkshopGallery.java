@@ -308,10 +308,13 @@ public final class RpgWorkshopGallery implements FabricClientGameTest {
         long silver2 = server.computeOnServer(s -> Wallet.get(player(s), Economy.Kind.SILVER));
         int swords = server.computeOnServer(s -> RpgGearTests.countIn(player(s), RpgItems.byId(Weapons.weaponFrom("sword", 10, "rare").id())));
         check(swords == 1 && silver2 < silver, "sword bought: silver " + silver + " → " + silver2);
-        // 갑옷: 힘 갑옷 한 벌 고르기 · 투구 사기
+        // 갑옷 (2026-12-04 섬 갑옷 — 상점 섬의 첫 컨셉): 한 벌 고르기 · 투구 사기
         click(ctx, conn, s -> s.tabCenter(1));
         check(tab(ctx).equals(ShopUi.ARMOR), "armor tab (" + tab(ctx) + ")");
-        row(ctx, conn, "a:str");
+        String armorKey = ctx.computeOnClient(mc -> mmorpg.fabric.client.ClientSmith.lastView().entries().isEmpty() ? ""
+                : mmorpg.fabric.client.ClientSmith.lastView().entries().get(0).key());
+        check(armorKey.startsWith("a:"), "armor rows (" + armorKey + ")");
+        row(ctx, conn, armorKey);
         click(ctx, conn, s -> s.variantCenter(4));
         away(ctx);
         shot(ctx, "sw_armor_set");

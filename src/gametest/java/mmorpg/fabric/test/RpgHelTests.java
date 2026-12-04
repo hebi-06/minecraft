@@ -60,8 +60,13 @@ public final class RpgHelTests {
     private static final int ARRIVED = 60 + BossHel.ARRIVE + 4;
     private static final double SOUTH = Math.PI / 2;
     private static final int VIT = 3000;
-    /** 0.36.0 기준 세팅의 갑옷 레벨 (예전 공허의 갑옷 50렙 — 2026-12-04 부터 그것이 바뀌는 섬 갑옷 초월) */
+    /** 0.36.0 기준 세팅의 갑옷 레벨 (예전 공허의 갑옷 50렙 — 2026-12-04 부터 그것이 바뀌는 섬 갑옷) */
     private static final int ARMOR_LEVEL = 50;
+    /**
+     * 2026-12-04 기준 세팅의 갑옷 등급: 일반 (50렙 섬 갑옷 일반 = 방어력 200 → 받는 피해 −80% — 예전 공허 갑옷 (방어 점수 상한 20 = −80%) 과 같음, 체력 갑옷 주옵션 +37.5 ≈ 예전 체력
+     * +40). 초월은 방어력 +20% (−83%) · 생명 +67.5 · 「재생」 — CI 47310848191: 초월 생명 한 벌 방패는 둘째 손톱을 체력 55 남기고 버팀 (보스는 그대로 — 보고함)
+     */
+    private static final String ARMOR_GRADE = "common";
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     private static Arena.Altar field(ServerLevel level, int slot, String[] hold) {
@@ -120,7 +125,8 @@ public final class RpgHelTests {
     }
 
     /**
-     * 58렙 한 사람 (헬의 대상 레벨): 손에 무기 · 초월 섬 갑옷 4부위 (예전 종류 armor 의 50렙이 바뀌는 것). 58렙까지 받은 스탯 포인트는 무기 요구 스탯을 채우고 남은 것을 dump 에 몰아줌
+     * 58렙 한 사람 (헬의 대상 레벨): 손에 무기 · 섬 갑옷 4부위 (예전 종류 armor 의 50렙이 바뀌는 것 — 등급 ARMOR_GRADE). 58렙까지 받은 스탯 포인트는 무기 요구 스탯을 채우고 남은 것을
+     * dump 에 몰아줌
      */
     private static ServerPlayer level58(GameTestHelper h, String weapon, String armor, String dump) {
         ServerPlayer sp = RpgGearTests.player(h);
@@ -131,10 +137,10 @@ public final class RpgHelTests {
         Weapon w = RpgCombat.weaponOf(held);
         Map<String, Integer> need = new HashMap<>();
         for (Weapons.Req q : w.reqs()) need.merge(q.stat(), (int) Math.ceil(q.value()), Math::max);
-        // 2026-12-04 갑옷 개편: 예전 공허의 갑옷 (종류 armor) 이 바뀌는 섬 갑옷 초월 한 벌 (요구는 레벨만)
+        // 2026-12-04 갑옷 개편: 예전 공허의 갑옷 (종류 armor) 이 바뀌는 섬 갑옷 한 벌 (ARMOR_GRADE — 요구는 레벨만)
         List<ItemStack> worn = new ArrayList<>();
         for (String piece : mmorpg.core.ArmorGear.PIECES) {
-            worn.add(mmorpg.fabric.gear.ArmorData.create(mmorpg.core.ArmorGear.legacyDef(armor, ARMOR_LEVEL, piece), "transcend", List.of(), 0));
+            worn.add(mmorpg.fabric.gear.ArmorData.create(mmorpg.core.ArmorGear.legacyDef(armor, ARMOR_LEVEL, piece), ARMOR_GRADE, List.of(), 0));
         }
         int used = 0;
         for (Map.Entry<String, Integer> e : need.entrySet()) {
@@ -571,9 +577,9 @@ public final class RpgHelTests {
     }
 
     /**
-     * 58렙 탱커 두 방 (사용자 "탱커 같은 애들은 2방에 죽을 정도" — 0.36.0 기준 세팅: 공허 갑옷 (초월 50렙) · 55렙 초월 무기): 방패 (체력 몰빵 · 공허 체력 갑옷 ·
-     * 웅크려 막아도 막기 없음 — 체력 355 · 한 방 195) 와 전투 망치 (체력 · 힘 공허 갑옷 — 체력 290 · 한 방 260) 는 첫 손톱을 버티고 둘째에 쓰러짐, 칼 (힘 몰빵 — 136) 은
-     * 첫 손톱에 쓰러짐. 방패의 깎임 = 1,300 × (1 − 방어 4% × 20) × (1 − 방패 지속 감소)
+     * 58렙 탱커 두 방 (사용자 "탱커 같은 애들은 2방에 죽을 정도" — 0.36.0 기준 세팅: 공허 갑옷 (초월 50렙) · 55렙 초월 무기 → 2026-12-04 같은 방어의 50렙 섬 갑옷
+     * 일반 (ARMOR_GRADE)): 방패 (체력 몰빵 · 생명 갑옷 · 웅크려 막아도 막기 없음 — 한 방 195) 와 전투 망치 (체력 몰빵 · 수호 갑옷) 는 첫 손톱을 버티고 둘째에 쓰러짐,
+     * 칼 (힘 몰빵 · 공격력 갑옷) 은 첫 손톱에 쓰러짐. 방패의 깎임 = 1,300 × (1 − RPG 방어 감소) × (1 − 방패 지속 감소)
      */
     @GameTest(environment = "mmorpg:hel", maxTicks = 500)
     public void helTanksTakeTwoHits(GameTestHelper h) {
@@ -604,8 +610,8 @@ public final class RpgHelTests {
             tank.snapTo(tank.getX(), tank.getY(), tank.getZ(), 180F, 0F);
             tank.setYHeadRot(180F);
             tank.setShiftKeyDown(true);
-            h.assertTrue(ArmorSystem.reduction(tank) >= 0.8 && ArmorSystem.reduction(hammer) >= 0.8 && ArmorSystem.reduction(sword) >= 0.8,
-                    "transcend 50 armor (reduction " + ArmorSystem.reduction(tank) + " · " + ArmorSystem.reduction(hammer) + " · " + ArmorSystem.reduction(sword) + ")");
+            h.assertTrue(ArmorSystem.reduction(tank) >= 0.799 && ArmorSystem.reduction(hammer) >= 0.799 && ArmorSystem.reduction(sword) >= 0.799,
+                    "level 50 island armor (reduction " + ArmorSystem.reduction(tank) + " · " + ArmorSystem.reduction(hammer) + " · " + ArmorSystem.reduction(sword) + ")");
             Weapon w = RpgCombat.weaponOf(tank.getMainHandItem());
             h.assertTrue(w != null && "shield".equals(w.type()) && RpgCombat.lackOf(tank, w).isEmpty(), "tank holds a usable shield");
             Obj S = Rules.get().obj("SHIELD");

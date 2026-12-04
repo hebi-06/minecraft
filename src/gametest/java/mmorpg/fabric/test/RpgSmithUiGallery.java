@@ -205,13 +205,15 @@ public final class RpgSmithUiGallery implements FabricClientGameTest {
         check(tab(ctx).equals(SmithUi.CRAFT), "craft tab (" + tab(ctx) + ")");
         away(ctx);
         shot(ctx, "sm_tab_craft");
-        // ◀ ▶ 로 공허의 갑옷 · 장신구 쪽
+        // ◀ ▶ 로 갑옷 제작 (2026-12-04 섬 갑옷 — 예전 공허의 갑옷 쪽) · 장신구 쪽
         for (int k = 0; k < 6 && ctx.computeOnClient(mc -> ClientSmith.lastView().page()) != 3; k++) click(ctx, conn, s -> s.pageCenter(true));
-        check(ctx.computeOnClient(mc -> ClientSmith.lastView().page()) == 3, "void armor page");
-        click(ctx, conn, s -> s.rowCenter("v:str"));
+        check(ctx.computeOnClient(mc -> ClientSmith.lastView().page()) == 3, "armor craft page");
+        String armorKey = ctx.computeOnClient(mc -> ClientSmith.lastView().entries().isEmpty() ? "" : ClientSmith.lastView().entries().get(0).key());
+        check(armorKey.startsWith("v:"), "armor craft rows (" + armorKey + ")");
+        click(ctx, conn, s -> s.rowCenter(armorKey));
         click(ctx, conn, s -> s.variantCenter(4));
         away(ctx);
-        shot(ctx, "sm_craft_void");
+        shot(ctx, "sm_craft_armor");
         click(ctx, conn, s -> s.pageCenter(true));
         away(ctx);
         shot(ctx, "sm_craft_artifact");
@@ -220,6 +222,15 @@ public final class RpgSmithUiGallery implements FabricClientGameTest {
             check(tab(ctx).equals(SmithUi.GEAR), "gear tab (" + tab(ctx) + ")");
             away(ctx);
             shot(ctx, "sm_tab_gear");
+        }
+        // 2026-12-04 갑옷 강화 탭 (입은 갑옷 · 가방 — 상한 없음)
+        if (ctx.computeOnClient(mc -> ClientSmith.lastView().tabs().size()) > 4) {
+            server.runOnServer(s -> player(s).setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,
+                    mmorpg.fabric.gear.ArmorData.roll(mmorpg.core.ArmorGear.def("shieldwall", "critDmg", "chest"), "hero", () -> 0.5)));
+            click(ctx, conn, s -> s.tabCenter(4));
+            check(tab(ctx).equals(SmithUi.ARMOR), "armor tab (" + tab(ctx) + ")");
+            away(ctx);
+            shot(ctx, "sm_tab_armor");
         }
         // 모자람: 강화 탭의 +2 초월 활 → 레벨 올리기 탭의 도끼 (실버 모자람) — 누르면 거절 알림
         click(ctx, conn, s -> s.tabCenter(1));
