@@ -141,12 +141,14 @@ public final class RpgNationMonsterTests {
             JsonObject e = rend.getAsJsonObject("entities").getAsJsonObject("rpg:" + key);
             h.assertTrue(e != null, key + " render entity");
             JsonObject a = e.getAsJsonObject("animations");
-            List<String> need = new ArrayList<>(List.of("idle", "walk", "attack"));
+            // 2026-12-04 다듬기: hurt (늘 — 맞으면 움찔) · die (죽을 때 서버가 틂) 도
+            List<String> need = new ArrayList<>(List.of("idle", "walk", "attack", "hurt", "die"));
             need.addAll(special.get(key));
             for (String n : need) {
                 String full = "animation.rpg.monster." + key + "." + n;
                 h.assertTrue(a.has(n) && a.get(n).getAsString().equals(full) && rend.getAsJsonObject("animations").has(full), key + " animation " + n);
             }
+            h.assertTrue(e.getAsJsonObject("scripts").getAsJsonArray("animate").toString().contains("\"hurt\""), key + " hurt is always animated");
             h.assertTrue(rend.getAsJsonObject("models").has(e.getAsJsonObject("geometry").get("default").getAsString()), key + " model");
             h.assertTrue(Monsters.class.getResource("/assets/mmorpg/textures/entity/rpg/monsters/" + key + ".png") != null, key + " texture");
             h.assertTrue(Monsters.class.getResource("/assets/mmorpg/textures/entity/rpg/monsters/" + key + "_emissive.png") != null, key + " glow texture");
@@ -163,6 +165,13 @@ public final class RpgNationMonsterTests {
             near(h, m.getBbHeight(), k.height(), 1e-3, key + " height");
             h.assertTrue(("§eLv." + k.level() + " §f" + k.name()).equals(Monsters.labelOf(m)), key + " label " + Monsters.labelOf(m));
             h.assertTrue(!VoidMonsters.phased(m) && !m.isInvisible() && !m.voidKind(), key + " plain at spawn");
+            h.assertTrue(mmorpg.fabric.vanilla.VanillaModels.ownDeath(m), key + " has its own death (no vanilla fall-over)");
+        }
+        // 죽음: 하던 동작을 멈추고 제 죽음 동작 (die) 을 틂
+        for (RpgMonster m : spawned) {
+            m.playAnimation("animation.rpg.monster." + Monsters.kindOf(m).key() + ".attack", "x", "0");
+            m.hurtServer(h.getLevel(), h.getLevel().damageSources().magic(), 1.0e7F);
+            h.assertTrue(m.isDeadOrDying() && played(m, "die") && !played(m, "attack"), Monsters.kindOf(m).key() + " plays die on death " + m.syncedAnims());
         }
         // 나라 의뢰: 번개 나라는 갓파 · 가마이타치 · 라이주, 바위 나라는 부유 가오리 · 바실리스크 · 분동 골렘을 잡고 모음 (공허 몬스터 · 다른 섬 몬스터 없음)
         for (SideQuests.Nation n : SideQuests.NATIONS) {

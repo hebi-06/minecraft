@@ -86,6 +86,8 @@ public final class RpgNationGallery implements FabricClientGameTest {
             ctx.waitTicks(70); // 접속 직후 무적 (3초) 이 지나게
             part(ctx, server, "lineup", () -> lineup(ctx, server));
             part(ctx, server, "close", () -> closeups(ctx, server));
+            part(ctx, server, "react", () -> react(ctx, server));
+            part(ctx, server, "die", () -> deaths(ctx, server));
             part(ctx, server, "kappa", () -> kappa(ctx, server));
             part(ctx, server, "gust", () -> gust(ctx, server));
             part(ctx, server, "pack", () -> pack(ctx, server));
@@ -277,6 +279,14 @@ public final class RpgNationGallery implements FabricClientGameTest {
         return ok;
     }
 
+    /** 서버: 몬스터를 쓰러뜨림 (플레이어가 때린 것처럼) — 제 죽음 동작 (die) 을 틀었는지 */
+    private static boolean kill(MinecraftServer s, int id) {
+        RpgMonster m = monster(s, id);
+        if (m == null) return false;
+        m.hurtServer(level(s), player(s).damageSources().playerAttack(player(s)), 1.0e7F);
+        return m.isDeadOrDying() && m.syncedAnims().stream().anyMatch(p -> p.anim().endsWith(".die"));
+    }
+
     // ------------------------------------------------------------ 모습
 
     /** 여섯이 한 줄 (레벨 순서 — 이름표 · 크기 비교) 낮 · 밤 (빛나는 무늬) — 손 · HUD 없이 */
@@ -299,6 +309,57 @@ public final class RpgNationGallery implements FabricClientGameTest {
         shot(ctx, "n_lineup_night");
         server.runCommand("time set 6000");
         hideGui(ctx, false);
+    }
+
+    /** 2026-12-04 다듬기: 하나씩 가까이 — 맞은 순간 (움찔 · q.hurt_time) · 죽음 (die — 0.3 · 0.7초) — 손 · HUD 없이 */
+    private void react(ClientGameTestContext ctx, TestServerContext server) {
+        hideGui(ctx, true);
+        fov(ctx, 45);
+        for (String key : NATION) {
+            Monsters.Kind k = Monsters.kind(key);
+            double d = Math.max(3.6, k.height() * 1.25 + k.half() + 1.4);
+            teleport(ctx, server, PX, FLOOR, PZ, 180F, 0F);
+            int id = spawn(server, key, PX, FLOOR, PZ - d, -28F, false);
+            ctx.waitTicks(16);
+            lookAtPoint(ctx, new Vec3(PX, FLOOR + Math.max(0.5, k.height() * 0.45), PZ - d));
+            ctx.waitTicks(2);
+            server.runOnServer(s -> {
+                RpgMonster m = monster(s, id);
+                if (m != null) m.hurtServer(level(s), player(s).damageSources().playerAttack(player(s)), 1F);
+            });
+            ctx.waitTicks(1);
+            shot(ctx, "n_" + key + "_hurt");
+            ctx.waitTicks(12);
+            boolean die = server.computeOnServer(s -> kill(s, id));
+            ctx.waitTicks(6);
+            shot(ctx, "n_" + key + "_die1");
+            ctx.waitTicks(8);
+            shot(ctx, "n_" + key + "_die2");
+            check(die, key + ": die animation on death");
+            ctx.waitTicks(12);
+        }
+        fov(ctx, 70);
+        hideGui(ctx, false);
+    }
+
+    /** 2026-12-04 다듬기: 여섯이 한 줄 → 왼쪽부터 차례로 쓰러짐 (영상 — 제 죽음 동작: 갓파 벌렁 · 가마이타치 바람 · 라이주 벼락 · 가오리 떨어짐 · 바실리스크 털썩 · 골렘 무너짐) */
+    private void deaths(ClientGameTestContext ctx, TestServerContext server) {
+        teleport(ctx, server, PX, FLOOR, PZ, 180F, 0F);
+        List<Integer> ids = new ArrayList<>();
+        double[] xs = {-8.6, -5.6, -2.6, 1.0, 5.0, 9.6};
+        for (int i = 0; i < NATION.size(); i++) ids.add(spawn(server, NATION.get(i), PX + xs[i], FLOOR, PZ - 11.5, 0F, false));
+        ctx.waitTicks(20);
+        RpgFilm f = new RpgFilm(ctx).view(1.0, 4.0, 1.0).angle(180);
+        f.begin(server, "nation_die", "나라 몬스터 · 죽음", "갓파 벌렁 · 가마이타치 바람 · 라이주 벼락 · 가오리 떨어짐 · 바실리스크 털썩 · 골렘 무너짐", 11.5);
+        f.frames(6);
+        int ok = 0;
+        for (int id : ids) {
+            if (server.computeOnServer(s -> kill(s, id))) ok++;
+            f.frames(9);
+        }
+        f.frames(24);
+        f.end(0);
+        check(ok == ids.size(), "death film: die played " + ok + "/" + ids.size());
     }
 
     /** 하나씩 가까이 (비스듬히 서서 카메라를 봄 · 3/4) 낮 · 밤 — 손 · HUD 없이 */

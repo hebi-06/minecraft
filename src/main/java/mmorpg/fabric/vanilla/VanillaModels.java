@@ -104,6 +104,15 @@ public final class VanillaModels {
         }
     }
 
+    /**
+     * 엔티티 종류에 제 죽음 동작 (die) 이 있는지 — 모드 클라이언트 (BedrockRenderer) 와 바닐라 뼈 몸 (여기) 이 바닐라처럼 옆으로 쓰러뜨리지 않는 종류라
+     * 죽을 때 서버가 die 를 틀어야 함 (0.32.0 공허 몬스터 · 2026-12-04 나라 몬스터)
+     */
+    public static boolean ownDeath(net.minecraft.world.entity.Entity e) {
+        Look look = LOOKS.get(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString());
+        return look != null && look.ownDeath;
+    }
+
     static void init() {
         Map<String, Object> data = read("/assets/mmorpg/bedrock/entities.json");
         Map<String, Object> manifest = read("/mmorpg/vanilla_models.json");

@@ -1442,6 +1442,12 @@ public final class Monsters {
         else {
             SkillFx.burst(level, at, k.color(), 1.2 + k.half(), 0.35);
             SkillFx.sparks(level, at, k.color(), 8, 4);
+            // 2026-12-04 나라 몬스터 다듬기: 제 죽음 동작 (die — 갓파 벌렁 · 가마이타치 바람 · 라이주 벼락 · 가오리 떨어짐 · 바실리스크 털썩 · 골렘 무너짐) 이 있으면
+            // 하던 동작 (특성 준비 자세 등) 을 멈추고 틂 — 클라이언트는 die 가 있는 종류를 옆으로 쓰러뜨리지 않음
+            if (e instanceof RpgMonster m && mmorpg.fabric.vanilla.VanillaModels.ownDeath(e)) {
+                m.stopAnimation(null);
+                m.playAnimation(anim(k, "die"), "die", "0");
+            }
         }
         // 잡은 플레이어에게 경험치 (최고 레벨이 xpUntil 이상이면 0) + 전리품. 불에 타 죽으면 10초 안에 마지막으로 때린 사람
         try {

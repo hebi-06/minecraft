@@ -50,8 +50,8 @@ EGGS = {
     "basilisk": ("#6e6a5c", "#ffb22e"),
     "weight_golem": ("#7a6d58", "#ffd36b"),
 }
-# 늘 트는 동작 (나머지 — attack · 특성 동작 — 는 Monsters 가 playAnimation)
-ANIMATE = ["idle", "walk"]
+# 늘 트는 동작 (나머지 — attack · 특성 동작 · die — 는 Monsters 가 playAnimation). hurt (2026-12-04 나라 몬스터 다듬기): q.hurt_time 으로 맞은 순간 움찔 (있는 종류만)
+ANIMATE = ["idle", "walk", "hurt"]
 
 
 def load(path):
@@ -71,8 +71,8 @@ def rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def covered(geo, tw, th):
-    """모델이 쓰는 텍스처 칸 (상자 UV 의 펼친 여섯 면)"""
+def covered(geo, tw, th, s=1):
+    """모델이 쓰는 텍스처 칸 (상자 UV 의 펼친 여섯 면 — 그림 픽셀, s = 그림 배수: 칸마다 s × s 픽셀)"""
     cells = set()
     for b in geo.get("bones", []):
         for c in b.get("cubes", []):
@@ -83,7 +83,9 @@ def covered(geo, tw, th):
                 for y in range(int(y0), int(y0 + h)):
                     for x in range(int(x0), int(x0 + w)):
                         if 0 <= x < tw and 0 <= y < th:
-                            cells.add((x, y))
+                            for yy in range(y * s, y * s + s):
+                                for xx in range(x * s, x * s + s):
+                                    cells.add((xx, yy))
     return cells
 
 
@@ -188,9 +190,11 @@ def main():
         tw, th = img.size
         gw = geo["description"].get("texture_width", tw)
         gh = geo["description"].get("texture_height", th)
-        if (gw, gh) != (tw, th):
-            raise SystemExit(f"{key}: 텍스처 {tw}×{th} ≠ 모델 {gw}×{gh}")
-        cells = covered(geo, tw, th)
+        # 2026-12-04 나라 몬스터 다듬기: 그림은 모델 칸의 정수 배 (칸마다 s × s 픽셀 — monster_kit Model px)
+        s = max(1, tw // gw) if gw else 1
+        if (gw * s, gh * s) != (tw, th):
+            raise SystemExit(f"{key}: 텍스처 {tw}×{th} ≠ 모델 {gw}×{gh} 의 정수 배")
+        cells = covered(geo, gw, gh, s)
         px = img.load()
         base = img.copy()
         bp = base.load()
