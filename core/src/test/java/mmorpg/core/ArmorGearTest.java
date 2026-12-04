@@ -211,6 +211,13 @@ public final class ArmorGearTest {
         for (String l : lore) if (l.contains("────")) rules++;
         check(rules == 4 && all2.indexOf("주옵션") < all2.indexOf("부옵션") && all2.indexOf("부옵션") < all2.indexOf("특수 능력"), "lore sections " + rules);
         check(!String.join("\n", ArmorGear.lore(d, "hero", List.of(), 0)).contains("특수 능력"), "no ability below transcend");
+        // 2026-12-04 사용자: 주옵션 머리 줄에 컨셉 없음 · 부옵션 머리 줄에 줄 수 없음 · "부위끼리 더해짐" 없음
+        check(!all2.contains("컨셉") && !all2.contains("1줄") && !all2.contains("부위끼리") && lore.contains("§r§3부옵션"), "lore headers\n" + all2);
+        // 특수 능력 글은 끝난 문장 ("…니다.") — "한 번 더" 로 끝나지 않음
+        for (String c : List.of("atk", "crit", "critDmg", "hp", "def", "int", "drop", "raid", "exp", "aspd")) {
+            String t = ArmorGear.abilityText(c, 1);
+            check(t.endsWith("니다.") && !t.endsWith("한 번 더"), c + " ability sentence: " + t);
+        }
         check(ArmorGear.lack(d, 7).equals(List.of("레벨 8")) && ArmorGear.lack(d, 8).isEmpty(), "level requirement only");
         check(ArmorGear.fmt("hp", 12).equals("+12") && ArmorGear.fmt("crit", 1.5).equals("+1.5%p"), "fmt " + ArmorGear.fmt("hp", 12) + " " + ArmorGear.fmt("crit", 1.5));
 

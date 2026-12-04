@@ -393,17 +393,18 @@ public final class ArmorGear {
         Obj a = c.ability();
         java.util.function.Function<String, String> v = k -> Js.str(round1(a.numOr(k, 0) * n));
         java.util.function.Function<String, String> f = k -> Js.str(a.numOr(k, 0));
+        // 2026-12-04 사용자 "특수능력 설명에서 한번 더에서 끝내지 말고 문장을 끝내": 모두 끝난 문장 (…니다.)
         return switch (concept) {
-            case "atk" -> "최대 체력 −" + v.apply("hpCut") + "%, 공격력 +" + v.apply("atk") + "%";
-            case "crit" -> "피해를 주면 " + f.apply("secs") + "초 동안 치명타 확률 +" + v.apply("crit") + "%p";
-            case "critDmg" -> "치명타를 맞히면 " + f.apply("secs") + "초 동안 치명타 피해 +" + v.apply("critDmg") + "% (" + f.apply("stacks") + "번까지 쌓임)";
-            case "hp" -> f.apply("every") + "초마다 최대 체력 " + v.apply("heal") + "% 회복";
-            case "def" -> "피해를 입으면 " + f.apply("secs") + "초 동안 받는 피해 −" + v.apply("cut") + "% (" + f.apply("stacks") + "번까지 쌓임)";
-            case "int" -> "스킬을 쓰면 " + f.apply("secs") + "초 동안 룬 피해 +" + v.apply("rune") + "%";
-            case "drop" -> "몬스터를 잡으면 " + v.apply("chance") + "% 확률로 전리품 한 번 더";
-            case "raid" -> "보스를 잡으면 " + v.apply("chance") + "% 확률로 보상 아이템 한 번 더";
-            case "exp" -> "몬스터를 잡으면 " + v.apply("chance") + "% 확률로 경험치 " + f.apply("mult") + "배";
-            case "aspd" -> "평타 " + f.apply("every") + "번마다 " + f.apply("secs") + "초 동안 공격 속도 +" + v.apply("aspd") + "%";
+            case "atk" -> "최대 체력이 " + v.apply("hpCut") + "% 줄어드는 대신 공격력이 " + v.apply("atk") + "% 오릅니다.";
+            case "crit" -> "피해를 주면 " + f.apply("secs") + "초 동안 치명타 확률이 " + v.apply("crit") + "%p 오릅니다.";
+            case "critDmg" -> "치명타를 맞히면 " + f.apply("secs") + "초 동안 치명타 피해가 " + v.apply("critDmg") + "% 오르며, " + f.apply("stacks") + "번까지 쌓입니다.";
+            case "hp" -> f.apply("every") + "초마다 최대 체력의 " + v.apply("heal") + "%를 회복합니다.";
+            case "def" -> "피해를 입으면 " + f.apply("secs") + "초 동안 받는 피해가 " + v.apply("cut") + "% 줄며, " + f.apply("stacks") + "번까지 쌓입니다.";
+            case "int" -> "스킬을 쓰면 " + f.apply("secs") + "초 동안 룬 피해가 " + v.apply("rune") + "% 오릅니다.";
+            case "drop" -> "몬스터를 잡으면 " + v.apply("chance") + "% 확률로 전리품을 한 번 더 얻습니다.";
+            case "raid" -> "보스를 잡으면 " + v.apply("chance") + "% 확률로 보상 아이템을 한 번 더 받습니다.";
+            case "exp" -> "몬스터를 잡으면 " + v.apply("chance") + "% 확률로 경험치를 " + f.apply("mult") + "배로 얻습니다.";
+            case "aspd" -> "평타를 " + f.apply("every") + "번 칠 때마다 " + f.apply("secs") + "초 동안 공격 속도가 " + v.apply("aspd") + "% 오릅니다.";
             default -> "";
         };
     }
@@ -437,22 +438,22 @@ public final class ArmorGear {
         if (c == null || i == null) return out;
         out.add("§r§7" + i.name() + " · " + pieceName(d.piece()) + " · " + gradeColor(grade, false) + gradeName(grade) + "§r§8 (" + d.level() + "렙)");
         out.add(RULE);
-        out.add("§r§6§l주옵션§r§8 │ " + c.colored() + "§7 컨셉" + (enh > 0 ? " §8(강화 +" + enh + ")" : ""));
+        // 2026-12-04 사용자 "주옵션 왼쪽에 있는 컨셉 없애고 부옵션 왼쪽에 4줄 글도 지워 … 그 아래 부위끼리 더해짐 없애": 머리 줄은 "주옵션" · "부옵션" 만
+        out.add("§r§6§l주옵션" + (enh > 0 ? "§r§8 (강화 +" + enh + ")" : ""));
         out.add("§r§e  ◆ §l" + line(c.stat(), mainValue(d, grade, enh)));
         out.add(RULE);
+        out.add("§r§3부옵션");
         if (subs.isEmpty() && subCount(grade) > 0) {
-            out.add("§r§3부옵션§r§8 │ " + subCount(grade) + "줄 §8(만들 때 굴림 — 주옵션과 같은 갈래는 안 나옴)");
+            out.add("§r§8  만들 때 " + subCount(grade) + "개 굴림");
         } else if (subs.isEmpty()) {
-            out.add("§r§3부옵션§r§8 │ 없음 §8(희귀부터 등급마다 하나씩)");
+            out.add("§r§8  없음 (희귀부터 등급마다 하나씩)");
         } else {
-            out.add("§r§3부옵션§r§8 │ " + subs.size() + "줄");
             for (Sub s : subs) out.add("§r§8  · §7" + statName(s.kind()) + " §f" + fmt(s.kind(), s.value()));
         }
         if ("transcend".equals(grade) && c.ability() != null) {
             out.add(RULE);
             out.add("§r§c§l특수 능력§r§8 │ §c「" + c.abilityName() + "」");
             out.add("§r§f  " + abilityText(d.concept(), 1));
-            out.add("§r§8  같은 능력의 초월 부위끼리 더해짐 (네 부위 = ×4)");
         }
         out.add(RULE);
         out.add("§r§7방어력 §f" + defense(d, grade) + "§8 · §7요구 레벨 §f" + d.level());

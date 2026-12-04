@@ -188,7 +188,7 @@ public final class ArmorCraft {
             ArmorGear.Def chest = ArmorGear.def(island, concept, "chest");
             List<String> clore = new ArrayList<>();
             clore.add("§7" + con.colored() + "§7 컨셉 §8· §7" + con.desc());
-            if (con.ability() != null) clore.add("§c초월 「" + con.abilityName() + "」 §7" + ArmorGear.abilityText(concept, 1) + " (부위마다)");
+            if (con.ability() != null) clore.add("§c초월 「" + con.abilityName() + "」 §7" + ArmorGear.abilityText(concept, 1));
             form.set((c + 1) * 9 + 1, Slot.of(ArmorShop.armorItem(chest), "§f" + ArmorGear.setName(island, concept) + " 세트 §8· " + con.colored()).lore(clore).deco());
             for (int g = 0; g < grades.size(); g++) {
                 String grade = grades.get(g);
