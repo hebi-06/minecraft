@@ -1,0 +1,535 @@
+{
+ "id": "great_worm",
+ "name": "거대 웜",
+ "title": "대지의 포식자",
+ "scale": 1.6,
+ "tw": 1024,
+ "th": 512,
+ "bounds": {
+  "lo": [
+   -55.25,
+   -10.35,
+   -109.08
+  ],
+  "hi": [
+   58,
+   179.09,
+   65.31
+  ]
+ },
+ "hit": {
+  "attack": 1.2,
+  "sweep": [
+   1,
+   2
+  ],
+  "swallow": 1.2,
+  "spit": 0.85
+ },
+ "modes": {
+  "idle": "대기",
+  "attack": "머리 내려찍기",
+  "sweep": "몸통 휘두르기",
+  "swallow": "삼키기",
+  "spit": "뱉기",
+  "burrow": "잠수",
+  "emerge": "솟구침",
+  "roar": "포효"
+ },
+ "bones": [
+  {
+   "name": "base",
+   "parent": null,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": null,
+   "cubes": 23
+  },
+  {
+   "name": "rubble1",
+   "parent": "base",
+   "pivot": [
+    6.24,
+    0,
+    -29.34
+   ],
+   "rot": [
+    16,
+    12,
+    0
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rubble2",
+   "parent": "base",
+   "pivot": [
+    25.44,
+    0,
+    -15.9
+   ],
+   "rot": [
+    22,
+    58,
+    0
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rubble3",
+   "parent": "base",
+   "pivot": [
+    29.54,
+    0,
+    5.21
+   ],
+   "rot": [
+    14,
+    100,
+    0
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rubble4",
+   "parent": "base",
+   "pivot": [
+    15.9,
+    0,
+    25.44
+   ],
+   "rot": [
+    20,
+    148,
+    0
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rubble5",
+   "parent": "base",
+   "pivot": [
+    -8.27,
+    0,
+    28.84
+   ],
+   "rot": [
+    18,
+    196,
+    0
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rubble6",
+   "parent": "base",
+   "pivot": [
+    -25.44,
+    0,
+    15.9
+   ],
+   "rot": [
+    24,
+    238,
+    0
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rubble7",
+   "parent": "base",
+   "pivot": [
+    -29.11,
+    0,
+    -7.26
+   ],
+   "rot": [
+    15,
+    284,
+    0
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rubble8",
+   "parent": "base",
+   "pivot": [
+    -15,
+    0,
+    -25.98
+   ],
+   "rot": [
+    21,
+    330,
+    0
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "body",
+   "parent": "base",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": null,
+   "cubes": 0
+  },
+  {
+   "name": "seg1",
+   "parent": "body",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    -4,
+    0,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "seg2",
+   "parent": "seg1",
+   "pivot": [
+    0,
+    20,
+    0
+   ],
+   "rot": [
+    -2,
+    0,
+    0
+   ],
+   "cubes": 9
+  },
+  {
+   "name": "seg3",
+   "parent": "seg2",
+   "pivot": [
+    0,
+    39,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 10
+  },
+  {
+   "name": "seg4",
+   "parent": "seg3",
+   "pivot": [
+    0,
+    58,
+    0
+   ],
+   "rot": [
+    2,
+    0,
+    0
+   ],
+   "cubes": 9
+  },
+  {
+   "name": "seg5",
+   "parent": "seg4",
+   "pivot": [
+    0,
+    76,
+    0
+   ],
+   "rot": [
+    6,
+    0,
+    0
+   ],
+   "cubes": 10
+  },
+  {
+   "name": "seg6",
+   "parent": "seg5",
+   "pivot": [
+    0,
+    94,
+    0
+   ],
+   "rot": [
+    10,
+    0,
+    0
+   ],
+   "cubes": 9
+  },
+  {
+   "name": "seg7",
+   "parent": "seg6",
+   "pivot": [
+    0,
+    111,
+    0
+   ],
+   "rot": [
+    14,
+    0,
+    0
+   ],
+   "cubes": 10
+  },
+  {
+   "name": "seg8",
+   "parent": "seg7",
+   "pivot": [
+    0,
+    128,
+    0
+   ],
+   "rot": [
+    18,
+    0,
+    0
+   ],
+   "cubes": 9
+  },
+  {
+   "name": "seg9",
+   "parent": "seg8",
+   "pivot": [
+    0,
+    144,
+    0
+   ],
+   "rot": [
+    18,
+    0,
+    0
+   ],
+   "cubes": 9
+  },
+  {
+   "name": "seg10",
+   "parent": "seg9",
+   "pivot": [
+    0,
+    160,
+    0
+   ],
+   "rot": [
+    18,
+    0,
+    0
+   ],
+   "cubes": 9
+  },
+  {
+   "name": "seg11",
+   "parent": "seg10",
+   "pivot": [
+    0,
+    175,
+    0
+   ],
+   "rot": [
+    18,
+    0,
+    0
+   ],
+   "cubes": 9
+  },
+  {
+   "name": "head",
+   "parent": "seg11",
+   "pivot": [
+    0,
+    190,
+    0
+   ],
+   "rot": [
+    18,
+    0,
+    0
+   ],
+   "cubes": 48
+  },
+  {
+   "name": "frontPetal",
+   "parent": "head",
+   "pivot": [
+    0,
+    214,
+    -17
+   ],
+   "rot": [
+    -25,
+    0,
+    0
+   ],
+   "cubes": 26
+  },
+  {
+   "name": "backPetal",
+   "parent": "head",
+   "pivot": [
+    0,
+    214,
+    17
+   ],
+   "rot": [
+    25,
+    0,
+    0
+   ],
+   "cubes": 26
+  },
+  {
+   "name": "rightPetal",
+   "parent": "head",
+   "pivot": [
+    17,
+    214,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    25
+   ],
+   "cubes": 26
+  },
+  {
+   "name": "leftPetal",
+   "parent": "head",
+   "pivot": [
+    -17,
+    214,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -25
+   ],
+   "cubes": 26
+  }
+ ],
+ "anims": {
+  "idle": {
+   "length": null,
+   "loop": true,
+   "from": "canvas"
+  },
+  "attack": {
+   "length": 2.3,
+   "loop": null,
+   "from": "canvas"
+  },
+  "sweep": {
+   "length": 3.3,
+   "loop": null,
+   "from": "replaced"
+  },
+  "swallow": {
+   "length": 2.8,
+   "loop": null,
+   "from": "canvas"
+  },
+  "spit": {
+   "length": 1,
+   "loop": null,
+   "from": "replaced"
+  },
+  "burrow": {
+   "length": 2.2,
+   "loop": null,
+   "from": "canvas"
+  },
+  "emerge": {
+   "length": 1.6,
+   "loop": null,
+   "from": "replaced"
+  },
+  "roar": {
+   "length": 2.6,
+   "loop": null,
+   "from": "canvas"
+  },
+  "slam": {
+   "length": 1.9,
+   "loop": null,
+   "from": "new"
+  },
+  "dive": {
+   "length": 1,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "strike": {
+   "length": 1.4,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "rear": {
+   "length": 2,
+   "loop": null,
+   "from": "new"
+  },
+  "lunge_near": {
+   "length": 0.9,
+   "loop": null,
+   "from": "new"
+  },
+  "lunge": {
+   "length": 0.9,
+   "loop": null,
+   "from": "new"
+  },
+  "lunge_far": {
+   "length": 0.9,
+   "loop": null,
+   "from": "new"
+  },
+  "bulge": {
+   "length": 1.2,
+   "loop": true,
+   "from": "new"
+  },
+  "gag": {
+   "length": 2,
+   "loop": null,
+   "from": "new"
+  },
+  "quake": {
+   "length": 4.4,
+   "loop": null,
+   "from": "new"
+  },
+  "rend": {
+   "length": 2.1,
+   "loop": null,
+   "from": "new"
+  },
+  "acid": {
+   "length": 1.8,
+   "loop": null,
+   "from": "new"
+  },
+  "howl": {
+   "length": 3,
+   "loop": null,
+   "from": "new"
+  },
+  "hurt": {
+   "length": null,
+   "loop": true,
+   "from": "new"
+  }
+ }
+}

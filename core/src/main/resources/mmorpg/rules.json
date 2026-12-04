@@ -4656,10 +4656,10 @@
       "title": "대지의 포식자",
       "level": 25,
       "hp": 15000,
-      "scale": 3,
+      "scale": 1,
       "box": [
-        1,
-        2.4
+        3,
+        7.2
       ],
       "speed": 0,
       "color": [
@@ -4785,6 +4785,52 @@
         "above": 2.5,
         "cd": 40,
         "damage": 50
+      },
+      "acid": {
+        "every": [
+          380,
+          440
+        ],
+        "first": 140,
+        "range": 16,
+        "count": 3,
+        "radius": 1.6,
+        "damage": 44,
+        "pool": 160,
+        "dry": 400,
+        "dps": 6
+      },
+      "collapse": {
+        "from": 0.7,
+        "every": [
+          660,
+          740
+        ],
+        "first": 0,
+        "sink": 20,
+        "warn": 40,
+        "rise": 16,
+        "radius": 4.5,
+        "damage": 44,
+        "rise_damage": 44,
+        "trap": 60,
+        "refill": 400
+      },
+      "howl": {
+        "from": 0.5,
+        "every": [
+          1180,
+          1240
+        ],
+        "move": 24,
+        "rocks": 6,
+        "rockWindup": 36,
+        "rockRadius": 1.6,
+        "rockDamage": 40,
+        "larvaHp": 150,
+        "speed": 0.07,
+        "reach": 2,
+        "heal": 0.02
       },
       "far": {
         "name": "바위 뱉기",

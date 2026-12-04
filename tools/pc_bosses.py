@@ -46,6 +46,8 @@ PC = {
                "props": {"rpg:reach": {"type": "float", "range": [0.5, 2.0], "default": 1.0, "client_sync": True}},
                "vfold": {f"{side}Arm{n}_{k}": f"{side}Arm{n}_{k - 1}" for side in ("right", "left") for n in (1, 2, 3, 4) for k in (2, 4, 6, 8, 10, 12)},
                "vglow_min": 40},
+    # 거대 웜: 굴에 박혀 움직이지 않음 (걷기 없음)
+    "great_worm": {"java": "BossWorm.java", "animate": ["idle", "hurt"]},
 }
 
 SNAP_PX = 0.75
@@ -59,6 +61,10 @@ PROPS = {
     "rpg:prop_scarecrow_soldier": {"name": "허수아비 병사", "base": "rpg:prop_straw_cage", "scale": 1.1, "box": [0.9, 2.4], "health": 100,
                                    "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"],
                                    "model_of": "rpg:scarecrow", "march": "walk", "animate": ["idle", "march", "hurt"]},
+    # 거대 웜 「포식자의 포효」: 대각선 굴에서 나와 가운데 굴로 기어가는 웜 유충 (들판 유충 모델 · 기어가기를 시간으로)
+    "rpg:prop_worm_larva": {"name": "웜 유충", "base": "rpg:prop_straw_cage", "scale": 1.2, "box": [0.9, 1.5], "health": 150,
+                            "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"],
+                            "model_of": "rpg:worm_larva", "march": "walk", "animate": ["idle", "march"]},
     # 크라켄의 촉수 (물구덩이에서 솟는 맞는 소품): PC 앞 촉수 마디 열둘을 세움 — 몸 상자는 전과 같은 2 × 6 블록
     "rpg:prop_kraken_tentacle": {"name": "크라켄의 촉수", "base": "rpg:prop_kraken_tentacle", "scale": 0.6, "box": [3.333, 10.0], "health": 380,
                                  "art": "kraken_tentacle", "animate": ["idle"], "need": ["rise", "idle", "coil", "whip", "sink", "die"],

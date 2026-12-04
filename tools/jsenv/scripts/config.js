@@ -1365,7 +1365,8 @@ export const BOSSES = {
   // - 대지 가르기: 멀리서 때리는 사람 쪽으로 땅에 금 → 바위가 금을 따라 솟음 (멀리 있어도 안전하지 않음)
   // - 보스 재료: 파쇄의 송곳니(발뭉) · 대지의 심장석(대지의 심판) → 대장장이 "보스 무기 제작"
   great_worm: {
-    name: "거대 웜", title: "대지의 포식자", level: 25, hp: 15000, scale: 3, box: [1.0, 2.4], speed: 0, color: [0.93, 0.55, 0.4], textHeight: 4,
+    // 2026-12-04 PC 모델 (키 약 11.8 · 앞뒤 약 10.9블록 — 전 모델 앞뒤 10.5 의 1.04배): 몸 상자 3 × 7.2 블록 그대로
+    name: "거대 웜", title: "대지의 포식자", level: 25, hp: 15000, scale: 1.0, box: [3.0, 7.2], speed: 0, color: [0.93, 0.55, 0.4], textHeight: 4,
     arena: { theme: "deep", radius: 19, height: 16 },
     cooldown: 900,
     // 움직이지 않음 (굴에 박힘): 발 높이 = 바닥 + y, 몸 돌리기 한 틱에 turn 도까지
@@ -1393,6 +1394,15 @@ export const BOSSES = {
     rend: { every: [220, 280], first: 260, far: 9, count: 2, windup: 30, width: 2.2, over: 3, speed: 1.5, damage: 44, lift: 0.5 },
     // 높은 곳 (성문·담장 탑 위 등 바닥보다 above 칸 넘게, 땅에 서 있음): 웜이 땅을 울려 떨어뜨림 (피해 damage + 가운데 쪽으로 밀어 떨어뜨림, 사람마다 cd 틱에 한 번)
     high: { above: 2.5, cd: 40, damage: 50 },
+    // 2026-12-04 산성 뱉기 (처음부터): 굴에서 range 칸 안 count 명 발밑 원 (radius) → 0.95초에 뱉은 덩이가 1.6초에 떨어짐 → 피해 damage (대지 가르기와 같음 · 마법)
+    //   떨어진 칸은 산성 웅덩이 pool 틱 (밟으면 느림 + 1초마다 dps) → 마르면 dry 틱 동안 한 칸 꺼짐 (대지 분출 때 안전한 칸) → 메워짐
+    acid: { every: [380, 440], first: 140, range: 16, count: 3, radius: 1.6, damage: 44, pool: 160, dry: 400, dps: 6 },
+    // 2026-12-04 굴길 함몰 (체력 from 아래, 큰 패턴): 땅속으로 (sink — 무적) → 지금 굴 · 갈 굴의 굴길 위 금 줄 warn 틱 → 땅이 두 칸 꺼짐
+    //   (그 위 사람: 피해 damage (굴 이동과 같음) + 갇힘 trap 틱) → rise 틱 뒤 갈 굴에서 솟구침 (둘레 radius 칸 rise_damage). 꺼진 굴길은 refill 틱 뒤 메워짐
+    collapse: { from: 0.7, every: [660, 740], first: 0, sink: 20, warn: 40, rise: 16, radius: 4.5, damage: 44, rise_damage: 44, trap: 60, refill: 400 },
+    // 2026-12-04 포식자의 포효 (체력 from 아래 · 2페이즈, 큰 패턴): 가운데 굴로 옮겨 (move 틱 예고) 울부짖음 → 돌 rocks 개 (예고 rockWindup · 반지름 rockRadius ·
+    //   피해 rockDamage — 진동 감지의 돌과 같음) + 대각선 굴 넷에서 웜 유충 (체력 larvaHp) 이 가운데 굴로 기어감 (틱마다 speed 칸) → reach 칸 안에 닿은 유충마다 최대 체력 × heal 회복
+    howl: { from: 0.5, every: [1180, 1240], move: 24, rocks: 6, rockWindup: 36, rockRadius: 1.6, rockDamage: 40, larvaHp: 150, speed: 0.07, reach: 2.0, heal: 0.02 },
     // 원거리 견제 (v2.3.0): 바위 뱉기 → 느려짐
     far: { name: "바위 뱉기", look: "rock", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 26, effect: { id: "slowness", ticks: 40, amp: 0 } },
     loot: {

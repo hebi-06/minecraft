@@ -31,18 +31,25 @@ import java.util.UUID;
 import mmorpg.core.Js;
 import mmorpg.core.Obj;
 import mmorpg.fabric.BedrockText;
+import mmorpg.fabric.FxDisplays;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Relative;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * 거대 웜 (boss_worm.js — v2.1.0, Lv.25, 대지의 포식자): 수치는 config BOSSES.great_worm.
@@ -94,6 +101,12 @@ public final class BossWorm implements BossModule {
         return KEY;
     }
 
+    /** 2026-12-04 포식자의 포효의 웜 유충 */
+    @Override
+    public List<String> propIds() {
+        return List.of(LARVA);
+    }
+
     // ------------------------------------------------------------ 기억
 
     /**
@@ -111,6 +124,14 @@ public final class BossWorm implements BossModule {
         public Tremor tremor;
         public final Set<Double> tremorDone = new HashSet<>();
         public final Map<UUID, Long> high = new HashMap<>();
+        /** 2026-12-04 새 패턴: 바꾼 필드 블록 (웅덩이 · 굴길) · 산성 덩이가 떨어질 자리 · 날아가는 덩이 · 웅덩이 · 굴길 함몰 · 무너진 굴길 · 포식자의 포효 */
+        public final ArenaEdits edits = new ArenaEdits();
+        public final List<Vec3> acidAt = new ArrayList<>();
+        public final List<Glob> globs = new ArrayList<>();
+        public final List<Pool> pools = new ArrayList<>();
+        public Collapse collapse;
+        public final List<Trench> trenches = new ArrayList<>();
+        public Howl howl;
     }
 
     /** 굴 이동 (땅속): 그 마리 · 갈 굴 번호 · 옮기는 틱 · 튀어나오는 틱 · 옮겼는지 · 튀어나올 때의 반지름 · 피해 */
@@ -662,7 +683,7 @@ public final class BossWorm implements BossModule {
             sound(u, "random.explode", u.center, 0.6, 0.8);
             play(u.dim, "dig.deepslate", u.center, 0.6, 1);
             for (ServerPlayer p : targets(u)) {
-                if (Math.abs(p.getY() - y) > 3 || onDark(u, p) != w.dark) continue;
+                if (Math.abs(p.getY() - y) > 3 || onDark(u, p) != w.dark || inPit(u, p)) continue; // 2026-12-04 마른 웅덩이 (꺼진 칸) 는 안전
                 if (bossHit(u, p, d.num("damage"), Opt.of("knock", knock(0, 0, d.num("lift"))))) SkillFx.shake(p, 0.25, 0.4);
             }
             if (wi == Q.waves.size() - 1) m.quake = null;
@@ -1158,13 +1179,519 @@ public final class BossWorm implements BossModule {
         }
     }
 
+    // ------------------------------------------------------------ 2026-12-04 산성 뱉기
+
+    static final double[] ACID = {0.62, 1.0, 0.25};
+    public static final String LARVA = "rpg:prop_worm_larva";
+
+    /** 날아가는 산성 덩이 (블록 표시): 표시 · 시작 · 끝 (바닥) · 날기 시작 틱 · 날아가는 틱 */
+    public record Glob(net.minecraft.world.entity.Display.BlockDisplay d, Vec3 from, Vec3 to, long t0, int dur) {}
+
+    /** 산성 웅덩이: 칸 (바닥 층) · 가운데 · 마르는 틱 (그 뒤 한 칸 꺼짐) · 메워지는 틱 · 말랐는지 */
+    public static final class Pool {
+        public final List<BlockPos> cells;
+        public final Vec3 at;
+        public final long dryAt;
+        public final long fillAt;
+        public boolean dried;
+
+        public Pool(List<BlockPos> cells, Vec3 at, long dryAt, long fillAt) {
+            this.cells = cells;
+            this.at = at;
+            this.dryAt = dryAt;
+            this.fillAt = fillAt;
+        }
+    }
+
+    public static boolean acid(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Obj d = u.def.obj("acid");
+        M m = mem(u);
+        if (m == null) return false;
+        List<ServerPlayer> cand = new ArrayList<>();
+        for (ServerPlayer p : list) if (hdist(p.position(), u.home) <= d.num("range") && Math.abs(p.getY() - u.center.y) < 3) cand.add(p);
+        if (cand.isEmpty()) return false;
+        List<ServerPlayer> ts = shuffle(cand);
+        ts = new ArrayList<>(ts.subList(0, Math.min((int) d.num("count"), ts.size())));
+        List<ServerPlayer> targets = ts;
+        u.api.face(u, dirTo(u.home, targets.get(0).position()));
+        u.api.anim(u, "acid");
+        sound(u, "mob.warden.sniff", mid(u), 0.7, 1);
+        explain(u, "acid", "§a[보스] 산성 뱉기: §f몸을 젖혀 꿈틀거린 뒤 발밑 초록 원에 산성 덩이를 뱉습니다. §e떨어진 칸은 녹아 산성 웅덩이 (밟으면 느림 + 피해) §f— 마르면 한 칸 꺼져 §a대지 분출 때 안전한 칸§f이 됩니다");
+        u.api.cast(u, "acid", 40, step(8, (x, t) -> acidMarks(x, targets)), step(19, (x, t) -> acidLaunch(x)));
+        return true;
+    }
+
+    static void acidMarks(Bosses.Unit u, List<ServerPlayer> targets) {
+        Obj d = u.def.obj("acid");
+        M m = mem(u);
+        if (m == null) return;
+        m.acidAt.clear();
+        for (ServerPlayer p : targets) {
+            if (p.isRemoved()) continue;
+            Vec3 at = floorAt(u, p.getX(), p.getZ());
+            m.acidAt.add(at);
+            disc(u.dim, at, d.num("radius"), 24, ACID);
+        }
+    }
+
+    /** 0.95초: 머리 끝에서 산성 덩이 (점액 블록 표시) 가 포물선으로 */
+    static void acidLaunch(Bosses.Unit u) {
+        M m = mem(u);
+        if (m == null) return;
+        Vec3 from = new Vec3(u.boss.getX(), u.center.y + 6.5, u.boss.getZ());
+        for (Vec3 to : m.acidAt) {
+            net.minecraft.world.entity.Display.BlockDisplay disp = FxDisplays.block(u.dim, from, Blocks.SLIME_BLOCK.defaultBlockState(),
+                    FxDisplays.of(new Vec3(-0.45, -0.45, -0.45), new Quaternionf(), 0.9), 20, null);
+            m.globs.add(new Glob(disp, from, to, Tasks.now(), 13));
+        }
+        m.acidAt.clear();
+        play(u.dim, "mob.warden.sonic_charge", from, 1.4, 0.6);
+        SkillFx.fx(u.dim, "rpg:splash", from, Opt.of("size", 1.6, "life", 0.5, "color", ACID, "alpha", 0.9));
+    }
+
+    static void globTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        if (m == null || m.globs.isEmpty()) return;
+        Bosses.Unit u = enc.units.get(0);
+        List<Glob> keep = new ArrayList<>();
+        for (Glob g : m.globs) {
+            long age = now - g.t0();
+            if (age >= g.dur()) {
+                FxDisplays.remove(g.d());
+                acidLand(u, g.to());
+                continue;
+            }
+            keep.add(g);
+            if (age < 2 || age % 2 != 0) continue;
+            double k = Math.min(1, (age + 2) / (double) g.dur());
+            double h = 3.5 * 4 * k * (1 - k);
+            Vec3 p = new Vec3(g.from().x + (g.to().x - g.from().x) * k, g.from().y + (g.to().y + 0.5 - g.from().y) * k + h, g.from().z + (g.to().z - g.from().z) * k);
+            Quaternionf q = new Quaternionf().rotateXYZ((float) (k * 4.0), (float) (k * 2.0), 0F);
+            Vector3f off = q.transform(new Vector3f(-0.45F, -0.45F, -0.45F));
+            FxDisplays.move(g.d(), FxDisplays.of(p.subtract(g.from()).add(off.x(), off.y(), off.z()), q, 0.9), 2);
+            SkillFx.fx(enc.dim, "rpg:drop", p, Opt.of("size", 0.5, "life", 0.4, "color", ACID, "alpha", 0.85));
+        }
+        m.globs.clear();
+        m.globs.addAll(keep);
+    }
+
+    /** 바닥 칸 (제단 기준 dx · dz) 의 설계 블록 (체크무늬 · 굴 입구) — 웅덩이 · 굴길을 되돌릴 때 */
+    static BlockState floorBlock(Bosses.Unit u, int dx, int dz) {
+        int size = tileSize(u);
+        int hh = Math.floorDiv(size, 2);
+        for (Vec3 h : holes(u)) {
+            int hx = (int) Math.floor(h.x) - u.a.x;
+            int hz = (int) Math.floor(h.z) - u.a.z;
+            if (Math.abs(dx - hx) <= hh && Math.abs(dz - hz) <= hh) return null;
+        }
+        return ArenaBlocks.state(ArenaThemes.deepTile(dx, dz, size).dark() ? "minecraft:deepslate_tiles" : "minecraft:polished_tuff", null);
+    }
+
+    /** 산성 덩이가 떨어짐: 원 안 피해 + 바닥이 녹아 웅덩이 (굴 입구 · 무너진 굴길 · 이미 바뀐 칸은 빼고) */
+    static void acidLand(Bosses.Unit u, Vec3 at) {
+        Obj d = u.def.obj("acid");
+        M m = mem(u);
+        if (m == null) return;
+        SkillFx.fx(u.dim, "rpg:splash", new Vec3(at.x, at.y + 1.2, at.z), Opt.of("size", 2.2, "life", 0.6, "color", ACID, "alpha", 0.95));
+        SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(at.x, at.y + 0.1, at.z), Opt.of("dir", Vec3.ZERO, "size", d.num("radius") / 2, "life", 0.45, "color", ACID, "alpha", 0.9));
+        play(u.dim, "random.fizz", at, 0.8, 1);
+        play(u.dim, "mob.slime.big", at, 0.7, 1);
+        for (ServerPlayer p : targets(u)) {
+            if (hdist(p.position(), at) > d.num("radius") + 0.3 || Math.abs(p.getY() - at.y) > 2.5) continue;
+            bossHit(u, p, d.num("damage"), Opt.of("cause", "magic"));
+        }
+        double r = d.num("radius");
+        int y = (int) Math.floor(u.center.y) - 1;
+        List<BlockPos> cells = new ArrayList<>();
+        BlockState wet = ArenaBlocks.state("minecraft:verdant_froglight", null);
+        for (int i = (int) Math.floor(at.x - r); i <= (int) Math.floor(at.x + r); i++) {
+            for (int j = (int) Math.floor(at.z - r); j <= (int) Math.floor(at.z + r); j++) {
+                if (Math.hypot(i + 0.5 - at.x, j + 0.5 - at.z) > r) continue;
+                BlockPos pos = new BlockPos(i, y, j);
+                if (m.edits.changed.containsKey(pos) || floorBlock(u, i - u.a.x, j - u.a.z) == null) continue;
+                if (hdist(new Vec3(i + 0.5, 0, j + 0.5), u.center) > u.enc.def.obj("arena").num("radius") - 1) continue;
+                m.edits.set(u.dim, pos, wet);
+                cells.add(pos);
+            }
+        }
+        long now = Tasks.now();
+        if (!cells.isEmpty()) m.pools.add(new Pool(cells, at, now + (long) d.num("pool"), now + (long) (d.num("pool") + d.num("dry"))));
+    }
+
+    /** 웅덩이: 밟은 사람 느림 + 피해 (1초마다), 마르면 한 칸 꺼짐 (대지 분출 안전 칸), 다 되면 메워짐 */
+    static void poolTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        if (m == null || m.pools.isEmpty()) return;
+        Bosses.Unit u = enc.units.get(0);
+        Obj d = u.def.obj("acid");
+        List<Pool> keep = new ArrayList<>();
+        for (Pool pl : m.pools) {
+            if (now >= pl.fillAt) {
+                // 꺼진 칸 안의 사람은 바닥 위로 올리고 메움
+                for (ServerPlayer p : fighters(enc)) if (inPool(pl, p) && p.getY() < u.center.y - 0.2) movePlayer(p, new Vec3(p.getX(), u.center.y + 0.05, p.getZ()));
+                m.edits.restore(enc.dim, pl.cells);
+                dust(enc.dim, pl.at, 1.6, EARTH, 0.6);
+                continue;
+            }
+            keep.add(pl);
+            if (!pl.dried && now >= pl.dryAt) {
+                pl.dried = true;
+                BlockState air = Blocks.AIR.defaultBlockState();
+                for (BlockPos pos : pl.cells) m.edits.set(enc.dim, pos, air);
+                SkillFx.fx(enc.dim, "rpg:dust", new Vec3(pl.at.x, pl.at.y + 0.5, pl.at.z), Opt.of("size", 2.0, "life", 0.8, "color", ACID, "alpha", 0.6));
+                play(enc.dim, "random.fizz", pl.at, 0.6, 0.7);
+            }
+            if (pl.dried) continue;
+            if (now % 12 == 0) SkillFx.fx(enc.dim, "rpg:splash", new Vec3(pl.at.x + (random() - 0.5) * 2, pl.at.y, pl.at.z + (random() - 0.5) * 2), Opt.of("size", 0.6,
+                    "life", 0.5, "color", ACID, "alpha", 0.8));
+            if (now % 20 != 0 || !u.alive) continue;
+            for (ServerPlayer p : targets(u)) {
+                if (!inPool(pl, p) || Math.abs(p.getY() - u.center.y) > 1.2) continue;
+                BossKit.addEffect(p, "slowness", 30, 1, true);
+                bossHit(u, p, d.num("dps"), Opt.of("cause", "magic"));
+            }
+        }
+        m.pools.clear();
+        m.pools.addAll(keep);
+    }
+
+    /** 사람이 웅덩이 칸 위 (또는 꺼진 칸 안) 인지 */
+    static boolean inPool(Pool pl, ServerPlayer p) {
+        int x = (int) Math.floor(p.getX());
+        int z = (int) Math.floor(p.getZ());
+        for (BlockPos pos : pl.cells) if (pos.getX() == x && pos.getZ() == z) return true;
+        return false;
+    }
+
+    /** 마른 웅덩이 (한 칸 꺼진 칸) 안에 서 있는지 — 대지 분출 때 안전 */
+    public static boolean inPit(Bosses.Unit u, ServerPlayer p) {
+        M m = mem(u);
+        if (m == null || p.getY() > u.center.y - 0.4) return false;
+        for (Pool pl : m.pools) if (pl.dried && inPool(pl, p)) return true;
+        return false;
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 굴길 함몰 (체력 70% 아래)
+
+    /** 굴길 함몰: 마리 · 갈 굴 · 무너질 굴길 · 무너지는 틱 · 솟구치는 틱 · 무너졌는지 */
+    public static final class Collapse {
+        public final Bosses.Unit u;
+        public final int dest;
+        public final List<Arena.Group> strips;
+        public final long fallAt;
+        public final long riseAt;
+        public boolean fell;
+
+        Collapse(Bosses.Unit u, int dest, List<Arena.Group> strips, long fallAt, long riseAt) {
+            this.u = u;
+            this.dest = dest;
+            this.strips = strips;
+            this.fallAt = fallAt;
+            this.riseAt = riseAt;
+        }
+    }
+
+    /** 무너진 굴길: 칸 · 메우는 틱 */
+    public record Trench(List<BlockPos> cells, long refillAt) {}
+
+    /** 굴 i 에서 가운데로 가는 굴길 (가운데 굴이면 null) */
+    static Arena.Group stripOf(Bosses.Unit u, int i) {
+        if (i <= 0) return null;
+        Vec3 h = holes(u).get(i);
+        for (Arena.Group g : u.enc.feat.groups("tunnel")) if (hdist(g.at(), h) < 0.6) return g;
+        return null;
+    }
+
+    public static boolean collapse(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Obj d = u.def.obj("collapse");
+        M m = mem(u);
+        if (m == null || u.enc.feat.groups("tunnel").isEmpty()) return false;
+        int dest = pickHole(u, list);
+        if (dest < 0) return false;
+        List<Arena.Group> strips = new ArrayList<>();
+        Arena.Group a = stripOf(u, m.hole);
+        Arena.Group b = stripOf(u, dest);
+        if (a != null) strips.add(a);
+        if (b != null) strips.add(b);
+        if (strips.isEmpty()) return false;
+        int sink = (int) d.num("sink");
+        int warn = (int) d.num("warn");
+        int rise = (int) d.num("rise");
+        m.bigUntil = now + sink + warn + rise + 40;
+        dive(u);
+        BossKit.hintTitle(u, "§6§l굴길 함몰", "§e금 간 줄에서 옆으로! §7땅이 두 칸 꺼집니다", fighters(u));
+        explain(u, "collapse", "§6[보스] 굴길 함몰: §f거대 웜이 땅 밑 굴길로 다른 굴에 갑니다. §e금 간 줄 위는 땅이 두 칸 꺼져 갇힙니다 §f— 옆으로 비키세요 (20초 뒤 메워짐)");
+        m.collapse = new Collapse(u, dest, strips, now + sink + warn, now + sink + warn + rise);
+        for (Arena.Group g : strips) {
+            for (Arena.Cell c : g.cells()) {
+                if (c.y() != (int) Math.floor(u.center.y) - 1) continue;
+                if (((c.x() + c.z()) & 1) == 0) SkillFx.fx(u.dim, "rpg:tele_square", new Vec3(c.x() + 0.5, u.center.y + 0.06, c.z() + 0.5), Opt.of("dir", Vec3.ZERO, "size",
+                        0.55, "life", (sink + warn) / 20.0, "color", ORANGE, "alpha", 0.8, "grow", 1.0));
+            }
+            crack(u.dim, g.at(), 3.0, (sink + warn) / 20.0);
+        }
+        u.api.cast(u, "collapse", sink + warn + rise + 16, step(6, (x, t) -> x.immune = true));
+        return true;
+    }
+
+    static void collapseTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        // 무너진 굴길을 메움 (안의 사람은 바닥 위로)
+        if (m != null && !m.trenches.isEmpty()) {
+            List<Trench> keep = new ArrayList<>();
+            for (Trench tr : m.trenches) {
+                if (now < tr.refillAt()) {
+                    keep.add(tr);
+                    continue;
+                }
+                for (ServerPlayer p : fighters(enc)) {
+                    if (p.getY() > enc.center.y - 0.2) continue;
+                    BlockPos at = BlockPos.containing(p.getX(), enc.center.y - 1, p.getZ());
+                    if (tr.cells().contains(at)) movePlayer(p, new Vec3(p.getX(), enc.center.y + 0.05, p.getZ()));
+                }
+                m.edits.restore(enc.dim, tr.cells());
+                for (int i = 0; i < tr.cells().size(); i += 6) dust(enc.dim, Vec3.atCenterOf(tr.cells().get(i)).add(0, 1, 0), 1.2, EARTH, 0.5);
+                play(enc.dim, "dig.sand", Vec3.atCenterOf(tr.cells().get(0)), 0.8, 0.8);
+            }
+            m.trenches.clear();
+            m.trenches.addAll(keep);
+        }
+        Collapse C = m == null ? null : m.collapse;
+        if (C == null) return;
+        Bosses.Unit u = C.u;
+        Obj d = u.def.obj("collapse");
+        if (!u.alive || !Bosses.valid(u.boss)) {
+            m.collapse = null;
+            return;
+        }
+        if (!C.fell && now < C.fallAt && (C.fallAt - now) % 8 == 0) {
+            for (Arena.Group g : C.strips) {
+                Arena.Cell c = g.cells().get((int) Math.floor(random() * g.cells().size()));
+                dust(u.dim, new Vec3(c.x() + 0.5, u.center.y, c.z() + 0.5), 1.0, EARTH, 0.5);
+            }
+            play(u.dim, "dig.sand", u.center, 0.6, 0.7);
+        }
+        if (!C.fell && now >= C.fallAt) {
+            C.fell = true;
+            // 굴 옮기기 (땅속)
+            Vec3 h = holes(u).get(C.dest);
+            m.hole = C.dest;
+            u.api.seat(u, floorAt(u, h.x, h.z), null);
+            riseMarks(u, floorAt(u, h.x, h.z), d.num("radius"), (int) (C.riseAt - now));
+            BlockState air = Blocks.AIR.defaultBlockState();
+            Set<BlockPos> stripCols = new HashSet<>();
+            List<BlockPos> cells = new ArrayList<>();
+            for (Arena.Group g : C.strips) {
+                List<Arena.Cell> cs = new ArrayList<>(g.cells());
+                cs.sort((x, y) -> y.y() - x.y());
+                for (Arena.Cell c : cs) {
+                    BlockPos pos = new BlockPos(c.x(), c.y(), c.z());
+                    m.edits.set(u.dim, pos, air);
+                    cells.add(pos);
+                    stripCols.add(new BlockPos(c.x(), 0, c.z()));
+                }
+                for (int i = 0; i < g.cells().size(); i += 4) {
+                    Arena.Cell c = g.cells().get(i);
+                    dust(u.dim, new Vec3(c.x() + 0.5, u.center.y, c.z() + 0.5), 1.8, EARTH, 0.8);
+                }
+            }
+            m.trenches.add(new Trench(cells, now + (long) d.num("refill")));
+            sound(u, "random.explode", u.center, 0.6, 0.8);
+            play(u.dim, "dig.sand", u.center, 0.5, 1);
+            for (ServerPlayer p : targets(u)) {
+                if (Math.abs(p.getY() - u.center.y) > 2) continue;
+                if (!stripCols.contains(new BlockPos((int) Math.floor(p.getX()), 0, (int) Math.floor(p.getZ())))) continue;
+                bossHit(u, p, d.num("damage"), Opt.of("cause", "fallingBlock", "noSource", true));
+                Status.root(p, (int) d.num("trap"), BossKit.rootLabel("갇힘"));
+            }
+        }
+        if (C.fell && now >= C.riseAt) {
+            m.collapse = null;
+            Vec3 h = holes(u).get(C.dest);
+            emerge(u, floorAt(u, h.x, h.z), d.num("radius"), d.num("rise_damage"));
+        }
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 포식자의 포효 (체력 50% 아래 · 2페이즈)
+
+    /** 유충: 엔티티 · 나온 굴 · 기어간 틱 수 */
+    public static final class Larva {
+        public final Entity e;
+        public final Vec3 from;
+        public long age;
+        public boolean dead;
+
+        Larva(Entity e, Vec3 from) {
+            this.e = e;
+            this.from = from;
+        }
+    }
+
+    /** 포효: 마리 · 시작 틱 (가운데 굴로 옮겨 가는 중이면 그 뒤) · 떨어질 돌 · 유충 */
+    public static final class Howl {
+        public final Bosses.Unit u;
+        public long t0;
+        public boolean started;
+        public final List<Rock> rocks = new ArrayList<>();
+        public final List<Larva> larvae = new ArrayList<>();
+
+        Howl(Bosses.Unit u, long t0) {
+            this.u = u;
+            this.t0 = t0;
+        }
+    }
+
+    public static void howl(Bosses.Unit u, long now) {
+        Obj d = u.def.obj("howl");
+        M m = mem(u);
+        if (m == null) return;
+        m.bigUntil = now + 400;
+        if (m.hole != 0) {
+            // 가운데 굴로 옮겨 감 (굴 이동과 같이 땅속으로 — 짧은 예고)
+            int sink = (int) u.def.obj("tunnel").num("sink");
+            int wu = (int) d.num("move");
+            dive(u);
+            m.under = new Under(u, 0, now + sink, now + sink + wu, u.def.obj("tunnel").num("radius"), u.def.obj("tunnel").num("damage"));
+            u.api.cast(u, "tunnel", sink + wu + 16, step(6, (x, t) -> x.immune = true));
+            m.howl = new Howl(u, now + sink + wu + 8);
+            return;
+        }
+        m.howl = new Howl(u, now);
+    }
+
+    static void howlStart(Bosses.Unit u, Howl H, long now) {
+        Obj d = u.def.obj("howl");
+        H.started = true;
+        H.t0 = now;
+        u.api.anim(u, "howl");
+        sound(u, snd(u, "roar"), mid(u), 0.6, 1);
+        sound(u, "mob.warden.roar", u.center, 0.8, 1);
+        BossKit.hintTitle(u, "§4§l포식자의 포효", "§e유충이 가운데 굴에 닿기 전에 잡으세요 §7· 떨어지는 돌", fighters(u));
+        explain(u, "howl", "§4[보스] 포식자의 포효: §f거대 웜이 가운데 굴에서 울부짖어 돌이 떨어지고, 대각선 굴 넷에서 §e웜 유충§f이 가운데 굴로 기어갑니다. §c닿은 유충마다 웜이 회복§f합니다");
+        u.api.cast(u, "howl", 64);
+        // 돌: 사람마다 하나 + 남은 수는 사람 둘레
+        List<ServerPlayer> fs = shuffle(new ArrayList<>(fighters(u)));
+        int n = (int) d.num("rocks");
+        int wu = (int) d.num("rockWindup");
+        for (int i = 0; i < n; i++) {
+            Vec3 spot;
+            if (i < fs.size()) spot = floorAt(u, fs.get(i).getX(), fs.get(i).getZ());
+            else {
+                Vec3 base = fs.isEmpty() ? u.center : fs.get((int) Math.floor(random() * fs.size())).position();
+                double a = random() * TAU;
+                double r = 2 + random() * 4;
+                spot = floorAt(u, base.x + Math.cos(a) * r, base.z + Math.sin(a) * r);
+            }
+            if (hdist(spot, u.center) > u.enc.def.obj("arena").num("radius") - 1) continue;
+            disc(u.dim, spot, d.num("rockRadius"), wu + 10, ORANGE);
+            H.rocks.add(new Rock(spot, now + 10 + wu));
+        }
+        // 유충: 대각선 굴 넷에서
+        List<Vec3> hs = holes(u);
+        for (int i = 1; i < hs.size(); i++) {
+            Vec3 h = floorAt(u, hs.get(i).x, hs.get(i).z);
+            net.minecraft.world.entity.Entity e = BossKit.spawn(u.dim, LARVA, h, BossKit.yawTo(h, u.center));
+            if (e == null) continue;
+            u.api.addProp(u.enc, e, d.num("larvaHp"), 1.6);
+            H.larvae.add(new Larva(e, h));
+            dust(u.dim, h, 1.8, EARTH, 0.7);
+            chips(u.dim, h, 4, 0.3, 5);
+            play(u.dim, "mob.spider.say", h, 0.6, 1);
+        }
+    }
+
+    static void howlTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        Howl H = m == null ? null : m.howl;
+        if (H == null) return;
+        Bosses.Unit u = H.u;
+        Obj d = u.def.obj("howl");
+        if (!u.alive || !Bosses.valid(u.boss)) {
+            for (Larva l : H.larvae) enc.api.dropProp(enc, l.e);
+            m.howl = null;
+            return;
+        }
+        if (!H.started) {
+            if (now >= H.t0 && m.under == null) howlStart(u, H, now);
+            return;
+        }
+        // 돌 (진동 감지와 같은 그림)
+        for (Rock rk : H.rocks) {
+            if (!rk.fell && now >= rk.at - 18) {
+                rk.fell = true;
+                SkillFx.fx(u.dim, "rpg:boulder", new Vec3(rk.spot.x, rk.spot.y + 8.1, rk.spot.z), Opt.of("dir", new Vec3(0, -1, 0), "speed", 0.0, "spin", random() * 360,
+                        "size", 1.1, "life", 0.95, "color", ROCK, "alpha", 1.0));
+            }
+            if (rk.done || now < rk.at) continue;
+            rk.done = true;
+            dust(u.dim, rk.spot, 1.8, DUST, 0.6);
+            chips(u.dim, rk.spot, 3, 0.3, 4);
+            play(u.dim, "dig.deepslate", rk.spot, 0.6, 1);
+            for (ServerPlayer p : targets(u)) {
+                if (hdist(p.position(), rk.spot) > d.num("rockRadius") + 0.3 || Math.abs(p.getY() - rk.spot.y) > 3) continue;
+                bossHit(u, p, d.num("rockDamage"), Opt.of("cause", "fallingBlock", "noSource", true));
+            }
+        }
+        // 유충: 가운데 굴로 기어감 → 닿으면 웜이 회복 (한 마리마다 최대 체력 × heal)
+        Vec3 c = floorAt(u, holes(u).get(0).x, holes(u).get(0).z);
+        boolean any = false;
+        for (Larva l : H.larvae) {
+            if (l.dead || l.e.isRemoved()) continue;
+            any = true;
+            l.age++;
+            Vec3 dir = dirTo(l.from, c);
+            double L = hdist(l.from, c);
+            double s = Math.min(L, l.age * d.num("speed"));
+            Vec3 at = new Vec3(l.from.x + dir.x * s, c.y, l.from.z + dir.z * s);
+            BossKit.teleport(l.e, at, c);
+            if (l.age % 10 == 0) dust(u.dim, at, 0.8, EARTH, 0.4);
+            if (L - s > d.num("reach")) continue;
+            l.dead = true;
+            float max = u.boss.getMaxHealth();
+            u.boss.setHealth((float) Math.min(max, u.boss.getHealth() + max * d.num("heal")));
+            SkillFx.fx(u.dim, "rpg:bash_burst", new Vec3(c.x, c.y + 2, c.z), Opt.of("dir", new Vec3(0, 0, 1), "size", 2.2, "life", 0.4, "color", new double[] {0.35, 1.0, 0.55},
+                    "alpha", 0.85));
+            play(u.dim, "random.eat", c, 0.6, 1);
+            BossKit.hintSay(u, "§c[보스] 유충이 가운데 굴에 닿아 거대 웜이 회복했습니다");
+            enc.api.dropProp(enc, l.e);
+        }
+        if (!any && now >= H.t0 + 80) m.howl = null;
+    }
+
+    /** 유충이 쓰러짐 */
+    @Override
+    public void propDied(Bosses.Enc enc, Entity prop, ServerPlayer p) {
+        M m = mem(enc);
+        Howl H = m == null ? null : m.howl;
+        if (H == null) return;
+        for (Larva l : H.larvae) {
+            if (l.e != prop) continue;
+            l.dead = true;
+            dust(enc.dim, prop.position(), 1.4, BILE, 0.6);
+            play(enc.dim, "mob.spider.death", prop.position(), 1, 1);
+            BossKit.hintSay(enc, "§a[보스] §e" + (p != null ? p.getName().getString() : "누군가") + "§f님이 유충을 잡았습니다");
+            enc.api.dropProp(enc, prop);
+        }
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 꾸밈: 굴에서 피어오르는 모래 먼지 · 숨구멍 빛
+
+    static void ambient(Bosses.Enc enc, long now) {
+        if (now % 16 != 0) return;
+        List<Vec3> hs = holes(enc);
+        if (hs.isEmpty()) return;
+        Vec3 h = hs.get((int) Math.floor(random() * hs.size()));
+        SkillFx.fx(enc.dim, "rpg:dust", new Vec3(h.x + (random() - 0.5) * 2.4, enc.center.y + 0.5 + random(), h.z + (random() - 0.5) * 2.4), Opt.of("size", 2.2, "life", 2.0,
+                "color", DUST, "alpha", 0.5));
+    }
+
     // ------------------------------------------------------------ 모듈
 
     /** 원거리 견제 (v2.3.0): 땅속 · 삼키는 중 · 진동 감지 (움직이면 안 됨) 동안은 쉼 */
     @Override
     public boolean farOk(Bosses.Unit u, long now) {
         M m = mem(u);
-        return m == null || (m.under == null && m.devour == null && m.tremor == null);
+        return m == null || (m.under == null && m.devour == null && m.tremor == null && m.collapse == null && (m.howl == null || m.howl.started));
     }
 
     @Override
@@ -1172,10 +1699,25 @@ public final class BossWorm implements BossModule {
         long now = Tasks.now();
         Obj d = enc.def;
         M m = new M();
-        for (String k : List.of("sweep", "tunnel", "quake", "devour", "rend")) m.next.put(k, now + (long) d.obj(k).num("first"));
+        for (String k : List.of("sweep", "tunnel", "quake", "devour", "rend", "acid", "collapse")) m.next.put(k, now + (long) d.obj(k).num("first"));
+        m.next.put("howl", now);
         m.bigUntil = now + 100;
         m.hole = 0;
         enc.mem = m;
+        // 지난 싸움이 서버가 꺼질 때 남긴 웅덩이 · 꺼진 칸 · 무너진 굴길을 설계대로
+        for (Arena.Group g : enc.feat.groups("tunnel")) ArenaEdits.placePlan(enc.dim, g);
+        int r0 = (int) Math.ceil(d.obj("arena").num("radius"));
+        int y0 = (int) Math.floor(enc.center.y) - 1;
+        Set<net.minecraft.world.level.block.Block> odd = Set.of(Blocks.AIR, Blocks.VERDANT_FROGLIGHT);
+        for (int dx = -r0; dx <= r0; dx++) {
+            for (int dz = -r0; dz <= r0; dz++) {
+                if (dx * dx + dz * dz > r0 * r0) continue;
+                BlockPos pos = new BlockPos(enc.a.x + dx, y0, enc.a.z + dz);
+                if (!enc.dim.isLoaded(pos) || !odd.contains(enc.dim.getBlockState(pos).getBlock())) continue;
+                BlockState fb = floorBlock(enc, dx, dz);
+                if (fb != null) enc.dim.setBlock(pos, fb, ArenaBuild.FLAGS);
+            }
+        }
         // 굴에서 튀어나오며 등장
         enc.api.anim(enc, "emerge", null, DIG, null);
         dust(enc.dim, enc.center, 4, EARTH, 0.9);
@@ -1209,13 +1751,19 @@ public final class BossWorm implements BossModule {
                     yield true;
                 }
                 case "rend" -> rend(u, now, list);
+                case "acid" -> acid(u, now, list);
+                case "collapse" -> collapse(u, now, list);
+                case "howl" -> {
+                    howl(u, now);
+                    yield true;
+                }
                 default -> false;
             };
         }
         double r = u.api.ratio(u);
-        if (m.under != null || m.tremor != null) return false;
-        // 큰 패턴: 진동 감지 → 삼키기 → 대지 분출 → 굴 이동 (삼킨 사람이 있거나 다른 큰 패턴이 끝나지 않았으면 없음)
-        if (m.devour == null && m.quake == null && now >= m.bigUntil) {
+        if (m.under != null || m.tremor != null || m.collapse != null || (m.howl != null && !m.howl.started)) return false;
+        // 큰 패턴: 진동 감지 → 포식자의 포효 → 삼키기 → 굴길 함몰 → 대지 분출 → 굴 이동 (삼킨 사람이 있거나 다른 큰 패턴이 끝나지 않았으면 없음)
+        if (m.devour == null && m.quake == null && m.howl == null && now >= m.bigUntil) {
             List<Double> tremorAt = d.obj("tremor").numbersOrNull("at");
             if (tremorAt != null) {
                 for (Double at : tremorAt) {
@@ -1226,6 +1774,13 @@ public final class BossWorm implements BossModule {
                     }
                 }
             }
+            // 2026-12-04 포식자의 포효 (2페이즈)
+            Obj hw = d.obj("howl");
+            if (r <= hw.num("from") && now >= m.next.get("howl")) {
+                m.next.put("howl", now + every(u, BossKit.pair(hw, "every")));
+                howl(u, now);
+                return true;
+            }
             Obj dv = d.obj("devour");
             if (r <= dv.num("from") && now >= m.next.get("devour")) {
                 if (devour(u, now, list)) {
@@ -1233,6 +1788,12 @@ public final class BossWorm implements BossModule {
                     return true;
                 }
                 m.next.put("devour", now + 40); // 닿는 곳에 아무도 없음: 조금 뒤 다시
+            }
+            // 2026-12-04 굴길 함몰
+            Obj cl = d.obj("collapse");
+            if (r <= cl.num("from") && now >= m.next.get("collapse")) {
+                m.next.put("collapse", now + every(u, BossKit.pair(cl, "every")));
+                if (collapse(u, now, list)) return true;
             }
             Obj qk = d.obj("quake");
             if (r <= qk.num("from") && now >= m.next.get("quake")) {
@@ -1251,6 +1812,14 @@ public final class BossWorm implements BossModule {
                 return true;
             }
             m.next.put("sweep", now + 20);
+        }
+        // 2026-12-04 산성 뱉기 (삼킨 사람이 있으면 없음: 입이 막힘)
+        if (m.devour == null && now >= m.next.get("acid")) {
+            if (acid(u, now, list)) {
+                m.next.put("acid", now + every(u, BossKit.pair(d.obj("acid"), "every")));
+                return true;
+            }
+            m.next.put("acid", now + 40);
         }
         // 멀리 있는 사람: 대지 가르기 (삼킨 사람이 있으면 없음: 입이 막힘)
         if (m.devour == null && now >= m.next.get("rend")) {
@@ -1281,6 +1850,11 @@ public final class BossWorm implements BossModule {
         quakeTick(enc, now);
         devourTick(enc, now);
         highTick(enc, now);
+        globTick(enc, now);
+        poolTick(enc, now);
+        collapseTick(enc, now);
+        howlTick(enc, now);
+        ambient(enc, now);
         // 굴 둘레 흙먼지 (가끔, 땅 위에 있을 때)
         if (now % 40 == 0 && enc.alive && Bosses.valid(enc.boss) && m.under == null && m.tremor == null) {
             double a = random() * TAU;
@@ -1297,5 +1871,13 @@ public final class BossWorm implements BossModule {
         m.under = null;
         m.quake = null;
         m.tremor = null;
+        // 2026-12-04: 날던 덩이 치움 · 웅덩이 · 무너진 굴길 되돌림 (유충은 엔진이 치움)
+        for (Glob g : m.globs) FxDisplays.remove(g.d());
+        m.globs.clear();
+        m.pools.clear();
+        m.trenches.clear();
+        m.collapse = null;
+        m.howl = null;
+        m.edits.restore(enc.dim);
     }
 }

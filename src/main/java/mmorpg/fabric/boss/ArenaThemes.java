@@ -989,8 +989,58 @@ public final class ArenaThemes {
             for (int dy = 0; dy < pillar.length; dy++) struct.add(put(t.dx, dy, t.dz, pillar[dy]));
             struct.add(put(t.dx, 4, t.dz, "minecraft:soul_lantern", st("hanging", false)));
         }
-        // 장식: 가장자리 띠에만 (싸우는 가운데·성문 길·굴·담장 기둥 둘레 제외)
-        List<Put> deco = new ArrayList<>();
+        // 2026-12-04 거대 웜 새 패턴의 지형: 대각선 굴 → 가운데 굴 땅 밑 굴길 넷 (폭 3 — 바닥 · 기초 두 층, 평소엔 체크무늬 그대로 · 무너질 때만 꺼짐)
+        List<GroupAt> groups = new ArrayList<>();
+        for (int hi = 1; hi < holes.size(); hi++) {
+            Spot o = holes.get(hi);
+            int sx = Integer.signum(o.dx);
+            int sz = Integer.signum(o.dz);
+            List<Put> cells = new ArrayList<>();
+            for (int i = hh + 1; i < Math.abs(o.dx) - hh; i++) {
+                for (int j = hh + 1; j < Math.abs(o.dz) - hh; j++) {
+                    if (Math.abs(i - j) > 1) continue;
+                    int dx = sx * i;
+                    int dz = sz * j;
+                    cells.add(put(dx, -1, dz, deepTile(dx, dz, size).dark ? "minecraft:deepslate_tiles" : "minecraft:polished_tuff"));
+                    cells.add(put(dx, -2, dz, "minecraft:cobbled_deepslate"));
+                }
+            }
+            groups.add(new GroupAt("tunnel", o.dx, o.dz, cells));
+        }
+        Set<Long> solid = new HashSet<>();
+        for (GroupAt g : groups) for (Put q : g.cells()) solid.add(cellKey(q.dx(), q.dz()));
+        // 꾸밈: 가장자리를 덮는 큰 갈비뼈 아치 넷 (성문 · 탑 사이) · 굴 둘레 흙과 심층암 덩이 · 빛나는 숨구멍 바위 여섯
+        List<Put> decor = new ArrayList<>();
+        for (double d : new double[] {22.5, 112.5, 202.5, 292.5}) {
+            List<Put> rib = ribArch(R - 2.5, d, 3.2);
+            decor.addAll(rib);
+            for (Put q : rib) markCheb(solid, q.dx(), q.dz(), 1);
+        }
+        String[] heap = {"minecraft:cobbled_deepslate_slab", "minecraft:mud_brick_slab", "minecraft:rooted_dirt", "minecraft:cobbled_deepslate_slab", "minecraft:coarse_dirt"};
+        for (Spot o : holes) {
+            for (int i = -hh - 1; i <= hh + 1; i++) {
+                for (int j = -hh - 1; j <= hh + 1; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != hh + 1) continue;
+                    int dx = o.dx + i;
+                    int dz = o.dz + j;
+                    if (solid.contains(cellKey(dx, dz)) || onGate.test(dx, dz) || hash(a, dx, dz, 11) < 0.35) continue;
+                    String b = heap[(int) Math.floor(hash(a, dx, dz, 12) * heap.length)];
+                    decor.add(put(dx, 0, dz, b));
+                    solid.add(cellKey(dx, dz));
+                }
+            }
+        }
+        for (double d : new double[] {10, 80, 150, 190, 260, 330}) {
+            Spot v = polar(R - 3.5, d);
+            decor.add(put(v.dx, 0, v.dz, "minecraft:ochre_froglight"));
+            for (int[] n : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                if (hash(a, v.dx + n[0], v.dz + n[1], 13) < 0.25) continue;
+                decor.add(put(v.dx + n[0], 0, v.dz + n[1], "minecraft:cobbled_deepslate_slab"));
+            }
+            markCheb(solid, v.dx, v.dz, 1);
+        }
+        // 장식: 가장자리 띠에만 (싸우는 가운데·성문 길·굴·담장 기둥 둘레 · 굴길 · 아치 · 숨구멍 제외)
+        List<Put> deco = new ArrayList<>(decor);
         Set<Long> taken = new HashSet<>();
         String[] candles = {"minecraft:gray_candle", "minecraft:black_candle", "minecraft:candle"};
         for (int n = 0, tries = 0; n < 30 && tries < 700; tries++) {
@@ -999,7 +1049,7 @@ public final class ArenaThemes {
             Spot q = polar(r, deg);
             long k = cellKey(q.dx, q.dz);
             if (taken.contains(k) || Math.abs(q.dx) <= 2 || Math.abs(q.dz) <= 2 || nearPost(posts, q.dx, q.dz) || holeOf(holes, hh, q.dx, q.dz) != null
-                    || hypot(q.dx, q.dz) > R - 1) continue;
+                    || hypot(q.dx, q.dz) > R - 1 || solid.contains(k)) continue;
             taken.add(k);
             double pick = rand.getAsDouble();
             if (pick < 0.3) {
@@ -1035,8 +1085,30 @@ public final class ArenaThemes {
                 new Stage("바닥", List.of(new Layer(-1, floor)), List.of(), "place.deepslate"),
                 new Stage("담장·기둥", List.of(new Layer(0, (dx, dz, r, deg) -> ring.cell.test(dx, dz) ? wall : null)), struct, "dig.deepslate_bricks"),
                 new Stage("장식", List.of(), deco, "place.amethyst_block"));
-        Feat f = new Feat(List.of(), List.of(), gates, posts, List.of(), holes, size, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+        Feat f = new Feat(List.of(), List.of(), gates, posts, List.of(), holes, size, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), groups);
         return new Plan(stages, f);
+    }
+
+    /** 큰 갈비뼈 아치 (거대 웜 필드 가장자리 — 반지름 r · 각도 deg): 필드 둘레를 따라 (접선 쪽) 반원 (반지름 w) 으로 솟은 뼈 블록 */
+    private static List<Put> ribArch(double r, double deg, double w) {
+        double a = (deg * Math.PI) / 180;
+        double cx = r * Math.cos(a);
+        double cz = r * Math.sin(a);
+        double tx = -Math.sin(a);
+        double tz = Math.cos(a);
+        Set<Long> seen = new HashSet<>();
+        List<Put> o = new ArrayList<>();
+        for (int i = 0; i <= 24; i++) {
+            double th = (Math.PI * i) / 24;
+            double along = w * Math.cos(th);
+            int dy = (int) Math.round(w * 1.6 * Math.sin(th));
+            int dx = (int) Math.round(cx + tx * along);
+            int dz = (int) Math.round(cz + tz * along);
+            long k = ((long) dy << 40) ^ cellKey(dx, dz);
+            if (!seen.add(k)) continue;
+            o.add(put(dx, dy, dz, "minecraft:bone_block", st("pillar_axis", "y")));
+        }
+        return o;
     }
 
     private static Spot holeOf(List<Spot> holes, int h, int dx, int dz) {

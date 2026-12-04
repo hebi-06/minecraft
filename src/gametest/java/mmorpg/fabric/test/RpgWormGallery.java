@@ -96,6 +96,11 @@ public final class RpgWormGallery implements FabricClientGameTest {
             rend(ctx, server);
             tremor(ctx, server);
             far(ctx, server);
+            // 2026-12-04 PC 모델 · 새 지형 · 새 패턴 셋
+            fieldNew(ctx, server);
+            acid(ctx, server);
+            collapse(ctx, server);
+            howl(ctx, server);
             kill(ctx, server);
         } finally {
             LOG.info("[worm-gallery] done, {} failed checks{}", failures.size(), failures.isEmpty() ? "" : ": " + String.join(" / ", failures));
@@ -632,6 +637,103 @@ public final class RpgWormGallery implements FabricClientGameTest {
         shot(ctx, "wm_far_hit");
         check(server.computeOnServer(s -> enc().farShots.isEmpty()), "far shot (rock spit) landed");
         ctx.waitTicks(10);
+    }
+
+    /** 2026-12-04 필드: 가장자리 갈비뼈 아치 넷 · 굴 둘레 흙과 심층암 덩이 · 빛나는 숨구멍 바위 (위 · 옆) */
+    private void fieldNew(ClientGameTestContext ctx, TestServerContext server) {
+        top(ctx, server, cx + 0.01, ALTAR_Y + 34, cz + 14, cx, ALTAR_Y, cz);
+        ctx.waitTicks(10);
+        shot(ctx, "wm_field_top");
+        top(ctx, server, cx + 6, ALTAR_Y + 4, cz + 3, cx + 15, ALTAR_Y + 3, cz + 7);
+        ctx.waitTicks(6);
+        shot(ctx, "wm_field_rib");
+        top(ctx, server, cx + 4, ALTAR_Y + 5, cz - 2, cx + 9, ALTAR_Y, cz + 9);
+        ctx.waitTicks(6);
+        shot(ctx, "wm_field_holes");
+        ground(ctx, server, cx + 5, cz + 3);
+        long tunnels = server.computeOnServer(s -> (long) enc().feat.groups("tunnel").size());
+        check(tunnels == 4, "four tunnels in the plan " + tunnels);
+    }
+
+    /** 산성 뱉기: 몸을 젖혀 꿈틀 → 발밑 초록 원 → 점액 덩이가 날아와 떨어짐 → 초록 웅덩이 → 마르면 꺼진 칸 */
+    private void acid(ClientGameTestContext ctx, TestServerContext server) {
+        settle(server, Math.PI / 2);
+        chase(ctx, server, cx + 1.5, cz + 7, cx, ALTAR_Y + 3, cz, 9);
+        long t0 = server.computeOnServer(s -> BossWorm.acid(enc(), Tasks.now(), List.of(player(s))) ? Tasks.now() : -1L);
+        check(t0 > 0, "acid cast");
+        waitUntil(ctx, server, t0 + 14);
+        shot(ctx, "wm_acid_rear");
+        waitUntil(ctx, server, t0 + 25);
+        shot(ctx, "wm_acid_fly");
+        waitUntil(ctx, server, t0 + 36);
+        shot(ctx, "wm_acid_pool");
+        check(server.computeOnServer(s -> !BossWorm.mem(enc()).pools.isEmpty()), "acid pool on the floor");
+        // 마름 (빨리) → 꺼진 칸
+        server.runOnServer(s -> {
+            BossWorm.M m = BossWorm.mem(enc());
+            long t = Tasks.now();
+            for (int i = 0; i < m.pools.size(); i++) {
+                BossWorm.Pool x = m.pools.get(i);
+                m.pools.set(i, new BossWorm.Pool(x.cells, x.at, t + 1, t + 60));
+            }
+        });
+        ctx.waitTicks(4);
+        top(ctx, server, cx + 4, ALTAR_Y + 6, cz + 11, cx + 1.5, ALTAR_Y, cz + 7);
+        ctx.waitTicks(4);
+        shot(ctx, "wm_acid_pit");
+        ground(ctx, server, cx + 4, cz + 4);
+        ctx.waitTicks(60);
+        check(server.computeOnServer(s -> BossWorm.mem(enc()).pools.isEmpty()), "pits refilled");
+        server.runCommand("effect clear @a minecraft:slowness");
+    }
+
+    /** 굴길 함몰: 땅속으로 → 굴길 위 주황 금 → 두 칸 꺼짐 → 대각선 굴에서 솟구침 → 메워짐 */
+    private void collapse(ClientGameTestContext ctx, TestServerContext server) {
+        settle(server, Math.PI / 2);
+        // 대각선 굴 (+9, +9) 곁에 선 사람 → 그 굴로 (사진은 위에서 그 굴길을 내려다봄)
+        ground(ctx, server, cx + 12, cz + 9);
+        long t0 = server.computeOnServer(s -> BossWorm.collapse(enc(), Tasks.now(), List.of(player(s))) ? Tasks.now() : -1L);
+        check(t0 > 0 && server.computeOnServer(s -> BossWorm.mem(enc()).collapse != null && BossWorm.mem(enc()).collapse.dest == 1), "collapse cast toward (+9, +9)");
+        top(ctx, server, cx - 3, ALTAR_Y + 12, cz - 4, cx + 5, ALTAR_Y, cz + 5);
+        mmorpg.core.Obj d = Arena.BOSSES.obj(KEY).obj("collapse");
+        int fall = (int) (d.num("sink") + d.num("warn"));
+        waitUntil(ctx, server, t0 + fall - 10);
+        shot(ctx, "wm_collapse_warn");
+        waitUntil(ctx, server, t0 + fall + 3);
+        shot(ctx, "wm_collapse_fall");
+        waitUntil(ctx, server, t0 + fall + (int) d.num("rise") + 6);
+        shot(ctx, "wm_collapse_rise");
+        check(server.computeOnServer(s -> BossWorm.mem(enc()).trenches.size() == 1), "trench left behind");
+        server.runOnServer(s -> {
+            BossWorm.M m = BossWorm.mem(enc());
+            m.trenches.replaceAll(x -> new BossWorm.Trench(x.cells(), Tasks.now() + 1));
+        });
+        ctx.waitTicks(4);
+        check(server.computeOnServer(s -> BossWorm.mem(enc()).trenches.isEmpty()), "trench refilled");
+        ground(ctx, server, cx + 4, cz + 4);
+    }
+
+    /** 포식자의 포효: 가운데 굴에서 울부짖음 → 돌 · 대각선 굴 넷에서 유충이 가운데로 기어감 */
+    private void howl(ClientGameTestContext ctx, TestServerContext server) {
+        settle(server, Math.PI / 2);
+        chase(ctx, server, cx + 4, cz + 8, cx, ALTAR_Y + 3, cz, 9);
+        long t0 = server.computeOnServer(s -> {
+            BossWorm.howl(enc(), Tasks.now());
+            return Tasks.now();
+        });
+        waitUntil(ctx, server, t0 + 20);
+        shot(ctx, "wm_howl");
+        check(server.computeOnServer(s -> {
+            BossWorm.Howl H = BossWorm.mem(enc()).howl;
+            return H != null && H.started && H.larvae.size() == 4;
+        }), "howl: four larvae");
+        top(ctx, server, cx + 0.01, ALTAR_Y + 20, cz + 10, cx, ALTAR_Y, cz);
+        waitUntil(ctx, server, t0 + 70);
+        shot(ctx, "wm_howl_larvae");
+        ground(ctx, server, cx + 4, cz + 8);
+        for (int i = 0; i < 200 && server.computeOnServer(s -> BossWorm.mem(enc()).howl != null); i++) ctx.waitTick();
+        // 산성 웅덩이 · 돌의 느림만 (저항 V 는 그대로)
+        server.runCommand("effect clear @a minecraft:slowness");
     }
 
     /** 쓰러뜨림 (진짜 클릭): 처치 글자 · 보상 (보스 재료) · 큰 폭발 → 가방 */

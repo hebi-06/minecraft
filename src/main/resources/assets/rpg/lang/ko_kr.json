@@ -240,5 +240,6 @@
   "entity.rpg.basilisk": "바실리스크",
   "entity.rpg.weight_golem": "분동 골렘",
   "entity.rpg.prop_great_pumpkin": "큰 호박",
-  "entity.rpg.prop_scarecrow_soldier": "허수아비 병사"
+  "entity.rpg.prop_scarecrow_soldier": "허수아비 병사",
+  "entity.rpg.prop_worm_larva": "웜 유충"
 }

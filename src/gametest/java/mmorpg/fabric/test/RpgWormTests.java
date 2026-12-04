@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.DoubleSupplier;
+import mmorpg.core.Obj;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.boss.AltarBlocks;
 import mmorpg.fabric.boss.Arena;
@@ -15,6 +16,7 @@ import mmorpg.fabric.boss.Ticking;
 import mmorpg.fabric.gear.GearItems;
 import mmorpg.fabric.mob.BedrockMob;
 import mmorpg.fabric.npc.NpcData;
+import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Status;
 import mmorpg.fabric.ui.Forms;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -408,6 +410,186 @@ public final class RpgWormTests {
                 Bosses.removeBossKillHook(hook);
             }
             finish(h, level, a, hold, p1);
+        });
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 새 패턴
+
+    /** 실제 심층의 신전처럼 바닥 밑 기초 두 층 (dy −2 · −3) — 마른 웅덩이 (한 칸) · 무너진 굴길 (두 칸) 의 밑바닥. 소환 전에 (굴길은 싸움 시작 때 설계대로) */
+    private static void base(ServerLevel level, Arena.Altar a) {
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -(R + 6); dx <= R + 6; dx++) {
+            for (int dz = -(R + 6); dz <= R + 6; dz++) {
+                for (int dy = 2; dy <= 3; dy++) {
+                    m.set(a.x + dx, a.y - dy, a.z + dz);
+                    level.setBlock(m, stone, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+    }
+
+    /** 산성 뱉기: 발밑 원 → 덩이 (블록 표시) → 떨어진 칸이 웅덩이 (초록 개구리불) · 피해 → 마르면 한 칸 꺼짐 (대지 분출 때 안전) → 메워짐 */
+    @GameTest(environment = "mmorpg:worm", maxTicks = 360)
+    public void acidPoolsDryIntoSafePits(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 6, hold);
+        base(level, a);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        ServerPlayer p2 = RpgGearTests.player(h);
+        put(p1, a, 5, 0);
+        put(p2, a, -5, 3);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(64, () -> {
+            freeze(enc, 1);
+            mmorpg.fabric.RpgPlayers.setStat(p1, "vit", 150);
+            mmorpg.fabric.RpgPlayers.setStat(p2, "vit", 150);
+            p1.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.RESISTANCE, 2000, 3, false, false));
+            p2.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.RESISTANCE, 2000, 3, false, false));
+            p1.setHealth(p1.getMaxHealth());
+            p2.setHealth(p2.getMaxHealth());
+            BossWorm.M m = BossWorm.mem(enc);
+            put(p1, a, 5, 0);
+            put(p2, a, -5, 3);
+            float hp1 = p1.getHealth();
+            h.assertTrue(BossWorm.acid(enc, Tasks.now(), List.of(p1, p2)), "acid starts");
+            h.runAfterDelay(10, () -> {
+                h.assertTrue(m.acidAt.size() == 2, "two marks " + m.acidAt.size());
+                h.runAfterDelay(11, () -> {
+                    h.assertTrue(m.globs.size() == 2, "two globs flying " + m.globs.size());
+                    h.runAfterDelay(14, () -> {
+                        BlockPos below = BlockPos.containing(p1.getX(), a.y - 1, p1.getZ());
+                        h.assertTrue(m.globs.isEmpty() && m.pools.size() == 2 && level.getBlockState(below).is(Blocks.VERDANT_FROGLIGHT), "landed → acid pools under the marks");
+                        h.assertTrue(p1.getHealth() < hp1, "hit by the acid " + hp1 + " → " + p1.getHealth());
+                        // 마름 → 한 칸 꺼짐: 꺼진 칸 안의 사람은 대지 분출에 맞지 않음
+                        BossWorm.Pool p0 = m.pools.get(0);
+                        BossWorm.Pool q0 = m.pools.get(1);
+                        long t = Tasks.now();
+                        m.pools.set(0, new BossWorm.Pool(p0.cells, p0.at, t + 1, t + 200));
+                        m.pools.set(1, new BossWorm.Pool(q0.cells, q0.at, t + 1, t + 200));
+                        h.runAfterDelay(3, () -> {
+                            h.assertTrue(level.getBlockState(below).isAir(), "dried → pit");
+                            // 웅덩이 자리의 사람을 꺼진 칸 안으로, 다른 사람은 웅덩이 밖 바닥으로
+                            p1.snapTo(below.getX() + 0.5, a.y - 1, below.getZ() + 0.5, 0F, 0F);
+                            put(p2, a, -9, -3);
+                            h.assertTrue(BossWorm.inPit(enc, p1) && !BossWorm.inPit(enc, p2), "p1 in the pit, p2 on the floor");
+                            float a1 = p1.getHealth();
+                            float a2 = p2.getHealth();
+                            BossWorm.quake(enc, Tasks.now());
+                            int wu = (int) enc.def.obj("quake").num("windup") + (int) enc.def.obj("quake").num("gap");
+                            h.runAfterDelay(wu + 3, () -> {
+                                h.assertTrue(p1.getHealth() >= a1 && p2.getHealth() < a2, "quake: pit safe (" + a1 + " → " + p1.getHealth() + "), floor hit (" + a2 + " → "
+                                        + p2.getHealth() + ")");
+                                // 메워짐: 꺼진 칸의 사람은 바닥 위로
+                                long t2 = Tasks.now();
+                                for (int i = 0; i < m.pools.size(); i++) {
+                                    BossWorm.Pool x = m.pools.get(i);
+                                    m.pools.set(i, new BossWorm.Pool(x.cells, x.at, t2 - 1, t2 + 1));
+                                    m.pools.get(i).dried = true;
+                                }
+                                h.runAfterDelay(3, () -> {
+                                    h.assertTrue(m.pools.isEmpty() && !level.getBlockState(below).isAir() && m.edits.changed.isEmpty(), "pits refilled (records cleared)");
+                                    h.assertTrue(p1.getY() >= a.y - 0.01, "lifted out of the pit " + (p1.getY() - a.y));
+                                    LOG.info("[worm-test] OK acid: marks · globs · pools · hit · dried pits safe from the quake · refilled");
+                                    finish(h, level, a, hold, p1, p2);
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** 굴길 함몰: 땅속 → 가운데 → 대각선 굴의 굴길 위 금 → 두 칸 꺼짐 (그 위 사람 피해 · 갇힘) → 대각선 굴에서 솟구침 → 메워짐 */
+    @GameTest(environment = "mmorpg:worm", maxTicks = 300)
+    public void collapseTrapsAndRefills(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 7, hold);
+        base(level, a);
+        ServerPlayer near = RpgGearTests.player(h);
+        ServerPlayer onStrip = RpgGearTests.player(h);
+        put(near, a, 12, 9);
+        put(onStrip, a, 4.5, 4.5);
+        mmorpg.fabric.party.Parties.testParty(near, onStrip);
+        Bosses.Enc enc = Bosses.summon(a, near);
+        h.runAfterDelay(64, () -> {
+            freeze(enc, 1);
+            mmorpg.fabric.RpgPlayers.setStat(onStrip, "vit", 150);
+            mmorpg.fabric.RpgPlayers.setStat(near, "vit", 150);
+            near.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.RESISTANCE, 2000, 3, false, false));
+            onStrip.setHealth(onStrip.getMaxHealth());
+            near.setHealth(near.getMaxHealth());
+            BossWorm.M m = BossWorm.mem(enc);
+            h.assertTrue(enc.feat.groups("tunnel").size() == 4, "four tunnels in the plan " + enc.feat.groups("tunnel").size());
+            put(near, a, 12, 9);
+            put(onStrip, a, 4.5, 4.5);
+            float hp = onStrip.getHealth();
+            h.assertTrue(m.hole == 0 && BossWorm.collapse(enc, Tasks.now(), List.of(near, onStrip)), "collapse starts from the center hole");
+            BossWorm.Collapse C = m.collapse;
+            h.assertTrue(C != null && C.dest == 1 && C.strips.size() == 1, "goes to the crowded hole (+9, +9) along one tunnel");
+            Obj d = enc.def.obj("collapse");
+            int fall = (int) (d.num("sink") + d.num("warn"));
+            h.runAfterDelay(8, () -> h.assertTrue(enc.immune, "underground = immune"));
+            h.runAfterDelay(fall + 2, () -> {
+                BlockPos under = BlockPos.containing(onStrip.getX(), a.y - 1, onStrip.getZ());
+                h.assertTrue(level.getBlockState(under).isAir() && level.getBlockState(under.below()).isAir(), "strip fell two blocks");
+                h.assertTrue(onStrip.getHealth() < hp && Status.isRooted(onStrip), "player on the strip hit + trapped");
+                h.runAfterDelay((int) d.num("rise") + 2, () -> {
+                    h.assertTrue(m.collapse == null && m.hole == 1 && !enc.immune, "rose at the diagonal hole");
+                    h.assertTrue(m.trenches.size() == 1, "one trench");
+                    BossWorm.Trench tr = m.trenches.get(0);
+                    onStrip.snapTo(onStrip.getX(), a.y - 2, onStrip.getZ(), 0F, 0F);
+                    m.trenches.set(0, new BossWorm.Trench(tr.cells(), Tasks.now() + 1));
+                    h.runAfterDelay(3, () -> {
+                        h.assertTrue(m.trenches.isEmpty() && !level.getBlockState(under).isAir() && m.edits.changed.isEmpty(), "trench refilled (records cleared)");
+                        h.assertTrue(onStrip.getY() >= a.y - 0.01, "lifted out of the trench");
+                        LOG.info("[worm-test] OK collapse: underground · crack line · strip falls 2 · hit + trapped · rises at the crowded hole · refilled");
+                        finish(h, level, a, hold, near, onStrip);
+                    });
+                });
+            });
+        });
+    }
+
+    /** 포식자의 포효 (가운데 굴): 돌 · 유충 넷 (맞는 소품) → 잡은 유충은 사라짐, 가운데 굴에 닿은 유충마다 웜이 최대 체력 2% 회복 */
+    @GameTest(environment = "mmorpg:worm", maxTicks = 360)
+    public void howlLarvaeHealTheWorm(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 8, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        put(p1, a, 5, -3);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(64, () -> {
+            freeze(enc, 1);
+            mmorpg.fabric.RpgPlayers.setStat(p1, "vit", 150);
+            p1.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.RESISTANCE, 2000, 3, false, false));
+            p1.setHealth(p1.getMaxHealth());
+            BossWorm.M m = BossWorm.mem(enc);
+            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
+            BossWorm.howl(enc, Tasks.now());
+            h.runAfterDelay(3, () -> {
+                BossWorm.Howl H = m.howl;
+                h.assertTrue(H != null && H.started && H.larvae.size() == 4 && !H.rocks.isEmpty() && "howl".equals(enc.cast.id), "howl: rocks + four larvae");
+                Entity l0 = H.larvae.get(0).e;
+                h.assertTrue(Kit.isType(l0, BossWorm.LARVA) && enc.props.contains(l0), "larva is a hit prop");
+                put(p1, a, 9 - 1.5, 9 - 1.5);
+                h.assertTrue(hit(p1, l0, 400F), "hit a larva");
+                h.assertTrue(H.larvae.get(0).dead, "larva down");
+                float before = enc.boss.getHealth();
+                double need = (BossKit.hdist(H.larvae.get(1).from, enc.center) - enc.def.obj("howl").num("reach")) / enc.def.obj("howl").num("speed");
+                h.runAfterDelay((int) Math.ceil(need) + 6, () -> {
+                    float healed = enc.boss.getHealth() - before;
+                    float max = enc.boss.getMaxHealth();
+                    h.assertTrue(Math.abs(healed - max * 0.02 * 3) < max * 0.004, "three larvae reached the center → +6% (" + healed + ")");
+                    LOG.info("[worm-test] OK howl: rocks · 4 larvae (hit props) · killed one · three reached → +6%");
+                    finish(h, level, a, hold, p1);
+                });
+            });
         });
     }
 }
