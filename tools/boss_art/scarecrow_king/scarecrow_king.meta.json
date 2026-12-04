@@ -1,0 +1,455 @@
+{
+ "id": "scarecrow_king",
+ "name": "허수아비 킹",
+ "title": "밤의 들판을 다스리는 수확의 왕",
+ "scale": 1.6,
+ "tw": 512,
+ "th": 256,
+ "bounds": {
+  "lo": [
+   -47.37,
+   0,
+   -37.93
+  ],
+  "hi": [
+   44.81,
+   106.23,
+   14.53
+  ]
+ },
+ "hit": {
+  "attack": 0.8,
+  "harvest": 5
+ },
+ "modes": {
+  "idle": "대기",
+  "walk": "걷기",
+  "attack": "낫 베기",
+  "harvest": "수확의 낫",
+  "cast": "시전",
+  "roar": "등장",
+  "stagger": "비틀거림"
+ },
+ "bones": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [
+    0,
+    42,
+    0
+   ],
+   "rot": null,
+   "cubes": 24
+  },
+  {
+   "name": "skirtB",
+   "parent": "body",
+   "pivot": [
+    0,
+    46,
+    6.5
+   ],
+   "rot": null,
+   "cubes": 3
+  },
+  {
+   "name": "chest",
+   "parent": "body",
+   "pivot": [
+    0,
+    46,
+    0
+   ],
+   "rot": null,
+   "cubes": 56
+  },
+  {
+   "name": "lantern",
+   "parent": "chest",
+   "pivot": [
+    20.5,
+    61,
+    10
+   ],
+   "rot": null,
+   "cubes": 10
+  },
+  {
+   "name": "rightSkirt",
+   "parent": "body",
+   "pivot": [
+    6.5,
+    46,
+    -7
+   ],
+   "rot": null,
+   "cubes": 2
+  },
+  {
+   "name": "leftSkirt",
+   "parent": "body",
+   "pivot": [
+    -6.5,
+    46,
+    -7
+   ],
+   "rot": null,
+   "cubes": 2
+  },
+  {
+   "name": "head",
+   "parent": "chest",
+   "pivot": [
+    0,
+    70,
+    -0.5
+   ],
+   "rot": null,
+   "cubes": 9
+  },
+  {
+   "name": "crown",
+   "parent": "head",
+   "pivot": [
+    0,
+    95,
+    -1
+   ],
+   "rot": [
+    5,
+    0,
+    -13
+   ],
+   "cubes": 29
+  },
+  {
+   "name": "cape",
+   "parent": "chest",
+   "pivot": [
+    0,
+    69,
+    7.2
+   ],
+   "rot": [
+    6,
+    0,
+    0
+   ],
+   "cubes": 2
+  },
+  {
+   "name": "cape2",
+   "parent": "cape",
+   "pivot": [
+    0,
+    46,
+    7.9
+   ],
+   "rot": null,
+   "cubes": 1
+  },
+  {
+   "name": "rightArm",
+   "parent": "chest",
+   "pivot": [
+    13,
+    66,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    14
+   ],
+   "cubes": 2
+  },
+  {
+   "name": "rightForearm",
+   "parent": "rightArm",
+   "pivot": [
+    13.5,
+    50.5,
+    0
+   ],
+   "rot": [
+    -12,
+    0,
+    0
+   ],
+   "cubes": 12
+  },
+  {
+   "name": "scythe",
+   "parent": "rightForearm",
+   "pivot": [
+    13.5,
+    35,
+    0
+   ],
+   "rot": [
+    12,
+    35,
+    -8
+   ],
+   "cubes": 47
+  },
+  {
+   "name": "leftArm",
+   "parent": "chest",
+   "pivot": [
+    -13,
+    66,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -72
+   ],
+   "cubes": 2
+  },
+  {
+   "name": "leftForearm",
+   "parent": "leftArm",
+   "pivot": [
+    -13.5,
+    50.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    28
+   ],
+   "cubes": 8
+  },
+  {
+   "name": "leftHand",
+   "parent": "leftForearm",
+   "pivot": [
+    -13.5,
+    38.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    6
+   ],
+   "cubes": 6
+  },
+  {
+   "name": "crow",
+   "parent": "chest",
+   "pivot": [
+    -19.5,
+    71.5,
+    0
+   ],
+   "rot": null,
+   "cubes": 6
+  },
+  {
+   "name": "crowHead",
+   "parent": "crow",
+   "pivot": [
+    -19.5,
+    78.5,
+    -3
+   ],
+   "rot": null,
+   "cubes": 6
+  },
+  {
+   "name": "crowWingR",
+   "parent": "crow",
+   "pivot": [
+    -16,
+    78.5,
+    -2.5
+   ],
+   "rot": null,
+   "cubes": 1
+  },
+  {
+   "name": "crowWingL",
+   "parent": "crow",
+   "pivot": [
+    -23,
+    78.5,
+    -2.5
+   ],
+   "rot": null,
+   "cubes": 1
+  },
+  {
+   "name": "crowTail",
+   "parent": "crow",
+   "pivot": [
+    -19.5,
+    75.5,
+    6
+   ],
+   "rot": [
+    10,
+    0,
+    0
+   ],
+   "cubes": 2
+  },
+  {
+   "name": "rightLeg",
+   "parent": "body",
+   "pivot": [
+    5.5,
+    42,
+    0
+   ],
+   "rot": null,
+   "cubes": 5
+  },
+  {
+   "name": "leftLeg",
+   "parent": "body",
+   "pivot": [
+    -5.5,
+    42,
+    0
+   ],
+   "rot": null,
+   "cubes": 5
+  },
+  {
+   "name": "rightShin",
+   "parent": "rightLeg",
+   "pivot": [
+    5.5,
+    25,
+    0
+   ],
+   "rot": null,
+   "cubes": 11
+  },
+  {
+   "name": "leftShin",
+   "parent": "leftLeg",
+   "pivot": [
+    -5.5,
+    25,
+    0
+   ],
+   "rot": null,
+   "cubes": 11
+  },
+  {
+   "name": "rightFoot",
+   "parent": "rightShin",
+   "pivot": [
+    5.5,
+    7.5,
+    -1
+   ],
+   "rot": null,
+   "cubes": 6
+  },
+  {
+   "name": "leftFoot",
+   "parent": "leftShin",
+   "pivot": [
+    -5.5,
+    7.5,
+    -1
+   ],
+   "rot": null,
+   "cubes": 6
+  }
+ ],
+ "anims": {
+  "idle": {
+   "length": null,
+   "loop": true,
+   "from": "canvas"
+  },
+  "walk": {
+   "length": null,
+   "loop": true,
+   "from": "canvas"
+  },
+  "attack": {
+   "length": 1.8,
+   "loop": null,
+   "from": "canvas"
+  },
+  "harvest": {
+   "length": 6,
+   "loop": null,
+   "from": "canvas"
+  },
+  "cast": {
+   "length": 2,
+   "loop": null,
+   "from": "canvas"
+  },
+  "roar": {
+   "length": 2.6,
+   "loop": null,
+   "from": "canvas"
+  },
+  "stagger": {
+   "length": 5,
+   "loop": null,
+   "from": "replaced"
+  },
+  "point": {
+   "length": 1,
+   "loop": null,
+   "from": "new"
+  },
+  "vanish": {
+   "length": 0.6,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "appear": {
+   "length": 0.5,
+   "loop": null,
+   "from": "new"
+  },
+  "tell": {
+   "length": 0.8,
+   "loop": null,
+   "from": "new"
+  },
+  "smite": {
+   "length": 1.6,
+   "loop": null,
+   "from": "new"
+  },
+  "kick": {
+   "length": 1.2,
+   "loop": null,
+   "from": "new"
+  },
+  "no_crow": {
+   "length": null,
+   "loop": true,
+   "from": "new"
+  },
+  "hurt": {
+   "length": null,
+   "loop": true,
+   "from": "new"
+  },
+  "slash": {
+   "length": 1.8,
+   "loop": null,
+   "from": "alias:attack"
+  },
+  "raise": {
+   "length": 6,
+   "loop": null,
+   "from": "alias:harvest"
+  }
+ }
+}

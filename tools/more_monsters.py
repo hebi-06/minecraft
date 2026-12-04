@@ -252,6 +252,11 @@ def main():
     import hel  # noqa: E402
 
     hel.main()
+    # 2026-12-04 일반 보스 PC 모델 (디자인 캔버스 — tools/boss_art · tools/pc_anims)
+    import pc_bosses  # noqa: E402
+
+    sys.argv = sys.argv[:1]
+    pc_bosses.main()
 
 
 if __name__ == "__main__":

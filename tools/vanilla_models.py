@@ -71,14 +71,33 @@ def to3(v):
     return np.array([-float(v[0]), float(v[1]), float(v[2])])
 
 
+def cube_rot(geo, b, ci, c, P):
+    """상자 회전 (2026-12-04 PC 보스) → (축, 자바 각, j 공간 회전 중심 — 뼈 가운데에서) · 한 축 · 22.5° 단위 · ±45° 로 맞춤 (어긋남이 큰 것은
+    tools/pc_bosses.py 가 미리 자식 뼈로 옮김). 자바 각 = 베드락 x · y 는 반대, z 는 그대로 (VanillaModels 뼈 회전 Rz(z) · Ry(-y) · Rx(-x) 와 같은 규칙)"""
+    rot = c.get("rotation")
+    if not rot or all(abs(float(x)) < 1e-9 for x in rot):
+        return None
+    nz = [(i, float(a)) for i, a in enumerate(rot) if abs(float(a)) > 1e-9]
+    where = f"{geo['description']['identifier']} 뼈 {b['name']} 상자 {ci}"
+    if len(nz) != 1:
+        raise SystemExit(f"{where}: 두 축 회전 {rot} — 자식 뼈로 옮겨야 함")
+    i, a = nz[0]
+    axis = "xyz"[i]
+    ja = {"x": -a, "y": -a, "z": a}[axis]
+    sn = min(geo_tex.ALLOWED_ANGLES, key=lambda x: abs(x - ja))
+    if abs(sn - ja) > 11.25 + 1e-6:
+        raise SystemExit(f"{where}: 회전 {a}° 는 ±45° 밖 — 자식 뼈로 옮겨야 함")
+    if sn == 0:
+        return None
+    return axis, sn, to3(c.get("pivot") or [0, 0, 0]) - P
+
+
 def bone_cubes(geo, b):
-    """뼈의 상자 → [(f, t, faces)] j 공간 · 뼈 가운데에서 (픽셀). 상자 회전은 없음 (모든 모델 — 있으면 멈춤)"""
+    """뼈의 상자 → [(f, t, faces, rot)] j 공간 · 뼈 가운데에서 (픽셀). rot = 상자 회전 (cube_rot) 또는 None"""
     P = to3(b.get("pivot") or [0, 0, 0])
     out = []
     for ci, c in enumerate(b.get("cubes") or []):
-        rot = c.get("rotation")
-        if rot and any(abs(float(x)) > 1e-9 for x in rot):
-            raise SystemExit(f"{geo['description']['identifier']} 뼈 {b['name']} 상자 {ci}: 상자 회전은 아직 받지 않음")
+        rot = cube_rot(geo, b, ci, c, P)
         o = [float(x) for x in c["origin"]]
         s = [float(x) for x in c["size"]]
         g = float(c.get("inflate", 0) or 0)
@@ -99,14 +118,14 @@ def bone_cubes(geo, b):
             faces = geo_tex.box_faces(u, v, s, bool(c.get("mirror", b.get("mirror", False))))
         a = to3(lo) - P
         z = to3(hi) - P
-        out.append((np.minimum(a, z), np.maximum(a, z), faces))
+        out.append((np.minimum(a, z), np.maximum(a, z), faces, rot))
     return out
 
 
 def fit(cubes):
     lo = np.full(3, 1e9)
     hi = np.full(3, -1e9)
-    for f, t, _ in cubes:
+    for f, t, _, _ in cubes:
         lo, hi = np.minimum(lo, f), np.maximum(hi, t)
     extent = float(np.max(hi - lo))
     room = EXTENT_MAX - EXTENT_MIN - 1.0
@@ -118,7 +137,7 @@ def fit(cubes):
 def elements(cubes, k, c0, tw, th, glow_mask=None, inflate=0.0, light=0):
     su, sv = 16.0 / tw, 16.0 / th
     els = []
-    for f, t, faces in cubes:
+    for f, t, faces, rot in cubes:
         mf = k * (f - inflate) + c0
         mt = k * (t + inflate) + c0
         assert np.all(mf >= EXTENT_MIN - 1e-6) and np.all(mt <= EXTENT_MAX + 1e-6), (mf, mt)
@@ -130,6 +149,9 @@ def elements(cubes, k, c0, tw, th, glow_mask=None, inflate=0.0, light=0):
         if not fs:
             continue
         el = {"from": [round(float(x), 4) for x in mf], "to": [round(float(x), 4) for x in mt], "faces": fs}
+        if rot is not None:
+            axis, ang, piv = rot
+            el["rotation"] = {"origin": [round(float(x), 4) for x in k * piv + c0], "axis": axis, "angle": ang, "rescale": False}
         if light:
             el["light_emission"] = light
         els.append(el)

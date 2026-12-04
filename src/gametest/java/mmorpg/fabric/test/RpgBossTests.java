@@ -229,9 +229,11 @@ public final class RpgBossTests {
             // 피해 숫자 자리: 가슴 높이, 몸 (반폭 1.3칸) 안이 아니라 때린 사람 쪽 겉면 (자바 글자 엔티티는 몸에 가려짐) — p3 (동쪽 2.4칸) 쪽 1.6칸
             Vec3 anchor = Bosses.textAnchor(b, p3);
             h.assertTrue(anchor != null && Math.abs(anchor.x - b.getX() - 1.6) < 1e-6 && Math.abs(anchor.z - b.getZ()) < 1e-6, "number anchor toward p3 " + anchor);
-            h.assertTrue(Math.abs(anchor.y - b.getY() - Math.min(2.6 * 2.6 * 0.45, 3.2)) < 1e-6, "number anchor at chest height " + (anchor.y - b.getY()));
+            // 2026-12-04 PC 모델 (크기 1.4 · 몸 상자 1.85 × 5.4): 높이 · 반폭은 설정에서
+            BossKit.Size bs = BossKit.bossSize(enc.def);
+            h.assertTrue(Math.abs(anchor.y - b.getY() - Math.min(bs.height() * 0.45, 3.2)) < 1e-6, "number anchor at chest height " + (anchor.y - b.getY()));
             Vec3 far1 = Bosses.textAnchor(b, p1);
-            h.assertTrue(far1 != null && Math.abs(far1.z - b.getZ() - 1.8) < 1e-6, "number anchor toward p1 (body + 0.5) " + far1);
+            h.assertTrue(far1 != null && Math.abs(far1.z - b.getZ() - (bs.half() + 0.5)) < 1e-6, "number anchor toward p1 (body + 0.5) " + far1);
             // 떠 있는 숫자 (다른 시험이 숫자 상한을 채웠으면 없을 수 있음) 는 모두 몸 밖
             for (Display.TextDisplay num : level.getEntitiesOfClass(Display.TextDisplay.class, b.getBoundingBox().inflate(4), d -> d.entityTags().contains(DamageNumbers.TAG))) {
                 h.assertTrue(BossKit.hdist(num.position(), b.position()) >= 1.0, "number outside the body " + BossKit.hdist(num.position(), b.position()));

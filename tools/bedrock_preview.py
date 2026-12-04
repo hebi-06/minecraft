@@ -93,6 +93,21 @@ def rot_zyx(x, y, z):
 
 
 def face_rects(uv, size):
+    if isinstance(uv, dict):  # 면 UV (2026-12-04 PC 보스 — 크기 음수는 뒤집힘: 미리보기는 자리만)
+        out = {}
+        for f in FACES:
+            fd = uv.get(f)
+            if not fd:
+                out[f] = (0, 0, 0, 0)
+                continue
+            a, b = fd["uv"]
+            w, h = fd.get("uv_size", [1, 1])
+            if w < 0:
+                a, w = a + w, -w
+            if h < 0:
+                b, h = b + h, -h
+            out[f] = (a, b, int(round(w)), int(round(h)))
+        return out
     u, v = uv
     w, h, d = size
     w, h, d = math.floor(w), math.floor(h), math.floor(d)
@@ -147,9 +162,19 @@ def quads(geo, tex, rot, pos, scl, scale=1.0):
             y0, y1 = piv[1] - o[1] - s[1] - inf, piv[1] - o[1] + inf  # y0 = 위 (자바 y 작을수록 위)
             z0, z1 = o[2] - piv[2] - inf, o[2] + s[2] - piv[2] + inf
             rects = face_rects(c["uv"], s)
+            cr = c.get("rotation")
+            if cr and any(abs(float(q)) > 1e-9 for q in cr):
+                cp = c.get("pivot", piv)
+                cpj = np.array([cp[0] - piv[0], piv[1] - cp[1], cp[2] - piv[2]], float)
+                Rc = rot_zyx(*cr)
+            else:
+                cpj, Rc = None, None
 
             def P(x, y, z):
-                v = M @ np.array([x, y, z, 1.0])
+                q = np.array([x, y, z], float)
+                if Rc is not None:
+                    q = Rc @ (q - cpj) + cpj
+                v = M @ np.array([q[0], q[1], q[2], 1.0])
                 # 자바 모델 (y 아래 · 16 단위) → 세상 (몸이 +Z 를 봄): X = x/16 · Y = 1.501 − y/16 · Z = −z/16
                 return np.array([v[0] / 16 * scale, (1.501 - v[1] / 16) * scale, -v[2] / 16 * scale])
 
