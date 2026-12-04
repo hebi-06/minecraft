@@ -5404,10 +5404,10 @@
       "title": "해와 달을 쫓는 늑대",
       "level": 38,
       "hp": 27000,
-      "scale": 2.6,
+      "scale": 0.9,
       "box": [
-        1.4,
-        1.5
+        4.2,
+        4.6
       ],
       "speed": 0,
       "color": [
@@ -5415,7 +5415,7 @@
         0.72,
         0.3
       ],
-      "textHeight": 5.4,
+      "textHeight": 6.6,
       "arena": {
         "theme": "stones",
         "radius": 22,
@@ -5430,12 +5430,13 @@
       "drive": {
         "walk": 0.2,
         "turn": 6,
-        "near": 5,
+        "near": 5.5,
         "keep": 12.5,
         "leap": 17,
-        "head": 4.6,
-        "side": 1.4,
-        "paw": 2
+        "head": 4.7,
+        "side": 1.5,
+        "headY": 4.2,
+        "paw": 2.4
       },
       "melee": {
         "reach": 4.6,
@@ -5534,6 +5535,64 @@
         "cd": 40,
         "damage": 70,
         "grace": 30
+      },
+      "dash": {
+        "every": [
+          480,
+          540
+        ],
+        "first": 300,
+        "legs": 3,
+        "aim": 20,
+        "run": 14,
+        "kick": 8,
+        "rest": 30,
+        "min": 14,
+        "stop": 2.8,
+        "width": 2.2,
+        "damage": 80,
+        "lift": 0.5,
+        "burn": 2,
+        "slow": 40,
+        "trail": {
+          "life": 120,
+          "tick": 20,
+          "width": 1.3,
+          "damage": 20,
+          "burn": 2,
+          "slow": 30
+        }
+      },
+      "chains": {
+        "from": 0.6,
+        "every": [
+          680,
+          740
+        ],
+        "first": 0,
+        "windup": 30,
+        "last": 120,
+        "width": 1,
+        "tick": 10,
+        "damage": 50,
+        "burn": 3,
+        "slow": 40,
+        "hp": 160,
+        "dark": 600
+      },
+      "eclipse": {
+        "every": [
+          1200,
+          1200
+        ],
+        "first": 200,
+        "time": 200,
+        "stop": 0.04,
+        "damage": 225,
+        "shade": 0.5,
+        "shadeWidth": 1.3,
+        "tired": 100,
+        "bonus": 0.3
       },
       "far": {
         "name": "태양 불씨",

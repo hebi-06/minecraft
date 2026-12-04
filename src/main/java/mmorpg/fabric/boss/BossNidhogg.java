@@ -1539,7 +1539,7 @@ public final class BossNidhogg implements BossModule {
             G.stage = "fall";
             G.fallAt = now + (long) d.num("warn");
             u.api.anim(u, "roar_short");
-            play(u.dim, "random.break", G.base, 0.6, 1);
+            play(u.dim, "block.roots.break", G.base, 0.6, 1);
             play(u.dim, "dig.wood", G.base, 0.5, 1);
             for (int[] col : footprint(u, G.root)) {
                 SkillFx.fx(u.dim, "rpg:tele_square", new Vec3(col[0] + 0.5, u.center.y + 0.06, col[1] + 0.5), Opt.of("dir", Vec3.ZERO, "size", 0.55, "life", d.num("warn") / 20.0,
@@ -1794,6 +1794,11 @@ public final class BossNidhogg implements BossModule {
         long now = Tasks.now();
         Obj d = enc.def;
         Vec3 c = enc.center;
+        // 2026-12-04 지난 싸움이 서버가 꺼질 때 남긴 것 (물든 수액 줄기 · 무너진 뿌리) 을 설계대로
+        if (enc.feat != null) {
+            for (Arena.Group g : enc.feat.groups("sap")) ArenaEdits.placePlan(enc.dim, g);
+            for (Arena.Group g : enc.feat.groups("root")) ArenaEdits.placePlan(enc.dim, g);
+        }
         // 하늘에서 내려앉으며 등장: 깨운 사람 쪽을 봄 (없으면 남쪽)
         Vec3 p = enc.starter != null && !enc.starter.isRemoved() ? enc.starter.position() : new Vec3(c.x, c.y, c.z + 8);
         double yaw = Math.atan2(p.z - c.z, p.x - c.x);

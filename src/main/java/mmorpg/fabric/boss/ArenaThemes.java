@@ -1667,6 +1667,12 @@ public final class ArenaThemes {
             if (r <= DISC) return discBlock.paint(dx, dz, r, deg);
             if (r <= DISC + 1) return p("minecraft:polished_tuff"); // 원판 테두리
             if (onGate.test(dx, dz)) return p(hash(a, dx, dz, 2) < 0.35 ? "minecraft:polished_tuff" : "minecraft:tuff"); // 성문 길
+            // 2026-12-04 선돌 사이 해 · 달 룬 판 (3×3, 동쪽 = 해 · 서쪽 = 달)
+            Paint rune = runePlate(dx, dz, R);
+            if (rune != null) return rune;
+            // 2026-12-04 담장 둘레 늑대 발자국 (한 바퀴 — 왼발 · 오른발이 번갈아)
+            Paint paw = pawPrint(dx, dz, R);
+            if (paw != null) return paw;
             double h = hash(a, dx, dz);
             double pa = snowPatch(dx, dz, 1.7);
             double pb = snowPatch(dx, dz, 5.3);
@@ -1674,15 +1680,130 @@ public final class ArenaThemes {
             if (pb > 1.7) return p(h < 0.5 ? "minecraft:andesite" : "minecraft:stone");
             return p(h < 0.05 ? "minecraft:tuff" : "minecraft:snow");
         };
+        // 2026-12-04 새 패턴의 지형 묶음: 선돌의 눈 (해와 달의 사슬 — 깬 선돌은 눈빛이 꺼짐, 선돌 순서) · 원판 (일식 — 가장자리부터 검게 먹힘) ·
+        // 하늘의 해 (동쪽 성문 위) · 은빛 초승달 (서쪽 성문 위) 의 빛나는 칸 (낮 · 밤에 따라 하나가 밝음)
+        List<GroupAt> groups = new ArrayList<>();
+        for (StoneAt s0 : stoneList) {
+            groups.add(new GroupAt("eye", s0.dx, s0.dz, List.of(put(s0.dx, 2, s0.dz, s0.sun ? "minecraft:shroomlight" : "minecraft:pearlescent_froglight"))));
+        }
+        List<Put> disc = new ArrayList<>();
+        for (int dx = -(int) DISC; dx <= DISC; dx++) {
+            for (int dz = -(int) DISC; dz <= DISC; dz++) {
+                double r = hypot(dx, dz);
+                if (r > DISC) continue;
+                Paint pp = discBlock.paint(dx, dz, r, 0);
+                disc.add(put(dx, -1, dz, pp.block(), pp.states()));
+            }
+        }
+        groups.add(new GroupAt("disc", 0, 0, disc));
+        List<Put> sky = new ArrayList<>();
+        List<Put> sunCore = new ArrayList<>();
+        List<Put> moonGlow = new ArrayList<>();
+        skyBodies(R, sky, sunCore, moonGlow);
+        groups.add(new GroupAt("sky_sun", R + 1, 0, sunCore));
+        groups.add(new GroupAt("sky_moon", -(R + 1), 0, moonGlow));
+        List<Put> decoAll = new ArrayList<>(deco);
+        decoAll.addAll(sky);
         Paint wall = p("minecraft:tuff_brick_wall");
         List<Stage> stages = List.of(
                 new Stage("땅 고르기", clearLayers(H, EDGE), List.of(), "dig.grass"),
                 new Stage("기초", List.of(fillLayer(-3, EDGE, p("minecraft:stone")), fillLayer(-2, EDGE, p("minecraft:dirt"))), List.of(), "dig.gravel"),
                 new Stage("바닥", List.of(new Layer(-1, floor)), List.of(), "dig.snow"),
                 new Stage("담장·선돌", List.of(new Layer(0, (dx, dz, r, deg) -> ring.cell.test(dx, dz) ? wall : null)), struct, "dig.stone"),
-                new Stage("장식", List.of(), deco, "block.lantern.place"));
-        Feat f = new Feat(List.of(), List.of(), gates, posts, List.of(), List.of(), null, stoneList, List.of(), List.of(), List.of(), List.of(), List.of());
+                new Stage("장식", List.of(), decoAll, "block.lantern.place"));
+        Feat f = new Feat(List.of(), List.of(), gates, posts, List.of(), List.of(), null, stoneList, List.of(), List.of(), List.of(), List.of(), List.of(), groups);
         return new Plan(stages, f);
+    }
+
+    /** 선돌 사이 (45° · 135° · 225° · 315°, 가운데에서 R × 0.7) 의 3×3 룬 판: 동쪽 = 해 (송진 벽돌 · 가운데 깎은 송진 · 금 모서리), 서쪽 = 달 (청금석 · 깎은 석영) */
+    private static Paint runePlate(int dx, int dz, int R) {
+        double rr = R * 0.7;
+        for (double deg : new double[] {45, 135, 225, 315}) {
+            int cx = (int) Math.round(rr * StrictMath.cos(Math.toRadians(deg)));
+            int cz = (int) Math.round(rr * StrictMath.sin(Math.toRadians(deg)));
+            int ox = dx - cx;
+            int oz = dz - cz;
+            if (Math.abs(ox) > 1 || Math.abs(oz) > 1) continue;
+            boolean sun = cx > 0;
+            boolean mid = ox == 0 && oz == 0;
+            boolean corner = Math.abs(ox) == 1 && Math.abs(oz) == 1;
+            if (sun) return p(mid ? "minecraft:chiseled_resin_bricks" : corner ? "minecraft:raw_gold_block" : "minecraft:resin_bricks");
+            return p(mid ? "minecraft:chiseled_quartz_block" : corner ? "minecraft:smooth_quartz" : "minecraft:lapis_block");
+        }
+        return null;
+    }
+
+    /** 담장 둘레 (가운데에서 R - 2.6) 늑대 발자국: 9° 마다 한 발 (왼 · 오른발이 안팎으로 번갈아) — 발바닥 2칸 (밝은 회색) + 발가락 2칸 (회색), 성문 길 · 선돌 곁은 빼고 */
+    private static Paint pawPrint(int dx, int dz, int R) {
+        double r = hypot(dx, dz);
+        if (r < R - 4.2 || r > R - 1.0) return null;
+        double deg = (Math.toDegrees(StrictMath.atan2(dz, dx)) + 360) % 360;
+        int k = (int) Math.round(deg / 9.0);
+        double pd = k * 9.0;
+        // 선돌 (22.5 + 45n) · 성문 (90n) 곁은 비움
+        double toStone = Math.abs(((pd - 22.5) % 45 + 45) % 45);
+        toStone = Math.min(toStone, 45 - toStone);
+        double toGate = Math.abs(((pd % 90) + 90) % 90);
+        toGate = Math.min(toGate, 90 - toGate);
+        if (toStone < 6 || toGate < 7) return null;
+        double pr = R - 2.6 + (k % 2 == 0 ? -0.9 : 0.9);
+        double a = Math.toRadians(pd);
+        // 발 좌표: 앞 (도는 쪽 = 반시계) t · 바깥 n
+        double px = pr * StrictMath.cos(a);
+        double pz = pr * StrictMath.sin(a);
+        double tx = -StrictMath.sin(a);
+        double tz = StrictMath.cos(a);
+        double ux = dx - px;
+        double uz = dz - pz;
+        double t = ux * tx + uz * tz;
+        double n = ux * StrictMath.cos(a) + uz * StrictMath.sin(a);
+        if (Math.abs(n) <= 0.55 && t >= -0.95 && t <= 0.55) return p("minecraft:light_gray_concrete_powder"); // 발바닥
+        if (t > 0.55 && t <= 1.6 && Math.abs(n) >= 0.25 && Math.abs(n) <= 1.15) return p("minecraft:gray_concrete_powder"); // 발가락
+        return null;
+    }
+
+    /**
+     * 하늘의 해 · 달 (2026-12-04): 동쪽 성문 위 (dx = R + 1, 높이 10 가운데) 에 가운데를 보는 큰 해 (버섯불 속 · 금 블록 · 날 금 테두리 + 햇살 여덟 — 아래쪽은 성문 들보라 뺌),
+     * 서쪽 성문 위 (dx = -(R + 1)) 에 은빛 초승달 (석영 · 안쪽 가장자리 바다 랜턴) 과 별 (막대기). sunCore · moonGlow = 낮밤에 따라 꺼지는 빛나는 칸
+     */
+    private static void skyBodies(int R, List<Put> out, List<Put> sunCore, List<Put> moonGlow) {
+        int sx = R + 1;
+        int cy = 10;
+        for (int dy = -6; dy <= 6; dy++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                double r = hypot(dy, dz);
+                Put q = null;
+                if (r <= 1.6) {
+                    q = put(sx, cy + dy, dz, "minecraft:shroomlight");
+                    sunCore.add(q);
+                } else if (r <= 2.7) q = put(sx, cy + dy, dz, "minecraft:gold_block");
+                else if (r <= 3.6) q = put(sx, cy + dy, dz, "minecraft:raw_gold_block");
+                if (q != null) out.add(q);
+            }
+        }
+        for (int k = 0; k < 8; k++) {
+            if (k == 6) continue; // 아래 (성문 들보)
+            double a = Math.toRadians(k * 45);
+            for (double rr : new double[] {4.4, 5.3}) {
+                int dz = (int) Math.round(rr * StrictMath.cos(a));
+                int dy = (int) Math.round(rr * StrictMath.sin(a));
+                out.add(put(sx, cy + dy, dz, rr < 5 ? "minecraft:gold_block" : "minecraft:raw_gold_block"));
+            }
+        }
+        int mx = -(R + 1);
+        for (int dy = -6; dy <= 6; dy++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                boolean inA = hypot(dy, dz) <= 3.7;
+                boolean inB = hypot(dy - 1.0, dz + 1.7) <= 3.1;
+                if (!inA || inB) continue;
+                boolean edge = hypot(dy - 1.0, dz + 1.7) <= 4.0;
+                Put q = put(mx, cy + dy, dz, edge ? "minecraft:sea_lantern" : "minecraft:quartz_block");
+                if (edge) moonGlow.add(q);
+                out.add(q);
+            }
+        }
+        int[][] stars = {{4, -5}, {-2, -6}, {5, 3}, {-5, 4}, {2, 6}, {-6, -2}};
+        for (int[] st0 : stars) out.add(put(mx, cy + st0[0], st0[1], "minecraft:end_rod", st("facing_direction", 1)));
     }
 
     /** 눈밭 무늬 (스콜과 하티 · 이미르 같은 식) */

@@ -409,7 +409,7 @@ public final class RpgNidhoggTests {
                     Arena.Cell near = R.order.get(0);
                     BlockPos np = new BlockPos(near.x(), near.y(), near.z());
                     Bosses.endEncounter(enc, "manual");
-                    h.assertTrue(level.getBlockState(np).is(Blocks.STONE), "restored at the end " + level.getBlockState(np));
+                    h.assertTrue(level.getBlockState(np).is(Blocks.SHROOMLIGHT), "restored at the end " + level.getBlockState(np));
                     LOG.info("[nidhogg-test] OK rot: spring cures · stems dye from the center · stem + spring poisoned · off safe · restored");
                     finish(h, level, a, hold, stem, off, spring);
                 });
@@ -448,6 +448,11 @@ public final class RpgNidhoggTests {
                     h.assertTrue(hit(p1, enc.boss, max * 0.035F), "big hit");
                     h.runAfterDelay(2, () -> {
                         h.assertTrue(m.gnaw == null && m.staggerUntil > Tasks.now() && enc.staggerUntil > Tasks.now(), "stopped → stagger");
+                        // 근접 보너스 (몸 곁에서 때림 ×1.1) 를 빼려고 몸에서 먼 쪽 (가운데 너머) 에서 때림
+                        Vec3 bb = BossNidhogg.bodyOf(enc);
+                        Vec3 cc = Arena.arenaCenter(a);
+                        Vec3 away = new Vec3(cc.x - bb.x, 0, cc.z - bb.z).normalize();
+                        p2.snapTo(cc.x + away.x * 10, a.y, cc.z + away.z * 10, 0F, 0F);
                         float h0 = enc.boss.getHealth();
                         h.assertTrue(hit(p2, enc.boss, 100F), "hit while staggered");
                         float got = h0 - enc.boss.getHealth();

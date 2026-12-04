@@ -1551,15 +1551,16 @@ export const BOSSES = {
   // - 황혼 (체력 45% 아래): 두 머리가 모두 깨어남 — 약점이 사라지고 낮·밤 패턴이 모두 나옴, 재사용 대기 ×dusk.cd
   // - 높은 곳: 뛰어올라 끌어내림. 보스 재료: 스콜의 불꽃 송곳니(클라우 솔라스) · 하티의 달빛 갈기(아르테미스의 은활)
   skoll_hati: {
-    name: "스콜과 하티", title: "해와 달을 쫓는 늑대", level: 38, hp: 27000, scale: 2.6, box: [1.4, 1.5], speed: 0, color: [1.0, 0.72, 0.3], textHeight: 5.4,
+    // 2026-12-04 PC 모델 (머리 둘 거대 늑대 — 길이 약 11칸 · 키 약 6칸) — 크기 0.9
+    name: "스콜과 하티", title: "해와 달을 쫓는 늑대", level: 38, hp: 27000, scale: 0.9, box: [4.2, 4.6], speed: 0, color: [1.0, 0.72, 0.3], textHeight: 6.6,
     // 필드: 해와 달의 돌 고리 (눈 덮인 들판, 가운데 해·달 원판 반지름 disc, 선돌 8개가 가운데에서 stones 칸)
     arena: { theme: "stones", radius: 22, height: 16, disc: 7, stones: 19.5 },
     cooldown: 900,
     // 움직이지 않는 보스 (중력·충돌 없음): 모듈이 걷게 하고 뛰어오르게 함
     stationary: { y: 0 },
     // 걸음: 한 틱에 walk 칸, 몸 돌리기 한 틱에 turn 도 (느리게: 옆구리로 돌아 들어갈 수 있게), near 칸 안이면 멈춤, 몸은 가운데에서 keep 칸 안 (뛰어들 때는 leap 칸 안).
-    //   머리 = 몸 앞 head 칸 (옆으로 side 칸씩), 앞발 = 몸 앞 paw 칸 (뛰어들면 앞발이 대상 발밑에 닿음)
-    drive: { walk: 0.2, turn: 6, near: 5, keep: 12.5, leap: 17, head: 4.6, side: 1.4, paw: 2 },
+    //   머리 = 몸 앞 head 칸 (옆으로 side 칸씩, 바닥에서 headY 칸), 앞발 = 몸 앞 paw 칸 (뛰어들면 앞발이 대상 발밑에 닿음) — 2026-12-04 PC 모델 (크기 0.9) 의 머리 · 앞발 자리
+    drive: { walk: 0.2, turn: 6, near: 5.5, keep: 12.5, leap: 17, head: 4.7, side: 1.5, headY: 4.2, paw: 2.4 },
     // 평타: 물어뜯기 (몸 앞 cone°, 몸 가운데에서 반폭 + reach 칸). 낮(스콜) = 불 burn 초, 밤(하티) = 느림 slow 틱.
     //   동작은 무는 머리대로 bite_sun (스콜)·bite_moon (하티) — anim 은 엔진 평타의 기본 동작 (이 보스는 모듈이 물어뜯음)
     melee: { reach: 4.6, cone: 80, windup: 14, every: 44, damage: 75, burn: 2, slow: 40, anim: "bite_sun" },
@@ -1583,6 +1584,20 @@ export const BOSSES = {
     dusk: { from: 0.45, howl: 40, cd: 0.85 },
     // 높은 곳 (선돌·성문·담장 위 등 바닥보다 above 칸 넘게, 그 위에서 뛰는 중이어도): grace 틱 넘게 머물면 뛰어올라 끌어내림 (피해 damage + 가운데 쪽으로, 사람마다 cd 틱에 한 번)
     high: { above: 2.5, cd: 40, damage: 70, grace: 30 },
+    // 2026-12-04 선돌 튕기기 질주 (처음부터, 큰 패턴 아님): 몸을 낮추고 선돌 하나를 노려봄 → 몸에서 그 선돌 앞 (가운데 쪽 stop 칸) 까지 빛 줄 aim 틱 (낮 금빛 · 밤 푸른빛)
+    //   → run 틱 동안 질주 (줄 위 반폭 width 칸: 피해 damage (도약과 같음) + 옆으로 넘어짐 lift) → 선돌을 차고 (kick 틱) 다음 선돌로, 모두 legs 번
+    //   (다음 줄은 이번 질주가 시작될 때 먼저 보임, 줄 길이 min 칸 넘게 — 사람이 많이 걸친 줄 먼저) → 마지막 차기 뒤 rest 틱 숨을 고름 (약점 옆구리를 칠 틈)
+    //   지나간 줄: trail.life 틱 동안 불 (낮) · 서리 (밤) 자국 (황혼 = 번갈아) — 반폭 trail.width 칸 안이면 trail.tick 틱마다 피해 + 불 burn 초 / 느림 slow 틱
+    dash: { every: [480, 540], first: 300, legs: 3, aim: 20, run: 14, kick: 8, rest: 30, min: 14, stop: 2.8, width: 2.2, damage: 80, lift: 0.5, burn: 2, slow: 40,
+      trail: { life: 120, tick: 20, width: 1.3, damage: 20, burn: 2, slow: 30 } },
+    // 2026-12-04 해와 달의 사슬 (체력 from 아래, 약 35초마다): 울부짖으면 깨어난 머리 쪽 선돌 넷 (낮 = 동쪽 해 · 밤 = 서쪽 달, 황혼 = 여덟) 의 눈에서 원판 가운데로
+    //   빛 줄 windup 틱 → last 틱 동안 빛 벽 (반폭 width 칸, 닿으면 tick 틱마다 피해 damage (태양 바퀴와 같음) + 해 = 불 burn 초 / 달 = 느림 slow 틱) — 그동안 물어뜯기 · 도약을 이어 씀.
+    //   예고 동안 선돌 (맞는 소품, 체력 hp) 을 깨면 그 줄은 나오지 않고 그 선돌은 dark 틱 동안 눈빛이 꺼짐 (그동안 사슬에 안 씀)
+    chains: { from: 0.6, every: [680, 740], first: 0, windup: 30, last: 120, width: 1.0, tick: 10, damage: 50, burn: 3, slow: 40, hp: 160, dark: 600 },
+    // 2026-12-04 일식 (황혼부터 · 2페이즈, every 틱마다, 황혼 first 틱 뒤 처음): 두 머리가 하늘로 울부짖음 → 하늘이 어두워지고 원판의 해 · 달 그림이 가장자리부터
+    //   검게 먹혀 들어감 (time 틱) → 다 먹히면 원판에서 일식 폭발 (필드 전체 — 피해 damage = 물어뜯기의 3배, 즉사 아님).
+    //   time 틱 안에 최대 체력 stop 만큼 깎으면 멈추고 tired 틱 동안 지침 (받는 피해 +bonus). 선돌 뒤 (원판 반대쪽 — 선돌 가운데 줄에서 shadeWidth 칸) 는 피해 × shade
+    eclipse: { every: [1200, 1200], first: 200, time: 200, stop: 0.04, damage: 225, shade: 0.5, shadeWidth: 1.3, tired: 100, bonus: 0.3 },
     // 원거리 견제 (v2.3.0): 낮 = 태양 불씨 (불), 밤 = 달 서리 (느림 II). 황혼에는 번갈아
     far: { name: "태양 불씨", look: "fire", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 60, burn: 2, night: { name: "달 서리", look: "frost", effect: { id: "slowness", ticks: 40, amp: 1 } } },
     loot: {

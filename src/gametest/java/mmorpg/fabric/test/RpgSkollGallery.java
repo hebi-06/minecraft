@@ -68,12 +68,16 @@ public final class RpgSkollGallery extends RpgDriveGallery {
         pounce(ctx, server);
         wheel(ctx, server);
         far(ctx, server, "day");
+        fieldNew(ctx, server);
+        dashScene(ctx, server);
+        chainsScene(ctx, server);
         night(ctx, server);
         biteMoon(ctx, server);
         hunt(ctx, server);
         far(ctx, server, "night");
         judge(ctx, server);
         dusk(ctx, server);
+        eclipseScene(ctx, server);
         settle(server, cx, cz, SOUTH);
         kill(ctx, server, cx, cz + 4.2, cx, ALTAR_Y + 1.8, cz, 28);
     }
@@ -419,5 +423,153 @@ public final class RpgSkollGallery extends RpgDriveGallery {
         String l = lookOf(ctx, id);
         check(l.equals("day 0.00 dusk 1.00 phase 2"), "dusk look on the client (" + l + ")");
         shot(ctx, "dusk");
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 새 지형 · 새 패턴 (선돌 튕기기 질주 · 해와 달의 사슬 · 일식)
+
+    /** 위에서 내려다봄 (관전 — 1인칭) */
+    private static void top(ClientGameTestContext ctx, TestServerContext server, double px, double py, double pz, double tx, double ty, double tz) {
+        server.runCommand("gamemode spectator @a");
+        camera(ctx, CameraType.FIRST_PERSON);
+        look(ctx, server, px, py, pz, tx, ty, tz);
+    }
+
+    /** 땅으로 내려와 서바이벌 — 관전이 200틱을 넘으면 싸움이 풀리므로 짧게만 */
+    private static void ground(ClientGameTestContext ctx, TestServerContext server, double px, double pz) {
+        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f", px, ALTAR_Y, pz));
+        ctx.waitTicks(2);
+        server.runCommand("gamemode survival @a");
+        ctx.waitTicks(3);
+    }
+
+    /** 새 지형: 위에서 본 필드 · 동쪽 성문 위 하늘의 해 · 서쪽 성문 위 은빛 초승달 · 선돌 사이 룬 판 · 담장 둘레 늑대 발자국 */
+    private void fieldNew(ClientGameTestContext ctx, TestServerContext server) {
+        freeze(server);
+        settle(server, cx, cz - 6, SOUTH);
+        top(ctx, server, cx + 0.01, ALTAR_Y + 44, cz + 7, cx, ALTAR_Y, cz - 1);
+        ctx.waitTicks(8);
+        shot(ctx, "field_top");
+        top(ctx, server, cx - 6, ALTAR_Y + 3, cz + 2, cx + 23, ALTAR_Y + 10, cz);
+        ctx.waitTicks(6);
+        shot(ctx, "field_sun");
+        top(ctx, server, cx + 6, ALTAR_Y + 3, cz - 2, cx - 23, ALTAR_Y + 10, cz);
+        ctx.waitTicks(6);
+        shot(ctx, "field_moon");
+        top(ctx, server, cx + 6, ALTAR_Y + 5, cz + 15.5, cx + 13, ALTAR_Y, cz + 12);
+        ctx.waitTicks(6);
+        shot(ctx, "field_rune");
+        ground(ctx, server, cx + 3, cz + 6);
+        check(server.computeOnServer(s -> enc().feat.groups("eye").size() == 8 && enc().feat.groups("disc").size() == 1 && enc().feat.groups("sky_sun").size() == 1
+                && enc().feat.groups("sky_moon").size() == 1), "eight stone eyes · disc · sky sun · moon in the plan");
+    }
+
+    /** 선돌 튕기기 질주: 노려봄 (빛 줄) → 줄을 따라 달림 → 선돌을 차고 다음 선돌로 (다음 줄이 먼저 보임) → 지나간 줄의 불 자국 → 숨 고르기 */
+    private void dashScene(ClientGameTestContext ctx, TestServerContext server) {
+        freeze(server);
+        settle(server, cx, cz, SOUTH);
+        chase(ctx, server, cx + 3, cz + 10, cx, ALTAR_Y + 2, cz, 8);
+        long t0 = start(server, e -> BossSkoll.dash(e, Tasks.now(), BossKit.fighters(e)), "dash cast");
+        Obj d = DEF.obj("dash");
+        int aim = (int) d.num("aim");
+        int run = (int) d.num("run");
+        int kick = (int) d.num("kick");
+        waitUntil(ctx, server, t0 + aim - 6);
+        shot(ctx, "dash_aim");
+        waitUntil(ctx, server, t0 + aim + run / 2);
+        shot(ctx, "dash_run");
+        waitUntil(ctx, server, t0 + aim + run + 2);
+        shot(ctx, "dash_kick");
+        // 위에서 본 두 번째 질주 (첫 줄의 불 자국 + 세 번째 줄 예고)
+        top(ctx, server, cx + 0.01, ALTAR_Y + 34, cz + 9, cx, ALTAR_Y, cz + 0.5);
+        waitUntil(ctx, server, t0 + aim + run + kick + run / 2);
+        shot(ctx, "dash_top");
+        ground(ctx, server, cx + 3, cz + 10);
+        chase(ctx, server, cx + 3, cz + 10, cx, ALTAR_Y + 2, cz, 8);
+        waitUntil(ctx, server, t0 + aim + 3 * (run + kick) + 6);
+        shot(ctx, "dash_rest");
+        String r = server.computeOnServer(s -> BossSkoll.trailsOf(enc()).size() + " trails, stage " + (BossSkoll.dashOf(enc()) == null ? "-" : BossSkoll.dashOf(enc()).stage));
+        check(r.startsWith("3 trails, stage rest"), "three fire trails, resting (" + r + ")");
+        waitUntil(ctx, server, t0 + aim + 3 * (run + kick) + (int) d.num("rest") + 4);
+        server.runCommand("effect clear @a minecraft:slowness");
+        server.runCommand("extinguish @a");
+    }
+
+    /** 해와 달의 사슬 (낮 — 해 선돌 넷): 눈에서 가운데로 빛 줄 · 선돌 이름표 → 하나를 깸 (눈빛이 꺼짐) → 빛 벽 (불) — 깬 줄은 없음 */
+    private void chainsScene(ClientGameTestContext ctx, TestServerContext server) {
+        freeze(server);
+        settle(server, cx - 2, cz + 10, -Math.PI / 2);
+        chase(ctx, server, cx - 3, cz + 1.5, cx + 18, ALTAR_Y + 2, cz, 7);
+        long t0 = start(server, e -> BossSkoll.chains(e, Tasks.now()), "chains cast (sun stones)");
+        int windup = (int) DEF.obj("chains").num("windup");
+        waitUntil(ctx, server, t0 + 10);
+        shot(ctx, "chains_tele");
+        // 가장 가까운 해 선돌 (22.5°) 을 깸
+        String br = server.computeOnServer(s -> {
+            BossSkoll.Chains C = BossSkoll.chainsOf(enc());
+            if (C == null) return "no chains";
+            int i = C.stones.get(0);
+            net.minecraft.world.entity.Entity prop = C.props.get(i);
+            if (prop == null) return "no prop";
+            prop.hurtServer(level(s), player(s).damageSources().playerAttack(player(s)), (float) DEF.obj("chains").num("hp") + 50F);
+            return C.broken.contains(i) ? "ok" : "not broken";
+        });
+        check("ok".equals(br), "a stone broken during the warning (" + br + ")");
+        waitUntil(ctx, server, t0 + 16);
+        shot(ctx, "chains_break");
+        waitUntil(ctx, server, t0 + windup + 8);
+        shot(ctx, "chains_wall");
+        top(ctx, server, cx + 0.01, ALTAR_Y + 30, cz + 8, cx, ALTAR_Y, cz + 0.5);
+        ctx.waitTicks(6);
+        shot(ctx, "chains_top");
+        ground(ctx, server, cx - 3, cz + 1.5);
+        String r = server.computeOnServer(s -> {
+            BossSkoll.Chains C = BossSkoll.chainsOf(enc());
+            return C == null ? "none" : (C.stones.size() - C.broken.size()) + " walls";
+        });
+        check("3 walls".equals(r), "three walls stand (" + r + ")");
+        waitUntil(ctx, server, t0 + windup + (int) DEF.obj("chains").num("last") + 4);
+        server.runCommand("extinguish @a");
+    }
+
+    /** 일식 (황혼): 두 머리가 하늘로 울부짖음 → 하늘이 어두워지고 원판이 가장자리부터 먹힘 → 4% 를 깎아 멈춤 (지침) → 다시 → 선돌 뒤에서 폭발을 봄 */
+    private void eclipseScene(ClientGameTestContext ctx, TestServerContext server) {
+        freeze(server);
+        settle(server, cx, cz - 9, SOUTH);
+        chase(ctx, server, cx + 2, cz + 9, cx, ALTAR_Y + 3, cz - 4, 8);
+        long t0 = start(server, e -> BossSkoll.eclipse(e, Tasks.now()), "eclipse cast");
+        waitUntil(ctx, server, t0 + 24);
+        shot(ctx, "eclipse_howl");
+        top(ctx, server, cx + 0.01, ALTAR_Y + 18, cz + 6, cx, ALTAR_Y, cz);
+        waitUntil(ctx, server, t0 + 110);
+        shot(ctx, "eclipse_eat");
+        ground(ctx, server, cx + 2, cz + 9);
+        chase(ctx, server, cx + 2, cz + 9, cx, ALTAR_Y + 3, cz - 4, 8);
+        ctx.waitTicks(4);
+        shot(ctx, "eclipse_sky");
+        // 4% 를 깎음 → 멈춤
+        server.runOnServer(s -> enc().boss.hurtServer(level(s), player(s).damageSources().playerAttack(player(s)), enc().boss.getMaxHealth() * 0.045F));
+        ctx.waitTicks(4);
+        check(server.computeOnServer(s -> BossSkoll.eclipseOf(enc()) == null && BossSkoll.mem(enc()).tiredUntil > Tasks.now()), "4% stops the eclipse → tired");
+        ctx.waitTicks(10);
+        shot(ctx, "eclipse_stop");
+        server.runOnServer(s -> {
+            BossSkoll.mem(enc()).tiredUntil = 0;
+            enc().staggerUntil = 0;
+        });
+        settle(server, cx, cz - 9, SOUTH);
+        // 다시 → 선돌 (동남동 22.5°) 뒤에서 폭발을 봄
+        long t1 = start(server, e -> BossSkoll.eclipse(e, Tasks.now()), "eclipse again");
+        Vec3 sm = server.computeOnServer(s -> BossSkoll.stoneMid(enc(), 0));
+        double ux = (sm.x - cx) / Math.hypot(sm.x - cx, sm.z - cz);
+        double uz = (sm.z - cz) / Math.hypot(sm.x - cx, sm.z - cz);
+        chase(ctx, server, sm.x + ux * 1.4, sm.z + uz * 1.4, cx, ALTAR_Y + 2, cz, 3);
+        check(server.computeOnServer(s -> BossSkoll.behindStone(enc(), player(s).position())), "standing behind a stone");
+        long blast = server.computeOnServer(s -> BossSkoll.eclipseOf(enc()) == null ? 0L : BossSkoll.eclipseOf(enc()).blastAt);
+        waitUntil(ctx, server, blast - 4);
+        shot(ctx, "eclipse_dark");
+        waitUntil(ctx, server, blast + 2);
+        shot(ctx, "eclipse_blast");
+        check(server.computeOnServer(s -> BossSkoll.eclipseOf(enc()) == null), "blast done, disc restored");
+        ctx.waitTicks(20);
     }
 }

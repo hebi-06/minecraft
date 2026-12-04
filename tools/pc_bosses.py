@@ -53,6 +53,12 @@ PC = {
     # 니드호그: 모듈이 걷게 하고 날게 함 — 걸음 (stride, rpg:gait 무게) · 날기 (fly, rpg:fly 무게) 를 섞음
     "nidhogg": {"java": "BossNidhogg.java",
                 "animate": [{"idle": "1 - q.property('rpg:fly')"}, {"stride": "q.property('rpg:gait') * (1 - q.property('rpg:fly'))"}, {"fly": "q.property('rpg:fly')"}, "hurt"]},
+    # 스콜과 하티: 모듈이 걷게 하고 뛰게 함 — 걸음 (stride, rpg:gait 무게) · 낮밤 자세 (sun_up 낮 · moon_up 밤 · both_up 황혼 — rpg:day · rpg:dusk 무게).
+    #   상태 텍스처 (렌더 컨트롤러 Array.phase: 0 낮 · 1 밤 · 2 황혼 = 기본 — 잠든 머리의 눈 · 갈기 빛이 꺼짐) = tools/pc_anims/skoll_hati.mjs variants
+    "skoll_hati": {"java": "BossSkoll.java",
+                   "animate": ["idle", {"stride": "q.property('rpg:gait')"}, {"sun_up": "q.property('rpg:day') * (1 - q.property('rpg:dusk'))"},
+                               {"moon_up": "(1 - q.property('rpg:day')) * (1 - q.property('rpg:dusk'))"}, {"both_up": "q.property('rpg:dusk')"}, "hurt"],
+                   "textures": ["day", "night"], "need": ["bite_sun", "bite_moon"]},
 }
 
 SNAP_PX = 0.75
@@ -80,6 +86,9 @@ PROPS = {
     # 요르문간드 「갈비뼈 다리」: 내려친 꼬리의 맞는 자리 (보이지 않음 — 모델은 보스의 꼬리). 맞은 피해 × 1.3 을 보스에게
     "rpg:prop_jorm_tail": {"name": "요르문간드의 꼬리", "base": "rpg:prop_straw_cage", "scale": 1, "box": [3.0, 1.8], "health": 1000,
                            "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"], "model_of": "rpg:prop_label", "animate": []},
+    # 스콜과 하티 「해와 달의 사슬」: 빛나는 선돌 (맞는 소품 — 보이지 않음, 선돌 블록이 보임 · 체력 이름표는 모듈). 체력 = BOSSES.skoll_hati.chains.hp
+    "rpg:prop_skoll_stone": {"name": "빛나는 선돌", "base": "rpg:prop_straw_cage", "scale": 1, "box": [2.2, 5.0], "health": 160,
+                             "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"], "model_of": "rpg:prop_label", "animate": []},
     # 크라켄의 촉수 (물구덩이에서 솟는 맞는 소품): PC 앞 촉수 마디 열둘을 세움 — 몸 상자는 전과 같은 2 × 6 블록
     "rpg:prop_kraken_tentacle": {"name": "크라켄의 촉수", "base": "rpg:prop_kraken_tentacle", "scale": 0.6, "box": [3.333, 10.0], "health": 380,
                                  "art": "kraken_tentacle", "animate": ["idle"], "need": ["rise", "idle", "coil", "whip", "sink", "die"],
@@ -165,6 +174,8 @@ def needed(key, cfg, boss):
     """모듈이 부르는 동작 이름 (anim(…, "이름" …)) + 엔진 평타"""
     src = open(os.path.join(JAVA, cfg["java"]), encoding="utf-8").read()
     names = set(re.findall(r'\banim\(\s*\w+\s*,\s*"([a-z_0-9]+)"', src))
+    # "bite_" + head 처럼 이어 붙이는 앞부분은 빼고 그 이름들 (bite_sun · bite_moon) 은 cfg need 로
+    names = {n for n in names if not n.endswith("_")} | set(cfg.get("need", []))
     if boss.get("melee") is not None:
         names.add(boss["melee"].get("anim", "slash"))
     return names
@@ -215,10 +226,11 @@ def install(key, cfg, rules, ents, rend, check):
     eid = f"rpg:boss_{key}"
     tex = f"textures/entity/rpg/bosses/{key}"
     old = rend["entities"].get(eid) or {}
+    variants = list(cfg.get("textures", []))
     rend["entities"][eid] = {
         "identifier": eid,
         "materials": {"default": "entity_emissive"},
-        "textures": {"default": tex},
+        "textures": {"default": tex, **{v: f"{tex}_{v}" for v in variants}},
         "geometry": {"default": gid},
         "animations": {n: pre + n for n in sorted(anims)},
         "scripts": {"animate": cfg["animate"]},
@@ -241,8 +253,9 @@ def install(key, cfg, rules, ents, rend, check):
     for n, a in anims.items():
         rend["animations"][pre + n] = a
     emissive = rend.setdefault("emissive", [])
-    if tex not in emissive:
-        emissive.append(tex)
+    for t in [tex, *(f"{tex}_{v}" for v in variants)]:
+        if t not in emissive:
+            emissive.append(t)
     # 행동: 크기 · 몸 상자 (설정과 같게) · 모델 속성
     for pk, pv in cfg.get("props", {}).items():
         ents[eid].setdefault("properties", {})[pk] = pv
@@ -255,6 +268,9 @@ def install(key, cfg, rules, ents, rend, check):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(os.path.join(d, f"{key}.png"), dst)
         shutil.copyfile(os.path.join(d, f"{key}_glow.png"), os.path.join(MM, tex + "_emissive.png"))
+        for v in variants:
+            shutil.copyfile(os.path.join(d, f"{key}_{v}.png"), os.path.join(MM, f"{tex}_{v}.png"))
+            shutil.copyfile(os.path.join(d, f"{key}_{v}_glow.png"), os.path.join(MM, f"{tex}_{v}_emissive.png"))
     n_cubes = sum(len(b.get("cubes") or []) for b in geo["bones"])
     print(f"{eid}: bones {len(geo['bones'])} (+{kids} rotated-cube bones), cubes {n_cubes}, snapped rotations {snapped} (max {worst:.2f} px), "
           f"animations {len(anims)}, needed {len(need)} ok, scale {boss['scale']} box {boss['box']}")

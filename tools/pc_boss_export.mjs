@@ -127,10 +127,20 @@ for (const mob0 of BOSSES) {
   };
   fs.writeFileSync(path.join(dir, `${mob.id}.meta.json`), JSON.stringify(meta, null, 1));
   console.log(mob.id, `${T.tw}x${T.th}`, 'bones', mob.bones.length, 'cubes', T.cubes.length, 'anims', Object.keys(mob.anims).join(' '));
-  // 그 보스의 소품 (tools/pc_anims/<id>.mjs 의 props(K, mob) — 같은 재질 · 칠하기)
   const f = path.join(here, 'pc_anims', `${mob0.id}.mjs`);
   if (!fs.existsSync(f)) continue;
   const m = await import(pathToFileURL(f).href);
+  // 2026-12-04 상태 텍스처 (tools/pc_anims/<id>.mjs 의 variants(K, mob) = { 이름: 재질 바꿈 } — 같은 재질 이름 · 같은 칸 배치) → <id>_<이름>.png · _glow.png
+  const geo0 = JSON.stringify(geoJson(mob, T));
+  for (const [vn, ov] of Object.entries(m.variants ? m.variants(K, mob) : {})) {
+    const vmob = { ...mob, mats: { ...mob.mats, ...ov } };
+    const VT = paint(vmob);
+    if (VT.tw !== T.tw || VT.th !== T.th || JSON.stringify(geoJson(vmob, VT)) !== geo0) throw new Error(`${mob.id}: 상태 텍스처 ${vn} 의 칸 배치가 다름`);
+    fs.writeFileSync(path.join(dir, `${mob.id}_${vn}.png`), png(VT.col.img));
+    fs.writeFileSync(path.join(dir, `${mob.id}_${vn}_glow.png`), png(VT.glow.img));
+    console.log('  variant', vn, Object.keys(ov).join(' '));
+  }
+  // 그 보스의 소품 (tools/pc_anims/<id>.mjs 의 props(K, mob) — 같은 재질 · 칠하기)
   for (const pr of (m.props ? m.props(K, mob0) : [])) {
     const PT = paint(pr);
     const pd = path.join(out, pr.id);

@@ -289,4 +289,196 @@ public final class RpgSkollTests {
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }
+
+    // ------------------------------------------------------------ 2026-12-04 새 패턴
+
+    private static void vit(ServerPlayer... ps) {
+        for (ServerPlayer p : ps) {
+            mmorpg.fabric.RpgPlayers.setStat(p, "vit", 150);
+            RpgNidhoggTests.tough(p, 0);
+            p.setHealth(p.getMaxHealth());
+            p.clearFire();
+        }
+    }
+
+    /** 가운데 c 에서 선돌 i 쪽으로 (가운데에서 r 칸) — 월드 자리 */
+    private static Vec3 along(Bosses.Unit u, Vec3 from, Vec3 to, double k) {
+        return new Vec3(from.x + (to.x - from.x) * k, from.y, from.z + (to.z - from.z) * k);
+    }
+
+    /** 선돌 튕기기 질주: 선돌 셋을 차례로 (같은 선돌 없음, 줄 14칸 넘게) → 노려봄 1초 → 줄을 따라 달려 줄 위 사람을 침 → 선돌 앞에 멈춰 참 → 지나간 줄에 불 자국 (줄 위 사람 피해 + 불) → 숨 고르기 → 끝 */
+    @GameTest(environment = "mmorpg:skoll", maxTicks = 500)
+    public void skollDashBouncesOffStones(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 5, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        ServerPlayer p2 = RpgGearTests.player(h);
+        RpgNidhoggTests.put(p1, a, 0, 8);
+        RpgNidhoggTests.put(p2, a, 0, -8);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        Obj d = enc.def.obj("dash");
+        int aim = (int) d.num("aim");
+        int run = (int) d.num("run");
+        int kick = (int) d.num("kick");
+        int rest = (int) d.num("rest");
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc);
+            vit(p1, p2);
+            BossSkoll.setBody(enc, c.x, c.z, Math.PI / 2);
+            RpgNidhoggTests.put(p2, a, 0, -14);
+            h.assertTrue(BossSkoll.dash(enc, Tasks.now(), List.of(p1)), "dash starts");
+            BossSkoll.Dash D = BossSkoll.dashOf(enc);
+            h.assertTrue(D.order.size() == 3 && D.order.stream().distinct().count() == 3, "three different stones " + D.order);
+            h.assertTrue(BossKit.hdist(c, D.stops.get(0)) >= d.num("min") - 1e-6, "first line long enough");
+            for (int k = 1; k < 3; k++) h.assertTrue(BossKit.hdist(D.stops.get(k - 1), D.stops.get(k)) >= d.num("min") - 1e-6, "line " + k + " long enough");
+            // p1 을 첫 줄 가운데에
+            Vec3 mid = along(enc, c, D.stops.get(0), 0.5);
+            p1.snapTo(mid.x, c.y, mid.z, 0F, 0F);
+            float h1 = p1.getHealth();
+            h.runAfterDelay(aim + run + 1, () -> {
+                h.assertTrue(BossKit.hdist(BossSkoll.bodyOf(enc), D.stops.get(0)) < 0.05, "stopped by the first stone " + BossKit.hdist(BossSkoll.bodyOf(enc), D.stops.get(0)));
+                h.assertTrue("kick".equals(D.stage) && BossSkoll.trailsOf(enc).size() == 1, "kick + trail");
+                h.assertTrue(p1.getHealth() < h1, "the dash hit the player on the line " + h1 + " → " + p1.getHealth());
+                // p2 를 불 자국 위 (첫 줄 1/4) 에
+                BossSkoll.Trail t = BossSkoll.trailsOf(enc).get(0);
+                h.assertTrue(t.fire(), "day → fire trail");
+                Vec3 q = along(enc, t.a(), t.b(), 0.25);
+                p2.snapTo(q.x, c.y, q.z, 0F, 0F);
+                float h2 = p2.getHealth();
+                h.runAfterDelay(22, () -> {
+                    h.assertTrue(p2.getHealth() < h2 && p2.getRemainingFireTicks() > 0, "fire trail burns " + h2 + " → " + p2.getHealth());
+                });
+            });
+            int total = aim + 3 * (run + kick) + rest;
+            h.runAfterDelay(total + 3, () -> {
+                h.assertTrue(BossSkoll.dashOf(enc) == null, "dash over");
+                h.assertTrue(BossKit.hdist(BossSkoll.bodyOf(enc), D.stops.get(2)) < 0.05, "ends by the third stone");
+                h.assertTrue(BossSkoll.trailsOf(enc).size() == 3, "three trails");
+                LOG.info("[skoll-test] OK dash: three stones · line hit · stops by each stone · fire trails burn · rest");
+                RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+            });
+        });
+    }
+
+    /** 해와 달의 사슬: 낮 = 해 선돌 넷의 소품 · 이름표 → 하나를 깨면 그 줄은 없고 눈빛이 꺼짐 → 벽이 서면 소품이 치워지고 벽 위 사람은 불 · 피해, 깬 줄 위는 안전 → 끝 */
+    @GameTest(environment = "mmorpg:skoll", maxTicks = 400)
+    public void skollChainsWallsAndBrokenStone(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 6, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        ServerPlayer p2 = RpgGearTests.player(h);
+        RpgNidhoggTests.put(p1, a, -6, 3);
+        RpgNidhoggTests.put(p2, a, -6, -3);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        Obj d = enc.def.obj("chains");
+        int windup = (int) d.num("windup");
+        int last = (int) d.num("last");
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc);
+            vit(p1, p2);
+            BossSkoll.setBody(enc, c.x - 8, c.z, Math.PI);
+            h.assertTrue(BossSkoll.chains(enc, Tasks.now()), "chains start");
+            BossSkoll.Chains C = BossSkoll.chainsOf(enc);
+            List<Arena.Stone> st = enc.feat.stones();
+            h.assertTrue(C.stones.size() == 4 && C.stones.stream().allMatch(i -> st.get(i).sun()), "day: the four sun stones " + C.stones);
+            h.assertTrue(C.props.size() == 4, "four stone props");
+            int broken = C.stones.get(0);
+            int live = C.stones.get(2);
+            net.minecraft.world.entity.Entity prop = C.props.get(broken);
+            h.assertTrue(BossSkoll.labelOf(enc, prop) != null, "stone label");
+            h.assertTrue(RpgNidhoggTests.hit(p1, prop, (float) d.num("hp") + 50F), "hit the stone");
+            h.assertTrue(C.broken.contains(broken) && !C.props.containsKey(broken) && BossSkoll.mem(enc).darkUntil.containsKey(broken), "stone broken → dark");
+            Arena.Cell eye = enc.feat.groups("eye").get(broken).cells().get(0);
+            h.assertTrue(level.getBlockState(new BlockPos(eye.x(), eye.y(), eye.z())).is(net.minecraft.world.level.block.Blocks.POLISHED_TUFF), "eye light out");
+            h.runAfterDelay(windup + 2, () -> {
+                h.assertTrue(C.props.isEmpty(), "props gone when the walls rise");
+                Vec3 on = along(enc, BossSkoll.wallFrom(enc, live), c, 0.5);
+                Vec3 off = along(enc, BossSkoll.wallFrom(enc, broken), c, 0.5);
+                h.assertTrue(BossSkoll.onWall(enc, on) && !BossSkoll.onWall(enc, off), "live wall / broken line");
+                p1.snapTo(on.x, c.y, on.z, 0F, 0F);
+                p2.snapTo(off.x, c.y, off.z, 0F, 0F);
+                float h1 = p1.getHealth();
+                float h2 = p2.getHealth();
+                h.runAfterDelay(12, () -> {
+                    h.assertTrue(p1.getHealth() < h1 && p1.getRemainingFireTicks() > 0, "sun wall burns " + h1 + " → " + p1.getHealth());
+                    h.assertTrue(p2.getHealth() >= h2, "broken line safe " + h2 + " → " + p2.getHealth());
+                });
+            });
+            h.runAfterDelay(windup + last + 3, () -> {
+                h.assertTrue(BossSkoll.chainsOf(enc) == null, "chains over");
+                Bosses.endEncounter(enc, "manual");
+                h.assertTrue(level.getBlockState(new BlockPos(eye.x(), eye.y(), eye.z())).is(net.minecraft.world.level.block.Blocks.SHROOMLIGHT), "eye restored at the end");
+                LOG.info("[skoll-test] OK chains: four sun stones · break one → no wall, eye dark · live wall burns · broken line safe · restored");
+                RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+            });
+        });
+    }
+
+    /** 일식: 원판이 가장자리부터 먹힘 → 최대 체력 4% 를 깎으면 멈춤 (원판 되돌림 · 지침 ×1.3) → 다시 일식 → 폭발: 선돌 뒤는 피해 절반 */
+    @GameTest(environment = "mmorpg:skoll", maxTicks = 600)
+    public void skollEclipseStopOrBlast(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 7, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        ServerPlayer p2 = RpgGearTests.player(h);
+        RpgNidhoggTests.put(p1, a, 3, 6);
+        RpgNidhoggTests.put(p2, a, -3, 6);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        Obj d = enc.def.obj("eclipse");
+        int time = (int) d.num("time");
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc);
+            vit(p1, p2);
+            BossSkoll.startDusk(enc, Tasks.now());
+            Bosses.cast(enc, "pause", 100000);
+            h.assertTrue(BossSkoll.eclipse(enc, Tasks.now()), "eclipse starts");
+            BossSkoll.Eclipse E = BossSkoll.eclipseOf(enc);
+            Arena.Cell edge = E.order.get(0);
+            BlockPos ep = new BlockPos(edge.x(), edge.y(), edge.z());
+            net.minecraft.world.level.block.state.BlockState before = level.getBlockState(ep);
+            h.runAfterDelay(40, () -> {
+                h.assertTrue(E.eaten > 0 && level.getBlockState(ep).is(net.minecraft.world.level.block.Blocks.BLACK_CONCRETE), "the edge is eaten first " + E.eaten);
+                // 4% 를 깎음 → 멈춤
+                h.assertTrue(RpgNidhoggTests.hit(p1, enc.boss, enc.boss.getMaxHealth() * 0.045F), "big hit");
+                h.runAfterDelay(2, () -> {
+                    BossSkoll.M m = BossSkoll.mem(enc);
+                    h.assertTrue(BossSkoll.eclipseOf(enc) == null && m.tiredUntil > Tasks.now(), "stopped → tired");
+                    h.assertTrue(level.getBlockState(ep).equals(before), "disc restored " + level.getBlockState(ep));
+                    float hp = enc.boss.getHealth();
+                    h.assertTrue(RpgNidhoggTests.hit(p2, enc.boss, 100F), "hit while tired");
+                    h.assertTrue(Math.abs(hp - enc.boss.getHealth() - 130F) < 1F, "tired x1.3 " + (hp - enc.boss.getHealth()));
+                    m.tiredUntil = 0;
+                    enc.staggerUntil = 0;
+                    Bosses.cast(enc, "pause", 100000);
+                    // 다시 → 폭발: p1 은 선돌 0 뒤, p2 는 트인 곳
+                    h.assertTrue(BossSkoll.eclipse(enc, Tasks.now()), "eclipse again");
+                    BossSkoll.Eclipse E2 = BossSkoll.eclipseOf(enc);
+                    Vec3 sm = BossSkoll.stoneMid(enc, 0);
+                    Vec3 out = new Vec3(sm.x + (sm.x - c.x) / BossKit.hdist(sm, c) * 1.4, c.y, sm.z + (sm.z - c.z) / BossKit.hdist(sm, c) * 1.4);
+                    p1.snapTo(out.x, c.y, out.z, 0F, 0F);
+                    RpgNidhoggTests.put(p2, a, 0, 9);
+                    vit(p1, p2);
+                    h.assertTrue(BossSkoll.behindStone(enc, p1.position()) && !BossSkoll.behindStone(enc, p2.position()), "p1 behind a stone, p2 in the open");
+                    h.runAfterDelay((int) (E2.blastAt - Tasks.now()) + 2, () -> {
+                        float l1 = p1.getMaxHealth() - p1.getHealth();
+                        float l2 = p2.getMaxHealth() - p2.getHealth();
+                        h.assertTrue(BossSkoll.eclipseOf(enc) == null, "blast done");
+                        h.assertTrue(l2 > 0 && l1 > 0 && l1 < l2 * 0.75F, "behind the stone halves the blast " + l1 + " vs " + l2);
+                        h.assertTrue(level.getBlockState(ep).equals(before), "disc restored after the blast");
+                        LOG.info("[skoll-test] OK eclipse: edge eaten first · 4% stops it (tired x1.3, disc restored) · blast halved behind a stone");
+                        RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+                    });
+                });
+            });
+        });
+    }
 }

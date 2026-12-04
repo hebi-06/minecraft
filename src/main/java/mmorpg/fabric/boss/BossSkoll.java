@@ -11,6 +11,7 @@ import static mmorpg.fabric.boss.BossKit.groundUnder;
 import static mmorpg.fabric.boss.BossKit.hdist;
 import static mmorpg.fabric.boss.BossKit.inFan;
 import static mmorpg.fabric.boss.BossKit.knock;
+import static mmorpg.fabric.boss.BossKit.lineMarks;
 import static mmorpg.fabric.boss.BossKit.meleeTarget;
 import static mmorpg.fabric.boss.BossKit.nearSegment;
 import static mmorpg.fabric.boss.BossKit.okTarget;
@@ -33,15 +34,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.LinkedHashMap;
 import mmorpg.core.Js;
 import mmorpg.core.Obj;
+import mmorpg.fabric.BedrockText;
 import mmorpg.fabric.Tasks;
+import mmorpg.fabric.mob.BedrockMob;
+import mmorpg.fabric.rune.RuneKit;
+import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Brightness;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -130,6 +142,17 @@ public final class BossSkoll implements BossModule {
         public final Map<UUID, Long> high = new HashMap<>();
         public final Map<UUID, Long> highSince = new HashMap<>();
         public boolean farFlip;
+        // 2026-12-04 새 패턴: 선돌 튕기기 질주 · 지나간 줄의 불 · 서리 자국 · 해와 달의 사슬 · 일식 · 눈빛이 꺼진 선돌 (번호 → 다시 켜지는 틱) · 지친 끝 (일식을 멈춤)
+        //   · 바꾼 블록 (원판 · 선돌 눈 · 하늘의 해 · 달) · 선돌 이름표 · 하늘의 해 · 달 밝기 (보낸 것: sun · moon · both)
+        public Dash dash;
+        public final List<Trail> trails = new ArrayList<>();
+        public Chains chains;
+        public Eclipse eclipse;
+        public final Map<Integer, Long> darkUntil = new HashMap<>();
+        public long tiredUntil;
+        public final ArenaEdits edits = new ArenaEdits();
+        public final Map<UUID, Display.TextDisplay> labels = new HashMap<>();
+        public String sky;
     }
 
     /** 몸: 자리 (x, z — 바닥 높이 + 뛰는 높이 h), 몸 방향 yaw (라디안), 패턴 중 돌아볼 쪽 want, 걸음 (지금 · 목표 · 보낸 값), 마지막으로 옮긴 모습 */
@@ -450,7 +473,7 @@ public final class BossSkoll implements BossModule {
         Vec3 r = rightOf(b.yaw);
         double head = D.num("head");
         double side = D.num("side");
-        return new Vec3(b.x + Math.cos(b.yaw) * head + r.x * side * s, u.center.y + b.h + 3.6, b.z + Math.sin(b.yaw) * head + r.z * side * s);
+        return new Vec3(b.x + Math.cos(b.yaw) * head + r.x * side * s, u.center.y + b.h + D.num("headY"), b.z + Math.sin(b.yaw) * head + r.z * side * s);
     }
 
     public static Vec3 headAt(Bosses.Unit u) {
@@ -1074,6 +1097,9 @@ public final class BossSkoll implements BossModule {
         // 필드 북쪽 가장자리 (원판 경계선을 늘인 곳이라 해 · 달 반원에서 같은 거리). 늘 북쪽: 가운데 (남쪽) 를 보면 왼쪽 스콜 (해) 이 동쪽 해 반원 위,
         // 오른쪽 하티 (달) 가 서쪽 달 반원 위 — 머리 색이 반원 색과 맞음
         Vec3 E = new Vec3(c.x, c.y, c.z - K);
+        // 2026-12-04 심판 동안은 사슬 벽 · 질주 자국을 걷음 (원판으로 모여야 함)
+        endChains(u);
+        m.trails.clear();
         m.judge = new Judge(second, now, E);
         u.immune = true;
         b.want = null;
@@ -1292,6 +1318,7 @@ public final class BossSkoll implements BossModule {
         SkillFx.fx(u.dim, "rpg:bash_burst", h, Opt.of("dir", new Vec3(0, 0, 1), "size", 2.5, "life", 0.5, "color", night ? MOON : EMBER, "alpha", 0.95));
         BossKit.hintTitle(u, night ? "§b§l밤 — 하티가 깨어납니다" : "§6§l낮 — 스콜이 깨어납니다", night ? "§f약점: §e스콜(검은 머리) 쪽 옆구리 §7· 달빛 사냥" : "§f약점: §e하티(흰 머리) 쪽 옆구리 §7· 태양 바퀴",
                 targets(u));
+        fieldGlow(u, night ? MOON : SUN);
         int howl = (int) S.num("howl");
         u.api.cast(u, "howl", howl);
         // 깨어난 머리의 큰 패턴은 울부짖은 뒤 조금 쉬고
@@ -1320,6 +1347,9 @@ public final class BossSkoll implements BossModule {
         u.api.cast(u, "dusk", howl);
         m.next.put("wheel", Math.max(m.next.get("wheel"), now + howl + 40));
         m.next.put("hunt", Math.max(m.next.get("hunt"), now + howl + 160));
+        // 2026-12-04 일식 (2페이즈 큰 패턴): 황혼 eclipse.first 틱 뒤 처음
+        m.next.put("eclipse", now + howl + (long) u.def.obj("eclipse").num("first"));
+        fieldGlow(u, DUSK);
     }
 
     // ------------------------------------------------------------ 높은 곳 · 둘레 연출
@@ -1401,6 +1431,762 @@ public final class BossSkoll implements BossModule {
         enc.api.anim(enc, airborne ? "land" : "rest", null, LEAP, null);
     }
 
+    // ------------------------------------------------------------ 2026-12-04 새 패턴: 선돌 튕기기 질주 · 해와 달의 사슬 · 일식
+
+    /** 해와 달의 사슬의 선돌 (맞는 소품 — 보이지 않음, 선돌 블록이 보임 · 체력 이름표) */
+    public static final String STONE_ID = "rpg:prop_skoll_stone";
+    /** 피해 숫자 앞 표시: 일식을 멈춰 지친 동안 */
+    public static final String TIRED_MARK = "§d지침 ";
+    static final String LABEL_TAG = "rpg_skoll_stone_label";
+    static final String FOG_ECLIPSE = "rpg:skoll_eclipse";
+    static final double[] FIRE = {1.0, 0.45, 0.1};
+    static final double[] ICE = {0.55, 0.85, 1.0};
+    static final double[] ECLIPSE = {0.42, 0.16, 0.62};
+    static final double[] CORONA = {1.0, 0.86, 0.55};
+    static final double[] AURORA = {0.3, 1.0, 0.7};
+    static final double[] AURORA_CORE = {0.84, 1.0, 0.92};
+    static final double[] AURORA2 = {0.62, 0.44, 1.0};
+    static final double[] AURORA2_CORE = {0.95, 0.86, 1.0};
+
+    static List<Arena.Group> groups(Bosses.Unit u, String kind) {
+        return u.enc.feat == null ? List.of() : u.enc.feat.groups(kind);
+    }
+
+    static List<Arena.Stone> stones(Bosses.Unit u) {
+        return u.enc.feat == null ? List.of() : u.enc.feat.stones();
+    }
+
+    /** 선돌 i 의 가운데 (밑 칸과 옆 칸 사이 — 바닥 높이) */
+    public static Vec3 stoneMid(Bosses.Unit u, int i) {
+        Arena.Stone s = stones(u).get(i);
+        double rad = Math.toRadians(ArenaThemes.STONE_DEG[i % ArenaThemes.STONE_DEG.length]);
+        int tx = (int) Math.round(-Math.sin(rad));
+        int tz = (int) Math.round(Math.cos(rad));
+        return new Vec3(s.at().x + tx * 0.5, s.at().y, s.at().z + tz * 0.5);
+    }
+
+    /** 선돌 i 의 눈 (가운데 쪽 면, 높이 2.5) */
+    public static Vec3 eyeAt(Bosses.Unit u, int i) {
+        Arena.Stone s = stones(u).get(i);
+        Vec3 in = dirTo(s.at(), u.center);
+        return new Vec3(s.at().x + in.x * 0.6, s.at().y + 2.5, s.at().z + in.z * 0.6);
+    }
+
+    /** 선돌 i 앞 (가운데 쪽 dash.stop 칸) — 질주가 멈추는 몸 자리 */
+    public static Vec3 stopOf(Bosses.Unit u, int i) {
+        Vec3 m = stoneMid(u, i);
+        Vec3 in = dirTo(m, u.center);
+        double k = u.def.obj("dash").num("stop");
+        return new Vec3(m.x + in.x * k, u.center.y, m.z + in.z * k);
+    }
+
+    /** 해 (동쪽) 선돌인지 */
+    static boolean sunStone(Bosses.Unit u, int i) {
+        return stones(u).get(i).sun();
+    }
+
+    static double[] stoneColor(Bosses.Unit u, int i) {
+        return sunStone(u, i) ? SUN : MOON;
+    }
+
+    /** 이름표 */
+    static String stoneTag(double cur, double max) {
+        int n = (int) Math.max(0, Math.min(10, Math.ceil((cur / max) * 10)));
+        return "§e빛나는 선돌\n§a" + "|".repeat(n) + "§8" + "|".repeat(10 - n) + " §f" + Js.str(Math.ceil(cur));
+    }
+
+    static void setLabel(Bosses.Unit u, Entity e, String text) {
+        M m = mem(u);
+        if (m == null || e == null || e.isRemoved() || !(e.level() instanceof ServerLevel level)) return;
+        Display.TextDisplay td = m.labels.get(e.getUUID());
+        Component c = Component.literal(BedrockText.toJava(text));
+        if (td != null && !td.isRemoved()) {
+            td.setText(c);
+            return;
+        }
+        td = new Display.TextDisplay(EntityTypes.TEXT_DISPLAY, level) {
+            @Override
+            public boolean shouldBeSaved() {
+                return false;
+            }
+        };
+        td.setText(c);
+        td.setBillboardConstraints(Display.BillboardConstraints.CENTER);
+        td.setFlags(Display.TextDisplay.FLAG_SHADOW);
+        td.setBrightnessOverride(Brightness.FULL_BRIGHT);
+        td.snapTo(e.getX(), e.getY() + e.getBbHeight() + 0.5, e.getZ(), 0F, 0F);
+        td.addTag(LABEL_TAG);
+        if (level.addFreshEntity(td)) m.labels.put(e.getUUID(), td);
+    }
+
+    /** 선돌 이름표 (없으면 null — 시험용) */
+    public static Display.TextDisplay labelOf(Bosses.Unit u, Entity e) {
+        M m = mem(u);
+        Display.TextDisplay td = m == null || e == null ? null : m.labels.get(e.getUUID());
+        return td != null && !td.isRemoved() ? td : null;
+    }
+
+    static void dropLabel(M m, Entity e) {
+        Display.TextDisplay td = m == null || e == null ? null : m.labels.remove(e.getUUID());
+        if (td != null && !td.isRemoved()) td.discard();
+    }
+
+    static BlockState block(String id) {
+        return ArenaBlocks.state(id, null);
+    }
+
+    static BlockPos posOf(Arena.Cell c) {
+        return new BlockPos(c.x(), c.y(), c.z());
+    }
+
+    // ------------------------------------------------------------ 선돌 튕기기 질주
+
+    /** 질주: 찰 선돌 · 멈출 자리 · 자국 (fire · frost — 황혼은 번갈아) · 지금 몇 번째 · 단계 (aim · run · kick · rest) · 단계 시작 · 이번 시작 자리 · 이번에 맞은 사람 */
+    public static final class Dash {
+        public final List<Integer> order = new ArrayList<>();
+        public final List<Vec3> stops = new ArrayList<>();
+        public final String head;
+        public int leg;
+        public String stage = "aim";
+        public long at;
+        public Vec3 from;
+        public final Set<UUID> hit = new HashSet<>();
+
+        Dash(String head) {
+            this.head = head;
+        }
+
+        /** leg 번째 줄이 불인지 (낮 = 불, 밤 = 서리, 황혼 = 번갈아) */
+        public boolean fire(int leg) {
+            return head.equals("sun") || head.equals("both") && leg % 2 == 0;
+        }
+    }
+
+    /** 지나간 줄의 자국 (불 · 서리): 끝 a · b, 생긴 · 사라지는 틱 */
+    public record Trail(Vec3 a, Vec3 b, long t0, long until, boolean fire) {}
+
+    public static Dash dashOf(Bosses.Unit u) {
+        M m = mem(u);
+        return m == null ? null : m.dash;
+    }
+
+    public static List<Trail> trailsOf(Bosses.Unit u) {
+        M m = mem(u);
+        return m == null ? List.of() : m.trails;
+    }
+
+    /** 줄 순서: 지금 자리에서 min 칸 넘게 떨어진 선돌 가운데 사람이 많이 걸친 줄 (같은 선돌은 다시 안 씀) */
+    static List<Integer> dashOrder(Bosses.Unit u, Vec3 from, List<ServerPlayer> list, int legs) {
+        Obj d = u.def.obj("dash");
+        List<Integer> out = new ArrayList<>();
+        Vec3 cur = from;
+        for (int k = 0; k < legs; k++) {
+            int best = -1;
+            double bs = -1;
+            for (int i = 0; i < stones(u).size(); i++) {
+                if (out.contains(i)) continue;
+                Vec3 stop = stopOf(u, i);
+                double L = hdist(cur, stop);
+                if (L < d.num("min")) continue;
+                int n = 0;
+                for (ServerPlayer p : list) if (nearSegment(p.position(), cur, stop, d.num("width") + 1.5)) n++;
+                double sc = n * 10 + random() * 6 + L * 0.05;
+                if (sc > bs) {
+                    bs = sc;
+                    best = i;
+                }
+            }
+            if (best < 0) break;
+            out.add(best);
+            cur = stopOf(u, best);
+        }
+        return out;
+    }
+
+    public static boolean dash(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Obj d = u.def.obj("dash");
+        M m = mem(u);
+        if (m == null || stones(u).size() < 3) return false;
+        Body b = m.body;
+        Vec3 bp = new Vec3(b.x, u.center.y, b.z);
+        List<Integer> order = dashOrder(u, bp, list, (int) d.num("legs"));
+        if (order.isEmpty()) return false;
+        Dash D = new Dash(awake(u));
+        D.order.addAll(order);
+        for (int i : order) D.stops.add(stopOf(u, i));
+        D.at = now;
+        D.from = bp;
+        m.dash = D;
+        b.want = null;
+        b.yaw = angOf(dirTo(bp, D.stops.get(0)));
+        b.gaitTo = 0;
+        place(u);
+        int aim = (int) d.num("aim");
+        lineMarks(u.dim, bp, D.stops.get(0), d.num("width") * 2, aim + 2, D.fire(0) ? SUN_MARK : NIGHT);
+        u.api.anim(u, "aim");
+        sound(u, snd(u, "roar"), headAt(u), 0.7, 1.2);
+        BossKit.hintTitle(u, "§6§l선돌 튕기기 질주", "§f빛 줄에서 비키세요 §7— 선돌을 차고 세 번 달립니다", fighters(u));
+        explain(u, "dash", "§6[보스] 선돌 튕기기 질주: §f스콜과 하티가 선돌을 노려보면 그 선돌까지 빛 줄이 뜨고, 줄을 따라 달려 선돌을 차고 다음 선돌로 — 모두 "
+                + Js.str(d.num("legs")) + "번 (다음 줄이 하나씩 먼저 보임). §e줄에서 비키세요 §7— 지나간 줄에는 불 (낮) · 서리 (밤) 자국이 " + Js.str(Js.round(d.obj("trail").num("life") / 20.0))
+                + "초 남음. 마지막 차기 뒤 숨을 고르는 틈에 약점 옆구리를 치세요");
+        int total = aim + D.stops.size() * ((int) d.num("run") + (int) d.num("kick")) + (int) d.num("rest") + 2;
+        u.api.cast(u, "dash", total);
+        return true;
+    }
+
+    /** 질주 시작 (leg 번째): 다음 줄을 먼저 보여 줌 */
+    static void dashRun(Bosses.Unit u, Dash D, long now) {
+        Obj d = u.def.obj("dash");
+        Body b = mem(u).body;
+        D.stage = "run";
+        D.at = now;
+        D.from = new Vec3(b.x, u.center.y, b.z);
+        D.hit.clear();
+        b.yaw = angOf(dirTo(D.from, D.stops.get(D.leg)));
+        u.api.anim(u, "dash");
+        play(u.dim, snd(u, "swing"), bodyOf(u), 0.9, 0.8);
+        dust(u.dim, floorAt(u, b.x, b.z), 2.6, SNOW, 0.8);
+        if (D.leg + 1 < D.stops.size()) {
+            lineMarks(u.dim, D.stops.get(D.leg), D.stops.get(D.leg + 1), d.num("width") * 2, (int) (d.num("run") + d.num("kick")) + 4, D.fire(D.leg + 1) ? SUN_MARK : NIGHT);
+        }
+    }
+
+    static void dashTick(Bosses.Unit u, long now) {
+        M m = mem(u);
+        Dash D = m == null ? null : m.dash;
+        if (D == null) return;
+        Obj d = u.def.obj("dash");
+        if (!u.alive || !ok(u.boss)) {
+            m.dash = null;
+            return;
+        }
+        Body b = m.body;
+        switch (D.stage) {
+            case "aim" -> {
+                // 노려봄: 입가에 불씨 · 서리 김
+                if ((now - D.at) % 4 == 0) {
+                    Vec3 h = headAt(u);
+                    SkillFx.fx(u.dim, "rpg:dust", h, Opt.of("size", 0.9, "life", 0.5, "color", D.fire(0) ? EMBER : FROST, "alpha", 0.8));
+                }
+                if (now - D.at >= d.num("aim")) dashRun(u, D, now);
+            }
+            case "run" -> {
+                int run = (int) d.num("run");
+                double k = clamp((now - D.at + 1) / (double) run, 0, 1);
+                Vec3 to = D.stops.get(D.leg);
+                Vec3 prev = new Vec3(b.x, u.center.y, b.z);
+                b.x = D.from.x + (to.x - D.from.x) * k;
+                b.z = D.from.z + (to.z - D.from.z) * k;
+                b.gaitTo = 0;
+                place(u);
+                Vec3 cur = new Vec3(b.x, u.center.y, b.z);
+                Vec3 dir = dirTo(D.from, to);
+                boolean fire = D.fire(D.leg);
+                // 발자국 불꽃 · 서리 · 눈보라
+                SkillFx.fx(u.dim, fire ? "rpg:ember" : "rpg:dust", new Vec3(cur.x, cur.y + 0.4, cur.z), Opt.of("dir", new Vec3(0, 1, 0), "speed", 1.0, "size", 1.4, "life", 0.6,
+                        "color", fire ? FIRE : ICE, "alpha", 0.9));
+                dust(u.dim, cur, 1.8, SNOW, 0.5);
+                for (ServerPlayer p : targets(u)) {
+                    if (D.hit.contains(p.getUUID()) || Math.abs(p.getY() - u.center.y) > 3) continue;
+                    if (!nearSegment(p.position(), prev, cur, d.num("width"))) continue;
+                    D.hit.add(p.getUUID());
+                    // 옆으로 넘어짐: 줄에서 바깥쪽으로 + 띄움
+                    double side = (p.getX() - cur.x) * -dir.z + (p.getZ() - cur.z) * dir.x >= 0 ? 1 : -1;
+                    double[] kk = keepIn(u, p, -dir.z * side * 1.1 + dir.x * 0.4, dir.x * side * 1.1 + dir.z * 0.4);
+                    boolean landed = bossHit(u, p, d.num("damage"), Opt.of("knock", knock(kk[0], kk[1], d.num("lift")), "effect",
+                            fire ? null : effect("slowness", (int) d.num("slow"), 1)));
+                    if (landed && fire) burn(p, d.num("burn"));
+                }
+                if (k < 1) return;
+                // 닿음: 지나간 줄에 자국 · 선돌을 참
+                Obj T = d.obj("trail");
+                long life = (long) T.num("life");
+                m.trails.add(new Trail(D.from, to, now, now + life, fire));
+                lineMarks(u.dim, D.from, to, T.num("width") * 2, (int) life, fire ? FIRE : ICE);
+                D.stage = "kick";
+                D.at = now;
+                Vec3 next = D.leg + 1 < D.stops.size() ? D.stops.get(D.leg + 1) : u.center;
+                b.yaw = angOf(dirTo(to, next));
+                place(u);
+                u.api.anim(u, "kick");
+                int si = D.order.get(D.leg);
+                Vec3 sm = stoneMid(u, si);
+                SkillFx.fx(u.dim, "rpg:bash_burst", new Vec3(sm.x, sm.y + 2.0, sm.z), Opt.of("dir", dirTo(sm, u.center), "size", 2.6, "life", 0.4, "color", stoneColor(u, si),
+                        "alpha", 0.95));
+                SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(to.x, to.y + 0.1, to.z), Opt.of("dir", Vec3.ZERO, "size", 3.0, "life", 0.5, "color", fire ? EMBER : MOON, "alpha", 0.9));
+                dust(u.dim, sm, 2.4, SNOW, 0.8);
+                play(u.dim, "random.anvil_land", sm, 0.5, 0.6);
+                play(u.dim, "dig.stone", sm, 0.9, 0.8);
+            }
+            case "kick" -> {
+                if (now - D.at < d.num("kick")) return;
+                D.leg++;
+                if (D.leg < D.stops.size()) {
+                    dashRun(u, D, now);
+                    return;
+                }
+                D.stage = "rest";
+                D.at = now;
+                b.want = null;
+                u.api.anim(u, "pant");
+                sound(u, snd(u, "pant"), headAt(u), 0.8, 1);
+                if (!m.dusk) BossKit.hintTitle(u, "§a§l숨을 고릅니다", "§f지금 §e약점 옆구리§f를 치세요", fighters(u));
+            }
+            default -> {
+                if (now - D.at >= d.num("rest")) m.dash = null;
+            }
+        }
+    }
+
+    /** 지나간 줄의 자국: 불꽃 · 서리 김, trail.tick 틱마다 줄 위 사람 피해 + 불 / 느림 */
+    static void trailTick(Bosses.Unit u, long now) {
+        M m = mem(u);
+        m.trails.removeIf(t -> now >= t.until());
+        if (m.trails.isEmpty()) return;
+        Obj T = u.def.obj("dash").obj("trail");
+        if (now % 3 == 0) {
+            for (Trail t : m.trails) {
+                double k = random();
+                Vec3 at = new Vec3(t.a().x + (t.b().x - t.a().x) * k, u.center.y + 0.2, t.a().z + (t.b().z - t.a().z) * k);
+                SkillFx.fx(u.dim, t.fire() ? "rpg:ember" : "rpg:dust", at, Opt.of("dir", new Vec3(0, 1, 0), "speed", t.fire() ? 1.6 : 0.3, "size", t.fire() ? 0.9 : 1.2, "life",
+                        t.fire() ? 0.8 : 1.0, "color", t.fire() ? FIRE : FROST, "alpha", 0.85));
+            }
+        }
+        if (now % (long) T.num("tick") != 0) return;
+        for (ServerPlayer p : targets(u)) {
+            if (Math.abs(p.getY() - u.center.y) > 1.5) continue;
+            for (Trail t : m.trails) {
+                if (!nearSegment(p.position(), t.a(), t.b(), T.num("width"))) continue;
+                boolean landed = bossHit(u, p, T.num("damage"), Opt.of("cause", t.fire() ? "fire" : "freeze", "noSource", true, "effect",
+                        t.fire() ? null : effect("slowness", (int) T.num("slow"), 1)));
+                if (landed && t.fire()) burn(p, T.num("burn"));
+                BossKit.hintFace(p, t.fire() ? "§6§l불 자국 §7— 비키세요" : "§b§l서리 자국 §7— 비키세요", Opt.of("dist", 2.2, "up", 0.35));
+                break;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ 해와 달의 사슬 (60% 아래)
+
+    /** 사슬: 빛 줄을 낼 선돌 · 예고 동안 깨진 선돌 · 선돌 소품 · 시작 · 벽이 서는 · 끝 틱 · 사람마다 맞은 틱 */
+    public static final class Chains {
+        public final List<Integer> stones;
+        public final Set<Integer> broken = new HashSet<>();
+        public final Map<Integer, Entity> props = new LinkedHashMap<>();
+        public final long t0;
+        public final long wallAt;
+        public final long endAt;
+        public final Map<UUID, Long> hitAt = new HashMap<>();
+
+        Chains(List<Integer> stones, long t0, long wallAt, long endAt) {
+            this.stones = stones;
+            this.t0 = t0;
+            this.wallAt = wallAt;
+            this.endAt = endAt;
+        }
+    }
+
+    public static Chains chainsOf(Bosses.Unit u) {
+        M m = mem(u);
+        return m == null ? null : m.chains;
+    }
+
+    /** 빛 벽 i: 선돌 눈 밑 (가운데 쪽 면) → 원판 가운데 */
+    public static Vec3 wallFrom(Bosses.Unit u, int i) {
+        Vec3 e = eyeAt(u, i);
+        return new Vec3(e.x, u.center.y, e.z);
+    }
+
+    /** 빛 벽 위인지 (깨진 선돌 빼고, 벽이 선 동안) — 시험용 */
+    public static boolean onWall(Bosses.Unit u, Vec3 l) {
+        Chains C = chainsOf(u);
+        if (C == null || Tasks.now() < C.wallAt) return false;
+        double w = u.def.obj("chains").num("width");
+        for (int i : C.stones) if (!C.broken.contains(i) && nearSegment(l, wallFrom(u, i), u.center, w)) return true;
+        return false;
+    }
+
+    public static boolean chains(Bosses.Unit u, long now) {
+        Obj d = u.def.obj("chains");
+        M m = mem(u);
+        if (m == null || stones(u).isEmpty()) return false;
+        String head = awake(u);
+        List<Integer> pick = new ArrayList<>();
+        for (int i = 0; i < stones(u).size(); i++) {
+            boolean sun = sunStone(u, i);
+            if (head.equals("sun") && !sun || head.equals("moon") && sun) continue;
+            if (m.darkUntil.getOrDefault(i, 0L) > now) continue;
+            pick.add(i);
+        }
+        if (pick.isEmpty()) return false;
+        int windup = (int) d.num("windup");
+        Chains C = new Chains(pick, now, now + windup, now + windup + (long) d.num("last"));
+        m.chains = C;
+        m.body.want = null;
+        u.api.anim(u, "howl");
+        sound(u, snd(u, "howl"), headAt(u), 0.8, 1.3);
+        for (int i : pick) {
+            Vec3 eye = eyeAt(u, i);
+            lineMarks(u.dim, wallFrom(u, i), u.center, d.num("width") * 2, windup + 2, sunStone(u, i) ? SUN_MARK : NIGHT);
+            SkillFx.fx(u.dim, "rpg:bash_burst", eye, Opt.of("dir", dirTo(eye, u.center), "size", 1.8, "life", 0.5, "color", stoneColor(u, i), "alpha", 0.95));
+            Vec3 mid = stoneMid(u, i);
+            BedrockMob e = BossKit.spawn(u.dim, STONE_ID, mid, BossKit.yawTo(mid, u.center));
+            if (e != null) {
+                u.api.addProp(u.enc, e, d.num("hp"), 5.6);
+                C.props.put(i, e);
+                setLabel(u, e, stoneTag(d.num("hp"), d.num("hp")));
+            }
+        }
+        play(u.dim, "beacon.activate", u.center, 0.8, 1.2);
+        BossKit.hintTitle(u, "§e§l해와 달의 사슬", "§f빛나는 선돌을 때려 깨면 그 빛 줄이 나오지 않습니다", fighters(u));
+        explain(u, "chains", "§e[보스] 해와 달의 사슬: §f깨어난 머리 쪽 선돌의 눈에서 원판 가운데로 빛 줄이 뻗고 " + Js.toFixed(windup / 20.0, 1) + "초 뒤 "
+                + Js.str(Js.round(d.num("last") / 20.0)) + "초 동안 빛 벽이 섭니다 (해 = 불 · 달 = 느림). §e예고 동안 그 선돌을 때려 깨면 그 줄은 나오지 않습니다 §7(깬 선돌은 "
+                + Js.str(Js.round(d.num("dark") / 20.0)) + "초 동안 눈빛이 꺼짐)");
+        u.api.cast(u, "chains", windup + 2);
+        return true;
+    }
+
+    /** 선돌 i 를 깸: 그 줄이 나오지 않고 dark 틱 동안 눈빛이 꺼짐 (블록 — 싸움 끝 · 시간이 되면 되돌림) */
+    static void breakStone(Bosses.Unit u, int i, ServerPlayer by) {
+        M m = mem(u);
+        Chains C = m.chains;
+        if (C != null) {
+            C.broken.add(i);
+            Entity e = C.props.remove(i);
+            if (e != null) {
+                dropLabel(m, e);
+                u.api.dropProp(u.enc, e);
+            }
+        }
+        long now = Tasks.now();
+        m.darkUntil.put(i, now + (long) u.def.obj("chains").num("dark"));
+        List<Arena.Group> eyes = groups(u, "eye");
+        if (i < eyes.size()) for (Arena.Cell c : eyes.get(i).cells()) m.edits.set(u.dim, c, block("minecraft:polished_tuff"));
+        Vec3 eye = eyeAt(u, i);
+        SkillFx.fx(u.dim, "rpg:bash_burst", eye, Opt.of("dir", dirTo(u.center, eye), "size", 2.4, "life", 0.45, "color", stoneColor(u, i), "alpha", 0.95));
+        for (int k = 0; k < 5; k++) {
+            SkillFx.fx(u.dim, "rpg:boulder", new Vec3(eye.x + (random() - 0.5), eye.y, eye.z + (random() - 0.5)), Opt.of("dir", new Vec3(random() - 0.5, 0.6, random() - 0.5), "speed",
+                    4.0, "spin", random() * 360, "size", 0.4, "life", 0.6, "color", new double[] {0.42, 0.42, 0.45}, "alpha", 1.0));
+        }
+        play(u.dim, "random.glass", eye, 0.8, 0.8);
+        play(u.dim, "dig.stone", eye, 1.0, 0.7);
+        BossKit.hintSay(u, "§a[보스] §e" + (by != null ? by.getName().getString() : "누군가") + "§f님이 빛나는 선돌을 깼습니다 §7— 그 빛 줄은 나오지 않습니다");
+    }
+
+    static void chainsTick(Bosses.Unit u, long now) {
+        M m = mem(u);
+        // 눈빛이 꺼진 선돌이 다시 켜짐
+        if (!m.darkUntil.isEmpty() && now % 10 == 0) {
+            List<Arena.Group> eyes = groups(u, "eye");
+            for (Map.Entry<Integer, Long> e : new ArrayList<>(m.darkUntil.entrySet())) {
+                if (now < e.getValue()) continue;
+                m.darkUntil.remove(e.getKey());
+                int i = e.getKey();
+                if (i < eyes.size()) {
+                    List<BlockPos> cells = new ArrayList<>();
+                    for (Arena.Cell c : eyes.get(i).cells()) cells.add(posOf(c));
+                    m.edits.restore(u.dim, cells);
+                }
+                if (i < stones(u).size()) SkillFx.fx(u.dim, "rpg:bash_burst", eyeAt(u, i), Opt.of("dir", Vec3.ZERO, "size", 1.6, "life", 0.4, "color", stoneColor(u, i), "alpha", 0.9));
+            }
+        }
+        Chains C = m.chains;
+        if (C == null) return;
+        Obj d = u.def.obj("chains");
+        if (!u.alive || !ok(u.boss)) {
+            endChains(u);
+            return;
+        }
+        if (now < C.wallAt) {
+            // 예고: 선돌 눈이 깜빡이며 빛남
+            if ((now - C.t0) % 5 == 0) {
+                for (int i : C.stones) {
+                    if (C.broken.contains(i)) continue;
+                    SkillFx.fx(u.dim, "rpg:dust", eyeAt(u, i), Opt.of("size", 1.5, "life", 0.4, "color", stoneColor(u, i), "alpha", 0.9));
+                }
+            }
+            return;
+        }
+        if (now == C.wallAt) {
+            // 남은 선돌 소품을 치우고 벽이 섬
+            for (Entity e : C.props.values()) {
+                dropLabel(m, e);
+                u.api.dropProp(u.enc, e);
+            }
+            C.props.clear();
+            for (int i : C.stones) {
+                if (C.broken.contains(i)) continue;
+                SkillFx.fx(u.dim, "rpg:bash_burst", eyeAt(u, i), Opt.of("dir", dirTo(eyeAt(u, i), u.center), "size", 2.2, "life", 0.4, "color", stoneColor(u, i), "alpha", 0.95));
+            }
+            SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(u.center.x, u.center.y + 0.1, u.center.z), Opt.of("dir", Vec3.ZERO, "size", 4.0, "life", 0.5, "color", CORONA, "alpha", 0.9));
+            play(u.dim, "block.beacon.power_select", u.center, 0.9, 1.1);
+        }
+        if (now >= C.endAt) {
+            endChains(u);
+            return;
+        }
+        // 빛 벽: 선돌 눈에서 가운데까지 커튼 (높이 0.3 ~ 3.3)
+        if ((now - C.wallAt) % 2 == 0) {
+            for (int i : C.stones) {
+                if (C.broken.contains(i)) continue;
+                Vec3 a = wallFrom(u, i);
+                double L = hdist(a, u.center);
+                boolean sun = sunStone(u, i);
+                for (int k = 0; k < 6; k++) {
+                    double t = random();
+                    double y = 0.3 + random() * 3.0;
+                    Vec3 at = new Vec3(a.x + (u.center.x - a.x) * t, u.center.y + y, a.z + (u.center.z - a.z) * t);
+                    SkillFx.fx(u.dim, sun && k % 2 == 0 ? "rpg:ember" : "rpg:dust", at, Opt.of("dir", new Vec3(0, 1, 0), "speed", 0.6, "size", 0.9 + random() * 0.5, "life", 0.35,
+                            "color", sun ? (k % 3 == 0 ? FIRE : SUN) : (k % 3 == 0 ? ICE : MOON), "alpha", 0.9));
+                }
+                if ((now - C.wallAt) % 10 == 0 && L > 1) lineMarks(u.dim, a, u.center, d.num("width") * 2, 11, sun ? SUN : MOON);
+            }
+        }
+        for (ServerPlayer p : targets(u)) {
+            if (Math.abs(p.getY() - u.center.y) > 3.5) continue;
+            for (int i : C.stones) {
+                if (C.broken.contains(i)) continue;
+                Vec3 a = wallFrom(u, i);
+                if (!nearSegment(p.position(), a, u.center, d.num("width"))) continue;
+                if (now - C.hitAt.getOrDefault(p.getUUID(), -1000L) < d.num("tick")) break;
+                C.hitAt.put(p.getUUID(), now);
+                boolean sun = sunStone(u, i);
+                // 벽에서 옆으로 밀어냄
+                Vec3 v = dirTo(a, u.center);
+                double side = (p.getX() - a.x) * -v.z + (p.getZ() - a.z) * v.x >= 0 ? 1 : -1;
+                double[] kk = keepIn(u, p, -v.z * side * 0.7, v.x * side * 0.7);
+                boolean landed = bossHit(u, p, d.num("damage"), Opt.of("cause", "magic", "noSource", true, "knock", knock(kk[0], kk[1], 0.25), "effect",
+                        sun ? null : effect("slowness", (int) d.num("slow"), 1)));
+                if (landed && sun) burn(p, d.num("burn"));
+                BossKit.hintFace(p, sun ? "§6§l해의 사슬 §7— 벽에서 떨어지세요" : "§b§l달의 사슬 §7— 벽에서 떨어지세요", Opt.of("dist", 2.2, "up", 0.35));
+                break;
+            }
+        }
+    }
+
+    static void endChains(Bosses.Unit u) {
+        M m = mem(u);
+        Chains C = m == null ? null : m.chains;
+        if (C == null) return;
+        for (Entity e : C.props.values()) {
+            dropLabel(m, e);
+            u.api.dropProp(u.enc, e);
+        }
+        C.props.clear();
+        m.chains = null;
+    }
+
+    // ------------------------------------------------------------ 일식 (황혼부터)
+
+    /** 일식: 시작 · 폭발 틱 · 원판 칸 (가장자리부터) · 먹힌 수 · 막 먹힌 칸 (번호 · 틱 — 테두리 빛) · 그동안 받은 피해 · 멈췄는지 */
+    public static final class Eclipse {
+        public final long t0;
+        public final long blastAt;
+        public final List<Arena.Cell> order;
+        public int eaten;
+        public int blacked;
+        public double dealt;
+        public boolean stop;
+
+        Eclipse(long t0, long blastAt, List<Arena.Cell> order) {
+            this.t0 = t0;
+            this.blastAt = blastAt;
+            this.order = order;
+        }
+    }
+
+    public static Eclipse eclipseOf(Bosses.Unit u) {
+        M m = mem(u);
+        return m == null ? null : m.eclipse;
+    }
+
+    /** 선돌 뒤 (원판 반대쪽 그늘) 인지: 선돌보다 가운데에서 멀고, 가운데 → 선돌 가운데 줄에서 eclipse.shadeWidth 칸 안 */
+    public static boolean behindStone(Bosses.Unit u, Vec3 l) {
+        Vec3 c = u.center;
+        double rl = hdist(l, c);
+        double w = u.def.obj("eclipse").num("shadeWidth");
+        for (int i = 0; i < stones(u).size(); i++) {
+            Vec3 s = stoneMid(u, i);
+            if (rl < hdist(s, c) + 0.6) continue;
+            Vec3 v = dirTo(c, s);
+            double along = (l.x - c.x) * v.x + (l.z - c.z) * v.z;
+            double lat = Math.abs((l.x - c.x) * -v.z + (l.z - c.z) * v.x);
+            if (along > 0 && lat <= w) return true;
+        }
+        return false;
+    }
+
+    public static boolean eclipse(Bosses.Unit u, long now) {
+        Obj d = u.def.obj("eclipse");
+        M m = mem(u);
+        List<Arena.Group> g = groups(u, "disc");
+        if (m == null || g.isEmpty()) return false;
+        Vec3 c = u.center;
+        List<Arena.Cell> order = new ArrayList<>(g.get(0).cells());
+        order.sort((a, b) -> Double.compare(Math.hypot(b.x() + 0.5 - c.x, b.z() + 0.5 - c.z), Math.hypot(a.x() + 0.5 - c.x, a.z() + 0.5 - c.z)));
+        Eclipse E = new Eclipse(now, now + (long) d.num("time"), order);
+        m.eclipse = E;
+        m.bigUntil = E.blastAt + 80;
+        m.body.want = null;
+        m.body.gaitTo = 0;
+        u.api.anim(u, "eclipse");
+        sound(u, snd(u, "howl"), headAt(u, "sun"), 0.6, 1.5);
+        sound(u, snd(u, "howl"), headAt(u, "moon"), 0.9, 1.5);
+        play(u.dim, "mob.wither.spawn", c, 0.5, 0.6);
+        SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(c.x, c.y + 0.1, c.z), Opt.of("dir", Vec3.ZERO, "size", 8.0, "life", 1.0, "color", ECLIPSE, "alpha", 0.9));
+        BossKit.hintTitle(u, "§5§l일식", "§f" + Js.str(Js.round(d.num("time") / 20.0)) + "초 안에 최대 체력 " + Js.str(Js.round(d.num("stop") * 100)) + "%를 깎으면 멈춥니다 §7— 못 막으면 선돌 뒤로",
+                fighters(u));
+        announce(u, "eclipse", "§5[보스] 일식: §f두 머리가 하늘로 울부짖으면 하늘이 어두워지고 원판의 해 · 달 그림이 가장자리부터 검게 먹혀 들어갑니다. 다 먹히면 필드 전체에 일식 폭발. §e"
+                + Js.str(Js.round(d.num("time") / 20.0)) + "초 안에 최대 체력 " + Js.str(Js.round(d.num("stop") * 100)) + "%를 깎으면 멈추고 늑대가 지칩니다 (받는 피해 +"
+                + Js.str(Js.round(d.num("bonus") * 100)) + "%) §7— 못 막으면 선돌 뒤 (원판 반대쪽 그늘) 에 서면 피해 절반");
+        u.api.cast(u, "eclipse", (int) d.num("time") + 24);
+        return true;
+    }
+
+    static void eclipseTick(Bosses.Unit u, long now) {
+        M m = mem(u);
+        Eclipse E = m == null ? null : m.eclipse;
+        if (E == null) return;
+        Obj d = u.def.obj("eclipse");
+        Vec3 c = u.center;
+        if (!u.alive || !ok(u.boss)) {
+            endEclipse(u, E);
+            return;
+        }
+        if (E.stop) {
+            stopEclipse(u, E, now);
+            return;
+        }
+        // 가장자리부터 먹힘: 막 먹힌 칸은 테두리 빛 (해 쪽 황토 개구리불 · 달 쪽 진줏빛 개구리불) → 12틱 뒤 검게
+        double k = clamp((now - E.t0 + 1) / (double) Math.max(1, E.blastAt - E.t0), 0, 1);
+        int want = Math.min(E.order.size(), (int) Math.ceil(E.order.size() * k));
+        long per = Math.max(1, (E.blastAt - E.t0) / Math.max(1, E.order.size()));
+        for (; E.eaten < want; E.eaten++) {
+            Arena.Cell cl = E.order.get(E.eaten);
+            boolean sun = cl.x() + 0.5 > c.x + 0.6;
+            m.edits.set(u.dim, cl, block(sun ? "minecraft:ochre_froglight" : "minecraft:pearlescent_froglight"));
+        }
+        int lag = (int) Math.min(E.eaten, Math.ceil(12.0 / per));
+        for (; E.blacked < E.eaten - lag; E.blacked++) m.edits.set(u.dim, E.order.get(E.blacked), block("minecraft:black_concrete"));
+        // 어둠: 원판에서 검은 김이 피어오르고 테두리 빛이 반짝임
+        if (now % 3 == 0 && E.eaten > 0) {
+            Arena.Cell cl = E.order.get((int) Math.floor(random() * E.eaten));
+            SkillFx.fx(u.dim, "rpg:dust", new Vec3(cl.x() + 0.5, c.y + 0.4, cl.z() + 0.5), Opt.of("dir", new Vec3(0, 1, 0), "speed", 0.8, "size", 1.6, "life", 1.4, "color",
+                    new double[] {0.08, 0.04, 0.12}, "alpha", 0.8));
+        }
+        if (now % 6 == 0 && E.eaten > E.blacked) {
+            Arena.Cell cl = E.order.get(E.blacked + (int) Math.floor(random() * (E.eaten - E.blacked)));
+            SkillFx.fx(u.dim, "rpg:ember", new Vec3(cl.x() + 0.5, c.y + 0.3, cl.z() + 0.5), Opt.of("dir", new Vec3(0, 1, 0), "speed", 1.2, "size", 0.7, "life", 0.8, "color", CORONA,
+                    "alpha", 0.95));
+        }
+        if ((now - E.t0) % 20 == 0) {
+            int left = (int) Math.ceil((E.blastAt - now) / 20.0);
+            for (ServerPlayer p : targets(u)) BossKit.hintFace(p, "§5§l일식 §f" + left + " §7— " + (behindStone(u, p.position()) ? "§a선돌 뒤 (피해 절반)" : "§e체력 4%를 깎거나 선돌 뒤로"),
+                    Opt.of("dist", 2.4, "up", 0.45));
+        }
+        if (now >= E.blastAt) blast(u, E);
+    }
+
+    /** 일식 폭발: 필드 전체 피해 (선돌 뒤는 × shade) · 띄움 → 원판을 되돌림 */
+    static void blast(Bosses.Unit u, Eclipse E) {
+        Obj d = u.def.obj("eclipse");
+        M m = mem(u);
+        Vec3 c = u.center;
+        for (ServerPlayer p : targets(u)) {
+            boolean shade = behindStone(u, p.position());
+            Vec3 v = dirTo(c, p.position());
+            double[] kk = keepIn(u, p, v.x * 0.9, v.z * 0.9);
+            bossHit(u, p, d.num("damage") * (shade ? d.num("shade") : 1), Opt.of("cause", "magic", "noSource", true, "knock", knock(kk[0], kk[1], 0.5)));
+            BossKit.hintFace(p, shade ? "§a§l선돌 뒤 — 피해 절반" : "§5§l일식 폭발", Opt.of("dist", 2.2, "up", 0.35));
+        }
+        SkillFx.fx(u.dim, "rpg:bash_burst", new Vec3(c.x, c.y + 1.5, c.z), Opt.of("dir", new Vec3(0, 1, 0), "size", 7.0, "life", 0.6, "color", ECLIPSE, "alpha", 1.0));
+        for (double r : new double[] {6, 12, 18, 23}) {
+            SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(c.x, c.y + 0.15, c.z), Opt.of("dir", Vec3.ZERO, "size", r, "life", 0.5 + r / 40, "color", r < 10 ? CORONA : ECLIPSE, "alpha",
+                    0.95));
+        }
+        play(u.dim, "random.explode", c, 1.0, 0.6);
+        play(u.dim, "mob.wither.death", c, 0.6, 1.2);
+        endEclipse(u, E);
+        u.api.anim(u, "rest");
+    }
+
+    /** 일식을 멈춤 (time 틱 안에 최대 체력 stop 만큼 깎음): 늑대가 지침 (tired 틱 — 받는 피해 +bonus) · 원판을 되돌림 */
+    static void stopEclipse(Bosses.Unit u, Eclipse E, long now) {
+        Obj d = u.def.obj("eclipse");
+        M m = mem(u);
+        endEclipse(u, E);
+        long until = now + (long) d.num("tired");
+        m.tiredUntil = until;
+        u.staggerUntil = until;
+        if (u.cast != null && "eclipse".equals(u.cast.id)) u.api.cast(u, "eclipse", 0);
+        u.api.anim(u, "tired");
+        sound(u, snd(u, "pant"), headAt(u), 0.9, 1);
+        Vec3 c = u.center;
+        SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(c.x, c.y + 0.1, c.z), Opt.of("dir", Vec3.ZERO, "size", 9.0, "life", 0.7, "color", CORONA, "alpha", 0.95));
+        SkillFx.fx(u.dim, "rpg:bash_burst", new Vec3(c.x, c.y + 1.2, c.z), Opt.of("dir", new Vec3(0, 1, 0), "size", 4.0, "life", 0.5, "color", SUN, "alpha", 0.95));
+        play(u.dim, "random.levelup", c, 0.8, 0.8);
+        BossKit.hintTitle(u, "§a§l일식을 막았습니다", "§f스콜과 하티가 지쳤습니다 §7(받는 피해 +" + Js.str(Js.round(d.num("bonus") * 100)) + "%)", fighters(u));
+    }
+
+    /** 일식 끝 (폭발 · 멈춤 · 싸움 끝): 원판 블록을 되돌림 */
+    static void endEclipse(Bosses.Unit u, Eclipse E) {
+        M m = mem(u);
+        if (m == null) return;
+        List<BlockPos> cells = new ArrayList<>();
+        for (Arena.Cell cl : E.order) cells.add(posOf(cl));
+        m.edits.restore(u.dim, cells);
+        m.eclipse = null;
+    }
+
+    // ------------------------------------------------------------ 하늘의 해 · 달 · 오로라 · 낮밤 바뀔 때 들판의 빛
+
+    /** 깨어난 머리대로 하늘의 해 · 달 밝기 (낮 = 해만 · 밤 = 달만 · 황혼 = 둘 다): 꺼진 쪽 빛나는 칸을 어두운 블록으로 */
+    static void skyTick(Bosses.Unit u) {
+        M m = mem(u);
+        String want = awake(u);
+        if (want.equals(m.sky)) return;
+        m.sky = want;
+        for (String kind : new String[] {"sky_sun", "sky_moon"}) {
+            boolean dim = kind.equals("sky_sun") ? want.equals("moon") : want.equals("sun");
+            for (Arena.Group g : groups(u, kind)) {
+                if (dim) for (Arena.Cell c : g.cells()) m.edits.set(u.dim, c, block(kind.equals("sky_sun") ? "minecraft:orange_terracotta" : "minecraft:light_gray_concrete"));
+                else {
+                    List<BlockPos> cells = new ArrayList<>();
+                    for (Arena.Cell c : g.cells()) cells.add(posOf(c));
+                    m.edits.restore(u.dim, cells);
+                }
+            }
+        }
+    }
+
+    /** 낮밤 · 황혼이 바뀔 때: 들판 눈에서 금빛 (낮) · 푸른 (밤) 빛 알갱이가 피어오름 */
+    static void fieldGlow(Bosses.Unit u, double[] color) {
+        Vec3 c = u.center;
+        double R = arenaRadius(u) - 1;
+        for (int i = 0; i < 46; i++) {
+            double a = random() * TAU;
+            double r = Math.sqrt(random()) * R;
+            SkillFx.fx(u.dim, "rpg:ember", new Vec3(c.x + Math.cos(a) * r, c.y + 0.2, c.z + Math.sin(a) * r), Opt.of("dir", new Vec3(0, 1, 0), "speed", 1.4 + random(), "size",
+                    0.6 + random() * 0.5, "life", 1.6, "color", color, "alpha", 0.95));
+        }
+    }
+
+    /** 밤 · 황혼: 북쪽 하늘 (담장 너머) 에 오로라 장막 셋 — 가운데를 봄 (3초마다 이어 그림) */
+    static void auroraTick(Bosses.Unit u, long now) {
+        String head = awake(u);
+        if (head.equals("sun") || now % 60 != 0) return;
+        Vec3 c = u.center;
+        double R = arenaRadius(u);
+        double[][][] cols = {{AURORA, AURORA_CORE}, {AURORA2, AURORA2_CORE}, {AURORA, AURORA_CORE}};
+        for (int i = 0; i < 3; i++) {
+            double a = Math.toRadians(-90 + (i - 1) * 32);
+            Vec3 at = new Vec3(c.x + Math.cos(a) * (R + 4 + (i == 1 ? 2 : 0)), c.y + 11 + i * 0.8, c.z + Math.sin(a) * (R + 4 + (i == 1 ? 2 : 0)));
+            Vec3 dir = dirTo(at, c);
+            RuneKit.rfx2(u.dim, "aurora", at, Opt.of("dir", dir, "size", 12.0 - (i == 1 ? 0 : 1.5), "life", 3.4, "fade", 0.35, "frames", 2.0, "fps", 2.5, "loop", true, "phase",
+                    (double) i, "alpha", 0.85, "spin", 0.0), cols[i][0], cols[i][1], new int[] {0, 2}, 0.9);
+        }
+    }
+
     // ------------------------------------------------------------ 모듈
 
     /** 약점 옆구리 (+weak, "약점") · 지친 동안 (+hunt.bonus, "지침") — 둘 다면 곱함 */
@@ -1419,6 +2205,16 @@ public final class BossSkoll implements BossModule {
         if (bonus > 0 && Tasks.now() < m.windedUntil) {
             mult *= 1 + bonus;
             mark += WINDED_MARK;
+        }
+        // 2026-12-04 일식을 멈춰 지친 동안 +eclipse.bonus · 일식 동안 받은 피해를 셈 (최대 체력 stop 만큼이면 멈춤)
+        Obj E = u.def.obj("eclipse");
+        if (Tasks.now() < m.tiredUntil) {
+            mult *= 1 + E.num("bonus");
+            mark += TIRED_MARK;
+        }
+        if (m.eclipse != null && !m.eclipse.stop) {
+            m.eclipse.dealt += amount * mult;
+            if (m.eclipse.dealt >= u.boss.getMaxHealth() * E.num("stop")) m.eclipse.stop = true;
         }
         return Bosses.Hurt.of(amount * mult, mark);
     }
@@ -1473,6 +2269,12 @@ public final class BossSkoll implements BossModule {
         m.next.put("pounce", now + (long) d.obj("pounce").num("first"));
         m.next.put("wheel", now + (long) d.obj("wheel").num("first"));
         m.next.put("hunt", now + (long) d.obj("hunt").num("first"));
+        m.next.put("dash", now + (long) d.obj("dash").num("first"));
+        m.next.put("chains", now + (long) d.obj("chains").num("first"));
+        // 2026-12-04 지난 싸움이 서버가 꺼질 때 남긴 것 (먹힌 원판 · 꺼진 선돌 눈 · 어두운 해 · 달) 을 설계대로
+        if (enc.feat != null) {
+            for (String k : new String[] {"disc", "eye", "sky_sun", "sky_moon"}) for (Arena.Group g : enc.feat.groups(k)) ArenaEdits.placePlan(enc.dim, g);
+        }
         m.bigUntil = now + 100;
         Body b = m.body;
         b.x = st.x;
@@ -1523,6 +2325,12 @@ public final class BossSkoll implements BossModule {
             case "dusk":
                 startDusk(u, now);
                 return true;
+            case "dash":
+                return dash(u, now, list);
+            case "chains":
+                return chains(u, now);
+            case "eclipse":
+                return eclipse(u, now);
             default:
                 return false;
         }
@@ -1561,6 +2369,22 @@ public final class BossSkoll implements BossModule {
             swapStance(u, now);
             return true;
         }
+        // 2026-12-04 일식 (황혼부터 — 큰 패턴, 심판과 겹치지 않음)
+        if (m.dusk && now >= m.bigUntil && m.judge == null && now >= m.next.getOrDefault("eclipse", NEVER)) {
+            if (eclipse(u, now)) {
+                m.next.put("eclipse", now + every(u, pair(d.obj("eclipse"), "every")));
+                return true;
+            }
+            m.next.put("eclipse", now + 20);
+        }
+        // 2026-12-04 해와 달의 사슬 (체력 chains.from 아래)
+        if (r <= d.obj("chains").num("from") && m.chains == null && now >= m.next.getOrDefault("chains", 0L)) {
+            if (chains(u, now)) {
+                m.next.put("chains", now + every(u, pair(d.obj("chains"), "every")));
+                return true;
+            }
+            m.next.put("chains", now + 20);
+        }
         String head = awake(u);
         // 4) 태양 바퀴 (낮 · 황혼) · 달빛 사냥 (밤 · 황혼)
         if (!head.equals("moon") && now >= m.next.get("wheel")) {
@@ -1576,6 +2400,15 @@ public final class BossSkoll implements BossModule {
                 return true;
             }
             m.next.put("hunt", now + 20);
+        }
+        // 2026-12-04 선돌 튕기기 질주
+        if (now >= m.next.getOrDefault("dash", NEVER)) {
+            if (dash(u, now, list)) {
+                m.next.put("dash", now + every(u, pair(d.obj("dash"), "every")));
+                m.next.put("pounce", Math.max(m.next.get("pounce"), now + 200));
+                return true;
+            }
+            m.next.put("dash", now + 20);
         }
         // 5) 도약
         if (now >= m.next.get("pounce")) {
@@ -1603,6 +2436,14 @@ public final class BossSkoll implements BossModule {
         frostTick(u, now);
         highTick(u, now);
         ambientTick(u, now);
+        // 2026-12-04 새 패턴 · 하늘
+        dashTick(u, now);
+        trailTick(u, now);
+        chainsTick(u, now);
+        eclipseTick(u, now);
+        skyTick(u);
+        auroraTick(u, now);
+        BossKit.syncBossFog(u, m.eclipse != null ? FOG_ECLIPSE : null, now);
         if (!enc.alive) return;
         // 몸: 뛰는 중에는 leapTick 이, 패턴 중에는 제자리 (원하는 쪽으로 돎), 패턴이 없으면 걸음
         if (m.leap == null) {
@@ -1632,5 +2473,43 @@ public final class BossSkoll implements BossModule {
         m.wheel = null;
         m.judge = null;
         enc.immune = false;
+        // 2026-12-04 새 패턴 정리: 선돌 소품 · 이름표 · 바꾼 블록 (원판 · 선돌 눈 · 하늘의 해 · 달) 되돌림
+        endChains(enc);
+        for (Display.TextDisplay td : m.labels.values()) if (td != null && !td.isRemoved()) td.discard();
+        m.labels.clear();
+        m.dash = null;
+        m.eclipse = null;
+        m.trails.clear();
+        m.darkUntil.clear();
+        m.edits.restore(enc.dim);
+    }
+
+    @Override
+    public List<String> propIds() {
+        return List.of(STONE_ID);
+    }
+
+    /** 선돌 이름표 */
+    @Override
+    public void propHit(Bosses.Enc enc, Entity prop, ServerPlayer p, double amount, double left) {
+        if (!Kit.isType(prop, STONE_ID) || Double.isNaN(left)) return;
+        double hp = enc.def.obj("chains").num("hp");
+        setLabel(enc, prop, stoneTag(left, hp));
+    }
+
+    /** 선돌이 깨짐: 그 빛 줄이 나오지 않음 · 눈빛이 꺼짐 */
+    @Override
+    public void propDied(Bosses.Enc enc, Entity prop, ServerPlayer p) {
+        M m = mem(enc);
+        if (m == null || !Kit.isType(prop, STONE_ID)) return;
+        Chains C = m.chains;
+        Integer idx = null;
+        if (C != null) for (Map.Entry<Integer, Entity> e : C.props.entrySet()) if (e.getValue() == prop) idx = e.getKey();
+        if (idx == null) {
+            dropLabel(m, prop);
+            enc.api.dropProp(enc, prop);
+            return;
+        }
+        breakStone(enc, idx, p);
     }
 }
