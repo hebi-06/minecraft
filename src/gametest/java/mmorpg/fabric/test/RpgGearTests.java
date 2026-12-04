@@ -131,7 +131,7 @@ public final class RpgGearTests {
                 if (attr.value() == Attributes.ARMOR.value()) prot[0] += mod.amount();
             });
             h.assertTrue(prot[0] == 0, "no vanilla armor points " + d.id() + " " + prot[0]);
-            h.assertTrue(it.getName(s).getString().contains(ArmorGear.island(d.island()).set()), "name " + d.id() + ": " + it.getName(s).getString());
+            h.assertTrue(it.getName(s).getString().contains(ArmorGear.setName(d) + " " + ArmorGear.pieceName(d.piece())), "name " + d.id() + ": " + it.getName(s).getString());
             h.assertTrue(GearItems.armorItem(d) == it, "lookup " + d.id());
         }
         // 재료: 레이드 4 · 보스 · 전리품 · 룬 조각 · NPC 설정 도구
@@ -284,7 +284,7 @@ public final class RpgGearTests {
             h.assertTrue(isle != null && isle.key().equals("shieldwall"), "shop island at 40 " + (isle == null ? null : isle.key()));
             Store.openStore(sp, 40, "armor");
             FormNet.ChestPayload c = chest(sp);
-            h.assertTrue(c != null && c.title().contains("갑옷 상점") && c.title().contains(isle.set()), "armor shop opened " + (c == null ? null : c.title()));
+            h.assertTrue(c != null && c.title().contains("갑옷 상점") && c.title().contains(isle.name()), "armor shop opened " + (c == null ? null : c.title()));
             int price = mmorpg.fabric.shop.ArmorShop.setPrice(isle);
             int[] slots = {11, 12, 14, 15};
             for (int i = 0; i < 4; i++) {
@@ -294,7 +294,7 @@ public final class RpgGearTests {
             String concept = isle.concepts().get(0);
             h.assertTrue(Forms.answer(sp, 11, null), "pick " + concept);
             c = chest(sp);
-            h.assertTrue(c != null && c.title().contains(ArmorGear.concept(concept).name() + " 갑옷"), "pieces window " + (c == null ? null : c.title()));
+            h.assertTrue(c != null && c.title().contains(ArmorGear.setName(isle.key(), concept) + " 세트"), "pieces window " + (c == null ? null : c.title()));
             int before = Inv.money(sp);
             Forms.answer(sp, 15, null);
             for (ArmorGear.Def d : mmorpg.fabric.shop.ArmorShop.pieces(isle, concept)) {

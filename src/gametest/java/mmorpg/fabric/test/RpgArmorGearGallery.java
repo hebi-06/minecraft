@@ -202,7 +202,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         hoverSlot(ctx, isleSlot);
         ctx.takeScreenshot("ag_craft_page_tooltip");
         clickSlot(ctx, isleSlot);
-        if (!waitChest(ctx, isle.set() + " 갑옷 제작")) failures.add("island window did not open");
+        if (!waitChest(ctx, isle.name() + " 갑옷 제작")) failures.add("island window did not open");
         ctx.takeScreenshot("ag_craft_island");
         hoverSlot(ctx, ArmorCraft.gradeSlot(0, 3));
         ctx.takeScreenshot("ag_craft_island_tooltip");

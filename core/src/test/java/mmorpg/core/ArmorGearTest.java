@@ -11,7 +11,7 @@ import java.util.Set;
  * 하나라도 틀리면 종료 코드 1.
  * <ul>
  * <li>섬 12 × 컨셉 4 × 부위 4 = 192, ID 겹침 없음 · 섬마다 컨셉 넷 (겹치지 않음) · 예전 갑옷 ID 는 새 갑옷이 아님</li>
- * <li>주옵션: 40렙 일반 한 벌 = 기준값, 등급마다 커짐, 가장 작은 부위 (투구) 일반 주옵션 ≥ 같은 스탯 부옵션 최대 × 2 (모든 섬)</li>
+ * <li>주옵션: 40렙 일반 한 벌 = 기준값, 등급마다 커짐, 가장 작은 부위 (신발) 일반 주옵션 ≥ 같은 스탯 부옵션 최대 × 3 · 그 부위의 주옵션 스탯은 부옵션으로 안 나옴 · 세트 이름 48</li>
  * <li>부옵션: 등급 수 (0 · 1 · 2 · 3 · 4) · 한 부위 안에서 겹치지 않음 · 범위 안</li>
  * <li>방어력 · 받는 피해 감소 (예전 한 벌 감소와 비슷 · 최대 90%) · 합 (방어력 % · 깡)</li>
  * <li>강화: +10 까지 무기 표, 그 뒤 확률 5% 까지 줄고 재료 · 효과는 끝없이 오름</li>
@@ -74,15 +74,35 @@ public final class ArmorGearTest {
             }
             check(!ArmorGear.abilityText(c, 1).isEmpty() && !ArmorGear.abilityText(c, 4).equals(ArmorGear.abilityText(c, 1)), c + " ability text scales");
         }
-        for (ArmorGear.Island i : ArmorGear.islands()) {
-            for (String c : i.concepts()) {
-                ArmorGear.Concept con = ArmorGear.concept(c);
-                if (!ArmorGear.subKinds().contains(con.stat())) continue;
-                double main = ArmorGear.mainValue(c, i.level(), "common", "helmet", 0);
-                double subMax = Math.max(0.1, ArmorGear.subRange(con.stat(), i.level())[1]);
-                check(main + 0.1 >= subMax * 2 - 1e-9, i.key() + " " + c + " helmet main " + main + " ≥ 2 × sub max " + subMax);
+        // 2026-12-04 사용자 "부옵션하고 주옵션 경계를 확실히 나누고": 40렙 일반 가장 작은 부위 (신발) 의 주옵션 ≥ 같은 스탯 부옵션 최대 × 3 (반올림 0.1 — 2.9배까지),
+        // 초월은 × 5 넘게 · 투구는 × 4 가까이
+        for (String c : ArmorGear.concepts()) {
+            ArmorGear.Concept con = ArmorGear.concept(c);
+            if (!ArmorGear.subKinds().contains(con.stat())) continue;
+            double subMax = ArmorGear.subRange(con.stat(), 40)[1];
+            double boots = ArmorGear.mainValue(c, 40, "common", "boots", 0);
+            double bootsT = ArmorGear.mainValue(c, 40, "transcend", "boots", 0);
+            double helm = ArmorGear.mainValue(c, 40, "common", "helmet", 0);
+            check(subMax > 0 && boots / subMax >= 2.9 && bootsT / subMax >= 5 && helm / subMax >= 3.8,
+                    c + " main ≫ sub: boots " + boots + " · transcend boots " + bootsT + " · helmet " + helm + " vs sub max " + subMax);
+        }
+        // 그 부위의 주옵션 스탯은 부옵션으로 나오지 않음 (모든 아이템 · 초월 넷 — 난수 여러 가지)
+        boolean noMain = true;
+        double[] rs = {0.0, 0.99, 0.5, 0.25, 0.75, 0.1, 0.9, 0.33};
+        int[] ri = {0};
+        for (ArmorGear.Def x : ArmorGear.all()) {
+            String stat = ArmorGear.concept(x.concept()).stat();
+            for (int k = 0; k < 3; k++) {
+                for (ArmorGear.Sub sub : ArmorGear.rollSubs(x, "transcend", () -> rs[ri[0]++ % rs.length])) noMain &= !sub.kind().equals(stat);
             }
         }
+        check(noMain, "subs never repeat the piece's main stat");
+        // 세트 이름 (섬 · 컨셉마다 — 48개 모두 다름) · 아이템 이름 = 세트 이름 + 부위
+        Set<String> setNames = new HashSet<>();
+        for (ArmorGear.Island i : ArmorGear.islands()) for (String c : i.concepts()) setNames.add(ArmorGear.setName(i.key(), c));
+        check(setNames.size() == 48 && !setNames.contains("") && ArmorGear.setName("muspel", "atk").equals("붉은 가시"), "48 set names " + setNames.size());
+        String nm = ArmorGear.name(ArmorGear.def("muspel", "atk", "helmet"), "transcend", 3, false);
+        check(nm.endsWith("+3 붉은 가시 투구") && !nm.contains("무스펠"), "name " + nm);
         check(near(ArmorGear.mainValue("atk", 40, "common", "chest", 0), 3.5, 1e-9), "atk L40 chest 3.5");
         check(near(ArmorGear.levelMult(45), 1.125, 1e-9) && near(ArmorGear.levelMult(-5), 0.15, 1e-9) && near(ArmorGear.levelMult(99), 1.5, 1e-9), "level curve");
         check(ArmorGear.mainValue(d, "hero", 0) > ArmorGear.mainValue(d, "common", 0), "sands crit hero > common");
@@ -179,11 +199,15 @@ public final class ArmorGearTest {
         check(ArmorGear.legacyDef("str", 40, "helmet").id().equals("rpg:armor_shieldwall_atk_helmet") && ArmorGear.legacyDef("str", 0, "boots").id().equals("rpg:armor_midgard_atk_boots"),
                 "legacy str 40 → 방패 성벽 공격력");
         String name = ArmorGear.name(d, "hero", 7, false);
-        check(name.contains("+7 붉은 모래 갑옷") && name.contains("치명타") && name.contains("[8렙]"), "name " + name);
+        check(name.endsWith("+7 전갈 독침 갑옷"), "name " + name);
         List<String> lore = ArmorGear.lore(d, "transcend", List.of(new ArmorGear.Sub("exp", 2)), 3);
         String all2 = String.join("\n", lore);
         check(all2.contains("사막 섬") && all2.contains("주옵션") && all2.contains("치명타 확률") && all2.contains("부옵션") && all2.contains("경험치 획득량")
-                && all2.contains("특수 능력") && all2.contains("매의 눈") && all2.contains("요구: 레벨 8") && all2.contains("강화 +3"), "lore\n" + all2);
+                && all2.contains("특수 능력") && all2.contains("매의 눈") && all2.contains("요구 레벨 §f8") && all2.contains("강화 +3"), "lore\n" + all2);
+        // 칸 나눔: 주옵션 · 부옵션 · 특수 능력 · 방어력 사이마다 나눔 줄, 주옵션이 부옵션보다 먼저
+        int rules = 0;
+        for (String l : lore) if (l.contains("────")) rules++;
+        check(rules == 4 && all2.indexOf("주옵션") < all2.indexOf("부옵션") && all2.indexOf("부옵션") < all2.indexOf("특수 능력"), "lore sections " + rules);
         check(!String.join("\n", ArmorGear.lore(d, "hero", List.of(), 0)).contains("특수 능력"), "no ability below transcend");
         check(ArmorGear.lack(d, 7).equals(List.of("레벨 8")) && ArmorGear.lack(d, 8).isEmpty(), "level requirement only");
         check(ArmorGear.fmt("hp", 12).equals("+12") && ArmorGear.fmt("crit", 1.5).equals("+1.5%p"), "fmt " + ArmorGear.fmt("hp", 12) + " " + ArmorGear.fmt("crit", 1.5));

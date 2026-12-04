@@ -142,7 +142,7 @@ public final class ShopUi {
             return switch (s.tab) {
                 case ARMOR -> {
                     mmorpg.core.ArmorGear.Island isle = ArmorShop.island(Math.max(0, s.level));
-                    yield isle == null ? "갑옷" : isle.level() + "렙 " + isle.set() + " 갑옷";
+                    yield isle == null ? "갑옷" : isle.name() + " 갑옷 · " + isle.level() + "렙";
                 }
                 // 목록 수는 줄 수 (가진 것 + 그 밖) — 머리는 "전리품" (가진 것은 무리 머리가 따로 말함)
                 case SELL -> "전리품";
@@ -277,9 +277,10 @@ public final class ShopUi {
             for (String l : ArmorShop.conceptLore(isle, concept)) lines.add(l.startsWith("§r") ? l.substring(2) : l);
             List<String> lack = ArmorShop.lack(sp, chest);
             String note = lack.isEmpty() ? "" : "§e입으려면 " + String.join(" · ", lack) + " 필요";
-            String group = i == 0 ? isle.name() + " · " + isle.set() + " " + isle.level() + "렙" : "";
-            out.add(new SmithNet.Entry("a:" + concept, ArmorShop.armorItem(chest), "§r" + c.colored() + " 갑옷", any ? Economy.fmt(setPrice) : "", any ? (lack.isEmpty() ? 0 : 3) : 1,
-                    group, "부위마다 또는 한 벌 §8· §7" + isle.level() + "렙", "", "", List.copyOf(lines), -1, List.of(), "", -1, "사기", any, note, List.copyOf(vs)));
+            String group = i == 0 ? isle.name() + " · " + isle.level() + "렙" : "";
+            out.add(new SmithNet.Entry("a:" + concept, ArmorShop.armorItem(chest), "§r§f" + mmorpg.core.ArmorGear.setName(isle.key(), concept) + " 세트",
+                    any ? Economy.fmt(setPrice) : "", any ? (lack.isEmpty() ? 0 : 3) : 1, group, c.colored() + "§7 컨셉 §8· §7부위마다 또는 한 벌", "", "", List.copyOf(lines), -1,
+                    List.of(), "", -1, "사기", any, note, List.copyOf(vs)));
         }
         return out;
     }

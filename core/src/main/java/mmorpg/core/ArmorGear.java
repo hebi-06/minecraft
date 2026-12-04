@@ -174,6 +174,21 @@ public final class ArmorGear {
         return p == null ? piece : p.str("name");
     }
 
+    /**
+     * 세트 이름 ("붉은 가시" — 섬 · 컨셉마다 islands.*.names, 2026-12-04 사용자 "무스펠 갑옷 이런식 말고 붉은 가시 갑옷 이런식으로"). 없으면 섬의 set
+     */
+    public static String setName(String island, String concept) {
+        Obj is = CFG == null ? null : CFG.obj("islands").objOrNull(island);
+        if (is == null) return "";
+        Obj n = is.objOrNull("names");
+        String s = n == null ? null : n.strOrNull(concept);
+        return s != null ? s : is.strOr("set", "");
+    }
+
+    public static String setName(Def d) {
+        return d == null ? "" : setName(d.island(), d.concept());
+    }
+
     /** 부위 몫 (한 벌 = 1) */
     public static double share(String piece) {
         return CFG.obj("pieces").numOr(piece, 0.25);
@@ -262,8 +277,20 @@ public final class ArmorGear {
 
     /** 부옵션을 굴림 (등급 수만큼 — 한 부위 안에서 겹치지 않음, 0.1 단위 · 최소 0.1) */
     public static List<Sub> rollSubs(double level, String grade, DoubleSupplier rng) {
+        return rollSubs(level, grade, null, rng);
+    }
+
+    /** 그 부위의 부옵션 (주옵션 스탯은 부옵션으로 나오지 않음 — 2026-12-04 사용자 "부옵션하고 주옵션 경계를 확실히 나누고") */
+    public static List<Sub> rollSubs(Def d, String grade, DoubleSupplier rng) {
+        Concept c = d == null ? null : concept(d.concept());
+        return rollSubs(d == null ? 0 : d.level(), grade, c == null ? null : c.stat(), rng);
+    }
+
+    /** exclude = 뽑지 않을 부옵션 종류 (그 부위의 주옵션 스탯 — 없으면 null) */
+    public static List<Sub> rollSubs(double level, String grade, String exclude, DoubleSupplier rng) {
         int n = subCount(grade);
         List<String> pool = subKinds();
+        if (exclude != null) pool.remove(exclude);
         List<Sub> out = new ArrayList<>();
         for (int i = 0; i < n && !pool.isEmpty(); i++) {
             String k = pool.remove(Math.min(pool.size() - 1, (int) Math.floor(rng.getAsDouble() * pool.size())));
@@ -380,36 +407,43 @@ public final class ArmorGear {
         return g == null ? grade : g.name();
     }
 
-    /** 이름: "+7 붉은 모래 갑옷 · 치명타 [8렙]" (등급 색 — dark = 밝은 바탕용) */
+    /** 이름: "+7 붉은 가시 투구" (등급 색 — dark = 밝은 바탕용 · 섬 · 컨셉 · 레벨은 설명 첫 줄) */
     public static String name(Def d, String grade, int enh, boolean dark) {
-        Concept c = concept(d.concept());
-        Island i = island(d.island());
-        String rest = dark ? "§r§8" : "§r§7";
-        return gradeColor(grade, dark) + (enh > 0 ? "+" + enh + " " : "") + (i == null ? "" : i.set() + " ") + pieceName(d.piece()) + rest + " · "
-                + (c == null ? "" : c.color() + c.name()) + rest + " [" + d.level() + "렙]";
+        return gradeColor(grade, dark) + (enh > 0 ? "+" + enh + " " : "") + setName(d) + " " + pieceName(d.piece());
     }
 
-    /** 아이템 설명 (색 있는 줄 — 어두운 바탕) */
+    /** 설명의 칸 나눔 줄 */
+    static final String RULE = "§r§8──────────────";
+
+    /**
+     * 아이템 설명 (색 있는 줄 — 어두운 바탕). 2026-12-04 사용자 "부옵션하고 주옵션 경계를 확실히 나누고": 칸마다 나눔 줄 · 머리 줄 —
+     * 주옵션 (금색 · 굵게 · ◆) / 부옵션 (회색 · 작은 점) / 초월 특수 능력 / 방어력 · 요구 레벨 · 강화
+     */
     public static List<String> lore(Def d, String grade, List<Sub> subs, int enh) {
         List<String> out = new ArrayList<>();
         Concept c = concept(d.concept());
         Island i = island(d.island());
         if (c == null || i == null) return out;
-        out.add("§r§7" + i.name() + " · " + c.colored() + "§7 갑옷 · " + pieceName(d.piece()) + " · " + gradeColor(grade, false) + gradeName(grade));
-        out.add("§r§6◆ 주옵션 §f" + line(c.stat(), mainValue(d, grade, enh)) + (enh > 0 ? " §8(강화 +" + enh + ")" : ""));
+        out.add("§r§7" + i.name() + " · " + pieceName(d.piece()) + " · " + gradeColor(grade, false) + gradeName(grade) + "§r§8 (" + d.level() + "렙)");
+        out.add(RULE);
+        out.add("§r§6§l주옵션§r§8 │ " + c.colored() + "§7 컨셉" + (enh > 0 ? " §8(강화 +" + enh + ")" : ""));
+        out.add("§r§e  ◆ §l" + line(c.stat(), mainValue(d, grade, enh)));
+        out.add(RULE);
         if (subs.isEmpty()) {
-            out.add("§r§8◇ 부옵션 없음");
+            out.add("§r§3부옵션§r§8 │ 없음 §8(희귀부터 등급마다 하나씩)");
         } else {
-            for (Sub s : subs) out.add("§r§b◇ 부옵션 §f" + line(s.kind(), s.value()));
+            out.add("§r§3부옵션§r§8 │ " + subs.size() + "줄");
+            for (Sub s : subs) out.add("§r§8  · §7" + statName(s.kind()) + " §f" + fmt(s.kind(), s.value()));
         }
         if ("transcend".equals(grade) && c.ability() != null) {
-            out.add("§r§c✦ 특수 능력 「" + c.abilityName() + "」");
+            out.add(RULE);
+            out.add("§r§c§l특수 능력§r§8 │ §c「" + c.abilityName() + "」");
             out.add("§r§f  " + abilityText(d.concept(), 1));
             out.add("§r§8  같은 능력의 초월 부위끼리 더해짐 (네 부위 = ×4)");
         }
-        out.add("§r§7방어력 §f+" + defense(d, grade));
-        out.add("§r§7요구: 레벨 " + d.level());
-        if (enh > 0) out.add("§r§7강화 §f+" + enh + "§7 · 주옵션 ×" + Js.str(round2(1 + enhanceBonus(enh))));
+        out.add(RULE);
+        out.add("§r§7방어력 §f" + defense(d, grade) + "§8 · §7요구 레벨 §f" + d.level());
+        if (enh > 0) out.add("§r§7강화 §f+" + enh + "§8 · §7주옵션 ×" + Js.str(round2(1 + enhanceBonus(enh))));
         return out;
     }
 

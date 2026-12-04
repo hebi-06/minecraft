@@ -36,7 +36,7 @@ public final class QuestText {
         mmorpg.core.ArmorGear.Def d = set.get(0);
         mmorpg.core.ArmorGear.Island i = mmorpg.core.ArmorGear.island(d.island());
         mmorpg.core.ArmorGear.Concept c = mmorpg.core.ArmorGear.concept(d.concept());
-        return (i == null ? "" : i.set()) + " 세트 · " + (c == null ? "" : c.name());
+        return mmorpg.core.ArmorGear.setName(d) + " 세트 · " + (c == null ? "" : c.name());
     }
 
     /** NPC 번호 → 세운 NPC 의 이름 (없으면 "" — Quests 가 세계 기록으로 채움) */

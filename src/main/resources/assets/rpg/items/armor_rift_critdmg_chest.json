@@ -1,91 +1,73 @@
 {
   "model": {
-    "type": "minecraft:select",
-    "property": "minecraft:custom_model_data",
-    "index": 1,
-    "cases": [
+    "type": "minecraft:composite",
+    "models": [
       {
-        "when": "rare",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor2/rift_critdmg_chest",
-          "tints": [
-            {
-              "type": "minecraft:constant",
-              "value": 16777215
-            },
-            {
-              "type": "minecraft:constant",
-              "value": 5209087
-            }
-          ]
-        }
+        "type": "minecraft:model",
+        "model": "rpg:item/armor_gear/rift_critdmg_chest"
       },
       {
-        "when": "noble",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor2/rift_critdmg_chest",
-          "tints": [
-            {
-              "type": "minecraft:constant",
-              "value": 16777215
-            },
-            {
-              "type": "minecraft:constant",
-              "value": 11691519
+        "type": "minecraft:select",
+        "property": "minecraft:custom_model_data",
+        "index": 1,
+        "cases": [
+          {
+            "when": "rare",
+            "model": {
+              "type": "minecraft:model",
+              "model": "rpg:item/armor_gear/rift_critdmg_chest_rim",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 5999871
+                }
+              ]
             }
-          ]
-        }
-      },
-      {
-        "when": "hero",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor2/rift_critdmg_chest",
-          "tints": [
-            {
-              "type": "minecraft:constant",
-              "value": 16777215
-            },
-            {
-              "type": "minecraft:constant",
-              "value": 16751135
+          },
+          {
+            "when": "noble",
+            "model": {
+              "type": "minecraft:model",
+              "model": "rpg:item/armor_gear/rift_critdmg_chest_rim",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 12020735
+                }
+              ]
             }
-          ]
-        }
-      },
-      {
-        "when": "transcend",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor2/rift_critdmg_chest",
-          "tints": [
-            {
-              "type": "minecraft:constant",
-              "value": 16777215
-            },
-            {
-              "type": "minecraft:constant",
-              "value": 16726843
+          },
+          {
+            "when": "hero",
+            "model": {
+              "type": "minecraft:model",
+              "model": "rpg:item/armor_gear/rift_critdmg_chest_rim",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16752934
+                }
+              ]
             }
-          ]
+          },
+          {
+            "when": "transcend",
+            "model": {
+              "type": "minecraft:model",
+              "model": "rpg:item/armor_gear/rift_critdmg_chest_rim",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16730685
+                }
+              ]
+            }
+          }
+        ],
+        "fallback": {
+          "type": "minecraft:empty"
         }
       }
-    ],
-    "fallback": {
-      "type": "minecraft:model",
-      "model": "rpg:item/armor2/rift_critdmg_chest",
-      "tints": [
-        {
-          "type": "minecraft:constant",
-          "value": 16777215
-        },
-        {
-          "type": "minecraft:constant",
-          "value": 9342614
-        }
-      ]
-    }
+    ]
   }
 }

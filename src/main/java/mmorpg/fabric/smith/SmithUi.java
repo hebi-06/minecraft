@@ -858,11 +858,11 @@ public final class SmithUi {
                     lines.add("§b부옵션 " + mmorpg.core.ArmorGear.subCount(grade) + "개 §7(만들 때 굴림)");
                     if ("transcend".equals(grade) && con.ability() != null) lines.add("§c특수 능력 「" + con.abilityName() + "」 §7" + mmorpg.core.ArmorGear.abilityText(concept, 1));
                     lines.add("§7요구 레벨 " + isle.level());
-                    String group = first ? isle.name() + " · " + isle.set() + " " + isle.level() + "렙" : "";
+                    String group = first ? isle.name() + " · " + isle.level() + "렙" : "";
                     first = false;
                     out.add(new SmithNet.Entry("v:" + isle.key() + ":" + concept + ":" + grade, chest, "§r" + mmorpg.core.ArmorGear.gradeColor(grade, false)
-                            + mmorpg.core.ArmorGear.gradeName(grade) + " " + con.colored() + " 갑옷", any ? "가능" : "", any ? 0 : 1, group,
-                            isle.set() + " " + isle.level() + "렙 §8· §7부위마다 또는 한 벌", "", "", List.copyOf(lines), -1, List.of(), "§7가방이 차면 만들지 않음", -1, "만들기", any, "",
+                            + mmorpg.core.ArmorGear.gradeName(grade) + " §f" + mmorpg.core.ArmorGear.setName(isle.key(), concept) + " 세트", any ? "가능" : "", any ? 0 : 1, group,
+                            con.colored() + "§7 컨셉 §8· §7부위마다 또는 한 벌", "", "", List.copyOf(lines), -1, List.of(), "§7가방이 차면 만들지 않음", -1, "만들기", any, "",
                             List.copyOf(vs)));
                 }
             }

@@ -327,7 +327,7 @@ public final class RpgSmithTests {
         int isleSlot = ArmorCraft.islandSlot("sands");
         h.assertTrue(isleSlot >= 0 && chest(sp).slots().get(isleSlot).icon().item().is(GearItems.armorItem(ArmorGear.def("sands", concept, "chest"))), "sands slot = sands chest");
         Forms.answer(sp, isleSlot, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains(isle.set() + " 갑옷 제작"), "island window: " + (chest(sp) == null ? null : chest(sp).title()));
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains(isle.name() + " 갑옷 제작"), "island window: " + (chest(sp) == null ? null : chest(sp).title()));
         Forms.answer(sp, ArmorCraft.gradeSlot(0, 0), null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains("희귀") && chest(sp).title().contains(ArmorGear.concept(concept).name()), "pieces window: " + (chest(sp) == null ? null : chest(sp).title()));
         h.assertTrue(chest(sp).slots().get(ArmorCraft.PIECE_FIRST).icon().item().is(helmet), "helmet at 10");
@@ -367,7 +367,7 @@ public final class RpgSmithTests {
         h.assertTrue(Inv.money(sp) == 0, "silver 0: " + Inv.money(sp));
         // 돌아가기 → 섬 창 → 쪽 → 윗줄 가운데 칸: 장신구 쪽 → 영웅 쪽
         Forms.answer(sp, ArmorCraft.BACK_SLOT, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains(isle.set() + " 갑옷 제작"), "back to the island window");
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains(isle.name() + " 갑옷 제작"), "back to the island window");
         Forms.answer(sp, ArmorCraft.ISLE_BACK, null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains("섬 고르기"), "back to the page: " + (chest(sp) == null ? null : chest(sp).title()));
         Forms.answer(sp, 4, null);

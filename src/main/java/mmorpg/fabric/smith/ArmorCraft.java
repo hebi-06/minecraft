@@ -157,7 +157,7 @@ public final class ArmorCraft {
             for (String id : isle.items()) mats.add(JobUpgrades.mat(id).name());
             lore.add("§r§8재료: " + String.join(" · ", mats));
             lore.add("§r§e누르면 컨셉 · 등급 고르기");
-            form.set(ISLAND_SLOTS[i], Slot.of(ArmorShop.armorItem(chest), "§f" + isle.set() + " 갑옷 §7(" + isle.name() + ")").lore(lore));
+            form.set(ISLAND_SLOTS[i], Slot.of(ArmorShop.armorItem(chest), "§f" + isle.name() + " 갑옷 §7(" + isle.level() + "렙)").lore(lore));
         }
         form.fillEmpty();
         List<String> lines = new ArrayList<>();
@@ -178,7 +178,7 @@ public final class ArmorCraft {
             return;
         }
         List<String> grades = ArmorGear.craftGrades();
-        ChestForm form = new ChestForm(isle.set() + " 갑옷 제작 §8· §7" + isle.name() + " (" + isle.level() + "렙)", 6);
+        ChestForm form = new ChestForm(isle.name() + " 갑옷 제작 §8· §7" + isle.level() + "렙", 6);
         form.set(ISLE_BACK, Slot.of(Icon.sprite("icon_cross"), "§7섬 고르기로"));
         form.set(ISLE_INFO, Slot.of(Icon.sprite("pane"), "§f" + isle.name() + " §7· 요구 " + isle.level() + "렙").lore("§7줄 = 컨셉 (주옵션)", "§7칸 = 등급 (희귀 ~ 초월)",
                 "§7부옵션: 희귀 1 · 고귀 2 · 영웅 3 · 초월 4", "§7초월은 특수 능력").deco());
@@ -187,9 +187,9 @@ public final class ArmorCraft {
             ArmorGear.Concept con = ArmorGear.concept(concept);
             ArmorGear.Def chest = ArmorGear.def(island, concept, "chest");
             List<String> clore = new ArrayList<>();
-            clore.add("§7" + con.desc());
+            clore.add("§7" + con.colored() + "§7 컨셉 §8· §7" + con.desc());
             if (con.ability() != null) clore.add("§c초월 「" + con.abilityName() + "」 §7" + ArmorGear.abilityText(concept, 1) + " (부위마다)");
-            form.set((c + 1) * 9 + 1, Slot.of(ArmorShop.armorItem(chest), con.colored() + " 갑옷").lore(clore).deco());
+            form.set((c + 1) * 9 + 1, Slot.of(ArmorShop.armorItem(chest), "§f" + ArmorGear.setName(island, concept) + " 세트 §8· " + con.colored()).lore(clore).deco());
             for (int g = 0; g < grades.size(); g++) {
                 String grade = grades.get(g);
                 List<ArmorGear.Def> set = ArmorShop.pieces(isle, concept);
@@ -204,7 +204,8 @@ public final class ArmorCraft {
                 for (String s : costParts(sp, cost, false)) lore.add("§r  " + s);
                 lore.add("§r§e누르면 부위 고르기");
                 ItemStack icon = ArmorData.create(chest, grade, List.of(), 0);
-                form.set(gradeSlot(c, g), Slot.of(icon, ArmorGear.gradeColor(grade, false) + ArmorGear.gradeName(grade) + " §f" + con.name() + " 갑옷").lore(lore));
+                form.set(gradeSlot(c, g), Slot.of(icon, ArmorGear.gradeColor(grade, false) + ArmorGear.gradeName(grade) + " §f" + ArmorGear.setName(island, concept) + " 세트")
+                        .lore(lore));
             }
         }
         haveSlots(sp, form, isle);
@@ -254,7 +255,7 @@ public final class ArmorCraft {
             return;
         }
         ArmorGear.Concept con = ArmorGear.concept(concept);
-        ChestForm form = new ChestForm(ArmorGear.gradeName(grade) + " " + con.name() + " 갑옷 §8· §7" + isle.set());
+        ChestForm form = new ChestForm(ArmorGear.gradeName(grade) + " " + ArmorGear.setName(island, concept) + " 세트 §8· §7" + con.name());
         for (int i = 0; i < pieces.size(); i++) {
             ArmorGear.Def d = pieces.get(i);
             List<String> lore = new ArrayList<>(ArmorGear.lore(d, grade, List.of(), 0));
@@ -314,7 +315,7 @@ public final class ArmorCraft {
     static String setName(ArmorGear.Def d, String grade, boolean dark) {
         ArmorGear.Island i = ArmorGear.island(d.island());
         ArmorGear.Concept c = ArmorGear.concept(d.concept());
-        return ArmorGear.gradeColor(grade, dark) + ArmorGear.gradeName(grade) + " " + (i == null ? "" : i.set()) + " 세트" + (dark ? "§8" : "§7") + " · " + (c == null ? "" : c.colored());
+        return ArmorGear.gradeColor(grade, dark) + ArmorGear.gradeName(grade) + " " + ArmorGear.setName(d) + " 세트" + (dark ? "§8" : "§7") + " · " + (c == null ? "" : c.colored());
     }
 
     /**

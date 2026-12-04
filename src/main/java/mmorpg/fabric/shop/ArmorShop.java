@@ -81,7 +81,7 @@ public final class ArmorShop {
             main += ArmorGear.mainValue(d, "common", 0);
             def += ArmorGear.defense(d, "common");
         }
-        lore.add("§r§7" + c.desc());
+        lore.add("§r§7" + c.colored() + "§7 컨셉 §8· §7" + c.desc());
         lore.add("§r§6한 벌 주옵션 §f" + ArmorGear.line(c.stat(), main));
         lore.add("§r§7한 벌 방어력 §f+" + def);
         lore.add("§r§7요구: 레벨 " + i.level());
@@ -90,10 +90,10 @@ public final class ArmorShop {
     }
 
     private static ChestForm buildShop(ServerPlayer sp, ArmorGear.Island isle, String message) {
-        ChestForm form = new ChestForm("갑옷 상점 §8· §7" + isle.name() + " " + isle.set() + " (" + isle.level() + "렙)");
+        ChestForm form = new ChestForm("갑옷 상점 §8· §7" + isle.name() + " (" + isle.level() + "렙)");
         form.set(WEAPON_TAB, Slot.of(mmorpg.fabric.ui.UiIcons.of("sword_emblem"), "§b무기 상점으로"));
         form.set(BALANCE_SLOT, Shop.balanceSlot(sp));
-        form.set(INFO_SLOT, Slot.of(mmorpg.fabric.ui.UiIcons.of("armor_emblem"), "§f" + isle.set() + " 갑옷 §7(" + isle.name() + " · " + isle.level() + "렙)")
+        form.set(INFO_SLOT, Slot.of(mmorpg.fabric.ui.UiIcons.of("armor_emblem"), "§f" + isle.name() + " 갑옷 §7(" + isle.level() + "렙)")
                 .lore("§7갑옷의 종류 = 주옵션 (섬마다 넷)", "§7등급이 높을수록 주옵션이 크고 부옵션이 붙음", "§7희귀 ~ 초월: 몬스터 드랍 · 대장장이 갑옷 제작").deco());
         form.set(Shop.SELL_TAB, Shop.sellTabSlot(sp));
         for (int n = 0; n < isle.concepts().size() && n < CONCEPT_SLOTS.length; n++) {
@@ -103,11 +103,11 @@ public final class ArmorShop {
             int price = setPrice(isle);
             List<String> lore = new ArrayList<>(conceptLore(isle, concept));
             lore.add("§r§a세트 " + price + " " + Inv.CURRENCY_NAME + " §7(낱개도 팜)");
-            form.set(CONCEPT_SLOTS[n], Slot.of(armorItem(chest), c.colored() + " 갑옷 §f" + isle.set() + " 세트").price(price).lore(lore));
+            form.set(CONCEPT_SLOTS[n], Slot.of(armorItem(chest), "§f" + ArmorGear.setName(isle.key(), concept) + " 세트 §8· " + c.colored()).price(price).lore(lore));
         }
         form.fillEmpty();
         List<String> lines = new ArrayList<>();
-        lines.add("§8" + isle.name() + "의 " + isle.set() + " 갑옷 · 칸을 누르면 부위별로 살 수 있습니다.§r");
+        lines.add("§8" + isle.name() + "의 갑옷 넷 · 칸을 누르면 부위별로 살 수 있습니다.§r");
         lines.add("§8종류마다 주옵션이 다릅니다 (컨셉) · 상점은 일반만.§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));
@@ -123,7 +123,7 @@ public final class ArmorShop {
         ArmorGear.Concept c = ArmorGear.concept(concept);
         List<ArmorGear.Def> pieces = pieces(isle, concept);
         int setPrice = setPrice(isle);
-        ChestForm form = new ChestForm(c.name() + " 갑옷 §8· §7" + isle.set() + " (" + isle.level() + "렙)");
+        ChestForm form = new ChestForm(ArmorGear.setName(isle.key(), concept) + " 세트 §8· §7" + c.name() + " (" + isle.level() + "렙)");
         for (int i = 0; i < pieces.size(); i++) {
             ArmorGear.Def d = pieces.get(i);
             int price = price(d);
@@ -176,7 +176,7 @@ public final class ArmorShop {
         if (list.size() == 1) return ArmorGear.name(d, "common", 0, dark);
         ArmorGear.Island i = ArmorGear.island(d.island());
         ArmorGear.Concept c = ArmorGear.concept(d.concept());
-        return (dark ? "§0" : "§f") + (i == null ? "" : i.set()) + " 세트" + (dark ? "§8" : "§7") + " · " + (c == null ? "" : c.colored());
+        return (dark ? "§0" : "§f") + ArmorGear.setName(d) + " 세트" + (dark ? "§8" : "§7") + " · " + (c == null ? "" : c.colored());
     }
 
     /** 구매 처리. 결과 문구 */
