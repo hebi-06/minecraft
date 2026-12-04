@@ -43,6 +43,31 @@ public final class Combat {
         return critChanceOf(w, add, CRIT_CAP);
     }
 
+    /** 치명타 확률 상한 (RUNE_STRIKE.critCap — 평타 · 직업 스킬 · 룬 같음) */
+    public static double critCap() {
+        return CRIT_CAP;
+    }
+
+    /**
+     * 2026-12-04 직업 스킬 · 룬 · 공용 스킬의 치명 (사용자 "치명 전부 스킬·룬에도" — 무기 기본 치명 · 스탯 트리 · 아티팩트 · 갑옷 모두): 한 번의 피해 배율
+     * = (치명이면 m, 아니면 1) ÷ 바탕 기대 배율. 바탕 = 든 무기 + 스탯 트리 (확률 cBase · 배율 mBase — 아티팩트 · 갑옷 빼고): 직업마다 다시 맞춤
+     * (사용자 "직업 스킬 · 룬 세기를 직업마다 다시 맞춤") — 갑옷 · 아티팩트 없이는 평균이 예전 그대로 (치명이 잦은 단검 · 활은 한 방이 작고 자주 터짐),
+     * 갑옷 · 아티팩트의 치명 · 치명 피해만큼 평균이 오름 ({@link #skillCritExpected}).
+     */
+    public static double skillCritMult(boolean crit, double cBase, double mBase, double m) {
+        return (crit ? m : 1) / critExpect(cBase, mBase);
+    }
+
+    /** 직업 스킬 · 룬 피해의 평균 배율 (확률 c · 배율 m ÷ 바탕) — 갑옷 · 아티팩트 치명이 없으면 1 */
+    public static double skillCritExpected(double cBase, double mBase, double c, double m) {
+        return critExpect(c, m) / critExpect(cBase, mBase);
+    }
+
+    /** 치명 기대 배율 1 + 확률 × (배율 − 1) (확률은 0 ~ 상한) */
+    public static double critExpect(double c, double m) {
+        return 1 + Math.max(0, Math.min(CRIT_CAP, c)) * Math.max(0, m - 1);
+    }
+
     /**
      * combat.js critChanceOf: weapon crit chance plus {@code add} (sum of the crit hooks, each ≥ 0);
      * with a bonus it is capped at {@code cap}, or at the weapon's own chance if that is higher.

@@ -17,7 +17,7 @@
   "kinds": {
     "atk": {"name": "공격력", "unit": "%", "icon": "minecraft:iron_sword", "desc": "평타 · 스킬 · 룬 피해"},
     "rune": {"name": "룬 피해", "unit": "%", "icon": "rpg:rune_int_noble", "desc": "룬으로 넣는 피해"},
-    "crit": {"name": "치명타 확률", "unit": "%p", "icon": "minecraft:target", "desc": "평타 · 스킬 (최대 95%)"},
+    "crit": {"name": "치명타 확률", "unit": "%p", "icon": "minecraft:target", "desc": "평타 · 직업 스킬 · 룬 (최대 95%)"},
     "critDmg": {"name": "치명타 피해", "unit": "%", "icon": "minecraft:mace", "desc": "치명타 배율에 더함 (×1.5 → ×1.6 = +10%)"},
     "hp": {"name": "최대 체력", "unit": "", "icon": "minecraft:golden_apple", "desc": "RPG 최대 체력"},
     "def": {"name": "받는 피해", "unit": "%", "neg": true, "icon": "minecraft:shield", "desc": "방패 · 버프 감소 뒤에 한 번 더 줄임"},

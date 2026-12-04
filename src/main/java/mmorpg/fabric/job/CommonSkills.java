@@ -250,10 +250,11 @@ public final class CommonSkills {
     /** 작은 공격 한 번 (P × 몫 share × 공격력 보너스 — 마력은 마법 피해, 맥락의 원소를 묻힘 · 원소 색 숫자) — 넣은 피해 */
     static double hit(ServerPlayer sp, LivingEntity e, StatTree.Skill k, double P, double share) {
         if (e == null || !Kit.canHit(sp, e) || !(share > 0)) return 0;
-        double dmg = P * k.mult() * share * StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
+        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp); // 2026-12-04 공용 스킬도 치명
+        double dmg = P * k.mult() * share * StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp) * sc.mult();
         Kit.Cause cause = "int".equals(k.stat()) ? Kit.Cause.MAGIC : Kit.Cause.ATTACK;
         float before = e.getHealth();
-        if (!Kit.applySkillDamage(sp, e, dmg, false, cause, DamageNumbers.Style.SKILL)) return 0;
+        if (!Kit.applySkillDamage(sp, e, dmg, sc.crit(), cause, DamageNumbers.Style.SKILL)) return 0;
         ElementSystem.onHit(sp, e);
         float after = e.isRemoved() ? 0 : e.getHealth();
         double dealt = before > after ? before - after : dmg;

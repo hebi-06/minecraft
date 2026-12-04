@@ -253,6 +253,34 @@ public final class RpgGearTests {
         done(h, sp);
     }
 
+    /**
+     * 2026-12-04 직업 스킬 · 룬도 치명 (사용자 "치명 전부 스킬·룬에도" — RpgCombat.skillCrit): 칼을 든 사람은 갑옷 치명이 없으면 스킬 · 룬의 평균 배율 1
+     * (바탕 = 든 무기 + 스탯 트리로 나눔 — 직업 밸런스 그대로), 번개 나라 섬 치명타 초월 네 부위를 입으면 주옵션만큼 오름. 한 번의 배율 = 치명이면
+     * 무기 배율 ÷ 바탕, 아니면 1 ÷ 바탕
+     */
+    @GameTest(maxTicks = 20)
+    public void skillCritFromArmor(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        sp.setExperienceLevels(60);
+        TestSetup.skillCritOn(sp);
+        Weapon w = Weapons.weaponFrom("sword", 40, "transcend");
+        sp.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(RpgItems.byId(w.id())));
+        ArmorSystem.armorTick(sp);
+        double e0 = RpgCombat.skillCritExpected(sp);
+        h.assertTrue(Math.abs(e0 - 1) < 1e-9, "no armor crit: skills x1 on average (" + e0 + ")");
+        for (int i = 0; i < SLOTS.length; i++) sp.setItemSlot(SLOTS[i], armor("thunder", "crit", ArmorGear.PIECES.get(i), "transcend", List.of()));
+        ArmorSystem.armorTick(sp);
+        double add = ArmorSystem.total(sp, "crit") / 100;
+        double eb = mmorpg.core.Combat.critExpect(w.critChance(), w.critMult());
+        double want = mmorpg.core.Combat.critExpect(w.critChance() + add, w.critMult()) / eb;
+        double e1 = RpgCombat.skillCritExpected(sp);
+        h.assertTrue(add > 0.08 && Math.abs(e1 - want) < 1e-9, "crit armor raises skills x" + e1 + " (want " + want + ", crit +" + add + ")");
+        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp);
+        double hi = w.critMult() / eb, lo = 1 / eb;
+        h.assertTrue(Math.abs(sc.mult() - (sc.crit() ? hi : lo)) < 1e-9, "one hit x" + sc.mult() + " crit " + sc.crit());
+        done(h, sp);
+    }
+
     /** 예전 갑옷 → 새 갑옷: 입은 칸 (armorTick) · 가방 (convertLegacy) — 종류 → 컨셉 (힘 → 공격력 …), 등급 그대로 · 부옵션은 굴림, 공허 50렙도 */
     @GameTest(maxTicks = 20)
     public void legacyArmorConverts(GameTestHelper h) {

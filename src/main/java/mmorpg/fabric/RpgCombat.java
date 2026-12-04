@@ -440,6 +440,48 @@ public final class RpgCombat {
         return rollCrit(sp, w, null);
     }
 
+    /** 2026-12-04 직업 스킬 · 룬 치명을 쓰는 사람 (게임 시험 — TestSetup 이 켠 사람만 · 기존 시험의 정해진 스킬 · 룬 피해를 지킴, 실제 게임 = 모두) */
+    public static java.util.function.Predicate<ServerPlayer> skillCritOn = p -> true;
+
+    /** 직업 스킬 · 룬 · 공용 스킬 한 번의 치명 (crit — 숫자 색) 과 피해 배율 (mult — core Combat.skillCritMult) */
+    public record SkillCrit(boolean crit, double mult) {
+        public static final SkillCrit NONE = new SkillCrit(false, 1);
+    }
+
+    /** 치명 확률 · 배율 넷 (바탕 = 든 무기 + 스탯 트리, 모두 = 아티팩트 · 갑옷 포함) */
+    record CritParts(double cBase, double mBase, double c, double m) {}
+
+    static CritParts critParts(ServerPlayer sp) {
+        Weapon w = weaponOf(sp.getMainHandItem());
+        double cw = w == null ? 0 : w.critChance();
+        double mw = w == null ? 1.5 : w.critMult(); // 맨손 · 무기 아닌 것 = 바탕 ×1.5
+        Map<String, Double> tree = mmorpg.fabric.stattree.StatTrees.totals(sp); // 나무 넷만 (아티팩트 · 갑옷 빼고 — 상한 적용)
+        double cBase = Math.min(CRIT_CAP, cw + tree.getOrDefault("crit", 0.0) / 100);
+        double mBase = mw + tree.getOrDefault("critDmg", 0.0) / 100;
+        double c = Math.min(CRIT_CAP, cw + mmorpg.fabric.stattree.StatTrees.critAdd(sp));
+        double m = mw + mmorpg.fabric.stattree.StatTrees.critDmgAdd(sp);
+        return new CritParts(cBase, mBase, c, m);
+    }
+
+    /**
+     * 2026-12-04 직업 스킬 · 룬 · 공용 스킬도 치명타 (사용자 "치명 전부 스킬·룬에도"): 확률 = 든 무기 + 스탯 트리 · 아티팩트 · 갑옷 치명 (상한 RUNE_STRIKE.critCap),
+     * 배율 = 무기 배율 + 치명 피해 ({@link #critMultOf} 와 같음). 피해는 바탕 기대 배율 (무기 + 스탯 트리) 로 나눔 — 갑옷 · 아티팩트 없이는 평균 피해 그대로,
+     * 갑옷 · 아티팩트 치명 · 치명 피해만큼 오름. 치명이면 숫자가 치명 색 (노랑 · 원소는 짙은 색) 이고 「처형」 이 쌓임 (DamageNumbers.hitHook).
+     */
+    public static SkillCrit skillCrit(ServerPlayer sp) {
+        if (sp == null || !skillCritOn.test(sp)) return SkillCrit.NONE;
+        CritParts p = critParts(sp);
+        boolean crit = forceCrit != null ? forceCrit : sp.getRandom().nextDouble() < p.c();
+        return new SkillCrit(crit, Combat.skillCritMult(crit, p.cBase(), p.mBase(), p.m()));
+    }
+
+    /** 직업 스킬 · 룬 피해의 평균 배율 (갑옷 · 아티팩트 치명 몫 — 없으면 1, 시험 · 표) */
+    public static double skillCritExpected(ServerPlayer sp) {
+        if (sp == null || !skillCritOn.test(sp)) return 1;
+        CritParts p = critParts(sp);
+        return Combat.skillCritExpected(p.cBase(), p.mBase(), p.c(), p.m());
+    }
+
     /** 평타 치명타 (룬 훅으로 더한 확률 포함 — victim 은 null 일 수 있음) */
     public static boolean rollCrit(ServerPlayer sp, Weapon w, LivingEntity victim) {
         if (forceCrit != null) return forceCrit;

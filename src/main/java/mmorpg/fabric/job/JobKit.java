@@ -50,7 +50,9 @@ public final class JobKit {
         double range = JobTraits9.rangeMult(sp, e, j); // 0.51.0 배틀 아처 난사 (가까운 적 +20% · 먼 적 −30%)
         double exec = JobTraits12.hitMult(sp, e, j); // 0.51.0 엑시큐셔너 처형 덤 (잃은 체력) · 선고 · 섀도 스토크
         double giant = JobTraits18.hitMult(sp, e, j); // 2026-11-28 자이언트 슬레이어 거대화 (하나당 +2%)
-        double base = P * mult * veil * crit * frost * range * exec * giant * mmorpg.fabric.stattree.StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
+        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp); // 2026-12-04 직업 스킬도 치명 (바탕 기대로 나눔 — 갑옷 · 아티팩트 치명만큼 오름)
+        double base = P * mult * veil * crit * frost * range * exec * giant * mmorpg.fabric.stattree.StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp)
+                * sc.mult();
         double flat = flatAdd; // 2026-11-06 어벤저 앙갚음 (strikeFlat — 이 피해에 더하는 고정 피해)
         double dmg = base + counter + flat;
         float before = e.getHealth();
@@ -58,7 +60,7 @@ public final class JobKit {
         JobTraits8.beforeJobHit(sp, e, j); // 0.51.0 네크로맨서: 이 피해로 쓰러지면 망자로
         boolean landed;
         try {
-            landed = Kit.applyJobDamage(sp, e, dmg, veil > 1 || crit > 1 || critShown, magic ? Kit.Cause.MAGIC : Kit.Cause.ATTACK, bigger ? DamageNumbers.Style.JOB_BIG
+            landed = Kit.applyJobDamage(sp, e, dmg, veil > 1 || crit > 1 || critShown || sc.crit(), magic ? Kit.Cause.MAGIC : Kit.Cause.ATTACK, bigger ? DamageNumbers.Style.JOB_BIG
                     : DamageNumbers.Style.JOB, grad(j));
         } finally {
             JobTraits8.afterJobHitDone();
@@ -161,7 +163,9 @@ public final class JobKit {
         double range = JobTraits9.rangeMult(sp, e, j); // 0.51.0 배틀 아처 난사
         double exec = JobTraits12.hitMult(sp, e, j); // 0.51.0 엑시큐셔너 처형 덤
         double giant = JobTraits18.hitMult(sp, e, j); // 2026-11-28 자이언트 슬레이어 거대화
-        double base = P * mult * veil * crit * frost * range * exec * giant * mmorpg.fabric.stattree.StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
+        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp); // 2026-12-04 직업 스킬도 치명
+        double base = P * mult * veil * crit * frost * range * exec * giant * mmorpg.fabric.stattree.StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp)
+                * sc.mult();
         double flat = flatAdd; // 2026-11-06 어벤저 앙갚음 (strikeFlat — 이 피해에 더하는 고정 피해)
         double dmg = base + counter + flat;
         float before = e.getHealth();
@@ -169,7 +173,7 @@ public final class JobKit {
         JobTraits8.beforeJobHit(sp, e, j); // 0.51.0 네크로맨서: 이 피해로 쓰러지면 망자로
         boolean landed;
         try {
-            landed = Kit.applyJobDamage(sp, e, dmg, veil > 1 || crit > 1 || critShown, magic ? Kit.Cause.MAGIC : Kit.Cause.ATTACK, bigger ? DamageNumbers.Style.JOB_BIG
+            landed = Kit.applyJobDamage(sp, e, dmg, veil > 1 || crit > 1 || critShown || sc.crit(), magic ? Kit.Cause.MAGIC : Kit.Cause.ATTACK, bigger ? DamageNumbers.Style.JOB_BIG
                     : DamageNumbers.Style.JOB, grad(j), split, gap, weights);
         } finally {
             JobTraits8.afterJobHitDone();

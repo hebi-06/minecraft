@@ -223,6 +223,21 @@ public final class ArmorGearTest {
             check(!ArmorGear.abilitySteps(c, -1, "§f").contains("§e§l") && !ArmorGear.abilitySteps(c, 0, "§f").contains("§e§l"), c + " no bright step when unknown / none");
             check(ArmorGear.abilitySteps(c, 3, "§f").contains("§e§l"), c + " step 3 bright");
         }
+        // 2026-12-04 사용자 "공격력 빼고 다 올리자": 치명타 · 파괴 · 질풍 · 마력 해방 · 행운 (공격력 「광전」 은 그대로)
+        check(ArmorGear.concept("crit").set() == 10 && ArmorGear.ability("crit", "crit") == 4, "crit 10 · 4");
+        check(ArmorGear.concept("critDmg").set() == 33 && ArmorGear.ability("critDmg", "critDmg") == 5, "critDmg 33 · 5");
+        check(ArmorGear.concept("aspd").set() == 25 && ArmorGear.ability("aspd", "aspd") == 9, "aspd 25 · 9");
+        check(ArmorGear.concept("int").set() == 20 && ArmorGear.ability("int", "rune") == 6, "int 20 · rune 6");
+        check(ArmorGear.ability("drop", "chance") == 5 && ArmorGear.concept("atk").set() == 10 && ArmorGear.ability("atk", "atk") == 5 && ArmorGear.ability("atk", "hpCut") == 5,
+                "drop 5 · atk unchanged");
+        check(ArmorGear.abilitySteps("crit", -1, "§f").replaceAll("§.", "").contains("4/8/12/16%p"), "crit steps");
+        // 직업 스킬 · 룬 치명 (Combat.skillCritMult — 바탕 = 무기 + 스탯 트리로 나눔): 갑옷 · 아티팩트 치명이 없으면 평균 1
+        check(Math.abs(Combat.skillCritExpected(0.54, 2.5, 0.54, 2.5) - 1) < 1e-12, "skill crit avg 1 without armor");
+        double eb = 1 + 0.54 * 1.5;
+        check(Math.abs(Combat.skillCritMult(true, 0.54, 2.5, 2.5) - 2.5 / eb) < 1e-12 && Math.abs(Combat.skillCritMult(false, 0.54, 2.5, 2.5) - 1 / eb) < 1e-12,
+                "skill crit one hit");
+        check(Combat.skillCritExpected(0.11, 1.7, 0.45, 1.7) > 1.2 && Combat.skillCritExpected(0.11, 1.7, 0.11, 2.3) > 1.05, "armor crit · crit dmg raise skills");
+        check(Math.abs(Combat.critExpect(1.2, 2) - (1 + Combat.critCap())) < 1e-12, "crit cap " + Combat.critCap());
         check(ArmorGear.abilitySteps("raid", -1, "§f").replaceAll("§.", "").equals("보스를 잡으면 5/10/15/20% 확률로 보상 아이템을 한 번 더 받습니다."),
                 "raid steps " + ArmorGear.abilitySteps("raid", -1, "§f"));
         check(ArmorGear.abilitySteps("raid", 2, "§f").contains("§75§8/§e§l10§8/§715§8/§720§f%"), "raid step 2 " + ArmorGear.abilitySteps("raid", 2, "§f"));

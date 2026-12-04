@@ -146,12 +146,14 @@ public final class RuneKit {
             mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] rune hit mod", e);
         }
         if (mod.style() != null) style = mod.style();
+        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp); // 2026-12-04 룬도 치명 (바탕 기대로 나눔 — 갑옷 · 아티팩트 치명만큼 오름)
         double dmg = P * mult * mmorpg.fabric.stattree.StatTrees.runeMult(sp) // 스탯 트리 공격력 + 룬 피해 (7단계)
                 * RpgCombat.dealtMult.applyAsDouble(sp) // 0.19.0 세계수의 가호
-                * mod.mult(); // 0.43.0 아티팩트 (지혜의 일격)
+                * mod.mult() // 0.43.0 아티팩트 (지혜의 일격)
+                * sc.mult();
         Kit.Cause c = cause != null ? cause : "int".equals(stat) ? Kit.Cause.MAGIC : Kit.Cause.ATTACK;
         float before = target.getHealth();
-        if (!Kit.applySkillDamage(sp, target, dmg, false, c, style != null ? style : DamageNumbers.Style.RUNE)) return 0;
+        if (!Kit.applySkillDamage(sp, target, dmg, sc.crit(), c, style != null ? style : DamageNumbers.Style.RUNE)) return 0;
         RuneBoost.mark(target); // 0.50.0 계열의 맞은 자리 (룬을 쓰는 동안 — Tasks.tag)
         mmorpg.fabric.job.ElementSystem.onHit(sp, target); // 2026-11-07 원소 룬이면 원소를 묻힘 (다른 원소가 묻은 적이면 반응)
         float after = target.isRemoved() ? 0 : target.getHealth();
