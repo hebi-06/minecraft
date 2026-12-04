@@ -48,6 +48,8 @@ PC = {
                "vglow_min": 40},
     # 거대 웜: 굴에 박혀 움직이지 않음 (걷기 없음)
     "great_worm": {"java": "BossWorm.java", "animate": ["idle", "hurt"]},
+    # 요르문간드: 해자를 헤엄쳐 돎 (모듈이 옮김). 똬리 꼬리를 곧게 · 머리가 원점 (tools/pc_anims/jormungandr.mjs bones), 늘 slither (rpg:tail · rpg:curve · rpg:sink)
+    "jormungandr": {"java": "BossJormungandr.java", "animate": ["idle", "slither", "hurt"]},
 }
 
 SNAP_PX = 0.75
@@ -65,6 +67,16 @@ PROPS = {
     "rpg:prop_worm_larva": {"name": "웜 유충", "base": "rpg:prop_straw_cage", "scale": 1.2, "box": [0.9, 1.5], "health": 150,
                             "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"],
                             "model_of": "rpg:worm_larva", "march": "walk", "animate": ["idle", "march"]},
+    # 요르문간드 「세계를 감는 고리」: PC 몸 마디 36 (지금 고리와 같은 뼈대 · constrict — 반지름 rpg:radius)
+    "rpg:prop_jorm_ring": {"name": "요르문간드의 고리", "base": "rpg:prop_jorm_ring", "scale": 1, "box": [0.1, 0.1], "health": 20,
+                           "art": "jorm_ring", "animate": ["constrict"], "render": "controller.render.rpg_boss"},
+    # 요르문간드 「허물 벗기」: 벗은 허물 (꼬리 일곱 마디를 허물 색으로) 이 해자 위를 떠다님 — 맞는 소품 (부수면 보스가 받는 피해 줄임이 풀림)
+    "rpg:prop_jorm_skin": {"name": "요르문간드의 허물", "base": "rpg:prop_straw_cage", "scale": 0.7, "box": [3.6, 2.0], "health": 600,
+                           "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"],
+                           "art": "jorm_skin", "animate": ["float"], "need": ["appear"], "render": "controller.render.rpg_boss"},
+    # 요르문간드 「갈비뼈 다리」: 내려친 꼬리의 맞는 자리 (보이지 않음 — 모델은 보스의 꼬리). 맞은 피해 × 1.3 을 보스에게
+    "rpg:prop_jorm_tail": {"name": "요르문간드의 꼬리", "base": "rpg:prop_straw_cage", "scale": 1, "box": [3.0, 1.8], "health": 1000,
+                           "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"], "model_of": "rpg:prop_label", "animate": []},
     # 크라켄의 촉수 (물구덩이에서 솟는 맞는 소품): PC 앞 촉수 마디 열둘을 세움 — 몸 상자는 전과 같은 2 × 6 블록
     "rpg:prop_kraken_tentacle": {"name": "크라켄의 촉수", "base": "rpg:prop_kraken_tentacle", "scale": 0.6, "box": [3.333, 10.0], "health": 380,
                                  "art": "kraken_tentacle", "animate": ["idle"], "need": ["rise", "idle", "coil", "whip", "sink", "die"],
@@ -297,7 +309,7 @@ def install_prop(pid, cfg, ents, rend, check):
         look = {"materials": {"default": "entity_emissive"}, "textures": {"default": tex}, "geometry": {"default": gid}}
     else:
         src = rend["entities"][cfg["model_of"]]
-        amap = dict(src["animations"])
+        amap = dict(src.get("animations") or {})
         if cfg.get("march"):
             march = pre + "march"
             rend["animations"][march] = march_of(rend["animations"][amap[cfg["march"]]])

@@ -32,12 +32,19 @@ import java.util.Set;
 import java.util.UUID;
 import mmorpg.core.Js;
 import mmorpg.core.Obj;
+import mmorpg.fabric.BedrockText;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.mob.BedrockMob;
+import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.util.Brightness;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -59,7 +66,12 @@ import net.minecraft.world.phys.Vec3;
  * 틈 밖에서 몸에 닿거나 몸을 넘어가면 (순간이동 스킬로 건너뛰어도) 즉사, 끝까지 고리 안에 남으면 즉사.
  * 고리가 시작될 때 싸우던 사람은 틈을 지나지 않고 고리 밖에 있으면 (성문으로 나가는 등) 즉사. 머리는 틈 가장자리를 따라 들어옴 (때릴 수 있음)</li>
  * <li>독의 해자: 해자 물에 들어가 있으면 1초마다 마법 피해. 높은 곳 (성문 · 탑 위): 꼬리로 쳐서 떨어뜨림</li>
+ * <li>2026-12-04 독 간헐천 (처음부터): 해자 속에서 몸을 조임 → 섬 우물 넷에 차례로 거품 원 → 독 물기둥 (띄움 + 독). 우물 둘레 돌판에 서 있으면 그 우물은 막힘</li>
+ * <li>2026-12-04 허물 벗기 (체력 60% 아래 · 50초마다): 허물 (맞는 소품 · 이름표) 이 해자 위를 떠다니며 독 구름, 남아 있는 동안 받는 피해 −30%</li>
+ * <li>2026-12-04 갈비뼈 다리 (체력 40% 아래 · 60초마다): 다리 곁 해자로 솟구쳐 섬 위로 독을 토함 → 필드 바닥이 8초 독 (북쪽 갈비뼈 다리 · 가로대 위는 안전) →
+ * 사람이 많은 다리 위 붉은 줄 1.5초 → 꼬리 내려치기 → 꼬리가 3초 다리에 걸침 (맞는 자리 소품 — 때린 피해 × 1.3 이 요르문간드에게, {@link #propForward})</li>
  * </ul>
+ * 모델 (2026-12-04 PC): 똬리 꼬리를 곧게 편 PC 요르문간드 (tools/pc_anims/jormungandr.mjs) — 크기 0.7, 머리 가운데가 원점, 목뿌리 3.5칸 뒤.
  * 큰 패턴 (고리 · 아홉 걸음 · 범람) 은 서로 겹치지 않음 (mem.bigUntil). 엔진 평타는 쓰지 않음 (목을 돌리는 물어뜯기를 모듈이).
  * <p>
  * 자바에서 달라진 점: 쓰러짐 (애드온 hpState.awaitRespawn) = isDeadOrDying (자바는 불사의 토템이 피해 안에서 바로 막음), 나갔다 들어온 사람 = 같은 UUID 의 새 ServerPlayer,
@@ -102,7 +114,7 @@ public final class BossJormungandr implements BossModule {
 
     @Override
     public List<String> propIds() {
-        return List.of(RING_ID);
+        return List.of(RING_ID, SKIN, TAIL);
     }
 
     // ------------------------------------------------------------ 기억
@@ -126,6 +138,8 @@ public final class BossJormungandr implements BossModule {
         public double sinkTo = 1;
         public boolean onCircle = true;
         public boolean charging;
+        /** 2026-12-04 갈비뼈 다리의 꼬리 내려치기: 해자 위에서도 잠기지 않음 (몸을 물 위로) */
+        public boolean surface;
         Double tailSent;
         Double curveSent;
         Double sinkSent;
@@ -143,6 +157,11 @@ public final class BossJormungandr implements BossModule {
         public Ring ring;
         public final Set<Double> ringDone = new HashSet<>();
         public final Map<UUID, Long> high = new HashMap<>();
+        /** 2026-12-04 새 패턴: 독 간헐천 · 떠다니는 허물 · 갈비뼈 다리 · 허물 이름표 */
+        public Geyser geyser;
+        public final List<Skin> skins = new ArrayList<>();
+        public Bridge bridge;
+        public final Map<UUID, Display.TextDisplay> labels = new HashMap<>();
     }
 
     /** 독해 범람: 그 마리 · 시작 · 물결 · 끝 틱 */
@@ -285,7 +304,7 @@ public final class BossJormungandr implements BossModule {
     /** 머리 (연출용: 엔티티 자리 위) */
     static Vec3 headAt(Bosses.Unit u) {
         Vec3 l = u.boss.position();
-        return new Vec3(l.x, l.y + 3.6, l.z);
+        return new Vec3(l.x, l.y + 3.9, l.z); // 2026-12-04 PC 모델 (머리 약 4칸)
     }
 
     /** 독 물보라 (rpg:splash: 튀어 오르는 물방울 왕관). 밑동이 바닥에 닿게 올림 */
@@ -356,7 +375,7 @@ public final class BossJormungandr implements BossModule {
         Swim sw = mem(u).swim;
         double[] h = headOf(u);
         u.api.pose(u, floorAt(u, h[0], h[1]), h[2]);
-        sw.sinkTo = overMoat(u, pivotOf(u)) ? 1 : 0;
+        sw.sinkTo = !sw.surface && overMoat(u, pivotOf(u)) ? 1 : 0;
     }
 
     /** 머리를 at 에 두고 yaw 쪽을 보게 (목은 곧게, 목뿌리는 그 뒤로) */
@@ -1202,6 +1221,553 @@ public final class BossJormungandr implements BossModule {
         if (Rg.prop != null) enc.api.dropProp(enc, Rg.prop);
     }
 
+    // ------------------------------------------------------------ 2026-12-04 새 패턴 공용
+
+    public static final String SKIN = "rpg:prop_jorm_skin";
+    public static final String TAIL = "rpg:prop_jorm_tail";
+    static final String LABEL_TAG = "rpg_jorm_skin_label";
+    static final double[] BONE = {0.96, 0.93, 0.82};
+
+    static List<Arena.Group> groups(Bosses.Unit u, String kind) {
+        return u.enc.feat == null ? List.of() : u.enc.feat.groups(kind);
+    }
+
+    /** 그 사람이 다리 위 (가로대 · 다리 · 위 계단 — 발이 바닥보다 1.4칸 넘게 위, 그 칸에 다리 블록) 인지 */
+    public static boolean onDeck(Bosses.Unit u, ServerPlayer p) {
+        if (p.getY() < u.center.y + 1.4) return false;
+        int x = (int) Math.floor(p.getX());
+        int z = (int) Math.floor(p.getZ());
+        for (String kind : List.of("bar", "rib")) {
+            for (Arena.Group g : groups(u, kind)) for (Arena.Cell c : g.cells()) if (c.x() == x && c.z() == z && c.y() >= (int) Math.floor(u.center.y) + 1) return true;
+        }
+        return false;
+    }
+
+    /** 그 사람이 이 다리 (rib 묶음 — 계단 포함) 위인지 (발이 바닥보다 0.9칸 넘게 위) */
+    public static boolean onRib(Bosses.Unit u, Arena.Group rib, ServerPlayer p) {
+        if (p.getY() < u.center.y + 0.9) return false;
+        int x = (int) Math.floor(p.getX());
+        int z = (int) Math.floor(p.getZ());
+        for (Arena.Cell c : rib.cells()) if (c.x() == x && c.z() == z) return true;
+        return false;
+    }
+
+    // ------------------------------------------------------------ 독 간헐천
+
+    /** 독 간헐천: 그 마리 · 우물 (차례대로) · 우물마다 솟는 틱 · 솟았는지 · 막혔는지 */
+    public static final class Geyser {
+        public final Bosses.Unit u;
+        public final List<Arena.Group> wells;
+        public final long[] at;
+        public final boolean[] done;
+        public final boolean[] blocked;
+
+        Geyser(Bosses.Unit u, List<Arena.Group> wells, long[] at) {
+            this.u = u;
+            this.wells = wells;
+            this.at = at;
+            this.done = new boolean[wells.size()];
+            this.blocked = new boolean[wells.size()];
+        }
+    }
+
+    /** 우물 둘레 돌판 (막는 자리) 위인지: 가운데에서 plateIn ~ plate 칸, 발이 바닥 높이 */
+    public static boolean onPlate(Bosses.Unit u, Arena.Group well, ServerPlayer p) {
+        Obj d = u.def.obj("geyser");
+        double r = hdist(p.position(), well.at());
+        return r > d.num("plateIn") - 0.3 && r <= d.num("plate") + 0.3 && Math.abs(p.getY() - u.center.y) < 1.2;
+    }
+
+    public static boolean geyser(Bosses.Unit u, long now) {
+        Obj d = u.def.obj("geyser");
+        M m = mem(u);
+        List<Arena.Group> ws = new ArrayList<>(groups(u, "well"));
+        if (m == null || ws.isEmpty()) return false;
+        // 머리에서 가까운 우물부터 도는 쪽으로 차례로
+        double head = polarOf(u, u.boss.position());
+        int dir = m.swim.dir;
+        ws.sort((a, b) -> Double.compare(wrap((polarOf(u, a.at()) - head) * dir), wrap((polarOf(u, b.at()) - head) * dir)));
+        int lead = (int) d.num("lead");
+        int warn = (int) d.num("warn");
+        int gap = (int) d.num("gap");
+        long[] at = new long[ws.size()];
+        for (int i = 0; i < at.length; i++) at[i] = now + lead + warn + (long) gap * i;
+        m.geyser = new Geyser(u, ws, at);
+        u.api.anim(u, "constrict");
+        sound(u, "mob.cat.hiss", headAt(u), 0.5, 0.8);
+        play(u.dim, "bubble.down", pivotOf(u), 0.8, 0.8);
+        BossKit.hintTitle(u, "§2§l독 간헐천", "§f우물 둘레 돌판에 서면 그 우물이 막힙니다", fighters(u));
+        explain(u, "geyser", "§2[보스] 독 간헐천: §f요르문간드가 해자 속에서 몸을 조이면 섬의 우물 넷에서 차례로 독 물기둥이 솟습니다 (거품 원 1초 → 띄움 + 독). "
+                + "§e우물 둘레 돌판에 누군가 서 있으면 그 우물은 막혀 솟지 않습니다 §7— 나눠 서서 막으세요");
+        u.api.cast(u, "geyser", lead + warn + gap * (at.length - 1) + 16);
+        return true;
+    }
+
+    static void geyserTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        Geyser G = m == null ? null : m.geyser;
+        if (G == null) return;
+        Bosses.Unit u = G.u;
+        Obj d = u.def.obj("geyser");
+        if (!u.alive || !Bosses.valid(u.boss)) {
+            m.geyser = null;
+            return;
+        }
+        int warn = (int) d.num("warn");
+        double radius = d.num("radius");
+        boolean all = true;
+        for (int i = 0; i < G.wells.size(); i++) {
+            if (G.done[i]) continue;
+            all = false;
+            Arena.Group w = G.wells.get(i);
+            Vec3 c = floorAt(u, w.at().x, w.at().z);
+            long left = G.at[i] - now;
+            if (left == warn) {
+                // 거품 예고: 둘레 원 + 소용돌이
+                disc(u.dim, c, radius, warn, VENOM);
+                disc(u.dim, c, d.num("plate"), warn, SAFE, Opt.of("fill", false, "alpha", 0.9));
+                SkillFx.fx(u.dim, "rpg:whirlpool", new Vec3(c.x, c.y - 0.85, c.z), Opt.of("dir", Vec3.ZERO, "size", 1.6, "life", warn / 20.0, "spin", 0.0, "speed", 240.0,
+                        "color", VENOM, "alpha", 0.9));
+                play(u.dim, "bubble.down", c, 0.9, 1.2);
+            }
+            if (left > 0 && left < warn && left % 4 == 0) {
+                splash(u.dim, new Vec3(c.x + (random() - 0.5) * 1.6, c.y - 0.8, c.z + (random() - 0.5) * 1.6), 0.7, VENOM, 0.4);
+                play(u.dim, "bubble.pop", c, 0.6, 0.9 + random() * 0.4);
+            }
+            if (left > 0) continue;
+            G.done[i] = true;
+            List<ServerPlayer> blockers = new ArrayList<>();
+            for (ServerPlayer p : targets(u)) if (onPlate(u, w, p)) blockers.add(p);
+            if (!blockers.isEmpty()) {
+                // 막힘: 거품만 꺼짐
+                G.blocked[i] = true;
+                mist(u.dim, c, 1.6, DUST, 0.6);
+                splash(u.dim, new Vec3(c.x, c.y - 0.8, c.z), 1.0, VENOM, 0.4);
+                play(u.dim, "random.fizz", c, 0.8, 0.8);
+                for (ServerPlayer p : blockers) BossKit.hintFace(p, "§a§l우물을 막았습니다", Opt.of("dist", 2.2, "up", 0.35));
+                continue;
+            }
+            // 독 물기둥: 쌓인 물보라 왕관 · 떨어지는 방울 · 바닥 고리
+            for (int k = 0; k < 4; k++) splash(u.dim, new Vec3(c.x, c.y - 0.6 + k * 1.6, c.z), 2.4 - k * 0.25, k % 2 == 0 ? VENOM : FOAM, 0.7 + k * 0.05);
+            for (int k = 0; k < 6; k++) {
+                double a = random() * TAU;
+                SkillFx.fx(u.dim, "rpg:drop", new Vec3(c.x + Math.cos(a) * 1.4, c.y + 5.5, c.z + Math.sin(a) * 1.4), Opt.of("size", 0.7, "life", 0.6, "color", VENOM, "alpha", 0.9));
+            }
+            SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(c.x, c.y + 0.1, c.z), Opt.of("dir", Vec3.ZERO, "size", radius / 2, "life", 0.45, "color", VENOM, "alpha", 0.9));
+            mist(u.dim, new Vec3(c.x, c.y + 3, c.z), 3.0, VENOM, 1.0);
+            play(u.dim, "random.splash", c, 1.0, 0.7);
+            play(u.dim, "item.trident.riptide_2", c, 0.8, 0.8);
+            for (ServerPlayer p : targets(u)) {
+                if (hdist(p.position(), c) > radius + 0.3 || Math.abs(p.getY() - c.y) > 3) continue;
+                bossHit(u, p, d.num("damage"), Opt.of("cause", "entityAttack", "noSource", true, "knock", knock(0, 0, d.num("lift")), "effect",
+                        BossKit.effect("poison", (int) d.num("poison"), 0)));
+                calm(u, p);
+            }
+        }
+        if (all) m.geyser = null;
+    }
+
+    // ------------------------------------------------------------ 허물 벗기
+
+    /** 떠다니는 허물: 엔티티 · 해자 원 각도 · 떠가는 쪽 · 다음 독 구름 틱 */
+    public static final class Skin {
+        public final Entity e;
+        public double ang;
+        public final int dir;
+        public long cloudAt;
+
+        Skin(Entity e, double ang, int dir, long cloudAt) {
+            this.e = e;
+            this.ang = ang;
+            this.dir = dir;
+            this.cloudAt = cloudAt;
+        }
+    }
+
+    /** 살아 있는 허물이 있는지 (요르문간드가 받는 피해 줄임) */
+    public static boolean skinUp(Bosses.Unit u) {
+        M m = mem(u);
+        if (m == null) return false;
+        for (Skin k : m.skins) if (!k.e.isRemoved()) return true;
+        return false;
+    }
+
+    public static boolean shed(Bosses.Unit u, long now) {
+        Obj d = u.def.obj("shed");
+        M m = mem(u);
+        if (m == null) return false;
+        int at = (int) d.num("windup");
+        u.api.anim(u, "shed");
+        sound(u, "mob.cat.hiss", headAt(u), 0.6, 0.7);
+        play(u.dim, "mob.elderguardian.curse", pivotOf(u), 0.5, 1.2);
+        BossKit.hintTitle(u, "§3§l허물 벗기", "§f해자 위의 허물을 부수세요 §7(남아 있으면 받는 피해 −" + Js.str(Js.round(d.num("reduce") * 100)) + "%)", fighters(u));
+        explain(u, "shed", "§3[보스] 허물 벗기: §f요르문간드가 허물을 벗습니다. 허물은 해자 위를 떠다니며 " + Js.str(Js.round(d.num("cloud") / 20.0)) + "초마다 독 구름을 뿜고, "
+                + "§e남아 있는 동안 요르문간드가 받는 피해가 " + Js.str(Js.round(d.num("reduce") * 100)) + "% 줄어듭니다 §7— 해자 가장자리에서 부수세요");
+        u.api.cast(u, "shed", at + 18, step(at, (x, t) -> spawnSkin(x)));
+        return true;
+    }
+
+    static String skinTag(double cur, double max) {
+        int n = (int) Math.max(0, Math.min(10, Math.ceil((cur / max) * 10)));
+        return "§3요르문간드의 허물\n§a" + "|".repeat(n) + "§8" + "|".repeat(10 - n) + " §f" + Js.str(Math.ceil(cur));
+    }
+
+    /** 허물이 벗겨짐: 목뿌리 조금 뒤 해자 가운데 원 위 (몸이 지나온 쪽) 에서 떠오름 */
+    static void spawnSkin(Bosses.Unit u) {
+        Obj d = u.def.obj("shed");
+        M m = mem(u);
+        if (m == null || !u.alive) return;
+        Swim sw = m.swim;
+        double R = swimDef(u).num("radius");
+        double ang = wrap(polarOf(u, pivotOf(u)) - sw.dir * d.num("behind") / R);
+        int dir = -sw.dir;
+        Vec3 at = skinAt(u, ang);
+        BedrockMob e = BossKit.spawn(u.dim, SKIN, at, BossKit.yawTo(at, skinAt(u, ang + dir * 0.2)));
+        if (e == null) return;
+        u.api.addProp(u.enc, e, d.num("hp"), 1.4);
+        e.playAnimation("animation.rpg.prop.jorm_skin.appear", "rpg_skin", null);
+        m.skins.add(new Skin(e, ang, dir, Tasks.now() + (long) d.num("cloud")));
+        setLabel(u, e, skinTag(d.num("hp"), d.num("hp")));
+        splash(u.dim, at, 2.6, FOAM, 0.7);
+        mist(u.dim, at, 2.2, BONE, 0.8);
+        play(u.dim, "random.splash", at, 0.8, 0.9);
+    }
+
+    /** 허물 자리: 해자 가운데 원 (반지름 swim.radius) 의 ang, 물 위에 조금 잠김 */
+    static Vec3 skinAt(Bosses.Unit u, double ang) {
+        double R = swimDef(u).num("radius");
+        return new Vec3(u.center.x + Math.cos(ang) * R, u.center.y - 0.35, u.center.z + Math.sin(ang) * R);
+    }
+
+    static void skinTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        if (m == null || m.skins.isEmpty()) return;
+        Bosses.Unit u = enc.units.get(0);
+        Obj d = u.def.obj("shed");
+        double R = swimDef(u).num("radius");
+        for (Iterator<Skin> it = m.skins.iterator(); it.hasNext();) {
+            Skin k = it.next();
+            if (k.e.isRemoved() || !u.alive) {
+                dropLabel(m, k.e);
+                if (!k.e.isRemoved()) enc.api.dropProp(enc, k.e);
+                it.remove();
+                continue;
+            }
+            // 떠다님: 해자를 따라 천천히
+            k.ang = wrap(k.ang + k.dir * d.num("drift") / R);
+            Vec3 at = skinAt(u, k.ang);
+            BossKit.teleport(k.e, at, skinAt(u, k.ang + k.dir * 0.2));
+            Display.TextDisplay td = m.labels.get(k.e.getUUID());
+            if (td != null && !td.isRemoved()) {
+                Vec3 lp = labelPos(k.e);
+                td.snapTo(lp.x, lp.y, lp.z, 0F, 0F);
+            }
+            if (now % 10 == 0) mist(u.dim, at, 1.2, VENOM, 0.6);
+            if (now < k.cloudAt) continue;
+            k.cloudAt = now + (long) d.num("cloud");
+            // 독 구름
+            double cr = d.num("cloudRadius");
+            for (int i = 0; i < 5; i++) {
+                double a = (i / 5.0) * TAU;
+                mist(u.dim, new Vec3(at.x + Math.cos(a) * cr * 0.6, at.y + 0.4, at.z + Math.sin(a) * cr * 0.6), 2.4, VENOM, 1.2);
+            }
+            SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(at.x, u.center.y + 0.1, at.z), Opt.of("dir", Vec3.ZERO, "size", cr / 2, "life", 0.5, "color", VENOM, "alpha", 0.85));
+            play(u.dim, "random.fizz", at, 0.8, 0.6);
+            for (ServerPlayer p : targets(u)) {
+                if (hdist(p.position(), at) > cr + 0.3 || Math.abs(p.getY() - u.center.y) > 3) continue;
+                bossHit(u, p, d.num("cloudDamage"), Opt.of("cause", "magic", "noSource", true, "effect", BossKit.effect("poison", (int) d.num("poison"), 0)));
+            }
+        }
+    }
+
+    /** 허물 이름표 자리: 몸 상자 위 */
+    static Vec3 labelPos(Entity e) {
+        return new Vec3(e.getX(), e.getY() + e.getBbHeight() + 0.6, e.getZ());
+    }
+
+    /** 허물 위 이름표를 바꿈 (없으면 만듦 — 글자 표시, 늘 카메라를 봄 · 밤에도 밝게 · 저장하지 않음) */
+    static void setLabel(Bosses.Unit u, Entity e, String text) {
+        M m = mem(u);
+        if (m == null || e == null || e.isRemoved() || !(e.level() instanceof ServerLevel level)) return;
+        Display.TextDisplay td = m.labels.get(e.getUUID());
+        Component c = Component.literal(BedrockText.toJava(text));
+        if (td != null && !td.isRemoved()) {
+            td.setText(c);
+            return;
+        }
+        td = new Display.TextDisplay(EntityTypes.TEXT_DISPLAY, level) {
+            @Override
+            public boolean shouldBeSaved() {
+                return false;
+            }
+        };
+        td.setText(c);
+        td.setBillboardConstraints(Display.BillboardConstraints.CENTER);
+        td.setFlags(Display.TextDisplay.FLAG_SHADOW);
+        td.setBrightnessOverride(Brightness.FULL_BRIGHT);
+        Vec3 at = labelPos(e);
+        td.snapTo(at.x, at.y, at.z, 0F, 0F);
+        td.addTag(LABEL_TAG);
+        if (level.addFreshEntity(td)) m.labels.put(e.getUUID(), td);
+    }
+
+    /** 허물 이름표 (없으면 null — 시험용) */
+    public static Display.TextDisplay labelOf(Bosses.Unit u, Entity e) {
+        M m = mem(u);
+        Display.TextDisplay td = m == null || e == null ? null : m.labels.get(e.getUUID());
+        return td != null && !td.isRemoved() ? td : null;
+    }
+
+    static void dropLabel(M m, Entity e) {
+        Display.TextDisplay td = m == null || e == null ? null : m.labels.remove(e.getUUID());
+        if (td != null && !td.isRemoved()) td.discard();
+    }
+
+    // ------------------------------------------------------------ 갈비뼈 다리 (2페이즈)
+
+    /**
+     * 갈비뼈 다리: 그 마리 · 칠 다리 · 다른 다리 · 시작 · 독을 토하는 틱 · 독이 깔리는 · 빠지는 틱 · 붉은 줄 · 내려치는 · 꼬리를 거두는 · 끝 틱 · 꼬리 맞는 자리 ·
+     * 내려친 자리
+     */
+    public static final class Bridge {
+        public final Bosses.Unit u;
+        public final Arena.Group rib;
+        public final Arena.Group other;
+        public final long t0;
+        public final long spewAt;
+        public final long poisonAt;
+        public final long poisonEnd;
+        public final long warnAt;
+        public final long slamAt;
+        public final long liftAt;
+        public final long endAt;
+        public Vec3 slamPos;
+        public Entity tail;
+        public boolean spewed;
+        public boolean poisoned;
+        public boolean warned;
+        public boolean slammed;
+        public boolean lifted;
+
+        Bridge(Bosses.Unit u, Arena.Group rib, Arena.Group other, long t0, long spewAt, long poisonAt, long poisonEnd, long warnAt, long slamAt, long liftAt, long endAt) {
+            this.u = u;
+            this.rib = rib;
+            this.other = other;
+            this.t0 = t0;
+            this.spewAt = spewAt;
+            this.poisonAt = poisonAt;
+            this.poisonEnd = poisonEnd;
+            this.warnAt = warnAt;
+            this.slamAt = slamAt;
+            this.liftAt = liftAt;
+            this.endAt = endAt;
+        }
+    }
+
+    /** 다리가 해자 가운데 원 (swim.radius) 을 건너는 자리 (그 다리 칸 가운데에서 원에 가장 가까운 칸의 가로 · 원 위) */
+    static Vec3 ribCross(Bosses.Unit u, Arena.Group rib) {
+        double R = swimDef(u).num("radius");
+        double best = 1e9;
+        double bx = rib.at().x;
+        for (Arena.Cell c : rib.cells()) {
+            double e = Math.abs(Math.hypot(c.x() + 0.5 - u.center.x, c.z() + 0.5 - u.center.z) - R);
+            if (e < best && Math.abs(c.x() + 0.5 - rib.at().x) < 0.6) {
+                best = e;
+                bx = c.x() + 0.5;
+            }
+        }
+        double dx = bx - u.center.x;
+        double dz = Math.sqrt(Math.max(0, R * R - dx * dx)) * Math.signum(rib.at().z - u.center.z == 0 ? 1 : rib.at().z - u.center.z);
+        return new Vec3(u.center.x + dx, u.center.y, u.center.z + dz);
+    }
+
+    public static boolean bridge(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Obj d = u.def.obj("bridge");
+        M m = mem(u);
+        List<Arena.Group> rs = groups(u, "rib");
+        if (m == null || rs.size() < 2) return false;
+        // 칠 다리: 사람이 더 많은 다리 (같으면 무작위)
+        int[] n = new int[rs.size()];
+        for (ServerPlayer p : list) for (int i = 0; i < rs.size(); i++) if (onRib(u, rs.get(i), p)) n[i]++;
+        int pick = n[0] == n[1] ? (random() < 0.5 ? 0 : 1) : n[0] > n[1] ? 0 : 1;
+        Arena.Group rib = rs.get(pick);
+        Arena.Group other = rs.get(1 - pick);
+        // 목뿌리 자리: 칠 다리에서 꼬리 tailAt 칸 앞 (다른 다리 반대쪽), 꼬리가 칠 다리 · 다른 다리 쪽으로 뻗게
+        double R = swimDef(u).num("radius");
+        double tb = polarOf(u, ribCross(u, rib));
+        double to = polarOf(u, ribCross(u, other));
+        int dir = wrapPi(to - tb) > 0 ? -1 : 1;
+        double root = wrap(tb + dir * d.num("tailAt") / R);
+        long spewAt = now + (long) d.num("move");
+        long poisonAt = spewAt + (long) d.num("spew");
+        long poisonEnd = poisonAt + (long) d.num("poison");
+        long warnAt = poisonAt + (long) d.num("slamAfter");
+        long slamAt = warnAt + (long) d.num("warn");
+        long liftAt = slamAt + (long) d.num("lie");
+        long endAt = Math.max(poisonEnd, liftAt + 16);
+        m.bigUntil = endAt + 60;
+        m.bridge = new Bridge(u, rib, other, now, spewAt, poisonAt, poisonEnd, warnAt, slamAt, liftAt, endAt);
+        // 잠수 → 다리 곁 해자에서 솟구침 (몸 · 목이 물 밑 깊이에서)
+        splash(u.dim, pivotOf(u), 3.0, FOAM, 0.8);
+        play(u.dim, "random.splash", pivotOf(u), 0.8, 0.8);
+        Swim sw = m.swim;
+        sw.dir = dir;
+        setOnCircle(u, root);
+        u.faceTo = sw.byaw;
+        u.api.anim(u, "emerge", null, COIL, null);
+        splash(u.dim, pivotOf(u), 3.2, FOAM, 0.9);
+        BossKit.hintTitle(u, "§4§l갈비뼈 다리", "§f다리 위로! §7섬이 독에 잠깁니다 (흰 고리도)", fighters(u));
+        explain(u, "bridge", "§4[보스] 갈비뼈 다리: §f요르문간드가 섬 위로 머리를 들어 독을 토해 필드 바닥 전체 (흰 고리 · 둑도) 가 " + Js.str(Js.round(d.num("poison") / 20.0))
+                + "초 독에 잠깁니다. §e갈비뼈 다리 (해자 위 2칸) 로 피하세요. §f그 뒤 꼬리가 다리 하나를 내려치니 (다리 위 붉은 줄) 가로대 · 다른 다리로 옮기세요. "
+                + "§a내려친 꼬리는 " + Js.str(Js.round(d.num("lie") / 20.0)) + "초 동안 때릴 수 있습니다 (피해 ×" + Js.str(d.num("mult")) + ")");
+        u.api.cast(u, "bridge", (int) (endAt - now) + 4);
+        return true;
+    }
+
+    /** 바닥 독 (다리 위가 아닌 사람: 필드 안 바닥 높이) */
+    static boolean poisonedFloor(Bosses.Unit u, ServerPlayer p) {
+        return hdist(p.position(), u.center) <= arenaRadius(u) + 0.5 && p.getY() < u.center.y + 1.4 && !onDeck(u, p);
+    }
+
+    static void bridgeTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        Bridge B = m == null ? null : m.bridge;
+        if (B == null) return;
+        Bosses.Unit u = B.u;
+        Obj d = u.def.obj("bridge");
+        Vec3 c = u.center;
+        Swim sw = m.swim;
+        if (!u.alive || !Bosses.valid(u.boss)) {
+            endBridge(enc, B);
+            return;
+        }
+        if (now < B.spewAt) return;
+        if (!B.spewed) {
+            B.spewed = true;
+            u.faceTo = angOf(dirTo(pivotOf(u), c));
+            u.api.anim(u, "spew");
+            sound(u, snd(u, "roar"), headAt(u), 0.7, 0.8);
+        }
+        // 토하는 동안: 머리에서 섬 쪽으로 독 줄기
+        if (now < B.poisonAt + 30 && (now - B.spewAt) % 3 == 0) {
+            Vec3 h = headAt(u);
+            Vec3 dir = dirTo(h, c);
+            double k = 1.5 + random() * 3.5;
+            SkillFx.fx(u.dim, "rpg:glob", new Vec3(h.x + dir.x * k, h.y - k * 0.6, h.z + dir.z * k), Opt.of("dir", new Vec3(dir.x, -0.6, dir.z), "speed", 9.0, "size", 0.9,
+                    "life", 0.5, "color", VENOM, "alpha", 0.95));
+        }
+        if (now == B.poisonAt) {
+            B.poisoned = true;
+            Vec3 h = headAt(u);
+            Vec3 land = floorAt(u, h.x + dirTo(h, c).x * 4, h.z + dirTo(h, c).z * 4);
+            SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(land.x, c.y + 0.1, land.z), Opt.of("dir", Vec3.ZERO, "size", arenaRadius(u), "life", 0.9, "color", VENOM, "alpha", 0.85));
+            for (int i = 0; i < 16; i++) {
+                double a = (i / 16.0) * TAU;
+                Vec3 dv = new Vec3(Math.cos(a), 0, Math.sin(a));
+                SkillFx.fx(u.dim, "rpg:tide_wave", new Vec3(land.x + dv.x, c.y + 0.9, land.z + dv.z), Opt.of("dir", dv, "speed", 16.0, "size", 2.2, "thick", 1.3,
+                        "life", arenaRadius(u) / 16, "color", VENOM, "alpha", 0.9));
+            }
+            play(u.dim, "random.splash", c, 0.8, 0.6);
+            play(u.dim, "ambient.weather.thunder", c, 0.6, 0.6);
+            for (ServerPlayer p : targets(u)) {
+                if (!poisonedFloor(u, p)) continue;
+                bossHit(u, p, d.num("damage"), Opt.of("cause", "entityAttack", "noSource", true, "effect", BossKit.effect("poison", (int) d.num("poisonFx"), 0)));
+                BossKit.hintFace(p, "§2§l독에 잠겼습니다 §7— 다리 위로", Opt.of("dist", 2.2, "up", 0.35));
+            }
+        }
+        if (B.poisoned && now < B.poisonEnd) {
+            // 깔린 독: 바닥 곳곳 초록 안개 (다리는 빼고), 1초마다 바닥의 사람 피해
+            if ((now - B.poisonAt) % 4 == 0) {
+                double R = arenaRadius(u);
+                for (int i = 0; i < 7; i++) {
+                    double a = random() * TAU;
+                    double r = Math.sqrt(random()) * R;
+                    Vec3 at = floorAt(u, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r);
+                    mist(u.dim, at, 2.4, VENOM, 0.9);
+                }
+            }
+            if ((now - B.poisonAt) % 20 == 19) {
+                for (ServerPlayer p : targets(u)) {
+                    if (!poisonedFloor(u, p)) continue;
+                    bossHit(u, p, d.num("tick"), Opt.of("cause", "magic", "noSource", true));
+                    BossKit.hintFace(p, "§2§l독에 잠겼습니다 §7— 다리 위로", Opt.of("dist", 2.2, "up", 0.35));
+                }
+            }
+        }
+        if (now == B.poisonEnd) BossKit.hintFaceAll(u, "§a§l독이 빠졌습니다", Opt.of("dist", 2.4, "up", 0.45), fighters(u));
+        if (!B.warned && now >= B.warnAt) {
+            B.warned = true;
+            // 붉은 줄: 칠 다리 위 (다리 높이), 꼬리를 쳐듦 (몸을 물 위로)
+            int warn = (int) d.num("warn");
+            for (Arena.Cell cl : B.rib.cells()) {
+                SkillFx.fx(u.dim, "rpg:tele_fill", new Vec3(cl.x() + 0.5, cl.y() + 1.06, cl.z() + 0.5), Opt.of("dir", Vec3.ZERO, "size", 0.6, "life", warn / 20.0, "color", RED,
+                        "alpha", 0.75, "grow", 1.0));
+            }
+            Vec3 top = new Vec3(B.rib.at().x, c.y + 2.06, B.rib.cells().get(0).z() + 0.5);
+            Vec3 end = new Vec3(B.rib.at().x, c.y + 1.06, B.rib.cells().get(B.rib.cells().size() - 1).z() + 0.5);
+            lineMarks(u.dim, top, end, 1.6, warn, RED);
+            sw.surface = true;
+            u.api.anim(u, "slam");
+            play(u.dim, "mob.enderdragon.flap", pivotOf(u), 0.8, 0.7);
+            sound(u, "mob.cat.hiss", headAt(u), 0.6, 0.6);
+            for (ServerPlayer p : targets(u)) if (onRib(u, B.rib, p)) BossKit.hintFace(p, "§c§l꼬리! §f가로대 · 다른 다리로", Opt.of("dist", 2.2, "up", 0.35));
+        }
+        if (!B.slammed && now >= B.slamAt) {
+            B.slammed = true;
+            Vec3 x = ribCross(u, B.rib);
+            B.slamPos = new Vec3(x.x, c.y + 2.0, x.z);
+            for (int i = 0; i < 4; i++) splash(u.dim, floorAt(u, x.x + (random() - 0.5) * 4, x.z + (random() - 0.5) * 4), 2.6, FOAM, 0.7);
+            mist(u.dim, B.slamPos, 2.6, BONE, 0.7);
+            SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(x.x, c.y + 2.1, x.z), Opt.of("dir", Vec3.ZERO, "size", 2.6, "life", 0.5, "color", ORANGE, "alpha", 0.9));
+            play(u.dim, "random.explode", B.slamPos, 0.8, 0.8);
+            play(u.dim, "mob.enderdragon.hit", B.slamPos, 0.8, 0.8);
+            for (ServerPlayer p : targets(u)) {
+                if (!onRib(u, B.rib, p)) continue;
+                Vec3 out = dirTo(c, p.position());
+                boolean landed = bossHit(u, p, d.num("slamDamage"), Opt.of("knock", knock(out.x * 1.0, out.z * 1.0, 0.45)));
+                calm(u, p);
+                if (landed) BossKit.hintFace(p, "§c§l꼬리에 맞았습니다", Opt.of("dist", 2.2, "up", 0.35));
+            }
+            // 내려친 꼬리: 맞는 자리 (보이지 않는 소품 — 피해는 요르문간드에게 × mult)
+            BedrockMob e = BossKit.spawn(u.dim, TAIL, B.slamPos, BossKit.yawTo(B.slamPos, c));
+            if (e != null) {
+                u.api.addProp(u.enc, e);
+                B.tail = e;
+            }
+            BossKit.hintTitle(u, "§e§l꼬리가 다리에 걸렸습니다!", "§f" + Js.str(Js.round(d.num("lie") / 20.0)) + "초 동안 꼬리를 때리세요 §7(피해 ×" + Js.str(d.num("mult")) + ")",
+                    fighters(u));
+        }
+        if (B.slammed && !B.lifted && now < B.liftAt && (now - B.slamAt) % 10 == 5) mist(u.dim, B.slamPos, 1.6, BONE, 0.6);
+        if (B.slammed && !B.lifted && now >= B.liftAt) {
+            B.lifted = true;
+            if (B.tail != null) enc.api.dropProp(enc, B.tail);
+            B.tail = null;
+            sw.surface = false;
+            splash(u.dim, floorAt(u, B.slamPos.x, B.slamPos.z), 2.4, FOAM, 0.6);
+            play(u.dim, "random.splash", B.slamPos, 0.7, 1);
+        }
+        if (now >= B.endAt) endBridge(enc, B);
+    }
+
+    static void endBridge(Bosses.Enc enc, Bridge B) {
+        M m = mem(enc);
+        if (m == null) return;
+        if (B.tail != null) enc.api.dropProp(enc, B.tail);
+        B.tail = null;
+        m.swim.surface = false;
+        m.bridge = null;
+    }
+
+    /** 2026-12-04 독 안개 (해자 위 곳곳) */
+    static void ambient(Bosses.Enc enc, long now) {
+        if (now % 12 != 0) return;
+        ArenaThemes.Isle s = ArenaThemes.isleSize(enc.key);
+        double a = random() * TAU;
+        double r = s.island() + random() * (s.moat() - s.island());
+        Vec3 c = enc.center;
+        mist(enc.dim, new Vec3(c.x + Math.cos(a) * r, c.y - 0.2, c.z + Math.sin(a) * r), 2.0, VENOM, 1.6);
+    }
+
     // ------------------------------------------------------------ 독의 해자 · 높은 곳
 
     /** 해자 물에 들어가 있는 사람 (발이 바닥보다 낮음): 1초마다 마법 피해 */
@@ -1253,7 +1819,50 @@ public final class BossJormungandr implements BossModule {
     @Override
     public boolean farOk(Bosses.Unit u, long now) {
         M m = mem(u);
-        return m == null || (m.ring == null && m.venom == null && m.flood == null);
+        return m == null || (m.ring == null && m.venom == null && m.flood == null && m.bridge == null && m.geyser == null);
+    }
+
+    /** 2026-12-04 허물이 남아 있으면 받는 피해 줄임 (내려친 꼬리로 넘어온 피해도) */
+    @Override
+    public Bosses.Hurt hurt(Bosses.Unit u, ServerPlayer p, double amount, Bosses.Hit h) {
+        if (!skinUp(u)) return null;
+        return Bosses.Hurt.of(amount * (1 - u.def.obj("shed").num("reduce")), "§3허물 ");
+    }
+
+    /** 허물의 체력 이름표 */
+    @Override
+    public void propHit(Bosses.Enc enc, Entity prop, ServerPlayer p, double amount, double left) {
+        if (!Kit.isType(prop, SKIN) || Double.isNaN(left)) return;
+        double hp = enc.def.obj("shed").num("hp");
+        setLabel(enc, prop, skinTag(left, hp));
+    }
+
+    /** 허물이 부서짐: 줄임이 풀림 (다른 허물이 남아 있으면 그대로) */
+    @Override
+    public void propDied(Bosses.Enc enc, Entity prop, ServerPlayer p) {
+        M m = mem(enc);
+        if (m == null || !Kit.isType(prop, SKIN)) return;
+        Vec3 at = prop.position();
+        dropLabel(m, prop);
+        enc.api.dropProp(enc, prop);
+        m.skins.removeIf(k -> k.e == prop);
+        splash(enc.dim, at, 2.8, FOAM, 0.7);
+        mist(enc.dim, at, 2.6, BONE, 0.9);
+        SkillFx.fx(enc.dim, "rpg:bash_burst", new Vec3(at.x, at.y + 1, at.z), Opt.of("dir", new Vec3(0, 0, 1), "size", 2.4, "life", 0.45, "color", BONE, "alpha", 0.9));
+        play(enc.dim, "block.roots.break", at, 0.7, 1.0);
+        BossKit.hintSay(enc, "§a[보스] §e" + (p != null ? p.getName().getString() : "누군가") + "§f님이 허물을 부쉈습니다" + (skinUp(enc) ? "" : " §7— 요르문간드가 받는 피해가 돌아옵니다"));
+    }
+
+    /** 내려친 꼬리 (맞는 자리): 맞은 피해를 요르문간드에게 */
+    @Override
+    public Bosses.Unit propForward(Bosses.Enc enc, Entity prop) {
+        M m = mem(enc);
+        return m != null && m.bridge != null && m.bridge.tail == prop ? enc : null;
+    }
+
+    @Override
+    public double propForwardMult(Bosses.Enc enc, Entity prop) {
+        return enc.def.obj("bridge").num("mult");
     }
 
     @Override
@@ -1270,7 +1879,7 @@ public final class BossJormungandr implements BossModule {
         m.swim.pz = c.z;
         m.swim.ang = ang;
         m.next.put("bite", now + 30);
-        for (String k : List.of("dash", "tail", "flood", "venom")) m.next.put(k, now + (long) d.obj(k).num("first"));
+        for (String k : List.of("dash", "tail", "flood", "venom", "geyser", "shed", "bridge")) m.next.put(k, now + (long) d.obj(k).num("first"));
         m.bigUntil = now + 100;
         enc.mem = m;
         for (Bosses.Unit u : enc.units) u.mem = m;
@@ -1305,12 +1914,15 @@ public final class BossJormungandr implements BossModule {
                     ring(u, now, 0);
                     yield true;
                 }
+                case "geyser" -> geyser(u, now);
+                case "shed" -> shed(u, now);
+                case "bridge" -> bridge(u, now, list);
                 default -> false;
             };
         }
         double r = u.api.ratio(u);
-        if (m.ring != null || m.flood != null) return false;
-        // 큰 패턴: 세계를 감는 고리 → 아홉 걸음의 독 → 독해 범람 (서로 겹치지 않음)
+        if (m.ring != null || m.flood != null || m.bridge != null || m.geyser != null) return false;
+        // 큰 패턴: 세계를 감는 고리 → 갈비뼈 다리 (2026-12-04, 2페이즈) → 허물 벗기 → 아홉 걸음의 독 → 독해 범람 (서로 겹치지 않음)
         if (m.venom == null && now >= m.bigUntil) {
             List<Double> ringAt = d.obj("ring").numbersOrNull("at");
             if (ringAt != null) {
@@ -1318,6 +1930,23 @@ public final class BossJormungandr implements BossModule {
                     if (r <= at && !m.ringDone.contains(at)) {
                         m.ringDone.add(at);
                         ring(u, now, at);
+                        return true;
+                    }
+                }
+            }
+            Obj br = d.obj("bridge");
+            if (r <= br.num("from") && now >= m.next.get("bridge")) {
+                m.next.put("bridge", now + every(u, BossKit.pair(br, "every")));
+                if (bridge(u, now, list)) return true;
+            }
+            Obj sh = d.obj("shed");
+            if (r <= sh.num("from") && now >= m.next.get("shed")) {
+                // 허물이 남아 있으면 조금 뒤 다시
+                if (skinUp(u)) m.next.put("shed", now + 100);
+                else {
+                    m.next.put("shed", now + every(u, BossKit.pair(sh, "every")));
+                    if (shed(u, now)) {
+                        m.bigUntil = now + 80;
                         return true;
                     }
                 }
@@ -1335,6 +1964,11 @@ public final class BossJormungandr implements BossModule {
                 flood(u, now);
                 return true;
             }
+        }
+        // 2026-12-04 독 간헐천 (처음부터)
+        if (now >= m.next.get("geyser") && now >= m.bigUntil - 40) {
+            m.next.put("geyser", now + every(u, BossKit.pair(d.obj("geyser"), "every")));
+            if (geyser(u, now)) return true;
         }
         if (now >= m.next.get("dash")) {
             boolean center = m.floodDash;
@@ -1367,8 +2001,12 @@ public final class BossJormungandr implements BossModule {
         ringTick(enc, now);
         floodTick(enc, now);
         venomTick(enc, now);
+        geyserTick(enc, now);
+        skinTick(enc, now);
+        bridgeTick(enc, now);
         moatTick(enc, now);
         highTick(enc, now);
+        ambient(enc, now);
         if (!enc.alive) return;
         // 몸: 고리 중에는 ringTick 이, 돌진 중에는 돌진 단계가 옮김. 다른 패턴 중에는 목만 돌리고, 패턴이 없으면 해자를 돎
         if (m.ring == null && !m.swim.charging) {
@@ -1386,5 +2024,14 @@ public final class BossJormungandr implements BossModule {
         m.ring = null;
         m.flood = null;
         m.venom = null;
+        m.geyser = null;
+        if (m.bridge != null) endBridge(enc, m.bridge);
+        for (Skin k : m.skins) {
+            dropLabel(m, k.e);
+            enc.api.dropProp(enc, k.e);
+        }
+        m.skins.clear();
+        for (Display.TextDisplay td : m.labels.values()) if (!td.isRemoved()) td.discard();
+        m.labels.clear();
     }
 }

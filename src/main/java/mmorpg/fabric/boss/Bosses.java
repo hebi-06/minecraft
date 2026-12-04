@@ -639,6 +639,23 @@ public final class Bosses {
                 mmorpg.core.Motions.serverInterval(RpgCombat.attackSpeed.applyAsDouble(p))) : BOSS.num("iframes"); // 0.51.0 공격 속도 (2차 직업 태세)
         Unit u = unitById.get(e.getUUID());
         if (u == null) {
+            // 2026-12-04 맞는 자리 소품 (요르문간드의 내려친 꼬리): 모듈이 정한 마리가 맞은 것처럼 (무적 시간 · 필드 밖 막기도 그 마리 것) × 배수,
+            // 번쩍임 · 피해 숫자는 소품 자리에
+            Unit fu = null;
+            double fk = 1;
+            try {
+                fu = enc.mod.propForward(enc, e);
+                if (fu != null) fk = enc.mod.propForwardMult(enc, e);
+            } catch (RuntimeException ex) {
+                LOG.warn("[mmorpg] boss prop forward", ex);
+            }
+            if (fu != null) {
+                if (!"fight".equals(enc.state) || !fu.alive || hitFromOutside(enc, p, now)) return false;
+                double amount = throughIframes(fu.iframes, ch, damage, now, window);
+                if (amount <= 0) return false;
+                processHit(new Hit(enc, fu, e, p, amount * fk, src, false, null, false, false, skill, mark), now);
+                return true;
+            }
             PropInfo info = propInfo.get(e.getUUID());
             if (info != null) {
                 // 맞는 소품 (촉수 등): 보스처럼 무적 시간 · 필드 밖 막기, 체력은 엔진이
@@ -840,9 +857,14 @@ public final class Bosses {
             }
             return;
         }
-        Unit u = h.unit;
-        if (!"fight".equals(enc.state) || u == null || !u.alive) return;
-        double amount = h.amount;
+        unitHit(h, h.unit, h.amount, h.target, now);
+    }
+
+    /** 마리가 받은 공격: 모듈 hurt → 무적 · 체력 · 번쩍임 · 피해 숫자 (shown 자리 — 보통은 그 마리) · 쓰러짐 · afterHurt */
+    private static void unitHit(Hit h, Unit u, double amount0, LivingEntity shown, long now) {
+        Enc enc = h.enc;
+        if (!"fight".equals(enc.state) || u == null || !u.alive || u.boss == null) return;
+        double amount = amount0;
         // 모듈 hurt: 받을 피해 · 피해 숫자 앞 표시 (v2.4.0 약점 …), 맞은 기록 h (h.near · h.close · h.skill)
         String mark = "";
         try {
@@ -860,15 +882,16 @@ public final class Bosses {
             showFaceText(h.p, "§7무적", Opt.of("dist", 2.4, "side", 0.5, "up", 0.1));
             return;
         }
-        double left = Math.max(0, h.target.getHealth() - amount);
-        if (left > 0) h.target.setHealth((float) left);
-        flash(h.target);
+        double left = Math.max(0, u.boss.getHealth() - amount);
+        if (left > 0) u.boss.setHealth((float) left);
+        flash(u.boss);
+        if (shown != u.boss) flash(shown);
         // 0.34.0 피해 숫자 앞 표시 (빈틈 · 약점 · 지침 · 반격 …) 는 BOSS_HINTS.marks 일 때만 — 가까이 » 는 그대로 (사용자 "빈틈, 약점 같은 것도 빼")
         if (!mark.isEmpty() && !BossKit.hints("marks")) {
             mark = "";
             BossKit.hiddenHints++;
         }
-        feedback(h.target, h.p, amount, h.mark, mark + (h.close ? CLOSE_MARK : ""));
+        feedback(shown, h.p, amount, h.mark, mark + (h.close ? CLOSE_MARK : ""));
         if (left <= 0) {
             unitDied(enc, u, h.p);
             return;

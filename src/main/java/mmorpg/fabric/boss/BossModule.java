@@ -62,6 +62,19 @@ public interface BossModule {
     /** 맞는 소품의 체력이 0 (치우는 것은 모듈이 dropProp) */
     default void propDied(Bosses.Enc enc, Entity prop, ServerPlayer p) {}
 
+    /**
+     * 2026-12-04 맞는 자리 소품 (체력 없이 더한 소품) 이 받은 공격을 넘길 마리 (null = 넘기지 않음 → propHit). 넘기면 엔진이 그 마리가 맞은 것처럼
+     * (모듈 hurt · 무적 · 쓰러짐) 처리하고 번쩍임 · 피해 숫자는 소품 자리에. 배수 = propForwardMult
+     */
+    default Bosses.Unit propForward(Bosses.Enc enc, Entity prop) {
+        return null;
+    }
+
+    /** propForward 로 넘기는 피해의 배수 (요르문간드의 내려친 꼬리 1.3) */
+    default double propForwardMult(Bosses.Enc enc, Entity prop) {
+        return 1;
+    }
+
     /** 이 사람을 평타 · 패턴의 대상으로 삼을지 (false = 삼켜진 사람 등 — 평타에 맞지도 않음) */
     default boolean targetable(Bosses.Enc enc, ServerPlayer p) {
         return true;

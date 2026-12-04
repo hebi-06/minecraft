@@ -1,0 +1,594 @@
+{
+ "id": "jormungandr",
+ "name": "요르문간드",
+ "title": "바다를 두른 세계뱀",
+ "scale": 1.6,
+ "tw": 1024,
+ "th": 512,
+ "bounds": {
+  "lo": [
+   -32.63,
+   -0.22,
+   -38.44
+  ],
+  "hi": [
+   32.63,
+   142.07,
+   418.52
+  ]
+ },
+ "hit": {
+  "attack": 0.7
+ },
+ "modes": {
+  "idle": "대기",
+  "walk": "이동",
+  "attack": "물기",
+  "roar": "포효"
+ },
+ "bones": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [
+    0,
+    14,
+    80
+   ],
+   "rot": null,
+   "cubes": 16
+  },
+  {
+   "name": "neck1",
+   "parent": null,
+   "pivot": [
+    0,
+    14,
+    80
+   ],
+   "rot": [
+    -35,
+    0,
+    0
+   ],
+   "cubes": 16
+  },
+  {
+   "name": "neck2",
+   "parent": "neck1",
+   "pivot": [
+    0,
+    14,
+    54
+   ],
+   "rot": [
+    -35,
+    0,
+    0
+   ],
+   "cubes": 13
+  },
+  {
+   "name": "neck3",
+   "parent": "neck2",
+   "pivot": [
+    0,
+    14,
+    28
+   ],
+   "rot": [
+    -15,
+    0,
+    0
+   ],
+   "cubes": 13
+  },
+  {
+   "name": "neck4",
+   "parent": "neck3",
+   "pivot": [
+    0,
+    14,
+    2
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "cubes": 13
+  },
+  {
+   "name": "head",
+   "parent": "neck4",
+   "pivot": [
+    0,
+    14,
+    -22
+   ],
+   "rot": [
+    60,
+    0,
+    0
+   ],
+   "cubes": 41
+  },
+  {
+   "name": "jaw",
+   "parent": "head",
+   "pivot": [
+    0,
+    5,
+    -26
+   ],
+   "rot": [
+    16,
+    0,
+    0
+   ],
+   "cubes": 21
+  },
+  {
+   "name": "rightHorn",
+   "parent": "head",
+   "pivot": [
+    11,
+    26,
+    -44
+   ],
+   "rot": [
+    30,
+    -15,
+    0
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "leftHorn",
+   "parent": "head",
+   "pivot": [
+    -11,
+    26,
+    -44
+   ],
+   "rot": [
+    30,
+    15,
+    0
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "rightHornTip",
+   "parent": "rightHorn",
+   "pivot": [
+    11,
+    26,
+    -12
+   ],
+   "rot": [
+    25,
+    0,
+    0
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "leftHornTip",
+   "parent": "leftHorn",
+   "pivot": [
+    -11,
+    26,
+    -12
+   ],
+   "rot": [
+    25,
+    0,
+    0
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "rightHorn2",
+   "parent": "head",
+   "pivot": [
+    13,
+    16,
+    -40
+   ],
+   "rot": [
+    8,
+    -32,
+    0
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "leftHorn2",
+   "parent": "head",
+   "pivot": [
+    -13,
+    16,
+    -40
+   ],
+   "rot": [
+    8,
+    32,
+    0
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rightFrill",
+   "parent": "head",
+   "pivot": [
+    14.5,
+    12,
+    -36
+   ],
+   "rot": [
+    0,
+    -38,
+    -12
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "leftFrill",
+   "parent": "head",
+   "pivot": [
+    -14.5,
+    12,
+    -36
+   ],
+   "rot": [
+    0,
+    38,
+    12
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "tail1",
+   "parent": "body",
+   "pivot": [
+    0,
+    13,
+    120
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 13
+  },
+  {
+   "name": "tail2",
+   "parent": "tail1",
+   "pivot": [
+    0,
+    13,
+    138
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 16
+  },
+  {
+   "name": "tail3",
+   "parent": "tail2",
+   "pivot": [
+    0,
+    12,
+    158
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 13
+  },
+  {
+   "name": "tail4",
+   "parent": "tail3",
+   "pivot": [
+    0,
+    12,
+    178
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 13
+  },
+  {
+   "name": "tail5",
+   "parent": "tail4",
+   "pivot": [
+    0,
+    11,
+    198
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 16
+  },
+  {
+   "name": "tail6",
+   "parent": "tail5",
+   "pivot": [
+    0,
+    11,
+    218
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 13
+  },
+  {
+   "name": "tail7",
+   "parent": "tail6",
+   "pivot": [
+    0,
+    10,
+    238
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 13
+  },
+  {
+   "name": "tail8",
+   "parent": "tail7",
+   "pivot": [
+    0,
+    10,
+    258
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 16
+  },
+  {
+   "name": "tail9",
+   "parent": "tail8",
+   "pivot": [
+    0,
+    9,
+    278
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 13
+  },
+  {
+   "name": "tail10",
+   "parent": "tail9",
+   "pivot": [
+    0,
+    8,
+    297
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 13
+  },
+  {
+   "name": "tail11",
+   "parent": "tail10",
+   "pivot": [
+    0,
+    8,
+    316
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 15
+  },
+  {
+   "name": "tail12",
+   "parent": "tail11",
+   "pivot": [
+    0,
+    7,
+    334
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 12
+  },
+  {
+   "name": "tail13",
+   "parent": "tail12",
+   "pivot": [
+    0,
+    6,
+    352
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "cubes": 10
+  },
+  {
+   "name": "tail14",
+   "parent": "tail13",
+   "pivot": [
+    0,
+    4,
+    369
+   ],
+   "rot": [
+    12,
+    0,
+    0
+   ],
+   "cubes": 10
+  },
+  {
+   "name": "tail15",
+   "parent": "tail14",
+   "pivot": [
+    0,
+    4,
+    385
+   ],
+   "rot": [
+    18,
+    0,
+    0
+   ],
+   "cubes": 10
+  },
+  {
+   "name": "tail16",
+   "parent": "tail15",
+   "pivot": [
+    0,
+    4,
+    400
+   ],
+   "rot": [
+    22,
+    0,
+    0
+   ],
+   "cubes": 10
+  },
+  {
+   "name": "tailFin",
+   "parent": "tail16",
+   "pivot": [
+    0,
+    4,
+    414
+   ],
+   "rot": [
+    10,
+    0,
+    0
+   ],
+   "cubes": 14
+  }
+ ],
+ "anims": {
+  "idle": {
+   "length": null,
+   "loop": true,
+   "from": "replaced"
+  },
+  "walk": {
+   "length": null,
+   "loop": true,
+   "from": "canvas"
+  },
+  "attack": {
+   "length": 1.5,
+   "loop": null,
+   "from": "canvas"
+  },
+  "roar": {
+   "length": 2.4,
+   "loop": null,
+   "from": "canvas"
+  },
+  "slither": {
+   "length": null,
+   "loop": true,
+   "from": "new"
+  },
+  "hurt": {
+   "length": null,
+   "loop": true,
+   "from": "new"
+  },
+  "bite": {
+   "length": 1.6,
+   "loop": null,
+   "from": "new"
+  },
+  "dash": {
+   "length": 3.5,
+   "loop": null,
+   "from": "new"
+  },
+  "coil": {
+   "length": 2.3,
+   "loop": null,
+   "from": "new"
+  },
+  "rear": {
+   "length": 7,
+   "loop": null,
+   "from": "new"
+  },
+  "hiss": {
+   "length": 1.5,
+   "loop": null,
+   "from": "new"
+  },
+  "ring": {
+   "length": 0.6,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "emerge": {
+   "length": 0.9,
+   "loop": null,
+   "from": "new"
+  },
+  "constrict": {
+   "length": 4.6,
+   "loop": null,
+   "from": "new"
+  },
+  "shed": {
+   "length": 2.6,
+   "loop": null,
+   "from": "new"
+  },
+  "spew": {
+   "length": 3.2,
+   "loop": null,
+   "from": "new"
+  },
+  "slam": {
+   "length": 5.3,
+   "loop": null,
+   "from": "new"
+  }
+ }
+}

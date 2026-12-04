@@ -1420,16 +1420,19 @@ export const BOSSES = {
   // - 세계를 감는 고리 (체력 50%·20%): 몸으로 필드를 감싸고 조여 옴 → 머리와 꼬리 사이 틈으로만 빠져나갈 수 있음 (몸에 닿으면 즉사)
   // - 독의 해자: 해자 물에 들어가 있으면 1초마다 마법 피해. 보스 재료 없음
   jormungandr: {
-    name: "요르문간드", title: "세계를 휘감은 뱀", level: 32, hp: 22000, scale: 3, box: [1.2, 1.8], speed: 0, color: [0.3, 0.86, 0.62], textHeight: 4,
+    // 2026-12-04 PC 모델 (크기 0.7 — 머리 가운데가 원점, 맞는 곳 = 머리 둘레 3 × 5.3칸): 몸 길이 약 20칸 (전 16.4칸의 1.2배), 목을 높이 세움 (머리 약 4 ~ 5칸)
+    name: "요르문간드", title: "세계를 휘감은 뱀", level: 32, hp: 22000, scale: 0.7, box: [4.3, 7.6], speed: 0, color: [0.3, 0.86, 0.62], textHeight: 5.6,
     // 필드: 섬 반지름 island (흰 고리 safe 안 = 범람 때 안전), 해자 = island ~ moat (물 1칸 깊이), 그 밖은 둑과 담장
-    arena: { theme: "isle", radius: 20, height: 14, island: 13, moat: 18.5, safe: 7 },
+    //   2026-12-04 섬 우물 넷 (대각선 반지름 well) · 갈비뼈 다리 둘 (x ±ribX, 남쪽 — ArenaThemes.isle)
+    arena: { theme: "isle", radius: 20, height: 14, island: 13, moat: 18.5, safe: 7, well: 8.5, ribX: 5 },
     cooldown: 900,
     // 움직이지 않는 보스 (스크립트가 옮김): 몸 돌리기 한 틱에 turn 도까지
     stationary: { y: 0, turn: 12 },
     // 헤엄: 목뿌리(머리에서 목 길이 neck 칸 뒤, 모델의 몸 뿌리)가 해자 가운데(radius 칸) 원을 한 틱에 speed 칸씩 돎. 패턴 중에는 목뿌리가 멈추고 목만 돌림 (turn 도/틱).
     //   가끔 돌던 방향을 바꿈 (돌진 뒤 flip 확률). 모델 마디(seg 칸, 크기 3에서)마다 굽혀 꼬리가 원을 따라감 (엔티티 속성 rpg:curve·rpg:tail),
     //   해자에서는 모델을 sink 칸 가라앉힘 (rpg:sink). length = 머리 끝에서 꼬리 끝까지
-    swim: { radius: 15.75, speed: 0.18, turn: 12, flip: 0.3, seg: 1.5, neck: 3.94, length: 16.4, sink: 0.9 },
+    //   2026-12-04 PC 모델: 목뿌리 = 머리 3.5칸 뒤, 굽힘 기준 마디 0.875칸 (20px × 0.7) — 꼬리 마디마다 길이에 맞춰 굽힘 (tools/pc_anims/jormungandr.mjs BEND)
+    swim: { radius: 15.75, speed: 0.18, turn: 12, flip: 0.3, seg: 0.875, neck: 3.5, length: 19.95, sink: 0.9 },
     // 평타: 물어뜯기. 목이 닿는 사람(목뿌리에서 목 + 머리 반폭 + reach 칸) 쪽으로 목을 돌려 목뿌리에서 앞 cone° 부채꼴
     melee: { reach: 2.6, cone: 70, windup: 18, every: 40, damage: 64, anim: "bite" },
     // 독니 돌진: 섬 위(해자 가운데보다 안쪽)의 한 명 쪽으로 목을 돌려, 반대편 해자(가운데 원보다 endIn 칸 안)까지 길(폭 width)을 windup 틱 예고 →
@@ -1450,6 +1453,18 @@ export const BOSSES = {
     ring: { at: [0.5, 0.2], windup: 60, start: 21.5, end: 1.5, speed: 2.2, gap: 60, thick: 1.0 },
     // 독의 해자: 해자 물에 들어가 있으면 1초마다 마법 피해 damage
     moat: { damage: 3 },
+    // 2026-12-04 독 간헐천 (처음부터, 보통 패턴): 해자 속에서 몸을 조임 (lead 틱) → 섬 우물 넷에 차례로 (gap 틱마다) 거품 원 warn 틱 →
+    //   독 물기둥: 반지름 radius 안 피해 damage (독니 돌진과 같음) + 띄움 lift + 독 poison 틱. 우물 둘레 돌판 (가운데에서 plateIn ~ plate 칸) 에 사람이 서 있으면 그 우물은 막힘
+    geyser: { every: [480, 540], first: 180, lead: 20, warn: 20, gap: 12, radius: 4.0, plateIn: 1.5, plate: 3.5, damage: 96, lift: 1.0, poison: 80 },
+    // 2026-12-04 허물 벗기 (체력 from 아래, 큰 패턴 — 그 뒤 every 틱마다, 허물이 남아 있으면 미룸): 몸을 비틀어 windup 틱에 허물 (체력 hp) 이 목뿌리 behind 칸 뒤 해자에 떠오름 →
+    //   해자를 따라 틱마다 drift 칸 떠다니며 cloud 틱마다 독 구름 (반지름 cloudRadius · 피해 cloudDamage · 독 poison 틱).
+    //   허물이 남아 있는 동안 요르문간드가 받는 피해 × (1 − reduce)
+    shed: { from: 0.6, every: [1000, 1000], first: 0, windup: 36, hp: 600, behind: 4.0, drift: 0.05, cloud: 80, cloudRadius: 3.0, cloudDamage: 30, poison: 60, reduce: 0.3 },
+    // 2026-12-04 갈비뼈 다리 (체력 from 아래 · 2페이즈, 큰 패턴): 다리 곁 해자로 옮겨 솟구침 (move 틱) → 섬 위로 머리를 들어 독을 토함 (spew 틱 뒤 독이 깔림) →
+    //   필드 바닥 전체가 poison 틱 독에 잠김 (깔릴 때 피해 damage = 독해 범람과 같음 · 독 poisonFx 틱, 1초마다 tick) — 갈비뼈 다리 · 가로대 위 (해자 위 2칸) 는 안전.
+    //   독이 깔린 뒤 slamAfter 틱에 사람이 많은 다리 위 붉은 줄 warn 틱 → 꼬리 내려치기 (그 다리 위 피해 slamDamage + 밀림) → 꼬리가 lie 틱 다리에 걸침 (때리면 피해 × mult).
+    //   꼬리 자리: 목뿌리에서 해자를 따라 tailAt 칸 (PC 동작 slam 의 평평한 마디 가운데)
+    bridge: { from: 0.4, every: [1180, 1240], first: 0, move: 18, spew: 18, poison: 160, damage: 100, poisonFx: 100, tick: 5, slamAfter: 60, warn: 30, slamDamage: 110, lie: 60, mult: 1.3, tailAt: 5.5 },
     // 높은 곳 (성문·담장 탑 위 등 바닥보다 above 칸 넘게, 땅에 서 있음): 꼬리로 쳐서 떨어뜨림 (피해 damage + 가운데 쪽으로, 사람마다 cd 틱에 한 번)
     high: { above: 2.5, cd: 40, damage: 60 },
     // 원거리 견제 (v2.3.0): 독 뱉기 → 독 (머리에서 멀리 떨어진 사람)

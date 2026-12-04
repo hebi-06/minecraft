@@ -291,4 +291,161 @@ public final class RpgJormungandrTests {
             RpgWormTests.finish(h, level, a, hold, p1);
         });
     }
+
+    // ------------------------------------------------------------ 2026-12-04 새 패턴
+
+    private static void tough(ServerPlayer... ps) {
+        for (ServerPlayer p : ps) {
+            mmorpg.fabric.RpgPlayers.setStat(p, "vit", 150);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.RESISTANCE, 2000, 3, false, false));
+            p.setHealth(p.getMaxHealth());
+        }
+    }
+
+    /** 독 간헐천: 우물 넷이 차례로 (거품 원 1초 → 독 물기둥) — 돌판 위에 선 사람이 있는 우물은 막히고, 다른 우물 곁의 사람은 맞음 (피해 + 독) */
+    @GameTest(environment = "mmorpg:jorm", maxTicks = 300)
+    public void geyserBlockedByThePlate(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 5, hold);
+        ServerPlayer blocker = RpgGearTests.player(h);
+        ServerPlayer near = RpgGearTests.player(h);
+        RpgWormTests.put(blocker, a, 2, 0);
+        RpgWormTests.put(near, a, -2, 0);
+        mmorpg.fabric.party.Parties.testParty(blocker, near);
+        Bosses.Enc enc = Bosses.summon(a, blocker);
+        h.runAfterDelay(64, () -> {
+            quiet(enc, 1);
+            tough(blocker, near);
+            BossJormungandr.M m = BossJormungandr.mem(enc);
+            h.assertTrue(enc.feat.groups("well").size() == 4, "four wells in the plan " + enc.feat.groups("well").size());
+            h.assertTrue(BossJormungandr.geyser(enc, Tasks.now()), "geyser starts");
+            BossJormungandr.Geyser G = m.geyser;
+            Vec3 w0 = G.wells.get(0).at();
+            Vec3 w1 = G.wells.get(1).at();
+            blocker.snapTo(w0.x + 2.4, a.y, w0.z, 0F, 0F);
+            near.snapTo(w1.x + 0.5, a.y, w1.z + 0.5, 0F, 0F);
+            h.assertTrue(BossJormungandr.onPlate(enc, G.wells.get(0), blocker) && !BossJormungandr.onPlate(enc, G.wells.get(1), near), "blocker on the plate, the other at the well");
+            float hb = blocker.getHealth();
+            float hn = near.getHealth();
+            h.runAfterDelay((int) (G.at[1] - Tasks.now()) + 2, () -> {
+                h.assertTrue(G.done[0] && G.done[1] && G.blocked[0] && !G.blocked[1], "well 0 blocked, well 1 erupted");
+                h.assertTrue(near.getHealth() < hn && near.hasEffect(MobEffects.POISON), "the one at the well hit + poisoned " + hn + " → " + near.getHealth());
+                h.assertTrue(blocker.getHealth() >= hb, "the blocker safe");
+                h.runAfterDelay((int) (G.at[3] - Tasks.now()) + 2, () -> {
+                    h.assertTrue(m.geyser == null, "all four done");
+                    LOG.info("[jorm-test] OK geyser: four wells in turn · plate blocks its well · the other erupts (hit + poison)");
+                    RpgWormTests.finish(h, level, a, hold, blocker, near);
+                });
+            });
+        });
+    }
+
+    /** 허물 벗기: 허물 (맞는 소품 · 이름표) 이 해자 위를 떠다니고, 남아 있는 동안 받는 피해 −30%, 독 구름 → 부수면 줄임이 풀림 */
+    @GameTest(environment = "mmorpg:jorm", maxTicks = 300)
+    public void shedSkinShieldsTheSnake(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 6, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        RpgWormTests.put(p1, a, 0, 6);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(64, () -> {
+            quiet(enc, 1);
+            tough(p1);
+            BossJormungandr.M m = BossJormungandr.mem(enc);
+            h.assertTrue(BossJormungandr.shed(enc, Tasks.now()), "shed starts");
+            int at = (int) enc.def.obj("shed").num("windup");
+            h.runAfterDelay(at + 2, () -> {
+                h.assertTrue(m.skins.size() == 1, "a skin " + m.skins.size());
+                BossJormungandr.Skin k = m.skins.get(0);
+                Entity e = k.e;
+                h.assertTrue(Kit.isType(e, BossJormungandr.SKIN) && enc.props.contains(e) && e instanceof BedrockMob bm && bm.getMaxHealth() == 600F, "hit prop (hp 600)");
+                h.assertTrue(BossJormungandr.labelOf(enc, e) != null && BossJormungandr.labelOf(enc, e).getText().getString().contains("허물"), "label");
+                double r = BossKit.hdist(e.position(), Arena.arenaCenter(a));
+                h.assertTrue(Math.abs(r - enc.def.obj("swim").num("radius")) < 0.05, "floats on the moat circle " + r);
+                Bosses.Hurt cut = new BossJormungandr().hurt(enc, p1, 100, null);
+                h.assertTrue(cut != null && Math.abs(cut.amount() - 70) < 1e-6, "damage −30% while the skin lives " + (cut == null ? null : cut.amount()));
+                Vec3 e0 = e.position();
+                // 독 구름: 허물 곁
+                p1.snapTo(e.getX() + 1, a.y, e.getZ(), 0F, 0F);
+                float hp = p1.getHealth();
+                k.cloudAt = Tasks.now() + 1;
+                h.runAfterDelay(4, () -> {
+                    h.assertTrue(BossKit.hdist(e.position(), e0) > 0.1, "drifted along the moat");
+                    h.assertTrue(p1.getHealth() < hp && p1.hasEffect(MobEffects.POISON), "poison cloud " + hp + " → " + p1.getHealth());
+                    h.assertTrue(RpgWormTests.hit(p1, e, 1000F), "break the skin");
+                    h.assertTrue(m.skins.isEmpty() && e.isRemoved() && BossJormungandr.labelOf(enc, e) == null, "skin gone with its label");
+                    h.assertTrue(new BossJormungandr().hurt(enc, p1, 100, null) == null, "no cut after it broke");
+                    LOG.info("[jorm-test] OK shed: skin prop (hp 600, label) floats on the moat · −30% · poison cloud · broken → cut gone");
+                    RpgWormTests.finish(h, level, a, hold, p1);
+                });
+            });
+        });
+    }
+
+    /**
+     * 갈비뼈 다리: 사람이 있는 다리 곁 해자로 옮겨 독을 토함 → 바닥의 사람만 독 (다리 · 가로대 위는 안전) → 그 다리 위 붉은 줄 → 꼬리 내려치기 (다리 위 사람 맞음)
+     * → 꼬리 맞는 자리: 때린 피해 × 1.3 이 요르문간드에게 → 꼬리를 거둠
+     */
+    @GameTest(environment = "mmorpg:jorm", maxTicks = 400)
+    public void bridgeSlamAndTail(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 7, hold);
+        ServerPlayer onRib = RpgGearTests.player(h);
+        ServerPlayer onBar = RpgGearTests.player(h);
+        ServerPlayer floor = RpgGearTests.player(h);
+        RpgWormTests.put(onRib, a, 2, 0);
+        RpgWormTests.put(onBar, a, -2, 0);
+        RpgWormTests.put(floor, a, 0, 4);
+        mmorpg.fabric.party.Parties.testParty(onRib, onBar, floor);
+        Bosses.Enc enc = Bosses.summon(a, onRib);
+        h.runAfterDelay(64, () -> {
+            quiet(enc, 1);
+            tough(onRib, onBar, floor);
+            BossJormungandr.M m = BossJormungandr.mem(enc);
+            // 시험 필드는 짓지 않음 → 다리 · 가로대 블록만 설계대로
+            List<Arena.Group> ribs = enc.feat.groups("rib");
+            h.assertTrue(ribs.size() == 2 && enc.feat.groups("bar").size() == 1, "two ribs + a bar in the plan");
+            for (Arena.Group g : ribs) mmorpg.fabric.boss.ArenaEdits.placePlan(level, g);
+            mmorpg.fabric.boss.ArenaEdits.placePlan(level, enc.feat.groups("bar").get(0));
+            Arena.Group rib = ribs.get(0);
+            Arena.Group bar = enc.feat.groups("bar").get(0);
+            onRib.snapTo(rib.at().x, a.y + 2, rib.at().z, 0F, 0F);
+            onBar.snapTo(bar.at().x, a.y + 2, bar.at().z, 0F, 0F);
+            RpgWormTests.put(floor, a, 0, 4);
+            h.assertTrue(BossJormungandr.onRib(enc, rib, onRib) && BossJormungandr.onDeck(enc, onRib) && BossJormungandr.onDeck(enc, onBar) && !BossJormungandr.onDeck(enc, floor),
+                    "on the rib / the bar / the floor");
+            h.assertTrue(BossJormungandr.bridge(enc, Tasks.now(), List.of(onRib, onBar, floor)), "bridge starts");
+            BossJormungandr.Bridge B = m.bridge;
+            h.assertTrue(B.rib == rib, "targets the rib with a player");
+            h.assertTrue(Math.abs(BossKit.hdist(BossJormungandr.pivotOf(enc), Arena.arenaCenter(a)) - enc.def.obj("swim").num("radius")) < 1e-6, "rose on the moat circle by the ribs");
+            float r0 = onRib.getHealth();
+            float b0 = onBar.getHealth();
+            float f0 = floor.getHealth();
+            h.runAfterDelay((int) (B.poisonAt - Tasks.now()) + 2, () -> {
+                h.assertTrue(floor.getHealth() < f0 && floor.hasEffect(MobEffects.POISON), "the floor is poisoned " + f0 + " → " + floor.getHealth());
+                h.assertTrue(onRib.getHealth() >= r0 && onBar.getHealth() >= b0, "the decks are safe");
+                h.runAfterDelay((int) (B.slamAt - Tasks.now()) + 2, () -> {
+                    h.assertTrue(onRib.getHealth() < r0, "the tail slams the rib " + r0 + " → " + onRib.getHealth());
+                    h.assertTrue(onBar.getHealth() >= b0, "the bar is spared");
+                    h.assertTrue(B.tail != null && Kit.isType(B.tail, BossJormungandr.TAIL) && enc.props.contains(B.tail) && m.swim.surface, "tail hit spot (surfaced body)");
+                    float hp0 = enc.boss.getHealth();
+                    h.assertTrue(RpgWormTests.hit(onBar, B.tail, 100F), "hit the tail");
+                    float got = hp0 - enc.boss.getHealth();
+                    h.assertTrue(Math.abs(got - 130F) < 1F, "×1.3 to the snake " + got);
+                    Entity tail = B.tail;
+                    h.runAfterDelay((int) (B.liftAt - Tasks.now()) + 2, () -> {
+                        h.assertTrue(tail.isRemoved() && !m.swim.surface, "tail lifted");
+                        h.runAfterDelay((int) (B.endAt - Tasks.now()) + 2, () -> {
+                            h.assertTrue(m.bridge == null, "done");
+                            LOG.info("[jorm-test] OK bridge: rises by the ribs · floor poisoned, decks safe · slam on the crowded rib · tail ×1.3 · lifted");
+                            RpgWormTests.finish(h, level, a, hold, onRib, onBar, floor);
+                        });
+                    });
+                });
+            });
+        });
+    }
 }

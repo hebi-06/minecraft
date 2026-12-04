@@ -95,6 +95,11 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
             venom(ctx, server);
             ring(ctx, server);
             far(ctx, server);
+            // 2026-12-04 PC 모델 · 새 지형 · 새 패턴 셋
+            fieldNew(ctx, server);
+            geyser(ctx, server);
+            shed(ctx, server);
+            bridge(ctx, server);
             kill(ctx, server);
         } finally {
             LOG.info("[jorm-gallery] done, {} failed checks{}", failures.size(), failures.isEmpty() ? "" : ": " + String.join(" / ", failures));
@@ -599,6 +604,146 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
         check(server.computeOnServer(s -> enc().farShots.isEmpty()), "far shot (venom spit) landed");
         server.runCommand("effect clear @a minecraft:poison");
         ctx.waitTicks(10);
+    }
+
+    /** 2026-12-04 필드: 우물 넷 (독물 + 돌판 고리) · 북쪽 갈비뼈 다리 둘 + 가로대 · 세운 등뼈 · 해자에 잠긴 등뼈 · 바다 피클 · 가운데 우로보로스 */
+    private void fieldNew(ClientGameTestContext ctx, TestServerContext server) {
+        freeze(server);
+        server.runOnServer(s -> placeOnCircle(Math.PI / 2));
+        top(ctx, server, cx + 0.01, ALTAR_Y + 42, cz + 6, cx, ALTAR_Y, cz - 1);
+        ctx.waitTicks(8);
+        shot(ctx, "jm_field_top");
+        top(ctx, server, cx + 0.5, ALTAR_Y + 5, cz - 4, cx, ALTAR_Y + 1, cz - 15);
+        ctx.waitTicks(6);
+        shot(ctx, "jm_field_ribs");
+        top(ctx, server, cx + 2, ALTAR_Y + 4, cz + 1.5, cx + 6.5, ALTAR_Y, cz + 6.5);
+        ctx.waitTicks(6);
+        shot(ctx, "jm_field_well");
+        top(ctx, server, cx + 0.5, ALTAR_Y + 7, cz + 4, cx + 0.5, ALTAR_Y, cz - 3);
+        ctx.waitTicks(6);
+        shot(ctx, "jm_field_ouroboros");
+        ground(ctx, server, cx + 3, cz + 3);
+        check(server.computeOnServer(s -> enc().feat.groups("well").size() == 4 && enc().feat.groups("rib").size() == 2), "four wells + two ribs in the plan");
+    }
+
+    /** 독 간헐천: 해자 속에서 몸을 조임 → 우물마다 거품 원 → 독 물기둥 (돌판 위에 서면 그 우물은 막힘) */
+    private void geyser(ClientGameTestContext ctx, TestServerContext server) {
+        freeze(server);
+        server.runOnServer(s -> placeOnCircle(Math.PI / 4));
+        // 남동 우물 (+6, +6) 의 돌판 바깥에서 그 우물 · 해자를 봄
+        chase(ctx, server, cx + 1, cz + 1, cx + 7, ALTAR_Y + 2, cz + 8, 7);
+        long t0 = server.computeOnServer(s -> BossJormungandr.geyser(enc(), Tasks.now()) ? Tasks.now() : -1L);
+        check(t0 > 0, "geyser cast");
+        mmorpg.core.Obj d = Arena.BOSSES.obj(KEY).obj("geyser");
+        int lead = (int) d.num("lead");
+        int warn = (int) d.num("warn");
+        waitUntil(ctx, server, t0 + lead + warn - 6);
+        shot(ctx, "jm_geyser_warn");
+        waitUntil(ctx, server, t0 + lead + warn + 3);
+        shot(ctx, "jm_geyser");
+        top(ctx, server, cx + 0.01, ALTAR_Y + 30, cz + 8, cx, ALTAR_Y, cz + 1);
+        waitUntil(ctx, server, t0 + lead + warn + (int) d.num("gap") * 2 + 2);
+        shot(ctx, "jm_geyser_top");
+        waitUntil(ctx, server, t0 + lead + warn + (int) d.num("gap") * 3 + 20);
+        check(server.computeOnServer(s -> BossJormungandr.mem(enc()).geyser == null), "all four wells done");
+        ground(ctx, server, cx + 3, cz + 3);
+        server.runCommand("effect clear @a minecraft:poison");
+    }
+
+    /** 허물 벗기: 몸을 비틀어 허물을 벗음 → 허물 (체력 이름표) 이 해자 위를 떠다님 · 독 구름 → 부숨 */
+    private void shed(ClientGameTestContext ctx, TestServerContext server) {
+        freeze(server);
+        server.runOnServer(s -> placeOnCircle(Math.PI / 2));
+        chase(ctx, server, cx - 1, cz + 9, cx - 1, ALTAR_Y + 2, cz + 16, 8);
+        long t0 = server.computeOnServer(s -> BossJormungandr.shed(enc(), Tasks.now()) ? Tasks.now() : -1L);
+        check(t0 > 0, "shed cast");
+        int at = (int) Arena.BOSSES.obj(KEY).obj("shed").num("windup");
+        waitUntil(ctx, server, t0 + 20);
+        shot(ctx, "jm_shed");
+        waitUntil(ctx, server, t0 + at + 12);
+        Vec3 skin = server.computeOnServer(s -> {
+            BossJormungandr.M m = BossJormungandr.mem(enc());
+            return m.skins.isEmpty() ? null : m.skins.get(0).e.position();
+        });
+        check(skin != null, "skin floats on the moat");
+        if (skin != null) {
+            Vec3 toC = new Vec3(cx - skin.x, 0, cz - skin.z).normalize();
+            look(ctx, server, skin.x + toC.x * 4.5, ALTAR_Y, skin.z + toC.z * 4.5, skin.x, ALTAR_Y + 0.6, skin.z);
+            camera(ctx, CameraType.THIRD_PERSON_BACK);
+            camDist(ctx, server, 5);
+            ctx.waitTicks(4);
+            shot(ctx, "jm_shed_skin");
+            server.runOnServer(s -> {
+                BossJormungandr.M m = BossJormungandr.mem(enc());
+                if (!m.skins.isEmpty()) m.skins.get(0).cloudAt = Tasks.now() + 2;
+            });
+            ctx.waitTicks(8);
+            shot(ctx, "jm_shed_cloud");
+            server.runOnServer(s -> {
+                BossJormungandr.M m = BossJormungandr.mem(enc());
+                if (!m.skins.isEmpty()) m.skins.get(0).e.hurtServer(level(s), player(s).damageSources().playerAttack(player(s)), 5000F);
+            });
+            ctx.waitTicks(4);
+            shot(ctx, "jm_shed_break");
+            check(server.computeOnServer(s -> BossJormungandr.mem(enc()).skins.isEmpty()), "skin broken");
+        }
+        camera(ctx, CameraType.FIRST_PERSON);
+        ground(ctx, server, cx + 3, cz + 3);
+        server.runCommand("effect clear @a minecraft:poison");
+    }
+
+    /** 갈비뼈 다리: 다리 곁 해자로 솟구쳐 섬 위로 독을 토함 → 바닥이 독에 잠김 (다리 · 가로대 위는 안전) → 다리 위 붉은 줄 → 꼬리 내려치기 → 꼬리가 다리에 걸침 */
+    private void bridge(ClientGameTestContext ctx, TestServerContext server) {
+        freeze(server);
+        server.runOnServer(s -> placeOnCircle(Math.PI / 2));
+        // 동쪽 다리 (x +5) 위에 서서 → 그 다리를 노림 (사람이 많은 다리), 시작 뒤 가로대로 옮겨 봄
+        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f", cx + 5, ALTAR_Y + 2, cz - 14.5));
+        ctx.waitTicks(3);
+        long t0 = server.computeOnServer(s -> BossJormungandr.bridge(enc(), Tasks.now(), List.of(player(s))) ? Tasks.now() : -1L);
+        check(t0 > 0 && server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge != null && BossJormungandr.mem(enc()).bridge.rib.at().x > cx),
+                "bridge cast, targets the east rib");
+        if (t0 < 0) return;
+        long spewAt = server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge.spewAt);
+        long poisonAt = server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge.poisonAt);
+        long warnAt = server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge.warnAt);
+        long slamAt = server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge.slamAt);
+        // 가로대 서쪽 끝에서 동쪽 다리 · 해자의 뱀을 봄
+        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f", cx - 3.5, ALTAR_Y + 2, cz - 10));
+        ctx.waitTicks(2);
+        camera(ctx, CameraType.THIRD_PERSON_BACK);
+        camDist(ctx, server, 6);
+        look(ctx, server, cx - 3.5, ALTAR_Y + 2, cz - 10, cx + 8, ALTAR_Y + 3, cz - 12);
+        waitUntil(ctx, server, spewAt + 14);
+        shot(ctx, "jm_bridge_spew");
+        top(ctx, server, cx + 0.01, ALTAR_Y + 36, cz + 4, cx, ALTAR_Y, cz - 2);
+        waitUntil(ctx, server, poisonAt + 16);
+        shot(ctx, "jm_bridge_poison");
+        // 가로대 위에서 동쪽 다리를 봄
+        server.runCommand("gamemode survival @a");
+        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f", cx - 3.5, ALTAR_Y + 2, cz - 10));
+        ctx.waitTicks(2);
+        camera(ctx, CameraType.THIRD_PERSON_BACK);
+        camDist(ctx, server, 6);
+        look(ctx, server, cx - 3.5, ALTAR_Y + 2, cz - 10, cx + 5, ALTAR_Y + 2.5, cz - 15);
+        waitUntil(ctx, server, warnAt + 20);
+        shot(ctx, "jm_bridge_warn");
+        waitUntil(ctx, server, slamAt + 3);
+        shot(ctx, "jm_bridge_slam");
+        check(server.computeOnServer(s -> {
+            BossJormungandr.Bridge B = BossJormungandr.mem(enc()).bridge;
+            return B != null && B.tail != null && !B.tail.isRemoved();
+        }), "tail lies on the rib (hit spot)");
+        waitUntil(ctx, server, slamAt + 30);
+        shot(ctx, "jm_bridge_tail");
+        long endAt = server.computeOnServer(s -> {
+            BossJormungandr.Bridge B = BossJormungandr.mem(enc()).bridge;
+            return B == null ? Tasks.now() : B.endAt;
+        });
+        waitUntil(ctx, server, endAt + 4);
+        check(server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge == null), "bridge over");
+        camera(ctx, CameraType.FIRST_PERSON);
+        ground(ctx, server, cx + 3, cz + 3);
+        server.runCommand("effect clear @a minecraft:poison");
     }
 
     /** 쓰러뜨림 (진짜 클릭): 섬 가장자리에서 해자의 머리를 때림 → 처치 글자 · 보상 → 가방 */
