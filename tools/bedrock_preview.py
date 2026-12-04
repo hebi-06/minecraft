@@ -25,6 +25,8 @@ def molang(expr, env):
     s = str(expr)
     s = s.replace("math.sin", "_sin").replace("math.cos", "_cos").replace("math.abs", "abs").replace("math.min", "min").replace("math.max", "max")
     s = s.replace("math.clamp", "_clamp").replace("math.pi", str(math.pi))
+    # 엔티티 속성 (q.property('rpg:curve')) — env["props"] 에서 (없으면 0)
+    s = re.sub(r"(?:q|query)\.property\('([^']+)'\)", lambda m: repr(float(env.get("props", {}).get(m.group(1), 0.0))), s)
     s = re.sub(r"(q|query|v|variable)\.([a-z_]+)", lambda m: repr(env.get(m.group(2), 0.0)), s)
     try:
         return float(eval(s, {"_sin": lambda d: math.sin(math.radians(d)), "_cos": lambda d: math.cos(math.radians(d)), "abs": abs, "min": min, "max": max,

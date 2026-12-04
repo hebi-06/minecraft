@@ -82,13 +82,15 @@ function sizeOf(mob, cubes) {
   return { lo: lo.map(r2), hi: hi.map(r2) };
 }
 
-// 새 동작: tools/pc_anims/<id>.mjs (default (K, mob) → { 이름: 동작 } · REPLACE = 캔버스 동작을 바꾸는 이름 · ALIAS = { 새 이름: 있는 이름 } 복사)
+// 새 동작: tools/pc_anims/<id>.mjs (default (K, mob) → { 이름: 동작 } · REPLACE = 캔버스 동작을 바꾸는 이름 · ALIAS = { 새 이름: 있는 이름 } 복사
+//   · bones(K, mob) = 게임에 맞춘 뼈 (2026-12-04 요르문간드: 똬리 꼬리를 곧게 · 머리를 원점으로 — 이름은 그대로))
 const K = await imp('pc/pc-kit.js');
 const here = path.dirname(new URL(import.meta.url).pathname);
 async function extra(mob) {
   const f = path.join(here, 'pc_anims', `${mob.id}.mjs`);
   if (!fs.existsSync(f)) return { anims: {}, from: {} };
   const m = await import(pathToFileURL(f).href);
+  if (m.bones) mob = { ...mob, bones: m.bones(K, mob) };
   const add = m.default(K, mob), replace = new Set(m.REPLACE || []), alias = m.ALIAS || {};
   const anims = { ...mob.anims }, from = Object.fromEntries(Object.keys(mob.anims).map(k => [k, 'canvas']));
   for (const [k, a] of Object.entries(add)) {
@@ -102,14 +104,14 @@ async function extra(mob) {
   }
   const names = new Set(mob.bones.map(b => b.name));
   for (const [k, a] of Object.entries(anims)) for (const bn of Object.keys(a.bones || {})) if (!names.has(bn)) throw new Error(`${mob.id}.${k}: 없는 뼈 ${bn}`);
-  return { anims, from };
+  return { anims, from, bones: m.bones ? mob.bones : null };
 }
 
 fs.mkdirSync(out, { recursive: true });
 for (const mob0 of BOSSES) {
   if (only.length && !only.includes(mob0.id)) continue;
   const ex = await extra(mob0);
-  const mob = Object.keys(ex.from).length ? { ...mob0, anims: ex.anims } : mob0;
+  const mob = Object.keys(ex.from).length ? { ...mob0, anims: ex.anims, ...(ex.bones ? { bones: ex.bones } : {}) } : mob0;
   const T = paint(mob);
   const dir = path.join(out, mob.id);
   fs.mkdirSync(dir, { recursive: true });
