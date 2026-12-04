@@ -55,6 +55,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Brightness;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -77,7 +78,8 @@ import org.joml.Vector3f;
  * 없음 (BossFields.sealed).</li>
  * <li>문 앞에서 거수의 뿔피리 ({@link #horn}) 를 불면 ({@link #blow}): 뿔피리 소리가 망자의 길을 따라 메아리 → 뿔 자국이 차례로 영혼 빛 → 틈이 빛남 → 봉인이 솟았다
  * 흩어짐 → 문짝이 안쪽으로 천천히 열림 (6 걸음) → 위에서부터 영혼 가루로 흩어져 사라짐. 속성 = {@link #OPENED}, 끝나면 {@link #onOpened} (7-2 완료).</li>
- * <li>화면 흔들림은 쓰지 않음 (사용자 "화면 흔들림은 넣지마 멀미나" — 이야기 문서의 "흔들림 약하게" 는 낮은 소리 · 먼지로).</li>
+ * <li>흔들림 약하게 (7-2 "뿔피리 소리가 다리를 따라 길게 울린다 — 흔들림 약하게"): 이야기 쓰는 법 (claude/quest-story-ch0-1.md — 2026-11-18 사용자) 대로 연출 밖에서는
+ * 카메라를 빼앗지 않고 시선만 8틱 아주 조금 (상대 회전 순간이동 — 합이 0 이라 원래 시선으로 돌아옴). 스킬 · 보스의 화면 흔들림 (RpgNet.shake) 은 그대로 끔.</li>
  * </ul>
  * 시험 · 운영: /helgate close · open · clear · horn · status [대상].
  */
@@ -114,6 +116,27 @@ public final class HelGate {
     static final int FADE_SPAN = 44;
     static final int FADE_LIFE = 10;
     static final int T_END = T_FADE + FADE_SPAN + FADE_LIFE + 6;
+
+    /** 흔들림 약하게: 뿔피리를 분 뒤 이 틱부터 NUDGE 의 틱마다 시선을 (가로 · 세로 도) 만큼 돌림 */
+    static final int T_NUDGE = 2;
+    static final float[][] NUDGE = nudges(8, 0.9, 0.55);
+
+    /** 시선 흔들림 (n 틱 · 가로 · 세로 최대 도): 줄어드는 사인 꼴의 자리 → 틱마다 바뀜 (끝 자리 0 — 합이 0) */
+    static float[][] nudges(int n, double yaw, double pitch) {
+        float[][] d = new float[n][2];
+        double py = 0;
+        double pp = 0;
+        for (int i = 1; i <= n; i++) {
+            double k = 1 - i / (double) n;
+            double oy = yaw * Math.sin(Math.PI * i / 2) * k;
+            double op = pitch * Math.sin(Math.PI * i / 2 + 1.2) * k;
+            d[i - 1][0] = (float) (oy - py);
+            d[i - 1][1] = (float) (op - pp);
+            py = oy;
+            pp = op;
+        }
+        return d;
+    }
 
     /** 영혼 빛 (뿔 자국 · 틈이 빛날 때) */
     static final String LIT = "minecraft:sea_lantern";
@@ -615,6 +638,10 @@ public final class HelGate {
             }
             ServerLevel level = spot.level();
             if (t == 0) echo(p);
+            if (t >= T_NUDGE && t < T_NUDGE + NUDGE.length) {
+                float[] d = NUDGE[t - T_NUDGE];
+                p.teleportTo(p.level(), 0, 0, 0, Relative.ALL, d[0], d[1], false);
+            }
             // 뿔 자국이 차례로 영혼 빛
             for (int m = 1; m <= HelGateDesign.MARKS; m++) {
                 if (t != T_MARK + (m - 1) * MARK_GAP) continue;
