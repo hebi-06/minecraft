@@ -63,10 +63,11 @@ public final class VoidMonsters {
 
     public record Spikes(double range, double min, int every, int prep, int count, double step, int gap, double radius, double mult, double lift, int linger) {}
 
-    /** 공허 특성 묶음 (void 가 아니면 NONE) */
-    public record Traits(boolean isVoid, Leap leap, Blink blink, Orb orb, Tunnel tunnel, Spikes spikes) {}
+    /** 공허 특성 묶음 (void 가 아니면 NONE) · 2026-12-04 나라 섬 몬스터 특성 (NationTraits — 칼바람 · 벼락 타기 · 거품 · 석화 시선 · 무게 더하기) */
+    public record Traits(boolean isVoid, Leap leap, Blink blink, Orb orb, Tunnel tunnel, Spikes spikes, NationTraits.Gust gust, NationTraits.Strike strike,
+            NationTraits.Bubble bubble, NationTraits.Gaze gaze, NationTraits.Well well) {}
 
-    public static final Traits NONE = new Traits(false, null, null, null, null, null);
+    public static final Traits NONE = new Traits(false, null, null, null, null, null, null, null, null, null, null);
 
     static Traits parse(Obj o) {
         boolean isVoid = o.has("void") && o.truthy("void");
@@ -75,7 +76,13 @@ public final class VoidMonsters {
         Obj r = o.objOrNull("orb");
         Obj t = o.objOrNull("tunnel");
         Obj s = o.objOrNull("spikes");
-        if (!isVoid && l == null && b == null && r == null && t == null && s == null) return NONE;
+        NationTraits.Gust gust = NationTraits.gust(o);
+        NationTraits.Strike strike = NationTraits.strike(o);
+        NationTraits.Bubble bubble = NationTraits.bubble(o);
+        NationTraits.Gaze gaze = NationTraits.gaze(o);
+        NationTraits.Well well = NationTraits.well(o);
+        boolean nation = gust != null || strike != null || bubble != null || gaze != null || well != null;
+        if (!isVoid && l == null && b == null && r == null && t == null && s == null && !nation) return NONE;
         List<Object> slow = l != null ? l.listOrNull("slow") : null;
         return new Traits(isVoid,
                 l == null ? null : new Leap(l.num("range"), l.num("min"), (int) l.num("every"), (int) l.num("prep"), (int) l.num("air"), l.num("radius"), l.num("mult"),
@@ -87,7 +94,8 @@ public final class VoidMonsters {
                 t == null ? null : new Tunnel(t.num("range"), t.num("min"), (int) t.num("every"), (int) t.num("dive"), t.num("speed"), (int) t.num("max"),
                         (int) t.num("warn"), t.num("radius"), t.num("mult"), t.num("lift")),
                 s == null ? null : new Spikes(s.num("range"), s.num("min"), (int) s.num("every"), (int) s.num("prep"), (int) s.num("count"), s.num("step"),
-                        (int) s.num("gap"), s.num("radius"), s.num("mult"), s.num("lift"), (int) s.num("linger")));
+                        (int) s.num("gap"), s.num("radius"), s.num("mult"), s.num("lift"), (int) s.num("linger")),
+                gust, strike, bubble, gaze, well);
     }
 
     // ------------------------------------------------------------ 색 · 소리
@@ -116,9 +124,15 @@ public final class VoidMonsters {
     public static int orbsFired;
     public static int orbsBurst;
 
-    /** 맞지 않는 상태인지 (균열 속 · 땅속) */
+    /** 맞지 않는 상태인지 (균열 속 · 땅속 · 라이주 벼락이 되어 하늘에) */
     public static boolean phased(RpgMonster m) {
         return PHASED.contains(m.getUUID());
+    }
+
+    /** 맞지 않는 상태로 두기 · 풀기 (NationTraits 라이주) */
+    static void phase(RpgMonster m, boolean on) {
+        if (on) PHASED.add(m.getUUID());
+        else PHASED.remove(m.getUUID());
     }
 
     /** 날아가는 구체 수 (시험) */
@@ -159,6 +173,9 @@ public final class VoidMonsters {
         int flyTicks;
         double peak;
         int travelled;
+        /** 지난 틱 자리 (칼바람) · 이미 맞은 사람 (칼바람 · 끌림) */
+        Vec3 last;
+        final Set<UUID> hit = new HashSet<>();
 
         Run(String kind, ServerPlayer target, long start) {
             this.kind = kind;
@@ -198,7 +215,7 @@ public final class VoidMonsters {
             startSpikes(f, now);
             return true;
         }
-        return false;
+        return NationTraits.tryTrait(f, g, now);
     }
 
     /** 발밑이 단단한 땅인지 (굴착자가 파고들 수 있는 곳 — 물 · 공중은 아님) */
@@ -209,6 +226,7 @@ public final class VoidMonsters {
 
     /** 해파리: 구체를 쏠 거리 (사거리 밖 · keep 안) 면 다가오지 않고 그 자리에 머묾 (2틱마다) */
     static void hold(Monsters.Fight f, Monsters.Gap g, long now) {
+        NationTraits.hold(f, g, now);
         Orb o = f.k.traits() != null ? f.k.traits().orb() : null;
         if (o == null || f.voidRun != null) return;
         if (g.gap() > f.k.reach() + 0.4 && g.gap() <= o.keep() && Monsters.canSee(f.m, f.k, f.player)) {
@@ -235,7 +253,10 @@ public final class VoidMonsters {
                 case "orb" -> orbStep(f, r, now);
                 case "tunnel" -> tunnelStep(f, r, now);
                 case "spikes" -> spikesStep(f, r, now);
-                default -> f.voidRun = null;
+                default -> {
+                    if (NationTraits.handles(r.kind)) NationTraits.step(f, r, now);
+                    else f.voidRun = null;
+                }
             }
         } catch (RuntimeException e) {
             Mmorpg.LOG.warn("[mmorpg] void trait " + r.kind, e);
@@ -246,7 +267,7 @@ public final class VoidMonsters {
     /** 기절 · 빙결로 끊길 수 있는지 (땅속 · 균열 속 · 공중은 끊기지 않음) */
     static boolean interruptible(Monsters.Fight f) {
         return f.voidRun instanceof Run r && !(r.phase.equals("hidden") || r.phase.equals("under") || r.phase.equals("warn") || r.phase.equals("fly")
-                || r.phase.equals("spikes"));
+                || r.phase.equals("spikes") || NationTraits.handles(r.kind) && NationTraits.uninterruptible(r));
     }
 
     /** 특성을 그만둠 (대상이 사라짐 · 기절): 숨은 몸은 그 자리에 다시 드러남 */
@@ -262,6 +283,7 @@ public final class VoidMonsters {
         }
         if (r.kind.equals("tunnel") && m.buried()) surface(m, f.k, false);
         if (r.kind.equals("leap")) m.stopAnimation("leap");
+        if (NationTraits.handles(r.kind)) NationTraits.cancel(f, r, now);
         PHASED.remove(m.getUUID());
         f.nextAttack = Math.max(f.nextAttack, now + 10);
     }
@@ -273,9 +295,10 @@ public final class VoidMonsters {
         Run r = f != null && f.voidRun instanceof Run x ? x : null;
         if (r != null && r.kind.equals("leap") && r.phase.equals("fly")) flyTick(f, r, now);
         else if (r != null && r.kind.equals("tunnel") && r.phase.equals("under")) underTick(f, r, now);
+        else if (r != null && NationTraits.handles(r.kind)) NationTraits.tickRun(f, r, now);
         if (r == null) {
             // 다시 불러온 몸 · 끊긴 특성: 숨은 채 남지 않게
-            if (m.isInvisible() && k.traits().blink() != null) m.setInvisible(false);
+            if (m.isInvisible() && (k.traits().blink() != null || k.traits().strike() != null)) m.setInvisible(false);
             if (PHASED.contains(m.getUUID())) PHASED.remove(m.getUUID());
             if (k.traits().tunnel() != null && m.buried()) surface(m, k, false);
         }
@@ -965,6 +988,7 @@ public final class VoidMonsters {
                 Mmorpg.LOG.warn("[mmorpg] void orbs", e);
                 ORBS.clear();
             }
+            NationTraits.tickGlobal(Tasks.now());
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> clearState());
     }
@@ -976,5 +1000,6 @@ public final class VoidMonsters {
         lastSpikes.clear();
         orbsFired = 0;
         orbsBurst = 0;
+        NationTraits.clearState();
     }
 }

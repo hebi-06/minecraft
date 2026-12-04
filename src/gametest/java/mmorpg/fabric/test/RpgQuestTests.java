@@ -757,13 +757,14 @@ public final class RpgQuestTests {
         h.assertTrue("troll".equals(Loot.dropKeyOf("rpg:loot_troll")) && Loot.dropKeyOf("minecraft:dirt") == null, "drop key");
         ItemStack s = Loot.dropItem("troll", 3);
         h.assertTrue(s.is(GearItems.byId("rpg:loot_troll")) && s.getCount() == 3, "drop item");
-        h.assertTrue(Loot.dropItemIds().size() == 19 && Loot.dropItemIds().contains("rpg:loot_frost_giant") && Loot.dropItemIds().contains("rpg:loot_void_behemoth"),
-                "drop ids (9단계 14종 + 0.32.0 공허 5종) " + Loot.dropItemIds());
+        h.assertTrue(Loot.dropItemIds().size() == 25 && Loot.dropItemIds().contains("rpg:loot_frost_giant") && Loot.dropItemIds().contains("rpg:loot_void_behemoth")
+                && Loot.dropItemIds().contains("rpg:loot_kappa") && Loot.dropItemIds().contains("rpg:loot_weight_golem"),
+                "drop ids (9단계 14종 + 0.32.0 공허 5종 + 2026-12-04 나라 섬 6종) " + Loot.dropItemIds());
         h.assertTrue(Loot.huntKind(0).equals("scarecrow") && Loot.huntKind(9).equals("gulon"), "hunt kind");
         h.assertTrue(Loot.monsterXp(sp, "scarecrow") > 0 && !Loot.xpCapped(sp, "scarecrow"), "xp at level 0");
-        // 들어 있는 퀘스트 수 · 순서 (메인 3 + 6 × 46, 반복 19 (0.32.0 공허 5 포함) · 왕실 7 · 전설 5 · 2026-11-28 나라 의뢰 18 (나라 둘 × 9))
+        // 들어 있는 퀘스트 수 · 순서 (메인 3 + 6 × 46, 반복 25 (0.32.0 공허 5 · 2026-12-04 나라 섬 6 포함) · 왕실 7 · 전설 5 · 2026-11-28 나라 의뢰 18 (나라 둘 × 9))
         h.assertTrue(Quests.allQuests().stream().filter(q -> q.main).count() == 3 + 6L * MainQuests.PATH_STEPS, "main count");
-        h.assertTrue(Quests.sideQuests().size() == 49, "side count " + Quests.sideQuests().size());
+        h.assertTrue(Quests.sideQuests().size() == 55, "side count " + Quests.sideQuests().size());
         h.assertTrue(Quests.allQuests().get(0).id.equals(MainQuests.MAIN_START), "order");
         // 9단계 새 몬스터도 레벨 순서로 추천 (2렙 → 니세 Lv.4, 37렙 → 서리 거인 Lv.39)
         h.assertTrue(Loot.huntKind(2).equals("nisse") && Loot.huntKind(37).equals("frost_giant"), "hunt kind (new monsters) " + Loot.huntKind(2) + " " + Loot.huntKind(37));

@@ -356,17 +356,58 @@ public final class HuntZones {
         }
     }
 
-    /** 지운 사냥터의 몬스터 (그때 불러와지지 않아 남은 것) 가 불러와지면 치움 */
+    /** 지운 사냥터의 몬스터 · 종류가 바뀐 사냥터의 옛 몬스터 (그때 불러와지지 않아 남은 것) 가 불러와지면 치움 */
     private static void onLoad(Entity e, ServerLevel level) {
         if (!(e instanceof RpgMonster)) return;
-        String tag = null;
-        for (String t : e.entityTags()) if (t.startsWith(Monsters.ZONE_TAG)) tag = t;
-        if (tag == null) return;
         if (server == null) server = level.getServer();
-        for (Zone z : load()) if (z.tag().equals(tag)) return;
+        if (!stale(e)) return;
         Tasks.later(1, () -> {
             if (!e.isRemoved()) e.discard();
         });
+    }
+
+    /** 사냥터 태그가 있는데 그 사냥터가 없거나 종류가 다른 몬스터인지 */
+    static boolean stale(Entity e) {
+        String tag = null;
+        for (String t : e.entityTags()) if (t.startsWith(Monsters.ZONE_TAG)) tag = t;
+        if (tag == null) return false;
+        Monsters.Kind k = Monsters.kindOf(e);
+        for (Zone z : load()) if (z.tag().equals(tag)) return k != null && !k.key().equals(z.kind());
+        return true;
+    }
+
+    /** 섬 맵 사냥터 자리 하나의 몬스터 종류 (field.json sites — FieldSetup) */
+    public record Want(int x, int z, String kind) {}
+
+    /**
+     * 2026-12-04 섬 맵 사냥터의 종류가 바뀌면 (field.json — 번개 · 바위 나라 섬의 몬스터를 새 몬스터로) 이미 준비한 세계의 기록도 맞춤: 같은 차원 · 자리의 사냥터
+     * 종류를 바꾸고 (번호 · 태그 · 수는 그대로) 불러와진 옛 몬스터를 치움 (나중에 불러와지는 것은 onLoad 가). 바꾼 사냥터 수
+     */
+    public static int syncKinds(MinecraftServer s, ServerLevel level, List<Want> want) {
+        if (server == null) server = s;
+        String dim = NpcData.dimId(level);
+        List<Zone> list = load();
+        int n = 0;
+        for (int i = 0; i < list.size(); i++) {
+            Zone z = list.get(i);
+            if (!z.dim().equals(dim)) continue;
+            for (Want w : want) {
+                if (w.x() != z.x() || w.z() != z.z()) continue;
+                Monsters.Kind k = Monsters.kind(w.kind());
+                if (k != null && !k.key().equals(z.kind())) {
+                    list.set(i, new Zone(z.id(), k.key(), z.count(), z.dim(), z.x(), z.y(), z.z()));
+                    DUE_AT.remove(z.id());
+                    n++;
+                }
+                break;
+            }
+        }
+        if (n == 0) return 0;
+        save();
+        List<Entity> old = new ArrayList<>();
+        for (Entity e : level.getAllEntities()) if (e instanceof RpgMonster && !e.isRemoved() && stale(e)) old.add(e);
+        for (Entity e : old) e.discard();
+        return n;
     }
 
     static void init() {

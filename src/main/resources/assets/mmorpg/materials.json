@@ -203,5 +203,35 @@
     "name": "§b망자의 안개§r§7 (보스 재료)",
     "glint": true,
     "stack": 64
+  },
+  "rpg:loot_kappa": {
+    "name": "§b갓파의 접시§r§7 (전리품)",
+    "glint": false,
+    "stack": 64
+  },
+  "rpg:loot_kamaitachi": {
+    "name": "§a낫 발톱§r§7 (전리품)",
+    "glint": false,
+    "stack": 64
+  },
+  "rpg:loot_raiju": {
+    "name": "§e벼락 털§r§7 (전리품)",
+    "glint": false,
+    "stack": 64
+  },
+  "rpg:loot_float_ray": {
+    "name": "§b무게 없는 부레§r§7 (전리품)",
+    "glint": false,
+    "stack": 64
+  },
+  "rpg:loot_basilisk": {
+    "name": "§6바실리스크의 눈§r§7 (전리품)",
+    "glint": false,
+    "stack": 64
+  },
+  "rpg:loot_weight_golem": {
+    "name": "§e심장추§r§7 (전리품)",
+    "glint": false,
+    "stack": 64
   }
 }

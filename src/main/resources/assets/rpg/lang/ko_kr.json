@@ -232,5 +232,11 @@
   "item.rpg.greatsword_l45_transcend": "?c?l????r?7 [40?]",
   "item.rpg.greatsword_l50_transcend": "?c?l????r?7 [40?]",
   "item.rpg.greatsword_l55_transcend": "?c?l????r?7 [40?]",
-  "item.rpg.greatsword_l60_transcend": "?c?l????r?7 [40?]"
+  "item.rpg.greatsword_l60_transcend": "?c?l????r?7 [40?]",
+  "entity.rpg.kappa": "갓파",
+  "entity.rpg.kamaitachi": "가마이타치",
+  "entity.rpg.raiju": "라이주",
+  "entity.rpg.float_ray": "부유 가오리",
+  "entity.rpg.basilisk": "바실리스크",
+  "entity.rpg.weight_golem": "분동 골렘"
 }

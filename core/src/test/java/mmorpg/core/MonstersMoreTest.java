@@ -13,7 +13,9 @@ import java.util.Set;
 /**
  * 9단계 시험 (JUnit 없이 main — check-core.sh): 자바 전용 규칙 덧붙임 (rules_more.json) 과 레벨업 곡선.
  * <ul>
- * <li>덧붙임: 몬스터 19종 (애드온 6 + 새 8 + 0.32.0 공허 5) — 순서는 레벨 순, 몬스터마다 설정 · 전리품 · 반복 의뢰, 애드온 6종은 그대로 (rules.json 과 같음)</li>
+ * <li>덧붙임: 몬스터 25종 (애드온 6 + 새 8 + 0.32.0 공허 5 + 2026-12-04 나라 섬 6) — 순서는 레벨 순, 몬스터마다 설정 · 전리품 · 반복 의뢰, 애드온 6종은 그대로 (rules.json 과 같음)</li>
+ * <li>2026-12-04 나라 섬 (사용자 "몬스터가 섬마다 다 다르게"): 번개 (thunder) 갓파 · 가마이타치 · 라이주 (20 ~ 30렙), 바위 (sage) 부유 가오리 · 바실리스크 ·
+ * 분동 골렘 (55 ~ 58렙 — 공허와 같은 처치 수), 특성 값 (charge water · gust · strike · bubble · gaze · well · shock weight), 섬 맵 사냥터는 섬마다 몬스터가 겹치지 않음</li>
  * <li>새 몬스터: 지역 (farm · desert · sea · north) 마다 둘 + 공허 (void) 다섯, 특성 값 (hop · charge · burrow · pack · onHit · shock · shell ·
  * 공허 leap · blink · orb · tunnel · spikes), 전리품 아이템 이름이 겹치지 않음</li>
  * <li>0.32.0 공허: 42 · 48 · 52 · 55 · 58렙, 체력 '아주 단단하게' (5,000 ~ 15,000 · 레벨 순), 제 레벨에서 한 레벨에 드는 처치 수 (반복 의뢰 포함) 40 ~ 55, 반복 의뢰는 레벨로 열림</li>
@@ -43,6 +45,8 @@ public final class MonstersMoreTest {
         NEW.put("sea", List.of("crab", "grendel"));
         NEW.put("north", List.of("frost_wolf", "frost_giant"));
         NEW.put("void", List.of("void_leaper", "void_stalker", "void_jelly", "void_borer", "void_behemoth"));
+        NEW.put("thunder", List.of("kappa", "kamaitachi", "raiju"));
+        NEW.put("sage", List.of("float_ray", "basilisk", "weight_golem"));
     }
 
     private static Map<String, Object> resource(String path) throws IOException {
@@ -59,7 +63,7 @@ public final class MonstersMoreTest {
         Obj mons = r.obj("MONSTERS");
         Obj drops = r.obj("MONSTER_DROPS");
         Obj rep = r.obj("REPEAT_QUESTS");
-        check(order.size() == 19, "19 monsters " + order);
+        check(order.size() == 25, "25 monsters " + order);
         check(order.get(0).equals("scarecrow"), "scarecrow first (무기 시험 길 안내)");
         Set<String> all = new HashSet<>(order);
         check(all.size() == order.size(), "unique order");
@@ -144,6 +148,52 @@ public final class MonstersMoreTest {
         check(spikes.num("count") >= 3 && spikes.num("step") > spikes.num("radius") && spikes.num("prep") >= 10 && spikes.num("gap") > 0 && spikes.num("linger") > 0,
                 "behemoth spikes");
         check("void".equals(mons.obj("void_behemoth").obj("shock").str("fx")), "behemoth void shock");
+        // 2026-12-04 나라 섬 여섯: 레벨 · 특성 · 처치 수 (바위 나라는 공허와 같은 40 ~ 55)
+        for (String k : NEW.get("thunder")) {
+            Obj m = mons.obj(k);
+            check(m.num("level") >= 20 && m.num("level") <= 30 && !m.truthy("void"), k + " thunder level 20 ~ 30 " + m.num("level"));
+            check(rep.obj(k).num("minLevel") > 0 && rep.obj(k).num("minLevel") <= m.num("level"), k + " repeat minLevel");
+        }
+        for (String k : NEW.get("sage")) {
+            Obj m = mons.obj(k);
+            check(m.num("level") >= 55 && m.num("level") <= 58 && !m.truthy("void"), k + " sage level 55 ~ 58 " + m.num("level"));
+            check(m.num("hp") >= 5000 && m.num("hp") <= 16000, k + " hp 5,000 ~ 16,000 " + m.num("hp"));
+            Obj q = rep.obj(k);
+            double kills = Leveling.need((int) m.num("level")) / (m.num("xp") + q.num("xp") / (q.num("count") * 2));
+            check(kills >= 40 && kills <= 55, k + " kills per level " + kills);
+            check(q.num("minLevel") > 0 && q.num("minLevel") <= m.num("level"), k + " repeat minLevel");
+        }
+        Obj kappa = mons.obj("kappa");
+        check(kappa.truthy("amphibious") && "water".equals(kappa.obj("charge").str("fx")) && kappa.obj("charge").num("range") > kappa.num("reach")
+                && kappa.obj("charge").num("prep") >= 10, "kappa: amphibious · water charge (예고 0.5초 넘게)");
+        Obj gust = mons.obj("kamaitachi").obj("gust");
+        check(gust.num("range") > gust.num("min") && gust.num("min") > mons.obj("kamaitachi").num("reach") && gust.num("prep") >= 10 && gust.num("speed") > 0
+                && gust.num("dash") > 0 && gust.num("width") > 0 && gust.num("mult") >= 1, "kamaitachi gust (예고 0.5초 넘게)");
+        check(mons.obj("kamaitachi").obj("pack").num("radius") > 0 && "screech".equals(mons.obj("kamaitachi").obj("pack").str("anim")), "kamaitachi pack");
+        Obj strike = mons.obj("raiju").obj("strike");
+        check(strike.num("range") > strike.num("min") && strike.num("prep") + strike.num("air") >= 20 && strike.num("radius") > 0 && strike.num("mult") >= 1
+                && strike.num("stun") > 0 && strike.num("stun") <= 1, "raiju strike (경고 원 1초 넘게 · 감전 1초 이하)");
+        Obj bubble = mons.obj("float_ray").obj("bubble");
+        check(bubble.num("range") > bubble.num("keep") && bubble.num("keep") > mons.obj("float_ray").num("reach") && bubble.num("speed") > 0
+                && bubble.num("life") > 0 && bubble.num("radius") > 0 && bubble.num("attack") > 0 && bubble.num("lift") > 0 && bubble.num("float") > 0, "float ray bubble");
+        Obj gaze = mons.obj("basilisk").obj("gaze");
+        check(gaze.num("range") > 0 && gaze.num("prep") >= 20 && gaze.num("arc") > 0 && gaze.num("arc") < 180 && gaze.num("facing") > 0 && gaze.num("facing") < 90
+                && gaze.num("stone") > 0 && gaze.num("stone") <= 3, "basilisk gaze (예고 1초 · 석화 3초 이하)");
+        Obj well = mons.obj("weight_golem").obj("well");
+        check(well.num("radius") > well.num("slam") && well.num("prep") >= 20 && well.num("pull") > 0 && well.num("mult") >= 1 && well.list("heavy").size() == 2,
+                "weight golem well (끌어당김 1초 넘게)");
+        check("weight".equals(mons.obj("weight_golem").obj("shock").str("fx")), "weight golem shock fx");
+        // 섬 맵 사냥터: 섬마다 몬스터가 겹치지 않음 · 번개 · 바위 나라 섬은 새 몬스터
+        Map<String, String> islandOf = new LinkedHashMap<>();
+        Map<String, Set<String>> perIsland = new LinkedHashMap<>();
+        for (mmorpg.core.field.FieldPlan.Site s : mmorpg.core.field.FieldPlan.get().sites("zone")) {
+            check(all.contains(s.mob()), "zone " + s.id() + " mob " + s.mob());
+            String was = islandOf.putIfAbsent(s.mob(), s.island());
+            check(was == null || was.equals(s.island()), "zone mob " + s.mob() + " on two islands (" + was + ", " + s.island() + ")");
+            perIsland.computeIfAbsent(s.island(), x -> new HashSet<>()).add(s.mob());
+        }
+        check(perIsland.getOrDefault("thunder", Set.of()).equals(Set.of("kappa", "kamaitachi", "raiju")), "thunder zones " + perIsland.get("thunder"));
+        check(perIsland.getOrDefault("sage", Set.of()).equals(Set.of("float_ray", "basilisk", "weight_golem")), "sage zones " + perIsland.get("sage"));
         // 레벨마다 경험치를 주는 몬스터 (내 레벨 + 2 이하, xpUntil > 내 레벨)
         for (int lv = 0; lv <= 59; lv++) {
             boolean any = false;

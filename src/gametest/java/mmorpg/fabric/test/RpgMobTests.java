@@ -32,7 +32,7 @@ public final class RpgMobTests {
                 + " + 2026-11-13 워로드의 곰의 혼 · 망령 사신 2 + 타이런트 왕의 손 · 다크 나이트 심연의 아가리 · 매지션 금서 · 피닉스 가드 푸른 불사조 4"
                 + " + 2026-11-14 그림자 사수의 그림자 분신 1 + 2026-11-17 민첩 그림자 분신 (게일 러시 · 섀도 스트라이크) 1) "
                 + RpgEntities.types().size());
-        h.assertTrue(RpgEntities.eggs().size() == 19, "eggs (몬스터 6 + 8 + 공허 5) " + RpgEntities.eggs().size());
+        h.assertTrue(RpgEntities.eggs().size() == 25, "eggs (몬스터 6 + 8 + 공허 5 + 2026-12-04 나라 섬 6) " + RpgEntities.eggs().size());
         for (MobData.Def d : MobData.all().values()) {
             BedrockMob e = spawn(h, d.id());
             h.assertTrue(Math.abs(e.getMaxHealth() - d.health()) < 1e-3, d.id() + " max hp " + e.getMaxHealth() + " != " + d.health());

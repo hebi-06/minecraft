@@ -42,6 +42,13 @@ EGGS = {
     "void_jelly": ("#2e2152", "#ff8ef0"),
     "void_borer": ("#2c2150", "#b46cff"),
     "void_behemoth": ("#1b1430", "#8e4cff"),
+    # 2026-12-04 나라 섬 몬스터 (번개 · 바위)
+    "kappa": ("#3f8f6a", "#9fe7ff"),
+    "kamaitachi": ("#e7dcc0", "#9effd2"),
+    "raiju": ("#2a2c66", "#ffd23d"),
+    "float_ray": ("#5c6f8a", "#8ff2ff"),
+    "basilisk": ("#6e6a5c", "#ffb22e"),
+    "weight_golem": ("#7a6d58", "#ffd36b"),
 }
 # 늘 트는 동작 (나머지 — attack · 특성 동작 — 는 Monsters 가 playAnimation)
 ANIMATE = ["idle", "walk"]
@@ -113,6 +120,17 @@ def behavior(key, m, cfg):
         "minecraft:navigation.walk": {"can_path_over_water": True, "avoid_water": True, "avoid_damage_blocks": True},
         "minecraft:behavior.float": {"priority": 0},
     }
+    if m.get("amphibious"):
+        # 2026-12-04 갓파: 닉스처럼 물속에서도 쫓아옴 (navigation.generic can_swim · movement.amphibious · 물속 숨쉬기)
+        del comps["minecraft:navigation.walk"]
+        del comps["minecraft:movement.basic"]
+        del comps["minecraft:behavior.float"]
+        comps["minecraft:navigation.generic"] = {"can_path_over_water": True, "can_swim": True, "can_walk": True, "can_breach": True, "can_sink": False,
+                                                 "avoid_damage_blocks": True}
+        comps["minecraft:movement.amphibious"] = {"max_turn": 5}
+        comps["minecraft:underwater_movement"] = {"value": round(m["speed"] * 0.8, 3)}
+        comps["minecraft:breathable"] = {"total_supply": 15, "suffocate_time": 0, "breathes_water": True, "breathes_air": True}
+        comps["minecraft:behavior.random_swim"] = {"priority": 6, "speed_multiplier": 1, "interval": 60}
     props = {}
     if m.get("burrow") or m.get("tunnel"):
         # 웜 유충 매복 · 0.32.0 공허 굴착자 땅굴: 숨었는지 (클라이언트도 앎 — 충돌 상자 · 그리기)

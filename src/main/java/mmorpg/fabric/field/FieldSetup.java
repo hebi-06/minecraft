@@ -71,6 +71,11 @@ public final class FieldSetup {
     static void run(MinecraftServer server, ServerLevel level) {
         FieldTerrain t = FieldWorld.terrain();
         markFields(level);
+        // 2026-12-04 사냥터 종류가 바뀐 자리 (번개 · 바위 나라 섬의 새 몬스터 — field.json): 이미 준비한 섬의 기록도 맞춤
+        List<HuntZones.Want> want = new ArrayList<>();
+        for (FieldPlan.Site s : t.plan().sites("zone")) want.add(new HuntZones.Want((int) Math.floor(s.x()), (int) Math.floor(s.z()), s.mob()));
+        int retyped = HuntZones.syncKinds(server, level, want);
+        if (retyped > 0) Mmorpg.LOG.info("[field] {} hunt zones changed kind (field.json)", retyped);
         Set<String> todo = new HashSet<>();
         for (FieldPlan.Island is : t.plan().islands) if (!ready(server, is.id())) todo.add(is.id());
         if (todo.isEmpty()) return;

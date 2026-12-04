@@ -10,7 +10,7 @@
     "_maxLevel": "0.24.2 최고 레벨: 이 레벨에 이르면 경험치가 더 오르지 않음 (경험치 막대는 비움 — 몬스터 · 보스 · 퀘스트 · 경험치 구슬 모두), /xp 로 더 올려도 이 레벨. 레벨을 쓰는 것 (인챈트 · 모루) 은 그대로",
     "maxLevel": 60
   },
-  "MONSTER_ORDER": ["scarecrow", "nisse", "boar", "gulon", "sand_scorpion", "skeljaskrimsli", "crab", "worm_larva", "nix", "grendel", "draugr", "frost_wolf", "troll", "frost_giant", "void_leaper", "void_stalker", "void_jelly", "void_borer", "void_behemoth"],
+  "MONSTER_ORDER": ["scarecrow", "nisse", "boar", "gulon", "sand_scorpion", "skeljaskrimsli", "crab", "worm_larva", "kappa", "nix", "kamaitachi", "grendel", "raiju", "draugr", "frost_wolf", "troll", "frost_giant", "void_leaper", "void_stalker", "void_jelly", "float_ray", "void_borer", "basilisk", "weight_golem", "void_behemoth"],
   "MONSTERS": {
     "nisse": {"name": "니세", "region": "farm", "level": 4, "hp": 36, "attack": 4, "every": 20, "windup": 6, "reach": 1.2, "lungeEvery": 40, "speed": 0.3, "chase": 1.5, "knockResist": 0, "xp": 2, "xpUntil": 11, "emerald": [0.25, 1, 1], "scale": 1, "box": [0.5, 0.95], "color": [0.95, 0.32, 0.26],
       "hop": {"back": 0.42, "up": 0.36, "pause": 16},
@@ -61,7 +61,32 @@
       "void": true,
       "shock": {"radius": 3.0, "mult": 0.5, "fx": "void"},
       "spikes": {"range": 14, "min": 3, "every": 170, "prep": 18, "count": 7, "step": 1.7, "gap": 3, "radius": 1.3, "mult": 1.1, "lift": 0.6, "linger": 30},
-      "trait": "공허 수정 가시: 3 ~ 14칸이면 크게 일어섰다 내려찍어 나를 향해 수정 가시 일곱이 줄지어 솟음 (가시마다 1.1배 · 띄움), 앞발 내려찍기는 둘레 3칸 충격파 (절반)", "sounds": {"windup": "entity.ravager.roar", "hit": "item.mace.smash_ground_heavy"}}
+      "trait": "공허 수정 가시: 3 ~ 14칸이면 크게 일어섰다 내려찍어 나를 향해 수정 가시 일곱이 줄지어 솟음 (가시마다 1.1배 · 띄움), 앞발 내려찍기는 둘레 3칸 충격파 (절반)", "sounds": {"windup": "entity.ravager.roar", "hit": "item.mace.smash_ground_heavy"}},
+    "_nation": "2026-12-04 나라 섬 몬스터 여섯 (사용자 \"몬스터가 섬마다 다 다르게 하고 싶은데 같은 경우가 좀 있는듯 몬스터 추가하자\" — 고른 것: 번개 · 바위 6종 · 번개 = 일본 요괴 · 바위 = 무게 · 바위): 번개 나라 섬의 웜 유충 · 닉스 · 그렌델 (사막 · 바다 섬과 같음) → 갓파 · 가마이타치 · 라이주, 바위 나라 섬의 공허 해파리 · 굴착자 · 거수 (균열 곶 · 공허 섬과 같음) → 부유 가오리 · 바실리스크 · 분동 골렘. 수치는 같은 레벨대 몬스터 사이 (번개 = 웜 유충 ~ 드라우그, 바위 = 공허 몬스터처럼 '아주 단단하게'). 특성: sumo (갓파 — 멧돼지 돌진 길 charge + fx water), gust (가마이타치 칼바람 — 꿰뚫고 지나가며 길 위를 모두 벰 · 베임 bleed 초), strike (라이주 벼락 타기 — 솟구쳐 경고 원에 벼락과 내리꽂힘 · 마비 stun 초), bubble (부유 가오리 무게 없는 거품 — orb 처럼 쏨 · 터지면 lift 띄움 · float 초 천천히 내려옴), gaze (바실리스크 석화 시선 — 그 순간 바실리스크를 보고 있던 사람 (facing 도 안) 만 stone 초 굳음, 아니면 mult), well (분동 골렘 무게 더하기 — radius 칸을 prep 틱 끌어당김 (pull 칸/틱) → 둘레 slam 칸 × mult · heavy [초, 세기] 구속) — 코드 mob.NationTraits",
+    "kappa": {"name": "갓파", "region": "thunder", "level": 21, "hp": 104, "attack": 14, "every": 24, "windup": 8, "reach": 1.7, "lungeEvery": 44, "speed": 0.27, "chase": 1.35, "knockResist": 0.4, "xp": 8, "xpUntil": 28, "emerald": [0.4, 1, 2], "scale": 1.0, "box": [0.7, 1.35], "color": [0.4, 0.85, 0.75],
+      "amphibious": true,
+      "charge": {"range": 9, "prep": 14, "speed": 0.85, "dash": 12, "width": 1.1, "knock": 1.1, "lift": 0.45, "mult": 1.3, "fx": "water"},
+      "onHit": {"effect": "slowness", "seconds": 2, "amplifier": 1},
+      "trait": "씨름 박치기: 발을 굴러 땅을 울린 뒤 몸통으로 들이받아 멀리 날려 버림 (1.3배) · 맞으면 물에 젖어 느려짐 (구속 II 2초) · 물속에서도 쫓아옴", "sounds": {"windup": "entity.frog.ambient", "hit": "entity.player.splash"}},
+    "kamaitachi": {"name": "가마이타치", "region": "thunder", "level": 24, "hp": 116, "attack": 15, "every": 18, "windup": 6, "reach": 1.8, "lungeEvery": 36, "speed": 0.33, "chase": 1.45, "knockResist": 0.2, "xp": 10, "xpUntil": 31, "emerald": [0.4, 1, 2], "scale": 1.1, "box": [0.8, 0.9], "color": [0.65, 1, 0.85],
+      "pack": {"radius": 12, "anim": "screech", "sound": "entity.fox.screech"},
+      "gust": {"range": 9, "min": 3, "every": 110, "prep": 12, "speed": 1.1, "dash": 9, "width": 1.4, "mult": 1.3, "bleed": 2},
+      "onHit": {"effect": "wither", "seconds": 2, "amplifier": 0},
+      "trait": "칼바람: 무리 지어 다님 (하나를 때리면 둘레 12칸의 무리가 달려듦) · 3 ~ 9칸이면 몸을 낮췄다가 바람이 되어 꿰뚫고 지나가며 길 위를 모두 벰 (1.3배 · 베임 2초)", "sounds": {"windup": "entity.fox.screech", "hit": "entity.player.attack.sweep"}},
+    "raiju": {"name": "라이주", "region": "thunder", "level": 27, "hp": 135, "attack": 19, "every": 26, "windup": 9, "reach": 2.0, "lungeEvery": 46, "speed": 0.3, "chase": 1.4, "knockResist": 0.5, "xp": 11, "xpUntil": 34, "emerald": [0.4, 1, 3], "scale": 1.3, "box": [0.9, 1.1], "color": [1, 0.85, 0.3],
+      "strike": {"range": 14, "min": 4, "every": 140, "prep": 16, "air": 12, "radius": 2.6, "mult": 1.3, "stun": 0.5},
+      "onHit": {"effect": "slowness", "seconds": 1, "amplifier": 2},
+      "trait": "벼락 타기: 4 ~ 14칸이면 털을 곤두세웠다가 벼락이 되어 하늘로 솟구친 뒤, 경고 원에 벼락과 함께 내리꽂힘 (둘레 2.6칸 1.3배 · 감전 0.5초 마비) · 물리면 찌릿 (구속 III 1초)", "sounds": {"windup": "entity.wolf.growl", "hit": "entity.lightning_bolt.impact"}},
+    "float_ray": {"name": "부유 가오리", "region": "sage", "level": 55, "hp": 9000, "attack": 44, "every": 26, "windup": 9, "reach": 2.4, "lungeEvery": 40, "speed": 0.25, "chase": 1.3, "knockResist": 0.6, "xp": 55, "xpUntil": 62, "emerald": [0.65, 5, 9], "scale": 1.5, "box": [1.5, 1.5], "color": [0.55, 0.9, 1],
+      "bubble": {"range": 14, "keep": 9, "every": 90, "charge": 18, "speed": 0.32, "life": 70, "radius": 2.4, "attack": 46, "homing": 0.07, "lift": 1.0, "float": 2.5},
+      "trait": "무게 빼앗기: 9 ~ 14칸이면 배를 빛내 무게 없는 거품을 쏨 (천천히 따라옴) — 터지면 둘레 2.4칸 피해 · 맞은 사람은 무게를 잃고 높이 떠올랐다가 천천히 내려옴, 가까이 오면 꼬리 추로 내리침", "sounds": {"windup": "entity.breeze.idle_air", "hit": "entity.breeze.wind_burst"}},
+    "basilisk": {"name": "바실리스크", "region": "sage", "level": 56, "hp": 11000, "attack": 54, "every": 30, "windup": 11, "reach": 2.6, "lungeEvery": 44, "speed": 0.25, "chase": 1.3, "knockResist": 0.85, "xp": 59, "xpUntil": 64, "emerald": [0.65, 5, 10], "scale": 1.5, "box": [1.2, 1.1], "color": [1, 0.75, 0.3],
+      "gaze": {"range": 12, "every": 170, "prep": 22, "arc": 70, "mult": 0.5, "stone": 2.5, "facing": 60},
+      "trait": "석화 시선: 12칸 안이면 몸을 일으켜 눈을 빛낸 뒤 앞을 노려봄 — 그 순간 바실리스크를 보고 있던 사람은 돌로 굳음 (2.5초 · 움직이지도 때리지도 못함), 등을 돌리면 피함 (시선의 열기 0.5배)", "sounds": {"windup": "entity.cat.hiss", "hit": "entity.goat.ram_impact"}},
+    "weight_golem": {"name": "분동 골렘", "region": "sage", "level": 58, "hp": 16000, "attack": 70, "every": 40, "windup": 16, "reach": 2.9, "lungeEvery": 40, "speed": 0.21, "chase": 1.25, "knockResist": 1.0, "xp": 64, "xpUntil": 66, "emerald": [0.7, 6, 11], "scale": 1.7, "box": [1.4, 2.4], "color": [1, 0.82, 0.4],
+      "shock": {"radius": 3.0, "mult": 0.5, "fx": "weight"},
+      "well": {"range": 10, "every": 160, "prep": 26, "radius": 7, "pull": 0.34, "slam": 4, "mult": 1.5, "heavy": [3, 2]},
+      "trait": "무게 더하기: 10칸 안이면 두 추를 들어 올려 둘레 7칸을 끌어당긴 뒤 (1.3초) 내려찍음 (둘레 4칸 1.5배 · 무거워짐 구속 III 3초), 앞 내려찍기는 둘레 3칸 충격파 (절반)", "sounds": {"windup": "entity.iron_golem.attack", "hit": "item.mace.smash_ground_heavy"}}
   },
   "HUNT_ZONE": {"_comment": "2026-11-07 섬 맵: 사냥터 32 → 64곳 (섬 맵이 지역 몬스터마다 두 곳씩 미리 둠 — 관리자가 더 둘 자리)", "maxZones": 64},
   "MONSTER_DROPS": {
@@ -77,7 +102,13 @@
     "void_stalker": {"item": "rpg:loot_void_stalker", "icon": "textures/items/rpg/loot/void_stalker", "name": "균열 칼날", "color": "§5", "chance": 0.5, "price": 7, "desc": "공간을 가르던 휘어진 칼날 조각", "rgb": [0.78, 0.5, 1]},
     "void_jelly": {"item": "rpg:loot_void_jelly", "icon": "textures/items/rpg/loot/void_jelly", "name": "공허 핵", "color": "§d", "chance": 0.5, "price": 8, "desc": "해파리 몸속에서 맥동하던 작은 공허", "rgb": [1, 0.55, 0.95]},
     "void_borer": {"item": "rpg:loot_void_borer", "icon": "textures/items/rpg/loot/void_borer", "name": "굴착자의 턱", "color": "§5", "chance": 0.5, "price": 9, "desc": "바위도 갉아 뚫는 세 갈래 턱 조각", "rgb": [0.86, 0.76, 1]},
-    "void_behemoth": {"item": "rpg:loot_void_behemoth", "icon": "textures/items/rpg/loot/void_behemoth", "name": "공허 수정", "color": "§5", "chance": 0.5, "price": 10, "desc": "거수의 등에서 자라던 검보라 수정", "rgb": [0.66, 0.42, 1]}
+    "void_behemoth": {"item": "rpg:loot_void_behemoth", "icon": "textures/items/rpg/loot/void_behemoth", "name": "공허 수정", "color": "§5", "chance": 0.5, "price": 10, "desc": "거수의 등에서 자라던 검보라 수정", "rgb": [0.66, 0.42, 1]},
+    "kappa": {"item": "rpg:loot_kappa", "icon": "textures/items/rpg/loot/kappa", "name": "갓파의 접시", "color": "§b", "chance": 0.5, "price": 2, "desc": "물이 마르지 않는 머리 위 접시", "rgb": [0.5, 0.9, 0.85]},
+    "kamaitachi": {"item": "rpg:loot_kamaitachi", "icon": "textures/items/rpg/loot/kamaitachi", "name": "낫 발톱", "color": "§a", "chance": 0.5, "price": 3, "desc": "바람에 벼려진 낫 같은 앞발톱", "rgb": [0.7, 1, 0.85]},
+    "raiju": {"item": "rpg:loot_raiju", "icon": "textures/items/rpg/loot/raiju", "name": "벼락 털", "color": "§e", "chance": 0.5, "price": 3, "desc": "만지면 찌릿한 금빛 털 뭉치", "rgb": [1, 0.86, 0.3]},
+    "float_ray": {"item": "rpg:loot_float_ray", "icon": "textures/items/rpg/loot/float_ray", "name": "무게 없는 부레", "color": "§b", "chance": 0.5, "price": 8, "desc": "손을 놓으면 떠오르는 가벼운 부레", "rgb": [0.55, 0.92, 1]},
+    "basilisk": {"item": "rpg:loot_basilisk", "icon": "textures/items/rpg/loot/basilisk", "name": "바실리스크의 눈", "color": "§6", "chance": 0.5, "price": 9, "desc": "보는 것을 굳히던 호박빛 눈", "rgb": [1, 0.76, 0.25]},
+    "weight_golem": {"item": "rpg:loot_weight_golem", "icon": "textures/items/rpg/loot/weight_golem", "name": "심장추", "color": "§e", "chance": 0.5, "price": 10, "desc": "0보다 가벼운 작은 저울추", "rgb": [1, 0.84, 0.4]}
   },
   "REPEAT_QUESTS": {
     "nisse": {"count": 8, "emerald": 10, "xp": 16},
@@ -92,7 +123,13 @@
     "void_stalker": {"count": 10, "emerald": 90, "xp": 400, "minLevel": 46},
     "void_jelly": {"count": 10, "emerald": 100, "xp": 500, "minLevel": 50},
     "void_borer": {"count": 10, "emerald": 110, "xp": 560, "minLevel": 53},
-    "void_behemoth": {"count": 10, "emerald": 120, "xp": 640, "minLevel": 56}
+    "void_behemoth": {"count": 10, "emerald": 120, "xp": 640, "minLevel": 56},
+    "kappa": {"count": 10, "emerald": 34, "xp": 76, "minLevel": 20},
+    "kamaitachi": {"count": 10, "emerald": 40, "xp": 95, "minLevel": 22},
+    "raiju": {"count": 10, "emerald": 46, "xp": 115, "minLevel": 25},
+    "float_ray": {"count": 10, "emerald": 104, "xp": 530, "minLevel": 53},
+    "basilisk": {"count": 10, "emerald": 112, "xp": 580, "minLevel": 54},
+    "weight_golem": {"count": 10, "emerald": 120, "xp": 640, "minLevel": 56}
   },
   "TYPE_ORDER_MORE": ["lance", "scythe", "hammer", "scepter"],
   "TYPES": {
@@ -675,14 +712,14 @@
       "harvest": {"name": "농장 섬", "set": "들녘", "level": 1, "concepts": ["hp", "exp", "drop", "atk"], "names": {"hp": "황금 이삭", "exp": "새벽 이슬", "drop": "네잎 클로버", "atk": "멧돼지 엄니"}, "items": ["rpg:loot_nisse", "rpg:loot_boar"], "shop": true, "look": "l0"},
       "sands": {"name": "사막 섬", "set": "붉은 모래", "level": 8, "concepts": ["crit", "critDmg", "aspd", "drop"], "names": {"crit": "전갈 독침", "critDmg": "모래 폭군", "aspd": "사막 여우", "drop": "모래 신기루"}, "items": ["rpg:loot_sand_scorpion", "rpg:loot_worm_larva"], "shop": true, "look": "l10"},
       "tides": {"name": "바다 섬", "set": "물결", "level": 15, "concepts": ["hp", "def", "int", "exp"], "names": {"hp": "산호 숨결", "def": "거북 등딱지", "int": "심해 진주", "exp": "갈매기 깃털"}, "items": ["rpg:loot_crab", "rpg:loot_grendel"], "shop": true, "look": "l10"},
-      "thunder": {"name": "번개 나라 섬", "set": "벼락", "level": 20, "concepts": ["aspd", "crit", "drop", "exp"], "names": {"aspd": "푸른 섬광", "crit": "번개 매", "drop": "풍요 뇌우", "exp": "구름 나그네"}, "items": ["rpg:loot_worm_larva", "rpg:loot_nix"], "shop": true, "look": "l20"},
+      "thunder": {"name": "번개 나라 섬", "set": "벼락", "level": 20, "concepts": ["aspd", "crit", "drop", "exp"], "names": {"aspd": "푸른 섬광", "crit": "번개 매", "drop": "풍요 뇌우", "exp": "구름 나그네"}, "items": ["rpg:loot_kamaitachi", "rpg:loot_raiju"], "shop": true, "look": "l20"},
       "frost": {"name": "북쪽 섬", "set": "서리", "level": 29, "concepts": ["def", "hp", "atk", "raid"], "names": {"def": "얼음 방벽", "hp": "설원 늑대", "atk": "서리 송곳", "raid": "거인 사냥꾼"}, "items": ["rpg:loot_frost_wolf", "rpg:loot_frost_giant"], "shop": true, "look": "l30"},
       "snowcrown": {"name": "눈꽃성 섬", "set": "눈꽃", "level": 31, "concepts": ["int", "critDmg", "def", "crit"], "names": {"int": "눈꽃 여왕", "critDmg": "고드름 칼날", "def": "수정 성채", "crit": "백야 별빛"}, "items": ["rpg:loot_troll", "rpg:loot_frost_wolf"], "shop": true, "look": "l30"},
       "shieldwall": {"name": "불 나라 섬", "set": "방패 성벽", "level": 40, "concepts": ["atk", "critDmg", "aspd", "raid"], "names": {"atk": "불꽃 군단", "critDmg": "화염 처형인", "aspd": "불새 날개", "raid": "붉은 정복자"}, "items": ["rpg:loot_void_leaper", "rpg:loot_void_stalker"], "shop": true, "look": "l40"},
       "muspel": {"name": "무스펠 섬", "set": "무스펠", "level": 50, "concepts": ["atk", "critDmg", "hp", "raid"], "names": {"atk": "붉은 가시", "critDmg": "용암 송곳니", "hp": "불타는 심장", "raid": "잿불 약탈자"}, "items": ["rpg:loot_void_stalker", "rpg:loot_void_jelly"], "look": "l40t"},
       "cape": {"name": "균열 곶", "set": "균열 감시자", "level": 50, "concepts": ["def", "crit", "exp", "raid"], "names": {"def": "균열 파수꾼", "crit": "균열 감시안", "exp": "차원 방랑자", "raid": "어둠 수확자"}, "items": ["rpg:loot_void_jelly", "rpg:loot_void_borer"], "look": "l50t"},
       "rift": {"name": "공허 섬", "set": "공허", "level": 55, "concepts": ["int", "critDmg", "raid", "drop"], "names": {"int": "공허 속삭임", "critDmg": "검은 별", "raid": "심연 포식자", "drop": "잊힌 보물"}, "items": ["rpg:loot_void_borer", "rpg:loot_void_behemoth"], "look": "l50t"},
-      "sage": {"name": "바위 나라 섬", "set": "현자", "level": 55, "concepts": ["def", "hp", "int", "drop"], "names": {"def": "화강암 성벽", "hp": "대지 맥박", "int": "고대 룬", "drop": "황금 광맥"}, "items": ["rpg:loot_void_jelly", "rpg:loot_void_behemoth"], "look": "l40t"}
+      "sage": {"name": "바위 나라 섬", "set": "현자", "level": 55, "concepts": ["def", "hp", "int", "drop"], "names": {"def": "화강암 성벽", "hp": "대지 맥박", "int": "고대 룬", "drop": "황금 광맥"}, "items": ["rpg:loot_basilisk", "rpg:loot_weight_golem"], "look": "l40t"}
     },
     "islandAlias": {"serpent": "tides", "gull": "tides", "seal": "tides"},
     "order": ["atk", "crit", "critDmg", "hp", "def", "int", "drop", "raid", "exp", "aspd"],

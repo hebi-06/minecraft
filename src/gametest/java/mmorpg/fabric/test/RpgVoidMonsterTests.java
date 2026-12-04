@@ -92,7 +92,8 @@ public final class RpgVoidMonsterTests {
     @GameTest(environment = "mmorpg:void_data", maxTicks = 40)
     public void voidMonstersData(GameTestHelper h) {
         List<String> order = Rules.get().strings("MONSTER_ORDER");
-        h.assertTrue(order.size() == 19 && order.subList(14, 19).equals(VOID), "monster order " + order);
+        // 2026-12-04 나라 섬 여섯이 레벨 사이에 들어감 (25종) — 공허 다섯은 레벨 순서대로 · 도약충부터
+        h.assertTrue(order.size() == 25 && order.stream().filter(VOID::contains).toList().equals(VOID) && order.indexOf("void_leaper") == 17, "monster order " + order);
         Obj monsters = Rules.get().obj("MONSTERS");
         Obj rq = Rules.get().obj("REPEAT_QUESTS");
         int prev = 39;
@@ -156,8 +157,8 @@ public final class RpgVoidMonsterTests {
         h.assertTrue(last.isDeadOrDying() && played(last, "die"), "die animation on death " + last.syncedAnims());
         h.assertTrue(Monsters.kind("frost_giant") != null && !((RpgMonster) RpgEntities.type("rpg:frost_giant").create(h.getLevel(),
                 net.minecraft.world.entity.EntitySpawnReason.COMMAND)).voidKind(), "older monsters are not void");
-        // 전리품 팔기 창: 19종 — 마지막 전리품은 넷째 줄 (칸 32)
-        h.assertTrue(Shop.sellSlot(18) == 32 && Shop.sellSlot(14) == 28, "sell slots for 19 drops " + Shop.sellSlot(14) + " " + Shop.sellSlot(18));
+        // 전리품 팔기 창: 25종 (2026-12-04 나라 섬 여섯) — 마지막 전리품 (공허 거수) 은 다섯째 줄 (칸 40)
+        h.assertTrue(Shop.sellSlot(24) == 40 && Shop.sellSlot(14) == 28, "sell slots for 25 drops " + Shop.sellSlot(14) + " " + Shop.sellSlot(24));
         ok("void data: order · region · traits · entities · eggs · loot · repeat by level · sounds · animations · textures · spawn · sell slots");
         for (RpgMonster m : spawned) m.discard();
         h.succeed();

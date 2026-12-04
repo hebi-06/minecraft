@@ -95,7 +95,7 @@ public final class RpgMoreMonsterTests {
     @GameTest(maxTicks = 30)
     public void moreMonstersData(GameTestHelper h) {
         List<String> order = Rules.get().strings("MONSTER_ORDER");
-        h.assertTrue(order.size() == 19 && order.containsAll(NEW), "monster order " + order); // 0.32.0 공허 다섯 (RpgVoidMonsterTests) 을 더해 19
+        h.assertTrue(order.size() == 25 && order.containsAll(NEW), "monster order " + order); // 0.32.0 공허 다섯 · 2026-12-04 나라 섬 여섯 (RpgNationMonsterTests) 을 더해 25
         int prev = 0;
         for (String key : order) {
             Monsters.Kind k = Monsters.kind(key);

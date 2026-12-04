@@ -120,9 +120,13 @@ public final class Monsters {
 
     /**
      * 9단계 광폭 멧돼지 돌진 (달려들기 대신): reach 밖 range 칸 안이면 prep 틱 동안 앞발로 땅을 긁고 (멈춤 · 붉은 줄 예고) → 그 쪽으로 speed 칸/틱 으로
-     * dash 틱 동안 달림. 몸 앞 width 칸 안에 플레이어가 들어오면 피해 × mult · 밀쳐냄 (가로 knock · 위 lift)
+     * dash 틱 동안 달림. 몸 앞 width 칸 안에 플레이어가 들어오면 피해 × mult · 밀쳐냄 (가로 knock · 위 lift). fx "water" = 갓파 씨름 박치기 (먼지 대신 물보라)
      */
-    public record Charge(double range, int prep, double speed, int dash, double width, double knock, double lift, double mult) {}
+    public record Charge(double range, int prep, double speed, int dash, double width, double knock, double lift, double mult, String fx) {
+        public boolean water() {
+            return "water".equals(fx);
+        }
+    }
 
     /** 9단계 웜 유충 매복: 싸우지 않으면 rest 틱 뒤 모래 속으로, 플레이어가 detect 칸 안에 오거나 맞으면 튀어나와 먼저 덤빔 (첫 공격은 emerge 틱 뒤) */
     public record Burrow(double detect, int rest, int emerge) {}
@@ -174,7 +178,7 @@ public final class Monsters {
                         o.obj("sounds").str("windup"), o.obj("sounds").str("hit"), (int) o.num("xp"), (int) o.num("xpUntil"), emerald,
                         hop == null ? null : new Hop(hop.num("back"), hop.num("up"), (int) hop.num("pause")),
                         charge == null ? null : new Charge(charge.num("range"), (int) charge.num("prep"), charge.num("speed"), (int) charge.num("dash"),
-                                charge.num("width"), charge.num("knock"), charge.num("lift"), charge.numOr("mult", 1)),
+                                charge.num("width"), charge.num("knock"), charge.num("lift"), charge.numOr("mult", 1), charge.strOr("fx", "")),
                         burrow == null ? null : new Burrow(burrow.num("detect"), (int) burrow.num("rest"), (int) burrow.num("emerge")),
                         pack == null ? null : new Pack(pack.num("radius"), pack.strOr("anim", "howl"), pack.strOr("sound", "item.goat_horn.sound.0")),
                         VoidMonsters.parse(o)));
@@ -402,6 +406,11 @@ public final class Monsters {
 
         public String lastKind() {
             return lastKind;
+        }
+
+        /** 마지막으로 판정한 틱 (2026-12-04 시험 — 바실리스크 시선 두 번) */
+        public long lastResolved() {
+            return lastResolved;
         }
 
         /** 멧돼지 돌진 단계: "prep" (앞발 긁기) · "dash" (달림) · null (돌진 중이 아님) */
@@ -680,7 +689,8 @@ public final class Monsters {
         Vec3 at = V.add(chest, toM, 0.7);
         Vec3 v = V.unit(V.sub(chest, eyeish(m, k)));
         boolean heavy = k.key().equals("troll") || k.key().equals("frost_giant") || k.key().equals("grendel") || k.key().equals("void_borer")
-                || k.key().equals("void_behemoth") || k.key().equals("void_stalker");
+                || k.key().equals("void_behemoth") || k.key().equals("void_stalker") || k.key().equals("basilisk") || k.key().equals("weight_golem")
+                || k.key().equals("float_ray");
         SkillFx.arc(level, at, v, Opt.of("shape", heavy ? "heavy" : "thin", "flip", Kit.rand() < 0.5, "size", heavy ? 1.45 : 1.0, "life", 0.2, "speed", 1.0,
                 "spin", Kit.rand() * 60 - 30, "color", k.color()));
         SkillFx.sparks(level, at, k.color(), 5, 3);
@@ -780,13 +790,25 @@ public final class Monsters {
                 around(level, p, ParticleTypes.ITEM_SLIME, 6, 0.02);
             }
             case "wither" -> {
-                SkillFx.sparks(level, chest, WITHER, 8, 2);
-                around(level, p, ParticleTypes.LARGE_SMOKE, 8, 0.01);
+                if (k.key().equals("kamaitachi")) {
+                    // 2026-12-04 가마이타치 베임: 바람 불꽃 · 벚꽃잎 (검은 연기 대신)
+                    SkillFx.sparks(level, chest, NationTraits.WIND, 8, 2.5);
+                    around(level, p, ParticleTypes.CHERRY_LEAVES, 6, 0.03);
+                } else {
+                    SkillFx.sparks(level, chest, WITHER, 8, 2);
+                    around(level, p, ParticleTypes.LARGE_SMOKE, 8, 0.01);
+                }
             }
             case "slowness" -> {
                 if (k.key().startsWith("frost") || k.key().equals("draugr")) {
                     SkillFx.sparks(level, chest, FROST, 6, 2);
                     around(level, p, ParticleTypes.SNOWFLAKE, 14, 0.02);
+                } else if (k.key().equals("kappa")) {
+                    SkillFx.sparks(level, chest, NationTraits.WATER, 6, 2); // 물에 젖음
+                    around(level, p, ParticleTypes.FALLING_WATER, 10, 0);
+                } else if (k.key().equals("raiju")) {
+                    SkillFx.sparks(level, chest, NationTraits.VOLT, 8, 3); // 찌릿
+                    around(level, p, ParticleTypes.ELECTRIC_SPARK, 10, 0.1);
                 } else SkillFx.sparks(level, chest, k.color(), 6, 2);
             }
             default -> {
@@ -831,6 +853,7 @@ public final class Monsters {
             level.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y + 0.4, at.z, 30, rr * 0.5, 0.25, rr * 0.5, 0.06);
             play(level, "block.glass.break", at, 0.7, 0.9);
         } else if ("void".equals(k.shock().fx())) VoidMonsters.shockFx(level, at, k.shock().radius()); // 0.32.0 공허 거수: 분홍 고리 · 빛나는 금 · 수정 조각
+        else if ("weight".equals(k.shock().fx())) NationTraits.weightShockFx(level, at, k.shock().radius()); // 2026-12-04 분동 골렘: 금빛 고리 · 금 · 모래 먼지
         else SkillFx.burst(level, V.up(at, 0.2), new double[] {0.5, 0.42, 0.32}, 1.6, 0.35);
         double r = k.shock().radius() + 0.5;
         for (ServerPlayer p : new ArrayList<>(level.players())) {
@@ -1012,12 +1035,13 @@ public final class Monsters {
         if (traits) VoidMonsters.hold(f, g, now); // 해파리: 구체를 쏠 거리면 다가오지 않음
         if (now < f.nextAttack) return;
         ServerPlayer p = f.player;
+        if (traits && NationTraits.tryClose(f, g, now)) return; // 2026-12-04 바실리스크 석화 시선 · 분동 골렘 무게 더하기: 가까이 있어도 씀
         if (g.gap() <= k.reach() && heightOk(k, g.dy(), 0)) {
             if (canSee(m, k, p)) startAttack(f, now, "melee");
             return;
         }
         if (traits && VoidMonsters.tryTrait(f, g, now)) return;
-        if (traits && k.traits().orb() != null) return; // 해파리: 달려들지 않음 (구체로 싸움)
+        if (traits && (k.traits().orb() != null || k.traits().bubble() != null)) return; // 해파리 · 부유 가오리: 달려들지 않음 (구체 · 거품으로 싸움)
         if (now < f.nextLunge || rooted(m) || hidden(p)) return;
         Charge ch = k.charge();
         if (ch != null ? g.gap() <= ch.range() && Math.abs(g.dy()) <= 1.5 : g.gap() <= LUNGE_RANGE && Math.abs(g.dy()) <= LUNGE_HEIGHT) {
@@ -1121,11 +1145,16 @@ public final class Monsters {
         m.setYBodyRot(yaw);
         m.setYHeadRot(yaw);
         m.playAnimation(anim(k, "charge_prep"), "charge", "0");
-        play(level, k.windupSound(), m.position(), 0.75, 1.2);
+        play(level, k.windupSound(), m.position(), c.water() ? 1.1 : 0.75, 1.2);
         for (double s = k.half() + 0.6; s <= c.range() + k.half(); s += 1.3) {
             SkillFx.shock(level, V.add(m.position(), dir, s), RED, c.width() * 0.3, c.prep() / 20.0);
         }
-        SkillFx.burst(level, V.up(m.position(), 0.1), DUST, 0.8 + k.half(), 0.4);
+        if (c.water()) {
+            // 갓파: 머리 접시의 물이 넘쳐 흐름 · 발밑 물보라
+            NationTraits.splash(level, m.position(), 0.5 + k.half() * 0.6, 0.5);
+            level.sendParticles(ParticleTypes.FALLING_WATER, m.getX(), m.getY() + k.height(), m.getZ(), 10, 0.2, 0.05, 0.2, 0);
+            play(level, "entity.player.splash", m.position(), 1.4, 0.5);
+        } else SkillFx.burst(level, V.up(m.position(), 0.1), DUST, 0.8 + k.half(), 0.4);
         f.nextAttack = Math.max(f.nextAttack, now + c.prep() + c.dash() + 6);
         f.nextLunge = now + c.prep() + c.dash() + k.lungeEvery();
     }
@@ -1138,13 +1167,17 @@ public final class Monsters {
         ServerLevel level = (ServerLevel) m.level();
         if (!c.dashing) {
             if (now < c.prepUntil) {
-                if ((now - c.start) % 4 == 0) SkillFx.burst(level, V.up(V.add(m.position(), c.dir, k.half() * 0.7), 0.05), DUST, 0.45, 0.3);
+                if ((now - c.start) % 4 == 0) {
+                    Vec3 front = V.up(V.add(m.position(), c.dir, k.half() * 0.7), 0.05);
+                    if (k.charge().water()) level.sendParticles(ParticleTypes.SPLASH, front.x, front.y + 0.2, front.z, 8, 0.25, 0.05, 0.25, 0.1);
+                    else SkillFx.burst(level, front, DUST, 0.45, 0.3);
+                }
                 return;
             }
             c.dashing = true;
             c.last = m.position();
             m.playAnimation(anim(k, "charge"), "charge", "0");
-            play(level, "entity.camel.dash", m.position(), 0.9, 1);
+            play(level, k.charge().water() ? "entity.player.splash" : "entity.camel.dash", m.position(), 0.9, 1);
             play(level, k.windupSound(), m.position(), 1.1, 1);
             return;
         }
@@ -1161,7 +1194,11 @@ public final class Monsters {
         Vec3 v = m.getDeltaMovement();
         m.setDeltaMovement(c.dir.x * ch.speed(), v.y, c.dir.z * ch.speed());
         m.needsSync = true;
-        if (now % 2 == 0) SkillFx.burst(level, V.up(m.position(), 0.1), DUST, 0.5 + k.half() * 0.5, 0.35);
+        if (ch.water()) {
+            // 갓파: 물보라 자국 (작은 물보라 왕관 · 물방울)
+            if (now % 3 == 0) NationTraits.splash(level, m.position(), 0.45 + k.half() * 0.4, 0.35);
+            level.sendParticles(ParticleTypes.SPLASH, m.getX(), m.getY() + 0.2, m.getZ(), 4, k.half() * 0.6, 0.05, k.half() * 0.6, 0.12);
+        } else if (now % 2 == 0) SkillFx.burst(level, V.up(m.position(), 0.1), DUST, 0.5 + k.half() * 0.5, 0.35);
         for (ServerPlayer p : new ArrayList<>(level.players())) {
             if (targetState(p, m) != State.OK || hidden(p)) continue;
             Vec3 rel = V.sub(p.position(), m.position());
@@ -1192,7 +1229,10 @@ public final class Monsters {
         f.lastPush = new Vec3(c.dir.x * ch.knock(), ch.lift(), c.dir.z * ch.knock());
         Kit.launch(p, f.lastPush.x, f.lastPush.y, f.lastPush.z);
         impactFx(level, m, k, p);
-        SkillFx.burst(level, V.up(p.position(), 0.3), DUST, 1.6, 0.4);
+        if (ch.water()) {
+            NationTraits.splash(level, p.position(), 1.3, 0.6);
+            play(level, "entity.generic.splash", p.position(), 1.1, 1);
+        } else SkillFx.burst(level, V.up(p.position(), 0.3), DUST, 1.6, 0.4);
         SkillFx.shake(p, 0.4, 0.35);
         play(level, k.hitSound(), p.position(), 0.8, 1.2);
         play(level, "entity.player.attack.knockback", p.position(), 0.9, 1);
@@ -1215,8 +1255,13 @@ public final class Monsters {
             f.lastKind = "charge";
             f.lastResolved = now;
             if (m.level() instanceof ServerLevel level) {
-                SkillFx.burst(level, V.up(m.position(), 0.2), DUST, 1.2, 0.35);
-                play(level, "entity.hoglin.step", m.position(), 0.7, 1);
+                if (f.k.charge() != null && f.k.charge().water()) {
+                    NationTraits.splash(level, m.position(), 0.8, 0.45);
+                    play(level, "entity.player.splash", m.position(), 1.2, 0.6);
+                } else {
+                    SkillFx.burst(level, V.up(m.position(), 0.2), DUST, 1.2, 0.35);
+                    play(level, "entity.hoglin.step", m.position(), 0.7, 1);
+                }
             }
         }
         f.nextAttack = Math.max(f.nextAttack, now + (hit ? 10 : 24));
@@ -1321,9 +1366,14 @@ public final class Monsters {
         ServerLevel level = (ServerLevel) m.level();
         double r = k.pack().radius();
         boolean voidKind = k.traits().isVoid();
-        double[] col = voidKind ? VoidMonsters.PINK : FROST;
+        boolean wind = k.traits().gust() != null; // 2026-12-04 가마이타치: 날카로운 울음 · 바람 고리 · 벚꽃잎
+        double[] col = voidKind ? VoidMonsters.PINK : wind ? NationTraits.WIND : FROST;
         m.playAnimation(anim(k, k.pack().anim()));
-        if (voidKind) {
+        if (wind) {
+            play(level, k.pack().sound(), m.position(), 1.3, 1.4);
+            play(level, "entity.breeze.idle_air", m.position(), 1.2, 1.0);
+            level.sendParticles(ParticleTypes.CHERRY_LEAVES, m.getX(), m.getY() + k.height() * 0.6, m.getZ(), 18, 0.6, 0.3, 0.6, 0.06);
+        } else if (voidKind) {
             // 0.32.0 공허 도약충: 날카로운 울음 · 분홍 고리 · 공허 알갱이
             play(level, k.pack().sound(), m.position(), 0.6, 1.4);
             play(level, k.windupSound(), m.position(), 1.4, 1.0);
@@ -1554,6 +1604,9 @@ public final class Monsters {
         }
         if (k.burrow() != null && (now + m.getId()) % 5 == 0) burrowTick(m, k, now);
         if (k.traits() != VoidMonsters.NONE) VoidMonsters.tick(m, k, now); // 0.32.0 덮치기 비행 · 땅속 이동 · 공허 알갱이
+        if ((now + m.getId()) % 30 == 0 && NationTraits.AMBIENT.contains(k.key()) && !m.isInvisible() && m.level() instanceof ServerLevel lv) {
+            NationTraits.ambient(lv, m, k); // 2026-12-04 나라 몬스터 몸 둘레 (물방울 · 바람 · 불꽃 · 빛 · 금빛)
+        }
         if (VoidMonsters.phased(m)) {
             if (m.labelText != null || m.label != null) setLabel(m, null); // 균열 속 · 땅속: 이름표 없음 (나오면 아래에서 다시 붙음)
             return;

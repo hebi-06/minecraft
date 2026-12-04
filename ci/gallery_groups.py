@@ -10,6 +10,7 @@
 사진첩 키: client weapon particle skill rune gear form nav mob arena boss monster tree
           scorpions kraken worm jorm nidhogg skoll ymir surtr mount pvp stattree runebreak mob9 hero skillbar weapons12 cosmetic gacha limited market storage rpgui
           glacier pairs job jobup void voidknight hel armorgear artifact motion relic smith workshop fx3d field fieldb fieldc fieldr fieldd fieldi fieldo fieldg
+          nation (2026-12-04 나라 섬 몬스터 여섯 — 특성마다 영상도 films/ 에)
 """
 import json
 import sys
@@ -21,7 +22,7 @@ DEFAULT = [
     ("rune", "rune,arena", False),
     ("world", "boss,monster,tree", False),
     ("sk", "scorpions,kraken,mob9", False),
-    ("wj", "worm,jorm,voidknight", False),
+    ("wj", "worm,jorm,voidknight,nation", False),
     ("ns", "nidhogg,skoll,pairs", False),
     ("ys", "ymir,surtr,void", False),
     ("six", "mount,pvp,stattree,runebreak,hel,motion,fx3d", False),

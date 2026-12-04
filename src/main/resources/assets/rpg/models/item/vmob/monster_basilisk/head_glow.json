@@ -1,0 +1,1 @@
+{"textures":{"0":"rpg:item/vmob/monsters_basilisk_emissive","particle":"rpg:item/vmob/monsters_basilisk_emissive"},"elements":[{"from":[4.48,5.98,6.48],"to":[11.52,10.02,12.52],"faces":{"east":{"uv":[9.25,1.5,10.0,2.5],"texture":"#0"},"north":{"uv":[10.0,1.5,10.875,2.5],"texture":"#0"},"west":{"uv":[10.875,1.5,11.625,2.5],"texture":"#0"}},"light_emission":15}]}

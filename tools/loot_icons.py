@@ -291,9 +291,107 @@ def void_behemoth(ic):
     return [(4, 6, VOID_LIGHT), (28, 8, (230, 200, 255)), (27, 27, (255, 180, 245))]
 
 
+# ---------------------------------------------------------------- 2026-12-04 나라 섬 몬스터 전리품 (번개 나라 요괴 · 바위 나라 무게)
+
+def kappa(ic):
+    # 갓파의 접시: 비스듬히 본 둥근 접시 (연한 회녹색 테 · 안쪽에 고인 맑은 물 · 물빛 반사)
+    rim = ic.mask(lambda d: d.ellipse((3, 9, 29, 25), fill=255))
+    ic.fill(rim, (176, 196, 172), light=0.35, dark=0.35, noise=5, seed=130)
+    under = ic.mask(lambda d: (d.ellipse((3, 11, 29, 27), fill=255), d.ellipse((3, 9, 29, 25), fill=0)))
+    ic.fill(under, (98, 128, 104), light=0.2, dark=0.3, noise=4, seed=131)
+    water = ic.mask(lambda d: d.ellipse((7, 12, 25, 22), fill=255))
+    ic.fill(water, (64, 170, 220), light=0.3, dark=0.15, grad=0.3, noise=3, seed=132)
+    ic.line([(10, 15), (14, 14), (18, 14)], (200, 245, 255), water)
+    ic.line([(13, 19), (19, 18)], (140, 215, 250), water)
+    ic.put(11, 14, (255, 255, 255))
+    # 넘쳐 떨어지는 물방울
+    drop = ic.mask(lambda d: d.ellipse((22, 24, 26, 29), fill=255))
+    ic.fill(drop, (90, 190, 240), light=0.4, dark=0.2, noise=2, seed=133)
+    ic.put(23, 25, (230, 250, 255))
+    return [(5, 5, (210, 250, 255)), (27, 6, (190, 240, 255)), (6, 28, (180, 235, 250))]
+
+
+def kamaitachi(ic):
+    # 낫 발톱: 크게 휜 낫 날 (흰 은빛 · 초록 바람 빛 날) · 아래 크림색 털 뭉치 손목
+    blade = ic.mask(lambda d: d.polygon([(8, 27), (12, 26), (15, 20), (17, 14), (21, 9), (27, 6), (29, 8), (25, 9), (21, 13), (19, 19), (16, 25), (11, 29)],
+                                        fill=255))
+    ic.fill(blade, (222, 230, 226), light=0.35, dark=0.3, noise=4, seed=140)
+    ic.line([(16, 24), (18, 19), (20, 14), (23, 10), (28, 7)], (120, 255, 190), blade)
+    ic.line([(17, 22), (19, 17)], (200, 255, 230), blade)
+    fur = ic.mask(lambda d: d.ellipse((3, 21, 15, 31), fill=255))
+    ic.fill(fur, (232, 214, 172), light=0.25, dark=0.3, noise=8, seed=141)
+    for x, y in ((6, 24), (9, 23), (12, 25), (7, 28), (11, 28)):
+        ic.put(x, y, (196, 170, 120))
+    # 바람 줄기
+    ic.line([(3, 12), (8, 10), (13, 11)], (150, 255, 210))
+    ic.line([(5, 16), (10, 15)], (120, 235, 190))
+    return [(27, 13, (220, 255, 240)), (4, 6, (200, 255, 230))]
+
+
+def raiju(ic):
+    # 벼락 털: 남빛 털 뭉치 (끝이 금빛) + 가운데를 지나는 지그재그 금빛 번개
+    tuft = ic.mask(lambda d: d.polygon([(6, 28), (4, 20), (7, 12), (11, 6), (14, 11), (17, 3), (20, 10), (24, 5), (25, 13), (28, 18), (26, 27), (16, 30)],
+                                       fill=255))
+    ic.fill(tuft, (58, 62, 140), light=0.35, dark=0.3, noise=7, seed=150)
+    for pts in (((11, 7), (12, 12)), ((17, 4), (17, 10)), ((24, 6), (23, 12)), ((5, 19), (8, 18))):
+        ic.line(list(pts), (255, 214, 80), tuft)
+    ic.line([(19, 6), (14, 14), (19, 15), (12, 26)], (255, 232, 110), tuft)
+    ic.line([(20, 7), (15, 14), (20, 16), (13, 26)], (255, 250, 210), tuft)
+    ic.put(12, 26, (255, 255, 255))
+    return [(4, 5, (255, 240, 160)), (28, 26, (255, 230, 120)), (28, 4, (255, 250, 210))]
+
+
+def float_ray(ic):
+    # 무게 없는 부레: 반투명 하늘빛 공기주머니 (안쪽이 밝음 · 위로 솟는 작은 방울) · 아래 매듭
+    sac = ic.mask(lambda d: d.ellipse((6, 5, 26, 25), fill=255))
+    ic.fill(sac, (110, 200, 240), light=0.45, dark=0.28, grad=0.25, noise=4, seed=160)
+    inner = ic.mask(lambda d: d.ellipse((10, 8, 20, 18), fill=255))
+    ic.fill(inner, (190, 240, 255), light=0.2, dark=0.1, noise=2, seed=161)
+    ic.line([(9, 18), (12, 22), (17, 23), (22, 20)], (80, 160, 215), sac)
+    knot = ic.mask(lambda d: d.polygon([(13, 24), (19, 24), (17, 28), (15, 28)], fill=255))
+    ic.fill(knot, (88, 120, 150), noise=4, seed=162)
+    ic.line([(16, 28), (15, 31)], (88, 120, 150))
+    for (x, y) in ((27, 9), (28, 5), (4, 12)):
+        ic.put(x, y, (200, 245, 255))
+    ic.put(12, 10, (255, 255, 255))
+    return [(26, 3, (230, 252, 255)), (3, 22, (190, 240, 255))]
+
+
+def basilisk(ic):
+    # 바실리스크의 눈: 호박빛 눈알 (세로 동공 · 둘레 돌 비늘 눈꺼풀)
+    lid = ic.mask(lambda d: d.ellipse((2, 7, 30, 25), fill=255))
+    ic.fill(lid, (128, 122, 108), light=0.3, dark=0.35, noise=7, seed=170)
+    eye = ic.mask(lambda d: d.ellipse((6, 10, 26, 22), fill=255))
+    ic.fill(eye, (255, 168, 40), light=0.35, dark=0.2, grad=0.3, noise=4, seed=171)
+    iris = ic.mask(lambda d: d.ellipse((11, 11, 21, 21), fill=255))
+    ic.fill(iris, (255, 206, 90), light=0.2, dark=0.15, noise=3, seed=172)
+    pupil = ic.mask(lambda d: d.ellipse((14, 11, 18, 21), fill=255))
+    ic.fill(pupil, (40, 24, 12), light=0.1, dark=0.1, noise=2, seed=173)
+    ic.put(12, 13, (255, 250, 220))
+    ic.put(13, 12, (255, 240, 200))
+    # 눈꺼풀 비늘 줄
+    ic.line([(4, 12), (8, 9), (14, 8), (20, 8), (26, 10)], (96, 90, 78), lid)
+    return [(28, 4, (255, 230, 150)), (3, 27, (255, 210, 120))]
+
+
+def weight_golem(ic):
+    # 심장추: 금빛 저울추 (위 손잡이 고리 · 아래가 넓은 종 모양) · 가운데 빛나는 하트 홈
+    ring = ic.mask(lambda d: (d.ellipse((11, 2, 21, 11), fill=255), d.ellipse((14, 5, 18, 8), fill=0)))
+    ic.fill(ring, (184, 150, 80), light=0.3, dark=0.35, noise=4, seed=180)
+    body = ic.mask(lambda d: d.polygon([(11, 10), (21, 10), (23, 13), (27, 26), (25, 29), (7, 29), (5, 26), (9, 13)], fill=255))
+    ic.fill(body, (214, 172, 82), light=0.35, dark=0.35, noise=5, seed=181)
+    band = ic.mask(lambda d: d.rectangle((6, 25, 26, 27), fill=255))
+    ic.fill(band, (150, 116, 56), light=0.2, dark=0.3, noise=3, seed=182)
+    heart = ic.mask(lambda d: d.polygon([(16, 22), (12, 18), (12, 16), (14, 15), (16, 17), (18, 15), (20, 16), (20, 18)], fill=255))
+    ic.fill(heart, (255, 226, 130), light=0.3, dark=0.1, noise=2, seed=183)
+    ic.put(14, 16, (255, 255, 235))
+    return [(4, 8, (255, 240, 180)), (28, 14, (255, 230, 150)), (27, 3, (255, 250, 220))]
+
+
 PAINT = {"nisse": nisse, "boar": boar, "sand_scorpion": sand_scorpion, "crab": crab, "worm_larva": worm_larva, "grendel": grendel,
          "frost_wolf": frost_wolf, "frost_giant": frost_giant, "void_leaper": void_leaper, "void_stalker": void_stalker, "void_jelly": void_jelly,
-         "void_borer": void_borer, "void_behemoth": void_behemoth}
+         "void_borer": void_borer, "void_behemoth": void_behemoth, "kappa": kappa, "kamaitachi": kamaitachi, "raiju": raiju, "float_ray": float_ray,
+         "basilisk": basilisk, "weight_golem": weight_golem}
 
 
 def write_json(path, data, indent=2):
