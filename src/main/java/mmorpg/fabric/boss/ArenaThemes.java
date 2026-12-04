@@ -710,8 +710,31 @@ public final class ArenaThemes {
             }
             struct.add(put(q.dx, 6, q.dz, "minecraft:sea_lantern"));
         }
-        // 장식: 가장자리 띠에만 (싸우는 가운데·길·기둥·물구덩이 둘레 제외)
-        List<Put> deco = new ArrayList<>();
+        // 2026-12-04 크라켄 새 패턴의 지형: 난파선 잔해 둘 (서쪽 뱃머리 · 동쪽 부러진 돛대 — 높이 3, 해일 · 심해의 눈 때 그림자) ·
+        // 빛나는 부표 셋 (물에 뜬 빨강 · 하양 부표 + 등불) · 땅에서 솟은 촉수 일곱 (안쪽 면에 빨판 · 끝이 빛남)
+        List<Put> bow = wreckBow(-12, -6);
+        List<Put> mast = wreckMast(11, 6);
+        struct.addAll(bow);
+        struct.addAll(mast);
+        List<GroupAt> groups = List.of(new GroupAt("wreck", -12, -6, bow), new GroupAt("wreck", 12, 6, mast));
+        Set<Long> solid = new HashSet<>();
+        for (Put q : concat(bow, mast)) markCheb(solid, q.dx(), q.dz(), 1);
+        List<Spot> buoys = new ArrayList<>();
+        for (double d : new double[] {66, 135, 314}) buoys.add(polar(R - 3, d));
+        List<Put> decor = new ArrayList<>();
+        for (Spot b : buoys) {
+            decor.add(put(b.dx, 0, b.dz, "minecraft:red_concrete"));
+            decor.add(put(b.dx, 1, b.dz, "minecraft:white_concrete"));
+            decor.add(put(b.dx, 2, b.dz, "minecraft:lantern"));
+            markCheb(solid, b.dx, b.dz, 2);
+        }
+        for (double d : new double[] {38, 110, 160, 218, 246, 290, 340}) {
+            List<Put> t = groundTentacle(R - 2.5, d);
+            decor.addAll(t);
+            for (Put q : t) markCheb(solid, q.dx(), q.dz(), 1);
+        }
+        // 장식: 가장자리 띠에만 (싸우는 가운데·길·기둥·물구덩이 둘레 · 난파선 · 부표 · 촉수 제외)
+        List<Put> deco = new ArrayList<>(decor);
         Set<Long> taken = new HashSet<>();
         for (int n = 0, tries = 0; n < 30 && tries < 700; tries++) {
             double deg = rand.getAsDouble() * 360;
@@ -719,7 +742,7 @@ public final class ArenaThemes {
             Spot q = polar(r, deg);
             long k = cellKey(q.dx, q.dz);
             if (taken.contains(k) || onPath.test(q.dx, q.dz) || Math.abs(q.dx) <= 3 || Math.abs(q.dz) <= 3 || nearPost(posts, q.dx, q.dz)
-                    || nearCheb(pillarSpots, q.dx, q.dz, 3) || hypot(q.dx, q.dz) > R - 1) continue;
+                    || nearCheb(pillarSpots, q.dx, q.dz, 3) || hypot(q.dx, q.dz) > R - 1 || solid.contains(k)) continue;
             taken.add(k);
             double pick = rand.getAsDouble();
             String coral = CORALS[(int) Math.floor(rand.getAsDouble() * CORALS.length)];
@@ -738,6 +761,12 @@ public final class ArenaThemes {
         Painter floor = (dx, dz, r, deg) -> {
             if (r > EDGE) return null;
             if (nearCheb(holes, dx, dz, 1)) return p("minecraft:water");
+            // 부표: 둘레 물 (가운데 아래는 빨강 — 물에 잠긴 몸)
+            for (Spot b : buoys) {
+                int k = cheb(dx, dz, b);
+                if (k == 0) return p("minecraft:red_concrete");
+                if (k == 1) return p("minecraft:water");
+            }
             if (r > R) return p("minecraft:dark_prismarine");
             if (r > R - 1) return p("minecraft:prismarine_bricks");
             Spot rim = null;
@@ -774,8 +803,102 @@ public final class ArenaThemes {
                 new Stage("바닥", List.of(new Layer(-1, floor)), List.of(), "bucket.empty_water"),
                 new Stage("담장·기둥", List.of(new Layer(0, (dx, dz, r, deg) -> ring.cell.test(dx, dz) ? wall : null)), struct, "dig.stone"),
                 new Stage("장식", List.of(), deco, "dig.coral"));
-        Feat f = new Feat(List.of(), List.of(), gates, posts, pillars, holes, null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+        Feat f = new Feat(List.of(), List.of(), gates, posts, pillars, holes, null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), groups);
         return new Plan(stages, f);
+    }
+
+    /** (dx, dz) 둘레 체비쇼프 k 칸을 모두 적음 */
+    private static void markCheb(Set<Long> set, int dx, int dz, int k) {
+        for (int i = -k; i <= k; i++) for (int j = -k; j <= k; j++) set.add(cellKey(dx + i, dz + j));
+    }
+
+    /**
+     * 난파선 뱃머리 (크라켄 필드 서쪽 — 가운데 cx · cz, 뱃머리가 서쪽 (−x) 을 봄): 짙은 참나무 판자 선체 (높이 3 · 속이 빈 배 안),
+     * 부서진 뒤쪽 갈빗대, 뱃머리 기둥 · 앞으로 뻗은 돛대 (울타리) 끝의 등불, 바닥의 이끼 · 따개비
+     */
+    private static List<Put> wreckBow(int cx, int cz) {
+        List<Put> o = new ArrayList<>();
+        String P = "minecraft:dark_oak_planks";
+        String K = "minecraft:stripped_dark_oak_log";
+        // 용골 (가운데 줄 — 바닥)
+        for (int x = -2; x <= 2; x++) o.add(put(cx + x, 0, cz, K, st("pillar_axis", "x")));
+        for (int x = -1; x <= 2; x++) {
+            o.add(put(cx + x, 0, cz - 1, P));
+            o.add(put(cx + x, 0, cz + 1, P));
+            o.add(put(cx + x, 1, cz - 1, P));
+            o.add(put(cx + x, 1, cz + 1, P));
+        }
+        // 위 띠: 뒤쪽은 부서져 들쭉날쭉
+        o.add(put(cx - 1, 2, cz - 1, P));
+        o.add(put(cx, 2, cz - 1, P));
+        o.add(put(cx + 1, 2, cz - 1, P));
+        o.add(put(cx - 1, 2, cz + 1, P));
+        o.add(put(cx, 2, cz + 1, P));
+        o.add(put(cx + 2, 2, cz - 1, "minecraft:dark_oak_fence")); // 부러진 갈빗대
+        // 뱃머리 기둥 (좁아지는 앞) · 돛대 · 등불
+        o.add(put(cx - 2, 1, cz, P));
+        o.add(put(cx - 2, 2, cz, K, st("pillar_axis", "y")));
+        o.add(put(cx - 3, 2, cz, "minecraft:dark_oak_fence"));
+        o.add(put(cx - 3, 3, cz, "minecraft:lantern"));
+        // 이끼 · 따개비
+        o.add(put(cx + 1, 3, cz - 1, "minecraft:moss_carpet"));
+        o.add(put(cx - 1, 3, cz + 1, "minecraft:moss_carpet"));
+        o.add(put(cx + 1, 0, cz + 2, "minecraft:dead_brain_coral_block"));
+        o.add(put(cx - 1, 0, cz - 2, "minecraft:sea_pickle", st("cluster_count", 2, "dead_bit", true)));
+        return o;
+    }
+
+    /** 부러진 돛대 (크라켄 필드 동쪽 — 그루터기 cx · cz): 높이 3 그루터기 · 동쪽으로 쓰러진 돛대 · 가로 활대 · 그루터기 남쪽에 흘러내린 돛 더미 (높이 2) */
+    private static List<Put> wreckMast(int cx, int cz) {
+        List<Put> o = new ArrayList<>();
+        String K = "minecraft:stripped_dark_oak_log";
+        for (int dy = 0; dy <= 2; dy++) o.add(put(cx, dy, cz, K, st("pillar_axis", "y")));
+        for (int x = 1; x <= 4; x++) o.add(put(cx + x, 0, cz, K, st("pillar_axis", "x")));
+        o.add(put(cx + 3, 0, cz - 1, K, st("pillar_axis", "z")));
+        o.add(put(cx + 3, 0, cz + 1, K, st("pillar_axis", "z")));
+        String W = "minecraft:white_wool";
+        for (int x = -1; x <= 1; x++) {
+            o.add(put(cx + x, 0, cz + 1, W));
+            o.add(put(cx + x, 0, cz + 2, W));
+        }
+        o.add(put(cx, 1, cz + 1, W));
+        o.add(put(cx + 1, 1, cz + 1, W));
+        o.add(put(cx - 1, 1, cz + 2, "minecraft:white_carpet"));
+        o.add(put(cx + 1, 1, cz + 2, "minecraft:white_carpet"));
+        o.add(put(cx, 3, cz, "minecraft:moss_carpet"));
+        return o;
+    }
+
+    /**
+     * 땅에서 솟은 촉수 (크라켄 필드 가장자리 — 반지름 r · 각도 deg): 밑동 2칸 폭 · 4칸 기둥 → 끝이 바깥으로 말림, 안쪽 면에 자수정 빨판 · 끝에 빛나는 진주빛 개구리불
+     */
+    private static List<Put> groundTentacle(double r, double deg) {
+        Spot b = polar(r, deg);
+        double a = (deg * Math.PI) / 180;
+        // 바깥 방향 (네 방향 중 가까운 것) · 옆 방향
+        int ux;
+        int uz;
+        if (Math.abs(Math.cos(a)) >= Math.abs(Math.sin(a))) {
+            ux = Math.cos(a) > 0 ? 1 : -1;
+            uz = 0;
+        } else {
+            ux = 0;
+            uz = Math.sin(a) > 0 ? 1 : -1;
+        }
+        int wx = -uz;
+        int wz = ux;
+        String G = "minecraft:green_terracotta";
+        String A = "minecraft:amethyst_block";
+        List<Put> o = new ArrayList<>();
+        for (int dy = 0; dy <= 3; dy++) o.add(put(b.dx, dy, b.dz, G));
+        o.add(put(b.dx + wx, 0, b.dz + wz, G));
+        o.add(put(b.dx + wx, 1, b.dz + wz, G));
+        o.add(put(b.dx - ux, 1, b.dz - uz, A));
+        o.add(put(b.dx - ux, 3, b.dz - uz, A));
+        o.add(put(b.dx + ux, 4, b.dz + uz, G));
+        o.add(put(b.dx + 2 * ux, 4, b.dz + 2 * uz, A));
+        o.add(put(b.dx + 2 * ux, 5, b.dz + 2 * uz, "minecraft:pearlescent_froglight"));
+        return o;
     }
 
     /** spots 중 하나의 체비쇼프 거리 k 안인지 */

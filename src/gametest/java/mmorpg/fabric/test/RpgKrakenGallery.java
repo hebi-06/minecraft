@@ -100,6 +100,11 @@ public final class RpgKrakenGallery implements FabricClientGameTest {
             tide(ctx, server);
             high(ctx, server);
             far(ctx, server);
+            // 2026-12-04 PC 모델 · 새 지형 · 새 패턴 셋
+            fieldNew(ctx, server);
+            grab(ctx, server);
+            toss(ctx, server);
+            gaze(ctx, server);
             kill(ctx, server);
         } finally {
             LOG.info("[kraken-gallery] done, {} failed checks{}", failures.size(), failures.isEmpty() ? "" : ": " + String.join(" / ", failures));
@@ -655,6 +660,124 @@ public final class RpgKrakenGallery implements FabricClientGameTest {
         ctx.waitTicks(1);
         shot(ctx, "kr_far_hit");
         ctx.waitTicks(10);
+    }
+
+    /** 2026-12-04 필드: 서쪽 난파선 뱃머리 · 동쪽 부러진 돛대 · 빛나는 부표 · 땅에서 솟은 촉수 (위 · 옆) */
+    private void fieldNew(ClientGameTestContext ctx, TestServerContext server) {
+        refresh(server);
+        sky(ctx, server, 0.01, 34, 14, 0, 0, 0);
+        ctx.waitTicks(10);
+        shot(ctx, "kr_field_top");
+        sky(ctx, server, -5, 4, 2, -12, 1.2, -6);
+        ctx.waitTicks(6);
+        shot(ctx, "kr_field_bow");
+        sky(ctx, server, 6, 4, 12, 12, 1.2, 6);
+        ctx.waitTicks(6);
+        shot(ctx, "kr_field_mast");
+        sky(ctx, server, 4, 3, 11, 12, 3, 16);
+        ctx.waitTicks(6);
+        shot(ctx, "kr_field_edge");
+        survival(server);
+        long wrecks = server.computeOnServer(s -> (long) enc().feat.groups("wreck").size());
+        check(wrecks == 2, "two wrecks in the plan " + wrecks);
+        ctx.waitTicks(4);
+    }
+
+    /** 휘감아 내리꽂기: 남쪽 5칸에서 겨눔 (발밑 원) → 감아 들어 올림 → 조임 → 내리꽂음 (뒤 3인칭) */
+    private void grab(ClientGameTestContext ctx, TestServerContext server) {
+        refresh(server);
+        freeze(server);
+        chase(ctx, server, 1.5, 5.5, 0, 2.5, 0, 7);
+        int aim = (int) Arena.BOSSES.obj(KEY).obj("grab").num("aim");
+        long t0 = server.computeOnServer(s -> {
+            BossKraken.grab(enc(), Tasks.now(), List.of(player(s)));
+            return Tasks.now();
+        });
+        check(server.computeOnServer(s -> BossKraken.mem(enc()).grab != null), "grab cast");
+        waitUntil(ctx, server, t0 + aim + 8);
+        shot(ctx, "kr_grab_aim");
+        waitUntil(ctx, server, t0 + aim + 30);
+        shot(ctx, "kr_grab_lift");
+        check(server.computeOnServer(s -> {
+            BossKraken.Grab g = BossKraken.mem(enc()).grab;
+            return g != null && g.held != null && player(s).getY() > ALTAR_Y + 1.8;
+        }), "player lifted in the coil");
+        waitUntil(ctx, server, t0 + aim + 42);
+        shot(ctx, "kr_grab_squeeze");
+        waitUntil(ctx, server, t0 + aim + 55);
+        shot(ctx, "kr_grab_smash");
+        waitUntil(ctx, server, t0 + aim + 80);
+        refresh(server);
+        inPlace(server, "after the grab");
+    }
+
+    /** 난파선 잔해 던지기: 발밑 원 → 뒤 촉수가 던진 잔해가 날아옴 → 떨어져 엄폐물로 남음 */
+    private void toss(ClientGameTestContext ctx, TestServerContext server) {
+        refresh(server);
+        freeze(server);
+        chase(ctx, server, 4, 10, 0, 3.5, 0, 8);
+        long t0 = server.computeOnServer(s -> {
+            BossKraken.toss(enc(), Tasks.now(), List.of(player(s)));
+            return Tasks.now();
+        });
+        waitUntil(ctx, server, t0 + 18);
+        shot(ctx, "kr_toss_pick");
+        waitUntil(ctx, server, t0 + 34);
+        shot(ctx, "kr_toss_fly");
+        waitUntil(ctx, server, t0 + 50);
+        shot(ctx, "kr_toss_land");
+        check(server.computeOnServer(s -> !BossKraken.mem(enc()).debris.isEmpty()), "debris landed as cover");
+        sky(ctx, server, 4, 12, 18, 2, 0, 8);
+        ctx.waitTicks(4);
+        shot(ctx, "kr_toss_cover");
+        survival(server);
+        // 다음 장면을 위해 잔해를 치움 (오래된 것처럼)
+        server.runOnServer(s -> {
+            BossKraken.M m = BossKraken.mem(enc());
+            m.debris.replaceAll(x -> new BossKraken.Debris(x.cells(), x.at(), Tasks.now() + 1));
+        });
+        ctx.waitTicks(6);
+        check(server.computeOnServer(s -> BossKraken.mem(enc()).debris.isEmpty()), "debris crumbled after its life");
+    }
+
+    /** 심해의 눈: 포효 · 먹물 구름 → 빛줄기가 훑음 (난파선 뒤 그림자에서 빛이 끊김 — 하늘에서) → 들킨 사람 발밑 원 → 촉수가 솟음 */
+    private void gaze(ClientGameTestContext ctx, TestServerContext server) {
+        refresh(server);
+        freeze(server);
+        int start = (int) Arena.BOSSES.obj(KEY).obj("gaze").num("start");
+        // 관전자 (어둠 없이 하늘에서): 첫 훑기는 서쪽 난파선 쪽 (150° → 260°)
+        sky(ctx, server, -3, 18, 12, -10, 0, -4);
+        long t0 = server.computeOnServer(s -> {
+            BossKraken.gaze(enc(), Tasks.now());
+            BossKraken.Gaze G = BossKraken.mem(enc()).gaze;
+            G.sweeps.clear();
+            long now = Tasks.now();
+            G.sweeps.add(new double[] {now + start, 150, 260});
+            G.sweeps.add(new double[] {now + start + 64, 10, 100});
+            return now;
+        });
+        waitUntil(ctx, server, t0 + 24);
+        shot(ctx, "kr_gaze_roar");
+        waitUntil(ctx, server, t0 + start + 22);
+        shot(ctx, "kr_gaze_shadow");
+        waitUntil(ctx, server, t0 + start + 34);
+        shot(ctx, "kr_gaze_sweep");
+        // 둘째 훑기: 남동쪽 (45°) 에 선 사람이 들킴 → 촉수
+        survival(server);
+        chase(ctx, server, 6, 6, 0, 2.5, 0, 7);
+        waitUntil(ctx, server, t0 + start + 64 + 24);
+        shot(ctx, "kr_gaze_spot");
+        check(server.computeOnServer(s -> {
+            BossKraken.Gaze G = BossKraken.mem(enc()).gaze;
+            return G != null && G.spotted.contains(player(s).getUUID());
+        }), "spotted in the light");
+        waitUntil(ctx, server, t0 + start + 64 + 38);
+        shot(ctx, "kr_gaze_erupt");
+        check(server.computeOnServer(s -> !BossKraken.mem(enc()).erupts.isEmpty()), "tentacle erupted under the spotted player");
+        server.runCommand("effect clear @a minecraft:darkness");
+        for (int i = 0; i < 200 && server.computeOnServer(s -> BossKraken.mem(enc()).gaze != null); i++) ctx.waitTick();
+        refresh(server);
+        inPlace(server, "after the gaze");
     }
 
     /** 처치 (진짜 클릭): 처치 글자 · 보상 채팅 (보스 재료) → 가방 */

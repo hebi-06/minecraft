@@ -532,6 +532,9 @@ public final class BossScorpions implements BossModule {
                 step(windup + 10, (x, t) -> api.hold(x, false)));
     }
 
+    /** 무더기 블록 (사막 신전 설계에 없는 종류 — 서버가 싸움 중에 꺼져 남은 무더기를 다음 싸움 시작에 치움) */
+    static final String[] RUBBLE = {"minecraft:tuff", "minecraft:cobbled_deepslate", "minecraft:mossy_stone_bricks", "minecraft:tuff_bricks"};
+
     /** 기둥이 쓰러짐: 기둥 블록 → 공기, 쓰러진 쪽 (길이 length · 폭 3 · 높이 2, 끝은 1) 에 무더기. 깔린 사람은 피해 + 기절, 무더기 위로 올림 */
     static void fall(Bosses.Unit u, Arena.Group g, Vec3 dir, Vec3 from, Vec3 to) {
         Obj d = u.def.obj("topple");
@@ -545,7 +548,7 @@ public final class BossScorpions implements BossModule {
         int len = (int) d.num("length");
         Vec3 side = new Vec3(-dir.z, 0, dir.x);
         int y0 = (int) Math.floor(u.center.y);
-        String[] rock = {"minecraft:cobblestone", "minecraft:stone", "minecraft:andesite", "minecraft:mossy_cobblestone"};
+        String[] rock = RUBBLE;
         Set<Long> done = new HashSet<>();
         for (int t = 0; t < len; t++) {
             for (int w = -1; w <= 1; w++) {
@@ -1070,6 +1073,10 @@ public final class BossScorpions implements BossModule {
         m.bigUntil = now + 120;
         enc.mem = m;
         // 2026-12-04 지난 싸움이 쓰러뜨린 채 남았을 수 있는 바위 기둥을 설계대로
+        // 지난 싸움이 서버가 꺼질 때 남긴 무더기를 치우고 기둥을 설계대로
+        java.util.Set<net.minecraft.world.level.block.Block> stray = new HashSet<>();
+        for (String id : RUBBLE) stray.add(ArenaBlocks.state(id, null).getBlock());
+        ArenaEdits.clearStray(enc.dim, enc.center, Arena.arenaSize(enc.a).radius(), 0, 2, stray);
         for (Arena.Group g : enc.feat.groups("pillar")) ArenaEdits.placePlan(enc.dim, g);
     }
 

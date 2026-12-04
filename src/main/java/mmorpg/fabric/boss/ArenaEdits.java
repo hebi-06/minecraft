@@ -34,6 +34,37 @@ public final class ArenaEdits {
         changed.clear();
     }
 
+    /** 바꾼 칸 가운데 cells 만 처음 모습으로 (크라켄의 떨어진 잔해가 부서짐) */
+    public void restore(ServerLevel dim, java.util.Collection<BlockPos> cells) {
+        for (BlockPos pos : cells) {
+            BlockState s = changed.remove(pos);
+            if (s != null && dim.isLoaded(pos)) dim.setBlock(pos, s, ArenaBuild.FLAGS);
+        }
+    }
+
+    /**
+     * 싸움 시작: 지난 싸움이 서버가 꺼질 때 남긴 블록 (패턴만 놓는 블록 — 설계에 없는 종류) 을 공기로. 가운데 center 에서 반지름 R, 바닥 + dy0 ~ dy1 층. 치운 칸 수
+     */
+    public static int clearStray(ServerLevel dim, Vec3 center, double R, int dy0, int dy1, java.util.Set<net.minecraft.world.level.block.Block> blocks) {
+        int n = 0;
+        int r = (int) Math.ceil(R);
+        int y0 = (int) Math.floor(center.y);
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (dx * dx + dz * dz > R * R) continue;
+                for (int dy = dy0; dy <= dy1; dy++) {
+                    m.set((int) Math.floor(center.x) + dx, y0 + dy, (int) Math.floor(center.z) + dz);
+                    if (!dim.isLoaded(m) || !blocks.contains(dim.getBlockState(m).getBlock())) continue;
+                    dim.setBlock(m, air, ArenaBuild.FLAGS);
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
     /** 묶음을 설계대로 다시 놓음 (적은 처음 모습도 지움 — 이미 설계 모습) */
     public void placeGroup(ServerLevel dim, Arena.Group g) {
         for (Arena.Cell c : g.cells()) {

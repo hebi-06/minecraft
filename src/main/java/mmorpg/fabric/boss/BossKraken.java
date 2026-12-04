@@ -29,6 +29,7 @@ import java.util.UUID;
 import mmorpg.core.Js;
 import mmorpg.core.Obj;
 import mmorpg.fabric.BedrockText;
+import mmorpg.fabric.FxDisplays;
 import mmorpg.fabric.RpgCombat;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.mob.BedrockMob;
@@ -36,14 +37,27 @@ import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Brightness;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Relative;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -123,6 +137,14 @@ public final class BossKraken implements BossModule {
         public final Map<UUID, Long> high = new HashMap<>();
         /** 촉수 → 머리 위 이름표 (두 줄: 이름 + 체력 막대) */
         public final Map<UUID, Display.TextDisplay> labels = new HashMap<>();
+        /** 2026-12-04 새 패턴: 바꾼 필드 블록 (떨어진 잔해) · 휘감기 · 심해의 눈 · 잔해가 떨어질 자리 · 날아가는 잔해 · 떨어진 잔해 · 솟은 촉수 그림 */
+        public final ArenaEdits edits = new ArenaEdits();
+        public Grab grab;
+        public Gaze gaze;
+        public final List<Vec3> tossAt = new ArrayList<>();
+        public final List<Flying> flying = new ArrayList<>();
+        public final List<Debris> debris = new ArrayList<>();
+        public final List<Erupt> erupts = new ArrayList<>();
     }
 
     /** 먹물 웅덩이: 자리 (바닥) · 반지름 · 끝나는 틱 */
@@ -825,6 +847,21 @@ public final class BossKraken implements BossModule {
                     "alpha", 0.85));
             if (k > 0.3) splash(u.dim, at, 1 + k, DEEP, 0.5);
         }
+        // 2026-12-04 난파선 · 떨어진 잔해 뒤 (블록 그림자 — 실제 판정과 같음)
+        List<Vec3> covers = new ArrayList<>();
+        for (Arena.Group g : u.enc.feat.groups("wreck")) covers.add(g.at());
+        M mm = mem(u);
+        if (mm != null) for (Debris x : mm.debris) covers.add(x.at());
+        for (Vec3 cv : covers) {
+            for (double a = 1.2; a <= d.num("depth") + 1.6; a += 1.2) {
+                for (double l = -2.4; l <= 2.41; l += 1.2) {
+                    Vec3 at = new Vec3(cv.x + T.dir.x * a + side.x * l, c.y, cv.z + T.dir.z * a + side.z * l);
+                    if (!u.dim.getBlockState(BlockPos.containing(at.x, at.y, at.z)).isAir() || !blockShelter(u, at, T.dir, d.num("depth"))) continue;
+                    SkillFx.fx(u.dim, "rpg:tele_fill", new Vec3(at.x, at.y + 0.07, at.z), Opt.of("dir", Vec3.ZERO, "size", 0.8, "life", 0.6, "color", SAFE, "alpha", 0.55,
+                            "grow", 1.0));
+                }
+            }
+        }
         // 그림자 자리: 기둥 뒤 판 (실제 판정과 같은 식으로 고름)
         List<Arena.Pillar> pillars = u.feat.pillars();
         for (Arena.Pillar pl : pillars) {
@@ -894,7 +931,7 @@ public final class BossKraken implements BossModule {
             // 지난 틱에 물결 앞에 있었고 이번 틱에 물결이 닿음 (거슬러 달려도 빠지지 않게)
             if (T.hit.contains(p.getUUID()) || !(was > f0 && s <= f1)) continue;
             T.hit.add(p.getUUID());
-            if (sheltered(u.feat.pillars(), T.dir, p.position(), d.num("depth"), d.num("pad"))) {
+            if (sheltered(u.feat.pillars(), T.dir, p.position(), d.num("depth"), d.num("pad")) || blockShelter(u, p.position(), T.dir, d.num("depth"))) {
                 splash(u.dim, p.position(), 1.2);
                 BossKit.hintFace(p, "§b기둥 뒤에서 버텼습니다", Opt.of("dist", 2.4, "up", 0.3));
                 continue;
@@ -933,13 +970,669 @@ public final class BossKraken implements BossModule {
         }
     }
 
+    // ------------------------------------------------------------ 2026-12-04 지형 · 그림자
+
+    /** 바닥 높이 (발) */
+    static double floorY(Bosses.Unit u) {
+        return u.center.y;
+    }
+
+    /** a → b (높이까지) 사이에 단단한 블록이 있으면 true (빛줄기 · 촉수가 막힘) */
+    static boolean blocked(ServerLevel dim, Vec3 a, Vec3 b) {
+        BlockHitResult hit = dim.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        return hit.getType() == HitResult.Type.BLOCK && hit.getLocation().distanceToSqr(a) < b.distanceToSqr(a) - 0.04;
+    }
+
+    /** 해일 그림자 (블록 — 난파선 · 잔해 · 촉수 장식): 물결이 오는 쪽 (-dir) 으로 depth 칸 안의 머리 높이 (바닥 + 1) 에 단단한 블록 */
+    public static boolean blockShelter(Bosses.Unit u, Vec3 p, Vec3 dir, double depth) {
+        Vec3 to = new Vec3(p.x - dir.x * depth, p.y, p.z - dir.z * depth);
+        return ArenaEdits.covered(u.dim, floorY(u), p, to, 1);
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 휘감아 내리꽂기
+
+    /** 휘감기: 마리 · 대상 · 원 자리 (바닥) · 팔 늘이기 · 크라켄이 보는 쪽 · 동작을 튼 틱 · 감은 사람 · 동료가 때린 양 · 풀어 줄 양 · 풀려났는지 · 빗나갔는지 */
+    public static final class Grab {
+        public final Bosses.Unit u;
+        public final UUID target;
+        public final Vec3 at;
+        public final double reach;
+        public final Vec3 face;
+        public final long t0;
+        public ServerPlayer held;
+        public double freed;
+        public double need;
+        public boolean released;
+        public boolean missed;
+
+        Grab(Bosses.Unit u, UUID target, Vec3 at, double reach, Vec3 face, long t0) {
+            this.u = u;
+            this.target = target;
+            this.at = at;
+            this.reach = reach;
+            this.face = face;
+            this.t0 = t0;
+        }
+    }
+
+    /** 설정 grab.path → [초, 앞, 오른쪽, 위] */
+    static double[][] grabPath(Obj d) {
+        List<Object> raw = d.list("path");
+        double[][] out = new double[raw.size()][4];
+        for (int i = 0; i < raw.size(); i++) {
+            List<?> row = (List<?>) raw.get(i);
+            for (int k = 0; k < 4; k++) out[i][k] = ((Number) row.get(k)).doubleValue();
+        }
+        return out;
+    }
+
+    /** 감은 자리 (동작 t 초): 크라켄 발에서 [앞, 오른쪽] × 늘이기, 위 = 팔 뿌리 높이 + (위 - 뿌리) × 늘이기 — 월드 좌표 (감은 고리의 가운데) */
+    public static Vec3 coilAt(Bosses.Unit u, Vec3 face, double reach, double t) {
+        Obj d = u.def.obj("grab");
+        double[][] P = grabPath(d);
+        double[] v = P[0];
+        if (t >= P[P.length - 1][0]) v = P[P.length - 1];
+        else if (t > P[0][0]) {
+            for (int i = 0; i + 1 < P.length; i++) {
+                if (t <= P[i + 1][0]) {
+                    double k = (t - P[i][0]) / Math.max(1e-6, P[i + 1][0] - P[i][0]);
+                    v = new double[] {t, P[i][1] + (P[i + 1][1] - P[i][1]) * k, P[i][2] + (P[i + 1][2] - P[i][2]) * k, P[i][3] + (P[i + 1][3] - P[i][3]) * k};
+                    break;
+                }
+            }
+        }
+        double piv = d.num("pivot");
+        Vec3 right = new Vec3(-face.z, 0, face.x);
+        Vec3 b = u.boss != null ? u.boss.position() : u.center;
+        return new Vec3(b.x + (face.x * v[1] + right.x * v[2]) * reach, floorY(u) + piv + (v[3] - piv) * reach, b.z + (face.z * v[1] + right.z * v[2]) * reach);
+    }
+
+    /** 앞 오른 촉수가 감는 자리 (0.85초) 의 방향각 (도 — 보는 쪽에서 오른쪽으로) · 거리 (늘이기 1배) */
+    static double[] grabAim(Obj d) {
+        double[] p = grabPath(d)[0];
+        return new double[] {Math.toDegrees(Math.atan2(p[2], p[1])), Math.hypot(p[1], p[2])};
+    }
+
+    public static boolean grab(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Obj d = u.def.obj("grab");
+        M m = mem(u);
+        if (m == null || m.grab != null) return false;
+        Vec3 c = u.center;
+        List<Double> range = d.numbersOrNull("range");
+        List<ServerPlayer> cand = new ArrayList<>();
+        for (ServerPlayer p : list) {
+            double r = hdist(p.position(), c);
+            if (r >= range.get(0) && r <= range.get(1) && Math.abs(p.getY() - c.y) < 2.5) cand.add(p);
+        }
+        if (cand.isEmpty()) return false;
+        ServerPlayer t = cand.get((int) Math.floor(random() * cand.size()));
+        Vec3 at = floorAt(u, t.getX(), t.getZ());
+        double[] aim = grabAim(d);
+        List<Double> rr = d.numbersOrNull("reach");
+        double reach = Math.max(rr.get(0), Math.min(rr.get(1), hdist(at, c) / aim[1]));
+        // 감는 자리가 대상에 오게: 대상 쪽에서 왼쪽으로 aim 도 돌아 봄 (오른 촉수)
+        Vec3 face = turned(dirTo(c, at), -aim[0]);
+        int wait = (int) d.num("aim");
+        int catchT = wait + 17;
+        m.grab = new Grab(u, t.getUUID(), at, reach, face, now + wait);
+        u.api.face(u, face);
+        if (u.boss != null && !u.boss.isRemoved()) u.boss.setProp("rpg:reach", Js.round(reach * 100) / 100.0);
+        disc(u.dim, at, d.num("radius"), catchT, RED);
+        sound(u, "mob.elderguardian.idle", mid(u), 1.3, 0.8);
+        BossKit.hintFace(t, "§c§l촉수가 겨눕니다! §7원 밖으로", Opt.of("dist", 2.4, "up", 0.4));
+        explain(u, "grab", "§c[보스] 휘감아 내리꽂기: §f크라켄이 한 사람을 겨눠 (발밑 붉은 원) 앞 촉수로 감아 올립니다. §e원 밖으로 비키거나 잔해 뒤로 숨으면 빗나갑니다 · "
+                + "§f감긴 동료가 있으면 §e크라켄을 때려 풀어 주세요");
+        api(u).cast(u, "grab", catchT + 54 + 4, step(wait, (x, n) -> x.api.anim(x, "grab")), step(catchT, (x, n) -> grabCatch(x)),
+                step(wait + 34, (x, n) -> grabSqueeze(x)), step(wait + 42, (x, n) -> grabSqueeze(x)), step(wait + 54, (x, n) -> grabSmash(x)),
+                step(catchT + 54 + 3, (x, n) -> grabDone(x)));
+        return true;
+    }
+
+    static Bosses.Api api(Bosses.Unit u) {
+        return u.api;
+    }
+
+    /** 0.85초: 원 안의 사람을 감음 (크라켄과 원 사이가 막히면 빗나감) */
+    static void grabCatch(Bosses.Unit u) {
+        Obj d = u.def.obj("grab");
+        M m = mem(u);
+        Grab g = m == null ? null : m.grab;
+        if (g == null) return;
+        Vec3 c = u.center;
+        Vec3 from = new Vec3(c.x + (g.at.x - c.x) * 0.25, floorY(u) + 1.2, c.z + (g.at.z - c.z) * 0.25);
+        Vec3 coil = coilAt(u, g.face, g.reach, 0.85);
+        if (blocked(u.dim, from, new Vec3(g.at.x, floorY(u) + 1.2, g.at.z))) {
+            g.missed = true;
+            splash(u.dim, g.at, 1.6);
+            play(u.dim, "dig.wood", g.at, 0.8, 0.9);
+            BossKit.hintSay(u, "§b[보스] 촉수가 잔해에 막혀 빗나갔습니다");
+            return;
+        }
+        ServerPlayer best = null;
+        double bd = d.num("radius") + 0.3;
+        for (ServerPlayer p : fighters(u)) {
+            if (Math.abs(p.getY() - floorY(u)) > 2.2) continue;
+            double k = hdist(p.position(), g.at) - (p.getUUID().equals(g.target) ? 0.2 : 0);
+            if (k <= bd) {
+                bd = k;
+                best = p;
+            }
+        }
+        splash(u.dim, coil, 1.4);
+        if (best == null) {
+            g.missed = true;
+            play(u.dim, "entity.generic.splash", g.at, 0.9, 0.7);
+            return;
+        }
+        g.held = best;
+        g.need = Math.max(1, u.boss.getMaxHealth() * d.num("free"));
+        Status.root(best, (int) d.num("root") + 60, BossKit.rootLabel("휘감김"));
+        SkillFx.fx(u.dim, "rpg:bash_burst", coil, Opt.of("dir", new Vec3(0, 0, 1), "size", 1.8, "life", 0.4, "color", SEA, "alpha", 0.9));
+        play(u.dim, "mob.guardian.flop", coil, 0.8, 1);
+        BossKit.hintFace(best, "§c§l휘감겼습니다! §7동료가 크라켄을 때리면 풀려납니다", Opt.of("dist", 2.2, "up", 0.35));
+        BossKit.hintSay(u, "§c[보스] " + best.getName().getString() + "§f님이 휘감겼습니다 — §e크라켄을 때려 풀어 주세요!");
+        holdAt(best, coil);
+    }
+
+    /** 감긴 사람을 감은 자리로 (발 = 고리 가운데 - 0.95, 보는 쪽 그대로) */
+    static void holdAt(ServerPlayer p, Vec3 coil) {
+        if (p == null || p.isRemoved()) return;
+        p.teleportTo(p.level(), coil.x, coil.y - 0.95, coil.z, Relative.ROTATION, 0F, 0F, false);
+        p.setDeltaMovement(Vec3.ZERO);
+        p.resetFallDistance();
+    }
+
+    static void grabSqueeze(Bosses.Unit u) {
+        M m = mem(u);
+        Grab g = m == null ? null : m.grab;
+        if (g == null || g.held == null || g.released) return;
+        Obj d = u.def.obj("grab");
+        double t = (Tasks.now() - g.t0) / 20.0;
+        Vec3 coil = coilAt(u, g.face, g.reach, t);
+        g.held.invulnerableTime = 0;
+        bossHit(u, g.held, d.num("squeeze"));
+        SkillFx.fx(u.dim, "rpg:shock_ring", coil, Opt.of("dir", new Vec3(0, 1, 0), "size", 0.9, "life", 0.3, "color", INK_MARK, "alpha", 0.9));
+        SkillFx.fx(u.dim, "rpg:bash_burst", coil, Opt.of("dir", new Vec3(0, 0, 1), "size", 1.4, "life", 0.3, "color", SEA, "alpha", 0.85));
+        play(u.dim, "mob.guardian.hit", coil, 0.7, 1);
+    }
+
+    /** 2.70초: 땅에 내리꽂음 (감은 사람 피해 + 놓음) — 빈손이면 물보라만 */
+    static void grabSmash(Bosses.Unit u) {
+        M m = mem(u);
+        Grab g = m == null ? null : m.grab;
+        if (g == null) return;
+        Obj d = u.def.obj("grab");
+        Vec3 hit = coilAt(u, g.face, g.reach, 2.7);
+        Vec3 ground = floorAt(u, hit.x, hit.z);
+        splash(u.dim, ground, 2.2);
+        SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(ground.x, ground.y + 0.1, ground.z), Opt.of("dir", Vec3.ZERO, "size", 1.4, "life", 0.45, "color", SEA, "alpha", 0.9));
+        play(u.dim, "random.explode", ground, 0.9, 0.6);
+        if (g.held == null || g.released) return;
+        ServerPlayer p = g.held;
+        g.held = null;
+        Status.unroot(p);
+        holdAt(p, new Vec3(ground.x, ground.y + 0.95, ground.z));
+        p.invulnerableTime = 0;
+        bossHit(u, p, d.num("smash"), Opt.of("knock", knock(g.face.x * 0.3, g.face.z * 0.3, 0.45)));
+        SkillFx.fx(u.dim, "rpg:bash_burst", new Vec3(ground.x, ground.y + 1, ground.z), Opt.of("dir", new Vec3(0, 0, 1), "size", 2.4, "life", 0.45, "color", DEEP,
+                "alpha", 0.95));
+    }
+
+    /** 동료가 크라켄을 충분히 때림: 놓침 (감은 사람은 그 자리 바닥으로) */
+    static void grabRelease(Bosses.Unit u, String why) {
+        M m = mem(u);
+        Grab g = m == null ? null : m.grab;
+        if (g == null || g.held == null || g.released) return;
+        g.released = true;
+        ServerPlayer p = g.held;
+        g.held = null;
+        Status.unroot(p);
+        Vec3 at = floorAt(u, p.getX(), p.getZ());
+        holdAt(p, new Vec3(at.x, at.y + 0.95, at.z));
+        splash(u.dim, at, 1.6);
+        play(u.dim, "mob.elderguardian.hit", mid(u), 1.2, 0.7);
+        if (why != null) {
+            BossKit.hintFace(p, "§a§l풀려났습니다!", Opt.of("dist", 2.2, "up", 0.35));
+            BossKit.hintSay(u, "§a[보스] " + why + "§f — 크라켄이 " + p.getName().getString() + "님을 놓쳤습니다");
+        }
+    }
+
+    static void grabDone(Bosses.Unit u) {
+        M m = mem(u);
+        if (m == null || m.grab == null) return;
+        grabRelease(u, null);
+        m.grab = null;
+        if (u.boss != null && !u.boss.isRemoved()) u.boss.setProp("rpg:reach", 1.0);
+    }
+
+    /** 감긴 사람을 틱마다 고리와 함께 (끊긴 휘감기 — 그로기 · 다른 패턴 — 면 놓음) */
+    static void grabTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        Grab g = m == null ? null : m.grab;
+        if (g == null) return;
+        Bosses.Unit u = g.u;
+        if (!u.alive || u.cast == null || !"grab".equals(u.cast.id)) {
+            grabDone(u);
+            return;
+        }
+        if (g.held == null || g.released) return;
+        if (g.held.isRemoved() || !g.held.isAlive()) {
+            g.held = null;
+            return;
+        }
+        double t = (now - g.t0) / 20.0;
+        holdAt(g.held, coilAt(u, g.face, g.reach, Math.max(0.85, Math.min(2.7, t))));
+        if (now % 4 == 0) splash(u.dim, coilAt(u, g.face, g.reach, t), 0.6, FOAM, 0.4);
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 난파선 잔해 던지기
+
+    /** 날아가는 잔해 (블록 표시): 표시 · 시작 · 끝 (바닥) · 날기 시작 틱 · 날아가는 틱 · 종류 (0 통 · 1 닻 · 2 돛대) */
+    public record Flying(Display.BlockDisplay d, Vec3 from, Vec3 to, long t0, int dur, int kind) {}
+
+    /** 떨어진 잔해 (엄폐물): 칸들 · 가운데 · 치우는 틱 */
+    public record Debris(List<BlockPos> cells, Vec3 at, long until) {}
+
+    static final double[] WOOD = {0.62, 0.45, 0.28};
+    static final String[] DEBRIS_IDS = {"minecraft:barrel", "minecraft:anvil", "minecraft:iron_block", "minecraft:iron_bars", "minecraft:stripped_spruce_log",
+            "minecraft:light_gray_wool"};
+
+    /** 잔해 모양 (가운데 기준 [x, dy, z, 블록 번호, 축 0 x · 1 z]) — 0 통 더미 · 1 닻 · 2 돛대 조각 */
+    static int[][] debrisShape(int kind) {
+        return switch (kind) {
+            case 0 -> new int[][] {{0, 0, 0, 0, 0}, {1, 0, 0, 0, 0}, {0, 0, 1, 0, 0}, {0, 1, 0, 0, 0}};
+            case 1 -> new int[][] {{0, 0, 0, 2, 0}, {0, 1, 0, 2, 0}, {-1, 0, 0, 1, 0}, {1, 0, 0, 1, 0}, {0, 2, 0, 3, 0}};
+            default -> new int[][] {{-1, 0, 0, 4, 0}, {0, 0, 0, 4, 0}, {1, 0, 0, 4, 0}, {0, 0, 1, 5, 0}, {0, 1, 0, 5, 0}, {1, 1, 0, 5, 0}};
+        };
+    }
+
+    static BlockState debrisState(int id, boolean alongZ) {
+        BlockState s = ArenaBlocks.state(DEBRIS_IDS[id], null);
+        if (id == 4) s = ArenaBlocks.state(DEBRIS_IDS[id], Map.of("pillar_axis", alongZ ? "z" : "x"));
+        if (id == 1) s = ArenaBlocks.state(DEBRIS_IDS[id], Map.of("minecraft:cardinal_direction", alongZ ? "east" : "south"));
+        return s;
+    }
+
+    /** 잔해가 떨어질 수 있는 자리 (크라켄 몸 · 물구덩이 · 담장 가까이는 아님) */
+    static boolean debrisSpot(Bosses.Unit u, Vec3 at) {
+        double R = u.enc.def.obj("arena").num("radius");
+        double r = hdist(at, u.center);
+        if (r < 4.5 || r > R - 2.5) return false;
+        for (Vec3 h : u.feat.holes()) if (Math.max(Math.abs(at.x - h.x), Math.abs(at.z - h.z)) < 3.2) return false;
+        return true;
+    }
+
+    public static boolean toss(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Obj d = u.def.obj("toss");
+        M m = mem(u);
+        if (m == null) return false;
+        u.api.anim(u, "throw");
+        sound(u, "mob.elderguardian.idle", mid(u), 0.8, 0.8);
+        explain(u, "toss", "§6[보스] 난파선 잔해 던지기: §f뒤 촉수가 바다에서 잔해를 집어 던집니다 (발밑 주황 원). §e떨어진 잔해는 40초 동안 엄폐물§f — 해일 · 심해의 눈 때 그 뒤에 숨으세요");
+        List<ServerPlayer> targets = shuffle(new ArrayList<>(list));
+        api(u).cast(u, "toss", 50, step(14, (x, n) -> tossMark(x, targets)), step(24, (x, n) -> tossLaunch(x)));
+        return true;
+    }
+
+    /** 집은 잔해가 떨어질 자리 (사람 발밑 · 모자라면 사람 둘레) 에 원 */
+    static void tossMark(Bosses.Unit u, List<ServerPlayer> targets) {
+        Obj d = u.def.obj("toss");
+        M m = mem(u);
+        if (m == null) return;
+        int count = (int) d.num("count");
+        m.tossAt.clear();
+        for (int i = 0; i < count; i++) {
+            Vec3 at = null;
+            if (i < targets.size() && !targets.get(i).isRemoved()) {
+                ServerPlayer p = targets.get(i);
+                at = floorAt(u, p.getX(), p.getZ());
+            } else {
+                for (int tries = 0; tries < 12 && at == null; tries++) {
+                    Vec3 base = targets.isEmpty() ? u.center : targets.get((int) Math.floor(random() * targets.size())).position();
+                    double a = random() * Math.PI * 2;
+                    double r = 2.5 + random() * 3.5;
+                    Vec3 q = floorAt(u, base.x + Math.cos(a) * r, base.z + Math.sin(a) * r);
+                    if (debrisSpot(u, q)) at = q;
+                }
+                if (at == null) continue;
+            }
+            m.tossAt.add(at);
+            disc(u.dim, at, d.num("radius"), 30, WOOD);
+        }
+    }
+
+    /** 뒤 촉수가 던짐: 크라켄 등 위에서 포물선으로 (블록 표시 — 바닐라 클라이언트도 보임) */
+    static void tossLaunch(Bosses.Unit u) {
+        Obj d = u.def.obj("toss");
+        M m = mem(u);
+        if (m == null) return;
+        long now = Tasks.now();
+        int dur = (int) d.num("flight");
+        float yaw = u.boss.getYRot();
+        Vec3 back = new Vec3(Math.sin(Math.toRadians(yaw)), 0, -Math.cos(Math.toRadians(yaw)));
+        for (int i = 0; i < m.tossAt.size(); i++) {
+            Vec3 to = m.tossAt.get(i);
+            int kind = i % 3;
+            Vec3 from = new Vec3(u.center.x + back.x * 2.5 + (i - 1) * 1.2, floorY(u) + 7.5, u.center.z + back.z * 2.5);
+            int[] main = {0, 1, 4};
+            Display.BlockDisplay disp = FxDisplays.block(u.dim, from, debrisState(main[kind], false), FxDisplays.of(new Vec3(-0.6, -0.6, -0.6), new Quaternionf(), 1.2),
+                    dur + 6, null);
+            m.flying.add(new Flying(disp, from, to, now, dur, kind));
+            play(u.dim, "mob.guardian.flop", from, 0.6, 0.8);
+        }
+        m.tossAt.clear();
+    }
+
+    /** 날아가는 잔해: 2틱마다 다음 자리로 (클라이언트 보간), 다 날면 떨어짐 */
+    static void flyTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        if (m == null || m.flying.isEmpty()) return;
+        Bosses.Unit u = enc.units.get(0);
+        List<Flying> keep = new ArrayList<>();
+        for (Flying f : m.flying) {
+            long age = now - f.t0();
+            if (age >= f.dur()) {
+                FxDisplays.remove(f.d());
+                tossLand(u, f.to(), f.kind());
+                continue;
+            }
+            keep.add(f);
+            if (age < 2 || age % 2 != 0) continue;
+            double k = Math.min(1, (age + 2) / (double) f.dur());
+            double h = 4.5 * 4 * k * (1 - k);
+            Vec3 p = new Vec3(f.from().x + (f.to().x - f.from().x) * k, f.from().y + (f.to().y + 0.6 - f.from().y) * k + h, f.from().z + (f.to().z - f.from().z) * k);
+            Quaternionf q = new Quaternionf().rotateXYZ((float) (k * 5.0), (float) (k * 3.0), (float) (k * 1.5));
+            Vector3f off = q.transform(new Vector3f(-0.6F, -0.6F, -0.6F));
+            FxDisplays.move(f.d(), FxDisplays.of(p.subtract(f.from()).add(off.x(), off.y(), off.z()), q, 1.2), 2);
+            if (age % 4 == 0) SkillFx.fx(enc.dim, "rpg:drop", p, Opt.of("size", 0.5, "life", 0.4, "color", FOAM, "alpha", 0.8));
+        }
+        m.flying.clear();
+        m.flying.addAll(keep);
+    }
+
+    /** 잔해가 떨어짐: 원 안 피해 + 띄움, 자리에 잔해 블록 (life 틱 엄폐물 — 사람 · 물구덩이 · 크라켄 몸 가까이는 놓지 않음) */
+    static void tossLand(Bosses.Unit u, Vec3 at, int kind) {
+        Obj d = u.def.obj("toss");
+        M m = mem(u);
+        if (m == null) return;
+        splash(u.dim, at, 2.0);
+        SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(at.x, at.y + 0.1, at.z), Opt.of("dir", Vec3.ZERO, "size", d.num("radius") / 2, "life", 0.45, "color", WOOD,
+                "alpha", 0.9));
+        SkillFx.fx(u.dim, "rpg:dust", new Vec3(at.x, at.y + 0.8, at.z), Opt.of("size", 2.4, "life", 0.9, "color", WOOD, "alpha", 0.8));
+        play(u.dim, kind == 1 ? "random.anvil_land" : "dig.wood", at, 0.8, 1);
+        play(u.dim, "random.explode", at, 1.3, 0.5);
+        for (ServerPlayer p : fighters(u)) {
+            if (hdist(p.position(), at) > d.num("radius") + 0.3 || Math.abs(p.getY() - at.y) > 2.5) continue;
+            bossHit(u, p, d.num("damage"), Opt.of("cause", "fallingBlock", "knock", knock(0, 0, d.num("lift"))));
+        }
+        if (!debrisSpot(u, at)) return;
+        boolean alongZ = random() < 0.5;
+        List<BlockPos> cells = new ArrayList<>();
+        int bx = (int) Math.floor(at.x);
+        int bz = (int) Math.floor(at.z);
+        int by = (int) Math.floor(floorY(u));
+        for (int[] c : debrisShape(kind)) {
+            int ox = alongZ ? c[2] : c[0];
+            int oz = alongZ ? c[0] : c[2];
+            BlockPos pos = new BlockPos(bx + ox, by + c[1], bz + oz);
+            if (!u.dim.getBlockState(pos).isAir()) continue;
+            AABB box = new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
+            boolean occupied = false;
+            for (ServerPlayer p : fighters(u)) if (p.getBoundingBox().intersects(box)) occupied = true;
+            if (occupied) continue;
+            m.edits.set(u.dim, pos, debrisState(c[3], alongZ));
+            cells.add(pos);
+        }
+        if (!cells.isEmpty()) m.debris.add(new Debris(cells, at, Tasks.now() + (long) d.num("life")));
+    }
+
+    /** 잔해가 오래되면 부서져 사라짐 (바꾼 칸만 처음 모습으로) */
+    static void debrisTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        if (m == null || m.debris.isEmpty()) return;
+        List<Debris> keep = new ArrayList<>();
+        for (Debris x : m.debris) {
+            if (now < x.until()) {
+                keep.add(x);
+                continue;
+            }
+            m.edits.restore(enc.dim, x.cells());
+            SkillFx.fx(enc.dim, "rpg:dust", new Vec3(x.at().x, x.at().y + 0.8, x.at().z), Opt.of("size", 2.0, "life", 0.8, "color", WOOD, "alpha", 0.7));
+            play(enc.dim, "dig.wood", x.at(), 0.7, 0.6);
+        }
+        m.debris.clear();
+        m.debris.addAll(keep);
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 심해의 눈
+
+    /** 심해의 눈: 마리 · 시작 틱 · 훑기마다 [시작 틱, 처음 각, 끝 각 (도 — +x 에서 +z 쪽)] · 이번 훑기에 들킨 사람 · 솟을 촉수 자리 */
+    public static final class Gaze {
+        public final Bosses.Unit u;
+        public final long t0;
+        public final List<double[]> sweeps = new ArrayList<>();
+        public final Set<UUID> spotted = new HashSet<>();
+        public int sweep = -1;
+        public final List<Mark> marks = new ArrayList<>();
+        public double angle = Double.NaN;
+
+        Gaze(Bosses.Unit u, long t0) {
+            this.u = u;
+            this.t0 = t0;
+        }
+    }
+
+    /** 들킨 자리: 사람 · 바닥 · 솟는 틱 */
+    public record Mark(UUID who, Vec3 at, long fireAt) {}
+
+    /** 솟은 촉수 (그림만 — 맞지 않음): 엔티티 · 치우는 틱 */
+    public record Erupt(Entity e, long until) {}
+
+    static final double[] LIGHT = {0.75, 0.95, 1.0};
+
+    public static void gaze(Bosses.Unit u, long now) {
+        Obj d = u.def.obj("gaze");
+        M m = mem(u);
+        if (m == null) return;
+        int sweeps = (int) d.num("sweeps");
+        int start = (int) d.num("start");
+        int sweep = (int) d.num("sweep");
+        int rest = (int) d.num("rest");
+        long total = start + (long) sweeps * (sweep + rest);
+        m.bigUntil = now + total + 60;
+        Gaze G = new Gaze(u, now);
+        // 훑기: 첫째는 한 사람 쪽 · 둘째는 반대쪽 · 셋째는 다시 한 사람 쪽, 좌우를 번갈아
+        List<ServerPlayer> fs = fighters(u);
+        double arc = d.num("arc");
+        for (int i = 0; i < sweeps; i++) {
+            double mid;
+            if (i % 2 == 1 && !G.sweeps.isEmpty()) mid = (G.sweeps.get(i - 1)[1] + G.sweeps.get(i - 1)[2]) / 2 + 180;
+            else if (!fs.isEmpty()) {
+                Vec3 p = fs.get((int) Math.floor(random() * fs.size())).position();
+                mid = Math.toDegrees(Math.atan2(p.z - u.center.z, p.x - u.center.x));
+            } else mid = random() * 360;
+            double a0 = i % 2 == 0 ? mid - arc / 2 : mid + arc / 2;
+            double a1 = i % 2 == 0 ? mid + arc / 2 : mid - arc / 2;
+            G.sweeps.add(new double[] {now + start + (long) i * (sweep + rest), a0, a1});
+        }
+        m.gaze = G;
+        u.api.anim(u, "roar");
+        BossKit.hintTitle(u, "§1§l심해의 눈", "§b기둥 · 난파선 · 잔해 뒤 그림자로! §7빛에 닿으면 발밑에서 촉수가 솟습니다", fighters(u));
+        explain(u, "gaze", "§1[보스] 심해의 눈: §f먹물이 하늘을 덮어 어두워지고 크라켄의 두 눈이 빛줄기로 필드를 훑습니다. §e기둥 · 난파선 · 잔해 뒤 (빛이 막힌 그림자) 에 숨고§f, "
+                + "빛에 들키면 발밑 붉은 원에서 비키세요. §7눈이 쉬는 틈에 공격");
+        sound(u, snd(u, "summon"), mid(u), 0.7, 1);
+        sound(u, "ambient.underwater.enter", u.center, 0.6, 1);
+        api(u).cast(u, "gaze", (int) total + 8, step(40, (x, n) -> {
+            for (ServerPlayer p : fighters(x)) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, (int) d.num("dark"), 0, false, false));
+            sound(x, "mob.elderguardian.curse", x.center, 0.6, 1);
+        }), step(start - 4, (x, n) -> x.api.anim(x, "gaze")));
+    }
+
+    /** 눈 자리 (왼 · 오른 — 크라켄이 보는 쪽 기준, 들어 올린 몸) */
+    static Vec3 eye(Bosses.Unit u, double side) {
+        Obj d = u.def.obj("gaze");
+        float yaw = u.boss.getYRot();
+        Vec3 f = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
+        Vec3 r = new Vec3(-f.z, 0, f.x);
+        Vec3 b = u.boss.position();
+        return new Vec3(b.x + f.x * 1.5 + r.x * side * 1.1, floorY(u) + d.num("eye"), b.z + f.z * 1.5 + r.z * side * 1.1);
+    }
+
+    static void gazeTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        Gaze G = m == null ? null : m.gaze;
+        if (G == null) return;
+        Bosses.Unit u = G.u;
+        Obj d = u.def.obj("gaze");
+        if (!u.alive || u.cast == null || !"gaze".equals(u.cast.id)) {
+            m.gaze = null;
+            return;
+        }
+        double R = enc.def.obj("arena").num("radius");
+        long age = now - G.t0;
+        // 먹물 구름 (하늘을 덮음)
+        if (age >= 20 && age < 40 + d.num("dark") && age % 12 == 0) {
+            for (int i = 0; i < 6; i++) {
+                double a = random() * Math.PI * 2;
+                double r = random() * R;
+                SkillFx.fx(enc.dim, "rpg:dust", new Vec3(enc.center.x + Math.cos(a) * r, floorY(u) + 9 + random() * 3, enc.center.z + Math.sin(a) * r), Opt.of("size", 5.0,
+                        "life", 1.6, "color", INK, "alpha", 0.75));
+            }
+        }
+        // 솟을 촉수
+        for (Mark k : new ArrayList<>(G.marks)) {
+            if (now < k.fireAt()) continue;
+            G.marks.remove(k);
+            erupt(u, k);
+        }
+        int sweep = (int) d.num("sweep");
+        int which = -1;
+        double t = 0;
+        for (int i = 0; i < G.sweeps.size(); i++) {
+            double[] s = G.sweeps.get(i);
+            if (now >= s[0] && now < s[0] + sweep) {
+                which = i;
+                t = (now - s[0]) / (double) sweep;
+            }
+        }
+        if (which < 0) {
+            G.angle = Double.NaN;
+            return;
+        }
+        if (which != G.sweep) {
+            G.sweep = which;
+            G.spotted.clear();
+            sound(u, "mob.elderguardian.idle", mid(u), 0.6, 1);
+        }
+        double[] s = G.sweeps.get(which);
+        double ang = s[1] + (s[2] - s[1]) * t;
+        G.angle = ang;
+        Vec3 dir = new Vec3(Math.cos(Math.toRadians(ang)), 0, Math.sin(Math.toRadians(ang)));
+        u.api.face(u, dir);
+        double w = d.num("width");
+        // 빛줄기 · 바닥 빛 부채꼴 (그림자에서 끊김)
+        if (age % 2 == 0) {
+            for (double side : new double[] {-1, 1}) {
+                Vec3 e = eye(u, side);
+                Vec3 g = new Vec3(enc.center.x + dir.x * (R + 1), floorY(u) + 0.3, enc.center.z + dir.z * (R + 1));
+                SkillFx.beam(enc.dim, e, g, LIGHT, Opt.of("life", 0.15, "half", 0.4, "thick", 0.22, "gap", 0.9, "alpha", 0.85));
+            }
+            for (double off : new double[] {-w * 0.7, 0, w * 0.7}) {
+                Vec3 ray = new Vec3(Math.cos(Math.toRadians(ang + off)), 0, Math.sin(Math.toRadians(ang + off)));
+                Vec3 e = eye(u, off < 0 ? -1 : 1);
+                for (double r = 3; r <= R + 0.5; r += 1.6) {
+                    Vec3 g = new Vec3(enc.center.x + ray.x * r, floorY(u) + 0.25, enc.center.z + ray.z * r);
+                    if (blocked(enc.dim, e, g)) break;
+                    SkillFx.fx(enc.dim, "rpg:tele_fill", new Vec3(g.x, floorY(u) + 0.07, g.z), Opt.of("dir", Vec3.ZERO, "size", 0.9 + r * 0.05, "life", 0.2, "color", LIGHT,
+                            "alpha", 0.55, "grow", 0.0));
+                }
+            }
+        }
+        // 빛에 닿은 사람 (그림자 밖) → 발밑 붉은 원 → spot 틱 뒤 촉수
+        for (ServerPlayer p : fighters(enc)) {
+            if (G.spotted.contains(p.getUUID())) continue;
+            double r = hdist(p.position(), enc.center);
+            if (r > R + 1.5 || r < 1) continue;
+            double pa = Math.toDegrees(Math.atan2(p.getZ() - enc.center.z, p.getX() - enc.center.x));
+            double da = Math.abs(((pa - ang) % 360 + 540) % 360 - 180);
+            if (da > w) continue;
+            Vec3 chest = new Vec3(p.getX(), p.getY() + 1.0, p.getZ());
+            if (blocked(enc.dim, eye(u, -1), chest) && blocked(enc.dim, eye(u, 1), chest)) continue;
+            G.spotted.add(p.getUUID());
+            Vec3 at = floorAt(u, p.getX(), p.getZ());
+            G.marks.add(new Mark(p.getUUID(), at, now + (long) d.num("spot")));
+            disc(enc.dim, at, 1.4, (int) d.num("spot"), RED);
+            BossKit.hintFace(p, "§c§l빛에 들켰습니다! §7비키세요", Opt.of("dist", 2.3, "up", 0.4));
+            play(enc.dim, "mob.elderguardian.idle", at, 1.6, 0.6);
+        }
+    }
+
+    /** 들킨 자리에서 촉수가 솟음: 1.6칸 안 피해 + 속박, 촉수 그림 (맞지 않는 소품 — 1.5초 뒤 치움) */
+    static void erupt(Bosses.Unit u, Mark k) {
+        Obj d = u.def.obj("gaze");
+        M m = mem(u);
+        Vec3 at = k.at();
+        splash(u.dim, at, 2.0);
+        SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(at.x, at.y + 0.1, at.z), Opt.of("dir", Vec3.ZERO, "size", 0.9, "life", 0.4, "color", SEA, "alpha", 0.9));
+        play(u.dim, "mob.guardian.flop", at, 0.7, 1);
+        play(u.dim, "entity.generic.splash", at, 0.9, 0.7);
+        BedrockMob e = BossKit.spawn(u.dim, TENTACLE, new Vec3(at.x, at.y - 1.2, at.z), BossKit.yawTo(at, u.center));
+        if (e != null && m != null) {
+            e.addTag("rpg_gone");
+            e.setInvulnerable(true);
+            tentAnim(e, "rise");
+            m.erupts.add(new Erupt(e, Tasks.now() + 30));
+        }
+        for (ServerPlayer p : fighters(u)) {
+            if (hdist(p.position(), at) > 1.6 || Math.abs(p.getY() - at.y) > 2.5) continue;
+            if (!bossHit(u, p, d.num("damage"), Opt.of("knock", knock(0, 0, 0.5)))) continue;
+            Status.root(p, (int) d.num("root"), BossKit.rootLabel("휘감김"));
+        }
+    }
+
+    /** 솟은 촉수 그림을 치움 (가라앉는 동작 뒤) */
+    static void eruptTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        if (m == null || m.erupts.isEmpty()) return;
+        List<Erupt> keep = new ArrayList<>();
+        for (Erupt x : m.erupts) {
+            if (now >= x.until()) {
+                if (!x.e().isRemoved()) x.e().discard();
+            } else {
+                if (now == x.until() - 12) tentAnim(x.e(), "sink");
+                keep.add(x);
+            }
+        }
+        m.erupts.clear();
+        m.erupts.addAll(keep);
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 꾸밈 (물안개 · 물보라)
+
+    static void ambient(Bosses.Enc enc, long now) {
+        if (now % 10 != 0) return;
+        double R = enc.def.obj("arena").num("radius");
+        for (int i = 0; i < 2; i++) {
+            double a = random() * Math.PI * 2;
+            double r = R - 2 + random() * 3;
+            SkillFx.fx(enc.dim, "rpg:dust", new Vec3(enc.center.x + Math.cos(a) * r, enc.center.y + 0.4 + random() * 0.8, enc.center.z + Math.sin(a) * r), Opt.of("size",
+                    2.6 + random() * 1.4, "life", 2.4, "color", MIST, "alpha", 0.45));
+        }
+        if (now % 30 == 0) {
+            double a = random() * Math.PI * 2;
+            splash(enc.dim, new Vec3(enc.center.x + Math.cos(a) * (R - 1), enc.center.y, enc.center.z + Math.sin(a) * (R - 1)), 1.0, FOAM, 0.5);
+        }
+    }
+
+    static final double[] MIST = {0.82, 0.92, 0.98};
+
     // ------------------------------------------------------------ 모듈
 
     /** 원거리 견제 (v2.3.0): 소용돌이 · 해일 (필드 전체 패턴) · 촉수가 나와 있는 동안 (물구덩이 곁에서 촉수와 싸우는 사람은 크라켄에게서 멂) 은 쉼 */
     @Override
     public boolean farOk(Bosses.Unit u, long now) {
         M m = mem(u);
-        return m == null || (m.whirl == null && m.tide == null && m.adds == null);
+        return m == null || (m.whirl == null && m.tide == null && m.adds == null && m.gaze == null && m.grab == null);
     }
 
     @Override
@@ -950,8 +1643,16 @@ public final class BossKraken implements BossModule {
         m.next.put("slam", now + (long) d.obj("slam").num("first"));
         m.next.put("ink", now + (long) d.obj("ink").num("first"));
         m.next.put("whirl", now + (long) d.obj("whirl").num("first"));
+        m.next.put("grab", now + (long) d.obj("grab").num("first"));
+        m.next.put("toss", now + (long) d.obj("toss").num("first"));
+        m.next.put("gaze", now);
         m.bigUntil = now + 100;
         enc.mem = m;
+        // 지난 싸움이 서버가 꺼질 때 남긴 잔해 (통 · 닻 · 돛대 조각 — 설계에 없는 블록) 를 치우고 난파선을 설계대로
+        Set<Block> stray = new HashSet<>();
+        for (String id : DEBRIS_IDS) stray.add(ArenaBlocks.state(id, null).getBlock());
+        ArenaEdits.clearStray(enc.dim, enc.center, enc.def.obj("arena").num("radius"), 0, 3, stray);
+        for (Arena.Group g : enc.feat.groups("wreck")) ArenaEdits.placePlan(enc.dim, g);
     }
 
     /** 체력 문턱 at 목록 중 지금 넘은 것 (쓰지 않은 것 — 없으면 null) */
@@ -978,6 +1679,12 @@ public final class BossKraken implements BossModule {
                 tide(u, now);
                 yield true;
             }
+            case "grab" -> grab(u, now, list);
+            case "toss" -> toss(u, now, list);
+            case "gaze" -> {
+                gaze(u, now);
+                yield true;
+            }
             default -> false;
         };
     }
@@ -990,7 +1697,7 @@ public final class BossKraken implements BossModule {
         Obj d = u.def;
         double r = u.api.ratio(u);
         // 체력 문턱 패턴: 촉수 소환 → 해일 (촉수가 없고 다른 큰 패턴이 끝났을 때)
-        if (m.adds == null && m.tide == null && m.whirl == null && now >= m.bigUntil) {
+        if (m.adds == null && m.tide == null && m.whirl == null && m.gaze == null && now >= m.bigUntil) {
             Double at = crossed(d.obj("tentacles").numbersOrNull("at"), r, m.addsDone);
             if (at != null) {
                 m.addsDone.add(at);
@@ -1002,10 +1709,32 @@ public final class BossKraken implements BossModule {
                 tide(u, now);
                 return true;
             }
+            // 2026-12-04 심해의 눈 (2페이즈)
+            Obj gz = d.obj("gaze");
+            if (r <= gz.num("from") && now >= m.next.get("gaze")) {
+                m.next.put("gaze", now + every(u, gz));
+                gaze(u, now);
+                return true;
+            }
             Obj w = d.obj("whirl");
             if (r <= w.num("from") && now >= m.next.get("whirl")) {
                 m.next.put("whirl", now + every(u, w));
                 whirl(u, now);
+                return true;
+            }
+        }
+        // 2026-12-04 휘감아 내리꽂기 · 잔해 던지기 (촉수가 없을 때)
+        if (m.adds == null && now >= m.next.get("grab")) {
+            if (grab(u, now, list)) {
+                m.next.put("grab", now + every(u, d.obj("grab")));
+                m.next.put("slam", Math.max(m.next.get("slam"), now + 80));
+                return true;
+            }
+            m.next.put("grab", now + 40);
+        }
+        if (m.adds == null && r <= d.obj("toss").num("from") && now >= m.next.get("toss")) {
+            if (toss(u, now, list)) {
+                m.next.put("toss", now + every(u, d.obj("toss")));
                 return true;
             }
         }
@@ -1031,6 +1760,12 @@ public final class BossKraken implements BossModule {
     public Bosses.Hurt hurt(Bosses.Unit u, ServerPlayer p, double amount, Bosses.Hit h) {
         M m = mem(u);
         long now = Tasks.now();
+        // 2026-12-04 휘감긴 동료가 있으면: 다른 사람이 때린 만큼 쌓여 넘으면 놓침
+        Grab g = m == null ? null : m.grab;
+        if (g != null && g.held != null && !g.released && p != null && !p.getUUID().equals(g.held.getUUID())) {
+            g.freed += amount;
+            if (g.freed >= g.need) grabRelease(u, "§e" + p.getName().getString() + "§f님이 크라켄을 때려");
+        }
         if (m == null || now >= m.staggerUntil) return null;
         double bonus = u.def.obj("tentacles").num("bonus");
         if (now - m.staggerTold.getOrDefault(p.getUUID(), -100L) >= 30) {
@@ -1076,6 +1811,12 @@ public final class BossKraken implements BossModule {
         tideTick(enc, now);
         corpseTick(enc, now);
         highTick(enc, now);
+        grabTick(enc, now);
+        flyTick(enc, now);
+        debrisTick(enc, now);
+        gazeTick(enc, now);
+        eruptTick(enc, now);
+        ambient(enc, now);
         // 몸 둘레 거품 (가끔)
         if (now % 40 == 0 && enc.alive && Bosses.valid(enc.boss)) {
             double a = random() * Math.PI * 2;
@@ -1092,6 +1833,19 @@ public final class BossKraken implements BossModule {
         m.adds = null;
         m.tide = null;
         m.corpses = new ArrayList<>();
+        // 2026-12-04: 휘감긴 사람 놓음 · 날던 잔해 · 솟은 촉수 그림 치움 · 떨어진 잔해 되돌림
+        if (m.grab != null) {
+            grabRelease(m.grab.u, null);
+            m.grab = null;
+        }
+        if (enc.boss != null && !enc.boss.isRemoved()) enc.boss.setProp("rpg:reach", 1.0);
+        m.gaze = null;
+        for (Flying f : m.flying) FxDisplays.remove(f.d());
+        m.flying.clear();
+        for (Erupt x : m.erupts) if (!x.e().isRemoved()) x.e().discard();
+        m.erupts.clear();
+        m.debris.clear();
+        m.edits.restore(enc.dim);
         // 자바: 촉수 이름표 (촉수는 엔진이 치움)
         for (Display.TextDisplay td : new ArrayList<>(m.labels.values())) if (!td.isRemoved()) td.discard();
         m.labels.clear();

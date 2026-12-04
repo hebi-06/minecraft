@@ -73,13 +73,18 @@ public final class VanillaModels {
         final boolean[] glow;
         final int[] parent;
         final int[] order;
+        /**
+         * 2026-12-04 묶은 뼈 (크라켄 촉수 마디 — 뼈마다 표시 엔티티라 100 넘는 뼈를 줄임): 뼈 번호 → 상자를 함께 그리는 부모 번호 (-1 = 따로).
+         * 묶인 뼈의 동작 회전은 부모에 더하고 (촉수 굽음을 절반의 마디로), 제 동작은 0 (그 아래 뼈는 묶인 뼈의 쉬는 자리를 거쳐 이어짐 — 묶은 상자와 맞음)
+         */
+        final int[] fold;
         /** 텍스처 이름 (default …) → 모델 경로 앞 ("" = 첫 텍스처, "<텍스처>/" = 다른 텍스처) */
         final Map<String, String> variant;
         final boolean ownDeath;
         final boolean saddled;
 
         Look(String id, Geo geo, Animator animator, RenderCtl ctl, String path, String[] model, float[] k, float[][] c0, boolean[] glow,
-                int[] parent, int[] order, Map<String, String> variant, boolean ownDeath, boolean saddled) {
+                int[] parent, int[] order, int[] fold, Map<String, String> variant, boolean ownDeath, boolean saddled) {
             this.id = id;
             this.geo = geo;
             this.animator = animator;
@@ -91,6 +96,7 @@ public final class VanillaModels {
             this.glow = glow;
             this.parent = parent;
             this.order = order;
+            this.fold = fold;
             this.variant = variant;
             this.ownDeath = ownDeath;
             this.saddled = saddled;
@@ -178,6 +184,13 @@ public final class VanillaModels {
         boolean[] done = new boolean[n];
         int[] at = {0};
         for (int i = 0; i < n; i++) visit(i, parent, done, order, at, 0);
+        int[] fold = new int[n];
+        java.util.Arrays.fill(fold, -1);
+        for (Map.Entry<String, Object> f : map(mm.get("fold")).entrySet()) {
+            Geo.Bone c = geo.bone(f.getKey());
+            Geo.Bone p = geo.bone(String.valueOf(f.getValue()));
+            if (c != null && p != null && c != p) fold[c.index] = p.index;
+        }
         List<?> slugs = mm.get("textures") instanceof List<?> l ? l : List.of();
         String base = slugs.isEmpty() ? "" : String.valueOf(slugs.get(0));
         Map<String, String> variant = new LinkedHashMap<>();
@@ -186,7 +199,7 @@ public final class VanillaModels {
             variant.put(t.getKey().toLowerCase(Locale.ROOT), slug.equals(base) ? "" : slug + "/");
         }
         boolean saddled = def != null && def.components().containsKey("minecraft:is_saddled");
-        return new Look(id, geo, animator, ctl, String.valueOf(mm.get("path")), model, k, c0, glow, parent, order, variant,
+        return new Look(id, geo, animator, ctl, String.valueOf(mm.get("path")), model, k, c0, glow, parent, order, fold, variant,
                 animator.anim("die") != null, saddled);
     }
 
@@ -379,6 +392,17 @@ public final class VanillaModels {
             int n = L.geo.bones.size();
             Animator.Pose pose = new Animator.Pose(n);
             L.animator.apply(v, playing, pose);
+            // 묶은 뼈: 동작 회전을 부모로 (아래 뼈부터 — 묶음이 이어져도 끝까지 모임)
+            for (int idx = n - 1; idx >= 0; idx--) {
+                int i = L.order[idx];
+                int f = L.fold[i];
+                if (f < 0) continue;
+                for (int j = 0; j < 3; j++) {
+                    pose.rot[f * 3 + j] += pose.rot[i * 3 + j];
+                    pose.rot[i * 3 + j] = 0;
+                    pose.pos[i * 3 + j] = 0;
+                }
+            }
             boolean[] vis = null;
             if (L.ctl.hasVisibility()) {
                 vis = new boolean[n];

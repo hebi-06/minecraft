@@ -40,6 +40,12 @@ PC = {
     # 사막 전갈 · 바위 전갈: 같은 뼈대 · 같은 동작 묶음 (tools/pc_anims/scorpion.mjs), 수치는 BOSSES.scorpions.units
     "desert_scorpion": {"java": "BossScorpions.java", "animate": ["idle", "walk", "hurt"]},
     "rock_scorpion": {"java": "BossScorpions.java", "animate": ["idle", "walk", "hurt"]},
+    # 크라켄: 움직이지 않음 (걷기 없음). 바닐라는 촉수 마디를 둘씩 묶음 (뼈 115 → 표시 59)
+    "kraken": {"java": "BossKraken.java", "animate": ["idle", "hurt"],
+               # 휘감기 팔 늘이기 (서버가 대상 거리에 맞춤 — 동작 grab 의 rightArm1 크기)
+               "props": {"rpg:reach": {"type": "float", "range": [0.5, 2.0], "default": 1.0, "client_sync": True}},
+               "vfold": {f"{side}Arm{n}_{k}": f"{side}Arm{n}_{k - 1}" for side in ("right", "left") for n in (1, 2, 3, 4) for k in (2, 4, 6, 8, 10, 12)},
+               "vglow_min": 40},
 }
 
 SNAP_PX = 0.75
@@ -53,6 +59,11 @@ PROPS = {
     "rpg:prop_scarecrow_soldier": {"name": "허수아비 병사", "base": "rpg:prop_straw_cage", "scale": 1.1, "box": [0.9, 2.4], "health": 100,
                                    "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"],
                                    "model_of": "rpg:scarecrow", "march": "walk", "animate": ["idle", "march", "hurt"]},
+    # 크라켄의 촉수 (물구덩이에서 솟는 맞는 소품): PC 앞 촉수 마디 열둘을 세움 — 몸 상자는 전과 같은 2 × 6 블록
+    "rpg:prop_kraken_tentacle": {"name": "크라켄의 촉수", "base": "rpg:prop_kraken_tentacle", "scale": 0.6, "box": [3.333, 10.0], "health": 380,
+                                 "art": "kraken_tentacle", "animate": ["idle"], "need": ["rise", "idle", "coil", "whip", "sink", "die"],
+                                 "render": "controller.render.rpg_boss",
+                                 "vfold": {f"seg{k}": f"seg{k - 1}" for k in (2, 4, 6, 8, 10, 12)}, "vglow_min": 40},
 }
 
 
@@ -157,6 +168,10 @@ def install(key, cfg, rules, ents, rend, check):
     gid = f"geometry.rpg.boss.{key}"
     geo["description"]["identifier"] = gid
     kids, snapped, worst = convert(geo)
+    if cfg.get("vfold"):
+        geo["description"]["vanilla_fold"] = dict(cfg["vfold"])
+    if cfg.get("vglow_min"):
+        geo["description"]["vanilla_glow_min"] = cfg["vglow_min"]
     src = load(os.path.join(d, f"{key}.animation.json"))["animations"]
     pre_src = f"animation.rpg.{key}."
     pre = f"animation.rpg.boss.{key}."
@@ -207,7 +222,9 @@ def install(key, cfg, rules, ents, rend, check):
     emissive = rend.setdefault("emissive", [])
     if tex not in emissive:
         emissive.append(tex)
-    # 행동: 크기 · 몸 상자 (설정과 같게)
+    # 행동: 크기 · 몸 상자 (설정과 같게) · 모델 속성
+    for pk, pv in cfg.get("props", {}).items():
+        ents[eid].setdefault("properties", {})[pk] = pv
     for e in [eid, *cfg.get("others", {})]:
         comps = ents[e]["components"]
         comps["minecraft:scale"] = {"value": boss["scale"]}
@@ -251,6 +268,10 @@ def install_prop(pid, cfg, ents, rend, check):
         gid = f"geometry.rpg.prop.{art}"
         geo["description"]["identifier"] = gid
         convert(geo)
+        if cfg.get("vfold"):
+            geo["description"]["vanilla_fold"] = dict(cfg["vfold"])
+        if cfg.get("vglow_min"):
+            geo["description"]["vanilla_glow_min"] = cfg["vglow_min"]
         rend["models"][gid] = geo
         tex = f"textures/entity/rpg/bosses/{art}"
         anims = {full.rsplit(".", 1)[1]: a for full, a in load(os.path.join(d, f"{art}.animation.json"))["animations"].items()}
@@ -276,11 +297,11 @@ def install_prop(pid, cfg, ents, rend, check):
             rend["animations"][march] = march_of(rend["animations"][amap[cfg["march"]]])
             amap["march"] = march
         look = {"materials": dict(src["materials"]), "textures": dict(src["textures"]), "geometry": dict(src["geometry"])}
-    miss = [a for a in cfg["animate"] if a not in amap]
+    miss = [a for a in [*cfg["animate"], *cfg.get("need", [])] if a not in amap]
     if miss:
-        raise SystemExit(f"{pid}: 늘 트는 동작이 없음 {miss}")
+        raise SystemExit(f"{pid}: 늘 트는 · 모듈이 부르는 동작이 없음 {miss}")
     rend["entities"][pid] = {"identifier": pid, **look, "animations": {n: amap[n] for n in sorted(amap)}, "scripts": {"animate": cfg["animate"]},
-                             "render_controllers": ["controller.render.default"]}
+                             "render_controllers": [cfg.get("render", "controller.render.default")]}
     print(f"{pid}: scale {cfg['scale']} box {cfg['box']} hp {cfg['health']}, look {look['geometry']['default']}, animate {cfg['animate']}")
 
 

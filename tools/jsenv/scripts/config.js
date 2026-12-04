@@ -1308,7 +1308,8 @@ export const BOSSES = {
   // - 해일 (체력 60%·25%, 촉수가 없을 때): 한쪽에서 큰 물결이 필드를 휩쓸고 지나감 → 기둥 뒤(그림자)에 숨지 않으면 즉사
   // - 보스 재료: 칠흑 먹물(그림자 단검) · 심해의 눈(리치의 지팡이) → 대장장이 "보스 무기 제작"
   kraken: {
-    name: "크라켄", title: "심해의 군주", level: 25, hp: 15000, scale: 3, box: [1.3, 1.6], speed: 0, color: [0.3, 0.78, 0.9], textHeight: 3,
+    // 2026-12-04 PC 모델 (폭 약 17 · 높이 약 8.9블록 — 전 모델 폭 13.5 의 1.28배): 몸 상자 3.9 × 6.8 블록 (반폭은 전과 같음)
+    name: "크라켄", title: "심해의 군주", level: 25, hp: 15000, scale: 0.85, box: [4.6, 8.0], speed: 0, color: [0.3, 0.78, 0.9], textHeight: 3.2,
     arena: { theme: "sunken", radius: 20, height: 14 },
     cooldown: 900,
     // 움직이지 않음: 발 높이 = 바닥 + y (촉수가 바닥에 닿음, 가운데 제단 블록은 몸 아래), 몸 돌리기 한 틱에 turn 도까지
@@ -1325,13 +1326,29 @@ export const BOSSES = {
     whirl: { from: 0.85, every: [520, 600], first: 300, time: 110, radius: 17, tug: 10, strength: 0.32, crush: 7, damage: 100 },
     // 촉수 소환 (체력 at): 네 물구덩이에서 촉수 (체력 hp, 크기 scale, life 틱 뒤 물러남). 살아 있는 촉수마다 크라켄 회복 (초당 최대 체력 × heal)
     //   촉수는 every 틱마다 둘레 radius 칸 휘두르기 (windup 예고 → 피해 + 속박 root). 모두 베면 크라켄 그로기 stagger 틱 (받는 피해 +bonus)
-    tentacles: { at: [0.8, 0.45], hp: 380, scale: 2.5, box: [0.8, 2.4], life: 680, heal: 0.0015, every: 80, radius: 3.2, windup: 24, damage: 36, root: 20, stagger: 120, bonus: 0.4 },
+    tentacles: { at: [0.8, 0.45], hp: 380, scale: 0.6, box: [3.333, 10], life: 680, heal: 0.0015, every: 80, radius: 3.2, windup: 24, damage: 36, root: 20, stagger: 120, bonus: 0.4 },
     // 해일 (체력 at, 촉수가 없을 때): windup 틱 예고 → 물결이 speed 칸/초로 필드를 가로지름.
     //   물결이 지나갈 때 기둥의 그림자 (물결 반대쪽 기둥 뒷면에서 depth 칸 안, 폭 = 기둥 폭 + pad) 에 없으면 즉사
     //   물결은 필드 둘레 6칸(성문 밖 가까이)까지 휩쓺
     tide: { at: [0.6, 0.25], windup: 130, speed: 12, depth: 5, pad: 0.35 },
     // 높은 곳 (기둥·성문 위 등 바닥보다 above 칸 넘게, 땅에 서 있음): 촉수가 끌어내림 (피해 damage + 가운데 쪽으로 밀어 떨어뜨림, 사람마다 cd 틱에 한 번)
     high: { above: 2.5, cd: 40, damage: 50 },
+    // 2026-12-04 휘감아 내리꽂기 (처음부터): range 칸 안의 한 사람 쪽으로 몸을 돌리고 (그 사람 발밑 원 radius — aim 틱 + 동작 0.85초) 앞 오른 촉수를 뻗어 감음
+    //   (팔을 거리에 맞춰 reach 배로 늘림 — 모델 속성 rpg:reach) → 1.70 · 2.10초 조임 (squeeze — 촉수 내려치기 0.5배) → 2.70초 땅에 내리꽂음 (smash — 1.5배) 후 놓음.
+    //   원과 크라켄 사이가 막혀 있으면 (난파선 · 잔해) 빗나감. 감긴 동안 동료가 크라켄을 최대 체력 × free 만큼 때리면 놓침
+    //   path = 감은 자리 [동작 초, 앞, 오른쪽, 위 (블록)] — 팔 늘이기 1배 · 크라켄 배율 0.85 (tools/pc_anims/kraken.mjs 의 휘감기에서 잼), pivot = 팔 뿌리 높이 (늘이기 가운데)
+    grab: {
+      every: [420, 480], first: 160, range: [2.5, 7.0], aim: 14, radius: 1.7, reach: [0.85, 1.45], pivot: 0.72, free: 0.025, squeeze: 25, smash: 75, root: 50,
+      path: [[0.85, 4.6, 1.04, 1.0], [1.0, 4.5, 1.12, 1.33], [1.2, 4.18, 1.36, 2.46], [1.45, 3.94, 1.53, 3.34], [1.7, 3.66, 1.44, 3.6], [1.9, 3.89, 1.52, 3.4],
+        [2.1, 3.59, 1.44, 3.67], [2.3, 3.47, 1.69, 4.15], [2.45, 3.38, 1.87, 4.46], [2.55, 3.69, 1.75, 3.91], [2.65, 4.56, 1.34, 2.32], [2.7, 5.03, 0.96, 1.31]],
+    },
+    // 2026-12-04 난파선 잔해 던지기 (체력 from 아래): 뒤 촉수가 바다에서 잔해 셋 (통 · 닻 · 돛대 조각) 을 집어 → 세 사람 발밑 원 (radius, 1.5초) →
+    //   포물선으로 flight 틱 날아 떨어져 피해 (먹물 분사와 같음) + 띄움 (lift). 떨어진 잔해는 life 틱 동안 남아 엄폐물 (해일 · 심해의 눈의 그림자 · 휘감기를 막음)
+    toss: { from: 0.7, every: [560, 640], first: 120, count: 3, radius: 2.2, damage: 12, lift: 0.75, life: 800, flight: 20 },
+    // 2026-12-04 심해의 눈 (체력 from 아래 · 2페이즈, 큰 패턴): 포효 → 먹물이 하늘을 덮어 dark 틱 어두워짐 → start 틱부터 큰 눈 둘의 빛줄기가 sweeps 번 원을 훑음
+    //   (훑기 sweep 틱 · 쉼 rest 틱 · 훑는 각 arc · 빛 반폭 width 도 · 눈 높이 eye) → 그림자 밖에서 빛에 닿으면 발밑 붉은 원 spot 틱 뒤 촉수가 솟아
+    //   피해 (촉수 내려치기와 같음) + 속박 root. 눈이 쉬는 동안 공격
+    gaze: { from: 0.5, every: [960, 1040], sweeps: 3, start: 60, sweep: 44, rest: 20, arc: 200, width: 14, dark: 200, spot: 16, damage: 50, root: 30, eye: 2.5 },
     // 원거리 견제 (v2.3.0): 먹물 포탄 → 실명 (크라켄에게서 멀리 떨어진 사람)
     far: { name: "먹물 포탄", look: "ink", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 26, effect: { id: "blindness", ticks: 30, amp: 0 } },
     loot: {

@@ -122,6 +122,36 @@ def bone_cubes(geo, b):
     return out
 
 
+def folded_cubes(geo, B, A):
+    """2026-12-04 묶은 뼈 B (geometry description.vanilla_fold — 크라켄 촉수 마디) 의 상자를 부모 A 의 j 공간으로: B 의 쉬는 자리 · 쉬는 회전을 거침.
+    쉬는 회전은 가장 큰 축 하나를 22.5° 단위 (±45°) 로 맞춤 (상자 제 회전이 같은 축이면 더함, 다른 축이면 큰 쪽) — 바닐라 근사"""
+    if A["name"] in (geo["description"].get("vanilla_fold") or {}):
+        raise SystemExit(f"{geo['description']['identifier']}: 묶음이 이어짐 {B['name']} → {A['name']}")
+    d = to3(B.get("pivot") or [0, 0, 0]) - to3(A.get("pivot") or [0, 0, 0])
+    rx, ry, rz = (float(x) for x in (B.get("rotation") or [0, 0, 0]))
+    ja = {"x": -rx, "y": -ry, "z": rz}
+    axis = max(ja, key=lambda a: abs(ja[a]))
+    ang = ja[axis]
+
+    def snap(a):
+        a = max(-45.0, min(45.0, a))
+        return min(geo_tex.ALLOWED_ANGLES, key=lambda x: abs(x - a))
+    out = []
+    for f, t, faces, rot in bone_cubes(geo, B):
+        r = None
+        if abs(ang) > 1e-6:
+            if rot is not None and rot[0] != axis and abs(rot[1]) > abs(ang):
+                r = (rot[0], rot[1], rot[2] + d)
+            else:
+                sn = snap(ang + (rot[1] if rot is not None and rot[0] == axis else 0.0))
+                if sn != 0:
+                    r = (axis, sn, d.copy())
+        elif rot is not None:
+            r = (rot[0], rot[1], rot[2] + d)
+        out.append((f + d, t + d, faces, r))
+    return out
+
+
 def fit(cubes):
     lo = np.full(3, 1e9)
     hi = np.full(3, -1e9)
@@ -171,6 +201,21 @@ def glow_checker(img, tw, th):
         x1, y1 = min(W, int(math.ceil(x1))), min(H, int(math.ceil(y1)))
         return x1 > x0 and y1 > y0 and bool((a[y0:y1, x0:x1] > 0).any())
     return has
+
+
+def glow_area(img, tw, th):
+    """면 사각형 안의 빛나는 픽셀 수 (텍스처 칸 단위) — 묶은 촉수의 작은 발광점은 바닐라 빛 겹을 띄우지 않음 (description.vanilla_glow_min)"""
+    a = np.array(img.convert("RGBA"))[:, :, 3] > 0
+    H, W = a.shape
+    sx, sy = W / tw, H / th
+
+    def area(u, v, w, h):
+        x0, x1 = sorted((u * sx, (u + w) * sx))
+        y0, y1 = sorted((v * sy, (v + h) * sy))
+        x0, y0 = max(0, int(math.floor(x0))), max(0, int(math.floor(y0)))
+        x1, y1 = min(W, int(math.ceil(x1))), min(H, int(math.ceil(y1)))
+        return 0 if x1 <= x0 or y1 <= y0 else int(a[y0:y1, x0:x1].sum() / (sx * sy))
+    return area
 
 
 def write_json(path, obj):
@@ -225,8 +270,19 @@ def main():
             gp = os.path.join(TEX_SRC, t + "_emissive.png")
             if t in emissive and os.path.exists(gp):
                 glow_imgs[t] = Image.open(gp)
+        fold = dict(desc.get("vanilla_fold") or {})
+        by_name = {b["name"]: b for b in geo["bones"]}
+        kids = {}
+        for cn, pn in fold.items():
+            if cn not in by_name or pn not in by_name:
+                raise SystemExit(f"{gid}: 묶을 뼈가 없음 {cn} → {pn}")
+            kids.setdefault(pn, []).append(cn)
         for b in geo["bones"]:
+            if b["name"] in fold:
+                continue
             cubes = bone_cubes(geo, b)
+            for cn in kids.get(b["name"], []):
+                cubes += folded_cubes(geo, by_name[cn], b)
             if not cubes:
                 continue
             bn = slug(b["name"])
@@ -244,8 +300,14 @@ def main():
                            {"textures": {"0": f"rpg:item/vmob/{tex_slug(base_tex)}", "particle": f"rpg:item/vmob/{tex_slug(base_tex)}"},
                             "elements": els})
                 item_def(os.path.join(OUT_ITEMS, rel + ".json"), f"rpg:item/vmob/{rel}")
-            # 빛 겹: 기본 텍스처가 빛나면 (다른 텍스처는 같은 상자 · 그 텍스처의 빛)
-            if glow_imgs:
+            # 빛 겹: 기본 텍스처가 빛나면 (다른 텍스처는 같은 상자 · 그 텍스처의 빛). vanilla_glow_min (텍셀) 보다 작게 빛나는 뼈는 겹 없이
+            gmin = float(desc.get("vanilla_glow_min") or 0)
+            small = False
+            if glow_imgs and gmin > 0:
+                areas = [glow_area(img, tw, th) for img in glow_imgs.values()]
+                tot = max(sum(ar(u, v, w, h) for _, _, faces, _ in cubes for (u, v, w, h) in faces.values()) for ar in areas)
+                small = tot < gmin
+            if glow_imgs and not small:
                 masks = [glow_checker(img, tw, th) for img in glow_imgs.values()]
                 gels = elements(cubes, k, c0, tw, th, glow_mask=lambda u, v, w, h: any(m(u, v, w, h) for m in masks),
                                 inflate=GLOW_INFLATE / max(k, 1e-6), light=15)
@@ -274,7 +336,7 @@ def main():
             n_bones += 1
         for t in texs:
             used_tex.add(t)
-        manifest["models"][gid] = {"path": mp, "textures": [tex_slug(t) for t in texs], "bones": bones_out}
+        manifest["models"][gid] = {"path": mp, "textures": [tex_slug(t) for t in texs], "bones": bones_out, **({"fold": fold} if fold else {})}
         n_models += 1
 
     for t in sorted(used_tex):

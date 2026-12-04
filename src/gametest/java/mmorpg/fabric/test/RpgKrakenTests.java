@@ -405,4 +405,187 @@ public final class RpgKrakenTests {
             });
         });
     }
+
+    // ------------------------------------------------------------ 2026-12-04 새 패턴
+
+    /** 시험 필드에 돌 벽 (가운데 기준 x0 ~ x1, z0 ~ z1, 바닥 + 0 ~ h-1 층) — 엄폐물 */
+    private static void wall(ServerLevel level, Arena.Altar a, int x0, int x1, int z0, int z1, int h, BlockState st) {
+        Vec3 c = Arena.arenaCenter(a);
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                for (int dy = 0; dy < h; dy++) level.setBlock(BlockPos.containing(c.x + x, a.y + dy, c.z + z), st, Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /**
+     * 휘감아 내리꽂기: 남쪽 5칸 한 사람을 겨눔 (발밑 원 · 팔 늘이기 = 거리 ÷ 4.72) → 0.85초 감음 (속박) → 1.45초 들어 올림 (발 2칸 넘게 위) →
+     * 조임 두 번 (피해) → 2.70초 내리꽂음 (피해 · 바닥 · 풀림) → 끝나면 늘이기 1. 잔해 (돌 벽) 뒤에 숨으면 빗나감 · 동료가 크라켄을 때리면 놓침
+     */
+    @GameTest(environment = "mmorpg:kraken", maxTicks = 520)
+    public void grabLiftsAndSmashes(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 5, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        ServerPlayer p2 = RpgGearTests.player(h);
+        put(p1, a, 0, 5);
+        put(p2, a, 0, -10);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(64, () -> {
+            quiet(enc);
+            tough(p1);
+            tough(p2);
+            BossKraken.M m = BossKraken.mem(enc);
+            int aim = (int) enc.def.obj("grab").num("aim");
+            put(p1, a, 0, 5);
+            h.assertTrue(BossKraken.grab(enc, Tasks.now(), List.of(p1)), "grab starts");
+            BossKraken.Grab g = m.grab;
+            h.assertTrue(g != null && "grab".equals(enc.cast.id) && BossKit.hdist(g.at, p1.position()) < 0.05, "aims at the player's feet");
+            h.assertTrue(near(g.reach, 5 / Math.hypot(4.6, 1.04), 0.02) && near(enc.boss.prop("rpg:reach"), g.reach, 0.011), "arm reach = distance / 4.72 " + g.reach);
+            h.assertFalse(enc.mod.farOk(enc, Tasks.now()), "far shots pause");
+            float hp0 = p1.getHealth();
+            h.runAfterDelay(aim + 18, () -> {
+                h.assertTrue(g.held == p1 && Status.isRooted(p1), "caught at 0.85 s (rooted)");
+                h.runAfterDelay(12, () -> {
+                    h.assertTrue(p1.getY() > a.y + 1.8, "lifted (1.45 s) " + (p1.getY() - a.y));
+                    Vec3 coil = BossKraken.coilAt(enc, g.face, g.reach, (Tasks.now() - g.t0) / 20.0);
+                    h.assertTrue(BossKit.hdist(coil, p1.position()) < 0.6, "held in the coil " + BossKit.hdist(coil, p1.position()));
+                    h.runAfterDelay(26, () -> {
+                        h.assertTrue(g.held == null && !Status.isRooted(p1) && p1.getY() < a.y + 1.3, "smashed down and let go " + (p1.getY() - a.y));
+                        h.assertTrue(p1.getHealth() < hp0, "squeezes + smash hurt " + hp0 + " → " + p1.getHealth());
+                        h.runAfterDelay(22, () -> {
+                            h.assertTrue(m.grab == null && near(enc.boss.prop("rpg:reach"), 1, 1e-6), "grab over, reach back to 1");
+                            // 엄폐: 크라켄과 사람 사이 돌 벽 (높이 3) → 빗나감
+                            wall(level, a, -2, 2, 3, 3, 3, Blocks.STONE.defaultBlockState());
+                            put(p1, a, 0, 5.5);
+                            h.assertTrue(BossKraken.grab(enc, Tasks.now(), List.of(p1)), "grab again");
+                            BossKraken.Grab g2 = m.grab;
+                            h.runAfterDelay(aim + 19, () -> {
+                                h.assertTrue(g2.missed && g2.held == null && !Status.isRooted(p1), "behind cover = miss");
+                                h.runAfterDelay(60, () -> {
+                                    wall(level, a, -2, 2, 3, 3, 3, Blocks.AIR.defaultBlockState());
+                                    put(p1, a, 0, 5);
+                                    h.assertTrue(BossKraken.grab(enc, Tasks.now(), List.of(p1)), "third grab");
+                                    BossKraken.Grab g3 = m.grab;
+                                    h.runAfterDelay(aim + 22, () -> {
+                                        h.assertTrue(g3.held == p1, "caught again");
+                                        // 동료가 크라켄을 최대 체력 × 2.5% 넘게 때림 → 놓침
+                                        put(p2, a, 0, -10);
+                                        h.assertTrue(hit(p2, enc.boss, 400F), "ally hits the kraken");
+                                        h.assertTrue(g3.released && g3.held == null && !Status.isRooted(p1) && p1.getY() < a.y + 1.3, "freed by the ally, dropped to the floor");
+                                        LOG.info("[kraken-test] OK grab: aim (reach {}) · caught · lifted in the coil · squeezes + smash · cover = miss · ally frees",
+                                                String.format(java.util.Locale.ROOT, "%.2f", g.reach));
+                                        finish(h, level, a, hold, p1, p2);
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** 난파선 잔해 던지기: 사람 발밑 원 → 날아가 (블록 표시) 떨어짐 (피해) → 잔해 블록 (엄폐물 — 해일 그림자) → 오래되면 처음 모습으로 */
+    @GameTest(environment = "mmorpg:kraken", maxTicks = 300)
+    public void tossLeavesCover(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 6, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        ServerPlayer p2 = RpgGearTests.player(h);
+        put(p1, a, 0, 9);
+        put(p2, a, 7, -7);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(64, () -> {
+            quiet(enc);
+            tough(p1);
+            tough(p2);
+            BossKraken.M m = BossKraken.mem(enc);
+            put(p1, a, 0, 9);
+            put(p2, a, 7, -7);
+            float hp1 = p1.getHealth();
+            h.assertTrue(BossKraken.toss(enc, Tasks.now(), List.of(p1, p2)), "toss starts");
+            h.runAfterDelay(16, () -> {
+                h.assertTrue(m.tossAt.size() >= 2, "landing marks " + m.tossAt.size());
+                h.runAfterDelay(10, () -> {
+                    h.assertTrue(m.flying.size() >= 2, "debris in the air " + m.flying.size());
+                    h.runAfterDelay(24, () -> {
+                        h.assertTrue(m.flying.isEmpty() && !m.debris.isEmpty(), "landed → cover " + m.debris.size());
+                        h.assertTrue(p1.getHealth() < hp1, "hit by the debris");
+                        int cells = 0;
+                        for (BossKraken.Debris x : m.debris) for (BlockPos pos : x.cells()) if (!level.getBlockState(pos).isAir()) cells++;
+                        h.assertTrue(cells >= 2 && m.edits.changed.size() == cells, "debris blocks placed (recorded) " + cells);
+                        // 해일 그림자 (블록): 머리 높이 잔해 칸의 바로 동쪽은 서쪽에서 오는 물결의 그림자, 한참 서쪽 (앞) 은 아님
+                        BossKraken.Debris d0 = m.debris.get(0);
+                        Vec3 east = new Vec3(1, 0, 0);
+                        for (BossKraken.Debris x : m.debris) {
+                            for (BlockPos pos : x.cells()) {
+                                if (pos.getY() != a.y + 1) continue;
+                                h.assertTrue(BossKraken.blockShelter(enc, new Vec3(pos.getX() + 1.5, a.y, pos.getZ() + 0.5), east, 5), "tide shadow behind the debris " + pos);
+                            }
+                        }
+                        // 오래되면 부서짐 → 처음 모습
+                        m.debris.replaceAll(x -> new BossKraken.Debris(x.cells(), x.at(), Tasks.now() + 1));
+                        h.runAfterDelay(3, () -> {
+                            boolean clear = true;
+                            for (BlockPos pos : d0.cells()) clear &= level.getBlockState(pos).isAir();
+                            h.assertTrue(clear && m.debris.isEmpty() && m.edits.changed.isEmpty(), "debris gone after its life");
+                            LOG.info("[kraken-test] OK toss: marks · flying displays · hit · debris cover (tide shadow) · gone after its life");
+                            finish(h, level, a, hold, p1, p2);
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** 심해의 눈: 포효 → 어둠 → 빛줄기가 훑음 → 그림자 밖 사람은 들킴 (발밑 원 → 촉수가 솟아 피해 · 속박), 돌 벽 뒤 (그림자) 는 들키지 않음 */
+    @GameTest(environment = "mmorpg:kraken", maxTicks = 320)
+    public void gazeSpotsTheLit(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 7, hold);
+        ServerPlayer lit = RpgGearTests.player(h);
+        ServerPlayer hid = RpgGearTests.player(h);
+        put(lit, a, 0, 8);
+        put(hid, a, 0, -12);
+        mmorpg.fabric.party.Parties.testParty(lit, hid);
+        Bosses.Enc enc = Bosses.summon(a, lit);
+        h.runAfterDelay(64, () -> {
+            quiet(enc);
+            tough(lit);
+            tough(hid);
+            BossKraken.M m = BossKraken.mem(enc);
+            wall(level, a, -2, 2, -10, -9, 3, Blocks.STONE.defaultBlockState());
+            put(lit, a, 0, 8);
+            put(hid, a, 0, -12);
+            long t0 = Tasks.now();
+            BossKraken.gaze(enc, t0);
+            BossKraken.Gaze G = m.gaze;
+            int start = (int) enc.def.obj("gaze").num("start");
+            // 훑기 하나: 80° (남쪽 조금 동) → 280° (북쪽) — 남쪽 사람 (90°) 과 북쪽 사람 (270°) 을 지남
+            G.sweeps.clear();
+            G.sweeps.add(new double[] {t0 + start, 80, 280});
+            h.assertTrue("gaze".equals(enc.cast.id) && !enc.mod.farOk(enc, t0), "gaze cast · far shots pause");
+            h.runAfterDelay(44, () -> {
+                h.assertTrue(lit.hasEffect(MobEffects.DARKNESS), "ink covers the sky (darkness)");
+                float hp = lit.getHealth();
+                h.runAfterDelay(start - 44 + 6, () -> {
+                    h.assertTrue(G.spotted.contains(lit.getUUID()) && !G.marks.isEmpty(), "lit player spotted");
+                    h.runAfterDelay(18, () -> {
+                        h.assertTrue(lit.getHealth() < hp && Status.isRooted(lit) && !m.erupts.isEmpty(), "tentacle erupts under the spotted player");
+                        h.runAfterDelay(40, () -> {
+                            h.assertFalse(G.spotted.contains(hid.getUUID()), "behind the wall (shadow) = not spotted");
+                            LOG.info("[kraken-test] OK gaze: darkness · beam sweep · lit = spotted → tentacle (hit · root) · shadow = safe");
+                            finish(h, level, a, hold, lit, hid);
+                        });
+                    });
+                });
+            });
+        });
+    }
 }

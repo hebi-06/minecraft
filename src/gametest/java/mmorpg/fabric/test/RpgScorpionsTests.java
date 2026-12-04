@@ -177,7 +177,7 @@ public final class RpgScorpionsTests {
                     "homes west · east 8 " + d.home + " " + r.home);
             h.assertTrue(near(d.leash, 9.5, 1e-6) && near(r.leash, 9.5, 1e-6), "home radius 9 (+0.5) " + d.leash);
             BossScorpions.M m = BossScorpions.mem(enc);
-            h.assertTrue(m != null && d.mem == m && r.mem == m && m.next.size() == 6, "module started, shared memory");
+            h.assertTrue(m != null && d.mem == m && r.mem == m && m.next.size() == 9, "module started, shared memory (+ 2026-12-04 storm · quicksand · topple)");
             quiet(enc);
             tough(p1);
             move(db, a, -8, 0);
