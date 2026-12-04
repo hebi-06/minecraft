@@ -138,8 +138,12 @@ public final class HelGate {
         return d;
     }
 
-    /** 영혼 빛 (뿔 자국 · 틈이 빛날 때) */
-    static final String LIT = "minecraft:sea_lantern";
+    /**
+     * 영혼 빛 (뿔 자국 · 틈이 빛날 때 — 늘 밝게): 흰 문짝의 자국은 짙은 청록, 검은 문짝의 자국 · 틈은 밝은 청록 (2026-12-04 CI 47298998370 사진 — 바다 랜턴은 가는
+     * 줄이 흰빛으로 보여 흰 문짝에서 자국이 사라져 보였음)
+     */
+    static final String LIT_PALE = "minecraft:cyan_concrete";
+    static final String LIT_DARK = "minecraft:diamond_block";
     static final int TEAL = 0x56E0E8;
 
     private static final Map<UUID, Gate> GATES = new HashMap<>();
@@ -707,10 +711,14 @@ public final class HelGate {
             sound(p, "block.respawn_anchor.charge", spot.gateCenter(), 0.8, 0.5);
         }
 
-        /** 영혼 빛으로 (늘 밝게) */
+        /** 영혼 빛으로 (늘 밝게 — 뿔 자국은 4틱에 굵어짐) */
         void lit(Piece pc) {
-            pc.e.setBlockState(FieldPieces.state(LIT));
+            pc.e.setBlockState(FieldPieces.state(pc.part.group() == HelGateDesign.Group.LEAF_W ? LIT_PALE : LIT_DARK));
             pc.e.setBrightness(Brightness.FULL_BRIGHT);
+            if (pc.part.mark() > 0) {
+                pc.size = new Vector3f(0.15F, pc.size.y, pc.size.z);
+                apply(pc, 4);
+            }
         }
 
         /** 봉인 풀림: 고리가 영혼 불 기둥으로 솟았다 흩어짐 (그 사람에게만) */

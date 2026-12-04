@@ -11,8 +11,9 @@ import java.util.List;
  * 가운데 줄 x = 0.5 (원 가운데 · 망자의 길 가운데). 서쪽 절반은 흰 (방해석 · 석영 · 뼈), 동쪽 절반은 검은 (흑암 · 심층암) — 반은 산 사람 반은 시체인 헬,
  * 원 북쪽 거상 둘과 같은 쪽.
  * <ul>
- * <li>기둥 둘 (2 × 2 · 높이 12) · 들보 (높이 2) · 계단 박공 (5 · 3 · 1) · 꼭대기 영혼 랜턴 · 기둥 위 영혼 랜턴 · 엇걸린 뿔 둘 (서쪽 뼈 · 동쪽 현무암).</li>
- * <li>문짝 둘 (3.5 × 9 · 두께 0.4 — 길 너비 7 과 같은 틈): 테 · 판 · 경첩 띠, 바깥 면에 뿔 자국 (긁힌 자리와 줄 셋씩 열 무리 — 흰 문짝은 검은 줄, 검은 문짝은 흰 줄),
+ * <li>기둥 둘 (2 × 2 · 높이 12) · 바깥 버팀벽 계단 (6 · 4 · 2) · 들보 (높이 2) · 계단 박공 (5 · 3 · 1) · 꼭대기 영혼 랜턴 · 기둥 위 영혼 랜턴 · 엇걸린 뿔 둘
+ * (서쪽 뼈 · 동쪽 현무암).</li>
+ * <li>문짝 둘 (3.5 × 9 · 두께 0.4 — 길 너비 7 과 같은 틈): 테 · 판 · 경첩 띠, 바깥 면에 뿔 자국 (긁힌 줄 셋씩 열 무리 — 흰 문짝은 검은 줄, 검은 문짝은 흰 줄),
  * 가운데 걸친 둥근 문양 (금 테 · 서쪽 반은 검고 동쪽 반은 흰 — 문짝과 반대 빛, 반대 빛의 점 하나씩).</li>
  * <li>문짝 사이 틈 (검은 줄 — 뿔피리를 불면 영혼 빛), 들보 앞 고드름.</li>
  * </ul>
@@ -136,8 +137,22 @@ public final class HelGateDesign {
             }
             // 기둥 위 영혼 랜턴 (기둥 가운데)
             out.add(new Part(SOUL_LANTERN, Group.FRAME, x0 + 1, PILLAR_H + 0.5, 1, 1, 1, 1, 0, true, 0));
+            // 버팀벽 (기둥 바깥 계단 셋 — 높이 6 · 4 · 2, 깊이 2): 밑은 어두운 돌, 꼭대기는 제 빛
+            for (int k = 0; k < BUTTRESS.length; k++) {
+                int x = pale ? (int) PILLAR_W0 - 1 - k : (int) PILLAR_E1 + k;
+                int h = BUTTRESS[k];
+                for (int z = 0; z < 2; z++) {
+                    for (int y = 0; y < h; y++) {
+                        String b = y == h - 1 ? (pale ? PALE_SMOOTH : DARK_SMOOTH) : y == 0 ? BASE : (pale ? PALE_BODY : DARK_BODY);
+                        cell(out, b, Group.FRAME, x, y, z);
+                    }
+                }
+            }
         }
     }
+
+    /** 버팀벽 계단 높이 (기둥에서 바깥으로) */
+    static final int[] BUTTRESS = {6, 4, 2};
 
     // ------------------------------------------------------------ 들보 · 박공
 
@@ -252,8 +267,8 @@ public final class HelGateDesign {
     public static final int MARKS = MARK_AT.length;
 
     /**
-     * 긁힌 줄 셋씩 (길이 1.25 · 1.0 · 0.75 × 크기 배, 0.2칸 간격 · 너비 0.09) 과 그 밑 긁힌 자리 (네모 — 흰 문짝은 잿빛, 검은 문짝은 옅은 잿빛) — 흰 문짝은 검은
-     * 줄, 검은 문짝은 흰 줄
+     * 긁힌 줄 셋씩 (길이 1.25 · 1.0 · 0.75 × 크기 배, 0.2칸 간격 · 너비 0.09) — 흰 문짝은 검은 줄, 검은 문짝은 흰 줄. 2026-12-04 줄 밑의 긁힌 자리 (잿빛 네모) 는
+     * 뺌 (CI 47298998370 사진 fg_04 — 모서리가 곧은 네모라 스티커처럼 보였음)
      */
     static void marks(List<Part> out) {
         double[] len = {1.25, 1.0, 0.75};
@@ -263,9 +278,6 @@ public final class HelGateDesign {
             double k0 = m[4];
             double a = Math.toRadians(m[2]);
             Group g = pale ? Group.LEAF_W : Group.LEAF_E;
-            // 긁힌 자리 (줄보다 뒤 — 문짝 면 바로 앞)
-            out.add(new Part(pale ? "minecraft:light_gray_concrete_powder" : "minecraft:gray_concrete_powder", g, m[0], m[1], LEAF_Z1 + 0.008, 0.75 * k0, 1.1 * k0,
-                    0.012, a, false, 0));
             // 줄 방향 (회전한 +y) = (−sin a, cos a) · 옆 (줄 사이) = (cos a, sin a)
             double nx = Math.cos(a);
             double ny = Math.sin(a);
@@ -338,11 +350,14 @@ public final class HelGateDesign {
         return Math.PI / 2 * s * s * (3 - 2 * s);
     }
 
-    /** 닫힌 문에서 사람을 밀어낼 상자 (기둥 둘 · 문짝 — x0, z0, x1, z1, 높이 끝) */
+    /** 닫힌 문에서 사람을 밀어낼 상자 (기둥 · 버팀벽 둘씩 · 문짝 — x0, z0, x1, z1, 높이 끝 — 문짝은 늘 마지막) */
     public static double[][] solids() {
+        int n = BUTTRESS.length;
         return new double[][] {
             {PILLAR_W0, 0, PILLAR_W1, PILLAR_D, PILLAR_H},
             {PILLAR_E0, 0, PILLAR_E1, PILLAR_D, PILLAR_H},
+            {PILLAR_W0 - n, 0, PILLAR_W0, PILLAR_D, BUTTRESS[0]},
+            {PILLAR_E1, 0, PILLAR_E1 + n, PILLAR_D, BUTTRESS[0]},
             {OPEN_X0, LEAF_Z0, OPEN_X1, LEAF_Z1, DOOR_H}};
     }
 }
