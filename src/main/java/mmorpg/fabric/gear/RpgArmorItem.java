@@ -1,9 +1,13 @@
 package mmorpg.fabric.gear;
 
+import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import mmorpg.core.ArmorGear;
 import mmorpg.fabric.BedrockText;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -16,6 +20,14 @@ import net.minecraft.world.item.component.TooltipDisplay;
  * 모드 없는 클라이언트는 VanillaCosmetics). 한 칸 1개 · 내구도 없음.
  */
 public final class RpgArmorItem extends Item {
+    /**
+     * 모드 클라이언트: 내가 입은 초월 부위 가운데 그 컨셉 (특수 능력) 수 (모르면 -1 — MmorpgClient). 설명의 단계 값 ("5/10/15/20%") 에서 그 단계만 밝게
+     * (2026-12-04 사용자 "지금 입은 부위 수의 값만 밝은 색, 나머지 회색").
+     */
+    public static volatile ToIntFunction<String> viewer = concept -> -1;
+    /** 모드 없는 클라이언트에게 보낼 때 받는 사람 (Polymer 가 이 안에서 appendHoverText 를 서버에서 부름 — VanillaItems) */
+    private static final ThreadLocal<ServerPlayer> SENDING = new ThreadLocal<>();
+
     private final ArmorGear.Def def;
 
     public RpgArmorItem(ArmorGear.Def def, Item.Properties properties) {
@@ -49,7 +61,35 @@ public final class RpgArmorItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+        for (String line : lore(stack)) tooltip.accept(Component.literal(BedrockText.toJava(line)));
+    }
+
+    /** 설명 글 (§ 색 글자) — 초월이면 보는 사람이 입은 같은 능력 부위 수로 단계 값을 밝힘 */
+    public List<String> lore(ItemStack stack) {
         ArmorData.Data d = ArmorData.of(stack);
-        for (String line : ArmorGear.lore(def, d.grade(), d.subs(), d.enh())) tooltip.accept(Component.literal(BedrockText.toJava(line)));
+        return ArmorGear.lore(def, d.grade(), d.subs(), d.enh(), "transcend".equals(d.grade()) ? wornBy(def.concept()) : -1);
+    }
+
+    /** sp 에게 보낼 아이템을 만드는 동안 설명의 "보는 사람" = sp (VanillaItems — 모드 없는 클라이언트) */
+    public static <T> T seenBy(ServerPlayer sp, Supplier<T> make) {
+        ServerPlayer prev = SENDING.get();
+        SENDING.set(sp);
+        try {
+            return make.get();
+        } finally {
+            if (prev == null) SENDING.remove();
+            else SENDING.set(prev);
+        }
+    }
+
+    /** 보는 사람이 입은 초월 부위 가운데 그 컨셉 수 (서버가 보내는 중이면 받는 사람, 아니면 모드 클라이언트의 나 — 모르면 -1) */
+    static int wornBy(String concept) {
+        ServerPlayer sp = SENDING.get();
+        if (sp != null) return ArmorSystem.abilityPieces(sp, concept);
+        try {
+            return viewer.applyAsInt(concept);
+        } catch (RuntimeException e) {
+            return -1;
+        }
     }
 }

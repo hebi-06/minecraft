@@ -409,6 +409,47 @@ public final class ArmorGear {
         };
     }
 
+    /** 같은 능력 초월 부위 최대 (투구 · 갑옷 · 바지 · 신발) */
+    public static final int MAX_PIECES = 4;
+
+    /**
+     * 특수 능력 글 — 부위 수만큼 커지는 값은 1 ~ 4부위 단계로 ("5/10/15/20%"). 2026-12-04 사용자 (단계 값 5/10/15/20% — "지금 입은 부위 수의 값만 밝은 색,
+     * 나머지 회색"): worn = 보는 사람이 입은 같은 능력 초월 부위 수 → 그 단계만 노랑 굵게 · 나머지 회색 (0 이면 모두 회색), -1 (모름 — 상점 · 제작 미리 보기) 이면
+     * 모두 base 색. base = 이 글의 바탕 색 (단계 뒤에 다시).
+     */
+    public static String abilitySteps(String concept, int worn, String base) {
+        Concept c = concept(concept);
+        if (c == null || c.ability() == null) return "";
+        Obj a = c.ability();
+        java.util.function.Function<String, String> st = k -> steps(a.numOr(k, 0), worn, base);
+        java.util.function.Function<String, String> f = k -> Js.str(a.numOr(k, 0));
+        return base + switch (concept) {
+            case "atk" -> a.numOr("hpCut", 0) == a.numOr("atk", 0)
+                    ? "최대 체력이 " + st.apply("hpCut") + "% 줄고, 그만큼 공격력이 오릅니다."
+                    : "최대 체력이 " + st.apply("hpCut") + "% 줄어드는 대신 공격력이 " + st.apply("atk") + "% 오릅니다.";
+            case "crit" -> "피해를 주면 " + f.apply("secs") + "초 동안 치명타 확률이 " + st.apply("crit") + "%p 오릅니다.";
+            case "critDmg" -> "치명타를 맞히면 " + f.apply("secs") + "초 동안 치명타 피해가 " + st.apply("critDmg") + "% 오르며, " + f.apply("stacks") + "번까지 쌓입니다.";
+            case "hp" -> f.apply("every") + "초마다 최대 체력의 " + st.apply("heal") + "%를 회복합니다.";
+            case "def" -> "피해를 입으면 " + f.apply("secs") + "초 동안 받는 피해가 " + st.apply("cut") + "% 줄며, " + f.apply("stacks") + "번까지 쌓입니다.";
+            case "int" -> "스킬을 쓰면 " + f.apply("secs") + "초 동안 룬 피해가 " + st.apply("rune") + "% 오릅니다.";
+            case "drop" -> "몬스터를 잡으면 " + st.apply("chance") + "% 확률로 전리품을 한 번 더 얻습니다.";
+            case "raid" -> "보스를 잡으면 " + st.apply("chance") + "% 확률로 보상 아이템을 한 번 더 받습니다.";
+            case "exp" -> "몬스터를 잡으면 " + st.apply("chance") + "% 확률로 경험치를 " + f.apply("mult") + "배로 얻습니다.";
+            case "aspd" -> "평타를 " + f.apply("every") + "번 칠 때마다 " + f.apply("secs") + "초 동안 공격 속도가 " + st.apply("aspd") + "% 오릅니다.";
+            default -> "";
+        };
+    }
+
+    /** "5/10/15/20" (한 부위 값 × 1 ~ 4) — worn 단계만 §e§l, 나머지 §7 (worn &lt; 0 이면 모두 base), 사이 "/" 는 §8, 끝에 base 색 */
+    static String steps(double per, int worn, String base) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 1; i <= MAX_PIECES; i++) {
+            if (i > 1) b.append("§8/");
+            b.append(worn < 0 ? base : i == worn ? "§e§l" : "§7").append(Js.str(round1(per * i)));
+        }
+        return b.append(base).toString();
+    }
+
     public static String gradeColor(String grade, boolean dark) {
         Grade g = R.grade(grade);
         return g == null ? (dark ? "§0" : "§f") : dark ? g.dark() : g.color();
@@ -432,6 +473,11 @@ public final class ArmorGear {
      * 주옵션 (금색 · 굵게 · ◆) / 부옵션 (회색 · 작은 점) / 초월 특수 능력 / 방어력 · 요구 레벨 · 강화
      */
     public static List<String> lore(Def d, String grade, List<Sub> subs, int enh) {
+        return lore(d, grade, subs, enh, -1);
+    }
+
+    /** worn = 보는 사람이 입은 같은 특수 능력 초월 부위 수 (단계 값에서 그 단계만 밝게 — 모르면 -1) */
+    public static List<String> lore(Def d, String grade, List<Sub> subs, int enh, int worn) {
         List<String> out = new ArrayList<>();
         Concept c = concept(d.concept());
         Island i = island(d.island());
@@ -453,7 +499,7 @@ public final class ArmorGear {
         if ("transcend".equals(grade) && c.ability() != null) {
             out.add(RULE);
             out.add("§r§c§l특수 능력§r§8 │ §c「" + c.abilityName() + "」");
-            out.add("§r§f  " + abilityText(d.concept(), 1));
+            out.add("§r  " + abilitySteps(d.concept(), worn, "§f"));
         }
         out.add(RULE);
         out.add("§r§7방어력 §f" + defense(d, grade) + "§8 · §7요구 레벨 §f" + d.level());

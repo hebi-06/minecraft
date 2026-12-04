@@ -91,6 +91,18 @@ public final class MmorpgClient implements ClientModInitializer {
         // 0.43.0 아티팩트 판: 서버가 보낸 칸 아홉 · 고른 스탯 줄 (open 이면 판 창) · 아티팩트 설명의 지금 레벨
         ClientPlayNetworking.registerGlobalReceiver(mmorpg.fabric.relic.RelicNet.BoardPayload.TYPE, (payload, context) -> ClientRelics.update(payload));
         mmorpg.fabric.gear.RelicItem.viewer = () -> ClientRpgState.synced() ? ClientArtifacts.level() : -1;
+        // 2026-12-04 갑옷 설명의 단계 값 (5/10/15/20%): 내가 입은 초월 부위 가운데 그 컨셉 수만큼의 단계만 밝게
+        mmorpg.fabric.gear.RpgArmorItem.viewer = concept -> {
+            net.minecraft.client.player.LocalPlayer p = net.minecraft.client.Minecraft.getInstance().player;
+            if (p == null) return -1;
+            int n = 0;
+            for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[] {net.minecraft.world.entity.EquipmentSlot.HEAD,
+                    net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) {
+                mmorpg.core.ArmorGear.Worn w = mmorpg.fabric.gear.ArmorData.worn(p.getItemBySlot(slot));
+                if (w != null && "transcend".equals(w.grade()) && w.def().concept().equals(concept)) n++;
+            }
+            return n;
+        };
         ClientPlayNetworking.registerGlobalReceiver(mmorpg.fabric.rune.SkillBarNet.BarPayload.TYPE, (payload, context) -> ClientSkillBar.update(payload));
         ClientPlayNetworking.registerGlobalReceiver(mmorpg.fabric.rune.SkillBarNet.CooldownPayload.TYPE, (payload, context) -> ClientSkillBar.cooldown(payload));
         // 0.26.0 직업 스킬 칸 5 + 2026-11-18 스킬 키 여섯 (키마다 끼운 것 · 공용 스킬)

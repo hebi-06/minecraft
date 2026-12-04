@@ -856,7 +856,7 @@ public final class SmithUi {
                     List<String> lines = new ArrayList<>();
                     lines.add("§6한 벌 주옵션 §f" + mmorpg.core.ArmorGear.line(con.stat(), main));
                     lines.add("§b부옵션 " + mmorpg.core.ArmorGear.subCount(grade) + "개 §7(만들 때 굴림)");
-                    if ("transcend".equals(grade) && con.ability() != null) lines.add("§c특수 능력 「" + con.abilityName() + "」 §7" + mmorpg.core.ArmorGear.abilityText(concept, 1));
+                    if ("transcend".equals(grade) && con.ability() != null) lines.add("§c특수 능력 「" + con.abilityName() + "」 " + mmorpg.core.ArmorGear.abilitySteps(concept, -1, "§7"));
                     lines.add("§7요구 레벨 " + isle.level());
                     String group = first ? isle.name() + " · " + isle.level() + "렙" : "";
                     first = false;

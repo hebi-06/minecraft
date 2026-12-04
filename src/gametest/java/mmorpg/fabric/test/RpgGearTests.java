@@ -232,6 +232,14 @@ public final class RpgGearTests {
         ArmorSystem.armorTick(sp);
         h.assertTrue(ArmorPowers.pieces(sp, "atk") == 2, "two pieces: × 2");
         h.assertTrue(RpgHealth.maxHpOf(sp) < hp1, "광전 two pieces cut more " + hp1 + " → " + RpgHealth.maxHpOf(sp));
+        // 설명의 단계 값 (5/10/15/20%): 받는 사람이 두 부위 → 둘째 단계만 밝게 (모드 없는 클라이언트에게 보낼 때 — VanillaItems), 보는 사람을 모르면 모두 같은 색
+        ItemStack helm = sp.getItemBySlot(EquipmentSlot.HEAD);
+        RpgArmorItem helmItem = (RpgArmorItem) helm.getItem();
+        String seen = String.join("\n", RpgArmorItem.seenBy(sp, () -> helmItem.lore(helm)));
+        h.assertTrue(ArmorSystem.abilityPieces(sp, "atk") == 2 && seen.contains(ArmorGear.abilitySteps("atk", 2, "§f")) && seen.contains("§e§l"),
+                "two pieces: step 2 bright\n" + seen);
+        String unseen = String.join("\n", helmItem.lore(helm));
+        h.assertTrue(unseen.contains(ArmorGear.abilitySteps("atk", -1, "§f")) && !unseen.contains("§e§l"), "no viewer: plain steps\n" + unseen);
         // 철벽: 한 부위 — 맞은 뒤 받는 피해 감소가 cut % 만큼 더
         for (EquipmentSlot slot : SLOTS) sp.setItemSlot(slot, ItemStack.EMPTY);
         sp.setItemSlot(EquipmentSlot.FEET, armor("frost", "def", "boots", "transcend", List.of()));

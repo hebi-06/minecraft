@@ -166,6 +166,11 @@ public final class ArmorSystem {
         if (key.equals(prev.key())) return;
         STATE.put(sp.getUUID(), new State(List.copyOf(worn), Map.copyOf(totals), defense, Map.copyOf(abilities), key));
         ArmorPowers.update(sp, abilities);
+        if (!abilities.equals(prev.abilities()) && mmorpg.fabric.vanilla.VanillaClients.isVanilla(sp)) {
+            // 설명의 단계 값 (지금 입은 같은 능력 부위 수만 밝게) 은 모드 없는 클라이언트에게 서버가 만든 글 — 가방을 다시 보내 새 글로
+            sp.inventoryMenu.sendAllDataToRemote();
+            if (sp.containerMenu != sp.inventoryMenu) sp.containerMenu.sendAllDataToRemote();
+        }
         // 마력 → 스탯 보너스 (최대 체력 · 무기 피해 · 룬 위력에), 나머지 (스탯 트리 쪽 · 체력 % · 이동 속도) 는 다시 셈 — 갑옷을 바꿔 입어도 체력 비율 그대로
         Map<String, Double> stat = new HashMap<>();
         if (totals.getOrDefault("int", 0.0) > 0) stat.put("int", totals.get("int"));
@@ -195,6 +200,12 @@ public final class ArmorSystem {
     /** 입은 갑옷의 스탯 합 모두 (스탯 창 · 시험) */
     public static Map<String, Double> totals(ServerPlayer sp) {
         return state(sp).totals();
+    }
+
+    /** 입은 초월 부위 가운데 그 컨셉 (특수 능력) 수 — 설명의 단계 값 (0.5초마다 고친 것 · 바뀌지 않는 묶음이라 보내는 스레드에서 읽어도 됨) */
+    public static int abilityPieces(ServerPlayer sp, String concept) {
+        Integer n = state(sp).abilities().get(concept);
+        return n == null ? 0 : n;
     }
 
     /** 입은 갑옷 (0.5초마다 고친 것) */

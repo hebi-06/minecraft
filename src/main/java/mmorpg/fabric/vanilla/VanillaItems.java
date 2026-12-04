@@ -1,5 +1,6 @@
 package mmorpg.fabric.vanilla;
 
+import eu.pb4.polymer.common.api.PolymerCommonUtils;
 import eu.pb4.polymer.core.api.item.PolymerItem;
 import eu.pb4.polymer.core.api.item.PolymerItemUtils;
 import mmorpg.fabric.Mmorpg;
@@ -63,7 +64,10 @@ final class VanillaItems {
 
         @Override
         public ItemStack getPolymerItemStack(ItemStack stack, TooltipFlag flag, PacketContext ctx, HolderLookup.Provider lookup) {
-            return VanillaClients.isModded(ctx) ? stack : PolymerItemUtils.createItemStack(stack, flag, ctx, lookup);
+            if (VanillaClients.isModded(ctx)) return stack;
+            // 2026-12-04 갑옷 설명의 단계 값: 받는 사람이 입은 같은 능력 부위 수만 밝게 (RpgArmorItem.seenBy — 바뀌면 ArmorSystem 이 가방을 다시 보냄)
+            if (stack.getItem() instanceof RpgArmorItem) return RpgArmorItem.seenBy(receiver(ctx), () -> PolymerItemUtils.createItemStack(stack, flag, ctx, lookup));
+            return PolymerItemUtils.createItemStack(stack, flag, ctx, lookup);
         }
 
         @Override
@@ -95,6 +99,16 @@ final class VanillaItems {
             return VanillaClients.isModded(ctx);
         }
     };
+
+    /** 이 패킷을 받는 사람 (모르면 null) */
+    private static net.minecraft.server.level.ServerPlayer receiver(PacketContext ctx) {
+        if (ctx == null) return null;
+        try {
+            return PolymerCommonUtils.getPlayer(ctx);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
 
     /**
      * 계열 (str · dex · vit · strvit · int) → 입은 갑옷 그림: 직접 그린 장비 그림 rpg:armor_&lt;계열&gt; (tools/armor_layers.py — assets/rpg/equipment).

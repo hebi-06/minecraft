@@ -217,7 +217,20 @@ public final class ArmorGearTest {
         for (String c : List.of("atk", "crit", "critDmg", "hp", "def", "int", "drop", "raid", "exp", "aspd")) {
             String t = ArmorGear.abilityText(c, 1);
             check(t.endsWith("니다.") && !t.endsWith("한 번 더"), c + " ability sentence: " + t);
+            // 단계 값 (2026-12-04 사용자 "단계 값 5/10/15/20%"): 1 ~ 4부위 값 · 끝난 문장, 입은 수의 단계만 밝게
+            String plain = ArmorGear.abilitySteps(c, -1, "§f").replaceAll("§.", "");
+            check(plain.endsWith("니다.") && plain.chars().filter(ch -> ch == '/').count() >= 3, c + " steps: " + plain);
+            check(!ArmorGear.abilitySteps(c, -1, "§f").contains("§e§l") && !ArmorGear.abilitySteps(c, 0, "§f").contains("§e§l"), c + " no bright step when unknown / none");
+            check(ArmorGear.abilitySteps(c, 3, "§f").contains("§e§l"), c + " step 3 bright");
         }
+        check(ArmorGear.abilitySteps("raid", -1, "§f").replaceAll("§.", "").equals("보스를 잡으면 5/10/15/20% 확률로 보상 아이템을 한 번 더 받습니다."),
+                "raid steps " + ArmorGear.abilitySteps("raid", -1, "§f"));
+        check(ArmorGear.abilitySteps("raid", 2, "§f").contains("§75§8/§e§l10§8/§715§8/§720§f%"), "raid step 2 " + ArmorGear.abilitySteps("raid", 2, "§f"));
+        check(ArmorGear.abilitySteps("atk", -1, "§f").replaceAll("§.", "").equals("최대 체력이 5/10/15/20% 줄고, 그만큼 공격력이 오릅니다."),
+                "atk steps " + ArmorGear.abilitySteps("atk", -1, "§f").replaceAll("§.", ""));
+        check(ArmorGear.abilitySteps("hp", -1, "§f").replaceAll("§.", "").contains("0.6/1.2/1.8/2.4%"), "hp steps");
+        String seen = String.join("\n", ArmorGear.lore(d, "transcend", List.of(), 0, 2));
+        check(seen.contains(ArmorGear.abilitySteps(d.concept(), 2, "§f")) && seen.indexOf("§e§l", seen.indexOf("특수 능력")) > 0, "lore worn 2\n" + seen);
         check(ArmorGear.lack(d, 7).equals(List.of("레벨 8")) && ArmorGear.lack(d, 8).isEmpty(), "level requirement only");
         check(ArmorGear.fmt("hp", 12).equals("+12") && ArmorGear.fmt("crit", 1.5).equals("+1.5%p"), "fmt " + ArmorGear.fmt("hp", 12) + " " + ArmorGear.fmt("crit", 1.5));
 
