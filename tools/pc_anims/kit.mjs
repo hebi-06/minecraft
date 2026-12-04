@@ -18,13 +18,14 @@ export const act2 = (K, len, bones, o = {}) => ({
 
 // 0.05초 표 { "0.00": [x, y, z], … } 의 t 초 값 (선형)
 export function sample(tab, t) {
-  const ks = Object.keys(tab).map(Number).sort((a, b) => a - b);
+  // 열쇠 글자는 "0.00" · "0.4" 처럼 섞일 수 있음 → 숫자 · 값 짝으로
+  const ks = Object.entries(tab).map(([k, v]) => [Number(k), v]).sort((a, b) => a[0] - b[0]);
   if (!ks.length) return [0, 0, 0];
-  if (t <= ks[0]) return tab[ks[0].toFixed(2)].slice();
-  if (t >= ks[ks.length - 1]) return tab[ks[ks.length - 1].toFixed(2)].slice();
+  if (t <= ks[0][0]) return ks[0][1].slice();
+  if (t >= ks[ks.length - 1][0]) return ks[ks.length - 1][1].slice();
   let lo = 0, hi = ks.length - 1;
-  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ks[m] <= t) lo = m; else hi = m; }
-  const a = tab[ks[lo].toFixed(2)], b = tab[ks[hi].toFixed(2)], u = (t - ks[lo]) / (ks[hi] - ks[lo]);
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ks[m][0] <= t) lo = m; else hi = m; }
+  const a = ks[lo][1], b = ks[hi][1], u = (t - ks[lo][0]) / (ks[hi][0] - ks[lo][0]);
   return a.map((v, i) => v + (b[i] - v) * u);
 }
 

@@ -4108,17 +4108,17 @@
           "title": "모래의 사냥꾼",
           "short": "사막 전갈",
           "hp": 5000,
-          "scale": 2.2,
+          "scale": 1.4,
           "box": [
-            1.4,
-            0.8
+            2.2,
+            1.6
           ],
           "speed": 0.3,
           "spawn": [
             -8,
             0
           ],
-          "textHeight": 1.8,
+          "textHeight": 3,
           "color": [
             0.96,
             0.8,
@@ -4164,6 +4164,29 @@
             "radius": 3,
             "total": 60
           },
+          "storm": {
+            "every": [
+              600,
+              680
+            ],
+            "windup": 40,
+            "speed": 0.45,
+            "damage": 14,
+            "blind": 40,
+            "push": 1
+          },
+          "quicksand": {
+            "from": 0.5,
+            "every": 800,
+            "windup": 30,
+            "hold": 60,
+            "radius": 4.5,
+            "pull": 0.11,
+            "core": 1.6,
+            "bury": 160,
+            "dps": 8,
+            "save": 40
+          },
           "sounds": {
             "swing": "mob.spider.say",
             "hit": "mob.hoglin.attack",
@@ -4176,17 +4199,17 @@
           "title": "바위의 파수꾼",
           "short": "바위 전갈",
           "hp": 7000,
-          "scale": 2.8,
+          "scale": 1.9,
           "box": [
-            1.5,
-            0.9
+            2.2,
+            1.6
           ],
           "speed": 0.2,
           "spawn": [
             8,
             0
           ],
-          "textHeight": 2.4,
+          "textHeight": 3.8,
           "color": [
             0.66,
             0.58,
@@ -4230,6 +4253,17 @@
             "range": 24,
             "cone": 90,
             "hold": 80
+          },
+          "topple": {
+            "every": [
+              480,
+              560
+            ],
+            "reach": 14,
+            "windup": 30,
+            "length": 5,
+            "damage": 30,
+            "stun": 20
           },
           "far": {
             "name": "바위 조각",

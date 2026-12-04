@@ -1258,7 +1258,8 @@ export const BOSSES = {
     cooldown: 900,
     units: [
       {
-        key: "desert_scorpion", name: "거대 사막 전갈", title: "모래의 사냥꾼", short: "사막 전갈", hp: 5000, scale: 2.2, box: [1.4, 0.8], speed: 0.3, spawn: [-8, 0], textHeight: 1.8, color: [0.96, 0.8, 0.42],
+        // 2026-12-04 PC 모델 (디자인 캔버스): 크기 2.2 → 1.4 · 몸 상자 1.4 × 0.8 → 2.2 × 1.6 (몸 반폭 1.54칸 그대로)
+        key: "desert_scorpion", name: "거대 사막 전갈", title: "모래의 사냥꾼", short: "사막 전갈", hp: 5000, scale: 1.4, box: [2.2, 1.6], speed: 0.3, spawn: [-8, 0], textHeight: 3.0, color: [0.96, 0.8, 0.42],
         // 평타: 집게 (앞 90°, 빠름)
         melee: { reach: 3.4, cone: 90, windup: 12, every: 36, damage: 18, anim: "pinch" },
         // 독침: 가장 먼 플레이어(range 안) 발밑 초록 원 → 꼬리 독침 (피해 + 독)
@@ -1267,10 +1268,17 @@ export const BOSSES = {
         burrow: { every: [360, 440], sink: 16, trail: 40, speed: 8, radius: 3, windup: 24, damage: 22, lift: 0.8 },
         // 맹독 표식 (체력 70% 아래): 한 명에게 time 틱 뒤 터지는 표식. radius 안의 사람끼리 total 을 나눠 받음 (마법), 혼자면 즉사
         venom: { from: 0.7, every: 600, first: 200, time: 120, radius: 3, total: 60 },
+        // 2026-12-04 모래 폭풍: 모래 속에 숨고 (무적) 서쪽 끝에 모래 벽 windup 틱 → 틱마다 speed 칸 동쪽으로 쓸고 감. 벽이 지날 때 서쪽 7칸 안에 단단한 블록
+        // (바위 기둥 · 무더기 · 갈비뼈) 이 없으면 피해 damage (= 독침) + 실명 blind 틱 + 동쪽으로 push
+        storm: { every: [600, 680], windup: 40, speed: 0.45, damage: 14, blind: 40, push: 1.0 },
+        // 2026-12-04 유사 구덩이 (체력 from 아래): 서쪽 구덩이 둘이 windup 틱 돌다가 hold 틱 동안 radius 칸 안을 가운데로 끌어당김 (틱마다 pull),
+        // 가운데 core 칸에 닿으면 묻힘 (속박 bury 틱 · 초마다 dps — 다 받으면 맹독 표식 한 사람 몫) — 끌어당김이 멈춘 뒤 동료가 2칸 안에서 웅크리면 save 틱 뒤 구출
+        quicksand: { from: 0.5, every: 800, windup: 30, hold: 60, radius: 4.5, pull: 0.11, core: 1.6, bury: 160, dps: 8, save: 40 },
         sounds: { swing: "mob.spider.say", hit: "mob.hoglin.attack", death: "mob.spider.death" },
       },
       {
-        key: "rock_scorpion", name: "초거대 바위 전갈", title: "바위의 파수꾼", short: "바위 전갈", hp: 7000, scale: 2.8, box: [1.5, 0.9], speed: 0.2, spawn: [8, 0], textHeight: 2.4, color: [0.66, 0.58, 0.5],
+        // 2026-12-04 PC 모델: 크기 2.8 → 1.9 · 몸 상자 1.5 × 0.9 → 2.2 × 1.6 (몸 반폭 2.1칸 그대로)
+        key: "rock_scorpion", name: "초거대 바위 전갈", title: "바위의 파수꾼", short: "바위 전갈", hp: 7000, scale: 1.9, box: [2.2, 1.6], speed: 0.2, spawn: [8, 0], textHeight: 3.8, color: [0.66, 0.58, 0.5],
         // 평타: 집게 내려찍기 (앞 120°, 느리고 셈)
         melee: { reach: 4.3, cone: 120, windup: 20, every: 50, damage: 24, anim: "slam" },
         // 바위 던지기: 플레이어 count 명 발밑 갈색 원 → 바위가 날아와 떨어짐 (피해 + 느림)
@@ -1279,6 +1287,9 @@ export const BOSSES = {
         tremor: { every: [400, 500], waves: 3, first: 24, gap: 24, speed: 7, damage: 16 },
         // 석화의 포효 (체력 70% 아래): windup 틱 동안 울부짖음 → 그때 바위 전갈 쪽을 보고 있던(cone° 안, range 칸 안) 사람은 hold 틱 동안 석화 (속박 + 침묵)
         roar: { from: 0.7, every: 600, first: 300, windup: 50, range: 24, cone: 90, hold: 80 },
+        // 2026-12-04 바위 기둥 쓰러뜨리기: reach 칸 안의 선 바위 기둥을 꼬리로 침 → windup 틱 예고 (쓰러질 쪽 길이 length · 폭 3) → 무더기 (높이 2 — 엄폐물로 남음),
+        // 깔리면 피해 damage (= 바위 던지기 ×1.5) + 기절 stun 틱
+        topple: { every: [480, 560], reach: 14, windup: 30, length: 5, damage: 30, stun: 20 },
         // 원거리 견제 (v2.3.0): 꼬리로 바위 조각을 날림 (바위 전갈에게서 멀리 떨어진 사람)
         far: { name: "바위 조각", look: "rock", from: 10, every: [240, 300], first: 220, count: 2, windup: 30, radius: 2.2, damage: 16, effect: { id: "slowness", ticks: 30, amp: 0 } },
         sounds: { swing: "mob.ravager.stun", hit: "random.anvil_land", death: "mob.spider.death" },

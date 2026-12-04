@@ -655,14 +655,17 @@ public final class RpgBossGallery implements FabricClientGameTest {
         });
         check(server.computeOnServer(s -> enc().cast != null && "wheatfire".equals(enc().cast.id)), "wheatfire cast");
         int windup = (int) Arena.BOSSES.obj(KEY).obj("wheatfire").num("windup");
+        // 위에서 비스듬히 (이랑이 줄로 보이게 — 관전자로 떠서)
+        server.runCommand("gamemode spectator @a");
+        camera(ctx, CameraType.FIRST_PERSON);
+        look(ctx, server, at.x + 2, ALTAR_Y + 10, at.z + 11, at.x - 2, ALTAR_Y, at.z - 1);
         waitUntil(ctx, server, t0 + 14);
         shot(ctx, "bs_wheat_tele");
-        // 흙 고랑으로 비켜서 (2칸 남쪽) 불길을 봄
-        chase(ctx, server, at.x, at.z + 2, cx, ALTAR_Y + 1, cz, 9);
-        waitUntil(ctx, server, t0 + windup + 5);
+        waitUntil(ctx, server, t0 + windup + 6);
         shot(ctx, "bs_wheat_fire");
         waitUntil(ctx, server, t0 + windup + 30);
         shot(ctx, "bs_wheat_ash");
+        server.runCommand("gamemode survival @a");
         long ash = server.computeOnServer(s -> (long) BossScarecrow.mem(enc()).ash.size());
         check(ash >= 1, "rows burnt to ash (" + ash + ")");
         ctx.waitTicks(10);
@@ -671,8 +674,6 @@ public final class RpgBossGallery implements FabricClientGameTest {
     /** 굴러오는 큰 호박: 줄 예고 → 걷어차기 → 큰 호박이 굴러감 → 필드 끝 · 건초에서 깨짐 */
     private void pumpkin(ClientGameTestContext ctx, TestServerContext server) {
         settle(server, new Vec3(cx, ALTAR_Y + 1, cz + 9));
-        // 굴러오는 줄 옆 (동쪽 3칸) 에 서서 봄
-        chase(ctx, server, cx + 3.5, cz + 10, cx, ALTAR_Y + 1.5, cz + 2, 8);
         long t0 = server.computeOnServer(s -> {
             ServerPlayer p = player(s);
             Vec3 keep = p.position();
@@ -683,6 +684,10 @@ public final class RpgBossGallery implements FabricClientGameTest {
         });
         check(server.computeOnServer(s -> enc().cast != null && "pumpkin".equals(enc().cast.id)), "pumpkin cast");
         int windup = (int) Arena.BOSSES.obj(KEY).obj("pumpkin").num("windup");
+        // 굴러갈 줄을 옆 (동쪽 9칸 · 높이 4) 에서 봄 — 관전자로 떠서
+        server.runCommand("gamemode spectator @a");
+        camera(ctx, CameraType.FIRST_PERSON);
+        look(ctx, server, cx + 9, ALTAR_Y + 4.5, cz + 6, cx, ALTAR_Y + 1, cz + 5);
         waitUntil(ctx, server, t0 + windup - 4);
         shot(ctx, "bs_pumpkin_kick");
         waitUntil(ctx, server, t0 + windup + 8);
@@ -691,17 +696,21 @@ public final class RpgBossGallery implements FabricClientGameTest {
         check(rolling == 1, "great pumpkin rolling (" + rolling + ")");
         waitUntil(ctx, server, t0 + windup + 40);
         shot(ctx, "bs_pumpkin_break");
+        server.runCommand("gamemode survival @a");
         ctx.waitTicks(5);
     }
 
     /** 허수아비 군대: 말뚝 셋에서 붉은 줄 → 허수아비 병사가 살아나 가운데로 깡충 → 하나는 부숨 · 하나는 가운데에서 짚 폭발 */
     private void army(ClientGameTestContext ctx, TestServerContext server) {
         settle(server, null);
-        chase(ctx, server, cx + 4, cz + 5, cx, ALTAR_Y + 1.5, cz, 10);
         long t0 = server.computeOnServer(s -> {
             BossScarecrow.army(enc(), Tasks.now());
             return Tasks.now();
         });
+        // 위에서 (말뚝 셋 → 가운데로 오는 병사가 한눈에 — 관전자로 떠서)
+        server.runCommand("gamemode spectator @a");
+        camera(ctx, CameraType.FIRST_PERSON);
+        look(ctx, server, cx + 0.01, ALTAR_Y + 19, cz + 13, cx, ALTAR_Y, cz + 1);
         check(server.computeOnServer(s -> enc().cast != null && "army".equals(enc().cast.id)), "army cast");
         int windup = (int) Arena.BOSSES.obj(KEY).obj("army").num("windup");
         waitUntil(ctx, server, t0 + 16);
@@ -722,6 +731,7 @@ public final class RpgBossGallery implements FabricClientGameTest {
             for (BossScarecrow.Soldier x : new ArrayList<>(m.soldiers)) enc().api.dropProp(enc(), x.e());
             m.soldiers.clear();
         });
+        server.runCommand("gamemode survival @a");
         ctx.waitTicks(10);
     }
 

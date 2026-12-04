@@ -485,4 +485,128 @@ public final class RpgScorpionsTests {
             });
         });
     }
+
+    // ------------------------------------------------------------ 2026-12-04 새 패턴 (PC 모델 · 바위 기둥 · 유사 구덩이)
+
+    /** 모래 폭풍: 사막 전갈이 숨고 (무적) 모래 벽이 서쪽에서 쓸고 감 → 바위 기둥 동쪽에 숨은 사람은 안전, 트인 곳의 사람은 피해 + 실명 → 다시 나옴 */
+    @GameTest(environment = "mmorpg:scorpions", maxTicks = 320)
+    public void stormShelterBehindPillar(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 20, hold);
+        ServerPlayer open = RpgGearTests.player(h);
+        ServerPlayer hid = RpgGearTests.player(h);
+        put(open, a, -4, -12);
+        put(hid, a, 11, 8);
+        mmorpg.fabric.party.Parties.testParty(open, hid);
+        Bosses.Enc enc = Bosses.summon(a, open);
+        h.runAfterDelay(64, () -> {
+            quiet(enc);
+            tough(open);
+            tough(hid);
+            put(open, a, -4, -12);
+            put(hid, a, 11, 8);
+            Bosses.Unit d = BossScorpions.desert(enc);
+            BossScorpions.M m = BossScorpions.mem(enc);
+            h.assertTrue(enc.feat.groups("pillar").size() == 3 && enc.feat.groups("pit").size() == 2, "pillars " + enc.feat.groups("pillar").size()
+                    + " pits " + enc.feat.groups("pit").size());
+            BlockPos pillar = BlockPos.containing(Arena.arenaCenter(a).x + 8, a.y + 1, Arena.arenaCenter(a).z + 8);
+            h.assertTrue(!level.getBlockState(pillar).isAir(), "pillar stands at the fight start " + level.getBlockState(pillar));
+            float hpOpen = open.getHealth();
+            float hpHid = hid.getHealth();
+            long t0 = Tasks.now();
+            BossScorpions.storm(d, t0);
+            h.assertTrue("storm".equals(d.cast.id) && m.storm != null, "storm cast");
+            int windup = (int) d.def.obj("storm").num("windup");
+            int run = (int) Math.ceil(2 * Arena.arenaSize(a).radius() / d.def.obj("storm").num("speed"));
+            h.runAfterDelay(windup + 4, () -> h.assertTrue(d.immune, "hidden in the sand = immune"));
+            h.runAfterDelay(windup + run + 6, () -> {
+                h.assertTrue(m.storm == null && !d.immune, "storm passed, desert scorpion back");
+                h.assertTrue(open.getHealth() < hpOpen && open.hasEffect(MobEffects.BLINDNESS), "open ground hit + blind " + hpOpen + " → " + open.getHealth());
+                h.assertTrue(hid.getHealth() >= hpHid, "east of the pillar = safe " + hpHid + " → " + hid.getHealth());
+                LOG.info("[scorpions-test] OK sandstorm: immune while hidden, open ground hit + blind, behind the pillar safe");
+                finish(h, level, a, hold, open, hid);
+            });
+        });
+    }
+
+    /** 바위 기둥 쓰러뜨리기: 가까운 기둥을 꼬리로 침 → 쓰러진 쪽에 무더기 (높이 2) · 깔린 사람 피해 + 기절, 싸움이 끝나면 기둥이 서고 무더기는 사라짐 */
+    @GameTest(environment = "mmorpg:scorpions", maxTicks = 220)
+    public void toppleLeavesRubble(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 21, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        put(p1, a, 12, -7);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(64, () -> {
+            quiet(enc);
+            tough(p1);
+            Bosses.Unit r = BossScorpions.rock(enc);
+            move(r.boss, a, 3, -7);
+            put(p1, a, 12, -7);
+            Vec3 c = Arena.arenaCenter(a);
+            int idx = BossScorpions.pillarTarget(r);
+            h.assertTrue(idx >= 0, "a pillar in reach");
+            Arena.Group g = enc.feat.groups("pillar").get(idx);
+            h.assertTrue(Math.abs(g.at().x - (c.x + 8)) < 0.6 && Math.abs(g.at().z - (c.z - 7)) < 0.6, "nearest pillar (8, -7) " + g.at());
+            float hp = p1.getHealth();
+            BossScorpions.topple(r, Tasks.now(), idx);
+            h.assertTrue("topple".equals(r.cast.id), "topple cast");
+            int windup = (int) r.def.obj("topple").num("windup");
+            h.runAfterDelay(windup + 2, () -> {
+                BlockPos top = BlockPos.containing(g.at().x, a.y + 2, g.at().z);
+                h.assertTrue(level.getBlockState(top).isAir(), "pillar fell " + level.getBlockState(top));
+                BlockPos rub = BlockPos.containing(c.x + 11, a.y, c.z - 7);
+                h.assertTrue(!level.getBlockState(rub).getCollisionShape(level, rub).isEmpty(), "rubble on the fall line " + level.getBlockState(rub));
+                h.assertTrue(p1.getHealth() < hp && Status.isRooted(p1), "crushed: hit + stunned " + hp + " → " + p1.getHealth());
+                h.assertTrue(p1.getY() >= a.y + 1.9, "lifted onto the rubble " + (p1.getY() - a.y));
+                Bosses.endEncounter(enc, "manual");
+                h.assertTrue(!level.getBlockState(top).isAir() && level.getBlockState(rub).isAir(), "pillar back · rubble gone after the fight");
+                LOG.info("[scorpions-test] OK topple: pillar falls into rubble (cover), crushed player hit + stunned, restored at the end");
+                finish(h, level, a, hold, p1);
+            });
+        });
+    }
+
+    /** 유사 구덩이: 구덩이 가운데의 사람은 묻힘 (속박) → 동료가 곁에서 웅크리면 끌어냄 */
+    @GameTest(environment = "mmorpg:scorpions", maxTicks = 260)
+    public void quicksandBuriesFriendFrees(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 22, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        ServerPlayer p2 = RpgGearTests.player(h);
+        put(p1, a, -8, -6);
+        put(p2, a, -8, -2);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(64, () -> {
+            quiet(enc);
+            tough(p1);
+            tough(p2);
+            put(p1, a, -8, -6);
+            put(p2, a, -8, -2);
+            Bosses.Unit d = BossScorpions.desert(enc);
+            BossScorpions.M m = BossScorpions.mem(enc);
+            BossScorpions.quicksand(d, Tasks.now());
+            h.assertTrue("quicksand".equals(d.cast.id) && m.sands != null, "quicksand cast");
+            int windup = (int) d.def.obj("quicksand").num("windup");
+            int pull = (int) d.def.obj("quicksand").num("hold");
+            int save = (int) d.def.obj("quicksand").num("save");
+            h.runAfterDelay(windup + 3, () -> h.assertTrue(m.buried.containsKey(p1.getUUID()) && Status.isRooted(p1), "p1 in the pit core is buried"));
+            // 끌어당김이 멈춘 뒤 동료가 곁 (1.4칸) 에서 웅크림
+            h.runAfterDelay(windup + pull + 3, () -> {
+                h.assertTrue(m.sands == null && m.buried.containsKey(p1.getUUID()), "pull over, p1 still buried");
+                put(p2, a, -8, -4.6);
+                p2.setShiftKeyDown(true);
+                h.runAfterDelay(save + 4, () -> {
+                    h.assertTrue(!m.buried.containsKey(p1.getUUID()) && !Status.isRooted(p1), "friend crouching beside pulls p1 out");
+                    p2.setShiftKeyDown(false);
+                    LOG.info("[scorpions-test] OK quicksand: core = buried (rooted), a friend crouching beside frees");
+                    finish(h, level, a, hold, p1, p2);
+                });
+            });
+        });
+    }
 }

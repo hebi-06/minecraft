@@ -1,0 +1,524 @@
+{
+ "id": "rock_scorpion",
+ "name": "초거대 바위 전갈",
+ "title": "산맥의 파괴자",
+ "scale": 1.9,
+ "tw": 512,
+ "th": 512,
+ "bounds": {
+  "lo": [
+   -64.57,
+   -4.42,
+   -101.98
+  ],
+  "hi": [
+   64.57,
+   85.62,
+   63.03
+  ]
+ },
+ "hit": {
+  "attack": 0.55,
+  "sting": 0.8
+ },
+ "modes": {
+  "idle": "대기",
+  "walk": "걷기",
+  "attack": "집게 찍기",
+  "sting": "독침",
+  "roar": "포효"
+ },
+ "bones": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [
+    0,
+    18,
+    0
+   ],
+   "rot": null,
+   "cubes": 95
+  },
+  {
+   "name": "rightClaw",
+   "parent": "body",
+   "pivot": [
+    16,
+    17,
+    -32
+   ],
+   "rot": [
+    14,
+    66,
+    0
+   ],
+   "cubes": 6
+  },
+  {
+   "name": "leftClaw",
+   "parent": "body",
+   "pivot": [
+    -16,
+    17,
+    -32
+   ],
+   "rot": [
+    14,
+    -66,
+    0
+   ],
+   "cubes": 6
+  },
+  {
+   "name": "rightArm",
+   "parent": "rightClaw",
+   "pivot": [
+    17,
+    17,
+    -50
+   ],
+   "rot": [
+    0,
+    -46,
+    0
+   ],
+   "cubes": 18
+  },
+  {
+   "name": "leftArm",
+   "parent": "leftClaw",
+   "pivot": [
+    -17,
+    17,
+    -50
+   ],
+   "rot": [
+    0,
+    46,
+    0
+   ],
+   "cubes": 18
+  },
+  {
+   "name": "rightFinger",
+   "parent": "rightArm",
+   "pivot": [
+    24,
+    17,
+    -80
+   ],
+   "rot": [
+    0,
+    5,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "leftFinger",
+   "parent": "leftArm",
+   "pivot": [
+    -24,
+    17,
+    -80
+   ],
+   "rot": [
+    0,
+    -5,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "rightLeg0",
+   "parent": "body",
+   "pivot": [
+    16,
+    16,
+    -30
+   ],
+   "rot": [
+    0,
+    -38,
+    28
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "leftLeg0",
+   "parent": "body",
+   "pivot": [
+    -16,
+    16,
+    -30
+   ],
+   "rot": [
+    0,
+    38,
+    -28
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rightShin0",
+   "parent": "rightLeg0",
+   "pivot": [
+    34,
+    16,
+    -30
+   ],
+   "rot": null,
+   "cubes": 3
+  },
+  {
+   "name": "leftShin0",
+   "parent": "leftLeg0",
+   "pivot": [
+    -34,
+    16,
+    -30
+   ],
+   "rot": null,
+   "cubes": 3
+  },
+  {
+   "name": "rightLeg1",
+   "parent": "body",
+   "pivot": [
+    16,
+    16,
+    -20
+   ],
+   "rot": [
+    0,
+    -14,
+    28
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "leftLeg1",
+   "parent": "body",
+   "pivot": [
+    -16,
+    16,
+    -20
+   ],
+   "rot": [
+    0,
+    14,
+    -28
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rightShin1",
+   "parent": "rightLeg1",
+   "pivot": [
+    34,
+    16,
+    -20
+   ],
+   "rot": null,
+   "cubes": 3
+  },
+  {
+   "name": "leftShin1",
+   "parent": "leftLeg1",
+   "pivot": [
+    -34,
+    16,
+    -20
+   ],
+   "rot": null,
+   "cubes": 3
+  },
+  {
+   "name": "rightLeg2",
+   "parent": "body",
+   "pivot": [
+    16,
+    16,
+    -10
+   ],
+   "rot": [
+    0,
+    10,
+    28
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "leftLeg2",
+   "parent": "body",
+   "pivot": [
+    -16,
+    16,
+    -10
+   ],
+   "rot": [
+    0,
+    -10,
+    -28
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rightShin2",
+   "parent": "rightLeg2",
+   "pivot": [
+    34,
+    16,
+    -10
+   ],
+   "rot": null,
+   "cubes": 3
+  },
+  {
+   "name": "leftShin2",
+   "parent": "leftLeg2",
+   "pivot": [
+    -34,
+    16,
+    -10
+   ],
+   "rot": null,
+   "cubes": 3
+  },
+  {
+   "name": "rightLeg3",
+   "parent": "body",
+   "pivot": [
+    16,
+    16,
+    0
+   ],
+   "rot": [
+    0,
+    34,
+    28
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "leftLeg3",
+   "parent": "body",
+   "pivot": [
+    -16,
+    16,
+    0
+   ],
+   "rot": [
+    0,
+    -34,
+    -28
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rightShin3",
+   "parent": "rightLeg3",
+   "pivot": [
+    34,
+    16,
+    0
+   ],
+   "rot": null,
+   "cubes": 3
+  },
+  {
+   "name": "leftShin3",
+   "parent": "leftLeg3",
+   "pivot": [
+    -34,
+    16,
+    0
+   ],
+   "rot": null,
+   "cubes": 3
+  },
+  {
+   "name": "tail1",
+   "parent": "body",
+   "pivot": [
+    0,
+    18,
+    36
+   ],
+   "rot": [
+    38,
+    0,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "tail2",
+   "parent": "tail1",
+   "pivot": [
+    0,
+    18,
+    55
+   ],
+   "rot": [
+    34,
+    0,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "tail3",
+   "parent": "tail2",
+   "pivot": [
+    0,
+    18,
+    74
+   ],
+   "rot": [
+    34,
+    0,
+    0
+   ],
+   "cubes": 6
+  },
+  {
+   "name": "tail4",
+   "parent": "tail3",
+   "pivot": [
+    0,
+    18,
+    92
+   ],
+   "rot": [
+    34,
+    0,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "tail5",
+   "parent": "tail4",
+   "pivot": [
+    0,
+    18,
+    109
+   ],
+   "rot": [
+    30,
+    0,
+    0
+   ],
+   "cubes": 6
+  },
+  {
+   "name": "stinger",
+   "parent": "tail5",
+   "pivot": [
+    0,
+    18,
+    125
+   ],
+   "rot": [
+    22,
+    0,
+    0
+   ],
+   "cubes": 6
+  },
+  {
+   "name": "stingTip",
+   "parent": "stinger",
+   "pivot": [
+    0,
+    18,
+    144
+   ],
+   "rot": [
+    30,
+    0,
+    0
+   ],
+   "cubes": 3
+  }
+ ],
+ "anims": {
+  "idle": {
+   "length": null,
+   "loop": true,
+   "from": "canvas"
+  },
+  "walk": {
+   "length": null,
+   "loop": true,
+   "from": "canvas"
+  },
+  "attack": {
+   "length": 1.4,
+   "loop": null,
+   "from": "canvas"
+  },
+  "sting": {
+   "length": 1.9,
+   "loop": null,
+   "from": "replaced"
+  },
+  "roar": {
+   "length": 2.6,
+   "loop": null,
+   "from": "replaced"
+  },
+  "pinch": {
+   "length": 1.45,
+   "loop": null,
+   "from": "new"
+  },
+  "slam": {
+   "length": 1.85,
+   "loop": null,
+   "from": "new"
+  },
+  "stomp": {
+   "length": 4,
+   "loop": null,
+   "from": "new"
+  },
+  "burrow": {
+   "length": 0.8,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "emerge": {
+   "length": 0.9,
+   "loop": null,
+   "from": "new"
+  },
+  "hiss": {
+   "length": 1.2,
+   "loop": null,
+   "from": "new"
+  },
+  "throw": {
+   "length": 1.2,
+   "loop": null,
+   "from": "new"
+  },
+  "tailswipe": {
+   "length": 1.4,
+   "loop": null,
+   "from": "new"
+  },
+  "hurt": {
+   "length": null,
+   "loop": true,
+   "from": "new"
+  },
+  "rage": {
+   "length": 2.6,
+   "loop": null,
+   "from": "alias:roar"
+  }
+ }
+}

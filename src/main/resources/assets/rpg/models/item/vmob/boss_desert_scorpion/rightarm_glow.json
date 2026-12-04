@@ -1,0 +1,1 @@
+{"textures":{"0":"rpg:item/vmob/bosses_desert_scorpion_emissive","particle":"rpg:item/vmob/bosses_desert_scorpion_emissive"},"elements":[{"from":[2.283,11.5406,10.8285],"to":[13.717,13.0048,23.6867],"faces":{"up":{"uv":[1.0625,6.375,0.5625,5.8125],"texture":"#0"}},"light_emission":15}]}

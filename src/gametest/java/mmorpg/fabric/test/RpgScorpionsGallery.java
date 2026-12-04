@@ -100,6 +100,11 @@ public final class RpgScorpionsGallery implements FabricClientGameTest {
             tremor(ctx, server);
             roar(ctx, server);
             far(ctx, server);
+            // 2026-12-04 새 패턴 (PC 모델 · 바위 기둥 · 갈비뼈 · 유사 구덩이)
+            fieldTop(ctx, server);
+            storm(ctx, server);
+            topple(ctx, server);
+            quicksand(ctx, server);
             rage(ctx, server);
             kill(ctx, server);
         } finally {
@@ -664,6 +669,109 @@ public final class RpgScorpionsGallery implements FabricClientGameTest {
         ctx.waitTicks(15);
         shot(ctx, "sc_far_hit");
         check(server.computeOnServer(s -> enc().farShots.isEmpty()), "rock fragment landed");
+        ctx.waitTicks(10);
+    }
+
+    /** 2026-12-04 필드: 동쪽 바위 기둥 셋 · 서쪽 길 위 갈비뼈 아치 · 유사 구덩이 둘 (위 · 옆) */
+    private void fieldTop(ClientGameTestContext ctx, TestServerContext server) {
+        refresh(server);
+        server.runCommand("gamemode spectator @a");
+        eye(ctx, server, 0.01, 32, 16, 0, 0, 0);
+        ctx.waitTicks(8);
+        shot(ctx, "sc_field_top");
+        eye(ctx, server, -2, 4, 10, -14, 2, 0);
+        ctx.waitTicks(6);
+        shot(ctx, "sc_field_ribs");
+        eye(ctx, server, 3, 5, -1, 10, 2, 0);
+        ctx.waitTicks(6);
+        shot(ctx, "sc_field_pillars");
+        server.runCommand("gamemode survival @a");
+        long pillars = server.computeOnServer(s -> (long) enc().feat.groups("pillar").size());
+        long pits = server.computeOnServer(s -> (long) enc().feat.groups("pit").size());
+        check(pillars == 3 && pits == 2, "pillars " + pillars + " · pits " + pits);
+    }
+
+    /** 모래 폭풍: 사막 전갈이 숨고 서쪽 끝에 모래 벽 → 동쪽으로 쓸고 감 (바위 기둥 동쪽은 안전) → 다시 튀어나옴 */
+    private void storm(ClientGameTestContext ctx, TestServerContext server) {
+        refresh(server);
+        freeze(server);
+        settle(server, BossScorpions.DESERT, -8, 0, new Vec3(0, 0, 0));
+        // 바위 기둥 (8, 8) 의 동쪽에 숨음
+        server.runOnServer(s -> player(s).snapTo(cx + 11, ALTAR_Y, cz + 8, 90F, 0F));
+        long t0 = server.computeOnServer(s -> {
+            BossScorpions.storm(desert(), Tasks.now());
+            return Tasks.now();
+        });
+        check(server.computeOnServer(s -> BossScorpions.mem(enc()).storm != null), "storm cast");
+        int windup = (int) desert().def.obj("storm").num("windup");
+        server.runCommand("gamemode spectator @a");
+        eye(ctx, server, 2, 12, 16, -6, 0, 0);
+        waitUntil(ctx, server, t0 + windup - 6);
+        shot(ctx, "sc_storm_tele");
+        waitUntil(ctx, server, t0 + windup + 30);
+        shot(ctx, "sc_storm_wall");
+        waitUntil(ctx, server, t0 + windup + 62);
+        shot(ctx, "sc_storm_east");
+        server.runCommand("gamemode survival @a");
+        for (int i = 0; i < 60 && server.computeOnServer(s -> BossScorpions.mem(enc()).storm != null); i++) ctx.waitTick();
+        check(server.computeOnServer(s -> BossScorpions.mem(enc()).storm == null && !desert().immune), "storm passed, desert scorpion back");
+        ctx.waitTicks(20);
+        settle(server, BossScorpions.DESERT, -8, 0, new Vec3(0, 0, 0));
+    }
+
+    /** 바위 기둥 쓰러뜨리기: 바위 전갈이 꼬리로 기둥을 침 → 갈색 줄 예고 → 무더기로 쓰러짐 */
+    private void topple(ClientGameTestContext ctx, TestServerContext server) {
+        refresh(server);
+        freeze(server);
+        settle(server, BossScorpions.ROCK, 3, -7, new Vec3(8, 0, -7));
+        long t0 = server.computeOnServer(s -> {
+            int i = BossScorpions.pillarTarget(rock());
+            if (i >= 0) BossScorpions.topple(rock(), Tasks.now(), i);
+            return Tasks.now();
+        });
+        check(server.computeOnServer(s -> rock().cast != null && "topple".equals(rock().cast.id)), "topple cast");
+        int windup = (int) rock().def.obj("topple").num("windup");
+        server.runCommand("gamemode spectator @a");
+        eye(ctx, server, 9, 6, 2, 10, 1, -7);
+        waitUntil(ctx, server, t0 + windup - 8);
+        shot(ctx, "sc_topple_tail");
+        waitUntil(ctx, server, t0 + windup + 4);
+        shot(ctx, "sc_topple_fall");
+        waitUntil(ctx, server, t0 + windup + 30);
+        shot(ctx, "sc_topple_rubble");
+        server.runCommand("gamemode survival @a");
+        boolean down = server.computeOnServer(s -> BossScorpions.mem(enc()).pillarsDown.size() == 1);
+        check(down, "one pillar down");
+        ctx.waitTicks(10);
+        settle(server, BossScorpions.ROCK, 8, 0, new Vec3(0, 0, 0));
+    }
+
+    /** 유사 구덩이: 구덩이가 돌며 끌어당김 → 가운데에서 묻힘 */
+    private void quicksand(ClientGameTestContext ctx, TestServerContext server) {
+        refresh(server);
+        freeze(server);
+        settle(server, BossScorpions.DESERT, -3, 0, new Vec3(-8, 0, -6));
+        server.runOnServer(s -> player(s).snapTo(cx - 8, ALTAR_Y, cz - 3.5, 0F, 0F));
+        long t0 = server.computeOnServer(s -> {
+            BossScorpions.quicksand(desert(), Tasks.now());
+            return Tasks.now();
+        });
+        check(server.computeOnServer(s -> BossScorpions.mem(enc()).sands != null), "quicksand cast");
+        int windup = (int) desert().def.obj("quicksand").num("windup");
+        chase(ctx, server, -8, -3.5, -8, 0, -6, 7);
+        waitUntil(ctx, server, t0 + windup - 4);
+        shot(ctx, "sc_sands_tele");
+        waitUntil(ctx, server, t0 + windup + 30);
+        shot(ctx, "sc_sands_pull");
+        boolean buried = server.computeOnServer(s -> BossScorpions.mem(enc()).buried.containsKey(player(s).getUUID()));
+        check(buried, "pulled into the pit core → buried");
+        ctx.waitTicks(5);
+        refresh(server);
+        server.runOnServer(s -> {
+            BossScorpions.M m = BossScorpions.mem(enc());
+            m.sands = null;
+            m.buried.clear();
+        });
         ctx.waitTicks(10);
     }
 

@@ -517,7 +517,7 @@ public final class RpgBossTests {
                 h.assertTrue(p1.getHealth() < hp, "hit " + hp + " → " + p1.getHealth());
                 h.assertTrue(p1.getRemainingFireTicks() > 0, "burning");
                 BossScarecrow.M m = BossScarecrow.mem(enc);
-                h.assertTrue(m != null && !m.ash.isEmpty() && !m.changed.isEmpty(), "ash rows remembered");
+                h.assertTrue(m != null && !m.ash.isEmpty() && !m.edits.changed.isEmpty(), "ash rows remembered");
                 Bosses.endEncounter(enc, "manual");
                 h.assertTrue(level.getBlockState(cropPos).is(Blocks.WHEAT) && level.getBlockState(cropPos.below()).is(Blocks.PODZOL), "row restored after the fight");
                 LOG.info("[boss-test] OK wheatfire: row burns from its outer end (wheat → air, podzol → soul soil), hit + burn, restored at the end");

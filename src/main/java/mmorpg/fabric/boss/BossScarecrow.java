@@ -37,8 +37,6 @@ import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -64,7 +62,7 @@ import net.minecraft.world.phys.Vec3;
  * <li>2026-12-04 허수아비 군대 (체력 50% 아래에서 한 번, 그 뒤 60초마다): 남은 말뚝 허수아비 셋이 살아나 가운데로 깡충 걸어옴 (체력 낮음) → 가운데에 닿으면
  * 짚 폭발 (모두 큰 피해). 부순 말뚝은 그 싸움 동안 빔</li>
  * </ul>
- * 필드 블록 (밀 이랑 · 말뚝) 을 바꾼 것은 모두 {@link M#changed} 에 처음 모습을 적어 싸움이 끝나면 되돌림 (싸움을 시작할 때도 설계대로 다시 놓음).
+ * 필드 블록 (밀 이랑 · 말뚝) 을 바꾼 것은 모두 {@link M#edits} 에 처음 모습을 적어 싸움이 끝나면 되돌림 (싸움을 시작할 때도 설계대로 다시 놓음).
  * 엔진 함수 (cast · hold · anim · 소품) 는 enc.api 로 (애드온과 같이). 패턴 함수 (crows · bombs · prison · decoys · reaping) 는 시험 · 사진첩이 바로 부를 수 있게 공개,
  * {@link #forceNext} = 다음 pick 에서 그 패턴.
  */
@@ -112,8 +110,8 @@ public final class BossScarecrow implements BossModule {
         public List<Bomb> bombs = new ArrayList<>();
         public boolean staggering;
         public long tell;
-        /** 2026-12-04 바꾼 필드 블록의 처음 모습 (싸움 끝에 되돌림) */
-        public final Map<BlockPos, BlockState> changed = new LinkedHashMap<>();
+        /** 2026-12-04 바꾼 필드 블록 (싸움 끝에 되돌림) */
+        public final ArenaEdits edits = new ArenaEdits();
         /** 탄 밀 이랑 (row 묶음 번호 → 되살아나는 틱) */
         public final Map<Integer, Long> ash = new HashMap<>();
         /** 살아난 말뚝 (stake 묶음 번호) */
@@ -618,42 +616,22 @@ public final class BossScarecrow implements BossModule {
 
     // ------------------------------------------------------------ 2026-12-04 필드 블록 (밀 이랑 · 말뚝) 바꾸기 · 되돌리기
 
-    /** from → to 사이 (가로, 0.4칸마다) 에 단단한 블록 (바닥에서 dy 층) 이 있으면 true — 건초 더미 · 토템 · 말뚝 · 울타리 */
+    /** from → to 사이에 단단한 블록 (바닥에서 dy 층 — 건초 더미 · 토템 · 말뚝 · 울타리) 이 있으면 true */
     static boolean covered(Bosses.Unit u, Vec3 from, Vec3 to, int dy) {
-        double L = hdist(from, to);
-        int n = (int) Math.ceil(L / 0.4);
-        int y = (int) Math.floor(floorY(u)) + dy;
-        for (int i = 1; i < n; i++) {
-            double t = (double) i / n;
-            BlockPos pos = BlockPos.containing(from.x + (to.x - from.x) * t, y, from.z + (to.z - from.z) * t);
-            if (!u.dim.isLoaded(pos)) continue;
-            if (!u.dim.getBlockState(pos).getCollisionShape(u.dim, pos).isEmpty()) return true;
-        }
-        return false;
+        return ArenaEdits.covered(u.dim, floorY(u), from, to, dy);
     }
 
-    /** 칸 하나를 바꿈 (그 자리의 지금 모습을 한 번만 적음 — 되돌릴 때 씀) */
+    /** 칸 하나를 바꿈 (그 자리의 지금 모습을 한 번만 적음 — 싸움 끝에 되돌림) */
     static void setCell(Bosses.Enc enc, Arena.Cell c, BlockState s) {
         M m = mem(enc);
-        BlockPos pos = new BlockPos(c.x(), c.y(), c.z());
-        if (m == null || !enc.dim.isLoaded(pos)) return;
-        m.changed.putIfAbsent(pos, enc.dim.getBlockState(pos));
-        enc.dim.setBlock(pos, s, ArenaBuild.FLAGS);
-    }
-
-    /** 묶음을 설계대로 다시 놓음 (되살아나는 이랑 · 싸움 시작 · 끝) */
-    static void placeGroup(ServerLevel dim, Arena.Group g) {
-        for (Arena.Cell c : g.cells()) ArenaBlocks.place(dim, c);
+        if (m != null) m.edits.set(enc.dim, c, s);
     }
 
     /** 바꾼 블록을 모두 처음 모습으로 */
     static void restoreField(Bosses.Enc enc) {
         M m = mem(enc);
         if (m == null) return;
-        for (Map.Entry<BlockPos, BlockState> e : m.changed.entrySet()) {
-            if (enc.dim.isLoaded(e.getKey())) enc.dim.setBlock(e.getKey(), e.getValue(), ArenaBuild.FLAGS);
-        }
-        m.changed.clear();
+        m.edits.restore(enc.dim);
         m.ash.clear();
         m.stakesGone.clear();
     }
@@ -772,11 +750,7 @@ public final class BossScarecrow implements BossModule {
                 continue;
             }
             m.ash.remove(e.getKey());
-            for (Arena.Cell c : g.cells()) {
-                BlockPos pos = new BlockPos(c.x(), c.y(), c.z());
-                ArenaBlocks.place(enc.dim, c);
-                m.changed.remove(pos);
-            }
+            m.edits.placeGroup(enc.dim, g);
             SkillFx.fx(enc.dim, "rpg:dust", new Vec3(g.at().x, floorY(enc) + 0.5, g.at().z), Opt.of("size", 1.6, "life", 1.0, "color", STRAW, "alpha", 0.6));
         }
     }
@@ -1017,8 +991,8 @@ public final class BossScarecrow implements BossModule {
         m.ambient = now;
         enc.mem = m;
         // 2026-12-04 지난 싸움이 바꾼 채 남았을 수 있는 밀 이랑 · 말뚝을 설계대로 (서버가 싸움 중에 꺼졌을 때)
-        for (Arena.Group g : enc.feat.groups("row")) placeGroup(enc.dim, g);
-        for (Arena.Group g : enc.feat.groups("stake")) placeGroup(enc.dim, g);
+        for (Arena.Group g : enc.feat.groups("row")) ArenaEdits.placePlan(enc.dim, g);
+        for (Arena.Group g : enc.feat.groups("stake")) ArenaEdits.placePlan(enc.dim, g);
     }
 
     @Override

@@ -451,9 +451,15 @@ public final class ArenaThemes {
                 new Stage("바닥", List.of(new Layer(-1, floor)), List.of(), "dig.wood"),
                 new Stage("울타리·기둥", List.of(new Layer(0, (dx, dz, r, deg) -> ring.cell.test(dx, dz) ? fence : null),
                         new Layer(1, (dx, dz, r, deg) -> ring.cell.test(dx, dz) ? fence : null)), struct, "dig.wood"),
-                new Stage("밀밭", List.of(), wheat, "dig.grass"),
-                new Stage("장식", List.of(), deco, "block.lantern.place"));
+                new Stage("장식", List.of(), concat(wheat, deco), "block.lantern.place"));
         return new Plan(stages, new Feat(totems, decoys, gates, posts, List.of(), List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), groups));
+    }
+
+    /** 두 목록을 이어 붙인 새 목록 (2026-12-04 — 밀 이랑 + 장식을 한 단계로: 단계 수는 다른 신전과 같게 다섯) */
+    private static <T> List<T> concat(List<T> a, List<T> b) {
+        List<T> out = new ArrayList<>(a);
+        out.addAll(b);
+        return out;
     }
 
     /** spots 중 하나가 k 칸 안인지 */
@@ -510,6 +516,41 @@ public final class ArenaThemes {
             for (int dy = 0; dy < body.length; dy++) struct.add(put(o.dx, dy, o.dz, body[dy]));
             struct.add(put(o.dx, body.length, o.dz, "minecraft:lantern", st("hanging", false)));
         }
+        // 2026-12-04 동쪽 바위 땅의 바위 기둥 셋 (3×3 · 높이 5 — 바위 전갈이 꼬리로 쓰러뜨려 무더기로 남음 · 모래 폭풍 바람막이): group "pillar"
+        List<GroupAt> groups = new ArrayList<>();
+        Set<Long> solid = new HashSet<>();
+        String[] rock = {"minecraft:stone", "minecraft:andesite", "minecraft:cobblestone", "minecraft:mossy_cobblestone"};
+        for (int[] c : new int[][] {{8, -7}, {12, 3}, {8, 8}}) {
+            List<Put> cells = new ArrayList<>();
+            for (int ox = -1; ox <= 1; ox++) {
+                for (int oz = -1; oz <= 1; oz++) {
+                    solid.add(cellKey(c[0] + ox, c[1] + oz));
+                    int top = 4 - ((ox != 0 && oz != 0 && hash(a, c[0] + ox, c[1] + oz, 21) < 0.5) ? 1 : 0); // 모서리는 한 칸 낮기도
+                    for (int dy = 0; dy <= top; dy++) {
+                        String b = dy == top && hash(a, c[0] + ox, c[1] + oz, dy + 7) < 0.6 ? "minecraft:mossy_cobblestone"
+                                : rock[(int) Math.floor(hash(a, c[0] + ox + dy * 3, c[1] + oz, 13) * 3)];
+                        cells.add(put(c[0] + ox, dy, c[1] + oz, b));
+                    }
+                }
+            }
+            struct.addAll(cells);
+            groups.add(new GroupAt("pillar", c[0], c[1], cells));
+        }
+        // 2026-12-04 서쪽 모래 땅: 서쪽 길 위로 반쯤 묻힌 거대한 갈비뼈 셋 (아치 — 밑으로 지나감) · 유사 구덩이 둘 (바닥 무늬 — group "pit", 기준 칸만)
+        Set<Long> ribCells = new HashSet<>();
+        for (int k = 0; k < 3; k++) {
+            int x = -12 - k * 2;
+            for (int deg = 0; deg <= 180; deg += 12) {
+                double rad = Math.toRadians(deg);
+                int z = (int) Math.round(Math.cos(rad) * 3.6);
+                int y = (int) Math.round(Math.sin(rad) * 3.6);
+                if (!ribCells.add(cellKey(x, y, z))) continue;
+                solid.add(cellKey(x, z));
+                struct.add(put(x, y, z, "minecraft:bone_block", st("pillar_axis", y >= 3 ? "z" : "y")));
+            }
+        }
+        int[][] pits = {{-8, -6}, {-8, 7}};
+        for (int[] q : pits) groups.add(new GroupAt("pit", q[0], q[1], List.of()));
         // 장식: 가장자리 띠에만 (싸우는 가운데는 비워 둠), 길·성문·기둥 둘레 제외
         List<Put> deco = new ArrayList<>();
         Set<Long> taken = new HashSet<>();
@@ -518,7 +559,7 @@ public final class ArenaThemes {
             double r = R - 1.5 - rand.getAsDouble() * 2.5;
             Spot q = polar(r, deg);
             long k = cellKey(q.dx, q.dz);
-            if (taken.contains(k) || onPath.test(q.dx, q.dz) || Math.abs(q.dx) <= 3 || nearPost(posts, q.dx, q.dz) || hypot(q.dx, q.dz) > R - 1) continue;
+            if (taken.contains(k) || solid.contains(k) || onPath.test(q.dx, q.dz) || Math.abs(q.dx) <= 3 || nearPost(posts, q.dx, q.dz) || hypot(q.dx, q.dz) > R - 1) continue;
             taken.add(k);
             double pick = rand.getAsDouble();
             if (q.dx < 0) {
@@ -558,7 +599,17 @@ public final class ArenaThemes {
             if (Math.abs(dx) <= 1) return p("minecraft:cut_red_sandstone"); // 두 땅의 경계선
             if (Math.abs(dz) <= 1) return p(s ? "minecraft:smooth_sandstone" : "minecraft:polished_andesite");
             if (bushSoil.contains(cellKey(dx, dz))) return p("minecraft:sand");
+            // 2026-12-04 유사 구덩이 (반지름 3.5): 가운데 영혼 모래, 둘레는 소용돌이 무늬 (모래 · 매끄러운 사암)
+            for (int[] q : pits) {
+                double pr = hypot(dx - q[0], dz - q[1]);
+                if (pr > 3.5) continue;
+                if (pr <= 1.2) return p("minecraft:soul_sand");
+                double sw = Math.toDegrees(Math.atan2(dz - q[1], dx - q[0])) + pr * 55;
+                return ((int) Math.floor((sw + 720) / 45)) % 2 == 0 ? p("minecraft:sand") : p("minecraft:smooth_sandstone");
+            }
             double h = hash(a, dx, dz);
+            // 2026-12-04 서쪽 모래의 독 웅덩이 (밤에 빛남 — 초록 개구리불)
+            if (dx < -4 && r < R - 2 && hash(a, dx, dz, 41) < 0.012) return p("minecraft:verdant_froglight");
             // 경계 가까이 (2~5칸): 서로의 재료가 섞임
             double mix = Math.max(0, (6 - Math.abs(dx)) / 12.0);
             if (hash(a, dx, dz, 3) < mix) return p(s ? (h < 0.5 ? "minecraft:cobblestone" : "minecraft:gravel") : "minecraft:sand");
@@ -581,7 +632,7 @@ public final class ArenaThemes {
                 new Stage("담장·기둥", List.of(new Layer(0, (dx, dz, r, deg) -> ring.cell.test(dx, dz) ? p(dx < 0 ? "minecraft:sandstone_wall" : "minecraft:cobblestone_wall") : null)),
                         struct, "dig.stone"),
                 new Stage("장식", List.of(), deco, "block.lantern.place"));
-        return new Plan(stages, feat(List.of(), List.of(), gates, posts));
+        return new Plan(stages, new Feat(List.of(), List.of(), gates, posts, List.of(), List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), groups));
     }
 
     /** 재료: 서쪽 모래 / 동쪽 바위 (남북 성문은 경계라 붉은 사암) */

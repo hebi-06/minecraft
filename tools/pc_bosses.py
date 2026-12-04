@@ -37,6 +37,9 @@ PC = {
         "animate": ["idle", "walk", "hurt"],
         "others": {"rpg:decoy_scarecrow_king": {"animations": ["idle", "no_crow", "appear", "hurt"], "animate": ["idle", "no_crow", "hurt"]}},
     },
+    # 사막 전갈 · 바위 전갈: 같은 뼈대 · 같은 동작 묶음 (tools/pc_anims/scorpion.mjs), 수치는 BOSSES.scorpions.units
+    "desert_scorpion": {"java": "BossScorpions.java", "animate": ["idle", "walk", "hurt"]},
+    "rock_scorpion": {"java": "BossScorpions.java", "animate": ["idle", "walk", "hurt"]},
 }
 
 SNAP_PX = 0.75
@@ -135,8 +138,20 @@ def needed(key, cfg, boss):
     return names
 
 
+def boss_cfg(rules, key):
+    """BOSSES.<키> 또는 여러 마리 보스의 units 안 (전갈 둘)"""
+    B = rules["BOSSES"]
+    if key in B:
+        return B[key]
+    for b in B.values():
+        for u in (b.get("units") or []) if isinstance(b, dict) else []:
+            if u.get("key") == key:
+                return u
+    raise SystemExit(f"{key}: 설정 BOSSES 에 없음")
+
+
 def install(key, cfg, rules, ents, rend, check):
-    boss = rules["BOSSES"][key]
+    boss = boss_cfg(rules, key)
     d = os.path.join(ART, key)
     geo = load(os.path.join(d, f"{key}.geo.json"))["minecraft:geometry"][0]
     gid = f"geometry.rpg.boss.{key}"

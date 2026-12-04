@@ -33,6 +33,8 @@ import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -44,6 +46,10 @@ import net.minecraft.world.phys.Vec3;
  * <li>바위 전갈 (동쪽 바위, 느리고 셈): 평타 집게 내려찍기 (앞 120°, 엔진) · 바위 던지기 (세 사람 발밑 갈색 원 → 꼬리로 던진 바위가 포물선으로) ·
  * 대지의 파동 (세 번 내려찍으며 퍼지는 고리 → 고리가 지나갈 때 땅에 있으면 맞음, 점프로 피함) ·
  * 석화의 포효 (체력 70% 아래: 2.5초 울부짖음 → 그때 바위 전갈 쪽을 보던 사람은 4초 석화 = 속박 + 침묵)</li>
+ * <li>2026-12-04 모래 폭풍 (사막): 모래 속에 숨고 서쪽 끝에 모래 벽 → 벽이 동쪽으로 쓸고 감. 바위 기둥 · 무더기 · 갈비뼈 (단단한 블록) 동쪽에 숨지 않으면 피해 + 실명 + 밀림</li>
+ * <li>2026-12-04 바위 기둥 쓰러뜨리기 (바위): 가까운 바위 기둥을 꼬리로 침 → 쓰러질 쪽 (길이 5 · 폭 3) 예고 → 무더기 (높이 2) 로 남음, 깔리면 피해 + 기절</li>
+ * <li>2026-12-04 유사 구덩이 (사막, 체력 50% 아래): 서쪽 구덩이 둘이 돌며 둘레를 가운데로 끌어당김 → 가운데에 있던 사람은 묻힘 (속박 + 초마다 피해),
+ * 동료가 곁에서 웅크리면 끌어냄</li>
  * <li>함께: 공생 (둘이 7칸 안이면 둘 다 받는 피해 -60%, 금빛 끈) · 짝 잃은 분노 (하나가 쓰러지면 남은 쪽 피해 ×1.4 · 재사용 ×0.7 · 빠른 걸음 · 붉은 몸) ·
  * 큰 패턴 (모래 잠행 · 맹독 표식 · 대지의 파동 · 석화의 포효) 은 둘 사이에서도 겹치지 않음 (mem.bigUntil) · 처음 나오는 패턴은 채팅으로 규칙</li>
  * </ul>
@@ -95,6 +101,32 @@ public final class BossScorpions implements BossModule {
         public List<Wave> waves = new ArrayList<>();
         public final Map<UUID, Stone> stone = new LinkedHashMap<>();
         public Bosses.Unit enraged;
+        /** 2026-12-04 바꾼 필드 블록 (쓰러진 바위 기둥 · 무더기 — 싸움 끝에 되돌림) · 쓰러진 기둥 · 모래 폭풍 · 유사 구덩이 · 묻힌 사람 */
+        public final ArenaEdits edits = new ArenaEdits();
+        public final Set<Integer> pillarsDown = new HashSet<>();
+        public Storm storm;
+        public Sands sands;
+        public final Map<UUID, Buried> buried = new LinkedHashMap<>();
+    }
+
+    /** 모래 폭풍: 그 마리 · 벽이 움직이기 시작하는 틱 · 시작 x · 맞은 (지나간) 사람 */
+    public record Storm(Bosses.Unit u, long start, double x0, Set<UUID> passed) {}
+
+    /** 유사 구덩이: 그 마리 · 끌어당기기 시작 · 끝 */
+    public record Sands(Bosses.Unit u, long start, long end) {}
+
+    /** 묻힌 사람: 그 마리 · 풀리는 틱 · 동료가 웅크린 틱 수 */
+    public static final class Buried {
+        public final Bosses.Unit u;
+        public final ServerPlayer p;
+        public final long until;
+        public int saved;
+
+        Buried(Bosses.Unit u, ServerPlayer p, long until) {
+            this.u = u;
+            this.p = p;
+            this.until = until;
+        }
     }
 
     /** 모래 잠행: 그 마리 · 쫓는 사람 · 줄기 머리 · 쫓기 시작 · 멈추는 틱 · 멈춘 자리 (null = 쫓는 중) · 튀어나오는 틱 */
@@ -365,6 +397,292 @@ public final class BossScorpions implements BossModule {
         }
         // 틀을 바꿈: 잠깐 뒤 다시 움직임
         api.cast(u, "emerge", 20, step(16, (x, t) -> api.hold(x, false)));
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 모래 폭풍 (사막 전갈)
+
+    public static void storm(Bosses.Unit u, long now) {
+        Obj d = u.def.obj("storm");
+        M m = mem(u);
+        if (m == null) return;
+        Bosses.Api api = u.api;
+        int windup = (int) d.num("windup");
+        double R = Arena.arenaSize(u.enc.a).radius();
+        int run = (int) Math.ceil(2 * R / d.num("speed"));
+        m.bigUntil = now + windup + run + 40;
+        api.hold(u, true);
+        api.anim(u, "burrow", null, BURROW_CONTROLLER, "0");
+        sound(u, "mob.warden.dig", u.boss.position(), 1.3, 1);
+        BossKit.hintTitle(u.enc, "§6§l모래 폭풍", "§e바위 기둥 · 무더기 · 갈비뼈의 동쪽에 숨으세요!");
+        explain(u, "storm", "§6[보스] 모래 폭풍: §f서쪽 끝에서 모래 벽이 동쪽으로 쓸고 갑니다. §e단단한 블록 (바위 기둥 · 무더기 · 갈비뼈) 의 동쪽에 숨으세요");
+        m.storm = new Storm(u, now + windup, u.center.x - R, new HashSet<>());
+        api.cast(u, "storm", windup + run + 30, step(6, (x, t) -> x.immune = true));
+    }
+
+    static void stormTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        Storm st = m == null ? null : m.storm;
+        if (st == null) return;
+        Bosses.Unit u = st.u();
+        Obj d = u.def.obj("storm");
+        double R = Arena.arenaSize(enc.a).radius();
+        double y = enc.center.y;
+        if (!u.alive || !Bosses.valid(u.boss)) {
+            m.storm = null;
+            return;
+        }
+        if (now < st.start()) {
+            // 예고: 서쪽 끝에 모래 벽이 일어남
+            if (now % 4 == 0) {
+                for (double dz = -R; dz <= R; dz += 2.4) {
+                    double hx = Math.sqrt(Math.max(0, R * R - dz * dz));
+                    SkillFx.fx(enc.dim, "rpg:dust", new Vec3(enc.center.x - hx + 0.6, y + 1.2 + random() * 1.6, enc.center.z + dz), Opt.of("size", 2.6, "life", 0.9,
+                            "color", SAND, "alpha", 0.8));
+                }
+                play(enc.dim, "mob.breeze.inhale", new Vec3(enc.center.x - R, y + 1, enc.center.z), 1.0, 0.6);
+            }
+            return;
+        }
+        double x = st.x0() + (now - st.start()) * d.num("speed");
+        if (now % 2 == 0) {
+            for (double dz = -R; dz <= R; dz += 2.2) {
+                double hx = Math.sqrt(Math.max(0, R * R - dz * dz));
+                if (x < enc.center.x - hx - 0.5 || x > enc.center.x + hx + 0.5) continue;
+                SkillFx.fx(enc.dim, "rpg:dust", new Vec3(x, y + 0.8 + random() * 2.4, enc.center.z + dz), Opt.of("size", 3.2, "life", 0.7, "color", SAND, "alpha", 0.85));
+            }
+        }
+        if (now % 10 == 0) play(enc.dim, "mob.breeze.charge", new Vec3(x, y + 1, enc.center.z), 1.2, 0.5);
+        for (ServerPlayer p : fighters(enc)) {
+            if (st.passed().contains(p.getUUID()) || p.getX() > x) continue;
+            st.passed().add(p.getUUID());
+            Vec3 at = p.position();
+            Vec3 wind = new Vec3(at.x - 7, at.y, at.z);
+            boolean safe = ArenaEdits.covered(enc.dim, y, wind, at, 0) || ArenaEdits.covered(enc.dim, y, wind, at, 1);
+            if (safe) {
+                BossKit.hintFace(p, "§a모래 폭풍을 피했습니다", Opt.of("dist", 2.2, "up", 0.3));
+                continue;
+            }
+            bossHit(u, p, d.num("damage"), Opt.of("effect", BossKit.effect("blindness", (int) d.num("blind")), "knock", knock(d.num("push"), 0, 0.25)));
+        }
+        if (x < enc.center.x + R + 1) return;
+        // 지나감: 사막 전갈이 서쪽 땅 아무 데서나 튀어나옴
+        m.storm = null;
+        double a = random() * Math.PI * 2;
+        double r = random() * Math.max(1, u.leash - 3);
+        Vec3 s = floorAt(u, u.home.x + Math.cos(a) * r, u.home.z + Math.sin(a) * r);
+        u.immune = false;
+        BossKit.teleport(u.boss, new Vec3(s.x, s.y + 0.1, s.z), new Vec3(enc.center.x, s.y + 1, enc.center.z));
+        u.api.anim(u, "emerge", null, BURROW_CONTROLLER, null);
+        SkillFx.fx(enc.dim, "rpg:bash_burst", new Vec3(s.x, s.y + 1, s.z), Opt.of("dir", new Vec3(0, 0, 1), "size", 3.0, "life", 0.5, "color", SAND, "alpha", 0.95));
+        play(enc.dim, "mob.warden.emerge", s, 1.2, 1);
+        u.api.cast(u, "emerge", 20, step(16, (x2, t) -> u.api.hold(x2, false)));
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 바위 기둥 쓰러뜨리기 (바위 전갈)
+
+    /** 바위 전갈에서 reach 칸 안의 선 기둥 가운데 가장 가까운 것 (묶음 번호 — 없으면 -1) */
+    public static int pillarTarget(Bosses.Unit u) {
+        M m = mem(u);
+        if (m == null || !Bosses.valid(u.boss)) return -1;
+        List<Arena.Group> pillars = u.enc.feat.groups("pillar");
+        double reach = u.def.obj("topple").num("reach");
+        int best = -1;
+        double bd = 1e9;
+        for (int i = 0; i < pillars.size(); i++) {
+            if (m.pillarsDown.contains(i)) continue;
+            double k = hdist(pillars.get(i).at(), u.boss.position());
+            if (k <= reach && k < bd) {
+                bd = k;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    public static void topple(Bosses.Unit u, long now, int idx) {
+        Obj d = u.def.obj("topple");
+        M m = mem(u);
+        List<Arena.Group> pillars = u.enc.feat.groups("pillar");
+        if (m == null || idx < 0 || idx >= pillars.size() || m.pillarsDown.contains(idx)) return;
+        Bosses.Api api = u.api;
+        Arena.Group g = pillars.get(idx);
+        Vec3 c = new Vec3(g.at().x, u.center.y, g.at().z);
+        Vec3 b = u.boss.position();
+        double dx = c.x - b.x;
+        double dz = c.z - b.z;
+        double L = Math.hypot(dx, dz);
+        if (L < 0.5) {
+            dx = 1;
+            dz = 0;
+            L = 1;
+        }
+        Vec3 dir = new Vec3(dx / L, 0, dz / L);
+        double len = d.num("length");
+        Vec3 from = new Vec3(c.x + dir.x * 1.5, c.y, c.z + dir.z * 1.5);
+        Vec3 to = new Vec3(c.x + dir.x * (len + 1.5), c.y, c.z + dir.z * (len + 1.5));
+        int windup = (int) d.num("windup");
+        m.pillarsDown.add(idx);
+        BossKit.lineMarks(u.dim, from, to, 3.2, windup, STONE);
+        api.hold(u, true);
+        BossKit.teleport(u.boss, b, c);
+        sound(u, "mob.ravager.stun", b, 0.9, 0.8);
+        explain(u, "topple", "§6[보스] 바위 기둥 쓰러뜨리기: §f바위 전갈이 꼬리로 기둥을 칩니다. §e쓰러지는 쪽 (갈색 줄) 에서 비키세요 — 무더기는 엄폐물로 남습니다");
+        api.cast(u, "topple", windup + 14, step(Math.max(0, windup - 14), (x, t) -> api.anim(x, "tailswipe")), step(windup, (x, t) -> fall(x, g, dir, from, to)),
+                step(windup + 10, (x, t) -> api.hold(x, false)));
+    }
+
+    /** 기둥이 쓰러짐: 기둥 블록 → 공기, 쓰러진 쪽 (길이 length · 폭 3 · 높이 2, 끝은 1) 에 무더기. 깔린 사람은 피해 + 기절, 무더기 위로 올림 */
+    static void fall(Bosses.Unit u, Arena.Group g, Vec3 dir, Vec3 from, Vec3 to) {
+        Obj d = u.def.obj("topple");
+        M m = mem(u);
+        if (m == null) return;
+        BlockState air = Blocks.AIR.defaultBlockState();
+        List<Arena.Cell> cells = new ArrayList<>(g.cells());
+        cells.sort((a, b) -> b.y() - a.y());
+        for (Arena.Cell c : cells) m.edits.set(u.dim, c, air);
+        double R = Arena.arenaSize(u.enc.a).radius();
+        int len = (int) d.num("length");
+        Vec3 side = new Vec3(-dir.z, 0, dir.x);
+        int y0 = (int) Math.floor(u.center.y);
+        String[] rock = {"minecraft:cobblestone", "minecraft:stone", "minecraft:andesite", "minecraft:mossy_cobblestone"};
+        Set<Long> done = new HashSet<>();
+        for (int t = 0; t < len; t++) {
+            for (int w = -1; w <= 1; w++) {
+                double fx = g.at().x + dir.x * (t + 2.0) + side.x * w;
+                double fz = g.at().z + dir.z * (t + 2.0) + side.z * w;
+                if (hdist(new Vec3(fx, 0, fz), new Vec3(u.center.x, 0, u.center.z)) > R - 1.2) continue;
+                int top = t < len - 1 && w == 0 ? 1 : (t < len - 2 ? 1 : 0);
+                for (int dy = 0; dy <= top; dy++) {
+                    BlockPos pos = BlockPos.containing(fx, y0 + dy, fz);
+                    if (!done.add(pos.asLong()) || !u.dim.getBlockState(pos).getCollisionShape(u.dim, pos).isEmpty()) continue;
+                    String id = rock[(int) Math.floor(Math.abs(Math.sin(pos.getX() * 12.9898 + pos.getZ() * 78.233 + dy * 3.1)) * 4) % 4];
+                    m.edits.set(u.dim, pos, ArenaBlocks.state(id, null));
+                }
+            }
+            SkillFx.fx(u.dim, "rpg:dust", new Vec3(g.at().x + dir.x * (t + 2), u.center.y + 1, g.at().z + dir.z * (t + 2)), Opt.of("size", 2.6, "life", 1.2, "color", STONE,
+                    "alpha", 0.85));
+        }
+        SkillFx.fx(u.dim, "rpg:ground_crack", new Vec3((from.x + to.x) / 2, u.center.y + 0.05, (from.z + to.z) / 2), Opt.of("dir", Vec3.ZERO, "spin", random() * 360, "size",
+                len * 0.9, "life", 1.4, "color", GRAY, "alpha", 0.9));
+        play(u.dim, "random.explode", g.at(), 1.1, 0.7);
+        play(u.dim, "dig.stone", g.at(), 1.2, 0.7);
+        for (ServerPlayer p : fighters(u)) {
+            if (!BossKit.nearSegment(p.position(), from, to, 1.8) || Math.abs(p.getY() - u.center.y) > 3) continue;
+            bossHit(u, p, d.num("damage"), Opt.of("cause", "fallingBlock"));
+            Status.root(p, (int) d.num("stun"), BossKit.rootLabel("깔림"));
+            // 무더기 안에 갇히지 않게 위로
+            BlockPos at = p.blockPosition();
+            if (!u.dim.getBlockState(at).getCollisionShape(u.dim, at).isEmpty()) p.teleportTo(p.getX(), y0 + 2.05, p.getZ());
+        }
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 유사 구덩이 (사막 전갈, 체력 50% 아래)
+
+    public static void quicksand(Bosses.Unit u, long now) {
+        Obj d = u.def.obj("quicksand");
+        M m = mem(u);
+        if (m == null || u.enc.feat.groups("pit").isEmpty()) return;
+        Bosses.Api api = u.api;
+        int windup = (int) d.num("windup");
+        int hold = (int) d.num("hold");
+        m.bigUntil = now + windup + hold + 30;
+        api.hold(u, true);
+        api.anim(u, "hiss");
+        sound(u, "mob.cat.hiss", u.boss.position(), 1.2, 0.5);
+        BossKit.hintTitle(u.enc, "§6§l유사 구덩이", "§e구덩이에서 멀리! §7묻힌 동료 곁에서 웅크려 끌어내세요");
+        explain(u, "quicksand", "§6[보스] 유사 구덩이: §f서쪽 구덩이 둘이 둘레를 가운데로 끌어당깁니다. §e가운데에 닿으면 묻힘 — 동료가 곁에서 웅크리면 (Shift) 끌어냅니다");
+        for (Arena.Group pit : u.enc.feat.groups("pit")) disc(u.dim, pit.at(), d.num("radius"), windup + hold, SAND, Opt.of("fill", false, "alpha", 0.8));
+        m.sands = new Sands(u, now + windup, now + windup + hold);
+        api.cast(u, "quicksand", 26, step(22, (x, t) -> api.hold(x, false)));
+    }
+
+    static void sandTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        if (m == null) return;
+        Sands sd = m.sands;
+        if (sd != null) {
+            Obj d = sd.u().def.obj("quicksand");
+            double radius = d.num("radius");
+            List<Arena.Group> pits = enc.feat.groups("pit");
+            // 소용돌이 (예고부터)
+            if (now % 3 == 0) {
+                for (Arena.Group pit : pits) {
+                    double a = now * 0.35;
+                    for (int k = 0; k < 3; k++) {
+                        double aa = a + k * 2.094;
+                        double r = radius * (0.35 + 0.6 * ((now / 3 + k) % 5) / 4.0);
+                        SkillFx.fx(enc.dim, "rpg:dust", new Vec3(pit.at().x + Math.cos(aa) * r, enc.center.y + 0.3, pit.at().z + Math.sin(aa) * r), Opt.of("size", 1.2,
+                                "life", 0.5, "color", SAND, "alpha", 0.8));
+                    }
+                }
+            }
+            if (now >= sd.start() && now < sd.end()) {
+                for (ServerPlayer p : fighters(enc)) {
+                    if (m.buried.containsKey(p.getUUID())) continue;
+                    for (Arena.Group pit : pits) {
+                        double dx = pit.at().x - p.getX();
+                        double dz = pit.at().z - p.getZ();
+                        double L = Math.hypot(dx, dz);
+                        if (L > radius || Math.abs(p.getY() - enc.center.y) > 2) continue;
+                        if (L <= d.num("core")) {
+                            bury(enc, sd.u(), p, now);
+                            break;
+                        }
+                        double k = d.num("pull") / Math.max(0.3, L);
+                        p.push(dx * k, 0, dz * k);
+                        p.hurtMarked = true;
+                        break;
+                    }
+                }
+                if (now % 8 == 0) for (Arena.Group pit : pits) play(enc.dim, "dig.sand", pit.at(), 0.7, 0.6);
+            }
+            if (now >= sd.end()) m.sands = null;
+        }
+        // 묻힌 사람: 초마다 피해, 동료가 곁 (2칸) 에서 웅크리면 save 틱 뒤 풀림
+        for (Buried b : new ArrayList<>(m.buried.values())) {
+            Obj d = b.u.def.obj("quicksand");
+            if (!okTarget(b.p) || now >= b.until) {
+                unbury(enc, b, false);
+                continue;
+            }
+            boolean helped = false;
+            for (ServerPlayer o : fighters(enc)) {
+                if (o != b.p && o.isShiftKeyDown() && hdist(o.position(), b.p.position()) <= 2.2) helped = true;
+            }
+            if (helped) {
+                b.saved++;
+                if (b.saved % 10 == 0) SkillFx.fx(enc.dim, "rpg:dust", new Vec3(b.p.getX(), b.p.getY() + 0.5, b.p.getZ()), Opt.of("size", 1.4, "life", 0.5, "color", GOLD,
+                        "alpha", 0.8));
+                if (b.saved >= d.num("save")) {
+                    unbury(enc, b, true);
+                    continue;
+                }
+            }
+            if ((b.until - now) % 20 == 0) bossHit(b.u, b.p, d.num("dps"), Opt.of("cause", "magic"));
+            if (now % 4 == 0) SkillFx.fx(enc.dim, "rpg:dust", new Vec3(b.p.getX(), b.p.getY() + 0.3, b.p.getZ()), Opt.of("size", 1.6, "life", 0.4, "color", SAND, "alpha", 0.9));
+        }
+    }
+
+    static void bury(Bosses.Enc enc, Bosses.Unit u, ServerPlayer p, long now) {
+        M m = mem(enc);
+        Obj d = u.def.obj("quicksand");
+        int t = (int) d.num("bury");
+        m.buried.put(p.getUUID(), new Buried(u, p, now + t));
+        Status.root(p, t, BossKit.rootLabel("유사 구덩이"));
+        BossKit.hintFace(p, "§6§l모래에 묻혔습니다! §7동료가 곁에서 웅크리면 빠져나옵니다", Opt.of("dist", 2.2, "up", 0.3));
+        BossKit.hintSay(enc, "§6[보스] §e" + p.getName().getString() + "§f님이 유사 구덩이에 묻혔습니다! §7곁에서 웅크려 (Shift) 끌어내세요");
+        play(enc.dim, "dig.sand", p.position(), 1.2, 0.7);
+    }
+
+    static void unbury(Bosses.Enc enc, Buried b, boolean saved) {
+        M m = mem(enc);
+        m.buried.remove(b.p.getUUID());
+        Status.unroot(b.p);
+        if (saved && okTarget(b.p)) {
+            BossKit.hintFace(b.p, "§a§l구출!", Opt.of("dist", 2.2, "up", 0.3));
+            SkillFx.fx(enc.dim, "rpg:bash_burst", new Vec3(b.p.getX(), b.p.getY() + 1, b.p.getZ()), Opt.of("dir", new Vec3(0, 0, 1), "size", 1.6, "life", 0.35, "color",
+                    GOLD, "alpha", 0.9));
+        }
     }
 
     // ------------------------------------------------------------ 맹독 표식
@@ -743,15 +1061,20 @@ public final class BossScorpions implements BossModule {
         m.next.put("boulders", now + 140);
         m.next.put("tremor", now + 360);
         m.next.put("roar", now + (long) rd.obj("roar").num("first"));
+        m.next.put("storm", now + 420);
+        m.next.put("quicksand", now + 300);
+        m.next.put("topple", now + 240);
         m.bigUntil = now + 120;
         enc.mem = m;
+        // 2026-12-04 지난 싸움이 쓰러뜨린 채 남았을 수 있는 바위 기둥을 설계대로
+        for (Arena.Group g : enc.feat.groups("pillar")) ArenaEdits.placePlan(enc.dim, g);
     }
 
     /** 시험 · 사진첩이 정한 패턴 (그 패턴을 가진 마리만 — 시작했으면 true) */
     private static boolean forced(Bosses.Unit u, long now, List<ServerPlayer> list) {
         String f = forceNext;
         if (f == null) return false;
-        boolean mine = DESERT.equals(u.key) ? List.of("sting", "burrow", "venom").contains(f) : List.of("boulders", "tremor", "roar").contains(f);
+        boolean mine = DESERT.equals(u.key) ? List.of("sting", "burrow", "venom", "storm", "quicksand").contains(f) : List.of("boulders", "tremor", "roar", "topple").contains(f);
         if (!mine) return false;
         forceNext = null;
         switch (f) {
@@ -774,6 +1097,13 @@ public final class BossScorpions implements BossModule {
                 boulders(u, now, list);
             }
             case "tremor" -> tremor(u, now);
+            case "storm" -> storm(u, now);
+            case "quicksand" -> quicksand(u, now);
+            case "topple" -> {
+                int i = pillarTarget(u);
+                if (i < 0) return false;
+                topple(u, now, i);
+            }
             default -> roar(u, now);
         }
         return true;
@@ -792,6 +1122,18 @@ public final class BossScorpions implements BossModule {
             if (big && r <= venom.num("from") && m.venom == null && now >= m.next.get("venom") && !list.isEmpty()) {
                 m.next.put("venom", now + (long) Js.round(venom.num("every") * u.cdMult));
                 venom(u, now, list);
+                return true;
+            }
+            // 2026-12-04 유사 구덩이 (체력 from 아래) · 모래 폭풍
+            Obj qs = d.obj("quicksand");
+            if (big && r <= qs.num("from") && now >= m.next.get("quicksand")) {
+                m.next.put("quicksand", now + (long) Js.round(qs.num("every") * u.cdMult));
+                quicksand(u, now);
+                return true;
+            }
+            if (big && now >= m.next.get("storm")) {
+                m.next.put("storm", now + every(u, d.obj("storm")));
+                storm(u, now);
                 return true;
             }
             if (big && now >= m.next.get("burrow")) {
@@ -822,6 +1164,15 @@ public final class BossScorpions implements BossModule {
             m.next.put("tremor", now + every(u, d.obj("tremor")));
             tremor(u, now);
             return true;
+        }
+        // 2026-12-04 바위 기둥 쓰러뜨리기 (reach 칸 안에 선 기둥이 있을 때)
+        if (now >= m.next.get("topple")) {
+            int i = pillarTarget(u);
+            if (i >= 0) {
+                m.next.put("topple", now + every(u, d.obj("topple")));
+                topple(u, now, i);
+                return true;
+            }
         }
         if (now >= m.next.get("boulders") && !list.isEmpty()) {
             m.next.put("boulders", now + every(u, d.obj("boulders")));
@@ -855,6 +1206,8 @@ public final class BossScorpions implements BossModule {
         waveTick(enc, now);
         stoneTick(enc, now);
         rageTick(enc, now);
+        stormTick(enc, now);
+        sandTick(enc, now);
     }
 
     /** 한 마리가 쓰러짐: 그 마리의 패턴을 거두고, 남은 쪽은 짝 잃은 분노 */
@@ -866,6 +1219,9 @@ public final class BossScorpions implements BossModule {
         if (DESERT.equals(u.key)) {
             endBurrow(enc);
             m.venom = null;
+            m.storm = null;
+            m.sands = null;
+            for (Buried b : new ArrayList<>(m.buried.values())) unbury(enc, b, false);
         } else {
             m.boulders.removeIf(b -> b.u() == u);
             m.waves.removeIf(w -> w.u() == u);
@@ -903,5 +1259,10 @@ public final class BossScorpions implements BossModule {
         m.boulders = new ArrayList<>();
         m.waves = new ArrayList<>();
         m.stone.clear();
+        m.storm = null;
+        m.sands = null;
+        for (Buried b : new ArrayList<>(m.buried.values())) unbury(enc, b, false);
+        m.edits.restore(enc.dim);
+        m.pillarsDown.clear();
     }
 }
