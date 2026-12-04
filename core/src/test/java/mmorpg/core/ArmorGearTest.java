@@ -86,17 +86,19 @@ public final class ArmorGearTest {
             check(subMax > 0 && boots / subMax >= 2.9 && bootsT / subMax >= 5 && helm / subMax >= 3.8,
                     c + " main ≫ sub: boots " + boots + " · transcend boots " + bootsT + " · helmet " + helm + " vs sub max " + subMax);
         }
-        // 그 부위의 주옵션 스탯은 부옵션으로 나오지 않음 (모든 아이템 · 초월 넷 — 난수 여러 가지)
+        // 그 부위의 주옵션과 같은 갈래는 부옵션으로 나오지 않음 (모든 아이템 · 초월 넷 — 난수 여러 가지)
         boolean noMain = true;
         double[] rs = {0.0, 0.99, 0.5, 0.25, 0.75, 0.1, 0.9, 0.33};
         int[] ri = {0};
         for (ArmorGear.Def x : ArmorGear.all()) {
             String stat = ArmorGear.concept(x.concept()).stat();
-            for (int k = 0; k < 3; k++) {
-                for (ArmorGear.Sub sub : ArmorGear.rollSubs(x, "transcend", () -> rs[ri[0]++ % rs.length])) noMain &= !sub.kind().equals(stat);
+            for (int k = 0; k < 6; k++) {
+                for (ArmorGear.Sub sub : ArmorGear.rollSubs(x, "transcend", () -> rs[ri[0]++ % rs.length])) noMain &= !ArmorGear.family(stat).contains(sub.kind());
             }
         }
-        check(noMain, "subs never repeat the piece's main stat");
+        check(noMain, "subs never repeat the piece's main stat family");
+        check(ArmorGear.family("atk").containsAll(List.of("atk", "atkFlat")) && ArmorGear.family("hp").contains("hpPct") && ArmorGear.family("defPct").contains("def")
+                && ArmorGear.family("crit").equals(List.of("crit")) && ArmorGear.family(null).isEmpty(), "main stat families");
         // 세트 이름 (섬 · 컨셉마다 — 48개 모두 다름) · 아이템 이름 = 세트 이름 + 부위
         Set<String> setNames = new HashSet<>();
         for (ArmorGear.Island i : ArmorGear.islands()) for (String c : i.concepts()) setNames.add(ArmorGear.setName(i.key(), c));

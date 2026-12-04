@@ -280,17 +280,28 @@ public final class ArmorGear {
         return rollSubs(level, grade, null, rng);
     }
 
-    /** 그 부위의 부옵션 (주옵션 스탯은 부옵션으로 나오지 않음 — 2026-12-04 사용자 "부옵션하고 주옵션 경계를 확실히 나누고") */
+    /** 그 부위의 부옵션 (주옵션과 같은 갈래는 부옵션으로 나오지 않음 — 2026-12-04 사용자 "부옵션하고 주옵션 경계를 확실히 나누고") */
     public static List<Sub> rollSubs(Def d, String grade, DoubleSupplier rng) {
         Concept c = d == null ? null : concept(d.concept());
         return rollSubs(d == null ? 0 : d.level(), grade, c == null ? null : c.stat(), rng);
     }
 
-    /** exclude = 뽑지 않을 부옵션 종류 (그 부위의 주옵션 스탯 — 없으면 null) */
+    /** 주옵션과 같은 갈래의 부옵션 (부옵션에서 뺌): 공격력 % · 깡 공격력, 체력 · 체력 %, 방어력 · 방어력 % — 나머지는 그 스탯 하나 */
+    public static List<String> family(String stat) {
+        if (stat == null) return List.of();
+        return switch (stat) {
+            case "atk", "atkFlat" -> List.of("atk", "atkFlat");
+            case "hp", "hpPct" -> List.of("hp", "hpPct");
+            case "def", "defPct" -> List.of("def", "defPct");
+            default -> List.of(stat);
+        };
+    }
+
+    /** exclude = 그 부위의 주옵션 스탯 (그 갈래 전부 뽑지 않음 — 없으면 null) */
     public static List<Sub> rollSubs(double level, String grade, String exclude, DoubleSupplier rng) {
         int n = subCount(grade);
         List<String> pool = subKinds();
-        if (exclude != null) pool.remove(exclude);
+        pool.removeAll(family(exclude));
         List<Sub> out = new ArrayList<>();
         for (int i = 0; i < n && !pool.isEmpty(); i++) {
             String k = pool.remove(Math.min(pool.size() - 1, (int) Math.floor(rng.getAsDouble() * pool.size())));

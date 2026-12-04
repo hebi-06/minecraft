@@ -100,7 +100,7 @@ public final class ArmorData {
 
     /** 갑옷 하나 (부옵션은 굴림 — 등급 수만큼) */
     public static ItemStack roll(ArmorGear.Def def, String grade, DoubleSupplier rng) {
-        return create(def, grade, ArmorGear.rollSubs(def, grade, rng), 0); // (그 부위의 주옵션 스탯은 부옵션으로 나오지 않음)
+        return create(def, grade, ArmorGear.rollSubs(def, grade, rng), 0); // (그 부위의 주옵션과 같은 갈래는 부옵션으로 나오지 않음 — ArmorGear.family)
     }
 
     /** 강화 단계를 바꿈 (그 자리에서) */
