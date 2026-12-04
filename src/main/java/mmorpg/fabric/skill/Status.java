@@ -87,9 +87,15 @@ public final class Status {
 
     /** 침묵 (무기 스킬 · 룬 못 씀). 이미 걸려 있으면 더 늦게 끝나는 쪽으로 */
     public static void silence(ServerPlayer sp, int ticks) {
+        silence(sp, ticks, false);
+    }
+
+    /** 침묵 — quiet 면 눈앞 글자 · 소리 없이 (2026-12-04 바실리스크 석화: 속박의 "석화!" 하나만 보이게) */
+    public static void silence(ServerPlayer sp, int ticks, boolean quiet) {
         if (sp.isRemoved()) return;
         long until = Tasks.now() + Math.max(1, ticks);
         SILENCES.merge(sp.getUUID(), until, Math::max);
+        if (quiet) return;
         DamageNumbers.showFace(sp, "§5§l침묵!", 2.2, 0, 0.1);
         SkillFx.play(sp.level(), "mob.evocation_illager.cast_spell", sp.position(), 0.6, 1);
     }

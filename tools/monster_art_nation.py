@@ -447,12 +447,14 @@ def basilisk():
     for z in (-6, -2, 2, 6):
         body.box([-0.5, 9, z], [1, 2 if z % 4 else 3, 2], spike.with_(seed=1110 + z))
     head = m.bone("head", [0, 8, -8], "body")
+    # 2026-12-04 사진첩: 밤에 눈이 거의 안 보였음 → 눈 둘 (2 × 2, 세로 동공) · 옆눈도 2칸으로 빛나게 (석화 시선의 신호)
     head.box([-3.5, 5.5, -14], [7, 4, 6], sc.with_(seed=1115), decals=[
-        ("north", 0, 1, EYE, 1.0), ("north", 1, 1, EYE, 1.0), ("north", 5, 1, EYE, 1.0), ("north", 6, 1, EYE, 1.0),
-        ("north", 1, 2, (40, 20, 0)), ("north", 5, 2, (40, 20, 0)), ("east", 1, 1, EYE, 1.0), ("west", 4, 1, EYE, 1.0)])
+        ("north", 0, 1, EYE, 1.0), ("north", 1, 1, EYE, 1.0), ("north", 0, 2, EYE, 1.0), ("north", 5, 1, EYE, 1.0), ("north", 6, 1, EYE, 1.0),
+        ("north", 6, 2, EYE, 1.0), ("north", 1, 2, (40, 20, 0)), ("north", 5, 2, (40, 20, 0)),
+        ("east", 0, 1, EYE, 1.0), ("east", 1, 1, EYE, 1.0), ("west", 4, 1, EYE, 1.0), ("west", 5, 1, EYE, 1.0)])
     head.box([-2.5, 6, -17], [5, 2, 3], sc.with_(seed=1116), decals=[("up", 1, 0, "#3a2a14"), ("up", 3, 0, "#3a2a14")])
     cr = m.bone("crest", [0, 9.5, -11], "head")
-    cr.box([-0.5, 9.5, -14], [1, 4, 6], crest, decals=[("up", 0, 0, "#f0c850"), ("up", 0, 2, "#f0c850")])
+    cr.box([-0.5, 9.5, -14], [1, 4, 6], crest, decals=[("up", 0, 0, "#f0c850", 0.8), ("up", 0, 2, "#f0c850", 0.8), ("up", 0, 4, "#f0c850", 0.8)])
     for sx in (-1, 1):
         cr.box([2.5 * sx - (1 if sx < 0 else 0) + (0 if sx < 0 else 0), 9.5, -13], [1, 3, 4], crest.with_(seed=1117 + sx))
         cr.box([3.5 * sx - (1 if sx < 0 else 0), 9, -11], [1, 2, 2], gold.with_(seed=1119 + sx))

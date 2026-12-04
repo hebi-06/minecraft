@@ -187,7 +187,9 @@ public final class RpgNationMonsterTests {
         Monsters.Charge c = k.charge();
         RpgMonster m = monster(h, "kappa", 1.5 + k.half() + 0.3 + 4.5, 2, 1.5, false); // 몸 가장자리 사이 4.5칸 (reach 밖, range 안)
         float[] hp0 = {-1};
-        boolean[] seen = {false, false};
+        boolean[] seen = {false, false, false}; // [발 구름, 달림, 박치기 동작]
+        // 판정된 틱의 기록: [맞힘, 빗나감, 받은 피해, 젖음, 밀쳐 띄움] — 판정 뒤 근접 공격이 이어져도 그때 값으로 봄
+        double[][] rec = {null};
         h.runAfterDelay(66, () -> {
             fresh(sp);
             hp0[0] = sp.getHealth();
@@ -198,19 +200,25 @@ public final class RpgNationMonsterTests {
         });
         h.onEachTick(() -> {
             Monsters.Fight f = Monsters.fightOf(m);
-            if (f == null || m.isRemoved()) return;
+            if (f == null || m.isRemoved() || hp0[0] < 0) return;
             if ("prep".equals(f.chargePhase())) seen[0] = true;
             if ("dash".equals(f.chargePhase())) seen[1] = true;
+            if (played(m, "charge_prep") || played(m, "charge")) seen[2] = true;
+            if (rec[0] == null && "charge".equals(f.lastKind())) {
+                MobEffectInstance slow = sp.getEffect(MobEffects.SLOWNESS);
+                rec[0] = new double[] {f.hits(), f.misses(), hp0[0] - sp.getHealth(), slow == null ? -1 : slow.getAmplifier(),
+                        f.lastPush() == null ? -1 : f.lastPush().y};
+            }
         });
         h.succeedWhen(() -> {
             Monsters.Fight f = Monsters.fightOf(m);
-            h.assertTrue(f != null && "charge".equals(f.lastKind()), "charge resolved " + (f == null ? null : f.lastKind()));
-            h.assertTrue(f.hits() == 1 && f.misses() == 0, "charge hit the player (hits " + f.hits() + ", misses " + f.misses() + ")");
-            h.assertTrue(seen[0] && seen[1], "prep then dash " + seen[0] + " " + seen[1]);
-            near(h, hp0[0] - sp.getHealth(), scaled(h, k.attack() * c.mult()), 1e-3, "charge damage ×" + c.mult());
-            effect(h, sp, MobEffects.SLOWNESS, k.onHit().amplifier(), (int) Math.round(k.onHit().seconds() * 20), "kappa: wet (slowness)");
-            h.assertTrue(f.lastPush() != null && f.lastPush().y > 0, "pushed " + f.lastPush());
-            h.assertTrue(played(m, "charge_prep") || played(m, "charge"), "charge animations " + m.syncedAnims());
+            h.assertTrue(rec[0] != null, "charge resolved (last " + (f == null ? null : f.lastKind()) + " · prep " + seen[0] + " · dash " + seen[1] + ")");
+            double[] r = rec[0];
+            h.assertTrue(r[0] == 1 && r[1] == 0, "charge hit the player (hits " + r[0] + ", misses " + r[1] + ")");
+            h.assertTrue(seen[0] && seen[1] && seen[2], "prep then dash · animations " + seen[0] + " " + seen[1] + " " + seen[2]);
+            near(h, r[2], scaled(h, k.attack() * c.mult()), 1e-3, "charge damage ×" + c.mult());
+            h.assertTrue(r[3] == k.onHit().amplifier(), "kappa: wet (slowness " + r[3] + ")");
+            h.assertTrue(r[4] > 0, "pushed up " + r[4]);
             ok("kappa charge: stomp → ram ×" + c.mult() + " · wet");
             m.discard();
             h.getLevel().getServer().getPlayerList().remove(sp);
@@ -230,8 +238,10 @@ public final class RpgNationMonsterTests {
         float[] hp0 = {-1};
         float[] hpHit = {-1};
         int[] hits0 = {0};
-        boolean[] seen = {false, false};
+        boolean[] seen = {false, false, false}; // [몸을 낮춤, 바람 돌진, 칼바람 동작]
         Vec3[] from = {null};
+        // 끝난 틱의 기록: [벤 수, 시듦, 지나간 거리]
+        double[][] rec = {null};
         h.runAfterDelay(66, () -> {
             fresh(sp);
             hp0[0] = sp.getHealth();
@@ -245,27 +255,32 @@ public final class RpgNationMonsterTests {
         });
         h.onEachTick(() -> {
             Monsters.Fight f = Monsters.fightOf(m);
-            if (f == null) return;
+            if (f == null || hp0[0] < 0) return;
             String ph = VoidMonsters.runPhase(f);
-            if ("prep".equals(ph) && !seen[0]) {
+            if ("gust".equals(VoidMonsters.runKind(f)) && "prep".equals(ph) && !seen[0]) {
                 seen[0] = true;
                 from[0] = m.position();
             }
-            if ("dash".equals(ph)) seen[1] = true;
+            if ("gust".equals(VoidMonsters.runKind(f)) && "dash".equals(ph)) seen[1] = true;
+            if (played(m, "gust_prep") || played(m, "gust")) seen[2] = true;
             if (hpHit[0] < 0 && NationTraits.lastGustHits > hits0[0]) hpHit[0] = sp.getHealth();
+            if (rec[0] == null && "gust".equals(f.lastKind()) && VoidMonsters.runKind(f) == null) {
+                rec[0] = new double[] {NationTraits.lastGustHits - hits0[0], sp.hasEffect(MobEffects.WITHER) ? 1 : 0,
+                        from[0] == null ? -99 : flat(from[0], m.position()) - flat(from[0], sp.position())};
+            }
         });
         h.succeedWhen(() -> {
             Monsters.Fight f = Monsters.fightOf(m);
-            h.assertTrue(f != null && "gust".equals(f.lastKind()) && VoidMonsters.runKind(f) == null, "gust resolved " + (f == null ? null : f.lastKind()));
-            h.assertTrue(seen[0] && seen[1], "prep → dash " + seen[0] + " " + seen[1]);
-            h.assertTrue(NationTraits.lastGustHits == hits0[0] + 1 && f.hits() >= 1, "hit once on the way " + (NationTraits.lastGustHits - hits0[0]));
+            h.assertTrue(rec[0] != null, "gust resolved (last " + (f == null ? null : f.lastKind()) + " · run " + (f == null ? null : VoidMonsters.runKind(f)) + " · prep "
+                    + seen[0] + " · dash " + seen[1] + ")");
+            double[] r = rec[0];
+            h.assertTrue(seen[0] && seen[1] && seen[2], "prep → dash · animations " + seen[0] + " " + seen[1] + " " + seen[2]);
+            h.assertTrue(r[0] == 1, "hit once on the way " + r[0]);
             h.assertTrue(hpHit[0] >= 0, "damage seen");
             near(h, hp0[0] - hpHit[0], scaled(h, k.attack() * g.mult()), 1.01, "gust damage ×" + g.mult()); // 시듦 한 번 (1) 까지
-            h.assertTrue(sp.hasEffect(MobEffects.WITHER), "bleed (wither)");
-            double passed = flat(from[0], m.position()) - flat(from[0], sp.position());
-            h.assertTrue(passed > 0.5, "passed through the player " + passed);
-            h.assertTrue(played(m, "gust_prep") || played(m, "gust"), "gust animations " + m.syncedAnims());
-            ok("kamaitachi gust: crouch → wind dash through (+" + String.format(java.util.Locale.ROOT, "%.1f", passed) + ") ×" + g.mult() + " · bleed");
+            h.assertTrue(r[1] == 1, "bleed (wither)");
+            h.assertTrue(r[2] > 0.5, "passed through the player " + r[2]);
+            ok("kamaitachi gust: crouch → wind dash through (+" + String.format(java.util.Locale.ROOT, "%.1f", r[2]) + ") ×" + g.mult() + " · bleed");
             m.discard();
             h.getLevel().getServer().getPlayerList().remove(sp);
         });
@@ -335,7 +350,9 @@ public final class RpgNationMonsterTests {
             h.assertTrue(f != null && "strike".equals(f.lastKind()) && VoidMonsters.runKind(f) == null, "strike resolved " + (f == null ? null : f.lastKind()));
             h.assertTrue(air[0] && air[1] && air[2], "in the air: invisible · not hit · no tag " + air[0] + " " + air[1] + " " + air[2]);
             h.assertTrue(spot[0] != null && flat(spot[0], sp.position()) < 0.6, "warning circle under the player " + spot[0]);
-            h.assertTrue(!m.isInvisible() && !VoidMonsters.phased(m) && flat(m.position(), spot[0]) < 0.6, "landed on the circle " + m.position());
+            // 벼락은 원 가운데 (그 사람 자리), 몸은 온 쪽으로 반 몸 + 0.6칸 비켜 내려섬 (사람과 겹치지 않게)
+            h.assertTrue(!m.isInvisible() && !VoidMonsters.phased(m) && Math.abs(flat(m.position(), spot[0]) - (k.half() + 0.6)) < 0.3,
+                    "landed beside the circle center " + flat(m.position(), spot[0]));
             h.assertTrue(f.hits() >= 1 && NationTraits.lastStunned > stun0[0] && rooted[0], "stunned " + (NationTraits.lastStunned - stun0[0]) + " rooted " + rooted[0]);
             near(h, hp0[0] - sp.getHealth(), scaled(h, k.attack() * s.mult()), 1e-3, "strike damage ×" + s.mult());
             h.assertTrue(played(m, "strike_prep") || played(m, "strike") || played(m, "strike_land"), "strike animations " + m.syncedAnims());

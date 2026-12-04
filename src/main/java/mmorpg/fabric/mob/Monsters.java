@@ -820,7 +820,7 @@ public final class Monsters {
      * 맞은 사람 둘레의 바닐라 알갱이: 다른 사람에게는 가슴 둘레에, 맞은 사람 자신에게는 발밑에 몇 개만 (가슴 높이의 큰 알갱이 · 연기가 1인칭 화면 바로 앞을
      * 가리지 않게 — 9단계 사진첩에서 독 방울 · 시듦 연기가 화면을 덮던 것)
      */
-    private static void around(ServerLevel level, ServerPlayer victim, net.minecraft.core.particles.ParticleOptions type, int n, double speed) {
+    static void around(ServerLevel level, ServerPlayer victim, net.minecraft.core.particles.ParticleOptions type, int n, double speed) {
         Vec3 chest = V.up(victim.position(), 1.0);
         Vec3 feet = V.up(victim.position(), 0.15);
         for (ServerPlayer viewer : level.players()) {
@@ -1230,7 +1230,8 @@ public final class Monsters {
         Kit.launch(p, f.lastPush.x, f.lastPush.y, f.lastPush.z);
         impactFx(level, m, k, p);
         if (ch.water()) {
-            NationTraits.splash(level, p.position(), 1.3, 0.6);
+            // 부딪힌 자리 (맞은 사람 앞 — 1인칭 화면 한가운데를 덮지 않게 갓파 쪽으로 1.2칸) 에 물보라 왕관
+            NationTraits.splash(level, V.add(p.position(), V.flat(V.sub(m.position(), p.position())), 1.2), 0.9, 0.55);
             play(level, "entity.generic.splash", p.position(), 1.1, 1);
         } else SkillFx.burst(level, V.up(p.position(), 0.3), DUST, 1.6, 0.4);
         SkillFx.shake(p, 0.4, 0.35);

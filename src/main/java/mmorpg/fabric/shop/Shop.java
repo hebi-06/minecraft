@@ -240,7 +240,7 @@ public final class Shop {
     private static final int SELL_BACK = 0;
     private static final int SELL_ALL = 8;
     private static final int SELL_FIRST = 10;
-    /** 전리품 칸 (9단계 — 몬스터 14종 · 0.32.0 공허 다섯을 더해 19종): 둘째 줄부터 줄마다 1 ~ 7 칸 (10 ~ 16 · 19 ~ 25 · 28 ~ 34), 풀이 칸은 윗줄 */
+    /** 전리품 칸 (9단계 — 몬스터 14종 · 0.32.0 공허 다섯 · 2026-12-04 나라 섬 여섯을 더해 25종): 둘째 줄부터 줄마다 1 ~ 7 칸 (10 ~ 16 · 19 ~ 25 · 28 ~ 34 · 37 ~ 43), 풀이 칸은 윗줄 */
     private static final int SELL_COLS = 7;
     private static final int SELL_INFO = 2;
 
@@ -300,7 +300,7 @@ public final class Shop {
         List<Loot> list = sellList(sp);
         int total = 0;
         for (Loot e : list) total += e.n() * e.price();
-        // 0.32.0 전리품 수에 맞춰 줄 수 (윗줄 + 7칸씩 — 19종이면 4줄)
+        // 0.32.0 전리품 수에 맞춰 줄 수 (윗줄 + 7칸씩 — 25종이면 5줄)
         ChestForm form = new ChestForm("전리품 팔기 §8· §7상점", 1 + Math.max(2, (list.size() + SELL_COLS - 1) / SELL_COLS));
         form.set(SELL_BACK, Slot.of(mmorpg.fabric.ui.UiIcons.of("sword_emblem"), "§b무기 상점으로"));
         form.set(BALANCE_SLOT, balanceSlot(sp));
@@ -317,7 +317,7 @@ public final class Shop {
         }
         form.set(SELL_INFO, Slot.of(mmorpg.fabric.ui.UiIcons.of("loot_sack"), "§f전리품").lore("§7몬스터를 잡으면 떨어짐 (50%)", "§7잉그리드의 반복 의뢰에 쓰면", "§7" + Inv.CURRENCY_NAME + "·경험치를 더 받음").deco());
         form.fillEmpty();
-        List<String> lines = new ArrayList<>(List.of("§8가운데 두 줄: 전리품 · 칸을 누르면 팔 개수를 고릅니다.§r", "§8반복 의뢰 재료로 쓰면 더 많이 받습니다 (여관 주인 잉그리드).§r"));
+        List<String> lines = new ArrayList<>(List.of("§8둘째 줄부터: 전리품 (몬스터 순서) · 칸을 누르면 팔 개수를 고릅니다.§r", "§8반복 의뢰 재료로 쓰면 더 많이 받습니다 (여관 주인 잉그리드).§r"));
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));
         return new SellBuilt(form, list);

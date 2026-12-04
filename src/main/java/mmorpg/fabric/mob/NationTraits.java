@@ -318,7 +318,7 @@ public final class NationTraits {
         for (double s = k.half() + 0.6; s <= len + 0.3; s += 1.25) {
             SkillFx.shock(level, V.add(m.position(), r.dir, s), WIND, g.width() * 0.3, g.prep() / 20.0);
         }
-        SkillFx.ring(level, V.up(m.position(), 0.25), V.UP, WIND, 1.0 + k.half(), 0.45, 2.2);
+        SkillFx.ring(level, V.up(m.position(), 0.25), V.UP, WIND, 0.6 + k.half(), 0.4, 0.5);
         level.sendParticles(ParticleTypes.CHERRY_LEAVES, m.getX(), m.getY() + 0.6, m.getZ(), 10, 0.8, 0.3, 0.8, 0.05);
         Monsters.play(level, "entity.breeze.charge", m.position(), 1.4, 0.9);
         Monsters.play(level, k.windupSound(), m.position(), 1.3, 0.7);
@@ -392,7 +392,7 @@ public final class NationTraits {
         f.lastKind = "gust";
         f.lastResolved = now;
         if (r.hit.isEmpty()) f.misses++;
-        SkillFx.ring(level, V.up(m.position(), 0.3), V.UP, WIND, 1.2, 0.35, 2.5);
+        SkillFx.ring(level, V.up(m.position(), 0.3), V.UP, WIND, 0.9, 0.3, 0.6);
         level.sendParticles(ParticleTypes.CHERRY_LEAVES, m.getX(), m.getY() + 0.6, m.getZ(), 12, 1.0, 0.4, 1.0, 0.06);
         f.nextAttack = Math.max(f.nextAttack, now + 10);
     }
@@ -484,8 +484,11 @@ public final class NationTraits {
         ServerLevel level = (ServerLevel) m.level();
         f.voidRun = null;
         Vec3 at = r.spot;
-        Vec3 face = r.target != null && !r.target.isRemoved() ? r.target.position() : V.add(at, Kit.facingOf(m), 2);
-        RuneKit.moveTo(m, at, new Vec3(face.x, at.y + k.height() * 0.6, face.z));
+        Vec3 back = V.flat(V.sub(m.position(), at));
+        Vec3 stand = new Vec3(at.x + back.x * (k.half() + 0.6), VoidMonsters.ground((ServerLevel) m.level(), V.add(at, back, k.half() + 0.6), at.y),
+                at.z + back.z * (k.half() + 0.6));
+        Vec3 face = r.target != null && !r.target.isRemoved() ? r.target.position() : at;
+        RuneKit.moveTo(m, stand, new Vec3(face.x, stand.y + k.height() * 0.6, face.z));
         m.setInvisible(false);
         VoidMonsters.phase(m, false);
         m.stopAnimation("strike");
@@ -681,11 +684,11 @@ public final class NationTraits {
         m.playAnimation(Monsters.anim(k, "gaze_prep"), "gaze", "0");
         // 부채꼴 경고: 노려볼 쪽으로 호박빛 고리가 퍼진 줄 다섯
         double half = Math.toRadians(g.arc() / 2);
-        for (int i = -2; i <= 2; i++) {
-            double a = half * i / 2.0;
+        for (int i = -1; i <= 1; i++) {
+            double a = half * i * 0.9;
             Vec3 u = rot(r.dir, a);
-            for (double s = k.half() + 1.0; s <= g.range(); s += 1.8) {
-                SkillFx.shock(level, V.add(m.position(), u, s), AMBER, 0.32 + s * 0.02, g.prep() / 20.0);
+            for (double s = k.half() + 1.0; s <= g.range(); s += 2.2) {
+                SkillFx.shock(level, V.add(m.position(), u, s), AMBER, 0.28 + s * 0.015, g.prep() / 20.0);
             }
         }
         for (ServerPlayer p : level.players()) {
@@ -754,27 +757,30 @@ public final class NationTraits {
         f.nextAttack = Math.max(f.nextAttack, now + 12);
     }
 
-    /** 돌로 굳음: 속박 · 침묵 · 나약함 stone 초, 잿빛 금 · 돌 먼지 (굳은 동안 몇 번) */
+    /**
+     * 돌로 굳음: 속박 · 침묵 · 나약함 stone 초 (눈앞 글자는 "석화!" 하나), 잿빛 금 · 돌 먼지 (굳은 동안 몇 번 — 다른 사람에게는 몸 둘레에, 굳은 사람
+     * 자신에게는 발밑에만: 큰 먼지가 1인칭 화면을 덮지 않게 — 2026-12-04 사진첩)
+     */
     static void petrify(ServerLevel level, RpgMonster m, Monsters.Kind k, ServerPlayer p, Gaze g) {
         int ticks = (int) Math.round(g.stone() * 20);
         Status.root(p, ticks, "석화");
-        Status.silence(p, ticks);
+        Status.silence(p, ticks, true);
         p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 4, false, true));
         Vec3 at = p.position();
         RuneKit.glowCrack(level, at, 1.3, STONE, AMBER_CORE, Opt.of("life", g.stone(), "fade", 0.3));
-        DustParticleOptions dust = new DustParticleOptions(STONE_RGB, 1.6F);
-        level.sendParticles(dust, at.x, at.y + 1, at.z, 40, 0.35, 0.7, 0.35, 0.02);
+        DustParticleOptions dust = new DustParticleOptions(STONE_RGB, 1.4F);
+        Monsters.around(level, p, dust, 36, 0.02);
         Monsters.play(level, "block.deepslate.place", at, 0.7, 1);
         Monsters.play(level, "entity.elder_guardian.curse", at, 1.8, 0.3);
         for (int i = 4; i < ticks; i += 8) {
             Tasks.later(i, () -> {
-                if (p.isRemoved() || !(p.level() instanceof ServerLevel lv)) return;
-                lv.sendParticles(dust, p.getX(), p.getY() + 1, p.getZ(), 14, 0.32, 0.65, 0.32, 0.01);
+                if (p.isRemoved() || !(p.level() instanceof ServerLevel lv) || !Status.isRooted(p)) return;
+                Monsters.around(lv, p, dust, 12, 0.01);
             });
         }
         Tasks.later(ticks, () -> {
             if (p.isRemoved() || !(p.level() instanceof ServerLevel lv)) return;
-            lv.sendParticles(dust, p.getX(), p.getY() + 1, p.getZ(), 30, 0.4, 0.7, 0.4, 0.12);
+            Monsters.around(lv, p, dust, 24, 0.1);
             Monsters.play(lv, "block.deepslate.break", p.position(), 0.9, 1);
         });
     }
