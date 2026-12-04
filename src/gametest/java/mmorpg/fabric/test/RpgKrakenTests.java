@@ -435,6 +435,8 @@ public final class RpgKrakenTests {
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             quiet(enc);
+            // 휘감기 한 번 (조임 25 × 2 + 내리꽂음 75 — 저항 IV 로 25) 을 여러 번 버티게 체력 스탯을 올림
+            mmorpg.fabric.RpgPlayers.setStat(p1, "vit", 150);
             tough(p1);
             tough(p2);
             BossKraken.M m = BossKraken.mem(enc);
@@ -467,6 +469,8 @@ public final class RpgKrakenTests {
                                 h.runAfterDelay(60, () -> {
                                     wall(level, a, -2, 2, 3, 3, 3, Blocks.AIR.defaultBlockState());
                                     put(p1, a, 0, 5);
+                                    p1.setHealth(p1.getMaxHealth());
+                                    h.assertTrue(p1.isAlive() && !p1.isDeadOrDying(), "still standing for the third grab");
                                     h.assertTrue(BossKraken.grab(enc, Tasks.now(), List.of(p1)), "third grab");
                                     BossKraken.Grab g3 = m.grab;
                                     h.runAfterDelay(aim + 22, () -> {

@@ -1428,7 +1428,8 @@ public final class BossKraken implements BossModule {
     /** 솟은 촉수 (그림만 — 맞지 않음): 엔티티 · 치우는 틱 */
     public record Erupt(Entity e, long until) {}
 
-    static final double[] LIGHT = {0.75, 0.95, 1.0};
+    /** 눈의 빛 (청록 바닥 위에서 잘 보이게 따뜻한 흰빛) */
+    static final double[] LIGHT = {1.0, 0.93, 0.55};
 
     public static void gaze(Bosses.Unit u, long now) {
         Obj d = u.def.obj("gaze");
@@ -1490,13 +1491,17 @@ public final class BossKraken implements BossModule {
         }
         double R = enc.def.obj("arena").num("radius");
         long age = now - G.t0;
-        // 먹물 구름 (하늘을 덮음)
-        if (age >= 20 && age < 40 + d.num("dark") && age % 12 == 0) {
-            for (int i = 0; i < 6; i++) {
+        // 먹물 구름 (크라켄 등에서 솟아 하늘을 덮음)
+        if (age >= 10 && age < 30 && age % 3 == 0) {
+            SkillFx.fx(enc.dim, "rpg:dust", new Vec3(enc.center.x + (random() - 0.5) * 3, floorY(u) + 5 + (age - 10) * 0.35, enc.center.z + (random() - 0.5) * 3), Opt.of(
+                    "size", 4.0, "life", 1.4, "color", INK, "alpha", 0.9));
+        }
+        if (age >= 30 && age < 40 + d.num("dark") && age % 8 == 0) {
+            for (int i = 0; i < 12; i++) {
                 double a = random() * Math.PI * 2;
-                double r = random() * R;
-                SkillFx.fx(enc.dim, "rpg:dust", new Vec3(enc.center.x + Math.cos(a) * r, floorY(u) + 9 + random() * 3, enc.center.z + Math.sin(a) * r), Opt.of("size", 5.0,
-                        "life", 1.6, "color", INK, "alpha", 0.75));
+                double r = Math.sqrt(random()) * (R + 2);
+                SkillFx.fx(enc.dim, "rpg:dust", new Vec3(enc.center.x + Math.cos(a) * r, floorY(u) + 10 + random() * 4, enc.center.z + Math.sin(a) * r), Opt.of("size", 7.0,
+                        "life", 2.0, "color", INK, "alpha", 0.85));
             }
         }
         // 솟을 촉수
@@ -1530,21 +1535,22 @@ public final class BossKraken implements BossModule {
         Vec3 dir = new Vec3(Math.cos(Math.toRadians(ang)), 0, Math.sin(Math.toRadians(ang)));
         u.api.face(u, dir);
         double w = d.num("width");
-        // 빛줄기 · 바닥 빛 부채꼴 (그림자에서 끊김)
+        // 빛줄기 (두 눈) · 눈빛 · 바닥 빛 부채꼴 (그림자에서 끊김)
         if (age % 2 == 0) {
             for (double side : new double[] {-1, 1}) {
                 Vec3 e = eye(u, side);
                 Vec3 g = new Vec3(enc.center.x + dir.x * (R + 1), floorY(u) + 0.3, enc.center.z + dir.z * (R + 1));
-                SkillFx.beam(enc.dim, e, g, LIGHT, Opt.of("life", 0.15, "half", 0.4, "thick", 0.22, "gap", 0.9, "alpha", 0.85));
+                SkillFx.beam(enc.dim, e, g, LIGHT, Opt.of("life", 0.2, "half", 0.7, "thick", 0.42, "gap", 0.7, "alpha", 0.95));
+                if (age % 4 == 0) SkillFx.fx(enc.dim, "rpg:bash_burst", e, Opt.of("dir", new Vec3(0, 0, 1), "size", 1.3, "life", 0.25, "color", LIGHT, "alpha", 0.95));
             }
-            for (double off : new double[] {-w * 0.7, 0, w * 0.7}) {
+            for (double off : new double[] {-w * 0.8, -w * 0.4, 0, w * 0.4, w * 0.8}) {
                 Vec3 ray = new Vec3(Math.cos(Math.toRadians(ang + off)), 0, Math.sin(Math.toRadians(ang + off)));
                 Vec3 e = eye(u, off < 0 ? -1 : 1);
-                for (double r = 3; r <= R + 0.5; r += 1.6) {
+                for (double r = 3; r <= R + 0.5; r += 1.4) {
                     Vec3 g = new Vec3(enc.center.x + ray.x * r, floorY(u) + 0.25, enc.center.z + ray.z * r);
                     if (blocked(enc.dim, e, g)) break;
-                    SkillFx.fx(enc.dim, "rpg:tele_fill", new Vec3(g.x, floorY(u) + 0.07, g.z), Opt.of("dir", Vec3.ZERO, "size", 0.9 + r * 0.05, "life", 0.2, "color", LIGHT,
-                            "alpha", 0.55, "grow", 0.0));
+                    SkillFx.fx(enc.dim, "rpg:tele_fill", new Vec3(g.x, floorY(u) + 0.07, g.z), Opt.of("dir", Vec3.ZERO, "size", 1.2 + r * 0.06, "life", 0.25, "color", LIGHT,
+                            "alpha", 0.8, "grow", 0.0));
                 }
             }
         }

@@ -753,7 +753,7 @@ public final class RpgKrakenGallery implements FabricClientGameTest {
             G.sweeps.clear();
             long now = Tasks.now();
             G.sweeps.add(new double[] {now + start, 150, 260});
-            G.sweeps.add(new double[] {now + start + 64, 10, 100});
+            G.sweeps.add(new double[] {now + start + 64, -50, 40});
             return now;
         });
         waitUntil(ctx, server, t0 + 24);
@@ -762,16 +762,16 @@ public final class RpgKrakenGallery implements FabricClientGameTest {
         shot(ctx, "kr_gaze_shadow");
         waitUntil(ctx, server, t0 + start + 34);
         shot(ctx, "kr_gaze_sweep");
-        // 둘째 훑기: 남동쪽 (45°) 에 선 사람이 들킴 → 촉수
+        // 둘째 훑기: 동쪽 길 (0°) 에 선 사람이 들킴 → 촉수 (카메라는 길 위 — 장식에 걸리지 않게)
         survival(server);
-        chase(ctx, server, 6, 6, 0, 2.5, 0, 7);
-        waitUntil(ctx, server, t0 + start + 64 + 24);
+        chase(ctx, server, 6, 0.01, 0, 2.5, 0, 6);
+        waitUntil(ctx, server, t0 + start + 64 + 30);
         shot(ctx, "kr_gaze_spot");
         check(server.computeOnServer(s -> {
             BossKraken.Gaze G = BossKraken.mem(enc()).gaze;
             return G != null && G.spotted.contains(player(s).getUUID());
         }), "spotted in the light");
-        waitUntil(ctx, server, t0 + start + 64 + 38);
+        waitUntil(ctx, server, t0 + start + 64 + 46);
         shot(ctx, "kr_gaze_erupt");
         check(server.computeOnServer(s -> !BossKraken.mem(enc()).erupts.isEmpty()), "tentacle erupted under the spotted player");
         server.runCommand("effect clear @a minecraft:darkness");
