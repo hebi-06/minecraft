@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
 import mmorpg.core.Obj;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.skill.Kit;
@@ -38,6 +39,12 @@ public final class BossFields {
     /** 도전 전 확인 (by = 누른 사람, inside = 지금 원 안의 사람) → 막는 까닭 (null = 도전 가능). 파티 시스템이 바꿔 끼움 */
     public static BiFunction<ServerPlayer, List<ServerPlayer>, String> startRule = (by, inside) -> null;
 
+    /**
+     * 2026-12-04 이야기 위상이 막은 사람 (예: 7-2 헬헤임 신전 문이 닫힌 사람 — field.HelGate 가 끼움): 원에 들어와도 도전 창이 뜨지 않고, 원 안의 사람 (도전 · 참가자)
+     * 으로 세지 않음 (위상 쪽이 밖으로 밀어냄)
+     */
+    public static BiPredicate<ServerPlayer, Arena.Altar> sealed = (p, a) -> false;
+
     static final int EVERY = 4;
     /** 결계 그림 (싸우는 동안 · 틱 간격) */
     static final int WALL_EVERY = 10;
@@ -63,7 +70,7 @@ public final class BossFields {
         List<ServerPlayer> out = new ArrayList<>();
         if (level == null) return out;
         double R = Arena.arenaSize(a).radius();
-        for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.isAlive() && in(a, p, R)) out.add(p);
+        for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.isAlive() && in(a, p, R) && !sealed.test(p, a)) out.add(p);
         return out;
     }
 
@@ -187,7 +194,7 @@ public final class BossFields {
             boolean isIn = yOk && r <= R;
             if (isIn) seen.add(p.getUUID());
             if (enc == null) {
-                if (isIn && !was.contains(p.getUUID())) entered(p, a);
+                if (isIn && !was.contains(p.getUUID()) && !sealed.test(p, a)) entered(p, a);
             } else if (fight && yOk) {
                 if (enc.locked.contains(p.getUUID())) {
                     if (r > R - 0.8 && r <= R + 6) pushIn(p, a, c, r, R);

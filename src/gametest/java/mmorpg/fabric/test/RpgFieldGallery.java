@@ -9,6 +9,7 @@ import mmorpg.core.field.Blueprint;
 import mmorpg.core.field.FieldBuild;
 import mmorpg.core.field.FieldPlan;
 import mmorpg.core.field.FieldTerrain;
+import mmorpg.core.field.HelGateDesign;
 import mmorpg.fabric.Mmorpg;
 import mmorpg.fabric.boss.AltarBlocks;
 import mmorpg.fabric.boss.Arena;
@@ -16,6 +17,7 @@ import mmorpg.fabric.field.FieldBlocks;
 import mmorpg.fabric.field.FieldExtras;
 import mmorpg.fabric.field.FieldPieces;
 import mmorpg.fabric.field.FieldWorld;
+import mmorpg.fabric.field.HelGate;
 import mmorpg.fabric.mob.HuntZones;
 import mmorpg.fabric.npc.NpcData;
 import mmorpg.fabric.quest.MainQuests;
@@ -31,6 +33,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.ChatVisiblity;
@@ -47,6 +50,7 @@ import org.slf4j.LoggerFactory;
  * only=fieldb: 마을 (광장 · 분수 · 여신상 · 성당 · 마탑 · 길드 · 장터 · 무기소 — fb_*), only=fieldc: 거점 · 작은 마을 · 신전 · 세계수 (fc_*),
  * only=fieldr: 공허 섬 시안 (헬의 영역 · 섬 꾸밈 — fr_*, 세계 확인도).
  * 2026-11-29 only=fieldd: 보스 영역 열 곳 (fdm_*), only=fieldi: 섬마다 볼거리 가까이 (fi_*), only=fieldo: 섬마다 멀리서 (fo_*) — 자리는 자리표에서 셈.
+ * 2026-12-04 only=fieldg: 헬헤임 신전 문 (7-2 를 진행 중인 사람에게만 보이는 문 — field.HelGate): 닫힌 문 · 뿔피리 뒤 여는 연출 프레임 (fg_*).
  * 사진마다 걸린 시간 · 서버 틱 · 스레드가 머문 곳을 기록. 사진 → ci-logs 의 shots/.
  */
 @SuppressWarnings("UnstableApiUsage")
@@ -265,7 +269,8 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         boolean d5 = RpgProdSmoke.only("fieldd");
         boolean i6 = RpgProdSmoke.only("fieldi");
         boolean o7 = RpgProdSmoke.only("fieldo");
-        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4 && !d5 && !i6 && !o7) return;
+        boolean g8 = RpgProdSmoke.only("fieldg");
+        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4 && !d5 && !i6 && !o7 && !g8) return;
         ctx.getInput().resizeWindow(1280, 720);
         try (TestSingleplayerContext world = ctx.worldBuilder()
                 .setUseConsistentSettings(false)
@@ -303,12 +308,64 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 if (d5) for (Shot s : domainShots()) shot(ctx, server, world, s, sampler);
                 if (i6) for (Shot s : poiShots()) shot(ctx, server, world, s, sampler);
                 if (o7) for (Shot s : overviewShots()) shot(ctx, server, world, s, sampler);
+                if (g8) gateShots(ctx, server, world, sampler);
             } finally {
                 sampler.stop();
             }
         }
         LOG.info("[field-gallery] done, {} failed checks{}", failures.size(), failures.isEmpty() ? "" : ": " + String.join(" / ", failures));
         if (!failures.isEmpty()) throw new AssertionError("field gallery failed: " + String.join(" / ", failures));
+    }
+
+    /** 사진첩 세계의 플레이어 (한 사람) */
+    private static ServerPlayer you(MinecraftServer s) {
+        return s.getPlayerList().getPlayers().get(0);
+    }
+
+    /**
+     * only=fieldg: 2026-12-04 헬헤임 신전 문 (사용자 "B로 하자" — 궁전 · 헬그린드를 없앤 뒤 7-2 "굳게 닫힌 신전 문" 을 그 사람에게만 보이는 문으로): 닫힌 문 (망자의 길 ·
+     * 앞 · 옆 · 뿔 자국 가까이 · 봉인 고리 위에서) → 뿔피리 (HelGate.open) 뒤 연출 프레임 (뿔 자국 빛 · 틈 · 봉인 풀림 · 문이 안쪽으로 열림 · 위에서부터 흩어짐 ·
+     * 사라진 뒤). 관전 모드라 밀어냄 없음.
+     */
+    private void gateShots(ClientGameTestContext ctx, TestServerContext server, TestSingleplayerContext world, Sampler sampler) {
+        double[] o = server.computeOnServer(s -> {
+            ServerPlayer sp = you(s);
+            HelGate.close(sp);
+            HelGate.Spot spot = HelGate.spot(sp);
+            return spot == null ? null : new double[] {spot.origin().x, spot.origin().y, spot.origin().z, spot.radius()};
+        });
+        check(o != null, "hel gate spot (hel field altar in the overworld)");
+        if (o == null) return;
+        double x = o[0] + HelGateDesign.SEAM_X;
+        double y = o[1];
+        double z = o[2];
+        // 눈 자리 y 는 발 (눈 = 발 + 1.62)
+        List<Shot> closed = List.of(
+                new Shot("fg_01_gate_road", x, y + 3.5, z + 32, x, y + 8, z + 1),
+                new Shot("fg_02_gate_front", x, y - 0.2, z + 11, x, y + 5.5, z + 0.5),
+                new Shot("fg_03_gate_side", x + 15, y + 4.5, z + 14, x, y + 8, z + 1),
+                new Shot("fg_04_gate_marks", x - 1.5, y + 2.0, z + 5, x - 0.5, y + 4.5, z + 0.5),
+                new Shot("fg_05_gate_seal", x + 28, y + 22, z + 26, x, y, z - o[3]));
+        for (Shot s : closed) shot(ctx, server, world, s, sampler);
+        int pieces = server.computeOnServer(s -> {
+            HelGate.View v = HelGate.view(you(s));
+            return v == null ? -1 : v.pieces();
+        });
+        check(pieces == HelGateDesign.parts().size(), "hel gate shown to the player (" + pieces + "/" + HelGateDesign.parts().size() + " pieces)");
+        // 연출: 문 앞 17칸에서 (뿔 · 꼭대기까지 보이게)
+        shot(ctx, server, world, new Shot("fg_06_open_t000", x, y + 1.0, z + 17, x, y + 7, z + 0.5), sampler);
+        boolean opened = server.computeOnServer(s -> HelGate.open(you(s)));
+        check(opened, "hel gate opens (horn)");
+        int[] at = {28, 52, 62, 84, 106, 128, 150, 172, 214};
+        int now = 0;
+        for (int t : at) {
+            ctx.waitTicks(t - now);
+            now = t;
+            ctx.takeScreenshot(TestScreenshotOptions.of(String.format(Locale.ROOT, "fg_07_open_t%03d", t)).withSize(1280, 720));
+        }
+        boolean gone = server.computeOnServer(s -> HelGate.view(you(s)) == null && HelGate.OPENED.equals(HelGate.state(you(s))));
+        check(gone, "hel gate gone after opening · state opened");
+        server.runOnServer(s -> HelGate.clear(you(s)));
     }
 
     private void check(boolean ok, String what) {

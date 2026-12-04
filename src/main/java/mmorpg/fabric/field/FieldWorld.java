@@ -39,6 +39,7 @@ public final class FieldWorld {
         FieldLifts.init(); // 2026-11-28 나라 섬: 큰 저울 오르내림 발판
         FieldShrines.init(); // 2026-11-28 나라 섬: 벼락받이 사당의 밤 벼락
         FieldAmbient.init(); // 2026-11-28 공허 섬 시안: 폭포 물보라
+        HelGate.init(); // 2026-12-04 사용자 "B로 하자": 7-2 헬헤임 신전 문 (그 사람에게만 보이는 문 · 봉인 · 뿔피리)
     }
 
     /** 지형 (field.json 한 벌 — 처음 쓸 때 만듦) */

@@ -7,6 +7,7 @@ import mmorpg.core.field.Blueprint;
 import mmorpg.core.field.FieldBuild;
 import mmorpg.core.field.FieldPlan;
 import mmorpg.core.field.FieldTerrain;
+import mmorpg.core.field.HelGateDesign;
 
 /**
  * 2026-11-07 섬 맵 시험 (JUnit 없이 main — check-core.sh): field.json · FieldTerrain.
@@ -146,6 +147,7 @@ public final class FieldTest {
         // 시작 자리는 땅 · 물 없음
         t.sample(plan.spawnX, plan.spawnZ, c);
         check(c.land() && !c.hasWater() && c.island.id().equals("midgard"), "spawn on the village island");
+        helGate();
         // 속도: 한 청크 (256칸) 어림
         long t0 = System.nanoTime();
         int sx = (int) plan.island("harvest").x() - 500;
@@ -155,5 +157,51 @@ public final class FieldTest {
         System.out.println("FieldTest: " + ok + " ok, " + BAD.size() + " bad (" + String.format(java.util.Locale.ROOT, "%.2f", perChunk) + " ms/chunk)");
         for (String b : BAD) System.out.println("  FAIL " + b);
         if (!BAD.isEmpty()) System.exit(1);
+    }
+
+    /**
+     * 2026-12-04 헬헤임 신전 문 (HelGateDesign — 7-2 를 진행 중인 사람에게만 보이는 문): 블록 이름 꼴 · 문짝은 틈 안 (서쪽 · 동쪽) · 다 연 문짝 (90°) 은 기둥과 겹치지
+     * 않고 원 쪽 · 문 앞 망자의 길 (z 2 ~ 14 · 틈 너비) 의 걷는 높이 (0 ~ 2) 에 상자가 없음 · 뿔 자국 무리마다 줄 셋 · 여는 각 0 → 90° 로 늘어남
+     */
+    static void helGate() {
+        List<HelGateDesign.Part> parts = HelGateDesign.parts();
+        check(parts.size() > 200 && parts == HelGateDesign.parts(), "hel gate parts " + parts.size() + " (built once)");
+        int[] marks = new int[HelGateDesign.MARKS + 1];
+        int walk = 0;
+        int leafOut = 0;
+        int openHit = 0;
+        for (HelGateDesign.Part p : parts) {
+            check(p.block().matches("minecraft:[a-z_]+(\\[[a-z_]+=[a-z_0-9]+(,[a-z_]+=[a-z_0-9]+)*\\])?"), "hel gate block name " + p.block());
+            check(p.sx() > 0 && p.sy() > 0 && p.sz() > 0, "hel gate part size " + p);
+            if (p.mark() > 0) marks[p.mark()]++;
+            // 반 크기 (z 둘레로 돈 상자는 x · y 를 긴 변으로 — z 는 그대로)
+            double hx = p.rotZ() == 0 ? p.sx() / 2 : Math.max(p.sx(), p.sy()) / 2;
+            double hy = p.rotZ() == 0 ? p.sy() / 2 : Math.max(p.sx(), p.sy()) / 2;
+            double hz = p.sz() / 2;
+            boolean onPath = p.x() + hx > HelGateDesign.OPEN_X0 && p.x() - hx < HelGateDesign.OPEN_X1 && p.y() - hy < 2 && p.z() + hz > 2 && p.z() - hz < 14;
+            if (onPath) walk++;
+            boolean west = p.group() == HelGateDesign.Group.LEAF_W;
+            if (!west && p.group() != HelGateDesign.Group.LEAF_E) continue;
+            double x0 = west ? HelGateDesign.OPEN_X0 : HelGateDesign.SEAM_X;
+            double x1 = west ? HelGateDesign.SEAM_X : HelGateDesign.OPEN_X1;
+            if (p.x() < x0 - 0.01 || p.x() > x1 + 0.01 || p.z() < HelGateDesign.LEAF_Z0 - 0.01 || p.z() > HelGateDesign.LEAF_Z1 + 0.1) leafOut++;
+            // 다 연 문짝 (서쪽 +90° · 동쪽 −90° — y 둘레, +x 가 −z 쪽으로): 가운데가 두 기둥 사이 · 문짝 안쪽 면보다 원 쪽
+            double hinge = west ? HelGateDesign.HINGE_W : HelGateDesign.HINGE_E;
+            double a = west ? Math.PI / 2 : -Math.PI / 2;
+            double rx = p.x() - hinge;
+            double rz = p.z() - HelGateDesign.HINGE_Z;
+            double ox = rx * Math.cos(a) + rz * Math.sin(a) + hinge;
+            double oz = -rx * Math.sin(a) + rz * Math.cos(a) + HelGateDesign.HINGE_Z;
+            if (ox < HelGateDesign.PILLAR_W1 - 0.01 || ox > HelGateDesign.PILLAR_E0 + 0.01 || oz > HelGateDesign.LEAF_Z0 + 0.6) openHit++;
+        }
+        check(walk == 0, "hel gate: nothing at walking height on the road in front (" + walk + ")");
+        check(leafOut == 0, "hel gate: leaves inside the opening (" + leafOut + " outside)");
+        check(openHit == 0, "hel gate: opened leaves clear of the pillars, toward the arena (" + openHit + ")");
+        boolean three = true;
+        for (int m = 1; m <= HelGateDesign.MARKS; m++) three &= marks[m] == 3;
+        check(three, "hel gate: three scratches per horn mark");
+        boolean grow = HelGateDesign.openAngle(0, 6) == 0 && Math.abs(HelGateDesign.openAngle(6, 6) - Math.PI / 2) < 1e-9;
+        for (int k = 1; k <= 6; k++) grow &= HelGateDesign.openAngle(k, 6) > HelGateDesign.openAngle(k - 1, 6);
+        check(grow, "hel gate: opening angle 0 → 90° growing");
     }
 }
