@@ -105,3 +105,24 @@ export default function anims(K, mob) {
   out.hurt = { loop: true, bones: { chest: { rotation: [`-${F} * 4`, 0, 0] }, head: { rotation: [`-${F} * 7`, 0, `${F} * 4`] } } };
   return out;
 }
+
+// 소품: 굴러오는 큰 호박 (rpg:prop_great_pumpkin — 왕의 호박 머리를 떼어 크게: 새긴 얼굴 · 꼭지 · 잎, 가운데 축으로 앞으로 구름)
+export function props(K, mob) {
+  const head = mob.bones.find(b => b.name === 'head');
+  const keep = head.cubes.filter(c => !['burlap', 'rope'].includes(c.m));
+  const lo = Math.min(...keep.map(c => c.o[1])), hi = Math.max(...keep.filter(c => c.m !== 'stem' && c.m !== 'leaf').map(c => c.o[1] + c.s[1]));
+  const dy = -lo, mid = (hi - lo) / 2;
+  const move = c => ({ ...c, o: [c.o[0], +(c.o[1] + dy).toFixed(3), c.o[2]], ...(c.p ? { p: [c.p[0], +(c.p[1] + dy).toFixed(3), c.p[2]] } : {}) });
+  return [{
+    id: 'great_pumpkin', name: '큰 호박', title: '', scale: 1, cutout: mob.cutout,
+    pal: mob.pal, glow: mob.glow, mats: mob.mats,
+    bones: [
+      { name: 'root', pivot: [0, 0, 0], cubes: [] },
+      { name: 'pumpkin', parent: 'root', pivot: [0, +mid.toFixed(3), 0], cubes: keep.map(move) },
+    ],
+    anims: {
+      // 구르기: 앞 (−z) 으로 초당 400° (크기 2.0 · 반지름 약 1.4칸 · 초당 10칸) + 살짝 흔들림
+      roll: { loop: true, bones: { pumpkin: { rotation: ['q.life_time * 400', 'math.sin(q.life_time * 240) * 4', 'math.sin(q.life_time * 180) * 3'] } } },
+    },
+  }];
+}

@@ -166,6 +166,7 @@ public final class ArenaBlocks {
             case "wall_connection_type_south" -> with(s, id, "south", wallSide(v), true);
             case "wall_connection_type_north" -> with(s, id, "north", wallSide(v), true);
             case "wall_post_bit" -> with(s, id, "up", sv, true);
+            case "growth" -> with(s, id, "age", sv, true); // 2026-12-04 밀 (허수아비 킹 밀 이랑)
             default -> {
                 problem("unknown Bedrock state " + k + "=" + sv + " on " + id);
                 yield s;

@@ -103,6 +103,11 @@ public final class RpgBossGallery implements FabricClientGameTest {
             decoys(ctx, server);
             reaping(ctx, server);
             far(ctx, server);
+            // 2026-12-04 새 패턴 (PC 모델 · 밀밭 필드)
+            fieldTop(ctx, server);
+            wheatfire(ctx, server);
+            pumpkin(ctx, server);
+            army(ctx, server);
             kill(ctx, server);
         } finally {
             LOG.info("[boss-gallery] done, {} failed checks{}", failures.size(), failures.isEmpty() ? "" : ": " + String.join(" / ", failures));
@@ -227,6 +232,7 @@ public final class RpgBossGallery implements FabricClientGameTest {
             m.decoyDone.add(0.6);
             m.decoyDone.add(0.25);
             m.reapAt = FAR_FUTURE;
+            m.armyAt = FAR_FUTURE;
             e.meleeAt = FAR_FUTURE;
             e.farAt = FAR_FUTURE;
             Bosses.hold(e, true);
@@ -612,6 +618,111 @@ public final class RpgBossGallery implements FabricClientGameTest {
         boolean alive = server.computeOnServer(s -> player(s).isAlive() && !player(s).isDeadOrDying());
         check(alive, "player inside a totem circle survives the reaping");
         ctx.waitTicks(25);
+    }
+
+    /** 2026-12-04 밀밭 필드를 위에서: 밀 이랑 · 흙 고랑 · 건초 더미 넷 · 말뚝 허수아비 여덟 · 토템 */
+    private void fieldTop(ClientGameTestContext ctx, TestServerContext server) {
+        settle(server, null);
+        server.runCommand("gamemode spectator @a");
+        camera(ctx, CameraType.FIRST_PERSON);
+        look(ctx, server, cx + 0.01, ALTAR_Y + 30, cz + 14, cx, ALTAR_Y, cz);
+        ctx.waitTicks(8);
+        shot(ctx, "bs_field_top");
+        look(ctx, server, cx + 13, ALTAR_Y + 3.5, cz + 13, cx, ALTAR_Y + 2, cz);
+        ctx.waitTicks(6);
+        shot(ctx, "bs_field_side");
+        server.runCommand("gamemode survival @a");
+        long rows = server.computeOnServer(s -> (long) enc().feat.groups("row").size());
+        long stakes = server.computeOnServer(s -> (long) enc().feat.groups("stake").size());
+        check(rows >= 8 && stakes == 8, "wheat rows " + rows + " · stakes " + stakes);
+    }
+
+    /** 불붙은 밀밭: 사람이 선 이랑 셋이 빛남 → 낫 내려찍기 → 이랑 바깥 끝에서 불길 → 재 (흙 고랑은 안전) */
+    private void wheatfire(ClientGameTestContext ctx, TestServerContext server) {
+        settle(server, new Vec3(cx, ALTAR_Y + 1, cz + 8));
+        // 남동쪽 밀 이랑 위에 섬 (사람이 선 이랑부터 탐)
+        Vec3 at = server.computeOnServer(s -> {
+            List<Arena.Group> rows = enc().feat.groups("row");
+            Arena.Group best = rows.get(0);
+            for (Arena.Group g : rows) if (g.at().z > cz + 3 && g.at().x > cx && g.cells().size() >= best.cells().size()) best = g;
+            Arena.Cell c = best.cells().get(best.cells().size() / 2);
+            return new Vec3(c.x() + 0.5, ALTAR_Y, c.z() + 0.5);
+        });
+        chase(ctx, server, at.x, at.z, cx, ALTAR_Y + 1, cz, 9);
+        long t0 = server.computeOnServer(s -> {
+            BossScarecrow.wheatfire(enc(), Tasks.now(), BossKit.fighters(enc()));
+            return Tasks.now();
+        });
+        check(server.computeOnServer(s -> enc().cast != null && "wheatfire".equals(enc().cast.id)), "wheatfire cast");
+        int windup = (int) Arena.BOSSES.obj(KEY).obj("wheatfire").num("windup");
+        waitUntil(ctx, server, t0 + 14);
+        shot(ctx, "bs_wheat_tele");
+        // 흙 고랑으로 비켜서 (2칸 남쪽) 불길을 봄
+        chase(ctx, server, at.x, at.z + 2, cx, ALTAR_Y + 1, cz, 9);
+        waitUntil(ctx, server, t0 + windup + 5);
+        shot(ctx, "bs_wheat_fire");
+        waitUntil(ctx, server, t0 + windup + 30);
+        shot(ctx, "bs_wheat_ash");
+        long ash = server.computeOnServer(s -> (long) BossScarecrow.mem(enc()).ash.size());
+        check(ash >= 1, "rows burnt to ash (" + ash + ")");
+        ctx.waitTicks(10);
+    }
+
+    /** 굴러오는 큰 호박: 줄 예고 → 걷어차기 → 큰 호박이 굴러감 → 필드 끝 · 건초에서 깨짐 */
+    private void pumpkin(ClientGameTestContext ctx, TestServerContext server) {
+        settle(server, new Vec3(cx, ALTAR_Y + 1, cz + 9));
+        // 굴러오는 줄 옆 (동쪽 3칸) 에 서서 봄
+        chase(ctx, server, cx + 3.5, cz + 10, cx, ALTAR_Y + 1.5, cz + 2, 8);
+        long t0 = server.computeOnServer(s -> {
+            ServerPlayer p = player(s);
+            Vec3 keep = p.position();
+            p.snapTo(cx, ALTAR_Y, cz + 9, p.getYRot(), p.getXRot());
+            BossScarecrow.pumpkin(enc(), Tasks.now(), List.of(p));
+            p.snapTo(keep.x, keep.y, keep.z, p.getYRot(), p.getXRot());
+            return Tasks.now();
+        });
+        check(server.computeOnServer(s -> enc().cast != null && "pumpkin".equals(enc().cast.id)), "pumpkin cast");
+        int windup = (int) Arena.BOSSES.obj(KEY).obj("pumpkin").num("windup");
+        waitUntil(ctx, server, t0 + windup - 4);
+        shot(ctx, "bs_pumpkin_kick");
+        waitUntil(ctx, server, t0 + windup + 8);
+        shot(ctx, "bs_pumpkin_roll");
+        long rolling = server.computeOnServer(s -> (long) BossScarecrow.mem(enc()).rollers.size());
+        check(rolling == 1, "great pumpkin rolling (" + rolling + ")");
+        waitUntil(ctx, server, t0 + windup + 40);
+        shot(ctx, "bs_pumpkin_break");
+        ctx.waitTicks(5);
+    }
+
+    /** 허수아비 군대: 말뚝 셋에서 붉은 줄 → 허수아비 병사가 살아나 가운데로 깡충 → 하나는 부숨 · 하나는 가운데에서 짚 폭발 */
+    private void army(ClientGameTestContext ctx, TestServerContext server) {
+        settle(server, null);
+        chase(ctx, server, cx + 4, cz + 5, cx, ALTAR_Y + 1.5, cz, 10);
+        long t0 = server.computeOnServer(s -> {
+            BossScarecrow.army(enc(), Tasks.now());
+            return Tasks.now();
+        });
+        check(server.computeOnServer(s -> enc().cast != null && "army".equals(enc().cast.id)), "army cast");
+        int windup = (int) Arena.BOSSES.obj(KEY).obj("army").num("windup");
+        waitUntil(ctx, server, t0 + 16);
+        shot(ctx, "bs_army_tele");
+        waitUntil(ctx, server, t0 + windup + 40);
+        shot(ctx, "bs_army_march");
+        long n = server.computeOnServer(s -> (long) BossScarecrow.mem(enc()).soldiers.size());
+        check(n == 3, "three scarecrow soldiers (" + n + ")");
+        // 병사 하나를 가운데 가까이 → 짚 폭발
+        server.runOnServer(s -> {
+            BossScarecrow.M m = BossScarecrow.mem(enc());
+            if (!m.soldiers.isEmpty()) m.soldiers.get(0).e().snapTo(cx + 3.2, ALTAR_Y, cz + 0.5, 0F, 0F);
+        });
+        ctx.waitTicks(3);
+        shot(ctx, "bs_army_burst");
+        server.runOnServer(s -> {
+            BossScarecrow.M m = BossScarecrow.mem(enc());
+            for (BossScarecrow.Soldier x : new ArrayList<>(m.soldiers)) enc().api.dropProp(enc(), x.e());
+            m.soldiers.clear();
+        });
+        ctx.waitTicks(10);
     }
 
     /** 원거리 견제: 10칸 넘게 떨어진 사람 발밑 주황 원 + 불붙은 짚단이 포물선으로 → 불 */

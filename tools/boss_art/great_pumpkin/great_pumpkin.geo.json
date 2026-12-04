@@ -1,0 +1,183 @@
+{
+ "format_version": "1.16.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.rpg.great_pumpkin",
+    "texture_width": 128,
+    "texture_height": 128,
+    "visible_bounds_width": 16,
+    "visible_bounds_height": 10,
+    "visible_bounds_offset": [
+     0,
+     3,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": []
+    },
+    {
+     "name": "pumpkin",
+     "parent": "root",
+     "pivot": [
+      0,
+      11.5,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -11,
+        1.5,
+        -13
+       ],
+       "size": [
+        22,
+        20,
+        24
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -14.5,
+        4,
+        -11.5
+       ],
+       "size": [
+        29,
+        15,
+        21
+       ],
+       "uv": [
+        0,
+        85
+       ]
+      },
+      {
+       "origin": [
+        -8,
+        0,
+        -10
+       ],
+       "size": [
+        16,
+        23,
+        18
+       ],
+       "uv": [
+        0,
+        44
+       ]
+      },
+      {
+       "origin": [
+        -1.5,
+        22.5,
+        -1.5
+       ],
+       "size": [
+        3,
+        4,
+        3
+       ],
+       "uv": [
+        100,
+        85
+       ]
+      },
+      {
+       "origin": [
+        -1.2,
+        26,
+        -1
+       ],
+       "size": [
+        2.2,
+        4,
+        2.2
+       ],
+       "uv": [
+        112,
+        85
+       ],
+       "pivot": [
+        0,
+        26,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        24
+       ]
+      },
+      {
+       "origin": [
+        -8,
+        23,
+        -4.5
+       ],
+       "size": [
+        7,
+        0.8,
+        5
+       ],
+       "uv": [
+        0,
+        121
+       ],
+       "pivot": [
+        -1,
+        23.3,
+        -2
+       ],
+       "rotation": [
+        0,
+        0,
+        -16
+       ]
+      },
+      {
+       "origin": [
+        1,
+        23,
+        0
+       ],
+       "size": [
+        6,
+        0.8,
+        4
+       ],
+       "uv": [
+        24,
+        121
+       ],
+       "pivot": [
+        1,
+        23.3,
+        2
+       ],
+       "rotation": [
+        0,
+        0,
+        18
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

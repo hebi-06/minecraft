@@ -41,6 +41,17 @@ PC = {
 
 SNAP_PX = 0.75
 
+# 새 패턴의 소품 (2026-12-04): 엔티티 ID → 행동 (밑으로 쓸 소품 · 크기 · 몸 상자 · 체력 · 뺄 구성 요소) + 그리기 (캔버스에서 뽑은 모델 art 또는 있는 모델 model_of)
+PROPS = {
+    # 허수아비 킹 「굴러오는 큰 호박」: 왕의 호박 머리를 떼어 크게 (모듈이 틱마다 옮김 · 구르기 동작)
+    "rpg:prop_great_pumpkin": {"name": "큰 호박", "base": "rpg:prop_pumpkin_bomb", "scale": 2.0, "box": [1.5, 1.5], "health": 20, "drop": ["minecraft:behavior.look_at_player"],
+                               "art": "great_pumpkin", "animate": ["roll"]},
+    # 허수아비 킹 「허수아비 군대」: 말뚝 허수아비가 살아나 가운데로 깡충깡충 (들판 허수아비 모델 · 걷기를 시간으로)
+    "rpg:prop_scarecrow_soldier": {"name": "허수아비 병사", "base": "rpg:prop_straw_cage", "scale": 1.1, "box": [0.9, 2.4], "health": 100,
+                                   "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"],
+                                   "model_of": "rpg:scarecrow", "march": "walk", "animate": ["idle", "march", "hurt"]},
+}
+
 
 def load(p):
     with open(p, encoding="utf-8") as fh:
@@ -196,6 +207,68 @@ def install(key, cfg, rules, ents, rend, check):
           f"animations {len(anims)}, needed {len(need)} ok, scale {boss['scale']} box {boss['box']}")
 
 
+def march_of(walk):
+    """걷기 (걸은 거리 · 빠르기) → 시간으로 (모듈이 틱마다 옮기는 소품 — 걸은 거리가 늘지 않을 수 있음): 거리 × k → 시간 × 6.6k, 빠르기 → 0.4"""
+    t = json.dumps(walk)
+    t = re.sub(r"q\.modified_distance_moved \* ([0-9.]+)", lambda m: f"q.life_time * {float(m.group(1)) * 6.6:g}", t)
+    t = t.replace("q.modified_move_speed", "0.4")
+    if "modified_" in t:
+        raise SystemExit("걷기 식을 시간으로 바꾸지 못함: " + t)
+    return json.loads(t)
+
+
+def install_prop(pid, cfg, ents, rend, check):
+    """새 소품: 행동은 밑 소품을 베껴 크기 · 몸 상자 · 체력을 바꿈, 그리기는 캔버스 모델 (art) 또는 있는 엔티티의 모델 (model_of)"""
+    key = pid.split(":", 1)[1]
+    beh = json.loads(json.dumps(ents[cfg["base"]]))
+    comps = beh["components"]
+    for k in cfg.get("drop", []):
+        comps.pop(k, None)
+    comps["minecraft:scale"] = {"value": cfg["scale"]}
+    comps["minecraft:collision_box"] = {"width": cfg["box"][0], "height": cfg["box"][1]}
+    comps["minecraft:health"] = {"value": cfg["health"], "max": cfg["health"]}
+    ents[pid] = beh
+    pre = f"animation.rpg.prop.{key.removeprefix('prop_')}."
+    if cfg.get("art"):
+        art = cfg["art"]
+        d = os.path.join(ART, art)
+        geo = load(os.path.join(d, f"{art}.geo.json"))["minecraft:geometry"][0]
+        gid = f"geometry.rpg.prop.{art}"
+        geo["description"]["identifier"] = gid
+        convert(geo)
+        rend["models"][gid] = geo
+        tex = f"textures/entity/rpg/bosses/{art}"
+        anims = {full.rsplit(".", 1)[1]: a for full, a in load(os.path.join(d, f"{art}.animation.json"))["animations"].items()}
+        for k in [k for k in rend["animations"] if k.startswith(pre)]:
+            del rend["animations"][k]
+        for n, a in anims.items():
+            rend["animations"][pre + n] = a
+        amap = {n: pre + n for n in anims}
+        emissive = rend.setdefault("emissive", [])
+        if tex not in emissive:
+            emissive.append(tex)
+        if not check:
+            dst = os.path.join(MM, tex + ".png")
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(os.path.join(d, f"{art}.png"), dst)
+            shutil.copyfile(os.path.join(d, f"{art}_glow.png"), os.path.join(MM, tex + "_emissive.png"))
+        look = {"materials": {"default": "entity_emissive"}, "textures": {"default": tex}, "geometry": {"default": gid}}
+    else:
+        src = rend["entities"][cfg["model_of"]]
+        amap = dict(src["animations"])
+        if cfg.get("march"):
+            march = pre + "march"
+            rend["animations"][march] = march_of(rend["animations"][amap[cfg["march"]]])
+            amap["march"] = march
+        look = {"materials": dict(src["materials"]), "textures": dict(src["textures"]), "geometry": dict(src["geometry"])}
+    miss = [a for a in cfg["animate"] if a not in amap]
+    if miss:
+        raise SystemExit(f"{pid}: 늘 트는 동작이 없음 {miss}")
+    rend["entities"][pid] = {"identifier": pid, **look, "animations": {n: amap[n] for n in sorted(amap)}, "scripts": {"animate": cfg["animate"]},
+                             "render_controllers": ["controller.render.default"]}
+    print(f"{pid}: scale {cfg['scale']} box {cfg['box']} hp {cfg['health']}, look {look['geometry']['default']}, animate {cfg['animate']}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
@@ -209,9 +282,17 @@ def main():
     rend = load(rend_path)
     for key, cfg in PC.items():
         install(key, cfg, rules, ents, rend, args.check)
+    for pid, cfg in PROPS.items():
+        install_prop(pid, cfg, ents, rend, args.check)
     if not args.check:
         write_json(ent_path, ents)
         write_json(rend_path, rend)
+        for code in ("ko_kr", "en_us"):
+            p = os.path.join(RES, "assets", "rpg", "lang", code + ".json")
+            d = load(p)
+            for pid, cfg in PROPS.items():
+                d["entity.rpg." + pid.split(":", 1)[1]] = cfg["name"]
+            write_json(p, d, 2)
 
 
 if __name__ == "__main__":

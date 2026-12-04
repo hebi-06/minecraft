@@ -265,10 +265,20 @@ public final class Arena {
      * 굴 입구 · 체크무늬 칸 크기 (tile), 선돌 (sun), 모닥불 · 얼음 첨탑 (h), 사슬 기둥 · 얼음 결정 (half · h · cells · frost) · 불꽃 탑 (h)
      */
     public record Features(List<Vec3> totems, List<Vec3> decoys, List<Vec3> gates, List<Vec3> posts, List<Pillar> pillars, List<Vec3> holes, int tile,
-            List<Stone> stones, List<Vec3> fires, List<Spire> spires, List<Column> chains, List<Column> crystals, List<Spire> towers) {
+            List<Stone> stones, List<Vec3> fires, List<Spire> spires, List<Column> chains, List<Column> crystals, List<Spire> towers, List<Group> groups) {
         public static final Features EMPTY = new Features(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), 0, List.of(), List.of(), List.of(),
-                List.of(), List.of(), List.of());
+                List.of(), List.of(), List.of(), List.of());
+
+        /** 2026-12-04 패턴이 바꾸는 블록 묶음 가운데 그 종류 (밀 이랑 row · 말뚝 허수아비 stake …) */
+        public List<Group> groups(String kind) {
+            List<Group> out = new ArrayList<>();
+            for (Group g : groups) if (g.kind().equals(kind)) out.add(g);
+            return out;
+        }
     }
+
+    /** 패턴이 바꾸는 블록 묶음 (종류 · 기준 자리 — 칸 가운데 · 설계의 블록) */
+    public record Group(String kind, Vec3 at, List<Cell> cells) {}
 
     /** 해일 그림자 기둥 (가로 반폭) */
     public record Pillar(Vec3 at, double half) {}
@@ -316,8 +326,11 @@ public final class Arena {
         for (ArenaThemes.ColumnAt p : f.crystals()) crystals.add(new Column(to.apply(p.dx(), p.dz()), p.half(), p.h(), cellsOf(a, p.cells()), cellsOf(a, p.frost())));
         List<Spire> towers = new ArrayList<>();
         for (ArenaThemes.SpireAt p : f.towers()) towers.add(new Spire(to.apply(p.dx(), p.dz()), p.h()));
+        List<Group> groups = new ArrayList<>();
+        for (ArenaThemes.GroupAt g : f.groups()) groups.add(new Group(g.kind(), to.apply(g.dx(), g.dz()), cellsOf(a, g.cells())));
         return new Features(List.copyOf(totems), List.copyOf(decoys), List.copyOf(gates), List.copyOf(posts), List.copyOf(pillars), List.copyOf(holes),
-                f.tile() == null ? 0 : f.tile(), List.copyOf(stones), List.copyOf(fires), List.copyOf(spires), List.copyOf(chains), List.copyOf(crystals), List.copyOf(towers));
+                f.tile() == null ? 0 : f.tile(), List.copyOf(stones), List.copyOf(fires), List.copyOf(spires), List.copyOf(chains), List.copyOf(crystals), List.copyOf(towers),
+                List.copyOf(groups));
     }
 
     /** 설계의 놓을 블록 (제단 기준 dx, dy, dz) → 월드 칸 좌표 (블록 · 상태는 애드온의 베드락 이름 그대로 — 자바 블록은 ArenaBlocks.state(cell)) */

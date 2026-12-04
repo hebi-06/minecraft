@@ -62,9 +62,20 @@ public final class ArenaThemes {
     /** 사슬 기둥 · 얼음 결정 (가운데 3×3 반폭, 높이, 블록, 결정 둘레 서리 바닥 — 사슬 기둥은 빈 목록) */
     public record ColumnAt(int dx, int dz, double half, int h, List<Put> cells, List<Put> frost) {}
 
-    /** 설계의 특징 자리 (제단 기준 — 월드 좌표는 Arena.arenaFeatures). tile 은 거대 웜 체크무늬 칸 크기 (없으면 null) */
+    /**
+     * 설계의 특징 자리 (제단 기준 — 월드 좌표는 Arena.arenaFeatures). tile 은 거대 웜 체크무늬 칸 크기 (없으면 null).
+     * groups (2026-12-04 보스 새 패턴): 패턴이 바꾸는 블록 묶음 (종류 · 기준 칸 · 블록 — 밀 이랑 · 말뚝 허수아비 …, 싸움 끝에 설계대로 되돌림)
+     */
     public record Feat(List<Spot> totems, List<Spot> decoys, List<Spot> gates, List<Spot> posts, List<PillarAt> pillars, List<Spot> holes, Integer tile,
-            List<StoneAt> stones, List<Spot> fires, List<SpireAt> spires, List<ColumnAt> chains, List<ColumnAt> crystals, List<SpireAt> towers) {}
+            List<StoneAt> stones, List<Spot> fires, List<SpireAt> spires, List<ColumnAt> chains, List<ColumnAt> crystals, List<SpireAt> towers, List<GroupAt> groups) {
+        public Feat(List<Spot> totems, List<Spot> decoys, List<Spot> gates, List<Spot> posts, List<PillarAt> pillars, List<Spot> holes, Integer tile,
+                List<StoneAt> stones, List<Spot> fires, List<SpireAt> spires, List<ColumnAt> chains, List<ColumnAt> crystals, List<SpireAt> towers) {
+            this(totems, decoys, gates, posts, pillars, holes, tile, stones, fires, spires, chains, crystals, towers, List.of());
+        }
+    }
+
+    /** 패턴이 바꾸는 블록 묶음 (종류 kind · 기준 칸 dx · dz · 블록 — 제단 기준) */
+    public record GroupAt(String kind, int dx, int dz, List<Put> cells) {}
 
     /** 필드 설계: 단계 + 특징 자리 */
     public record Plan(List<Stage> stages, Feat features) {}
@@ -339,8 +350,9 @@ public final class ArenaThemes {
         // 울타리 칸: 반지름 R+0.5 원 바로 바깥 칸 중 (대각선 포함) 안쪽 칸과 닿는 칸 → 끊기지 않고 이어지는 고리 (성문 네 곳만 빔)
         Ring ring = ringOf(R, onPath);
         // 기둥: 울타리 고리 위 (그 각도에 가장 가까운 칸)
+        double[] between = {22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5};
         List<Spot> posts = new ArrayList<>();
-        for (double d : new double[] {22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5}) posts.add(nearestCell(ring.cells, polar(R + 1, d)));
+        for (double d : between) posts.add(nearestCell(ring.cells, polar(R + 1, d)));
         int EDGE = R + 2; // 바닥·땅 고르기가 닿는 반지름 (울타리 고리까지)
         List<Put> struct = new ArrayList<>();
         for (Spot q : posts) {
@@ -352,6 +364,39 @@ public final class ArenaThemes {
             struct.add(put(t.dx, 1, t.dz, "minecraft:hay_block"));
             struct.add(put(t.dx, 2, t.dz, "minecraft:lit_pumpkin", st("minecraft:cardinal_direction", facingCenter(t.dx, t.dz))));
         }
+        Set<Long> solid = new HashSet<>();
+        // 2026-12-04 건초 더미 넷 (대각선 토템 바깥 r 12.5, 원에 접하는 방향 길이 5 · 높이 2 — 굴러오는 큰 호박 · 까마귀 떼를 막는 엄폐물)
+        for (double deg : DIAG_DEG) {
+            double rad = Math.toRadians(deg);
+            double cx = Math.cos(rad) * 12.5;
+            double cz = Math.sin(rad) * 12.5;
+            double tx = -Math.sin(rad);
+            double tz = Math.cos(rad);
+            for (int dx = (int) Math.floor(cx - 3); dx <= Math.ceil(cx + 3); dx++) {
+                for (int dz = (int) Math.floor(cz - 3); dz <= Math.ceil(cz + 3); dz++) {
+                    double ox = dx - cx;
+                    double oz = dz - cz;
+                    double along = ox * tx + oz * tz;
+                    double across = Math.abs(ox * tz - oz * tx);
+                    if (Math.abs(along) > 2.5 || across > 0.72 || !solid.add(cellKey(dx, dz))) continue;
+                    struct.add(put(dx, 0, dz, "minecraft:hay_block"));
+                    struct.add(put(dx, 1, dz, "minecraft:hay_block"));
+                }
+            }
+        }
+        // 2026-12-04 말뚝 허수아비 여덟 (r 14 · 울타리 기둥과 같은 각도): 울타리 2 + 짚단 + 새긴 호박 (가운데를 봄) — 허수아비 군대 때 살아나 가운데로 걸어옴
+        List<GroupAt> groups = new ArrayList<>();
+        List<Spot> stakes = new ArrayList<>();
+        for (double deg : between) {
+            Spot q = polar(R - 2, deg);
+            stakes.add(q);
+            solid.add(cellKey(q.dx, q.dz));
+            List<Put> cells = List.of(put(q.dx, 0, q.dz, "minecraft:dark_oak_fence"), put(q.dx, 1, q.dz, "minecraft:dark_oak_fence"),
+                    put(q.dx, 2, q.dz, "minecraft:hay_block"), put(q.dx, 3, q.dz, "minecraft:carved_pumpkin", st("minecraft:cardinal_direction", facingCenter(q.dx, q.dz))));
+            struct.addAll(cells);
+            groups.add(new GroupAt("stake", q.dx, q.dz, cells));
+        }
+        // 장식: 울타리 안쪽 띠 (짚단 · 반딧불이 덤불 — 밤에 반딧불 · 호박)
         List<Put> deco = new ArrayList<>();
         Set<Long> taken = new HashSet<>();
         for (int n = 0, tries = 0; n < 18 && tries < 400; tries++) {
@@ -359,11 +404,35 @@ public final class ArenaThemes {
             double r = R - 1.5 - rand.getAsDouble() * 2;
             Spot q = polar(r, deg);
             long k = cellKey(q.dx, q.dz);
-            if (taken.contains(k) || onPath.test(q.dx, q.dz) || nearAny(totems, q.dx, q.dz, 3.5)) continue;
+            if (taken.contains(k) || solid.contains(k) || onPath.test(q.dx, q.dz) || nearAny(totems, q.dx, q.dz, 3.5) || nearAny(stakes, q.dx, q.dz, 1.5)) continue;
             taken.add(k);
-            boolean pumpkin = n % 3 == 2;
-            deco.add(pumpkin ? put(q.dx, 0, q.dz, "minecraft:pumpkin", st("minecraft:cardinal_direction", facingCenter(q.dx, q.dz))) : put(q.dx, 0, q.dz, "minecraft:hay_block"));
+            String b = n % 3 == 2 ? "minecraft:pumpkin" : n % 3 == 1 ? "minecraft:firefly_bush" : "minecraft:hay_block";
+            deco.add(b.equals("minecraft:pumpkin") ? put(q.dx, 0, q.dz, b, st("minecraft:cardinal_direction", facingCenter(q.dx, q.dz))) : put(q.dx, 0, q.dz, b));
             n++;
+        }
+        // 2026-12-04 밀 이랑: 갈아엎은 밭의 회백토 줄 (dz mod 4 < 2) 위에 다 자란 밀 — 흙 고랑 (거친 흙) 은 비움. 성문 길 · 가운데 단 · 토템 원 · 엄폐물 · 장식 · 가장자리는 뺌.
+        // 이랑 = 같은 띠 (floorDiv(dz, 4)) · 같은 쪽 (서 · 동) 의 칸 (group "row" — 밀 + 그 밑 회백토, 기준 칸 = 가장 바깥 칸): 불붙은 밀밭이 한 이랑씩 태움
+        Map<String, List<Put>> rows = new LinkedHashMap<>();
+        Map<String, Spot> rowOuter = new HashMap<>();
+        List<Put> wheat = new ArrayList<>();
+        for (int dz = -R; dz <= R; dz++) {
+            if (((dz % 4) + 4) % 4 >= 2) continue;
+            for (int dx = -R; dx <= R; dx++) {
+                double r = hypot(dx, dz);
+                long k = cellKey(dx, dz);
+                if (r > R - 2 || r <= 4 || onPath.test(dx, dz) || nearAny(totems, dx, dz, 2.4) || solid.contains(k) || taken.contains(k)) continue;
+                String id = Math.floorDiv(dz, 4) + (dx < 0 ? "w" : "e");
+                rows.computeIfAbsent(id, x -> new ArrayList<>()).add(put(dx, -1, dz, "minecraft:podzol"));
+                Put w = put(dx, 0, dz, "minecraft:wheat", st("growth", 7));
+                rows.get(id).add(w);
+                wheat.add(w);
+                Spot o = rowOuter.get(id);
+                if (o == null || Math.abs(dx) > Math.abs(o.dx)) rowOuter.put(id, new Spot(dx, dz));
+            }
+        }
+        for (Map.Entry<String, List<Put>> e : rows.entrySet()) {
+            Spot o = rowOuter.get(e.getKey());
+            groups.add(new GroupAt("row", o.dx, o.dz, List.copyOf(e.getValue())));
         }
         Painter floor = (dx, dz, r, deg) -> {
             if (r > EDGE) return null;
@@ -382,8 +451,9 @@ public final class ArenaThemes {
                 new Stage("바닥", List.of(new Layer(-1, floor)), List.of(), "dig.wood"),
                 new Stage("울타리·기둥", List.of(new Layer(0, (dx, dz, r, deg) -> ring.cell.test(dx, dz) ? fence : null),
                         new Layer(1, (dx, dz, r, deg) -> ring.cell.test(dx, dz) ? fence : null)), struct, "dig.wood"),
+                new Stage("밀밭", List.of(), wheat, "dig.grass"),
                 new Stage("장식", List.of(), deco, "block.lantern.place"));
-        return new Plan(stages, feat(totems, decoys, gates, posts));
+        return new Plan(stages, new Feat(totems, decoys, gates, posts, List.of(), List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), groups));
     }
 
     /** spots 중 하나가 k 칸 안인지 */

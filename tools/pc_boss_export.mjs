@@ -125,4 +125,18 @@ for (const mob0 of BOSSES) {
   };
   fs.writeFileSync(path.join(dir, `${mob.id}.meta.json`), JSON.stringify(meta, null, 1));
   console.log(mob.id, `${T.tw}x${T.th}`, 'bones', mob.bones.length, 'cubes', T.cubes.length, 'anims', Object.keys(mob.anims).join(' '));
+  // 그 보스의 소품 (tools/pc_anims/<id>.mjs 의 props(K, mob) — 같은 재질 · 칠하기)
+  const f = path.join(here, 'pc_anims', `${mob0.id}.mjs`);
+  if (!fs.existsSync(f)) continue;
+  const m = await import(pathToFileURL(f).href);
+  for (const pr of (m.props ? m.props(K, mob0) : [])) {
+    const PT = paint(pr);
+    const pd = path.join(out, pr.id);
+    fs.mkdirSync(pd, { recursive: true });
+    fs.writeFileSync(path.join(pd, `${pr.id}.geo.json`), JSON.stringify(geoJson(pr, PT), null, 1));
+    fs.writeFileSync(path.join(pd, `${pr.id}.animation.json`), JSON.stringify(animJson(pr)));
+    fs.writeFileSync(path.join(pd, `${pr.id}.png`), png(PT.col.img));
+    fs.writeFileSync(path.join(pd, `${pr.id}_glow.png`), png(PT.glow.img));
+    console.log('  prop', pr.id, `${PT.tw}x${PT.th}`, 'cubes', PT.cubes.length, 'size px', JSON.stringify(sizeOf(pr, PT.cubes)));
+  }
 }

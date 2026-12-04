@@ -115,6 +115,20 @@ public final class RpgBossTests {
         enc.farAt = Long.MAX_VALUE / 4;
     }
 
+    /** 2026-12-04 시험이 부른 패턴이 끝나 보스가 풀려도 다른 패턴 · 평타가 끼어들지 않게 (다음 패턴 틱 · 평타 틱을 멀리) */
+    private static void quiet(Bosses.Enc enc) {
+        BossScarecrow.M m = BossScarecrow.mem(enc);
+        if (m != null) {
+            for (String k : new ArrayList<>(m.next.keySet())) m.next.put(k, Long.MAX_VALUE / 4);
+            m.reapAt = Long.MAX_VALUE / 4;
+            m.armyAt = Long.MAX_VALUE / 4;
+            m.decoyDone.add(0.6);
+            m.decoyDone.add(0.25);
+        }
+        enc.meleeAt = Long.MAX_VALUE / 4;
+        enc.farAt = Long.MAX_VALUE / 4;
+    }
+
     private static boolean hit(ServerPlayer sp, Entity e, float amount) {
         return e.hurtServer((ServerLevel) e.level(), sp.damageSources().playerAttack(sp), amount);
     }
@@ -457,6 +471,149 @@ public final class RpgBossTests {
                 h.assertTrue(p1.getRemainingFireTicks() > 0, "burning");
                 LOG.info("[boss-test] OK far shot (fire): disc → lob → hit + burn");
                 finish(h, level, a, hold, p1);
+            });
+        });
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 새 패턴 (PC 모델 · 밀밭 필드)
+
+    /** 불붙은 밀밭: 사람이 선 밀 이랑이 바깥 끝부터 탐 (밀 → 공기 · 회백토 → 영혼 흙) · 그 사람은 피해 + 불, 싸움이 끝나면 이랑이 처음 모습으로 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 260)
+    public void wheatfireBurnsRow(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 20, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        put(p1, a, 0, 12);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(64, () -> {
+            freeze(enc, 2000);
+            quiet(enc);
+            List<Arena.Group> rows = enc.feat.groups("row");
+            h.assertTrue(rows.size() >= 8, "wheat rows " + rows.size());
+            h.assertTrue(enc.feat.groups("stake").size() == 8, "stakes " + enc.feat.groups("stake").size());
+            h.assertTrue(mmorpg.fabric.boss.ArenaBlocks.problems().isEmpty(), "every arena block resolves " + mmorpg.fabric.boss.ArenaBlocks.problems());
+            Arena.Group row = rows.get(0);
+            for (Arena.Group g : rows) if (g.cells().size() > row.cells().size()) row = g;
+            Arena.Cell crop = null;
+            for (Arena.Cell c : row.cells()) {
+                if (!c.block().equals("minecraft:wheat")) continue;
+                double dc = Math.hypot(c.x() + 0.5 - row.at().x, c.z() + 0.5 - row.at().z);
+                if (crop == null || dc < Math.hypot(crop.x() + 0.5 - row.at().x, crop.z() + 0.5 - row.at().z)) crop = c;
+            }
+            h.assertTrue(crop != null, "row has wheat");
+            BlockPos cropPos = new BlockPos(crop.x(), crop.y(), crop.z());
+            h.assertTrue(level.getBlockState(cropPos).is(Blocks.WHEAT) && level.getBlockState(cropPos.below()).is(Blocks.PODZOL),
+                    "wheat on podzol at the fight start " + level.getBlockState(cropPos) + " / " + level.getBlockState(cropPos.below()));
+            p1.snapTo(crop.x() + 0.5, a.y, crop.z() + 0.5, 0F, 0F);
+            p1.setOnGround(true);
+            float hp = p1.getHealth();
+            BossScarecrow.wheatfire(enc, Tasks.now(), BossKit.fighters(enc));
+            h.assertTrue(enc.cast != null && "wheatfire".equals(enc.cast.id), "wheatfire cast");
+            int windup = (int) enc.def.obj("wheatfire").num("windup");
+            h.runAfterDelay(windup + 4, () -> {
+                h.assertTrue(level.getBlockState(cropPos).isAir(), "row burnt " + level.getBlockState(cropPos));
+                h.assertTrue(level.getBlockState(cropPos.below()).is(Blocks.SOUL_SOIL), "ash soil " + level.getBlockState(cropPos.below()));
+                h.assertTrue(p1.getHealth() < hp, "hit " + hp + " → " + p1.getHealth());
+                h.assertTrue(p1.getRemainingFireTicks() > 0, "burning");
+                BossScarecrow.M m = BossScarecrow.mem(enc);
+                h.assertTrue(m != null && !m.ash.isEmpty() && !m.changed.isEmpty(), "ash rows remembered");
+                Bosses.endEncounter(enc, "manual");
+                h.assertTrue(level.getBlockState(cropPos).is(Blocks.WHEAT) && level.getBlockState(cropPos.below()).is(Blocks.PODZOL), "row restored after the fight");
+                LOG.info("[boss-test] OK wheatfire: row burns from its outer end (wheat → air, podzol → soul soil), hit + burn, restored at the end");
+                finish(h, level, a, hold, p1);
+            });
+        });
+    }
+
+    /** 굴러오는 큰 호박: 줄 위의 사람은 피해, 건초 더미 뒤의 사람은 안전 (호박이 건초에 부딪혀 깨짐) */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 320)
+    public void pumpkinRollsAndHayStops(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 21, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        ServerPlayer p2 = RpgGearTests.player(h);
+        put(p1, a, 0, 9);
+        put(p2, a, 0, -9);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        int windup = (int) Rules.get().obj("BOSSES").obj("scarecrow_king").obj("pumpkin").num("windup");
+        h.runAfterDelay(64, () -> {
+            freeze(enc, 2000);
+            quiet(enc);
+            near(p1, enc.boss, a, 0, 9);
+            near(p2, enc.boss, a, 0, -9);
+            // p2 앞 (보스와 사이) 건초 더미 5칸 · 높이 2
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dy = 0; dy <= 1; dy++) {
+                    level.setBlock(BlockPos.containing(enc.boss.getX() + dx, a.y + dy, enc.boss.getZ() - 5), Blocks.HAY_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+            float hp1 = p1.getHealth();
+            BossScarecrow.pumpkin(enc, Tasks.now(), List.of(p1));
+            h.assertTrue(enc.cast != null && "pumpkin".equals(enc.cast.id), "pumpkin cast");
+            h.runAfterDelay(windup + 18, () -> {
+                h.assertTrue(p1.getHealth() < hp1, "pumpkin hit p1 " + hp1 + " → " + p1.getHealth());
+                h.runAfterDelay(20, () -> {
+                    BossScarecrow.M m = BossScarecrow.mem(enc);
+                    h.assertTrue(m.rollers.isEmpty(), "first pumpkin broke at the edge");
+                    freeze(enc, 2000);
+                    near(p2, enc.boss, a, 0, -9);
+                    float hp2 = p2.getHealth();
+                    BossScarecrow.pumpkin(enc, Tasks.now(), List.of(p2));
+                    h.runAfterDelay(windup + 30, () -> {
+                        h.assertTrue(p2.getHealth() >= hp2, "hay wall saved p2 " + hp2 + " → " + p2.getHealth());
+                        h.assertTrue(BossScarecrow.mem(enc).rollers.isEmpty(), "second pumpkin broke on the hay");
+                        LOG.info("[boss-test] OK great pumpkin: hits on its line, breaks on a hay wall (player behind safe)");
+                        finish(h, level, a, hold, p1, p2);
+                    });
+                });
+            });
+        });
+    }
+
+    /** 허수아비 군대: 말뚝 셋이 살아나 (블록이 빔) 가운데로 → 하나를 부수면 사라짐, 가운데에 닿으면 짚 폭발 (모두 피해), 끝나면 말뚝이 처음 모습으로 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 260)
+    public void armyMarchesAndBursts(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 22, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        put(p1, a, 3, 3);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        int windup = (int) Rules.get().obj("BOSSES").obj("scarecrow_king").obj("army").num("windup");
+        h.runAfterDelay(64, () -> {
+            freeze(enc, 3000);
+            quiet(enc);
+            BossScarecrow.army(enc, Tasks.now());
+            h.assertTrue(enc.cast != null && "army".equals(enc.cast.id), "army cast");
+            h.runAfterDelay(windup + 2, () -> {
+                freeze(enc, 3000);
+                BossScarecrow.M m = BossScarecrow.mem(enc);
+                h.assertTrue(m.soldiers.size() == 3 && m.stakesGone.size() == 3, "three soldiers " + m.soldiers.size() + " stakes gone " + m.stakesGone);
+                Arena.Group g = enc.feat.groups("stake").get(m.soldiers.get(0).stake());
+                for (Arena.Cell c : g.cells()) h.assertTrue(level.getBlockState(new BlockPos(c.x(), c.y(), c.z())).isAir(), "stake cleared at " + c);
+                Entity s0 = m.soldiers.get(0).e();
+                h.assertTrue(Kit.isType(s0, BossScarecrow.SOLDIER), "soldier entity");
+                hit(p1, s0, 500F);
+                h.runAfterDelay(3, () -> {
+                    h.assertTrue(s0.isRemoved() && m.soldiers.size() == 2, "broken soldier gone " + m.soldiers.size());
+                    Entity s1 = m.soldiers.get(0).e();
+                    s1.snapTo(enc.center.x + 1.5, a.y, enc.center.z, 0F, 0F);
+                    p1.setInvulnerableTime(0);
+                    float hp = p1.getHealth();
+                    h.runAfterDelay(3, () -> {
+                        h.assertTrue(m.soldiers.size() == 1 && s1.isRemoved(), "soldier at the king burst " + m.soldiers.size());
+                        h.assertTrue(p1.getHealth() < hp, "straw burst hits everyone " + hp + " → " + p1.getHealth());
+                        Bosses.endEncounter(enc, "manual");
+                        for (Arena.Cell c : g.cells()) {
+                            h.assertTrue(!level.getBlockState(new BlockPos(c.x(), c.y(), c.z())).isAir(), "stake restored at " + c);
+                        }
+                        LOG.info("[boss-test] OK scarecrow army: stakes come alive, a broken soldier vanishes, one at the king bursts, stakes restored");
+                        finish(h, level, a, hold, p1);
+                    });
+                });
             });
         });
     }

@@ -1220,7 +1220,8 @@ export function monsterId(key) {
 export const BOSS_ORDER = ["scarecrow_king", "scorpions", "kraken", "great_worm", "jormungandr", "nidhogg", "skoll_hati", "ymir"];
 export const BOSSES = {
   scarecrow_king: {
-    name: "허수아비 킹", title: "수확의 왕", level: 10, hp: 7500, scale: 2.6, box: [1.0, 2.6], speed: 0.24, color: [1.0, 0.62, 0.18],
+    // 2026-12-04 PC 모델 (디자인 캔버스 — 키 약 9.3칸): 크기 2.6 → 1.4, 몸 상자 1.0 × 2.6 → 1.85 × 5.4 (몸 반폭 1.3칸 그대로)
+    name: "허수아비 킹", title: "수확의 왕", level: 10, hp: 7500, scale: 1.4, box: [1.85, 5.4], speed: 0.24, color: [1.0, 0.62, 0.18],
     arena: { theme: "harvest", radius: 16, height: 14 },
     cooldown: 600,
     // 평타: 낫 베기 (앞 부채꼴)
@@ -1231,6 +1232,15 @@ export const BOSSES = {
     prison: { every: [400, 480], from: 0.8, hold: 120, hp: 60, damage: 28 },
     decoys: { at: [0.6, 0.25], count: 4, time: 300, silence: 120, wrongDamage: 6, failDamage: 24, stagger: 100, staggerBonus: 0.5 },
     reaping: { from: 0.4, every: 900, count: 100, safe: 2.4, perTotem: 2 },
+    // 2026-12-04 새 패턴 (피해는 비율만 — 방어구 · 무기 밸런싱 뒤 다시 맞춤)
+    // 불붙은 밀밭: 사람이 가까운 밀 이랑 rows 개가 windup 틱 빛남 → 바깥 끝에서 안쪽으로 틱마다 speed 칸 불길 (칸에서 width 칸 안: 피해 damage = 호박 폭탄 + 불 burn 초),
+    // 탄 이랑은 ash 틱 뒤 되살아남
+    wheatfire: { every: [440, 520], from: 0.9, rows: 3, windup: 30, speed: 0.9, width: 1.3, damage: 18, burn: 3, ash: 600 },
+    // 굴러오는 큰 호박: 먼 사람 쪽 줄 (너비 width) windup 틱 → 왕이 걷어차 틱마다 speed 칸 굴러 필드 끝 · 단단한 블록까지 (피해 damage = 호박 폭탄, 옆으로 knock)
+    pumpkin: { every: [360, 440], windup: 24, speed: 0.5, width: 3.0, damage: 18, knock: 1.2 },
+    // 허수아비 군대: 체력 from 아래에서 한 번, 그 뒤 every 틱마다 남은 말뚝 count 개가 windup 틱 뒤 살아나 가운데로 (틱마다 speed 칸, 체력 hp),
+    // 가운데 reach 칸에 닿으면 짚 폭발 (모두 damage = 짚단 감옥 실패)
+    army: { from: 0.5, every: 1200, count: 3, windup: 30, speed: 0.06, hp: 100, reach: 2.6, damage: 28 },
     // 원거리 견제 (v2.3.0, 모든 보스 공통 규칙은 아래 FAR 설명): 불붙은 짚단 → 불 burn 초
     far: { name: "불붙은 짚단", look: "fire", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 11, burn: 2 },
     loot: {

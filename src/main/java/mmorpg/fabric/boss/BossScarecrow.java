@@ -37,9 +37,14 @@ import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -52,7 +57,14 @@ import net.minecraft.world.phys.Vec3;
  * <li>분신 (체력 60% · 25%): 허수아비 넷 사이로 숨음. 진짜는 어깨에 까마귀 → 진짜를 때리면 5초 비틀거림 (받는 피해 +50%), 가짜를 때리면 침묵 6초 + 작은 피해,
  * 15초 안에 못 찾으면 '수확의 밤' (모두 큰 피해)</li>
  * <li>수확의 낫 (체력 40% 아래, 45초마다): 가운데서 낫을 들어 올림 → 5초 뒤 허수아비 토템 둘레 (금빛 원) 밖은 즉사. 토템 하나에 2명까지</li>
+ * <li>2026-12-04 불붙은 밀밭 (체력 90% 아래): 사람이 많은 밀 이랑 셋이 빛남 → 낫으로 땅을 내려찍으면 이랑 바깥 끝에서 가운데 길로 불길이 달림 (피해 + 불).
+ * 탄 이랑은 재 (영혼 흙) 로 남았다가 30초 뒤 되살아남 — 흙 고랑에 서면 안전</li>
+ * <li>2026-12-04 굴러오는 큰 호박: 한 사람 쪽 줄 → 왕이 큰 호박을 걷어참 → 줄을 따라 필드 끝까지 굴러감 (피해 + 밀침). 건초 더미 · 토템 · 말뚝 (단단한 블록) 에
+ * 부딪히면 깨짐. 건초 더미 등은 까마귀 떼도 막음</li>
+ * <li>2026-12-04 허수아비 군대 (체력 50% 아래에서 한 번, 그 뒤 60초마다): 남은 말뚝 허수아비 셋이 살아나 가운데로 깡충 걸어옴 (체력 낮음) → 가운데에 닿으면
+ * 짚 폭발 (모두 큰 피해). 부순 말뚝은 그 싸움 동안 빔</li>
  * </ul>
+ * 필드 블록 (밀 이랑 · 말뚝) 을 바꾼 것은 모두 {@link M#changed} 에 처음 모습을 적어 싸움이 끝나면 되돌림 (싸움을 시작할 때도 설계대로 다시 놓음).
  * 엔진 함수 (cast · hold · anim · 소품) 는 enc.api 로 (애드온과 같이). 패턴 함수 (crows · bombs · prison · decoys · reaping) 는 시험 · 사진첩이 바로 부를 수 있게 공개,
  * {@link #forceNext} = 다음 pick 에서 그 패턴.
  */
@@ -76,9 +88,16 @@ public final class BossScarecrow implements BossModule {
         return KEY;
     }
 
+    /** 2026-12-04 굴러오는 큰 호박 · 허수아비 군대의 병사 */
+    public static final String GREAT_PUMPKIN = "rpg:prop_great_pumpkin";
+    public static final String SOLDIER = "rpg:prop_scarecrow_soldier";
+    static final double[] FIRE = {1.0, 0.45, 0.1};
+    static final double[] ASH = {0.22, 0.2, 0.2};
+    static final double[] STRAW = {0.95, 0.82, 0.42};
+
     @Override
     public List<String> propIds() {
-        return List.of(DECOY, BOMB, CAGE);
+        return List.of(DECOY, BOMB, CAGE, GREAT_PUMPKIN, SOLDIER);
     }
 
     // ------------------------------------------------------------ 기억
@@ -93,7 +112,37 @@ public final class BossScarecrow implements BossModule {
         public List<Bomb> bombs = new ArrayList<>();
         public boolean staggering;
         public long tell;
+        /** 2026-12-04 바꾼 필드 블록의 처음 모습 (싸움 끝에 되돌림) */
+        public final Map<BlockPos, BlockState> changed = new LinkedHashMap<>();
+        /** 탄 밀 이랑 (row 묶음 번호 → 되살아나는 틱) */
+        public final Map<Integer, Long> ash = new HashMap<>();
+        /** 살아난 말뚝 (stake 묶음 번호) */
+        public final Set<Integer> stakesGone = new HashSet<>();
+        public final List<Roller> rollers = new ArrayList<>();
+        public final List<Soldier> soldiers = new ArrayList<>();
+        public Long armyAt;
+        public long ambient;
     }
+
+    /** 굴러가는 큰 호박: 엔티티 · 자리 · 방향 · 깨질 거리 · 간 거리 · 맞은 사람 */
+    public static final class Roller {
+        public final Entity e;
+        public Vec3 at;
+        public final Vec3 dir;
+        public final double stop;
+        public double went;
+        public final Set<UUID> hit = new HashSet<>();
+
+        Roller(Entity e, Vec3 at, Vec3 dir, double stop) {
+            this.e = e;
+            this.at = at;
+            this.dir = dir;
+            this.stop = stop;
+        }
+    }
+
+    /** 허수아비 병사: 엔티티 · 나온 말뚝 묶음 번호 */
+    public record Soldier(Entity e, int stake) {}
 
     /** 짚단 감옥: 갇힌 사람 · 감옥 엔티티 · 끝나는 틱 */
     public static final class Cage {
@@ -195,7 +244,8 @@ public final class BossScarecrow implements BossModule {
             sound(e, "mob.phantom.bite", e.center, 1.2, 1);
             for (ServerPlayer p : fighters(e)) {
                 boolean on = false;
-                for (Line L : lines) if (nearSegment(p.position(), L.a(), L.b(), width)) on = true;
+                // 2026-12-04 건초 더미 · 토템 · 말뚝 (단단한 블록) 뒤면 까마귀가 막힘 (까마귀는 a 에서 b 로 날아감)
+                for (Line L : lines) if (nearSegment(p.position(), L.a(), L.b(), width) && !covered(e, L.a(), p.position(), 1)) on = true;
                 if (!on) continue;
                 bossHit(e, p, damage, Opt.of("effect", effect("blindness", blind)));
             }
@@ -566,6 +616,384 @@ public final class BossScarecrow implements BossModule {
         }
     }
 
+    // ------------------------------------------------------------ 2026-12-04 필드 블록 (밀 이랑 · 말뚝) 바꾸기 · 되돌리기
+
+    /** from → to 사이 (가로, 0.4칸마다) 에 단단한 블록 (바닥에서 dy 층) 이 있으면 true — 건초 더미 · 토템 · 말뚝 · 울타리 */
+    static boolean covered(Bosses.Unit u, Vec3 from, Vec3 to, int dy) {
+        double L = hdist(from, to);
+        int n = (int) Math.ceil(L / 0.4);
+        int y = (int) Math.floor(floorY(u)) + dy;
+        for (int i = 1; i < n; i++) {
+            double t = (double) i / n;
+            BlockPos pos = BlockPos.containing(from.x + (to.x - from.x) * t, y, from.z + (to.z - from.z) * t);
+            if (!u.dim.isLoaded(pos)) continue;
+            if (!u.dim.getBlockState(pos).getCollisionShape(u.dim, pos).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** 칸 하나를 바꿈 (그 자리의 지금 모습을 한 번만 적음 — 되돌릴 때 씀) */
+    static void setCell(Bosses.Enc enc, Arena.Cell c, BlockState s) {
+        M m = mem(enc);
+        BlockPos pos = new BlockPos(c.x(), c.y(), c.z());
+        if (m == null || !enc.dim.isLoaded(pos)) return;
+        m.changed.putIfAbsent(pos, enc.dim.getBlockState(pos));
+        enc.dim.setBlock(pos, s, ArenaBuild.FLAGS);
+    }
+
+    /** 묶음을 설계대로 다시 놓음 (되살아나는 이랑 · 싸움 시작 · 끝) */
+    static void placeGroup(ServerLevel dim, Arena.Group g) {
+        for (Arena.Cell c : g.cells()) ArenaBlocks.place(dim, c);
+    }
+
+    /** 바꾼 블록을 모두 처음 모습으로 */
+    static void restoreField(Bosses.Enc enc) {
+        M m = mem(enc);
+        if (m == null) return;
+        for (Map.Entry<BlockPos, BlockState> e : m.changed.entrySet()) {
+            if (enc.dim.isLoaded(e.getKey())) enc.dim.setBlock(e.getKey(), e.getValue(), ArenaBuild.FLAGS);
+        }
+        m.changed.clear();
+        m.ash.clear();
+        m.stakesGone.clear();
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 불붙은 밀밭
+
+    /** 탈 수 있는 이랑이 있는지 (탄 이랑은 되살아날 때까지 빠짐) */
+    static boolean rowsLeft(Bosses.Enc enc) {
+        M m = mem(enc);
+        return m != null && m.ash.size() < enc.feat.groups("row").size();
+    }
+
+    public static void wheatfire(Bosses.Enc enc, long now, List<ServerPlayer> list) {
+        Obj d = enc.def.obj("wheatfire");
+        M m = mem(enc);
+        if (m == null) return;
+        Bosses.Api api = enc.api;
+        List<Arena.Group> rows = enc.feat.groups("row");
+        // 사람이 가까운 이랑부터 (같으면 무작위): 이랑 칸에서 1.5칸 안의 사람 수
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) if (!m.ash.containsKey(i)) order.add(i);
+        if (order.isEmpty()) return;
+        order = shuffle(order);
+        Map<Integer, Integer> near = new HashMap<>();
+        List<ServerPlayer> people = free(enc, list);
+        for (int i : order) {
+            int n = 0;
+            for (ServerPlayer p : people) {
+                for (Arena.Cell c : rows.get(i).cells()) {
+                    if (Math.hypot(p.getX() - (c.x() + 0.5), p.getZ() - (c.z() + 0.5)) <= 1.5) {
+                        n++;
+                        break;
+                    }
+                }
+            }
+            near.put(i, n);
+        }
+        order.sort((a, b) -> near.get(b) - near.get(a));
+        List<Integer> pick = head(order, (int) d.num("rows"));
+        int windup = (int) d.num("windup");
+        double width = d.num("width");
+        // 이랑마다 바깥 끝 → 안쪽 끝 줄 (예고) · 칸을 바깥에서 먼 차례로
+        List<List<Arena.Cell>> runs = new ArrayList<>();
+        for (int i : pick) {
+            Arena.Group g = rows.get(i);
+            List<Arena.Cell> crops = new ArrayList<>();
+            for (Arena.Cell c : g.cells()) if (c.block().equals("minecraft:wheat")) crops.add(c);
+            crops.sort((a, b) -> Double.compare(Math.hypot(a.x() + 0.5 - g.at().x, a.z() + 0.5 - g.at().z), Math.hypot(b.x() + 0.5 - g.at().x, b.z() + 0.5 - g.at().z)));
+            if (crops.isEmpty()) continue;
+            runs.add(crops);
+            Arena.Cell last = crops.get(crops.size() - 1);
+            lineMarks(enc.dim, new Vec3(g.at().x, floorY(enc), g.at().z), new Vec3(last.x() + 0.5, floorY(enc), last.z() + 0.5), width + 0.4, windup, FIRE);
+            m.ash.put(i, now + windup + (long) d.num("ash"));
+        }
+        api.hold(enc, true);
+        sound(enc, "mob.blaze.breathe", enc.boss.position(), 0.8, 0.8);
+        BossKit.hintTitle(enc, "§6§l불붙은 밀밭", "§e빛나는 밀 이랑에서 흙 고랑으로!");
+        double speed = d.num("speed");
+        double damage = d.num("damage");
+        double burn = d.num("burn");
+        int run = 0;
+        for (List<Arena.Cell> r : runs) run = Math.max(run, (int) Math.ceil(r.size() / Math.max(0.1, speed)));
+        Set<UUID> hit = new HashSet<>();
+        BlockState ashSoil = ArenaBlocks.state("minecraft:soul_soil", null);
+        BlockState air = Blocks.AIR.defaultBlockState();
+        List<Bosses.Step> steps = new ArrayList<>();
+        steps.add(step(Math.max(0, windup - 16), (e, t) -> api.anim(e, "smite"))); // 낫이 땅에 박히는 때 (0.80초) = 불이 붙는 때
+        for (int k = 0; k <= run + 6; k++) {
+            int tick = k;
+            steps.add(step(windup + k, (e, t) -> {
+                // 불길 앞: 이 틱에 붙는 칸 = [앞 틱의 앞, 이 틱의 앞) — 칸마다 한 번
+                int from = tick == 0 ? 0 : (int) Math.floor((tick - 1) * speed) + 1;
+                int to = (int) Math.floor(tick * speed) + 1;
+                for (List<Arena.Cell> r : runs) {
+                    for (int i = from; i < Math.min(r.size(), to); i++) {
+                        Arena.Cell c = r.get(i);
+                        Vec3 at = new Vec3(c.x() + 0.5, floorY(e), c.z() + 0.5);
+                        setCell(e.enc, c, air);
+                        setCell(e.enc, new Arena.Cell(c.x(), c.y() - 1, c.z(), "minecraft:podzol", null), ashSoil);
+                        SkillFx.fx(e.dim, "rpg:ember", new Vec3(at.x, at.y + 0.3, at.z), Opt.of("size", 1.1, "life", 0.9, "speed", 2.4, "color", FIRE, "alpha", 0.95));
+                        if (((c.x() + c.z()) & 1) == 0) {
+                            SkillFx.fx(e.dim, "rpg:dust", new Vec3(at.x, at.y + 0.9, at.z), Opt.of("size", 1.4, "life", 1.6, "color", ASH, "alpha", 0.7));
+                        }
+                        for (ServerPlayer p : fighters(e)) {
+                            if (hit.contains(p.getUUID()) || Math.abs(p.getY() - at.y) > 2.5 || Math.hypot(p.getX() - at.x, p.getZ() - at.z) > width) continue;
+                            hit.add(p.getUUID());
+                            bossHit(e, p, damage, Opt.of("cause", "fire"));
+                            if (!p.isRemoved()) p.igniteForSeconds((float) burn);
+                        }
+                    }
+                }
+                if (tick % 4 == 0) play(e.dim, "fire.fire", e.center, 0.9, 1);
+            }));
+        }
+        steps.add(step(windup + run + 8, (e, t) -> api.hold(e, false)));
+        api.cast(enc, "wheatfire", windup + run + 10, steps);
+    }
+
+    /** 탄 이랑이 되살아남 (재 → 회백토 + 밀) */
+    static void ashTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        if (m == null || m.ash.isEmpty()) return;
+        List<Arena.Group> rows = enc.feat.groups("row");
+        for (Map.Entry<Integer, Long> e : new ArrayList<>(m.ash.entrySet())) {
+            Arena.Group g = e.getKey() < rows.size() ? rows.get(e.getKey()) : null;
+            if (g == null) {
+                m.ash.remove(e.getKey());
+                continue;
+            }
+            if (now < e.getValue()) {
+                // 재에서 가끔 연기
+                if ((now + e.getKey()) % 30 == 0) {
+                    Arena.Cell c = g.cells().get((int) (random() * g.cells().size()));
+                    SkillFx.fx(enc.dim, "rpg:dust", new Vec3(c.x() + 0.5, floorY(enc) + 0.6, c.z() + 0.5), Opt.of("size", 1.0, "life", 1.4, "color", ASH, "alpha", 0.5));
+                }
+                continue;
+            }
+            m.ash.remove(e.getKey());
+            for (Arena.Cell c : g.cells()) {
+                BlockPos pos = new BlockPos(c.x(), c.y(), c.z());
+                ArenaBlocks.place(enc.dim, c);
+                m.changed.remove(pos);
+            }
+            SkillFx.fx(enc.dim, "rpg:dust", new Vec3(g.at().x, floorY(enc) + 0.5, g.at().z), Opt.of("size", 1.6, "life", 1.0, "color", STRAW, "alpha", 0.6));
+        }
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 굴러오는 큰 호박
+
+    public static void pumpkin(Bosses.Enc enc, long now, List<ServerPlayer> list) {
+        Obj d = enc.def.obj("pumpkin");
+        M m = mem(enc);
+        List<ServerPlayer> people = free(enc, list);
+        if (m == null || people.isEmpty()) return;
+        Bosses.Api api = enc.api;
+        // 가장 먼 사람 둘 가운데 하나 (가까이 붙은 사람은 평타가 맡음)
+        List<ServerPlayer> far = new ArrayList<>(people);
+        Vec3 b = enc.boss.position();
+        far.sort((x, y) -> Double.compare(hdist(y.position(), b), hdist(x.position(), b)));
+        ServerPlayer tgt = far.get((int) Math.floor(random() * Math.min(2, far.size())));
+        double dx = tgt.getX() - b.x;
+        double dz = tgt.getZ() - b.z;
+        double L = Math.hypot(dx, dz);
+        if (L < 0.5) {
+            double a = random() * Math.PI * 2;
+            dx = Math.cos(a);
+            dz = Math.sin(a);
+            L = 1;
+        }
+        Vec3 dir = new Vec3(dx / L, 0, dz / L);
+        double R = Arena.arenaSize(enc.a).radius();
+        Vec3 start = new Vec3(b.x + dir.x * 2.2, floorY(enc), b.z + dir.z * 2.2);
+        // 필드 끝 (원) 까지의 거리 · 단단한 블록에 닿는 거리 (호박이 깨지는 곳)
+        double ox = start.x - enc.center.x;
+        double oz = start.z - enc.center.z;
+        double bb = ox * dir.x + oz * dir.z;
+        double end = Math.max(1, -bb + Math.sqrt(Math.max(0, bb * bb - (ox * ox + oz * oz - (R - 0.6) * (R - 0.6)))));
+        double stop = end;
+        for (double t = 0.8; t < end; t += 0.4) {
+            Vec3 q = new Vec3(start.x + dir.x * t, floorY(enc), start.z + dir.z * t);
+            if (covered(enc, start, q, 0)) {
+                stop = Math.max(0.5, t - 1.2);
+                break;
+            }
+        }
+        Vec3 last = new Vec3(start.x + dir.x * stop, floorY(enc), start.z + dir.z * stop);
+        int windup = (int) d.num("windup");
+        double width = d.num("width");
+        lineMarks(enc.dim, start, last, width, windup + 4, ORANGE);
+        api.hold(enc, true);
+        BossKit.teleport(enc.boss, enc.boss.position(), new Vec3(enc.boss.getX() + dir.x, enc.boss.getY(), enc.boss.getZ() + dir.z));
+        BossKit.hintFace(tgt, "§6§l큰 호박이 굴러옵니다!", Opt.of("dist", 2.2, "up", 0.3));
+        sound(enc, "mob.evocation_illager.prepare_attack", b, 0.7, 0.8);
+        double finalStop = stop;
+        api.cast(enc, "pumpkin", windup + 8, step(Math.max(0, windup - 11), (e, t) -> api.anim(e, "kick")), step(windup, (e, t) -> {
+            BedrockMob p = BossKit.spawn(e.dim, GREAT_PUMPKIN, start, BossKit.yawTo(start, last));
+            if (p == null) return;
+            api.own(p);
+            M em = mem(e);
+            if (em != null) em.rollers.add(new Roller(p, start, dir, finalStop));
+            play(e.dim, "random.explode", start, 0.6, 1.4);
+            SkillFx.fx(e.dim, "rpg:bash_burst", new Vec3(start.x, start.y + 1.2, start.z), Opt.of("dir", dir, "size", 1.6, "life", 0.3, "color", ORANGE, "alpha", 0.9));
+        }), step(windup + 6, (e, t) -> api.hold(e, false)));
+    }
+
+    static void rollTick(Bosses.Enc enc) {
+        M m = mem(enc);
+        if (m == null || m.rollers.isEmpty()) return;
+        Obj d = enc.def.obj("pumpkin");
+        double speed = d.num("speed");
+        double half = d.num("width") / 2;
+        for (Roller r : new ArrayList<>(m.rollers)) {
+            if (r.e.isRemoved()) {
+                m.rollers.remove(r);
+                continue;
+            }
+            r.went += speed;
+            r.at = new Vec3(r.at.x + r.dir.x * speed, r.at.y, r.at.z + r.dir.z * speed);
+            BossKit.teleport(r.e, r.at, r.at.add(r.dir));
+            if (((int) (r.went / speed)) % 3 == 0) {
+                SkillFx.fx(enc.dim, "rpg:dust", new Vec3(r.at.x - r.dir.x * 1.2, r.at.y + 0.4, r.at.z - r.dir.z * 1.2), Opt.of("size", 1.2, "life", 0.6, "color",
+                        new double[] {0.45, 0.36, 0.24}, "alpha", 0.6));
+            }
+            for (ServerPlayer p : fighters(enc)) {
+                if (r.hit.contains(p.getUUID()) || Math.abs(p.getY() - r.at.y) > 3 || hdist(p.position(), r.at) > half + 0.4) continue;
+                r.hit.add(p.getUUID());
+                // 줄 옆으로 튕겨 나감 + 넘어짐
+                double sx = -r.dir.z;
+                double sz = r.dir.x;
+                double side = (p.getX() - r.at.x) * sx + (p.getZ() - r.at.z) * sz >= 0 ? 1 : -1;
+                double k = d.num("knock");
+                bossHit(enc, p, d.num("damage"), Opt.of("cause", "entityAttack", "knock", knock(sx * side * k + r.dir.x * 0.6, sz * side * k + r.dir.z * 0.6, 0.5)));
+            }
+            if (r.went >= r.stop) {
+                SkillFx.fx(enc.dim, "rpg:bash_burst", new Vec3(r.at.x, r.at.y + 1.4, r.at.z), Opt.of("dir", r.dir, "size", 2.6, "life", 0.4, "color", ORANGE, "alpha", 0.95));
+                SkillFx.fx(enc.dim, "rpg:shock_ring", new Vec3(r.at.x, r.at.y + 0.1, r.at.z), Opt.of("dir", Vec3.ZERO, "size", 1.4, "life", 0.35, "color", ORANGE, "alpha", 0.9));
+                SkillFx.fx(enc.dim, "rpg:ember", new Vec3(r.at.x, r.at.y + 1.0, r.at.z), Opt.of("size", 1.6, "life", 0.9, "speed", 3.0, "color", FIRE, "alpha", 0.9));
+                play(enc.dim, "random.explode", r.at, 0.9, 1.2);
+                play(enc.dim, "dig.wood", r.at, 1.0, 0.7);
+                enc.api.disown(r.e);
+                r.e.discard();
+                m.rollers.remove(r);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 허수아비 군대
+
+    static boolean stakesLeft(Bosses.Enc enc) {
+        M m = mem(enc);
+        return m != null && m.stakesGone.size() < enc.feat.groups("stake").size();
+    }
+
+    public static void army(Bosses.Enc enc, long now) {
+        Obj d = enc.def.obj("army");
+        M m = mem(enc);
+        if (m == null) return;
+        Bosses.Api api = enc.api;
+        List<Arena.Group> stakes = enc.feat.groups("stake");
+        List<Integer> left = new ArrayList<>();
+        for (int i = 0; i < stakes.size(); i++) if (!m.stakesGone.contains(i)) left.add(i);
+        if (left.isEmpty()) return;
+        List<Integer> pick = head(shuffle(left), (int) d.num("count"));
+        int windup = (int) d.num("windup");
+        api.hold(enc, true);
+        api.anim(enc, "roar");
+        sound(enc, snd(enc, "summon"), enc.boss.position(), 1.0, 0.9);
+        BossKit.hintTitle(enc, "§6§l허수아비 군대", "§e가운데에 닿기 전에 부수세요!");
+        for (int i : pick) {
+            Vec3 at = stakes.get(i).at();
+            m.stakesGone.add(i);
+            lineMarks(enc.dim, new Vec3(at.x, floorY(enc), at.z), new Vec3(enc.center.x, floorY(enc), enc.center.z), 1.2, windup + 10, new double[] {0.9, 0.15, 0.1});
+            disc(enc.dim, new Vec3(at.x, floorY(enc), at.z), 1.4, windup, GOLD);
+        }
+        api.cast(enc, "army", windup + 12, step(windup, (e, t) -> {
+            M em = mem(e);
+            if (em == null) return;
+            BlockState air = Blocks.AIR.defaultBlockState();
+            double hp = e.def.obj("army").num("hp");
+            for (int i : pick) {
+                Arena.Group g = stakes.get(i);
+                List<Arena.Cell> cells = new ArrayList<>(g.cells());
+                cells.sort((a, b2) -> b2.y() - a.y());
+                for (Arena.Cell c : cells) setCell(e.enc, c, air);
+                Vec3 at = new Vec3(g.at().x, floorY(e), g.at().z);
+                SkillFx.fx(e.dim, "rpg:bash_burst", new Vec3(at.x, at.y + 2, at.z), Opt.of("dir", new Vec3(0, 0, 1), "size", 2.0, "life", 0.35, "color", STRAW, "alpha", 0.9));
+                SkillFx.fx(e.dim, "rpg:dust", new Vec3(at.x, at.y + 1, at.z), Opt.of("size", 2.0, "life", 1.0, "color", STRAW, "alpha", 0.6));
+                play(e.dim, "dig.grass", at, 1.0, 0.8);
+                BedrockMob s = BossKit.spawn(e.dim, SOLDIER, at, BossKit.yawTo(at, e.center));
+                if (s == null) continue;
+                var mh = s.getAttribute(Attributes.MAX_HEALTH);
+                if (mh != null) mh.setBaseValue(hp);
+                s.setHealth((float) hp);
+                api.addProp(e.enc, s, hp, 2.8);
+                em.soldiers.add(new Soldier(s, i));
+            }
+        }), step(windup + 10, (e, t) -> api.hold(e, false)));
+    }
+
+    static void armyTick(Bosses.Enc enc) {
+        M m = mem(enc);
+        if (m == null || m.soldiers.isEmpty()) return;
+        Obj d = enc.def.obj("army");
+        double speed = d.num("speed");
+        double reach = d.num("reach");
+        for (Soldier s : new ArrayList<>(m.soldiers)) {
+            Entity e = s.e();
+            if (e.isRemoved() || (e instanceof LivingEntity le && le.getHealth() <= 0)) {
+                m.soldiers.remove(s);
+                continue;
+            }
+            Vec3 at = e.position();
+            double L = hdist(at, enc.center);
+            if (L <= reach) {
+                // 가운데에 닿음: 짚 폭발 (싸우는 사람 모두)
+                Vec3 c = new Vec3(at.x, floorY(enc), at.z);
+                SkillFx.fx(enc.dim, "rpg:bash_burst", new Vec3(c.x, c.y + 1.4, c.z), Opt.of("dir", new Vec3(0, 0, 1), "size", 3.4, "life", 0.45, "color", FIRE, "alpha", 0.95));
+                SkillFx.fx(enc.dim, "rpg:shock_ring", new Vec3(enc.center.x, c.y + 0.1, enc.center.z), Opt.of("dir", Vec3.ZERO, "size",
+                        Arena.arenaSize(enc.a).radius() * 0.5, "life", 0.6, "color", FIRE, "alpha", 0.9));
+                play(enc.dim, "random.explode", c, 1.2, 0.8);
+                BossKit.hintSay(enc, "§4[보스] 허수아비 병사가 왕에게 닿아 짚 폭발!");
+                for (ServerPlayer p : fighters(enc)) bossHit(enc, p, d.num("damage"), Opt.of("cause", "magic"));
+                enc.api.dropProp(enc, e);
+                m.soldiers.remove(s);
+                continue;
+            }
+            double k = Math.min(speed, L - reach * 0.5) / L;
+            Vec3 next = new Vec3(at.x + (enc.center.x - at.x) * k, floorY(enc), at.z + (enc.center.z - at.z) * k);
+            BossKit.teleport(e, next, new Vec3(enc.center.x, next.y, enc.center.z));
+        }
+    }
+
+    /** 허수아비 병사가 부서짐: 짚이 흩어짐 */
+    static void soldierDied(Bosses.Enc enc, Entity prop) {
+        M m = mem(enc);
+        if (m != null) m.soldiers.removeIf(s -> s.e() == prop);
+        SkillFx.fx(enc.dim, "rpg:bash_burst", new Vec3(prop.getX(), prop.getY() + 1.4, prop.getZ()), Opt.of("dir", new Vec3(0, 0, 1), "size", 1.8, "life", 0.35, "color",
+                STRAW, "alpha", 0.9));
+        SkillFx.fx(enc.dim, "rpg:dust", new Vec3(prop.getX(), prop.getY() + 1, prop.getZ()), Opt.of("size", 1.6, "life", 0.9, "color", STRAW, "alpha", 0.6));
+        play(enc.dim, "dig.grass", prop.position(), 1.0, 1.2);
+        enc.api.dropProp(enc, prop);
+    }
+
+    /** 들판 위를 맴도는 까마귀 (꾸밈 — 8초마다 셋이 필드를 가로지름) */
+    static void ambient(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        if (m == null || now - m.ambient < 160) return;
+        m.ambient = now;
+        double R = Arena.arenaSize(enc.a).radius();
+        double a = random() * Math.PI * 2;
+        Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
+        for (int i = 0; i < 3; i++) {
+            double side = (i - 1) * 2.2;
+            Vec3 from = new Vec3(enc.center.x - dir.x * R - dir.z * side, floorY(enc) + 8 + i * 0.7, enc.center.z - dir.z * R + dir.x * side);
+            SkillFx.fx(enc.dim, "rpg:crow", from, Opt.of("dir", new Vec3(dir.x, 0.02, dir.z), "speed", 7.0, "size", 0.5, "life", 4.4, "delay", i * 0.25, "color", WHITE,
+                    "alpha", 1.0));
+        }
+        if (random() < 0.5) play(enc.dim, "mob.parrot.idle", enc.center, 0.5, 0.5);
+    }
+
     // ------------------------------------------------------------ 모듈
 
     /** 원거리 견제 (v2.3.0): 분신 동안 (숨어 있음) · 수확의 낫 · 짚단 감옥 (갇힌 사람을 구해야 함) · 비틀거리는 동안은 쉼 */
@@ -584,7 +1012,13 @@ public final class BossScarecrow implements BossModule {
         m.next.put("crows", now + 120);
         m.next.put("bombs", now + 220);
         m.next.put("prison", now + 160);
+        m.next.put("pumpkin", now + 300);
+        m.next.put("wheatfire", now + 200);
+        m.ambient = now;
         enc.mem = m;
+        // 2026-12-04 지난 싸움이 바꾼 채 남았을 수 있는 밀 이랑 · 말뚝을 설계대로 (서버가 싸움 중에 꺼졌을 때)
+        for (Arena.Group g : enc.feat.groups("row")) placeGroup(enc.dim, g);
+        for (Arena.Group g : enc.feat.groups("stake")) placeGroup(enc.dim, g);
     }
 
     @Override
@@ -602,6 +1036,9 @@ public final class BossScarecrow implements BossModule {
                 case "prison" -> prison(enc, now, list);
                 case "decoys" -> decoys(enc, now);
                 case "reaping" -> reaping(enc, now);
+                case "wheatfire" -> wheatfire(enc, now, list);
+                case "pumpkin" -> pumpkin(enc, now, list);
+                case "army" -> army(enc, now);
                 default -> {
                     return false;
                 }
@@ -623,17 +1060,30 @@ public final class BossScarecrow implements BossModule {
             reaping(enc, now);
             return true;
         }
+        // 2026-12-04 허수아비 군대: 체력 50% 아래에서 한 번, 그 뒤 every 틱마다 (남은 말뚝이 있을 때)
+        Obj army = d.obj("army");
+        if (r <= army.num("from") && m.cage == null && (m.armyAt == null || now >= m.armyAt) && stakesLeft(enc)) {
+            m.armyAt = now + (long) army.num("every");
+            army(enc, now);
+            return true;
+        }
         List<String> ready = new ArrayList<>();
         if (now >= m.next.get("crows")) ready.add("crows");
         if (now >= m.next.get("bombs")) ready.add("bombs");
         if (r <= d.obj("prison").num("from") && now >= m.next.get("prison") && m.cage == null && !list.isEmpty()) ready.add("prison");
+        if (now >= m.next.get("pumpkin") && !list.isEmpty()) ready.add("pumpkin");
+        if (r <= d.obj("wheatfire").num("from") && now >= m.next.get("wheatfire") && rowsLeft(enc)) ready.add("wheatfire");
         if (ready.isEmpty()) return false;
         String id = ready.get((int) Math.floor(random() * ready.size()));
         double[] every = BossKit.pair(d.obj(id), "every");
         m.next.put(id, now + rnd((int) every[0], (int) every[1]));
-        if (id.equals("crows")) crows(enc, now, list);
-        else if (id.equals("bombs")) bombs(enc, now, list);
-        else prison(enc, now, list);
+        switch (id) {
+            case "crows" -> crows(enc, now, list);
+            case "bombs" -> bombs(enc, now, list);
+            case "pumpkin" -> pumpkin(enc, now, list);
+            case "wheatfire" -> wheatfire(enc, now, list);
+            default -> prison(enc, now, list);
+        }
         return true;
     }
 
@@ -656,11 +1106,21 @@ public final class BossScarecrow implements BossModule {
         if (Kit.isType(prop, DECOY)) decoyWrong(enc, prop, p);
     }
 
+    /** 2026-12-04 허수아비 병사가 부서짐 */
+    @Override
+    public void propDied(Bosses.Enc enc, Entity prop, ServerPlayer p) {
+        if (Kit.isType(prop, SOLDIER)) soldierDied(enc, prop);
+    }
+
     @Override
     public void tick(Bosses.Enc enc, long now, List<ServerPlayer> list) {
         M m = mem(enc);
         if (m == null) return;
         cageTick(enc, now);
+        ashTick(enc, now);
+        rollTick(enc);
+        armyTick(enc);
+        ambient(enc, now);
         List<Bomb> due = new ArrayList<>();
         List<Bomb> keep = new ArrayList<>();
         for (Bomb b : m.bombs) (now >= b.at() ? due : keep).add(b);
@@ -697,5 +1157,13 @@ public final class BossScarecrow implements BossModule {
         clearDecoys(enc);
         for (Bomb b : m.bombs) for (Entity e : b.props()) enc.api.dropProp(enc, e);
         m.bombs = new ArrayList<>();
+        for (Roller r : m.rollers) {
+            enc.api.disown(r.e);
+            if (!r.e.isRemoved()) r.e.discard();
+        }
+        m.rollers.clear();
+        for (Soldier s : m.soldiers) enc.api.dropProp(enc, s.e());
+        m.soldiers.clear();
+        restoreField(enc);
     }
 }

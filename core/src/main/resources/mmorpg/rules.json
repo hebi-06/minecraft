@@ -3922,10 +3922,10 @@
       "title": "수확의 왕",
       "level": 10,
       "hp": 7500,
-      "scale": 2.6,
+      "scale": 1.4,
       "box": [
-        1,
-        2.6
+        1.85,
+        5.4
       ],
       "speed": 0.24,
       "color": [
@@ -3997,6 +3997,41 @@
         "count": 100,
         "safe": 2.4,
         "perTotem": 2
+      },
+      "wheatfire": {
+        "every": [
+          440,
+          520
+        ],
+        "from": 0.9,
+        "rows": 3,
+        "windup": 30,
+        "speed": 0.9,
+        "width": 1.3,
+        "damage": 18,
+        "burn": 3,
+        "ash": 600
+      },
+      "pumpkin": {
+        "every": [
+          360,
+          440
+        ],
+        "windup": 24,
+        "speed": 0.5,
+        "width": 3,
+        "damage": 18,
+        "knock": 1.2
+      },
+      "army": {
+        "from": 0.5,
+        "every": 1200,
+        "count": 3,
+        "windup": 30,
+        "speed": 0.06,
+        "hp": 100,
+        "reach": 2.6,
+        "damage": 28
       },
       "far": {
         "name": "불붙은 짚단",
