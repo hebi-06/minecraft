@@ -25,7 +25,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 상점 · 장비 명령어 (commands.js): /shop [레벨] · /armor 종류 레벨 [등급] · /raidmat 종류 [수] · /ore [수] · /loot 종류 [수] (모두 관리자).
+ * 상점 · 장비 명령어 (commands.js): /shop [레벨] · /armor 섬 컨셉 [등급] [강화] (2026-12-04 갑옷 개편) · /raidmat 종류 [수] · /ore [수] · /loot 종류 [수] (모두 관리자).
  */
 public final class ShopCommands {
     private ShopCommands() {}
@@ -44,13 +44,21 @@ public final class ShopCommands {
         d.register(admin("shop")
                 .executes(c -> shop(c, (int) (double) R.numbers("LEVELS").get(0)))
                 .then(Commands.argument("level", IntegerArgumentType.integer(0, 100)).executes(c -> shop(c, IntegerArgumentType.getInteger(c, "level")))));
+        // 2026-12-04 갑옷 개편: /armor <섬> <컨셉> [등급] [강화] — 네 부위 한 벌 (부옵션은 굴림)
         d.register(admin("armor")
-                .then(Commands.argument("type", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(R.strings("ARMOR_TYPE_ORDER"), b))
-                        .then(Commands.argument("level", IntegerArgumentType.integer(0, 100))
-                                .executes(c -> armor(c, "common"))
+                .then(Commands.argument("island", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(mmorpg.core.ArmorGear.islands().stream().map(mmorpg.core.ArmorGear.Island::key), b))
+                        .then(Commands.argument("concept", StringArgumentType.word())
+                                .suggests((c, b) -> {
+                                    mmorpg.core.ArmorGear.Island i = mmorpg.core.ArmorGear.island(StringArgumentType.getString(c, "island"));
+                                    return SharedSuggestionProvider.suggest(i == null ? mmorpg.core.ArmorGear.concepts() : i.concepts(), b);
+                                })
+                                .executes(c -> armor(c, "common", 0))
                                 .then(Commands.argument("grade", StringArgumentType.word())
-                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(R.obj("ARMOR_GRADE_LEVELS").keys(), b))
-                                        .executes(c -> armor(c, StringArgumentType.getString(c, "grade")))))));
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(mmorpg.core.ArmorGear.grades(), b))
+                                        .executes(c -> armor(c, StringArgumentType.getString(c, "grade"), 0))
+                                        .then(Commands.argument("enhance", IntegerArgumentType.integer(0, 999))
+                                                .executes(c -> armor(c, StringArgumentType.getString(c, "grade"), IntegerArgumentType.getInteger(c, "enhance"))))))));
         d.register(admin("raidmat")
                 .then(Commands.argument("kind", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(R.strings("RAID_MATERIAL_ORDER"), b))
                         .executes(c -> raidmat(c, 1))
@@ -69,19 +77,25 @@ public final class ShopCommands {
         return 1;
     }
 
-    private static int armor(CommandContext<CommandSourceStack> c, String grade) throws CommandSyntaxException {
+    private static int armor(CommandContext<CommandSourceStack> c, String grade, int enh) throws CommandSyntaxException {
         ServerPlayer sp = c.getSource().getPlayerOrException();
-        String type = StringArgumentType.getString(c, "type");
-        int lv = IntegerArgumentType.getInteger(c, "level");
-        List<Armor.Piece> pieces = new ArrayList<>();
-        for (String p : Armor.PIECE_ORDER) pieces.add(Armor.armorFrom(type, lv, grade, p));
-        if (pieces.contains(null)) {
-            Obj gl = R.obj("ARMOR_GRADE_LEVELS");
-            Notify.say(sp, "§c없는 갑옷입니다. §7(일반 " + join(gl.numbersOrNull("common")) + "렙, 초월 " + join(gl.numbersOrNull("transcend")) + "렙)");
+        String island = StringArgumentType.getString(c, "island");
+        String concept = StringArgumentType.getString(c, "concept");
+        mmorpg.core.ArmorGear.Island isle = mmorpg.core.ArmorGear.island(island);
+        if (isle == null || !isle.concepts().contains(concept) || R.grade(grade) == null) {
+            List<String> all = new ArrayList<>();
+            for (mmorpg.core.ArmorGear.Island i : mmorpg.core.ArmorGear.islands()) all.add(i.key() + " (" + String.join("·", i.concepts()) + ")");
+            Notify.say(sp, "§c없는 갑옷입니다. §7섬 (컨셉): " + String.join(", ", all) + " · 등급 " + String.join("·", mmorpg.core.ArmorGear.grades()));
             return 0;
         }
-        for (Armor.Piece a : pieces) Inv.give(sp, ArmorShop.armorItem(a));
-        Notify.say(sp, "갑옷 지급: " + pieces.get(0).name().replace(pieces.get(0).pieceName(), "세트"));
+        ItemStack chest = ItemStack.EMPTY;
+        for (String p : mmorpg.core.ArmorGear.PIECES) {
+            ItemStack st = mmorpg.fabric.gear.ArmorData.roll(mmorpg.core.ArmorGear.def(island, concept, p), grade, Math::random);
+            if (enh > 0) mmorpg.fabric.gear.ArmorData.setEnh(st, enh);
+            if (p.equals("chest")) chest = st.copy();
+            Inv.give(sp, st);
+        }
+        Notify.say(sp, "갑옷 지급: " + chest.getHoverName().getString().replace(mmorpg.core.ArmorGear.pieceName("chest"), "세트"));
         return 1;
     }
 

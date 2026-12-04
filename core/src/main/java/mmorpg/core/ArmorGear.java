@@ -1,0 +1,614 @@
+package mmorpg.core;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.DoubleSupplier;
+
+/**
+ * 2026-12-04 갑옷 개편 — 섬마다 갑옷 · 주옵션 · 부옵션 (자바 전용 규칙 rules_more.json ARMOR_GEAR — 순수 규칙 (대조 시험) 에는 없어서 {@link #enabled()} false,
+ * 예전 갑옷은 {@link Armor} 그대로). 사용자: "갑옷 스탯이 주옵션, 부옵션으로 나누고 주옵션에는 부옵션보다 훨씬 많은 옵션을 주고 고정임 해당 갑옷이 어떤 컨셉의
+ * 갑옷인지 알려줌", "부옵션에는 모든 갑옷이 같은 부옵션을 공유함", "각 초월 갑옷에는 특수 능력이 있음", "일반은 없고 희귀는 하나 고귀는 2개 영웅은 3개 초월은 4개",
+ * "등급이 올라갈때마다 주옵션이 좋아짐", "갑옷의 레벨 증가 제한을 없앨거임" (→ 강화 상한 없음), "지역마다 갑옷이 다름" · "각 지역마다 특색에 맞춰서 각 등급별로 4개씩"
+ * (→ 섬마다 · 컨셉 4종 × 네 부위 한 벌).
+ * <ul>
+ *   <li>아이템 = 섬 × 그 섬의 컨셉 넷 × 부위 넷 — {@code rpg:armor_<섬>_<컨셉>_<부위>}. 등급 · 부옵션 · 강화 단계는 아이템마다 ({@link Worn}).</li>
+ *   <li>주옵션 = 컨셉의 한 벌 기준값 (40렙 일반) × 섬 레벨 배율 × 등급 배율 × 부위 몫 × (1 + 강화 배율), 0.1 단위.</li>
+ *   <li>부옵션 = 모든 갑옷이 같은 풀에서 등급 수만큼 (한 부위 안에서 겹치지 않음), 값은 범위 안 무작위 × 섬 레벨 배율 (주옵션과 같은 배율 · 등급과 상관없음).</li>
+ *   <li>방어력 (모든 컨셉 같음) = 섬 레벨의 한 벌 값 × 부위 몫 × (1 + 등급 순번 × gradeStep), 입은 것 (합 + 방어력 깡) × (1 + 방어력 % 합),
+ *       받는 피해 감소 = 방어력 ÷ (방어력 + k), 최대 max.</li>
+ *   <li>초월: 컨셉마다 특수 능력 하나 (부위마다 — 같은 능력 부위끼리 더해짐).</li>
+ *   <li>요구: 최고 레벨 ≥ 섬 레벨 (스탯 요구 없음).</li>
+ * </ul>
+ */
+public final class ArmorGear {
+    private ArmorGear() {}
+
+    /** 아이템 ID 앞부분 (예전 갑옷과 같음 — 예전은 등급이 ID 에 있음: rpg:armor_str_l40_common_chest) */
+    public static final String PREFIX = "rpg:armor_";
+    /** 부위 차례 */
+    public static final List<String> PIECES = List.of("helmet", "chest", "legs", "boots");
+
+    private static final Rules R = Rules.get();
+    private static final Obj CFG = R.root().objOrNull("ARMOR_GEAR");
+
+    /** 컨셉 하나: 키 · 이름 (공격력) · 주옵션 스탯 · 한 벌 기준값 · 글자 색 · 배지 색 · 설명 · 특수 능력 설정 */
+    public record Concept(String key, String name, String stat, double set, String color, int[] rgb, String desc, Obj ability) {
+        public String colored() {
+            return color + name;
+        }
+
+        public String abilityName() {
+            return ability == null ? "" : ability.strOr("name", "");
+        }
+    }
+
+    /**
+     * 섬 하나: 키 (섬 맵 ID) · 섬 이름 · 갑옷 세트 이름 · 레벨 (착용) · 컨셉 넷 · 제작 재료 (몬스터 전리품) · 상점에서 파는지 · 몬스터 드랍이 있는지 · 자리표 그림
+     */
+    public record Island(String key, String name, String set, int level, List<String> concepts, List<String> items, boolean shop, boolean drops, String look) {}
+
+    /** 아이템 하나 (등록 — 섬 × 컨셉 × 부위) */
+    public record Def(String id, String island, String concept, String piece) {
+        /** 착용 레벨 (섬 레벨) */
+        public int level() {
+            Island i = ArmorGear.island(island);
+            return i == null ? 0 : i.level();
+        }
+    }
+
+    /** 부옵션 한 줄 */
+    public record Sub(String kind, double value) {}
+
+    /** 입은 갑옷 하나 (아이템 + 그 아이템의 등급 · 부옵션 · 강화) */
+    public record Worn(Def def, String grade, List<Sub> subs, int enh) {}
+
+    /** 강화 한 번의 비용: 성공 확률 · 강화석 · 빛나는 강화석 (실패해도 단계는 그대로) */
+    public record EnhCost(double rate, int stone, int bright) {}
+
+    /** 제작 비용: 실버 · 골드 · 재료 (아이템 ID → 수) */
+    public record Cost(int silver, int gold, Map<String, Integer> items) {
+        public Cost plus(Cost o) {
+            Map<String, Integer> m = new LinkedHashMap<>(items);
+            for (Map.Entry<String, Integer> e : o.items.entrySet()) m.merge(e.getKey(), e.getValue(), Integer::sum);
+            return new Cost(silver + o.silver, gold + o.gold, Collections.unmodifiableMap(m));
+        }
+    }
+
+    private static final List<String> ORDER = new ArrayList<>();
+    private static final Map<String, Concept> CONCEPTS = new LinkedHashMap<>();
+    private static final Map<String, Island> ISLANDS = new LinkedHashMap<>();
+    private static final Map<String, Def> DEFS = new LinkedHashMap<>();
+
+    static {
+        if (CFG != null) {
+            Obj cs = CFG.obj("concepts");
+            for (Object o : CFG.list("order")) {
+                String k = (String) o;
+                Obj c = cs.obj(k);
+                List<Double> rgb = c.numbersOrNull("rgb");
+                int[] col = rgb == null ? new int[] {255, 255, 255} : new int[] {rgb.get(0).intValue(), rgb.get(1).intValue(), rgb.get(2).intValue()};
+                CONCEPTS.put(k, new Concept(k, c.str("name"), c.str("stat"), c.num("set"), c.strOr("color", "§f"), col, c.strOr("desc", ""), c.objOrNull("ability")));
+                ORDER.add(k);
+            }
+            Obj is = CFG.obj("islands");
+            for (String k : is.keys()) {
+                Obj i = is.obj(k);
+                List<String> concepts = new ArrayList<>();
+                for (Object o : i.list("concepts")) concepts.add((String) o);
+                List<String> items = new ArrayList<>();
+                List<Object> il = i.listOrNull("items");
+                if (il != null) for (Object o : il) items.add((String) o);
+                ISLANDS.put(k, new Island(k, i.str("name"), i.str("set"), (int) i.num("level"), List.copyOf(concepts), List.copyOf(items), i.truthy("shop"),
+                        !i.has("drops") || i.truthy("drops"), i.strOr("look", "l0")));
+            }
+            for (Island i : ISLANDS.values()) {
+                for (String c : i.concepts()) {
+                    for (String p : PIECES) {
+                        String id = id(i.key(), c, p);
+                        DEFS.put(id, new Def(id, i.key(), c, p));
+                    }
+                }
+            }
+        }
+    }
+
+    /** 새 갑옷을 쓰는지 (규칙에 ARMOR_GEAR) */
+    public static boolean enabled() {
+        return CFG != null;
+    }
+
+    // ------------------------------------------------------------------ 표
+
+    /** 컨셉 키 (차례대로) */
+    public static List<String> concepts() {
+        return Collections.unmodifiableList(ORDER);
+    }
+
+    public static Concept concept(String key) {
+        return key == null ? null : CONCEPTS.get(key);
+    }
+
+    /** 섬 (적힌 차례 — 레벨 차례) */
+    public static List<Island> islands() {
+        return List.copyOf(ISLANDS.values());
+    }
+
+    public static Island island(String key) {
+        return key == null ? null : ISLANDS.get(key);
+    }
+
+    /** 섬 맵의 섬 ID → 갑옷 섬 (작은 섬은 islandAlias — 없으면 null) */
+    public static Island fieldIsland(String fieldId) {
+        if (fieldId == null) return null;
+        Island i = ISLANDS.get(fieldId);
+        if (i != null) return i;
+        Obj alias = CFG.objOrNull("islandAlias");
+        return alias == null ? null : ISLANDS.get(alias.strOrNull(fieldId));
+    }
+
+    /** 등록할 아이템 모두 (섬 → 컨셉 → 부위 차례) */
+    public static List<Def> all() {
+        return List.copyOf(DEFS.values());
+    }
+
+    public static String id(String island, String concept, String piece) {
+        return PREFIX + island + "_" + concept + "_" + piece;
+    }
+
+    /** 이 ID 의 새 갑옷 (아니면 null — 예전 갑옷 ID 도 null) */
+    public static Def def(String id) {
+        return id == null ? null : DEFS.get(id);
+    }
+
+    public static Def def(String island, String concept, String piece) {
+        return def(id(island, concept, piece));
+    }
+
+    /** 부위 이름 (투구 · 갑옷 · 바지 · 신발 — ARMOR_PIECES) */
+    public static String pieceName(String piece) {
+        Obj p = R.obj("ARMOR_PIECES").objOrNull(piece);
+        return p == null ? piece : p.str("name");
+    }
+
+    /** 부위 몫 (한 벌 = 1) */
+    public static double share(String piece) {
+        return CFG.obj("pieces").numOr(piece, 0.25);
+    }
+
+    public static int gradeIndex(String grade) {
+        Grade g = R.grade(grade);
+        return g == null ? 0 : g.index();
+    }
+
+    /** 등급 ID 차례 (일반 ~ 초월) */
+    public static List<String> grades() {
+        List<String> out = new ArrayList<>();
+        for (Grade g : R.grades()) out.add(g.id());
+        return out;
+    }
+
+    public static int subCount(String grade) {
+        return (int) CFG.obj("subCount").numOr(grade, 0);
+    }
+
+    /** 레벨 → 값 (점 사이 직선 — 처음보다 낮으면 처음 값, 끝보다 높으면 끝 값) */
+    static double curve(Obj points, double level) {
+        double prevL = Double.NaN;
+        double prevV = 0;
+        for (String k : points.keys()) {
+            double l = Double.parseDouble(k);
+            double v = points.num(k);
+            if (level <= l) {
+                if (Double.isNaN(prevL)) return v;
+                return prevV + (v - prevV) * (level - prevL) / (l - prevL);
+            }
+            prevL = l;
+            prevV = v;
+        }
+        return prevV;
+    }
+
+    /** 섬 레벨 배율 (40렙 = 1) */
+    public static double levelMult(double level) {
+        return curve(CFG.obj("levelMult"), level);
+    }
+
+    static double gradeMult(String grade) {
+        return CFG.obj("gradeMult").numOr(grade, 1);
+    }
+
+    /** 0.1 단위 반올림 */
+    public static double round1(double x) {
+        return Math.round(x * 10) / 10.0;
+    }
+
+    static double round2(double x) {
+        return Math.round(x * 100) / 100.0;
+    }
+
+    // ------------------------------------------------------------------ 주옵션 · 부옵션 · 방어력
+
+    /** 주옵션 값 (그 컨셉의 주옵션 스탯 — 0.1 단위) */
+    public static double mainValue(String concept, double level, String grade, String piece, int enh) {
+        Concept c = concept(concept);
+        if (c == null) return 0;
+        return round1(c.set() * levelMult(level) * gradeMult(grade) * share(piece) * (1 + enhanceBonus(enh)));
+    }
+
+    public static double mainValue(Def d, String grade, int enh) {
+        return mainValue(d.concept(), d.level(), grade, d.piece(), enh);
+    }
+
+    public static double mainValue(Worn w) {
+        return mainValue(w.def(), w.grade(), w.enh());
+    }
+
+    /** 부옵션 종류 (풀 — 적힌 차례) */
+    public static List<String> subKinds() {
+        return new ArrayList<>(CFG.obj("subs").keys());
+    }
+
+    /** 부옵션 한 줄의 범위 [최소, 최대] (그 레벨) */
+    public static double[] subRange(String kind, double level) {
+        List<Double> r = CFG.obj("subs").numbersOrNull(kind);
+        if (r == null) return new double[] {0, 0};
+        double m = levelMult(level);
+        return new double[] {round1(r.get(0) * m), round1(r.get(1) * m)};
+    }
+
+    /** 부옵션을 굴림 (등급 수만큼 — 한 부위 안에서 겹치지 않음, 0.1 단위 · 최소 0.1) */
+    public static List<Sub> rollSubs(double level, String grade, DoubleSupplier rng) {
+        int n = subCount(grade);
+        List<String> pool = subKinds();
+        List<Sub> out = new ArrayList<>();
+        for (int i = 0; i < n && !pool.isEmpty(); i++) {
+            String k = pool.remove(Math.min(pool.size() - 1, (int) Math.floor(rng.getAsDouble() * pool.size())));
+            double[] r = subRange(k, level);
+            out.add(new Sub(k, Math.max(0.1, round1(r[0] + (r[1] - r[0]) * rng.getAsDouble()))));
+        }
+        return out;
+    }
+
+    /** 한 부위의 기본 방어력 (정수) */
+    public static int defense(double level, String grade, String piece) {
+        Obj d = CFG.obj("defense");
+        double set = curve(d.obj("set"), level);
+        return (int) Math.round(set * share(piece) * (1 + d.numOr("gradeStep", 0) * gradeIndex(grade)));
+    }
+
+    public static int defense(Def d, String grade) {
+        return defense(d.level(), grade, d.piece());
+    }
+
+    /** 방어력의 받는 피해 감소 (0 ~ max) */
+    public static double reduction(double defense) {
+        Obj d = CFG.obj("defense");
+        if (!(defense > 0)) return 0;
+        return Math.min(d.numOr("max", 0.9), defense / (defense + d.numOr("k", 50)));
+    }
+
+    /** 입은 것의 주옵션 + 부옵션 합 (스탯 → 값) */
+    public static Map<String, Double> totals(List<Worn> worn) {
+        Map<String, Double> out = new LinkedHashMap<>();
+        for (Worn w : worn) {
+            Concept c = concept(w.def().concept());
+            if (c == null) continue;
+            out.merge(c.stat(), mainValue(w), Double::sum);
+            for (Sub s : w.subs()) out.merge(s.kind(), s.value(), Double::sum);
+        }
+        out.replaceAll((k, v) -> round1(v));
+        return out;
+    }
+
+    /** 입은 것의 방어력: (기본 방어력 합 + 방어력 (깡)) × (1 + 방어력 % ÷ 100) — totals 는 {@link #totals} */
+    public static double defenseTotal(List<Worn> worn, Map<String, Double> totals) {
+        double base = 0;
+        for (Worn w : worn) base += defense(w.def(), w.grade());
+        double flat = totals.getOrDefault("def", 0.0);
+        double pct = totals.getOrDefault("defPct", 0.0);
+        return Math.max(0, (base + flat) * (1 + pct / 100));
+    }
+
+    /** 초월 특수 능력: 컨셉 → 입은 초월 부위 수 */
+    public static Map<String, Integer> abilityPieces(List<Worn> worn) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (Worn w : worn) if ("transcend".equals(w.grade())) out.merge(w.def().concept(), 1, Integer::sum);
+        return out;
+    }
+
+    /** 특수 능력 설정 값 (한 부위) */
+    public static double ability(String concept, String key) {
+        Concept c = concept(concept);
+        return c == null || c.ability() == null ? 0 : c.ability().numOr(key, 0);
+    }
+
+    // ------------------------------------------------------------------ 글자
+
+    public static String statName(String kind) {
+        Obj s = CFG.obj("stats").objOrNull(kind);
+        return s == null ? kind : s.str("name");
+    }
+
+    public static String unit(String kind) {
+        Obj s = CFG.obj("stats").objOrNull(kind);
+        return s == null ? "" : s.strOr("unit", "");
+    }
+
+    /** "+4.2%" · "+12" · "+1.5%p" */
+    public static String fmt(String kind, double v) {
+        return (v >= 0 ? "+" : "") + Js.str(round1(v)) + unit(kind);
+    }
+
+    /** "공격력 +4.2%" */
+    public static String line(String kind, double v) {
+        return statName(kind) + " " + fmt(kind, v);
+    }
+
+    /** 특수 능력 글 (부위 수 n — 값은 n 배) */
+    public static String abilityText(String concept, int n) {
+        Concept c = concept(concept);
+        if (c == null || c.ability() == null) return "";
+        Obj a = c.ability();
+        java.util.function.Function<String, String> v = k -> Js.str(round1(a.numOr(k, 0) * n));
+        java.util.function.Function<String, String> f = k -> Js.str(a.numOr(k, 0));
+        return switch (concept) {
+            case "atk" -> "최대 체력 −" + v.apply("hpCut") + "%, 공격력 +" + v.apply("atk") + "%";
+            case "crit" -> "피해를 주면 " + f.apply("secs") + "초 동안 치명타 확률 +" + v.apply("crit") + "%p";
+            case "critDmg" -> "치명타를 맞히면 " + f.apply("secs") + "초 동안 치명타 피해 +" + v.apply("critDmg") + "% (" + f.apply("stacks") + "번까지 쌓임)";
+            case "hp" -> f.apply("every") + "초마다 최대 체력 " + v.apply("heal") + "% 회복";
+            case "def" -> "피해를 입으면 " + f.apply("secs") + "초 동안 받는 피해 −" + v.apply("cut") + "% (" + f.apply("stacks") + "번까지 쌓임)";
+            case "int" -> "스킬을 쓰면 " + f.apply("secs") + "초 동안 룬 피해 +" + v.apply("rune") + "%";
+            case "drop" -> "몬스터를 잡으면 " + v.apply("chance") + "% 확률로 전리품 한 번 더";
+            case "raid" -> "보스를 잡으면 " + v.apply("chance") + "% 확률로 보상 아이템 한 번 더";
+            case "exp" -> "몬스터를 잡으면 " + v.apply("chance") + "% 확률로 경험치 " + f.apply("mult") + "배";
+            case "aspd" -> "평타 " + f.apply("every") + "번마다 " + f.apply("secs") + "초 동안 공격 속도 +" + v.apply("aspd") + "%";
+            default -> "";
+        };
+    }
+
+    public static String gradeColor(String grade, boolean dark) {
+        Grade g = R.grade(grade);
+        return g == null ? (dark ? "§0" : "§f") : dark ? g.dark() : g.color();
+    }
+
+    public static String gradeName(String grade) {
+        Grade g = R.grade(grade);
+        return g == null ? grade : g.name();
+    }
+
+    /** 이름: "+7 붉은 모래 갑옷 · 치명타 [8렙]" (등급 색 — dark = 밝은 바탕용) */
+    public static String name(Def d, String grade, int enh, boolean dark) {
+        Concept c = concept(d.concept());
+        Island i = island(d.island());
+        String rest = dark ? "§r§8" : "§r§7";
+        return gradeColor(grade, dark) + (enh > 0 ? "+" + enh + " " : "") + (i == null ? "" : i.set() + " ") + pieceName(d.piece()) + rest + " · "
+                + (c == null ? "" : c.color() + c.name()) + rest + " [" + d.level() + "렙]";
+    }
+
+    /** 아이템 설명 (색 있는 줄 — 어두운 바탕) */
+    public static List<String> lore(Def d, String grade, List<Sub> subs, int enh) {
+        List<String> out = new ArrayList<>();
+        Concept c = concept(d.concept());
+        Island i = island(d.island());
+        if (c == null || i == null) return out;
+        out.add("§r§7" + i.name() + " · " + c.colored() + "§7 갑옷 · " + pieceName(d.piece()) + " · " + gradeColor(grade, false) + gradeName(grade));
+        out.add("§r§6◆ 주옵션 §f" + line(c.stat(), mainValue(d, grade, enh)) + (enh > 0 ? " §8(강화 +" + enh + ")" : ""));
+        if (subs.isEmpty()) {
+            out.add("§r§8◇ 부옵션 없음");
+        } else {
+            for (Sub s : subs) out.add("§r§b◇ 부옵션 §f" + line(s.kind(), s.value()));
+        }
+        if ("transcend".equals(grade) && c.ability() != null) {
+            out.add("§r§c✦ 특수 능력 「" + c.abilityName() + "」");
+            out.add("§r§f  " + abilityText(d.concept(), 1));
+            out.add("§r§8  같은 능력의 초월 부위끼리 더해짐 (네 부위 = ×4)");
+        }
+        out.add("§r§7방어력 §f+" + defense(d, grade));
+        out.add("§r§7요구: 레벨 " + d.level());
+        if (enh > 0) out.add("§r§7강화 §f+" + enh + "§7 · 주옵션 ×" + Js.str(round2(1 + enhanceBonus(enh))));
+        return out;
+    }
+
+    /** 착용에 모자란 것 ("레벨 40" — 없으면 빈 목록) */
+    public static List<String> lack(Def d, double reqLevel) {
+        return reqLevel < d.level() ? List.of("레벨 " + d.level()) : List.of();
+    }
+
+    // ------------------------------------------------------------------ 강화 (상한 없음)
+
+    private static Obj enh() {
+        return CFG.obj("enhance");
+    }
+
+    /** 강화 배율 (n 단계 — 주옵션 × (1 + 이 값)): +10 까지 무기와 같음, 그 뒤 단계마다 bonusStep */
+    public static double enhanceBonus(int n) {
+        if (n <= 0 || CFG == null) return 0;
+        List<Double> b = enh().numbersOrNull("bonus");
+        int last = b.size() - 1;
+        if (n <= last) return b.get(n);
+        return round2(b.get(last) + enh().num("bonusStep") * (n - last));
+    }
+
+    /** n → n + 1 강화 비용 (등급 배수 · 올림) */
+    public static EnhCost enhanceCost(int n, String grade) {
+        Obj e = enh();
+        List<Double> rate = e.numbersOrNull("rate");
+        List<Double> stone = e.numbersOrNull("stone");
+        List<Double> bright = e.numbersOrNull("bright");
+        int last = rate.size() - 1;
+        double r;
+        double st;
+        double br;
+        if (n <= last) {
+            r = rate.get(n);
+            st = stone.get(n);
+            br = bright.get(n);
+        } else {
+            int over = n - last;
+            r = Math.max(e.num("rateMin"), round2(e.num("rateAfter") - e.num("rateStep") * (over - 1)));
+            st = stone.get(last) + over;
+            br = bright.get(last) + Math.ceil(over / 2.0);
+        }
+        double k = e.obj("gradeCost").numOr(grade, 1);
+        return new EnhCost(r, (int) Math.ceil(st * k - 1e-9), (int) Math.ceil(br * k - 1e-9));
+    }
+
+    /** 이 단계부터 성공하면 서버 전체 알림 */
+    public static int enhanceAnnounceFrom() {
+        return (int) enh().numOr("announceFrom", 10);
+    }
+
+    // ------------------------------------------------------------------ 드랍 · 제작 · 상점
+
+    /** 몬스터를 잡을 때 갑옷이 나올 확률 (드랍 확률 옵션을 곱하기 전) */
+    public static double dropChance() {
+        return CFG.obj("drop").num("chance");
+    }
+
+    /** 등급 굴림 (drop.grades 무게) */
+    public static String rollGrade(DoubleSupplier rng) {
+        Obj g = CFG.obj("drop").obj("grades");
+        double sum = 0;
+        for (String k : g.keys()) sum += g.num(k);
+        double x = rng.getAsDouble() * sum;
+        String last = "common";
+        for (String k : g.keys()) {
+            last = k;
+            x -= g.num(k);
+            if (x < 0) return k;
+        }
+        return last;
+    }
+
+    /** 등급 무게 (몫 — 합 1) */
+    public static double gradeWeight(String grade) {
+        Obj g = CFG.obj("drop").obj("grades");
+        double sum = 0;
+        for (String k : g.keys()) sum += g.num(k);
+        return sum > 0 ? g.numOr(grade, 0) / sum : 0;
+    }
+
+    /** 드랍을 알릴 등급인지 (이 등급 이상 — 빛기둥 · 채팅) */
+    public static boolean announces(String grade) {
+        return gradeIndex(grade) >= gradeIndex(CFG.obj("drop").strOr("announceFrom", "hero"));
+    }
+
+    /**
+     * 몬스터 갑옷 드랍의 섬: 잡은 자리의 섬 (섬 맵 ID — {@link #fieldIsland}, 드랍이 있는 섬), 아니면 몬스터 레벨 이하에서 가장 높은 드랍 섬 (없으면 가장 낮은 드랍 섬)
+     */
+    public static Island dropIsland(String fieldId, double monsterLevel) {
+        Island at = fieldIsland(fieldId);
+        if (at != null && at.drops()) return at;
+        Island best = null;
+        Island lowest = null;
+        for (Island i : ISLANDS.values()) {
+            if (!i.drops()) continue;
+            if (lowest == null || i.level() < lowest.level()) lowest = i;
+            if (i.level() <= monsterLevel && (best == null || i.level() > best.level())) best = i;
+        }
+        return best != null ? best : lowest;
+    }
+
+    /** 그 컨셉이 있는 섬 가운데 레벨이 maxLevel 이하로 가장 높은 것 (없으면 그 컨셉이 있는 가장 낮은 섬) — 예전 갑옷 바꾸기 · 왕실 퀘스트 */
+    public static Island islandFor(String concept, double maxLevel) {
+        Island best = null;
+        Island lowest = null;
+        for (Island i : ISLANDS.values()) {
+            if (!i.concepts().contains(concept)) continue;
+            if (lowest == null || i.level() < lowest.level()) lowest = i;
+            if (i.level() <= maxLevel && (best == null || i.level() >= best.level())) best = i;
+        }
+        return best != null ? best : lowest;
+    }
+
+    /** 상점이 파는 섬 (상점 레벨 이하에서 가장 높은 shop 섬 — 없으면 가장 낮은 shop 섬) */
+    public static Island shopIsland(double shopLevel) {
+        Island best = null;
+        Island lowest = null;
+        for (Island i : ISLANDS.values()) {
+            if (!i.shop()) continue;
+            if (lowest == null || i.level() < lowest.level()) lowest = i;
+            if (i.level() <= shopLevel && (best == null || i.level() >= best.level())) best = i;
+        }
+        return best != null ? best : lowest;
+    }
+
+    /** 제작할 수 있는 등급 (희귀 ~ 초월 — craft.set 의 차례) */
+    public static List<String> craftGrades() {
+        return new ArrayList<>(CFG.obj("craft").obj("set").keys());
+    }
+
+    /** 한 부위 제작 비용 (한 벌 값 × 섬 레벨 배율 × 부위 값 몫 — 올림). 일반이거나 모르는 섬이면 null */
+    public static Cost craftCost(String island, String grade, String piece) {
+        Island is = island(island);
+        Obj c = CFG.obj("craft");
+        Obj g = c.obj("set").objOrNull(grade);
+        if (g == null || is == null) return null;
+        double scale = curve(c.obj("levelScale"), is.level());
+        double psum = 0;
+        for (String p : PIECES) psum += R.obj("ARMOR_PIECES").obj(p).num("price");
+        double k = R.obj("ARMOR_PIECES").obj(piece).num("price") / psum * scale;
+        int silver = (int) Math.ceil(g.numOr("silver", 0) * k - 1e-9);
+        int gold = (int) Math.ceil(g.numOr("gold", 0) * k - 1e-9);
+        int n = (int) Math.ceil(g.numOr("items", 0) * k - 1e-9);
+        Map<String, Integer> items = new LinkedHashMap<>();
+        for (String id : is.items()) items.merge(id, n, Integer::sum);
+        return new Cost(silver, gold, Collections.unmodifiableMap(items));
+    }
+
+    /** 한 벌 제작 비용 (부위 넷의 합) */
+    public static Cost craftSetCost(String island, String grade) {
+        Cost sum = new Cost(0, 0, Map.of());
+        for (String p : PIECES) {
+            Cost c = craftCost(island, grade, p);
+            if (c == null) return null;
+            sum = sum.plus(c);
+        }
+        return sum;
+    }
+
+    /** 상점 기본 값 (SHOP.basePrice 의 레벨 이하 가장 높은 칸) */
+    static double basePrice(double level) {
+        Obj bp = R.obj("SHOP").obj("basePrice");
+        double best = 1;
+        double bestL = Double.NEGATIVE_INFINITY;
+        for (String k : bp.keys()) {
+            double l = Double.parseDouble(k);
+            if (l <= level && l > bestL) {
+                bestL = l;
+                best = bp.num(k);
+            }
+        }
+        return best;
+    }
+
+    /** 상점 값 (일반 — 예전 갑옷과 같은 식: 기본 값 × 부위 값 몫, 올림 · 최소 1) */
+    public static int shopPrice(double level, String piece) {
+        return (int) Math.max(1, Math.ceil(basePrice(level) * R.obj("ARMOR_PIECES").obj(piece).num("price") - 1e-9));
+    }
+
+    /** 상점 한 벌 값 (네 부위 × 할인 — 내림) */
+    public static int shopSetPrice(double level) {
+        double sum = 0;
+        for (String p : PIECES) sum += shopPrice(level, p);
+        return (int) Math.max(1, Math.floor(sum * R.obj("ARMOR_SHOP").num("setDiscount")));
+    }
+
+    // ------------------------------------------------------------------ 예전 갑옷
+
+    /** 예전 갑옷 계열 (str · dex …) 의 새 컨셉 (없으면 첫 컨셉) */
+    public static String legacyConcept(String type) {
+        String c = CFG.obj("legacy").strOrNull(type);
+        return c != null && CONCEPTS.containsKey(c) ? c : ORDER.isEmpty() ? "atk" : ORDER.get(0);
+    }
+
+    /** 예전 갑옷 (계열 · 레벨 · 부위) 을 바꿀 새 갑옷: 그 컨셉이 있는 섬 가운데 예전 레벨 이하로 가장 높은 섬 */
+    public static Def legacyDef(String type, double oldLevel, String piece) {
+        String c = legacyConcept(type);
+        Island i = islandFor(c, oldLevel);
+        return i == null ? null : def(i.key(), c, piece);
+    }
+}

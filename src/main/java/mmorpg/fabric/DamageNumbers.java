@@ -295,6 +295,13 @@ public final class DamageNumbers {
      * 몹 · 플레이어가 맞은 뒤 (LivingEntity#actuallyHurt 끝 — 방어구 · 흡수 뒤 실제로 깎인 양): 플레이어가 준 피해만 숫자
      * (combat.js hitFeedback). 치명타로 기억한 공격이면 금색 + 치명타 연출.
      */
+    /** 2026-12-04 플레이어가 맞힘 (피해 · 치명타인지 — 갑옷 초월 특수 능력) */
+    public interface HitHook {
+        void hit(ServerPlayer attacker, LivingEntity victim, double dealt, boolean crit);
+    }
+
+    public static HitHook hitHook = (a, v, d, c) -> {};
+
     public static void onLivingHurt(LivingEntity victim, DamageSource source, double dealt) {
         if (!(source.getEntity() instanceof ServerPlayer attacker) || attacker == victim || !(dealt > 0)) return;
         feedback(victim, attacker, dealt, RpgCombat.takeMark(victim, attacker), "");
@@ -318,6 +325,11 @@ public final class DamageNumbers {
         if (vm != null && !vm.isEmpty()) mark = vm + mark;
         // 2026-11-11 숫자 색 규칙: 무속성 흰색 · 치명타 노랑, 원소 피해는 원소 색 (치명타 짙게)
         boolean crit = m != null && (m.crit() || critStyle(m.style()));
+        try {
+            hitHook.hit(attacker, victim, dealt, crit); // 2026-12-04 갑옷 초월 「매의 눈」 · 「처형」 (ArmorPowers)
+        } catch (RuntimeException e) {
+            Mmorpg.LOG.warn("[mmorpg] hit hook", e);
+        }
         int rgb = ruleColor(crit, hitElement());
         if (m != null && m.style() != null) {
             // 스킬 · 룬 피해: 그 모양의 크기 · 앞뒤 글자 (치명타 · 참격 연출은 스킬이 직접 — combat.js hitFeedback), 빠른 연타는 여러 줄 (0.28.0)

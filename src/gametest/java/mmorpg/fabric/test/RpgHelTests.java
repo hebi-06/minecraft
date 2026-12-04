@@ -60,7 +60,7 @@ public final class RpgHelTests {
     private static final int ARRIVED = 60 + BossHel.ARRIVE + 4;
     private static final double SOUTH = Math.PI / 2;
     private static final int VIT = 3000;
-    /** 0.36.0 기준 세팅의 갑옷 레벨 (공허의 갑옷 — 초월 50렙) */
+    /** 0.36.0 기준 세팅의 갑옷 레벨 (예전 공허의 갑옷 50렙 — 2026-12-04 부터 그것이 바뀌는 섬 갑옷 초월) */
     private static final int ARMOR_LEVEL = 50;
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
@@ -120,7 +120,7 @@ public final class RpgHelTests {
     }
 
     /**
-     * 58렙 한 사람 (헬의 대상 레벨): 손에 무기 · 40렙 초월 갑옷 4벌 (종류 armor). 58렙까지 받은 스탯 포인트는 무기 · 갑옷 요구 스탯을 채우고 남은 것을 dump 에 몰아줌
+     * 58렙 한 사람 (헬의 대상 레벨): 손에 무기 · 초월 섬 갑옷 4부위 (예전 종류 armor 의 50렙이 바뀌는 것). 58렙까지 받은 스탯 포인트는 무기 요구 스탯을 채우고 남은 것을 dump 에 몰아줌
      */
     private static ServerPlayer level58(GameTestHelper h, String weapon, String armor, String dump) {
         ServerPlayer sp = RpgGearTests.player(h);
@@ -131,11 +131,10 @@ public final class RpgHelTests {
         Weapon w = RpgCombat.weaponOf(held);
         Map<String, Integer> need = new HashMap<>();
         for (Weapons.Req q : w.reqs()) need.merge(q.stat(), (int) Math.ceil(q.value()), Math::max);
-        List<String> ids = new ArrayList<>();
-        for (String piece : Armor.PIECE_ORDER) {
-            Armor.Piece p = Armor.armorFrom(armor, ARMOR_LEVEL, "transcend", piece);
-            for (Weapons.Req q : p.reqs()) need.merge(q.stat(), (int) Math.ceil(q.value()), Math::max);
-            ids.add(Armor.armorId(armor, ARMOR_LEVEL, "transcend", piece));
+        // 2026-12-04 갑옷 개편: 예전 공허의 갑옷 (종류 armor) 이 바뀌는 섬 갑옷 초월 한 벌 (요구는 레벨만)
+        List<ItemStack> worn = new ArrayList<>();
+        for (String piece : mmorpg.core.ArmorGear.PIECES) {
+            worn.add(mmorpg.fabric.gear.ArmorData.create(mmorpg.core.ArmorGear.legacyDef(armor, ARMOR_LEVEL, piece), "transcend", List.of(), 0));
         }
         int used = 0;
         for (Map.Entry<String, Integer> e : need.entrySet()) {
@@ -145,18 +144,7 @@ public final class RpgHelTests {
         }
         RpgPlayers.setStat(sp, dump, Math.max(need.getOrDefault(dump, 0), points - used));
         sp.setItemInHand(InteractionHand.MAIN_HAND, held);
-        double[] prot = {0};
-        for (int i = 0; i < 4; i++) {
-            ItemStack s = new ItemStack(GearItems.byId(ids.get(i)));
-            sp.setItemSlot(SLOTS[i], s);
-            EquipmentSlot slot = SLOTS[i];
-            s.forEachModifier(slot, (attr, mod) -> {
-                if (attr.value() == Attributes.ARMOR.value()) prot[0] += mod.amount();
-            });
-        }
-        // 가짜 플레이어는 몸 틱 (장비 속성 반영) 을 돌지 않음 — 입은 갑옷의 방어를 속성에 바로 넣음 (게임에서는 입으면 들어가는 값)
-        AttributeInstance armorAttr = sp.getAttribute(Attributes.ARMOR);
-        if (armorAttr != null && sp.getArmorValue() < prot[0]) armorAttr.setBaseValue(prot[0]);
+        for (int i = 0; i < 4; i++) sp.setItemSlot(SLOTS[i], worn.get(i));
         ArmorSystem.armorTick(sp);
         RpgHealth.refreshMax(sp, false);
         sp.setHealth(sp.getMaxHealth());
@@ -616,14 +604,14 @@ public final class RpgHelTests {
             tank.snapTo(tank.getX(), tank.getY(), tank.getZ(), 180F, 0F);
             tank.setYHeadRot(180F);
             tank.setShiftKeyDown(true);
-            h.assertTrue(tank.getArmorValue() >= 20 && hammer.getArmorValue() >= 20 && sword.getArmorValue() >= 20,
-                    "void armor (armor " + tank.getArmorValue() + " · " + hammer.getArmorValue() + " · " + sword.getArmorValue() + ")");
+            h.assertTrue(ArmorSystem.reduction(tank) >= 0.8 && ArmorSystem.reduction(hammer) >= 0.8 && ArmorSystem.reduction(sword) >= 0.8,
+                    "transcend 50 armor (reduction " + ArmorSystem.reduction(tank) + " · " + ArmorSystem.reduction(hammer) + " · " + ArmorSystem.reduction(sword) + ")");
             Weapon w = RpgCombat.weaponOf(tank.getMainHandItem());
             h.assertTrue(w != null && "shield".equals(w.type()) && RpgCombat.lackOf(tank, w).isEmpty(), "tank holds a usable shield");
             Obj S = Rules.get().obj("SHIELD");
             double vit = Stats.get(RpgStats.effective(tank), "vit");
             double passive = Math.min(S.num("passiveCap"), w.passive() + vit * S.num("passivePerVit"));
-            want[0] = scaled(h, d.num("damage")) * (1 - Math.min(20, tank.getArmorValue()) * 0.04) * (1 - passive);
+            want[0] = scaled(h, d.num("damage")) * (1 - ArmorSystem.reduction(tank)) * (1 - passive);
             LOG.info("[hel-test] lv58 hp: shield {} · hammer {} · sword {} (shield passive {})", hp[0], hp[1], hp[2], passive);
             unpause(enc);
             h.assertTrue(BossHel.clawAt(enc, south), "first claw");
@@ -632,7 +620,7 @@ public final class RpgHelTests {
         h.runAfterDelay(ARRIVED + wu + 1, () -> {
             after[0] = tank.getHealth();
             after[1] = hammer.getHealth();
-            near(h, hp[0] - after[0], want[0], 1e-2, "shield: armor 80% · shield passive, no block");
+            near(h, hp[0] - after[0], want[0], 1e-2, "shield: armor (RPG defense) · shield passive, no block");
             h.assertTrue(!tank.isDeadOrDying() && !hammer.isDeadOrDying(), "tanks survive the first claw (shield " + after[0] + " · hammer " + after[1] + ")");
             h.assertTrue(sword.isDeadOrDying(), "the sword dies at once");
         });

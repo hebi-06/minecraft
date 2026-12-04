@@ -249,24 +249,27 @@ public final class RpgWorkshopUiTests {
         });
     }
 
-    /** 갑옷: 힘 갑옷 (고를 것 다섯 — 투구는 되고 한 벌은 모자람 → 거절) → 투구 사기 */
+    /** 갑옷 (2026-12-04 섬 갑옷 — 상점 레벨 10 = 사막 섬): 첫 컨셉 (고를 것 다섯 — 투구는 되고 한 벌은 모자람 → 거절) → 투구 사기 (일반 · 부옵션 없음) */
     @GameTest(maxTicks = 60)
     public void shopBuyArmor(GameTestHelper h) {
         ServerPlayer sp = forced(h);
-        int lv = ArmorShop.armorLevelFor(10);
-        Armor.Piece helm = Armor.armorFrom("str", lv, "common", "helmet");
-        int price = (int) Armor.armorPrice(helm);
+        mmorpg.core.ArmorGear.Island isle = ArmorShop.island(10);
+        h.assertTrue(isle != null && isle.level() <= 10 && ArmorShop.armorLevelFor(10) == isle.level(), "shop island at 10 " + (isle == null ? null : isle.key()));
+        String concept = isle.concepts().get(0);
+        mmorpg.core.ArmorGear.Def helm = mmorpg.core.ArmorGear.def(isle.key(), concept, "helmet");
+        int price = ArmorShop.price(helm);
         Wallet.set(sp, Economy.Kind.SILVER, price);
         Store.storeLoop(sp, null, 10, "armor", null);
         SmithNet.ViewPayload v = lastView(sp);
-        SmithNet.Entry e = entry(v, "a:str");
+        String key = "a:" + concept;
+        SmithNet.Entry e = entry(v, key);
         h.assertTrue(v.tab().equals(ShopUi.ARMOR) && e != null && e.variants().size() == 5 && e.variants().get(0).can() && !e.variants().get(4).can()
                 && e.variants().get(4).label().equals("한 벌") && !e.variants().get(4).info().isEmpty(), "armor row " + e);
-        Workshop.action(sp, "do", "a:str", 4, 0);
+        Workshop.action(sp, "do", key, 4, 0);
         h.assertTrue(lastWork(sp) == null && Workshop.testMessage(sp).contains("더 필요"), "set refused: " + Workshop.testMessage(sp));
-        Workshop.action(sp, "do", "a:str", 0, 0);
+        Workshop.action(sp, "do", key, 0, 0);
         SmithNet.WorkPayload work = lastWork(sp);
-        Item helmet = GearItems.byId(helm.id());
+        Item helmet = GearItems.armorItem(helm);
         h.assertTrue(work != null && work.fx().equals("buy") && work.item().is(helmet), "helmet work " + work);
         h.runAfterDelay(ShopUi.BUY_WORK.ticks() + 2, () -> {
             h.assertTrue(RpgGearTests.countIn(sp, helmet) == 1 && RpgGearTests.silver(sp) == 0, "helmet bought");

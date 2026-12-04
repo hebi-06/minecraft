@@ -49,7 +49,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>보스 무기 제작: 재료 (여러 보스의 재료 + 일반 몬스터 전리품 — Crafting.craftMaterials) + 실버 + 별철 광석 → 무기 (BOSS_CRAFT). 등급마다 한 쪽
  *       (영웅 30렙 · 초월 40렙 · 12단계 고귀 10 · 20렙 — 새 무기 넷, 전리품 + 실버만), 윗줄 가운데 칸을 누르면 다음 쪽 (영웅 → 초월 → 고귀 → 공허의 갑옷 → 영웅).
  *       가운데 줄 = 그 쪽의 무기, 아랫줄 = 그 쪽 무기들의 재료 (가진 수). 12단계 새 무기의 영웅 · 초월은 같은 쪽에 더해짐 (CRAFT_MORE).
- *       0.36.0 넷째 쪽 = 공허의 갑옷 (초월 50렙 — 골드 + 공허 몬스터 전리품, {@link VoidArmorCraft}).</li>
+ *       넷째 쪽 = 갑옷 제작 (2026-12-04 — 섬 → 컨셉 · 등급 → 부위, {@link ArmorCraft} · 예전 공허의 갑옷 자리).</li>
  * </ul>
  * 명령어 (commands.js, 관리자): /smith (레벨 올리기 창부터) · /enhance (강화 창부터).
  * 자바에서 달라진 점: 애드온의 async 창 고리는 받을 일 (콜백) 되부름으로 (shop 과 같음). 모루 이름은 바닐라 CUSTOM_NAME (애드온은 동적 속성 rpg:name).
@@ -272,7 +272,7 @@ public final class Smith {
                 : new String[] {"§7영웅 무기: 30 → 35 → 40렙", "§7기본 성능·요구 레벨·스탯이", "§7올린 레벨 기준이 됩니다"}).deco());
         if (transcend) form.set(GOLD_SLOT, JobUpgrades.goldSlot(sp));
         form.set(ORE_SLOT, oreSlot(sp));
-        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅·초월 무기 만들기", "§7공허 전리품으로 공허의 갑옷 만들기",
+        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅·초월 무기 만들기", "§7섬 전리품으로 섬 갑옷 만들기 (희귀 ~ 초월)",
                 "§7전리품 · 보스 재료로 장신구 만들기"));
         for (int i = 0; i < list.size(); i++) {
             Raise e = list.get(i);
@@ -428,20 +428,20 @@ public final class Smith {
     /** 제작 창의 쪽: 등급마다 한 쪽 */
     public record CraftPage(String grade, String label) {}
 
-    /** 공허의 갑옷 쪽의 등급 이름 (CraftPage.grade — 무기 등급이 아님) */
+    /** 갑옷 제작 쪽의 등급 이름 (CraftPage.grade — 무기 등급이 아님 · 2026-12-04 공허의 갑옷 → 섬 갑옷 제작 {@link ArmorCraft}) */
     public static final String VOID_PAGE = "void";
     /** 0.37.0 아티팩트 쪽의 등급 이름 (CraftPage.grade — 무기 등급이 아님) */
     public static final String ARTIFACT_PAGE = "artifact";
 
     /**
-     * 영웅 30렙 · 초월 40렙 · 고귀 10·20렙 (CRAFT_PAGES — 고귀는 12단계 새 무기만, 보스 재료 없이) · 0.36.0 공허의 갑옷 (무기가 아닌 갑옷 쪽 —
-     * {@link VoidArmorCraft}, 규칙에 VOID_ARMOR 가 있을 때)
+     * 영웅 30렙 · 초월 40렙 · 고귀 10·20렙 (CRAFT_PAGES — 고귀는 12단계 새 무기만, 보스 재료 없이) · 갑옷 제작 (무기가 아닌 갑옷 쪽 — 2026-12-04 섬 갑옷
+     * {@link ArmorCraft}, 규칙에 ARMOR_GEAR 가 있을 때 — 예전 공허의 갑옷 자리)
      */
     public static final List<CraftPage> CRAFT_PAGES = craftPages();
 
     private static List<CraftPage> craftPages() {
         List<CraftPage> out = new ArrayList<>(List.of(new CraftPage("hero", "영웅 30렙"), new CraftPage("transcend", "초월 40렙"), new CraftPage("noble", "고귀 10·20렙")));
-        if (VoidArmorCraft.enabled()) out.add(new CraftPage(VOID_PAGE, "공허의 갑옷"));
+        if (ArmorCraft.enabled()) out.add(new CraftPage(VOID_PAGE, ArmorCraft.pageLabel()));
         if (ArtifactCraft.enabled()) out.add(new CraftPage(ARTIFACT_PAGE, "장신구"));
         return List.copyOf(out);
     }
@@ -557,7 +557,7 @@ public final class Smith {
         int[] score = new int[CRAFT_PAGES.size()];
         for (int p = 0; p < CRAFT_PAGES.size(); p++) {
             if (voidPage(p)) {
-                score[p] = VoidArmorCraft.score(sp);
+                score[p] = ArmorCraft.score(sp);
                 continue;
             }
             if (artifactPage(p)) {
@@ -761,17 +761,17 @@ public final class Smith {
             return;
         }
         if (voidPage(page)) {
-            // 0.36.0 공허의 갑옷 쪽: 종류 칸 → 부위 창 (VoidArmorCraft.typeWindow — 돌아가기면 이 쪽으로)
-            String title = "대장장이 §8· §7갑옷 제작 §8· §5" + VoidArmorCraft.setLabel();
-            VoidArmorCraft.pageForm(sp, message, title, CRAFT_PAGES.get(nextPage).label()).show(sp, sel -> {
+            // 2026-12-04 갑옷 제작 쪽 (섬 갑옷): 섬 칸 → 섬 창 (컨셉 × 등급) → 부위 창 (ArmorCraft — 돌아가기면 이 쪽으로)
+            String title = "대장장이 §8· §7갑옷 제작 §8· §5섬 고르기";
+            ArmorCraft.pageForm(sp, message, title, CRAFT_PAGES.get(nextPage).label()).show(sp, sel -> {
                 if (sel < 0) next.accept(null);
                 else if (sel == TAB_SLOT) next.accept("enhance");
                 else if (sel == CRAFT_TAB_SLOT) next.accept("smith");
                 else if (sel == CRAFT_INFO_SLOT) craftStep(sp, "", nextPage, guard + 1, next);
                 else {
-                    String type = VoidArmorCraft.typeAt(sel);
-                    if (type == null) craftStep(sp, "", page, guard + 1, next);
-                    else VoidArmorCraft.typeWindow(sp, type, "", 0, () -> craftStep(sp, "", page, guard + 1, next));
+                    String island = ArmorCraft.islandAt(sel);
+                    if (island == null) craftStep(sp, "", page, guard + 1, next);
+                    else ArmorCraft.islandWindow(sp, island, "", 0, () -> craftStep(sp, "", page, guard + 1, next));
                 }
             });
             return;

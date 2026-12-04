@@ -76,12 +76,17 @@ public final class QuestRewards {
         return r;
     }
 
-    /** 왕실 퀘스트 갑옷 (초월 40렙 한 벌, 부위 순서) */
-    static List<Armor.Piece> armorSet(String type) {
-        List<Armor.Piece> out = new ArrayList<>();
-        for (String piece : Armor.PIECE_ORDER) {
-            Armor.Piece a = Armor.armorFrom(type, 40, "transcend", piece);
-            if (a != null) out.add(a);
+    /** 왕실 퀘스트 갑옷의 섬 · 컨셉 레벨 한계 (2026-12-04 갑옷 개편 — 예전 초월 40렙 한 벌) */
+    static final double ROYAL_LEVEL = 40;
+
+    /**
+     * 왕실 퀘스트 갑옷 (2026-12-04 갑옷 개편): 무기의 길의 예전 갑옷 계열 → 컨셉 (ARMOR_GEAR.legacy), 그 컨셉이 있는 40렙 이하 가장 높은 섬의 초월 한 벌 (부위 순서)
+     */
+    static List<mmorpg.core.ArmorGear.Def> armorSet(String type) {
+        List<mmorpg.core.ArmorGear.Def> out = new ArrayList<>();
+        for (String piece : mmorpg.core.ArmorGear.PIECES) {
+            mmorpg.core.ArmorGear.Def d = mmorpg.core.ArmorGear.legacyDef(type, ROYAL_LEVEL, piece);
+            if (d != null) out.add(d);
         }
         return out;
     }
@@ -138,8 +143,8 @@ public final class QuestRewards {
         for (Quest.RewardItem it : r.items) split(out, it.id, it.amount, n -> materialStack(it.id, n));
         // 왕실 퀘스트: 무기의 길에 맞는 초월 갑옷 한 벌 (rewardFor 가 종류를 정한 보상만)
         if (!r.armorType.isEmpty()) {
-            for (Armor.Piece a : armorSet(r.armorType)) {
-                ItemStack s = ArmorShop.armorItem(a);
+            for (mmorpg.core.ArmorGear.Def d : armorSet(r.armorType)) {
+                ItemStack s = mmorpg.fabric.gear.ArmorData.roll(d, "transcend", mmorpg.fabric.gear.ArmorSystem.rand);
                 if (!s.isEmpty()) out.add(s);
             }
         }
@@ -180,7 +185,7 @@ public final class QuestRewards {
     /** 왕실 갑옷: 아직 입을 수 없으면 알림 한 줄 (모자란 레벨 · 스탯 — 입어도 벗겨짐). 없으면 "" */
     public static String rewardArmorLine(ServerPlayer sp, Quest.Reward r) {
         if (r.armorType.isEmpty()) return "";
-        List<Armor.Piece> set = armorSet(r.armorType);
+        List<mmorpg.core.ArmorGear.Def> set = armorSet(r.armorType);
         List<String> lack = set.isEmpty() ? List.of() : ArmorShop.lack(sp, set.get(0));
         return lack.isEmpty() ? "" : "§c" + QuestText.EMPEROR + " 갑옷: " + String.join(" · ", lack) + " 필요 §7(모자라면 입어도 벗겨짐)";
     }

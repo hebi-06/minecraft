@@ -2513,28 +2513,19 @@ final class VanillaProbe {
         if (altarItem != null) hotbar.add(altarItem);
         for (int i = 0; i < hotbar.size() && i < 9; i++) p.getInventory().setItem(i, new ItemStack(hotbar.get(i)));
         RpgArmorItem chest = wearSet(p);
-        log("gave " + hotbar.size() + " hotbar items, armor set " + (chest != null ? chest.piece().set() : "-"));
+        log("gave " + hotbar.size() + " hotbar items, armor set " + (chest != null ? chest.def().island() + "_" + chest.def().concept() : "-"));
     }
 
-    /** 힘 계열 갑옷 한 벌 (가장 낮은 레벨 — 요구 조건이 낮은 것) 을 입힘. 그 가슴 갑옷 (없으면 null) */
+    /** 2026-12-04 갑옷 개편: 마을 섬 (0렙) 공격력 갑옷 한 벌 (희귀 — 부옵션 하나) 을 입힘. 그 가슴 갑옷 아이템 (없으면 null) */
     private static RpgArmorItem wearSet(ServerPlayer p) {
         RpgArmorItem chest = null;
-        for (RpgArmorItem a : GearItems.armor()) {
-            if (!a.piece().type().equals("str") || !a.piece().slot().equals("Chest")) continue;
-            if (chest == null || a.piece().level() < chest.piece().level()) chest = a;
-        }
-        if (chest != null) {
-            String set = chest.piece().set();
-            for (RpgArmorItem a : GearItems.armor()) {
-                if (!a.piece().set().equals(set) || !a.piece().type().equals("str") || a.piece().level() != chest.piece().level()) continue;
-                EquipmentSlot slot = switch (a.piece().slot()) {
-                    case "Head" -> EquipmentSlot.HEAD;
-                    case "Chest" -> EquipmentSlot.CHEST;
-                    case "Legs" -> EquipmentSlot.LEGS;
-                    default -> EquipmentSlot.FEET;
-                };
-                p.setItemSlot(slot, new ItemStack(a));
-            }
+        for (String piece : mmorpg.core.ArmorGear.PIECES) {
+            mmorpg.core.ArmorGear.Def d = mmorpg.core.ArmorGear.def("midgard", "atk", piece);
+            if (d == null) continue;
+            ItemStack st = mmorpg.fabric.gear.ArmorData.roll(d, "rare", () -> 0.5);
+            if (st.isEmpty()) continue;
+            p.setItemSlot(RpgArmorItem.slotOf(piece), st);
+            if (piece.equals("chest")) chest = (RpgArmorItem) st.getItem();
         }
         return chest;
     }

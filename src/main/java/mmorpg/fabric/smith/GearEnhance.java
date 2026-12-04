@@ -47,6 +47,8 @@ public final class GearEnhance {
     static final int BRIGHT_SLOT = 3;
     static final int INFO_SLOT = 4;
     static final int SCROLL_SLOT = 6;
+    /** 2026-12-04 갑옷 강화 탭 ({@link ArmorEnhance}) */
+    static final int ARMOR_TAB_SLOT = 7;
     static final int CRAFT_TAB_SLOT = 8;
     static final int ROWS = 6;
     static final int FIRST = 9;
@@ -226,7 +228,8 @@ public final class GearEnhance {
                         "§7+" + EnhanceWindow.ANNOUNCE_FROM + " 이상 성공은 서버 전체 알림")
                 .deco());
         form.set(SCROLL_SLOT, Slot.of(EnhanceWindow.SCROLL.str("icon"), EnhanceWindow.SCROLL.str("color") + "보유 " + EnhanceWindow.SCROLL.str("name") + " §f" + sc).count(sc));
-        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅·초월 무기 만들기", "§7공허 전리품으로 공허의 갑옷 만들기",
+        if (ArmorEnhance.enabled()) form.set(ARMOR_TAB_SLOT, ArmorEnhance.tabSlot());
+        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅·초월 무기 만들기", "§7섬 전리품으로 섬 갑옷 만들기 (희귀 ~ 초월)",
                 "§7전리품 · 보스 재료로 장신구 만들기"));
         int count = 0;
         for (int i = FIRST; i < lay.at().length; i++) {
@@ -398,6 +401,7 @@ public final class GearEnhance {
             else if (sel == TAB_SLOT) next.accept("smith");
             else if (sel == CRAFT_TAB_SLOT) next.accept("craft");
             else if (sel == WEAPON_TAB_SLOT) EnhanceWindow.step(sp, "", guard + 1, next);
+            else if (sel == ARMOR_TAB_SLOT && ArmorEnhance.enabled()) ArmorEnhance.step(sp, "", guard + 1, next);
             else {
                 Entry e = sel >= FIRST && sel < lay.at().length ? lay.at()[sel] : null;
                 if (e == null) step(sp, "", guard + 1, next);

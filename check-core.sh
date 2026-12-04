@@ -43,7 +43,7 @@ jar --create --file core/build/mmorpg-core.jar -C "$out/main" .
 javac --release 21 -encoding UTF-8 -Xlint:all -Werror -cp "$out/main" -d "$out/test" @"$out/test-sources.txt"
 cp -r core/src/test/resources/. "$out/test/"
 
-echo "[4/4] ParityTest · MolangTest · StatTreeTest · RuneBreakTest · MonstersMoreTest · WeaponsMoreTest · ArmorMoreTest · RunesMoreTest · GachaTest · LimitedRunesTest · RuneTipTest · RuneScaleTest · RuneLoadoutTest · EconomyTest · StorageTest · JobsTest · ArtifactsTest · MotionsTest · RelicsTest · ElementsTest · FieldTest · CombatPowerTest"
+echo "[4/4] ParityTest · MolangTest · StatTreeTest · RuneBreakTest · MonstersMoreTest · WeaponsMoreTest · ArmorMoreTest · ArmorGearTest · RunesMoreTest · GachaTest · LimitedRunesTest · RuneTipTest · RuneScaleTest · RuneLoadoutTest · EconomyTest · StorageTest · JobsTest · ArtifactsTest · MotionsTest · RelicsTest · ElementsTest · FieldTest · CombatPowerTest"
 # 대조 시험은 애드온 config.js 그대로의 규칙으로 (자바 전용 덧붙임 rules_more.json 없이 — Rules.PURE)
 java -Dstdout.encoding=UTF-8 -Dmmorpg.pureRules=true -cp "$out/main:$out/test" mmorpg.core.ParityTest
 # 애드온 파티클 Molang 식 (tools/molang_cases.py 가 따로 짠 계산기로 푼 답) 과 자바 Molang
@@ -58,6 +58,8 @@ java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.MonstersMoreT
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.WeaponsMoreTest
 # 0.12.5 밸런스 (자바 전용 규칙 덧붙임 — 두 스탯 무기용 갑옷 5종 · 방패 상시 감소 상한 25% · 가벼운 갑옷 방어 민첩 0.9 · 마력 0.8)
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.ArmorMoreTest
+# 2026-12-04 갑옷 개편 (자바 전용 — ARMOR_GEAR: 섬마다 컨셉 넷 · 주옵션 · 부옵션 · 방어력 · 초월 특수 능력 · 강화 상한 없음 · 드랍 섬 · 제작 · 상점 · 예전 갑옷 바꾸기)
+java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.ArmorGearTest
 # 0.12.6 (자바 전용 규칙 덧붙임 — 사신 계열 룬 (피의 초승달 — 0.27.0 부터 낫 조건 없음) · 성기사 룬 적용 스탯 체력 + 힘 × 0.5)
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.RunesMoreTest
 # 0.14.0 룬 뽑기 (자바 전용 — gacha.json: 원신식 천장 · 반천장 / 확천장 · 한정 뽑기 설정 · 통합 확률 모의)

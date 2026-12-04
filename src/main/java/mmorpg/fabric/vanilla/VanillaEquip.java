@@ -183,11 +183,12 @@ public final class VanillaEquip {
             fail(sp, "§7갑옷 · 아티팩트를 누르면 낍니다");
             return;
         }
-        Armor.Piece a = GearItems.armorOf(it);
+        mmorpg.core.ArmorGear.Worn a = GearItems.gearOf(it);
         if (a != null && RpgHealth.isRpgMode(sp)) {
-            List<String> lack = Armor.armorLack(a, RpgCombat.reqLevelOf(sp), RpgData.of(sp).base());
+            // 2026-12-04 갑옷 개편: 요구는 레벨 (섬 레벨) 만
+            List<String> lack = mmorpg.core.ArmorGear.lack(a.def(), RpgCombat.reqLevelOf(sp));
             if (!lack.isEmpty()) {
-                fail(sp, "§c" + a.title() + ": " + String.join(" · ", lack) + " 필요");
+                fail(sp, "§c" + mmorpg.fabric.gear.ArmorSystem.nameOf(a) + "§c: " + String.join(" · ", lack) + " 필요");
                 return;
             }
         }

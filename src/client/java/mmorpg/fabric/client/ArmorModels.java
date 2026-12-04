@@ -5,7 +5,7 @@ import java.util.Map;
 import mmorpg.core.Armor;
 import mmorpg.fabric.Mmorpg;
 import mmorpg.fabric.gear.GearItems;
-import mmorpg.fabric.gear.RpgArmorItem;
+import mmorpg.fabric.gear.LegacyArmorItem;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -32,7 +32,7 @@ public final class ArmorModels {
     }
 
     /**
-     * 2026-12-04 사용자 "갑옷을 입으면 갑옷이 안보이게": 모드 클라이언트도 입은 갑옷을 그리지 않음 (모드 없는 클라이언트는 2026-11-08 부터 —
+     * 2026-12-04 사용자 "갑옷을 입으면 갑옷이 안보이게": 모드 클라이언트도 입은 갑옷을 그리지 않음 (3D 모델은 예전 갑옷 것 — 새 갑옷은 모델이 없음) (모드 없는 클라이언트는 2026-11-08 부터 —
      * VanillaCosmetics). RPG 갑옷의 equippable 에 그림 (asset) 이 없어 바닐라 갑옷 층도 그리지 않음. 3D 모델 코드는 남겨 둠 ({@link #DRAW} 를 켜면 다시 그림)
      */
     static final boolean DRAW = false;
@@ -40,7 +40,7 @@ public final class ArmorModels {
     /** 클라이언트 시작: 모델을 모두 읽고, RPG 갑옷 240 에 그리기를 맡김 */
     static void init() {
         if (!DRAW) return;
-        for (RpgArmorItem item : GearItems.armor()) {
+        for (LegacyArmorItem item : GearItems.legacyArmor()) {
             Armor.Piece a = item.piece();
             String key = a.set() + "_" + a.piece();
             if (MODELS.containsKey(key)) continue;
@@ -52,7 +52,7 @@ public final class ArmorModels {
             public void render(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.renderer.SubmitNodeCollector collector, ItemStack stack,
                     HumanoidRenderState state, net.minecraft.world.entity.EquipmentSlot slot, int light,
                     net.minecraft.client.model.HumanoidModel<HumanoidRenderState> contextModel) {
-                if (!(stack.getItem() instanceof RpgArmorItem item)) return;
+                if (!(stack.getItem() instanceof LegacyArmorItem item)) return;
                 PieceModel m = get(item.piece().set(), item.piece().piece());
                 if (m == null) return;
                 if (m.emissive == null) {
@@ -74,7 +74,7 @@ public final class ArmorModels {
                 return false;
             }
         };
-        ArmorRenderer.register(renderer, GearItems.armor().toArray(new RpgArmorItem[0]));
+        ArmorRenderer.register(renderer, GearItems.legacyArmor().toArray(new LegacyArmorItem[0]));
         Mmorpg.LOG.info("MMO RPG: armor models {}", MODELS.size());
     }
 

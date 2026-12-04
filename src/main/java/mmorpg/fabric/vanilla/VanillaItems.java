@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.UseCooldown;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.equipment.EquipmentAsset;
@@ -73,9 +74,12 @@ final class VanillaItems {
             UseCooldown real = stack.get(DataComponents.USE_COOLDOWN);
             out.set(DataComponents.USE_COOLDOWN, new UseCooldown(real != null ? real.seconds() : 0.01F,
                     Optional.of(real != null ? real.cooldownGroup().orElse(BuiltInRegistries.ITEM.getKey(item)) : BuiltInRegistries.ITEM.getKey(item))));
-            if (item instanceof RpgArmorItem armor) {
-                Equippable eq = out.get(DataComponents.EQUIPPABLE);
-                if (eq != null) out.set(DataComponents.EQUIPPABLE, armorLook(armor.piece().type(), eq));
+            if (item instanceof RpgArmorItem) {
+                // 2026-12-04 갑옷 개편: 입은 모습 없음 (equippable 그림 없음 — 사람은 VanillaCosmetics 도 숨김) · 등급 그림 글자 (custom_model_data 글자 1번 — ArmorData) 를 그대로
+                CustomModelData cmd = stack.get(DataComponents.CUSTOM_MODEL_DATA);
+                if (cmd != null) out.set(DataComponents.CUSTOM_MODEL_DATA, cmd);
+                Boolean glint = stack.get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
+                if (glint != null) out.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, glint);
             }
             // 2026-11-08 꾸미기: 무기 스킨 (손) · 갑옷 숨기기 · 스킨 · 머리 장식 (받는 사람의 모습 — 다른 사람의 장비는 그 사람의 모습)
             VanillaCosmetics.convert(out, stack, ctx, lookup);

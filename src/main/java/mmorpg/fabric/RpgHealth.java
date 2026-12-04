@@ -307,8 +307,12 @@ public final class RpgHealth {
     /** 최대 체력 (hp.js maxHpOf): 기본 + 최고 레벨 보너스 + 실제 체력 스탯 + 스탯 트리 (7단계) */
     public static double maxHpOf(ServerPlayer sp) {
         RpgData d = RpgData.of(sp);
-        return Hp.maxHpOf(d.lvmax(), Stats.get(RpgStats.effective(sp), "vit")) + mmorpg.fabric.stattree.StatTrees.hpAdd(sp);
+        double base = Hp.maxHpOf(d.lvmax(), Stats.get(RpgStats.effective(sp), "vit")) + mmorpg.fabric.stattree.StatTrees.hpAdd(sp);
+        return base * Math.max(0.05, maxHpMult.applyAsDouble(sp)); // 2026-12-04 갑옷 체력 % (부옵션) · 초월 광전 (체력 −%)
     }
+
+    /** 2026-12-04 최대 체력 배율 (1 = 그대로 — ArmorSystem: 체력 % 부옵션 · 초월 「광전」) */
+    public static java.util.function.ToDoubleFunction<ServerPlayer> maxHpMult = sp -> 1;
 
     /** 지금 넣어 둔 RPG 최대 체력 (없으면 계산) */
     public static double maxOf(ServerPlayer sp) {

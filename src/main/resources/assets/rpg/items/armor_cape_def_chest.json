@@ -1,0 +1,91 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 1,
+    "cases": [
+      {
+        "when": "rare",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor2/cape_def_chest",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": 16777215
+            },
+            {
+              "type": "minecraft:constant",
+              "value": 5209087
+            }
+          ]
+        }
+      },
+      {
+        "when": "noble",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor2/cape_def_chest",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": 16777215
+            },
+            {
+              "type": "minecraft:constant",
+              "value": 11691519
+            }
+          ]
+        }
+      },
+      {
+        "when": "hero",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor2/cape_def_chest",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": 16777215
+            },
+            {
+              "type": "minecraft:constant",
+              "value": 16751135
+            }
+          ]
+        }
+      },
+      {
+        "when": "transcend",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor2/cape_def_chest",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": 16777215
+            },
+            {
+              "type": "minecraft:constant",
+              "value": 16726843
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "rpg:item/armor2/cape_def_chest",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": 16777215
+        },
+        {
+          "type": "minecraft:constant",
+          "value": 9342614
+        }
+      ]
+    }
+  }
+}

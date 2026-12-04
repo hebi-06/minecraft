@@ -101,8 +101,12 @@ public final class SkillBarNet {
         ServerPlayNetworking.send(sp, new BarPayload(list));
     }
 
+    /** 2026-12-04 스킬 (룬 · 직업 · 공용) 을 씀 — 재사용 대기가 처음부터 시작할 때 (이름) */
+    public static java.util.function.BiConsumer<ServerPlayer, String> skillHook = (p, n) -> {};
+
     /** 룬 재사용 대기를 클라이언트에 (모드가 있는 클라이언트만) */
     public static void cooldown(ServerPlayer sp, String rune, int left, int total) {
+        if (total > 0 && left >= total) skillHook.accept(sp, rune); // 2026-12-04 스킬을 씀 (재사용 대기 시작 — 갑옷 초월 「마력 해방」)
         mmorpg.fabric.vanilla.VanillaInput.cooldown(sp, rune, left); // 모드 없는 클라이언트: 바닐라 쿨타임 덮개 (스킬 모드 핫바 그림)
         mmorpg.fabric.vanilla.VanillaHud.cooldown(sp, rune, left, total); // 2026-11-08 모드 없는 클라이언트: HUD 스킬 칸의 덮개 · 남은 초
         if (sp == null || sp.isRemoved() || !ServerPlayNetworking.canSend(sp, CooldownPayload.TYPE)) return;

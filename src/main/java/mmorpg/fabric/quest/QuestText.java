@@ -29,6 +29,16 @@ public final class QuestText {
     /** 왕실 갑옷 이름 (황제) */
     public static final String EMPEROR = R.obj("ARMOR_TIERS").obj("transcend_40").str("name");
 
+    /** 2026-12-04 왕실 퀘스트 갑옷 이름 ("방패 성벽 세트 · 공격력" — 갑옷 개편의 섬 · 컨셉, 없으면 "초월 갑옷 세트") */
+    public static String royalArmorName(String armorType) {
+        java.util.List<mmorpg.core.ArmorGear.Def> set = QuestRewards.armorSet(armorType);
+        if (set.isEmpty()) return "초월 갑옷 세트";
+        mmorpg.core.ArmorGear.Def d = set.get(0);
+        mmorpg.core.ArmorGear.Island i = mmorpg.core.ArmorGear.island(d.island());
+        mmorpg.core.ArmorGear.Concept c = mmorpg.core.ArmorGear.concept(d.concept());
+        return (i == null ? "" : i.set()) + " 세트 · " + (c == null ? "" : c.name());
+    }
+
     /** NPC 번호 → 세운 NPC 의 이름 (없으면 "" — Quests 가 세계 기록으로 채움) */
     public static Function<String, String> npcName = k -> "";
     /** 퀘스트 ID → 정의 (없으면 null — Quests 가 채움) */
@@ -183,9 +193,9 @@ public final class QuestText {
             parts.add("§7경험치 없음 (최고 레벨 " + Js.str(MONSTERS.obj(r.capped).num("xpUntil")) + "부터)§f");
         }
         if (r.points > 0) parts.add("스탯 포인트 " + r.points);
-        if (!r.armorType.isEmpty() && ARMOR_TYPES.objOrNull(r.armorType) != null) {
-            parts.add("§c" + EMPEROR + " 갑옷 세트§r§f (" + ARMOR_TYPES.obj(r.armorType).str("name") + ", 초월)");
-        } else if (r.armor.equals("path")) parts.add("§c" + EMPEROR + " 갑옷 세트§r§f (무기의 길에 맞는 종류, 초월)");
+        if (!r.armorType.isEmpty() && !QuestRewards.armorSet(r.armorType).isEmpty()) {
+            parts.add("§c" + royalArmorName(r.armorType) + "§r§f (초월)");
+        } else if (r.armor.equals("path")) parts.add("§c초월 갑옷 세트§r§f (무기의 길에 맞는 컨셉)");
         Weapon w = rewardWeapon(r);
         if (w != null) parts.add(w.name() + "§r§f");
         if (r.item != null) {

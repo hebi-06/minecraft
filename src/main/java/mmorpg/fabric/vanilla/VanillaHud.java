@@ -210,7 +210,8 @@ public final class VanillaHud {
         boolean warn = pct > 0 && pct < 26 && (now / 10) % 2 == 0;
         String hpText = Hp.hpNumber(!sp.isAlive(), hp);
         String maxText = " / " + Js.str(Js.round(max * 10) / 10.0) + (absorb > 0 ? " +" + Js.str(Js.round(absorb * 10) / 10.0) : "");
-        int armor = Math.min(99, sp.getArmorValue());
+        // 2026-12-04 갑옷 개편: 방어 숫자 = RPG 방어력 (갑옷 기본 방어력 + 방어력 옵션 — ArmorSystem)
+        int armor = mmorpg.core.ArmorGear.enabled() ? (int) Math.min(999, Math.round(mmorpg.fabric.gear.ArmorSystem.defense(sp))) : Math.min(99, sp.getArmorValue());
         RpgData d = RpgData.of(sp);
         int level = Math.min(999, Math.max(d.lvmax(), sp.experienceLevel));
         int points = d.point();
@@ -353,7 +354,8 @@ public final class VanillaHud {
         // 방어 · 레벨 · 포인트 (오른쪽 — 배고픔 줄 자리)
         l.glyph(FONT, base + 12, "armor_badge", WHITE);
         l.glyph(FONT, base + 15, "armor_icon", WHITE);
-        l.text(textFont(BADGE_D), base + 26, String.valueOf(armor), WHITE);
+        String armorText = String.valueOf(armor);
+        l.text(textFont(BADGE_D), base + 26, armorText, WHITE);
         String lv = String.valueOf(level);
         int need = Math.max(34, 8 + VanillaGui.width("Lv") + 2 + VanillaGui.width(lv));
         int lw = lvWidths[lvWidths.length - 1];
@@ -363,7 +365,8 @@ public final class VanillaHud {
                 break;
             }
         }
-        int lx = base + 44;
+        // 2026-12-04 방어력이 세 자리면 레벨 칸을 그만큼 오른쪽으로 (두 자리까지는 그대로)
+        int lx = base + 44 + Math.max(0, VanillaGui.width(armorText) - VanillaGui.width("99"));
         l.glyph(FONT, lx, "lv_badge_" + lw, WHITE);
         l.text(textFont(BADGE_D), lx + 4, "Lv", GOLD);
         l.text(textFont(BADGE_D), lx + 6 + VanillaGui.width("Lv"), lv, WHITE);

@@ -78,6 +78,13 @@ public abstract class LivingEntityMixin {
         if (!((Object) this instanceof ServerPlayer sp) || source.is(DamageTypeTags.BYPASSES_ARMOR)) return;
         LivingEntity self = (LivingEntity) (Object) this;
         self.hurtArmor(source, amount); // LivingEntity 의 공개 함수로 (Player 는 protected 로 덮음)
+        if (mmorpg.core.ArmorGear.enabled()) {
+            // 2026-12-04 갑옷 개편: RPG 방어력 (방어력 ÷ (방어력 + 50), 최대 90% — 예전 방어 점수 4%씩 · 상한 80% 대신) × 초월 「철벽」, 그 뒤 「철벽」 한 겹
+            float out = (float) (amount * (1 - mmorpg.fabric.gear.ArmorSystem.reduction(sp)));
+            if (amount > 0) mmorpg.fabric.gear.ArmorPowers.onHurt(sp);
+            cir.setReturnValue(out);
+            return;
+        }
         cir.setReturnValue(amount * (1F - Math.min(20, sp.getArmorValue()) * 0.04F));
     }
 

@@ -53,6 +53,8 @@ import org.slf4j.LoggerFactory;
  * 사냥터 · /mob clear 시험은 다른 시험과 겹치지 않게 멀리 (x · z 7만) 하늘 (y 150) 에서. 통과하면 [monster-test] OK 줄.
  */
 public final class RpgMonsterTests {
+    private static final net.minecraft.world.entity.EquipmentSlot[] ARMOR_SLOTS = {net.minecraft.world.entity.EquipmentSlot.HEAD,
+        net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-monster-test");
 
     // ------------------------------------------------------------ 도우미
@@ -177,16 +179,23 @@ public final class RpgMonsterTests {
             h.assertTrue(Monsters.monsterHit(troll, k, sp, k.attack()), "bare hit lands");
             near(h, a - sp.getHealth(), scaled(h, k.attack()), 1e-3, "bare damage");
             double bare = a - sp.getHealth();
-            // 갑옷 (방어 12 — 시험 플레이어는 장비 틱이 돌지 않아 방어 속성을 바로): 바닐라 방어 공식만큼 덜 아픔
-            sp.getAttribute(Attributes.ARMOR).setBaseValue(12);
+            // 갑옷 (2026-12-04 RPG 방어력 — 마을 섬 수호 갑옷 한 벌, 시험 플레이어는 0.5초 틱을 기다리지 않고 armorTick): 방어력 ÷ (방어력 + 50) 만큼 덜 아픔
+            for (int i = 0; i < 4; i++) {
+                sp.setItemSlot(ARMOR_SLOTS[i], mmorpg.fabric.gear.ArmorData.create(mmorpg.core.ArmorGear.def("midgard", "def", mmorpg.core.ArmorGear.PIECES.get(i)), "common",
+                        java.util.List.of(), 0));
+            }
+            mmorpg.fabric.gear.ArmorSystem.armorTick(sp);
             h.runAfterDelay(1, () -> {
                 fresh(sp);
                 float b = sp.getHealth();
-                h.assertTrue(sp.getArmorValue() == 12, "armor on " + sp.getArmorValue());
+                double red = mmorpg.fabric.gear.ArmorSystem.reduction(sp);
+                h.assertTrue(red > 0.1 && red < 0.9, "armor on: reduction " + red);
                 h.assertTrue(Monsters.monsterHit(troll, k, sp, k.attack()), "armored hit lands");
                 double armored = b - sp.getHealth();
                 h.assertTrue(armored < bare - 0.5 && armored > 0, "armor reduces: " + armored + " < " + bare);
-                sp.getAttribute(Attributes.ARMOR).setBaseValue(0);
+                near(h, armored, bare * (1 - red), 1e-2, "armored damage = bare × (1 - reduction)");
+                for (net.minecraft.world.entity.EquipmentSlot slot : ARMOR_SLOTS) sp.setItemSlot(slot, ItemStack.EMPTY);
+                mmorpg.fabric.gear.ArmorSystem.armorTick(sp);
                 h.runAfterDelay(3, () -> shieldPart(h, sp, troll, k));
             });
         });

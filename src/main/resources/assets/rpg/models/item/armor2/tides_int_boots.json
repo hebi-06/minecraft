@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "rpg:item/armor2/tides_int_boots",
+    "layer1": "rpg:item/armor2/gem"
+  }
+}

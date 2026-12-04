@@ -1,0 +1,93 @@
+package mmorpg.fabric.gear;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.List;
+import java.util.function.DoubleSupplier;
+import mmorpg.core.ArmorGear;
+import mmorpg.fabric.Mmorpg;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
+
+/**
+ * 2026-12-04 갑옷 개편: 갑옷 한 개의 등급 · 부옵션 · 강화 단계 (아이템 구성 요소 mmorpg:armor_gear — 저장 · 모드 클라이언트에도). 아이템 (섬 × 컨셉 × 부위 — {@link RpgArmorItem})
+ * 은 같아도 이 값이 아이템마다 다름. 구성 요소가 없는 갑옷 (명령어 /give 등) 은 일반 · 부옵션 없음 · +0.
+ * <p>그림: custom_model_data 글자 1번 = 등급 (아이템 정의가 등급마다 그림을 고름 — tools/armor_gear_icons.py, 글자 0번은 투구의 머리 장식 자리 — VanillaCosmetics),
+ * 초월은 반짝임.
+ */
+public final class ArmorData {
+    private ArmorData() {}
+
+    /** 등급 · 부옵션 · 강화 단계 */
+    public record Data(String grade, List<ArmorGear.Sub> subs, int enh) {
+        public static final Data EMPTY = new Data("common", List.of(), 0);
+
+        static final Codec<ArmorGear.Sub> SUB = RecordCodecBuilder.create(i -> i.group(Codec.STRING.fieldOf("k").forGetter(ArmorGear.Sub::kind),
+                Codec.DOUBLE.fieldOf("v").forGetter(ArmorGear.Sub::value)).apply(i, ArmorGear.Sub::new));
+        public static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.STRING.optionalFieldOf("grade", "common").forGetter(Data::grade),
+                SUB.listOf().optionalFieldOf("subs", List.of()).forGetter(Data::subs), Codec.INT.optionalFieldOf("enh", 0).forGetter(Data::enh)).apply(i, Data::new));
+
+        public Data withEnh(int n) {
+            return new Data(grade, subs, Math.max(0, n));
+        }
+    }
+
+    public static DataComponentType<Data> TYPE;
+
+    /** GearItems.init (아이템보다 먼저) */
+    static void init() {
+        if (TYPE != null) return;
+        TYPE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Mmorpg.id("armor_gear"),
+                DataComponentType.<Data>builder().persistent(Data.CODEC).networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(Data.CODEC)).build());
+    }
+
+    /** 이 갑옷의 값 (구성 요소가 없으면 일반 · 부옵션 없음 · +0) */
+    public static Data of(ItemStack stack) {
+        Data d = stack == null || TYPE == null ? null : stack.get(TYPE);
+        return d == null ? Data.EMPTY : d;
+    }
+
+    /** 새 갑옷이면 그 아이템 · 값 (아니면 null) */
+    public static ArmorGear.Worn worn(ItemStack stack) {
+        if (stack == null || !(stack.getItem() instanceof RpgArmorItem a)) return null;
+        Data d = of(stack);
+        return new ArmorGear.Worn(a.def(), d.grade(), d.subs(), d.enh());
+    }
+
+    /** 값을 넣음 (그림 고르는 글자 · 초월 반짝임도) */
+    public static void set(ItemStack stack, Data d) {
+        stack.set(TYPE, d);
+        look(stack, d);
+    }
+
+    /** 그림: custom_model_data 글자 [0 = 머리 장식 자리 (빈 글자), 1 = 등급] · 초월 반짝임 */
+    static void look(ItemStack stack, Data d) {
+        stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), List.of("", d.grade()), List.of()));
+        if ("transcend".equals(d.grade())) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        else stack.remove(DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
+    }
+
+    /** 갑옷 하나 (정한 등급 · 부옵션 · 강화) */
+    public static ItemStack create(ArmorGear.Def def, String grade, List<ArmorGear.Sub> subs, int enh) {
+        RpgArmorItem item = GearItems.armorItem(def);
+        if (item == null) return ItemStack.EMPTY;
+        ItemStack s = new ItemStack(item);
+        set(s, new Data(grade, List.copyOf(subs), Math.max(0, enh)));
+        return s;
+    }
+
+    /** 갑옷 하나 (부옵션은 굴림 — 등급 수만큼) */
+    public static ItemStack roll(ArmorGear.Def def, String grade, DoubleSupplier rng) {
+        return create(def, grade, ArmorGear.rollSubs(def.level(), grade, rng), 0);
+    }
+
+    /** 강화 단계를 바꿈 (그 자리에서) */
+    public static void setEnh(ItemStack stack, int n) {
+        set(stack, of(stack).withEnh(n));
+    }
+}

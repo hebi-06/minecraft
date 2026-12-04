@@ -55,7 +55,7 @@ import org.joml.Quaternionf;
  * 애니메이션" → 고른 것: 새 전용 창 · 창 옆 패널 + 세상 NPC).
  * <ul>
  *   <li>탭 넷: 강화 (가방의 RPG 무기) · 레벨 올리기 (영웅 30 → 40 · 초월 40 → 60) · 제작 (쪽 — 영웅 · 초월 · 고귀 무기 · 공허의 갑옷 · 장신구) ·
- *       장신구 · 아티팩트 강화 (판 · 낀 장신구 · 가방). 비용 · 판정은 상자 창과 같은 함수 (EnhanceWindow · GearEnhance · Smith · VoidArmorCraft ·
+ *       장신구 · 아티팩트 강화 (판 · 낀 장신구 · 가방). 비용 · 판정은 상자 창과 같은 함수 (EnhanceWindow · GearEnhance · Smith · ArmorCraft ·
  *       ArtifactCraft — quiet: 눈앞 연출 · 알림 없이)</li>
  *   <li>단추를 누르면 창을 닫지 않고 망치질 ({@link #TICKS} — 창의 대장장이 패널 · 세상의 대장장이 NPC 가 같은 동작, 망치가 닿을 때 불꽃 · 소리) 이 끝난
  *       뒤 결과를 정함 (재료는 그때 받음 — 도중에 나가거나 죽으면 아무것도 쓰지 않음). 결과는 창에 (닫았으면 화면 제목)</li>
@@ -91,6 +91,8 @@ public final class SmithUi {
     public static final String RAISE = "raise";
     public static final String CRAFT = "craft";
     public static final String GEAR = "gear";
+    /** 2026-12-04 갑옷 강화 탭 ({@link ArmorEnhance}) */
+    public static final String ARMOR = "armor";
 
     /** 시험: 이 사람들은 클라이언트 없이도 새 창 흐름 (보내는 것은 {@link #SENT} 에 쌓임 — {@link Workshop#FORCE} 와 같은 것) */
     public static final Set<UUID> FORCE = Workshop.FORCE;
@@ -182,6 +184,7 @@ public final class SmithUi {
     static List<String> tabs() {
         List<String> out = new ArrayList<>(List.of(ENHANCE, RAISE, CRAFT));
         if (Enhance.gearEnabled()) out.add(GEAR);
+        if (ArmorEnhance.enabled()) out.add(ARMOR);
         return out;
     }
 
@@ -214,6 +217,7 @@ public final class SmithUi {
                 case RAISE -> "레벨 올리기";
                 case CRAFT -> "제작";
                 case GEAR -> "장신구 · 아티팩트";
+                case ARMOR -> "갑옷 강화";
                 default -> tab;
             };
         }
@@ -228,6 +232,7 @@ public final class SmithUi {
                     s.page = Math.max(0, Smith.artifactPageIndex());
                 }
                 case GEAR -> s.tab = Enhance.gearEnabled() ? GEAR : ENHANCE;
+                case ARMOR -> s.tab = ArmorEnhance.enabled() ? ARMOR : ENHANCE;
                 default -> s.tab = ENHANCE;
             }
             onTab(sp, s);
@@ -250,6 +255,7 @@ public final class SmithUi {
             return switch (s.tab) {
                 case RAISE -> "올릴 무기";
                 case GEAR -> "장신구 · 아티팩트";
+                case ARMOR -> "입은 갑옷 · 가방의 갑옷";
                 default -> "가방의 무기";
             };
         }
@@ -302,7 +308,7 @@ public final class SmithUi {
 
     // ------------------------------------------------------------ 망치질
 
-    /** 열쇠 (창의 칸) 의 할 일을 준비 (그 순간의 무기 · 비용을 잡아 둠). 열쇠: w:칸 · g:자리 · r:칸 · c:제작 번호 · v:갑옷 종류 · a:종류:등급 */
+    /** 열쇠 (창의 칸) 의 할 일을 준비 (그 순간의 무기 · 비용을 잡아 둠). 열쇠: w:칸 · g:자리 · m:갑옷 자리 · r:칸 · c:제작 번호 · v:섬:컨셉:등급 · a:종류:등급 */
     static Workshop.Prepared prepare(ServerPlayer sp, String key, int variant, boolean scroll) {
         String[] k = key == null ? new String[0] : key.split(":");
         try {
@@ -339,6 +345,19 @@ public final class SmithUi {
                     };
                     return forge(job, e.item(), e.gradeIndex());
                 }
+                case "m" -> {
+                    // 2026-12-04 갑옷 강화 (m:자리 — 입은 칸 ArmorEnhance.WORN + 0 ~ 3 · 가방 0 ~ 35)
+                    int loc = Integer.parseInt(k[1]);
+                    ArmorEnhance.Entry e = ArmorEnhance.entryAt(sp, loc);
+                    if (e == null) return Workshop.Prepared.fail("§c옮겨졌습니다 — 다시 골라 주세요");
+                    mmorpg.core.ArmorGear.EnhCost c = mmorpg.core.ArmorGear.enhanceCost(e.n(), e.worn().grade());
+                    Workshop.Job job = seq -> {
+                        EnhanceWindow.Outcome o = ArmorEnhance.judgeQuiet(sp, e, c);
+                        if (o.ok() && o.after() >= mmorpg.core.ArmorGear.enhanceAnnounceFrom()) ArmorEnhance.announce(sp, e, o.after());
+                        return enhanceResult(seq, key, o, e.name(0, false), e.effect(o.after()), ArmorEnhance.at(sp, loc).copy());
+                    };
+                    return forge(job, e.item(), mmorpg.core.ArmorGear.gradeIndex(e.worn().grade()));
+                }
                 case "r" -> {
                     int slot = Integer.parseInt(k[1]);
                     Smith.Raise e = null;
@@ -366,16 +385,19 @@ public final class SmithUi {
                     return forge(job, Shop.weaponItem(e.w()), e.w().gradeIndex());
                 }
                 case "v" -> {
-                    List<Armor.Piece> set = VoidArmorCraft.enabled() ? VoidArmorCraft.set(k[1]) : List.of();
-                    if (set.isEmpty() || set.stream().anyMatch(java.util.Objects::isNull)) return Workshop.Prepared.fail("§c만들 수 없습니다");
-                    List<Armor.Piece> pieces = variant >= 0 && variant < set.size() ? List.of(set.get(variant)) : set;
-                    Armor.Piece shown = pieces.get(Math.min(1, pieces.size() - 1));
+                    // 2026-12-04 섬 갑옷 제작: v:<섬>:<컨셉>:<등급>
+                    mmorpg.core.ArmorGear.Island isle = k.length > 3 ? mmorpg.core.ArmorGear.island(k[1]) : null;
+                    List<mmorpg.core.ArmorGear.Def> set = isle == null || !isle.concepts().contains(k[2]) ? List.of() : ArmorShop.pieces(isle, k[2]);
+                    String grade = k.length > 3 ? k[3] : "";
+                    if (set.size() < 4 || mmorpg.core.ArmorGear.craftCost(isle.key(), grade, "chest") == null) return Workshop.Prepared.fail("§c만들 수 없습니다");
+                    List<mmorpg.core.ArmorGear.Def> pieces = variant >= 0 && variant < set.size() ? List.of(set.get(variant)) : set;
+                    ItemStack shown = mmorpg.fabric.gear.ArmorData.create(pieces.get(Math.min(1, pieces.size() - 1)), grade, List.of(), 0);
                     Workshop.Job job = seq -> {
-                        String text = VoidArmorCraft.craft(sp, pieces, true);
+                        String text = ArmorCraft.craft(sp, isle.key(), grade, pieces, true);
                         boolean ok = text.startsWith("§2");
-                        return new SmithNet.Result(seq, ok ? "done" : "error", key, ok ? "§5§l공허의 갑옷 제작" : "§c만들지 못했습니다", onDark(text), ArmorShop.armorItem(shown));
+                        return new SmithNet.Result(seq, ok ? "done" : "error", key, ok ? "§5§l갑옷 제작" : "§c만들지 못했습니다", onDark(text), shown);
                     };
-                    return forge(job, ArmorShop.armorItem(shown), shown.gradeIndex());
+                    return forge(job, shown, mmorpg.core.ArmorGear.gradeIndex(grade));
                 }
                 case "a" -> {
                     Artifacts.Art a = ArtifactCraft.enabled() ? Artifacts.art(k[1], k[2]) : null;
@@ -554,6 +576,7 @@ public final class SmithUi {
             case ENHANCE -> "§7강화할 RPG 무기가 없습니다\n§8무기를 가방에 넣고 오세요";
             case RAISE -> "§7레벨을 올릴 무기가 없습니다\n§8영웅 30 · 35렙 · 초월 40 ~ 55렙 무기";
             case GEAR -> "§7강화할 장신구 · 아티팩트가 없습니다";
+            case ARMOR -> "§7강화할 갑옷이 없습니다";
             default -> "§7이 쪽에 만들 것이 없습니다";
         };
     }
@@ -563,6 +586,7 @@ public final class SmithUi {
             case RAISE -> raiseEntries(sp);
             case CRAFT -> craftEntries(sp, Math.max(0, s.page));
             case GEAR -> gearEntries(sp);
+            case ARMOR -> armorEntries(sp);
             default -> enhanceEntries(sp);
         };
     }
@@ -570,8 +594,9 @@ public final class SmithUi {
     /** 재료 줄 (그 탭에서 쓰는 것) */
     static List<SmithNet.Res> res(ServerPlayer sp, String tab) {
         List<SmithNet.Res> out = new ArrayList<>();
-        if (tab.equals(ENHANCE) || tab.equals(GEAR)) {
-            for (Obj m : List.of(EnhanceWindow.STONE, EnhanceWindow.BRIGHT, EnhanceWindow.SCROLL)) {
+        if (tab.equals(ENHANCE) || tab.equals(GEAR) || tab.equals(ARMOR)) {
+            List<Obj> mats = tab.equals(ARMOR) ? List.of(EnhanceWindow.STONE, EnhanceWindow.BRIGHT) : List.of(EnhanceWindow.STONE, EnhanceWindow.BRIGHT, EnhanceWindow.SCROLL);
+            for (Obj m : mats) {
                 Item it = EnhanceWindow.itemOf(m);
                 out.add(new SmithNet.Res(stack(it), m.str("name"), it == null ? 0 : Inv.count(sp, it)));
             }
@@ -694,6 +719,41 @@ public final class SmithUi {
         return out;
     }
 
+    /** 갑옷 강화 탭 (2026-12-04): 입은 갑옷 넷 → 가방 (핫바부터). 상한 없음 · 실패해도 그대로 */
+    static List<SmithNet.Entry> armorEntries(ServerPlayer sp) {
+        List<SmithNet.Entry> out = new ArrayList<>();
+        if (!ArmorEnhance.enabled()) return out;
+        List<Integer> locs = new ArrayList<>();
+        for (int i = 0; i < 4; i++) locs.add(ArmorEnhance.wornLoc(i));
+        for (int i = 0; i < Inv.SIZE; i++) locs.add(i);
+        String lastGroup = "";
+        for (int loc : locs) {
+            if (out.size() >= SmithNet.MAX_ENTRIES) break;
+            ArmorEnhance.Entry e = ArmorEnhance.entryAt(sp, loc);
+            if (e == null) continue;
+            String g = loc >= ArmorEnhance.WORN ? "입은 갑옷" : "가방";
+            String group = g.equals(lastGroup) ? "" : g;
+            lastGroup = g;
+            mmorpg.core.ArmorGear.EnhCost c = mmorpg.core.ArmorGear.enhanceCost(e.n(), e.worn().grade());
+            List<String> lack = ArmorEnhance.lacking(sp, c);
+            List<String> lines = List.of("§7" + e.effect(e.n()), "§a→ " + e.effect(e.n() + 1));
+            out.add(new SmithNet.Entry("m:" + loc, e.item(), "§r" + e.name(e.n(), false), "+" + e.n(), lack.isEmpty() ? 0 : 1, group, e.where(), "+" + e.n(),
+                    "+" + (e.n() + 1), lines, c.rate(), armorEnhanceCosts(sp, c), "§7실패해도 그대로 (상한 없음)", -1, "강화", lack.isEmpty(), lackNote(lack), List.of()));
+        }
+        return out;
+    }
+
+    private static List<SmithNet.Cost> armorEnhanceCosts(ServerPlayer sp, mmorpg.core.ArmorGear.EnhCost c) {
+        List<SmithNet.Cost> out = new ArrayList<>();
+        Item st = EnhanceWindow.itemOf(EnhanceWindow.STONE);
+        out.add(cost(st, EnhanceWindow.STONE.str("name"), st == null ? 0 : Inv.count(sp, st), c.stone()));
+        if (c.bright() > 0) {
+            Item br = EnhanceWindow.itemOf(EnhanceWindow.BRIGHT);
+            out.add(cost(br, EnhanceWindow.BRIGHT.str("name"), br == null ? 0 : Inv.count(sp, br), c.bright()));
+        }
+        return out;
+    }
+
     /** 레벨 올리기 탭: 영웅 · 초월 무기 (가방) */
     static List<SmithNet.Entry> raiseEntries(ServerPlayer sp) {
         List<SmithNet.Entry> out = new ArrayList<>();
@@ -755,44 +815,64 @@ public final class SmithUi {
         return out;
     }
 
-    /** 공허의 갑옷 쪽: 종류 열 (고를 것 = 부위 넷 · 한 벌) */
+    /** 갑옷 제작 쪽에 보이는 섬 수 (입을 수 있는 가장 높은 섬부터 — 모드 클라이언트 목록이 너무 길지 않게) */
+    static final int ARMOR_ISLANDS = 3;
+
+    /**
+     * 갑옷 제작 쪽 (2026-12-04 섬 갑옷 — ArmorCraft): 입을 수 있는 섬 (레벨 이하 — 높은 섬부터 ARMOR_ISLANDS 곳, 없으면 가장 낮은 섬) 의 컨셉 넷 × 등급 넷 (묶음 = 섬),
+     * 고를 것 = 부위 넷 · 한 벌
+     */
     static List<SmithNet.Entry> voidEntries(ServerPlayer sp) {
         List<SmithNet.Entry> out = new ArrayList<>();
-        if (!VoidArmorCraft.enabled()) return out;
-        Obj types = R.obj("ARMOR_TYPES");
-        for (String type : R.strings("ARMOR_TYPE_ORDER")) {
-            List<Armor.Piece> set = VoidArmorCraft.set(type);
-            if (set.isEmpty() || set.stream().anyMatch(java.util.Objects::isNull)) continue;
-            Armor.Piece chest = set.get(Math.min(1, set.size() - 1));
-            List<SmithNet.Variant> vs = new ArrayList<>();
-            boolean any = false;
-            for (Armor.Piece p : set) {
-                VoidArmorCraft.Cost c = VoidArmorCraft.pieceCost(p.piece());
-                List<String> lack = VoidArmorCraft.lack(sp, c);
-                vs.add(new SmithNet.Variant(p.pieceName(), ArmorShop.armorItem(p), voidCosts(sp, c), lack.isEmpty(), lackNote(lack)));
-                any |= lack.isEmpty();
+        if (!ArmorCraft.enabled()) return out;
+        double lv = RpgCombat.reqLevelOf(sp);
+        List<mmorpg.core.ArmorGear.Island> isles = new ArrayList<>();
+        List<mmorpg.core.ArmorGear.Island> all = mmorpg.core.ArmorGear.islands();
+        for (int i = all.size() - 1; i >= 0 && isles.size() < ARMOR_ISLANDS; i--) if (all.get(i).level() <= lv) isles.add(all.get(i));
+        if (isles.isEmpty() && !all.isEmpty()) isles.add(all.get(0));
+        for (mmorpg.core.ArmorGear.Island isle : isles) {
+            boolean first = true;
+            for (String concept : isle.concepts()) {
+                mmorpg.core.ArmorGear.Concept con = mmorpg.core.ArmorGear.concept(concept);
+                List<mmorpg.core.ArmorGear.Def> set = ArmorShop.pieces(isle, concept);
+                if (set.size() < 4 || con == null) continue;
+                for (String grade : mmorpg.core.ArmorGear.craftGrades()) {
+                    List<SmithNet.Variant> vs = new ArrayList<>();
+                    boolean any = false;
+                    for (mmorpg.core.ArmorGear.Def d : set) {
+                        mmorpg.core.ArmorGear.Cost c = ArmorCraft.cost(isle.key(), grade, List.of(d));
+                        List<String> lack = ArmorCraft.lack(sp, c);
+                        vs.add(new SmithNet.Variant(mmorpg.core.ArmorGear.pieceName(d.piece()), mmorpg.fabric.gear.ArmorData.create(d, grade, List.of(), 0), armorCosts(sp, c),
+                                lack.isEmpty(), lackNote(lack)));
+                        any |= lack.isEmpty();
+                    }
+                    mmorpg.core.ArmorGear.Cost allCost = ArmorCraft.cost(isle.key(), grade, set);
+                    List<String> lackAll = ArmorCraft.lack(sp, allCost);
+                    ItemStack chest = mmorpg.fabric.gear.ArmorData.create(set.get(1), grade, List.of(), 0);
+                    vs.add(new SmithNet.Variant("한 벌", chest, armorCosts(sp, allCost), lackAll.isEmpty(), lackNote(lackAll)));
+                    any |= lackAll.isEmpty();
+                    double main = 0;
+                    for (mmorpg.core.ArmorGear.Def d : set) main += mmorpg.core.ArmorGear.mainValue(d, grade, 0);
+                    List<String> lines = new ArrayList<>();
+                    lines.add("§6한 벌 주옵션 §f" + mmorpg.core.ArmorGear.line(con.stat(), main));
+                    lines.add("§b부옵션 " + mmorpg.core.ArmorGear.subCount(grade) + "개 §7(만들 때 굴림)");
+                    if ("transcend".equals(grade) && con.ability() != null) lines.add("§c특수 능력 「" + con.abilityName() + "」 §7" + mmorpg.core.ArmorGear.abilityText(concept, 1));
+                    lines.add("§7요구 레벨 " + isle.level());
+                    String group = first ? isle.name() + " · " + isle.set() + " " + isle.level() + "렙" : "";
+                    first = false;
+                    out.add(new SmithNet.Entry("v:" + isle.key() + ":" + concept + ":" + grade, chest, "§r" + mmorpg.core.ArmorGear.gradeColor(grade, false)
+                            + mmorpg.core.ArmorGear.gradeName(grade) + " " + con.colored() + " 갑옷", any ? "가능" : "", any ? 0 : 1, group,
+                            isle.set() + " " + isle.level() + "렙 §8· §7부위마다 또는 한 벌", "", "", List.copyOf(lines), -1, List.of(), "§7가방이 차면 만들지 않음", -1, "만들기", any, "",
+                            List.copyOf(vs)));
+                }
             }
-            VoidArmorCraft.Cost all = VoidArmorCraft.setCost();
-            List<String> lackAll = VoidArmorCraft.lack(sp, all);
-            vs.add(new SmithNet.Variant("한 벌", ArmorShop.armorItem(chest), voidCosts(sp, all), lackAll.isEmpty(), lackNote(lackAll)));
-            any |= lackAll.isEmpty();
-            List<String> lines = new ArrayList<>();
-            lines.add("§7세트 방어 §f" + Js.str(chest.setProt()) + " §8· " + Armor.bonusText(chest.setBonus(), false));
-            lines.add("§7요구 " + Armor.armorReqText(chest));
-            List<String> ws = new ArrayList<>();
-            for (String w : Armor.weaponsFor(type)) ws.add(R.obj("TYPES").obj(w).str("name"));
-            if (!ws.isEmpty()) lines.add("§8어울리는 무기: " + String.join(" · ", ws));
-            Obj t = types.objOrNull(type);
-            String label = t != null ? t.str("color") + t.str("name") + " 갑옷" : chest.typeName();
-            out.add(new SmithNet.Entry("v:" + type, ArmorShop.armorItem(chest), "§r" + label + " §5공허", any ? "가능" : "", any ? 0 : 1, "",
-                    "초월 " + VoidArmorCraft.level() + "렙 §8· §7부위마다 또는 한 벌", "", "", List.copyOf(lines), -1, List.of(), "§7가방이 차면 만들지 않음", -1, "만들기", any, "",
-                    List.copyOf(vs)));
         }
         return out;
     }
 
-    private static List<SmithNet.Cost> voidCosts(ServerPlayer sp, VoidArmorCraft.Cost c) {
+    private static List<SmithNet.Cost> armorCosts(ServerPlayer sp, mmorpg.core.ArmorGear.Cost c) {
         List<SmithNet.Cost> out = new ArrayList<>();
+        if (c.silver() > 0) out.add(silverCost(sp, c.silver()));
         if (c.gold() > 0) out.add(goldCost(sp, c.gold()));
         for (Map.Entry<String, Integer> x : c.items().entrySet()) out.add(matCost(sp, x.getKey(), x.getValue()));
         return out;

@@ -50,7 +50,9 @@ public final class CombatPowers {
                 .withTree(mmorpg.fabric.stattree.StatTrees.allTotals(sp)).withJob(mmorpg.fabric.job.JobSystem.jobOf(sp));
         ItemStack main = sp.getMainHandItem();
         Weapon w = RpgCombat.weaponOf(main);
-        return sheet(s, w, w == null ? 0 : mmorpg.fabric.gear.WeaponEnhance.of(main), sp.getAttributeValue(Attributes.ARMOR));
+        // 2026-12-04 갑옷 개편: 방어 = RPG 방어력의 감소를 예전 방어 점수로 (4% = 1 — 전투력의 방어 몫 크기 그대로)
+        double armor = mmorpg.core.ArmorGear.enabled() ? mmorpg.core.ArmorGear.reduction(mmorpg.fabric.gear.ArmorSystem.defense(sp)) / 0.04 : sp.getAttributeValue(Attributes.ARMOR);
+        return sheet(s, w, w == null ? 0 : mmorpg.fabric.gear.WeaponEnhance.of(main), armor);
     }
 
     /** 무기 w (강화 enh — null 이면 맨손) 를 든 총 스펙 (요구 조건이 모자라면 공격력 0 — 게임의 "지금은 피해 0" 과 같음) */

@@ -418,9 +418,18 @@ public final class RpgCombat {
     public static double powerOf(ServerPlayer sp, Weapon w) {
         // 0.27.0 마검사 「마력 검술」: 칼 평타 · 칼 무기 스킬의 스탯 배율 = 1 + (힘 + 마력 × 0.5) × 2% (JobSystem.damageStats — 다른 직업 · 무기는 그대로)
         Map<String, Double> eff = mmorpg.fabric.job.JobSystem.damageStats(sp, w, RpgStats.effective(sp));
+        // 2026-12-04 갑옷 부옵션 공격력 (깡): 무기 공격력에 더함 — (무기 공격력 + 깡) × 나머지 = 무기 공격력 × 나머지 × (1 + 깡 ÷ 무기 공격력)
+        double flat = Math.max(0, flatAtk.applyAsDouble(sp));
+        double flatMult = flat > 0 ? 1 + flat / Math.max(1, w.damage()) : 1;
         return Combat.powerMultiplier(eff, w, mmorpg.fabric.gear.WeaponEnhance.held(sp, w)) * mmorpg.fabric.stattree.StatTrees.atkMult(sp)
-                * dealtMult.applyAsDouble(sp); // 0.19.0 가호 (세계수의 가호 — 걸린 동안 1 + 가호)
+                * dealtMult.applyAsDouble(sp) * flatMult; // 0.19.0 가호 (세계수의 가호 — 걸린 동안 1 + 가호)
     }
+
+    /** 2026-12-04 무기 공격력에 더하는 깡 공격력 (ArmorSystem — 갑옷 부옵션) */
+    public static java.util.function.ToDoubleFunction<ServerPlayer> flatAtk = p -> 0;
+
+    /** 2026-12-04 활 · 완드 평타를 쏨 (ArmorPowers — 초월 「질풍」 평타 셈) */
+    public static java.util.function.BiConsumer<ServerPlayer, Weapon> shotHook = (p, w) -> {};
 
     /** 치명타 배율 = 무기 배율 + 스탯 트리 치명타 피해 (7단계 — ×1.5 에 +10% → ×1.6) */
     public static double critMultOf(ServerPlayer sp, Weapon w) {
@@ -702,6 +711,7 @@ public final class RpgCombat {
                 Math.round(cfg.num("cooldownTicks") * rangedCdScale(sp, w) * mmorpg.core.AttackSpeed.rangedSlow() / speed));
         RANGED_READY.put(k, now + cd);
         lastRangedCd = cd;
+        shotHook.accept(sp, w);
         // 2026-11-18 축복의 길: 쿨타임 덮개는 클라이언트에만 (서버 아이템 쿨타임이면 우클릭 — 스킬 키 우 — 패킷을 서버가 막음: ServerPlayerGameMode.useItem 의
         // 쿨타임 검사, CI 44292888089 활 · 완드 영상의 우클릭 0). 쏘는 빠르기는 RANGED_READY 가 정함
         sp.connection.send(new net.minecraft.network.protocol.game.ClientboundCooldownPacket(cooldownGroup(stack), cd));

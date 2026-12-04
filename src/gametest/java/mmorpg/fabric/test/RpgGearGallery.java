@@ -2,7 +2,6 @@ package mmorpg.fabric.test;
 
 import java.util.ArrayList;
 import java.util.List;
-import mmorpg.core.Armor;
 import mmorpg.fabric.npc.Dummy;
 import mmorpg.fabric.npc.TrainingDummy;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -26,21 +25,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 4단계 사진첩 (화면 시험): 갑옷 세트 5종 (순찰대 · 강철 기사 · 흑요석 수호자 · 적룡 · 황제) 을 입은 모습 — 3인칭 앞 · 뒤, 마네킹 둘 (옆 · 앞),
- * 황제 망토가 걸을 때 날리는 모습 (마네킹을 옆으로 옮기며), 가방 화면의 갑옷 칸 · 설명 · 재료 그림, 두 스탯 무기용 갑옷 5종 아이콘 (0.12.5),
- * 훈련용 허수아비 (맞기 전 · 흔들림 · 머리 위 기록).
- * 사진 이름 a_&lt;세트&gt;_front / _back · am_&lt;세트&gt; · a_cape_t&lt;틱&gt; · a_inventory · a_inventory_more · d_dummy_* → ci-logs 의 shots/.
+ * 4단계 사진첩 (화면 시험): 2026-12-04 섬 갑옷 (희귀 사막 · 초월 무스펠) 을 입은 모습 — 입어도 보이지 않아야 함 (3인칭 앞 · 뒤, 마네킹 둘), 가방 화면의 갑옷 설명
+ * (주옵션 · 부옵션 · 특수 능력) · 재료 그림, 방패 성벽 섬 컨셉 넷 × 부위 넷 아이콘 (등급마다), 훈련용 허수아비 (맞기 전 · 흔들림 · 머리 위 기록).
+ * 사진 이름 a_&lt;세트&gt;_front / _back · am_&lt;세트&gt; · a_inventory · a_inventory_more · d_dummy_* → ci-logs 의 shots/.
  */
 @SuppressWarnings("UnstableApiUsage")
 public final class RpgGearGallery implements FabricClientGameTest {
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-gear-gallery");
-    /** 세트 → 입힐 갑옷 (종류 · 레벨 · 등급) */
+    /** 2026-12-04 섬 갑옷: 사진 이름 → 입힐 갑옷 (섬 · 컨셉 · 등급) — 입어도 보이지 않아야 함 */
     private static final String[][] SETS = {
-        {"ranger", "dex", "10", "common"},
-        {"knight", "str", "20", "common"},
-        {"warden", "vit", "30", "common"},
-        {"dragon", "strvit", "40", "common"},
-        {"emperor", "int", "40", "transcend"},
+        {"sands_crit", "sands", "crit", "rare"},
+        {"muspel_critDmg", "muspel", "critDmg", "transcend"},
     };
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final String[] SLOT_ARGS = {"armor.head", "armor.chest", "armor.legs", "armor.feet"};
@@ -58,12 +53,11 @@ public final class RpgGearGallery implements FabricClientGameTest {
             server.runCommand("weather clear");
             server.runCommand("gamerule doDaylightCycle false");
             server.runCommand("tp @a 0.5 -60 0.5 0 0");
-            server.runCommand("xp set @a 40 levels");
+            server.runCommand("xp set @a 60 levels");
             for (String st : List.of("str", "dex", "int", "vit")) server.runCommand("execute as @a run rpg set " + st + " 200");
             ctx.runOnClient(mc -> mc.options.chatVisibility().set(ChatVisiblity.HIDDEN));
             ctx.waitTicks(20);
             armor(ctx, server);
-            cape(ctx, server);
             inventory(ctx, server);
             inventoryMore(ctx, server);
             dummy(ctx, server);
@@ -71,21 +65,26 @@ public final class RpgGearGallery implements FabricClientGameTest {
         }
     }
 
-    private static String id(String[] set, int piece) {
-        return Armor.armorId(set[1], Double.parseDouble(set[2]), set[3], Armor.PIECE_ORDER.get(piece));
+    /** 그 세트의 한 부위 (등급 · 부옵션 굴림 — 서버에서) */
+    private static ItemStack piece(String[] set, int piece) {
+        return mmorpg.fabric.gear.ArmorData.roll(mmorpg.core.ArmorGear.def(set[1], set[2], mmorpg.core.ArmorGear.PIECES.get(piece)), set[3], () -> 0.5);
     }
 
-    private static ItemStack stack(String id) {
-        return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)));
+    /** 플레이어에게 그 세트를 입힘 (서버) */
+    private static void wear(TestServerContext server, String[] set) {
+        server.runOnServer(s -> {
+            var sp = s.getPlayerList().getPlayers().get(0);
+            for (int i = 0; i < 4; i++) sp.setItemSlot(SLOTS[i], piece(set, i));
+        });
     }
 
     /** 세트마다: 플레이어가 입고 3인칭 앞 · 뒤, 마네킹 둘 (옆 · 앞 — 플레이어는 1인칭으로 봄) */
     private static void armor(ClientGameTestContext ctx, TestServerContext server) {
         List<Mannequin> ms = mannequins(server, new float[][] {{-1.0F, -3.0F, -90F}, {1.6F, -3.0F, 0F}});
         for (String[] set : SETS) {
-            for (int i = 0; i < 4; i++) server.runCommand("item replace entity @a " + SLOT_ARGS[i] + " with " + id(set, i));
+            wear(server, set);
             server.runOnServer(s -> {
-                for (Mannequin m : ms) for (int i = 0; i < 4; i++) m.setItemSlot(SLOTS[i], stack(id(set, i)));
+                for (Mannequin m : ms) for (int i = 0; i < 4; i++) m.setItemSlot(SLOTS[i], piece(set, i));
             });
             ctx.getInput().lookAt(180F, 12F);
             ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
@@ -126,34 +125,9 @@ public final class RpgGearGallery implements FabricClientGameTest {
         });
     }
 
-    /** 황제 망토: 동쪽을 보는 마네킹을 틱마다 0.25칸씩 동쪽으로 옮김 (걷는 빠르기 → 망토가 뒤로 날림), 플레이어는 옆에서 봄 */
-    private static void cape(ClientGameTestContext ctx, TestServerContext server) {
-        String[] set = SETS[4];
-        List<Mannequin> ms = mannequins(server, new float[][] {{-3.5F, -4.0F, -90F}});
-        Mannequin m = ms.get(0);
-        server.runOnServer(s -> {
-            for (int i = 0; i < 4; i++) m.setItemSlot(SLOTS[i], stack(id(set, i)));
-        });
-        ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-        ctx.getInput().lookAt(180F, 10F);
-        ctx.waitTicks(5);
-        ctx.takeScreenshot(TestScreenshotOptions.of("a_cape_t0").withSize(960, 540));
-        for (int t = 1; t <= 16; t++) {
-            server.runOnServer(s -> m.snapTo(m.getX() + 0.25, m.getY(), m.getZ(), -90F, 0F));
-            ctx.waitTicks(1);
-            if (t == 6 || t == 10 || t == 14) ctx.takeScreenshot(TestScreenshotOptions.of("a_cape_t" + t).withSize(960, 540));
-        }
-        ctx.waitTicks(20);
-        ctx.takeScreenshot(TestScreenshotOptions.of("a_cape_stop").withSize(960, 540));
-        server.runOnServer(s -> m.discard());
-        ctx.getInput().lookAt(0F, 0F);
-        LOG.info("[gear-gallery] cape");
-    }
-
-    /** 가방 화면: 황제 세트를 입고 핫바에 재료 몇 개, 흉갑 칸 위에 마우스 (설명) */
+    /** 가방 화면: 초월 무스펠 세트를 입고 핫바에 재료 몇 개, 투구 칸 위에 마우스 (설명 — 주옵션 · 부옵션 넷 · 특수 능력 · 방어력) */
     private static void inventory(ClientGameTestContext ctx, TestServerContext server) {
-        String[] set = SETS[4];
-        for (int i = 0; i < 4; i++) server.runCommand("item replace entity @a " + SLOT_ARGS[i] + " with " + id(set, i));
+        wear(server, SETS[1]);
         String[] mats = {"rpg:star_ore", "rpg:enhance_stone", "rpg:kraken_eye", "rpg:muspel_heart", "rpg:loot_troll", "rpg:rune_shard", "rpg:npc_tool"};
         int slot = 0;
         for (String m : mats) {
@@ -177,14 +151,21 @@ public final class RpgGearGallery implements FabricClientGameTest {
     }
 
     /**
-     * 0.12.5 두 스탯 무기용 갑옷 5종 (마력+힘 · 힘+민첩 · 민첩+마력 · 체력+힘 · 마력+체력 — 적룡 40렙 일반) 의 아이콘 · 설명:
-     * 가방 줄에 20개 (종류마다 투구 · 갑옷 · 바지 · 신발), 첫 칸 (마력+힘 투구) 에 마우스 (a_inventory_more)
+     * 2026-12-04 섬 갑옷 아이콘 · 설명: 방패 성벽 섬의 컨셉 넷 × 부위 넷 (줄마다 등급 — 희귀 · 고귀 · 영웅 · 초월) 을 가방 줄에, 첫 칸 (희귀 투구) 에 마우스 (a_inventory_more)
      */
     private static void inventoryMore(ClientGameTestContext ctx, TestServerContext server) {
-        int slot = 0;
-        for (String t : List.of("intstr", "strdex", "dexint", "vitstr", "intvit")) {
-            for (String p : Armor.PIECE_ORDER) server.runCommand("item replace entity @a inventory." + slot++ + " with " + Armor.armorId(t, 40, "common", p));
-        }
+        int slot = 16;
+        server.runOnServer(s -> {
+            var sp = s.getPlayerList().getPlayers().get(0);
+            mmorpg.core.ArmorGear.Island isle = mmorpg.core.ArmorGear.island("shieldwall");
+            String[] grades = {"rare", "noble", "hero", "transcend"};
+            for (int c = 0; c < 4; c++) {
+                for (int p = 0; p < 4; p++) {
+                    mmorpg.core.ArmorGear.Def d = mmorpg.core.ArmorGear.def(isle.key(), isle.concepts().get(c), mmorpg.core.ArmorGear.PIECES.get(p));
+                    sp.getInventory().setItem(9 + c * 4 + p, mmorpg.fabric.gear.ArmorData.roll(d, grades[c], () -> 0.5));
+                }
+            }
+        });
         ctx.setScreen(() -> new InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
         ctx.waitTicks(5);
         double[] at = ctx.computeOnClient(mc -> {

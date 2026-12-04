@@ -26,17 +26,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.EquipmentSlotGroup;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
- * 갑옷 240 (armor.js — 종류 10 (애드온 5 + 0.12.5 두 스탯 무기용 5 — ARMOR_TYPE_ORDER) × 레벨 · 등급 6 × 부위 4) · 재료 (레이드 재료 4 · 보스 재료 12 · 몬스터 전리품 6 · 룬 조각) · NPC 설정 도구 ·
+ * 갑옷 (2026-12-04 개편 — 섬 × 컨셉 넷 × 부위 넷, core.ArmorGear · 예전 갑옷 240 은 등록만 — {@link LegacyArmorItem}) · 재료 (레이드 재료 4 · 보스 재료 12 · 몬스터 전리품 6 · 룬 조각) · NPC 설정 도구 ·
  * 0.37.0 아티팩트 20 ({@link ArtifactItem}) 등록,
  * 크리에이티브 탭 "RPG 장비 · 재료". 재료 이름 · 반짝임 · 쌓임은 애드온 아이템 정의 (assets/mmorpg/materials.json — tools/armor_items.py).
  */
@@ -46,6 +42,10 @@ public final class GearItems {
     private static final Rules R = Rules.get();
     public static final ResourceKey<CreativeModeTab> TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mmorpg.id("gear"));
     private static final List<RpgArmorItem> ARMOR = new ArrayList<>();
+    /** 2026-12-04 예전 갑옷 (스탯 계열 — 눈에 띄면 새 갑옷으로 바뀜, 크리에이티브 탭에 없음) */
+    private static final List<LegacyArmorItem> LEGACY = new ArrayList<>();
+    private static final Map<String, RpgArmorItem> ARMOR_BY_ID = new LinkedHashMap<>();
+    private static final Map<String, LegacyArmorItem> LEGACY_BY_ID = new LinkedHashMap<>();
     private static final Map<String, Item> BY_ID = new LinkedHashMap<>();
     public static Item NPC_TOOL;
 
@@ -59,15 +59,6 @@ public final class GearItems {
             case "Chest" -> EquipmentSlot.CHEST;
             case "Legs" -> EquipmentSlot.LEGS;
             default -> EquipmentSlot.FEET;
-        };
-    }
-
-    private static EquipmentSlotGroup groupOf(EquipmentSlot slot) {
-        return switch (slot) {
-            case HEAD -> EquipmentSlotGroup.HEAD;
-            case CHEST -> EquipmentSlotGroup.CHEST;
-            case LEGS -> EquipmentSlotGroup.LEGS;
-            default -> EquipmentSlotGroup.FEET;
         };
     }
 
@@ -86,22 +77,34 @@ public final class GearItems {
 
     /** RpgItems.init 이 부름 (레지스트리가 얼기 전) */
     public static void init() {
+        ArmorData.init();
+        // 2026-12-04 갑옷 개편 (core.ArmorGear): 섬 × 컨셉 넷 × 부위 — 방어는 RPG 방어력 (ArmorSystem · 바닐라 방어 점수 없음), 등급 · 부옵션 · 강화는 아이템마다
+        for (mmorpg.core.ArmorGear.Def d : mmorpg.core.ArmorGear.all()) {
+            ResourceKey<Item> k = key(d.id());
+            EquipmentSlot slot = RpgArmorItem.slotOf(d.piece());
+            Item.Properties props = new Item.Properties().stacksTo(1).equippable(slot)
+                    .component(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true)).setId(k);
+            RpgArmorItem item = Registry.register(BuiltInRegistries.ITEM, k, new RpgArmorItem(d, props));
+            ARMOR.add(item);
+            ARMOR_BY_ID.put(d.id(), item);
+            BY_ID.put(d.id(), item);
+        }
+        // 예전 갑옷 240 (등록만 — 가진 아이템이 사라지지 않게, 눈에 띄면 새 갑옷으로)
         for (String type : R.strings("ARMOR_TYPE_ORDER")) {
             Obj gradeLevels = R.obj("ARMOR_GRADE_LEVELS");
             for (String grade : gradeLevels.keys()) {
+                if (grade.startsWith("_")) continue;
                 for (double lv : gradeLevels.numbersOrNull(grade)) {
                     for (String p : Armor.PIECE_ORDER) {
                         Armor.Piece a = Armor.armorFrom(type, lv, grade, p);
                         if (a == null) continue;
                         ResourceKey<Item> k = key(a.id());
                         EquipmentSlot slot = slotOf(a.slot());
-                        ItemAttributeModifiers attrs = ItemAttributeModifiers.EMPTY.withModifierAdded(Attributes.ARMOR,
-                                new AttributeModifier(Mmorpg.id("armor_" + p), a.prot(), AttributeModifier.Operation.ADD_VALUE), groupOf(slot));
-                        Item.Properties props = new Item.Properties().stacksTo(1).equippable(slot).attributes(attrs)
+                        Item.Properties props = new Item.Properties().stacksTo(1).equippable(slot)
                                 .component(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true)).setId(k);
-                        RpgArmorItem item = Registry.register(BuiltInRegistries.ITEM, k, new RpgArmorItem(a, props));
-                        ARMOR.add(item);
-                        BY_ID.put(a.id(), item);
+                        LegacyArmorItem item = Registry.register(BuiltInRegistries.ITEM, k, new LegacyArmorItem(a, props));
+                        LEGACY.add(item);
+                        LEGACY_BY_ID.put(a.id(), item);
                     }
                 }
             }
@@ -134,9 +137,16 @@ public final class GearItems {
         }
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, TAB, FabricCreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.mmorpg.gear"))
-                .icon(() -> new ItemStack(BY_ID.getOrDefault("rpg:armor_str_l40_transcend_chest", ARMOR.isEmpty() ? NPC_TOOL : ARMOR.get(0))))
+                .icon(() -> new ItemStack(BY_ID.getOrDefault("rpg:armor_shieldwall_atk_chest", ARMOR.isEmpty() ? NPC_TOOL : ARMOR.get(0))))
                 .displayItems((params, output) -> {
-                    for (Item it : BY_ID.values()) output.accept(it);
+                    for (Item it : BY_ID.values()) {
+                        // 갑옷은 등급마다 (일반 · 희귀 · 고귀 · 영웅 · 초월 — 부옵션은 비움, 굴린 것은 /갑옷 명령으로)
+                        if (it instanceof RpgArmorItem a) {
+                            for (String g : mmorpg.core.ArmorGear.grades()) output.accept(ArmorData.create(a.def(), g, List.of(), 0));
+                        } else {
+                            output.accept(it);
+                        }
+                    }
                 })
                 .build());
     }
@@ -193,15 +203,10 @@ public final class GearItems {
             }
             if (!to.isEmpty()) lines.add("§r§5초월 무기 레벨 올리기: " + String.join(" · ", to) + "렙");
         }
-        Obj va = R.root().objOrNull("VOID_ARMOR");
-        if (va != null) {
-            int n = 0;
-            for (String p : va.obj("cost").keys()) {
-                Obj items = p.startsWith("_") ? null : va.obj("cost").obj(p).objOrNull("items");
-                if (items != null && items.has(item)) n += (int) items.num(item);
-            }
-            if (n > 0) lines.add("§r§5공허의 갑옷 재료 §7(한 벌 " + n + "개)");
-        }
+        // 2026-12-04 섬 갑옷 제작 재료 (ARMOR_GEAR — 대장장이 갑옷 제작)
+        List<String> isles = new ArrayList<>();
+        for (mmorpg.core.ArmorGear.Island i : mmorpg.core.ArmorGear.islands()) if (i.items().contains(item)) isles.add(i.name());
+        if (!isles.isEmpty()) lines.add("§r§5갑옷 제작 재료: " + String.join(" · ", isles) + " §7(희귀 ~ 초월)");
         String art = artifactUse(item);
         if (!art.isEmpty()) lines.add(art);
         return lines;
@@ -239,8 +244,24 @@ public final class GearItems {
         return out;
     }
 
+    /** 새 갑옷 아이템 모두 (섬 → 컨셉 → 부위 차례) */
     public static List<RpgArmorItem> armor() {
         return Collections.unmodifiableList(ARMOR);
+    }
+
+    /** 예전 갑옷 아이템 모두 */
+    public static List<LegacyArmorItem> legacyArmor() {
+        return Collections.unmodifiableList(LEGACY);
+    }
+
+    /** 새 갑옷 아이템 (없으면 null) */
+    public static RpgArmorItem armorItem(mmorpg.core.ArmorGear.Def d) {
+        return d == null ? null : ARMOR_BY_ID.get(d.id());
+    }
+
+    /** 예전 갑옷 ID 의 아이템 (없으면 null) */
+    public static LegacyArmorItem legacyItem(String id) {
+        return LEGACY_BY_ID.get(id);
     }
 
     /** 갑옷 · 재료 ID (rpg:armor_… · rpg:star_ore …) 의 아이템 (없으면 null) */
@@ -248,8 +269,8 @@ public final class GearItems {
         return BY_ID.get(id);
     }
 
-    /** 이 칸의 아이템이 RPG 갑옷이면 그 부위 (아니면 null — parseArmor(typeId)) */
-    public static Armor.Piece armorOf(ItemStack stack) {
-        return stack != null && stack.getItem() instanceof RpgArmorItem a ? a.piece() : null;
+    /** 이 칸의 아이템이 새 갑옷이면 그 아이템 · 등급 · 부옵션 · 강화 (아니면 null) */
+    public static mmorpg.core.ArmorGear.Worn gearOf(ItemStack stack) {
+        return ArmorData.worn(stack);
     }
 }

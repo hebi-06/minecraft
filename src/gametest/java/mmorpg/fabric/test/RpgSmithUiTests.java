@@ -18,7 +18,6 @@ import mmorpg.fabric.smith.EnhanceWindow;
 import mmorpg.fabric.smith.Smith;
 import mmorpg.fabric.smith.SmithNet;
 import mmorpg.fabric.smith.SmithUi;
-import mmorpg.fabric.smith.VoidArmorCraft;
 import mmorpg.fabric.ui.Forms;
 import mmorpg.fabric.ui.Icon;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -36,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 0.44.0 대장장이 전용 창 (서버 — 클라이언트 대신 SmithUi.FORCE: 보낸 패킷은 SmithUi.SENT 에): 강화 탭 칸 (성공 확률 · 재료 가진 수 / 필요) → 망치질
- * (WorkPayload · 재료는 끝에) → 판정 · 결과 · 바뀐 칸, 망치질 중 다시 누름 · 탭 바꿈 무시, 탭 · 제작 쪽 (공허의 갑옷 부위 다섯 · 장신구 묶음), 모자라면 거절 알림,
+ * (WorkPayload · 재료는 끝에) → 판정 · 결과 · 바뀐 칸, 망치질 중 다시 누름 · 탭 바꿈 무시, 탭 · 제작 쪽 (섬 갑옷 부위 다섯 · 장신구 묶음) · 갑옷 강화 탭, 모자라면 거절 알림,
  * NPC 와 모루 (모루 쪽 yaw · 모루가 없으면 잠깐 놓는 모루 — 망치질 뒤 사라짐), 망치질 중에 닫아도 끝나면 결과 · 창 닫힘 (done).
  * 강화 성공 여부는 EnhanceWindow.rand 를 바꾸지 않고 (RpgSmithTests 와 함께 돎) 결과에 맞는지 봄.
  */
@@ -136,7 +135,7 @@ public final class RpgSmithUiTests {
         });
     }
 
-    /** 탭 · 쪽: 레벨 올리기 (영웅 30렙 칼 — 모자라면 거절 알림) · 제작 (쪽 목록 · 영웅 무기 · 공허의 갑옷 부위 다섯 · 장신구 묶음) · 장신구 · 아티팩트 (빈 글) */
+    /** 탭 · 쪽: 레벨 올리기 (영웅 30렙 칼 — 모자라면 거절 알림) · 제작 (쪽 목록 · 영웅 무기 · 섬 갑옷 부위 다섯 · 장신구 묶음) · 장신구 · 아티팩트 · 갑옷 강화 (빈 글) */
     @GameTest(maxTicks = 40)
     public void tabsAndPages(GameTestHelper h) {
         ServerPlayer sp = forced(h);
@@ -158,9 +157,10 @@ public final class RpgSmithUiTests {
                 "hero page weapons " + v.entries().size());
         SmithUi.action(sp, "page", "", 3, 0);
         v = lastView(sp);
-        List<String> types = Rules.get().strings("ARMOR_TYPE_ORDER");
-        h.assertTrue(Smith.voidPage(3) && v.entries().size() == types.size() && v.entries().get(0).variants().size() == 5
-                && v.entries().get(0).variants().get(4).label().equals("한 벌"), "void armor rows · 5 choices (" + v.entries().size() + ")");
+        // 2026-12-04 섬 갑옷 제작: 입을 수 있는 섬 (없으면 가장 낮은 섬) 마다 컨셉 4 × 등급 4 (희귀 ~ 초월), 고를 것 = 부위 넷 + 한 벌, 묶음 = 섬
+        h.assertTrue(Smith.voidPage(3) && !v.entries().isEmpty() && v.entries().size() % 16 == 0 && v.entries().get(0).key().startsWith("v:")
+                && v.entries().get(0).variants().size() == 5 && v.entries().get(0).variants().get(4).label().equals("한 벌") && !v.entries().get(0).group().isEmpty()
+                && v.entries().get(1).group().isEmpty(), "island armor rows · 5 choices (" + v.entries().size() + ")");
         SmithUi.action(sp, "page", "", 4, 0);
         v = lastView(sp);
         int arts = 0;
@@ -172,8 +172,14 @@ public final class RpgSmithUiTests {
             v = lastView(sp);
             h.assertTrue(v.tab().equals(SmithUi.GEAR) && v.entries().isEmpty() && !v.empty().isEmpty(), "gear tab: empty text");
         }
+        if (mmorpg.fabric.smith.ArmorEnhance.enabled()) {
+            SmithUi.action(sp, "tab", SmithUi.ARMOR, 0, 0);
+            v = lastView(sp);
+            h.assertTrue(v.tab().equals(SmithUi.ARMOR) && v.entries().isEmpty() && !v.empty().isEmpty() && v.tabNames().contains("갑옷 강화"), "armor tab: empty text");
+        }
         SmithUi.action(sp, "tab", "nothing", 0, 0);
-        h.assertTrue(SmithUi.testTab(sp).equals(Enhance.gearEnabled() ? SmithUi.GEAR : SmithUi.CRAFT), "unknown tab ignored");
+        h.assertTrue(SmithUi.testTab(sp).equals(mmorpg.fabric.smith.ArmorEnhance.enabled() ? SmithUi.ARMOR : Enhance.gearEnabled() ? SmithUi.GEAR : SmithUi.CRAFT),
+                "unknown tab ignored");
         finish(h, sp);
     }
 
@@ -213,33 +219,38 @@ public final class RpgSmithUiTests {
         });
     }
 
-    /** 공허의 갑옷 (고른 부위 — 투구만 되고 한 벌은 모자람 → 거절) · 망치질 중에 창을 닫아도 끝나면 만들어지고 그때 창 닫힘 (done) */
+    /** 섬 갑옷 (고른 부위 — 투구만 되고 한 벌은 모자람 → 거절) · 망치질 중에 창을 닫아도 끝나면 만들어지고 그때 창 닫힘 (done) */
     @GameTest(maxTicks = 80)
     public void closeWhileHammering(GameTestHelper h) {
         ServerPlayer sp = forced(h);
-        VoidArmorCraft.Cost helm = VoidArmorCraft.pieceCost("helmet");
+        sp.setExperienceLevels(8); // 사막 섬 (8렙) 이 맨 위 묶음
+        mmorpg.core.ArmorGear.Island isle = mmorpg.core.ArmorGear.island("sands");
+        String concept = isle.concepts().get(0);
+        mmorpg.core.ArmorGear.Cost helm = mmorpg.core.ArmorGear.craftCost("sands", "rare", "helmet");
         int slot = 18;
         for (Map.Entry<String, Integer> x : helm.items().entrySet()) {
             Item it = Icon.itemById(x.getKey());
             for (int n = x.getValue(); n > 0; n -= 64) sp.getInventory().setItem(slot++, new ItemStack(it, Math.min(64, n)));
         }
-        mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.GOLD, helm.gold());
-        Item helmet = GearItems.byId("rpg:armor_str_l50_transcend_helmet");
+        mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, helm.silver());
+        Item helmet = GearItems.armorItem(mmorpg.core.ArmorGear.def("sands", concept, "helmet"));
+        String key = "v:sands:" + concept + ":rare";
         boolean[] closed = {false};
         Smith.smithLoop(sp, null, "craft", () -> closed[0] = true);
         SmithUi.action(sp, "page", "", 3, 0);
-        SmithNet.Entry e = entry(lastView(sp), "v:str");
+        SmithNet.Entry e = entry(lastView(sp), key);
         h.assertTrue(e != null && e.variants().get(0).can() && !e.variants().get(4).can() && e.can(), "helmet can · set cannot " + e);
-        SmithUi.action(sp, "do", "v:str", 4, 0);
+        h.assertTrue(lastView(sp).entries().get(0).group().contains(isle.name()), "sands first: " + lastView(sp).entries().get(0).group());
+        SmithUi.action(sp, "do", key, 4, 0);
         h.assertTrue(lastWork(sp) == null && SmithUi.testMessage(sp).contains("더 필요"), "set refused: " + SmithUi.testMessage(sp));
-        SmithUi.action(sp, "do", "v:str", 0, 0);
+        SmithUi.action(sp, "do", key, 0, 0);
         SmithNet.WorkPayload w = lastWork(sp);
-        h.assertTrue(w != null && w.item().is(helmet) && w.grade() == 4, "helmet on the anvil " + w);
+        h.assertTrue(w != null && w.item().is(helmet) && w.grade() == mmorpg.core.ArmorGear.gradeIndex("rare"), "helmet on the anvil " + w);
         SmithUi.action(sp, "close", "", 0, 0);
         h.assertTrue(!closed[0] && SmithUi.busy(sp), "closing while hammering waits for the result");
         h.runAfterDelay(SmithUi.TICKS + 2, () -> {
             h.assertTrue(closed[0] && !SmithUi.isOpen(sp), "done after the hammering");
-            h.assertTrue(RpgGearTests.countIn(sp, helmet) == 1 && mmorpg.fabric.economy.Wallet.total(sp, mmorpg.core.Economy.Kind.GOLD) == 0, "helmet crafted · paid");
+            h.assertTrue(RpgGearTests.countIn(sp, helmet) == 1 && mmorpg.fabric.ui.Inv.money(sp) == 0, "helmet crafted · paid");
             finish(h, sp);
         });
     }

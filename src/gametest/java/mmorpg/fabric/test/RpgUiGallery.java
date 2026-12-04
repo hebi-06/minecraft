@@ -109,11 +109,12 @@ public final class RpgUiGallery implements FabricClientGameTest {
         return new ItemStack(RpgItems.byId(Weapons.weaponFrom(type, level, grade).id()));
     }
 
+    /** 2026-12-04 섬 갑옷 (예전 종류 · 레벨이 바뀌는 섬 · 컨셉 — 부옵션은 가운데 값으로 굴림) */
     private static ItemStack armor(String type, int level, String grade, String piece) {
-        return new ItemStack(GearItems.byId(Armor.armorId(type, level, grade, piece)));
+        return mmorpg.fabric.gear.ArmorData.roll(mmorpg.core.ArmorGear.legacyDef(type, level, piece), grade, () -> 0.5);
     }
 
-    /** 40렙 · 힘 110 · 체력 15 · 초월 힘 갑옷 · 등급마다 무기 · 룬 · 재료 · 지갑 */
+    /** 40렙 · 힘 110 · 체력 15 · 초월 방패 성벽 공격력 갑옷 · 등급마다 무기 · 룬 · 재료 · 지갑 */
     private void setup(TestServerContext server) {
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);

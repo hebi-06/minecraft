@@ -116,9 +116,9 @@ final class QuestFx {
 
     /** 왕실 퀘스트의 끝: 큰 글자 "왕실의 수호자" + 보랏빛 연출, 모두에게 알림 */
     static void royalFx(ServerPlayer sp, Quest.Reward reward) {
-        Obj type = reward.armorType.isEmpty() ? null : ARMOR_TYPES.objOrNull(reward.armorType);
-        Notify.title(sp, "§d§l왕실의 수호자", "§f" + QuestText.EMPEROR + " 갑옷" + (type != null ? " · " + type.str("name") : "") + " §7(초월)");
+        String armor = reward.armorType.isEmpty() ? "초월 갑옷" : QuestText.royalArmorName(reward.armorType); // 2026-12-04 갑옷 개편 (섬 · 컨셉)
+        Notify.title(sp, "§d§l왕실의 수호자", "§f" + armor + " §7(초월)");
         celebrateFx(sp, ROYAL_COLOR, 2);
-        broadcast(sp.level().getServer(), "§d[왕실 퀘스트] §e" + sp.getName().getString() + "§f님이 왕실의 수호자가 되어 §c" + QuestText.EMPEROR + " 갑옷§f을 받았습니다!");
+        broadcast(sp.level().getServer(), "§d[왕실 퀘스트] §e" + sp.getName().getString() + "§f님이 왕실의 수호자가 되어 §c" + armor + "§f을 받았습니다!");
     }
 }

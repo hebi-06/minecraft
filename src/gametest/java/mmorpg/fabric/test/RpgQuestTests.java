@@ -543,16 +543,20 @@ public final class RpgQuestTests {
             QuestTalk.talkLoop(sp, sigrid, null);
             pick(h, sp, "서리 거인의 왕관");
             nextPages(sp);
-            h.assertTrue(dialogText(sp).contains("황제 갑옷 세트") && dialogText(sp).contains("체력"), "royal reward " + dialogText(sp));
+            h.assertTrue(dialogText(sp).contains(mmorpg.fabric.quest.QuestText.royalArmorName("vit")) && dialogText(sp).contains("생명"), "royal reward " + dialogText(sp));
             pick(h, sp, "확인");
             pick(h, sp, "무스펠의 불꽃 거인");
             nextPages(sp);
             h.assertTrue(dialogText(sp).contains("레바테인") || dialogText(sp).contains("퀘스트 완료"), "surtr done " + dialogText(sp));
             pick(h, sp, "확인");
             h.assertFalse(Forms.pending(sp), "royal flow ended " + choices(sp));
-            for (String piece : mmorpg.core.Armor.PIECE_ORDER) {
-                ItemStack a = mmorpg.fabric.shop.ArmorShop.armorItem(mmorpg.core.Armor.armorFrom("vit", 40, "transcend", piece));
-                h.assertTrue(RpgGearTests.countIn(sp, a.getItem()) == 1, "emperor vit " + piece);
+            for (String piece : mmorpg.core.ArmorGear.PIECES) {
+                mmorpg.core.ArmorGear.Def d = mmorpg.core.ArmorGear.legacyDef("vit", 40, piece); // 2026-12-04 체력 계열 → 생명 컨셉 (40렙 이하 가장 높은 섬) 초월
+                h.assertTrue(d != null && d.concept().equals("hp") && RpgGearTests.countIn(sp, GearItems.armorItem(d)) == 1, "royal vit → hp " + piece);
+            }
+            for (int i = 0; i < sp.getInventory().getContainerSize(); i++) {
+                mmorpg.core.ArmorGear.Worn w = mmorpg.fabric.gear.ArmorData.worn(sp.getInventory().getItem(i));
+                if (w != null) h.assertTrue(w.grade().equals("transcend") && w.subs().size() == 4, "royal armor transcend · 4 subs " + w.def().id());
             }
             h.assertTrue(Inv.money(sp) == money + 64 + 128, "emerald " + Inv.money(sp));
             h.assertTrue(RpgGearTests.countIn(sp, GearItems.byId("rpg:laevateinn_shard")) == 2 && RpgGearTests.countIn(sp, GearItems.byId("rpg:muspel_heart")) == 1,

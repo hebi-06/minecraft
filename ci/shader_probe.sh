@@ -90,6 +90,13 @@ if [ -f "$OURS" ]; then
   unzip -p "$J" assets/minecraft/shaders/core/text.vsh > /tmp/orig_text.vsh
   python3 ci/shader_diff.py /tmp/orig_text.vsh "$OURS"
 fi
+# 2026-12-04 우리 core/gui.vsh (핫바 칸 쿨타임 막) 와 26.3 원본 — 원본은 유니폼 블록을 안에 적고 우리는 #include (position_color.vsh 와 같음) 라 그 줄만 다름
+OURS=src/main/resources/assets/minecraft/shaders/core/gui.vsh
+if [ -f "$OURS" ]; then
+  echo "----- core/gui.vsh 견줌 (원본 6 ~ 14 = 블록 · 우리 4 ~ 5 = include 이면 정상)"
+  unzip -p "$J" assets/minecraft/shaders/core/gui.vsh > /tmp/orig_gui.vsh
+  python3 ci/shader_diff.py /tmp/orig_gui.vsh "$OURS"
+fi
 echo "----- include/sample_lightmap.glsl (함수 선언 · 줄 수)"
 unzip -p "$J" assets/minecraft/shaders/include/sample_lightmap.glsl | grep -nE '^\s*#|^\s*(vec[234]|float|int|void|mat[34]|bool)\s+[A-Za-z_0-9]+\s*\(' | head
 echo "lines: $(unzip -p "$J" assets/minecraft/shaders/include/sample_lightmap.glsl | wc -l)"

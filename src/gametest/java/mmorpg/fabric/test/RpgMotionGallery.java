@@ -808,7 +808,10 @@ public final class RpgMotionGallery implements FabricClientGameTest {
                 m.setYBodyRot(yaw);
                 if (type != null) m.setItemSlot(EquipmentSlot.MAINHAND, weapon(type));
                 if (armor) {
-                    for (int i = 0; i < 4; i++) m.setItemSlot(SLOTS[i], stack(Armor.armorId("str", 50, "transcend", Armor.PIECE_ORDER.get(i))));
+                    for (int i = 0; i < 4; i++) {
+                        m.setItemSlot(SLOTS[i], mmorpg.fabric.gear.ArmorData.create(mmorpg.core.ArmorGear.def("muspel", "atk", mmorpg.core.ArmorGear.PIECES.get(i)), "transcend",
+                                java.util.List.of(), 0));
+                    }
                 }
                 level.addFreshEntity(m);
                 ids.add(m.getId());

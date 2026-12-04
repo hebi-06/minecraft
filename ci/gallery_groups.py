@@ -9,7 +9,7 @@
 출력: GITHUB_OUTPUT 줄 'groups=<JSON 목록>' — 항목 {name, only, prod, vanilla}
 사진첩 키: client weapon particle skill rune gear form nav mob arena boss monster tree
           scorpions kraken worm jorm nidhogg skoll ymir surtr mount pvp stattree runebreak mob9 hero skillbar weapons12 cosmetic gacha limited market storage rpgui
-          glacier pairs job jobup void voidknight hel voidarmor artifact motion relic smith workshop fx3d field fieldb fieldc
+          glacier pairs job jobup void voidknight hel armorgear artifact motion relic smith workshop fx3d field fieldb fieldc
 """
 import json
 import sys
@@ -26,7 +26,7 @@ DEFAULT = [
     ("ys", "ymir,surtr,void", False),
     ("six", "mount,pvp,stattree,runebreak,hel,motion,fx3d", False),
     ("hero", "hero,skillbar,gacha,limited,rpgui,glacier,job,smith", False),
-    ("w12", "weapons12,cosmetic,market,storage,jobup,voidarmor,artifact,relic,workshop", False),
+    ("w12", "weapons12,cosmetic,market,storage,jobup,armorgear,artifact,relic,workshop", False),
 ]
 # 모드 없는 클라이언트 접속 시험만 하는 묶음 (사진첩 없이 — 배포 서버 + 바닐라 클라이언트)
 VANILLA = ("van", "none")

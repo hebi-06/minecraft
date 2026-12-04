@@ -141,9 +141,8 @@ public final class ShopUi {
         public String listTitle(ServerPlayer sp, Workshop.Session s) {
             return switch (s.tab) {
                 case ARMOR -> {
-                    int lv = ArmorShop.armorLevelFor(Math.max(0, s.level));
-                    Obj tier = ArmorShop.TIERS.objOrNull("common_" + lv);
-                    yield lv + "렙 " + (tier != null ? tier.str("name") : "") + " 갑옷";
+                    mmorpg.core.ArmorGear.Island isle = ArmorShop.island(Math.max(0, s.level));
+                    yield isle == null ? "갑옷" : isle.level() + "렙 " + isle.set() + " 갑옷";
                 }
                 // 목록 수는 줄 수 (가진 것 + 그 밖) — 머리는 "전리품" (가진 것은 무리 머리가 따로 말함)
                 case SELL -> "전리품";
@@ -246,46 +245,41 @@ public final class ShopUi {
         return List.copyOf(out);
     }
 
-    /** 갑옷 탭: 종류 열 (고를 것 = 부위 넷 · 한 벌 — 한 벌은 할인) */
+    /** 갑옷 탭 (2026-12-04 갑옷 개편): 상점 섬의 컨셉 넷 (고를 것 = 부위 넷 · 한 벌 — 한 벌은 할인, 일반만) */
     static List<SmithNet.Entry> armorEntries(ServerPlayer sp, int level) {
         List<SmithNet.Entry> out = new ArrayList<>();
-        int lv = ArmorShop.armorLevelFor(level);
-        Obj tier = ArmorShop.TIERS.objOrNull("common_" + lv);
+        mmorpg.core.ArmorGear.Island isle = ArmorShop.island(level);
+        if (isle == null) return out;
         long bal = Inv.money(sp);
-        List<String> order = R.strings("ARMOR_TYPE_ORDER");
-        for (int i = 0; i < order.size(); i++) {
-            String type = order.get(i);
-            List<Armor.Piece> pieces = new ArrayList<>();
-            for (String p : Armor.PIECE_ORDER) pieces.add(Armor.armorFrom(type, lv, "common", p));
-            if (pieces.stream().anyMatch(java.util.Objects::isNull)) continue;
-            Armor.Piece chest = pieces.get(Math.min(1, pieces.size() - 1));
+        for (int i = 0; i < isle.concepts().size(); i++) {
+            String concept = isle.concepts().get(i);
+            mmorpg.core.ArmorGear.Concept c = mmorpg.core.ArmorGear.concept(concept);
+            List<mmorpg.core.ArmorGear.Def> pieces = ArmorShop.pieces(isle, concept);
+            if (pieces.size() < 4 || c == null) continue;
+            mmorpg.core.ArmorGear.Def chest = pieces.get(1);
             List<SmithNet.Variant> vs = new ArrayList<>();
             boolean any = false;
-            for (Armor.Piece a : pieces) {
-                int price = (int) Armor.armorPrice(a);
+            for (mmorpg.core.ArmorGear.Def d : pieces) {
+                int price = ArmorShop.price(d);
                 boolean can = bal >= price;
                 any |= can;
-                vs.add(new SmithNet.Variant(a.pieceName(), ArmorShop.armorItem(a), List.of(silver(sp, price)), can, lackSilver(sp, price),
-                        "§7방어 §f+" + Js.str(a.prot()) + " §8· §7" + Economy.fmt(price) + " " + Inv.CURRENCY_NAME));
+                vs.add(new SmithNet.Variant(mmorpg.core.ArmorGear.pieceName(d.piece()), ArmorShop.armorItem(d), List.of(silver(sp, price)), can, lackSilver(sp, price),
+                        "§7" + mmorpg.core.ArmorGear.line(c.stat(), mmorpg.core.ArmorGear.mainValue(d, "common", 0)) + " §8· §7방어력 +" + mmorpg.core.ArmorGear.defense(d, "common")
+                                + " §8· §7" + Economy.fmt(price) + " " + Inv.CURRENCY_NAME));
             }
-            int setPrice = (int) Armor.setPrice(type, lv);
+            int setPrice = ArmorShop.setPrice(isle);
             boolean canSet = bal >= setPrice;
             any |= canSet;
             int off = (int) Math.round((1 - ArmorShop.SET_DISCOUNT) * 100);
             vs.add(new SmithNet.Variant("한 벌", ArmorShop.armorItem(chest), List.of(silver(sp, setPrice)), canSet, lackSilver(sp, setPrice),
                     "§a네 부위 " + off + "% 할인 §8· §7" + Economy.fmt(setPrice) + " " + Inv.CURRENCY_NAME));
             List<String> lines = new ArrayList<>();
-            lines.add("§7세트 방어 §f" + Js.str(chest.setProt()) + " §8· " + Armor.bonusText(chest.setBonus(), false));
-            lines.add("§7요구 " + Armor.armorReqText(chest));
-            String ws = ArmorShop.weaponNames(type);
-            if (!ws.isEmpty()) lines.add("§8어울리는 무기: " + ws);
+            for (String l : ArmorShop.conceptLore(isle, concept)) lines.add(l.startsWith("§r") ? l.substring(2) : l);
             List<String> lack = ArmorShop.lack(sp, chest);
             String note = lack.isEmpty() ? "" : "§e입으려면 " + String.join(" · ", lack) + " 필요";
-            Obj t = ArmorShop.TYPES.objOrNull(type);
-            String label = t != null ? t.str("color") + t.str("name") + " 갑옷" : chest.typeName();
-            String group = i == 0 ? (tier != null ? tier.str("name") + " " : "") + lv + "렙" : i == 5 ? "두 스탯 무기용" : "";
-            out.add(new SmithNet.Entry("a:" + type, ArmorShop.armorItem(chest), "§r" + label, any ? Economy.fmt(setPrice) : "", any ? (lack.isEmpty() ? 0 : 3) : 1, group,
-                    "부위마다 또는 한 벌 §8· §7" + lv + "렙", "", "", List.copyOf(lines), -1, List.of(), "", -1, "사기", any, note, List.copyOf(vs)));
+            String group = i == 0 ? isle.name() + " · " + isle.set() + " " + isle.level() + "렙" : "";
+            out.add(new SmithNet.Entry("a:" + concept, ArmorShop.armorItem(chest), "§r" + c.colored() + " 갑옷", any ? Economy.fmt(setPrice) : "", any ? (lack.isEmpty() ? 0 : 3) : 1,
+                    group, "부위마다 또는 한 벌 §8· §7" + isle.level() + "렙", "", "", List.copyOf(lines), -1, List.of(), "", -1, "사기", any, note, List.copyOf(vs)));
         }
         return out;
     }
@@ -393,22 +387,20 @@ public final class ShopUi {
                     return work(job, Shop.weaponItem(w), w.gradeIndex(), "buy", BUY_WORK);
                 }
                 case "a" -> {
-                    int lv = ArmorShop.armorLevelFor(level);
-                    List<Armor.Piece> set = new ArrayList<>();
-                    for (String p : Armor.PIECE_ORDER) set.add(Armor.armorFrom(k[1], lv, "common", p));
-                    if (set.isEmpty() || set.stream().anyMatch(java.util.Objects::isNull)) return Workshop.Prepared.fail("§c팔지 않는 갑옷입니다");
+                    mmorpg.core.ArmorGear.Island isle = ArmorShop.island(level);
+                    List<mmorpg.core.ArmorGear.Def> set = isle == null || !isle.concepts().contains(k[1]) ? List.of() : ArmorShop.pieces(isle, k[1]);
+                    if (set.size() < 4) return Workshop.Prepared.fail("§c팔지 않는 갑옷입니다");
                     boolean one = variant >= 0 && variant < set.size();
-                    List<Armor.Piece> pieces = one ? List.of(set.get(variant)) : set;
-                    int price = one ? (int) Armor.armorPrice(set.get(variant)) : (int) Armor.setPrice(k[1], lv);
-                    Armor.Piece shown = pieces.get(Math.min(1, pieces.size() - 1));
+                    List<mmorpg.core.ArmorGear.Def> pieces = one ? List.of(set.get(variant)) : set;
+                    int price = one ? ArmorShop.price(set.get(variant)) : ArmorShop.setPrice(isle);
+                    mmorpg.core.ArmorGear.Def shown = pieces.get(Math.min(1, pieces.size() - 1));
                     Workshop.Job job = seq -> {
                         String err = ArmorShop.buyQuiet(sp, pieces, price);
                         if (err != null) return error(seq, key, err);
-                        String what = one ? shown.name() : shown.setName() + " 세트 §8· §7" + shown.typeName();
-                        return new SmithNet.Result(seq, "done", key, "§a§l구매 완료", what + " §8· §7" + Inv.CURRENCY_NAME + " §f-" + Economy.fmt(price),
-                                ArmorShop.armorItem(shown));
+                        return new SmithNet.Result(seq, "done", key, "§a§l구매 완료", ArmorShop.boughtName(pieces, false) + " §8· §7" + Inv.CURRENCY_NAME + " §f-"
+                                + Economy.fmt(price), ArmorShop.armorItem(shown));
                     };
-                    return work(job, ArmorShop.armorItem(shown), shown.gradeIndex(), "buy", BUY_WORK);
+                    return work(job, ArmorShop.armorItem(shown), 0, "buy", BUY_WORK);
                 }
                 case "all" -> {
                     Map<String, Integer> what = new LinkedHashMap<>();

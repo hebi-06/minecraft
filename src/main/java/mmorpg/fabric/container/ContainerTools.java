@@ -183,7 +183,7 @@ public final class ContainerTools {
     public static int grade(ItemStack s) {
         Item it = s.getItem();
         if (it instanceof RpgWeaponItem w) return w.weapon().gradeIndex();
-        if (it instanceof RpgArmorItem a) return a.piece().gradeIndex();
+        if (it instanceof RpgArmorItem) return mmorpg.core.ArmorGear.gradeIndex(mmorpg.fabric.gear.ArmorData.of(s).grade()); // 2026-12-04 갑옷마다 등급
         if (it instanceof RuneItem r) {
             mmorpg.core.Grade g = Rules.get().grade(r.rune().grade());
             return g == null ? -1 : g.index();
@@ -196,7 +196,7 @@ public final class ContainerTools {
     static int level(ItemStack s) {
         Item it = s.getItem();
         if (it instanceof RpgWeaponItem w) return w.weapon().level();
-        if (it instanceof RpgArmorItem a) return a.piece().level();
+        if (it instanceof RpgArmorItem a) return a.def().level();
         if (it instanceof mmorpg.fabric.gear.ArtifactItem a) return a.art().level();
         if (it instanceof mmorpg.fabric.gear.RelicItem r) return r.relic().level();
         return 0;
@@ -205,13 +205,13 @@ public final class ContainerTools {
     static final List<String> PIECES = List.of("helmet", "chest", "legs", "boots");
 
     static int piece(ItemStack s) {
-        return s.getItem() instanceof RpgArmorItem a ? Math.max(0, PIECES.indexOf(a.piece().piece())) : 0;
+        return s.getItem() instanceof RpgArmorItem a ? Math.max(0, PIECES.indexOf(a.def().piece())) : 0;
     }
 
     static final Comparator<ItemStack> ORDER = Comparator.<ItemStack>comparingInt(ContainerTools::category)
             .thenComparing(Comparator.comparingInt(ContainerTools::grade).reversed())
             .thenComparing(Comparator.comparingInt(ContainerTools::level).reversed())
-            .thenComparingInt(s -> s.getItem() instanceof RpgArmorItem a ? a.piece().type().hashCode() : 0)
+            .thenComparing(s -> s.getItem() instanceof RpgArmorItem a ? a.def().island() + "_" + a.def().concept() : "")
             .thenComparingInt(ContainerTools::piece)
             .thenComparingInt(s -> BuiltInRegistries.ITEM.getId(s.getItem()))
             .thenComparing(Comparator.comparingInt(ItemStack::getCount).reversed())

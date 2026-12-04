@@ -4,6 +4,7 @@ import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 import mmorpg.core.Armor;
+import mmorpg.core.ArmorGear;
 import mmorpg.core.Enhance;
 import mmorpg.core.Rules;
 import mmorpg.core.Stats;
@@ -21,6 +22,8 @@ import net.minecraft.world.item.Items;
 import mmorpg.fabric.RpgHealth;
 import mmorpg.fabric.RpgPlayers;
 import mmorpg.fabric.RpgStats;
+import mmorpg.fabric.gear.ArmorData;
+import mmorpg.fabric.gear.ArmorPowers;
 import mmorpg.fabric.gear.ArmorSystem;
 import mmorpg.fabric.gear.GearItems;
 import mmorpg.fabric.gear.RpgArmorItem;
@@ -37,7 +40,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 4단계 게임 시험 (서버): 갑옷 280 (0.12.5 — 두 스탯 무기용 5종 더함, 0.36.0 공허 초월 50렙 40) · 재료 등록, 갑옷 방어 · 스탯 보너스 (입으면 실제 스탯 · 최대 체력), 요구 조건이 모자라면 벗겨 가방으로,
+ * 4단계 게임 시험 (서버): 갑옷 192 (2026-12-04 섬 갑옷 — 섬 12 × 컨셉 4 × 부위 4, 예전 280 은 등록만) · 재료 등록, 갑옷 주옵션 · 부옵션 · 방어력, 요구 레벨이 모자라면 벗겨 가방으로,
+ * 초월 특수 능력 (한 부위부터), 예전 갑옷 → 새 갑옷,
  * 무기 강화 단계 (이름 · 피해 배율), 상점 창 흐름 (클라이언트 없이 — 무기 사기 · 전리품 팔기).
  */
 public final class RpgGearTests {
@@ -91,26 +95,44 @@ public final class RpgGearTests {
         return n;
     }
 
-    private static ItemStack armor(String type, int level, String grade, String piece) {
-        return new ItemStack(GearItems.byId(Armor.armorId(type, level, grade, piece)));
+    /** 2026-12-04 섬 갑옷 하나 (등급 · 부옵션 · 강화) */
+    private static ItemStack armor(String island, String concept, String piece, String grade, List<ArmorGear.Sub> subs) {
+        return ArmorData.create(ArmorGear.def(island, concept, piece), grade, subs, 0);
     }
 
+    /** 입은 칸의 바닐라 방어 점수 합 (새 갑옷은 0 — 방어는 RPG 방어력) */
+    private static double vanillaArmor(ServerPlayer sp) {
+        double[] prot = {0};
+        for (EquipmentSlot slot : SLOTS) {
+            sp.getItemBySlot(slot).forEachModifier(slot, (attr, mod) -> {
+                if (attr.value() == Attributes.ARMOR.value()) prot[0] += mod.amount();
+            });
+        }
+        return prot[0];
+    }
+
+    /**
+     * 2026-12-04 갑옷 개편: 새 갑옷 192 (섬 12 × 컨셉 4 × 부위 4 — 입는 칸 · 한 칸 1개 · 바닐라 방어 점수 없음 · 이름에 세트 이름), 예전 갑옷 280 은 등록만 (가진 것이 사라지지
+     * 않게 — 눈에 띄면 새 갑옷으로), 재료
+     */
     @GameTest(maxTicks = 20)
     public void gearItemsRegistered(GameTestHelper h) {
-        h.assertTrue(GearItems.armor().size() == 280, "armor " + GearItems.armor().size() + " (0.36.0 공허 초월 50렙 40 포함)");
+        h.assertTrue(GearItems.armor().size() == 192 && ArmorGear.all().size() == 192, "armor " + GearItems.armor().size() + " (섬 12 × 컨셉 4 × 부위 4)");
+        h.assertTrue(GearItems.legacyArmor().size() == 280, "legacy armor " + GearItems.legacyArmor().size() + " (예전 280 — 공허 50렙 포함)");
         for (RpgArmorItem it : GearItems.armor()) {
-            Armor.Piece a = it.piece();
+            ArmorGear.Def d = it.def();
             ItemStack s = new ItemStack(it);
             Equippable eq = s.get(DataComponents.EQUIPPABLE);
-            int pi = Armor.PIECE_ORDER.indexOf(a.piece());
-            h.assertTrue(eq != null && eq.slot() == SLOTS[pi], "equippable slot " + a.id());
-            h.assertTrue(s.getMaxStackSize() == 1, "stack 1 " + a.id());
+            int pi = ArmorGear.PIECES.indexOf(d.piece());
+            h.assertTrue(eq != null && eq.slot() == SLOTS[pi], "equippable slot " + d.id());
+            h.assertTrue(s.getMaxStackSize() == 1, "stack 1 " + d.id());
             double[] prot = {0};
             s.forEachModifier(SLOTS[pi], (attr, mod) -> {
                 if (attr.value() == Attributes.ARMOR.value()) prot[0] += mod.amount();
             });
-            h.assertTrue(prot[0] == a.prot(), "armor points " + a.id() + " " + prot[0] + " vs " + a.prot());
-            h.assertTrue(it.getName(s).getString().contains(a.title()), "name " + a.id());
+            h.assertTrue(prot[0] == 0, "no vanilla armor points " + d.id() + " " + prot[0]);
+            h.assertTrue(it.getName(s).getString().contains(ArmorGear.island(d.island()).set()), "name " + d.id() + ": " + it.getName(s).getString());
+            h.assertTrue(GearItems.armorItem(d) == it, "lookup " + d.id());
         }
         // 재료: 레이드 4 · 보스 · 전리품 · 룬 조각 · NPC 설정 도구
         for (String id : List.of("rpg:star_ore", "rpg:guard_scroll", "rpg:kraken_ink", "rpg:laevateinn_shard", "rpg:loot_troll", "rpg:rune_shard", "rpg:npc_tool")) {
@@ -120,43 +142,56 @@ public final class RpgGearTests {
         h.succeed();
     }
 
-    /** 적룡 힘 세트 (40렙 일반) 를 다 입으면: 방어 = 세트 방어, 실제 힘 = 찍은 힘 + 세트 보너스 */
+    /**
+     * 주옵션 · 부옵션 · 방어력: 북쪽 섬 (29렙) 생명 갑옷 희귀 네 부위 (투구에 부옵션 방어력 % +2) — 최대 체력 합 = 주옵션 합, 방어력 = 기본 합 × 1.02, 받는 피해 감소 =
+     * D ÷ (D + 50), 바닐라 방어 점수 0, 최대 체력이 오름 · 하나를 벗으면 그만큼 빠짐
+     */
     @GameTest(maxTicks = 20)
-    public void armorBonusAndProtection(GameTestHelper h) {
+    public void armorOptionsAndDefense(GameTestHelper h) {
         ServerPlayer sp = player(h);
         sp.setExperienceLevels(40);
-        Armor.Piece chest = Armor.armorFrom("strvit", 40, "common", "chest");
-        for (Weapons.Req q : chest.reqs()) RpgPlayers.setStat(sp, q.stat(), (int) Math.ceil(q.value()));
         double hpBefore = RpgHealth.maxHpOf(sp);
-        Map<String, Double> base = Map.copyOf(RpgStats.effective(sp));
-        for (int i = 0; i < 4; i++) sp.setItemSlot(SLOTS[i], armor("strvit", 40, "common", Armor.PIECE_ORDER.get(i)));
+        List<ArmorGear.Def> set = mmorpg.fabric.shop.ArmorShop.pieces(ArmorGear.island("frost"), "hp");
+        h.assertTrue(set.size() == 4, "frost hp set " + set);
+        List<ArmorGear.Sub> subs = List.of(new ArmorGear.Sub("defPct", 2.0));
+        for (int i = 0; i < 4; i++) sp.setItemSlot(SLOTS[i], ArmorData.create(set.get(i), "rare", i == 0 ? subs : List.of(), 0));
         ArmorSystem.armorTick(sp);
         for (int i = 0; i < 4; i++) h.assertFalse(sp.getItemBySlot(SLOTS[i]).isEmpty(), "kept " + SLOTS[i]);
-        double[] prot = {0};
-        for (EquipmentSlot slot : SLOTS) {
-            sp.getItemBySlot(slot).forEachModifier(slot, (attr, mod) -> {
-                if (attr.value() == Attributes.ARMOR.value()) prot[0] += mod.amount();
-            });
+        double main = 0;
+        double base = 0;
+        for (ArmorGear.Def d : set) {
+            main += ArmorGear.mainValue(d, "rare", 0);
+            base += ArmorGear.defense(d, "rare");
         }
-        h.assertTrue(prot[0] == chest.setProt(), "set armor " + prot[0] + " vs " + chest.setProt());
-        for (Map.Entry<String, Double> e : chest.setBonus().entrySet()) {
-            double now = Stats.get(RpgStats.effective(sp), e.getKey());
-            h.assertTrue(now == Stats.get(base, e.getKey()) + e.getValue(), e.getKey() + " " + now + " vs " + Stats.get(base, e.getKey()) + " + " + e.getValue());
-        }
-        h.assertTrue(RpgHealth.maxHpOf(sp) > hpBefore, "vit bonus raises max hp " + hpBefore + " → " + RpgHealth.maxHpOf(sp));
-        // 벗으면 보너스도 없어짐
+        double hp = ArmorSystem.total(sp, "hp");
+        h.assertTrue(main > 0 && Math.abs(hp - main) < 0.11, "main hp " + hp + " vs " + main);
+        h.assertTrue(ArmorSystem.total(sp, "defPct") == 2.0, "sub defPct " + ArmorSystem.totals(sp));
+        double def = ArmorSystem.defense(sp);
+        h.assertTrue(Math.abs(def - base * 1.02) < 1e-6, "defense " + def + " vs " + base + " × 1.02");
+        h.assertTrue(Math.abs(ArmorSystem.reduction(sp) - ArmorGear.reduction(def)) < 1e-9 && ArmorGear.reduction(def) < 0.9, "reduction " + ArmorSystem.reduction(sp));
+        h.assertTrue(vanillaArmor(sp) == 0, "no vanilla armor points");
+        double hpWorn = RpgHealth.maxHpOf(sp);
+        h.assertTrue(hpWorn > hpBefore, "max hp " + hpBefore + " → " + hpWorn);
+        // 갑옷 (가슴) 을 벗으면 그 주옵션만큼 빠짐
         sp.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
         ArmorSystem.armorTick(sp);
-        double str = Stats.get(RpgStats.effective(sp), "str");
-        h.assertTrue(str == Stats.get(base, "str") + chest.setBonus().get("str") - chest.bonus().getOrDefault("str", 0.0), "chest off str " + str);
+        double chestMain = ArmorGear.mainValue(set.get(1), "rare", 0);
+        h.assertTrue(Math.abs(ArmorSystem.total(sp, "hp") - (main - chestMain)) < 0.11, "chest off " + ArmorSystem.total(sp, "hp") + " vs " + (main - chestMain));
+        h.assertTrue(RpgHealth.maxHpOf(sp) < hpWorn, "max hp falls " + RpgHealth.maxHpOf(sp));
+        // 모두 벗으면 0
+        for (EquipmentSlot slot : SLOTS) sp.setItemSlot(slot, ItemStack.EMPTY);
+        ArmorSystem.armorTick(sp);
+        h.assertTrue(ArmorSystem.totals(sp).isEmpty() && ArmorSystem.defense(sp) == 0, "all off " + ArmorSystem.totals(sp));
         done(h, sp);
     }
 
-    /** 요구 조건이 모자라면 벗겨 가방으로 (보너스 없음) · 크리에이티브는 그대로 */
+    /** 요구 레벨이 모자라면 벗겨 가방으로 (옵션 없음) · 크리에이티브는 그대로 — 무스펠 섬 갑옷 (50렙) 을 49렙이 입으면 벗겨짐, 50렙이면 입음 */
     @GameTest(maxTicks = 20)
     public void armorLackTakesOff(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        ItemStack chest = armor("str", 40, "transcend", "chest");
+        sp.setExperienceLevels(49);
+        ItemStack chest = armor("muspel", "atk", "chest", "transcend", List.of());
+        h.assertTrue(ArmorGear.def("muspel", "atk", "chest").level() == 50, "muspel 50");
         sp.setItemSlot(EquipmentSlot.CHEST, chest.copy());
         sp.setGameMode(GameType.CREATIVE);
         ArmorSystem.armorTick(sp);
@@ -165,111 +200,111 @@ public final class RpgGearTests {
         ArmorSystem.armorTick(sp);
         h.assertTrue(sp.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "taken off");
         h.assertTrue(countIn(sp, chest.getItem()) == 1, "back in the bag");
-        h.assertTrue(RpgStats.bonusOf(sp).isEmpty(), "no bonus");
-        done(h, sp);
-    }
-
-    /**
-     * 0.12.5 두 스탯 무기용 갑옷: 마검 (40렙 초월 — 마력 74 · 힘 36) 의 요구만 찍어도 같은 레벨 마력+힘 황제 세트를 입음
-     * (갑옷 요구 = 무기 요구, 전에는 마력 갑옷 요구 110 이라 못 입음) · 세트 방어 = 황제 × 0.9 · 보너스 마력 · 힘 19씩
-     */
-    @GameTest(maxTicks = 20)
-    public void twoStatArmorFitsItsWeapon(GameTestHelper h) {
-        ServerPlayer sp = player(h);
-        sp.setExperienceLevels(40);
-        Weapon w = Weapons.weaponFrom("greatsword", 40, "transcend");
-        for (Weapons.Req q : w.reqs()) RpgPlayers.setStat(sp, q.stat(), (int) Math.ceil(q.value()));
-        Armor.Piece chest = Armor.armorFrom("intstr", 40, "transcend", "chest");
-        h.assertTrue(chest != null && chest.reqs().equals(w.reqs()), "armor reqs = weapon reqs " + (chest == null ? null : chest.reqs()) + " vs " + w.reqs());
-        Map<String, Double> base = Map.copyOf(RpgStats.effective(sp));
-        for (int i = 0; i < 4; i++) sp.setItemSlot(SLOTS[i], armor("intstr", 40, "transcend", Armor.PIECE_ORDER.get(i)));
-        ArmorSystem.armorTick(sp);
-        for (int i = 0; i < 4; i++) h.assertFalse(sp.getItemBySlot(SLOTS[i]).isEmpty(), "kept " + SLOTS[i]);
-        double[] prot = {0};
-        for (EquipmentSlot slot : SLOTS) {
-            sp.getItemBySlot(slot).forEachModifier(slot, (attr, mod) -> {
-                if (attr.value() == Attributes.ARMOR.value()) prot[0] += mod.amount();
-            });
-        }
-        h.assertTrue(prot[0] == chest.setProt() && chest.setProt() == 22, "set armor " + prot[0] + " vs " + chest.setProt());
-        for (String s : List.of("int", "str")) {
-            double now = Stats.get(RpgStats.effective(sp), s);
-            h.assertTrue(now == Stats.get(base, s) + 19, s + " " + now + " vs " + Stats.get(base, s) + " + 19");
-        }
-        // 한 스탯 마력 갑옷 (요구 마력 110) 은 이 찍기로 못 입음 — 벗겨짐
-        sp.setItemSlot(EquipmentSlot.HEAD, armor("int", 40, "transcend", "helmet"));
-        ArmorSystem.armorTick(sp);
-        h.assertTrue(sp.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "int helmet taken off");
-        done(h, sp);
-    }
-
-    /**
-     * 0.36.0 공허의 갑옷 (초월 50렙 — 대장장이 제작): 힘 135 를 찍어도 49렙이면 벗겨짐, 50렙이면 입음 — 세트 방어 26 (황제 24 + 2) · 힘 +40 (황제 32),
-     * 이름 "[초월 50렙]"
-     */
-    @GameTest(maxTicks = 20)
-    public void voidArmorSet(GameTestHelper h) {
-        ServerPlayer sp = player(h);
-        Armor.Piece chest = Armor.armorFrom("str", 50, "transcend", "chest");
-        Armor.Piece emperor = Armor.armorFrom("str", 40, "transcend", "chest");
-        h.assertTrue(chest != null && chest.set().equals("void") && chest.reqLevel() == 50 && chest.name().contains("[초월 50렙]"), "void chest " + (chest == null ? null : chest.name()));
-        h.assertTrue(chest.setProt() == 26 && emperor.setProt() == 24 && chest.setBonus().get("str") == 40, "set prot " + chest.setProt() + " · bonus " + chest.setBonus());
-        for (Weapons.Req q : chest.reqs()) RpgPlayers.setStat(sp, q.stat(), (int) Math.ceil(q.value()));
-        h.assertTrue(Stats.get(RpgStats.effective(sp), "str") >= 135, "str 135");
-        sp.setExperienceLevels(49);
-        sp.setItemSlot(EquipmentSlot.CHEST, armor("str", 50, "transcend", "chest"));
-        ArmorSystem.armorTick(sp);
-        h.assertTrue(sp.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "49렙: taken off");
-        h.assertTrue(countIn(sp, GearItems.byId(chest.id())) == 1, "back in the bag");
+        h.assertTrue(ArmorSystem.totals(sp).isEmpty() && ArmorPowers.pieces(sp, "atk") == 0, "no options");
         sp.getInventory().clearContent();
         sp.setExperienceLevels(50);
-        Map<String, Double> base = Map.copyOf(RpgStats.effective(sp));
-        for (int i = 0; i < 4; i++) sp.setItemSlot(SLOTS[i], armor("str", 50, "transcend", Armor.PIECE_ORDER.get(i)));
+        sp.setItemSlot(EquipmentSlot.CHEST, chest.copy());
         ArmorSystem.armorTick(sp);
-        for (int i = 0; i < 4; i++) h.assertFalse(sp.getItemBySlot(SLOTS[i]).isEmpty(), "50렙: kept " + SLOTS[i]);
-        double[] prot = {0};
-        for (EquipmentSlot slot : SLOTS) {
-            sp.getItemBySlot(slot).forEachModifier(slot, (attr, mod) -> {
-                if (attr.value() == Attributes.ARMOR.value()) prot[0] += mod.amount();
-            });
-        }
-        h.assertTrue(prot[0] == chest.setProt(), "set armor " + prot[0] + " vs " + chest.setProt());
-        double str = Stats.get(RpgStats.effective(sp), "str");
-        h.assertTrue(str == Stats.get(base, "str") + 40, "str " + str + " vs " + Stats.get(base, "str") + " + 40");
+        h.assertFalse(sp.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "50렙: kept");
+        h.assertTrue(ArmorSystem.total(sp, "atk") > 0, "atk " + ArmorSystem.totals(sp));
         done(h, sp);
     }
 
-    /** 갑옷 상점 (클라이언트 없이): 종류 10칸 (가운데 줄 11 ~ 15 · 아랫줄 20 ~ 24), 어울리는 무기 설명, 아랫줄 첫 칸 = 마력+힘 → 세트 구매 */
+    /**
+     * 초월 특수 능력은 한 부위만 입어도 걸림 (사용자 "한벌만 껴도 특수효과 작동함"), 같은 능력의 초월 부위끼리 더해짐: 방패 성벽 공격력 초월 투구 하나 = 「광전」 최대 체력 −5%,
+     * 갑옷까지 둘 = −10%, 북쪽 섬 수호 초월 신발 하나 = 「철벽」 (맞으면 받는 피해 −2% 더) · 희귀는 능력 없음
+     */
     @GameTest(maxTicks = 20)
-    public void armorShopTwoRows(GameTestHelper h) {
+    public void transcendAbilityOnePiece(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        sp.setExperienceLevels(60);
+        double hp0 = RpgHealth.maxHpOf(sp);
+        sp.setItemSlot(EquipmentSlot.HEAD, armor("shieldwall", "atk", "helmet", "rare", List.of()));
+        ArmorSystem.armorTick(sp);
+        h.assertTrue(ArmorPowers.pieces(sp, "atk") == 0, "rare: no ability");
+        sp.setItemSlot(EquipmentSlot.HEAD, armor("shieldwall", "atk", "helmet", "transcend", List.of()));
+        ArmorSystem.armorTick(sp);
+        h.assertTrue(ArmorPowers.pieces(sp, "atk") == 1, "one transcend piece: ability on");
+        double cut = ArmorGear.ability("atk", "hpCut");
+        double hp1 = RpgHealth.maxHpOf(sp);
+        h.assertTrue(cut > 0 && hp1 < hp0, "광전 one piece: max hp " + hp0 + " → " + hp1);
+        sp.setItemSlot(EquipmentSlot.CHEST, armor("shieldwall", "atk", "chest", "transcend", List.of()));
+        ArmorSystem.armorTick(sp);
+        h.assertTrue(ArmorPowers.pieces(sp, "atk") == 2, "two pieces: × 2");
+        h.assertTrue(RpgHealth.maxHpOf(sp) < hp1, "광전 two pieces cut more " + hp1 + " → " + RpgHealth.maxHpOf(sp));
+        // 철벽: 한 부위 — 맞은 뒤 받는 피해 감소가 cut % 만큼 더
+        for (EquipmentSlot slot : SLOTS) sp.setItemSlot(slot, ItemStack.EMPTY);
+        sp.setItemSlot(EquipmentSlot.FEET, armor("frost", "def", "boots", "transcend", List.of()));
+        ArmorSystem.armorTick(sp);
+        h.assertTrue(ArmorPowers.pieces(sp, "def") == 1 && ArmorPowers.pieces(sp, "atk") == 0, "def one piece");
+        double r0 = ArmorSystem.reduction(sp);
+        ArmorPowers.onHurt(sp);
+        double wall = ArmorGear.ability("def", "cut") / 100;
+        double r1 = ArmorSystem.reduction(sp);
+        h.assertTrue(wall > 0 && Math.abs(r1 - (1 - (1 - r0) * (1 - wall))) < 1e-9, "철벽 " + r0 + " → " + r1);
+        done(h, sp);
+    }
+
+    /** 예전 갑옷 → 새 갑옷: 입은 칸 (armorTick) · 가방 (convertLegacy) — 종류 → 컨셉 (힘 → 공격력 …), 등급 그대로 · 부옵션은 굴림, 공허 50렙도 */
+    @GameTest(maxTicks = 20)
+    public void legacyArmorConverts(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        sp.setExperienceLevels(60);
+        mmorpg.fabric.gear.LegacyArmorItem old = GearItems.legacyItem(Armor.armorId("str", 40, "transcend", "chest"));
+        h.assertTrue(old != null, "legacy str 40 transcend chest registered");
+        sp.setItemSlot(EquipmentSlot.CHEST, new ItemStack(old));
+        ArmorSystem.armorTick(sp);
+        ArmorGear.Worn w = ArmorData.worn(sp.getItemBySlot(EquipmentSlot.CHEST));
+        ArmorGear.Def want = ArmorGear.legacyDef("str", 40, "chest");
+        h.assertTrue(want != null && want.concept().equals("atk"), "str → atk " + want);
+        h.assertTrue(w != null && w.def().id().equals(want.id()) && w.grade().equals("transcend") && w.subs().size() == ArmorGear.subCount("transcend"),
+                "worn converted " + (w == null ? null : w.def().id() + " " + w.grade() + " " + w.subs()));
+        sp.getInventory().setItem(5, new ItemStack(GearItems.legacyItem(Armor.armorId("dex", 20, "common", "boots"))));
+        sp.getInventory().setItem(6, new ItemStack(GearItems.legacyItem(Armor.armorId("int", 50, "transcend", "helmet"))));
+        int n = ArmorSystem.convertLegacy(sp, sp.getInventory(), true);
+        ArmorGear.Worn boots = ArmorData.worn(sp.getInventory().getItem(5));
+        ArmorGear.Worn helm = ArmorData.worn(sp.getInventory().getItem(6));
+        h.assertTrue(n == 2, "converted " + n);
+        h.assertTrue(boots != null && boots.def().concept().equals("crit") && boots.def().piece().equals("boots") && boots.grade().equals("common") && boots.subs().isEmpty(),
+                "dex boots → crit " + (boots == null ? null : boots.def().id()));
+        ArmorGear.Def voidWant = ArmorGear.legacyDef("int", 50, "helmet");
+        h.assertTrue(helm != null && helm.def().id().equals(voidWant.id()) && helm.def().concept().equals("int") && helm.grade().equals("transcend"),
+                "void int helmet → " + voidWant.id() + " " + (helm == null ? null : helm.def().id()));
+        done(h, sp);
+    }
+
+    /** 갑옷 상점 (클라이언트 없이): 40렙 = 방패 성벽 세트 — 컨셉 넷 (가운데 줄 11 · 12 · 14 · 15, 세트 값) → 첫 컨셉 부위 창 → 세트 구매 (일반 · 부옵션 없음) → 돌아가기 */
+    @GameTest(maxTicks = 20)
+    public void armorShopIsland(GameTestHelper h) {
         ServerPlayer sp = player(h);
         Forms.HEADLESS.add(sp.getUUID());
         try {
-            mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, 64); // 0.21.0 지갑의 실버로 냄
+            mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, 100000);
+            ArmorGear.Island isle = mmorpg.fabric.shop.ArmorShop.island(40);
+            h.assertTrue(isle != null && isle.key().equals("shieldwall"), "shop island at 40 " + (isle == null ? null : isle.key()));
             Store.openStore(sp, 40, "armor");
             FormNet.ChestPayload c = chest(sp);
-            h.assertTrue(c != null && c.title().contains("갑옷 상점"), "armor shop opened");
-            List<String> order = Rules.get().strings("ARMOR_TYPE_ORDER");
-            h.assertTrue(order.size() == 10, "types " + order);
-            for (int i = 0; i < order.size(); i++) {
-                int slot = mmorpg.fabric.shop.ArmorShop.typeSlot(i);
-                h.assertTrue(slot == (i < 5 ? 11 + i : 20 + i - 5), "slot of " + order.get(i) + " = " + slot);
-                FormNet.SlotData d = c.slots().get(slot);
-                h.assertTrue(d.kind() == mmorpg.fabric.ui.Slot.PRICE && d.num() == (int) Armor.setPrice(order.get(i), 40), "set price " + order.get(i));
-                String lore = String.join("\n", d.lore());
-                h.assertTrue(lore.contains("어울리는 무기"), "weapons line " + order.get(i) + ": " + lore);
+            h.assertTrue(c != null && c.title().contains("갑옷 상점") && c.title().contains(isle.set()), "armor shop opened " + (c == null ? null : c.title()));
+            int price = mmorpg.fabric.shop.ArmorShop.setPrice(isle);
+            int[] slots = {11, 12, 14, 15};
+            for (int i = 0; i < 4; i++) {
+                FormNet.SlotData d = c.slots().get(slots[i]);
+                h.assertTrue(d.kind() == mmorpg.fabric.ui.Slot.PRICE && d.num() == price, "set price " + isle.concepts().get(i) + " " + d.num() + " vs " + price);
             }
-            h.assertTrue(String.join("\n", c.slots().get(20).lore()).contains("마검"), "intstr → 마검");
-            h.assertTrue(String.join("\n", c.slots().get(12).lore()).contains("단검") && String.join("\n", c.slots().get(12).lore()).contains("활"), "dex → 단검 · 활");
-            h.assertTrue(Forms.answer(sp, 20, null), "pick intstr");
+            String concept = isle.concepts().get(0);
+            h.assertTrue(Forms.answer(sp, 11, null), "pick " + concept);
             c = chest(sp);
-            h.assertTrue(c != null && c.title().contains("마력+힘 갑옷"), "pieces window " + (c == null ? null : c.title()));
-            int price = (int) Armor.setPrice("intstr", 40);
+            h.assertTrue(c != null && c.title().contains(ArmorGear.concept(concept).name() + " 갑옷"), "pieces window " + (c == null ? null : c.title()));
+            int before = Inv.money(sp);
             Forms.answer(sp, 15, null);
-            for (String p : Armor.PIECE_ORDER) {
-                h.assertTrue(countIn(sp, GearItems.byId(Armor.armorId("intstr", 40, "common", p))) == 1, "bought " + p);
+            for (ArmorGear.Def d : mmorpg.fabric.shop.ArmorShop.pieces(isle, concept)) {
+                h.assertTrue(countIn(sp, GearItems.armorItem(d)) == 1, "bought " + d.id());
             }
-            h.assertTrue(Inv.money(sp) == 64 - price, "paid " + Inv.money(sp) + " (set " + price + ")");
+            for (int i = 0; i < Inv.SIZE; i++) {
+                ArmorGear.Worn w = ArmorData.worn(sp.getInventory().getItem(i));
+                if (w != null) h.assertTrue(w.grade().equals("common") && w.subs().isEmpty() && w.enh() == 0, "common, no subs " + w.def().id());
+            }
+            h.assertTrue(Inv.money(sp) == before - price, "paid " + Inv.money(sp) + " (set " + price + ")");
             Forms.answer(sp, 22, null); // 돌아가기
             c = chest(sp);
             h.assertTrue(c != null && c.title().contains("갑옷 상점"), "back to the shop");

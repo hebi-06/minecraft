@@ -34,8 +34,9 @@ public final class RpgContainerToolsTests {
         return new ItemStack(RpgItems.byId(Weapons.weaponFrom(type, level, grade).id()));
     }
 
-    private static ItemStack armor(String type, int level, String grade, String piece) {
-        return new ItemStack(GearItems.byId(Armor.armorId(type, level, grade, piece)));
+    /** 2026-12-04 섬 갑옷 (등급은 아이템마다) */
+    private static ItemStack armor(String island, String concept, String piece, String grade) {
+        return mmorpg.fabric.gear.ArmorData.create(mmorpg.core.ArmorGear.def(island, concept, piece), grade, java.util.List.of(), 0);
     }
 
     private static ChestMenu chest(ServerPlayer sp, SimpleContainer box) {
@@ -51,11 +52,11 @@ public final class RpgContainerToolsTests {
         box.setItem(2, new ItemStack(Items.DIRT, 30));
         box.setItem(3, RuneItems.stack("int", "transcend"));
         box.setItem(5, new ItemStack(Items.DIRT, 40));
-        box.setItem(7, armor("str", 20, "common", "boots"));
+        box.setItem(7, armor("thunder", "crit", "boots", "common"));
         box.setItem(8, new ItemStack(EconomyItems.GOLD_COIN, 5));
         box.setItem(10, new ItemStack(Items.COBBLESTONE, 64));
         box.setItem(12, weapon("sword", 40, "transcend"));
-        box.setItem(20, armor("str", 40, "transcend", "helmet"));
+        box.setItem(20, armor("shieldwall", "atk", "helmet", "transcend"));
         ChestMenu m = chest(sp, box);
         String r = ContainerTools.sort(m);
         h.assertTrue(r.startsWith("§a"), "sorted: " + r);

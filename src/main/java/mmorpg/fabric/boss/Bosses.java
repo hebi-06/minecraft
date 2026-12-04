@@ -963,13 +963,29 @@ public final class Bosses {
 
     /** [최소, 최대, 확률] → 개수 (확률이면 하나 더) */
     static int rollRange(List<Double> r) {
+        return rollRange(r, 1);
+    }
+
+    /**
+     * 2026-12-04 레이드 드랍 (갑옷 약탈 · 부옵션 — mult = 1 + %): 덤 +1 확률 × mult (확률이 없는 줄은 mult − 1 의 확률로 +1), 최대 아무것도 없는 줄 ([0, 0]) 은 그대로
+     */
+    static int rollRange(List<Double> r, double mult) {
         if (r == null || r.size() < 2) return 0;
         double lo = r.get(0);
         double hi = r.get(1);
         int n = (int) (lo + Math.floor(random() * (hi - lo + 1)));
-        if (r.size() > 2 && random() < r.get(2)) n += 1;
+        // 난수를 쓰는 차례는 예전과 같게 (덤 확률이 적힌 줄은 늘 한 번 · 배율이 없으면 적히지 않은 줄은 쓰지 않음 — 시험의 정한 난수)
+        if (r.size() > 2) {
+            if (random() < Math.min(1, r.get(2) * mult)) n += 1;
+        } else if (hi > 0 && mult > 1 && random() < Math.min(1, mult - 1)) {
+            n += 1;
+        }
         return Math.max(0, n);
     }
+
+    /** 2026-12-04 레이드 드랍 배율 (1 + % — 갑옷), 보상 아이템을 한 번 더 굴릴 확률 (갑옷 초월 「약탈」) */
+    public static java.util.function.ToDoubleFunction<ServerPlayer> raidMult = sp -> 1;
+    public static java.util.function.ToDoubleFunction<ServerPlayer> rerollChance = sp -> 0;
 
     /** n 개를 64 씩 묶어 줌 */
     private static void giveMany(ServerPlayer p, Item item, int n) {
@@ -1004,25 +1020,38 @@ public final class Bosses {
             Wallet.give(p, Economy.Kind.GOLD, gold);
             got.add("§6골드 " + gold + "§r§f");
         }
-        giveTickets(got, p, rollRange(L.numbersOrNull("ticket")), false, "룬 뽑기권");
-        giveTickets(got, p, rollRange(L.numbersOrNull("ticketAdv")), true, "고급 룬 뽑기권");
+        // 2026-12-04 레이드 드랍 (갑옷 약탈 · 부옵션): 아이템 줄의 덤 확률 × 배율, 초월 「약탈」 은 아이템을 한 번 더 굴림
+        double raidMul = Math.max(1, raidMult.applyAsDouble(p));
+        rollItems(got, p, L, more, raidMul);
+        double reroll = rerollChance.applyAsDouble(p);
+        if (reroll > 0 && random() < reroll) {
+            got.add("§5약탈! §f보상 아이템 한 번 더");
+            rollItems(got, p, L, more, raidMul);
+        }
+        got.addAll(mmorpg.fabric.relic.RelicSystem.dropForBoss(p, enc.key)); // 0.43.0 아티팩트 (RELICS.drops.bosses — 사람마다)
+        double xp = L.numOr("xp", 0) * Math.max(0, mmorpg.fabric.quest.Loot.xpMult.applyAsDouble(p)); // 2026-12-04 갑옷 경험치 옵션
+        // 0.24.2 최고 레벨 (60) 이면 경험치 없음 (줄도 빼고)
+        if (xp > 0 && !mmorpg.core.Leveling.atMax(p.experienceLevel)) {
+            int n = (int) Math.round(xp);
+            p.giveExperiencePoints(n);
+            got.add("경험치 " + n);
+        }
+        return got;
+    }
+
+    /** 보상 아이템 (룬 뽑기권 · 레이드 재료 · 보스 재료) — raidMul = 레이드 드랍 배율 */
+    private static void rollItems(List<String> got, ServerPlayer p, Obj L, Function<String, Integer> more, double raidMul) {
+        giveTickets(got, p, rollRange(L.numbersOrNull("ticket"), raidMul), false, "룬 뽑기권");
+        giveTickets(got, p, rollRange(L.numbersOrNull("ticketAdv"), raidMul), true, "고급 룬 뽑기권");
         Obj raid = R.obj("RAID_MATERIALS");
         for (String k : List.of("stone", "bright", "scroll", "ore")) {
-            giveLoot(got, p, GearItems.byId(raid.obj(k).str("item")), rollRange(L.numbersOrNull(k)), raid.obj(k).str("name"));
+            giveLoot(got, p, GearItems.byId(raid.obj(k).str("item")), rollRange(L.numbersOrNull(k), raidMul), raid.obj(k).str("name"));
         }
         // 보스 재료 (v2.0.0): 보스 무기 제작용
         Obj mats = R.obj("BOSS_MATERIALS");
         for (String k : R.strings("BOSS_MATERIAL_ORDER")) {
-            giveLoot(got, p, GearItems.byId(mats.obj(k).str("item")), rollRange(L.numbersOrNull(k)) + more.apply(k), mats.obj(k).str("name"));
+            giveLoot(got, p, GearItems.byId(mats.obj(k).str("item")), rollRange(L.numbersOrNull(k), raidMul) + more.apply(k), mats.obj(k).str("name"));
         }
-        got.addAll(mmorpg.fabric.relic.RelicSystem.dropForBoss(p, enc.key)); // 0.43.0 아티팩트 (RELICS.drops.bosses — 사람마다)
-        double xp = L.numOr("xp", 0);
-        // 0.24.2 최고 레벨 (60) 이면 경험치 없음 (줄도 빼고)
-        if (xp > 0 && !mmorpg.core.Leveling.atMax(p.experienceLevel)) {
-            p.giveExperiencePoints((int) xp);
-            got.add("경험치 " + Js.str(xp));
-        }
-        return got;
     }
 
     private static void giveLoot(List<String> got, ServerPlayer p, Item item, int n, String label) {

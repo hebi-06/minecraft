@@ -1,6 +1,7 @@
 package mmorpg.fabric.test;
 
 import java.util.List;
+import mmorpg.core.ArmorGear;
 import mmorpg.core.Enhance;
 import mmorpg.core.Weapon;
 import mmorpg.core.Weapons;
@@ -10,7 +11,7 @@ import mmorpg.fabric.gear.GearItems;
 import mmorpg.fabric.gear.WeaponEnhance;
 import mmorpg.fabric.smith.EnhanceWindow;
 import mmorpg.fabric.smith.Smith;
-import mmorpg.fabric.smith.VoidArmorCraft;
+import mmorpg.fabric.smith.ArmorCraft;
 import mmorpg.fabric.ui.FormNet;
 import mmorpg.fabric.ui.Forms;
 import mmorpg.fabric.ui.Inv;
@@ -29,7 +30,7 @@ import net.minecraft.world.item.Items;
  * 대장장이 게임 시험 (서버, 클라이언트 없이 창 흐름 — Forms.HEADLESS · Forms.answer): 무기 강화 (성공 · 실패 — +1~+5 그대로, +6 부터 한 단계 하락,
  * 수호 주문서는 실패했을 때만 사라지고 단계 유지 · 재료는 판정 때 소모), 재료가 모자라면 쓰지 않음, 망치질 도중 무기를 옮기면 취소 (재료 그대로),
  * 영웅 무기 레벨 올리기 (30 → 35 · 비용 · 강화 단계 · 모루 이름 유지), 보스 무기 제작 (재료 · 실버 · 별철 광석 소모, 모자라면 아무것도 쓰지 않음),
- * 0.36.0 초월 무기 레벨 올리기 (40 → 45 — 골드 + 공허 재료) · 공허의 갑옷 제작 (제작 창 넷째 쪽 — 부위 · 네 부위 한 번에).
+ * 0.36.0 초월 무기 레벨 올리기 (40 → 45 — 골드 + 공허 재료) · 2026-12-04 섬 갑옷 제작 (제작 창 넷째 쪽 — 섬 → 컨셉 · 등급 → 부위 · 네 부위 한 번에) · 갑옷 강화 (상한 없음).
  * 강화 성공 여부는 EnhanceWindow.rand 로 정함 — 난수를 바꾸는 시험은 하나 (enhanceOutcomes) 에 모아 차례로 (함께 도는 시험끼리 섞이지 않게).
  */
 public final class RpgSmithTests {
@@ -282,75 +283,156 @@ public final class RpgSmithTests {
         finish(h, sp);
     }
 
+    /** 제작 창의 갑옷 제작 쪽으로 (윗줄 가운데 칸 = 다음 쪽 — 처음 여는 쪽은 가진 재료로 정해짐) */
+    private static boolean toArmorPage(ServerPlayer sp) {
+        for (int i = 0; i < 6; i++) {
+            FormNet.ChestPayload c = chest(sp);
+            if (c != null && c.title().contains("갑옷 제작")) return true;
+            Forms.answer(sp, 4, null);
+        }
+        return chest(sp) != null && chest(sp).title().contains("갑옷 제작");
+    }
+
     /**
-     * 0.36.0 공허의 갑옷 제작 (대장장이 제작 창 넷째 쪽): 공허 전리품을 가지면 그 쪽부터 열림 (힘 칸 = 공허 갑옷 그림) → 힘 종류 창 → 투구 확인 창 →
-     * 골드가 1 모자라면 아무것도 쓰지 않음 → 채우면 골드 10 · 독주머니 15 · 칼날 15 · 핵 10 을 내고 투구 → 네 부위 한 번에 (한 벌 비용) → 4부위 →
-     * 돌아가기 → 윗줄 가운데 칸: 영웅 쪽
+     * 2026-12-04 섬 갑옷 제작 (대장장이 제작 창 넷째 쪽 — 예전 공허의 갑옷 자리): 갑옷 제작 쪽 → 사막 섬 칸 → 섬 창 (컨셉 줄 × 희귀 ~ 초월) → 첫 컨셉 희귀 → 부위 창 →
+     * 투구 확인 창 → 실버가 1 모자라면 아무것도 쓰지 않음 → 채우면 실버 · 사막 전리품을 내고 희귀 투구 (부옵션 1개 굴림) → 네 부위 한 번에 (한 벌 비용) → 4부위 →
+     * 돌아가기 (섬 창 → 쪽) → 윗줄 가운데 칸: 장신구 쪽 → 영웅 쪽
      */
     @GameTest(maxTicks = 40)
-    public void craftVoidArmor(GameTestHelper h) {
+    public void craftIslandArmor(GameTestHelper h) {
         ServerPlayer sp = RpgGearTests.player(h);
+        sp.setExperienceLevels(20);
         Forms.HEADLESS.add(sp.getUUID());
-        h.assertTrue(VoidArmorCraft.enabled() && Smith.CRAFT_PAGES.size() == 5 && Smith.voidPage(3) && Smith.artifactPage(4), "void armor page " + Smith.CRAFT_PAGES);
-        VoidArmorCraft.Cost helm = VoidArmorCraft.pieceCost("helmet");
-        VoidArmorCraft.Cost set = VoidArmorCraft.setCost();
-        h.assertTrue(helm.gold() == 10 && set.gold() == 48 && set.items().size() == 3, "costs " + helm + " / " + set);
-        Item leaper = mmorpg.fabric.ui.Icon.itemById("rpg:loot_void_leaper");
-        Item stalker = mmorpg.fabric.ui.Icon.itemById("rpg:loot_void_stalker");
-        Item jelly = mmorpg.fabric.ui.Icon.itemById("rpg:loot_void_jelly");
-        int[] need = {set.items().get("rpg:loot_void_leaper"), set.items().get("rpg:loot_void_stalker"), set.items().get("rpg:loot_void_jelly")};
-        h.assertTrue(need[0] == 70 && need[1] == 70 && need[2] == 55 && helm.items().get("rpg:loot_void_jelly") == 10, "set items " + set.items());
-        // 투구 + 한 벌 몫
-        Item[] mats = {leaper, stalker, jelly};
+        h.assertTrue(ArmorCraft.enabled() && Smith.CRAFT_PAGES.size() == 5 && Smith.voidPage(3) && Smith.artifactPage(4), "armor craft page " + Smith.CRAFT_PAGES);
+        ArmorGear.Island isle = ArmorGear.island("sands");
+        String concept = isle.concepts().get(0);
+        ArmorGear.Cost helm = ArmorGear.craftCost("sands", "rare", "helmet");
+        ArmorGear.Cost set = ArmorGear.craftSetCost("sands", "rare");
+        h.assertTrue(helm != null && set != null && helm.silver() > 0 && helm.gold() == 0 && set.items().size() == 2, "costs " + helm + " / " + set);
+        // 투구 + 한 벌 몫의 전리품
         int slot = 18;
-        for (int k = 0; k < 3; k++) {
-            int n = need[k] + helm.items().get(BuiltInRegistries.ITEM.getKey(mats[k]).toString());
-            for (; n > 0; n -= 64) sp.getInventory().setItem(slot++, new ItemStack(mats[k], Math.min(64, n)));
+        List<Item> mats = new java.util.ArrayList<>();
+        for (String id : set.items().keySet()) {
+            Item m = mmorpg.fabric.ui.Icon.itemById(id);
+            h.assertTrue(m != null, "loot item " + id);
+            mats.add(m);
+            int n = set.items().get(id) + helm.items().get(id);
+            for (; n > 0; n -= 64) sp.getInventory().setItem(slot++, new ItemStack(m, Math.min(64, n)));
         }
-        mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.GOLD, helm.gold() - 1);
-        Item helmet = GearItems.byId("rpg:armor_str_l50_transcend_helmet");
-        h.assertTrue(helmet != null, "void helmet item");
+        mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, helm.silver() - 1);
+        ArmorGear.Def helmDef = ArmorGear.def("sands", concept, "helmet");
+        Item helmet = GearItems.armorItem(helmDef);
         Smith.smithLoop(sp, "craft", null);
-        FormNet.ChestPayload c = chest(sp);
-        h.assertTrue(c != null && c.title().contains("공허"), "opens on the void armor page: " + (c == null ? null : c.title()));
-        int strSlot = VoidArmorCraft.typeSlot("str");
-        h.assertTrue(c.slots().get(strSlot).icon().item().is(GearItems.byId("rpg:armor_str_l50_transcend_chest")), "str slot = void chest");
-        Forms.answer(sp, strSlot, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("힘 갑옷"), "type window: " + (chest(sp) == null ? null : chest(sp).title()));
-        h.assertTrue(chest(sp).slots().get(10).icon().item().is(helmet), "helmet at 10");
-        // 골드 9 < 10: 그대로
-        Forms.answer(sp, 10, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("공허의 갑옷 제작"), "confirm window");
+        h.assertTrue(toArmorPage(sp), "armor craft page: " + (chest(sp) == null ? null : chest(sp).title()));
+        int isleSlot = ArmorCraft.islandSlot("sands");
+        h.assertTrue(isleSlot >= 0 && chest(sp).slots().get(isleSlot).icon().item().is(GearItems.armorItem(ArmorGear.def("sands", concept, "chest"))), "sands slot = sands chest");
+        Forms.answer(sp, isleSlot, null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains(isle.set() + " 갑옷 제작"), "island window: " + (chest(sp) == null ? null : chest(sp).title()));
+        Forms.answer(sp, ArmorCraft.gradeSlot(0, 0), null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("희귀") && chest(sp).title().contains(ArmorGear.concept(concept).name()), "pieces window: " + (chest(sp) == null ? null : chest(sp).title()));
+        h.assertTrue(chest(sp).slots().get(ArmorCraft.PIECE_FIRST).icon().item().is(helmet), "helmet at 10");
+        // 실버 1 부족: 그대로
+        Forms.answer(sp, ArmorCraft.PIECE_FIRST, null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("갑옷 제작"), "confirm window");
         Forms.answer(sp, 11, null);
-        h.assertTrue(body(sp).contains("재료 부족") && body(sp).contains("골드 1"), "lack: " + body(sp));
-        h.assertTrue(RpgGearTests.countIn(sp, helmet) == 0 && RpgGearTests.countIn(sp, leaper) == 85 && RpgGearTests.countIn(sp, jelly) == 65
-                && mmorpg.fabric.economy.Wallet.total(sp, mmorpg.core.Economy.Kind.GOLD) == helm.gold() - 1, "nothing used");
-        // 골드를 채우고 (투구 + 한 벌) 다시
-        mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.GOLD, helm.gold() + set.gold());
-        Forms.answer(sp, 10, null);
+        h.assertTrue(body(sp).contains("재료 부족") && body(sp).contains("실버 1"), "lack: " + body(sp));
+        h.assertTrue(RpgGearTests.countIn(sp, helmet) == 0 && Inv.money(sp) == helm.silver() - 1, "nothing used");
+        for (String id : set.items().keySet()) {
+            h.assertTrue(RpgGearTests.countIn(sp, mmorpg.fabric.ui.Icon.itemById(id)) == set.items().get(id) + helm.items().get(id), "kept " + id);
+        }
+        // 실버를 채우고 (투구 + 한 벌) 다시
+        mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, helm.silver() + set.silver());
+        Forms.answer(sp, ArmorCraft.PIECE_FIRST, null);
         Forms.answer(sp, 11, null);
         h.assertTrue(body(sp).contains("완료"), "helmet done: " + body(sp));
-        h.assertTrue(RpgGearTests.countIn(sp, helmet) == 1 && RpgGearTests.countIn(sp, leaper) == 70 && RpgGearTests.countIn(sp, stalker) == 70
-                && RpgGearTests.countIn(sp, jelly) == 55 && mmorpg.fabric.economy.Wallet.total(sp, mmorpg.core.Economy.Kind.GOLD) == set.gold(), "paid helmet cost");
+        h.assertTrue(RpgGearTests.countIn(sp, helmet) == 1 && Inv.money(sp) == set.silver(), "paid helmet cost");
+        for (String id : set.items().keySet()) h.assertTrue(RpgGearTests.countIn(sp, mmorpg.fabric.ui.Icon.itemById(id)) == set.items().get(id), "used helmet share " + id);
+        ArmorGear.Worn made = null;
+        for (int i = 0; i < Inv.SIZE; i++) {
+            ArmorGear.Worn w = mmorpg.fabric.gear.ArmorData.worn(sp.getInventory().getItem(i));
+            if (w != null) made = w;
+        }
+        h.assertTrue(made != null && made.def().id().equals(helmDef.id()) && made.grade().equals("rare") && made.subs().size() == 1 && made.enh() == 0,
+                "rare helmet with 1 sub " + (made == null ? null : made.subs()));
         // 네 부위 한 번에
-        Forms.answer(sp, VoidArmorCraft.SET_SLOT, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("공허의 갑옷 제작") && chest(sp).body().contains("네 부위"), "set confirm: " + body(sp));
+        Forms.answer(sp, ArmorCraft.SET_SLOT, null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("갑옷 제작") && chest(sp).body().contains("세트"), "set confirm: " + body(sp));
         Forms.answer(sp, 11, null);
         h.assertTrue(body(sp).contains("완료"), "set done: " + body(sp));
-        for (String p : mmorpg.core.Armor.PIECE_ORDER) {
-            int n = RpgGearTests.countIn(sp, GearItems.byId("rpg:armor_str_l50_transcend_" + p));
+        for (String p : ArmorGear.PIECES) {
+            int n = RpgGearTests.countIn(sp, GearItems.armorItem(ArmorGear.def("sands", concept, p)));
             h.assertTrue(n == (p.equals("helmet") ? 2 : 1), p + " " + n);
         }
         for (Item m : mats) h.assertTrue(RpgGearTests.countIn(sp, m) == 0, "used " + m);
-        h.assertTrue(mmorpg.fabric.economy.Wallet.total(sp, mmorpg.core.Economy.Kind.GOLD) == 0, "gold 0");
-        // 돌아가기 → 공허의 갑옷 쪽 → 윗줄 가운데 칸: 아티팩트 쪽 (0.37.0) → 영웅 쪽
-        Forms.answer(sp, VoidArmorCraft.BACK_SLOT, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("공허"), "back to the page");
+        h.assertTrue(Inv.money(sp) == 0, "silver 0: " + Inv.money(sp));
+        // 돌아가기 → 섬 창 → 쪽 → 윗줄 가운데 칸: 장신구 쪽 → 영웅 쪽
+        Forms.answer(sp, ArmorCraft.BACK_SLOT, null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains(isle.set() + " 갑옷 제작"), "back to the island window");
+        Forms.answer(sp, ArmorCraft.ISLE_BACK, null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("섬 고르기"), "back to the page: " + (chest(sp) == null ? null : chest(sp).title()));
         Forms.answer(sp, 4, null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains("장신구"), "next page: " + (chest(sp) == null ? null : chest(sp).title()));
         Forms.answer(sp, 4, null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains("영웅"), "then: " + (chest(sp) == null ? null : chest(sp).title()));
         finish(h, sp);
+    }
+
+    /**
+     * 2026-12-04 갑옷 강화 (무기 강화 창의 갑옷 탭 → 입은 갑옷 · 가방): 입은 갑옷 (가슴) +10 → 성공이면 그 자리에서 +11 (주옵션 × 1.6 · 벗지 않음), 실패면 재료만 쓰고 그대로 (단계
+     * 하락 없음), 강화석 · 빛나는 강화석 소모 — 상한 없음
+     */
+    @GameTest(maxTicks = 120)
+    public void enhanceArmor(GameTestHelper h) {
+        ServerPlayer sp = RpgGearTests.player(h);
+        sp.setExperienceLevels(45);
+        Forms.HEADLESS.add(sp.getUUID());
+        ArmorGear.Def d = ArmorGear.def("shieldwall", "critDmg", "chest");
+        ItemStack chestItem = mmorpg.fabric.gear.ArmorData.create(d, "hero", List.of(new ArmorGear.Sub("atk", 1.0)), 10);
+        sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, chestItem);
+        mmorpg.fabric.gear.ArmorSystem.armorTick(sp);
+        double main10 = mmorpg.fabric.gear.ArmorSystem.total(sp, "critDmg");
+        ArmorGear.EnhCost c = ArmorGear.enhanceCost(10, "hero");
+        h.assertTrue(c.rate() > 0 && c.rate() < 0.2 && c.stone() > 0 && c.bright() > 0, "+10 → +11 cost " + c);
+        sp.getInventory().setItem(20, new ItemStack(stone(), c.stone() * 2));
+        sp.getInventory().setItem(21, new ItemStack(bright(), c.bright() * 2));
+        mmorpg.fabric.smith.ArmorEnhance.rand = () -> 0.0; // (갑옷 강화만의 난수 — 무기 강화 시험의 EnhanceWindow.rand 와 섞이지 않음)
+        Smith.smithLoop(sp, "enhance", null);
+        FormNet.ChestPayload w = chest(sp);
+        h.assertTrue(w != null && w.title().contains("무기 강화") && w.slots().get(7).name().contains("갑옷 강화"), "armor tab on the weapon window");
+        Forms.answer(sp, 7, null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("갑옷 강화"), "armor window: " + (chest(sp) == null ? null : chest(sp).title()));
+        int chestSlot = mmorpg.fabric.smith.ArmorEnhance.WORN_FIRST + 1;
+        h.assertTrue(chest(sp).slots().get(chestSlot).name().contains("+10"), "worn chest +10: " + chest(sp).slots().get(chestSlot).name());
+        Forms.answer(sp, chestSlot, null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("+10 → +11"), "confirm: " + (chest(sp) == null ? null : chest(sp).title()));
+        Forms.answer(sp, 11, null);
+        h.assertTrue(RpgGearTests.countIn(sp, stone()) == c.stone() * 2, "materials taken only at the end");
+        h.runAfterDelay(ANIM + 3, () -> {
+            ItemStack now = sp.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+            ArmorGear.Worn worn = mmorpg.fabric.gear.ArmorData.worn(now);
+            h.assertTrue(worn != null && worn.enh() == 11 && worn.subs().size() == 1 && worn.grade().equals("hero"), "worn +11 " + (worn == null ? null : worn.enh()));
+            h.assertTrue(RpgGearTests.countIn(sp, stone()) == c.stone() && RpgGearTests.countIn(sp, bright()) == c.bright(), "paid once");
+            mmorpg.fabric.gear.ArmorSystem.armorTick(sp);
+            double main11 = mmorpg.fabric.gear.ArmorSystem.total(sp, "critDmg");
+            double want = ArmorGear.mainValue(d, "hero", 11);
+            h.assertTrue(main11 > main10 && Math.abs(main11 - want) < 0.11, "main " + main10 + " → " + main11 + " (want " + want + ")");
+            h.assertTrue(body(sp).contains("성공"), "success text: " + body(sp));
+            // 실패: 단계 그대로 · 재료만
+            ArmorGear.EnhCost c11 = ArmorGear.enhanceCost(11, "hero");
+            sp.getInventory().setItem(20, new ItemStack(stone(), c11.stone()));
+            sp.getInventory().setItem(21, new ItemStack(bright(), c11.bright()));
+            mmorpg.fabric.smith.ArmorEnhance.rand = () -> 0.999;
+            Forms.answer(sp, chestSlot, null);
+            Forms.answer(sp, 11, null);
+            h.runAfterDelay(ANIM + 3, () -> {
+                ArmorGear.Worn w2 = mmorpg.fabric.gear.ArmorData.worn(sp.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
+                h.assertTrue(w2 != null && w2.enh() == 11, "fail keeps +11 " + (w2 == null ? null : w2.enh()));
+                h.assertTrue(RpgGearTests.countIn(sp, stone()) == 0 && RpgGearTests.countIn(sp, bright()) == 0, "materials used on failure");
+                h.assertTrue(body(sp).contains("그대로"), "fail text: " + body(sp));
+                mmorpg.fabric.smith.ArmorEnhance.rand = Math::random;
+                finish(h, sp);
+            });
+        });
     }
 
     /** 보스 무기 제작 (영웅 쪽 첫 무기): 별철 광석이 하나 모자라면 아무것도 쓰지 않음, 채우면 재료 · 실버 · 별철 광석을 내고 무기 */

@@ -168,7 +168,7 @@ public final class RpgMarketGallery implements FabricClientGameTest {
     private void market(ClientGameTestContext ctx, TestServerContext server, TestServerConnection conn) {
         server.runOnServer(s -> {
             MarketStore.seed(s, HANS, "대장장이한스", new ItemStack(RpgItems.byId(Weapons.weaponFrom("sword", 20, "rare").id())), 450);
-            MarketStore.seed(s, HANS, "대장장이한스", new ItemStack(GearItems.byId(Armor.armorId("str", 40, "transcend", "chest"))), 1200);
+            MarketStore.seed(s, HANS, "대장장이한스", mmorpg.fabric.gear.ArmorData.roll(mmorpg.core.ArmorGear.def("shieldwall", "atk", "chest"), "transcend", () -> 0.5), 1200);
             MarketStore.seed(s, HANS, "대장장이한스", new ItemStack(GearItems.byId("rpg:enhance_stone"), 5), 120);
             MarketStore.seed(s, MIRA, "룬수집가미라", RuneItems.stack("int", "hero"), 2800);
             MarketStore.seed(s, MIRA, "룬수집가미라", RuneItems.ticket(2, false), 300);

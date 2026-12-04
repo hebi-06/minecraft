@@ -67,6 +67,8 @@ public final class EnhanceWindow {
     static final int TAB_SLOT = 0;
     /** 0.43.0 장신구 · 아티팩트 강화 탭 (무기 강화 창 ↔ 장신구 · 아티팩트 강화 창) */
     static final int GEAR_TAB_SLOT = 1;
+    /** 2026-12-04 갑옷 강화 탭 ({@link ArmorEnhance}) */
+    static final int ARMOR_TAB_SLOT = 7;
     static final int CRAFT_TAB_SLOT = 8;
     static final int STONE_SLOT = 2;
     static final int BRIGHT_SLOT = 3;
@@ -157,6 +159,7 @@ public final class EnhanceWindow {
         if (Enhance.gearEnabled()) {
             form.set(GEAR_TAB_SLOT, Slot.of(Icon.item(GearEnhance.icon()), "§d장신구 · 아티팩트 강화로").lore("§7낀 장신구 · 판의 아티팩트 · 가방의 것", "§7옵션 · 스탯 줄 +4 ~ +50%"));
         }
+        if (ArmorEnhance.enabled()) form.set(ARMOR_TAB_SLOT, ArmorEnhance.tabSlot());
         form.set(STONE_SLOT, Slot.of(STONE.str("icon"), STONE.str("color") + "보유 " + STONE.str("name") + " §f" + st).count(st));
         form.set(BRIGHT_SLOT, Slot.of(BRIGHT.str("icon"), BRIGHT.str("color") + "보유 " + BRIGHT.str("name") + " §f" + br).count(br));
         form.set(INFO_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화 §f(+1 ~ +" + MAX + ")")
@@ -164,7 +167,7 @@ public final class EnhanceWindow {
                         "§7+" + ANNOUNCE_FROM + " 이상 성공은 서버 전체 알림")
                 .deco());
         form.set(SCROLL_SLOT, Slot.of(SCROLL.str("icon"), SCROLL.str("color") + "보유 " + SCROLL.str("name") + " §f" + sc).count(sc));
-        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅·초월 무기 만들기", "§7공허 전리품으로 공허의 갑옷 만들기",
+        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅·초월 무기 만들기", "§7섬 전리품으로 섬 갑옷 만들기 (희귀 ~ 초월)",
                 "§7전리품 · 보스 재료로 장신구 만들기"));
         for (int i = 0; i < list.size(); i++) {
             Entry e = list.get(i);
@@ -473,6 +476,7 @@ public final class EnhanceWindow {
             else if (sel == TAB_SLOT) next.accept("smith");
             else if (sel == CRAFT_TAB_SLOT) next.accept("craft");
             else if (sel == GEAR_TAB_SLOT && Enhance.gearEnabled()) GearEnhance.step(sp, "", guard + 1, next);
+            else if (sel == ARMOR_TAB_SLOT && ArmorEnhance.enabled()) ArmorEnhance.step(sp, "", guard + 1, next);
             else {
                 int i = sel - FIRST;
                 Entry e = i >= 0 && i < list.size() ? list.get(i) : null;

@@ -385,13 +385,15 @@ public final class VanillaCosmetics {
         String slot = slotKey(eq.slot());
         if (slot == null) return;
         Visual v = visual(view.look(), slot, view.invisible());
+        // 2026-12-04 갑옷 개편: 글자 1번 = 등급 (가방 그림 — ArmorData) 은 그대로 두고 0번 (머리 장식 · 숨김) 만 바꿈
+        String grade = mmorpg.fabric.gear.ArmorData.of(stack).grade();
         switch (v.kind()) {
             case HEAD_ITEM -> {
-                out.set(DataComponents.CUSTOM_MODEL_DATA, cmd(v.value()));
+                out.set(DataComponents.CUSTOM_MODEL_DATA, cmd(v.value(), grade));
                 out.set(DataComponents.EQUIPPABLE, withAsset(eq, null, lookup));
             }
             case HIDE -> {
-                if ("helmet".equals(slot)) out.set(DataComponents.CUSTOM_MODEL_DATA, cmd("hide"));
+                if ("helmet".equals(slot)) out.set(DataComponents.CUSTOM_MODEL_DATA, cmd("hide", grade));
                 out.set(DataComponents.EQUIPPABLE, withAsset(eq, null, lookup));
             }
             default -> {

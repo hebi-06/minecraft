@@ -152,9 +152,14 @@ public final class StatTrees {
 
     /** 0.37.0 나무 밖 보너스 (아티팩트) 가 바뀐 뒤: 이동 속도 · 최대 체력 다시 */
     public static void extraChanged(ServerPlayer sp) {
+        extraChanged(sp, false);
+    }
+
+    /** 2026-12-04 갑옷 (keepRatio = 체력 비율을 그대로 — 갑옷을 바꿔 입어도 체력이 차지 않게) */
+    public static void extraChanged(ServerPlayer sp, boolean keepRatio) {
         if (sp == null || sp.isRemoved()) return;
         applySpeed(sp);
-        RpgHealth.refreshMax(sp, false);
+        RpgHealth.refreshMax(sp, keepRatio);
     }
 
     /** 무기 피해 배율 (평타 · 스킬): 1 + 공격력 % */
