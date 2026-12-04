@@ -1,0 +1,1 @@
+{"textures":{"0":"rpg:item/vmob/bosses_nidhogg_emissive","particle":"rpg:item/vmob/bosses_nidhogg_emissive"},"elements":[{"from":[-10.0707,7.7075,-8.0272],"to":[28.1142,8.4287,31.52],"faces":{"up":{"uv":[11.40625,1.8125,10.53125,0.0],"texture":"#0"},"down":{"uv":[12.28125,0.0,11.40625,1.8125],"texture":"#0"}},"light_emission":15}]}

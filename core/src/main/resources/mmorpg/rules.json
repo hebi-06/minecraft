@@ -5141,10 +5141,10 @@
       "title": "세계수를 갉는 흑룡",
       "level": 38,
       "hp": 25000,
-      "scale": 2.5,
+      "scale": 1,
       "box": [
-        1.6,
-        1.7
+        4,
+        5.5
       ],
       "speed": 0,
       "color": [
@@ -5152,7 +5152,7 @@
         0.22,
         0.42
       ],
-      "textHeight": 4.6,
+      "textHeight": 6.2,
       "arena": {
         "theme": "roots",
         "radius": 22,
@@ -5169,7 +5169,8 @@
         "turn": 8,
         "near": 5.5,
         "keep": 12,
-        "head": 6.6
+        "head": 6.9,
+        "headY": 6.8
       },
       "melee": {
         "reach": 5.2,
@@ -5275,6 +5276,61 @@
         "cd": 40,
         "damage": 70,
         "grace": 30
+      },
+      "rot": {
+        "every": [
+          480,
+          540
+        ],
+        "first": 240,
+        "windup": 20,
+        "spread": 30,
+        "last": 200,
+        "tick": 20,
+        "width": 1.6,
+        "reach": 11.5,
+        "spring": 1.6,
+        "damage": 40,
+        "wither": 60
+      },
+      "gnaw": {
+        "from": 0.7,
+        "every": [
+          780,
+          840
+        ],
+        "first": 0,
+        "go": 1.5,
+        "goMax": 100,
+        "chew": 120,
+        "heal": 0.005,
+        "stop": 0.03,
+        "stagger": 80,
+        "bonus": 0.3,
+        "warn": 30,
+        "damage": 90,
+        "lift": 0.8
+      },
+      "inhale": {
+        "from": 0.5,
+        "every": [
+          1180,
+          1240
+        ],
+        "first": 0,
+        "move": 30,
+        "time": 80,
+        "pull": [
+          0.12,
+          0.42
+        ],
+        "tug": 4,
+        "shadow": 1.8,
+        "shadowRadius": 1.6,
+        "range": 5,
+        "cone": 80,
+        "damage": 150,
+        "wither": 80
       },
       "far": {
         "name": "독 가시",

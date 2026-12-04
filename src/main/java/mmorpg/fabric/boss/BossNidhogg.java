@@ -35,10 +35,15 @@ import mmorpg.core.Js;
 import mmorpg.core.Obj;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.mob.BedrockMob;
+import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -116,6 +121,13 @@ public final class BossNidhogg implements BossModule {
         public final List<Root> roots = new ArrayList<>();
         public final Map<UUID, Long> high = new HashMap<>();
         public final Map<UUID, Long> highSince = new HashMap<>();
+        /** 2026-12-04 새 패턴: 바꾼 필드 블록 (수액 줄기 · 끊긴 뿌리) · 썩은 수액 · 뿌리 갉기 · 끊긴 뿌리 번호 · 비틀거림 (받는 피해 +) · 들이켜기 */
+        public final ArenaEdits edits = new ArenaEdits();
+        public Rot rot;
+        public Gnaw gnaw;
+        public final Set<Integer> broken = new HashSet<>();
+        public long staggerUntil;
+        public Inhale inhale;
     }
 
     /** 몸: 자리 (x, z — 바닥 높이 + 나는 높이 h), 몸 방향 yaw (라디안), 패턴 중 돌아볼 쪽 want, 걸음 · 날기 (지금 · 목표 · 보낸 값), 마지막으로 옮긴 모습 */
@@ -332,7 +344,7 @@ public final class BossNidhogg implements BossModule {
     /** 머리 (연출 · 던지는 곳) */
     public static Vec3 headAt(Bosses.Unit u) {
         Vec3 g = headGround(u);
-        return new Vec3(g.x, u.center.y + mem(u).body.h + 4.4, g.z);
+        return new Vec3(g.x, u.center.y + mem(u).body.h + u.def.obj("drive").numOr("headY", 4.4), g.z); // 2026-12-04 PC 모델 (머리 약 6.8칸)
     }
 
     /** 몸 상태대로 엔티티를 옮김 (그대로면 보내지 않음: 서 있을 때 매 틱 옮기지 않게. 밀려난 것은 엔진이 10틱마다 되돌림) */
@@ -718,9 +730,9 @@ public final class BossNidhogg implements BossModule {
             SkillFx.fx(u.dim, "rpg:ground_crack", new Vec3(s.x, s.y + 0.05, s.z), Opt.of("dir", Vec3.ZERO, "spin", random() * 360, "size", radius * 2.2, "life",
                     windup / 20.0 + 0.4, "color", new double[] {0.35, 0.22, 0.14}, "alpha", 0.85));
         }
-        u.api.anim(u, "gnaw");
+        u.api.anim(u, "roar_short"); // 2026-12-04 PC 모델: 갉기 (gnaw) 는 뿌리 갉기 패턴의 반복 동작 → 올가미는 짧은 포효
         sound(u, "mob.ravager.bite", headAt(u), 0.6, 1);
-        explain(u, "snare", "§6[보스] 뿌리의 올가미: §f니드호그가 뿌리를 갉으면 멀리 있는 사람 발밑(갈색 원)에서 세계수 뿌리가 솟아 §e속박§f합니다 — 원 밖으로");
+        explain(u, "snare", "§6[보스] 뿌리의 올가미: §f니드호그가 포효하면 멀리 있는 사람 발밑(갈색 원)에서 세계수 뿌리가 솟아 §e속박§f합니다 — 원 밖으로");
         u.api.cast(u, "snare", windup + 8, step(windup, (x, n) -> snareHit(x, spots)));
         return true;
     }
@@ -1022,7 +1034,7 @@ public final class BossNidhogg implements BossModule {
         long time = (long) d.num("time");
         m.brand = new Brand(now, now + time, marks);
         m.bigUntil = now + time + 60;
-        u.api.anim(u, "roar");
+        u.api.anim(u, "roar_short");
         sound(u, snd(u, "roar"), headAt(u), 0.6, 1);
         play(u.dim, "mob.wither.spawn", u.center, 1.2, 0.5);
         for (BrandMark mk : marks) {
@@ -1176,11 +1188,594 @@ public final class BossNidhogg implements BossModule {
 
     // ------------------------------------------------------------ 모듈
 
+    // ------------------------------------------------------------ 2026-12-04 새 패턴 공용 (필드 묶음 · 수액 샘)
+
+    static final double[] SAP = {1.0, 0.62, 0.22};
+    static final double[] ROT = {0.66, 0.2, 0.9};
+    static final double[] SOUL = {0.42, 0.86, 1.0};
+    static final double[] SHADE = {0.35, 0.6, 1.0};
+
+    static List<Arena.Group> groups(Bosses.Unit u, String kind) {
+        return u.enc.feat == null ? List.of() : u.enc.feat.groups(kind);
+    }
+
+    /** 뿌리 i 가 끊겼는지 */
+    public static boolean broken(Bosses.Unit u, int i) {
+        M m = mem(u);
+        return m != null && m.broken.contains(i);
+    }
+
+    /** 뿌리 그늘 (들이켜기 때 끌리지 않는 자리): 뿌리가 땅에 박히는 곳에서 바깥쪽 shadow 칸 (끊긴 뿌리는 없음) */
+    public static List<Vec3> shadows(Bosses.Unit u) {
+        List<Vec3> out = new ArrayList<>();
+        List<Arena.Group> rs = groups(u, "root");
+        double k = u.def.obj("inhale").num("shadow");
+        for (int i = 0; i < rs.size(); i++) {
+            if (broken(u, i)) continue;
+            Vec3 b = rs.get(i).at();
+            Vec3 o = dirTo(u.center, b);
+            out.add(floorAt(u, b.x + o.x * k, b.z + o.z * k));
+        }
+        return out;
+    }
+
+    /** 그 자리가 뿌리 그늘 안인지 */
+    public static boolean inShadow(Bosses.Unit u, Vec3 l) {
+        double r = u.def.obj("inhale").num("shadowRadius");
+        for (Vec3 s : shadows(u)) if (hdist(l, s) <= r) return true;
+        return false;
+    }
+
+    /** 수액 샘 위인지 (가운데 반지름 spring 칸, 바닥 높이) */
+    public static boolean onSpring(Bosses.Unit u, ServerPlayer p) {
+        return hdist(p.position(), u.center) <= u.def.obj("rot").num("spring") && Math.abs(p.getY() - u.center.y) < 1.2;
+    }
+
+    /** 썩은 수액 늪 자리: 샘 (반지름 3.8) 또는 대각선 수액 줄기 양옆 width 칸 안 (뿌리가 박히는 곳까지) */
+    public static boolean onSwamp(Bosses.Unit u, Vec3 l) {
+        Obj d = u.def.obj("rot");
+        if (Math.abs(l.y - u.center.y) > 1.5) return false;
+        double dx = l.x - u.center.x;
+        double dz = l.z - u.center.z;
+        double r = Math.hypot(dx, dz);
+        if (r <= 3.8) return true;
+        if (r > d.num("reach")) return false;
+        double line = Math.min(Math.abs(dx - dz), Math.abs(dx + dz)) / Math.sqrt(2);
+        return line <= d.num("width");
+    }
+
+    /** 2페이즈 (체력 inhale.from 아래) 인지 — 수액 빛이 붉게 */
+    static boolean phase2(Bosses.Unit u) {
+        return u.api.ratio(u) <= u.def.obj("inhale").num("from");
+    }
+
+    /** 수액 샘에서 시듦이 풀림 (1초마다, 썩은 수액 동안은 아님) · 빛 방울 · 빛 기둥 · 떠도는 영혼 불꽃 · 2페이즈 붉은 수액 빛 */
+    static void springTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        Bosses.Unit u = enc;
+        Vec3 c = enc.center;
+        boolean red = phase2(u);
+        double[] glow = red ? RED : SAP;
+        if (now % 6 == 0) {
+            double a = random() * TAU;
+            double r = random() * 1.6;
+            SkillFx.fx(enc.dim, "rpg:ember", new Vec3(c.x + Math.cos(a) * r, c.y + 0.3, c.z + Math.sin(a) * r), Opt.of("dir", new Vec3(0, 1, 0), "speed", 1.2, "size", 0.35, "life", 1.6,
+                    "color", glow, "alpha", 0.9));
+        }
+        if (now % 20 == 0) SkillFx.fx(enc.dim, "rpg:dust", new Vec3(c.x, c.y + 2.2, c.z), Opt.of("size", 1.4, "life", 1.2, "color", glow, "alpha", 0.35));
+        if (red && now % 10 == 0) {
+            // 붉은 수액 빛: 줄기 위 곳곳
+            List<Arena.Group> sap = groups(u, "sap");
+            if (!sap.isEmpty() && !sap.get(0).cells().isEmpty()) {
+                Arena.Cell cl = sap.get(0).cells().get((int) Math.floor(random() * sap.get(0).cells().size()));
+                SkillFx.fx(enc.dim, "rpg:dust", new Vec3(cl.x() + 0.5, c.y + 0.25, cl.z() + 0.5), Opt.of("size", 1.0, "life", 1.0, "color", RED, "alpha", 0.5));
+            }
+        }
+        if (now % 14 == 0) {
+            // 떠도는 영혼 불꽃 (담장 쪽 하늘)
+            double a = random() * TAU;
+            double r = enc.def.obj("arena").num("radius") - 2 - random() * 4;
+            SkillFx.fx(enc.dim, "rpg:ember", new Vec3(c.x + Math.cos(a) * r, c.y + 2.5 + random() * 3, c.z + Math.sin(a) * r), Opt.of("dir", new Vec3(0, 1, 0), "speed", 0.4,
+                    "size", 0.5, "life", 2.0, "color", SOUL, "alpha", 0.85));
+        }
+        if (now % 20 != 3 || m.rot != null) return;
+        for (ServerPlayer p : targets(u)) {
+            if (!onSpring(u, p) || !p.hasEffect(MobEffects.WITHER)) continue;
+            p.removeEffect(MobEffects.WITHER);
+            SkillFx.fx(enc.dim, "rpg:splash", new Vec3(p.getX(), p.getY() + 0.6, p.getZ()), Opt.of("size", 0.9, "life", 0.5, "color", SAP, "alpha", 0.9));
+            BossKit.hintFace(p, "§6§l수액 샘 §f— 시듦이 풀렸습니다", Opt.of("dist", 2.2, "up", 0.35));
+            explain(u, "spring", "§6[보스] 수액 샘: §f가운데 수액 샘 위에 서 있으면 시듦이 풀립니다 §7(썩은 수액 동안은 샘도 독)");
+        }
+    }
+
+    // ------------------------------------------------------------ 썩은 수액
+
+    /** 썩은 수액: 그 마리 · 독이 샘에 닿는 틱 · 다 물드는 틱 · 끝 틱 · 물들 칸 (가운데에서 가까운 차례) · 물들인 수 */
+    public static final class Rot {
+        public final Bosses.Unit u;
+        public final long hitAt;
+        public final long fullAt;
+        public final long endAt;
+        public final List<Arena.Cell> order;
+        public int dyed;
+
+        Rot(Bosses.Unit u, long hitAt, long fullAt, long endAt, List<Arena.Cell> order) {
+            this.u = u;
+            this.hitAt = hitAt;
+            this.fullAt = fullAt;
+            this.endAt = endAt;
+            this.order = order;
+        }
+    }
+
+    public static boolean rot(Bosses.Unit u, long now) {
+        Obj d = u.def.obj("rot");
+        M m = mem(u);
+        List<Arena.Group> sap = groups(u, "sap");
+        if (m == null || sap.isEmpty()) return false;
+        Vec3 c = u.center;
+        List<Arena.Cell> order = new ArrayList<>(sap.get(0).cells());
+        order.sort((a, b) -> Double.compare(Math.hypot(a.x() + 0.5 - c.x, a.z() + 0.5 - c.z), Math.hypot(b.x() + 0.5 - c.x, b.z() + 0.5 - c.z)));
+        int windup = (int) d.num("windup");
+        long hitAt = now + windup;
+        m.rot = new Rot(u, hitAt, hitAt + (long) d.num("spread"), hitAt + (long) d.num("spread") + (long) d.num("last"), order);
+        Body b = m.body;
+        b.want = angOf(dirTo(new Vec3(b.x, 0, b.z), c));
+        u.api.anim(u, "spit");
+        sound(u, snd(u, "roar"), headAt(u), 0.5, 1.2);
+        BossKit.hintTitle(u, "§5§l썩은 수액", "§f보라빛 수액 줄기에서 벗어나세요 §7(샘도 독)", fighters(u));
+        explain(u, "rot", "§5[보스] 썩은 수액: §f니드호그가 수액 샘에 독을 토하면 대각선 수액 줄기 넷이 가운데부터 보랏빛으로 물들고 " + Js.str(Js.round(d.num("last") / 20.0))
+                + "초 동안 줄기와 양옆이 독 늪 (피해 + 시듦) 이 됩니다. §e줄기에서 벗어나세요 §7— 그동안은 수액 샘도 독입니다");
+        u.api.cast(u, "rot", windup + 20);
+        return true;
+    }
+
+    static void rotTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        Rot R = m == null ? null : m.rot;
+        if (R == null) return;
+        Bosses.Unit u = R.u;
+        Obj d = u.def.obj("rot");
+        Vec3 c = u.center;
+        if (!u.alive || !ok(u.boss)) {
+            endRot(enc, R);
+            return;
+        }
+        if (now < R.hitAt) {
+            if (now == R.hitAt - 6) {
+                Vec3 h = headAt(u);
+                SkillFx.fx(u.dim, "rpg:glob", h, Opt.of("dir", dirTo(h, c).add(0, -0.8, 0), "speed", 10.0, "size", 1.2, "life", 0.3, "color", ROT, "alpha", 0.95));
+            }
+            return;
+        }
+        if (now == R.hitAt) {
+            SkillFx.fx(u.dim, "rpg:splash", new Vec3(c.x, c.y + 1.6, c.z), Opt.of("size", 2.4, "life", 0.6, "color", ROT, "alpha", 0.95));
+            SkillFx.fx(u.dim, "rpg:shock_ring", new Vec3(c.x, c.y + 0.1, c.z), Opt.of("dir", Vec3.ZERO, "size", 2.0, "life", 0.5, "color", ROT, "alpha", 0.9));
+            play(u.dim, "random.fizz", c, 0.6, 1);
+            play(u.dim, "bubble.pop", c, 0.8, 1);
+        }
+        // 물들기: 가운데에서 바깥으로 spread 틱에 걸쳐 (흐르는 빠르기가 보임)
+        if (now <= R.fullAt) {
+            int want = (int) Math.ceil(R.order.size() * Math.min(1.0, (now - R.hitAt + 1) / Math.max(1.0, R.fullAt - R.hitAt)));
+            BlockState dye = ArenaBlocks.state("minecraft:crying_obsidian", null);
+            for (; R.dyed < Math.min(want, R.order.size()); R.dyed++) {
+                Arena.Cell cl = R.order.get(R.dyed);
+                m.edits.set(u.dim, new BlockPos(cl.x(), cl.y(), cl.z()), dye);
+                if (R.dyed % 3 == 0) SkillFx.fx(u.dim, "rpg:dust", new Vec3(cl.x() + 0.5, cl.y() + 1.3, cl.z() + 0.5), Opt.of("size", 1.1, "life", 0.8, "color", ROT, "alpha", 0.7));
+            }
+        }
+        if (now < R.endAt) {
+            if ((now - R.hitAt) % 5 == 0) {
+                Arena.Cell cl = R.order.get((int) Math.floor(random() * Math.max(1, R.dyed)));
+                SkillFx.fx(u.dim, "rpg:dust", new Vec3(cl.x() + 0.5 + (random() - 0.5) * 2, c.y + 0.4, cl.z() + 0.5 + (random() - 0.5) * 2), Opt.of("size", 1.8, "life", 1.0, "color", ROT,
+                        "alpha", 0.7));
+            }
+            if (now >= R.fullAt && (now - R.fullAt) % (long) d.num("tick") == 0) {
+                for (ServerPlayer p : targets(u)) {
+                    if (!onSwamp(u, p.position())) continue;
+                    bossHit(u, p, d.num("damage"), Opt.of("cause", "magic", "noSource", true, "effect", effect("wither", (int) d.num("wither"), 0)));
+                    BossKit.hintFace(p, "§5§l썩은 수액 §7— 줄기에서 벗어나세요", Opt.of("dist", 2.2, "up", 0.35));
+                }
+            }
+            return;
+        }
+        endRot(enc, R);
+    }
+
+    static void endRot(Bosses.Enc enc, Rot R) {
+        M m = mem(enc);
+        if (m == null) return;
+        List<BlockPos> cells = new ArrayList<>();
+        for (Arena.Cell cl : R.order) cells.add(new BlockPos(cl.x(), cl.y(), cl.z()));
+        m.edits.restore(enc.dim, cells);
+        m.rot = null;
+    }
+
+    // ------------------------------------------------------------ 뿌리 갉기 (체력 70% 아래)
+
+    /** 뿌리 갉기: 그 마리 · 뿌리 번호 · 뿌리 · 박힌 곳 · 설 자리 · 단계 (go · chew · fall) · 갉기 시작 · 끝 틱 · 무너지는 틱 · 갉는 동안 받은 피해 */
+    public static final class Gnaw {
+        public final Bosses.Unit u;
+        public final int idx;
+        public final Arena.Group root;
+        public final Vec3 base;
+        public final Vec3 stand;
+        public String stage = "go";
+        public final long t0;
+        public long chewAt;
+        public long chewEnd;
+        public long fallAt;
+        public double dealt;
+
+        Gnaw(Bosses.Unit u, int idx, Arena.Group root, Vec3 base, Vec3 stand, long t0) {
+            this.u = u;
+            this.idx = idx;
+            this.root = root;
+            this.base = base;
+            this.stand = stand;
+            this.t0 = t0;
+        }
+    }
+
+    public static boolean gnaw(Bosses.Unit u, long now) {
+        Obj d = u.def.obj("gnaw");
+        M m = mem(u);
+        List<Arena.Group> rs = groups(u, "root");
+        if (m == null || rs.isEmpty()) return false;
+        Body b = m.body;
+        Vec3 bp = new Vec3(b.x, u.center.y, b.z);
+        int best = -1;
+        double bd = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < rs.size(); i++) {
+            if (broken(u, i)) continue;
+            double dd = hdist(bp, rs.get(i).at());
+            if (dd < bd) {
+                bd = dd;
+                best = i;
+            }
+        }
+        if (best < 0) return false;
+        Arena.Group root = rs.get(best);
+        Vec3 base = floorAt(u, root.at().x, root.at().z);
+        Vec3 in = dirTo(base, u.center);
+        double H = u.def.obj("drive").num("head");
+        Vec3 stand = floorAt(u, base.x + in.x * H, base.z + in.z * H);
+        m.gnaw = new Gnaw(u, best, root, base, stand, now);
+        m.bigUntil = now + 400;
+        BossKit.hintTitle(u, "§c§l뿌리 갉기", "§f갉는 동안 최대 체력 " + Js.str(Js.round(d.num("stop") * 100)) + "%를 깎으면 멈춥니다", fighters(u));
+        explain(u, "gnaw", "§c[보스] 뿌리 갉기: §f니드호그가 가장 가까운 세계수 뿌리로 가서 갉습니다 (뿌리가 붉게 빛나며 금이 감, " + Js.str(Js.round(d.num("chew") / 20.0))
+                + "초). 갉는 동안 1초마다 최대 체력의 " + Js.toFixed(d.num("heal") * 100, 1) + "%를 회복합니다. §e그동안 최대 체력 " + Js.str(Js.round(d.num("stop") * 100))
+                + "%를 깎으면 멈추고 비틀거립니다 (받는 피해 +" + Js.str(Js.round(d.num("bonus") * 100)) + "%) §7— 끝까지 갉으면 뿌리가 끊겨 아치가 무너집니다");
+        u.api.cast(u, "gnaw", 600);
+        return true;
+    }
+
+    /** 갉으러 감: 설 자리 쪽으로 몸을 돌려 걸음 (빠르기 × go) — 닿으면 뿌리 쪽을 보고 갉기 시작 */
+    static void gnawGoTick(Bosses.Unit u, Gnaw G, long now) {
+        Obj d = u.def.obj("gnaw");
+        Body b = mem(u).body;
+        Vec3 bp = new Vec3(b.x, 0, b.z);
+        double dist = hdist(bp, G.stand);
+        double step = u.def.obj("drive").num("walk") * d.num("go");
+        if (dist > step && now - G.t0 < (long) d.num("goMax")) {
+            double want = angOf(dirTo(bp, G.stand));
+            b.yaw = turnToward(b.yaw, want, u.def.obj("drive").num("turn") * DEG * 1.5);
+            if (Math.abs(wrapPi(want - b.yaw)) < 60 * DEG) {
+                b.x += Math.cos(b.yaw) * step;
+                b.z += Math.sin(b.yaw) * step;
+                b.gaitTo = 1;
+            } else b.gaitTo = 0;
+            place(u);
+            if (now % 12 == 0) play(u.dim, "mob.ravager.step", bodyOf(u), 0.5, 0.8);
+            return;
+        }
+        // 닿음: 뿌리 쪽을 보고 갉기 시작
+        b.x = G.stand.x;
+        b.z = G.stand.z;
+        b.yaw = angOf(dirTo(G.stand, G.base));
+        b.gaitTo = 0;
+        place(u);
+        G.stage = "chew";
+        G.chewAt = now;
+        G.chewEnd = now + (long) d.num("chew");
+        G.dealt = 0;
+        u.api.anim(u, "gnaw");
+        sound(u, "mob.ravager.bite", headAt(u), 0.7, 0.8);
+    }
+
+    static void gnawTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        Gnaw G = m == null ? null : m.gnaw;
+        if (G == null) return;
+        Bosses.Unit u = G.u;
+        Obj d = u.def.obj("gnaw");
+        if (!u.alive || !ok(u.boss)) {
+            m.gnaw = null;
+            return;
+        }
+        if ("go".equals(G.stage)) {
+            gnawGoTick(u, G, now);
+            return;
+        }
+        if ("chew".equals(G.stage)) {
+            // 붉게 빛나며 금이 감 · 나무 부스러기
+            if ((now - G.chewAt) % 6 == 0) {
+                List<Arena.Cell> cs = G.root.cells();
+                if (!cs.isEmpty()) {
+                    Arena.Cell cl = cs.get((int) Math.floor(random() * cs.size()));
+                    SkillFx.fx(u.dim, "rpg:dust", new Vec3(cl.x() + 0.5, cl.y() + 0.5, cl.z() + 0.5), Opt.of("size", 1.0, "life", 0.6, "color", RED, "alpha", 0.75));
+                }
+                SkillFx.fx(u.dim, "rpg:dust", new Vec3(G.base.x, G.base.y + 0.8, G.base.z), Opt.of("size", 1.2, "life", 0.5, "color", BARK, "alpha", 0.8));
+                play(u.dim, "dig.wood", G.base, 0.7, 0.8);
+            }
+            if ((now - G.chewAt) % 20 == 0) {
+                SkillFx.fx(u.dim, "rpg:ground_crack", new Vec3(G.base.x, G.base.y + 0.05, G.base.z), Opt.of("dir", Vec3.ZERO, "spin", random() * 360, "size", 2.6, "life", 1.0,
+                        "color", RED, "alpha", 0.85));
+                if (now > G.chewAt) {
+                    float max = u.boss.getMaxHealth();
+                    u.boss.setHealth((float) Math.min(max, u.boss.getHealth() + max * d.num("heal")));
+                    SkillFx.fx(u.dim, "rpg:splash", headAt(u), Opt.of("size", 1.0, "life", 0.4, "color", SAP, "alpha", 0.85));
+                }
+            }
+            if (G.dealt >= u.boss.getMaxHealth() * d.num("stop")) {
+                // 멈춤 → 비틀거림 (받는 피해 +bonus)
+                m.gnaw = null;
+                long until = now + (long) d.num("stagger");
+                u.staggerUntil = until;
+                m.staggerUntil = until;
+                endCast(u, "gnaw");
+                u.api.anim(u, "stagger");
+                sound(u, snd(u, "roar"), headAt(u), 0.6, 0.6);
+                BossKit.hintTitle(u, "§a§l갉기를 멈췄습니다", "§f비틀거리는 동안 받는 피해 +" + Js.str(Js.round(d.num("bonus") * 100)) + "%", fighters(u));
+                return;
+            }
+            if (now < G.chewEnd) return;
+            // 끝까지 갉음 → 뿌리가 끊김: 아치 밑 붉은 네모 warn 틱
+            G.stage = "fall";
+            G.fallAt = now + (long) d.num("warn");
+            u.api.anim(u, "roar_short");
+            play(u.dim, "random.break", G.base, 0.6, 1);
+            play(u.dim, "dig.wood", G.base, 0.5, 1);
+            for (int[] col : footprint(u, G.root)) {
+                SkillFx.fx(u.dim, "rpg:tele_square", new Vec3(col[0] + 0.5, u.center.y + 0.06, col[1] + 0.5), Opt.of("dir", Vec3.ZERO, "size", 0.55, "life", d.num("warn") / 20.0,
+                        "color", RED, "alpha", 0.8, "grow", 1.0));
+            }
+            BossKit.hintTitle(u, "§4§l뿌리가 끊깁니다", "§f붉은 자리 (아치 밑) 에서 벗어나세요", fighters(u));
+            return;
+        }
+        if ("fall".equals(G.stage) && now >= G.fallAt) {
+            m.gnaw = null;
+            endCast(u, "gnaw");
+            collapse(u, G);
+        }
+    }
+
+    /** 아치 밑 바닥 칸 (땅 위 1칸 넘게 뜬 뿌리 칸의 기둥) */
+    public static List<int[]> footprint(Bosses.Unit u, Arena.Group root) {
+        Set<Long> seen = new HashSet<>();
+        List<int[]> out = new ArrayList<>();
+        int y0 = (int) Math.floor(u.center.y);
+        for (Arena.Cell cl : root.cells()) {
+            if (cl.y() < y0 + 1) continue;
+            long k = ((long) cl.x() << 32) ^ (cl.z() & 0xffffffffL);
+            if (seen.add(k)) out.add(new int[] {cl.x(), cl.z()});
+        }
+        return out;
+    }
+
+    /** 뿌리가 끊김: 아치 칸 (+ 밑에 늘어진 뿌리 · 이끼) 이 무너짐, 아치 밑 사람: 떨어지는 나무 피해 + 띄움. 싸움 끝에 되돌림 */
+    static void collapse(Bosses.Unit u, Gnaw G) {
+        Obj d = u.def.obj("gnaw");
+        M m = mem(u);
+        List<int[]> foot = footprint(u, G.root);
+        BlockState air = Blocks.AIR.defaultBlockState();
+        List<Arena.Cell> cs = new ArrayList<>(G.root.cells());
+        cs.sort((a, b) -> b.y() - a.y());
+        for (Arena.Cell cl : cs) {
+            BlockPos pos = new BlockPos(cl.x(), cl.y(), cl.z());
+            m.edits.set(u.dim, pos, air);
+            BlockPos below = pos.below();
+            BlockState bs = u.dim.getBlockState(below);
+            if (bs.is(Blocks.HANGING_ROOTS) || bs.is(Blocks.PALE_HANGING_MOSS)) m.edits.set(u.dim, below, air);
+        }
+        for (int i = 0; i < cs.size(); i += 5) {
+            Arena.Cell cl = cs.get(i);
+            SkillFx.fx(u.dim, "rpg:boulder", new Vec3(cl.x() + 0.5, cl.y() + 0.5, cl.z() + 0.5), Opt.of("dir", new Vec3(0, -1, 0), "speed", 0.0, "spin", random() * 360, "size", 1.0,
+                    "life", 0.6, "color", BARK, "alpha", 1.0));
+        }
+        for (int[] col : foot) if ((col[0] + col[1]) % 3 == 0) dust(u.dim, new Vec3(col[0] + 0.5, u.center.y, col[1] + 0.5), 1.6, BARK, 0.8);
+        play(u.dim, "random.explode", G.base, 0.8, 0.7);
+        play(u.dim, "dig.wood", G.base, 0.6, 1);
+        m.broken.add(G.idx);
+        for (ServerPlayer p : targets(u)) {
+            int x = (int) Math.floor(p.getX());
+            int z = (int) Math.floor(p.getZ());
+            boolean under = false;
+            for (int[] col : foot) if (col[0] == x && col[1] == z) under = true;
+            if (!under || Math.abs(p.getY() - u.center.y) > 3) continue;
+            bossHit(u, p, d.num("damage"), Opt.of("cause", "fallingBlock", "noSource", true, "knock", knock(0, 0, d.num("lift"))));
+        }
+        BossKit.hintSay(u, "§4[보스] 세계수의 뿌리가 끊겨 무너졌습니다 §7(그 뿌리의 그늘도 사라짐)");
+    }
+
+    // ------------------------------------------------------------ 망자의 숨 들이켜기 (2페이즈)
+
+    /** 들이켜기: 그 마리 · 시작 · 내려앉는 · 들이마시기 시작 · 물어 삼키는 · 끝 틱, 날아오른 자리 · 앉을 자리 · 바라볼 쪽 */
+    public static final class Inhale {
+        public final Bosses.Unit u;
+        public final long t0;
+        public final long landAt;
+        public final long startAt;
+        public final long gulpAt;
+        public final long endAt;
+        public final double fromX;
+        public final double fromZ;
+        public final double toX;
+        public final double toZ;
+        public final double yaw;
+        public boolean landed;
+        public boolean started;
+        public boolean gulped;
+
+        Inhale(Bosses.Unit u, long t0, long landAt, long startAt, long gulpAt, long endAt, double fromX, double fromZ, double toX, double toZ, double yaw) {
+            this.u = u;
+            this.t0 = t0;
+            this.landAt = landAt;
+            this.startAt = startAt;
+            this.gulpAt = gulpAt;
+            this.endAt = endAt;
+            this.fromX = fromX;
+            this.fromZ = fromZ;
+            this.toX = toX;
+            this.toZ = toZ;
+            this.yaw = yaw;
+        }
+    }
+
+    /** 입 (들이켜는 곳): 몸 앞 drive.head 칸, 땅에서 조금 위 */
+    public static Vec3 mouth(Bosses.Unit u) {
+        Vec3 g = headGround(u);
+        return new Vec3(g.x, u.center.y + 1.2, g.z);
+    }
+
+    public static boolean inhale(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Obj d = u.def.obj("inhale");
+        M m = mem(u);
+        if (m == null) return false;
+        Vec3 c = u.center;
+        Body b = m.body;
+        // 사람들 쪽 (없으면 지금 몸 방향)
+        double sx = 0;
+        double sz = 0;
+        for (ServerPlayer p : list) {
+            sx += p.getX() - c.x;
+            sz += p.getZ() - c.z;
+        }
+        double yaw = Math.abs(sx) + Math.abs(sz) < 1e-6 ? b.yaw : Math.atan2(sz, sx);
+        long move = (long) d.num("move");
+        long landAt = now + move;
+        long startAt = landAt + 10;
+        long gulpAt = startAt + (long) d.num("time");
+        m.inhale = new Inhale(u, now, landAt, startAt, gulpAt, gulpAt + 24, b.x, b.z, c.x, c.z, yaw);
+        m.bigUntil = gulpAt + 80;
+        b.flyTo = 1;
+        u.api.anim(u, "takeoff");
+        play(u.dim, "mob.enderdragon.flap", bodyOf(u), 0.8, 0.8);
+        // 뿌리 그늘 (푸른 표시): 들이켜기가 끝날 때까지
+        for (Vec3 s : shadows(u)) {
+            disc(u.dim, s, d.num("shadowRadius"), (int) (gulpAt - now), SHADE, Opt.of("fill", true, "alpha", 0.55));
+        }
+        BossKit.hintTitle(u, "§3§l망자의 숨 들이켜기", "§f뿌리 그늘 (푸른 자리) 에 숨으세요 §7— 입 쪽으로 끌려갑니다", fighters(u));
+        explain(u, "inhale", "§3[보스] 망자의 숨 들이켜기: §f니드호그가 가운데에 내려앉아 " + Js.str(Js.round(d.num("time") / 20.0))
+                + "초 동안 숨을 들이켜 모두를 입 쪽으로 끌어당긴 뒤 입 앞을 물어 삼킵니다 (시듦). §e뿌리가 땅에 박히는 곳 바로 바깥 (푸른 자리 — 뿌리 그늘) 에 서면 끌리지 않습니다 §7(끊긴 뿌리는 그늘이 없음)");
+        u.api.cast(u, "inhale", (int) (gulpAt + 24 - now));
+        return true;
+    }
+
+    static void inhaleTick(Bosses.Enc enc, long now) {
+        M m = mem(enc);
+        Inhale I = m == null ? null : m.inhale;
+        if (I == null) return;
+        Bosses.Unit u = I.u;
+        Obj d = u.def.obj("inhale");
+        Body b = m.body;
+        if (!u.alive || !ok(u.boss)) {
+            m.inhale = null;
+            return;
+        }
+        if (now < I.landAt) {
+            // 가운데로 날아옴 (포물선)
+            double k = (double) (now - I.t0) / Math.max(1, I.landAt - I.t0);
+            b.x = I.fromX + (I.toX - I.fromX) * k;
+            b.z = I.fromZ + (I.toZ - I.fromZ) * k;
+            b.h = 4.0 * 4 * k * (1 - k);
+            b.yaw = turnToward(b.yaw, I.yaw, 12 * DEG);
+            place(u);
+            return;
+        }
+        if (!I.landed) {
+            I.landed = true;
+            b.x = I.toX;
+            b.z = I.toZ;
+            b.h = 0;
+            b.yaw = I.yaw;
+            b.flyTo = 0;
+            b.fly = 0;
+            place(u);
+            u.api.anim(u, "land", null, AIR, null);
+            dust(u.dim, bodyOf(u), 3.0, DUST, 0.8);
+            play(u.dim, "mob.ravager.step", bodyOf(u), 0.8, 0.6);
+        }
+        Vec3 mo = mouth(u);
+        if (now >= I.startAt && !I.started) {
+            I.started = true;
+            u.api.anim(u, "inhale");
+            sound(u, "mob.warden.sonic_charge", mo, 0.6, 1);
+            play(u.dim, "mob.ravager.roar", mo, 0.5, 1);
+        }
+        if (I.started && now < I.gulpAt) {
+            double k = Math.min(1, (double) (now - I.startAt) / Math.max(1, I.gulpAt - I.startAt));
+            double[] pull = BossKit.pair(d, "pull");
+            double strength = pull[0] + (pull[1] - pull[0]) * k;
+            // 담장 쪽 뼈 · 해골 · 영혼이 빨려 듦
+            if (now % 3 == 0) {
+                double a = random() * TAU;
+                double R = enc.def.obj("arena").num("radius") - 1;
+                Vec3 from = new Vec3(u.center.x + Math.cos(a) * R, u.center.y + 1 + random() * 3, u.center.z + Math.sin(a) * R);
+                Vec3 dir = mo.subtract(from).normalize();
+                SkillFx.fx(u.dim, "rpg:ember", from, Opt.of("dir", dir, "speed", 14.0, "size", 0.6, "life", 1.2, "color", random() < 0.5 ? SOUL : DUST, "alpha", 0.9));
+            }
+            if (now % 10 == 0) SkillFx.fx(u.dim, "rpg:tele_wave", new Vec3(mo.x, u.center.y + 0.2, mo.z), Opt.of("dir", Vec3.ZERO, "speed", -14.0, "size", 14.0, "life", 0.8,
+                    "color", SOUL, "alpha", 0.6));
+            if ((now - I.startAt) % (long) d.num("tug") == 0) {
+                for (ServerPlayer p : targets(u)) {
+                    if (inShadow(u, p.position())) continue;
+                    Vec3 to = dirTo(p.position(), mo);
+                    double dist = hdist(p.position(), mo);
+                    if (dist < 1.2) continue;
+                    Kit.knockback(p, to.x * strength, to.z * strength, p.onGround() ? 0.0 : p.getDeltaMovement().y);
+                }
+            }
+            return;
+        }
+        if (!I.gulped && now >= I.gulpAt) {
+            I.gulped = true;
+            u.api.anim(u, "gulp");
+            sound(u, snd(u, "swing"), mo, 0.6, 0.8);
+            Vec3 dir = new Vec3(Math.cos(I.yaw), 0, Math.sin(I.yaw));
+            fanMarks(u.dim, bodyOf(u), dir, d.num("range") + u.def.obj("drive").num("head"), d.num("cone"), 9, RED);
+        }
+        if (I.gulped && now == I.gulpAt + 9) {
+            Vec3 bp = new Vec3(b.x, u.center.y, b.z);
+            Vec3 dir = new Vec3(Math.cos(I.yaw), 0, Math.sin(I.yaw));
+            double reach = d.num("range") + u.def.obj("drive").num("head");
+            SkillFx.fx(u.dim, "rpg:bash_burst", new Vec3(mo.x, mo.y + 0.5, mo.z), Opt.of("dir", dir, "size", 3.2, "life", 0.45, "color", DARK, "alpha", 0.95));
+            play(u.dim, "mob.ravager.bite", mo, 0.6, 1);
+            for (ServerPlayer p : targets(u)) {
+                // 뿌리 그늘 안은 뿌리에 가려 물리지 않음 (부채꼴 끝 = 입 앞 range 칸 — 그늘 (가운데에서 ground + shadow 칸) 에 닿지 않게)
+                if (Math.abs(p.getY() - u.center.y) > 4 || inShadow(u, p.position()) || !inFan(p.position(), bp, dir, reach, d.num("cone"), 0.5)) continue;
+                bossHit(u, p, d.num("damage"), Opt.of("effect", effect("wither", (int) d.num("wither"), 0)));
+            }
+        }
+        if (now >= I.endAt) m.inhale = null;
+    }
+
     /** 원거리 견제 (v2.3.0): 비상 (독의 비) · 독룡의 낙인 (흩어져야 함) 동안은 쉼 */
     @Override
     public boolean farOk(Bosses.Unit u, long now) {
         M m = mem(u);
-        return m == null || (m.flight == null && m.brand == null);
+        return m == null || (m.flight == null && m.brand == null && m.inhale == null && (m.gnaw == null || !"go".equals(m.gnaw.stage)));
+    }
+
+    /** 2026-12-04 비틀거림 (뿌리 갉기를 멈춤) 동안 받는 피해 +, 갉는 동안 받은 피해를 셈 */
+    @Override
+    public Bosses.Hurt hurt(Bosses.Unit u, ServerPlayer p, double amount, Bosses.Hit h) {
+        M m = mem(u);
+        if (m == null) return null;
+        double amt = amount;
+        if (Tasks.now() < m.staggerUntil) amt *= 1 + u.def.obj("gnaw").num("bonus");
+        if (m.gnaw != null && "chew".equals(m.gnaw.stage)) m.gnaw.dealt += amt;
+        return amt == amount ? null : Bosses.Hurt.of(amt, "§a비틀 ");
     }
 
     /** 독 가시는 입에서 */
@@ -1204,6 +1799,7 @@ public final class BossNidhogg implements BossModule {
         m.next.put("gust", now + (long) d.obj("gust").num("first"));
         m.next.put("snare", now + (long) d.obj("snare").num("first"));
         m.next.put("brand", now + (long) d.obj("brand").num("first"));
+        for (String k : List.of("rot", "gnaw", "inhale")) m.next.put(k, now + (long) d.obj(k).num("first"));
         m.bigUntil = now + 100;
         Body b = m.body;
         b.x = c.x;
@@ -1244,6 +1840,9 @@ public final class BossNidhogg implements BossModule {
                 brand(u, now, list);
                 yield false; // 낙인은 틀 없이
             }
+            case "rot" -> rot(u, now);
+            case "gnaw" -> gnaw(u, now);
+            case "inhale" -> inhale(u, now, list);
             default -> false;
         };
     }
@@ -1254,7 +1853,7 @@ public final class BossNidhogg implements BossModule {
         if (m == null) return false;
         Obj d = u.def;
         double r = u.api.ratio(u);
-        if (m.flight != null) return false;
+        if (m.flight != null || m.gnaw != null || m.inhale != null) return false;
         String f = forceNext;
         if (f != null) {
             forceNext = null;
@@ -1274,6 +1873,17 @@ public final class BossNidhogg implements BossModule {
                 takeoff(u, now);
                 return true;
             }
+            // 2026-12-04 망자의 숨 들이켜기 (2페이즈) · 뿌리 갉기 (70% 아래, 끊기지 않은 뿌리가 있을 때)
+            Obj ih = d.obj("inhale");
+            if (r <= ih.num("from") && now >= m.next.get("inhale")) {
+                m.next.put("inhale", now + every(u, pair(ih, "every")));
+                if (inhale(u, now, list)) return true;
+            }
+            Obj gn = d.obj("gnaw");
+            if (r <= gn.num("from") && now >= m.next.get("gnaw")) {
+                m.next.put("gnaw", now + every(u, pair(gn, "every")));
+                if (gnaw(u, now)) return true;
+            }
             Obj br = d.obj("brand");
             if (r <= br.num("from") && now >= m.next.get("brand")) {
                 if (brand(u, now, list)) {
@@ -1281,6 +1891,11 @@ public final class BossNidhogg implements BossModule {
                     return false; // 낙인은 틀 없이: 니드호그는 계속 싸움
                 }
             }
+        }
+        // 2026-12-04 썩은 수액 (처음부터)
+        if (m.rot == null && now >= m.next.get("rot")) {
+            m.next.put("rot", now + every(u, pair(d.obj("rot"), "every")));
+            if (rot(u, now)) return true;
         }
         if (m.brand == null && now >= m.next.get("gust")) {
             if (gust(u, now, list)) {
@@ -1327,9 +1942,13 @@ public final class BossNidhogg implements BossModule {
         brandTick(enc, now);
         rootsTick(enc, now);
         highTick(enc, now);
+        rotTick(enc, now);
+        gnawTick(enc, now);
+        inhaleTick(enc, now);
+        springTick(enc, now);
         if (!enc.alive) return;
-        // 몸: 비상 중에는 flightTick 이, 패턴 중에는 제자리 (원하는 쪽으로 돎), 패턴이 없으면 걸음
-        if (m.flight == null) {
+        // 몸: 비상 중에는 flightTick 이, 갉으러 가는 중 · 들이켜기 동안은 그 패턴이, 패턴 중에는 제자리 (원하는 쪽으로 돎), 패턴이 없으면 걸음
+        if (m.flight == null && (m.gnaw == null || !"go".equals(m.gnaw.stage)) && m.inhale == null) {
             if (u.cast != null) standTick(u);
             else {
                 m.body.want = null;
@@ -1354,5 +1973,11 @@ public final class BossNidhogg implements BossModule {
         m.roots.clear();
         m.flight = null;
         m.brand = null;
+        // 2026-12-04 물든 수액 줄기 · 끊긴 뿌리를 설계대로
+        m.rot = null;
+        m.gnaw = null;
+        m.inhale = null;
+        m.edits.restore(enc.dim);
+        m.broken.clear();
     }
 }

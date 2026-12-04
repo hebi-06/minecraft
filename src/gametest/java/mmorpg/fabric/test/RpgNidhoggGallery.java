@@ -20,6 +20,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -78,6 +79,10 @@ public final class RpgNidhoggGallery extends RpgDriveGallery {
         flight(ctx, server);
         brand(ctx, server);
         far(ctx, server);
+        fieldNew(ctx, server);
+        rot(ctx, server);
+        inhale(ctx, server);
+        gnaw(ctx, server);
         playerHit(ctx, server);
         kill(ctx, server, cx, cz + 4.4, cx, ALTAR_Y + 2.2, cz, 28);
     }
@@ -434,5 +439,244 @@ public final class RpgNidhoggGallery extends RpgDriveGallery {
         ctx.waitTicks(1);
         shot(ctx, "hit");
         ctx.waitTicks(15);
+    }
+
+    // ------------------------------------------------------------ 2026-12-04 새 지형 · 새 패턴 (썩은 수액 · 망자의 숨 들이켜기 · 뿌리 갉기)
+
+    /** 위에서 내려다봄 (관전 — 땅에 닿지 않게, 1인칭) */
+    private static void top(ClientGameTestContext ctx, TestServerContext server, double px, double py, double pz, double tx, double ty, double tz) {
+        server.runCommand("gamemode spectator @a");
+        camera(ctx, CameraType.FIRST_PERSON);
+        look(ctx, server, px, py, pz, tx, ty, tz);
+    }
+
+    /** 땅으로 내려와 서바이벌 (떨어지지 않게 먼저 옮김) — 관전이 200틱을 넘으면 싸움이 풀리므로 짧게만 */
+    private static void ground(ClientGameTestContext ctx, TestServerContext server, double px, double pz) {
+        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f", px, ALTAR_Y, pz));
+        ctx.waitTicks(2);
+        server.runCommand("gamemode survival @a");
+        ctx.waitTicks(3);
+    }
+
+    /** 뿌리 i (0 남동 · 1 남서 · 2 북서 · 3 북동) 의 s 자리 (월드 x, z, 아랫면 높이) */
+    private double[] rootPoint(int i, double s) {
+        ArenaThemes.Roots size = ArenaThemes.rootsSize("nidhogg");
+        int R = (int) DEF.obj("arena").num("radius");
+        double deg = 45 + 90 * i;
+        double turn = i % 2 != 0 ? -14 : 14;
+        ArenaThemes.RootPoint q = ArenaThemes.rootAt(R, size.arch(), size.ground(), deg, turn, s);
+        return new double[] {cx + q.r() * Math.cos(Math.toRadians(q.deg())), cz + q.r() * Math.sin(Math.toRadians(q.deg())), q.b()};
+    }
+
+    /** 새 지형: 위에서 본 필드 (수액 샘 · 대각선 수액 줄기 넷 · 뿌리 아치 넷 · 시체의 해안) · 샘과 줄기 · 뿌리 아치 · 큰 갈비뼈 · 해골 더미 */
+    private void fieldNew(ClientGameTestContext ctx, TestServerContext server) {
+        settle(server, cx, cz - 10, SOUTH);
+        top(ctx, server, cx + 0.01, ALTAR_Y + 46, cz + 7, cx, ALTAR_Y, cz - 1);
+        ctx.waitTicks(8);
+        shot(ctx, "field_top");
+        // 샘 북서쪽 위에서 남동 줄기를 따라 (끝에 남동 뿌리)
+        top(ctx, server, cx - 3.5, ALTAR_Y + 3.5, cz - 3.5, cx + 7, ALTAR_Y, cz + 7);
+        ctx.waitTicks(6);
+        shot(ctx, "field_spring");
+        // 남서 뿌리 아치 (가운데 쪽 땅 위에서 올려다봄)
+        double[] mid = rootPoint(1, 0.45);
+        top(ctx, server, cx + 1.5, ALTAR_Y + 1.6, cz + 1.5, mid[0], ALTAR_Y + mid[2] + 1, mid[1]);
+        ctx.waitTicks(6);
+        shot(ctx, "field_root");
+        // 시체의 해안: 동북동 (22°) 큰 갈비뼈 · 북동 해골 더미
+        double a = Math.toRadians(22);
+        top(ctx, server, cx + 9, ALTAR_Y + 2.6, cz + 1, cx + 19.8 * Math.cos(a), ALTAR_Y + 1.2, cz + 19.8 * Math.sin(a));
+        ctx.waitTicks(6);
+        shot(ctx, "field_shore");
+        ground(ctx, server, cx + 7, cz + 1.5);
+        check(server.computeOnServer(s -> enc().feat.groups("root").size() == 4 && enc().feat.groups("sap").size() == 1), "four roots + the sap stems in the plan");
+    }
+
+    /** 수액 샘 (시듦이 풀림) → 썩은 수액: 샘에 독을 토함 → 대각선 수액 줄기가 가운데부터 보랏빛으로 물듦 → 줄기 위는 독 늪 (시듦) → 끝나면 되돌림 */
+    private void rot(ClientGameTestContext ctx, TestServerContext server) {
+        settle(server, cx, cz - 9, SOUTH);
+        // 샘 위에서 시듦이 풀림
+        chase(ctx, server, cx + 0.6, cz + 0.6, cx, ALTAR_Y + 3, cz - 9, 5);
+        server.runCommand("effect give @a minecraft:wither 30 0 true");
+        boolean cured = false;
+        for (int i = 0; i < 40 && !cured; i++) {
+            ctx.waitTick();
+            cured = server.computeOnServer(s -> !player(s).hasEffect(MobEffects.WITHER));
+        }
+        check(cured, "the sap spring cures wither");
+        ctx.waitTicks(2);
+        shot(ctx, "spring");
+        // 줄기 밖 (동쪽) 에서 봄
+        chase(ctx, server, cx + 7, cz + 1.5, cx, ALTAR_Y + 1, cz - 1, 7);
+        long t0 = start(server, e -> BossNidhogg.rot(e, Tasks.now()), "rot cast");
+        Obj d = DEF.obj("rot");
+        int windup = (int) d.num("windup");
+        int spread = (int) d.num("spread");
+        waitUntil(ctx, server, t0 + windup - 3);
+        shot(ctx, "rot_spit");
+        waitUntil(ctx, server, t0 + windup + spread / 2);
+        shot(ctx, "rot_spread");
+        // 위에서 본 물든 줄기 (관전 잠깐)
+        top(ctx, server, cx + 0.01, ALTAR_Y + 30, cz + 8, cx, ALTAR_Y, cz + 0.5);
+        waitUntil(ctx, server, t0 + windup + spread + 4);
+        shot(ctx, "rot_top");
+        String dyed = server.computeOnServer(s -> {
+            BossNidhogg.Rot R = BossNidhogg.mem(enc()).rot;
+            if (R == null) return "no rot";
+            Arena.Cell far = R.order.get(R.order.size() - 1);
+            boolean ok = R.dyed == R.order.size() && level(s).getBlockState(new BlockPos(far.x(), far.y(), far.z())).is(Blocks.CRYING_OBSIDIAN);
+            return ok ? "ok" : R.dyed + "/" + R.order.size();
+        });
+        check("ok".equals(dyed), "sap stems dyed to the far end (" + dyed + ")");
+        // 남동 줄기 위 → 독 늪
+        ground(ctx, server, cx + 6, cz + 6);
+        chase(ctx, server, cx + 6, cz + 6, cx, ALTAR_Y + 1, cz, 6);
+        boolean hit = false;
+        for (int i = 0; i < 30 && !hit; i++) {
+            ctx.waitTick();
+            hit = server.computeOnServer(s -> player(s).hasEffect(MobEffects.WITHER));
+        }
+        check(hit, "standing on a stem: withered");
+        ctx.waitTicks(3);
+        shot(ctx, "rot_hit");
+        // 줄기 밖으로 → 끝나면 되돌림
+        chase(ctx, server, cx + 7, cz + 1.5, cx, ALTAR_Y + 1, cz - 1, 7);
+        long end = server.computeOnServer(s -> {
+            BossNidhogg.Rot R = BossNidhogg.mem(enc()).rot;
+            return R == null ? 0L : R.endAt;
+        });
+        waitUntil(ctx, server, end + 3);
+        String back = server.computeOnServer(s -> {
+            BossNidhogg.M m = BossNidhogg.mem(enc());
+            List<Arena.Group> sap = enc().feat.groups("sap");
+            if (m.rot != null) return "still rotting";
+            int bad = 0;
+            for (Arena.Cell c : sap.get(0).cells()) if (!level(s).getBlockState(new BlockPos(c.x(), c.y(), c.z())).is(Blocks.SHROOMLIGHT)) bad++;
+            return bad == 0 ? "ok" : bad + " cells not back";
+        });
+        check("ok".equals(back), "the sap stems restored (" + back + ")");
+        shot(ctx, "rot_end");
+        server.runCommand("effect clear @a minecraft:wither");
+    }
+
+    /** 망자의 숨 들이켜기: 날아올라 가운데에 내려앉음 (뿌리 그늘 넷 = 푸른 원) → 4초 동안 들이켜 입 쪽으로 끌어당김 → 그늘 안은 끌리지 않음 → 입 앞을 물어 삼킴 (그늘은 안전) */
+    private void inhale(ClientGameTestContext ctx, TestServerContext server) {
+        settle(server, cx, cz - 8, SOUTH);
+        double px = cx + 1;
+        double pz = cz + 13;
+        chase(ctx, server, px, pz, cx, ALTAR_Y + 3, cz - 2, 7);
+        long t0 = start(server, e -> BossNidhogg.inhale(e, Tasks.now(), BossKit.fighters(e)), "inhale cast");
+        long[] at = server.computeOnServer(s -> {
+            BossNidhogg.Inhale I = BossNidhogg.mem(enc()).inhale;
+            return new long[] {I.landAt, I.startAt, I.gulpAt};
+        });
+        List<Vec3> shades = server.computeOnServer(s -> BossNidhogg.shadows(enc()));
+        check(shades.size() == 4, "four root shades");
+        waitUntil(ctx, server, t0 + 14);
+        shot(ctx, "inhale_fly");
+        // 높이에서 본 뿌리 그늘 넷 (관전 잠깐)
+        top(ctx, server, cx + 0.01, ALTAR_Y + 32, cz + 9, cx, ALTAR_Y, cz + 0.5);
+        ctx.waitTicks(4);
+        shot(ctx, "inhale_shades");
+        ground(ctx, server, px, pz);
+        chase(ctx, server, px, pz, cx, ALTAR_Y + 3, cz, 7);
+        waitUntil(ctx, server, at[1]);
+        Vec3 mo = server.computeOnServer(s -> BossNidhogg.mouth(enc()));
+        Vec3 p0 = ctx.computeOnClient(mc -> mc.player.position());
+        waitUntil(ctx, server, at[1] + 36);
+        shot(ctx, "inhale");
+        Vec3 p1 = ctx.computeOnClient(mc -> mc.player.position());
+        double d0 = BossKit.hdist(p0, mo);
+        double d1 = BossKit.hdist(p1, mo);
+        check(d1 < d0 - 1.5, String.format(Locale.ROOT, "pulled toward the mouth on the client (%.1f → %.1f)", d0, d1));
+        // 남동 뿌리 그늘 안 → 끌리지 않음
+        Vec3 sh = shades.get(0);
+        chase(ctx, server, sh.x, sh.z, cx, ALTAR_Y + 3, cz, 6);
+        ctx.waitTicks(3);
+        Vec3 q0 = ctx.computeOnClient(mc -> mc.player.position());
+        ctx.waitTicks(16);
+        Vec3 q1 = ctx.computeOnClient(mc -> mc.player.position());
+        check(BossKit.hdist(q0, q1) < 0.3, String.format(Locale.ROOT, "the root shade holds (moved %.2f)", BossKit.hdist(q0, q1)));
+        shot(ctx, "inhale_hold");
+        waitUntil(ctx, server, at[2] + 3);
+        shot(ctx, "gulp_tele");
+        waitUntil(ctx, server, at[2] + 11);
+        shot(ctx, "gulp");
+        check(server.computeOnServer(s -> !player(s).hasEffect(MobEffects.WITHER)), "the shade is safe from the gulp");
+        ctx.waitTicks(20);
+        server.runCommand("effect clear @a minecraft:wither");
+    }
+
+    /** 뿌리 갉기: 가장 가까운 뿌리 (북동) 로 걸어가 갉음 (뿌리가 붉게 빛나며 금이 감 · 회복) → 3% 를 깎으면 멈추고 비틀거림 (받는 피해 +30%, 숫자 앞 비틀) → 다시 끝까지 → 아치 밑 붉은 네모 → 무너짐 */
+    private void gnaw(ClientGameTestContext ctx, TestServerContext server) {
+        settle(server, cx + 1.5, cz - 1.5, NORTH);
+        server.runOnServer(s -> enc().boss.setHealth(enc().boss.getMaxHealth() * 0.6F));
+        double[] base = rootPoint(3, 1.0);
+        chase(ctx, server, cx + 10, cz + 0.5, cx + 4, ALTAR_Y + 1.5, cz - 7, 6);
+        long t0 = start(server, e -> BossNidhogg.gnaw(e, Tasks.now()), "gnaw cast");
+        int idx = server.computeOnServer(s -> BossNidhogg.mem(enc()).gnaw.idx);
+        check(idx == 3, "goes to the nearest root (north-east) — " + idx);
+        waitUntil(ctx, server, t0 + 8);
+        shot(ctx, "gnaw_go");
+        long chew = -1;
+        for (int i = 0; i < 120 && chew < 0; i++) {
+            ctx.waitTick();
+            chew = server.computeOnServer(s -> {
+                BossNidhogg.Gnaw G = BossNidhogg.mem(enc()).gnaw;
+                return G != null && "chew".equals(G.stage) ? G.chewAt : -1L;
+            });
+        }
+        check(chew > 0, "reached the root, chewing");
+        float hp0 = server.computeOnServer(s -> enc().boss.getHealth());
+        waitUntil(ctx, server, chew + 44);
+        shot(ctx, "gnaw_chew");
+        float hp1 = server.computeOnServer(s -> enc().boss.getHealth());
+        check(hp1 > hp0, "heals while gnawing (" + hp0 + " → " + hp1 + ")");
+        // 3% 를 깎음 (큰 한 방) → 멈춤 · 비틀거림
+        server.runOnServer(s -> enc().boss.hurtServer(level(s), player(s).damageSources().playerAttack(player(s)), enc().boss.getMaxHealth() * 0.035F));
+        ctx.waitTicks(3);
+        check(server.computeOnServer(s -> BossNidhogg.mem(enc()).gnaw == null && enc().staggerUntil > Tasks.now()), "3% taken: stopped, staggering");
+        ctx.waitTicks(10);
+        server.runOnServer(s -> enc().boss.hurtServer(level(s), player(s).damageSources().playerAttack(player(s)), 100F));
+        ctx.waitTicks(2);
+        List<String> nums = numbersNear(server, 9);
+        check(nums.stream().anyMatch(t -> t.contains("비틀")), "stagger damage number mark " + nums);
+        shot(ctx, "gnaw_stagger");
+        // 다시 → 끝까지 갉음
+        long t1 = server.computeOnServer(s -> {
+            Bosses.Enc e = enc();
+            BossNidhogg.mem(e).staggerUntil = 0;
+            e.staggerUntil = 0;
+            return BossNidhogg.gnaw(e, Tasks.now()) ? Tasks.now() : -1L;
+        });
+        check(t1 > 0, "gnaw again");
+        long fall = -1;
+        for (int i = 0; i < 200 && fall < 0; i++) {
+            ctx.waitTick();
+            fall = server.computeOnServer(s -> {
+                BossNidhogg.Gnaw G = BossNidhogg.mem(enc()).gnaw;
+                return G != null && "fall".equals(G.stage) ? G.fallAt : -1L;
+            });
+        }
+        check(fall > 0, "gnawed through: the arch will fall");
+        // 아치 옆에서 (낮게) 붉은 네모 · 무너짐
+        double[] mid = rootPoint(3, 0.5);
+        top(ctx, server, cx + 13, ALTAR_Y + 3.5, cz - 4, mid[0] - 1, ALTAR_Y + 1, mid[1]);
+        ctx.waitTicks(4);
+        shot(ctx, "gnaw_warn");
+        waitUntil(ctx, server, fall + 4);
+        shot(ctx, "gnaw_fall");
+        ctx.waitTicks(16);
+        shot(ctx, "gnaw_broken");
+        String r = server.computeOnServer(s -> {
+            Bosses.Enc e = enc();
+            Arena.Group root = e.feat.groups("root").get(3);
+            int left = 0;
+            for (Arena.Cell c : root.cells()) if (!level(s).getBlockState(new BlockPos(c.x(), c.y(), c.z())).isAir()) left++;
+            return BossNidhogg.broken(e, 3) + " " + BossNidhogg.shadows(e).size() + " " + left;
+        });
+        check("true 3 0".equals(r), "root broken, its shade gone, arch cleared (" + r + ")");
+        ground(ctx, server, base[0] - 6, base[1] + 6);
+        server.runOnServer(s -> enc().boss.setHealth(enc().boss.getMaxHealth()));
     }
 }

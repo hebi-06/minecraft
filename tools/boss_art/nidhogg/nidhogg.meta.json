@@ -1,0 +1,700 @@
+{
+ "id": "nidhogg",
+ "name": "니드호그",
+ "title": "세계수 뿌리를 갉아먹는 흑룡",
+ "scale": 1.6,
+ "tw": 1024,
+ "th": 512,
+ "bounds": {
+  "lo": [
+   -115.92,
+   1.31,
+   -146.84
+  ],
+  "hi": [
+   115.92,
+   154.81,
+   125.75
+  ]
+ },
+ "hit": {
+  "attack": 0.75
+ },
+ "modes": {
+  "idle": "대기",
+  "walk": "걷기",
+  "attack": "물기",
+  "roar": "포효",
+  "fly": "비행"
+ },
+ "bones": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [
+    0,
+    56,
+    0
+   ],
+   "rot": null,
+   "cubes": 36
+  },
+  {
+   "name": "neck1",
+   "parent": "body",
+   "pivot": [
+    0,
+    64,
+    -40
+   ],
+   "rot": [
+    -50,
+    0,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "neck2",
+   "parent": "neck1",
+   "pivot": [
+    0,
+    64,
+    -62
+   ],
+   "rot": [
+    -15,
+    0,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "neck3",
+   "parent": "neck2",
+   "pivot": [
+    0,
+    64,
+    -82
+   ],
+   "rot": [
+    30,
+    0,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "neck4",
+   "parent": "neck3",
+   "pivot": [
+    0,
+    64,
+    -100
+   ],
+   "rot": [
+    20,
+    0,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "head",
+   "parent": "neck4",
+   "pivot": [
+    0,
+    64,
+    -116
+   ],
+   "rot": [
+    25,
+    0,
+    0
+   ],
+   "cubes": 44
+  },
+  {
+   "name": "jaw",
+   "parent": "head",
+   "pivot": [
+    0,
+    57,
+    -118
+   ],
+   "rot": [
+    14,
+    0,
+    0
+   ],
+   "cubes": 19
+  },
+  {
+   "name": "rightHorn",
+   "parent": "head",
+   "pivot": [
+    8,
+    71,
+    -124
+   ],
+   "rot": [
+    28,
+    -14,
+    0
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "leftHorn",
+   "parent": "head",
+   "pivot": [
+    -8,
+    71,
+    -124
+   ],
+   "rot": [
+    28,
+    14,
+    0
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "rightHornTip",
+   "parent": "rightHorn",
+   "pivot": [
+    8,
+    71,
+    -94
+   ],
+   "rot": [
+    22,
+    0,
+    0
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "leftHornTip",
+   "parent": "leftHorn",
+   "pivot": [
+    -8,
+    71,
+    -94
+   ],
+   "rot": [
+    22,
+    0,
+    0
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "rightHorn2",
+   "parent": "head",
+   "pivot": [
+    10.5,
+    62,
+    -122
+   ],
+   "rot": [
+    -5,
+    -28,
+    0
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "leftHorn2",
+   "parent": "head",
+   "pivot": [
+    -10.5,
+    62,
+    -122
+   ],
+   "rot": [
+    -5,
+    28,
+    0
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "rightWing",
+   "parent": "body",
+   "pivot": [
+    18,
+    73,
+    -12
+   ],
+   "rot": [
+    0,
+    8,
+    12
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "leftWing",
+   "parent": "body",
+   "pivot": [
+    -18,
+    73,
+    -12
+   ],
+   "rot": [
+    0,
+    -8,
+    -12
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rightWingTip",
+   "parent": "rightWing",
+   "pivot": [
+    64,
+    73,
+    -12
+   ],
+   "rot": [
+    0,
+    -6,
+    8
+   ],
+   "cubes": 8
+  },
+  {
+   "name": "leftWingTip",
+   "parent": "leftWing",
+   "pivot": [
+    -64,
+    73,
+    -12
+   ],
+   "rot": [
+    0,
+    6,
+    -8
+   ],
+   "cubes": 8
+  },
+  {
+   "name": "rightFrontLeg",
+   "parent": "body",
+   "pivot": [
+    19,
+    60,
+    -28
+   ],
+   "rot": [
+    18,
+    0,
+    -8
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "leftFrontLeg",
+   "parent": "body",
+   "pivot": [
+    -19,
+    60,
+    -28
+   ],
+   "rot": [
+    18,
+    0,
+    8
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "rightFrontShin",
+   "parent": "rightFrontLeg",
+   "pivot": [
+    20.5,
+    38,
+    -29
+   ],
+   "rot": [
+    -30,
+    0,
+    8
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "leftFrontShin",
+   "parent": "leftFrontLeg",
+   "pivot": [
+    -20.5,
+    38,
+    -29
+   ],
+   "rot": [
+    -30,
+    0,
+    -8
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rightFrontFoot",
+   "parent": "rightFrontShin",
+   "pivot": [
+    20.5,
+    11,
+    -29
+   ],
+   "rot": [
+    12,
+    0,
+    0
+   ],
+   "cubes": 10
+  },
+  {
+   "name": "leftFrontFoot",
+   "parent": "leftFrontShin",
+   "pivot": [
+    -20.5,
+    11,
+    -29
+   ],
+   "rot": [
+    12,
+    0,
+    0
+   ],
+   "cubes": 10
+  },
+  {
+   "name": "rightHindLeg",
+   "parent": "body",
+   "pivot": [
+    18,
+    60,
+    24
+   ],
+   "rot": [
+    -22,
+    0,
+    -5
+   ],
+   "cubes": 5
+  },
+  {
+   "name": "leftHindLeg",
+   "parent": "body",
+   "pivot": [
+    -18,
+    60,
+    24
+   ],
+   "rot": [
+    -22,
+    0,
+    5
+   ],
+   "cubes": 5
+  },
+  {
+   "name": "rightHindShin",
+   "parent": "rightHindLeg",
+   "pivot": [
+    18.5,
+    35,
+    25
+   ],
+   "rot": [
+    48,
+    0,
+    0
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "leftHindShin",
+   "parent": "leftHindLeg",
+   "pivot": [
+    -18.5,
+    35,
+    25
+   ],
+   "rot": [
+    48,
+    0,
+    0
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "rightHindFoot",
+   "parent": "rightHindShin",
+   "pivot": [
+    18.5,
+    14,
+    25
+   ],
+   "rot": [
+    -26,
+    0,
+    5
+   ],
+   "cubes": 10
+  },
+  {
+   "name": "leftHindFoot",
+   "parent": "leftHindShin",
+   "pivot": [
+    -18.5,
+    14,
+    25
+   ],
+   "rot": [
+    -26,
+    0,
+    -5
+   ],
+   "cubes": 10
+  },
+  {
+   "name": "tail1",
+   "parent": "body",
+   "pivot": [
+    0,
+    56,
+    36
+   ],
+   "rot": [
+    -30,
+    0,
+    0
+   ],
+   "cubes": 11
+  },
+  {
+   "name": "tail2",
+   "parent": "tail1",
+   "pivot": [
+    0,
+    56,
+    58
+   ],
+   "rot": [
+    -22,
+    0,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "tail3",
+   "parent": "tail2",
+   "pivot": [
+    0,
+    56,
+    79
+   ],
+   "rot": [
+    22,
+    12,
+    0
+   ],
+   "cubes": 11
+  },
+  {
+   "name": "tail4",
+   "parent": "tail3",
+   "pivot": [
+    0,
+    56,
+    99
+   ],
+   "rot": [
+    18,
+    20,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "tail5",
+   "parent": "tail4",
+   "pivot": [
+    0,
+    56,
+    118
+   ],
+   "rot": [
+    8,
+    24,
+    0
+   ],
+   "cubes": 11
+  },
+  {
+   "name": "tail6",
+   "parent": "tail5",
+   "pivot": [
+    0,
+    56,
+    136
+   ],
+   "rot": [
+    4,
+    26,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "tail7",
+   "parent": "tail6",
+   "pivot": [
+    0,
+    56,
+    153
+   ],
+   "rot": [
+    0,
+    26,
+    0
+   ],
+   "cubes": 11
+  },
+  {
+   "name": "tail8",
+   "parent": "tail7",
+   "pivot": [
+    0,
+    56,
+    169
+   ],
+   "rot": [
+    0,
+    24,
+    0
+   ],
+   "cubes": 7
+  },
+  {
+   "name": "tailTip",
+   "parent": "tail8",
+   "pivot": [
+    0,
+    56,
+    184
+   ],
+   "rot": [
+    0,
+    10,
+    0
+   ],
+   "cubes": 8
+  }
+ ],
+ "anims": {
+  "idle": {
+   "length": null,
+   "loop": true,
+   "from": "canvas"
+  },
+  "walk": {
+   "length": null,
+   "loop": true,
+   "from": "canvas"
+  },
+  "attack": {
+   "length": 1.7,
+   "loop": null,
+   "from": "canvas"
+  },
+  "roar": {
+   "length": 2.4,
+   "loop": null,
+   "from": "canvas"
+  },
+  "fly": {
+   "length": null,
+   "loop": true,
+   "from": "canvas"
+  },
+  "stride": {
+   "length": null,
+   "loop": true,
+   "from": "new"
+  },
+  "hurt": {
+   "length": null,
+   "loop": true,
+   "from": "new"
+  },
+  "bite": {
+   "length": 1.75,
+   "loop": null,
+   "from": "new"
+  },
+  "tail": {
+   "length": 1.5,
+   "loop": null,
+   "from": "new"
+  },
+  "breath": {
+   "length": 3.6,
+   "loop": null,
+   "from": "new"
+  },
+  "spit": {
+   "length": 2,
+   "loop": null,
+   "from": "new"
+  },
+  "gust": {
+   "length": 2.6,
+   "loop": null,
+   "from": "new"
+  },
+  "roar_short": {
+   "length": 1.4,
+   "loop": null,
+   "from": "new"
+  },
+  "takeoff": {
+   "length": 1.5,
+   "loop": null,
+   "from": "new"
+  },
+  "dive": {
+   "length": 0.5,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "land": {
+   "length": 1,
+   "loop": null,
+   "from": "new"
+  },
+  "gnaw": {
+   "length": 1.2,
+   "loop": true,
+   "from": "new"
+  },
+  "inhale": {
+   "length": 4,
+   "loop": null,
+   "from": "new"
+  },
+  "gulp": {
+   "length": 0.9,
+   "loop": null,
+   "from": "new"
+  },
+  "stagger": {
+   "length": 4,
+   "loop": null,
+   "from": "new"
+  }
+ }
+}

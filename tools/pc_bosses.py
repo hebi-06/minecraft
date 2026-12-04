@@ -50,6 +50,9 @@ PC = {
     "great_worm": {"java": "BossWorm.java", "animate": ["idle", "hurt"]},
     # 요르문간드: 해자를 헤엄쳐 돎 (모듈이 옮김). 똬리 꼬리를 곧게 · 머리가 원점 (tools/pc_anims/jormungandr.mjs bones), 늘 slither (rpg:tail · rpg:curve · rpg:sink)
     "jormungandr": {"java": "BossJormungandr.java", "animate": ["idle", "slither", "hurt"]},
+    # 니드호그: 모듈이 걷게 하고 날게 함 — 걸음 (stride, rpg:gait 무게) · 날기 (fly, rpg:fly 무게) 를 섞음
+    "nidhogg": {"java": "BossNidhogg.java",
+                "animate": [{"idle": "1 - q.property('rpg:fly')"}, {"stride": "q.property('rpg:gait') * (1 - q.property('rpg:fly'))"}, {"fly": "q.property('rpg:fly')"}, "hurt"]},
 }
 
 SNAP_PX = 0.75
@@ -203,7 +206,7 @@ def install(key, cfg, rules, ents, rend, check):
         for bn in (a.get("bones") or {}):
             if bn not in names:
                 raise SystemExit(f"{key}.{n}: 모델에 없는 뼈 {bn}")
-    need = needed(key, cfg, boss) | set(cfg["animate"])
+    need = needed(key, cfg, boss) | {a if isinstance(a, str) else next(iter(a)) for a in cfg["animate"]}
     for o in cfg.get("others", {}).values():
         need |= set(o["animations"])
     miss = sorted(need - set(anims))

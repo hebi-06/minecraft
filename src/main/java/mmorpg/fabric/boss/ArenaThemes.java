@@ -1401,7 +1401,10 @@ public final class ArenaThemes {
         }
         // 세계수의 뿌리: 탑 자리에서 곧게 올라온 줄기(arch + 2 칸) → 필드 쪽으로 휘어 내려와 ground 칸 거리에서 땅속으로
         Map<Long, Put> rootCells = new LinkedHashMap<>();
+        // 2026-12-04 뿌리마다 칸 (뿌리 갉기 — 끊기면 아치가 무너지고 싸움이 끝나면 되돌림)
+        List<List<Put>> perRoot = new ArrayList<>();
         for (int i = 0; i < rootDeg.length; i++) {
+            int before = rootCells.size();
             double deg = rootDeg[i];
             double turn = i % 2 != 0 ? -14 : 14;
             Spot t = towers.get(i);
@@ -1420,12 +1423,13 @@ public final class ArenaThemes {
                     for (int dz = (int) Math.floor(cz - span); dz <= Math.ceil(cz + span); dz++) {
                         for (int dy = (int) Math.floor(cy - span); dy <= Math.ceil(cy + span); dy++) {
                             if (hypot(dx - cx, dz - cz, dy - cy) > q.rho + 0.15) continue;
-                            boolean glow = hash(a, dx, dz, dy + 11) < 0.05 && dy >= 0;
+                            boolean glow = hash(a, dx, dz, dy + 11) < 0.10 && dy >= 0; // 2026-12-04 빛나는 수액 혹 5% → 10%
                             putRoot(rootCells, H, dx, dy, dz, glow ? "minecraft:shroomlight" : hash(a, dx, dz, dy) < 0.1 ? "minecraft:dark_oak_wood" : "minecraft:pale_oak_wood");
                         }
                     }
                 }
             }
+            perRoot.add(new ArrayList<>(new ArrayList<>(rootCells.values()).subList(before, rootCells.size())));
         }
         // 뿌리 밑에 늘어진 뿌리·창백한 이끼 (아래가 비어 있는 뿌리 칸 밑)
         List<Put> hang = new ArrayList<>();
@@ -1454,6 +1458,43 @@ public final class ArenaThemes {
             else deco.add(put(q.dx, 0, q.dz, "minecraft:pale_moss_carpet"));
             n++;
         }
+        // 2026-12-04 시체의 해안: 큰 갈비뼈 셋 (담장 쪽) · 해골 더미 넷 (뼈 블록 + 해골 · 위더 해골)
+        for (double d : new double[] {22, 158, 292}) {
+            for (Put q : ribArch(R - 2.2, d, 2.6)) {
+                if (nearRoot(rootList, q.dx(), q.dz()) || Math.abs(q.dx()) <= 2 || Math.abs(q.dz()) <= 2 || taken.contains(cellKey(q.dx(), q.dz()))) continue;
+                deco.add(q);
+                taken.add(cellKey(q.dx(), q.dz()));
+            }
+        }
+        for (double d : new double[] {68, 112, 248, 340}) {
+            Spot q = polar(R - 2.4, d);
+            if (nearRoot(rootList, q.dx, q.dz) || Math.abs(q.dx) <= 2 || Math.abs(q.dz) <= 2) continue;
+            for (int[] o : new int[][] {{0, 0}, {1, 0}, {0, 1}}) {
+                if (!taken.add(cellKey(q.dx + o[0], q.dz + o[1]))) continue;
+                deco.add(put(q.dx + o[0], 0, q.dz + o[1], "minecraft:bone_block", AXIS_Y));
+                deco.add(put(q.dx + o[0], 1, q.dz + o[1], o[0] + o[1] == 0 ? "minecraft:wither_skeleton_skull" : "minecraft:skeleton_skull", st("facing_direction", 1)));
+            }
+        }
+        // 2026-12-04 니드호그 새 패턴의 지형 묶음: 뿌리 넷 (아치 — 땅 위 · 필드 안 칸, 기준 = 땅에 닿는 곳) · 수액 줄기 · 샘 고리 (버섯불 칸 — 썩은 수액이 물들임)
+        List<GroupAt> groups = new ArrayList<>();
+        for (int i = 0; i < rootDeg.length; i++) {
+            double turn = i % 2 != 0 ? -14 : 14;
+            Spot base = polar(GROUND, rootDeg[i] + turn);
+            List<Put> arch = new ArrayList<>();
+            for (Put q : perRoot.get(i)) if (q.dy() >= 0 && hypot(q.dx(), q.dz()) < R - 1.5) arch.add(q);
+            groups.add(new GroupAt("root", base.dx, base.dz, arch));
+        }
+        List<Put> sap = new ArrayList<>();
+        for (int dx = -(int) GROUND; dx <= GROUND; dx++) {
+            for (int dz = -(int) GROUND; dz <= GROUND; dz++) {
+                double r = hypot(dx, dz);
+                int d = Math.min(Math.abs(dx - dz), Math.abs(dx + dz));
+                boolean ringCell = r > 3 && r <= 3.8;
+                boolean stem = r > 3.8 && r < GROUND - 0.5 && (d == 0 || (d == 1 && hash(a, dx, dz, 9) < 0.35));
+                if ((ringCell || stem) && !rootAtCell.contains(cellKey(dx, dz))) sap.add(put(dx, -1, dz, "minecraft:shroomlight"));
+            }
+        }
+        groups.add(new GroupAt("sap", 0, 0, sap));
         Painter floor = (dx, dz, r, deg) -> {
             if (r > EDGE) return null;
             if (r > R) return p(hash(a, dx, dz, 3) < 0.25 ? "minecraft:cracked_polished_blackstone_bricks" : "minecraft:polished_blackstone_bricks"); // 둑
@@ -1484,7 +1525,7 @@ public final class ArenaThemes {
                 new Stage("담장·뿌리", List.of(new Layer(0, (dx, dz, r, deg) -> ring.cell.test(dx, dz) && !rootCells.containsKey(cellKey(dx, 0, dz)) ? wall : null)),
                         wallPuts, "dig.wood"),
                 new Stage("장식", List.of(), decoPuts, "block.lantern.place"));
-        return new Plan(stages, feat(List.of(), List.of(), gates, posts));
+        return new Plan(stages, new Feat(List.of(), List.of(), gates, posts, List.of(), List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), groups));
     }
 
     private static void putRoot(Map<Long, Put> rootCells, int H, int dx, int dy, int dz, String block) {

@@ -358,4 +358,197 @@ public final class RpgNidhoggTests {
             finish(h, level, a, hold, p1);
         });
     }
+
+    // ------------------------------------------------------------ 2026-12-04 새 패턴
+
+    private static void vit(ServerPlayer... ps) {
+        for (ServerPlayer p : ps) {
+            mmorpg.fabric.RpgPlayers.setStat(p, "vit", 150);
+            tough(p, 3);
+            p.setHealth(p.getMaxHealth());
+        }
+    }
+
+    /** 썩은 수액: 평소 수액 샘 위에서 시듦이 풀림 → 독을 토함 → 수액 줄기가 가운데부터 우는 흑요석으로 물듦 → 줄기 · 샘의 사람 피해 + 시듦, 줄기 밖은 안 맞음 → 싸움 끝에 되돌림 */
+    @GameTest(environment = "mmorpg:nidhogg", maxTicks = 400)
+    public void rotSapPoisonsTheStems(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 5, hold);
+        ServerPlayer stem = RpgGearTests.player(h);
+        ServerPlayer off = RpgGearTests.player(h);
+        ServerPlayer spring = RpgGearTests.player(h);
+        put(stem, a, 6, 6);
+        put(off, a, 6, 0);
+        put(spring, a, 1, 0);
+        mmorpg.fabric.party.Parties.testParty(stem, off, spring);
+        Bosses.Enc enc = Bosses.summon(a, stem);
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc);
+            vit(stem, off, spring);
+            put(stem, a, 6, 6);
+            put(off, a, 6, 0);
+            put(spring, a, 1, 0);
+            BossNidhogg.M m = BossNidhogg.mem(enc);
+            h.assertTrue(enc.feat.groups("sap").size() == 1 && enc.feat.groups("root").size() == 4, "sap + four roots in the plan");
+            h.assertTrue(BossNidhogg.onSwamp(enc, stem.position()) && !BossNidhogg.onSwamp(enc, off.position()) && BossNidhogg.onSpring(enc, spring), "stem / off / spring");
+            spring.addEffect(new MobEffectInstance(MobEffects.WITHER, 400, 0, false, false));
+            h.runAfterDelay(24, () -> {
+                h.assertTrue(!spring.hasEffect(MobEffects.WITHER), "the spring cures wither");
+                h.assertTrue(BossNidhogg.rot(enc, Tasks.now()), "rot starts");
+                BossNidhogg.Rot R = m.rot;
+                float s0 = stem.getHealth();
+                float o0 = off.getHealth();
+                float p0 = spring.getHealth();
+                h.runAfterDelay((int) (R.fullAt - Tasks.now()) + 2, () -> {
+                    Arena.Cell far = R.order.get(R.order.size() - 1);
+                    h.assertTrue(level.getBlockState(new BlockPos(far.x(), far.y(), far.z())).is(Blocks.CRYING_OBSIDIAN) && R.dyed == R.order.size(), "dyed to the far end");
+                    h.assertTrue(stem.getHealth() < s0 && stem.hasEffect(MobEffects.WITHER), "the stem poisons " + s0 + " → " + stem.getHealth());
+                    h.assertTrue(spring.getHealth() < p0, "the spring is poison too");
+                    h.assertTrue(off.getHealth() >= o0, "off the stem safe");
+                    Arena.Cell near = R.order.get(0);
+                    BlockPos np = new BlockPos(near.x(), near.y(), near.z());
+                    Bosses.endEncounter(enc, "manual");
+                    h.assertTrue(level.getBlockState(np).is(Blocks.STONE), "restored at the end " + level.getBlockState(np));
+                    LOG.info("[nidhogg-test] OK rot: spring cures · stems dye from the center · stem + spring poisoned · off safe · restored");
+                    finish(h, level, a, hold, stem, off, spring);
+                });
+            });
+        });
+    }
+
+    /** 뿌리 갉기: 가장 가까운 뿌리로 걸어가 갉음 (회복) → 3% 를 깎으면 멈추고 비틀거림 (받는 피해 ×1.3) → 다시 갉아 끝까지 → 아치 밑 붉은 네모 → 무너짐 (밑 피해) · 끊긴 뿌리 */
+    @GameTest(environment = "mmorpg:nidhogg", maxTicks = 900)
+    public void gnawStopsOrBreaksTheRoot(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 6, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        ServerPlayer p2 = RpgGearTests.player(h);
+        put(p1, a, -3, 0);
+        put(p2, a, -3, 2);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc);
+            vit(p1, p2);
+            BossNidhogg.M m = BossNidhogg.mem(enc);
+            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.6F);
+            h.assertTrue(BossNidhogg.gnaw(enc, Tasks.now()), "gnaw starts");
+            BossNidhogg.Gnaw G = m.gnaw;
+            int idx = G.idx;
+            waitFor(h, () -> m.gnaw != null && "chew".equals(m.gnaw.stage), 140, () -> {
+                h.assertTrue(BossKit.hdist(BossNidhogg.bodyOf(enc), G.stand) < 0.05, "stands by the root");
+                float hp0 = enc.boss.getHealth();
+                h.runAfterDelay(41, () -> {
+                    float healed = enc.boss.getHealth() - hp0;
+                    float max = enc.boss.getMaxHealth();
+                    h.assertTrue(healed > max * 0.009F, "heals while gnawing " + healed);
+                    // 3% 를 깎음 → 멈춤 · 비틀거림
+                    h.assertTrue(hit(p1, enc.boss, max * 0.035F), "big hit");
+                    h.runAfterDelay(2, () -> {
+                        h.assertTrue(m.gnaw == null && m.staggerUntil > Tasks.now() && enc.staggerUntil > Tasks.now(), "stopped → stagger");
+                        float h0 = enc.boss.getHealth();
+                        h.assertTrue(hit(p2, enc.boss, 100F), "hit while staggered");
+                        float got = h0 - enc.boss.getHealth();
+                        h.assertTrue(Math.abs(got - 130F) < 1F, "+30% " + got);
+                        h.assertTrue(!BossNidhogg.broken(enc, idx), "root safe");
+                        m.staggerUntil = 0;
+                        enc.staggerUntil = 0;
+                        Bosses.cast(enc, "pause", 100000);
+                        // 다시 → 끝까지
+                        h.assertTrue(BossNidhogg.gnaw(enc, Tasks.now()), "gnaw again");
+                        BossNidhogg.Gnaw G2 = m.gnaw;
+                        waitFor(h, () -> m.gnaw != null && "fall".equals(m.gnaw.stage), 300, () -> {
+                            List<int[]> foot = BossNidhogg.footprint(enc, G2.root);
+                            h.assertTrue(!foot.isEmpty(), "footprint under the arch");
+                            int[] col = foot.get(foot.size() / 2);
+                            p2.snapTo(col[0] + 0.5, a.y, col[1] + 0.5, 0F, 0F);
+                            float u0 = p2.getHealth();
+                            waitFor(h, () -> m.gnaw == null, 60, () -> {
+                                h.assertTrue(BossNidhogg.broken(enc, G2.idx), "root broken");
+                                h.assertTrue(p2.getHealth() < u0, "hit under the arch " + u0 + " → " + p2.getHealth());
+                                h.assertTrue(BossNidhogg.shadows(enc).size() == 3, "its shadow gone");
+                                LOG.info("[nidhogg-test] OK gnaw: walks to the root · heals · 3% stops → stagger ×1.3 · full gnaw → collapse hits under the arch · shadow gone");
+                                finish(h, level, a, hold, p1, p2);
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** cond 가 참이 될 때까지 (틱마다, 최대 max 틱) 기다렸다가 then (넘으면 실패) */
+    private static void waitFor(GameTestHelper h, java.util.function.BooleanSupplier cond, int max, Runnable then) {
+        int[] n = {0};
+        Runnable[] step = new Runnable[1];
+        step[0] = () -> {
+            if (cond.getAsBoolean()) then.run();
+            else if (++n[0] > max) h.fail("timed out waiting");
+            else h.runAfterDelay(1, step[0]);
+        };
+        h.runAfterDelay(1, step[0]);
+    }
+
+    /** 망자의 숨 들이켜기: 가운데로 날아와 앉음 → 들이켬 (그늘 밖의 사람은 입 쪽으로 끌려감, 그늘 안은 그대로) → 입 앞을 물어 삼킴 (피해 + 시듦) */
+    @GameTest(environment = "mmorpg:nidhogg", maxTicks = 500)
+    public void inhalePullsExceptTheShade(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 7, hold);
+        ServerPlayer shade = RpgGearTests.player(h);
+        ServerPlayer open = RpgGearTests.player(h);
+        put(shade, a, 0, 10);
+        put(open, a, 0, 16);
+        mmorpg.fabric.party.Parties.testParty(shade, open);
+        Bosses.Enc enc = Bosses.summon(a, shade);
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc);
+            vit(shade, open);
+            BossNidhogg.M m = BossNidhogg.mem(enc);
+            List<Vec3> sh = BossNidhogg.shadows(enc);
+            h.assertTrue(sh.size() == 4, "four shadows");
+            Vec3 s0 = sh.get(0);
+            shade.snapTo(s0.x, a.y, s0.z, 0F, 0F);
+            put(open, a, 0, 14);
+            h.assertTrue(BossNidhogg.inShadow(enc, shade.position()) && !BossNidhogg.inShadow(enc, open.position()), "one in the shade");
+            h.assertTrue(BossNidhogg.inhale(enc, Tasks.now(), List.of(shade, open)), "inhale starts");
+            BossNidhogg.Inhale I = m.inhale;
+            h.runAfterDelay((int) (I.startAt - Tasks.now()) - 1, () -> {
+                Vec3 c = Arena.arenaCenter(a);
+                h.assertTrue(BossKit.hdist(BossNidhogg.bodyOf(enc), c) < 0.05 && m.body.h == 0, "landed at the center");
+                Vec3 mo = BossNidhogg.mouth(enc);
+                // 가짜 플레이어는 서버에서 움직이지 않음 → 끌어당기는 빠르기 (입 쪽) 를 틱마다 재어 가장 큰 값으로 확인
+                open.setDeltaMovement(Vec3.ZERO);
+                shade.setDeltaMovement(Vec3.ZERO);
+                Vec3 to = new Vec3(mo.x - open.getX(), 0, mo.z - open.getZ()).normalize();
+                double[] best = {0, 0};
+                int[] n = {0};
+                Runnable[] step = new Runnable[1];
+                step[0] = () -> {
+                    Vec3 v = open.getDeltaMovement();
+                    best[0] = Math.max(best[0], v.x * to.x + v.z * to.z);
+                    best[1] = Math.max(best[1], shade.getDeltaMovement().horizontalDistance());
+                    if (++n[0] < 50) h.runAfterDelay(1, step[0]);
+                };
+                h.runAfterDelay(1, step[0]);
+                h.runAfterDelay(53, () -> {
+                    h.assertTrue(best[0] > 0.2, "pulled toward the mouth (top speed " + best[0] + ")");
+                    h.assertTrue(best[1] < 1e-6, "the shade holds (top speed " + best[1] + ")");
+                    // 물어 삼킴: 입 앞에 세움
+                    Vec3 fwd = new Vec3(Math.cos(I.yaw), 0, Math.sin(I.yaw));
+                    h.runAfterDelay((int) (I.gulpAt - Tasks.now()), () -> {
+                        open.snapTo(mo.x + fwd.x * 2, a.y, mo.z + fwd.z * 2, 0F, 0F);
+                        float o0 = open.getHealth();
+                        h.runAfterDelay(11, () -> {
+                            h.assertTrue(open.getHealth() < o0 && open.hasEffect(MobEffects.WITHER), "gulped (hit + wither) " + o0 + " → " + open.getHealth());
+                            LOG.info("[nidhogg-test] OK inhale: lands at the center · pulls toward the mouth · the root shade holds · gulp hits + wither");
+                            finish(h, level, a, hold, shade, open);
+                        });
+                    });
+                });
+            });
+        });
+    }
 }

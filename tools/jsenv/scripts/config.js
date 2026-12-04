@@ -1484,7 +1484,8 @@ export const BOSSES = {
   // - 독룡의 낙인 (체력 60% 아래, 즉사): 모두에게 낙인 → 터질 때 다른 사람의 낙인 원 안에 있으면 즉사 (흩어져야 함)
   // - 높은 곳: 날개로 쳐서 떨어뜨림. 보스 재료: 세계수의 가지(궁니르) · 타락한 세계수 뿌리(간반테인)
   nidhogg: {
-    name: "니드호그", title: "세계수를 갉는 흑룡", level: 38, hp: 25000, scale: 2.5, box: [1.6, 1.7], speed: 0, color: [0.82, 0.22, 0.42], textHeight: 4.6,
+    // 2026-12-04 PC 모델 (크기 1.0): 몸 길이 약 17칸 · 날개 폭 14.5칸 · 머리 높이 약 7칸 (네 다리로 서서 목을 세움), 맞는 곳 = 몸 둘레 4 × 5.5칸
+    name: "니드호그", title: "세계수를 갉는 흑룡", level: 38, hp: 25000, scale: 1.0, box: [4.0, 5.5], speed: 0, color: [0.82, 0.22, 0.42], textHeight: 6.2,
     // 필드: 대각선 네 곳 담장 탑에서 세계수의 뿌리가 필드로 휘어 들어옴 (탑 위 arch 칸 높이 → 가운데에서 ground 칸 거리에서 땅에 닿음)
     arena: { theme: "roots", radius: 22, height: 20, arch: 8, ground: 12 },
     cooldown: 900,
@@ -1492,7 +1493,8 @@ export const BOSSES = {
     stationary: { y: 0 },
     // 걸음: 한 틱에 walk 칸, 몸 돌리기 한 틱에 turn 도. 대상이 near 칸 안이면 멈춤. 몸(엔티티 자리)은 가운데에서 keep 칸 안에서만
     //   (머리가 몸 앞 약 7칸이라 담장을 뚫고 나가지 않게)
-    drive: { walk: 0.13, turn: 8, near: 5.5, keep: 12, head: 6.6 },
+    //   2026-12-04 headY = 머리 높이 (연출 · 던지는 곳 — PC 모델)
+    drive: { walk: 0.13, turn: 8, near: 5.5, keep: 12, head: 6.9, headY: 6.8 },
     // 평타: 물어뜯기. 몸 앞 cone° 안, 몸 가운데에서 몸 반폭 + reach 칸
     melee: { reach: 5.2, cone: 70, windup: 16, every: 44, damage: 75, anim: "bite" },
     // 꼬리 후려치기: 등 뒤 cone° 안, reach 칸 안에 사람이 있으면. 옆·바깥으로 밀림
@@ -1518,6 +1520,18 @@ export const BOSSES = {
     // 높은 곳 (뿌리·담장·탑 위 등 바닥보다 above 칸 넘게, 그 위에서 뛰는 중이어도): grace 틱 넘게 머물면 날개로 쳐서 떨어뜨림 (피해 damage + 가운데 쪽으로, 사람마다 cd 틱에 한 번).
     //   처음 올라서면 경고 (뿌리를 넘어가는 것은 괜찮음). 확인은 0.5초마다라 grace 는 10의 배수
     high: { above: 2.5, cd: 40, damage: 70, grace: 30 },
+    // 2026-12-04 썩은 수액 (처음부터, 보통 패턴): 수액 샘 쪽으로 몸을 돌려 windup 틱에 독을 토함 → 수액 줄기 넷 (+ 샘 고리) 이 가운데부터 spread 틱에 걸쳐 보랏빛으로 물듦 →
+    //   last 틱 동안 독 늪: 샘 (반지름 3.8) · 대각선 줄기 양옆 width 칸 (가운데에서 reach 칸까지) 의 사람 tick 틱마다 피해 damage (독의 숨결과 같음) + 시듦 wither 틱.
+    //   평소 수액 샘 (가운데 spring 칸) 위에 서 있으면 1초마다 시듦이 풀림 (썩은 수액 동안은 아님)
+    rot: { every: [480, 540], first: 240, windup: 20, spread: 30, last: 200, tick: 20, width: 1.6, reach: 11.5, spring: 1.6, damage: 40, wither: 60 },
+    // 2026-12-04 뿌리 갉기 (체력 from 아래, 큰 패턴): 가장 가까운 (끊기지 않은) 뿌리가 땅에 박히는 곳으로 걸어감 (걸음 × go, 최대 goMax 틱) → chew 틱 갉음
+    //   (1초마다 최대 체력 × heal 회복). 갉는 동안 최대 체력 × stop 을 깎으면 멈추고 stagger 틱 비틀거림 (받는 피해 +bonus).
+    //   끝까지 갉으면 아치 밑 붉은 네모 warn 틱 → 뿌리가 끊겨 무너짐 (아치 밑 피해 damage = 꼬리 후려치기의 1.5배 + 띄움 lift). 끊긴 뿌리는 싸움이 끝나면 되돌림
+    gnaw: { from: 0.7, every: [780, 840], first: 0, go: 1.5, goMax: 100, chew: 120, heal: 0.005, stop: 0.03, stagger: 80, bonus: 0.3, warn: 30, damage: 90, lift: 0.8 },
+    // 2026-12-04 망자의 숨 들이켜기 (체력 from 아래 · 2페이즈, 큰 패턴): 가운데로 날아와 (move 틱) 사람들 쪽을 보고 앉음 → time 틱 들이켬:
+    //   tug 틱마다 모두를 입 쪽으로 끌어당김 (빠르기 pull[0] → pull[1], 점점 셈) — 뿌리 그늘 (박힌 곳에서 바깥쪽 shadow 칸, 반지름 shadowRadius — 끊긴 뿌리는 없음) 은 안 끌림
+    //   → 입 앞 부채꼴 (몸에서 drive.head + range 칸, cone°) 을 물어 삼킴: 피해 damage (물어뜯기의 2배) + 시듦 wither 틱
+    inhale: { from: 0.5, every: [1180, 1240], first: 0, move: 30, time: 80, pull: [0.12, 0.42], tug: 4, shadow: 1.8, shadowRadius: 1.6, range: 5.0, cone: 80, damage: 150, wither: 80 },
     // 원거리 견제 (v2.3.0): 독 가시 → 시듦 (몸에서 멀리 떨어진 사람)
     far: { name: "독 가시", look: "spike", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 60, effect: { id: "wither", ticks: 40, amp: 0 } },
     loot: {
