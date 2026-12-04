@@ -479,16 +479,20 @@ public final class RpgNidhoggTests {
         });
     }
 
-    /** cond 가 참이 될 때까지 (틱마다, 최대 max 틱) 기다렸다가 then (넘으면 실패) */
+    /**
+     * cond 가 참이 될 때까지 (틱마다, 최대 max 틱) 기다렸다가 then (넘으면 실패).
+     * 틱마다 새 람다로 예약 — GameTestInfo 는 Runnable 을 열쇠로 모아 돌린 뒤 지우므로 같은 Runnable 을 다시 넣으면 지워져 멈춤
+     */
     private static void waitFor(GameTestHelper h, java.util.function.BooleanSupplier cond, int max, Runnable then) {
-        int[] n = {0};
-        Runnable[] step = new Runnable[1];
-        step[0] = () -> {
+        waitStep(h, cond, max, then, 0);
+    }
+
+    private static void waitStep(GameTestHelper h, java.util.function.BooleanSupplier cond, int max, Runnable then, int n) {
+        h.runAfterDelay(1, () -> {
             if (cond.getAsBoolean()) then.run();
-            else if (++n[0] > max) h.fail("timed out waiting");
-            else h.runAfterDelay(1, step[0]);
-        };
-        h.runAfterDelay(1, step[0]);
+            else if (n + 1 > max) h.fail("timed out waiting");
+            else waitStep(h, cond, max, then, n + 1);
+        });
     }
 
     /** 망자의 숨 들이켜기: 가운데로 날아와 앉음 → 들이켬 (그늘 밖의 사람은 입 쪽으로 끌려감, 그늘 안은 그대로) → 입 앞을 물어 삼킴 (피해 + 시듦) */
@@ -524,15 +528,13 @@ public final class RpgNidhoggTests {
                 shade.setDeltaMovement(Vec3.ZERO);
                 Vec3 to = new Vec3(mo.x - open.getX(), 0, mo.z - open.getZ()).normalize();
                 double[] best = {0, 0};
-                int[] n = {0};
-                Runnable[] step = new Runnable[1];
-                step[0] = () -> {
-                    Vec3 v = open.getDeltaMovement();
-                    best[0] = Math.max(best[0], v.x * to.x + v.z * to.z);
-                    best[1] = Math.max(best[1], shade.getDeltaMovement().horizontalDistance());
-                    if (++n[0] < 50) h.runAfterDelay(1, step[0]);
-                };
-                h.runAfterDelay(1, step[0]);
+                for (int k = 1; k <= 50; k++) {
+                    h.runAfterDelay(k, () -> {
+                        Vec3 v = open.getDeltaMovement();
+                        best[0] = Math.max(best[0], v.x * to.x + v.z * to.z);
+                        best[1] = Math.max(best[1], shade.getDeltaMovement().horizontalDistance());
+                    });
+                }
                 h.runAfterDelay(53, () -> {
                     h.assertTrue(best[0] > 0.2, "pulled toward the mouth (top speed " + best[0] + ")");
                     h.assertTrue(best[1] < 1e-6, "the shade holds (top speed " + best[1] + ")");

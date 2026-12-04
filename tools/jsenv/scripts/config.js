@@ -1529,9 +1529,9 @@ export const BOSSES = {
     //   끝까지 갉으면 아치 밑 붉은 네모 warn 틱 → 뿌리가 끊겨 무너짐 (아치 밑 피해 damage = 꼬리 후려치기의 1.5배 + 띄움 lift). 끊긴 뿌리는 싸움이 끝나면 되돌림
     gnaw: { from: 0.7, every: [780, 840], first: 0, go: 1.5, goMax: 100, chew: 120, heal: 0.005, stop: 0.03, stagger: 80, bonus: 0.3, warn: 30, damage: 90, lift: 0.8 },
     // 2026-12-04 망자의 숨 들이켜기 (체력 from 아래 · 2페이즈, 큰 패턴): 가운데로 날아와 (move 틱) 사람들 쪽을 보고 앉음 → time 틱 들이켬:
-    //   tug 틱마다 모두를 입 쪽으로 끌어당김 (빠르기 pull[0] → pull[1], 점점 셈) — 뿌리 그늘 (박힌 곳에서 바깥쪽 shadow 칸, 반지름 shadowRadius — 끊긴 뿌리는 없음) 은 안 끌림
+    //   tug 틱마다 모두를 입 쪽으로 끌어당김 (빠르기 pull[0] → pull[1], 점점 셈) — 뿌리 그늘 (아치 밑 — 가운데 줄 s = shadow 자리, 반지름 shadowRadius — 끊긴 뿌리는 없음) 은 안 끌리고 물리지도 않음
     //   → 입 앞 부채꼴 (몸에서 drive.head + range 칸, cone°) 을 물어 삼킴: 피해 damage (물어뜯기의 2배) + 시듦 wither 틱
-    inhale: { from: 0.5, every: [1180, 1240], first: 0, move: 30, time: 80, pull: [0.12, 0.42], tug: 4, shadow: 1.8, shadowRadius: 1.6, range: 5.0, cone: 80, damage: 150, wither: 80 },
+    inhale: { from: 0.5, every: [1180, 1240], first: 0, move: 30, time: 80, pull: [0.12, 0.42], tug: 4, shadow: 0.55, shadowRadius: 1.6, range: 5.0, cone: 80, damage: 150, wither: 80 },
     // 원거리 견제 (v2.3.0): 독 가시 → 시듦 (몸에서 멀리 떨어진 사람)
     far: { name: "독 가시", look: "spike", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 60, effect: { id: "wither", ticks: 40, amp: 0 } },
     loot: {

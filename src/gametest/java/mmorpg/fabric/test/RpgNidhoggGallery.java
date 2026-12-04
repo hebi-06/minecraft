@@ -574,8 +574,9 @@ public final class RpgNidhoggGallery extends RpgDriveGallery {
         check(shades.size() == 4, "four root shades");
         waitUntil(ctx, server, t0 + 14);
         shot(ctx, "inhale_fly");
-        // 높이에서 본 뿌리 그늘 넷 (관전 잠깐)
-        top(ctx, server, cx + 0.01, ALTAR_Y + 32, cz + 9, cx, ALTAR_Y, cz + 0.5);
+        // 남동 뿌리 아치 밑의 푸른 그늘 (가운데 쪽에서 낮게 — 관전 잠깐)
+        Vec3 sh0 = shades.get(0);
+        top(ctx, server, cx + 1.5, ALTAR_Y + 2.2, cz + 2.5, sh0.x, ALTAR_Y + 0.6, sh0.z);
         ctx.waitTicks(4);
         shot(ctx, "inhale_shades");
         ground(ctx, server, px, pz);
@@ -589,9 +590,10 @@ public final class RpgNidhoggGallery extends RpgDriveGallery {
         double d0 = BossKit.hdist(p0, mo);
         double d1 = BossKit.hdist(p1, mo);
         check(d1 < d0 - 1.5, String.format(Locale.ROOT, "pulled toward the mouth on the client (%.1f → %.1f)", d0, d1));
-        // 남동 뿌리 그늘 안 → 끌리지 않음
+        // 남동 뿌리 아치 밑 그늘 → 끌리지 않음 (1인칭 — 3인칭 카메라는 아치에 막힘)
         Vec3 sh = shades.get(0);
-        chase(ctx, server, sh.x, sh.z, cx, ALTAR_Y + 3, cz, 6);
+        camera(ctx, CameraType.FIRST_PERSON);
+        look(ctx, server, sh.x, ALTAR_Y, sh.z, cx, ALTAR_Y + 3, cz);
         ctx.waitTicks(3);
         Vec3 q0 = ctx.computeOnClient(mc -> mc.player.position());
         ctx.waitTicks(16);
@@ -639,8 +641,9 @@ public final class RpgNidhoggGallery extends RpgDriveGallery {
         ctx.waitTicks(10);
         server.runOnServer(s -> enc().boss.hurtServer(level(s), player(s).damageSources().playerAttack(player(s)), 100F));
         ctx.waitTicks(2);
+        // 숫자 앞 표시 (비틀) 는 BOSS_HINTS.marks 일 때만 — 받는 피해 +30% (100 → 130) 로 확인
         List<String> nums = numbersNear(server, 9);
-        check(nums.stream().anyMatch(t -> t.contains("비틀")), "stagger damage number mark " + nums);
+        check(nums.stream().anyMatch(t -> t.startsWith("130") || t.contains(" 130") || t.contains("130 @")), "staggered: 100 → 130 " + nums);
         shot(ctx, "gnaw_stagger");
         // 다시 → 끝까지 갉음
         long t1 = server.computeOnServer(s -> {

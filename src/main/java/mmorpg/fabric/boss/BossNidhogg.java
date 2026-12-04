@@ -1205,16 +1205,21 @@ public final class BossNidhogg implements BossModule {
         return m != null && m.broken.contains(i);
     }
 
-    /** 뿌리 그늘 (들이켜기 때 끌리지 않는 자리): 뿌리가 땅에 박히는 곳에서 바깥쪽 shadow 칸 (끊긴 뿌리는 없음) */
+    /**
+     * 뿌리 그늘 (들이켜기 때 끌리지 않는 자리): 뿌리 아치 밑 — 아치 가운데 줄의 s = inhale.shadow 자리 (담장 탑 0 ~ 땅에 닿음 1, 0.55 = 아랫면이 땅에서 약 2.6칸:
+     * 사람이 서서 들어가고 아치가 가운데 (입) 와 사이를 가림). 끊긴 뿌리는 없음. 뿌리 i 의 각도 · 휨은 필드 (ArenaThemes.roots) 와 같음
+     */
     public static List<Vec3> shadows(Bosses.Unit u) {
         List<Vec3> out = new ArrayList<>();
         List<Arena.Group> rs = groups(u, "root");
-        double k = u.def.obj("inhale").num("shadow");
+        double s = u.def.obj("inhale").num("shadow");
+        ArenaThemes.Roots size = ArenaThemes.rootsSize(KEY);
+        double R = u.def.obj("arena").num("radius");
         for (int i = 0; i < rs.size(); i++) {
             if (broken(u, i)) continue;
-            Vec3 b = rs.get(i).at();
-            Vec3 o = dirTo(u.center, b);
-            out.add(floorAt(u, b.x + o.x * k, b.z + o.z * k));
+            ArenaThemes.RootPoint q = ArenaThemes.rootAt(R, size.arch(), size.ground(), 45 + 90 * i, i % 2 != 0 ? -14 : 14, s);
+            double a = Math.toRadians(q.deg());
+            out.add(floorAt(u, u.center.x + q.r() * Math.cos(a), u.center.z + q.r() * Math.sin(a)));
         }
         return out;
     }
@@ -1667,7 +1672,7 @@ public final class BossNidhogg implements BossModule {
         }
         BossKit.hintTitle(u, "§3§l망자의 숨 들이켜기", "§f뿌리 그늘 (푸른 자리) 에 숨으세요 §7— 입 쪽으로 끌려갑니다", fighters(u));
         explain(u, "inhale", "§3[보스] 망자의 숨 들이켜기: §f니드호그가 가운데에 내려앉아 " + Js.str(Js.round(d.num("time") / 20.0))
-                + "초 동안 숨을 들이켜 모두를 입 쪽으로 끌어당긴 뒤 입 앞을 물어 삼킵니다 (시듦). §e뿌리가 땅에 박히는 곳 바로 바깥 (푸른 자리 — 뿌리 그늘) 에 서면 끌리지 않습니다 §7(끊긴 뿌리는 그늘이 없음)");
+                + "초 동안 숨을 들이켜 모두를 입 쪽으로 끌어당긴 뒤 입 앞을 물어 삼킵니다 (시듦). §e뿌리 아치 밑 (푸른 자리 — 뿌리 그늘) 에 서면 끌리지도 물리지도 않습니다 §7(끊긴 뿌리는 그늘이 없음)");
         u.api.cast(u, "inhale", (int) (gulpAt + 24 - now));
         return true;
     }

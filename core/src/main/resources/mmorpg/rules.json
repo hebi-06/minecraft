@@ -5325,7 +5325,7 @@
           0.42
         ],
         "tug": 4,
-        "shadow": 1.8,
+        "shadow": 0.55,
         "shadowRadius": 1.6,
         "range": 5,
         "cone": 80,
