@@ -258,8 +258,7 @@ public final class ArmorCraft {
         ChestForm form = new ChestForm(ArmorGear.gradeName(grade) + " " + ArmorGear.setName(island, concept) + " 세트 §8· §7" + con.name());
         for (int i = 0; i < pieces.size(); i++) {
             ArmorGear.Def d = pieces.get(i);
-            List<String> lore = new ArrayList<>(ArmorGear.lore(d, grade, List.of(), 0));
-            lore.add("§r§8(부옵션 " + ArmorGear.subCount(grade) + "개는 만들 때 굴림)");
+            List<String> lore = new ArrayList<>(ArmorGear.lore(d, grade, List.of(), 0)); // (부옵션 칸 = "N줄 (만들 때 굴림)")
             lore.addAll(costLore(sp, cost(island, grade, List.of(d))));
             form.set(PIECE_FIRST + i, Slot.of(ArmorData.create(d, grade, List.of(), 0), ArmorGear.name(d, grade, 0, false)).lore(lore));
         }

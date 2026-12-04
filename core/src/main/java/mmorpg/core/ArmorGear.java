@@ -440,7 +440,9 @@ public final class ArmorGear {
         out.add("§r§6§l주옵션§r§8 │ " + c.colored() + "§7 컨셉" + (enh > 0 ? " §8(강화 +" + enh + ")" : ""));
         out.add("§r§e  ◆ §l" + line(c.stat(), mainValue(d, grade, enh)));
         out.add(RULE);
-        if (subs.isEmpty()) {
+        if (subs.isEmpty() && subCount(grade) > 0) {
+            out.add("§r§3부옵션§r§8 │ " + subCount(grade) + "줄 §8(만들 때 굴림 — 주옵션과 같은 갈래는 안 나옴)");
+        } else if (subs.isEmpty()) {
             out.add("§r§3부옵션§r§8 │ 없음 §8(희귀부터 등급마다 하나씩)");
         } else {
             out.add("§r§3부옵션§r§8 │ " + subs.size() + "줄");
