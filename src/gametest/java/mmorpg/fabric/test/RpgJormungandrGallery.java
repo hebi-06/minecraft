@@ -711,14 +711,18 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
         long poisonAt = server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge.poisonAt);
         long warnAt = server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge.warnAt);
         long slamAt = server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge.slamAt);
-        // 섬 안쪽 위에서 동쪽 다리 곁 해자에서 쳐든 머리를 봄 (관전 — 맞지 않음)
+        // 관전 (맞지 않음) 은 짧게만 — 필드에 싸우는 사람이 10초 없으면 보스가 돌아감 (BOSS.resetAfter). 사이사이 가로대 위 (서바이벌) 로
         Vec3 head = server.computeOnServer(s -> enc().boss.position());
         top(ctx, server, cx - 1, ALTAR_Y + 5, cz - 1, head.x, ALTAR_Y + 3.5, head.z);
         waitUntil(ctx, server, spewAt + 14);
         shot(ctx, "jm_bridge_spew");
+        onBar(ctx, server);
+        waitUntil(ctx, server, poisonAt - 4);
         top(ctx, server, cx + 0.01, ALTAR_Y + 36, cz + 4, cx, ALTAR_Y, cz - 2);
         waitUntil(ctx, server, poisonAt + 16);
         shot(ctx, "jm_bridge_poison");
+        onBar(ctx, server);
+        waitUntil(ctx, server, warnAt - 2);
         // 섬 안쪽에서 동쪽 다리를 비스듬히 · 바로 위에서
         top(ctx, server, cx - 2, ALTAR_Y + 6, cz - 6, cx + 5, ALTAR_Y + 2, cz - 15);
         waitUntil(ctx, server, warnAt + 20);
@@ -728,7 +732,10 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
         top(ctx, server, cx + 5.01, ALTAR_Y + 17, cz - 14, cx + 5, ALTAR_Y, cz - 15);
         ctx.waitTicks(6);
         shot(ctx, "jm_bridge_slam_top");
-        top(ctx, server, cx - 2, ALTAR_Y + 6, cz - 6, cx + 5, ALTAR_Y + 2, cz - 15);
+        onBar(ctx, server);
+        camera(ctx, CameraType.THIRD_PERSON_BACK);
+        camDist(ctx, server, 5);
+        look(ctx, server, cx - 3.5, ALTAR_Y + 2, cz - 10, cx + 5, ALTAR_Y + 2.5, cz - 15);
         check(server.computeOnServer(s -> {
             BossJormungandr.Bridge B = BossJormungandr.mem(enc()).bridge;
             return B != null && B.tail != null && !B.tail.isRemoved();
@@ -744,6 +751,14 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
         camera(ctx, CameraType.FIRST_PERSON);
         ground(ctx, server, cx + 3, cz + 3);
         server.runCommand("effect clear @a minecraft:poison");
+    }
+
+    /** 가로대 서쪽 (해자 위 2칸, 서바이벌) 으로 — 독 · 꼬리에 맞지 않는 자리 */
+    private static void onBar(ClientGameTestContext ctx, TestServerContext server) {
+        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f", 0.5 - 3.5 + 0.0, ALTAR_Y + 2, 0.5 - 10.0));
+        ctx.waitTicks(1);
+        server.runCommand("gamemode survival @a");
+        ctx.waitTicks(2);
     }
 
     /** 쓰러뜨림 (진짜 클릭): 섬 가장자리에서 해자의 머리를 때림 → 처치 글자 · 보상 → 가방 */
