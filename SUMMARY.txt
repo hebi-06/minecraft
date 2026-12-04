@@ -1,0 +1,9 @@
+run: 47301151771  attempt: 1
+commit: 79d8ac877029599146e2e6748bdeea37ddef4431
+versions: success
+core: success
+build: success
+prod: success
+gametest: success
+client g1 (fieldg): success
+client (all groups): success
