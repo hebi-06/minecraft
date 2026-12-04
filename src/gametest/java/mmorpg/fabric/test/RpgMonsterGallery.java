@@ -341,16 +341,17 @@ public final class RpgMonsterGallery implements FabricClientGameTest {
         lookAt(ctx, id, 2.2);
         ctx.waitTicks(20);
         int xp0 = server.computeOnServer(s -> player(s).totalExperience);
+        int bag0 = server.computeOnServer(s -> mmorpg.fabric.ui.Inv.count(player(s), GearItems.byId("rpg:loot_troll")));
         attack(ctx, id);
         ctx.waitTicks(3);
         shot(ctx, "mon_death_t3");
         ctx.waitTicks(6);
         shot(ctx, "mon_death_t9");
         int xp1 = server.computeOnServer(s -> player(s).totalExperience);
-        boolean loot = server.computeOnServer(s -> !level(s).getEntitiesOfClass(ItemEntity.class, new AABB(PX, FLOOR, PZ - dist, PX, FLOOR, PZ - dist).inflate(3),
-                e -> e.getItem().is(GearItems.byId("rpg:loot_troll"))).isEmpty());
+        // 2026-12-04 전리품은 몸에서 튀어 올랐다가 Loot.ABSORB_TICKS (7) 뒤 잡은 사람의 가방으로 (사진 t3 = 튀어 오름 · t9 = 빨려 든 뒤)
+        boolean loot = server.computeOnServer(s -> mmorpg.fabric.ui.Inv.count(player(s), GearItems.byId("rpg:loot_troll")) > bag0);
         check(xp1 - xp0 == k.xp(), "xp +" + k.xp() + " to the killer (" + xp0 + " → " + xp1 + ")");
-        check(loot, "loot dropped at the body");
+        check(loot, "loot absorbed into the killer's bag");
         DoubleSupplier rnd = Math::random;
         server.runOnServer(s -> Loot.rand = rnd);
         server.runCommand("kill @e[type=minecraft:item]");

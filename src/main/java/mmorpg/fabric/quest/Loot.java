@@ -146,8 +146,20 @@ public final class Loot {
         if (killer == null || killer.isRemoved() || dead == null || !(dead.level() instanceof ServerLevel level)) return;
         Vec3 at = dead.position();
         giveXp(killer, key, level, V.up(at, Math.max(0.6, height * 0.75)));
-        rollDrop(key, level, at);
+        rollDrop(key, level, at, killer);
+        killHook.accept(killer, dead, key); // 2026-12-04 갑옷 (드랍 · 행운 · 깨달음 — ArmorSystem)
     }
+
+    /** 2026-12-04 갑옷 옵션: 드랍 확률 배율 (1 = 그대로 — 몬스터 전리품 · 은화 · 갑옷 드랍), 경험치 배율 (1 = 그대로) */
+    public static java.util.function.ToDoubleFunction<ServerPlayer> dropMult = sp -> 1;
+    public static java.util.function.ToDoubleFunction<ServerPlayer> xpMult = sp -> 1;
+
+    /** 2026-12-04 몬스터를 잡은 뒤 (경험치 · 전리품 다음): 잡은 사람 · 몬스터 · 몬스터 키 */
+    public interface KillHook {
+        void accept(ServerPlayer killer, Entity dead, String key);
+    }
+
+    public static KillHook killHook = (sp, dead, key) -> {};
 
     /** 경험치를 주거나 (연출), 못 받으면 알림 */
     static void giveXp(ServerPlayer sp, String key, ServerLevel level, Vec3 from) {
@@ -156,6 +168,7 @@ public final class Loot {
             capNote(sp, key);
             return;
         }
+        xp = Math.max(1, (int) Math.round(xp * Math.max(0, xpMult.applyAsDouble(sp)))); // 2026-12-04 갑옷 경험치 옵션 (탐험 · 부옵션)
         sp.giveExperiencePoints(xp);
         DamageNumbers.showAt(level, from, "§a+" + xp + " 경험치");
         // 몸에서 빠져나와 플레이어에게 빨려 드는 연두 빛 (구슬 대신) — 같은 차원에 있을 때
@@ -201,16 +214,29 @@ public final class Loot {
         return c >= 0 && c < 11172 && c % 28 != 0 ? "은" : "는";
     }
 
-    /** 전리품: chance 로 1개가 그 자리 (0.4칸 위) 에 떨어짐 + 짧은 빛기둥 (전리품 색, 흰 심지) · 반짝이 · 소리 */
-    static void rollDrop(String key, ServerLevel level, Vec3 at) {
+    /**
+     * 전리품: chance (× 드랍 확률 옵션) 로 1개 + 짧은 빛기둥 (전리품 색, 흰 심지) · 반짝이 · 소리. 2026-12-04 사용자 "드랍템이 플레이어 몸으로 들어가게":
+     * 몸 자리에서 튀어 오른 전리품이 잡은 사람에게 빨려 들어 가방으로 ({@link #absorb} — 잡은 사람이 없으면 예전처럼 땅에)
+     */
+    static void rollDrop(String key, ServerLevel level, Vec3 at, ServerPlayer killer) {
+        rollDrop(key, level, at, killer, false);
+    }
+
+    /** extra = 행운 (초월 갑옷 특수 능력) 의 한 번 더 — 확률 굴림 없이 반드시 */
+    public static void rollDrop(String key, ServerLevel level, Vec3 at, ServerPlayer killer, boolean extra) {
         Obj d = MONSTER_DROPS.objOrNull(key);
-        if (d == null || rand.getAsDouble() >= d.num("chance")) return;
+        double chance = d == null ? 0 : d.num("chance") * (killer == null ? 1 : Math.max(0, dropMult.applyAsDouble(killer)));
+        if (d == null || (!extra && rand.getAsDouble() >= chance)) return;
         Vec3 spot = V.up(at, 0.4);
         ItemStack stack = dropItem(key, 1);
         if (stack.isEmpty()) return;
-        ItemEntity item = new ItemEntity(level, spot.x, spot.y, spot.z, stack);
-        item.setDefaultPickUpDelay();
-        if (!level.addFreshEntity(item)) return;
+        if (killer != null && !killer.isRemoved()) {
+            absorb(killer, level, spot, stack, null);
+        } else {
+            ItemEntity item = new ItemEntity(level, spot.x, spot.y, spot.z, stack);
+            item.setDefaultPickUpDelay();
+            if (!level.addFreshEntity(item)) return;
+        }
         double[] rgb = Kit.rgb(d.list("rgb"));
         SkillFx.fx(level, "rpg:arrow_shot", V.up(at, 1.3), Opt.of("dir", V.UP, "speed", 0.0, "size", 1.2, "thick", 0.22, "life", 0.9, "color", rgb, "alpha", 0.85));
         SkillFx.fx(level, "rpg:arrow_shot", V.up(at, 1.3), Opt.of("dir", V.UP, "speed", 0.0, "size", 1.15, "thick", 0.07, "life", 0.8, "color", SkillFx.WHITE,
@@ -219,11 +245,92 @@ public final class Loot {
         SkillFx.play(level, "random.pop", spot, 1.2 + rand.getAsDouble() * 0.3, 0.7);
     }
 
+    // ------------------------------------------------------------ 2026-12-04 몸으로 빨려 드는 전리품
+
+    /** 튀어 오른 뒤 빨려 들기까지 틱 */
+    public static final int ABSORB_TICKS = 7;
+    /** 이 거리 (칸) 밖이거나 다른 차원이면 연출 없이 바로 가방으로 */
+    static final double ABSORB_RANGE = 48;
+    /** 가방이 가득 찬 알림 (사람마다 이 틱에 한 번) */
+    private static final Map<UUID, Long> FULL_NOTE = new HashMap<>();
+
+    /**
+     * 보이는 아이템이 from 에서 튀어 올랐다가 {@link #ABSORB_TICKS} 뒤 sp 에게 빨려 듦 (바닐라 줍기 연출 — ClientboundTakeItemEntityPacket · 줍는 소리는
+     * 클라이언트가 냄). arrive 가 null 이면 가방으로 (가방이 차서 못 넣은 것은 그 사람 발밑에 떨어뜨리고 알림), 아니면 arrive 가 받음 (은화 → 지갑 —
+     * 아이템은 보여 주기만). 튀어 오른 동안은 아무도 줍지 못하고 다른 아이템과 합쳐지지 않음.
+     */
+    public static void absorb(ServerPlayer sp, ServerLevel level, Vec3 from, ItemStack stack, java.util.function.Consumer<ItemStack> arrive) {
+        if (sp == null || stack == null || stack.isEmpty()) return;
+        ItemStack copy = stack.copy();
+        if (sp.isRemoved() || sp.level() != level || sp.position().distanceTo(from) > ABSORB_RANGE) {
+            land(sp, copy, arrive);
+            return;
+        }
+        double a = rand.getAsDouble() * Math.PI * 2;
+        ItemEntity item = new ItemEntity(level, from.x, from.y, from.z, copy.copy(), Math.cos(a) * 0.06, 0.24, Math.sin(a) * 0.06);
+        item.setNeverPickUp();
+        if (!level.addFreshEntity(item)) {
+            land(sp, copy, arrive);
+            return;
+        }
+        Tasks.later(ABSORB_TICKS, () -> {
+            if (item.isRemoved()) return;
+            ItemStack got = item.getItem().copy();
+            if (sp.isRemoved() || sp.level() != level) {
+                item.setDefaultPickUpDelay(); // 나갔거나 다른 곳으로 갔으면 땅에 (누구나 주움)
+                return;
+            }
+            int n = got.getCount();
+            if (arrive != null) {
+                sp.take(item, n);
+                item.discard();
+                arrive.accept(got);
+                return;
+            }
+            ItemStack rest = got.copy();
+            sp.getInventory().add(rest);
+            int taken = n - rest.getCount();
+            if (taken > 0) sp.take(item, taken);
+            if (rest.isEmpty()) {
+                item.discard();
+                return;
+            }
+            // 가방이 가득: 남은 것은 그 사람 발밑에 (바로 주울 수 있게) + 알림
+            item.setItem(rest);
+            item.setPos(sp.getX(), sp.getY() + 0.2, sp.getZ());
+            item.setDeltaMovement(Vec3.ZERO);
+            item.setDefaultPickUpDelay();
+            fullNote(sp);
+        });
+    }
+
+    /** 연출 없이 바로 (멀리 · 다른 차원 · 엔티티를 못 세움) */
+    private static void land(ServerPlayer sp, ItemStack stack, java.util.function.Consumer<ItemStack> arrive) {
+        if (arrive != null) {
+            arrive.accept(stack);
+            return;
+        }
+        ItemStack rest = stack.copy();
+        if (!sp.getInventory().add(rest) && !rest.isEmpty()) {
+            sp.level().addFreshEntity(new ItemEntity(sp.level(), sp.getX(), sp.getY() + 0.2, sp.getZ(), rest));
+            fullNote(sp);
+        }
+    }
+
+    private static void fullNote(ServerPlayer sp) {
+        long now = Tasks.now();
+        Long last = FULL_NOTE.get(sp.getUUID());
+        if (last != null && now - last < 100) return;
+        FULL_NOTE.put(sp.getUUID(), now);
+        mmorpg.fabric.Notify.warn(sp, "§c가방이 가득 찼습니다 §7— 전리품을 발밑에 떨어뜨렸습니다");
+    }
+
     /** 플레이어가 나가면 알림 기록 · 때린 기록을 지움 (loot.js forgetLoot) */
     public static void forgetLoot(UUID playerId) {
         LAST_HIT.values().removeIf(h -> h.player().equals(playerId));
         String p = playerId + "|";
         NOTED.keySet().removeIf(k -> k.startsWith(p));
+        FULL_NOTE.remove(playerId);
     }
 
     static void clear() {

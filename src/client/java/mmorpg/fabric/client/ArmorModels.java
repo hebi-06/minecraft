@@ -31,8 +31,15 @@ public final class ArmorModels {
         return MODELS.get(set + "_" + piece);
     }
 
+    /**
+     * 2026-12-04 사용자 "갑옷을 입으면 갑옷이 안보이게": 모드 클라이언트도 입은 갑옷을 그리지 않음 (모드 없는 클라이언트는 2026-11-08 부터 —
+     * VanillaCosmetics). RPG 갑옷의 equippable 에 그림 (asset) 이 없어 바닐라 갑옷 층도 그리지 않음. 3D 모델 코드는 남겨 둠 ({@link #DRAW} 를 켜면 다시 그림)
+     */
+    static final boolean DRAW = false;
+
     /** 클라이언트 시작: 모델을 모두 읽고, RPG 갑옷 240 에 그리기를 맡김 */
     static void init() {
+        if (!DRAW) return;
         for (RpgArmorItem item : GearItems.armor()) {
             Armor.Piece a = item.piece();
             String key = a.set() + "_" + a.piece();

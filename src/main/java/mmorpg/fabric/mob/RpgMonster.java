@@ -177,7 +177,7 @@ public class RpgMonster extends BedrockMob {
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
         super.dropCustomDeathLoot(level, source, killedByPlayer);
-        Monsters.dropSilver(this, level);
+        Monsters.dropSilver(this, level, source);
     }
 
     @Override

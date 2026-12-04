@@ -1434,13 +1434,27 @@ public final class Monsters {
      * 은화 (0.21.0 — 실버, 예전 에메랄드 그대로 1:1. 행동 팩 전리품 표: random_chance → set_count 최소 ~ 최대 — 확률은 Loot.rand). 주우면 가방에,
      * 우클릭하면 지갑으로 (상점에서는 가방의 은화도 그대로 씀)
      */
-    static void dropSilver(RpgMonster m, ServerLevel level) {
+    static void dropSilver(RpgMonster m, ServerLevel level, net.minecraft.world.damagesource.DamageSource source) {
         Kind k = kindOf(m);
-        if (k == null || k.emerald() == null || Loot.rand.getAsDouble() >= k.emerald()[0]) return;
+        // 2026-12-04 잡은 사람 (경험치 · 전리품과 같은 사람) 의 드랍 확률 옵션 (갑옷 행운 · 부옵션)
+        ServerPlayer killer = Loot.killCredit(m, source);
+        double mult = killer == null ? 1 : Math.max(0, Loot.dropMult.applyAsDouble(killer));
+        if (k == null || k.emerald() == null || Loot.rand.getAsDouble() >= k.emerald()[0] * mult) return;
         int min = (int) k.emerald()[1];
         int max = (int) k.emerald()[2];
         int n = Math.max(min, Math.min(max, min + (int) Math.floor(Loot.rand.getAsDouble() * (max - min + 1))));
-        if (n > 0) m.spawnAtLocation(level, new ItemStack(mmorpg.fabric.economy.EconomyItems.SILVER_COIN, n));
+        if (n <= 0) return;
+        ItemStack coins = new ItemStack(mmorpg.fabric.economy.EconomyItems.SILVER_COIN, n);
+        if (killer == null) {
+            m.spawnAtLocation(level, coins);
+            return;
+        }
+        // 2026-12-04 사용자 "드랍템이 플레이어 몸으로 들어가게": 은화가 튀어 올랐다가 잡은 사람에게 빨려 들어 지갑으로 (+N 실버)
+        Vec3 from = V.up(m.position(), Math.max(0.5, m.getBbHeight() * 0.5));
+        Loot.absorb(killer, level, from, coins, got -> {
+            mmorpg.fabric.economy.Wallet.give(killer, mmorpg.core.Economy.Kind.SILVER, got.getCount());
+            if (killer.level() instanceof ServerLevel kl) DamageNumbers.showAt(kl, V.up(killer.position(), 2.1), "§f+" + got.getCount() + " 실버");
+        });
     }
 
     // ------------------------------------------------------------ 이름표 (monsterLabel · refreshTag · hp.js 이름표 새로 고침)

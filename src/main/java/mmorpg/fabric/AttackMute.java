@@ -38,8 +38,14 @@ public final class AttackMute {
 
     /** 이 바닐라 파티클을 막는지 (근접 공격 안에서 피해 하트 · 휩쓸기 · 치명타 별 · 마법 치명타) */
     public static boolean blocks(ParticleOptions o) {
-        if (o == null || !active()) return false;
+        if (o == null) return false;
         ParticleType<?> t = o.getType();
+        // 2026-12-04 사용자 "마크 때릴때 어두운 하트 나오는거 없앨거임": 피해 하트는 근접 공격 밖에서도 늘 막음 (바닐라가 내는 곳이 어디든)
+        if (t == ParticleTypes.DAMAGE_INDICATOR) {
+            muted++;
+            return true;
+        }
+        if (!active()) return false;
         if (t == ParticleTypes.DAMAGE_INDICATOR || t == ParticleTypes.SWEEP_ATTACK || t == ParticleTypes.CRIT || t == ParticleTypes.ENCHANTED_HIT) {
             muted++;
             return true;
@@ -64,7 +70,7 @@ public final class AttackMute {
      * 파티클 패킷의 파티클은 그 형을 돌려주는 인자 없는 메서드로 (이름이 판 · 매핑마다 달라도)
      */
     public static boolean blocksPacket(net.minecraft.network.protocol.Packet<?> p) {
-        if (p == null || !active()) return false;
+        if (p == null || !active()) return false; // 근접 공격 밖의 피해 하트는 보내는 곳 (ServerLevel.sendParticles — blocks) 에서 늘 막음
         if (p instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket) {
             if (blocks(particleOf(p))) {
                 mutedPackets++;

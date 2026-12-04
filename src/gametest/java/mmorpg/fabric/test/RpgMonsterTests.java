@@ -463,8 +463,11 @@ public final class RpgMonsterTests {
 
     // ------------------------------------------------------------ 죽음 (lootOnDeath)
 
-    /** 죽으면: 잡은 사람에게 경험치 (구슬 없이) · 전리품 (50%) · 은화 (확률 — Loot.rand 로 정함) · 퀘스트 처치 수, 최고 레벨이 xpUntil 이상이면 경험치 0 */
-    @GameTest(environment = "mmorpg:monster", maxTicks = 40)
+    /**
+     * 죽으면: 잡은 사람에게 경험치 (구슬 없이) · 전리품 (50%) · 은화 (확률 — Loot.rand 로 정함) · 퀘스트 처치 수, 최고 레벨이 xpUntil 이상이면 경험치 0.
+     * 2026-12-04 전리품은 몸 자리에서 튀어 올랐다가 (아무도 못 줍는 아이템) Loot.ABSORB_TICKS 뒤 잡은 사람의 가방으로, 은화는 지갑으로
+     */
+    @GameTest(environment = "mmorpg:monster", maxTicks = 60)
     public void deathXpLootQuest(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         ServerPlayer sp = player(h, 1.5, 2, 1.5, 0);
@@ -477,52 +480,61 @@ public final class RpgMonsterTests {
         q.count = 3;
         Quest saved = Quests.saveQuest(q);
         Quests.stateOf(sp).put(saved.id, new Quest.Entry("a", 0, 0));
-        try {
-            Monsters.Kind k = Monsters.kind("gulon");
-            // 1. 잡음 (Loot.rand = 0 → 전리품 · 은화 떨어짐)
-            Loot.rand = () -> 0.0;
-            RpgMonster g1 = monster(h, "gulon", 3.5, 2, 1.5, false);
-            int xp0 = sp.totalExperience;
-            g1.hurtServer(level, sp.damageSources().playerAttack(sp), 1000F);
-            h.assertTrue(g1.isDeadOrDying(), "gulon dead");
-            h.assertTrue(sp.totalExperience - xp0 == k.xp(), "xp +" + k.xp() + " (got " + (sp.totalExperience - xp0) + ")");
-            AABB around = new AABB(g1.position(), g1.position()).inflate(3);
-            List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, around);
-            long loot = items.stream().filter(e -> e.getItem().is(GearItems.byId("rpg:loot_gulon"))).count();
-            long emerald = items.stream().filter(e -> e.getItem().is(mmorpg.fabric.economy.EconomyItems.SILVER_COIN)).mapToInt(e -> e.getItem().getCount()).sum();
-            h.assertTrue(loot == 1 && emerald == (int) k.emerald()[1], "dropped loot " + loot + " · emerald " + emerald);
-            h.assertTrue(Quests.stateOf(sp).get(saved.id).n == 1, "quest kill counted " + Quests.stateOf(sp).get(saved.id).n);
-            for (ItemEntity e : items) e.discard();
-            // 2. 확률에 걸리지 않음 (0.99) → 전리품 · 은화 없음, 경험치는 그대로
-            Loot.rand = () -> 0.99;
-            RpgMonster g2 = monster(h, "gulon", 3.5, 2, 3.5, false);
-            int xp1 = sp.totalExperience;
-            g2.hurtServer(level, sp.damageSources().playerAttack(sp), 1000F);
-            List<ItemEntity> none = level.getEntitiesOfClass(ItemEntity.class, new AABB(g2.position(), g2.position()).inflate(3));
-            h.assertTrue(none.isEmpty() && sp.totalExperience - xp1 == k.xp(), "no drops, xp again " + none.size());
-            // 3. 경험치 제한: 최고 레벨 15 (= 굴론 xpUntil) → 0 (처치 수는 그대로 셈)
-            sp.setExperienceLevels(k.xpUntil());
-            h.assertTrue(Loot.xpCapped(sp, "gulon") && !Loot.xpCapped(sp, "skeljaskrimsli"), "capped at xpUntil");
-            RpgMonster g3 = monster(h, "gulon", 1.5, 2, 3.5, false);
-            int xp2 = sp.totalExperience;
-            g3.hurtServer(level, sp.damageSources().playerAttack(sp), 1000F);
-            h.assertTrue(sp.totalExperience == xp2, "no xp when capped " + (sp.totalExperience - xp2));
-            h.assertTrue(Quests.stateOf(sp).get(saved.id).n == 3, "kills still counted " + Quests.stateOf(sp).get(saved.id).n);
-            // 4. 플레이어가 잡지 않은 죽음 (때린 적 없음) → 경험치 · 전리품 없음, 은화 (전리품 표) 는 떨어짐
-            Loot.rand = () -> 0.0;
-            RpgMonster g4 = monster(h, "gulon", 4.5, 2, 4.5, false);
-            int xp3 = sp.totalExperience;
-            g4.hurtServer(level, level.damageSources().generic(), 1000F);
-            List<ItemEntity> after = level.getEntitiesOfClass(ItemEntity.class, new AABB(g4.position(), g4.position()).inflate(3));
-            h.assertTrue(sp.totalExperience == xp3 && after.stream().noneMatch(e -> e.getItem().is(GearItems.byId("rpg:loot_gulon")))
-                    && after.stream().anyMatch(e -> e.getItem().is(mmorpg.fabric.economy.EconomyItems.SILVER_COIN)), "no credit: silver coins only");
-            for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(sp.position(), sp.position()).inflate(8))) e.discard();
-            ok("death: xp · loot · emerald · quest kill count · xp cap · no credit");
-        } finally {
-            Loot.rand = prevRand;
-            Quests.deleteQuest(saved.id);
-        }
-        RpgGearTests.done(h, sp);
+        Monsters.Kind k = Monsters.kind("gulon");
+        net.minecraft.world.item.Item lootItem = GearItems.byId("rpg:loot_gulon");
+        // 1. 잡음 (Loot.rand = 0 → 전리품 · 은화 떨어짐): 튀어 오른 아이템 (줍지 못함) → 7틱 뒤 가방 · 지갑으로
+        Loot.rand = () -> 0.0;
+        RpgMonster g1 = monster(h, "gulon", 3.5, 2, 1.5, false);
+        int xp0 = sp.totalExperience;
+        long silver0 = mmorpg.fabric.economy.Wallet.get(sp, mmorpg.core.Economy.Kind.SILVER);
+        int bag0 = mmorpg.fabric.ui.Inv.count(sp, lootItem);
+        g1.hurtServer(level, sp.damageSources().playerAttack(sp), 1000F);
+        h.assertTrue(g1.isDeadOrDying(), "gulon dead");
+        h.assertTrue(sp.totalExperience - xp0 == k.xp(), "xp +" + k.xp() + " (got " + (sp.totalExperience - xp0) + ")");
+        AABB around = new AABB(g1.position(), g1.position()).inflate(3);
+        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, around);
+        long loot = items.stream().filter(e -> e.getItem().is(lootItem) && e.hasPickUpDelay()).count();
+        long coins = items.stream().filter(e -> e.getItem().is(mmorpg.fabric.economy.EconomyItems.SILVER_COIN)).mapToInt(e -> e.getItem().getCount()).sum();
+        h.assertTrue(loot == 1 && coins == (int) k.emerald()[1], "popped loot " + loot + " · silver " + coins);
+        h.assertTrue(Quests.stateOf(sp).get(saved.id).n == 1, "quest kill counted " + Quests.stateOf(sp).get(saved.id).n);
+        h.runAfterDelay(Loot.ABSORB_TICKS + 2, () -> {
+            try {
+                int bag = mmorpg.fabric.ui.Inv.count(sp, lootItem) - bag0;
+                long silver = mmorpg.fabric.economy.Wallet.get(sp, mmorpg.core.Economy.Kind.SILVER) - silver0;
+                List<ItemEntity> left = level.getEntitiesOfClass(ItemEntity.class, around);
+                h.assertTrue(bag == 1 && silver == (int) k.emerald()[1] && left.isEmpty(), "absorbed: bag +" + bag + " · wallet +" + silver + " · left " + left.size());
+                // 2. 확률에 걸리지 않음 (0.99) → 전리품 · 은화 없음, 경험치는 그대로
+                Loot.rand = () -> 0.99;
+                RpgMonster g2 = monster(h, "gulon", 3.5, 2, 3.5, false);
+                int xp1 = sp.totalExperience;
+                g2.hurtServer(level, sp.damageSources().playerAttack(sp), 1000F);
+                List<ItemEntity> none = level.getEntitiesOfClass(ItemEntity.class, new AABB(g2.position(), g2.position()).inflate(3));
+                h.assertTrue(none.isEmpty() && sp.totalExperience - xp1 == k.xp(), "no drops, xp again " + none.size());
+                // 3. 경험치 제한: 최고 레벨 15 (= 굴론 xpUntil) → 0 (처치 수는 그대로 셈)
+                sp.setExperienceLevels(k.xpUntil());
+                h.assertTrue(Loot.xpCapped(sp, "gulon") && !Loot.xpCapped(sp, "skeljaskrimsli"), "capped at xpUntil");
+                RpgMonster g3 = monster(h, "gulon", 1.5, 2, 3.5, false);
+                int xp2 = sp.totalExperience;
+                Loot.rand = () -> 0.99;
+                g3.hurtServer(level, sp.damageSources().playerAttack(sp), 1000F);
+                h.assertTrue(sp.totalExperience == xp2, "no xp when capped " + (sp.totalExperience - xp2));
+                h.assertTrue(Quests.stateOf(sp).get(saved.id).n == 3, "kills still counted " + Quests.stateOf(sp).get(saved.id).n);
+                // 4. 플레이어가 잡지 않은 죽음 (때린 적 없음) → 경험치 · 전리품 없음, 은화 (전리품 표) 는 땅에 떨어짐
+                Loot.rand = () -> 0.0;
+                RpgMonster g4 = monster(h, "gulon", 4.5, 2, 4.5, false);
+                int xp3 = sp.totalExperience;
+                g4.hurtServer(level, level.damageSources().generic(), 1000F);
+                List<ItemEntity> after = level.getEntitiesOfClass(ItemEntity.class, new AABB(g4.position(), g4.position()).inflate(3));
+                h.assertTrue(sp.totalExperience == xp3 && after.stream().noneMatch(e -> e.getItem().is(lootItem))
+                        && after.stream().anyMatch(e -> e.getItem().is(mmorpg.fabric.economy.EconomyItems.SILVER_COIN)), "no credit: silver coins on the ground only");
+                for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(sp.position(), sp.position()).inflate(8))) e.discard();
+                ok("death: xp · loot → bag · silver → wallet (absorbed) · quest kill count · xp cap · no credit");
+            } finally {
+                Loot.rand = prevRand;
+                Quests.deleteQuest(saved.id);
+            }
+            RpgGearTests.done(h, sp);
+        });
     }
 
     // ------------------------------------------------------------ 사냥터 · /mob

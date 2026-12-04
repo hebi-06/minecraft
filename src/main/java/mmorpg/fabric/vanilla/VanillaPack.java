@@ -245,7 +245,15 @@ final class VanillaPack {
             builder.addData("assets/minecraft/textures/gui/sprites/hud/heart/" + k + "_blinking.png", blank);
         }
         for (String k : BAR_SPRITES) builder.addData("assets/minecraft/textures/gui/sprites/hud/" + k + ".png", blank);
+        // 2026-12-04 사용자 "몬스터 잡을때 마크 공속 제한 뜨는거 없앨거임": 바닐라 공격 게이지 (조준점 아래 · 핫바 옆 칼) 그림을 투명으로
+        for (String k : ATTACK_INDICATOR_SPRITES) builder.addData("assets/minecraft/textures/gui/sprites/hud/" + k + ".png", blank);
+        // 2026-12-04 사용자 "마크 때릴때 어두운 하트 나오는거 없앨거임": 피해 하트 파티클 그림도 투명 (서버도 늘 막음 — AttackMute)
+        builder.addData("assets/minecraft/textures/particle/damage.png", blank);
     }
+
+    /** 2026-12-04 바닐라 공격 게이지 그림 (조준점 · 핫바 — 26.3 hud 스프라이트 이름) */
+    static final String[] ATTACK_INDICATOR_SPRITES = {"crosshair_attack_indicator_full", "crosshair_attack_indicator_background",
+            "crosshair_attack_indicator_progress", "hotbar_attack_indicator_background", "hotbar_attack_indicator_progress"};
 
     /**
      * 2026-12-03 파티 창 (VanillaPartyHud — tools/party_hud.py): 그림 rpg:gui/party/*.png · 글꼴 rpg:party (party.json 의 제공자 그대로 — 틀 안의 세로 자리는

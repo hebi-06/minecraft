@@ -456,8 +456,12 @@ public final class RpgMotionTests {
             int m1 = mmorpg.fabric.AttackMute.muted;
             mmorpg.fabric.Mmorpg.LOG.info("[attack-mute] muted {} (packets {}) by the attack {}", m1 - m0, mmorpg.fabric.AttackMute.mutedPackets - p0, m0 - muted[0]);
             h.assertTrue(m1 >= m0 + 2, "vanilla damage-indicator · sweep particles inside a melee attack are muted " + (m1 - m0));
+            // 2026-12-04 사용자 "마크 때릴때 어두운 하트 나오는거 없앨거임": 피해 하트는 근접 공격 밖에서도 늘 막음, 다른 바닐라 파티클은 공격 밖이면 그대로
             lv.sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR, a.getX(), a.getY(0.5), a.getZ(), 1, 0.1, 0.0, 0.1, 0.2);
-            h.assertTrue(mmorpg.fabric.AttackMute.muted == m1, "outside an attack nothing is muted");
+            h.assertTrue(mmorpg.fabric.AttackMute.muted == m1 + 1, "damage indicator muted even outside an attack " + (mmorpg.fabric.AttackMute.muted - m1));
+            int m2 = mmorpg.fabric.AttackMute.muted;
+            lv.sendParticles(net.minecraft.core.particles.ParticleTypes.SWEEP_ATTACK, a.getX(), a.getY(0.5), a.getZ(), 0, 0.0, 0.0, 0.0, 0.0);
+            h.assertTrue(mmorpg.fabric.AttackMute.muted == m2, "other vanilla particles outside an attack are not muted");
             hold(sp, shield);
         });
         h.runAfterDelay(4 + Motions.attackInterval(1.0) + Motions.comboWindow(), () -> {

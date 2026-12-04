@@ -93,4 +93,18 @@ fi
 echo "----- include/sample_lightmap.glsl (함수 선언 · 줄 수)"
 unzip -p "$J" assets/minecraft/shaders/include/sample_lightmap.glsl | grep -nE '^\s*#|^\s*(vec[234]|float|int|void|mat[34]|bool)\s+[A-Za-z_0-9]+\s*\(' | head
 echo "lines: $(unzip -p "$J" assets/minecraft/shaders/include/sample_lightmap.glsl | wc -l)"
+# 2026-12-04 핫바 칸의 쿨타임 흰 막 (사용자 "공속 제한 뜨는거 없앨거임" — 1인칭 모션의 시계로 쓰는 쿨타임을 핫바 자리에서만 안 그림):
+# 그리는 함수의 상수 · 파이프라인 참조 (본문 줄은 찍지 않음) · GUI 셰이더의 선언 줄 · gl_Position 줄 · 줄 수
+for f in $P; do
+  if unzip -Z1 "$f" 2>/dev/null | grep -q "net/minecraft/client/gui/GuiGraphics.class"; then
+    echo "----- GuiGraphics (쿨타임 막 · 아이템 장식: 상수 · 파이프라인)"
+    "$JAVA_HOME/bin/javap" -c -p -cp "$f" net.minecraft.client.gui.GuiGraphics 2>&1 | awk '/^  [a-z].*(Cooldown|ItemDecorations|ItemBar)\(/{show=1; print; next} /^  [a-z]/{show=0} show && /(ldc|RenderPipelines|fill|sipush|bipush|iconst_m1|getCooldownPercent)/' | sed -E 's/^ +[0-9]+: //' | head -40
+    break
+  fi
+done
+for f in assets/minecraft/shaders/core/gui.vsh assets/minecraft/shaders/core/gui.fsh assets/minecraft/shaders/core/position_color.vsh; do
+  echo "----- $f (선언 · 전처리 · gl_Position · 대입 줄 왼쪽 · 줄 수)"
+  unzip -p "$J" "$f" | grep -nE '^\s*#|gl_Position|^\s*(layout|in |out |uniform|void |\}|if |discard)|^\s*[A-Za-z_]+(\.[a-z]+)?\s*=.{0,60}$' | head -30
+  echo "lines: $(unzip -p "$J" "$f" | wc -l)"
+done
 echo "[shader-probe] done"
