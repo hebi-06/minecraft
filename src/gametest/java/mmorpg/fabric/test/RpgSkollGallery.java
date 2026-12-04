@@ -452,6 +452,7 @@ public final class RpgSkollGallery extends RpgDriveGallery {
         top(ctx, server, cx - 6, ALTAR_Y + 3, cz + 2, cx + 23, ALTAR_Y + 10, cz);
         ctx.waitTicks(6);
         shot(ctx, "field_sun");
+        settle(server, cx + 4, cz + 12, SOUTH);
         top(ctx, server, cx + 6, ALTAR_Y + 3, cz - 2, cx - 23, ALTAR_Y + 10, cz);
         ctx.waitTicks(6);
         shot(ctx, "field_moon");

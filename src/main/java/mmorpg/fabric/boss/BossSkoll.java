@@ -1925,6 +1925,21 @@ public final class BossSkoll implements BossModule {
             endChains(u);
             return;
         }
+        // 빛 벽: 선돌 눈에서 가운데까지 일렁이는 불꽃 (해 — 주황) · 푸른 혼불 (달) 이 줄지어 섬 (8틱마다, 1.6칸 간격)
+        if ((now - C.wallAt) % 8 == 0) {
+            for (int i : C.stones) {
+                if (C.broken.contains(i)) continue;
+                Vec3 a = wallFrom(u, i);
+                double L = hdist(a, u.center);
+                boolean sun = sunStone(u, i);
+                int n = Math.max(2, (int) Math.ceil(L / 1.6));
+                for (int k = 0; k <= n; k++) {
+                    double t = (double) k / n;
+                    Vec3 at = new Vec3(a.x + (u.center.x - a.x) * t, u.center.y, a.z + (u.center.z - a.z) * t);
+                    SkillFx.fx(u.dim, "rpg:fire_wall", at, Opt.of("size", 1.7, "life", 0.5, "color", sun ? FIRE : MOON, "alpha", 0.95, "spin", random() * 360));
+                }
+            }
+        }
         // 빛 벽: 선돌 눈에서 가운데까지 커튼 (높이 0.3 ~ 3.3)
         if ((now - C.wallAt) % 2 == 0) {
             for (int i : C.stones) {

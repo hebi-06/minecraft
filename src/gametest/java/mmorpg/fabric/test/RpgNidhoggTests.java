@@ -485,18 +485,21 @@ public final class RpgNidhoggTests {
     }
 
     /**
-     * cond 가 참이 될 때까지 (틱마다, 최대 max 틱) 기다렸다가 then (넘으면 실패).
-     * 틱마다 새 람다로 예약 — GameTestInfo 는 Runnable 을 열쇠로 모아 돌린 뒤 지우므로 같은 Runnable 을 다시 넣으면 지워져 멈춤
+     * cond 가 참이 될 때까지 (서버 틱마다, 최대 max 틱) 기다렸다가 then (넘으면 실패). 세는 것은 시험 틱 밖 (Kit.ticks — 모드의 틱 일) 에서:
+     * 시험 콜백 안에서 runAfterDelay 를 틱마다 넣으면 GameTestInfo 가 돌던 표 (Object2LongOpenHashMap) 가 커지며 서버가 멈춤 (2026-12-04 CI), 같은 Runnable 은 지워짐
      */
     private static void waitFor(GameTestHelper h, java.util.function.BooleanSupplier cond, int max, Runnable then) {
-        waitStep(h, cond, max, then, 0);
-    }
-
-    private static void waitStep(GameTestHelper h, java.util.function.BooleanSupplier cond, int max, Runnable then, int n) {
-        h.runAfterDelay(1, () -> {
-            if (cond.getAsBoolean()) then.run();
-            else if (n + 1 > max) h.fail("timed out waiting");
-            else waitStep(h, cond, max, then, n + 1);
+        Kit.ticks(t -> {
+            if (t == 0) return true;
+            if (cond.getAsBoolean()) {
+                h.runAfterDelay(1, then);
+                return false;
+            }
+            if (t > max) {
+                h.runAfterDelay(1, () -> h.fail("timed out waiting"));
+                return false;
+            }
+            return true;
         });
     }
 
@@ -533,13 +536,13 @@ public final class RpgNidhoggTests {
                 shade.setDeltaMovement(Vec3.ZERO);
                 Vec3 to = new Vec3(mo.x - open.getX(), 0, mo.z - open.getZ()).normalize();
                 double[] best = {0, 0};
-                for (int k = 1; k <= 50; k++) {
-                    h.runAfterDelay(k, () -> {
-                        Vec3 v = open.getDeltaMovement();
-                        best[0] = Math.max(best[0], v.x * to.x + v.z * to.z);
-                        best[1] = Math.max(best[1], shade.getDeltaMovement().horizontalDistance());
-                    });
-                }
+                Kit.ticks(t -> {
+                    if (t == 0) return true;
+                    Vec3 v = open.getDeltaMovement();
+                    best[0] = Math.max(best[0], v.x * to.x + v.z * to.z);
+                    best[1] = Math.max(best[1], shade.getDeltaMovement().horizontalDistance());
+                    return t < 50;
+                });
                 h.runAfterDelay(53, () -> {
                     h.assertTrue(best[0] > 0.2, "pulled toward the mouth (top speed " + best[0] + ")");
                     h.assertTrue(best[1] < 1e-6, "the shade holds (top speed " + best[1] + ")");

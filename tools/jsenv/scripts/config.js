@@ -1552,7 +1552,7 @@ export const BOSSES = {
   // - 높은 곳: 뛰어올라 끌어내림. 보스 재료: 스콜의 불꽃 송곳니(클라우 솔라스) · 하티의 달빛 갈기(아르테미스의 은활)
   skoll_hati: {
     // 2026-12-04 PC 모델 (머리 둘 거대 늑대 — 길이 약 11칸 · 키 약 6칸) — 크기 0.9
-    name: "스콜과 하티", title: "해와 달을 쫓는 늑대", level: 38, hp: 27000, scale: 0.9, box: [4.2, 4.6], speed: 0, color: [1.0, 0.72, 0.3], textHeight: 6.6,
+    name: "스콜과 하티", title: "해와 달을 쫓는 늑대", level: 38, hp: 27000, scale: 0.9, box: [4.2, 4.6], speed: 0, color: [1.0, 0.72, 0.3], textHeight: 4.6,
     // 필드: 해와 달의 돌 고리 (눈 덮인 들판, 가운데 해·달 원판 반지름 disc, 선돌 8개가 가운데에서 stones 칸)
     arena: { theme: "stones", radius: 22, height: 16, disc: 7, stones: 19.5 },
     cooldown: 900,
