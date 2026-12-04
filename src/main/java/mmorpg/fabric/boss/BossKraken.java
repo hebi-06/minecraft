@@ -1149,7 +1149,7 @@ public final class BossKraken implements BossModule {
         Obj d = u.def.obj("grab");
         double t = (Tasks.now() - g.t0) / 20.0;
         Vec3 coil = coilAt(u, g.face, g.reach, t);
-        g.held.invulnerableTime = 0;
+        g.held.setInvulnerableTime(0);
         bossHit(u, g.held, d.num("squeeze"));
         SkillFx.fx(u.dim, "rpg:shock_ring", coil, Opt.of("dir", new Vec3(0, 1, 0), "size", 0.9, "life", 0.3, "color", INK_MARK, "alpha", 0.9));
         SkillFx.fx(u.dim, "rpg:bash_burst", coil, Opt.of("dir", new Vec3(0, 0, 1), "size", 1.4, "life", 0.3, "color", SEA, "alpha", 0.85));
@@ -1172,7 +1172,7 @@ public final class BossKraken implements BossModule {
         g.held = null;
         Status.unroot(p);
         holdAt(p, new Vec3(ground.x, ground.y + 0.95, ground.z));
-        p.invulnerableTime = 0;
+        p.setInvulnerableTime(0);
         bossHit(u, p, d.num("smash"), Opt.of("knock", knock(g.face.x * 0.3, g.face.z * 0.3, 0.45)));
         SkillFx.fx(u.dim, "rpg:bash_burst", new Vec3(ground.x, ground.y + 1, ground.z), Opt.of("dir", new Vec3(0, 0, 1), "size", 2.4, "life", 0.45, "color", DEEP,
                 "alpha", 0.95));
@@ -1578,8 +1578,9 @@ public final class BossKraken implements BossModule {
         play(u.dim, "entity.generic.splash", at, 0.9, 0.7);
         BedrockMob e = BossKit.spawn(u.dim, TENTACLE, new Vec3(at.x, at.y - 1.2, at.z), BossKit.yawTo(at, u.center));
         if (e != null && m != null) {
+            // 맞지 않는 소품 (받는 공격은 모듈이 가져감 — 피해 없음) · 스킬 조준에서 빠짐 · 싸움이 끝나면 엔진이 치움
             e.addTag("rpg_gone");
-            e.setInvulnerable(true);
+            u.api.addProp(u.enc, e, 0, 0);
             tentAnim(e, "rise");
             m.erupts.add(new Erupt(e, Tasks.now() + 30));
         }
@@ -1597,7 +1598,7 @@ public final class BossKraken implements BossModule {
         List<Erupt> keep = new ArrayList<>();
         for (Erupt x : m.erupts) {
             if (now >= x.until()) {
-                if (!x.e().isRemoved()) x.e().discard();
+                enc.api.dropProp(enc, x.e());
             } else {
                 if (now == x.until() - 12) tentAnim(x.e(), "sink");
                 keep.add(x);
@@ -1842,7 +1843,7 @@ public final class BossKraken implements BossModule {
         m.gaze = null;
         for (Flying f : m.flying) FxDisplays.remove(f.d());
         m.flying.clear();
-        for (Erupt x : m.erupts) if (!x.e().isRemoved()) x.e().discard();
+        for (Erupt x : m.erupts) enc.api.dropProp(enc, x.e());
         m.erupts.clear();
         m.debris.clear();
         m.edits.restore(enc.dim);
