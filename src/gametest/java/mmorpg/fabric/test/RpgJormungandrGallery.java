@@ -629,10 +629,14 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
     /** 독 간헐천: 해자 속에서 몸을 조임 → 우물마다 거품 원 → 독 물기둥 (돌판 위에 서면 그 우물은 막힘) */
     private void geyser(ClientGameTestContext ctx, TestServerContext server) {
         freeze(server);
-        server.runOnServer(s -> placeOnCircle(Math.PI / 4));
-        // 남동 우물 (+6, +6) 의 돌판 바깥에서 그 우물 · 해자를 봄
-        chase(ctx, server, cx + 1, cz + 1, cx + 7, ALTAR_Y + 2, cz + 8, 7);
+        // 머리가 남동 우물 (+6, +6) 바로 앞 (도는 쪽으로 가장 가까운 우물이 먼저) — 섬 안쪽 위에서 그 우물을 내려다봄
+        server.runOnServer(s -> placeOnCircle(Math.PI / 4 - 0.5));
+        top(ctx, server, cx + 1.5, ALTAR_Y + 6.5, cz + 1.0, cx + 6, ALTAR_Y, cz + 6);
         long t0 = server.computeOnServer(s -> BossJormungandr.geyser(enc(), Tasks.now()) ? Tasks.now() : -1L);
+        check(server.computeOnServer(s -> {
+            BossJormungandr.Geyser G = BossJormungandr.mem(enc()).geyser;
+            return G != null && G.wells.get(0).at().x > cx && G.wells.get(0).at().z > cz;
+        }), "the south-east well first");
         check(t0 > 0, "geyser cast");
         mmorpg.core.Obj d = Arena.BOSSES.obj(KEY).obj("geyser");
         int lead = (int) d.num("lead");
@@ -707,28 +711,24 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
         long poisonAt = server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge.poisonAt);
         long warnAt = server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge.warnAt);
         long slamAt = server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge.slamAt);
-        // 가로대 서쪽 끝에서 동쪽 다리 · 해자의 뱀을 봄
-        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f", cx - 3.5, ALTAR_Y + 2, cz - 10));
-        ctx.waitTicks(2);
-        camera(ctx, CameraType.THIRD_PERSON_BACK);
-        camDist(ctx, server, 6);
-        look(ctx, server, cx - 3.5, ALTAR_Y + 2, cz - 10, cx + 8, ALTAR_Y + 3, cz - 12);
+        // 섬 안쪽 위에서 동쪽 다리 곁 해자에서 쳐든 머리를 봄 (관전 — 맞지 않음)
+        Vec3 head = server.computeOnServer(s -> enc().boss.position());
+        top(ctx, server, cx - 1, ALTAR_Y + 5, cz - 1, head.x, ALTAR_Y + 3.5, head.z);
         waitUntil(ctx, server, spewAt + 14);
         shot(ctx, "jm_bridge_spew");
         top(ctx, server, cx + 0.01, ALTAR_Y + 36, cz + 4, cx, ALTAR_Y, cz - 2);
         waitUntil(ctx, server, poisonAt + 16);
         shot(ctx, "jm_bridge_poison");
-        // 가로대 위에서 동쪽 다리를 봄
-        server.runCommand("gamemode survival @a");
-        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f", cx - 3.5, ALTAR_Y + 2, cz - 10));
-        ctx.waitTicks(2);
-        camera(ctx, CameraType.THIRD_PERSON_BACK);
-        camDist(ctx, server, 6);
-        look(ctx, server, cx - 3.5, ALTAR_Y + 2, cz - 10, cx + 5, ALTAR_Y + 2.5, cz - 15);
+        // 섬 안쪽에서 동쪽 다리를 비스듬히 · 바로 위에서
+        top(ctx, server, cx - 2, ALTAR_Y + 6, cz - 6, cx + 5, ALTAR_Y + 2, cz - 15);
         waitUntil(ctx, server, warnAt + 20);
         shot(ctx, "jm_bridge_warn");
         waitUntil(ctx, server, slamAt + 3);
         shot(ctx, "jm_bridge_slam");
+        top(ctx, server, cx + 5.01, ALTAR_Y + 17, cz - 14, cx + 5, ALTAR_Y, cz - 15);
+        ctx.waitTicks(6);
+        shot(ctx, "jm_bridge_slam_top");
+        top(ctx, server, cx - 2, ALTAR_Y + 6, cz - 6, cx + 5, ALTAR_Y + 2, cz - 15);
         check(server.computeOnServer(s -> {
             BossJormungandr.Bridge B = BossJormungandr.mem(enc()).bridge;
             return B != null && B.tail != null && !B.tail.isRemoved();

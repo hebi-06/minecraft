@@ -1204,7 +1204,7 @@ public final class ArenaThemes {
                     if (rr <= 1.5) {
                         cells.add(put(x, -1, z, "minecraft:water"));
                         cells.add(put(x, -2, z, "minecraft:verdant_froglight", AXIS_Y));
-                    } else if (rr <= 3.5) cells.add(put(x, 0, z, "minecraft:smooth_stone_slab", st("type", "bottom", "waterlogged", false)));
+                    } else if (rr <= 3.5) cells.add(put(x, 0, z, "minecraft:smooth_stone_slab")); // 아래 반 블록 (자바 기본)
                     else continue;
                     taken.add(cellKey(x, z));
                 }
@@ -1214,8 +1214,8 @@ public final class ArenaThemes {
         }
         // 다리는 북쪽 (z −): 섬에서 오르는 계단은 북쪽으로 올라가고 (facing north), 둑 끝 계단은 남쪽 (다리 쪽) 으로 올라감
         int SZ = -1;
-        Map<String, Object> up = st("facing", "north", "half", "bottom", "shape", "straight", "waterlogged", false);
-        Map<String, Object> back = st("facing", "south", "half", "bottom", "shape", "straight", "waterlogged", false);
+        Map<String, Object> up = st("minecraft:cardinal_direction", "north");
+        Map<String, Object> back = st("minecraft:cardinal_direction", "south");
         List<Put> bar = new ArrayList<>();
         for (int x = -(RX + 1); x <= RX + 1; x++) {
             for (int z = 10; z <= 11; z++) bar.add(put(x, 1, SZ * z, "minecraft:bone_block", st("pillar_axis", "x")));
@@ -1266,7 +1266,7 @@ public final class ArenaThemes {
             double r = hypot(q.dx, q.dz);
             if (taken.contains(k) || !(r > ISL + 0.3 && r < MOAT - 0.3) || onGate.test(q.dx, q.dz)) continue;
             taken.add(k);
-            works.add(put(q.dx, -1, q.dz, "minecraft:sea_pickle", st("pickles", 4, "waterlogged", true)));
+            works.add(put(q.dx, -1, q.dz, "minecraft:sea_pickle", st("cluster_count", 3, "dead_bit", false)));
             n++;
         }
         struct.addAll(works);
