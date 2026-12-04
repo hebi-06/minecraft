@@ -7,12 +7,17 @@ import java.util.Map;
 import java.util.function.Consumer;
 import mmorpg.core.Mobs;
 import mmorpg.core.Rules;
+import mmorpg.core.field.HelGateDesign;
 import mmorpg.fabric.boss.AltarBlocks;
 import mmorpg.fabric.boss.Arena;
 import mmorpg.fabric.boss.ArenaBlocks;
 import mmorpg.fabric.boss.ArenaBuild;
 import mmorpg.fabric.boss.ArenaThemes;
+import mmorpg.fabric.boss.BossFields;
+import mmorpg.fabric.boss.BossKit;
+import mmorpg.fabric.boss.Bosses;
 import mmorpg.fabric.boss.Ticking;
+import mmorpg.fabric.field.HelGate;
 import mmorpg.fabric.npc.NpcData;
 import mmorpg.fabric.ui.FormNet;
 import mmorpg.fabric.ui.Forms;
@@ -295,6 +300,165 @@ public final class RpgArenaTests {
     }
 
     /** 필드 보호: 서바이벌은 필드 블록을 못 부숨 · 못 놓음 · 부싯돌 · 빈 양동이 (물) 못 씀, 폭발이 필드를 부수지 않음, 크리에이티브는 부숨 */
+    /**
+     * 2026-11-28 보스 필드 (BossFields — 제단 블록 없음, 사용자 "누가 이미 레이드를 시작하면 못 들어오게" · "시작 때 있던 사람만"): 파티 규칙 (startRule) 이
+     * 막으면 소환 안 됨, 원 밖에서는 도전 못 함, 도전 → 결계가 닫힐 때 원 안의 사람만 참가 (싸울 대상도 참가자만), 밖의 사람이 원 안에 들어오면 밀려남,
+     * 순간이동으로 나간 참가자는 자리를 잃고 다시 들어오면 밀려남, 끝나면 풀림.
+     */
+    @GameTest(maxTicks = 400)
+    public void fieldLockKeepsOthersOut(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos pos = new BlockPos(41_209, 150, 41_011);
+        String hold = loadArea(level, pos, 44);
+        int R = (int) Arena.BOSSES.obj(KEY).obj("arena").num("radius");
+        for (int x = -R - 8; x <= R + 8; x++) {
+            for (int z = -R - 8; z <= R + 8; z++) level.setBlock(pos.offset(x, -1, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        Arena.Altar a = Arena.addAltar(KEY, NpcData.dimId(level), pos);
+        a.field = true;
+        a.built = true;
+        a.cooldownUntil = 0;
+        Vec3 c = Arena.arenaCenter(a);
+        ServerPlayer in1 = RpgGearTests.player(h);
+        ServerPlayer out1 = RpgGearTests.player(h);
+        for (ServerPlayer sp : List.of(in1, out1)) {
+            sp.getAbilities().invulnerable = true;
+            sp.onUpdateAbilities();
+        }
+        BossKit.teleport(in1, new Vec3(c.x + 3, a.y, c.z));
+        BossKit.teleport(out1, new Vec3(c.x + R + 8, a.y, c.z));
+        java.util.function.ToDoubleFunction<ServerPlayer> r = sp -> Math.hypot(sp.getX() - c.x, sp.getZ() - c.z);
+        // 파티 규칙 (파티 시스템이 끼울 자리) 이 막으면 소환 안 됨 · 원 밖에서는 도전 못 함
+        var rule = BossFields.startRule;
+        BossFields.startRule = (by, inside) -> "§c파티원이 모두 원 안에 있어야 합니다";
+        h.assertTrue(BossFields.start(in1, a) == null && Bosses.encounterAt(a) == null, "party rule blocks the start");
+        BossFields.startRule = rule;
+        h.assertTrue(BossFields.start(out1, a) == null && Bosses.encounterAt(a) == null, "cannot start from outside");
+        Bosses.Enc enc = BossFields.start(in1, a);
+        h.assertTrue(enc != null && enc.locked != null && enc.lockedAt == 0 && !BossFields.locked(enc), "started · wall closing");
+        long delay = (long) Arena.BOSS.num("summonDelay");
+        h.runAfterDelay(delay + 8, () -> {
+            h.assertTrue("fight".equals(enc.state) && BossFields.locked(enc), "wall closed when the boss came (" + enc.state + ")");
+            h.assertTrue(enc.locked.size() == 1 && enc.locked.contains(in1.getUUID()), "only the one inside joined " + enc.locked);
+            h.assertTrue(BossKit.fighters(enc).contains(in1) && !BossKit.fighters(enc).contains(out1), "fighters = participants");
+            // 밖의 사람이 원 안으로 → 밀려남
+            BossKit.teleport(out1, new Vec3(c.x + 2, a.y, c.z + 2));
+            h.runAfterDelay(10, () -> {
+                h.assertTrue(r.applyAsDouble(out1) > R, "outsider pushed out (r " + Math.round(r.applyAsDouble(out1)) + ")");
+                h.assertFalse(BossFields.allowed(enc, out1), "outsider not allowed");
+                // 참가자가 순간이동으로 나감 → 자리를 잃음 → 다시 들어오면 밀려남
+                BossKit.teleport(in1, new Vec3(c.x + R + 30, a.y, c.z));
+                h.runAfterDelay(10, () -> {
+                    h.assertTrue(!enc.locked.contains(in1.getUUID()), "participant who left lost the slot");
+                    BossKit.teleport(in1, new Vec3(c.x + 1, a.y, c.z + 1));
+                    h.runAfterDelay(10, () -> {
+                        double back = r.applyAsDouble(in1);
+                        h.assertTrue(back > R, "former participant cannot come back (r " + Math.round(back) + ")");
+                        Bosses.endEncounter(enc, "manual");
+                        h.assertTrue(Bosses.encounterAt(a) == null, "lock lifted when the fight ends");
+                        forget(level, a);
+                        Ticking.releaseArea(hold);
+                        LOG.info("[arena-test] OK field lock: party rule · inside only · outsider pushed out (r {}) · left participant cannot return (r {})",
+                                Math.round(r.applyAsDouble(out1)), Math.round(back));
+                        h.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * 2026-12-04 헬헤임 신전 문 (field.HelGate — 사용자 "B로 하자"): 7-2 를 진행 중인 사람 (닫힘) 에게만 문이 보이고 (다른 사람은 못 봄 · 문도 없음), 원 안으로 들어가면
+     * 밀려나고 (원 안 사람으로 세지 않음 — 도전 · 참가 못 함), 문짝 상자에 들어가면 앞 (망자의 길) 으로 밀려남, 문 앞이 아닌 곳에서 분 뿔피리는 열지 않음, 문 앞에서
+     * 뿔피리를 쓰면 열림 → 연출이 끝나면 문이 사라지고 onOpened 한 번 · 봉인 풀림.
+     */
+    @GameTest(maxTicks = 600)
+    public void helGateSealsAndOpens(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos pos = new BlockPos(43_209, 150, 43_011);
+        String hold = loadArea(level, pos, 60);
+        int R = (int) Arena.BOSSES.obj("hel").obj("arena").num("radius");
+        for (int x = -R - 10; x <= R + 10; x++) {
+            for (int z = -R - 10; z <= R + 22; z++) level.setBlock(pos.offset(x, -1, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        Arena.Altar a = Arena.addAltar("hel", NpcData.dimId(level), pos);
+        a.field = true;
+        a.built = true;
+        a.cooldownUntil = 0;
+        Vec3 c = Arena.arenaCenter(a);
+        ServerPlayer sp = survivor(h);
+        ServerPlayer other = RpgGearTests.player(h);
+        for (ServerPlayer p : List.of(sp, other)) {
+            p.getAbilities().invulnerable = true;
+            p.onUpdateAbilities();
+        }
+        java.util.concurrent.atomic.AtomicInteger fired = new java.util.concurrent.atomic.AtomicInteger();
+        Consumer<ServerPlayer> hook = HelGate.onOpened;
+        HelGate.onOpened = p -> {
+            if (p == sp) fired.incrementAndGet();
+        };
+        HelGate.close(sp);
+        h.assertTrue(HelGate.CLOSED.equals(HelGate.state(sp)) && HelGate.sealed(sp), "closed · sealed");
+        h.assertFalse(HelGate.sealed(other), "others are not sealed");
+        HelGate.Spot spot = HelGate.spot(sp);
+        h.assertTrue(spot != null && spot.altar() == a, "spot = the hel field " + spot);
+        Vec3 o = spot.origin();
+        BossKit.teleport(sp, new Vec3(o.x + 0.5, a.y, o.z + 8));
+        BossKit.teleport(other, new Vec3(o.x + 3.5, a.y, o.z + 8));
+        h.runAfterDelay(4, () -> {
+            HelGate.View v = HelGate.view(sp);
+            h.assertTrue(v != null && v.pieces() == HelGateDesign.parts().size() && !v.opening(), "gate shown " + v);
+            h.assertTrue(HelGate.canSee(sp, sp) && !HelGate.canSee(sp, other), "only the owner sees it");
+            h.assertTrue(HelGate.view(other) == null, "no gate for the other player");
+            // 원 안으로 → 밀려남 · 원 안 사람으로 세지 않음
+            BossKit.teleport(sp, new Vec3(c.x + 3, a.y, c.z + 2));
+            h.assertFalse(BossFields.insidePlayers(a).contains(sp), "sealed player not counted inside");
+            h.runAfterDelay(6, () -> {
+                double r = Math.hypot(sp.getX() - c.x, sp.getZ() - c.z);
+                h.assertTrue(r > R + 1, "pushed out of the seal (r " + Math.round(r) + ")");
+                h.assertTrue(Bosses.encounterAt(a) == null, "no fight started");
+                // 문짝 상자 안 → 앞 (망자의 길) 으로
+                BossKit.teleport(sp, new Vec3(o.x + 1.0, a.y, o.z + 0.3));
+                h.runAfterDelay(6, () -> {
+                    double lz = sp.getZ() - o.z;
+                    h.assertTrue(lz > HelGateDesign.LEAF_Z1 + 0.2, "pushed out in front of the doors (z " + String.format(java.util.Locale.ROOT, "%.2f", lz) + ")");
+                    // 문 앞이 아닌 곳 (원 동쪽) 에서 분 뿔피리는 열지 않음
+                    BossKit.teleport(sp, new Vec3(c.x + R + 6, a.y, c.z));
+                    h.assertFalse(HelGate.blow(sp), "horn away from the gate does not open");
+                    h.assertTrue(HelGate.CLOSED.equals(HelGate.state(sp)), "still closed");
+                    // 문 앞에서 뿔피리 (아이템 쓰기)
+                    BossKit.teleport(sp, new Vec3(o.x + 0.5, a.y, o.z + 6));
+                    ItemStack horn = HelGate.horn();
+                    h.assertTrue(HelGate.isHorn(horn) && !HelGate.isHorn(new ItemStack(Items.GOAT_HORN)), "horn item");
+                    sp.setItemInHand(InteractionHand.MAIN_HAND, horn);
+                    sp.gameMode.useItem(sp, level, horn, InteractionHand.MAIN_HAND);
+                    h.assertTrue(HelGate.OPENED.equals(HelGate.state(sp)), "horn at the gate opens it (" + HelGate.state(sp) + ")");
+                    h.runAfterDelay(2, () -> {
+                        HelGate.View w = HelGate.view(sp);
+                        h.assertTrue(w != null && w.opening(), "opening " + w);
+                        h.assertTrue(fired.get() == 0, "not completed yet");
+                        h.runAfterDelay(260, () -> {
+                            h.assertTrue(HelGate.view(sp) == null, "gate gone after the opening");
+                            h.assertTrue(fired.get() == 1, "onOpened once (" + fired.get() + ")");
+                            h.assertFalse(HelGate.sealed(sp), "seal lifted");
+                            BossKit.teleport(sp, new Vec3(c.x + 2, a.y, c.z + 2));
+                            h.assertTrue(BossFields.insidePlayers(a).contains(sp), "counted inside after opening");
+                            HelGate.onOpened = hook;
+                            HelGate.clear(sp);
+                            h.assertTrue(HelGate.state(sp) == null, "cleared");
+                            BossKit.teleport(sp, new Vec3(c.x + R + 8, a.y, c.z));
+                            forget(level, a);
+                            Ticking.releaseArea(hold);
+                            LOG.info("[arena-test] OK hel gate: owner-only gate · seal push · door push · horn opens · gone · onOpened once");
+                            h.getLevel().getServer().getPlayerList().remove(other);
+                            RpgGearTests.done(h, sp);
+                        });
+                    });
+                });
+            });
+        });
+    }
+
     @GameTest(maxTicks = 900)
     public void fieldIsProtected(GameTestHelper h) {
         ServerLevel level = h.getLevel();

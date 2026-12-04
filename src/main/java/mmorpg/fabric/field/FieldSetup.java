@@ -38,6 +38,25 @@ public final class FieldSetup {
     /** 사냥터마다 몬스터 수 */
     static final int ZONE_COUNT = 4;
 
+    /**
+     * 섬 맵 신전 자리의 제단 = 보스 필드 (2026-11-28 — 전에 준비한 세계도: 제단 블록 확인에서 빠지고, 싸움 원에 들어가면 도전 창). 이미 놓인 제단 블록은
+     * 불러온 곳이면 걷어 냄.
+     */
+    static void markFields(ServerLevel level) {
+        String dim = NpcData.dimId(level);
+        boolean changed = false;
+        for (FieldExtras.AltarSpot s : FieldExtras.altars()) {
+            Arena.Altar a = Arena.altarAt(dim, s.pos());
+            if (a == null || a.field) continue;
+            a.field = true;
+            changed = true;
+            if (level.isLoaded(s.pos()) && level.getBlockState(s.pos()).getBlock() == mmorpg.fabric.boss.AltarBlocks.block(s.key())) {
+                level.setBlock(s.pos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+            }
+        }
+        if (changed) Arena.saveAltars();
+    }
+
     /** 준비를 마친 섬인지 */
     public static boolean ready(MinecraftServer server, String island) {
         return READY_VERSION.equals(Props.world(server, READY_PREFIX + island));
@@ -51,6 +70,7 @@ public final class FieldSetup {
 
     static void run(MinecraftServer server, ServerLevel level) {
         FieldTerrain t = FieldWorld.terrain();
+        markFields(level);
         Set<String> todo = new HashSet<>();
         for (FieldPlan.Island is : t.plan().islands) if (!ready(server, is.id())) todo.add(is.id());
         if (todo.isEmpty()) return;
@@ -61,6 +81,7 @@ public final class FieldSetup {
         for (FieldExtras.AltarSpot s : FieldExtras.altars()) {
             if (!todo.contains(islandOf(t, s.pos().getX(), s.pos().getZ()))) continue;
             Arena.Altar a = Arena.addAltar(s.key(), dim, s.pos());
+            a.field = true;
             if (!a.built) {
                 a.built = true;
                 altars++;
@@ -82,7 +103,9 @@ public final class FieldSetup {
         List<Blueprint.Mark> marks = FieldBuild.build(t).marks();
         for (Blueprint.Mark m : marks) {
             Vec3 at = new Vec3(m.x(), m.y(), m.z());
-            if (m.id().startsWith("waystone") || !todo.contains(islandOf(t, m.x(), m.z()))) continue;
+            // 세우는 자리표만 (이동 지점 · 오르내림 발판 · 벼락 자리는 다른 곳이 씀)
+            boolean place = m.id().equals("dummy") || m.id().startsWith("npc_") || m.id().startsWith("shop_") || m.id().equals("job");
+            if (!place || !todo.contains(islandOf(t, m.x(), m.z()))) continue;
             level.getChunk(BlockPos.containing(at));
             Vec3 face = at.add(dir(m.facing()).scale(5)).add(0, 1.6, 0);
             if (m.id().equals("dummy")) {

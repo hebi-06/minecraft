@@ -150,8 +150,8 @@ public final class BossKit {
     /** 싸움에 들어간 것으로 보는 플레이어: 필드 + BOSS.combatMargin 칸 (울타리 · 성문 자리까지) 안, 싸울 수 있는 상태 */
     public static List<ServerPlayer> fighters(Bosses.Unit enc) {
         List<ServerPlayer> out = new ArrayList<>();
-        // 2026-12-03 도전한 파티만 (Bosses.allowed — 다른 사람은 노리지 않음 · 필드에 남아도 빈 필드로 셈)
-        for (ServerPlayer p : Arena.playersIn(enc.a, BOSS.num("combatMargin"))) if (okTarget(p) && Bosses.allowed(enc, p)) out.add(p);
+        // 2026-12-03 도전한 파티만 (Bosses.allowed — 다른 사람은 노리지 않음 · 필드에 남아도 빈 필드로 셈) · 보스 필드는 결계가 닫힐 때 원 안에 있던 참가자만 (BossFields.allowed)
+        for (ServerPlayer p : Arena.playersIn(enc.a, BOSS.num("combatMargin"))) if (okTarget(p) && Bosses.allowed(enc, p) && BossFields.allowed(enc.enc, p)) out.add(p);
         return out;
     }
 

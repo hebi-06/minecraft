@@ -9,6 +9,7 @@ import mmorpg.core.field.Blueprint;
 import mmorpg.core.field.FieldBuild;
 import mmorpg.core.field.FieldPlan;
 import mmorpg.core.field.FieldTerrain;
+import mmorpg.core.field.HelGateDesign;
 import mmorpg.fabric.Mmorpg;
 import mmorpg.fabric.boss.AltarBlocks;
 import mmorpg.fabric.boss.Arena;
@@ -16,6 +17,7 @@ import mmorpg.fabric.field.FieldBlocks;
 import mmorpg.fabric.field.FieldExtras;
 import mmorpg.fabric.field.FieldPieces;
 import mmorpg.fabric.field.FieldWorld;
+import mmorpg.fabric.field.HelGate;
 import mmorpg.fabric.mob.HuntZones;
 import mmorpg.fabric.npc.NpcData;
 import mmorpg.fabric.quest.MainQuests;
@@ -31,6 +33,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.ChatVisiblity;
@@ -42,8 +45,12 @@ import org.slf4j.LoggerFactory;
 
 /**
  * 2026-11-07 섬 맵 사진첩 (화면 시험): 새 세계를 "월드 유형 = 섬 맵 (mmorpg:field)" 으로 만들어 찍음.
- * only=field: 섬마다 땅 모양 (fd_*) + 확인 (생성기 · 세계 경계 · 시작 자리 · 실제 청크 = 계획 · 다리 · 분수 · 제단 · 사냥터 · 메인 NPC · 이동 지점 돌).
- * only=fieldb: 마을 (광장 · 분수 · 여신상 · 성당 · 마탑 · 길드 · 장터 · 무기소 — fb_*), only=fieldc: 거점 · 작은 마을 · 신전 · 세계수 (fc_*).
+ * only=field: 섬마다 땅 모양 (fd_*) + 확인 (생성기 · 세계 경계 · 시작 자리 · 실제 청크 = 계획 · 다리 없음 · 분수 · 제단 · 사냥터 · 메인 NPC · 이동 지점 돌).
+ * 2026-11-28 다리 없이 섬을 멀리 옮김 (사진 자리도 섬과 같은 만큼) · 새 섬 셋 (눈꽃성 · 불 나라 · 균열 곶) · 도착 광장 (fc_12 ~ 14).
+ * only=fieldb: 마을 (광장 · 분수 · 여신상 · 성당 · 마탑 · 길드 · 장터 · 무기소 — fb_*), only=fieldc: 거점 · 작은 마을 · 신전 · 세계수 (fc_*),
+ * only=fieldr: 공허 섬 시안 (헬의 영역 · 섬 꾸밈 — fr_*, 세계 확인도).
+ * 2026-11-29 only=fieldd: 보스 영역 열 곳 (fdm_*), only=fieldi: 섬마다 볼거리 가까이 (fi_*), only=fieldo: 섬마다 멀리서 (fo_*) — 자리는 자리표에서 셈.
+ * 2026-12-04 only=fieldg: 헬헤임 신전 문 (7-2 를 진행 중인 사람에게만 보이는 문 — field.HelGate): 닫힌 문 · 뿔피리 뒤 여는 연출 프레임 (fg_*).
  * 사진마다 걸린 시간 · 서버 틱 · 스레드가 머문 곳을 기록. 사진 → ci-logs 의 shots/.
  */
 @SuppressWarnings("UnstableApiUsage")
@@ -64,19 +71,21 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             new Shot("fd_01_town_south", 0, 90, 214, 0, 85, 164),
             new Shot("fd_02_town_roofs", 67, 111, -7, 0, 75, 60),
             new Shot("fd_03_world_tree", 87, 114, -165, 0, 110, -215),
-            new Shot("fd_04_bridge_deck", 478, 71, 1, 620, 72, 1),
-            new Shot("fd_05_bridge_side", 560, 66, 45, 613, 68, 0),
-            new Shot("fd_06_farm_woods", 1093, 96, -143, 1151, 76, -74),
-            new Shot("fd_07_dunes", 105, 99, 1102, 5, 80, 1102),
-            new Shot("fd_08_red_mesa", -1, 111, 1615, -1, 101, 1505),
-            new Shot("fd_09_fjords", -1714, 101, -108, -1604, 97, -108),
-            new Shot("fd_10_mire", -1424, 82, 350, -1473, 66, 301),
-            new Shot("fd_11_frost_peaks", -340, 145, -1344, -400, 140, -1448),
-            new Shot("fd_12_glacier", -140, 160, -1598, -140, 115, -1698),
-            new Shot("fd_13_void_rift", -39, 107, -2326, -39, 86, -2426),
-            new Shot("fd_14_helheim", 69, 107, -2803, 69, 83, -2903),
-            new Shot("fd_15_volcano", -143, 140, 2497, -243, 100, 2439),
-            new Shot("fd_16_muspel", -1, 100, 2422, -1, 77, 2522));
+            new Shot("fd_04_snowcrown", -2300, 96, -1900, -2400, 88, -2080),
+            new Shot("fd_05_shieldwall", -330, 95, 4470, -150, 72, 4470),
+            new Shot("fd_06_farm_woods", 2293, 96, -143, 2351, 76, -74),
+            new Shot("fd_07_dunes", 105, 99, 2302, 5, 80, 2302),
+            new Shot("fd_08_red_mesa", -1, 111, 2815, -1, 101, 2705),
+            new Shot("fd_09_fjords", -2914, 101, -108, -2804, 97, -108),
+            new Shot("fd_10_mire", -2624, 82, 350, -2673, 66, 301),
+            new Shot("fd_11_frost_peaks", -340, 145, -2544, -400, 140, -2648),
+            new Shot("fd_12_glacier", -140, 160, -2798, -140, 115, -2898),
+            new Shot("fd_13_void_rift", -39, 107, -4946, -39, 86, -5046),
+            new Shot("fd_14_helheim", 69, 107, -5423, 69, 83, -5523),
+            new Shot("fd_15_volcano", -143, 140, 6567, -243, 100, 6509),
+            new Shot("fd_16_muspel", -1, 100, 6492, -1, 77, 6592),
+            new Shot("fd_17_cape_pass", 0, 112, -2970, 0, 78, -3160),
+            new Shot("fd_18_cape_tip", 60, 114, -3220, 0, 80, -3420));
 
     /**
      * only=fieldb: 다시 지은 마을 (2026-11-07 — 사용자 "건물들이 촘촘히 있는 변화한 곳과 성당, 마탑, 여신상, 커다란 분수" ·
@@ -101,16 +110,150 @@ public final class RpgFieldGallery implements FabricClientGameTest {
     /** only=fieldc: 거점 · 작은 마을 · 신전 · 세계수 (빈터 바이옴 — 나무 · 현무암 기둥에 묻히지 않는지) */
     private static final List<Shot> SHOTS_C = List.of(
             new Shot("fc_01_hamlet", 243, 89, -153, 255, 74, -120),
-            new Shot("fc_02_farm_camp", 868, 82, 2, 840, 72, 30),
-            new Shot("fc_03_desert_camp", 75, 88, 790, 40, 74, 790),
-            new Shot("fc_04_harbor", -641, 83, 66, -690, 70, 75),
-            new Shot("fc_05_lodge", 20, 86, -730, 20, 75, -770),
-            new Shot("fc_06_void_outpost", 0, 99, -2130, 0, 85, -2170),
-            new Shot("fc_07_ember_outpost", 0, 92, 2110, 0, 76, 2150),
-            new Shot("fc_08_scarecrow_temple", 1599, 86, 29, 1560, 80, -10),
-            new Shot("fc_09_surtr_arena", 0, 92, 2670, 0, 85, 2610),
-            new Shot("fc_10_nidhogg_arena", -360, 124, -1170, -420, 118, -1170),
-            new Shot("fc_11_world_tree_base", 25, 91, -172, 0, 90, -215));
+            new Shot("fc_02_farm_camp", 2068, 82, 2, 2040, 72, 30),
+            new Shot("fc_03_desert_camp", 75, 88, 1990, 40, 74, 1990),
+            new Shot("fc_04_harbor", -1841, 83, 66, -1890, 70, 75),
+            new Shot("fc_05_lodge", 20, 86, -1930, 20, 75, -1970),
+            new Shot("fc_06_void_outpost", 0, 90, -3080, 0, 77, -3120),
+            new Shot("fc_07_ember_outpost", 0, 92, 6180, 0, 76, 6220),
+            new Shot("fc_08_scarecrow_temple", 2799, 86, 29, 2760, 80, -10),
+            new Shot("fc_09_surtr_arena", 0, 92, 6740, 0, 85, 6680),
+            new Shot("fc_10_nidhogg_arena", -360, 124, -2370, -420, 118, -2370),
+            new Shot("fc_11_world_tree_base", 25, 91, -172, 0, 90, -215),
+            new Shot("fc_12_snow_gate", -2400, 105, -2142, -2400, 94, -2170),
+            new Shot("fc_13_shield_gate", 0, 86, 4278, 0, 75, 4250),
+            new Shot("fc_14_rift_gate", 0, 94, -4762, 0, 83, -4790),
+            new Shot("fc_15_knight_temple", 0, 96, -3320, 0, 84, -3360),
+            // 2026-11-28 나라 섬 둘: 이나에 마을 · 도리이 길 · 벼락받이 사당 · 계단식 논 / 큰 저울 · 서쪽 접시 · 무게 없는 곳
+            new Shot("fc_16_inae_village", 4800, 90, 398, 4800, 76, 345),
+            new Shot("fc_17_torii_path", 4830, 120, 80, 4795, 112, 30),
+            new Shot("fc_18_bolt_shrine", 4834, 132, 26, 4800, 128, -8),
+            new Shot("fc_19_terraces", 4700, 112, 160, 4760, 100, 80),
+            new Shot("fc_20_great_scale", 2600, 138, 2668, 2600, 152, 2600),
+            new Shot("fc_21_sage_pan", 2548, 116, 2630, 2520, 112, 2600),
+            new Shot("fc_22_weightless", 2740, 120, 2500, 2790, 125, 2450),
+            new Shot("fc_23_scale_deck", 2602, 169, 2604, 2540, 150, 2600));
+
+    /**
+     * only=fieldr: 2026-11-28 공허 섬 시안 (사용자 "한 섬 시안 먼저") — 헬의 영역 (원 북쪽 · 위에서 · 어귀 · 걀라르 다리 · 흐베르겔미르 폭포 — 2026-12-03 궁전 · 헬그린드를 없앰) ·
+     * 섬 꾸밈 (옛 마을 터 · 공허 버섯나무 · 수정 버섯 숲 · 감시 초소)
+     */
+    private static final List<Shot> SHOTS_R = List.of(
+            new Shot("fr_01_hel_north", 0, 90, -5566, 0, 92, -5615), // 2026-12-03 궁전을 없앤 원 북쪽 (거상 둘) — 전 fr_01_hel_hall
+            new Shot("fr_02_hel_aerial", 45, 130, -5530, 0, 92, -5610),
+            // 2026-12-03 헬그린드를 없앤 영역 어귀 · 망자의 길 — 전 fr_03_helgrind. 눈은 섬 길 가운데 (x 6) 위 10칸: x 0 은 길에서 6칸이라
+            // 다리 앞 비움을 뺀 뒤 창백한 숲 잎 무리 속이었음 (CI 47099263255)
+            new Shot("fr_03_hel_entrance", 6, 92, -5468, 0, 86, -5545),
+            new Shot("fr_04_gjallar", 48, 96, -5402, 9, 80, -5432),
+            new Shot("fr_05_hvergelmir", -80, 98, -5418, -128, 90, -5442),
+            new Shot("fr_06_ruins", -183, 93, -5083, -210, 81, -5110),
+            new Shot("fr_07_great_fungus", -30, 92, -4890, -80, 100, -4940),
+            new Shot("fr_08_grove", -250, 96, -4930, -285, 90, -4958),
+            new Shot("fr_09_outpost", 100, 93, -5012, 75, 82, -5040),
+            new Shot("fr_10_from_north", 0, 93, -5612, 0, 84, -5520), // 전 fr_10_from_throne (궁전 앞 자리)
+            new Shot("fr_11_hut", -120, 92, -4862, -140, 85, -4880),
+            new Shot("fr_12_stones", 190, 95, -5230, 170, 84, -5250),
+            // 2026-11-29 "아직 너무 들판인거 같음 … 신전 같은거는 디테일을 좀 만 더": 궁전 정면 (탑 · 거상) · 헬헤임 창백한 숲 · 열주와 납골당 · 공허 들
+            new Shot("fr_13_colossi", 30, 91, -5576, -2, 93, -5607), // 2026-12-03 헬의 거상 둘 — 전 fr_13_hall_facade
+            new Shot("fr_14_pale_forest", -160, 102, -5430, -230, 86, -5490),
+            new Shot("fr_15_graves", -70, 98, -5515, -28, 85, -5562), // 2026-12-03 납골당을 뺀 무덤 들 (전 fr_15_crypts)
+            new Shot("fr_16_void_field", 170, 108, -4995, 90, 80, -5080),
+            // 2026-12-03 사용자 "헬도 같이 하자": 원 담장을 뺀 원 가장자리 · 이음 바닥 · 흩뜨린 열주 (서쪽 · 동남쪽에서)
+            new Shot("fr_17_hel_edge_west", -62, 98, -5596, 4, 83, -5578),
+            new Shot("fr_18_hel_edge_southeast", 56, 97, -5540, -6, 83, -5584));
+
+    /**
+     * only=fieldd: 2026-11-29 보스 영역 열 곳 (사용자 "이런 느낌으로 다른 섬도 하자") — 어귀 위 (자리표 view_보스) 에서 원 뒤 신전 (look_보스) 쪽.
+     * 눈 자리가 땅에 묻히지 않게 그 칸 땅 + 6 이상.
+     */
+    private static List<Shot> domainShots() {
+        FieldTerrain t = FieldWorld.terrain();
+        Map<String, Blueprint.Mark> look = new HashMap<>();
+        List<Blueprint.Mark> view = new ArrayList<>();
+        for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
+            if (m.id().startsWith("view_")) view.add(m);
+            if (m.id().startsWith("look_")) look.put(m.id().substring(5), m);
+        }
+        List<Shot> out = new ArrayList<>();
+        for (Blueprint.Mark v : view) {
+            String boss = v.id().substring(5);
+            Blueprint.Mark l = look.get(boss);
+            if (l == null) continue;
+            double y = Math.max(v.y(), t.surfaceAt((int) Math.floor(v.x()), (int) Math.floor(v.z())) + 6);
+            out.add(new Shot(String.format(Locale.ROOT, "fdm_%02d_%s", out.size() + 1, boss), v.x(), y, v.z(), l.x(), l.y(), l.z()));
+        }
+        return out;
+    }
+
+    /** 볼거리 차례 (사진마다 하나 — 섬마다 꾸밈 FieldIsles 의 자리표 poi_종류) */
+    static final List<String> POI_KINDS = List.of("waterfall", "oasisfall", "frozenfall", "lavafall", "hut", "lodge", "stones", "ruins", "camp", "orchard", "stilts", "wreck",
+            "barrow", "obelisks");
+
+    static double[] front(String facing) {
+        return switch (facing) {
+            case "north" -> new double[] {0, -1};
+            case "east" -> new double[] {1, 0};
+            case "west" -> new double[] {-1, 0};
+            default -> new double[] {0, 1};
+        };
+    }
+
+    /** only=fieldi: 볼거리 가까이 (종류마다 하나 — 아직 안 찍은 섬의 것 먼저 · 앞 13 ~ 18칸 · 옆 5 ~ 6칸 · 위 8 ~ 11칸에서) */
+    private static List<Shot> poiShots() {
+        FieldTerrain t = FieldWorld.terrain();
+        List<Shot> out = new ArrayList<>();
+        java.util.Set<String> used = new java.util.HashSet<>();
+        for (String kind : POI_KINDS) {
+            Blueprint.Mark pick = null;
+            for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
+                if (!m.id().equals("poi_" + kind)) continue;
+                if (pick == null) pick = m;
+                if (!used.contains(islandOf(t, m.x(), m.z()))) {
+                    pick = m;
+                    break;
+                }
+            }
+            if (pick == null) continue;
+            Blueprint.Mark m = pick;
+            String island = islandOf(t, m.x(), m.z());
+            used.add(island);
+            // 눈 자리는 볼거리 둘레 빈터 안 (숲 섬에서 바닐라 나무가 가리지 않게 — CI 46213562596)
+            double[] f = front(m.facing());
+            boolean fall = kind.endsWith("fall");
+            double d = fall ? 18 : 13;
+            double side = fall ? 6 : 5;
+            double px = m.x() + f[0] * d + f[1] * side;
+            double pz = m.z() + f[1] * d - f[0] * side;
+            double py = Math.max(m.y() + (fall ? 11 : 8), t.surfaceAt((int) Math.floor(px), (int) Math.floor(pz)) + 4);
+            double tx = m.x() + (fall ? f[0] : 0);
+            double tz = m.z() + (fall ? f[1] : 0);
+            out.add(new Shot(String.format(Locale.ROOT, "fi_%02d_%s_%s", out.size() + 1, kind, island), px, py, pz, tx, m.y() + (fall ? 8 : 3), tz));
+        }
+        return out;
+    }
+
+    /** only=fieldo: 섬마다 멀리서 (첫 볼거리 앞 70칸 · 옆 25칸 · 위 40칸 — 숲 · 바위 봉우리 · 흩뿌림이 함께 보이게) */
+    private static List<Shot> overviewShots() {
+        FieldTerrain t = FieldWorld.terrain();
+        List<Shot> out = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
+            if (!m.id().startsWith("poi_")) continue;
+            String island = islandOf(t, m.x(), m.z());
+            if (island.equals("gull") || island.equals("seal") || island.equals("serpent") || !seen.add(island)) continue;
+            double[] f = front(m.facing());
+            double px = m.x() + f[0] * 70 + f[1] * 25;
+            double pz = m.z() + f[1] * 70 - f[0] * 25;
+            double py = Math.max(m.y() + 40, t.surfaceAt((int) Math.floor(px), (int) Math.floor(pz)) + 25);
+            out.add(new Shot(String.format(Locale.ROOT, "fo_%02d_%s", out.size() + 1, island), px, py, pz, m.x() + f[0] * 5, m.y() + 2, m.z() + f[1] * 5));
+        }
+        return out;
+    }
+
+    static String islandOf(FieldTerrain t, double x, double z) {
+        FieldPlan.Island is = t.sample((int) Math.floor(x), (int) Math.floor(z), new FieldTerrain.Column()).island;
+        return is == null ? "sea" : is.id();
+    }
 
     /** 보이는 거리 (청크) — 12 는 CI 의 소프트웨어 그리기에서 사진마다 45초 안에 다 못 그림 (CI 42356359483) */
     private static final int VIEW = 8;
@@ -122,7 +265,12 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         boolean a = RpgProdSmoke.only("field");
         boolean b2 = RpgProdSmoke.only("fieldb");
         boolean c3 = RpgProdSmoke.only("fieldc");
-        if (RpgProdSmoke.active() || !a && !b2 && !c3) return;
+        boolean r4 = RpgProdSmoke.only("fieldr");
+        boolean d5 = RpgProdSmoke.only("fieldd");
+        boolean i6 = RpgProdSmoke.only("fieldi");
+        boolean o7 = RpgProdSmoke.only("fieldo");
+        boolean g8 = RpgProdSmoke.only("fieldg");
+        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4 && !d5 && !i6 && !o7 && !g8) return;
         ctx.getInput().resizeWindow(1280, 720);
         try (TestSingleplayerContext world = ctx.worldBuilder()
                 .setUseConsistentSettings(false)
@@ -133,7 +281,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 .create()) {
             TestServerContext server = world.getServer();
             world.getConnection().waitForChunksRender();
-            if (a) server.runOnServer(s -> checkWorld(s));
+            if (a || r4) server.runOnServer(s -> checkWorld(s));
             // 26.3 의 놀이 규칙 이름 (doDaylightCycle → advance_time, doWeatherCycle → advance_weather — 옛 이름은 "Incorrect argument" 로 무시돼 밤이 됨)
             server.runCommand("gamerule advance_time false");
             server.runCommand("gamerule advance_weather false");
@@ -156,12 +304,68 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 if (a) for (Shot s : SHOTS) shot(ctx, server, world, s, sampler);
                 if (b2) for (Shot s : SHOTS_B) shot(ctx, server, world, s, sampler);
                 if (c3) for (Shot s : SHOTS_C) shot(ctx, server, world, s, sampler);
+                if (r4) for (Shot s : SHOTS_R) shot(ctx, server, world, s, sampler);
+                if (d5) for (Shot s : domainShots()) shot(ctx, server, world, s, sampler);
+                if (i6) for (Shot s : poiShots()) shot(ctx, server, world, s, sampler);
+                if (o7) for (Shot s : overviewShots()) shot(ctx, server, world, s, sampler);
+                if (g8) gateShots(ctx, server, world, sampler);
             } finally {
                 sampler.stop();
             }
         }
         LOG.info("[field-gallery] done, {} failed checks{}", failures.size(), failures.isEmpty() ? "" : ": " + String.join(" / ", failures));
         if (!failures.isEmpty()) throw new AssertionError("field gallery failed: " + String.join(" / ", failures));
+    }
+
+    /** 사진첩 세계의 플레이어 (한 사람) */
+    private static ServerPlayer you(MinecraftServer s) {
+        return s.getPlayerList().getPlayers().get(0);
+    }
+
+    /**
+     * only=fieldg: 2026-12-04 헬헤임 신전 문 (사용자 "B로 하자" — 궁전 · 헬그린드를 없앤 뒤 7-2 "굳게 닫힌 신전 문" 을 그 사람에게만 보이는 문으로): 닫힌 문 (망자의 길 ·
+     * 앞 · 옆 · 뿔 자국 가까이 · 봉인 고리 위에서) → 뿔피리 (HelGate.open) 뒤 연출 프레임 (뿔 자국 빛 · 틈 · 봉인 풀림 · 문이 안쪽으로 열림 · 위에서부터 흩어짐 ·
+     * 사라진 뒤). 관전 모드라 밀어냄 없음.
+     */
+    private void gateShots(ClientGameTestContext ctx, TestServerContext server, TestSingleplayerContext world, Sampler sampler) {
+        double[] o = server.computeOnServer(s -> {
+            ServerPlayer sp = you(s);
+            HelGate.close(sp);
+            HelGate.Spot spot = HelGate.spot(sp);
+            return spot == null ? null : new double[] {spot.origin().x, spot.origin().y, spot.origin().z, spot.radius()};
+        });
+        check(o != null, "hel gate spot (hel field altar in the overworld)");
+        if (o == null) return;
+        double x = o[0] + HelGateDesign.SEAM_X;
+        double y = o[1];
+        double z = o[2];
+        // 눈 자리 y 는 발 (눈 = 발 + 1.62)
+        List<Shot> closed = List.of(
+                new Shot("fg_01_gate_road", x, y + 3.5, z + 32, x, y + 8, z + 1),
+                new Shot("fg_02_gate_front", x, y - 0.2, z + 11, x, y + 5.5, z + 0.5),
+                new Shot("fg_03_gate_side", x + 15, y + 4.5, z + 14, x, y + 8, z + 1),
+                new Shot("fg_04_gate_marks", x - 1.5, y + 2.0, z + 5, x - 0.5, y + 4.5, z + 0.5),
+                new Shot("fg_05_gate_seal", x + 28, y + 22, z + 26, x, y, z - o[3]));
+        for (Shot s : closed) shot(ctx, server, world, s, sampler);
+        int pieces = server.computeOnServer(s -> {
+            HelGate.View v = HelGate.view(you(s));
+            return v == null ? -1 : v.pieces();
+        });
+        check(pieces == HelGateDesign.parts().size(), "hel gate shown to the player (" + pieces + "/" + HelGateDesign.parts().size() + " pieces)");
+        // 연출: 문 앞 17칸에서 (뿔 · 꼭대기까지 보이게)
+        shot(ctx, server, world, new Shot("fg_06_open_t000", x, y + 1.0, z + 17, x, y + 7, z + 0.5), sampler);
+        boolean opened = server.computeOnServer(s -> HelGate.open(you(s)));
+        check(opened, "hel gate opens (horn)");
+        int[] at = {28, 52, 62, 84, 106, 128, 150, 172, 214};
+        int now = 0;
+        for (int t : at) {
+            ctx.waitTicks(t - now);
+            now = t;
+            ctx.takeScreenshot(TestScreenshotOptions.of(String.format(Locale.ROOT, "fg_07_open_t%03d", t)).withSize(1280, 720));
+        }
+        boolean gone = server.computeOnServer(s -> HelGate.view(you(s)) == null && HelGate.OPENED.equals(HelGate.state(you(s))));
+        check(gone, "hel gate gone after opening · state opened");
+        server.runOnServer(s -> HelGate.clear(you(s)));
     }
 
     private void check(boolean ok, String what) {
@@ -201,14 +405,8 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             if (!ground || !biome.equals(wantBiome)) bad.add(p[0] + " " + p[1] + ": " + got + " want " + want + " · " + biome + " want " + wantBiome);
         }
         check(bad.isEmpty(), "real chunks = plan (" + (probes.size() - bad.size()) + "/" + probes.size() + ") " + String.join(" / ", bad));
-        // 다리 갑판 (가운데)
-        for (FieldTerrain.Span sp : t.spans()) {
-            int mx = (int) Math.floor((sp.ax() + sp.bx()) / 2);
-            int mz = (int) Math.floor((sp.az() + sp.bz()) / 2);
-            level.getChunk(mx >> 4, mz >> 4);
-            BlockState deck = level.getBlockState(new BlockPos(mx, sp.deck(), mz));
-            check(deck.is(Blocks.SPRUCE_PLANKS) || deck.is(Blocks.STRIPPED_SPRUCE_LOG), "bridge " + sp.bridge().from() + "→" + sp.bridge().to() + " deck " + deck);
-        }
+        // 2026-11-28 다리 없음 (이동 지점 돌로만)
+        check(t.spans().isEmpty(), "no bridges");
         // 마을: 광장 분수 · 이동 지점 돌
         FieldPlan.Site town = plan.site("town");
         int g = plan.sea + 9;
@@ -220,16 +418,22 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             Arena.Altar found = Arena.altarAt(NpcData.dimId(level), a.pos());
             if (found != null && found.built) built++;
             level.getChunk(a.pos().getX() >> 4, a.pos().getZ() >> 4);
-            if (a.key().equals("scarecrow_king")) check(level.getBlockState(a.pos()).getBlock() == AltarBlocks.block(a.key()), "altar block of " + a.key());
+            // 2026-11-28 보스 필드: 제단 블록 없음 · 목록의 제단은 field (싸움 원에 들어가면 도전 창)
+            if (a.key().equals("scarecrow_king") || a.key().equals("hel")) {
+                check(found != null && found.field, "field altar of " + a.key());
+                check(level.getBlockState(a.pos()).getBlock() != AltarBlocks.block(a.key()), "no altar block at " + a.key());
+            }
         }
         check(built == FieldExtras.altars().size() && built == plan.sites("boss").size(), "temples registered as built " + built + "/" + plan.sites("boss").size());
         check(HuntZones.zoneList().size() >= plan.sites("zone").size(), "hunt zones " + HuntZones.zoneList().size() + "/" + plan.sites("zone").size());
+        // 메인 NPC 모두 (2026-11-28 나라 섬 17 ~ 22 포함)
         int recorded = 0;
-        for (int n = 1; n <= 16; n++) {
-            MainQuests.MainNpc def = MainQuests.mainNpcByNumber(n);
-            if (def != null && NpcData.mainRecord(s, def.key()) != null) recorded++;
+        List<Integer> missing = new ArrayList<>();
+        for (MainQuests.MainNpc def : MainQuests.MAIN_NPCS) {
+            if (NpcData.mainRecord(s, def.key()) != null) recorded++;
+            else missing.add(def.n());
         }
-        check(recorded == 16, "main quest NPCs 1~16 placed (" + recorded + ")");
+        check(recorded == MainQuests.MAIN_NPCS.size(), "main quest NPCs placed (" + recorded + "/" + MainQuests.MAIN_NPCS.size() + ", missing " + missing + ")");
         for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
             if (!m.id().startsWith("waystone")) continue;
             BlockPos at = BlockPos.containing(m.x(), m.y(), m.z());
@@ -248,11 +452,20 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         }
     }
 
-    /** (x, z) 칸을 짓는 것 (마을 바닥 · 다리 말고 설계 조각) 이 덮는지 */
+    /**
+     * (x, z) 칸을 짓는 것 (다리 말고) 이 덮는지 — 2026-11-29 섬마다 숲 · 땅 덮개 조각 (FieldIsles.Wild) 이 섬 전체 네모를 차지해 네모로만 보면 모든 칸이 덮임
+     * → 그 칸에 실제로 블록을 놓는 조각만 셈 (조각의 column 을 돌려 봄).
+     */
     static boolean covered(int x, int z) {
+        FieldTerrain t = FieldWorld.terrain();
+        FieldTerrain.Column c = new FieldTerrain.Column();
+        boolean[] hit = new boolean[1];
         for (FieldBuild.Piece p : FieldPieces.pieces()) {
-            if (!(p instanceof Blueprint.Ops)) continue;
-            if (x >= p.minX() && x <= p.maxX() && z >= p.minZ() && z <= p.maxZ()) return true;
+            if (p instanceof FieldBuild.Bridge) continue; // 2026-11-28 꾸밈 (숲 바닥 · 눈) 도 땅을 바꿈 — 다리만 빼고 모두
+            if (x < p.minX() || x > p.maxX() || z < p.minZ() || z > p.maxZ()) continue;
+            t.sample(x, z, c);
+            p.column(x, z, c, (y, b) -> hit[0] = true);
+            if (hit[0]) return true;
         }
         return false;
     }
@@ -281,13 +494,20 @@ public final class RpgFieldGallery implements FabricClientGameTest {
      */
     static boolean sameGround(BlockState got, BlockState want, boolean underWater) {
         if (got.getBlock() == want.getBlock()) return true;
-        if (want.is(Blocks.GRASS_BLOCK) && (got.is(Blocks.DIRT) || got.is(Blocks.PODZOL) || got.is(Blocks.MOSS_BLOCK) || got.is(Blocks.SNOW_BLOCK))) return true;
+        // 이끼 낀 조약돌 = 바닐라 장식 forest_rock 의 바위 (CI 46121652796: 갈매기 바위 확인 칸에 바위가 앉음)
+        if (want.is(Blocks.GRASS_BLOCK) && (got.is(Blocks.DIRT) || got.is(Blocks.PODZOL) || got.is(Blocks.MOSS_BLOCK) || got.is(Blocks.SNOW_BLOCK)
+                || got.is(Blocks.MOSSY_COBBLESTONE))) return true;
         boolean solid = !got.isAir() && got.getFluidState().isEmpty();
         if (underWater) return solid;
         return want.is(BlockTags.BASE_STONE_OVERWORLD) && solid && (got.is(BlockTags.BASE_STONE_OVERWORLD) || got.getBlock().getDescriptionId().contains("ore"));
     }
 
     private static void shot(ClientGameTestContext ctx, TestServerContext server, TestSingleplayerContext world, Shot s, Sampler sampler) {
+        shot(ctx, server, world, s, sampler, CHUNK_WAIT);
+    }
+
+    /** wait = 청크가 다 그려지길 기다리는 최대 틱 */
+    private static void shot(ClientGameTestContext ctx, TestServerContext server, TestSingleplayerContext world, Shot s, Sampler sampler, int wait) {
         double dx = s.tx() - s.px();
         double dz = s.tz() - s.pz();
         double dy = s.ty() - (s.py() + 1.62);
@@ -302,7 +522,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         ctx.waitTicks(60);
         boolean all = true;
         try {
-            world.getConnection().waitForChunksRender(true, CHUNK_WAIT);
+            world.getConnection().waitForChunksRender(true, wait);
         } catch (AssertionError e) {
             all = false;
         }

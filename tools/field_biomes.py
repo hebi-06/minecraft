@@ -166,7 +166,7 @@ B = {
     # ---- 공허 섬
     'void_rift': biome(0.5, 0.0, False, '#2a1f5a', '#2a1640', fog='#3a2458', water_fog='#120a22', grass='#4a3a6a', foliage='#3a2a5a',
                        particles=[('minecraft:reverse_portal', 0.006)], music=MUSIC('minecraft:music.overworld.deep_dark'), ores=False, wg_spawn=0.0),
-    'helheim': biome(0.3, 0.0, False, '#2a3440', '#3c3f48', fog='#5c6470', water_fog='#10141a',
+    'helheim': biome(0.3, 0.0, False, '#4c7d9c', '#3c3f48', fog='#5c6470', water_fog='#10141a',
                      particles=[('minecraft:ash', 0.012), ('minecraft:soul', 0.0015)], music=MUSIC('minecraft:music.nether.soul_sand_valley'),
                      sounds={'additions': {'sound': 'minecraft:ambient.soul_sand_valley.additions', 'tick_chance': 0.0111},
                              'loop': 'minecraft:ambient.soul_sand_valley.loop',
@@ -180,13 +180,51 @@ B = {
                                 'loop': 'minecraft:ambient.basalt_deltas.loop',
                                 'mood': {'block_search_extent': 8, 'offset': 2.0, 'sound': 'minecraft:ambient.basalt_deltas.mood', 'tick_delay': 6000}},
                         ores=False, wg_spawn=0.0),
+    # ---- 2026-11-28 새 섬 셋 (다리 없이 이동 지점 돌로 감 — map-layout 2-5 · 2-7 · 2-9)
+    # 눈꽃성 섬: 얼음 나라 수도 — 어스름 같은 낮은 하늘 · 눈발 · 드문 가문비 (호수는 freeze_top_layer 로 얼음)
+    'snowcrown': biome(-0.9, 0.7, True, '#3938c9', '#5c6fb0', fog='#b8c4e6', veg=['minecraft:trees_snowy'],
+                       particles=[('minecraft:snowflake', 0.02)], music=MUSIC('minecraft:music.overworld.frozen_peaks'), wg_spawn=0.0),
+    # 균열 곶: 북쪽 끝 바위 곶 — 보랏빛 잿빛 하늘 · 재 · 드문 공허 빛. 눈 · 비는 내리지 않음 (눈이 쌓이면 북쪽 끝의 공허에 물든 땅이
+    # 하얗게 덮임 — CI 46121652796 사진), 눈은 겉흙 (눈 블록 조각) 으로만
+    'rift_cape': biome(0.6, 0.0, False, '#2a2f6a', '#4a4470', fog='#8a84a8', water_fog='#120a22',
+                       particles=[('minecraft:white_ash', 0.01), ('minecraft:reverse_portal', 0.002)], music=MUSIC('minecraft:music.overworld.deep_dark'),
+                       ores=False, wg_spawn=0.0),
+    # 불 나라 섬: 붉은 노을빛 하늘 · 재 입자 · 마른 풀
+    'shieldwall': biome(2.0, 0.0, False, '#3f76e4', '#c97a52', fog='#d99a6c', grass='#90814d', foliage='#9e814d',
+                        veg=['minecraft:patch_dry_grass_badlands', 'minecraft:patch_dead_bush_badlands'],
+                        particles=[('minecraft:white_ash', 0.006)], music=MUSIC('minecraft:music.overworld.badlands'), wg_spawn=0.0),
+    # 검은 틈 들 (불 나라 동서): 공허가 스민 땅 — 어두운 붉은 하늘 · 공허 빛
+    'black_fissures': biome(2.0, 0.0, False, '#2a1f5a', '#7a4a52', fog='#6a4a5c', water_fog='#120a22',
+                            particles=[('minecraft:reverse_portal', 0.004), ('minecraft:ash', 0.006)], music=MUSIC('minecraft:music.overworld.badlands'),
+                            ores=False, wg_spawn=0.0),
+    # ---- 2026-11-28 나라 섬 둘 (사용자 "불의 나라나 땅의 나라 번개의 나라 같은거 추가 하고 싶으면 추가해도 됨")
+    # 번개 나라 섬: 계단식 논 (논물에 해초 = 벼 싹 · 개구리) · 벚꽃 잎 · 대숲과 벚나무 · 산꼭대기는 먹구름 하늘과 전기 불꽃
+    'inae_fields': biome(0.8, 0.8, True, '#3f8fe4', '#6f9ee6', fog='#c6d8ee', grass='#8fd05a', foliage='#62b83a',
+                         veg=['minecraft:seagrass_swamp', 'minecraft:patch_tall_grass_2', 'minecraft:flower_cherry', 'minecraft:patch_sugar_cane'],
+                         mobs=spawns(creature=[('minecraft:frog', 8, 2, 4), ('minecraft:chicken', 6, 2, 3)]),
+                         music=MUSIC('minecraft:music.overworld.cherry_grove')),
+    'inae_grove': biome(0.7, 0.8, True, '#3f8fe4', '#6f9ee6', fog='#c6d8ee', grass='#7fc455', foliage='#5aae36',
+                        veg=['minecraft:bamboo_light', 'minecraft:trees_cherry', 'minecraft:flower_cherry', 'minecraft:patch_grass_forest'],
+                        mobs=spawns(creature=[('minecraft:rabbit', 4, 2, 3)]), music=MUSIC('minecraft:music.overworld.bamboo_jungle')),
+    'inae_peak': biome(0.6, 0.8, True, '#3f8fe4', '#4a5a8c', fog='#8f9cc0', grass='#86b862',
+                       particles=[('minecraft:electric_spark', 0.006)], music=MUSIC('minecraft:music.overworld.jagged_peaks'), wg_spawn=0.0),
+    # 바위 나라 섬: 맑은 하늘 · 옅은 푸른 안개 (2026-11-28 CI 46130434263 사진 — 모래빛 안개가 사암 큰 저울을 가려 서늘한 빛으로) · 드문 나무와 꽃 (정원),
+    # 무게 없는 곳은 옅은 보랏빛 하늘 · 떠오르는 빛 알갱이
+    'sage_plateau': biome(1.0, 0.2, False, '#3f9fe4', '#78b4f0', fog='#cfdff0', grass='#9fb46a', foliage='#7fa04e',
+                          veg=['minecraft:trees_plains', 'minecraft:flower_plains', 'minecraft:patch_grass_plain'],
+                          mobs=spawns(creature=[('minecraft:sheep', 4, 2, 3)]), music=MUSIC('minecraft:music.overworld.desert')),
+    'weightless': biome(0.9, 0.0, False, '#7f7fd6', '#b0a8e0', fog='#eae4ff', water_fog='#1a1640',
+                        particles=[('minecraft:end_rod', 0.004), ('minecraft:reverse_portal', 0.002)], music=MUSIC('minecraft:music.overworld.deep_dark'),
+                        ores=False, wg_spawn=0.0),
 }
 
 
 # 빈터 (거점 · 작은 마을 · 신전 자리 — core FieldTerrain.CLEARING): 바탕 바이옴과 하늘 · 안개 · 색 · 소리는 같고, 나무 · 선인장 · 호박 · 사탕수수 ·
 # 덤불 · 버섯 · 바위 · 현무암 기둥 · 삼각주 · 얼음 가시 · 빙산 · 수련만 뺌 (CI 42359496849 사진: 항구 · 사냥막이 숲에, 불꽃 전초기지가 현무암 기둥에 묻힘)
 CLEAR = {'harvest_clearing': 'harvest_fields', 'dune_clearing': 'dune_sea', 'oasis_clearing': 'oasis', 'fjord_clearing': 'fjord_coast',
-         'mire_clearing': 'mire', 'frost_clearing': 'frost_taiga', 'glacier_clearing': 'glacier', 'muspel_clearing': 'muspelheim'}
+         'mire_clearing': 'mire', 'frost_clearing': 'frost_taiga', 'glacier_clearing': 'glacier', 'muspel_clearing': 'muspelheim',
+         'snowcrown_clearing': 'snowcrown', 'rift_cape_clearing': 'rift_cape', 'shieldwall_clearing': 'shieldwall',
+         'inae_clearing': 'inae_fields', 'sage_clearing': 'sage_plateau'}
 BANNED = ('trees', 'cactus', 'pumpkin', 'sugar_cane', 'berry', 'large_fern', 'forest_rock', 'basalt', 'delta', 'ice_spike', 'ice_patch', 'iceberg',
           'waterlily', 'bush', 'mushroom')
 

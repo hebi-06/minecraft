@@ -271,6 +271,9 @@ public final class Bosses {
         public boolean farTold;
         public final Map<UUID, Long> farSince = new HashMap<>();
         public String area;
+        /** 보스 필드 (BossFields — 제단 없는 섬 맵 신전): 참가자 (도전 때 빈 묶음 · 결계가 닫히면 그때 원 안의 사람) · 닫힌 때 (0 = 아직) — 제단 싸움은 null */
+        public Set<UUID> locked;
+        public long lockedAt;
     }
 
     /** 날아가는 원거리 견제: 던진 마리 · 떨어질 자리 · 떨어지는 틱 · 모양 */
@@ -592,6 +595,14 @@ public final class Bosses {
 
     /** 필드 밖 (울타리 너머) 에서 때린 공격인지 (패턴이 닿지 않는 곳에서 안전하게 때리지 못하게 막음, 가끔 알림) */
     static boolean hitFromOutside(Enc enc, ServerPlayer p, long now) {
+        // 보스 필드: 결계가 닫힌 뒤에는 참가자만 (원 밖 곁에서 때리는 사람 막음)
+        if (!BossFields.allowed(enc, p)) {
+            if (now - farWarned.getOrDefault(p.getUUID(), -100L) > 40) {
+                farWarned.put(p.getUUID(), now);
+                BossKit.notify(p, "§c레이드 참가자만 보스에게 피해를 줄 수 있습니다", 40);
+            }
+            return true;
+        }
         if (Arena.inArena(enc.a, NpcData.dimId(p.level()), p.position(), BOSS.num("combatMargin"))) return false;
         if (now - farWarned.getOrDefault(p.getUUID(), -100L) > 40) {
             farWarned.put(p.getUUID(), now);
@@ -1288,7 +1299,7 @@ public final class Bosses {
         // 보상 받을 사람: 지금 필드 안이거나 participantGrace 안에 때린 사람 (크리에이티브 · 관전은 빼고, 방금 쓰러진 사람은 받음)
         // 2026-12-03 도전한 파티만 (allowed) · 필드 밖에서 도운 파티원 (회복 · 보호막 · 버프 — participantGrace 안) 도
         Map<UUID, ServerPlayer> who = new LinkedHashMap<>();
-        for (ServerPlayer p : Arena.playersIn(enc.a, 2)) if (canReward(p) && allowed(enc, p)) who.put(p.getUUID(), p);
+        for (ServerPlayer p : Arena.playersIn(enc.a, 2)) if (canReward(p) && allowed(enc, p) && BossFields.allowed(enc, p)) who.put(p.getUUID(), p);
         for (Map.Entry<UUID, Part> e : enc.parts.entrySet()) {
             Part pt = e.getValue();
             if (now - Math.max(pt.last, pt.helped) <= BOSS.num("participantGrace") && canReward(pt.p) && allowed(enc, pt.p)) who.put(e.getKey(), pt.p);
@@ -1800,7 +1811,10 @@ public final class Bosses {
             try {
                 if ("summon".equals(enc.state)) {
                     summonFx(enc, now);
-                    if (now >= enc.spawnAt) spawnBoss(enc);
+                    if (now >= enc.spawnAt) {
+                        spawnBoss(enc);
+                        if (enc.locked != null && live(enc)) BossFields.lock(enc);
+                    }
                     continue;
                 }
                 if ("fight".equals(enc.state)) fightTick(enc, now);
@@ -1809,6 +1823,7 @@ public final class Bosses {
             }
         }
         BossKit.cleanOwn(now);
+        BossFields.tick(now);
     }
 
     private static void summonFx(Enc enc, long now) {
@@ -1939,7 +1954,9 @@ public final class Bosses {
         String partyLine = party == null ? "\n§a파티: §7없음 — 혼자 싸웁니다 §8(/파티 로 파티를 만들면 함께 싸울 수 있습니다)"
                 : "\n§a파티 " + party.size() + "명이 함께 싸웁니다: §f" + String.join(" §7· §f", party.ordered().stream().map(party::name).toList())
                         + " §8(기여도 1등 · 몫대로 덤)";
-        String body = (transcend ? "§c§l[초월 보스]§r " : "") + "§f" + def.strOr("title", "") + " §7— §fLv." + Js.str(def.num("level")) + with
+        // 보스 필드 (제단 없음): 결계 규칙 — 파티가 있으면 파티원이 모두 원 안에 있어야 도전 (BossFields.startRule = Parties.startRule)
+        String lock = a != null && a.field ? "\n§c결계: §f도전하면 결계가 닫힐 때 원 안에 있는 " + (party == null ? "사람" : "파티원") + "만 싸웁니다 §7(끝날 때까지 아무도 들어오지 못하고, 나가면 다시 못 들어옴)" : "";
+        String body = (transcend ? "§c§l[초월 보스]§r " : "") + "§f" + def.strOr("title", "") + " §7— §fLv." + Js.str(def.num("level")) + with + lock
                 + "\n§7권장: " + (transcend ? "초월 장비를 갖춘 4명 파티" : def.strOr("party", "3~4명 파티 (혼자서는 사실상 어려움)")) + partyLine + rule + notes
                 + "\n\n§7보상: 실버 · §6골드§7 · 경험치 · 룬 뽑기권" + (transcend ? " · 고급 룬 뽑기권" : "") + " · 강화 재료" + matNote
                 + "\n§7잡힌 뒤 " + Js.str(Js.round(def.numOr("cooldown", 600) / 60)) + "분 동안 다시 나오지 않습니다";
