@@ -402,7 +402,9 @@ public final class RpgGameTests {
     public void statSheetText(GameTestHelper h) {
         StatSheet s = StatSheet.of(10, 0, 0, 5, 3, 10, 10);
         near(h, s.maxHp(), Hp.maxHpOf(10, 5), EPS, "sheet max hp");
-        h.assertTrue(s.statLine("str", false).contains("+20%"), s.statLine("str", false));
+        // 2026-12-05 스탯 역할 2판: 힘 1당 1.5% (공격력 계수)
+        String strPct = "+" + mmorpg.core.Js.str(Math.round(10 * mmorpg.core.StatRoles.rate("str") * 1000) / 10.0) + "%";
+        h.assertTrue(s.statLine("str", false).contains(strPct), s.statLine("str", false) + " (want " + strPct + ")");
         h.assertTrue(s.effect("vit").contains(mmorpg.core.Js.str(Hp.maxHpOf(10, 5))), s.effect("vit"));
         Weapon w = Weapons.weaponFrom("sword", 10, "rare");
         List<String> lines = s.weaponLines(w, false);

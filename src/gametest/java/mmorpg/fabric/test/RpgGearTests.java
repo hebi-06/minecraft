@@ -274,7 +274,7 @@ public final class RpgGearTests {
         double eb = mmorpg.core.Combat.critExpect(w.critChance(), w.critMult());
         double want = mmorpg.core.Combat.critExpect(w.critChance() + add, w.critMult()) / eb;
         double e1 = RpgCombat.skillCritExpected(sp);
-        h.assertTrue(add > 0.08 && Math.abs(e1 - want) < 1e-9, "crit armor raises skills x" + e1 + " (want " + want + ", crit +" + add + ")");
+        h.assertTrue(add > 0.05 && Math.abs(e1 - want) < 1e-9, "crit armor raises skills x" + e1 + " (want " + want + ", crit +" + add + ")"); // 2026-12-05 치명타 컨셉 9
         RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp);
         double hi = w.critMult() / eb, lo = 1 / eb;
         h.assertTrue(Math.abs(sc.mult() - (sc.crit() ? hi : lo)) < 1e-9, "one hit x" + sc.mult() + " crit " + sc.crit());
