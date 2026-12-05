@@ -38,10 +38,11 @@ public final class CombatPowerTest {
 
     /** 레벨 lv · 스탯 s 로 무기 w (강화 enh) 를 든 사람 — 스탯 트리 · 갑옷 없음 (방패는 상시 감소) */
     private static CombatPower.Spec spec(Weapon w, Map<String, Double> s, double lv, double enh) {
-        double attack = w.damage() * Combat.powerMultiplier(s, w, enh);
+        // 2026-12-05 스탯 역할 (StatRoles): 치명 = 민첩 (마법 무기 0), 마법 무기 공격 × magicMult
+        double attack = w.damage() * Combat.powerMultiplier(s, w, enh) * (StatRoles.isMagicWeapon(w) ? StatRoles.magicMult() : 1);
         double vit = Stats.get(s, "vit");
         double red = w.type().equals("shield") ? Math.min(SHIELD.num("passiveCap"), w.passive() + vit * SHIELD.num("passivePerVit")) : 0;
-        return new CombatPower.Spec(attack, w.critChance(), w.critMult(), 0, 0, Hp.maxHpOf(lv, vit), red, 0, 0);
+        return new CombatPower.Spec(attack, Combat.critChanceOf(w, s, 0), w.critMult(), 0, 0, Hp.maxHpOf(lv, vit), red, 0, 0);
     }
 
     private static CombatPower.Spec with(CombatPower.Spec s, int field, double v) {
@@ -73,14 +74,16 @@ public final class CombatPowerTest {
         // 무기 11종의 대표 투자 (60렙 · 스탯 180 · 40렙 초월)
         Map<String, Map<String, Double>> builds = new LinkedHashMap<>();
         builds.put("sword", stats(180, 0, 0, 0));
-        builds.put("dagger", stats(0, 180, 0, 0));
-        builds.put("bow", stats(0, 180, 0, 0));
+        // 2026-12-05 스탯 역할: 단검 · 활 · 낫 = 힘 ½ + 민첩 ½ (요구), 민첩은 치명 · 공속만
+        boolean roles = StatRoles.enabled();
+        builds.put("dagger", roles ? stats(90, 90, 0, 0) : stats(0, 180, 0, 0));
+        builds.put("bow", roles ? stats(90, 90, 0, 0) : stats(0, 180, 0, 0));
         builds.put("wand", stats(0, 0, 180, 0));
         builds.put("axe", stats(120, 0, 0, 60));
         builds.put("greatsword", stats(60, 0, 120, 0));
         builds.put("shield", stats(0, 0, 0, 180));
         builds.put("lance", stats(120, 60, 0, 0));
-        builds.put("scythe", stats(0, 120, 60, 0));
+        builds.put("scythe", roles ? stats(90, 90, 0, 0) : stats(0, 120, 60, 0));
         builds.put("hammer", stats(60, 0, 0, 120));
         builds.put("scepter", stats(0, 0, 120, 60));
         long lo = Long.MAX_VALUE, hi = 0;

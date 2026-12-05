@@ -110,13 +110,15 @@ public final class LimitedRunesTest {
             for (String f : fams) {
                 Runes.Applied a = Runes.runeStat(s, f);
                 near(a.value(), 125, f + " applied " + java.util.Arrays.toString(st));
-                near(Runes.runePower(s, f), 12 * (1 + 125 * 0.02), f + " P " + java.util.Arrays.toString(st));
+                // 2026-12-05 스탯 역할 (StatRoles — 사용자 "룬도 물리·마법을 따름"): 피해 위력은 마력 계열이면 마력, 나머지는 힘 (적용 스탯 · 글자는 그대로)
+                double dmgStat = StatRoles.enabled() ? (StatRoles.isMagicFamily(f) ? Stats.get(s, "int") : Stats.get(s, "str")) : 125;
+                near(Runes.runePower(s, f), 12 * (1 + dmgStat * 0.02), f + " P " + java.util.Arrays.toString(st));
                 check(!a.off(), f + " never the off-stat");
                 check(Runes.runeStatLabel(a).equals("총 스탯 125"), f + " label " + Runes.runeStatLabel(a));
             }
         }
         near(Runes.runePower(stats(0, 0, 0, 125), "int"), 42, "pure mage meteor P 42 (same)");
-        near(Runes.runePower(stats(42, 42, 41, 0), "int"), 12 * (1 + 42 * 0.85 * 0.02), "balanced build meteor P (off 0.85)");
+        near(Runes.runePower(stats(42, 42, 41, 0), "int"), StatRoles.enabled() ? 12 : 12 * (1 + 42 * 0.85 * 0.02), "balanced build meteor P (스탯 역할: 마력 0 → 12)");
         near(Runes.runeStat(stats(150, 150, 150, 150), "endless").value(), 600, "600 = all four");
         check(Runes.runeStatLabel(Runes.runeStat(stats(10, 5, 20, 90), "int")).equals("마력 90 × 1"), "other labels unchanged " + Runes.runeStatLabel(Runes.runeStat(stats(10, 5, 20, 90), "int")));
 

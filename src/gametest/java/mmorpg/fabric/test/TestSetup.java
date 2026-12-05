@@ -22,6 +22,7 @@ public final class TestSetup implements ModInitializer {
     public void onInitialize() {
         StatTrees.active = sp -> TREE_ON.contains(sp.getUUID());
         mmorpg.fabric.RpgCombat.skillCritOn = sp -> SKILL_CRIT_ON.contains(sp.getUUID());
+        mmorpg.fabric.RpgPlayers.refundOn = sp -> false; // 2026-12-05 스탯 역할 돌려주기 끔 (시험이 찍은 스탯을 지우지 않게)
     }
 
     /** 이 플레이어의 직업 스킬 · 룬 치명을 켬 */

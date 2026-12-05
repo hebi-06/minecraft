@@ -134,7 +134,20 @@ public final class RuneCast {
 
     /** 룬 위력 P (runePower — 실제 스탯: 찍은 스탯 + 룬 버프) */
     public static double power(ServerPlayer sp, String family) {
-        return Runes.runePower(RpgStats.effective(sp), family);
+        // 2026-12-05 스탯 역할 (core StatRoles — 사용자 "룬도 물리·마법을 따름"): 마력 계열 = 마력, 나머지 = 힘 (+ 든 무기가 같은 갈래면 요구 체력 몫)
+        return Runes.runePower(RpgStats.effective(sp), family, RpgCombat.weaponOf(sp.getMainHandItem()));
+    }
+
+    /**
+     * 알림 · 행동 줄의 스탯 글. 2026-12-05 스탯 역할 (core StatRoles) 이면 피해 룬은 피해 스탯 ("힘 70 · 물리" · "마력 125 · 마법"), 그 밖 (지원 룬 · 규칙 없음) 은
+     * 적용 스탯 (예전)
+     */
+    static String statText(ServerPlayer sp, Runes.Rune r, String sep) {
+        if (mmorpg.core.StatRoles.enabled() && Runes.runeTotalMult(r.def()) > 0) {
+            boolean magic = mmorpg.core.StatRoles.isMagicFamily(r.family());
+            return mmorpg.core.StatRoles.statLabel(RpgStats.effective(sp), RpgCombat.weaponOf(sp.getMainHandItem()), magic) + (magic ? " · 마법" : " · 물리");
+        }
+        return Runes.runeStatLabel(applied(sp, r.family()), sep);
     }
 
     /** 적용 스탯 (runeStat) */
@@ -171,7 +184,7 @@ public final class RuneCast {
         startItemCooldown(sp, r, ticks);
         String fn = r.def().strOrNull("fn");
         String tag = fn == null ? "" : Breakthrough.nameTag(Breakthrough.castLevel(sp, fn));
-        Notify.notify(sp, r.gradeColor() + r.def().str("name") + tag + "§r §7(" + Runes.runeStatLabel(applied(sp, r.family())) + ")", 24);
+        Notify.notify(sp, r.gradeColor() + r.def().str("name") + tag + "§r §7(" + statText(sp, r, " × ") + ")", 24);
     }
 
     /** 재사용 대기를 돌려줌 (콤보로 미뤄 둔 룬이 나가지 못함) */
@@ -361,7 +374,7 @@ public final class RuneCast {
             String where = slot >= 0 ? "§b" + (slot + 1) + "번 스킬 칸" : "§e우클릭: 스킬 칸에 올리기";
             double sh = RpgHealth.shieldOf(sp);
             Notify.bar(sp, "§7룬 " + r.gradeColor() + r.def().str("name") + Breakthrough.nameTag(Breakthrough.of(sp.getMainHandItem())) + "§r " + state + " §8| " + where
-                    + " §8| §7" + Runes.runeStatLabel(applied(sp, r.family()), "×")
+                    + " §8| §7" + statText(sp, r, "×")
                     + (sh > 0 ? " §8| §6보호막 " + (long) Math.ceil(sh) : "") + Notify.hudSuffix(sp));
         }
     }

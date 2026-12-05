@@ -146,8 +146,11 @@ public final class RuneKit {
             mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] rune hit mod", e);
         }
         if (mod.style() != null) style = mod.style();
-        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp); // 2026-12-04 룬도 치명 (바탕 기대로 나눔 — 갑옷 · 아티팩트 치명만큼 오름)
-        double dmg = P * mult * mmorpg.fabric.stattree.StatTrees.runeMult(sp) // 스탯 트리 공격력 + 룬 피해 (7단계)
+        // 2026-12-04 룬도 치명 (바탕 기대로 나눔 — 갑옷 · 아티팩트 치명만큼 오름). 2026-12-05 스탯 역할 (사용자 "룬도 물리·마법을 따름"): 마력 계열 = 마법 (치명 없이
+        // × magicMult · 마력 % + 룬 피해 %), 나머지 = 물리 (치명 · 공격력 % + 룬 피해 %)
+        boolean magic = mmorpg.core.StatRoles.isMagicStat(stat);
+        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp, magic);
+        double dmg = P * mult * mmorpg.fabric.stattree.StatTrees.runeMult(sp, magic) // 스탯 트리 공격력 (마법은 마력) + 룬 피해 (7단계)
                 * RpgCombat.dealtMult.applyAsDouble(sp) // 0.19.0 세계수의 가호
                 * mod.mult() // 0.43.0 아티팩트 (지혜의 일격)
                 * sc.mult();

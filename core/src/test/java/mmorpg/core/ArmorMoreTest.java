@@ -72,6 +72,8 @@ public final class ArmorMoreTest {
             String wt = e.getKey();
             String at = e.getValue();
             check(Armor.weaponsFor(at).equals(List.of(wt)), "weaponsFor " + at + " " + Armor.weaponsFor(at));
+            // 2026-12-05 스탯 역할 (StatRoles.req): 낫 요구가 민첩 ½ + 힘 ½ 로 바뀜 — 예전 갑옷 (2026-12-04 갑옷 개편으로 새 갑옷이 됨) 은 그대로
+            if (StatRoles.reqMults(wt) != null) continue;
             for (String g : List.of("common", "transcend")) {
                 for (double lv : gl.numbersOrNull(g)) {
                     Armor.Piece a = Armor.armorFrom(at, lv, g, "chest");

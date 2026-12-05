@@ -2,6 +2,7 @@ package mmorpg.core;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -38,6 +39,18 @@ public final class WeaponsMoreTest {
     private static Map<String, Double> build(Weapon w) {
         Map<String, Double> s = new HashMap<>();
         for (String k : List.of("str", "dex", "int", "vit")) s.put(k, 0.0);
+        if (StatRoles.enabled()) {
+            // 2026-12-05 스탯 역할: 요구 + 남은 포인트 (마법 무기 = 마력, 민첩을 요구하지 않는 물리 무기 = 민첩 — 처음 몇 포인트의 치명, 민첩을 요구하면 힘)
+            double sum = 0;
+            boolean dexReq = false;
+            for (Weapons.Req r : w.reqs()) {
+                s.merge(r.stat(), r.value(), Double::sum);
+                sum += r.value();
+                dexReq |= r.stat().equals("dex");
+            }
+            s.merge(StatRoles.isMagicWeapon(w) ? "int" : dexReq ? "str" : "dex", 125 - sum, Double::sum);
+            return s;
+        }
         if (w.reqs().size() == 1) s.put(w.stat(), 125.0);
         else {
             s.put(w.reqs().get(0).stat(), 89.0);
@@ -48,8 +61,10 @@ public final class WeaponsMoreTest {
 
     /** 평균 평타 (치명타 평균 포함) */
     private static double avgHit(Weapon w) {
-        double crit = 1 + w.critChance() * (w.critMult() - 1);
-        return w.damage() * Combat.statMultiplier(build(w), w) * crit;
+        Map<String, Double> b = build(w);
+        // 2026-12-05 스탯 역할: 치명 = 민첩 (마법 무기 없음 · × magicMult)
+        double crit = 1 + Combat.critChanceOf(w, b, 0) * (w.critMult() - 1);
+        return w.damage() * Combat.statMultiplier(b, w) * crit * (StatRoles.isMagicWeapon(w) ? StatRoles.magicMult() : 1);
     }
 
     public static void main(String[] argv) {
@@ -94,8 +109,11 @@ public final class WeaponsMoreTest {
                 check(Weapons.shopPrice(c) == Weapons.shopPrice(Weapons.weaponFrom("sword", lv, "common"))
                         && Weapons.shopPrice(r) == Weapons.shopPrice(Weapons.weaponFrom("sword", lv, "rare")), type + " " + lv + " shop price = sword");
                 double unit = (lv + 1) * 2.5; // 희귀 (등급 번호 1)
+                // 2026-12-05 스탯 역할 (StatRoles.req): 낫 = 민첩 ½ + 힘 ½ (나머지 새 무기는 2:1 그대로)
+                boolean half = StatRoles.reqMults(type) != null;
                 check(r.reqs().size() == 2 && Math.abs(r.reqs().get(0).value() + r.reqs().get(1).value() - Math.round(unit)) <= 1
-                        && r.reqs().get(0).value() >= r.reqs().get(1).value() * 1.8, type + " " + lv + " rare reqs 2:1 " + r.reqs());
+                        && (half ? Math.abs(r.reqs().get(0).value() - r.reqs().get(1).value()) <= 1 : r.reqs().get(0).value() >= r.reqs().get(1).value() * 1.8),
+                        type + " " + lv + " rare reqs " + (half ? "1:1 " : "2:1 ") + r.reqs());
                 check(c.damage() < r.damage(), type + " " + lv + " common < rare damage");
             }
             Weapon n10 = Weapons.weaponFrom(type, 10, "noble");
@@ -108,9 +126,18 @@ public final class WeaponsMoreTest {
             check(t40.id().equals("rpg:" + type + "_l40_transcend"), type + " id " + t40.id());
             // 요구 스탯 · 피해 배율
             String[] st = stats.get(type);
-            check(t40.reqs().size() == 2 && t40.reqs().get(0).stat().equals(st[0]) && t40.reqs().get(1).stat().equals(st[1]), type + " req stats " + t40.reqs());
-            check(t40.reqs().get(0).value() == 74 && t40.reqs().get(1).value() == 36, type + " 40 transcend reqs 74 + 36 " + t40.reqs());
-            check(t40.scaling().size() == 2 && t40.scaling().get(0).stat().equals(st[0]) && t40.scaling().get(1).stat().equals(st[1]), type + " scaling stats");
+            if (StatRoles.reqMults(type) != null) {
+                // 2026-12-05 스탯 역할: 낫 = 민첩 55 + 힘 55
+                check(t40.reqs().size() == 2 && t40.reqs().get(0).stat().equals("dex") && t40.reqs().get(1).stat().equals("str")
+                        && t40.reqs().get(0).value() == 55 && t40.reqs().get(1).value() == 55, type + " 40 transcend reqs 55 + 55 " + t40.reqs());
+            } else {
+                check(t40.reqs().size() == 2 && t40.reqs().get(0).stat().equals(st[0]) && t40.reqs().get(1).stat().equals(st[1]), type + " req stats " + t40.reqs());
+                check(t40.reqs().get(0).value() == 74 && t40.reqs().get(1).value() == 36, type + " 40 transcend reqs 74 + 36 " + t40.reqs());
+            }
+            // 2026-12-05 스탯 역할: 평타 = 피해 스탯 (물리 힘 · 마법 마력 2%) + 요구 체력 (예전 체력 계수 0.5%)
+            String dmgStat = StatRoles.isMagicType(type) ? "int" : "str";
+            check(t40.scaling().get(0).stat().equals(dmgStat), type + " damage stat " + t40.scaling());
+            check(t40.scaling().size() == (Arrays.asList(st).contains("vit") ? 2 : 1), type + " scaling stats " + t40.scaling());
             for (Weapons.Scaling sc : t40.scaling()) {
                 double want = sc.stat().equals("vit") ? 0.005 : Stats.damagePerPoint(sc.stat());
                 near(sc.per(), want, 1e-12, type + " " + sc.stat() + " per point");
@@ -163,7 +190,9 @@ public final class WeaponsMoreTest {
         double scythe = avgHit(Weapons.weaponFrom("scythe", 40, "transcend"));
         double hammer = avgHit(Weapons.weaponFrom("hammer", 40, "transcend"));
         double scepter = avgHit(Weapons.weaponFrom("scepter", 40, "transcend"));
-        check(Math.abs(lance / sword - 1) <= 0.08, "lance avg vs sword " + lance / sword);
+        // 2026-12-05 스탯 역할: 창은 요구 민첩 36 이 공격력이 아니라 치명 · 공속이라 칼의 0.9 쯤 (평타만 — 숨긴 직업 창술사)
+        if (StatRoles.enabled()) check(lance / sword >= 0.85 && lance / sword <= 1.08, "lance avg vs sword " + lance / sword);
+        else check(Math.abs(lance / sword - 1) <= 0.08, "lance avg vs sword " + lance / sword);
         check(Math.abs(scythe / dagger - 1) <= 0.08, "scythe avg vs dagger " + scythe / dagger);
         check(hammer > shield && hammer < axe, "hammer between shield and axe " + shield + " < " + hammer + " < " + axe);
         check(scepter >= 0.7 * wand && scepter < wand, "scepter vs wand " + scepter / wand);
@@ -196,8 +225,9 @@ public final class WeaponsMoreTest {
         check(Crafting.craftUseLines("drop", "boar").contains("§r§f황금 기사창 §7고귀 6"), "boar noble lore " + Crafting.craftUseLines("drop", "boar"));
 
         // 스탯 창 글자
-        check(Stats.info("str").str("weapons").contains("창") && Stats.info("str").str("weapons").contains("망치"), "str weapons text");
-        check(Stats.info("dex").str("weapons").contains("낫") && Stats.info("int").str("weapons").contains("홀"), "dex · int weapons text");
+        // 2026-12-05 스탯 역할: 힘 = 물리 · 마력 = 마법 (민첩은 치명타 — 요구하는 무기 단검 · 활 · 창 · 낫)
+        check(Stats.info("str").str("weapons").equals("물리") && Stats.info("int").str("weapons").equals("마법"), "str · int weapons text");
+        check(Stats.info("dex").str("weapons").contains("낫") && Stats.info("dex").str("effect").contains("치명타"), "dex text");
 
         // 정령왕 강림
         Runes.Rune king = Runes.parseRune(Runes.runeId("spirit", "transcend"));

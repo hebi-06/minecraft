@@ -250,8 +250,9 @@ public final class CommonSkills {
     /** 작은 공격 한 번 (P × 몫 share × 공격력 보너스 — 마력은 마법 피해, 맥락의 원소를 묻힘 · 원소 색 숫자) — 넣은 피해 */
     static double hit(ServerPlayer sp, LivingEntity e, StatTree.Skill k, double P, double share) {
         if (e == null || !Kit.canHit(sp, e) || !(share > 0)) return 0;
-        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp); // 2026-12-04 공용 스킬도 치명
-        double dmg = P * k.mult() * share * StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp) * sc.mult();
+        boolean magic = mmorpg.core.StatRoles.isMagicStat(k.stat()); // 2026-12-05 스탯 역할: 마력 나무 = 마법 (치명 없이 × magicMult · 마력 %)
+        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp, magic); // 2026-12-04 공용 스킬도 치명
+        double dmg = P * k.mult() * share * StatTrees.dmgMult(sp, magic) * RpgCombat.dealtMult.applyAsDouble(sp) * sc.mult();
         Kit.Cause cause = "int".equals(k.stat()) ? Kit.Cause.MAGIC : Kit.Cause.ATTACK;
         float before = e.getHealth();
         if (!Kit.applySkillDamage(sp, e, dmg, sc.crit(), cause, DamageNumbers.Style.SKILL)) return 0;

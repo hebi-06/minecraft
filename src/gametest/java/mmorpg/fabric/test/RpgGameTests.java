@@ -352,11 +352,12 @@ public final class RpgGameTests {
         Zombie z = dummy(h, 1.5, 2, 4.5);
         sp.attack(z); // 완드로 몹을 치면 그 몹에게 시전
         near(h, z.getHealth(), 500, 0, "no instant damage (cast first)");
-        double base = w.damage() * Combat.powerMultiplier(RpgData.of(sp).effective(), w, 0);
+        // 2026-12-05 스탯 역할 (StatRoles): 완드 (마법) 평타 = × magicMult · 치명타 없음
+        double base = w.damage() * Combat.powerMultiplier(RpgData.of(sp).effective(), w, 0) * mmorpg.core.StatRoles.magicMult();
         h.succeedWhen(() -> {
             double dealt = 500 - z.getHealth();
             h.assertTrue(dealt > 0, "wand hit");
-            h.assertTrue(Math.abs(dealt - base) < 1e-3 || Math.abs(dealt - base * w.critMult()) < 1e-3, "wand damage " + dealt + " vs " + base);
+            h.assertTrue(Math.abs(dealt - base) < 1e-3, "wand damage " + dealt + " vs " + base + " (마법 — 치명타 없음)");
             h.getLevel().getServer().getPlayerList().remove(sp);
         });
     }

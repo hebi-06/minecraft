@@ -125,8 +125,13 @@ public final class VanillaEquip {
             double tree = (c.weaponAttack() + c.statAttack()) * c.atkPct() / 100;
             out.add("§7  무기 " + VanillaStats.one(c.weaponAttack()) + " · 스탯 +" + VanillaStats.one(c.statAttack())
                     + (tree > 0 ? " · 스탯 트리 +" + VanillaStats.one(tree) : ""));
-            out.add("§7치명타 확률 §f" + VanillaStats.one(s.critChance() * 100) + "%");
-            out.add("§7치명타 피해 §f×" + VanillaStats.two(s.critMult()));
+            if (mmorpg.core.StatRoles.isMagicWeapon(c.weapon())) {
+                // 2026-12-05 스탯 역할: 마법 무기 = 치명타 없음 · 피해 × magicMult
+                out.add("§7마법 §f×" + VanillaStats.two(mmorpg.core.StatRoles.magicMult()) + " §7(치명타 없음)");
+            } else {
+                out.add("§7치명타 확률 §f" + VanillaStats.one(s.critChance() * 100) + "%");
+                out.add("§7치명타 피해 §f×" + VanillaStats.two(s.critMult()));
+            }
         }
         out.add("§7최대 체력 §f" + VanillaStats.one(s.maxHp()));
         if (s.reduction() > 0) out.add("§7받는 피해 §f-" + VanillaStats.one(s.reduction() * 100) + "%");

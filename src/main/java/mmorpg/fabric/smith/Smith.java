@@ -167,6 +167,8 @@ public final class Smith {
     static String statLine(Weapon w, int enh) {
         String atk = Js.str(enh > 0 ? EnhanceWindow.attack(w, enh) : w.damage());
         if (w.type().equals("shield")) return "공격력 " + atk + " · 감소 " + Js.str(Js.round(w.passive() * 1000) / 10) + "%";
+        // 2026-12-05 스탯 역할: 무기 치명 확률 없음 — 물리는 치명 배율 (확률은 민첩), 마법은 치명타 없음
+        if (mmorpg.core.StatRoles.enabled()) return "공격력 " + atk + (mmorpg.core.StatRoles.isMagicWeapon(w) ? " · 마법" : " · 치명타 ×" + Js.str(w.critMult()));
         return "공격력 " + atk + " · 치명타 " + Js.str(Js.round(w.critChance() * 1000) / 10) + "%";
     }
 

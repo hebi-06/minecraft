@@ -242,7 +242,23 @@ public final class Runes {
 
     /** runes.js runePower: P = runeLevelBase(s.lvmax) × (1 + applied stat × RUNE.perPoint). */
     public static double runePower(Map<String, Double> s, String family) {
+        return runePower(s, family, null);
+    }
+
+    /**
+     * 룬 위력 P. 2026-12-05 스탯 역할 (StatRoles — 사용자 "룬도 물리·마법을 따름"): 마력 계열 = 1 + 마력 × perPoint, 나머지 = 1 + 힘 × perPoint (+ 든 무기 w 가
+     * 같은 갈래면 요구 체력 몫). 규칙이 없으면 예전 그대로 (적용 스탯 — 새 룬은 네 스탯의 합)
+     */
+    public static double runePower(Map<String, Double> s, String family, Weapon w) {
+        if (StatRoles.enabled())
+            return runeLevelBase(Stats.get(s, "lvmax")) * StatRoles.power(s, w, StatRoles.isMagicFamily(family), RUNE.num("perPoint"));
         return runeLevelBase(Stats.get(s, "lvmax")) * (1 + runeStat(s, family).value() * RUNE.num("perPoint"));
+    }
+
+    /** 계열의 스탯 (아이콘 묶음 — 힘 · 민첩 · 마력 · 체력, 모르는 계열이면 그 이름) */
+    public static String familyStat(String family) {
+        Obj f = family == null ? null : FAMILIES.objOrNull(family);
+        return f == null ? family : f.strOr("stat", family);
     }
 
     /** runes.js supportScale: heal/shield multiplier = 1 + applied stat × perPoint × 0.5. */

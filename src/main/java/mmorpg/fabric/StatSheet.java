@@ -11,6 +11,7 @@ import mmorpg.core.Jobs;
 import mmorpg.core.Js;
 import mmorpg.core.Obj;
 import mmorpg.core.Rules;
+import mmorpg.core.StatRoles;
 import mmorpg.core.Stats;
 import mmorpg.core.Weapon;
 import mmorpg.core.Weapons;
@@ -107,6 +108,15 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         return j != null && w != null && Jobs.magicSword(j, w.type());
     }
 
+    /** 2026-12-05 스탯 역할 규칙 (core StatRoles) 이 있는지 */
+    static final boolean ROLES = StatRoles.enabled();
+
+    /** 평타 피해의 % 배율: 물리 무기 = 1 + 공격력 %, 마법 무기 (스탯 역할) = (1 + 마력 %) × magicMult */
+    double atkMult(Weapon w) {
+        if (ROLES && mmorpg.core.StatRoles.isMagicWeapon(w)) return (1 + tree("matk") / 100) * mmorpg.core.StatRoles.magicMult();
+        return 1 + tree("atk") / 100;
+    }
+
     /** 스탯 트리 보너스 (없으면 0) */
     public double tree(String kind) {
         Double v = tree.get(kind);
@@ -166,6 +176,8 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
     /** 효과 한 줄 ("칼·도끼·마검 피해 +24% (1당 2%)" · 체력은 최대 체력) */
     public String effect(String key) {
         Obj info = Stats.info(key);
+        // 2026-12-05 스탯 역할 (core StatRoles): 민첩 = 치명타 확률 (물리) · 공속
+        if (ROLES && key.equals(StatRoles.critStat())) return "§7치명타 확률 §f+" + num(StatRoles.critOf(eff) * 100) + "%§7 (물리 · 최대 " + num(StatRoles.critMax() * 100) + "%)";
         if (key.equals("vit")) {
             return "§7최대 체력 §f" + Js.str(maxHp()) + "§7 (1당 +" + CONFIG.text("HP_PER_VIT") + " · 레벨 보너스 +" + Js.str(Hp.levelHpOf(lvmax())) + ")";
         }
@@ -179,6 +191,8 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         String V = dark ? "§0" : "§f";
         String head = (dark ? info.str("dark") : info.str("color")) + info.str("name") + " " + stat(key) + plusText(key, dark);
         if (key.equals("vit")) return head + L + " · 최대 체력 " + V + Js.str(maxHp()) + L + " (1당 +" + CONFIG.text("HP_PER_VIT") + ")";
+        if (ROLES && key.equals(StatRoles.critStat()))
+            return head + L + " · 치명타 " + V + "+" + num(StatRoles.critOf(eff) * 100) + "%" + L + " · 공속 " + V + "×" + num(mmorpg.core.AttackSpeed.speed(eff));
         return head + L + " · " + info.str("weapons") + " " + V + "+" + bonusPct(key, Stats.get(eff, key)) + "%" + L + " (1당 " + bonusPct(key, 1) + "%)";
     }
 
@@ -192,8 +206,15 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
             lore.add("§71포인트: 최대 체력 +" + CONFIG.text("HP_PER_VIT") + (extra.isEmpty() ? "" : " · " + extra));
             lore.add("§7레벨 보너스 +" + Js.str(Hp.levelHpOf(lvmax())) + " (레벨당 +" + CONFIG.text("HP_PER_LEVEL") + ")");
             if (tree("hp") > 0) lore.add("§7스탯 트리 · 장신구 · 아티팩트 최대 체력 +" + Js.str(tree("hp")));
+        } else if (ROLES && key.equals(StatRoles.critStat())) {
+            double dex = Stats.get(eff, key);
+            lore.add("§71포인트: 치명타 +" + num((StatRoles.critOfDex(dex + 1) - StatRoles.critOfDex(dex)) * 100) + "%p §8(지금 기준 — 처음에 빨리 차고 " + num(StatRoles.critMax() * 100)
+                    + "%에 다가감)");
+            if (mmorpg.core.AttackSpeed.enabled()) lore.add("§7공속 +" + num(mmorpg.core.AttackSpeed.perPoint() * 100) + "% §8(" + Js.str(mmorpg.core.AttackSpeed.cap())
+                    + "까지 ×" + Js.str(mmorpg.core.AttackSpeed.maxSpeed()) + ")");
         } else {
             lore.add("§71포인트: " + info.str("effect") + " +" + bonusPct(key, 1) + "%");
+            if (ROLES && key.equals(StatRoles.magicStat())) lore.add("§7마법은 치명타 없이 피해 ×" + Js.str(StatRoles.magicMult()));
         }
         lore.add(point() > 0 ? "§a눌러서 +1 §7(Shift: +5)" : "§8포인트 없음");
         return lore;
@@ -201,6 +222,7 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
 
     /** 체력 스탯이 피해를 올려 주는 무기 ("도끼·방패 피해 +0.5%") */
     static String vitBonusText() {
+        if (ROLES && StatRoles.vitCounts()) return "방패·도끼·망치·홀은 요구만큼 피해에도";
         Map<String, List<String>> by = new LinkedHashMap<>();
         for (String k : TYPES.keys()) {
             Obj t = TYPES.obj(k);
@@ -252,8 +274,8 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
     public double[] weaponNow(Weapon w, int enh) {
         if (w == null) return null;
         double base0 = w.damage() * (1 + mmorpg.core.Enhance.enhanceBonus(enh));
-        double atk = 1 + tree("atk") / 100;
-        double critChance = mmorpg.core.Combat.critChanceOf(w, tree("crit") / 100);
+        double atk = atkMult(w);
+        double critChance = mmorpg.core.Combat.critChanceOf(w, eff, tree("crit") / 100); // 2026-12-05 스탯 역할: 민첩 치명 · 마법 무기 0
         double critMult = w.critMult() + tree("critDmg") / 100;
         double sum = mmorpg.core.AttackSpeed.statSum(dmgEff(w), w); // 2026-11-14 민첩 = 공속
         boolean ok = Weapons.weaponLack(w, reqLevel, reqBase(w)).isEmpty();
@@ -269,7 +291,7 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
     public List<String> weaponLines(Weapon w, int enh, boolean dark) {
         String L = dark ? "§8" : "§7";
         String V = dark ? "§0" : "§f";
-        String R = dark ? "§4" : "§c";
+        String RED = dark ? "§4" : "§c";
         List<String> lines = new ArrayList<>();
         if (w == null) {
             lines.add(L + "RPG 무기를 가지고 있으면 실제 피해가 나옵니다.");
@@ -280,13 +302,14 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         List<Weapons.Lack> lack = Weapons.weaponLack(w, reqLevel, reqBase(w));
         Map<String, Double> de = dmgEff(w);
         // 스탯 트리 (7단계): 공격력 · 치명타 확률 (평타 상한 RUNE_STRIKE.critCap) · 치명타 피해
-        double atk = 1 + tree("atk") / 100;
-        double critChance = mmorpg.core.Combat.critChanceOf(w, tree("crit") / 100);
+        double atk = atkMult(w);
+        double critChance = mmorpg.core.Combat.critChanceOf(w, eff, tree("crit") / 100); // 2026-12-05 스탯 역할: 민첩 치명 · 마법 무기 0
         double critMult = w.critMult() + tree("critDmg") / 100;
         double critAvg = 1 + critChance * (critMult - 1);
         double sum = mmorpg.core.AttackSpeed.statSum(de, w); // 2026-11-14 민첩 = 공속
         double now = base0 * (1 + sum) * atk;
-        lines.add(L + "피해 " + V + num(now) + L + " · 치명타 " + V + num(critChance * 100) + "%" + L + " ×" + num(critMult));
+        if (ROLES && StatRoles.isMagicWeapon(w)) lines.add(L + "피해 " + V + num(now) + L + " · 마법 (치명타 없음 · ×" + Js.str(StatRoles.magicMult()) + " 포함)");
+        else lines.add(L + "피해 " + V + num(now) + L + " · 치명타 " + V + num(critChance * 100) + "%" + L + " ×" + num(critMult));
         Weapons.Scaling main = w.scaling().get(0);
         // 2026-11-14 민첩 = 공속: 민첩 계수 무기의 민첩 1 은 상한 (max(100, 요구)) 을 넘은 뒤에만 공격력 — 그 전에는 공속
         boolean dexNow = mmorpg.core.AttackSpeed.enabled() && main.stat().equals(mmorpg.core.AttackSpeed.stat())
@@ -320,11 +343,11 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         if (!lack.isEmpty()) {
             String zero = "지금은 " + (w.type().equals("shield") ? "피해·방어" : "피해") + " 0";
             if (lack.stream().anyMatch(Weapons.Lack::isLevel)) {
-                lines.add(R + "레벨 " + w.level() + "부터 - " + zero);
+                lines.add(RED + "레벨 " + w.level() + "부터 - " + zero);
             } else {
                 StringJoiner req = new StringJoiner(" · ");
                 for (Weapons.Req r : w.reqs()) req.add(Stats.info(r.stat()).str("name") + " " + Js.str(r.value()));
-                lines.add(R + req + " 필요" + (magicSword(w) ? " (힘 = 힘 + 마력)" : "") + " - " + zero);
+                lines.add(RED + req + " 필요" + (magicSword(w) ? " (힘 = 힘 + 마력)" : "") + " - " + zero);
             }
         }
         return lines;

@@ -88,6 +88,19 @@ public final class RuneLoadoutTest {
         Map<String, Double> s = new HashMap<>();
         s.put("lvmax", 40.0);
         s.put("level", 40.0);
+        if (StatRoles.enabled()) {
+            // 2026-12-05 스탯 역할: 40렙 초월 무기의 요구 (단검 · 활 · 낫 = 민첩 ½ + 힘 ½) + 남은 포인트 — 마력 직업은 마력, 물리 직업은 민첩을 요구하지 않는 무기면
+            // 민첩 (처음 몇 포인트의 치명이 힘보다 셈 — 세션 StatRolesStudy 의 가장 좋은 분배와 같은 쪽), 민첩을 요구하면 힘
+            double sum = 0;
+            boolean dexReq = false;
+            for (Weapons.Req r : Weapons.requiredStats(40, 4, b.weapons().get(0))) {
+                s.merge(r.stat(), r.value(), Double::sum);
+                sum += r.value();
+                dexReq |= r.stat().equals("dex");
+            }
+            s.merge(StatRoles.isMagicJob(b) ? "int" : dexReq ? "str" : "dex", 125 - sum, Double::sum);
+            return s;
+        }
         List<String> st = b.stats();
         if (st.size() == 1) s.put(st.get(0), 125.0);
         else {
@@ -103,18 +116,22 @@ public final class RuneLoadoutTest {
         Map<String, Double> s = statsOf(b);
         String wt = b.weapons().get(0);
         Weapon w = Weapons.weaponFrom(wt, 40, "transcend");
-        double hit = w.damage() * Combat.statMultiplier(s, w) * (1 + w.critChance() * Math.max(0, w.critMult() - 1));
+        // 2026-12-05 스탯 역할: 평타 치명 = 민첩 (마법 무기는 없음 · × magicMult), 직업 스킬 · 룬 = 물리면 민첩 치명 기대 · 마법이면 × magicMult (치명 없음)
+        double cw = Combat.critChanceOf(w, s, 0);
+        double magicW = StatRoles.isMagicWeapon(w) ? StatRoles.magicMult() : 1;
+        double hit = w.damage() * Combat.statMultiplier(s, w) * (1 + cw * Math.max(0, w.critMult() - 1)) * magicW;
         double speed = AttackSpeed.speed(s);
         double rate = Weapons.isRangedType(wt) ? 20.0 / (20 * AttackSpeed.rangedSlow() / speed) : 20.0 / Motions.attackInterval(speed);
         double basic = hit * rate;
-        double P = Jobs.power(j, s);
+        double physE = 1 + StatRoles.critOf(s) * Math.max(0, w.critMult() - 1);
+        double P = Jobs.power(j, s, w) * (StatRoles.isMagicJob(j) ? StatRoles.magicMult() : physE);
         double job = 0;
         for (Jobs.Skill k : j.skills()) if (k.total() > 0 && k.cd() > 0) job += k.total() * Jobs.damageScale(k) / k.cd() * P;
-        double rp = Runes.runePower(s, runes.get(0).r().family());
         boolean far = j.role().contains("원거리");
         List<RV> usable = new ArrayList<>(runes);
         if (far) usable.removeIf(v -> "melee".equals(v.range()));
-        java.util.function.ToDoubleFunction<RV> val = v -> v.dmg() > 0 ? v.dmg() * rp - v.cast() * basic / v.r().cd() : 0;
+        java.util.function.ToDoubleFunction<RV> rp = v -> Runes.runePower(s, v.r().family(), w) * (StatRoles.isMagicFamily(v.r().family()) ? StatRoles.magicMult() : physE);
+        java.util.function.ToDoubleFunction<RV> val = v -> v.dmg() > 0 ? v.dmg() * rp.applyAsDouble(v) - v.cast() * basic / v.r().cd() : 0;
         List<RV> byDmg = new ArrayList<>(usable);
         byDmg.sort(Comparator.comparingDouble(val).reversed());
         double dr = 0;

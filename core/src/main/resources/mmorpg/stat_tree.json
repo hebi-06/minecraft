@@ -15,9 +15,10 @@
   "reset": {"perPick": 12},
   "caps": {"crit": 50, "def": 40, "speed": 40, "cdr": 40},
   "kinds": {
-    "atk": {"name": "공격력", "unit": "%", "icon": "minecraft:iron_sword", "desc": "평타 · 스킬 · 룬 피해"},
+    "atk": {"name": "공격력", "unit": "%", "icon": "minecraft:iron_sword", "desc": "물리 피해 (평타 · 직업 스킬 · 룬)"},
+    "matk": {"name": "마력", "unit": "%", "icon": "minecraft:amethyst_shard", "desc": "마법 피해 (완드 · 홀 · 마검 평타 · 마력 직업 스킬 · 마법 룬)"},
     "rune": {"name": "룬 피해", "unit": "%", "icon": "rpg:rune_int_noble", "desc": "룬으로 넣는 피해"},
-    "crit": {"name": "치명타 확률", "unit": "%p", "icon": "minecraft:target", "desc": "평타 · 직업 스킬 · 룬 (최대 95%)"},
+    "crit": {"name": "치명타 확률", "unit": "%p", "icon": "minecraft:target", "desc": "물리 — 평타 · 직업 스킬 · 룬 (최대 95%)"},
     "critDmg": {"name": "치명타 피해", "unit": "%", "icon": "minecraft:mace", "desc": "치명타 배율에 더함 (×1.5 → ×1.6 = +10%)"},
     "hp": {"name": "최대 체력", "unit": "", "icon": "minecraft:golden_apple", "desc": "RPG 최대 체력"},
     "def": {"name": "받는 피해", "unit": "%", "neg": true, "icon": "minecraft:shield", "desc": "방패 · 버프 감소 뒤에 한 번 더 줄임"},
@@ -129,7 +130,7 @@
         {"at": 5, "name": "마나의 흐름", "bonus": {"rune": 2}},
         {"at": 10, "split": 1, "pick": [
           {"name": "원소의 힘 I", "bonus": {"rune": 2}},
-          {"name": "주문 칼날 I", "bonus": {"atk": 1}}
+          {"name": "주문 칼날 I", "bonus": {"matk": 1}}
         ]},
         {"at": 20, "split": 1, "reward": {"stat": 1}, "pick": [
           {"name": "원소의 힘 II", "bonus": {"cdr": 3}},
@@ -137,7 +138,7 @@
         ]},
         {"at": 30, "split": 1, "pick": [
           {"name": "원소의 힘 III", "bonus": {"rune": 3}},
-          {"name": "주문 칼날 III", "bonus": {"atk": 2}}
+          {"name": "주문 칼날 III", "bonus": {"matk": 2}}
         ]},
         {"at": 40, "split": 1, "reward": {"rune": 1}, "pick": [
           {"name": "아이스 슬라이드", "skill": "ice_slide"},
@@ -160,7 +161,7 @@
           {"name": "크라이오 펄스", "skill": "cryo_pulse"},
           {"name": "하일스톤", "skill": "hailstone"}
         ]},
-        {"at": 100, "name": "마력의 정점", "bonus": {"rune": 3, "atk": 4}, "reward": {"adv": 1, "stat": 1}}
+        {"at": 100, "name": "마력의 정점", "bonus": {"rune": 3, "matk": 4}, "reward": {"adv": 1, "stat": 1}}
       ]
     },
     "vit": {

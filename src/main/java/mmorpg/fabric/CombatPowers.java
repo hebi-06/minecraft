@@ -58,14 +58,16 @@ public final class CombatPowers {
     /** 무기 w (강화 enh — null 이면 맨손) 를 든 총 스펙 (요구 조건이 모자라면 공격력 0 — 게임의 "지금은 피해 0" 과 같음) */
     static Sheet sheet(StatSheet s, Weapon w, int enh, double armor) {
         boolean usable = w != null && s.usable(w);
-        double atkPct = s.tree("atk");
+        // 2026-12-05 스탯 역할 (core StatRoles): 마법 무기 = 마력 % · × magicMult (치명타 없음), 물리 무기 = 공격력 % · 민첩 치명
+        boolean magic = mmorpg.core.StatRoles.isMagicWeapon(w);
+        double atkPct = magic ? s.tree("matk") : s.tree("atk");
         double weaponAttack = StatSheet.baseAttack(w, enh);
         double statAttack = w == null ? 0 : weaponAttack * s.scaleSum(w, s.eff());
-        double critChance = usable ? Combat.critChanceOf(w, s.tree("crit") / 100) : 0;
+        double critChance = usable ? Combat.critChanceOf(w, s.eff(), s.tree("crit") / 100) : 0;
         double critMult = usable ? w.critMult() + s.tree("critDmg") / 100 : 1;
         double shield = usable && w.type().equals("shield")
                 ? Math.min(SHIELD.num("passiveCap"), w.passive() + Stats.get(s.eff(), "vit") * SHIELD.num("passivePerVit")) : 0;
-        double attack = usable ? (weaponAttack + statAttack) * (1 + atkPct / 100) : 0;
+        double attack = usable ? (weaponAttack + statAttack) * (1 + atkPct / 100) * (magic ? mmorpg.core.StatRoles.magicMult() : 1) : 0;
         double reduction = CombatPower.combineReduction(s.tree("def") / 100, shield);
         CombatPower.Spec spec = new CombatPower.Spec(attack, critChance, critMult, s.tree("rune"), s.tree("cdr"), s.maxHp(), reduction, armor, s.tree("speed"));
         // 2026-11-14 민첩 = 공속: 전투력의 공격에 공속을 반만 (평타가 공격의 일부 — ATTACK_SPEED.cpWeight). 보이는 공격력 (spec) 은 그대로

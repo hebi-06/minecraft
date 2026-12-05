@@ -284,7 +284,9 @@ public final class RpgCombat {
      * 평타 치명타 확률 (combat.js critChanceOf): 무기 확률 + 훅들 (더한 것이 있으면 RUNE_STRIKE.critCap 까지 — 무기 확률이 더 높으면 그대로)
      */
     public static double critChanceOf(ServerPlayer sp, Weapon w, LivingEntity victim) {
-        double add = 0;
+        // 2026-12-05 스탯 역할 (core StatRoles): 마법 무기 평타는 치명타 없음, 물리는 민첩 치명을 더함 (무기 확률은 0)
+        if (mmorpg.core.StatRoles.isMagicWeapon(w)) return 0;
+        double add = mmorpg.core.StatRoles.critOf(RpgStats.effective(sp));
         for (CritHook h : CRIT_HOOKS) {
             try {
                 add += Math.max(0, h.add(sp, w, victim));
@@ -418,11 +420,13 @@ public final class RpgCombat {
     public static double powerOf(ServerPlayer sp, Weapon w) {
         // 0.27.0 마검사 「마력 검술」: 칼 평타 · 칼 무기 스킬의 스탯 배율 = 1 + (힘 + 마력 × 0.5) × 2% (JobSystem.damageStats — 다른 직업 · 무기는 그대로)
         Map<String, Double> eff = mmorpg.fabric.job.JobSystem.damageStats(sp, w, RpgStats.effective(sp));
+        // 2026-12-05 스탯 역할 (core StatRoles): 마법 무기 (완드 · 홀 · 마검) 평타 = 마력 % · 피해 × magicMult (치명타 없음), 갑옷 공격력 (깡) 은 물리 무기만
+        boolean magic = mmorpg.core.StatRoles.isMagicWeapon(w);
         // 2026-12-04 갑옷 부옵션 공격력 (깡): 무기 공격력에 더함 — (무기 공격력 + 깡) × 나머지 = 무기 공격력 × 나머지 × (1 + 깡 ÷ 무기 공격력)
-        double flat = Math.max(0, flatAtk.applyAsDouble(sp));
+        double flat = magic ? 0 : Math.max(0, flatAtk.applyAsDouble(sp));
         double flatMult = flat > 0 ? 1 + flat / Math.max(1, w.damage()) : 1;
-        return Combat.powerMultiplier(eff, w, mmorpg.fabric.gear.WeaponEnhance.held(sp, w)) * mmorpg.fabric.stattree.StatTrees.atkMult(sp)
-                * dealtMult.applyAsDouble(sp) * flatMult; // 0.19.0 가호 (세계수의 가호 — 걸린 동안 1 + 가호)
+        return Combat.powerMultiplier(eff, w, mmorpg.fabric.gear.WeaponEnhance.held(sp, w)) * mmorpg.fabric.stattree.StatTrees.dmgMult(sp, magic)
+                * (magic ? mmorpg.core.StatRoles.magicMult() : 1) * dealtMult.applyAsDouble(sp) * flatMult; // 0.19.0 가호 (세계수의 가호 — 걸린 동안 1 + 가호)
     }
 
     /** 2026-12-04 무기 공격력에 더하는 깡 공격력 (ArmorSystem — 갑옷 부옵션) */
@@ -458,7 +462,9 @@ public final class RpgCombat {
         Map<String, Double> tree = mmorpg.fabric.stattree.StatTrees.totals(sp); // 나무 넷만 (아티팩트 · 갑옷 빼고 — 상한 적용)
         double cBase = Math.min(CRIT_CAP, cw + tree.getOrDefault("crit", 0.0) / 100);
         double mBase = mw + tree.getOrDefault("critDmg", 0.0) / 100;
-        double c = Math.min(CRIT_CAP, cw + mmorpg.fabric.stattree.StatTrees.critAdd(sp));
+        // 2026-12-05 스탯 역할 (core StatRoles): 무기 확률 0 · 민첩 치명은 바탕에 넣지 않음 (찍은 민첩만큼 평균이 오름 — 바탕 = 스탯 트리만)
+        double dex = mmorpg.core.StatRoles.critOf(RpgStats.effective(sp));
+        double c = Math.min(CRIT_CAP, cw + dex + mmorpg.fabric.stattree.StatTrees.critAdd(sp));
         double m = mw + mmorpg.fabric.stattree.StatTrees.critDmgAdd(sp);
         return new CritParts(cBase, mBase, c, m);
     }
@@ -469,7 +475,16 @@ public final class RpgCombat {
      * 갑옷 · 아티팩트 치명 · 치명 피해만큼 오름. 치명이면 숫자가 치명 색 (노랑 · 원소는 짙은 색) 이고 「처형」 이 쌓임 (DamageNumbers.hitHook).
      */
     public static SkillCrit skillCrit(ServerPlayer sp) {
+        return skillCrit(sp, false);
+    }
+
+    /**
+     * 2026-12-05 스탯 역할 (core StatRoles — 사용자 "마력은 치명타 딜이 안들어가게 설계할거임 대신 그만큼 깡공은 쎄게"): 마법 피해 (마력 직업 스킬 · 마법 룬 · 마력
+     * 공용 스킬) 는 치명타 없이 늘 × magicMult. 물리는 {@link #skillCrit(ServerPlayer)} (민첩 치명 포함)
+     */
+    public static SkillCrit skillCrit(ServerPlayer sp, boolean magic) {
         if (sp == null || !skillCritOn.test(sp)) return SkillCrit.NONE;
+        if (magic && mmorpg.core.StatRoles.enabled()) return new SkillCrit(false, mmorpg.core.StatRoles.magicMult());
         CritParts p = critParts(sp);
         boolean crit = forceCrit != null ? forceCrit : sp.getRandom().nextDouble() < p.c();
         return new SkillCrit(crit, Combat.skillCritMult(crit, p.cBase(), p.mBase(), p.m()));
@@ -484,6 +499,7 @@ public final class RpgCombat {
 
     /** 평타 치명타 (룬 훅으로 더한 확률 포함 — victim 은 null 일 수 있음) */
     public static boolean rollCrit(ServerPlayer sp, Weapon w, LivingEntity victim) {
+        if (mmorpg.core.StatRoles.isMagicWeapon(w)) return false; // 2026-12-05 스탯 역할: 마력 (마법 무기 평타) 은 치명타 없음
         if (forceCrit != null) return forceCrit;
         if (sureCrit.test(sp, w)) return true; // 0.27.0 검사 섬보: 다음 평타 한 번 치명타 확정 (JobSystem — 쓰면 지움)
         return sp.getRandom().nextDouble() < critChanceOf(sp, w, victim);

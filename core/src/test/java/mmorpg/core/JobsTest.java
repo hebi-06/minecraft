@@ -174,7 +174,9 @@ public final class JobsTest {
         check(firstWeapons.size() == 11 && firstWeapons.containsAll(Weapons.allTypes()), "every weapon type has a job " + firstWeapons);
         check(Jobs.find("검사").id().equals("swordsman") && Jobs.find("spellblade").name().equals("마검사") && Jobs.find("없음") == null && Jobs.job("") == null, "find");
         check(Jobs.job("spellblade").usesWeapon("sword") && Jobs.job("spellblade").usesWeapon("greatsword") && !Jobs.job("swordsman").usesWeapon("greatsword"), "weapons");
-        check(Jobs.job("spellblade").weaponText().equals("칼 · 마검") && Jobs.job("spellblade").statText().equals("마력 + 힘"), "weapon / stat text");
+        // 2026-12-05 스탯 역할: 적용 스탯 글 = 마력 (마법) / 힘 (물리)
+        check(Jobs.job("spellblade").weaponText().equals("칼 · 마검") && Jobs.job("spellblade").statText().equals("마력 (마법)")
+                && Jobs.job("guardian").statText().equals("힘 (물리)"), "weapon / stat text");
 
         // 세기: 배율 합 = 검사 틀 (5 · 3 · 9 · 태세 · 40) × 세기 (설계 문서 — 마검사 ×1.7: 8.5 · 5.1 · 15.3 · 68)
         double[] template = {5, 3, 9, 0, 40};
@@ -300,8 +302,10 @@ public final class JobsTest {
         check(la.trait().max() == 1 && near(la.trait().def().num("edgeBonus"), 0.15) && near(la.trait().def().num("momentum"), 0.1), "창끝 +15% · 다음 스킬 +10%");
         check(re.trait().max() == 10 && re.trait().def().num("kill") == 3 && near(re.trait().def().num("speedPer"), 0.01) && near(re.trait().def().num("leechPer"), 0.001),
                 "혼 10 · 처치 +3 · 이동 1% · 흡혈 0.1%");
-        check(near(Jobs.power(as, Map.of("dex", 125.0, "lvmax", 40.0)), 42) && near(Jobs.power(la, Map.of("str", 89.0, "dex", 36.0, "lvmax", 40.0)), 42)
-                && near(Jobs.power(re, Map.of("dex", 89.0, "int", 36.0, "lvmax", 40.0)), 42), "assassin · lancer · reaper P 42");
+        // 2026-12-05 스탯 역할 (StatRoles): 물리 직업의 위력 = 힘만 (민첩은 치명타 — 위력에 안 셈), 40렙 힘 125 = 12 × 3.5 = 42
+        check(near(Jobs.power(as, Map.of("str", 125.0, "lvmax", 40.0)), 42) && near(Jobs.power(as, Map.of("dex", 125.0, "lvmax", 40.0)), 12)
+                && near(Jobs.power(la, Map.of("str", 89.0, "dex", 36.0, "lvmax", 40.0)), 12 * (1 + 89 * 0.02))
+                && near(Jobs.power(re, Map.of("str", 70.0, "dex", 55.0, "lvmax", 40.0)), 12 * 2.4), "assassin · lancer · reaper P (힘만)");
         // 0.30.0 성기사 · 사제 · 수호기사: 부분 합 = 배율 합 (성기사 ×1.1 · 사제 ×0.6 · 수호기사 ×0.8)
         check(near(pa.skill(0).num("wave", 0) + pa.skill(0).num("bolt", 0), 5.5) && near(pa.skill(1).num("ram", 0), 3.3), "뇌격 강타 3 + 2.5 · 신념의 돌진 3.3");
         check(near(pa.skill(2).num("ring", 0) * pa.skill(2).def().list("radii").size(), 9.9), "뇌진 3.3 × 고리 3");
@@ -333,13 +337,19 @@ public final class JobsTest {
         check(gu.trait().max() == 100 && near(gu.trait().def().num("rate"), 0.3) && near(gu.trait().def().num("cap"), 0.5), "반격 30% · 최대 체력 50% 까지");
         check(near(gu.skill(1).num("share", 0), 0.4) && near(gu.skill(1).num("cut", 0), 0.3) && near(gu.skill(4).num("guard", 0), 0.35)
                 && near(gu.skill(3).num("front", 0), 1) && near(gu.skill(3).num("side", 0), 0.6), "수호 돌입 40% (−30%) · 성채 −35% · 철옹성 100% · 60%");
-        check(near(Jobs.power(pa, Map.of("vit", 89.0, "str", 36.0, "lvmax", 40.0)), 42) && near(Jobs.power(pr, Map.of("int", 89.0, "vit", 36.0, "lvmax", 40.0)), 42)
-                && near(Jobs.power(gu, Map.of("vit", 125.0, "lvmax", 40.0)), 42), "paladin · priest · guardian P 42");
+        // 2026-12-05 스탯 역할: 요구 체력만큼 피해 스탯에 셈 (든 무기 — 망치 · 홀 · 방패), 무기 없이는 힘 · 마력만
+        Map<String, Double> pa40 = Map.of("vit", 89.0, "str", 36.0, "lvmax", 40.0), pr40 = Map.of("int", 89.0, "vit", 36.0, "lvmax", 40.0),
+                gu40 = Map.of("vit", 125.0, "lvmax", 40.0);
+        check(near(Jobs.power(pa, pa40, Weapons.weaponFrom("hammer", 40, "transcend")), 12 * (1 + (36 + 74) * 0.02))
+                && near(Jobs.power(pr, pr40, Weapons.weaponFrom("scepter", 40, "transcend")), 42)
+                && near(Jobs.power(gu, gu40, Weapons.weaponFrom("shield", 40, "transcend")), 12 * (1 + 110 * 0.02))
+                && near(Jobs.power(pr, pr40), 12 * (1 + 89 * 0.02)) && near(Jobs.power(gu, gu40), 12), "paladin · priest · guardian P (요구 체력 몫)");
         // 특성 수치
         check(wa.trait().max() == 100 && near(wa.trait().def().num("halfBonus"), 0.1) && near(wa.trait().def().num("fullBonus"), 0.2), "분노 0 ~ 100 · +10% · +20%");
         check(mg.trait().max() == 3 && near(mg.trait().def().num("perChain"), 0.12) && mg.trait().def().num("window") == 80, "주문 연쇄 3 · 12% · 4초");
         check(ar.trait().max() == 5 && ar.trait().def().num("life") == 160 && ar.trait().def().num("burstDelay") >= 10 && ar.trait().def().num("radius") == 2, "환영 화살 5 · 8초 · 0.5초 · 2칸");
-        check(near(Jobs.power(mg, Map.of("int", 125.0, "lvmax", 40.0)), 42) && near(Jobs.power(ar, Map.of("dex", 125.0, "lvmax", 40.0)), 42), "mage · archer P 42");
+        check(near(Jobs.power(mg, Map.of("int", 125.0, "lvmax", 40.0)), 42) && near(Jobs.power(ar, Map.of("str", 125.0, "lvmax", 40.0)), 42)
+                && near(Jobs.power(mg, Map.of("str", 125.0, "lvmax", 40.0)), 12), "mage (마력) · archer (힘) P 42");
 
         // 칸 해금 레벨: 10 · 15 · 20 · 30 · 40
         int[] unlock = {10, 15, 20, 30, 40};
@@ -352,8 +362,9 @@ public final class JobsTest {
 
         // 위력 P: 40렙 의도한 빌드 = 12 × 3.5 = 42 (모든 직업), 10렙 힘 30 = 6 × 1.6
         check(near(Jobs.power(sw, Map.of("str", 125.0, "lvmax", 40.0)), 42), "swordsman P 42");
-        check(near(Jobs.power(sb, Map.of("int", 74.0, "str", 51.0, "lvmax", 40.0)), 42), "spellblade 6:4 P 42");
-        check(near(Jobs.power(Jobs.job("warrior"), Map.of("str", 89.0, "vit", 36.0, "lvmax", 40.0)), 42), "warrior P 42");
+        check(near(Jobs.power(sb, Map.of("int", 74.0, "str", 51.0, "lvmax", 40.0)), 12 * (1 + 74 * 0.02)), "spellblade (마력 직업) P = 마력만");
+        check(near(Jobs.power(Jobs.job("warrior"), Map.of("str", 89.0, "vit", 36.0, "lvmax", 40.0), Weapons.weaponFrom("axe", 40, "transcend")), 42),
+                "warrior P 42 (힘 89 + 요구 체력 36)");
         check(near(Jobs.power(sw, Map.of("str", 30.0, "dex", 99.0, "lvmax", 10.0)), 9.6), "swordsman lv10 P 9.6 (dex not counted)");
         check(near(Jobs.applied(sb, Map.of("int", 74.0, "str", 51.0, "dex", 10.0)), 125), "applied = int + str");
 
@@ -385,8 +396,9 @@ public final class JobsTest {
         // 마검 (티르빙 포함) 힘 계수 2% → 1% (rules_more.json TYPES.greatsword): 6:4 → 1 + 74 × 2% + 51 × 1% = 2.99 (85%)
         Weapon tyr = Weapons.weaponFrom("greatsword", 40, "transcend");
         double mt = Combat.statMultiplier(Jobs.damageStats(sb, "greatsword", s64), tyr);
-        check(near(mt, 2.99), "tyrfing multiplier " + mt);
-        check(Math.round(mt / base * 100) == 85, "85% of swordsman");
+        // 2026-12-05 스탯 역할: 마검은 마법 무기 — 마력만 (힘 계수 없음) 1 + 74 × 2% = 2.48
+        check(near(mt, 2.48), "tyrfing multiplier " + mt);
+        check(Math.round(mt / base * 100) == 71, "71% of swordsman");
         check(tyr.reqs().size() == 2 && tyr.reqs().get(0).value() == 74 && tyr.reqs().get(1).value() == 36, "tyrfing requirement unchanged " + tyr.reqs());
 
         // 글자

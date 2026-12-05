@@ -3,6 +3,8 @@ package mmorpg.fabric;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import mmorpg.core.Obj;
+import mmorpg.core.Rules;
 import mmorpg.core.Stats;
 import mmorpg.fabric.skill.SkillCore;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -42,6 +44,7 @@ public final class RpgPlayers {
         RpgData d = RpgData.of(sp);
         boolean isNew = !d.started();
         if (isNew) RpgData.set(sp, RpgData.first(sp.experienceLevel));
+        statRolesRefund(sp, isNew); // 2026-12-05 스탯 역할이 바뀐 뒤 처음 접속: 찍은 스탯을 한 번 돌려줌 (스탯 트리 · 최대 체력 계산 전에)
         // 스탯 트리 (7단계): 보너스 합 (최대 체력 계산 전에) · 이미 자란 칸의 보상 (처음 한 번 — 알림은 2초 뒤)
         mmorpg.fabric.artifact.ArtifactSystem.invalidate(sp); // 0.37.0 장신구 보너스 합도 다시 (처음 물을 때 셈)
         mmorpg.fabric.relic.RelicSystem.invalidate(sp); // 0.43.0 아티팩트 판 (착용 레벨 · 연결)
@@ -58,6 +61,27 @@ public final class RpgPlayers {
                 Notify.say(sp, "스탯 책을 받았습니다. §7누르면 (또는 키 K) 스탯 창이 열립니다.");
             });
         }
+    }
+
+    /** 2026-12-05 스탯 역할 돌려주기를 하는지 (게임 시험은 끔 — 시험이 찍은 스탯을 지우지 않게) */
+    public static java.util.function.Predicate<ServerPlayer> refundOn = p -> true;
+
+    /**
+     * 2026-12-05 스탯 역할 (core StatRoles — STAT_ROLES.refund): 이 값이 바뀐 뒤 처음 접속하면 찍은 스탯을 한 번 모두 포인트로 돌려줌. 힘 = 공격력 · 민첩 = 치명타 ·
+     * 단검 · 활 · 낫 요구가 민첩 ½ + 힘 ½ 로 바뀌어 예전 분배로는 못 쓰는 무기 · 쓸모없는 스탯이 생김. 새 플레이어는 표시만
+     */
+    static void statRolesRefund(ServerPlayer sp, boolean isNew) {
+        Obj roles = Rules.get().root().objOrNull("STAT_ROLES");
+        String ver = roles == null ? null : roles.strOrNull("refund");
+        if (ver == null || !refundOn.test(sp) || ver.equals(Props.get(sp, "statRoles"))) return;
+        Props.set(sp, "statRoles", ver);
+        if (isNew) return;
+        int n = reset(sp);
+        if (n <= 0) return;
+        Tasks.later(60, () -> {
+            if (sp.isRemoved()) return;
+            Notify.say(sp, "§e스탯 역할이 바뀌어 찍은 스탯 " + n + "포인트를 돌려드렸습니다. §7힘 = 공격력 (물리) · 민첩 = 치명타 · 공속 · 마력 = 마법 (치명타 없음) · 체력 = 최대 체력 — 키 K 로 다시 찍으세요.");
+        });
     }
 
     static void onLeave(ServerPlayer sp) {

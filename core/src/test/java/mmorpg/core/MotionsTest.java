@@ -171,18 +171,30 @@ public final class MotionsTest {
         Weapon dag = Weapons.weaponFrom("dagger", 40, "transcend");
         Weapon swd = Weapons.weaponFrom("sword", 40, "transcend");
         double req = AttackSpeed.reqOf(dag);
-        check(req == 110 && AttackSpeed.reqOf(swd) == 0, "dagger 40 req dex 110 · sword none " + req);
         java.util.Map<String, Double> st = new java.util.HashMap<>(java.util.Map.of("str", 0.0, "dex", 110.0, "int", 0.0, "vit", 0.0));
-        check(Math.abs(Combat.statMultiplier(st, dag) - (1 + 0.01 * 110)) < 1e-9, "dagger at req = old strength " + Combat.statMultiplier(st, dag));
-        st.put("dex", 130.0);
-        check(Math.abs(Combat.statMultiplier(st, dag) - (1 + 0.01 * 130)) < 1e-9, "dagger over req · over 100 = +1%/pt " + Combat.statMultiplier(st, dag));
-        st.put("dex", 60.0);
-        check(Math.abs(Combat.statMultiplier(st, swd) - 1) < 1e-9, "sword dex 60 → speed only");
-        st.put("dex", 150.0);
-        check(Math.abs(Combat.statMultiplier(st, swd) - 1.5) < 1e-9, "sword dex 150 → +50% (over 100)");
-        Weapon scy = Weapons.weaponFrom("scythe", 40, "transcend");
-        st.put("dex", 89.0);
-        check(Math.abs(Combat.statMultiplier(st, scy) - (1 + 0.01 * AttackSpeed.reqOf(scy))) < 1e-9, "scythe dex between req and 100 → req only");
+        if (StatRoles.enabled()) {
+            // 2026-12-05 스탯 역할 (StatRoles): 단검 요구 = 민첩 55 + 힘 55, 민첩은 공격력을 더하지 않음 (공속 · 치명타만) — 무기 공격력 = 1 + 힘 × 2%
+            check(req == 55 && AttackSpeed.reqOf(swd) == 0, "dagger 40 req dex 55 · sword none " + req);
+            check(Math.abs(Combat.statMultiplier(st, dag) - 1) < 1e-9, "dagger dex 110 → no attack " + Combat.statMultiplier(st, dag));
+            st.put("str", 70.0);
+            check(Math.abs(Combat.statMultiplier(st, dag) - (1 + 0.02 * 70)) < 1e-9, "dagger str 70 → +140% " + Combat.statMultiplier(st, dag));
+            st.put("str", 0.0);
+            st.put("dex", 150.0);
+            check(Math.abs(Combat.statMultiplier(st, swd) - 1) < 1e-9, "sword dex 150 → no attack (over 100 too)");
+            check(Math.abs(AttackSpeed.speed(st) - 2) < 1e-9, "dex 150 still speed ×2");
+        } else {
+            check(req == 110 && AttackSpeed.reqOf(swd) == 0, "dagger 40 req dex 110 · sword none " + req);
+            check(Math.abs(Combat.statMultiplier(st, dag) - (1 + 0.01 * 110)) < 1e-9, "dagger at req = old strength " + Combat.statMultiplier(st, dag));
+            st.put("dex", 130.0);
+            check(Math.abs(Combat.statMultiplier(st, dag) - (1 + 0.01 * 130)) < 1e-9, "dagger over req · over 100 = +1%/pt " + Combat.statMultiplier(st, dag));
+            st.put("dex", 60.0);
+            check(Math.abs(Combat.statMultiplier(st, swd) - 1) < 1e-9, "sword dex 60 → speed only");
+            st.put("dex", 150.0);
+            check(Math.abs(Combat.statMultiplier(st, swd) - 1.5) < 1e-9, "sword dex 150 → +50% (over 100)");
+            Weapon scy = Weapons.weaponFrom("scythe", 40, "transcend");
+            st.put("dex", 89.0);
+            check(Math.abs(Combat.statMultiplier(st, scy) - (1 + 0.01 * AttackSpeed.reqOf(scy))) < 1e-9, "scythe dex between req and 100 → req only");
+        }
         // 2026-11-14 평타 몸 동작 빠르기 = 1 + (공속 − 1) × 0.5 (0.7 ~ 2.2) · 동작 틱 ÷ 빠르기
         check(Math.abs(Motions.playSpeed(1) - 1) < 1e-9 && Math.abs(Motions.playSpeed(2) - 1.5) < 1e-9 && Math.abs(Motions.playSpeed(3) - 2) < 1e-9
                 && Math.abs(Motions.playSpeed(5) - 2.2) < 1e-9 && Math.abs(Motions.playSpeed(0.75) - 0.875) < 1e-9 && Math.abs(Motions.playSpeed(0.2) - 0.7) < 1e-9

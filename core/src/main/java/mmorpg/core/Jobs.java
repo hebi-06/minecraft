@@ -105,6 +105,8 @@ public final class Jobs {
 
         /** 적용 스탯 이름 ("힘" · "마력 + 힘") */
         public String statText() {
+            // 2026-12-05 스탯 역할 (StatRoles): 위력은 마력 직업 = 마력 (마법), 나머지 = 힘 (물리)
+            if (StatRoles.enabled()) return StatRoles.isMagicJob(this) ? Stats.info(StatRoles.magicStat()).str("name") + " (마법)" : Stats.info(StatRoles.physStat()).str("name") + " (물리)";
             List<String> names = new ArrayList<>();
             for (String s : stats) names.add(Stats.info(s).str("name"));
             return String.join(" + ", names);
@@ -338,6 +340,15 @@ public final class Jobs {
 
     /** 직업 위력 P = 레벨 기본값 (최고 레벨 lvmax — 룬과 같음) × (1 + 적용 스탯 × perPoint) */
     public static double power(Job j, Map<String, Double> s) {
+        return power(j, s, null);
+    }
+
+    /**
+     * 직업 위력. 2026-12-05 스탯 역할 (StatRoles): 마력 직업 (매지션 · 사제 · 마검사 계열) = 1 + 마력 × perPoint, 나머지 = 1 + 힘 × perPoint (+ 든 무기 w 가 같은
+     * 갈래면 요구 체력 몫). 규칙이 없으면 예전 그대로 (직업 적용 스탯의 합)
+     */
+    public static double power(Job j, Map<String, Double> s, Weapon w) {
+        if (StatRoles.enabled()) return Runes.runeLevelBase(Stats.get(s, "lvmax")) * StatRoles.power(s, w, StatRoles.isMagicJob(j), perPoint());
         return Runes.runeLevelBase(Stats.get(s, "lvmax")) * (1 + applied(j, s) * perPoint());
     }
 

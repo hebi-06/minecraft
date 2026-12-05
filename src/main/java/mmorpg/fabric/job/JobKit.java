@@ -50,8 +50,10 @@ public final class JobKit {
         double range = JobTraits9.rangeMult(sp, e, j); // 0.51.0 배틀 아처 난사 (가까운 적 +20% · 먼 적 −30%)
         double exec = JobTraits12.hitMult(sp, e, j); // 0.51.0 엑시큐셔너 처형 덤 (잃은 체력) · 선고 · 섀도 스토크
         double giant = JobTraits18.hitMult(sp, e, j); // 2026-11-28 자이언트 슬레이어 거대화 (하나당 +2%)
-        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp); // 2026-12-04 직업 스킬도 치명 (바탕 기대로 나눔 — 갑옷 · 아티팩트 치명만큼 오름)
-        double base = P * mult * veil * crit * frost * range * exec * giant * mmorpg.fabric.stattree.StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp)
+        // 2026-12-04 직업 스킬도 치명 (바탕 기대로 나눔 — 갑옷 · 아티팩트 치명만큼 오름). 2026-12-05 스탯 역할: 마력 직업은 치명 없이 × magicMult · 마력 %
+        boolean magicJob = mmorpg.core.StatRoles.isMagicJob(j);
+        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp, magicJob);
+        double base = P * mult * veil * crit * frost * range * exec * giant * mmorpg.fabric.stattree.StatTrees.dmgMult(sp, magicJob) * RpgCombat.dealtMult.applyAsDouble(sp)
                 * sc.mult();
         double flat = flatAdd; // 2026-11-06 어벤저 앙갚음 (strikeFlat — 이 피해에 더하는 고정 피해)
         double dmg = base + counter + flat;
@@ -163,8 +165,9 @@ public final class JobKit {
         double range = JobTraits9.rangeMult(sp, e, j); // 0.51.0 배틀 아처 난사
         double exec = JobTraits12.hitMult(sp, e, j); // 0.51.0 엑시큐셔너 처형 덤
         double giant = JobTraits18.hitMult(sp, e, j); // 2026-11-28 자이언트 슬레이어 거대화
-        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp); // 2026-12-04 직업 스킬도 치명
-        double base = P * mult * veil * crit * frost * range * exec * giant * mmorpg.fabric.stattree.StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp)
+        boolean magicJob = mmorpg.core.StatRoles.isMagicJob(j); // 2026-12-05 스탯 역할 (마력 직업 = 치명 없이 × magicMult · 마력 %)
+        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp, magicJob); // 2026-12-04 직업 스킬도 치명
+        double base = P * mult * veil * crit * frost * range * exec * giant * mmorpg.fabric.stattree.StatTrees.dmgMult(sp, magicJob) * RpgCombat.dealtMult.applyAsDouble(sp)
                 * sc.mult();
         double flat = flatAdd; // 2026-11-06 어벤저 앙갚음 (strikeFlat — 이 피해에 더하는 고정 피해)
         double dmg = base + counter + flat;

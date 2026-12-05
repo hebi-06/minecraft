@@ -170,7 +170,9 @@ public final class ElementSystem {
     private static void react(ServerPlayer sp, LivingEntity e, Elements.Reaction r, String first, String then, double power, boolean job) {
         LOG.addLast(r.id() + "@" + e.getId());
         while (LOG.size() > 64) LOG.removeFirst();
-        double base = power * (job ? mmorpg.fabric.stattree.StatTrees.atkMult(sp) : mmorpg.fabric.stattree.StatTrees.runeMult(sp)) * RpgCombat.dealtMult.applyAsDouble(sp);
+        // 2026-12-05 스탯 역할: 마력 직업의 반응은 마력 % (치명 · magicMult 없음 — 반응은 치명이 없으므로 물리 · 마법 같음)
+        double base = power * (job ? mmorpg.fabric.stattree.StatTrees.dmgMult(sp, mmorpg.core.StatRoles.isMagicJob(JobSystem.job(sp)))
+                : mmorpg.fabric.stattree.StatTrees.runeMult(sp)) * RpgCombat.dealtMult.applyAsDouble(sp);
         int[] grad = {Jobs.rgb(ElementFx.glow(first)), Jobs.rgb(ElementFx.glow(then))};
         boolean boss = JobKit.isBoss(e) || mmorpg.fabric.boss.Bosses.isBossEntity(e);
         ElementFx.reaction(sp, e, r, first, then);

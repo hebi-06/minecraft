@@ -172,6 +172,22 @@ public final class StatTrees {
         return 1 + (bonus(sp, "atk") + bonus(sp, "rune")) / 100;
     }
 
+    /** 2026-12-05 스탯 역할 (core StatRoles): 마법 피해 배율 1 + 마력 % (matk — 마력 나무의 공격력 칸) */
+    public static double matkMult(ServerPlayer sp) {
+        return 1 + bonus(sp, "matk") / 100;
+    }
+
+    /** 2026-12-05 물리 (공격력 %) · 마법 (마력 %) 피해 배율 — 스탯 역할 규칙이 없으면 늘 공격력 % */
+    public static double dmgMult(ServerPlayer sp, boolean magic) {
+        return magic && mmorpg.core.StatRoles.enabled() ? matkMult(sp) : atkMult(sp);
+    }
+
+    /** 2026-12-05 룬 피해 배율: 물리 룬 1 + (공격력 + 룬 피해) %, 마법 룬 1 + (마력 + 룬 피해) % (스탯 역할 규칙이 없으면 늘 공격력) */
+    public static double runeMult(ServerPlayer sp, boolean magic) {
+        if (!magic || !mmorpg.core.StatRoles.enabled()) return runeMult(sp);
+        return 1 + (bonus(sp, "matk") + bonus(sp, "rune")) / 100;
+    }
+
     /** 치명타 확률에 더할 것 (0 ~ 1) */
     public static double critAdd(ServerPlayer sp) {
         return bonus(sp, "crit") / 100;

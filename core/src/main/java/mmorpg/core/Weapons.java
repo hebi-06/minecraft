@@ -193,6 +193,9 @@ public final class Weapons {
     /** config.js requiredStats: all requirements of a weapon type, main stat first (unknown type: 힘 × 1). */
     public static List<Req> requiredStats(double level, double gradeIndex, String type) {
         Obj t = TYPES.objOrNull(type);
+        // 2026-12-05 스탯 역할 (StatRoles.req): 단검 · 활 · 낫 = 민첩 ½ + 힘 ½ (민첩이 공격력을 주지 않으므로)
+        List<Map.Entry<String, Double>> roles = StatRoles.reqMults(type);
+        if (roles != null) return splitReq(reqUnit(level, gradeIndex), roles);
         List<Map.Entry<String, Double>> mults = new ArrayList<>();
         mults.add(Map.entry(t == null ? "str" : t.strOr("stat", "str"), t == null ? 1 : t.numOr("req", 1)));
         Obj extra = t == null ? null : t.objOrNull("reqExtra");
@@ -203,6 +206,20 @@ public final class Weapons {
     /** config.js damageScaling: damage multiplier = 1 + Σ stat × per (main stat first). */
     public static List<Scaling> damageScaling(String type) {
         Obj t = TYPES.objOrNull(type);
+        if (StatRoles.enabled()) {
+            // 2026-12-05 스탯 역할: 물리 무기 = 힘, 마법 무기 = 마력 (2%) + 요구 체력이 있으면 체력 (요구까지 — 예전 체력 계수 0.5% 그대로)
+            String st = StatRoles.isMagicType(type) ? StatRoles.magicStat() : StatRoles.physStat();
+            List<Scaling> out = new ArrayList<>();
+            out.add(new Scaling(st, Stats.damagePerPoint(st)));
+            double vr = 0;
+            if (t != null && StatRoles.vitCounts()) {
+                if ("vit".equals(t.strOr("stat", ""))) vr += t.numOr("perPoint", Stats.damagePerPoint("vit"));
+                Obj b = t.objOrNull("bonus");
+                if (b != null) vr += b.numOr("vit", 0);
+            }
+            if (vr > 0) out.add(new Scaling("vit", vr));
+            return List.copyOf(out);
+        }
         String stat = t == null ? "str" : t.strOr("stat", "str");
         Double own = t == null ? null : t.numOrNull("perPoint");
         List<Scaling> out = new ArrayList<>();
@@ -291,7 +308,8 @@ public final class Weapons {
         double damage = round1(LEVEL_DAMAGE.num(Js.str(level)) * t.num("damage") * g.mult());
         // 치명타는 무기 종류 · 레벨 · 등급으로만 (스탯은 치명타를 올리지 않음)
         double critLv = Math.min(level, CRIT_LEVEL);
-        double critChance = Math.min(CRIT_CAP, t.num("crit") + critLv * t.num("critPerLevel") + gi * t.num("critPerGrade"));
+        // 2026-12-05 스탯 역할 (StatRoles): 무기의 치명타 확률 없음 (확률은 민첩 — 배율은 그대로)
+        double critChance = StatRoles.enabled() ? 0 : Math.min(CRIT_CAP, t.num("crit") + critLv * t.num("critPerLevel") + gi * t.num("critPerGrade"));
         double critMult = Js.round((t.num("critMult") + critLv * t.num("critMultPerLevel") + gi * t.num("critMultPerGrade")) * 100) / 100;
         double passive = 0;
         double block = 0;
@@ -416,7 +434,11 @@ public final class Weapons {
                 + Js.str(round1(BOW.num("cooldownTicks") * slow / 20)) + "초" + bySpeed);
         if (AttackSpeed.enabled() && Combat.isMeleeWeapon(w)) lines.add("§r" + L + "평타 " + V + Js.str(round1(Motions.attackInterval() / 20.0)) + "초마다"
                 + bySpeed);
-        lines.add("§r" + L + "치명타 " + V + pct(w.critChance()) + L + " · 배율 " + V + "×" + Js.str(w.critMult()));
+        if (StatRoles.enabled()) {
+            // 2026-12-05 스탯 역할: 물리 무기 = 치명타 배율 (확률은 민첩), 마법 무기 = 치명타 없음 · 피해 × magicMult
+            if (StatRoles.isMagicWeapon(w)) lines.add("§r" + L + "마법 · 치명타 없음 · 피해 " + V + "×" + Js.str(StatRoles.magicMult()));
+            else lines.add("§r" + L + "치명타 배율 " + V + "×" + Js.str(w.critMult()) + L + " · 확률은 " + Stats.info(StatRoles.critStat()).str("name"));
+        } else lines.add("§r" + L + "치명타 " + V + pct(w.critChance()) + L + " · 배율 " + V + "×" + Js.str(w.critMult()));
         for (Scaling b : w.scaling()) {
             if (b.per() <= 0) continue;
             if (AttackSpeed.enabled() && b.stat().equals(AttackSpeed.stat())) {
@@ -424,6 +446,13 @@ public final class Weapons {
                 double req = AttackSpeed.reqOf(w);
                 lines.add("§r" + L + Stats.info(b.stat()).str("name") + " 요구만큼 공격력 " + V + "+" + Js.str(flatPer(base0 * b.per() * req)) + L + " · "
                         + Js.str(Math.max(AttackSpeed.cap(), req)) + " 넘은 1당 " + V + "+" + Js.str(flatPer(base0 * b.per())));
+                continue;
+            }
+            if (StatRoles.enabled() && b.stat().equals("vit")) {
+                // 2026-12-05 스탯 역할: 체력은 요구까지만 공격력 (방패 · 도끼 · 망치 · 홀)
+                double vitReq = 0;
+                if (w.reqs() != null) for (Req r : w.reqs()) if (r.stat().equals("vit")) vitReq += r.value();
+                lines.add("§r" + L + Stats.info("vit").str("name") + " 1당 공격력 " + V + "+" + Js.str(flatPer(base0 * b.per())) + L + " (요구 " + Js.str(vitReq) + "까지)");
                 continue;
             }
             lines.add("§r" + L + Stats.info(b.stat()).str("name") + " 1당 공격력 " + V + "+" + Js.str(flatPer(base0 * b.per())));

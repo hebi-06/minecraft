@@ -27,6 +27,7 @@ public final class Combat {
      * 민첩 몫은 {@link AttackSpeed#damageTerm} (요구 민첩 + 상한을 넘은 몫 — 나머지 민첩은 공속)
      */
     public static double statMultiplier(Map<String, Double> s, Weapon w) {
+        if (StatRoles.enabled()) return 1 + StatRoles.weaponSum(s, w); // 2026-12-05 스탯 역할: 물리 무기 = 힘, 마법 무기 = 마력 (+ 요구 체력 몫)
         if (AttackSpeed.enabled()) return 1 + AttackSpeed.statSum(s, w);
         double sum = 0;
         for (Weapons.Scaling b : w.scaling()) sum = sum + Stats.get(s, b.stat()) * b.per();
@@ -41,6 +42,15 @@ public final class Combat {
     /** combat.js critChanceOf with the default cap (RUNE_STRIKE.critCap). */
     public static double critChanceOf(Weapon w, double add) {
         return critChanceOf(w, add, CRIT_CAP);
+    }
+
+    /**
+     * 2026-12-05 스탯 역할 (StatRoles): 평타 치명타 확률 = 무기 (0) + add + 민첩 치명 (스탯 s), 마법 무기는 0 (마력은 치명타 없음). 규칙이 없으면 예전 그대로
+     */
+    public static double critChanceOf(Weapon w, Map<String, Double> s, double add) {
+        if (!StatRoles.enabled()) return critChanceOf(w, add);
+        if (StatRoles.isMagicWeapon(w)) return 0;
+        return critChanceOf(w, add + StatRoles.critOf(s));
     }
 
     /** 치명타 확률 상한 (RUNE_STRIKE.critCap — 평타 · 직업 스킬 · 룬 같음) */
