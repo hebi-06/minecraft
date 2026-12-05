@@ -317,7 +317,7 @@ public final class RpgCombat {
         // 서버가 막으므로 (Slash.admit 8틱 · 한 휘두르기에 적마다 한 번) 0.41.0 부터 늘 더함 (예전에는 8 ~ 9틱 만에 온 평타가 더한 피해 · 평타 강화 번 수를 빠뜨림)
         Long landed = BONUS_LANDED.get(key(victim, attacker));
         if (landed != null && !Combat.isMeleeWeapon(w) && Tasks.now() - landed < BONUS_GAP) return null;
-        double add = 0;
+        double add = 0, scaled = 0;
         StringBuilder mk = new StringBuilder();
         List<Bonus> parts = new ArrayList<>();
         for (BonusHook h : BONUS_HOOKS) {
@@ -336,7 +336,7 @@ public final class RpgCombat {
             try {
                 Bonus b = h.bonus(attacker, victim, w, dmg);
                 if (b != null && b.add() > 0) {
-                    add += b.add();
+                    scaled += b.add();
                     if (b.mark() != null) mk.append(b.mark());
                     parts.add(b);
                 }
@@ -345,6 +345,8 @@ public final class RpgCombat {
             }
         }
         add *= dealtMult.applyAsDouble(attacker); // 0.19.0 가호: 평타 몫 (powerOf) 과 같은 배율
+        // 2026-12-05 평타 피해 dmg 에 비례하는 더한 몫 (태세 · 거인의 일격 등) 은 dmg 에 이미 dealtMult 가 들어 있어 다시 곱하지 않음 (예전에는 두 번 — 가호 · 성장 곡선)
+        add += scaled;
         return add > 0 ? new WeaponBonus(add, dmg + add, mk.toString(), parts) : null;
     }
 
