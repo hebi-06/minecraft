@@ -237,8 +237,9 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
             if (tree("hp") > 0) lore.add("§7스탯 트리 · 장신구 · 아티팩트 최대 체력 +" + Js.str(tree("hp")));
         } else if (ROLES && key.equals(StatRoles.critStat())) {
             double dex = Stats.get(eff, key);
-            lore.add("§71포인트: 치명타 +" + num((StatRoles.critOfDex(dex + 1) - StatRoles.critOfDex(dex)) * 100) + "%p §8(지금 기준 — 처음에 빨리 차고 " + num(StatRoles.critMax() * 100)
-                    + "%에 다가감)");
+            // 2026-12-05 스탯 역할 4판: 곧은 선 (후반 지향) — 확률 1당 critPer (최대 critMax) · 치명 피해 1당 critDmgPer
+            lore.add("§71포인트: 치명타 +" + num((StatRoles.critOfDex(dex + 1) - StatRoles.critOfDex(dex)) * 100) + "%p · 치명 피해 +"
+                    + num(StatRoles.critDmgPer() * 100) + "% §8(확률 최대 " + num(StatRoles.critMax() * 100) + "%)");
             if (mmorpg.core.AttackSpeed.enabled()) lore.add("§7공속 +" + num(mmorpg.core.AttackSpeed.perPoint() * 100) + "% §8(" + Js.str(mmorpg.core.AttackSpeed.cap())
                     + "까지 ×" + Js.str(mmorpg.core.AttackSpeed.maxSpeed()) + ")");
         } else {

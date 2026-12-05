@@ -294,7 +294,8 @@ public final class Weapons {
         // → 자바 덧붙임 규칙 (rules_more) 이 있으면 스킬 없음. 구버전 조합은 없음
         List<Obj> skills = legacy || Rules.hasMore() ? null : g.id().equals("transcend") ? Skills.weaponSkills(type) : null;
         if (skills != null) skills = List.copyOf(skills);
-        double damage = round1(LEVEL_DAMAGE.num(Js.str(level)) * t.num("damage") * g.mult());
+        // 2026-12-05 스탯 역할 4판: 근접 딜러 무기의 피해 계수 = 칼과 같음 (StatRoles.typeDamage)
+        double damage = round1(LEVEL_DAMAGE.num(Js.str(level)) * StatRoles.typeDamage(type, t.num("damage")) * g.mult());
         // 치명타는 무기 종류 · 레벨 · 등급으로만 (스탯은 치명타를 올리지 않음)
         double critLv = Math.min(level, CRIT_LEVEL);
         // 2026-12-05 스탯 역할 (StatRoles): 무기의 치명타 확률 없음 (확률은 민첩 — 배율은 그대로)

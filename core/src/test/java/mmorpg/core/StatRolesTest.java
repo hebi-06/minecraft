@@ -43,11 +43,14 @@ public final class StatRolesTest {
         check(near(StatRoles.rate("str"), 0.015) && near(StatRoles.rate("vit"), 0.015) && near(StatRoles.rate("int"), 0.02) && near(StatRoles.magicMult(), 1),
                 "rates str · vit 1.5% · int 2% · magic ×1");
 
-        // 민첩 치명: 55 × 민첩 ÷ (민첩 + 30) — 처음에 빨리 참
-        check(near(StatRoles.critOfDex(0), 0) && near(StatRoles.critOfDex(30), 0.275) && near(StatRoles.critOfDex(-5), 0), "dex crit 0 · 30 → 27.5%");
-        check(Math.abs(StatRoles.critOfDex(35) - 0.2962) < 1e-3 && Math.abs(StatRoles.critOfDex(125) - 0.4435) < 1e-3 && StatRoles.critOfDex(10000) < 0.55,
-                "dex crit 35 · 125 · cap");
-        check(StatRoles.critOfDex(10) - StatRoles.critOfDex(0) > StatRoles.critOfDex(110) - StatRoles.critOfDex(100), "early points worth more");
+        // 4판 (사용자 "치명타를 후반 지향 스탯으로"): 민첩 치명 = 1당 0.5% 곧은 선 (최대 60%) · 치명 피해 1당 +1%
+        check(near(StatRoles.critOfDex(0), 0) && near(StatRoles.critOfDex(30), 0.15) && near(StatRoles.critOfDex(-5), 0) && near(StatRoles.critOfDex(100), 0.5),
+                "dex crit 0 · 30 → 15% · 100 → 50%");
+        check(near(StatRoles.critOfDex(120), 0.6) && near(StatRoles.critOfDex(10000), 0.6), "dex crit cap 60%");
+        check(near(StatRoles.critOfDex(10) - StatRoles.critOfDex(0), StatRoles.critOfDex(110) - StatRoles.critOfDex(100)), "same per point (no early rush)");
+        // 후반 지향: 민첩의 치명 기대 (1 + 확률 × (배율 − 1)) 는 많이 찍을수록 1포인트의 몫이 커짐
+        java.util.function.DoubleUnaryOperator e = d -> 1 + StatRoles.critOfDex(d) * (1.7 + StatRoles.critDmgOfDex(d) - 1);
+        check(e.applyAsDouble(100) - e.applyAsDouble(90) > 2 * (e.applyAsDouble(20) - e.applyAsDouble(10)), "late dex points worth more " + e.applyAsDouble(10) + " " + e.applyAsDouble(100));
 
         // 무기: 치명 확률 0 (배율 그대로) · 요구 스탯 없음 (요구 레벨만 — 요구 값 자료는 그대로)
         check(!Weapons.requirementOn(), "no stat requirement (CONFIG.REQUIREMENT_ENABLED false)");
@@ -78,11 +81,24 @@ public final class StatRolesTest {
         Weapon hammer = Weapons.weaponFrom("hammer", 40, "transcend");
         check(near(sword.critMult(), 1.7) && near(dagger.critMult(), 1.7) && near(bow.critMult(), 1.7) && near(axe.critMult(), 1.7) && near(hammer.critMult(), 1.7),
                 "transcend crit mults all 1.7");
-        // 민첩 치명타 피해: 1당 +0.75% (배율에 더함 — 물리만)
-        check(near(StatRoles.critDmgPer(), 0.0075) && near(StatRoles.critDmgOfDex(40), 0.3) && near(StatRoles.critDmgOfDex(0), 0) && near(StatRoles.critDmgOfDex(-3), 0),
-                "dex crit damage 0.75% per point");
-        check(near(Combat.critMultOf(dagger, stats(85, 40, 0, 0), 0.1), 1.7 + 0.1 + 0.3) && near(Combat.critMultOf(sword, stats(125, 0, 0, 0), 0), 1.7),
+        // 민첩 치명타 피해: 1당 +1% (배율에 더함 — 물리만)
+        check(near(StatRoles.critDmgPer(), 0.01) && near(StatRoles.critDmgOfDex(40), 0.4) && near(StatRoles.critDmgOfDex(0), 0) && near(StatRoles.critDmgOfDex(-3), 0),
+                "dex crit damage 1% per point");
+        check(near(Combat.critMultOf(dagger, stats(85, 40, 0, 0), 0.1), 1.7 + 0.1 + 0.4) && near(Combat.critMultOf(sword, stats(125, 0, 0, 0), 0), 1.7),
                 "basic crit mult = weapon + tree + dex");
+        // 4판: 근접 딜러 무기의 피해 = 칼과 같음 (단검 · 도끼 · 창 · 낫 1.25), 방패 · 홀 · 활 · 완드는 그대로
+        Weapon lance = Weapons.weaponFrom("lance", 40, "transcend"), scythe = Weapons.weaponFrom("scythe", 40, "transcend");
+        check(near(dagger.damage(), sword.damage()) && near(axe.damage(), sword.damage()) && near(lance.damage(), sword.damage()) && near(scythe.damage(), sword.damage())
+                && near(hammer.damage(), sword.damage()), "melee dealer weapons same damage " + sword.damage() + " / " + dagger.damage() + " / " + axe.damage());
+        check(shield.damage() < sword.damage() * 0.7 && scepter.damage() < sword.damage() && !near(bow.damage(), sword.damage()), "shield · scepter · bow unchanged");
+        for (String t : List.of("sword", "dagger", "axe", "lance", "scythe")) {
+            for (Grade g : Rules.get().grades()) {
+                for (double lv : new double[] {0, 10, 20, 30, 40}) {
+                    Weapon w = Weapons.weaponFrom(t, lv, g.id()), sw = Weapons.weaponFrom("sword", lv, g.id());
+                    if (w != null && sw != null) check(near(w.damage(), sw.damage()), t + " " + g.id() + " " + lv + " damage = sword");
+                }
+            }
+        }
         check(sword.reqs().size() == 1 && sword.reqs().get(0).value() == 110 && dagger.reqs().get(0).stat().equals("dex"), "requirement data unchanged " + dagger.reqs());
         check(Weapons.reqLine(sword, false).equals("요구 레벨 §f40") && Weapons.reqLine(sword, true).equals("요구 레벨 §040"), "smith requirement line = level");
 

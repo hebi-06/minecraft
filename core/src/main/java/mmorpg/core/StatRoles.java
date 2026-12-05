@@ -13,11 +13,14 @@ import java.util.Map;
  * 데미지로 수정해".
  *
  * <p>3판 (2026-12-05 저녁): 사용자 "치명타 피해 비율도 검과 도끼 단검 활 다 같게 만들고 민첩을 찍으면 치명타 피해를 늘려주게 하자".
+ *
+ * <p>4판 (2026-12-05 밤): 사용자 "치명타를 후반 지향 스탯으로 바꾸자 그리고 모든 무기의 피해를 비슷하게 할거거든? 근접 애들만 그거 패치하고 더 지켜보자".
  * <ul>
  *   <li>무기 요구 스탯 없음 (CONFIG.REQUIREMENT_ENABLED false) · 치명타 확률 0 · 치명타 배율은 모든 무기가 같음 (critMult — 칼과 같은 1.5 + 등급마다 0.05)</li>
- *   <li>민첩 = 치명타 확률 (critMax × 민첩 ÷ (민첩 + critHalf)) + 치명타 피해 (1당 critDmgPer — 배율에 더함) · 공속 (물리만)</li>
+ *   <li>민첩 = 치명타 확률 (4판: 1당 critPer · 최대 critMax) + 치명타 피해 (1당 critDmgPer — 배율에 더함) · 공속 (물리만)</li>
+ *   <li>4판: 근접 딜러 무기 (단검 · 도끼 · 창 · 낫) 의 피해 계수 = 칼과 같은 1.25 (typeDamage — 방패 · 홀 · 활 · 완드는 그대로)</li>
  *   <li>직업 계수 스탯 (coef): 탱커 = 체력, 힐러 · 마법 = 마력, 나머지 (반전 2차의 딜러 포함) = 힘. 직업 위력 = 레벨 기본값 × (1 + 계수 스탯 × rate)</li>
- *   <li>마력 계수 = 마법: 치명타 없음 · × magicMult, 마력 %. 힘 · 체력 계수 = 물리: 치명타 (민첩 critMax × 민첩 ÷ (민첩 + critHalf) + 스탯 트리 · 장비), 공격력 %</li>
+ *   <li>마력 계수 = 마법: 치명타 없음 · × magicMult, 마력 %. 힘 · 체력 계수 = 물리: 치명타 (민첩 + 스탯 트리 · 장비), 공격력 %</li>
  *   <li>평타: 직업 무기면 직업 계수 스탯, 아니면 무기 종류의 스탯 (weaponStat — 없으면 힘). 1포인트당 = basicPer 표 (홀 1.5%) → 무기 종류의 perPoint (방패 ·
  *       망치 0.5%) → rate</li>
  *   <li>직업 스킬 치명: 바탕 = 스탯 트리만 (찍은 민첩의 확률 · 피해만큼 평균이 오름). 룬 · 공용 스킬 (runeLevel): 위력 = 레벨 기본값 × (1 + 그 레벨의 스탯 포인트 ×
@@ -69,22 +72,25 @@ public final class StatRoles {
         return c == null ? 1 : c.numOr("magicMult", 1);
     }
 
-    /** 민첩 치명타의 끝 값 (0 ~ 1) */
+    /** 민첩 치명타 확률의 상한 (0 ~ 1) */
     public static double critMax() {
         Obj c = cfg();
-        return c == null ? 0 : c.numOr("critMax", 0.55);
+        return c == null ? 0 : c.numOr("critMax", 0.6);
     }
 
-    /** 민첩 치명타가 끝 값의 절반이 되는 민첩 */
-    public static double critHalf() {
+    /** 민첩 1포인트당 치명타 확률 (4판 — 곧은 선: 후반 지향) */
+    public static double critPer() {
         Obj c = cfg();
-        return c == null ? 30 : c.numOr("critHalf", 30);
+        return c == null ? 0 : c.numOr("critPer", 0.005);
     }
 
-    /** 민첩 dex 의 치명타 확률 (0 ~ critMax — 규칙이 없으면 0) */
+    /**
+     * 민첩 dex 의 치명타 확률 = min(critMax, 민첩 × critPer) — 규칙이 없으면 0. 4판 (사용자 "치명타를 후반 지향 스탯으로 바꾸자"): 곧은 선 (예전 1 ~ 3판은 처음에 빨리
+     * 차는 곡선 critMax × 민첩 ÷ (민첩 + 30)) — 치명 피해도 1당 오르니 기대 피해는 민첩을 많이 찍을수록 더 크게 오름
+     */
     public static double critOfDex(double dex) {
         if (!enabled() || !(dex > 0)) return 0;
-        return critMax() * dex / (dex + critHalf());
+        return Math.min(critMax(), critPer() * dex);
     }
 
     /** 스탯 s 의 민첩 치명타 확률 */
@@ -92,7 +98,7 @@ public final class StatRoles {
         return critOfDex(Stats.get(s, critStat()));
     }
 
-    /** 민첩 1포인트당 치명타 피해 (치명타 배율에 더함 — 3판 0.0075: 민첩 40 → +0.3) */
+    /** 민첩 1포인트당 치명타 피해 (치명타 배율에 더함 — 4판 0.01: 민첩 40 → +0.4) */
     public static double critDmgPer() {
         Obj c = cfg();
         return c == null ? 0 : c.numOr("critDmgPer", 0);
@@ -107,6 +113,16 @@ public final class StatRoles {
     /** 스탯 s 의 민첩 치명타 피해 (치명타 배율에 더할 값) */
     public static double critDmgOf(Map<String, Double> s) {
         return critDmgOfDex(Stats.get(s, critStat()));
+    }
+
+    /**
+     * 무기 종류의 피해 계수 (4판 — 사용자 "모든 무기의 피해를 비슷하게 할거거든? 근접 애들만 그거 패치하고 더 지켜보자"): typeDamage 표에 있으면 그 값 (근접 딜러 무기 =
+     * 칼과 같은 1.25), 없으면 무기 종류의 damage
+     */
+    public static double typeDamage(String type, double own) {
+        Obj c = cfg();
+        Obj t = c == null ? null : c.objOrNull("typeDamage");
+        return t != null && type != null && t.has(type) ? t.num(type) : own;
     }
 
     /**
