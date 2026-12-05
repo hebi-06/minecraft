@@ -1,0 +1,1 @@
+[07:20:54] [Test thread/INFO] (mmorpg-client-test) [client-test] done, 0 failed checks

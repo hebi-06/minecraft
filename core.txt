@@ -1,0 +1,213 @@
+[1/4] rules.json
+rules.json: 상수 71개 (함수 22개 제외) → /home/runner/work/minecraft/minecraft/core/src/main/resources/mmorpg/rules.json
+[2/4] parity.json
+parity.json: 케이스 27807개 (함수 80개, JS 예외 케이스 78개) → /home/runner/work/minecraft/minecraft/core/src/test/resources/parity.json
+[3/4] javac
+[4/4] ParityTest · MolangTest · StatTreeTest · RuneBreakTest · MonstersMoreTest · WeaponsMoreTest · ArmorMoreTest · ArmorGearTest · RunesMoreTest · GachaTest · LimitedRunesTest · RuneTipTest · RuneScaleTest · RuneLoadoutTest · EconomyTest · StorageTest · JobsTest · ArtifactsTest · MotionsTest · RelicsTest · ElementsTest · FieldTest · CombatPowerTest · StatRolesTest
+parity.json: 27807 cases, 80 functions
+  function                        pass   fail
+  JSON.parse                        81      0
+  armor.armorFrom                   60      0
+  armor.armorInfo                  240      0
+  armor.armorLack                  480      0
+  armor.armorLevelFor               59      0
+  armor.armorPrice                 120      0
+  armor.armorReqText               120      0
+  armor.bonusText                  248      0
+  armor.parseArmor                 549      0
+  armor.setPrice                    45      0
+  combat.critChanceOf              964      0
+  combat.isMeleeWeapon             242      0
+  combat.powerMultiplier           600      0
+  combat.reqText                   941      0
+  combat.statMultiplier           1200      0
+  config.altarId                    18      0
+  config.armorId                   136      0
+  config.bossId                     18      0
+  config.bossUnitKeys               18      0
+  config.craftMaterials             12      0
+  config.craftUseLines              23      0
+  config.damagePerPoint              6      0
+  config.damageScaling               9      0
+  config.enhanceBonus               38      0
+  config.enhanceCost               102      0
+  config.gradeLevelsText             7      0
+  config.isValidWeapon            1330      0
+  config.monsterId                  18      0
+  config.nearestGradeLevel         372      0
+  config.reqUnit                   343      0
+  config.requiredStat              616      0
+  config.requiredStats            1840      0
+  config.runeId                    102      0
+  config.skillTotalMult             95      0
+  config.splitReq                  780      0
+  config.tyrfingHpFactor            12      0
+  config.unitHomeRadius             62      0
+  duel.duelDamage                  400      0
+  hp.healBy                        250      0
+  hp.hpNumber                       26      0
+  hp.levelHpOf                      84      0
+  hp.maxHpOf                       250      0
+  hp.onPlayerHealBefore            250      0
+  hp.payHp                         250      0
+  hp.refreshMaxHp                  500      0
+  hp.revive                        125      0
+  hp.saveHp                        250      0
+  js.Math.round                    528      0
+  js.String                       2053      0
+  js.toFixed                       320      0
+  runes.gradeWeights                 2      0
+  runes.mixBonus                   300      0
+  runes.parseRune                   89      0
+  runes.rollRune                   486      0
+  runes.runeLevelBase              116      0
+  runes.runeLore                   160      0
+  runes.runePower                  800      0
+  runes.runeStat                  2400      0
+  runes.runeStatLabel              600      0
+  runes.runeTotalMult              116      0
+  runes.supportScale               480      0
+  runes.utf8Length                  13      0
+  runesmith.grindValue              88      0
+  smith.nextLevelOf                242      0
+  stats.checkLevelUp               150      0
+  stats.getStatsCached             400      0
+  stats.reqLevelOf                 150      0
+  weapons.currentWeapon            241      0
+  weapons.enhanceOf                 15      0
+  weapons.enhancedName             102      0
+  weapons.levelNote                921      0
+  weapons.needsLevel               242      0
+  weapons.parseWeapon              589      0
+  weapons.pct                       16      0
+  weapons.reqsText                  60      0
+  weapons.round1                    16      0
+  weapons.shopPrice                241      0
+  weapons.skillLines                14      0
+  weapons.weaponFrom               120      0
+  weapons.weaponLack              1446      0
+RESULT: PASS (27807/27807 cases passed, 0 problems)
+MolangTest: 1109 ok, 5 parse-only, 0 bad
+StatTreeTest: 691 ok, 0 failed
+RuneBreakTest: 2140 ok, 0 failed
+MonstersMoreTest: 655 ok, 0 failed
+WeaponsMoreTest: 1355 ok, 0 failed
+ArmorMoreTest: 1038 ok, 0 bad
+ArmorGearTest: 341 ok, 0 bad
+RunesMoreTest: 550 ok, 0 bad
+GachaTest: 101 ok, 0 bad
+LimitedRunesTest: 20946 ok, 0 bad
+RuneTipTest: 51771 ok, 0 bad (lines max 20 · width max 36)
+  등급 상한에 걸린 룬 (2026-11-28): [boomerangaxe.common, galerush.common, salamander.common, crosscut.common, undine.rare, brutalcleave.rare, falcondive.rare, bladefan.rare, uppercrash.rare, bladehail.noble, phantomthrust.noble, thundercleave.noble, crescentglaive.noble, shadowblitz.hero, gnome.hero, mortalstrike.hero, grandcross.transcend, skybow.transcend]
+RuneScaleTest: 2470 ok, 0 bad
+== 룬 (P/s = 과녁 하나 초당 배율 · 지킴 = 지키는 유틸의 예산 몫/초)
+  common    어스 브레이커    melee 시전 0.0  P/s 0.580  지킴 0.000  [stun05]
+  common    부메랑 액스     mid   시전 0.0  P/s 0.583  지킴 0.000  []
+  common    게일 러시      melee 시전 0.0  P/s 0.583  지킴 0.000  [blink]
+  common    아이스 랜스     far   시전 0.5  P/s 0.479  지킴 0.000  [slow]
+  common    샐러맨더       mid   시전 0.0  P/s 0.583  지킴 0.000  []
+  common    램파트        melee 시전 0.0  P/s 0.544  지킴 0.067  [reduce, knock]
+  common    크로스 컷      melee 시전 0.0  P/s 0.583  지킴 0.000  []
+  common    라이프 볼트     far   시전 0.0  P/s 0.000  지킴 0.500  []
+  common    스파크 체인     far   시전 0.5  P/s 0.475  지킴 0.000  []
+  common    타이드 래시     mid   시전 0.0  P/s 0.480  지킴 0.000  [pull]
+  common    피어싱 애로     far   시전 0.5  P/s 0.500  지킴 0.000  []
+  rare      솔라 웨이브     mid   시전 0.0  P/s 0.642  지킴 0.000  []
+  rare      체인 애로      far   시전 0.5  P/s 0.604  지킴 0.000  [root]
+  rare      섀도 스트라이크   mid   시전 0.0  P/s 0.642  지킴 0.000  []
+  rare      운디네        mid   시전 0.0  P/s 0.667  지킴 0.000  [knock]
+  rare      오록스 차지     melee 시전 0.0  P/s 0.595  지킴 0.058  [blink, knock, reduce]
+  rare      그로브 블레싱    mid   시전 0.0  P/s 0.000  지킴 0.583  []
+  rare      브루탈 클리브    melee 시전 0.0  P/s 0.667  지킴 0.000  [knock]
+  rare      워 드럼       mid   시전 0.0  P/s 0.000  지킴 0.000  []
+  rare      라이트닝 스트라이크 far   시전 0.6  P/s 0.557  지킴 0.000  [stun05]
+  rare      메일스트롬      mid   시전 0.0  P/s 0.656  지킴 0.000  [pull, lift]
+  rare      팰컨 다이브     far   시전 0.0  P/s 0.667  지킴 0.000  []
+  rare      블레이드 팬     mid   시전 0.0  P/s 0.667  지킴 0.000  []
+  rare      어퍼 크래시     melee 시전 0.0  P/s 0.667  지킴 0.000  [lift]
+  noble     피셔 슬램      mid   시전 0.0  P/s 0.747  지킴 0.000  [lift]
+  noble     블레이드 헤일    melee 시전 0.0  P/s 0.769  지킴 0.000  []
+  noble     썬더 볼리      far   시전 0.5  P/s 0.557  지킴 0.000  [leap]
+  noble     프로스트 버스트   melee 시전 0.0  P/s 0.669  지킴 0.000  [stun1]
+  noble     파이어 스톰     far   시전 0.7  P/s 0.627  지킴 0.000  [pull]
+  noble     포트리스 슬램    melee 시전 0.0  P/s 0.737  지킴 0.082  [shield]
+  noble     팬텀 스러스트    melee 시전 0.0  P/s 0.769  지킴 0.000  []
+  noble     새크리드 서클    mid   시전 0.0  P/s 0.000  지킴 0.667  []
+  noble     스태틱 케이지    far   시전 0.7  P/s 0.637  지킴 0.000  [stun1]
+  noble     썬더 클리브     melee 시전 0.0  P/s 0.769  지킴 0.000  []
+  noble     하이드로 캐논    far   시전 0.8  P/s 0.632  지킴 0.000  [knock]
+  noble     크레센트 글레이브  mid   시전 0.0  P/s 0.769  지킴 0.000  []
+  noble     볼더 토스      far   시전 0.6  P/s 0.598  지킴 0.000  [stun05]
+  noble     체인 훅       mid   시전 0.0  P/s 0.648  지킴 0.000  [pull, stun05]
+  noble     워터 베일      mid   시전 0.0  P/s 0.000  지킴 0.667  []
+  hero      타이탄 해머     melee 시전 0.0  P/s 0.889  지킴 0.000  [leap, stun1]
+  hero      룬 재블린      far   시전 1.1  P/s 0.885  지킴 0.000  []
+  hero      섀도 블리츠     mid   시전 0.0  P/s 0.889  지킴 0.000  [blink]
+  hero      블리자드       far   시전 0.8  P/s 0.774  지킴 0.000  [slow]
+  hero      노움         mid   시전 0.0  P/s 0.889  지킴 0.000  [root]
+  hero      바스티온       melee 시전 0.0  P/s 0.846  지킴 0.125  [allyGuard, knock]
+  hero      모탈 스트라이크   melee 시전 0.0  P/s 0.889  지킴 0.000  []
+  hero      발키리 송      mid   시전 0.0  P/s 0.000  지킴 0.383  []
+  hero      스톰 클라우드    far   시전 0.8  P/s 0.840  지킴 0.000  []
+  hero      타이달 웨이브    far   시전 1.0  P/s 0.740  지킴 0.000  [knock]
+  hero      힐링 레인      far   시전 0.0  P/s 0.000  지킴 0.769  []
+  transcend 스카이폴       far   시전 1.2  P/s 0.889  지킴 0.000  []
+  transcend 버서커        melee 시전 0.0  P/s 0.839  지킴 0.270  [lifesteal, reduce]
+  transcend 루나 엑시큐션    mid   시전 0.0  P/s 0.866  지킴 0.000  [blink, hide, slow]
+  transcend 메테오        far   시전 1.5  P/s 0.844  지킴 0.000  []
+  transcend 스피릿 킹      mid   시전 0.0  P/s 0.868  지킴 0.000  [pull, slow, knock]
+  transcend 이모탈 오스     melee 시전 0.0  P/s 0.804  지킴 0.306  [undying, heal]
+  transcend 그랜드 크로스    melee 시전 0.0  P/s 0.944  지킴 0.000  []
+  transcend 에덴 블룸      mid   시전 0.0  P/s 0.000  지킴 0.445  []
+  transcend 스카이 보우     far   시전 1.0  P/s 0.944  지킴 0.000  []
+  common    P/s 최소 0.475 · 가운데 0.580 · 최대 0.583 (예산/초 0.500)
+  rare      P/s 최소 0.557 · 가운데 0.656 · 최대 0.667 (예산/초 0.583)
+  noble     P/s 최소 0.557 · 가운데 0.669 · 최대 0.769 (예산/초 0.667)
+  hero      P/s 최소 0.740 · 가운데 0.885 · 최대 0.889 (예산/초 0.769)
+  transcend P/s 최소 0.804 · 가운데 0.868 · 최대 0.944 (예산/초 0.889)
+== 직업 (피해/초 — 40렙 125포인트 · 초월 무기 · 과녁 하나 · 0돌)
+  swordsman     평타  172.5  직업   80.2  룬  297.4  합  550.0 (검사 ×1.00 · 룬 54%)  {str 35 dex 90}  버팀 조합: 룬   33.8 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션, 바스티온]
+  swordmaster   평타  172.5  직업   95.9  룬  297.4  합  565.7 (검사 ×1.03 · 룬 53%)  {str 35 dex 90}  버팀 조합: 룬   33.8 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션, 바스티온]
+  bloodknight   평타  172.5  직업  100.0  룬  297.4  합  569.8 (검사 ×1.04 · 룬 52%)  {str 35 dex 90}  버팀 조합: 룬   33.8 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션, 바스티온]
+  warrior       평타  148.3  직업   93.8  룬  255.7  합  497.8 (검사 ×0.91 · 룬 51%)  {str 35 dex 90}  버팀 조합: 룬   29.0 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션, 바스티온]
+  giantslayer   평타  148.3  직업  109.6  룬  255.7  합  513.7 (검사 ×0.93 · 룬 50%)  {str 35 dex 90}  버팀 조합: 룬   29.0 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션, 바스티온]
+  frostraider   평타  148.3  직업  113.5  룬  255.7  합  517.5 (검사 ×0.94 · 룬 49%)  {str 35 dex 90}  버팀 조합: 룬   29.0 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션, 바스티온]
+  mage          평타   59.2  직업  178.1  룬  293.1  합  530.4 (검사 ×0.96 · 룬 55%)  {int 125}  버팀 조합: 룬   38.5 (×0.13) 지킴 4.01  [스카이 보우, 노움, 섀도 블리츠, 스피릿 킹, 루나 엑시큐션, 스카이폴, 룬 재블린, 스톰 클라우드]
+  arcmage       평타   59.2  직업  213.1  룬  293.1  합  565.4 (검사 ×1.03 · 룬 52%)  {int 125}  버팀 조합: 룬   38.5 (×0.13) 지킴 4.01  [스카이 보우, 노움, 섀도 블리츠, 스피릿 킹, 루나 엑시큐션, 스카이폴, 룬 재블린, 스톰 클라우드]
+  necromancer   평타   59.2  직업  220.0  룬  293.1  합  572.3 (검사 ×1.04 · 룬 51%)  {int 125}  버팀 조합: 룬   38.5 (×0.13) 지킴 4.01  [스카이 보우, 노움, 섀도 블리츠, 스피릿 킹, 루나 엑시큐션, 스카이폴, 룬 재블린, 스톰 클라우드]
+  archer        평타   77.6  직업  143.6  룬  296.9  합  518.1 (검사 ×0.94 · 룬 57%)  {str 45 dex 80}  버팀 조합: 룬   38.8 (×0.13) 지킴 4.01  [스카이 보우, 노움, 섀도 블리츠, 스피릿 킹, 루나 엑시큐션, 스카이폴, 룬 재블린, 스톰 클라우드]
+  arsenalking   평타   76.1  직업  173.1  룬  297.1  합  546.2 (검사 ×0.99 · 룬 54%)  {str 50 dex 75}  버팀 조합: 룬   38.8 (×0.13) 지킴 4.01  [스카이 보우, 노움, 섀도 블리츠, 스피릿 킹, 루나 엑시큐션, 스카이폴, 룬 재블린, 스톰 클라우드]
+  bladeranger   평타   77.6  직업  169.5  룬  308.5  합  555.6 (검사 ×1.01 · 룬 56%)  {str 45 dex 80}  버팀 조합: 룬   34.8 (×0.11) 지킴 4.32  [그랜드 크로스, 스카이 보우, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션]
+  assassin      평타  172.5  직업   79.6  룬  297.4  합  549.4 (검사 ×1.00 · 룬 54%)  {str 35 dex 90}  버팀 조합: 룬   33.8 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션, 바스티온]
+  trickster     평타  172.5  직업  100.7  룬  297.4  합  570.6 (검사 ×1.04 · 룬 52%)  {str 35 dex 90}  버팀 조합: 룬   33.8 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션, 바스티온]
+  pierrot       평타  172.5  직업  112.6  룬  297.4  합  582.4 (검사 ×1.06 · 룬 51%)  {str 35 dex 90}  버팀 조합: 룬   33.8 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션, 바스티온]
+  priest        평타   91.5  직업   31.6  룬  299.0  합  422.2 (검사 ×0.77 · 룬 71%)  {dex 20 int 105}  버팀 조합: 룬   33.8 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스카이 보우, 스피릿 킹, 루나 엑시큐션]
+  saint         평타   91.5  직업   38.0  룬  299.0  합  428.5 (검사 ×0.78 · 룬 70%)  {dex 20 int 105}  버팀 조합: 룬   33.8 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스카이 보우, 스피릿 킹, 루나 엑시큐션]
+  warlock       평타  151.5  직업   90.6  룬  280.5  합  522.6 (검사 ×0.95 · 룬 54%)  {str 35 dex 90}  버팀 조합: 룬   37.3 (×0.13) 지킴 4.01  [노움, 섀도 블리츠, 스피릿 킹, 루나 엑시큐션, 스카이 보우, 스카이폴, 크레센트 글레이브, 피셔 슬램]
+  guardian      평타   87.4  직업   60.9  룬  299.2  합  447.5 (검사 ×0.81 · 룬 67%)  {dex 100 vit 25}  버팀 조합: 룬   33.8 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 스카이 보우, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션]
+  yggwarden     평타   87.4  직업   71.2  룬  299.2  합  457.8 (검사 ×0.83 · 룬 65%)  {dex 100 vit 25}  버팀 조합: 룬   33.8 (×0.11) 지킴 4.32  [그랜드 크로스, 노움, 모탈 스트라이크, 스카이 보우, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션]
+  darkknight    평타   84.9  직업  105.6  룬  299.2  합  489.7 (검사 ×0.89 · 룬 61%)  {str 35 dex 90}  버팀 조합: 룬   33.8 (×0.11) 지킴 4.32  [그랜드 크로스, 스카이 보우, 노움, 모탈 스트라이크, 섀도 블리츠, 타이탄 해머, 스피릿 킹, 루나 엑시큐션]
+  근접 ÷ 원거리 피해 조합 (룬) ×1.100
+RuneLoadoutTest: 50 ok, 0 failed
+EconomyTest: 63 ok, 0 bad
+StorageTest: 22 ok, 0 failed
+JobsTest: 2635 ok, 0 failed
+[artifacts-test] checks ok 174, bad 0
+[motions-test] checks ok 14628, bad 0
+RelicsTest: 410 ok, 0 bad
+ElementsTest: 393 ok, 0 failed (runes 57/180 · job skills 29/165)
+FieldTest: 1642 ok, 0 bad (0.95 ms/chunk)
+  sword      공격    97.3  생존  140.0  전투력 11,672
+  dagger     공격    98.3  생존  140.0  전투력 11,731
+  bow        공격    93.4  생존  140.0  전투력 11,437
+  wand       공격   123.3  생존  140.0  전투력 13,137
+  axe        공격    73.6  생존  200.0  전투력 12,136
+  greatsword 공격    89.4  생존  140.0  전투력 11,189
+  shield     공격    31.9  생존  426.7  전투력 11,670
+  lance      공격   102.4  생존  140.0  전투력 11,971
+  scythe     공격    98.3  생존  140.0  전투력 11,731
+  hammer     공격    42.1  생존  260.0  전투력 10,460
+  scepter    공격    64.7  생존  200.0  전투력 11,374
+  처음 1356 · 끝 73039
+CombatPowerTest: 27 ok, 0 bad
+StatRolesTest: 1490 ok, 0 bad
