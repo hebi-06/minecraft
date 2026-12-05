@@ -53,7 +53,8 @@ public final class ArmorSystem {
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final String[] PIECES = {"helmet", "chest", "legs", "boots"};
     /** 스탯 트리 · 장신구 합에 더하는 갑옷 스탯 (갑옷 스탯 → 스탯 트리 보너스 종류) */
-    private static final Map<String, String> TREE_KINDS = Map.of("atk", "atk", "crit", "crit", "critDmg", "critDmg", "hp", "hp", "speed", "speed", "cdr", "cdr", "rune", "rune");
+    private static final Map<String, String> TREE_KINDS = Map.of("atk", "atk", "crit", "crit", "critDmg", "critDmg", "hp", "hp", "speed", "speed", "cdr", "cdr", "rune", "rune",
+            "matk", "matk"); // 2026-12-05 스탯 역할 2판: 마력 컨셉 주옵션 = 마력 % (예전 마력 스탯)
 
     /** 사람마다 입은 갑옷의 합 */
     record State(List<ArmorGear.Worn> worn, Map<String, Double> totals, double defense, Map<String, Integer> abilities, String key) {

@@ -132,7 +132,7 @@ public final class RpgSkillTests {
         h.assertFalse(sp.isUsingItem(), "no hold (no weapon skill)");
         double shot = base(sp, w);
         h.runAfterDelay(20, () -> {
-            h.assertTrue(hitsMatch(TestDummies.dealt(z), shot, w.critMult(), 1), "basic shot " + TestDummies.dealt(z) + " vs " + shot);
+            h.assertTrue(hitsMatch(TestDummies.dealt(z), shot, mmorpg.fabric.RpgCombat.critMultOf(sp, w), 1), "basic shot " + TestDummies.dealt(z) + " vs " + shot);
             done(h, sp);
         });
     }

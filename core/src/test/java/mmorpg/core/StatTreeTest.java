@@ -138,11 +138,11 @@ public final class StatTreeTest {
         pathSum("dex", 0, 1, Map.of("atk", 2.0, "cdr", 4.0, "crit", 11.0, "def", 5.0, "speed", 9.0));
         pathSum("dex", 1, 0, Map.of("atk", 7.0, "cdr", 4.0, "crit", 8.0, "critDmg", 25.0, "speed", 8.0));
         pathSum("dex", 1, 1, Map.of("atk", 2.0, "cdr", 4.0, "crit", 8.0, "def", 5.0, "speed", 14.0));
-        // 2026-12-05 스탯 역할: 마력 나무의 공격력 칸 → 마력 (matk — 마법 피해 %)
+        // 2026-12-05 스탯 역할: 마력 나무의 공격력 칸 → 마력 (matk — 마법 피해 %), 2판: 마력 폭주 I 치명타 피해 25 → 룬 피해 +6 (사용자 "룬스킬 피해 증가 같은걸로")
         pathSum("int", 0, 0, Map.of("matk", 4.0, "cdr", 15.0, "def", 3.0, "hp", 10.0, "rune", 13.0));
-        pathSum("int", 0, 1, Map.of("matk", 4.0, "cdr", 3.0, "critDmg", 25.0, "def", 3.0, "hp", 10.0, "rune", 19.0));
+        pathSum("int", 0, 1, Map.of("matk", 4.0, "cdr", 3.0, "def", 3.0, "hp", 10.0, "rune", 25.0));
         pathSum("int", 1, 0, Map.of("matk", 7.0, "cdr", 15.0, "def", 3.0, "hp", 10.0, "rune", 8.0));
-        pathSum("int", 1, 1, Map.of("matk", 7.0, "cdr", 3.0, "critDmg", 25.0, "def", 3.0, "hp", 10.0, "rune", 14.0));
+        pathSum("int", 1, 1, Map.of("matk", 7.0, "cdr", 3.0, "def", 3.0, "hp", 10.0, "rune", 20.0));
         pathSum("vit", 0, 0, Map.of("def", 19.0, "hp", 46.0));
         pathSum("vit", 0, 1, Map.of("def", 8.0, "hp", 91.0));
         pathSum("vit", 1, 0, Map.of("atk", 3.0, "def", 19.0, "hp", 36.0));

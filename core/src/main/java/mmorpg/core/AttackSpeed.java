@@ -107,7 +107,7 @@ public final class AttackSpeed {
 
     /** 무기 공격력 배율의 스탯 몫 Σ (민첩은 {@link #damageTerm}, 나머지는 스탯 × per) */
     public static double statSum(Map<String, Double> s, Weapon w) {
-        if (StatRoles.enabled()) return StatRoles.weaponSum(s, w); // 2026-12-05 스탯 역할: 민첩은 공격력을 더하지 않음 (치명타 · 공속)
+        if (StatRoles.enabled()) return StatRoles.weaponSum(s, w, null); // 2026-12-05 스탯 역할: 민첩은 공격력을 더하지 않음 (치명타 · 공속)
         double sum = 0;
         for (Weapons.Scaling b : w.scaling()) {
             if (b.stat().equals(stat())) continue; // 민첩은 damageTerm 이 셈

@@ -284,8 +284,8 @@ public final class RpgCombat {
      * 평타 치명타 확률 (combat.js critChanceOf): 무기 확률 + 훅들 (더한 것이 있으면 RUNE_STRIKE.critCap 까지 — 무기 확률이 더 높으면 그대로)
      */
     public static double critChanceOf(ServerPlayer sp, Weapon w, LivingEntity victim) {
-        // 2026-12-05 스탯 역할 (core StatRoles): 마법 무기 평타는 치명타 없음, 물리는 민첩 치명을 더함 (무기 확률은 0)
-        if (mmorpg.core.StatRoles.isMagicWeapon(w)) return 0;
+        // 2026-12-05 스탯 역할 (core StatRoles): 마법 평타 (마력 계수 직업의 무기 · 직업 없이 완드 · 홀 · 마검) 는 치명타 없음, 물리는 민첩 치명을 더함 (무기 확률은 0)
+        if (mmorpg.core.StatRoles.isMagicBasic(w, mmorpg.fabric.job.JobSystem.job(sp))) return 0;
         double add = mmorpg.core.StatRoles.critOf(RpgStats.effective(sp));
         for (CritHook h : CRIT_HOOKS) {
             try {
@@ -420,12 +420,14 @@ public final class RpgCombat {
     public static double powerOf(ServerPlayer sp, Weapon w) {
         // 0.27.0 마검사 「마력 검술」: 칼 평타 · 칼 무기 스킬의 스탯 배율 = 1 + (힘 + 마력 × 0.5) × 2% (JobSystem.damageStats — 다른 직업 · 무기는 그대로)
         Map<String, Double> eff = mmorpg.fabric.job.JobSystem.damageStats(sp, w, RpgStats.effective(sp));
-        // 2026-12-05 스탯 역할 (core StatRoles): 마법 무기 (완드 · 홀 · 마검) 평타 = 마력 % · 피해 × magicMult (치명타 없음), 갑옷 공격력 (깡) 은 물리 무기만
-        boolean magic = mmorpg.core.StatRoles.isMagicWeapon(w);
+        // 2026-12-05 스탯 역할 2판 (core StatRoles): 평타 스탯 = 직업 무기면 직업 계수 (탱커 체력 · 힐러 · 마법 마력 · 나머지 힘), 아니면 무기 종류의 스탯.
+        // 마법 (마력) 평타 = 마력 % · × magicMult (치명타 없음), 갑옷 공격력 (깡) 은 물리만
+        mmorpg.core.Jobs.Job job = mmorpg.fabric.job.JobSystem.job(sp);
+        boolean magic = mmorpg.core.StatRoles.isMagicBasic(w, job);
         // 2026-12-04 갑옷 부옵션 공격력 (깡): 무기 공격력에 더함 — (무기 공격력 + 깡) × 나머지 = 무기 공격력 × 나머지 × (1 + 깡 ÷ 무기 공격력)
         double flat = magic ? 0 : Math.max(0, flatAtk.applyAsDouble(sp));
         double flatMult = flat > 0 ? 1 + flat / Math.max(1, w.damage()) : 1;
-        return Combat.powerMultiplier(eff, w, mmorpg.fabric.gear.WeaponEnhance.held(sp, w)) * mmorpg.fabric.stattree.StatTrees.dmgMult(sp, magic)
+        return Combat.powerMultiplier(eff, w, mmorpg.fabric.gear.WeaponEnhance.held(sp, w), job) * mmorpg.fabric.stattree.StatTrees.dmgMult(sp, magic)
                 * (magic ? mmorpg.core.StatRoles.magicMult() : 1) * dealtMult.applyAsDouble(sp) * flatMult; // 0.19.0 가호 (세계수의 가호 — 걸린 동안 1 + 가호)
     }
 
@@ -435,9 +437,12 @@ public final class RpgCombat {
     /** 2026-12-04 활 · 완드 평타를 쏨 (ArmorPowers — 초월 「질풍」 평타 셈) */
     public static java.util.function.BiConsumer<ServerPlayer, Weapon> shotHook = (p, w) -> {};
 
-    /** 치명타 배율 = 무기 배율 + 스탯 트리 치명타 피해 (7단계 — ×1.5 에 +10% → ×1.6) */
+    /**
+     * 치명타 배율 = 무기 배율 + 스탯 트리 치명타 피해 (7단계 — ×1.5 에 +10% → ×1.6). 2026-12-05 스탯 역할 3판: + 민첩 치명타 피해 (core Combat.critMultOf — 무기 배율은
+     * 모든 종류가 같음)
+     */
     public static double critMultOf(ServerPlayer sp, Weapon w) {
-        return w.critMult() + mmorpg.fabric.stattree.StatTrees.critDmgAdd(sp);
+        return Combat.critMultOf(w, RpgStats.effective(sp), mmorpg.fabric.stattree.StatTrees.critDmgAdd(sp));
     }
 
     public static boolean rollCrit(ServerPlayer sp, Weapon w) {
@@ -462,10 +467,11 @@ public final class RpgCombat {
         Map<String, Double> tree = mmorpg.fabric.stattree.StatTrees.totals(sp); // 나무 넷만 (아티팩트 · 갑옷 빼고 — 상한 적용)
         double cBase = Math.min(CRIT_CAP, cw + tree.getOrDefault("crit", 0.0) / 100);
         double mBase = mw + tree.getOrDefault("critDmg", 0.0) / 100;
-        // 2026-12-05 스탯 역할 (core StatRoles): 무기 확률 0 · 민첩 치명은 바탕에 넣지 않음 (찍은 민첩만큼 평균이 오름 — 바탕 = 스탯 트리만)
-        double dex = mmorpg.core.StatRoles.critOf(RpgStats.effective(sp));
+        // 2026-12-05 스탯 역할 (core StatRoles): 무기 확률 0 · 민첩 치명 (확률 · 3판 치명타 피해) 은 바탕에 넣지 않음 (찍은 민첩만큼 평균이 오름 — 바탕 = 스탯 트리만)
+        Map<String, Double> eff = RpgStats.effective(sp);
+        double dex = mmorpg.core.StatRoles.critOf(eff);
         double c = Math.min(CRIT_CAP, cw + dex + mmorpg.fabric.stattree.StatTrees.critAdd(sp));
-        double m = mw + mmorpg.fabric.stattree.StatTrees.critDmgAdd(sp);
+        double m = mw + mmorpg.core.StatRoles.critDmgOf(eff) + mmorpg.fabric.stattree.StatTrees.critDmgAdd(sp);
         return new CritParts(cBase, mBase, c, m);
     }
 
@@ -490,6 +496,21 @@ public final class RpgCombat {
         return new SkillCrit(crit, Combat.skillCritMult(crit, p.cBase(), p.mBase(), p.m()));
     }
 
+    /**
+     * 2026-12-05 스탯 역할 2판: 룬 · 공용 스킬의 치명 (사용자 "룬 스킬에 마력계수 공격력 계수 다시 삭제하고 레벨비례 데미지로") — 확률은 직업 스킬과 같지만 (민첩 + 트리 +
+     * 장비) 바탕 = 스탯 (민첩 + 스탯 트리) 으로 나눔 → 찍은 스탯과 상관없이 평균 1, 장비 (갑옷 · 아티팩트) 치명 · 치명 피해만 평균을 올림. 마력 계수 직업도 같음 (룬은 물리 ·
+     * 마법이 없음)
+     */
+    public static SkillCrit runeCrit(ServerPlayer sp) {
+        if (sp == null || !skillCritOn.test(sp)) return SkillCrit.NONE;
+        CritParts p = critParts(sp);
+        Map<String, Double> eff = RpgStats.effective(sp);
+        double cBase = Math.min(CRIT_CAP, p.cBase() + mmorpg.core.StatRoles.critOf(eff));
+        double mBase = p.mBase() + mmorpg.core.StatRoles.critDmgOf(eff); // 3판 민첩 치명타 피해도 바탕 (룬은 스탯과 상관없음)
+        boolean crit = forceCrit != null ? forceCrit : sp.getRandom().nextDouble() < p.c();
+        return new SkillCrit(crit, Combat.skillCritMult(crit, cBase, mBase, p.m()));
+    }
+
     /** 직업 스킬 · 룬 피해의 평균 배율 (갑옷 · 아티팩트 치명 몫 — 없으면 1, 시험 · 표) */
     public static double skillCritExpected(ServerPlayer sp) {
         if (sp == null || !skillCritOn.test(sp)) return 1;
@@ -499,7 +520,7 @@ public final class RpgCombat {
 
     /** 평타 치명타 (룬 훅으로 더한 확률 포함 — victim 은 null 일 수 있음) */
     public static boolean rollCrit(ServerPlayer sp, Weapon w, LivingEntity victim) {
-        if (mmorpg.core.StatRoles.isMagicWeapon(w)) return false; // 2026-12-05 스탯 역할: 마력 (마법 무기 평타) 은 치명타 없음
+        if (mmorpg.core.StatRoles.isMagicBasic(w, mmorpg.fabric.job.JobSystem.job(sp))) return false; // 2026-12-05 스탯 역할: 마력 (마법 평타) 은 치명타 없음
         if (forceCrit != null) return forceCrit;
         if (sureCrit.test(sp, w)) return true; // 0.27.0 검사 섬보: 다음 평타 한 번 치명타 확정 (JobSystem — 쓰면 지움)
         return sp.getRandom().nextDouble() < critChanceOf(sp, w, victim);

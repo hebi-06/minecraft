@@ -169,7 +169,7 @@ public final class RpgMotionTests {
     /** 평타 한 번 (치명타면 × 치명타 배율 — 함께 도는 다른 시험이 RpgCombat.forceCrit 를 풀 수 있어 둘 다 맞는 것으로) */
     private static boolean oneHit(double v, ServerPlayer sp, Weapon w) {
         double f = full(sp, w);
-        return near(v, f) || near(v, f * w.critMult());
+        return near(v, f) || near(v, f * RpgCombat.critMultOf(sp, w)); // 2026-12-05 3판: + 민첩 치명타 피해
     }
 
     @GameTest(environment = ENV, maxTicks = 60)
@@ -553,7 +553,7 @@ public final class RpgMotionTests {
     /** 평타 한 번 + 더한 피해 add (치명타면 평타만 × 치명타 배율 — 더한 피해는 치명타 뒤에 더함) */
     private static boolean oneHitPlus(double v, ServerPlayer sp, Weapon w, double add) {
         double f = full(sp, w);
-        return near(v, f + add) || near(v, f * w.critMult() + add);
+        return near(v, f + add) || near(v, f * RpgCombat.critMultOf(sp, w) + add);
     }
 
     /**

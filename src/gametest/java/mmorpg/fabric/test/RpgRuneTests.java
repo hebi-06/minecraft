@@ -8,6 +8,7 @@ import mmorpg.core.Obj;
 import mmorpg.core.Runes;
 import mmorpg.core.Weapon;
 import mmorpg.core.Weapons;
+import mmorpg.fabric.RpgCombat;
 import mmorpg.fabric.RpgItems;
 import mmorpg.fabric.RpgPlayers;
 import mmorpg.fabric.RpgStats;
@@ -139,7 +140,7 @@ public final class RpgRuneTests {
         double base = w.damage() * Combat.powerMultiplier(RpgStats.effective(sp), w, 0); // 0.39.0: 공격 대기 충전 없이 온전한 피해
         sp.attack(z);
         double dealt = TestDummies.dealt(z);
-        h.assertTrue(Math.abs(dealt - (base + bonus)) < 1e-3 || Math.abs(dealt - (base * w.critMult() + bonus)) < 1e-3,
+        h.assertTrue(Math.abs(dealt - (base + bonus)) < 1e-3 || Math.abs(dealt - (base * RpgCombat.critMultOf(sp, w) + bonus)) < 1e-3,
                 "basic " + base + " + strike " + bonus + " vs dealt " + dealt);
         done(h, sp);
     }

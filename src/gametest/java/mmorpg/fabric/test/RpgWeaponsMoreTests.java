@@ -161,7 +161,7 @@ public final class RpgWeaponsMoreTests {
         });
         h.runAfterDelay(4, () -> {
             double x = TestDummies.dealt(b);
-            double cm = w.critMult(); // 함께 도는 시험이 forceCrit 를 풀 수 있어 치명타 차이는 둘 다 맞는 것으로
+            double cm = mmorpg.fabric.RpgCombat.critMultOf(sp, w); // 함께 도는 시험이 forceCrit 를 풀 수 있어 치명타 차이는 둘 다 맞는 것으로 (3판: + 민첩 치명타 피해)
             h.assertTrue(Math.abs(x - main[0]) < 1e-3 || Math.abs(x - main[0] * cm) < 1e-3 || Math.abs(x * cm - main[0]) < 1e-3,
                     "slash area 100% " + x + " vs " + main[0]);
             h.assertTrue(TestDummies.dealt(c) == 0, "behind not hit " + TestDummies.dealt(c));

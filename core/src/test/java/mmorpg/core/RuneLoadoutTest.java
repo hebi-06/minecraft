@@ -43,7 +43,7 @@ public final class RuneLoadoutTest {
     record RV(Runes.Rune r, String name, String grade, String range, double cast, double dmg, double guard, List<String> utils) {}
 
     /** 직업 하나의 셈 */
-    record JV(String id, String role, double basic, double job, double dmgRunes, double guardRunes, double guard, List<String> picks, boolean far) {
+    record JV(String id, String role, double basic, double job, double dmgRunes, double guardRunes, double guard, List<String> picks, boolean far, String build) {
         double total() {
             return basic + job + dmgRunes;
         }
@@ -83,24 +83,11 @@ public final class RuneLoadoutTest {
         return out;
     }
 
-    /** 직업의 스탯 (40렙 · 125포인트) */
+    /** 직업의 스탯 (40렙 · 125포인트 — 예전: 직업의 스탯 83 : 42) */
     static Map<String, Double> statsOf(Jobs.Job b) {
         Map<String, Double> s = new HashMap<>();
         s.put("lvmax", 40.0);
         s.put("level", 40.0);
-        if (StatRoles.enabled()) {
-            // 2026-12-05 스탯 역할: 40렙 초월 무기의 요구 (단검 · 활 · 낫 = 민첩 ½ + 힘 ½) + 남은 포인트 — 마력 직업은 마력, 물리 직업은 민첩을 요구하지 않는 무기면
-            // 민첩 (처음 몇 포인트의 치명이 힘보다 셈 — 세션 StatRolesStudy 의 가장 좋은 분배와 같은 쪽), 민첩을 요구하면 힘
-            double sum = 0;
-            boolean dexReq = false;
-            for (Weapons.Req r : Weapons.requiredStats(40, 4, b.weapons().get(0))) {
-                s.merge(r.stat(), r.value(), Double::sum);
-                sum += r.value();
-                dexReq |= r.stat().equals("dex");
-            }
-            s.merge(StatRoles.isMagicJob(b) ? "int" : dexReq ? "str" : "dex", 125 - sum, Double::sum);
-            return s;
-        }
         List<String> st = b.stats();
         if (st.size() == 1) s.put(st.get(0), 125.0);
         else {
@@ -110,27 +97,51 @@ public final class RuneLoadoutTest {
         return s;
     }
 
+    /** 2026-12-05 스탯 역할 2판 (요구 스탯 없음 — 사용자 "본인이 찍고 싶은 스텟 찍을수 있게"): 계수 스탯 125 − 민첩 + 민첩 (치명 · 공속) */
+    static Map<String, Double> rolesStats(Jobs.Job j, double dex) {
+        Map<String, Double> s = new HashMap<>();
+        s.put("lvmax", 40.0);
+        s.put("level", 40.0);
+        s.put(StatRoles.coefStat(j), 125.0 - dex);
+        s.put("dex", dex);
+        return s;
+    }
+
     static JV jobOf(String id, List<RV> runes) {
         Jobs.Job j = Jobs.job(id);
         Jobs.Job b = j.advanced() ? Jobs.job(j.base()) : j;
-        Map<String, Double> s = statsOf(b);
+        if (!StatRoles.enabled()) return jobOf(id, runes, statsOf(b)); // 2차는 1차와 같은 적용 스탯
+        // 2026-12-05 스탯 역할 2판: 직업마다 가장 센 분배 (민첩 0 ~ 100 · 5씩 — 나머지는 직업 계수 스탯. 반전 2차는 계수 스탯이 다를 수 있음 — 다크 나이트 힘)
+        JV best = null;
+        for (int d = 0; d <= 100; d += 5) {
+            JV v = jobOf(id, runes, rolesStats(j, d));
+            if (best == null || v.total() > best.total() + 1e-9) best = v;
+        }
+        return best;
+    }
+
+    static JV jobOf(String id, List<RV> runes, Map<String, Double> s) {
+        Jobs.Job j = Jobs.job(id);
+        Jobs.Job b = j.advanced() ? Jobs.job(j.base()) : j;
         String wt = b.weapons().get(0);
         Weapon w = Weapons.weaponFrom(wt, 40, "transcend");
-        // 2026-12-05 스탯 역할: 평타 치명 = 민첩 (마법 무기는 없음 · × magicMult), 직업 스킬 · 룬 = 물리면 민첩 치명 기대 · 마법이면 × magicMult (치명 없음)
-        double cw = Combat.critChanceOf(w, s, 0);
-        double magicW = StatRoles.isMagicWeapon(w) ? StatRoles.magicMult() : 1;
-        double hit = w.damage() * Combat.statMultiplier(s, w) * (1 + cw * Math.max(0, w.critMult() - 1)) * magicW;
+        // 2026-12-05 스탯 역할 2판: 평타 = 직업 계수 스탯 · 치명 = 민첩 (마법은 없음 · × magicMult), 직업 스킬 = 물리면 민첩 치명 기대 · 마법이면 × magicMult,
+        // 룬 = 레벨 비례 (치명은 스탯 바탕으로 나눠 평균 1)
+        double cw = Combat.critChanceOf(w, s, 0, j);
+        double magicW = StatRoles.isMagicBasic(w, j) ? StatRoles.magicMult() : 1;
+        double cm = Combat.critMultOf(w, s, 0); // 3판: + 민첩 치명타 피해
+        double hit = w.damage() * Combat.statMultiplier(s, w, j) * (1 + cw * Math.max(0, cm - 1)) * magicW;
         double speed = AttackSpeed.speed(s);
         double rate = Weapons.isRangedType(wt) ? 20.0 / (20 * AttackSpeed.rangedSlow() / speed) : 20.0 / Motions.attackInterval(speed);
         double basic = hit * rate;
-        double physE = 1 + StatRoles.critOf(s) * Math.max(0, w.critMult() - 1);
+        double physE = 1 + StatRoles.critOf(s) * Math.max(0, cm - 1);
         double P = Jobs.power(j, s, w) * (StatRoles.isMagicJob(j) ? StatRoles.magicMult() : physE);
         double job = 0;
         for (Jobs.Skill k : j.skills()) if (k.total() > 0 && k.cd() > 0) job += k.total() * Jobs.damageScale(k) / k.cd() * P;
         boolean far = j.role().contains("원거리");
         List<RV> usable = new ArrayList<>(runes);
         if (far) usable.removeIf(v -> "melee".equals(v.range()));
-        java.util.function.ToDoubleFunction<RV> rp = v -> Runes.runePower(s, v.r().family(), w) * (StatRoles.isMagicFamily(v.r().family()) ? StatRoles.magicMult() : physE);
+        java.util.function.ToDoubleFunction<RV> rp = v -> Runes.runePower(s, v.r().family());
         java.util.function.ToDoubleFunction<RV> val = v -> v.dmg() > 0 ? v.dmg() * rp.applyAsDouble(v) - v.cast() * basic / v.r().cd() : 0;
         List<RV> byDmg = new ArrayList<>(usable);
         byDmg.sort(Comparator.comparingDouble(val).reversed());
@@ -147,7 +158,9 @@ public final class RuneLoadoutTest {
             gr += Math.max(0, val.applyAsDouble(byGuard.get(i)));
             gg += byGuard.get(i).guard();
         }
-        return new JV(id, j.role(), basic, job, dr, gr, gg, picks, far);
+        StringBuilder build = new StringBuilder();
+        for (String k : List.of("str", "dex", "int", "vit")) if (Stats.get(s, k) > 0) build.append(build.length() > 0 ? " " : "").append(k).append(' ').append((int) Stats.get(s, k));
+        return new JV(id, j.role(), basic, job, dr, gr, gg, picks, far, build.toString());
     }
 
     public static void main(String[] args) {
@@ -176,8 +189,8 @@ public final class RuneLoadoutTest {
         System.out.println("== 직업 (피해/초 — 40렙 125포인트 · 초월 무기 · 과녁 하나 · 0돌)");
         for (String id : ids) {
             JV v = jobs.get(id);
-            System.out.printf(Locale.ROOT, "  %-13s 평타 %6.1f  직업 %6.1f  룬 %6.1f  합 %6.1f (검사 ×%.2f · 룬 %2.0f%%)  버팀 조합: 룬 %6.1f (×%.2f) 지킴 %.2f  [%s]%n", id, v.basic(),
-                    v.job(), v.dmgRunes(), v.total(), v.total() / sw, v.dmgRunes() / v.total() * 100, v.guardRunes(), v.guardRunes() / v.dmgRunes(), v.guard(),
+            System.out.printf(Locale.ROOT, "  %-13s 평타 %6.1f  직업 %6.1f  룬 %6.1f  합 %6.1f (검사 ×%.2f · 룬 %2.0f%%)  {%s}  버팀 조합: 룬 %6.1f (×%.2f) 지킴 %.2f  [%s]%n", id,
+                    v.basic(), v.job(), v.dmgRunes(), v.total(), v.total() / sw, v.dmgRunes() / v.total() * 100, v.build(), v.guardRunes(), v.guardRunes() / v.dmgRunes(), v.guard(),
                     String.join(", ", v.picks()));
         }
 

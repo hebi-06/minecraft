@@ -30,12 +30,7 @@ public final class RuneTip {
      * @param runeMult 스탯 트리 배수 (1 + (공격력 % + 룬 피해 %) / 100 — 서버 StatTrees.runeMult 와 같음)
      * @param maxHp    최대 체력 (회복 · 보호막 숫자 — 0 이하 · NaN 이면 비율로)
      */
-    public record Viewer(Map<String, Double> stats, double runeMult, double maxHp, double magicRuneMult, Weapon weapon) {
-        /** 예전 꼴 (마법 룬 배율 = runeMult · 든 무기 모름) */
-        public Viewer(Map<String, Double> stats, double runeMult, double maxHp) {
-            this(stats, runeMult, maxHp, runeMult, null);
-        }
-    }
+    public record Viewer(Map<String, Double> stats, double runeMult, double maxHp) {}
 
     private static final Rules R = Rules.get();
     private static final Obj RUNE = R.obj("RUNE");
@@ -81,10 +76,8 @@ public final class RuneTip {
         double applied = Double.NaN;
         if (viewer != null && viewer.stats() != null) {
             // 0.49.0 유틸 값 · 시간 보정 (쓸 때 위력에 곱하는 것과 같음 — Runes.damageScale)
-            // 2026-12-05 스탯 역할 (StatRoles): 마법 룬 = 마력 위력 · 마력 % · 피해 × magicMult (치명타 없음), 물리 룬 = 힘 위력 · 공격력 % (치명 전 숫자)
-            boolean magic = StatRoles.isMagicFamily(r.family());
-            double rm = magic ? viewer.magicRuneMult() : viewer.runeMult();
-            pBase = Runes.runePower(viewer.stats(), r.family(), viewer.weapon()) * (rm > 0 ? rm : 1) * (magic ? StatRoles.magicMult() : 1) * Runes.damageScale(r);
+            // 2026-12-05 스탯 역할 2판: 룬 위력은 레벨 비례 (Runes.runePower), runeMult = 보는 사람의 직업 % (공격력 · 마력) + 룬 피해 %
+            pBase = Runes.runePower(viewer.stats(), r.family()) * (viewer.runeMult() > 0 ? viewer.runeMult() : 1) * Runes.damageScale(r);
             scale = Runes.supportScale(viewer.stats(), r.family());
             applied = Runes.runeStat(viewer.stats(), r.family()).value();
             if (viewer.maxHp() > 0) maxHp = viewer.maxHp();
@@ -99,9 +92,11 @@ public final class RuneTip {
         out.addAll(flow(c));
         if (c.strike()) out.addAll(scaleLines(c)); // 평타 강화: 평타마다 피해 줄 다음
         for (String l : wrap(effects(c), LINE_MAX)) out.add("§r" + L + l);
-        // 2026-12-05 스탯 역할: 피해 룬은 계수 줄 대신 물리 (힘 · 치명타) / 마법 (마력 · 치명타 없음) — 피해 위력이 그 스탯만 따름 (지원 룬은 계수 줄 그대로)
-        if (StatRoles.enabled() && dealsDamage(c)) out.add(roleLine(r));
-        else out.addAll(coefLines(r));
+        // 2026-12-05 스탯 역할 2판: 룬은 레벨 비례 — 계수 줄 대신 "피해 = 레벨 비례" (새 룬은 예전처럼 줄 없음 — 사용자 "표시를 없애")
+        if (StatRoles.runeLevel()) {
+            Obj fam = FAMILIES.objOrNull(r.family());
+            if (fam == null || !fam.truthy("set")) out.add(LEVEL_LINE);
+        } else out.addAll(coefLines(r));
         String summary = RuneBreak.summaryLine(lv, false);
         out.add(lv == 0 ? "§r" + L + plain(summary) : summary);
         out.addAll(tiers(c));
@@ -600,10 +595,8 @@ public final class RuneTip {
 
     // ------------------------------------------------------------------ 계수 (그대로)
 
-    /** 2026-12-05 스탯 역할 (StatRoles): 피해 룬의 갈래 줄 */
-    public static String roleLine(Runes.Rune r) {
-        return "§r" + L + (StatRoles.isMagicFamily(r.family()) ? "마법 룬 · 마력 · 치명타 없음" : "물리 룬 · 힘 · 치명타");
-    }
+    /** 2026-12-05 스탯 역할 2판: 룬 위력 줄 (계수 줄 대신 — 새 룬은 줄 없음) */
+    public static final String LEVEL_LINE = "§r" + L + "피해 = 레벨 비례 (스탯과 상관없음)";
 
     private static List<String> coefLines(Runes.Rune r) {
         Obj f = FAMILIES.objOrNull(r.family());

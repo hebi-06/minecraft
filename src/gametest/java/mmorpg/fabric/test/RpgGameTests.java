@@ -306,7 +306,7 @@ public final class RpgGameTests {
         RpgCombat.forceCrit = true;
         sp.attack(z);
         RpgCombat.forceCrit = null;
-        double crit = w.damage() * Combat.powerMultiplier(RpgData.of(sp).effective(), w, 0) * w.critMult();
+        double crit = w.damage() * Combat.powerMultiplier(RpgData.of(sp).effective(), w, 0) * RpgCombat.critMultOf(sp, w); // 2026-12-05 3판: + 민첩 치명타 피해
         near(h, hp0 - z.getHealth(), crit, 1e-3, "crit damage (numbers " + numbersNear(h, z.getEyePosition()).stream().map(RpgGameTests::textOf).toList() + ")");
         String wantCrit = DamageNumbers.number(crit) + "!";
         h.assertTrue(numbersNear(h, z.getEyePosition()).stream().anyMatch(e -> textOf(e).contains(wantCrit)), "crit number " + wantCrit);
@@ -338,7 +338,7 @@ public final class RpgGameTests {
         h.succeedWhen(() -> {
             double dealt = 500 - z.getHealth();
             h.assertTrue(dealt > 0, "bow hit");
-            h.assertTrue(Math.abs(dealt - base) < 1e-3 || Math.abs(dealt - base * w.critMult()) < 1e-3, "bow damage " + dealt + " vs " + base);
+            h.assertTrue(Math.abs(dealt - base) < 1e-3 || Math.abs(dealt - base * RpgCombat.critMultOf(sp, w)) < 1e-3, "bow damage " + dealt + " vs " + base);
             h.getLevel().getServer().getPlayerList().remove(sp);
         });
     }

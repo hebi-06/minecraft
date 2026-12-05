@@ -264,8 +264,12 @@ public final class JobTrainer {
             b.append('⇧').append(KEYS.charAt(i)).append(' ').append(Jobs.unlockLevel(i)).append("렙");
         }
         out.add(b.toString());
-        out.add("§7칸은 직업 무기를 들고 요구 스탯을 맞춰야 씁니다.");
-        out.add("§7위력 = 레벨 기본값 × (1 + 적용 스탯 × " + fmt(Jobs.perPoint() * 100) + "%)");
+        // 2026-12-05 스탯 역할 2판: 요구 스탯 없음 (요구 레벨만) · 위력 = 직업 계수 스탯 (탱커 체력 · 힐러 · 마법 마력 · 나머지 힘)
+        out.add(mmorpg.core.Weapons.requirementOn() ? "§7칸은 직업 무기를 들고 요구 스탯을 맞춰야 씁니다." : "§7칸은 직업 무기를 들어야 씁니다 (무기의 요구 레벨).");
+        if (mmorpg.core.StatRoles.enabled()) {
+            out.add("§7위력 = 레벨 기본값 × (1 + 직업 계수 스탯 × " + fmt(mmorpg.core.StatRoles.rate("str") * 100) + "% · 마력 "
+                    + fmt(mmorpg.core.StatRoles.rate("int") * 100) + "%)");
+        } else out.add("§7위력 = 레벨 기본값 × (1 + 적용 스탯 × " + fmt(Jobs.perPoint() * 100) + "%)");
         out.add(cost <= 0 ? "§a첫 전직은 무료" : "§e직업 바꾸기: " + cost + " " + Inv.CURRENCY_NAME);
         out.add("§8/job — 내 직업 · 칸 보기");
         return out;

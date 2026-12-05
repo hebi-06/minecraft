@@ -134,19 +134,14 @@ public final class RuneCast {
 
     /** 룬 위력 P (runePower — 실제 스탯: 찍은 스탯 + 룬 버프) */
     public static double power(ServerPlayer sp, String family) {
-        // 2026-12-05 스탯 역할 (core StatRoles — 사용자 "룬도 물리·마법을 따름"): 마력 계열 = 마력, 나머지 = 힘 (+ 든 무기가 같은 갈래면 요구 체력 몫)
+        // 2026-12-05 스탯 역할 2판 (core StatRoles — 사용자 "룬 스킬에 마력계수 공격력 계수 다시 삭제하고 레벨비례 데미지로"): 레벨 비례 (무기는 쓰지 않음)
         return Runes.runePower(RpgStats.effective(sp), family, RpgCombat.weaponOf(sp.getMainHandItem()));
     }
 
-    /**
-     * 알림 · 행동 줄의 스탯 글. 2026-12-05 스탯 역할 (core StatRoles) 이면 피해 룬은 피해 스탯 ("힘 70 · 물리" · "마력 125 · 마법"), 그 밖 (지원 룬 · 규칙 없음) 은
-     * 적용 스탯 (예전)
-     */
+    /** 알림 · 행동 줄의 스탯 글 (적용 스탯 — 2026-12-05 스탯 역할 2판부터 룬은 레벨 비례라 "레벨 40") */
     static String statText(ServerPlayer sp, Runes.Rune r, String sep) {
-        if (mmorpg.core.StatRoles.enabled() && Runes.runeTotalMult(r.def()) > 0) {
-            boolean magic = mmorpg.core.StatRoles.isMagicFamily(r.family());
-            return mmorpg.core.StatRoles.statLabel(RpgStats.effective(sp), RpgCombat.weaponOf(sp.getMainHandItem()), magic) + (magic ? " · 마법" : " · 물리");
-        }
+        // 2026-12-05 스탯 역할 2판: 룬은 레벨 비례 — 스탯 대신 레벨
+        if (mmorpg.core.StatRoles.runeLevel()) return "레벨 " + mmorpg.core.Js.str(mmorpg.core.Stats.get(RpgStats.effective(sp), "lvmax"));
         return Runes.runeStatLabel(applied(sp, r.family()), sep);
     }
 

@@ -224,13 +224,14 @@ public final class ArmorGearTest {
             check(ArmorGear.abilitySteps(c, 3, "§f").contains("§e§l"), c + " step 3 bright");
         }
         // 2026-12-04 사용자 "공격력 빼고 다 올리자": 치명타 · 파괴 · 질풍 · 마력 해방 · 행운 (공격력 「광전」 은 그대로)
-        check(ArmorGear.concept("crit").set() == 10 && ArmorGear.ability("crit", "crit") == 4, "crit 10 · 4");
-        check(ArmorGear.concept("critDmg").set() == 33 && ArmorGear.ability("critDmg", "critDmg") == 5, "critDmg 33 · 5");
-        check(ArmorGear.concept("aspd").set() == 25 && ArmorGear.ability("aspd", "aspd") == 9, "aspd 25 · 9");
-        check(ArmorGear.concept("int").set() == 20 && ArmorGear.ability("int", "rune") == 6, "int 20 · rune 6");
+        // 2026-12-05 스탯 역할 2판 (사용자 "4. 바꿔"): 무기 치명 0 · 민첩 치명 → 치명타 9 · 3.5, 파괴 45 · 7, 질풍 35 · 10, 마력 = 마력 % (matk) 15 (힐러 · 마법 직업)
+        check(ArmorGear.concept("crit").set() == 9 && ArmorGear.ability("crit", "crit") == 3.5, "crit 9 · 3.5");
+        check(ArmorGear.concept("critDmg").set() == 45 && ArmorGear.ability("critDmg", "critDmg") == 7, "critDmg 45 · 7");
+        check(ArmorGear.concept("aspd").set() == 35 && ArmorGear.ability("aspd", "aspd") == 10, "aspd 35 · 10");
+        check(ArmorGear.concept("int").set() == 15 && ArmorGear.concept("int").stat().equals("matk") && ArmorGear.ability("int", "rune") == 6, "int matk 15 · rune 6");
         check(ArmorGear.ability("drop", "chance") == 5 && ArmorGear.concept("atk").set() == 10 && ArmorGear.ability("atk", "atk") == 5 && ArmorGear.ability("atk", "hpCut") == 5,
                 "drop 5 · atk unchanged");
-        check(ArmorGear.abilitySteps("crit", -1, "§f").replaceAll("§.", "").contains("4/8/12/16%p"), "crit steps");
+        check(ArmorGear.abilitySteps("crit", -1, "§f").replaceAll("§.", "").contains("3.5/7/10.5/14%p"), "crit steps " + ArmorGear.abilitySteps("crit", -1, "§f").replaceAll("§.", ""));
         // 직업 스킬 · 룬 치명 (Combat.skillCritMult — 바탕 = 무기 + 스탯 트리로 나눔): 갑옷 · 아티팩트 치명이 없으면 평균 1
         check(Math.abs(Combat.skillCritExpected(0.54, 2.5, 0.54, 2.5) - 1) < 1e-12, "skill crit avg 1 without armor");
         double eb = 1 + 0.54 * 1.5;

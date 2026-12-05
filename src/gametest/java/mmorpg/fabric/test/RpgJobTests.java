@@ -3,7 +3,6 @@ package mmorpg.fabric.test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import mmorpg.core.Combat;
 import mmorpg.core.Economy;
 import mmorpg.core.Jobs;
 import mmorpg.core.Weapon;
@@ -222,9 +221,9 @@ public final class RpgJobTests {
             h.assertTrue(JobSkills.skill(sp, 0).lock(sp).equals("칼"), "bare hand locks: " + JobSkills.skill(sp, 0).lock(sp));
             hold(sp, Weapons.weaponFrom("axe", 0, "common"));
             h.assertTrue(JobSkills.skill(sp, 0).lock(sp).equals("칼"), "axe locks swordsman");
-            // 요구 스탯: 힘이 모자란 40렙 초월 칼
+            // 2026-12-05 스탯 역할 2판: 요구 스탯 없음 — 힘이 적어도 40렙 초월 칼로 씀 (요구 레벨만)
             hold(sp, Weapons.weaponFrom("sword", 40, "transcend"));
-            h.assertTrue(JobSkills.skill(sp, 0).lock(sp).equals("요구 스탯"), "stat lock: " + JobSkills.skill(sp, 0).lock(sp));
+            h.assertTrue(JobSkills.skill(sp, 0).lock(sp).isEmpty(), "no stat lock: " + JobSkills.skill(sp, 0).lock(sp));
             hold(sp, Weapons.weaponFrom("sword", 0, "common"));
             // 직업 바꾸기: 검세 · 재사용 대기가 지워짐
             JobTraits.setStacks(sp, 4);
@@ -239,27 +238,30 @@ public final class RpgJobTests {
         RpgGearTests.done(h, sp);
     }
 
-    /** 마검사 「마력 검술」: 칼의 요구 힘 = 힘 + 마력, 칼 배율의 힘 = 힘 + 마력 × 0.5 — 마검 (티르빙) 은 그대로 · 다른 직업은 그대로 */
+    /**
+     * 마검사 (2026-12-05 스탯 역할 2판): 요구 스탯 없음 · 칼 · 마검 모두 마력 계수 (마법 — 치명타 없음 · 마력 %), 다른 직업의 칼은 그 직업의 계수 (검사 힘), 직업이 없으면
+     * 무기 종류의 스탯 (칼 힘 · 마검 마력)
+     */
     @GameTest(environment = ENV, maxTicks = 20)
     public void magicSword(GameTestHelper h) {
         ServerPlayer sp = jobPlayer(h, null, Map.of("str", 50, "int", 60), 40);
         try {
             Weapon sword = Weapons.weaponFrom("sword", 40, "transcend");
             Weapon tyr = Weapons.weaponFrom("greatsword", 40, "transcend");
-            h.assertFalse(RpgCombat.lackOf(sp, sword).isEmpty(), "no job: str 50 < transcend sword requirement");
-            List<Weapons.Lack> tyrLack = RpgCombat.lackOf(sp, tyr);
-            double tyrPower = RpgCombat.powerOf(sp, tyr);
-            JobSystem.setJob(sp, "swordsman");
-            h.assertFalse(RpgCombat.lackOf(sp, sword).isEmpty(), "swordsman: still short");
-            JobSystem.setJob(sp, "spellblade");
-            h.assertTrue(RpgCombat.lackOf(sp, sword).isEmpty(), "spellblade: str + int (110) meets the sword");
+            h.assertTrue(RpgCombat.lackOf(sp, sword).isEmpty() && RpgCombat.lackOf(sp, tyr).isEmpty(), "no stat requirement (level 40 is enough)");
             Map<String, Double> eff = RpgStats.effective(sp);
-            Map<String, Double> de = Jobs.damageStats(Jobs.job("spellblade"), "sword", eff);
-            h.assertTrue(Math.abs(de.get("str") - (eff.get("str") + eff.get("int") * 0.5)) < 1e-9, "damage str = str + int × 0.5");
-            double want = Combat.powerMultiplier(de, sword, 0) * StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
-            h.assertTrue(near(RpgCombat.powerOf(sp, sword), want), "sword power with 마력 검술 " + RpgCombat.powerOf(sp, sword) + " vs " + want);
-            h.assertTrue(RpgCombat.lackOf(sp, tyr).size() == tyrLack.size() && near(RpgCombat.powerOf(sp, tyr), tyrPower), "Tyrfing unchanged");
-            h.assertTrue(mmorpg.fabric.StatSheet.of(sp).usable(sword), "stat sheet sees 마력 검술");
+            double dealt = RpgCombat.dealtMult.applyAsDouble(sp);
+            double phys = (1 + eff.get("str") * mmorpg.core.StatRoles.rate("str")) * StatTrees.atkMult(sp) * dealt;
+            double magic = (1 + eff.get("int") * mmorpg.core.StatRoles.rate("int")) * StatTrees.matkMult(sp) * mmorpg.core.StatRoles.magicMult() * dealt;
+            h.assertTrue(near(RpgCombat.powerOf(sp, sword), phys) && near(RpgCombat.powerOf(sp, tyr), magic),
+                    "no job: sword = str " + RpgCombat.powerOf(sp, sword) + " vs " + phys + " · tyrfing = int " + RpgCombat.powerOf(sp, tyr) + " vs " + magic);
+            JobSystem.setJob(sp, "swordsman");
+            h.assertTrue(near(RpgCombat.powerOf(sp, sword), phys), "swordsman: sword = str " + RpgCombat.powerOf(sp, sword));
+            JobSystem.setJob(sp, "spellblade");
+            h.assertTrue(near(RpgCombat.powerOf(sp, sword), magic) && near(RpgCombat.powerOf(sp, tyr), magic),
+                    "spellblade: sword · tyrfing = int (magic) " + RpgCombat.powerOf(sp, sword) + " / " + RpgCombat.powerOf(sp, tyr) + " vs " + magic);
+            h.assertTrue(RpgCombat.critChanceOf(sp, sword, null) == 0, "spellblade sword never crits");
+            h.assertTrue(mmorpg.fabric.StatSheet.of(sp).usable(sword), "stat sheet: usable");
         } finally {
             cleanup(sp);
         }
@@ -1161,7 +1163,7 @@ public final class RpgJobTests {
         steps.add(new Step(2, () -> {
             double main = avatarMain[0];
             double far = TestDummies.dealt(z.get(1));
-            double cm = w.critMult(); // 함께 도는 시험이 forceCrit 를 풀 수 있어 치명타 차이는 둘 다 맞는 것으로
+            double cm = RpgCombat.critMultOf(sp, w); // 함께 도는 시험이 forceCrit 를 풀 수 있어 치명타 차이는 둘 다 맞는 것으로 (3판: + 민첩 치명타 피해)
             h.assertTrue(near(far, main) || near(far, main * cm) || near(far * cm, main), "avatar area 100% at 5 blocks: " + far + " vs " + main);
             RpgCombat.forceCrit = null;
             JobSystem.setJob(sp, "reaper");

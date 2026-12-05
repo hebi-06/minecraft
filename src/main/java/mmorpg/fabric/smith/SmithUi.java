@@ -776,7 +776,7 @@ public final class SmithUi {
             double[] gap = Smith.levelGap(sp, e.to());
             String note = !lack.isEmpty() ? lackNote(lack) : gapNote(gap);
             int enh = Smith.enhOf(e);
-            List<String> lines = List.of("§7" + Smith.statLine(e.w(), enh), "§a→ " + Smith.statLine(e.to(), enh), "§7요구 " + Weapons.reqsText(e.to().reqs(), false));
+            List<String> lines = List.of("§7" + Smith.statLine(e.w(), enh), "§a→ " + Smith.statLine(e.to(), enh), "§7" + Weapons.reqLine(e.to(), false));
             int state = !lack.isEmpty() ? 1 : gap != null ? 3 : 0;
             out.add(new SmithNet.Entry("r:" + e.slot(), e.item(), "§r" + e.w().name(), e.w().level() + "→" + e.to().level(), state, "",
                     (e.slot() < 9 ? "단축 칸 " + (e.slot() + 1) : "가방") + " §8· §7" + e.w().typeLabel(), e.w().level() + "렙", e.to().level() + "렙", lines, -1, costs,
@@ -805,7 +805,7 @@ public final class SmithUi {
             String note = !lack.isEmpty() ? lackNote(lack) : gapNote(gap);
             List<String> lines = new ArrayList<>();
             lines.add("§7" + Smith.statLine(e.w()));
-            lines.add("§7요구 " + Weapons.reqsText(e.w().reqs(), false));
+            lines.add("§7" + Weapons.reqLine(e.w(), false));
             lines.add("§8주재료: " + e.mat().name() + " §8(" + e.mat().from() + ")");
             int state = !lack.isEmpty() ? 1 : gap != null ? 3 : 0;
             out.add(new SmithNet.Entry("c:" + i, Shop.weaponItem(e.w()), "§r" + e.w().name(), lack.isEmpty() ? "가능" : "", state, "",

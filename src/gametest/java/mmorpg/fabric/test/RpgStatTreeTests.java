@@ -137,7 +137,7 @@ public final class RpgStatTreeTests {
         RpgCombat.dropMark(z, a);
         RpgCombat.dropMark(z, b);
         near(h, da / db, 1.06, "평타 피해 비");
-        near(h, ca / cb, 1.06 * (w.critMult() + 0.10) / w.critMult(), "치명타 평타 비 (공격력 · 치명타 배율 +0.1)");
+        near(h, ca / cb, 1.06 * RpgCombat.critMultOf(a, w) / RpgCombat.critMultOf(b, w), "치명타 평타 비 (공격력 · 치명타 배율 +0.1 — 3판: 둘 다 민첩 치명타 피해)");
         near(h, RpgCombat.critChanceOf(a, w, null) - RpgCombat.critChanceOf(b, w, null), 0.03, "치명타 확률 +3%p");
         near(h, RpgCombat.critMultOf(a, w) - RpgCombat.critMultOf(b, w), 0.10, "치명타 배율 +0.1");
         near(h, RpgHealth.maxHpOf(a) - RpgHealth.maxHpOf(b), 10, "최대 체력 +10");

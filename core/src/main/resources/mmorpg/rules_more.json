@@ -238,11 +238,11 @@
     "apollo": {"base": "scepter", "glow": [1, 0.72, 0.24], "aura": [0.72, 0.14, 0.16], "critColor": [1, 0.92, 0.66]}
   },
   "STAT_INFO": {
-    "_comment": "12단계: 스탯 창의 '이 스탯이 올리는 무기' 글자에 새 무기를 더함 (나머지 값은 애드온 그대로). 2026-12-05 스탯 역할 (STAT_ROLES): 힘 = 공격력 (물리) · 민첩 = 치명타 확률 (물리) · 공속 · 마력 = 마력 (마법 — 치명타 없음) · 체력 = 최대 체력 (방패 · 도끼 · 망치 · 홀은 요구만큼 피해에도)",
-    "str": {"name": "힘", "color": "§c", "dark": "§4", "icon": "textures/rpg_ui/icon_str", "objective": "rpg_str", "effect": "공격력 (물리 피해)", "weapons": "물리", "perPoint": 0.02},
-    "dex": {"name": "민첩", "color": "§a", "dark": "§2", "icon": "textures/rpg_ui/icon_dex", "objective": "rpg_dex", "effect": "치명타 확률 (물리) · 공격 속도", "weapons": "단검·활·창·낫", "perPoint": 0.01},
-    "int": {"name": "마력", "color": "§9", "dark": "§1", "icon": "textures/rpg_ui/icon_int", "objective": "rpg_int", "effect": "마력 (마법 피해 · 치명타 없음)", "weapons": "마법", "perPoint": 0.02},
-    "vit": {"name": "체력", "color": "§d", "dark": "§5", "icon": "textures/rpg_ui/icon_vit", "objective": "rpg_vit", "effect": "최대 체력 · 요구만큼 피해", "weapons": "방패·도끼·망치·홀", "perPoint": 0}
+    "_comment": "12단계: 스탯 창의 '이 스탯이 올리는 무기' 글자에 새 무기를 더함 (나머지 값은 애드온 그대로). 2026-12-05 스탯 역할 2판 (STAT_ROLES): 힘 = 공격력 계수 (물리 직업) · 민첩 = 치명타 확률 · 치명타 피해 (물리 — 3판) · 공속 · 마력 = 마력 계수 (힐러 · 마법 직업 — 치명타 없음) · 체력 = 최대 체력 · 체력 계수 (탱커). 요구 스탯 없음",
+    "str": {"name": "힘", "color": "§c", "dark": "§4", "icon": "textures/rpg_ui/icon_str", "objective": "rpg_str", "effect": "공격력 계수 (물리 직업)", "weapons": "공격력 계수", "perPoint": 0.02},
+    "dex": {"name": "민첩", "color": "§a", "dark": "§2", "icon": "textures/rpg_ui/icon_dex", "objective": "rpg_dex", "effect": "치명타 확률 · 치명타 피해 (물리) · 공격 속도", "weapons": "치명타", "perPoint": 0.01},
+    "int": {"name": "마력", "color": "§9", "dark": "§1", "icon": "textures/rpg_ui/icon_int", "objective": "rpg_int", "effect": "마력 계수 (힐러 · 마법 직업 — 치명타 없음)", "weapons": "마력 계수", "perPoint": 0.02},
+    "vit": {"name": "체력", "color": "§d", "dark": "§5", "icon": "textures/rpg_ui/icon_vit", "objective": "rpg_vit", "effect": "최대 체력 · 체력 계수 (탱커)", "weapons": "체력 계수", "perPoint": 0}
   },
   "CRAFT_MORE": [
     {"type": "lance", "grade": "noble", "level": 10, "drops": [["boar", 6], ["nisse", 6]], "emerald": 32, "ore": 0},
@@ -724,16 +724,16 @@
     "islandAlias": {"serpent": "tides", "gull": "tides", "seal": "tides"},
     "order": ["atk", "crit", "critDmg", "hp", "def", "int", "drop", "raid", "exp", "aspd"],
     "concepts": {
-      "atk": {"name": "공격력", "stat": "atk", "set": 10, "color": "§c", "rgb": [235, 64, 52], "desc": "물리 피해 (평타 · 직업 스킬 · 룬)", "ability": {"name": "광전", "hpCut": 5, "atk": 5}},
-      "crit": {"name": "치명타", "stat": "crit", "set": 10, "color": "§e", "rgb": [255, 214, 70], "desc": "치명타 확률 (물리 — 평타 · 직업 스킬 · 룬)", "ability": {"name": "매의 눈", "crit": 4, "secs": 4}},
-      "critDmg": {"name": "파괴", "stat": "critDmg", "set": 33, "color": "§6", "rgb": [255, 140, 40], "desc": "치명타 피해 (물리 — 평타 · 직업 스킬 · 룬)", "ability": {"name": "처형", "critDmg": 5, "secs": 4, "stacks": 3}},
+      "atk": {"name": "공격력", "stat": "atk", "set": 10, "color": "§c", "rgb": [235, 64, 52], "desc": "공격력 % (물리 직업)", "ability": {"name": "광전", "hpCut": 5, "atk": 5}},
+      "crit": {"name": "치명타", "stat": "crit", "set": 9, "color": "§e", "rgb": [255, 214, 70], "desc": "치명타 확률 (물리 직업 · 룬)", "ability": {"name": "매의 눈", "crit": 3.5, "secs": 4}},
+      "critDmg": {"name": "파괴", "stat": "critDmg", "set": 45, "color": "§6", "rgb": [255, 140, 40], "desc": "치명타 피해 (물리 직업 · 룬)", "ability": {"name": "처형", "critDmg": 7, "secs": 4, "stacks": 3}},
       "hp": {"name": "생명", "stat": "hp", "set": 30, "color": "§d", "rgb": [255, 110, 190], "desc": "최대 체력", "ability": {"name": "재생", "heal": 0.6, "every": 5}},
       "def": {"name": "수호", "stat": "defPct", "set": 16, "color": "§7", "rgb": [170, 190, 215], "desc": "방어력 (받는 피해 감소)", "ability": {"name": "철벽", "cut": 2, "secs": 3, "stacks": 3}},
-      "int": {"name": "마력", "stat": "int", "set": 20, "color": "§9", "rgb": [90, 130, 255], "desc": "마력 스탯 (마법 피해)", "ability": {"name": "마력 해방", "rune": 6, "secs": 5}},
+      "int": {"name": "마력", "stat": "matk", "set": 15, "color": "§9", "rgb": [90, 130, 255], "desc": "마력 % (힐러 · 마법 직업)", "ability": {"name": "마력 해방", "rune": 6, "secs": 5}},
       "drop": {"name": "행운", "stat": "drop", "set": 40, "color": "§a", "rgb": [72, 214, 96], "desc": "몬스터 전리품 · 은화 · 갑옷 드랍 확률", "ability": {"name": "행운", "chance": 5}},
       "raid": {"name": "약탈", "stat": "raid", "set": 25, "color": "§5", "rgb": [190, 90, 255], "desc": "보스 보상 덤 확률", "ability": {"name": "약탈", "chance": 5}},
       "exp": {"name": "탐험", "stat": "exp", "set": 25, "color": "§3", "rgb": [60, 210, 190], "desc": "몬스터 · 보스 경험치", "ability": {"name": "깨달음", "chance": 2.5, "mult": 3}},
-      "aspd": {"name": "질풍", "stat": "aspd", "set": 25, "color": "§b", "rgb": [120, 220, 255], "desc": "평타 빠르기 · 활 · 완드 재사용", "ability": {"name": "질풍", "aspd": 9, "secs": 3, "every": 5}}
+      "aspd": {"name": "질풍", "stat": "aspd", "set": 35, "color": "§b", "rgb": [120, 220, 255], "desc": "평타 빠르기 · 활 · 완드 재사용", "ability": {"name": "질풍", "aspd": 10, "secs": 3, "every": 5}}
     },
     "stats": {
       "atk": {"name": "공격력", "unit": "%"},
@@ -745,6 +745,7 @@
       "def": {"name": "방어력", "unit": ""},
       "defPct": {"name": "방어력", "unit": "%"},
       "int": {"name": "마력", "unit": ""},
+      "matk": {"name": "마력", "unit": "%"},
       "drop": {"name": "드랍 확률", "unit": "%"},
       "raid": {"name": "레이드 드랍", "unit": "%"},
       "exp": {"name": "경험치 획득량", "unit": "%"},
@@ -767,6 +768,8 @@
     "passiveCap": 0.25
   },
   "CONFIG": {
+    "_requirement": "2026-12-05 스탯 역할 2판 (사용자 \"무기에 요구스탯을 없앨거임 본인이 찍고 싶은 스텟 찍을수 있게\"): 무기 요구 스탯 없음 — 요구 레벨 (렙제) 은 그대로",
+    "REQUIREMENT_ENABLED": false,
     "_comment": "0.21.0: NPC 와의 교환 화폐 이름 · 아이템 (예전 에메랄드 — 지갑의 실버로 셈, 동전 아이템은 은화)",
     "CURRENCY_ITEM": "rpg:silver_coin",
     "CURRENCY_NAME": "실버"
@@ -1065,22 +1068,26 @@
     "cpWeight": 0.5
   },
   "STAT_ROLES": {
-    "_comment": "2026-12-05 스탯 역할 시험 (사용자 \"무기에 치명트 확률을 없앨거여서 그만큼의 치명타를 다른곳에서 채워야해서 민첩에 줄까\" · \"공격력을 총 2개로 나눌생각임 공격력과 마력 스탯으로 나눠서 서로 다른 스킬 쓰게\" · \"마력은 치명타 딜이 안들어가게 설계할거임 대신 그만큼 깡공은 쎄게\" → 고른 것: \"민첩은 그냥 치명타만 올려줌 공격력은 힘 스탯에서 챙기라고 할거임 초반에 빨리 차는 곡선\" · \"룬도 물리·마법을 따름\"). core StatRoles. 무기 치명타 확률 0 (배율 그대로) · 치명타 확률 = critMax × 민첩 ÷ (민첩 + critHalf) + 스탯 트리 · 장비 (물리만). 물리 = 힘 (phys): 물리 무기 평타 · 마력이 첫 스탯이 아닌 직업의 스킬 · 힘 · 민첩 · 체력 계열 룬 · 공용 스킬, 위력 1 + 힘 × perPoint. 마법 = 마력 (magic): magicWeapons 평타 · 매지션 · 사제 · 마검사 계열 스킬 · 마력 계열 룬 · 공용 스킬, 위력 1 + 마력 × perPoint, 치명타 없음 · 피해 × magicMult (40렙 모델에서 물리의 평균 치명 몫과 같게 — 세션 StatRolesStudy). vitCounts = 요구 체력만큼 그 무기의 피해 스탯에도 셈 (방패 · 도끼 · 망치 = 힘, 홀 = 마력). req = 바꾼 요구 비율 (민첩이 공격력을 주지 않으므로 단검 · 활 · 낫 = 민첩 ½ + 힘 ½). 공격력 % (스탯 트리 · 갑옷 · 장신구) 는 물리만, 마력 % (matk — 마력 나무의 공격력 칸) 는 마법만, 룬 피해 % 는 둘 다. 민첩의 공속 (ATTACK_SPEED) 은 그대로. refund = 이 값이 바뀐 뒤 처음 접속하면 찍은 스탯을 한 번 돌려줌",
+    "_comment": "2026-12-05 스탯 역할 (core StatRoles). 1판 (사용자 \"무기에 치명트 확률을 없앨거여서 그만큼의 치명타를 다른곳에서 채워야해서 민첩에 줄까\" · \"공격력을 총 2개로 나눌생각임 공격력과 마력 스탯으로 나눠서 서로 다른 스킬 쓰게\" · \"마력은 치명타 딜이 안들어가게 설계할거임 대신 그만큼 깡공은 쎄게\" → \"민첩은 그냥 치명타만 올려줌 … 초반에 빨리 차는 곡선\"): 무기 치명타 확률 0 (배율 그대로) · 치명타 = critMax × 민첩 ÷ (민첩 + critHalf) + 스탯 트리 · 장비 (물리만) · 민첩 공속 그대로. 2판 (사용자 \"무기에 요구스탯을 없앨거임 본인이 찍고 싶은 스텟 찍을수 있게 할거고 탱커나 힐러, 메지션 같은 애들한테만 체력 계수, 마력 계수 줄거고 이것도 나중에 직업 반전되면 체력 계수 쓰다가 반전되면 공격력 계수 쓰게 하기 이런식으로 바꿀거임, 민첩급으로 다 내리자\" · \"룬 스킬에 마력계수 공격력 계수 다시 삭제하고 레벨비례 데미지로 수정해\"): 무기 요구 스탯 없음 (CONFIG.REQUIREMENT_ENABLED false) · 직업 계수 스탯 coef (탱커 vit · 힐러 · 마법 int · 나머지 = phys — 반전 2차 딜러 다크 나이트 · 타이런트 · 워록은 phys) · 위력 = 레벨 기본값 × (1 + 계수 스탯 × rate) · rate = 1포인트당 (물리 1.5% — 민첩 치명을 함께 찍는 가장 좋은 분배가 예전 세기와 같게 (세션 StatRolesStudy2 — 사용자 \"민첩급으로 다 내리자\" = 1판 표에서 예전 세기 그대로였던 암살자 줄로), 마력 2% — 치명타가 없는 대신 높은 계수, magicMult 1). 마력 계수 = 마법 (치명타 없음 · 마력 %), 힘 · 체력 계수 = 물리 (치명타 · 공격력 %). 평타 = 직업 무기면 직업 계수 스탯, 아니면 weaponStat (없으면 phys) · 1포인트당 = 무기 종류의 perPoint (방패 · 망치 0.5%) 또는 rate. runeLevel = 룬 · 공용 스킬 위력 = 레벨 기본값 × (1 + 그 레벨의 스탯 포인트 × RUNE.perPoint) — 스탯과 상관없음 (예전에 한 스탯만 찍은 위력), 치명은 스탯 (민첩 + 트리) 바탕으로 나눠 장비 치명만 평균을 올림, % = 직업의 공격력 · 마력 % + 룬 피해 %. refund = 이 값이 바뀐 뒤 처음 접속하면 찍은 스탯을 한 번 돌려줌",
     "phys": "str",
     "magic": "int",
     "crit": "dex",
-    "perPoint": 0.02,
-    "magicMult": 1.18,
+    "rate": {"str": 0.015, "vit": 0.015, "int": 0.02},
+    "coef": {
+      "vit": ["guardian", "yggwarden", "paladin", "thunderlord"],
+      "int": ["mage", "arcmage", "necromancer", "priest", "saint", "spellblade", "arcaneblade", "elementalblade"]
+    },
+    "weaponStat": {"wand": "int", "scepter": "int", "greatsword": "int", "shield": "vit", "hammer": "vit"},
+    "_basicPer": "평타 1포인트당 공격력을 무기 종류로 따로 (없으면 무기 종류의 perPoint — 방패 · 망치 0.5% — 아니면 rate). 홀 1.5%: 요구 체력이 없어지고 민첩 (공속) 을 찍을 수 있어 사제 · 세인트의 홀 평타가 예전보다 +24% → 사제 · 세인트 피해가 예전 +4% (검사의 0.85 — 탱커 · 힐러는 검사보다 충분히 낮게) 라 홀 평타만 (직업 스킬 · 회복 · 룬은 그대로, 워록의 힘 계수와 같음)",
+    "basicPer": {"scepter": 0.015},
+    "magicMult": 1.0,
     "critMax": 0.55,
     "critHalf": 30,
-    "vitCounts": true,
-    "magicWeapons": ["wand", "scepter", "greatsword"],
-    "req": {
-      "dagger": {"dex": 0.5, "str": 0.5},
-      "bow": {"dex": 0.5, "str": 0.5},
-      "scythe": {"dex": 0.5, "str": 0.5}
-    },
-    "refund": "2026-12-05"
+    "_critMult": "3판 (사용자 \"치명타 피해 비율도 검과 도끼 단검 활 다 같게 만들고 민첩을 찍으면 치명타 피해를 늘려주게 하자\"): 무기 치명타 배율 = 모든 종류가 칼과 같음 (base + 등급 번호 × perGrade — 일반 1.5 · 초월 1.7, 예전 단검 · 활 2.0 ~ 2.5 · 창 · 낫 · 망치 따로), critDmgPer = 민첩 1당 치명타 피해 (배율에 더함 — 0.0075: 민첩 40 → +0.3). 물리만 (마법은 치명타 없음). 세션 StatRolesStudy3: 물리 평균이 예전 세기와 같아지는 값 (0.005 → 0.988 · 0.0075 → 0.998 · 0.01 → 1.012)",
+    "critMult": {"base": 1.5, "perGrade": 0.05},
+    "critDmgPer": 0.0075,
+    "runeLevel": true,
+    "refund": "2026-12-05-3"
   },
   "BASIC_SLASH": {
     "_comment": "2026-11-14 기본 평타 참격 판 (사용자 \"근접 애들은 참격 나가게\" · \"참격 좀 큼직막하게 만들어줘\" · \"광역 애들은 광역 답게 넓게 참격 좀 두껍게 잘 보이게\" · \"날가롭게 얅은데 참격 앞을 보고 있으면 뒤에 참격 잔상이 두껍게 사진 같은 요런 느낌, 그렇다고 도트로 하지말고\"): 궤적 평타 동작 (TRAIL.basic) 마다 무기 색 참격 판 (fxmodel slash_basic — tools/basic_slash_art.py: 가늘고 날카로운 머리 · 뒤로 두꺼워지며 짙어지는 잔상, 모드 없는 클라이언트는 글자 256픽셀) 을 띄움 (fabric BasicSlash). motions = 동작마다 판 목록: face up = 몸 둘레에 누운 판 (at = 판 가운데 [오른쪽, 위, 앞] 칸 · 발 기준, 반지름 = 무기 종류 · 등급의 MOTION.area.reach × radius, 최소 minRadius) · front = 쓴 사람 쪽을 보는 선 판 (start = 휘두름 시작 쪽 화면 도 — 0 오른쪽 · 90 위, 볼록한 쪽은 start 에서 반시계 90° · mirror 면 시계 90°, squash = 볼록한 쪽 납작하게 · 쓴 사람 1인칭에는 fpAhead 칸 멀리 fpAlpha 로 따로). mirror = 왼쪽 → 오른쪽 그림 (slash_basic_l). window = 동작의 궤적 구간 차례 (그 구간이 시작할 때 나타나 휘두름 동안 머리가 나아가고 — 판의 움직임 0 ~ sweepShare — 나머지 동안 잔상이 거둬짐, 공속만큼 빠르게 — MOTION.playSpeed, 삶은 minLife 초 아래로 줄지 않음: 단검 X자 · 공속 ×2 의 짧은 휘두름도 잔상이 보이게). impact = 휘두름이 끝날 때 땅 충격 [오른쪽, 위, 앞] (크기 = 반지름 × impactSize). thick = 두꺼운 띠 (slash_basic_w) 를 쓰는 광역 무기 종류. 색: 빛깔 = 무기 참격 색 (SLASH glow · 평타 강화 모습), 날 = core (없으면 빛깔을 coreWhite 만큼 희게). 보는 쪽 (미리 보기 — 영상 카메라 · 3인칭은 몸 높이에 가까워 몸 둘레에 누운 판이 거의 옆선으로 보임): up 판은 앞쪽을 tilt 도 들어 (뒤 · 위에서 넓은 면) 둘레 사람 · 3인칭에, 쓴 사람 1인칭에는 누운 판 그대로 (화면 아래로 띠가 지나감 — 눈높이를 가리지 않게). front 판은 면을 turn 도 왼쪽으로 돌려 (뒤 · 옆 카메라 모두에서 넓은 면 — 휘두른 면과 쓴 사람 쪽 사이) · length = 휘두름 쪽 (시작 → 끝) 길이 몫",

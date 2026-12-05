@@ -105,8 +105,8 @@ public final class Jobs {
 
         /** 적용 스탯 이름 ("힘" · "마력 + 힘") */
         public String statText() {
-            // 2026-12-05 스탯 역할 (StatRoles): 위력은 마력 직업 = 마력 (마법), 나머지 = 힘 (물리)
-            if (StatRoles.enabled()) return StatRoles.isMagicJob(this) ? Stats.info(StatRoles.magicStat()).str("name") + " (마법)" : Stats.info(StatRoles.physStat()).str("name") + " (물리)";
+            // 2026-12-05 스탯 역할 2판 (StatRoles): 직업 계수 스탯 — 마력 (마법) · 체력 (물리) · 힘 (물리)
+            if (StatRoles.enabled()) return Stats.info(StatRoles.coefStat(this)).str("name") + (StatRoles.isMagicJob(this) ? " (마법)" : " (물리)");
             List<String> names = new ArrayList<>();
             for (String s : stats) names.add(Stats.info(s).str("name"));
             return String.join(" + ", names);
@@ -344,11 +344,11 @@ public final class Jobs {
     }
 
     /**
-     * 직업 위력. 2026-12-05 스탯 역할 (StatRoles): 마력 직업 (매지션 · 사제 · 마검사 계열) = 1 + 마력 × perPoint, 나머지 = 1 + 힘 × perPoint (+ 든 무기 w 가 같은
-     * 갈래면 요구 체력 몫). 규칙이 없으면 예전 그대로 (직업 적용 스탯의 합)
+     * 직업 위력. 2026-12-05 스탯 역할 2판 (StatRoles): 1 + 직업 계수 스탯 × rate (탱커 체력 · 힐러 · 마법 마력 · 나머지 힘 — 1.5% · 2%). 규칙이 없으면 예전 그대로
+     * (직업 적용 스탯의 합 × perPoint). w 는 2판부터 쓰지 않음 (1판 요구 체력 몫)
      */
     public static double power(Job j, Map<String, Double> s, Weapon w) {
-        if (StatRoles.enabled()) return Runes.runeLevelBase(Stats.get(s, "lvmax")) * StatRoles.power(s, w, StatRoles.isMagicJob(j), perPoint());
+        if (StatRoles.enabled()) return Runes.runeLevelBase(Stats.get(s, "lvmax")) * StatRoles.jobPower(s, j);
         return Runes.runeLevelBase(Stats.get(s, "lvmax")) * (1 + applied(j, s) * perPoint());
     }
 

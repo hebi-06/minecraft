@@ -246,12 +246,13 @@ public final class Runes {
     }
 
     /**
-     * 룬 위력 P. 2026-12-05 스탯 역할 (StatRoles — 사용자 "룬도 물리·마법을 따름"): 마력 계열 = 1 + 마력 × perPoint, 나머지 = 1 + 힘 × perPoint (+ 든 무기 w 가
-     * 같은 갈래면 요구 체력 몫). 규칙이 없으면 예전 그대로 (적용 스탯 — 새 룬은 네 스탯의 합)
+     * 룬 위력 P. 2026-12-05 스탯 역할 2판 (StatRoles.runeLevel): 레벨 비례 — 스탯과 상관없음. 규칙이 없으면 예전 그대로 (적용 스탯 — 새 룬은 네 스탯의 합).
+     * w 는 쓰지 않음 (1판의 요구 체력 몫 — 부르는 곳을 그대로 두려고 남김)
      */
     public static double runePower(Map<String, Double> s, String family, Weapon w) {
-        if (StatRoles.enabled())
-            return runeLevelBase(Stats.get(s, "lvmax")) * StatRoles.power(s, w, StatRoles.isMagicFamily(family), RUNE.num("perPoint"));
+        // 2026-12-05 스탯 역할 2판 (사용자 "룬 스킬에 마력계수 공격력 계수 다시 삭제하고 레벨비례 데미지로"): 레벨 기본값 × (1 + 그 레벨의 스탯 포인트 × perPoint) —
+        // 예전에 한 스탯만 찍은 사람의 위력 그대로, 어떻게 찍어도 같음 (w 는 쓰지 않음)
+        if (StatRoles.runeLevel()) return runeLevelBase(Stats.get(s, "lvmax")) * (1 + StatRoles.levelPoints(Stats.get(s, "lvmax")) * RUNE.num("perPoint"));
         return runeLevelBase(Stats.get(s, "lvmax")) * (1 + runeStat(s, family).value() * RUNE.num("perPoint"));
     }
 
@@ -263,6 +264,8 @@ public final class Runes {
 
     /** runes.js supportScale: heal/shield multiplier = 1 + applied stat × perPoint × 0.5. */
     public static double supportScale(Map<String, Double> s, String family) {
+        // 2026-12-05 스탯 역할 2판: 룬은 레벨 비례 — 회복 · 보호량도 그 레벨의 스탯 포인트로
+        if (StatRoles.runeLevel()) return 1 + StatRoles.levelPoints(Stats.get(s, "lvmax")) * RUNE.num("perPoint") * 0.5;
         return 1 + runeStat(s, family).value() * RUNE.num("perPoint") * 0.5;
     }
 

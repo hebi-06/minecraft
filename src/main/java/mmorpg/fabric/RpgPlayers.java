@@ -67,8 +67,8 @@ public final class RpgPlayers {
     public static java.util.function.Predicate<ServerPlayer> refundOn = p -> true;
 
     /**
-     * 2026-12-05 스탯 역할 (core StatRoles — STAT_ROLES.refund): 이 값이 바뀐 뒤 처음 접속하면 찍은 스탯을 한 번 모두 포인트로 돌려줌. 힘 = 공격력 · 민첩 = 치명타 ·
-     * 단검 · 활 · 낫 요구가 민첩 ½ + 힘 ½ 로 바뀌어 예전 분배로는 못 쓰는 무기 · 쓸모없는 스탯이 생김. 새 플레이어는 표시만
+     * 2026-12-05 스탯 역할 (core StatRoles — STAT_ROLES.refund): 이 값이 바뀐 뒤 처음 접속하면 찍은 스탯을 한 번 모두 포인트로 돌려줌 (2판 "2026-12-05-2": 요구 스탯이
+     * 없어지고 직업 계수 스탯 — 탱커 체력 · 힐러 · 마법 마력 · 나머지 힘 — 으로 바뀌어 예전 분배는 쓸모없는 스탯이 생김). 새 플레이어는 표시만
      */
     static void statRolesRefund(ServerPlayer sp, boolean isNew) {
         Obj roles = Rules.get().root().objOrNull("STAT_ROLES");
@@ -80,7 +80,7 @@ public final class RpgPlayers {
         if (n <= 0) return;
         Tasks.later(60, () -> {
             if (sp.isRemoved()) return;
-            Notify.say(sp, "§e스탯 역할이 바뀌어 찍은 스탯 " + n + "포인트를 돌려드렸습니다. §7힘 = 공격력 (물리) · 민첩 = 치명타 · 공속 · 마력 = 마법 (치명타 없음) · 체력 = 최대 체력 — 키 K 로 다시 찍으세요.");
+            Notify.say(sp, "§e스탯 역할이 바뀌어 찍은 스탯 " + n + "포인트를 돌려드렸습니다. §7요구 스탯 없음 · 직업 계수 (탱커 체력 · 힐러 · 마법 마력 · 나머지 힘) · 민첩 = 치명타 · 공속 · 룬 = 레벨 비례 — 키 K 로 다시 찍으세요.");
         });
     }
 

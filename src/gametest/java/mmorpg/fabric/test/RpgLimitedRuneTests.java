@@ -733,8 +733,9 @@ public final class RpgLimitedRuneTests {
             for (int i = 0; i < 4; i++) RpgPlayers.setStat(sp, keys[i], (int) b[i]);
             for (String f : List.of("endless", "terra", "glacier", "helheim")) {
                 double P = RuneCast.power(sp, f);
-                // 2026-12-05 스탯 역할 (core StatRoles — "룬도 물리·마법을 따름"): 한정 룬은 마력 계열 = 마법 → 위력은 마력만 (예전 네 스탯의 합)
-                double stat = mmorpg.core.StatRoles.enabled() ? b[3] : 125;
+                // 2026-12-05 스탯 역할 2판 (core StatRoles.runeLevel — 사용자 "룬 스킬에 마력계수 공격력 계수 다시 삭제하고 레벨비례 데미지로"): 레벨 비례 —
+                // 40렙의 스탯 포인트 125 (예전 네 스탯의 합 125 와 같음 · 어떻게 찍어도 같음)
+                double stat = 125;
                 h.assertTrue(Math.abs(P - 12 * (1 + stat * 0.02)) < 1e-6, f + " P " + P + " for " + java.util.Arrays.toString(b));
             }
         }

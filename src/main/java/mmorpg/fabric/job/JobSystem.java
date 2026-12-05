@@ -214,7 +214,7 @@ public final class JobSystem {
 
     /** 직업 위력 P (지속 보정 전 — 유효 스탯 · 최고 레벨) */
     public static double power(ServerPlayer sp, Jobs.Job j) {
-        // 2026-12-05 스탯 역할 (core StatRoles): 마력 직업 = 마력, 나머지 = 힘 (+ 든 무기가 같은 갈래면 요구 체력 몫)
+        // 2026-12-05 스탯 역할 2판 (core StatRoles): 직업 계수 스탯 (탱커 체력 · 힐러 · 마법 마력 · 나머지 힘 — 든 무기는 쓰지 않음)
         return Jobs.power(j, RpgStats.effective(sp), RpgCombat.weaponOf(sp.getMainHandItem()));
     }
 

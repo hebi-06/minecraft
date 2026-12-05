@@ -58,13 +58,14 @@ public final class CombatPowers {
     /** 무기 w (강화 enh — null 이면 맨손) 를 든 총 스펙 (요구 조건이 모자라면 공격력 0 — 게임의 "지금은 피해 0" 과 같음) */
     static Sheet sheet(StatSheet s, Weapon w, int enh, double armor) {
         boolean usable = w != null && s.usable(w);
-        // 2026-12-05 스탯 역할 (core StatRoles): 마법 무기 = 마력 % · × magicMult (치명타 없음), 물리 무기 = 공격력 % · 민첩 치명
-        boolean magic = mmorpg.core.StatRoles.isMagicWeapon(w);
+        // 2026-12-05 스탯 역할 (core StatRoles): 마법 평타 (마력 계수 직업 · 직업 없이 완드 · 홀 · 마검) = 마력 % · × magicMult (치명타 없음), 물리 = 공격력 % · 민첩 치명
+        mmorpg.core.Jobs.Job job = mmorpg.core.Jobs.job(s.job());
+        boolean magic = mmorpg.core.StatRoles.isMagicBasic(w, job);
         double atkPct = magic ? s.tree("matk") : s.tree("atk");
         double weaponAttack = StatSheet.baseAttack(w, enh);
         double statAttack = w == null ? 0 : weaponAttack * s.scaleSum(w, s.eff());
-        double critChance = usable ? Combat.critChanceOf(w, s.eff(), s.tree("crit") / 100) : 0;
-        double critMult = usable ? w.critMult() + s.tree("critDmg") / 100 : 1;
+        double critChance = usable ? Combat.critChanceOf(w, s.eff(), s.tree("crit") / 100, job) : 0;
+        double critMult = usable ? mmorpg.core.Combat.critMultOf(w, s.eff(), s.tree("critDmg") / 100) : 1; // 2026-12-05 스탯 역할 3판: + 민첩 치명타 피해
         double shield = usable && w.type().equals("shield")
                 ? Math.min(SHIELD.num("passiveCap"), w.passive() + Stats.get(s.eff(), "vit") * SHIELD.num("passivePerVit")) : 0;
         double attack = usable ? (weaponAttack + statAttack) * (1 + atkPct / 100) * (magic ? mmorpg.core.StatRoles.magicMult() : 1) : 0;

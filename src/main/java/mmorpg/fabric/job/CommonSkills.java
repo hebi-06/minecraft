@@ -250,9 +250,11 @@ public final class CommonSkills {
     /** 작은 공격 한 번 (P × 몫 share × 공격력 보너스 — 마력은 마법 피해, 맥락의 원소를 묻힘 · 원소 색 숫자) — 넣은 피해 */
     static double hit(ServerPlayer sp, LivingEntity e, StatTree.Skill k, double P, double share) {
         if (e == null || !Kit.canHit(sp, e) || !(share > 0)) return 0;
-        boolean magic = mmorpg.core.StatRoles.isMagicStat(k.stat()); // 2026-12-05 스탯 역할: 마력 나무 = 마법 (치명 없이 × magicMult · 마력 %)
-        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp, magic); // 2026-12-04 공용 스킬도 치명
-        double dmg = P * k.mult() * share * StatTrees.dmgMult(sp, magic) * RpgCombat.dealtMult.applyAsDouble(sp) * sc.mult();
+        // 2026-12-04 공용 스킬도 치명. 2026-12-05 스탯 역할 2판: 룬처럼 레벨 비례 위력 (RuneCast.power) · 치명은 스탯 바탕으로 나눔 (RpgCombat.runeCrit) · % = 직업의
+        // 공격력 · 마력 %
+        boolean magicJob = mmorpg.core.StatRoles.isMagicJob(JobSystem.job(sp));
+        RpgCombat.SkillCrit sc = RpgCombat.runeCrit(sp);
+        double dmg = P * k.mult() * share * StatTrees.dmgMult(sp, magicJob) * RpgCombat.dealtMult.applyAsDouble(sp) * sc.mult();
         Kit.Cause cause = "int".equals(k.stat()) ? Kit.Cause.MAGIC : Kit.Cause.ATTACK;
         float before = e.getHealth();
         if (!Kit.applySkillDamage(sp, e, dmg, sc.crit(), cause, DamageNumbers.Style.SKILL)) return 0;

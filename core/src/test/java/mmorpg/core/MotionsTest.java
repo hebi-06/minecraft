@@ -173,11 +173,11 @@ public final class MotionsTest {
         double req = AttackSpeed.reqOf(dag);
         java.util.Map<String, Double> st = new java.util.HashMap<>(java.util.Map.of("str", 0.0, "dex", 110.0, "int", 0.0, "vit", 0.0));
         if (StatRoles.enabled()) {
-            // 2026-12-05 스탯 역할 (StatRoles): 단검 요구 = 민첩 55 + 힘 55, 민첩은 공격력을 더하지 않음 (공속 · 치명타만) — 무기 공격력 = 1 + 힘 × 2%
-            check(req == 55 && AttackSpeed.reqOf(swd) == 0, "dagger 40 req dex 55 · sword none " + req);
+            // 2026-12-05 스탯 역할 (StatRoles): 민첩은 공격력을 더하지 않음 (공속 · 치명타만) — 직업 없이 든 단검 = 1 + 힘 × 계수 (2판: 요구 스탯 없음)
+            check(req == 110 && AttackSpeed.reqOf(swd) == 0, "dagger 40 req data dex 110 · sword none " + req);
             check(Math.abs(Combat.statMultiplier(st, dag) - 1) < 1e-9, "dagger dex 110 → no attack " + Combat.statMultiplier(st, dag));
             st.put("str", 70.0);
-            check(Math.abs(Combat.statMultiplier(st, dag) - (1 + 0.02 * 70)) < 1e-9, "dagger str 70 → +140% " + Combat.statMultiplier(st, dag));
+            check(Math.abs(Combat.statMultiplier(st, dag) - (1 + StatRoles.rate("str") * 70)) < 1e-9, "dagger str 70 " + Combat.statMultiplier(st, dag));
             st.put("str", 0.0);
             st.put("dex", 150.0);
             check(Math.abs(Combat.statMultiplier(st, swd) - 1) < 1e-9, "sword dex 150 → no attack (over 100 too)");

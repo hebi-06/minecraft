@@ -193,9 +193,6 @@ public final class Weapons {
     /** config.js requiredStats: all requirements of a weapon type, main stat first (unknown type: 힘 × 1). */
     public static List<Req> requiredStats(double level, double gradeIndex, String type) {
         Obj t = TYPES.objOrNull(type);
-        // 2026-12-05 스탯 역할 (StatRoles.req): 단검 · 활 · 낫 = 민첩 ½ + 힘 ½ (민첩이 공격력을 주지 않으므로)
-        List<Map.Entry<String, Double>> roles = StatRoles.reqMults(type);
-        if (roles != null) return splitReq(reqUnit(level, gradeIndex), roles);
         List<Map.Entry<String, Double>> mults = new ArrayList<>();
         mults.add(Map.entry(t == null ? "str" : t.strOr("stat", "str"), t == null ? 1 : t.numOr("req", 1)));
         Obj extra = t == null ? null : t.objOrNull("reqExtra");
@@ -207,18 +204,10 @@ public final class Weapons {
     public static List<Scaling> damageScaling(String type) {
         Obj t = TYPES.objOrNull(type);
         if (StatRoles.enabled()) {
-            // 2026-12-05 스탯 역할: 물리 무기 = 힘, 마법 무기 = 마력 (2%) + 요구 체력이 있으면 체력 (요구까지 — 예전 체력 계수 0.5% 그대로)
-            String st = StatRoles.isMagicType(type) ? StatRoles.magicStat() : StatRoles.physStat();
-            List<Scaling> out = new ArrayList<>();
-            out.add(new Scaling(st, Stats.damagePerPoint(st)));
-            double vr = 0;
-            if (t != null && StatRoles.vitCounts()) {
-                if ("vit".equals(t.strOr("stat", ""))) vr += t.numOr("perPoint", Stats.damagePerPoint("vit"));
-                Obj b = t.objOrNull("bonus");
-                if (b != null) vr += b.numOr("vit", 0);
-            }
-            if (vr > 0) out.add(new Scaling("vit", vr));
-            return List.copyOf(out);
+            // 2026-12-05 스탯 역할 2판: 직업 없이 들었을 때의 평타 스탯 하나 (무기 종류의 스탯 — 완드 · 홀 · 마검 마력, 방패 · 망치 체력, 나머지 힘 · 1포인트당
+            // 무기 종류의 perPoint 또는 계수) — 직업 무기면 직업 계수 스탯 (Combat.statMultiplier(s, w, j))
+            String st = StatRoles.weaponStat(type);
+            return List.of(new Scaling(st, StatRoles.typePer(type, t, st)));
         }
         String stat = t == null ? "str" : t.strOr("stat", "str");
         Double own = t == null ? null : t.numOrNull("perPoint");
@@ -311,6 +300,9 @@ public final class Weapons {
         // 2026-12-05 스탯 역할 (StatRoles): 무기의 치명타 확률 없음 (확률은 민첩 — 배율은 그대로)
         double critChance = StatRoles.enabled() ? 0 : Math.min(CRIT_CAP, t.num("crit") + critLv * t.num("critPerLevel") + gi * t.num("critPerGrade"));
         double critMult = Js.round((t.num("critMult") + critLv * t.num("critMultPerLevel") + gi * t.num("critMultPerGrade")) * 100) / 100;
+        // 2026-12-05 스탯 역할 3판 (사용자 "치명타 피해 비율도 검과 도끼 단검 활 다 같게"): 모든 무기 종류가 같은 배율 (칼과 같음 — 등급만), 나머지는 민첩 치명타 피해
+        double uni = StatRoles.weaponCritMult(gi);
+        if (!Double.isNaN(uni)) critMult = Js.round(uni * 100) / 100;
         double passive = 0;
         double block = 0;
         if (type.equals("shield")) {
@@ -380,10 +372,21 @@ public final class Weapons {
     public static List<Lack> weaponLack(Weapon w, double lv, Map<String, Double> s) {
         List<Lack> out = new ArrayList<>();
         if (needsLevel(w) && lv < w.level()) out.add(Lack.level(w.level()));
-        if (CONFIG.truthy("REQUIREMENT_ENABLED")) {
+        if (requirementOn()) {
             for (Req r : w.reqs()) if (Stats.get(s, r.stat()) < r.value()) out.add(new Lack(r.stat(), r.value()));
         }
         return out;
+    }
+
+    /** 요구 스탯을 검사 · 보여 주는지 (CONFIG.REQUIREMENT_ENABLED — 2026-12-05 스탯 역할 2판: 자바 서버는 없음 · 요구 레벨만) */
+    public static boolean requirementOn() {
+        return CONFIG.truthy("REQUIREMENT_ENABLED");
+    }
+
+    /** 대장간 글의 요구 줄: 요구 스탯 (검사할 때) 또는 요구 레벨 */
+    public static String reqLine(Weapon w, boolean dark) {
+        if (requirementOn()) return "요구 스탯: " + reqsText(w.reqs(), dark);
+        return "요구 레벨 " + (dark ? "§0" : "§f") + w.level();
     }
 
     /** weapons.js levelNote: " §7(레벨 40부터 사용 · 지금 최고 레벨 32)" while the level is too low, else "". */
@@ -435,9 +438,16 @@ public final class Weapons {
         if (AttackSpeed.enabled() && Combat.isMeleeWeapon(w)) lines.add("§r" + L + "평타 " + V + Js.str(round1(Motions.attackInterval() / 20.0)) + "초마다"
                 + bySpeed);
         if (StatRoles.enabled()) {
-            // 2026-12-05 스탯 역할: 물리 무기 = 치명타 배율 (확률은 민첩), 마법 무기 = 치명타 없음 · 피해 × magicMult
-            if (StatRoles.isMagicWeapon(w)) lines.add("§r" + L + "마법 · 치명타 없음 · 피해 " + V + "×" + Js.str(StatRoles.magicMult()));
-            else lines.add("§r" + L + "치명타 배율 " + V + "×" + Js.str(w.critMult()) + L + " · 확률은 " + Stats.info(StatRoles.critStat()).str("name"));
+            // 2026-12-05 스탯 역할 3판: 치명타 배율 (모든 무기 같음) — 확률 · 피해는 민첩이 올림. 마력으로 치는 평타 (마법) 는 치명타 없음: 완드 · 홀 · 마검은 마법 (홀을
+            // 직업 무기로 쓰는 힘 계수 직업 — 워록 — 은 물리), 다른 무기도 마력 계수 직업의 무기면 마법 (숨긴 직업은 말하지 않음)
+            String dex = Stats.info(StatRoles.critStat()).str("name");
+            if (StatRoles.isMagicType(w.type())) {
+                lines.add("§r" + L + "마법 평타 (마력 · 치명타 없음)");
+                if (StatRoles.visibleJobUses(w.type(), false)) lines.add("§r" + L + "힘 · 체력 계수 직업은 치명타 " + V + "×" + Js.str(w.critMult()) + L + " + " + dex);
+            } else {
+                lines.add("§r" + L + "치명타 배율 " + V + "×" + Js.str(w.critMult()) + L + " + " + dex + " (확률 · 피해)");
+                if (StatRoles.visibleJobUses(w.type(), true)) lines.add("§r" + L + "마력 계수 직업은 치명타 없음");
+            }
         } else lines.add("§r" + L + "치명타 " + V + pct(w.critChance()) + L + " · 배율 " + V + "×" + Js.str(w.critMult()));
         for (Scaling b : w.scaling()) {
             if (b.per() <= 0) continue;
@@ -448,11 +458,9 @@ public final class Weapons {
                         + Js.str(Math.max(AttackSpeed.cap(), req)) + " 넘은 1당 " + V + "+" + Js.str(flatPer(base0 * b.per())));
                 continue;
             }
-            if (StatRoles.enabled() && b.stat().equals("vit")) {
-                // 2026-12-05 스탯 역할: 체력은 요구까지만 공격력 (방패 · 도끼 · 망치 · 홀)
-                double vitReq = 0;
-                if (w.reqs() != null) for (Req r : w.reqs()) if (r.stat().equals("vit")) vitReq += r.value();
-                lines.add("§r" + L + Stats.info("vit").str("name") + " 1당 공격력 " + V + "+" + Js.str(flatPer(base0 * b.per())) + L + " (요구 " + Js.str(vitReq) + "까지)");
+            if (StatRoles.enabled()) {
+                // 2026-12-05 스탯 역할 2판: 직업 무기면 직업 계수 스탯 (탱커 체력 · 힐러 · 마법 마력 · 나머지 힘)
+                lines.add("§r" + L + Stats.info(b.stat()).str("name") + " 1당 공격력 " + V + "+" + Js.str(flatPer(base0 * b.per())) + L + " (직업이 있으면 직업 계수)");
                 continue;
             }
             lines.add("§r" + L + Stats.info(b.stat()).str("name") + " 1당 공격력 " + V + "+" + Js.str(flatPer(base0 * b.per())));
@@ -469,7 +477,7 @@ public final class Weapons {
             lines.add("§r" + L + "때리면 " + V + Js.str(SHIELD.num("bashBlockLockTicks") / 20) + "초" + L + " 동안 막기 풀림");
         }
         if (needsLevel(w)) lines.add("§r" + L + "요구 레벨: " + V + w.level());
-        if (CONFIG.truthy("REQUIREMENT_ENABLED")) lines.add("§r" + L + "요구 스탯: " + reqsText(w.reqs(), dark));
+        if (requirementOn()) lines.add("§r" + L + "요구 스탯: " + reqsText(w.reqs(), dark));
         if (w.skills() != null) lines.addAll(skillLines(w, dark));
         if (w.legacy()) lines.add("§r§8구버전 무기 (새로 얻을 수 없음)");
         return lines;

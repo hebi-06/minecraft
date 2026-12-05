@@ -27,7 +27,12 @@ public final class Combat {
      * 민첩 몫은 {@link AttackSpeed#damageTerm} (요구 민첩 + 상한을 넘은 몫 — 나머지 민첩은 공속)
      */
     public static double statMultiplier(Map<String, Double> s, Weapon w) {
-        if (StatRoles.enabled()) return 1 + StatRoles.weaponSum(s, w); // 2026-12-05 스탯 역할: 물리 무기 = 힘, 마법 무기 = 마력 (+ 요구 체력 몫)
+        return statMultiplier(s, w, null);
+    }
+
+    /** 2026-12-05 스탯 역할 2판 (StatRoles): 평타 스탯 = 직업 j 의 무기면 직업 계수 스탯, 아니면 무기 종류의 스탯 (힘 · 마력 · 체력) */
+    public static double statMultiplier(Map<String, Double> s, Weapon w, Jobs.Job j) {
+        if (StatRoles.enabled()) return 1 + StatRoles.weaponSum(s, w, j);
         if (AttackSpeed.enabled()) return 1 + AttackSpeed.statSum(s, w);
         double sum = 0;
         for (Weapons.Scaling b : w.scaling()) sum = sum + Stats.get(s, b.stat()) * b.per();
@@ -36,7 +41,12 @@ public final class Combat {
 
     /** combat.js powerMultiplier: stat multiplier × (1 + enhancement bonus of the held weapon's level). */
     public static double powerMultiplier(Map<String, Double> s, Weapon w, double enhance) {
-        return statMultiplier(s, w) * (1 + Enhance.enhanceBonus(enhance));
+        return powerMultiplier(s, w, enhance, null);
+    }
+
+    /** 2026-12-05 직업 j 를 따른 평타 스탯 (StatRoles 2판) */
+    public static double powerMultiplier(Map<String, Double> s, Weapon w, double enhance, Jobs.Job j) {
+        return statMultiplier(s, w, j) * (1 + Enhance.enhanceBonus(enhance));
     }
 
     /** combat.js critChanceOf with the default cap (RUNE_STRIKE.critCap). */
@@ -45,12 +55,22 @@ public final class Combat {
     }
 
     /**
-     * 2026-12-05 스탯 역할 (StatRoles): 평타 치명타 확률 = 무기 (0) + add + 민첩 치명 (스탯 s), 마법 무기는 0 (마력은 치명타 없음). 규칙이 없으면 예전 그대로
+     * 2026-12-05 스탯 역할 (StatRoles): 평타 치명타 확률 = 무기 (0) + add + 민첩 치명 (스탯 s), 마법 평타 (직업 없이 완드 · 홀 · 마검) 는 0. 규칙이 없으면 예전 그대로
      */
     public static double critChanceOf(Weapon w, Map<String, Double> s, double add) {
+        return critChanceOf(w, s, add, null);
+    }
+
+    /** 2026-12-05 직업 j 의 평타 (StatRoles 2판 — 마력 계수면 마법: 0) */
+    public static double critChanceOf(Weapon w, Map<String, Double> s, double add, Jobs.Job j) {
         if (!StatRoles.enabled()) return critChanceOf(w, add);
-        if (StatRoles.isMagicWeapon(w)) return 0;
+        if (StatRoles.isMagicBasic(w, j)) return 0;
         return critChanceOf(w, add + StatRoles.critOf(s));
+    }
+
+    /** 2026-12-05 스탯 역할 3판: 평타 치명타 배율 = 무기 배율 + add (스탯 트리 · 장비 치명 피해) + 민첩 치명타 피해 (스탯 s) */
+    public static double critMultOf(Weapon w, Map<String, Double> s, double add) {
+        return w.critMult() + add + StatRoles.critDmgOf(s);
     }
 
     /** 치명타 확률 상한 (RUNE_STRIKE.critCap — 평타 · 직업 스킬 · 룬 같음) */

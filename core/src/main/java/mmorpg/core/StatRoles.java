@@ -1,24 +1,28 @@
 package mmorpg.core;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
 /**
- * 2026-12-05 스탯 역할 시험 (자바 전용 규칙 rules_more STAT_ROLES — 대조 시험의 애드온 규칙에는 없어 그때는 예전 그대로).
- * 사용자 "무기에 치명타 확률을 없앨거여서 그만큼의 치명타를 다른곳에서 채워야해서 민첩에 줄까" · "공격력을 총 2개로 나눌생각임 공격력과 마력 스탯으로 나눠서 서로 다른 스킬
- * 쓰게" · "마력은 치명타 딜이 안들어가게 설계할거임 대신 그만큼 깡공은 쎄게" → 고른 것: "민첩은 그냥 치명타만 올려줌 공격력은 힘 스탯에서 챙기라고 할거임 초반에 빨리 차는
- * 곡선" · "룬도 물리·마법을 따름".
+ * 스탯 역할 (자바 전용 규칙 rules_more STAT_ROLES — 대조 시험의 애드온 규칙에는 없어 그때는 예전 그대로).
+ *
+ * <p>1판 (2026-12-05 오전): 사용자 "무기에 치명트 확률을 없앨거여서 그만큼의 치명타를 다른곳에서 채워야해서 민첩에 줄까" · "공격력을 총 2개로 나눌생각임 공격력과 마력
+ * 스탯으로 나눠서 서로 다른 스킬 쓰게" · "마력은 치명타 딜이 안들어가게 설계할거임 대신 그만큼 깡공은 쎄게" → "민첩은 그냥 치명타만 올려줌 … 초반에 빨리 차는 곡선".
+ *
+ * <p>2판 (2026-12-05 오후): 사용자 "무기에 요구스탯을 없앨거임 본인이 찍고 싶은 스텟 찍을수 있게 할거고 탱커나 힐러, 메지션 같은 애들한테만 체력 계수, 마력 계수 줄거고 이것도
+ * 나중에 직업 반전되면 체력 계수 쓰다가 반전되면 공격력 계수 쓰게 하기 이런식으로 바꿀거임, 민첩급으로 다 내리자" · "룬 스킬에 마력계수 공격력 계수 다시 삭제하고 레벨비례
+ * 데미지로 수정해".
+ *
+ * <p>3판 (2026-12-05 저녁): 사용자 "치명타 피해 비율도 검과 도끼 단검 활 다 같게 만들고 민첩을 찍으면 치명타 피해를 늘려주게 하자".
  * <ul>
- *   <li>무기의 치명타 확률 0 (배율은 그대로). 확률 = 민첩 critMax × 민첩 ÷ (민첩 + critHalf) + 스탯 트리 · 장비 — 물리만</li>
- *   <li>물리 (힘 = 공격력): 물리 무기 평타 · 물리 직업 (마력이 첫 스탯이 아닌 1차 계열) 의 스킬 · 물리 룬 (힘 · 민첩 · 체력 계열) · 힘 · 민첩 · 체력 나무 공용 스킬.
- *       위력 1 + 힘 × perPoint, 치명타 있음</li>
- *   <li>마법 (마력): 마법 무기 (magicWeapons) 평타 · 마력 직업 (매지션 · 사제 · 마검사 계열) 의 스킬 · 마법 룬 (마력 계열) · 마력 나무 공용 스킬. 위력 1 + 마력 ×
- *       perPoint, 치명타 없음 · 피해 × magicMult (물리의 평균 치명 몫만큼 깡공이 셈)</li>
- *   <li>체력 요구 (방패 · 도끼 · 망치 · 홀): 요구한 체력만큼 그 무기의 피해 스탯 (물리 무기 = 힘, 마법 무기 = 마력) 에도 셈 (vitCounts — 체력은 최대 체력만 주므로
- *       탱커 · 힐러가 요구 때문에 딜을 잃지 않게)</li>
- *   <li>요구 스탯 (req): 단검 · 활 · 낫 = 민첩 ½ + 힘 ½ (민첩이 공격력을 주지 않으므로 — 사용자 "공격력은 힘 스탯에서 챙기라고")</li>
- *   <li>민첩의 공격 속도 (ATTACK_SPEED) 는 그대로, 민첩이 무기 공격력에 더하던 몫 (요구 민첩 · 상한을 넘은 민첩) 은 없음</li>
+ *   <li>무기 요구 스탯 없음 (CONFIG.REQUIREMENT_ENABLED false) · 치명타 확률 0 · 치명타 배율은 모든 무기가 같음 (critMult — 칼과 같은 1.5 + 등급마다 0.05)</li>
+ *   <li>민첩 = 치명타 확률 (critMax × 민첩 ÷ (민첩 + critHalf)) + 치명타 피해 (1당 critDmgPer — 배율에 더함) · 공속 (물리만)</li>
+ *   <li>직업 계수 스탯 (coef): 탱커 = 체력, 힐러 · 마법 = 마력, 나머지 (반전 2차의 딜러 포함) = 힘. 직업 위력 = 레벨 기본값 × (1 + 계수 스탯 × rate)</li>
+ *   <li>마력 계수 = 마법: 치명타 없음 · × magicMult, 마력 %. 힘 · 체력 계수 = 물리: 치명타 (민첩 critMax × 민첩 ÷ (민첩 + critHalf) + 스탯 트리 · 장비), 공격력 %</li>
+ *   <li>평타: 직업 무기면 직업 계수 스탯, 아니면 무기 종류의 스탯 (weaponStat — 없으면 힘). 1포인트당 = basicPer 표 (홀 1.5%) → 무기 종류의 perPoint (방패 ·
+ *       망치 0.5%) → rate</li>
+ *   <li>직업 스킬 치명: 바탕 = 스탯 트리만 (찍은 민첩의 확률 · 피해만큼 평균이 오름). 룬 · 공용 스킬 (runeLevel): 위력 = 레벨 기본값 × (1 + 그 레벨의 스탯 포인트 ×
+ *       RUNE.perPoint) — 스탯과 상관없음, 치명은 스탯 (민첩 확률 · 피해 + 트리) 바탕으로 나눠 장비 치명만 평균을 올림</li>
+ *   <li>민첩의 공격 속도 (ATTACK_SPEED) 는 그대로, 민첩이 무기 공격력에 더하던 몫은 없음</li>
  * </ul>
  */
 public final class StatRoles {
@@ -33,13 +37,13 @@ public final class StatRoles {
         return cfg() != null;
     }
 
-    /** 물리 피해 스탯 (힘) */
+    /** 물리 기본 스탯 (힘 — 직업이 없거나 표에 없는 직업 · 무기) */
     public static String physStat() {
         Obj c = cfg();
         return c == null ? "str" : c.strOr("phys", "str");
     }
 
-    /** 마법 피해 스탯 (마력) */
+    /** 마법 스탯 (마력) */
     public static String magicStat() {
         Obj c = cfg();
         return c == null ? "int" : c.strOr("magic", "int");
@@ -51,13 +55,15 @@ public final class StatRoles {
         return c == null ? "dex" : c.strOr("crit", "dex");
     }
 
-    /** 피해 스탯 1포인트당 위력 (평타는 무기 종류의 perPoint 가 있으면 그것 — 방패 · 망치) */
-    public static double perPoint() {
+    /** 계수 스탯 1포인트당 위력 (rate — 힘 · 체력 1.5%, 마력 2%) */
+    public static double rate(String stat) {
         Obj c = cfg();
-        return c == null ? 0.02 : c.numOr("perPoint", 0.02);
+        Obj r = c == null ? null : c.objOrNull("rate");
+        if (r != null && stat != null && r.has(stat)) return r.num(stat);
+        return Stats.damagePerPoint(stat);
     }
 
-    /** 마법 피해 배율 (치명타 대신) */
+    /** 마법 피해 배율 (치명타 대신 — 2판 1.0: 마력 계수가 힘 · 체력보다 높음) */
     public static double magicMult() {
         Obj c = cfg();
         return c == null ? 1 : c.numOr("magicMult", 1);
@@ -86,101 +92,136 @@ public final class StatRoles {
         return critOfDex(Stats.get(s, critStat()));
     }
 
-    /** 마법 무기 종류인지 (완드 · 홀 · 마검) */
-    public static boolean isMagicType(String type) {
+    /** 민첩 1포인트당 치명타 피해 (치명타 배율에 더함 — 3판 0.0075: 민첩 40 → +0.3) */
+    public static double critDmgPer() {
         Obj c = cfg();
-        if (c == null || type == null || !c.has("magicWeapons")) return false;
-        for (Object o : c.list("magicWeapons")) if (type.equals(String.valueOf(o))) return true;
-        return false;
+        return c == null ? 0 : c.numOr("critDmgPer", 0);
     }
 
-    public static boolean isMagicWeapon(Weapon w) {
-        return w != null && isMagicType(w.type());
+    /** 민첩 dex 의 치명타 피해 (치명타 배율에 더할 값 — 규칙이 없으면 0) */
+    public static double critDmgOfDex(double dex) {
+        if (!enabled() || !(dex > 0)) return 0;
+        return critDmgPer() * dex;
     }
 
-    /** 마법 스탯 (룬 계열 · 공용 스킬 나무의 스탯) 인지 */
+    /** 스탯 s 의 민첩 치명타 피해 (치명타 배율에 더할 값) */
+    public static double critDmgOf(Map<String, Double> s) {
+        return critDmgOfDex(Stats.get(s, critStat()));
+    }
+
+    /**
+     * 무기의 치명타 배율 (3판 — 사용자 "치명타 피해 비율도 검과 도끼 단검 활 다 같게"): 모든 무기 종류가 같음 — critMult.base + 등급 번호 × critMult.perGrade (칼과 같은
+     * 1.5 ~ 1.7). 규칙에 critMult 가 없으면 NaN (무기 종류의 배율 그대로)
+     */
+    public static double weaponCritMult(int gradeIndex) {
+        Obj c = cfg();
+        Obj m = c == null ? null : c.objOrNull("critMult");
+        if (m == null) return Double.NaN;
+        return m.numOr("base", 1.5) + Math.max(0, gradeIndex) * m.numOr("perGrade", 0);
+    }
+
+    /** 마법 스탯인지 (룬 계열 · 공용 스킬 나무의 스탯 — 방어 무시 피해 종류만, 2판부터 위력 · 치명은 레벨 · 직업을 따름) */
     public static boolean isMagicStat(String stat) {
         return enabled() && magicStat().equals(stat);
     }
 
-    /** 마법 룬 (계열의 스탯이 마력) 인지 */
-    public static boolean isMagicFamily(String family) {
-        return isMagicStat(Runes.familyStat(family));
+    /** 직업의 계수 스탯 (coef 표 — 2차는 제 id 로: 반전 2차가 표에 없으면 힘). 직업이 없으면 null */
+    public static String coefStat(Jobs.Job j) {
+        if (j == null) return null;
+        Obj c = cfg();
+        Obj t = c == null ? null : c.objOrNull("coef");
+        if (t != null) {
+            for (String stat : t.keys()) {
+                for (Object o : t.list(stat)) if (j.id().equals(String.valueOf(o))) return stat;
+            }
+        }
+        return physStat();
     }
 
-    /** 마력 직업 (1차 계열의 첫 스탯이 마력 — 매지션 · 사제 · 마검사 계열) 인지 */
+    /** 마력 계수 직업 (마법 — 매지션 · 사제 · 마검사 계열 · 세인트 …) 인지 */
     public static boolean isMagicJob(Jobs.Job j) {
-        if (!enabled() || j == null) return false;
-        Jobs.Job b = j.advanced() ? Jobs.job(j.base()) : j;
-        if (b == null || b.stats().isEmpty()) return false;
-        return magicStat().equals(b.stats().get(0));
+        return enabled() && j != null && magicStat().equals(coefStat(j));
     }
 
-    /** 요구 스탯 비율을 바꾼 무기 종류 (없으면 null — TYPES 그대로) */
-    public static List<Map.Entry<String, Double>> reqMults(String type) {
+    /** 무기 종류의 스탯 (weaponStat — 직업 무기가 아닐 때 평타: 완드 · 홀 · 마검 마력, 방패 · 망치 체력, 나머지 힘) */
+    public static String weaponStat(String type) {
         Obj c = cfg();
-        Obj req = c == null ? null : c.objOrNull("req");
-        Obj t = req == null || type == null ? null : req.objOrNull(type);
-        if (t == null) return null;
-        List<Map.Entry<String, Double>> out = new ArrayList<>();
-        for (String k : t.keys()) out.add(Map.entry(k, t.num(k)));
-        return out;
+        Obj t = c == null ? null : c.objOrNull("weaponStat");
+        String s = t == null || type == null ? null : t.strOrNull(type);
+        return s != null ? s : physStat();
     }
 
-    /** 요구 체력을 피해 스탯에 세는지 */
-    public static boolean vitCounts() {
-        Obj c = cfg();
-        return c != null && c.truthy("vitCounts");
+    /** 마법 무기 종류인지 (무기 종류의 스탯이 마력 — 직업 없이 들었을 때) */
+    public static boolean isMagicType(String type) {
+        return enabled() && magicStat().equals(weaponStat(type));
     }
 
-    /** 무기 w 의 요구 체력 가운데 피해 스탯에 세는 몫 (min(체력, 요구) — 없으면 0) */
-    public static double vitCounted(Map<String, Double> s, Weapon w) {
-        if (!vitCounts() || w == null || w.reqs() == null) return 0;
-        double v = 0;
-        for (Weapons.Req r : w.reqs()) if (r.stat().equals("vit")) v += Math.min(Math.max(0, Stats.get(s, "vit")), r.value());
-        return v;
+    /** 숨기지 않은 직업 (1차 · 2차) 가운데 무기 종류 type 을 직업 무기로 쓰는 마법 (magic) 또는 물리 직업이 있는지 — 무기 설명의 치명타 줄 */
+    public static boolean visibleJobUses(String type, boolean magic) {
+        if (!enabled() || type == null) return false;
+        for (Jobs.Job j : Jobs.all()) {
+            if (Jobs.hidden(j.id())) continue;
+            if (j.usesWeapon(type) && isMagicJob(j) == magic) return true;
+            for (Jobs.Job a : Jobs.visibleAdvancedOf(j.id())) if (a.usesWeapon(type) && isMagicJob(a) == magic) return true;
+        }
+        return false;
     }
 
-    /** 물리 (false) · 마법 (true) 피해 스탯 = 힘 · 마력 (+ 든 무기가 같은 갈래면 요구 체력 몫) */
-    public static double damageStat(Map<String, Double> s, Weapon w, boolean magic) {
-        double v = Stats.get(s, magic ? magicStat() : physStat());
-        if (w != null && isMagicWeapon(w) == magic) v += vitCounted(s, w);
-        return v;
+    /** 평타의 스탯: 직업 j 의 무기면 직업 계수 스탯, 아니면 무기 종류의 스탯 */
+    public static String basicStat(Weapon w, Jobs.Job j) {
+        if (j != null && w != null && j.usesWeapon(w.type())) return coefStat(j);
+        return weaponStat(w == null ? null : w.type());
     }
 
-    /** 위력 배율 1 + 피해 스탯 × per */
-    public static double power(Map<String, Double> s, Weapon w, boolean magic, double per) {
-        return 1 + damageStat(s, w, magic) * per;
+    /** 평타가 마법 (치명타 없음 · × magicMult · 마력 %) 인지 */
+    public static boolean isMagicBasic(Weapon w, Jobs.Job j) {
+        return enabled() && w != null && magicStat().equals(basicStat(w, j));
     }
 
-    /** 무기 평타의 피해 스탯 (힘 · 마력) 1포인트당 공격력 (STAT_INFO perPoint — 2%) */
-    public static double weaponPer(Weapon w) {
-        return Stats.damagePerPoint(isMagicWeapon(w) ? magicStat() : physStat());
+    /** 평타의 스탯 1포인트당 공격력 (typePer — 무기 w 의 종류) */
+    public static double basicPer(Weapon w, String stat) {
+        return typePer(w == null ? null : w.type(), w == null ? null : w.typeDef(), stat);
     }
 
     /**
-     * 무기 평타의 요구 체력 1포인트당 공격력 = 예전 평타의 체력 계수 그대로 (주 스탯이 체력이면 그 perPoint — 방패 · 망치 0.5%, 덧 스탯이면 bonus.vit — 도끼 · 홀 0.5%)
+     * 무기 종류의 평타 1포인트당 공격력: basicPer 표 (홀 1.5% — 사제 · 세인트의 평타가 요구 체력 없이 마력 · 민첩으로 예전보다 세지지 않게) → 무기 종류의 perPoint
+     * (방패 · 망치 0.5%) → 계수 스탯의 rate. def = 무기 종류 정의 (없으면 null)
      */
-    public static double vitRate(Weapon w) {
-        Obj t = w == null ? null : w.typeDef();
-        if (t == null) return 0;
-        double r = 0;
-        if ("vit".equals(t.strOr("stat", ""))) r += t.numOr("perPoint", Stats.damagePerPoint("vit"));
-        Obj b = t.objOrNull("bonus");
-        if (b != null) r += b.numOr("vit", 0);
-        return r;
+    public static double typePer(String type, Obj def, String stat) {
+        Obj c = cfg();
+        Obj t = c == null ? null : c.objOrNull("basicPer");
+        if (t != null && type != null && t.has(type)) return t.num(type);
+        Double own = def == null ? null : def.numOrNull("perPoint");
+        return own != null ? own : rate(stat);
     }
 
-    /** 무기 평타의 스탯 몫 Σ (무기 공격력 배율 = 1 + 이 값): 피해 스탯 × 2% + 요구 체력 몫 × 그 무기의 체력 계수 */
-    public static double weaponSum(Map<String, Double> s, Weapon w) {
+    /** 평타의 스탯 몫 (무기 공격력 배율 = 1 + 이 값) */
+    public static double weaponSum(Map<String, Double> s, Weapon w, Jobs.Job j) {
         if (w == null) return 0;
-        String st = isMagicWeapon(w) ? magicStat() : physStat();
-        return Stats.get(s, st) * weaponPer(w) + vitCounted(s, w) * vitRate(w);
+        String st = basicStat(w, j);
+        return Stats.get(s, st) * basicPer(w, st);
     }
 
-    /** 피해 스탯 글 ("힘 70" · "마력 125") */
-    public static String statLabel(Map<String, Double> s, Weapon w, boolean magic) {
-        String k = magic ? magicStat() : physStat();
-        return Stats.info(k).str("name") + " " + Js.str(Math.round(damageStat(s, w, magic) * 10) / 10.0);
+    /** 직업 위력 배율 1 + 계수 스탯 × rate (직업이 없으면 힘) */
+    public static double jobPower(Map<String, Double> s, Jobs.Job j) {
+        String st = j == null ? physStat() : coefStat(j);
+        return 1 + Stats.get(s, st) * rate(st);
+    }
+
+    /** 룬 · 공용 스킬이 레벨 비례인지 (사용자 "룬 스킬에 마력계수 공격력 계수 다시 삭제하고 레벨비례 데미지로") */
+    public static boolean runeLevel() {
+        Obj c = cfg();
+        return c != null && c.truthy("runeLevel");
+    }
+
+    /** 최고 레벨 lv 의 스탯 포인트 (시작 + 레벨마다) — 룬 위력의 레벨 몫 */
+    public static double levelPoints(double lv) {
+        Obj cf = Rules.get().obj("CONFIG");
+        return cf.numOr("START_POINTS", 5) + cf.numOr("POINTS_PER_LEVEL", 3) * Math.max(0, Double.isNaN(lv) ? 0 : lv);
+    }
+
+    /** 스탯 글 ("힘 70" · "마력 125") */
+    public static String statLabel(Map<String, Double> s, String stat) {
+        return Stats.info(stat).str("name") + " " + Js.str(Math.round(Stats.get(s, stat) * 10) / 10.0);
     }
 }

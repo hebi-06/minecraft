@@ -70,9 +70,9 @@ public final class MmorpgClient implements ClientModInitializer {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             if (!ClientRpgState.synced() || mc.player == null) return null;
             StatSheet s = ClientRpgState.sheet();
-            // 2026-12-05 스탯 역할 (core StatRoles): 마법 룬은 마력 % + 룬 피해 %, 든 무기의 요구 체력 몫 (방패 · 도끼 · 망치 · 홀)
-            return new RuneTip.Viewer(s.eff(), 1 + (s.tree("atk") + s.tree("rune")) / 100, mc.player.getMaxHealth(), 1 + (s.tree("matk") + s.tree("rune")) / 100,
-                    mmorpg.fabric.RpgCombat.weaponOf(mc.player.getMainHandItem()));
+            // 2026-12-05 스탯 역할 2판 (core StatRoles): 룬 위력은 레벨 비례, % = 직업의 공격력 · 마력 % (마력 계수 직업 = 마력) + 룬 피해 %
+            boolean magicJob = mmorpg.core.StatRoles.isMagicJob(mmorpg.core.Jobs.job(s.job()));
+            return new RuneTip.Viewer(s.eff(), 1 + (s.tree(magicJob ? "matk" : "atk") + s.tree("rune")) / 100, mc.player.getMaxHealth());
         };
         CosmeticModels.init();
         CosmeticLayer.init();

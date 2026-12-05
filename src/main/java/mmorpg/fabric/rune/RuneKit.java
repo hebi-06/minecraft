@@ -146,11 +146,12 @@ public final class RuneKit {
             mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] rune hit mod", e);
         }
         if (mod.style() != null) style = mod.style();
-        // 2026-12-04 룬도 치명 (바탕 기대로 나눔 — 갑옷 · 아티팩트 치명만큼 오름). 2026-12-05 스탯 역할 (사용자 "룬도 물리·마법을 따름"): 마력 계열 = 마법 (치명 없이
-        // × magicMult · 마력 % + 룬 피해 %), 나머지 = 물리 (치명 · 공격력 % + 룬 피해 %)
-        boolean magic = mmorpg.core.StatRoles.isMagicStat(stat);
-        RpgCombat.SkillCrit sc = RpgCombat.skillCrit(sp, magic);
-        double dmg = P * mult * mmorpg.fabric.stattree.StatTrees.runeMult(sp, magic) // 스탯 트리 공격력 (마법은 마력) + 룬 피해 (7단계)
+        // 2026-12-04 룬도 치명 (바탕 기대로 나눔 — 갑옷 · 아티팩트 치명만큼 오름). 2026-12-05 스탯 역할 2판 (사용자 "룬 스킬에 마력계수 공격력 계수 다시 삭제하고
+        // 레벨비례 데미지로"): 위력 P 는 레벨 비례 (Runes.runePower), 치명은 스탯 바탕으로 나눔 (RpgCombat.runeCrit — 평균은 장비 치명만), % = 직업의 공격력 · 마력 % +
+        // 룬 피해 % (마력 계수 직업 = 마력 %)
+        boolean magicJob = mmorpg.core.StatRoles.isMagicJob(mmorpg.fabric.job.JobSystem.job(sp));
+        RpgCombat.SkillCrit sc = RpgCombat.runeCrit(sp);
+        double dmg = P * mult * mmorpg.fabric.stattree.StatTrees.runeMult(sp, magicJob) // 스탯 트리 공격력 (마력 계수 직업은 마력) + 룬 피해 (7단계)
                 * RpgCombat.dealtMult.applyAsDouble(sp) // 0.19.0 세계수의 가호
                 * mod.mult() // 0.43.0 아티팩트 (지혜의 일격)
                 * sc.mult();
