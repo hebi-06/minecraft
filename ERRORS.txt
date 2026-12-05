@@ -1,0 +1,32 @@
+ci-out/build.txt:30:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgSkillTests.java:42: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:33:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgLimitedRuneTests.java:49: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:36:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgFieldTests.java:137: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:39:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgFieldTests.java:187: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:42:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgWeaponsMoreTests.java:49: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:45:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgSupportRuneTests.java:41: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:48:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgGameTests.java:56: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:51:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgRuneTests.java:40: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:54:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgRuneTimingTests.java:47: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:57:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgPairRuneTests.java:29: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:60:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgGearTests.java:51: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:63:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgMotionTests.java:54: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/core.txt:91:StatTreeTest: 691 ok, 0 failed
+ci-out/core.txt:92:RuneBreakTest: 2140 ok, 0 failed
+ci-out/core.txt:93:MonstersMoreTest: 655 ok, 0 failed
+ci-out/core.txt:94:WeaponsMoreTest: 1355 ok, 0 failed
+ci-out/core.txt:191:RuneLoadoutTest: 50 ok, 0 failed
+ci-out/core.txt:193:StorageTest: 22 ok, 0 failed
+ci-out/core.txt:194:JobsTest: 2635 ok, 0 failed
+ci-out/core.txt:198:ElementsTest: 393 ok, 0 failed (runes 57/180 · job skills 29/165)
+ci-out/gametest.txt:12:> Task :deleteGameTestRunDir UP-TO-DATE
+ci-out/gametest.txt:13:> Task :acceptGameTestEula
+ci-out/gametest.txt:20:> Task :runGameTest
+ci-out/gametest.txt:92:[07:16:31] [main/ERROR] (Minecraft) Failed to load properties from file: server.properties
+ci-out/gametest.txt:94:java.nio.file.NoSuchFileException: server.properties
+ci-out/gametest.txt:95:	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+ci-out/gametest.txt:96:	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+ci-out/gametest.txt:97:	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+ci-out/gametest.txt:112:[07:16:31] [main/WARN] (Minecraft) Failed to load eula.txt
+ci-out/gametest.txt:114:[07:16:31] [main/INFO] (FabricGameTestRunner) Starting test server
+ci-out/gametest.txt:263:java.lang.IllegalStateException
+ci-out/gametest.txt:283:	at knot//net.minecraft.gametest.framework.GameTestServer.tickServer(GameTestServer.java:227)
