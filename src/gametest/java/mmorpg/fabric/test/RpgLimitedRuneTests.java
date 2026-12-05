@@ -721,7 +721,7 @@ public final class RpgLimitedRuneTests {
         });
     }
 
-    /** 네 스탯을 어떻게 찍어도 같은 위력 (합이 같으면) · 한 스탯만 찍은 사람의 자기 계열 룬과 같은 P */
+    /** 네 스탯을 어떻게 찍어도 같은 위력 (합이 같으면) · 한 스탯만 찍은 사람의 자기 계열 룬과 같은 P — 2026-12-05 스탯 역할: 마력만 (한정 룬 = 마법) */
     @GameTest(maxTicks = 20)
     public void totalStatPower(GameTestHelper h) {
         ServerPlayer sp = player(h);
@@ -733,7 +733,9 @@ public final class RpgLimitedRuneTests {
             for (int i = 0; i < 4; i++) RpgPlayers.setStat(sp, keys[i], (int) b[i]);
             for (String f : List.of("endless", "terra", "glacier", "helheim")) {
                 double P = RuneCast.power(sp, f);
-                h.assertTrue(Math.abs(P - 12 * (1 + 125 * 0.02)) < 1e-6, f + " P " + P + " for " + java.util.Arrays.toString(b));
+                // 2026-12-05 스탯 역할 (core StatRoles — "룬도 물리·마법을 따름"): 한정 룬은 마력 계열 = 마법 → 위력은 마력만 (예전 네 스탯의 합)
+                double stat = mmorpg.core.StatRoles.enabled() ? b[3] : 125;
+                h.assertTrue(Math.abs(P - 12 * (1 + stat * 0.02)) < 1e-6, f + " P " + P + " for " + java.util.Arrays.toString(b));
             }
         }
         for (int i = 0; i < 4; i++) RpgPlayers.setStat(sp, keys[i], i == 3 ? 125 : 0);

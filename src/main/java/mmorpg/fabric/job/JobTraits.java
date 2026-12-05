@@ -443,10 +443,10 @@ public final class JobTraits {
         if (w == null || n <= 0) return null;
         Jobs.Job j = JobSystem.job(sp);
         if (!markJob(j) || !j.usesWeapon(w.type())) return null;
-        // 2026-12-05 스탯 역할: 마력 직업 (아케인 블레이드) 의 표식 폭발은 마법 — 마력 % · × magicMult
+        // 2026-12-05 스탯 역할: 마력 직업 (마검사 계열) 의 표식 폭발은 마법 — 마력 % · × magicMult (직업 스킬과 같은 RpgCombat.skillCrit — 시험은 끔)
         boolean magic = mmorpg.core.StatRoles.isMagicJob(j);
         double add = JobSystem.power(sp, j) * j.trait().def().numOr("markBurst", 1.0) * mmorpg.fabric.stattree.StatTrees.dmgMult(sp, magic)
-                * (magic ? mmorpg.core.StatRoles.magicMult() : 1);
+                * (magic ? RpgCombat.skillCrit(sp, true).mult() : 1);
         if (j.id().equals(JobTraits7.AB) && n >= Math.max(1, j.trait().max()))
             return new RpgCombat.Bonus(add * n, "§d◈×" + n + " ", KEY_MARK_FULL, DamageNumbers.Style.JOB_BIG, null, JobKit.grad(j));
         return new RpgCombat.Bonus(add, "§d◈", KEY_MARK, DamageNumbers.Style.JOB, null, JobKit.grad(j));
