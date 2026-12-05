@@ -119,6 +119,23 @@ public final class StatRolesTest {
         check(gu.statText().equals("체력 (물리)") && dk.statText().equals("힘 (물리)") && pr.statText().equals("마력 (마법)") && wl.statText().equals("힘 (물리)")
                 && as.statText().equals("힘 (물리)"), "stat text " + gu.statText() + " / " + dk.statText() + " / " + pr.statText() + " / " + wl.statText());
 
+        // 5판 성장 곡선 (사용자 "메지션도 후반 지향으로 … 전사는 현제 궁수정도로 맞추고 궁수도 후반지향으로 후반에 0.96정당도만"): 나가는 피해 배율
+        Jobs.Job wa = Jobs.job("warrior"), ar = Jobs.job("archer");
+        check(near(StatRoles.growth(wa, 20), 0.97) && near(StatRoles.growth(wa, 40), 0.86) && near(StatRoles.growth(wa, 60), 0.8)
+                && near(StatRoles.growth(wa, 30), (0.97 + 0.86) / 2) && near(StatRoles.growth(wa, 1), 0.97) && near(StatRoles.growth(wa, 99), 0.8), "warrior growth");
+        check(near(StatRoles.growth(ar, 60), 1.14) && near(StatRoles.growth(mg, 20), 0.87) && near(StatRoles.growth(mg, 60), 1.39)
+                && near(StatRoles.growth(Jobs.job("arcmage"), 50), (1.01 + 1.39) / 2) && near(StatRoles.growth(Jobs.job("giantslayer"), 40), 0.86), "archer · mage growth (2nd = 1st line)");
+        for (Jobs.Job j : every) {
+            String line = j.advanced() ? j.base() : j.id();
+            if (!List.of("warrior", "archer", "mage").contains(line)) check(near(StatRoles.growth(j, 40), 1) && near(StatRoles.growth(j, 60), 1) && StatRoles.growthText(j) == null,
+                    j.id() + " no growth");
+        }
+        check(StatRoles.growth(null, 40) == 1, "no job → 1");
+        check("후반 지향".equals(StatRoles.growthText(mg)) && "후반 지향".equals(StatRoles.growthText(ar)) && "초반 지향".equals(StatRoles.growthText(wa))
+                && "후반 지향".equals(StatRoles.growthText(Jobs.job("necromancer"))), "growth text");
+        check(mg.statText().equals("마력 (마법) · 후반 지향") && wa.statText().equals("힘 (물리) · 초반 지향") && ar.statText().equals("힘 (물리) · 후반 지향")
+                && sw.statText().equals("힘 (물리)"), "stat text with growth " + mg.statText() + " / " + wa.statText());
+
         // 직업 위력 P = 레벨 기본값 × (1 + 계수 스탯 × rate) — 다른 스탯 (민첩 포함) 은 위력에 안 셈
         check(near(Jobs.power(sw, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)) && near(Jobs.power(sw, stats(0, 125, 125, 125)), 12), "swordsman str only");
         check(near(Jobs.power(as, stats(105, 20, 0, 0)), 12 * (1 + 105 * 0.015)) && near(Jobs.power(as, stats(0, 125, 0, 0)), 12), "assassin: dex adds no power");

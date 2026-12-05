@@ -160,7 +160,9 @@ public final class RuneLoadoutTest {
         }
         StringBuilder build = new StringBuilder();
         for (String k : List.of("str", "dex", "int", "vit")) if (Stats.get(s, k) > 0) build.append(build.length() > 0 ? " " : "").append(k).append(' ').append((int) Stats.get(s, k));
-        return new JV(id, j.role(), basic, job, dr, gr, gg, picks, far, build.toString());
+        // 2026-12-05 스탯 역할 5판: 직업 줄의 성장 곡선 (40렙 — 나가는 피해 모두)
+        double gm = StatRoles.growth(j, 40);
+        return new JV(id, j.role(), basic * gm, job * gm, dr * gm, gr * gm, gg, picks, far, build.toString());
     }
 
     public static void main(String[] args) {

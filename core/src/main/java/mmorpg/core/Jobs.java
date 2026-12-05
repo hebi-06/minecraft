@@ -105,8 +105,11 @@ public final class Jobs {
 
         /** 적용 스탯 이름 ("힘" · "마력 + 힘") */
         public String statText() {
-            // 2026-12-05 스탯 역할 2판 (StatRoles): 직업 계수 스탯 — 마력 (마법) · 체력 (물리) · 힘 (물리)
-            if (StatRoles.enabled()) return Stats.info(StatRoles.coefStat(this)).str("name") + (StatRoles.isMagicJob(this) ? " (마법)" : " (물리)");
+            // 2026-12-05 스탯 역할 2판 (StatRoles): 직업 계수 스탯 — 마력 (마법) · 체력 (물리) · 힘 (물리). 5판: 성장 곡선이 있으면 "· 후반 지향" · "· 초반 지향"
+            if (StatRoles.enabled()) {
+                String g = StatRoles.growthText(this);
+                return Stats.info(StatRoles.coefStat(this)).str("name") + (StatRoles.isMagicJob(this) ? " (마법)" : " (물리)") + (g == null ? "" : " · " + g);
+            }
             List<String> names = new ArrayList<>();
             for (String s : stats) names.add(Stats.info(s).str("name"));
             return String.join(" + ", names);

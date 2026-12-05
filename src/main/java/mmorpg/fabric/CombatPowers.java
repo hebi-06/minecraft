@@ -68,7 +68,9 @@ public final class CombatPowers {
         double critMult = usable ? mmorpg.core.Combat.critMultOf(w, s.eff(), s.tree("critDmg") / 100) : 1; // 2026-12-05 스탯 역할 3판: + 민첩 치명타 피해
         double shield = usable && w.type().equals("shield")
                 ? Math.min(SHIELD.num("passiveCap"), w.passive() + Stats.get(s.eff(), "vit") * SHIELD.num("passivePerVit")) : 0;
-        double attack = usable ? (weaponAttack + statAttack) * (1 + atkPct / 100) * (magic ? mmorpg.core.StatRoles.magicMult() : 1) : 0;
+        // 2026-12-05 스탯 역할 5판: × 직업 줄의 성장 곡선 (레벨에 따른 나가는 피해 배율)
+        double attack = usable ? (weaponAttack + statAttack) * (1 + atkPct / 100) * (magic ? mmorpg.core.StatRoles.magicMult() : 1)
+                * mmorpg.core.StatRoles.growth(job, s.lvmax()) : 0;
         double reduction = CombatPower.combineReduction(s.tree("def") / 100, shield);
         CombatPower.Spec spec = new CombatPower.Spec(attack, critChance, critMult, s.tree("rune"), s.tree("cdr"), s.maxHp(), reduction, armor, s.tree("speed"));
         // 2026-11-14 민첩 = 공속: 전투력의 공격에 공속을 반만 (평타가 공격의 일부 — ATTACK_SPEED.cpWeight). 보이는 공격력 (spec) 은 그대로

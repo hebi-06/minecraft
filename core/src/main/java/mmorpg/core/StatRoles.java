@@ -19,6 +19,7 @@ import java.util.Map;
  *   <li>무기 요구 스탯 없음 (CONFIG.REQUIREMENT_ENABLED false) · 치명타 확률 0 · 치명타 배율은 모든 무기가 같음 (critMult — 칼과 같은 1.5 + 등급마다 0.05)</li>
  *   <li>민첩 = 치명타 확률 (4판: 1당 critPer · 최대 critMax) + 치명타 피해 (1당 critDmgPer — 배율에 더함) · 공속 (물리만)</li>
  *   <li>4판: 근접 딜러 무기 (단검 · 도끼 · 창 · 낫) 의 피해 계수 = 칼과 같은 1.25 (typeDamage — 방패 · 홀 · 활 · 완드는 그대로)</li>
+ *   <li>5판: 직업 줄의 성장 곡선 (growth — 레벨에 따른 나가는 피해 배율: 매지션 · 궁수 후반 지향, 전사 초반 지향)</li>
  *   <li>직업 계수 스탯 (coef): 탱커 = 체력, 힐러 · 마법 = 마력, 나머지 (반전 2차의 딜러 포함) = 힘. 직업 위력 = 레벨 기본값 × (1 + 계수 스탯 × rate)</li>
  *   <li>마력 계수 = 마법: 치명타 없음 · × magicMult, 마력 %. 힘 · 체력 계수 = 물리: 치명타 (민첩 + 스탯 트리 · 장비), 공격력 %</li>
  *   <li>평타: 직업 무기면 직업 계수 스탯, 아니면 무기 종류의 스탯 (weaponStat — 없으면 힘). 1포인트당 = basicPer 표 (홀 1.5%) → 무기 종류의 perPoint (방패 ·
@@ -170,6 +171,42 @@ public final class StatRoles {
     /** 마법 무기 종류인지 (무기 종류의 스탯이 마력 — 직업 없이 들었을 때) */
     public static boolean isMagicType(String type) {
         return enabled() && magicStat().equals(weaponStat(type));
+    }
+
+    /**
+     * 직업 줄의 성장 곡선 (growth — 5판, 사용자 "메지션도 후반 지향으로 바꾸고 싶은데 전사는 왜케 쎄냐 전사는 현제 궁수정도로 맞추고 궁수도 후반지향으로 후반에
+     * 0.96정당도만 올릴까?"): 레벨 lv 의 나가는 피해 배율 (평타 · 직업 스킬 · 룬 · 공용 스킬 — 회복은 아님). 표는 1차 직업 id → {레벨: 배율}, 2차 직업은 1차의 표.
+     * 기준 레벨 사이는 곧은 선, 밖은 끝 값. 표에 없으면 1
+     */
+    public static double growth(Jobs.Job j, double lv) {
+        Obj c = cfg();
+        Obj g = c == null || j == null ? null : c.objOrNull("growth");
+        Obj a = g == null ? null : g.objOrNull(j.advanced() ? j.base() : j.id());
+        if (a == null || a.keys().isEmpty()) return 1;
+        java.util.TreeMap<Double, Double> pts = new java.util.TreeMap<>();
+        for (String k : a.keys()) pts.put(Double.parseDouble(k), a.num(k));
+        if (lv <= pts.firstKey()) return pts.firstEntry().getValue();
+        if (lv >= pts.lastKey()) return pts.lastEntry().getValue();
+        Map.Entry<Double, Double> lo = pts.floorEntry(lv), hi = pts.ceilingEntry(lv);
+        if (hi.getKey().equals(lo.getKey())) return lo.getValue();
+        return lo.getValue() + (hi.getValue() - lo.getValue()) * (lv - lo.getKey()) / (hi.getKey() - lo.getKey());
+    }
+
+    /** 성장 곡선의 말 ("후반 지향" · "초반 지향" — 끝 레벨의 배율이 처음보다 5% 넘게 크거나 작으면, 없으면 null) */
+    public static String growthText(Jobs.Job j) {
+        Obj c = cfg();
+        Obj g = c == null || j == null ? null : c.objOrNull("growth");
+        Obj a = g == null ? null : g.objOrNull(j.advanced() ? j.base() : j.id());
+        if (a == null || a.keys().isEmpty()) return null;
+        double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+        for (String k : a.keys()) {
+            lo = Math.min(lo, Double.parseDouble(k));
+            hi = Math.max(hi, Double.parseDouble(k));
+        }
+        double first = growth(j, lo), last = growth(j, hi);
+        if (last > first * 1.05) return "후반 지향";
+        if (last < first * 0.95) return "초반 지향";
+        return null;
     }
 
     /** 숨기지 않은 직업 (1차 · 2차) 가운데 무기 종류 type 을 직업 무기로 쓰는 마법 (magic) 또는 물리 직업이 있는지 — 무기 설명의 치명타 줄 */
