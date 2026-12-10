@@ -203,10 +203,12 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         ctx.takeScreenshot("ag_craft_page_tooltip");
         clickSlot(ctx, isleSlot);
         if (!waitChest(ctx, isle.name() + " 갑옷 제작")) failures.add("island window did not open");
+        hoverSlot(ctx, 53); // (마우스를 빈 칸으로 — 앞에서 누른 자리의 설명이 세트 칸을 가리지 않게)
         ctx.takeScreenshot("ag_craft_island");
         // 2026-12-10 등급 탭: 초월 탭 (그 등급의 세트 열) → 다시 희귀 탭 → 첫 세트
         clickSlot(ctx, ArmorCraft.gradeTab(3));
         if (!waitChest(ctx, "초월")) failures.add("transcend tab did not open");
+        hoverSlot(ctx, 53);
         ctx.takeScreenshot("ag_craft_island_transcend");
         hoverSlot(ctx, ArmorCraft.setSlot(0));
         ctx.takeScreenshot("ag_craft_island_tooltip");
