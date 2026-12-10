@@ -410,6 +410,60 @@ public final class RpgGearTests {
         });
     }
 
+    /**
+     * 2026-12-10 새 주옵션이 실제 피해 · 회복 길에서 걸림 (과녁 허스크): 사냥 = 플레이어가 준 피해 × (1 + %) (LivingEntityMixin — RpgCombat.pairMult), 흡혈 = 적을 맞히면 최대 체력의 % 를
+     * 회복 (DamageNumbers.hitHook → ArmorPowers — 처음 맞힘은 한 주기 몫 · 체력이 50% 이상이라 「피의 갈증」 은 꺼짐), 가시 = 몬스터에게 맞으면 다음 틱에 최대 체력의 % 를 그 몬스터에게
+     * (RpgHealth.takenHook → 가시 피해)
+     */
+    @GameTest(maxTicks = 60)
+    public void newConceptCombat(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        sp.setExperienceLevels(60);
+        RpgPlayers.checkLevelUp(sp);
+        Husk husk = TestDummies.make(h.spawnWithNoFreeWill(EntityTypes.HUSK, 3.5F, 2F, 3.5F));
+        wearNothing(sp);
+        sp.setHealth(sp.getMaxHealth());
+        // 맨몸으로 준 피해 (바탕)
+        double d0 = TestDummies.dealt(husk);
+        husk.hurtServer(h.getLevel(), sp.damageSources().playerAttack(sp), 2F);
+        double plain = TestDummies.dealt(husk) - d0;
+        h.assertTrue(plain > 0, "plain hit " + plain);
+        // 사냥 (눈꽃성 섬 초월): 같은 피해 × (1 + 일반 몬스터 피해 %)
+        double mob = wearSet(h, sp, "snowcrown", "mob");
+        double d1 = TestDummies.dealt(husk);
+        husk.damageCooldownTime = 0;
+        husk.hurtServer(h.getLevel(), sp.damageSources().playerAttack(sp), 2F);
+        double hunted = TestDummies.dealt(husk) - d1;
+        h.assertTrue(mob > 5 && Math.abs(hunted / plain - (1 + mob / 100)) < 1e-3, "mob hit x" + hunted / plain + " (+" + mob + "%)");
+        // 흡혈 (공허 섬 초월): 맞히면 최대 체력 × 흡혈 % 회복 (처음은 한 주기 몫)
+        double steal = wearSet(h, sp, "rift", "steal");
+        float max = sp.getMaxHealth();
+        sp.setHealth(max * 0.6F);
+        float hp0 = sp.getHealth();
+        husk.damageCooldownTime = 0;
+        husk.hurtServer(h.getLevel(), sp.damageSources().playerAttack(sp), 2F);
+        double healed = sp.getHealth() - hp0;
+        h.assertTrue(steal > 5 && Math.abs(healed - max * steal / 100) < 0.05, "steal healed " + healed + " vs " + max * steal / 100);
+        husk.damageCooldownTime = 0;
+        husk.hurtServer(h.getLevel(), sp.damageSources().playerAttack(sp), 2F);
+        h.assertTrue(Math.abs(sp.getHealth() - hp0 - healed) < 1e-3, "steal once a second (the next hit in the same tick heals nothing): " + (sp.getHealth() - hp0));
+        // 가시 (공허 섬 초월): 허스크에게 맞으면 다음 틱에 최대 체력 × 가시 % 를 되돌려 줌
+        double thorns = wearSet(h, sp, "rift", "thorns");
+        sp.setHealth(sp.getMaxHealth());
+        float full = sp.getMaxHealth();
+        double t0 = TestDummies.dealtBy(husk);
+        RpgMonsterTests.fresh(sp);
+        boolean hurt = sp.hurtServer(h.getLevel(), sp.damageSources().mobAttack(husk), 4F);
+        h.assertTrue(hurt && sp.getHealth() < full, "the husk's hit lands: " + sp.getHealth() + " / " + full);
+        h.runAfterDelay(4, () -> {
+            double back = TestDummies.dealtBy(husk) - t0;
+            double want = full * thorns / 100;
+            h.assertTrue(thorns > 20 && Math.abs(back - want) < Math.max(0.5, want * 0.01), "thorns " + back + " vs " + want);
+            husk.discard();
+            done(h, sp);
+        });
+    }
+
     /** 예전 갑옷 → 새 갑옷: 입은 칸 (armorTick) · 가방 (convertLegacy) — 종류 → 컨셉 (힘 → 공격력 …), 등급 그대로 · 부옵션은 굴림, 공허 50렙도 */
     @GameTest(maxTicks = 20)
     public void legacyArmorConverts(GameTestHelper h) {

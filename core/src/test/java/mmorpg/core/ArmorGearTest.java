@@ -316,7 +316,9 @@ public final class ArmorGearTest {
         check(ArmorGear.abilityText("nope", 1).isEmpty() && ArmorGear.abilitySteps("nope", 1, "§f").isEmpty(), "unknown concept has no ability text");
         String runeLore = String.join("\n", ArmorGear.lore(ArmorGear.def("sage", "rune", "chest"), "transcend", List.of(), 0));
         check(runeLore.contains("룬 피해") && runeLore.contains("룬 공명") && runeLore.contains("쌓입니다."), "new concept lore\n" + runeLore);
-        check(ArmorGear.line("shield", 6).equals("10초마다 보호막 +6%") && ArmorGear.line("regen", 1.5).equals("5초마다 체력 재생 +1.5%") && ArmorGear.line("mob", 14).equals("일반 몬스터 피해 +14%"),
+        check(ArmorGear.line("shield", 6).equals("10초마다 최대 체력 보호막 +6%") && ArmorGear.line("regen", 1.5).equals("5초마다 최대 체력 재생 +1.5%")
+                && ArmorGear.line("steal", 5).equals("5초마다 최대 체력 흡혈 +5%") && ArmorGear.line("thorns", 30).equals("최대 체력 비례 가시 피해 +30%")
+                && ArmorGear.line("mob", 14).equals("일반 몬스터 피해 +14%"),
                 "new stat lines " + ArmorGear.line("shield", 6));
         check(ArmorGear.mechanic("dodgeCap", 0) == 35 && ArmorGear.mechanic("regenSecs", 0) == 5 && ArmorGear.mechanic("shieldSecs", 0) == 10 && ArmorGear.mechanic("nope", 7) == 7,
                 "mechanics");

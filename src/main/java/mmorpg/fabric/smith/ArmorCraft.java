@@ -237,7 +237,9 @@ public final class ArmorCraft {
         haveSlots(sp, form, isle);
         form.fillEmpty();
         List<String> lines = new ArrayList<>();
-        lines.add("§8윗줄 = 등급 · 가운데 = 그 등급의 세트 다섯 (등급마다 컨셉이 다름). 세트를 누르면 부위 창이 열립니다.§r");
+        List<String> lineNames = new ArrayList<>();
+        for (String l : ArmorGear.lines()) lineNames.add(ArmorGear.lineName(l).replace(" · ", "·"));
+        lines.add("§8윗줄 = 등급 · 가운데 = 그 등급의 세트 다섯 (" + String.join(" / ", lineNames) + " 차례 — 등급마다 컨셉이 다름). 세트를 누르면 부위 창이 열립니다.§r");
         if (mmorpg.fabric.RpgCombat.reqLevelOf(sp) < isle.level()) lines.add("§4지금 입을 수 없음: 레벨 " + isle.level() + "§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));
