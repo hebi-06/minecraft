@@ -318,6 +318,7 @@ public final class RpgGearTests {
     public void newConceptOptions(GameTestHelper h) {
         ServerPlayer sp = player(h);
         sp.setExperienceLevels(60);
+        RpgPlayers.checkLevelUp(sp); // (최고 레벨 · 최대 체력을 바로 — CI 48495765791: 보호막을 받은 뒤에 최대 체력이 20 → 140 으로 바뀌어 보호막 양이 어긋남)
         Weapon w = Weapons.weaponFrom("sword", 40, "transcend");
         Husk husk = TestDummies.make(h.spawnWithNoFreeWill(EntityTypes.HUSK, 3.5F, 2F, 3.5F));
         java.util.function.DoubleSupplier oldRand = ArmorPowers.rand;
@@ -388,10 +389,11 @@ public final class RpgGearTests {
         // 결계 (불 나라 섬 초월 「방패 성벽」): 0.5초마다 — 10초마다 보호막 (처음은 바로) · 「수정 갑주」 (보호막이 있는 동안 받는 피해 −)
         double shield = wearSet(h, sp, "shieldwall", "shield");
         sp.setHealth(sp.getMaxHealth());
+        float maxWorn = sp.getMaxHealth();
         h.runAfterDelay(12, () -> {
-            double want = sp.getMaxHealth() * shield / 100;
+            double want = maxWorn * shield / 100;
             double have = RpgHealth.shieldOf(sp);
-            h.assertTrue(want > 0 && Math.abs(have - want) < 0.5, "shield " + have + " vs " + want);
+            h.assertTrue(want > 0 && sp.getMaxHealth() == maxWorn && Math.abs(have - want) < 0.5, "shield " + have + " vs " + want + " (max " + maxWorn + " → " + sp.getMaxHealth() + ")");
             double base = ArmorGear.reduction(ArmorSystem.defense(sp));
             double cut = ArmorGear.ability("shield", "cut") * 4 / 100;
             h.assertTrue(cut > 0 && Math.abs(ArmorSystem.reduction(sp) - (1 - (1 - base) * (1 - cut))) < 1e-9, "수정 갑주 " + ArmorSystem.reduction(sp) + " vs base " + base);
