@@ -266,6 +266,24 @@ public final class RpgCombat {
      */
     public static java.util.function.ToDoubleFunction<LivingEntity> takenMult = e -> 1;
 
+    /**
+     * 2026-12-10 공격자 · 맞는 쪽을 모두 아는 배율 (갑옷 「토벌」 보스 피해 · 「사냥」 일반 몬스터 피해 — ArmorSystem, 1 = 그대로): 플레이어가 준 피해가 들어갈 때
+     * takenMult 와 같은 자리에서 한 번 곱함 (바닐라 경로 = LivingEntityMixin · 보스 엔진 = Bosses.absorb)
+     */
+    public static java.util.function.ToDoubleBiFunction<ServerPlayer, LivingEntity> pairMult = (p, e) -> 1;
+
+    /** {@link #pairMult} 를 안전하게 (0 이하 · 오류면 1) */
+    public static double pairMultOf(ServerPlayer attacker, LivingEntity victim) {
+        if (attacker == null || victim == null) return 1;
+        try {
+            double k = pairMult.applyAsDouble(attacker, victim);
+            return k > 0 ? k : 1;
+        } catch (RuntimeException e) {
+            Mmorpg.LOG.warn("[mmorpg] pair mult", e);
+            return 1;
+        }
+    }
+
     public static void setSteadfast(ServerPlayer sp, int ticks) {
         STEADFAST.merge(sp.getUUID(), Tasks.now() + ticks, Math::max);
     }

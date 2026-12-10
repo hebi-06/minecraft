@@ -1,41 +1,6 @@
 {
   "model": {
-    "type": "minecraft:select",
-    "property": "minecraft:custom_model_data",
-    "index": 1,
-    "cases": [
-      {
-        "when": "rare",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/rift_crit_rare_boots"
-        }
-      },
-      {
-        "when": "noble",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/rift_crit_noble_boots"
-        }
-      },
-      {
-        "when": "hero",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/rift_crit_hero_boots"
-        }
-      },
-      {
-        "when": "transcend",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/rift_crit_transcend_boots"
-        }
-      }
-    ],
-    "fallback": {
-      "type": "minecraft:model",
-      "model": "rpg:item/armor_gear/rift_crit_common_boots"
-    }
+    "type": "minecraft:model",
+    "model": "rpg:item/armor_gear/rift_crit_boots"
   }
 }

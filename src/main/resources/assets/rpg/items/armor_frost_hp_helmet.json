@@ -1,41 +1,6 @@
 {
   "model": {
-    "type": "minecraft:select",
-    "property": "minecraft:custom_model_data",
-    "index": 1,
-    "cases": [
-      {
-        "when": "rare",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/frost_hp_rare_helmet"
-        }
-      },
-      {
-        "when": "noble",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/frost_hp_noble_helmet"
-        }
-      },
-      {
-        "when": "hero",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/frost_hp_hero_helmet"
-        }
-      },
-      {
-        "when": "transcend",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/frost_hp_transcend_helmet"
-        }
-      }
-    ],
-    "fallback": {
-      "type": "minecraft:model",
-      "model": "rpg:item/armor_gear/frost_hp_common_helmet"
-    }
+    "type": "minecraft:model",
+    "model": "rpg:item/armor_gear/frost_hp_helmet"
   }
 }

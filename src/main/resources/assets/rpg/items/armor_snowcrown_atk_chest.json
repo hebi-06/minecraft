@@ -1,41 +1,6 @@
 {
   "model": {
-    "type": "minecraft:select",
-    "property": "minecraft:custom_model_data",
-    "index": 1,
-    "cases": [
-      {
-        "when": "rare",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/snowcrown_atk_rare_chest"
-        }
-      },
-      {
-        "when": "noble",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/snowcrown_atk_noble_chest"
-        }
-      },
-      {
-        "when": "hero",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/snowcrown_atk_hero_chest"
-        }
-      },
-      {
-        "when": "transcend",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/snowcrown_atk_transcend_chest"
-        }
-      }
-    ],
-    "fallback": {
-      "type": "minecraft:model",
-      "model": "rpg:item/armor_gear/snowcrown_atk_common_chest"
-    }
+    "type": "minecraft:model",
+    "model": "rpg:item/armor_gear/snowcrown_atk_chest"
   }
 }

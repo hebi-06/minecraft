@@ -543,7 +543,8 @@ public final class RpgQuestTests {
             QuestTalk.talkLoop(sp, sigrid, null);
             pick(h, sp, "서리 거인의 왕관");
             nextPages(sp);
-            h.assertTrue(dialogText(sp).contains(mmorpg.fabric.quest.QuestText.royalArmorName("vit")) && dialogText(sp).contains("생명"), "royal reward " + dialogText(sp));
+            // 2026-12-10 방패의 길 (체력 계열): 생명이 초월인 30 ~ 40렙 섬이 없어 불 나라 섬 생존 계열의 초월 세트 「방패 성벽」 (결계)
+            h.assertTrue(dialogText(sp).contains(mmorpg.fabric.quest.QuestText.royalArmorName("vit")) && dialogText(sp).contains("결계"), "royal reward " + dialogText(sp));
             pick(h, sp, "확인");
             pick(h, sp, "무스펠의 불꽃 거인");
             nextPages(sp);
@@ -551,8 +552,8 @@ public final class RpgQuestTests {
             pick(h, sp, "확인");
             h.assertFalse(Forms.pending(sp), "royal flow ended " + choices(sp));
             for (String piece : mmorpg.core.ArmorGear.PIECES) {
-                mmorpg.core.ArmorGear.Def d = mmorpg.core.ArmorGear.legacyDef("vit", 40, piece); // 2026-12-04 체력 계열 → 생명 컨셉 (40렙 이하 가장 높은 섬) 초월
-                h.assertTrue(d != null && d.concept().equals("hp") && RpgGearTests.countIn(sp, GearItems.armorItem(d)) == 1, "royal vit → hp " + piece);
+                mmorpg.core.ArmorGear.Def d = mmorpg.core.ArmorGear.rewardDef("vit", 40, piece); // 2026-12-10 체력 계열 → 40렙 이하 가장 높은 섬의 생존 계열 초월 세트
+                h.assertTrue(d != null && d.concept().equals("shield") && d.island().equals("shieldwall") && RpgGearTests.countIn(sp, GearItems.armorItem(d)) == 1, "royal vit → shield " + piece);
             }
             for (int i = 0; i < sp.getInventory().getContainerSize(); i++) {
                 mmorpg.core.ArmorGear.Worn w = mmorpg.fabric.gear.ArmorData.worn(sp.getInventory().getItem(i));

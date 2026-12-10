@@ -2615,11 +2615,12 @@ final class VanillaProbe {
         log("gave " + hotbar.size() + " hotbar items, armor set " + (chest != null ? chest.def().island() + "_" + chest.def().concept() : "-"));
     }
 
-    /** 2026-12-04 갑옷 개편: 마을 섬 (0렙) 공격력 갑옷 한 벌 (희귀 — 부옵션 하나) 을 입힘. 그 가슴 갑옷 아이템 (없으면 null) */
+    /** 2026-12-04 갑옷 개편: 마을 섬 (0렙) 희귀의 첫 세트 한 벌 (부옵션 하나 — 2026-12-10 세트마다 등급이 정해져 있음) 을 입힘. 그 가슴 갑옷 아이템 (없으면 null) */
     private static RpgArmorItem wearSet(ServerPlayer p) {
         RpgArmorItem chest = null;
+        java.util.List<String> rare = mmorpg.core.ArmorGear.sets("midgard", "rare");
         for (String piece : mmorpg.core.ArmorGear.PIECES) {
-            mmorpg.core.ArmorGear.Def d = mmorpg.core.ArmorGear.def("midgard", "atk", piece);
+            mmorpg.core.ArmorGear.Def d = rare.isEmpty() ? null : mmorpg.core.ArmorGear.def("midgard", rare.get(0), piece);
             if (d == null) continue;
             ItemStack st = mmorpg.fabric.gear.ArmorData.roll(d, "rare", () -> 0.5);
             if (st.isEmpty()) continue;

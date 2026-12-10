@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "rpg:item/armor_gear/cape_hp_transcend_boots"
-  }
-}

@@ -80,12 +80,14 @@ public final class QuestRewards {
     static final double ROYAL_LEVEL = 40;
 
     /**
-     * 왕실 퀘스트 갑옷 (2026-12-04 갑옷 개편): 무기의 길의 예전 갑옷 계열 → 컨셉 (ARMOR_GEAR.legacy), 그 컨셉이 있는 40렙 이하 가장 높은 섬의 초월 한 벌 (부위 순서)
+     * 왕실 퀘스트 갑옷 (2026-12-04 갑옷 개편): 무기의 길의 예전 갑옷 계열 → 컨셉 (ARMOR_GEAR.legacy) 의 초월 한 벌 (부위 순서). 2026-12-10 세트마다 등급이 정해져 있어
+     * core ArmorGear.rewardDef — 그 컨셉이 30 ~ 40렙 섬에서 초월이면 그 세트 (검 → 불꽃 군단 · 완드 → 눈꽃 여왕), 아니면 40렙 이하 가장 높은 섬의 같은 계열 초월
+     * (방패 → 방패 성벽)
      */
     static List<mmorpg.core.ArmorGear.Def> armorSet(String type) {
         List<mmorpg.core.ArmorGear.Def> out = new ArrayList<>();
         for (String piece : mmorpg.core.ArmorGear.PIECES) {
-            mmorpg.core.ArmorGear.Def d = mmorpg.core.ArmorGear.legacyDef(type, ROYAL_LEVEL, piece);
+            mmorpg.core.ArmorGear.Def d = mmorpg.core.ArmorGear.rewardDef(type, ROYAL_LEVEL, piece);
             if (d != null) out.add(d);
         }
         return out;

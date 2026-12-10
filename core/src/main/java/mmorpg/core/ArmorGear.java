@@ -12,16 +12,17 @@ import java.util.function.DoubleSupplier;
  * 예전 갑옷은 {@link Armor} 그대로). 사용자: "갑옷 스탯이 주옵션, 부옵션으로 나누고 주옵션에는 부옵션보다 훨씬 많은 옵션을 주고 고정임 해당 갑옷이 어떤 컨셉의
  * 갑옷인지 알려줌", "부옵션에는 모든 갑옷이 같은 부옵션을 공유함", "각 초월 갑옷에는 특수 능력이 있음", "일반은 없고 희귀는 하나 고귀는 2개 영웅은 3개 초월은 4개",
  * "등급이 올라갈때마다 주옵션이 좋아짐", "갑옷의 레벨 증가 제한을 없앨거임" (→ 강화 상한 없음), "지역마다 갑옷이 다름" · "각 지역마다 특색에 맞춰서 각 등급별로 4개씩"
- * (→ 섬마다 · 컨셉 4종 × 네 부위 한 벌). 2026-12-10 사용자 "각 섬마다 갑옷의 종류를 5개이상씩 만들라고 각 등급마다" → 고른 것 "등급마다 다른 세트" ·
- * "10개 (컨셉 전부)": 섬마다 컨셉 열 모두, 세트는 섬 × 컨셉 × 등급 (12 × 10 × 5 = 600 — 이름 · 그림이 등급마다 다름, {@link #setName(String, String, String)}).
+ * (→ 섬마다 · 컨셉 4종 × 네 부위 한 벌). 2026-12-10 사용자 "각 섬마다 갑옷의 종류를 5개이상씩 만들라고 각 등급마다" · "내가 말한건 저게 아닌데 등급마다 이름하고
+ * 컨셉이 다 달라야 하는건데" → 고른 것 "능력이 등급마다 다름" · "5개": 세트 = 섬 × 등급 × 계열 (12 × 5 × 5 = 300). 컨셉 25 = 계열 다섯 ({@link #lines()}) × 다섯,
+ * 섬마다 한 등급에 계열마다 하나씩 — 한 섬 안에서 컨셉은 한 등급에만 ({@link #gradeOf(String, String)} · {@link #sets(String, String)}).
  * <ul>
- *   <li>아이템 = 섬 × 컨셉 열 × 부위 넷 (480) — {@code rpg:armor_<섬>_<컨셉>_<부위>}. 등급 · 부옵션 · 강화 단계는 아이템마다 ({@link Worn}) —
- *       세트 이름 · 그림은 그 등급의 것.</li>
+ *   <li>아이템 = 섬 × 컨셉 25 × 부위 넷 (1,200) — {@code rpg:armor_<섬>_<컨셉>_<부위>}. 세트 (섬 · 컨셉) 의 등급은 정해져 있음 — 드랍 · 제작 · 상점은 그 등급으로만 줌.
+ *       부옵션 · 강화 단계는 아이템마다 ({@link Worn} — 등급도 아이템에 적혀 있음: 셈은 적힌 등급으로).</li>
  *   <li>주옵션 = 컨셉의 한 벌 기준값 (40렙 일반) × 섬 레벨 배율 × 등급 배율 × 부위 몫 × (1 + 강화 배율), 0.1 단위.</li>
  *   <li>부옵션 = 모든 갑옷이 같은 풀에서 등급 수만큼 (한 부위 안에서 겹치지 않음), 값은 범위 안 무작위 × 섬 레벨 배율 (주옵션과 같은 배율 · 등급과 상관없음).</li>
  *   <li>방어력 (모든 컨셉 같음) = 섬 레벨의 한 벌 값 × 부위 몫 × (1 + 등급 순번 × gradeStep), 입은 것 (합 + 방어력 깡) × (1 + 방어력 % 합),
  *       받는 피해 감소 = 방어력 ÷ (방어력 + k), 최대 max.</li>
- *   <li>초월: 컨셉마다 특수 능력 하나 (부위마다 — 같은 능력 부위끼리 더해짐).</li>
+ *   <li>초월: 컨셉마다 특수 능력 하나 (부위마다 — 같은 능력 부위끼리 더해짐). 새 컨셉 열다섯의 능력 글은 규칙의 틀 (ability.text — {@link #fill}).</li>
  *   <li>요구: 최고 레벨 ≥ 섬 레벨 (스탯 요구 없음).</li>
  * </ul>
  */
@@ -36,8 +37,8 @@ public final class ArmorGear {
     private static final Rules R = Rules.get();
     private static final Obj CFG = R.root().objOrNull("ARMOR_GEAR");
 
-    /** 컨셉 하나: 키 · 이름 (공격력) · 주옵션 스탯 · 한 벌 기준값 · 글자 색 · 배지 색 · 설명 · 특수 능력 설정 */
-    public record Concept(String key, String name, String stat, double set, String color, int[] rgb, String desc, Obj ability) {
+    /** 컨셉 하나: 키 · 이름 (공격력) · 계열 (attack …) · 주옵션 스탯 · 한 벌 기준값 · 글자 색 · 배지 색 · 설명 · 특수 능력 설정 */
+    public record Concept(String key, String name, String line, String stat, double set, String color, int[] rgb, String desc, Obj ability) {
         public String colored() {
             return color + name;
         }
@@ -48,10 +49,11 @@ public final class ArmorGear {
     }
 
     /**
-     * 섬 하나: 키 (섬 맵 ID) · 섬 이름 · 섬 갑옷 묶음 이름 · 레벨 (착용) · 컨셉 (2026-12-10 열 모두 — 그 섬의 특색 넷이 앞) · 제작 재료 (몬스터 전리품) ·
-     * 상점에서 파는지 · 몬스터 드랍이 있는지 · 자리표 그림
+     * 섬 하나: 키 (섬 맵 ID) · 섬 이름 · 섬 갑옷 묶음 이름 · 레벨 (착용) · 컨셉 (2026-12-10 스물다섯 — 등급 차례 · 그 안에서 계열 차례) · 제작 재료 (몬스터 전리품) ·
+     * 상점에서 파는지 · 몬스터 드랍이 있는지 · 자리표 그림 · 등급 → 그 등급의 컨셉 다섯 (계열 차례) · 컨셉 → 등급 · 컨셉 → 세트 이름
      */
-    public record Island(String key, String name, String set, int level, List<String> concepts, List<String> items, boolean shop, boolean drops, String look) {}
+    public record Island(String key, String name, String set, int level, List<String> concepts, List<String> items, boolean shop, boolean drops, String look,
+            Map<String, List<String>> byGrade, Map<String, String> gradeOf, Map<String, String> names) {}
 
     /** 아이템 하나 (등록 — 섬 × 컨셉 × 부위) */
     public record Def(String id, String island, String concept, String piece) {
@@ -93,19 +95,37 @@ public final class ArmorGear {
                 Obj c = cs.obj(k);
                 List<Double> rgb = c.numbersOrNull("rgb");
                 int[] col = rgb == null ? new int[] {255, 255, 255} : new int[] {rgb.get(0).intValue(), rgb.get(1).intValue(), rgb.get(2).intValue()};
-                CONCEPTS.put(k, new Concept(k, c.str("name"), c.str("stat"), c.num("set"), c.strOr("color", "§f"), col, c.strOr("desc", ""), c.objOrNull("ability")));
+                CONCEPTS.put(k, new Concept(k, c.str("name"), c.strOr("line", ""), c.str("stat"), c.num("set"), c.strOr("color", "§f"), col, c.strOr("desc", ""),
+                        c.objOrNull("ability")));
                 ORDER.add(k);
             }
             Obj is = CFG.obj("islands");
             for (String k : is.keys()) {
                 Obj i = is.obj(k);
+                // sets.<등급> = {컨셉: 세트 이름} (계열 차례) — 한 섬 안에서 컨셉은 한 등급에만
                 List<String> concepts = new ArrayList<>();
-                for (Object o : i.list("concepts")) concepts.add((String) o);
+                Map<String, List<String>> byGrade = new LinkedHashMap<>();
+                Map<String, String> gradeOf = new LinkedHashMap<>();
+                Map<String, String> names = new LinkedHashMap<>();
+                Obj sets = i.obj("sets");
+                for (String g : sets.keys()) {
+                    Obj row = sets.obj(g);
+                    List<String> at = new ArrayList<>();
+                    for (String c : row.keys()) {
+                        if (!CONCEPTS.containsKey(c) || gradeOf.containsKey(c)) throw new IllegalStateException("ARMOR_GEAR " + k + " " + g + " " + c);
+                        at.add(c);
+                        concepts.add(c);
+                        gradeOf.put(c, g);
+                        names.put(c, row.str(c));
+                    }
+                    byGrade.put(g, List.copyOf(at));
+                }
                 List<String> items = new ArrayList<>();
                 List<Object> il = i.listOrNull("items");
                 if (il != null) for (Object o : il) items.add((String) o);
                 ISLANDS.put(k, new Island(k, i.str("name"), i.str("set"), (int) i.num("level"), List.copyOf(concepts), List.copyOf(items), i.truthy("shop"),
-                        !i.has("drops") || i.truthy("drops"), i.strOr("look", "l0")));
+                        !i.has("drops") || i.truthy("drops"), i.strOr("look", "l0"), Collections.unmodifiableMap(byGrade), Collections.unmodifiableMap(gradeOf),
+                        Collections.unmodifiableMap(names)));
             }
             for (Island i : ISLANDS.values()) {
                 for (String c : i.concepts()) {
@@ -132,6 +152,49 @@ public final class ArmorGear {
 
     public static Concept concept(String key) {
         return key == null ? null : CONCEPTS.get(key);
+    }
+
+    /** 계열 키 (공격 · 치명 속도 · 마법 · 생존 · 보상 — 적힌 차례 = 창의 칸 차례) */
+    public static List<String> lines() {
+        Obj l = CFG == null ? null : CFG.objOrNull("lines");
+        return l == null ? List.of() : new ArrayList<>(l.keys());
+    }
+
+    /** 계열 이름 ("공격") */
+    public static String lineName(String line) {
+        Obj l = CFG == null || line == null ? null : CFG.obj("lines").objOrNull(line);
+        return l == null ? "" : l.strOr("name", line);
+    }
+
+    /** 그 컨셉의 계열 (모르면 "") */
+    public static String line(String concept) {
+        Concept c = concept(concept);
+        return c == null ? "" : c.line();
+    }
+
+    /** 그 섬 · 그 등급의 컨셉 다섯 (계열 차례 — 모르면 빈 목록) */
+    public static List<String> sets(String island, String grade) {
+        Island i = island(island);
+        List<String> l = i == null || grade == null ? null : i.byGrade().get(grade);
+        return l == null ? List.of() : l;
+    }
+
+    /** 그 세트 (섬 · 컨셉) 의 등급 (없는 세트면 null) */
+    public static String gradeOf(String island, String concept) {
+        Island i = island(island);
+        return i == null || concept == null ? null : i.gradeOf().get(concept);
+    }
+
+    /** 그 아이템의 세트 등급 (모르면 일반) */
+    public static String gradeOf(Def d) {
+        String g = d == null ? null : gradeOf(d.island(), d.concept());
+        return g == null ? "common" : g;
+    }
+
+    /** 그 섬 · 그 등급에서 그 계열의 컨셉 (없으면 null) */
+    public static String lineConcept(String island, String line, String grade) {
+        for (String c : sets(island, grade)) if (line(c).equals(line)) return c;
+        return null;
     }
 
     /** 섬 (적힌 차례 — 레벨 차례) */
@@ -178,29 +241,34 @@ public final class ArmorGear {
     }
 
     /**
-     * 세트 이름 ("붉은 가시" — 2026-12-04 사용자 "무스펠 갑옷 이런식 말고 붉은 가시 갑옷 이런식으로"). 2026-12-10 "등급마다 다른 세트": 섬 · 컨셉 · 등급마다
-     * islands.*.names.&lt;컨셉&gt; = [일반, 희귀, 고귀, 영웅, 초월] (글자 하나면 모든 등급이 그 이름). 없으면 섬의 set
+     * 세트 이름 ("붉은 가시" — 2026-12-04 사용자 "무스펠 갑옷 이런식 말고 붉은 가시 갑옷 이런식으로"). 2026-12-10 세트 = 섬 × 컨셉 (그 섬에서 그 컨셉은 한 등급에만 —
+     * islands.*.sets.&lt;등급&gt;.&lt;컨셉&gt;). 없는 세트면 섬의 set
      */
+    public static String setName(String island, String concept) {
+        Island i = island(island);
+        if (i == null) return "";
+        String n = concept == null ? null : i.names().get(concept);
+        return n != null ? n : i.set();
+    }
+
+    /** 같은 것 — 등급은 쓰지 않음 (세트 하나에 이름 하나 · 예전 부르는 곳을 위해 남김) */
     public static String setName(String island, String concept, String grade) {
-        Obj is = CFG == null ? null : CFG.obj("islands").objOrNull(island);
-        if (is == null) return "";
-        Obj n = is.objOrNull("names");
-        Object v = n == null ? null : n.get(concept);
-        if (v instanceof List<?> l && !l.isEmpty()) {
-            Object s = l.get(Math.max(0, Math.min(l.size() - 1, gradeIndex(grade))));
-            if (s instanceof String str) return str;
-        }
-        return v instanceof String str ? str : is.strOr("set", "");
+        return setName(island, concept);
     }
 
+    public static String setName(Def d) {
+        return d == null ? "" : setName(d.island(), d.concept());
+    }
+
+    /** 같은 것 — 등급은 쓰지 않음 */
     public static String setName(Def d, String grade) {
-        return d == null ? "" : setName(d.island(), d.concept(), grade);
+        return setName(d);
     }
 
-    /** 세트 이름 모두 (섬 → 컨셉 → 등급 차례 — 섬 12 × 컨셉 10 × 등급 5) */
+    /** 세트 이름 모두 (섬 → 등급 → 계열 차례 — 섬 12 × 등급 5 × 계열 5 = 300) */
     public static List<String> setNames() {
         List<String> out = new ArrayList<>();
-        for (Island i : ISLANDS.values()) for (String c : i.concepts()) for (String g : grades()) out.add(setName(i.key(), c, g));
+        for (Island i : ISLANDS.values()) for (String c : i.concepts()) out.add(setName(i.key(), c));
         return out;
     }
 
@@ -379,6 +447,12 @@ public final class ArmorGear {
         return c == null || c.ability() == null ? 0 : c.ability().numOr(key, 0);
     }
 
+    /** 2026-12-10 새 주옵션의 셈 값 (mechanics — 회피 상한 dodgeCap · 흡혈 stealSecs · 재생 regenSecs · 보호막 shieldSecs · 가시 thornsCd, 없으면 def) */
+    public static double mechanic(String key, double def) {
+        Obj m = CFG == null ? null : CFG.objOrNull("mechanics");
+        return m == null ? def : m.numOr(key, def);
+    }
+
     // ------------------------------------------------------------------ 글자
 
     public static String statName(String kind) {
@@ -420,8 +494,32 @@ public final class ArmorGear {
             case "raid" -> "보스를 잡으면 " + v.apply("chance") + "% 확률로 보상 아이템을 한 번 더 받습니다.";
             case "exp" -> "몬스터를 잡으면 " + v.apply("chance") + "% 확률로 경험치를 " + f.apply("mult") + "배로 얻습니다.";
             case "aspd" -> "평타를 " + f.apply("every") + "번 칠 때마다 " + f.apply("secs") + "초 동안 공격 속도가 " + v.apply("aspd") + "% 오릅니다.";
-            default -> "";
+            default -> a.has("text") ? fill(a, v) : "";
         };
+    }
+
+    /**
+     * 2026-12-10 능력 글의 틀 (ability.text — 새 컨셉 열다섯): {키} = 그 값 그대로, {키*} = 부위 수만큼 커지는 값 (scaled 가 그 자리 글자를 만듦 —
+     * n 배 값 또는 1 ~ 4부위 단계)
+     */
+    static String fill(Obj a, java.util.function.Function<String, String> scaled) {
+        String t = a.strOr("text", "");
+        StringBuilder b = new StringBuilder();
+        int i = 0;
+        while (i < t.length()) {
+            int open = t.indexOf('{', i);
+            int close = open < 0 ? -1 : t.indexOf('}', open);
+            if (open < 0 || close < 0) {
+                b.append(t, i, t.length());
+                break;
+            }
+            b.append(t, i, open);
+            String key = t.substring(open + 1, close);
+            if (key.endsWith("*")) b.append(scaled.apply(key.substring(0, key.length() - 1)));
+            else b.append(Js.str(a.numOr(key, 0)));
+            i = close + 1;
+        }
+        return b.toString();
     }
 
     /** 같은 능력 초월 부위 최대 (투구 · 갑옷 · 바지 · 신발) */
@@ -451,7 +549,7 @@ public final class ArmorGear {
             case "raid" -> "보스를 잡으면 " + st.apply("chance") + "% 확률로 보상 아이템을 한 번 더 받습니다.";
             case "exp" -> "몬스터를 잡으면 " + st.apply("chance") + "% 확률로 경험치를 " + f.apply("mult") + "배로 얻습니다.";
             case "aspd" -> "평타를 " + f.apply("every") + "번 칠 때마다 " + f.apply("secs") + "초 동안 공격 속도가 " + st.apply("aspd") + "% 오릅니다.";
-            default -> "";
+            default -> a.has("text") ? fill(a, st) : "";
         };
     }
 
@@ -475,9 +573,9 @@ public final class ArmorGear {
         return g == null ? grade : g.name();
     }
 
-    /** 이름: "+7 붉은 가시 투구" (그 등급의 세트 이름 · 등급 색 — dark = 밝은 바탕용 · 섬 · 컨셉 · 레벨은 설명 첫 줄) */
+    /** 이름: "+7 붉은 가시 투구" (세트 이름 · 등급 색 — dark = 밝은 바탕용 · 섬 · 컨셉 · 레벨은 설명 첫 줄) */
     public static String name(Def d, String grade, int enh, boolean dark) {
-        return gradeColor(grade, dark) + (enh > 0 ? "+" + enh + " " : "") + setName(d, grade) + " " + pieceName(d.piece());
+        return gradeColor(grade, dark) + (enh > 0 ? "+" + enh + " " : "") + setName(d) + " " + pieceName(d.piece());
     }
 
     /** 설명의 칸 나눔 줄 */
@@ -622,12 +720,18 @@ public final class ArmorGear {
         return best != null ? best : lowest;
     }
 
-    /** 그 컨셉이 있는 섬 가운데 레벨이 maxLevel 이하로 가장 높은 것 (없으면 그 컨셉이 있는 가장 낮은 섬) — 예전 갑옷 바꾸기 · 왕실 퀘스트 */
-    public static Island islandFor(String concept, double maxLevel) {
+    /** 몬스터 갑옷 드랍의 컨셉: 그 섬 · 그 등급의 다섯 가운데 하나 (없으면 null) */
+    public static String rollConcept(Island island, String grade, DoubleSupplier rng) {
+        List<String> l = island == null ? List.<String>of() : sets(island.key(), grade);
+        if (l.isEmpty()) return null;
+        return l.get(Math.min(l.size() - 1, (int) Math.floor(rng.getAsDouble() * l.size())));
+    }
+
+    /** 레벨이 maxLevel 이하로 가장 높은 섬 (없으면 가장 낮은 섬 — 같은 레벨이면 뒤에 적힌 섬) — 예전 갑옷 바꾸기 · 왕실 퀘스트 */
+    public static Island islandAtMost(double maxLevel) {
         Island best = null;
         Island lowest = null;
         for (Island i : ISLANDS.values()) {
-            if (!i.concepts().contains(concept)) continue;
             if (lowest == null || i.level() < lowest.level()) lowest = i;
             if (i.level() <= maxLevel && (best == null || i.level() >= best.level())) best = i;
         }
@@ -715,10 +819,28 @@ public final class ArmorGear {
         return c != null && CONCEPTS.containsKey(c) ? c : ORDER.isEmpty() ? "atk" : ORDER.get(0);
     }
 
-    /** 예전 갑옷 (계열 · 레벨 · 부위) 을 바꿀 새 갑옷: 그 컨셉이 있는 섬 가운데 예전 레벨 이하로 가장 높은 섬 */
-    public static Def legacyDef(String type, double oldLevel, String piece) {
+    /**
+     * 예전 갑옷 (계열 · 레벨 · 부위 · 등급) 을 바꿀 새 갑옷 (2026-12-10 — 세트마다 등급이 정해져 있어 등급을 지킴): ① 예전 계열의 컨셉 ({@link #legacyConcept}) 이 그 등급인
+     * 섬 가운데 레벨이 oldLevel − mechanics.rewardNear 이상 · oldLevel 이하로 가장 높은 섬의 그 세트, ② 그런 섬이 없으면 oldLevel 이하 가장 높은 섬에서 같은 계열의 그 등급
+     * 세트 (컨셉이 그 계열 안에서 바뀜: 체력 계열 40렙 초월 → 불 나라 섬 생존 계열 초월 「방패 성벽」)
+     */
+    public static Def legacyDef(String type, double oldLevel, String piece, String grade) {
         String c = legacyConcept(type);
-        Island i = islandFor(c, oldLevel);
-        return i == null ? null : def(i.key(), c, piece);
+        double near = mechanic("rewardNear", 10);
+        Island exact = null;
+        for (Island i : ISLANDS.values()) {
+            if (grade == null || !grade.equals(i.gradeOf().get(c)) || i.level() > oldLevel || i.level() < oldLevel - near) continue;
+            if (exact == null || i.level() >= exact.level()) exact = i;
+        }
+        if (exact != null) return def(exact.key(), c, piece);
+        Island i = islandAtMost(oldLevel);
+        if (i == null) return null;
+        String same = lineConcept(i.key(), line(c), grade);
+        return same == null ? null : def(i.key(), same, piece);
+    }
+
+    /** 2026-12-10 왕실 퀘스트 보상 (초월 한 벌 — 예전 계열 → 컨셉): {@link #legacyDef} 의 초월 (검 → 불꽃 군단 · 완드 → 눈꽃 여왕 · 방패 → 방패 성벽) */
+    public static Def rewardDef(String type, double maxLevel, String piece) {
+        return legacyDef(type, maxLevel, piece, "transcend");
     }
 }

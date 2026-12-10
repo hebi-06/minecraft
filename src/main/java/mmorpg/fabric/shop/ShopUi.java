@@ -245,14 +245,15 @@ public final class ShopUi {
         return List.copyOf(out);
     }
 
-    /** 갑옷 탭 (2026-12-04 갑옷 개편): 상점 섬의 일반 세트 열 (2026-12-10 컨셉마다 하나 — 고를 것 = 부위 넷 · 한 벌, 한 벌은 할인) */
+    /** 갑옷 탭 (2026-12-04 갑옷 개편): 상점 섬의 일반 세트 다섯 (2026-12-10 계열마다 하나 — 고를 것 = 부위 넷 · 한 벌, 한 벌은 할인) */
     static List<SmithNet.Entry> armorEntries(ServerPlayer sp, int level) {
         List<SmithNet.Entry> out = new ArrayList<>();
         mmorpg.core.ArmorGear.Island isle = ArmorShop.island(level);
         if (isle == null) return out;
         long bal = Inv.money(sp);
-        for (int i = 0; i < isle.concepts().size(); i++) {
-            String concept = isle.concepts().get(i);
+        List<String> shopSets = ArmorShop.shopSets(isle);
+        for (int i = 0; i < shopSets.size(); i++) {
+            String concept = shopSets.get(i);
             mmorpg.core.ArmorGear.Concept c = mmorpg.core.ArmorGear.concept(concept);
             List<mmorpg.core.ArmorGear.Def> pieces = ArmorShop.pieces(isle, concept);
             if (pieces.size() < 4 || c == null) continue;
@@ -389,7 +390,8 @@ public final class ShopUi {
                 }
                 case "a" -> {
                     mmorpg.core.ArmorGear.Island isle = ArmorShop.island(level);
-                    List<mmorpg.core.ArmorGear.Def> set = isle == null || !isle.concepts().contains(k[1]) ? List.of() : ArmorShop.pieces(isle, k[1]);
+                    // 2026-12-10 상점은 그 섬의 일반 세트만 (희귀 ~ 초월 세트의 컨셉은 팔지 않음)
+                    List<mmorpg.core.ArmorGear.Def> set = isle == null || !ArmorShop.shopSets(isle).contains(k[1]) ? List.of() : ArmorShop.pieces(isle, k[1]);
                     if (set.size() < 4) return Workshop.Prepared.fail("§c팔지 않는 갑옷입니다");
                     boolean one = variant >= 0 && variant < set.size();
                     List<mmorpg.core.ArmorGear.Def> pieces = one ? List.of(set.get(variant)) : set;

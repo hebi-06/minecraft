@@ -387,8 +387,9 @@ public final class SmithUi {
                 case "v" -> {
                     // 2026-12-04 섬 갑옷 제작: v:<섬>:<컨셉>:<등급>
                     mmorpg.core.ArmorGear.Island isle = k.length > 3 ? mmorpg.core.ArmorGear.island(k[1]) : null;
-                    List<mmorpg.core.ArmorGear.Def> set = isle == null || !isle.concepts().contains(k[2]) ? List.of() : ArmorShop.pieces(isle, k[2]);
                     String grade = k.length > 3 ? k[3] : "";
+                    // 2026-12-10 세트마다 등급이 정해져 있음 (그 섬 · 그 등급의 다섯 가운데 하나만)
+                    List<mmorpg.core.ArmorGear.Def> set = isle == null || !mmorpg.core.ArmorGear.sets(isle.key(), grade).contains(k[2]) ? List.of() : ArmorShop.pieces(isle, k[2]);
                     if (set.size() < 4 || mmorpg.core.ArmorGear.craftCost(isle.key(), grade, "chest") == null) return Workshop.Prepared.fail("§c만들 수 없습니다");
                     List<mmorpg.core.ArmorGear.Def> pieces = variant >= 0 && variant < set.size() ? List.of(set.get(variant)) : set;
                     ItemStack shown = mmorpg.fabric.gear.ArmorData.create(pieces.get(Math.min(1, pieces.size() - 1)), grade, List.of(), 0);
@@ -819,8 +820,8 @@ public final class SmithUi {
     static final int ARMOR_ISLANDS = 3;
 
     /**
-     * 갑옷 제작 쪽 (2026-12-04 섬 갑옷 — ArmorCraft): 입을 수 있는 섬 (레벨 이하 — 높은 섬부터 ARMOR_ISLANDS 곳, 없으면 가장 낮은 섬) 의 컨셉 열 × 등급 넷 (묶음 = 섬 — 2026-12-10 세트 이름 · 그림은 등급마다),
-     * 고를 것 = 부위 넷 · 한 벌
+     * 갑옷 제작 쪽 (2026-12-04 섬 갑옷 — ArmorCraft): 입을 수 있는 섬 (레벨 이하 — 높은 섬부터 ARMOR_ISLANDS 곳, 없으면 가장 낮은 섬) 의 등급 넷 × 그 등급의 세트 다섯
+     * (묶음 = 섬 — 2026-12-10 등급마다 컨셉이 다름: 희귀 다섯 → 고귀 다섯 → 영웅 다섯 → 초월 다섯), 고를 것 = 부위 넷 · 한 벌
      */
     static List<SmithNet.Entry> voidEntries(ServerPlayer sp) {
         List<SmithNet.Entry> out = new ArrayList<>();
@@ -832,11 +833,11 @@ public final class SmithUi {
         if (isles.isEmpty() && !all.isEmpty()) isles.add(all.get(0));
         for (mmorpg.core.ArmorGear.Island isle : isles) {
             boolean first = true;
-            for (String concept : isle.concepts()) {
-                mmorpg.core.ArmorGear.Concept con = mmorpg.core.ArmorGear.concept(concept);
-                List<mmorpg.core.ArmorGear.Def> set = ArmorShop.pieces(isle, concept);
-                if (set.size() < 4 || con == null) continue;
-                for (String grade : mmorpg.core.ArmorGear.craftGrades()) {
+            for (String grade : mmorpg.core.ArmorGear.craftGrades()) {
+                for (String concept : mmorpg.core.ArmorGear.sets(isle.key(), grade)) {
+                    mmorpg.core.ArmorGear.Concept con = mmorpg.core.ArmorGear.concept(concept);
+                    List<mmorpg.core.ArmorGear.Def> set = ArmorShop.pieces(isle, concept);
+                    if (set.size() < 4 || con == null) continue;
                     List<SmithNet.Variant> vs = new ArrayList<>();
                     boolean any = false;
                     for (mmorpg.core.ArmorGear.Def d : set) {

@@ -120,7 +120,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         wear(server, "muspel", "atk", "transcend");
         List<Mannequin> ms = mannequins(server, new float[][] {{-1.0F, -3.0F, -90F}, {1.6F, -3.0F, 0F}});
         server.runOnServer(s -> {
-            for (Mannequin m : ms) for (int i = 0; i < 4; i++) m.setItemSlot(SLOTS[i], piece("cape", "def", i, "hero"));
+            for (Mannequin m : ms) for (int i = 0; i < 4; i++) m.setItemSlot(SLOTS[i], piece("cape", "def", i, "transcend"));
         });
         ctx.getInput().lookAt(180F, 12F);
         ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
@@ -145,7 +145,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         ctx.getInput().lookAt(0F, 0F);
     }
 
-    /** 가방: 방패 성벽 섬 컨셉 넷 × 부위 넷 (줄마다 등급 — 희귀 · 고귀 · 영웅 · 초월) + 섬마다 갑옷 (핫바), 초월 투구 (입은 칸) 에 마우스 */
+    /** 가방: 방패 성벽 섬의 등급마다 첫 세트 × 부위 넷 (줄마다 등급 — 희귀 · 고귀 · 영웅 · 초월, 2026-12-10 등급마다 컨셉이 다름) + 섬마다 갑옷 (핫바), 초월 투구 (입은 칸) 에 마우스 */
     private void inventory(ClientGameTestContext ctx, TestServerContext server) {
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
@@ -154,7 +154,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
             ArmorGear.Island isle = ArmorGear.island("shieldwall");
             String[] grades = {"rare", "noble", "hero", "transcend"};
             for (int c = 0; c < 4; c++) {
-                for (int p = 0; p < 4; p++) sp.getInventory().setItem(9 + c * 4 + p, piece(isle.key(), isle.concepts().get(c), p, grades[c]));
+                for (int p = 0; p < 4; p++) sp.getInventory().setItem(9 + c * 4 + p, piece(isle.key(), ArmorGear.sets(isle.key(), grades[c]).get(0), p, grades[c]));
             }
             List<ArmorGear.Island> all = ArmorGear.islands();
             for (int i = 0; i < 9 && i < all.size(); i++) sp.getInventory().setItem(i, piece(all.get(i).key(), all.get(i).concepts().get(0), 1, "common"));
@@ -186,7 +186,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
     /** 갑옷 제작 쪽 (상자 창) → 사막 섬 → 섬 창 (등급 탭 — 초월 · 희귀) → 첫 세트 희귀 → 부위 창 → 투구 확인 창 → 만듦 (재료 · 실버는 투구 몫과 조금만) */
     private void craft(ClientGameTestContext ctx, TestServerContext server) {
         ArmorGear.Island isle = ArmorGear.island("sands");
-        String concept = isle.concepts().get(0);
+        String concept = ArmorGear.sets("sands", "rare").get(0); // 2026-12-10 희귀의 첫 세트
         ArmorGear.Cost helm = ArmorGear.craftCost("sands", "rare", "helmet");
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
@@ -205,7 +205,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         if (!waitChest(ctx, isle.name() + " 갑옷 제작")) failures.add("island window did not open");
         hoverSlot(ctx, 53); // (마우스를 빈 칸으로 — 앞에서 누른 자리의 설명이 세트 칸을 가리지 않게)
         ctx.takeScreenshot("ag_craft_island");
-        // 2026-12-10 등급 탭: 초월 탭 (그 등급의 세트 열) → 다시 희귀 탭 → 첫 세트
+        // 2026-12-10 등급 탭: 초월 탭 (그 등급의 세트 다섯 — 희귀와 컨셉이 다름) → 다시 희귀 탭 → 첫 세트
         clickSlot(ctx, ArmorCraft.gradeTab(3));
         if (!waitChest(ctx, "초월")) failures.add("transcend tab did not open");
         hoverSlot(ctx, 53);

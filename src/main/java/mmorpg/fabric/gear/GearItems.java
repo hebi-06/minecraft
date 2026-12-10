@@ -32,7 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
- * 갑옷 (2026-12-04 개편 — 섬 × 컨셉 열 × 부위 넷 (2026-12-10 — 480), core.ArmorGear · 예전 갑옷 240 은 등록만 — {@link LegacyArmorItem}) · 재료 (레이드 재료 4 · 보스 재료 12 · 몬스터 전리품 6 · 룬 조각) · NPC 설정 도구 ·
+ * 갑옷 (2026-12-04 개편 — 섬 × 컨셉 25 × 부위 넷 (2026-12-10 — 1,200 · 세트마다 등급이 정해져 있음), core.ArmorGear · 예전 갑옷 240 은 등록만 — {@link LegacyArmorItem}) · 재료 (레이드 재료 4 · 보스 재료 12 · 몬스터 전리품 6 · 룬 조각) · NPC 설정 도구 ·
  * 0.37.0 아티팩트 20 ({@link ArtifactItem}) 등록,
  * 크리에이티브 탭 "RPG 장비 · 재료". 재료 이름 · 반짝임 · 쌓임은 애드온 아이템 정의 (assets/mmorpg/materials.json — tools/armor_items.py).
  */
@@ -78,7 +78,7 @@ public final class GearItems {
     /** RpgItems.init 이 부름 (레지스트리가 얼기 전) */
     public static void init() {
         ArmorData.init();
-        // 2026-12-04 갑옷 개편 (core.ArmorGear): 섬 × 컨셉 열 × 부위 (2026-12-10 — 세트 이름 · 그림은 등급마다) — 방어는 RPG 방어력 (ArmorSystem · 바닐라 방어 점수 없음), 등급 · 부옵션 · 강화는 아이템마다
+        // 2026-12-04 갑옷 개편 (core.ArmorGear): 섬 × 컨셉 25 × 부위 (2026-12-10 — 세트 = 섬 × 컨셉, 등급은 세트마다 정해져 있음 · 이름 · 그림도 세트마다) — 방어는 RPG 방어력 (ArmorSystem · 바닐라 방어 점수 없음), 등급 · 부옵션 · 강화는 아이템마다
         for (mmorpg.core.ArmorGear.Def d : mmorpg.core.ArmorGear.all()) {
             ResourceKey<Item> k = key(d.id());
             EquipmentSlot slot = RpgArmorItem.slotOf(d.piece());

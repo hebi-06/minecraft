@@ -294,7 +294,8 @@ public final class RpgSmithTests {
     }
 
     /**
-     * 2026-12-04 섬 갑옷 제작 (대장장이 제작 창 넷째 쪽 — 예전 공허의 갑옷 자리): 갑옷 제작 쪽 → 사막 섬 칸 → 섬 창 (컨셉 줄 × 희귀 ~ 초월) → 첫 컨셉 희귀 → 부위 창 →
+     * 2026-12-04 섬 갑옷 제작 (대장장이 제작 창 넷째 쪽 — 예전 공허의 갑옷 자리): 갑옷 제작 쪽 → 사막 섬 칸 → 섬 창 (등급 탭 · 그 등급의 세트 다섯 — 2026-12-10 등급마다 컨셉이
+     * 다름) → 희귀의 첫 세트 → 부위 창 →
      * 투구 확인 창 → 실버가 1 모자라면 아무것도 쓰지 않음 → 채우면 실버 · 사막 전리품을 내고 희귀 투구 (부옵션 1개 굴림) → 네 부위 한 번에 (한 벌 비용) → 4부위 →
      * 돌아가기 (섬 창 → 쪽) → 윗줄 가운데 칸: 장신구 쪽 → 영웅 쪽
      */
@@ -305,7 +306,10 @@ public final class RpgSmithTests {
         Forms.HEADLESS.add(sp.getUUID());
         h.assertTrue(ArmorCraft.enabled() && Smith.CRAFT_PAGES.size() == 5 && Smith.voidPage(3) && Smith.artifactPage(4), "armor craft page " + Smith.CRAFT_PAGES);
         ArmorGear.Island isle = ArmorGear.island("sands");
-        String concept = isle.concepts().get(0);
+        List<String> rareSets = ArmorGear.sets("sands", "rare");
+        List<String> topSets = ArmorGear.sets("sands", "transcend");
+        h.assertTrue(rareSets.size() == 5 && topSets.size() == 5 && java.util.Collections.disjoint(rareSets, topSets), "five sets per grade, different concepts " + rareSets + " / " + topSets);
+        String concept = rareSets.get(0);
         ArmorGear.Cost helm = ArmorGear.craftCost("sands", "rare", "helmet");
         ArmorGear.Cost set = ArmorGear.craftSetCost("sands", "rare");
         h.assertTrue(helm != null && set != null && helm.silver() > 0 && helm.gold() == 0 && set.items().size() == 2, "costs " + helm + " / " + set);
@@ -325,23 +329,29 @@ public final class RpgSmithTests {
         Smith.smithLoop(sp, "craft", null);
         h.assertTrue(toArmorPage(sp), "armor craft page: " + (chest(sp) == null ? null : chest(sp).title()));
         int isleSlot = ArmorCraft.islandSlot("sands");
-        h.assertTrue(isleSlot >= 0 && chest(sp).slots().get(isleSlot).icon().item().is(GearItems.armorItem(ArmorGear.def("sands", concept, "chest"))), "sands slot = sands chest");
+        h.assertTrue(isleSlot >= 0 && chest(sp).slots().get(isleSlot).icon().item().is(GearItems.armorItem(ArmorGear.def("sands", isle.concepts().get(0), "chest"))), "sands slot = sands chest");
         Forms.answer(sp, isleSlot, null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains(isle.name() + " 갑옷 제작"), "island window: " + (chest(sp) == null ? null : chest(sp).title()));
-        // 2026-12-10 등급 탭 (처음은 희귀): 초월 탭 → 그 등급의 세트 열 (세트 이름이 등급마다 다름) → 다시 희귀 탭
-        h.assertTrue(chest(sp).title().contains("희귀") && chest(sp).slots().get(ArmorCraft.setSlot(0)).name().contains(ArmorGear.setName("sands", concept, "rare") + " 세트")
-                && !chest(sp).slots().get(ArmorCraft.setSlot(9)).empty(), "rare tab first: " + chest(sp).slots().get(ArmorCraft.setSlot(0)).name());
+        // 2026-12-10 등급 탭 (처음은 희귀): 초월 탭 → 그 등급의 세트 다섯 (컨셉 · 이름이 등급마다 다름) → 다시 희귀 탭
+        h.assertTrue(chest(sp).title().contains("희귀") && chest(sp).slots().get(ArmorCraft.setSlot(0)).name().contains(ArmorGear.setName("sands", concept) + " 세트")
+                && !chest(sp).slots().get(ArmorCraft.setSlot(4)).empty(), "rare tab first: " + chest(sp).slots().get(ArmorCraft.setSlot(0)).name());
+        java.util.Set<String> rareShown = new java.util.HashSet<>();
+        for (int i = 0; i < 5; i++) rareShown.add(chest(sp).slots().get(ArmorCraft.setSlot(i)).name());
         Forms.answer(sp, ArmorCraft.gradeTab(3), null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains("초월")
-                && chest(sp).slots().get(ArmorCraft.setSlot(0)).name().contains(ArmorGear.setName("sands", concept, "transcend") + " 세트"),
+                && chest(sp).slots().get(ArmorCraft.setSlot(0)).name().contains(ArmorGear.setName("sands", topSets.get(0)) + " 세트"),
                 "transcend tab: " + (chest(sp) == null ? null : chest(sp).title() + " / " + chest(sp).slots().get(ArmorCraft.setSlot(0)).name()));
         java.util.Set<String> shown = new java.util.HashSet<>();
-        for (int i = 0; i < 10; i++) shown.add(chest(sp).slots().get(ArmorCraft.setSlot(i)).name());
-        h.assertTrue(shown.size() == 10, "ten different transcend sets " + shown);
+        for (int i = 0; i < 5; i++) {
+            String nm = chest(sp).slots().get(ArmorCraft.setSlot(i)).name();
+            shown.add(nm);
+            h.assertTrue(nm.contains(ArmorGear.setName("sands", topSets.get(i)) + " 세트") && nm.contains(ArmorGear.concept(topSets.get(i)).name()), "transcend set " + i + ": " + nm);
+        }
+        h.assertTrue(shown.size() == 5 && rareShown.size() == 5 && java.util.Collections.disjoint(shown, rareShown), "five transcend sets, none of them on the rare tab " + shown);
         Forms.answer(sp, ArmorCraft.gradeTab(0), null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains("희귀"), "back to the rare tab");
         Forms.answer(sp, ArmorCraft.setSlot(0), null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("희귀 " + ArmorGear.setName("sands", concept, "rare") + " 세트")
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("희귀 " + ArmorGear.setName("sands", concept) + " 세트")
                 && chest(sp).title().contains(ArmorGear.concept(concept).name()), "pieces window: " + (chest(sp) == null ? null : chest(sp).title()));
         h.assertTrue(chest(sp).slots().get(ArmorCraft.PIECE_FIRST).icon().item().is(helmet), "helmet at 10");
         // 실버 1 부족: 그대로

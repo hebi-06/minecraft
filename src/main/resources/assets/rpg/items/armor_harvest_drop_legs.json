@@ -1,41 +1,6 @@
 {
   "model": {
-    "type": "minecraft:select",
-    "property": "minecraft:custom_model_data",
-    "index": 1,
-    "cases": [
-      {
-        "when": "rare",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/harvest_drop_rare_legs"
-        }
-      },
-      {
-        "when": "noble",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/harvest_drop_noble_legs"
-        }
-      },
-      {
-        "when": "hero",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/harvest_drop_hero_legs"
-        }
-      },
-      {
-        "when": "transcend",
-        "model": {
-          "type": "minecraft:model",
-          "model": "rpg:item/armor_gear/harvest_drop_transcend_legs"
-        }
-      }
-    ],
-    "fallback": {
-      "type": "minecraft:model",
-      "model": "rpg:item/armor_gear/harvest_drop_common_legs"
-    }
+    "type": "minecraft:model",
+    "model": "rpg:item/armor_gear/harvest_drop_legs"
   }
 }

@@ -137,10 +137,12 @@ public final class RpgHelTests {
         Weapon w = RpgCombat.weaponOf(held);
         Map<String, Integer> need = new HashMap<>();
         for (Weapons.Req q : w.reqs()) need.merge(q.stat(), (int) Math.ceil(q.value()), Math::max);
-        // 2026-12-04 갑옷 개편: 예전 공허의 갑옷 (종류 armor) 이 바뀌는 섬 갑옷 한 벌 (ARMOR_GRADE — 요구는 레벨만)
+        // 2026-12-04 갑옷 개편: 예전 공허의 갑옷 (종류 armor) 의 컨셉 (힘 → 공격력 · 체력 → 생명 · 체력+힘 → 수호) 인 50렙 섬 갑옷 한 벌 (ARMOR_GRADE — 요구는 레벨만).
+        // 2026-12-10 세트마다 등급이 정해졌지만 이 기준 세팅은 수치를 그대로 두려고 그 컨셉의 무스펠 섬 (50렙) 아이템을 ARMOR_GRADE 로 직접 만듦 (보스 수치 기준 — 등급 배율 · 방어 200)
         List<ItemStack> worn = new ArrayList<>();
+        mmorpg.core.ArmorGear.Island gearIsle = mmorpg.core.ArmorGear.islandAtMost(ARMOR_LEVEL);
         for (String piece : mmorpg.core.ArmorGear.PIECES) {
-            worn.add(mmorpg.fabric.gear.ArmorData.create(mmorpg.core.ArmorGear.legacyDef(armor, ARMOR_LEVEL, piece), ARMOR_GRADE, List.of(), 0));
+            worn.add(mmorpg.fabric.gear.ArmorData.create(mmorpg.core.ArmorGear.def(gearIsle.key(), mmorpg.core.ArmorGear.legacyConcept(armor), piece), ARMOR_GRADE, List.of(), 0));
         }
         int used = 0;
         for (Map.Entry<String, Integer> e : need.entrySet()) {

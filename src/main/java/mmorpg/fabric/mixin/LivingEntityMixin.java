@@ -42,8 +42,8 @@ public abstract class LivingEntityMixin {
     @ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true)
     private float mmorpg$takenMult(float amount, @Local(argsOnly = true) DamageSource source) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (self.level().isClientSide() || !(source.getEntity() instanceof ServerPlayer)) return amount;
-        double m = RpgCombat.takenMult.applyAsDouble(self);
+        if (self.level().isClientSide() || !(source.getEntity() instanceof ServerPlayer attacker)) return amount;
+        double m = RpgCombat.takenMult.applyAsDouble(self) * RpgCombat.pairMultOf(attacker, self); // 2026-12-10 갑옷 「토벌」 · 「사냥」 (공격자를 아는 배율)
         return m == 1 || !(m > 0) ? amount : (float) (amount * m);
     }
 

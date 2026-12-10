@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """2026-12-04 갑옷 아이콘 — 사용자 "갑옷이 텍스처가 너무 짜치거든? 일단 수정 좀 해봐" (디자인은 나중에 사용자가 섬 · 등급 · 컨셉마다 바꿀 수 있음).
-2026-12-10 "각 섬마다 갑옷의 종류를 5개이상씩 만들라고 각 등급마다" → 등급마다 다른 세트 · 섬마다 컨셉 열: 세트 600 (섬 12 × 컨셉 10 × 등급 5) × 부위 4 = 그림 2,400.
+2026-12-10 "각 섬마다 갑옷의 종류를 5개이상씩 만들라고 각 등급마다" · "등급마다 이름하고 컨셉이 다 달라야" → 세트 300 (섬 12 × 등급 5 × 계열 5 — 한 섬 안에서 컨셉은
+한 등급에만) × 부위 4 = 그림 1,200.
 
 tools/armor_gear_icons.py [--preview out.png [섬]]
 
-- 그림 assets/rpg/textures/item/armor_gear/<섬>_<컨셉 소문자>_<등급>_<부위>.png (32×32 — tools/armor_art · armor_shapes · armor_motifs 가 그림):
-  컨셉마다 모양 (수호 · 생명 = 판금, 공격력 · 파괴 · 약탈 = 반판금, 치명타 · 질풍 · 행운 · 탐험 = 가죽 · 천, 마력 = 로브), 섬 · 컨셉마다 색 · 장식 (SETS — 그 섬의
-  특색 넷은 손으로 고른 것, 나머지는 섬 바탕색 THEMES + 컨셉 장식 CONCEPT_LOOK), 등급마다 꾸밈새 (grade_spec — 일반: 빛바랜 색 · 장식 없음 → 희귀: 청동 테 →
-  고귀: 은 테 · 첫 장식 → 영웅: 장식 모두 · 문장 → 초월: 가장 선명 · 금빛 테 · 빛), 보석 = 컨셉 색
-- 등급 테 (실루엣 바깥 한 칸 — 등급 색, 일반은 없음) 는 그림에 구움 (등급마다 그림이 따로라 물들이는 겹이 필요 없음)
-- 모델 rpg:item/armor_gear/<이름>, 아이템 정의 (섬 × 컨셉 × 부위 480) = custom_model_data 글자 1번 (등급 — ArmorData) 으로 그 등급의 그림을 고름 (없으면 일반)
+- 그림 assets/rpg/textures/item/armor_gear/<섬>_<컨셉 소문자>_<부위>.png (32×32 — tools/armor_art · armor_shapes · armor_motifs 가 그림), 아이템 ID 와 같은 이름:
+  컨셉마다 모양 (STYLE — 판금 · 반판금 · 가죽 · 천 · 로브), 섬 · 컨셉마다 색 · 장식 (SETS — 그 섬의 대표 세트는 손으로 고른 것, 나머지는 섬 바탕색 THEMES + 컨셉 장식
+  CONCEPT_LOOK), 그 세트의 등급 (rules ARMOR_GEAR.islands.*.sets) 에 맞는 꾸밈새 (grade_spec — 일반: 빛바랜 색 · 장식 없음 → 희귀: 청동 테 → 고귀: 은 테 · 첫 장식 →
+  영웅: 장식 모두 · 문장 → 초월: 가장 선명 · 금빛 테 · 빛), 보석 = 컨셉 색
+- 등급 테 (실루엣 바깥 한 칸 — 등급 색, 일반은 없음) 는 그림에 구움 (세트마다 등급이 정해져 있음)
+- 모델 rpg:item/armor_gear/<이름>, 아이템 정의 (섬 × 컨셉 × 부위 1,200) = 그 그림 하나
 """
 import json
 import os
@@ -35,11 +36,15 @@ RULES_MORE = os.path.join(ROOT, "core", "src", "main", "resources", "mmorpg", "r
 
 PIECES = ["helmet", "chest", "legs", "boots"]
 STYLE = {"def": "heavy", "hp": "heavy", "atk": "medium", "critDmg": "medium", "raid": "medium", "crit": "light", "aspd": "light", "exp": "light",
-         "drop": "light", "int": "mystic"}
+         "drop": "light", "int": "mystic",
+         # 2026-12-10 새 컨셉 열다섯
+         "basic": "medium", "skill": "medium", "boss": "heavy", "steal": "light", "speed": "light", "dodge": "light", "cdr": "mystic", "rune": "mystic",
+         "elem": "mystic", "heal": "mystic", "regen": "medium", "shield": "heavy", "thorns": "heavy", "silver": "light", "mob": "medium"}
 # 등급 테 색 (희귀 ~ 초월 — 일반은 테 없음)
 GRADE_TINT = {"rare": 0x5B8CFF, "noble": 0xB76BFF, "hero": 0xFFA126, "transcend": 0xFF4A3D}
 GRADES = ["common", "rare", "noble", "hero", "transcend"]
-ORDER = ["atk", "crit", "critDmg", "hp", "def", "int", "drop", "raid", "exp", "aspd"]
+ORDER = ["atk", "basic", "skill", "boss", "steal", "crit", "critDmg", "aspd", "speed", "dodge", "int", "cdr", "rune", "elem", "heal",
+         "hp", "def", "regen", "shield", "thorns", "drop", "raid", "exp", "silver", "mob"]
 
 # ------------------------------------------------------------------ 세트 (섬 · 컨셉) — 색 · 장식 · 문장
 
@@ -151,13 +156,13 @@ SETS = {
                           motifs=["stone"], speck_dark=(100, 96, 92), speck_light=(196, 190, 182)),
     ("sage", "hp"): dict(plate=(112, 86, 60), trim=(90, 150, 70), cloth=(96, 74, 52), cloth2=(160, 190, 110), leather=(70, 54, 40),
                          motifs=["pulse"], pulse=(110, 230, 120), pulse_hi=(200, 255, 190), emblem=("heart", (150, 255, 150))),
-    ("sage", "int"): dict(plate=SILVER, trim=(160, 150, 130), cloth=(110, 120, 138), cloth2=(160, 168, 180), leather=(80, 84, 96), motifs=["runes"],
+    ("sage", "rune"): dict(plate=SILVER, trim=(160, 150, 130), cloth=(110, 120, 138), cloth2=(160, 168, 180), leather=(80, 84, 96), motifs=["runes"],
                           rune_rgb=(110, 236, 255), accent=(130, 240, 255)),
-    ("sage", "drop"): dict(plate=(84, 78, 80), trim=GOLD, cloth=(76, 70, 72), cloth2=(200, 170, 90), leather=(60, 54, 56), motifs=["veins"],
+    ("sage", "silver"): dict(plate=(84, 78, 80), trim=GOLD, cloth=(76, 70, 72), cloth2=(200, 170, 90), leather=(60, 54, 56), motifs=["veins"],
                            vein=(230, 180, 60), vein_hi=(255, 236, 150)),
 }
 
-# ------------------------------------------------------------------ 2026-12-10 섬마다 컨셉 열: 손으로 고르지 않은 섬 · 컨셉은 섬 바탕색 + 컨셉 장식
+# ------------------------------------------------------------------ 2026-12-10 섬마다 컨셉 스물다섯: 손으로 고르지 않은 섬 · 컨셉은 섬 바탕색 + 컨셉 장식
 
 # 섬 바탕색: 쇠 · 테 · 천 · 밝은 천 · 가죽 · 빛, 그 섬의 장식 (무거운 갑옷 · 가벼운 갑옷 · 마법 옷) 과 장식 색
 THEMES = {
@@ -199,6 +204,22 @@ CONCEPT_LOOK = {
     "raid": dict(motifs=["horns"], emblem="skull", tint=0.20),
     "exp": dict(motifs=["stars"], emblem="star", tint=0.22),
     "aspd": dict(motifs=["wings"], emblem="bolt", tint=0.20),
+    # 2026-12-10 새 컨셉 열다섯
+    "basic": dict(motifs=["plume"], emblem="sword", tint=0.26),
+    "skill": dict(motifs=[], emblem="burst", tint=0.26),
+    "boss": dict(motifs=["tusks"], emblem="crownlet", tint=0.24),
+    "steal": dict(motifs=["teeth"], emblem="drop", tint=0.30),
+    "speed": dict(motifs=["feathers"], emblem="chevron", tint=0.20),
+    "dodge": dict(motifs=[], emblem="moon", tint=0.18),
+    "cdr": dict(motifs=["stars"], emblem="hourglass", tint=0.22),
+    "rune": dict(motifs=["runes"], emblem="rune2", tint=0.24),
+    "elem": dict(motifs=["embers"], emblem="flame", tint=0.26),
+    "heal": dict(motifs=["pearls"], emblem="cross", tint=0.24),
+    "regen": dict(motifs=["leaves"], emblem="sprout", tint=0.24),
+    "shield": dict(motifs=["crystals"], emblem="shield", tint=0.20),
+    "thorns": dict(motifs=["thorns"], emblem=None, tint=0.24),
+    "silver": dict(motifs=["coins"], emblem="coin", tint=0.26),
+    "mob": dict(motifs=["fur"], emblem="arrow", tint=0.22),
 }
 
 
@@ -250,7 +271,7 @@ PALETTE_KEYS = ("plate", "trim", "cloth", "cloth2", "leather")
 
 
 def grade_spec(spec, grade):
-    """등급마다 다른 세트 (2026-12-10): 같은 섬 · 컨셉의 바탕에서 등급의 꾸밈새 — 일반 (수수함) → 초월 (가장 화려함)"""
+    """그 세트의 등급에 맞는 꾸밈새 (2026-12-10 세트마다 등급이 정해져 있음): 일반 (수수함) → 초월 (가장 화려함)"""
     s = dict(spec)
     motifs = list(spec.get("motifs", []))
     if grade == "common":
@@ -361,16 +382,13 @@ def write_json(path, data):
         f.write("\n")
 
 
-def tex_name(isle, concept, grade, piece):
-    return f"{isle}_{concept.lower()}_{grade}_{piece}"
+def tex_name(isle, concept, piece):
+    return f"{isle}_{concept.lower()}_{piece}"
 
 
 def item_def(isle, concept, piece):
-    """아이템 (섬 × 컨셉 × 부위) 의 그림 = 등급 (custom_model_data 글자 1번) 의 그림, 없으면 일반"""
-    def model(grade):
-        return {"type": "minecraft:model", "model": "rpg:item/armor_gear/" + tex_name(isle, concept, grade, piece)}
-    cases = [{"when": g, "model": model(g)} for g in GRADES if g != "common"]
-    return {"model": {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 1, "cases": cases, "fallback": model("common")}}
+    """아이템 (섬 × 컨셉 × 부위) 의 그림 = 그 세트의 그림 하나 (등급은 세트마다 정해져 있음 — 테는 그림에 구움)"""
+    return {"model": {"type": "minecraft:model", "model": "rpg:item/armor_gear/" + tex_name(isle, concept, piece)}}
 
 
 def load_rules():
@@ -400,29 +418,29 @@ def main():
     sets = 0
     tiles = []
     for isle, idef in islands.items():
-        assert sorted(idef["concepts"]) == sorted(ORDER), (isle, idef["concepts"])
-        for concept in idef["concepts"]:
-            rgb = tuple(concepts[concept]["rgb"])
-            base = base_spec(isle, concept, rgb)
+        seen = []
+        for grade in GRADES:
             row = []
-            for grade in GRADES:
-                spec = grade_spec(base, grade)
+            for concept in idef["sets"][grade]:
+                seen.append(concept)
+                rgb = tuple(concepts[concept]["rgb"])
+                spec = grade_spec(base_spec(isle, concept, rgb), grade)
                 sets += 1
                 for piece in PIECES:
-                    name = tex_name(isle, concept, grade, piece)
+                    name = tex_name(isle, concept, piece)
                     img = with_rim(draw(isle, concept, piece, gem_of(rgb, grade), spec), grade)
                     img.save(os.path.join(OUT_TEX, f"{name}.png"))
                     write_json(os.path.join(OUT_MODEL, f"{name}.json"), {"parent": "minecraft:item/generated", "textures": {"layer0": f"rpg:item/armor_gear/{name}"}})
+                    write_json(os.path.join(OUT_ITEMS, f"armor_{name}.json"), item_def(isle, concept, piece))
                     row.append(img)
                     n += 1
-            for piece in PIECES:
-                write_json(os.path.join(OUT_ITEMS, f"armor_{isle}_{concept.lower()}_{piece}.json"), item_def(isle, concept, piece))
             if only is None or only == isle:
                 tiles.append(row)
+        assert sorted(seen) == sorted(ORDER), (isle, seen)
     if preview:
-        # 줄 = 섬 · 컨셉, 칸 = 등급 다섯 × 부위 넷
+        # 줄 = 섬 · 등급, 칸 = 그 등급의 세트 다섯 (계열 차례) × 부위 넷
         W = 3
-        cols = len(GRADES) * 4
+        cols = 5 * 4
         sheet = Image.new("RGBA", (cols * 34 * W, len(tiles) * 34 * W), (139, 139, 139, 255))
         for r, row in enumerate(tiles):
             for c, img in enumerate(row):

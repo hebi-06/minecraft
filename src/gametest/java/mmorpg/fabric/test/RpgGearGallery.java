@@ -151,7 +151,8 @@ public final class RpgGearGallery implements FabricClientGameTest {
     }
 
     /**
-     * 2026-12-04 섬 갑옷 아이콘 · 설명: 방패 성벽 섬의 컨셉 넷 × 부위 넷 (줄마다 등급 — 희귀 · 고귀 · 영웅 · 초월) 을 가방 줄에, 첫 칸 (희귀 투구) 에 마우스 (a_inventory_more)
+     * 2026-12-04 섬 갑옷 아이콘 · 설명: 방패 성벽 섬의 등급마다 첫 세트 × 부위 넷 (줄마다 등급 — 희귀 · 고귀 · 영웅 · 초월, 2026-12-10 등급마다 컨셉이 다름) 을 가방 줄에,
+     * 첫 칸 (희귀 투구) 에 마우스 (a_inventory_more)
      */
     private static void inventoryMore(ClientGameTestContext ctx, TestServerContext server) {
         int slot = 16;
@@ -161,7 +162,7 @@ public final class RpgGearGallery implements FabricClientGameTest {
             String[] grades = {"rare", "noble", "hero", "transcend"};
             for (int c = 0; c < 4; c++) {
                 for (int p = 0; p < 4; p++) {
-                    mmorpg.core.ArmorGear.Def d = mmorpg.core.ArmorGear.def(isle.key(), isle.concepts().get(c), mmorpg.core.ArmorGear.PIECES.get(p));
+                    mmorpg.core.ArmorGear.Def d = mmorpg.core.ArmorGear.def(isle.key(), mmorpg.core.ArmorGear.sets(isle.key(), grades[c]).get(0), mmorpg.core.ArmorGear.PIECES.get(p));
                     sp.getInventory().setItem(9 + c * 4 + p, mmorpg.fabric.gear.ArmorData.roll(d, grades[c], () -> 0.5));
                 }
             }

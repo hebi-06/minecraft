@@ -494,9 +494,21 @@ public final class RpgHealth {
         if (isRpgMode(sp)) sp.setHealth((float) Hp.reviveHp(maxOf(sp)));
     }
 
-    /** 체력 회복 (hp.js healBy — 정한 양 그대로, 최대 체력까지). 실제로 오른 양 */
+    /**
+     * 2026-12-10 회복량 배율 (갑옷 「치유」 — ArmorSystem: 주는 사람 (Tasks.actor — 없으면 받는 사람) 의 치유량, 1 = 그대로): {@link #healBy} 의 정한 양에 곱함
+     * (받는 사람을 넘김). 부르는 쪽이 정한 양보다 많이 오를 수 있음 (넘친 양 셈은 정한 양 기준 그대로)
+     */
+    public static java.util.function.ToDoubleFunction<ServerPlayer> healMult = p -> 1;
+
+    /** 체력 회복 (hp.js healBy — 정한 양 × 회복량 배율, 최대 체력까지). 실제로 오른 양 */
     public static double healBy(ServerPlayer sp, double amount) {
         if (sp.isDeadOrDying() || !(amount > 0)) return 0;
+        try {
+            double k = healMult.applyAsDouble(sp);
+            if (k > 0 && k != 1) amount *= k;
+        } catch (RuntimeException e) {
+            Mmorpg.LOG.warn("[mmorpg] heal mult", e);
+        }
         float before = sp.getHealth();
         float next = (float) Math.min(sp.getMaxHealth(), before + amount);
         if (next > before) sp.setHealth(next);

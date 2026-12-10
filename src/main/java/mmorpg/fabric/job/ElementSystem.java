@@ -166,14 +166,33 @@ public final class ElementSystem {
         return r;
     }
 
+    /** 2026-12-10 갑옷 「원소」: 반응 피해 배율 (1 = 그대로 — 반응을 일으킨 사람) · 반응을 일으킴 (초월 「원소 폭주」) */
+    public static java.util.function.ToDoubleFunction<ServerPlayer> reactMult = p -> 1;
+    public static java.util.function.Consumer<ServerPlayer> reactHook = p -> {};
+
+    private static double reactMultOf(ServerPlayer sp) {
+        try {
+            double k = reactMult.applyAsDouble(sp);
+            return k > 0 ? k : 1;
+        } catch (RuntimeException e) {
+            mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] react mult", e);
+            return 1;
+        }
+    }
+
     /** 반응 하나 (first = 묻어 있던 원소 · then = 친 원소 — 숫자 그라데이션 · 그림 순서) */
     private static void react(ServerPlayer sp, LivingEntity e, Elements.Reaction r, String first, String then, double power, boolean job) {
         LOG.addLast(r.id() + "@" + e.getId());
         while (LOG.size() > 64) LOG.removeFirst();
+        try {
+            reactHook.accept(sp);
+        } catch (RuntimeException ex) {
+            mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] react hook", ex);
+        }
         // 2026-12-05 스탯 역할: 마력 계수 직업의 반응은 마력 % (직업 · 룬 모두 — 치명 · magicMult 없음, 반응은 치명이 없으므로 물리 · 마법 같음)
         boolean magicJob = mmorpg.core.StatRoles.isMagicJob(JobSystem.job(sp));
         double base = power * (job ? mmorpg.fabric.stattree.StatTrees.dmgMult(sp, magicJob) : mmorpg.fabric.stattree.StatTrees.runeMult(sp, magicJob))
-                * RpgCombat.dealtMult.applyAsDouble(sp);
+                * RpgCombat.dealtMult.applyAsDouble(sp) * reactMultOf(sp);
         int[] grad = {Jobs.rgb(ElementFx.glow(first)), Jobs.rgb(ElementFx.glow(then))};
         boolean boss = JobKit.isBoss(e) || mmorpg.fabric.boss.Bosses.isBossEntity(e);
         ElementFx.reaction(sp, e, r, first, then);

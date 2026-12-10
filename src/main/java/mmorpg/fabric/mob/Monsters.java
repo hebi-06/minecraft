@@ -1501,6 +1501,7 @@ public final class Monsters {
         int max = (int) k.emerald()[2];
         int n = Math.max(min, Math.min(max, min + (int) Math.floor(Loot.rand.getAsDouble() * (max - min + 1))));
         if (n <= 0) return;
+        n = silverCount(n, killer);
         ItemStack coins = new ItemStack(mmorpg.fabric.economy.EconomyItems.SILVER_COIN, n);
         if (killer == null) {
             m.spawnAtLocation(level, coins);
@@ -1512,6 +1513,26 @@ public final class Monsters {
             mmorpg.fabric.economy.Wallet.give(killer, mmorpg.core.Economy.Kind.SILVER, got.getCount());
             if (killer.level() instanceof ServerLevel kl) DamageNumbers.showAt(kl, V.up(killer.position(), 2.1), "§f+" + got.getCount() + " 실버");
         });
+    }
+
+    /** 2026-12-10 갑옷 「재물」: 몬스터가 떨어뜨리는 실버 수 배율 (잡은 사람 — 1 = 그대로) */
+    public static java.util.function.ToDoubleFunction<ServerPlayer> silverMult = p -> 1;
+
+    /** 실버 수 × 배율 (소수 몫은 그 확률로 하나 더 — 배율이 1 이면 난수를 쓰지 않음 · 한 묶음 64 까지) */
+    static int silverCount(int n, ServerPlayer killer) {
+        if (killer == null || n <= 0) return n;
+        double k;
+        try {
+            k = silverMult.applyAsDouble(killer);
+        } catch (RuntimeException e) {
+            mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] silver mult", e);
+            return n;
+        }
+        if (!(k > 0) || k == 1) return n;
+        double x = n * k;
+        int whole = (int) Math.floor(x);
+        if (x - whole > 1e-9 && Loot.rand.getAsDouble() < x - whole) whole++;
+        return Math.max(1, Math.min(64, whole));
     }
 
     // ------------------------------------------------------------ 이름표 (monsterLabel · refreshTag · hp.js 이름표 새로 고침)

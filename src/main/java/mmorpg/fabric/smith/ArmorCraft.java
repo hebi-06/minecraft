@@ -28,8 +28,9 @@ import net.minecraft.world.phys.Vec3;
  * {@link Smith#CRAFT_PAGES}).
  * <ul>
  *   <li>쪽: 섬 열둘 (섬 칸 — 그 섬 갑옷 이름 · 레벨).</li>
- *   <li>섬 창 (2026-12-10 사용자 "각 섬마다 갑옷의 종류를 5개이상씩 … 각 등급마다" → 등급마다 다른 세트 열): 윗줄 = 등급 탭 넷 (희귀 · 고귀 · 영웅 · 초월 —
- *       일반은 상점), 가운데 두 줄 = 그 등급의 세트 열 (컨셉마다 하나 · 이름 · 그림이 등급마다 다름), 아랫줄 = 그 섬 재료 · 골드 (가진 수).</li>
+ *   <li>섬 창 (2026-12-10 사용자 "각 섬마다 갑옷의 종류를 5개이상씩 … 각 등급마다" · "등급마다 이름하고 컨셉이 다 달라야" → 등급마다 세트 다섯 · 컨셉이 등급마다 다름):
+ *       윗줄 = 등급 탭 넷 (희귀 · 고귀 · 영웅 · 초월 — 일반은 상점 · 드랍), 둘째 줄 = 계열 이름 다섯 (공격 · 치명 속도 · 마법 · 생존 · 보상), 셋째 줄 = 그 등급의 세트 다섯
+ *       (계열마다 하나 — 다른 등급과 컨셉이 겹치지 않음), 아랫줄 = 그 섬 재료 · 골드 (가진 수).</li>
  *   <li>부위 창: 부위 넷 (누르면 확인 창) · 네 부위 한 번에 · 돌아가기. 확인 창에서 실버 · 골드 · 그 섬 몬스터 전리품을 내고 갑옷 (부옵션은 굴림 — 등급 수만큼).</li>
  * </ul>
  * 비용 = ArmorGear.craftCost (한 벌 값 × 섬 레벨 배율 × 부위 값 몫). 다 있는지 확인한 뒤 내고, 가방이 차면 아무것도 쓰지 않음.
@@ -39,11 +40,12 @@ public final class ArmorCraft {
 
     /** 쪽: 섬 칸 (가운데 두 줄) */
     static final int[] ISLAND_SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
-    /** 섬 창: 돌아가기 · 등급 탭 (희귀 ~ 초월) · 섬 설명 · 그 등급의 세트 열 (가운데 두 줄) · 아랫줄 가진 것 */
+    /** 섬 창: 돌아가기 · 등급 탭 (희귀 ~ 초월) · 섬 설명 · 계열 이름 다섯 (둘째 줄) · 그 등급의 세트 다섯 (셋째 줄 — 계열 차례) · 아랫줄 가진 것 */
     public static final int ISLE_BACK = 0;
     static final int[] GRADE_TABS = {2, 3, 4, 5};
     static final int ISLE_INFO = 8;
-    static final int[] SET_SLOTS = {20, 21, 22, 23, 24, 29, 30, 31, 32, 33};
+    static final int[] LINE_SLOTS = {11, 12, 13, 14, 15};
+    static final int[] SET_SLOTS = {20, 21, 22, 23, 24};
     static final int[] HAVE = {46, 48, 50, 52};
     /** 부위 창: 부위 칸 (10 ~ 13) · 네 부위 한 번에 · 돌아가기 */
     public static final int PIECE_FIRST = 10;
@@ -60,7 +62,7 @@ public final class ArmorCraft {
         return GRADE_TABS[Math.max(0, Math.min(GRADE_TABS.length - 1, g))];
     }
 
-    /** 섬 창의 세트 칸 (c — 그 섬의 컨셉 차례 0 ~ 9) */
+    /** 섬 창의 세트 칸 (c — 그 등급의 세트 차례 0 ~ 4: 공격 · 치명 속도 · 마법 · 생존 · 보상) */
     public static int setSlot(int c) {
         return SET_SLOTS[Math.max(0, Math.min(SET_SLOTS.length - 1, c))];
     }
@@ -154,7 +156,7 @@ public final class ArmorCraft {
         form.set(Smith.TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7+1 ~ +10 무기 강화 창"));
         List<ArmorGear.Island> all = ArmorGear.islands();
         ArmorGear.Def info = all.isEmpty() ? null : ArmorGear.def(all.get(0).key(), all.get(0).concepts().get(0), "chest");
-        form.set(Smith.CRAFT_INFO_SLOT, Slot.of(info == null ? Icon.sprite("pane") : Icon.item(ArmorShop.armorItem(info)), "§5갑옷 제작 §7· §f섬마다 등급별 세트 열")
+        form.set(Smith.CRAFT_INFO_SLOT, Slot.of(info == null ? Icon.sprite("pane") : Icon.item(ArmorShop.armorItem(info)), "§5갑옷 제작 §7· §f섬마다 등급별 세트 다섯")
                 .lore("§e누르면 " + nextLabel + " 보기", "§7섬 몬스터 전리품 · 실버 · 골드로", "§7희귀 ~ 초월 갑옷을 부위마다 만듭니다", "§7부옵션은 만들 때 굴림 (등급 수만큼)"));
         form.set(Smith.CRAFT_TAB_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 올리기로").lore("§7영웅 · 초월 무기 레벨 제한 올리기 창"));
         double lv = mmorpg.fabric.RpgCombat.reqLevelOf(sp);
@@ -163,7 +165,7 @@ public final class ArmorCraft {
             ArmorGear.Def chest = ArmorGear.def(isle.key(), isle.concepts().get(0), "chest");
             List<String> lore = new ArrayList<>();
             lore.add("§r§7" + isle.name() + " · 요구 " + isle.level() + "렙" + (lv < isle.level() ? " §c(지금 입을 수 없음)" : ""));
-            lore.add("§r§7등급마다 세트 " + isle.concepts().size() + "개 §8(세트마다 컨셉 · 이름 · 모습이 다름)");
+            lore.add("§r§7등급마다 세트 " + SET_SLOTS.length + "개 §8(등급마다 컨셉 · 이름 · 모습이 다름)");
             List<String> mats = new ArrayList<>();
             for (String id : isle.items()) mats.add(JobUpgrades.mat(id).name());
             lore.add("§r§8재료: " + String.join(" · ", mats));
@@ -172,7 +174,7 @@ public final class ArmorCraft {
         }
         form.fillEmpty();
         List<String> lines = new ArrayList<>();
-        lines.add("§8섬 칸을 누르면 그 섬 갑옷 (희귀 ~ 초월 · 등급마다 세트 열) 을 고릅니다. 윗줄 가운데 칸: " + nextLabel + " 쪽.§r");
+        lines.add("§8섬 칸을 누르면 그 섬 갑옷 (희귀 ~ 초월 · 등급마다 세트 다섯) 을 고릅니다. 윗줄 가운데 칸: " + nextLabel + " 쪽.§r");
         lines.add("§8재료: 그 섬 몬스터 전리품 + 실버 (영웅 · 초월은 골드).§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));
@@ -181,7 +183,7 @@ public final class ArmorCraft {
 
     // ------------------------------------------------------------ 섬 창 · 부위 창 · 확인 창
 
-    /** 섬 창: 등급 탭 넷 + 그 등급의 세트 열 (처음은 희귀). 돌아가기면 back */
+    /** 섬 창: 등급 탭 넷 + 그 등급의 세트 다섯 (처음은 희귀). 돌아가기면 back */
     public static void islandWindow(ServerPlayer sp, String island, String message, int guard, Runnable back) {
         islandWindow(sp, island, null, message, guard, back);
     }
@@ -197,19 +199,25 @@ public final class ArmorCraft {
         String grade = shownGrade != null && grades.contains(shownGrade) ? shownGrade : grades.get(0);
         ChestForm form = new ChestForm(isle.name() + " 갑옷 제작 §8· §7" + ArmorGear.gradeName(grade) + " (" + isle.level() + "렙)", 6);
         form.set(ISLE_BACK, Slot.of(Icon.sprite("icon_cross"), "§7섬 고르기로"));
-        form.set(ISLE_INFO, Slot.of(Icon.sprite("pane"), "§f" + isle.name() + " §7· 요구 " + isle.level() + "렙").lore("§7윗줄 = 등급 (희귀 ~ 초월)", "§7가운데 = 그 등급의 세트 (컨셉마다 하나)",
-                "§7등급마다 세트 이름 · 모습이 다름", "§7부옵션: 희귀 1 · 고귀 2 · 영웅 3 · 초월 4", "§7초월은 특수 능력").deco());
-        ArmorGear.Def tabChest = ArmorGear.def(island, isle.concepts().get(0), "chest");
+        form.set(ISLE_INFO, Slot.of(Icon.sprite("pane"), "§f" + isle.name() + " §7· 요구 " + isle.level() + "렙").lore("§7윗줄 = 등급 (희귀 ~ 초월)", "§7가운데 = 그 등급의 세트 다섯 (계열마다 하나)",
+                "§7등급마다 컨셉 · 이름 · 모습이 다름", "§7부옵션: 희귀 1 · 고귀 2 · 영웅 3 · 초월 4", "§7초월은 특수 능력").deco());
         for (int g = 0; g < grades.size() && g < GRADE_TABS.length; g++) {
             String gr = grades.get(g);
             boolean on = gr.equals(grade);
-            form.set(GRADE_TABS[g], Slot.of(ArmorData.create(tabChest, gr, List.of(), 0), ArmorGear.gradeColor(gr, false) + "§l" + ArmorGear.gradeName(gr) + (on ? " §r§f◀" : ""))
-                    .lore("§r§7세트 " + isle.concepts().size() + "개 · 부옵션 " + ArmorGear.subCount(gr) + "개" + ("transcend".equals(gr) ? " · 특수 능력" : ""),
-                            on ? "§r§8지금 보는 등급" : "§r§e누르면 이 등급의 세트 보기"));
+            List<String> at = ArmorGear.sets(island, gr);
+            ArmorGear.Def tabChest = at.isEmpty() ? null : ArmorGear.def(island, at.get(0), "chest");
+            List<String> tabLore = new ArrayList<>();
+            tabLore.add("§r§7세트 " + at.size() + "개 · 부옵션 " + ArmorGear.subCount(gr) + "개" + ("transcend".equals(gr) ? " · 특수 능력" : ""));
+            for (String c : at) tabLore.add("§r§8· §f" + ArmorGear.setName(island, c) + " §8(" + ArmorGear.concept(c).colored() + "§8)");
+            tabLore.add(on ? "§r§8지금 보는 등급" : "§r§e누르면 이 등급의 세트 보기");
+            form.set(GRADE_TABS[g], Slot.of(tabChest == null ? ItemStack.EMPTY : ArmorData.create(tabChest, gr, List.of(), 0),
+                    ArmorGear.gradeColor(gr, false) + "§l" + ArmorGear.gradeName(gr) + (on ? " §r§f◀" : "")).lore(tabLore));
         }
-        for (int c = 0; c < isle.concepts().size() && c < SET_SLOTS.length; c++) {
-            String concept = isle.concepts().get(c);
+        List<String> shown = ArmorGear.sets(island, grade);
+        for (int c = 0; c < shown.size() && c < SET_SLOTS.length; c++) {
+            String concept = shown.get(c);
             ArmorGear.Concept con = ArmorGear.concept(concept);
+            form.set(LINE_SLOTS[c], Slot.of(Icon.sprite("pane"), "§7" + ArmorGear.lineName(con.line()) + " 계열").lore("§r§8아래 칸: 이 등급의 " + ArmorGear.lineName(con.line()) + " 세트").deco());
             ArmorGear.Def chest = ArmorGear.def(island, concept, "chest");
             List<ArmorGear.Def> set = ArmorShop.pieces(isle, concept);
             ArmorGear.Cost cost = cost(island, grade, set);
@@ -229,7 +237,7 @@ public final class ArmorCraft {
         haveSlots(sp, form, isle);
         form.fillEmpty();
         List<String> lines = new ArrayList<>();
-        lines.add("§8윗줄 = 등급 · 가운데 = 그 등급의 세트 (컨셉마다 하나). 세트를 누르면 부위 창이 열립니다.§r");
+        lines.add("§8윗줄 = 등급 · 가운데 = 그 등급의 세트 다섯 (등급마다 컨셉이 다름). 세트를 누르면 부위 창이 열립니다.§r");
         if (mmorpg.fabric.RpgCombat.reqLevelOf(sp) < isle.level()) lines.add("§4지금 입을 수 없음: 레벨 " + isle.level() + "§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));
@@ -241,8 +249,8 @@ public final class ArmorCraft {
             int tab = tabAt(sel);
             int at = setAt(sel);
             if (tab >= 0) islandWindow(sp, island, grades.get(tab), "", guard + 1, back);
-            else if (at >= 0 && at < isle.concepts().size()) {
-                pieceWindow(sp, island, isle.concepts().get(at), grade, "", 0, () -> islandWindow(sp, island, grade, "", guard + 1, back));
+            else if (at >= 0 && at < shown.size()) {
+                pieceWindow(sp, island, shown.get(at), grade, "", 0, () -> islandWindow(sp, island, grade, "", guard + 1, back));
             } else islandWindow(sp, island, grade, "", guard + 1, back);
         });
     }
@@ -342,6 +350,10 @@ public final class ArmorCraft {
     public static String craft(ServerPlayer sp, String island, String grade, List<ArmorGear.Def> pieces, boolean quiet) {
         if (!enabled() || pieces.isEmpty() || pieces.stream().anyMatch(java.util.Objects::isNull) || ArmorGear.craftCost(island, grade, "chest") == null) {
             return "§4갑옷을 만들 수 없습니다.§r";
+        }
+        // 2026-12-10 세트마다 등급이 정해져 있음: 그 섬 · 그 등급의 세트만 (다른 등급의 컨셉은 만들 수 없음)
+        for (ArmorGear.Def d : pieces) {
+            if (!island.equals(d.island()) || !grade.equals(ArmorGear.gradeOf(d.island(), d.concept()))) return "§4이 등급으로는 만들 수 없는 세트입니다.§r";
         }
         ArmorGear.Cost c = cost(island, grade, pieces);
         List<String> lack = lack(sp, c);

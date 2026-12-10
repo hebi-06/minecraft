@@ -32,15 +32,17 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 4단계 게임 시험 (서버): 갑옷 192 (2026-12-04 섬 갑옷 — 섬 12 × 컨셉 4 × 부위 4, 예전 280 은 등록만) · 재료 등록, 갑옷 주옵션 · 부옵션 · 방어력, 요구 레벨이 모자라면 벗겨 가방으로,
+ * 4단계 게임 시험 (서버): 갑옷 1,200 (2026-12-04 섬 갑옷 — 2026-12-10 섬 12 × 컨셉 25 × 부위 4 · 세트마다 등급이 정해져 있음, 예전 280 은 등록만) · 재료 등록, 갑옷 주옵션 · 부옵션 · 방어력 · 새 컨셉의 주옵션, 요구 레벨이 모자라면 벗겨 가방으로,
  * 초월 특수 능력 (한 부위부터), 예전 갑옷 → 새 갑옷,
  * 무기 강화 단계 (이름 · 피해 배율), 상점 창 흐름 (클라이언트 없이 — 무기 사기 · 전리품 팔기).
  */
@@ -112,12 +114,12 @@ public final class RpgGearTests {
     }
 
     /**
-     * 2026-12-04 갑옷 개편: 새 갑옷 480 (2026-12-10 섬 12 × 컨셉 10 × 부위 4 — 입는 칸 · 한 칸 1개 · 바닐라 방어 점수 없음 · 이름에 세트 이름), 예전 갑옷 280 은 등록만 (가진 것이 사라지지
-     * 않게 — 눈에 띄면 새 갑옷으로), 재료
+     * 2026-12-04 갑옷 개편: 새 갑옷 1,200 (2026-12-10 섬 12 × 컨셉 25 × 부위 4 — 입는 칸 · 한 칸 1개 · 바닐라 방어 점수 없음 · 이름에 세트 이름 · 세트마다 등급이 정해져 있음),
+     * 예전 갑옷 280 은 등록만 (가진 것이 사라지지 않게 — 눈에 띄면 새 갑옷으로), 재료
      */
     @GameTest(maxTicks = 20)
     public void gearItemsRegistered(GameTestHelper h) {
-        h.assertTrue(GearItems.armor().size() == 480 && ArmorGear.all().size() == 480, "armor " + GearItems.armor().size() + " (섬 12 × 컨셉 10 × 부위 4)");
+        h.assertTrue(GearItems.armor().size() == 1200 && ArmorGear.all().size() == 1200, "armor " + GearItems.armor().size() + " (섬 12 × 컨셉 25 × 부위 4)");
         h.assertTrue(GearItems.legacyArmor().size() == 280, "legacy armor " + GearItems.legacyArmor().size() + " (예전 280 — 공허 50렙 포함)");
         for (RpgArmorItem it : GearItems.armor()) {
             ArmorGear.Def d = it.def();
@@ -131,11 +133,11 @@ public final class RpgGearTests {
                 if (attr.value() == Attributes.ARMOR.value()) prot[0] += mod.amount();
             });
             h.assertTrue(prot[0] == 0, "no vanilla armor points " + d.id() + " " + prot[0]);
-            h.assertTrue(it.getName(s).getString().contains(ArmorGear.setName(d, "common") + " " + ArmorGear.pieceName(d.piece())), "name " + d.id() + ": " + it.getName(s).getString());
-            // 2026-12-10 등급마다 다른 세트: 이름이 그 등급의 세트 이름
-            ItemStack top = ArmorData.create(d, "transcend", List.of(), 0);
-            h.assertTrue(it.getName(top).getString().contains(ArmorGear.setName(d, "transcend") + " " + ArmorGear.pieceName(d.piece()))
-                    && !ArmorGear.setName(d, "transcend").equals(ArmorGear.setName(d, "common")), "transcend name " + d.id() + ": " + it.getName(top).getString());
+            h.assertTrue(it.getName(s).getString().contains(ArmorGear.setName(d) + " " + ArmorGear.pieceName(d.piece())), "name " + d.id() + ": " + it.getName(s).getString());
+            // 2026-12-10 세트마다 등급이 정해져 있음: 구성 요소가 없는 갑옷 (/give) 은 그 세트의 등급 · 부옵션 없음
+            String setGrade = ArmorGear.gradeOf(d.island(), d.concept());
+            h.assertTrue(setGrade != null && ArmorData.of(s).grade().equals(setGrade) && ArmorData.of(s).subs().isEmpty() && ArmorGear.sets(d.island(), setGrade).contains(d.concept()),
+                    "set grade " + d.id() + ": " + ArmorData.of(s).grade() + " vs " + setGrade);
             h.assertTrue(GearItems.armorItem(d) == it, "lookup " + d.id());
         }
         // 재료: 레이드 4 · 보스 · 전리품 · 룬 조각 · NPC 설정 도구
@@ -285,6 +287,127 @@ public final class RpgGearTests {
         done(h, sp);
     }
 
+    /** 2026-12-10 그 세트 (섬 · 컨셉 — 세트의 등급 · 부옵션 없음) 네 부위를 입히고 다시 셈. 그 컨셉의 주옵션 합 (입은 합 = 부위 주옵션의 합인지도 확인) */
+    private static double wearSet(GameTestHelper h, ServerPlayer sp, String island, String concept) {
+        String grade = ArmorGear.gradeOf(island, concept);
+        h.assertTrue(grade != null, "set " + island + " " + concept);
+        double main = 0;
+        for (int i = 0; i < SLOTS.length; i++) {
+            ArmorGear.Def d = ArmorGear.def(island, concept, ArmorGear.PIECES.get(i));
+            sp.setItemSlot(SLOTS[i], ArmorData.create(d, grade, List.of(), 0));
+            main += ArmorGear.mainValue(d, grade, 0);
+        }
+        ArmorSystem.armorTick(sp);
+        double total = ArmorSystem.total(sp, ArmorGear.concept(concept).stat());
+        h.assertTrue(main > 0 && Math.abs(total - main) < 0.11, island + " " + concept + " main " + total + " vs " + main);
+        return total;
+    }
+
+    private static void wearNothing(ServerPlayer sp) {
+        for (EquipmentSlot slot : SLOTS) sp.setItemSlot(slot, ItemStack.EMPTY);
+        ArmorSystem.armorTick(sp);
+    }
+
+    /**
+     * 2026-12-10 새 컨셉 (사용자 "등급마다 이름하고 컨셉이 다 달라야" → 컨셉 25) 의 주옵션이 실제 능력에 걸림: 평타 피해 (RpgCombat.basicMult) · 직업 스킬 피해 + 「기세」
+     * (Kit.skillMult) · 일반 몬스터 피해 (ArmorSystem.foeMult — 보스 피해는 몬스터에 안 걸림 · 플레이어에게는 둘 다 안 걸림) · 치유량 + 「구원」 (healMultFor) · 원소 반응 피해
+     * (ElementSystem.reactMult) · 실버 획득량 + 「황금 손」 (Monsters.silverMult) · 회피 + 「잔상」 (RpgHealth.dodge — 몬스터가 준 피해만), 그리고 0.5초마다: 보호막 +
+     * 「수정 갑주」 · 체력 재생 + 「불씨」
+     */
+    @GameTest(maxTicks = 80)
+    public void newConceptOptions(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        sp.setExperienceLevels(60);
+        Weapon w = Weapons.weaponFrom("sword", 40, "transcend");
+        Husk husk = TestDummies.make(h.spawnWithNoFreeWill(EntityTypes.HUSK, 3.5F, 2F, 3.5F));
+        java.util.function.DoubleSupplier oldRand = ArmorPowers.rand;
+        try {
+            wearNothing(sp);
+            sp.setHealth(sp.getMaxHealth());
+            double b0 = RpgCombat.basicMult.applyAsDouble(sp, w);
+            double k0 = mmorpg.fabric.skill.Kit.skillMult.applyAsDouble(sp);
+            double r0 = mmorpg.fabric.job.ElementSystem.reactMult.applyAsDouble(sp);
+            double s0 = mmorpg.fabric.mob.Monsters.silverMult.applyAsDouble(sp);
+            double c0 = mmorpg.fabric.stattree.StatTrees.bonus(sp, "crit");
+            h.assertTrue(ArmorSystem.foeMult(sp, husk) == 1 && ArmorSystem.healMultFor(sp) == 1 && !ArmorSystem.isBoss(husk), "no armor: x1");
+            // 타격 (바위 나라 섬 초월 「규율의 검」): 평타 피해
+            double basic = wearSet(h, sp, "sage", "basic");
+            double b1 = RpgCombat.basicMult.applyAsDouble(sp, w);
+            h.assertTrue(basic > 20 && Math.abs(b1 / b0 - (1 + basic / 100)) < 1e-9, "basic x" + b1 / b0 + " (+" + basic + "%)");
+            // 기예 (눈꽃성 섬 초월 「겨울 왕의 검」): 직업 스킬 피해 + 「기세」 (체력이 70% 이상 — 네 부위)
+            double skill = wearSet(h, sp, "snowcrown", "skill");
+            sp.setHealth(sp.getMaxHealth());
+            double k1 = mmorpg.fabric.skill.Kit.skillMult.applyAsDouble(sp);
+            double zeal = ArmorGear.ability("skill", "skill") * 4;
+            h.assertTrue(zeal > 0 && Math.abs(k1 / k0 - (1 + (skill + zeal) / 100)) < 1e-9, "skill x" + k1 / k0 + " (+" + skill + "% +" + zeal + "%)");
+            sp.setHealth(sp.getMaxHealth() * 0.5F);
+            double k2 = mmorpg.fabric.skill.Kit.skillMult.applyAsDouble(sp);
+            h.assertTrue(Math.abs(k2 / k0 - (1 + skill / 100)) < 1e-9, "기세 off below 70% hp: x" + k2 / k0);
+            sp.setHealth(sp.getMaxHealth());
+            // 사냥 (눈꽃성 섬 초월 「겨울 사냥제」): 보스가 아닌 몬스터에게만 · 토벌 (균열 곶 초월 「균열 토벌자」) 은 몬스터에 안 걸림
+            double mob = wearSet(h, sp, "snowcrown", "mob");
+            h.assertTrue(mob > 5 && Math.abs(ArmorSystem.foeMult(sp, husk) - (1 + mob / 100)) < 1e-9 && ArmorSystem.foeMult(sp, sp) == 1, "mob x" + ArmorSystem.foeMult(sp, husk));
+            double boss = wearSet(h, sp, "cape", "boss");
+            h.assertTrue(boss > 5 && ArmorSystem.foeMult(sp, husk) == 1, "boss damage does not apply to a plain monster x" + ArmorSystem.foeMult(sp, husk));
+            // 치유 (농장 섬 초월 「풍요의 달」): 주는 회복량 + 「구원」 (받는 사람 체력 40% 아래)
+            double heal = wearSet(h, sp, "harvest", "heal");
+            sp.setHealth(sp.getMaxHealth());
+            h.assertTrue(heal > 0 && Math.abs(ArmorSystem.healMultFor(sp) - (1 + heal / 100)) < 1e-9, "heal x" + ArmorSystem.healMultFor(sp));
+            sp.setHealth(sp.getMaxHealth() * 0.3F);
+            double save = ArmorGear.ability("heal", "heal") * 4;
+            h.assertTrue(save > 0 && Math.abs(ArmorSystem.healMultFor(sp) - (1 + (heal + save) / 100)) < 1e-9, "구원 x" + ArmorSystem.healMultFor(sp));
+            float before = sp.getHealth();
+            double got = RpgHealth.healBy(sp, 1);
+            h.assertTrue(Math.abs(got - (1 + (heal + save) / 100)) < 1e-3 && sp.getHealth() > before, "healBy 1 → " + got);
+            sp.setHealth(sp.getMaxHealth());
+            // 원소 (무스펠 섬 초월 「태초의 불꽃」): 원소 반응 피해
+            double elem = wearSet(h, sp, "muspel", "elem");
+            double r1 = mmorpg.fabric.job.ElementSystem.reactMult.applyAsDouble(sp);
+            h.assertTrue(elem > 20 && Math.abs(r1 / r0 - (1 + elem / 100)) < 1e-9, "react x" + r1 / r0);
+            // 재물 (바위 나라 섬 초월 「황금 광맥」): 실버 획득량 · 「황금 손」 (확률로 두 배)
+            double silver = wearSet(h, sp, "sage", "silver");
+            ArmorPowers.rand = () -> 0.999;
+            double s1 = mmorpg.fabric.mob.Monsters.silverMult.applyAsDouble(sp);
+            ArmorPowers.rand = () -> 0.0;
+            double s2 = mmorpg.fabric.mob.Monsters.silverMult.applyAsDouble(sp);
+            h.assertTrue(silver > 20 && Math.abs(s1 / s0 - (1 + silver / 100)) < 1e-9 && Math.abs(s2 / s1 - 2) < 1e-9, "silver x" + s1 / s0 + " · 황금 손 x" + s2 / s1);
+            // 회피 (바위 나라 섬 초월 「깃털 추」): 몬스터가 준 피해만 — 피하면 「잔상」 (치명타 확률 +)
+            double dodge = wearSet(h, sp, "sage", "dodge");
+            h.assertTrue(dodge > 0 && dodge <= ArmorGear.mechanic("dodgeCap", 35), "dodge " + dodge);
+            ArmorPowers.rand = () -> 0.999;
+            h.assertFalse(RpgHealth.dodge.dodge(sp, sp.damageSources().mobAttack(husk), 5F), "no dodge when the roll is high");
+            ArmorPowers.rand = () -> 0.0;
+            h.assertFalse(RpgHealth.dodge.dodge(sp, sp.damageSources().fall(), 5F), "falls are not dodged");
+            h.assertTrue(Math.abs(mmorpg.fabric.stattree.StatTrees.bonus(sp, "crit") - c0) < 1e-9, "잔상 not on yet");
+            h.assertTrue(RpgHealth.dodge.dodge(sp, sp.damageSources().mobAttack(husk), 5F), "a monster's hit is dodged");
+            double blur = ArmorGear.ability("dodge", "crit") * 4;
+            h.assertTrue(blur > 0 && Math.abs(mmorpg.fabric.stattree.StatTrees.bonus(sp, "crit") - c0 - blur) < 1e-9, "잔상 crit +" + (mmorpg.fabric.stattree.StatTrees.bonus(sp, "crit") - c0));
+        } finally {
+            ArmorPowers.rand = oldRand;
+        }
+        // 결계 (불 나라 섬 초월 「방패 성벽」): 0.5초마다 — 10초마다 보호막 (처음은 바로) · 「수정 갑주」 (보호막이 있는 동안 받는 피해 −)
+        double shield = wearSet(h, sp, "shieldwall", "shield");
+        sp.setHealth(sp.getMaxHealth());
+        h.runAfterDelay(12, () -> {
+            double want = sp.getMaxHealth() * shield / 100;
+            double have = RpgHealth.shieldOf(sp);
+            h.assertTrue(want > 0 && Math.abs(have - want) < 0.5, "shield " + have + " vs " + want);
+            double base = ArmorGear.reduction(ArmorSystem.defense(sp));
+            double cut = ArmorGear.ability("shield", "cut") * 4 / 100;
+            h.assertTrue(cut > 0 && Math.abs(ArmorSystem.reduction(sp) - (1 - (1 - base) * (1 - cut))) < 1e-9, "수정 갑주 " + ArmorSystem.reduction(sp) + " vs base " + base);
+            // 회복 (번개 나라 섬 초월 「이나에 축복」): 체력 재생 · 「불씨」 (체력 30% 아래로 떨어지면 최대 체력의 6% × 4 를 바로)
+            double regen = wearSet(h, sp, "thunder", "regen");
+            float max = sp.getMaxHealth();
+            sp.setHealth(max * 0.2F);
+            h.runAfterDelay(12, () -> {
+                double ember = ArmorGear.ability("regen", "heal") * 4 / 100;
+                h.assertTrue(regen > 0 && ember > 0 && sp.getHealth() >= max * (0.2 + ember) - 0.01, "불씨 + regen: " + sp.getHealth() + " of " + max + " (want ≥ " + max * (0.2 + ember) + ")");
+                husk.discard();
+                done(h, sp);
+            });
+        });
+    }
+
     /** 예전 갑옷 → 새 갑옷: 입은 칸 (armorTick) · 가방 (convertLegacy) — 종류 → 컨셉 (힘 → 공격력 …), 등급 그대로 · 부옵션은 굴림, 공허 50렙도 */
     @GameTest(maxTicks = 20)
     public void legacyArmorConverts(GameTestHelper h) {
@@ -295,8 +418,8 @@ public final class RpgGearTests {
         sp.setItemSlot(EquipmentSlot.CHEST, new ItemStack(old));
         ArmorSystem.armorTick(sp);
         ArmorGear.Worn w = ArmorData.worn(sp.getItemBySlot(EquipmentSlot.CHEST));
-        ArmorGear.Def want = ArmorGear.legacyDef("str", 40, "chest");
-        h.assertTrue(want != null && want.concept().equals("atk"), "str → atk " + want);
+        ArmorGear.Def want = ArmorGear.legacyDef("str", 40, "chest", "transcend"); // 2026-12-10 그 등급의 세트 (불 나라 섬 공격력 = 초월 「불꽃 군단」)
+        h.assertTrue(want != null && want.concept().equals("atk") && "transcend".equals(ArmorGear.gradeOf(want)), "str → atk " + want);
         h.assertTrue(w != null && w.def().id().equals(want.id()) && w.grade().equals("transcend") && w.subs().size() == ArmorGear.subCount("transcend"),
                 "worn converted " + (w == null ? null : w.def().id() + " " + w.grade() + " " + w.subs()));
         sp.getInventory().setItem(5, new ItemStack(GearItems.legacyItem(Armor.armorId("dex", 20, "common", "boots"))));
@@ -305,15 +428,18 @@ public final class RpgGearTests {
         ArmorGear.Worn boots = ArmorData.worn(sp.getInventory().getItem(5));
         ArmorGear.Worn helm = ArmorData.worn(sp.getInventory().getItem(6));
         h.assertTrue(n == 2, "converted " + n);
-        h.assertTrue(boots != null && boots.def().concept().equals("crit") && boots.def().piece().equals("boots") && boots.grade().equals("common") && boots.subs().isEmpty(),
-                "dex boots → crit " + (boots == null ? null : boots.def().id()));
-        ArmorGear.Def voidWant = ArmorGear.legacyDef("int", 50, "helmet");
-        h.assertTrue(helm != null && helm.def().id().equals(voidWant.id()) && helm.def().concept().equals("int") && helm.grade().equals("transcend"),
-                "void int helmet → " + voidWant.id() + " " + (helm == null ? null : helm.def().id()));
+        // 2026-12-10 등급을 지킴: 민첩 20렙 일반 → 번개 나라 섬 치명 · 속도 계열의 일반 세트, 공허 마력 50렙 초월 → 50렙 섬 마법 계열의 초월 세트 (컨셉은 그 계열 안에서)
+        ArmorGear.Def bootsWant = ArmorGear.legacyDef("dex", 20, "boots", "common");
+        h.assertTrue(boots != null && bootsWant != null && boots.def().id().equals(bootsWant.id()) && ArmorGear.line(boots.def().concept()).equals("swift")
+                && boots.def().piece().equals("boots") && boots.grade().equals("common") && "common".equals(ArmorGear.gradeOf(boots.def())) && boots.subs().isEmpty(),
+                "dex boots → swift common " + (boots == null ? null : boots.def().id()));
+        ArmorGear.Def voidWant = ArmorGear.legacyDef("int", 50, "helmet", "transcend");
+        h.assertTrue(helm != null && helm.def().id().equals(voidWant.id()) && ArmorGear.line(helm.def().concept()).equals("magic") && helm.grade().equals("transcend")
+                && "transcend".equals(ArmorGear.gradeOf(helm.def())), "void int helmet → " + voidWant.id() + " " + (helm == null ? null : helm.def().id()));
         done(h, sp);
     }
 
-    /** 갑옷 상점 (클라이언트 없이): 40렙 = 불 나라 섬 — 일반 세트 열 (2026-12-10 가운데 두 줄 ArmorShop.CONCEPT_SLOTS, 세트 값) → 첫 컨셉 부위 창 → 세트 구매 (일반 · 부옵션 없음) → 돌아가기 */
+    /** 갑옷 상점 (클라이언트 없이): 40렙 = 불 나라 섬 — 일반 세트 다섯 (2026-12-10 가운데 줄 ArmorShop.CONCEPT_SLOTS · 계열마다 하나, 세트 값) → 첫 세트 부위 창 → 세트 구매 (일반 · 부옵션 없음) → 돌아가기 */
     @GameTest(maxTicks = 20)
     public void armorShopIsland(GameTestHelper h) {
         ServerPlayer sp = player(h);
@@ -327,15 +453,17 @@ public final class RpgGearTests {
             h.assertTrue(c != null && c.title().contains("갑옷 상점") && c.title().contains(isle.name()), "armor shop opened " + (c == null ? null : c.title()));
             int price = mmorpg.fabric.shop.ArmorShop.setPrice(isle);
             int[] slots = mmorpg.fabric.shop.ArmorShop.CONCEPT_SLOTS;
-            h.assertTrue(slots.length == 10 && isle.concepts().size() == 10, "ten sets in the shop " + slots.length + " / " + isle.concepts().size());
+            List<String> shopSets = mmorpg.fabric.shop.ArmorShop.shopSets(isle);
+            h.assertTrue(slots.length == 5 && shopSets.size() == 5 && shopSets.equals(ArmorGear.sets(isle.key(), "common")), "five common sets in the shop " + slots.length + " / " + shopSets);
             for (int i = 0; i < slots.length; i++) {
                 FormNet.SlotData d = c.slots().get(slots[i]);
-                h.assertTrue(d.kind() == mmorpg.fabric.ui.Slot.PRICE && d.num() == price, "set price " + isle.concepts().get(i) + " " + d.num() + " vs " + price);
+                h.assertTrue(d.kind() == mmorpg.fabric.ui.Slot.PRICE && d.num() == price && d.name().contains(ArmorGear.setName(isle.key(), shopSets.get(i)) + " 세트"),
+                        "set price " + shopSets.get(i) + " " + d.num() + " vs " + price + " · " + d.name());
             }
-            String concept = isle.concepts().get(0);
+            String concept = shopSets.get(0);
             h.assertTrue(Forms.answer(sp, 11, null), "pick " + concept);
             c = chest(sp);
-            h.assertTrue(c != null && c.title().contains(ArmorGear.setName(isle.key(), concept, "common") + " 세트"), "pieces window " + (c == null ? null : c.title()));
+            h.assertTrue(c != null && c.title().contains(ArmorGear.setName(isle.key(), concept) + " 세트"), "pieces window " + (c == null ? null : c.title()));
             int before = Inv.money(sp);
             Forms.answer(sp, 15, null);
             for (ArmorGear.Def d : mmorpg.fabric.shop.ArmorShop.pieces(isle, concept)) {

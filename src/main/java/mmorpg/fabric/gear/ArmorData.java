@@ -16,9 +16,10 @@ import net.minecraft.world.item.component.CustomModelData;
 
 /**
  * 2026-12-04 갑옷 개편: 갑옷 한 개의 등급 · 부옵션 · 강화 단계 (아이템 구성 요소 mmorpg:armor_gear — 저장 · 모드 클라이언트에도). 아이템 (섬 × 컨셉 × 부위 — {@link RpgArmorItem})
- * 은 같아도 이 값이 아이템마다 다름. 구성 요소가 없는 갑옷 (명령어 /give 등) 은 일반 · 부옵션 없음 · +0.
- * <p>그림: custom_model_data 글자 1번 = 등급 (아이템 정의가 등급마다 그림을 고름 — tools/armor_gear_icons.py, 글자 0번은 투구의 머리 장식 자리 — VanillaCosmetics),
- * 초월은 반짝임.
+ * 은 같아도 부옵션 · 강화가 아이템마다 다름. 2026-12-10 세트 (섬 · 컨셉) 마다 등급이 정해져 있음 (core ArmorGear.gradeOf — 드랍 · 제작 · 상점은 그 등급으로만 줌):
+ * 구성 요소가 없는 갑옷 (명령어 /give 등) 은 그 세트의 등급 · 부옵션 없음 · +0, 구성 요소에 적힌 등급이 있으면 그 등급으로 셈 (운영 명령어 · 시험).
+ * <p>그림: 세트마다 한 벌 (tools/armor_gear_icons.py — 등급 테는 그림에 구움). custom_model_data 글자 1번 = 등급 (그림은 고르지 않음 — 남겨 둠), 글자 0번은 투구의 머리
+ * 장식 자리 (VanillaCosmetics), 초월은 반짝임.
  */
 public final class ArmorData {
     private ArmorData() {}
@@ -63,10 +64,12 @@ public final class ArmorData {
         return worn.isEmpty() ? 0 : ArmorGear.defenseTotal(worn, ArmorGear.totals(worn));
     }
 
-    /** 이 갑옷의 값 (구성 요소가 없으면 일반 · 부옵션 없음 · +0) */
+    /** 이 갑옷의 값 (구성 요소가 없으면 그 세트의 등급 — 2026-12-10 세트마다 등급이 정해져 있음 · 부옵션 없음 · +0, 갑옷이 아니면 일반) */
     public static Data of(ItemStack stack) {
         Data d = stack == null || TYPE == null ? null : stack.get(TYPE);
-        return d == null ? Data.EMPTY : d;
+        if (d != null) return d;
+        if (stack != null && stack.getItem() instanceof RpgArmorItem a) return new Data(ArmorGear.gradeOf(a.def()), List.of(), 0);
+        return Data.EMPTY;
     }
 
     /** 새 갑옷이면 그 아이템 · 값 (아니면 null) */

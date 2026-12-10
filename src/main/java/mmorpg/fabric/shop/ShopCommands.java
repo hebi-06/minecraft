@@ -44,7 +44,8 @@ public final class ShopCommands {
         d.register(admin("shop")
                 .executes(c -> shop(c, (int) (double) R.numbers("LEVELS").get(0)))
                 .then(Commands.argument("level", IntegerArgumentType.integer(0, 100)).executes(c -> shop(c, IntegerArgumentType.getInteger(c, "level")))));
-        // 2026-12-04 갑옷 개편: /armor <섬> <컨셉> [등급] [강화] — 네 부위 한 벌 (부옵션은 굴림)
+        // 2026-12-04 갑옷 개편: /armor <섬> <컨셉> [등급] [강화] — 네 부위 한 벌 (부옵션은 굴림). 2026-12-10 등급을 안 쓰면 그 세트의 등급 (세트마다 정해져 있음 —
+        // 쓰면 그 등급으로: 시험 · 운영용)
         d.register(admin("armor")
                 .then(Commands.argument("island", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(mmorpg.core.ArmorGear.islands().stream().map(mmorpg.core.ArmorGear.Island::key), b))
@@ -53,7 +54,7 @@ public final class ShopCommands {
                                     mmorpg.core.ArmorGear.Island i = mmorpg.core.ArmorGear.island(StringArgumentType.getString(c, "island"));
                                     return SharedSuggestionProvider.suggest(i == null ? mmorpg.core.ArmorGear.concepts() : i.concepts(), b);
                                 })
-                                .executes(c -> armor(c, "common", 0))
+                                .executes(c -> armor(c, null, 0))
                                 .then(Commands.argument("grade", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(mmorpg.core.ArmorGear.grades(), b))
                                         .executes(c -> armor(c, StringArgumentType.getString(c, "grade"), 0))
@@ -82,10 +83,12 @@ public final class ShopCommands {
         String island = StringArgumentType.getString(c, "island");
         String concept = StringArgumentType.getString(c, "concept");
         mmorpg.core.ArmorGear.Island isle = mmorpg.core.ArmorGear.island(island);
-        if (isle == null || !isle.concepts().contains(concept) || R.grade(grade) == null) {
+        if (grade == null && isle != null) grade = mmorpg.core.ArmorGear.gradeOf(island, concept);
+        if (isle == null || !isle.concepts().contains(concept) || grade == null || R.grade(grade) == null) {
             List<String> all = new ArrayList<>();
-            for (mmorpg.core.ArmorGear.Island i : mmorpg.core.ArmorGear.islands()) all.add(i.key() + " (" + String.join("·", i.concepts()) + ")");
-            Notify.say(sp, "§c없는 갑옷입니다. §7섬 (컨셉): " + String.join(", ", all) + " · 등급 " + String.join("·", mmorpg.core.ArmorGear.grades()));
+            for (mmorpg.core.ArmorGear.Island i : mmorpg.core.ArmorGear.islands()) all.add(i.key());
+            Notify.say(sp, "§c없는 갑옷입니다. §7섬: " + String.join(", ", all) + " · 컨셉: " + String.join("·", mmorpg.core.ArmorGear.concepts()) + " · 등급 "
+                    + String.join("·", mmorpg.core.ArmorGear.grades()));
             return 0;
         }
         ItemStack chest = ItemStack.EMPTY;

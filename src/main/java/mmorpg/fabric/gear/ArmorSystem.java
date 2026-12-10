@@ -31,6 +31,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -42,6 +43,9 @@ import net.minecraft.world.phys.Vec3;
  *   <li>마력 → 스탯 보너스 (RpgStats.setBonus — 예전 갑옷 스탯 보너스 자리), 체력 % → 최대 체력 배율 (RpgHealth.maxHpMult), 공격력 (깡) → 무기 공격력 (RpgCombat.flatAtk),
  *       공격 속도 → RpgCombat.attackSpeed, 드랍 확률 · 경험치 → Loot.dropMult · xpMult, 레이드 드랍 → Bosses.raidMult</li>
  *   <li>방어력 = 기본 방어력 합 + 방어력 (깡), × (1 + 방어력 %) → 받는 피해 감소 (LivingEntityMixin — 예전 바닐라 방어 점수 대신), HUD 의 방어 숫자</li>
+ *   <li>2026-12-10 새 주옵션: 평타 피해 → RpgCombat.basicMult, 직업 스킬 피해 → Kit.skillMult, 보스 피해 · 일반 몬스터 피해 → RpgCombat.pairMult ({@link #foeMult}),
+ *       치유량 → RpgHealth.healMult ({@link #healMultFor} — 주는 사람의 것), 원소 반응 피해 → ElementSystem.reactMult, 실버 획득량 → Monsters.silverMult,
+ *       흡혈 · 체력 재생 · 보호막 · 가시 · 회피 → {@link ArmorPowers} (때를 재는 것)</li>
  *   <li>초월 특수 능력 → {@link ArmorPowers}</li>
  *   <li>예전 갑옷 ({@link LegacyArmorItem}) 은 눈에 띄면 새 갑옷으로 (접속 · 2초마다 가방 · 입은 칸 · 엔더 상자)</li>
  *   <li>몬스터 갑옷 드랍 ({@link #rollMonsterArmor})</li>
@@ -124,6 +128,65 @@ public final class ArmorSystem {
             ArmorPowers.onKill(sp, dead, key);
             rollMonsterArmor(sp, dead, key);
         };
+        // 2026-12-10 새 주옵션 (컨셉 25 — 타격 · 기예 · 토벌 · 사냥 · 회피 · 치유 · 가시 · 원소 · 재물, 걸린 능력 값은 ArmorPowers)
+        java.util.function.ToDoubleBiFunction<ServerPlayer, mmorpg.core.Weapon> basic = RpgCombat.basicMult;
+        RpgCombat.basicMult = (sp, w) -> basic.applyAsDouble(sp, w) * (1 + (total(sp, "basic") + ArmorPowers.basic(sp)) / 100);
+        java.util.function.ToDoubleFunction<ServerPlayer> skill = mmorpg.fabric.skill.Kit.skillMult;
+        mmorpg.fabric.skill.Kit.skillMult = sp -> skill.applyAsDouble(sp) * (1 + (total(sp, "skill") + ArmorPowers.skill(sp)) / 100);
+        java.util.function.ToDoubleBiFunction<ServerPlayer, LivingEntity> pair = RpgCombat.pairMult;
+        RpgCombat.pairMult = (sp, e) -> pair.applyAsDouble(sp, e) * foeMult(sp, e);
+        RpgHealth.Dodge dodge = RpgHealth.dodge;
+        RpgHealth.dodge = (sp, src, amount) -> dodge.dodge(sp, src, amount) || ArmorPowers.dodge(sp, src, amount);
+        java.util.function.ToDoubleFunction<ServerPlayer> heal = RpgHealth.healMult;
+        RpgHealth.healMult = target -> heal.applyAsDouble(target) * healMultFor(target);
+        RpgHealth.TakenHook taken = RpgHealth.takenHook;
+        RpgHealth.takenHook = (sp, src, amount) -> {
+            taken.taken(sp, src, amount);
+            ArmorPowers.onTaken(sp, src, amount);
+        };
+        java.util.function.ToDoubleFunction<ServerPlayer> react = mmorpg.fabric.job.ElementSystem.reactMult;
+        mmorpg.fabric.job.ElementSystem.reactMult = sp -> react.applyAsDouble(sp) * (1 + total(sp, "elem") / 100);
+        java.util.function.Consumer<ServerPlayer> reacted = mmorpg.fabric.job.ElementSystem.reactHook;
+        mmorpg.fabric.job.ElementSystem.reactHook = sp -> {
+            reacted.accept(sp);
+            ArmorPowers.onReact(sp);
+        };
+        java.util.function.ToDoubleFunction<ServerPlayer> silver = mmorpg.fabric.mob.Monsters.silverMult;
+        mmorpg.fabric.mob.Monsters.silverMult = sp -> silver.applyAsDouble(sp) * silverMultFor(sp);
+    }
+
+    /** 보스 · 보스 소품인지 (「토벌」 — 아니면 일반 몬스터 「사냥」) */
+    public static boolean isBoss(LivingEntity e) {
+        return e != null && (mmorpg.fabric.job.JobKit.isBoss(e) || mmorpg.fabric.boss.Bosses.isBossEntity(e));
+    }
+
+    /**
+     * 2026-12-10 맞는 쪽에 따른 피해 배율 (RpgCombat.pairMult): 보스 · 보스 소품 = 1 + (보스 피해 + 「거인 사냥」) %, 그 밖의 생명체 (플레이어 빼고) = 1 + (일반 몬스터 피해 +
+     * 「학살」) %
+     */
+    public static double foeMult(ServerPlayer sp, LivingEntity e) {
+        if (sp == null || e == null || e == sp || e instanceof net.minecraft.world.entity.player.Player) return 1;
+        double pct = isBoss(e) ? total(sp, "boss") + ArmorPowers.boss(sp) : total(sp, "mob") + ArmorPowers.mob(sp);
+        return pct > 0 ? 1 + pct / 100 : 1;
+    }
+
+    /**
+     * 2026-12-10 회복량 배율 (RpgHealth.healMult — target 이 받는 회복): 주는 사람 (지금 효과를 주는 사람 Tasks.actor — 직업 스킬 · 룬을 쓰는 동안, 없으면 받는 사람 자신) 의
+     * 1 + (치유량 + 「구원」) %
+     */
+    public static double healMultFor(ServerPlayer target) {
+        if (target == null) return 1;
+        ServerPlayer giver = target;
+        int id = Tasks.actor();
+        if (id > 0 && target.level() instanceof ServerLevel level && level.getEntity(id) instanceof ServerPlayer by) giver = by;
+        double pct = total(giver, "heal") + ArmorPowers.healMore(giver, target);
+        return pct > 0 ? 1 + pct / 100 : 1;
+    }
+
+    /** 2026-12-10 실버 수 배율 (Monsters.silverMult): 1 + 실버 획득량 %, × 「황금 손」 (확률로 2) */
+    static double silverMultFor(ServerPlayer sp) {
+        if (sp == null) return 1;
+        return (1 + total(sp, "silver") / 100) * ArmorPowers.silverBonus(sp);
     }
 
     // ------------------------------------------------------------ 입은 것
@@ -219,7 +282,7 @@ public final class ArmorSystem {
         return state(sp).defense();
     }
 
-    /** 받는 피해 감소 (0 ~ 1): 방어력 (ArmorGear.reduction) 과 초월 「철벽」 을 곱으로 */
+    /** 받는 피해 감소 (0 ~ 1): 방어력 (ArmorGear.reduction) 과 초월 「철벽」 (· 2026-12-10 「바람막이」 · 「수정 갑주」 — ArmorPowers.defCut 의 합) 을 곱으로 */
     public static double reduction(ServerPlayer sp) {
         double r = ArmorGear.reduction(defense(sp));
         double wall = Math.min(0.9, ArmorPowers.defCut(sp) / 100);
@@ -244,9 +307,9 @@ public final class ArmorSystem {
     public static ItemStack convert(ItemStack old) {
         if (old == null || !(old.getItem() instanceof LegacyArmorItem l)) return ItemStack.EMPTY;
         Armor.Piece p = l.piece();
-        ArmorGear.Def d = ArmorGear.legacyDef(p.type(), p.level(), p.piece());
-        if (d == null) return ItemStack.EMPTY;
         String grade = p.grade().id();
+        ArmorGear.Def d = ArmorGear.legacyDef(p.type(), p.level(), p.piece(), grade); // 2026-12-10 같은 계열의 그 등급 세트
+        if (d == null) return ItemStack.EMPTY;
         return ArmorData.roll(d, grade, rand);
     }
 
@@ -295,7 +358,8 @@ public final class ArmorSystem {
 
     /**
      * 2026-12-04 몬스터 갑옷 드랍 (사용자 "몬스터 드랍 + 대장장이 제작" · "지역마다 갑옷이 다름"): 잡을 때 ArmorGear.dropChance × 드랍 확률 옵션 — 잡은 자리의 섬
-     * (섬 밖이면 몬스터 레벨) 의 컨셉 · 부위 무작위, 등급은 drop.grades 무게, 부옵션은 굴림. 몸에서 튀어 올랐다가 잡은 사람에게 빨려 들고 (Loot.absorb), 등급 색 빛기둥 —
+     * (섬 밖이면 몬스터 레벨) 의 갑옷 — 등급은 drop.grades 무게, 세트는 그 등급의 다섯 가운데 하나 (2026-12-10 등급마다 컨셉이 다름), 부위 무작위, 부옵션은 굴림.
+     * 몸에서 튀어 올랐다가 잡은 사람에게 빨려 들고 (Loot.absorb), 등급 색 빛기둥 —
      * 영웅 · 초월은 큰 빛기둥 · 소리 · 채팅 알림 (서버 전체).
      */
     static void rollMonsterArmor(ServerPlayer sp, Entity dead, String key) {
@@ -306,9 +370,10 @@ public final class ArmorSystem {
         double lv = k == null ? 1 : k.level();
         ArmorGear.Island isle = ArmorGear.dropIsland(fieldIslandAt(level, dead.position()), lv);
         if (isle == null || isle.concepts().isEmpty()) return;
-        String concept = isle.concepts().get(Math.min(isle.concepts().size() - 1, (int) Math.floor(rand.getAsDouble() * isle.concepts().size())));
-        String piece = ArmorGear.PIECES.get(Math.min(3, (int) Math.floor(rand.getAsDouble() * 4)));
         String grade = ArmorGear.rollGrade(rand);
+        String concept = ArmorGear.rollConcept(isle, grade, rand);
+        if (concept == null) return;
+        String piece = ArmorGear.PIECES.get(Math.min(3, (int) Math.floor(rand.getAsDouble() * 4)));
         ArmorGear.Def def = ArmorGear.def(isle.key(), concept, piece);
         if (def == null) return;
         ItemStack stack = ArmorData.roll(def, grade, rand);
