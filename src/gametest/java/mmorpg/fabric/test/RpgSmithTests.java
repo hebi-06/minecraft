@@ -328,8 +328,21 @@ public final class RpgSmithTests {
         h.assertTrue(isleSlot >= 0 && chest(sp).slots().get(isleSlot).icon().item().is(GearItems.armorItem(ArmorGear.def("sands", concept, "chest"))), "sands slot = sands chest");
         Forms.answer(sp, isleSlot, null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains(isle.name() + " 갑옷 제작"), "island window: " + (chest(sp) == null ? null : chest(sp).title()));
-        Forms.answer(sp, ArmorCraft.gradeSlot(0, 0), null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("희귀") && chest(sp).title().contains(ArmorGear.concept(concept).name()), "pieces window: " + (chest(sp) == null ? null : chest(sp).title()));
+        // 2026-12-10 등급 탭 (처음은 희귀): 초월 탭 → 그 등급의 세트 열 (세트 이름이 등급마다 다름) → 다시 희귀 탭
+        h.assertTrue(chest(sp).title().contains("희귀") && chest(sp).slots().get(ArmorCraft.setSlot(0)).name().contains(ArmorGear.setName("sands", concept, "rare") + " 세트")
+                && !chest(sp).slots().get(ArmorCraft.setSlot(9)).empty(), "rare tab first: " + chest(sp).slots().get(ArmorCraft.setSlot(0)).name());
+        Forms.answer(sp, ArmorCraft.gradeTab(3), null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("초월")
+                && chest(sp).slots().get(ArmorCraft.setSlot(0)).name().contains(ArmorGear.setName("sands", concept, "transcend") + " 세트"),
+                "transcend tab: " + (chest(sp) == null ? null : chest(sp).title() + " / " + chest(sp).slots().get(ArmorCraft.setSlot(0)).name()));
+        java.util.Set<String> shown = new java.util.HashSet<>();
+        for (int i = 0; i < 10; i++) shown.add(chest(sp).slots().get(ArmorCraft.setSlot(i)).name());
+        h.assertTrue(shown.size() == 10, "ten different transcend sets " + shown);
+        Forms.answer(sp, ArmorCraft.gradeTab(0), null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("희귀"), "back to the rare tab");
+        Forms.answer(sp, ArmorCraft.setSlot(0), null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("희귀 " + ArmorGear.setName("sands", concept, "rare") + " 세트")
+                && chest(sp).title().contains(ArmorGear.concept(concept).name()), "pieces window: " + (chest(sp) == null ? null : chest(sp).title()));
         h.assertTrue(chest(sp).slots().get(ArmorCraft.PIECE_FIRST).icon().item().is(helmet), "helmet at 10");
         // 실버 1 부족: 그대로
         Forms.answer(sp, ArmorCraft.PIECE_FIRST, null);

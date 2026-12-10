@@ -7,11 +7,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 2026-12-04 갑옷 개편 (rules_more.json ARMOR_GEAR — 섬마다 컨셉 넷 · 주옵션 · 부옵션 · 초월 특수 능력 · 강화 상한 없음) 시험 (JUnit 없이 main — check-core.sh).
+ * 2026-12-04 갑옷 개편 (rules_more.json ARMOR_GEAR — 주옵션 · 부옵션 · 초월 특수 능력 · 강화 상한 없음 · 2026-12-10 섬마다 컨셉 열 · 등급마다 다른 세트) 시험
+ * (JUnit 없이 main — check-core.sh).
  * 하나라도 틀리면 종료 코드 1.
  * <ul>
- * <li>섬 12 × 컨셉 4 × 부위 4 = 192, ID 겹침 없음 · 섬마다 컨셉 넷 (겹치지 않음) · 예전 갑옷 ID 는 새 갑옷이 아님</li>
- * <li>주옵션: 40렙 일반 한 벌 = 기준값, 등급마다 커짐, 가장 작은 부위 (신발) 일반 주옵션 ≥ 같은 스탯 부옵션 최대 × 3 · 그 부위의 주옵션 스탯은 부옵션으로 안 나옴 · 세트 이름 48</li>
+ * <li>섬 12 × 컨셉 10 × 부위 4 = 480, ID 겹침 없음 · 섬마다 컨셉 열 (겹치지 않음) · 예전 갑옷 ID 는 새 갑옷이 아님</li>
+ * <li>주옵션: 40렙 일반 한 벌 = 기준값, 등급마다 커짐, 가장 작은 부위 (신발) 일반 주옵션 ≥ 같은 스탯 부옵션 최대 × 3 · 그 부위의 주옵션 스탯은 부옵션으로 안 나옴 ·
+ * 세트 이름 600 (섬 × 컨셉 × 등급 — 모두 다름)</li>
  * <li>부옵션: 등급 수 (0 · 1 · 2 · 3 · 4) · 한 부위 안에서 겹치지 않음 · 범위 안</li>
  * <li>방어력 · 받는 피해 감소 (예전 한 벌 감소와 비슷 · 최대 90%) · 합 (방어력 % · 깡)</li>
  * <li>강화: +10 까지 무기 표, 그 뒤 확률 5% 까지 줄고 재료 · 효과는 끝없이 오름</li>
@@ -40,11 +42,11 @@ public final class ArmorGearTest {
         List<ArmorGear.Def> all = ArmorGear.all();
         Set<String> ids = new HashSet<>();
         for (ArmorGear.Def d : all) ids.add(d.id());
-        check(all.size() == 192 && ids.size() == 192, "192 unique items " + all.size() + " / " + ids.size());
+        check(all.size() == 480 && ids.size() == 480, "480 unique items " + all.size() + " / " + ids.size());
         Set<String> used = new HashSet<>();
         int prevLevel = -1;
         for (ArmorGear.Island i : ArmorGear.islands()) {
-            check(i.concepts().size() == 4 && new HashSet<>(i.concepts()).size() == 4, i.key() + " four distinct concepts " + i.concepts());
+            check(i.concepts().size() == 10 && new HashSet<>(i.concepts()).size() == 10 && ArmorGear.concepts().containsAll(i.concepts()), i.key() + " all ten concepts " + i.concepts());
             check(i.level() >= prevLevel, i.key() + " islands in level order");
             prevLevel = i.level();
             used.addAll(i.concepts());
@@ -53,7 +55,8 @@ public final class ArmorGearTest {
         check(used.size() == 10, "every concept is on some island " + used);
         ArmorGear.Def d = ArmorGear.def("rpg:armor_sands_crit_chest");
         check(d != null && d.island().equals("sands") && d.concept().equals("crit") && d.piece().equals("chest") && d.level() == 8, "parse rpg:armor_sands_crit_chest");
-        check(ArmorGear.def("rpg:armor_str_l40_common_chest") == null && ArmorGear.def("rpg:armor_sands_hp_chest") == null, "old ids · concepts off the island are not items");
+        check(ArmorGear.def("rpg:armor_str_l40_common_chest") == null && ArmorGear.def("rpg:armor_sands_hp_chest") != null && ArmorGear.def("rpg:armor_sands_hp_gloves") == null,
+                "old ids are not items · every island has every concept");
         check(Armor.parseArmor("rpg:armor_sands_crit_chest") == null, "new id is not old armor");
         // 마인크래프트 ID 는 [a-z0-9/._-] 만 (2026-12-04 CI: rpg:armor_sands_critDmg_helmet 으로 서버가 못 뜸)
         boolean lower = true;
@@ -99,10 +102,15 @@ public final class ArmorGearTest {
         check(noMain, "subs never repeat the piece's main stat family");
         check(ArmorGear.family("atk").containsAll(List.of("atk", "atkFlat")) && ArmorGear.family("hp").contains("hpPct") && ArmorGear.family("defPct").contains("def")
                 && ArmorGear.family("crit").equals(List.of("crit")) && ArmorGear.family(null).isEmpty(), "main stat families");
-        // 세트 이름 (섬 · 컨셉마다 — 48개 모두 다름) · 아이템 이름 = 세트 이름 + 부위
-        Set<String> setNames = new HashSet<>();
-        for (ArmorGear.Island i : ArmorGear.islands()) for (String c : i.concepts()) setNames.add(ArmorGear.setName(i.key(), c));
-        check(setNames.size() == 48 && !setNames.contains("") && ArmorGear.setName("muspel", "atk").equals("붉은 가시"), "48 set names " + setNames.size());
+        // 세트 이름 (2026-12-10 섬 · 컨셉 · 등급마다 — 600개 모두 다름) · 아이템 이름 = 그 등급의 세트 이름 + 부위
+        List<String> everySet = ArmorGear.setNames();
+        Set<String> setNames = new HashSet<>(everySet);
+        check(everySet.size() == 600 && setNames.size() == 600 && !setNames.contains(""), "600 distinct set names " + everySet.size() + " / " + setNames.size());
+        check(ArmorGear.setName("muspel", "atk", "transcend").equals("붉은 가시") && ArmorGear.setName("muspel", "atk", "common").equals("그을린 쇠")
+                && ArmorGear.setName("midgard", "atk", "common").equals("견습 검사") && ArmorGear.setName("sands", "hp", "hero").equals("야자 그늘")
+                && ArmorGear.setName("muspel", "atk", "nope").equals("그을린 쇠") && ArmorGear.setName("nowhere", "atk", "rare").isEmpty(), "set name by grade");
+        String nmCommon = ArmorGear.name(ArmorGear.def("muspel", "atk", "helmet"), "common", 0, false);
+        check(nmCommon.endsWith("그을린 쇠 투구"), "common name " + nmCommon);
         String nm = ArmorGear.name(ArmorGear.def("muspel", "atk", "helmet"), "transcend", 3, false);
         check(nm.endsWith("+3 붉은 가시 투구") && !nm.contains("무스펠"), "name " + nm);
         check(near(ArmorGear.mainValue("atk", 40, "common", "chest", 0), 3.5, 1e-9), "atk L40 chest 3.5");
@@ -178,8 +186,10 @@ public final class ArmorGearTest {
         check(ArmorGear.dropIsland("sands", 1).key().equals("sands") && ArmorGear.dropIsland("serpent", 32).key().equals("tides"), "drop island by field id · alias");
         check(ArmorGear.dropIsland("midgard", 8).key().equals("sands") && ArmorGear.dropIsland(null, 4).key().equals("harvest")
                 && ArmorGear.dropIsland(null, 58).level() == 55 && ArmorGear.dropIsland(null, -1).key().equals("harvest"), "drop island by level (town has no drops)");
-        check(ArmorGear.islandFor("int", 40).key().equals("snowcrown") && ArmorGear.islandFor("atk", 40).key().equals("shieldwall")
-                && ArmorGear.islandFor("hp", 40).key().equals("frost"), "island for concept ≤ 40");
+        // 2026-12-10 모든 섬에 모든 컨셉 → 그 레벨 이하 가장 높은 섬
+        check(ArmorGear.islandFor("int", 40).key().equals("shieldwall") && ArmorGear.islandFor("atk", 40).key().equals("shieldwall")
+                && ArmorGear.islandFor("hp", 39).key().equals("snowcrown") && ArmorGear.islandFor("aspd", 30).key().equals("frost")
+                && ArmorGear.islandFor("raid", -3).key().equals("midgard"), "island for concept ≤ level");
         check(ArmorGear.shopIsland(0).key().equals("midgard") && ArmorGear.shopIsland(10).key().equals("sands") && ArmorGear.shopIsland(40).key().equals("shieldwall")
                 && ArmorGear.shopIsland(60).key().equals("shieldwall"), "shop island by level");
         check(ArmorGear.craftGrades().equals(List.of("rare", "noble", "hero", "transcend")), "craft grades " + ArmorGear.craftGrades());
@@ -201,7 +211,7 @@ public final class ArmorGearTest {
         check(ArmorGear.legacyDef("str", 40, "helmet").id().equals("rpg:armor_shieldwall_atk_helmet") && ArmorGear.legacyDef("str", 0, "boots").id().equals("rpg:armor_midgard_atk_boots"),
                 "legacy str 40 → 방패 성벽 공격력");
         String name = ArmorGear.name(d, "hero", 7, false);
-        check(name.endsWith("+7 전갈 독침 갑옷"), "name " + name);
+        check(name.endsWith("+7 전갈 집게 갑옷") && ArmorGear.name(d, "transcend", 0, false).endsWith("전갈 독침 갑옷"), "name " + name);
         List<String> lore = ArmorGear.lore(d, "transcend", List.of(new ArmorGear.Sub("exp", 2)), 3);
         String all2 = String.join("\n", lore);
         check(all2.contains("사막 섬") && all2.contains("주옵션") && all2.contains("치명타 확률") && all2.contains("부옵션") && all2.contains("경험치 획득량")

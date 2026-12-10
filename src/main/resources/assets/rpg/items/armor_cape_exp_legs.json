@@ -1,73 +1,41 @@
 {
   "model": {
-    "type": "minecraft:composite",
-    "models": [
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 1,
+    "cases": [
       {
-        "type": "minecraft:model",
-        "model": "rpg:item/armor_gear/cape_exp_legs"
+        "when": "rare",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/cape_exp_rare_legs"
+        }
       },
       {
-        "type": "minecraft:select",
-        "property": "minecraft:custom_model_data",
-        "index": 1,
-        "cases": [
-          {
-            "when": "rare",
-            "model": {
-              "type": "minecraft:model",
-              "model": "rpg:item/armor_gear/cape_exp_legs_rim",
-              "tints": [
-                {
-                  "type": "minecraft:constant",
-                  "value": 5999871
-                }
-              ]
-            }
-          },
-          {
-            "when": "noble",
-            "model": {
-              "type": "minecraft:model",
-              "model": "rpg:item/armor_gear/cape_exp_legs_rim",
-              "tints": [
-                {
-                  "type": "minecraft:constant",
-                  "value": 12020735
-                }
-              ]
-            }
-          },
-          {
-            "when": "hero",
-            "model": {
-              "type": "minecraft:model",
-              "model": "rpg:item/armor_gear/cape_exp_legs_rim",
-              "tints": [
-                {
-                  "type": "minecraft:constant",
-                  "value": 16752934
-                }
-              ]
-            }
-          },
-          {
-            "when": "transcend",
-            "model": {
-              "type": "minecraft:model",
-              "model": "rpg:item/armor_gear/cape_exp_legs_rim",
-              "tints": [
-                {
-                  "type": "minecraft:constant",
-                  "value": 16730685
-                }
-              ]
-            }
-          }
-        ],
-        "fallback": {
-          "type": "minecraft:empty"
+        "when": "noble",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/cape_exp_noble_legs"
+        }
+      },
+      {
+        "when": "hero",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/cape_exp_hero_legs"
+        }
+      },
+      {
+        "when": "transcend",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/cape_exp_transcend_legs"
         }
       }
-    ]
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "rpg:item/armor_gear/cape_exp_common_legs"
+    }
   }
 }

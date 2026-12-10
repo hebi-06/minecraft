@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "rpg:item/armor_gear/midgard_hp_noble_boots"
+  }
+}

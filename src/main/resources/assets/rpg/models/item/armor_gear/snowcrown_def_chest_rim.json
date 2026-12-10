@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "rpg:item/armor_gear/snowcrown_def_chest_rim"
-  }
-}

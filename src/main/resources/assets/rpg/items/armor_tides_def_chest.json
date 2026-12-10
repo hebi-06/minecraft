@@ -1,73 +1,41 @@
 {
   "model": {
-    "type": "minecraft:composite",
-    "models": [
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 1,
+    "cases": [
       {
-        "type": "minecraft:model",
-        "model": "rpg:item/armor_gear/tides_def_chest"
+        "when": "rare",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/tides_def_rare_chest"
+        }
       },
       {
-        "type": "minecraft:select",
-        "property": "minecraft:custom_model_data",
-        "index": 1,
-        "cases": [
-          {
-            "when": "rare",
-            "model": {
-              "type": "minecraft:model",
-              "model": "rpg:item/armor_gear/tides_def_chest_rim",
-              "tints": [
-                {
-                  "type": "minecraft:constant",
-                  "value": 5999871
-                }
-              ]
-            }
-          },
-          {
-            "when": "noble",
-            "model": {
-              "type": "minecraft:model",
-              "model": "rpg:item/armor_gear/tides_def_chest_rim",
-              "tints": [
-                {
-                  "type": "minecraft:constant",
-                  "value": 12020735
-                }
-              ]
-            }
-          },
-          {
-            "when": "hero",
-            "model": {
-              "type": "minecraft:model",
-              "model": "rpg:item/armor_gear/tides_def_chest_rim",
-              "tints": [
-                {
-                  "type": "minecraft:constant",
-                  "value": 16752934
-                }
-              ]
-            }
-          },
-          {
-            "when": "transcend",
-            "model": {
-              "type": "minecraft:model",
-              "model": "rpg:item/armor_gear/tides_def_chest_rim",
-              "tints": [
-                {
-                  "type": "minecraft:constant",
-                  "value": 16730685
-                }
-              ]
-            }
-          }
-        ],
-        "fallback": {
-          "type": "minecraft:empty"
+        "when": "noble",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/tides_def_noble_chest"
+        }
+      },
+      {
+        "when": "hero",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/tides_def_hero_chest"
+        }
+      },
+      {
+        "when": "transcend",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/tides_def_transcend_chest"
         }
       }
-    ]
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "rpg:item/armor_gear/tides_def_common_chest"
+    }
   }
 }

@@ -12,9 +12,11 @@ import java.util.function.DoubleSupplier;
  * 예전 갑옷은 {@link Armor} 그대로). 사용자: "갑옷 스탯이 주옵션, 부옵션으로 나누고 주옵션에는 부옵션보다 훨씬 많은 옵션을 주고 고정임 해당 갑옷이 어떤 컨셉의
  * 갑옷인지 알려줌", "부옵션에는 모든 갑옷이 같은 부옵션을 공유함", "각 초월 갑옷에는 특수 능력이 있음", "일반은 없고 희귀는 하나 고귀는 2개 영웅은 3개 초월은 4개",
  * "등급이 올라갈때마다 주옵션이 좋아짐", "갑옷의 레벨 증가 제한을 없앨거임" (→ 강화 상한 없음), "지역마다 갑옷이 다름" · "각 지역마다 특색에 맞춰서 각 등급별로 4개씩"
- * (→ 섬마다 · 컨셉 4종 × 네 부위 한 벌).
+ * (→ 섬마다 · 컨셉 4종 × 네 부위 한 벌). 2026-12-10 사용자 "각 섬마다 갑옷의 종류를 5개이상씩 만들라고 각 등급마다" → 고른 것 "등급마다 다른 세트" ·
+ * "10개 (컨셉 전부)": 섬마다 컨셉 열 모두, 세트는 섬 × 컨셉 × 등급 (12 × 10 × 5 = 600 — 이름 · 그림이 등급마다 다름, {@link #setName(String, String, String)}).
  * <ul>
- *   <li>아이템 = 섬 × 그 섬의 컨셉 넷 × 부위 넷 — {@code rpg:armor_<섬>_<컨셉>_<부위>}. 등급 · 부옵션 · 강화 단계는 아이템마다 ({@link Worn}).</li>
+ *   <li>아이템 = 섬 × 컨셉 열 × 부위 넷 (480) — {@code rpg:armor_<섬>_<컨셉>_<부위>}. 등급 · 부옵션 · 강화 단계는 아이템마다 ({@link Worn}) —
+ *       세트 이름 · 그림은 그 등급의 것.</li>
  *   <li>주옵션 = 컨셉의 한 벌 기준값 (40렙 일반) × 섬 레벨 배율 × 등급 배율 × 부위 몫 × (1 + 강화 배율), 0.1 단위.</li>
  *   <li>부옵션 = 모든 갑옷이 같은 풀에서 등급 수만큼 (한 부위 안에서 겹치지 않음), 값은 범위 안 무작위 × 섬 레벨 배율 (주옵션과 같은 배율 · 등급과 상관없음).</li>
  *   <li>방어력 (모든 컨셉 같음) = 섬 레벨의 한 벌 값 × 부위 몫 × (1 + 등급 순번 × gradeStep), 입은 것 (합 + 방어력 깡) × (1 + 방어력 % 합),
@@ -46,7 +48,8 @@ public final class ArmorGear {
     }
 
     /**
-     * 섬 하나: 키 (섬 맵 ID) · 섬 이름 · 갑옷 세트 이름 · 레벨 (착용) · 컨셉 넷 · 제작 재료 (몬스터 전리품) · 상점에서 파는지 · 몬스터 드랍이 있는지 · 자리표 그림
+     * 섬 하나: 키 (섬 맵 ID) · 섬 이름 · 섬 갑옷 묶음 이름 · 레벨 (착용) · 컨셉 (2026-12-10 열 모두 — 그 섬의 특색 넷이 앞) · 제작 재료 (몬스터 전리품) ·
+     * 상점에서 파는지 · 몬스터 드랍이 있는지 · 자리표 그림
      */
     public record Island(String key, String name, String set, int level, List<String> concepts, List<String> items, boolean shop, boolean drops, String look) {}
 
@@ -175,18 +178,30 @@ public final class ArmorGear {
     }
 
     /**
-     * 세트 이름 ("붉은 가시" — 섬 · 컨셉마다 islands.*.names, 2026-12-04 사용자 "무스펠 갑옷 이런식 말고 붉은 가시 갑옷 이런식으로"). 없으면 섬의 set
+     * 세트 이름 ("붉은 가시" — 2026-12-04 사용자 "무스펠 갑옷 이런식 말고 붉은 가시 갑옷 이런식으로"). 2026-12-10 "등급마다 다른 세트": 섬 · 컨셉 · 등급마다
+     * islands.*.names.&lt;컨셉&gt; = [일반, 희귀, 고귀, 영웅, 초월] (글자 하나면 모든 등급이 그 이름). 없으면 섬의 set
      */
-    public static String setName(String island, String concept) {
+    public static String setName(String island, String concept, String grade) {
         Obj is = CFG == null ? null : CFG.obj("islands").objOrNull(island);
         if (is == null) return "";
         Obj n = is.objOrNull("names");
-        String s = n == null ? null : n.strOrNull(concept);
-        return s != null ? s : is.strOr("set", "");
+        Object v = n == null ? null : n.get(concept);
+        if (v instanceof List<?> l && !l.isEmpty()) {
+            Object s = l.get(Math.max(0, Math.min(l.size() - 1, gradeIndex(grade))));
+            if (s instanceof String str) return str;
+        }
+        return v instanceof String str ? str : is.strOr("set", "");
     }
 
-    public static String setName(Def d) {
-        return d == null ? "" : setName(d.island(), d.concept());
+    public static String setName(Def d, String grade) {
+        return d == null ? "" : setName(d.island(), d.concept(), grade);
+    }
+
+    /** 세트 이름 모두 (섬 → 컨셉 → 등급 차례 — 섬 12 × 컨셉 10 × 등급 5) */
+    public static List<String> setNames() {
+        List<String> out = new ArrayList<>();
+        for (Island i : ISLANDS.values()) for (String c : i.concepts()) for (String g : grades()) out.add(setName(i.key(), c, g));
+        return out;
     }
 
     /** 부위 몫 (한 벌 = 1) */
@@ -460,9 +475,9 @@ public final class ArmorGear {
         return g == null ? grade : g.name();
     }
 
-    /** 이름: "+7 붉은 가시 투구" (등급 색 — dark = 밝은 바탕용 · 섬 · 컨셉 · 레벨은 설명 첫 줄) */
+    /** 이름: "+7 붉은 가시 투구" (그 등급의 세트 이름 · 등급 색 — dark = 밝은 바탕용 · 섬 · 컨셉 · 레벨은 설명 첫 줄) */
     public static String name(Def d, String grade, int enh, boolean dark) {
-        return gradeColor(grade, dark) + (enh > 0 ? "+" + enh + " " : "") + setName(d) + " " + pieceName(d.piece());
+        return gradeColor(grade, dark) + (enh > 0 ? "+" + enh + " " : "") + setName(d, grade) + " " + pieceName(d.piece());
     }
 
     /** 설명의 칸 나눔 줄 */

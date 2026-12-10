@@ -1,0 +1,41 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 1,
+    "cases": [
+      {
+        "when": "rare",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/sands_def_rare_chest"
+        }
+      },
+      {
+        "when": "noble",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/sands_def_noble_chest"
+        }
+      },
+      {
+        "when": "hero",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/sands_def_hero_chest"
+        }
+      },
+      {
+        "when": "transcend",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/sands_def_transcend_chest"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "rpg:item/armor_gear/sands_def_common_chest"
+    }
+  }
+}

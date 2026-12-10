@@ -1,0 +1,41 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 1,
+    "cases": [
+      {
+        "when": "rare",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/cape_int_rare_boots"
+        }
+      },
+      {
+        "when": "noble",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/cape_int_noble_boots"
+        }
+      },
+      {
+        "when": "hero",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/cape_int_hero_boots"
+        }
+      },
+      {
+        "when": "transcend",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/cape_int_transcend_boots"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "rpg:item/armor_gear/cape_int_common_boots"
+    }
+  }
+}

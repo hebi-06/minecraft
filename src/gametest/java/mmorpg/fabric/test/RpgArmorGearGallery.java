@@ -183,7 +183,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
 
     // ------------------------------------------------------------ 대장장이
 
-    /** 갑옷 제작 쪽 (상자 창) → 사막 섬 → 섬 창 → 첫 컨셉 희귀 → 부위 창 → 투구 확인 창 → 만듦 (재료 · 실버는 투구 몫과 조금만) */
+    /** 갑옷 제작 쪽 (상자 창) → 사막 섬 → 섬 창 (등급 탭 — 초월 · 희귀) → 첫 세트 희귀 → 부위 창 → 투구 확인 창 → 만듦 (재료 · 실버는 투구 몫과 조금만) */
     private void craft(ClientGameTestContext ctx, TestServerContext server) {
         ArmorGear.Island isle = ArmorGear.island("sands");
         String concept = isle.concepts().get(0);
@@ -204,10 +204,16 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         clickSlot(ctx, isleSlot);
         if (!waitChest(ctx, isle.name() + " 갑옷 제작")) failures.add("island window did not open");
         ctx.takeScreenshot("ag_craft_island");
-        hoverSlot(ctx, ArmorCraft.gradeSlot(0, 3));
+        // 2026-12-10 등급 탭: 초월 탭 (그 등급의 세트 열) → 다시 희귀 탭 → 첫 세트
+        clickSlot(ctx, ArmorCraft.gradeTab(3));
+        if (!waitChest(ctx, "초월")) failures.add("transcend tab did not open");
+        ctx.takeScreenshot("ag_craft_island_transcend");
+        hoverSlot(ctx, ArmorCraft.setSlot(0));
         ctx.takeScreenshot("ag_craft_island_tooltip");
-        clickSlot(ctx, ArmorCraft.gradeSlot(0, 0));
-        if (!waitChest(ctx, "희귀")) failures.add("pieces window did not open");
+        clickSlot(ctx, ArmorCraft.gradeTab(0));
+        if (!waitChest(ctx, "희귀")) failures.add("rare tab did not open");
+        clickSlot(ctx, ArmorCraft.setSlot(0));
+        if (!waitChest(ctx, ArmorGear.setName("sands", concept, "rare") + " 세트")) failures.add("pieces window did not open");
         ctx.takeScreenshot("ag_craft_pieces");
         hoverSlot(ctx, ArmorCraft.PIECE_FIRST);
         ctx.takeScreenshot("ag_craft_pieces_tooltip");

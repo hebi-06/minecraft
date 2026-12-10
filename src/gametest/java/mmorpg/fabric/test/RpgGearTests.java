@@ -112,12 +112,12 @@ public final class RpgGearTests {
     }
 
     /**
-     * 2026-12-04 갑옷 개편: 새 갑옷 192 (섬 12 × 컨셉 4 × 부위 4 — 입는 칸 · 한 칸 1개 · 바닐라 방어 점수 없음 · 이름에 세트 이름), 예전 갑옷 280 은 등록만 (가진 것이 사라지지
+     * 2026-12-04 갑옷 개편: 새 갑옷 480 (2026-12-10 섬 12 × 컨셉 10 × 부위 4 — 입는 칸 · 한 칸 1개 · 바닐라 방어 점수 없음 · 이름에 세트 이름), 예전 갑옷 280 은 등록만 (가진 것이 사라지지
      * 않게 — 눈에 띄면 새 갑옷으로), 재료
      */
     @GameTest(maxTicks = 20)
     public void gearItemsRegistered(GameTestHelper h) {
-        h.assertTrue(GearItems.armor().size() == 192 && ArmorGear.all().size() == 192, "armor " + GearItems.armor().size() + " (섬 12 × 컨셉 4 × 부위 4)");
+        h.assertTrue(GearItems.armor().size() == 480 && ArmorGear.all().size() == 480, "armor " + GearItems.armor().size() + " (섬 12 × 컨셉 10 × 부위 4)");
         h.assertTrue(GearItems.legacyArmor().size() == 280, "legacy armor " + GearItems.legacyArmor().size() + " (예전 280 — 공허 50렙 포함)");
         for (RpgArmorItem it : GearItems.armor()) {
             ArmorGear.Def d = it.def();
@@ -131,7 +131,11 @@ public final class RpgGearTests {
                 if (attr.value() == Attributes.ARMOR.value()) prot[0] += mod.amount();
             });
             h.assertTrue(prot[0] == 0, "no vanilla armor points " + d.id() + " " + prot[0]);
-            h.assertTrue(it.getName(s).getString().contains(ArmorGear.setName(d) + " " + ArmorGear.pieceName(d.piece())), "name " + d.id() + ": " + it.getName(s).getString());
+            h.assertTrue(it.getName(s).getString().contains(ArmorGear.setName(d, "common") + " " + ArmorGear.pieceName(d.piece())), "name " + d.id() + ": " + it.getName(s).getString());
+            // 2026-12-10 등급마다 다른 세트: 이름이 그 등급의 세트 이름
+            ItemStack top = ArmorData.create(d, "transcend", List.of(), 0);
+            h.assertTrue(it.getName(top).getString().contains(ArmorGear.setName(d, "transcend") + " " + ArmorGear.pieceName(d.piece()))
+                    && !ArmorGear.setName(d, "transcend").equals(ArmorGear.setName(d, "common")), "transcend name " + d.id() + ": " + it.getName(top).getString());
             h.assertTrue(GearItems.armorItem(d) == it, "lookup " + d.id());
         }
         // 재료: 레이드 4 · 보스 · 전리품 · 룬 조각 · NPC 설정 도구
@@ -309,7 +313,7 @@ public final class RpgGearTests {
         done(h, sp);
     }
 
-    /** 갑옷 상점 (클라이언트 없이): 40렙 = 방패 성벽 세트 — 컨셉 넷 (가운데 줄 11 · 12 · 14 · 15, 세트 값) → 첫 컨셉 부위 창 → 세트 구매 (일반 · 부옵션 없음) → 돌아가기 */
+    /** 갑옷 상점 (클라이언트 없이): 40렙 = 불 나라 섬 — 일반 세트 열 (2026-12-10 가운데 두 줄 ArmorShop.CONCEPT_SLOTS, 세트 값) → 첫 컨셉 부위 창 → 세트 구매 (일반 · 부옵션 없음) → 돌아가기 */
     @GameTest(maxTicks = 20)
     public void armorShopIsland(GameTestHelper h) {
         ServerPlayer sp = player(h);
@@ -322,15 +326,16 @@ public final class RpgGearTests {
             FormNet.ChestPayload c = chest(sp);
             h.assertTrue(c != null && c.title().contains("갑옷 상점") && c.title().contains(isle.name()), "armor shop opened " + (c == null ? null : c.title()));
             int price = mmorpg.fabric.shop.ArmorShop.setPrice(isle);
-            int[] slots = {11, 12, 14, 15};
-            for (int i = 0; i < 4; i++) {
+            int[] slots = mmorpg.fabric.shop.ArmorShop.CONCEPT_SLOTS;
+            h.assertTrue(slots.length == 10 && isle.concepts().size() == 10, "ten sets in the shop " + slots.length + " / " + isle.concepts().size());
+            for (int i = 0; i < slots.length; i++) {
                 FormNet.SlotData d = c.slots().get(slots[i]);
                 h.assertTrue(d.kind() == mmorpg.fabric.ui.Slot.PRICE && d.num() == price, "set price " + isle.concepts().get(i) + " " + d.num() + " vs " + price);
             }
             String concept = isle.concepts().get(0);
             h.assertTrue(Forms.answer(sp, 11, null), "pick " + concept);
             c = chest(sp);
-            h.assertTrue(c != null && c.title().contains(ArmorGear.setName(isle.key(), concept) + " 세트"), "pieces window " + (c == null ? null : c.title()));
+            h.assertTrue(c != null && c.title().contains(ArmorGear.setName(isle.key(), concept, "common") + " 세트"), "pieces window " + (c == null ? null : c.title()));
             int before = Inv.money(sp);
             Forms.answer(sp, 15, null);
             for (ArmorGear.Def d : mmorpg.fabric.shop.ArmorShop.pieces(isle, concept)) {

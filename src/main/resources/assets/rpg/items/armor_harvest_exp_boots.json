@@ -1,73 +1,41 @@
 {
   "model": {
-    "type": "minecraft:composite",
-    "models": [
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 1,
+    "cases": [
       {
-        "type": "minecraft:model",
-        "model": "rpg:item/armor_gear/harvest_exp_boots"
+        "when": "rare",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/harvest_exp_rare_boots"
+        }
       },
       {
-        "type": "minecraft:select",
-        "property": "minecraft:custom_model_data",
-        "index": 1,
-        "cases": [
-          {
-            "when": "rare",
-            "model": {
-              "type": "minecraft:model",
-              "model": "rpg:item/armor_gear/harvest_exp_boots_rim",
-              "tints": [
-                {
-                  "type": "minecraft:constant",
-                  "value": 5999871
-                }
-              ]
-            }
-          },
-          {
-            "when": "noble",
-            "model": {
-              "type": "minecraft:model",
-              "model": "rpg:item/armor_gear/harvest_exp_boots_rim",
-              "tints": [
-                {
-                  "type": "minecraft:constant",
-                  "value": 12020735
-                }
-              ]
-            }
-          },
-          {
-            "when": "hero",
-            "model": {
-              "type": "minecraft:model",
-              "model": "rpg:item/armor_gear/harvest_exp_boots_rim",
-              "tints": [
-                {
-                  "type": "minecraft:constant",
-                  "value": 16752934
-                }
-              ]
-            }
-          },
-          {
-            "when": "transcend",
-            "model": {
-              "type": "minecraft:model",
-              "model": "rpg:item/armor_gear/harvest_exp_boots_rim",
-              "tints": [
-                {
-                  "type": "minecraft:constant",
-                  "value": 16730685
-                }
-              ]
-            }
-          }
-        ],
-        "fallback": {
-          "type": "minecraft:empty"
+        "when": "noble",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/harvest_exp_noble_boots"
+        }
+      },
+      {
+        "when": "hero",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/harvest_exp_hero_boots"
+        }
+      },
+      {
+        "when": "transcend",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpg:item/armor_gear/harvest_exp_transcend_boots"
         }
       }
-    ]
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "rpg:item/armor_gear/harvest_exp_common_boots"
+    }
   }
 }

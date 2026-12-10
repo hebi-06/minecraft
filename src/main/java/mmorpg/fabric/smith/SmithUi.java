@@ -819,7 +819,7 @@ public final class SmithUi {
     static final int ARMOR_ISLANDS = 3;
 
     /**
-     * 갑옷 제작 쪽 (2026-12-04 섬 갑옷 — ArmorCraft): 입을 수 있는 섬 (레벨 이하 — 높은 섬부터 ARMOR_ISLANDS 곳, 없으면 가장 낮은 섬) 의 컨셉 넷 × 등급 넷 (묶음 = 섬),
+     * 갑옷 제작 쪽 (2026-12-04 섬 갑옷 — ArmorCraft): 입을 수 있는 섬 (레벨 이하 — 높은 섬부터 ARMOR_ISLANDS 곳, 없으면 가장 낮은 섬) 의 컨셉 열 × 등급 넷 (묶음 = 섬 — 2026-12-10 세트 이름 · 그림은 등급마다),
      * 고를 것 = 부위 넷 · 한 벌
      */
     static List<SmithNet.Entry> voidEntries(ServerPlayer sp) {
@@ -861,7 +861,7 @@ public final class SmithUi {
                     String group = first ? isle.name() + " · " + isle.level() + "렙" : "";
                     first = false;
                     out.add(new SmithNet.Entry("v:" + isle.key() + ":" + concept + ":" + grade, chest, "§r" + mmorpg.core.ArmorGear.gradeColor(grade, false)
-                            + mmorpg.core.ArmorGear.gradeName(grade) + " §f" + mmorpg.core.ArmorGear.setName(isle.key(), concept) + " 세트", any ? "가능" : "", any ? 0 : 1, group,
+                            + mmorpg.core.ArmorGear.gradeName(grade) + " §f" + mmorpg.core.ArmorGear.setName(isle.key(), concept, grade) + " 세트", any ? "가능" : "", any ? 0 : 1, group,
                             con.colored() + "§7 컨셉 §8· §7부위마다 또는 한 벌", "", "", List.copyOf(lines), -1, List.of(), "§7가방이 차면 만들지 않음", -1, "만들기", any, "",
                             List.copyOf(vs)));
                 }

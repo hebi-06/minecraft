@@ -245,7 +245,7 @@ public final class ShopUi {
         return List.copyOf(out);
     }
 
-    /** 갑옷 탭 (2026-12-04 갑옷 개편): 상점 섬의 컨셉 넷 (고를 것 = 부위 넷 · 한 벌 — 한 벌은 할인, 일반만) */
+    /** 갑옷 탭 (2026-12-04 갑옷 개편): 상점 섬의 일반 세트 열 (2026-12-10 컨셉마다 하나 — 고를 것 = 부위 넷 · 한 벌, 한 벌은 할인) */
     static List<SmithNet.Entry> armorEntries(ServerPlayer sp, int level) {
         List<SmithNet.Entry> out = new ArrayList<>();
         mmorpg.core.ArmorGear.Island isle = ArmorShop.island(level);
@@ -278,7 +278,7 @@ public final class ShopUi {
             List<String> lack = ArmorShop.lack(sp, chest);
             String note = lack.isEmpty() ? "" : "§e입으려면 " + String.join(" · ", lack) + " 필요";
             String group = i == 0 ? isle.name() + " · " + isle.level() + "렙" : "";
-            out.add(new SmithNet.Entry("a:" + concept, ArmorShop.armorItem(chest), "§r§f" + mmorpg.core.ArmorGear.setName(isle.key(), concept) + " 세트",
+            out.add(new SmithNet.Entry("a:" + concept, ArmorShop.armorItem(chest), "§r§f" + mmorpg.core.ArmorGear.setName(isle.key(), concept, "common") + " 세트",
                     any ? Economy.fmt(setPrice) : "", any ? (lack.isEmpty() ? 0 : 3) : 1, group, c.colored() + "§7 컨셉 §8· §7부위마다 또는 한 벌", "", "", List.copyOf(lines), -1,
                     List.of(), "", -1, "사기", any, note, List.copyOf(vs)));
         }
