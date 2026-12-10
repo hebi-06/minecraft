@@ -157,8 +157,8 @@ public final class RpgSmithUiTests {
                 "hero page weapons " + v.entries().size());
         SmithUi.action(sp, "page", "", 3, 0);
         v = lastView(sp);
-        // 2026-12-04 섬 갑옷 제작: 입을 수 있는 섬 (없으면 가장 낮은 섬) 마다 컨셉 4 × 등급 4 (희귀 ~ 초월), 고를 것 = 부위 넷 + 한 벌, 묶음 = 섬
-        h.assertTrue(Smith.voidPage(3) && !v.entries().isEmpty() && v.entries().size() % 16 == 0 && v.entries().get(0).key().startsWith("v:")
+        // 2026-12-04 섬 갑옷 제작: 입을 수 있는 섬 (없으면 가장 낮은 섬) 마다 컨셉 10 × 등급 4 (희귀 ~ 초월 — 2026-12-10 컨셉 열 모두), 고를 것 = 부위 넷 + 한 벌, 묶음 = 섬
+        h.assertTrue(Smith.voidPage(3) && !v.entries().isEmpty() && v.entries().size() % 40 == 0 && v.entries().get(0).key().startsWith("v:")
                 && v.entries().get(0).variants().size() == 5 && v.entries().get(0).variants().get(4).label().equals("한 벌") && !v.entries().get(0).group().isEmpty()
                 && v.entries().get(1).group().isEmpty(), "island armor rows · 5 choices (" + v.entries().size() + ")");
         SmithUi.action(sp, "page", "", 4, 0);
