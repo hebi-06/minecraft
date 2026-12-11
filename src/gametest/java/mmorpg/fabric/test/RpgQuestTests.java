@@ -439,7 +439,7 @@ public final class RpgQuestTests {
             h.assertFalse(Forms.pending(sp), "story flow ended");
             h.assertTrue(Quests.pathOf(sp).equals("sword") && "sword".equals(Props.get(sp, "rpg:main_path")), "path sword");
             h.assertTrue(trialCount(sp) == 0, "trial weapons taken back " + trialCount(sp));
-            h.assertTrue(RpgGearTests.countIn(sp, RpgItems.byId("rpg:sword_l0_common")) >= 1, "got the sword");
+            h.assertTrue(RpgGearTests.countIn(sp, RpgItems.byId("rpg:sword_iron_l0")) >= 1, "got the sword");
             h.assertTrue(Inv.money(sp) == 7, "emerald 2 + 3 + 2 = " + Inv.money(sp));
             String first = MainQuests.firstPathQuest("sword");
             h.assertTrue(status(sp, first).equals("active") && first.equals(Quests.navOf(sp).q()), "mentor quest " + status(sp, first));
@@ -537,7 +537,7 @@ public final class RpgQuestTests {
             h.assertTrue(dialogText(sp).contains("레벨 30부터 쓸 수 있음"), "level note " + dialogText(sp));
             pick(h, sp, "확인");
             h.assertFalse(Forms.pending(sp), "legend done");
-            h.assertTrue(RpgGearTests.countIn(sp, RpgItems.byId("rpg:shield_l30_hero")) == 1 && status(sp, legend).equals("done"), "legend weapon");
+            h.assertTrue(RpgGearTests.countIn(sp, RpgItems.byId("rpg:shield_abyss_l30")) == 1 && status(sp, legend).equals("done"), "legend weapon");
             // 2. 왕실 마지막 → 이어서 초월 보스 전설 (왕녀 시그리드)
             int money = Inv.money(sp);
             QuestTalk.talkLoop(sp, sigrid, null);

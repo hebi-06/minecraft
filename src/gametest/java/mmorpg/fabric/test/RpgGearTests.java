@@ -681,7 +681,7 @@ public final class RpgGearTests {
             Store.openStore(sp, 10, "weapons");
             FormNet.ChestPayload c = chest(sp);
             h.assertTrue(c != null && c.title().contains("무기 상점") && c.slots().size() == 27, "shop opened");
-            Weapon w = Weapons.weaponFrom("sword", 10, "common");
+            Weapon w = Weapons.current("sword", 10, "common"); // (2026-12-11 상점 = 그 칸의 컨셉 무기 — 철 검)
             int price = (int) Weapons.shopPrice(w);
             h.assertTrue(c.slots().get(11).num() == price && c.slots().get(11).kind() == mmorpg.fabric.ui.Slot.PRICE, "price shown " + c.slots().get(11).num());
             h.assertTrue(Forms.answer(sp, 11, null), "pick sword");

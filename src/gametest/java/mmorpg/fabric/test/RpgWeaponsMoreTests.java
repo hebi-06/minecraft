@@ -216,19 +216,25 @@ public final class RpgWeaponsMoreTests {
     @GameTest(environment = ENV, maxTicks = 20)
     public void nobleCraftNeedsOnlyDrops(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        List<Smith.Recipe> noble = Smith.craftPage(Smith.craftRecipes(), 2);
-        h.assertTrue(noble.size() == 8, "noble page: 8 weapons, got " + noble.size());
-        h.assertTrue(Smith.craftPage(Smith.craftRecipes(), 0).size() == 8 && Smith.craftPage(Smith.craftRecipes(), 1).size() == 9, "hero 8 · transcend 9");
-        // 0.36.0: 넷째 쪽 = 공허의 갑옷 · 0.37.0 다섯째 쪽 = 아티팩트 (무기 목록 없이도 건너뛰지 않음)
-        h.assertTrue(Smith.nextCraftPage(Smith.craftRecipes(), 0) == 1 && Smith.nextCraftPage(Smith.craftRecipes(), 1) == 2
-                && Smith.nextCraftPage(Smith.craftRecipes(), 2) == 3 && Smith.salvagePage(3) && Smith.nextCraftPage(Smith.craftRecipes(), 3) == 4
-                && Smith.artifactPage(4) && Smith.nextCraftPage(Smith.craftRecipes(), 4) == 0,
-                "page cycle hero → transcend → noble → void armor → artifacts → hero");
-        Smith.Recipe r = noble.get(0);
-        h.assertTrue(r.ore() == 0 && r.mats().stream().allMatch(m -> m.kind().equals("drop")), "drops only");
+        // 2026-12-11 무기 컨셉: 쪽 = 일반 · 희귀 · 고귀 · 영웅 · 초월 · 장비 분해 · 장신구. 고귀 쪽 = 황금 10 · 20렙 (새 무기 넷 — 예전 제작법) · 룬 30렙 · 별철 40렙 (열 종류)
+        List<Smith.Recipe> all = Smith.craftRecipes();
+        List<Smith.Group> noble = Smith.craftGroups(all, 2);
+        h.assertTrue(noble.size() == 4 && noble.get(0).concept().equals("gold") && noble.get(0).level() == 10 && noble.get(0).recipes().size() == 4
+                && noble.get(1).concept().equals("gold") && noble.get(1).level() == 20 && noble.get(2).concept().equals("rune") && noble.get(2).recipes().size() == 10
+                && noble.get(2).sameMats() && noble.get(3).concept().equals("starsteel"), "noble page: gold 10 · gold 20 · rune · starsteel (" + noble.size() + ")");
+        List<Smith.Group> hero = Smith.craftGroups(all, 3);
+        h.assertTrue(hero.size() == 2 && hero.get(0).recipes().size() == 8 && hero.get(1).recipes().size() == 8, "hero page: abyss 8 · worldtree 8 (the old transcend recipes "
+                + "without the greatsword)");
+        h.assertTrue(Smith.craftGroups(all, 0).size() == 11 && Smith.craftGroups(all, 1).size() == 7 && Smith.craftGroups(all, 4).size() == 1
+                && Smith.craftGroups(all, 4).get(0).recipes().size() == 11, "common 11 · rare 7 · transcend 1 (laevateinn — eleven types)");
+        h.assertTrue(Smith.nextCraftPage(all, 0) == 1 && Smith.nextCraftPage(all, 1) == 2 && Smith.nextCraftPage(all, 2) == 3 && Smith.nextCraftPage(all, 3) == 4
+                && Smith.nextCraftPage(all, 4) == 5 && Smith.salvagePage(5) && Smith.nextCraftPage(all, 5) == 6 && Smith.artifactPage(6) && Smith.nextCraftPage(all, 6) == 0,
+                "page cycle common → rare → noble → hero → transcend → salvage → artifacts → common");
+        Smith.Recipe r = noble.get(0).recipes().get(0);
+        h.assertTrue(r.ore() == 0 && r.mats().stream().allMatch(m -> m.kind().equals("drop")) && "gold".equals(r.w().concept()), "drops only " + r.w().id());
         for (Smith.Mat m : r.mats()) sp.getInventory().add(new ItemStack(m.item(), m.count()));
         sp.getInventory().setItem(30, new ItemStack(mmorpg.fabric.economy.EconomyItems.SILVER_COIN, r.emerald()));
-        h.assertTrue(Smith.firstCraftPage(sp, Smith.craftRecipes()) == 2, "opens on the noble page with those drops");
+        h.assertTrue(Smith.firstCraftPage(sp, all) == 2, "opens on the noble page with those drops " + Smith.firstCraftPage(sp, all));
         String msg = Smith.craft(sp, r);
         h.assertTrue(msg.contains("완료"), "crafted: " + msg);
         h.assertTrue(RpgGearTests.countIn(sp, RpgItems.byId(r.w().id())) == 1, "got " + r.w().id());
@@ -257,13 +263,13 @@ public final class RpgWeaponsMoreTests {
             h.assertTrue(types.equals(Weapons.moreTypes()), "page 2 types " + types);
             for (int r = 0; r < 2; r++) {
                 for (int i = 0; i < types.size(); i++) {
-                    Weapon w = Weapons.weaponFrom(types.get(i), 10, r == 0 ? "common" : "rare");
+                    Weapon w = Weapons.current(types.get(i), 10, r == 0 ? "common" : "rare"); // (2026-12-11 상점 = 그 칸의 컨셉 무기)
                     int slot = mmorpg.fabric.shop.Shop.firstSlot(r, 1) + i;
                     h.assertTrue(w != null && c.slots().get(slot).num() == (int) Weapons.shopPrice(w) && c.slots().get(slot).kind() == mmorpg.fabric.ui.Slot.PRICE,
                             types.get(i) + " row " + r + " slot " + slot + " price " + c.slots().get(slot).num());
                 }
             }
-            Weapon lance = Weapons.weaponFrom("lance", 10, "common");
+            Weapon lance = Weapons.current("lance", 10, "common");
             int price = (int) Weapons.shopPrice(lance);
             mmorpg.fabric.ui.Forms.answer(sp, mmorpg.fabric.shop.Shop.firstSlot(0, 1), null);
             c = shopChest(sp);

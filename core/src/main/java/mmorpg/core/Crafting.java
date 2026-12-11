@@ -25,6 +25,48 @@ public final class Crafting {
         return List.copyOf(out);
     }
 
+    /**
+     * 2026-12-11 무기 컨셉: 지금 만들 수 있는 무기의 제작법 — 컨셉 무기 하나 (종류 · 컨셉 · 레벨) 마다 하나, 재료 모양은 RECIPES 와 같고
+     * {@code type} · {@code grade} (컨셉의 등급) · {@code level} · {@code concept} 가 그 무기의 것. 차례: 컨셉 차례 (일반 → 초월) → 레벨 → 종류.
+     * <ul>
+     * <li>예전 제작법 (RECIPES — 종류마다 재료가 다름) 은 {@link WeaponConcepts#craftTarget} 의 컨셉 무기를 만듦 (영웅 30 → 심해, 초월 40 → 세계수, 고귀 → 황금).
+     * <li>컨셉 제작법 (WEAPON_CONCEPTS.craft) 은 그 컨셉의 모든 종류에 같은 재료.
+     * </ul>
+     * 컨셉 규칙이 없으면 (순수 규칙) RECIPES 그대로.
+     */
+    public static List<Obj> conceptRecipes() {
+        if (!WeaponConcepts.enabled()) return RECIPES;
+        List<Obj> all = new ArrayList<>();
+        for (Obj r : RECIPES) {
+            Weapon w = WeaponConcepts.craftTarget(r.str("type"), r.str("grade"), r.num("level"));
+            if (w != null) all.add(forWeapon(r, w));
+        }
+        for (Obj r : WeaponConcepts.craftRules()) {
+            WeaponConcepts.Concept c = WeaponConcepts.get(r.str("concept"));
+            if (c == null) continue;
+            for (String t : WeaponConcepts.types(c)) {
+                Weapon w = Weapons.conceptWeapon(t, c.key(), (int) r.num("level"));
+                if (w != null) all.add(forWeapon(r, w));
+            }
+        }
+        List<String> order = WeaponConcepts.keys();
+        List<String> types = Weapons.allTypes();
+        all.sort(java.util.Comparator.<Obj>comparingInt(r -> order.indexOf(r.str("concept"))).thenComparingDouble(r -> r.num("level"))
+                .thenComparingInt(r -> types.indexOf(r.str("type"))));
+        return List.copyOf(all);
+    }
+
+    /** 제작법에 그 무기의 종류 · 등급 · 레벨 · 컨셉을 적은 것 (재료는 그대로) */
+    private static Obj forWeapon(Obj r, Weapon w) {
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        for (String k : r.keys()) m.put(k, r.get(k));
+        m.put("type", w.type());
+        m.put("grade", w.grade().id());
+        m.put("level", (double) w.level());
+        m.put("concept", w.concept());
+        return new Obj(java.util.Collections.unmodifiableMap(m), "craft." + w.id());
+    }
+
     /** One material of a recipe: {@code kind} "boss" (BOSS_MATERIALS key) or "drop" (MONSTER_DROPS key). */
     public record Material(String key, String kind, double count) {}
 
@@ -48,6 +90,38 @@ public final class Crafting {
         }
     }
 
+    /**
+     * 2026-12-11 무기 컨셉: 재료 설명의 "무기 제작" 줄 — 그 재료를 쓰는 컨셉 무기 ("§r§f심해 단검 §7영웅 8"). 컨셉의 모든 종류가 같은 수를 쓰면
+     * 한 줄로 ("§r§f서리 무기 §7희귀 12").
+     */
+    private static List<String> conceptUseLines(String kind, String key) {
+        java.util.Map<String, List<String>> titles = new java.util.LinkedHashMap<>(); // "컨셉|레벨|수" → 그 무기 이름들
+        java.util.Map<String, Integer> total = new java.util.HashMap<>(); // "컨셉|레벨" → 제작법 수
+        for (Obj r : conceptRecipes()) {
+            String group = r.str("concept") + "|" + Js.str(r.num("level"));
+            total.merge(group, 1, Integer::sum);
+            for (Material m : craftMaterials(r)) {
+                if (!m.kind().equals(kind) || !Objects.equals(m.key(), key)) continue;
+                Weapon w = Weapons.conceptWeapon(r.str("type"), r.str("concept"), (int) r.num("level"));
+                titles.computeIfAbsent(group + "|" + Js.str(m.count()), k -> new ArrayList<>()).add(w == null ? r.str("type") : w.title());
+                break;
+            }
+        }
+        List<String> out = new ArrayList<>();
+        for (java.util.Map.Entry<String, List<String>> e : titles.entrySet()) {
+            String[] k = e.getKey().split("\\|");
+            WeaponConcepts.Concept c = WeaponConcepts.get(k[0]);
+            Grade g = c == null ? null : R.grade(c.grade());
+            String word = g == null ? "" : g.name();
+            if (c != null && e.getValue().size() == total.getOrDefault(k[0] + "|" + k[1], 0) && e.getValue().size() > 1) {
+                out.add("§r§f" + c.name() + " 무기 §7" + word + " " + k[2]);
+            } else {
+                for (String t : e.getValue()) out.add("§r§f" + t + " §7" + word + " " + k[2]);
+            }
+        }
+        return out;
+    }
+
     /** The grade word of a recipe line ("영웅" · "초월" — and "고귀" for the Java-only noble recipes). */
     public static String gradeWord(String grade) {
         return switch (grade) {
@@ -62,6 +136,7 @@ public final class Crafting {
      * ("§r§f그림자 단검 §7영웅 8"), in recipe order (BOSS_CRAFT, then CRAFT_MORE).
      */
     public static List<String> craftUseLines(String kind, String key) {
+        if (WeaponConcepts.enabled()) return conceptUseLines(kind, key);
         List<String> out = new ArrayList<>();
         for (Obj r : RECIPES) {
             for (Material m : craftMaterials(r)) {

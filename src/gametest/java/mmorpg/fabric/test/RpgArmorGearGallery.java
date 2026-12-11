@@ -419,7 +419,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         ctx.takeScreenshot("ag_smithui_armor");
         server.runOnServer(s -> {
             SmithUi.action(player(s), "tab", SmithUi.CRAFT, 0, 0);
-            SmithUi.action(player(s), "page", "", 3, 0);
+            SmithUi.action(player(s), "page", "", Smith.salvagePageIndex(), 0);
         });
         ctx.waitTicks(10);
         ctx.takeScreenshot("ag_smithui_salvage"); // 2026-12-11 제작 탭의 장비 분해 쪽 (가방의 고귀 투구)

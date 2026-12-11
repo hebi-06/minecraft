@@ -153,20 +153,24 @@ public final class RpgSmithUiTests {
         SmithUi.action(sp, "page", "", 0, 0);
         v = lastView(sp);
         h.assertTrue(v.page() == 0 && !v.entries().isEmpty() && v.entries().get(0).key().startsWith("c:") && v.entries().get(0).action().equals("만들기"),
-                "hero page weapons " + v.entries().size());
-        SmithUi.action(sp, "page", "", 3, 0);
+                "first weapon page (common concepts) " + v.entries().size());
+        // 2026-12-11 무기 컨셉: 한 줄 = 컨셉 · 레벨, 고를 것 = 무기 종류 (수련생 — 마검 빼고 열 종류)
+        h.assertTrue(v.entries().get(0).key().equals("c:0:0") && v.entries().get(0).variants().size() == 10 && v.entries().get(0).variants().get(0).label().equals("검")
+                && v.entries().get(0).name().contains("수련생"), "concept row with type variants " + v.entries().get(0).name() + " / " + v.entries().get(0).variants().size());
+        int salvage = Smith.salvagePageIndex();
+        SmithUi.action(sp, "page", "", salvage, 0);
         v = lastView(sp);
         // 2026-12-11 장비 분해 쪽 (예전 갑옷 제작 자리): 가방의 큐브 묶음 한 줄 — 고를 것 = 하나 · 모두, 묶음 = 장비 큐브 (갑옷이 없어 한꺼번에 줄은 없음)
         int cubeGold = mmorpg.core.ArmorGear.cubeGold(mmorpg.core.ArmorGear.island("sands"));
-        h.assertTrue(Smith.salvagePage(3) && v.pages().get(3).equals("장비 분해") && v.entries().size() == 1 && v.entries().get(0).key().equals("s:10")
+        h.assertTrue(salvage == 5 && v.pages().get(salvage).equals("장비 분해") && v.entries().size() == 1 && v.entries().get(0).key().equals("s:10")
                 && v.entries().get(0).variants().size() == 2 && v.entries().get(0).variants().get(1).label().equals("모두 3개") && v.entries().get(0).group().equals("장비 큐브")
                 && v.entries().get(0).action().equals("분해") && v.entries().get(0).can() && v.entries().get(0).badge().equals("+" + cubeGold),
                 "salvage rows: the cube stack (" + v.entries().size() + ")");
-        SmithUi.action(sp, "page", "", 4, 0);
+        SmithUi.action(sp, "page", "", Smith.artifactPageIndex(), 0);
         v = lastView(sp);
         int arts = 0;
         for (String t : Artifacts.types()) for (Grade g : Rules.get().grades()) if (Artifacts.art(t, g.id()) != null) arts++;
-        h.assertTrue(Smith.artifactPage(4) && v.entries().size() == arts && !v.entries().get(0).group().isEmpty() && v.entries().get(1).group().isEmpty(),
+        h.assertTrue(Smith.artifactPage(6) && v.entries().size() == arts && !v.entries().get(0).group().isEmpty() && v.entries().get(1).group().isEmpty(),
                 "artifact rows grouped by type (" + v.entries().size() + " / " + arts + ")");
         if (Enhance.gearEnabled()) {
             SmithUi.action(sp, "tab", SmithUi.GEAR, 0, 0);

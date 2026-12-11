@@ -194,6 +194,27 @@ public final class WeaponConcepts {
         return best;
     }
 
+    // ------------------------------------------------------------------ 제작
+
+    /**
+     * 예전 제작법 (BOSS_CRAFT · CRAFT_MORE 의 종류 · 등급 · 레벨) 이 만드는 컨셉: craftCells 에 적힌 칸은 그 컨셉 (초월 40렙 → 세계수), 아니면 그 칸의
+     * 기본 컨셉 ({@link #cell} — 영웅 30 → 심해 · 고귀 10 · 20 → 황금). 그 컨셉에 그 종류가 없으면 null
+     */
+    public static Weapon craftTarget(String type, String grade, double level) {
+        Obj cells = CFG == null ? null : CFG.objOrNull("craftCells");
+        Obj row = cells == null ? null : cells.objOrNull(grade);
+        String key = row == null ? null : row.strOrNull(Js.str(level));
+        Concept c = key != null ? get(key) : cell(grade, level);
+        if (c == null || !hasType(c, type)) return null;
+        return Weapons.conceptWeapon(type, c.key(), tier(c, level));
+    }
+
+    /** 컨셉 제작법 (craft — 그 컨셉의 모든 종류가 같은 재료: concept · level · mat · count · also · drops · emerald · ore) */
+    public static List<Obj> craftRules() {
+        List<Obj> list = CFG == null ? null : CFG.objsOrNull("craft");
+        return list == null ? List.of() : list;
+    }
+
     // ------------------------------------------------------------------ 주옵션 · 깡공
 
     /** 깡공 컨셉의 기본 공격력 덤 (0.08 = +8% — 아니면 0) */

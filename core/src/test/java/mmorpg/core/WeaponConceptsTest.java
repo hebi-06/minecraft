@@ -223,6 +223,40 @@ public final class WeaponConceptsTest {
                 && Weapons.shopPrice(Weapons.conceptWeapon("sword", "granite", 55)) == 44, "shop prices " + Weapons.shopPrice(Weapons.conceptWeapon("sword", "granite", 55)));
         check(WeaponConcepts.special(lae) != null && WeaponConcepts.special(WeaponConcepts.get("frost")) == null && WeaponConcepts.special(lae, "stacks", 0) == 5, "special ability rules");
 
+        // 제작법 (컨셉 무기 하나마다 하나)
+        List<Obj> recipes = Crafting.conceptRecipes();
+        Map<String, Integer> per = new HashMap<>();
+        Set<String> made = new HashSet<>();
+        for (Obj rc : recipes) {
+            Weapon w = Weapons.conceptWeapon(rc.str("type"), rc.str("concept"), (int) rc.num("level"));
+            check(w != null && w.grade().id().equals(rc.str("grade")) && !Crafting.craftMaterials(rc).isEmpty() && rc.num("emerald") > 0, "recipe of a concept weapon " + rc);
+            if (w != null) check(made.add(w.id()), "one recipe per weapon " + w.id());
+            per.merge(rc.str("concept"), 1, Integer::sum);
+        }
+        int oldHero = 0;
+        int oldTranscend = 0;
+        int oldNoble = 0;
+        for (Obj rc : Crafting.RECIPES) {
+            if (rc.str("grade").equals("hero")) oldHero++;
+            if (rc.str("grade").equals("transcend") && !rc.str("type").equals("greatsword")) oldTranscend++;
+            if (rc.str("grade").equals("noble")) oldNoble++;
+        }
+        check(per.getOrDefault("abyss", 0) == oldHero && per.getOrDefault("worldtree", 0) == oldTranscend && per.getOrDefault("gold", 0) == oldNoble && oldHero == 8
+                && oldTranscend == 8 && oldNoble == 8, "old recipes make abyss · worldtree · gold " + per);
+        check(per.getOrDefault("laevateinn", 0) == 11 && per.getOrDefault("frost", 0) == 10 && per.getOrDefault("starsteel", 0) == 10, "concept recipes cover every type " + per);
+        for (WeaponConcepts.Concept c : all) {
+            boolean shop = c.raw() && !c.key().equals("starsteel");
+            check(shop == !per.containsKey(c.key()), c.key() + (shop ? " is sold (no recipe)" : " can be crafted"));
+        }
+        check(WeaponConcepts.craftTarget("axe", "transcend", 40).id().equals("rpg:axe_worldtree_l40") && WeaponConcepts.craftTarget("sword", "hero", 30).id().equals(
+                "rpg:sword_abyss_l30") && WeaponConcepts.craftTarget("greatsword", "transcend", 40) == null
+                && WeaponConcepts.craftTarget("lance", "noble", 20).id().equals("rpg:lance_gold_l20"), "old recipe targets");
+        check(Crafting.craftUseLines("boss", "laevateinn_shard").equals(List.of("§r§f레바테인 무기 §7초월 10")), "shard use line " + Crafting.craftUseLines("boss", "laevateinn_shard"));
+        List<String> wolf = Crafting.craftUseLines("drop", "frost_wolf");
+        check(wolf.contains("§r§f서리 무기 §7희귀 12") && wolf.contains("§r§f늑대뼈 무기 §7일반 8") && wolf.stream().anyMatch(l -> l.contains("세계수")), "frost wolf loot uses " + wolf);
+        List<String> ink = Crafting.craftUseLines("boss", "kraken_ink");
+        check(ink.contains("§r§f심해 단검 §7영웅 8") && ink.stream().noneMatch(l -> l.contains("무기 §7")), "kraken ink uses (per weapon) " + ink);
+
         System.out.println("WeaponConceptsTest: " + ok + " ok, " + BAD.size() + " bad");
         for (String b : BAD) System.out.println("  BAD " + b);
         if (!BAD.isEmpty()) System.exit(1);

@@ -214,7 +214,7 @@ public final class RpgWorkshopUiTests {
     @GameTest(maxTicks = 60)
     public void shopBuyWeapon(GameTestHelper h) {
         ServerPlayer sp = forced(h);
-        Weapon w = Weapons.weaponFrom("sword", 10, "common");
+        Weapon w = Weapons.current("sword", 10, "common");
         int price = (int) Weapons.shopPrice(w);
         Wallet.set(sp, Economy.Kind.SILVER, price + 7);
         Store.storeLoop(sp, null, 10, "weapons", null);
@@ -242,7 +242,7 @@ public final class RpgWorkshopUiTests {
                 Workshop.action(sp, "page", "", 1, 0);
                 SmithNet.ViewPayload v2 = lastView(sp);
                 String t = Weapons.moreTypes().get(0);
-                boolean found = v2.page() == 1 && v2.entries().stream().anyMatch(x -> x.key().equals("w:" + Weapons.weaponFrom(t, 10, "common").id()));
+                boolean found = v2.page() == 1 && v2.entries().stream().anyMatch(x -> x.key().equals("w:" + Weapons.current(t, 10, "common").id()));
                 h.assertTrue(found, "new weapons page");
             }
             finish(h, sp);
@@ -348,7 +348,7 @@ public final class RpgWorkshopUiTests {
             h.runAfterDelay(RuneSmithUi.GRIND_WORK.ticks() + 3, () -> {
                 Workshop.action(sp, "close", "", 0, 0);
                 Wallet.set(sp, Economy.Kind.SILVER, 999_999);
-                Weapon w = Weapons.weaponFrom("dagger", 10, "common");
+                Weapon w = Weapons.current("dagger", 10, "common");
                 Store.storeLoop(sp, npc, 10, "weapons", null);
                 h.assertTrue("shop".equals(Workshop.kindOf(sp)), "shop window");
                 Workshop.action(sp, "do", "w:" + w.id(), 0, 0);
@@ -374,9 +374,9 @@ public final class RpgWorkshopUiTests {
         Vec3 at = h.absoluteVec(new Vec3(1.5, 2, 4.5)); // 사는 사람 (1.5, 2, 1.5) 의 3칸 남쪽
         Mannequin npc = NpcData.spawnAt(level, at, sp.position());
         Wallet.set(sp, Economy.Kind.SILVER, 999_999);
-        Item dagger = RpgItems.byId(Weapons.weaponFrom("dagger", 10, "common").id());
+        Item dagger = RpgItems.byId(Weapons.current("dagger", 10, "common").id());
         Store.storeLoop(sp, npc, 10, "weapons", null);
-        Workshop.action(sp, "do", "w:" + Weapons.weaponFrom("dagger", 10, "common").id(), 0, 0);
+        Workshop.action(sp, "do", "w:" + Weapons.current("dagger", 10, "common").id(), 0, 0);
         Vec3 base = npc.position(); // 일을 시작할 때의 NPC 자리 (세상 연출의 기준)
         int hit0 = ShopUi.BUY_WORK.impacts().get(0);
         h.runAfterDelay(hit0 - 3, () -> {

@@ -312,7 +312,7 @@ public final class SmithUi {
     // ------------------------------------------------------------ 망치질
 
     /**
-     * 열쇠 (창의 칸) 의 할 일을 준비 (그 순간의 무기 · 비용을 잡아 둠). 열쇠: w:칸 · g:자리 · m:갑옷 자리 · r:칸 · c:제작 번호 · a:종류:등급 ·
+     * 열쇠 (창의 칸) 의 할 일을 준비 (그 순간의 무기 · 비용을 잡아 둠). 열쇠: w:칸 · g:자리 · m:갑옷 자리 · r:칸 · c:제작 쪽:묶음 번호 (+ 고른 무기 종류) · a:종류:등급 ·
      * 2026-12-11 s:가방 칸 (장비 분해 — variant 1 = 큐브 묶음 모두) · s:all (일반 · 희귀 갑옷 한꺼번에)
      */
     static Workshop.Prepared prepare(ServerPlayer sp, String key, int variant, boolean scroll) {
@@ -379,10 +379,11 @@ public final class SmithUi {
                     return forge(job, e.item(), e.w().gradeIndex());
                 }
                 case "c" -> {
-                    int i = Integer.parseInt(k[1]);
-                    List<Smith.Recipe> all = Smith.craftRecipes();
-                    if (i < 0 || i >= all.size()) return Workshop.Prepared.fail("§c만들 수 없습니다");
-                    Smith.Recipe e = all.get(i);
+                    // 2026-12-11 무기 컨셉: c:<쪽>:<묶음 번호> + 고른 것 (무기 종류)
+                    List<Smith.Group> groups = Smith.craftGroups(Smith.craftRecipes(), Integer.parseInt(k[1]));
+                    int gi = Integer.parseInt(k[2]);
+                    if (gi < 0 || gi >= groups.size() || variant < 0 || variant >= groups.get(gi).recipes().size()) return Workshop.Prepared.fail("§c무기 종류를 고르세요");
+                    Smith.Recipe e = groups.get(gi).recipes().get(variant);
                     Workshop.Job job = seq -> {
                         String text = Smith.craft(sp, e, true);
                         boolean ok = text.startsWith("§2");
@@ -806,28 +807,37 @@ public final class SmithUi {
     static List<SmithNet.Entry> craftEntries(ServerPlayer sp, int page) {
         if (Smith.salvagePage(page)) return salvageEntries(sp);
         if (Smith.artifactPage(page)) return artifactEntries(sp);
+        // 2026-12-11 무기 컨셉: 한 칸 = 컨셉 · 레벨 (c:<쪽>:<묶음 번호>), 고를 것 = 무기 종류 (종류마다 제작법 — 재료 · 만들 수 있는지)
         List<SmithNet.Entry> out = new ArrayList<>();
-        String grade = page >= 0 && page < Smith.CRAFT_PAGES.size() ? Smith.CRAFT_PAGES.get(page).grade() : "";
-        List<Smith.Recipe> all = Smith.craftRecipes();
+        List<Smith.Group> groups = Smith.craftGroups(Smith.craftRecipes(), page);
         Item ore = Smith.ore();
-        for (int i = 0; i < all.size(); i++) {
-            Smith.Recipe e = all.get(i);
-            if (!e.grade().equals(grade)) continue;
-            List<SmithNet.Cost> costs = new ArrayList<>();
-            for (Smith.Mat m : e.mats()) costs.add(cost(m.item(), m.name(), m.item() == null ? 0 : Inv.count(sp, m.item()), m.count()));
-            costs.add(silverCost(sp, e.emerald()));
-            if (e.ore() > 0) costs.add(cost(ore, oreName(), ore == null ? 0 : Inv.count(sp, ore), e.ore()));
-            List<String> lack = Smith.craftLack(sp, e);
-            double[] gap = Smith.levelGap(sp, e.w());
-            String note = !lack.isEmpty() ? lackNote(lack) : gapNote(gap);
+        for (int gi = 0; gi < groups.size(); gi++) {
+            Smith.Group g = groups.get(gi);
+            mmorpg.core.WeaponConcepts.Concept c = g.def();
+            Smith.Recipe shown = g.sample(sp);
+            List<SmithNet.Variant> variants = new ArrayList<>();
+            boolean any = false;
+            for (Smith.Recipe e : g.recipes()) {
+                List<SmithNet.Cost> costs = new ArrayList<>();
+                for (Smith.Mat m : e.mats()) costs.add(cost(m.item(), m.name(), m.item() == null ? 0 : Inv.count(sp, m.item()), m.count()));
+                costs.add(silverCost(sp, e.emerald()));
+                if (e.ore() > 0) costs.add(cost(ore, oreName(), ore == null ? 0 : Inv.count(sp, ore), e.ore()));
+                List<String> lack = Smith.craftLack(sp, e);
+                double[] gap = Smith.levelGap(sp, e.w());
+                any |= lack.isEmpty();
+                variants.add(new SmithNet.Variant(mmorpg.core.WeaponConcepts.typeName(e.w().type()), Shop.weaponItem(e.w()), costs, lack.isEmpty(),
+                        !lack.isEmpty() ? lackNote(lack) : gapNote(gap), "§7" + e.w().title() + " §8· §7" + Smith.statLine(e.w())));
+            }
             List<String> lines = new ArrayList<>();
-            lines.add("§7" + Smith.statLine(e.w()));
-            lines.add("§7" + Weapons.reqLine(e.w(), false));
-            lines.add("§8주재료: " + e.mat().name() + " §8(" + e.mat().from() + ")");
-            int state = !lack.isEmpty() ? 1 : gap != null ? 3 : 0;
-            out.add(new SmithNet.Entry("c:" + i, Shop.weaponItem(e.w()), "§r" + e.w().name(), lack.isEmpty() ? "가능" : "", state, "",
-                    e.w().typeLabel() + " " + e.w().level() + "렙 §8· §7" + e.mat().from(), "", "", List.copyOf(lines), -1, costs, "§7강화 +0 으로 만듦", -1, "만들기", lack.isEmpty(),
-                    note, List.of()));
+            if (c != null && !c.desc().isEmpty()) lines.add("§8" + c.desc());
+            for (String l : mmorpg.core.WeaponConcepts.lore(shown.w(), null, false)) if (!l.contains("──")) lines.add(l.startsWith("§r") ? l.substring(2) : l);
+            lines.add("§7" + Weapons.reqLine(shown.w(), false));
+            String name = (c == null ? g.concept() : c.name()) + " 무기";
+            double[] gap = Smith.levelGap(sp, shown.w());
+            int state = !any ? 1 : gap != null ? 3 : 0;
+            out.add(new SmithNet.Entry("c:" + page + ":" + gi, Shop.weaponItem(shown.w()), "§r" + shown.w().grade().color() + name, any ? "가능" : "", state, "",
+                    shown.w().grade().name() + " " + g.level() + "렙 §8· §7종류 " + g.recipes().size() + "가지", "", "", List.copyOf(lines), -1, List.of(),
+                    "§7강화 +0 으로 만듦 · 부옵션은 만들 때 굴림", -1, "만들기", any, any ? "" : "§c재료 부족", List.copyOf(variants)));
         }
         return out;
     }

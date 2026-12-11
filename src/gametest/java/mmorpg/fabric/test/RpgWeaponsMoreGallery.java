@@ -257,7 +257,8 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
 
     private void craft(ClientGameTestContext ctx, TestServerContext server) {
         server.runOnServer(s -> clearHusks(player(s)));
-        String[] names = {"hero", "transcend", "noble", "void", "artifact"}; // 0.36.0 넷째 쪽 = 공허의 갑옷 · 0.37.0 다섯째 쪽 = 아티팩트
+        // 2026-12-11 무기 컨셉: 일반 · 희귀 · 고귀 · 영웅 · 초월 (컨셉 칸) · 장비 분해 · 장신구
+        String[] names = {"common", "rare", "noble", "hero", "transcend", "salvage", "artifact"};
         for (int page = 0; page < Math.min(names.length, Smith.CRAFT_PAGES.size()); page++) {
             int p = page;
             server.runOnServer(s -> {
@@ -268,6 +269,19 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
             ctx.waitTicks(10);
             ctx.takeScreenshot("wm_craft_" + names[page]);
         }
+        // 종류 고르기 (희귀 쪽의 첫 컨셉 — 전갈) · 확인 창
+        server.runOnServer(s -> {
+            ServerPlayer sp = player(s);
+            Forms.close(sp);
+            Smith.openCraftPage(sp, 1);
+        });
+        ctx.waitTicks(8);
+        server.runOnServer(s -> Forms.answer(player(s), 9, null));
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("wm_craft_types");
+        server.runOnServer(s -> Forms.answer(player(s), 9, null));
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("wm_craft_confirm");
         server.runOnServer(s -> Forms.close(player(s)));
         ctx.setScreen(() -> null);
         ctx.waitTicks(5);

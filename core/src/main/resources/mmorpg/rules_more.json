@@ -260,6 +260,31 @@
       "hero": {"30": "abyss", "35": "abyss", "40": "abyss"},
       "transcend": {"40": "laevateinn", "45": "laevateinn", "50": "laevateinn", "55": "laevateinn", "60": "laevateinn"}
     },
+    "_craft": "제작법 (대장장이 — 주옵션 컨셉 · 별철 · 레바테인): 그 컨셉의 모든 종류가 같은 재료 (모양은 CRAFT_MORE 와 같음 — mat · count · also = 보스 재료, drops = 몬스터 전리품, emerald = 실버, ore = 별철 광석). 깡공 컨셉 (철 · 강철 · 화강암 · 푸른 강철) 은 무기 상점, 황금 10 · 20렙은 메인 퀘스트 보상. craftCells = 예전 제작법 (BOSS_CRAFT · CRAFT_MORE — 종류마다 재료가 다름) 이 만드는 컨셉: 적지 않은 칸은 cells 의 컨셉 (영웅 30 → 심해 · 고귀 10 · 20 → 황금), 초월 40렙 제작법 (니드호그 · 스콜과 하티 · 이미르 재료) 은 세계수 (영웅 40렙) 를 만듦 — 레바테인은 레바테인 조각으로만",
+    "craftCells": {"transcend": {"40": "worldtree"}},
+    "craft": [
+      {"concept": "trainee", "level": 0, "drops": [["scarecrow", 4]], "emerald": 4, "ore": 0},
+      {"concept": "field", "level": 5, "drops": [["boar", 5], ["nisse", 4]], "emerald": 8, "ore": 0},
+      {"concept": "redsand", "level": 10, "drops": [["sand_scorpion", 6], ["gulon", 4]], "emerald": 16, "ore": 0},
+      {"concept": "coral", "level": 15, "drops": [["crab", 6], ["skeljaskrimsli", 4]], "emerald": 24, "ore": 0},
+      {"concept": "bamboo", "level": 20, "drops": [["kappa", 6], ["kamaitachi", 4]], "emerald": 32, "ore": 0},
+      {"concept": "wolfbone", "level": 30, "drops": [["frost_wolf", 8], ["grendel", 4]], "emerald": 48, "ore": 0},
+      {"concept": "ice", "level": 30, "drops": [["draugr", 8], ["frost_wolf", 4]], "emerald": 48, "ore": 0},
+      {"concept": "volcanic", "level": 40, "drops": [["frost_giant", 8], ["void_leaper", 4]], "emerald": 64, "ore": 0},
+      {"concept": "lava", "level": 50, "drops": [["void_stalker", 10], ["void_jelly", 6]], "emerald": 80, "ore": 0},
+      {"concept": "riftstone", "level": 50, "drops": [["void_jelly", 10], ["void_stalker", 6]], "emerald": 80, "ore": 0},
+      {"concept": "voidstone", "level": 55, "drops": [["void_borer", 10], ["float_ray", 6]], "emerald": 88, "ore": 0},
+      {"concept": "scorpion", "level": 10, "drops": [["sand_scorpion", 10], ["boar", 6]], "emerald": 32, "ore": 0},
+      {"concept": "tide", "level": 15, "drops": [["crab", 10], ["skeljaskrimsli", 8]], "emerald": 48, "ore": 0},
+      {"concept": "thunder", "level": 20, "drops": [["kappa", 10], ["kamaitachi", 8]], "emerald": 64, "ore": 0},
+      {"concept": "frost", "level": 30, "drops": [["frost_wolf", 12], ["draugr", 8]], "emerald": 96, "ore": 0},
+      {"concept": "snowflake", "level": 35, "drops": [["troll", 12], ["frost_wolf", 8]], "emerald": 112, "ore": 0},
+      {"concept": "flame", "level": 40, "drops": [["frost_giant", 12], ["troll", 8]], "emerald": 128, "ore": 0},
+      {"concept": "void", "level": 50, "drops": [["void_stalker", 14], ["void_jelly", 10]], "emerald": 160, "ore": 0},
+      {"concept": "rune", "level": 30, "drops": [["draugr", 14], ["grendel", 10]], "emerald": 128, "ore": 0},
+      {"concept": "starsteel", "level": 40, "drops": [["frost_giant", 14], ["troll", 10]], "emerald": 192, "ore": 3},
+      {"concept": "laevateinn", "level": 50, "mat": "laevateinn_shard", "count": 10, "also": [["muspel_heart", 4]], "drops": [["void_stalker", 12], ["void_jelly", 8]], "emerald": 256, "ore": 6}
+    ],
     "special": {
       "laevateinn": {"name": "종말의 불꽃", "stacks": 5, "secs": 6, "burst": 50, "radius": 3, "element": "fire",
         "text": "적을 맞힐 때마다 불씨가 하나씩 쌓입니다 (최대 {stacks} · {secs}초). 불씨가 가득 차면 다음 타격이 폭발해 둘레 {radius}칸의 적에게 그 타격 피해의 {burst}% 를 불 피해로 줍니다."}

@@ -302,7 +302,7 @@ public final class RpgSmithTests {
     public void salvageGear(GameTestHelper h) {
         ServerPlayer sp = RpgGearTests.player(h);
         Forms.HEADLESS.add(sp.getUUID());
-        h.assertTrue(Salvage.enabled() && Smith.CRAFT_PAGES.size() == 5 && Smith.salvagePage(3) && Smith.salvagePageIndex() == 3 && Smith.artifactPage(4),
+        h.assertTrue(Salvage.enabled() && Smith.CRAFT_PAGES.size() == 7 && Smith.salvagePage(5) && Smith.salvagePageIndex() == 5 && Smith.artifactPage(6),
                 "salvage page " + Smith.CRAFT_PAGES);
         ArmorGear.Island isle = ArmorGear.island("sands");
         ArmorGear.Def commonChest = ArmorGear.def("sands", ArmorGear.sets("sands", "common").get(0), "chest");
@@ -442,26 +442,36 @@ public final class RpgSmithTests {
         });
     }
 
-    /** 보스 무기 제작 (영웅 쪽 첫 무기): 별철 광석이 하나 모자라면 아무것도 쓰지 않음, 채우면 재료 · 실버 · 별철 광석을 내고 무기 */
+    /**
+     * 2026-12-11 무기 제작 (무기 컨셉 — 영웅 쪽의 심해): 컨셉 칸 → 종류 고르기 → 확인 창. 별철 광석이 하나 모자라면 아무것도 쓰지 않음, 채우면 재료 · 실버 ·
+     * 별철 광석을 내고 컨셉 무기 (부옵션 셋을 굴림). 윗줄 왼쪽 = 컨셉 창으로, 윗줄 가운데 = 다음 쪽 (초월)
+     */
     @GameTest(maxTicks = 40)
     public void craftBossWeapon(GameTestHelper h) {
         ServerPlayer sp = RpgGearTests.player(h);
         Forms.HEADLESS.add(sp.getUUID());
-        List<Smith.Recipe> hero = Smith.craftPage(Smith.craftRecipes(), 0);
-        h.assertTrue(!hero.isEmpty() && Smith.craftPage(Smith.craftRecipes(), 1).size() > 0, "recipes on both pages");
-        Smith.Recipe r = hero.get(0);
+        int page = -1;
+        for (int p = 0; p < Smith.CRAFT_PAGES.size(); p++) if (Smith.CRAFT_PAGES.get(p).grade().equals("hero")) page = p;
+        List<Smith.Group> groups = Smith.craftGroups(Smith.craftRecipes(), page);
+        h.assertTrue(page == 3 && groups.size() == 2 && groups.get(0).concept().equals("abyss") && groups.get(0).level() == 30 && groups.get(1).concept().equals("worldtree")
+                && groups.get(1).level() == 40 && !groups.get(0).sameMats(), "hero page: abyss 30 · worldtree 40 (" + groups.size() + ")");
+        Smith.Recipe r = groups.get(0).recipes().get(0);
         for (Smith.Mat m : r.mats()) sp.getInventory().add(new ItemStack(m.item(), m.count()));
         mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, r.emerald() + 5);
         sp.getInventory().setItem(31, new ItemStack(ore(), r.ore() - 1));
         Item weapon = RpgItems.byId(r.w().id());
-        Smith.smithLoop(sp, "craft", null);
+        h.assertTrue(weapon != null && "abyss".equals(r.w().concept()) && r.ore() > 0, "abyss weapon " + r.w().id());
+        Smith.openCraftPage(sp, page);
         FormNet.ChestPayload c = chest(sp);
-        h.assertTrue(c != null && c.title().contains("보스 무기 제작") && c.title().contains("영웅"), "craft window (hero page first): " + (c == null ? null : c.title()));
-        h.assertTrue(c.slots().get(9).icon().item().is(weapon), "first hero weapon at slot 9");
+        h.assertTrue(c != null && c.title().contains("무기 제작") && c.title().contains("영웅"), "craft window (hero page): " + (c == null ? null : c.title()));
+        h.assertTrue(c.slots().get(9).icon().item().is(weapon) && c.slots().get(9).name().contains("심해 무기"), "abyss group at slot 9 " + c.slots().get(9).name());
+        Forms.answer(sp, 9, null);
+        c = chest(sp);
+        h.assertTrue(c != null && c.title().contains("심해") && c.slots().get(9).icon().item().is(weapon), "type window: " + (c == null ? null : c.title()));
         Forms.answer(sp, 9, null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains("보스 무기 제작"), "confirm window");
         Forms.answer(sp, 11, null);
-        h.assertTrue(body(sp).contains("재료 부족") && body(sp).contains("별철 광석 1"), "lack: " + body(sp));
+        h.assertTrue(body(sp).contains("재료 부족") && body(sp).contains("별철 광석 1") && chest(sp).title().contains("심해"), "lack (back on the type window): " + body(sp));
         for (Smith.Mat m : r.mats()) h.assertTrue(RpgGearTests.countIn(sp, m.item()) == m.count(), "kept " + m.name());
         h.assertTrue(Inv.money(sp) == r.emerald() + 5 && RpgGearTests.countIn(sp, weapon) == 0, "nothing used");
         // 별철 광석을 채우고 다시
@@ -472,7 +482,13 @@ public final class RpgSmithTests {
         for (Smith.Mat m : r.mats()) h.assertTrue(RpgGearTests.countIn(sp, m.item()) == 0, "used " + m.name());
         h.assertTrue(Inv.money(sp) == 5 && RpgGearTests.countIn(sp, ore()) == 0, "paid: " + Inv.money(sp));
         h.assertTrue(RpgGearTests.countIn(sp, weapon) == 1, "got " + r.w().id());
-        // 윗줄 가운데 칸: 초월 쪽
+        ItemStack made = ItemStack.EMPTY;
+        for (int i = 0; i < 36; i++) if (sp.getInventory().getItem(i).is(weapon)) made = sp.getInventory().getItem(i);
+        h.assertTrue(mmorpg.fabric.gear.WeaponData.rolled(made) && mmorpg.fabric.gear.WeaponData.subs(made).size() == 3, "three sub options rolled "
+                + mmorpg.fabric.gear.WeaponData.subs(made));
+        // 윗줄 왼쪽 칸: 컨셉 창으로 → 윗줄 가운데 칸: 초월 쪽
+        Forms.answer(sp, 0, null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("영웅"), "back on the hero page: " + (chest(sp) == null ? null : chest(sp).title()));
         Forms.answer(sp, 4, null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains("초월"), "other page: " + (chest(sp) == null ? null : chest(sp).title()));
         finish(h, sp);
