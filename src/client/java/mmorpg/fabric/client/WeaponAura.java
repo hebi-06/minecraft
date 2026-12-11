@@ -80,7 +80,29 @@ public final class WeaponAura {
     public static WeaponFxData.Spec specOf(ItemStack stack) {
         if (stack.isEmpty()) return null;
         Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        return "rpg".equals(id.getNamespace()) ? WeaponFxData.BY_ITEM.get(id.getPath()) : null;
+        if (!"rpg".equals(id.getNamespace())) return null;
+        WeaponFxData.Spec own = WeaponFxData.BY_ITEM.get(id.getPath());
+        return own != null ? own : CONCEPT_SPECS.computeIfAbsent(id.getPath(), WeaponAura::conceptSpec).orElse(null);
+    }
+
+    /** 2026-12-11 컨셉 무기 (rpg:&lt;종류&gt;_&lt;컨셉&gt;_l&lt;레벨&gt;) 의 빛 알갱이 — 아이템 경로마다 한 번 셈 (없으면 빈 값) */
+    private static final java.util.Map<String, java.util.Optional<WeaponFxData.Spec>> CONCEPT_SPECS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 컨셉 무기의 자리표 모델은 같은 종류 · 등급 · 레벨의 예전 조합 모델에 색만 바꾼 것 (tools/weapon_concept_art.py) → 빛 알갱이도 그 예전 조합의 것을
+     * 컨셉 색으로 (자리 · 양은 그대로). 예전 조합에 빛 알갱이가 없으면 (일반 · 희귀 · 고귀) 없음.
+     */
+    private static java.util.Optional<WeaponFxData.Spec> conceptSpec(String path) {
+        mmorpg.core.Weapon w = mmorpg.core.Weapons.parseWeapon("rpg:" + path);
+        mmorpg.core.WeaponConcepts.Concept c = mmorpg.core.WeaponConcepts.of(w);
+        if (c == null) return java.util.Optional.empty();
+        WeaponFxData.Spec base = WeaponFxData.BY_ITEM.get(w.type() + "_l" + w.level() + "_" + w.grade().id());
+        if (base == null) return java.util.Optional.empty();
+        int rgb = (c.rgb()[0] << 16) | (c.rgb()[1] << 8) | c.rgb()[2];
+        int[] colors = new int[base.colors().length];
+        java.util.Arrays.fill(colors, rgb);
+        return java.util.Optional.of(new WeaponFxData.Spec(base.design(), base.fpX(), base.fpY(), base.fpZ(), base.armX(), base.armY(), base.armZ(), base.rate(),
+                base.radius(), base.speed(), base.accel(), base.drag(), base.life(), base.size(), base.texture(), base.cuts(), colors));
     }
 
     /** 이번 틱에 뿌릴 수 (초당 rate 개 — 20틱에 고르게) */

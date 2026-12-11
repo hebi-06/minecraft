@@ -366,6 +366,8 @@ public final class Smith {
         Component custom = cur.get(DataComponents.CUSTOM_NAME);
         if (custom != null) next.set(DataComponents.CUSTOM_NAME, custom);
         WeaponEnhance.write(next, WeaponEnhance.of(cur));
+        mmorpg.fabric.gear.WeaponData.copy(cur, next); // 2026-12-11 부옵션도 그대로 (굴리지 않은 것이었으면 아래에서 굴림)
+        mmorpg.fabric.gear.WeaponData.fresh(next);
         if (e.goldStep()) {
             // 모두 있는 것을 위에서 확인했으므로 차례로 냄 (재료 먼저 — 하나라도 실패하면 그 뒤는 내지 않음)
             for (Map.Entry<String, Integer> x : e.items().entrySet()) {
@@ -517,7 +519,8 @@ public final class Smith {
         if (recipes != null) return recipes;
         List<Recipe> out = new ArrayList<>();
         for (Obj r : Crafting.RECIPES) {
-            Weapon w = Weapons.weaponFrom(r.str("type"), r.num("level"), r.str("grade"));
+            // 2026-12-11 무기 컨셉: 만드는 것은 그 칸의 지금 무기 (영웅 30 → 심해 · 초월 40 → 레바테인 · 고귀 → 황금 — Weapons.current)
+            Weapon w = Weapons.current(r.str("type"), r.num("level"), r.str("grade"));
             List<Mat> mats = new ArrayList<>();
             boolean all = true;
             for (Crafting.Material m : Crafting.craftMaterials(r)) {

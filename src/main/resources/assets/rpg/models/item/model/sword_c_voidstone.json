@@ -1,0 +1,7 @@
+{
+  "parent": "rpg:item/model/sword_lv0",
+  "textures": {
+    "0": "rpg:item/model/sword_c_voidstone",
+    "particle": "rpg:item/model/sword_c_voidstone"
+  }
+}

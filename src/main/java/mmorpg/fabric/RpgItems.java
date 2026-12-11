@@ -25,7 +25,12 @@ public final class RpgItems {
 
     /** 등록한 무기 (TYPE_ORDER → 등급 → 레벨 순, 마지막에 제작 전용 TYPE_ONLY — 마검 · 12단계 창 · 낫 · 전투 망치 · 성스러운 홀) */
     public static final List<RpgWeaponItem> WEAPONS = new ArrayList<>();
-    /** 무기 ID (rpg:sword_l10_rare) → 아이템 */
+    /**
+     * 2026-12-11 컨셉 무기 (rpg:&lt;종류&gt;_&lt;컨셉&gt;_l&lt;레벨&gt; — core WeaponConcepts: 컨셉 차례 → 종류 → 레벨, 505). 새로 얻는 무기는 모두 이쪽 —
+     * 위 WEAPONS (예전 조합 275) 는 예전 아이템으로 남아 그대로 동작하고, 접속 때 같은 칸의 컨셉 무기로 바뀜 (gear/WeaponConvert)
+     */
+    public static final List<RpgWeaponItem> CONCEPT_WEAPONS = new ArrayList<>();
+    /** 무기 ID (rpg:sword_l10_rare · rpg:sword_frost_l30) → 아이템 */
     private static final Map<String, RpgWeaponItem> BY_ID = new HashMap<>();
     public static Item STAT_BOOK;
     public static final ResourceKey<CreativeModeTab> TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mmorpg.id("main"));
@@ -50,6 +55,14 @@ public final class RpgItems {
                 }
             }
         }
+        for (String id : mmorpg.core.WeaponConcepts.allIds()) {
+            Weapon w = Weapons.parseWeapon(id);
+            if (w == null) continue;
+            ResourceKey<Item> key = key(id.substring((Mmorpg.NS + ":").length()));
+            RpgWeaponItem item = Registry.register(BuiltInRegistries.ITEM, key, new RpgWeaponItem(w, RpgWeaponItem.properties(w).setId(key)));
+            CONCEPT_WEAPONS.add(item);
+            BY_ID.put(w.id(), item);
+        }
         ResourceKey<Item> bookKey = key("stat_book");
         STAT_BOOK = Registry.register(BuiltInRegistries.ITEM, bookKey, new StatBookItem(new Item.Properties().stacksTo(1).setId(bookKey)));
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, TAB, FabricCreativeModeTab.builder()
@@ -59,6 +72,7 @@ public final class RpgItems {
                     output.accept(STAT_BOOK);
                     output.accept(mmorpg.fabric.economy.EconomyItems.GOLD_COIN);
                     output.accept(mmorpg.fabric.economy.EconomyItems.SILVER_COIN);
+                    for (RpgWeaponItem w : CONCEPT_WEAPONS) output.accept(w);
                     for (RpgWeaponItem w : WEAPONS) output.accept(w);
                 })
                 .build());

@@ -101,7 +101,8 @@ public final class Shop {
         for (int r = 0; r < Math.min(ROWS.length, grades.size()); r++) {
             String g = String.valueOf(grades.get(r));
             List<Weapon> row = new ArrayList<>();
-            for (String t : pageTypes(page)) row.add(Weapons.isValidWeapon(level, g, t) ? Weapons.weaponFrom(t, level, g) : null);
+            // 2026-12-11 무기 컨셉: 그 칸의 지금 무기 (깡공 컨셉 — 철 · 강철 · 화강암 · 푸른 강철)
+            for (String t : pageTypes(page)) row.add(Weapons.current(t, level, g));
             out.add(row);
         }
         return out;
@@ -113,7 +114,7 @@ public final class Shop {
         List<String> types = pageTypes(other);
         List<String> names = new ArrayList<>();
         for (String t : types) names.add(R.obj("TYPES").obj(t).str("name"));
-        Weapon sample = types.isEmpty() ? null : Weapons.weaponFrom(types.get(0), level, "common");
+        Weapon sample = types.isEmpty() ? null : Weapons.current(types.get(0), level, "common");
         ItemStack icon = sample != null ? weaponItem(sample) : mmorpg.fabric.ui.UiIcons.of("sword_emblem");
         String title = other == 1 ? "§e새 무기 보기 §7→" : "§e← 기본 무기 보기";
         return Slot.of(icon, title).lore("§7" + String.join(" · ", names), "§8일반 · 희귀 " + level + "렙");

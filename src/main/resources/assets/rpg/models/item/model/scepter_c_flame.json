@@ -1,0 +1,7 @@
+{
+  "parent": "rpg:item/model/scepter_rare_lv0",
+  "textures": {
+    "0": "rpg:item/model/scepter_c_flame",
+    "particle": "rpg:item/model/scepter_c_flame"
+  }
+}

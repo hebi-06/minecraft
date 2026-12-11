@@ -86,6 +86,7 @@ public final class Inv {
 
     /** 주기 (가득 차면 발밑) */
     public static void give(ServerPlayer sp, ItemStack stack) {
+        mmorpg.fabric.gear.WeaponData.fresh(stack); // 2026-12-11 컨셉 무기는 얻을 때 부옵션을 굴림 (상점 · 제작 · 보상 — 이미 굴린 것 · 다른 아이템은 그대로)
         Notify.give(sp, stack);
     }
 

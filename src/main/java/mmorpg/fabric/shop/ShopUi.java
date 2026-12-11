@@ -212,8 +212,7 @@ public final class ShopUi {
             Grade grade = R.grade(gid);
             boolean first = true;
             for (String type : Shop.pageTypes(page)) {
-                if (!Weapons.isValidWeapon(level, gid, type)) continue;
-                Weapon w = Weapons.weaponFrom(type, level, gid);
+                Weapon w = Weapons.current(type, level, gid); // 2026-12-11 무기 컨셉: 그 칸의 지금 무기 (깡공 컨셉)
                 if (w == null) continue;
                 int price = (int) Weapons.shopPrice(w);
                 boolean can = bal >= price;
@@ -372,8 +371,7 @@ public final class ShopUi {
                     for (Object go : Shop.SHOP.list("grades")) {
                         for (String type : Shop.pageTypes(Math.max(0, s.page))) {
                             String gid = String.valueOf(go);
-                            if (!Weapons.isValidWeapon(level, gid, type)) continue;
-                            Weapon x = Weapons.weaponFrom(type, level, gid);
+                            Weapon x = Weapons.current(type, level, gid);
                             if (x != null && x.id().equals(k[1])) w = x;
                         }
                     }

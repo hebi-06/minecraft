@@ -1,0 +1,78 @@
+package mmorpg.fabric.gear;
+
+import mmorpg.core.Weapon;
+import mmorpg.core.WeaponConcepts;
+import mmorpg.core.Weapons;
+import mmorpg.fabric.Notify;
+import mmorpg.fabric.RpgItems;
+import mmorpg.fabric.RpgWeaponItem;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * 2026-12-11 무기 컨셉: 예전 조합 무기 (rpg:&lt;종류&gt;_l&lt;레벨&gt;_&lt;등급&gt; — 철검 · 발뭉 · 그람 …) 를 같은 종류 · 같은 등급 · 같은 레벨의 컨셉 무기로 바꿈
+ * (core Weapons.currentWeapon — 일반 → 철 · 강철, 희귀 → 푸른 강철, 고귀 → 황금 · 룬 · 별철, 영웅 → 심해, 초월 → 레바테인).
+ * <ul>
+ * <li>강화 단계 · 이름표 · 시험용 표시 같은 구성 요소는 그대로, 부옵션은 그 등급 수만큼 새로 굴림. 기본 공격력은 같거나 높음 (깡공 컨셉 +8%).
+ * <li>언제: 접속할 때 가방 · 엔더 상자. 주기 검사는 하지 않음 — 예전 무기는 바뀌기 전에도 그대로 동작하고 (주옵션 없음), 새로 얻을 길이 없어 접속 때로 충분.
+ * <li>원래 디자인 (예전 조합의 모양) 은 그 사람의 무기 스킨으로 줌 ({@link #onConvert} — cosmetic 쪽이 채움).
+ * </ul>
+ */
+public final class WeaponConvert {
+    private WeaponConvert() {}
+
+    /** 바뀐 무기마다 부름 (플레이어 · 예전 무기 · 새 무기) — 원래 디자인을 스킨으로 주는 쪽이 건다 (없으면 아무것도 하지 않음) */
+    public interface Hook {
+        void converted(ServerPlayer sp, Weapon old, Weapon now);
+    }
+
+    public static Hook onConvert = (sp, old, now) -> {};
+
+    /** Mmorpg.onInitialize */
+    public static void init() {
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer sp = handler.player;
+            int n = convertAll(sp, sp.getInventory()) + convertAll(sp, sp.getEnderChestInventory());
+            if (n > 0) Notify.say(sp, "§6[무기] §f예전 무기 " + n + "자루가 새 컨셉 무기로 바뀌었습니다. §7원래 모양은 무기 스킨으로 받았습니다 (꾸미기 창).");
+        });
+    }
+
+    /** 예전 조합 무기면 바뀔 컨셉 무기 (아니면 null) */
+    public static Weapon target(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !WeaponConcepts.enabled() || !(stack.getItem() instanceof RpgWeaponItem item)) return null;
+        Weapon old = item.weapon();
+        if (old.concept() != null) return null;
+        Weapon now = Weapons.currentWeapon(old);
+        return now == null || now.concept() == null || RpgItems.byId(now.id()) == null ? null : now;
+    }
+
+    /** 예전 조합 무기 하나를 컨셉 무기로 (구성 요소 그대로 · 부옵션 굴림) — 바뀔 것이 없으면 null */
+    public static ItemStack convert(ItemStack old) {
+        Weapon now = target(old);
+        if (now == null) return null;
+        ItemStack out = old.transmuteCopy(RpgItems.byId(now.id()), old.getCount());
+        WeaponData.fresh(out);
+        return out;
+    }
+
+    /** 칸마다 바꿈 — 바뀐 수 */
+    public static int convertAll(ServerPlayer sp, Container c) {
+        int n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) {
+            ItemStack s = c.getItem(i);
+            ItemStack now = convert(s);
+            if (now == null) continue;
+            Weapon old = ((RpgWeaponItem) s.getItem()).weapon();
+            c.setItem(i, now);
+            n++;
+            try {
+                onConvert.converted(sp, old, ((RpgWeaponItem) now.getItem()).weapon());
+            } catch (RuntimeException e) {
+                mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] weapon convert hook", e);
+            }
+        }
+        return n;
+    }
+}

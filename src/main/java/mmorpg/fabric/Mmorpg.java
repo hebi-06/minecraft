@@ -28,6 +28,7 @@ public final class Mmorpg implements ModInitializer {
         Props.init(); // 베드락 동적 속성 (엔티티 · 플레이어 · 세계)
         RpgParticles.init();
         mmorpg.fabric.gear.WeaponEnhance.init(); // 무기 강화 단계 (아이템 구성 요소 — 아이템보다 먼저)
+        mmorpg.fabric.gear.WeaponData.init(); // 2026-12-11 무기 컨셉: 부옵션 (아이템 구성 요소)
         mmorpg.fabric.rune.Breakthrough.initComponent(); // 룬 돌파 단계 (8단계 — 아이템 구성 요소)
         RpgItems.init();
         RpgNet.init();
@@ -46,6 +47,7 @@ public final class Mmorpg implements ModInitializer {
         RuneSystem.init();
         mmorpg.fabric.job.JobSystem.init(); // 0.27.0 직업 (전직 · 직업 스킬 칸 다섯 · 특성 · /job — 직업 스킬 칸 패킷은 RuneSystem 의 SkillBar 가 등록)
         mmorpg.fabric.gear.ArmorSystem.init();
+        mmorpg.fabric.gear.WeaponConvert.init(); // 2026-12-11 무기 컨셉: 접속 때 예전 조합 무기 → 컨셉 무기
         mmorpg.fabric.shop.ShopCommands.init();
         mmorpg.fabric.npc.Npcs.init();
         mmorpg.fabric.npc.NpcEditor.init(); // NPC · 퀘스트 설정 창 (Npcs 훅 · /npc)

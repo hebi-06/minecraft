@@ -75,7 +75,8 @@ public final class RpgWeaponItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
-        for (String line : Weapons.weaponInfo(weapon, false, mmorpg.fabric.gear.WeaponEnhance.of(stack))) {
+        // 2026-12-11 무기 컨셉: 컨셉 무기는 끝에 주옵션 (깡공) · 이 아이템의 부옵션 (아직 굴리지 않았으면 "얻을 때 N개 굴림") · 특수 능력
+        for (String line : Weapons.weaponInfo(weapon, false, mmorpg.fabric.gear.WeaponEnhance.of(stack), mmorpg.fabric.gear.WeaponData.subsOrNull(stack))) {
             tooltip.accept(Component.literal(BedrockText.toJava(line)));
         }
     }

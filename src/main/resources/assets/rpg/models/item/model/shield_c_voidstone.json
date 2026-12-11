@@ -1,0 +1,7 @@
+{
+  "parent": "rpg:item/model/shield_lv0",
+  "textures": {
+    "0": "rpg:item/model/shield_c_voidstone",
+    "particle": "rpg:item/model/shield_c_voidstone"
+  }
+}

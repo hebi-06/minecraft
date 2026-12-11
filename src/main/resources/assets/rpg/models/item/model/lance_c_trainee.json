@@ -1,0 +1,7 @@
+{
+  "parent": "rpg:item/model/lance_lv0",
+  "textures": {
+    "0": "rpg:item/model/lance_c_trainee",
+    "particle": "rpg:item/model/lance_c_trainee"
+  }
+}

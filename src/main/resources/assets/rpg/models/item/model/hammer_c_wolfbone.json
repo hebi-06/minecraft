@@ -1,0 +1,7 @@
+{
+  "parent": "rpg:item/model/hammer_lv0",
+  "textures": {
+    "0": "rpg:item/model/hammer_c_wolfbone",
+    "particle": "rpg:item/model/hammer_c_wolfbone"
+  }
+}

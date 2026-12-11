@@ -223,6 +223,15 @@ public final class ArmorSystem {
             if (enforce) worn.add(w);
         }
         Map<String, Double> totals = ArmorGear.totals(worn);
+        // 2026-12-11 무기 컨셉: 오른손에 든 컨셉 무기의 주옵션 · 부옵션을 같은 합에 (갑옷과 같은 스탯 이름 — 쓸 수 없는 무기 (요구 레벨) 는 빼고).
+        // 아직 부옵션을 굴리지 않은 무기 (명령어로 준 것 등) 는 처음 들 때 굴림
+        ItemStack held = sp.getMainHandItem();
+        mmorpg.core.Weapon heldWeapon = enforce ? WeaponData.concept(held) : null;
+        if (heldWeapon != null && mmorpg.fabric.RpgCombat.lackOf(sp, heldWeapon).isEmpty()) {
+            WeaponData.fresh(held);
+            for (Map.Entry<String, Double> e : WeaponData.totals(held).entrySet()) totals.merge(e.getKey(), e.getValue(), Double::sum);
+            totals.replaceAll((k, v) -> ArmorGear.round1(v));
+        }
         double defense = ArmorGear.defenseTotal(worn, totals);
         Map<String, Integer> abilities = ArmorGear.abilityPieces(worn);
         String key = totals + "|" + Math.round(defense * 10) + "|" + abilities;
