@@ -228,8 +228,12 @@ public final class RpgWeaponsMoreTests {
                 && hero.get(0).recipes().get(3).w().type().equals("shield") && hero.get(0).recipes().get(4).w().type().equals("bow")
                 && hero.get(1).recipes().get(0).w().id().equals("rpg:sword_worldtree_l40"), "hero page: abyss 10 · worldtree 10 (old boss recipes + the four missing types) "
                         + hero.get(0).recipes().size() + " / " + hero.get(1).recipes().size());
-        h.assertTrue(Smith.craftGroups(all, 0).size() == 11 && Smith.craftGroups(all, 1).size() == 7 && Smith.craftGroups(all, 4).size() == 1
-                && Smith.craftGroups(all, 4).get(0).recipes().size() == 11, "common 11 · rare 7 · transcend 1 (laevateinn — eleven types)");
+        // 일반 쪽 = 주옵션 컨셉 열하나 + 화강암 50 · 55렙 (깡공 — 상점 레벨 밖이라 제작) = 열셋, 컨셉 차례 (화강암이 끝)
+        List<Smith.Group> common = Smith.craftGroups(all, 0);
+        h.assertTrue(common.size() == 13 && common.get(0).concept().equals("trainee") && common.get(11).concept().equals("granite") && common.get(11).level() == 50
+                && common.get(12).concept().equals("granite") && common.get(12).level() == 55 && common.get(12).recipes().size() == 10 && common.get(12).sameMats()
+                && Smith.craftGroups(all, 1).size() == 7 && Smith.craftGroups(all, 4).size() == 1
+                && Smith.craftGroups(all, 4).get(0).recipes().size() == 11, "common 13 (granite 50 · 55 last) · rare 7 · transcend 1 (laevateinn — eleven types): " + common.size());
         h.assertTrue(Smith.nextCraftPage(all, 0) == 1 && Smith.nextCraftPage(all, 1) == 2 && Smith.nextCraftPage(all, 2) == 3 && Smith.nextCraftPage(all, 3) == 4
                 && Smith.nextCraftPage(all, 4) == 5 && Smith.salvagePage(5) && Smith.nextCraftPage(all, 5) == 6 && Smith.artifactPage(6) && Smith.nextCraftPage(all, 6) == 0,
                 "page cycle common → rare → noble → hero → transcend → salvage → artifacts → common");
