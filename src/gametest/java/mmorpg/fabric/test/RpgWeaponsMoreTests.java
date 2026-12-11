@@ -223,8 +223,11 @@ public final class RpgWeaponsMoreTests {
                 && noble.get(1).concept().equals("gold") && noble.get(1).level() == 20 && noble.get(2).concept().equals("rune") && noble.get(2).recipes().size() == 10
                 && noble.get(2).sameMats() && noble.get(3).concept().equals("starsteel"), "noble page: gold 10 · gold 20 · rune · starsteel (" + noble.size() + ")");
         List<Smith.Group> hero = Smith.craftGroups(all, 3);
-        h.assertTrue(hero.size() == 2 && hero.get(0).recipes().size() == 8 && hero.get(1).recipes().size() == 8, "hero page: abyss 8 · worldtree 8 (the old transcend recipes "
-                + "without the greatsword)");
+        // 예전 제작법 여덟 + 예전에 없던 종류 둘씩 (심해 활 · 방패, 세계수 검 · 방패 — WEAPON_CONCEPTS.craft 의 types) = 열 종류 모두, 종류 차례 그대로
+        h.assertTrue(hero.size() == 2 && hero.get(0).recipes().size() == 10 && hero.get(1).recipes().size() == 10 && hero.get(0).recipes().get(0).w().type().equals("sword")
+                && hero.get(0).recipes().get(3).w().type().equals("shield") && hero.get(0).recipes().get(4).w().type().equals("bow")
+                && hero.get(1).recipes().get(0).w().id().equals("rpg:sword_worldtree_l40"), "hero page: abyss 10 · worldtree 10 (old boss recipes + the four missing types) "
+                        + hero.get(0).recipes().size() + " / " + hero.get(1).recipes().size());
         h.assertTrue(Smith.craftGroups(all, 0).size() == 11 && Smith.craftGroups(all, 1).size() == 7 && Smith.craftGroups(all, 4).size() == 1
                 && Smith.craftGroups(all, 4).get(0).recipes().size() == 11, "common 11 · rare 7 · transcend 1 (laevateinn — eleven types)");
         h.assertTrue(Smith.nextCraftPage(all, 0) == 1 && Smith.nextCraftPage(all, 1) == 2 && Smith.nextCraftPage(all, 2) == 3 && Smith.nextCraftPage(all, 3) == 4
