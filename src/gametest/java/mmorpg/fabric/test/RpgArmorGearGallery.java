@@ -225,7 +225,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         ctx.setScreen(() -> null);
         ctx.getInput().pressKey(options -> options.keyHotbarSlots[2]);
         ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-        ctx.getInput().lookAt(0F, -3F); // (큐브는 몸 앞 2칸 · 머리 조금 위에 뜸)
+        ctx.getInput().lookAt(0F, -8F); // (큐브는 몸 앞 2칸 · 머리 위에 뜸 — 화면 위쪽 가운데)
         ctx.waitTicks(10);
         boolean held = server.computeOnServer(s -> player(s).getMainHandItem().getItem() instanceof mmorpg.fabric.gear.GearCubeItem);
         if (!held) failures.add("sands cube not in hand");

@@ -160,17 +160,25 @@ public final class GearCubes {
         return best;
     }
 
+    /** 큐브가 다 떠오른 높이 (발에서) — 먼저 머리 위, 천장이 낮으면 눈높이 */
+    private static final double[] SPOT_HEIGHTS = {2.2, 1.5};
+    /** 큐브까지의 거리 (몸 앞) — 막혔으면 더 가까이 */
+    private static final double[] SPOT_AHEAD = {2.0, 1.4, 0.9};
+
     /**
-     * 큐브가 뜨는 자리: 몸 앞 2칸 · 머리 높이보다 조금 위 (1인칭에서는 조준점 바로 위, 3인칭 뒤 카메라에서는 머리 위로 보임 — 가슴 높이면 몸에 가려짐, CI 48753739404),
-     * 막혔으면 더 가까이, 다 막혔으면 머리 위
+     * 큐브가 뜨는 자리: 몸 앞 2칸 · 머리보다 조금 위 (발에서 2.2칸 — 1인칭에서는 화면 위쪽 가운데라 조준점 · 큰 글자를 가리지 않고,
+     * 3인칭 뒤 카메라에서는 머리 위로 보임. 가슴 · 머리 높이면 자기 몸에 가려짐 — CI 48753739404 · 48755715757 사진).
+     * 그 칸이 막혔으면 (낮은 천장 · 벽) 눈높이 → 더 가까이, 다 막혔으면 머리 위
      */
     private static Vec3 spot(ServerPlayer sp) {
         ServerLevel level = sp.level();
         Vec3 f = Vec3.directionFromRotation(0, sp.getYRot());
-        for (double d : new double[] {2.0, 1.4, 0.9}) {
-            Vec3 p = new Vec3(sp.getX() + f.x * d, sp.getY() + 1.85, sp.getZ() + f.z * d);
-            BlockPos bp = BlockPos.containing(p);
-            if (level.getBlockState(bp).getCollisionShape(level, bp).isEmpty()) return p;
+        for (double up : SPOT_HEIGHTS) {
+            for (double d : SPOT_AHEAD) {
+                Vec3 p = new Vec3(sp.getX() + f.x * d, sp.getY() + up, sp.getZ() + f.z * d);
+                BlockPos bp = BlockPos.containing(p);
+                if (level.getBlockState(bp).getCollisionShape(level, bp).isEmpty()) return p;
+            }
         }
         return new Vec3(sp.getX(), sp.getY() + 2.6, sp.getZ());
     }

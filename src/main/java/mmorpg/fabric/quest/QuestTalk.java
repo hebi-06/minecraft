@@ -35,10 +35,10 @@ public final class QuestTalk {
     /** NPC 대화창 한 장에 보이는 퀘스트 수 */
     static final int TALK_PAGE = 3;
     private static final Map<String, Integer> KIND_ORDER = Map.ofEntries(Map.entry("deliver", 0), Map.entry("turnin", 0), Map.entry("offer", 1), Map.entry("progress", 2),
-            Map.entry("wait", 2), Map.entry("more", 3), Map.entry("smith", 4), Map.entry("enhance", 4), Map.entry("craft", 4), Map.entry("artifact", 4), Map.entry("shop", 4), Map.entry("armor", 4),
+            Map.entry("wait", 2), Map.entry("more", 3), Map.entry("smith", 4), Map.entry("enhance", 4), Map.entry("craft", 4), Map.entry("artifact", 4), Map.entry("salvage", 4), Map.entry("shop", 4), Map.entry("armor", 4),
             Map.entry("runesmith", 4), Map.entry("job", 4), Map.entry("jobup", 4), Map.entry("bye", 5));
     /** 대화창의 일거리 칸 (퀘스트가 아닌 것 — 0.27.0 직업 교관 job) */
-    private static final Set<String> SERVICE = Set.of("shop", "armor", "smith", "enhance", "craft", "artifact", "runesmith", "job", "jobup", "bye");
+    private static final Set<String> SERVICE = Set.of("shop", "armor", "smith", "enhance", "craft", "artifact", "salvage", "runesmith", "job", "jobup", "bye");
 
     /** 대화창 선택지 하나 (kind: deliver · turnin · offer · progress · wait · more · 일거리) */
     record Option(String kind, Quest q, String text, Icon icon) {}

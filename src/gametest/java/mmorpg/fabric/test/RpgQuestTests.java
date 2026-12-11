@@ -1055,4 +1055,41 @@ public final class RpgQuestTests {
         for (Mannequin m : list) if (!m.isRemoved() && m.isAlive()) out.add(m);
         return out;
     }
+
+    /**
+     * 2026-12-11 대장장이 대화의 "장비 분해" 바로 가기는 일거리 칸 (퀘스트가 아님 — CI 48755715757: 일거리 목록에 없어 퀘스트로 세어져,
+     * 퀘스트 없는 대장장이가 강화 창을 바로 열지 않고 대화창을 띄웠고 "대화 끝내기" 뒤에 놓였음):
+     * 인사말 · 퀘스트 없는 대장장이 = 대화창 없이 바로 강화 창 → 인사말이 있으면 대화창 — 장비 분해가 무기 제작 뒤 · 대화 끝내기 앞 → 고르면 제작 창의 장비 분해 쪽
+     */
+    @GameTest(maxTicks = 40)
+    public void smithSalvageIsService(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        Mannequin smith = npc(h, new Vec3(2.5, 2, 2.5), "시험 대장장이");
+        NpcData.setSmith(smith, true);
+        QuestTalk.talkLoop(sp, smith, null);
+        h.assertTrue(dialog(sp) == null && Forms.last(sp) instanceof FormNet.ChestPayload c && c.title().contains("무기 강화"),
+                "a smith without quests opens the enhance window at once: " + Forms.last(sp));
+        Forms.answer(sp, -1, null);
+        h.assertFalse(Forms.pending(sp), "window closed");
+
+        NpcData.setGreeting(smith, "어서 오게, 모험가.");
+        QuestTalk.talkLoop(sp, smith, null);
+        nextPages(sp);
+        List<String> cs = choices(sp);
+        int craft = -1;
+        int salvage = -1;
+        int bye = -1;
+        for (int i = 0; i < cs.size(); i++) {
+            if (cs.get(i).contains("보스 무기 제작")) craft = i;
+            if (cs.get(i).contains("장비 분해")) salvage = i;
+            if (cs.get(i).contains("대화 끝내기")) bye = i;
+        }
+        h.assertTrue(craft >= 0 && craft < salvage && salvage < bye && bye == cs.size() - 1, "salvage among the services: " + cs);
+        pick(h, sp, "장비 분해");
+        h.assertTrue(Forms.last(sp) instanceof FormNet.ChestPayload c && c.title().contains("장비 분해"), "salvage page: " + Forms.last(sp));
+        Forms.answer(sp, -1, null);
+        h.assertFalse(Forms.pending(sp), "flow ended");
+        smith.discard();
+        done(h, sp);
+    }
 }
