@@ -1064,32 +1064,37 @@ public final class RpgQuestTests {
     @GameTest(maxTicks = 40)
     public void smithSalvageIsService(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        Mannequin smith = npc(h, new Vec3(2.5, 2, 2.5), "시험 대장장이");
+        Mannequin smith = npc(h, new Vec3(3.5, 2, 3.5), "시험 대장장이");
         NpcData.setSmith(smith, true);
-        QuestTalk.talkLoop(sp, smith, null);
-        h.assertTrue(dialog(sp) == null && Forms.last(sp) instanceof FormNet.ChestPayload c && c.title().contains("무기 강화"),
-                "a smith without quests opens the enhance window at once: " + Forms.last(sp));
-        Forms.answer(sp, -1, null);
-        h.assertFalse(Forms.pending(sp), "window closed");
+        Forms.HEADLESS.add(sp.getUUID());
+        try {
+            QuestTalk.talkLoop(sp, smith, null);
+            h.assertTrue(dialog(sp) == null && Forms.last(sp) instanceof FormNet.ChestPayload c && c.title().contains("무기 강화"),
+                    "a smith without quests opens the enhance window at once: " + Forms.last(sp));
+            Forms.answer(sp, -1, null);
+            h.assertFalse(Forms.pending(sp), "window closed");
 
-        NpcData.setGreeting(smith, "어서 오게, 모험가.");
-        QuestTalk.talkLoop(sp, smith, null);
-        nextPages(sp);
-        List<String> cs = choices(sp);
-        int craft = -1;
-        int salvage = -1;
-        int bye = -1;
-        for (int i = 0; i < cs.size(); i++) {
-            if (cs.get(i).contains("보스 무기 제작")) craft = i;
-            if (cs.get(i).contains("장비 분해")) salvage = i;
-            if (cs.get(i).contains("대화 끝내기")) bye = i;
+            NpcData.setGreeting(smith, "어서 오게, 모험가.");
+            QuestTalk.talkLoop(sp, smith, null);
+            nextPages(sp);
+            List<String> cs = choices(sp);
+            int craft = -1;
+            int salvage = -1;
+            int bye = -1;
+            for (int i = 0; i < cs.size(); i++) {
+                if (cs.get(i).contains("보스 무기 제작")) craft = i;
+                if (cs.get(i).contains("장비 분해")) salvage = i;
+                if (cs.get(i).contains("대화 끝내기")) bye = i;
+            }
+            h.assertTrue(craft >= 0 && craft < salvage && salvage < bye && bye == cs.size() - 1, "salvage among the services: " + cs + " / " + dialogText(sp));
+            pick(h, sp, "장비 분해");
+            h.assertTrue(Forms.last(sp) instanceof FormNet.ChestPayload c && c.title().contains("장비 분해"), "salvage page: " + Forms.last(sp));
+            Forms.answer(sp, -1, null);
+            h.assertFalse(Forms.pending(sp), "flow ended");
+        } finally {
+            Forms.HEADLESS.remove(sp.getUUID());
+            smith.discard();
         }
-        h.assertTrue(craft >= 0 && craft < salvage && salvage < bye && bye == cs.size() - 1, "salvage among the services: " + cs);
-        pick(h, sp, "장비 분해");
-        h.assertTrue(Forms.last(sp) instanceof FormNet.ChestPayload c && c.title().contains("장비 분해"), "salvage page: " + Forms.last(sp));
-        Forms.answer(sp, -1, null);
-        h.assertFalse(Forms.pending(sp), "flow ended");
-        smith.discard();
         done(h, sp);
     }
 }
