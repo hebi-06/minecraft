@@ -200,7 +200,8 @@ public final class EnhanceWindow {
         if (scroll) {
             form.set(12, Slot.of(SCROLL.str("icon"), "§6" + SCROLL.str("name") + " 쓰고 강화").count(sc).lore("§r§7실패해도 단계가 떨어지지 않음", "§r§7(실패했을 때만 사라짐)"));
         }
-        form.set(13, Slot.of(e.item(), slotName(e)).lore(Weapons.weaponInfo(e.w(), false, e.n())));
+        // 2026-12-11 무기 컨셉: 그 무기에 굴려진 부옵션을 그대로 보임 (없으면 "얻을 때 N개 굴림" 으로 잘못 보였음)
+        form.set(13, Slot.of(e.item(), slotName(e)).lore(Weapons.weaponInfo(e.w(), false, e.n(), mmorpg.fabric.gear.WeaponData.subsOrNull(e.item()))));
         form.set(15, Slot.of(Icon.sprite("icon_cross"), "§c취소"));
         form.fillEmpty();
         List<String> lines = List.of(

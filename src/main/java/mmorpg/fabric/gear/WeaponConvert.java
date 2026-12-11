@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
  * (core Weapons.currentWeapon — 일반 → 철 · 강철, 희귀 → 푸른 강철, 고귀 → 황금 · 룬 · 별철, 영웅 → 심해, 초월 → 레바테인).
  * <ul>
  * <li>강화 단계 · 이름표 · 시험용 표시 같은 구성 요소는 그대로, 부옵션은 그 등급 수만큼 새로 굴림. 기본 공격력은 같거나 높음 (깡공 컨셉 +8%).
- * <li>언제: 접속할 때 가방 · 엔더 상자. 주기 검사는 하지 않음 — 예전 무기는 바뀌기 전에도 그대로 동작하고 (주옵션 없음), 새로 얻을 길이 없어 접속 때로 충분.
+ * <li>언제: 접속할 때 가방 · 엔더 상자 · 창고 (/창고 의 상자들). 주기 검사는 하지 않음 — 예전 무기는 바뀌기 전에도 그대로 동작하고 (주옵션 없음), 새로 얻을 길이 없어 접속 때로 충분.
  * <li>원래 디자인 (예전 조합의 모양) 은 그 사람의 무기 스킨으로 줌 ({@link #onConvert} — cosmetic 쪽이 채움).
  * </ul>
  */
@@ -34,7 +34,7 @@ public final class WeaponConvert {
     public static void init() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer sp = handler.player;
-            int n = convertAll(sp, sp.getInventory()) + convertAll(sp, sp.getEnderChestInventory());
+            int n = convertAll(sp, sp.getInventory()) + convertAll(sp, sp.getEnderChestInventory()) + convertStorage(sp);
             if (n > 0) Notify.say(sp, "§6[무기] §f예전 무기 " + n + "자루가 새 컨셉 무기로 바뀌었습니다. §7원래 모양은 무기 스킨으로 받았습니다 (꾸미기 창).");
         });
     }
@@ -55,6 +55,35 @@ public final class WeaponConvert {
         ItemStack out = old.transmuteCopy(RpgItems.byId(now.id()), old.getCount());
         WeaponData.fresh(out);
         return out;
+    }
+
+    /** 창고 (/창고 — storage.StorageData 의 상자들) 의 예전 무기도 바꿈 — 바뀐 수 */
+    public static int convertStorage(ServerPlayer sp) {
+        int n = 0;
+        try {
+            // 창고를 한 번도 쓰지 않은 사람은 기록을 만들지 않음 (getAttached — 없으면 null)
+            mmorpg.fabric.storage.StorageData d = mmorpg.fabric.storage.StorageData.TYPE == null ? null : sp.getAttached(mmorpg.fabric.storage.StorageData.TYPE);
+            if (d == null) return 0;
+            for (int p = 0; p < d.pageCount(); p++) {
+                java.util.List<ItemStack> items = d.page(p);
+                for (int i = 0; i < items.size(); i++) {
+                    ItemStack s = items.get(i);
+                    ItemStack now = convert(s);
+                    if (now == null) continue;
+                    Weapon old = ((RpgWeaponItem) s.getItem()).weapon();
+                    items.set(i, now);
+                    n++;
+                    try {
+                        onConvert.converted(sp, old, ((RpgWeaponItem) now.getItem()).weapon());
+                    } catch (RuntimeException e) {
+                        mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] weapon convert hook", e);
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] weapon convert (storage)", e);
+        }
+        return n;
     }
 
     /** 칸마다 바꿈 — 바뀐 수 */

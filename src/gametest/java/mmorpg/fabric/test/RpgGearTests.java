@@ -826,6 +826,18 @@ public final class RpgGearTests {
         h.assertTrue(mmorpg.fabric.cosmetic.Cosmetics.owns(sp, "classic_sword_hero") && mmorpg.fabric.cosmetic.Cosmetics.owns(sp, "classic_wand_transcend")
                 && mmorpg.fabric.cosmetic.Cosmetics.owns(sp, "classic_dagger_common") && !mmorpg.fabric.cosmetic.Cosmetics.owns(sp, "classic_sword_rare"), "old designs given as skins");
         h.assertTrue(mmorpg.fabric.gear.WeaponConvert.convertAll(sp, sp.getInventory()) == 0, "nothing left to change");
+        // 창고 (/창고) 의 예전 무기도 접속 때 바뀜 (convertStorage) — 다른 아이템 · 컨셉 무기는 그대로
+        mmorpg.fabric.storage.StorageData store = mmorpg.fabric.storage.StorageData.of(sp);
+        store.page(0).set(7, new ItemStack(RpgItems.byId("rpg:axe_l30_hero")));
+        store.page(1).set(0, new ItemStack(RpgItems.byId("rpg:lance_l20_noble")));
+        store.page(1).set(1, new ItemStack(Items.DIRT, 3));
+        int stored = mmorpg.fabric.gear.WeaponConvert.convertStorage(sp);
+        h.assertTrue(stored == 2 && store.page(0).get(7).is(RpgItems.byId("rpg:axe_abyss_l30")) && mmorpg.fabric.gear.WeaponData.subs(store.page(0).get(7)).size() == 3
+                && store.page(1).get(0).is(RpgItems.byId("rpg:lance_gold_l20")) && store.page(1).get(1).is(Items.DIRT) && mmorpg.fabric.gear.WeaponConvert.convertStorage(sp) == 0
+                && mmorpg.fabric.cosmetic.Cosmetics.owns(sp, "classic_axe_hero"), "storage weapons change too: " + stored + " " + store.page(0).get(7) + " " + store.page(1).get(0));
+        store.page(0).set(7, ItemStack.EMPTY);
+        store.page(1).set(0, ItemStack.EMPTY);
+        store.page(1).set(1, ItemStack.EMPTY);
         // 가방에 주면 부옵션을 굴림 (상점 · 제작 · 보상) — 예전 조합 무기는 굴리지 않음
         Inv.give(sp, new ItemStack(RpgItems.byId("rpg:bow_bluesteel_l20")));
         Inv.give(sp, new ItemStack(RpgItems.byId("rpg:bow_l20_rare")));

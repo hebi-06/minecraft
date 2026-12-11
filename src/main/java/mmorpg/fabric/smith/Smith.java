@@ -314,7 +314,9 @@ public final class Smith {
         int ore = Inv.count(sp, ore());
         ChestForm form = new ChestForm("레벨 제한 올리기");
         form.set(11, Slot.of(Icon.sprite("icon_check"), "§a올리기"));
-        form.set(13, Slot.of(Shop.weaponItem(e.to()), e.to().name()).lore(Weapons.weaponInfo(e.to())));
+        // 2026-12-11 무기 컨셉: 레벨을 올려도 부옵션 · 강화 단계는 그대로 — 지금 무기의 것을 보임
+        form.set(13, Slot.of(Shop.weaponItem(e.to()), e.to().name()).lore(Weapons.weaponInfo(e.to(), false, mmorpg.fabric.gear.WeaponEnhance.of(e.item()),
+                mmorpg.fabric.gear.WeaponData.subsOrNull(e.item()))));
         form.set(15, Slot.of(Icon.sprite("icon_cross"), "§c취소"));
         form.fillEmpty();
         double[] gap = levelGap(sp, e.to());

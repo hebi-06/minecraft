@@ -70,6 +70,11 @@ public final class StorageData {
         return pages.get(p);
     }
 
+    /** 만들어진 상자 수 (한 번이라도 쓴 상자까지 — 2026-12-11 접속 때 창고의 예전 무기를 바꾸는 gear.WeaponConvert 가 봄) */
+    public int pageCount() {
+        return pages.size();
+    }
+
     /** 앞 상자부터 처음 빈 칸 [상자, 칸] (열린 상자 안 — 없으면 null) */
     int[] firstEmpty() {
         for (int p = 0; p < unlocked(); p++) {
