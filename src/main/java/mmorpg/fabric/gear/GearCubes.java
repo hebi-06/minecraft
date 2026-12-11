@@ -259,11 +259,19 @@ public final class GearCubes {
         Notify.title(sp, "", ArmorGear.gradeColor(best, false) + ArmorGear.gradeName(best) + " 갑옷!", 5, 40, 15);
         for (Opened g : got) {
             if (!ArmorGear.announces(g.roll().grade())) continue;
-            Component msg = Component.literal(BedrockText.toJava("§6[장비 큐브] §f" + sp.getPlainTextName() + "§7 님이 "))
+            Component msg = Component.literal(BedrockText.toJava("§6[장비 큐브] §f" + sp.getPlainTextName() + "§7님이 "))
                     .append(Component.literal(BedrockText.toJava(ArmorGear.name(g.roll().def(), g.roll().grade(), 0, false))))
-                    .append(Component.literal(BedrockText.toJava("§7 을(를) 뽑았습니다!")));
+                    .append(Component.literal(BedrockText.toJava("§7" + objectParticle(plainName(g)) + " 뽑았습니다!")));
             for (ServerPlayer p : server.getPlayerList().getPlayers()) p.sendSystemMessage(msg);
         }
+    }
+
+    /** 목적격 조사: 받침이 있으면 "을" · 없으면 "를" ("신발을" · "투구를" — 한글이 아니면 "을") */
+    static String objectParticle(String word) {
+        if (word == null || word.isEmpty()) return "을";
+        char c = word.charAt(word.length() - 1);
+        if (c < 0xAC00 || c > 0xD7A3) return "을";
+        return (c - 0xAC00) % 28 != 0 ? "을" : "를";
     }
 
     /** "유적 벽화 갑옷" (세트 이름 · 부위 — 색 없이) */
