@@ -445,6 +445,9 @@ public final class RpgMarketGallery implements FabricClientGameTest {
             sp.getInventory().clearContent();
             sp.getInventory().setSelectedSlot(0);
             sp.getInventory().setItem(0, new ItemStack(RpgItems.byId(Weapons.weaponFrom("sword", 10, "rare").id())));
+            // 2026-11-18 부터 Q 는 처음 값으로 직업 스킬 키 (SkillKeys — 버리기 패킷이 스킬 키로 쓰여 DropGuard 까지 오지 않음: 이 확인이 그 뒤로 늘 실패했음).
+            // 버린 아이템이 가방으로 돌아오는 길을 보려고 Q 키를 비움
+            mmorpg.fabric.job.SkillKeys.bind(sp, mmorpg.fabric.job.SkillKeys.Key.Q, "");
         });
         ctx.waitTicks(4);
         int kept0 = server.computeOnServer(s -> DropGuard.kept);
@@ -457,7 +460,7 @@ public final class RpgMarketGallery implements FabricClientGameTest {
         int kept = server.computeOnServer(s -> DropGuard.kept);
         boolean shown = ctx.computeOnClient(mc -> !mc.player.getInventory().getItem(0).isEmpty());
         check(held && swords == 1 && ground == 0 && kept == kept0 + 1 && shown,
-                "Q: the sword stays in the hand slot (held " + held + ", swords " + swords + ", on ground " + ground + ", client shows " + shown + ")");
+                "Q: the sword stays in the hand slot (held " + held + ", swords " + swords + ", on ground " + ground + ", kept " + kept0 + " → " + kept + ", client shows " + shown + ")");
     }
 
     // ------------------------------------------------------------ 도움

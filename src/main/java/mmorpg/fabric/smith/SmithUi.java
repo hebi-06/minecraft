@@ -829,8 +829,8 @@ public final class SmithUi {
                         !lack.isEmpty() ? lackNote(lack) : gapNote(gap), "§7" + e.w().title() + " §8· §7" + Smith.statLine(e.w())));
             }
             List<String> lines = new ArrayList<>();
-            if (c != null && !c.desc().isEmpty()) lines.add("§8" + c.desc());
-            // 오른쪽 칸은 좁고 낮아서 한 줄씩 줄임 (주옵션 · 부옵션 수 · 특수 능력 이름) — 특수 능력의 긴 글은 머리 그림에 마우스를 올리면 (아이템 설명 전체)
+            // 오른쪽 칸은 좁고 낮아서 한 줄씩 줄임 (주옵션 · 부옵션 수 · 특수 능력 이름) — 특수 능력의 긴 글은 머리 그림에 마우스를 올리면 (아이템 설명 전체).
+            // 중요한 줄부터 (종류 단추 · 재료가 많은 레바테인은 세 줄만 보임 — 2026-12-11 사진첩에서 봄): 주옵션 → 부옵션 → 특수 능력 → 컨셉 설명 → 요구 레벨
             mmorpg.core.Obj special = mmorpg.core.WeaponConcepts.special(c);
             String mainStat = c == null ? null : mmorpg.core.WeaponConcepts.mainStat(c, shown.w().type());
             if (c != null) {
@@ -838,10 +838,9 @@ public final class SmithUi {
                         : "§6깡공 §e◆ 기본 공격력 +" + mmorpg.core.Js.str(mmorpg.core.ArmorGear.round1(mmorpg.core.WeaponConcepts.rawBonus(c) * 100)) + "% §8(주옵션 없음)");
                 int subN = mmorpg.core.WeaponConcepts.subCount(c.grade());
                 if (subN > 0) lines.add("§3부옵션 §7만들 때 " + subN + "개 굴림");
-                if (special != null) {
-                    lines.add("§c특수 능력 「" + special.strOr("name", c.name()) + "」");
-                    lines.add("§8무기 그림에 마우스를 올리면 설명");
-                }
+                if (special != null) lines.add("§c특수 능력 「" + special.strOr("name", c.name()) + "」");
+                if (special != null) lines.add("§8무기 그림에 마우스를 올리면 설명");
+                if (!c.desc().isEmpty()) lines.add("§8" + c.desc());
             }
             lines.add("§7" + Weapons.reqLine(shown.w(), false));
             String name = (c == null ? g.concept() : c.name()) + " 무기";
