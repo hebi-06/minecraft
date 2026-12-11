@@ -78,6 +78,17 @@ final class VanillaProbe {
     /** 장면에 둔 몬스터 (스킬 시험 전에 치움 — 오래 두면 시험 사람을 침) */
     private static final List<net.minecraft.world.entity.Entity> SPAWNED = new ArrayList<>();
 
+    /** 왼손의 장비 큐브 하나를 초월이 나오게 굴려 엶 (연 수) */
+    private static int openCube(ServerPlayer p) {
+        java.util.function.DoubleSupplier was = mmorpg.fabric.gear.ArmorSystem.rand;
+        mmorpg.fabric.gear.ArmorSystem.rand = () -> 0.9999;
+        try {
+            return mmorpg.fabric.gear.GearCubes.open(p, net.minecraft.world.InteractionHand.OFF_HAND, false);
+        } finally {
+            mmorpg.fabric.gear.ArmorSystem.rand = was;
+        }
+    }
+
     private static void scene(ServerPlayer p, int step) {
         if (p.isRemoved() || p.hasDisconnected()) {
             log("left at step " + step);
@@ -121,34 +132,48 @@ final class VanillaProbe {
                 next(p, 902, 20);
             }
             case 902 -> {
-                java.util.function.DoubleSupplier was = mmorpg.fabric.gear.ArmorSystem.rand;
-                mmorpg.fabric.gear.ArmorSystem.rand = () -> 0.9999;
-                int n = mmorpg.fabric.gear.GearCubes.open(p, net.minecraft.world.InteractionHand.OFF_HAND, false);
-                mmorpg.fabric.gear.ArmorSystem.rand = was;
-                check("cube opened (armor comes after the reveal)", n == 1 && mmorpg.fabric.gear.GearCubes.opening(p));
+                // 첫 열기는 사진 없이 (테두리 빛을 처음 그릴 때 시험 클라이언트가 잠깐 멈춤 — CI 48764259482 의 첫 사진이 열기 전 화면이었음)
+                check("cube opened (armor comes after the reveal)", openCube(p) == 1 && mmorpg.fabric.gear.GearCubes.opening(p));
                 check("one cube used", p.getOffhandItem().getCount() == (p.getAbilities().instabuild ? 3 : 2));
-                next(p, 903, 14);
+                next(p, 903, 70);
             }
             case 903 -> {
-                say(p, "shot 02c_cube_climb");
-                next(p, 904, 16);
+                check("second cube opened", !mmorpg.fabric.gear.GearCubes.opening(p) && openCube(p) == 1);
+                next(p, 904, 6);
             }
+            // 색 오름: 6틱 파랑 → 10틱 보라 → 14틱 주황 → 18틱 빨강, 22틱부터 부풂, 26틱 터짐
             case 904 -> {
-                say(p, "shot 02d_cube_burst");
-                next(p, 905, 40);
+                say(p, "shot 02c_cube_1");
+                next(p, 905, 6);
             }
             case 905 -> {
+                say(p, "shot 02c_cube_2");
+                next(p, 906, 6);
+            }
+            case 906 -> {
+                say(p, "shot 02c_cube_3");
+                next(p, 907, 6);
+            }
+            case 907 -> {
+                say(p, "shot 02c_cube_4");
+                next(p, 908, 6);
+            }
+            case 908 -> {
+                say(p, "shot 02d_cube_burst");
+                next(p, 909, 40);
+            }
+            case 909 -> {
                 int armor = 0;
-                boolean transcend = false;
+                boolean transcend = true;
                 for (int i = 0; i < 36; i++) {
                     ItemStack s = p.getInventory().getItem(i);
                     if (s.getItem() instanceof RpgArmorItem) {
                         armor += s.getCount();
-                        transcend |= "transcend".equals(mmorpg.fabric.gear.ArmorData.of(s).grade());
+                        transcend &= "transcend".equals(mmorpg.fabric.gear.ArmorData.of(s).grade());
                     }
                     if (s.getItem() instanceof RpgArmorItem || s.getItem() instanceof mmorpg.fabric.gear.GearCubeItem) p.getInventory().setItem(i, ItemStack.EMPTY);
                 }
-                check("one transcend armor piece from the cube", armor == 1 && transcend && !mmorpg.fabric.gear.GearCubes.opening(p));
+                check("two transcend armor pieces from two cubes", armor == 2 && transcend && !mmorpg.fabric.gear.GearCubes.opening(p));
                 p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, cubeOff);
                 cubeOff = ItemStack.EMPTY;
                 run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 15");
