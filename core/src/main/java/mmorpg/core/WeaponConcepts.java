@@ -371,8 +371,38 @@ public final class WeaponConcepts {
         if (sp != null) {
             out.add(ArmorGear.RULE);
             out.add("§r§c§l특수 능력§r§8 │ §c「" + sp.strOr("name", c.name()) + "」");
-            out.add("§r§f  " + specialText(c));
+            // 긴 글은 여러 줄로 (한 줄이면 설명 창이 화면 너비를 넘음 — 2026-12-11 사진첩에서 봄)
+            for (String part : wrap(specialText(c), WRAP)) out.add("§r§f  " + part);
         }
+        return out;
+    }
+
+    /** 특수 능력 글 한 줄의 너비 (한글 한 자 = 1, 그 밖 = 0.6) */
+    static final double WRAP = 24;
+
+    /** 글을 낱말 사이에서 끊어 여러 줄로 (한 줄 너비 max — 한글 한 자 = 1 · 그 밖 = 0.6). 낱말 하나가 max 를 넘으면 그 낱말만 한 줄 */
+    public static List<String> wrap(String text, double max) {
+        List<String> out = new ArrayList<>();
+        if (text == null || text.isEmpty()) return out;
+        StringBuilder line = new StringBuilder();
+        double width = 0;
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) continue;
+            double w = 0;
+            for (int i = 0; i < word.length(); i++) w += word.charAt(i) >= 0x1100 ? 1 : 0.6;
+            if (line.length() > 0 && width + 0.6 + w > max) {
+                out.add(line.toString());
+                line.setLength(0);
+                width = 0;
+            }
+            if (line.length() > 0) {
+                line.append(' ');
+                width += 0.6;
+            }
+            line.append(word);
+            width += w;
+        }
+        if (line.length() > 0) out.add(line.toString());
         return out;
     }
 }

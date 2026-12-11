@@ -157,6 +157,13 @@ public final class RpgSmithUiTests {
         // 2026-12-11 무기 컨셉: 한 줄 = 컨셉 · 레벨, 고를 것 = 무기 종류 (수련생 — 마검 빼고 열 종류)
         h.assertTrue(v.entries().get(0).key().equals("c:0:0") && v.entries().get(0).variants().size() == 10 && v.entries().get(0).variants().get(0).label().equals("검")
                 && v.entries().get(0).name().contains("수련생"), "concept row with type variants " + v.entries().get(0).name() + " / " + v.entries().get(0).variants().size());
+        // 고를 것은 모두 클라이언트로 감 (보내는 상한 SmithNet.MAX_VARIANTS — 예전 8 은 망치 · 홀을 잘랐음: 사진첩에서 봄). 가장 많은 것 = 레바테인 열하나
+        int most = 0;
+        for (int pg = 0; pg < Smith.CRAFT_PAGES.size(); pg++) {
+            if (Smith.salvagePage(pg) || Smith.artifactPage(pg)) continue;
+            for (Smith.Group g : Smith.craftGroups(Smith.craftRecipes(), pg)) most = Math.max(most, g.recipes().size());
+        }
+        h.assertTrue(most == 11 && most <= mmorpg.fabric.smith.SmithNet.MAX_VARIANTS, "every weapon type reaches the client: " + most + " ≤ " + mmorpg.fabric.smith.SmithNet.MAX_VARIANTS);
         int salvage = Smith.salvagePageIndex();
         SmithUi.action(sp, "page", "", salvage, 0);
         v = lastView(sp);

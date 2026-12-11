@@ -241,8 +241,13 @@ public final class WeaponConceptsTest {
             if (rc.str("grade").equals("transcend") && !rc.str("type").equals("greatsword")) oldTranscend++;
             if (rc.str("grade").equals("noble")) oldNoble++;
         }
-        check(per.getOrDefault("abyss", 0) == oldHero && per.getOrDefault("worldtree", 0) == oldTranscend && per.getOrDefault("gold", 0) == oldNoble && oldHero == 8
+        // 예전 제작법 (영웅 8 · 초월 8 · 고귀 8) + 예전에 없던 종류를 채운 넷 (심해 활 · 방패, 세계수 검 · 방패 — WEAPON_CONCEPTS.craft 의 types) = 심해 · 세계수는 열 종류 모두
+        check(per.getOrDefault("abyss", 0) == oldHero + 2 && per.getOrDefault("worldtree", 0) == oldTranscend + 2 && per.getOrDefault("gold", 0) == oldNoble && oldHero == 8
                 && oldTranscend == 8 && oldNoble == 8, "old recipes make abyss · worldtree · gold " + per);
+        for (String t : WeaponConcepts.types(WeaponConcepts.get("abyss"))) {
+            check(made.contains("rpg:" + t + "_abyss_l30") && made.contains("rpg:" + t + "_worldtree_l40"), "abyss · worldtree can be crafted as " + t);
+        }
+        for (Obj rc : recipes) check(!rc.has("types") && !rc.has("_types"), "recipe carries no rule-only keys " + rc);
         check(per.getOrDefault("laevateinn", 0) == 11 && per.getOrDefault("frost", 0) == 10 && per.getOrDefault("starsteel", 0) == 10, "concept recipes cover every type " + per);
         for (WeaponConcepts.Concept c : all) {
             boolean shop = c.raw() && !c.key().equals("starsteel");
@@ -256,6 +261,24 @@ public final class WeaponConceptsTest {
         check(wolf.contains("§r§f서리 무기 §7희귀 12") && wolf.contains("§r§f늑대뼈 무기 §7일반 8") && wolf.stream().anyMatch(l -> l.contains("세계수")), "frost wolf loot uses " + wolf);
         List<String> ink = Crafting.craftUseLines("boss", "kraken_ink");
         check(ink.contains("§r§f심해 단검 §7영웅 8") && ink.stream().noneMatch(l -> l.contains("무기 §7")), "kraken ink uses (per weapon) " + ink);
+
+        // 특수 능력 글은 여러 줄 (한 줄 너비 24 — 설명 창이 화면을 넘지 않게) · 끊어도 글자는 그대로
+        List<String> laeLore = WeaponConcepts.lore(Weapons.conceptWeapon("sword", "laevateinn", 40), List.of(), false);
+        int headAt = -1;
+        for (int i = 0; i < laeLore.size(); i++) if (laeLore.get(i).contains("특수 능력")) headAt = i;
+        List<String> body = headAt < 0 ? List.of() : laeLore.subList(headAt + 1, laeLore.size());
+        StringBuilder joined = new StringBuilder();
+        boolean narrow = body.size() >= 3;
+        for (String l : body) {
+            String plain = l.replaceAll("§.", "").trim();
+            double wdt = 0;
+            for (int i = 0; i < plain.length(); i++) wdt += plain.charAt(i) >= 0x1100 ? 1 : 0.6;
+            narrow &= wdt <= 24 + 1e-9 && l.startsWith("§r§f  ");
+            joined.append(joined.length() > 0 ? " " : "").append(plain);
+        }
+        check(narrow && joined.toString().equals(WeaponConcepts.specialText(lae)) && joined.toString().endsWith("줍니다."), "special text wraps into short lines " + body);
+        check(WeaponConcepts.wrap("", 10).isEmpty() && WeaponConcepts.wrap("가나다 라마바", 3).equals(List.of("가나다", "라마바"))
+                && WeaponConcepts.wrap("가나다라마바사 아", 3).equals(List.of("가나다라마바사", "아")) && WeaponConcepts.wrap("ab cd", 10).equals(List.of("ab cd")), "wrap");
 
         System.out.println("WeaponConceptsTest: " + ok + " ok, " + BAD.size() + " bad");
         for (String b : BAD) System.out.println("  BAD " + b);

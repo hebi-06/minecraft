@@ -303,6 +303,16 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
         server.runOnServer(s -> Forms.answer(player(s), 9, null));
         ctx.waitTicks(10);
         ctx.takeScreenshot("wm_craft_confirm");
+        // 초월 쪽의 레바테인 (종류 열하나 · 아랫글에 주옵션 · 부옵션 · 특수 능력)
+        server.runOnServer(s -> {
+            ServerPlayer sp = player(s);
+            Forms.close(sp);
+            Smith.openCraftPage(sp, 4);
+        });
+        ctx.waitTicks(8);
+        server.runOnServer(s -> Forms.answer(player(s), 9, null));
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("wm_craft_types_laevateinn");
         server.runOnServer(s -> Forms.close(player(s)));
         ctx.setScreen(() -> null);
         ctx.waitTicks(5);

@@ -283,6 +283,11 @@
       {"concept": "void", "level": 50, "drops": [["void_stalker", 14], ["void_jelly", 10]], "emerald": 160, "ore": 0},
       {"concept": "rune", "level": 30, "drops": [["draugr", 14], ["grendel", 10]], "emerald": 128, "ore": 0},
       {"concept": "starsteel", "level": 40, "drops": [["frost_giant", 14], ["troll", 10]], "emerald": 192, "ore": 3},
+      {"_types": "types = 그 종류만 (예전 보스 무기 제작법에 없던 종류를 채움 — 심해 활 · 방패, 세계수 검 · 방패: 같은 보스 재료 · 같은 값)",
+        "concept": "abyss", "level": 30, "types": ["bow"], "mat": "kraken_eye", "count": 8, "also": [["kraken_ink", 4]], "drops": [["nix", 10], ["crab", 6]], "emerald": 64, "ore": 2},
+      {"concept": "abyss", "level": 30, "types": ["shield"], "mat": "worm_heart", "count": 8, "also": [["kraken_eye", 4]], "drops": [["skeljaskrimsli", 10], ["crab", 6]], "emerald": 64, "ore": 2},
+      {"concept": "worldtree", "level": 40, "types": ["sword"], "mat": "ygg_branch", "count": 10, "also": [["ymir_bone", 5], ["worm_fang", 4]], "drops": [["frost_giant", 12], ["troll", 8]], "emerald": 128, "ore": 4},
+      {"concept": "worldtree", "level": 40, "types": ["shield"], "mat": "ymir_bone", "count": 10, "also": [["ygg_root", 5], ["worm_heart", 4]], "drops": [["frost_giant", 12], ["frost_wolf", 8]], "emerald": 128, "ore": 4},
       {"concept": "laevateinn", "level": 50, "mat": "laevateinn_shard", "count": 10, "also": [["muspel_heart", 4]], "drops": [["void_stalker", 12], ["void_jelly", 8]], "emerald": 256, "ore": 6}
     ],
     "special": {

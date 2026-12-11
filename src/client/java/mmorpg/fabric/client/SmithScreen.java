@@ -650,20 +650,23 @@ public final class SmithScreen extends Screen {
         if (!e.variants().isEmpty()) {
             y += 2;
             int n = e.variants().size();
-            int bw = (w - (n - 1) * 2) / n;
+            // 2026-12-11 무기 컨셉: 고를 것이 여섯을 넘으면 두 줄 (컨셉 무기의 종류 열 · 열하나 — 한 줄이면 글자가 들어가지 않음)
+            int perRow = n <= 6 ? n : (n + 1) / 2;
+            int vrows = (n + perRow - 1) / perRow;
+            int bw = (w - (perRow - 1) * 2) / perRow;
             for (int i = 0; i < n; i++) {
                 SmithNet.Variant vr = e.variants().get(i);
-                int[] r = {x + i * (bw + 2), y, bw, 13};
+                int[] r = {x + (i % perRow) * (bw + 2), y + (i / perRow) * 15, bw, 13};
                 variantRects.add(r);
                 boolean on = i == variant;
                 boolean h = in(r, mx, my);
                 g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], on ? 0xC0806030 : h ? 0x60FFFFFF : 0x60000000);
                 g.outline(r[0], r[1], r[2], r[3], on ? 0xFFD6AA50 : 0x80C8A050);
                 String lb = j((vr.can() ? (on ? "§f" : "§e") : "§7") + vr.label());
-                fit(g, lb, r[0] + Math.max(1, (bw - font.width(lb)) / 2), y + 3, bw - 2, 0xFFFFFFFF);
+                fit(g, lb, r[0] + Math.max(1, (bw - font.width(lb)) / 2), r[1] + 3, bw - 2, 0xFFFFFFFF);
                 if (h) tip = List.of(lit("§f" + vr.label() + (vr.can() ? " §a만들 수 있음" : " §c재료 부족")));
             }
-            y += 16;
+            y += 16 + (vrows - 1) * 15;
             if (variant >= 0 && variant < n) {
                 SmithNet.Variant vr = e.variants().get(variant);
                 costs = vr.costs();

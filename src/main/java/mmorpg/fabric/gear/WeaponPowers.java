@@ -36,7 +36,8 @@ import net.minecraft.world.phys.Vec3;
  * 불씨가 가득 찬 뒤의 타격이 폭발해 맞은 적 둘레 radius 칸의 적 (맞은 적도) 에게 그 타격 피해의 burst % 를 불 피해로 준다 (숫자는 불 색).
  * 폭발 피해는 불씨를 쌓지 않는다. 종류 (검 · 활 · 완드 …) 와 무관하게 평타 · 직업 스킬 · 룬 모두 쌓는다.
  *
- * <p>연출 (3D 효과 엔진 — 모드가 없어도 보임): 불씨마다 손 높이의 작은 불티 · 음이 올라가는 소리, 가득 차면 몸 둘레 불 고리, 폭발은 불 터짐 · 고리 둘 · 불티.
+ * <p>연출 (3D 효과 엔진 — 모드가 없어도 보임): 불씨마다 손 높이의 작은 불티 · 음이 올라가는 소리, 가득 차면 몸 둘레 불 고리, 폭발은 번쩍임 · 불 터짐 둘 ·
+ * 폭발 범위 고리 둘 · 불티 · 땅에 남는 달궈진 금.
  * 화면 흔들림 없음.
  */
 public final class WeaponPowers {
@@ -54,6 +55,7 @@ public final class WeaponPowers {
 
     private static final double[] FIRE = {1.0, 0.36, 0.12};
     private static final double[] FLAME = {1.0, 0.72, 0.28};
+    private static final double[] EMBER = {1.0, 0.45, 0.16};
 
     /** ArmorSystem.init */
     static void init() {
@@ -137,12 +139,16 @@ public final class WeaponPowers {
         if (!(victim.level() instanceof ServerLevel level) || !(amount > 0)) return;
         Vec3 center = V.up(victim.position(), Math.max(0.5, victim.getBbHeight() * 0.5));
         Vec3 ground = victim.position();
-        Vfx.Fx fx = Vfx.at(level, center, 24);
+        // 불 터짐 (크기는 장비 큐브 터짐과 같은 자 — 1인칭 화면을 덮지 않게 지름 2.6칸까지): 번쩍임 → 터짐 둘 → 땅 고리 둘 (폭발 범위) → 불티 두 번 → 달궈진 금 (1.5초)
+        Vfx.Fx fx = Vfx.at(level, center, 40);
+        VfxKit.glow(fx, center, 3.0, FLAME, 0.55, 7);
         VfxKit.burst(fx, center, 2.6, FIRE, 0);
         VfxKit.burst(fx, center, 1.5, FLAME, 2);
         VfxKit.ring(fx, ground, radius, FIRE, 0, 10);
         VfxKit.ring(fx, ground, radius * 0.6, FLAME, 2, 9);
         VfxKit.sparks(fx, center, FLAME, 16, 2.2, 0);
+        VfxKit.sparks(fx, V.up(center, 0.5), FIRE, 10, 1.6, 4);
+        VfxKit.crack(fx, ground, radius * 1.3, EMBER, 1, 30);
         SkillFx.play(level, "random.explode", center, 1.25, 0.8);
         SkillFx.play(level, "mob.blaze.shoot", center, 0.7, 0.9);
         Tasks.later(1, () -> {

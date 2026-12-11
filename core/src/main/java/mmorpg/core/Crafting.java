@@ -30,7 +30,7 @@ public final class Crafting {
      * {@code type} · {@code grade} (컨셉의 등급) · {@code level} · {@code concept} 가 그 무기의 것. 차례: 컨셉 차례 (일반 → 초월) → 레벨 → 종류.
      * <ul>
      * <li>예전 제작법 (RECIPES — 종류마다 재료가 다름) 은 {@link WeaponConcepts#craftTarget} 의 컨셉 무기를 만듦 (영웅 30 → 심해, 초월 40 → 세계수, 고귀 → 황금).
-     * <li>컨셉 제작법 (WEAPON_CONCEPTS.craft) 은 그 컨셉의 모든 종류에 같은 재료.
+     * <li>컨셉 제작법 (WEAPON_CONCEPTS.craft) 은 그 컨셉의 모든 종류에 같은 재료 ({@code types} 가 있으면 그 종류만 — 예전 제작법에 없던 종류를 채움).
      * </ul>
      * 컨셉 규칙이 없으면 (순수 규칙) RECIPES 그대로.
      */
@@ -44,7 +44,10 @@ public final class Crafting {
         for (Obj r : WeaponConcepts.craftRules()) {
             WeaponConcepts.Concept c = WeaponConcepts.get(r.str("concept"));
             if (c == null) continue;
+            // types 가 있으면 그 종류만 (예전 보스 무기 제작법에 없던 종류를 채우는 줄 — 심해 활 · 방패, 세계수 검 · 방패)
+            List<Object> only = r.has("types") ? r.list("types") : null;
             for (String t : WeaponConcepts.types(c)) {
+                if (only != null && !only.contains(t)) continue;
                 Weapon w = Weapons.conceptWeapon(t, c.key(), (int) r.num("level"));
                 if (w != null) all.add(forWeapon(r, w));
             }
@@ -59,7 +62,7 @@ public final class Crafting {
     /** 제작법에 그 무기의 종류 · 등급 · 레벨 · 컨셉을 적은 것 (재료는 그대로) */
     private static Obj forWeapon(Obj r, Weapon w) {
         java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
-        for (String k : r.keys()) m.put(k, r.get(k));
+        for (String k : r.keys()) if (!k.equals("types") && !k.startsWith("_")) m.put(k, r.get(k));
         m.put("type", w.type());
         m.put("grade", w.grade().id());
         m.put("level", (double) w.level());

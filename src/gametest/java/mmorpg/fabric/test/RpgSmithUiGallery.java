@@ -217,9 +217,20 @@ public final class RpgSmithUiGallery implements FabricClientGameTest {
         int salvagePage = mmorpg.fabric.smith.Smith.salvagePageIndex();
         for (int k = 0; k < 8 && ctx.computeOnClient(mc -> ClientSmith.lastView().page()) != salvagePage; k++) {
             click(ctx, conn, s -> s.pageCenter(true));
-            if (k == 0) {
+            int now = ctx.computeOnClient(mc -> ClientSmith.lastView().page());
+            if (now == 0) {
+                // 일반 쪽: 컨셉 줄 · 종류 버튼 두 줄 (열 종류)
                 away(ctx);
                 shot(ctx, "sm_craft_weapons");
+                int shown = ctx.computeOnClient(mc -> ClientSmith.lastView().entries().isEmpty() ? 0 : ClientSmith.lastView().entries().get(0).variants().size());
+                check(shown == 10, "all ten weapon types reach the client (" + shown + ")");
+            }
+            if (now == salvagePage - 1) {
+                // 초월 쪽: 레바테인 (종류 열하나 · 주옵션 · 부옵션 · 특수 능력 · 재료 여섯)
+                away(ctx);
+                shot(ctx, "sm_craft_transcend");
+                int shown = ctx.computeOnClient(mc -> ClientSmith.lastView().entries().isEmpty() ? 0 : ClientSmith.lastView().entries().get(0).variants().size());
+                check(shown == 11, "all eleven laevateinn types reach the client (" + shown + ")");
             }
         }
         check(ctx.computeOnClient(mc -> ClientSmith.lastView().page()) == salvagePage, "salvage page");

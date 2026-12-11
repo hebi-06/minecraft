@@ -290,7 +290,8 @@ public final class RpgWorkshopGallery implements FabricClientGameTest {
             shot(ctx, "sw_page2");
             click(ctx, conn, s -> s.pageCenter(false));
         }
-        String sword = "w:" + Weapons.weaponFrom("sword", 10, "rare").id();
+        // 2026-12-11 무기 컨셉: 상점은 그 칸의 컨셉 무기 (Weapons.current — 희귀 10렙 칼 = 푸른 강철 검) 를 팜
+        String sword = "w:" + Weapons.current("sword", 10, "rare").id();
         row(ctx, conn, sword);
         away(ctx);
         shot(ctx, "sw_weapon_detail");
@@ -306,7 +307,7 @@ public final class RpgWorkshopGallery implements FabricClientGameTest {
         waitResult(ctx, conn);
         shot(ctx, "sw_buy_result");
         long silver2 = server.computeOnServer(s -> Wallet.get(player(s), Economy.Kind.SILVER));
-        int swords = server.computeOnServer(s -> RpgGearTests.countIn(player(s), RpgItems.byId(Weapons.weaponFrom("sword", 10, "rare").id())));
+        int swords = server.computeOnServer(s -> RpgGearTests.countIn(player(s), RpgItems.byId(Weapons.current("sword", 10, "rare").id())));
         check(swords == 1 && silver2 < silver, "sword bought: silver " + silver + " → " + silver2);
         // 갑옷 (2026-12-04 섬 갑옷 — 상점 섬의 첫 컨셉): 한 벌 고르기 · 투구 사기
         click(ctx, conn, s -> s.tabCenter(1));
@@ -362,7 +363,7 @@ public final class RpgWorkshopGallery implements FabricClientGameTest {
         ctx.waitTicks(5);
         ensureOpen(ctx, conn, shopId);
         click(ctx, conn, s -> s.tabCenter(0));
-        String axe = "w:" + Weapons.weaponFrom("axe", 10, "common").id();
+        String axe = "w:" + Weapons.current("axe", 10, "common").id();
         row(ctx, conn, axe);
         int shown = itemsNear(ctx, SHOP_AT, 2.5);
         act(ctx, conn);
@@ -402,7 +403,7 @@ public final class RpgWorkshopGallery implements FabricClientGameTest {
         ctx.waitTicks(5);
         ensureOpen(ctx, conn, shopId);
         ShopUi.Timing b = ShopUi.BUY_WORK;
-        ItemStack sword = new ItemStack(RpgItems.byId(Weapons.weaponFrom("sword", 10, "rare").id()));
+        ItemStack sword = new ItemStack(RpgItems.byId(Weapons.current("sword", 10, "rare").id()));
         phase(ctx, "sp_buy", "buy", b.motion(), sword, b.ticks(), b.impacts(), 1, 0.08, 0.18, 0.3, 0.38, 0.46, 0.58, 0.71, 0.8, 0.92);
         ShopUi.Timing sl = ShopUi.SELL_WORK;
         phase(ctx, "sp_sell", "sell", sl.motion(), new ItemStack(GearItems.byId("rpg:loot_troll"), 10), sl.ticks(), sl.impacts(), 0, 0.15, 0.36, 0.45, 0.56,

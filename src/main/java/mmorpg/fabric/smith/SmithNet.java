@@ -28,7 +28,8 @@ public final class SmithNet {
     public static final int MAX_ENTRIES = 80;
     static final int MAX_LINES = 12;
     static final int MAX_COSTS = 12;
-    static final int MAX_VARIANTS = 8;
+    /** 고를 것의 상한 (2026-12-11 무기 컨셉: 컨셉 무기의 종류 — 레바테인은 열하나 · 예전 8 은 망치 · 홀이 잘렸음) */
+    public static final int MAX_VARIANTS = 12;
 
     /** 재료 한 줄: 그림 · 이름 · 가진 수 · 필요 수 */
     public record Cost(ItemStack icon, String name, long have, long need) {
