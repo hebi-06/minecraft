@@ -830,7 +830,19 @@ public final class SmithUi {
             }
             List<String> lines = new ArrayList<>();
             if (c != null && !c.desc().isEmpty()) lines.add("§8" + c.desc());
-            for (String l : mmorpg.core.WeaponConcepts.lore(shown.w(), null, false)) if (!l.contains("──")) lines.add(l.startsWith("§r") ? l.substring(2) : l);
+            // 오른쪽 칸은 좁고 낮아서 한 줄씩 줄임 (주옵션 · 부옵션 수 · 특수 능력 이름) — 특수 능력의 긴 글은 머리 그림에 마우스를 올리면 (아이템 설명 전체)
+            mmorpg.core.Obj special = mmorpg.core.WeaponConcepts.special(c);
+            String mainStat = c == null ? null : mmorpg.core.WeaponConcepts.mainStat(c, shown.w().type());
+            if (c != null) {
+                lines.add(mainStat != null ? "§6주옵션 §e◆ " + mmorpg.core.ArmorGear.line(mainStat, mmorpg.core.WeaponConcepts.mainValue(c, shown.w().level()))
+                        : "§6깡공 §e◆ 기본 공격력 +" + mmorpg.core.Js.str(mmorpg.core.ArmorGear.round1(mmorpg.core.WeaponConcepts.rawBonus(c) * 100)) + "% §8(주옵션 없음)");
+                int subN = mmorpg.core.WeaponConcepts.subCount(c.grade());
+                if (subN > 0) lines.add("§3부옵션 §7만들 때 " + subN + "개 굴림");
+                if (special != null) {
+                    lines.add("§c특수 능력 「" + special.strOr("name", c.name()) + "」");
+                    lines.add("§8무기 그림에 마우스를 올리면 설명");
+                }
+            }
             lines.add("§7" + Weapons.reqLine(shown.w(), false));
             String name = (c == null ? g.concept() : c.name()) + " 무기";
             double[] gap = Smith.levelGap(sp, shown.w());

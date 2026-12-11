@@ -634,11 +634,28 @@ public final class SmithScreen extends Screen {
             RpgUi.bar(g, bx, y + 2, bw, 5, (float) e.rate(), rgb);
             y += 12;
         }
+        // 2026-12-11 머리 그림에 마우스를 올리면 그 아이템의 설명 (고른 것이 있으면 그것 — 컨셉 무기의 주옵션 · 부옵션 · 특수 능력 전체 글)
+        if (mx >= DX + 5 && mx < DX + 31 && my >= DY + 5 && my < DY + 31) {
+            net.minecraft.world.item.ItemStack shownItem = variant >= 0 && variant < e.variants().size() && !e.variants().get(variant).icon().isEmpty()
+                    ? e.variants().get(variant).icon() : e.icon();
+            if (shownItem != null && !shownItem.isEmpty()) tip = new ArrayList<>(Screen.getTooltipFromItem(minecraft, shownItem));
+        }
         // 효과 줄 (길면 " · " 에서 끊어 여러 줄 — 줄여서 납작해지지 않게)
+        // 고를 것이 있는 줄은 단추 줄 · 고른 것의 한 줄 · 재료 줄의 자리를 먼저 남김 (효과 줄이 길어도 재료가 밀려나지 않게 — 2026-12-11 컨셉 무기: 종류 단추 두 줄 · 재료 여섯)
+        int reserve = 22;
+        if (!e.variants().isEmpty()) {
+            int n0 = e.variants().size();
+            int per0 = n0 <= 6 ? n0 : (n0 + 1) / 2;
+            int mostCosts = 0;
+            for (SmithNet.Variant vr : e.variants()) mostCosts = Math.max(mostCosts, vr.costs().size());
+            int costRows = mostCosts > 3 ? (mostCosts + 1) / 2 : mostCosts;
+            reserve = 2 + 16 + ((n0 + per0 - 1) / per0 - 1) * 15 + 11 + (mostCosts > 0 ? 10 + costRows * 11 + 2 : 0);
+        }
+        int linesBottom = Math.max(y + 20, bottom - Math.max(22, reserve));
         outer:
         for (String l : e.lines()) {
             for (String part : wrap(j(l), w, 3)) {
-                if (y + 10 > bottom - 22) break outer;
+                if (y + 10 > linesBottom) break outer;
                 fit(g, part, x, y, w, 0xFFFFFFFF);
                 y += 10;
             }
