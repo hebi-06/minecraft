@@ -58,6 +58,8 @@ final class VanillaProbe {
     private static ItemStack movedRune = ItemStack.EMPTY;
     /** 메뉴 시험: 뺐다 낄 투구 · 아티팩트 수 · 뽑기 전 룬 수 */
     private static ItemStack helmet = ItemStack.EMPTY;
+    /** 장비 큐브 장면 동안 치워 둔 왼손 아이템 */
+    private static ItemStack cubeOff = ItemStack.EMPTY;
     private static int artBefore, runesBefore;
 
     private static int countRunes(ServerPlayer p) {
@@ -101,7 +103,56 @@ final class VanillaProbe {
             }
             case 2 -> {
                 say(p, "inv 02_inventory");
-                next(p, 3, 80);
+                next(p, 900, 80);
+            }
+            // 2026-12-11 장비 큐브 (모드 없는 클라이언트 — 큐브 12종의 가방 그림 · 손에 든 모습 · 열기 연출): 가방 둘째 줄부터 섬마다 한 묶음 →
+            // 왼손에 사막 섬 큐브를 들고 초월이 나오게 굴려 엶 (색 오름 · 터짐 사진) → 갑옷 하나가 가방으로 → 치우고 원래 장면으로
+            case 900 -> {
+                List<mmorpg.core.ArmorGear.Island> isles = mmorpg.core.ArmorGear.cubeIslands();
+                for (int i = 0; i < isles.size() && i < 18; i++) p.getInventory().setItem(9 + i, mmorpg.fabric.gear.GearCubes.stack(isles.get(i), 1 + i));
+                check("cube items for every island", isles.size() == 12 && p.getInventory().getItem(9).getItem() instanceof mmorpg.fabric.gear.GearCubeItem);
+                say(p, "inv 02b_cubes");
+                next(p, 901, 80);
+            }
+            case 901 -> {
+                cubeOff = p.getOffhandItem().copy();
+                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, mmorpg.fabric.gear.GearCubes.stack(mmorpg.core.ArmorGear.island("sands"), 3));
+                run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 -8"); // 큐브는 몸 앞 2칸 · 머리 위에 뜸
+                next(p, 902, 20);
+            }
+            case 902 -> {
+                java.util.function.DoubleSupplier was = mmorpg.fabric.gear.ArmorSystem.rand;
+                mmorpg.fabric.gear.ArmorSystem.rand = () -> 0.9999;
+                int n = mmorpg.fabric.gear.GearCubes.open(p, net.minecraft.world.InteractionHand.OFF_HAND, false);
+                mmorpg.fabric.gear.ArmorSystem.rand = was;
+                check("cube opened (armor comes after the reveal)", n == 1 && mmorpg.fabric.gear.GearCubes.opening(p));
+                check("one cube used", p.getOffhandItem().getCount() == (p.getAbilities().instabuild ? 3 : 2));
+                next(p, 903, 14);
+            }
+            case 903 -> {
+                say(p, "shot 02c_cube_climb");
+                next(p, 904, 16);
+            }
+            case 904 -> {
+                say(p, "shot 02d_cube_burst");
+                next(p, 905, 40);
+            }
+            case 905 -> {
+                int armor = 0;
+                boolean transcend = false;
+                for (int i = 0; i < 36; i++) {
+                    ItemStack s = p.getInventory().getItem(i);
+                    if (s.getItem() instanceof RpgArmorItem) {
+                        armor += s.getCount();
+                        transcend |= "transcend".equals(mmorpg.fabric.gear.ArmorData.of(s).grade());
+                    }
+                    if (s.getItem() instanceof RpgArmorItem || s.getItem() instanceof mmorpg.fabric.gear.GearCubeItem) p.getInventory().setItem(i, ItemStack.EMPTY);
+                }
+                check("one transcend armor piece from the cube", armor == 1 && transcend && !mmorpg.fabric.gear.GearCubes.opening(p));
+                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, cubeOff);
+                cubeOff = ItemStack.EMPTY;
+                run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 15");
+                next(p, 3, 20);
             }
             case 3 -> {
                 Block altar = BuiltInRegistries.BLOCK.getValue(Mmorpg.rpg("altar_scarecrow_king"));
