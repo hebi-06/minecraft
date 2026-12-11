@@ -37,22 +37,25 @@ public final class ArmorGearTest {
 
     public static void main(String[] args) {
         check(ArmorGear.enabled(), "ARMOR_GEAR rules present");
-        check(ArmorGear.concepts().size() == 25, "25 concepts " + ArmorGear.concepts());
-        check(ArmorGear.lines().equals(List.of("attack", "swift", "magic", "guard", "fortune")) && ArmorGear.lineName("guard").equals("생존"), "five lines " + ArmorGear.lines());
+        // 2026-12-11 깡 컨셉 「무쇠」 (26번째 — 계열 「기본」 에 혼자): 주옵션 · 특수 능력 없음 · 기본 방어력이 높음
+        check(ArmorGear.concepts().size() == 26 && ArmorGear.concepts().get(25).equals("raw"), "25 concepts + raw " + ArmorGear.concepts());
+        List<String> fiveLines = List.of("attack", "swift", "magic", "guard", "fortune");
+        check(ArmorGear.lines().equals(List.of("attack", "swift", "magic", "guard", "fortune", "plain")) && ArmorGear.lineName("guard").equals("생존")
+                && ArmorGear.lineName("plain").equals("기본"), "five lines + plain " + ArmorGear.lines());
         for (String line : ArmorGear.lines()) {
             int n = 0;
             for (String c : ArmorGear.concepts()) if (ArmorGear.line(c).equals(line)) n++;
-            check(n == 5, line + " has five concepts " + n);
+            check(n == (line.equals("plain") ? 1 : 5), line + " has five concepts (plain: one) " + n);
         }
         check(ArmorGear.islands().size() == 12, "12 islands " + ArmorGear.islands().size());
         List<ArmorGear.Def> all = ArmorGear.all();
         Set<String> ids = new HashSet<>();
         for (ArmorGear.Def d : all) ids.add(d.id());
-        check(all.size() == 1200 && ids.size() == 1200, "1200 unique items " + all.size() + " / " + ids.size());
+        check(all.size() == 1248 && ids.size() == 1248, "1248 unique items (12 × 26 × 4) " + all.size() + " / " + ids.size());
         Set<String> used = new HashSet<>();
         int prevLevel = -1;
         for (ArmorGear.Island i : ArmorGear.islands()) {
-            check(i.concepts().size() == 25 && new HashSet<>(i.concepts()).size() == 25 && ArmorGear.concepts().containsAll(i.concepts()), i.key() + " all 25 concepts " + i.concepts());
+            check(i.concepts().size() == 26 && new HashSet<>(i.concepts()).size() == 26 && ArmorGear.concepts().containsAll(i.concepts()), i.key() + " all 26 concepts " + i.concepts());
             // 2026-12-10 사용자 "등급마다 이름하고 컨셉이 다 달라야": 등급마다 다섯 (계열마다 하나), 한 섬 안에서 컨셉은 한 등급에만
             Set<String> inIsle = new HashSet<>();
             for (String g : ArmorGear.grades()) {
@@ -63,19 +66,24 @@ public final class ArmorGearTest {
                     check(inIsle.add(c), i.key() + " " + c + " is on one grade only (again at " + g + ")");
                     check(g.equals(ArmorGear.gradeOf(i.key(), c)) && c.equals(ArmorGear.lineConcept(i.key(), ArmorGear.line(c), g)), i.key() + " " + g + " " + c + " grade / line lookup");
                 }
-                check(at.size() == 5 && lineOrder.equals(ArmorGear.lines()), i.key() + " " + g + " has one set per line " + at);
+                // 그 섬의 깡 세트가 있는 등급만 여섯 (끝에 「기본」 계열) — 초월에는 없음 (초월은 늘 특수 능력이 있음)
+                boolean rawHere = "raw".equals(ArmorGear.lineConcept(i.key(), "plain", g));
+                List<String> want = new ArrayList<>(fiveLines);
+                if (rawHere) want.add("plain");
+                check(at.size() == (rawHere ? 6 : 5) && lineOrder.equals(want) && !(rawHere && g.equals("transcend")), i.key() + " " + g + " has one set per line " + at);
             }
-            check(inIsle.size() == 25, i.key() + " 25 sets over five grades " + inIsle.size());
+            check(inIsle.size() == 26 && ArmorGear.gradeOf(i.key(), "raw") != null, i.key() + " 26 sets over five grades " + inIsle.size());
             check(i.level() >= prevLevel, i.key() + " islands in level order");
             prevLevel = i.level();
             used.addAll(i.concepts());
         }
-        check(used.size() == 25, "every concept is on some island " + used);
+        check(used.size() == 26, "every concept is on some island " + used);
         // 모든 컨셉이 어느 섬에서는 초월 (특수 능력을 얻을 수 있음) · 어느 섬에서는 일반
         for (String c : ArmorGear.concepts()) {
             Set<String> at = new HashSet<>();
             for (ArmorGear.Island i : ArmorGear.islands()) at.add(ArmorGear.gradeOf(i.key(), c));
-            check(at.contains("transcend") && at.contains("common") && at.size() >= 4, c + " grades across islands " + at);
+            if (c.equals("raw")) check(at.equals(Set.of("common", "rare", "noble", "hero")), "raw sets are common ~ hero (never transcend) " + at);
+            else check(at.contains("transcend") && at.contains("common") && at.size() >= 4, c + " grades across islands " + at);
         }
         check(ArmorGear.sets("muspel", "transcend").equals(List.of("atk", "critDmg", "elem", "hp", "raid")) && ArmorGear.sets("muspel", "nope").isEmpty()
                 && ArmorGear.sets("nowhere", "rare").isEmpty() && ArmorGear.gradeOf("muspel", "nope") == null, "muspel transcend sets " + ArmorGear.sets("muspel", "transcend"));
@@ -96,14 +104,16 @@ public final class ArmorGearTest {
             ArmorGear.Concept con = ArmorGear.concept(c);
             double set = 0;
             for (String p : ArmorGear.PIECES) set += ArmorGear.mainValue(c, 40, "common", p, 0);
-            check(near(set, con.set(), 0.21), c + " L40 common set " + set + " ~ " + con.set());
+            // 깡 컨셉: 부위마다 같은 % (그 부위의 기본 방어력에 — 섬 레벨 · 부위 몫 없음)
+            if (con.raw()) check(near(set, con.set() * 4, 1e-9) && ArmorGear.mainValue(c, 0, "common", "boots", 0) == con.set() && ArmorGear.abilityText(c, 1).isEmpty(), "raw: same % on every piece " + set);
+            else check(near(set, con.set(), 0.21), c + " L40 common set " + set + " ~ " + con.set());
             double prev = -1;
             for (String g : ArmorGear.grades()) {
                 double v = ArmorGear.mainValue(c, 40, g, "chest", 0);
                 check(v > prev, c + " main grows with grade " + g + " " + v);
                 prev = v;
             }
-            check(!ArmorGear.abilityText(c, 1).isEmpty() && !ArmorGear.abilityText(c, 4).equals(ArmorGear.abilityText(c, 1)), c + " ability text scales");
+            if (!con.raw()) check(!ArmorGear.abilityText(c, 1).isEmpty() && !ArmorGear.abilityText(c, 4).equals(ArmorGear.abilityText(c, 1)), c + " ability text scales");
         }
         // 2026-12-04 사용자 "부옵션하고 주옵션 경계를 확실히 나누고": 40렙 일반 가장 작은 부위 (신발) 의 주옵션 ≥ 같은 스탯 부옵션 최대 × 3 (반올림 0.1 — 2.9배까지),
         // 초월은 × 5 넘게 · 투구는 × 4 가까이
@@ -133,7 +143,7 @@ public final class ArmorGearTest {
         // 세트 이름 (2026-12-10 섬 · 컨셉마다 하나 — 300개 모두 다름 · 그 섬에서 그 컨셉은 한 등급에만) · 아이템 이름 = 세트 이름 + 부위
         List<String> everySet = ArmorGear.setNames();
         Set<String> setNames = new HashSet<>(everySet);
-        check(everySet.size() == 300 && setNames.size() == 300 && !setNames.contains(""), "300 distinct set names " + everySet.size() + " / " + setNames.size());
+        check(everySet.size() == 312 && setNames.size() == 312 && !setNames.contains(""), "312 distinct set names (300 + 깡 12) " + everySet.size() + " / " + setNames.size());
         check(ArmorGear.setName("muspel", "atk").equals("붉은 가시") && ArmorGear.setName("muspel", "boss").equals("거인 토벌대")
                 && ArmorGear.setName("midgard", "atk").equals("견습 검사") && ArmorGear.setName("sands", "hp").equals("오아시스 샘")
                 && ArmorGear.setName("sage", "rune").equals("고대 룬") && ArmorGear.setName("muspel", "atk", "common").equals("붉은 가시")
@@ -260,7 +270,7 @@ public final class ArmorGearTest {
         check(Math.abs(cubeGrades.get("common") - 6200) < 250 && Math.abs(cubeGrades.get("rare") - 2500) < 250 && Math.abs(cubeGrades.get("noble") - 900) < 150
                 && Math.abs(cubeGrades.getOrDefault("hero", 0) - 350) < 100 && cubeGrades.getOrDefault("transcend", 0) > 15 && cubeGrades.getOrDefault("transcend", 0) < 100,
                 "cube grade shares " + cubeGrades);
-        check(setsSeen.size() == 25, "every set of the island comes out of its cube " + setsSeen.size());
+        check(setsSeen.size() == 26 && setsSeen.contains("raw"), "every set of the island comes out of its cube " + setsSeen.size());
         // 분해 골드: 등급 값 × 섬 레벨 배율 (반올림 · 최소 1) — 등급이 높을수록 · 섬이 높을수록 많거나 같음
         check(ArmorGear.salvageEnabled(), "salvage on");
         ArmorGear.Def lowChest = ArmorGear.def("midgard", "atk", "chest");
@@ -328,6 +338,7 @@ public final class ArmorGearTest {
         check(!all2.contains("컨셉") && !all2.contains("1줄") && !all2.contains("부위끼리") && lore.contains("§r§3부옵션"), "lore headers\n" + all2);
         // 특수 능력 글은 끝난 문장 ("…니다.") — "한 번 더" 로 끝나지 않음
         for (String c : ArmorGear.concepts()) {
+            if (ArmorGear.raw(c)) continue; // 깡 컨셉은 특수 능력이 없음 (아래 깡 컨셉 확인)
             String t = ArmorGear.abilityText(c, 1);
             check(t.endsWith("니다.") && !t.endsWith("한 번 더"), c + " ability sentence: " + t);
             // 단계 값 (2026-12-04 사용자 "단계 값 5/10/15/20%"): 1 ~ 4부위 값 · 끝난 문장, 입은 수의 단계만 밝게
@@ -382,6 +393,67 @@ public final class ArmorGearTest {
             check(ArmorGear.mainValue(c, 0, "common", "boots", 0) >= 0.1, c + " L0 common boots main " + ArmorGear.mainValue(c, 0, "common", "boots", 0));
         }
         check(ArmorGear.fmt("hp", 12).equals("+12") && ArmorGear.fmt("crit", 1.5).equals("+1.5%p"), "fmt " + ArmorGear.fmt("hp", 12) + " " + ArmorGear.fmt("crit", 1.5));
+
+        // 2026-12-11 깡 컨셉 「무쇠」 (사용자 "주옵션없고 깡공만 높은 무기나 방어구도 있으면 좋을듯"): 주옵션 · 특수 능력 없음 — 그 부위의 기본 방어력 × (1 + 30% × 등급 배율 × 강화)
+        ArmorGear.Concept rawC = ArmorGear.concept("raw");
+        check(rawC != null && rawC.raw() && rawC.name().equals("무쇠") && rawC.ability() == null && rawC.abilityName().isEmpty() && rawC.set() == 30 && ArmorGear.raw("raw")
+                && !ArmorGear.raw("def") && !ArmorGear.raw("nope") && !ArmorGear.raw((ArmorGear.Def) null), "raw concept " + rawC);
+        Map<String, String> rawGrades = new java.util.LinkedHashMap<>();
+        for (ArmorGear.Island i : ArmorGear.islands()) rawGrades.put(i.key(), ArmorGear.gradeOf(i.key(), "raw"));
+        check(rawGrades.toString().equals("{midgard=common, harvest=rare, sands=noble, tides=hero, thunder=common, frost=rare, snowcrown=noble, shieldwall=hero, muspel=common, "
+                + "cape=rare, rift=noble, sage=hero}"), "raw set grades by island " + rawGrades);
+        check(ArmorGear.setName("midgard", "raw").equals("대장간 무쇠") && ArmorGear.setName("sage", "raw").equals("통바위") && ArmorGear.sets("midgard", "common").size() == 6
+                && ArmorGear.sets("midgard", "common").get(5).equals("raw") && ArmorGear.sets("midgard", "rare").size() == 5, "raw set names · the town's common sets");
+        check(ArmorGear.mainValue("raw", 0, "common", "boots", 0) == 30 && ArmorGear.mainValue("raw", 55, "common", "chest", 0) == 30 && ArmorGear.mainValue("raw", 40, "rare", "chest", 0) == 36
+                && ArmorGear.mainValue("raw", 40, "noble", "legs", 0) == 42 && ArmorGear.mainValue("raw", 40, "hero", "helmet", 0) == 48
+                && near(ArmorGear.mainValue("raw", 40, "hero", "helmet", 10), 48 * 1.52, 0.05), "raw % by grade · enhance " + ArmorGear.mainValue("raw", 40, "hero", "helmet", 10));
+        ArmorGear.Def rawChest = ArmorGear.def("shieldwall", "raw", "chest");
+        ArmorGear.Def plainChest = ArmorGear.def("shieldwall", "basic", "chest");
+        int heroBase = ArmorGear.defense(40, "hero", "chest");
+        check(rawChest != null && rawChest.id().equals("rpg:armor_shieldwall_raw_chest") && "hero".equals(ArmorGear.gradeOf(rawChest)) && ArmorGear.raw(rawChest)
+                && ArmorGear.defense(plainChest, "hero") == heroBase && ArmorGear.defense(plainChest, "hero", 10) == heroBase
+                && ArmorGear.defense(rawChest, "hero") == (int) Math.round(heroBase * 1.48) && ArmorGear.defense(rawChest, "hero", 10) == (int) Math.round(heroBase * (1 + 48 * 1.52 / 100)),
+                "raw chest defense " + heroBase + " → " + ArmorGear.defense(rawChest, "hero") + " → +10 " + ArmorGear.defense(rawChest, "hero", 10));
+        // 한 벌: 스탯 합에는 없고 (주옵션이 아님) 방어력 합에 들어감 — 방어력 % · 깡 부옵션은 그 위에
+        List<ArmorGear.Worn> rawWorn = new ArrayList<>();
+        int rawBase = 0;
+        int plainBase = 0;
+        for (String p : ArmorGear.PIECES) {
+            rawWorn.add(new ArmorGear.Worn(ArmorGear.def("shieldwall", "raw", p), "hero", p.equals("chest") ? List.of(new ArmorGear.Sub("defPct", 2), new ArmorGear.Sub("def", 4)) : List.of(), 0));
+            rawBase += ArmorGear.defense(ArmorGear.def("shieldwall", "raw", p), "hero");
+            plainBase += ArmorGear.defense(40, "hero", p);
+        }
+        Map<String, Double> rawTot = ArmorGear.totals(rawWorn);
+        check(!rawTot.containsKey("defBase") && rawTot.size() == 2 && near(rawTot.get("defPct"), 2, 1e-9), "raw set totals have no main option " + rawTot);
+        check(near(rawBase, plainBase * 1.48, 2.1) && near(ArmorGear.defenseTotal(rawWorn, rawTot), (rawBase + 4) * 1.02, 1e-6) && ArmorGear.abilityPieces(rawWorn).isEmpty(),
+                "raw set defense " + plainBase + " → " + rawBase + " · total " + ArmorGear.defenseTotal(rawWorn, rawTot));
+        // 같은 등급의 수호 (방어력 % 주옵션) 한 벌보다 방어력이 높음 (깡이 깡인 값) — 40렙 영웅 · 55렙 영웅
+        for (String isle : List.of("shieldwall", "sage")) {
+            ArmorGear.Island at2 = ArmorGear.island(isle);
+            double plain2 = 0;
+            double raw2 = 0;
+            for (String p : ArmorGear.PIECES) {
+                plain2 += ArmorGear.defense(at2.level(), "hero", p);
+                raw2 += ArmorGear.defense(ArmorGear.def(isle, "raw", p), "hero");
+            }
+            double guard = plain2 * (1 + ArmorGear.concept("def").set() * ArmorGear.levelMult(at2.level()) * 1.6 / 100);
+            check(raw2 > guard && ArmorGear.reduction(raw2) < 0.9, isle + " raw set " + raw2 + " > guard set " + guard + " (reduction " + ArmorGear.reduction(raw2) + ")");
+        }
+        // 부옵션: 빼는 갈래 없음 (방어력 · 방어력 % 도 나옴)
+        Set<String> rawSubs = new HashSet<>();
+        java.util.Random rr = new java.util.Random(7L);
+        for (int n = 0; n < 400; n++) for (ArmorGear.Sub sub : ArmorGear.rollSubs(rawChest, "hero", rr::nextDouble)) rawSubs.add(sub.kind());
+        check(rawSubs.contains("def") && rawSubs.contains("defPct") && rawSubs.size() == ArmorGear.subKinds().size(), "raw pieces roll every sub kind " + rawSubs);
+        // 글: 주옵션 자리에 "깡 방어 (주옵션 없음)" · 기본 방어력 줄 · 특수 능력 없음 · 방어력 줄은 덤을 넣은 값
+        List<String> rawLore = ArmorGear.lore(rawChest, "hero", List.of(new ArmorGear.Sub("hp", 3)), 0);
+        String rawAll = String.join("\n", rawLore);
+        check(rawAll.contains("깡 방어") && rawAll.contains("주옵션 없음") && rawAll.contains("기본 방어력 +48%") && !rawAll.contains("§6§l주옵션") && !rawAll.contains("특수 능력")
+                && rawAll.contains("방어력 §f" + ArmorGear.defense(rawChest, "hero")) && rawAll.contains("부옵션") && rawAll.contains("불 나라 섬"), "raw lore\n" + rawAll);
+        String rawEnh = String.join("\n", ArmorGear.lore(rawChest, "hero", List.of(), 10));
+        check(rawEnh.contains("강화 +10") && rawEnh.contains("기본 방어력 덤 ×1.52") && rawEnh.contains("방어력 §f" + ArmorGear.defense(rawChest, "hero", 10)), "raw +10 lore\n" + rawEnh);
+        check(ArmorGear.name(rawChest, "hero", 0, false).endsWith("통짜 강철 갑옷") && ArmorGear.line("defBase", 30).equals("기본 방어력 +30%"), "raw name · line " + ArmorGear.name(rawChest, "hero", 0, false));
+        // 큐브: 그 섬의 깡 세트 등급을 굴리면 여섯 가운데 하나 (마지막 = 깡)
+        check("raw".equals(ArmorGear.rollConcept(musp, "common", () -> 0.9999)) && "steal".equals(ArmorGear.rollConcept(musp, "common", () -> 0.0)), "raw comes out of the island's cube");
 
         System.out.println("ArmorGearTest: " + ok + " ok, " + BAD.size() + " bad");
         for (String b : BAD) System.out.println("  BAD " + b);

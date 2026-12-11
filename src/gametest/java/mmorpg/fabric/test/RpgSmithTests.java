@@ -296,7 +296,7 @@ public final class RpgSmithTests {
     /**
      * 2026-12-11 장비 분해 (대장장이 제작 창 넷째 쪽 — 예전 갑옷 제작 자리, 사용자 "제작은 안하고 … 안쓰는 장비나 큐브는 장비분해로 골드로"): 가방의 갑옷 · 장비 큐브가 목록에
      * (입은 갑옷 · 상점에서 산 갑옷은 아님) → 일반 갑옷 칸 = 바로 분해 (골드 = ArmorGear.salvageGold) → 영웅 갑옷 칸 = 확인 창 (취소면 그대로 · 분해면 골드) →
-     * 큐브 묶음 = 하나 / 모두 (ArmorGear.cubeGold) → 한꺼번에 (일반 · 희귀 — 강화한 것은 빼고) → 강화한 갑옷 = 확인 창 → 빈 목록 → 윗줄 가운데 칸: 장신구 쪽 → 영웅 쪽
+     * 큐브 묶음 = 하나 / 모두 (ArmorGear.cubeGold) → 한꺼번에 (일반 · 희귀 — 강화한 것은 빼고) → 강화한 갑옷 = 확인 창 → 빈 목록 → 윗줄 가운데 칸: 장신구 쪽 → 일반 쪽
      */
     @GameTest(maxTicks = 40)
     public void salvageGear(GameTestHelper h) {
@@ -374,13 +374,14 @@ public final class RpgSmithTests {
         // 남은 것: 상점에서 산 갑옷 · 입은 초월 투구
         h.assertTrue(ItemStack.isSameItemSameComponents(sp.getInventory().getItem(3), bought)
                 && sp.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(GearItems.armorItem(topHelm)), "bought · worn armor untouched");
-        // 한꺼번에 칸: 분해할 것이 없으면 그대로 · 윗줄 가운데 칸: 장신구 쪽 → 영웅 쪽
+        // 한꺼번에 칸: 분해할 것이 없으면 그대로 · 윗줄 가운데 칸: 장신구 쪽 → 일반 쪽
         Forms.answer(sp, Salvage.ALL_SLOT, null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains("장비 분해") && RpgGearTests.gold(sp) == total, "nothing in bulk: " + (chest(sp) == null ? null : chest(sp).title()));
         Forms.answer(sp, 4, null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains("장신구"), "next page: " + (chest(sp) == null ? null : chest(sp).title()));
         Forms.answer(sp, 4, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("영웅"), "then: " + (chest(sp) == null ? null : chest(sp).title()));
+        // 2026-12-11 무기 컨셉: 무기 제작 쪽이 등급 다섯 (일반 → 초월) 이라 마지막 쪽 다음은 일반 쪽
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("일반"), "then: " + (chest(sp) == null ? null : chest(sp).title()));
         finish(h, sp);
     }
 

@@ -213,8 +213,16 @@ public final class RpgSmithUiGallery implements FabricClientGameTest {
             p.getInventory().setItem(32, mmorpg.fabric.gear.ArmorData.roll(mmorpg.core.ArmorGear.def("sands", mmorpg.core.ArmorGear.sets("sands", "common").get(0), "legs"), "common",
                     () -> 0.5));
         });
-        for (int k = 0; k < 6 && ctx.computeOnClient(mc -> ClientSmith.lastView().page()) != 3; k++) click(ctx, conn, s -> s.pageCenter(true));
-        check(ctx.computeOnClient(mc -> ClientSmith.lastView().page()) == 3, "salvage page");
+        // 2026-12-11 무기 컨셉: 무기 제작 쪽이 등급 다섯이라 장비 분해 쪽 번호가 바뀜 (Smith.salvagePageIndex — 가는 길에 무기 제작 쪽 사진 하나)
+        int salvagePage = mmorpg.fabric.smith.Smith.salvagePageIndex();
+        for (int k = 0; k < 8 && ctx.computeOnClient(mc -> ClientSmith.lastView().page()) != salvagePage; k++) {
+            click(ctx, conn, s -> s.pageCenter(true));
+            if (k == 0) {
+                away(ctx);
+                shot(ctx, "sm_craft_weapons");
+            }
+        }
+        check(ctx.computeOnClient(mc -> ClientSmith.lastView().page()) == salvagePage, "salvage page");
         String salvageKey = ctx.computeOnClient(mc -> ClientSmith.lastView().entries().isEmpty() ? "" : ClientSmith.lastView().entries().get(0).key());
         check(salvageKey.startsWith("s:"), "salvage rows (" + salvageKey + ")");
         away(ctx);

@@ -50,6 +50,13 @@ public final class Cosmetics {
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> broadcast(newPlayer));
         RpgNet.onStatAction("cosmetic", sp -> sync(sp, "open"));
         CosmeticCommands.init();
+        // 2026-12-11 무기 컨셉 (사용자 "현재있는 무기들 디자인은 스킨으로 넘기고"): 예전 조합 무기가 컨셉 무기로 바뀔 때 그 디자인을 무기 스킨으로 줌
+        mmorpg.fabric.gear.WeaponConvert.onConvert = (sp, old, now) -> give(sp, classicSkin(old));
+    }
+
+    /** 예전 조합 무기의 디자인 스킨 (cosmetics.json classic_&lt;종류&gt;_&lt;등급&gt; — 철검 · 발뭉 · 그람 …) */
+    public static String classicSkin(mmorpg.core.Weapon old) {
+        return "classic_" + old.type() + "_" + old.grade().id();
     }
 
     // ------------------------------------------------------------ 기록

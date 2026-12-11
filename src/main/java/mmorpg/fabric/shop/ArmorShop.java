@@ -31,10 +31,10 @@ public final class ArmorShop {
     private static final int WEAPON_TAB = 0;
     private static final int BALANCE_SLOT = 4;
     private static final int INFO_SLOT = 8;
-    /** 세트 칸 다섯 (그 섬의 일반 세트 — 계열 차례, 가운데 줄) */
-    public static final int[] CONCEPT_SLOTS = {11, 12, 13, 14, 15};
+    /** 세트 칸 (그 섬의 일반 세트 — 계열 차례, 가운데 줄): 다섯 + 2026-12-11 그 섬의 깡 세트 (「무쇠」) 가 일반이면 여섯째 칸 */
+    public static final int[] CONCEPT_SLOTS = {11, 12, 13, 14, 15, 16};
 
-    /** 그 섬의 상점 세트 (일반 등급의 컨셉 다섯 — 계열 차례) */
+    /** 그 섬의 상점 세트 (일반 등급의 컨셉 — 계열 차례로 다섯, 그 섬의 깡 세트가 일반이면 끝에 하나 더) */
     public static List<String> shopSets(ArmorGear.Island i) {
         return i == null ? List.of() : ArmorGear.sets(i.key(), "common");
     }
@@ -89,10 +89,12 @@ public final class ArmorShop {
             def += ArmorGear.defense(d, "common");
         }
         lore.add("§r§7" + c.colored() + "§7 컨셉 §8· §7" + c.desc());
-        lore.add("§r§6한 벌 주옵션 §f" + ArmorGear.line(c.stat(), main));
+        // 2026-12-11 깡 컨셉 (「무쇠」): 주옵션이 없고 부위마다 기본 방어력이 같은 % 높음 (더하지 않음 — 한 벌 방어력 줄이 그 값을 넣은 합)
+        if (c.raw()) lore.add("§r§6깡 방어 §8(주옵션 없음) §f" + ArmorGear.line(c.stat(), ArmorGear.mainValue(concept, i.level(), "common", "chest", 0)));
+        else lore.add("§r§6한 벌 주옵션 §f" + ArmorGear.line(c.stat(), main));
         lore.add("§r§7한 벌 방어력 §f+" + def);
         lore.add("§r§7요구: 레벨 " + i.level());
-        lore.add("§r§8일반 (부옵션 없음) · 희귀 ~ 초월은 드랍 · 제작");
+        lore.add("§r§8일반 (부옵션 없음) · 희귀 ~ 초월은 장비 큐브");
         return lore;
     }
 
@@ -115,7 +117,7 @@ public final class ArmorShop {
         }
         form.fillEmpty();
         List<String> lines = new ArrayList<>();
-        lines.add("§8" + isle.name() + "의 일반 갑옷 다섯 · 칸을 누르면 부위별로 살 수 있습니다.§r");
+        lines.add("§8" + isle.name() + "의 일반 갑옷 " + (sets.size() == 6 ? "여섯" : "다섯") + " · 칸을 누르면 부위별로 살 수 있습니다.§r");
         lines.add("§8종류마다 주옵션이 다릅니다 (컨셉) · 상점은 일반만.§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));

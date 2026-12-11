@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """2026-12-04 갑옷 아이콘 — 사용자 "갑옷이 텍스처가 너무 짜치거든? 일단 수정 좀 해봐" (디자인은 나중에 사용자가 섬 · 등급 · 컨셉마다 바꿀 수 있음).
 2026-12-10 "각 섬마다 갑옷의 종류를 5개이상씩 만들라고 각 등급마다" · "등급마다 이름하고 컨셉이 다 달라야" → 세트 300 (섬 12 × 등급 5 × 계열 5 — 한 섬 안에서 컨셉은
-한 등급에만) × 부위 4 = 그림 1,200.
+한 등급에만) × 부위 4 = 그림 1,200. 2026-12-11 깡 컨셉 「무쇠」 (섬마다 한 세트) → 세트 312 · 그림 1,248.
 
 tools/armor_gear_icons.py [--preview out.png [섬]]
 
@@ -39,12 +39,14 @@ STYLE = {"def": "heavy", "hp": "heavy", "atk": "medium", "critDmg": "medium", "r
          "drop": "light", "int": "mystic",
          # 2026-12-10 새 컨셉 열다섯
          "basic": "medium", "skill": "medium", "boss": "heavy", "steal": "light", "speed": "light", "dodge": "light", "cdr": "mystic", "rune": "mystic",
-         "elem": "mystic", "heal": "mystic", "regen": "medium", "shield": "heavy", "thorns": "heavy", "silver": "light", "mob": "medium"}
+         "elem": "mystic", "heal": "mystic", "regen": "medium", "shield": "heavy", "thorns": "heavy", "silver": "light", "mob": "medium",
+         # 2026-12-11 깡 컨셉 「무쇠」 (주옵션 없음 · 기본 방어력 ↑): 꾸밈없는 통판금
+         "raw": "heavy"}
 # 등급 테 색 (희귀 ~ 초월 — 일반은 테 없음)
 GRADE_TINT = {"rare": 0x5B8CFF, "noble": 0xB76BFF, "hero": 0xFFA126, "transcend": 0xFF4A3D}
 GRADES = ["common", "rare", "noble", "hero", "transcend"]
 ORDER = ["atk", "basic", "skill", "boss", "steal", "crit", "critDmg", "aspd", "speed", "dodge", "int", "cdr", "rune", "elem", "heal",
-         "hp", "def", "regen", "shield", "thorns", "drop", "raid", "exp", "silver", "mob"]
+         "hp", "def", "regen", "shield", "thorns", "drop", "raid", "exp", "silver", "mob", "raw"]
 
 # ------------------------------------------------------------------ 세트 (섬 · 컨셉) — 색 · 장식 · 문장
 
@@ -220,6 +222,8 @@ CONCEPT_LOOK = {
     "thorns": dict(motifs=["thorns"], emblem=None, tint=0.24),
     "silver": dict(motifs=["coins"], emblem="coin", tint=0.26),
     "mob": dict(motifs=["fur"], emblem="arrow", tint=0.22),
+    # 2026-12-11 깡 컨셉 「무쇠」: 장식 · 문장 없음 (섬 장식 하나만), 컨셉 색 (쇳빛) 을 판금에 조금
+    "raw": dict(motifs=[], emblem=None, tint=0.16),
 }
 
 
@@ -438,9 +442,9 @@ def main():
                 tiles.append(row)
         assert sorted(seen) == sorted(ORDER), (isle, seen)
     if preview:
-        # 줄 = 섬 · 등급, 칸 = 그 등급의 세트 다섯 (계열 차례) × 부위 넷
+        # 줄 = 섬 · 등급, 칸 = 그 등급의 세트 (계열 차례로 다섯 — 그 섬의 깡 세트가 있는 등급은 여섯) × 부위 넷
         W = 3
-        cols = 5 * 4
+        cols = 6 * 4
         sheet = Image.new("RGBA", (cols * 34 * W, len(tiles) * 34 * W), (139, 139, 139, 255))
         for r, row in enumerate(tiles):
             for c, img in enumerate(row):

@@ -200,7 +200,7 @@ public final class ArmorEnhance {
         form.set(15, Slot.of(Icon.sprite("icon_cross"), "§c취소"));
         form.fillEmpty();
         List<String> lines = List.of(e.name(e.n(), true) + " §8→ §0§l+" + (e.n() + 1) + "§r §8(" + e.where() + ")§r",
-                "§8성공 확률 §2§l" + EnhanceWindow.pct(c.rate()) + "§r§8 · 주옵션 ×" + Js.str(1 + ArmorGear.enhanceBonus(e.n())) + " → §0×"
+                "§8성공 확률 §2§l" + EnhanceWindow.pct(c.rate()) + "§r§8 · " + (ArmorGear.raw(e.worn().def()) ? "기본 방어력 덤" : "주옵션") + " ×" + Js.str(1 + ArmorGear.enhanceBonus(e.n())) + " → §0×"
                         + Js.str(1 + ArmorGear.enhanceBonus(e.n() + 1)) + "§r",
                 "§8" + e.effect(e.n()) + " → §0" + e.effect(e.n() + 1) + "§r",
                 "§8재료 " + costText(c, true) + " §8(보유 §0" + st + "§8" + (c.bright() > 0 ? " / §0" + br : "") + "§8)§r",

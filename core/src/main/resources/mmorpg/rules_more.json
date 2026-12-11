@@ -790,7 +790,7 @@
     "defense": {"set": {"0": 20, "10": 50, "20": 80, "30": 140, "40": 170, "50": 200, "60": 230}, "gradeStep": 0.05, "k": 50, "max": 0.9},
     "islands": {
       "midgard": {"name": "마을 섬", "set": "수련생", "level": 0, "shop": true, "look": "l0", "sets": {
-        "common": {"atk": "견습 검사", "crit": "과녁 수련생", "int": "마탑 문하생", "hp": "푸른 새싹", "exp": "첫 발자국"},
+        "common": {"atk": "견습 검사", "crit": "과녁 수련생", "int": "마탑 문하생", "hp": "푸른 새싹", "exp": "첫 발자국", "raw": "대장간 무쇠"},
         "rare": {"basic": "나무꾼 완력", "speed": "골목 달음박질", "cdr": "종탑지기", "def": "참나무 껍질", "drop": "장터 행상"},
         "noble": {"skill": "길드 교관", "dodge": "장터 날쌘돌이", "heal": "길드 치유사", "shield": "성문 수비대", "raid": "길드 의뢰꾼"},
         "hero": {"steal": "굴론의 허기", "critDmg": "성문 파성추", "elem": "마탑 원소술사", "thorns": "찔레 울타리", "mob": "길드 사냥대"},
@@ -798,7 +798,7 @@
       }},
       "harvest": {"name": "농장 섬", "set": "들녘", "level": 1, "shop": true, "look": "l0", "sets": {
         "common": {"basic": "도리깨", "aspd": "들바람", "cdr": "풍차 날개", "def": "볏짚 더미", "mob": "참새 몰이꾼"},
-        "rare": {"steal": "거머리", "crit": "까마귀 부리", "rune": "니세 장난", "regen": "봄비", "silver": "장날 돈주머니"},
+        "rare": {"steal": "거머리", "crit": "까마귀 부리", "rune": "니세 장난", "regen": "봄비", "silver": "장날 돈주머니", "raw": "쟁기 보습"},
         "noble": {"boss": "멧돼지 사냥꾼", "critDmg": "물레방아 공이", "elem": "밀밭 도깨비불", "thorns": "밤송이", "raid": "도적 두목"},
         "hero": {"skill": "수확의 낫", "dodge": "제비 날개", "int": "들녘 주술사", "shield": "돌담 울타리", "exp": "새벽 이슬"},
         "transcend": {"atk": "멧돼지 엄니", "speed": "밀밭 돌개바람", "heal": "풍요의 달", "hp": "황금 이삭", "drop": "네잎 클로버"}
@@ -806,7 +806,7 @@
       "sands": {"name": "사막 섬", "set": "붉은 모래", "level": 8, "shop": true, "look": "l10", "sets": {
         "common": {"atk": "모래 먼지", "speed": "모래 바람", "heal": "선인장 꽃", "regen": "오아시스 물통", "silver": "낙타 방울"},
         "rare": {"skill": "사막 검무", "dodge": "도마뱀 꼬리", "int": "유적 벽화", "hp": "오아시스 샘", "mob": "전갈 사냥꾼"},
-        "noble": {"steal": "모래 진드기", "aspd": "사막 여우", "rune": "유적 비문", "shield": "전갈 등껍질", "exp": "대상 행렬"},
+        "noble": {"steal": "모래 진드기", "aspd": "사막 여우", "rune": "유적 비문", "shield": "전갈 등껍질", "exp": "대상 행렬", "raw": "붉은 사암 덩이"},
         "hero": {"boss": "웜 사냥꾼", "critDmg": "모래 폭군", "elem": "태양 사제", "def": "모래 성채", "raid": "유적 도굴꾼"},
         "transcend": {"basic": "태양 창병", "crit": "전갈 독침", "cdr": "영원의 모래시계", "thorns": "사막 장미", "drop": "모래 신기루"}
       }},
@@ -814,11 +814,11 @@
         "common": {"skill": "갑판 검술", "critDmg": "닻 사슬", "rune": "소라 문양", "shield": "따개비", "drop": "갯벌 조개"},
         "rare": {"atk": "항구 선원", "aspd": "날치", "elem": "소금 결정", "thorns": "성게", "raid": "해적 갈고리"},
         "noble": {"basic": "상어 이빨", "speed": "돛바람", "cdr": "밀물과 썰물", "regen": "밀물 숨", "silver": "난파선 금화"},
-        "hero": {"boss": "크라켄 사냥꾼", "crit": "작살잡이", "heal": "용궁 약초", "def": "거북 등딱지", "mob": "고래 사냥꾼"},
+        "hero": {"boss": "크라켄 사냥꾼", "crit": "작살잡이", "heal": "용궁 약초", "def": "거북 등딱지", "mob": "고래 사냥꾼", "raw": "닻쇠"},
         "transcend": {"steal": "바다뱀 송곳니", "dodge": "물안개 유령", "int": "심해 진주", "hp": "산호 숨결", "exp": "갈매기 깃털"}
       }},
       "thunder": {"name": "번개 나라 섬", "set": "벼락", "level": 20, "shop": true, "look": "l20", "sets": {
-        "common": {"steal": "요괴 이빨", "dodge": "벚꽃 바람", "int": "도깨비 등불", "thorns": "벼 까끄라기", "raid": "논 서리꾼"},
+        "common": {"steal": "요괴 이빨", "dodge": "벚꽃 바람", "int": "도깨비 등불", "thorns": "벼 까끄라기", "raid": "논 서리꾼", "raw": "무쇠 범종"},
         "rare": {"boss": "요괴 퇴치꾼", "critDmg": "대나무 쪼개기", "heal": "사당 무녀", "shield": "대나무 울", "mob": "갓파 씨름꾼"},
         "noble": {"atk": "대숲 검객", "speed": "대숲 바람", "cdr": "사당 종소리", "def": "도리이 기둥", "silver": "복 고양이"},
         "hero": {"basic": "벼락 무사", "crit": "번개 매", "rune": "뇌운 음양사", "hp": "풍년 볏가리", "exp": "구름 나그네"},
@@ -826,7 +826,7 @@
       }},
       "frost": {"name": "북쪽 섬", "set": "서리", "level": 29, "shop": true, "look": "l30", "sets": {
         "common": {"boss": "늑대 덫", "crit": "고드름 화살", "elem": "하얀 입김", "regen": "순록 가죽", "exp": "눈 발자국"},
-        "rare": {"basic": "서리 창", "dodge": "눈토끼 뜀", "int": "눈송이", "shield": "통나무 사냥막", "silver": "눈밭 동전"},
+        "rare": {"basic": "서리 창", "dodge": "눈토끼 뜀", "int": "눈송이", "shield": "통나무 사냥막", "silver": "눈밭 동전", "raw": "통얼음"},
         "noble": {"skill": "드라우그 검", "aspd": "서리 늑대 걸음", "heal": "사냥막 모닥불", "thorns": "고드름 갑주", "drop": "눈 속 보물"},
         "hero": {"steal": "굶주린 늑대", "critDmg": "빙하 쪼개기", "rune": "서리 룬", "hp": "설원 늑대", "mob": "트롤 사냥꾼"},
         "transcend": {"atk": "서리 송곳", "speed": "달을 쫓는 늑대", "cdr": "얼어붙은 시간", "def": "얼음 방벽", "raid": "거인 사냥꾼"}
@@ -834,7 +834,7 @@
       "snowcrown": {"name": "눈꽃성 섬", "set": "눈꽃", "level": 31, "shop": true, "look": "l30", "sets": {
         "common": {"basic": "성문 병사", "speed": "얼음 미끄럼", "heal": "난롯가 온기", "thorns": "유리 조각", "drop": "고물상 행운"},
         "rare": {"steal": "겨울 박쥐", "aspd": "겨울 바람", "cdr": "멈춘 시계탑", "hp": "겨울 장미", "exp": "성 안내인"},
-        "noble": {"atk": "서리 기사", "dodge": "눈꽃 무희", "rune": "서리 사서", "regen": "녹는 수로", "raid": "얼음 사냥대"},
+        "noble": {"atk": "서리 기사", "dodge": "눈꽃 무희", "rune": "서리 사서", "regen": "녹는 수로", "raid": "얼음 사냥대", "raw": "얼음 벽돌"},
         "hero": {"boss": "겨울 원정군", "critDmg": "고드름 칼날", "elem": "눈보라 술사", "shield": "수정 결계", "silver": "여왕의 보석함"},
         "transcend": {"skill": "겨울 왕의 검", "crit": "백야 별빛", "int": "눈꽃 여왕", "def": "수정 성채", "mob": "겨울 사냥제"}
       }},
@@ -842,11 +842,11 @@
         "common": {"skill": "신병 훈련복", "dodge": "불똥", "rune": "연기 점", "hp": "병영 화톳불", "mob": "척후병"},
         "rare": {"boss": "검은 틈 사냥꾼", "speed": "불길", "elem": "불씨 주술사", "regen": "화롯불", "drop": "전리품 자루"},
         "noble": {"steal": "피 묻은 군기", "crit": "성벽 궁수", "int": "화염 술사", "def": "방패 대열", "exp": "연병장 교관"},
-        "hero": {"basic": "불의 선봉", "critDmg": "화염 처형인", "cdr": "전쟁 북소리", "thorns": "쇠가시 성문", "silver": "족장의 하사품"},
+        "hero": {"basic": "불의 선봉", "critDmg": "화염 처형인", "cdr": "전쟁 북소리", "thorns": "쇠가시 성문", "silver": "족장의 하사품", "raw": "통짜 강철"},
         "transcend": {"atk": "불꽃 군단", "aspd": "불새 날개", "heal": "성지의 불씨", "shield": "방패 성벽", "raid": "붉은 정복자"}
       }},
       "muspel": {"name": "무스펠 섬", "set": "무스펠", "level": 50, "look": "l40t", "sets": {
-        "common": {"steal": "그을린 송곳니", "aspd": "아지랑이", "cdr": "식는 용암", "shield": "굳은 용암", "silver": "재 속 동전"},
+        "common": {"steal": "그을린 송곳니", "aspd": "아지랑이", "cdr": "식는 용암", "shield": "굳은 용암", "silver": "재 속 동전", "raw": "흑요석 덩이"},
         "rare": {"skill": "화산 병정", "crit": "화산 유리", "heal": "따뜻한 재", "def": "현무암 기둥", "exp": "화산 길잡이"},
         "noble": {"basic": "불거인 주먹", "dodge": "화산재 장막", "int": "용암 술사", "regen": "마그마 혈관", "mob": "화산 사냥꾼"},
         "hero": {"boss": "거인 토벌대", "speed": "용암 급류", "rune": "흑요석 비문", "thorns": "화산 갑각", "drop": "용의 금고"},
@@ -854,7 +854,7 @@
       }},
       "cape": {"name": "균열 곶", "set": "균열 감시자", "level": 50, "look": "l50t", "sets": {
         "common": {"atk": "전초기지 신병", "critDmg": "보급 망치", "elem": "빛 이끼", "hp": "보급 붕대", "drop": "보급 상자"},
-        "rare": {"steal": "굶주린 균열", "speed": "전초기지 전령", "rune": "공허 물든 돌", "thorns": "가시 목책", "silver": "표류물"},
+        "rare": {"steal": "굶주린 균열", "speed": "전초기지 전령", "rune": "공허 물든 돌", "thorns": "가시 목책", "silver": "표류물", "raw": "보급 철판"},
         "noble": {"skill": "균열 돌격병", "aspd": "균열 걸음", "heal": "전초기지 군의관", "shield": "전초기지 방벽", "mob": "해파리 사냥꾼"},
         "hero": {"basic": "공허 베기", "dodge": "공허 도약", "int": "공허 해독자", "regen": "서른 해 버팀", "raid": "어둠 수확자"},
         "transcend": {"boss": "균열 토벌자", "crit": "균열 감시안", "cdr": "시간의 틈", "def": "균열 파수꾼", "exp": "차원 방랑자"}
@@ -862,7 +862,7 @@
       "rift": {"name": "공허 섬", "set": "공허", "level": 55, "look": "l50t", "sets": {
         "common": {"boss": "거수 덫", "dodge": "안개 걸음", "heal": "창백한 이끼", "def": "묘비", "exp": "망자의 길"},
         "rare": {"atk": "공허 병졸", "aspd": "영혼 바람", "cdr": "멈춘 종", "shield": "뼈 울타리", "mob": "거수 사냥꾼"},
-        "noble": {"basic": "헬헤임 창병", "crit": "어둠 응시", "elem": "혼불", "hp": "망자의 숨", "silver": "저승 노잣돈"},
+        "noble": {"basic": "헬헤임 창병", "crit": "어둠 응시", "elem": "혼불", "hp": "망자의 숨", "silver": "저승 노잣돈", "raw": "공허석 덩이"},
         "hero": {"skill": "심연 검귀", "speed": "망자의 질주", "rune": "망자의 서", "regen": "삶과 죽음의 경계", "drop": "잊힌 보물"},
         "transcend": {"steal": "죽음의 입맞춤", "critDmg": "검은 별", "int": "공허 속삭임", "thorns": "망자의 가시관", "raid": "심연 포식자"}
       }},
@@ -870,13 +870,13 @@
         "common": {"skill": "석공의 정", "speed": "고원 바람", "elem": "부싯돌", "thorns": "뾰족 바위", "raid": "채석장 일꾼"},
         "rare": {"boss": "골렘 사냥꾼", "critDmg": "낙석", "heal": "바위 샘", "regen": "돌 틈 새싹", "exp": "고원 측량사"},
         "noble": {"steal": "바실리스크 송곳니", "crit": "석화 시선", "cdr": "돌 해시계", "shield": "저울 받침", "mob": "가오리 사냥꾼"},
-        "hero": {"atk": "저울 집행관", "aspd": "무게 잃은 걸음", "int": "현자 회의", "def": "화강암 성벽", "drop": "저울의 행운"},
+        "hero": {"atk": "저울 집행관", "aspd": "무게 잃은 걸음", "int": "현자 회의", "def": "화강암 성벽", "drop": "저울의 행운", "raw": "통바위"},
         "transcend": {"basic": "규율의 검", "dodge": "깃털 추", "rune": "고대 룬", "hp": "대지 맥박", "silver": "황금 광맥"}
       }}
     },
     "islandAlias": {"serpent": "tides", "gull": "tides", "seal": "tides"},
-    "lines": {"attack": {"name": "공격"}, "swift": {"name": "치명 · 속도"}, "magic": {"name": "마법"}, "guard": {"name": "생존"}, "fortune": {"name": "보상"}},
-    "order": ["atk", "basic", "skill", "boss", "steal", "crit", "critDmg", "aspd", "speed", "dodge", "int", "cdr", "rune", "elem", "heal", "hp", "def", "regen", "shield", "thorns", "drop", "raid", "exp", "silver", "mob"],
+    "lines": {"attack": {"name": "공격"}, "swift": {"name": "치명 · 속도"}, "magic": {"name": "마법"}, "guard": {"name": "생존"}, "fortune": {"name": "보상"}, "plain": {"name": "기본"}},
+    "order": ["atk", "basic", "skill", "boss", "steal", "crit", "critDmg", "aspd", "speed", "dodge", "int", "cdr", "rune", "elem", "heal", "hp", "def", "regen", "shield", "thorns", "drop", "raid", "exp", "silver", "mob", "raw"],
     "concepts": {
       "atk": {"name": "공격력", "line": "attack", "stat": "atk", "set": 10, "color": "§c", "rgb": [235, 64, 52], "desc": "공격력 % (물리 직업)", "ability": {"name": "광전", "hpCut": 5, "atk": 5}},
       "basic": {"name": "타격", "line": "attack", "stat": "basic", "set": 25, "color": "§c", "rgb": [255, 122, 89], "desc": "평타 피해 (근접 · 활 · 완드)", "ability": {"name": "연격", "text": "평타를 칠 때마다 {secs}초 동안 평타 피해가 {basic*}% 오르며, {stacks}번까지 쌓입니다.", "basic": 1.5, "secs": 3, "stacks": 5}},
@@ -902,7 +902,9 @@
       "raid": {"name": "약탈", "line": "fortune", "stat": "raid", "set": 25, "color": "§5", "rgb": [190, 90, 255], "desc": "보스 보상 덤 확률", "ability": {"name": "약탈", "chance": 5}},
       "exp": {"name": "탐험", "line": "fortune", "stat": "exp", "set": 25, "color": "§3", "rgb": [60, 210, 190], "desc": "몬스터 · 보스 경험치", "ability": {"name": "깨달음", "chance": 2.5, "mult": 3}},
       "silver": {"name": "재물", "line": "fortune", "stat": "silver", "set": 40, "color": "§6", "rgb": [245, 200, 80], "desc": "몬스터가 떨어뜨리는 실버의 양", "ability": {"name": "황금 손", "text": "몬스터가 실버를 떨어뜨리면 {chance*}% 확률로 두 배로 얻습니다.", "chance": 5}},
-      "mob": {"name": "사냥", "line": "fortune", "stat": "mob", "set": 14, "color": "§2", "rgb": [110, 190, 70], "desc": "보스가 아닌 몬스터에게 주는 피해", "ability": {"name": "학살", "text": "몬스터를 잡으면 {secs}초 동안 일반 몬스터 피해가 {mob*}% 오르며, {stacks}번까지 쌓입니다.", "mob": 1, "secs": 6, "stacks": 4}}
+      "mob": {"name": "사냥", "line": "fortune", "stat": "mob", "set": 14, "color": "§2", "rgb": [110, 190, 70], "desc": "보스가 아닌 몬스터에게 주는 피해", "ability": {"name": "학살", "text": "몬스터를 잡으면 {secs}초 동안 일반 몬스터 피해가 {mob*}% 오르며, {stacks}번까지 쌓입니다.", "mob": 1, "secs": 6, "stacks": 4}},
+      "_raw": "2026-12-11 깡 컨셉 (사용자 '주옵션없고 깡공만 높은 무기나 방어구도 있으면 좋을듯'): 주옵션 없음 · 특수 능력 없음 — 그 부위의 기본 방어력 × (1 + set % × 등급 배율 × 강화) (섬 레벨 배율 · 부위 몫 없음 — 기본 방어력이 이미 레벨 · 부위를 따름). 섬마다 한 세트 (일반 → 희귀 → 고귀 → 영웅 을 섬 차례로 — 초월은 없음)",
+      "raw": {"name": "무쇠", "line": "plain", "stat": "defBase", "set": 30, "raw": true, "color": "§7", "rgb": [146, 150, 162], "desc": "주옵션 없음 — 기본 방어력이 높음"}
     },
     "stats": {
       "atk": {"name": "공격력", "unit": "%"},
@@ -933,7 +935,8 @@
       "regen": {"name": "5초마다 최대 체력 재생", "unit": "%"},
       "shield": {"name": "10초마다 최대 체력 보호막", "unit": "%"},
       "thorns": {"name": "최대 체력 비례 가시 피해", "unit": "%"},
-      "silver": {"name": "실버 획득량", "unit": "%"}
+      "silver": {"name": "실버 획득량", "unit": "%"},
+      "defBase": {"name": "기본 방어력", "unit": "%"}
     },
     "mechanics": {"dodgeCap": 35, "stealSecs": 5, "regenSecs": 5, "shieldSecs": 10, "thornsCd": 1, "rewardNear": 10},
     "subs": {"exp": [0.6, 1.25], "drop": [1, 2], "raid": [0.6, 1.25], "crit": [0.15, 0.3], "critDmg": [0.5, 1], "aspd": [0.25, 0.5], "atk": [0.2, 0.5], "atkFlat": [0.1, 0.25], "def": [1.5, 4], "defPct": [0.4, 0.8], "hp": [0.75, 1.5], "hpPct": [0.4, 1], "speed": [0.25, 0.75], "cdr": [0.2, 0.5], "rune": [0.3, 0.75]},

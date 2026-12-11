@@ -24,6 +24,10 @@ import java.util.function.DoubleSupplier;
  *       받는 피해 감소 = 방어력 ÷ (방어력 + k), 최대 max.</li>
  *   <li>초월: 컨셉마다 특수 능력 하나 (부위마다 — 같은 능력 부위끼리 더해짐). 새 컨셉 열다섯의 능력 글은 규칙의 틀 (ability.text — {@link #fill}).</li>
  *   <li>요구: 최고 레벨 ≥ 섬 레벨 (스탯 요구 없음).</li>
+ *   <li>2026-12-11 깡 컨셉 「무쇠」 (사용자 "각 무기도 주옵션도 있음 … 주 옵션과 별개로 기본 공격력은 있음 방어구도 포함 … 주옵션없고 깡공만 높은 무기나 방어구도
+ *       있으면 좋을듯"): 26번째 컨셉 (계열 「기본」) — 주옵션 · 특수 능력 없음, 그 부위의 기본 방어력 × (1 + set % × 등급 배율 × (1 + 강화 배율))
+ *       ({@link #defense(Def, String, int)} · 스탯 합 {@link #totals} 에는 없음). 섬마다 한 세트 (일반 → 희귀 → 고귀 → 영웅 을 섬 차례로 — 초월은 늘 특수 능력이
+ *       있어서 없음) = 세트 312 · 아이템 1,248. 부옵션은 다른 세트와 같음 (빼는 갈래 없음).</li>
  *   <li>2026-12-11 사용자 "갑옷은 몬스터를 잡으면 낮은 확률로 장비 큐브가 나오고 그 큐브를 까면 장비가 나오는 뽑기형식으로 할거임 제작은 안하고 그 다음 안쓰는 장비나
  *       큐브는 장비분해로 골드로 벌수 있음": 몬스터 드랍 = 그 섬의 장비 큐브 ({@link #cubeId} — 쌓임), 열면 {@link #rollCube} (등급 → 세트 → 부위 → 부옵션).
  *       제작은 없음 (craftCost 등을 지움). 장비 분해 = {@link #salvageGold} · {@link #cubeGold} 골드.</li>
@@ -40,8 +44,11 @@ public final class ArmorGear {
     private static final Rules R = Rules.get();
     private static final Obj CFG = R.root().objOrNull("ARMOR_GEAR");
 
-    /** 컨셉 하나: 키 · 이름 (공격력) · 계열 (attack …) · 주옵션 스탯 · 한 벌 기준값 · 글자 색 · 배지 색 · 설명 · 특수 능력 설정 */
-    public record Concept(String key, String name, String line, String stat, double set, String color, int[] rgb, String desc, Obj ability) {
+    /**
+     * 컨셉 하나: 키 · 이름 (공격력) · 계열 (attack …) · 주옵션 스탯 · 한 벌 기준값 · 글자 색 · 배지 색 · 설명 · 특수 능력 설정 ·
+     * 깡 컨셉인지 (2026-12-11 「무쇠」 — 주옵션 · 특수 능력 없음, 그 부위의 기본 방어력 × (1 + {@link #mainValue} %): stat = defBase 는 글자용)
+     */
+    public record Concept(String key, String name, String line, String stat, double set, String color, int[] rgb, String desc, Obj ability, boolean raw) {
         public String colored() {
             return color + name;
         }
@@ -52,7 +59,7 @@ public final class ArmorGear {
     }
 
     /**
-     * 섬 하나: 키 (섬 맵 ID) · 섬 이름 · 섬 갑옷 묶음 이름 · 레벨 (착용) · 컨셉 (2026-12-10 스물다섯 — 등급 차례 · 그 안에서 계열 차례) ·
+     * 섬 하나: 키 (섬 맵 ID) · 섬 이름 · 섬 갑옷 묶음 이름 · 레벨 (착용) · 컨셉 (2026-12-10 스물다섯 + 2026-12-11 깡 하나 — 등급 차례 · 그 안에서 계열 차례) ·
      * 상점에서 파는지 · 몬스터가 장비 큐브를 떨어뜨리는지 · 자리표 그림 · 등급 → 그 등급의 컨셉 다섯 (계열 차례) · 컨셉 → 등급 · 컨셉 → 세트 이름
      * (2026-12-11 제작이 없어져 제작 재료 items 는 뺌)
      */
@@ -94,7 +101,7 @@ public final class ArmorGear {
                 List<Double> rgb = c.numbersOrNull("rgb");
                 int[] col = rgb == null ? new int[] {255, 255, 255} : new int[] {rgb.get(0).intValue(), rgb.get(1).intValue(), rgb.get(2).intValue()};
                 CONCEPTS.put(k, new Concept(k, c.str("name"), c.strOr("line", ""), c.str("stat"), c.num("set"), c.strOr("color", "§f"), col, c.strOr("desc", ""),
-                        c.objOrNull("ability")));
+                        c.objOrNull("ability"), c.truthy("raw")));
                 ORDER.add(k);
             }
             Obj is = CFG.obj("islands");
@@ -167,7 +174,7 @@ public final class ArmorGear {
         return c == null ? "" : c.line();
     }
 
-    /** 그 섬 · 그 등급의 컨셉 다섯 (계열 차례 — 모르면 빈 목록) */
+    /** 그 섬 · 그 등급의 컨셉 (계열 차례로 다섯 — 2026-12-11 그 섬의 깡 세트가 있는 등급은 여섯 · 모르면 빈 목록) */
     public static List<String> sets(String island, String grade) {
         Island i = island(island);
         List<String> l = i == null || grade == null ? null : i.byGrade().get(grade);
@@ -325,11 +332,25 @@ public final class ArmorGear {
 
     // ------------------------------------------------------------------ 주옵션 · 부옵션 · 방어력
 
-    /** 주옵션 값 (그 컨셉의 주옵션 스탯 — 0.1 단위) */
+    /**
+     * 주옵션 값 (그 컨셉의 주옵션 스탯 — 0.1 단위). 깡 컨셉 (2026-12-11 「무쇠」) 은 그 부위의 기본 방어력에 더하는 % (등급 배율 · 강화만 —
+     * 섬 레벨 배율 · 부위 몫 없음: 기본 방어력이 이미 레벨 · 부위를 따름)
+     */
     public static double mainValue(String concept, double level, String grade, String piece, int enh) {
         Concept c = concept(concept);
         if (c == null) return 0;
+        if (c.raw()) return round1(c.set() * gradeMult(grade) * (1 + enhanceBonus(enh)));
         return round1(c.set() * levelMult(level) * gradeMult(grade) * share(piece) * (1 + enhanceBonus(enh)));
+    }
+
+    /** 깡 컨셉인지 (주옵션 · 특수 능력 없음 — 기본 방어력이 높음) */
+    public static boolean raw(String concept) {
+        Concept c = concept(concept);
+        return c != null && c.raw();
+    }
+
+    public static boolean raw(Def d) {
+        return d != null && raw(d.concept());
     }
 
     public static double mainValue(Def d, String grade, int enh) {
@@ -361,7 +382,7 @@ public final class ArmorGear {
     /** 그 부위의 부옵션 (주옵션과 같은 갈래는 부옵션으로 나오지 않음 — 2026-12-04 사용자 "부옵션하고 주옵션 경계를 확실히 나누고") */
     public static List<Sub> rollSubs(Def d, String grade, DoubleSupplier rng) {
         Concept c = d == null ? null : concept(d.concept());
-        return rollSubs(d == null ? 0 : d.level(), grade, c == null ? null : c.stat(), rng);
+        return rollSubs(d == null ? 0 : d.level(), grade, c == null || c.raw() ? null : c.stat(), rng); // 깡 컨셉은 주옵션이 없어 빼는 갈래도 없음
     }
 
     /** 주옵션과 같은 갈래의 부옵션 (부옵션에서 뺌): 공격력 % · 깡 공격력, 체력 · 체력 %, 방어력 · 방어력 % — 나머지는 그 스탯 하나 */
@@ -396,8 +417,19 @@ public final class ArmorGear {
         return (int) Math.round(set * share(piece) * (1 + d.numOr("gradeStep", 0) * gradeIndex(grade)));
     }
 
+    /** 그 아이템의 기본 방어력 (강화 0) */
     public static int defense(Def d, String grade) {
-        return defense(d.level(), grade, d.piece());
+        return defense(d, grade, 0);
+    }
+
+    /** 그 아이템의 기본 방어력: 깡 컨셉 (2026-12-11 「무쇠」) 은 × (1 + {@link #mainValue} % — 강화하면 그 덤이 오름), 나머지는 강화와 무관 */
+    public static int defense(Def d, String grade, int enh) {
+        int base = defense(d.level(), grade, d.piece());
+        return raw(d) ? (int) Math.round(base * (1 + mainValue(d, grade, enh) / 100)) : base;
+    }
+
+    public static int defense(Worn w) {
+        return defense(w.def(), w.grade(), w.enh());
     }
 
     /** 방어력의 받는 피해 감소 (0 ~ max) */
@@ -413,7 +445,7 @@ public final class ArmorGear {
         for (Worn w : worn) {
             Concept c = concept(w.def().concept());
             if (c == null) continue;
-            out.merge(c.stat(), mainValue(w), Double::sum);
+            if (!c.raw()) out.merge(c.stat(), mainValue(w), Double::sum); // 깡 컨셉의 덤은 그 부위의 기본 방어력에 (defense)
             for (Sub s : w.subs()) out.merge(s.kind(), s.value(), Double::sum);
         }
         out.replaceAll((k, v) -> round1(v));
@@ -423,7 +455,7 @@ public final class ArmorGear {
     /** 입은 것의 방어력: (기본 방어력 합 + 방어력 (깡)) × (1 + 방어력 % ÷ 100) — totals 는 {@link #totals} */
     public static double defenseTotal(List<Worn> worn, Map<String, Double> totals) {
         double base = 0;
-        for (Worn w : worn) base += defense(w.def(), w.grade());
+        for (Worn w : worn) base += defense(w);
         double flat = totals.getOrDefault("def", 0.0);
         double pct = totals.getOrDefault("defPct", 0.0);
         return Math.max(0, (base + flat) * (1 + pct / 100));
@@ -593,7 +625,8 @@ public final class ArmorGear {
         out.add("§r§7" + i.name() + " · " + pieceName(d.piece()) + " · " + gradeColor(grade, false) + gradeName(grade) + "§r§8 (" + d.level() + "렙)");
         out.add(RULE);
         // 2026-12-04 사용자 "주옵션 왼쪽에 있는 컨셉 없애고 부옵션 왼쪽에 4줄 글도 지워 … 그 아래 부위끼리 더해짐 없애": 머리 줄은 "주옵션" · "부옵션" 만
-        out.add("§r§6§l주옵션" + (enh > 0 ? "§r§8 (강화 +" + enh + ")" : ""));
+        // 2026-12-11 깡 컨셉 (「무쇠」): 주옵션 자리에 "깡 방어 (주옵션 없음)" — 무기의 깡공 컨셉과 같은 모양 (WeaponConcepts.lore)
+        out.add((c.raw() ? "§r§6§l깡 방어§r§8 (주옵션 없음" + (enh > 0 ? " · 강화 +" + enh : "") + ")" : "§r§6§l주옵션" + (enh > 0 ? "§r§8 (강화 +" + enh + ")" : "")));
         out.add("§r§e  ◆ §l" + line(c.stat(), mainValue(d, grade, enh)));
         out.add(RULE);
         out.add("§r§3부옵션");
@@ -610,8 +643,8 @@ public final class ArmorGear {
             out.add("§r  " + abilitySteps(d.concept(), worn, "§f"));
         }
         out.add(RULE);
-        out.add("§r§7방어력 §f" + defense(d, grade) + "§8 · §7요구 레벨 §f" + d.level());
-        if (enh > 0) out.add("§r§7강화 §f+" + enh + "§8 · §7주옵션 ×" + Js.str(round2(1 + enhanceBonus(enh))));
+        out.add("§r§7방어력 §f" + defense(d, grade, enh) + "§8 · §7요구 레벨 §f" + d.level());
+        if (enh > 0) out.add("§r§7강화 §f+" + enh + "§8 · §7" + (c.raw() ? "기본 방어력 덤" : "주옵션") + " ×" + Js.str(round2(1 + enhanceBonus(enh))));
         return out;
     }
 
@@ -715,7 +748,7 @@ public final class ArmorGear {
         return best != null ? best : lowest;
     }
 
-    /** 몬스터 갑옷 드랍의 컨셉: 그 섬 · 그 등급의 다섯 가운데 하나 (없으면 null) */
+    /** 몬스터 갑옷 드랍의 컨셉: 그 섬 · 그 등급의 세트 (다섯 — 깡 세트가 있는 등급은 여섯) 가운데 하나 (없으면 null) */
     public static String rollConcept(Island island, String grade, DoubleSupplier rng) {
         List<String> l = island == null ? List.<String>of() : sets(island.key(), grade);
         if (l.isEmpty()) return null;
@@ -792,7 +825,7 @@ public final class ArmorGear {
     }
 
     /**
-     * 큐브 하나를 엶: 등급 (drop.grades 무게) → 그 섬 · 그 등급의 세트 다섯 가운데 하나 → 부위 넷 가운데 하나 → 부옵션 (등급 수만큼). 굴릴 수 없으면 null
+     * 큐브 하나를 엶: 등급 (drop.grades 무게) → 그 섬 · 그 등급의 세트 (다섯 · 깡 세트가 있는 등급은 여섯) 가운데 하나 → 부위 넷 가운데 하나 → 부옵션 (등급 수만큼). 굴릴 수 없으면 null
      */
     public static Roll rollCube(Island island, DoubleSupplier rng) {
         if (island == null) return null;
@@ -825,7 +858,7 @@ public final class ArmorGear {
             n++;
         }
         out.add(odds.toString());
-        out.add("§r§8등급마다 세트 다섯 가운데 하나 · 부위 · 부옵션은 열 때 정해짐");
+        out.add("§r§8그 등급의 세트 가운데 하나 · 부위 · 부옵션은 열 때 정해짐");
         out.add(RULE);
         out.add("§r§e우클릭: 열기 §8· §e웅크리고 우클릭: " + cubeMulti() + "개까지 한 번에");
         out.add("§r§8안 쓰면 대장장이 장비 분해 → §6골드 " + cubeGold(island) + "§8 (개당)");

@@ -223,9 +223,9 @@ public final class RpgArtifactTests {
             h.assertTrue(RpgGearTests.countIn(sp, GearItems.byId(Artifacts.id("necklace", "transcend"))) == 1 && Wallet.total(sp, Economy.Kind.GOLD) == 0
                     && RpgGearTests.countIn(sp, Icon.itemById("rpg:muspel_heart")) == 0 && RpgGearTests.countIn(sp, Icon.itemById("rpg:laevateinn_shard")) == 0
                     && RpgGearTests.countIn(sp, Icon.itemById("rpg:loot_void_leaper")) == 0, "paid transcend");
-            // 윗줄 가운데 칸 = 다음 쪽 (영웅), 아랫줄 왼쪽 칸 = 아티팩트 창 (흐름 끝)
+            // 윗줄 가운데 칸 = 다음 쪽 (2026-12-11 무기 컨셉: 첫 쪽 = 일반 무기), 아랫줄 왼쪽 칸 = 아티팩트 창 (흐름 끝)
             Forms.answer(sp, 4, null);
-            h.assertTrue(chest(sp) != null && chest(sp).title().contains("영웅"), "next page: " + (chest(sp) == null ? null : chest(sp).title()));
+            h.assertTrue(chest(sp) != null && chest(sp).title().contains("일반"), "next page: " + (chest(sp) == null ? null : chest(sp).title()));
             Forms.answer(sp, -1, null);
             Smith.smithLoop(sp, "artifact", null);
             Forms.answer(sp, ArtifactCraft.OPEN_SLOT, null);

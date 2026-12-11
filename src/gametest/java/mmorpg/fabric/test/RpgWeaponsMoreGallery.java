@@ -148,6 +148,27 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
         int inv = 15 + 3 - 9; // 홀 영웅 40 = 18번째 (0부터) → 가방 칸 9
         hover(ctx, sc -> new int[] {(sc.width - 176) / 2 + 8 + 18 * (inv % 9) + 8, (sc.height - 166) / 2 + 84 + 18 * (inv / 9) + 8});
         ctx.takeScreenshot("wm_tooltip_scepter");
+        // 2026-12-11 무기 컨셉의 설명 (가방 마지막 줄 — 주옵션 · 부옵션 · 특수 능력 / 깡공): 레바테인 검 (초월 40 — 부옵션 넷) · 서리 검 (희귀 30 — 하나) · 강철 검 (일반 40 — 깡공)
+        server.runOnServer(s -> {
+            ServerPlayer sp = player(s);
+            net.minecraft.world.item.ItemStack lae = new net.minecraft.world.item.ItemStack(mmorpg.fabric.RpgItems.byId("rpg:sword_laevateinn_l40"));
+            mmorpg.fabric.gear.WeaponData.set(lae, List.of(new mmorpg.core.ArmorGear.Sub("crit", 0.8), new mmorpg.core.ArmorGear.Sub("critDmg", 2.6),
+                    new mmorpg.core.ArmorGear.Sub("boss", 1.2), new mmorpg.core.ArmorGear.Sub("aspd", 1.3)));
+            net.minecraft.world.item.ItemStack frost = new net.minecraft.world.item.ItemStack(mmorpg.fabric.RpgItems.byId("rpg:sword_frost_l30"));
+            mmorpg.fabric.gear.WeaponData.set(frost, List.of(new mmorpg.core.ArmorGear.Sub("rune", 1.4)));
+            net.minecraft.world.item.ItemStack steel = new net.minecraft.world.item.ItemStack(mmorpg.fabric.RpgItems.byId("rpg:sword_steel_l40"));
+            mmorpg.fabric.gear.WeaponData.set(steel, List.of());
+            sp.getInventory().setItem(27 + 6, lae);
+            sp.getInventory().setItem(27 + 7, frost);
+            sp.getInventory().setItem(27 + 8, steel);
+        });
+        ctx.waitTicks(6);
+        String[] conceptShots = {"wm_tooltip_laevateinn", "wm_tooltip_frost", "wm_tooltip_steel"};
+        for (int k = 0; k < 3; k++) {
+            int col = 6 + k;
+            hover(ctx, sc -> new int[] {(sc.width - 176) / 2 + 8 + 18 * col + 8, (sc.height - 166) / 2 + 84 + 18 * 2 + 8});
+            ctx.takeScreenshot(conceptShots[k]);
+        }
         ctx.setScreen(() -> null);
         ctx.waitTicks(5);
         server.runCommand("clear @a");

@@ -700,7 +700,8 @@ public final class Smith {
         ChestForm form = new ChestForm("대장장이 §8· §7무기 제작 §8· §7" + p.label());
         form.set(TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7+1 ~ +10 무기 강화 창"));
         form.set(EMERALD_SLOT, Shop.balanceSlot(sp));
-        form.set(CRAFT_INFO_SLOT, Slot.of(boss ? "textures/items/diamond_sword" : "textures/items/golden_sword", "§6무기 제작 §7· §f" + p.label())
+        // 2026-12-11 그린 칼 문장 (예전 금 · 다이아 칼 이름은 그린 아이콘이 없어 "?" 로 보였음 — 바닐라 아이템 그림은 쓰지 않음)
+        form.set(CRAFT_INFO_SLOT, Slot.of("textures/items/iron_sword", "§6무기 제작 §7· §f" + p.label())
                 .lore("§e누르면 " + otherText, boss ? "§7보스 재료와 몬스터 전리품으로" : "§7섬 몬스터 전리품과 " + Inv.CURRENCY_NAME + "로", "§7컨셉 무기를 만듭니다 (강화 +0).",
                         "§7컨셉마다 주옵션이 다르고,", "§7부옵션은 만들 때 굴립니다.", "§7깡공 무기 (철 · 강철 · 푸른 강철 …) 는", "§7무기 상점에서 팝니다."));
         form.set(ORE_SLOT, oreSlot(sp));

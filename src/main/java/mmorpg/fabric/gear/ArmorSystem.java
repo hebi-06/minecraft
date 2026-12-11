@@ -93,6 +93,7 @@ public final class ArmorSystem {
         ServerLifecycleEvents.SERVER_STARTING.register(server -> hook());
         ArmorPowers.init();
         GearCubes.init();
+        WeaponPowers.init(); // 2026-12-11 무기 컨셉: 초월 컨셉 무기의 특수 능력 (레바테인 「종말의 불꽃」)
     }
 
     /** 훅을 이어 붙임 (한 번만) */
