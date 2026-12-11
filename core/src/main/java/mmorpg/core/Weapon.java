@@ -22,6 +22,8 @@ import java.util.List;
  * @param damage     base damage (one decimal)
  * @param critChance crit chance (capped at CRIT_CAP), {@code critMult}: crit multiplier (two decimals)
  * @param passive    shields only: damage reduction while held, {@code block}: reduction while blocking
+ * @param concept    2026-12-11 무기 컨셉 ({@link WeaponConcepts} 의 키 — id 는 {@code rpg:<type>_<concept>_l<level>}), 예전 조합 무기
+ *                   ({@code rpg:<type>_l<level>_<grade>}) 는 null
  */
 public record Weapon(
         String id,
@@ -46,4 +48,5 @@ public record Weapon(
         double critChance,
         double critMult,
         double passive,
-        double block) {}
+        double block,
+        String concept) {}

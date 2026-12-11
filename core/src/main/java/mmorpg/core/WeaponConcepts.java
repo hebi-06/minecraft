@@ -1,0 +1,357 @@
+package mmorpg.core;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.DoubleSupplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * 무기 컨셉 (2026-12-11 — rules_more.json {@code WEAPON_CONCEPTS}, 자바 전용: 순수 규칙에는 없음 · {@link #enabled()} false).
+ *
+ * <p>사용자: "무기는 다 같은 컨셉으로 … 레바테인 조각으로 만든 무기는 다 레바테인인데 디자인만 단검이고 디자인만 활이고 … 서리 검, 서리 단검 …
+ * 무기도 등급에 따라 부옵션이 존재하고 초월급은 특수 능력 … 초월 1 · 영웅 2 · 고귀 3 · 희귀 8 · 일반 14" ·
+ * "각 무기도 주옵션도 있음, 주옵션은 그 무기의 컨셉을 나타내는거임 그리고 주 옵션과 별개로 기본 공격력은 있음 … 주옵션없고 깡공만 높은 무기".
+ *
+ * <ul>
+ * <li>무기 = 컨셉 × 종류 × 레벨 단계. 아이템 {@code rpg:<종류>_<컨셉>_l<레벨>} ({@link #id}). 등급은 컨셉마다 정해짐.
+ * <li>기본 공격력 · 치명타 배율 · 방패 값 = 그 종류 · 레벨 · 등급의 지금 식 그대로 ({@link Weapons}), 깡공 컨셉 (raw) 만 기본 공격력 × (1 + raw).
+ * <li>주옵션 = 컨셉마다 스탯 하나 ({@link #mainStat} · {@link #mainValue} — ARMOR_GEAR.stats 의 이름, power = 물리 종류는 공격력 % · 마력 종류는 마력 %).
+ * <li>부옵션 = 등급 수만큼 얻을 때 굴림 ({@link #rollSubs} — 주옵션과 같은 갈래는 나오지 않음). 아이템마다 적어 둠 (서버 쪽 WeaponData).
+ * <li>든 무기의 주옵션 + 부옵션 ({@link #totals}) 은 갑옷의 스탯 합에 더해짐 (서버 ArmorSystem).
+ * <li>예전 조합 {@code rpg:<종류>_l<레벨>_<등급>} 은 그대로 읽히고 그대로 동작 (주옵션 없음). 그 칸의 기본 컨셉 = {@link #cell} —
+ *     접속 때 바뀌는 무기 · 무기 상점이 파는 무기 ({@link Weapons#currentWeapon} · {@link Weapons#current}).
+ * </ul>
+ */
+public final class WeaponConcepts {
+    private WeaponConcepts() {}
+
+    private static final Rules R = Rules.get();
+    private static final Obj CFG = R.root().objOrNull("WEAPON_CONCEPTS");
+    private static final Obj TYPES = R.obj("TYPES");
+
+    /**
+     * @param levels 레벨 단계 (오름차순)
+     * @param stat   주옵션 스탯 (ARMOR_GEAR.stats 의 키 또는 "power") — 깡공 컨셉은 null
+     * @param value  주옵션 값 (40렙 · 일반 등급 배율 1 기준)
+     * @param raw    깡공 컨셉 (주옵션 없음 · 기본 공격력 × (1 + WEAPON_CONCEPTS.raw))
+     */
+    public record Concept(String key, String name, String grade, List<Integer> levels, String stat, double value, boolean raw, int[] rgb, String desc) {
+        public int minLevel() {
+            return levels.get(0);
+        }
+
+        public int maxLevel() {
+            return levels.get(levels.size() - 1);
+        }
+    }
+
+    /** 컨셉 무기 아이템 ID 의 세 조각 */
+    public record Parsed(String type, String concept, int level) {}
+
+    private static final Map<String, Concept> BY_KEY = load();
+    private static final Pattern ID_RE = BY_KEY.isEmpty() ? null
+            : Pattern.compile("rpg:([a-z]+)_(" + String.join("|", BY_KEY.keySet()) + ")_l([0-9]+)");
+
+    private static Map<String, Concept> load() {
+        Map<String, Concept> out = new LinkedHashMap<>();
+        if (CFG == null) return out;
+        Obj all = CFG.obj("concepts");
+        for (Object k : CFG.list("order")) {
+            String key = String.valueOf(k);
+            Obj c = all.obj(key);
+            List<Integer> levels = new ArrayList<>();
+            for (double l : c.numbersOrNull("levels")) levels.add((int) l);
+            levels.sort(null);
+            Obj main = c.objOrNull("main");
+            int[] rgb = {255, 255, 255};
+            List<Double> col = c.numbersOrNull("rgb");
+            if (col != null && col.size() == 3) rgb = new int[] {(int) (double) col.get(0), (int) (double) col.get(1), (int) (double) col.get(2)};
+            out.put(key, new Concept(key, c.str("name"), c.str("grade"), List.copyOf(levels), main == null ? null : main.str("stat"),
+                    main == null ? 0 : main.num("value"), c.truthy("raw"), rgb, c.strOr("desc", "")));
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    /** 무기 컨셉 규칙이 있는지 (자바 덧붙임 규칙 — 대조 시험의 순수 규칙에는 없음) */
+    public static boolean enabled() {
+        return !BY_KEY.isEmpty();
+    }
+
+    /** 컨셉 키 (적힌 차례 — 일반 → 초월) */
+    public static List<String> keys() {
+        return List.copyOf(BY_KEY.keySet());
+    }
+
+    public static List<Concept> all() {
+        return List.copyOf(BY_KEY.values());
+    }
+
+    public static Concept get(String key) {
+        return key == null ? null : BY_KEY.get(key);
+    }
+
+    public static List<Concept> ofGrade(String grade) {
+        List<Concept> out = new ArrayList<>();
+        for (Concept c : BY_KEY.values()) if (c.grade().equals(grade)) out.add(c);
+        return out;
+    }
+
+    /** 이 컨셉에 있는 무기 종류 ({@link Weapons#allTypes} 차례 — typeOnly 의 종류는 적힌 컨셉에만: 마검 = 레바테인) */
+    public static List<String> types(Concept c) {
+        List<String> out = new ArrayList<>();
+        if (c == null) return out;
+        Obj only = CFG.objOrNull("typeOnly");
+        for (String t : Weapons.allTypes()) {
+            List<Object> list = only == null ? null : only.listOrNull(t);
+            if (list == null || list.contains(c.key())) out.add(t);
+        }
+        return out;
+    }
+
+    public static boolean hasType(Concept c, String type) {
+        return types(c).contains(type);
+    }
+
+    /** 컨셉 이름에 붙는 종류 이름 ("검" · "단검" — typeNames, 없으면 TYPES 의 이름) */
+    public static String typeName(String type) {
+        Obj names = CFG == null ? null : CFG.objOrNull("typeNames");
+        String n = names == null ? null : names.strOrNull(type);
+        if (n != null) return n;
+        Obj t = TYPES.objOrNull(type);
+        return t == null ? type : t.str("name");
+    }
+
+    /** "서리 검" · "레바테인 활" */
+    public static String title(Concept c, String type) {
+        return c.name() + " " + typeName(type);
+    }
+
+    // ------------------------------------------------------------------ 아이템 ID
+
+    /** {@code rpg:<종류>_<컨셉>_l<레벨>} */
+    public static String id(String type, String concept, int level) {
+        return "rpg:" + type + "_" + concept + "_l" + level;
+    }
+
+    /** 컨셉 무기 ID 를 읽음 (그 컨셉에 그 종류 · 그 레벨 단계가 있어야 함 — 아니면 null) */
+    public static Parsed parse(String itemId) {
+        if (ID_RE == null || itemId == null) return null;
+        Matcher m = ID_RE.matcher(itemId);
+        if (!m.matches()) return null;
+        Concept c = BY_KEY.get(m.group(2));
+        int level;
+        try {
+            level = Integer.parseInt(m.group(3));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        if (c == null || !c.levels().contains(level) || !hasType(c, m.group(1))) return null;
+        return new Parsed(m.group(1), c.key(), level);
+    }
+
+    /** 모든 컨셉 무기 ID (컨셉 차례 → 종류 → 레벨) — 아이템 등록 · 그림 도구 */
+    public static List<String> allIds() {
+        List<String> out = new ArrayList<>();
+        for (Concept c : BY_KEY.values()) for (String t : types(c)) for (int l : c.levels()) out.add(id(t, c.key(), l));
+        return out;
+    }
+
+    // ------------------------------------------------------------------ 예전 조합 → 컨셉
+
+    /**
+     * 예전 조합 (등급 · 레벨) 의 기본 컨셉 (cells): 같은 레벨의 칸, 없으면 가장 가까운 아래 레벨의 칸, 그것도 없으면 가장 낮은 칸. 그 등급의 칸이 없으면 null.
+     * 예전 무기가 바뀌는 컨셉 · 무기 상점이 파는 컨셉.
+     */
+    public static Concept cell(String grade, double level) {
+        Obj cells = CFG == null ? null : CFG.objOrNull("cells");
+        Obj row = cells == null ? null : cells.objOrNull(grade);
+        if (row == null) return null;
+        String best = null;
+        double bestL = Double.NaN;
+        String lowest = null;
+        double lowestL = Double.NaN;
+        for (String k : row.keys()) {
+            double l = Double.parseDouble(k);
+            if (Double.isNaN(lowestL) || l < lowestL) {
+                lowestL = l;
+                lowest = row.str(k);
+            }
+            if (l <= level && (Double.isNaN(bestL) || l > bestL)) {
+                bestL = l;
+                best = row.str(k);
+            }
+        }
+        return get(best != null ? best : lowest);
+    }
+
+    /** 그 컨셉의 레벨 단계 가운데 level 이하에서 가장 높은 것 (모두 더 높으면 가장 낮은 단계) */
+    public static int tier(Concept c, double level) {
+        int best = c.minLevel();
+        for (int l : c.levels()) if (l <= level) best = Math.max(best, l);
+        return best;
+    }
+
+    // ------------------------------------------------------------------ 주옵션 · 깡공
+
+    /** 깡공 컨셉의 기본 공격력 덤 (0.08 = +8% — 아니면 0) */
+    public static double rawBonus(Concept c) {
+        return c != null && c.raw() && CFG != null ? CFG.numOr("raw", 0) : 0;
+    }
+
+    /** power 가 그 무기 종류에서 뜻하는 스탯: 주 스탯이 마력인 종류 (완드 · 마검 · 홀) 는 마력 % (matk), 나머지는 공격력 % (atk) */
+    public static String power(String type) {
+        Obj t = TYPES.objOrNull(type);
+        return t != null && "int".equals(t.strOrNull("stat")) ? "matk" : "atk";
+    }
+
+    /** 그 종류 무기에서의 주옵션 스탯 (깡공 컨셉은 null) */
+    public static String mainStat(Concept c, String type) {
+        if (c == null || c.stat() == null) return null;
+        return c.stat().equals("power") ? power(type) : c.stat();
+    }
+
+    /** 레벨 배율 (40렙 = 1) */
+    public static double levelMult(double level) {
+        return CFG == null ? 1 : ArmorGear.curve(CFG.obj("levelMult"), level);
+    }
+
+    static double gradeMult(String grade) {
+        return CFG == null ? 1 : CFG.obj("gradeMult").numOr(grade, 1);
+    }
+
+    /** 주옵션 값 (0.1 단위 — 깡공 컨셉은 0) */
+    public static double mainValue(Concept c, double level) {
+        if (c == null || c.stat() == null) return 0;
+        return ArmorGear.round1(c.value() * levelMult(level) * gradeMult(c.grade()));
+    }
+
+    /** 무기의 컨셉 (예전 조합 무기 · 컨셉 규칙이 없으면 null) */
+    public static Concept of(Weapon w) {
+        return w == null ? null : get(w.concept());
+    }
+
+    // ------------------------------------------------------------------ 부옵션
+
+    public static int subCount(String grade) {
+        return CFG == null ? 0 : (int) CFG.obj("subCount").numOr(grade, 0);
+    }
+
+    /** 부옵션 종류 (풀 — 적힌 차례, power 는 그 종류의 공격력 % 또는 마력 % 로) */
+    public static List<String> subKinds(String type) {
+        List<String> out = new ArrayList<>();
+        if (CFG == null) return out;
+        for (String k : CFG.obj("subs").keys()) {
+            String kind = k.equals("power") ? power(type) : k;
+            if (!out.contains(kind)) out.add(kind);
+        }
+        return out;
+    }
+
+    /** 부옵션 한 줄의 범위 [최소, 최대] (그 레벨 — kind 는 풀린 이름: atk · matk 는 power 의 값) */
+    public static double[] subRange(String kind, double level) {
+        if (CFG == null) return new double[] {0, 0};
+        Obj subs = CFG.obj("subs");
+        List<Double> r = subs.numbersOrNull(kind);
+        if (r == null && (kind.equals("atk") || kind.equals("matk"))) r = subs.numbersOrNull("power");
+        if (r == null) return new double[] {0, 0};
+        double m = levelMult(level);
+        return new double[] {ArmorGear.round1(r.get(0) * m), ArmorGear.round1(r.get(1) * m)};
+    }
+
+    /** 부옵션을 굴림 (등급 수만큼 · 서로 겹치지 않음 · 주옵션과 같은 갈래는 빼고 · 0.1 단위 최소 0.1) — 예전 조합 무기는 빈 목록 */
+    public static List<ArmorGear.Sub> rollSubs(Weapon w, DoubleSupplier rng) {
+        List<ArmorGear.Sub> out = new ArrayList<>();
+        Concept c = of(w);
+        if (c == null) return out;
+        int n = subCount(c.grade());
+        List<String> pool = subKinds(w.type());
+        pool.removeAll(ArmorGear.family(mainStat(c, w.type())));
+        for (int i = 0; i < n && !pool.isEmpty(); i++) {
+            String k = pool.remove(Math.min(pool.size() - 1, (int) Math.floor(rng.getAsDouble() * pool.size())));
+            double[] r = subRange(k, w.level());
+            out.add(new ArmorGear.Sub(k, Math.max(0.1, ArmorGear.round1(r[0] + (r[1] - r[0]) * rng.getAsDouble()))));
+        }
+        return out;
+    }
+
+    /** 든 무기의 주옵션 + 부옵션 (스탯 → 값, 0.1 단위) — 갑옷의 스탯 합에 더함. 예전 조합 무기는 빈 묶음 */
+    public static Map<String, Double> totals(Weapon w, List<ArmorGear.Sub> subs) {
+        Map<String, Double> out = new LinkedHashMap<>();
+        Concept c = of(w);
+        if (c == null) return out;
+        String stat = mainStat(c, w.type());
+        if (stat != null) out.merge(stat, mainValue(c, w.level()), Double::sum);
+        if (subs != null) for (ArmorGear.Sub s : subs) out.merge(s.kind(), s.value(), Double::sum);
+        out.replaceAll((k, v) -> ArmorGear.round1(v));
+        return out;
+    }
+
+    // ------------------------------------------------------------------ 특수 능력 (초월)
+
+    /** 컨셉의 특수 능력 규칙 (special — 없으면 null) */
+    public static Obj special(Concept c) {
+        Obj all = CFG == null || c == null ? null : CFG.objOrNull("special");
+        return all == null ? null : all.objOrNull(c.key());
+    }
+
+    public static double special(Concept c, String key, double def) {
+        Obj s = special(c);
+        return s == null ? def : s.numOr(key, def);
+    }
+
+    /** 특수 능력 글 ({키} = 그 값) — 없으면 "" */
+    public static String specialText(Concept c) {
+        Obj s = special(c);
+        return s == null ? "" : ArmorGear.fill(s, k -> Js.str(s.numOr(k, 0)));
+    }
+
+    // ------------------------------------------------------------------ 글자
+
+    /**
+     * 무기 설명의 컨셉 줄 (주옵션 또는 깡공 · 부옵션 · 특수 능력). subs null = 아직 굴리지 않은 아이템 (상점 · 제작 창의 견본 — "얻을 때 N개 굴림").
+     * dark = 밝은 바탕 (상자 창 글) 용 색 — 줄 수를 줄인 한 줄씩.
+     */
+    public static List<String> lore(Weapon w, List<ArmorGear.Sub> subs, boolean dark) {
+        List<String> out = new ArrayList<>();
+        Concept c = of(w);
+        if (c == null) return out;
+        String stat = mainStat(c, w.type());
+        String main = stat != null ? ArmorGear.line(stat, mainValue(c, w.level())) : "기본 공격력 +" + Js.str(ArmorGear.round1(rawBonus(c) * 100)) + "%";
+        int n = subCount(c.grade());
+        boolean rolled = subs != null && !subs.isEmpty();
+        Obj sp = special(c);
+        if (dark) {
+            out.add(stat != null ? "§r§8주옵션: §0" + main : "§r§8깡공: §0" + main + "§8 (주옵션 없음)");
+            if (rolled) {
+                List<String> parts = new ArrayList<>();
+                for (ArmorGear.Sub s : subs) parts.add(ArmorGear.statName(s.kind()) + " §0" + ArmorGear.fmt(s.kind(), s.value()) + "§8");
+                out.add("§r§8부옵션: " + String.join(" · ", parts));
+            } else if (n > 0) {
+                out.add("§r§8부옵션: §0얻을 때 " + n + "개 굴림");
+            }
+            if (sp != null) out.add("§r§8특수 능력 §4「" + sp.strOr("name", c.name()) + "」§8: " + specialText(c));
+            return out;
+        }
+        out.add(ArmorGear.RULE);
+        out.add(stat != null ? "§r§6§l주옵션" : "§r§6§l깡공§r§8 (주옵션 없음)");
+        out.add("§r§e  ◆ §l" + main);
+        if (n > 0 || rolled) {
+            out.add(ArmorGear.RULE);
+            out.add("§r§3부옵션");
+            if (!rolled) {
+                out.add("§r§8  얻을 때 " + n + "개 굴림");
+            } else {
+                for (ArmorGear.Sub s : subs) out.add("§r§8  · §7" + ArmorGear.statName(s.kind()) + " §f" + ArmorGear.fmt(s.kind(), s.value()));
+            }
+        }
+        if (sp != null) {
+            out.add(ArmorGear.RULE);
+            out.add("§r§c§l특수 능력§r§8 │ §c「" + sp.strOr("name", c.name()) + "」");
+            out.add("§r§f  " + specialText(c));
+        }
+        return out;
+    }
+}

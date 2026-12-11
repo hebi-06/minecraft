@@ -1,0 +1,230 @@
+package mmorpg.core;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * 2026-12-11 무기 컨셉 (rules_more.json WEAPON_CONCEPTS — {@link WeaponConcepts} · {@link Weapons} 의 컨셉 무기). JUnit 없이 main (check-core.sh).
+ * 하나라도 틀리면 종료 코드 1.
+ * <ul>
+ * <li>컨셉 28 = 일반 14 · 희귀 8 · 고귀 3 · 영웅 2 · 초월 1 (사용자), 이름 · 키 겹침 없음, 깡공 (주옵션 없음) 다섯</li>
+ * <li>아이템 ID 가 읽힘 · 종류 (마검은 레바테인만) · 레벨 단계 · 이름 ("서리 검") · 예전 ID 와 겹치지 않음</li>
+ * <li>기본 공격력 = 같은 종류 · 레벨 · 등급의 예전 조합과 같음 (깡공은 × 1.08), 치명타 배율 · 방패 값 · 평타 모양 그대로</li>
+ * <li>주옵션: 스탯이 갑옷 스탯 표에 있음 · power 는 종류에 따라 공격력 % / 마력 % · 값이 레벨 · 등급으로 커짐</li>
+ * <li>부옵션: 등급 수 (0 · 1 · 2 · 3 · 4) · 겹치지 않음 · 주옵션 갈래 없음 · 범위 안, 합 = 주옵션 + 부옵션</li>
+ * <li>예전 조합 → 컨셉 (같은 종류 · 같은 등급 · 같은 레벨 — 지금 있는 모든 조합), 구버전 조합은 아래 단계로, 예전 조합 무기 자체는 그대로</li>
+ * <li>레벨 올리기: 심해 30 → 35 → 40 · 레바테인 40 → … → 60 (값은 예전 조합 그대로), 나머지는 없음</li>
+ * <li>설명 줄 (주옵션 · 깡공 · 부옵션 · 특수 능력), 값 (상점)</li>
+ * </ul>
+ */
+public final class WeaponConceptsTest {
+    private WeaponConceptsTest() {}
+
+    private static final List<String> BAD = new ArrayList<>();
+    private static int ok;
+
+    private static void check(boolean cond, String what) {
+        if (cond) ok++;
+        else BAD.add(what);
+    }
+
+    private static boolean near(double a, double b, double eps) {
+        return Math.abs(a - b) <= eps;
+    }
+
+    public static void main(String[] args) {
+        check(WeaponConcepts.enabled(), "WEAPON_CONCEPTS rules present");
+        List<WeaponConcepts.Concept> all = WeaponConcepts.all();
+        check(all.size() == 28 && WeaponConcepts.keys().size() == 28, "28 concepts " + all.size());
+        Map<String, Integer> want = Map.of("common", 14, "rare", 8, "noble", 3, "hero", 2, "transcend", 1);
+        for (Map.Entry<String, Integer> e : want.entrySet()) {
+            check(WeaponConcepts.ofGrade(e.getKey()).size() == e.getValue(), e.getKey() + " concepts " + WeaponConcepts.ofGrade(e.getKey()).size());
+        }
+        Set<String> names = new HashSet<>();
+        int raws = 0;
+        Rules r = Rules.get();
+        Obj stats = r.obj("ARMOR_GEAR").obj("stats");
+        Obj levelDamage = r.obj("LEVEL_DAMAGE");
+        for (WeaponConcepts.Concept c : all) {
+            names.add(c.name());
+            check(r.grade(c.grade()) != null, c.key() + " grade " + c.grade());
+            check(!c.levels().isEmpty() && c.minLevel() <= c.maxLevel(), c.key() + " levels " + c.levels());
+            for (int l : c.levels()) check(levelDamage.has(Js.str((double) l)), c.key() + " level " + l + " has a base damage");
+            check(c.raw() == (c.stat() == null), c.key() + " is either raw or has a main option");
+            if (c.raw()) raws++;
+            else check(c.value() > 0 && (c.stat().equals("power") || stats.has(c.stat())), c.key() + " main stat " + c.stat() + " is an armor stat");
+            check(c.rgb().length == 3 && !c.desc().isEmpty(), c.key() + " colour · description");
+        }
+        check(names.size() == 28, "concept names differ " + names.size());
+        check(raws == 5, "five raw concepts (iron · steel · granite · bluesteel · starsteel) " + raws);
+        check(WeaponConcepts.get("laevateinn").grade().equals("transcend") && WeaponConcepts.get("frost").name().equals("서리"), "user's examples: 레바테인 · 서리");
+
+        // 아이템 ID · 종류 · 이름
+        List<String> ids = WeaponConcepts.allIds();
+        check(new HashSet<>(ids).size() == ids.size() && ids.size() == 505, "505 unique concept weapon ids " + ids.size());
+        int greatswords = 0;
+        for (String id : ids) {
+            Weapon w = Weapons.parseWeapon(id);
+            check(w != null && id.equals(w.id()) && w.concept() != null && !w.legacy() && w.skills() == null, id + " parses to a concept weapon");
+            if (w == null) continue;
+            WeaponConcepts.Concept c = WeaponConcepts.of(w);
+            check(c != null && c.levels().contains(w.level()) && c.grade().equals(w.grade().id()), id + " concept · level · grade");
+            if (w.type().equals("greatsword")) {
+                greatswords++;
+                check("laevateinn".equals(w.concept()), "greatsword only as laevateinn " + id);
+            }
+            // 기본 공격력 = 예전 조합과 같음 (깡공은 × 1.08) — 구버전 조합 (지금 없는 레벨) 도 같은 식
+            Weapon old = Weapons.weaponFrom(w.type(), w.level(), w.grade().id());
+            if (old != null) {
+                double base = c != null && c.raw() ? Weapons.round1(old.damage() * 1.08) : old.damage();
+                check(near(w.damage(), base, 1e-9) && w.critMult() == old.critMult() && w.passive() == old.passive() && w.block() == old.block()
+                        && java.util.Objects.equals(w.look(), old.look()) && w.typeLabel().equals(old.typeLabel()), id + " base numbers as the old combination");
+                check(old.concept() == null, "old combination has no concept " + old.id());
+            }
+            check(w.title().equals(c == null ? "" : c.name() + " " + WeaponConcepts.typeName(w.type())) && w.name().contains(w.title())
+                    && w.name().contains("[" + w.level() + "렙]") && w.darkName().contains(w.title()), id + " name " + w.title());
+        }
+        check(greatswords == 5, "greatsword laevateinn tiers " + greatswords);
+        check(Weapons.conceptWeapon("sword", "frost", 30).title().equals("서리 검") && Weapons.conceptWeapon("dagger", "frost", 30).title().equals("서리 단검")
+                && Weapons.conceptWeapon("bow", "laevateinn", 50).title().equals("레바테인 활"), "names: 서리 검 · 서리 단검 · 레바테인 활");
+        check(Weapons.parseWeapon("rpg:sword_frost_l40") == null && Weapons.parseWeapon("rpg:greatsword_frost_l30") == null
+                && Weapons.parseWeapon("rpg:sword_nothing_l30") == null && Weapons.conceptWeapon("sword", "frost", 35) == null, "unknown tier · type · concept do not parse");
+        check(WeaponConcepts.parse("rpg:sword_l30_rare") == null && Weapons.parseWeapon("rpg:sword_l30_rare").concept() == null, "old ids stay old weapons");
+
+        // 주옵션
+        check("atk".equals(WeaponConcepts.mainStat(WeaponConcepts.get("flame"), "sword")) && "matk".equals(WeaponConcepts.mainStat(WeaponConcepts.get("flame"), "wand"))
+                && "matk".equals(WeaponConcepts.mainStat(WeaponConcepts.get("laevateinn"), "greatsword")) && "matk".equals(WeaponConcepts.mainStat(
+                        WeaponConcepts.get("laevateinn"), "scepter")) && "atk".equals(WeaponConcepts.mainStat(WeaponConcepts.get("laevateinn"), "hammer")),
+                "power = attack % for physical types, magic % for the int types");
+        check(WeaponConcepts.mainStat(WeaponConcepts.get("iron"), "sword") == null && WeaponConcepts.mainValue(WeaponConcepts.get("iron"), 10) == 0
+                && near(WeaponConcepts.rawBonus(WeaponConcepts.get("iron")), 0.08, 1e-9) && WeaponConcepts.rawBonus(WeaponConcepts.get("frost")) == 0, "raw concept: no main option, +8% base");
+        check(near(WeaponConcepts.mainValue(WeaponConcepts.get("volcanic"), 40), 8, 1e-9), "common 40 main = the base value " + WeaponConcepts.mainValue(WeaponConcepts.get("volcanic"), 40));
+        check(near(WeaponConcepts.mainValue(WeaponConcepts.get("flame"), 40), 9.2, 1e-9), "rare 40 main × 1.15 " + WeaponConcepts.mainValue(WeaponConcepts.get("flame"), 40));
+        WeaponConcepts.Concept lae = WeaponConcepts.get("laevateinn");
+        check(near(WeaponConcepts.mainValue(lae, 40), 14, 1e-9) && near(WeaponConcepts.mainValue(lae, 60), 18.2, 1e-9)
+                && WeaponConcepts.mainValue(lae, 50) > WeaponConcepts.mainValue(lae, 45), "transcend main grows with the level " + WeaponConcepts.mainValue(lae, 40) + " → "
+                        + WeaponConcepts.mainValue(lae, 60));
+        check(near(WeaponConcepts.levelMult(0), 0.5, 1e-9) && near(WeaponConcepts.levelMult(30), 0.85, 1e-9) && near(WeaponConcepts.levelMult(60), 1.3, 1e-9), "level curve");
+
+        // 부옵션
+        Random rnd = new Random(7);
+        int[] counts = {0, 1, 2, 3, 4};
+        String[] grades = {"common", "rare", "noble", "hero", "transcend"};
+        for (int g = 0; g < grades.length; g++) check(WeaponConcepts.subCount(grades[g]) == counts[g], grades[g] + " sub count");
+        Set<String> seenKinds = new HashSet<>();
+        for (String id : ids) {
+            Weapon w = Weapons.parseWeapon(id);
+            WeaponConcepts.Concept c = WeaponConcepts.of(w);
+            for (int n = 0; n < 6; n++) {
+                List<ArmorGear.Sub> subs = WeaponConcepts.rollSubs(w, rnd::nextDouble);
+                Set<String> kinds = new HashSet<>();
+                boolean in = true;
+                boolean fam = false;
+                for (ArmorGear.Sub s : subs) {
+                    kinds.add(s.kind());
+                    seenKinds.add(s.kind());
+                    double[] range = WeaponConcepts.subRange(s.kind(), w.level());
+                    in &= s.value() >= Math.max(0.1, range[0]) - 1e-9 && s.value() <= Math.max(0.1, range[1]) + 1e-9 && stats.has(s.kind());
+                    fam |= ArmorGear.family(WeaponConcepts.mainStat(c, w.type())).contains(s.kind());
+                }
+                if (subs.size() != WeaponConcepts.subCount(c.grade()) || kinds.size() != subs.size() || !in || fam) {
+                    check(false, id + " sub roll " + subs);
+                    break;
+                }
+            }
+        }
+        ok++;
+        check(seenKinds.contains("atk") && seenKinds.contains("matk") && !seenKinds.contains("power") && seenKinds.contains("critDmg"), "sub kinds resolve power " + seenKinds);
+        Weapon wand = Weapons.conceptWeapon("wand", "laevateinn", 50);
+        check(!WeaponConcepts.subKinds("wand").contains("atk") && WeaponConcepts.subKinds("wand").contains("matk") && WeaponConcepts.subKinds("sword").contains("atk"),
+                "sub pool by type");
+        Map<String, Double> totals = WeaponConcepts.totals(wand, List.of(new ArmorGear.Sub("critDmg", 2.5), new ArmorGear.Sub("rune", 1.5)));
+        check(near(totals.get("matk"), WeaponConcepts.mainValue(lae, 50), 1e-9) && near(totals.get("critDmg"), 2.5, 1e-9) && near(totals.get("rune"), 1.5, 1e-9)
+                && totals.size() == 3, "totals = main + subs " + totals);
+        check(WeaponConcepts.totals(Weapons.weaponFrom("sword", 40, "hero"), List.of(new ArmorGear.Sub("atk", 1))).isEmpty()
+                && WeaponConcepts.rollSubs(Weapons.weaponFrom("sword", 40, "transcend"), rnd::nextDouble).isEmpty(), "old weapons have no options");
+        check(WeaponConcepts.totals(Weapons.conceptWeapon("sword", "steel", 40), null).isEmpty(), "raw common weapon: nothing to add");
+
+        // 예전 조합 → 컨셉 (같은 종류 · 등급 · 레벨)
+        Map<String, Integer> mapped = new HashMap<>();
+        for (String type : Weapons.allTypes()) {
+            for (Grade g : r.grades()) {
+                for (double lv : Weapons.levelsOf(type, g.id())) {
+                    Weapon old = Weapons.weaponFrom(type, lv, g.id());
+                    Weapon now = Weapons.currentWeapon(old);
+                    boolean same = now != null && now.concept() != null && now.type().equals(type) && now.level() == old.level() && now.grade().id().equals(g.id())
+                            && now.damage() >= old.damage();
+                    check(same, old.id() + " → " + (now == null ? null : now.id()));
+                    if (now != null && now.concept() != null) mapped.merge(now.concept(), 1, Integer::sum);
+                    check(now == Weapons.current(type, lv, g.id()) || (now != null && now.equals(Weapons.current(type, lv, g.id()))), "current = currentWeapon " + old.id());
+                    check(!old.legacy() && old.concept() == null && Weapons.parseWeapon(old.id()) == old, "old weapon itself unchanged " + old.id());
+                }
+            }
+        }
+        check(mapped.keySet().equals(Set.of("iron", "steel", "bluesteel", "gold", "rune", "starsteel", "abyss", "laevateinn")), "concepts old weapons turn into " + mapped);
+        check(Weapons.currentWeapon(Weapons.weaponFrom("sword", 0, "common")).id().equals("rpg:sword_iron_l0")
+                && Weapons.currentWeapon(Weapons.weaponFrom("bow", 30, "common")).id().equals("rpg:bow_steel_l30")
+                && Weapons.currentWeapon(Weapons.weaponFrom("wand", 20, "rare")).id().equals("rpg:wand_bluesteel_l20")
+                && Weapons.currentWeapon(Weapons.weaponFrom("lance", 10, "noble")).id().equals("rpg:lance_gold_l10")
+                && Weapons.currentWeapon(Weapons.weaponFrom("axe", 40, "noble")).id().equals("rpg:axe_starsteel_l40")
+                && Weapons.currentWeapon(Weapons.weaponFrom("dagger", 35, "hero")).id().equals("rpg:dagger_abyss_l35")
+                && Weapons.currentWeapon(Weapons.weaponFrom("greatsword", 55, "transcend")).id().equals("rpg:greatsword_laevateinn_l55"), "known mappings");
+        // 구버전 조합 (지금 없는 레벨) 은 아래 단계로 — 요구 레벨이 오르지 않음
+        Weapon legacy = Weapons.weaponFrom("sword", 45, "hero");
+        check(legacy != null && legacy.legacy() && Weapons.currentWeapon(legacy).id().equals("rpg:sword_abyss_l40"), "legacy hero 45 → abyss 40");
+        check(Weapons.currentWeapon(Weapons.weaponFrom("sword", 50, "common")).id().equals("rpg:sword_granite_l50")
+                && Weapons.currentWeapon(Weapons.weaponFrom("sword", 35, "common")).id().equals("rpg:sword_steel_l30"), "legacy commons");
+        Weapon frost = Weapons.conceptWeapon("sword", "frost", 30);
+        check(Weapons.currentWeapon(frost) == frost && Weapons.currentWeapon(null) == null, "concept weapons are current");
+        check(Weapons.current("sword", 50, "common").id().equals("rpg:sword_granite_l50") && Weapons.current("lance", 55, "common").id().equals("rpg:lance_granite_l55")
+                && Weapons.current("greatsword", 0, "common") == null && Weapons.current("sword", 50, "rare").id().equals("rpg:sword_bluesteel_l40")
+                && Weapons.current("sword", 20, "hero").id().equals("rpg:sword_abyss_l30"), "current cells (shop)");
+
+        // 레벨 올리기
+        Weapons.SmithStep s30 = Weapons.nextLevelOf(Weapons.conceptWeapon("sword", "abyss", 30));
+        Weapons.SmithStep o30 = Weapons.nextLevelOf(Weapons.weaponFrom("sword", 30, "hero"));
+        check(s30 != null && o30 != null && s30.to().id().equals("rpg:sword_abyss_l35") && s30.emerald() == o30.emerald() && s30.ore() == o30.ore(), "abyss 30 → 35 as hero 30 → 35");
+        check(Weapons.nextLevelOf(Weapons.conceptWeapon("sword", "abyss", 35)).to().id().equals("rpg:sword_abyss_l40")
+                && Weapons.nextLevelOf(Weapons.conceptWeapon("sword", "abyss", 40)) == null, "abyss 35 → 40 → end");
+        int lv = 40;
+        Weapon cur = Weapons.conceptWeapon("greatsword", "laevateinn", 40);
+        while (true) {
+            Weapons.SmithStep s = Weapons.nextLevelOf(cur);
+            Weapons.SmithStep o = Weapons.nextLevelOf(Weapons.weaponFrom("greatsword", lv, "transcend"));
+            if (s == null) break;
+            check(o != null && s.to().level() == lv + 5 && "laevateinn".equals(s.to().concept()) && s.gold() == o.gold() && s.items().equals(o.items()), "laevateinn " + lv + " → " + (lv + 5));
+            cur = s.to();
+            lv += 5;
+        }
+        check(lv == 60, "laevateinn rises to 60 " + lv);
+        check(Weapons.nextLevelOf(Weapons.conceptWeapon("sword", "worldtree", 40)) == null && Weapons.nextLevelOf(frost) == null
+                && Weapons.nextLevelOf(Weapons.conceptWeapon("sword", "steel", 30)) == null, "other concepts do not level up");
+
+        // 설명 · 값
+        List<String> info = Weapons.weaponInfo(frost);
+        check(String.join("\n", info).contains("주옵션") && String.join("\n", info).contains("재사용 대기 감소 +3.9%") && String.join("\n", info).contains("얻을 때 1개 굴림"),
+                "frost lore " + info);
+        List<String> rolled = Weapons.weaponInfo(frost, false, 0, List.of(new ArmorGear.Sub("critDmg", 2.1)));
+        check(String.join("\n", rolled).contains("치명타 피해 §f+2.1%") && !String.join("\n", rolled).contains("굴림"), "rolled sub line " + rolled);
+        String steel = String.join("\n", Weapons.weaponInfo(Weapons.conceptWeapon("sword", "steel", 40)));
+        check(steel.contains("깡공") && steel.contains("기본 공격력 +8%") && !steel.contains("부옵션"), "raw common lore " + steel);
+        String lore = String.join("\n", Weapons.weaponInfo(Weapons.conceptWeapon("sword", "laevateinn", 60)));
+        check(lore.contains("특수 능력") && lore.contains("종말의 불꽃") && lore.contains("둘레 3칸") && lore.contains("50%") && lore.contains("공격력 +18.2%")
+                && lore.contains("얻을 때 4개 굴림"), "laevateinn lore " + lore);
+        String dark = String.join("\n", Weapons.weaponInfo(frost, true, 0));
+        check(dark.contains("§r§8주옵션: §0재사용 대기 감소 +3.9%") && !dark.contains("§e") && !dark.contains("§f"), "dark lore " + dark);
+        check(String.join("\n", Weapons.weaponInfo(Weapons.weaponFrom("sword", 30, "rare"))).contains("주옵션") == false, "old weapon lore has no concept lines");
+        check(Weapons.shopPrice(Weapons.conceptWeapon("sword", "steel", 30)) == Weapons.shopPrice(Weapons.weaponFrom("sword", 30, "common"))
+                && Weapons.shopPrice(Weapons.conceptWeapon("sword", "granite", 55)) == 44, "shop prices " + Weapons.shopPrice(Weapons.conceptWeapon("sword", "granite", 55)));
+        check(WeaponConcepts.special(lae) != null && WeaponConcepts.special(WeaponConcepts.get("frost")) == null && WeaponConcepts.special(lae, "stacks", 0) == 5, "special ability rules");
+
+        System.out.println("WeaponConceptsTest: " + ok + " ok, " + BAD.size() + " bad");
+        for (String b : BAD) System.out.println("  BAD " + b);
+        if (!BAD.isEmpty()) System.exit(1);
+    }
+}

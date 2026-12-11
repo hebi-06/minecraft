@@ -244,6 +244,62 @@
     "int": {"name": "마력", "color": "§9", "dark": "§1", "icon": "textures/rpg_ui/icon_int", "objective": "rpg_int", "effect": "마력 계수 (힐러 · 마법 직업 — 치명타 없음)", "weapons": "마력 계수", "perPoint": 0.02},
     "vit": {"name": "체력", "color": "§d", "dark": "§5", "icon": "textures/rpg_ui/icon_vit", "objective": "rpg_vit", "effect": "최대 체력 · 체력 계수 (탱커)", "weapons": "체력 계수", "perPoint": 0}
   },
+  "WEAPON_CONCEPTS": {
+    "_comment": "2026-12-11 무기 컨셉 (사용자 '무기는 다 같은 컨셉으로 … 레바테인 조각으로 만든 무기는 다 레바테인인데 디자인만 단검이고 디자인만 활이고 … 서리 검, 서리 단검 … 무기도 등급에 따라 부옵션이 존재하고 초월급은 특수 능력 … 초월 1 · 영웅 2 · 고귀 3 · 희귀 8 · 일반 14' · '각 무기도 주옵션도 있음, 주옵션은 그 무기의 컨셉을 나타내는거임 그리고 주 옵션과 별개로 기본 공격력은 있음 … 주옵션없고 깡공만 높은 무기'): 무기 = 컨셉 × 종류 × 레벨 단계 (아이템 rpg:<종류>_<컨셉>_l<레벨>). 등급은 컨셉마다 정해짐. 기본 공격력 = 그 레벨 · 등급 · 종류의 지금 식 그대로 (깡공 컨셉 raw 는 × (1 + raw)). 주옵션 값 = value × levelMult(레벨) × gradeMult(등급) — 스탯 이름은 ARMOR_GEAR.stats (power = 물리 종류는 atk · 마력 종류 (주 스탯 int) 는 matk). 부옵션 = 등급 수만큼 얻을 때 굴림 (subs: 40렙 기준 [최소, 최대] × levelMult · 주옵션과 같은 갈래는 빼고). 든 무기의 주옵션 · 부옵션은 갑옷의 스탯 합에 더해짐. cells = 예전 조합 (등급 · 레벨) 의 기본 컨셉 — 예전 무기 rpg:<종류>_l<레벨>_<등급> 가 접속 때 바뀌는 컨셉 · 무기 상점이 파는 컨셉 (가장 가까운 아래 레벨의 칸). typeOnly = 그 종류는 적힌 컨셉에만 (마검). 값은 모두 임시 — 사용자가 숫자만 고치면 됨",
+    "raw": 0.08,
+    "levelMult": {"0": 0.5, "20": 0.7, "40": 1, "60": 1.3},
+    "gradeMult": {"common": 1, "rare": 1.15, "noble": 1.3, "hero": 1.5, "transcend": 1.75},
+    "subCount": {"common": 0, "rare": 1, "noble": 2, "hero": 3, "transcend": 4},
+    "subs": {"power": [0.6, 1.5], "atkFlat": [0.3, 0.75], "crit": [0.45, 0.9], "critDmg": [1.5, 3], "aspd": [0.75, 1.5], "cdr": [0.6, 1.5], "rune": [0.9, 2.25], "basic": [0.9, 2.25], "skill": [0.9, 2.25], "boss": [0.6, 1.5], "mob": [0.6, 1.5]},
+    "typeNames": {"sword": "검", "dagger": "단검", "axe": "도끼", "shield": "방패", "bow": "활", "wand": "완드", "greatsword": "마검", "lance": "창", "scythe": "낫", "hammer": "망치", "scepter": "홀"},
+    "typeOnly": {"greatsword": ["laevateinn"]},
+    "cells": {
+      "common": {"0": "iron", "5": "iron", "10": "iron", "15": "steel", "20": "steel", "30": "steel", "40": "steel", "50": "granite", "55": "granite"},
+      "rare": {"0": "bluesteel", "5": "bluesteel", "10": "bluesteel", "15": "bluesteel", "20": "bluesteel", "30": "bluesteel", "40": "bluesteel"},
+      "noble": {"0": "gold", "5": "gold", "10": "gold", "15": "gold", "20": "gold", "30": "rune", "40": "starsteel"},
+      "hero": {"30": "abyss", "35": "abyss", "40": "abyss"},
+      "transcend": {"40": "laevateinn", "45": "laevateinn", "50": "laevateinn", "55": "laevateinn", "60": "laevateinn"}
+    },
+    "special": {
+      "laevateinn": {"name": "종말의 불꽃", "stacks": 5, "secs": 6, "burst": 50, "radius": 3, "element": "fire",
+        "text": "적을 맞힐 때마다 불씨가 하나씩 쌓입니다 (최대 {stacks} · {secs}초). 불씨가 가득 차면 다음 타격이 폭발해 둘레 {radius}칸의 적에게 그 타격 피해의 {burst}% 를 불 피해로 줍니다."}
+    },
+    "order": ["trainee", "iron", "field", "redsand", "coral", "bamboo", "steel", "wolfbone", "ice", "volcanic", "lava", "riftstone", "voidstone", "granite", "bluesteel", "scorpion", "tide", "thunder", "frost", "snowflake", "flame", "void", "gold", "rune", "starsteel", "abyss", "worldtree", "laevateinn"],
+    "concepts": {
+      "trainee": {"name": "수련생", "grade": "common", "levels": [0], "main": {"stat": "exp", "value": 10}, "rgb": [176, 138, 92], "desc": "마을 섬 수련장의 연습 무기"},
+      "iron": {"name": "철", "grade": "common", "levels": [0, 5, 10], "raw": true, "rgb": [170, 174, 182], "desc": "꾸밈없는 쇠 무기"},
+      "field": {"name": "들녘", "grade": "common", "levels": [5], "main": {"stat": "drop", "value": 16}, "rgb": [196, 178, 84], "desc": "농장 섬의 밀짚과 멧돼지 엄니"},
+      "redsand": {"name": "붉은 모래", "grade": "common", "levels": [10], "main": {"stat": "speed", "value": 6}, "rgb": [201, 98, 62], "desc": "사막 섬의 붉은 사암"},
+      "coral": {"name": "산호", "grade": "common", "levels": [15], "main": {"stat": "hpPct", "value": 8}, "rgb": [240, 128, 128], "desc": "바다 섬의 산호와 조개"},
+      "bamboo": {"name": "대나무", "grade": "common", "levels": [20], "main": {"stat": "aspd", "value": 14}, "rgb": [124, 178, 84], "desc": "번개 나라 섬의 가볍고 질긴 대나무"},
+      "steel": {"name": "강철", "grade": "common", "levels": [15, 20, 30, 40], "raw": true, "rgb": [120, 134, 156], "desc": "잘 벼린 강철 무기"},
+      "wolfbone": {"name": "늑대뼈", "grade": "common", "levels": [30], "main": {"stat": "basic", "value": 10}, "rgb": [222, 212, 190], "desc": "북쪽 섬 서리 늑대의 뼈와 이빨"},
+      "ice": {"name": "얼음", "grade": "common", "levels": [30], "main": {"stat": "defPct", "value": 8}, "rgb": [150, 214, 238], "desc": "눈꽃성 섬의 녹지 않는 얼음"},
+      "volcanic": {"name": "화산암", "grade": "common", "levels": [40], "main": {"stat": "power", "value": 8}, "rgb": [140, 64, 48], "desc": "불 나라 섬의 검붉은 화산암"},
+      "lava": {"name": "용암석", "grade": "common", "levels": [50], "main": {"stat": "mob", "value": 6}, "rgb": [236, 98, 36], "desc": "무스펠 섬의 식지 않은 용암석"},
+      "riftstone": {"name": "균열석", "grade": "common", "levels": [50], "main": {"stat": "rune", "value": 7}, "rgb": [150, 90, 200], "desc": "균열 곶에 박힌 보랏빛 돌"},
+      "voidstone": {"name": "공허석", "grade": "common", "levels": [55], "main": {"stat": "skill", "value": 10}, "rgb": [84, 64, 148], "desc": "공허 섬의 검은 돌"},
+      "granite": {"name": "화강암", "grade": "common", "levels": [50, 55], "raw": true, "rgb": [150, 140, 134], "desc": "바위 나라 섬의 단단한 화강암"},
+      "bluesteel": {"name": "푸른 강철", "grade": "rare", "levels": [0, 5, 10, 15, 20, 30, 40], "raw": true, "rgb": [64, 116, 200], "desc": "푸르게 달군 강철 무기"},
+      "scorpion": {"name": "전갈", "grade": "rare", "levels": [10], "main": {"stat": "crit", "value": 3.5}, "rgb": [196, 160, 60], "desc": "사막 전갈의 독침"},
+      "tide": {"name": "물결", "grade": "rare", "levels": [15], "main": {"stat": "heal", "value": 6}, "rgb": [52, 160, 220], "desc": "생명의 신이 다스리는 바다의 물결"},
+      "thunder": {"name": "벼락", "grade": "rare", "levels": [20], "main": {"stat": "critDmg", "value": 18}, "rgb": [250, 216, 72], "desc": "번개 나라의 벼락"},
+      "frost": {"name": "서리", "grade": "rare", "levels": [30], "main": {"stat": "cdr", "value": 4}, "rgb": [176, 226, 255], "desc": "북쪽 섬의 서리"},
+      "snowflake": {"name": "눈꽃", "grade": "rare", "levels": [35], "main": {"stat": "elem", "value": 12}, "rgb": [232, 244, 255], "desc": "눈꽃성의 눈꽃 결정"},
+      "flame": {"name": "불꽃", "grade": "rare", "levels": [40], "main": {"stat": "power", "value": 8}, "rgb": [255, 110, 40], "desc": "전쟁의 신이 지핀 불꽃"},
+      "void": {"name": "공허", "grade": "rare", "levels": [50], "main": {"stat": "boss", "value": 6}, "rgb": [120, 60, 190], "desc": "균열에서 흘러나온 공허"},
+      "gold": {"name": "황금", "grade": "noble", "levels": [0, 5, 10, 15, 20], "main": {"stat": "silver", "value": 16}, "rgb": [240, 196, 64], "desc": "왕실의 황금 무기"},
+      "rune": {"name": "룬", "grade": "noble", "levels": [30], "main": {"stat": "rune", "value": 7}, "rgb": [96, 200, 180], "desc": "룬 문자를 새긴 무기"},
+      "starsteel": {"name": "별철", "grade": "noble", "levels": [40], "raw": true, "rgb": [196, 206, 230], "desc": "별철 광석을 벼린 무기"},
+      "abyss": {"name": "심해", "grade": "hero", "levels": [30, 35, 40], "main": {"stat": "steal", "value": 2}, "rgb": [24, 96, 140], "desc": "크라켄과 거대 웜의 힘이 깃든 무기"},
+      "worldtree": {"name": "세계수", "grade": "hero", "levels": [40], "main": {"stat": "boss", "value": 6}, "rgb": [96, 170, 84], "desc": "세계수 뿌리와 거인의 힘이 깃든 무기"},
+      "laevateinn": {"name": "레바테인", "grade": "transcend", "levels": [40, 45, 50, 55, 60], "main": {"stat": "power", "value": 8}, "rgb": [255, 72, 36], "desc": "수르트의 불꽃 검 레바테인의 조각으로 벼린 무기"}
+    }
+  },
+  "SHOP": {
+    "_comment": "2026-12-11 무기 컨셉: 50 · 55렙 일반 (화강암) 을 파는 상점용 값 (0 ~ 40렙은 애드온 그대로) — 객체 값은 통째로 바뀌므로 모든 레벨을 적음",
+    "basePrice": {"0": 2, "5": 4, "10": 8, "15": 12, "20": 16, "30": 24, "35": 28, "40": 32, "45": 36, "50": 40, "55": 44, "60": 48}
+  },
   "CRAFT_MORE": [
     {"type": "lance", "grade": "noble", "level": 10, "drops": [["boar", 6], ["nisse", 6]], "emerald": 32, "ore": 0},
     {"type": "scythe", "grade": "noble", "level": 10, "drops": [["nisse", 6], ["gulon", 6]], "emerald": 32, "ore": 0},

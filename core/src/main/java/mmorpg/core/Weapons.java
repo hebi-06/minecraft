@@ -263,14 +263,24 @@ public final class Weapons {
         return new Obj(java.util.Collections.unmodifiableMap(merged), "SLASH." + key);
     }
 
-    /** weapons.js currentWeapon: a legacy weapon becomes the same grade's nearest current level. */
+    /**
+     * weapons.js currentWeapon: a legacy weapon becomes the same grade's nearest current level.
+     * 2026-12-11 무기 컨셉: 예전 조합 무기 (컨셉 없음) 는 같은 종류의 그 칸 기본 컨셉 무기로 ({@link #current} — 없으면 예전 규칙).
+     */
     public static Weapon currentWeapon(Weapon w) {
+        if (w != null && w.concept() == null && WeaponConcepts.enabled()) {
+            Weapon c = current(w.type(), w.level(), w.grade().id());
+            if (c != null) return c;
+        }
         if (w == null || !w.legacy()) return w;
         Weapon cur = weaponFrom(w.type(), nearestGradeLevel(w.level(), w.grade().id()), w.grade().id());
         return cur != null ? cur : w;
     }
 
     private static Optional<Weapon> make(String typeId) {
+        // 2026-12-11 무기 컨셉 (자바 덧붙임 규칙): rpg:<종류>_<컨셉>_l<레벨>
+        WeaponConcepts.Parsed p = WeaponConcepts.enabled() ? WeaponConcepts.parse(typeId) : null;
+        if (p != null) return Optional.ofNullable(conceptWeapon(p));
         Matcher m = ID_RE.matcher(typeId);
         if (!m.matches()) return Optional.empty();
         String type = m.group(1);
@@ -317,7 +327,42 @@ public final class Weapons {
                 "textures/items/rpg/" + type + "/" + key, title,
                 g.color() + title + "§r§7 [" + level + "렙]", g.dark() + title + "§r§8 [" + level + "렙]",
                 label != null ? label : t.str("name"), look == null ? null : look.strOrNull("slash"),
-                legacy, skills, damage, critChance, critMult, passive, block);
+                legacy, skills, damage, critChance, critMult, passive, block, null);
+    }
+
+    /**
+     * 2026-12-11 컨셉 무기: 그 종류 · 레벨 · 컨셉의 등급으로 만든 무기 ({@link #makeWeapon} — 기본 공격력 · 치명타 배율 · 방패 값 · 평타 모양 그대로) 에
+     * 컨셉의 이름 · ID 를 입힘. 깡공 컨셉은 기본 공격력 × (1 + raw). 구버전 표시 · 무기 스킬 없음. 주옵션 · 부옵션은 {@link WeaponConcepts}.
+     */
+    private static Weapon conceptWeapon(WeaponConcepts.Parsed p) {
+        WeaponConcepts.Concept c = WeaponConcepts.get(p.concept());
+        Grade g = c == null ? null : R.grade(c.grade());
+        if (g == null || !TYPES.has(p.type()) || !LEVEL_DAMAGE.has(Js.str((double) p.level()))) return null;
+        Weapon b = makeWeapon(p.type(), p.level(), g);
+        String key = p.type() + "_" + c.key();
+        String title = WeaponConcepts.title(c, p.type());
+        double damage = round1(b.damage() * (1 + WeaponConcepts.rawBonus(c)));
+        return new Weapon(WeaponConcepts.id(p.type(), c.key(), p.level()), b.type(), b.level(), b.gradeIndex(), b.grade(), b.typeDef(), b.stat(), b.req(), b.reqs(),
+                b.scaling(), "textures/items/rpg/" + p.type() + "/" + key, title,
+                g.color() + title + "§r§7 [" + p.level() + "렙]", g.dark() + title + "§r§8 [" + p.level() + "렙]",
+                b.typeLabel(), b.look(), false, null, damage, b.critChance(), b.critMult(), b.passive(), b.block(), c.key());
+    }
+
+    /** 컨셉 무기 (그 컨셉에 그 종류 · 레벨 단계가 없으면 null) */
+    public static Weapon conceptWeapon(String type, String concept, int level) {
+        return parseWeapon(WeaponConcepts.id(type, concept, level));
+    }
+
+    /**
+     * 2026-12-11 그 종류 · 등급 · 레벨 칸의 지금 무기: 컨셉 규칙이 있으면 그 칸의 기본 컨셉 무기 ({@link WeaponConcepts#cell} — 레벨 단계는 level 이하에서
+     * 가장 높은 것), 없으면 예전 조합 무기 ({@link #weaponFrom} — 없는 조합이면 null). 상점 · 제작 · 명령 · 보상처럼 무기를 새로 주는 곳이 씀.
+     * {@link #weaponFrom} 은 예전 조합 그대로 (예전 아이템 · 시험).
+     */
+    public static Weapon current(String type, double level, String gradeId) {
+        if (!WeaponConcepts.enabled()) return isValidWeapon(level, gradeId, type) ? weaponFrom(type, level, gradeId) : null;
+        WeaponConcepts.Concept c = WeaponConcepts.cell(gradeId, level);
+        if (c == null || !WeaponConcepts.hasType(c, type)) return null;
+        return conceptWeapon(type, c.key(), WeaponConcepts.tier(c, level));
     }
 
     // ------------------------------------------------------------------ prices and requirements (weapons.js)
@@ -407,6 +452,14 @@ public final class Weapons {
      * {@code enh} = enhancement level (adds the enhanced damage and an enhancement line).
      */
     public static List<String> weaponInfo(Weapon w, boolean dark, double enh) {
+        return weaponInfo(w, dark, enh, null);
+    }
+
+    /**
+     * 2026-12-11 무기 컨셉: 컨셉 무기는 끝에 주옵션 (또는 깡공) · 부옵션 · 특수 능력 줄 ({@link WeaponConcepts#lore}).
+     * subs = 그 아이템의 부옵션 (null = 아직 굴리지 않은 견본 — "얻을 때 N개 굴림"). 예전 조합 무기는 달라지지 않음.
+     */
+    public static List<String> weaponInfo(Weapon w, boolean dark, double enh, List<ArmorGear.Sub> subs) {
         String L = dark ? "§8" : "§7";
         String V = dark ? "§0" : "§f";
         List<String> lines = new ArrayList<>();
@@ -481,6 +534,7 @@ public final class Weapons {
         if (requirementOn()) lines.add("§r" + L + "요구 스탯: " + reqsText(w.reqs(), dark));
         if (w.skills() != null) lines.addAll(skillLines(w, dark));
         if (w.legacy()) lines.add("§r§8구버전 무기 (새로 얻을 수 없음)");
+        if (w.concept() != null) lines.addAll(WeaponConcepts.lore(w, subs, dark));
         return lines;
     }
 
@@ -543,6 +597,15 @@ public final class Weapons {
 
     /** smith.js nextLevelOf: a current hero weapon raised by SMITH.step levels (0.36.0: or a transcend weapon by WEAPON_LEVEL_UP.step), or null. */
     public static SmithStep nextLevelOf(Weapon w) {
+        if (w != null && w.concept() != null) {
+            // 2026-12-11 컨셉 무기: 같은 종류 · 레벨 · 등급의 예전 조합이 오르는 값 그대로, 같은 컨셉의 다음 레벨 단계로 (그 단계가 없는 컨셉은 오르지 않음)
+            WeaponConcepts.Concept c = WeaponConcepts.get(w.concept());
+            Weapon old = weaponFrom(w.type(), w.level(), w.grade().id());
+            SmithStep s = old == null ? null : nextLevelOf(old);
+            if (c == null || s == null || !c.levels().contains(s.to().level())) return null;
+            Weapon to = conceptWeapon(w.type(), c.key(), s.to().level());
+            return to == null ? null : new SmithStep(to, s.emerald(), s.ore(), s.gold(), s.items());
+        }
         if (w != null && LEVEL_UP != null && !w.legacy() && w.grade().id().equals(LEVEL_UP.strOr("grade", "transcend"))) return nextTranscend(w);
         if (w == null || !w.grade().id().equals("hero") || w.legacy()) return null;
         double next = w.level() + SMITH.num("step");

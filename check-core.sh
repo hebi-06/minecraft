@@ -56,6 +56,8 @@ java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.RuneBreakTest
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.MonstersMoreTest
 # 12단계 (자바 전용 규칙 덧붙임 — 새 무기 종류 4개: 조합 · 요구 스탯 · 세기 · 설명 줄 · 제작 · 정령왕 강림 — 무기 스킬은 2026-11-16 지움)
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.WeaponsMoreTest
+# 2026-12-11 무기 컨셉 (자바 전용 WEAPON_CONCEPTS — 컨셉 28 · 주옵션 · 깡공 · 부옵션 · 예전 조합 → 컨셉 · 레벨 올리기 · 설명)
+java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.WeaponConceptsTest
 # 0.12.5 밸런스 (자바 전용 규칙 덧붙임 — 두 스탯 무기용 갑옷 5종 · 방패 상시 감소 상한 25% · 가벼운 갑옷 방어 민첩 0.9 · 마력 0.8)
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.ArmorMoreTest
 # 2026-12-04 갑옷 개편 (자바 전용 — ARMOR_GEAR: 섬마다 컨셉 넷 · 주옵션 · 부옵션 · 방어력 · 초월 특수 능력 · 강화 상한 없음 · 드랍 섬 · 제작 · 상점 · 예전 갑옷 바꾸기)
