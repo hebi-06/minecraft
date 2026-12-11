@@ -19,7 +19,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 갑옷 상점 (2026-12-04 갑옷 개편 — core.ArmorGear): 상점 레벨 이하에서 가장 높은 상점 섬 (shop) 의 일반 갑옷 — 2026-12-10 그 섬의 일반 세트 다섯
  * (계열마다 하나 — 가운데 줄 11 ~ 15 · 등급마다 컨셉이 달라 희귀 ~ 초월 세트는 여기 없음).
- * 세트 칸 → 부위 창 (부위마다 구매 · 세트 구매 10% 할인). 희귀 ~ 초월은 몬스터 드랍 · 대장장이 갑옷 제작 · 왕실 퀘스트.
+ * 세트 칸 → 부위 창 (부위마다 구매 · 세트 구매 10% 할인). 희귀 ~ 초월은 장비 큐브 (몬스터 드랍 — 2026-12-11 제작은 없음) · 왕실 퀘스트.
+ * 2026-12-11 상점에서 산 갑옷은 분해해도 골드 없음 (ArmorData.markNoGold — 실버로 산 것을 골드로 바꾸는 길을 막음).
  */
 public final class ArmorShop {
     private ArmorShop() {}
@@ -100,7 +101,7 @@ public final class ArmorShop {
         form.set(WEAPON_TAB, Slot.of(mmorpg.fabric.ui.UiIcons.of("sword_emblem"), "§b무기 상점으로"));
         form.set(BALANCE_SLOT, Shop.balanceSlot(sp));
         form.set(INFO_SLOT, Slot.of(mmorpg.fabric.ui.UiIcons.of("armor_emblem"), "§f" + isle.name() + " 갑옷 §7(" + isle.level() + "렙)")
-                .lore("§7갑옷의 종류 = 주옵션 (등급마다 세트 다섯 · 컨셉이 다름)", "§7등급이 높을수록 주옵션이 크고 부옵션이 붙음", "§7희귀 ~ 초월: 몬스터 드랍 · 대장장이 갑옷 제작").deco());
+                .lore("§7갑옷의 종류 = 주옵션 (등급마다 세트 다섯 · 컨셉이 다름)", "§7등급이 높을수록 주옵션이 크고 부옵션이 붙음", "§7희귀 ~ 초월: 몬스터가 떨어뜨리는 장비 큐브", "§8상점 갑옷은 분해해도 골드 없음").deco());
         form.set(Shop.SELL_TAB, Shop.sellTabSlot(sp));
         List<String> sets = shopSets(isle);
         for (int n = 0; n < sets.size() && n < CONCEPT_SLOTS.length; n++) {
@@ -167,7 +168,7 @@ public final class ArmorShop {
         if (bal < price) return "§4" + Inv.CURRENCY_NAME + " 부족: 필요 " + price + ", 보유 " + bal + "§r";
         List<ItemStack> items = new ArrayList<>();
         for (ArmorGear.Def d : list) {
-            ItemStack it = armorItem(d);
+            ItemStack it = ArmorData.markNoGold(armorItem(d)); // 2026-12-11 상점 갑옷은 분해 골드 없음
             if (it.isEmpty()) return "§4아이템을 만들 수 없습니다.§r";
             items.add(it);
         }

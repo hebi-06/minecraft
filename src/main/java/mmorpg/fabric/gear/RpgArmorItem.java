@@ -67,7 +67,13 @@ public final class RpgArmorItem extends Item {
     /** 설명 글 (§ 색 글자) — 초월이면 보는 사람이 입은 같은 능력 부위 수로 단계 값을 밝힘 */
     public List<String> lore(ItemStack stack) {
         ArmorData.Data d = ArmorData.of(stack);
-        return ArmorGear.lore(def, d.grade(), d.subs(), d.enh(), "transcend".equals(d.grade()) ? wornBy(def.concept()) : -1);
+        List<String> out = ArmorGear.lore(def, d.grade(), d.subs(), d.enh(), "transcend".equals(d.grade()) ? wornBy(def.concept()) : -1);
+        // 2026-12-11 장비 분해: 상점에서 산 것 · 예전 갑옷에서 바뀐 것은 골드 없음
+        if (d.noGold()) {
+            out = new java.util.ArrayList<>(out);
+            out.add("§r§8분해해도 골드 없음 (상점 · 예전 갑옷)");
+        }
+        return out;
     }
 
     /** sp 에게 보낼 아이템을 만드는 동안 설명의 "보는 사람" = sp (VanillaItems — 모드 없는 클라이언트) */

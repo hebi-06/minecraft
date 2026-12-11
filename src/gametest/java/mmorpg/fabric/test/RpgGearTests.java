@@ -492,6 +492,10 @@ public final class RpgGearTests {
         ArmorGear.Def voidWant = ArmorGear.legacyDef("int", 50, "helmet", "transcend");
         h.assertTrue(helm != null && helm.def().id().equals(voidWant.id()) && ArmorGear.line(helm.def().concept()).equals("magic") && helm.grade().equals("transcend")
                 && "transcend".equals(ArmorGear.gradeOf(helm.def())), "void int helmet → " + voidWant.id() + " " + (helm == null ? null : helm.def().id()));
+        // 2026-12-11 예전 갑옷에서 바뀐 것은 분해해도 골드 없음 (설명에도 적힘)
+        ItemStack conv = sp.getInventory().getItem(6);
+        h.assertTrue(!ArmorData.givesGold(conv) && !ArmorData.givesGold(sp.getItemBySlot(EquipmentSlot.CHEST)) && mmorpg.fabric.smith.Salvage.goldOf(conv) == 0
+                && String.join(" ", ((RpgArmorItem) conv.getItem()).lore(conv)).contains("분해해도 골드 없음"), "converted armor gives no gold");
         done(h, sp);
     }
 
@@ -528,7 +532,11 @@ public final class RpgGearTests {
             for (int i = 0; i < Inv.SIZE; i++) {
                 ArmorGear.Worn w = ArmorData.worn(sp.getInventory().getItem(i));
                 if (w != null) h.assertTrue(w.grade().equals("common") && w.subs().isEmpty() && w.enh() == 0, "common, no subs " + w.def().id());
+                // 2026-12-11 상점에서 산 갑옷은 분해해도 골드 없음 (실버 → 골드 길을 막음)
+                if (w != null) h.assertTrue(!ArmorData.givesGold(sp.getInventory().getItem(i)) && mmorpg.fabric.smith.Salvage.goldOf(sp.getInventory().getItem(i)) == 0,
+                        "bought armor gives no gold " + w.def().id());
             }
+            h.assertTrue(mmorpg.fabric.smith.Salvage.entries(sp).isEmpty(), "nothing to salvage after shopping");
             h.assertTrue(Inv.money(sp) == before - price, "paid " + Inv.money(sp) + " (set " + price + ")");
             Forms.answer(sp, 22, null); // 돌아가기
             c = chest(sp);
@@ -539,6 +547,105 @@ public final class RpgGearTests {
             Forms.HEADLESS.remove(sp.getUUID());
         }
         done(h, sp);
+    }
+
+    /**
+     * 2026-12-11 장비 큐브 (사용자 "갑옷은 몬스터를 잡으면 낮은 확률로 장비 큐브가 나오고 그 큐브를 까면 장비가 나오는 뽑기형식"): 섬마다 큐브 아이템 (쌓임 64 · 이름 · 설명),
+     * 몬스터 처치 훅 → 난수가 확률 아래면 그 몬스터 레벨의 섬 큐브가 떨어져 (빨려 들어) 가방으로, 확률 위면 아무것도
+     */
+    @GameTest(maxTicks = 40)
+    public void gearCubeDrops(GameTestHelper h) {
+        h.assertTrue(GearItems.cubes().size() == 12 && ArmorGear.cubeIslands().size() == 12, "a cube item per island " + GearItems.cubes().size());
+        for (ArmorGear.Island isle : ArmorGear.cubeIslands()) {
+            mmorpg.fabric.gear.GearCubeItem it = GearItems.cubeItem(isle.key());
+            ItemStack s = new ItemStack(it);
+            h.assertTrue(it != null && it.island() == isle && GearItems.byId(ArmorGear.cubeId(isle.key())) == it && s.getMaxStackSize() == 64, "cube item " + isle.key());
+            h.assertTrue(it.getName(s).getString().contains(isle.name() + " 장비 큐브") && mmorpg.fabric.smith.Salvage.goldOf(s) == ArmorGear.cubeGold(isle), "cube name · gold " + isle.key());
+        }
+        ServerPlayer sp = player(h);
+        Husk husk = TestDummies.make(h.spawnWithNoFreeWill(EntityTypes.HUSK, 3.5F, 2F, 3.5F));
+        String key = "crab";
+        ArmorGear.Island want = ArmorGear.dropIsland(null, mmorpg.fabric.mob.Monsters.kind(key).level());
+        h.assertTrue(want != null && want.key().equals("tides"), "crab (18렙) → 바다 섬 큐브 " + (want == null ? null : want.key()));
+        net.minecraft.world.item.Item cube = GearItems.cubeItem(want.key());
+        // 확률 위: 아무것도
+        mmorpg.fabric.gear.GearCubes.lastDrop = ItemStack.EMPTY;
+        ArmorSystem.rand = () -> 0.5;
+        mmorpg.fabric.quest.Loot.killHook.accept(sp, husk, key);
+        ArmorSystem.rand = Math::random;
+        h.assertTrue(mmorpg.fabric.gear.GearCubes.lastDrop.isEmpty(), "no cube above the chance");
+        // 확률 아래 (ArmorGear.dropChance = 1%): 큐브 하나
+        h.assertTrue(ArmorGear.dropChance() > 0.005 && ArmorGear.dropChance() < 0.5, "drop chance " + ArmorGear.dropChance());
+        ArmorSystem.rand = () -> 0.0;
+        mmorpg.fabric.quest.Loot.killHook.accept(sp, husk, key);
+        ArmorSystem.rand = Math::random;
+        ItemStack dropped = mmorpg.fabric.gear.GearCubes.lastDrop;
+        h.assertTrue(dropped.is(cube) && dropped.getCount() == 1, "cube dropped: " + dropped);
+        h.assertTrue(countIn(sp, cube) == 0, "the cube flies to the player first");
+        h.runAfterDelay(mmorpg.fabric.quest.Loot.ABSORB_TICKS + 3, () -> {
+            h.assertTrue(countIn(sp, cube) == 1, "cube absorbed into the bag " + countIn(sp, cube));
+            for (int i = 0; i < Inv.SIZE; i++) h.assertTrue(ArmorData.worn(sp.getInventory().getItem(i)) == null, "no armor drops directly any more");
+            husk.discard();
+            done(h, sp);
+        });
+    }
+
+    /**
+     * 2026-12-11 큐브 열기: 손에 든 사막 섬 큐브 ×4 — 하나 열기 (난수를 정해 초월: 큐브는 바로 줄고, 갑옷은 연출 뒤에 · 여는 중에는 다시 못 엶) → 연출이 끝나면
+     * 그 섬의 초월 세트 갑옷 하나 (부옵션 넷) 가 가방에 → 웅크리고 열기 = 남은 셋을 한 번에 → 연출 중에 나가면 (flush) 바로 가방으로 · 두 번 받지 않음
+     */
+    @GameTest(maxTicks = 140)
+    public void gearCubeOpens(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        ArmorGear.Island isle = ArmorGear.island("sands");
+        net.minecraft.world.item.Item cube = GearItems.cubeItem("sands");
+        sp.getInventory().setItem(sp.getInventory().getSelectedSlot(), new ItemStack(cube, 4));
+        h.assertTrue(sp.getMainHandItem().is(cube), "cube in hand");
+        int ticks = ArmorGear.cubeOpenTicks();
+        ArmorSystem.rand = () -> 0.9999;
+        int n = mmorpg.fabric.gear.GearCubes.open(sp, InteractionHand.MAIN_HAND, false);
+        ArmorSystem.rand = Math::random;
+        h.assertTrue(n == 1 && sp.getMainHandItem().getCount() == 3 && mmorpg.fabric.gear.GearCubes.opening(sp), "one opened, the cube is used at once " + n);
+        List<ItemStack> got = mmorpg.fabric.gear.GearCubes.lastOpened;
+        ArmorGear.Worn top = got.size() == 1 ? ArmorData.worn(got.get(0)) : null;
+        h.assertTrue(top != null && top.grade().equals("transcend") && top.def().island().equals("sands") && "transcend".equals(ArmorGear.gradeOf(top.def()))
+                && top.subs().size() == ArmorGear.subCount("transcend") && top.enh() == 0 && ArmorData.givesGold(got.get(0)), "transcend sands piece rolled " + got);
+        h.assertTrue(mmorpg.fabric.gear.GearCubes.open(sp, InteractionHand.MAIN_HAND, false) == 0 && sp.getMainHandItem().getCount() == 3, "cannot open another while opening");
+        int armorNow = 0;
+        for (int i = 0; i < Inv.SIZE; i++) if (ArmorData.worn(sp.getInventory().getItem(i)) != null) armorNow++;
+        h.assertTrue(armorNow == 0, "the armor comes after the reveal");
+        h.runAfterDelay(ticks + mmorpg.fabric.quest.Loot.ABSORB_TICKS + 6, () -> {
+            int pieces = 0;
+            ArmorGear.Worn inBag = null;
+            for (int i = 0; i < Inv.SIZE; i++) {
+                ArmorGear.Worn w = ArmorData.worn(sp.getInventory().getItem(i));
+                if (w != null) {
+                    pieces++;
+                    inBag = w;
+                }
+            }
+            h.assertTrue(pieces == 1 && inBag.def().id().equals(top.def().id()) && inBag.grade().equals("transcend") && inBag.subs().equals(top.subs())
+                    && !mmorpg.fabric.gear.GearCubes.opening(sp), "the rolled piece arrived " + pieces);
+            // 웅크리고 열기: 남은 셋을 한 번에 (cubeMulti 10 까지)
+            int many = mmorpg.fabric.gear.GearCubes.open(sp, InteractionHand.MAIN_HAND, true);
+            h.assertTrue(many == 3 && sp.getMainHandItem().isEmpty() && mmorpg.fabric.gear.GearCubes.lastOpened.size() == 3, "three at once " + many);
+            for (ItemStack s : mmorpg.fabric.gear.GearCubes.lastOpened) {
+                ArmorGear.Worn w = ArmorData.worn(s);
+                h.assertTrue(w != null && w.def().island().equals(isle.key()) && w.grade().equals(ArmorGear.gradeOf(w.def())) && w.subs().size() == ArmorGear.subCount(w.grade()),
+                        "piece of the island at its set grade " + s);
+            }
+            // 연출 중에 나감: 남은 것을 바로 가방으로 (가득이면 발밑) — 연출이 끝나도 두 번 받지 않음
+            mmorpg.fabric.gear.GearCubes.flush(sp);
+            int afterFlush = 0;
+            for (int i = 0; i < Inv.SIZE; i++) if (ArmorData.worn(sp.getInventory().getItem(i)) != null) afterFlush++;
+            h.assertTrue(afterFlush == 4 && !mmorpg.fabric.gear.GearCubes.opening(sp), "flush gives the three at once " + afterFlush);
+            h.runAfterDelay(ticks + mmorpg.fabric.quest.Loot.ABSORB_TICKS + 12, () -> {
+                int end = 0;
+                for (int i = 0; i < Inv.SIZE; i++) if (ArmorData.worn(sp.getInventory().getItem(i)) != null) end++;
+                h.assertTrue(end == 4, "nothing twice after the reveal " + end);
+                done(h, sp);
+            });
+        });
     }
 
     /** 강화 단계: 이름 "+N", 피해 배율 × (1 + 강화 보너스) — 손에 든 그 무기만 */

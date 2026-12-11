@@ -164,7 +164,7 @@ public final class ArmorEnhance {
         form.set(INFO_SLOT, Slot.of(Icon.sprite("pane"), "§d갑옷 강화 §f(+1 ~ 끝없이)").lore("§7주옵션이 오릅니다 (부옵션 · 방어력은 그대로)",
                 "§7+10 이면 × " + Js.str(1 + ArmorGear.enhanceBonus(10)) + ", 그 뒤 단계마다 +" + Js.str(ArmorGear.enhanceBonus(11) - ArmorGear.enhanceBonus(10)),
                 "§7+11 부터 성공 확률은 13% 에서 줄어 5% 까지", "§7실패해도 단계는 떨어지지 않음", "§7+" + ArmorGear.enhanceAnnounceFrom() + " 이상 성공은 서버 전체 알림").deco());
-        form.set(CRAFT_TAB, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅·초월 무기 만들기", "§7섬 전리품으로 섬 갑옷 만들기 (희귀 ~ 초월)"));
+        form.set(CRAFT_TAB, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅·초월 무기 만들기", "§7안 쓰는 갑옷 · 장비 큐브 분해 (골드)"));
         int count = 0;
         for (int i = 0; i < lay.at().length; i++) {
             Entry e = lay.at()[i];

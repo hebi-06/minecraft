@@ -1,0 +1,339 @@
+package mmorpg.fabric.gear;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import mmorpg.core.ArmorGear;
+import mmorpg.fabric.BedrockText;
+import mmorpg.fabric.Notify;
+import mmorpg.fabric.Tasks;
+import mmorpg.fabric.quest.Loot;
+import mmorpg.fabric.skill.Opt;
+import mmorpg.fabric.skill.SkillFx;
+import mmorpg.fabric.skill.V;
+import mmorpg.fabric.vfx.Vfx;
+import mmorpg.fabric.vfx.VfxKit;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+
+/**
+ * 2026-12-11 장비 큐브 (사용자 "갑옷은 몬스터를 잡으면 낮은 확률로 장비 큐브가 나오고 그 큐브를 까면 장비가 나오는 뽑기형식으로 할거임 제작은 안하고"):
+ * <ul>
+ *   <li>드랍 ({@link #drop} — ArmorSystem 의 몬스터 처치 훅): ArmorGear.dropChance × 드랍 확률 옵션 — 잡은 자리의 섬 (섬 밖이면 몬스터 레벨 이하 가장 높은 섬) 의
+ *       큐브 하나. 몸에서 튀어 올랐다가 잡은 사람에게 빨려 들고 (Loot.absorb) 금빛 빛기둥 · 화면 하단 알림. 무엇이 들었는지는 열 때 정해짐 (큐브는 쌓임).</li>
+ *   <li>열기 ({@link #open} — 큐브를 들고 우클릭, 웅크리면 ArmorGear.cubeMulti 개까지 한 번에): 큐브를 먼저 쓰고 갑옷을 굴린 뒤 (core ArmorGear.rollCube — 등급 →
+ *       그 등급의 세트 다섯 가운데 하나 → 부위 → 부옵션) 연출이 끝나면 줌. 연출 = 몸 앞에 큐브 (3D — 모드가 없어도 보이는 표시 엔티티, vfx.Vfx) 가 떠올라
+ *       점점 빨리 돌며 테두리 빛이 흰빛에서 등급 색으로 한 단계씩 올라가다 (나온 것 가운데 가장 높은 등급에서 멈춤) 터짐 → 등급 색 빛기둥 · 고리 · 불꽃,
+ *       갑옷이 튀어나와 빨려 듦. 영웅 이상은 큰 빛기둥 · 큰 글자 · 서버 전체 알림. 화면 흔들림 없음.</li>
+ *   <li>연출 중에 나가면 그 자리에서 가방으로 (가득이면 발밑), 죽었거나 다른 세계로 갔으면 큐브가 있던 자리에 떨어뜨림. 서버가 꺼질 때도 가방으로.</li>
+ * </ul>
+ */
+public final class GearCubes {
+    private GearCubes() {}
+
+    /** 갑옷이 하나씩 튀어나오는 간격 (틱 — 여러 개를 한 번에 열 때) */
+    static final int POP_GAP = 2;
+    /** 등급 색이 한 단계 오르는 간격 (틱) · 첫 단계가 오르는 틱 */
+    static final int CLIMB_GAP = 4;
+    static final int CLIMB_FROM = 6;
+    private static final double[] GOLD = {1.0, 0.82, 0.3};
+
+    /** 열어 나온 것 하나 (굴림 · 그 갑옷 아이템) */
+    public record Opened(ArmorGear.Roll roll, ItemStack stack) {}
+
+    /** 연출이 끝나기를 기다리는 갑옷 (사람마다 — 연출 중에는 다시 열 수 없음) */
+    private static final class Opening {
+        final List<ItemStack> items = new ArrayList<>();
+        long until;
+    }
+
+    private static final Map<UUID, Opening> OPENING = new HashMap<>();
+    /** 시험용: 마지막으로 떨어진 큐브 · 마지막으로 열어 나온 갑옷 */
+    public static volatile ItemStack lastDrop = ItemStack.EMPTY;
+    public static volatile List<ItemStack> lastOpened = List.of();
+
+    /** ArmorSystem.init */
+    static void init() {
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> flush(handler.player));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) flush(p);
+            OPENING.clear();
+        });
+    }
+
+    /** 그 섬의 큐브 n 개 (큐브가 없는 섬이면 빈 아이템) */
+    public static ItemStack stack(ArmorGear.Island island, int n) {
+        GearCubeItem item = island == null ? null : GearItems.cubeItem(island.key());
+        return item == null ? ItemStack.EMPTY : new ItemStack(item, Math.max(1, n));
+    }
+
+    /** 큐브를 여는 중인지 (연출이 끝나기 전) */
+    public static boolean opening(ServerPlayer sp) {
+        Opening o = sp == null ? null : OPENING.get(sp.getUUID());
+        return o != null && Tasks.now() <= o.until;
+    }
+
+    // ------------------------------------------------------------ 드랍
+
+    /** 몬스터를 잡았을 때 (ArmorSystem 의 처치 훅): 확률로 그 섬의 장비 큐브 하나 */
+    static void drop(ServerPlayer sp, Entity dead, String key) {
+        if (sp == null || dead == null || !(dead.level() instanceof ServerLevel level) || !ArmorGear.enabled()) return;
+        double chance = ArmorGear.dropChance() * Math.max(0, Loot.dropMult.applyAsDouble(sp));
+        if (ArmorSystem.rand.getAsDouble() >= chance) return;
+        mmorpg.fabric.mob.Monsters.Kind k = mmorpg.fabric.mob.Monsters.kind(key);
+        double lv = k == null ? 1 : k.level();
+        ArmorGear.Island isle = ArmorGear.dropIsland(ArmorSystem.fieldIslandAt(level, dead.position()), lv);
+        ItemStack cube = stack(isle, 1);
+        if (cube.isEmpty()) return;
+        Vec3 at = V.up(dead.position(), Math.max(0.5, dead.getBbHeight() * 0.6));
+        Loot.absorb(sp, level, at, cube, null);
+        cubeDropFx(level, dead.position());
+        lastDrop = cube.copy();
+        Notify.notify(sp, "§e" + ArmorGear.cubeName(isle) + "§f 획득 §7(들고 우클릭: 열기)", 50);
+    }
+
+    /** 큐브가 떨어질 때: 금빛 빛기둥 · 불꽃 · 맑은 소리 (무엇이 들었는지는 아직 모름 — 등급 색은 열 때) */
+    private static void cubeDropFx(ServerLevel level, Vec3 at) {
+        double h = 1.9;
+        SkillFx.fx(level, "rpg:arrow_shot", V.up(at, h), Opt.of("dir", V.UP, "speed", 0.0, "size", h, "thick", 0.28, "life", 1.1, "color", GOLD, "alpha", 0.9));
+        SkillFx.fx(level, "rpg:arrow_shot", V.up(at, h), Opt.of("dir", V.UP, "speed", 0.0, "size", h * 0.96, "thick", 0.08, "life", 1.0, "color", SkillFx.WHITE, "alpha", 0.95));
+        SkillFx.sparks(level, V.up(at, 0.6), GOLD, 8, 2.5);
+        SkillFx.play(level, "block.amethyst_block.chime", at, 1.2, 1.0);
+    }
+
+    // ------------------------------------------------------------ 열기
+
+    /** 큐브 n 개를 굴림 (아이템까지 — 줄 수 없는 것은 뺌) */
+    public static List<Opened> roll(ArmorGear.Island island, int n) {
+        List<Opened> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            ArmorGear.Roll r = ArmorGear.rollCube(island, ArmorSystem.rand);
+            if (r == null) continue;
+            ItemStack s = ArmorData.create(r.def(), r.grade(), r.subs(), 0);
+            if (!s.isEmpty()) out.add(new Opened(r, s));
+        }
+        return out;
+    }
+
+    /**
+     * 손에 든 큐브를 엶 (many = 웅크림 — 든 묶음에서 ArmorGear.cubeMulti 개까지). 큐브는 바로 쓰고 (연출의 색을 보고 되돌릴 수 없게) 갑옷은 연출 끝에.
+     * 연 수 (열지 못하면 0 — 큐브가 아님 · 여는 중)
+     */
+    public static int open(ServerPlayer sp, InteractionHand hand, boolean many) {
+        if (sp == null || sp.isSpectator() || !sp.isAlive()) return 0;
+        ItemStack held = sp.getItemInHand(hand);
+        if (!(held.getItem() instanceof GearCubeItem cube)) return 0;
+        if (opening(sp)) {
+            Notify.warn(sp, "§7큐브를 여는 중입니다");
+            return 0;
+        }
+        ArmorGear.Island isle = cube.island();
+        int n = Math.min(held.getCount(), many ? ArmorGear.cubeMulti() : 1);
+        List<Opened> got = roll(isle, n);
+        if (got.isEmpty()) {
+            Notify.warn(sp, "§c이 큐브는 열 수 없습니다");
+            return 0;
+        }
+        if (!sp.getAbilities().instabuild) held.shrink(got.size());
+        reveal(sp, isle, got);
+        return got.size();
+    }
+
+    /** 나온 것 가운데 가장 높은 등급 */
+    static String best(List<Opened> got) {
+        String best = "common";
+        for (Opened g : got) if (ArmorGear.gradeIndex(g.roll().grade()) > ArmorGear.gradeIndex(best)) best = g.roll().grade();
+        return best;
+    }
+
+    /** 큐브가 뜨는 자리: 몸 앞 (막혔으면 더 가까이, 다 막혔으면 머리 위) */
+    private static Vec3 spot(ServerPlayer sp) {
+        ServerLevel level = sp.level();
+        Vec3 f = Vec3.directionFromRotation(0, sp.getYRot());
+        for (double d : new double[] {1.9, 1.4, 0.9}) {
+            Vec3 p = new Vec3(sp.getX() + f.x * d, sp.getY() + 1.2, sp.getZ() + f.z * d);
+            BlockPos bp = BlockPos.containing(p);
+            if (level.getBlockState(bp).getCollisionShape(level, bp).isEmpty()) return p;
+        }
+        return new Vec3(sp.getX(), sp.getY() + 2.4, sp.getZ());
+    }
+
+    /** 연출을 시작하고, 끝나면 갑옷을 줌 */
+    private static void reveal(ServerPlayer sp, ArmorGear.Island isle, List<Opened> got) {
+        ServerLevel level = sp.level();
+        MinecraftServer server = level.getServer();
+        UUID id = sp.getUUID();
+        int ticks = ArmorGear.cubeOpenTicks();
+        Opening o = new Opening();
+        List<ItemStack> copies = new ArrayList<>();
+        for (Opened g : got) {
+            o.items.add(g.stack());
+            copies.add(g.stack().copy());
+        }
+        o.until = Tasks.now() + ticks + (long) got.size() * POP_GAP + 2;
+        OPENING.put(id, o);
+        lastOpened = List.copyOf(copies);
+        String best = best(got);
+        Vec3 at = spot(sp);
+        Vec3 feet = VfxKit.ground(level, new Vec3(at.x, sp.getY(), at.z));
+        show(level, sp, isle, at, feet, best, ticks);
+        for (int i = 0; i < got.size(); i++) {
+            Opened g = got.get(i);
+            Tasks.later(ticks + i * POP_GAP, () -> deliver(server, id, o, g.stack(), level, at));
+        }
+        Tasks.later(ticks, () -> announce(server, id, level, isle, got, best));
+        Tasks.later(ticks + got.size() * POP_GAP + 1, () -> OPENING.remove(id, o));
+    }
+
+    /** 갑옷 하나를 줌: 큐브가 있던 자리에서 튀어나와 빨려 듦 — 그 사이 죽었거나 다른 세계로 갔으면 그 자리에 떨어뜨림 (이미 받았으면 아무것도 안 함) */
+    private static void deliver(MinecraftServer server, UUID id, Opening o, ItemStack stack, ServerLevel level, Vec3 from) {
+        if (!o.items.remove(stack)) return;
+        ServerPlayer now = server == null ? null : server.getPlayerList().getPlayer(id);
+        if (now == null || now.isRemoved() || !now.isAlive() || now.level() != level) {
+            level.addFreshEntity(new ItemEntity(level, from.x, from.y, from.z, stack.copy()));
+            return;
+        }
+        Loot.absorb(now, level, from, stack, null);
+    }
+
+    /** 연출을 기다리던 갑옷을 바로 가방으로 (나갈 때 · 서버가 꺼질 때 — 가득이면 발밑, 시험도 부름) */
+    public static void flush(ServerPlayer sp) {
+        Opening o = sp == null ? null : OPENING.remove(sp.getUUID());
+        if (o == null) return;
+        List<ItemStack> left = new ArrayList<>(o.items);
+        o.items.clear();
+        for (ItemStack s : left) {
+            ItemStack rest = s.copy();
+            if (!sp.getInventory().add(rest) && !rest.isEmpty()) sp.level().addFreshEntity(new ItemEntity(sp.level(), sp.getX(), sp.getY() + 0.2, sp.getZ(), rest));
+        }
+    }
+
+    /** 터질 때의 알림: 연 사람에게 나온 것 (하나 = 화면 하단 · 여럿 = 채팅 요약), 영웅 이상은 큰 글자 · 서버 전체 채팅 */
+    private static void announce(MinecraftServer server, UUID id, ServerLevel level, ArmorGear.Island isle, List<Opened> got, String best) {
+        ServerPlayer sp = server == null ? null : server.getPlayerList().getPlayer(id);
+        if (sp == null || sp.isRemoved()) return;
+        if (got.size() == 1) {
+            Opened g = got.get(0);
+            Notify.notify(sp, ArmorGear.gradeColor(g.roll().grade(), false) + ArmorGear.gradeName(g.roll().grade()) + " §f" + plainName(g) + " §7획득", 60);
+        } else {
+            Map<String, Integer> byGrade = new LinkedHashMap<>();
+            for (String gr : ArmorGear.grades()) byGrade.put(gr, 0);
+            for (Opened g : got) byGrade.merge(g.roll().grade(), 1, Integer::sum);
+            List<String> parts = new ArrayList<>();
+            for (Map.Entry<String, Integer> e : byGrade.entrySet()) {
+                if (e.getValue() > 0) parts.add(ArmorGear.gradeColor(e.getKey(), false) + ArmorGear.gradeName(e.getKey()) + " " + e.getValue());
+            }
+            Notify.say(sp, "§e" + ArmorGear.cubeName(isle) + " ×" + got.size() + " §7→ " + String.join("§8 · ", parts));
+            List<String> names = new ArrayList<>();
+            for (Opened g : got) {
+                if (ArmorGear.gradeIndex(g.roll().grade()) >= 1 && names.size() < 6) names.add(ArmorGear.name(g.roll().def(), g.roll().grade(), 0, false));
+            }
+            if (!names.isEmpty()) Notify.say(sp, "§7  " + String.join("§8, ", names));
+        }
+        if (!ArmorGear.announces(best)) return;
+        Notify.title(sp, "", ArmorGear.gradeColor(best, false) + ArmorGear.gradeName(best) + " 갑옷!", 5, 40, 15);
+        for (Opened g : got) {
+            if (!ArmorGear.announces(g.roll().grade())) continue;
+            Component msg = Component.literal(BedrockText.toJava("§6[장비 큐브] §f" + sp.getPlainTextName() + "§7 님이 "))
+                    .append(Component.literal(BedrockText.toJava(ArmorGear.name(g.roll().def(), g.roll().grade(), 0, false))))
+                    .append(Component.literal(BedrockText.toJava("§7 을(를) 뽑았습니다!")));
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) p.sendSystemMessage(msg);
+        }
+    }
+
+    /** "유적 벽화 갑옷" (세트 이름 · 부위 — 색 없이) */
+    private static String plainName(Opened g) {
+        return ArmorGear.setName(g.roll().def()) + " " + ArmorGear.pieceName(g.roll().def().piece());
+    }
+
+    // ------------------------------------------------------------ 열기 연출 (Vfx — 모드가 없는 클라이언트도 같은 것을 봄)
+
+    /**
+     * 큐브가 발밑 문양 위로 떠올라 (6틱) 점점 빨리 돌며, {@link #CLIMB_FROM} 틱부터 {@link #CLIMB_GAP} 틱마다 테두리 빛 · 문양 색이 한 등급씩 오름 (가장 높은
+     * 등급 best 에서 멈춤 — 일반이면 흰빛 그대로), ticks 틱에 부풀었다 터짐: 등급 색 터짐 · 고리 · 불꽃 · 빛기둥 (ArmorSystem.dropFx — 영웅 이상은 크게 · 소리),
+     * 영웅 = 고리 · 불꽃 한 번 더, 초월 = 큰 문양 · 고리 셋 · 2초 동안 피어오르는 불꽃.
+     */
+    private static void show(ServerLevel level, ServerPlayer sp, ArmorGear.Island isle, Vec3 at, Vec3 feet, String best, int ticks) {
+        List<String> grades = ArmorGear.grades();
+        int gi = Math.max(0, grades.indexOf(best));
+        double[] white = ArmorSystem.gradeRgb("common");
+        double[] end = ArmorSystem.gradeRgb(best);
+        float yaw0 = (float) Math.toRadians(-sp.getYRot());
+        Vec3 start = V.up(at, -0.5);
+        Vfx.Fx fx = Vfx.at(level, at, ticks + 48);
+        Vfx.Prop cube = fx.prop(ArmorGear.cubeId(isle.key()), start, p -> {
+            p.grip(8, 8, 8).bright();
+            p.outline(Vfx.rgb(white));
+            p.to(start, new Quaternionf().rotateY(yaw0), 0.25, 0);
+        });
+        SkillFx.play(level, "random.enderchestopen", at, 1.3, 0.8);
+        SkillFx.play(level, "block.enchanting_table.use", at, 1.2, 0.7);
+        // 지금 단계 (0 = 흰빛 … gi = 나온 등급) — 틱마다의 일이 읽음
+        int[] step = {0};
+        for (int k = 1; k <= gi; k++) {
+            final int kk = k;
+            int t = CLIMB_FROM + (k - 1) * CLIMB_GAP;
+            if (t >= ticks) break;
+            fx.on(t, () -> {
+                step[0] = kk;
+                double[] col = ArmorSystem.gradeRgb(grades.get(kk));
+                cube.outline(Vfx.rgb(col));
+                VfxKit.glow(fx, cube.pos(), 1.5 + 0.2 * kk, col, 0.55, CLIMB_GAP + 3);
+                VfxKit.sparks(fx, cube.pos(), col, 4 + kk, 0.9, 0);
+                VfxKit.ring(fx, feet, 0.9 + 0.2 * kk, col, 0, 8);
+                SkillFx.play(level, "block.amethyst_block.chime", at, 0.8 + 0.2 * kk, 1.0);
+            });
+        }
+        // 떠오르며 돎 (2틱마다 다음 모습으로 — 보간)
+        fx.each(1, ticks - 1, 2, t -> {
+            double rise = Math.min(1, t / 6.0);
+            double deg = 14.0 * t + 0.9 * t * t;
+            double tilt = Math.toRadians(10 * Math.sin(t * 0.45));
+            boolean swell = t >= ticks - 4;
+            Vec3 pos = V.up(start, 0.5 * rise + 0.05 * Math.sin(t * 0.5));
+            Quaternionf rot = new Quaternionf().rotateY(yaw0 + (float) Math.toRadians(deg)).rotateX((float) tilt);
+            cube.to(pos, rot, swell ? 1.0 : 0.25 + 0.55 * rise, 2);
+            double[] col = ArmorSystem.gradeRgb(grades.get(Math.min(gi, step[0])));
+            SkillFx.rune(level, feet, Opt.of("size", 1.1 + t * 0.03, "life", 0.14, "color", col, "alpha", 0.9, "progress", 1.0, "rate", 0.0, "spin", t * 14.0));
+            if (t % 4 == 1) SkillFx.sparks(level, pos, col, 2, 1.2);
+        });
+        // 터짐
+        fx.on(ticks, () -> {
+            cube.to(at, null, 0.05, 2);
+            VfxKit.burst(fx, at, 2.0 + 0.6 * gi, end, 0);
+            VfxKit.sparks(fx, at, end, 10 + 5 * gi, 1.5 + 0.35 * gi, 0);
+            VfxKit.ring(fx, feet, 1.5 + 0.5 * gi, end, 0, 10);
+            VfxKit.glow(fx, at, 2.2 + 0.5 * gi, end, 0.7, 8);
+            ArmorSystem.dropFx(level, feet, best);
+            SkillFx.play(level, "entity.firework_rocket.blast", at, 1.2, 0.6);
+            if (gi >= 3) {
+                VfxKit.ring(fx, feet, 2.6 + 0.6 * (gi - 3), end, 3, 12);
+                VfxKit.sparks(fx, V.up(at, 0.4), end, 14, 2.4, 3);
+                VfxKit.burst(fx, V.up(at, 0.9), 1.6, Vfx.mix(end, VfxKit.WHITE, 0.5), 4);
+            }
+            if (gi >= 4) {
+                VfxKit.ring(fx, feet, 3.8, end, 6, 14);
+                SkillFx.play(level, "beacon.power", at, 1.4, 0.7);
+                fx.each(ticks + 1, ticks + 40, 2, t -> {
+                    SkillFx.rune(level, feet, Opt.of("size", 2.6, "life", 0.14, "color", end, "alpha", 0.95, "progress", 1.0, "rate", 0.0, "spin", t * 9.0));
+                    if (t % 4 == 1) VfxKit.sparks(fx, V.up(feet, 0.3 + (t - ticks) * 0.05), end, 3, 1.6, 0);
+                });
+            }
+        });
+        fx.on(ticks + 2, cube::remove);
+    }
+}

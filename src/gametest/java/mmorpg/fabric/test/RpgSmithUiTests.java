@@ -1,7 +1,6 @@
 package mmorpg.fabric.test;
 
 import java.util.List;
-import java.util.Map;
 import mmorpg.core.Artifacts;
 import mmorpg.core.Enhance;
 import mmorpg.core.Grade;
@@ -19,7 +18,6 @@ import mmorpg.fabric.smith.Smith;
 import mmorpg.fabric.smith.SmithNet;
 import mmorpg.fabric.smith.SmithUi;
 import mmorpg.fabric.ui.Forms;
-import mmorpg.fabric.ui.Icon;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -35,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 0.44.0 대장장이 전용 창 (서버 — 클라이언트 대신 SmithUi.FORCE: 보낸 패킷은 SmithUi.SENT 에): 강화 탭 칸 (성공 확률 · 재료 가진 수 / 필요) → 망치질
- * (WorkPayload · 재료는 끝에) → 판정 · 결과 · 바뀐 칸, 망치질 중 다시 누름 · 탭 바꿈 무시, 탭 · 제작 쪽 (섬 갑옷 부위 다섯 · 장신구 묶음) · 갑옷 강화 탭, 모자라면 거절 알림,
+ * (WorkPayload · 재료는 끝에) → 판정 · 결과 · 바뀐 칸, 망치질 중 다시 누름 · 탭 바꿈 무시, 탭 · 제작 쪽 (2026-12-11 장비 분해 줄 · 장신구 묶음) · 갑옷 강화 탭, 모자라면 거절 알림,
  * NPC 와 모루 (모루 쪽 yaw · 모루가 없으면 잠깐 놓는 모루 — 망치질 뒤 사라짐), 망치질 중에 닫아도 끝나면 결과 · 창 닫힘 (done).
  * 강화 성공 여부는 EnhanceWindow.rand 를 바꾸지 않고 (RpgSmithTests 와 함께 돎) 결과에 맞는지 봄.
  */
@@ -141,6 +139,7 @@ public final class RpgSmithUiTests {
         ServerPlayer sp = forced(h);
         Weapon w30 = Weapons.weaponFrom("sword", 30, "hero");
         sp.getInventory().setItem(2, new ItemStack(RpgItems.byId(w30.id())));
+        sp.getInventory().setItem(10, new ItemStack(GearItems.cubeItem("sands"), 3)); // 2026-12-11 장비 분해 쪽의 큐브 묶음
         Smith.smithLoop(sp, null, "smith", null);
         SmithNet.ViewPayload v = lastView(sp);
         h.assertTrue(v != null && v.tab().equals(SmithUi.RAISE), "smith → raise tab");
@@ -157,11 +156,12 @@ public final class RpgSmithUiTests {
                 "hero page weapons " + v.entries().size());
         SmithUi.action(sp, "page", "", 3, 0);
         v = lastView(sp);
-        // 2026-12-04 섬 갑옷 제작: 입을 수 있는 섬 (없으면 가장 낮은 섬) 마다 등급 4 (희귀 ~ 초월) × 그 등급의 세트 다섯 (2026-12-10 등급마다 컨셉이 다름 — 섬마다 20 줄),
-        // 고를 것 = 부위 넷 + 한 벌, 묶음 = 섬
-        h.assertTrue(Smith.voidPage(3) && !v.entries().isEmpty() && v.entries().size() % 20 == 0 && v.entries().get(0).key().startsWith("v:")
-                && v.entries().get(0).variants().size() == 5 && v.entries().get(0).variants().get(4).label().equals("한 벌") && !v.entries().get(0).group().isEmpty()
-                && v.entries().get(1).group().isEmpty(), "island armor rows · 5 choices (" + v.entries().size() + ")");
+        // 2026-12-11 장비 분해 쪽 (예전 갑옷 제작 자리): 가방의 큐브 묶음 한 줄 — 고를 것 = 하나 · 모두, 묶음 = 장비 큐브 (갑옷이 없어 한꺼번에 줄은 없음)
+        int cubeGold = mmorpg.core.ArmorGear.cubeGold(mmorpg.core.ArmorGear.island("sands"));
+        h.assertTrue(Smith.salvagePage(3) && v.pages().get(3).equals("장비 분해") && v.entries().size() == 1 && v.entries().get(0).key().equals("s:10")
+                && v.entries().get(0).variants().size() == 2 && v.entries().get(0).variants().get(1).label().equals("모두 3개") && v.entries().get(0).group().equals("장비 큐브")
+                && v.entries().get(0).action().equals("분해") && v.entries().get(0).can() && v.entries().get(0).badge().equals("+" + cubeGold),
+                "salvage rows: the cube stack (" + v.entries().size() + ")");
         SmithUi.action(sp, "page", "", 4, 0);
         v = lastView(sp);
         int arts = 0;
@@ -220,39 +220,59 @@ public final class RpgSmithUiTests {
         });
     }
 
-    /** 섬 갑옷 (고른 부위 — 투구만 되고 한 벌은 모자람 → 거절) · 망치질 중에 창을 닫아도 끝나면 만들어지고 그때 창 닫힘 (done) */
-    @GameTest(maxTicks = 80)
-    public void closeWhileHammering(GameTestHelper h) {
+    /**
+     * 2026-12-11 장비 분해 (제작 탭의 장비 분해 쪽 — 예전 섬 갑옷 제작 자리): 한꺼번에 줄 · 큐브 · 갑옷 줄 (영웅은 두 번 눌러야 함 — confirm), 큐브 묶음 모두 → 골드,
+     * 일반 갑옷을 누르고 망치질 중에 창을 닫아도 끝나면 분해되고 그때 창 닫힘 (done)
+     */
+    @GameTest(maxTicks = 120)
+    public void salvageAndCloseWhileHammering(GameTestHelper h) {
         ServerPlayer sp = forced(h);
-        sp.setExperienceLevels(8); // 사막 섬 (8렙) 이 맨 위 묶음
         mmorpg.core.ArmorGear.Island isle = mmorpg.core.ArmorGear.island("sands");
-        String concept = mmorpg.core.ArmorGear.sets("sands", "rare").get(0); // 2026-12-10 희귀의 첫 세트 (등급마다 컨셉이 다름)
-        mmorpg.core.ArmorGear.Cost helm = mmorpg.core.ArmorGear.craftCost("sands", "rare", "helmet");
-        int slot = 18;
-        for (Map.Entry<String, Integer> x : helm.items().entrySet()) {
-            Item it = Icon.itemById(x.getKey());
-            for (int n = x.getValue(); n > 0; n -= 64) sp.getInventory().setItem(slot++, new ItemStack(it, Math.min(64, n)));
-        }
-        mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, helm.silver());
-        Item helmet = GearItems.armorItem(mmorpg.core.ArmorGear.def("sands", concept, "helmet"));
-        String key = "v:sands:" + concept + ":rare";
+        mmorpg.core.ArmorGear.Def common = mmorpg.core.ArmorGear.def("sands", mmorpg.core.ArmorGear.sets("sands", "common").get(0), "chest");
+        mmorpg.core.ArmorGear.Def hero = mmorpg.core.ArmorGear.def("sands", mmorpg.core.ArmorGear.sets("sands", "hero").get(0), "chest");
+        Item chest = GearItems.armorItem(common);
+        Item cube = GearItems.cubeItem("sands");
+        sp.getInventory().setItem(5, mmorpg.fabric.gear.ArmorData.create(common, "common", List.of(), 0));
+        sp.getInventory().setItem(6, mmorpg.fabric.gear.ArmorData.create(hero, "hero", List.of(), 0));
+        sp.getInventory().setItem(7, new ItemStack(cube, 4));
+        // 상점에서 산 갑옷은 목록에 없음
+        sp.getInventory().setItem(8, mmorpg.fabric.gear.ArmorData.markNoGold(mmorpg.fabric.gear.ArmorData.create(common, "common", List.of(), 0)));
+        int gCommon = mmorpg.core.ArmorGear.salvageGold(common, "common");
+        int gHero = mmorpg.core.ArmorGear.salvageGold(hero, "hero");
+        int gCube = mmorpg.core.ArmorGear.cubeGold(isle);
         boolean[] closed = {false};
-        Smith.smithLoop(sp, null, "craft", () -> closed[0] = true);
-        SmithUi.action(sp, "page", "", 3, 0);
-        SmithNet.Entry e = entry(lastView(sp), key);
-        h.assertTrue(e != null && e.variants().get(0).can() && !e.variants().get(4).can() && e.can(), "helmet can · set cannot " + e);
-        h.assertTrue(lastView(sp).entries().get(0).group().contains(isle.name()), "sands first: " + lastView(sp).entries().get(0).group());
-        SmithUi.action(sp, "do", key, 4, 0);
-        h.assertTrue(lastWork(sp) == null && SmithUi.testMessage(sp).contains("더 필요"), "set refused: " + SmithUi.testMessage(sp));
-        SmithUi.action(sp, "do", key, 0, 0);
-        SmithNet.WorkPayload w = lastWork(sp);
-        h.assertTrue(w != null && w.item().is(helmet) && w.grade() == mmorpg.core.ArmorGear.gradeIndex("rare"), "helmet on the anvil " + w);
-        SmithUi.action(sp, "close", "", 0, 0);
-        h.assertTrue(!closed[0] && SmithUi.busy(sp), "closing while hammering waits for the result");
+        Smith.smithLoop(sp, null, "salvage", () -> closed[0] = true);
+        SmithNet.ViewPayload v = lastView(sp);
+        h.assertTrue(v != null && v.tab().equals(SmithUi.CRAFT) && v.page() == Smith.salvagePageIndex() && v.entries().size() == 4, "opens on the salvage page: " + (v == null ? null : v.page()
+                + " / " + v.entries().size()));
+        SmithNet.Entry all = entry(v, "s:all");
+        SmithNet.Entry eCube = entry(v, "s:7");
+        SmithNet.Entry eCommon = entry(v, "s:5");
+        SmithNet.Entry eHero = entry(v, "s:6");
+        h.assertTrue(all != null && v.entries().get(0) == all && !all.confirm().isEmpty() && all.badge().equals("+" + gCommon), "bulk row first (confirm) " + all);
+        h.assertTrue(eCube != null && v.entries().get(1) == eCube && eCube.variants().size() == 2 && eCube.variants().get(1).info().contains("골드 +" + gCube * 4), "cube row " + eCube);
+        h.assertTrue(eCommon != null && eCommon.can() && eCommon.confirm().isEmpty() && eCommon.badge().equals("+" + gCommon) && eCommon.group().equals("갑옷"), "common row " + eCommon);
+        h.assertTrue(eHero != null && !eHero.confirm().isEmpty() && eHero.state() == 3 && eHero.badge().equals("+" + gHero) && entry(v, "s:8") == null, "hero row asks twice " + eHero);
+        // 큐브 묶음 모두 (variant 1)
+        SmithUi.action(sp, "do", "s:7", 1, 0);
+        SmithNet.WorkPayload w0 = lastWork(sp);
+        h.assertTrue(w0 != null && w0.item().is(cube), "cubes on the anvil " + w0);
         h.runAfterDelay(SmithUi.TICKS + 2, () -> {
-            h.assertTrue(closed[0] && !SmithUi.isOpen(sp), "done after the hammering");
-            h.assertTrue(RpgGearTests.countIn(sp, helmet) == 1 && mmorpg.fabric.ui.Inv.money(sp) == 0, "helmet crafted · paid");
-            finish(h, sp);
+            h.assertTrue(RpgGearTests.gold(sp) == gCube * 4 && sp.getInventory().getItem(7).isEmpty() && SmithUi.testResult(sp) != null
+                    && SmithUi.testResult(sp).kind().equals("done"), "all four cubes → gold " + RpgGearTests.gold(sp));
+            h.assertTrue(entry(lastView(sp), "s:7") == null && entry(lastView(sp), "s:5") != null, "list redrawn without the cubes");
+            // 일반 갑옷: 망치질 중에 창을 닫아도 끝나면 분해
+            SmithUi.action(sp, "do", "s:5", 0, 0);
+            SmithNet.WorkPayload w = lastWork(sp);
+            h.assertTrue(w != null && w != w0 && w.item().is(chest) && w.grade() == 0, "common chest on the anvil " + w);
+            SmithUi.action(sp, "close", "", 0, 0);
+            h.assertTrue(!closed[0] && SmithUi.busy(sp), "closing while hammering waits for the result");
+            h.runAfterDelay(SmithUi.TICKS + 2, () -> {
+                h.assertTrue(closed[0] && !SmithUi.isOpen(sp), "done after the hammering");
+                h.assertTrue(RpgGearTests.gold(sp) == gCube * 4 + gCommon && sp.getInventory().getItem(5).isEmpty() && !sp.getInventory().getItem(6).isEmpty()
+                        && !sp.getInventory().getItem(8).isEmpty(), "common chest salvaged · hero · bought kept, gold " + RpgGearTests.gold(sp));
+                finish(h, sp);
+            });
         });
     }
 }

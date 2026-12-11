@@ -701,91 +701,91 @@
     }
   },
   "ARMOR_GEAR": {
-    "_comment": "2026-12-04 갑옷 개편 (core.ArmorGear — 사용자: 갑옷 스탯을 주옵션 · 부옵션으로, 주옵션 = 갑옷의 컨셉 (고정 · 부옵션보다 훨씬 큼), 부옵션 = 모든 갑옷이 같은 풀, 등급마다 부옵션 0 · 1 · 2 · 3 · 4, 등급이 오를수록 주옵션이 좋아짐, 초월은 특수 능력, 강화 상한 없음 · '지역마다 갑옷이 다름' · '각 지역마다 특색에 맞춰서 각 등급별로 4개씩' → 고른 것: 섬마다 · 컨셉 4종 × 네 부위 한 벌 (디자인은 사용자가 섬 · 등급 · 컨셉마다 — 지금 그림은 자리표). 아이템 = 섬 (islands) × 그 섬의 컨셉 넷 × 부위 — rpg:armor_<섬>_<컨셉>_<부위>, 등급 · 부옵션 · 강화는 아이템마다 (mmorpg:armor_gear 구성 요소). 착용 = 섬 레벨 (스탯 요구 없음). 주옵션 = concepts.set (40렙 일반 한 벌) × levelMult (섬 레벨 — 점 사이 직선) × gradeMult × 부위 몫 × (1 + 강화 배율). 부옵션 한 줄 = subs [최소, 최대] (40렙) × levelMult — 2026-12-04 사용자 '부옵션하고 주옵션 경계를 확실히 나누고': 한 줄 최대 = 그 스탯 컨셉 한 벌 값의 5% (가장 작은 부위 — 신발 — 일반 주옵션의 1/3 이하, 초월이면 1/5 이하), 그 부위의 주옵션 스탯은 부옵션으로 나오지 않음, 한 부위 안에서 겹치지 않음, 0.1 단위 · 최소 0.1. 세트 이름 = islands.*.names (컨셉마다 — 사용자 '무스펠 갑옷 이런식 말고 붉은 가시 갑옷 이런식으로'). 방어력 (모든 컨셉 같음) = defense.set (섬 레벨 한 벌 — 점 사이 직선) × 부위 몫 × (1 + gradeStep × 등급 순번), 입은 것 (합 + 방어력 깡) × (1 + 방어력 % 합), 받는 피해 감소 = 방어력 ÷ (방어력 + k) (max 까지 — 예전 방어 점수 4%씩 · 상한 80% 를 바꿈). 강화: +1 ~ +10 은 무기와 같은 성공 확률 · 재료 · 효과, 그 뒤 rateAfter 에서 단계마다 rateStep 씩 (rateMin 까지) · 재료 · 효과는 끝없이, 실패해도 단계 그대로. 드랍: 몬스터를 잡을 때 drop.chance (× 드랍 확률 옵션) — 잡은 자리의 섬 (섬 맵 · islandAlias), 섬 밖이면 몬스터 레벨 이하 가장 높은 섬 (drops 가 아닌 섬은 뺌), 컨셉 · 부위 무작위, 등급 무게 drop.grades. 제작 (대장장이): 섬 → 컨셉 · 등급 (희귀 ~ 초월) → 부위 · 한 벌, craft.set (한 벌 — 등급마다) × craft.levelScale, 부위는 ARMOR_PIECES.price 몫, 재료 = 그 섬 몬스터 전리품 둘 (items). 상점: 상점 레벨 이하 가장 높은 shop 섬의 일반. legacy = 예전 갑옷 계열 → 컨셉 (예전 레벨 이하에서 그 컨셉이 있는 가장 높은 섬 — 눈에 띄면 바꿈). 2026-12-04 사용자 '공격력 빼고 다 올리자' (+ '치명 전부 스킬·룬에도' — RpgCombat.skillCrit): 치명타 set 6 → 10 · 매의 눈 2.5 → 4, 파괴 set 20 → 33 · 처형 3 → 5, 질풍 set 10 → 25 · 질풍 5 → 9, 마력 해방 3 → 6, 행운 2.5 → 5 (제 직업에서 공격력과 비슷하게 — claude/armor-gear.md) 2026-12-10 사용자 '각 섬마다 갑옷의 종류를 5개이상씩 만들라고 각 등급마다' → 고른 것 '등급마다 다른 세트' · '10개 (컨셉 전부)': 섬마다 컨셉 열 모두 (concepts — 그 섬의 특색 넷이 앞), 세트 이름 = islands.*.names.<컨셉> 의 [일반, 희귀, 고귀, 영웅, 초월] (섬 12 × 컨셉 10 × 등급 5 = 600 세트 — 모두 다른 이름 · 그림도 등급마다 tools/armor_gear_icons.py). 아이템 ID 는 그대로 섬 × 컨셉 × 부위 (480) — 등급은 구성 요소, 이름 · 그림이 등급을 따름 2026-12-10 (2판 — 사용자 '내가 말한건 저게 아닌데 등급마다 이름하고 컨셉이 다 달라야 하는건데' → 고른 것 '능력이 등급마다 다름' · '5개'): 세트 = 섬 × 등급 × 계열 (12 × 5 × 5 = 300). 컨셉 25 = 계열 다섯 (lines — 공격 · 치명 속도 · 마법 · 생존 · 보상) × 다섯, 섬마다 한 등급에 계열마다 하나 (islands.*.sets.<등급> = {컨셉: 세트 이름} — 계열 차례), 한 섬 안에서 컨셉은 한 등급에만 (어느 컨셉이 어느 등급인지는 섬마다 다름 — 그 섬의 대표 컨셉이 초월). 아이템 = 섬 × 컨셉 25 × 부위 (1,200) — 세트의 등급은 정해져 있음 (ArmorGear.gradeOf), 드랍 = 등급을 굴린 뒤 그 등급의 다섯 가운데 하나, 제작 = 등급 탭 → 그 등급의 다섯, 상점 = 일반 다섯, 예전 갑옷 · 왕실 보상 = 그 계열의 그 등급 세트. 새 컨셉 열다섯 (타격 · 기예 · 토벌 · 흡혈 · 신속 · 회피 · 시간 · 룬 · 원소 · 치유 · 회복 · 결계 · 가시 · 재물 · 사냥) 의 주옵션 · 초월 능력은 concepts (능력 글 = ability.text — {키} 그대로 · {키*} 부위 수만큼), 셈은 mechanics (회피 상한 · 흡혈 · 재생 · 보호막 주기) · Fabric ArmorSystem / ArmorPowers. (앞의 '600 세트 · 컨셉 열 모두' 는 이 판으로 바뀜)",
+    "_comment": "2026-12-04 갑옷 개편 (core.ArmorGear — 사용자: 갑옷 스탯을 주옵션 · 부옵션으로, 주옵션 = 갑옷의 컨셉 (고정 · 부옵션보다 훨씬 큼), 부옵션 = 모든 갑옷이 같은 풀, 등급마다 부옵션 0 · 1 · 2 · 3 · 4, 등급이 오를수록 주옵션이 좋아짐, 초월은 특수 능력, 강화 상한 없음 · '지역마다 갑옷이 다름' · '각 지역마다 특색에 맞춰서 각 등급별로 4개씩' → 고른 것: 섬마다 · 컨셉 4종 × 네 부위 한 벌 (디자인은 사용자가 섬 · 등급 · 컨셉마다 — 지금 그림은 자리표). 아이템 = 섬 (islands) × 그 섬의 컨셉 넷 × 부위 — rpg:armor_<섬>_<컨셉>_<부위>, 등급 · 부옵션 · 강화는 아이템마다 (mmorpg:armor_gear 구성 요소). 착용 = 섬 레벨 (스탯 요구 없음). 주옵션 = concepts.set (40렙 일반 한 벌) × levelMult (섬 레벨 — 점 사이 직선) × gradeMult × 부위 몫 × (1 + 강화 배율). 부옵션 한 줄 = subs [최소, 최대] (40렙) × levelMult — 2026-12-04 사용자 '부옵션하고 주옵션 경계를 확실히 나누고': 한 줄 최대 = 그 스탯 컨셉 한 벌 값의 5% (가장 작은 부위 — 신발 — 일반 주옵션의 1/3 이하, 초월이면 1/5 이하), 그 부위의 주옵션 스탯은 부옵션으로 나오지 않음, 한 부위 안에서 겹치지 않음, 0.1 단위 · 최소 0.1. 세트 이름 = islands.*.names (컨셉마다 — 사용자 '무스펠 갑옷 이런식 말고 붉은 가시 갑옷 이런식으로'). 방어력 (모든 컨셉 같음) = defense.set (섬 레벨 한 벌 — 점 사이 직선) × 부위 몫 × (1 + gradeStep × 등급 순번), 입은 것 (합 + 방어력 깡) × (1 + 방어력 % 합), 받는 피해 감소 = 방어력 ÷ (방어력 + k) (max 까지 — 예전 방어 점수 4%씩 · 상한 80% 를 바꿈). 강화: +1 ~ +10 은 무기와 같은 성공 확률 · 재료 · 효과, 그 뒤 rateAfter 에서 단계마다 rateStep 씩 (rateMin 까지) · 재료 · 효과는 끝없이, 실패해도 단계 그대로. 드랍: 몬스터를 잡을 때 drop.chance (× 드랍 확률 옵션) — 잡은 자리의 섬 (섬 맵 · islandAlias), 섬 밖이면 몬스터 레벨 이하 가장 높은 섬 (drops 가 아닌 섬은 뺌), 컨셉 · 부위 무작위, 등급 무게 drop.grades. 제작 (대장장이): 섬 → 컨셉 · 등급 (희귀 ~ 초월) → 부위 · 한 벌, craft.set (한 벌 — 등급마다) × craft.levelScale, 부위는 ARMOR_PIECES.price 몫, 재료 = 그 섬 몬스터 전리품 둘 (items). 상점: 상점 레벨 이하 가장 높은 shop 섬의 일반. legacy = 예전 갑옷 계열 → 컨셉 (예전 레벨 이하에서 그 컨셉이 있는 가장 높은 섬 — 눈에 띄면 바꿈). 2026-12-04 사용자 '공격력 빼고 다 올리자' (+ '치명 전부 스킬·룬에도' — RpgCombat.skillCrit): 치명타 set 6 → 10 · 매의 눈 2.5 → 4, 파괴 set 20 → 33 · 처형 3 → 5, 질풍 set 10 → 25 · 질풍 5 → 9, 마력 해방 3 → 6, 행운 2.5 → 5 (제 직업에서 공격력과 비슷하게 — claude/armor-gear.md) 2026-12-10 사용자 '각 섬마다 갑옷의 종류를 5개이상씩 만들라고 각 등급마다' → 고른 것 '등급마다 다른 세트' · '10개 (컨셉 전부)': 섬마다 컨셉 열 모두 (concepts — 그 섬의 특색 넷이 앞), 세트 이름 = islands.*.names.<컨셉> 의 [일반, 희귀, 고귀, 영웅, 초월] (섬 12 × 컨셉 10 × 등급 5 = 600 세트 — 모두 다른 이름 · 그림도 등급마다 tools/armor_gear_icons.py). 아이템 ID 는 그대로 섬 × 컨셉 × 부위 (480) — 등급은 구성 요소, 이름 · 그림이 등급을 따름 2026-12-10 (2판 — 사용자 '내가 말한건 저게 아닌데 등급마다 이름하고 컨셉이 다 달라야 하는건데' → 고른 것 '능력이 등급마다 다름' · '5개'): 세트 = 섬 × 등급 × 계열 (12 × 5 × 5 = 300). 컨셉 25 = 계열 다섯 (lines — 공격 · 치명 속도 · 마법 · 생존 · 보상) × 다섯, 섬마다 한 등급에 계열마다 하나 (islands.*.sets.<등급> = {컨셉: 세트 이름} — 계열 차례), 한 섬 안에서 컨셉은 한 등급에만 (어느 컨셉이 어느 등급인지는 섬마다 다름 — 그 섬의 대표 컨셉이 초월). 아이템 = 섬 × 컨셉 25 × 부위 (1,200) — 세트의 등급은 정해져 있음 (ArmorGear.gradeOf), 드랍 = 등급을 굴린 뒤 그 등급의 다섯 가운데 하나, 제작 = 등급 탭 → 그 등급의 다섯, 상점 = 일반 다섯, 예전 갑옷 · 왕실 보상 = 그 계열의 그 등급 세트. 새 컨셉 열다섯 (타격 · 기예 · 토벌 · 흡혈 · 신속 · 회피 · 시간 · 룬 · 원소 · 치유 · 회복 · 결계 · 가시 · 재물 · 사냥) 의 주옵션 · 초월 능력은 concepts (능력 글 = ability.text — {키} 그대로 · {키*} 부위 수만큼), 셈은 mechanics (회피 상한 · 흡혈 · 재생 · 보호막 주기) · Fabric ArmorSystem / ArmorPowers. (앞의 '600 세트 · 컨셉 열 모두' 는 이 판으로 바뀜) 2026-12-11 (사용자 '갑옷은 몬스터를 잡으면 낮은 확률로 장비 큐브가 나오고 그 큐브를 까면 장비가 나오는 뽑기형식으로 할거임 제작은 안하고 그 다음 안쓰는 장비나 큐브는 장비분해로 골드로 벌수 있음'): 몬스터 드랍 = 잡은 섬의 장비 큐브 (rpg:gear_cube_<섬> — drop.chance × 드랍 확률 옵션, 쌓임), 큐브를 열면 (우클릭) 등급 (drop.grades) → 그 섬 · 그 등급의 세트 다섯 가운데 하나 → 부위 → 부옵션. cube.multi = 웅크리고 우클릭 한 번에 여는 수 · cube.openTicks = 열기 연출 틱. 대장장이 갑옷 제작 (craft · islands.*.items) 은 지움 — 그 자리에 장비 분해: 갑옷 = salvage.gold[등급] × salvage.levelScale (섬 레벨 — 점 사이 직선 · 반올림 · 최소 1) 골드, 큐브 = salvage.cube × 같은 배율. 상점에서 산 갑옷 · 예전 갑옷에서 바뀐 갑옷은 분해해도 골드 없음 (실버 → 골드 길을 막음 — 아이템 구성 요소 nogold). 마을 섬도 큐브가 나옴 (drops: false 를 지움 — 제작이 없어져 마을 섬 희귀 ~ 초월을 얻을 길이 큐브뿐).",
     "levelMult": {"0": 0.15, "10": 0.3, "20": 0.5, "30": 0.75, "40": 1, "50": 1.25, "60": 1.5},
     "gradeMult": {"common": 1, "rare": 1.2, "noble": 1.4, "hero": 1.6, "transcend": 1.8},
     "subCount": {"common": 0, "rare": 1, "noble": 2, "hero": 3, "transcend": 4},
     "pieces": {"helmet": 0.2, "chest": 0.35, "legs": 0.3, "boots": 0.15},
     "defense": {"set": {"0": 20, "10": 50, "20": 80, "30": 140, "40": 170, "50": 200, "60": 230}, "gradeStep": 0.05, "k": 50, "max": 0.9},
     "islands": {
-      "midgard": {"name": "마을 섬", "set": "수련생", "level": 0, "items": ["rpg:loot_scarecrow", "rpg:loot_gulon"], "shop": true, "drops": false, "look": "l0", "sets": {
+      "midgard": {"name": "마을 섬", "set": "수련생", "level": 0, "shop": true, "look": "l0", "sets": {
         "common": {"atk": "견습 검사", "crit": "과녁 수련생", "int": "마탑 문하생", "hp": "푸른 새싹", "exp": "첫 발자국"},
         "rare": {"basic": "나무꾼 완력", "speed": "골목 달음박질", "cdr": "종탑지기", "def": "참나무 껍질", "drop": "장터 행상"},
         "noble": {"skill": "길드 교관", "dodge": "장터 날쌘돌이", "heal": "길드 치유사", "shield": "성문 수비대", "raid": "길드 의뢰꾼"},
         "hero": {"steal": "굴론의 허기", "critDmg": "성문 파성추", "elem": "마탑 원소술사", "thorns": "찔레 울타리", "mob": "길드 사냥대"},
         "transcend": {"boss": "한마당 영웅", "aspd": "세계수 돌풍", "rune": "세계수 예언", "regen": "세계수 수액", "silver": "황금 사과"}
       }},
-      "harvest": {"name": "농장 섬", "set": "들녘", "level": 1, "items": ["rpg:loot_nisse", "rpg:loot_boar"], "shop": true, "look": "l0", "sets": {
+      "harvest": {"name": "농장 섬", "set": "들녘", "level": 1, "shop": true, "look": "l0", "sets": {
         "common": {"basic": "도리깨", "aspd": "들바람", "cdr": "풍차 날개", "def": "볏짚 더미", "mob": "참새 몰이꾼"},
         "rare": {"steal": "거머리", "crit": "까마귀 부리", "rune": "니세 장난", "regen": "봄비", "silver": "장날 돈주머니"},
         "noble": {"boss": "멧돼지 사냥꾼", "critDmg": "물레방아 공이", "elem": "밀밭 도깨비불", "thorns": "밤송이", "raid": "도적 두목"},
         "hero": {"skill": "수확의 낫", "dodge": "제비 날개", "int": "들녘 주술사", "shield": "돌담 울타리", "exp": "새벽 이슬"},
         "transcend": {"atk": "멧돼지 엄니", "speed": "밀밭 돌개바람", "heal": "풍요의 달", "hp": "황금 이삭", "drop": "네잎 클로버"}
       }},
-      "sands": {"name": "사막 섬", "set": "붉은 모래", "level": 8, "items": ["rpg:loot_sand_scorpion", "rpg:loot_worm_larva"], "shop": true, "look": "l10", "sets": {
+      "sands": {"name": "사막 섬", "set": "붉은 모래", "level": 8, "shop": true, "look": "l10", "sets": {
         "common": {"atk": "모래 먼지", "speed": "모래 바람", "heal": "선인장 꽃", "regen": "오아시스 물통", "silver": "낙타 방울"},
         "rare": {"skill": "사막 검무", "dodge": "도마뱀 꼬리", "int": "유적 벽화", "hp": "오아시스 샘", "mob": "전갈 사냥꾼"},
         "noble": {"steal": "모래 진드기", "aspd": "사막 여우", "rune": "유적 비문", "shield": "전갈 등껍질", "exp": "대상 행렬"},
         "hero": {"boss": "웜 사냥꾼", "critDmg": "모래 폭군", "elem": "태양 사제", "def": "모래 성채", "raid": "유적 도굴꾼"},
         "transcend": {"basic": "태양 창병", "crit": "전갈 독침", "cdr": "영원의 모래시계", "thorns": "사막 장미", "drop": "모래 신기루"}
       }},
-      "tides": {"name": "바다 섬", "set": "물결", "level": 15, "items": ["rpg:loot_crab", "rpg:loot_grendel"], "shop": true, "look": "l10", "sets": {
+      "tides": {"name": "바다 섬", "set": "물결", "level": 15, "shop": true, "look": "l10", "sets": {
         "common": {"skill": "갑판 검술", "critDmg": "닻 사슬", "rune": "소라 문양", "shield": "따개비", "drop": "갯벌 조개"},
         "rare": {"atk": "항구 선원", "aspd": "날치", "elem": "소금 결정", "thorns": "성게", "raid": "해적 갈고리"},
         "noble": {"basic": "상어 이빨", "speed": "돛바람", "cdr": "밀물과 썰물", "regen": "밀물 숨", "silver": "난파선 금화"},
         "hero": {"boss": "크라켄 사냥꾼", "crit": "작살잡이", "heal": "용궁 약초", "def": "거북 등딱지", "mob": "고래 사냥꾼"},
         "transcend": {"steal": "바다뱀 송곳니", "dodge": "물안개 유령", "int": "심해 진주", "hp": "산호 숨결", "exp": "갈매기 깃털"}
       }},
-      "thunder": {"name": "번개 나라 섬", "set": "벼락", "level": 20, "items": ["rpg:loot_kamaitachi", "rpg:loot_raiju"], "shop": true, "look": "l20", "sets": {
+      "thunder": {"name": "번개 나라 섬", "set": "벼락", "level": 20, "shop": true, "look": "l20", "sets": {
         "common": {"steal": "요괴 이빨", "dodge": "벚꽃 바람", "int": "도깨비 등불", "thorns": "벼 까끄라기", "raid": "논 서리꾼"},
         "rare": {"boss": "요괴 퇴치꾼", "critDmg": "대나무 쪼개기", "heal": "사당 무녀", "shield": "대나무 울", "mob": "갓파 씨름꾼"},
         "noble": {"atk": "대숲 검객", "speed": "대숲 바람", "cdr": "사당 종소리", "def": "도리이 기둥", "silver": "복 고양이"},
         "hero": {"basic": "벼락 무사", "crit": "번개 매", "rune": "뇌운 음양사", "hp": "풍년 볏가리", "exp": "구름 나그네"},
         "transcend": {"skill": "낙뢰 일격", "aspd": "푸른 섬광", "elem": "천둥 신탁", "regen": "이나에 축복", "drop": "풍요 뇌우"}
       }},
-      "frost": {"name": "북쪽 섬", "set": "서리", "level": 29, "items": ["rpg:loot_frost_wolf", "rpg:loot_frost_giant"], "shop": true, "look": "l30", "sets": {
+      "frost": {"name": "북쪽 섬", "set": "서리", "level": 29, "shop": true, "look": "l30", "sets": {
         "common": {"boss": "늑대 덫", "crit": "고드름 화살", "elem": "하얀 입김", "regen": "순록 가죽", "exp": "눈 발자국"},
         "rare": {"basic": "서리 창", "dodge": "눈토끼 뜀", "int": "눈송이", "shield": "통나무 사냥막", "silver": "눈밭 동전"},
         "noble": {"skill": "드라우그 검", "aspd": "서리 늑대 걸음", "heal": "사냥막 모닥불", "thorns": "고드름 갑주", "drop": "눈 속 보물"},
         "hero": {"steal": "굶주린 늑대", "critDmg": "빙하 쪼개기", "rune": "서리 룬", "hp": "설원 늑대", "mob": "트롤 사냥꾼"},
         "transcend": {"atk": "서리 송곳", "speed": "달을 쫓는 늑대", "cdr": "얼어붙은 시간", "def": "얼음 방벽", "raid": "거인 사냥꾼"}
       }},
-      "snowcrown": {"name": "눈꽃성 섬", "set": "눈꽃", "level": 31, "items": ["rpg:loot_troll", "rpg:loot_frost_wolf"], "shop": true, "look": "l30", "sets": {
+      "snowcrown": {"name": "눈꽃성 섬", "set": "눈꽃", "level": 31, "shop": true, "look": "l30", "sets": {
         "common": {"basic": "성문 병사", "speed": "얼음 미끄럼", "heal": "난롯가 온기", "thorns": "유리 조각", "drop": "고물상 행운"},
         "rare": {"steal": "겨울 박쥐", "aspd": "겨울 바람", "cdr": "멈춘 시계탑", "hp": "겨울 장미", "exp": "성 안내인"},
         "noble": {"atk": "서리 기사", "dodge": "눈꽃 무희", "rune": "서리 사서", "regen": "녹는 수로", "raid": "얼음 사냥대"},
         "hero": {"boss": "겨울 원정군", "critDmg": "고드름 칼날", "elem": "눈보라 술사", "shield": "수정 결계", "silver": "여왕의 보석함"},
         "transcend": {"skill": "겨울 왕의 검", "crit": "백야 별빛", "int": "눈꽃 여왕", "def": "수정 성채", "mob": "겨울 사냥제"}
       }},
-      "shieldwall": {"name": "불 나라 섬", "set": "방패 성벽", "level": 40, "items": ["rpg:loot_void_leaper", "rpg:loot_void_stalker"], "shop": true, "look": "l40", "sets": {
+      "shieldwall": {"name": "불 나라 섬", "set": "방패 성벽", "level": 40, "shop": true, "look": "l40", "sets": {
         "common": {"skill": "신병 훈련복", "dodge": "불똥", "rune": "연기 점", "hp": "병영 화톳불", "mob": "척후병"},
         "rare": {"boss": "검은 틈 사냥꾼", "speed": "불길", "elem": "불씨 주술사", "regen": "화롯불", "drop": "전리품 자루"},
         "noble": {"steal": "피 묻은 군기", "crit": "성벽 궁수", "int": "화염 술사", "def": "방패 대열", "exp": "연병장 교관"},
         "hero": {"basic": "불의 선봉", "critDmg": "화염 처형인", "cdr": "전쟁 북소리", "thorns": "쇠가시 성문", "silver": "족장의 하사품"},
         "transcend": {"atk": "불꽃 군단", "aspd": "불새 날개", "heal": "성지의 불씨", "shield": "방패 성벽", "raid": "붉은 정복자"}
       }},
-      "muspel": {"name": "무스펠 섬", "set": "무스펠", "level": 50, "items": ["rpg:loot_void_stalker", "rpg:loot_void_jelly"], "look": "l40t", "sets": {
+      "muspel": {"name": "무스펠 섬", "set": "무스펠", "level": 50, "look": "l40t", "sets": {
         "common": {"steal": "그을린 송곳니", "aspd": "아지랑이", "cdr": "식는 용암", "shield": "굳은 용암", "silver": "재 속 동전"},
         "rare": {"skill": "화산 병정", "crit": "화산 유리", "heal": "따뜻한 재", "def": "현무암 기둥", "exp": "화산 길잡이"},
         "noble": {"basic": "불거인 주먹", "dodge": "화산재 장막", "int": "용암 술사", "regen": "마그마 혈관", "mob": "화산 사냥꾼"},
         "hero": {"boss": "거인 토벌대", "speed": "용암 급류", "rune": "흑요석 비문", "thorns": "화산 갑각", "drop": "용의 금고"},
         "transcend": {"atk": "붉은 가시", "critDmg": "용암 송곳니", "elem": "태초의 불꽃", "hp": "불타는 심장", "raid": "잿불 약탈자"}
       }},
-      "cape": {"name": "균열 곶", "set": "균열 감시자", "level": 50, "items": ["rpg:loot_void_jelly", "rpg:loot_void_borer"], "look": "l50t", "sets": {
+      "cape": {"name": "균열 곶", "set": "균열 감시자", "level": 50, "look": "l50t", "sets": {
         "common": {"atk": "전초기지 신병", "critDmg": "보급 망치", "elem": "빛 이끼", "hp": "보급 붕대", "drop": "보급 상자"},
         "rare": {"steal": "굶주린 균열", "speed": "전초기지 전령", "rune": "공허 물든 돌", "thorns": "가시 목책", "silver": "표류물"},
         "noble": {"skill": "균열 돌격병", "aspd": "균열 걸음", "heal": "전초기지 군의관", "shield": "전초기지 방벽", "mob": "해파리 사냥꾼"},
         "hero": {"basic": "공허 베기", "dodge": "공허 도약", "int": "공허 해독자", "regen": "서른 해 버팀", "raid": "어둠 수확자"},
         "transcend": {"boss": "균열 토벌자", "crit": "균열 감시안", "cdr": "시간의 틈", "def": "균열 파수꾼", "exp": "차원 방랑자"}
       }},
-      "rift": {"name": "공허 섬", "set": "공허", "level": 55, "items": ["rpg:loot_void_borer", "rpg:loot_void_behemoth"], "look": "l50t", "sets": {
+      "rift": {"name": "공허 섬", "set": "공허", "level": 55, "look": "l50t", "sets": {
         "common": {"boss": "거수 덫", "dodge": "안개 걸음", "heal": "창백한 이끼", "def": "묘비", "exp": "망자의 길"},
         "rare": {"atk": "공허 병졸", "aspd": "영혼 바람", "cdr": "멈춘 종", "shield": "뼈 울타리", "mob": "거수 사냥꾼"},
         "noble": {"basic": "헬헤임 창병", "crit": "어둠 응시", "elem": "혼불", "hp": "망자의 숨", "silver": "저승 노잣돈"},
         "hero": {"skill": "심연 검귀", "speed": "망자의 질주", "rune": "망자의 서", "regen": "삶과 죽음의 경계", "drop": "잊힌 보물"},
         "transcend": {"steal": "죽음의 입맞춤", "critDmg": "검은 별", "int": "공허 속삭임", "thorns": "망자의 가시관", "raid": "심연 포식자"}
       }},
-      "sage": {"name": "바위 나라 섬", "set": "현자", "level": 55, "items": ["rpg:loot_basilisk", "rpg:loot_weight_golem"], "look": "l40t", "sets": {
+      "sage": {"name": "바위 나라 섬", "set": "현자", "level": 55, "look": "l40t", "sets": {
         "common": {"skill": "석공의 정", "speed": "고원 바람", "elem": "부싯돌", "thorns": "뾰족 바위", "raid": "채석장 일꾼"},
         "rare": {"boss": "골렘 사냥꾼", "critDmg": "낙석", "heal": "바위 샘", "regen": "돌 틈 새싹", "exp": "고원 측량사"},
         "noble": {"steal": "바실리스크 송곳니", "crit": "석화 시선", "cdr": "돌 해시계", "shield": "저울 받침", "mob": "가오리 사냥꾼"},
@@ -858,10 +858,8 @@
     "subs": {"exp": [0.6, 1.25], "drop": [1, 2], "raid": [0.6, 1.25], "crit": [0.15, 0.3], "critDmg": [0.5, 1], "aspd": [0.25, 0.5], "atk": [0.2, 0.5], "atkFlat": [0.1, 0.25], "def": [1.5, 4], "defPct": [0.4, 0.8], "hp": [0.75, 1.5], "hpPct": [0.4, 1], "speed": [0.25, 0.75], "cdr": [0.2, 0.5], "rune": [0.3, 0.75]},
     "enhance": {"rate": [0.95, 0.9, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35, 0.25, 0.15], "rateAfter": 0.13, "rateStep": 0.02, "rateMin": 0.05, "stone": [1, 1, 2, 2, 3, 3, 4, 4, 5, 6], "bright": [0, 0, 0, 0, 0, 1, 1, 2, 2, 3], "bonus": [0, 0.03, 0.06, 0.09, 0.13, 0.17, 0.22, 0.28, 0.35, 0.43, 0.52], "bonusStep": 0.08, "gradeCost": {"common": 1, "rare": 1, "noble": 1.5, "hero": 2, "transcend": 2.5}, "announceFrom": 10},
     "drop": {"chance": 0.01, "grades": {"common": 62, "rare": 25, "noble": 9, "hero": 3.5, "transcend": 0.5}, "announceFrom": "hero"},
-    "craft": {
-      "set": {"rare": {"silver": 40, "items": 12}, "noble": {"silver": 90, "items": 24}, "hero": {"gold": 6, "items": 40}, "transcend": {"gold": 16, "items": 64}},
-      "levelScale": {"0": 0.4, "10": 0.6, "20": 0.8, "30": 1, "40": 1.25, "50": 1.5, "60": 1.7}
-    },
+    "cube": {"name": "장비 큐브", "multi": 10, "openTicks": 26},
+    "salvage": {"gold": {"common": 1, "rare": 2, "noble": 4, "hero": 10, "transcend": 30}, "cube": 1, "levelScale": {"0": 0.5, "20": 0.75, "40": 1, "60": 1.5}},
     "legacy": {"str": "atk", "dex": "crit", "vit": "hp", "strvit": "def", "int": "int", "intstr": "atk", "strdex": "critDmg", "dexint": "aspd", "vitstr": "def", "intvit": "hp"}
   },
   "SHIELD": {

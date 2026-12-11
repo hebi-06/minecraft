@@ -24,17 +24,29 @@ import net.minecraft.world.item.component.CustomModelData;
 public final class ArmorData {
     private ArmorData() {}
 
-    /** 등급 · 부옵션 · 강화 단계 */
-    public record Data(String grade, List<ArmorGear.Sub> subs, int enh) {
+    /**
+     * 등급 · 부옵션 · 강화 단계 · 2026-12-11 noGold = 분해해도 골드를 주지 않는 갑옷 (상점에서 산 것 · 예전 갑옷에서 바뀐 것 — 실버로 산 갑옷을 골드로 바꾸는 길을
+     * 막음, 저장 이름 nogold · 없으면 false)
+     */
+    public record Data(String grade, List<ArmorGear.Sub> subs, int enh, boolean noGold) {
+        public Data(String grade, List<ArmorGear.Sub> subs, int enh) {
+            this(grade, subs, enh, false);
+        }
+
         public static final Data EMPTY = new Data("common", List.of(), 0);
 
         static final Codec<ArmorGear.Sub> SUB = RecordCodecBuilder.create(i -> i.group(Codec.STRING.fieldOf("k").forGetter(ArmorGear.Sub::kind),
                 Codec.DOUBLE.fieldOf("v").forGetter(ArmorGear.Sub::value)).apply(i, ArmorGear.Sub::new));
         public static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.STRING.optionalFieldOf("grade", "common").forGetter(Data::grade),
-                SUB.listOf().optionalFieldOf("subs", List.of()).forGetter(Data::subs), Codec.INT.optionalFieldOf("enh", 0).forGetter(Data::enh)).apply(i, Data::new));
+                SUB.listOf().optionalFieldOf("subs", List.of()).forGetter(Data::subs), Codec.INT.optionalFieldOf("enh", 0).forGetter(Data::enh),
+                Codec.BOOL.optionalFieldOf("nogold", false).forGetter(Data::noGold)).apply(i, (g, sb, e, ng) -> new Data(g, sb, e, ng)));
 
         public Data withEnh(int n) {
-            return new Data(grade, subs, Math.max(0, n));
+            return new Data(grade, subs, Math.max(0, n), noGold);
+        }
+
+        public Data withNoGold(boolean b) {
+            return new Data(grade, subs, enh, b);
         }
     }
 
@@ -109,5 +121,16 @@ public final class ArmorData {
     /** 강화 단계를 바꿈 (그 자리에서) */
     public static void setEnh(ItemStack stack, int n) {
         set(stack, of(stack).withEnh(n));
+    }
+
+    /** 2026-12-11 분해해도 골드를 주지 않는 갑옷으로 표시 (상점에서 산 것 · 예전 갑옷에서 바뀐 것) — 갑옷이 아니면 그대로 */
+    public static ItemStack markNoGold(ItemStack stack) {
+        if (stack != null && !stack.isEmpty() && stack.getItem() instanceof RpgArmorItem) set(stack, of(stack).withNoGold(true));
+        return stack;
+    }
+
+    /** 분해하면 골드를 주는 갑옷인지 (갑옷이 아니거나 표시가 있으면 false) */
+    public static boolean givesGold(ItemStack stack) {
+        return stack != null && stack.getItem() instanceof RpgArmorItem && !of(stack).noGold();
     }
 }

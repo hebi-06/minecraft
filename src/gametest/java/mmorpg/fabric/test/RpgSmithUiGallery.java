@@ -44,7 +44,7 @@ import org.slf4j.LoggerFactory;
 /**
  * 0.44.0 대장장이 전용 창 사진첩 (화면 시험, only=smith — 실제 키 · 마우스 입력): 대장장이 NPC (모루 · 용광로 옆) 를 우클릭 → 새 창 (강화 탭),
  * 칸 고르기 · 풀이, +6 영웅 칼 (하락 위험 · 수호 주문서) 강화 → 망치질 (창 패널: 세 번 내려침 — 닿는 순간마다 사진 · 불꽃 · 모루 소리, 세상의 NPC 도 같은 동작)
- * → 성공 연출 (+7 · 서버 알림), 탭 (레벨 올리기 · 제작 쪽 ◀ ▶ — 공허의 갑옷 부위 · 장신구 · 장신구 · 아티팩트), 모자람, 창을 닫고 세상에서 본 망치질 (북쪽 · 남쪽 —
+ * → 성공 연출 (+7 · 서버 알림), 탭 (레벨 올리기 · 제작 쪽 ◀ ▶ — 2026-12-11 장비 분해 · 장신구 · 장신구 · 아티팩트), 모자람, 창을 닫고 세상에서 본 망치질 (북쪽 · 남쪽 —
  * 모루 쪽을 봄 · 윗면을 침 · 불꽃), 모루가 없을 때 옆으로 돌아서서 놓는 잠깐 모루, 좁은 화면 (창을 줄여 그림). 사진 이름 sm_* → ci-logs 의 shots/.
  */
 @SuppressWarnings("UnstableApiUsage")
@@ -205,15 +205,30 @@ public final class RpgSmithUiGallery implements FabricClientGameTest {
         check(tab(ctx).equals(SmithUi.CRAFT), "craft tab (" + tab(ctx) + ")");
         away(ctx);
         shot(ctx, "sm_tab_craft");
-        // ◀ ▶ 로 갑옷 제작 (2026-12-04 섬 갑옷 — 예전 공허의 갑옷 쪽) · 장신구 쪽
+        // ◀ ▶ 로 장비 분해 (2026-12-11 — 예전 갑옷 제작 쪽: 가방의 큐브 묶음 · 영웅 갑옷 · 일반 갑옷) · 장신구 쪽
+        server.runOnServer(s -> {
+            ServerPlayer p = player(s);
+            p.getInventory().setItem(30, new ItemStack(GearItems.cubeItem("sands"), 5));
+            p.getInventory().setItem(31, mmorpg.fabric.gear.ArmorData.roll(mmorpg.core.ArmorGear.def("sands", mmorpg.core.ArmorGear.sets("sands", "hero").get(0), "chest"), "hero", () -> 0.5));
+            p.getInventory().setItem(32, mmorpg.fabric.gear.ArmorData.roll(mmorpg.core.ArmorGear.def("sands", mmorpg.core.ArmorGear.sets("sands", "common").get(0), "legs"), "common",
+                    () -> 0.5));
+        });
         for (int k = 0; k < 6 && ctx.computeOnClient(mc -> ClientSmith.lastView().page()) != 3; k++) click(ctx, conn, s -> s.pageCenter(true));
-        check(ctx.computeOnClient(mc -> ClientSmith.lastView().page()) == 3, "armor craft page");
-        String armorKey = ctx.computeOnClient(mc -> ClientSmith.lastView().entries().isEmpty() ? "" : ClientSmith.lastView().entries().get(0).key());
-        check(armorKey.startsWith("v:"), "armor craft rows (" + armorKey + ")");
-        click(ctx, conn, s -> s.rowCenter(armorKey));
-        click(ctx, conn, s -> s.variantCenter(4));
+        check(ctx.computeOnClient(mc -> ClientSmith.lastView().page()) == 3, "salvage page");
+        String salvageKey = ctx.computeOnClient(mc -> ClientSmith.lastView().entries().isEmpty() ? "" : ClientSmith.lastView().entries().get(0).key());
+        check(salvageKey.startsWith("s:"), "salvage rows (" + salvageKey + ")");
         away(ctx);
-        shot(ctx, "sm_craft_armor");
+        shot(ctx, "sm_salvage");
+        click(ctx, conn, s -> s.rowCenter("s:30"));
+        click(ctx, conn, s -> s.variantCenter(1));
+        away(ctx);
+        shot(ctx, "sm_salvage_cubes");
+        click(ctx, conn, s -> s.rowCenter("s:31"));
+        away(ctx);
+        shot(ctx, "sm_salvage_hero");
+        server.runOnServer(s -> {
+            for (int i = 30; i <= 32; i++) player(s).getInventory().setItem(i, ItemStack.EMPTY);
+        });
         click(ctx, conn, s -> s.pageCenter(true));
         away(ctx);
         shot(ctx, "sm_craft_artifact");

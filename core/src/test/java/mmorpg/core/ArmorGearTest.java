@@ -69,7 +69,6 @@ public final class ArmorGearTest {
             check(i.level() >= prevLevel, i.key() + " islands in level order");
             prevLevel = i.level();
             used.addAll(i.concepts());
-            check(i.items().size() == 2, i.key() + " two craft items " + i.items());
         }
         check(used.size() == 25, "every concept is on some island " + used);
         // 모든 컨셉이 어느 섬에서는 초월 (특수 능력을 얻을 수 있음) · 어느 섬에서는 일반
@@ -214,8 +213,9 @@ public final class ArmorGearTest {
                 "roll grade bounds");
         check(ArmorGear.announces("hero") && ArmorGear.announces("transcend") && !ArmorGear.announces("noble"), "announce hero+");
         check(ArmorGear.dropIsland("sands", 1).key().equals("sands") && ArmorGear.dropIsland("serpent", 32).key().equals("tides"), "drop island by field id · alias");
-        check(ArmorGear.dropIsland("midgard", 8).key().equals("sands") && ArmorGear.dropIsland(null, 4).key().equals("harvest")
-                && ArmorGear.dropIsland(null, 58).level() == 55 && ArmorGear.dropIsland(null, -1).key().equals("harvest"), "drop island by level (town has no drops)");
+        // 2026-12-11 마을 섬도 큐브가 나옴 (제작이 없어져 마을 섬 희귀 ~ 초월의 길이 큐브뿐)
+        check(ArmorGear.dropIsland("midgard", 8).key().equals("midgard") && ArmorGear.dropIsland(null, 4).key().equals("harvest")
+                && ArmorGear.dropIsland(null, 58).level() == 55 && ArmorGear.dropIsland(null, -1).key().equals("midgard"), "drop island by level (the town drops too)");
         // 2026-12-10 모든 섬에 모든 계열 · 등급 → 그 레벨 이하 가장 높은 섬
         check(ArmorGear.islandAtMost(40).key().equals("shieldwall") && ArmorGear.islandAtMost(39).key().equals("snowcrown") && ArmorGear.islandAtMost(30).key().equals("frost")
                 && ArmorGear.islandAtMost(-3).key().equals("midgard") && ArmorGear.islandAtMost(99).level() == 55, "island ≤ level");
@@ -226,12 +226,67 @@ public final class ArmorGearTest {
                 && ArmorGear.rollConcept(musp, "nope", () -> 0.5) == null && ArmorGear.rollConcept(null, "rare", () -> 0.5) == null, "roll concept within the grade");
         check(ArmorGear.shopIsland(0).key().equals("midgard") && ArmorGear.shopIsland(10).key().equals("sands") && ArmorGear.shopIsland(40).key().equals("shieldwall")
                 && ArmorGear.shopIsland(60).key().equals("shieldwall"), "shop island by level");
-        check(ArmorGear.craftGrades().equals(List.of("rare", "noble", "hero", "transcend")), "craft grades " + ArmorGear.craftGrades());
-        ArmorGear.Cost rift = ArmorGear.craftSetCost("rift", "transcend");
-        check(rift != null && rift.gold() >= 25 && rift.items().getOrDefault("rpg:loot_void_behemoth", 0) >= 100, "transcend rift set " + rift);
-        ArmorGear.Cost r0 = ArmorGear.craftCost("harvest", "rare", "helmet");
-        check(r0 != null && r0.silver() > 0 && r0.gold() == 0 && r0.items().containsKey("rpg:loot_nisse"), "rare harvest helmet " + r0);
-        check(ArmorGear.craftCost("harvest", "common", "chest") == null && ArmorGear.craftCost("nowhere", "rare", "chest") == null, "common / unknown island not crafted");
+        // 2026-12-11 장비 큐브 (몬스터 드랍 = 큐브 · 열면 등급 → 세트 → 부위 → 부옵션) · 장비 분해 (골드) — 제작은 없음
+        check(ArmorGear.cubeIslands().size() == 12 && ArmorGear.cubeIslands().get(0).key().equals("midgard"), "a cube on every island " + ArmorGear.cubeIslands().size());
+        for (ArmorGear.Island i : ArmorGear.cubeIslands()) {
+            String cid = ArmorGear.cubeId(i.key());
+            check(cid.equals("rpg:gear_cube_" + i.key()) && ArmorGear.cubeIsland(cid) == i && ArmorGear.cubeName(i).equals(i.name() + " 장비 큐브"), "cube id · name " + cid);
+            List<String> cl = ArmorGear.cubeLore(i);
+            check(cl.size() >= 7 && cl.get(0).contains(i.name()) && cl.get(0).contains(i.level() + "렙") && String.join(" ", cl).contains("초월") && String.join(" ", cl).contains("골드 "
+                    + ArmorGear.cubeGold(i)), "cube lore " + cl);
+            for (String l : cl) check(l.startsWith("§r"), "cube lore line starts plain: " + l);
+            // 어떤 난수로 열어도 그 섬 · 굴린 등급의 세트 · 부옵션 수는 등급 수
+            for (double x : new double[] {0, 0.3, 0.62, 0.63, 0.87, 0.9, 0.96, 0.99, 0.996, 0.9999}) {
+                ArmorGear.Roll r = ArmorGear.rollCube(i, () -> x);
+                check(r != null && r.def().island().equals(i.key()) && r.grade().equals(ArmorGear.gradeOf(r.def())) && r.grade().equals(ArmorGear.rollGrade(() -> x))
+                        && r.subs().size() == ArmorGear.subCount(r.grade()), "cube roll " + i.key() + " " + x + " → " + r);
+            }
+        }
+        check(ArmorGear.cubeIsland("rpg:gear_cube_nowhere") == null && ArmorGear.cubeIsland("rpg:armor_sands_crit_chest") == null && ArmorGear.cubeIsland(null) == null, "not a cube");
+        ArmorGear.Roll top = ArmorGear.rollCube(musp, () -> 0.9999);
+        check(top.grade().equals("transcend") && top.def().concept().equals("raid") && top.def().piece().equals("boots") && top.subs().size() == 4, "best roll " + top);
+        ArmorGear.Roll low = ArmorGear.rollCube(musp, () -> 0.0);
+        check(low.grade().equals("common") && low.def().concept().equals("steal") && low.def().piece().equals("helmet") && low.subs().isEmpty(), "lowest roll " + low);
+        check(ArmorGear.rollCube(null, () -> 0.5) == null && ArmorGear.cubeMulti() == 10 && ArmorGear.cubeOpenTicks() == 26, "cube settings");
+        // 열 때마다 등급 몫대로 (1만 번 — 씨앗을 정한 난수)
+        java.util.Random rnd = new java.util.Random(20261211L);
+        Map<String, Integer> cubeGrades = new java.util.HashMap<>();
+        java.util.Set<String> setsSeen = new java.util.HashSet<>();
+        for (int n = 0; n < 10000; n++) {
+            ArmorGear.Roll r = ArmorGear.rollCube(musp, rnd::nextDouble);
+            cubeGrades.merge(r.grade(), 1, Integer::sum);
+            setsSeen.add(r.def().concept());
+        }
+        check(Math.abs(cubeGrades.get("common") - 6200) < 250 && Math.abs(cubeGrades.get("rare") - 2500) < 250 && Math.abs(cubeGrades.get("noble") - 900) < 150
+                && Math.abs(cubeGrades.getOrDefault("hero", 0) - 350) < 100 && cubeGrades.getOrDefault("transcend", 0) > 15 && cubeGrades.getOrDefault("transcend", 0) < 100,
+                "cube grade shares " + cubeGrades);
+        check(setsSeen.size() == 25, "every set of the island comes out of its cube " + setsSeen.size());
+        // 분해 골드: 등급 값 × 섬 레벨 배율 (반올림 · 최소 1) — 등급이 높을수록 · 섬이 높을수록 많거나 같음
+        check(ArmorGear.salvageEnabled(), "salvage on");
+        ArmorGear.Def lowChest = ArmorGear.def("midgard", "atk", "chest");
+        ArmorGear.Def midChest = ArmorGear.def("shieldwall", "atk", "chest");
+        ArmorGear.Def topChest = ArmorGear.def("rift", "steal", "chest");
+        check(ArmorGear.salvageGold(lowChest, "common") == 1 && ArmorGear.salvageGold(lowChest, "rare") == 1 && ArmorGear.salvageGold(lowChest, "noble") == 2
+                && ArmorGear.salvageGold(lowChest, "hero") == 5 && ArmorGear.salvageGold(lowChest, "transcend") == 15, "salvage at level 0");
+        check(ArmorGear.salvageGold(midChest, "common") == 1 && ArmorGear.salvageGold(midChest, "rare") == 2 && ArmorGear.salvageGold(midChest, "noble") == 4
+                && ArmorGear.salvageGold(midChest, "hero") == 10 && ArmorGear.salvageGold(midChest, "transcend") == 30, "salvage at level 40");
+        check(ArmorGear.salvageGold(topChest, "common") == 1 && ArmorGear.salvageGold(topChest, "rare") == 3 && ArmorGear.salvageGold(topChest, "noble") == 6
+                && ArmorGear.salvageGold(topChest, "hero") == 14 && ArmorGear.salvageGold(topChest, "transcend") == 41, "salvage at level 55 " + ArmorGear.salvageGold(topChest, "noble"));
+        check(ArmorGear.salvageGold(null, "hero") == 0 && ArmorGear.salvageGold(midChest, "nope") == 0, "nothing for unknown");
+        int prevCube = 0;
+        for (ArmorGear.Island i : ArmorGear.cubeIslands()) {
+            int cg = ArmorGear.cubeGold(i);
+            double ev = ArmorGear.cubeExpectedGold(i);
+            // 열지 않고 분해 = 1 골드부터, 열어서 분해하는 기대값보다 많지 않음 (여는 쪽이 손해가 아님)
+            check(cg >= 1 && cg >= prevCube && cg <= ev + 1e-9 && ev < 4, "cube gold " + i.key() + " " + cg + " ≤ expected " + ev);
+            prevCube = cg;
+            int prev = 0;
+            for (String g : ArmorGear.grades()) {
+                int v = ArmorGear.salvageGold(ArmorGear.def(i.key(), i.concepts().get(0), "helmet"), g);
+                check(v >= Math.max(1, prev), "salvage grows with grade " + i.key() + " " + g + " " + v);
+                prev = v;
+            }
+        }
         check(ArmorGear.shopPrice(40, "chest") == 15 && ArmorGear.shopSetPrice(40) == (int) Math.floor((10 + 15 + 13 + 8) * 0.9) && ArmorGear.shopPrice(8, "chest") == 2,
                 "shop prices " + ArmorGear.shopPrice(40, "chest") + " " + ArmorGear.shopSetPrice(40) + " " + ArmorGear.shopPrice(8, "chest"));
 

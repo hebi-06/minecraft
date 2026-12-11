@@ -29,7 +29,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Container;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -47,8 +46,8 @@ import net.minecraft.world.phys.Vec3;
  *       치유량 → RpgHealth.healMult ({@link #healMultFor} — 주는 사람의 것), 원소 반응 피해 → ElementSystem.reactMult, 실버 획득량 → Monsters.silverMult,
  *       흡혈 · 체력 재생 · 보호막 · 가시 · 회피 → {@link ArmorPowers} (때를 재는 것)</li>
  *   <li>초월 특수 능력 → {@link ArmorPowers}</li>
- *   <li>예전 갑옷 ({@link LegacyArmorItem}) 은 눈에 띄면 새 갑옷으로 (접속 · 2초마다 가방 · 입은 칸 · 엔더 상자)</li>
- *   <li>몬스터 갑옷 드랍 ({@link #rollMonsterArmor})</li>
+ *   <li>예전 갑옷 ({@link LegacyArmorItem}) 은 눈에 띄면 새 갑옷으로 (접속 · 2초마다 가방 · 입은 칸 · 엔더 상자 — 2026-12-11 분해해도 골드 없음 표시)</li>
+ *   <li>2026-12-11 몬스터 드랍 = 장비 큐브 ({@link GearCubes#drop} — 예전에는 갑옷이 바로 나옴), 큐브를 열면 갑옷 ({@link GearCubes#open})</li>
  * </ul>
  */
 public final class ArmorSystem {
@@ -93,6 +92,7 @@ public final class ArmorSystem {
         // 다른 기능 (장신구 · 아티팩트 · 직업 · 룬) 이 훅을 다 단 뒤에 이어 붙임 (서버를 처음 켤 때 한 번)
         ServerLifecycleEvents.SERVER_STARTING.register(server -> hook());
         ArmorPowers.init();
+        GearCubes.init();
     }
 
     /** 훅을 이어 붙임 (한 번만) */
@@ -126,7 +126,7 @@ public final class ArmorSystem {
         Loot.killHook = (sp, dead, key) -> {
             kill.accept(sp, dead, key);
             ArmorPowers.onKill(sp, dead, key);
-            rollMonsterArmor(sp, dead, key);
+            GearCubes.drop(sp, dead, key); // 2026-12-11 몬스터 드랍 = 그 섬의 장비 큐브
         };
         // 2026-12-10 새 주옵션 (컨셉 25 — 타격 · 기예 · 토벌 · 사냥 · 회피 · 치유 · 가시 · 원소 · 재물, 걸린 능력 값은 ArmorPowers)
         java.util.function.ToDoubleBiFunction<ServerPlayer, mmorpg.core.Weapon> basic = RpgCombat.basicMult;
@@ -310,7 +310,7 @@ public final class ArmorSystem {
         String grade = p.grade().id();
         ArmorGear.Def d = ArmorGear.legacyDef(p.type(), p.level(), p.piece(), grade); // 2026-12-10 같은 계열의 그 등급 세트
         if (d == null) return ItemStack.EMPTY;
-        return ArmorData.roll(d, grade, rand);
+        return ArmorData.markNoGold(ArmorData.roll(d, grade, rand)); // 2026-12-11 예전 갑옷에서 바뀐 것은 분해 골드 없음
     }
 
     /** 이 칸들의 예전 갑옷을 새 갑옷으로 (바꾼 수 — 알림은 바꾼 것이 있을 때 한 번) */
@@ -336,7 +336,7 @@ public final class ArmorSystem {
         return n;
     }
 
-    // ------------------------------------------------------------ 몬스터 갑옷 드랍
+    // ------------------------------------------------------------ 섬 · 등급 색 (장비 큐브 GearCubes 가 씀)
 
     /** 섬 맵의 이 자리의 섬 ID (섬 맵 세계가 아니거나 섬 밖이면 null) */
     static String fieldIslandAt(ServerLevel level, Vec3 at) {
@@ -355,47 +355,6 @@ public final class ArmorSystem {
         }
         return best;
     }
-
-    /**
-     * 2026-12-04 몬스터 갑옷 드랍 (사용자 "몬스터 드랍 + 대장장이 제작" · "지역마다 갑옷이 다름"): 잡을 때 ArmorGear.dropChance × 드랍 확률 옵션 — 잡은 자리의 섬
-     * (섬 밖이면 몬스터 레벨) 의 갑옷 — 등급은 drop.grades 무게, 세트는 그 등급의 다섯 가운데 하나 (2026-12-10 등급마다 컨셉이 다름), 부위 무작위, 부옵션은 굴림.
-     * 몸에서 튀어 올랐다가 잡은 사람에게 빨려 들고 (Loot.absorb), 등급 색 빛기둥 —
-     * 영웅 · 초월은 큰 빛기둥 · 소리 · 채팅 알림 (서버 전체).
-     */
-    static void rollMonsterArmor(ServerPlayer sp, Entity dead, String key) {
-        if (sp == null || dead == null || !(dead.level() instanceof ServerLevel level) || !ArmorGear.enabled()) return;
-        double chance = ArmorGear.dropChance() * Math.max(0, Loot.dropMult.applyAsDouble(sp));
-        if (rand.getAsDouble() >= chance) return;
-        mmorpg.fabric.mob.Monsters.Kind k = mmorpg.fabric.mob.Monsters.kind(key);
-        double lv = k == null ? 1 : k.level();
-        ArmorGear.Island isle = ArmorGear.dropIsland(fieldIslandAt(level, dead.position()), lv);
-        if (isle == null || isle.concepts().isEmpty()) return;
-        String grade = ArmorGear.rollGrade(rand);
-        String concept = ArmorGear.rollConcept(isle, grade, rand);
-        if (concept == null) return;
-        String piece = ArmorGear.PIECES.get(Math.min(3, (int) Math.floor(rand.getAsDouble() * 4)));
-        ArmorGear.Def def = ArmorGear.def(isle.key(), concept, piece);
-        if (def == null) return;
-        ItemStack stack = ArmorData.roll(def, grade, rand);
-        if (stack.isEmpty()) return;
-        Vec3 at = V.up(dead.position(), Math.max(0.5, dead.getBbHeight() * 0.6));
-        Loot.absorb(sp, level, at, stack, null);
-        dropFx(level, dead.position(), grade);
-        lastDrop = stack.copy();
-        if (ArmorGear.announces(grade)) {
-            String name = BedrockText.toJava(ArmorGear.name(def, grade, 0, false));
-            MinecraftServer server = level.getServer();
-            if (server != null) {
-                Component msg = Component.literal(BedrockText.toJava("§6[갑옷] §f" + sp.getPlainTextName() + "§7 님이 ")).append(Component.literal(name))
-                        .append(Component.literal(BedrockText.toJava("§7 을(를) 얻었습니다!")));
-                for (ServerPlayer p : server.getPlayerList().getPlayers()) p.sendSystemMessage(msg);
-            }
-            Notify.title(sp, "", ArmorGear.gradeColor(grade, false) + ArmorGear.gradeName(grade) + " 갑옷!", 5, 40, 15);
-        }
-    }
-
-    /** 시험용: 마지막 몬스터 갑옷 드랍 */
-    public static volatile ItemStack lastDrop = ItemStack.EMPTY;
 
     /** 등급 색 빛기둥 (영웅 이상은 크게 · 소리) */
     static void dropFx(ServerLevel level, Vec3 at, String grade) {

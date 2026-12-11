@@ -543,7 +543,7 @@ public final class JobUpgrades {
     public static Slot goldSlot(ServerPlayer sp) {
         long g = Wallet.total(sp, Economy.Kind.GOLD);
         return Slot.of(Icon.item(EconomyItems.GOLD_COIN), "§6보유 골드 §f" + Economy.fmt(g)).count(g)
-                .lore("§7지갑 " + Economy.fmt(Wallet.get(sp, Economy.Kind.GOLD)) + " · 가방의 금화 " + Wallet.coins(sp, Economy.Kind.GOLD), "§8골드: 보스 · 퀘스트 보상, 장터")
+                .lore("§7지갑 " + Economy.fmt(Wallet.get(sp, Economy.Kind.GOLD)) + " · 가방의 금화 " + Wallet.coins(sp, Economy.Kind.GOLD), "§8골드: 보스 · 퀘스트 보상 · 장비 분해, 장터")
                 .deco();
     }
 

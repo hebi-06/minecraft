@@ -16,7 +16,7 @@ import java.util.function.DoubleSupplier;
  * 컨셉이 다 달라야 하는건데" → 고른 것 "능력이 등급마다 다름" · "5개": 세트 = 섬 × 등급 × 계열 (12 × 5 × 5 = 300). 컨셉 25 = 계열 다섯 ({@link #lines()}) × 다섯,
  * 섬마다 한 등급에 계열마다 하나씩 — 한 섬 안에서 컨셉은 한 등급에만 ({@link #gradeOf(String, String)} · {@link #sets(String, String)}).
  * <ul>
- *   <li>아이템 = 섬 × 컨셉 25 × 부위 넷 (1,200) — {@code rpg:armor_<섬>_<컨셉>_<부위>}. 세트 (섬 · 컨셉) 의 등급은 정해져 있음 — 드랍 · 제작 · 상점은 그 등급으로만 줌.
+ *   <li>아이템 = 섬 × 컨셉 25 × 부위 넷 (1,200) — {@code rpg:armor_<섬>_<컨셉>_<부위>}. 세트 (섬 · 컨셉) 의 등급은 정해져 있음 — 큐브 · 상점은 그 등급으로만 줌.
  *       부옵션 · 강화 단계는 아이템마다 ({@link Worn} — 등급도 아이템에 적혀 있음: 셈은 적힌 등급으로).</li>
  *   <li>주옵션 = 컨셉의 한 벌 기준값 (40렙 일반) × 섬 레벨 배율 × 등급 배율 × 부위 몫 × (1 + 강화 배율), 0.1 단위.</li>
  *   <li>부옵션 = 모든 갑옷이 같은 풀에서 등급 수만큼 (한 부위 안에서 겹치지 않음), 값은 범위 안 무작위 × 섬 레벨 배율 (주옵션과 같은 배율 · 등급과 상관없음).</li>
@@ -24,6 +24,9 @@ import java.util.function.DoubleSupplier;
  *       받는 피해 감소 = 방어력 ÷ (방어력 + k), 최대 max.</li>
  *   <li>초월: 컨셉마다 특수 능력 하나 (부위마다 — 같은 능력 부위끼리 더해짐). 새 컨셉 열다섯의 능력 글은 규칙의 틀 (ability.text — {@link #fill}).</li>
  *   <li>요구: 최고 레벨 ≥ 섬 레벨 (스탯 요구 없음).</li>
+ *   <li>2026-12-11 사용자 "갑옷은 몬스터를 잡으면 낮은 확률로 장비 큐브가 나오고 그 큐브를 까면 장비가 나오는 뽑기형식으로 할거임 제작은 안하고 그 다음 안쓰는 장비나
+ *       큐브는 장비분해로 골드로 벌수 있음": 몬스터 드랍 = 그 섬의 장비 큐브 ({@link #cubeId} — 쌓임), 열면 {@link #rollCube} (등급 → 세트 → 부위 → 부옵션).
+ *       제작은 없음 (craftCost 등을 지움). 장비 분해 = {@link #salvageGold} · {@link #cubeGold} 골드.</li>
  * </ul>
  */
 public final class ArmorGear {
@@ -49,10 +52,11 @@ public final class ArmorGear {
     }
 
     /**
-     * 섬 하나: 키 (섬 맵 ID) · 섬 이름 · 섬 갑옷 묶음 이름 · 레벨 (착용) · 컨셉 (2026-12-10 스물다섯 — 등급 차례 · 그 안에서 계열 차례) · 제작 재료 (몬스터 전리품) ·
-     * 상점에서 파는지 · 몬스터 드랍이 있는지 · 자리표 그림 · 등급 → 그 등급의 컨셉 다섯 (계열 차례) · 컨셉 → 등급 · 컨셉 → 세트 이름
+     * 섬 하나: 키 (섬 맵 ID) · 섬 이름 · 섬 갑옷 묶음 이름 · 레벨 (착용) · 컨셉 (2026-12-10 스물다섯 — 등급 차례 · 그 안에서 계열 차례) ·
+     * 상점에서 파는지 · 몬스터가 장비 큐브를 떨어뜨리는지 · 자리표 그림 · 등급 → 그 등급의 컨셉 다섯 (계열 차례) · 컨셉 → 등급 · 컨셉 → 세트 이름
+     * (2026-12-11 제작이 없어져 제작 재료 items 는 뺌)
      */
-    public record Island(String key, String name, String set, int level, List<String> concepts, List<String> items, boolean shop, boolean drops, String look,
+    public record Island(String key, String name, String set, int level, List<String> concepts, boolean shop, boolean drops, String look,
             Map<String, List<String>> byGrade, Map<String, String> gradeOf, Map<String, String> names) {}
 
     /** 아이템 하나 (등록 — 섬 × 컨셉 × 부위) */
@@ -73,14 +77,8 @@ public final class ArmorGear {
     /** 강화 한 번의 비용: 성공 확률 · 강화석 · 빛나는 강화석 (실패해도 단계는 그대로) */
     public record EnhCost(double rate, int stone, int bright) {}
 
-    /** 제작 비용: 실버 · 골드 · 재료 (아이템 ID → 수) */
-    public record Cost(int silver, int gold, Map<String, Integer> items) {
-        public Cost plus(Cost o) {
-            Map<String, Integer> m = new LinkedHashMap<>(items);
-            for (Map.Entry<String, Integer> e : o.items.entrySet()) m.merge(e.getKey(), e.getValue(), Integer::sum);
-            return new Cost(silver + o.silver, gold + o.gold, Collections.unmodifiableMap(m));
-        }
-    }
+    /** 2026-12-11 장비 큐브를 열어 나온 것 하나: 갑옷 (섬 · 컨셉 · 부위) · 등급 · 굴린 부옵션 */
+    public record Roll(Def def, String grade, List<Sub> subs) {}
 
     private static final List<String> ORDER = new ArrayList<>();
     private static final Map<String, Concept> CONCEPTS = new LinkedHashMap<>();
@@ -120,10 +118,7 @@ public final class ArmorGear {
                     }
                     byGrade.put(g, List.copyOf(at));
                 }
-                List<String> items = new ArrayList<>();
-                List<Object> il = i.listOrNull("items");
-                if (il != null) for (Object o : il) items.add((String) o);
-                ISLANDS.put(k, new Island(k, i.str("name"), i.str("set"), (int) i.num("level"), List.copyOf(concepts), List.copyOf(items), i.truthy("shop"),
+                ISLANDS.put(k, new Island(k, i.str("name"), i.str("set"), (int) i.num("level"), List.copyOf(concepts), i.truthy("shop"),
                         !i.has("drops") || i.truthy("drops"), i.strOr("look", "l0"), Collections.unmodifiableMap(byGrade), Collections.unmodifiableMap(gradeOf),
                         Collections.unmodifiableMap(names)));
             }
@@ -603,7 +598,7 @@ public final class ArmorGear {
         out.add(RULE);
         out.add("§r§3부옵션");
         if (subs.isEmpty() && subCount(grade) > 0) {
-            out.add("§r§8  만들 때 " + subCount(grade) + "개 굴림");
+            out.add("§r§8  얻을 때 " + subCount(grade) + "개 굴림");
         } else if (subs.isEmpty()) {
             out.add("§r§8  없음 (희귀부터 등급마다 하나씩)");
         } else {
@@ -750,37 +745,126 @@ public final class ArmorGear {
         return best != null ? best : lowest;
     }
 
-    /** 제작할 수 있는 등급 (희귀 ~ 초월 — craft.set 의 차례) */
-    public static List<String> craftGrades() {
-        return new ArrayList<>(CFG.obj("craft").obj("set").keys());
+    // ------------------------------------------------------------------ 장비 큐브 · 장비 분해 (2026-12-11)
+
+    /** 장비 큐브 아이템 ID 앞부분 (rpg:gear_cube_<섬>) */
+    public static final String CUBE_PREFIX = "rpg:gear_cube_";
+
+    private static Obj cube() {
+        return CFG.objOrNull("cube");
     }
 
-    /** 한 부위 제작 비용 (한 벌 값 × 섬 레벨 배율 × 부위 값 몫 — 올림). 일반이거나 모르는 섬이면 null */
-    public static Cost craftCost(String island, String grade, String piece) {
-        Island is = island(island);
-        Obj c = CFG.obj("craft");
-        Obj g = c.obj("set").objOrNull(grade);
-        if (g == null || is == null) return null;
-        double scale = curve(c.obj("levelScale"), is.level());
-        double psum = 0;
-        for (String p : PIECES) psum += R.obj("ARMOR_PIECES").obj(p).num("price");
-        double k = R.obj("ARMOR_PIECES").obj(piece).num("price") / psum * scale;
-        int silver = (int) Math.ceil(g.numOr("silver", 0) * k - 1e-9);
-        int gold = (int) Math.ceil(g.numOr("gold", 0) * k - 1e-9);
-        int n = (int) Math.ceil(g.numOr("items", 0) * k - 1e-9);
-        Map<String, Integer> items = new LinkedHashMap<>();
-        for (String id : is.items()) items.merge(id, n, Integer::sum);
-        return new Cost(silver, gold, Collections.unmodifiableMap(items));
+    /** 장비 큐브가 있는 섬 (몬스터가 큐브를 떨어뜨리는 섬 — 섬 차례) */
+    public static List<Island> cubeIslands() {
+        List<Island> out = new ArrayList<>();
+        if (CFG == null || cube() == null) return out;
+        for (Island i : ISLANDS.values()) if (i.drops()) out.add(i);
+        return out;
     }
 
-    /** 한 벌 제작 비용 (부위 넷의 합) */
-    public static Cost craftSetCost(String island, String grade) {
-        Cost sum = new Cost(0, 0, Map.of());
-        for (String p : PIECES) {
-            Cost c = craftCost(island, grade, p);
-            if (c == null) return null;
-            sum = sum.plus(c);
+    /** 그 섬의 장비 큐브 아이템 ID */
+    public static String cubeId(String island) {
+        return CUBE_PREFIX + island;
+    }
+
+    /** 장비 큐브 아이템 ID → 섬 (큐브가 아니면 null) */
+    public static Island cubeIsland(String itemId) {
+        if (itemId == null || !itemId.startsWith(CUBE_PREFIX) || cube() == null) return null;
+        Island i = ISLANDS.get(itemId.substring(CUBE_PREFIX.length()));
+        return i != null && i.drops() ? i : null;
+    }
+
+    /** 큐브 이름 ("사막 섬 장비 큐브") */
+    public static String cubeName(Island island) {
+        return island.name() + " " + cube().strOr("name", "장비 큐브");
+    }
+
+    /** 웅크리고 우클릭 한 번에 여는 큐브 수 */
+    public static int cubeMulti() {
+        Obj c = cube();
+        return c == null ? 1 : (int) Math.max(1, c.numOr("multi", 10));
+    }
+
+    /** 열기 연출 틱 (큐브가 떠서 돌다가 터질 때까지) */
+    public static int cubeOpenTicks() {
+        Obj c = cube();
+        return c == null ? 26 : (int) Math.max(8, c.numOr("openTicks", 26));
+    }
+
+    /**
+     * 큐브 하나를 엶: 등급 (drop.grades 무게) → 그 섬 · 그 등급의 세트 다섯 가운데 하나 → 부위 넷 가운데 하나 → 부옵션 (등급 수만큼). 굴릴 수 없으면 null
+     */
+    public static Roll rollCube(Island island, DoubleSupplier rng) {
+        if (island == null) return null;
+        String grade = rollGrade(rng);
+        String concept = rollConcept(island, grade, rng);
+        if (concept == null) return null;
+        String piece = PIECES.get(Math.min(PIECES.size() - 1, (int) Math.floor(rng.getAsDouble() * PIECES.size())));
+        Def d = def(island.key(), concept, piece);
+        return d == null ? null : new Roll(d, grade, rollSubs(d, grade, rng));
+    }
+
+    /** 큐브 설명 (색 있는 줄): 섬 · 요구 레벨 · 등급 확률 · 여는 법 · 분해 골드 */
+    public static List<String> cubeLore(Island island) {
+        List<String> out = new ArrayList<>();
+        if (island == null) return out;
+        out.add("§r§7" + island.name() + " 갑옷이 하나 들어 있습니다 §8(착용 " + island.level() + "렙)");
+        out.add(RULE);
+        StringBuilder odds = new StringBuilder("§r");
+        int n = 0;
+        for (String g : grades()) {
+            double w = gradeWeight(g) * 100;
+            if (w <= 0) continue;
+            if (n == 3) {
+                out.add(odds.toString());
+                odds = new StringBuilder("§r");
+            } else if (n > 0) {
+                odds.append("§8 · ");
+            }
+            odds.append(gradeColor(g, false)).append(gradeName(g)).append("§r§7 ").append(Js.str(round2(w))).append("%");
+            n++;
         }
+        out.add(odds.toString());
+        out.add("§r§8등급마다 세트 다섯 가운데 하나 · 부위 · 부옵션은 열 때 정해짐");
+        out.add(RULE);
+        out.add("§r§e우클릭: 열기 §8· §e웅크리고 우클릭: " + cubeMulti() + "개까지 한 번에");
+        out.add("§r§8안 쓰면 대장장이 장비 분해 → §6골드 " + cubeGold(island) + "§8 (개당)");
+        return out;
+    }
+
+    private static Obj salvage() {
+        return CFG == null ? null : CFG.objOrNull("salvage");
+    }
+
+    /** 장비 분해가 있는지 (규칙에 salvage) */
+    public static boolean salvageEnabled() {
+        return salvage() != null;
+    }
+
+    private static int salvageGold(double base, double level) {
+        Obj s = salvage();
+        if (s == null || base <= 0) return 0;
+        return (int) Math.max(1, Math.round(base * curve(s.obj("levelScale"), level)));
+    }
+
+    /** 갑옷 하나를 분해하면 받는 골드 (등급 값 × 섬 레벨 배율 — 반올림 · 최소 1, 분해가 없으면 0) */
+    public static int salvageGold(Def d, String grade) {
+        Obj s = salvage();
+        return s == null || d == null ? 0 : salvageGold(s.obj("gold").numOr(grade, 0), d.level());
+    }
+
+    /** 장비 큐브 하나를 열지 않고 분해하면 받는 골드 */
+    public static int cubeGold(Island island) {
+        Obj s = salvage();
+        return s == null || island == null ? 0 : salvageGold(s.numOr("cube", 0), island.level());
+    }
+
+    /** 큐브 하나를 열어 나온 갑옷을 분해할 때의 기대 골드 (등급 무게로 — 밸런스 표 · 시험용) */
+    public static double cubeExpectedGold(Island island) {
+        double sum = 0;
+        if (island == null) return 0;
+        Def any = island.concepts().isEmpty() ? null : def(island.key(), island.concepts().get(0), "chest");
+        for (String g : grades()) sum += gradeWeight(g) * salvageGold(any, g);
         return sum;
     }
 

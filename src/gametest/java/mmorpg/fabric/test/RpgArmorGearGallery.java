@@ -8,7 +8,9 @@ import mmorpg.core.Weapons;
 import mmorpg.fabric.RpgItems;
 import mmorpg.fabric.economy.Wallet;
 import mmorpg.fabric.gear.ArmorData;
-import mmorpg.fabric.smith.ArmorCraft;
+import mmorpg.fabric.gear.ArmorSystem;
+import mmorpg.fabric.gear.GearCubes;
+import mmorpg.fabric.smith.Salvage;
 import mmorpg.fabric.smith.ArmorEnhance;
 import mmorpg.fabric.smith.Smith;
 import mmorpg.fabric.smith.SmithUi;
@@ -39,9 +41,10 @@ import org.slf4j.LoggerFactory;
  * <ul>
  *   <li>입은 모습 — 갑옷이 보이지 않아야 함 (3인칭 앞 · 뒤, 마네킹 둘)</li>
  *   <li>가방: 방패 성벽 섬 컨셉 넷 × 부위 넷 (줄마다 등급) · 초월 설명 (주옵션 · 부옵션 넷 · 특수 능력)</li>
- *   <li>대장장이 갑옷 제작 (상자 창): 섬 고르기 → 섬 창 (컨셉 × 등급) → 부위 창 → 확인 → 만듦</li>
+ *   <li>2026-12-11 장비 큐브: 가방의 섬마다 큐브 · 설명 → 큐브 열기 연출 (초월 — 떠오름 · 등급 색이 오름 · 터짐 · 갑옷이 빨려 듦, 1 · 3인칭) → 열 개 한 번에</li>
+ *   <li>2026-12-11 장비 분해 (상자 창 — 예전 갑옷 제작 자리): 목록 · 바로 분해 · 확인 창 (영웅) · 큐브 묶음 (하나 / 모두) · 한꺼번에</li>
  *   <li>갑옷 강화 (상자 창 — 무기 강화 창의 갑옷 탭) → 확인 → 망치질 → +11</li>
- *   <li>대장장이 전용 창 (모드 클라이언트): 갑옷 제작 쪽 · 갑옷 강화 탭</li>
+ *   <li>대장장이 전용 창 (모드 클라이언트): 갑옷 강화 탭 · 제작 탭의 장비 분해 쪽</li>
  *   <li>갑옷 상점 · 핫바 (평타 직후 — 하얀 쿨다운 덮개가 없어야 함)</li>
  * </ul>
  * 사진 이름 ag_* → ci-logs 의 shots/.
@@ -72,7 +75,8 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
             ctx.waitTicks(20);
             worn(ctx, server);
             inventory(ctx, server);
-            craft(ctx, server);
+            cubes(ctx, server);
+            salvage(ctx, server);
             enhance(ctx, server);
             smithUi(ctx, server);
             shop(ctx, server);
@@ -183,62 +187,174 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
 
     // ------------------------------------------------------------ 대장장이
 
-    /** 갑옷 제작 쪽 (상자 창) → 사막 섬 → 섬 창 (등급 탭 — 초월 · 희귀) → 첫 세트 희귀 → 부위 창 → 투구 확인 창 → 만듦 (재료 · 실버는 투구 몫과 조금만) */
-    private void craft(ClientGameTestContext ctx, TestServerContext server) {
-        ArmorGear.Island isle = ArmorGear.island("sands");
-        String concept = ArmorGear.sets("sands", "rare").get(0); // 2026-12-10 희귀의 첫 세트
-        ArmorGear.Cost helm = ArmorGear.craftCost("sands", "rare", "helmet");
+    /** 가방의 갑옷 수 (등급 grade 만 — null 이면 모두) */
+    private static int armorCount(MinecraftServer s, String grade) {
+        int n = 0;
+        ServerPlayer sp = player(s);
+        for (int i = 0; i < sp.getInventory().getContainerSize(); i++) {
+            ArmorGear.Worn w = ArmorData.worn(sp.getInventory().getItem(i));
+            if (w != null && (grade == null || grade.equals(w.grade()))) n++;
+        }
+        return n;
+    }
+
+    /**
+     * 2026-12-11 장비 큐브: 가방의 섬마다 큐브 (핫바 2 = 사막 섬 ×12) · 설명 → 손에 든 사막 섬 큐브를 엶 (난수를 정해 초월 — 등급 색이 끝까지 오름: 떠오름 · 오르는 중 ·
+     * 터지기 직전 · 터짐 · 갑옷이 빨려 듦) → 3인칭 뒤에서 한 번 더 → 웅크리고 열 개 한 번에 (난수 그대로)
+     */
+    private void cubes(ClientGameTestContext ctx, TestServerContext server) {
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
-            Wallet.set(sp, Economy.Kind.SILVER, helm.silver() + 5);
-            int slot = 9;
-            for (var x : helm.items().entrySet()) sp.getInventory().setItem(slot++, new ItemStack(Icon.itemById(x.getKey()), x.getValue() + 3));
-            Forms.close(sp);
-            Smith.openCraftPage(sp, 3); // 넷째 쪽 = 갑옷 제작
+            sp.getInventory().clearContent();
+            List<ArmorGear.Island> all = ArmorGear.cubeIslands();
+            for (int i = 0; i < all.size(); i++) sp.getInventory().setItem(i < 9 ? i : 18 + i, GearCubes.stack(all.get(i), all.get(i).key().equals("sands") ? 12 : 1 + i));
         });
-        if (!waitChest(ctx, "갑옷 제작")) failures.add("armor craft page did not open");
-        ctx.takeScreenshot("ag_craft_page");
-        int isleSlot = ArmorCraft.islandSlot("sands");
-        hoverSlot(ctx, isleSlot);
-        ctx.takeScreenshot("ag_craft_page_tooltip");
-        clickSlot(ctx, isleSlot);
-        if (!waitChest(ctx, isle.name() + " 갑옷 제작")) failures.add("island window did not open");
-        hoverSlot(ctx, 53); // (마우스를 빈 칸으로 — 앞에서 누른 자리의 설명이 세트 칸을 가리지 않게)
-        ctx.takeScreenshot("ag_craft_island");
-        // 2026-12-10 등급 탭: 초월 탭 (그 등급의 세트 다섯 — 희귀와 컨셉이 다름) → 다시 희귀 탭 → 첫 세트
-        clickSlot(ctx, ArmorCraft.gradeTab(3));
-        if (!waitChest(ctx, "초월")) failures.add("transcend tab did not open");
-        hoverSlot(ctx, 53);
-        ctx.takeScreenshot("ag_craft_island_transcend");
-        hoverSlot(ctx, ArmorCraft.setSlot(0));
-        ctx.takeScreenshot("ag_craft_island_tooltip");
-        clickSlot(ctx, ArmorCraft.gradeTab(0));
-        if (!waitChest(ctx, "희귀")) failures.add("rare tab did not open");
-        clickSlot(ctx, ArmorCraft.setSlot(0));
-        if (!waitChest(ctx, ArmorGear.setName("sands", concept, "rare") + " 세트")) failures.add("pieces window did not open");
-        ctx.takeScreenshot("ag_craft_pieces");
-        hoverSlot(ctx, ArmorCraft.PIECE_FIRST);
-        ctx.takeScreenshot("ag_craft_pieces_tooltip");
-        net.minecraft.world.item.Item helmet = mmorpg.fabric.gear.GearItems.armorItem(ArmorGear.def("sands", concept, "helmet"));
-        clickSlot(ctx, ArmorCraft.PIECE_FIRST);
-        if (!waitChest(ctx, "갑옷 제작")) failures.add("confirm window did not open");
-        ctx.takeScreenshot("ag_craft_confirm");
-        clickSlot(ctx, 11);
-        if (!waitChest(ctx, "희귀")) failures.add("back to the pieces window");
+        ctx.setScreen(() -> new InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+        ctx.waitTicks(5);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cubes_inventory").withSize(1280, 720));
+        double[] at = ctx.computeOnClient(mc -> {
+            var sc = mc.gui.screen();
+            double k = (double) mc.getWindow().getScreenWidth() / sc.width;
+            double left = (sc.width - 176) / 2.0;
+            double top = (sc.height - 166) / 2.0;
+            return new double[] {(left + 8 + 2 * 18 + 8) * k, (top + 142 + 8) * k}; // 핫바 2 (사막 섬 큐브)
+        });
+        ctx.getInput().setCursorPos(at[0], at[1]);
+        ctx.waitTicks(5);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_tooltip").withSize(1280, 720));
+        ctx.setScreen(() -> null);
+        ctx.getInput().pressKey(options -> options.keyHotbarSlots[2]);
+        ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        ctx.getInput().lookAt(0F, 6F);
         ctx.waitTicks(10);
-        ctx.takeScreenshot("ag_crafted");
-        boolean got = server.computeOnServer(s -> RpgGearTests.countIn(player(s), helmet) == 1);
-        if (!got) failures.add("helmet not crafted");
-        // 네 부위 한 번에 (모자람 — 재료 부족 문구)
-        clickSlot(ctx, ArmorCraft.SET_SLOT);
-        if (!waitChest(ctx, "갑옷 제작")) failures.add("set confirm window");
+        boolean held = server.computeOnServer(s -> player(s).getMainHandItem().getItem() instanceof mmorpg.fabric.gear.GearCubeItem);
+        if (!held) failures.add("sands cube not in hand");
+        // 초월이 나오게 (등급 색이 흰빛 → 파랑 → 보라 → 주황 → 빨강으로 오름)
+        int opened = server.computeOnServer(s -> {
+            ArmorSystem.rand = () -> 0.9999;
+            int n = GearCubes.open(player(s), net.minecraft.world.InteractionHand.MAIN_HAND, false);
+            ArmorSystem.rand = Math::random;
+            return n;
+        });
+        if (opened != 1) failures.add("cube did not open: " + opened);
+        boolean busy = server.computeOnServer(s -> GearCubes.opening(player(s)));
+        if (!busy) failures.add("not opening after the use");
+        ctx.waitTicks(5);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_open_1_rise").withSize(1280, 720));
+        ctx.waitTicks(8);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_open_2_climb").withSize(1280, 720));
+        ctx.waitTicks(10);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_open_3_peak").withSize(1280, 720));
+        ctx.waitTicks(5);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_open_4_burst").withSize(1280, 720));
+        ctx.waitTicks(4);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_open_5_item").withSize(1280, 720));
+        ctx.waitTicks(20);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_open_6_after").withSize(1280, 720));
+        int top = server.computeOnServer(s -> armorCount(s, "transcend"));
+        int left = server.computeOnServer(s -> player(s).getMainHandItem().getCount());
+        if (top != 1 || left != 11) failures.add("transcend piece " + top + " · cubes left " + left);
+        // 3인칭 뒤에서 한 번 더 (영웅 — 주황)
+        ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        ctx.waitTicks(5);
+        server.runOnServer(s -> {
+            ArmorSystem.rand = () -> 0.97;
+            GearCubes.open(player(s), net.minecraft.world.InteractionHand.MAIN_HAND, false);
+            ArmorSystem.rand = Math::random;
+        });
+        ctx.waitTicks(20);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_open_back_climb").withSize(1280, 720));
+        ctx.waitTicks(8);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_open_back_burst").withSize(1280, 720));
+        ctx.waitTicks(30);
+        // 열 개 한 번에 (웅크림 — 난수 그대로)
+        ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        int many = server.computeOnServer(s -> GearCubes.open(player(s), net.minecraft.world.InteractionHand.MAIN_HAND, true));
+        if (many != 10) failures.add("ten at once: " + many);
+        ctx.waitTicks(29);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_open_multi_burst").withSize(1280, 720));
+        ctx.waitTicks(12);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_open_multi_items").withSize(1280, 720));
+        ctx.waitTicks(40);
+        int total = server.computeOnServer(s -> armorCount(s, null));
+        int rest = server.computeOnServer(s -> player(s).getMainHandItem().getCount());
+        if (total != 12 || rest != 0) failures.add("twelve pieces from twelve cubes: " + total + " · cubes left " + rest);
+        ctx.setScreen(() -> new InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+        ctx.waitTicks(5);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_cubes_opened_inventory").withSize(1280, 720));
+        ctx.setScreen(() -> null);
+        server.runCommand("clear @a");
+        LOG.info("[armorgear-gallery] cubes opened={} many={} pieces={}", opened, many, total);
+    }
+
+    /**
+     * 2026-12-11 장비 분해 (상자 창 — 제작 창의 넷째 쪽, 예전 갑옷 제작 자리): 목록 (일반 · 희귀 · 영웅 · 초월 · +3 강화 · 큐브 ×7 — 상점에서 산 갑옷은 없음) → 일반 = 바로 →
+     * 영웅 = 확인 창 → 큐브 묶음 = 하나 / 모두 → 한꺼번에 (희귀)
+     */
+    private void salvage(ClientGameTestContext ctx, TestServerContext server) {
+        server.runOnServer(s -> {
+            ServerPlayer sp = player(s);
+            sp.getInventory().clearContent();
+            Wallet.set(sp, Economy.Kind.GOLD, 0);
+            sp.getInventory().setItem(9, piece("sands", ArmorGear.sets("sands", "common").get(0), 1, "common"));
+            sp.getInventory().setItem(10, piece("sands", ArmorGear.sets("sands", "rare").get(0), 0, "rare"));
+            sp.getInventory().setItem(11, piece("shieldwall", ArmorGear.sets("shieldwall", "hero").get(0), 1, "hero"));
+            sp.getInventory().setItem(12, piece("rift", ArmorGear.sets("rift", "transcend").get(0), 2, "transcend"));
+            ItemStack plus = piece("frost", ArmorGear.sets("frost", "common").get(0), 3, "common");
+            ArmorData.setEnh(plus, 3);
+            sp.getInventory().setItem(13, plus);
+            sp.getInventory().setItem(14, GearCubes.stack(ArmorGear.island("muspel"), 7));
+            sp.getInventory().setItem(15, ArmorData.markNoGold(piece("midgard", ArmorGear.sets("midgard", "common").get(0), 1, "common"))); // 상점 갑옷 — 목록에 없어야 함
+            Forms.close(sp);
+            Smith.openCraftPage(sp, Smith.salvagePageIndex());
+        });
+        if (!waitChest(ctx, "장비 분해")) failures.add("salvage page did not open");
+        hoverSlot(ctx, 26); // (마우스를 빈 칸으로)
+        ctx.takeScreenshot("ag_salvage_page");
+        hoverSlot(ctx, Salvage.FIRST + 3);
+        ctx.takeScreenshot("ag_salvage_tooltip_transcend");
+        hoverSlot(ctx, Salvage.FIRST + 5);
+        ctx.takeScreenshot("ag_salvage_tooltip_cube");
+        hoverSlot(ctx, Salvage.ALL_SLOT);
+        ctx.takeScreenshot("ag_salvage_tooltip_bulk");
+        // 일반 갑옷: 바로 분해
+        clickSlot(ctx, Salvage.FIRST);
+        ctx.waitTicks(6);
+        hoverSlot(ctx, 26);
+        ctx.takeScreenshot("ag_salvage_done");
+        long g1 = server.computeOnServer(s -> Wallet.get(player(s), Economy.Kind.GOLD));
+        if (g1 != 1) failures.add("common chest → 1 gold: " + g1);
+        // 영웅 갑옷 (이제 둘째 칸): 확인 창 → 분해
+        clickSlot(ctx, Salvage.FIRST + 1);
+        ctx.waitTicks(6);
+        ctx.takeScreenshot("ag_salvage_confirm");
         clickSlot(ctx, 11);
-        if (!waitChest(ctx, "희귀")) failures.add("back to the pieces window (set)");
-        ctx.takeScreenshot("ag_craft_lack_set");
+        ctx.waitTicks(6);
+        long g2 = server.computeOnServer(s -> Wallet.get(player(s), Economy.Kind.GOLD));
+        if (g2 != 11) failures.add("hero chest → +10 gold: " + g2);
+        // 큐브 묶음 (희귀 · 초월 · +3 다음 — 넷째 칸): 하나 / 모두 → 모두
+        clickSlot(ctx, Salvage.FIRST + 3);
+        ctx.waitTicks(6);
+        ctx.takeScreenshot("ag_salvage_cubes");
+        clickSlot(ctx, 13);
+        ctx.waitTicks(6);
+        long g3 = server.computeOnServer(s -> Wallet.get(player(s), Economy.Kind.GOLD));
+        if (g3 != 18) failures.add("seven cubes → +7 gold: " + g3);
+        // 한꺼번에 (희귀 투구만 — 초월 · 강화한 것은 남음)
+        clickSlot(ctx, Salvage.ALL_SLOT);
+        ctx.waitTicks(6);
+        ctx.takeScreenshot("ag_salvage_bulk_confirm");
+        clickSlot(ctx, 11);
+        ctx.waitTicks(6);
+        hoverSlot(ctx, 26);
+        ctx.takeScreenshot("ag_salvage_end");
+        long g4 = server.computeOnServer(s -> Wallet.get(player(s), Economy.Kind.GOLD));
+        int kept = server.computeOnServer(s -> armorCount(s, null));
+        if (g4 != 19 || kept != 3) failures.add("bulk → +1 gold, three pieces kept (transcend · +3 · bought): " + g4 + " / " + kept);
         server.runOnServer(s -> Forms.close(player(s)));
         ctx.setScreen(() -> null);
         ctx.waitTicks(5);
-        LOG.info("[armorgear-gallery] craft got={}", got);
+        LOG.info("[armorgear-gallery] salvage gold={} kept={}", g4, kept);
     }
 
     /** 갑옷 강화 (상자 창): 영웅 방패 성벽 갑옷 +10 을 입고 무기 강화 창 → 갑옷 탭 → 입은 갑옷 → 확인 → 망치질 (성공으로 정함) → +11 */
@@ -288,7 +404,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         LOG.info("[armorgear-gallery] enhance +{}", enh);
     }
 
-    /** 대장장이 전용 창 (모드 클라이언트): 갑옷 강화 탭 · 제작 갑옷 쪽 */
+    /** 대장장이 전용 창 (모드 클라이언트): 갑옷 강화 탭 · 제작 탭의 장비 분해 쪽 (2026-12-11 — 예전 갑옷 제작 쪽) */
     private void smithUi(ClientGameTestContext ctx, TestServerContext server) {
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
@@ -305,7 +421,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
             SmithUi.action(player(s), "page", "", 3, 0);
         });
         ctx.waitTicks(10);
-        ctx.takeScreenshot("ag_smithui_craft");
+        ctx.takeScreenshot("ag_smithui_salvage"); // 2026-12-11 제작 탭의 장비 분해 쪽 (가방의 고귀 투구)
         server.runOnServer(s -> SmithUi.action(player(s), "close", "", 0, 0));
         ctx.setScreen(() -> null);
         ctx.waitTicks(5);

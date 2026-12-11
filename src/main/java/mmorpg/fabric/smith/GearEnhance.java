@@ -229,7 +229,7 @@ public final class GearEnhance {
                 .deco());
         form.set(SCROLL_SLOT, Slot.of(EnhanceWindow.SCROLL.str("icon"), EnhanceWindow.SCROLL.str("color") + "보유 " + EnhanceWindow.SCROLL.str("name") + " §f" + sc).count(sc));
         if (ArmorEnhance.enabled()) form.set(ARMOR_TAB_SLOT, ArmorEnhance.tabSlot());
-        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅·초월 무기 만들기", "§7섬 전리품으로 섬 갑옷 만들기 (희귀 ~ 초월)",
+        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅·초월 무기 만들기", "§7안 쓰는 갑옷 · 장비 큐브 분해 (골드)",
                 "§7전리품 · 보스 재료로 장신구 만들기"));
         int count = 0;
         for (int i = FIRST; i < lay.at().length; i++) {

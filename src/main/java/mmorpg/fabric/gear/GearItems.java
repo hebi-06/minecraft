@@ -32,7 +32,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
- * 갑옷 (2026-12-04 개편 — 섬 × 컨셉 25 × 부위 넷 (2026-12-10 — 1,200 · 세트마다 등급이 정해져 있음), core.ArmorGear · 예전 갑옷 240 은 등록만 — {@link LegacyArmorItem}) · 재료 (레이드 재료 4 · 보스 재료 12 · 몬스터 전리품 6 · 룬 조각) · NPC 설정 도구 ·
+ * 갑옷 (2026-12-04 개편 — 섬 × 컨셉 25 × 부위 넷 (2026-12-10 — 1,200 · 세트마다 등급이 정해져 있음), core.ArmorGear · 예전 갑옷 240 은 등록만 — {@link LegacyArmorItem}) ·
+ * 2026-12-11 장비 큐브 (섬마다 — {@link GearCubeItem}) · 재료 (레이드 재료 4 · 보스 재료 12 · 몬스터 전리품 6 · 룬 조각) · NPC 설정 도구 ·
  * 0.37.0 아티팩트 20 ({@link ArtifactItem}) 등록,
  * 크리에이티브 탭 "RPG 장비 · 재료". 재료 이름 · 반짝임 · 쌓임은 애드온 아이템 정의 (assets/mmorpg/materials.json — tools/armor_items.py).
  */
@@ -47,6 +48,8 @@ public final class GearItems {
     private static final Map<String, RpgArmorItem> ARMOR_BY_ID = new LinkedHashMap<>();
     private static final Map<String, LegacyArmorItem> LEGACY_BY_ID = new LinkedHashMap<>();
     private static final Map<String, Item> BY_ID = new LinkedHashMap<>();
+    /** 2026-12-11 장비 큐브 (섬 키 → 아이템) */
+    private static final Map<String, GearCubeItem> CUBES = new LinkedHashMap<>();
     public static Item NPC_TOOL;
 
     private static ResourceKey<Item> key(String id) {
@@ -88,6 +91,14 @@ public final class GearItems {
             ARMOR.add(item);
             ARMOR_BY_ID.put(d.id(), item);
             BY_ID.put(d.id(), item);
+        }
+        // 2026-12-11 장비 큐브 (섬마다 — 몬스터 드랍 · 열면 그 섬 갑옷 하나, 쌓임 · 그림은 tools/gear_cube_art.py)
+        for (mmorpg.core.ArmorGear.Island isle : mmorpg.core.ArmorGear.cubeIslands()) {
+            String id = mmorpg.core.ArmorGear.cubeId(isle.key());
+            ResourceKey<Item> k = key(id);
+            GearCubeItem item = Registry.register(BuiltInRegistries.ITEM, k, new GearCubeItem(isle, new Item.Properties().stacksTo(64).setId(k)));
+            CUBES.put(isle.key(), item);
+            BY_ID.put(id, item);
         }
         // 예전 갑옷 240 (등록만 — 가진 아이템이 사라지지 않게, 눈에 띄면 새 갑옷으로)
         for (String type : R.strings("ARMOR_TYPE_ORDER")) {
@@ -203,10 +214,7 @@ public final class GearItems {
             }
             if (!to.isEmpty()) lines.add("§r§5초월 무기 레벨 올리기: " + String.join(" · ", to) + "렙");
         }
-        // 2026-12-04 섬 갑옷 제작 재료 (ARMOR_GEAR — 대장장이 갑옷 제작)
-        List<String> isles = new ArrayList<>();
-        for (mmorpg.core.ArmorGear.Island i : mmorpg.core.ArmorGear.islands()) if (i.items().contains(item)) isles.add(i.name());
-        if (!isles.isEmpty()) lines.add("§r§5갑옷 제작 재료: " + String.join(" · ", isles) + " §7(희귀 ~ 초월)");
+        // (2026-12-11 갑옷 제작이 없어져 "갑옷 제작 재료" 줄을 뺌 — 갑옷은 장비 큐브에서)
         String art = artifactUse(item);
         if (!art.isEmpty()) lines.add(art);
         return lines;
@@ -257,6 +265,16 @@ public final class GearItems {
     /** 새 갑옷 아이템 (없으면 null) */
     public static RpgArmorItem armorItem(mmorpg.core.ArmorGear.Def d) {
         return d == null ? null : ARMOR_BY_ID.get(d.id());
+    }
+
+    /** 2026-12-11 그 섬의 장비 큐브 아이템 (없으면 null) */
+    public static GearCubeItem cubeItem(String island) {
+        return island == null ? null : CUBES.get(island);
+    }
+
+    /** 장비 큐브 아이템 모두 (섬 차례) */
+    public static List<GearCubeItem> cubes() {
+        return List.copyOf(CUBES.values());
     }
 
     /** 예전 갑옷 ID 의 아이템 (없으면 null) */

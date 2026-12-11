@@ -11,7 +11,7 @@ import mmorpg.fabric.gear.GearItems;
 import mmorpg.fabric.gear.WeaponEnhance;
 import mmorpg.fabric.smith.EnhanceWindow;
 import mmorpg.fabric.smith.Smith;
-import mmorpg.fabric.smith.ArmorCraft;
+import mmorpg.fabric.smith.Salvage;
 import mmorpg.fabric.ui.FormNet;
 import mmorpg.fabric.ui.Forms;
 import mmorpg.fabric.ui.Inv;
@@ -30,7 +30,7 @@ import net.minecraft.world.item.Items;
  * 대장장이 게임 시험 (서버, 클라이언트 없이 창 흐름 — Forms.HEADLESS · Forms.answer): 무기 강화 (성공 · 실패 — +1~+5 그대로, +6 부터 한 단계 하락,
  * 수호 주문서는 실패했을 때만 사라지고 단계 유지 · 재료는 판정 때 소모), 재료가 모자라면 쓰지 않음, 망치질 도중 무기를 옮기면 취소 (재료 그대로),
  * 영웅 무기 레벨 올리기 (30 → 35 · 비용 · 강화 단계 · 모루 이름 유지), 보스 무기 제작 (재료 · 실버 · 별철 광석 소모, 모자라면 아무것도 쓰지 않음),
- * 0.36.0 초월 무기 레벨 올리기 (40 → 45 — 골드 + 공허 재료) · 2026-12-04 섬 갑옷 제작 (제작 창 넷째 쪽 — 섬 → 컨셉 · 등급 → 부위 · 네 부위 한 번에) · 갑옷 강화 (상한 없음).
+ * 0.36.0 초월 무기 레벨 올리기 (40 → 45 — 골드 + 공허 재료) · 2026-12-11 장비 분해 (제작 창 넷째 쪽 — 갑옷 · 장비 큐브 → 골드, 예전 갑옷 제작 자리) · 갑옷 강화 (상한 없음).
  * 강화 성공 여부는 EnhanceWindow.rand 로 정함 — 난수를 바꾸는 시험은 하나 (enhanceOutcomes) 에 모아 차례로 (함께 도는 시험끼리 섞이지 않게).
  */
 public final class RpgSmithTests {
@@ -283,116 +283,100 @@ public final class RpgSmithTests {
         finish(h, sp);
     }
 
-    /** 제작 창의 갑옷 제작 쪽으로 (윗줄 가운데 칸 = 다음 쪽 — 처음 여는 쪽은 가진 재료로 정해짐) */
-    private static boolean toArmorPage(ServerPlayer sp) {
+    /** 제작 창의 장비 분해 쪽으로 (윗줄 가운데 칸 = 다음 쪽 — 처음 여는 쪽은 가진 재료로 정해짐) */
+    private static boolean toSalvagePage(ServerPlayer sp) {
         for (int i = 0; i < 6; i++) {
             FormNet.ChestPayload c = chest(sp);
-            if (c != null && c.title().contains("갑옷 제작")) return true;
+            if (c != null && c.title().contains("장비 분해")) return true;
             Forms.answer(sp, 4, null);
         }
-        return chest(sp) != null && chest(sp).title().contains("갑옷 제작");
+        return chest(sp) != null && chest(sp).title().contains("장비 분해");
     }
 
     /**
-     * 2026-12-04 섬 갑옷 제작 (대장장이 제작 창 넷째 쪽 — 예전 공허의 갑옷 자리): 갑옷 제작 쪽 → 사막 섬 칸 → 섬 창 (등급 탭 · 그 등급의 세트 다섯 — 2026-12-10 등급마다 컨셉이
-     * 다름) → 희귀의 첫 세트 → 부위 창 →
-     * 투구 확인 창 → 실버가 1 모자라면 아무것도 쓰지 않음 → 채우면 실버 · 사막 전리품을 내고 희귀 투구 (부옵션 1개 굴림) → 네 부위 한 번에 (한 벌 비용) → 4부위 →
-     * 돌아가기 (섬 창 → 쪽) → 윗줄 가운데 칸: 장신구 쪽 → 영웅 쪽
+     * 2026-12-11 장비 분해 (대장장이 제작 창 넷째 쪽 — 예전 갑옷 제작 자리, 사용자 "제작은 안하고 … 안쓰는 장비나 큐브는 장비분해로 골드로"): 가방의 갑옷 · 장비 큐브가 목록에
+     * (입은 갑옷 · 상점에서 산 갑옷은 아님) → 일반 갑옷 칸 = 바로 분해 (골드 = ArmorGear.salvageGold) → 영웅 갑옷 칸 = 확인 창 (취소면 그대로 · 분해면 골드) →
+     * 큐브 묶음 = 하나 / 모두 (ArmorGear.cubeGold) → 한꺼번에 (일반 · 희귀 — 강화한 것은 빼고) → 강화한 갑옷 = 확인 창 → 빈 목록 → 윗줄 가운데 칸: 장신구 쪽 → 영웅 쪽
      */
     @GameTest(maxTicks = 40)
-    public void craftIslandArmor(GameTestHelper h) {
+    public void salvageGear(GameTestHelper h) {
         ServerPlayer sp = RpgGearTests.player(h);
-        sp.setExperienceLevels(20);
         Forms.HEADLESS.add(sp.getUUID());
-        h.assertTrue(ArmorCraft.enabled() && Smith.CRAFT_PAGES.size() == 5 && Smith.voidPage(3) && Smith.artifactPage(4), "armor craft page " + Smith.CRAFT_PAGES);
+        h.assertTrue(Salvage.enabled() && Smith.CRAFT_PAGES.size() == 5 && Smith.salvagePage(3) && Smith.salvagePageIndex() == 3 && Smith.artifactPage(4),
+                "salvage page " + Smith.CRAFT_PAGES);
         ArmorGear.Island isle = ArmorGear.island("sands");
-        List<String> rareSets = ArmorGear.sets("sands", "rare");
-        List<String> topSets = ArmorGear.sets("sands", "transcend");
-        h.assertTrue(rareSets.size() == 5 && topSets.size() == 5 && java.util.Collections.disjoint(rareSets, topSets), "five sets per grade, different concepts " + rareSets + " / " + topSets);
-        String concept = rareSets.get(0);
-        ArmorGear.Cost helm = ArmorGear.craftCost("sands", "rare", "helmet");
-        ArmorGear.Cost set = ArmorGear.craftSetCost("sands", "rare");
-        h.assertTrue(helm != null && set != null && helm.silver() > 0 && helm.gold() == 0 && set.items().size() == 2, "costs " + helm + " / " + set);
-        // 투구 + 한 벌 몫의 전리품
-        int slot = 18;
-        List<Item> mats = new java.util.ArrayList<>();
-        for (String id : set.items().keySet()) {
-            Item m = mmorpg.fabric.ui.Icon.itemById(id);
-            h.assertTrue(m != null, "loot item " + id);
-            mats.add(m);
-            int n = set.items().get(id) + helm.items().get(id);
-            for (; n > 0; n -= 64) sp.getInventory().setItem(slot++, new ItemStack(m, Math.min(64, n)));
-        }
-        mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, helm.silver() - 1);
-        ArmorGear.Def helmDef = ArmorGear.def("sands", concept, "helmet");
-        Item helmet = GearItems.armorItem(helmDef);
+        ArmorGear.Def commonChest = ArmorGear.def("sands", ArmorGear.sets("sands", "common").get(0), "chest");
+        ArmorGear.Def heroChest = ArmorGear.def("sands", ArmorGear.sets("sands", "hero").get(0), "chest");
+        ArmorGear.Def rareHelm = ArmorGear.def("sands", ArmorGear.sets("sands", "rare").get(0), "helmet");
+        ArmorGear.Def commonBoots = ArmorGear.def("sands", ArmorGear.sets("sands", "common").get(1), "boots");
+        ArmorGear.Def topHelm = ArmorGear.def("sands", ArmorGear.sets("sands", "transcend").get(0), "helmet");
+        int gCommon = ArmorGear.salvageGold(commonChest, "common");
+        int gHero = ArmorGear.salvageGold(heroChest, "hero");
+        int gRare = ArmorGear.salvageGold(rareHelm, "rare");
+        int gCube = ArmorGear.cubeGold(isle);
+        h.assertTrue(gCommon == 1 && gRare == 1 && gHero == 6 && gCube == 1, "sands (8렙) gold " + gCommon + " " + gRare + " " + gHero + " " + gCube);
+        Item cube = GearItems.cubeItem("sands");
+        h.assertTrue(cube != null && new ItemStack(cube).getMaxStackSize() == 64 && GearItems.cubes().size() == 12, "cube items " + GearItems.cubes().size());
+        // 가방: 0 일반 갑옷 · 1 영웅 갑옷 · 2 큐브 ×3 · 3 상점에서 산 갑옷 (골드 없음) · 4 희귀 투구 · 5 일반 신발 +2 / 입은 것: 초월 투구
+        sp.getInventory().setItem(0, mmorpg.fabric.gear.ArmorData.create(commonChest, "common", List.of(), 0));
+        sp.getInventory().setItem(1, mmorpg.fabric.gear.ArmorData.create(heroChest, "hero", List.of(new ArmorGear.Sub("hp", 1.0)), 0));
+        sp.getInventory().setItem(2, new ItemStack(cube, 3));
+        ItemStack bought = mmorpg.fabric.gear.ArmorData.markNoGold(mmorpg.fabric.gear.ArmorData.create(commonChest, "common", List.of(), 0));
+        sp.getInventory().setItem(3, bought);
+        sp.getInventory().setItem(4, mmorpg.fabric.gear.ArmorData.create(rareHelm, "rare", List.of(new ArmorGear.Sub("def", 1.5)), 0));
+        sp.getInventory().setItem(5, mmorpg.fabric.gear.ArmorData.create(commonBoots, "common", List.of(), 2));
+        sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, mmorpg.fabric.gear.ArmorData.create(topHelm, "transcend", List.of(), 0));
+        h.assertTrue(Salvage.goldOf(bought) == 0 && !mmorpg.fabric.gear.ArmorData.givesGold(bought) && Salvage.goldOf(sp.getInventory().getItem(0)) == gCommon
+                && Salvage.goldOf(new ItemStack(Items.DIRT)) == 0 && Salvage.goldOf(new ItemStack(cube)) == gCube, "gold of items");
+        h.assertTrue(Salvage.entries(sp).size() == 5 && Salvage.bulk(sp).size() == 2, "five to salvage (not the bought one · not the worn one), two in bulk: " + Salvage.entries(sp).size());
+        Smith.smithLoop(sp, "salvage", null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("장비 분해"), "opens on the salvage page: " + (chest(sp) == null ? null : chest(sp).title()));
+        Forms.answer(sp, -1, null);
         Smith.smithLoop(sp, "craft", null);
-        h.assertTrue(toArmorPage(sp), "armor craft page: " + (chest(sp) == null ? null : chest(sp).title()));
-        int isleSlot = ArmorCraft.islandSlot("sands");
-        h.assertTrue(isleSlot >= 0 && chest(sp).slots().get(isleSlot).icon().item().is(GearItems.armorItem(ArmorGear.def("sands", isle.concepts().get(0), "chest"))), "sands slot = sands chest");
-        Forms.answer(sp, isleSlot, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains(isle.name() + " 갑옷 제작"), "island window: " + (chest(sp) == null ? null : chest(sp).title()));
-        // 2026-12-10 등급 탭 (처음은 희귀): 초월 탭 → 그 등급의 세트 다섯 (컨셉 · 이름이 등급마다 다름) → 다시 희귀 탭
-        h.assertTrue(chest(sp).title().contains("희귀") && chest(sp).slots().get(ArmorCraft.setSlot(0)).name().contains(ArmorGear.setName("sands", concept) + " 세트")
-                && !chest(sp).slots().get(ArmorCraft.setSlot(4)).empty(), "rare tab first: " + chest(sp).slots().get(ArmorCraft.setSlot(0)).name());
-        java.util.Set<String> rareShown = new java.util.HashSet<>();
-        for (int i = 0; i < 5; i++) rareShown.add(chest(sp).slots().get(ArmorCraft.setSlot(i)).name());
-        Forms.answer(sp, ArmorCraft.gradeTab(3), null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("초월")
-                && chest(sp).slots().get(ArmorCraft.setSlot(0)).name().contains(ArmorGear.setName("sands", topSets.get(0)) + " 세트"),
-                "transcend tab: " + (chest(sp) == null ? null : chest(sp).title() + " / " + chest(sp).slots().get(ArmorCraft.setSlot(0)).name()));
-        java.util.Set<String> shown = new java.util.HashSet<>();
-        for (int i = 0; i < 5; i++) {
-            String nm = chest(sp).slots().get(ArmorCraft.setSlot(i)).name();
-            shown.add(nm);
-            h.assertTrue(nm.contains(ArmorGear.setName("sands", topSets.get(i)) + " 세트") && nm.contains(ArmorGear.concept(topSets.get(i)).name()), "transcend set " + i + ": " + nm);
-        }
-        h.assertTrue(shown.size() == 5 && rareShown.size() == 5 && java.util.Collections.disjoint(shown, rareShown), "five transcend sets, none of them on the rare tab " + shown);
-        Forms.answer(sp, ArmorCraft.gradeTab(0), null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("희귀"), "back to the rare tab");
-        Forms.answer(sp, ArmorCraft.setSlot(0), null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("희귀 " + ArmorGear.setName("sands", concept) + " 세트")
-                && chest(sp).title().contains(ArmorGear.concept(concept).name()), "pieces window: " + (chest(sp) == null ? null : chest(sp).title()));
-        h.assertTrue(chest(sp).slots().get(ArmorCraft.PIECE_FIRST).icon().item().is(helmet), "helmet at 10");
-        // 실버 1 부족: 그대로
-        Forms.answer(sp, ArmorCraft.PIECE_FIRST, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("갑옷 제작"), "confirm window");
+        h.assertTrue(toSalvagePage(sp), "salvage page from the craft pages: " + (chest(sp) == null ? null : chest(sp).title()));
+        FormNet.ChestPayload c = chest(sp);
+        h.assertTrue(c.slots().get(Salvage.FIRST).icon().item().is(GearItems.armorItem(commonChest)) && c.slots().get(Salvage.FIRST + 2).icon().item().is(cube)
+                && c.slots().get(Salvage.FIRST + 2).num() == 3 && !c.slots().get(Salvage.FIRST + 4).name().isEmpty() && c.slots().get(Salvage.FIRST + 5).name().isEmpty(),
+                "list: " + c.slots().get(Salvage.FIRST).name() + " / " + c.slots().get(Salvage.FIRST + 2).name());
+        h.assertTrue(String.join(" ", c.slots().get(Salvage.FIRST + 1).lore()).contains("골드 +" + gHero) && c.slots().get(Salvage.ALL_SLOT).name().contains("2개"),
+                "hero lore · bulk slot: " + c.slots().get(Salvage.FIRST + 1).lore() + " / " + c.slots().get(Salvage.ALL_SLOT).name());
+        // 일반 갑옷: 바로 분해
+        Forms.answer(sp, Salvage.FIRST, null);
+        h.assertTrue(body(sp).contains("완료") && RpgGearTests.gold(sp) == gCommon && sp.getInventory().getItem(0).isEmpty(), "common chest → gold: " + body(sp) + " " + RpgGearTests.gold(sp));
+        // 영웅 갑옷: 확인 창 — 취소면 그대로, 분해면 골드
+        Forms.answer(sp, Salvage.FIRST, null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().equals("장비 분해") && chest(sp).slots().get(13).icon().item().is(GearItems.armorItem(heroChest)), "hero confirm window");
+        Forms.answer(sp, 15, null);
+        h.assertTrue(RpgGearTests.gold(sp) == gCommon && !sp.getInventory().getItem(1).isEmpty(), "cancel keeps the hero chest");
+        Forms.answer(sp, Salvage.FIRST, null);
         Forms.answer(sp, 11, null);
-        h.assertTrue(body(sp).contains("재료 부족") && body(sp).contains("실버 1"), "lack: " + body(sp));
-        h.assertTrue(RpgGearTests.countIn(sp, helmet) == 0 && Inv.money(sp) == helm.silver() - 1, "nothing used");
-        for (String id : set.items().keySet()) {
-            h.assertTrue(RpgGearTests.countIn(sp, mmorpg.fabric.ui.Icon.itemById(id)) == set.items().get(id) + helm.items().get(id), "kept " + id);
-        }
-        // 실버를 채우고 (투구 + 한 벌) 다시
-        mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, helm.silver() + set.silver());
-        Forms.answer(sp, ArmorCraft.PIECE_FIRST, null);
+        h.assertTrue(body(sp).contains("완료") && RpgGearTests.gold(sp) == gCommon + gHero && sp.getInventory().getItem(1).isEmpty(), "hero chest → gold " + RpgGearTests.gold(sp));
+        // 큐브 묶음: 하나 → 모두
+        Forms.answer(sp, Salvage.FIRST, null);
+        h.assertTrue(chest(sp) != null && chest(sp).slots().get(4).icon().item().is(cube) && chest(sp).slots().get(13).name().contains("모두"), "cube window (one / all)");
         Forms.answer(sp, 11, null);
-        h.assertTrue(body(sp).contains("완료"), "helmet done: " + body(sp));
-        h.assertTrue(RpgGearTests.countIn(sp, helmet) == 1 && Inv.money(sp) == set.silver(), "paid helmet cost");
-        for (String id : set.items().keySet()) h.assertTrue(RpgGearTests.countIn(sp, mmorpg.fabric.ui.Icon.itemById(id)) == set.items().get(id), "used helmet share " + id);
-        ArmorGear.Worn made = null;
-        for (int i = 0; i < Inv.SIZE; i++) {
-            ArmorGear.Worn w = mmorpg.fabric.gear.ArmorData.worn(sp.getInventory().getItem(i));
-            if (w != null) made = w;
-        }
-        h.assertTrue(made != null && made.def().id().equals(helmDef.id()) && made.grade().equals("rare") && made.subs().size() == 1 && made.enh() == 0,
-                "rare helmet with 1 sub " + (made == null ? null : made.subs()));
-        // 네 부위 한 번에
-        Forms.answer(sp, ArmorCraft.SET_SLOT, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("갑옷 제작") && chest(sp).body().contains("세트"), "set confirm: " + body(sp));
+        h.assertTrue(RpgGearTests.gold(sp) == gCommon + gHero + gCube && sp.getInventory().getItem(2).getCount() == 2, "one cube → gold · two left " + sp.getInventory().getItem(2).getCount());
+        Forms.answer(sp, Salvage.FIRST, null);
+        Forms.answer(sp, 13, null);
+        h.assertTrue(RpgGearTests.gold(sp) == gCommon + gHero + gCube * 3 && sp.getInventory().getItem(2).isEmpty(), "all cubes → gold " + RpgGearTests.gold(sp));
+        // 한꺼번에 (일반 · 희귀 — 강화한 신발은 빼고): 희귀 투구만
+        Forms.answer(sp, Salvage.ALL_SLOT, null);
+        h.assertTrue(chest(sp) != null && chest(sp).body().contains("1개"), "bulk confirm: " + body(sp));
         Forms.answer(sp, 11, null);
-        h.assertTrue(body(sp).contains("완료"), "set done: " + body(sp));
-        for (String p : ArmorGear.PIECES) {
-            int n = RpgGearTests.countIn(sp, GearItems.armorItem(ArmorGear.def("sands", concept, p)));
-            h.assertTrue(n == (p.equals("helmet") ? 2 : 1), p + " " + n);
-        }
-        for (Item m : mats) h.assertTrue(RpgGearTests.countIn(sp, m) == 0, "used " + m);
-        h.assertTrue(Inv.money(sp) == 0, "silver 0: " + Inv.money(sp));
-        // 돌아가기 → 섬 창 → 쪽 → 윗줄 가운데 칸: 장신구 쪽 → 영웅 쪽
-        Forms.answer(sp, ArmorCraft.BACK_SLOT, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains(isle.name() + " 갑옷 제작"), "back to the island window");
-        Forms.answer(sp, ArmorCraft.ISLE_BACK, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().contains("섬 고르기"), "back to the page: " + (chest(sp) == null ? null : chest(sp).title()));
+        h.assertTrue(body(sp).contains("완료") && RpgGearTests.gold(sp) == gCommon + gHero + gCube * 3 + gRare && sp.getInventory().getItem(4).isEmpty()
+                && !sp.getInventory().getItem(5).isEmpty(), "bulk took the rare helmet only " + RpgGearTests.gold(sp));
+        // 강화한 일반 신발: 확인 창
+        Forms.answer(sp, Salvage.FIRST, null);
+        h.assertTrue(chest(sp) != null && chest(sp).body().contains("강화 +2"), "enhanced confirm: " + body(sp));
+        Forms.answer(sp, 11, null);
+        int total = gCommon + gHero + gCube * 3 + gRare + gCommon;
+        h.assertTrue(RpgGearTests.gold(sp) == total && Salvage.entries(sp).isEmpty() && body(sp).contains("완료"), "all gone, gold " + RpgGearTests.gold(sp) + " = " + total);
+        // 남은 것: 상점에서 산 갑옷 · 입은 초월 투구
+        h.assertTrue(ItemStack.isSameItemSameComponents(sp.getInventory().getItem(3), bought)
+                && sp.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(GearItems.armorItem(topHelm)), "bought · worn armor untouched");
+        // 한꺼번에 칸: 분해할 것이 없으면 그대로 · 윗줄 가운데 칸: 장신구 쪽 → 영웅 쪽
+        Forms.answer(sp, Salvage.ALL_SLOT, null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().contains("장비 분해") && RpgGearTests.gold(sp) == total, "nothing in bulk: " + (chest(sp) == null ? null : chest(sp).title()));
         Forms.answer(sp, 4, null);
         h.assertTrue(chest(sp) != null && chest(sp).title().contains("장신구"), "next page: " + (chest(sp) == null ? null : chest(sp).title()));
         Forms.answer(sp, 4, null);
