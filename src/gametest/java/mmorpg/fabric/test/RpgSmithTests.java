@@ -236,6 +236,41 @@ public final class RpgSmithTests {
     }
 
     /**
+     * 2026-12-11 무기 컨셉: 컨셉 무기의 레벨 올리기 (심해 검 30 → 35 — 같은 컨셉의 다음 단계 아이템): 비용은 예전 영웅과 같고 (실버 64 · 별철 광석 4),
+     * 굴려진 부옵션 · 강화 단계가 그대로 따라감. 확인 창의 무기 설명에 그 부옵션이 보임
+     */
+    @GameTest(maxTicks = 40)
+    public void raiseConceptWeaponKeepsSubs(GameTestHelper h) {
+        ServerPlayer sp = RpgGearTests.player(h);
+        Forms.HEADLESS.add(sp.getUUID());
+        Weapon w30 = Weapons.conceptWeapon("sword", "abyss", 30);
+        Weapons.SmithStep step = Weapons.nextLevelOf(w30);
+        h.assertTrue(step != null && step.to().id().equals("rpg:sword_abyss_l35") && step.emerald() == 64 && step.ore() == 4, "concept smith step " + step);
+        ItemStack stack = new ItemStack(RpgItems.byId(w30.id()));
+        WeaponEnhance.write(stack, 3);
+        List<mmorpg.core.ArmorGear.Sub> subs = List.of(new mmorpg.core.ArmorGear.Sub("crit", 0.7), new mmorpg.core.ArmorGear.Sub("boss", 1.1),
+                new mmorpg.core.ArmorGear.Sub("aspd", 0.9));
+        mmorpg.fabric.gear.WeaponData.set(stack, subs);
+        sp.getInventory().setItem(2, stack);
+        mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, 100);
+        sp.getInventory().setItem(21, new ItemStack(ore(), 10));
+        Smith.smithLoop(sp, "smith", null);
+        FormNet.ChestPayload c = chest(sp);
+        h.assertTrue(c != null && c.title().contains("레벨 올리기") && c.slots().get(FIRST).icon().item().is(RpgItems.byId(w30.id())), "raise window lists the concept weapon");
+        Forms.answer(sp, FIRST, null);
+        c = chest(sp);
+        String shown = c == null ? "" : String.join(" ", c.slots().get(13).lore());
+        h.assertTrue(c != null && c.title().contains("레벨 제한 올리기") && c.slots().get(13).icon().item().is(RpgItems.byId("rpg:sword_abyss_l35")) && shown.contains("치명타 확률")
+                && shown.contains("보스 피해") && !shown.contains("얻을 때"), "confirm shows the next tier with the kept sub options: " + shown);
+        Forms.answer(sp, 11, null);
+        ItemStack now = sp.getInventory().getItem(2);
+        h.assertTrue(now.is(RpgItems.byId("rpg:sword_abyss_l35")) && WeaponEnhance.of(now) == 3 && mmorpg.fabric.gear.WeaponData.subs(now).equals(subs),
+                "raised with the same enhance · subs: " + now + " " + mmorpg.fabric.gear.WeaponData.subs(now));
+        h.assertTrue(Inv.money(sp) == 100 - 64 && RpgGearTests.countIn(sp, ore()) == 6 && body(sp).contains("완료"), "paid: " + Inv.money(sp) + " · " + body(sp));
+        finish(h, sp);
+    }
+
+    /**
      * 0.36.0 초월 무기 레벨 올리기 40 → 45: 골드 15 + 공허 독주머니 40 · 균열 칼날 20 — 하나라도 모자라면 그대로, 채우면 내고 45렙 무기 (강화 단계 그대로).
      * 60렙 초월 무기는 목록에 없음
      */
