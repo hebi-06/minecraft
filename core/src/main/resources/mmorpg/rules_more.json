@@ -817,7 +817,7 @@
       "regen": {"name": "회복", "line": "guard", "stat": "regen", "set": 3, "color": "§d", "rgb": [255, 150, 170], "desc": "5초마다 최대 체력의 일부를 회복", "ability": {"name": "불씨", "text": "체력이 {below}% 아래로 떨어지면 {cool}초에 한 번, 최대 체력의 {heal*}%를 바로 회복합니다.", "heal": 6, "below": 30, "cool": 60}},
       "shield": {"name": "결계", "line": "guard", "stat": "shield", "set": 6, "color": "§e", "rgb": [250, 220, 120], "desc": "10초마다 최대 체력의 일부만큼 보호막", "ability": {"name": "수정 갑주", "text": "보호막이 있는 동안 받는 피해가 {cut*}% 줄어듭니다.", "cut": 2}},
       "thorns": {"name": "가시", "line": "guard", "stat": "thorns", "set": 30, "color": "§2", "rgb": [70, 160, 90], "desc": "맞으면 때린 적에게 최대 체력의 일부를 피해로", "ability": {"name": "가시 폭풍", "text": "체력이 {below}% 아래일 때 가시 피해가 {more*}% 늘어납니다.", "more": 25, "below": 50}},
-      "drop": {"name": "행운", "line": "fortune", "stat": "drop", "set": 40, "color": "§a", "rgb": [72, 214, 96], "desc": "몬스터 전리품 · 은화 · 갑옷 드랍 확률", "ability": {"name": "행운", "chance": 5}},
+      "drop": {"name": "행운", "line": "fortune", "stat": "drop", "set": 40, "color": "§a", "rgb": [72, 214, 96], "desc": "몬스터 전리품 · 은화 · 장비 큐브 드랍 확률", "ability": {"name": "행운", "chance": 5}},
       "raid": {"name": "약탈", "line": "fortune", "stat": "raid", "set": 25, "color": "§5", "rgb": [190, 90, 255], "desc": "보스 보상 덤 확률", "ability": {"name": "약탈", "chance": 5}},
       "exp": {"name": "탐험", "line": "fortune", "stat": "exp", "set": 25, "color": "§3", "rgb": [60, 210, 190], "desc": "몬스터 · 보스 경험치", "ability": {"name": "깨달음", "chance": 2.5, "mult": 3}},
       "silver": {"name": "재물", "line": "fortune", "stat": "silver", "set": 40, "color": "§6", "rgb": [245, 200, 80], "desc": "몬스터가 떨어뜨리는 실버의 양", "ability": {"name": "황금 손", "text": "몬스터가 실버를 떨어뜨리면 {chance*}% 확률로 두 배로 얻습니다.", "chance": 5}},
