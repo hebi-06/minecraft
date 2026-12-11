@@ -207,7 +207,7 @@ public final class Salvage {
         List<Entry> bulk = bulk(sp);
         form.set(Smith.TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7+1 ~ +10 무기 강화 창"));
         form.set(GOLD_SLOT, JobUpgrades.goldSlot(sp));
-        form.set(Smith.CRAFT_INFO_SLOT, Slot.of("textures/items/gold_nugget", "§6장비 분해 §7· §f갑옷 · 장비 큐브 → 골드").lore("§e누르면 " + nextLabel + " 보기",
+        form.set(Smith.CRAFT_INFO_SLOT, Slot.of("textures/items/anvil", "§6장비 분해 §7· §f갑옷 · 장비 큐브 → 골드").lore("§e누르면 " + nextLabel + " 보기",
                 "§7안 쓰는 갑옷 · 장비 큐브를 골드로 바꿉니다", "§7골드 = 등급 값 × 섬 레벨 배율", "§8상점에서 산 갑옷 · 예전 갑옷은 나오지 않음"));
         form.set(ALL_SLOT, bulk.isEmpty()
                 ? Slot.of("textures/items/hopper", "§7일반 · 희귀 한꺼번에").lore("§8분해할 일반 · 희귀 갑옷이 없습니다").dim()
@@ -223,7 +223,7 @@ public final class Salvage {
         List<String> lines = new ArrayList<>();
         if (list.isEmpty()) lines.add("§8분해할 갑옷 · 장비 큐브가 가방에 없습니다. §0(입은 갑옷은 벗어서 가방에)§r");
         else lines.add("§8칸을 누르면 분해해 골드로 바꿉니다" + (list.size() > MAX_LIST ? " §0(" + (list.size() - MAX_LIST) + "개 더 있음)" : "") + ".§r");
-        lines.add("§8윗줄 가운데 칸: " + nextLabel + " 쪽 · 깔때기 칸: 일반 · 희귀 한꺼번에.§r");
+        lines.add("§8윗줄 가운데 칸: " + nextLabel + " 쪽 · 그 오른쪽 칸: 일반 · 희귀 한꺼번에.§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));
         return form;

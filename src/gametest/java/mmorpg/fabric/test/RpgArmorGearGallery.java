@@ -225,7 +225,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         ctx.setScreen(() -> null);
         ctx.getInput().pressKey(options -> options.keyHotbarSlots[2]);
         ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-        ctx.getInput().lookAt(0F, 6F);
+        ctx.getInput().lookAt(0F, -3F); // (큐브는 몸 앞 2칸 · 머리 조금 위에 뜸)
         ctx.waitTicks(10);
         boolean held = server.computeOnServer(s -> player(s).getMainHandItem().getItem() instanceof mmorpg.fabric.gear.GearCubeItem);
         if (!held) failures.add("sands cube not in hand");
@@ -252,7 +252,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         ctx.waitTicks(20);
         ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_open_6_after").withSize(1280, 720));
         int top = server.computeOnServer(s -> armorCount(s, "transcend"));
-        int left = server.computeOnServer(s -> player(s).getMainHandItem().getCount());
+        int left = server.computeOnServer(s -> RpgGearTests.countIn(player(s), mmorpg.fabric.gear.GearItems.cubeItem("sands")));
         if (top != 1 || left != 11) failures.add("transcend piece " + top + " · cubes left " + left);
         // 3인칭 뒤에서 한 번 더 (영웅 — 주황)
         ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
@@ -277,7 +277,8 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         ctx.takeScreenshot(TestScreenshotOptions.of("ag_cube_open_multi_items").withSize(1280, 720));
         ctx.waitTicks(40);
         int total = server.computeOnServer(s -> armorCount(s, null));
-        int rest = server.computeOnServer(s -> player(s).getMainHandItem().getCount());
+        // (든 칸이 비면 나온 갑옷이 그 칸으로 들어오므로 손의 수가 아니라 큐브 수를 셈 — CI 48753739404)
+        int rest = server.computeOnServer(s -> RpgGearTests.countIn(player(s), mmorpg.fabric.gear.GearItems.cubeItem("sands")));
         if (total != 12 || rest != 0) failures.add("twelve pieces from twelve cubes: " + total + " · cubes left " + rest);
         ctx.setScreen(() -> new InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
         ctx.waitTicks(5);

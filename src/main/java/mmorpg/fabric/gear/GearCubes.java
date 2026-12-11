@@ -160,16 +160,19 @@ public final class GearCubes {
         return best;
     }
 
-    /** 큐브가 뜨는 자리: 몸 앞 (막혔으면 더 가까이, 다 막혔으면 머리 위) */
+    /**
+     * 큐브가 뜨는 자리: 몸 앞 2칸 · 머리 높이보다 조금 위 (1인칭에서는 조준점 바로 위, 3인칭 뒤 카메라에서는 머리 위로 보임 — 가슴 높이면 몸에 가려짐, CI 48753739404),
+     * 막혔으면 더 가까이, 다 막혔으면 머리 위
+     */
     private static Vec3 spot(ServerPlayer sp) {
         ServerLevel level = sp.level();
         Vec3 f = Vec3.directionFromRotation(0, sp.getYRot());
-        for (double d : new double[] {1.9, 1.4, 0.9}) {
-            Vec3 p = new Vec3(sp.getX() + f.x * d, sp.getY() + 1.2, sp.getZ() + f.z * d);
+        for (double d : new double[] {2.0, 1.4, 0.9}) {
+            Vec3 p = new Vec3(sp.getX() + f.x * d, sp.getY() + 1.85, sp.getZ() + f.z * d);
             BlockPos bp = BlockPos.containing(p);
             if (level.getBlockState(bp).getCollisionShape(level, bp).isEmpty()) return p;
         }
-        return new Vec3(sp.getX(), sp.getY() + 2.4, sp.getZ());
+        return new Vec3(sp.getX(), sp.getY() + 2.6, sp.getZ());
     }
 
     /** 연출을 시작하고, 끝나면 갑옷을 줌 */
@@ -306,30 +309,30 @@ public final class GearCubes {
             boolean swell = t >= ticks - 4;
             Vec3 pos = V.up(start, 0.5 * rise + 0.05 * Math.sin(t * 0.5));
             Quaternionf rot = new Quaternionf().rotateY(yaw0 + (float) Math.toRadians(deg)).rotateX((float) tilt);
-            cube.to(pos, rot, swell ? 1.0 : 0.25 + 0.55 * rise, 2);
+            cube.to(pos, rot, swell ? 0.9 : 0.25 + 0.45 * rise, 2);
             double[] col = ArmorSystem.gradeRgb(grades.get(Math.min(gi, step[0])));
             SkillFx.rune(level, feet, Opt.of("size", 1.1 + t * 0.03, "life", 0.14, "color", col, "alpha", 0.9, "progress", 1.0, "rate", 0.0, "spin", t * 14.0));
             if (t % 4 == 1) SkillFx.sparks(level, pos, col, 2, 1.2);
         });
-        // 터짐
+        // 터짐 (그림은 몸 앞 2칸이라 1인칭에서 화면을 덮지 않게 작게 — 4칸짜리 터짐은 화면 가득 굵은 픽셀로 보였음, CI 48753739404)
         fx.on(ticks, () -> {
             cube.to(at, null, 0.05, 2);
-            VfxKit.burst(fx, at, 2.0 + 0.6 * gi, end, 0);
-            VfxKit.sparks(fx, at, end, 10 + 5 * gi, 1.5 + 0.35 * gi, 0);
-            VfxKit.ring(fx, feet, 1.5 + 0.5 * gi, end, 0, 10);
-            VfxKit.glow(fx, at, 2.2 + 0.5 * gi, end, 0.7, 8);
+            VfxKit.burst(fx, at, 1.4 + 0.35 * gi, end, 0);
+            VfxKit.sparks(fx, at, end, 10 + 5 * gi, 1.2 + 0.25 * gi, 0);
+            VfxKit.ring(fx, feet, 1.2 + 0.35 * gi, end, 0, 10);
+            VfxKit.glow(fx, at, 1.6 + 0.35 * gi, end, 0.7, 8);
             ArmorSystem.dropFx(level, feet, best);
             SkillFx.play(level, "entity.firework_rocket.blast", at, 1.2, 0.6);
             if (gi >= 3) {
-                VfxKit.ring(fx, feet, 2.6 + 0.6 * (gi - 3), end, 3, 12);
-                VfxKit.sparks(fx, V.up(at, 0.4), end, 14, 2.4, 3);
-                VfxKit.burst(fx, V.up(at, 0.9), 1.6, Vfx.mix(end, VfxKit.WHITE, 0.5), 4);
+                VfxKit.ring(fx, feet, 2.0 + 0.4 * (gi - 3), end, 3, 12);
+                VfxKit.sparks(fx, V.up(at, 0.4), end, 14, 2.0, 3);
+                VfxKit.burst(fx, V.up(at, 0.7), 1.2, Vfx.mix(end, VfxKit.WHITE, 0.5), 4);
             }
             if (gi >= 4) {
-                VfxKit.ring(fx, feet, 3.8, end, 6, 14);
+                VfxKit.ring(fx, feet, 2.8, end, 6, 14);
                 SkillFx.play(level, "beacon.power", at, 1.4, 0.7);
                 fx.each(ticks + 1, ticks + 40, 2, t -> {
-                    SkillFx.rune(level, feet, Opt.of("size", 2.6, "life", 0.14, "color", end, "alpha", 0.95, "progress", 1.0, "rate", 0.0, "spin", t * 9.0));
+                    SkillFx.rune(level, feet, Opt.of("size", 2.0, "life", 0.14, "color", end, "alpha", 0.95, "progress", 1.0, "rate", 0.0, "spin", t * 9.0));
                     if (t % 4 == 1) VfxKit.sparks(fx, V.up(feet, 0.3 + (t - ticks) * 0.05), end, 3, 1.6, 0);
                 });
             }

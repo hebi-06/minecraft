@@ -74,7 +74,7 @@ public final class QuestTalk {
             opts.add(new Option("artifact", null, "§d장신구 제작 §7(반지 · 목걸이 · 귀걸이 · 팔찌)", Icon.item(mmorpg.core.Artifacts.id("ring", "hero"))));
         }
         // 2026-12-11 장비 분해 바로 가기 (제작 창의 장비 분해 쪽 — 안 쓰는 갑옷 · 장비 큐브를 골드로)
-        if (smith && Smith.salvagePageIndex() >= 0) opts.add(new Option("salvage", null, "§6장비 분해 §7(갑옷 · 큐브 → 골드)", Icon.of("textures/items/gold_nugget")));
+        if (smith && Smith.salvagePageIndex() >= 0) opts.add(new Option("salvage", null, "§6장비 분해 §7(갑옷 · 큐브 → 골드)", Icon.item(mmorpg.fabric.economy.EconomyItems.GOLD_COIN)));
         if (lv >= 0) opts.add(new Option("shop", null, "§b무기 상점 보기", DialogForm.SHOP));
         if (lv >= 0) opts.add(new Option("armor", null, "§b갑옷 상점 보기", Icon.of("textures/items/iron_chestplate")));
         if (runesmith) opts.add(new Option("runesmith", null, "§d룬 갈기 · 돌파 · 뽑기권", Icon.of(R.obj("RUNE_SMITH").str("shardIcon"))));
