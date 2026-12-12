@@ -221,7 +221,8 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         LOG.info("[armorgear-gallery] default keys: {}", keys[0]);
         LOG.info("[armorgear-gallery] auto salvage key label '{}' shared with '{}'", keys[2], keys[1]);
         if (!keys[1].isEmpty()) failures.add("auto salvage key shares its default key with " + keys[1]);
-        // 표시: 지갑 바로 위 · 핫바 위 체력 줄 앞에서 끝남 · 채팅 줄 아래
+        if (!"F7".equals(keys[2])) failures.add("auto salvage key label '" + keys[2] + "' (want F7)");
+        // 표시: 지갑 바로 위 · 체력 줄의 하트 앞에서 끝남 · 채팅 줄 아래
         String fit = ctx.computeOnClient(mc -> {
             int w = mc.getWindow().getGuiScaledWidth();
             int h = mc.getWindow().getGuiScaledHeight();
@@ -230,7 +231,7 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
             }
             int[] b = mmorpg.fabric.client.CubeAutoHud.box(w, h);
             int[] wb = mmorpg.fabric.client.WalletHud.box(w, h);
-            boolean ok = b[1] + b[3] <= wb[1] + 1 && b[1] >= h - 40 && b[0] >= 0 && b[0] + b[2] <= w / 2 - 91 - 2 && b[3] == 10;
+            boolean ok = b[1] + b[3] <= wb[1] + 1 && b[1] >= h - 40 && b[0] >= 0 && b[0] + b[2] <= w / 2 - 124 - 1 && b[3] == 10;
             return ok ? "" : "box " + java.util.Arrays.toString(b) + " wallet " + java.util.Arrays.toString(wb) + " gui " + w + "x" + h;
         });
         if (!fit.isEmpty()) failures.add("auto salvage hud: " + fit);
@@ -249,6 +250,13 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         int s2 = server.computeOnServer(s -> mmorpg.fabric.gear.CubeAuto.step(player(s)));
         String label = ctx.computeOnClient(mc -> mmorpg.fabric.client.CubeAutoHud.stepText(mmorpg.fabric.client.ClientCubeAuto.step()));
         if (c2 != 2 || s2 != 2 || !"희귀 이하".equals(label)) failures.add("two key presses → step 2: client " + c2 + " server " + s2 + " '" + label + "'");
+        String fit2 = ctx.computeOnClient(mc -> {
+            int w = mc.getWindow().getGuiScaledWidth();
+            int h = mc.getWindow().getGuiScaledHeight();
+            int[] b = mmorpg.fabric.client.CubeAutoHud.box(w, h);
+            return b[0] + b[2] <= w / 2 - 124 - 1 ? "" : "box " + java.util.Arrays.toString(b) + " gui " + w + "x" + h;
+        });
+        if (!fit2.isEmpty()) failures.add("auto salvage hud runs into the health bar when on: " + fit2);
         // 큐브 하나: 일반이 나옴 → 갑옷 대신 금화가 튀어나와 지갑으로
         int opened = server.computeOnServer(s -> {
             ArmorSystem.rand = () -> 0.0;

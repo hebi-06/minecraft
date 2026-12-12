@@ -213,7 +213,9 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
             LOG.info("[weapons12-gallery] laevateinn burst {} main={} side={} embers={}", third ? "3p" : "1p", fmt(dealt[0]), fmt(dealt[1]), fmt(dealt[2]));
             if (!(dealt[0] > 0)) failures.add("laevateinn hit did not land" + (third ? " (3p)" : ""));
             if (!(dealt[1] > 0)) failures.add("laevateinn burst did not reach the husks around" + (third ? " (3p)" : ""));
-            if (dealt[2] != 0) failures.add("embers left after the burst: " + dealt[2]);
+            // (불씨는 여기서 보지 않음 — 검의 한 번 휘두름이 과녁 셋을 틱을 나눠 맞혀서 폭발 뒤의 타격이 다음 불씨 하나를 쌓는다: 폭발이 불씨를 다 쓰는 것은
+            // 서버 시험 laevateinnEmbersBurst 가 봄)
+            if (dealt[2] > 1) failures.add("more than one ember right after the burst: " + dealt[2]);
         }
         server.runOnServer(s -> clearHusks(player(s)));
         server.runCommand("clear @a");

@@ -17,8 +17,9 @@ import net.minecraft.util.Util;
  * 고른 자리: 평소 화면 아래 — 핫바 옆): 화면 왼쪽 아래 지갑 바로 위의 한 줄 — 큐브 그림 + "자동분해" + 지금 단계 (등급 색 — "희귀 이하" · 꺼짐은 회색) +
  * 바꾸는 키 ("[F7]"). 키를 누를 때마다 한 단계 (꺼짐 → 일반 이하 → 희귀 이하 → 고귀 이하 → 영웅 이하 → 꺼짐 — 서버 gear.CubeAuto), 바뀌면 줄이 그 등급 색으로
  * 잠깐 번쩍이고 단계 글자가 한 번 튐. 켜져 있으면 큐브 그림 옆에 작은 금화.
- * <p>자리: 지갑 판 (아래에서 30) 위 10칸 — 채팅 줄 (아래에서 40 위) · 핫바 위 체력 줄 (가운데 − 91 부터) 과 겹치지 않음. 좁으면 글을 줄임
- * ("자동분해 희귀 이하 [F7]" → "자동분해 희귀 이하" → "희귀 이하"). 지갑과 같은 때에만 (RPG HUD · 채팅 입력 · NPC 대화창이 아닐 때).
+ * <p>자리: 지갑 판 (아래에서 30) 위 10칸 — 채팅 줄 (아래에서 40 위) · RPG HUD 의 체력 줄 (하트 그림이 가운데 − 124 부터) 과 겹치지 않음. 좁으면 글을 줄임
+ * ("자동분해 희귀 이하 [F7]" → "자동분해 희귀 이하" → "희귀 이하 [F7]" → "희귀 이하" — 창 1280×720 · GUI 3 에서는 꺼짐일 때 "자동분해 꺼짐", 켜면 "희귀 이하 [F7]").
+ * 지갑과 같은 때에만 (RPG HUD · 채팅 입력 · NPC 대화창이 아닐 때).
  */
 public final class CubeAutoHud {
     private CubeAutoHud() {}
@@ -52,15 +53,24 @@ public final class CubeAutoHud {
         return g == null ? OFF_TEXT : SkillBarHud.gradeColor(g);
     }
 
-    /** 줄의 글 {머리 ("자동분해 " — 좁으면 ""), 단계, 키 (" [F7]" — 좁으면 "")} — 쓸 수 있는 너비 (지갑 왼쪽 끝 ~ 핫바 위 체력 줄 앞) 에 맞춰 줄임 */
+    /** 줄이 끝나야 하는 x (RPG HUD 의 체력 줄 — 하트 그림이 가운데 − 124 부터 — 앞) */
+    static int rightLimit(int guiWidth) {
+        return guiWidth / 2 - 124 - 2;
+    }
+
+    /**
+     * 줄의 글 {머리 ("자동분해 " — 좁으면 ""), 단계, 키 (" [F7]" — 좁으면 "")} — 쓸 수 있는 너비 (화면 왼쪽 끝 ~ 체력 줄의 하트 앞) 에 맞춰 줄임:
+     * "자동분해 희귀 이하 [F7]" → "자동분해 희귀 이하" → "희귀 이하 [F7]" → "희귀 이하"
+     */
     static String[] texts(int guiWidth) {
         Font font = Minecraft.getInstance().font;
         String step = stepText(ClientCubeAuto.step());
         String key = MmorpgClient.cubeAutoKey == null ? "" : ClientSkillBar.shortKey(MmorpgClient.cubeAutoKey);
         String keyPart = key.isEmpty() ? "" : " [" + key + "]";
-        int room = guiWidth / 2 - 91 - 6 - 2 - (ICON_SIZE + 3) - 3;
+        int room = rightLimit(guiWidth) - 2 - 2 - (ICON_SIZE + 3) - 3;
         if (font.width("자동분해 " + step + keyPart) <= room) return new String[] {"자동분해 ", step, keyPart};
         if (font.width("자동분해 " + step) <= room) return new String[] {"자동분해 ", step, ""};
+        if (font.width(step + keyPart) <= room) return new String[] {"", step, keyPart};
         return new String[] {"", step, ""};
     }
 
@@ -102,7 +112,7 @@ public final class CubeAutoHud {
         int sw = font.width(t[1]);
         if (age < 320) {
             // 단계 글자가 한 번 튐 (가운데를 기준으로 커졌다 돌아옴)
-            float s = 1 + 0.3F * (float) Math.sin(Math.PI * age / 320.0);
+            float s = 1 + 0.16F * (float) Math.sin(Math.PI * age / 320.0);
             g.pose().pushMatrix();
             g.pose().translate(sx + sw / 2F, ty + 4F);
             g.pose().scale(s, s);

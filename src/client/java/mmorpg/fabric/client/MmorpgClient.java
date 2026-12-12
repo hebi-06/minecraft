@@ -38,8 +38,11 @@ public final class MmorpgClient implements ClientModInitializer {
     public static KeyMapping artifactKey;
     /** 2026-12-12 큐브 자동분해 단계 키 (F7 — 누를 때마다 한 단계: 화면 아래 표시 CubeAutoHud) */
     public static KeyMapping cubeAutoKey;
-    /** F7 의 키 번호 (GLFW_KEY_F7) — 글자 키는 바닐라 · 스킬 칸이 모두 쓰고 있고, 가끔 누르는 설정이라 싸우다 잘못 누르지 않는 자리로 */
-    public static final int KEY_CUBE_AUTO = 296;
+    /**
+     * 그 키의 처음 값 F7 — 글자 키는 바닐라 · 스킬 칸이 모두 쓰고 있고 (26.3: F1 ~ F6 · F11 도 바닐라), 가끔 누르는 설정이라 싸우다 잘못 누르지 않는 자리로.
+     * (키 번호를 숫자로 적지 않음 — 26.x 의 키 번호는 예전 GLFW 번호와 달라서 296 은 이름 없는 키가 됨: CI 48942641882 의 화면에 "[KE]")
+     */
+    public static final int KEY_CUBE_AUTO = InputConstants.KEY_F7;
     /** 스킬 칸 기본 키: 왼손을 WASD 에 둔 채 닿는 키 중 바닐라가 쓰지 않는 것 (G 는 26.3 의 빠른 동작 키라 Y — CI 화면 시험이 바닐라 키와 겹치지 않는지 확인) */
     public static final int[] SKILL_KEYS = {InputConstants.KEY_R, InputConstants.KEY_Z, InputConstants.KEY_V, InputConstants.KEY_B, InputConstants.KEY_Y,
         InputConstants.KEY_H, InputConstants.KEY_N, InputConstants.KEY_M};

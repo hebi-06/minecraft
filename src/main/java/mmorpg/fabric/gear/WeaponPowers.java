@@ -172,7 +172,10 @@ public final class WeaponPowers {
                     for (LivingEntity e : hit) {
                         int cd = e.damageCooldownTime;
                         e.damageCooldownTime = 0;
-                        boolean ok = Kit.applySkillDamage(sp, e, amount, false, Kit.Cause.MAGIC, DamageNumbers.Style.RUNE);
+                        // 2026-12-12 그 타격 피해에는 공격 쪽 배율 (보스 · 일반 몬스터 피해 % — RpgCombat.pairMult 의 ArmorSystem.foeMult) 이 이미 들어 있다 →
+                        // 폭발에 한 번 더 곱해지지 않게 미리 나눠 둠 (폭발 = 그 타격 피해의 burst % 그대로)
+                        double base = amount / Math.max(1, ArmorSystem.foeMult(sp, e));
+                        boolean ok = Kit.applySkillDamage(sp, e, base, false, Kit.Cause.MAGIC, DamageNumbers.Style.RUNE);
                         if (!e.isRemoved()) e.damageCooldownTime = Math.max(cd, 0);
                         if (ok) ElementSystem.onHit(sp, e);
                     }

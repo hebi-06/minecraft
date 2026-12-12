@@ -1011,8 +1011,13 @@ public final class RpgGearTests {
         sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RpgItems.byId("rpg:sword_laevateinn_l50")));
         mmorpg.fabric.DamageNumbers.hitHook.hit(sp, a, 10, false);
         h.assertTrue(mmorpg.fabric.gear.WeaponPowers.embers(sp) == 0, "no embers without a usable laevateinn " + mmorpg.fabric.gear.WeaponPowers.embers(sp));
-        // 레바테인 (40렙): 한 틱의 세 타격 = 불씨 하나
-        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RpgItems.byId("rpg:sword_laevateinn_l40")));
+        // 레바테인 (40렙): 한 틱의 세 타격 = 불씨 하나. 부옵션은 정해 둠 (일반 몬스터 피해 +10% — 2026-12-12 폭발에 공격 쪽 배율이 한 번 더 곱해지지 않는지:
+        // 굴린 부옵션에 일반 몬스터 피해가 끼면 폭발이 100 이 아니라 101.x 가 되어 이 시험이 가끔 실패했음)
+        ItemStack lae = new ItemStack(RpgItems.byId("rpg:sword_laevateinn_l40"));
+        mmorpg.fabric.gear.WeaponData.set(lae, List.of(new ArmorGear.Sub("mob", 10.0)));
+        sp.setItemInHand(InteractionHand.MAIN_HAND, lae);
+        ArmorSystem.armorTick(sp);
+        h.assertTrue(Math.abs(ArmorSystem.total(sp, "mob") - 10.0) < 1e-6 && Math.abs(ArmorSystem.foeMult(sp, a) - 1.1) < 1e-6, "held sword: monster damage +10% " + ArmorSystem.totals(sp));
         for (int i = 0; i < 3; i++) mmorpg.fabric.DamageNumbers.hitHook.hit(sp, a, 10, false);
         h.assertTrue(mmorpg.fabric.gear.WeaponPowers.embers(sp) == 1, "three hits in one tick make one ember " + mmorpg.fabric.gear.WeaponPowers.embers(sp));
         h.runAfterDelay(2, () -> {
@@ -1029,7 +1034,8 @@ public final class RpgGearTests {
                 double da = TestDummies.dealtBy(a) - a0;
                 double db = TestDummies.dealtBy(b) - b0;
                 double df = TestDummies.dealtBy(far) - f0;
-                h.assertTrue(Math.abs(da - 100) < 1 && Math.abs(db - 100) < 1 && df == 0, "burst deals half of the hit around: " + da + " · " + db + " · far " + df);
+                h.assertTrue(Math.abs(da - 100) < 0.5 && Math.abs(db - 100) < 0.5 && df == 0, "burst deals half of the hit around (monster damage % not applied twice): " + da + " · "
+                        + db + " · far " + df);
                 h.assertTrue("fire".equals(mmorpg.fabric.job.ElementSystem.auraOf(b)), "the burst is fire damage (fire sticks): " + mmorpg.fabric.job.ElementSystem.auraOf(b));
                 h.assertTrue(mmorpg.fabric.gear.WeaponPowers.embers(sp) == 0, "burst damage makes no ember " + mmorpg.fabric.gear.WeaponPowers.embers(sp));
                 a.discard();

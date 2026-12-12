@@ -6,6 +6,7 @@
 손잡이 = 그을린 가죽, 금테 = 검붉은 쇠.
 
 방법 (tools/weapon_concept_art.py 가 부름):
+- 부모에서 반투명이던 효과 상자: 몸 위에 겹친 것은 검붉은 아지랑이, 허공의 가는 것 (번개 · 잎) 은 불덩이 줄기, 허공의 넓은 판 (연기) 은 결만 남기고 투명.
 - 부모 모델 (assets/rpg/models/item/model/<디자인>.json) 의 상자를 그대로 쓰되 면마다 텍스처 자리를 새로 잡는다 (상자 치수 × DENSITY 칸 — 부모 텍스처는
   여러 면이 같은 칸을 나눠 써서 결을 그릴 수 없음). 결은 모델 공간의 3차원 무늬 (세포 무늬의 경계 = 갈라진 틈) 라 상자 · 면이 달라도 이어진다.
 - 결의 밝기는 날을 따라 흐르듯 맥동 (FRAMES 프레임 · .png.mcmeta — interpolate), 날 끝으로 갈수록 뜨거움. 텍스처는 색 255개의 팔레트 그림 (파일 크기).
@@ -141,10 +142,28 @@ def surface(e):
     return 2 * (dx * dy + dy * dz + dx * dz)
 
 
+def covered(e, solids):
+    """상자 e 가 불투명한 상자들 (solids — 회전은 보지 않음) 안에 얼마나 들어 있는지 0 ~ 1 (상자 안의 점 4×4×4 가운데 다른 상자 안에 있는 몫)"""
+    if not solids:
+        return 0.0
+    lo = np.array(e["from"], float)
+    hi = np.array(e["to"], float)
+    g = (np.arange(4) + 0.5) / 4
+    pts = np.array([[lo[0] + (hi[0] - lo[0]) * a, lo[1] + (hi[1] - lo[1]) * b, lo[2] + (hi[2] - lo[2]) * c] for a in g for b in g for c in g])
+    inside = np.zeros(len(pts), dtype=bool)
+    for o in solids:
+        olo = np.array(o["from"], float) - 0.15
+        ohi = np.array(o["to"], float) + 0.15
+        inside |= np.all((pts >= olo) & (pts <= ohi), axis=1)
+    return float(inside.mean())
+
+
 def classify_all(elements, frame):
     """
-    상자마다 재질: ember (녹은 불덩이 — 작은 장식만) · haze (반투명 효과 — 검붉은 아지랑이) · grip (그을린 가죽 · 나무) · trim (검붉은 쇠 테) ·
-    obsidian (검은 날 + 붉은 결). 부모 디자인은 날이 가는 띠 여럿이라 상자 크기로는 날과 장식을 가를 수 없다 → 불덩이 후보 (이름 · 부모에서 빛남 · 진한 색) 에
+    상자마다 재질: ember (녹은 불덩이 — 작은 장식만) · grip (그을린 가죽 · 나무) · trim (검붉은 쇠 테) · obsidian (검은 날 + 붉은 결) ·
+    부모에서 반투명이던 효과 상자는 셋으로 — haze (몸 위에 겹친 것: 검붉은 아지랑이 — 검은 날 위라 붉게 보임) · arc (허공의 가는 것 — 번개 · 잎: 불덩이 줄기) ·
+    wisp (허공의 넓은 판 — 연기: 결만 남기고 투명. 옅은 붉은 판은 밝은 하늘 앞에서 보랏빛으로 보여서).
+    부모 디자인은 날이 가는 띠 여럿이라 상자 크기로는 날과 장식을 가를 수 없다 → 불덩이 후보 (이름 · 부모에서 빛남 · 진한 색) 에
     점수를 매겨 높은 것 · 작은 것부터 겉넓이의 EMBER_SHARE 까지만 불덩이로, 나머지는 검은 날.
     """
     kinds = [None] * len(elements)
@@ -185,6 +204,12 @@ def classify_all(elements, frame):
             continue
         budget -= area
         kinds[i] = "ember"
+    solids = [e for i, e in enumerate(elements) if kinds[i] != "haze"]
+    for i, e in enumerate(elements):
+        if kinds[i] != "haze" or covered(e, solids) >= 0.9:  # (몸 밖으로 삐져나온 것도 허공의 것으로 — 삐져나온 끝이 하늘 앞에서 옅은 보랏빛이 됨)
+            continue
+        dims = sorted(e["to"][k] - e["from"][k] for k in range(3))
+        kinds[i] = "wisp" if dims[1] * dims[2] >= 6 else "arc"  # 넓은 판 (가장 넓은 면이 6칸² 이상) 은 결만, 가는 띠 · 작은 조각은 불덩이 줄기
     return kinds, colors
 
 
@@ -307,10 +332,20 @@ def build(design, seed, assets=ASSETS):
                 heat = 0.42 + 0.4 * np.clip(1 - gap / 0.5, 0, 1) + 0.18 * (pulse - 0.5) + 0.08 * (g2 - 0.5)
                 rgb = ramp(heat)
                 alpha = np.full(len(P), 255.0)
+            elif kind == "arc":
+                # 허공의 가는 효과 (번개 · 잎 · 불똥): 불덩이 줄기
+                heat = 0.36 + 0.4 * np.clip(1 - gap / 0.5, 0, 1) + 0.2 * (pulse - 0.5) + 0.08 * (g2 - 0.5)
+                rgb = ramp(heat)
+                alpha = np.full(len(P), 228.0)
+            elif kind == "wisp":
+                # 허공의 넓은 판 (연기): 갈라진 결만 빛나고 나머지는 투명
+                line = np.clip(1 - gap / (CRACK * 1.6), 0, 1)
+                rgb = ramp(0.38 + 0.5 * line * (0.55 + 0.45 * pulse))
+                alpha = np.where(line > 0.3, 235.0, 0.0)  # (옅은 가장자리를 두지 않음 — 옅은 붉은색은 하늘 앞에서 보랏빛)
             elif kind == "haze":
-                # 반투명 효과 (부모의 빛 · 연기 · 번개): 검붉은 아지랑이 — 부모보다 옅게 (검은 날이 비쳐 보이게)
-                rgb = HAZE * (0.7 + 0.5 * pulse[:, None]) + (g1[:, None] - 0.5) * 30.0
-                alpha = np.full(len(P), max(36.0, alphas[ei] * 0.5)) * (0.75 + 0.25 * pulse)
+                # 몸 위에 겹친 반투명 효과 (날의 빛): 검붉은 아지랑이 — 알파 110 ~ 190 (검은 날 위라 붉게 달아오른 것처럼 보임)
+                rgb = HAZE * (0.75 + 0.5 * pulse[:, None]) + (g1[:, None] - 0.5) * 30.0
+                alpha = np.full(len(P), min(190.0, max(110.0, alphas[ei] * 0.9))) * (0.8 + 0.2 * pulse)
             elif kind == "grip":
                 # 그을린 가죽: 비스듬한 감은 줄
                 wrap = ((P[:, 1] * 1.6 + P[:, 0] * 0.8 + P[:, 2] * 0.8) % 2.0) < 0.7
@@ -362,7 +397,7 @@ def build(design, seed, assets=ASSETS):
     for ei, e in enumerate(elements):
         el = {k: v for k, v in e.items() if k not in ("faces", "light_emission")}
         el["faces"] = {f: new_faces[ei][f] for f in FACES if f in new_faces[ei]}
-        if kinds[ei] in ("ember", "obsidian", "haze"):
+        if kinds[ei] in ("ember", "obsidian", "haze", "arc", "wisp"):
             el["light_emission"] = 15
         new_elements.append(el)
     model = {
@@ -374,7 +409,7 @@ def build(design, seed, assets=ASSETS):
     }
     # 프레임 크기를 적어 둠 (적지 않으면 게임은 정사각형 프레임으로 봄 — 판이 256×128 · 128×64 일 수 있음)
     mcmeta = {"animation": {"width": W, "height": H, "frametime": FRAMETIME, "interpolate": True, "frames": list(range(FRAMES))}}
-    stats = {k: kinds.count(k) for k in ("obsidian", "ember", "haze", "grip", "trim")}
+    stats = {k: kinds.count(k) for k in ("obsidian", "ember", "haze", "arc", "wisp", "grip", "trim")}
     return model, out, mcmeta, stats
 
 
