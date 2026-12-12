@@ -1,0 +1,13 @@
+run: 48983295724  attempt: 1
+commit: 799509a186e6313e8b83dfe6fabb318923b6718a
+versions: success
+core: success
+build: success
+prod: success
+gametest: success
+client g1 (weapons12): success
+client g2 (smith): success
+client g3 (armorgear): success
+client g4 (none): skipped
+vanilla-client: success
+client (all groups): success
