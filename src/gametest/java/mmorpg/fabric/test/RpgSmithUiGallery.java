@@ -245,6 +245,34 @@ public final class RpgSmithUiGallery implements FabricClientGameTest {
         click(ctx, conn, s -> s.rowCenter("s:31"));
         away(ctx);
         shot(ctx, "sm_salvage_hero");
+        // 2026-12-12 무기 분해: 가방의 무기 줄 (서리 검 · 강화 +3 별철 도끼 · 레바테인 마검) — 쪽을 다시 열어 새 목록
+        server.runOnServer(s -> {
+            ServerPlayer p = player(s);
+            p.getInventory().setItem(30, mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(Weapons.conceptWeapon("sword", "frost", 30))));
+            ItemStack star = mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(Weapons.conceptWeapon("axe", "starsteel", 40)));
+            WeaponEnhance.write(star, 3);
+            p.getInventory().setItem(31, star);
+            p.getInventory().setItem(32, mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(Weapons.conceptWeapon("greatsword", "laevateinn", 50))));
+        });
+        click(ctx, conn, s -> s.pageCenter(false));
+        click(ctx, conn, s -> s.pageCenter(true));
+        String weaponRows = ctx.computeOnClient(mc -> {
+            StringBuilder sb = new StringBuilder();
+            for (mmorpg.fabric.smith.SmithNet.Entry e : ClientSmith.lastView().entries()) {
+                sb.append(e.key()).append('[').append(e.group()).append('|').append(e.badge()).append('|').append(e.confirm().isEmpty() ? "" : "confirm").append("] ");
+            }
+            return ClientSmith.lastView().page() + " " + sb;
+        });
+        check(weaponRows.startsWith(salvagePage + " ") && weaponRows.contains("s:30[무기|+2|]") && weaponRows.contains("s:31[|+4|confirm]") && weaponRows.contains("s:32[|+38|confirm]"),
+                "weapon rows on the salvage page (" + weaponRows + ")");
+        away(ctx);
+        shot(ctx, "sm_salvage_weapons");
+        click(ctx, conn, s -> s.rowCenter("s:31"));
+        away(ctx);
+        shot(ctx, "sm_salvage_weapon_enhanced");
+        click(ctx, conn, s -> s.rowCenter("s:32"));
+        away(ctx);
+        shot(ctx, "sm_salvage_weapon_laevateinn");
         server.runOnServer(s -> {
             for (int i = 30; i <= 32; i++) player(s).getInventory().setItem(i, ItemStack.EMPTY);
         });

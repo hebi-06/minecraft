@@ -286,4 +286,63 @@ public final class RpgSmithUiTests {
             });
         });
     }
+
+    /**
+     * 2026-12-12 무기 분해 — 모드 대장장이 창의 장비 분해 쪽 (RpgSmithTests.salvageWeapons 는 상자 창): 가방의 무기가 갑옷 뒤 "무기" 묶음으로 (골드 · 주옵션 · 부옵션 줄),
+     * 핫바에 둔 무기 · 강화한 고귀 무기는 두 번 눌러야 함, 상점에서 산 무기 · 낮은 레벨의 일반 무기는 줄이 없음, 한꺼번에 줄은 갑옷만.
+     * 가방의 희귀 무기를 누르면 망치질 뒤 골드 · 줄이 사라지고 나머지는 그대로
+     */
+    @GameTest(maxTicks = 80)
+    public void salvageWeaponRows(GameTestHelper h) {
+        ServerPlayer sp = forced(h);
+        Weapon frost = Weapons.conceptWeapon("sword", "frost", 30);
+        Weapon bamboo = Weapons.conceptWeapon("dagger", "bamboo", 20);
+        Weapon star = Weapons.conceptWeapon("axe", "starsteel", 40);
+        Weapon steel = Weapons.conceptWeapon("sword", "steel", 20);
+        Weapon trainee = Weapons.conceptWeapon("sword", "trainee", 0);
+        mmorpg.core.ArmorGear.Def common = mmorpg.core.ArmorGear.def("sands", mmorpg.core.ArmorGear.sets("sands", "common").get(0), "chest");
+        int gArmor = mmorpg.core.ArmorGear.salvageGold(common, "common");
+        // 가방: 2 (핫바) 대나무 단검 · 12 서리 검 · 13 별철 도끼 +3 · 14 상점에서 산 강철 검 · 15 수련생 검 (0렙) · 20 사막 일반 갑옷
+        sp.getInventory().setItem(2, mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(bamboo)));
+        ItemStack frostItem = mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(frost));
+        sp.getInventory().setItem(12, frostItem);
+        ItemStack starItem = mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(star));
+        WeaponEnhance.write(starItem, 3);
+        sp.getInventory().setItem(13, starItem);
+        sp.getInventory().setItem(14, mmorpg.fabric.gear.WeaponData.markNoGold(mmorpg.fabric.shop.Shop.weaponItem(steel)));
+        sp.getInventory().setItem(15, mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(trainee)));
+        sp.getInventory().setItem(20, mmorpg.fabric.gear.ArmorData.create(common, "common", List.of(), 0));
+        Smith.smithLoop(sp, null, "salvage", () -> { });
+        SmithNet.ViewPayload v = lastView(sp);
+        h.assertTrue(v != null && v.page() == Smith.salvagePageIndex() && v.entries().size() == 5, "salvage page rows: bulk · armor · three weapons (" + (v == null ? null : v.entries().size()) + ")");
+        SmithNet.Entry all = entry(v, "s:all");
+        SmithNet.Entry eArmor = entry(v, "s:20");
+        SmithNet.Entry eBamboo = entry(v, "s:2");
+        SmithNet.Entry eFrost = entry(v, "s:12");
+        SmithNet.Entry eStar = entry(v, "s:13");
+        h.assertTrue(all != null && v.entries().get(0) == all && all.badge().equals("+" + gArmor) && all.sub().contains("1개"), "bulk row counts armor only " + all);
+        h.assertTrue(eArmor != null && v.entries().get(1) == eArmor && eArmor.group().equals("갑옷"), "armor row before the weapons " + eArmor);
+        h.assertTrue(eBamboo != null && v.entries().get(2) == eBamboo && eBamboo.group().equals("무기") && eBamboo.badge().equals("+1") && eBamboo.state() == 3
+                && eBamboo.confirm().contains("핫바") && eBamboo.note().contains("핫바"), "hotbar weapon asks twice " + eBamboo);
+        h.assertTrue(eFrost != null && v.entries().get(3) == eFrost && eFrost.group().isEmpty() && eFrost.badge().equals("+2") && eFrost.state() == 0 && eFrost.confirm().isEmpty()
+                && eFrost.can() && eFrost.lines().size() == 3 && eFrost.lines().get(0).contains("골드 +2") && eFrost.lines().get(1).contains("◆")
+                && eFrost.sub().contains("희귀") && eFrost.sub().contains("30렙"), "rare bag weapon: gold · main option · one sub " + eFrost);
+        h.assertTrue(eStar != null && v.entries().get(4) == eStar && eStar.badge().equals("+4") && eStar.state() == 3 && eStar.confirm().contains("강화 +3") && eStar.confirm().contains("고귀")
+                && eStar.sub().contains("강화 +3") && eStar.lines().get(1).contains("깡공"), "enhanced noble weapon asks twice " + eStar);
+        h.assertTrue(entry(v, "s:14") == null && entry(v, "s:15") == null, "shop weapon · low level common weapon have no row");
+        // 가방의 희귀 무기: 망치질 뒤 골드
+        SmithUi.action(sp, "do", "s:12", 0, 0);
+        SmithNet.WorkPayload w = lastWork(sp);
+        h.assertTrue(w != null && w.item().is(RpgItems.byId(frost.id())) && w.grade() == 1, "frost sword on the anvil " + w);
+        h.runAfterDelay(SmithUi.TICKS + 2, () -> {
+            h.assertTrue(RpgGearTests.gold(sp) == 2 && sp.getInventory().getItem(12).isEmpty() && SmithUi.testResult(sp) != null && SmithUi.testResult(sp).kind().equals("done"),
+                    "frost sword → gold 2 (" + RpgGearTests.gold(sp) + ")");
+            SmithNet.ViewPayload v2 = lastView(sp);
+            h.assertTrue(entry(v2, "s:12") == null && entry(v2, "s:13") != null && entry(v2, "s:2") != null && entry(v2, "s:2").group().equals("무기") && v2.entries().size() == 4,
+                    "list redrawn without the sword");
+            h.assertTrue(!sp.getInventory().getItem(2).isEmpty() && !sp.getInventory().getItem(13).isEmpty() && !sp.getInventory().getItem(14).isEmpty()
+                    && !sp.getInventory().getItem(15).isEmpty() && !sp.getInventory().getItem(20).isEmpty(), "everything else kept");
+            finish(h, sp);
+        });
+    }
 }
