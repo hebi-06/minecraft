@@ -2,7 +2,7 @@
 """레바테인 무기 — 새 디자인 (2026-12-12 사용자 "칠하지만 말고 새로 디자인 하라는 뜻인데").
 
 같은 날 먼저 만든 것 (그 종류의 초월 디자인 모양에 재질만 새로 칠함 — tools/weapon_ember_style.py, 지움) 을 갈음한다: 열한 종류 모두 **모양부터 새로** 그린다.
-사용자가 준 사진에서는 분위기만 (검고 가는 날 · 붉게 달아오른 빛) — 모양 · 무늬는 이 게임의 이야기에서 가져온 것이다:
+사용자가 준 사진에서는 분위기만 (검고 가는 날 · 붉게 달아오른 빛) — 모양 · 무늬는 그 검을 따라 그리지 않고 레바테인 이야기 (이 세계에 섞여 든 북유럽 신화) 에서 가져왔다:
 
   레바테인 = 로키가 죽음의 문 앞에서 벼린 "상처 입히는 가지". 신마라가 아홉 자물쇠를 채운 궤에 가둬 두었다 (피욀스빈의 노래).
   → **봉인이 풀린 검**: 끊어진 자물쇠 고리 (코등이 — 열린 고리, 끊긴 두 끝이 송곳니처럼 벌어짐) · 열쇠 구멍 (자루 끝) · 고리 안의 불씨 심장 ·
@@ -20,7 +20,7 @@
 - 아이콘 (32×32) = 만든 모델의 옆모습 (끝이 왼쪽 위 — 다른 무기 아이콘과 같은 방법) 을 광선으로 찍어 줄임.
 
   python3 tools/weapon_laevateinn.py --preview out.png [종류 …]     # 옆 · 비스듬히 · 아이콘 (확인용)
-  python3 tools/weapon_concept_art.py                              # 게임 파일로 (STYLES["laevateinn"] = "design")
+  python3 tools/weapon_concept_art.py                              # 게임 파일로 (그 도구의 STYLES["laevateinn"] 이 이 파일의 DESIGNS)
 """
 import argparse
 import json
@@ -378,7 +378,6 @@ def _steps(x, xs, cols):
 
 BLACK = np.array([17.0, 15.0, 21.0])
 BLACK_HI = np.array([52.0, 47.0, 62.0])
-BLACK_LO = np.array([8.0, 7.0, 10.0])
 GLOW_LO = np.array([58.0, 8.0, 12.0])  # 아래 · 오른쪽 모서리가 받는 불빛
 IRON = np.array([44.0, 38.0, 46.0])
 IRON_HI = np.array([98.0, 84.0, 92.0])
@@ -903,7 +902,6 @@ def icon(model, frame, design):
     col = col.reshape(ICON, ss, ICON, ss, 4)
     a = col[..., 3] / 255.0
     cover = a.mean(axis=(1, 3))
-    wsum = np.maximum(a.sum(axis=(1, 3)), 1e-9)
     # 빛나는 칸 (불씨) 이 묻히지 않게 조금 더 침
     gl = glow.reshape(ICON, ss, ICON, ss)
     wgt = a * (1.0 + 1.2 * gl)
