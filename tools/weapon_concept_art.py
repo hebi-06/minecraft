@@ -37,6 +37,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import weapon_ember_style  # noqa: E402
+import weapon_laevateinn  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(ROOT, "tools", "weapon_art")
@@ -160,7 +161,19 @@ def build(assets, report=None):
             out_tex = os.path.join(assets, "textures", "item", "model", out_name + ".png")
             os.makedirs(os.path.dirname(out_tex), exist_ok=True)
             icon_src = Image.open(os.path.join(ART, design + ".icon.png"))  # (아이템마다 놓인 아이콘과 같은 그림)
-            if STYLES.get(key) == "ember":
+            if STYLES.get(key) == "ember" and wtype in weapon_laevateinn.DESIGNS:
+                # 2026-12-12 새 디자인 (모양부터 새로 — tools/weapon_laevateinn.py): 통째 모델 · 텍스처 · 모델에서 찍은 아이콘
+                new_design = weapon_laevateinn.DESIGNS[wtype]()
+                model, strip, mcmeta, _ = weapon_laevateinn.build(new_design)
+                strip.save(out_tex)
+                write_json(out_tex + ".mcmeta", mcmeta)
+                model_path = os.path.join(assets, "models", "item", "model", out_name + ".json")
+                os.makedirs(os.path.dirname(model_path), exist_ok=True)
+                with open(model_path, "w", encoding="utf-8") as f:
+                    json.dump(model, f, ensure_ascii=False, separators=(",", ":"))
+                    f.write("\n")
+                icon = weapon_laevateinn.icon(model, weapon_laevateinn.frames_of(model, strip)[0], new_design)
+            elif STYLES.get(key) == "ember":
                 # 재질을 새로 칠함: 모양 (상자 · 손 자세) 은 그 디자인 그대로, 면의 텍스처 자리 · 텍스처 · 아이콘은 새로
                 seed = weapon_ember_style.seed_of(wtype)
                 model, strip, mcmeta, _ = weapon_ember_style.build(design, seed, src_assets)
