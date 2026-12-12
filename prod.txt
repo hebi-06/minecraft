@@ -1,0 +1,36 @@
+mod jar: build/libs/mmorpg-0.48.1.jar  minecraft 26.3  loader 0.19.5  fabric-api 0.162.0+26.3
+     8370  1980-02-01 00:00   mmorpg/core/Rules.class
+     1857  1980-01-01 00:00   fabric.mod.json
+      646  1980-02-01 00:00   mmorpg.mixins.json
+   127319  1980-02-01 00:00   mmorpg/rules.json
+      804  1980-02-01 00:00   mmorpg.client.mixins.json
+fabric installer 1.1.2
+----- [prod] fabric-api 0.162.0+26.3: log tail
+[08:40:56] [Server thread/WARN]: The server will make no attempt to authenticate usernames. Beware.
+[08:40:56] [Server thread/WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[08:40:56] [Server thread/WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[08:40:56] [Server thread/INFO]: Preparing level "world"
+[08:40:56] [Server thread/INFO]: Selecting global world spawn...
+[08:40:56] [Server thread/INFO]: Loading 0 persistent chunks...
+[08:40:56] [Server thread/INFO]: Preparing spawn area: 100%
+[08:40:56] [Server thread/INFO]: Time elapsed: 542 ms
+[08:40:56] [Server thread/INFO]: Done (0.672s)! For help, type "help"
+[08:40:56] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[08:40:56] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[08:40:56] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[08:40:56] [IO-Worker-8/INFO]: System chat: [Polymer] Starting resource pack generation...
+[08:40:57] [IO-Worker-8/INFO]: [vanilla] job skill icons 181, ui icons 38
+[08:40:57] [IO-Worker-8/INFO]: [vanilla] gui backgrounds 14, line fonts 13 + 11, tiles 4, icons 18, big runes 187
+[08:40:58] [IO-Worker-8/INFO]: [vanilla] cosmetics: weapon definitions 780, helmet definitions 312, dim icons 93
+[08:40:58] [IO-Worker-8/INFO]: [vanilla] rig default skins in atlas: 18
+[08:41:00] [Server thread/INFO]: System chat: [Polymer] Resource pack created successfully! You can find it in game folder as polymer/resource_pack.zip
+[08:41:05] [Server thread/INFO]: System chat: Stopping the server
+[08:41:05] [Server thread/INFO]: Stopping server
+[08:41:05] [Server thread/INFO]: Saving players
+[08:41:05] [Server thread/INFO]: Saving worlds
+[08:41:05] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[08:41:05] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[08:41:05] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+----- [prod] fabric-api 0.162.0+26.3: errors
+130:[08:40:55] [Worker-Main-3/ERROR]: No key layers in MapLike[{}]
+[prod] fabric-api 0.162.0+26.3: OK
