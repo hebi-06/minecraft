@@ -168,9 +168,6 @@ class Cells:
         """같은 두께 층에서 그쪽 이웃 칸이 비었나 (윤곽 · 단이 지는 곳)"""
         return self.vox.m[self.ix, self.iy + dy, self.iz + dz] == 0
 
-    def hash(self, salt=0):
-        return cell_hash(self.y, self.z, salt)
-
     def relief(self):
         """옆얼굴의 명암: +1 = 위 · 날 쪽 (-z) 모서리 (빛을 받음), -1 = 아래 · 등 쪽 (+z) 모서리, 0 = 안쪽 · 양쪽이 다 열린 가는 줄"""
         if not self.flat:
@@ -859,6 +856,27 @@ def raster(poly):
     return list(zip(cy[m].tolist(), cz[m].tolist()))
 
 
+def main_part(cells):
+    """가장 큰 덩어리만 (여덟 방향으로 이어진 칸들) — 뾰족한 끝에서 떨어져 나온 낱 칸을 버림"""
+    left = set(cells)
+    best = []
+    while left:
+        seed = left.pop()
+        comp, todo = [seed], [seed]
+        while todo:
+            y, z = todo.pop()
+            for dy in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    c = (y + dy, z + dz)
+                    if c in left:
+                        left.discard(c)
+                        comp.append(c)
+                        todo.append(c)
+        if len(comp) > len(best):
+            best = comp
+    return sorted(best)
+
+
 def spans(cells, by=0):
     """줄마다 (by = 0: cy 줄의 cz 들 · 1: cz 줄의 cy 들) 차례로"""
     out = {}
@@ -868,7 +886,7 @@ def spans(cells, by=0):
 
 
 def fill(v, poly, t, mat, aux=0, **kw):
-    cells = raster(poly)
+    cells = main_part(raster(poly))
     for y, z in cells:
         v.put(y, z, t, mat, aux, **kw)
     return cells
@@ -1026,6 +1044,11 @@ def thorn(v, poly, t=0.375):
     return cells
 
 
+def fin(v, y0, y1, z0, dz, t=0.375):
+    """등의 지느러미 가시: 밑변 (z0 · y0 ~ y1) 에서 끝 쪽 (+y) 으로 갈수록 dz 만큼 솟는 곧은 세모 — 위 모서리가 끝 (달아오름)"""
+    return thorn(v, [(y0, z0), (y1, z0), (y1, z0 + dz)], t)
+
+
 def horn(v, poly, inner, t=0.625, glow_from=None):
     """뿔 (다각형): 검은 쇠, 날을 보는 쪽 (inner = +1 · -1 : z 방향) 가장자리는 붉게 달아오름 (glow_from 높이부터), 끝은 달아오름"""
     cells = fill(v, poly, t, M_OBS)
@@ -1045,10 +1068,41 @@ def grip(v, y0, y1, hw=1.0, t=0.625):
         v.rect(U(ya), U(ya) + 1, U(-hw) - 1, U(hw) + 1, t + 0.125, M_GOLD)
 
 
-def pommel(d, y, s=1.0):
-    """자루 끝 (y 에서 아래로): 각진 흑요석 추 + 작은 불씨 보석"""
-    fill(d.vox, [(y, -1.5 * s), (y, 1.5 * s), (y - 1.5 * s, 2.25 * s), (y - 4.0 * s, 0.0), (y - 1.5 * s, -2.25 * s)], 0.875, M_OBS)
-    gem(d, y - 1.6 * s, 0.0, 0.95 * s, 1.05, name="pommel")
+LOCKS = {
+    "small": ["GGGGGGGG", ".IIIIII.", ".IIKKII.", ".IKKKKI.", ".IIKKII.", ".IIKKII.", "..IIII.."],
+    "mid": ["GGGGGGGGGG", ".IIIIIIII.", ".IIIKKIII.", ".IIKKKKII.", ".IIKKKKII.", ".IIIKKIII.", ".IIIKKIII.", ".IIIIIIII.", "..IIIIII.."],
+    "big": ["GGGGGGGGGGGG", ".IIIIIIIIII.", ".IIIIKKIIII.", ".IIIKKKKIII.", ".IIIKKKKIII.", ".IIIIKKIIII.", ".IIIIKKIIII.", ".IIIIKKIIII.", ".IIIIIIIIII.", "..IIIIIIII.."],
+}
+
+
+def padlock(v, cy, size="mid", t=1.0, cz=0):
+    """자물쇠 (맨 위 줄 cy · 가운데 cz — 칸): 금 테 · 쇠 몸통 · 빛나는 열쇠 구멍. → 아래 끝 줄 (칸)"""
+    art = LOCKS[size]
+    v.stamp(cy, cz - len(art[0]) // 2, art, {"G": (M_GOLD, t + 0.125), "I": (M_IRON, t), "K": (M_EMBER, t - 0.125)})
+    return cy - len(art) + 1
+
+
+LINK = [".IIII.", "IIIIII", "II..II", "II..II", "II..II", "II..II", "IIIIII", ".IIII."]
+LINK_CUT = [".IIII.", "IIIIII", "II..II", "II..II", "II..II", "II....", "II....", "......"]
+
+
+def chain(v, cy, links=3, broken=True, cz=0):
+    """아래로 늘어진 사슬 (맨 위 줄 cy · 가운데 cz — 칸): 앞에서 본 고리 (6 × 8칸 · 얇음) 와 옆에서 본 고리 (2 × 8칸 · 두꺼움) 가 번갈아 물린다.
+    broken 이면 맨 아래 고리가 끊겨 끝이 달아오름. → 아래 끝 줄 (칸)"""
+    y = cy
+    for i in range(links):
+        last = broken and i == links - 1
+        if i % 2 == 0:
+            v.stamp(y, cz - 3, LINK_CUT if last else LINK, {"I": (M_IRON, 0.25)})
+            if last:
+                v.rect(y - 6, y - 5, cz - 3, cz - 1, 0.25, M_HOT, 1)
+                v.rect(y - 4, y - 3, cz + 1, cz + 3, 0.25, M_HOT, 1)
+        else:
+            v.rect(y - 7, y + 1, cz - 1, cz + 1, 0.75, M_IRON)
+            if last:
+                v.rect(y - 7, y - 6, cz - 1, cz + 1, 0.75, M_HOT, 1)
+        y -= 6
+    return y + 6 - 7
 
 
 def guard(d, y, hw, r, t=1.0):
@@ -1063,7 +1117,8 @@ def guard(d, y, hw, r, t=1.0):
 
 
 def sword():
-    """검 — 가늘고 긴 외날. 붉게 달아오른 검신과 검은 등 사이로 용암 심이 끝까지 흐르고, 등 밑동에 가시 둘. 날을 감싸는 날카로운 뿔 코등이 한가운데 불씨 보석"""
+    """검 — 가늘고 긴 외날. 붉게 달아오른 검신과 검은 등 사이로 용암 심이 끝까지 흐르고, 등 밑동에 가시 둘. 치켜 올라간 날개 코등이 한가운데 불씨 보석,
+    자루 끝에는 자물쇠와 끊어진 사슬"""
     d = Design("sword", "sword_transcend_lv0", "검")
     v = d.vox
     blade1(v, [(8.5, -3.25), (8.5, 2.0), (28.0, 1.85), (38.0, 1.45), (44.0, 0.8), (47.0, 0.3), (47.0, 0.05), (43.5, -0.9), (38.0, -2.0), (30.0, -2.9), (22.0, -3.1), (13.0, -2.9), (11.5, -3.25)])
@@ -1075,8 +1130,8 @@ def sword():
     crack(v, (34.5, 0.3), (32.4, -2.5))
     for i, y in enumerate((11.0, 16.0, 21.0)):
         v.paint(U(y), U(1.0), M_EMBER, i * 3)
-    thorn(v, [(11.5, 2.0), (15.5, 2.0), (18.2, 3.6)])
-    thorn(v, [(18.5, 2.0), (21.5, 1.95), (23.6, 3.1)])
+    fin(v, 11.5, 16.0, 2.0, 2.25)
+    fin(v, 18.0, 21.5, 2.0, 1.75)
     # 코등이: 몸통 + 날 쪽 (-z) 으로 길게 치켜 올라간 날개 + 등 쪽의 짧은 날개 + 아래로 뻗은 송곳니 둘 — 굽은 선 없이 곧은 변과 꺾임만
     guard(d, 5.5, 3.5, 1.75)
     horn(v, [(5.9, -3.0), (6.6, -6.6), (9.0, -8.2), (16.5, -9.0), (10.6, -6.4), (9.0, -5.2), (8.6, -3.0)], +1, glow_from=8.8)
@@ -1084,7 +1139,7 @@ def sword():
     fill(v, [(6.4, -2.8), (6.0, -5.4), (3.0, -6.2)], 0.5, M_OBS)
     fill(v, [(6.4, 2.8), (6.0, 4.8), (3.6, 5.4)], 0.5, M_OBS)
     grip(v, -7.5, 5.5)
-    pommel(d, -7.5)
+    chain(v, padlock(v, U(-7.5) - 1) + 1, 3)
     d.fp_scale = 0.62
     d.icon_fat = 1.3
     return d
@@ -1101,8 +1156,8 @@ def greatsword():
     crack(v, (26.0, -0.6), (23.4, -3.8))
     crack(v, (34.0, 0.6), (31.6, 4.2))
     crack(v, (41.0, -0.6), (39.6, -3.9))
-    thorn(v, [(13.0, 3.75), (16.5, 3.75), (18.6, 5.9)])
-    thorn(v, mirror([(13.0, 3.75), (16.5, 3.75), (18.6, 5.9)]))
+    fin(v, 13.0, 17.5, 3.75, 2.5)
+    fin(v, 13.0, 17.5, -3.75, -2.5)
     guard(d, 6.5, 4.0, 2.2, t=1.125)
     wing = [(6.9, -3.6), (7.6, -8.0), (10.4, -10.2), (19.5, -11.4), (12.4, -8.0), (10.4, -6.4), (9.8, -3.6)]
     horn(v, wing, +1, t=0.75, glow_from=10.0)
@@ -1111,7 +1166,7 @@ def greatsword():
     fill(v, fang, 0.625, M_OBS)
     fill(v, mirror(fang), 0.625, M_OBS)
     grip(v, -13.5, 6.5)
-    pommel(d, -13.5, 1.2)
+    chain(v, padlock(v, U(-13.5) - 1, "big", t=1.125) + 1, 3)
     d.fp_scale = 0.58
     return d
 
@@ -1126,12 +1181,12 @@ def dagger():
     blade1(v, [(5.5, -2.5), (5.5, 1.75), (12.0, 1.6), (17.0, 0.9), (21.0, -0.5), (25.0, -3.0), (24.6, -3.25), (20.0, -2.9), (14.0, -2.9), (9.0, -2.75)])
     crack(v, (14.5, -0.2), (12.6, -2.8))
     v.paint(U(8.0), U(0.75), M_EMBER, 0)
-    thorn(v, [(7.5, 1.75), (10.4, 1.7), (12.0, 3.0)])
+    fin(v, 7.5, 10.5, 1.75, 1.5)
     guard(d, 2.75, 2.75, 1.35, t=0.875)
     horn(v, [(3.2, -2.4), (3.8, -5.2), (5.8, -6.6), (11.6, -7.2), (7.4, -5.0), (6.0, -4.0), (5.7, -2.4)], +1, t=0.5, glow_from=6.0)
     horn(v, [(3.2, 2.4), (3.8, 4.2), (5.2, 5.2), (8.8, 5.6), (6.6, 4.2), (5.9, 3.4), (5.7, 2.4)], -1, t=0.5, glow_from=6.0)
     grip(v, -6.0, 2.75)
-    pommel(d, -6.0, 0.85)
+    chain(v, padlock(v, U(-6.0) - 1, "small", t=0.875) + 1, 2)
     return d
 
 
@@ -1153,7 +1208,7 @@ def axe():
     gem(d, 22.5, 0.0, 2.1, 1.65)
     thorn(v, [(29.0, -1.0), (29.0, 1.0), (35.5, 0.0)], t=0.5)
     thorn(v, [(20.0, 2.6), (24.8, 2.6), (27.4, 9.0)], t=0.625)
-    spike_end(v, -24.0)
+    chain(v, padlock(v, U(-24.0) - 1, "small") + 1, 2)
     d.fp_scale = 0.66
     return d
 
@@ -1172,6 +1227,7 @@ def lance():
     wing = [(24.9, -2.2), (25.5, -5.0), (27.4, -6.4), (34.0, -7.0), (29.0, -4.8), (27.8, -3.8), (27.4, -2.2)]
     horn(v, wing, +1, t=0.5, glow_from=27.6)
     horn(v, mirror(wing), -1, t=0.5, glow_from=27.6)
+    chain(v, U(24.5) - 1, 2, cz=U(-2.5))
     spike_end(v, -20.0)
     d.fp_scale = 0.6
     return d
@@ -1196,8 +1252,9 @@ def scythe():
     gem(d, 38.0, 0.0, 2.1, 1.65)
     thorn(v, [(42.5, -1.0), (42.5, 1.0), (47.0, 0.0)], t=0.5)
     thorn(v, [(35.5, 2.6), (40.0, 2.6), (42.6, 8.4)], t=0.625)
+    padlock(v, chain(v, U(38.0), 2, broken=False, cz=U(5.5)) + 1, "small", cz=U(5.5))
     spike_end(v, -25.0)
-    d.fp_scale = 0.62
+    d.fp_scale = 0.58
     return d
 
 
@@ -1226,7 +1283,7 @@ def hammer():
     fill(v, [(8.2, 0.0), (11.5, 3.1), (14.8, 0.0), (11.5, -3.1)], T + 0.125, M_GOLD)
     gem(d, 11.5, 0.0, 2.4, T + 0.4)
     thorn(v, [(16.5, -1.25), (16.5, 1.25), (20.5, 0.0)], t=0.75)
-    pommel(d, -15.0, 1.0)
+    chain(v, padlock(v, U(-15.0) - 1) + 1, 2)
     return d
 
 
@@ -1344,6 +1401,11 @@ def wand():
         thorn(v, [(33.5, sg * 5.0), (35.5, sg * 5.0), (36.4, sg * 7.4)], t=0.5)
     v.rect(U(27.0), U(28.0), U(-1.5), U(1.5), 1.0, M_GOLD)
     gem(d, 34.5, 0.0, 2.4, 1.5)
+    # 자루 아래쪽의 열쇠 이 둘 (날 쪽으로 — 끝이 달아오름): 이 지팡이가 아홉 자물쇠의 열쇠
+    for y0 in (-14.5, -11.0):
+        v.rect(U(y0), U(y0 + 2.0), U(-4.5), U(-1.0), 0.5, M_OBS)
+        v.rect(U(y0), U(y0 + 2.0), U(-5.0), U(-4.5), 0.375, M_HOT)
+    chain(v, U(33.5), 2, cz=U(6.0))
     spike_end(v, -16.0)
     d.fp_scale = 0.72
     return d
@@ -1365,6 +1427,7 @@ def scepter():
     claws_x(v, [(29.0, 30.0, 0.5, 1.25), (30.0, 31.0, 1.25, 2.0), (31.0, 32.5, 2.0, 2.625)])
     gem(d, 36.0, 0.0, 3.3, 1.7)
     gem(d, 42.6, 0.0, 1.15, 0.5, name="shard")
+    chain(v, U(26.0) - 1, 3, cz=U(-3.0))
     spike_end(v, -21.0)
     d.fp_scale = 0.62
     return d
