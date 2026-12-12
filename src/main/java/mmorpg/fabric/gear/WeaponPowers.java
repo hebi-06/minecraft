@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
  * 폭발 피해는 불씨를 쌓지 않는다. 종류 (검 · 활 · 완드 …) 와 무관하게 평타 · 직업 스킬 · 룬 모두 쌓는다.
  *
  * <p>연출 (3D 효과 엔진 — 모드가 없어도 보임): 불씨마다 손 높이의 작은 불티 · 음이 올라가는 소리, 가득 차면 몸 둘레 불 고리, 폭발은 번쩍임 · 불 터짐 둘 ·
- * 폭발 범위 고리 둘 · 불티 · 땅에 남는 달궈진 금.
+ * 폭발 범위 고리 둘 · 불티 · 튀는 검은 날 조각 · 땅에 남는 달궈진 금. 색은 무기의 모습 (검은 날 · 붉은 결) 에 맞춘 검붉은 불 (2026-12-12).
  * 화면 흔들림 없음.
  */
 public final class WeaponPowers {
@@ -53,9 +53,13 @@ public final class WeaponPowers {
     /** 폭발 피해를 주는 중 (그 피해가 다시 불씨를 쌓지 않게 — 서버 스레드만) */
     private static boolean bursting;
 
-    private static final double[] FIRE = {1.0, 0.36, 0.12};
-    private static final double[] FLAME = {1.0, 0.72, 0.28};
-    private static final double[] EMBER = {1.0, 0.45, 0.16};
+    // 2026-12-12 레바테인의 모습 (검은 날 · 붉게 달아오른 결 — 사용자 "레바테인 컨셉의 디자인 이런 느낌으로 할거임") 에 맞춘 색: 검붉은 불 · 달아오른 주황 · 번쩍임
+    private static final double[] FIRE = {0.95, 0.12, 0.07};
+    private static final double[] FLAME = {1.0, 0.42, 0.14};
+    private static final double[] EMBER = {0.86, 0.09, 0.06};
+    private static final double[] FLASH = {1.0, 0.66, 0.36};
+    /** 폭발에 튀는 조각: 검은 날 조각 (흑요석 · 흑암) 과 달궈진 돌 */
+    private static final String[] SHARDS = {"minecraft:obsidian", "minecraft:blackstone", "minecraft:magma_block", "minecraft:obsidian"};
 
     /** ArmorSystem.init */
     static void init() {
@@ -139,15 +143,17 @@ public final class WeaponPowers {
         if (!(victim.level() instanceof ServerLevel level) || !(amount > 0)) return;
         Vec3 center = V.up(victim.position(), Math.max(0.5, victim.getBbHeight() * 0.5));
         Vec3 ground = victim.position();
-        // 불 터짐 (크기는 장비 큐브 터짐과 같은 자 — 1인칭 화면을 덮지 않게 지름 2.6칸까지): 번쩍임 → 터짐 둘 → 땅 고리 둘 (폭발 범위) → 불티 두 번 → 달궈진 금 (1.5초)
+        // 불 터짐 (크기는 장비 큐브 터짐과 같은 자 — 1인칭 화면을 덮지 않게 지름 2.6칸까지): 번쩍임 → 터짐 둘 → 땅 고리 둘 (폭발 범위) → 불티 두 번 → 검은 날 조각 →
+        // 달궈진 금 (1.5초)
         Vfx.Fx fx = Vfx.at(level, center, 40);
-        VfxKit.glow(fx, center, 3.0, FLAME, 0.55, 7);
+        VfxKit.glow(fx, center, 3.0, FLASH, 0.5, 7);
         VfxKit.burst(fx, center, 2.6, FIRE, 0);
         VfxKit.burst(fx, center, 1.5, FLAME, 2);
         VfxKit.ring(fx, ground, radius, FIRE, 0, 10);
         VfxKit.ring(fx, ground, radius * 0.6, FLAME, 2, 9);
         VfxKit.sparks(fx, center, FLAME, 16, 2.2, 0);
         VfxKit.sparks(fx, V.up(center, 0.5), FIRE, 10, 1.6, 4);
+        VfxKit.rocks(fx, center, 7, 5.2, 0.3, SHARDS, 1);
         VfxKit.crack(fx, ground, radius * 1.3, EMBER, 1, 30);
         SkillFx.play(level, "random.explode", center, 1.25, 0.8);
         SkillFx.play(level, "mob.blaze.shoot", center, 0.7, 0.9);

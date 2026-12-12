@@ -15,6 +15,8 @@
   models/item/<종류>_<컨셉>.json                       아이콘 모델
   items/<종류>_<컨셉>_l<레벨>.json                      아이템 정의 (가방 · 땅 · 액자 = 아이콘, 손 = 입체 모델) — 레벨 단계마다 같은 그림
 
+재질을 새로 칠하는 컨셉 (STYLES — 지금은 레바테인): 자식 모델 · 색 바꾸기 대신 tools/weapon_ember_style.py 가 만든 통째 모델 · 텍스처 · 아이콘.
+
 색 바꾸기: 칸마다 재질을 나눔 — 색이 있는 칸 (날의 빛 · 보석 · 장식) 은 밝기를 컨셉 색 띠 (어두운 색 → 본색 → 밝은 색) 로, 쇠 (채도 낮은 칸) 는 밝기는 두고
 컨셉 색을 조금 섞고, 나무 · 가죽 · 아주 어두운 칸은 그대로. 알파는 그대로.
 
@@ -33,6 +35,9 @@ import tempfile
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import weapon_ember_style  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(ROOT, "tools", "weapon_art")
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "rpg")
@@ -40,6 +45,10 @@ RULES = os.path.join(ROOT, "core", "src", "main", "resources", "mmorpg")
 
 # 진짜 디자인이 있는 컨셉 무기 ("<종류>_<컨셉>" → tools/weapon_art 의 디자인 이름) — 지금은 없음 (모두 자리표)
 DESIGNS = {}
+
+# 재질을 새로 칠하는 컨셉 (컨셉 키 → 방법) — 2026-12-12 레바테인 = 검은 날 · 붉게 달아오른 결 (사용자 "레바테인 컨셉의 디자인 이런 느낌으로 할거임",
+# tools/weapon_ember_style.py): 모양은 그 종류의 초월 디자인 그대로, 면마다 텍스처 자리를 새로 잡은 모델 (부모 없이 통째) + 맥동하는 결 텍스처 + 다시 칠한 아이콘
+STYLES = {"laevateinn": "ember"}
 
 
 def rules():
@@ -150,15 +159,29 @@ def build(assets, report=None):
             out_name = "%s_c_%s" % (wtype, key)
             out_tex = os.path.join(assets, "textures", "item", "model", out_name + ".png")
             os.makedirs(os.path.dirname(out_tex), exist_ok=True)
-            recolor(Image.open(tex), c["rgb"]).save(out_tex)
-            if os.path.exists(tex + ".mcmeta"):
-                shutil.copyfile(tex + ".mcmeta", out_tex + ".mcmeta")
-            write_json(os.path.join(assets, "models", "item", "model", out_name + ".json"),
-                       {"parent": "rpg:item/model/" + design,
-                        "textures": {"0": "rpg:item/model/" + out_name, "particle": "rpg:item/model/" + out_name}})
-            hand_model = "rpg:item/model/" + out_name
             icon_src = Image.open(os.path.join(ART, design + ".icon.png"))  # (아이템마다 놓인 아이콘과 같은 그림)
-            icon = recolor(icon_src, c["rgb"])
+            if STYLES.get(key) == "ember":
+                # 재질을 새로 칠함: 모양 (상자 · 손 자세) 은 그 디자인 그대로, 면의 텍스처 자리 · 텍스처 · 아이콘은 새로
+                seed = weapon_ember_style.seed_of(wtype)
+                model, strip, mcmeta, _ = weapon_ember_style.build(design, seed, src_assets)
+                model["textures"] = {"0": "rpg:item/model/" + out_name, "particle": "rpg:item/model/" + out_name}
+                strip.save(out_tex)
+                write_json(out_tex + ".mcmeta", mcmeta)
+                model_path = os.path.join(assets, "models", "item", "model", out_name + ".json")
+                os.makedirs(os.path.dirname(model_path), exist_ok=True)
+                with open(model_path, "w", encoding="utf-8") as f:
+                    json.dump(model, f, ensure_ascii=False, separators=(",", ":"))
+                    f.write("\n")
+                icon = weapon_ember_style.paint_icon(icon_src, seed)
+            else:
+                recolor(Image.open(tex), c["rgb"]).save(out_tex)
+                if os.path.exists(tex + ".mcmeta"):
+                    shutil.copyfile(tex + ".mcmeta", out_tex + ".mcmeta")
+                write_json(os.path.join(assets, "models", "item", "model", out_name + ".json"),
+                           {"parent": "rpg:item/model/" + design,
+                            "textures": {"0": "rpg:item/model/" + out_name, "particle": "rpg:item/model/" + out_name}})
+                icon = recolor(icon_src, c["rgb"])
+            hand_model = "rpg:item/model/" + out_name
             n_designs += 1
         icon_path = os.path.join(assets, "textures", "item", wtype, name + ".png")
         os.makedirs(os.path.dirname(icon_path), exist_ok=True)
