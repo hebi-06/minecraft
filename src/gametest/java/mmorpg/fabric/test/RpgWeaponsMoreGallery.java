@@ -135,11 +135,15 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
         for (String type : types) {
             server.runCommand("item replace entity @a hotbar.0 with rpg:" + type + "_laevateinn_l40");
             ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-            ctx.waitTicks(10);
+            ctx.waitTicks(18); // (바꿔 든 손이 다 올라온 뒤 — 10틱이면 가끔 올라오는 중에 찍힘: CI 48957094931 의 단검)
             ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_" + type).withSize(960, 540));
             ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
             ctx.waitTicks(10);
             ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_" + type + "_3p").withSize(960, 540));
+            // 뒤에서 (3인칭으로 놀 때 보이는 쪽)
+            ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            ctx.waitTicks(6);
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_" + type + "_back").withSize(960, 540));
         }
         // 밤: 검 · 마검 (결이 빛남)
         server.runCommand("time set 18000");

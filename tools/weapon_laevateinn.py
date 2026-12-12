@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """레바테인 무기 — 새 디자인 (2026-12-12 사용자 "칠하지만 말고 새로 디자인 하라는 뜻인데").
 
-그 전의 것 (tools/weapon_ember_style.py — 그 종류의 초월 디자인 모양에 재질만 새로 칠함) 을 갈음한다: 열한 종류 모두 **모양부터 새로** 그린다.
+같은 날 먼저 만든 것 (그 종류의 초월 디자인 모양에 재질만 새로 칠함 — tools/weapon_ember_style.py, 지움) 을 갈음한다: 열한 종류 모두 **모양부터 새로** 그린다.
 사용자가 준 사진에서는 분위기만 (검고 가는 날 · 붉게 달아오른 빛) — 모양 · 무늬는 이 게임의 이야기에서 가져온 것이다:
 
   레바테인 = 로키가 죽음의 문 앞에서 벼린 "상처 입히는 가지". 신마라가 아홉 자물쇠를 채운 궤에 가둬 두었다 (피욀스빈의 노래).
@@ -35,7 +35,6 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import java_model_view as jmv  # noqa: E402
-import weapon_ember_style as es  # noqa: E402 — 무늬 (세포 · 얼룩)
 import weapon_models  # noqa: E402 — 손 자세
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -311,6 +310,24 @@ class Design:
 SEED = 20261212
 
 
+def _mix(h):
+    h = h ^ (h >> np.uint32(16))
+    h = h * np.uint32(0x7FEB352D)
+    h = h ^ (h >> np.uint32(15))
+    h = h * np.uint32(0x846CA68B)
+    return h ^ (h >> np.uint32(16))
+
+
+def grain(P, size, seed):
+    """얼룩: 디자인 좌표를 size 칸으로 나눈 칸마다 0 ~ 1 (정수 해시 — 어디서 돌려도 같은 값)"""
+    c = np.floor(P / size).astype(np.int64)
+    with np.errstate(over="ignore"):
+        h = (c[:, 0].astype(np.uint32) * np.uint32(0x8DA6B343)) ^ (c[:, 1].astype(np.uint32) * np.uint32(0xD8163841)) \
+            ^ (c[:, 2].astype(np.uint32) * np.uint32(0xCB1AB31F)) ^ np.uint32(seed & 0xFFFFFFFF)
+        h = _mix(h)
+    return h.astype(np.float64) / 4294967296.0
+
+
 class Ctx:
     """면 하나의 칸들: P = 디자인 좌표 (돌린 뒤), Q = 상자 안 자리 0 ~ 1 (돌리기 전), ii · jj = 칸 번호 (가로 · 세로), tw · th = 칸 수"""
 
@@ -332,7 +349,7 @@ class Ctx:
         return 0.5 + 0.5 * np.sin(2 * math.pi * (self.frame / FRAMES - self.P[:, 1] / lam + shift))
 
     def grain(self, size=0.6, salt=0):
-        return es.grain(self.P, size, SEED + salt)
+        return grain(self.P, size, SEED + salt)
 
     def rim(self):
         """면 가장자리 칸: (밝은 쪽 — 위 · 왼쪽, 어두운 쪽 — 아래 · 오른쪽). 넉 칸보다 좁은 쪽은 치지 않음"""
@@ -361,11 +378,12 @@ def _steps(x, xs, cols):
 BLACK = np.array([17.0, 15.0, 21.0])
 BLACK_HI = np.array([52.0, 47.0, 62.0])
 BLACK_LO = np.array([8.0, 7.0, 10.0])
+GLOW_LO = np.array([58.0, 8.0, 12.0])  # 아래 · 오른쪽 모서리가 받는 불빛
 IRON = np.array([44.0, 38.0, 46.0])
 IRON_HI = np.array([98.0, 84.0, 92.0])
 CRIM = [np.array(c, float) for c in ((58, 6, 14), (112, 9, 20), (170, 16, 26), (212, 28, 34), (242, 58, 48))]
 EDGE_HOT = np.array([255.0, 112.0, 70.0])
-HEAT = (np.array([0.0, 0.3, 0.55, 0.8, 1.0]), np.array([[120.0, 10, 10], [206, 26, 16], [255, 74, 24], [255, 150, 56], [255, 226, 160]]))
+HEAT = (np.array([0.0, 0.3, 0.55, 0.8, 1.0]), np.array([[120.0, 10, 10], [206, 26, 16], [255, 74, 24], [255, 150, 48], [255, 214, 112]]))
 
 
 def heat(h):
@@ -379,7 +397,7 @@ def m_black(ctx):
     rgb = BLACK * (0.82 + 0.36 * g[:, None])
     hi, lo = ctx.rim()
     rgb = np.where(hi[:, None], rgb * 0.45 + BLACK_HI * 0.55, rgb)
-    rgb = np.where(lo[:, None], rgb * 0.55 + BLACK_LO * 0.45, rgb)
+    rgb = np.where(lo[:, None], rgb * 0.5 + GLOW_LO * 0.5, rgb)
     return _rgba(rgb)
 
 
@@ -389,18 +407,18 @@ def m_iron(ctx):
     rgb = IRON * (0.84 + 0.32 * g[:, None])
     hi, lo = ctx.rim()
     rgb = np.where(hi[:, None], rgb * 0.4 + IRON_HI * 0.6, rgb)
-    rgb = np.where(lo[:, None], rgb * 0.6, rgb)
+    rgb = np.where(lo[:, None], rgb * 0.5 + GLOW_LO * 0.5, rgb)
     return _rgba(rgb)
 
 
 def m_grip(ctx):
     """손잡이: 그을린 가죽을 비스듬히 감음 + 붉은 끈"""
     P = ctx.P
-    wrap = ((P[:, 1] * 1.5 + P[:, 0] * 0.9 + P[:, 2] * 0.9) % 2.0)
+    wrap = ((P[:, 1] * 1.0 + P[:, 0] * 0.55 + P[:, 2] * 0.55) % 2.4) / 2.4  # 한 바퀴 0 ~ 1 (비스듬히 감김)
     g = ctx.grain(0.5, 5)
-    base = np.where((wrap < 0.6)[:, None], np.array([62.0, 42.0, 40.0]), np.array([34.0, 24.0, 26.0])) * (0.86 + 0.28 * g[:, None])
-    cord = (wrap > 1.5) & (wrap < 1.85)
-    rgb = np.where(cord[:, None], np.array([150.0, 18.0, 24.0]), base)
+    leather = np.array([27.0, 20.0, 23.0]) + np.array([30.0, 20.0, 18.0])[None, :] * np.clip((wrap[:, None] - 0.2) / 0.8, 0, 1) ** 1.5
+    leather = leather * (0.9 + 0.2 * g[:, None])
+    rgb = np.where((wrap < 0.2)[:, None], np.array([142.0, 16.0, 24.0]) * (0.85 + 0.3 * g[:, None]), leather)
     return _rgba(rgb)
 
 
@@ -457,7 +475,7 @@ m_plate_crimson = m_plate((108.0, 10.0, 20.0))
 def m_haft(ctx):
     """자루: 그을린 검은 나무 — 세로 결"""
     P = ctx.P
-    g = es.grain(P * np.array([1.0, 0.18, 1.0]), 0.42, SEED + 19)
+    g = grain(P * np.array([1.0, 0.18, 1.0]), 0.42, SEED + 19)
     rgb = np.array([24.0, 19.0, 22.0]) * (0.8 + 0.45 * g[:, None])
     hi, lo = ctx.rim()
     rgb = np.where(hi[:, None], rgb * 0.6 + np.array([62.0, 50.0, 54.0]) * 0.4, rgb)
@@ -959,7 +977,7 @@ def heart(d, c, size, t, x=0.0, name="heart", cross=0.0):
     y, z = c
     h = size / 2
     d.box(x - t / 2, x + t / 2, y - h, y + h, z - h, z + h, m_ember, 15, rot=("x", 45.0, (x, y, z)), name=name, heat=0.66, lam=9.0)
-    h2 = h * 0.5
+    h2 = h * 0.4
     hc = h * cross
     # 한가운데 흰빛은 가장 앞으로 (엇갈린 마름모보다도)
     out = max(t / 2 + 0.14, hc * math.sqrt(2) + 0.05)
@@ -1017,6 +1035,12 @@ def ribbon(d, pts, hw, t, mat, emit=0, name=None, x=0.0):
         d.fill(quad, t, mat, emit, tips=(i == len(pts) - 2), x=x, name=name)
 
 
+def seals(d, ys, z0, z1, t, x=0.0):
+    """등마루의 불씨 눈금 — 자물쇠가 끊어진 자리 (ys 마다 한 줄, z0 ~ z1)"""
+    for i, y in enumerate(ys):
+        d.box(x - t / 2, x + t / 2, y - 0.14, y + 0.14, min(z0, z1), max(z0, z1), m_ember, 15, name="seal", heat=0.6, lam=30.0, shift=i * 0.07)
+
+
 def vein(d, pts, width, t, twigs=(), x=0.0, heat_=0.62):
     """불씨 결 (가운데 선 pts) + 잔가지 [(시작, 끝)]"""
     d.stroke(pts, width, t, m_ember, 15, x=x, name="vein", heat=heat_)
@@ -1042,6 +1066,8 @@ def sword():
     # 결: 심장에서 날 끝 쪽으로 (검은 등과 붉은 날의 경계를 따라) + 날 쪽으로 뻗는 잔가지 둘
     vein(d, [(8.2, 0.3), (15.0, 0.23), (23.0, 0.26), (29.5, 0.28), (35.2, 0.2)], 0.42, 1.46,
          twigs=[((17.6, 0.15), (19.4, -1.05)), ((25.4, 0.2), (26.9, -0.75))])
+    # 등마루의 눈금 아홉 (아홉 자물쇠가 끊어진 자리)
+    seals(d, [10.6 + 2.55 * i for i in range(9)], 0.72, 1.25, 1.36)
     # 등의 가시 셋 (끝 쪽으로 누움 — 위로 갈수록 작게)
     spike(d, (14.6, 1.55), (16.9, 1.55), (19.2, 3.2), 0.7, m_plate_black, name="thorn")
     spike(d, (21.0, 1.45), (22.9, 1.45), (24.8, 2.8), 0.7, m_plate_black, name="thorn")
@@ -1054,7 +1080,7 @@ def sword():
     back, front = lock_ring(d, c, 4.3, 1.25, 1.5, gap=34.0)
     fang(d, back, 20.0, 3.4, 1.9, 1.3, lean=0.3)
     fang(d, front, -13.0, 5.7, 1.9, 1.3, lean=-0.3)
-    heart(d, c, 2.5, 1.9, cross=0.72)
+    heart(d, c, 2.5, 1.4, cross=0.72)
     grip(d, -8.2, 2.3, 1.5, 1.7, cords=(-6.6, -2.2, 1.2))
     pommel_lock(d, -8.2)
     return d
@@ -1098,7 +1124,7 @@ def greatsword():
     fang(d, front, -18.0, 4.6, 2.2, 1.4, lean=-0.4)
     fang(d, (c[0] + 0.4, c[1] + 5.3), 78.0, 3.6, 1.8, 1.3, lean=0.5, name="side_thorn")
     fang(d, (c[0] + 0.4, c[1] - 5.3), -78.0, 3.6, 1.8, 1.3, lean=-0.5, name="side_thorn")
-    heart(d, c, 3.0, 2.1, cross=0.72)
+    heart(d, c, 3.0, 1.5, cross=0.72)
     grip(d, -7.4, 4.7, 1.7, 1.9, cords=(-6.0, -2.6, 0.8, 3.6))
     pommel_lock(d, -7.4, 1.15, 1.7)
     return d
@@ -1126,7 +1152,7 @@ def dagger():
     back, front = lock_ring(d, c, 2.75, 0.95, 1.3, gap=44.0, n=8, rivets=5)
     fang(d, back, 24.0, 2.0, 1.4, 1.1, lean=0.2)
     fang(d, front, -16.0, 4.0, 1.5, 1.1, lean=-0.3)
-    heart(d, c, 1.7, 1.6, cross=0.72)
+    heart(d, c, 1.7, 1.2, cross=0.72)
     grip(d, -3.6, 3.0, 1.3, 1.5, cords=(-2.6, 1.2))
     pommel_lock(d, -3.6, 0.8, 1.3)
     return d
@@ -1190,7 +1216,7 @@ def lance():
     back, front = lock_ring(d, c, 2.7, 0.95, 1.5, gap=42.0, n=8, rivets=5)
     fang(d, back, 26.0, 3.0, 1.5, 1.2, lean=0.3)
     fang(d, front, -26.0, 3.0, 1.5, 1.2, lean=-0.3)
-    heart(d, c, 1.7, 1.8, cross=0.72)
+    heart(d, c, 1.7, 1.3, cross=0.72)
     pommel_lock(d, -16.4, 0.82, 1.3)
     return d
 
@@ -1218,7 +1244,7 @@ def scythe():
     fang(d, (c[0] + 0.6, 3.5), 72.0, 4.2, 2.1, 1.4, lean=0.8, name="back_spike")
     d.rod(33.0, 34.4, 1.8, 2.0, m_iron, name="cap")
     spike(d, (34.4, -0.75), (34.4, 0.75), (37.4, 0.2), 1.2, m_plate_iron, name="top_spike")
-    heart(d, c, 2.2, 2.3, cross=0.72)
+    heart(d, c, 2.2, 2.0, cross=0.72)
     pommel_lock(d, -20.6, 1.0, 1.6)
     return d
 
@@ -1355,7 +1381,7 @@ def wand():
     d.ring(c, 2.7, 0.75, 0.9, m_black, a0=-54.0, a1=54.0, n=5, plane="yx", name="cross_ring")
     d.ring(c, 2.7, 0.75, 0.9, m_black, a0=126.0, a1=234.0, n=5, plane="yx", name="cross_ring")
     d.box(-0.09, 0.09, c[0] - 2.55, c[0] + 2.55, -2.55, 2.55, m_glass, 12, rot=("x", 45.0, (0.0, c[0], 0.0)), name="glass")
-    heart(d, c, 2.6, 2.0, cross=0.9)
+    heart(d, c, 2.6, 1.2, cross=0.9)
     vein(d, [(29.0, 0.0), (31.4, 0.0)], 0.34, 1.0)
     return d
 
@@ -1384,7 +1410,7 @@ def scepter():
     # 가운데 가시 (관의 한가운데) — 고리 위쪽 틈에 뜬 불씨 마름모에서 솟음
     d.box(-0.55, 0.55, 35.0, 36.1, -0.55, 0.55, m_core, 15, rot=("x", 45.0, (0.0, 35.55, 0.0)), name="crown_gem", lam=9.0)
     spike(d, (36.2, -0.6), (36.2, 0.6), (39.0, 0.0), 1.1, m_plate_iron, name="crown")
-    heart(d, c, 2.6, 2.1, cross=0.9)
+    heart(d, c, 2.6, 1.2, cross=0.9)
     pommel_lock(d, -16.6, 1.0, 1.6)
     return d
 
