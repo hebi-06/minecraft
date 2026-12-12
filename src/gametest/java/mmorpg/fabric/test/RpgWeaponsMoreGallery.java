@@ -91,6 +91,7 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
             ctx.waitTicks(10);
             for (String s : List.of("str", "dex", "int", "vit")) server.runCommand("execute as @a run rpg set " + s + " 150");
             holds(ctx, server);
+            laevateinn(ctx, server);
             inventory(ctx, server);
             basics(ctx, server);
             king(ctx, server, false);
@@ -120,6 +121,102 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
                 ctx.takeScreenshot(TestScreenshotOptions.of("wm_hold_" + design + "_3p").withSize(960, 540));
             }
         }
+        ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    /**
+     * 2026-12-12 레바테인의 모습 (검은 날 · 붉게 달아오른 결 — 사용자 "레바테인 컨셉의 디자인 이런 느낌으로 할거임"): 종류 열하나를 손에 든 모습 (1인칭 · 3인칭 앞) →
+     * 밤에 든 모습 (결이 어두운 곳에서도 빛남) → 가방 아이콘 · 설명 → 「종말의 불꽃」 폭발 (불씨를 가득 채우고 한 대 — 검붉은 불 · 검은 날 조각, 1인칭 · 3인칭)
+     */
+    private void laevateinn(ClientGameTestContext ctx, TestServerContext server) {
+        String[] types = {"sword", "greatsword", "dagger", "axe", "lance", "scythe", "hammer", "bow", "shield", "wand", "scepter"};
+        server.runCommand("tp @a 0.5 -60 0.5 0 10");
+        ctx.getInput().pressKey(options -> options.keyHotbarSlots[0]);
+        for (String type : types) {
+            server.runCommand("item replace entity @a hotbar.0 with rpg:" + type + "_laevateinn_l40");
+            ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+            ctx.waitTicks(10);
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_" + type).withSize(960, 540));
+            ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+            ctx.waitTicks(10);
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_" + type + "_3p").withSize(960, 540));
+        }
+        // 밤: 검 · 마검 (결이 빛남)
+        server.runCommand("time set 18000");
+        for (String type : new String[] {"sword", "greatsword"}) {
+            server.runCommand("item replace entity @a hotbar.0 with rpg:" + type + "_laevateinn_l40");
+            ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+            ctx.waitTicks(20);
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_night_" + type).withSize(960, 540));
+            ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+            ctx.waitTicks(10);
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_night_" + type + "_3p").withSize(960, 540));
+        }
+        server.runCommand("time set 6000");
+        ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        // 가방: 열하나의 아이콘 (핫바 아홉 + 가방 둘) · 검의 설명
+        for (int i = 0; i < types.length; i++) {
+            String target = i < 9 ? "hotbar." + i : "inventory." + (i - 9);
+            server.runCommand("item replace entity @a " + target + " with rpg:" + types[i] + "_laevateinn_l40");
+        }
+        ctx.waitTicks(10);
+        ctx.getInput().pressKey(options -> options.keyInventory);
+        try {
+            ctx.waitFor(mc -> mc.gui.screen() instanceof InventoryScreen, 40);
+            ctx.waitTicks(5);
+            ctx.takeScreenshot("wm_lae_inventory");
+            hover(ctx, sc -> new int[] {(sc.width - 176) / 2 + 8 + 8, (sc.height - 166) / 2 + 142 + 8});
+            ctx.takeScreenshot("wm_lae_tooltip");
+        } catch (AssertionError | RuntimeException e) {
+            failures.add("inventory did not open (laevateinn)");
+        }
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(5);
+        server.runCommand("clear @a");
+        // 「종말의 불꽃」: 불씨를 가득 채우고 한 대 → 폭발 (맞은 적 둘레의 적도 맞음)
+        for (boolean third : new boolean[] {false, true}) {
+            server.runCommand("tp @a 0.5 -60 0.5 0 10");
+            server.runCommand("item replace entity @a hotbar.0 with rpg:sword_laevateinn_l40");
+            server.runOnServer(s -> {
+                ServerPlayer sp = player(s);
+                clearHusks(sp);
+                RpgHealth.healFull(sp);
+                spawnHusks(sp.level(), new Vec3[] {new Vec3(0.5, -60, 3.1), new Vec3(2.0, -60, 3.4), new Vec3(-1.2, -60, 3.6)});
+                RpgCombat.forceCrit = false;
+            });
+            ctx.getInput().pressKey(options -> options.keyHotbarSlots[0]);
+            ctx.runOnClient(mc -> mc.options.setCameraType(third ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON));
+            ctx.waitTicks(25); // 공격 쿨타임이 다 참
+            server.runOnServer(s -> mmorpg.fabric.gear.WeaponPowers.setEmbers(player(s), 5, 200));
+            ctx.runOnClient(mc -> mc.player.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(0.5, -60 + 1.3, 3.1)));
+            ctx.waitTicks(2);
+            long t0 = serverNow(server);
+            ctx.getInput().pressKey(options -> options.keyAttack);
+            String tag = "wm_lae_burst" + (third ? "_3p" : "");
+            waitServer(ctx, server, t0 + 3);
+            ctx.takeScreenshot(TestScreenshotOptions.of(tag + "_t3").withSize(1280, 720));
+            waitServer(ctx, server, t0 + 6);
+            ctx.takeScreenshot(TestScreenshotOptions.of(tag + "_t6").withSize(1280, 720));
+            waitServer(ctx, server, t0 + 14);
+            ctx.takeScreenshot(TestScreenshotOptions.of(tag + "_t14").withSize(1280, 720));
+            double[] dealt = server.computeOnServer(s -> {
+                ServerPlayer sp = player(s);
+                double main = 0;
+                double side = 0;
+                for (Husk h : sp.level().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(12), h -> true)) {
+                    if (Math.abs(h.getZ() - 3.1) < 0.2) main += TestDummies.dealt(h);
+                    else side += TestDummies.dealt(h);
+                }
+                RpgCombat.forceCrit = null;
+                return new double[] {main, side, mmorpg.fabric.gear.WeaponPowers.embers(sp)};
+            });
+            LOG.info("[weapons12-gallery] laevateinn burst {} main={} side={} embers={}", third ? "3p" : "1p", fmt(dealt[0]), fmt(dealt[1]), fmt(dealt[2]));
+            if (!(dealt[0] > 0)) failures.add("laevateinn hit did not land" + (third ? " (3p)" : ""));
+            if (!(dealt[1] > 0)) failures.add("laevateinn burst did not reach the husks around" + (third ? " (3p)" : ""));
+            if (dealt[2] != 0) failures.add("embers left after the burst: " + dealt[2]);
+        }
+        server.runOnServer(s -> clearHusks(player(s)));
+        server.runCommand("clear @a");
         ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
     }
 

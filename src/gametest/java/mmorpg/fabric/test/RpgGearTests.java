@@ -706,6 +706,92 @@ public final class RpgGearTests {
         });
     }
 
+    /**
+     * 2026-12-12 큐브 자동분해 (사용자 "한번 누르면 일반등급이하 분해 한번 더 누르면 희귀 등급 이하 분해 이런식으로 쭉쭉" · 영웅 이하까지): 단계는 꺼짐 → 일반 이하 →
+     * 희귀 이하 → 고귀 이하 → 영웅 이하 → 꺼짐 (키 = 스탯 창 단추와 같은 통로 · 저장), 그 단계 이하 등급이 큐브에서 나오면 갑옷 대신 골드 (장비 분해와 같은 값 —
+     * 연출 뒤 지갑으로), 그 위 등급은 가방으로. 연출 중에 나가면 골드도 바로 지갑으로. 초월은 가장 높은 단계에서도 가방으로. 여러 개를 한 번에 열어도 같음
+     */
+    @GameTest(maxTicks = 200)
+    public void gearCubeAutoSalvage(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        h.assertTrue(mmorpg.fabric.gear.CubeAuto.enabled() && ArmorGear.autoSalvageMax() == 4 && mmorpg.fabric.gear.CubeAuto.step(sp) == 0, "auto salvage is off at first");
+        h.assertTrue(mmorpg.fabric.RpgNet.statAction(sp, mmorpg.fabric.gear.CubeAuto.ACTION) && mmorpg.fabric.gear.CubeAuto.step(sp) == 1, "one key press → common and below");
+        h.assertTrue(mmorpg.fabric.gear.CubeAuto.cycle(sp) == 2 && mmorpg.fabric.gear.CubeAuto.cycle(sp) == 3 && mmorpg.fabric.gear.CubeAuto.cycle(sp) == 4
+                && mmorpg.fabric.gear.CubeAuto.cycle(sp) == 0, "each press one step up to hero, then off");
+        h.assertTrue(mmorpg.fabric.Props.get(sp, mmorpg.fabric.gear.CubeAuto.PROP) == null, "off = nothing stored");
+        mmorpg.fabric.gear.CubeAuto.set(sp, 99);
+        h.assertTrue(mmorpg.fabric.gear.CubeAuto.step(sp) == 4, "clamped to the top step");
+        mmorpg.fabric.gear.CubeAuto.set(sp, 2);
+        h.assertTrue("2".equals(mmorpg.fabric.Props.get(sp, mmorpg.fabric.gear.CubeAuto.PROP)) && mmorpg.fabric.gear.CubeAuto.step(sp) == 2, "stored on the player");
+        h.assertTrue(mmorpg.fabric.gear.CubeAuto.lore(2).stream().anyMatch(l -> l.contains("희귀 이하")) && mmorpg.fabric.gear.CubeAuto.lore(0).stream().anyMatch(l -> l.contains("모두 가방"))
+                && mmorpg.fabric.gear.CubeAuto.lore(2).stream().anyMatch(l -> l.contains("초월 갑옷은 늘 가방")), "step lore " + mmorpg.fabric.gear.CubeAuto.lore(2));
+        net.minecraft.world.item.Item cube = GearItems.cubeItem("sands");
+        net.minecraft.world.item.Item goldCoin = mmorpg.fabric.economy.EconomyItems.coin(mmorpg.core.Economy.Kind.GOLD);
+        sp.getInventory().setItem(sp.getInventory().getSelectedSlot(), new ItemStack(cube, 6));
+        int ticks = ArmorGear.cubeOpenTicks();
+        int wait = ticks + mmorpg.fabric.quest.Loot.ABSORB_TICKS + 6;
+        int gCommon = ArmorGear.salvageGold(ArmorGear.def("sands", ArmorGear.sets("sands", "common").get(0), "helmet"), "common");
+        int gHero = ArmorGear.salvageGold(ArmorGear.def("sands", ArmorGear.sets("sands", "hero").get(0), "helmet"), "hero");
+        h.assertTrue(gCommon == 1 && gHero == 6 && gold(sp) == 0, "sands gold " + gCommon + " " + gHero);
+        // 희귀 이하 단계 · 일반이 나옴 (난수 0): 갑옷 대신 골드 — 연출이 끝난 뒤 지갑으로
+        ArmorSystem.rand = () -> 0.0;
+        int n = mmorpg.fabric.gear.GearCubes.open(sp, InteractionHand.MAIN_HAND, false);
+        ArmorSystem.rand = Math::random;
+        h.assertTrue(n == 1 && sp.getMainHandItem().getCount() == 5 && mmorpg.fabric.gear.GearCubes.lastOpened.isEmpty() && mmorpg.fabric.gear.GearCubes.lastAutoCount == 1
+                && mmorpg.fabric.gear.GearCubes.lastAutoGold == gCommon && gold(sp) == 0, "common piece → auto salvage (the gold comes after the reveal)");
+        h.runAfterDelay(wait, () -> {
+            h.assertTrue(armorIn(sp) == 0 && gold(sp) == gCommon && countIn(sp, goldCoin) == 0 && !mmorpg.fabric.gear.GearCubes.opening(sp),
+                    "gold in the wallet, no armor · no coin item in the bag: " + gold(sp));
+            // 희귀 이하 단계 · 영웅이 나옴 (난수 0.99): 가방으로
+            ArmorSystem.rand = () -> 0.99;
+            int m = mmorpg.fabric.gear.GearCubes.open(sp, InteractionHand.MAIN_HAND, false);
+            ArmorSystem.rand = Math::random;
+            List<ItemStack> kept = mmorpg.fabric.gear.GearCubes.lastOpened;
+            h.assertTrue(m == 1 && kept.size() == 1 && "hero".equals(ArmorData.worn(kept.get(0)).grade()) && mmorpg.fabric.gear.GearCubes.lastAutoCount == 0,
+                    "hero piece is above the step → kept " + kept);
+            h.runAfterDelay(wait, () -> {
+                h.assertTrue(armorIn(sp) == 1 && gold(sp) == gCommon, "the hero piece arrived, gold unchanged " + armorIn(sp) + " " + gold(sp));
+                // 영웅 이하 단계: 영웅도 골드 — 연출 중에 나가면 (flush) 바로 지갑으로, 연출이 끝나도 두 번 받지 않음
+                mmorpg.fabric.gear.CubeAuto.set(sp, 4);
+                ArmorSystem.rand = () -> 0.99;
+                mmorpg.fabric.gear.GearCubes.open(sp, InteractionHand.MAIN_HAND, false);
+                ArmorSystem.rand = Math::random;
+                h.assertTrue(mmorpg.fabric.gear.GearCubes.lastAutoCount == 1 && mmorpg.fabric.gear.GearCubes.lastAutoGold == gHero && gold(sp) == gCommon, "hero piece → auto salvage at the top step");
+                mmorpg.fabric.gear.GearCubes.flush(sp);
+                h.assertTrue(gold(sp) == gCommon + gHero && armorIn(sp) == 1 && !mmorpg.fabric.gear.GearCubes.opening(sp), "leaving during the reveal → gold at once " + gold(sp));
+                // 초월 (난수 0.9999) 은 가장 높은 단계에서도 가방으로
+                ArmorSystem.rand = () -> 0.9999;
+                mmorpg.fabric.gear.GearCubes.open(sp, InteractionHand.MAIN_HAND, false);
+                ArmorSystem.rand = Math::random;
+                h.assertTrue(mmorpg.fabric.gear.GearCubes.lastAutoCount == 0 && mmorpg.fabric.gear.GearCubes.lastOpened.size() == 1
+                        && "transcend".equals(ArmorData.worn(mmorpg.fabric.gear.GearCubes.lastOpened.get(0)).grade()), "transcend is never salvaged");
+                mmorpg.fabric.gear.GearCubes.flush(sp);
+                h.assertTrue(armorIn(sp) == 2 && gold(sp) == gCommon + gHero, "transcend piece in the bag " + armorIn(sp));
+                // 웅크리고 열기 (남은 둘 — 둘 다 일반): 둘 다 골드
+                ArmorSystem.rand = () -> 0.0;
+                int many = mmorpg.fabric.gear.GearCubes.open(sp, InteractionHand.MAIN_HAND, true);
+                ArmorSystem.rand = Math::random;
+                h.assertTrue(many == 2 && sp.getMainHandItem().isEmpty() && mmorpg.fabric.gear.GearCubes.lastAutoCount == 2 && mmorpg.fabric.gear.GearCubes.lastAutoGold == 2L * gCommon
+                        && mmorpg.fabric.gear.GearCubes.lastOpened.isEmpty(), "two at once → both salvaged " + many);
+                h.runAfterDelay(wait + 4, () -> {
+                    h.assertTrue(gold(sp) == gCommon * 3 + gHero && armorIn(sp) == 2 && countIn(sp, goldCoin) == 0, "end: gold " + gold(sp) + " armor " + armorIn(sp));
+                    // 꺼짐: 다시 모두 가방으로
+                    mmorpg.fabric.gear.CubeAuto.set(sp, 0);
+                    h.assertTrue(mmorpg.fabric.gear.GearCubes.roll(ArmorGear.island("sands"), 3, mmorpg.fabric.gear.CubeAuto.step(sp)).stream().noneMatch(mmorpg.fabric.gear.GearCubes.Opened::auto),
+                            "off → nothing is salvaged");
+                    done(h, sp);
+                });
+            });
+        });
+    }
+
+    /** 가방의 섬 갑옷 수 */
+    private static int armorIn(ServerPlayer sp) {
+        int n = 0;
+        for (int i = 0; i < Inv.SIZE; i++) if (ArmorData.worn(sp.getInventory().getItem(i)) != null) n++;
+        return n;
+    }
+
     /** 강화 단계: 이름 "+N", 피해 배율 × (1 + 강화 보너스) — 손에 든 그 무기만 */
     @GameTest(maxTicks = 20)
     public void enhanceRaisesWeaponPower(GameTestHelper h) {

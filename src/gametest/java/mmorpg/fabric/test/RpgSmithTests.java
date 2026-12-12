@@ -421,6 +421,123 @@ public final class RpgSmithTests {
     }
 
     /**
+     * 2026-12-12 무기 분해 (사용자 "골드 벌리게 해도 상관 없음 오히려 바라던거임"): 가방의 컨셉 무기가 장비 분해 목록에 (골드 = WeaponConcepts.salvageGold) —
+     * 상점에서 산 무기 · 예전 무기에서 바뀐 무기 · 시험용 무기 · 낮은 레벨의 일반 무기는 아님, 한꺼번에 분해에는 들지 않음. 가방의 일반 무기 = 바로 분해 →
+     * 핫바에 둔 희귀 무기 = 확인 창 (취소면 그대로) → 강화한 고귀 무기 = 확인 창 (강화 +3) → 초월 무기 = 확인 창. 큐브 자동분해 단계 칸: 누를 때마다 한 단계
+     */
+    @GameTest(maxTicks = 40)
+    public void salvageWeapons(GameTestHelper h) {
+        ServerPlayer sp = RpgGearTests.player(h);
+        Forms.HEADLESS.add(sp.getUUID());
+        Weapon frost = Weapons.conceptWeapon("sword", "frost", 30);
+        Weapon bamboo = Weapons.conceptWeapon("dagger", "bamboo", 20);
+        Weapon star = Weapons.conceptWeapon("axe", "starsteel", 40);
+        Weapon lae = Weapons.conceptWeapon("greatsword", "laevateinn", 50);
+        Weapon trainee = Weapons.conceptWeapon("sword", "trainee", 0);
+        Weapon steel = Weapons.conceptWeapon("sword", "steel", 20);
+        h.assertTrue(mmorpg.core.WeaponConcepts.salvageGold(frost) == 2 && mmorpg.core.WeaponConcepts.salvageGold(bamboo) == 1 && mmorpg.core.WeaponConcepts.salvageGold(star) == 4
+                && mmorpg.core.WeaponConcepts.salvageGold(lae) == 38 && mmorpg.core.WeaponConcepts.salvageGold(trainee) == 0, "weapon gold by grade · level");
+        // 가방: 0 (핫바) 서리 검 · 9 대나무 단검 · 10 별철 도끼 +3 · 11 상점에서 산 강철 검 · 12 예전 초월 검에서 바뀐 레바테인 · 13 시험용 검 · 14 수련생 검 (0렙) · 15 레바테인 마검
+        ItemStack frostItem = mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(frost));
+        sp.getInventory().setItem(0, frostItem);
+        sp.getInventory().setItem(9, mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(bamboo)));
+        ItemStack starItem = mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(star));
+        WeaponEnhance.write(starItem, 3);
+        sp.getInventory().setItem(10, starItem);
+        ItemStack bought = mmorpg.fabric.gear.WeaponData.markNoGold(mmorpg.fabric.shop.Shop.weaponItem(steel));
+        sp.getInventory().setItem(11, bought);
+        ItemStack converted = mmorpg.fabric.gear.WeaponConvert.convert(new ItemStack(RpgItems.byId("rpg:sword_l40_transcend")));
+        sp.getInventory().setItem(12, converted);
+        ItemStack trial = mmorpg.fabric.quest.QuestRewards.trialItem("sword");
+        sp.getInventory().setItem(13, trial);
+        sp.getInventory().setItem(14, mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(trainee)));
+        sp.getInventory().setItem(15, mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(lae)));
+        h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(frostItem).size() == 1 && mmorpg.fabric.gear.WeaponData.givesGold(frostItem) && !mmorpg.fabric.gear.WeaponData.noGold(frostItem),
+                "a made weapon gives gold");
+        h.assertTrue(mmorpg.fabric.gear.WeaponData.noGold(bought) && mmorpg.fabric.gear.WeaponData.rolled(bought) && Salvage.goldOf(bought) == 0, "a shop weapon gives no gold");
+        h.assertTrue(converted != null && mmorpg.fabric.gear.WeaponData.concept(converted) != null && "laevateinn".equals(mmorpg.fabric.gear.WeaponData.concept(converted).concept())
+                && mmorpg.fabric.gear.WeaponData.noGold(converted) && mmorpg.fabric.gear.WeaponData.subs(converted).size() == 4 && Salvage.goldOf(converted) == 0,
+                "a converted old weapon gives no gold");
+        h.assertTrue(!trial.isEmpty() && Salvage.goldOf(trial) == 0 && Salvage.goldOf(sp.getInventory().getItem(14)) == 0, "trial · low level common weapons give no gold");
+        String boughtTip = tooltip(bought);
+        h.assertTrue(boughtTip.contains("분해해도 골드 없음") && !tooltip(frostItem).contains("골드 없음"), "tooltip says no gold: " + boughtTip);
+        // 레벨을 올린 무기 · 다시 적은 부옵션도 표시를 그대로 가져감
+        ItemStack raisedTo = mmorpg.fabric.shop.Shop.weaponItem(Weapons.conceptWeapon("sword", "laevateinn", 45));
+        mmorpg.fabric.gear.WeaponData.copy(converted, raisedTo);
+        h.assertTrue(mmorpg.fabric.gear.WeaponData.noGold(raisedTo) && mmorpg.fabric.gear.WeaponData.subs(raisedTo).equals(mmorpg.fabric.gear.WeaponData.subs(converted)), "raise keeps the mark");
+        mmorpg.fabric.gear.WeaponData.set(raisedTo, List.of());
+        h.assertTrue(mmorpg.fabric.gear.WeaponData.noGold(raisedTo), "set keeps the mark");
+        // 상점에서 산 무기 (진짜 사는 길): 골드 없음 표시
+        mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, 5000);
+        Weapon blue = Weapons.current("sword", 40, "rare");
+        h.assertTrue(blue != null && blue.concept() != null && mmorpg.core.WeaponConcepts.salvageGold(blue) == 2, "shop sells the rare 40 raw sword " + (blue == null ? null : blue.id()));
+        String err = mmorpg.fabric.shop.Shop.purchaseQuiet(sp, blue);
+        int boughtAt = -1;
+        for (int i = 0; i < Inv.SIZE; i++) if (sp.getInventory().getItem(i).is(RpgItems.byId(blue.id()))) boughtAt = i;
+        h.assertTrue(err == null && boughtAt >= 0 && mmorpg.fabric.gear.WeaponData.noGold(sp.getInventory().getItem(boughtAt)) && Salvage.entryAt(sp, boughtAt) == null,
+                "bought in the shop → no gold: " + err + " @" + boughtAt);
+        sp.getInventory().setItem(boughtAt, ItemStack.EMPTY);
+
+        List<Salvage.Entry> list = Salvage.entries(sp);
+        h.assertTrue(list.size() == 4 && list.get(0).slot() == 0 && list.get(1).slot() == 9 && list.get(2).slot() == 10 && list.get(3).slot() == 15 && Salvage.bulk(sp).isEmpty(),
+                "four weapons to salvage, none in bulk: " + list.size());
+        h.assertTrue(list.get(0).precious() && list.get(0).preciousWhy().contains("핫바") && !list.get(1).precious() && list.get(2).preciousWhy().contains("강화 +3")
+                && list.get(3).preciousWhy().contains("초월") && list.get(0).isWeapon() && list.get(2).enh() == 3 && list.get(3).gold() == 38, "which ones ask first");
+        Smith.smithLoop(sp, "salvage", null);
+        FormNet.ChestPayload c = chest(sp);
+        h.assertTrue(c != null && c.title().contains("장비 분해") && c.slots().get(Salvage.FIRST).icon().item().is(RpgItems.byId(frost.id()))
+                && c.slots().get(Salvage.FIRST + 3).icon().item().is(RpgItems.byId(lae.id())) && c.slots().get(Salvage.FIRST + 4).name().isEmpty(), "weapon list on the salvage page");
+        String frostLore = String.join(" ", c.slots().get(Salvage.FIRST).lore());
+        String bambooLore = String.join(" ", c.slots().get(Salvage.FIRST + 1).lore());
+        h.assertTrue(frostLore.contains("골드 +2") && frostLore.contains("확인 창") && frostLore.contains("핫바") && bambooLore.contains("골드 +1") && bambooLore.contains("바로 분해"),
+                "weapon lore: " + frostLore + " / " + bambooLore);
+        h.assertTrue(c.slots().get(Salvage.AUTO_SLOT).name().contains("큐브 자동분해") && c.slots().get(Salvage.AUTO_SLOT).name().contains("꺼짐"),
+                "auto salvage slot: " + c.slots().get(Salvage.AUTO_SLOT).name());
+        // 가방의 일반 무기: 바로 분해
+        Forms.answer(sp, Salvage.FIRST + 1, null);
+        h.assertTrue(body(sp).contains("완료") && RpgGearTests.gold(sp) == 1 && sp.getInventory().getItem(9).isEmpty(), "common dagger → gold: " + body(sp));
+        // 핫바에 둔 희귀 무기: 확인 창 — 취소면 그대로, 분해면 골드
+        Forms.answer(sp, Salvage.FIRST, null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().equals("장비 분해") && chest(sp).body().contains("핫바"), "hotbar weapon asks first: " + body(sp));
+        Forms.answer(sp, 15, null);
+        h.assertTrue(RpgGearTests.gold(sp) == 1 && !sp.getInventory().getItem(0).isEmpty(), "cancel keeps the sword");
+        Forms.answer(sp, Salvage.FIRST, null);
+        Forms.answer(sp, 11, null);
+        h.assertTrue(body(sp).contains("완료") && RpgGearTests.gold(sp) == 3 && sp.getInventory().getItem(0).isEmpty(), "rare sword → gold " + RpgGearTests.gold(sp));
+        // 강화한 고귀 무기: 확인 창 (강화 +3)
+        Forms.answer(sp, Salvage.FIRST, null);
+        h.assertTrue(chest(sp) != null && chest(sp).body().contains("강화 +3") && chest(sp).body().contains("무기"), "enhanced weapon confirm: " + body(sp));
+        Forms.answer(sp, 11, null);
+        h.assertTrue(RpgGearTests.gold(sp) == 7 && sp.getInventory().getItem(10).isEmpty(), "noble axe → gold " + RpgGearTests.gold(sp));
+        // 초월 무기: 확인 창
+        Forms.answer(sp, Salvage.FIRST, null);
+        h.assertTrue(chest(sp) != null && chest(sp).title().equals("장비 분해") && chest(sp).slots().get(13).icon().item().is(RpgItems.byId(lae.id())), "transcend confirm window");
+        Forms.answer(sp, 11, null);
+        h.assertTrue(body(sp).contains("완료") && RpgGearTests.gold(sp) == 45 && Salvage.entries(sp).isEmpty(), "laevateinn → gold " + RpgGearTests.gold(sp));
+        // 남은 것: 상점 · 바뀐 것 · 시험용 · 수련생
+        h.assertTrue(!sp.getInventory().getItem(11).isEmpty() && !sp.getInventory().getItem(12).isEmpty() && !sp.getInventory().getItem(13).isEmpty()
+                && !sp.getInventory().getItem(14).isEmpty(), "no-gold weapons untouched");
+        // 큐브 자동분해 단계 칸: 누를 때마다 한 단계 (꺼짐 → 일반 이하 → … → 영웅 이하 → 꺼짐)
+        Forms.answer(sp, Salvage.AUTO_SLOT, null);
+        h.assertTrue(mmorpg.fabric.gear.CubeAuto.step(sp) == 1 && body(sp).contains("큐브 자동분해") && body(sp).contains("일반 이하")
+                && chest(sp).slots().get(Salvage.AUTO_SLOT).name().contains("일반 이하"), "auto salvage step 1: " + body(sp));
+        for (int i = 0; i < 3; i++) Forms.answer(sp, Salvage.AUTO_SLOT, null);
+        h.assertTrue(mmorpg.fabric.gear.CubeAuto.step(sp) == 4 && chest(sp).slots().get(Salvage.AUTO_SLOT).name().contains("영웅 이하"), "auto salvage step 4: " + body(sp));
+        Forms.answer(sp, Salvage.AUTO_SLOT, null);
+        h.assertTrue(mmorpg.fabric.gear.CubeAuto.step(sp) == 0 && chest(sp).slots().get(Salvage.AUTO_SLOT).name().contains("꺼짐") && chest(sp).title().contains("장비 분해"),
+                "auto salvage off again: " + body(sp));
+        finish(h, sp);
+    }
+
+    /** 아이템 설명 글 (이름 빼고 — 한 줄로) */
+    private static String tooltip(ItemStack stack) {
+        StringBuilder sb = new StringBuilder();
+        stack.getItem().appendHoverText(stack, net.minecraft.world.item.Item.TooltipContext.EMPTY, net.minecraft.world.item.component.TooltipDisplay.DEFAULT,
+                line -> sb.append(line.getString()).append(' '), net.minecraft.world.item.TooltipFlag.NORMAL);
+        return sb.toString();
+    }
+
+    /**
      * 2026-12-04 갑옷 강화 (무기 강화 창의 갑옷 탭 → 입은 갑옷 · 가방): 입은 갑옷 (가슴) +10 → 성공이면 그 자리에서 +11 (주옵션 × 1.6 · 벗지 않음), 실패면 재료만 쓰고 그대로 (단계
      * 하락 없음), 강화석 · 빛나는 강화석 소모 — 상한 없음
      */

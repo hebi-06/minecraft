@@ -76,7 +76,9 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
             worn(ctx, server);
             inventory(ctx, server);
             cubes(ctx, server);
+            autoSalvage(ctx, server);
             salvage(ctx, server);
+            salvageWeapons(ctx, server);
             enhance(ctx, server);
             smithUi(ctx, server);
             shop(ctx, server);
@@ -183,6 +185,206 @@ public final class RpgArmorGearGallery implements FabricClientGameTest {
         ctx.setScreen(() -> null);
         server.runCommand("clear @a");
         LOG.info("[armorgear-gallery] inventory");
+    }
+
+    // ------------------------------------------------------------ 큐브 자동분해 (2026-12-12)
+
+    /**
+     * 2026-12-12 큐브 자동분해 (사용자 "인터페이스 하단에 큐브 자동분해 넣을거임 한번 누르면 일반등급이하 분해 한번 더 누르면 희귀 등급 이하 분해 이런식으로 쭉쭉"):
+     * 화면 왼쪽 아래 표시 (꺼짐) → 키 한 번 (일반 이하 — 번쩍임) → 한 번 더 (희귀 이하) → 큐브 하나 (일반이 나옴 → 금화가 튀어나와 지갑으로) →
+     * 열 개 한 번에 (섞여 나옴 — 채팅 요약에 분해된 수 · 골드) → 가방 (남은 갑옷만). 키가 바닐라 키와 겹치지 않는지도 봄
+     */
+    private void autoSalvage(ClientGameTestContext ctx, TestServerContext server) {
+        server.runOnServer(s -> {
+            ServerPlayer sp = player(s);
+            sp.getInventory().clearContent();
+            Wallet.set(sp, Economy.Kind.GOLD, 0);
+            mmorpg.fabric.gear.CubeAuto.set(sp, 0);
+            sp.getInventory().setItem(2, GearCubes.stack(ArmorGear.island("sands"), 11));
+        });
+        ctx.setScreen(() -> null);
+        ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        ctx.getInput().pressKey(options -> options.keyHotbarSlots[2]);
+        ctx.getInput().lookAt(0F, -8F);
+        ctx.waitTicks(10);
+        // 키: 기본 키가 다른 키 (디버그 — F3 과 함께 — 는 빼고) 와 겹치지 않음
+        String[] keys = ctx.computeOnClient(mc -> {
+            net.minecraft.client.KeyMapping mine = mmorpg.fabric.client.MmorpgClient.cubeAutoKey;
+            StringBuilder table = new StringBuilder();
+            List<String> same = new ArrayList<>();
+            for (net.minecraft.client.KeyMapping k : mc.options.keyMappings) {
+                table.append(k.getName()).append('=').append(k.getDefaultKey().getName()).append(' ');
+                if (k != mine && !k.getCategory().equals(net.minecraft.client.KeyMapping.Category.DEBUG) && k.getDefaultKey().equals(mine.getDefaultKey())) same.add(k.getName());
+            }
+            return new String[] {table.toString(), String.join(", ", same), mmorpg.fabric.client.ClientSkillBar.shortKey(mine)};
+        });
+        LOG.info("[armorgear-gallery] default keys: {}", keys[0]);
+        LOG.info("[armorgear-gallery] auto salvage key label '{}' shared with '{}'", keys[2], keys[1]);
+        if (!keys[1].isEmpty()) failures.add("auto salvage key shares its default key with " + keys[1]);
+        // 표시: 지갑 바로 위 · 핫바 위 체력 줄 앞에서 끝남 · 채팅 줄 아래
+        String fit = ctx.computeOnClient(mc -> {
+            int w = mc.getWindow().getGuiScaledWidth();
+            int h = mc.getWindow().getGuiScaledHeight();
+            if (!mmorpg.fabric.client.ClientCubeAuto.available() || mmorpg.fabric.client.ClientCubeAuto.step() != 0 || !mmorpg.fabric.client.CubeAutoHud.visible()) {
+                return "not shown: available " + mmorpg.fabric.client.ClientCubeAuto.available() + " step " + mmorpg.fabric.client.ClientCubeAuto.step();
+            }
+            int[] b = mmorpg.fabric.client.CubeAutoHud.box(w, h);
+            int[] wb = mmorpg.fabric.client.WalletHud.box(w, h);
+            boolean ok = b[1] + b[3] <= wb[1] + 1 && b[1] >= h - 40 && b[0] >= 0 && b[0] + b[2] <= w / 2 - 91 - 2 && b[3] == 10;
+            return ok ? "" : "box " + java.util.Arrays.toString(b) + " wallet " + java.util.Arrays.toString(wb) + " gui " + w + "x" + h;
+        });
+        if (!fit.isEmpty()) failures.add("auto salvage hud: " + fit);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_auto_hud_off").withSize(1280, 720));
+        // 키 한 번: 일반 이하 (번쩍이는 중) → 한 번 더: 희귀 이하
+        ctx.getInput().pressKey(mmorpg.fabric.client.MmorpgClient.cubeAutoKey);
+        ctx.waitTicks(4);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_auto_hud_common_flash").withSize(1280, 720));
+        int c1 = ctx.computeOnClient(mc -> mmorpg.fabric.client.ClientCubeAuto.step());
+        int s1 = server.computeOnServer(s -> mmorpg.fabric.gear.CubeAuto.step(player(s)));
+        if (c1 != 1 || s1 != 1) failures.add("one key press → step 1: client " + c1 + " server " + s1);
+        ctx.getInput().pressKey(mmorpg.fabric.client.MmorpgClient.cubeAutoKey);
+        ctx.waitTicks(25);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_auto_hud_rare").withSize(1280, 720));
+        int c2 = ctx.computeOnClient(mc -> mmorpg.fabric.client.ClientCubeAuto.step());
+        int s2 = server.computeOnServer(s -> mmorpg.fabric.gear.CubeAuto.step(player(s)));
+        String label = ctx.computeOnClient(mc -> mmorpg.fabric.client.CubeAutoHud.stepText(mmorpg.fabric.client.ClientCubeAuto.step()));
+        if (c2 != 2 || s2 != 2 || !"희귀 이하".equals(label)) failures.add("two key presses → step 2: client " + c2 + " server " + s2 + " '" + label + "'");
+        // 큐브 하나: 일반이 나옴 → 갑옷 대신 금화가 튀어나와 지갑으로
+        int opened = server.computeOnServer(s -> {
+            ArmorSystem.rand = () -> 0.0;
+            int n = GearCubes.open(player(s), net.minecraft.world.InteractionHand.MAIN_HAND, false);
+            ArmorSystem.rand = Math::random;
+            return n;
+        });
+        if (opened != 1 || GearCubes.lastAutoCount != 1) failures.add("auto salvage open: " + opened + " auto " + GearCubes.lastAutoCount);
+        ctx.waitTicks(28);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_auto_cube_burst").withSize(1280, 720));
+        ctx.waitTicks(4);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_auto_cube_coin").withSize(1280, 720));
+        ctx.waitTicks(16);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_auto_cube_after").withSize(1280, 720));
+        long gold1 = server.computeOnServer(s -> Wallet.get(player(s), Economy.Kind.GOLD));
+        int armor1 = server.computeOnServer(s -> armorCount(s, null));
+        if (gold1 != 1 || armor1 != 0) failures.add("one common piece → gold 1, no armor: gold " + gold1 + " armor " + armor1);
+        // 열 개 한 번에 (정해진 난수 — 섞여 나옴): 희귀 이하는 골드, 그 위는 가방 — 채팅 요약을 보이게
+        ctx.runOnClient(mc -> mc.options.chatVisibility().set(ChatVisiblity.FULL));
+        int[] multi = server.computeOnServer(s -> {
+            long[] seed = {20261212L};
+            ArmorSystem.rand = () -> {
+                seed[0] = seed[0] * 6364136223846793005L + 1442695040888963407L;
+                return ((seed[0] >>> 11) & ((1L << 53) - 1)) / (double) (1L << 53);
+            };
+            int n = GearCubes.open(player(s), net.minecraft.world.InteractionHand.MAIN_HAND, true);
+            ArmorSystem.rand = Math::random;
+            return new int[] {n, GearCubes.lastAutoCount, GearCubes.lastOpened.size(), (int) GearCubes.lastAutoGold};
+        });
+        if (multi[0] != 10 || multi[1] + multi[2] != 10) failures.add("ten at once with auto salvage: " + java.util.Arrays.toString(multi));
+        ctx.waitTicks(29);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_auto_multi_burst").withSize(1280, 720));
+        ctx.waitTicks(10);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_auto_multi_coins").withSize(1280, 720));
+        ctx.waitTicks(40);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_auto_multi_after").withSize(1280, 720));
+        long gold2 = server.computeOnServer(s -> Wallet.get(player(s), Economy.Kind.GOLD));
+        int armor2 = server.computeOnServer(s -> armorCount(s, null));
+        int coins = server.computeOnServer(s -> RpgGearTests.countIn(player(s), mmorpg.fabric.economy.EconomyItems.coin(Economy.Kind.GOLD)));
+        LOG.info("[armorgear-gallery] auto salvage ten: salvaged {} kept {} gold {} (wallet {} armor {} coin items {})", multi[1], multi[2], multi[3], gold2, armor2, coins);
+        if (gold2 != 1 + multi[3] || armor2 != multi[2] || coins != 0) failures.add("after ten: gold " + gold2 + " (want " + (1 + multi[3]) + ") armor " + armor2 + " (want " + multi[2] + ") coins " + coins);
+        ctx.runOnClient(mc -> mc.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+        // 가방: 남은 갑옷만 (가방 창 아래로 표시가 보임)
+        ctx.setScreen(() -> new InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+        ctx.waitTicks(5);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_auto_inventory").withSize(1280, 720));
+        ctx.setScreen(() -> null);
+        // 끝까지: 고귀 이하 → 영웅 이하 → 꺼짐
+        ctx.getInput().pressKey(mmorpg.fabric.client.MmorpgClient.cubeAutoKey);
+        ctx.waitTicks(4);
+        ctx.getInput().pressKey(mmorpg.fabric.client.MmorpgClient.cubeAutoKey);
+        ctx.waitTicks(4);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_auto_hud_hero_flash").withSize(1280, 720));
+        int s4 = server.computeOnServer(s -> mmorpg.fabric.gear.CubeAuto.step(player(s)));
+        ctx.getInput().pressKey(mmorpg.fabric.client.MmorpgClient.cubeAutoKey);
+        ctx.waitTicks(6);
+        int s0 = server.computeOnServer(s -> mmorpg.fabric.gear.CubeAuto.step(player(s)));
+        int c0 = ctx.computeOnClient(mc -> mmorpg.fabric.client.ClientCubeAuto.step());
+        if (s4 != 4 || s0 != 0 || c0 != 0) failures.add("up to hero, then off: " + s4 + " → " + s0 + " (client " + c0 + ")");
+        server.runCommand("clear @a");
+        ctx.getInput().lookAt(0F, 0F);
+        LOG.info("[armorgear-gallery] auto salvage: one → gold {}, ten → {} salvaged · {} kept", gold1, multi[1], multi[2]);
+    }
+
+    /**
+     * 2026-12-12 무기 분해 (사용자 "골드 벌리게 해도 상관 없음 오히려 바라던거임") — 장비 분해 쪽: 핫바의 서리 검 (확인 창) · 가방의 대나무 단검 (바로) · 강화한
+     * 별철 도끼 · 레바테인 마검 + 갑옷 · 큐브, 상점에서 산 강철 검은 목록에 없음. 윗줄에 큐브 자동분해 단계 칸 (누르면 한 단계)
+     */
+    private void salvageWeapons(ClientGameTestContext ctx, TestServerContext server) {
+        server.runOnServer(s -> {
+            ServerPlayer sp = player(s);
+            sp.getInventory().clearContent();
+            Wallet.set(sp, Economy.Kind.GOLD, 0);
+            mmorpg.fabric.gear.CubeAuto.set(sp, 0);
+            sp.getInventory().setItem(0, weapon("sword", "frost", 30, 0));
+            sp.getInventory().setItem(9, weapon("dagger", "bamboo", 20, 0));
+            sp.getInventory().setItem(10, weapon("axe", "starsteel", 40, 3));
+            sp.getInventory().setItem(11, weapon("greatsword", "laevateinn", 50, 0));
+            sp.getInventory().setItem(12, mmorpg.fabric.gear.WeaponData.markNoGold(weapon("sword", "steel", 20, 0)));
+            sp.getInventory().setItem(13, piece("sands", ArmorGear.sets("sands", "rare").get(0), 1, "rare"));
+            sp.getInventory().setItem(14, GearCubes.stack(ArmorGear.island("sands"), 3));
+            Forms.close(sp);
+            Smith.openCraftPage(sp, Smith.salvagePageIndex());
+        });
+        if (!waitChest(ctx, "장비 분해")) {
+            failures.add("salvage page (weapons) did not open");
+            return;
+        }
+        int listed = server.computeOnServer(s -> Salvage.entries(player(s)).size());
+        if (listed != 6) failures.add("salvage list with weapons: " + listed);
+        hoverSlot(ctx, 26);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_salvage_weapons").withSize(1280, 720));
+        hoverSlot(ctx, Salvage.FIRST);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_salvage_weapon_tooltip").withSize(1280, 720));
+        hoverSlot(ctx, Salvage.FIRST + 3);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_salvage_weapon_tooltip_laevateinn").withSize(1280, 720));
+        hoverSlot(ctx, Salvage.AUTO_SLOT);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_salvage_auto_slot").withSize(1280, 720));
+        // 자동분해 단계 칸: 누르면 일반 이하
+        clickSlot(ctx, Salvage.AUTO_SLOT);
+        ctx.waitTicks(8);
+        hoverSlot(ctx, Salvage.AUTO_SLOT);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_salvage_auto_slot_common").withSize(1280, 720));
+        int step = server.computeOnServer(s -> mmorpg.fabric.gear.CubeAuto.step(player(s)));
+        if (step != 1) failures.add("auto slot click → step " + step);
+        // 가방의 일반 무기: 바로 분해
+        clickSlot(ctx, Salvage.FIRST + 1);
+        ctx.waitTicks(8);
+        long g1 = server.computeOnServer(s -> Wallet.get(player(s), Economy.Kind.GOLD));
+        if (g1 != 1) failures.add("common dagger → gold 1: " + g1);
+        // 핫바의 희귀 무기: 확인 창 → 분해
+        clickSlot(ctx, Salvage.FIRST);
+        ctx.waitTicks(8);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_salvage_weapon_confirm").withSize(1280, 720));
+        clickSlot(ctx, 11);
+        ctx.waitTicks(8);
+        long g2 = server.computeOnServer(s -> Wallet.get(player(s), Economy.Kind.GOLD));
+        if (g2 != 3) failures.add("rare sword in the hotbar → gold 3 after the confirm: " + g2);
+        hoverSlot(ctx, 26);
+        ctx.takeScreenshot(TestScreenshotOptions.of("ag_salvage_weapons_after").withSize(1280, 720));
+        boolean keptShop = server.computeOnServer(s -> !player(s).getInventory().getItem(12).isEmpty() && Salvage.entryAt(player(s), 12) == null);
+        if (!keptShop) failures.add("shop weapon must stay out of the list");
+        ctx.setScreen(() -> null);
+        server.runOnServer(s -> {
+            mmorpg.fabric.gear.CubeAuto.set(player(s), 0);
+            Forms.close(player(s));
+        });
+        server.runCommand("clear @a");
+        LOG.info("[armorgear-gallery] weapon salvage: gold {} → {}", g1, g2);
+    }
+
+    /** 컨셉 무기 (부옵션은 가운데 값으로 굴림 · 강화 enh) */
+    private static ItemStack weapon(String type, String concept, int level, int enh) {
+        ItemStack st = mmorpg.fabric.gear.WeaponData.roll(mmorpg.fabric.shop.Shop.weaponItem(Weapons.conceptWeapon(type, concept, level)), () -> 0.5);
+        if (enh > 0) mmorpg.fabric.gear.WeaponEnhance.write(st, enh);
+        return st;
     }
 
     // ------------------------------------------------------------ 대장장이
