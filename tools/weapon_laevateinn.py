@@ -227,6 +227,13 @@ class Vox:
                 else:
                     self.put(y_top - r, z, spec[1], spec[0], spec[2] if len(spec) > 2 else 0, **kw)
 
+    def cut(self, y0, y1, z0, z1, t, x=0.0):
+        """y0 ≤ y < y1 · z0 ≤ z < z1 에서 두께 2t (x - t ~ x + t) 밖의 칸을 비움 (홈을 팜)"""
+        i0, i1 = self._slots(t, x, None, None)
+        for sl in (slice(0, i0), slice(i1, GX)):
+            self.m[sl, OY + y0:OY + y1, OZ + z0:OZ + z1] = 0
+            self.a[sl, OY + y0:OY + y1, OZ + z0:OZ + z1] = 0
+
     def erase(self, y, z):
         self.m[:, OY + y, OZ + z] = 0
         self.a[:, OY + y, OZ + z] = 0
@@ -456,10 +463,12 @@ M_MAGMA = Mat("magma", _magma, emit=11, anim=True)
 def m_gem(ctx):
     """불씨 보석 (45° 돌린 상자): 가운데가 흰빛, 모서리는 주황 — 맥동"""
     k = math.sin(2 * math.pi * ctx.frame / FRAMES)
-    edge = (ctx.ii == 0) | (ctx.jj == 0) | (ctx.ii == ctx.tw - 1) | (ctx.jj == ctx.th - 1)
-    idx = np.where(edge, 4, 6) + (1 if k > 0.3 else 0) - (1 if k < -0.5 else 0)
+    # 가장자리에서 센 칸 수: 0 = 테 (주홍) · 1 = 호박빛 · 2 이상 = 가운데 (흰빛은 맥동할 때만)
+    ring = np.minimum(np.minimum(ctx.ii, ctx.tw - 1 - ctx.ii), np.minimum(ctx.jj, ctx.th - 1 - ctx.jj))
+    idx = 3 + np.minimum(ring, 2) + (1 if k > 0.3 else 0) - (1 if k < -0.5 else 0)
+    idx = np.where((ring >= 2) & (k > 0.3), 6, np.minimum(idx, 5))
     if ctx.tw < 3 or ctx.th < 3:
-        idx = np.full(ctx.n, 5 + (1 if k > 0.3 else 0))
+        idx = np.full(ctx.n, 4 + (1 if k > 0.3 else 0))
     return _rgba(LAVA[np.clip(idx, 0, 6)])
 
 
@@ -735,7 +744,7 @@ def icon(model, frame, design):
     """32×32 아이콘: 옆모습 (+x 에서), 끝 (+y) 이 왼쪽 위 · 날 (-z) 이 오른쪽 위 — 다른 무기 아이콘 (tools/weapon_art_more.icon) 과 같은 방향.
     방패 · 활처럼 서 있는 것 (design.icon_upright) 은 눕히지 않음. 가는 무기는 폭을 조금 부풀림 (design.icon_fat — 작은 그림에서 묻히지 않게).
     크기는 화면에 놓인 모습이 30칸 안에 들어오게"""
-    view = jmv.View(model["elements"], frame)
+    view = jmv.View([e for e in model["elements"] if e.get("name") != "flame"], frame)  # 불꽃 판은 빼고 (작은 그림에서는 날과 뭉개짐)
     pts = np.concatenate([e.corners() for e in view.els])
     upright = getattr(design, "icon_upright", False)
     fat = getattr(design, "icon_fat", 1.0)
@@ -903,12 +912,15 @@ def grip(v, y0, y1, z0=-1, z1=1, t=0.75, cord=3):
     v.rect(y1 - 1, y1, z0 - 1, z1 + 1, t + 0.25, M_IRON)
 
 
-def haft(v, y0, y1, bands=(), cord=None, t=0.75, z0=-1, z1=1):
-    """긴 자루 (검은 쇠): bands = 쇠 띠를 두를 y 들, cord = (ya, yb) 손이 쥐는 감개 구간"""
+def haft(v, y0, y1, bands=(), cord=None, heat=None, t=0.75, z0=-1, z1=1):
+    """긴 자루 (검은 쇠): bands = 쇠 띠를 두를 y 들, cord = (ya, yb) 손이 쥐는 감개 구간, heat = (ya, yb) 머리 쪽에서 번져 내려온 불씨 점 (한 줄 걸러 좌우로 엇갈림 · 박자가 어긋난 맥동)"""
     v.rect(y0, y1, z0, z1, t, M_DARK)
     if cord:
         for y in range(cord[0], cord[1]):
             v.rect(y, y + 1, z0, z1, t, M_CORD if (y - cord[0]) % 3 == 2 else M_HIDE)
+    if heat:
+        for i, y in enumerate(range(heat[0], heat[1], 2)):
+            v.paint(y, z0 + i % 2, M_EMBER, (i * 3) % 8)
     for y in bands:
         v.rect(y, y + 1, z0 - 1, z1 + 1, t + 0.25, M_IRON)
 
@@ -975,7 +987,7 @@ def greatsword():
     """마검 — 끝이 두 갈래로 갈라진 넓은 양날 대검. 한가운데 용암 심에 불씨 마디 셋, 갈라진 끝에서 불꽃이 솟는다. 양쪽으로 큰 뿔 코등이"""
     d = Design("greatsword", "greatsword_transcend_lv0", "마검")
     v = d.vox
-    hs = [4, 4, 5, 5] + [6] * 23 + [6, 6, 6, 5, 5, 5, 4, 4, 3, 3]
+    hs = [4, 4, 5, 5] + [6] * 15 + [7] * 8 + [7, 7, 6, 6, 5, 5, 4, 4, 3, 3]
     gaps = [0] * 27 + [0, 0, 1, 1, 2, 2, 2, 2, 2, 2]
     for i, (h, g) in enumerate(zip(hs, gaps)):
         blade_sym_row(v, 11 + i, h, g, t=1.25)
@@ -1070,7 +1082,7 @@ def axe():
     """도끼 — 수염이 길게 내려온 큰 초승달 외날. 검은 볼에서 붉은 날로, 그 사이 용암 심. 도끼눈에 불씨 심장, 뒤로 솟은 갈고리에서 불꽃, 꼭대기 가시"""
     d = Design("axe", "axe_transcend_lv0", "도끼")
     v = d.vox
-    haft(v, -24, 30, bands=(-24, -7, 6, 12), cord=(-6, 6))
+    haft(v, -24, 30, bands=(-24, -7, 6, 12), cord=(-6, 6), heat=(7, 12))
     # 각진 수염 도끼날: 위는 비스듬히 뻗고, 날은 곧게 서고, 아래는 수염이 되어 자루에서 떨어진다
     prof = {34: -4, 33: -6, 32: -8, 31: -10, 30: -12, 29: -14, 28: -15, 27: -16, 12: -16, 11: -15, 10: -14, 9: -13}
     for y in range(13, 27):
@@ -1099,6 +1111,7 @@ def axe():
     gem(d, 22.5, 0.0, 2.4, 2.0)
     flame(d, 25, 5, 6, 9, 1.7, 0.2, cross=4)
     chain(v, padlock(v, -25, 4), 0, 2)
+    d.fp_scale = 0.66
     return d
 
 
@@ -1109,7 +1122,7 @@ def lance():
     """창 — 잎 모양 양날 창날 아래로 뿔 한 쌍이 날을 감싼다. 물미 자리에 불씨 심장, 뿔 끝에서 불꽃, 물미 아래 끊어진 사슬"""
     d = Design("lance", "lance_transcend_lv0", "창")
     v = d.vox
-    haft(v, -20, 25, bands=(-20, -7, 6, 15), cord=(-6, 6))
+    haft(v, -20, 25, bands=(-20, -7, 6, 15), cord=(-6, 6), heat=(16, 25))
     hs = [2, 3, 3, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1]
     for i, h in enumerate(hs):
         blade_sym_row(v, 28 + i, h, core=1, obs=1 if h >= 3 else 0, t=1.0)
@@ -1148,7 +1161,7 @@ def scythe():
     """낫 — 자루 머리에서 앞으로 뻗어 아래로 휘는 큰 초승달 날. 바깥 (위) 은 검은 등과 가시 · 불꽃, 안쪽 (아래) 이 벼린 날. 뒤 갈고리에 자물쇠가 사슬로 매달림"""
     d = Design("scythe", "scythe_transcend_lv0", "낫")
     v = d.vox
-    haft(v, -25, 34, bands=(-25, -8, 7, 17, 27), cord=(-7, 7))
+    haft(v, -25, 34, bands=(-25, -8, 7, 17, 27), cord=(-7, 7), heat=(18, 27))
     tops = {}
     for u in range(0, 31):
         z = -2 - u
@@ -1189,6 +1202,7 @@ def scythe():
     chain(v, y, 4, 2, broken=False)
     v.stamp(y - 6, 2, ["GGGG", "IKKI", "IKKI", ".II."], {"I": (M_IRON, 1.0), "G": (M_GOLD, 1.25), "K": (M_EMBER, 1.0)})
     butt_spike(v, -25)
+    d.fp_scale = 0.62
     return d
 
 
@@ -1199,7 +1213,7 @@ def hammer():
     """망치 — 머리가 통째로 봉인된 화로: 흑요석 덩이를 쇠 테가 두르고, 옆면 한가운데 열쇠 구멍에서 용암이 비친다. 두 타격면은 마그마 판, 꼭대기 뿔 사이로 불꽃"""
     d = Design("hammer", "hammer_transcend_lv0", "망치")
     v = d.vox
-    haft(v, -15, 6, bands=(-15, -5, 4), cord=(-4, 4))
+    haft(v, -15, 6, bands=(-15, -5, 4), cord=(-4, 4), heat=(-13, -6))
     T = 3.5
     v.rect(6, 17, -7, 7, T, M_OBS)
     v.rect(7, 16, -8, -6, T - 0.25, M_MAGMA)
@@ -1210,10 +1224,15 @@ def hammer():
     v.rect(16, 17, -6, 6, T + 0.25, M_IRON)
     for y, z in ((6, -6), (6, 5), (16, -6), (16, 5)):
         v.put(y, z, T + 0.5, M_GOLD)
-    v.stamp(14, -2, [".KK.", "KKKK", "KKKK", ".KK.", ".KK.", ".KK."], {"K": (M_LAVA, T - 0.5, 1)})
-    for pts in ([(13, -3), (14, -4), (14, -5)], [(11, 2), (10, 3), (9, 3), (8, 4)], [(9, -3), (8, -4)], [(13, 2), (14, 3), (15, 4)]):
-        for y, z in pts:
-            v.paint(y, z, M_LAVA, 0)
+    # 옆면: 화로의 창살 — 쇠 살 사이로 용암이 비친다 (홈). 그 위에 금 못 한 줄
+    v.cut(9, 14, -4, 4, T - 0.75)
+    v.rect(9, 14, -4, 4, T - 0.75, M_LAVA, 1)
+    for z in (-2, 1):
+        v.rect(9, 14, z, z + 1, T, M_IRON)
+    v.rect(8, 9, -4, 4, T + 0.25, M_IRON)
+    v.rect(14, 15, -4, 4, T + 0.25, M_IRON)
+    for z in (-4, -1, 0, 3):
+        v.put(15, z, T + 0.25, M_GOLD)
     # 꼭대기: 뿔 셋 + 불꽃
     fin(v, 17, -5, 3, dz=-1, t=1.0)
     fin(v, 17, 4, 3, dz=1, t=1.0)
@@ -1277,6 +1296,7 @@ def shield():
     v.rect(-3, 3, -1, 1, 0.0, M_HIDE, x0=-0.5, x1=0.5)
     for y in (-4, 3):
         v.rect(y, y + 1, -1, 1, 0.0, M_IRON, x0=-0.5, x1=xb)
+    d.fp_scale = 0.82
     return d
 
 
@@ -1288,26 +1308,27 @@ def bow():
     d = Design("bow", "bow_transcend_lv0", "활")
     d.icon_upright = True
     v = d.vox
-    limb = {4: (-5, -2), 5: (-5, -2), 6: (-6, -3), 7: (-6, -4), 8: (-6, -4), 9: (-6, -4), 10: (-6, -4), 11: (-5, -3), 12: (-5, -3), 13: (-4, -2),
-            14: (-4, -1), 15: (-3, 0), 16: (-2, 1), 17: (-1, 2), 18: (1, 4), 19: (3, 6)}
+    limb = {4: (-4, -1), 5: (-4, -1), 6: (-5, -2), 7: (-5, -2), 8: (-6, -3), 9: (-6, -3), 10: (-6, -3), 11: (-6, -3), 12: (-5, -2), 13: (-5, -2),
+            14: (-4, -1), 15: (-3, 0), 16: (-2, 1), 17: (-1, 2), 18: (0, 3), 19: (2, 5), 20: (4, 6)}
     for sg in (1, -1):
         def yy(y):
             return y if sg > 0 else -1 - y
         for y, (za, zb) in limb.items():
-            za, zb = za + 1, zb + 1
             for z in range(za, zb):
-                if y >= 19 and z == zb - 1:
+                if y >= 20:
                     v.put(yy(y), z, 0.25, M_HOT, 1)
                 elif z == zb - 1:
                     v.put(yy(y), z, 0.5, M_CRIM, 0)
                 else:
                     v.put(yy(y), z, 0.75 if z > za else 0.5, M_OBS)
-        # 바깥 (-z) 칼날 가시 둘
-        for y0, z0, n in ((6, -6, 2), (11, -5, 2)):
-            for i in range(n):
-                v.put(yy(y0 + i), z0 - i, 0.5, M_OBS)
-                v.put(yy(y0 + i + 1), z0 - i, 0.5, M_OBS)
-            v.put(yy(y0 + n + 1), z0 - n + 1, 0.25, M_HOT, 1)
+            if 7 <= y <= 12:  # 팔 바깥의 벼린 날
+                v.put(yy(y), za - 1, 0.25, M_HOT)
+        # 바깥 (-z) 으로 돋은 칼날 가시: 날의 위아래 끝
+        for y0, z0 in ((13, -7), (5, -6)):
+            v.put(yy(y0), z0, 0.5, M_OBS)
+            v.put(yy(y0 + 1), z0, 0.5, M_OBS)
+            v.put(yy(y0 + 1), z0 - 1, 0.5, M_OBS)
+            v.put(yy(y0 + 2), z0 - 1, 0.25, M_HOT, 1)
     d.box(-0.1, 0.1, -19.0, 19.0, 6.3, 6.65, m_string, 15, name="string", faces=("west", "east", "north", "south"))
     # 줌통
     for y in range(-4, 4):
@@ -1316,7 +1337,7 @@ def bow():
     v.rect(-4, -3, -4, 0, 1.0, M_IRON)
     v.rect(-2, 2, -5, -3, 1.0, M_OBS)
     gem(d, 0.0, -4.6, 1.8, 1.5)
-    flame(d, 17, 4, 4, 6, 3.0, 0.15)
+    flame(d, 19, 4, 4, 6, 3.0, 0.15, cross=3)
     return d
 
 
@@ -1335,7 +1356,7 @@ def wand():
     """완드 — 아홉 자물쇠의 열쇠: 머리는 모서리를 딴 검은 쇠 틀 (열쇠 손잡이) 안에 불씨 심장이 떠 있고 그 위로 불꽃, 자루 아래쪽에 달아오른 열쇠 이 둘"""
     d = Design("wand", "staff_transcend_lv0", "완드")
     v = d.vox
-    haft(v, -16, 28, bands=(-16, -6, 5, 17), cord=(-5, 5))
+    haft(v, -16, 28, bands=(-16, -6, 5, 17), cord=(-5, 5), heat=(18, 28))
     for y0 in (-14, -10):
         v.rect(y0, y0 + 2, -5, -1, 0.5, M_OBS)
         v.rect(y0, y0 + 2, -6, -5, 0.25, M_HOT)
@@ -1362,6 +1383,7 @@ def wand():
     v.put(30, 4, 0.75, M_IRON)
     chain(v, 29, 4, 2)
     butt_spike(v, -16)
+    d.fp_scale = 0.72
     return d
 
 
@@ -1372,35 +1394,38 @@ def scepter():
     """홀 — 큰 초승달 뿔 한 쌍 사이에 떠 있는 종말의 불씨. 앞뒤로도 발톱이 감싸고, 위에는 검은 조각이 떠 있다. 뿔 밑동에 끊어진 사슬"""
     d = Design("scepter", "scepter_transcend_lv0", "홀")
     v = d.vox
-    haft(v, -21, 26, bands=(-21, -8, 7, 17), cord=(-7, 7))
+    haft(v, -21, 26, bands=(-21, -8, 7, 17), cord=(-7, 7), heat=(18, 26))
     v.rect(26, 27, -2, 2, 1.25, M_IRON)
     v.rect(27, 28, -3, 3, 1.5, M_GOLD)
     art = [
-        "..H....",
-        "..N....",
-        ".NN....",
-        ".NN....",
-        "NNR....",
-        "NNR....",
-        "NNR....",
-        "NNR....",
-        ".NNR...",
-        ".NNNR..",
-        "..NNNN.",
-        "...BBBB",
-        "....BBB",
+        "..H.....",
+        "..N.....",
+        ".NN.....",
+        ".NN.....",
+        "NNR.....",
+        "NNR.....",
+        "NNR.....",
+        "NNR.....",
+        "NNR.....",
+        "NNR.....",
+        ".NNR....",
+        ".NNNR...",
+        "..NNNN..",
+        "...BBBBB",
+        "....BBBB",
     ]
-    horns(v, 40, -7, art, t=1.0, tb=1.5)
-    horns(v, 40, 0, art, flip=True, t=1.0, tb=1.5)
-    claws_x(v, [(29, 1.5, 2.5), (30, 2.0, 3.0), (31, 2.5, 3.25), (32, 2.5, 3.25), (33, 2.5, 3.25)])
-    gem(d, 35.0, 0.0, 3.2, 2.2)
-    d.box(-0.6, 0.6, 40.6, 42.4, -0.9, 0.9, lambda c: _rgba(np.repeat(OBS[2:3], c.n, axis=0)), 0, rot=("x", 45.0, (0.0, 41.5, 0.0)), name="shard")
-    d.box(-0.4, 0.4, 43.6, 44.8, -0.6, 0.6, m_gem, 15, rot=("x", 45.0, (0.0, 44.2, 0.0)), name="shard")
-    flame(d, 38, -2, 4, 6, 2.6, 0.0, cross=4)
+    horns(v, 43, -8, art, t=1.0, tb=1.5)
+    horns(v, 43, 0, art, flip=True, t=1.0, tb=1.5)
+    claws_x(v, [(30, 1.5, 2.5), (31, 2.0, 3.0), (32, 2.5, 3.25), (33, 2.5, 3.25), (34, 2.5, 3.25), (35, 2.5, 3.25)])
+    gem(d, 36.5, 0.0, 3.5, 2.3)
+    for (y, z, x, r) in ((44.5, 0.0, 0.0, 1.3), (41.0, -3.2, 1.6, 0.8), (42.5, 3.4, -1.4, 0.8)):
+        s_ = r / math.sqrt(2)
+        d.box(x - 0.45, x + 0.45, y - s_, y + s_, z - s_, z + s_, m_gem, 15, rot=("x", 45.0, (x, y, z)), name="shard")
+    flame(d, 40, -2, 4, 5, 2.6, 0.0, cross=4)
     v.put(28, -4, 0.75, M_IRON)
     chain(v, 27, -4, 3)
     butt_spike(v, -21)
-    d.fp_scale = 0.68
+    d.fp_scale = 0.6
     return d
 
 
