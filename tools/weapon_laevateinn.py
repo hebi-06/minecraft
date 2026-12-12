@@ -505,14 +505,14 @@ M_MAGMA = Mat("magma", _magma, emit=11, anim=True)
 
 
 def m_gem(ctx):
-    """불씨 보석 (45° 돌린 상자): 가운데가 흰빛, 모서리는 주황 — 맥동"""
+    """불씨 보석 (45° 돌린 상자): 테는 붉고 안쪽으로 갈수록 주황 — 맥동 (가운데 흰빛은 밝아질 때만)"""
     k = math.sin(2 * math.pi * ctx.frame / FRAMES)
     # 가장자리에서 센 칸 수: 0 = 테 (주홍) · 1 = 호박빛 · 2 이상 = 가운데 (흰빛은 맥동할 때만)
     ring = np.minimum(np.minimum(ctx.ii, ctx.tw - 1 - ctx.ii), np.minimum(ctx.jj, ctx.th - 1 - ctx.jj))
-    idx = 3 + np.minimum(ring, 2) + (1 if k > 0.3 else 0) - (1 if k < -0.5 else 0)
-    idx = np.where((ring >= 2) & (k > 0.3), 6, np.minimum(idx, 5))
+    idx = 2 + np.minimum(ring, 2) + (1 if k > 0.3 else 0) - (1 if k < -0.5 else 0)
+    idx = np.where((ring >= 3) & (k > 0.3), 6, np.minimum(idx, 5))
     if ctx.tw < 3 or ctx.th < 3:
-        idx = np.full(ctx.n, 4 + (1 if k > 0.3 else 0))
+        idx = np.full(ctx.n, 3 + (1 if k > 0.3 else 0))
     return _rgba(LAVA[np.clip(idx, 0, 6)])
 
 
