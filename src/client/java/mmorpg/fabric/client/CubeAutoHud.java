@@ -110,17 +110,19 @@ public final class CubeAutoHud {
         if (!t[0].isEmpty()) g.text(font, t[0], tx, ty, HEAD_TEXT, true);
         int sx = tx + font.width(t[0]);
         int sw = font.width(t[1]);
-        if (age < 320) {
-            // 단계 글자가 한 번 튐 (가운데를 기준으로 커졌다 돌아옴)
-            float s = 1 + 0.16F * (float) Math.sin(Math.PI * age / 320.0);
+        if (age < 320 && sw > 0) {
+            // 단계 글자가 한 번 튐 — 왼쪽 끝을 기준으로 커졌다 돌아옴 (가운데 기준이면 큐브 그림 · 키 글자를 덮음 — CI 48945144896 의 사진).
+            // 그동안 키 글자는 숨기고, 그 자리 (없으면 줄 끝의 여백) 까지만 커짐
+            float max = Math.min(1.16F, (sw + font.width(t[2]) + 2F) / sw);
+            float s = 1 + (max - 1) * (float) Math.sin(Math.PI * age / 320.0);
             g.pose().pushMatrix();
-            g.pose().translate(sx + sw / 2F, ty + 4F);
+            g.pose().translate(sx, ty + 4F);
             g.pose().scale(s, s);
-            g.text(font, t[1], -sw / 2, -4, color, true);
+            g.text(font, t[1], 0, -4, color, true);
             g.pose().popMatrix();
         } else {
             g.text(font, t[1], sx, ty, color, true);
+            if (!t[2].isEmpty()) g.text(font, t[2], sx + sw, ty, KEY_TEXT, true);
         }
-        if (!t[2].isEmpty()) g.text(font, t[2], sx + sw, ty, KEY_TEXT, true);
     }
 }
