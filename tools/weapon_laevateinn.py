@@ -257,9 +257,10 @@ class Design:
             e1 = e if (i < n - 1 or full) else 0.0
             self.beam(pts[i], pts[i + 1], width, t, mat, emit, x=x, ext=(e0, e1), name=name, plane=plane, **attrs)
 
-    def fill(self, poly, t, mat, emit=0, band=None, x=0.0, min_band=0.3, tips=True, name=None, **attrs):
+    def fill(self, poly, t, mat, emit=0, band=None, x=0.0, min_band=0.14, tips=True, name=None, **attrs):
         """볼록 다각형 (y, z) 을 두께 t 의 판으로: 변마다 안쪽에 붙인 띠 — 폭 band 가 들어가는 구간만, 좁아지는 끝은 폭을 절반씩 줄여 가며.
-        (띠는 다각형 밖으로 나가지 않는다 — 가장 뾰족한 끝만 min_band 폭의 가는 띠로 마무리)"""
+        (띠는 다각형 밖으로 나가지 않는다 — 가장 뾰족한 끝만 min_band 폭의 가는 띠로 마무리. min_band 가 크면 좁아지는 끝에 틈이 생긴다:
+        0.3 일 때 단검 끝이 떨어져 보였음)"""
         poly = ccw(poly)
         m = len(poly)
         assert is_convex(poly), "볼록하지 않은 다각형: %s %s" % (name, [(round(float(p[0]), 2), round(float(p[1]), 2)) for p in poly])
