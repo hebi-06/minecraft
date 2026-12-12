@@ -13,15 +13,20 @@
   · **깨진 금** — 조각을 이은 자리가 계단 모양 용암 금으로 남았다 (날에는 이가 빠짐).
   · **가시** — 등에서 끝 쪽으로 돋은 계단 가시 (끝은 달아오름).
   · **뿔 코등이 + 불씨 심장** — 검은 쇠 뿔 (날 쪽이 더 긺) 사이에 마름모 불씨 보석.
-  · **끊어진 사슬 · 자물쇠** — 봉인 (아홉 자물쇠) 이 끊긴 흔적: 코등이에 매달린 사슬 마디, 자루 끝의 자물쇠 (열쇠 구멍이 빛남).
-  · **불꽃** — 등과 끝에서 피어오르는 픽셀 불꽃 (얇은 판 · 움직이는 그림).
+  · **끊어진 사슬 · 자물쇠** — 봉인 (아홉 자물쇠) 이 끊긴 흔적: 자루 끝의 자물쇠 (열쇠 구멍이 빛남) 와 거기 매달린 끊어진 사슬 마디.
+  · **불꽃** — 등과 끝에서 피어오르는 픽셀 불꽃 (얇은 판 · 움직이는 그림 · 직각으로 선 판을 겹쳐 앞뒤에서도 보임).
+  색은 검정 + 진홍이 넓고 불은 붉은 쪽 (주황 · 노랑은 보석 · 끝의 점뿐) — 같은 불 무기인 그람 (주황 불) 과 갈린다.
+  종류마다: 검 = 외날 장검 · 마검 = 끝이 갈라진 넓은 양날 · 단검 = 앞으로 굽은 송곳니 · 도끼 = 각진 수염 도끼 · 창 = 뿔이 감싼 잎날 ·
+  낫 = 큰 초승달 (뒤에 매달린 자물쇠) · 망치 = 봉인된 화로 (창살 · 마그마 타격면) · 방패 = 뿔 초승달과 용암 가지 · 활 = 칼날 돋은 팔 ·
+  완드 = 열쇠 (쇠 틀 안의 불씨 + 열쇠 이) · 홀 = 큰 초승달 뿔 사이의 불씨와 떠 있는 조각.
 
 만드는 법
 - 모양 = 디자인 좌표 (손 = 원점 · 날 끝 +y · 베는 날 -z · 두께 x) 의 **칸 판** (Vox): (y, z) 는 1칸, 두께 x 는 0.25칸 단위. 칸마다 재질 · 빛 · 덧값.
   칸들을 큰 상자로 묶고 (같은 빛 세기끼리 — 재질은 달라도 한 상자, 색은 그림이 가짐) 안 보이는 면은 뺀다. 한 칸 = 그림 한 칸.
 - 그림 = 칸마다 재질 함수가 정한 색 (명암은 그 칸의 이웃이 비었는지로: 위 · 날 쪽 모서리는 밝게, 아래 · 등 쪽은 어둡게). 용암 · 진홍 · 불씨 · 불꽃은 FRAMES 장으로 움직인다 (.png.mcmeta interpolate).
 - 손 자세 (display) · 크기 = 그 종류의 초월 디자인과 같은 뼈대 · 1인칭 자세로 tools/weapon_models.py 의 convert 가 계산 (상자 묶음의 범위만 넘김).
-- 아이콘 (32×32) = 만든 모델의 옆모습 (끝이 왼쪽 위 — 다른 무기 아이콘과 같은 방법).
+- 따로 놓는 상자 (Design.box): 45° 돌린 불씨 보석 · 불꽃 판 (비치는 그림 — 맨 뒤에 그림) · 활시위.
+- 아이콘 (32×32) = 만든 모델의 옆모습 (끝이 왼쪽 위 — 다른 무기 아이콘과 같은 방법). 불꽃 판은 뺀다 (작은 그림에서 날과 뭉개짐).
 
   python3 tools/weapon_laevateinn.py --preview out.png [종류 …]     # 옆 · 비스듬히 · 밤 · 아이콘 (확인용)
   python3 tools/weapon_concept_art.py                              # 게임 파일로 (그 도구의 STYLES["laevateinn"] 이 이 파일의 DESIGNS)
@@ -206,10 +211,6 @@ class Vox:
         i0, i1 = self._slots(t, kw.get("x", 0.0), kw.get("x0"), kw.get("x1"))
         self.m[i0:i1, OY + y0:OY + y1, OZ + z0:OZ + z1] = self._id(mat)
         self.a[i0:i1, OY + y0:OY + y1, OZ + z0:OZ + z1] = aux
-
-    def cells(self, pts, t, mat, aux=0, **kw):
-        for y, z in pts:
-            self.put(y, z, t, mat, aux, **kw)
 
     def stamp(self, y_top, z0, art, legend, flip=False, **kw):
         """글자 그림: art 의 첫 줄이 맨 위 (y_top), 글자 하나 = 한 칸 (왼쪽 = z0, flip 이면 좌우를 뒤집음).
@@ -807,9 +808,6 @@ def icon(model, frame, design):
 
 # ------------------------------------------------------------ 디자인
 
-O = (M_OBS, 1.0)
-
-
 def gem(d, y, z, r, t, name="heart", x=0.0):
     """불씨 보석: (y, z) 평면에서 45° 돌린 네모 (가운데에서 꼭짓점까지 r) · 두께 2t (가운데 x)"""
     s = r / math.sqrt(2)
@@ -824,7 +822,7 @@ def flame(d, y0, z0, w, h, seed, lean=0.0, x=0.0, cross=0):
         d.box(x - cross / 2.0, x + cross / 2.0, y0, y0 + h * 0.8, zc - 0.05, zc + 0.05, m_flame(seed + 2.7, 0.0), 15, name="flame", alpha=True, faces=("north", "south"))
 
 
-def chain(v, y_top, z, links=3, broken=True, dz=0):
+def chain(v, y_top, z, links=3, broken=True):
     """아래로 늘어진 끊어진 사슬: 마디 = 앞에서 본 고리 (3 × 4 · 얇음) 와 옆에서 본 고리 (1 × 4 · 두꺼움) 가 번갈아. 맨 아래 마디는 끊겨 끝이 달아오름"""
     y = y_top
     for i in range(links):
@@ -887,21 +885,14 @@ def crack(v, y, z, n, dz=-1, notch=True):
         v.erase(y - n, z + dz * n)
 
 
-def fin(v, y, z, n=3, t=0.5, hot=True, dz=1, mat=None):
+def fin(v, y, z, n=3, t=0.5, hot=True, dz=1):
     """가시 (지느러미): 밑동 (z) 에서 끝 (+y) · 바깥 (dz) 쪽으로 솟는 세모 — 끝 칸은 달아오름"""
-    mat = mat or M_OBS
     for i in range(n):
-        v.rect(y + i, y + i + 2, z + dz * i, z + dz * i + 1, t, mat)
+        v.rect(y + i, y + i + 2, z + dz * i, z + dz * i + 1, t, M_OBS)
     for i in range(n - 1):
-        v.put(y + i + 1, z + dz * (i + 1), t, mat)
+        v.put(y + i + 1, z + dz * (i + 1), t, M_OBS)
     if hot:
         v.put(y + n + 1, z + dz * (n - 1), t - 0.25, M_HOT, 1)
-
-
-def rim_z(v, y, side):
-    """그 줄에서 가장 바깥 (side = +1 등 쪽 · -1 날 쪽) 찬 칸의 z"""
-    zs = [z for z in range(-60, 60) if v.has(y, z)]
-    return max(zs) if side > 0 else min(zs)
 
 
 def grip(v, y0, y1, z0=-1, z1=1, t=0.75, cord=3):
@@ -1344,12 +1335,11 @@ def bow():
 # ---- 완드
 
 
-def claws_x(v, rows, z0=-1, z1=1, mat=None):
+def claws_x(v, rows, z0=-1, z1=1):
     """앞 · 뒤 (x 쪽) 로 벌어지는 발톱: rows = [(y, x0, x1)] — 양쪽 (±x) 에 대칭으로"""
     for y, a, b in rows:
-        m = mat or M_OBS
-        v.rect(y, y + 1, z0, z1, 0.0, m, x0=a, x1=b)
-        v.rect(y, y + 1, z0, z1, 0.0, m, x0=-b, x1=-a)
+        v.rect(y, y + 1, z0, z1, 0.0, M_OBS, x0=a, x1=b)
+        v.rect(y, y + 1, z0, z1, 0.0, M_OBS, x0=-b, x1=-a)
 
 
 def wand():
