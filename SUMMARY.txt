@@ -1,0 +1,8 @@
+run: 48983295724  attempt: 1
+commit: 799509a186e6313e8b83dfe6fabb318923b6718a
+versions: success
+core: success
+build: success
+prod: success
+gametest: success
+client (all groups): (build job only)
