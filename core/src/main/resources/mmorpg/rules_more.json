@@ -293,6 +293,8 @@
       {"concept": "worldtree", "level": 40, "types": ["shield"], "mat": "ymir_bone", "count": 10, "also": [["ygg_root", 5], ["worm_heart", 4]], "drops": [["frost_giant", 12], ["frost_wolf", 8]], "emerald": 128, "ore": 4},
       {"concept": "laevateinn", "level": 50, "mat": "laevateinn_shard", "count": 10, "also": [["muspel_heart", 4]], "drops": [["void_stalker", 12], ["void_jelly", 8]], "emerald": 256, "ore": 6}
     ],
+    "_salvage": "2026-12-12 무기 분해 (사용자 '골드 벌리게 해도 상관 없음 오히려 바라던거임'): 대장장이 장비 분해에서 컨셉 무기 → 골드 = gold[등급] × levelScale (레벨 사이는 잇고 반올림 — 0 이면 분해 목록에 없음: 20렙 아래 일반 무기). 등급 값은 갑옷 표 (ARMOR_GEAR.salvage) 와 같고 레벨 배율만 낮은 레벨이 더 낮음 — 전리품만으로 만드는 무기 가운데 가장 싼 길 (황금 창 · 낫 · 망치 10렙: 전리품 12 + 32실버 = 재료 값 44실버) 이 골드 1 = 퀘스트가 주는 골드 비율 (실버 40 ~ 50 당 1 — ECONOMY.repeatGoldPer · mainGoldPer) 과 같은 수준이 되게 맞춤 (core WeaponConceptsTest 가 봄). 상점에서 산 무기 · 예전 무기에서 바뀐 무기는 골드 없음 (WeaponData noGold)",
+    "salvage": {"gold": {"common": 1, "rare": 2, "noble": 4, "hero": 10, "transcend": 30}, "levelScale": {"0": 0.2, "20": 0.5, "40": 1, "60": 1.5}},
     "special": {
       "laevateinn": {"name": "종말의 불꽃", "stacks": 5, "secs": 6, "burst": 50, "radius": 3, "element": "fire",
         "text": "적을 맞힐 때마다 불씨가 하나씩 쌓입니다 (최대 {stacks} · {secs}초). 불씨가 가득 차면 다음 타격이 폭발해 둘레 {radius}칸의 적에게 그 타격 피해의 {burst}% 를 불 피해로 줍니다."}
@@ -326,7 +328,7 @@
       "starsteel": {"name": "별철", "grade": "noble", "levels": [40], "raw": true, "rgb": [196, 206, 230], "desc": "별철 광석을 벼린 무기"},
       "abyss": {"name": "심해", "grade": "hero", "levels": [30, 35, 40], "main": {"stat": "steal", "value": 2}, "rgb": [24, 96, 140], "desc": "크라켄과 거대 웜의 힘이 깃든 무기"},
       "worldtree": {"name": "세계수", "grade": "hero", "levels": [40], "main": {"stat": "boss", "value": 6}, "rgb": [96, 170, 84], "desc": "세계수 뿌리와 거인의 힘이 깃든 무기"},
-      "laevateinn": {"name": "레바테인", "grade": "transcend", "levels": [40, 45, 50, 55, 60], "main": {"stat": "power", "value": 8}, "rgb": [255, 72, 36], "desc": "수르트의 불꽃 검 레바테인의 조각으로 벼린 무기"}
+      "laevateinn": {"name": "레바테인", "grade": "transcend", "levels": [40, 45, 50, 55, 60], "main": {"stat": "power", "value": 8}, "rgb": [232, 40, 28], "desc": "수르트의 불꽃 검 레바테인의 조각으로 벼린 무기"}
     }
   },
   "SHOP": {
@@ -950,7 +952,8 @@
     "subs": {"exp": [0.6, 1.25], "drop": [1, 2], "raid": [0.6, 1.25], "crit": [0.15, 0.3], "critDmg": [0.5, 1], "aspd": [0.25, 0.5], "atk": [0.2, 0.5], "atkFlat": [0.1, 0.25], "def": [1.5, 4], "defPct": [0.4, 0.8], "hp": [0.75, 1.5], "hpPct": [0.4, 1], "speed": [0.25, 0.75], "cdr": [0.2, 0.5], "rune": [0.3, 0.75]},
     "enhance": {"rate": [0.95, 0.9, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35, 0.25, 0.15], "rateAfter": 0.13, "rateStep": 0.02, "rateMin": 0.05, "stone": [1, 1, 2, 2, 3, 3, 4, 4, 5, 6], "bright": [0, 0, 0, 0, 0, 1, 1, 2, 2, 3], "bonus": [0, 0.03, 0.06, 0.09, 0.13, 0.17, 0.22, 0.28, 0.35, 0.43, 0.52], "bonusStep": 0.08, "gradeCost": {"common": 1, "rare": 1, "noble": 1.5, "hero": 2, "transcend": 2.5}, "announceFrom": 10},
     "drop": {"chance": 0.01, "grades": {"common": 62, "rare": 25, "noble": 9, "hero": 3.5, "transcend": 0.5}, "announceFrom": "hero"},
-    "cube": {"name": "장비 큐브", "multi": 10, "openTicks": 26},
+    "_cube": "autoSalvage (2026-12-12 사용자 '큐브 자동분해 … 한번 누르면 일반등급이하 분해 한번 더 누르면 희귀 등급 이하 분해 이런식으로 쭉쭉' · 단계는 영웅 이하까지): 큐브 자동분해로 고를 수 있는 가장 높은 등급 — 단계 0 = 꺼짐, 1 = 일반 이하 … (그 위 등급은 어떤 단계에서도 가방으로). 없으면 자동분해 없음",
+    "cube": {"name": "장비 큐브", "multi": 10, "openTicks": 26, "autoSalvage": "hero"},
     "salvage": {"gold": {"common": 1, "rare": 2, "noble": 4, "hero": 10, "transcend": 30}, "cube": 1, "levelScale": {"0": 0.5, "20": 0.75, "40": 1, "60": 1.5}},
     "legacy": {"str": "atk", "dex": "crit", "vit": "hp", "strvit": "def", "int": "int", "intstr": "atk", "strdex": "critDmg", "dexint": "aspd", "vitstr": "def", "intvit": "hp"}
   },

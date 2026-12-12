@@ -455,6 +455,24 @@ public final class ArmorGearTest {
         // 큐브: 그 섬의 깡 세트 등급을 굴리면 여섯 가운데 하나 (마지막 = 깡)
         check("raw".equals(ArmorGear.rollConcept(musp, "common", () -> 0.9999)) && "steal".equals(ArmorGear.rollConcept(musp, "common", () -> 0.0)), "raw comes out of the island's cube");
 
+        // 2026-12-12 큐브 자동분해: 단계 0 꺼짐 → 1 일반 이하 → 2 희귀 이하 → 3 고귀 이하 → 4 영웅 이하 → 꺼짐 (초월은 늘 가방으로)
+        check(ArmorGear.autoSalvageMax() == 4, "auto salvage up to hero " + ArmorGear.autoSalvageMax());
+        int step = 0;
+        StringBuilder cycle = new StringBuilder();
+        for (int i = 0; i < 6; i++) {
+            step = ArmorGear.autoSalvageNext(step);
+            cycle.append(step);
+        }
+        check(cycle.toString().equals("123401") && ArmorGear.autoSalvageNext(9) == 0 && ArmorGear.autoSalvageNext(-3) == 0, "one press = one step up, then off " + cycle);
+        check(!ArmorGear.autoSalvages(0, "common") && ArmorGear.autoSalvages(1, "common") && !ArmorGear.autoSalvages(1, "rare") && ArmorGear.autoSalvages(2, "rare")
+                && ArmorGear.autoSalvages(2, "common") && !ArmorGear.autoSalvages(3, "hero") && ArmorGear.autoSalvages(4, "hero") && !ArmorGear.autoSalvages(4, "transcend")
+                && !ArmorGear.autoSalvages(99, "transcend") && ArmorGear.autoSalvages(99, "hero") && !ArmorGear.autoSalvages(2, "nope"), "which grades a step salvages");
+        check(ArmorGear.autoSalvageLabel(0, false).equals("§7꺼짐") && ArmorGear.autoSalvageLabel(1, false).endsWith("일반 이하")
+                && ArmorGear.autoSalvageLabel(4, false).equals(ArmorGear.gradeColor("hero", false) + "영웅 이하") && ArmorGear.autoSalvageLabel(7, true).endsWith("영웅 이하")
+                && "rare".equals(ArmorGear.autoSalvageGrade(2)) && ArmorGear.autoSalvageGrade(0) == null && ArmorGear.autoSalvageClamp(-1) == 0 && ArmorGear.autoSalvageClamp(9) == 4,
+                "auto salvage labels " + ArmorGear.autoSalvageLabel(2, false));
+        check(ArmorGear.cubeLore(musp).stream().anyMatch(l -> l.contains("자동분해")), "cube lore mentions auto salvage");
+
         System.out.println("ArmorGearTest: " + ok + " ok, " + BAD.size() + " bad");
         for (String b : BAD) System.out.println("  BAD " + b);
         if (!BAD.isEmpty()) System.exit(1);

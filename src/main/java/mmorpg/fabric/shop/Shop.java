@@ -186,7 +186,8 @@ public final class Shop {
         if (item.isEmpty()) return "§4아이템을 만들 수 없습니다.§r";
         if (!Inv.fitsAfter(sp, Inv.payTakes(sp, price), List.of(item))) return Inv.bagFull(sp);
         if (!Inv.pay(sp, price)) return "§4결제 오류§r";
-        Inv.give(sp, item);
+        // 2026-12-12 상점 무기는 분해 골드 없음 (실버로 산 것을 골드로 바꾸는 길을 막음 — 갑옷 상점과 같음)
+        Inv.give(sp, mmorpg.fabric.gear.WeaponData.markNoGold(item));
         return null;
     }
 

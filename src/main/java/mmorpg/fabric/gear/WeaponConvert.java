@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
  * (core Weapons.currentWeapon — 일반 → 철 · 강철, 희귀 → 푸른 강철, 고귀 → 황금 · 룬 · 별철, 영웅 → 심해, 초월 → 레바테인).
  * <ul>
  * <li>강화 단계 · 이름표 · 시험용 표시 같은 구성 요소는 그대로, 부옵션은 그 등급 수만큼 새로 굴림. 기본 공격력은 같거나 높음 (깡공 컨셉 +8%).
+ * <li>2026-12-12 바뀐 무기는 장비 분해에서 골드를 주지 않음 (WeaponData noGold — 예전에 실버로 산 무기가 한꺼번에 골드가 되지 않게).
  * <li>언제: 접속할 때 가방 · 엔더 상자 · 창고 (/창고 의 상자들). 주기 검사는 하지 않음 — 예전 무기는 바뀌기 전에도 그대로 동작하고 (주옵션 없음), 새로 얻을 길이 없어 접속 때로 충분.
  * <li>원래 디자인 (예전 조합의 모양) 은 그 사람의 무기 스킨으로 줌 ({@link #onConvert} — cosmetic 쪽이 채움).
  * </ul>
@@ -53,7 +54,7 @@ public final class WeaponConvert {
         Weapon now = target(old);
         if (now == null) return null;
         ItemStack out = old.transmuteCopy(RpgItems.byId(now.id()), old.getCount());
-        WeaponData.fresh(out);
+        WeaponData.markNoGold(out); // 부옵션을 굴리고 · 2026-12-12 예전 무기에서 바뀐 것은 분해 골드 없음 (예전 갑옷에서 바뀐 갑옷과 같음)
         return out;
     }
 

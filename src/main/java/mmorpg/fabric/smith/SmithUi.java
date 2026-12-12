@@ -855,7 +855,8 @@ public final class SmithUi {
 
     /**
      * 2026-12-11 장비 분해 쪽 (Salvage — 사용자 "안쓰는 장비나 큐브는 장비분해로 골드로 벌수 있음"): 맨 위 = 일반 · 희귀 갑옷 한꺼번에 (있을 때 — 두 번 눌러야 함),
-     * 그 아래 가방의 장비 큐브 (묶음이면 하나 / 모두 고르기) → 갑옷 (고귀 이상 · 강화한 것은 두 번 눌러야 함). 상점에서 산 갑옷 · 예전 갑옷은 나오지 않음
+     * 그 아래 가방의 장비 큐브 (묶음이면 하나 / 모두 고르기) → 갑옷 (고귀 이상 · 강화한 것은 두 번 눌러야 함) → 2026-12-12 무기 (고귀 이상 · 강화한 것 ·
+     * 핫바에 둔 것은 두 번). 상점에서 산 것 · 예전 장비 · 낮은 레벨의 일반 무기는 나오지 않음
      */
     static List<SmithNet.Entry> salvageEntries(ServerPlayer sp) {
         List<SmithNet.Entry> out = new ArrayList<>();
@@ -869,14 +870,33 @@ public final class SmithUi {
                     .withConfirm("§c일반 · 희귀 갑옷 " + bulk.size() + "개를 모두 분해합니다 — 한 번 더 누르면 분해"));
         }
         String lastGroup = "";
-        for (int pass = 0; pass < 2; pass++) {
+        for (int pass = 0; pass < 3; pass++) {
             for (Salvage.Entry e : list) {
                 if (out.size() >= SmithNet.MAX_ENTRIES) break;
-                if (e.isCube() != (pass == 0)) continue;
-                String g = e.isCube() ? "장비 큐브" : "갑옷";
+                if ((e.isCube() ? 0 : e.isWeapon() ? 2 : 1) != pass) continue;
+                String g = e.isCube() ? "장비 큐브" : e.isWeapon() ? "무기" : "갑옷";
                 String group = g.equals(lastGroup) ? "" : g;
                 lastGroup = g;
                 String key = "s:" + e.slot();
+                if (e.isWeapon()) {
+                    // 2026-12-12 무기 분해: 주옵션 · 부옵션 · 골드 — 고귀 이상 · 강화한 무기 · 핫바에 둔 무기는 두 번 눌러야 함
+                    mmorpg.core.Weapon w = e.weapon();
+                    mmorpg.core.WeaponConcepts.Concept wc = mmorpg.core.WeaponConcepts.of(w);
+                    List<String> lines = new ArrayList<>();
+                    lines.add("§6골드 +" + e.gold());
+                    String stat = wc == null ? null : mmorpg.core.WeaponConcepts.mainStat(wc, w.type());
+                    if (stat != null) lines.add("§e◆ " + mmorpg.core.ArmorGear.line(stat, mmorpg.core.WeaponConcepts.mainValue(wc, w.level())));
+                    else if (wc != null) lines.add("§e◆ 깡공 §8(주옵션 없음)");
+                    for (mmorpg.core.ArmorGear.Sub sub : mmorpg.fabric.gear.WeaponData.subs(e.item())) {
+                        if (lines.size() < SmithNet.MAX_LINES) lines.add("§8· §7" + mmorpg.core.ArmorGear.statName(sub.kind()) + " §f" + mmorpg.core.ArmorGear.fmt(sub.kind(), sub.value()));
+                    }
+                    SmithNet.Entry entry = new SmithNet.Entry(key, e.item(), "§r" + e.name(), "+" + e.gold(), e.precious() ? 3 : 0, group,
+                            "§7" + mmorpg.core.WeaponConcepts.typeName(w.type()) + " §8· " + w.grade().color() + w.grade().name() + " §8· §7" + w.level() + "렙"
+                                    + (e.enh() > 0 ? " §8· §e강화 +" + e.enh() : ""),
+                            "", "", List.copyOf(lines), -1, List.of(), "§7분해하면 되돌릴 수 없음", -1, "분해", true, e.precious() ? "§e" + e.preciousWhy() : "", List.of());
+                    out.add(e.precious() ? entry.withConfirm("§c" + e.preciousWhy() + "입니다 — 한 번 더 누르면 분해") : entry);
+                    continue;
+                }
                 if (e.isCube()) {
                     List<SmithNet.Variant> vs = new ArrayList<>();
                     if (e.count() > 1) {

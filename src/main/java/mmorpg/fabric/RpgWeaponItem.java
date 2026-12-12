@@ -79,6 +79,8 @@ public final class RpgWeaponItem extends Item {
         for (String line : Weapons.weaponInfo(weapon, false, mmorpg.fabric.gear.WeaponEnhance.of(stack), mmorpg.fabric.gear.WeaponData.subsOrNull(stack))) {
             tooltip.accept(Component.literal(BedrockText.toJava(line)));
         }
+        // 2026-12-12 장비 분해: 상점에서 산 것 · 예전 무기에서 바뀐 것은 골드 없음
+        if (mmorpg.fabric.gear.WeaponData.noGold(stack)) tooltip.accept(Component.literal(BedrockText.toJava("§r§8분해해도 골드 없음 (상점 · 예전 무기)")));
     }
 
     /**

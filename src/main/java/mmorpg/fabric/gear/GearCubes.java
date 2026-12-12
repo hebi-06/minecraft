@@ -7,9 +7,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import mmorpg.core.ArmorGear;
+import mmorpg.core.Economy;
 import mmorpg.fabric.BedrockText;
 import mmorpg.fabric.Notify;
 import mmorpg.fabric.Tasks;
+import mmorpg.fabric.economy.EconomyItems;
+import mmorpg.fabric.economy.Wallet;
 import mmorpg.fabric.quest.Loot;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
@@ -40,6 +43,9 @@ import org.joml.Quaternionf;
  *       점점 빨리 돌며 테두리 빛이 흰빛에서 등급 색으로 한 단계씩 올라가다 (나온 것 가운데 가장 높은 등급에서 멈춤) 터짐 → 등급 색 빛기둥 · 고리 · 불꽃,
  *       갑옷이 튀어나와 빨려 듦. 영웅 이상은 큰 빛기둥 · 큰 글자 · 서버 전체 알림. 화면 흔들림 없음.</li>
  *   <li>연출 중에 나가면 그 자리에서 가방으로 (가득이면 발밑), 죽었거나 다른 세계로 갔으면 큐브가 있던 자리에 떨어뜨림. 서버가 꺼질 때도 가방으로.</li>
+ *   <li>2026-12-12 자동분해 ({@link CubeAuto} — 사람마다 고른 단계): 나온 갑옷 가운데 그 단계 이하 등급은 가방 대신 골드로 (장비 분해와 같은 값 —
+ *       core ArmorGear.salvageGold). 연출은 그대로 (큐브의 색은 나온 것 가운데 가장 높은 등급 — 분해된 것도), 갑옷 대신 금화가 튀어나와 빨려 들어 지갑으로
+ *       (나갔으면 바로 지갑으로). 알림에 분해된 수 · 골드, 큰 글자 · 서버 전체 알림은 가방으로 들어온 것만.</li>
  * </ul>
  */
 public final class GearCubes {
@@ -52,8 +58,22 @@ public final class GearCubes {
     static final int CLIMB_FROM = 6;
     private static final double[] GOLD = {1.0, 0.82, 0.3};
 
-    /** 열어 나온 것 하나 (굴림 · 그 갑옷 아이템) */
-    public record Opened(ArmorGear.Roll roll, ItemStack stack) {}
+    /** 열어 나온 것 하나 (굴림 · 그 갑옷 아이템 · 2026-12-12 자동분해로 받는 골드 — 0 이면 가방으로) */
+    public record Opened(ArmorGear.Roll roll, ItemStack stack, int autoGold) {
+        public Opened(ArmorGear.Roll roll, ItemStack stack) {
+            this(roll, stack, 0);
+        }
+
+        /** 자동분해된 것인지 (갑옷 대신 골드) */
+        public boolean auto() {
+            return autoGold > 0;
+        }
+
+        /** 줄 것: 갑옷, 자동분해된 것은 그 골드만큼의 금화 (보여 주기만 — 지갑으로 들어감) */
+        ItemStack payout() {
+            return auto() ? new ItemStack(EconomyItems.coin(Economy.Kind.GOLD), Math.min(64, autoGold)) : stack;
+        }
+    }
 
     /** 연출이 끝나기를 기다리는 갑옷 (사람마다 — 연출 중에는 다시 열 수 없음) */
     private static final class Opening {
@@ -62,9 +82,11 @@ public final class GearCubes {
     }
 
     private static final Map<UUID, Opening> OPENING = new HashMap<>();
-    /** 시험용: 마지막으로 떨어진 큐브 · 마지막으로 열어 나온 갑옷 */
+    /** 시험용: 마지막으로 떨어진 큐브 · 마지막으로 열어 나온 갑옷 (가방으로 들어오는 것) · 2026-12-12 마지막으로 자동분해된 수 · 그 골드 */
     public static volatile ItemStack lastDrop = ItemStack.EMPTY;
     public static volatile List<ItemStack> lastOpened = List.of();
+    public static volatile int lastAutoCount;
+    public static volatile long lastAutoGold;
 
     /** ArmorSystem.init */
     static void init() {
@@ -119,12 +141,21 @@ public final class GearCubes {
 
     /** 큐브 n 개를 굴림 (아이템까지 — 줄 수 없는 것은 뺌) */
     public static List<Opened> roll(ArmorGear.Island island, int n) {
+        return roll(island, n, 0);
+    }
+
+    /**
+     * 큐브 n 개를 굴림 — 자동분해 단계 autoStep (0 = 꺼짐) 이하 등급은 갑옷 대신 골드 (장비 분해와 같은 값 — 값이 0 이면 분해하지 않고 가방으로)
+     */
+    public static List<Opened> roll(ArmorGear.Island island, int n, int autoStep) {
         List<Opened> out = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             ArmorGear.Roll r = ArmorGear.rollCube(island, ArmorSystem.rand);
             if (r == null) continue;
             ItemStack s = ArmorData.create(r.def(), r.grade(), r.subs(), 0);
-            if (!s.isEmpty()) out.add(new Opened(r, s));
+            if (s.isEmpty()) continue;
+            int gold = ArmorGear.autoSalvages(autoStep, r.grade()) ? ArmorGear.salvageGold(r.def(), r.grade()) : 0;
+            out.add(new Opened(r, s, Math.max(0, gold)));
         }
         return out;
     }
@@ -143,7 +174,7 @@ public final class GearCubes {
         }
         ArmorGear.Island isle = cube.island();
         int n = Math.min(held.getCount(), many ? ArmorGear.cubeMulti() : 1);
-        List<Opened> got = roll(isle, n);
+        List<Opened> got = roll(isle, n, CubeAuto.step(sp));
         if (got.isEmpty()) {
             Notify.warn(sp, "§c이 큐브는 열 수 없습니다");
             return 0;
@@ -191,34 +222,73 @@ public final class GearCubes {
         int ticks = ArmorGear.cubeOpenTicks();
         Opening o = new Opening();
         List<ItemStack> copies = new ArrayList<>();
+        List<ItemStack> payouts = new ArrayList<>();
+        int autoCount = 0;
+        long autoGold = 0;
         for (Opened g : got) {
-            o.items.add(g.stack());
-            copies.add(g.stack().copy());
+            ItemStack pay = g.payout();
+            payouts.add(pay);
+            o.items.add(pay);
+            if (g.auto()) {
+                autoCount++;
+                autoGold += g.autoGold();
+            } else {
+                copies.add(g.stack().copy());
+            }
         }
         o.until = Tasks.now() + ticks + (long) got.size() * POP_GAP + 2;
         OPENING.put(id, o);
         lastOpened = List.copyOf(copies);
+        lastAutoCount = autoCount;
+        lastAutoGold = autoGold;
         String best = best(got);
         Vec3 at = spot(sp);
         Vec3 feet = VfxKit.ground(level, new Vec3(at.x, sp.getY(), at.z));
-        show(level, sp, isle, at, feet, best, ticks);
+        show(level, sp, isle, at, feet, best, ticks, autoCount > 0);
         for (int i = 0; i < got.size(); i++) {
-            Opened g = got.get(i);
-            Tasks.later(ticks + i * POP_GAP, () -> deliver(server, id, o, g.stack(), level, at));
+            ItemStack pay = payouts.get(i);
+            Tasks.later(ticks + i * POP_GAP, () -> deliver(server, id, o, pay, level, at));
         }
         Tasks.later(ticks, () -> announce(server, id, level, isle, got, best));
         Tasks.later(ticks + got.size() * POP_GAP + 1, () -> OPENING.remove(id, o));
     }
 
-    /** 갑옷 하나를 줌: 큐브가 있던 자리에서 튀어나와 빨려 듦 — 그 사이 죽었거나 다른 세계로 갔으면 그 자리에 떨어뜨림 (이미 받았으면 아무것도 안 함) */
+    /** 자동분해로 받는 금화인지 (보여 주기만 하고 지갑으로 — 큐브에서 나오는 것은 갑옷 아니면 이 금화) */
+    private static boolean isGold(ItemStack stack) {
+        return stack.is(EconomyItems.coin(Economy.Kind.GOLD));
+    }
+
+    /**
+     * 갑옷 하나를 줌: 큐브가 있던 자리에서 튀어나와 빨려 듦 — 그 사이 죽었거나 다른 세계로 갔으면 그 자리에 떨어뜨림 (이미 받았으면 아무것도 안 함).
+     * 2026-12-12 자동분해된 것은 금화가 튀어나와 빨려 들고 지갑으로 (죽었거나 다른 세계로 갔으면 바로 지갑으로)
+     */
     private static void deliver(MinecraftServer server, UUID id, Opening o, ItemStack stack, ServerLevel level, Vec3 from) {
-        if (!o.items.remove(stack)) return;
+        if (!remove(o.items, stack)) return;
         ServerPlayer now = server == null ? null : server.getPlayerList().getPlayer(id);
-        if (now == null || now.isRemoved() || !now.isAlive() || now.level() != level) {
+        boolean away = now == null || now.isRemoved() || !now.isAlive() || now.level() != level;
+        if (isGold(stack)) {
+            int gold = stack.getCount();
+            if (now == null || now.isRemoved()) level.addFreshEntity(new ItemEntity(level, from.x, from.y, from.z, stack.copy()));
+            else if (away) Wallet.give(now, Economy.Kind.GOLD, gold);
+            else Loot.absorb(now, level, from, stack, got -> Wallet.give(now, Economy.Kind.GOLD, got.getCount()));
+            return;
+        }
+        if (away) {
             level.addFreshEntity(new ItemEntity(level, from.x, from.y, from.z, stack.copy()));
             return;
         }
         Loot.absorb(now, level, from, stack, null);
+    }
+
+    /** 목록에서 바로 그 아이템 (같은 객체) 하나를 뺌 — 같은 수의 금화가 여럿이어도 하나씩 */
+    private static boolean remove(List<ItemStack> items, ItemStack stack) {
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i) == stack) {
+                items.remove(i);
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 연출을 기다리던 갑옷을 바로 가방으로 (나갈 때 · 서버가 꺼질 때 — 가득이면 발밑, 시험도 부름) */
@@ -228,18 +298,37 @@ public final class GearCubes {
         List<ItemStack> left = new ArrayList<>(o.items);
         o.items.clear();
         for (ItemStack s : left) {
+            if (isGold(s)) { // 2026-12-12 자동분해된 것의 골드는 바로 지갑으로
+                Wallet.give(sp, Economy.Kind.GOLD, s.getCount());
+                continue;
+            }
             ItemStack rest = s.copy();
             if (!sp.getInventory().add(rest) && !rest.isEmpty()) sp.level().addFreshEntity(new ItemEntity(sp.level(), sp.getX(), sp.getY() + 0.2, sp.getZ(), rest));
         }
     }
 
-    /** 터질 때의 알림: 연 사람에게 나온 것 (하나 = 화면 하단 · 여럿 = 채팅 요약), 영웅 이상은 큰 글자 · 서버 전체 채팅 */
+    /**
+     * 터질 때의 알림: 연 사람에게 나온 것 (하나 = 화면 하단 · 여럿 = 채팅 요약), 영웅 이상은 큰 글자 · 서버 전체 채팅.
+     * 2026-12-12 자동분해된 것은 "→ 자동분해 골드 +N" (하나) · 요약 아래 "자동분해 N개 → 골드 +M" (여럿), 큰 글자 · 서버 전체 알림은 가방으로 들어온 것만
+     */
     private static void announce(MinecraftServer server, UUID id, ServerLevel level, ArmorGear.Island isle, List<Opened> got, String best) {
         ServerPlayer sp = server == null ? null : server.getPlayerList().getPlayer(id);
         if (sp == null || sp.isRemoved()) return;
+        int autoCount = 0;
+        long autoGold = 0;
+        String keptBest = null;
+        for (Opened g : got) {
+            if (g.auto()) {
+                autoCount++;
+                autoGold += g.autoGold();
+            } else if (keptBest == null || ArmorGear.gradeIndex(g.roll().grade()) > ArmorGear.gradeIndex(keptBest)) {
+                keptBest = g.roll().grade();
+            }
+        }
         if (got.size() == 1) {
             Opened g = got.get(0);
-            Notify.notify(sp, ArmorGear.gradeColor(g.roll().grade(), false) + ArmorGear.gradeName(g.roll().grade()) + " §f" + plainName(g) + " §7획득", 60);
+            String what = ArmorGear.gradeColor(g.roll().grade(), false) + ArmorGear.gradeName(g.roll().grade()) + " §f" + plainName(g);
+            Notify.notify(sp, g.auto() ? what + " §8→ §6자동분해 골드 +" + g.autoGold() : what + " §7획득", 60);
         } else {
             Map<String, Integer> byGrade = new LinkedHashMap<>();
             for (String gr : ArmorGear.grades()) byGrade.put(gr, 0);
@@ -251,14 +340,17 @@ public final class GearCubes {
             Notify.say(sp, "§e" + ArmorGear.cubeName(isle) + " ×" + got.size() + " §7→ " + String.join("§8 · ", parts));
             List<String> names = new ArrayList<>();
             for (Opened g : got) {
-                if (ArmorGear.gradeIndex(g.roll().grade()) >= 1 && names.size() < 6) names.add(ArmorGear.name(g.roll().def(), g.roll().grade(), 0, false));
+                if (!g.auto() && ArmorGear.gradeIndex(g.roll().grade()) >= 1 && names.size() < 6) names.add(ArmorGear.name(g.roll().def(), g.roll().grade(), 0, false));
             }
             if (!names.isEmpty()) Notify.say(sp, "§7  " + String.join("§8, ", names));
+            if (autoCount > 0) {
+                Notify.say(sp, "§6  자동분해 §f" + autoCount + "개 §8→ §6골드 +" + Economy.fmt(autoGold) + " §8(" + ArmorGear.autoSalvageLabel(CubeAuto.step(sp), false) + "§8)");
+            }
         }
-        if (!ArmorGear.announces(best)) return;
-        Notify.title(sp, "", ArmorGear.gradeColor(best, false) + ArmorGear.gradeName(best) + " 갑옷!", 5, 40, 15);
+        if (keptBest == null || !ArmorGear.announces(keptBest)) return;
+        Notify.title(sp, "", ArmorGear.gradeColor(keptBest, false) + ArmorGear.gradeName(keptBest) + " 갑옷!", 5, 40, 15);
         for (Opened g : got) {
-            if (!ArmorGear.announces(g.roll().grade())) continue;
+            if (g.auto() || !ArmorGear.announces(g.roll().grade())) continue;
             Component msg = Component.literal(BedrockText.toJava("§6[장비 큐브] §f" + sp.getPlainTextName() + "§7님이 "))
                     .append(Component.literal(BedrockText.toJava(ArmorGear.name(g.roll().def(), g.roll().grade(), 0, false))))
                     .append(Component.literal(BedrockText.toJava("§7" + objectParticle(plainName(g)) + " 뽑았습니다!")));
@@ -284,9 +376,9 @@ public final class GearCubes {
     /**
      * 큐브가 발밑 문양 위로 떠올라 (6틱) 점점 빨리 돌며, {@link #CLIMB_FROM} 틱부터 {@link #CLIMB_GAP} 틱마다 테두리 빛 · 문양 색이 한 등급씩 오름 (가장 높은
      * 등급 best 에서 멈춤 — 일반이면 흰빛 그대로), ticks 틱에 부풀었다 터짐: 등급 색 터짐 · 고리 · 불꽃 · 빛기둥 (ArmorSystem.dropFx — 영웅 이상은 크게 · 소리),
-     * 영웅 = 고리 · 불꽃 한 번 더, 초월 = 큰 문양 · 고리 셋 · 2초 동안 피어오르는 불꽃.
+     * 영웅 = 고리 · 불꽃 한 번 더, 초월 = 큰 문양 · 고리 셋 · 2초 동안 피어오르는 불꽃. auto = 자동분해된 것이 있음 (터질 때 금빛 불똥 · 모루 소리).
      */
-    private static void show(ServerLevel level, ServerPlayer sp, ArmorGear.Island isle, Vec3 at, Vec3 feet, String best, int ticks) {
+    private static void show(ServerLevel level, ServerPlayer sp, ArmorGear.Island isle, Vec3 at, Vec3 feet, String best, int ticks, boolean auto) {
         List<String> grades = ArmorGear.grades();
         int gi = Math.max(0, grades.indexOf(best));
         double[] white = ArmorSystem.gradeRgb("common");
@@ -339,6 +431,11 @@ public final class GearCubes {
             VfxKit.glow(fx, at, 1.6 + 0.35 * gi, end, 0.7, 8);
             ArmorSystem.dropFx(level, feet, best);
             SkillFx.play(level, "entity.firework_rocket.blast", at, 1.2, 0.6);
+            if (auto) { // 2026-12-12 자동분해된 것이 있음: 금빛 불똥 · 모루 소리 (금화가 튀어나와 빨려 듦 — deliver)
+                VfxKit.sparks(fx, at, GOLD, 10, 1.3, 1);
+                VfxKit.ring(fx, feet, 1.0, GOLD, 2, 8);
+                SkillFx.play(level, "random.anvil_use", at, 1.7, 0.35);
+            }
             if (gi >= 3) {
                 VfxKit.ring(fx, feet, 2.0 + 0.4 * (gi - 3), end, 3, 12);
                 VfxKit.sparks(fx, V.up(at, 0.4), end, 14, 2.0, 3);

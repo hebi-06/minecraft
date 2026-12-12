@@ -308,6 +308,53 @@ public final class WeaponConceptsTest {
         check(WeaponConcepts.wrap("", 10).isEmpty() && WeaponConcepts.wrap("가나다 라마바", 3).equals(List.of("가나다", "라마바"))
                 && WeaponConcepts.wrap("가나다라마바사 아", 3).equals(List.of("가나다라마바사", "아")) && WeaponConcepts.wrap("ab cd", 10).equals(List.of("ab cd")), "wrap");
 
+        // 2026-12-12 무기 분해 골드: 등급 값 × 레벨 배율 (반올림 — 0 이면 분해할 수 없음), 예전 조합 무기는 0
+        check(WeaponConcepts.salvageEnabled(), "weapon salvage rules present");
+        Map<String, Integer> gold = new java.util.LinkedHashMap<>();
+        for (String id : WeaponConcepts.allIds()) {
+            Weapon w = Weapons.parseWeapon(id);
+            int g = WeaponConcepts.salvageGold(w);
+            WeaponConcepts.Parsed pp = WeaponConcepts.parse(id);
+            Integer prev = gold.put(w.grade().id() + "@" + pp.level(), g);
+            check(prev == null || prev == g, id + " gold depends only on grade · level " + g);
+            check(g >= 0 && g <= 45, id + " gold " + g);
+        }
+        check(gold.get("common@0") == 0 && gold.get("common@5") == 0 && gold.get("common@10") == 0 && gold.get("common@15") == 0 && gold.get("common@20") == 1
+                && gold.get("common@40") == 1 && gold.get("common@55") == 1, "common gold: none under level 20, then 1 " + gold);
+        check(gold.get("rare@0") == 0 && gold.get("rare@5") == 1 && gold.get("rare@10") == 1 && gold.get("rare@20") == 1 && gold.get("rare@30") == 2 && gold.get("rare@40") == 2
+                && gold.get("rare@50") == 3, "rare gold 0 ~ 3 " + gold);
+        check(gold.get("noble@0") == 1 && gold.get("noble@10") == 1 && gold.get("noble@15") == 2 && gold.get("noble@20") == 2 && gold.get("noble@30") == 3
+                && gold.get("noble@40") == 4, "noble gold 1 ~ 4 " + gold);
+        check(gold.get("hero@30") == 8 && gold.get("hero@35") == 9 && gold.get("hero@40") == 10, "hero gold 8 ~ 10 " + gold);
+        check(gold.get("transcend@40") == 30 && gold.get("transcend@45") == 34 && gold.get("transcend@50") == 38 && gold.get("transcend@55") == 41
+                && gold.get("transcend@60") == 45, "transcend gold 30 ~ 45 " + gold);
+        check(WeaponConcepts.salvageGold(Weapons.parseWeapon("rpg:sword_l40_transcend")) == 0 && WeaponConcepts.salvageGold(null) == 0, "old combination weapons give no gold");
+        // 가장 싼 골드 길: 전리품만으로 만드는 무기 (보스 재료 없음) 마다 재료 값 (전리품 판매가 + 실버) ÷ 골드 — 퀘스트가 주는 골드 비율 (실버 40 ~ 50 당 1) 보다
+        // 싸게 골드가 되는 제작법이 없어야 함
+        Obj dropRules = r.obj("MONSTER_DROPS");
+        double cheapest = Double.MAX_VALUE;
+        String cheapestId = "";
+        int goldRecipes = 0;
+        for (Obj rc : Crafting.conceptRecipes()) {
+            Weapon w = Weapons.conceptWeapon(rc.str("type"), rc.str("concept"), (int) rc.num("level"));
+            int g = WeaponConcepts.salvageGold(w);
+            if (g <= 0) continue;
+            double value = rc.num("emerald");
+            boolean boss = false;
+            for (Crafting.Material mt : Crafting.craftMaterials(rc)) {
+                if (mt.kind().equals("drop")) value += mt.count() * dropRules.obj(mt.key()).num("price");
+                else boss = true;
+            }
+            if (boss) continue; // 보스 재료가 드는 무기 (영웅 · 초월) 는 보스를 잡아야 만듦
+            goldRecipes++;
+            if (value / g < cheapest) {
+                cheapest = value / g;
+                cheapestId = w.id();
+            }
+        }
+        check(goldRecipes > 100 && cheapest >= 40, "no loot-only recipe makes 1 gold out of less than 40 silver worth of materials — cheapest " + cheapestId + " " + cheapest);
+        System.out.println("  cheapest loot → gold: " + cheapestId + " " + cheapest + " silver worth per gold (" + goldRecipes + " recipes give gold)");
+
         System.out.println("WeaponConceptsTest: " + ok + " ok, " + BAD.size() + " bad");
         for (String b : BAD) System.out.println("  BAD " + b);
         if (!BAD.isEmpty()) System.exit(1);

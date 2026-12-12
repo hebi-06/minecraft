@@ -310,6 +310,29 @@ public final class WeaponConcepts {
         return out;
     }
 
+    // ------------------------------------------------------------------ 분해 (2026-12-12)
+
+    private static Obj salvage() {
+        return CFG == null ? null : CFG.objOrNull("salvage");
+    }
+
+    /** 무기 분해가 있는지 (규칙에 salvage) */
+    public static boolean salvageEnabled() {
+        return salvage() != null;
+    }
+
+    /**
+     * 컨셉 무기 한 자루를 분해하면 받는 골드: 등급 값 × 레벨 배율 (레벨 사이는 이음 · 반올림). 0 = 분해할 수 없음 — 예전 조합 무기 · 낮은 레벨의 일반 무기
+     * (전리품 몇 개로 만드는 무기가 골드가 되지 않게 — 갑옷과 달리 최소 1 이 없음)
+     */
+    public static int salvageGold(Weapon w) {
+        Obj s = salvage();
+        Concept c = of(w);
+        if (s == null || c == null) return 0;
+        double base = s.obj("gold").numOr(c.grade(), 0);
+        return base <= 0 ? 0 : (int) Math.max(0, Math.round(base * ArmorGear.curve(s.obj("levelScale"), w.level())));
+    }
+
     // ------------------------------------------------------------------ 특수 능력 (초월)
 
     /** 컨셉의 특수 능력 규칙 (special — 없으면 null) */

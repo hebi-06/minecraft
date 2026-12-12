@@ -29,12 +29,19 @@ import net.minecraft.world.item.ItemStack;
 public final class WeaponData {
     private WeaponData() {}
 
-    /** 부옵션 (굴린 뒤에는 빈 목록이어도 구성 요소가 있음 — 일반 등급) */
-    public record Data(List<ArmorGear.Sub> subs) {
+    /**
+     * 부옵션 (굴린 뒤에는 빈 목록이어도 구성 요소가 있음 — 일반 등급) · 2026-12-12 noGold = 분해해도 골드를 주지 않는 무기 (상점에서 산 것 · 예전 무기에서
+     * 바뀐 것 — 실버로 산 무기를 골드로 바꾸는 길을 막음, 저장 이름 nogold · 없으면 false — 갑옷의 ArmorData noGold 와 같음)
+     */
+    public record Data(List<ArmorGear.Sub> subs, boolean noGold) {
+        public Data(List<ArmorGear.Sub> subs) {
+            this(subs, false);
+        }
+
         static final Codec<ArmorGear.Sub> SUB = RecordCodecBuilder.create(i -> i.group(Codec.STRING.fieldOf("k").forGetter(ArmorGear.Sub::kind),
                 Codec.DOUBLE.fieldOf("v").forGetter(ArmorGear.Sub::value)).apply(i, ArmorGear.Sub::new));
-        public static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(SUB.listOf().optionalFieldOf("subs", List.of()).forGetter(Data::subs))
-                .apply(i, Data::new));
+        public static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(SUB.listOf().optionalFieldOf("subs", List.of()).forGetter(Data::subs),
+                Codec.BOOL.optionalFieldOf("nogold", false).forGetter(Data::noGold)).apply(i, (sb, ng) -> new Data(sb, ng)));
     }
 
     public static DataComponentType<Data> TYPE;
@@ -68,10 +75,32 @@ public final class WeaponData {
         return s == null ? List.of() : s;
     }
 
-    /** 부옵션을 적음 (컨셉 무기가 아니면 아무것도 하지 않음) */
+    /** 부옵션을 적음 (컨셉 무기가 아니면 아무것도 하지 않음 — 골드 없음 표시는 그대로) */
     public static ItemStack set(ItemStack stack, List<ArmorGear.Sub> subs) {
-        if (concept(stack) != null) stack.set(TYPE, new Data(List.copyOf(subs)));
+        if (concept(stack) != null) stack.set(TYPE, new Data(List.copyOf(subs), noGold(stack)));
         return stack;
+    }
+
+    /** 분해해도 골드를 주지 않는 무기인지 (표시가 있는지) */
+    public static boolean noGold(ItemStack stack) {
+        Data d = stack == null || TYPE == null ? null : stack.get(TYPE);
+        return d != null && d.noGold();
+    }
+
+    /**
+     * 2026-12-12 분해해도 골드를 주지 않는 무기로 표시 (상점에서 산 것 · 예전 무기에서 바뀐 것) — 아직 굴리지 않았으면 부옵션을 먼저 굴림 (표시가 구성 요소라
+     * 굴린 것으로 보이므로). 컨셉 무기가 아니면 그대로
+     */
+    public static ItemStack markNoGold(ItemStack stack) {
+        if (concept(stack) == null) return stack;
+        fresh(stack);
+        stack.set(TYPE, new Data(List.copyOf(subs(stack)), true));
+        return stack;
+    }
+
+    /** 분해하면 골드를 주는 무기인지 (컨셉 무기이고 표시가 없음 — 골드가 몇인지는 core WeaponConcepts.salvageGold) */
+    public static boolean givesGold(ItemStack stack) {
+        return concept(stack) != null && !noGold(stack);
     }
 
     /** 아직 굴리지 않은 컨셉 무기면 부옵션을 굴림 (그 자리에서 — 이미 굴렸거나 컨셉 무기가 아니면 그대로) */
@@ -86,10 +115,10 @@ public final class WeaponData {
         return roll(stack, () -> ArmorSystem.rand.getAsDouble());
     }
 
-    /** 레벨을 올린 무기 · 예전 무기에서 바뀐 무기로 부옵션을 그대로 옮김 (from 이 굴리지 않은 것이면 to 도 굴리지 않은 채) */
+    /** 레벨을 올린 무기 · 예전 무기에서 바뀐 무기로 부옵션 · 골드 없음 표시를 그대로 옮김 (from 이 굴리지 않은 것이면 to 도 굴리지 않은 채) */
     public static void copy(ItemStack from, ItemStack to) {
         List<ArmorGear.Sub> s = subsOrNull(from);
-        if (s != null && concept(to) != null) to.set(TYPE, new Data(List.copyOf(s)));
+        if (s != null && concept(to) != null) to.set(TYPE, new Data(List.copyOf(s), noGold(from)));
     }
 
     /** 이 무기의 주옵션 + 부옵션 (스탯 → 값) — 컨셉 무기가 아니면 빈 묶음 */

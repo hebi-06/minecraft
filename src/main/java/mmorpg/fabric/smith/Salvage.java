@@ -5,11 +5,18 @@ import java.util.List;
 import java.util.function.Consumer;
 import mmorpg.core.ArmorGear;
 import mmorpg.core.Economy;
+import mmorpg.core.Weapon;
+import mmorpg.core.WeaponConcepts;
 import mmorpg.fabric.Notify;
 import mmorpg.fabric.economy.Wallet;
 import mmorpg.fabric.gear.ArmorData;
+import mmorpg.fabric.gear.CubeAuto;
 import mmorpg.fabric.gear.GearCubeItem;
+import mmorpg.fabric.gear.GearCubes;
+import mmorpg.fabric.gear.WeaponData;
+import mmorpg.fabric.gear.WeaponEnhance;
 import mmorpg.fabric.job.JobUpgrades;
+import mmorpg.fabric.quest.QuestRewards;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.ui.ChestForm;
 import mmorpg.fabric.ui.Icon;
@@ -27,6 +34,11 @@ import net.minecraft.world.item.ItemStack;
  *   <li>상자 창: 가운데 · 아랫줄 = 분해할 것 (18칸까지), 칸을 누르면 분해 — 고귀 이상 · 강화한 갑옷은 확인 창, 큐브 묶음은 하나 / 모두 고르기.
  *       윗줄 6번 칸 = 일반 · 희귀 갑옷 한꺼번에 (강화한 것은 빼고 — 확인 창).</li>
  *   <li>모드 대장장이 창 ({@link SmithUi}): 같은 것을 제작 탭의 "장비 분해" 쪽에 (열쇠 s:칸 · s:all).</li>
+ *   <li>2026-12-12 무기도 (사용자 "골드 벌리게 해도 상관 없음 오히려 바라던거임"): 가방의 컨셉 무기 → 골드 = core WeaponConcepts.salvageGold (등급 값 × 레벨 배율 —
+ *       0 이면 목록에 없음: 20렙 아래 일반 무기). 상점에서 산 무기 · 예전 무기에서 바뀐 무기 (WeaponData noGold) · 시험용 무기는 목록에 없음. 고귀 이상 · 강화한
+ *       무기 · 핫바에 둔 무기 (쓰는 무기일 수 있음) 는 확인 창. 한꺼번에 분해 (일반 · 희귀) 에는 들지 않음 — 갑옷만.</li>
+ *   <li>2026-12-12 큐브 자동분해 단계 (gear.CubeAuto — 사용자 "큐브 자동분해 … 한번 누르면 일반등급이하 분해 한번 더 누르면 희귀 등급 이하"): 윗줄
+ *       {@link #AUTO_SLOT} 칸을 누를 때마다 한 단계 (모드가 없는 클라이언트는 여기 · "/자동분해" 로, 모드 클라이언트는 화면 아래 표시 + 키).</li>
  * </ul>
  */
 public final class Salvage {
@@ -37,15 +49,26 @@ public final class Salvage {
     /** 상자 창: 보유 골드 · 한꺼번에 분해 · 분해할 것 첫 칸 · 최대 수 */
     static final int GOLD_SLOT = 2;
     public static final int ALL_SLOT = 6;
+    /** 2026-12-12 큐브 자동분해 단계 칸 (누를 때마다 한 단계) */
+    public static final int AUTO_SLOT = 7;
     public static final int FIRST = 9;
+    /** 핫바 칸 수 (가방 칸 0 ~ 8 — 여기 둔 무기는 확인 창) */
+    static final int HOTBAR = 9;
     static final int MAX_LIST = 18;
     /** 한꺼번에 분해하는 등급 (이 순번까지 — 0 일반 · 1 희귀) */
     static final int BULK_GRADE = 1;
 
-    /** 분해할 것 하나: 가방 칸 · 아이템 (복사본) · 갑옷이면 그 값 (아니면 null) · 큐브면 그 섬 (아니면 null) · 하나에 받는 골드 */
-    public record Entry(int slot, ItemStack item, ArmorGear.Worn worn, ArmorGear.Island cube, int gold) {
+    /**
+     * 분해할 것 하나: 가방 칸 · 아이템 (복사본) · 갑옷이면 그 값 (아니면 null) · 큐브면 그 섬 (아니면 null) · 2026-12-12 무기면 그 무기 (아니면 null) ·
+     * 하나에 받는 골드
+     */
+    public record Entry(int slot, ItemStack item, ArmorGear.Worn worn, ArmorGear.Island cube, Weapon weapon, int gold) {
         public boolean isCube() {
             return cube != null;
+        }
+
+        public boolean isWeapon() {
+            return weapon != null;
         }
 
         public int count() {
@@ -54,22 +77,49 @@ public final class Salvage {
 
         /** 등급 순번 (큐브는 0) */
         public int gradeIndex() {
-            return worn == null ? 0 : ArmorGear.gradeIndex(worn.grade());
+            return worn != null ? ArmorGear.gradeIndex(worn.grade()) : weapon != null ? weapon.gradeIndex() : 0;
         }
 
-        /** 한 번 더 물어볼 것 (고귀 이상 · 강화한 갑옷) */
+        /** 강화 단계 (큐브는 0) */
+        public int enh() {
+            return worn != null ? worn.enh() : weapon != null ? WeaponEnhance.of(item) : 0;
+        }
+
+        /** 핫바에 둔 것인지 (무기면 쓰는 무기일 수 있음) */
+        public boolean inHotbar() {
+            return slot < HOTBAR;
+        }
+
+        /** 한 번 더 물어볼 것 (고귀 이상 · 강화한 갑옷 · 무기, 핫바에 둔 무기) */
         public boolean precious() {
-            return worn != null && (gradeIndex() >= 2 || worn.enh() > 0);
+            if (worn != null) return gradeIndex() >= 2 || worn.enh() > 0;
+            return weapon != null && (gradeIndex() >= 2 || enh() > 0 || inHotbar());
         }
 
-        /** 한꺼번에 분해에 드는 것 (일반 · 희귀 갑옷 — 강화하지 않은 것) */
+        /** 한꺼번에 분해에 드는 것 (일반 · 희귀 갑옷 — 강화하지 않은 것, 무기는 들지 않음) */
         public boolean bulk() {
             return worn != null && gradeIndex() <= BULK_GRADE && worn.enh() == 0;
         }
 
         /** 보이는 이름 (색 있음) */
         public String name() {
+            if (weapon != null) return enh() > 0 ? mmorpg.core.Weapons.enhancedName(weapon, enh(), null) : weapon.name();
             return worn != null ? ArmorGear.name(worn.def(), worn.grade(), worn.enh(), false) : "§e" + ArmorGear.cubeName(cube) + (count() > 1 ? " §7×" + count() : "");
+        }
+
+        /** 밝은 바탕 (창 본문) 의 이름 */
+        public String darkName() {
+            if (weapon != null) return (enh() > 0 ? "§0+" + enh() + " " : "") + weapon.darkName();
+            return worn != null ? ArmorGear.name(worn.def(), worn.grade(), worn.enh(), true) : ArmorGear.cubeName(cube);
+        }
+
+        /** 확인 창 · 두 번 누르기의 까닭 ("강화 +3 한 영웅 무기" · "핫바에 둔 무기" — 물어보지 않는 것은 "") */
+        public String preciousWhy() {
+            if (!precious()) return "";
+            String kind = weapon != null ? "무기" : "갑옷";
+            String grade = weapon != null ? weapon.grade().name() : ArmorGear.gradeName(worn.grade());
+            if (enh() > 0) return "강화 +" + enh() + " 한 " + grade + " " + kind;
+            return gradeIndex() >= 2 ? grade + " " + kind : "핫바에 둔 " + kind;
         }
     }
 
@@ -81,10 +131,14 @@ public final class Salvage {
         return "장비 분해";
     }
 
-    /** 이 아이템 하나를 분해하면 받는 골드 (분해할 수 없는 것 — 갑옷 · 큐브가 아님 · 골드 없는 갑옷 — 은 0) */
+    /**
+     * 이 아이템 하나를 분해하면 받는 골드 (분해할 수 없는 것 — 무기 · 갑옷 · 큐브가 아님 · 골드 없는 무기 · 갑옷 · 시험용 무기 · 낮은 레벨의 일반 무기 — 은 0)
+     */
     public static int goldOf(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !enabled()) return 0;
         if (stack.getItem() instanceof GearCubeItem c) return ArmorGear.cubeGold(c.island());
+        Weapon weapon = WeaponData.concept(stack);
+        if (weapon != null) return WeaponData.givesGold(stack) && !QuestRewards.isTrial(stack) ? WeaponConcepts.salvageGold(weapon) : 0;
         if (!ArmorData.givesGold(stack)) return 0;
         ArmorGear.Worn w = ArmorData.worn(stack);
         return w == null ? 0 : ArmorGear.salvageGold(w.def(), w.grade());
@@ -96,8 +150,10 @@ public final class Salvage {
         ItemStack s = Inv.get(sp, slot);
         int gold = goldOf(s);
         if (gold <= 0) return null;
-        if (s.getItem() instanceof GearCubeItem c) return new Entry(slot, s.copy(), null, c.island(), gold);
-        return new Entry(slot, s.copy(), ArmorData.worn(s), null, gold);
+        if (s.getItem() instanceof GearCubeItem c) return new Entry(slot, s.copy(), null, c.island(), null, gold);
+        Weapon weapon = WeaponData.concept(s);
+        if (weapon != null) return new Entry(slot, s.copy(), null, null, weapon, gold);
+        return new Entry(slot, s.copy(), ArmorData.worn(s), null, null, gold);
     }
 
     /** 가방의 분해할 것 모두 (핫바부터) */
@@ -140,7 +196,7 @@ public final class Salvage {
         if (now.isEmpty()) Inv.set(sp, e.slot(), ItemStack.EMPTY);
         Wallet.give(sp, Economy.Kind.GOLD, gold);
         lastGold = gold;
-        String what = e.isCube() ? ArmorGear.cubeName(e.cube()) + (n > 1 ? " ×" + n : "") : ArmorGear.name(e.worn().def(), e.worn().grade(), e.worn().enh(), true);
+        String what = e.isCube() ? ArmorGear.cubeName(e.cube()) + (n > 1 ? " ×" + n : "") : e.darkName();
         if (!quiet) fx(sp, gold);
         return "§2완료: " + what + " §8→ §6골드 +" + Economy.fmt(gold) + "§r";
     }
@@ -186,6 +242,16 @@ public final class Salvage {
             out.add("§r§6분해: 골드 +" + e.gold() + " §7(개당)" + (e.count() > 1 ? " §8· 모두 +" + e.gold() * e.count() : ""));
             out.add("§r§8열면 더 높은 등급이 나올 수도 있습니다");
             out.add(e.count() > 1 ? "§r§e누르면 하나 / 모두 고르기" : "§r§e누르면 분해");
+        } else if (e.isWeapon()) {
+            Weapon w = e.weapon();
+            WeaponConcepts.Concept c = WeaponConcepts.of(w);
+            out.add("§r§7" + WeaponConcepts.typeName(w.type()) + " · " + w.grade().color() + w.grade().name() + "§r§8 (" + w.level() + "렙)" + (e.enh() > 0 ? " §e강화 +" + e.enh() : ""));
+            String stat = c == null ? null : WeaponConcepts.mainStat(c, w.type());
+            if (stat != null) out.add("§r§e  ◆ " + ArmorGear.line(stat, WeaponConcepts.mainValue(c, w.level())));
+            else if (c != null) out.add("§r§e  ◆ 깡공 §8(주옵션 없음)");
+            for (ArmorGear.Sub s : WeaponData.subs(e.item())) out.add("§r§8  · §7" + ArmorGear.statName(s.kind()) + " §f" + ArmorGear.fmt(s.kind(), s.value()));
+            out.add("§r§6분해: 골드 +" + e.gold());
+            out.add(e.precious() ? "§r§e누르면 확인 창 §8(" + e.preciousWhy() + ")" : "§r§e누르면 바로 분해");
         } else {
             ArmorGear.Worn w = e.worn();
             ArmorGear.Island i = ArmorGear.island(w.def().island());
@@ -207,12 +273,13 @@ public final class Salvage {
         List<Entry> bulk = bulk(sp);
         form.set(Smith.TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7+1 ~ +10 무기 강화 창"));
         form.set(GOLD_SLOT, JobUpgrades.goldSlot(sp));
-        form.set(Smith.CRAFT_INFO_SLOT, Slot.of("textures/items/anvil", "§6장비 분해 §7· §f갑옷 · 장비 큐브 → 골드").lore("§e누르면 " + nextLabel + " 보기",
-                "§7안 쓰는 갑옷 · 장비 큐브를 골드로 바꿉니다", "§7골드 = 등급 값 × 섬 레벨 배율", "§8상점에서 산 갑옷 · 예전 갑옷은 나오지 않음"));
+        form.set(Smith.CRAFT_INFO_SLOT, Slot.of("textures/items/anvil", "§6장비 분해 §7· §f무기 · 갑옷 · 장비 큐브 → 골드").lore("§e누르면 " + nextLabel + " 보기",
+                "§7안 쓰는 무기 · 갑옷 · 장비 큐브를 골드로 바꿉니다", "§7골드 = 등급 값 × 레벨 배율", "§8상점에서 산 것 · 예전 장비 · 낮은 레벨의 일반 무기는 나오지 않음"));
         form.set(ALL_SLOT, bulk.isEmpty()
                 ? Slot.of("textures/items/hopper", "§7일반 · 희귀 한꺼번에").lore("§8분해할 일반 · 희귀 갑옷이 없습니다").dim()
                 : Slot.of("textures/items/hopper", "§6일반 · 희귀 한꺼번에 §f" + bulk.size() + "개").lore("§r§6골드 +" + goldSum(bulk), "§r§8강화한 갑옷 · 고귀 이상 · 큐브는 빼고",
                         "§r§e누르면 확인 창").count(bulk.size()));
+        if (CubeAuto.enabled()) form.set(AUTO_SLOT, autoSlot(sp));
         form.set(Smith.CRAFT_TAB_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 올리기로").lore("§7영웅 · 초월 무기 레벨 제한 올리기 창"));
         for (int i = 0; i < list.size() && i < MAX_LIST; i++) {
             Entry e = list.get(i);
@@ -221,12 +288,24 @@ public final class Salvage {
         }
         form.fillEmpty();
         List<String> lines = new ArrayList<>();
-        if (list.isEmpty()) lines.add("§8분해할 갑옷 · 장비 큐브가 가방에 없습니다. §0(입은 갑옷은 벗어서 가방에)§r");
+        if (list.isEmpty()) lines.add("§8분해할 무기 · 갑옷 · 장비 큐브가 가방에 없습니다. §0(입은 갑옷은 벗어서 가방에)§r");
         else lines.add("§8칸을 누르면 분해해 골드로 바꿉니다" + (list.size() > MAX_LIST ? " §0(" + (list.size() - MAX_LIST) + "개 더 있음)" : "") + ".§r");
-        lines.add("§8윗줄 가운데 칸: " + nextLabel + " 쪽 · 그 오른쪽 칸: 일반 · 희귀 한꺼번에.§r");
+        lines.add("§8윗줄 가운데 칸: " + nextLabel + " 쪽 · 그 오른쪽 칸: 일반 · 희귀 갑옷 한꺼번에" + (CubeAuto.enabled() ? " · 큐브 자동분해 단계" : "") + ".§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));
         return form;
+    }
+
+    /** 큐브 자동분해 단계 칸: 지금 단계 · 누르면 다음 단계 (그림 = 장비 큐브) */
+    static Slot autoSlot(ServerPlayer sp) {
+        int step = CubeAuto.step(sp);
+        List<ArmorGear.Island> isles = ArmorGear.cubeIslands();
+        ItemStack icon = isles.isEmpty() ? ItemStack.EMPTY : GearCubes.stack(isles.get(0), 1);
+        String name = "§6큐브 자동분해: " + ArmorGear.autoSalvageLabel(step, false);
+        List<String> lore = new ArrayList<>(CubeAuto.lore(step));
+        lore.add("§r§e누르면 다음 단계: " + ArmorGear.autoSalvageLabel(ArmorGear.autoSalvageNext(step), false));
+        Slot s = icon.isEmpty() ? Slot.of("textures/items/hopper", name) : Slot.of(icon, name);
+        return step > 0 ? s.lore(lore).count(step) : s.lore(lore);
     }
 
     /** 쪽의 칸 → 분해할 것 (그 칸이 아니면 null) */
@@ -237,10 +316,16 @@ public final class Salvage {
     }
 
     /**
-     * 쪽에서 누른 칸의 일 (분해할 것 칸 · 한꺼번에 칸): 일반 · 희귀 갑옷 · 큐브 하나는 바로, 고귀 이상 · 강화한 갑옷 · 큐브 묶음 · 한꺼번에는 확인 창.
+     * 쪽에서 누른 칸의 일 (분해할 것 칸 · 한꺼번에 칸 · 자동분해 단계 칸): 일반 · 희귀 갑옷 · 무기 · 큐브 하나는 바로, 고귀 이상 · 강화한 것 · 핫바의 무기 ·
+     * 큐브 묶음 · 한꺼번에는 확인 창.
      * 결과 문구를 done 으로 (취소 · 다른 칸이면 "")
      */
     static void click(ServerPlayer sp, int sel, Consumer<String> done) {
+        if (sel == AUTO_SLOT && CubeAuto.enabled()) {
+            int step = CubeAuto.cycle(sp);
+            done.accept("§2큐브 자동분해: " + ArmorGear.autoSalvageLabel(step, true) + "§r§8 — " + (step > 0 ? "큐브에서 나오면 바로 골드로" : "큐브에서 나온 갑옷은 모두 가방으로") + "§r");
+            return;
+        }
         if (sel == ALL_SLOT) {
             List<Entry> bulk = bulk(sp);
             if (bulk.isEmpty()) {
@@ -281,8 +366,9 @@ public final class Salvage {
         form.set(13, Slot.of(e.item(), e.name()).lore(lore(e)));
         form.set(15, Slot.of(Icon.sprite("icon_cross"), "§c취소"));
         form.fillEmpty();
-        form.body(ArmorGear.name(e.worn().def(), e.worn().grade(), e.worn().enh(), true) + "§r\n§8분해하면 되돌릴 수 없습니다 — 받는 골드: §0" + e.gold() + "§r"
-                + (e.worn().enh() > 0 ? "\n§4강화 +" + e.worn().enh() + " 한 갑옷입니다 (강화 재료는 돌려받지 못함)§r" : "") + "\n§8왼쪽 초록 칸: 분해 · 오른쪽 빨간 칸: 취소§r");
+        form.body(e.darkName() + "§r\n§8분해하면 되돌릴 수 없습니다 — 받는 골드: §0" + e.gold() + "§r"
+                + (e.enh() > 0 ? "\n§4강화 +" + e.enh() + " 한 " + (e.isWeapon() ? "무기" : "갑옷") + "입니다 (강화 재료는 돌려받지 못함)§r" : "")
+                + (e.isWeapon() && e.inHotbar() ? "\n§4핫바에 둔 무기입니다 — 쓰는 무기가 아닌지 확인하세요§r" : "") + "\n§8왼쪽 초록 칸: 분해 · 오른쪽 빨간 칸: 취소§r");
         form.show(sp, s -> done.accept(s == 11 ? run(sp, e, 1, false) : ""));
     }
 

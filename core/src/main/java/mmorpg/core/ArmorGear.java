@@ -824,6 +824,49 @@ public final class ArmorGear {
         return c == null ? 26 : (int) Math.max(8, c.numOr("openTicks", 26));
     }
 
+    // ---- 큐브 자동분해 (2026-12-12 사용자 "큐브 자동분해 … 한번 누르면 일반등급이하 분해 한번 더 누르면 희귀 등급 이하 분해 이런식으로 쭉쭉")
+
+    /**
+     * 자동분해의 가장 높은 단계 (규칙 cube.autoSalvage = 고를 수 있는 가장 높은 등급 — "hero" 면 4: 1 일반 이하 · 2 희귀 이하 · 3 고귀 이하 · 4 영웅 이하).
+     * 0 = 자동분해 없음 (규칙이 없거나 장비 분해가 없음). 그 위 등급 (초월) 은 어떤 단계에서도 가방으로
+     */
+    public static int autoSalvageMax() {
+        Obj c = CFG == null ? null : cube();
+        String top = c == null || !salvageEnabled() ? null : c.strOrNull("autoSalvage");
+        int i = top == null ? -1 : grades().indexOf(top);
+        return i < 0 ? 0 : i + 1;
+    }
+
+    /** 단계를 범위 안으로 (0 ~ {@link #autoSalvageMax}) */
+    public static int autoSalvageClamp(int step) {
+        return Math.max(0, Math.min(autoSalvageMax(), step));
+    }
+
+    /** 단추를 한 번 누른 다음 단계: 꺼짐 → 일반 이하 → 희귀 이하 → … → 가장 높은 단계 → 꺼짐 */
+    public static int autoSalvageNext(int step) {
+        int max = autoSalvageMax();
+        return max <= 0 || step >= max || step < 0 ? 0 : step + 1;
+    }
+
+    /** 그 단계에서 이 등급의 갑옷이 큐브에서 나오면 바로 분해되는지 (단계 n = 등급 순번 n - 1 이하) */
+    public static boolean autoSalvages(int step, String grade) {
+        int s = autoSalvageClamp(step);
+        int g = grades().indexOf(grade);
+        return s > 0 && g >= 0 && g < s;
+    }
+
+    /** 단계의 가장 높은 등급 ("rare" — 꺼짐이면 null) */
+    public static String autoSalvageGrade(int step) {
+        int s = autoSalvageClamp(step);
+        return s <= 0 ? null : grades().get(s - 1);
+    }
+
+    /** 단계 이름 (색 있음): "꺼짐" · "일반 이하" · "희귀 이하" … (dark = 밝은 바탕용 색) */
+    public static String autoSalvageLabel(int step, boolean dark) {
+        String g = autoSalvageGrade(step);
+        return g == null ? (dark ? "§8꺼짐" : "§7꺼짐") : gradeColor(g, dark) + gradeName(g) + " 이하";
+    }
+
     /**
      * 큐브 하나를 엶: 등급 (drop.grades 무게) → 그 섬 · 그 등급의 세트 (다섯 · 깡 세트가 있는 등급은 여섯) 가운데 하나 → 부위 넷 가운데 하나 → 부옵션 (등급 수만큼). 굴릴 수 없으면 null
      */
@@ -862,6 +905,7 @@ public final class ArmorGear {
         out.add(RULE);
         out.add("§r§e우클릭: 열기 §8· §e웅크리고 우클릭: " + cubeMulti() + "개까지 한 번에");
         out.add("§r§8안 쓰면 대장장이 장비 분해 → §6골드 " + cubeGold(island) + "§8 (개당)");
+        if (autoSalvageMax() > 0) out.add("§r§8자동분해를 켜면 고른 등급 이하는 열자마자 골드로");
         return out;
     }
 

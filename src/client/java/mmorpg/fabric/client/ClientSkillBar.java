@@ -209,7 +209,7 @@ public final class ClientSkillBar {
         return shortKey(k);
     }
 
-    static String shortKey(KeyMapping k) {
+    public static String shortKey(KeyMapping k) {
         if (k == null || k.isUnbound()) return "";
         String s = k.getTranslatedKeyMessage().getString().trim();
         if (s.length() <= 3) return s.toUpperCase(Locale.ROOT);

@@ -93,6 +93,7 @@ public final class ArmorSystem {
         ServerLifecycleEvents.SERVER_STARTING.register(server -> hook());
         ArmorPowers.init();
         GearCubes.init();
+        CubeAuto.init(); // 2026-12-12 큐브 자동분해 단계 (화면 아래 표시 + 키 · 장비 분해 창 · /자동분해)
         WeaponPowers.init(); // 2026-12-11 무기 컨셉: 초월 컨셉 무기의 특수 능력 (레바테인 「종말의 불꽃」)
     }
 
