@@ -104,6 +104,9 @@ final class VanillaProbe {
             case 0 -> {
                 run(server, "gamerule advance_time false");
                 run(server, "gamerule advance_weather false");
+                // 평지 세계에 저절로 생기는 슬라임이 시험 사람을 죽이면 장면이 거기서 멈춘다 (CI 49050412299: "Probe was slain by Slime" → "left at step 7") — 자연 스폰을 끄고 이미 생긴 것을 치움
+                run(server, "gamerule spawn_mobs false");
+                run(server, "kill @e[type=minecraft:slime]");
                 run(server, "time set noon");
                 run(server, "weather clear");
                 run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 15");

@@ -82,7 +82,7 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
             world.getConnection().waitForChunksRender();
             server.runCommand("time set 6000");
             server.runCommand("weather clear");
-            server.runCommand("gamerule doMobSpawning false");
+            server.runCommand("gamerule spawn_mobs false"); // (26.3 의 규칙 이름 — 예전 이름 doMobSpawning 은 "Incorrect argument" 로 먹지 않았다)
             server.runCommand("xp set @a 40 levels");
             ctx.runOnClient(mc -> {
                 mc.options.chatVisibility().set(ChatVisiblity.HIDDEN);
