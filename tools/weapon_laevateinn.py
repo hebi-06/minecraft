@@ -1219,7 +1219,7 @@ def sword():
     jewel(d, 9, 0, 2.7, 1.5)
     grip(v, -6, 6)
     chain(v, padlock(v, -7), 0, 3)
-    d.fp_scale = 0.62
+    d.fp_scale = 0.56
     d.icon_fat = 1.2
     return d
 
@@ -1264,7 +1264,7 @@ def greatsword():
     jewel(d, 10, 0, 3.0, 1.75)
     grip(v, -14, 7)
     chain(v, padlock(v, -15, 8, 1.5), 0, 3)
-    d.fp_scale = 0.58
+    d.fp_scale = 0.5
     return d
 
 
@@ -1363,7 +1363,7 @@ def lance():
     v.rect(24, 25, -3, 3, 1.625, M_GOLD)
     jewel(d, 26.5, 0, 1.8, 1.5)
     chain(v, 26, -6, 2)
-    d.fp_scale = 0.6
+    d.fp_scale = 0.54
     return d
 
 
@@ -1377,13 +1377,16 @@ def scythe():
     v = d.vox
     haft(v, -25, 36, rings=(-25, -9, 8, 18, 28), wrap=(-8, 8), glow=(29, 34))
     spike(v, -25, 4)
-    cols = blade_col(v, [(44.0, -3.0), (44.6, -10.0), (42.4, -19.0), (37.4, -27.0), (29.4, -33.0), (18.0, -36.6),
+    cols = blade_col(v, [(44.0, -3.0), (44.0, -11.0), (42.4, -19.0), (37.4, -27.0), (29.4, -33.0), (18.0, -36.6),
                          (24.0, -31.0), (30.4, -25.0), (33.4, -17.0), (34.4, -9.0), (34.0, -3.0)])
-    for z in (-9, -17):  # 등의 톱니 (위로 선 세모)
-        top = max(cols[z])
-        v.rect(top + 1, top + 2, z, z + 2, 0.75, *heat(3))
-        v.put(top + 2, z + 1, 0.75, *heat(7))
-        v.put(top + 3, z + 1, 0.5, M_TRIM, 6)
+    for z in (-10, -18):  # 등의 톱니 (끝 쪽으로 누운 지느러미 — 달아오름)
+        top = max(max(cols[z + k]) for k in range(3))
+        for k in range(3):  # 휜 등과 톱니 밑 사이의 틈을 메움
+            v.rect(max(cols[z + k]) + 1, top + 1, z + k, z + k + 1, 0.75, M_OBS)
+        v.rect(top + 1, top + 2, z, z + 3, 0.75, *heat(2))
+        v.rect(top + 2, top + 3, z, z + 2, 0.75, *heat(5))
+        v.put(top + 3, z, 0.75, *heat(8))
+        v.put(top + 4, z, 0.5, M_TRIM, 6)
     v.rect(34, 44, -3, 3, 1.5, M_OBS)
     for y in (34, 43):
         v.rect(y, y + 1, -3, 3, 1.625, M_IRON)
@@ -1392,7 +1395,7 @@ def scythe():
     for k, (ya, yb, za, zb, t) in enumerate(((36, 42, 3, 5, 1.25), (37, 41, 5, 7, 1.0), (38, 40, 7, 9, 0.75))):
         v.rect(ya, yb, za, zb, t, *heat(1 + 3 * k))
     v.rect(38, 40, 9, 10, 0.5, M_TRIM, 6)
-    padlock(v, chain(v, 37, 8, 2, broken=False), 4, 1.0, cz=8)
+    padlock(v, chain(v, 37, 8, 2, broken=False), 6, 1.0, cz=8)
     d.fp_scale = 0.58
     return d
 
@@ -1492,7 +1495,7 @@ def shield():
     v.rect(-3, 3, -1, 1, 0.0, M_DARK, x0=-0.5, x1=0.5)
     for y in (-4, 3):
         v.rect(y, y + 1, -1, 1, 0.0, M_IRON, x0=-0.5, x1=xb)
-    d.fp_scale = 0.74
+    d.fp_scale = 0.68
     return d
 
 
@@ -1626,7 +1629,7 @@ def scepter():
     gem(d, 39.0, 0.0, 3.5, 1.7)
     gem(d, 46.5, 0.0, 1.2, 0.5, name="shard")
     chain(v, 30, -5, 3)
-    d.fp_scale = 0.62
+    d.fp_scale = 0.56
     return d
 
 

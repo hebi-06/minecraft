@@ -125,7 +125,7 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
     }
 
     /**
-     * 2026-12-12 레바테인의 모습 (검은 날 · 붉게 달아오른 결 — 사용자 "레바테인 컨셉의 디자인 이런 느낌으로 할거임"): 종류 열하나를 손에 든 모습 (1인칭 · 3인칭 앞) →
+     * 2026-12-12 레바테인의 모습 (검은 날 · 붉게 달아오른 결 — 사용자 "레바테인 컨셉의 디자인 이런 느낌으로 할거임"): 종류 열하나를 손에 든 모습 (1인칭 · 3인칭 앞 · 뒤 · 거치대가 든 옆모습) →
      * 밤에 든 모습 (결이 어두운 곳에서도 빛남) → 가방 아이콘 · 설명 → 「종말의 불꽃」 폭발 (불씨를 가득 채우고 한 대 — 검붉은 불 · 검은 날 조각, 1인칭 · 3인칭)
      */
     private void laevateinn(ClientGameTestContext ctx, TestServerContext server) {
@@ -145,6 +145,18 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
             ctx.waitTicks(6);
             ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_" + type + "_back").withSize(960, 540));
         }
+        // 옆에서 본 모습 (2026-12-13 사용자가 준 다른 서버의 3인칭 사진처럼 — 남이 든 무기의 넓은 면): 팔 달린 갑옷 거치대가 들고, 여섯 칸 앞에서 옆을 봄
+        server.runCommand("item replace entity @a hotbar.0 with minecraft:air");
+        server.runCommand("tp @a 0.5 -60 0.5 0 -5");
+        server.runCommand("summon minecraft:armor_stand 0.5 -60 6.5 {ShowArms:1b,NoGravity:1b,NoBasePlate:1b,Rotation:[90f,0f],Tags:[\"wm_lae_stand\"]}");
+        ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        for (String type : types) {
+            server.runCommand("item replace entity @e[tag=wm_lae_stand,limit=1] weapon.mainhand with rpg:" + type + "_laevateinn_l40");
+            ctx.waitTicks(8);
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_" + type + "_side").withSize(960, 540));
+        }
+        server.runCommand("kill @e[tag=wm_lae_stand]");
+        server.runCommand("tp @a 0.5 -60 0.5 0 10");
         // 밤: 검 · 마검 (결이 빛남)
         server.runCommand("time set 18000");
         for (String type : new String[] {"sword", "greatsword"}) {
