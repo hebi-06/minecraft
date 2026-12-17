@@ -1,1 +1,1 @@
-{"credit":"MMO RPG — 1인칭 모션 (tools/fp_frames.py 가 poses.json 의 fp 열쇠로 만듦, 손으로 고치지 않음)","parent":"rpg:item/model/dagger_c_laevateinn","display":{"firstperson_righthand":{"rotation":[-104.8492,36.1648,-9.7791],"translation":[-4.7895,1.1591,-14.2779],"scale":[0.65,0.65,0.65]}}}
+{"credit":"MMO RPG — 1인칭 모션 (tools/fp_frames.py 가 poses.json 의 fp 열쇠로 만듦, 손으로 고치지 않음)","parent":"rpg:item/model/dagger_c_laevateinn","display":{"firstperson_righthand":{"rotation":[-104.8492,36.1648,-9.7791],"translation":[-4.3841,2.8098,-12.5745],"scale":[0.8,0.8,0.8]}}}

@@ -142,6 +142,17 @@ final class VanillaProbe {
             }
             case 953 -> {
                 say(p, "shot 02a_laevateinn_scythe");
+                next(p, 955, 40);
+            }
+            // 2026-12-17 단검은 뒤로 잡음 (모델의 손 자세 — 리소스 팩만으로): 모드 없는 클라이언트에서 레바테인 단검을 든 모습
+            case 955 -> {
+                Item dagger = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("dagger_laevateinn_l40"));
+                check("laevateinn dagger item", dagger instanceof RpgWeaponItem);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dagger));
+                next(p, 956, 40);
+            }
+            case 956 -> {
+                say(p, "shot 02a_laevateinn_dagger");
                 next(p, 954, 40);
             }
             case 954 -> {
