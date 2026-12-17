@@ -186,7 +186,11 @@ public final class BladeTrails {
             String d = skin == null ? null : WeaponBlades.SKIN_DESIGN.get(skin);
             if (d != null && WeaponBlades.BY_DESIGN.containsKey(d)) return WeaponBlades.BY_DESIGN.get(d);
         }
-        WeaponBlades.Blade b = WeaponBlades.BY_DESIGN.get(designOf(w));
+        // 2026-12-17 모양부터 새로 그린 컨셉 (레바테인 — <종류>_c_<컨셉>): 그 디자인의 자리. 전에는 그 등급의 예전 디자인 (초월) 자리를 써서
+        // 궤적이 날과 어긋났음 (레바테인 검: 날 끝 3.5칸 · 궤적 2.4칸 / 줄인 단검: 날 끝 1.2칸 · 궤적 2칸). 자리표 컨셉 (예전 디자인에 색만) 은 표에 없어 아래로
+        WeaponBlades.Blade b = w.concept() == null ? null : WeaponBlades.BY_DESIGN.get(w.type() + "_c_" + w.concept());
+        if (b != null) return b;
+        b = WeaponBlades.BY_DESIGN.get(designOf(w));
         if (b != null) return b;
         b = WeaponBlades.BY_DESIGN.get(w.type() + "_lv0");
         if (b != null) return b;

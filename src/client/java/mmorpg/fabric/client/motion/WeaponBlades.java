@@ -9,6 +9,7 @@ import java.util.Map;
  *   <li>fpGrip · fpTip: 1인칭 카메라 공간 (블록 — 오른쪽 +x · 위 +y · 앞 -z), 오른손 · 동작 없음</li>
  * </ul>
  * 왼손은 x 를 뒤집음. 무기 ID 의 디자인은 종류 · 등급 (보통 = 종류_lv0, 나머지 = 종류_등급_lv0) — BladeTrails.designOf.
+ * 2026-12-17 모양부터 새로 그린 컨셉 (레바테인) 은 &lt;종류&gt;_c_&lt;컨셉&gt; — BladeTrails.bladeOf 가 먼저 찾음.
  */
 public final class WeaponBlades {
     private WeaponBlades() {}
@@ -18,6 +19,8 @@ public final class WeaponBlades {
 
     /** 디자인 → 손잡이 · 무기 끝 */
     public static final Map<String, Blade> BY_DESIGN = Map.ofEntries(
+            Map.entry("axe_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.07812F, -0.61663F, -1.91731F,
+                    0.82563F, -0.61929F, -1.37518F, 0.65275F, 0.81159F, -1.73538F)),
             Map.entry("axe_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.03858F, 0.04949F, -0.88856F,
                     0.82563F, -0.61929F, -1.37518F, 0.71444F, 0.37053F, -1.62256F)),
             Map.entry("axe_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.01559F, 0.12821F, -0.84603F,
@@ -30,6 +33,8 @@ public final class WeaponBlades {
                     0.82563F, -0.61929F, -1.37518F, 0.70775F, 0.28714F, -1.57108F)),
             Map.entry("axe_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.09391F, -0.32592F, -1.53879F,
                     0.82563F, -0.61929F, -1.37518F, 0.70574F, 0.62755F, -1.63633F)),
+            Map.entry("dagger_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.10938F, -0.05825F, 1.0104F,
+                    0.88F, 0.0F, -1.14F, 0.17108F, -0.63128F, -1.54041F)),
             Map.entry("dagger_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.07588F, 0.10544F, 0.6556F,
                     0.88F, 0.0F, -1.14F, 0.47419F, -0.61988F, -1.43993F)),
             Map.entry("dagger_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.07452F, -0.0022F, 0.44874F,
@@ -42,10 +47,14 @@ public final class WeaponBlades {
                     0.88F, 0.0F, -1.14F, 0.65636F, -0.64517F, -1.37267F)),
             Map.entry("dagger_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.07711F, -0.92511F, 1.35848F,
                     0.88F, 0.0F, -1.14F, 0.44055F, -1.15179F, -1.58512F)),
+            Map.entry("greatsword_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.10938F, -1.67913F, -3.75761F,
+                    0.82563F, -0.61929F, -1.37518F, 0.61415F, 1.15714F, -1.79594F)),
             Map.entry("greatsword_skin_abyss", new Blade(-0.0625F, 0.5625F, 0.0F, -0.04075F, -0.92854F, -2.61985F,
                     0.82563F, -0.61929F, -1.37518F, 0.59574F, 1.42486F, -1.84568F)),
             Map.entry("greatsword_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.04075F, -0.92854F, -2.61985F,
                     0.82563F, -0.61929F, -1.37518F, 0.59574F, 1.42486F, -1.84568F)),
+            Map.entry("hammer_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.07812F, -0.21038F, -1.21366F,
+                    0.82563F, -0.61929F, -1.37518F, 0.71723F, 0.20847F, -1.59535F)),
             Map.entry("hammer_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.01496F, -0.11739F, -1.27269F,
                     0.82563F, -0.61929F, -1.37518F, 0.68851F, 0.50894F, -1.58065F)),
             Map.entry("hammer_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.01852F, -0.02534F, -0.9302F,
@@ -58,6 +67,8 @@ public final class WeaponBlades {
                     0.82563F, -0.61929F, -1.37518F, 0.70189F, 0.42619F, -1.65221F)),
             Map.entry("hammer_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.14567F, 0.15681F, -0.95301F,
                     0.82563F, -0.61929F, -1.37518F, 0.78089F, 0.10231F, -1.63047F)),
+            Map.entry("lance_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.09375F, -1.21038F, -2.94571F,
+                    0.82563F, -0.61929F, -1.37518F, 0.6122F, 1.17356F, -1.80788F)),
             Map.entry("lance_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.03508F, -0.73896F, -2.30904F,
                     0.82563F, -0.61929F, -1.37518F, 0.62136F, 1.12482F, -1.78172F)),
             Map.entry("lance_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.04096F, -0.6642F, -2.1764F,
@@ -70,6 +81,8 @@ public final class WeaponBlades {
                     0.82563F, -0.61929F, -1.37518F, 0.62828F, 1.0757F, -1.76738F)),
             Map.entry("lance_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.05043F, -0.88065F, -2.51258F,
                     0.82563F, -0.61929F, -1.37518F, 0.62334F, 1.40403F, -1.84175F)),
+            Map.entry("scepter_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.09375F, -0.92812F, -2.58184F,
+                    0.82563F, -0.61929F, -1.37518F, 0.65199F, 0.99646F, -1.75824F)),
             Map.entry("scepter_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.0459F, -0.13069F, -1.74764F,
                     0.82563F, -0.61929F, -1.37518F, 0.88671F, 0.91971F, -1.80159F)),
             Map.entry("scepter_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.10561F, -0.3616F, -1.51438F,
@@ -82,6 +95,8 @@ public final class WeaponBlades {
                     0.82563F, -0.61929F, -1.37518F, 0.65979F, 0.95543F, -1.74056F)),
             Map.entry("scepter_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.02991F, -0.59058F, -2.06236F,
                     0.82563F, -0.61929F, -1.37518F, 0.63974F, 1.32282F, -1.85274F)),
+            Map.entry("scythe_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.07813F, -1.02288F, -2.62095F,
+                    0.82563F, -0.61929F, -1.37518F, 0.62656F, 1.09542F, -1.79543F)),
             Map.entry("scythe_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.039F, -0.44975F, -1.89428F,
                     0.82563F, -0.61929F, -1.37518F, 0.65329F, 0.87888F, -1.71413F)),
             Map.entry("scythe_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.03993F, -0.03111F, -1.91589F,
@@ -94,6 +109,8 @@ public final class WeaponBlades {
                     0.82563F, -0.61929F, -1.37518F, 0.63957F, 0.96111F, -1.74399F)),
             Map.entry("scythe_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, 0.01656F, -0.94361F, -1.98751F,
                     0.82563F, -0.61929F, -1.37518F, 0.78027F, 1.16401F, -1.58667F)),
+            Map.entry("sword_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.09375F, -1.34988F, -2.93734F,
+                    0.82563F, -0.61929F, -1.37518F, 0.65842F, 1.09372F, -1.69814F)),
             Map.entry("sword_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.04641F, -0.23652F, -1.45911F,
                     0.82563F, -0.61929F, -1.37518F, 0.63087F, 0.98526F, -1.76913F)),
             Map.entry("sword_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.04994F, -0.06449F, -1.1362F,

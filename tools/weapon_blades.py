@@ -7,6 +7,8 @@
 - 1인칭: 카메라 공간 (블록 — 오른쪽 +x · 위 +y · 앞 -z, 오른손 · 동작 없음 · 손 시야 70) 의 손잡이 · 무기 끝
 - 2026-12-17 뒤로 잡는 무기 (단검 — weapon_models.REVERSE): 뒤로 잡은 쉬는 자세의 자리. 동작 중 앞으로 고쳐 잡는 몫은 클라이언트가 ReverseGrip 으로 계산
 근접 무기 디자인 (칼 · 단검 · 도끼 · 마검 · 전투 망치 · 창 · 홀 · 낫 — 방패 · 활 · 완드는 빼고) 과 그 무기 스킨 (cosmetics.json).
+- 2026-12-17 모양부터 새로 그린 컨셉 (STYLES — 레바테인: tools/weapon_laevateinn.py) 은 <종류>_c_<컨셉> 으로 따로 적음. 전에는 그 등급의 예전 디자인
+  (초월 = <종류>_transcend_lv0) 자리를 그대로 써서 궤적이 날과 어긋났음 (레바테인 검: 날 끝 3.5칸 · 궤적 2.4칸, 단검: 날 끝 1.3칸 · 궤적 2칸)
 클라이언트 BladeTrails 가 동작 자세 (MotionPoses) 로 손잡이 → 무기 끝을 옮겨 칼이 지나간 길을 그림.
 
   python3 tools/weapon_blades.py            # WeaponBlades.java 를 씀 + 디자인마다 무기 끝까지 거리
@@ -21,11 +23,14 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import geo_tex  # noqa: E402
+import weapon_laevateinn  # noqa: E402
 import weapon_models as wm  # noqa: E402
 
 ROOT = wm.ROOT
 OUT = os.path.join(ROOT, "src", "client", "java", "mmorpg", "fabric", "client", "motion", "WeaponBlades.java")
 MELEE = ("sword_", "dagger_", "axe_", "greatsword_", "hammer_", "lance_", "scepter_", "scythe_")
+# 모양부터 새로 그린 컨셉 (컨셉 키 → 종류마다 디자인을 만드는 함수들 — tools/weapon_concept_art.py 의 STYLES 와 같은 것)
+STYLES = {"laevateinn": weapon_laevateinn.DESIGNS}
 
 
 def corners(f, t):
@@ -82,9 +87,28 @@ def blade(design, dm, prev=None):
     extent = float(np.max(hi - lo))
     k = min(1.0, (wm.EXTENT_MAX - wm.EXTENT_MIN - 0.5) / extent)
     C0 = 8.0 - k * (lo + hi) / 2
-    mpts = [k * p + C0 for p in pts]
+    return placed(design, geo, dm["fp"], k, C0, [k * p + C0 for p in pts], prev)
+
+
+def style_blade(wtype, make, metas, prev=None):
+    """모양부터 새로 그린 컨셉 디자인 하나 (make() = weapon_laevateinn 의 Design — 손이 원점 · +y 가 끝): 손 자세는 그 종류의 초월 디자인 것을 빌림
+    (weapon_laevateinn.hand_display 와 같은 뼈대 · 1인칭 자세 · 1인칭 배율), 꼭짓점은 그 디자인의 상자들 (돌린 상자 포함)"""
+    d = make()
+    lo, hi = d.bounds()
+    k, C0, _ = weapon_laevateinn.hand_display(d, lo, hi)
+    C0 = np.array(C0, float)
+    dm = metas[d.parent]
+    fp_meta = dict(dm["fp"], scale=[d.fp_scale] * 3) if d.fp_scale else dm["fp"]
+    geo = json.load(open(os.path.join(wm.ART, d.parent + ".geo.json"), encoding="utf-8"))["minecraft:geometry"][0]
+    mpts = [k * np.array(q, float) + C0 for p in d.all_parts() for q in p.corners()]
+    # 이름 앞부분이 세워 들기 · 날 방향 · 뒤로 잡기를 정함 (weapon_models.UPRIGHT · REVERSE — hand_display 와 같은 이름)
+    return placed(d.parent.split("_")[0] + "_laevateinn_lv0", geo, fp_meta, k, C0, mpts, prev)
+
+
+def placed(design, geo, fp_meta, k, C0, mpts, prev=None):
+    """모델 좌표의 꼭짓점들 (mpts) · 손잡이 (C0) → 손에 든 자리의 {grip, tip, fpGrip, fpTip}"""
     # 손 자세 (weapon_models.convert 와 같은 계산 — 뒤로 잡는 무기 (단검) 는 뒤로 잡은 쉬는 자세)
-    hp = wm.hand_pose(design, geo, dm["fp"], k, C0)
+    hp = wm.hand_pose(design, geo, fp_meta, k, C0)
     R_fp, s_fp, t_fp, R_3p, s_3p, t_3p, Q = (hp[n] for n in ("R_fp", "s_fp", "t_fp", "R_3p", "s_3p", "t_3p", "Q"))
 
     def arm(p):
@@ -111,6 +135,12 @@ def main(argv):
     for design, dm in sorted(meta["designs"].items()):
         if design.startswith(MELEE):
             data[design] = blade(design, dm, prev.get(design))
+    for key, makers in sorted(STYLES.items()):
+        for wtype, make in sorted(makers.items()):
+            design = f"{wtype}_c_{key}"
+            if design.startswith(MELEE):
+                data[design] = style_blade(wtype, make, meta["designs"], prev.get(design))
+    data = dict(sorted(data.items()))
     if "--json" in argv:
         out = argv[argv.index("--json") + 1]
         with open(out, "w", encoding="utf-8") as fh:
@@ -138,6 +168,7 @@ import java.util.Map;
  *   <li>fpGrip · fpTip: 1인칭 카메라 공간 (블록 — 오른쪽 +x · 위 +y · 앞 -z), 오른손 · 동작 없음</li>
  * </ul>
  * 왼손은 x 를 뒤집음. 무기 ID 의 디자인은 종류 · 등급 (보통 = 종류_lv0, 나머지 = 종류_등급_lv0) — BladeTrails.designOf.
+ * 2026-12-17 모양부터 새로 그린 컨셉 (레바테인) 은 &lt;종류&gt;_c_&lt;컨셉&gt; — BladeTrails.bladeOf 가 먼저 찾음.
  */
 public final class WeaponBlades {{
     private WeaponBlades() {{}}

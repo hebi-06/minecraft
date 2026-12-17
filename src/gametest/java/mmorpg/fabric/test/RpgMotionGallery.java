@@ -309,6 +309,9 @@ public final class RpgMotionGallery implements FabricClientGameTest {
         {"axe", "rare", "axe_sweep:5", "chop:5"}, // 2026-11-26 도끼 = 가로 휘두르기 → 내려찍기
         {"scepter", "rare", "smite:4"},
         {"lance", "rare", "thrust:3", "lance_sweep:5"}, // 0.42.0 창: 찌르기 (빛줄기 — 궤적 없음) → 가로 휘두르기
+        // 2026-12-17 모양부터 새로 그린 컨셉 (종류@컨셉 — 40렙): 궤적이 새 날의 끝을 따라가는지 (WeaponBlades 의 <종류>_c_<컨셉> — 전에는 예전 초월 디자인 자리)
+        {"sword@laevateinn", "transcend", "slash_h:4"},
+        {"dagger@laevateinn", "transcend", "dagger_x:3"},
     };
 
     private void trail(ClientGameTestContext ctx, TestServerContext server) {
@@ -396,9 +399,12 @@ public final class RpgMotionGallery implements FabricClientGameTest {
             fov(ctx, cam == CameraType.THIRD_PERSON_FRONT ? 50 : 70);
             ctx.getInput().lookAt(180F, tp ? 8F : 0F);
             for (String[] row : TRAILS) {
+                int at = row[0].indexOf('@');
+                String shot = row[0].replace('@', '_');
                 server.runOnServer(sv -> {
                     ServerPlayer sp = player(sv);
-                    sp.getInventory().setItem(0, weaponOf(row[0], row[1]));
+                    ItemStack held = at < 0 ? weaponOf(row[0], row[1]) : conceptWeapon(row[0].substring(0, at), row[0].substring(at + 1), row[1]);
+                    sp.getInventory().setItem(0, held);
                     sp.getInventory().setSelectedSlot(0);
                 });
                 ctx.waitTicks(Motions.comboWindow() + 4); // 연타가 처음부터
@@ -412,7 +418,7 @@ public final class RpgMotionGallery implements FabricClientGameTest {
                     int samples = ctx.computeOnClient(mc -> tp ? BladeTrails.lastWorldSamples : BladeTrails.lastFpSamples);
                     if (Motions.trailBasic(mt[0])) check(samples >= 6, (tp ? "3rd" : "1st") + " person trail samples " + row[0] + " " + mt[0] + " " + samples);
                     else check(samples == 0, (tp ? "3rd" : "1st") + " person no trail for " + mt[0] + " " + samples); // 창 찌르기 — 예전 빛줄기
-                    ctx.takeScreenshot(TestScreenshotOptions.of("mo_trail_" + tag + row[0] + "_" + mt[0]).withSize(960, 540));
+                    ctx.takeScreenshot(TestScreenshotOptions.of("mo_trail_" + tag + shot + "_" + mt[0]).withSize(960, 540));
                     ctx.waitTicks(Motions.attackInterval() + 1 - wait);
                 }
             }
@@ -837,6 +843,13 @@ public final class RpgMotionGallery implements FabricClientGameTest {
     }
 
     /** 이 종류 · 등급의 무기 (40 · 30 · 20 · 10 · 0렙 차례 — 없으면 weapon(type)) */
+    /** 컨셉 무기 (rpg:&lt;종류&gt;_&lt;컨셉&gt;_l40 — 없으면 그 종류 · 등급의 무기) */
+    private static ItemStack conceptWeapon(String type, String concept, String grade) {
+        mmorpg.fabric.RpgWeaponItem item = RpgItems.byId("rpg:" + type + "_" + concept + "_l40");
+        if (item == null) LOG.warn("[motion-gallery] no concept weapon {} {}", type, concept);
+        return item != null ? new ItemStack(item) : weaponOf(type, grade);
+    }
+
     private static ItemStack weaponOf(String type, String grade) {
         for (int lv : new int[] {40, 30, 20, 10, 0}) {
             Weapon w = Weapons.weaponFrom(type, lv, grade);
