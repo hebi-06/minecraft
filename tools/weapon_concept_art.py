@@ -203,6 +203,16 @@ def files_of(root):
     return out
 
 
+def same_file(a, b):
+    """같은 파일인지 — 그림은 픽셀로 (Pillow 판이 다르면 픽셀이 같아도 압축된 바이트가 다름 — tools/png_keep_same.py)"""
+    if open(a, "rb").read() == open(b, "rb").read():
+        return True
+    if not a.endswith(".png"):
+        return False
+    import png_keep_same
+    return png_keep_same.same_pixels(Image.open(a), Image.open(b))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
@@ -215,7 +225,7 @@ def main():
             bad = []
             for rel, f in sorted(files_of(tmp).items()):
                 cur = os.path.join(ASSETS, rel)
-                if not os.path.exists(cur) or open(cur, "rb").read() != open(f, "rb").read():
+                if not os.path.exists(cur) or not same_file(cur, f):
                     bad.append(rel)
             if bad:
                 print("다름 %d: %s" % (len(bad), ", ".join(bad[:8])))

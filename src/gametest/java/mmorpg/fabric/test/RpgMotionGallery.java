@@ -316,7 +316,9 @@ public final class RpgMotionGallery implements FabricClientGameTest {
         // (1) 렌더가 실제로 그린 무기 자리 = BladeTrails 의 계산 (3인칭: 마네킹을 멈춰 · 1인칭: 내 자세를 멈춰)
         hideGui(ctx, true);
         String[][] cases = {{"slash_h", "sword", "0.5"}, {"slash_hb", "sword", "0.5"}, {"slash_v", "sword", "0.45"}, {"spin", "sword", "0.45"}, {"chop", "axe", "0.5"},
-            {"dagger_x", "dagger", "0.3"}, {"smite", "scepter", "0.55"}, {"skill_flurry", "sword", "0.5"}, {"lance_sweep", "lance", "0.5"}};
+            {"dagger_x", "dagger", "0.3"}, {"smite", "scepter", "0.55"}, {"skill_flurry", "sword", "0.5"}, {"lance_sweep", "lance", "0.5"},
+            // 2026-12-17 단검은 뒤로 잡음: 평타 (dagger_x — 뒤로 잡은 채) 는 위에서, 앞으로 고쳐 잡는 동작 (ReverseGrip.turn · Pose.fpQr) 은 여기서
+            {"slash_h", "dagger", "0.5"}, {"thrust", "dagger", "0.5"}};
         double worst = 0;
         for (String[] c : cases) {
             List<Integer> row = spawn(server, -35F, c[1], false);

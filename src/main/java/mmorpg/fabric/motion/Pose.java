@@ -65,6 +65,13 @@ public final class Pose {
     public float fpY;
     public float fpZ;
     public final Quaternionf fpQ = new Quaternionf();
+    /**
+     * 2026-12-17 뒤로 잡는 무기 (단검 — {@link ReverseGrip}): 뒤로 잡은 채 하는 동작인지 (평타 dagger_x — 3인칭에서 앞으로 고쳐 잡지 않음),
+     * 1인칭 회전 (쉬는 자세 = 뒤로 잡은 자세에서 — 끝 방향이 있는 열쇠는 fpQ · FP_C, 없는 열쇠는 그대로) · 앞으로 잡은 손잡이 자리까지 옮긴 몫 (0 ~ 1)
+     */
+    public boolean reverse;
+    public final Quaternionf fpQr = new Quaternionf();
+    public float fpFwd;
     /** 구르기 쪽 (도 — 마인크래프트 yaw) */
     public float yaw;
     /** 0.46.0 룬 동작의 손: 주 손 · 왼손 모습 (MotionPoses.WEAPON · FIST · PROP) */
@@ -98,6 +105,11 @@ public final class Pose {
 
     public boolean has(int part) {
         return (parts & part) != 0;
+    }
+
+    /** 2026-12-17 뒤로 잡는 무기 (3인칭): 이 동작이 든 무기를 앞으로 고쳐 잡는 몫 (0 = 뒤로 잡은 채 · 1 = 앞으로) — 뒤로 잡은 채 하는 동작은 0, 아니면 무게 */
+    public float turn() {
+        return reverse ? 0F : w;
     }
 
     /** 왼손잡이 (주 손 = 왼손): 좌우를 뒤집음 */
@@ -136,6 +148,7 @@ public final class Pose {
         spin = -spin;
         fpX = -fpX;
         fpQ.set(fpQ.x, -fpQ.y, -fpQ.z, fpQ.w);
+        fpQr.set(fpQr.x, -fpQr.y, -fpQr.z, fpQr.w);
         fpoX = -fpoX;
         fpoQ.set(fpoQ.x, -fpoQ.y, -fpoQ.z, fpoQ.w);
         int p = parts;

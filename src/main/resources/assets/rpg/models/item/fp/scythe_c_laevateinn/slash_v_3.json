@@ -1,0 +1,1 @@
+{"credit":"MMO RPG — 1인칭 모션 (tools/fp_frames.py 가 poses.json 의 fp 열쇠로 만듦, 손으로 고치지 않음)","parent":"rpg:item/model/scythe_c_laevateinn","display":{"firstperson_righthand":{"rotation":[-0.8625,0.0001,-2.8664],"translation":[-3.9678,22.2342,-14.6019],"scale":[0.9524,0.9524,0.9524]}}}

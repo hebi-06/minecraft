@@ -22,6 +22,8 @@
   날이 있는 무기 (EDGE_FORWARD — 완드 빼고) 는 세운 다음 날 축 둘레로 돌려 베는 날이 앞 (적 쪽) 을 향하게 함 (넓은 면은 옆, 같은 날 요청):
   세운 자세에서 화면 오른쪽을 향하던 날 (모델 -z 쪽 — 외날 도끼 · 단검 모두) 을 앞으로. 활 · 방패는 애드온 자세가 이미 서 있어 그대로.
 - 3인칭: 오른팔 기준 무기 자리 (베드락 rightItem → weapon 뼈 · 무기를 든 팔 18°) → 자바 ItemInHandLayer (팔 → X -90° · Y 180° · (1, 2, -10)/16)
+- 2026-12-17 단검 (REVERSE) 은 뒤로 잡는다 (역수 — 사용자 "모든 단검을 뒤로 들게"): 쉬는 자세의 display 가 뒤로 잡은 모습 (hand_pose), 동작 중 앞으로 고쳐 잡는 데
+  쓰는 값은 ReverseGrip.java (write_reverse_java). 아래 REVERSE_* 의 설명을 볼 것
 좌표: 베드락 → three.js (x 반전, 오른손 좌표계) 를 모델 좌표로 쓴다. 자바 모델 상자는 -16 ~ 32 안이어야 해서 큰 무기는 줄여 넣고 display 배율로 키운다.
 """
 import argparse
@@ -205,6 +207,114 @@ def edge_forward():
     return axis_rot(d, math.atan2(np.cross(a, b) @ d, a @ b))
 
 
+def tip_edge_rotation(tip, edge):
+    """모델 +y (무기 끝) → tip, 모델 -z (베는 날) → edge 의 tip 에 수직인 몫 인 회전"""
+    b = np.array(tip, float)
+    b = b / np.linalg.norm(b)
+    e = np.array(edge, float)
+    e = e - (e @ b) * b
+    e = e / np.linalg.norm(e)
+    return np.column_stack([np.cross(b, -e), b, -e])
+
+
+# 2026-12-17 뒤로 잡는 무기 (역수 — 사용자 "단검은 뒤로 잡게 할까? 날을 앞으로 잡는게 아니라 뒤로" · "모든 단검을 뒤로 들게 하자는가임"): 디자인 이름 앞부분.
+# 쉴 때의 손 자세 (display) 가 뒤로 잡은 모습이고, 동작 중에는 동작이 정한 쪽 (MotionPoses — 평타 dagger_x 는 뒤로 잡은 채 "tilt": REVERSE_TILT,
+# 그 밖의 동작은 앞으로 고쳐 잡음 — ReverseGrip · MotionRender · VanillaRig · BladeTrails · tools/fp_frames.py).
+# - 3인칭: 앞으로 잡은 자세를 손잡이를 축으로 REVERSE_FLIP (모델 좌표 — 날 축 (z) 둘레 180° 뒤 두께 축 (x) 둘레 REVERSE_BACK 도): 끝이 주먹 아래쪽 (새끼손가락 쪽) 으로
+#   나가 뒤 · 위로 눕고 (팔을 내린 채 앞에서 위로 30° → 130°), 베는 날은 팔뚝 바깥쪽 그대로 (굽은 날은 뒤에서 아래로 휨). 180° 로만 뒤집으면 끝이 뒤 · 아래 48° 를 봐서
+#   큰 단검 (레바테인 발톱 약 2칸 · 예전 초월 단검) 이 땅에 박힘 — 달릴 때 팔을 앞으로 흔들어도 (29°) 땅에 닿지 않는 각.
+# - 1인칭: 주먹을 눈높이 오른쪽에 들고 날이 아래 · 화면 안쪽으로 (REVERSE_FP_* — 카메라 공간: 오른쪽 +x · 위 +y · 앞 -z), 넓은 면이 화면을 봄.
+REVERSE = ("dagger_",)
+REVERSE_BACK = -80.0
+REVERSE_FLIP = rx(math.radians(REVERSE_BACK)) @ np.diag([-1.0, -1.0, 1.0])
+REVERSE_TILT = 130  # 뒤로 잡은 무기 끝의 각 (팔을 내린 채 앞에서 위로 — 앞으로 잡으면 30): 30 + 180 + REVERSE_BACK
+REVERSE_FP_GRIP = np.array([0.32, 0.52, -0.42])  # 손잡이 (손 자리 JAVA_FP_ARM 기준 — 칸)
+REVERSE_FP_TIP = np.array([-0.28, -0.90, -0.33])  # 무기 끝이 보는 쪽
+REVERSE_FP_EDGE = np.array([-0.92, 0.20, -0.33])  # 베는 날이 보는 쪽 (끝에 수직인 몫만 씀)
+
+
+def hand_pose(design, geo, fp_meta, k, C0):
+    """손 자세 (display 의 회전 · 배율 · 이동 — 모델 좌표 m = k · local + C0, 손잡이 = C0) → dict.
+    R_fp · s_fp · t_fp · R_3p · s_3p · t_3p = 쉴 때 (뒤로 잡는 무기는 뒤로 잡은 자세), fwd = 앞으로 잡은 자세의 같은 여섯 값 (뒤로 잡는 무기만 다름),
+    그 밖은 빛 알갱이 자리 계산에 쓰는 베드락 쪽 값. tools/weapon_blades.py · tools/fp_frames.py 와 같이 씀"""
+    # 1인칭: 베드락 화면 자리 그대로
+    bones = skeleton(geo)
+    pose_first_person(bones, fp_meta)
+    R_w, sig, Wt = split_affine(world(bones, "weapon"))
+    D = np.diag([-1.0, 1.0, -1.0])  # three.js 카메라 공간 → 자바 카메라 공간 (오른쪽 = -x · 앞 = +z → 오른쪽 +x · 앞 -z)
+    R_fp = D @ R_w
+    s_fp = sig / k
+    J_P = D @ (Wt - BEDROCK_FP_CAMERA) / 16
+    if design.startswith(UPRIGHT):
+        # 세워 들기: 날 (모델 +y) 이 UPRIGHT_DIR 를 향하게, 손잡이 (J_P) 를 축으로
+        R_fp = min_rot(R_fp @ np.array([0.0, 1.0, 0.0]), UPRIGHT_DIR) @ R_fp
+        if design.startswith(EDGE_FORWARD):
+            # 베는 날이 앞으로 (날 축 둘레 — 모델 -z 쪽 날이 화면 오른쪽에서 앞으로)
+            R_fp = edge_forward() @ R_fp
+            assert (R_fp @ np.array([0, 0, -1.0]))[2] < -0.9, design
+    t_fp = J_P - JAVA_FP_ARM - R_fp @ (s_fp * (C0 / 16 - 0.5))
+
+    # 3인칭: 오른팔 기준 무기 자리
+    bones = skeleton(geo)
+    pose_third_person(bones)
+    cache = {}
+    rel = np.linalg.inv(world(bones, "rightarm", cache)) @ world(bones, "weapon", cache)
+    R_rel, sig3, rel_t = split_affine(rel)
+    T3J = np.diag([-1.0, -1.0, 1.0])  # three.js (x 오른쪽 · y 위 · z 뒤) → 자바 모델 (x 왼쪽 · y 아래 · z 뒤)
+    Q = rx(math.radians(-90)) @ ry(math.radians(180))
+    R_3p = Q.T @ T3J @ R_rel
+    s_3p = sig3 / k
+    t_3p = Q.T @ T3J @ rel_t / 16 - JAVA_3P_OFFSET - R_3p @ (s_3p * (C0 / 16 - 0.5))
+    out = {"R_w": R_w, "sig": sig, "Wt": Wt, "D": D, "R_rel": R_rel, "sig3": sig3, "rel_t": rel_t, "T3J": T3J, "Q": Q,
+           "fwd": (R_fp, s_fp, t_fp, R_3p, s_3p, t_3p), "reverse": design.startswith(REVERSE)}
+    if out["reverse"]:
+        # 뒤로 잡기 — 1인칭: 손잡이를 REVERSE_FP_GRIP 에, 끝 · 날을 REVERSE_FP_TIP · REVERSE_FP_EDGE 쪽으로 / 3인칭: 손잡이 (C0) 는 그 자리, REVERSE_FLIP
+        out["fp_grip_fwd"] = J_P - JAVA_FP_ARM
+        R_fp = tip_edge_rotation(REVERSE_FP_TIP, REVERSE_FP_EDGE)
+        t_fp = REVERSE_FP_GRIP - R_fp @ (s_fp * (C0 / 16 - 0.5))
+        R_3p = R_3p @ REVERSE_FLIP
+        t_3p = Q.T @ T3J @ rel_t / 16 - JAVA_3P_OFFSET - R_3p @ (s_3p * (C0 / 16 - 0.5))
+    out.update(R_fp=R_fp, s_fp=s_fp, t_fp=t_fp, R_3p=R_3p, s_3p=s_3p, t_3p=t_3p)
+    return out
+
+
+def reverse_consts(hp):
+    """뒤로 잡는 무기의 손 자세 (hand_pose) → 앞으로 고쳐 잡는 데 쓰는 값 (ReverseGrip.java — 종류마다 같음):
+    axis · grip = 3인칭 오른팔 공간 (자바 모델 공간 칸 — x 왼쪽 · y 아래 · z 뒤) 에서 손잡이를 지나는 축 (이 축 둘레 180° 가 뒤로 ↔ 앞으로),
+    fpGrip · fpGripFwd = 1인칭 손잡이 (손 자리 기준 — 뒤로 · 앞으로), fpC = 1인칭 회전 (뒤로 잡은 쉬는 자세 → 앞으로 세워 든 자세 — 사원수 x, y, z, w)"""
+    R_fp0, _, _, R_3p0, _, _ = hp["fwd"]
+    Q = hp["Q"]
+    # REVERSE_FLIP 은 모델 좌표의 180° 회전: 축 = 고유값 1 의 방향
+    w, v = np.linalg.eig(REVERSE_FLIP)
+    a = np.real(v[:, int(np.argmin(np.abs(w - 1.0)))])
+    assert np.allclose(REVERSE_FLIP @ a, a, atol=1e-9) and abs(np.trace(REVERSE_FLIP) + 1.0) < 1e-9, REVERSE_FLIP
+    axis = Q @ R_3p0 @ a
+    axis = axis / np.linalg.norm(axis)
+    if axis[1] > 0:
+        axis = -axis  # 위 (팔 공간 y 는 아래) 를 보게 — 오른팔은 이 축 둘레 + 쪽으로 돌리면 날이 몸 바깥으로 돌아 나감
+    grip = Q @ (JAVA_3P_OFFSET + hp["t_3p"] + hp["R_3p"] @ (hp["s_3p"] * (hp["C0"] / 16 - 0.5)))
+    C = R_fp0 @ hp["R_fp"].T
+    return {"axis": axis, "grip": grip, "fpGrip": REVERSE_FP_GRIP.copy(), "fpGripFwd": hp["fp_grip_fwd"], "fpC": quat_xyzw(C)}
+
+
+def quat_xyzw(R):
+    """회전 행렬 → 사원수 (x, y, z, w) — w ≥ 0"""
+    t = np.trace(R)
+    if t > 0:
+        s = math.sqrt(t + 1.0) * 2
+        q = np.array([(R[2, 1] - R[1, 2]) / s, (R[0, 2] - R[2, 0]) / s, (R[1, 0] - R[0, 1]) / s, 0.25 * s])
+    else:
+        i = int(np.argmax([R[0, 0], R[1, 1], R[2, 2]]))
+        j, l = (i + 1) % 3, (i + 2) % 3
+        s = math.sqrt(1.0 + R[i, i] - R[j, j] - R[l, l]) * 2
+        q = np.zeros(4)
+        q[i] = 0.25 * s
+        q[j] = (R[j, i] + R[i, j]) / s
+        q[l] = (R[l, i] + R[i, l]) / s
+        q[3] = (R[l, j] - R[j, l]) / s
+    return q if q[3] >= 0 else -q
+
+
 def split_affine(W):
     """4×4 → (회전, 균일 배율, 이동)"""
     M = W[:3, :3]
@@ -303,34 +413,11 @@ def convert(design, meta, out_models, out_textures):
             el["light_emission"] = int(glow)
         elements.append(el)
 
-    # 1인칭: 베드락 화면 자리 그대로
-    bones = skeleton(geo)
-    pose_first_person(bones, meta["fp"])
-    R_w, sig, Wt = split_affine(world(bones, "weapon"))
-    D = np.diag([-1.0, 1.0, -1.0])  # three.js 카메라 공간 → 자바 카메라 공간 (오른쪽 = -x · 앞 = +z → 오른쪽 +x · 앞 -z)
-    R_fp = D @ R_w
-    s_fp = sig / k
-    J_P = D @ (Wt - BEDROCK_FP_CAMERA) / 16
-    if design.startswith(UPRIGHT):
-        # 세워 들기: 날 (모델 +y) 이 UPRIGHT_DIR 를 향하게, 손잡이 (J_P) 를 축으로
-        R_fp = min_rot(R_fp @ np.array([0.0, 1.0, 0.0]), UPRIGHT_DIR) @ R_fp
-        if design.startswith(EDGE_FORWARD):
-            # 베는 날이 앞으로 (날 축 둘레 — 모델 -z 쪽 날이 화면 오른쪽에서 앞으로)
-            R_fp = edge_forward() @ R_fp
-            assert (R_fp @ np.array([0, 0, -1.0]))[2] < -0.9, design
-    t_fp = J_P - JAVA_FP_ARM - R_fp @ (s_fp * (C0 / 16 - 0.5))
-
-    # 3인칭: 오른팔 기준 무기 자리
-    bones = skeleton(geo)
-    pose_third_person(bones)
-    cache = {}
-    rel = np.linalg.inv(world(bones, "rightarm", cache)) @ world(bones, "weapon", cache)
-    R_rel, sig3, rel_t = split_affine(rel)
-    T3J = np.diag([-1.0, -1.0, 1.0])  # three.js (x 오른쪽 · y 위 · z 뒤) → 자바 모델 (x 왼쪽 · y 아래 · z 뒤)
-    Q = rx(math.radians(-90)) @ ry(math.radians(180))
-    R_3p = Q.T @ T3J @ R_rel
-    s_3p = sig3 / k
-    t_3p = Q.T @ T3J @ rel_t / 16 - JAVA_3P_OFFSET - R_3p @ (s_3p * (C0 / 16 - 0.5))
+    # 손 자세 (1인칭 · 3인칭 — 뒤로 잡는 무기는 뒤로 잡은 자세)
+    hp = hand_pose(design, geo, meta["fp"], k, C0)
+    hp["C0"] = C0
+    R_fp, s_fp, t_fp, R_3p, s_3p, t_3p = (hp[n] for n in ("R_fp", "s_fp", "t_fp", "R_3p", "s_3p", "t_3p"))
+    R_w, sig, Wt, D, R_rel, sig3, rel_t, T3J, Q = (hp[n] for n in ("R_w", "sig", "Wt", "D", "R_rel", "sig3", "rel_t", "T3J", "Q"))
 
     # 빛 알갱이 자리 (weapon 뼈의 fx 위치) — 상자와 같은 규칙으로 옮김
     fx = None
@@ -344,10 +431,14 @@ def convert(design, meta, out_models, out_textures):
             # 세워 들기를 하지 않은 디자인은 베드락 화면 자리와 같아야 함
             assert np.allclose(fx_fp, D @ (Wt + sig * (R_w @ local_l) - BEDROCK_FP_CAMERA) / 16, atol=1e-9), design
         # 3인칭: 오른팔 공간 (자바 모델 공간 블록 — 팔 축 기준, 팔 회전 전)
-        fx_arm = T3J @ (rel_t + sig3 * (R_rel @ local_l)) / 16
-        # 확인: 자바가 모델을 그리는 순서로 계산해도 같은 자리
+        # 자바가 모델을 그리는 순서로 계산한 자리
         via_arm = Q @ (JAVA_3P_OFFSET + t_3p + R_3p @ (s_3p * (m_l / 16 - 0.5)))
-        assert np.allclose(via_arm, fx_arm, atol=1e-9), design
+        if hp["reverse"]:
+            fx_arm = via_arm  # 뒤로 잡는 무기: 베드락 자세를 뒤집었으니 자바 쪽 자리만
+        else:
+            fx_arm = T3J @ (rel_t + sig3 * (R_rel @ local_l)) / 16
+            # 확인: 자바가 모델을 그리는 순서로 계산해도 같은 자리
+            assert np.allclose(via_arm, fx_arm, atol=1e-9), design
         fx = {"fp": [round(float(x), 5) for x in fx_fp], "arm": [round(float(x), 5) for x in fx_arm]}
 
     if m.java:
@@ -370,7 +461,7 @@ def convert(design, meta, out_models, out_textures):
         json.dump(model, fh, ensure_ascii=False, indent=1)
     return {"cubes": len(elements), "glow": sum(1 for e in elements if "light_emission" in e), "k": round(k, 3),
             "fp": model["display"]["firstperson_righthand"], "tp": model["display"]["thirdperson_righthand"], "fx": fx,
-            "fx_colors": m.fx_colors, "java": bool(m.java)}
+            "fx_colors": m.fx_colors, "java": bool(m.java), "reverse": reverse_consts(hp) if hp["reverse"] else None}
 
 
 def item_definition(weapon_id, design):
@@ -495,10 +586,93 @@ def do_build():
               + (f"  fx {r['fx']['fp']} {r['fx_colors']}" if r.get("fx") else ""))
     print(f"{len(report)} models, {n} item definitions")
     write_fx_java(meta, report, items)
+    write_reverse_java(report)
 
 
 def jf(v):
     return f"{float(v)!r}F"
+
+
+def write_reverse_java(report):
+    """뒤로 잡는 무기 (REVERSE) 의 손 자세 값 → ReverseGrip.java (공통 코드 — 모드 화면 · 뼈 몸 · 참격 궤적이 같이 씀)"""
+    consts = [(d, r["reverse"]) for d, r in sorted(report.items()) if r.get("reverse")]
+    assert consts, "뒤로 잡는 디자인이 없음"
+    first = consts[0][1]
+    for d, c in consts:  # 디자인이 달라도 같은 값 (같은 뼈대 · 같은 1인칭 자세)
+        for key in first:
+            assert np.allclose(c[key], first[key], atol=1e-6), (d, key, c[key], first[key])
+    assert abs(first["axis"][0]) < 1e-9 and abs(first["grip"][2]) < 1e-9, first
+    types = sorted({p.rstrip("_") for p in REVERSE})
+    f5 = lambda v: f"{round(float(v), 5) + 0.0!r}F"
+    vec = lambda v: ", ".join(f5(x) for x in v)
+    cases = " || ".join(f'"{t}".equals(type)' for t in types)
+    java = f'''package mmorpg.fabric.motion;
+
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * 2026-12-17 뒤로 잡는 무기 (역수 — 사용자 "모든 단검을 뒤로 들게 하자는가임"): 단검 — tools/weapon_models.py 가 만듦, 손으로 고치지 않음.
+ * 무기 모델의 손 자세 (display) 가 뒤로 잡은 모습이라 쉴 때는 그대로 그리면 되고, 동작 중에만 여기 값으로 고쳐 잡음:
+ * <ul>
+ *   <li>3인칭: 동작이 뒤로 잡은 채 하는 것 (Motion.reverse — "tilt" 가 90° 를 넘음, 평타 dagger_x) 이 아니면 무게만큼 앞으로 돌려 잡음 — 손잡이 {{@link #GRIP}} 를
+ *       지나는 축 {{@link #AXIS}} 둘레로 180° (오른팔 공간: 자바 모델 공간 칸 — x 왼쪽 · y 아래 · z 뒤, 팔 회전 전). 왼팔은 거울</li>
+ *   <li>1인칭: 열쇠에 자세가 있으면 (blade · r · p) 앞으로 세워 든 자세 기준 그대로 — 쉬는 자세 (뒤로) 에서 거기까지 {{@link #FP_C}} 를 곱하고 손잡이를
+ *       {{@link #FP_SHIFT}} 만큼 옮김 (MotionPoses.fpAt 이 열쇠마다 — Pose.fpQr · fpFwd). 아무것도 없는 열쇠 (동작의 처음 · 끝) 는 쉬는 자세 그대로</li>
+ * </ul>
+ */
+public final class ReverseGrip {{
+    private ReverseGrip() {{}}
+
+    /** 뒤로 잡는 무기 종류인지 */
+    public static boolean is(String type) {{
+        return {cases};
+    }}
+
+    /** 뒤로 잡은 무기 끝의 각 (도 — 팔을 내린 채 앞에서 위로, 앞으로 잡으면 30): 뒤로 잡은 채 하는 동작의 "tilt" */
+    public static final float TILT = {REVERSE_TILT}F;
+    /** 3인칭 손잡이 · 돌리는 축 (오른팔 공간 — 왼팔은 x 를 뒤집음) */
+    public static final Vector3f GRIP = new Vector3f({vec(first["grip"])});
+    public static final Vector3f AXIS = new Vector3f({vec(first["axis"])});
+    /** 1인칭 손잡이 (손 자리 기준 — 화면 공간 칸 · 오른손): 쉴 때 (뒤로) · 앞으로 세워 든 자세 */
+    public static final Vector3f FP_GRIP = new Vector3f({vec(first["fpGrip"])});
+    public static final Vector3f FP_GRIP_FORWARD = new Vector3f({vec(first["fpGripFwd"])});
+    /** 1인칭: 앞으로 세워 든 자세의 손잡이 − 쉴 때의 손잡이 */
+    public static final Vector3f FP_SHIFT = new Vector3f(FP_GRIP_FORWARD).sub(FP_GRIP);
+    /** 1인칭: 쉬는 자세 (뒤로) → 앞으로 세워 든 자세 (오른손) */
+    public static final Quaternionf FP_C = new Quaternionf({vec(first["fpC"])}).normalize();
+
+    /** 3인칭: 무게 u (0 = 뒤로 · 1 = 앞으로) 만큼 고쳐 잡는 회전 — 오른팔은 날이 몸 바깥 (오른쪽) 으로 돌아 나가고 왼팔은 거울 */
+    public static Quaternionf turn(boolean right, float u, Quaternionf out) {{
+        float a = (float) Math.PI * Math.max(0F, Math.min(1F, u));
+        return out.rotationAxis(right ? a : -a, right ? AXIS.x : -AXIS.x, AXIS.y, AXIS.z);
+    }}
+
+    /** 3인칭: 팔 공간 행렬 (손 자리 — 굽힘 · 비틀기 · 손목 뒤, 아이템 자리로 옮기기 전) 에 고쳐 잡기를 더함 */
+    public static void turn(Matrix4f m, boolean right, float u) {{
+        if (u <= 0F) return;
+        float gx = right ? GRIP.x : -GRIP.x;
+        m.translate(gx, GRIP.y, GRIP.z).rotate(turn(right, u, new Quaternionf())).translate(-gx, -GRIP.y, -GRIP.z);
+    }}
+
+    /** 3인칭: 팔 공간의 점 (무기 위의 점 — 뒤로 잡은 자리) 을 무게 u 만큼 고쳐 잡은 자리로 */
+    public static Vector3f turn(Vector3f p, boolean right, float u) {{
+        if (u <= 0F) return p;
+        float gx = right ? GRIP.x : -GRIP.x;
+        return turn(right, u, new Quaternionf()).transform(p.sub(gx, GRIP.y, GRIP.z)).add(gx, GRIP.y, GRIP.z);
+    }}
+
+    /** 1인칭 열쇠의 회전: 자세가 있는 열쇠 (세워 든 자세 → 동작 q) 를 쉬는 자세 (뒤로) 기준으로 — q · FP_C */
+    public static Quaternionf fpKey(Quaternionf q, Quaternionf out) {{
+        return out.set(q).mul(FP_C);
+    }}
+}}
+'''
+    out = os.path.join(ROOT, "src", "main", "java", "mmorpg", "fabric", "motion", "ReverseGrip.java")
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write(java)
+    print(f"reverse grip: {len(consts)} designs ({', '.join(types)}) → {os.path.relpath(out, ROOT)}")
 
 
 def rgb(c):

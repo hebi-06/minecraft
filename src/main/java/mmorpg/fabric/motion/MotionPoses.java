@@ -147,6 +147,9 @@ public final class MotionPoses {
         float y;
         float z;
         final Quaternionf q = new Quaternionf();
+        /** 2026-12-17 뒤로 잡는 무기 ({@link ReverseGrip}): 자세 (blade · r · p) 가 있는 열쇠인지 · 그 무기의 회전 (쉬는 자세 = 뒤로 잡은 자세에서 — 있으면 q · FP_C, 없으면 그대로) */
+        boolean posed;
+        final Quaternionf qr = new Quaternionf();
     }
 
     /** 동작 하나 */
@@ -177,6 +180,14 @@ public final class MotionPoses {
         Motion(String name, int ticks, int parts, boolean softLegs, float fadeIn, float fadeOut, float hideFrom, float hideTo, List<Key> keys, List<FpKey> fp,
                 float tilt, float[][] trail) {
             this(name, ticks, parts, softLegs, fadeIn, fadeOut, hideFrom, hideTo, keys, fp, tilt, trail, null, false, new float[0]);
+        }
+
+        /**
+         * 2026-12-17 뒤로 잡은 채 하는 동작인지 (단검 평타 dagger_x — "tilt" 가 90° 를 넘음: 팔 풀기가 주먹 아래쪽으로 나간 무기 끝을 blade 쪽으로 맞춤, {@link ReverseGrip#TILT}).
+         * 아니면 뒤로 잡는 무기도 동작 동안 앞으로 고쳐 잡음 (Pose.turn)
+         */
+        public boolean reverse() {
+            return Math.cos(tilt) < 0;
         }
 
         Motion(String name, int ticks, int parts, boolean softLegs, float fadeIn, float fadeOut, float hideFrom, float hideTo, List<Key> keys, List<FpKey> fp,
@@ -427,6 +438,9 @@ public final class MotionPoses {
             float[] r = floats(o, "r", new float[3]);
             k.q.rotationY(rad(r[1])).rotateX(rad(r[0])).rotateZ(rad(r[2]));
         }
+        // 자세가 있는 열쇠 (끝 방향 · 옛 회전 · 옮김 가운데 하나라도 — 옮기기만 하는 열쇠는 세워 든 채 옮긴 것): 아무것도 없는 열쇠 (동작의 처음 · 끝) 만 쉬는 자세
+        k.posed = o.has("blade") || o.has("r") || p[0] != 0 || p[1] != 0 || p[2] != 0;
+        if (k.posed) ReverseGrip.fpKey(k.q, k.qr);
         return k;
     }
 
@@ -761,11 +775,13 @@ public final class MotionPoses {
         if (m.fadeOut > 0 && t > 1 - m.fadeOut) w = Math.min(w, ease((1 - t) / m.fadeOut, "inout"));
         out.w = w;
         // 1인칭
-        float[] fpv = new float[3];
-        fpAt(m.fp, t, fpv, out.fpQ);
+        float[] fpv = new float[4];
+        fpAt(m.fp, t, fpv, out.fpQ, out.fpQr);
         out.fpX = fpv[0];
         out.fpY = fpv[1];
         out.fpZ = fpv[2];
+        out.fpFwd = fpv[3];
+        out.reverse = m.reverse();
         // 0.46.0 손 (룬 동작): 주 손 · 왼손 모습, 소품이 보이는지, 1인칭 왼손
         Hands h = m.hands;
         out.mainMode = h.main();
@@ -773,7 +789,7 @@ public final class MotionPoses {
         out.holdNow = m.hold != null && inWindows(h.holdAt(), t);
         out.holdOff = h.holdOff();
         out.holdOffNow = h.holdOff() != null && inWindows(h.holdOffAt(), t);
-        fpAt(h.fpo(), t, fpv, out.fpoQ);
+        fpAt(h.fpo(), t, fpv, out.fpoQ, null);
         out.fpoX = fpv[0];
         out.fpoY = fpv[1];
         out.fpoZ = fpv[2];
@@ -781,10 +797,14 @@ public final class MotionPoses {
         return out;
     }
 
-    /** 1인칭 열쇠들의 t 자리 (xyz · 회전 — 없으면 0 · 회전 없음) */
-    private static void fpAt(List<FpKey> fk, float t, float[] xyz, Quaternionf q) {
-        xyz[0] = xyz[1] = xyz[2] = 0;
+    /**
+     * 1인칭 열쇠들의 t 자리 (xyz · 회전 — 없으면 0 · 회전 없음). qr (null 이 아니면) · xyz[3] = 뒤로 잡는 무기의 회전 · 앞으로 잡은 손잡이 자리까지 옮긴 몫
+     * (끝 방향이 있는 열쇠 1 · 없는 열쇠 0 을 보간 — tools/fp_frames.py pose_at 의 reverse 와 같음)
+     */
+    private static void fpAt(List<FpKey> fk, float t, float[] xyz, Quaternionf q, Quaternionf qr) {
+        xyz[0] = xyz[1] = xyz[2] = xyz[3] = 0;
         q.identity();
+        if (qr != null) qr.identity();
         if (fk.isEmpty()) return;
         FpKey a = fk.get(0);
         FpKey b = fk.get(fk.size() - 1);
@@ -801,5 +821,9 @@ public final class MotionPoses {
         xyz[1] = lerp(a.y, b.y, v);
         xyz[2] = lerp(a.z, b.z, v);
         a.q.slerp(b.q, v, q);
+        if (qr != null) {
+            xyz[3] = lerp(a.posed ? 1F : 0F, b.posed ? 1F : 0F, v);
+            a.qr.slerp(b.qr, v, qr);
+        }
     }
 }

@@ -155,8 +155,26 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
             ctx.waitTicks(8);
             ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_" + type + "_side").withSize(960, 540));
         }
+        // 2026-12-17 모든 단검을 뒤로 잡음 (사용자 "뒤로 들게 하자는거는 모든 단검을 뒤로 들게 하자는가임"): 다른 등급의 단검 (컨셉 자리표 · 예전 디자인) 도
+        // 거치대가 든 옆모습 → 내가 든 1인칭 · 3인칭 뒤
+        String[] daggers = {"dagger_iron_l10", "dagger_bluesteel_l20", "dagger_gold_l20", "dagger_abyss_l40", "dagger_l40_transcend"};
+        for (String id : daggers) {
+            server.runCommand("item replace entity @e[tag=wm_lae_stand,limit=1] weapon.mainhand with rpg:" + id);
+            ctx.waitTicks(8);
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_dagger_" + id + "_side").withSize(960, 540));
+        }
         server.runCommand("kill @e[tag=wm_lae_stand]");
         server.runCommand("tp @a 0.5 -60 0.5 0 10");
+        for (String id : daggers) {
+            server.runCommand("item replace entity @a hotbar.0 with rpg:" + id);
+            ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+            ctx.waitTicks(18);
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_dagger_" + id).withSize(960, 540));
+            ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            ctx.waitTicks(6);
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_dagger_" + id + "_back").withSize(960, 540));
+        }
+        ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
         // 밤: 검 · 마검 (결이 빛남)
         server.runCommand("time set 18000");
         for (String type : new String[] {"sword", "greatsword"}) {

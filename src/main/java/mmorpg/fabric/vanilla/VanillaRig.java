@@ -29,6 +29,7 @@ import mmorpg.fabric.Mmorpg;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.motion.MotionPoses;
 import mmorpg.fabric.motion.Pose;
+import mmorpg.fabric.motion.ReverseGrip;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.component.DataComponents;
@@ -785,6 +786,12 @@ public final class VanillaRig {
                     if (dv != 0) m.rotateZ(dv);
                     m.translate(-cx, -wy, 0);
                 }
+            }
+            // 2026-12-17 뒤로 잡는 무기 (단검 — 모델의 손 자세가 뒤로 잡은 모습): 주 손의 무기를 동작 동안 앞으로 고쳐 잡음 (모드 MotionRender.hand 와 같음 —
+            // 뒤로 잡은 채 하는 동작 (평타) 은 그대로)
+            if (mainHand && prop == null && p != null && p.has(rightSide ? Pose.RA : Pose.LA) && p.turn() > 0
+                    && st.getItem() instanceof mmorpg.fabric.RpgWeaponItem item && item.weapon() != null && ReverseGrip.is(item.weapon().type())) {
+                ReverseGrip.turn(m, rightSide, p.turn());
             }
             m.rotateX(-PI / 2F).rotateY(PI).translate((rightSide ? 1 : -1) / 16F, 0.125F, -0.625F).rotateY(PI);
             e.setTransformation(m);

@@ -11,6 +11,10 @@
   4판 = 칸을 반으로 (그림 2배) · 가늘고 날카롭게 · 자물쇠와 끊어진 사슬은 되살림 ("사슬은 마음에 들었는데" · "자물쇠랑") — scratch 에 보관, git 799509a1
   5판 (이 파일) = **굵고 큰 덩어리 · 넓은 붉은 면 + 밝은 테 · 그림 1배 (칸 = 디자인 1 = 그림 한 칸 — 서버의 다른 초월 무기와 같은 굵기)**,
     면은 평평한 한 색이 아니라 **그라데이션** (칸마다 단을 적어 둠 — 진홍 16단 · 달아오르는 쇠 12단 · 밝은 테 8단).
+  5판 고침 (2026-12-17 — 게임 화면을 본 사용자 "검 딘검 마검 은 손잡이가 너무 크지 않나? 날도 너무 작은거 같고 단검은 간지가 안나는데" · "단검 날도 바꾸자 멋이 안남"
+    → 옆모습 시안 뒤 카드 답 "② 발톱" · 검 · 마검 새 비율 "이대로"): 검 = 손잡이 12 → 7줄 · 날 34 × 8 → 46 × 9칸 (톱니 셋 · 미늘 뺌), 마검 = 손잡이 21 → 12줄 ·
+    날 42 × 12 → 58 × 14칸 (여섯 칸 자물쇠), 단검 = 앞으로 크게 휘는 발톱 (band · layered — 굽은 띠를 겹으로 칠함). 전체 길이는 거의 그대로 (검 69 → 72 · 마검 89 → 90줄).
+    단검은 뒤로 잡는다 (모든 단검 — tools/weapon_models.py REVERSE): 자루 끝이 앞 · 위를 보게 되어 늘어진 사슬은 빼고 자물쇠만.
 
 디자인 — 「종말의 불꽃」: 레바테인 조각 (무스펠의 불 거인 수르트의 검이 깨진 것) 을 다시 이은 무기. 사진에서는 방식만 (굵은 덩어리 · 테를 두른 면) — 모양은 따라 그리지 않았다.
   · **테를 두른 붉은 판** — 날 · 머리의 넓은 면은 진홍, 그 가장자리를 밝은 살구빛 테 (벼린 날) 와 용암 심이 두른다. 판은 밑동 · 등 쪽이 어둡고 날 · 끝 쪽으로 밝아진다.
@@ -18,7 +22,7 @@
   · **초승달 뿔 코등이 + 불씨 보석** (금 테를 두른 마름모).
   · **자물쇠와 끊어진 사슬** — 봉인 (아홉 자물쇠) 이 끊긴 흔적. 넓은 면에는 맥동하는 열쇠 구멍 (망치의 타격면), 방패의 용암 줄기도 보석과 함께 열쇠 구멍 꼴.
   · 잔무늬 (깨진 금 · 불씨 점 · 이 빠진 자리 · 감개 무늬) 와 불꽃 판은 없다.
-  종류마다: 검 = 넓은 외날 큰칼 (끝이 비스듬히 깎임) · 마검 = 넓은 양날 대검 · 단검 = 앞으로 굽은 송곳니 · 도끼 = 큰 수염 도끼 · 창 = 어깨가 각진 잎날 ·
+  종류마다: 검 = 넓은 외날 큰칼 (끝이 비스듬히 깎임) · 마검 = 넓은 양날 대검 · 단검 = 앞으로 크게 휘는 발톱 · 도끼 = 큰 수염 도끼 · 창 = 어깨가 각진 잎날 ·
   낫 = 두꺼운 초승달 (뒤 가시에 매달린 자물쇠) · 망치 = 테를 두른 붉은 타격 덩이 둘 (열쇠 구멍) · 방패 = 테 두 겹의 연 모양 판 · 활 = 굵은 두 팔 ·
   완드 = 열쇠 (여덟모 고리 안의 불씨 + 열쇠 이) · 홀 = 굵은 초승달 뿔 사이의 큰 불씨와 떠 있는 조각.
 
@@ -1178,48 +1182,109 @@ def chain(v, y_top, cz=0, links=3, broken=True):
     return y - 1
 
 
+def band(pts, hws):
+    """굽은 띠 (가운데 선 [(y, z)] 과 그 점들의 반폭): 칸 → (따라간 비율 0 ~ 1, 옆 자리 u — 가운데 선의 왼쪽이 양수)"""
+    segs = list(zip(pts[:-1], pts[1:]))
+    lens = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in segs]
+    total = sum(lens)
+    out = {}
+    ys = [p[0] for p in pts]
+    zs = [p[1] for p in pts]
+    for cy in range(int(min(ys)) - 5, int(max(ys)) + 6):
+        for cz in range(int(min(zs)) - 5, int(max(zs)) + 6):
+            P = ((cy + 0.5) * CS, (cz + 0.5) * CS)
+            best = None
+            acc = 0.0
+            for k, (a, b) in enumerate(segs):
+                dy, dz = b[0] - a[0], b[1] - a[1]
+                t = min(1.0, max(0.0, ((P[0] - a[0]) * dy + (P[1] - a[1]) * dz) / (lens[k] ** 2)))
+                q = (a[0] + dy * t, a[1] + dz * t)
+                dist = math.hypot(P[0] - q[0], P[1] - q[1])
+                cross = dz * (P[0] - a[0]) - dy * (P[1] - a[1])
+                hw = hws[k] + (hws[k + 1] - hws[k]) * t
+                if best is None or dist < best[0]:
+                    best = (dist, (acc + lens[k] * t) / total, hw, 1 if cross > 0 else -1)
+                acc += lens[k]
+            if best[0] <= best[2]:
+                out[(cy, cz)] = (best[1], best[3] * best[0] / best[2])
+    return out
+
+
+def layered(v, cells, inner_sign=1, ts=0.875, spine=1):
+    """굽은 외날을 겹으로 (band 의 칸들): 안쪽 가장자리 = 밝은 테 (날), 바깥 가장자리 = 검은 쇠 등 (spine 겹 — 끝 쪽 절반부터 달아오름),
+    그 안쪽 한 겹 = 용암 심, 나머지 = 붉은 판 (끝 · 날 쪽으로 밝아짐). inner_sign = 날이 있는 쪽의 u 부호"""
+    S = set(cells)
+    near = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+    def bfs(seed):
+        dist = {c: 0 for c in seed}
+        todo = list(seed)
+        while todo:
+            c = todo.pop(0)
+            for dy, dz in near:
+                n = (c[0] + dy, c[1] + dz)
+                if n in S and n not in dist:
+                    dist[n] = dist[c] + 1
+                    todo.append(n)
+        return dist
+
+    edge = [c for c in S if any((c[0] + dy, c[1] + dz) not in S for dy, dz in near)]
+    di = bfs([c for c in edge if cells[c][1] * inner_sign > 0])
+    do = bfs([c for c in edge if cells[c][1] * inner_sign <= 0])
+    for c in sorted(S):
+        g = cells[c][0]
+        a, b = di.get(c, 9), do.get(c, 9)
+        if a == 0 and b == 0:
+            v.put(c[0], c[1], ts - 0.5, M_TRIM, 7)
+        elif a == 0:
+            v.put(c[0], c[1], 0.25, M_TRIM, _lv(g, 1, 6))
+        elif b < spine:
+            v.put(c[0], c[1], ts, *(heat(_lv((g - 0.5) / 0.5, 0, 9)) if g > 0.5 else (M_OBS, 0)))
+        elif b == spine and a >= 2:
+            v.put(c[0], c[1], ts - 0.5, M_LAVA, _lv(g, 0, 2))
+        else:
+            v.put(c[0], c[1], ts - 0.25, M_CRIM, _lv(0.6 * g + 0.4 * (b / max(1, a + b)), 2, 13))
+
+
 # ---- 검
 
 
 def sword():
-    """검 — 넓고 두꺼운 외날 큰칼. 밝은 테 (날) 와 용암 심이 두른 붉은 판 — 밑동은 어둡고 끝으로 갈수록 달아오른다. 검은 쇠 등에 톱니 둘,
-    굵은 초승달 코등이 (뿔 끝이 달아오름) 와 불씨 보석, 자루 끝에는 자물쇠와 끊어진 사슬"""
+    """검 — 넓고 긴 외날 큰칼 (날 46줄 × 9칸 · 손잡이 7줄). 밝은 테 (날) 와 용암 심이 두른 붉은 판 — 밑동은 어둡고 끝으로 갈수록 달아오른다. 검은 쇠 등에 톱니 셋,
+    낮은 초승달 코등이 (뿔 끝이 달아오름) 와 불씨 보석, 자루 끝에는 자물쇠와 끊어진 사슬 (고리 둘)"""
     d = Design("sword", "sword_transcend_lv0", "검")
     v = d.vox
-    for y in range(11, 14):  # 밑동 (리카소): 검은 쇠 + 용암 심
+    for y in range(8, 10):  # 밑동 (리카소): 검은 쇠 + 용암 심
         v.rect(y, y + 1, -2, 3, 1.0, M_OBS)
         v.put(y, 0, 0.5, M_LAVA)
-    for y, z, t, a in ((12, -5, 0.25, 3), (13, -5, 0.25, 2), (13, -4, 0.5, 1), (13, -3, 0.75, 1)):  # 날이 벌어지는 자리의 미늘
-        v.put(y, z, t, M_TRIM, a)
-    y0, y1 = 14, 48
+    y0, y1, yt = 10, 56, 40
     for y in range(y0, y1):
         g = (y - y0) / (y1 - 1.0 - y0)
-        if y < 34:
-            blade_row(v, y, -5, 3, g, base=(y == y0))
+        if y < yt:
+            blade_row(v, y, -6, 3, g, base=(y == y0))
         else:
-            blade_row(v, y, -5 + ((y - 34) // 2 + 1), 3, g, tip=True)
-    tooth(v, 17, 3)
-    tooth(v, 25, 3)
-    v.stamp(17, -9, [
-        "H.................",
-        "N.................",
-        "NN..............H.",
-        "NN..............N.",
-        "NN.............NN.",
-        "NNN............NN.",
-        "NNNN..........NNN.",
-        ".NNNNNBBBBBBNNNNN.",
-        "..NNNNBBBBBBNNNN..",
-        "....NNBBBBBBNN....",
-        "......BBBBBB......",
-        ".......BBBB.......",
+            blade_row(v, y, -6 + ((y - yt) // 2 + 1), 3, g, tip=True)
+    for y in (14, 23, 32):
+        tooth(v, y, 3)
+    v.stamp(13, -10, [
+        "H..................",
+        "N...............H..",
+        "NN..............N..",
+        "NNN............NN..",
+        ".NNN..........NNN..",
+        "..NNNN......NNNN...",
+        "...NNNNBBBBBBNNN...",
+        ".....NNBBBBBBNN....",
+        ".......BBBBBB......",
+        ".......BBBBBB......",
+        "........BBBB.......",
     ], {"H": (M_TRIM, 0.5, 6), "N": (M_OBS, 1.0), "B": (M_OBS, 1.5)})
-    glow_up(v, 11, 17, -9, -5)
-    glow_up(v, 11, 15, 5, 9)
-    jewel(d, 9, 0, 2.7, 1.5)
-    grip(v, -6, 6)
-    chain(v, padlock(v, -7), 0, 3)
-    d.fp_scale = 0.56
+    glow_up(v, 9, 13, -10, -6)
+    glow_up(v, 9, 12, 4, 7)
+    jewel(d, 5.5, 0, 2.6, 1.5)
+    grip(v, -4, 3)
+    chain(v, padlock(v, -5), 0, 2)
+    d.fp_scale = 0.5
     d.icon_fat = 1.2
     return d
 
@@ -1228,43 +1293,43 @@ def sword():
 
 
 def greatsword():
-    """마검 — 넓고 긴 양날 대검. 한가운데 검은 쇠 등의 양쪽으로 용암 심이 끝까지 흐르고, 붉은 판 둘을 밝은 테 (양쪽 날) 가 두른다. 크게 벌어진 초승달 코등이"""
+    """마검 — 넓고 긴 양날 대검 (날 58줄 × 14칸 · 손잡이 12줄). 한가운데 검은 쇠 등의 양쪽으로 용암 심이 끝까지 흐르고, 붉은 판 둘을 밝은 테 (양쪽 날) 가 두른다.
+    낮게 벌어진 초승달 코등이, 자루 끝 자물쇠와 끊어진 사슬 (고리 둘)"""
     d = Design("greatsword", "greatsword_transcend_lv0", "마검")
     v = d.vox
-    for y in range(13, 16):
+    for y in range(10, 12):
         v.rect(y, y + 1, -3, 3, 1.25, M_OBS)
         v.put(y, -2, 0.75, M_LAVA)
         v.put(y, 1, 0.75, M_LAVA)
-    y0, y1 = 16, 58
+    y0, y1, yt = 12, 70, 49
     for y in range(y0, y1):
         g = (y - y0) / (y1 - 1.0 - y0)
-        if y < 42:
-            blade_sym_row(v, y, 6, g, base=(y == y0), ts=1.25)
+        if y < yt:
+            blade_sym_row(v, y, 7, g, base=(y == y0), ts=1.25)
         else:
-            blade_sym_row(v, y, max(1, 5 - (y - 42) // 3), g, tip=True, ts=1.25)
-    v.stamp(21, -11, [
-        "H....................H",
-        "N....................N",
-        "NN..................NN",
-        "NN..................NN",
-        "NNN................NNN",
-        "NNN................NNN",
-        "NNNN..............NNNN",
-        ".NNNN............NNNN.",
-        ".NNNNNN........NNNNNN.",
-        "..NNNNNNBBBBBBNNNNNN..",
-        "...NNNNNBBBBBBNNNNN...",
-        ".....NNNBBBBBBNNN.....",
-        "........BBBBBB........",
-        "........BBBBBB........",
-        ".........BBBB.........",
+            blade_sym_row(v, y, max(1, 6 - (y - yt) // 3), g, tip=True, ts=1.25)
+    v.stamp(17, -12, [
+        "H......................H",
+        "N......................N",
+        "NN....................NN",
+        "NNN..................NNN",
+        "NNNN................NNNN",
+        ".NNNN..............NNNN.",
+        "..NNNNN..........NNNNN..",
+        "...NNNNNNBBBBBBNNNNNN...",
+        "....NNNNNBBBBBBNNNNN....",
+        "......NNNBBBBBBNNN......",
+        ".........BBBBBB.........",
+        ".........BBBBBB.........",
+        ".........BBBBBB.........",
+        "..........BBBB..........",
     ], {"H": (M_TRIM, 0.5, 6), "N": (M_OBS, 1.25), "B": (M_OBS, 1.75)})
-    glow_up(v, 14, 21, -11, -7)
-    glow_up(v, 14, 21, 7, 11)
-    jewel(d, 10, 0, 3.0, 1.75)
-    grip(v, -14, 7)
-    chain(v, padlock(v, -15, 8, 1.5), 0, 3)
-    d.fp_scale = 0.5
+    glow_up(v, 12, 17, -12, -8)
+    glow_up(v, 12, 17, 8, 12)
+    jewel(d, 7, 0, 2.9, 1.75)
+    grip(v, -8, 4)
+    chain(v, padlock(v, -9), 0, 2)
+    d.fp_scale = 0.42
     return d
 
 
@@ -1272,31 +1337,28 @@ def greatsword():
 
 
 def dagger():
-    """단검 — 끝이 앞으로 굽은 넓은 송곳니 (외날). 밑동은 좁고 배가 앞으로 불룩하며, 검은 쇠 등이 발톱처럼 끝까지 감싼다. 날 쪽으로 높이 선 뿔 하나"""
+    """단검 — 발톱: 앞으로 크게 휘는 굽은 외날 (안쪽이 밝은 테 · 바깥 굽이가 검은 쇠 등과 누운 톱니 둘). 뒤로 잡는 무기라 (모든 단검 — 2026-12-17) 자루 끝에는 자물쇠만 달고 사슬은 뺐다
+    (자루 끝이 위를 보게 되어 늘어진 사슬이 서 버림). 날 쪽으로 선 작은 뿔 하나"""
     d = Design("dagger", "dagger_transcend_lv0", "단검")
     v = d.vox
-    for y in (6, 7):
-        v.rect(y, y + 1, -2, 2, 0.875, M_OBS)
-        v.put(y, 0, 0.375, M_LAVA)
-    rows = [(-3, 2)] * 4 + [(-4, 2)] * 3 + [(-5, 2)] * 3 + [(-5, 1), (-5, 0), (-6, -1), (-6, -2), (-6, -3), (-6, -4), (-6, -5)]
-    y0 = 8
-    for k, (z0, z1) in enumerate(rows):
-        blade_row(v, y0 + k, z0, z1, k / (len(rows) - 1.0), tip=k >= 10, base=(k == 0), ts=0.875, spine=1)
-    v.stamp(10, -7, [
-        "H............",
-        "N............",
-        "NN.........H.",
-        "NN.........N.",
-        ".NNN.....NNN.",
-        "..NNNBBBBNNN.",
-        "....NBBBBN...",
-        ".....BBBB....",
+    layered(v, band([(5.0, 0.0), (11.0, -0.3), (17.0, -2.2), (22.0, -5.8), (25.5, -10.5), (26.8, -16.0)], [3.1, 3.4, 3.3, 2.8, 1.9, 0.5]))
+    for y, z in ((13, 3), (19, 1)):  # 등의 누운 톱니 둘
+        v.put(y, z, 0.75, *heat(2))
+        v.put(y + 1, z, 0.75, *heat(5))
+        v.put(y + 1, z + 1, 0.75, *heat(7))
+        v.put(y + 2, z + 1, 0.5, M_TRIM, 6)
+    v.stamp(8, -6, [
+        "H...........",
+        "N...........",
+        "NN.......H..",
+        ".NNNBBBBNN..",
+        "...NBBBBN...",
+        "....BBBB....",
     ], {"H": (M_TRIM, 0.5, 6), "N": (M_OBS, 0.75), "B": (M_OBS, 1.25)})
-    glow_up(v, 6, 10, -7, -4)
-    glow_up(v, 6, 8, 2, 5)
-    jewel(d, 4.5, 0, 1.6, 1.25)
-    grip(v, -6, 3)
-    chain(v, padlock(v, -7, 4, 1.0), 0, 2)
+    glow_up(v, 5, 8, -6, -3)
+    jewel(d, 4.5, 0, 1.5, 1.25)
+    grip(v, -3, 3)
+    padlock(v, -4, 4, 1.0)
     return d
 
 

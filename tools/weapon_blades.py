@@ -5,6 +5,7 @@
 - 3인칭: 오른팔 공간 (자바 모델 공간 블록 — 팔 축 기준 · 팔 회전 전, x 왼쪽 · y 아래 · z 뒤) 의 손잡이 (weapon 뼈 축) · 무기 끝
   (손잡이에서 무기 축 (모델 +y) 방향으로 가장 먼 꼭짓점 — 상자 회전 포함)
 - 1인칭: 카메라 공간 (블록 — 오른쪽 +x · 위 +y · 앞 -z, 오른손 · 동작 없음 · 손 시야 70) 의 손잡이 · 무기 끝
+- 2026-12-17 뒤로 잡는 무기 (단검 — weapon_models.REVERSE): 뒤로 잡은 쉬는 자세의 자리. 동작 중 앞으로 고쳐 잡는 몫은 클라이언트가 ReverseGrip 으로 계산
 근접 무기 디자인 (칼 · 단검 · 도끼 · 마검 · 전투 망치 · 창 · 홀 · 낫 — 방패 · 활 · 완드는 빼고) 과 그 무기 스킨 (cosmetics.json).
 클라이언트 BladeTrails 가 동작 자세 (MotionPoses) 로 손잡이 → 무기 끝을 옮겨 칼이 지나간 길을 그림.
 
@@ -31,8 +32,33 @@ def corners(f, t):
     return [np.array([x, y, z]) for x in (f[0], t[0]) for y in (f[1], t[1]) for z in (f[2], t[2])]
 
 
-def blade(design, dm):
-    """디자인 하나: {grip, tip} (3인칭 팔 공간) · {fpGrip, fpTip} (1인칭 카메라 공간) — 블록"""
+def previous():
+    """지금 WeaponBlades.java 에 적힌 값 {디자인: 수 12} (없으면 빈 것)"""
+    import re
+    if not os.path.exists(OUT):
+        return {}
+    src = open(OUT, encoding="utf-8").read()
+    out = {}
+    for m in re.finditer(r'Map\.entry\("(\w+)", new Blade\(([^)]*)\)', src):
+        out[m.group(1)] = [float(x.strip().rstrip("F")) for x in m.group(2).replace("\n", " ").split(",")]
+    return out
+
+
+def farthest(points, key, prev):
+    """key 가 가장 큰 점. 날 끝이 대칭이면 같은 거리의 꼭짓점이 여럿인데, 부동소수점 끝자리 (환경 · numpy 판) 에 따라 다른 꼭짓점이 뽑혀 다시 만들 때마다
+    값이 왔다 갔다 했다 (2026-12-17 — 단검 말고 21 디자인이 날 폭만큼 달라졌음). 그래서 같은 거리 (1e-6 안) 의 꼭짓점 가운데 지금 파일에 적힌 것 (prev) 이
+    있으면 그것을, 없으면 좌표를 반올림한 차례로 맨 앞의 것을 고름"""
+    best = max(key(q) for q in points)
+    tied = [q for q in points if key(q) > best - 1e-6]
+    if prev is not None:
+        for q in tied:
+            if np.allclose(q, prev, atol=2e-5):
+                return q
+    return min(tied, key=lambda q: tuple(np.round(q, 6)))
+
+
+def blade(design, dm, prev=None):
+    """디자인 하나: {grip, tip} (3인칭 팔 공간) · {fpGrip, fpTip} (1인칭 카메라 공간) — 블록. prev = 지금 파일의 그 디자인 값 (farthest)"""
     m = geo_tex.load(design, os.path.join(wm.ART, f"{design}.geo.json"), os.path.join(wm.ART, f"{design}.png"))
     geo = m.geo
     wb = next(b for b in geo["bones"] if b["name"].lower() == "weapon")
@@ -57,30 +83,9 @@ def blade(design, dm):
     k = min(1.0, (wm.EXTENT_MAX - wm.EXTENT_MIN - 0.5) / extent)
     C0 = 8.0 - k * (lo + hi) / 2
     mpts = [k * p + C0 for p in pts]
-    # 1인칭 (weapon_models.convert 와 같은 손 자세)
-    bones = wm.skeleton(geo)
-    wm.pose_first_person(bones, dm["fp"])
-    R_w, sig, Wt = wm.split_affine(wm.world(bones, "weapon"))
-    D = np.diag([-1.0, 1.0, -1.0])
-    R_fp = D @ R_w
-    s_fp = sig / k
-    J_P = D @ (Wt - wm.BEDROCK_FP_CAMERA) / 16
-    if design.startswith(wm.UPRIGHT):
-        R_fp = wm.min_rot(R_fp @ np.array([0.0, 1.0, 0.0]), wm.UPRIGHT_DIR) @ R_fp
-        if design.startswith(wm.EDGE_FORWARD):
-            R_fp = wm.edge_forward() @ R_fp
-    t_fp = J_P - wm.JAVA_FP_ARM - R_fp @ (s_fp * (C0 / 16 - 0.5))
-    # 3인칭
-    bones = wm.skeleton(geo)
-    wm.pose_third_person(bones)
-    cache = {}
-    rel = np.linalg.inv(wm.world(bones, "rightarm", cache)) @ wm.world(bones, "weapon", cache)
-    R_rel, sig3, rel_t = wm.split_affine(rel)
-    T3J = np.diag([-1.0, -1.0, 1.0])
-    Q = wm.rx(math.radians(-90)) @ wm.ry(math.radians(180))
-    R_3p = Q.T @ T3J @ R_rel
-    s_3p = sig3 / k
-    t_3p = Q.T @ T3J @ rel_t / 16 - wm.JAVA_3P_OFFSET - R_3p @ (s_3p * (C0 / 16 - 0.5))
+    # 손 자세 (weapon_models.convert 와 같은 계산 — 뒤로 잡는 무기 (단검) 는 뒤로 잡은 쉬는 자세)
+    hp = wm.hand_pose(design, geo, dm["fp"], k, C0)
+    R_fp, s_fp, t_fp, R_3p, s_3p, t_3p, Q = (hp[n] for n in ("R_fp", "s_fp", "t_fp", "R_3p", "s_3p", "t_3p", "Q"))
 
     def arm(p):
         return Q @ (wm.JAVA_3P_OFFSET + t_3p + R_3p @ (s_3p * (p / 16 - 0.5)))
@@ -90,8 +95,8 @@ def blade(design, dm):
 
     grip, fgrip = arm(C0), fp(C0)
     ax, fax = Q @ R_3p @ np.array([0, 1.0, 0]), R_fp @ np.array([0, 1.0, 0])
-    tip = max((arm(p) for p in mpts), key=lambda q: float((q - grip) @ ax))
-    ftip = max((fp(p) for p in mpts), key=lambda q: float((q - fgrip) @ fax))
+    tip = farthest([arm(p) for p in mpts], lambda q: float((q - grip) @ ax), None if prev is None else np.array(prev[3:6]))
+    ftip = farthest([fp(p) for p in mpts], lambda q: float((q - fgrip) @ fax), None if prev is None else np.array(prev[9:12]))
     return {"grip": grip.tolist(), "tip": tip.tolist(), "fpGrip": fgrip.tolist(), "fpTip": ftip.tolist()}
 
 
@@ -102,9 +107,10 @@ def jf(v):
 def main(argv):
     meta = json.load(open(os.path.join(wm.ART, "designs.json"), encoding="utf-8"))
     data = {}
+    prev = previous()
     for design, dm in sorted(meta["designs"].items()):
         if design.startswith(MELEE):
-            data[design] = blade(design, dm)
+            data[design] = blade(design, dm, prev.get(design))
     if "--json" in argv:
         out = argv[argv.index("--json") + 1]
         with open(out, "w", encoding="utf-8") as fh:

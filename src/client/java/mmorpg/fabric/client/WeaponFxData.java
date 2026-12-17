@@ -24,9 +24,9 @@ public final class WeaponFxData {
             10.0F, 0.313F, 0.15F, -0.8F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0x53FFBC});
     private static final Spec BOW_TRANSCEND_LV0 = new Spec("bow_transcend_lv0", 1.25861F, -0.33062F, -1.88168F, -0.0625F, 0.66992F, -0.02155F,
             10.0F, 0.45F, 0.15F, 0.8F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0xA0C1FF});
-    private static final Spec DAGGER_HERO_LV0 = new Spec("dagger_hero_lv0", 0.6388F, -0.03125F, -1.27137F, -0.0625F, 0.33658F, -0.46421F,
+    private static final Spec DAGGER_HERO_LV0 = new Spec("dagger_hero_lv0", 0.70334F, -0.45041F, -1.32015F, -0.0625F, 0.19143F, 0.35895F,
             10.0F, 0.156F, 0.15F, 0.4F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0xB97AFF});
-    private static final Spec DAGGER_TRANSCEND_LV0 = new Spec("dagger_transcend_lv0", 0.62613F, 0.09369F, -1.29918F, -0.0625F, 0.11525F, -0.88511F,
+    private static final Spec DAGGER_TRANSCEND_LV0 = new Spec("dagger_transcend_lv0", 0.66777F, -0.56653F, -1.3625F, -0.0625F, -0.16051F, 0.67876F,
             10.0F, 0.375F, 0.15F, 0.4F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0xFFCC59});
     private static final Spec GREATSWORD_SKIN_ABYSS = new Spec("greatsword_skin_abyss", 0.72335F, 0.37279F, -1.60019F, -0.0625F, -0.16779F, -1.2649F,
             10.0F, 0.42F, 0.15F, 0.7F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0x9E8FFF});
@@ -151,5 +151,26 @@ public final class WeaponFxData {
 
     /** 무기 스킨 (장식 ID — cosmetics.json) → 빛 알갱이 (없으면 스킨을 든 동안 빛 알갱이 없음) */
     public static final Map<String, Spec> BY_SKIN = Map.ofEntries(
-            Map.entry("abyss_greatsword", GREATSWORD_SKIN_ABYSS));
+            Map.entry("abyss_greatsword", GREATSWORD_SKIN_ABYSS),
+            Map.entry("classic_axe_hero", AXE_HERO_LV0),
+            Map.entry("classic_axe_transcend", AXE_TRANSCEND_LV0),
+            Map.entry("classic_bow_hero", BOW_HERO_LV0),
+            Map.entry("classic_bow_transcend", BOW_TRANSCEND_LV0),
+            Map.entry("classic_dagger_hero", DAGGER_HERO_LV0),
+            Map.entry("classic_dagger_transcend", DAGGER_TRANSCEND_LV0),
+            Map.entry("classic_greatsword_transcend", GREATSWORD_TRANSCEND_LV0),
+            Map.entry("classic_hammer_hero", HAMMER_HERO_LV0),
+            Map.entry("classic_hammer_transcend", HAMMER_TRANSCEND_LV0),
+            Map.entry("classic_lance_hero", LANCE_HERO_LV0),
+            Map.entry("classic_lance_transcend", LANCE_TRANSCEND_LV0),
+            Map.entry("classic_scepter_hero", SCEPTER_HERO_LV0),
+            Map.entry("classic_scepter_transcend", SCEPTER_TRANSCEND_LV0),
+            Map.entry("classic_scythe_hero", SCYTHE_HERO_LV0),
+            Map.entry("classic_scythe_transcend", SCYTHE_TRANSCEND_LV0),
+            Map.entry("classic_shield_hero", SHIELD_HERO_LV0),
+            Map.entry("classic_shield_transcend", SHIELD_TRANSCEND_LV0),
+            Map.entry("classic_sword_hero", SWORD_HERO_LV0),
+            Map.entry("classic_sword_transcend", SWORD_TRANSCEND_LV0),
+            Map.entry("classic_wand_hero", STAFF_HERO_LV0),
+            Map.entry("classic_wand_transcend", STAFF_TRANSCEND_LV0));
 }
