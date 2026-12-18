@@ -153,7 +153,20 @@ final class VanillaProbe {
             }
             case 956 -> {
                 say(p, "shot 02a_laevateinn_dagger");
-                next(p, 954, 40);
+                next(p, 960, 40);
+            }
+            // 2026-12-18 실험 (아이템 모델의 transformation — 26.1 팩 형식 83): 같은 자세를 구운 프레임 (ref) 과 transformation 여러 꼴로 들어 견줌
+            case 960, 962, 964, 966, 968, 970 -> {
+                String[] names = {"ref", "h1", "h2", "h1m", "h1c", "h1r"};
+                ItemStack paper = new ItemStack(net.minecraft.world.item.Items.PAPER);
+                paper.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, Mmorpg.rpg("fpx_t_" + names[(step - 960) / 2]));
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, paper);
+                next(p, step + 1, 30);
+            }
+            case 961, 963, 965, 967, 969, 971 -> {
+                String[] names = {"ref", "h1", "h2", "h1m", "h1c", "h1r"};
+                say(p, "shot 02x_fpx_" + names[(step - 961) / 2]);
+                next(p, step == 971 ? 954 : step + 1, 30);
             }
             case 954 -> {
                 p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, laeKeep);
