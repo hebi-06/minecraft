@@ -2,6 +2,7 @@ package mmorpg.fabric.client.motion;
 
 import mmorpg.fabric.motion.MotionPoses;
 import mmorpg.fabric.motion.Pose;
+import mmorpg.fabric.motion.ReverseGrip;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -171,7 +172,7 @@ public final class BladeTrails {
     /**
      * 궤적을 그리는 무기 하나: 무기 점 · 손잡이 쪽 시작 (from) · 색 (ARGB 의 RGB — 없으면 0) · 0.41.0 평타 강화 모습의 무기 끝 늘임 (세계 칸 · 1인칭 칸 — 없으면 0)
      */
-    record Spec(WeaponBlades.Blade blade, float from, int glow, int core, int aura, int rune, float ext, float extFp) {}
+    record Spec(WeaponBlades.Blade blade, float from, int glow, int core, int aura, int rune, float ext, float extFp, boolean reverse) {}
 
     /** 무기 종류 · 등급 → 디자인 (보통 = 종류_lv0, 나머지 = 종류_등급_lv0 — tools/weapon_models.py 와 같은 규칙) */
     static String designOf(Weapon w) {
@@ -185,7 +186,11 @@ public final class BladeTrails {
             String d = skin == null ? null : WeaponBlades.SKIN_DESIGN.get(skin);
             if (d != null && WeaponBlades.BY_DESIGN.containsKey(d)) return WeaponBlades.BY_DESIGN.get(d);
         }
-        WeaponBlades.Blade b = WeaponBlades.BY_DESIGN.get(designOf(w));
+        // 2026-12-17 모양부터 새로 그린 컨셉 (레바테인 — <종류>_c_<컨셉>): 그 디자인의 자리. 전에는 그 등급의 예전 디자인 (초월) 자리를 써서
+        // 궤적이 날과 어긋났음 (레바테인 검: 날 끝 3.5칸 · 궤적 2.4칸 / 줄인 단검: 날 끝 1.2칸 · 궤적 2칸). 자리표 컨셉 (예전 디자인에 색만) 은 표에 없어 아래로
+        WeaponBlades.Blade b = w.concept() == null ? null : WeaponBlades.BY_DESIGN.get(w.type() + "_c_" + w.concept());
+        if (b != null) return b;
+        b = WeaponBlades.BY_DESIGN.get(designOf(w));
         if (b != null) return b;
         b = WeaponBlades.BY_DESIGN.get(w.type() + "_lv0");
         if (b != null) return b;
@@ -239,7 +244,7 @@ public final class BladeTrails {
                 extFp = ext * c.lookFp;
             }
         }
-        return new Spec(b, from, pack(glow), pack(core), aura == null ? 0 : pack(aura), rune == null ? 0 : pack(rune), ext, extFp);
+        return new Spec(b, from, pack(glow), pack(core), aura == null ? 0 : pack(aura), rune == null ? 0 : pack(rune), ext, extFp, ReverseGrip.is(w.type()));
     }
 
     /** 0xRRGGBB → RGB (0 ~ 1) */
@@ -507,12 +512,13 @@ public final class BladeTrails {
         boolean slim = slim(av);
         WeaponBlades.Blade b = tr.spec.blade();
         float debugYaw = av.getId() == MotionRender.debugEntity ? MotionRender.debugYaw : 0;
-        thirdPerson(POSE, left, crouch, slim, b.gripX(), b.gripY(), b.gripZ(), V);
+        boolean rev = tr.spec.reverse();
+        thirdPerson(POSE, left, crouch, slim, rev, b.gripX(), b.gripY(), b.gripZ(), V);
         toWorld(V, yaw, debugYaw, scale);
         out[0] = x + V.x;
         out[1] = y + V.y;
         out[2] = z + V.z;
-        thirdPerson(POSE, left, crouch, slim, b.tipX(), b.tipY(), b.tipZ(), V);
+        thirdPerson(POSE, left, crouch, slim, rev, b.tipX(), b.tipY(), b.tipZ(), V);
         toWorld(V, yaw, debugYaw, scale);
         out[3] = x + V.x;
         out[4] = y + V.y;
@@ -551,12 +557,20 @@ public final class BladeTrails {
      * -z 앞, 블록 — 몸 방향 · 크기 전). 차례: 손 (MotionRender.hand — 손목 · 옆 꺾기 → 팔뚝 비틀기 → 팔꿈치) → 위팔 회전 · 어깨 자리
      * (MotionRender.applyModel — 몸통을 엉덩이 축으로 돌린 어깨) → 모델 (0.9375 · 뒤집기 · 1.501 내림) → 뿌리 (앞구르기 · 회전 · 내딛기).
      * 가는 팔 (slim): 바닐라 어깨 높이 2.5 (넓은 팔 2), PlayerModel.translateToHand 가 팔 자리를 x 로 0.5 옮긴 채 손을 잡음, 팔 상자 가운데 (팔꿈치 ·
-     * 비틀기 · 손목 축 — BendablePart 의 상자 가운데) ∓0.5 (넓은 팔 ∓1)
+     * 비틀기 · 손목 축 — BendablePart 의 상자 가운데) ∓0.5 (넓은 팔 ∓1).
+     * 2026-12-17 reverse = 뒤로 잡는 무기 (단검 — 무기 점은 뒤로 잡은 자리): 뒤로 잡은 채 하는 동작이 아니면 무게만큼 앞으로 고쳐 잡은 자리 (ReverseGrip.turn —
+     * MotionRender.hand 가 손목 뒤에 더하는 회전)
      */
-    static void thirdPerson(Pose p, boolean left, boolean crouch, boolean slim, float ax, float ay, float az, Vector3f out) {
+    static void thirdPerson(Pose p, boolean left, boolean crouch, boolean slim, boolean reverse, float ax, float ay, float az, Vector3f out) {
         boolean right = !left;
         float w = p.w;
         boolean hasArm = p.has(right ? Pose.RA : Pose.LA);
+        if (reverse && hasArm && p.turn() > 0) {
+            Vector3f a = ReverseGrip.turn(new Vector3f(right ? ax : -ax, ay, az), right, p.turn());
+            ax = right ? a.x : -a.x;
+            ay = a.y;
+            az = a.z;
+        }
         float bend = hasArm ? (right ? p.raBend : p.laBend) * w : 0;
         float tw = hasArm ? (right ? p.raTwist : p.laTwist) * w : 0;
         float wr = hasArm ? (right ? p.raWrist : p.laWrist) * w : 0;
@@ -677,11 +691,12 @@ public final class BladeTrails {
         boolean left = me.getMainArm() == HumanoidArm.LEFT;
         MotionPoses.evaluate(m, (float) Math.max(0, Math.min(1, tau / tr.ticks)), left, POSE);
         WeaponBlades.Blade b = tr.spec.blade();
-        firstPerson(POSE, left, b, 0, V);
+        boolean rev = tr.spec.reverse();
+        firstPerson(POSE, left, b, rev, 0, V);
         out[0] = V.x;
         out[1] = V.y;
         out[2] = V.z;
-        firstPerson(POSE, left, b, 1, V);
+        firstPerson(POSE, left, b, rev, 1, V);
         out[3] = V.x;
         out[4] = V.y;
         out[5] = V.z;
@@ -691,14 +706,19 @@ public final class BladeTrails {
 
     /**
      * 1인칭 무기 점 (손잡이 → 무기 끝 frac): MotionRender.firstPerson 과 같은 차례 — 손 자리 (바닐라 흔들림은 되돌린 것으로) + fp 옮김 × w,
-     * 손잡이를 축으로 fp 회전 (단위 → fpQ 를 w 만큼). 왼손은 x 를 뒤집음 (Pose.mirror 가 fp 를 이미 뒤집음)
+     * 손잡이를 축으로 fp 회전 (단위 → fpQ 를 w 만큼). 왼손은 x 를 뒤집음 (Pose.mirror 가 fp 를 이미 뒤집음).
+     * 2026-12-17 reverse = 뒤로 잡는 무기 (단검 — 무기 점은 뒤로 잡은 쉬는 자세): 회전은 fpQr, 손잡이는 앞으로 잡은 자리 쪽으로 fpFwd 만큼 더 (ReverseGrip.FP_SHIFT)
      */
-    static void firstPerson(Pose p, boolean left, WeaponBlades.Blade b, float frac, Vector3f out) {
+    static void firstPerson(Pose p, boolean left, WeaponBlades.Blade b, boolean reverse, float frac, Vector3f out) {
         float s = left ? -1 : 1;
         float w = p.w;
         Vector3f v = new Vector3f(s * (b.fpTipX() - b.fpGripX()), b.fpTipY() - b.fpGripY(), b.fpTipZ() - b.fpGripZ()).mul(frac);
-        new Quaternionf().slerp(p.fpQ, w).transform(v);
+        new Quaternionf().slerp(reverse ? p.fpQr : p.fpQ, w).transform(v);
         out.set(s * b.fpGripX(), b.fpGripY(), b.fpGripZ()).add(p.fpX * w, p.fpY * w, p.fpZ * w).add(v);
+        if (reverse) {
+            float k = p.fpFwd * w;
+            out.add(s * ReverseGrip.FP_SHIFT.x * k, ReverseGrip.FP_SHIFT.y * k, ReverseGrip.FP_SHIFT.z * k);
+        }
     }
 
     // ------------------------------------------------------------ 띠

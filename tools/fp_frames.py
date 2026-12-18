@@ -14,6 +14,11 @@
     fp = 열쇠 사이 자리 (끝 열쇠의 ease), q = 끝 · 날 방향 (blade · edge) 으로 돌리는 회전 (열쇠 사이 slerp), w = 동작 앞뒤 무게 (fade)
   → 프레임 display: R' = q_w · R,  t' = fp·w + g + q_w · (t − g)
 
+2026-12-17 뒤로 잡는 무기 (단검 — weapon_models.REVERSE · 자바 ReverseGrip): 무기 모델의 1인칭 display (쉬는 자세) 가 뒤로 잡은 모습이라
+  자세가 있는 열쇠 (blade · r · p 가운데 하나라도) 는 앞으로 세워 든 자세 기준 그대로 — 쉬는 자세에서 거기까지 q · FP_C, 손잡이도 앞으로 잡은 자리
+  (FP_GRIP_FORWARD) 로, 아무것도 없는 열쇠 (동작의 처음 · 끝) 는 쉬는 자세 그대로 (회전 없음 · 손잡이 그 자리). 열쇠 사이는 그 둘을 보간
+  (MotionPoses.fpAt 의 Pose.fpQr · fpFwd 와 같은 계산)
+
   python3 tools/fp_frames.py                     # 프레임 모델 (디자인마다 motions_of) · fp_map.json 을 씀
   FP_DESIGNS=a,b python3 tools/fp_frames.py --preview DIR   # 그 디자인만 미리 보기
   python3 tools/fp_frames.py --preview DIR       # 동작마다 1인칭 미리 보기 (시야 70 · 16:9 · 프레임을 한 장에)
@@ -41,7 +46,7 @@ MAP_OUT = os.path.join(ROOT, "src", "main", "resources", "assets", "mmorpg", "mo
 # MotionRender.grip (모드 1인칭 손잡이 — 화면 공간 칸 · 오른손): 칼 · 도끼 · 마검 · 창 · 낫 · 망치 · 홀 · 대검은 GRIP
 GRIPS = {
     "default": np.array([0.266, -0.099, -0.655]),
-    "dagger": np.array([0.143, -0.002, -0.405]),
+    "dagger": np.array([0.143, -0.002, -0.405]),  # 앞으로 잡은 자리 — 아래에서 뒤로 잡은 자리 (ReverseGrip.FP_GRIP) 로 바꿈
     "shield": np.array([0.331, 0.019, -0.468]),
     "wand": np.array([0.491, -0.282, -0.780]),
     "bow": np.array([0.612, 0.204, -1.155]),
@@ -59,6 +64,26 @@ TYPE_MOTIONS = {
 BASIC_ONLY = {"bow_basic", "wand_basic"}
 # 프레임 하나가 맡는 틱 (1 = 틱마다 — 초당 20장). 메모리 예산 (구운 면 = 디자인 면 수 × 프레임 수) 을 보고 정함
 FRAME_STEP = 1
+
+# 2026-12-17 뒤로 잡는 무기 (자바 ReverseGrip — tools/weapon_models.py 가 만든 값을 그대로 읽음: 구운 프레임과 모드 화면이 같은 수로 계산)
+REVERSE_JAVA = os.path.join(ROOT, "src", "main", "java", "mmorpg", "fabric", "motion", "ReverseGrip.java")
+REVERSE_TYPES = tuple(TYPE_OF_PREFIX.get(p.rstrip("_"), p.rstrip("_")) for p in wm.REVERSE)
+
+
+def _reverse_consts():
+    src = open(REVERSE_JAVA, encoding="utf-8").read()
+
+    def vec(name, kind):
+        m = re.search(r"\b%s = new %s\(([^)]*)\)" % (name, kind), src)
+        return np.array([float(x.strip().rstrip("F")) for x in m.group(1).split(",")])
+
+    c = vec("FP_C", "Quaternionf")  # 자바는 (x, y, z, w) — 여기는 (w, x, y, z)
+    c = np.array([c[3], c[0], c[1], c[2]])
+    return vec("FP_GRIP", "Vector3f"), vec("FP_GRIP_FORWARD", "Vector3f"), c / np.linalg.norm(c)
+
+
+FP_GRIP_REV, FP_GRIP_FWD, FP_C = _reverse_consts()
+GRIPS["dagger"] = FP_GRIP_REV  # 쉬는 자세 (뒤로 잡은) 의 손잡이
 
 # MotionPoses.FP_REST_BLADE · FP_REST_EDGE (1인칭에서 세워 든 무기의 끝 · 날 방향 — 화면 공간 +x 오른쪽 · +y 위 · -z 앞)
 REST_BLADE = np.array([-0.10004, 0.97034, -0.22008])
@@ -85,12 +110,18 @@ def motions_of(typ):
 
 
 def designs():
+    """프레임을 굽는 디자인: 제 상자 · 손 자세를 가진 모델 (예전 디자인 62 + 모양부터 새로 그린 컨셉 — 레바테인 11).
+    컨셉 자리표 (<종류>_c_<컨셉> — 부모 모델의 상자 · 손 자세를 빌리고 그림만 다른 자식 모델, 281) 는 굽지 않는다: 프레임 모델은 디자인마다 따로 구워져
+    (구운 면 = 디자인 면 수 × 프레임 수) 자리표까지 구우면 면이 지금의 다섯 배쯤 — 메모리 예산을 정한 뒤에 (2026-12-17 — 그때까지 자리표 무기는 모드 없는
+    클라이언트에서 바닐라 휘두르기)"""
     out = []
     for f in sorted(os.listdir(os.path.join(MODELS, "model"))):
         if f.endswith(".json"):
             d = f[:-5]
             if type_of(d) in GRIPS or type_of(d) in ("sword", "greatsword", "scythe", "axe", "hammer", "lance", "scepter"):
-                out.append(d)
+                m = json.load(open(os.path.join(MODELS, "model", f), encoding="utf-8"))
+                if "display" in m and m.get("elements"):
+                    out.append(d)
     return out
 
 
@@ -161,6 +192,14 @@ def slerp(a, b, u):
 IDENT = np.array([1.0, 0.0, 0.0, 0.0])
 
 
+def qmul(a, b):
+    """사원수 곱 a · b ((w, x, y, z) — b 를 먼저 돌리고 a)"""
+    aw, ax, ay, az = a
+    bw, bx, by, bz = b
+    return np.array([aw * bw - ax * bx - ay * by - az * bz, aw * bx + ax * bw + ay * bz - az * by,
+                     aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw])
+
+
 def fp_rotation(blade, edge):
     """MotionPoses.fpRotation: 1인칭 자세의 무기 (끝 REST_BLADE · 날 REST_EDGE) 를 끝 blade · 날 edge 쪽으로 ([r 오른쪽, u 위, f 앞])"""
     b = np.array([blade[0], blade[1], -blade[2]], float)
@@ -183,17 +222,17 @@ def fp_rotation(blade, edge):
 
 
 def motion(name):
-    """poses.json 의 동작 → (틱 수, fade, 열쇠 [(t, ease, p, q)]) — 한 번 계산"""
+    """poses.json 의 동작 → (틱 수, fade, 열쇠 [(t, ease, p, q, 자세가 있는지)]) — 한 번 계산"""
     if name not in _MOTION:
         _MOTION[name] = _motion(name)
     return _MOTION[name]
 
 
-def _motion(name):
+def _motion(name, part="fp"):
     data = poses()
     m = (data.get("motions") or data)[name]
     keys = []
-    for k in m.get("fp", []):
+    for k in m.get(part, []):
         p = np.array(k.get("p", [0.0, 0.0, 0.0]), float)
         if "blade" in k:
             q = quat(fp_rotation(k["blade"], k.get("edge")))
@@ -202,13 +241,16 @@ def _motion(name):
             q = quat(wm.ry(r[1]) @ wm.rx(r[0]) @ wm.rz(r[2]))
         else:
             q = IDENT.copy()
-        keys.append((float(k["t"]), k.get("ease", "inout"), p, q))
+        # 자세가 있는 열쇠 (끝 방향 · 옛 회전 · 옮김 가운데 하나라도 — 옮기기만 하는 열쇠는 세워 든 채 옮긴 것): 아무것도 없는 열쇠만 쉬는 자세
+        posed = "blade" in k or "r" in k or bool(np.any(np.abs(p) > 1e-9))
+        keys.append((float(k["t"]), k.get("ease", "inout"), p, q, posed))
     fade = m.get("fade", list(FADE))
     return int(m.get("ticks", 10)), (float(fade[0]), float(fade[1])), keys
 
 
-def pose_at(keys, fade, t):
-    """MotionPoses.fpAt · 무게 → (fp·w, q_w)"""
+def pose_at(keys, fade, t, reverse=False):
+    """MotionPoses.fpAt · 무게 → (fp·w, q_w). reverse = 뒤로 잡는 무기 (Pose.fpQr · fpFwd): 자세가 있는 열쇠는 q · FP_C 와 앞으로 잡은 손잡이까지의 몫,
+    없는 열쇠는 쉬는 자세 (회전 없음)"""
     if not keys:
         return np.zeros(3), np.eye(3)
     a, b = keys[0], keys[-1]
@@ -219,7 +261,14 @@ def pose_at(keys, fade, t):
     sp = b[0] - a[0]
     v = ease(0.0 if sp <= 0 else (t - a[0]) / sp, b[1])
     p = a[2] + (b[2] - a[2]) * v
-    q = slerp(a[3], b[3], v)
+    if reverse:
+        qa = qmul(a[3], FP_C) if a[4] else IDENT
+        qb = qmul(b[3], FP_C) if b[4] else IDENT
+        q = slerp(qa, qb, v)
+        fwd = (1.0 if a[4] else 0.0) + ((1.0 if b[4] else 0.0) - (1.0 if a[4] else 0.0)) * v
+        p = p + (FP_GRIP_FWD - FP_GRIP_REV) * fwd
+    else:
+        q = slerp(a[3], b[3], v)
     w = 1.0
     if fade[0] > 0 and t < fade[0]:
         w = ease(t / fade[0], "inout")
@@ -247,6 +296,13 @@ def rot_for(typ, qw):
         vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
         return np.eye(3) + vx + vx @ vx * (1 / (1 + c))
     return qw
+
+
+def reverse_motion(name):
+    """뒤로 잡은 채 하는 동작인지 (자바 MotionPoses.Motion.reverse — "tilt" 의 cos 이 음수)"""
+    data = poses()
+    m = (data.get("motions") or data)[name]
+    return math.cos(math.radians(m.get("tilt", 40))) < 0
 
 
 def hidden(name, t):
@@ -286,7 +342,7 @@ def frames(design, name):
         if hidden(name, u):
             out.append(None)
             continue
-        fp, qw = pose_at(keys, fade, u)
+        fp, qw = pose_at(keys, fade, u, typ in REVERSE_TYPES)
         q = rot_for(typ, qw)
         out.append((q @ R, s, fp + g + q @ (t - g)))
     return out
@@ -331,13 +387,18 @@ def write():
 
 # ------------------------------------------------------------ 스킬 동작 → 대표 동작 (fp_map.json)
 
-def traj(name, N=24):
-    """1인칭 끝 방향 · 자리 (무게를 곱함) — 시간 N 칸"""
+def traj(name, N=24, reverse=False):
+    """1인칭 끝 방향 · 자리 (무게를 곱함) — 시간 N 칸. reverse = 뒤로 잡는 무기 (쉬는 자세의 끝 방향 · 손잡이에서).
+    reverse 가 아닐 때 뒤로 잡은 채 하는 동작 (dagger_x) 은 앞으로 잡고 했을 때의 길 ("fpFwd" — 예전 열쇠) 로: 앞으로 잡는 동작끼리 견주는 자리"""
     n, fade, keys = motion(name)
+    if not reverse and reverse_motion(name):
+        n, fade, keys = _motion(name, "fpFwd")
     b0 = REST_BLADE / np.linalg.norm(REST_BLADE)
+    if reverse:
+        b0 = wm.REVERSE_FP_TIP / np.linalg.norm(wm.REVERSE_FP_TIP)
     out = []
     for i in range(N):
-        p, qw = pose_at(keys, fade, (i + 0.5) / N)
+        p, qw = pose_at(keys, fade, (i + 0.5) / N, reverse)
         out.append((qw @ b0, p))
     return out
 
@@ -361,6 +422,7 @@ def write_map(per_type):
     data = poses()
     names = sorted((data.get("motions") or data).keys())
     T = {m: traj(m) for m in names}
+    TR = {m: traj(m, reverse=True) for m in names}  # 뒤로 잡는 무기
     out = {"_comment": "2026-11-18 1인칭 모션 (tools/fp_frames.py 가 만듦 — 손으로 고치지 않음): 무기 종류마다 동작 → 그 종류에 구운 대표 동작 "
                        "(1인칭 끝 방향 · 자리의 DTW 가 가장 가까운 것). base = 이름이 없을 때 · 평타 프레임, ticks = 구운 동작의 틱 (프레임 수는 FRAME_STEP 에 따라)",
            "base": {}, "baked": {}, "ticks": {}, "types": {}}
@@ -371,11 +433,17 @@ def write_map(per_type):
             out["ticks"][c] = motion(c)[0]
         shield = typ == "shield"
         reps = [c for c in baked if c not in BASIC_ONLY] or list(baked)
+        # 2026-12-17 뒤로 잡는 무기 (단검): 먼저 앞으로 잡는 동작끼리 견줌 (예전과 같은 자리 — 평타 dagger_x 는 "fpFwd") → 평타가 가장 닮았으면 (엇갈려 긋는 스킬)
+        # 평타 프레임. 아니면 뒤로 잡은 쉬는 자세에서 본 길로 앞으로 잡는 대표 가운데 가장 닮은 것 (가만히 있는 시간이 긴 동작이 쉬는 자세 (끝이 아래) 와
+        # 가깝다는 까닭만으로 두 번 긋는 평타 프레임에 붙지 않게 — 처음 돌렸을 때 49 동작)
+        fwd_reps = [c for c in reps if not reverse_motion(c)] or reps
         m = {}
         for name in names:
             if name in baked:
                 continue
             best = min(reps, key=lambda c: dtw(T[name], T[c], angle=0.0 if shield else 1.0))
+            if typ in REVERSE_TYPES and not reverse_motion(best):
+                best = min(fwd_reps, key=lambda c: dtw(TR[name], TR[c]))
             m[name] = best
         out["types"][typ] = m
     with open(MAP_OUT, "w", encoding="utf-8") as f:

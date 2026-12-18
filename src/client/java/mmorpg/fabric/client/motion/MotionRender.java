@@ -2,6 +2,7 @@ package mmorpg.fabric.client.motion;
 
 import mmorpg.fabric.motion.MotionPoses;
 import mmorpg.fabric.motion.Pose;
+import mmorpg.fabric.motion.ReverseGrip;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import mmorpg.fabric.RpgWeaponItem;
@@ -276,23 +277,37 @@ public final class MotionRender {
         float tw = has ? (right ? p.raTwist : p.laTwist) * p.w : 0;
         float wr = has ? (right ? p.raWrist : p.laWrist) * p.w : 0;
         float dv = has ? (right ? p.raDev : p.laDev) * p.w : 0;
-        if (tw == 0 && wr == 0 && dv == 0) return;
-        float[] c = b.mmorpg$center();
-        boolean known = c != null && !Float.isNaN(c[0]);
-        float cx = known ? c[0] / 16F : (right ? -1 : 1) / 16F;
-        float cz = known ? c[2] / 16F : 0;
-        if (tw != 0) {
-            ps.translate(cx, 0, cz);
-            ps.rotate(Axis.YP.rotation(tw));
-            ps.translate(-cx, 0, -cz);
+        if (tw != 0 || wr != 0 || dv != 0) {
+            float[] c = b.mmorpg$center();
+            boolean known = c != null && !Float.isNaN(c[0]);
+            float cx = known ? c[0] / 16F : (right ? -1 : 1) / 16F;
+            float cz = known ? c[2] / 16F : 0;
+            if (tw != 0) {
+                ps.translate(cx, 0, cz);
+                ps.rotate(Axis.YP.rotation(tw));
+                ps.translate(-cx, 0, -cz);
+            }
+            if (wr != 0 || dv != 0) {
+                float wy = 9.5F / 16F;
+                ps.translate(cx, wy, cz);
+                if (wr != 0) ps.rotate(Axis.XP.rotation(wr));
+                if (dv != 0) ps.rotate(Axis.ZP.rotation(dv));
+                ps.translate(-cx, -wy, -cz);
+            }
         }
-        if (wr != 0 || dv != 0) {
-            float wy = 9.5F / 16F;
-            ps.translate(cx, wy, cz);
-            if (wr != 0) ps.rotate(Axis.XP.rotation(wr));
-            if (dv != 0) ps.rotate(Axis.ZP.rotation(dv));
-            ps.translate(-cx, -wy, -cz);
+        // 2026-12-17 뒤로 잡는 무기 (단검 — 모델의 손 자세가 뒤로 잡은 모습): 주 손의 무기를 동작 동안 앞으로 고쳐 잡음 (뒤로 잡은 채 하는 동작 — 평타 — 은 그대로)
+        float turn = has ? p.turn() : 0;
+        if (turn > 0 && state instanceof AvatarRenderState as && arm == as.mainArm && reverseHeld(right ? as.rightHandItemStack : as.leftHandItemStack)) {
+            float gx = right ? ReverseGrip.GRIP.x : -ReverseGrip.GRIP.x;
+            ps.translate(gx, ReverseGrip.GRIP.y, ReverseGrip.GRIP.z);
+            ps.rotate(ReverseGrip.turn(right, turn, new Quaternionf()));
+            ps.translate(-gx, -ReverseGrip.GRIP.y, -ReverseGrip.GRIP.z);
         }
+    }
+
+    /** 2026-12-17 손에 든 것이 뒤로 잡는 무기 (단검) 인지 — 무기 스킨을 입힌 것도 같은 아이템 */
+    static boolean reverseHeld(ItemStack stack) {
+        return stack != null && stack.getItem() instanceof RpgWeaponItem item && item.weapon() != null && ReverseGrip.is(item.weapon().type());
     }
 
     // ------------------------------------------------------------ 1인칭
@@ -313,7 +328,8 @@ public final class MotionRender {
      * 무기 모델의 1인칭 display 가 손잡이를 손 자리에서 이만큼 떨어뜨려 두므로, 회전은 이 점을 축으로 (아니면 무기가 화면 밖으로 휘둘림)
      */
     private static final Vector3f GRIP = new Vector3f(0.266F, -0.099F, -0.655F);
-    private static final Vector3f GRIP_DAGGER = new Vector3f(0.143F, -0.002F, -0.405F);
+    /** 2026-12-17 단검은 뒤로 잡음: 쉬는 자세 (뒤로 잡은 모습) 의 손잡이 — 앞으로 세워 든 자리는 ReverseGrip.FP_GRIP_FORWARD (예전 0.143, -0.002, -0.405) */
+    private static final Vector3f GRIP_DAGGER = ReverseGrip.FP_GRIP;
     private static final Vector3f GRIP_SHIELD = new Vector3f(0.331F, 0.019F, -0.468F);
     private static final Vector3f GRIP_WAND = new Vector3f(0.491F, -0.282F, -0.780F);
     private static final Vector3f GRIP_BOW = new Vector3f(0.612F, 0.204F, -1.155F);
@@ -376,6 +392,13 @@ public final class MotionRender {
             boolean right = arm == HumanoidArm.RIGHT;
             float gx = right ? g.x : -g.x;
             Quaternionf q = p.fpQ;
+            if (ReverseGrip.is(type)) {
+                // 2026-12-17 뒤로 잡는 무기 (단검 — 쉬는 자세가 뒤로 잡은 모습): 끝 방향이 있는 열쇠는 앞으로 세워 든 자세 기준 그대로 (fpQr = fpQ · FP_C),
+                // 손잡이도 앞으로 잡은 자리 쪽으로 (fpFwd) — 끝 방향이 없는 열쇠는 쉬는 자세 그대로
+                q = p.fpQr;
+                float k = p.fpFwd * w;
+                ps.translate((right ? 1 : -1) * ReverseGrip.FP_SHIFT.x * k, ReverseGrip.FP_SHIFT.y * k, ReverseGrip.FP_SHIFT.z * k);
+            }
             if (type.equals("bow")) {
                 // 활은 1인칭 자세가 세운 무기와 달라 (날이 없고 활대가 앞으로 기욺) 비틀기 없이 끝 방향만 돌림 (가장 작은 회전 — 위로 쏘기는 뒤로 젖힘)
                 Vector3f b0 = new Vector3f(right ? MotionPoses.FP_REST_BLADE.x : -MotionPoses.FP_REST_BLADE.x, MotionPoses.FP_REST_BLADE.y,

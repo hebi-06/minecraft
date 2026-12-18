@@ -481,6 +481,9 @@ public final class RpgMonsterTests {
         ServerLevel level = h.getLevel();
         ServerPlayer sp = player(h, 1.5, 2, 1.5, 0);
         DoubleSupplier prevRand = Loot.rand;
+        // 장비 큐브 드랍은 다른 주사위 (ArmorSystem.rand) 를 쓴다 — 고정하지 않으면 몇 % 로 큐브가 떨어져 "전리품 없음" 확인이 깨진다 (CI 48978934993)
+        DoubleSupplier prevCubeRand = mmorpg.fabric.gear.ArmorSystem.rand;
+        mmorpg.fabric.gear.ArmorSystem.rand = () -> 0.99;
         Quest q = new Quest();
         q.giver = "test_monster";
         q.title = "굴론 사냥";
@@ -540,6 +543,7 @@ public final class RpgMonsterTests {
                 ok("death: xp · loot → bag · silver → wallet (absorbed) · quest kill count · xp cap · no credit");
             } finally {
                 Loot.rand = prevRand;
+                mmorpg.fabric.gear.ArmorSystem.rand = prevCubeRand;
                 Quests.deleteQuest(saved.id);
             }
             RpgGearTests.done(h, sp);

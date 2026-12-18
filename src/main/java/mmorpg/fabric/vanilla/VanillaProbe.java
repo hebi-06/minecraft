@@ -60,6 +60,8 @@ final class VanillaProbe {
     private static ItemStack helmet = ItemStack.EMPTY;
     /** 장비 큐브 장면 동안 치워 둔 왼손 아이템 */
     private static ItemStack cubeOff = ItemStack.EMPTY;
+    /** 레바테인 장면 동안 치워 둔 오른손 아이템 */
+    private static ItemStack laeKeep = ItemStack.EMPTY;
     private static int artBefore, runesBefore;
 
     private static int countRunes(ServerPlayer p) {
@@ -102,6 +104,9 @@ final class VanillaProbe {
             case 0 -> {
                 run(server, "gamerule advance_time false");
                 run(server, "gamerule advance_weather false");
+                // 평지 세계에 저절로 생기는 슬라임이 시험 사람을 죽이면 장면이 거기서 멈춘다 (CI 49050412299: "Probe was slain by Slime" → "left at step 7") — 자연 스폰을 끄고 이미 생긴 것을 치움
+                run(server, "gamerule spawn_mobs false");
+                run(server, "kill @e[type=minecraft:slime]");
                 run(server, "time set noon");
                 run(server, "weather clear");
                 run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 15");
@@ -114,7 +119,59 @@ final class VanillaProbe {
             }
             case 2 -> {
                 say(p, "inv 02_inventory");
-                next(p, 900, 80);
+                next(p, 950, 80);
+            }
+            // 2026-12-12 레바테인 새 디자인 (tools/weapon_laevateinn.py — 22.5° 단위가 아닌 각으로 돌린 상자 · 움직이는 그림): 모드 없는 클라이언트가
+            // 리소스 팩만으로 같은 모습을 보는지 — 검 · 낫을 차례로 들어 사진, 그다음 들고 있던 무기로 되돌리고 원래 장면으로
+            case 950 -> {
+                laeKeep = p.getMainHandItem().copy();
+                Item sword = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("sword_laevateinn_l40"));
+                check("laevateinn sword item", sword instanceof RpgWeaponItem);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(sword));
+                next(p, 951, 40);
+            }
+            case 951 -> {
+                say(p, "shot 02a_laevateinn_sword");
+                next(p, 952, 40);
+            }
+            case 952 -> {
+                Item scythe = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("scythe_laevateinn_l40"));
+                check("laevateinn scythe item", scythe instanceof RpgWeaponItem);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(scythe));
+                next(p, 953, 40);
+            }
+            case 953 -> {
+                say(p, "shot 02a_laevateinn_scythe");
+                next(p, 955, 40);
+            }
+            // 2026-12-17 단검은 뒤로 잡음 (모델의 손 자세 — 리소스 팩만으로): 모드 없는 클라이언트에서 레바테인 단검을 든 모습
+            case 955 -> {
+                Item dagger = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("dagger_laevateinn_l40"));
+                check("laevateinn dagger item", dagger instanceof RpgWeaponItem);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dagger));
+                next(p, 956, 40);
+            }
+            case 956 -> {
+                say(p, "shot 02a_laevateinn_dagger");
+                next(p, 960, 40);
+            }
+            // 2026-12-18 실험 (아이템 모델의 transformation — 26.1 팩 형식 83): 같은 자세를 구운 프레임 (ref) 과 transformation 여러 꼴로 들어 견줌
+            case 960, 962, 964, 966, 968, 970 -> {
+                String[] names = {"ref", "h1", "h2", "h1m", "h1c", "h1r"};
+                ItemStack paper = new ItemStack(net.minecraft.world.item.Items.PAPER);
+                paper.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, Mmorpg.rpg("fpx_t_" + names[(step - 960) / 2]));
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, paper);
+                next(p, step + 1, 30);
+            }
+            case 961, 963, 965, 967, 969, 971 -> {
+                String[] names = {"ref", "h1", "h2", "h1m", "h1c", "h1r"};
+                say(p, "shot 02x_fpx_" + names[(step - 961) / 2]);
+                next(p, step == 971 ? 954 : step + 1, 30);
+            }
+            case 954 -> {
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, laeKeep);
+                laeKeep = ItemStack.EMPTY;
+                next(p, 900, 20);
             }
             // 2026-12-11 장비 큐브 (모드 없는 클라이언트 — 큐브 12종의 가방 그림 · 손에 든 모습 · 열기 연출): 가방 둘째 줄부터 섬마다 한 묶음 →
             // 왼손에 사막 섬 큐브를 들고 초월이 나오게 굴려 엶 (색 오름 · 터짐 사진) → 갑옷 하나가 가방으로 → 치우고 원래 장면으로
