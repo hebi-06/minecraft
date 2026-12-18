@@ -324,25 +324,12 @@ public final class MotionRender {
     private static final Pose FP2 = new Pose();
 
     /**
-     * 1인칭 무기 손잡이 자리 (손에 든 아이템 자리 → 손잡이, 화면 공간 칸 · 오른손 — tools/weapon_models.py 의 J_P − JAVA_FP_ARM).
-     * 무기 모델의 1인칭 display 가 손잡이를 손 자리에서 이만큼 떨어뜨려 두므로, 회전은 이 점을 축으로 (아니면 무기가 화면 밖으로 휘둘림)
+     * 무기 종류 → 1인칭 손잡이 자리 (손에 든 아이템 자리 → 손잡이, 화면 공간 칸 · 오른손). 무기 모델의 1인칭 display 가 손잡이를 손 자리에서 이만큼
+     * 떨어뜨려 두므로, 회전은 이 점을 축으로 (아니면 무기가 화면 밖으로 휘둘림). 2026-12-18 값은 공통 코드 {@link mmorpg.fabric.motion.FpPose#grip} 에 —
+     * 모드 없는 클라이언트의 1인칭 프레임 (서버가 만듦) 과 같은 수
      */
-    private static final Vector3f GRIP = new Vector3f(0.266F, -0.099F, -0.655F);
-    /** 2026-12-17 단검은 뒤로 잡음: 쉬는 자세 (뒤로 잡은 모습) 의 손잡이 — 앞으로 세워 든 자리는 ReverseGrip.FP_GRIP_FORWARD (예전 0.143, -0.002, -0.405) */
-    private static final Vector3f GRIP_DAGGER = ReverseGrip.FP_GRIP;
-    private static final Vector3f GRIP_SHIELD = new Vector3f(0.331F, 0.019F, -0.468F);
-    private static final Vector3f GRIP_WAND = new Vector3f(0.491F, -0.282F, -0.780F);
-    private static final Vector3f GRIP_BOW = new Vector3f(0.612F, 0.204F, -1.155F);
-
-    /** 무기 종류 → 1인칭 손잡이 자리 (칼 · 도끼 · 마검 · 창 · 낫 · 망치 · 홀 · 그 밖은 GRIP) */
     static Vector3f grip(String type) {
-        return switch (type) {
-            case "dagger" -> GRIP_DAGGER;
-            case "shield" -> GRIP_SHIELD;
-            case "wand" -> GRIP_WAND;
-            case "bow" -> GRIP_BOW;
-            default -> GRIP;
-        };
+        return mmorpg.fabric.motion.FpPose.grip(type);
     }
 
     /** 주 손을 그리기 시작할 때 (submitArmWithItem 처음) 의 자리 — 바닐라가 손 자리까지 옮긴 몫을 재는 기준 */

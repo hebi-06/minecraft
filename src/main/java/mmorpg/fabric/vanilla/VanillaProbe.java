@@ -60,6 +60,8 @@ final class VanillaProbe {
     private static ItemStack helmet = ItemStack.EMPTY;
     /** 장비 큐브 장면 동안 치워 둔 왼손 아이템 */
     private static ItemStack cubeOff = ItemStack.EMPTY;
+    /** 맨팔 실험 동안 치워 둔 왼손 아이템 */
+    private static ItemStack armKeep = ItemStack.EMPTY;
     /** 레바테인 장면 동안 치워 둔 오른손 아이템 */
     private static ItemStack laeKeep = ItemStack.EMPTY;
     private static int artBefore, runesBefore;
@@ -153,20 +155,63 @@ final class VanillaProbe {
             }
             case 956 -> {
                 say(p, "shot 02a_laevateinn_dagger");
-                next(p, 960, 40);
+                next(p, 957, 40);
             }
-            // 2026-12-18 실험 (아이템 모델의 transformation — 26.1 팩 형식 83): 같은 자세를 구운 프레임 (ref) 과 transformation 여러 꼴로 들어 견줌
-            case 960, 962, 964, 966, 968, 970 -> {
-                String[] names = {"ref", "h1", "h2", "h1m", "h1c", "h1r"};
-                ItemStack paper = new ItemStack(net.minecraft.world.item.Items.PAPER);
-                paper.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, Mmorpg.rpg("fpx_t_" + names[(step - 960) / 2]));
-                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, paper);
+            // 2026-12-18 1인칭 동작마다 제 프레임 (FpFrames — 손 모델 디자인마다 정의 rpg:w/<디자인>): 자리표 컨셉 무기 (예전에는 1인칭 프레임이 없어 바닐라
+            // 휘두르기만) 를 들고 룬 동작 (어스 브레이커 rn_ground_slam — 예전에는 닮은 대표 dash 로 보임) → 내려찍는 중의 사진
+            case 957 -> {
+                Item sword = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("sword_abyss_l40"));
+                check("placeholder sword item", sword instanceof RpgWeaponItem);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(sword));
+                log("fp frames: definitions " + FpFrames.builtDefinitions + " frames " + FpFrames.builtFrames + " leaves " + FpFrames.builtLeaves + " json "
+                        + FpFrames.builtChars + " · items with frames " + VanillaFirstPerson.wrappedCount());
+                check("fp design definitions built", FpFrames.builtDefinitions >= 300 && FpFrames.builtLeaves > 0);
+                next(p, 958, 30);
+            }
+            case 958 -> {
+                VanillaFirstPerson.resetCounters();
+                VanillaFirstPerson.play(p, "rn_ground_slam", 1F);
+                check("fp own frames on placeholder weapon", "rn_ground_slam".equals(VanillaFirstPerson.lastAsked) && VanillaFirstPerson.ownPlays == 1);
+                next(p, 959, 9);
+            }
+            case 959 -> {
+                say(p, "shot 02b_placeholder_fp_slam");
+                next(p, 972, 40);
+            }
+            // 2026-12-18 실험 (1인칭 맨팔 — 왼손 칸 아이템으로 그린 팔 뼈가 바닐라 맨팔과 같은 자리인지): 빈손 (바닐라가 오른팔을 그림) → 주 손에 빈 그림 아이템 ·
+            // 왼손 칸에 팔 아이템 (zRot 0.1 · 0)
+            case 972 -> {
+                armKeep = p.getOffhandItem().copy();
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                next(p, 973, 30);
+            }
+            case 973 -> {
+                say(p, "shot 02y_arm_vanilla");
+                next(p, 974, 30);
+            }
+            case 974, 976 -> {
+                VanillaRig.Skin skin = VanillaRig.skinOf(p);
+                String variant = skin.slim() ? "slim" : "wide";
+                log("arm test skin " + variant + "/" + skin.vanilla());
+                ItemStack none = new ItemStack(net.minecraft.world.item.Items.PAPER);
+                none.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, Mmorpg.rpg("fpa_t_none"));
+                ItemStack arm = new ItemStack(net.minecraft.world.item.Items.PAPER);
+                arm.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, Mmorpg.rpg("fpa_t_" + variant + (step == 974 ? "_z1" : "_z0")));
+                arm.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(List.of(), List.of(),
+                        List.of(skin.vanilla() == null ? "steve" : skin.vanilla()), List.of()));
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, none);
+                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, arm);
                 next(p, step + 1, 30);
             }
-            case 961, 963, 965, 967, 969, 971 -> {
-                String[] names = {"ref", "h1", "h2", "h1m", "h1c", "h1r"};
-                say(p, "shot 02x_fpx_" + names[(step - 961) / 2]);
-                next(p, step == 971 ? 954 : step + 1, 30);
+            case 975, 977 -> {
+                say(p, step == 975 ? "shot 02y_arm_item_z1" : "shot 02y_arm_item_z0");
+                next(p, step == 975 ? 976 : 978, 30);
+            }
+            case 978 -> {
+                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, armKeep);
+                armKeep = ItemStack.EMPTY;
+                next(p, 954, 10);
             }
             case 954 -> {
                 p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, laeKeep);
@@ -1220,13 +1265,18 @@ final class VanillaProbe {
                     keys.add(k.substring(7) + ":b6");
                     continue;
                 }
-                if (k.startsWith("runefp:")) {
+                if (k.startsWith("runefp:") || k.startsWith("runefpw:") || k.startsWith("runew:")) {
                     // 2026-11-17 룬 1인칭 (runefp:<계열 또는 계열_등급> — 쓴 사람의 눈: films/vanilla_runefp_<계열>_<등급>)
-                    String f = k.substring(7);
+                    // 2026-12-18 칼을 든 채 (runew: 3인칭 · runefpw: 1인칭 — films/vanilla_runew_… · vanilla_runefpw_…): 룬 동작의 1인칭 무기 프레임이 3인칭 몸 동작과
+                    // 같은지 견주기 (다른 룬 영상은 빈손 — 가방을 비움)
+                    boolean fpw = k.startsWith("runefpw:");
+                    boolean w3 = k.startsWith("runew:");
+                    String f = k.substring(k.indexOf(':') + 1);
+                    String tail = (w3 ? "" : ":fp") + (fpw || w3 ? ":w" : "");
                     if (mmorpg.core.Runes.ALL_FAMILIES.contains(f)) {
-                        for (String g : mmorpg.core.Runes.GRADE_ORDER) if (mmorpg.core.Runes.hasGrade(f, g)) keys.add(f + "_" + g + ":fp");
+                        for (String g : mmorpg.core.Runes.GRADE_ORDER) if (mmorpg.core.Runes.hasGrade(f, g)) keys.add(f + "_" + g + tail);
                     } else {
-                        keys.add(f + ":fp");
+                        keys.add(f + tail);
                     }
                     continue;
                 }
@@ -1253,6 +1303,8 @@ final class VanillaProbe {
             boolean old = k0.startsWith("old:");
             boolean preK = k0.startsWith("pre:"); // 2026-11-27 runepre:
             String k = old || preK ? k0.substring(4) : k0;
+            boolean wk = k.endsWith(":w"); // 2026-12-18 runew: · runefpw: (칼을 든 채)
+            if (wk) k = k.substring(0, k.length() - 2);
             boolean b6k = k.endsWith(":b6"); // 2026-11-28 runeb6:
             if (b6k) k = k.substring(0, k.length() - 3);
             boolean bossk = k.endsWith(":boss"); // 2026-11-18 runeboss:
@@ -1265,7 +1317,7 @@ final class VanillaProbe {
             String g = k.substring(cut + 1);
             String id = mmorpg.core.Runes.runeId(fam, g);
             if (mmorpg.core.Runes.parseRune(id) == null) continue;
-            FILM_RUNES.add((old ? "old:" + id : preK ? "pre:" + id : id) + (fpk ? ":fp" : "") + (bossk ? ":boss" : "") + (b6k ? ":b6" : ""));
+            FILM_RUNES.add((old ? "old:" + id : preK ? "pre:" + id : id) + (fpk ? ":fp" : "") + (bossk ? ":boss" : "") + (b6k ? ":b6" : "") + (wk ? ":w" : ""));
             if (b6k) {
                 // 2026-11-29 얼음 여왕의 분노 6돌 무너지는 왕관 (빙하 붕괴 42틱 뒤 — 210장이면 붕괴 무렵에 끝남, CI 46231166149) 은 280장
                 FILM_FRAMES.add("glacier".equals(fam) ? 280 : 210);
@@ -1410,6 +1462,8 @@ final class VanillaProbe {
         }
         // 2026-11-17 룬 1인칭 (runefp: — 끝에 :fp)
         String entry = FILM_RUNES.get(i);
+        boolean armed = entry.endsWith(":w"); // 2026-12-18 runew: · runefpw: (40렙 영웅 칼을 든 채)
+        if (armed) entry = entry.substring(0, entry.length() - 2);
         boolean b6Look = entry.endsWith(":b6"); // 2026-11-28 runeb6: (6돌로 씀)
         if (b6Look) entry = entry.substring(0, entry.length() - 3);
         boolean bossLook = entry.endsWith(":boss"); // 2026-11-18 runeboss: (과녁 가운데 보스)
@@ -1464,8 +1518,8 @@ final class VanillaProbe {
             }
             SPAWNED.add(e);
         }
-        String name = "vanilla_" + (fpLook ? "runefp_" : "") + (bossLook ? "runeboss_" : "") + r.family() + "_" + r.grade() + (oldLook ? "_old" : "")
-                + (preLook ? "_pre" : "") + (b6Look ? "_b6" : "");
+        String name = "vanilla_" + (fpLook ? (armed ? "runefpw_" : "runefp_") : armed ? "runew_" : "") + (bossLook ? "runeboss_" : "") + r.family() + "_" + r.grade()
+                + (oldLook ? "_old" : "") + (preLook ? "_pre" : "") + (b6Look ? "_b6" : "");
         int frames = FILM_FRAMES.get(Math.min(i, FILM_FRAMES.size() - 1));
         if (fpLook) {
             // 2026-11-17 1인칭: 쓴 사람의 눈 (사진기 카메라 끔 — 눈앞 그림도 보임 · 내 뼈 몸 보기 끔, 직업 jobfp 와 같음) — 룬 그림이 1인칭 화면을 덮는지 보기
@@ -1489,7 +1543,7 @@ final class VanillaProbe {
         }
         // 2026-11-13 평타 강화 룬 (피의 칼날 · 검신 강림 …): 칼을 들고 쓴 뒤 평타 넷 (평타마다 붙는 연출 — 검신 강림의 어깨 위 검이 찌름)
         boolean strikeRune = r.family().equals("strike");
-        if (strikeRune) {
+        if (strikeRune || armed) {
             run(server, "item replace entity " + NAME + " hotbar.0 with rpg:sword_l40_hero");
             p.getInventory().setSelectedSlot(0);
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));
@@ -2580,12 +2634,14 @@ final class VanillaProbe {
             Tasks.later(at + 3, () -> say(p, "now use"));
             Tasks.later(frames, () -> {
                 log("fp film " + type + ": played " + VanillaFirstPerson.played + " (basic " + mark[0] + " skills " + (mark[1] - mark[0]) + " mapped "
-                        + VanillaFirstPerson.mappedPlays + ") last " + VanillaFirstPerson.lastMotion + " ticks " + VanillaFirstPerson.lastTicks + " resent "
+                        + VanillaFirstPerson.mappedPlays + " own " + VanillaFirstPerson.ownPlays + ") last " + VanillaFirstPerson.lastMotion + " ticks " + VanillaFirstPerson.lastTicks + " resent "
                         + VanillaFirstPerson.resent + " drops " + VanillaFirstPerson.drops + " uses " + VanillaFirstPerson.uses + " uses-in-cooldown "
                         + VanillaFirstPerson.usesInCooldown + " hand " + p.getMainHandItem());
                 VanillaFirstPerson.noSwingOn = true;
                 check("fp basic plays " + type, mark[0] >= 4);
-                check("fp skill motions play (mapped to baked) " + type, mark[1] - mark[0] >= plays.size() && (plays.isEmpty() || VanillaFirstPerson.mappedPlays >= 1));
+                // 2026-12-18 룬 · 직업 스킬 동작은 제 프레임 (이 종류 무기로 나올 수 있는 것) — 닮은 대표로 바꿔 보여 준 것은 이 종류로는 나오지 않는 동작뿐
+                check("fp skill motions play " + type, mark[1] - mark[0] >= plays.size());
+                check("fp skill motions play their own frames " + type, plays.isEmpty() || VanillaFirstPerson.ownPlays >= 1);
                 check("fp drop blocked " + type, VanillaFirstPerson.drops >= 2 && p.getMainHandItem().getItem() instanceof mmorpg.fabric.RpgWeaponItem);
                 check("fp use reaches server in cooldown " + type, VanillaFirstPerson.usesInCooldown >= 1);
                 VanillaFirstPerson.enabled = wasEnabled;

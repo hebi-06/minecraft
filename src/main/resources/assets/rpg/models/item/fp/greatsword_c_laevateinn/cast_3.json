@@ -1,1 +1,0 @@
-{"credit":"MMO RPG — 1인칭 모션 (tools/fp_frames.py 가 poses.json 의 fp 열쇠로 만듦, 손으로 고치지 않음)","parent":"rpg:item/model/greatsword_c_laevateinn","display":{"firstperson_righthand":{"rotation":[2.0263,0.0199,-3.4372],"translation":[1.94,11.4361,-7.0458],"scale":[0.7958,0.7958,0.7958]}}}

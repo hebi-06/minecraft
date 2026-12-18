@@ -355,14 +355,14 @@ public final class VanillaCosmetics {
             if (stack.getItem() instanceof RpgWeaponItem) fp = VanillaFirstPerson.motionFor(receiver, stack);
             // 2026-11-13 드라군 변신 (hideHands): 내 무기 — 손 (1 · 3인칭) 에서 빈 그림 (가방 · 핫바 · 땅은 그대로)
             if (stack.getItem() instanceof RpgWeaponItem && HANDS_HIDDEN.contains(receiver.getUUID())) {
-                out.set(DataComponents.CUSTOM_MODEL_DATA, cmd("hide", fp));
+                weaponLook(out, stack.getItem(), "hide", null, fp);
                 return;
             }
             Look own = LOOKS.get(receiver.getUUID());
             // 2026-11-13 뼈 몸 · 내 모션 보기 (hideOwnHands): 3인칭 손에서만 빈 그림 (뼈 몸이 무기를 듦) — 1인칭은 그대로 (스킨이면 스킨)
             if (stack.getItem() instanceof RpgWeaponItem && OWN_HIDDEN.contains(receiver.getUUID())) {
                 String skin = own == null ? null : own.weaponSkin(weaponType(stack.getItem()));
-                out.set(DataComponents.CUSTOM_MODEL_DATA, cmd(skin != null && SKINS.contains(skin) ? "hide3p:" + skin : "hide3p", fp));
+                weaponLook(out, stack.getItem(), "hide3p", skin, fp);
                 return;
             }
             // 뼈 몸 · 내 모션 보기 동안은 내 화면의 진짜 머리에도 장식을 그리지 않음 (뼈 몸의 머리가 씀 — 투명할 때와 같게)
@@ -371,9 +371,7 @@ public final class VanillaCosmetics {
         if (!view.person()) return;
         Item item = stack.getItem();
         if (item instanceof RpgWeaponItem) {
-            String skin = view.look().weaponSkin(weaponType(item));
-            if (skin != null && SKINS.contains(skin)) out.set(DataComponents.CUSTOM_MODEL_DATA, cmd(skin, fp));
-            else if (fp != null) out.set(DataComponents.CUSTOM_MODEL_DATA, cmd("", fp));
+            weaponLook(out, item, "", view.look().weaponSkin(weaponType(item)), fp);
             VanillaFirstPerson.noSwing(out, stack); // 2026-11-18 1인칭 모션 시범: 바닐라 휘두르기 끔 (시범을 켰을 때만)
             return;
         }
@@ -399,6 +397,27 @@ public final class VanillaCosmetics {
             default -> {
             }
         }
+    }
+
+    private static final Map<String, Identifier> WEAPON_MODELS = new ConcurrentHashMap<>();
+
+    /**
+     * 2026-12-18 모드 없는 클라이언트에 가는 무기의 모습: 손 모델 디자인의 정의 (item_model = rpg:w/&lt;디자인&gt; — {@link FpFrames}: 스킨이면 스킨의 디자인) +
+     * custom_model_data 글자 [모습 ("" · "hide" 손에서 빈 그림 · "hide3p" 3인칭 손에서만), 1인칭 동작 이름 (없으면 ""), 아이템 경로 (가방 그림)].
+     * 예전에는 item_model 은 아이템 그대로 두고 글자 0번에 스킨 키 · 숨김을 넣어 아이템 정의 안에서 골랐음 (정의마다 스킨 × 프레임 나무).
+     * 정의가 없는 디자인이면 아이템 정의 그대로 (스킨 · 숨김 없이)
+     */
+    private static void weaponLook(ItemStack out, Item item, String state, String skin, String fp) {
+        String design = null;
+        if (skin != null && SKINS.contains(skin)) {
+            CosmeticDefs.Def d = CosmeticDefs.get(skin);
+            if (d != null && FpFrames.hasDesign(d.design())) design = d.design();
+        }
+        if (design == null) design = FpFrames.designOf(item);
+        if (design == null) return;
+        out.set(DataComponents.ITEM_MODEL, WEAPON_MODELS.computeIfAbsent(design, k -> Mmorpg.rpg(FpFrames.DIR + "/" + k)));
+        out.set(DataComponents.CUSTOM_MODEL_DATA,
+                new CustomModelData(List.of(), List.of(), List.of(state, fp == null ? "" : fp, BuiltInRegistries.ITEM.getKey(item).getPath()), List.of()));
     }
 
     /** 받는 사람 (연결이 없는 문맥 — 설명 만들기 등 — 이면 null) */
@@ -465,8 +484,9 @@ public final class VanillaCosmetics {
         if (itemId == null || !BuiltInRegistries.ITEM.containsKey(itemId)) return null;
         ItemStack out = new ItemStack(net.minecraft.world.item.Items.PAPER);
         out.set(DataComponents.ITEM_MODEL, itemId);
-        String skin = lookOf(owner).weaponSkin(weaponType(BuiltInRegistries.ITEM.getValue(itemId)));
-        if (skin != null && SKINS.contains(skin)) out.set(DataComponents.CUSTOM_MODEL_DATA, cmd(skin));
+        // 2026-12-18 스킨은 그 디자인의 정의로 (rpg:w/<디자인> — weaponLook)
+        Item item = BuiltInRegistries.ITEM.getValue(itemId);
+        if (item instanceof RpgWeaponItem) weaponLook(out, item, "", lookOf(owner).weaponSkin(weaponType(item)), null);
         return out;
     }
 
