@@ -1228,13 +1228,18 @@ final class VanillaProbe {
                     keys.add(k.substring(7) + ":b6");
                     continue;
                 }
-                if (k.startsWith("runefp:")) {
+                if (k.startsWith("runefp:") || k.startsWith("runefpw:") || k.startsWith("runew:")) {
                     // 2026-11-17 룬 1인칭 (runefp:<계열 또는 계열_등급> — 쓴 사람의 눈: films/vanilla_runefp_<계열>_<등급>)
-                    String f = k.substring(7);
+                    // 2026-12-18 칼을 든 채 (runew: 3인칭 · runefpw: 1인칭 — films/vanilla_runew_… · vanilla_runefpw_…): 룬 동작의 1인칭 무기 프레임이 3인칭 몸 동작과
+                    // 같은지 견주기 (다른 룬 영상은 빈손 — 가방을 비움)
+                    boolean fpw = k.startsWith("runefpw:");
+                    boolean w3 = k.startsWith("runew:");
+                    String f = k.substring(k.indexOf(':') + 1);
+                    String tail = (w3 ? "" : ":fp") + (fpw || w3 ? ":w" : "");
                     if (mmorpg.core.Runes.ALL_FAMILIES.contains(f)) {
-                        for (String g : mmorpg.core.Runes.GRADE_ORDER) if (mmorpg.core.Runes.hasGrade(f, g)) keys.add(f + "_" + g + ":fp");
+                        for (String g : mmorpg.core.Runes.GRADE_ORDER) if (mmorpg.core.Runes.hasGrade(f, g)) keys.add(f + "_" + g + tail);
                     } else {
-                        keys.add(f + ":fp");
+                        keys.add(f + tail);
                     }
                     continue;
                 }
@@ -1261,6 +1266,8 @@ final class VanillaProbe {
             boolean old = k0.startsWith("old:");
             boolean preK = k0.startsWith("pre:"); // 2026-11-27 runepre:
             String k = old || preK ? k0.substring(4) : k0;
+            boolean wk = k.endsWith(":w"); // 2026-12-18 runew: · runefpw: (칼을 든 채)
+            if (wk) k = k.substring(0, k.length() - 2);
             boolean b6k = k.endsWith(":b6"); // 2026-11-28 runeb6:
             if (b6k) k = k.substring(0, k.length() - 3);
             boolean bossk = k.endsWith(":boss"); // 2026-11-18 runeboss:
@@ -1273,7 +1280,7 @@ final class VanillaProbe {
             String g = k.substring(cut + 1);
             String id = mmorpg.core.Runes.runeId(fam, g);
             if (mmorpg.core.Runes.parseRune(id) == null) continue;
-            FILM_RUNES.add((old ? "old:" + id : preK ? "pre:" + id : id) + (fpk ? ":fp" : "") + (bossk ? ":boss" : "") + (b6k ? ":b6" : ""));
+            FILM_RUNES.add((old ? "old:" + id : preK ? "pre:" + id : id) + (fpk ? ":fp" : "") + (bossk ? ":boss" : "") + (b6k ? ":b6" : "") + (wk ? ":w" : ""));
             if (b6k) {
                 // 2026-11-29 얼음 여왕의 분노 6돌 무너지는 왕관 (빙하 붕괴 42틱 뒤 — 210장이면 붕괴 무렵에 끝남, CI 46231166149) 은 280장
                 FILM_FRAMES.add("glacier".equals(fam) ? 280 : 210);
@@ -1418,6 +1425,8 @@ final class VanillaProbe {
         }
         // 2026-11-17 룬 1인칭 (runefp: — 끝에 :fp)
         String entry = FILM_RUNES.get(i);
+        boolean armed = entry.endsWith(":w"); // 2026-12-18 runew: · runefpw: (40렙 영웅 칼을 든 채)
+        if (armed) entry = entry.substring(0, entry.length() - 2);
         boolean b6Look = entry.endsWith(":b6"); // 2026-11-28 runeb6: (6돌로 씀)
         if (b6Look) entry = entry.substring(0, entry.length() - 3);
         boolean bossLook = entry.endsWith(":boss"); // 2026-11-18 runeboss: (과녁 가운데 보스)
@@ -1472,8 +1481,8 @@ final class VanillaProbe {
             }
             SPAWNED.add(e);
         }
-        String name = "vanilla_" + (fpLook ? "runefp_" : "") + (bossLook ? "runeboss_" : "") + r.family() + "_" + r.grade() + (oldLook ? "_old" : "")
-                + (preLook ? "_pre" : "") + (b6Look ? "_b6" : "");
+        String name = "vanilla_" + (fpLook ? (armed ? "runefpw_" : "runefp_") : armed ? "runew_" : "") + (bossLook ? "runeboss_" : "") + r.family() + "_" + r.grade()
+                + (oldLook ? "_old" : "") + (preLook ? "_pre" : "") + (b6Look ? "_b6" : "");
         int frames = FILM_FRAMES.get(Math.min(i, FILM_FRAMES.size() - 1));
         if (fpLook) {
             // 2026-11-17 1인칭: 쓴 사람의 눈 (사진기 카메라 끔 — 눈앞 그림도 보임 · 내 뼈 몸 보기 끔, 직업 jobfp 와 같음) — 룬 그림이 1인칭 화면을 덮는지 보기
@@ -1497,7 +1506,7 @@ final class VanillaProbe {
         }
         // 2026-11-13 평타 강화 룬 (피의 칼날 · 검신 강림 …): 칼을 들고 쓴 뒤 평타 넷 (평타마다 붙는 연출 — 검신 강림의 어깨 위 검이 찌름)
         boolean strikeRune = r.family().equals("strike");
-        if (strikeRune) {
+        if (strikeRune || armed) {
             run(server, "item replace entity " + NAME + " hotbar.0 with rpg:sword_l40_hero");
             p.getInventory().setSelectedSlot(0);
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));
