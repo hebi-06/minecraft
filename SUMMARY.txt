@@ -1,0 +1,12 @@
+run: 50276781104  attempt: 1
+commit: b81afb8cdb33bc5fd178cea7ea2761f5edd2ae4b
+versions: success
+core: success
+build: success
+prod: success
+gametest: success
+client g1 (none): skipped
+vanilla-client: success
+client g2 (none): skipped
+vanilla-client: success
+client (all groups): success
