@@ -396,7 +396,10 @@ public final class JobTraits14 {
         return Math.max(0, Math.min(1, 1 - p.getHealth() / max));
     }
 
-    /** RpgCombat.dealtMult: 1 + price × min(잃은 체력, priceCap) — 평타 · 직업 스킬 · 룬 */
+    /**
+     * RpgCombat.dealtMult: 1 + price × min(잃은 체력, priceCap) — 평타 · 직업 스킬 · 룬. 2026-12-19 7판 (사용자 "ㅈㄴ 쎄네 살짝만 낮출까? 한 1.27~1.29정도"):
+     * jobs.json 의 price 0.4 → 0.2 · priceCap 0.9 → 0.75 (체력 25% 아래는 같음 · 최대 +15% — 특성 포함 최고점이 검사 바탕의 1.28)
+     */
     public static double bloodPrice(ServerPlayer p) {
         Jobs.Job j = priceJob(p);
         if (j == null || !RpgHealth.isRpgMode(p)) return 1;

@@ -129,7 +129,7 @@ public final class StatRolesTest {
         check(near(StatRoles.growth(ar, 60), 1.14) && near(StatRoles.growth(mg, 20), 0.87) && near(StatRoles.growth(mg, 60), 1.39)
                 && near(StatRoles.growth(Jobs.job("arcmage"), 50), (1.01 + 1.39) / 2) && near(StatRoles.growth(Jobs.job("giantslayer"), 40), 0.95)
                 && near(StatRoles.growth(Jobs.job("frostraider"), 60), 0.95), "archer · mage growth (2nd = 1st line)");
-        check(near(StatRoles.growth(wl, 50), 1.1) && near(StatRoles.growth(wl, 60), 1.13) && near(StatRoles.growth(wl, 55), (1.1 + 1.13) / 2) && near(StatRoles.growth(wl, 40), 1.1)
+        check(near(StatRoles.growth(wl, 50), 1.11) && near(StatRoles.growth(wl, 60), 1.13) && near(StatRoles.growth(wl, 55), (1.11 + 1.13) / 2) && near(StatRoles.growth(wl, 40), 1.11)
                 && near(StatRoles.growth(dk, 50), 1.26) && near(StatRoles.growth(dk, 60), 1.36) && near(StatRoles.growth(dk, 99), 1.36), "warlock · darkknight growth (6판 — own table)");
         // 6판은 올리기만 함: 전사 줄은 어느 레벨에서도 5판 (0.97 · 0.86 · 0.80) 아래가 아니고, 피를 쓰는 두 직업은 1 위
         for (int lv = 1; lv <= 60; lv++) {

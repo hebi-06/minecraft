@@ -611,9 +611,9 @@ public final class JobsTest {
         check(dk.trait().name().equals("탐식") && dk.trait().max() == 100 && near(dk.trait().def().numOr("bite", 0), 12) && near(dk.trait().def().numOr("basic", 0), 4)
                 && near(dk.trait().def().numOr("keep", 0), 160) && near(dk.trait().def().numOr("decay", 0), 10) && near(dk.trait().def().numOr("devour", 0), 0.08)
                 && near(dk.trait().def().numOr("devourCap", 0), 6) && near(dk.trait().def().numOr("heal", 0), 0.06) && near(dz.num("bite", 0), 0.8)
-                && near(dz.num("speed", 0), 0.3) && near(dz.num("hunger", 0), 3) && near(dz.num("cost", 0), 0.15) && near(dk.trait().def().numOr("price", 0), 0.4)
-                && near(dk.trait().def().numOr("priceCap", 0), 0.9),
-                "탐식 +12 · 평타 +4 · 8초 뒤 10 씩 · 삼킴 8% (× 6) · 회복 6% · 프렌지 피 15% · × 0.8 · +30% · 세 배 · 피의 대가 0.4 (90% 까지)");
+                && near(dz.num("speed", 0), 0.3) && near(dz.num("hunger", 0), 3) && near(dz.num("cost", 0), 0.15) && near(dk.trait().def().numOr("price", 0), 0.2)
+                && near(dk.trait().def().numOr("priceCap", 0), 0.75),
+                "탐식 +12 · 평타 +4 · 8초 뒤 10 씩 · 삼킴 8% (× 6) · 회복 6% · 프렌지 피 15% · × 0.8 · +30% · 세 배 · 피의 대가 0.2 (잃은 체력 75% 까지 — 2026-12-19 7판, 전 0.4 · 90%)");
         // 유틸 · 범위 · 선딜
         check("narrow".equals(Jobs.areaKind(yg)) && "narrow".equals(Jobs.areaKind(yr)) && Jobs.areaKind(yt) == null && Jobs.areaKind(yu) == null
                 && Jobs.utils(yg).equals(List.of("pull", "taunt")) && Jobs.utils(yr).equals(List.of("blink", "knock"))
@@ -729,7 +729,12 @@ public final class JobsTest {
                 "소울본드 10.5초 · 애시본 12.5초 태세 (2026-11-17 쿨 32 · 37초 — 궁극기 ÷ 2 + 2)");
         // 초당 피해: 세인트 = 1차 × 1.2 · 워록 = 1차 × 3.1 (2026-11-28 피의 대가 — 특성 포함 체력 90% ×1.00 · 60% ×1.11 · 25% ×1.25, claude/job-trait-balance.md)
         check(near(Jobs.advanceDps(sa), 1.2) && near(Jobs.advanceDps(wk), 3.1) && near(dps(sa) / dps(pr), 1.2, 0.005) && near(dps(wk) / dps(pr), 3.1, 0.005)
-                && near(wk.trait().def().numOr("price", 0), 0.4) && near(wk.trait().def().numOr("priceCap", 0), 0.9), "saint × 1.2 · warlock × 3.1 · 피의 대가 0.4");
+                && near(wk.trait().def().numOr("price", 0), 0.2) && near(wk.trait().def().numOr("priceCap", 0), 0.75),
+                "saint × 1.2 · warlock × 3.1 · 피의 대가 0.2 (75% 까지 — 2026-12-19 7판)");
+        // 7판: 두 직업의 피의 대가는 같은 값이고 최대 +15% (설명 글도 같은 수)
+        check(near(wk.trait().def().numOr("price", 0) * wk.trait().def().numOr("priceCap", 0), 0.15)
+                && wk.trait().desc().contains("+0.2%") && wk.trait().desc().contains("최대 +15%")
+                && Jobs.job("darkknight").trait().desc().contains("+0.2%") && Jobs.job("darkknight").trait().desc().contains("최대 +15%"), "피의 대가 최대 +15% · 설명 글");
         // 같은 적을 여러 번 치는 것은 10틱 넘게
         check(sw.num("every", 0) * 2 >= 10 && su.num("every", 0) >= 10 && su.num("bloomAt", 0) - su.num("first", 0) - (su.num("storms", 0) - 1) * su.num("every", 0) >= 10
                 && wm.num("every", 0) >= 10 && wn.num("every", 0) >= 10 && wn.num("burstAt", 0) - wn.num("first", 0) - (wn.num("drains", 0) - 1) * wn.num("every", 0) >= 10

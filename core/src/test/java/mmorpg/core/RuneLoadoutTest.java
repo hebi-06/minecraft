@@ -197,7 +197,7 @@ public final class RuneLoadoutTest {
         }
 
         // ① 근접 · 원거리 직업의 피해 조합 (룬 몫) — 룬 위력이 같으므로 거리 · 시전 몫만큼만 다름
-        // 2026-12-18 6판: 직업의 성장 곡선 (StatRoles.growth — 전사 0.95 · 워록 1.1 · 다크 나이트 1.26) 은 직업의 세기라 룬 몫을 견줄 때는 뺌 (곡선 없이 같은 룬 · 같은 위력)
+        // 2026-12-18 6판: 직업의 성장 곡선 (StatRoles.growth — 전사 0.95 · 워록 1.11 · 다크 나이트 1.26) 은 직업의 세기라 룬 몫을 견줄 때는 뺌 (곡선 없이 같은 룬 · 같은 위력)
         double meleeMax = 0, farMin = Double.MAX_VALUE;
         for (JV v : jobs.values()) {
             double flat = v.dmgRunes() / StatRoles.growth(Jobs.job(v.id()), 40);

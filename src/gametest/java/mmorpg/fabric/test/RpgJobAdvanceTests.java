@@ -3034,9 +3034,9 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(RpgJobTests.close(JobTraits14.lastPaid(sp, sp), RpgHealth.maxOf(sp) * 0.08, 0.05), "the drain is remembered: " + JobTraits14.lastPaid(sp, sp));
         }));
         steps.add(new RpgJobTests.Step(13, () -> {
-            // 2026-11-28 피의 대가: 랜스는 빼앗은 뒤 (체력 92%) 맞고 되돌림 (+4%) 은 맞은 뒤 — 맞을 때의 배율 (1 + 0.4 × 8%)
-            double want = RpgJobTests.expected(sp, j, j.skill(0), 3.0) * 1.2 / JobTraits14.bloodPrice(sp) * (1 + 0.4 * 0.08);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "생귄 랜스 (몫 둘 — +20% · 피의 대가 +3.2%) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            // 2026-11-28 피의 대가: 랜스는 빼앗은 뒤 (체력 92%) 맞고 되돌림 (+4%) 은 맞은 뒤 — 맞을 때의 배율 (1 + price × 8% — 2026-12-19 7판 price 0.2)
+            double want = RpgJobTests.expected(sp, j, j.skill(0), 3.0) * 1.2 / JobTraits14.bloodPrice(sp) * (1 + j.trait().def().numOr("price", 0) * 0.08);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "생귄 랜스 (몫 둘 — +20% · 피의 대가 = 잃은 8%) " + TestDummies.dealt(z.get(0)) + " vs " + want);
             h.assertTrue(RpgJobTests.ruleNumber(h, z.get(0), j), "warlock rule-colored number");
             mark[1] = sp.getHealth();
         }));
@@ -3113,7 +3113,7 @@ public final class RpgJobAdvanceTests {
                     "ashborn: only my HP (8%), the ally keeps it: " + (mark[0] - sp.getHealth()) + " / " + (mark[1] - ally[0].getHealth()));
         }));
         steps.add(new RpgJobTests.Step(13, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(0), 3.0) * 1.6 / JobTraits14.bloodPrice(sp) * (1 + 0.4 * 0.08); // 맞을 때 체력 92%
+            double want = RpgJobTests.expected(sp, j, j.skill(0), 3.0) * 1.6 / JobTraits14.bloodPrice(sp) * (1 + j.trait().def().numOr("price", 0) * 0.08); // 맞을 때 체력 92%
             h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "생귄 랜스 (애시본 — +20% +40%) " + TestDummies.dealt(z.get(0)) + " vs " + want);
             JobSystem.setJob(sp, "warlock");
             h.assertTrue(!JobTraits.stanceOn(sp, "warlock_ash"), "job reset ends the ashborn");
@@ -3142,15 +3142,18 @@ public final class RpgJobAdvanceTests {
         steps.add(new RpgJobTests.Step(8, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(4), 6 + 18 * 1.15) * 1.2;
             h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "블러드 뱅큇 (2 × 3 + 18 × 1.15) " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            // 2026-11-28 피의 대가: 잃은 체력 1%당 주는 피해 +0.4% (평타 · 직업 스킬 · 룬 — RpgCombat.dealtMult) · 체력 10% 아래는 같음 (+36%)
+            // 2026-11-28 피의 대가: 잃은 체력 1%당 주는 피해 + (평타 · 직업 스킬 · 룬 — RpgCombat.dealtMult). 2026-12-19 7판 (사용자 "ㅈㄴ 쎄네 살짝만 낮출까? 한
+            // 1.27~1.29정도"): 1%당 +0.2% · 체력 25% 아래는 같음 (최대 +15% — 전에는 +0.4% · 10% 아래 · +36%)
             sp.setHealth(sp.getMaxHealth());
             h.assertTrue(Math.abs(JobTraits14.bloodPrice(sp) - 1) < 1e-9, "full HP: no price " + JobTraits14.bloodPrice(sp));
             double full = RpgCombat.dealtMult.applyAsDouble(sp);
             sp.setHealth(sp.getMaxHealth() * 0.5F);
-            h.assertTrue(Math.abs(JobTraits14.bloodPrice(sp) - 1.2) < 1e-4 && Math.abs(RpgCombat.dealtMult.applyAsDouble(sp) / full - 1.2) < 1e-4,
-                    "half HP: dealt ×1.2 " + JobTraits14.bloodPrice(sp));
+            h.assertTrue(Math.abs(JobTraits14.bloodPrice(sp) - 1.1) < 1e-4 && Math.abs(RpgCombat.dealtMult.applyAsDouble(sp) / full - 1.1) < 1e-4,
+                    "half HP: dealt ×1.1 " + JobTraits14.bloodPrice(sp));
+            sp.setHealth(sp.getMaxHealth() * 0.25F);
+            h.assertTrue(Math.abs(JobTraits14.bloodPrice(sp) - 1.15) < 1e-4, "25% HP: 75% lost → ×1.15 (the cap) " + JobTraits14.bloodPrice(sp));
             sp.setHealth(sp.getMaxHealth() * 0.05F);
-            h.assertTrue(Math.abs(JobTraits14.bloodPrice(sp) - 1.36) < 1e-4, "5% HP: capped at 90% lost → ×1.36 " + JobTraits14.bloodPrice(sp));
+            h.assertTrue(Math.abs(JobTraits14.bloodPrice(sp) - 1.15) < 1e-4, "5% HP: capped at 75% lost → ×1.15 " + JobTraits14.bloodPrice(sp));
             sp.setHealth(sp.getMaxHealth());
         }));
         RpgJobTests.chain(h, steps, 0, () -> {
@@ -3369,7 +3372,7 @@ public final class RpgJobAdvanceTests {
             Jobs.Skill k = j.skill(1);
             double P = JobSystem.power(sp, j) * Jobs.damageScale(k);
             double flat = Math.min(z.get(0).getMaxHealth() * 0.08, P * 6);
-            double want = RpgJobTests.expected(sp, j, k, 2.4) / JobTraits14.bloodPrice(sp) * (1 + 0.4 * 0.5) + flat; // 2026-11-28 피의 대가: 맞을 때 체력 50% (회복은 뒤)
+            double want = RpgJobTests.expected(sp, j, k, 2.4) / JobTraits14.bloodPrice(sp) * (1 + j.trait().def().numOr("price", 0) * 0.5) + flat; // 피의 대가: 맞을 때 체력 50% (회복은 뒤)
             h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "헝거 런지 2.4 + 통째로 삼킴 " + TestDummies.dealt(z.get(0)) + " vs " + want);
             h.assertTrue(JobTraits15.devoured(sp) == 1 && RpgJobTests.close(JobTraits15.hunger(sp), 12, 1e-9), "devoured once · hunger 0 + 12: " + JobTraits15.hunger(sp));
             h.assertTrue(RpgJobTests.close(sp.getHealth() - mark[0], RpgHealth.maxOf(sp) * 0.06, 0.05), "devour heals 6%: " + (sp.getHealth() - mark[0]));
@@ -3426,7 +3429,8 @@ public final class RpgJobAdvanceTests {
             double want = RpgJobTests.basic(sp, w) + raw(sp, j, 0.8);
             h.assertTrue(RpgJobTests.near(got, want), "frenzy bite: basic + power × 0.8 " + got + " vs " + want);
             h.assertTrue(RpgJobTests.close(JobTraits15.hunger(sp), 12, 1e-9), "frenzy basic hunger 4 × 3: " + JobTraits15.hunger(sp));
-            h.assertTrue(JobTraits14.bloodPrice(sp) > 1.05, "the paid blood raises the price: " + JobTraits14.bloodPrice(sp));
+            // 프렌지에 낸 피 15% 만큼 (2026-12-19 7판 price 0.2 → 15% 를 잃으면 ×1.03)
+            h.assertTrue(JobTraits14.bloodPrice(sp) > 1 + j.trait().def().numOr("price", 0) * 0.1, "the paid blood raises the price: " + JobTraits14.bloodPrice(sp));
         }));
         // 어비설 메이: 3칸 앞 과녁 (겨눔 — 가운데) · 그 왼쪽 앞 과녁 (둘레 4칸 안) · 왼쪽 뒤 멀리 과녁 (가운데에서 5.7칸 — 혀가 닿는 6칸 안 · 터뜨림 4.5칸 (+ 0.5) 밖, 밀 수
         // 없어 끌려오지 못함 · 벽 안) → 26 에 8 · 기절 → 44 에 24
