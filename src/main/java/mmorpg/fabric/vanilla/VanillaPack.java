@@ -247,6 +247,8 @@ final class VanillaPack {
         for (String k : BAR_SPRITES) builder.addData("assets/minecraft/textures/gui/sprites/hud/" + k + ".png", blank);
         // 2026-12-04 사용자 "몬스터 잡을때 마크 공속 제한 뜨는거 없앨거임": 바닐라 공격 게이지 (조준점 아래 · 핫바 옆 칼) 그림을 투명으로
         for (String k : ATTACK_INDICATOR_SPRITES) builder.addData("assets/minecraft/textures/gui/sprites/hud/" + k + ".png", blank);
+        // 2026-12-18 1인칭 맨팔 (FpArms — 스킬 동안 왼손 칸에 팔 아이템을 넣음, 사용자 카드 답 "왼팔 · 주먹 둘 다"): 핫바 옆 왼손 칸 테두리가 스킬마다 깜박이지 않게 투명으로
+        for (String k : new String[] {"hotbar_offhand_left", "hotbar_offhand_right"}) builder.addData("assets/minecraft/textures/gui/sprites/hud/" + k + ".png", blank);
         // 2026-12-04 사용자 "마크 때릴때 어두운 하트 나오는거 없앨거임": 피해 하트 파티클 그림도 투명 (서버도 늘 막음 — AttackMute)
         builder.addData("assets/minecraft/textures/particle/damage.png", blank);
     }
@@ -490,6 +492,8 @@ final class VanillaPack {
         Mmorpg.LOG.info("[vanilla] cosmetics: weapon items {}, helmet definitions {}, dim icons {}", weapons, helmets, dim);
         // 2026-12-18 손 모델 디자인마다 정의 (스킨 · 숨김 · 1인칭 동작 프레임)
         FpFrames.write(builder, icons);
+        // 2026-12-18 1인칭 맨팔 (왼손 칸의 팔 아이템 — 동작마다 프레임)
+        FpArms.write(builder);
     }
 
     private static com.google.gson.JsonObject model(String id) {

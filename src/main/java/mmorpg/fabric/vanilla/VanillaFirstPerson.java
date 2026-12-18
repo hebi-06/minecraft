@@ -31,8 +31,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>시범 결과 (CI 44256605383 · 44286558279, 칼): 쿨타임 프레임은 틱마다 (20장/초) 잘 나옴. 동작 이름 (아이템 구성 요소) 을 바꾸면
  * 바닐라 다시 들기 (손이 3틱 내려갔다 올라옴) — 아이템 정의의 hand_animation_on_swap false 로 끔 ({@link #swapFree}: 이름을 바꾼 그 틱에 재생 ·
- * 연타 단계마다 그 동작). Q 는 스킬 키 (SkillKeys — 손 칸을 되돌림, 1 ~ 2틱 깜박임). 핫바의 그 칸에 쿨타임 덮개 (흰 막) 가 동작 동안 보임.
- * 쿨타임 중 우클릭은 서버에 닿음. 끄기: -Dmmorpg.fp=false.
+ * 연타 단계마다 그 동작). Q 는 스킬 키 (SkillKeys — 손 칸을 되돌림, 1 ~ 2틱 깜박임). 핫바의 그 칸에 쿨타임 덮개 (흰 막) 가 동작 동안 보임
+ * (2026-12-04 부터 shaders/core/gui.vsh 가 핫바 줄의 그 덮개를 숨김). 쿨타임 중 우클릭은 서버에 닿음. 끄기: -Dmmorpg.fp=false.
+ *
+ * <p>2026-12-18 맨팔: 왼손 · 주 손을 맨손으로 쓰는 동작 (룬 · 직업 스킬) 은 {@link FpArms} 가 왼손 칸의 팔 아이템으로 같은 쿨타임 길이 · 같은 프레임 문턱으로 그림.
  */
 public final class VanillaFirstPerson {
     private VanillaFirstPerson() {}
@@ -191,7 +193,10 @@ public final class VanillaFirstPerson {
         int delay = change && !free ? Math.max(0, lead) : 0;
         if (delay == 0) {
             sp.connection.send(new ClientboundCooldownPacket(group, ticks));
+            // 2026-12-18 맨팔 (FpArms — 왼손 칸의 팔 아이템): 그 동작의 제 프레임을 보여 줄 때만 (닮은 대표로 바꿔 보여 줄 때는 무기 프레임과 어긋남)
+            FpArms.play(sp, shown.equals(motion) ? motion : null, ticks);
         } else {
+            FpArms.play(sp, null, ticks); // 늦춰 재생하는 길 (다시 들기를 끄지 못한 종류) 에는 맨팔 없음 — 보이던 팔만 치움
             mmorpg.fabric.Tasks.later(delay, () -> {
                 if (!sp.isRemoved() && SEQ.getOrDefault(id, 0) == seq) sp.connection.send(new ClientboundCooldownPacket(group, ticks));
             });
@@ -311,6 +316,7 @@ public final class VanillaFirstPerson {
     static void forget(UUID id) {
         MOTION.remove(id);
         SEQ.remove(id);
+        FpArms.forget(id);
     }
 
     /** 손 칸을 다시 보냄 (Polymer 가 받는 사람마다 바꿈 — convert 의 동작 이름) */

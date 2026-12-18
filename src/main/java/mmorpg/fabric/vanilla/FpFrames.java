@@ -300,6 +300,27 @@ final class FpFrames {
         b.append(f, 0, end);
     }
 
+    /** 돌리기 + 옮기기뿐인 변환을 transformation 의 옮김 + 사원수 꼴로 적음 (소수 4자리) */
+    static void trs(StringBuilder b, Matrix4f local) {
+        Quaternionf q = local.getNormalizedRotation(new Quaternionf());
+        if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); // 같은 회전은 늘 같은 글자 (이어지는 같은 프레임 묶기)
+        b.append("{\"translation\":[");
+        num(b, local.m30(), POSE_DIGITS);
+        b.append(',');
+        num(b, local.m31(), POSE_DIGITS);
+        b.append(',');
+        num(b, local.m32(), POSE_DIGITS);
+        b.append("],\"left_rotation\":[");
+        num(b, q.x, POSE_DIGITS);
+        b.append(',');
+        num(b, q.y, POSE_DIGITS);
+        b.append(',');
+        num(b, q.z, POSE_DIGITS);
+        b.append(',');
+        num(b, q.w, POSE_DIGITS);
+        b.append("],\"scale\":[1,1,1],\"right_rotation\":[0,0,0,1]}");
+    }
+
     /**
      * 잎 하나: 손 모델 (@M 은 디자인마다 바꿔 넣음) + transformation, local = null 이면 빈 그림.
      * rigid (display 의 크기가 세 축 같음 — 프레임 변환이 돌리기 + 옮기기뿐) 면 옮김 + 사원수 꼴 (수 일곱 — 행렬 꼴보다 팩이 6MB 쯤 작음), 아니면 행렬 16 값 (행 차례)
@@ -309,23 +330,7 @@ final class FpFrames {
         StringBuilder b = new StringBuilder(200);
         b.append("{\"type\":\"minecraft:model\",\"model\":\"@M\",\"transformation\":");
         if (rigid) {
-            Quaternionf q = local.getNormalizedRotation(new Quaternionf());
-            if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); // 같은 회전은 늘 같은 글자 (이어지는 같은 프레임 묶기)
-            b.append("{\"translation\":[");
-            num(b, local.m30(), POSE_DIGITS);
-            b.append(',');
-            num(b, local.m31(), POSE_DIGITS);
-            b.append(',');
-            num(b, local.m32(), POSE_DIGITS);
-            b.append("],\"left_rotation\":[");
-            num(b, q.x, POSE_DIGITS);
-            b.append(',');
-            num(b, q.y, POSE_DIGITS);
-            b.append(',');
-            num(b, q.z, POSE_DIGITS);
-            b.append(',');
-            num(b, q.w, POSE_DIGITS);
-            b.append("],\"scale\":[1,1,1],\"right_rotation\":[0,0,0,1]}");
+            trs(b, local);
         } else {
             b.append('[');
             for (int r = 0; r < 4; r++) {
@@ -345,7 +350,7 @@ final class FpFrames {
      * 동작 하나의 프레임 고르기 (쿨타임): 프레임 k (n 장 가운데) 는 남은 몫이 (n − k − 0.5) / n 이상일 때 — 패킷이 닿은 틱 (몫 1) 이 프레임 0, 그 뒤 틱마다 한 장,
      * 몫 0 (쿨타임 없음) 은 쉬는 자세. 이어지는 같은 잎은 한 칸으로 (문턱은 그 묶음의 마지막 프레임 것)
      */
-    private static void range(StringBuilder b, List<String> leaves) {
+    static void range(StringBuilder b, List<String> leaves, String rest) {
         int n = leaves.size();
         b.append("{\"type\":\"minecraft:range_dispatch\",\"property\":\"minecraft:cooldown\",\"entries\":[");
         boolean first = true;
@@ -360,7 +365,7 @@ final class FpFrames {
             b.append(",\"model\":").append(leaves.get(k)).append('}');
             k = start;
         }
-        b.append("],\"fallback\":").append(REST).append('}');
+        b.append("],\"fallback\":").append(rest).append('}');
     }
 
     /** display 의 크기가 세 축 같은지 (같으면 프레임 변환 L = (D · C)⁻¹ · P · (D · C) 가 돌리기 + 옮기기뿐) */
@@ -409,7 +414,7 @@ final class FpFrames {
                     List<String> leaves = new ArrayList<>();
                     for (Matrix4f p : poses(type, motion)) leaves.add(leaf(p == null ? null : new Matrix4f(inv).mul(p).mul(dc), rigid));
                     StringBuilder r = new StringBuilder(leaves.size() * 170);
-                    range(r, leaves);
+                    range(r, leaves, REST);
                     count[0] += leaves.size();
                     for (int k = 0; k < leaves.size(); k++) if (k == 0 || !leaves.get(k).equals(leaves.get(k - 1))) count[1]++;
                     if (baseRange == null) baseRange = r.toString(); // 처음 = 바탕 (이름이 없을 때)

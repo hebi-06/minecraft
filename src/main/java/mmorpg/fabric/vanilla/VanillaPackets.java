@@ -30,6 +30,7 @@ import java.util.List;
  * 최대 체력 속성). 서버의 체력은 그대로 — 보이는 것만</li>
  * <li>2026-11-08 액션바 글자 → HUD 와 합침 (VanillaHud — 체력 막대 · 배지 + 알림 줄)</li>
  * <li>스킬 모드 핫바 (VanillaInput): 핫바 1 ~ 8 칸으로 가는 아이템을 그 모드의 스킬 그림으로 (칸 하나 · 가방 전체 — 전체는 보낸 뒤 그림을 다시 덮음)</li>
+ * <li>2026-12-18 1인칭 맨팔 (FpArms): 스킬 동작 동안 왼손 칸으로 가는 아이템을 팔 아이템으로 (칸 하나 · 가방 전체 — 전체는 보낸 뒤 다시 덮음)</li>
  * </ul>
  * 다른 사람에게 가는 같은 패킷 객체는 고치지 않음 (새 패킷을 만듦).
  */
@@ -116,6 +117,9 @@ public final class VanillaPackets {
             }
             return packet;
         }
+        // 2026-12-18 1인칭 맨팔 (FpArms): 팔이 보이는 동안 왼손 칸으로 가는 아이템은 팔 아이템으로
+        Packet<?> arm = FpArms.rewrite(sp, packet);
+        if (arm != null) return arm;
         if (packet instanceof ClientboundContainerSetSlotPacket p) {
             int i = p.getSlot() - MENU_HOTBAR;
             if (p.getContainerId() != 0 || i < 0 || i >= VanillaInput.HOTBAR) return packet;
@@ -133,6 +137,7 @@ public final class VanillaPackets {
     /** 보낸 뒤 (TAIL): 가방 전체 내용이 갔으면 스킬 모드 핫바 그림을 다시 덮음 (인벤토리 메뉴일 때만 — 상자 등 창이 열리면 VanillaInput 이 일반으로) */
     public static void after(ServerPlayer sp, Packet<?> packet) {
         if (!(packet instanceof ClientboundContainerSetContentPacket) || sp == null) return;
+        FpArms.after(sp, packet); // 2026-12-18 1인칭 맨팔: 가방 전체가 갔으면 왼손 칸의 팔 아이템을 다시 덮음
         if (VanillaInput.mode(sp) == VanillaInput.Mode.NORMAL || sp.containerMenu != sp.inventoryMenu) return;
         VanillaInput.sendHotbar(sp);
     }

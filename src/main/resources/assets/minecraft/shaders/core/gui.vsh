@@ -14,14 +14,17 @@ layout(location = 0) out vec4 vertexColor;
 // cooldown on the held weapon. Vanilla draws that cooldown as a white half-transparent rectangle over the
 // item (GuiGraphics item cooldown: white, alpha ~127). Here only those rectangles inside the HUD hotbar
 // (182 wide, bottom 22 rows of the GUI) are made fully transparent; the fragment shader then discards them.
-// Menus, the offhand slot and every other GUI fill are untouched. Only an orthographic projection (the GUI)
+// 2026-12-18: the band is widened to the offhand slot on either side of the hotbar (items at 101..117 from the
+// centre). First-person bare arms are drawn by a short-lived item in the offhand slot that runs on its own
+// cooldown clock, so its overlay would flash beside the hotbar on every skill.
+// Menus and every other GUI fill are untouched. Only an orthographic projection (the GUI)
 // is touched. Comments stay ASCII: some GL drivers reject non-ASCII bytes even inside comments.
 bool rpgHotbarCooldown(vec3 p, vec4 c) {
     if (ProjMat[3][3] != 1.0 || ProjMat[0][0] <= 0.0) return false;
     if (c.r < 0.99 || c.g < 0.99 || c.b < 0.99 || c.a < 0.45 || c.a > 0.55) return false;
     float guiW = ceil(2.0 / ProjMat[0][0] - 0.01);
     float guiH = ceil(2.0 / abs(ProjMat[1][1]) - 0.01);
-    return abs(p.x - guiW * 0.5) <= 91.5 && p.y >= guiH - 22.5 && p.y <= guiH + 0.5;
+    return abs(p.x - guiW * 0.5) <= 120.5 && p.y >= guiH - 22.5 && p.y <= guiH + 0.5;
 }
 // RPG END
 

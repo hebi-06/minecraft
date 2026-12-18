@@ -31,6 +31,39 @@ public final class FpPose {
         };
     }
 
+    /** 바닐라 1인칭 맨팔의 어깨 자리 (renderPlayerArm 의 옮김 · 회전을 따라간 팔 위 끝 — 오른팔 기준, tools/hands_preview.py) — 맨팔 회전의 축 */
+    public static final Vector3f ARM_BASE = new Vector3f(0.49F, -0.83F, -0.53F);
+    /** 동작에 들어오고 나갈 때 맨팔이 화면 아래에서 올라오는 몫 (칸) */
+    public static final float ARM_RISE = 0.55F;
+    /** 바닐라가 1인칭 맨팔을 그릴 때 주는 기울기 (라디안 — 오른팔 +, 왼팔 −: AvatarRenderer.renderHand) */
+    public static final float ARM_ZROT = 0.1F;
+
+    /**
+     * 1인칭 맨팔의 동작 변환 (모드 MotionRender.firstPersonHands 와 같은 셈 — 바닐라 맨팔 그리기 앞에 곱함, 오른손잡이): main = 주 손 (fp 열쇠 · 오른팔),
+     * 아니면 왼손 (fpo 열쇠 · 왼팔). 자리 × 무게만큼 옮기고 (무게가 덜 찬 동안은 화면 아래에서 올라옴) 어깨를 축으로 회전 × 무게
+     */
+    public static Matrix4f arm(Pose p, boolean main, Matrix4f out) {
+        float side = main ? 1F : -1F;
+        float w = p.w;
+        float x = main ? p.fpX : p.fpoX;
+        float y = main ? p.fpY : p.fpoY;
+        float z = main ? p.fpZ : p.fpoZ;
+        Quaternionf q = main ? p.fpQ : p.fpoQ;
+        return out.identity().translate(x * w, y * w - ARM_RISE * (1F - w), z * w).translate(side * ARM_BASE.x, ARM_BASE.y, ARM_BASE.z)
+                .rotate(new Quaternionf().slerp(q, w)).translate(-side * ARM_BASE.x, -ARM_BASE.y, -ARM_BASE.z);
+    }
+
+    /**
+     * 바닐라 1인칭 맨팔 (FirstPersonHandsAndItemsRenderer.renderPlayerArm — 다시 들기 0 · 휘두르기 0) 을 out 뒤에 곱함: 카메라 공간 → 팔 부위 좌표
+     * (칸 — 픽셀 ÷ 16, 축 (∓5, 2 | 가는 팔 2.5, 0) · 기울기 ±{@link #ARM_ZROT}). 모드 없는 클라이언트의 팔 아이템 (vanilla.FpArms) 이 같은 자리에 그리려고
+     */
+    public static Matrix4f vanillaArm(boolean right, boolean slim, Matrix4f out) {
+        float f = right ? 1F : -1F;
+        float deg = (float) (Math.PI / 180.0);
+        return out.translate(f * 0.64000005F, -0.6F, -0.71999997F).rotateY(f * 45F * deg).translate(f * -1F, 3.6F, 3.5F).rotateZ(f * 120F * deg).rotateX(200F * deg)
+                .rotateY(f * -135F * deg).translate(f * 5.6F, 0F, 0F).translate(-5F * f / 16F, (slim ? 2.5F : 2F) / 16F, 0F).rotateZ(f * ARM_ZROT);
+    }
+
     /** 이 자세에서 주 손에 무기가 보이는지 (맨손 · 던진 뒤 빈손 · 소품을 든 구간이 아님) */
     public static boolean weaponShown(Pose p) {
         return !(p.mainBare() || p.propNow());

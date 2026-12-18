@@ -844,6 +844,56 @@ public final class VanillaRig {
         });
     }
 
+    /** 2026-12-18 1인칭 맨팔 (FpArms): 그 형 (wide · slim) 의 뼈 정의 (없으면 null) · 스킨 그림을 받지 못했을 때 쓰는 우리 그림 (없으면 null) */
+    static BoneDef[] bonesOf(String variant) {
+        return VARIANTS.get(variant);
+    }
+
+    static Skin ours() {
+        return DEFAULT;
+    }
+
+    /** 뼈의 몸 층 tint 수 (정의의 앞쪽 — 겉옷 층 tint 는 그 뒤) */
+    static int baseTints(BoneDef d) {
+        int n = 0;
+        while (n < d.outer().length && !d.outer()[n]) n++;
+        return n;
+    }
+
+    /**
+     * 2026-12-18 1인칭 맨팔 (FpArms): 뼈 하나의 몸 층 색 (tint 순서 · 몸 층만 — 한 겹으로 그림). 겉옷 층 (소매) 이 반 넘게 보이는 칸은 그 색을 덮어씀
+     * (뼈 몸은 겉옷을 부풀린 겹으로 따로 그리지만 1인칭 팔은 프레임마다 잎이 따로라 한 겹만)
+     */
+    static int[] flatColors(BoneDef d, Skin s) {
+        int base = baseTints(d);
+        int[] out = new int[base];
+        for (int i = 0; i < base; i++) {
+            if (d.avg()[i] != null) {
+                long r = 0, g = 0, b = 0;
+                int[] a = d.avg()[i];
+                int n = a.length / 2;
+                for (int k = 0; k < n; k++) {
+                    int c = s.argb()[a[2 * k + 1] * 64 + a[2 * k]];
+                    r += (c >> 16) & 0xFF;
+                    g += (c >> 8) & 0xFF;
+                    b += c & 0xFF;
+                }
+                out[i] = n == 0 ? -1 : 0xFF000000 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n);
+            } else {
+                out[i] = 0xFF000000 | s.argb()[d.v()[i] * 64 + d.u()[i]];
+            }
+        }
+        for (int j = base; j < d.u().length; j++) {
+            if (!d.outer()[j] || d.avg()[j] != null) continue;
+            int c = s.argb()[d.v()[j] * 64 + d.u()[j]];
+            if ((c >>> 24) < 128) continue;
+            for (int i = 0; i < base; i++) {
+                if (d.avg()[i] == null && d.u()[i] == d.bu()[j] && d.v()[i] == d.bv()[j]) out[i] = 0xFF000000 | c;
+            }
+        }
+        return out;
+    }
+
     /** 뼈 하나의 아이템: rpg:vrig/… 모델 · custom_model_data 색 (tint 순서) */
     private static ItemStack stack(BoneDef d, Skin s) {
         List<Integer> colors = new ArrayList<>(d.u().length);

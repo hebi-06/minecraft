@@ -405,9 +405,9 @@ public final class MotionRender {
     private static final Pose FP3 = new Pose();
     private static final Pose FP4 = new Pose();
     /** 바닐라 1인칭 맨팔의 어깨 자리 (renderPlayerArm 의 옮김 · 회전을 따라간 팔 위 끝 — 오른팔 기준, tools/hands_preview.py) — 맨팔 회전의 축 */
-    private static final Vector3f ARM_BASE = new Vector3f(0.49F, -0.83F, -0.53F);
-    /** 들어오고 나갈 때 맨팔이 화면 아래에서 올라오는 몫 (칸) */
-    private static final float ARM_RISE = 0.55F;
+    private static final Vector3f ARM_BASE = mmorpg.fabric.motion.FpPose.ARM_BASE;
+    /** 들어오고 나갈 때 맨팔이 화면 아래에서 올라오는 몫 (칸) — 2026-12-18 값은 공통 코드 FpPose 에 (모드 없는 클라이언트의 팔 아이템과 같은 수) */
+    private static final float ARM_RISE = mmorpg.fabric.motion.FpPose.ARM_RISE;
 
     /** 1인칭 손 하나를 맨팔로 그려야 하는지 (주먹 · 손바닥 · 소품 구간 밖) — 지금 동작이 없으면 false */
     public static boolean firstPersonBare(InteractionHand hand) {

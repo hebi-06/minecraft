@@ -59,6 +59,8 @@ final class VanillaProbe {
     /** 메뉴 시험: 뺐다 낄 투구 · 아티팩트 수 · 뽑기 전 룬 수 */
     private static ItemStack helmet = ItemStack.EMPTY;
     /** 장비 큐브 장면 동안 치워 둔 왼손 아이템 */
+    /** 맨팔 시험: 재생 전의 되돌린 수 */
+    private static int armRestored;
     private static ItemStack cubeOff = ItemStack.EMPTY;
     /** 레바테인 장면 동안 치워 둔 오른손 아이템 */
     private static ItemStack laeKeep = ItemStack.EMPTY;
@@ -174,7 +176,28 @@ final class VanillaProbe {
             }
             case 959 -> {
                 say(p, "shot 02b_placeholder_fp_slam");
-                next(p, 954, 40);
+                next(p, 980, 40);
+            }
+            // 2026-12-18 1인칭 맨팔 (FpArms — 왼손 칸의 팔 아이템): 두 손이 맨손인 룬 동작 (하이드로 캐논 rn_palm_blast — 24틱, 10틱쯤부터 두 손바닥을 앞으로) 을
+            // 바닐라 기본 스킨 (클라이언트 그림을 쓰는 팔 모델) · 색 입힌 팔 (스킨 그림을 읽은 사람의 길 — 우리 기본 그림) 로 → 동작 가운데의 사진, 끝나면 왼손 칸을 되돌림
+            case 980, 983 -> {
+                FpArms.testSkin = step == 983 ? VanillaRig.ours() : null;
+                int before = FpArms.played;
+                armRestored = FpArms.restored;
+                VanillaFirstPerson.play(p, "rn_palm_blast", 1F);
+                check("fp arms play " + (step == 983 ? "tinted" : "default skin"), FpArms.played == before + 1 && "rn_palm_blast".equals(FpArms.lastMotion));
+                log("fp arms: model " + FpArms.lastModel + (step == 980 ? " · definitions " + FpArms.builtDefinitions + " frames " + FpArms.builtLeaves + " json "
+                        + FpArms.builtChars + " · " + FpArms.summary() : ""));
+                next(p, step + 1, 11);
+            }
+            case 981, 984 -> {
+                say(p, step == 981 ? "shot 02z_arms_default" : "shot 02z_arms_tinted");
+                next(p, step + 1, 30);
+            }
+            case 982, 985 -> {
+                check("fp arms restore the off hand " + (step == 985 ? "tinted" : "default skin"), FpArms.restored == armRestored + 1);
+                FpArms.testSkin = null;
+                next(p, step == 982 ? 983 : 954, 10);
             }
             case 954 -> {
                 p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, laeKeep);
