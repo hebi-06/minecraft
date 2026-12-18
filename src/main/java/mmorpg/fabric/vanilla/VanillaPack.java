@@ -411,26 +411,21 @@ final class VanillaPack {
         return n;
     }
 
-    private static final String[] HANDS = {"firstperson_righthand", "firstperson_lefthand", "thirdperson_righthand", "thirdperson_lefthand"};
-    private static final String[] FIRST_HANDS = {"firstperson_righthand", "firstperson_lefthand"};
-    private static final String[] THIRD_HANDS = {"thirdperson_righthand", "thirdperson_lefthand"};
-
     /**
-     * 2026-11-08 꾸미기 (VanillaCosmetics): RPG 무기 · 투구 아이템 정의를 custom_model_data 글자 (서버가 그 사람의 장식으로 넣음) 로 감쌈 —
-     * 무기: 스킨 키면 손 (1 · 3인칭) 에서 스킨 모델 (rpg:item/model/&lt;디자인&gt; — 모드 장식과 같은 모델), 투구: 머리 장식 모델 이름이면 머리 자리 (head —
-     * 투구 그림을 뺀 투구를 바닐라가 CustomHeadLayer 로 그림) 에 그 장식 (뼈 모델 묶음 — tools/vanilla_cosmetics.py), "hide" 면 머리 자리 빈 그림.
-     * 2026-11-13 무기는 스킨이 없는 계열도 감쌈: "hide" 면 손에서 빈 그림 (드라군 변신 — VanillaCosmetics.hideHands).
-     * 다른 자리 (가방 · 핫바 · 땅 · 액자) 와 글자가 없을 때는 그대로. 장식 아이콘의 어두운 것 rpg:vcosdim/&lt;키&gt; (꾸미기 창 — 아직 가지지 않은 것).
+     * 2026-11-08 꾸미기 (VanillaCosmetics): RPG 투구 아이템 정의를 custom_model_data 글자 (서버가 그 사람의 장식으로 넣음) 로 감쌈 —
+     * 머리 장식 모델 이름이면 머리 자리 (head — 투구 그림을 뺀 투구를 바닐라가 CustomHeadLayer 로 그림) 에 그 장식 (뼈 모델 묶음 — tools/vanilla_cosmetics.py),
+     * "hide" 면 머리 자리 빈 그림. 장식 아이콘의 어두운 것 rpg:vcosdim/&lt;키&gt; (꾸미기 창 — 아직 가지지 않은 것).
+     *
+     * <p>2026-12-18 무기: 아이템 정의는 그대로 두고 (가방 그림 · 손 모델), 손 모델 디자인마다 정의 하나 (rpg:w/&lt;디자인&gt; — {@link FpFrames}: 스킨 · 숨김 ·
+     * 1인칭 동작 프레임) 를 따로 만듦 — 서버가 받는 사람마다 item_model 을 그 정의로 바꿈 (VanillaCosmetics.convert). 예전에는 무기 아이템 780 개의 정의마다
+     * 스킨 · 숨김 글자 × 1인칭 프레임을 되풀이해 넣었음 (잎 147만 — 모드 없는 클라이언트 힙 2.1GB 가운데 약 1.7GB)
      */
     private static void cosmeticItems(eu.pb4.polymer.resourcepack.api.ResourcePackBuilder builder, Path root) {
         Path items = root.resolve("assets").resolve(Mmorpg.NS).resolve("items");
         if (!Files.isDirectory(items)) return;
         com.google.gson.Gson gson = new com.google.gson.GsonBuilder().disableHtmlEscaping().create();
-        Map<String, java.util.List<String[]>> byType = new java.util.HashMap<>();
-        for (Map.Entry<String, String> e : VanillaCosmetics.skinDesigns().entrySet()) {
-            mmorpg.fabric.cosmetic.CosmeticDefs.Def d = mmorpg.fabric.cosmetic.CosmeticDefs.get(e.getKey());
-            byType.computeIfAbsent(d.weapon(), k -> new java.util.ArrayList<>()).add(new String[]{e.getKey(), e.getValue()});
-        }
+        // 무기 종류 → {아이템 경로, 가방 그림 모델 JSON, 제 손 모델 디자인} (FpFrames.write — 디자인 정의의 가방 그림 고르기)
+        Map<String, java.util.List<String[]>> icons = new java.util.TreeMap<>();
         int weapons = 0, helmets = 0;
         for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             net.minecraft.resources.Identifier id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
@@ -445,42 +440,19 @@ final class VanillaPack {
                 continue;
             }
             com.google.gson.JsonElement original = def.get("model");
-            // 2026-11-18 1인칭 모션 (VanillaFirstPerson): 구운 프레임이 있는 손 모델이면 1인칭 오른손에서 프레임 (스킨 · 숨김 글자와 함께 감쌈) ·
-            // 구성 요소 (동작 이름) 가 바뀌어도 손을 내렸다 올리지 않음 (hand_animation_on_swap — 이름을 바꾼 그 틱에 재생)
-            boolean fpWrapped = false;
             if (item instanceof mmorpg.fabric.RpgWeaponItem) {
-                com.google.gson.JsonElement w = fpWrap(root, id, item, original);
-                fpWrapped = w != original;
-                original = w;
-            }
-            if (item instanceof mmorpg.fabric.RpgWeaponItem) {
-                String wtype = VanillaCosmetics.weaponType(item);
-                java.util.List<String[]> skins = byType.get(wtype);
-                // 스킨 손 모델 (1인칭 오른손은 그 스킨 디자인의 프레임 — 구웠으면)
-                Map<String, com.google.gson.JsonElement> skinHands = new java.util.HashMap<>();
-                if (skins != null) {
-                    for (String[] s : skins) {
-                        com.google.gson.JsonObject plain = model(Mmorpg.NS + ":item/model/" + s[1]);
-                        com.google.gson.JsonObject sel = fpSelect(root, s[1], wtype, plain, null);
-                        skinHands.put(s[0], sel == null ? plain : context(new String[]{"firstperson_righthand"}, sel, plain));
-                    }
-                    for (String[] s : skins) {
-                        cases.add(when(s[0], context(HANDS, skinHands.get(s[0]), original)));
-                    }
+                // 가방 그림 = 정의의 첫 경우 (gui · ground · fixed · head · on_shelf) 의 모델, 손 모델 = fallback
+                String design = FpFrames.handDesign(original);
+                com.google.gson.JsonElement icon = null;
+                if (original != null && original.isJsonObject() && original.getAsJsonObject().has("cases")) {
+                    com.google.gson.JsonArray cs = original.getAsJsonObject().getAsJsonArray("cases");
+                    if (!cs.isEmpty() && cs.get(0).isJsonObject()) icon = cs.get(0).getAsJsonObject().get("model");
                 }
-                // 2026-11-13 드라군 변신 (VanillaCosmetics.hideHands — 사람이 용이 된 동안 내 화면): "hide" 면 손 (1 · 3인칭) 에서 빈 그림
-                com.google.gson.JsonObject none = new com.google.gson.JsonObject();
-                none.addProperty("type", "minecraft:empty");
-                cases.add(when("hide", context(HANDS, none, original)));
-                // 2026-11-13 뼈 몸 · 내 모션 보기 (VanillaCosmetics.hideOwnHands): "hide3p" 면 3인칭 손에서만 빈 그림 (뼈 몸이 무기를 듦 — 1인칭은 그대로,
-                // "hide3p:<스킨>" 이면 1인칭은 그 스킨)
-                cases.add(when("hide3p", context(THIRD_HANDS, none, original)));
-                if (skins != null) {
-                    for (String[] s : skins) {
-                        cases.add(when("hide3p:" + s[0], context(THIRD_HANDS, none, context(FIRST_HANDS, skinHands.get(s[0]), original))));
-                    }
+                if (design != null && icon != null) {
+                    icons.computeIfAbsent(VanillaCosmetics.weaponType(item), k -> new java.util.ArrayList<>()).add(new String[] {id.getPath(), gson.toJson(icon), design});
+                    weapons++;
                 }
-                weapons++;
+                continue;
             } else if (item instanceof mmorpg.fabric.gear.RpgArmorItem) {
                 net.minecraft.world.item.equipment.Equippable eq = item.components().get(net.minecraft.core.component.DataComponents.EQUIPPABLE);
                 if (eq == null || eq.slot() != net.minecraft.world.entity.EquipmentSlot.HEAD) continue;
@@ -506,7 +478,6 @@ final class VanillaPack {
             sel.add("cases", cases);
             sel.add("fallback", original);
             def.add("model", sel);
-            if (fpWrapped && VanillaFirstPerson.swapFreeFor(VanillaCosmetics.weaponType(item))) def.addProperty("hand_animation_on_swap", false);
             builder.addStringData("assets/" + Mmorpg.NS + "/items/" + id.getPath() + ".json", gson.toJson(def));
         }
         int dim = 0;
@@ -516,7 +487,9 @@ final class VanillaPack {
                             + "\",\"tints\":[{\"type\":\"minecraft:constant\",\"value\":5263440}]}}");
             dim++;
         }
-        Mmorpg.LOG.info("[vanilla] cosmetics: weapon definitions {}, helmet definitions {}, dim icons {}", weapons, helmets, dim);
+        Mmorpg.LOG.info("[vanilla] cosmetics: weapon items {}, helmet definitions {}, dim icons {}", weapons, helmets, dim);
+        // 2026-12-18 손 모델 디자인마다 정의 (스킨 · 숨김 · 1인칭 동작 프레임)
+        FpFrames.write(builder, icons);
     }
 
     private static com.google.gson.JsonObject model(String id) {
@@ -524,93 +497,6 @@ final class VanillaPack {
         o.addProperty("type", "minecraft:model");
         o.addProperty("model", id);
         return o;
-    }
-
-    /** 구운 1인칭 프레임 파일 이름 (&lt;동작&gt;_&lt;k&gt;.json) */
-    private static final java.util.regex.Pattern FRAME = java.util.regex.Pattern.compile("([a-z0-9_]+)_(\\d+)\\.json");
-
-    /**
-     * 2026-11-18 1인칭 모션 시범 (VanillaFirstPerson): 무기의 손 모델 (rpg:item/model/&lt;디자인&gt;) 에 구운 프레임
-     * (assets/rpg/models/item/fp/&lt;디자인&gt;/&lt;동작&gt;_&lt;k&gt;.json — tools/fp_frames.py) 이 있으면, 1인칭 오른손에서
-     * custom_model_data 글자 1번 (동작 이름) → range_dispatch (minecraft:cooldown — 남은 몫 1 → 0 이 프레임 0 → 끝) 로 프레임.
-     * 이름이 없으면 그 종류의 첫 연타 동작. 쿨타임이 없으면 (몫 0) 원래 모델. 프레임이 없으면 그대로
-     */
-    private static com.google.gson.JsonElement fpWrap(Path root, net.minecraft.resources.Identifier id, net.minecraft.world.item.Item item,
-            com.google.gson.JsonElement original) {
-        String design = handDesign(original);
-        if (design == null) return original;
-        com.google.gson.JsonObject sel = fpSelect(root, design, VanillaCosmetics.weaponType(item), original, id);
-        return sel == null ? original : context(new String[]{"firstperson_righthand"}, sel, original);
-    }
-
-    /**
-     * 디자인 하나의 1인칭 프레임 고르기: custom_model_data 글자 1번 (동작 이름) → 그 동작의 프레임 (쿨타임), 이름이 없으면 바탕 동작
-     * (VanillaFirstPerson.baseOf — 근접은 첫 연타 동작, 활 bow_basic · 완드 wand_basic). 프레임이 없으면 null. register 면 그 아이템의 구운 동작을 적어 둠
-     */
-    private static com.google.gson.JsonObject fpSelect(Path root, String design, String type, com.google.gson.JsonElement hand,
-            net.minecraft.resources.Identifier register) {
-        Path dir = root.resolve("assets").resolve(Mmorpg.NS).resolve("models").resolve("item").resolve("fp").resolve(design);
-        if (!Files.isDirectory(dir)) return null;
-        Map<String, Integer> motions = new java.util.TreeMap<>();
-        try (java.util.stream.Stream<Path> files = Files.list(dir)) {
-            for (Path f : (Iterable<Path>) files::iterator) {
-                java.util.regex.Matcher m = FRAME.matcher(f.getFileName().toString());
-                if (m.matches()) motions.merge(m.group(1), Integer.parseInt(m.group(2)) + 1, Math::max);
-            }
-        } catch (IOException | RuntimeException e) {
-            Mmorpg.LOG.warn("[vanilla] first-person frames {}: {}", design, e.toString());
-            return null;
-        }
-        if (motions.isEmpty()) return null;
-        String first = VanillaFirstPerson.baseOf(type);
-        if (first == null || !motions.containsKey(first)) {
-            first = null;
-            for (String m : mmorpg.core.Motions.combo(type)) {
-                if (motions.containsKey(m)) {
-                    first = m;
-                    break;
-                }
-            }
-        }
-        if (first == null) first = motions.keySet().iterator().next();
-        com.google.gson.JsonArray cases = new com.google.gson.JsonArray();
-        for (Map.Entry<String, Integer> e : motions.entrySet()) cases.add(when(e.getKey(), fpRange(design, e.getKey(), e.getValue(), hand)));
-        com.google.gson.JsonObject sel = new com.google.gson.JsonObject();
-        sel.addProperty("type", "minecraft:select");
-        sel.addProperty("property", "minecraft:custom_model_data");
-        sel.addProperty("index", 1);
-        sel.add("cases", cases);
-        sel.add("fallback", fpRange(design, first, motions.get(first), hand));
-        if (register != null) VanillaFirstPerson.wrapped(register, motions, first);
-        return sel;
-    }
-
-    /** 동작 하나의 프레임 n 개: 쿨타임 남은 몫 [j / n, (j + 1) / n) → 프레임 n − 1 − j (처음 몫 1 = 프레임 0), 0 은 원래 모델 */
-    private static com.google.gson.JsonObject fpRange(String design, String motion, int n, com.google.gson.JsonElement original) {
-        com.google.gson.JsonArray entries = new com.google.gson.JsonArray();
-        for (int j = 0; j < n; j++) {
-            com.google.gson.JsonObject e = new com.google.gson.JsonObject();
-            e.addProperty("threshold", j == 0 ? 0.0001F : (float) j / n);
-            e.add("model", model(Mmorpg.NS + ":item/fp/" + design + "/" + motion + "_" + (n - 1 - j)));
-            entries.add(e);
-        }
-        com.google.gson.JsonObject r = new com.google.gson.JsonObject();
-        r.addProperty("type", "minecraft:range_dispatch");
-        r.addProperty("property", "minecraft:cooldown");
-        r.add("entries", entries);
-        r.add("fallback", original.deepCopy());
-        return r;
-    }
-
-    /** 무기 아이템 정의의 손 모델 디자인 (rpg:item/model/&lt;디자인&gt; — select 의 fallback 또는 모델 하나), 없으면 null */
-    private static String handDesign(com.google.gson.JsonElement def) {
-        if (def == null || !def.isJsonObject()) return null;
-        com.google.gson.JsonObject o = def.getAsJsonObject();
-        com.google.gson.JsonElement target = o.has("fallback") ? o.get("fallback") : o;
-        if (!target.isJsonObject() || !target.getAsJsonObject().has("model") || !target.getAsJsonObject().get("model").isJsonPrimitive()) return null;
-        String m = target.getAsJsonObject().get("model").getAsString();
-        String pre = Mmorpg.NS + ":item/model/";
-        return m.startsWith(pre) ? m.substring(pre.length()) : null;
     }
 
     /** select 의 경우 하나 (when = 글자) */

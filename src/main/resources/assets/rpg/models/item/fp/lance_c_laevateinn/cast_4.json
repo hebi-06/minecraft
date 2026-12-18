@@ -1,1 +1,0 @@
-{"credit":"MMO RPG — 1인칭 모션 (tools/fp_frames.py 가 poses.json 의 fp 열쇠로 만듦, 손으로 고치지 않음)","parent":"rpg:item/model/lance_c_laevateinn","display":{"firstperson_righthand":{"rotation":[-22.8874,2.5165,-5.4447],"translation":[-1.535,13.1113,-13.3783],"scale":[0.8981,0.8981,0.8981]}}}

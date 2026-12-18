@@ -1,1 +1,0 @@
-{"credit":"MMO RPG — 1인칭 모션 (tools/fp_frames.py 가 poses.json 의 fp 열쇠로 만듦, 손으로 고치지 않음)","parent":"rpg:item/model/dagger_transcend_lv0","display":{"firstperson_righthand":{"rotation":[55.1871,62.3394,141.8918],"translation":[3.2455,0.9537,-9.1971],"scale":[0.65,0.65,0.65]}}}

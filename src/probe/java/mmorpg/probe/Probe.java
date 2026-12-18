@@ -651,8 +651,31 @@ public final class Probe implements ClientModInitializer {
             Runtime rt = Runtime.getRuntime();
             log("models quads " + quads.size() + " positions " + pos.size() + " int-vertex arrays " + all[1] + " quad shallow bytes ~" + quadBytes + " | " + share
                     + " | heap after gc MB " + (rt.totalMemory() - rt.freeMemory()) / 1_000_000);
+            classHistogram(48);
         } catch (Throwable e) {
             log("model memory failed " + e);
+        }
+    }
+
+    /**
+     * 2026-12-18 힙을 무엇이 차지하는지 (GC 뒤 살아 있는 것 — 클래스마다 개수 · 바이트, 큰 것부터 top 줄): HotSpot 의 진단 명령 (GC.class_histogram) 을
+     * 같은 JVM 안에서 부름. 줄마다 "[vanilla-client] histo …"
+     */
+    private static void classHistogram(int top) {
+        try {
+            javax.management.MBeanServer server = java.lang.management.ManagementFactory.getPlatformMBeanServer();
+            Object out = server.invoke(new javax.management.ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram",
+                    new Object[] {null}, new String[] {String[].class.getName()});
+            String[] lines = String.valueOf(out).split("\\R");
+            int n = 0;
+            for (String line : lines) {
+                if (line.isBlank()) continue;
+                if (n++ > top + 2) break;
+                log("histo " + line.strip());
+            }
+            if (lines.length > 0) log("histo " + lines[lines.length - 1].strip());
+        } catch (Throwable e) {
+            log("histo failed " + e);
         }
     }
 

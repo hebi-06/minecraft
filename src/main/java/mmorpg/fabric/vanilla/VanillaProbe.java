@@ -153,6 +153,27 @@ final class VanillaProbe {
             }
             case 956 -> {
                 say(p, "shot 02a_laevateinn_dagger");
+                next(p, 957, 40);
+            }
+            // 2026-12-18 1인칭 동작마다 제 프레임 (FpFrames — 손 모델 디자인마다 정의 rpg:w/<디자인>): 자리표 컨셉 무기 (예전에는 1인칭 프레임이 없어 바닐라
+            // 휘두르기만) 를 들고 룬 동작 (어스 브레이커 rn_ground_slam — 예전에는 닮은 대표 dash 로 보임) → 내려찍는 중의 사진
+            case 957 -> {
+                Item sword = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("sword_abyss_l40"));
+                check("placeholder sword item", sword instanceof RpgWeaponItem);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(sword));
+                log("fp frames: definitions " + FpFrames.builtDefinitions + " frames " + FpFrames.builtFrames + " leaves " + FpFrames.builtLeaves + " json "
+                        + FpFrames.builtChars + " · items with frames " + VanillaFirstPerson.wrappedCount());
+                check("fp design definitions built", FpFrames.builtDefinitions >= 300 && FpFrames.builtLeaves > 0);
+                next(p, 958, 30);
+            }
+            case 958 -> {
+                VanillaFirstPerson.resetCounters();
+                VanillaFirstPerson.play(p, "rn_ground_slam", 1F);
+                check("fp own frames on placeholder weapon", "rn_ground_slam".equals(VanillaFirstPerson.lastAsked) && VanillaFirstPerson.ownPlays == 1);
+                next(p, 959, 9);
+            }
+            case 959 -> {
+                say(p, "shot 02b_placeholder_fp_slam");
                 next(p, 954, 40);
             }
             case 954 -> {
@@ -2567,12 +2588,14 @@ final class VanillaProbe {
             Tasks.later(at + 3, () -> say(p, "now use"));
             Tasks.later(frames, () -> {
                 log("fp film " + type + ": played " + VanillaFirstPerson.played + " (basic " + mark[0] + " skills " + (mark[1] - mark[0]) + " mapped "
-                        + VanillaFirstPerson.mappedPlays + ") last " + VanillaFirstPerson.lastMotion + " ticks " + VanillaFirstPerson.lastTicks + " resent "
+                        + VanillaFirstPerson.mappedPlays + " own " + VanillaFirstPerson.ownPlays + ") last " + VanillaFirstPerson.lastMotion + " ticks " + VanillaFirstPerson.lastTicks + " resent "
                         + VanillaFirstPerson.resent + " drops " + VanillaFirstPerson.drops + " uses " + VanillaFirstPerson.uses + " uses-in-cooldown "
                         + VanillaFirstPerson.usesInCooldown + " hand " + p.getMainHandItem());
                 VanillaFirstPerson.noSwingOn = true;
                 check("fp basic plays " + type, mark[0] >= 4);
-                check("fp skill motions play (mapped to baked) " + type, mark[1] - mark[0] >= plays.size() && (plays.isEmpty() || VanillaFirstPerson.mappedPlays >= 1));
+                // 2026-12-18 룬 · 직업 스킬 동작은 제 프레임 (이 종류 무기로 나올 수 있는 것) — 닮은 대표로 바꿔 보여 준 것은 이 종류로는 나오지 않는 동작뿐
+                check("fp skill motions play " + type, mark[1] - mark[0] >= plays.size());
+                check("fp skill motions play their own frames " + type, plays.isEmpty() || VanillaFirstPerson.ownPlays >= 1);
                 check("fp drop blocked " + type, VanillaFirstPerson.drops >= 2 && p.getMainHandItem().getItem() instanceof mmorpg.fabric.RpgWeaponItem);
                 check("fp use reaches server in cooldown " + type, VanillaFirstPerson.usesInCooldown >= 1);
                 VanillaFirstPerson.enabled = wasEnabled;

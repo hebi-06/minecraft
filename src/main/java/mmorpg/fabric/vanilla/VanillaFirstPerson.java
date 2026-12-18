@@ -13,21 +13,23 @@ import net.minecraft.world.item.component.UseCooldown;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 2026-11-18 1인칭 모션 (축복의 길 — 사용자 "1인칭 공격 · 스킬 모션", 모드 없이). 모드 클라이언트의 1인칭 동작 (poses.json fp 열쇠) 을
- * tools/fp_frames.py 가 무기 디자인마다 프레임 모델로 구워 두고 (assets/rpg/models/item/fp/&lt;디자인&gt;/&lt;동작&gt;_&lt;k&gt;), 아이템 정의
- * ({@link VanillaPack} fpWrap — 스킨이면 그 스킨 디자인의 프레임) 가 1인칭 오른손에서 custom_model_data 글자 1번 (동작 이름) → range_dispatch
- * (minecraft:cooldown) 로 고름. 동작이 나갈 때 (MotionSystem.broadcast · 활 · 완드 평타 {@link #basic}) 그 사람에게만 무기의 쿨타임 묶음으로
- * 쿨타임 패킷을 보내 재생 (서버의 쿨타임은 그대로 — 막는 것 없음).
+ * 2026-11-18 1인칭 모션 (축복의 길 — 사용자 "1인칭 공격 · 스킬 모션", 모드 없이) · 2026-12-18 동작마다 제 프레임 (사용자 "룬 스킬이랑 직업 스킬 같은거
+ * 3인칭으로 봤을때 1인칭 시점하고 이펙트 모션등을 일치 시켜줘").
  *
- * <p>디자인마다 굽는 동작 = 그 종류의 바탕 (근접 평타 연타 · 활 bow_basic · 완드 wand_basic) + 스킬 대표 동작 (근접: 큰 베기 · 내려찍기 · 찌르기 · 시전 · 돌진 · 회전,
- * 방패 · 활 · 완드는 따로). 직업 · 룬 스킬 동작 (380 남짓) 은 구운 대표 가운데 1인칭 움직임이 가장 닮은 것 (fp_map.json — 끝 방향 · 자리의 DTW) 으로 보여 줌.
+ * <p>모드 클라이언트의 1인칭 동작 (poses.json fp 열쇠) 을 {@link FpFrames} 가 손 모델 디자인마다 아이템 정의 (rpg:w/&lt;디자인&gt;) 의 프레임으로 넣어 두고
+ * (틱마다 한 장 — 같은 손 모델 + transformation), 1인칭 오른손에서 custom_model_data 글자 1번 (동작 이름) → range_dispatch (minecraft:cooldown) 로 고름.
+ * 동작이 나갈 때 (MotionSystem.broadcast · 활 · 완드 평타 {@link #basic}) 그 사람에게만 무기의 쿨타임 묶음으로 쿨타임 패킷을 보내 재생
+ * (서버의 쿨타임은 그대로 — 막는 것 없음).
  *
- * <p>시범 결과 (CI 44256605383 · 44286558279, 칼): 쿨타임 프레임은 틱마다 (20장/초) 잘 나오고 평타 뒤 1틱에 시작. 동작 이름 (아이템 구성 요소) 을 바꾸면
+ * <p>프레임이 있는 동작 = 그 종류 무기로 나올 수 있는 것 ({@link FpFrames#motionsFor} — 평타 · 구르기 · 켜진 룬 · 공용 스킬 · 그 종류를 드는 직업의 스킬).
+ * 2026-12-18 전에는 대표 동작 일곱쯤만 구워 두고 직업 · 룬 스킬 동작은 닮은 대표 (fp_map.json — 대부분 cast · dash) 로 보여 줬음. 지금 fp_map.json 은
+ * 목록 밖 동작 (다른 직업의 무기를 든 채 쓴 직업 스킬 …) 이 갈 곳으로만 씀.
+ *
+ * <p>시범 결과 (CI 44256605383 · 44286558279, 칼): 쿨타임 프레임은 틱마다 (20장/초) 잘 나옴. 동작 이름 (아이템 구성 요소) 을 바꾸면
  * 바닐라 다시 들기 (손이 3틱 내려갔다 올라옴) — 아이템 정의의 hand_animation_on_swap false 로 끔 ({@link #swapFree}: 이름을 바꾼 그 틱에 재생 ·
  * 연타 단계마다 그 동작). Q 는 스킬 키 (SkillKeys — 손 칸을 되돌림, 1 ~ 2틱 깜박임). 핫바의 그 칸에 쿨타임 덮개 (흰 막) 가 동작 동안 보임.
  * 쿨타임 중 우클릭은 서버에 닿음. 끄기: -Dmmorpg.fp=false.
@@ -63,22 +65,36 @@ public final class VanillaFirstPerson {
     /** 시범: Q (버리기) 를 막고 손 칸을 되돌려 보냄 (스킬 키 자리 — 버리지 않음) */
     public static volatile boolean blockDrop = true;
 
-    /** 프레임을 감싼 아이템 (VanillaPack) → 그 디자인의 동작 이름 → 프레임 수 */
-    static final Map<Identifier, Map<String, Integer>> WRAPPED = new ConcurrentHashMap<>();
-    /** 프레임을 감싼 아이템 → 이름이 없을 때의 동작 (VanillaPack fpWrap 의 fallback — 첫 연타 동작) */
-    static final Map<Identifier, String> BASE = new ConcurrentHashMap<>();
+    /** 무기 종류 → 프레임이 있는 동작 이름 → 프레임 수 (FpFrames.motionsFor — 처음 쓸 때) */
+    private static final Map<String, Map<String, Integer>> FRAMES = new ConcurrentHashMap<>();
+
+    /** 이 무기 종류에 프레임이 있는 동작 → 프레임 수 (없는 종류면 빈 것) */
+    static Map<String, Integer> framesFor(String type) {
+        if (type == null) return Map.of();
+        Map<String, Integer> got = FRAMES.get(type);
+        if (got != null) return got;
+        Map<String, Integer> made = new java.util.LinkedHashMap<>();
+        for (String m : FpFrames.motionsFor(type)) made.put(m, FpFrames.frameCount(m));
+        made = java.util.Collections.unmodifiableMap(made);
+        FRAMES.put(type, made);
+        return made;
+    }
+
+    /** 이 아이템이 1인칭 프레임을 가진 무기인지 (손 모델 디자인의 정의가 있음 — FpFrames) */
+    static boolean hasFrames(net.minecraft.world.item.Item item) {
+        return item instanceof RpgWeaponItem && FpFrames.designOf(item) != null && !framesFor(VanillaCosmetics.weaponType(item)).isEmpty();
+    }
     /** 사람마다 지금 보낸 동작 이름 (convert 가 custom_model_data 글자 1번으로 — 없으면 첫 연타 동작) */
     private static final Map<UUID, String> MOTION = new ConcurrentHashMap<>();
     /** 사람마다 재생 차례 (늦게 도는 쿨타임 · 이름 지움이 다음 재생을 덮지 않게) */
     private static final Map<UUID, Integer> SEQ = new ConcurrentHashMap<>();
 
-    /** fp_map.json (tools/fp_frames.py): 무기 종류 → 바탕 동작 · 종류 → (동작 → 구운 대표 동작) · 구운 동작의 틱 */
+    /** fp_map.json (tools/fp_frames.py): 무기 종류 → 바탕 동작 · 종류 → (동작 → 닮은 대표 동작) · 대표 동작 목록 */
     private static final Map<String, String> TYPE_BASE = new ConcurrentHashMap<>();
     private static final Map<String, Map<String, String>> TYPE_MAP = new ConcurrentHashMap<>();
-    private static final Map<String, Integer> TICKS = new ConcurrentHashMap<>();
     private static final Map<String, List<String>> TYPE_BAKED = new ConcurrentHashMap<>();
 
-    /** 무기 종류에 구운 동작 (처음 = 바탕 — 없으면 빈 목록) */
+    /** 무기 종류의 대표 동작 (처음 = 바탕 — 없으면 빈 목록): 2026-12-18 전에 구워 두던 것 · 지금은 목록 밖 동작이 닮은 것으로 가는 곳 */
     public static List<String> bakedFor(String type) {
         return TYPE_BAKED.getOrDefault(type, List.of());
     }
@@ -93,7 +109,6 @@ public final class VanillaFirstPerson {
                     for (var v : e.getValue().getAsJsonArray()) l.add(v.getAsString());
                     TYPE_BAKED.put(e.getKey(), List.copyOf(l));
                 }
-                for (var e : o.getAsJsonObject("ticks").entrySet()) TICKS.put(e.getKey(), e.getValue().getAsInt());
                 for (var t : o.getAsJsonObject("types").entrySet()) {
                     Map<String, String> m = new java.util.HashMap<>();
                     for (var e : t.getValue().getAsJsonObject().entrySet()) m.put(e.getKey(), e.getValue().getAsString());
@@ -132,20 +147,16 @@ public final class VanillaFirstPerson {
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.player.getUUID()));
     }
 
-    /** 프레임을 감쌀 아이템 (VanillaPack.cosmeticItems — 리소스 팩을 만들 때) · base = 이름이 없을 때의 동작 */
-    static void wrapped(Identifier item, Map<String, Integer> motions, String base) {
-        WRAPPED.put(item, Map.copyOf(motions));
-        BASE.put(item, base);
-    }
-
-    /** 감싼 아이템 수 (시험) */
+    /** 프레임이 있는 무기 아이템 수 (시험) */
     public static int wrappedCount() {
-        return WRAPPED.size();
+        int n = 0;
+        for (net.minecraft.world.item.Item item : BuiltInRegistries.ITEM) if (hasFrames(item)) n++;
+        return n;
     }
 
     /**
      * 동작이 나감 (MotionSystem.broadcast — 평타 · 스킬 · 룬): 모드 없는 클라이언트가 프레임이 있는 무기를 들었으면 쿨타임 패킷 (길이 = 보여 줄 동작의 틱 ÷ 빠르기)
-     * 으로 1인칭 프레임을 재생. 구운 동작이면 그것, 아니면 닮은 대표 동작 (fp_map.json), 둘 다 없으면 바탕 동작 (이름 그대로)
+     * 으로 1인칭 프레임을 재생. 프레임이 있는 동작이면 그것 (2026-12-18 룬 · 직업 스킬 동작도 제 프레임), 아니면 닮은 대표 동작 (fp_map.json), 둘 다 없으면 바탕 동작
      */
     public static void play(ServerPlayer sp, String motion, float speed) {
         play(sp, motion, speed, false);
@@ -155,14 +166,13 @@ public final class VanillaFirstPerson {
     public static void play(ServerPlayer sp, String motion, float speed, boolean asSkill) {
         if (!enabled || sp == null || sp.isRemoved() || motion == null || !VanillaClients.isVanilla(sp)) return;
         ItemStack st = sp.getMainHandItem();
-        if (!(st.getItem() instanceof RpgWeaponItem)) return;
-        Identifier item = BuiltInRegistries.ITEM.getKey(st.getItem());
-        Map<String, Integer> motions = WRAPPED.get(item);
-        String base = BASE.get(item);
-        if (motions == null || base == null || !motions.containsKey(base)) return;
+        if (!hasFrames(st.getItem())) return;
         String type = VanillaCosmetics.weaponType(st.getItem());
+        Map<String, Integer> motions = framesFor(type);
+        String base = baseOf(type);
+        if (base == null || !motions.containsKey(base)) return;
         boolean comboStep = mmorpg.core.Motions.combo(type).contains(motion);
-        // 2026-11-18 무기 종류 모두: 구운 동작이 아니면 (직업 · 룬 스킬 동작) 1인칭 움직임이 가장 닮은 대표 동작 (fp_map.json)
+        // 프레임이 없는 동작이면 (이 종류 무기로는 나오지 않는 것으로 본 동작) 1인칭 움직임이 가장 닮은 대표 동작 (fp_map.json)
         String mapped = shownFor(type, motion, motions);
         boolean free = swapFreeFor(type);
         boolean named = skillMotions && mapped != null && !mapped.equals(base) && (asSkill || !comboStep || free);
@@ -176,7 +186,7 @@ public final class VanillaFirstPerson {
             else MOTION.put(id, want);
             resendHeld(sp);
         }
-        int ticks = Math.max(4, Math.round(TICKS.getOrDefault(shown, motions.get(shown)) / Math.max(0.25F, speed)));
+        int ticks = Math.max(4, Math.round(motions.get(shown) / Math.max(0.25F, speed)));
         Identifier group = group(st);
         int delay = change && !free ? Math.max(0, lead) : 0;
         if (delay == 0) {
@@ -197,6 +207,7 @@ public final class VanillaFirstPerson {
         lastPlayTick = mmorpg.fabric.Tasks.now() + delay;
         played++;
         if (!shown.equals(motion)) mappedPlays++;
+        else if (motion.startsWith("rn_") || motion.startsWith("jb_")) ownPlays++;
         lastMotion = shown + (change ? " (lead " + delay + ")" : "");
         lastAsked = motion;
         lastTicks = ticks;
@@ -210,44 +221,53 @@ public final class VanillaFirstPerson {
     public static void basic(ServerPlayer sp) {
         if (!enabled || sp == null || !VanillaClients.isVanilla(sp)) return;
         ItemStack st = sp.getMainHandItem();
-        String base = BASE.get(BuiltInRegistries.ITEM.getKey(st.getItem()));
+        if (!hasFrames(st.getItem())) return;
+        String base = baseOf(VanillaCosmetics.weaponType(st.getItem()));
         if (base == null) return;
         play(sp, base, mmorpg.fabric.motion.MotionSystem.rangedSpeed(sp, VanillaCosmetics.weaponType(st.getItem())));
     }
 
-    /** 감싼 아이템의 구운 동작 → 프레임 수 (없으면 null — 시험 · 영상) */
+    /** 이 무기 아이템에 프레임이 있는 동작 → 프레임 수 (없으면 null — 시험 · 영상) */
     public static Map<String, Integer> bakedOf(Identifier item) {
-        return WRAPPED.get(item);
+        net.minecraft.world.item.Item it = BuiltInRegistries.ITEM.getValue(item);
+        return hasFrames(it) ? framesFor(VanillaCosmetics.weaponType(it)) : null;
     }
 
-    /** 영상: 이 종류에서 대표 동작 shown 으로 보이는 진짜 스킬 동작 하나 (직업 jb_ · 룬 rn_ — 이름 차례로 첫 것, 없으면 null) */
+    /**
+     * 영상: 예전에 이 종류에서 대표 동작 shown 으로 보이던 진짜 스킬 동작 하나 (직업 jb_ · 룬 rn_ — 이 종류에 제 프레임이 있는 것 가운데 이름 차례로 첫 것,
+     * 그런 것이 없으면 이름 차례로 첫 것, 없으면 null)
+     */
     public static String exampleFor(String type, String shown) {
         Map<String, String> m = TYPE_MAP.get(type);
         if (m == null) return null;
+        Map<String, Integer> own = framesFor(type);
         String best = null;
+        String bestOwn = null;
         for (Map.Entry<String, String> e : m.entrySet()) {
             String k = e.getKey();
             if (!e.getValue().equals(shown) || !(k.startsWith("jb_") || k.startsWith("rn_"))) continue;
             if (best == null || k.compareTo(best) < 0) best = k;
+            if (own.containsKey(k) && (bestOwn == null || k.compareTo(bestOwn) < 0)) bestOwn = k;
         }
-        return best;
+        return bestOwn != null ? bestOwn : best;
     }
 
-    /** 시험: 대표 동작으로 바꿔 보여 준 수 · 마지막으로 받은 동작 이름 */
+    /** 시험: 대표 동작으로 바꿔 보여 준 수 · 제 프레임으로 보여 준 룬 · 직업 스킬 동작 수 (2026-12-18) · 마지막으로 받은 동작 이름 */
     public static int mappedPlays;
+    public static int ownPlays;
     public static String lastAsked = "";
 
     /** 모드 없는 클라이언트에 가는 무기의 custom_model_data 글자 1번 (없으면 null — 첫 연타 동작) */
     static String motionFor(ServerPlayer receiver, ItemStack stack) {
         if (!enabled || receiver == null) return null;
-        if (!WRAPPED.containsKey(BuiltInRegistries.ITEM.getKey(stack.getItem()))) return null;
+        if (!hasFrames(stack.getItem())) return null;
         return MOTION.get(receiver.getUUID());
     }
 
     /** 손 칸을 바꿈 (VanillaInputMixin — 핫바): 새로 든 무기가 지금 이름을 받게 다시 보냄 (스킬 도중 가방이 통째로 간 칸의 옛 이름) */
     public static void onSlot(ServerPlayer sp) {
         if (!enabled || sp == null || !VanillaClients.isVanilla(sp)) return;
-        if (!WRAPPED.containsKey(BuiltInRegistries.ITEM.getKey(sp.getMainHandItem().getItem()))) return;
+        if (!hasFrames(sp.getMainHandItem().getItem())) return;
         int slot = sp.getInventory().getSelectedSlot();
         sp.connection.send(new ClientboundSetPlayerInventoryPacket(slot, sp.getInventory().getItem(slot).copy())); // resent 에 세지 않음 (시범 영상의 셈)
     }
@@ -259,7 +279,7 @@ public final class VanillaFirstPerson {
     public static boolean onDrop(ServerPlayer sp) {
         if (!enabled || !blockDrop || sp == null || !VanillaClients.isVanilla(sp)) return false;
         ItemStack st = sp.getMainHandItem();
-        if (!(st.getItem() instanceof RpgWeaponItem) || !WRAPPED.containsKey(BuiltInRegistries.ITEM.getKey(st.getItem()))) return false;
+        if (!hasFrames(st.getItem())) return false;
         drops++;
         resendHeld(sp);
         Mmorpg.LOG.info("[vanilla] fp drop key {} (blocked, slot resent)", drops);
@@ -310,7 +330,7 @@ public final class VanillaFirstPerson {
      * (좌클릭 · Q 의 바닐라 휘두르기). VanillaCosmetics.convert (무기 · 받는 사람 자신)
      */
     static void noSwing(ItemStack out, ItemStack stack) {
-        if (!enabled || !noSwingOn || !WRAPPED.containsKey(BuiltInRegistries.ITEM.getKey(stack.getItem()))) return;
+        if (!enabled || !noSwingOn || !hasFrames(stack.getItem())) return;
         if (!swingTried) {
             swingTried = true;
             // 시범 1차: minecraft:swing_animation 이 26.3 등록부에 없었음 (null). 2차 (CI 44259802101) 기록: 비슷한 이름은 attack_animation ·
@@ -365,6 +385,7 @@ public final class VanillaFirstPerson {
     public static void resetCounters() {
         played = 0;
         mappedPlays = 0;
+        ownPlays = 0;
         lastAsked = "";
         resent = 0;
         drops = 0;
@@ -374,8 +395,4 @@ public final class VanillaFirstPerson {
         lastTicks = 0;
     }
 
-    /** 감싼 아이템 목록 (시험) */
-    public static Set<Identifier> wrappedItems() {
-        return WRAPPED.keySet();
-    }
 }

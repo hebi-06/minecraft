@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
-"""1인칭 모션 시범 (2026-11-18 축복의 길 — 사용자 "1인칭 공격 · 스킬 모션", 모드 없이): 모드 클라이언트의 1인칭 동작
-(assets/mmorpg/motion/poses.json 의 "fp" 열쇠 — MotionRender.firstPerson) 을 무기 디자인마다 프레임 모델로 구움 (손으로 고치지 않음).
+"""1인칭 모션 (2026-11-18 축복의 길 — 사용자 "1인칭 공격 · 스킬 모션", 모드 없이) 의 도구: 닮은 대표 동작 표 (fp_map.json) · 미리 보기.
 
-  assets/rpg/models/item/fp/<디자인>/<동작>_<k>.json = {"parent": "rpg:item/model/<디자인>", "display": {"firstperson_righthand": …}}
+2026-12-18 프레임은 더 굽지 않는다 (사용자 "룬 스킬이랑 직업 스킬 같은거 3인칭으로 봤을때 1인칭 시점하고 이펙트 모션등을 일치 시켜줘"):
+  예전에는 여기서 디자인마다 대표 동작 일곱쯤을 프레임 모델 (assets/rpg/models/item/fp/<디자인>/<동작>_<k>.json — 손 모델을 부모로 display 만 바꾼 것)
+  로 구워 두고, 룬 · 직업 스킬 동작은 그 가운데 닮은 것으로 보여 줬다. 지금은 서버가 리소스 팩을 만들 때 (자바 vanilla.FpFrames) 동작마다 제 프레임을
+  아이템 모델의 transformation 으로 넣는다 — 같은 셈 (아래 "모드 클라이언트와 같은 계산") 을 자바 FpPose 가 한다. 프레임 모델 파일은 없다.
+  이 도구에 남은 일: fp_map.json (바탕 동작 · 대표 동작 목록 · 동작 → 닮은 대표 — 그 종류 무기로는 나오지 않는다고 본 동작이 갈 곳) 과 미리 보기 그림.
 
-아이템 정의 (VanillaPack.fpWrap) 가 1인칭 오른손에서 custom_model_data 글자 1번 (동작 이름) → minecraft:range_dispatch
-(minecraft:cooldown) 로 프레임을 고르고, 서버 (VanillaFirstPerson) 가 동작마다 그 사람에게만 쿨타임 패킷을 보내 재생함.
-쿨타임 몫은 틱마다 바뀌므로 (부분 틱 없음) 프레임 수 = 동작 틱 수, 프레임 k 는 동작 시간 (k + 0.5) / 틱 수의 자세.
+재생: 아이템 정의 (rpg:w/<디자인>) 가 1인칭 오른손에서 custom_model_data 글자 1번 (동작 이름) → minecraft:range_dispatch (minecraft:cooldown) 로 프레임을
+고르고, 서버 (VanillaFirstPerson) 가 동작마다 그 사람에게만 쿨타임 패킷을 보낸다. 쿨타임 몫은 틱마다 바뀌므로 (부분 틱 없음) 프레임 수 = 동작 틱 수,
+프레임 k 는 동작 시간 (k + 0.5) / 틱 수의 자세.
 
 모드 클라이언트와 같은 계산 (MotionRender.firstPerson · MotionPoses.fpAt · fpRotation):
   1인칭 꼭짓점 = ARM + fp·w + g + q_w · (t − g + R · s · (p / 16 − 0.5))
     ARM = 바닐라 손 자리 (0.56, −0.52, −0.72), t · R · s = 무기 모델의 1인칭 display, g = 손잡이 (손 자리 기준 — WeaponBlades.fpGrip − ARM),
     fp = 열쇠 사이 자리 (끝 열쇠의 ease), q = 끝 · 날 방향 (blade · edge) 으로 돌리는 회전 (열쇠 사이 slerp), w = 동작 앞뒤 무게 (fade)
   → 프레임 display: R' = q_w · R,  t' = fp·w + g + q_w · (t − g)
+  → 아이템 모델의 transformation (display 뒤 · 모델 좌표 0 ~ 1 칸): L = (D · C)⁻¹ · P · (D · C),  D = display, C = (−0.5 옮김), P = 손 공간 변환
 
 2026-12-17 뒤로 잡는 무기 (단검 — weapon_models.REVERSE · 자바 ReverseGrip): 무기 모델의 1인칭 display (쉬는 자세) 가 뒤로 잡은 모습이라
   자세가 있는 열쇠 (blade · r · p 가운데 하나라도) 는 앞으로 세워 든 자세 기준 그대로 — 쉬는 자세에서 거기까지 q · FP_C, 손잡이도 앞으로 잡은 자리
   (FP_GRIP_FORWARD) 로, 아무것도 없는 열쇠 (동작의 처음 · 끝) 는 쉬는 자세 그대로 (회전 없음 · 손잡이 그 자리). 열쇠 사이는 그 둘을 보간
   (MotionPoses.fpAt 의 Pose.fpQr · fpFwd 와 같은 계산)
 
-  python3 tools/fp_frames.py                     # 프레임 모델 (디자인마다 motions_of) · fp_map.json 을 씀
+  python3 tools/fp_frames.py                     # fp_map.json 을 씀 (예전 프레임 모델 폴더가 남아 있으면 지움)
   FP_DESIGNS=a,b python3 tools/fp_frames.py --preview DIR   # 그 디자인만 미리 보기
   python3 tools/fp_frames.py --preview DIR       # 동작마다 1인칭 미리 보기 (시야 70 · 16:9 · 프레임을 한 장에)
 """
@@ -349,40 +353,17 @@ def frames(design, name):
 
 
 def write():
-    n = 0
-    ds = designs()
+    """fp_map.json 을 씀. 2026-12-18 프레임 모델은 굽지 않음 (자바 FpFrames 가 팩을 만들 때 동작마다 transformation 으로) — 예전 폴더가 남아 있으면 지움"""
     per_type = {}
-    for design in ds:
+    for design in designs():
         typ = type_of(design)
-        d = os.path.join(MODELS, "fp", design)
-        os.makedirs(d, exist_ok=True)
-        for f in os.listdir(d):
-            if f.endswith(".json"):
-                os.remove(os.path.join(d, f))
-        names = motions_of(typ)
-        per_type.setdefault(typ, names)
-        for name in names:
-            for k, fr in enumerate(frames(design, name)):
-                if fr is None:
-                    # 던진 동안: 빈 모델 (면 없음 — 그리지 않음)
-                    model = {"credit": "MMO RPG — 1인칭 모션 (tools/fp_frames.py — 무기를 던진 동안, 빈 모델)", "elements": []}
-                else:
-                    R2, s, t2 = fr
-                    model = {
-                        "credit": "MMO RPG — 1인칭 모션 (tools/fp_frames.py 가 poses.json 의 fp 열쇠로 만듦, 손으로 고치지 않음)",
-                        "parent": f"rpg:item/model/{design}",
-                        "display": {"firstperson_righthand": wm.display(R2, s, t2)},
-                    }
-                with open(os.path.join(d, f"{name}_{k}.json"), "w", encoding="utf-8") as f:
-                    json.dump(model, f, ensure_ascii=False, separators=(",", ":"))
-                    f.write("\n")
-                n += 1
-    for f in os.listdir(os.path.join(MODELS, "fp")):
-        if f not in ds and os.path.isdir(os.path.join(MODELS, "fp", f)):
-            import shutil
-            shutil.rmtree(os.path.join(MODELS, "fp", f))
+        per_type.setdefault(typ, motions_of(typ))
+    old = os.path.join(MODELS, "fp")
+    if os.path.isdir(old):
+        import shutil
+        shutil.rmtree(old)
     write_map(per_type)
-    print(f"frames {n} ({len(ds)} designs, step {FRAME_STEP})")
+    print(f"fp_map.json ({len(per_type)} types) — 프레임 모델은 굽지 않음 (서버가 만듦)")
 
 
 # ------------------------------------------------------------ 스킬 동작 → 대표 동작 (fp_map.json)

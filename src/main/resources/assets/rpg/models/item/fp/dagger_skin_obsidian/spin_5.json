@@ -1,1 +1,0 @@
-{"credit":"MMO RPG — 1인칭 모션 (tools/fp_frames.py 가 poses.json 의 fp 열쇠로 만듦, 손으로 고치지 않음)","parent":"rpg:item/model/dagger_skin_obsidian","display":{"firstperson_righthand":{"rotation":[-179.3566,-3.9917,93.0617],"translation":[-25.0856,5.776,-4.0422],"scale":[1.0,1.0,1.0]}}}
