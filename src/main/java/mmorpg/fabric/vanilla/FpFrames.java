@@ -15,6 +15,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -272,11 +273,14 @@ final class FpFrames {
         return out;
     }
 
-    /** 소수 자리 (행렬 값 — 회전 · 옮김) */
+    /** 소수 자리: 문턱 · 행렬 값 5 · 옮김 + 사원수 4 (0.0001 칸 = 화면 0.1 픽셀쯤 · 0.006°) */
     private static final int DIGITS = 5;
+    private static final int POSE_DIGITS = 4;
+    private static final long[] POW10 = {1, 10, 100, 1000, 10000, 100000};
 
-    private static void num(StringBuilder b, float v) {
-        long scaled = Math.round((double) v * 100000.0);
+    private static void num(StringBuilder b, float v, int digits) {
+        long unit = POW10[digits];
+        long scaled = Math.round((double) v * unit);
         if (scaled == 0) {
             b.append('0');
             return;
@@ -285,30 +289,54 @@ final class FpFrames {
             b.append('-');
             scaled = -scaled;
         }
-        long whole = scaled / 100000;
-        long frac = scaled % 100000;
-        b.append(whole);
+        long frac = scaled % unit;
+        b.append(scaled / unit);
         if (frac == 0) return;
         b.append('.');
         String f = Long.toString(frac);
-        for (int i = f.length(); i < DIGITS; i++) b.append('0');
+        for (int i = f.length(); i < digits; i++) b.append('0');
         int end = f.length();
         while (end > 0 && f.charAt(end - 1) == '0') end--;
         b.append(f, 0, end);
     }
 
-    /** 잎 하나: 손 모델 (@M 은 디자인마다 바꿔 넣음) + transformation (행렬 16 값 — 행 차례), local = null 이면 빈 그림 */
-    private static String leaf(Matrix4f local) {
+    /**
+     * 잎 하나: 손 모델 (@M 은 디자인마다 바꿔 넣음) + transformation, local = null 이면 빈 그림.
+     * rigid (display 의 크기가 세 축 같음 — 프레임 변환이 돌리기 + 옮기기뿐) 면 옮김 + 사원수 꼴 (수 일곱 — 행렬 꼴보다 팩이 6MB 쯤 작음), 아니면 행렬 16 값 (행 차례)
+     */
+    private static String leaf(Matrix4f local, boolean rigid) {
         if (local == null) return "{\"type\":\"minecraft:empty\"}";
-        StringBuilder b = new StringBuilder(160);
-        b.append("{\"type\":\"minecraft:model\",\"model\":\"@M\",\"transformation\":[");
-        for (int r = 0; r < 4; r++) {
-            for (int c = 0; c < 4; c++) {
-                if (r + c > 0) b.append(',');
-                num(b, local.get(c, r));
+        StringBuilder b = new StringBuilder(200);
+        b.append("{\"type\":\"minecraft:model\",\"model\":\"@M\",\"transformation\":");
+        if (rigid) {
+            Quaternionf q = local.getNormalizedRotation(new Quaternionf());
+            if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); // 같은 회전은 늘 같은 글자 (이어지는 같은 프레임 묶기)
+            b.append("{\"translation\":[");
+            num(b, local.m30(), POSE_DIGITS);
+            b.append(',');
+            num(b, local.m31(), POSE_DIGITS);
+            b.append(',');
+            num(b, local.m32(), POSE_DIGITS);
+            b.append("],\"left_rotation\":[");
+            num(b, q.x, POSE_DIGITS);
+            b.append(',');
+            num(b, q.y, POSE_DIGITS);
+            b.append(',');
+            num(b, q.z, POSE_DIGITS);
+            b.append(',');
+            num(b, q.w, POSE_DIGITS);
+            b.append("],\"scale\":[1,1,1],\"right_rotation\":[0,0,0,1]}");
+        } else {
+            b.append('[');
+            for (int r = 0; r < 4; r++) {
+                for (int c = 0; c < 4; c++) {
+                    if (r + c > 0) b.append(',');
+                    num(b, local.get(c, r), DIGITS);
+                }
             }
+            b.append(']');
         }
-        return b.append("]}").toString();
+        return b.append('}').toString();
     }
 
     private static final String REST = "{\"type\":\"minecraft:model\",\"model\":\"@M\"}";
@@ -328,11 +356,17 @@ final class FpFrames {
             if (!first) b.append(',');
             first = false;
             b.append("{\"threshold\":");
-            num(b, (n - k - 0.5F) / n);
+            num(b, (n - k - 0.5F) / n, DIGITS);
             b.append(",\"model\":").append(leaves.get(k)).append('}');
             k = start;
         }
         b.append("],\"fallback\":").append(REST).append('}');
+    }
+
+    /** display 의 크기가 세 축 같은지 (같으면 프레임 변환 L = (D · C)⁻¹ · P · (D · C) 가 돌리기 + 옮기기뿐) */
+    private static boolean rigid(Matrix4f display) {
+        org.joml.Vector3f sc = display.getScale(new org.joml.Vector3f());
+        return Math.abs(sc.x - sc.y) < 1e-5F && Math.abs(sc.x - sc.z) < 1e-5F && sc.x > 1e-4F;
     }
 
     /** 이번에 만든 것 (기록 · 시험) */
@@ -365,6 +399,7 @@ final class FpFrames {
                 // 프레임 = 손 공간 변환 P 를 모델 좌표의 변환으로: 그려지는 차례가 display · (−0.5 옮김) · transformation 이라 L = (D · C)⁻¹ · P · (D · C)
                 Matrix4f dc = new Matrix4f(display).mul(center);
                 Matrix4f inv = new Matrix4f(dc).invert();
+                boolean rigid = rigid(display);
                 long[] count = new long[2];
                 StringBuilder b = new StringBuilder(1 << 19);
                 b.append("{\"type\":\"minecraft:select\",\"property\":\"minecraft:custom_model_data\",\"index\":1,\"cases\":[");
@@ -372,7 +407,7 @@ final class FpFrames {
                 boolean firstCase = true;
                 for (String motion : motionsFor(type)) {
                     List<String> leaves = new ArrayList<>();
-                    for (Matrix4f p : poses(type, motion)) leaves.add(leaf(p == null ? null : new Matrix4f(inv).mul(p).mul(dc)));
+                    for (Matrix4f p : poses(type, motion)) leaves.add(leaf(p == null ? null : new Matrix4f(inv).mul(p).mul(dc), rigid));
                     StringBuilder r = new StringBuilder(leaves.size() * 170);
                     range(r, leaves);
                     count[0] += leaves.size();
@@ -428,7 +463,8 @@ final class FpFrames {
             int k = Integer.parseInt(sm[2]);
             if (sd == null || sample.size() <= k || sample.get(k) == null) continue;
             Matrix4f dc = new Matrix4f(sd).mul(center);
-            Mmorpg.LOG.info("[vanilla] fp frames sample {} {} {}: {}", sm[0], sm[1], k, leaf(new Matrix4f(dc).invert().mul(sample.get(k)).mul(dc)));
+            Matrix4f local = new Matrix4f(dc).invert().mul(sample.get(k)).mul(dc);
+            Mmorpg.LOG.info("[vanilla] fp frames sample {} {} {}: {} = {}", sm[0], sm[1], k, leaf(local, false), leaf(local, rigid(sd)));
         }
         Map<String, Integer> perType = new LinkedHashMap<>();
         for (String type : new TreeSet<>(designs().values())) perType.put(type, motionsFor(type).size());
