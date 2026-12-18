@@ -82,7 +82,8 @@ public final class JobSystem {
         JobTraits.init();
         JobRecast.init(); // 0.51.0 다시 쓰기 (리븐 R · 아트록스 Q)
         ElementSystem.init(); // 2026-11-07 원소 반응 (직업 · 룬의 원소 스킬)
-        // 2026-12-05 스탯 역할 5판: 직업 줄의 성장 곡선 (core StatRoles.growth — 매지션 · 궁수 후반 지향, 전사 초반 지향) — 나가는 피해 모두 (회복은 아님)
+        // 2026-12-05 스탯 역할 5판: 직업 줄의 성장 곡선 (core StatRoles.growth — 매지션 · 궁수 후반 지향 · 2026-12-18 6판 전사 0.97 → 0.95 · 워록 · 다크 나이트는 제 표) —
+        // 나가는 피해 모두 (회복은 아님)
         java.util.function.ToDoubleFunction<ServerPlayer> dm = RpgCombat.dealtMult;
         RpgCombat.dealtMult = p -> dm.applyAsDouble(p) * growth(p);
         CommonSkills.init(); // 2026-11-18 축복의 길 — 스탯 트리 공용 스킬 16

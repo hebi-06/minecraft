@@ -121,19 +121,36 @@ public final class StatRolesTest {
 
         // 5판 성장 곡선 (사용자 "메지션도 후반 지향으로 … 전사는 현제 궁수정도로 맞추고 궁수도 후반지향으로 후반에 0.96정당도만"): 나가는 피해 배율
         Jobs.Job wa = Jobs.job("warrior"), ar = Jobs.job("archer");
-        check(near(StatRoles.growth(wa, 20), 0.97) && near(StatRoles.growth(wa, 40), 0.86) && near(StatRoles.growth(wa, 60), 0.8)
-                && near(StatRoles.growth(wa, 30), (0.97 + 0.86) / 2) && near(StatRoles.growth(wa, 1), 0.97) && near(StatRoles.growth(wa, 99), 0.8), "warrior growth");
+        // 6판 (2026-12-18 사용자 "전사랑 전사 2차들이랑 워록 다크나이트가 너무 낮은데 워록이랑 다크나이트는 피를 쓰는 직업인데 다른 애들보다 조금은 더 쎄도 되지 않낲"):
+        // 전사 줄 = 0.97 → 0.95 (검사와 같은 세기 — 5판의 0.86 · 0.80 이 너무 낮았음 · "초반 지향" 말 없음), 2차 직업 id 의 표 = 그 2차만 (워록 · 다크 나이트 — 1차 사제 ·
+        // 수호기사 줄 · 다른 2차는 그대로)
+        check(near(StatRoles.growth(wa, 20), 0.97) && near(StatRoles.growth(wa, 40), 0.95) && near(StatRoles.growth(wa, 60), 0.95)
+                && near(StatRoles.growth(wa, 30), 0.96) && near(StatRoles.growth(wa, 1), 0.97) && near(StatRoles.growth(wa, 99), 0.95), "warrior growth (6판)");
         check(near(StatRoles.growth(ar, 60), 1.14) && near(StatRoles.growth(mg, 20), 0.87) && near(StatRoles.growth(mg, 60), 1.39)
-                && near(StatRoles.growth(Jobs.job("arcmage"), 50), (1.01 + 1.39) / 2) && near(StatRoles.growth(Jobs.job("giantslayer"), 40), 0.86), "archer · mage growth (2nd = 1st line)");
+                && near(StatRoles.growth(Jobs.job("arcmage"), 50), (1.01 + 1.39) / 2) && near(StatRoles.growth(Jobs.job("giantslayer"), 40), 0.95)
+                && near(StatRoles.growth(Jobs.job("frostraider"), 60), 0.95), "archer · mage growth (2nd = 1st line)");
+        check(near(StatRoles.growth(wl, 50), 1.1) && near(StatRoles.growth(wl, 60), 1.13) && near(StatRoles.growth(wl, 55), (1.1 + 1.13) / 2) && near(StatRoles.growth(wl, 40), 1.1)
+                && near(StatRoles.growth(dk, 50), 1.26) && near(StatRoles.growth(dk, 60), 1.36) && near(StatRoles.growth(dk, 99), 1.36), "warlock · darkknight growth (6판 — own table)");
+        // 6판은 올리기만 함: 전사 줄은 어느 레벨에서도 5판 (0.97 · 0.86 · 0.80) 아래가 아니고, 피를 쓰는 두 직업은 1 위
+        for (int lv = 1; lv <= 60; lv++) {
+            double old5 = lv <= 20 ? 0.97 : lv <= 40 ? 0.97 + (0.86 - 0.97) * (lv - 20) / 20.0 : 0.86 + (0.8 - 0.86) * (lv - 40) / 20.0;
+            check(StatRoles.growth(wa, lv) >= old5 - 1e-9 && StatRoles.growth(wl, lv) > 1 && StatRoles.growth(dk, lv) > 1, "6판 never lowers (lv " + lv + ")");
+        }
+        check(near(StatRoles.growth(pr, 60), 1) && near(StatRoles.growth(Jobs.job("saint"), 60), 1) && near(StatRoles.growth(gu, 60), 1)
+                && near(StatRoles.growth(Jobs.job("yggwarden"), 60), 1), "priest · guardian lines keep no growth (6판 — only the two reversed jobs)");
         for (Jobs.Job j : every) {
             String line = j.advanced() ? j.base() : j.id();
+            if (List.of("warlock", "darkknight").contains(j.id())) {
+                check(StatRoles.growthText(j) == null, j.id() + " growth has no text (6판)");
+                continue;
+            }
             if (!List.of("warrior", "archer", "mage").contains(line)) check(near(StatRoles.growth(j, 40), 1) && near(StatRoles.growth(j, 60), 1) && StatRoles.growthText(j) == null,
                     j.id() + " no growth");
         }
         check(StatRoles.growth(null, 40) == 1, "no job → 1");
-        check("후반 지향".equals(StatRoles.growthText(mg)) && "후반 지향".equals(StatRoles.growthText(ar)) && "초반 지향".equals(StatRoles.growthText(wa))
-                && "후반 지향".equals(StatRoles.growthText(Jobs.job("necromancer"))), "growth text");
-        check(mg.statText().equals("마력 (마법) · 후반 지향") && wa.statText().equals("힘 (물리) · 초반 지향") && ar.statText().equals("힘 (물리) · 후반 지향")
+        check("후반 지향".equals(StatRoles.growthText(mg)) && "후반 지향".equals(StatRoles.growthText(ar)) && StatRoles.growthText(wa) == null
+                && StatRoles.growthText(Jobs.job("giantslayer")) == null && "후반 지향".equals(StatRoles.growthText(Jobs.job("necromancer"))), "growth text");
+        check(mg.statText().equals("마력 (마법) · 후반 지향") && wa.statText().equals("힘 (물리)") && ar.statText().equals("힘 (물리) · 후반 지향")
                 && sw.statText().equals("힘 (물리)"), "stat text with growth " + mg.statText() + " / " + wa.statText());
 
         // 직업 위력 P = 레벨 기본값 × (1 + 계수 스탯 × rate) — 다른 스탯 (민첩 포함) 은 위력에 안 셈
