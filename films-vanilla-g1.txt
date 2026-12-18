@@ -1,0 +1,7 @@
+film vanilla_jobfp_assassin_shade: 61 frames, 60 ticks, gaps [1]
+film vanilla_jobfp_warrior_whirl: 65 frames, 64 ticks, gaps [1]
+film vanilla_runefpw_earthbreaker_common: 66 frames, 65 ticks, gaps [1]
+film vanilla_runefpw_grandcross_transcend: 150 frames, 149 ticks, gaps [1]
+film vanilla_runefpw_shadowblitz_hero: 96 frames, 95 ticks, gaps [1]
+film vanilla_runefpw_uppercrash_rare: 66 frames, 65 ticks, gaps [1]
+films: 6 made
