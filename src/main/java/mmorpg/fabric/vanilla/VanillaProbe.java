@@ -60,8 +60,6 @@ final class VanillaProbe {
     private static ItemStack helmet = ItemStack.EMPTY;
     /** 장비 큐브 장면 동안 치워 둔 왼손 아이템 */
     private static ItemStack cubeOff = ItemStack.EMPTY;
-    /** 맨팔 실험 동안 치워 둔 왼손 아이템 */
-    private static ItemStack armKeep = ItemStack.EMPTY;
     /** 레바테인 장면 동안 치워 둔 오른손 아이템 */
     private static ItemStack laeKeep = ItemStack.EMPTY;
     private static int artBefore, runesBefore;
@@ -176,42 +174,7 @@ final class VanillaProbe {
             }
             case 959 -> {
                 say(p, "shot 02b_placeholder_fp_slam");
-                next(p, 972, 40);
-            }
-            // 2026-12-18 실험 (1인칭 맨팔 — 왼손 칸 아이템으로 그린 팔 뼈가 바닐라 맨팔과 같은 자리인지): 빈손 (바닐라가 오른팔을 그림) → 주 손에 빈 그림 아이템 ·
-            // 왼손 칸에 팔 아이템 (zRot 0.1 · 0)
-            case 972 -> {
-                armKeep = p.getOffhandItem().copy();
-                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
-                next(p, 973, 30);
-            }
-            case 973 -> {
-                say(p, "shot 02y_arm_vanilla");
-                next(p, 974, 30);
-            }
-            case 974, 976 -> {
-                VanillaRig.Skin skin = VanillaRig.skinOf(p);
-                String variant = skin.slim() ? "slim" : "wide";
-                log("arm test skin " + variant + "/" + skin.vanilla());
-                ItemStack none = new ItemStack(net.minecraft.world.item.Items.PAPER);
-                none.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, Mmorpg.rpg("fpa_t_none"));
-                ItemStack arm = new ItemStack(net.minecraft.world.item.Items.PAPER);
-                arm.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, Mmorpg.rpg("fpa_t_" + variant + (step == 974 ? "_z1" : "_z0")));
-                arm.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(List.of(), List.of(),
-                        List.of(skin.vanilla() == null ? "steve" : skin.vanilla()), List.of()));
-                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, none);
-                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, arm);
-                next(p, step + 1, 30);
-            }
-            case 975, 977 -> {
-                say(p, step == 975 ? "shot 02y_arm_item_z1" : "shot 02y_arm_item_z0");
-                next(p, step == 975 ? 976 : 978, 30);
-            }
-            case 978 -> {
-                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, armKeep);
-                armKeep = ItemStack.EMPTY;
-                next(p, 954, 10);
+                next(p, 954, 40);
             }
             case 954 -> {
                 p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, laeKeep);
