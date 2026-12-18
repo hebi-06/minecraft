@@ -517,6 +517,59 @@ final class VanillaPack {
             dim++;
         }
         Mmorpg.LOG.info("[vanilla] cosmetics: weapon definitions {}, helmet definitions {}, dim icons {}", weapons, helmets, dim);
+        if (FPX_BIG) fpxBig(builder, root);
+    }
+
+    /** 실험 Y (2026-12-18): 예전 1인칭 프레임 감싸기를 끄고, 디자인마다 transformation 잎 180 동작 × 19 프레임짜리 정의 하나 (rpg:fpx_big/<n>) — 힙 · 읽는 시간 재기 */
+    static final boolean FPX_BIG = true;
+
+    private static void fpxBig(eu.pb4.polymer.resourcepack.api.ResourcePackBuilder builder, Path root) {
+        Path dir = root.resolve("assets").resolve(Mmorpg.NS).resolve("models").resolve("item").resolve("model");
+        java.util.List<String> designs = new java.util.ArrayList<>();
+        try (java.util.stream.Stream<Path> files = Files.list(dir)) {
+            for (Path f : (Iterable<Path>) files::iterator) {
+                String n = f.getFileName().toString();
+                if (n.endsWith(".json")) designs.add(n.substring(0, n.length() - 5));
+            }
+        } catch (IOException | RuntimeException e) {
+            Mmorpg.LOG.warn("[vanilla] fpx big: {}", e.toString());
+            return;
+        }
+        java.util.Collections.sort(designs);
+        long chars = 0, leaves = 0, t0 = System.nanoTime();
+        java.util.Random rnd = new java.util.Random(7);
+        org.joml.Matrix4f mat = new org.joml.Matrix4f();
+        for (int d = 0; d < designs.size(); d++) {
+            String model = Mmorpg.NS + ":item/model/" + designs.get(d);
+            StringBuilder b = new StringBuilder(900_000);
+            b.append("{\"hand_animation_on_swap\":false,\"model\":{\"type\":\"minecraft:select\",\"property\":\"minecraft:custom_model_data\",\"index\":1,\"cases\":[");
+            for (int m = 0; m < 180; m++) {
+                if (m > 0) b.append(',');
+                b.append("{\"when\":\"m").append(m).append("\",\"model\":{\"type\":\"minecraft:range_dispatch\",\"property\":\"minecraft:cooldown\",\"entries\":[");
+                for (int k = 0; k < 19; k++) {
+                    if (k > 0) b.append(',');
+                    b.append("{\"threshold\":").append(k == 0 ? "0.0001" : String.format(java.util.Locale.ROOT, "%.4f", k / 19.0));
+                    b.append(",\"model\":{\"type\":\"minecraft:model\",\"model\":\"").append(model).append("\",\"transformation\":[");
+                    mat.identity().translate(rnd.nextFloat(), rnd.nextFloat(), rnd.nextFloat()).rotateXYZ(rnd.nextFloat(), rnd.nextFloat(), rnd.nextFloat());
+                    for (int r = 0; r < 4; r++) {
+                        for (int c = 0; c < 4; c++) {
+                            if (r + c > 0) b.append(',');
+                            float v = mat.get(c, r);
+                            if (v == 0F) b.append('0');
+                            else if (v == 1F) b.append('1');
+                            else b.append(String.format(java.util.Locale.ROOT, "%.4f", v));
+                        }
+                    }
+                    b.append("]}}");
+                    leaves++;
+                }
+                b.append("],\"fallback\":{\"type\":\"minecraft:model\",\"model\":\"").append(model).append("\"}}}");
+            }
+            b.append("],\"fallback\":{\"type\":\"minecraft:model\",\"model\":\"").append(model).append("\"}}}");
+            builder.addStringData("assets/" + Mmorpg.NS + "/items/fpx_big/" + d + ".json", b.toString());
+            chars += b.length();
+        }
+        Mmorpg.LOG.info("[vanilla] fpx big: definitions {} leaves {} chars {} in {} ms", designs.size(), leaves, chars, (System.nanoTime() - t0) / 1_000_000);
     }
 
     private static com.google.gson.JsonObject model(String id) {
@@ -538,7 +591,7 @@ final class VanillaPack {
     private static com.google.gson.JsonElement fpWrap(Path root, net.minecraft.resources.Identifier id, net.minecraft.world.item.Item item,
             com.google.gson.JsonElement original) {
         String design = handDesign(original);
-        if (design == null) return original;
+        if (design == null || FPX_BIG) return original; // 실험 Y: 예전 프레임 감싸기 끔
         com.google.gson.JsonObject sel = fpSelect(root, design, VanillaCosmetics.weaponType(item), original, id);
         return sel == null ? original : context(new String[]{"firstperson_righthand"}, sel, original);
     }
