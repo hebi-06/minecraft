@@ -752,6 +752,35 @@ public final class RpgQuestTests {
         done(h, sp);
     }
 
+    /**
+     * 2026-12-19 번개 나라 10단계 「벼락맞이」 = 신의 시험 이나에: 단계를 받기 전에는 벼락맞이 터의 제단이 잠김 (BossFields.storyLock) →
+     * 받으면 열림 → 시험을 통과하면 (보스 처치 훅) 보고만 남음
+     */
+    @GameTest(maxTicks = 20)
+    public void laetaTrialStep(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        String[] t = SideQuests.trialStep("laeta");
+        h.assertTrue(t != null && t[0].equals(SideQuests.nationId("thunder", 10)) && t[2].equals("벼락맞이"), "trial step " + (t == null ? "none" : String.join(" · ", t)));
+        Quest q = Quests.getQuest(t[0]);
+        h.assertTrue(q.type.equals("boss") && q.target.equals("laeta") && q.finale, "step 10 = boss laeta · finale");
+        h.assertTrue(SideQuests.trialLocked(sp, "laeta"), "fresh player: locked (" + status(sp, t[0]) + ")");
+        mmorpg.fabric.boss.Arena.Altar al = mmorpg.fabric.boss.Arena.addAltar("laeta", NpcData.dimId(sp.level()), h.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1)));
+        try {
+            h.assertTrue(mmorpg.fabric.boss.BossFields.storyLock.test(sp, al), "boss field altar locked for this player (BossFields.storyLock)");
+            String why = mmorpg.fabric.boss.BossFields.storyLockText.apply("laeta");
+            h.assertTrue(why != null && why.contains("벼락맞이"), "lock text " + why);
+        } finally {
+            mmorpg.fabric.boss.Arena.removeAltar(al);
+        }
+        h.assertTrue(!SideQuests.trialLocked(sp, "kraken"), "other bosses: never story-locked");
+        Props.set(sp, "rpg:qs", "{\"" + t[0] + "\":{\"s\":\"a\",\"n\":0,\"c\":0}}");
+        Quests.forgetQuestPlayer(sp.getUUID());
+        h.assertTrue(status(sp, t[0]).equals("active") && !SideQuests.trialLocked(sp, "laeta"), "accepted: open (" + status(sp, t[0]) + ")");
+        QuestSystem.onBossKilled("laeta", List.of(sp));
+        h.assertTrue(status(sp, t[0]).equals("ready") && !SideQuests.trialLocked(sp, "laeta"), "trial passed → ready (" + status(sp, t[0]) + ")");
+        done(h, sp);
+    }
+
     /** 전리품 · 사냥 추천 (loot.js 의 일부 — 5단계 몬스터가 씀) */
     @GameTest(maxTicks = 20)
     public void lootHelpers(GameTestHelper h) {
