@@ -1679,8 +1679,10 @@ final class VanillaProbe {
         // 2026-12-19 신의 시험: 가장자리 북 받침 (반지름 R − 2) 이 카메라 앞을 가리지 않게 사람을 더 안쪽에 · 카메라를 가깝게
         boolean trial = mmorpg.fabric.boss.Bosses.isTrial(mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key));
         double dz = trial ? Math.min(7, R * 0.35) : Math.min(14, R * 0.55);
-        double camDist = trial ? 9.5 : 11.0;
-        double camLook = trial ? 5.0 : 4.0;
+        // 2026-12-19 포르티아: 사람 크기 신은 카메라를 더 가깝고 낮게 (멀면 화면에서 작음)
+        double camDist = trial ? 7.5 : 11.0;
+        double camLook = trial ? 4.0 : 4.0;
+        double camUp = trial ? 4.6 : 6.5;
         p.getAbilities().flying = false;
         p.getAbilities().mayfly = false;
         p.onUpdateAbilities();
@@ -1692,9 +1694,9 @@ final class VanillaProbe {
         Tasks.later(10, () -> {
             if (p.isRemoved()) return;
             // 카메라: 사람 뒤 오른쪽 위에서 가운데 (보스) 쪽을 봄 — 보스가 크고 필드가 넓어 직업 영상보다 멀리 · 높이
-            String cam = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f %.1f %.2f", camDist, 6.5, camLook, dz, 0.2);
+            String cam = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f %.1f %.2f", camDist, camUp, camLook, dz, 0.2);
             say(p, "cam film 150 " + cam);
-            mmorpg.fabric.vfx.PBridge.filmCam(p, 150, camDist, 6.5, camLook, dz, 0.2);
+            mmorpg.fabric.vfx.PBridge.filmCam(p, 150, camDist, camUp, camLook, dz, 0.2);
             mmorpg.fabric.boss.Bosses.filmDemo = true; // 2026-12-19 신의 시험: 패턴 · 페이즈를 차례로 (다른 보스는 쓰지 않음)
             mmorpg.fabric.boss.Bosses.Enc enc = mmorpg.fabric.boss.Bosses.summon(al, p);
             check("film boss summon " + key, enc != null);

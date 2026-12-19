@@ -625,16 +625,18 @@ def tia():
     for y in range(0, 8):
         s.set('body', 'back', 2, y, P['H'] if y % 2 else P['h'], layer=1)
         s.set('body', 'back', 5, y, P['h'] if y % 2 else P['H'], layer=1)
-    # 팔: 맨팔 · 팔목부터 주먹까지 흰 천을 감음 (맨주먹 싸움꾼) · 어깨에 작은 흉터
+    # 팔: 맨팔 · 손목과 주먹에 붉은 천을 감음 (맨주먹 싸움꾼 — 2026-12-19 시안: 흰 천은 주먹 끝이 흰 상자처럼 보여 붉은 천 세 줄로) · 어깨에 작은 흉터
     for arm in ('rarm', 'larm'):
         s.fill_part(arm, P['S'])
         for f in ('front', 'back', 'left', 'right'):
             for x in range(4):
                 s.set(arm, f, x, 0, P['s'])
-                for y in range(7, 12):
-                    s.set(arm, f, x, y, P['F'] if (x + y) % 3 else (P['f'] if y % 2 else P['g']))
+                s.set(arm, f, x, 9, P['l'] if x % 2 == 0 else P['h'])
+                for y in (10, 11):
+                    s.set(arm, f, x, y, P['H'] if (x + y) % 3 == 0 else P['h'])
             s.set(arm, f, 1, 3, P['o'])
-        s.fill(arm, 'bottom', P['f'])
+        # 주먹 끝: 맨손 (마디 그늘) — 붉은 천 테두리
+        s.grid(arm, 'bottom', ['hhhh', 'hSsh', 'hsSh', 'hhhh'], P)
     s.set('rarm', 'front', 2, 2, P['n'])
     s.set('rarm', 'front', 2, 3, P['n'])
     # 다리: 헐렁한 가죽 바지 · 무릎 감개 · 짙은 장화

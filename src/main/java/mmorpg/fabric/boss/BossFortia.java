@@ -492,10 +492,12 @@ public final class BossFortia implements BossModule {
         double want = angOf(dirTo(bp, t.position()));
         b.yaw = BossVoidKnight.turnToward(b.yaw, want, D.num("turn") * DEG);
         if (Bosses.filmDemo) {
-            // 영상: 사람 앞 (가운데 쪽 FILM_FRONT 칸) 에 섬 — 영상 카메라 (사람 뒤 위에서 가운데를 봄) 의 가운데에 오게
+            // 영상: 사람 앞 (가운데 쪽에서 왼쪽으로 50° · FILM_FRONT 칸) 에 섬 — 영상 카메라 (사람 뒤에서 가운데를 봄) 안에, 검은 화로와 겹치지 않게
             Vec3 tp = t.position();
             Vec3 toC = hdist(tp, u.center) < 0.5 ? dirOf(b.yaw + Math.PI) : dirTo(tp, u.center);
-            Vec3 spot = keepIn(u, tp.x + toC.x * FILM_FRONT, tp.z + toC.z * FILM_FRONT);
+            double fa = Math.toRadians(50);
+            Vec3 fd = new Vec3(toC.x * Math.cos(fa) + toC.z * Math.sin(fa), 0, toC.z * Math.cos(fa) - toC.x * Math.sin(fa));
+            Vec3 spot = keepIn(u, tp.x + fd.x * FILM_FRONT, tp.z + fd.z * FILM_FRONT);
             double dd = Math.hypot(spot.x - b.x, spot.z - b.z);
             if (dd > 0.05) {
                 double st = Math.min(dd, dd > 3 ? D.num("dash") : 0.16);
