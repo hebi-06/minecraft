@@ -1670,6 +1670,9 @@ public final class BossLaeta implements BossModule {
             }
         }
         sceneTick(u);
+        // 3인칭 장면 동안 머리 위 이름표 (보스 이름) 를 숨김 — 장면이 끝나면 다시
+        boolean inScene = m.scene != null && !m.scene.ended();
+        if (u.boss.isCustomNameVisible() == inScene) u.boss.setCustomNameVisible(!inScene);
         lookTick(u, ts);
         skyTick(u);
         grainTick(u, now);

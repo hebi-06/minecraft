@@ -1,7 +1,6 @@
 package mmorpg.fabric.boss;
 
 import static mmorpg.fabric.boss.Bosses.step;
-import static mmorpg.fabric.boss.BossKit.bossHit;
 import static mmorpg.fabric.boss.BossKit.disc;
 import static mmorpg.fabric.boss.BossKit.fanMarks;
 import static mmorpg.fabric.boss.BossKit.fighters;
@@ -96,6 +95,8 @@ public final class BossFortia implements BossModule {
     public static final String STANCE_MARK = "§c반격 ";
     /** 등장 (3인칭 연출 — 화로가 타오르고 티아가 맨손으로 섬, 이 틱 뒤 싸움) */
     public static final int ARRIVE = 120;
+    /** 영상 (filmDemo): 사람 앞 몇 칸에 서는지 */
+    static final double FILM_FRONT = 3.2;
     /** 거대한 불의 여신: 사람들 반대쪽에서 비켜 서는 각 (라디안) · 솟기 전 땅속 깊이 */
     static final double GIANT_SIDE = 0.28;
     static final double GIANT_SINK = 12;
@@ -367,8 +368,12 @@ public final class BossFortia implements BossModule {
             l = new RigActor.Look(T.str("skin"), T.truthy("slim"), null, null, null);
         } else {
             GodNpcs.God g = GodNpcs.get(KEY);
-            l = new RigActor.Look(A.str("skin"), A.truthy("slim"), A.strOrNull("head"), A.strOrNull("main"), A.strOrNull("off"))
-                    .withProps(g != null ? g.props() : List.of());
+            List<GodNpcs.Prop> props = new ArrayList<>(g != null ? g.props() : List.of());
+            // 붉은 망토 (신 NPC 는 마네킹 프로필 망토 — 배우는 등 소품으로): 목 뒤 위 가운데에 걸고 아래 끝이 조금 뒤로
+            String cape = A.strOrNull("cape");
+            Identifier capeId = cape == null ? null : Identifier.tryParse(cape);
+            if (capeId != null) props.add(0, new GodNpcs.Prop(capeId, 1F, List.of(new GodNpcs.Op("t", null, 0F, 24F, 2.05F), new GodNpcs.Op("r", "x", -7F, 0F, 0F))));
+            l = new RigActor.Look(A.str("skin"), A.truthy("slim"), A.strOrNull("head"), A.strOrNull("main"), A.strOrNull("off")).withProps(props);
             if ("giant".equals(kind)) return l.light(rgbInt(BossKit.rgb(A, "light")));
         }
         return u.def.numOrNull("sky") != null ? l.bright() : l;
@@ -486,6 +491,21 @@ public final class BossFortia implements BossModule {
         double d = hdist(t.position(), bp);
         double want = angOf(dirTo(bp, t.position()));
         b.yaw = BossVoidKnight.turnToward(b.yaw, want, D.num("turn") * DEG);
+        if (Bosses.filmDemo) {
+            // 영상: 사람 앞 (가운데 쪽 FILM_FRONT 칸) 에 섬 — 영상 카메라 (사람 뒤 위에서 가운데를 봄) 의 가운데에 오게
+            Vec3 tp = t.position();
+            Vec3 toC = hdist(tp, u.center) < 0.5 ? dirOf(b.yaw + Math.PI) : dirTo(tp, u.center);
+            Vec3 spot = keepIn(u, tp.x + toC.x * FILM_FRONT, tp.z + toC.z * FILM_FRONT);
+            double dd = Math.hypot(spot.x - b.x, spot.z - b.z);
+            if (dd > 0.05) {
+                double st = Math.min(dd, dd > 3 ? D.num("dash") : 0.16);
+                b.x += (spot.x - b.x) / dd * st;
+                b.z += (spot.z - b.z) / dd * st;
+            }
+            m.dashing = false;
+            place(u);
+            return;
+        }
         if (d > D.num("far")) {
             if (!m.dashing) {
                 m.dashing = true;
@@ -572,6 +592,16 @@ public final class BossFortia implements BossModule {
             double[] kk = knockIn(u, p, (dir.x + away.x) * 0.5 * push, (dir.z + away.z) * 0.5 * push);
             bossHit(u, p, damage, Opt.of("knock", knock(kk[0], kk[1], 0.25), "directional", true));
         }
+    }
+
+    /** 보스의 한 방 (BossKit.bossHit) — 영상 (filmDemo) 에서는 밀지 않음: 영상 카메라가 사람을 따라가므로 밀려나면 그녀가 화면 밖으로 나감 */
+    static boolean bossHit(Bosses.Unit u, ServerPlayer p, double damage, Opt o) {
+        return BossKit.bossHit(u, p, damage, Bosses.filmDemo && o != null ? o.with("knock", null) : o);
+    }
+
+    /** 밀기 (Kit.knockback) — 영상에서는 밀지 않음 */
+    static void shove(ServerPlayer p, double x, double z, double up) {
+        if (!Bosses.filmDemo) Kit.knockback(p, x, z, up);
     }
 
     /** 불 피해 (발밑에서 솟는 불 — 방향 막기 없음 · 밀지 않음) */
@@ -1015,7 +1045,7 @@ public final class BossFortia implements BossModule {
             if (d < r0 - 0.4 || d > r1 + 0.4) continue;
             if (hdist(p.position(), f) <= safe + 0.2) continue;
             Vec3 away = dirTo(spot, p.position());
-            Kit.knockback(p, away.x * 0.5, away.z * 0.5, 0.35);
+            shove(p, away.x * 0.5, away.z * 0.5, 0.35);
             hitFire(u, p, T.num("damage"));
         }
         double rm = (r0 + r1) / 2;
@@ -1164,7 +1194,7 @@ public final class BossFortia implements BossModule {
             if (d <= safe + 0.2 || Math.abs(d - r) > 0.9) continue;
             m.wallHit.add(p.getUUID());
             Vec3 in = dirTo(p.position(), c);
-            Kit.knockback(p, in.x * 0.9, in.z * 0.9, 0.3);
+            shove(p, in.x * 0.9, in.z * 0.9, 0.3);
             bossHit(u, p, W.num("damage"), Opt.of("noSource", true, "cause", "magic"));
             flame(u.dim, p.position(), 1.6, 0.4);
             play(u.dim, snd(u, "clang"), p.position(), 0.8, 1.0);
@@ -1331,7 +1361,7 @@ public final class BossFortia implements BossModule {
         for (String id : P2) m.next.putIfAbsent(id, now + (long) (u.def.obj(id).numOrNull("first") != null ? u.def.obj(id).num("first") : 30));
     }
 
-    /** 전환 연출의 컷: ① 사람들 쪽에서 화로 너머의 티아 (불씨가 솟아 들어감) ② 그녀 발치 낮은 데서 올려다본 포르티아 */
+    /** 전환 연출의 컷: ① 옆에서 티아 (화로의 불씨가 솟아 들어감) ② 그녀 발치 낮은 데서 올려다본 포르티아 */
     static List<Cutscene.Shot> awakenShots(Bosses.Unit u) {
         M m = mem(u);
         Vec3 c = u.center;
@@ -1340,12 +1370,18 @@ public final class BossFortia implements BossModule {
         Vec3 toP = p != null ? dirTo(b, p.position()) : dirOf(m.body.yaw);
         Vec3 side = new Vec3(-toP.z, 0, toP.x);
         Vec3 chest = new Vec3(b.x, b.y + 1.4, b.z);
-        Vec3 a1 = new Vec3(c.x + (c.x - b.x) * 0.6 + side.x * 3, c.y + 3.5, c.z + (c.z - b.z) * 0.6 + side.z * 3);
-        Vec3 a2 = new Vec3(c.x + (c.x - b.x) * 0.4 + side.x * 2, c.y + 2.6, c.z + (c.z - b.z) * 0.4 + side.z * 2);
+        // ① 옆에서: 그녀와 화로 사이 (화로 쪽으로 3칸까지) 를 6칸 옆 — 사람들 쪽 — 에서 봄 (화로에서 솟은 불씨가 화면을 가로질러 그녀에게)
+        Vec3 toC = hdist(b, c) < 0.5 ? dirOf(m.body.yaw) : dirTo(b, c);
+        double dC = Math.min(hdist(b, c) * 0.5, 3.0);
+        Vec3 sideC = new Vec3(-toC.z, 0, toC.x);
+        if (sideC.x * toP.x + sideC.z * toP.z < 0) sideC = sideC.scale(-1);
+        Vec3 mid = new Vec3(b.x + toC.x * dC, b.y, b.z + toC.z * dC);
+        Vec3 a1 = new Vec3(mid.x + sideC.x * 6.2, b.y + 2.8, mid.z + sideC.z * 6.2);
+        Vec3 a2 = new Vec3(mid.x + sideC.x * 4.8 - toC.x * 0.6, b.y + 2.0, mid.z + sideC.z * 4.8 - toC.z * 0.6);
         Vec3 b1 = new Vec3(b.x + toP.x * 3.2 + side.x * 1.6, b.y + 0.5, b.z + toP.z * 3.2 + side.z * 1.6);
         Vec3 b2 = new Vec3(b.x + toP.x * 2.6 - side.x * 1.2, b.y + 0.4, b.z + toP.z * 2.6 - side.z * 1.2);
         int roar = (int) u.def.obj("phase2").num("roar");
-        return List.of(new Cutscene.Shot(a1, a2, new Vec3(c.x, c.y + 1.5, c.z), chest, 28),
+        return List.of(new Cutscene.Shot(a1, a2, new Vec3(mid.x, b.y + 1.3, mid.z), chest, 28),
                 new Cutscene.Shot(b1, b2, new Vec3(chest.x, chest.y + 0.4, chest.z), new Vec3(chest.x, chest.y + 0.7, chest.z), roar - 28));
     }
 
@@ -1434,7 +1470,7 @@ public final class BossFortia implements BossModule {
         for (ServerPlayer p : targets(u)) {
             double d = hdist(p.position(), f);
             Vec3 out = d < 0.3 ? dirOf(random() * TAU) : dirTo(f, p.position());
-            Kit.knockback(p, out.x * push, out.z * push, 0.05);
+            shove(p, out.x * push, out.z * push, 0.05);
             if (d > F.num("far")) hitFire(u, p, F.num("damage"));
         }
         RuneKit.novaRing(u.dim, f, 0.8, F.num("far") + 3, FIRE, EMBER, Opt.of("life", 0.45));
@@ -1853,6 +1889,9 @@ public final class BossFortia implements BossModule {
             }
         }
         sceneTick(u);
+        // 3인칭 장면 동안 머리 위 이름표 (보스 이름) 를 숨김 — 장면이 끝나면 다시
+        boolean inScene = m.scene != null && !m.scene.ended();
+        if (u.boss.isCustomNameVisible() == inScene) u.boss.setCustomNameVisible(!inScene);
         lookTick(u, ts);
         skyTick(u);
         edgeTick(u, now, targets(u));

@@ -220,6 +220,7 @@ public final class RpgFortiaTests {
         h.runAfterDelay(ARRIVED + roar + 4, () -> {
             freeze(enc);
             h.assertTrue("fortia".equals(BossFortia.actorKind(enc)), "the disguise burned away → Fortia " + BossFortia.actorKind(enc));
+            h.assertTrue(BossFortia.actorOf(enc).props() == 2, "red cape + arrows on her back " + BossFortia.actorOf(enc).props());
             BedrockMob b = enc.boss;
             h.assertTrue(!enc.immune, "hittable after the roar");
             b.setHealth((float) (b.getMaxHealth() * (fin + 0.02)));

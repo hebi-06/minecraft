@@ -153,8 +153,33 @@ def disguise_skins():
         print(f"분신 스킨 {name}.png")
 
 
+def capes():
+    """신의 시험 배우의 망토 (등 소품 — 신 NPC 는 마네킹 프로필 망토라 배우에는 따로): 망토 그림 (64 × 32 바닐라 망토 배치) 을 아이템 그림으로 옮기고
+    10 × 16 × 1 판 모델 (원점 = 목 뒤 위 가운데 — BossFortia.look 이 ops 로 등에 붙임). 바깥 (뒤 · +z · south) = 그림 (1,1)-(11,17) · 안 = (12,1)-(22,17)"""
+    for key in ("fortia",):
+        src = os.path.join(RPG, "textures", "entity", "god", key + "_cape.png")
+        if not os.path.exists(src):
+            continue
+        dst = os.path.join(RPG, "textures", "item", "god", key + "_cape.png")
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        Image.open(src).convert("RGBA").save(dst)
+
+        def uv(x0, y0, x1, y1):
+            return [x0 / 4, y0 / 2, x1 / 4, y1 / 2]
+
+        tex = f"rpg:item/god/{key}_cape"
+        faces = {"south": uv(1, 1, 11, 17), "north": uv(12, 1, 22, 17), "west": uv(0, 1, 1, 17), "east": uv(11, 1, 12, 17), "up": uv(1, 0, 11, 1),
+                 "down": uv(11, 0, 21, 1)}
+        model = {"textures": {"0": tex, "particle": tex},
+                 "elements": [{"from": [3, -8, 8], "to": [13, 8, 9], "faces": {d: {"uv": u, "texture": "#0"} for d, u in faces.items()}}]}
+        write_json(os.path.join(RPG, "models", "item", "god", key + "_cape.json"), model)
+        write_json(os.path.join(RPG, "items", "god", key + "_cape.json"), {"model": {"type": "minecraft:model", "model": f"rpg:item/god/{key}_cape"}})
+        print(f"망토 소품 rpg:god/{key}_cape")
+
+
 def main():
     disguise_skins()
+    capes()
     more = load(os.path.join(CORE, "rules_more.json"))
     ent_path = os.path.join(RES, "mmorpg", "entities.json")
     rend_path = os.path.join(MM, "bedrock", "entities.json")
