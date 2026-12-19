@@ -26,35 +26,50 @@ import net.minecraft.server.players.PlayerList;
 /**
  * 2026-12-19 싸움터의 하늘 시각 (신의 시험 이나에 — 사용자 카드 답 "밤으로": 벼락맞이 밤 · 번개가 잘 보이게): 싸움터 둘레 사람에게만 밤 하늘을 보임
  * (모드 · 모드 없는 클라이언트 모두 — 바닐라 시각 패킷). 세계의 시각은 그대로 (다른 곳 사람은 낮 그대로).
- * <p>방법: 이 사람에게 가는 시각 패킷을 보내기 직전에 (VanillaPackets.rewrite → {@link #rewrite}) 하루 시각을 바꾸고 시계를 멈춘 새 패킷으로.
- * 26.3 의 시각 패킷은 (게임 틱, 시계마다 상태 Map) — 상태 레코드의 첫 long = 쌓인 틱 · 이름에 rate · speed 가 든 수 = 0 · paused 류 = true.
- * 옛 모양 (long, long, boolean) · (long, long) 이면 (게임 틱, 하루 시각, 안 흐름) 으로 새로 만듦. 판마다 모양이 다를 수 있어 반사로 읽음 —
- * 못 읽으면 한 번 로그를 남기고 아무것도 안 함.
- * <p>처음 · 끝: 서버가 시각 패킷을 언제 보내는지 (1초마다 · 바뀔 때만) 와 상관없이 — 시작할 때와 끝날 때 (show 가 KEEP 틱 동안 안 불리면) 서버가
- * 이 사람에게 세계 정보 (시각 포함) 를 다시 보내게 함 (PlayerList.sendLevelInfo · 없으면 마지막으로 본 패킷). 시작이면 그 패킷이 밤으로 바뀌어 가고,
- * 끝이면 진짜 시각 그대로 감.
+ * <p>26.3 의 시각 패킷 = (게임 틱, 시계마다 ClockNetworkState(long totalTicks, float partialTick, float rate)) — 서버는 접속 · 바뀔 때만 보내고
+ * (CI 50434562205: 1분에 2번) 클라이언트가 rate 로 스스로 흐름. 그래서:
+ * <ul>
+ * <li>시작: 이 사람에게 가는 시각 패킷을 (VanillaPackets.rewrite → {@link #rewrite}) 바꿈 — START 틱 동안 지금 시각에서 앞으로 (해가 지며) 목표 시각까지
+ * 빠르게 흐르고 (틱마다 다시 보냄 · rate = 그 빠르기라 사이도 매끄럽게) 그 뒤 멈춤 (rate 0)</li>
+ * <li>끝: show 가 KEEP 틱 동안 안 불리면 END 틱 동안 목표 시각에서 앞으로 (날이 밝으며) 진짜 시각까지 흐른 뒤, 서버가 세계 정보를 다시 보내게 함
+ * (PlayerList.sendLevelInfo — 진짜 시계 그대로)</li>
+ * </ul>
+ * 바꿀 패킷의 바탕 = 서버가 이 사람에게 마지막으로 보낸 진짜 시각 패킷 (+ 그 뒤 흐른 틱 × rate). 모양이 다르면 (옛 판 (long, long, boolean) 등) 목표
+ * 시각으로만 바꿈. 못 읽으면 한 번 로그를 남기고 아무것도 안 함.
  */
 public final class BossSky {
     private BossSky() {}
 
-    /** show 를 부른 뒤 이만큼 (틱) 동안 이 사람의 시각 패킷을 바꿈 */
+    /** show 를 부른 뒤 이만큼 (틱) 동안 이 사람의 하늘을 바꿈 */
     static final int KEEP = 30;
+    /** 밤으로 흐르는 틱 · 날이 밝는 틱 */
+    static final int START = 50, END = 60;
+    static final long DAY = 24000L;
+    /** 어두워질 때 앞으로 흐르는 가장 긴 몫 (아침 4000 부터는 해가 지며) · 밝아질 때 (3/4 하루까지) */
+    static final long FORWARD_START = 14000L, FORWARD_END = 18000L;
 
-    private record Want(long dayTime, long until) {}
+    private record Want(long target, long until, long start) {}
+
+    private record Release(long target, long start) {}
+
+    private record Seen(Packet<?> packet, long tick) {}
 
     private static final Map<UUID, Want> WANT = new ConcurrentHashMap<>();
-    /** 사람마다 마지막으로 본 (서버가 보낸) 시각 패킷 — sendLevelInfo 가 없을 때 다시 보냄 */
-    private static final Map<UUID, Packet<?>> LAST = new ConcurrentHashMap<>();
+    private static final Map<UUID, Release> RELEASE = new ConcurrentHashMap<>();
+    /** 사람마다 서버가 마지막으로 보낸 진짜 시각 패킷 */
+    private static final Map<UUID, Seen> SEEN = new ConcurrentHashMap<>();
+    /** 지금 우리가 다시 보내는 사람 (그 패킷은 진짜로 기억하지 않음) */
+    private static ServerPlayer resending;
     private static Constructor<?> ctor;
     /** −1 = 아직 · −2 = 못 씀 · 0 = (long, long, boolean) · 1 = (long, long) · 2 = (long, Map) */
     private static int kind = -1;
     private static Method levelInfo;
-    private static boolean warned, told;
+    private static boolean warned, told, toldShape;
     private static long since = -1;
-    /** 시험 · 로그: 본 시각 패킷 · 바꾼 패킷 · 다시 보내게 한 수 */
+    /** 시험 · 로그: 본 시각 패킷 · 바꾼 패킷 · 서버에 다시 보내게 한 수 */
     public static long seen, rewritten, pushed;
 
-    /** 서버 틱 (끝난 사람 되돌리기) — Bosses.init */
+    /** 서버 틱 (흐름 · 되돌리기) — Bosses.init */
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(BossSky::tick);
     }
@@ -92,8 +107,16 @@ public final class BossSky {
         setup();
         if (kind < 0) return false;
         long now = Tasks.now();
-        Want before = WANT.put(p.getUUID(), new Want(dayTime, now + KEEP));
-        if (before == null) push(p);
+        UUID id = p.getUUID();
+        Want before = WANT.get(id);
+        if (before != null && before.target() == dayTime) {
+            WANT.put(id, new Want(dayTime, now + KEEP, before.start()));
+            return true;
+        }
+        // 새로 (밝아지던 중이면 거기서 다시 어두워짐 — 흐름은 진짜 시각에서 셈)
+        RELEASE.remove(id);
+        WANT.put(id, new Want(dayTime, now + KEEP, now));
+        resend(p);
         return true;
     }
 
@@ -103,24 +126,34 @@ public final class BossSky {
         return w != null && w.until() >= Tasks.now();
     }
 
-    /** 서버가 이 사람에게 시각을 다시 보내게 함 (보내는 길에 rewrite 가 바꾸거나 그대로 둠) */
+    /** 시각 패킷을 지금 다시 보냄 (보내는 길에 rewrite 가 바꿈): 마지막으로 본 진짜 패킷 · 없으면 서버가 세계 정보를 다시 보내게 */
+    private static void resend(ServerPlayer p) {
+        Seen s = SEEN.get(p.getUUID());
+        if (s == null || kind != 2) {
+            push(p);
+            return;
+        }
+        resending = p;
+        try {
+            p.connection.send(s.packet());
+        } finally {
+            resending = null;
+        }
+    }
+
+    /** 서버가 이 사람에게 세계 정보 (시각 포함) 를 다시 보내게 함 */
     private static void push(ServerPlayer p) {
         pushed++;
         try {
             if (levelInfo != null && p.level() instanceof ServerLevel sl) {
-                MinecraftServer server = sl.getServer();
-                levelInfo.invoke(server.getPlayerList(), p, sl);
+                levelInfo.invoke(sl.getServer().getPlayerList(), p, sl);
                 return;
             }
             if (kind == 0 || kind == 1) {
-                // 옛 모양: 서버가 1초마다 보냄 — 시작만 바로 (끝은 서버의 다음 패킷이 되돌림)
                 Want w = WANT.get(p.getUUID());
                 long game = p.level().getGameTime();
-                if (w != null) p.connection.send(kind == 0 ? (Packet<?>) ctor.newInstance(game, w.dayTime(), false) : (Packet<?>) ctor.newInstance(game, w.dayTime()));
-                return;
+                if (w != null) p.connection.send(kind == 0 ? (Packet<?>) ctor.newInstance(game, w.target(), false) : (Packet<?>) ctor.newInstance(game, w.target()));
             }
-            Packet<?> last = LAST.get(p.getUUID());
-            if (last != null) p.connection.send(last);
         } catch (ReflectiveOperationException | RuntimeException e) {
             if (!warned) {
                 warned = true;
@@ -134,16 +167,45 @@ public final class BossSky {
         if (since < 0) since = now;
         if (!told && now - since >= 1200 && !server.getPlayerList().getPlayers().isEmpty()) {
             told = true;
-            Mmorpg.LOG.info("[mmorpg] boss sky: {} time packets seen in {} ticks ({} players) · rewritten {} · pushed {}", seen, now - since, server.getPlayerList().getPlayerCount(), rewritten, pushed);
+            Mmorpg.LOG.info("[mmorpg] boss sky: {} time packets seen in {} ticks ({} players) · rewritten {} · pushed {}", seen, now - since,
+                    server.getPlayerList().getPlayerCount(), rewritten, pushed);
         }
-        if (now % 6000 == 0) LAST.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
-        if (WANT.isEmpty()) return;
+        if (now % 6000 == 0) SEEN.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+        if (WANT.isEmpty() && RELEASE.isEmpty()) return;
+        PlayerList pl = server.getPlayerList();
         for (Iterator<Map.Entry<UUID, Want>> it = WANT.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<UUID, Want> e = it.next();
-            if (e.getValue().until() >= now) continue;
-            it.remove();
-            ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
-            if (p != null && !p.isRemoved()) push(p);
+            Want w = e.getValue();
+            ServerPlayer p = pl.getPlayer(e.getKey());
+            if (p == null || p.isRemoved()) {
+                it.remove();
+                continue;
+            }
+            if (w.until() < now) {
+                // 싸움이 끝남 → 날이 밝음
+                it.remove();
+                if (kind == 2 && SEEN.containsKey(e.getKey())) {
+                    RELEASE.put(e.getKey(), new Release(w.target(), now));
+                    resend(p);
+                } else push(p);
+                continue;
+            }
+            // 어두워지는 동안 틱마다 · 다 어두워진 틱에 한 번 더 (멈춘 하늘)
+            if (now - w.start() <= START) resend(p);
+        }
+        for (Iterator<Map.Entry<UUID, Release>> it = RELEASE.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, Release> e = it.next();
+            ServerPlayer p = pl.getPlayer(e.getKey());
+            if (p == null || p.isRemoved()) {
+                it.remove();
+                continue;
+            }
+            if (now - e.getValue().start() >= END) {
+                it.remove();
+                push(p); // 진짜 시계 그대로
+                continue;
+            }
+            resend(p);
         }
     }
 
@@ -151,19 +213,25 @@ public final class BossSky {
     public static Packet<?> rewrite(ServerPlayer sp, Packet<?> packet) {
         if (!(packet instanceof ClientboundSetTimePacket) || sp == null) return packet;
         seen++;
-        Want w = WANT.get(sp.getUUID());
-        if (w == null || w.until() < Tasks.now()) {
-            LAST.put(sp.getUUID(), packet);
-            return packet;
-        }
+        long now = Tasks.now();
+        UUID id = sp.getUUID();
+        boolean own = resending == sp;
+        Seen base = own ? SEEN.get(id) : new Seen(packet, now);
+        if (!own) SEEN.put(id, base);
+        Want w = WANT.get(id);
+        if (w != null && w.until() < now) w = null;
+        Release r = w == null ? RELEASE.get(id) : null;
+        if (w == null && r == null) return packet;
         setup();
         try {
             long game = sp.level().getGameTime();
             Packet<?> out;
-            if (kind == 0) out = (Packet<?>) ctor.newInstance(game, w.dayTime(), false);
-            else if (kind == 1) out = (Packet<?>) ctor.newInstance(game, w.dayTime());
-            else if (kind == 2) out = withClocks(packet, game, w.dayTime());
-            else return packet;
+            if (kind == 2 && base != null) {
+                out = withClocks(base, now, game, w, r);
+            } else if (kind == 0 || kind == 1) {
+                long t = w != null ? w.target() : r.target();
+                out = kind == 0 ? (Packet<?>) ctor.newInstance(game, t, false) : (Packet<?>) ctor.newInstance(game, t);
+            } else return packet;
             if (out == null) return packet;
             rewritten++;
             return out;
@@ -176,22 +244,24 @@ public final class BossSky {
         }
     }
 
-    /** (게임 틱, 시계 Map) 패킷: 시계마다 하루 시각 t 로 멈춘 새 패킷 */
-    private static Packet<?> withClocks(Packet<?> packet, long game, long t) throws ReflectiveOperationException {
+    /** (게임 틱, 시계 Map) 패킷: 시계마다 (바탕 패킷 뒤 흐른 틱만큼 진짜로 흐른 시각에서) 목표로 가는 · 멈춘 · 밝아지는 하늘 */
+    private static Packet<?> withClocks(Seen base, long now, long game, Want w, Release r) throws ReflectiveOperationException {
         Map<?, ?> clocks = null;
-        for (Object v : values(packet)) if (v instanceof Map<?, ?> m) clocks = m;
+        for (Object v : values(base.packet())) if (v instanceof Map<?, ?> m) clocks = m;
         if (clocks == null) return null;
+        long dt = Math.max(0, now - base.tick());
         Map<Object, Object> out = new LinkedHashMap<>();
         boolean any = false;
         for (Map.Entry<?, ?> e : clocks.entrySet()) {
-            Object s = atTime(e.getValue(), t);
+            Object s = clockAt(e.getValue(), dt, now, w, r);
             any |= s != e.getValue();
             out.put(e.getKey(), s);
         }
-        if (!told2) {
-            told2 = true;
+        if (!toldShape) {
+            toldShape = true;
             Object v = clocks.isEmpty() ? null : clocks.values().iterator().next();
-            Mmorpg.LOG.info("[mmorpg] boss sky: clocks {} · state {} {} · changed {}", clocks.size(), v == null ? "-" : v.getClass().getName(), v == null ? "" : shape(v.getClass()), any);
+            Mmorpg.LOG.info("[mmorpg] boss sky: clocks {} · state {} {} · changed {}", clocks.size(), v == null ? "-" : v.getClass().getName(),
+                    v == null ? "" : shape(v.getClass()), any);
         }
         if (!any) return null;
         Class<?>[] types = ctor.getParameterTypes();
@@ -200,7 +270,83 @@ public final class BossSky {
         return (Packet<?>) ctor.newInstance(args);
     }
 
-    private static boolean told2;
+    /** smoothstep */
+    static double ease(double k) {
+        k = Math.max(0, Math.min(1, k));
+        return k * k * (3 - 2 * k);
+    }
+
+    /** smoothstep 의 기울기 (k 로) */
+    static double easeSlope(double k) {
+        if (k <= 0 || k >= 1) return 0;
+        return 6 * k * (1 - k);
+    }
+
+    /**
+     * 시계 상태 하나: 진짜 지금 cur = 쌓인 틱 + dt × rate. 목표까지 앞으로 남은 몫 ahead = (목표 − cur 의 하루 시각) mod 하루.
+     * 어두워지는 중: cur + ahead × ease(k) · rate = 진짜 rate + ahead × ease'(k) / START — 다 되면 cur + ahead · rate 0 (멈춤).
+     * 밝아지는 중: (cur + ahead) + (하루 − ahead) × ease(k) — 끝에는 진짜 시각 (하루 뒤) 과 같은 하늘.
+     * 첫 long = 쌓인 틱 · 이름에 rate · speed 가 든 수 = 위의 rate · 나머지 (partialTick 등) 그대로. 못 바꾸면 그대로
+     */
+    private static Object clockAt(Object state, long dt, long now, Want w, Release r) throws ReflectiveOperationException {
+        if (state == null) return null;
+        Class<?> c = state.getClass();
+        List<Class<?>> types = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        if (c.isRecord()) {
+            for (RecordComponent rc : c.getRecordComponents()) {
+                types.add(rc.getType());
+                names.add(rc.getName());
+            }
+        } else {
+            for (Field f : c.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers())) continue;
+                types.add(f.getType());
+                names.add(f.getName());
+            }
+        }
+        List<Object> vals = values(state);
+        int ti = -1, ri = -1;
+        for (int i = 0; i < types.size(); i++) {
+            String n = names.get(i).toLowerCase(Locale.ROOT);
+            if (ti < 0 && types.get(i) == long.class) ti = i;
+            else if (ri < 0 && (n.contains("rate") || n.contains("speed")) && (types.get(i) == float.class || types.get(i) == double.class)) ri = i;
+        }
+        if (ti < 0) return state;
+        double rate = ri < 0 ? 1.0 : ((Number) vals.get(ri)).doubleValue();
+        long cur = (Long) vals.get(ti) + Math.round(dt * rate);
+        long target = w != null ? w.target() : r.target();
+        long ahead = Math.floorMod(target - Math.floorMod(cur, DAY), DAY);
+        double shown;
+        double speed;
+        boolean frozen = false;
+        if (w != null) {
+            // 앞으로 (해가 짐) — 너무 멀면 (밤에 싸우기 시작 등) 뒤로 조금
+            long go = ahead > FORWARD_START ? ahead - DAY : ahead;
+            double k = (now - w.start()) / (double) START;
+            shown = cur + go * ease(k);
+            frozen = k >= 1;
+            speed = frozen ? 0 : rate + go * easeSlope(k) / START;
+        } else {
+            // 앞으로 (날이 밝음) — 거의 하루를 돌아야 하면 뒤로
+            long back = ahead == 0 ? 0 : DAY - ahead;
+            if (back > FORWARD_END) back -= DAY;
+            double k = (now - r.start()) / (double) END;
+            shown = cur + ahead + back * ease(k);
+            speed = k >= 1 ? rate : rate + back * easeSlope(k) / END;
+        }
+        Object[] args = vals.toArray();
+        args[ti] = (long) Math.floor(shown);
+        if (ri >= 0) args[ri] = types.get(ri) == float.class ? (Object) (float) speed : (Object) speed;
+        for (int i = 0; i < types.size(); i++) {
+            if (i == ti || i == ri || types.get(i) != boolean.class) continue;
+            String n = names.get(i).toLowerCase(Locale.ROOT);
+            if (n.contains("paus") || n.contains("frozen") || n.contains("stop")) args[i] = frozen;
+        }
+        Constructor<?> k = c.getDeclaredConstructor(types.toArray(new Class<?>[0]));
+        k.setAccessible(true);
+        return k.newInstance(args);
+    }
 
     /** 레코드면 구성 요소 값 · 아니면 static 이 아닌 필드 값 (선언 순서) */
     private static List<Object> values(Object o) throws ReflectiveOperationException {
@@ -227,50 +373,6 @@ public final class BossSky {
         if (c.isRecord()) for (RecordComponent rc : c.getRecordComponents()) s.add(rc.getType().getSimpleName() + " " + rc.getName());
         else for (Field f : c.getDeclaredFields()) if (!Modifier.isStatic(f.getModifiers())) s.add(f.getType().getSimpleName() + " " + f.getName());
         return s.toString();
-    }
-
-    /** 시계 상태를 하루 시각 t 로 멈춤 (첫 long = 쌓인 틱 → 그날의 t · rate · speed = 0 · paused 류 = true · ticking 류 = false). 못 바꾸면 그대로 */
-    private static Object atTime(Object state, long t) throws ReflectiveOperationException {
-        if (state == null) return null;
-        Class<?> c = state.getClass();
-        List<Class<?>> types = new ArrayList<>();
-        List<String> names = new ArrayList<>();
-        if (c.isRecord()) {
-            for (RecordComponent rc : c.getRecordComponents()) {
-                types.add(rc.getType());
-                names.add(rc.getName());
-            }
-        } else {
-            for (Field f : c.getDeclaredFields()) {
-                if (Modifier.isStatic(f.getModifiers())) continue;
-                types.add(f.getType());
-                names.add(f.getName());
-            }
-        }
-        List<Object> vals = values(state);
-        Object[] args = new Object[types.size()];
-        boolean set = false;
-        for (int i = 0; i < args.length; i++) {
-            Class<?> ty = types.get(i);
-            String n = names.get(i).toLowerCase(Locale.ROOT);
-            Object v = vals.get(i);
-            if (!set && ty == long.class) {
-                long cur = (Long) v;
-                v = Math.floorDiv(cur, 24000L) * 24000L + Math.floorMod(t, 24000L);
-                set = true;
-            } else if (n.contains("rate") || n.contains("speed")) {
-                if (ty == float.class) v = 0F;
-                else if (ty == double.class) v = 0D;
-            } else if (ty == boolean.class) {
-                if (n.contains("paus") || n.contains("frozen") || n.contains("stop")) v = true;
-                else if (n.contains("tick") || n.contains("run") || n.contains("advanc") || n.contains("progress")) v = false;
-            }
-            args[i] = v;
-        }
-        if (!set) return state;
-        Constructor<?> k = c.getDeclaredConstructor(types.toArray(new Class<?>[0]));
-        k.setAccessible(true);
-        return k.newInstance(args);
     }
 
     /** 쓸 수 있는지 (시험) */
