@@ -1179,6 +1179,12 @@ final class VanillaProbe {
                     for (int f = before; f < FILM_RUNES.size(); f++) FILM_RUNES.set(f, FILM_RUNES.get(f) + ":fp");
                     continue;
                 }
+                if (k.startsWith("scene:")) {
+                    // 2026-12-19 5장 자리 연출 (scene:ch5_wall · ch5_night · ch5_memory — 섬 맵 세계 · films/vanilla_scene_<이름>)
+                    FILM_RUNES.add(k);
+                    FILM_FRAMES.add(SCENE_FRAMES);
+                    continue;
+                }
                 if (k.startsWith("motion:")) {
                     // 2026-11-13 뼈 몸 모션 (motion:<무기 종류> — 평타 연타 두 바퀴)
                     FILM_RUNES.add(k);
@@ -1428,6 +1434,10 @@ final class VanillaProbe {
             motionFilm(p, step, FILM_RUNES.get(i).substring(7), FILM_FRAMES.get(Math.min(i, FILM_FRAMES.size() - 1)), y);
             return;
         }
+        if (FILM_RUNES.get(i).startsWith("scene:")) {
+            sceneFilm(p, step, FILM_RUNES.get(i).substring(6));
+            return;
+        }
         if (FILM_RUNES.get(i).startsWith("fp:")) {
             fpPilotFilm(p, step, FILM_RUNES.get(i).substring(3), FILM_FRAMES.get(Math.min(i, FILM_FRAMES.size() - 1)), y);
             return;
@@ -1617,6 +1627,51 @@ final class VanillaProbe {
     static final int BOSS_FRAMES = 420;
     /** 2026-12-19 신의 시험 영상 (등장 · 1페이즈 패턴 다섯 · 2페이즈 · 큰 북 · 풍년가 · 통과 인사) */
     static final int TRIAL_FRAMES = 1150;
+    /** 2026-12-19 5장 자리 연출 영상의 장 수 (가장 긴 「2차 전직의 큰 기억」 + 앞뒤) */
+    static final int SCENE_FRAMES = 780;
+
+    /**
+     * 2026-12-19 5장 자리 연출 영상 (scene:&lt;이름&gt; — Ch5Scenes.film: 그 연출 자리로 옮겨 바로 틂 · 섬 맵 세계에서만): 연출 카메라를 그대로 찍음 (films/vanilla_scene_&lt;이름&gt;)
+     */
+    private static void sceneFilm(ServerPlayer p, int step, String which) {
+        ServerLevel level = p.level();
+        MinecraftServer server = level.getServer();
+        if (!mmorpg.fabric.field.FieldWorld.isField(level)) {
+            check("film scene " + which + ": field world", false);
+            Tasks.later(2, () -> film(p, step + 1));
+            return;
+        }
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        p.getAbilities().mayfly = true;
+        p.getAbilities().flying = true;
+        p.onUpdateAbilities();
+        // 먼저 그 자리 둘레 땅을 불러옴 (섬 맵 청크가 생김)
+        int len = mmorpg.fabric.quest.Ch5Scenes.film(p, which);
+        if (len <= 0) {
+            check("film scene " + which, false);
+            Tasks.later(2, () -> film(p, step + 1));
+            return;
+        }
+        // 연출은 옮긴 뒤 100틱에 시작 — 그 20틱 앞부터 찍음
+        Tasks.later(80, () -> {
+            if (p.isRemoved()) return;
+            p.getAbilities().flying = false;
+            p.getAbilities().mayfly = false;
+            p.onUpdateAbilities();
+            mmorpg.fabric.RpgHealth.healFull(p);
+            run(server, "tick rate " + JOB_FILM_RATE);
+            int frames = Math.min(SCENE_FRAMES, len - 80 + 20);
+            String name = "vanilla_scene_" + which;
+            say(p, "film " + name + " " + frames);
+            Tasks.later(3, () -> censusWatch(name, frames));
+            Tasks.later(frames + 20, () -> {
+                // 남은 것 정리 (밤 하늘 · 안개는 연출이 걷음)
+                film(p, step + 1);
+            });
+        });
+    }
+
     /** 2026-12-19 5장 성벽 위의 수르트 영상 (하늘에서 내려앉음 · 「다시, 성벽 위에서」 · 싸움 조금 · 쓰러뜨림 · 「ㄳ」) */
     static final int WALL_FRAMES = 760;
     /** 성벽 위의 수르트 영상: 부른 뒤 이 틱에 쓰러뜨림 (「ㄳ」 연출이 남은 장 안에) */

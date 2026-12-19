@@ -20,6 +20,7 @@ import mmorpg.fabric.mob.RpgMonster;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.vanilla.Cutscene;
+import mmorpg.fabric.vanilla.RigActor;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -48,6 +49,7 @@ public final class Ch5Scenes {
 
     static final String SEEN_WALL = "rpg_ch5_wall";
     static final String SEEN_NIGHT = "rpg_ch5_night";
+    static final String SEEN_MEMORY = "rpg_ch5_memory";
     /** 밤의 성벽: 한꺼번에 기어오른 도약충 수 · 부르는 틈 (틱) */
     static final int MAX_ALIVE = 5;
     static final int SPAWN_EVERY = 70;
@@ -60,6 +62,54 @@ public final class Ch5Scenes {
     }
 
     static final Map<UUID, Watch> WATCH = new HashMap<>();
+    /** 5-7 을 끝낼 수 있게 된 틱 (큰 기억을 조금 뒤에) */
+    static final Map<UUID, Long> MEMORY_READY = new HashMap<>();
+
+    /**
+     * 영상 (VanillaProbe scene:ch5_wall · ch5_night · ch5_memory — 섬 맵 세계): 그 연출의 자리로 옮기고 100틱 뒤 (땅이 생기게) 틂 (퀘스트 · 물결 없이).
+     * 옮긴 때부터 연출 끝까지의 틱 — 모르는 이름이면 0
+     */
+    public static int film(ServerPlayer p, String which) {
+        ServerLevel level = p.level();
+        switch (which) {
+            case "ch5_wall" -> {
+                Vec3 at = arc(FieldFire.RI - 24, 0.16, 0);
+                int y = FieldWorld.terrain().surfaceAt((int) Math.floor(at.x), (int) Math.floor(at.z)) + 1;
+                BossKit.teleport(p, new Vec3(at.x, y, at.z), arc(FieldFire.RO, 0.16, y + 10));
+                Tasks.later(100, () -> wallScene(p));
+                return 100 + 222;
+            }
+            case "ch5_night" -> {
+                Vec3 at = arc(FieldFire.RI + FieldFire.T / 2, 0.2, FieldFire.TOP + 1);
+                BossKit.teleport(p, at, arc(FieldFire.RO + 40, 0.2, FieldFire.TOP));
+                Watch w = new Watch();
+                w.scene = true;
+                WATCH.put(p.getUUID(), w);
+                Tasks.later(100, () -> nightScene(p, w));
+                return 100 + 334;
+            }
+            case "ch5_memory" -> {
+                Vec3 at = new Vec3(-112 + 4.5, 0, 4830 - 14);
+                int y = FieldWorld.terrain().surfaceAt((int) Math.floor(at.x), (int) Math.floor(at.z)) + 1;
+                for (FieldBuildMark m : marks()) if (m.id.equals("job_fire")) at = new Vec3(m.x, m.y, m.z + 3);
+                BossKit.teleport(p, new Vec3(at.x, at.y > 0 ? at.y : y, at.z), new Vec3(-112, at.y + 1.6, 4830));
+                Tasks.later(100, () -> memoryScene(p));
+                return 100 + 702;
+            }
+            default -> {
+                return 0;
+            }
+        }
+    }
+
+    /** 섬 맵 자리표 (이름 · 자리) */
+    record FieldBuildMark(String id, double x, double y, double z) {}
+
+    static List<FieldBuildMark> marks() {
+        List<FieldBuildMark> out = new ArrayList<>();
+        for (Blueprint.Mark m : FieldBuild.build(FieldWorld.terrain()).marks()) out.add(new FieldBuildMark(m.id(), m.x(), m.y(), m.z()));
+        return out;
+    }
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(Ch5Scenes::tick);
@@ -130,6 +180,16 @@ public final class Ch5Scenes {
 
     static void check(ServerPlayer p, Watch w, long now) {
         if (busy(p)) return;
+        // 「2차 전직의 큰 기억」 (5-7 — 2차 전직을 하면 · 이미 했으면 받은 바로 뒤 — 전직 창 · 빛기둥이 끝나게 2초 뒤)
+        if (!p.entityTags().contains(SEEN_MEMORY) && status(p, 7).equals("ready")) {
+            long since = MEMORY_READY.computeIfAbsent(p.getUUID(), k -> now);
+            if (now - since >= 40) {
+                MEMORY_READY.remove(p.getUUID());
+                p.addTag(SEEN_MEMORY);
+                memoryScene(p);
+                return;
+            }
+        } else MEMORY_READY.remove(p.getUUID());
         // 「방패 성벽」
         if (!p.entityTags().contains(SEEN_WALL) && nearWall(p)) {
             String s1 = status(p, 1);
@@ -321,6 +381,139 @@ public final class Ch5Scenes {
         });
         Tasks.later(330, () -> {
             if (giant[0] != null) giant[0].discard();
+        });
+    }
+
+    // ------------------------------------------------------------ 「2차 전직의 큰 기억」
+
+    static final double[] WHITE = {1.0, 0.98, 0.92};
+    static final double[] GOLD = {1.0, 0.8, 0.35};
+    static final double[] DARK = {0.16, 0.06, 0.24};
+    static final double[] BLACK = {0.04, 0.02, 0.06};
+
+    /** 화면을 덮는 흰 빛 (카메라 바로 앞 — 흰 터짐 · 고리 · 섬광) */
+    static void whiteOut(ServerLevel level, Vec3 eye, Vec3 f, double k) {
+        Vec3 at = eye.add(f.scale(1.4));
+        SkillFx.fx(level, "rpg:bash_burst", at, Opt.of("dir", f.scale(-1), "size", 4.0 * k, "life", 0.5, "color", WHITE, "alpha", 1.0));
+        SkillFx.fx(level, "rpg:shock_ring", at, Opt.of("dir", f.scale(-1), "size", 3.0 * k, "life", 0.4, "color", WHITE, "alpha", 1.0));
+        mmorpg.fabric.rune.RuneKit.skyFlare(level, eye.add(f.scale(3)), 6 * k, WHITE, WHITE, Opt.of("life", 0.6));
+    }
+
+    /**
+     * 「2차 전직의 큰 기억」 (5-7 — 약 34초 · 얼굴은 빛으로 가림 · claude/quest-story-ch5-7.md): 그 사람의 눈 → 빛기둥과 불씨의 빛이 화면을 덮음 → 어둠 (검보라 안개 · 밤 —
+     * 그 사람 머리 위 40칸 허공) · 쏟아지는 검은 것들 앞에 선 빛 하나 → 빛의 어깨 너머 — 금 간 눈이 빛을 봄 · 빛이 앞으로 나감 → 맞부딪침 · 하늘이 둘로 갈라짐 (느리게) →
+     * 빛 가까이 — 빛에 금이 가고 조각이 떨어짐 → 하얗게 · "되찾은 힘이 몸에 맞는다" → 진짜 밤하늘 · 보는 이들의 눈 셋이 한꺼번에 뜸. 끝나면 [메인] 알림 (티아에게)
+     */
+    static void memoryScene(ServerPlayer p) {
+        ServerLevel level = p.level();
+        Vec3 eye0 = p.getEyePosition();
+        float yaw = p.getYRot();
+        Vec3 f = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
+        Vec3 s = new Vec3(-f.z, 0, f.x);
+        Vec3 v = new Vec3(p.getX(), p.getY() + 40, p.getZ());
+        Vec3 fig0 = v.add(f.scale(6)).add(0, -1.6, 0);
+        Vec3 fig1 = v.add(f.scale(9.5)).add(0, -1.6, 0);
+        Vec3 eyeAt = v.add(f.scale(14)).add(0, 1.8, 0);
+        Vec3 meet = v.add(f.scale(11.5)).add(0, 0.4, 0);
+        List<Cutscene.Shot> shots = List.of(
+                // 1 그 사람의 눈 → 하얗게
+                new Cutscene.Shot(eye0, eye0.add(f.scale(0.4)), eye0.add(f.scale(6)), eye0.add(f.scale(6)).add(0, 1.5, 0), 50),
+                // 2 어둠 · 쏟아지는 검은 것들 앞의 빛
+                new Cutscene.Shot(v.add(f.scale(-2.5)).add(0, 0.3, 0), v.add(f.scale(0.3)).add(0, 0.1, 0), v.add(f.scale(10)), v.add(f.scale(10)).add(0, -0.3, 0), 140),
+                // 3 빛의 어깨 너머 — 금 간 눈 · 빛이 앞으로
+                new Cutscene.Shot(v.add(f.scale(2.4)).add(s.scale(1.3)).add(0, 0.5, 0), v.add(f.scale(5.5)).add(s.scale(1.2)).add(0, 0.6, 0), eyeAt, eyeAt.add(0, 0.4, 0), 140),
+                // 4 맞부딪침 · 하늘이 갈라짐 (넓게)
+                new Cutscene.Shot(v.add(f.scale(-4)).add(s.scale(-2)).add(0, 2.2, 0), v.add(f.scale(-5)).add(s.scale(-2.5)).add(0, 2.8, 0), meet, meet.add(0, 3, 0), 140),
+                // 5 빛 가까이 — 금 · 조각
+                new Cutscene.Shot(fig1.add(f.scale(-2.4)).add(s.scale(0.9)).add(0, 1.6, 0), fig1.add(f.scale(-1.9)).add(s.scale(0.7)).add(0, 1.5, 0), fig1.add(0, 1.3, 0),
+                        fig1.add(0, 1.0, 0), 80),
+                // 6 하얗게
+                new Cutscene.Shot(v, v.add(f.scale(0.2)), v.add(f.scale(6)), v.add(f.scale(6)), 50),
+                // 7 진짜 밤하늘 — 보는 이들의 눈 셋
+                new Cutscene.Shot(eye0, eye0.add(0, 0.3, 0), eye0.add(f.scale(4)).add(0, 30, 0), eye0.add(f.scale(5)).add(0, 32, 0), 100));
+        Cutscene.play(level, List.of(p), shots, List.of(new Cutscene.Line(552, 600, null, "되찾은 힘이 몸에 맞는다")), () -> {
+            BossKit.setBossFog(p, null, true);
+            if (!p.isRemoved()) Notify.notify(p, "§6[메인] §f두 번째 힘이 깨어났다 §8· §7붉은 머리 티아에게 가자", 140);
+        });
+        // 밤 하늘 (장면 내내)
+        for (int t = 0; t <= 700; t += 2) Tasks.later(t, () -> {
+            if (!p.isRemoved()) BossSky.show(p, 18000);
+        });
+        // 1: 빛기둥 · 맥박 → 흰 빛
+        SkillFx.fx(level, "rpg:fire_wall", p.position(), Opt.of("size", 3.0, "life", 2.4, "color", WHITE, "alpha", 0.9));
+        for (int t = 0; t < 40; t += 10) {
+            int tt = t;
+            Tasks.later(t, () -> SkillFx.play(level, "random.levelup", p.position(), 0.5 + tt * 0.01, 0.8));
+        }
+        for (int t = 22; t <= 48; t += 3) {
+            int tt = t;
+            Tasks.later(t, () -> whiteOut(level, eye0, f, 0.6 + (tt - 22) / 26.0));
+        }
+        // 2: 어둠 (검보라 안개) · 빛 · 쏟아지는 검은 것들
+        RigActor[] fig = new RigActor[1];
+        Tasks.later(46, () -> {
+            BossKit.setBossFog(p, "rpg:void_collapse", false);
+            fig[0] = RigActor.spawn(level, fig0, yaw, new RigActor.Look("/assets/rpg/textures/entity/god/gardun.png", false, null, null, null).light(0xF6F2E8));
+        });
+        for (int t = 52; t <= 330; t += 3) {
+            int tt = t;
+            Tasks.later(t, () -> {
+                double side = (BossKit.random() - 0.5) * 12;
+                double up = (BossKit.random() - 0.3) * 6;
+                Vec3 at = v.add(f.scale(12 + BossKit.random() * 4)).add(s.scale(side)).add(0, up, 0);
+                SkillFx.fx(level, "rpg:fire_wall", at, Opt.of("size", 2.0 + BossKit.random() * 2.5, "life", 0.9, "color", BLACK, "alpha", 0.95, "spin", tt * 17.0));
+                if (tt % 6 == 0) SkillFx.fx(level, "rpg:ember", at, Opt.of("size", 3.0, "life", 1.0, "speed", 3.0, "color", DARK, "alpha", 0.9));
+                if (tt % 9 == 0) SkillFx.fx(level, "rpg:dust", at.add(f.scale(-3)), Opt.of("size", 4.0, "life", 1.4, "color", DARK, "alpha", 0.8));
+            });
+        }
+        // 3: 금 간 눈이 뜸 (감음 → 반 → 뜸) · 금 · 빛이 앞으로
+        Tasks.later(196, () -> SkillFx.fx(level, "rpg:rfx_skyeye", eyeAt, Opt.of("dir", f.scale(-1), "size", 9.0, "life", 6.6, "cell", 0.0, "frames", 4.0, "fps", 1.6,
+                "color", new double[] {1.0, 0.9, 0.8}, "alpha", 1.0, "fade", 0.1)));
+        Tasks.later(250, () -> mmorpg.fabric.rune.RuneKit.glowCrack(level, eyeAt.add(f.scale(-0.2)), 6.0, new double[] {0.6, 0.2, 0.9}, WHITE,
+                Opt.of("dir", f.scale(-1), "life", 4.0, "grow", 0.2)));
+        for (int t = 262; t <= 326; t += 2) {
+            int tt = t;
+            Tasks.later(t, () -> {
+                if (fig[0] == null || !fig[0].alive()) return;
+                double k = (tt - 262) / 64.0;
+                fig[0].moveTo(new Vec3(fig0.x + (fig1.x - fig0.x) * k, fig0.y, fig0.z + (fig1.z - fig0.z) * k), yaw);
+            });
+        }
+        // 4: 맞부딪침 · 하늘이 둘로 갈라짐 (느리게)
+        Tasks.later(340, () -> {
+            for (int i = 0; i < 3; i++) SkillFx.fx(level, "rpg:bash_burst", meet, Opt.of("dir", f.scale(-1), "size", 5.0 + i * 3, "life", 0.6, "color", i == 1 ? GOLD : WHITE, "alpha", 1.0));
+            SkillFx.fx(level, "rpg:shock_ring", meet, Opt.of("dir", f.scale(-1), "size", 14.0, "life", 1.0, "color", WHITE, "alpha", 0.95));
+            SkillFx.play(level, "random.explode", p.position(), 0.5, 1.5);
+            SkillFx.play(level, "ambient.weather.thunder", p.position(), 0.6, 1.2);
+        });
+        Tasks.later(352, () -> mmorpg.fabric.rune.RuneKit.glowCrack(level, v.add(f.scale(15)).add(0, 4, 0), 10.0, WHITE, GOLD,
+                Opt.of("dir", f.scale(-1), "life", 5.0, "grow", 1.6, "v", 1.0)));
+        // 5: 빛에 금이 가고 조각이 떨어짐 → 깨짐
+        Tasks.later(476, () -> mmorpg.fabric.rune.RuneKit.glowCrack(level, fig1.add(0, 1.2, 0).add(f.scale(-0.35)), 1.4, GOLD, WHITE, Opt.of("dir", f.scale(-1), "life", 2.0, "grow", 0.6)));
+        for (int t = 488; t <= 540; t += 3) {
+            int tt = t;
+            Tasks.later(t, () -> {
+                Vec3 at = fig1.add((BossKit.random() - 0.5) * 1.2, 0.4 + BossKit.random() * 1.6, (BossKit.random() - 0.5) * 1.2);
+                SkillFx.fx(level, "rpg:ember", at, Opt.of("size", 1.4, "life", 0.9, "speed", 1.2, "color", WHITE, "alpha", 1.0));
+                if (tt % 9 == 0) SkillFx.play(level, "random.glass", p.position(), 0.7 + BossKit.random() * 0.4, 1.0);
+            });
+        }
+        Tasks.later(536, () -> {
+            if (fig[0] != null) fig[0].remove();
+            SkillFx.fx(level, "rpg:bash_burst", fig1.add(0, 1, 0), Opt.of("dir", f.scale(-1), "size", 3.0, "life", 0.5, "color", WHITE, "alpha", 1.0));
+        });
+        // 6: 하얗게 → 안개를 걷음
+        for (int t = 548; t <= 590; t += 3) Tasks.later(t, () -> whiteOut(level, v, f, 1.3));
+        Tasks.later(590, () -> BossKit.setBossFog(p, null, true));
+        // 7: 보는 이들의 눈 셋이 한꺼번에 뜸 (아래를 봄)
+        Tasks.later(612, () -> {
+            Vec3 sky = eye0.add(f.scale(5)).add(0, 30, 0);
+            for (int i = -1; i <= 1; i++) {
+                Vec3 at = sky.add(s.scale(i * 9)).add(f.scale(Math.abs(i) * -2)).add(0, Math.abs(i) * -3, 0);
+                SkillFx.fx(level, "rpg:rfx_skyeye", at, Opt.of("dir", new Vec3(0, -1, 0), "size", i == 0 ? 8.0 : 6.0, "life", 4.4, "cell", 0.0, "frames", 4.0,
+                        "fps", 3.0, "color", new double[] {1.0, 0.95, 0.85}, "alpha", 1.0, "fade", 0.25));
+            }
+            SkillFx.play(level, "beacon.activate", p.position(), 0.5, 1.2);
         });
     }
 
