@@ -145,6 +145,8 @@ public final class BossFortia implements BossModule {
         public int parries;
         /** 돌진에 맞은 사람 (돌진마다 한 번) */
         final Set<UUID> dashHit = new HashSet<>();
+        /** 돌진 불꼬리 (지난 틱 발 자리) */
+        Vec3 dashPrev;
         /** 발 박기 (반격 자세) 가 끝나는 틱 · 반격한 수 */
         public long stanceUntil;
         public int counters;
@@ -795,7 +797,12 @@ public final class BossFortia implements BossModule {
             M mm = mem(x);
             mm.flashUntil = 0;
             mm.dashHit.clear();
+            mm.dashPrev = feetOf(x);
             mm.body.want = angOf(dirTo(feetOf(x), end));
+            // 박차고 나감: 발밑 불꽃 터짐 · 뒤로 불티
+            Vec3 f0 = feetOf(x);
+            SkillFx.fx(x.dim, "rpg:shock_ring", new Vec3(f0.x, f0.y + 0.1, f0.z), Opt.of("dir", Vec3.ZERO, "size", 2.2, "life", 0.3, "color", FIRE, "alpha", 0.9));
+            flame(x.dim, f0, 1.8, 0.35);
             startMove(x, end, run, 0.15, "dash");
             act(x, shield ? "jb_guardian_rush" : "rn_shield_rush", fit(shield ? "jb_guardian_rush" : "rn_shield_rush", run + 4));
             play(x.dim, snd(x, "dash"), feetOf(x), shield ? 0.8 : 1.1, 1.0);
@@ -837,7 +844,13 @@ public final class BossFortia implements BossModule {
             bossHit(u, p, X.num("damage"), Opt.of("knock", knock(kk[0], kk[1], 0.35), "directional", true));
             flame(u.dim, p.position(), 1.3, 0.35);
         }
-        if (Tasks.now() % 2 == 0) u.dim.sendParticles(ParticleTypes.FLAME, b.x, b.y + 0.6, b.z, 4, 0.3, 0.4, 0.3, 0.02);
+        // 불꼬리: 지난 자리에서 지금 자리까지 가슴 높이 불줄기 · 발밑 불꽃 (빠른 돌진이 눈에 남게)
+        if (m.dashPrev != null && hdist(m.dashPrev, b) > 0.2) {
+            RuneKit.streak(u.dim, new Vec3(m.dashPrev.x, m.dashPrev.y + 1.0, m.dashPrev.z), new Vec3(b.x, b.y + 1.0, b.z), FIRE, 0.32, 0.3);
+            flame(u.dim, m.dashPrev, 1.2, 0.3);
+        }
+        m.dashPrev = b;
+        u.dim.sendParticles(ParticleTypes.FLAME, b.x, b.y + 0.6, b.z, 5, 0.3, 0.4, 0.3, 0.03);
     }
 
     /** 받아침: 돌진이 멎고 비틀 — 금빛 터짐 · 쇳소리 · 빈틈 */
