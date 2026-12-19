@@ -93,6 +93,9 @@ public final class RpgLaetaTests {
         h.runAfterDelay(ARRIVED + 2, () -> {
             h.assertTrue(!enc.immune, "hittable after arriving");
             h.assertTrue(!Cutscene.watching(p1), "scene over — camera back");
+            h.assertTrue(mmorpg.fabric.boss.BossSky.showing(p1), "night sky for the arena");
+            LOG.info("[laeta-test] sky: available {} · seen {} · rewritten {} · pushed {}", mmorpg.fabric.boss.BossSky.available(), mmorpg.fabric.boss.BossSky.seen,
+                    mmorpg.fabric.boss.BossSky.rewritten, mmorpg.fabric.boss.BossSky.pushed);
             LOG.info("[laeta-test] OK summon (hp 20000) → arrival scene (camera · immune) → bolt body actor + 8 drums → fight");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });

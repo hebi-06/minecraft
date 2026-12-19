@@ -45,6 +45,8 @@ public final class VanillaPackets {
     /** 보내기 전 (HEAD): 바꿀 것이면 새 패킷, 아니면 그대로 */
     public static Packet<?> rewrite(ServerPlayer sp, Packet<?> packet) {
         if (sp == null || packet == null) return packet;
+        // 2026-12-19 싸움터의 밤 하늘 (BossSky — 이 사람에게 가는 시각 패킷만)
+        if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket) return mmorpg.fabric.boss.BossSky.rewrite(sp, packet);
         // 묶음 (엔티티를 처음 볼 때 — 생김 · 데이터 · 장비가 한 묶음) 은 안의 패킷마다 (2026-11-08 꾸미기: 장비)
         if (packet instanceof ClientboundBundlePacket b) {
             List<Packet<? super ClientGamePacketListener>> out = new ArrayList<>();

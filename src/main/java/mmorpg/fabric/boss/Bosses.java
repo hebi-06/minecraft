@@ -2184,6 +2184,7 @@ public final class Bosses {
         // 퀘스트 (v2.6.0 메인 퀘스트의 보스 처치): 보상을 받은 사람 모두
         addBossKillHook(QuestSystem::onBossKilled);
         ServerTickEvents.END_SERVER_TICK.register(server -> tick());
+        BossSky.init();
         // 디스크에서 불러온 보스 · 소품 중 싸움이 없는 것 (청크가 내려가 싸움이 끝난 뒤 남은 것 · 서버를 다시 켬) 은 들이지 않음
         ServerEntityEvents.ALLOW_LOAD.register((entity, level, reason, fromDisk) -> !(fromDisk && isStray(entity)));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !block(entity, source));
