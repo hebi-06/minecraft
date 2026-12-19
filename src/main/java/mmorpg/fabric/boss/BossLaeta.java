@@ -97,6 +97,9 @@ public final class BossLaeta implements BossModule {
     public static final int ARRIVE = 44;
     /** 풍년가 동안 서는 높이 (벼락 기둥 피뢰침 위) */
     static final double FINALE_H = ArenaThemes.INAE_PILLAR_H + 0.25;
+    /** 거대한 형상: 사람들 반대쪽에서 비켜 서는 각 (라디안 — 기둥에 가리지 않게) · 솟기 전 땅속 깊이 */
+    static final double GIANT_SIDE = 0.32;
+    static final double GIANT_SINK = 12;
     /** 마당 북이 뜨는 높이 (받침 위 — 바닥 기준) */
     static final double DRUM_Y = 3.7;
     /** 시험 · 영상: 다음 pick 에서 이 패턴 (strike · drums · ropes · leap · overflow · great · awaken · finale — 쓰면 비움) */
@@ -597,10 +600,11 @@ public final class BossLaeta implements BossModule {
             for (int i = 0; i < 8; i++) {
                 Vec3 c = drumAt(i);
                 double a = Math.atan2(at[i].z - center.z, at[i].x - center.x);
-                // 북 면 (모델 z) 이 가운데를 봄: Ry(φ) 가 +z 를 가운데 쪽 (−cos a, −sin a) 으로
+                // 북 면 (모델 z) 이 가운데를 봄: Ry(φ) 가 +z 를 가운데 쪽 (−cos a, −sin a) 으로 · 살짝 흔들림 (울리면 크게)
                 float phi = (float) Math.atan2(-Math.cos(a), -Math.sin(a));
                 float s = 3.2F * (0.2F + 0.8F * rise) * (1 + 0.4F * pulse[i]) * fade;
-                Matrix4f m = new Matrix4f().rotateY(phi).rotateZ((float) Math.toRadians(age * 1.2 + i * 45)).scale(s).rotateY((float) Math.PI);
+                float sway = (float) Math.toRadians(5 * Math.sin(age * 0.07 + i * 0.8) + 14 * pulse[i]);
+                Matrix4f m = new Matrix4f().rotateY(phi).rotateX(sway * 0.6F).rotateZ(sway).scale(s).rotateY((float) Math.PI);
                 els[i].setOffset(new Vec3(c.x - center.x, (c.y - center.y) - (1 - rise) * 2.4, c.z - center.z));
                 els[i].setTransformation(m);
                 els[i].startInterpolationIfDirty();
@@ -1047,6 +1051,8 @@ public final class BossLaeta implements BossModule {
         Vec3 c = u.center;
         m.giantAng = n > 0 ? angOf(dirTo(new Vec3(sx / n, c.y, sz / n), c)) : m.body.yaw + Math.PI;
         if (n > 0 && Math.hypot(sx / n - c.x, sz / n - c.z) < 1) m.giantAng = m.body.yaw + Math.PI;
+        // 가운데 벼락 기둥이 형상의 몸통을 가리지 않게 조금 비켜 섬
+        m.giantAng += GIANT_SIDE;
         m.body.want = angOf(dirTo(feetOf(u), c));
         act(u, "rn_awakening", 1);
         Vec3 f = feetOf(u);
@@ -1057,7 +1063,7 @@ public final class BossLaeta implements BossModule {
         line(u, "아직 반밖에 안 줬는데?");
         // 거대한 형상 (가장자리 밖 — 땅에서 솟아오름)
         double gr = arenaRadius(u) + 4;
-        Vec3 gAt = new Vec3(c.x + Math.cos(m.giantAng) * gr, c.y - 10, c.z + Math.sin(m.giantAng) * gr);
+        Vec3 gAt = new Vec3(c.x + Math.cos(m.giantAng) * gr, c.y - GIANT_SINK, c.z + Math.sin(m.giantAng) * gr);
         if (m.giant != null) m.giant.remove();
         m.giant = RigActor.spawn(u.dim, gAt, BossKit.yawOfAng(m.giantAng + Math.PI), look(u, true));
         m.giant.scaleTo(2F);
@@ -1093,7 +1099,7 @@ public final class BossLaeta implements BossModule {
         Vec3 c = u.center;
         double breath = Math.sin(now * 0.05) * 0.15;
         g.scaleTo((float) (2 + (big - 2) * e + breath * e));
-        g.moveTo(new Vec3(c.x + Math.cos(m.giantAng) * gr, c.y - 10 + 8.5 * e, c.z + Math.sin(m.giantAng) * gr), BossKit.yawOfAng(m.giantAng + Math.PI));
+        g.moveTo(new Vec3(c.x + Math.cos(m.giantAng) * gr, c.y - GIANT_SINK + (GIANT_SINK - 1) * e, c.z + Math.sin(m.giantAng) * gr), BossKit.yawOfAng(m.giantAng + Math.PI));
         ServerPlayer t = nearest(u, list, 999);
         if (t != null) {
             double want = Math.toDegrees(Math.atan2(t.getZ() - g.position().z, t.getX() - g.position().x));
@@ -1121,7 +1127,8 @@ public final class BossLaeta implements BossModule {
         double safe = G.num("safe");
         Vec3 c = u.center;
         double[] ev = pair(G, "every");
-        m.greatAt = now + (long) (rnd((int) ev[0], (int) ev[1]) * u.cdMult) + total;
+        // 영상 (filmDemo): 큰 북은 차례에 넣은 한 번만
+        m.greatAt = Bosses.filmDemo ? NEVER : now + (long) (rnd((int) ev[0], (int) ev[1]) * u.cdMult) + total;
         m.body.want = angOf(dirTo(feetOf(u), c));
         act(u, "rn_thundercloud", 36.0 / Math.max(12, total));
         disc(u.dim, c, R, total, MARK, Opt.of("alpha", 0.9));
@@ -1449,13 +1456,13 @@ public final class BossLaeta implements BossModule {
         if (now < m.nextAttack) return false;
         if (m.demoStage < 0) {
             m.demoStage = 0;
-            m.demo.addAll(List.of("overflow", "strike", "drums", "leap", "ropes"));
+            m.demo.addAll(List.of("drums", "overflow", "strike", "leap", "ropes"));
         }
         if (m.demo.isEmpty()) {
             if (m.demoStage == 0) {
                 m.demoStage = 1;
                 if (ok(u.boss)) u.boss.setHealth((float) (u.boss.getMaxHealth() * (u.def.obj("phase2").num("at") - 0.01)));
-                m.demo.addAll(List.of("great", "drums", "strike"));
+                m.demo.addAll(List.of("great", "drums"));
                 awaken(u, now);
                 return true;
             }

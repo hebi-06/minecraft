@@ -1616,7 +1616,7 @@ final class VanillaProbe {
     /** 2026-11-17 보스 영상의 장 수 (부름 60틱 · 등장 · 싸움 — 패턴 사이를 줄여 여럿이 나오게) */
     static final int BOSS_FRAMES = 420;
     /** 2026-12-19 신의 시험 영상 (등장 · 1페이즈 패턴 다섯 · 2페이즈 · 큰 북 · 풍년가 · 통과 인사) */
-    static final int TRIAL_FRAMES = 1000;
+    static final int TRIAL_FRAMES = 1150;
     /** 보스 영상 동안 패턴 사이 배율 (Unit.cdMult — 보통 1) */
     static final double BOSS_FILM_CD = 0.4;
 
@@ -1676,7 +1676,11 @@ final class VanillaProbe {
         log("film boss " + key + " built " + al.built + " after " + waited + " ticks · errors " + mmorpg.fabric.boss.ArenaBuild.lastErrors(al));
         Vec3 c = mmorpg.fabric.boss.Arena.arenaCenter(al);
         double R = mmorpg.fabric.boss.Arena.arenaSize(al).radius();
-        double dz = Math.min(14, R * 0.55);
+        // 2026-12-19 신의 시험: 가장자리 북 받침 (반지름 R − 2) 이 카메라 앞을 가리지 않게 사람을 더 안쪽에 · 카메라를 가깝게
+        boolean trial = mmorpg.fabric.boss.Bosses.isTrial(mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key));
+        double dz = trial ? Math.min(7, R * 0.35) : Math.min(14, R * 0.55);
+        double camDist = trial ? 9.5 : 11.0;
+        double camLook = trial ? 5.0 : 4.0;
         p.getAbilities().flying = false;
         p.getAbilities().mayfly = false;
         p.onUpdateAbilities();
@@ -1688,9 +1692,9 @@ final class VanillaProbe {
         Tasks.later(10, () -> {
             if (p.isRemoved()) return;
             // 카메라: 사람 뒤 오른쪽 위에서 가운데 (보스) 쪽을 봄 — 보스가 크고 필드가 넓어 직업 영상보다 멀리 · 높이
-            String cam = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f %.1f %.2f", 11.0, 6.5, 4.0, dz, 0.2);
+            String cam = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f %.1f %.2f", camDist, 6.5, camLook, dz, 0.2);
             say(p, "cam film 150 " + cam);
-            mmorpg.fabric.vfx.PBridge.filmCam(p, 150, 11.0, 6.5, 4.0, dz, 0.2);
+            mmorpg.fabric.vfx.PBridge.filmCam(p, 150, camDist, 6.5, camLook, dz, 0.2);
             mmorpg.fabric.boss.Bosses.filmDemo = true; // 2026-12-19 신의 시험: 패턴 · 페이즈를 차례로 (다른 보스는 쓰지 않음)
             mmorpg.fabric.boss.Bosses.Enc enc = mmorpg.fabric.boss.Bosses.summon(al, p);
             check("film boss summon " + key, enc != null);

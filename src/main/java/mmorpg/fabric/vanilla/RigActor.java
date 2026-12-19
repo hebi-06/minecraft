@@ -6,7 +6,6 @@ import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -117,7 +116,7 @@ public final class RigActor extends ElementHolder {
         main = element(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, look.glow());
         off = element(ItemDisplayContext.THIRD_PERSON_LEFT_HAND, look.glow());
         hat = element(ItemDisplayContext.HEAD, look.glow());
-        VanillaRig.Skin skin = look.flat() != null ? flat(look.flat(), look.slim()) : skin(look.skin(), look.slim());
+        VanillaRig.Skin skin = look.flat() != null ? glow(look.skin(), look.slim(), look.flat()) : skin(look.skin(), look.slim());
         VanillaRig.BoneDef[] defs = VanillaRig.bonesOf(slim ? "slim" : "wide");
         if (defs != null && skin != null) for (int i = 0; i < VanillaRig.BONES; i++) bones[i].setItem(VanillaRig.stack(defs[i], skin));
         if (look.main() != null) main.setItem(item(look.main()));
@@ -189,24 +188,43 @@ public final class RigActor extends ElementHolder {
         });
     }
 
-    /** 한 색 스킨 (빛의 형상) */
-    private static VanillaRig.Skin flat(int rgb, boolean slim) {
-        int[] px = new int[64 * 64];
-        Arrays.fill(px, 0xFF000000 | rgb);
-        // 겉옷 층은 비움 (투명 — 몸 층만 그림)
-        return new VanillaRig.Skin(clearOuter(px), slim, null);
+    /**
+     * 빛의 형상 스킨 (2026-12-19 CI 50424725022 영상 — 한 색 덩어리는 판지처럼 보여): 스킨의 무늬 (얼굴 · 옷 · 머리칼) 는 남기고 빛 색 rgb 쪽으로 GLOW 만큼 섞어
+     * 밝힘 (늘 밝게와 함께 — 금빛으로 빛나는 같은 사람)
+     */
+    private static VanillaRig.Skin glow(String path, boolean slim, int rgb) {
+        String key = path + (slim ? "|slim" : "|wide") + "|glow" + Integer.toHexString(rgb);
+        VanillaRig.Skin hit = SKINS.get(key);
+        if (hit != null) return hit;
+        // 바탕 스킨을 먼저 (같은 표의 computeIfAbsent 안에서 표를 다시 바꾸지 않게)
+        VanillaRig.Skin base = skin(path, slim);
+        {
+            int[] px = base.argb().clone();
+            float lr = (rgb >> 16 & 255) / 255F;
+            float lg = (rgb >> 8 & 255) / 255F;
+            float lb = (rgb & 255) / 255F;
+            for (int i = 0; i < px.length; i++) {
+                int a = px[i] >>> 24;
+                if (a == 0) continue;
+                float r = (px[i] >> 16 & 255) / 255F;
+                float g = (px[i] >> 8 & 255) / 255F;
+                float b = (px[i] & 255) / 255F;
+                // 밝기는 그대로 살리고 (무늬) 색은 빛 쪽으로
+                float lum = 0.3F * r + 0.59F * g + 0.11F * b;
+                float t = 0.55F + 0.45F * lum;
+                r = Mth.clamp(lerp(r, lr * t, GLOW) * 1.15F, 0F, 1F);
+                g = Mth.clamp(lerp(g, lg * t, GLOW) * 1.15F, 0F, 1F);
+                b = Mth.clamp(lerp(b, lb * t, GLOW) * 1.15F, 0F, 1F);
+                px[i] = a << 24 | Math.round(r * 255) << 16 | Math.round(g * 255) << 8 | Math.round(b * 255);
+            }
+            VanillaRig.Skin out = new VanillaRig.Skin(px, slim, null);
+            SKINS.put(key, out);
+            return out;
+        }
     }
 
-    /** 스킨의 겉옷 층 (모자 · 겉옷 · 소매 · 바지) 을 투명하게 */
-    private static int[] clearOuter(int[] px) {
-        for (int v = 0; v < 64; v++) {
-            for (int u = 0; u < 64; u++) {
-                boolean outer = (u >= 32 && v < 16) || (v >= 32 && v < 48) || (v >= 48 && (u < 16 || u >= 48));
-                if (outer) px[v * 64 + u] &= 0x00FFFFFF;
-            }
-        }
-        return px;
-    }
+    /** 빛의 형상: 빛 색 쪽으로 섞는 정도 */
+    private static final float GLOW = 0.72F;
 
     // ------------------------------------------------------------ 바깥에서
 
