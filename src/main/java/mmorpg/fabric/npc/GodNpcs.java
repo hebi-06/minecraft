@@ -322,7 +322,8 @@ public final class GodNpcs {
         return new Matrix4f().rotateY((float) Math.toRadians(180F - m.yBodyRot)).scale(SCALE / 16F);
     }
 
-    static Matrix4f ops(Matrix4f m, List<Op> ops, float t) {
+    /** ops 를 m 에 차례로 (t = 틱 — spin · bob). 2026-12-19 뼈 몸 배우 (vanilla.RigActor 의 등 소품) 도 씀 */
+    public static Matrix4f ops(Matrix4f m, List<Op> ops, float t) {
         for (Op o : ops) {
             switch (o.kind()) {
                 case "t" -> m.translate(o.a(), o.b(), o.c());

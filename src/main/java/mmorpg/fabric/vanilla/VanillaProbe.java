@@ -1237,7 +1237,9 @@ final class VanillaProbe {
                         FILM_FRAMES.add(BOSS_FRAMES);
                     }
                     FILM_RUNES.add("boss:" + key);
-                    FILM_FRAMES.add(BOSS_FRAMES);
+                    // 2026-12-19 신의 시험 (BOSSES.<키>.trial): 싸움 전체 (1페이즈 · 거대한 형상 · 큰 북 · 풍년가 · 통과) 를 한 편에 — 더 길게
+                    mmorpg.core.Obj bdef = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key);
+                    FILM_FRAMES.add(mmorpg.fabric.boss.Bosses.isTrial(bdef) ? TRIAL_FRAMES : BOSS_FRAMES);
                     continue;
                 }
                 if (k.startsWith("runeboss:")) {
@@ -1613,6 +1615,8 @@ final class VanillaProbe {
 
     /** 2026-11-17 보스 영상의 장 수 (부름 60틱 · 등장 · 싸움 — 패턴 사이를 줄여 여럿이 나오게) */
     static final int BOSS_FRAMES = 420;
+    /** 2026-12-19 신의 시험 영상 (등장 · 1페이즈 패턴 다섯 · 2페이즈 · 큰 북 · 풍년가 · 통과 인사) */
+    static final int TRIAL_FRAMES = 1000;
     /** 보스 영상 동안 패턴 사이 배율 (Unit.cdMult — 보통 1) */
     static final double BOSS_FILM_CD = 0.4;
 
@@ -1687,6 +1691,7 @@ final class VanillaProbe {
             String cam = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f %.1f %.2f", 11.0, 6.5, 4.0, dz, 0.2);
             say(p, "cam film 150 " + cam);
             mmorpg.fabric.vfx.PBridge.filmCam(p, 150, 11.0, 6.5, 4.0, dz, 0.2);
+            mmorpg.fabric.boss.Bosses.filmDemo = true; // 2026-12-19 신의 시험: 패턴 · 페이즈를 차례로 (다른 보스는 쓰지 않음)
             mmorpg.fabric.boss.Bosses.Enc enc = mmorpg.fabric.boss.Bosses.summon(al, p);
             check("film boss summon " + key, enc != null);
             run(server, "tick rate " + JOB_FILM_RATE);
@@ -1699,6 +1704,7 @@ final class VanillaProbe {
                 for (mmorpg.fabric.boss.Bosses.Unit u : enc.units) u.cdMult = BOSS_FILM_CD;
             });
             Tasks.later(frames + 20, () -> {
+                mmorpg.fabric.boss.Bosses.filmDemo = false;
                 if (enc != null && mmorpg.fabric.boss.Bosses.encounterAt(al) == enc) mmorpg.fabric.boss.Bosses.endEncounter(enc, "manual");
                 mmorpg.fabric.boss.Arena.removeAltar(al);
                 film(p, step + 1);

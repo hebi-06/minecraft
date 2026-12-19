@@ -81,10 +81,17 @@ public final class MainNpcs {
         }
         // 0.33.0 공허 보스 (공허 기사 — 40렙 뒤 공허 사냥터 곁): 위 두 줄에 없는 보스
         List<String> voidBosses = new ArrayList<>();
+        // 2026-12-19 신의 시험 (GOD_BOSS_ORDER — 원소신 스토리 보스 이나에 · 포르티아): 제 줄에
+        List<String> gods = R.strings("GOD_BOSS_ORDER");
         for (String k : R.strings("ALL_BOSS_ORDER")) {
-            if (!R.strings("BOSS_ORDER").contains(k) && !transcend.contains(k)) voidBosses.add(bossText(k));
+            if (!R.strings("BOSS_ORDER").contains(k) && !transcend.contains(k) && !gods.contains(k)) voidBosses.add(bossText(k));
         }
         if (!voidBosses.isEmpty()) lines.add("§d공허 보스 제단 (/boss altar): §f" + String.join(" · ", voidBosses));
+        if (!gods.isEmpty()) {
+            List<String> g = new ArrayList<>();
+            for (String k : gods) g.add(bossText(k));
+            lines.add("§6신의 시험 제단 (/boss altar · 스토리 보스): §f" + String.join(" · ", g));
+        }
         return String.join("\n", lines);
     }
 

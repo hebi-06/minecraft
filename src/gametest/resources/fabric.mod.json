@@ -35,6 +35,7 @@
       "mmorpg.fabric.test.RpgNationMonsterTests",
       "mmorpg.fabric.test.RpgVoidKnightTests",
       "mmorpg.fabric.test.RpgHelTests",
+      "mmorpg.fabric.test.RpgLaetaTests",
       "mmorpg.fabric.test.RpgTreeTests",
       "mmorpg.fabric.test.RpgFieldTests",
       "mmorpg.fabric.test.RpgMountTests",

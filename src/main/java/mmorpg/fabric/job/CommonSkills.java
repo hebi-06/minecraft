@@ -64,6 +64,29 @@ public final class CommonSkills {
         JobFx.volt(level, V.up(top, 0.2), 1.8, VOLT, VOLT_CORE, 0.6, Opt.of());
         if (ground != null) JobFx.volt(level, V.up(ground, 0.08), 3.4, VOLT, VOLT_CORE, 0.8, Opt.of());
     }
+    /**
+     * 2026-12-19 신의 벼락 (보스 이나에 — boss.BossLaeta 가 씀, 직업 2D 번개와 같은 그림): 하늘에서 ground 로 키 height 칸의 번개 기둥 · 땅에 눕는 번개 고리 ·
+     * 지그재그 줄기 · 번쩍임 · 불티 (ArrowFx.skyBolt). size 가 1 보다 크면 땅의 고리 · 번쩍임을 그만큼 키움 (큰 북 · 풍년가의 큰 벼락)
+     */
+    public static void godBolt(ServerLevel level, Vec3 ground, double height, double size, double[] glow, double[] core) {
+        ArrowFx.skyBolt(level, ground, height, glow, core);
+        if (size > 1.01) {
+            JobFx.volt(level, V.up(ground, 0.1), 1.6 * size, glow, core, 0.6, Opt.of());
+            SkillFx.burst(level, V.up(ground, 1.0), core, 1.3 * size, 0.3);
+            JobFx.thunder(level, ground, height, glow, core, 0.5, Opt.of("fade", 0.3));
+        }
+    }
+
+    /** 같은 것 — 공용 스킬 번개 색 (금빛 · 푸른 흰 심지) */
+    public static void godBolt(ServerLevel level, Vec3 ground, double height, double size) {
+        godBolt(level, ground, height, size, VOLT, VOLT_CORE);
+    }
+
+    /** 2026-12-19 땅에 눕는 번개 고리 (보스 이나에 — 북이 울린 자리 · 쌀알 · 감전): 반지름 radius 칸, life 초 */
+    public static void voltRing(ServerLevel level, Vec3 at, double radius, double life, double[] glow, double[] core) {
+        JobFx.volt(level, at, radius, glow, core, life, Opt.of());
+    }
+
     public static final double[] ICE = {0.5, 0.84, 1.0};
     public static final double[] ICE_CORE = {0.9, 0.98, 1.0};
     public static final double[] ROCK = {0.7, 0.45, 0.2};

@@ -257,6 +257,10 @@ def main():
 
     sys.argv = sys.argv[:1]
     pc_bosses.main()
+    # 2026-12-19 신의 시험 (스토리 보스 이나에 · 포르티아 — 보이지 않는 맞는 칸 엔티티 + 제단 그림, 몸은 vanilla.RigActor)
+    import god_bosses  # noqa: E402
+
+    god_bosses.main()
 
 
 if __name__ == "__main__":

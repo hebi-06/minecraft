@@ -135,7 +135,8 @@ public final class RpgArenaTests {
     /** 제단 블록 11종 (0.35.0 헬): 등록 · 빛 10 · 서바이벌에서 부술 수 없음 · 폭발에 안 부서짐 · 아이템 (블록 아이템, /boss altar) · 이름 */
     @GameTest(maxTicks = 20)
     public void altarBlocksRegistered(GameTestHelper h) {
-        h.assertTrue(AltarBlocks.blocks().size() == 11, "11 altars " + AltarBlocks.blocks().keySet());
+        // 2026-12-19 12종 (신의 시험 이나에) — 보스 설정 수와 같음
+        h.assertTrue(AltarBlocks.blocks().size() == 12 && AltarBlocks.blocks().size() == Arena.BOSSES.keys().size(), "12 altars " + AltarBlocks.blocks().keySet());
         for (String key : Arena.BOSSES.keys()) {
             AltarBlocks.AltarBlock b = AltarBlocks.block(key);
             h.assertTrue(b != null, "altar block " + key);
@@ -152,7 +153,7 @@ public final class RpgArenaTests {
             h.assertTrue(AltarBlocks.keyOf(s).equals(key), "keyOf");
         }
         h.assertTrue(Arena.altarItem("nope", 1).isEmpty(), "unknown key → empty");
-        LOG.info("[arena-test] OK altar blocks 11 registered");
+        LOG.info("[arena-test] OK altar blocks 12 registered");
         h.succeed();
     }
 

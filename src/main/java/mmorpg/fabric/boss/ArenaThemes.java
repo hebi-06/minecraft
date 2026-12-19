@@ -2507,6 +2507,108 @@ public final class ArenaThemes {
         return new Plan(stages, f);
     }
 
+    // ------------------------------------------------------------ 이나에: 벼락맞이 터 (2026-12-19)
+
+    /** 벼락맞이 터: 북 받침 여덟의 각 (도 — 도리이가 서는 동서남북 사이) · 받침이 서는 자리 (필드 반지름에서 이만큼 안쪽) · 벼락 기둥의 높이 (바닥에서 피뢰침 끝까지) */
+    public static final double[] INAE_DRUM_DEG = STONE_DEG;
+    public static final double INAE_DRUM_IN = 2.0;
+    public static final int INAE_PILLAR_H = 11;
+
+    /**
+     * 2026-12-19 이나에 (번개 · 풍요의 신 라에타 — 번개 나라가 부르는 이름, 사용자 "스토리 보스로 번개랑 불만 플레이어랑 싸우게 하고 싶은네"): 벼락받이 사당의 벼락맞이 터
+     * (core FieldNations 의 사당과 같은 재료). 자갈 마당 (갈퀴로 그은 둥근 결 — 안산암 고리) · 가운데 벼락 기둥 (돌 받침 · 구리 기둥 · 볏짚 금줄과 흰 시데 넷 · 피뢰침) ·
+     * 기둥에서 북 여덟 · 도리이 넷으로 뻗는 돌 참배길 · 가장자리 돌 테 · 북 받침 여덟 (돌 + 붉은 기둥 — 그 위에 북 (모듈 BossLaeta 의 3D 소품) 이 뜸) ·
+     * 붉은 울타리 고리 · 동서남북 도리이 넷 (붉은 기둥 · 가로대 둘 · 검은 지붕돌 · 매단 등) · 울타리 쪽 볏섬 · 석등.
+     * 가운데 칸 (제단 자리) 은 비움 — 받침 여덟 칸이 두르고 기둥이 덮음 (제단 없는 보스 필드에서도 구멍이 보이지 않음)
+     */
+    private static Plan inae(Ctx a) {
+        int R = a.R;
+        int H = a.H;
+        DoubleSupplier rand = seeded(a);
+        int EDGE = R + 2;
+        List<Spot> gates = polars(R + 1, GATE_DEG);
+        Gap onGate = (dx, dz) -> Math.abs(dx) <= 2 || Math.abs(dz) <= 2;
+        Ring ring = ringOf(R, onGate);
+        List<Flank> flanks = flanks(R, ring.cells, 3);
+        List<Put> struct = new ArrayList<>();
+        // 도리이: 붉은 기둥 (높이 7) · 가로대 (4층) · 윗가로대 (7층 — 양쪽 한 칸 더) · 검은 지붕돌 (8층 — 두 칸 더) · 가운데 매단 등
+        for (Flank f : flanks) for (int dy = 0; dy <= 6; dy++) struct.add(put(f.dx, dy, f.dz, "minecraft:mangrove_log", AXIS_Y));
+        for (int gi = 0; gi < 4; gi++) {
+            Beam b = beam(flanks, gi);
+            int mid = round((b.lo + b.hi) / 2.0);
+            for (int k = b.lo + 1; k <= b.hi - 1; k++) struct.add(put(b.dx(k), 4, b.dz(k), "minecraft:mangrove_planks"));
+            for (int k = b.lo - 1; k <= b.hi + 1; k++) struct.add(put(b.dx(k), 7, b.dz(k), "minecraft:mangrove_planks"));
+            for (int k = b.lo - 2; k <= b.hi + 2; k++) struct.add(put(b.dx(k), 8, b.dz(k), "minecraft:polished_blackstone"));
+            struct.add(put(b.dx(mid), 3, b.dz(mid), "minecraft:lantern", st("hanging", true)));
+        }
+        // 북 받침 여덟: 돌 + 붉은 울타리 기둥 둘 (그 위 3D 북)
+        List<Spot> drums = new ArrayList<>();
+        for (double deg : INAE_DRUM_DEG) {
+            Spot q = polar(R - INAE_DRUM_IN, deg);
+            drums.add(q);
+            struct.add(put(q.dx, 0, q.dz, "minecraft:chiseled_stone_bricks"));
+            struct.add(put(q.dx, 1, q.dz, "minecraft:mangrove_fence"));
+            struct.add(put(q.dx, 2, q.dz, "minecraft:mangrove_fence"));
+        }
+        // 벼락 기둥: 돌 받침 3 × 3 (가운데 칸 비움) · 구리 기둥 · 금줄 (볏짚) · 시데 (흰 깃발) · 피뢰침
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) if (dx != 0 || dz != 0) struct.add(put(dx, 0, dz, "minecraft:chiseled_stone_bricks"));
+        }
+        int top = INAE_PILLAR_H - 2;
+        for (int dy = 1; dy <= top; dy++) struct.add(put(0, dy, 0, dy == top ? "minecraft:waxed_chiseled_copper" : "minecraft:waxed_cut_copper"));
+        String[] face = {"east", "south", "west", "north"};
+        for (int i = 0; i < 4; i++) {
+            struct.add(put(DIRS[i][0], 6, DIRS[i][1], "minecraft:hay_block", st("pillar_axis", i % 2 == 0 ? "z" : "x")));
+            struct.add(put(DIRS[i][0] * 2, 6, DIRS[i][1] * 2, "minecraft:white_wall_banner", st("minecraft:cardinal_direction", face[i])));
+        }
+        struct.add(put(0, top + 1, 0, "minecraft:lightning_rod", st("minecraft:block_face", "up")));
+        List<Spot> posts = new ArrayList<>(spotsOf(flanks));
+        posts.addAll(drums);
+        Painter floor = (dx, dz, r, deg) -> {
+            if (r > EDGE) return null;
+            if (r > R) return p("minecraft:stone_bricks"); // 둑
+            if (r > R - 1) return p(hash(a, dx, dz, 2) < 0.25 ? "minecraft:mossy_stone_bricks" : "minecraft:stone_bricks"); // 가장자리
+            if (r <= 3.5) return p(r <= 2.5 ? "minecraft:chiseled_stone_bricks" : "minecraft:polished_andesite"); // 기둥 받침 둘레
+            // 참배길: 기둥에서 북 여덟으로 (한 줄) · 도리이 넷으로 (세 줄)
+            for (double d : INAE_DRUM_DEG) {
+                if (Math.abs(angDist(deg * Math.PI / 180, d * Math.PI / 180)) * r <= 0.6) return p("minecraft:polished_andesite");
+            }
+            if (Math.abs(dx) <= 1 || Math.abs(dz) <= 1) return p(hash(a, dx, dz, 3) < 0.3 ? "minecraft:andesite" : "minecraft:polished_andesite");
+            // 갈퀴 결: 3.2칸마다 안산암 고리
+            double band = (r - 3.5) / 3.2;
+            if (band - Math.floor(band) < 0.2) return p("minecraft:andesite");
+            return p(hash(a, dx, dz) < 0.12 ? "minecraft:andesite" : "minecraft:gravel");
+        };
+        // 장식: 울타리 쪽 띠 (도리이 길 · 북 받침 둘레 제외) — 볏섬 · 석등 (돌 + 등)
+        List<Put> deco = new ArrayList<>();
+        Set<Long> taken = new HashSet<>();
+        for (int n = 0, tries = 0; n < 18 && tries < 700; tries++) {
+            double deg = rand.getAsDouble() * 360;
+            Spot q = polar(R - rand.getAsDouble() * 1.0, deg);
+            double r = hypot(q.dx, q.dz);
+            long k = cellKey(q.dx, q.dz);
+            if (taken.contains(k) || r > R || r < R - 1.4 || Math.abs(q.dx) <= 3 || Math.abs(q.dz) <= 3 || nearPost(posts, q.dx, q.dz)) continue;
+            if (ring.cell.test(q.dx + 1, q.dz) || ring.cell.test(q.dx - 1, q.dz) || ring.cell.test(q.dx, q.dz + 1) || ring.cell.test(q.dx, q.dz - 1)) continue;
+            taken.add(k);
+            if (rand.getAsDouble() < 0.5) {
+                deco.add(put(q.dx, 0, q.dz, "minecraft:hay_block", AXIS_Y));
+            } else {
+                deco.add(put(q.dx, 0, q.dz, "minecraft:polished_andesite"));
+                deco.add(put(q.dx, 1, q.dz, "minecraft:lantern", st("hanging", false)));
+            }
+            n++;
+        }
+        Paint fence = p("minecraft:mangrove_fence");
+        List<Stage> stages = List.of(
+                new Stage("땅 고르기", clearLayers(H, EDGE), List.of(), "dig.stone"),
+                new Stage("기초", List.of(fillLayer(-3, EDGE, p("minecraft:stone")), fillLayer(-2, EDGE, p("minecraft:stone_bricks"))), List.of(), "dig.stone"),
+                new Stage("바닥", List.of(new Layer(-1, floor)), List.of(), "dig.gravel"),
+                new Stage("울타리·도리이·기둥", List.of(new Layer(0, (dx, dz, r, deg) -> ring.cell.test(dx, dz) ? fence : null)), struct, "dig.wood"),
+                new Stage("장식", List.of(), deco, "block.lantern.place"));
+        Feat f = new Feat(List.of(), List.of(), gates, posts, List.of(), List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+        return new Plan(stages, f);
+    }
+
     // ------------------------------------------------------------ 설계 고르기 · 작업 목록
 
     /** 테마 이름 (설정 BOSSES.<키>.arena.theme) → 설계 */
@@ -2523,6 +2625,7 @@ public final class ArenaThemes {
             case "muspel" -> muspel(a);
             case "void" -> voidHall(a);
             case "helheim" -> helheim(a);
+            case "inae" -> inae(a);
             default -> null;
         };
     }

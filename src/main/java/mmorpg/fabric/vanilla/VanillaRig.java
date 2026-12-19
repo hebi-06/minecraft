@@ -895,7 +895,7 @@ public final class VanillaRig {
     }
 
     /** 뼈 하나의 아이템: rpg:vrig/… 모델 · custom_model_data 색 (tint 순서) */
-    private static ItemStack stack(BoneDef d, Skin s) {
+    static ItemStack stack(BoneDef d, Skin s) {
         List<Integer> colors = new ArrayList<>(d.u().length);
         boolean anyOuter = false;
         for (int i = 0; i < d.u().length; i++) {
