@@ -78,6 +78,20 @@ public final class FieldSetup {
         if (retyped > 0) Mmorpg.LOG.info("[field] {} hunt zones changed kind (field.json)", retyped);
         Set<String> todo = new HashSet<>();
         for (FieldPlan.Island is : t.plan().islands) if (!ready(server, is.id())) todo.add(is.id());
+        // 2026-12-19 이미 준비한 섬에 새로 생긴 보스 자리 (field.json — 번개 나라 섬 벼락맞이 터): 그 자리의 보스 필드만 더함 (섬을 다시 준비하지 않음)
+        String dim0 = NpcData.dimId(level);
+        int added = 0;
+        for (FieldExtras.AltarSpot s : FieldExtras.altars()) {
+            if (todo.contains(islandOf(t, s.pos().getX(), s.pos().getZ())) || Arena.altarAt(dim0, s.pos()) != null) continue;
+            Arena.Altar a = Arena.addAltar(s.key(), dim0, s.pos());
+            a.field = true;
+            a.built = true;
+            added++;
+        }
+        if (added > 0) {
+            Arena.saveAltars();
+            Mmorpg.LOG.info("[field] {} new boss fields on prepared islands", added);
+        }
         if (todo.isEmpty()) return;
         long t0 = System.nanoTime();
         String dim = NpcData.dimId(level);

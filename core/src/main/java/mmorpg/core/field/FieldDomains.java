@@ -120,6 +120,7 @@ public final class FieldDomains {
                 case "ymir" -> ymir(d);
                 case "void_knight" -> voidKnight(d);
                 case "surtr" -> surtr(d);
+                case "laeta" -> laeta(d);
                 default -> {
                     continue;
                 }
@@ -163,17 +164,19 @@ public final class FieldDomains {
     }
 
     /** 영역 가장자리 낱 꾸밈 표 (보스마다 — 울타리 · 담 줄 · 기둥 줄처럼 경계로 보일 것은 없음) */
-    static final java.util.Map<String, FieldIsles.Table> FRINGE = java.util.Map.of(
-            "scarecrow_king", new FieldIsles.Table("hay:18 pumpkins:16 scarecrow:10 bush_oak:16 rocks_moss:12 cart:6 log_oak:10 stump_oak:8 shrine:4"),
-            "scorpions", new FieldIsles.Table("bones_sand:20 deadbush_sand:20 rocks_sand:18 cactus:14 skull_sand:10 pillar_sand:10 ruin_sand:8"),
-            "great_worm", new FieldIsles.Table("rocks_red:22 bones_red:18 deadbush_red:18 cactus_red:12 hoodoo:10 pillar_red:10 ruin_red:10"),
-            "kraken", new FieldIsles.Table("driftwood:24 bones_sea:18 rocks_moss:22 cairn_cobble:12 log_spruce:12 bush_spruce:12"),
-            "jormungandr", new FieldIsles.Table("rocks_moss:26 driftwood:20 bones_sea:16 cairn_cobble:14 bush_spruce:12 log_spruce:12"),
-            "nidhogg", new FieldIsles.Table("rocks_snow:22 frozenbones:20 log_spruce:14 stump_spruce:14 cairn_cobble:14 iceshard:8 bush_spruce:8"),
-            "skoll_hati", new FieldIsles.Table("rocks_snow:24 frozenbones:18 iceshard:14 cairn_cobble:14 stump_spruce:12 log_spruce:10 shrine_soul:8"),
-            "ymir", new FieldIsles.Table("iceshard:26 rocks_snow:24 frozenbones:22 cairn_cobble:14 log_spruce:8 frostlamp:6"),
-            "void_knight", new FieldIsles.Table("boulder:22 crystal:18 vpillar:16 vspire:12 obsidian:14 vcrack:10 copse:8"),
-            "surtr", new FieldIsles.Table("lavavent:16 charred:20 rocks_basalt:24 obsidian:16 bones_soul:12 ruin_black:12"));
+    static final java.util.Map<String, FieldIsles.Table> FRINGE = java.util.Map.ofEntries(
+            java.util.Map.entry("scarecrow_king", new FieldIsles.Table("hay:18 pumpkins:16 scarecrow:10 bush_oak:16 rocks_moss:12 cart:6 log_oak:10 stump_oak:8 shrine:4")),
+            java.util.Map.entry("scorpions", new FieldIsles.Table("bones_sand:20 deadbush_sand:20 rocks_sand:18 cactus:14 skull_sand:10 pillar_sand:10 ruin_sand:8")),
+            java.util.Map.entry("great_worm", new FieldIsles.Table("rocks_red:22 bones_red:18 deadbush_red:18 cactus_red:12 hoodoo:10 pillar_red:10 ruin_red:10")),
+            java.util.Map.entry("kraken", new FieldIsles.Table("driftwood:24 bones_sea:18 rocks_moss:22 cairn_cobble:12 log_spruce:12 bush_spruce:12")),
+            java.util.Map.entry("jormungandr", new FieldIsles.Table("rocks_moss:26 driftwood:20 bones_sea:16 cairn_cobble:14 bush_spruce:12 log_spruce:12")),
+            java.util.Map.entry("nidhogg", new FieldIsles.Table("rocks_snow:22 frozenbones:20 log_spruce:14 stump_spruce:14 cairn_cobble:14 iceshard:8 bush_spruce:8")),
+            java.util.Map.entry("skoll_hati", new FieldIsles.Table("rocks_snow:24 frozenbones:18 iceshard:14 cairn_cobble:14 stump_spruce:12 log_spruce:10 shrine_soul:8")),
+            java.util.Map.entry("ymir", new FieldIsles.Table("iceshard:26 rocks_snow:24 frozenbones:22 cairn_cobble:14 log_spruce:8 frostlamp:6")),
+            java.util.Map.entry("void_knight", new FieldIsles.Table("boulder:22 crystal:18 vpillar:16 vspire:12 obsidian:14 vcrack:10 copse:8")),
+            java.util.Map.entry("surtr", new FieldIsles.Table("lavavent:16 charred:20 rocks_basalt:24 obsidian:16 bones_soul:12 ruin_black:12")),
+            // 2026-12-19 벼락맞이 터 (번개 나라 — 볏섬 · 작은 사당 · 이끼 바위 · 참나무 덤불)
+            java.util.Map.entry("laeta", new FieldIsles.Table("hay:22 shrine:12 rocks_moss:18 bush_oak:18 stump_oak:10 log_oak:8")));
 
     /**
      * 영역 가장자리 (2026-12-03 빈 곳 점검 — 사용자 "채워"): 고른 터 끝 (자리 r − 2 ~ r + 7 — 조형물 · 밀밭 · 뿌리 아치는 r − 3 안쪽) 에 8칸 격자마다 (0.62) 보스다운 낱 꾸밈.
@@ -433,6 +436,13 @@ public final class FieldDomains {
                 if (n < -0.18) yield q < 0.11 ? "minecraft:cracked_polished_blackstone_bricks" : "minecraft:polished_blackstone";
                 yield "minecraft:polished_deepslate";
             }
+            // 2026-12-19 벼락맞이 터: 자갈 · 갈퀴 결 (안산암 고리 — 원 가운데에서 3.2칸마다, ArenaThemes inae 와 같은 식) · 다듬은 안산암 조각
+            case "laeta" -> {
+                double r = Math.hypot(dx, dz);
+                double band = (r - 3.5) / 3.2;
+                if (band - Math.floor(band) < 0.2) yield "minecraft:andesite";
+                yield q < 0.05 ? "minecraft:polished_andesite" : q < 0.15 ? "minecraft:andesite" : "minecraft:gravel";
+            }
             default -> "minecraft:coarse_dirt";
         };
     }
@@ -456,6 +466,7 @@ public final class FieldDomains {
                     : "minecraft:wither_skeleton_skull[rotation=" + rot + "]";
             case "hel" -> q < 0.35 ? "minecraft:skeleton_skull[rotation=" + rot + "]" : q < 0.7 ? "minecraft:white_candle[candles=" + (1 + rot % 3) + ",lit=true,waterlogged=false]"
                     : q < 0.85 ? "minecraft:soul_lantern[hanging=false,waterlogged=false]" : "minecraft:bone_block[axis=x]";
+            case "laeta" -> q < 0.5 ? "minecraft:hay_block[axis=y]" : q < 0.75 ? "minecraft:lantern[hanging=false,waterlogged=false]" : "minecraft:short_grass";
             default -> null;
         };
     }
@@ -1166,6 +1177,78 @@ public final class FieldDomains {
      * 수르트의 불꽃 땅 (무스펠 섬 0, 6680 · 어귀 북쪽): 원 밖으로 이어지는 흑암 · 현무암 바닥과 마그마 (Blend) · 원 옆 땅에 꽂힌 불꽃 검 (높이 약 30 · 칼날 =
      * 버섯불 · 주황 유리 · 칼자루 금 · 둘레 불길) · 용암 웅덩이 · 현무암 기둥 (곳곳).
      */
+    // ================================================================== 이나에 (번개 나라 섬)
+
+    /**
+     * 2026-12-19 벼락맞이 터 (번개 나라 섬 4800, −300 · 어귀 = 사당 쪽): 원 밖으로 이어지는 자갈 마당 (갈퀴 결 — Blend) · 사당에서 오는 도리이 길 (붉은 도리이
+     * 셋 — 원 쪽으로 갈수록 높게) · 길 양쪽 계단 논 (물꼬 · 익은 벼 — 이삭이 고개를 숙임) · 볏섬 · 석등 · 작은 벼락받이 (구리 기둥 · 피뢰침 — 원 둘레 곳곳).
+     * 원 안 (게임 쪽 ArenaThemes inae — 벼락 기둥 · 북 받침 여덟) 과 같은 재료.
+     */
+    static void laeta(Dom d) {
+        int R = d.R;
+        int F = d.F;
+        Blueprint b = d.main();
+        avenue(b, R + 2, F - 9, 2, "minecraft:polished_andesite|minecraft:andesite|minecraft:polished_andesite|minecraft:stone_bricks");
+        // 도리이 셋 (어귀 → 원: 높이 6 · 7 · 8)
+        int[] at = {F - 12, (R + 2 + F - 12) / 2, R + 5};
+        for (int i = 0; i < at.length; i++) torii(b, at[i], 6 + i);
+        // 길가 석등 (도리이 사이 — 고르지 않게)
+        for (int z = R + 7; z <= F - 14; z += 5) {
+            for (int x : new int[] {-4, 4}) {
+                if (h(x, z, 314) < 0.45) continue;
+                b.set(x, 1, z, "minecraft:stone_bricks");
+                b.set(x, 2, z, "minecraft:polished_andesite");
+                b.set(x, 3, z, "minecraft:lantern[hanging=false,waterlogged=false]");
+            }
+        }
+        // 계단 논 (길 양쪽 · 원 앞에서 영역 끝까지): 7칸마다 물꼬, 익은 벼 (밀 — 고개 숙인 이삭), 가장자리는 둥글게 흩어짐
+        for (int side : new int[] {-1, 1}) {
+            for (int x = 7; x <= 32; x++) {
+                int wx = side * x;
+                for (int z = R + 4; z <= F - 8; z++) {
+                    double rr = Math.hypot(wx, z);
+                    if (rr > F - 3 - h(wx, z, 311) * 7 || x < 7 + h(z, side, 312) * 2.5) continue;
+                    if (x % 7 == 0 || Math.floorMod(z, 11) == 0) {
+                        b.set(wx, 0, z, "minecraft:water");
+                        b.set(wx, 1, z, "minecraft:air");
+                        continue;
+                    }
+                    b.set(wx, 0, z, "minecraft:farmland[moisture=7]");
+                    double p = h(wx, z, 313);
+                    b.set(wx, 1, z, p < 0.05 ? "minecraft:air" : p < 0.14 ? "minecraft:wheat[age=5]" : "minecraft:wheat[age=7]");
+                }
+            }
+        }
+        // 볏섬 (원 양옆 · 뒤)
+        for (int side : new int[] {-1, 1}) {
+            hayStack(b, side * (R + 8), R - 3);
+            hayStack(b, side * (R + 12), -R + 6);
+            hayStack(b, side * (R / 2 + 4), -(R + 10));
+        }
+        // 작은 벼락받이 (원 둘레 곳곳 — 거리 · 각도 고르지 않게): 돌 받침 · 구리 기둥 · 볏짚 금줄 · 피뢰침
+        for (int k = 0; k < 9; k++) {
+            double a = Math.PI * 2 * k / 9 + 0.3 + h(k, 2, 316) * 0.4;
+            int r = R + 7 + (int) (h(k, 3, 317) * (F - R - 14));
+            int x = (int) Math.round(Math.cos(a) * r);
+            int z = (int) Math.round(Math.sin(a) * r);
+            if (Math.abs(x) <= 36 && z >= R + 2) continue; // 길 · 논
+            int hh = 4 + (int) (h(k, 1, 315) * 4);
+            b.fill(x - 1, 0, z - 1, x + 1, 0, z + 1, "minecraft:chiseled_stone_bricks");
+            b.fill(x, 1, z, x, hh, z, "minecraft:waxed_cut_copper");
+            b.set(x, hh + 1, z, "minecraft:lightning_rod[facing=up,powered=false,waterlogged=false]");
+            b.set(x, 2 + hh / 3, z + 1, "minecraft:hay_block[axis=x]");
+        }
+    }
+
+    /** 도리이 (설계 z · 높이 hgt): 붉은 기둥 둘 (x ±3) · 가로대 (hgt − 2) · 윗가로대 (hgt + 1 — 양쪽 한 칸 더) · 검은 지붕돌 (hgt + 2 — 두 칸 더) · 매단 등 */
+    static void torii(Blueprint b, int z, int hgt) {
+        for (int x : new int[] {-3, 3}) b.fill(x, 1, z, x, hgt, z, "minecraft:mangrove_log[axis=y]");
+        b.fill(-2, hgt - 2, z, 2, hgt - 2, z, "minecraft:mangrove_planks");
+        b.fill(-4, hgt + 1, z, 4, hgt + 1, z, "minecraft:mangrove_planks");
+        b.fill(-5, hgt + 2, z, 5, hgt + 2, z, "minecraft:polished_blackstone");
+        b.set(0, hgt - 3, z, "minecraft:lantern[hanging=true,waterlogged=false]");
+    }
+
     static void surtr(Dom d) {
         int R = d.R;
         int F = d.F;

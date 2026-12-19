@@ -696,7 +696,8 @@ public final class RpgQuestTests {
     public void nationQuests(GameTestHelper h) {
         ServerPlayer sp = player(h);
         long count = Quests.sideQuests().stream().filter(q -> q.side.equals(SideQuests.NATION)).count();
-        h.assertTrue(count == 18 && SideQuests.NATIONS.size() == 2, "nation quests " + count);
+        // 2026-12-19 번개 나라 10단계 「벼락맞이」 (신의 시험 이나에) — 번개 10 + 바위 9
+        h.assertTrue(count == 19 && SideQuests.NATIONS.size() == 2, "nation quests " + count);
         for (SideQuests.Nation n : SideQuests.NATIONS) {
             String prev = "";
             int lv = 0;
@@ -765,7 +766,7 @@ public final class RpgQuestTests {
         h.assertTrue(Loot.monsterXp(sp, "scarecrow") > 0 && !Loot.xpCapped(sp, "scarecrow"), "xp at level 0");
         // 들어 있는 퀘스트 수 · 순서 (메인 3 + 6 × 46, 반복 25 (0.32.0 공허 5 · 2026-12-04 나라 섬 6 포함) · 왕실 7 · 전설 5 · 2026-11-28 나라 의뢰 18 (나라 둘 × 9))
         h.assertTrue(Quests.allQuests().stream().filter(q -> q.main).count() == 3 + 6L * MainQuests.PATH_STEPS, "main count");
-        h.assertTrue(Quests.sideQuests().size() == 55, "side count " + Quests.sideQuests().size());
+        h.assertTrue(Quests.sideQuests().size() == 56, "side count (2026-12-19 번개 나라 10단계) " + Quests.sideQuests().size());
         h.assertTrue(Quests.allQuests().get(0).id.equals(MainQuests.MAIN_START), "order");
         // 9단계 새 몬스터도 레벨 순서로 추천 (2렙 → 니세 Lv.4, 37렙 → 서리 거인 Lv.39)
         h.assertTrue(Loot.huntKind(2).equals("nisse") && Loot.huntKind(37).equals("frost_giant"), "hunt kind (new monsters) " + Loot.huntKind(2) + " " + Loot.huntKind(37));

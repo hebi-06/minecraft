@@ -214,10 +214,16 @@ public final class SideQuests {
                             "히비키가 그러는데, 요즘 벼락이 자꾸 길을 잃는 건 라이주가 벼락을 흩뜨리기 때문이라 하오.||도리이마다 등롱을 걸어 길을 밝히려는데, 라이주의 벼락 털을 심지로 쓰면 벼락이 그 빛을 따라 기둥으로 간다 하오.|벼락 털 여섯 뭉치를 구해 주시오.",
                             "벼락 털 여섯 뭉치요. 라이주가 떨어뜨리오.",
                             "허허, 등롱마다 금빛이 도는구려! 오늘 밤엔 벼락이 길을 잃지 않겠소.||…왕께서 사당에서 기다리신다 하오. 마지막으로 크게 부탁하실 일이 있으시다오."),
-                    new NationStep(28, "main_19", "boss", "great_worm", 0, 56, new Object[] {"ticket_adv", 1, "worm_heart", 1}, true, "땅의 힘을 먹는 것",
+                    ns(28, "main_19", "boss", "great_worm", 0, 56, new Object[] {"ticket_adv", 1, "worm_heart", 1}, "땅의 힘을 먹는 것",
                             "히비키가 땅의 힘이 새는 곳을 찾았다. 벼락이 내린 힘이 땅 밑으로, 바다 밑으로 흘러 사막 섬 쪽으로 빠져나가고 있었다.||사막 섬의 거대 웜이 땅 밑 깊은 곳에서 그 힘을 빨아들이고 있다.|갓파가 강을 떠나고, 가마이타치와 라이주가 산을 내려온 것도 땅의 힘이 말라 가기 때문이다.||거대 웜을 쓰러뜨려라. 그대가 돌아오면 오늘 밤 벼락맞이를 함께 보리라.",
                             "거대 웜은 사막 섬 남서쪽 신전의 보스 제단에서 불러낸다. 땅이 울리면 바로 피하라.",
-                            "…들리는가. 벼락이 기둥에 떨어지는 소리가.||오늘 밤 벼락은 길을 잃지 않았다. 등롱을 따라 곧장 기둥에 내려앉았다.|히비키가 그러더군. 벼락을 맞은 논에서 속이 찬 이삭이 몇 나왔다고. 아직 몇뿐이지만, 시작이다.||번개 왕의 이름으로 그대를 이 나라의 벗으로 삼는다. 이나에의 은혜가 그대와 함께하기를.")),
+                            "…들리는가. 벼락이 기둥에 떨어지는 소리가.||오늘 밤 벼락은 길을 잃지 않았다. 등롱을 따라 곧장 기둥에 내려앉았다.|히비키가 그러더군. 벼락을 맞은 논에서 속이 찬 이삭이 몇 나왔다고. 아직 몇뿐이지만, 시작이다.||번개 왕의 이름으로 그대를 이 나라의 벗으로 삼는다. 이나에의 은혜가 그대와 함께하기를.||…헌데 히비키가 그대를 찾더군. 벼락맞이 터에 손님이 왔다던가."),
+                    // 2026-12-19 10단계 「벼락맞이」 (사용자 "스토리 보스로 번개랑 불만 플레이어랑 싸우게" · 고른 것 "시험 맞짱" · 다음 작업 "번개 나라 10단계 퀘스트"):
+                    // 신의 시험 이나에 (BossLaeta · 30렙) — 사당 북쪽 벼락맞이 터 (field.json b_laeta). 줄기의 마지막 단계
+                    new NationStep(30, "main_18", "boss", "laeta", 0, 64, new Object[] {"ticket_adv", 1, "scroll", 1}, true, "벼락맞이",
+                            "오셨군요! 오늘 밤이 벼락맞이예요. 이나에 님께 올해 벼를 여물게 해 달라고 비는 밤이요.||그런데 사당 북쪽 벼락맞이 터에 웬 떡장수가 와 있어요.|떡 광주리를 이고 하늘에 대고 \"내 탓 아니라니까! 더 줬다고!\" 하고 소리를 질러요.|벼락은 넘치게 내렸는데 땅이 다 받지 못해서 이삭이 비었다나요.||…그 떡장수가 당신을 찾아요. \"그럼 네가 받아 봐. 넘치게 줄 테니까.\"|어디서 본 얼굴 같지 않나요? 북쪽 도리이 길 끝이에요.",
+                            "벼락맞이 터는 사당 북쪽 도리이 길 끝이에요. 북이 울리면 그쪽으로 박자 뒤 벼락이 떨어져요 — 박자를 읽으세요!",
+                            "…다 받아 냈군요. 이나에 님의 벼락을요.||보세요, 산허리 논의 이삭이 고개를 숙였어요. 속이 꽉 찼어요!|넘치게 내린 벼락을 땅이 다 받지 못해서 비었던 거래요. 이제 받아 줄 사람이 생겼으니까요.||왕께서 이나에 님 앞에 무릎을 꿇으셨어요. 표정은 그대로신데… 귀가 빨개요.")),
                     Map.of("main_17", new String[] {"어서 오시오. 이나에 마을이오. 벼가 지붕보다 높다고 놀라지 마시오.", "우리 마을의 은인이 오셨구려! 햅쌀로 지은 밥 한 그릇 드시고 가오."},
                             "main_18", new String[] {"벼락받이 사당에 오신 걸 환영해요. 밤에 오시면 기둥에 벼락이 떨어지는 걸 볼 수 있어요.", "등롱 덕분에 요즘 벼락이 길을 잃지 않아요. 고마워요!"},
                             "main_19", new String[] {"짐은 번개 왕 도도로키다. 이나에의 은혜가 그대에게도 닿기를.", "이 나라의 벗이 왔구나. 오늘 밤 벼락맞이를 함께 보겠는가."})),
@@ -263,6 +269,37 @@ public final class SideQuests {
                     Map.of("main_20", new String[] {"바위 나라에 오신 것을 환영합니다. 이곳에서는 모든 것을 잽니다. 말도, 걸음도.", "당신의 측정은 정확했습니다. 회의의 기록이 그것을 증명합니다."},
                             "main_21", new String[] {"현자 회의 의장 오르도입니다. 정해지지 않은 일은 정해지지 않은 채로 둡니다. 그것이 규칙입니다.", "300년 만에 안건을 올리게 해 준 분이군요. 회의는 당신을 기억할 것입니다."},
                             "main_22", new String[] {"저울지기 리브라예요. 무게는 거짓말을 하지 않아요. 요즘은 빼고요.", "저울이 떨리던 그날을 잊지 못할 거예요. 당신 덕분이에요."})));
+
+    // 2026-12-19 신의 시험 보스 필드 (BossFields.storyLock): 그 보스를 잡는 나라 의뢰 단계를 받은 사람 (진행 · 보고 · 끝) 부터 도전 — 끝낸 뒤에는 다시 도전
+    static {
+        mmorpg.fabric.boss.BossFields.storyLock = (p, a) -> trialLocked(p, a.key);
+        mmorpg.fabric.boss.BossFields.storyLockText = k -> {
+            String[] t = trialStep(k);
+            return t == null ? null : "§7이 시험은 §f" + t[1] + " 의뢰 「" + t[2] + "」§7 를 받으면 열립니다";
+        };
+    }
+
+    /** 신의 시험 보스 boss 를 잡는 나라 의뢰 단계 {퀘스트 id, 나라 이름, 단계 이름} (시험 보스가 아니거나 없으면 null) */
+    public static String[] trialStep(String boss) {
+        if (boss == null || !mmorpg.fabric.boss.Bosses.isTrial(mmorpg.fabric.boss.Arena.BOSSES.objOrNull(boss))) return null;
+        for (Nation n : NATIONS) {
+            for (int i = 0; i < n.steps().size(); i++) {
+                NationStep st = n.steps().get(i);
+                if (st.goal().equals("boss") && boss.equals(st.what())) return new String[] {nationId(n.id(), i + 1), n.name(), st.title()};
+            }
+        }
+        return null;
+    }
+
+    /** 이 사람에게 시험 보스 boss 가 아직 잠겨 있는지 (그 단계가 잠김 · 받을 수 있음 — 받기 전) */
+    public static boolean trialLocked(net.minecraft.server.level.ServerPlayer p, String boss) {
+        String[] t = trialStep(boss);
+        if (t == null || p == null) return false;
+        Quest q = Quests.getQuest(t[0]);
+        if (q == null) return false;
+        String st = Quests.statusOf(p, q);
+        return st.equals("locked") || st.equals("available");
+    }
 
     /** 이 NPC 가 나오는 나라 (없으면 null) */
     public static Nation nationOfNpc(String key) {

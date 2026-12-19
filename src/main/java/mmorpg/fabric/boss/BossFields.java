@@ -46,6 +46,14 @@ public final class BossFields {
      */
     public static BiPredicate<ServerPlayer, Arena.Altar> sealed = (p, a) -> false;
 
+    /**
+     * 2026-12-19 이야기가 연 보스 (신의 시험 — 이나에는 번개 나라 의뢰 10단계 「벼락맞이」 를 받은 사람부터 · 끝낸 뒤에는 다시 도전): 막힌 사람은 sealed 와 같이
+     * 도전 창이 뜨지 않고 원 안의 사람으로 세지 않음 (밀어내지 않음 — 둘러볼 수는 있음). quest.SideQuests 가 끼움
+     */
+    public static BiPredicate<ServerPlayer, Arena.Altar> storyLock = (p, a) -> false;
+    /** 이야기 잠금 안내 (원에 들어온 막힌 사람에게 — 키 → 글) */
+    public static java.util.function.Function<String, String> storyLockText = k -> null;
+
     static final int EVERY = 4;
     /** 결계 그림 (싸우는 동안 · 틱 간격) */
     static final int WALL_EVERY = 10;
@@ -71,7 +79,7 @@ public final class BossFields {
         List<ServerPlayer> out = new ArrayList<>();
         if (level == null) return out;
         double R = Arena.arenaSize(a).radius();
-        for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.isAlive() && in(a, p, R) && !sealed.test(p, a)) out.add(p);
+        for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.isAlive() && in(a, p, R) && !sealed.test(p, a) && !storyLock.test(p, a)) out.add(p);
         return out;
     }
 
@@ -195,7 +203,12 @@ public final class BossFields {
             boolean isIn = yOk && r <= R;
             if (isIn) seen.add(p.getUUID());
             if (enc == null) {
-                if (isIn && !was.contains(p.getUUID()) && !sealed.test(p, a)) entered(p, a);
+                if (isIn && !was.contains(p.getUUID()) && !sealed.test(p, a)) {
+                    if (storyLock.test(p, a)) {
+                        String why = storyLockText.apply(a.key);
+                        if (why != null) BossKit.notify(p, why, 60);
+                    } else entered(p, a);
+                }
             } else if (fight && yOk) {
                 if (enc.locked.contains(p.getUUID())) {
                     if (r > R - 0.8 && r <= R + 6) pushIn(p, a, c, r, R);

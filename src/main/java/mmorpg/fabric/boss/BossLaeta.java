@@ -1544,10 +1544,18 @@ public final class BossLaeta implements BossModule {
             }
         }
         lookTick(u, ts);
+        skyTick(u);
         grainTick(u, now);
         riceTick(u, now);
         giantTick(u, now, ts);
         ambientTick(u, now);
+    }
+
+    /** 벼락맞이 밤 (사용자 카드 답 "밤으로"): 싸움터 둘레 사람에게만 하늘 시각 sky (BossSky — 세계 시각은 그대로) */
+    static void skyTick(Bosses.Unit u) {
+        Double sky = u.def.numOrNull("sky");
+        if (sky == null) return;
+        for (ServerPlayer p : BossKit.audience(u)) BossSky.show(p, sky.longValue());
     }
 
     /** 몸 둘레 불티 (2페이즈 더 많이) · 빈틈 동안 발밑 분홍 고리 · 풍년가 동안 기둥에 감기는 번개 */
@@ -1681,6 +1689,14 @@ public final class BossLaeta implements BossModule {
         }
         if (dr != null) dr.fading = true;
         if (g != null) sink(g, 0, 40);
+        // 인사가 끝날 때까지 밤 하늘 (그 뒤 세계 시각이 1초 안에 되돌림)
+        Double sky = enc.def.numOrNull("sky");
+        if (sky != null) {
+            List<ServerPlayer> near = BossKit.audience(enc);
+            for (int t = 1; t <= 72; t++) Tasks.later(t, () -> {
+                for (ServerPlayer p : near) BossSky.show(p, sky.longValue());
+            });
+        }
         if (a != null) {
             Tasks.later(70, () -> {
                 if (!a.alive()) return;

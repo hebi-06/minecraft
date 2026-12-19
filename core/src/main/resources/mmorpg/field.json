@@ -118,6 +118,7 @@
     {"id": "z_void_stalker", "kind": "zone", "island": "shieldwall", "x": 220, "z": 4520, "mob": "void_stalker"},
     {"id": "thunder_village", "kind": "camp", "island": "thunder", "x": 4800, "z": 350, "r": 34, "name": "이나에 마을"},
     {"id": "thunder_shrine", "kind": "landmark", "island": "thunder", "x": 4800, "z": -10, "r": 22, "name": "벼락받이 사당"},
+    {"id": "b_laeta", "kind": "boss", "island": "thunder", "x": 4800, "z": -300, "r": 56, "boss": "laeta"},
     {"id": "z_kappa_t1", "kind": "zone", "island": "thunder", "x": 4625, "z": 175, "mob": "kappa"},
     {"id": "z_kappa_t2", "kind": "zone", "island": "thunder", "x": 4975, "z": 185, "mob": "kappa"},
     {"id": "z_raiju_t1", "kind": "zone", "island": "thunder", "x": 4640, "z": -140, "mob": "raiju"},
