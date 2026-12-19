@@ -1861,6 +1861,9 @@ public final class Bosses {
             try {
                 if ("summon".equals(enc.state)) {
                     summonFx(enc, now);
+                    // 2026-12-19 하늘이 있는 보스 (밤 · 노을 — sky): 부르는 동안부터 (등장 연출이 처음부터 그 하늘 — 성벽 위의 수르트 영상에서 첫 1초가 낮이었음)
+                    Double sky = enc.def.numOrNull("sky");
+                    if (sky != null) for (ServerPlayer p : BossKit.audience(enc)) BossSky.show(p, sky.longValue());
                     if (now >= enc.spawnAt) {
                         spawnBoss(enc);
                         if (enc.locked != null && live(enc)) BossFields.lock(enc);
