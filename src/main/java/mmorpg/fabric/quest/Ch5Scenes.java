@@ -298,10 +298,7 @@ public final class Ch5Scenes {
         Tasks.later(74, () -> {
             float yaw = (float) Math.toDegrees(Math.atan2(n.x, -n.z));
             giant[0] = BossKit.spawn(level, "rpg:boss_surtr", land, yaw);
-            if (giant[0] != null) {
-                giant[0].setInvulnerable(true);
-                giant[0].playAnimation("animation.rpg.boss.surtr.roar_hold", null, null);
-            }
+            if (giant[0] != null) giant[0].playAnimation("animation.rpg.boss.surtr.roar_hold", null, null);
             SkillFx.fx(level, "rpg:shock_ring", land.add(0, 0.2, 0), Opt.of("dir", Vec3.ZERO, "size", 14.0, "life", 0.9, "color", new double[] {1.0, 0.45, 0.08}, "alpha", 0.95));
             for (int i = 0; i < 8; i++) {
                 double b = i * Math.PI / 4;
