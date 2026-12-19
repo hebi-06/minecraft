@@ -22,6 +22,7 @@ import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.vanilla.Cutscene;
 import mmorpg.fabric.vanilla.RigActor;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -65,6 +66,19 @@ public final class Ch5Scenes {
     /** 5-7 을 끝낼 수 있게 된 틱 (큰 기억을 조금 뒤에) */
     static final Map<UUID, Long> MEMORY_READY = new HashMap<>();
 
+    /** 큰 기억 뒤의 검은 틈 (그 사람 앞 — 추적자 무리 · 연 틱 · 자리) */
+    static final class Rift {
+        final List<UUID> mobs = new ArrayList<>();
+        long start;
+        Vec3 at;
+    }
+
+    static final Map<UUID, Rift> RIFT = new HashMap<>();
+    /** 틈에서 기어오르는 공허 추적자 수 · 다 나오는 틱 · 이만큼 지나면 남은 것은 틈으로 돌아감 */
+    static final int RIFT_MOBS = 5;
+    static final int RIFT_OPEN = 100;
+    static final int RIFT_TIME = 1200;
+
     /**
      * 영상 (VanillaProbe scene:ch5_wall · ch5_night · ch5_memory — 섬 맵 세계): 그 연출의 자리로 옮기고 100틱 뒤 (땅이 생기게) 틂 (퀘스트 · 물결 없이).
      * 옮긴 때부터 연출 끝까지의 틱 — 모르는 이름이면 0
@@ -94,7 +108,8 @@ public final class Ch5Scenes {
                 for (FieldBuildMark m : marks()) if (m.id.equals("job_fire")) at = new Vec3(m.x, m.y, m.z + 3);
                 BossKit.teleport(p, new Vec3(at.x, at.y > 0 ? at.y : y, at.z), new Vec3(-112, at.y + 1.6, 4830));
                 Tasks.later(100, () -> memoryScene(p));
-                return 100 + 702;
+                // 뒤의 검은 틈 · 추적자 무리까지
+                return 100 + 702 + 180;
             }
             default -> {
                 return 0;
@@ -122,12 +137,17 @@ public final class Ch5Scenes {
             if (w != null) BossSky.show(p, 18000);
             if (now % 10 != 0) continue;
             try {
+                Rift r = RIFT.get(p.getUUID());
+                if (r != null) riftCheck(p, r, now);
                 check(p, w, now);
             } catch (RuntimeException e) {
                 Mmorpg.LOG.warn("[ch5] scene check {}", p.getName().getString(), e);
             }
         }
-        if (now % 100 == 0) WATCH.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+        if (now % 100 == 0) {
+            WATCH.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+            RIFT.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+        }
     }
 
     // ------------------------------------------------------------ 자리
@@ -434,7 +454,7 @@ public final class Ch5Scenes {
                 new Cutscene.Shot(eye0, eye0.add(0, 0.3, 0), eye0.add(f.scale(4)).add(0, 30, 0), eye0.add(f.scale(5)).add(0, 32, 0), 100));
         Cutscene.play(level, List.of(p), shots, List.of(new Cutscene.Line(552, 600, null, "되찾은 힘이 몸에 맞는다")), () -> {
             BossKit.setBossFog(p, null, true);
-            if (!p.isRemoved()) Notify.notify(p, "§6[메인] §f두 번째 힘이 깨어났다 §8· §7붉은 머리 티아에게 가자", 140);
+            if (!p.isRemoved()) riftOpen(p);
         });
         // 밤 하늘 (장면 내내)
         for (int t = 0; t <= 700; t += 2) Tasks.later(t, () -> {
@@ -516,6 +536,101 @@ public final class Ch5Scenes {
             }
             SkillFx.play(level, "beacon.activate", p.position(), 0.5, 1.2);
         });
+    }
+
+    // ------------------------------------------------------------ 큰 기억 뒤 — 검은 틈
+
+    static final double[] VIOLET = {0.6, 0.2, 0.9};
+
+    /** 그 사람 앞 3 ~ 7칸의 빈 바닥 (발 · 머리 자리가 비고 아래가 막힘) — 없으면 그 사람 자리 */
+    static Vec3 openSpot(ServerLevel level, Vec3 from, Vec3 f) {
+        for (int d = 7; d >= 3; d--) {
+            Vec3 c = from.add(f.scale(d));
+            for (int dy = 1; dy >= -2; dy--) {
+                BlockPos q = BlockPos.containing(c.x, from.y + 0.2 + dy, c.z);
+                if (level.getBlockState(q).isAir() && level.getBlockState(q.above()).isAir()
+                        && !level.getBlockState(q.below()).getCollisionShape(level, q.below()).isEmpty())
+                    return new Vec3(c.x, q.getY(), c.z);
+            }
+        }
+        return from;
+    }
+
+    /**
+     * 큰 기억 뒤 바로 (claude/quest-story-ch5-7.md 5-7): 성벽 쪽에서 북이 울리고, 그 사람 앞 바닥에 검은 틈이 벌어져 공허 추적자 무리가 기어오름 · 화면 아래 "[메인] 2차
+     * 스킬로 쓸어버리자". 다 잡거나 (또는 60초 · 멀리 가면) 틈이 닫히고 [메인] 티아에게
+     */
+    static void riftOpen(ServerPlayer p) {
+        ServerLevel level = p.level();
+        float yaw = p.getYRot();
+        Vec3 f = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
+        Vec3 at = openSpot(level, p.position(), f);
+        Rift r = new Rift();
+        r.start = Tasks.now();
+        r.at = at;
+        RIFT.put(p.getUUID(), r);
+        // 성벽 쪽에서 북 (점점 빠르게)
+        int[] beats = {0, 16, 30, 42, 52, 60, 66, 72};
+        for (int i = 0; i < beats.length; i++) {
+            int ii = i;
+            Tasks.later(beats[i], () -> {
+                if (!p.isRemoved()) level.playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.AMBIENT, 2F, ii % 2 == 0 ? 0.5F : 0.62F);
+            });
+        }
+        // 바닥이 갈라짐 (검보라 금 · 검은 연기 · 공허 불티)
+        Tasks.later(20, () -> {
+            mmorpg.fabric.rune.RuneKit.glowCrack(level, at.add(0, 0.06, 0), 3.6, VIOLET, DARK, Opt.of("dir", new Vec3(0, 1, 0), "life", 5.0, "grow", 0.5));
+            SkillFx.fx(level, "rpg:shock_ring", at.add(0, 0.2, 0), Opt.of("dir", Vec3.ZERO, "size", 7.0, "life", 0.8, "color", VIOLET, "alpha", 0.9));
+            SkillFx.play(level, "random.explode", at, 0.6, 0.9);
+        });
+        for (int t = 24; t <= RIFT_OPEN + 40; t += 4) {
+            Tasks.later(t, () -> {
+                Vec3 o = at.add((BossKit.random() - 0.5) * 3, 0.3, (BossKit.random() - 0.5) * 3);
+                SkillFx.fx(level, "rpg:dust", o, Opt.of("size", 2.2 + BossKit.random() * 1.5, "life", 1.4, "color", BLACK, "alpha", 0.9));
+                SkillFx.fx(level, "rpg:ember", o, Opt.of("size", 1.6, "life", 0.9, "speed", 2.0, "color", VIOLET, "alpha", 0.9));
+            });
+        }
+        // 추적자 무리가 틈에서 기어오름 (하나씩)
+        for (int i = 0; i < RIFT_MOBS; i++) {
+            int ii = i;
+            Tasks.later(30 + i * 14, () -> {
+                if (p.isRemoved() || RIFT.get(p.getUUID()) != r) return;
+                double b = ii * 2.4;
+                Vec3 m = at.add(Math.cos(b) * 1.3, 0, Math.sin(b) * 1.3);
+                float my = (float) Math.toDegrees(Math.atan2(-(p.getX() - m.x), p.getZ() - m.z));
+                RpgMonster mob = Monsters.spawnAt(level, "void_stalker", m, my);
+                if (mob != null) r.mobs.add(mob.getUUID());
+                SkillFx.fx(level, "rpg:bash_burst", m.add(0, 0.4, 0), Opt.of("dir", new Vec3(0, 1, 0), "size", 2.0, "life", 0.4, "color", VIOLET, "alpha", 0.9));
+            });
+        }
+        Tasks.later(44, () -> {
+            if (!p.isRemoved()) Notify.notify(p, "§6[메인] §f2차 스킬로 쓸어버리자", 160);
+        });
+    }
+
+    /** 검은 틈: 다 잡으면 (또는 60초 · 64칸 밖) 닫힘 → [메인] 티아에게 */
+    static void riftCheck(ServerPlayer p, Rift r, long now) {
+        if (now - r.start < RIFT_OPEN) return;
+        ServerLevel level = p.level();
+        r.mobs.removeIf(id -> {
+            Entity e = level.getEntity(id);
+            return e == null || !e.isAlive();
+        });
+        boolean over = now - r.start > RIFT_TIME || p.position().distanceTo(r.at) > 64;
+        if (!r.mobs.isEmpty() && !over) return;
+        RIFT.remove(p.getUUID());
+        for (UUID id : r.mobs) {
+            Entity e = level.getEntity(id);
+            if (e != null && e.isAlive()) {
+                SkillFx.fx(level, "rpg:dust", e.position().add(0, 0.8, 0), Opt.of("size", 2.5, "life", 1.2, "color", BLACK, "alpha", 0.9));
+                e.discard();
+            }
+        }
+        // 틈이 닫힘 (흰 빛 · 금빛 고리)
+        SkillFx.fx(level, "rpg:shock_ring", r.at.add(0, 0.2, 0), Opt.of("dir", Vec3.ZERO, "size", 6.0, "life", 0.7, "color", GOLD, "alpha", 0.9));
+        SkillFx.fx(level, "rpg:bash_burst", r.at.add(0, 0.5, 0), Opt.of("dir", new Vec3(0, 1, 0), "size", 3.0, "life", 0.5, "color", WHITE, "alpha", 1.0));
+        SkillFx.play(level, "beacon.deactivate", r.at, 1.2, 0.8);
+        if (!p.isRemoved()) Notify.notify(p, "§6[메인] §f두 번째 힘이 깨어났다 §8· §7붉은 머리 티아에게 가자", 140);
     }
 
     /** 족장의 천막에서 깨어남 (가르둔 앞 — 어둠이 걷힘) */

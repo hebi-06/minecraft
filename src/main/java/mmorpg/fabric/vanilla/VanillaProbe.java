@@ -1627,8 +1627,8 @@ final class VanillaProbe {
     static final int BOSS_FRAMES = 420;
     /** 2026-12-19 신의 시험 영상 (등장 · 1페이즈 패턴 다섯 · 2페이즈 · 큰 북 · 풍년가 · 통과 인사) */
     static final int TRIAL_FRAMES = 1150;
-    /** 2026-12-19 5장 자리 연출 영상의 장 수 (가장 긴 「2차 전직의 큰 기억」 + 앞뒤) */
-    static final int SCENE_FRAMES = 780;
+    /** 2026-12-19 5장 자리 연출 영상의 장 수 (가장 긴 「2차 전직의 큰 기억」 + 뒤의 검은 틈 + 앞뒤) */
+    static final int SCENE_FRAMES = 960;
 
     /**
      * 2026-12-19 5장 자리 연출 영상 (scene:&lt;이름&gt; — Ch5Scenes.film: 그 연출 자리로 옮겨 바로 틂 · 섬 맵 세계에서만): 연출 카메라를 그대로 찍음 (films/vanilla_scene_&lt;이름&gt;)
@@ -1663,6 +1663,10 @@ final class VanillaProbe {
             run(server, "tick rate " + JOB_FILM_RATE);
             int frames = Math.min(SCENE_FRAMES, len - 80 + 20);
             String name = "vanilla_scene_" + which;
+            // 찍는 동안 쓰러지지 않게 (큰 기억 뒤의 추적자 무리)
+            for (int t = 20; t < frames; t += 20) Tasks.later(t, () -> {
+                if (!p.isRemoved()) mmorpg.fabric.RpgHealth.healFull(p);
+            });
             say(p, "film " + name + " " + frames);
             Tasks.later(3, () -> censusWatch(name, frames));
             Tasks.later(frames + 20, () -> {
