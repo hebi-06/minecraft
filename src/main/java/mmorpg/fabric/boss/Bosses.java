@@ -1488,7 +1488,8 @@ public final class Bosses {
      */
     public static void anim(Unit u, String name, Entity target, String controller, String stop) {
         Entity t = target != null ? target : u.boss;
-        if (t instanceof BedrockMob m && !m.isRemoved()) m.playAnimation("animation.rpg.boss." + u.key + "." + name, controller, stop);
+        // 2026-12-19 갈래 보스 (성벽 위의 수르트 — 바탕 엔티티 rpg:boss_surtr): 동작 이름도 바탕 키
+        if (t instanceof BedrockMob m && !m.isRemoved()) m.playAnimation("animation.rpg.boss." + Mobs.baseKey(u.key) + "." + name, controller, stop);
     }
 
     public static void anim(Unit u, String name, Entity target) {
