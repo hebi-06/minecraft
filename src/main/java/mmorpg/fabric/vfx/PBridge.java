@@ -50,6 +50,15 @@ public final class PBridge {
 
     /** 모드 없는 클라이언트에게 보내는 거리 (칸) */
     static final double RANGE = 64;
+    /** 2026-12-19 연출을 보는 사람은 카메라 둘레 이만큼도 (Cutscene.camOf — 몸은 땅에 · 카메라만 허공 · 먼 하늘) */
+    static final double CUT_RANGE = 192;
+
+    /** 그 사람에게 보낼 거리 안인지 (몸 둘레 RANGE · 연출 카메라 둘레 CUT_RANGE) */
+    static boolean inRange(ServerPlayer sp, Vec3 at) {
+        if (sp.position().distanceToSqr(at) <= RANGE * RANGE) return true;
+        Vec3 cam = mmorpg.fabric.vanilla.Cutscene.camOf(sp);
+        return cam != null && cam.distanceToSqr(at) <= CUT_RANGE * CUT_RANGE;
+    }
     /** 떠 있는 글자 표시 수 (넘으면 새 알갱이는 버림) */
     static final int MAX_LIVE = 420;
     /** 한 번에 뿜는 알갱이 (instant 수 · 계속 뿜는 발생기의 살아 있는 수) */
@@ -132,6 +141,9 @@ public final class PBridge {
 
     /** 그림의 앞면을 돌릴 이 사람의 눈: 시험 영상이면 영상 카메라 자리 (Probe.filmCamera 와 같은 셈), 아니면 몸의 눈 */
     public static Vec3 eyeOf(ServerPlayer sp) {
+        // 2026-12-19 연출을 보는 동안은 연출 카메라의 눈 (평평한 그림이 카메라를 보게 — 몸 쪽을 보며 비스듬히 얇게 보였음)
+        Vec3 cam = mmorpg.fabric.vanilla.Cutscene.camOf(sp);
+        if (cam != null) return cam;
         double[] c = FILM.get(sp.getId());
         if (c == null || !isThird(sp)) return sp.getEyePosition();
         double fx = c[9];
@@ -163,7 +175,7 @@ public final class PBridge {
                 : ((int) Math.round(ev[PDefs.OWNER_HI]) << 16) | ((int) Math.round(ev[PDefs.OWNER_LO]) & 0xFFFF);
         List<ServerPlayer> who = new ArrayList<>(plain.size());
         for (ServerPlayer sp : plain) {
-            if (sp.level() != level || sp.position().distanceToSqr(at) > RANGE * RANGE) continue;
+            if (sp.level() != level || !inRange(sp, at)) continue;
             if (view != 0 && owner >= 0) {
                 boolean ownerFp = sp.getId() == owner && !isThird(sp);
                 if (view == 1 && ownerFp || view == 2 && !ownerFp) continue;
@@ -317,7 +329,7 @@ public final class PBridge {
         }
         List<ServerPlayer> who = new ArrayList<>(plain.size());
         for (ServerPlayer sp : plain) {
-            if (sp.level() != level || sp.position().distanceToSqr(near) > RANGE * RANGE) continue;
+            if (sp.level() != level || !inRange(sp, near)) continue;
             if (view != 0) {
                 boolean ownerFp = sp.getId() == owner && !isThird(sp);
                 if (view == 1 && ownerFp || view == 2 && !ownerFp) continue;

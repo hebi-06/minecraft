@@ -308,8 +308,8 @@ public final class Ch5Scenes {
         Vec3 sea0 = arc(FieldFire.RO + 160, a - 0.12, FieldFire.TOP - 34);
         Vec3 sea1 = arc(FieldFire.RO + 160, a + 0.06, FieldFire.TOP - 28);
         List<Cutscene.Shot> shots = List.of(
-                new Cutscene.Shot(new Vec3(face.x + n.x * 17, 86, face.z + n.z * 17), new Vec3(face.x + n.x * 15, 101, face.z + n.z * 15),
-                        new Vec3(face.x, 92, face.z), new Vec3(face.x, 119, face.z), 110),
+                new Cutscene.Shot(new Vec3(face.x + n.x * 15, 97, face.z + n.z * 15), new Vec3(face.x + n.x * 14, 108, face.z + n.z * 14),
+                        new Vec3(face.x, 96, face.z), new Vec3(face.x, 120, face.z), 110),
                 new Cutscene.Shot(walk, walk.add(0, 0.6, 0), sea0, sea1, 112));
         Cutscene.play(level, List.of(p), shots, List.of(new Cutscene.Line(124, 220, null, "물러서지 않는 불의 나라\n방패 성벽")), null);
         for (int t = 0; t < 220; t += 22) {
@@ -336,7 +336,7 @@ public final class Ch5Scenes {
         double ground = FieldWorld.terrain().surfaceAt((int) Math.floor(arc(FieldFire.RO + 26, a, 0).x), (int) Math.floor(arc(FieldFire.RO + 26, a, 0).z)) + 1;
         Vec3 land = arc(FieldFire.RO + 26, a + 0.02, ground);
         Vec3 eye = p.getEyePosition().add(n.scale(2)).add(0, 3, 0);
-        Vec3 sky0 = arc(FieldFire.RO + 280, a - 0.05, FieldFire.TOP + 70);
+        Vec3 sky0 = arc(FieldFire.RO + 115, a - 0.08, FieldFire.TOP + 58);
         Vec3 wallTop = arc(FieldFire.RO + 7, a - 0.04, FieldFire.TOP - 8);
         Vec3 low = land.add(n.scale(20)).add(side.scale(12)).add(0, 4, 0);
         Vec3 faceRow = arc(FieldFire.RO, a, 100);
@@ -485,6 +485,17 @@ public final class Ch5Scenes {
                 SkillFx.fx(level, "rpg:dust", at, Opt.of("size", 3.5 + BossKit.random() * 3, "life", 1.6, "color", tt % 2 == 0 ? BLACK : DARK, "alpha", 0.95));
                 SkillFx.fx(level, "rpg:ember", at.add(f.scale(-2)), Opt.of("size", 3.5, "life", 1.1, "speed", 4.0, "color", BLACK, "alpha", 0.95));
                 if (tt % 9 == 0) SkillFx.fx(level, "rpg:dust", at.add(f.scale(-4)), Opt.of("size", 6.0, "life", 1.8, "color", DARK, "alpha", 0.85));
+            });
+        }
+        // 빛 사람 꼴: 몸 둘레 흰 불티가 피어오르고 얼굴은 흰 빛에 가림 (깨질 때까지)
+        for (int t = 50; t <= 534; t += 3) {
+            int tt = t;
+            Tasks.later(t, () -> {
+                double k = Math.max(0, Math.min(1, (tt - 262) / 64.0));
+                Vec3 at = new Vec3(fig0.x + (fig1.x - fig0.x) * k, fig0.y, fig0.z + (fig1.z - fig0.z) * k);
+                Vec3 o = at.add((BossKit.random() - 0.5) * 0.9, 0.3 + BossKit.random() * 1.5, (BossKit.random() - 0.5) * 0.9);
+                SkillFx.fx(level, "rpg:ember", o, Opt.of("size", 0.9, "life", 0.9, "speed", 0.7, "color", tt % 2 == 0 ? WHITE : GOLD, "alpha", 0.95));
+                if (tt % 6 == 2) mmorpg.fabric.rune.RuneKit.skyFlare(level, at.add(0, 1.62, 0).add(f.scale(-0.3)), 0.9, WHITE, WHITE, Opt.of("life", 0.35));
             });
         }
         // 3: 금 간 눈이 뜸 (감음 → 반 → 뜸) · 금 · 빛이 앞으로

@@ -176,6 +176,15 @@ public final class Cutscene {
     }
 
     /**
+     * 2026-12-19 연출을 보는 사람의 카메라 눈 자리 (보지 않으면 null). 몸은 제자리에 있고 카메라만 멀리 가므로, 모드 없는 클라이언트 효과 (vfx.PBridge) 가 보낼 사람을 고를 때 ·
+     * 평평한 그림을 돌려 세울 눈으로 씀 (큰 기억의 허공 — 머리 위 110칸에서 효과가 안 보였음 · 불의 밤 불덩이)
+     */
+    public static Vec3 camOf(ServerPlayer sp) {
+        Run r = sp == null ? null : WATCH.get(sp.getUUID());
+        return r == null || r.cam == null || r.cam.isRemoved() ? null : r.cam.getEyePosition();
+    }
+
+    /**
      * 장면을 틂: who = 보는 사람 (다른 장면을 보고 있는 사람 · 죽은 사람은 뺌), shots = 컷 차례, lines = 자막, onEnd = 끝나면 (다 봤거나 모두 건너뜀 — 한 번).
      * 볼 사람이 없으면 바로 onEnd 를 부르고 null
      */
