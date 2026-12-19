@@ -265,7 +265,7 @@ public final class FieldCamps {
                 case "desert_camp" -> desert(bps, x, g, z);
                 case "sea_camp" -> harbor(bps, pieces, t, x, g, z);
                 case "north_camp" -> lodge(bps, x, g, z);
-                case "void_camp" -> rift(bps, x, g, z);
+                case "void_camp" -> FieldCape.outpost(bps, x, g, z);
                 case "muspel_camp" -> ember(bps, x, g, z);
                 case "snow_gate" -> gate(bps, x, g, z, "snow", "waystone_snow");
                 case "shield_gate" -> gate(bps, x, g, z, "shield", "waystone_shield");
@@ -433,33 +433,6 @@ public final class FieldCamps {
         bps.add(s1);
         Blueprint way = new Blueprint(x + 2, g, z + 22, "south");
         FieldTown.waystone(way, "waystone_north");
-        bps.add(way);
-    }
-
-    /** 균열 전초기지: 둘레 성벽 (짙은 슬레이트 벽돌) · 수정 기둥 넷 · 보랏빛 천막 · 가게 · 이동 지점 */
-    static void rift(List<Blueprint> bps, int x, int g, int z) {
-        Blueprint wall = new Blueprint(x, g, z, "south");
-        ringWall(wall, 20, 4, "minecraft:deepslate_bricks|minecraft:cracked_deepslate_bricks|minecraft:deepslate_bricks",
-                "minecraft:deepslate_brick_wall");
-        bps.add(wall);
-        for (int[] p : new int[][] {{-12, -12}, {12, -12}, {-12, 12}, {12, 12}}) {
-            Blueprint py = new Blueprint(x + p[0], g, z + p[1], "south");
-            pylon(py, 6);
-            bps.add(py);
-        }
-        for (int[] p : new int[][] {{-8, -6}, {3, -8}}) {
-            Blueprint tb = new Blueprint(x + p[0], g, z + p[1], "south");
-            tent(tb, "purple");
-            bps.add(tb);
-        }
-        Blueprint s1 = FieldTown.front(x + 8, g, z + 4, "west", 5, 4);
-        FieldTown.stall(s1, "minecraft:purple_wool", "minecraft:amethyst_block", "shop_40");
-        bps.add(s1);
-        Blueprint fire = new Blueprint(x - 6, g, z + 6, "south");
-        campfire(fire, true);
-        bps.add(fire);
-        Blueprint way = new Blueprint(x, g, z + 12, "south");
-        FieldTown.waystone(way, "waystone_void");
         bps.add(way);
     }
 

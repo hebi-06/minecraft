@@ -128,6 +128,21 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             new Shot("ff_13_drill_ground", 27, 98, 4625, 27, 91, 4643),
             new Shot("ff_14_island_aerial", -70, 170, 4745, 0, 112, 4865));
 
+    /**
+     * only=fieldk: 2026-12-19 균열 곶 (6장 — 사용자 "전초기지부터 다" · "길목 돌다리 앞 새 싸움터"): 전초기지 (위 · 북문 안 · 지휘 천막 · 북동 망루에서 북쪽 눈밭 — 6-2) ·
+     * 길목 (위 · 싸움터에서 돌판 · 다리 · 옆에서 다리 · 바위섬 북쪽 절벽) · 옮긴 공허의 결투장
+     */
+    private static final List<Shot> SHOTS_K = List.of(
+            new Shot("fk_01_outpost_air", 0, 112, -3060, 0, 77, -3120),
+            new Shot("fk_02_outpost_north_gate", 0, 80, -3118, 0, 80, -3150),
+            new Shot("fk_03_command_tent", 2, 80, -3112, -10, 78, -3122),
+            new Shot("fk_04_watchtower_view", 12, 88, -3150, 0, 78, -3175),
+            new Shot("fk_05_pass_air", 0, 118, -3390, 0, 84, -3455),
+            new Shot("fk_06_pass_arena", 0, 88, -3422, 0, 86, -3470),
+            new Shot("fk_07_bridge_side", -26, 82, -3470, 0, 80, -3473),
+            new Shot("fk_08_stack_cliff", 0, 88, -3494, 0, 78, -3560),
+            new Shot("fk_09_knight_temple", 0, 96, -3290, 0, 84, -3330));
+
     /** only=fieldc: 거점 · 작은 마을 · 신전 · 세계수 (빈터 바이옴 — 나무 · 현무암 기둥에 묻히지 않는지) */
     private static final List<Shot> SHOTS_C = List.of(
             new Shot("fc_01_hamlet", 243, 89, -153, 255, 74, -120),
@@ -144,7 +159,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             new Shot("fc_12_snow_gate", -2400, 105, -2142, -2400, 94, -2170),
             new Shot("fc_13_shield_gate", 0, 86, 4278, 0, 75, 4250),
             new Shot("fc_14_rift_gate", 0, 94, -4762, 0, 83, -4790),
-            new Shot("fc_15_knight_temple", 0, 96, -3320, 0, 84, -3360),
+            new Shot("fc_15_knight_temple", 0, 96, -3290, 0, 84, -3330),
             // 2026-11-28 나라 섬 둘: 이나에 마을 · 도리이 길 · 벼락받이 사당 · 계단식 논 / 큰 저울 · 서쪽 접시 · 무게 없는 곳
             new Shot("fc_16_inae_village", 4800, 90, 398, 4800, 76, 345),
             new Shot("fc_17_torii_path", 4830, 120, 80, 4795, 112, 30),
@@ -292,7 +307,8 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         boolean o7 = RpgProdSmoke.only("fieldo");
         boolean g8 = RpgProdSmoke.only("fieldg");
         boolean f9 = RpgProdSmoke.only("fieldf");
-        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4 && !d5 && !i6 && !o7 && !g8 && !f9) return;
+        boolean k10 = RpgProdSmoke.only("fieldk");
+        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4 && !d5 && !i6 && !o7 && !g8 && !f9 && !k10) return;
         ctx.getInput().resizeWindow(1280, 720);
         try (TestSingleplayerContext world = ctx.worldBuilder()
                 .setUseConsistentSettings(false)
@@ -332,6 +348,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 if (o7) for (Shot s : overviewShots()) shot(ctx, server, world, s, sampler);
                 if (g8) gateShots(ctx, server, world, sampler);
                 if (f9) for (Shot s : SHOTS_F) shot(ctx, server, world, s, sampler);
+                if (k10) for (Shot s : SHOTS_K) shot(ctx, server, world, s, sampler);
             } finally {
                 sampler.stop();
             }

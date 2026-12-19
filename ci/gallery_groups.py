@@ -10,6 +10,7 @@
 사진첩 키: client weapon particle skill rune gear form nav mob arena boss monster tree
           scorpions kraken worm jorm nidhogg skoll ymir surtr mount pvp stattree runebreak mob9 hero skillbar weapons12 cosmetic gacha limited market storage rpgui
           glacier pairs job jobup void voidknight hel armorgear artifact motion relic smith workshop fx3d field fieldb fieldc fieldr fieldd fieldi fieldo fieldg
+          fieldf fieldk (2026-12-19 불 나라 섬 · 균열 곶)
           nation (2026-12-04 나라 섬 몬스터 여섯 — 특성마다 영상도 films/ 에)
 """
 import json

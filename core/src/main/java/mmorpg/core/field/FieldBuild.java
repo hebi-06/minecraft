@@ -65,6 +65,8 @@ public final class FieldBuild {
         FieldDecor.build(t, out, marks);
         // 2026-12-19 불 나라 섬 방패 성벽 (5장) — 섬 꾸밈 · 보스 영역 뒤 (그 칸을 덮음)
         FieldFire.build(t, out, marks);
+        // 2026-12-19 균열 곶 길목 (6장 — 싸움터 · 기사의 돌판 · 돌다리 · 바위섬)
+        FieldCape.build(t, out, marks);
         return new Built(List.copyOf(out), List.copyOf(marks));
     }
 
