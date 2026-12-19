@@ -112,6 +112,45 @@ public final class FieldFire {
         };
     }
 
+    /** 무너진 줄 방패의 한 칸 (세계 x · y · z · 블록) */
+    public record Cell(int x, int y, int z, String block) {}
+
+    /** 무너진 줄 방패 수 */
+    public static int brokenCount() {
+        return BROKEN_N;
+    }
+
+    /**
+     * 2026-12-19 5-6 「삼켜진 방패」: 무너진 줄의 방패 i (0 ~ BROKEN_N − 1 — 서쪽부터) 를 다시 채울 블록 (바다 쪽으로 내민 한 겹 — 세계에서는 빈 칸). 게임은 그 사람에게만
+     * 표시 블록으로 보임 (FireShields). 자리표 fire_slot_NN 과 같은 가운데
+     */
+    public static List<Cell> brokenShield(int i) {
+        long m0 = (long) Math.ceil((BROKEN_S0 - 6) / 8.0);
+        long m = m0 + i;
+        double sc = m * 8 + 6;
+        double a = sc / RO;
+        int cx = (int) Math.floor(WX + (RO + 0.5) * Math.sin(a));
+        int cz = (int) Math.floor(WZ + (RO + 0.5) * Math.cos(a));
+        List<Cell> out = new ArrayList<>();
+        for (int x = cx - 6; x <= cx + 6; x++) {
+            for (int z = cz - 6; z <= cz + 6; z++) {
+                double px = x + 0.5;
+                double pz = z + 0.5;
+                if (inFortress(px, pz) || inTower(px, pz)) continue;
+                double th = Math.atan2(px - WX, pz - WZ);
+                double d = Math.hypot(px - WX, pz - WZ) - RI;
+                if (Math.abs(th) > HALF || d < T || d >= T + 1) continue;
+                double s = th * RO;
+                if (Math.round((s - 6) / 8.0) != m) continue;
+                for (int y = ROWS[1] - 5; y <= ROWS[1] + 5; y++) {
+                    String b = shield(s, y, 11, false);
+                    if (b != null) out.add(new Cell(x, y, z, b));
+                }
+            }
+        }
+        return out;
+    }
+
     /** 무너진 줄의 방패인지 (줄 1 · 큰 문 동쪽 s ∈ [BROKEN_S0, BROKEN_S0 + 8 × BROKEN_N)) */
     static boolean isBroken(int k, double sc) {
         return k == 1 && sc >= BROKEN_S0 && sc < BROKEN_S0 + 8 * BROKEN_N;

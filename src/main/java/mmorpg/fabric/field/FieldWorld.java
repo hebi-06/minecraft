@@ -41,6 +41,7 @@ public final class FieldWorld {
         FieldAmbient.init(); // 2026-11-28 공허 섬 시안: 폭포 물보라
         HelGate.init(); // 2026-12-04 사용자 "B로 하자": 7-2 헬헤임 신전 문 (그 사람에게만 보이는 문 · 봉인 · 뿔피리)
         mmorpg.fabric.quest.Ch5Scenes.init(); // 2026-12-19 5장 자리 연출 (「방패 성벽」 · 「불의 밤」 — 그 사람이 성벽에 가면)
+        FireShields.init(); // 2026-12-19 5-6 무너진 성벽 줄을 그 사람에게만 다시 채움
     }
 
     /** 지형 (field.json 한 벌 — 처음 쓸 때 만듦) */

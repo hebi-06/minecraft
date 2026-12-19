@@ -144,6 +144,11 @@ public final class FieldTest {
             }
             check(sea == 0, "joined " + is.id() + " → " + to.id() + ": land from " + sa.id() + " to " + sb.id() + " (" + sea + " sea columns)");
         }
+        // 2026-12-19 5-6 무너진 줄 방패 열둘: 저마다 블록이 있고 (작은 방패 20칸 넘게) 바다 쪽 한 겹 (성벽 조각이 그 칸에 놓는 것이 없음 — 그 사람에게만 다시 채움)
+        for (int i = 0; i < mmorpg.core.field.FieldFire.brokenCount(); i++) {
+            List<mmorpg.core.field.FieldFire.Cell> cells = mmorpg.core.field.FieldFire.brokenShield(i);
+            check(cells.size() >= 18 && cells.size() <= 60, "broken shield " + i + " cells " + cells.size());
+        }
         // 시작 자리는 땅 · 물 없음
         t.sample(plan.spawnX, plan.spawnZ, c);
         check(c.land() && !c.hasWater() && c.island.id().equals("midgard"), "spawn on the village island");
