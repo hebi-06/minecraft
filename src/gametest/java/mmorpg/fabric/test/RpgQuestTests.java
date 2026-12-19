@@ -720,25 +720,6 @@ public final class RpgQuestTests {
         RpgGearTests.done(h, sp);
     }
 
-    /** 2026-12-19 먼 풍경 판 (무스펠 — 5-1 · 5-3 연출): 판 아래 가운데 · 위 · 보는 사람의 오른쪽 (남쪽에서 북쪽을 보면 오른쪽 = 동쪽) */
-    @GameTest(maxTicks = 40)
-    public void farPanelCorners(GameTestHelper h) {
-        ServerPlayer sp = player(h);
-        net.minecraft.world.phys.Vec3 bottom = sp.position().add(0, 0, -20);
-        net.minecraft.world.phys.Vec3 toViewer = new net.minecraft.world.phys.Vec3(0, 0, 1);
-        mmorpg.fabric.vanilla.FarPanel f = mmorpg.fabric.vanilla.FarPanel.show(sp, "scenery/muspel_far", bottom, toViewer, 32);
-        net.minecraft.world.phys.Vec3 mid = f.at(0.5, 1, toViewer, 0);
-        net.minecraft.world.phys.Vec3 top = f.at(0.5, 0, toViewer, 0);
-        net.minecraft.world.phys.Vec3 right = f.at(1, 1, toViewer, 0);
-        net.minecraft.world.phys.Vec3 front = f.at(0.5, 1, toViewer, 2);
-        f.remove();
-        h.assertTrue(mid.distanceTo(bottom) < 1e-6, "bottom middle " + mid);
-        h.assertTrue(Math.abs(top.y - bottom.y - 10) < 1e-6, "height 32 * 10/32 = 10: " + (top.y - bottom.y));
-        h.assertTrue(right.distanceTo(bottom.add(16, 0, 0)) < 1e-6, "right edge = east (viewer looks north) " + right.subtract(bottom));
-        h.assertTrue(front.distanceTo(bottom.add(0, 0, 2)) < 1e-6, "front = toward the viewer " + front.subtract(bottom));
-        done(h, sp);
-    }
-
     @GameTest(maxTicks = 60)
     public void nationQuests(GameTestHelper h) {
         ServerPlayer sp = player(h);
