@@ -331,7 +331,9 @@ public final class ArmorPowers {
         if (!RpgHealth.isRpgMode(sp) || sp.isDeadOrDying()) return;
         P p = of(sp);
         long t = now();
-        long since = t - p.stealAt;
+        // 처음 (아직 회복한 적 없음 — stealAt 0) 은 한 주기 몫: 서버가 막 켜져 틱 수가 작을 때 첫 흡혈이 막히거나 줄던 것 고침 (main CI 50501339749 — 게임 시험
+        // newConceptCombat 이 서버 앞쪽 틱에 돌아 "steal healed 0.0")
+        long since = p.stealAt == 0 ? Long.MAX_VALUE / 4 : t - p.stealAt;
         if (since < 20) return;
         double max = sp.getMaxHealth();
         if (sp.getHealth() >= max - 1e-3) return;
