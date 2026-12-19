@@ -1,0 +1,4 @@
+film vanilla_scene_ch5_memory: 742 frames, 741 ticks, gaps [1]
+film vanilla_scene_ch5_night: 374 frames, 373 ticks, gaps [1]
+film vanilla_scene_ch5_wall: 262 frames, 261 ticks, gaps [1]
+films: 3 made

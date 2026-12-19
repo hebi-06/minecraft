@@ -1,0 +1,36 @@
+mod jar: build/libs/mmorpg-0.48.1.jar  minecraft 26.3  loader 0.19.5  fabric-api 0.162.0+26.3
+    10585  1980-02-01 00:00   mmorpg/core/Rules.class
+     1857  1980-01-01 00:00   fabric.mod.json
+      646  1980-02-01 00:00   mmorpg.mixins.json
+   127319  1980-02-01 00:00   mmorpg/rules.json
+      804  1980-02-01 00:00   mmorpg.client.mixins.json
+fabric installer 2.0.0
+----- [prod] fabric-api 0.162.0+26.3: log tail
+[11:09:34] [Server thread/INFO]: Preparing spawn area: 100%
+[11:09:34] [Server thread/INFO]: Time elapsed: 713 ms
+[11:09:34] [Server thread/INFO]: Done (0.912s)! For help, type "help"
+[11:09:34] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[11:09:34] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[11:09:34] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[11:09:34] [IO-Worker-3/INFO]: System chat: [Polymer] Starting resource pack generation...
+[11:09:34] [IO-Worker-3/INFO]: [vanilla] job skill icons 181, ui icons 38
+[11:09:34] [IO-Worker-3/INFO]: [vanilla] gui backgrounds 14, line fonts 13 + 11, tiles 4, icons 18, big runes 187
+[11:09:34] [IO-Worker-3/INFO]: [vanilla] cosmetics: weapon items 780, helmet definitions 312, dim icons 93
+[11:09:36] [IO-Worker-3/INFO]: [vanilla] fp frames sample sword_hero_lv0 slam 6: {"type":"minecraft:model","model":"@M","transformation":[0.92651,0.06188,-0.37115,-0.26658,-0.14855,0.96641,-0.20971,1.34234,0.34571,0.24943,0.90458,0.10473,0,0,0,1]} = {"type":"minecraft:model","model":"@M","transformation":{"translation":[-0.2666,1.3423,0.1047],"left_rotation":[0.1178,-0.1839,-0.054,0.9744],"scale":[1,1,1],"right_rotation":[0,0,0,1]}}
+[11:09:36] [IO-Worker-3/INFO]: [vanilla] fp frames sample dagger_hero_lv0 dagger_x 3: {"type":"minecraft:model","model":"@M","transformation":[0.13259,0.0411,0.99032,0.54372,-0.27611,0.96112,-0.00292,0.39026,-0.95194,-0.27305,0.13878,-0.12937,0,0,0,1]} = {"type":"minecraft:model","model":"@M","transformation":{"translation":[0.5437,0.3903,-0.1294],"left_rotation":[-0.0904,0.65,-0.1062,0.7471],"scale":[1,1,1],"right_rotation":[0,0,0,1]}}
+[11:09:36] [IO-Worker-3/INFO]: [vanilla] fp frames sample bow_hero_lv0 bow_basic 1: {"type":"minecraft:model","model":"@M","transformation":[0.98364,-0.16884,-0.0628,0.29074,0.15782,0.97579,-0.15145,0.07675,0.08685,0.13906,0.98647,0.22428,0,0,0,1]} = {"type":"minecraft:model","model":"@M","transformation":{"translation":[0.2907,0.0767,0.2243],"left_rotation":[0.0731,-0.0377,0.0822,0.9932],"scale":[1,1,1],"right_rotation":[0,0,0,1]}}
+[11:09:36] [IO-Worker-3/INFO]: [vanilla] fp frames sample shield_hero_lv0 bash 4: {"type":"minecraft:model","model":"@M","transformation":[1,0,0,-0.37553,0,1,0,0.16913,0,0,1,0.29341,0,0,0,1]} = {"type":"minecraft:model","model":"@M","transformation":{"translation":[-0.3755,0.1691,0.2934],"left_rotation":[0,0,0,1],"scale":[1,1,1],"right_rotation":[0,0,0,1]}}
+[11:09:36] [IO-Worker-3/INFO]: [vanilla] fp frames: definitions 343 · frames 768709 → leaves 518648 · 134 MB of JSON · 1441 ms · motions per type {axe=89, bow=87, dagger=94, greatsword=95, hammer=91, lance=90, scepter=90, scythe=94, shield=89, sword=115, wand=92}
+[11:09:36] [IO-Worker-3/INFO]: [vanilla] fp arms: definitions 736 · arm frames 65520 · 109 MB of JSON · motions 184 · 317 ms · rest right arm {"translation":[1.1479,0.3762,-0.1825],"left_rotation":[0.6711,0.117,0.5656,0.4647],"scale":[1,1,1],"right_rotation":[0,0,0,1]}
+[11:09:36] [IO-Worker-3/INFO]: [vanilla] rig default skins in atlas: 18
+[11:09:40] [Server thread/INFO]: System chat: [Polymer] Resource pack created successfully! You can find it in game folder as polymer/resource_pack.zip
+[11:09:43] [Server thread/INFO]: System chat: Stopping the server
+[11:09:43] [Server thread/INFO]: Stopping server
+[11:09:43] [Server thread/INFO]: Saving players
+[11:09:43] [Server thread/INFO]: Saving worlds
+[11:09:43] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[11:09:43] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[11:09:43] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+----- [prod] fabric-api 0.162.0+26.3: errors
+130:[11:09:31] [Worker-Main-3/ERROR]: No key layers in MapLike[{}]
+[prod] fabric-api 0.162.0+26.3: OK
