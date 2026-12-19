@@ -67,16 +67,19 @@ public final class Cutscene {
     private static final Identifier FREEZE = Mmorpg.id("cutscene_freeze");
     /** 연출 카메라 표 (저장된 세계에서 다시 불러오지 않음) */
     public static final String TAG = "rpg_cutscene_cam";
-    /** 1인칭 손 가리개: 빈 그림 (assets/rpg/items/cut_hand.json — minecraft:empty) · 이름 없음 (핫바 위 이름 글이 뜨지 않게) */
-    private static final ItemStack HAND = handCover();
+    /** 1인칭 손 가리개: 빈 그림 (assets/rpg/items/cut_hand.json — minecraft:empty) · 이름 없음 (핫바 위 이름 글이 뜨지 않게). 처음 쓸 때 만듦 (모드를 켤 때는 아이템 구성 요소가 아직 없음) */
+    private static ItemStack handItem;
     /** 인벤토리 메뉴의 핫바 첫 칸 · 왼손 칸 */
     private static final int MENU_HOTBAR = 36, MENU_OFFHAND = 45;
 
     private static ItemStack handCover() {
-        ItemStack s = new ItemStack(Items.PAPER);
-        s.set(DataComponents.ITEM_MODEL, Mmorpg.rpg("cut_hand"));
-        s.set(DataComponents.CUSTOM_NAME, Component.empty());
-        return s;
+        if (handItem == null) {
+            ItemStack s = new ItemStack(Items.PAPER);
+            s.set(DataComponents.ITEM_MODEL, Mmorpg.rpg("cut_hand"));
+            s.set(DataComponents.CUSTOM_NAME, Component.empty());
+            handItem = s;
+        }
+        return handItem;
     }
 
     /** 자막 색: 말하는 이 · 대사 · 건너뛰기 안내 */
@@ -409,8 +412,9 @@ public final class Cutscene {
     private static void hands(ServerPlayer p, boolean hide) {
         if (p.connection == null) return;
         Inventory inv = p.getInventory();
-        for (int i = 0; i < 9; i++) p.connection.send(new ClientboundSetPlayerInventoryPacket(i, hide ? HAND : inv.getItem(i).copy()));
-        p.connection.send(new ClientboundSetPlayerInventoryPacket(Inventory.SLOT_OFFHAND, hide ? HAND : inv.getItem(Inventory.SLOT_OFFHAND).copy()));
+        ItemStack h = handCover();
+        for (int i = 0; i < 9; i++) p.connection.send(new ClientboundSetPlayerInventoryPacket(i, hide ? h : inv.getItem(i).copy()));
+        p.connection.send(new ClientboundSetPlayerInventoryPacket(Inventory.SLOT_OFFHAND, hide ? h : inv.getItem(Inventory.SLOT_OFFHAND).copy()));
     }
 
     /**
@@ -420,12 +424,12 @@ public final class Cutscene {
         if (WATCH.isEmpty() || sp == null || !WATCH.containsKey(sp.getUUID())) return null;
         if (packet instanceof ClientboundSetPlayerInventoryPacket p) {
             boolean hand = (p.slot() >= 0 && p.slot() < 9) || p.slot() == Inventory.SLOT_OFFHAND;
-            return !hand || p.contents() == HAND ? null : new ClientboundSetPlayerInventoryPacket(p.slot(), HAND);
+            return !hand || p.contents() == handCover() ? null : new ClientboundSetPlayerInventoryPacket(p.slot(), handCover());
         }
         if (packet instanceof ClientboundContainerSetSlotPacket p) {
             int i = p.getSlot();
             boolean hand = p.getContainerId() == 0 && ((i >= MENU_HOTBAR && i < MENU_HOTBAR + 9) || i == MENU_OFFHAND);
-            return hand ? new ClientboundContainerSetSlotPacket(p.getContainerId(), p.getStateId(), i, HAND) : null;
+            return hand ? new ClientboundContainerSetSlotPacket(p.getContainerId(), p.getStateId(), i, handCover()) : null;
         }
         return null;
     }
