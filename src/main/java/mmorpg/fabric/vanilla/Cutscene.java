@@ -174,6 +174,7 @@ public final class Cutscene {
         r.cam = cam;
         RUNS.add(r);
         played++;
+        Mmorpg.LOG.info("[cutscene] play · {} viewers · {} shots · {} ticks · cam {}", r.players.size(), shots.size(), r.total(), cam.getId());
         for (ServerPlayer p : r.players.values()) {
             WATCH.put(p.getUUID(), r);
             r.shiftWas.put(p.getUUID(), p.isShiftKeyDown());
@@ -297,6 +298,7 @@ public final class Cutscene {
     private static void finish(Run r, boolean callEnd) {
         if (r.ended) return;
         r.ended = true;
+        Mmorpg.LOG.info("[cutscene] end at {}/{} · viewers {} · end call {}", r.t(), r.total(), r.players.size(), callEnd);
         for (ServerPlayer p : new ArrayList<>(r.players.values())) release(r, p);
         r.viewers.clear();
         RUNS.remove(r);

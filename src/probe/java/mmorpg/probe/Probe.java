@@ -185,6 +185,29 @@ public final class Probe implements ClientModInitializer {
         }
     }
 
+    /** 2026-12-19 서버 연출 (vanilla.Cutscene): 카메라가 내 몸이 아닌 동안 — 영상 카메라를 쉬고 · 1인칭 (보통 사람 화면) · 화면 글자 (자막 · 검은 띠) 보임 */
+    private static volatile boolean cutscene;
+    private static CameraType beforeCut;
+    private static boolean hudBeforeCut;
+
+    private static void cutsceneWatch(Minecraft mc) {
+        boolean now = mc.player != null && mc.getCameraEntity() != null && mc.getCameraEntity() != mc.player;
+        if (now == cutscene) return;
+        cutscene = now;
+        if (now) {
+            beforeCut = mc.options.getCameraType();
+            hudBeforeCut = mc.gui.hud.isHidden();
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            if (mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+            log("cutscene camera on " + mc.getCameraEntity().getType() + " at " + String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", mc.getCameraEntity().getX(),
+                    mc.getCameraEntity().getY(), mc.getCameraEntity().getZ()));
+        } else {
+            if (beforeCut != null) mc.options.setCameraType(beforeCut);
+            if (hudBeforeCut != mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+            log("cutscene camera off");
+        }
+    }
+
     public static void tick(Minecraft mc) {
         ticks++;
         if (shift2 >= 0) {
@@ -218,6 +241,7 @@ public final class Probe implements ClientModInitializer {
             shot(mc, "timeout");
             quitIn = 40;
         }
+        cutsceneWatch(mc);
         if (filmName != null) {
             filmFrame(mc);
             return;
@@ -353,6 +377,7 @@ public final class Probe implements ClientModInitializer {
     public static double[] filmCamera(Minecraft mc) {
         double[] c = filmCam;
         if (c == null || mc.player == null) return null;
+        if (cutscene) return null; // 서버 연출 카메라 (Cutscene — SetCamera) 를 그대로
         double px = mc.player.getX();
         double py = mc.player.getY();
         double pz = mc.player.getZ();
