@@ -162,7 +162,7 @@ public final class Cutscene {
         }
         cam.setInvisible(true);
         cam.setNoGravity(true);
-        cam.setInvulnerable(true);
+        // (26.3 에는 setInvulnerable 없음 — 장면 동안 공중 높이 · 보는 사람은 걷지 못함, 장면이 끝나면 치움)
         cam.setSilent(true);
         cam.noPhysics = true;
         cam.addTag(TAG);
