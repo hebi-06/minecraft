@@ -16,7 +16,12 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundClearTitlesPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -29,6 +34,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -43,7 +51,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>띠 (2판 — 1판은 제목 한 장이라 GUI 배율마다 창 크기가 달라 영상에서 가운데 좁은 띠만 보였음): 위 띠 = 이 장면의 보스 막대 (이름 = 검은 그림 글자
  * cut_top · 건너뛰기 안내 cut_tip — 보스 막대는 화면 위에 붙음, 막대 그림은 이름 글자가 덮음) · 아래 띠 = 액션바 (검은 그림 글자 cut_bot · 자막
  * cut_say — 액션바는 화면 아래에 붙음, 1초마다 다시 보내 사라지지 않게, 다른 액션바 글은 막음). 몹 보스 막대는 장면 동안 숨김 (위 띠가 첫 막대가 되게).
- * 카메라가 사람이 아니면 바닐라가 핫바 · 하트를 그리지 않음 (조준점은 1인칭이면 남음).
+ * 카메라가 사람이 아니면 바닐라가 핫바 · 하트를 그리지 않음 (조준점은 1인칭이면 남음). 1인칭이면 바닐라가 자기 손 (맨팔 · 든 아이템) 을 화면 구석에 그대로
+ * 그려서 (CI 50440256447 영상 — 살색 팔), 장면 동안 그 사람의 핫바 · 왼손 칸에만 빈 그림 아이템 (rpg:cut_hand) 을 보냄 (서버 가방은 그대로 · 끝나면 진짜를 다시).
  * <ul>
  * <li>컷 ({@link Shot}): 눈 자리 a → b · 보는 곳 a → b 를 ticks 틱 동안 (부드럽게 — 처음 · 끝이 느림)</li>
  * <li>자막 ({@link Line}): 장면 처음부터 from ~ to 틱 · 말하는 이 · 대사</li>
@@ -58,6 +67,18 @@ public final class Cutscene {
     private static final Identifier FREEZE = Mmorpg.id("cutscene_freeze");
     /** 연출 카메라 표 (저장된 세계에서 다시 불러오지 않음) */
     public static final String TAG = "rpg_cutscene_cam";
+    /** 1인칭 손 가리개: 빈 그림 (assets/rpg/items/cut_hand.json — minecraft:empty) · 이름 없음 (핫바 위 이름 글이 뜨지 않게) */
+    private static final ItemStack HAND = handCover();
+    /** 인벤토리 메뉴의 핫바 첫 칸 · 왼손 칸 */
+    private static final int MENU_HOTBAR = 36, MENU_OFFHAND = 45;
+
+    private static ItemStack handCover() {
+        ItemStack s = new ItemStack(Items.PAPER);
+        s.set(DataComponents.ITEM_MODEL, Mmorpg.rpg("cut_hand"));
+        s.set(DataComponents.CUSTOM_NAME, Component.empty());
+        return s;
+    }
+
     /** 자막 색: 말하는 이 · 대사 · 건너뛰기 안내 */
     private static final int NAME = 0xFFD45C, TEXT = 0xFFFFFF, HINT = 0x9A9AAE;
 
@@ -195,6 +216,7 @@ public final class Cutscene {
             r.shiftWas.put(p.getUUID(), p.isShiftKeyDown());
             freeze(p, true);
             mmorpg.fabric.mob.BedrockMob.hideBarsNow(p);
+            hands(p, true);
             r.band.addPlayer(p);
             p.connection.send(new ClientboundClearTitlesPacket(true));
             p.connection.send(new ClientboundSetActionBarTextPacket(r.bar));
@@ -316,6 +338,7 @@ public final class Cutscene {
             p.connection.send(new ClientboundSetCameraPacket(p));
             p.connection.send(new ClientboundClearTitlesPacket(true));
             p.connection.send(new ClientboundSetActionBarTextPacket(Component.empty()));
+            hands(p, false);
         }
     }
 
@@ -380,6 +403,37 @@ public final class Cutscene {
             c.text("cut_say", l.text(), TEXT, left + wn + gap + wl / 2);
         }
         return c.build();
+    }
+
+    /** 1인칭 손 가리기 (핫바 아홉 칸 · 왼손 칸 — 장면 동안 고른 칸을 바꿔도) · 되돌리기 (진짜 아이템 — 보내는 길에 스킬 모드 핫바 · 맨팔이 다시 덮음) */
+    private static void hands(ServerPlayer p, boolean hide) {
+        if (p.connection == null) return;
+        Inventory inv = p.getInventory();
+        for (int i = 0; i < 9; i++) p.connection.send(new ClientboundSetPlayerInventoryPacket(i, hide ? HAND : inv.getItem(i).copy()));
+        p.connection.send(new ClientboundSetPlayerInventoryPacket(Inventory.SLOT_OFFHAND, hide ? HAND : inv.getItem(Inventory.SLOT_OFFHAND).copy()));
+    }
+
+    /**
+     * 보내기 직전 (VanillaPackets.rewrite — 스킬 모드 핫바 · 맨팔보다 먼저): 연출을 보는 사람의 핫바 · 왼손 칸으로 가는 아이템은 빈 그림으로. 바꿀 것이 없으면 null
+     */
+    public static Packet<?> guardHands(ServerPlayer sp, Packet<?> packet) {
+        if (WATCH.isEmpty() || sp == null || !WATCH.containsKey(sp.getUUID())) return null;
+        if (packet instanceof ClientboundSetPlayerInventoryPacket p) {
+            boolean hand = (p.slot() >= 0 && p.slot() < 9) || p.slot() == Inventory.SLOT_OFFHAND;
+            return !hand || p.contents() == HAND ? null : new ClientboundSetPlayerInventoryPacket(p.slot(), HAND);
+        }
+        if (packet instanceof ClientboundContainerSetSlotPacket p) {
+            int i = p.getSlot();
+            boolean hand = p.getContainerId() == 0 && ((i >= MENU_HOTBAR && i < MENU_HOTBAR + 9) || i == MENU_OFFHAND);
+            return hand ? new ClientboundContainerSetSlotPacket(p.getContainerId(), p.getStateId(), i, HAND) : null;
+        }
+        return null;
+    }
+
+    /** 보낸 뒤 (VanillaPackets.after): 가방 전체가 갔으면 손 칸을 다시 가림 */
+    public static void afterHands(ServerPlayer sp, Packet<?> packet) {
+        if (WATCH.isEmpty() || sp == null || !(packet instanceof ClientboundContainerSetContentPacket) || !WATCH.containsKey(sp.getUUID())) return;
+        hands(sp, true);
     }
 
     /** 가운데 제목 카드 (바닐라 제목 · 부제 — 그 줄 동안) */

@@ -42,8 +42,11 @@ public final class BossSky {
 
     /** show 를 부른 뒤 이만큼 (틱) 동안 이 사람의 하늘을 바꿈 */
     static final int KEEP = 30;
-    /** 밤으로 흐르는 틱 · 날이 밝는 틱 */
-    static final int START = 50, END = 60;
+    /** 밤으로 흐르는 틱 · 날이 밝는 틱 (해 질 녘 · 해 뜰 녘에 머무는 몫이 커서 — CI 50440256447 영상: 50틱 smoothstep 은 노을이 0.4초뿐) */
+    static final int START = 70, END = 70;
+    /** 노을 (해 질 녘) · 해 뜰 녘 (하루 시각 — 지날 때 DWELL 배 천천히) */
+    static final long[][] DWELL_WIN = {{11500, 13800}, {22300, 24300}};
+    static final double DWELL = 6;
     static final long DAY = 24000L;
     /** 어두워질 때 앞으로 흐르는 가장 긴 몫 (아침 4000 부터는 해가 지며) · 밝아질 때 (3/4 하루까지) */
     static final long FORWARD_START = 14000L, FORWARD_END = 18000L;
@@ -308,6 +311,36 @@ public final class BossSky {
         return (Packet<?>) ctor.newInstance(args);
     }
 
+    /** 하루 시각 t 를 지나는 무게 (노을 · 해 뜰 녘은 DWELL) */
+    static double weight(double t) {
+        double d = ((t % DAY) + DAY) % DAY;
+        for (long[] w : DWELL_WIN) {
+            if (w[1] > DAY) {
+                if (d >= w[0] || d < w[1] - DAY) return DWELL;
+            } else if (d >= w[0] && d < w[1]) return DWELL;
+        }
+        return 1;
+    }
+
+    /** 하루 시각 day0 에서 앞으로 go 틱 가는 길의 몫 tau (0..1) 자리 — 무게만큼 천천히 (뒤로 가는 길은 그대로) */
+    static double along(long day0, long go, double tau) {
+        if (go <= 0) return go * tau;
+        if (tau <= 0) return 0;
+        if (tau >= 1) return go;
+        int n = 96;
+        double step = go / (double) n;
+        double[] cum = new double[n + 1];
+        for (int i = 0; i < n; i++) cum[i + 1] = cum[i] + weight(day0 + (i + 0.5) * step);
+        double want = tau * cum[n];
+        for (int i = 0; i < n; i++) {
+            if (cum[i + 1] >= want) {
+                double f = (want - cum[i]) / Math.max(1e-9, cum[i + 1] - cum[i]);
+                return (i + f) * step;
+            }
+        }
+        return go;
+    }
+
     /** smoothstep */
     static double ease(double k) {
         k = Math.max(0, Math.min(1, k));
@@ -358,20 +391,24 @@ public final class BossSky {
         double shown;
         double speed;
         boolean frozen = false;
+        long day0 = Math.floorMod(cur, DAY);
         if (w != null) {
-            // 앞으로 (해가 짐) — 너무 멀면 (밤에 싸우기 시작 등) 뒤로 조금
+            // 앞으로 (해가 짐 — 노을에서 천천히) — 너무 멀면 (밤에 싸우기 시작 등) 뒤로 조금
             long go = ahead > FORWARD_START ? ahead - DAY : ahead;
             double k = (now - w.start()) / (double) START;
-            shown = cur + go * ease(k);
+            double at = along(day0, go, ease(k));
+            shown = cur + at;
             frozen = k >= 1;
-            speed = frozen ? 0 : rate + go * easeSlope(k) / START;
+            speed = frozen ? 0 : rate + (along(day0, go, ease(k + 1.0 / START)) - at);
         } else {
-            // 앞으로 (날이 밝음) — 거의 하루를 돌아야 하면 뒤로
+            // 앞으로 (날이 밝음 — 해 뜰 녘에서 천천히) — 거의 하루를 돌아야 하면 뒤로
             long back = ahead == 0 ? 0 : DAY - ahead;
             if (back > FORWARD_END) back -= DAY;
+            long from = Math.floorMod(target, DAY);
             double k = (now - r.start()) / (double) END;
-            shown = cur + ahead + back * ease(k);
-            speed = k >= 1 ? rate : rate + back * easeSlope(k) / END;
+            double at = along(from, back, ease(k));
+            shown = cur + ahead + at;
+            speed = k >= 1 ? rate : rate + (along(from, back, ease(k + 1.0 / END)) - at);
         }
         Object[] args = vals.toArray();
         args[ti] = (long) Math.floor(shown);

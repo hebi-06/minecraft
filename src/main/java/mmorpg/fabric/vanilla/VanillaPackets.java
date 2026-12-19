@@ -122,6 +122,9 @@ public final class VanillaPackets {
             }
             return packet;
         }
+        // 2026-12-19 연출 (Cutscene): 보는 동안 핫바 · 왼손 칸은 빈 그림 (1인칭 손이 화면 구석에 그려지지 않게)
+        Packet<?> cutHand = Cutscene.guardHands(sp, packet);
+        if (cutHand != null) return cutHand;
         // 2026-12-18 1인칭 맨팔 (FpArms): 팔이 보이는 동안 왼손 칸으로 가는 아이템은 팔 아이템으로
         Packet<?> arm = FpArms.rewrite(sp, packet);
         if (arm != null) return arm;
@@ -143,6 +146,7 @@ public final class VanillaPackets {
     public static void after(ServerPlayer sp, Packet<?> packet) {
         if (!(packet instanceof ClientboundContainerSetContentPacket) || sp == null) return;
         FpArms.after(sp, packet); // 2026-12-18 1인칭 맨팔: 가방 전체가 갔으면 왼손 칸의 팔 아이템을 다시 덮음
+        Cutscene.afterHands(sp, packet); // 2026-12-19 연출: 손 칸을 다시 가림
         if (VanillaInput.mode(sp) == VanillaInput.Mode.NORMAL || sp.containerMenu != sp.inventoryMenu) return;
         VanillaInput.sendHotbar(sp);
     }
