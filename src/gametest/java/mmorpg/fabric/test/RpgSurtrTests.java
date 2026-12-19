@@ -297,7 +297,8 @@ public final class RpgSurtrTests {
             mmorpg.core.Obj A = Arena.BOSSES.obj(wall).obj("arrive");
             int total = (int) (A.num("rise") + A.num("roar") + Arena.BOSSES.obj(wall).obj("scene").numOr("extra", 0));
             h.assertTrue(total > 200, "arrival with the two story cuts " + total);
-            h.runAfterDelay(total - 62 + 16, () -> {
+            // 떨어지기는 부른 뒤 부르는 동안 (하늘 · 제단 — 약 2 ~ 4초) 이 지나서 시작 — 앞 판과 같은 여유 (78틱)
+            h.runAfterDelay(total - 62 + 80, () -> {
                 h.assertTrue(!enc.immune && (enc.cast == null || !"arrive".equals(enc.cast.id)), "fight began after the roar and the two cuts");
                 // 내려앉은 뒤에는 걸어 다님 (drive) — 가운데 가까이 · 땅 위
                 h.assertTrue(Math.abs(m.body.h) < 1e-9 && Math.hypot(m.body.x - enc.center.x, m.body.z - enc.center.z) < 8 && Math.abs(b.getY() - a.y) < 0.01,
