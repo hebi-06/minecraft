@@ -302,10 +302,12 @@ public final class Ch5Scenes {
 
     /** 무스펠 먼 풍경 판 (tools/scenery_panels.py — rpg:scenery/muspel_far) · 폭 · 분화구 자리 (u · v — 왼쪽 · 가운데 · 오른쪽) */
     static final String MUSPEL = "scenery/muspel_far";
-    static final double MUSPEL_W = 88;
+    static final double MUSPEL_W = 64;
+    /** 눈에서 판까지 (클라이언트가 불러온 땅 안 — 시야 6청크 96칸에서도 보이게 · CI 영상 시안 3: 110칸에 세운 판이 안 보였음) */
+    static final double MUSPEL_D = 80;
     static final double[][] MUSPEL_PEAKS = {{0.24, 0.50}, {0.52, 0.22}, {0.79, 0.44}};
     /** 바다 높이 (field.json seaLevel) · 바다가 끝나 보이는 거리 (시야 끝 안개 — 판 밑동을 그 줄에 앉힘) */
-    static final double SEA = 63, HORIZON = 150;
+    static final double SEA = 63, HORIZON = 110;
 
     /** 무스펠 판 아래 가운데: 눈 eye 에서 d 쪽 dist 칸 — 판 밑동이 수평선 (바다가 끝나 보이는 줄) 에 앉게 */
     static Vec3 muspelBottom(Vec3 eye, Vec3 d, double dist) {
@@ -340,9 +342,17 @@ public final class Ch5Scenes {
                         new Vec3(face.x, 96, face.z), new Vec3(face.x, 120, face.z), 110),
                 new Cutscene.Shot(e0, e1, look, look.add(tw.scale(6)), 112));
         Tasks.later(102, () -> {
-            if (!p.isRemoved()) muspel(p, e0, dp, 110, 140);
+            if (!p.isRemoved()) muspel(p, e0, dp, MUSPEL_D, 140);
         });
-        Cutscene.play(level, List.of(p), shots, List.of(new Cutscene.Line(124, 220, null, "물러서지 않는 불의 나라\n방패 성벽")), null);
+        // 클라이언트는 몸 둘레 땅만 불러옴 (카메라는 몸과 떨어짐) — 성벽에서 멀면 연출 동안 몸을 성벽 위 걷는 길로 옮겼다가 끝나면 제자리
+        Vec3 back = p.position();
+        Vec3 backLook = back.add(Vec3.directionFromRotation(p.getXRot(), p.getYRot()));
+        Vec3 stand = arc(FieldFire.RI + FieldFire.T / 2.0, a, FieldFire.TOP + 1);
+        boolean moved = back.distanceTo(stand) > 24;
+        if (moved) BossKit.teleport(p, stand, stand.add(n.scale(10)).add(0, 1.6, 0));
+        Cutscene.play(level, List.of(p), shots, List.of(new Cutscene.Line(124, 220, null, "물러서지 않는 불의 나라\n방패 성벽")), () -> {
+            if (moved && !p.isRemoved() && p.isAlive()) BossKit.teleport(p, back, backLook.add(0, 1.6, 0));
+        });
         for (int t = 0; t < 220; t += 22) {
             int tt = t;
             Tasks.later(t, () -> {
@@ -369,7 +379,7 @@ public final class Ch5Scenes {
         Vec3 eye = p.getEyePosition().add(n.scale(2)).add(0, 3, 0);
         Vec3 wallTop = arc(FieldFire.RO + 7, a - 0.04, FieldFire.TOP - 8);
         // 1 컷: 바다 건너 무스펠 (먼 풍경 판 — 성벽 위 그 사람 눈에서 바다 쪽 110칸) 의 화산 셋이 한꺼번에 터지고, 가운데 분화구에서 불덩이가 바다를 건너옴
-        FarPanel far = muspel(p, eye, n, 110, 92);
+        FarPanel far = muspel(p, eye, n, MUSPEL_D, 92);
         Vec3 toEye = n.scale(-1);
         Vec3[] craters = new Vec3[MUSPEL_PEAKS.length];
         for (int i = 0; i < craters.length; i++) craters[i] = far.at(MUSPEL_PEAKS[i][0], MUSPEL_PEAKS[i][1], toEye, 2);
