@@ -116,6 +116,7 @@ public final class Bosses {
             new BossSkoll(),
             new BossYmir(),
             new BossSurtr(),
+            new BossSurtr("surtr_wall"), // 2026-12-19 5장 5-8 성벽 위의 수르트 (같은 싸움 · 큰 문 요새 테라스 · 하늘에서 내려앉음)
             new BossVoidKnight(),
             new BossHel(),
             new BossLaeta(),

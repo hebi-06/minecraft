@@ -1173,6 +1173,29 @@
       "loot": {"emerald": [64, 80], "xp": 300, "ticket": [3, 3, 0.6], "ticketAdv": [1, 1, 0.4], "stone": [20, 24], "bright": [3, 3, 0.5], "scroll": [2, 2, 0.5], "ore": [9, 11], "hel_claw": [2, 3, 0.3], "dead_mist": [2, 3, 0.3]},
       "sounds": {"summon": "entity.warden.emerge", "roar": "block.sculk_shrieker.shriek", "swing": "entity.player.attack.sweep", "hit": "entity.warden.attack_impact", "heavy": "item.mace.smash_ground_heavy", "charge": "block.respawn_anchor.charge", "hands": "entity.evoker.prepare_summon", "rise": "entity.evoker_fangs.attack", "river": "block.conduit.ambient", "wave": "entity.player.splash.high_speed", "gaze": "entity.elder_guardian.curse", "beam": "entity.warden.sonic_boom", "vanish": "entity.illusioner.mirror_move", "soul": "particle.soul_escape", "bridge": "block.beacon.power_select", "gate": "block.end_portal.spawn", "tick": "block.note_block.basedrum", "death": "entity.vex.death"},
       "notes": ["§f· 모든 공격이 매우 아픈 대신 선딜레이가 깁니다 — §b바닥 예고§f를 보고 피하세요 (방패로 막을 수 없음)", "§f· 죽음의 손톱 (앞 부채꼴) · 망자의 손 (모두의 발밑 원) · 삶과 죽음의 경계 (필드의 검은 반쪽) · 굘 강의 물결 (가로지르는 띠) · 헬의 시선 (가장 먼 사람에게 긴 줄)", "§f· 가끔 안개로 사라졌다가 누군가의 뒤에서 나타나 손톱을 휘두름", "§f· 체력 50%: §3망자의 여왕§f — 선딜레이가 짧아지고 §e걀라르 다리§f (빛나는 다리 위만 안전)", "§4· 제한 시간 10분 §f— 넘기면 §4헬헤임의 문§f으로 필드 안 모두 즉사"]
+    },
+    "surtr_wall": {
+      "_comment": "2026-12-19 5장 5-8 「다시, 성벽 위에서」 (사용자 고름 \"성벽 위 새 싸움터\"): 무스펠헤임의 수르트와 같은 싸움 (extends surtr — 패턴 · 부위 · 전리품 그대로) 을 불 나라 섬 큰 문 요새 테라스에서. 신전 테마 fire_wall (테라스 바닥 그대로 · 가운데 내려앉은 자국 · 전사들의 사슬 기둥 넷 · 시그리드의 얼음 결정 여덟), 바다 건너 남쪽 하늘에서 내려앉음 (arrive.from sky), 밤 하늘. 이야기 잠금 (story — 5-8 을 받은 사람부터)",
+      "extends": "surtr",
+      "title": "성벽 위에 내려앉은 불의 거인",
+      "story": true,
+      "sky": 18000,
+      "arena": {
+        "theme": "fire_wall",
+        "radius": 42,
+        "pit": 6,
+        "chains": 15,
+        "crystals": 24
+      },
+      "arrive": {
+        "from": "sky",
+        "rise": 64,
+        "roar": 30,
+        "deg": 90,
+        "dist": 40,
+        "height": 64,
+        "arc": 10
+      }
     }
   },
   "BOSS_HINTS": {

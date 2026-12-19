@@ -44,9 +44,10 @@ public final class FieldPlan {
 
     /**
      * 자리: kind = town · tree · camp · zone · boss · landmark · decor. 사냥터는 mob, 보스는 boss, 거점은 지역 NPC 번호 npc (없으면 0).
-     * build = 꾸밈 자리 (decor) 에 지을 것 (FieldDecor — 오두막 · 옛 마을 터 · 초소 · 선돌 고리 …), 보스 자리 r = 보스 필드 (영역) 반지름
+     * build = 꾸밈 자리 (decor) 에 지을 것 (FieldDecor — 오두막 · 옛 마을 터 · 초소 · 선돌 고리 …), 보스 자리 r = 보스 필드 (영역) 반지름.
+     * y = 바닥 높이 (0 = 땅 — 2026-12-19 5장 성벽 위의 수르트: 큰 문 요새 테라스처럼 지은 것 위의 자리 — 땅을 고르지 않음)
      */
-    public record Site(String id, String kind, String island, double x, double z, double r, String mob, String boss, int npc, String name, String build) {}
+    public record Site(String id, String kind, String island, double x, double z, double r, String mob, String boss, int npc, String name, String build, int y) {}
 
     /** 다리: 두 섬의 가운데를 잇는 줄 위 (해안에서 해안까지) */
     public record Bridge(String from, String to) {}
@@ -119,7 +120,7 @@ public final class FieldPlan {
         List<Site> ss = new ArrayList<>();
         for (Obj s : o.objsOrNull("sites")) {
             Site site = new Site(s.str("id"), s.str("kind"), s.str("island"), s.num("x"), s.num("z"), s.numOr("r", 0), s.strOrNull("mob"), s.strOrNull("boss"),
-                    (int) s.numOr("npc", 0), s.strOrNull("name"), s.strOrNull("build"));
+                    (int) s.numOr("npc", 0), s.strOrNull("name"), s.strOrNull("build"), (int) s.numOr("y", 0));
             if (!byId.containsKey(site.island())) throw new IllegalStateException("field.json: site " + site.id() + " on unknown island " + site.island());
             ss.add(site);
         }

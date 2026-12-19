@@ -535,6 +535,7 @@ public final class Relics {
     /** 이 보스의 드랍 굴림 (보상을 받는 사람마다 — 없으면 빈 목록) */
     public static List<Roll> bossRolls(String boss) {
         List<Roll> r = boss == null ? null : DATA.bossDrops().get(boss);
+        if (r == null && boss != null) r = DATA.bossDrops().get(Mobs.baseKey(boss)); // 2026-12-19 갈래 보스 (5장 성벽 위의 수르트): 바탕 보스의 표
         return r == null ? List.of() : r;
     }
 

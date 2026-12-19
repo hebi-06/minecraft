@@ -87,6 +87,7 @@ public final class FieldExtras {
         for (FieldPlan.Site s : t.plan().sites("boss")) {
             int y = t.plan().sea + 3;
             for (FieldTerrain.Plot p : t.plots()) if (p.id().equals(s.id())) y = p.y();
+            if (s.y() > 0) y = s.y(); // 2026-12-19 지은 것 위의 자리 (큰 문 요새 테라스 — 5장 성벽 위의 수르트)
             BlockPos at = new BlockPos((int) Math.floor(s.x()), y + 1, (int) Math.floor(s.z()));
             Obj b = bosses.objOrNull(s.boss());
             Obj ar = b == null ? null : b.objOrNull("arena");

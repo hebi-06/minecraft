@@ -2215,6 +2215,7 @@ final class PhantomFx {
             m.put("scorpions", new Lib[] {BEAR, SOUL, BLOOD});
             m.put("skoll_hati", new Lib[] {DRAGONL, HOLY, FROST, TYRANT});
             m.put("surtr", new Lib[] {DRAGONL, HOLY, FROST, BLOOD});
+            m.put("surtr_wall", new Lib[] {DRAGONL, HOLY, FROST, BLOOD});
             m.put("great_worm", new Lib[] {BEAR, RAGE, BLOOD, FROST});
             m.put("ymir", new Lib[] {FROST, DRAGONL, BLOOD});
             bossLibs = m;

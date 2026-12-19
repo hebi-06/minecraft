@@ -173,9 +173,10 @@ public final class RpgNationMonsterTests {
             m.hurtServer(h.getLevel(), h.getLevel().damageSources().magic(), 1.0e7F);
             h.assertTrue(m.isDeadOrDying() && played(m, "die") && !played(m, "attack"), Monsters.kindOf(m).key() + " plays die on death " + m.syncedAnims());
         }
-        // 나라 의뢰: 번개 나라는 갓파 · 가마이타치 · 라이주, 바위 나라는 부유 가오리 · 바실리스크 · 분동 골렘을 잡고 모음 (공허 몬스터 · 다른 섬 몬스터 없음)
+        // 나라 의뢰: 번개 나라는 갓파 · 가마이타치 · 라이주, 바위 나라는 부유 가오리 · 바실리스크 · 분동 골렘을 잡고 모음 (공허 몬스터 · 다른 섬 몬스터 없음).
+        // 2026-12-19 5장 (메인 이야기 · 불 나라 섬): 검은 틈의 공허 도약충 · 공허 추적자 (불 나라 섬 사냥터)
         for (SideQuests.Nation n : SideQuests.NATIONS) {
-            List<String> want = n.id().equals("thunder") ? NATION.subList(0, 3) : NATION.subList(3, 6);
+            List<String> want = n.id().equals("thunder") ? NATION.subList(0, 3) : n.id().equals("ch5") ? List.of("void_leaper", "void_stalker") : NATION.subList(3, 6);
             for (SideQuests.NationStep st : n.steps()) {
                 if (st.goal().equals("kill") || st.goal().equals("collect")) h.assertTrue(want.contains(st.what()), n.id() + " step " + st.title() + " → " + st.what());
             }

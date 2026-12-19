@@ -154,6 +154,8 @@ public final class FieldTerrain {
                 case "decor" -> flat = "grove".equals(s.build()) || "giant_fungus".equals(s.build()) ? 0 : s.r(); // 숲 · 큰 나무는 땅을 고르지 않음
                 case "tree" -> flat = Math.max(24, s.r() * 0.5);
                 case "boss" -> {
+                    // 2026-12-19 지은 것 위의 자리 (y — 성벽 요새 테라스): 땅을 고르지 않음
+                    if (s.y() > 0) continue;
                     Obj b = s.boss() == null ? null : bosses.objOrNull(s.boss());
                     Obj ar = b == null ? null : b.objOrNull("arena");
                     // 2026-11-28 보스 필드 (영역 — 사용자 "헬이면 헬의 지역 같이 생기고 신전이 있는 느낌"): 자리 r 이 있으면 그만큼 (신전 · 앞길까지 평평하게)

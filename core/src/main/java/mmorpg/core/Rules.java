@@ -64,6 +64,7 @@ public final class Rules {
             if (more != null) merge(base, more);
             Map<String, Object> set = read(RUNE_SET);
             if (set != null) merge(base, set);
+            resolveExtends(base);
         }
         return new Rules(base);
     }
@@ -96,6 +97,58 @@ public final class Rules {
                 base.put(k, into);
             } else base.put(k, e.getValue());
         }
+    }
+
+    /**
+     * 2026-12-19 갈래 (5장 성벽 위의 수르트 surtr_wall): 표 상수의 항목에 {@code "extends": "<같은 표의 키>"} 가 있으면 그 항목을 바탕으로 깊게 합침
+     * (표 + 표 → 안까지 합침, 그 밖은 갈래 값 — {@code "extends"} 는 지우고 {@code "variantOf"} 에 바탕 키 — 보스 엔티티 · 유물 드롭 표는 바탕 것). 바탕이 없거나 바탕도 갈래면 오류.
+     */
+    @SuppressWarnings("unchecked")
+    static void resolveExtends(Map<String, Object> base) {
+        for (Map.Entry<String, Object> c : base.entrySet()) {
+            if (!(c.getValue() instanceof Map<?, ?> table)) continue;
+            Map<String, Object> t = (Map<String, Object>) table;
+            Map<String, Object> out = null;
+            for (Map.Entry<String, Object> e : t.entrySet()) {
+                if (!(e.getValue() instanceof Map<?, ?> v) || !(v.get("extends") instanceof String from)) continue;
+                Object b = t.get(from);
+                if (!(b instanceof Map<?, ?> bm) || bm.containsKey("extends")) throw new IllegalStateException(c.getKey() + "." + e.getKey() + " extends " + from);
+                Map<String, Object> merged = deepMerge((Map<String, Object>) bm, (Map<String, Object>) v);
+                merged.remove("extends");
+                merged.put("variantOf", from);
+                if (out == null) out = new LinkedHashMap<>(t);
+                out.put(e.getKey(), merged);
+            }
+            if (out != null) c.setValue(out);
+        }
+    }
+
+    /** 바탕 a 위에 b (표 + 표 → 안까지 합침 · 그 밖은 b) — 새 표 (안의 표 · 목록까지 새로 — 얼릴 때 바탕과 나누지 않게, a · b 는 그대로) */
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> deepMerge(Map<String, Object> a, Map<String, Object> b) {
+        Map<String, Object> out = (Map<String, Object>) deepCopy(a);
+        for (Map.Entry<String, Object> e : b.entrySet()) {
+            Object old = out.get(e.getKey());
+            out.put(e.getKey(), old instanceof Map && e.getValue() instanceof Map
+                    ? deepMerge((Map<String, Object>) old, (Map<String, Object>) e.getValue()) : deepCopy(e.getValue()));
+        }
+        return out;
+    }
+
+    /** 표 · 목록을 안까지 새로 (그 밖은 그대로) */
+    @SuppressWarnings("unchecked")
+    static Object deepCopy(Object v) {
+        if (v instanceof Map<?, ?> m) {
+            Map<String, Object> out = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> e : m.entrySet()) out.put((String) e.getKey(), deepCopy(e.getValue()));
+            return out;
+        }
+        if (v instanceof List<?> l) {
+            List<Object> out = new java.util.ArrayList<>(l.size());
+            for (Object x : l) out.add(deepCopy(x));
+            return out;
+        }
+        return v;
     }
 
     /** True when the Java-only overlay is in (not the parity test's pure rules). */

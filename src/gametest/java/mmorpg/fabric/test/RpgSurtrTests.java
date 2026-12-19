@@ -62,6 +62,11 @@ public final class RpgSurtrTests {
 
     /** 시험 필드: 둘레를 붙잡아 불러오고 돌 바닥 (반지름 R + 6 네모) + 제단 블록, 목록에 넣고 지었다고 표시 */
     private static Arena.Altar field(ServerLevel level, int slot, String[] hold) {
+        return field(level, slot, hold, KEY);
+    }
+
+    /** 시험 필드 (보스 키 — 2026-12-19 5장 성벽 위의 수르트 surtr_wall) */
+    private static Arena.Altar field(ServerLevel level, int slot, String[] hold, String key) {
         BlockPos pos = new BlockPos(-61_000 - slot * 220, 150, 63_000);
         int half = R + 8;
         hold[0] = Ticking.holdArea(level, Vec3.atCenterOf(pos), half, "t");
@@ -80,8 +85,8 @@ public final class RpgSurtrTests {
                 }
             }
         }
-        level.setBlock(pos, AltarBlocks.block(KEY).defaultBlockState(), Block.UPDATE_ALL);
-        Arena.Altar a = Arena.addAltar(KEY, NpcData.dimId(level), pos);
+        level.setBlock(pos, AltarBlocks.block(key).defaultBlockState(), Block.UPDATE_ALL);
+        Arena.Altar a = Arena.addAltar(key, NpcData.dimId(level), pos);
         a.built = true;
         a.cooldownUntil = 0;
         return a;
@@ -257,6 +262,42 @@ public final class RpgSurtrTests {
                 Bosses.endEncounter(enc, "manual");
                 h.assertTrue(enc.area == null, "released after the fight");
                 LOG.info("[surtr-test] OK summon: rises 36 under the pit (immune) → roar → fight, hp 90000, 10x33, field held, chains · crystals standing");
+                finish(h, level, a, hold, sp);
+            });
+        });
+    }
+
+    /**
+     * 2026-12-19 5장 5-8 성벽 위의 수르트 (surtr_wall — extends surtr): 같은 모듈 · 같은 엔티티 (rpg:boss_surtr) · 체력 90000, 남쪽 하늘 (가운데에서 40칸 · 64칸 위) 에서
+     * 비스듬히 떨어짐 (무적) → 가운데에 내려앉음 → 포효 → 싸움, 반지름 42 · 사슬 기둥 넷 · 얼음 결정 여덟 (테마 fire_wall), 이야기 보스 (story · 시험 아님)
+     */
+    @GameTest(environment = "mmorpg:surtr", maxTicks = 320)
+    public void wallSurtrFallsFromTheSky(GameTestHelper h) {
+        String wall = "surtr_wall";
+        h.assertTrue(Bosses.module(wall) instanceof BossSurtr && Bosses.module(wall).key().equals(wall), "surtr_wall module");
+        h.assertTrue(Arena.BOSSES.obj(wall).obj("arena").num("radius") == 42 && Arena.BOSSES.obj(wall).obj("arena").str("theme").equals("fire_wall"), "radius 42 · fire_wall");
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 8, hold, wall);
+        ServerPlayer sp = fighter(h);
+        put(sp, a, 0, -20);
+        Bosses.Enc enc = Bosses.summon(a, sp);
+        h.assertTrue(enc != null && enc.def.truthy("story") && !Bosses.isTrial(enc.def), "story boss · not a trial");
+        h.runAfterDelay(62, () -> {
+            h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
+            BedrockMob b = enc.boss;
+            h.assertTrue(Kit.typeId(b).equals("rpg:boss_surtr") && b.getMaxHealth() == 90000F, "surtr entity · hp " + Kit.typeId(b) + " " + b.getMaxHealth());
+            BossSurtr.M m = BossSurtr.mem(enc);
+            h.assertTrue(enc.immune && enc.cast != null && "arrive".equals(enc.cast.id), "falling, immune");
+            double off = Math.hypot(m.body.x - enc.center.x, m.body.z - enc.center.z);
+            h.assertTrue(m.body.h > 10 && off > 5 && m.body.z > enc.center.z, "in the south sky (h " + m.body.h + " · " + off + " off)");
+            h.assertTrue(m.chains.size() == 4 && m.crystals.size() == 8, "4 chains · 8 crystals " + m.chains.size() + " " + m.crystals.size());
+            for (BossSurtr.Struct c : m.crystals) h.assertTrue(Math.abs(Math.hypot(c.at.x - enc.center.x, c.at.z - enc.center.z) - 24) < 1.5, "crystal on ring 24 " + c.at);
+            h.runAfterDelay(110, () -> {
+                h.assertTrue(!enc.immune && (enc.cast == null || !"arrive".equals(enc.cast.id)), "fight began after the roar");
+                h.assertTrue(Math.abs(m.body.h) < 1e-9 && Math.hypot(m.body.x - enc.center.x, m.body.z - enc.center.z) < 1e-6 && Math.abs(b.getY() - a.y) < 0.01,
+                        "landed in the middle " + (b.getY() - a.y));
+                LOG.info("[surtr-test] OK surtr_wall: same module · rpg:boss_surtr · falls from the south sky (immune) → lands in the middle → roar → fight · 4 chains · 8 crystals");
                 finish(h, level, a, hold, sp);
             });
         });

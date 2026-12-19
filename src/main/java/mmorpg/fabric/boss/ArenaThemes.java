@@ -2256,6 +2256,60 @@ public final class ArenaThemes {
         return new Plan(stages, f);
     }
 
+    /**
+     * 2026-12-19 5장 5-8 「다시, 성벽 위에서」 (surtr_wall — 큰 문 요새 테라스): 테라스 바닥 (붉은 고리 · 살 · 금 박힌 가운데) 은 그대로 두고 수르트 싸움의 것만 놓음 —
+     * 가운데 내려앉은 자국 (화구 pit · 금 간 불씨 유리 · 밑 버섯불 · 룬 테), 봉인의 사슬 기둥 넷 (전사들이 세운 — 칼 붙잡기), 얼음 결정 여덟 (시그리드 — 라그나로크 그림자) 과
+     * 둘레 서리. 담장 · 성문 · 불꽃 탑 · 용암 줄기 · 땅 고르기 없음 (요새가 바닥 · 성가퀴는 원 밖)
+     */
+    private static Plan fireWall(Ctx a) {
+        int R = a.R;
+        int H = a.H;
+        Muspel size = muspelSize(a.key);
+        double PIT = size.pit;
+        List<Spot> chainList = polars(size.chains, CHAIN_DEG);
+        List<Spot> crystalList = polars(size.crystals, CRYSTAL_DEG);
+        Painter floor = (dx, dz, r, deg) -> {
+            if (r > R - 1) return null;
+            ChainCell ch = chainOf(chainList, dx, dz);
+            if (ch != null) return p(Math.abs(ch.ox) == 2 && Math.abs(ch.oz) == 2 ? "minecraft:gilded_blackstone" : "minecraft:chiseled_polished_blackstone");
+            Double cr = crystalOf(crystalList, dx, dz);
+            if (cr != null) return p(cr <= 1.6 ? "minecraft:blue_ice" : hash(a, dx, dz, 5) < 0.5 ? "minecraft:packed_ice" : "minecraft:snow");
+            if (r <= PIT) return p(pitCrack(dx, dz, r) ? "minecraft:red_stained_glass" : "minecraft:orange_stained_glass");
+            if (r <= PIT + 1.5) {
+                for (int d = 0; d < 360; d += 45) if (angDist(StrictMath.atan2(dz, dx), (d * Math.PI) / 180) * r <= 0.6) return p("minecraft:gilded_blackstone");
+                return p("minecraft:polished_blackstone_bricks");
+            }
+            return null;
+        };
+        List<ColumnAt> chains = new ArrayList<>();
+        for (Spot c : chainList) chains.add(new ColumnAt(c.dx, c.dz, CORE_HALF, CHAIN_HEIGHT, toPuts(c, chainPillarCells()), List.of()));
+        List<ColumnAt> crystals = new ArrayList<>();
+        for (Spot c : crystalList) {
+            List<Put> frost = new ArrayList<>();
+            for (int ox = -4; ox <= 4; ox++) {
+                for (int oz = -4; oz <= 4; oz++) {
+                    Paint q = floor.paint(c.dx + ox, c.dz + oz, hypot(c.dx + ox, c.dz + oz), DEG(c.dx + ox, c.dz + oz));
+                    if (hypot(ox, oz) <= 3.4 && q != null) frost.add(put(c.dx + ox, -1, c.dz + oz, q.block, q.states));
+                }
+            }
+            crystals.add(new ColumnAt(c.dx, c.dz, CORE_HALF, CRYSTAL_HEIGHT, toPuts(c, crystalCells()), frost));
+        }
+        List<Put> pieces = new ArrayList<>();
+        for (ColumnAt c : chains) pieces.addAll(c.cells);
+        for (ColumnAt c : crystals) pieces.addAll(c.cells);
+        // 테라스 위를 비움 (원 안 — 바닥은 그대로) · 자국 밑: 마그마 위 버섯불 (유리가 빛나게)
+        List<Layer> base = List.of(
+                new Layer(-3, (dx, dz, r, deg) -> r <= PIT ? p("minecraft:magma") : null),
+                new Layer(-2, (dx, dz, r, deg) -> r <= PIT ? p("minecraft:shroomlight") : null));
+        List<Stage> stages = List.of(
+                new Stage("테라스 비우기", clearLayers(H, R - 1), List.of(), "dig.stone"),
+                new Stage("내려앉은 자국", base, List.of(), "dig.gravel"),
+                new Stage("바닥", List.of(new Layer(-1, floor)), List.of(), "dig.basalt"),
+                new Stage("사슬 기둥·얼음 결정", List.of(), pieces, "random.glass"));
+        Feat f = new Feat(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, List.of(), List.of(), List.of(), chains, crystals, List.of());
+        return new Plan(stages, f);
+    }
+
     private static ChainCell chainOf(List<Spot> chainList, int dx, int dz) {
         for (Spot c : chainList) if (Math.abs(dx - c.dx) <= 2 && Math.abs(dz - c.dz) <= 2) return new ChainCell(dx - c.dx, dz - c.dz);
         return null;
@@ -2750,6 +2804,7 @@ public final class ArenaThemes {
             case "stones" -> stones(a);
             case "glacier" -> glacier(a);
             case "muspel" -> muspel(a);
+            case "fire_wall" -> fireWall(a);
             case "void" -> voidHall(a);
             case "helheim" -> helheim(a);
             case "inae" -> inae(a);

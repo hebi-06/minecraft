@@ -16,7 +16,18 @@ public final class Mobs {
 
     /** config.js bossId: entity id of a boss unit ({@code rpg:boss_<key>}). */
     public static String bossId(String key) {
-        return "rpg:boss_" + key;
+        // 2026-12-19 갈래 보스 (5장 성벽 위의 수르트): 바탕 보스의 엔티티 (같은 모델 · 동작)
+        return "rpg:boss_" + baseKey(key);
+    }
+
+    /**
+     * 2026-12-19 갈래 보스 (Rules extends → variantOf — 5장 성벽 위의 수르트 surtr_wall) 의 바탕 키: 보스마다의 다른 표 (엔티티 · 유물 드롭 · 골드) 는 바탕 것.
+     * 갈래가 아니면 그대로 (보스가 아닌 키 · null 도)
+     */
+    public static String baseKey(String key) {
+        Obj b = key == null ? null : BOSSES.objOrNull(key);
+        String base = b == null ? null : b.strOrNull("variantOf");
+        return base != null ? base : key;
     }
 
     /** config.js altarId: altar block id of a boss fight ({@code rpg:altar_<key>}). */

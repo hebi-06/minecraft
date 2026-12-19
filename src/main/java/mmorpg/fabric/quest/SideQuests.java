@@ -301,9 +301,10 @@ public final class SideQuests {
                             "(성지의 화로에서 불씨를 맨손으로 집어 건넨다)|가져가. 어차피 내 거 아냐. 30년 동안 맡아만 뒀어.||…누구 거냐고? 괜찮아.|괜찮다니까.||(불씨가 손에서 빛 조각으로 바뀐다. 성지에 교관이 와 있다)|교관: \"두 번째 전직 의식을 불 앞에서 하게 될 줄은. 어울리긴 하군.\"",
                             "성지 북쪽 굴 안의 직업 교관에게 두 번째 전직을 해. 각성 · 반전 둘 다 열려 있어.",
                             "(하늘을 올려다본다. 웃음기가 없다)|…역시 내 거 아니었네."),
-                    ns(50, "main_23", "boss", "surtr", 0, 96, new Object[] {"ticket_adv", 1, "bright", 1}, "다시, 성벽 위에서",
-                            "(성벽 위, 전사들 앞)|거인이 온다. 오늘은 크게 돌 일이 없다. 전진만 한다.|전사들: \"전진만 한다!\"|시그리드: \"이번엔 날아가지 마.\"",
-                            "큰 문 요새 위 테라스다. 요새 북쪽 발판을 밟고 올라라. 칼이 금빛으로 번쩍이면 받아 내라.",
+                    ns(50, "main_23", "boss", "surtr_wall", 0, 96, new Object[] {"ticket_adv", 1, "bright", 1}, "다시, 성벽 위에서",
+                            "(성벽 위, 전사들 앞)|거인이 온다. 오늘은 크게 돌 일이 없다. 전진만 한다.|전사들: \"전진만 한다!\"||테라스에 사슬 기둥 넷을 세웠다. 놈의 칼이 지나가면 붙잡을 거다.|"
+                                    + "시그리드: \"얼음 결정은 내가 세워 둘게. 세상을 태우는 불길이 오면 그 뒤로 숨어.\"|시그리드: \"…이번엔 날아가지 마.\"",
+                            "큰 문 요새 위 테라스다. 요새 북쪽 굴 어귀 동쪽 발판을 밟고 올라라. 놈은 바다 건너 남쪽 하늘에서 온다.",
                             "(거인의 몸이 재로 무너진다. 전사들의 함성)||…전진했다. 한 걸음도 물러서지 않고."),
                     new NationStep(50, "main_24", "talk", "main_23", 0, 40, new Object[] {"scroll", 1}, true, "ㄳ",
                             "(언제 왔는지 성벽 끝에 걸터앉아 턱을 괴고 너를 본다)||그거 내가 하려고 했는데 네가 처리함?|ㄳ",
@@ -321,13 +322,18 @@ public final class SideQuests {
             String[] t = trialStep(k);
             if (t == null) return null;
             Nation n = nationOfQuest(t[0]);
-            return isStory(n) ? "§7이 시험은 §f메인 이야기 " + t[1] + " 「" + t[2] + "」§7 을 받으면 열립니다" : "§7이 시험은 §f" + t[1] + " 의뢰 「" + t[2] + "」§7 를 받으면 열립니다";
+            String what = mmorpg.fabric.boss.Bosses.isTrial(mmorpg.fabric.boss.Arena.BOSSES.objOrNull(k)) ? "§7이 시험은 " : "§7이 싸움은 ";
+            return isStory(n) ? what + "§f메인 이야기 " + t[1] + " 「" + t[2] + "」§7 을 받으면 열립니다" : what + "§f" + t[1] + " 의뢰 「" + t[2] + "」§7 를 받으면 열립니다";
         };
     }
 
-    /** 신의 시험 보스 boss 를 잡는 나라 의뢰 단계 {퀘스트 id, 나라 이름, 단계 이름} (시험 보스가 아니거나 없으면 null) */
+    /**
+     * 신의 시험 보스 · 이야기 보스 (story — 2026-12-19 5장 성벽 위의 수르트) boss 를 잡는 나라 의뢰 · 메인 이야기 단계 {퀘스트 id, 나라 이름, 단계 이름}
+     * (그런 보스가 아니거나 없으면 null)
+     */
     public static String[] trialStep(String boss) {
-        if (boss == null || !mmorpg.fabric.boss.Bosses.isTrial(mmorpg.fabric.boss.Arena.BOSSES.objOrNull(boss))) return null;
+        Obj def = boss == null ? null : mmorpg.fabric.boss.Arena.BOSSES.objOrNull(boss);
+        if (def == null || !(mmorpg.fabric.boss.Bosses.isTrial(def) || def.truthy("story"))) return null;
         for (Nation n : NATIONS) {
             for (int i = 0; i < n.steps().size(); i++) {
                 NationStep st = n.steps().get(i);

@@ -143,7 +143,18 @@ public final class BossSurtr implements BossModule {
 
     @Override
     public String key() {
-        return KEY;
+        return key;
+    }
+
+    /** 이 모듈이 맡은 보스 키 (surtr · 2026-12-19 5장 성벽 위의 수르트 surtr_wall — 같은 싸움 · 다른 자리 · 하늘에서 내려앉음) */
+    private final String key;
+
+    public BossSurtr() {
+        this(KEY);
+    }
+
+    public BossSurtr(String key) {
+        this.key = key;
     }
 
     @Override
@@ -2240,6 +2251,10 @@ public final class BossSurtr implements BossModule {
 
     static void arrive(Bosses.Enc enc) {
         Obj A = cfg(enc, "arrive");
+        if (fromSky(A)) {
+            arriveSky(enc, A);
+            return;
+        }
         Vec3 c = enc.center;
         int rise = (int) A.num("rise");
         int roar = (int) A.num("roar");
@@ -2276,11 +2291,86 @@ public final class BossSurtr implements BossModule {
         enc.api.cast(enc, "arrive", rise + roar + 2, steps);
     }
 
+    /** 하늘에서 내려앉는 등장인지 (arrive.from = sky — 2026-12-19 5장 성벽 위의 수르트) */
+    static boolean fromSky(Obj A) {
+        return "sky".equals(A.strOr("from", "pit"));
+    }
+
+    /** 하늘에서 내려앉기 시작할 자리 (가운데에서 arrive.dir 쪽 dist 칸 · 높이 height) */
+    static Vec3 skyStart(Vec3 c, Obj A) {
+        double a = Math.toRadians(A.numOr("deg", 90)); // +x 에서 +z 쪽으로 (90 = 남쪽 — 바다 건너 무스펠헤임)
+        double d = A.numOr("dist", 80);
+        return new Vec3(c.x + Math.cos(a) * d, A.numOr("height", 70), c.z + Math.sin(a) * d);
+    }
+
+    /**
+     * 하늘에서 내려앉음 (2026-12-19 5장 5-8 「다시, 성벽 위에서」 — 불의 밤처럼 바다 건너 남쪽 하늘에서): 불붙은 거인이 비스듬히 떨어지며 불꼬리 · 연기, 내려앉을 자리에
+     * 붉은 고리 (미리 보임), 쿵 — 큰 충격파 · 불길 · 자국에서 불씨, 포효 · 이름. rise = 떨어지는 틱 (시작 계산이 같은 값을 씀)
+     */
+    static void arriveSky(Bosses.Enc enc, Obj A) {
+        Vec3 c = enc.center;
+        int fall = (int) A.num("rise");
+        int roar = (int) A.num("roar");
+        M m = mem(enc);
+        Body b = m.body;
+        m.leap = new Leap(b.x, b.z, b.h, c.x, c.z, Tasks.now(), Math.max(1, fall), A.numOr("arc", 10));
+        b.want = angOf(dirTo(new Vec3(b.x, c.y, b.z), c));
+        b.yaw = b.want;
+        hold(enc, "leap");
+        List<Bosses.Step> steps = new ArrayList<>();
+        for (int k = 1; k < fall; k++) {
+            int kk = k;
+            steps.add(step(k, (x, n) -> {
+                Vec3 at = bodyOf(x);
+                double t = (double) kk / fall;
+                if (kk % 2 == 0) flame(x.dim, new Vec3(at.x, at.y + 8, at.z), 7 + t * 3, 0.7, kk % 4 == 0 ? LAVA : FIRE);
+                if (kk % 3 == 0) dust(x.dim, new Vec3(at.x, at.y + 14, at.z), 9, ASH, 1.4);
+                if (kk % 4 == 0) SkillFx.fx(x.dim, "rpg:ember", new Vec3(at.x, at.y + 10, at.z), Opt.of("size", 7.0, "life", 1.0, "speed", 3.0, "color", EMBER, "alpha", 0.9));
+                // 내려앉을 자리: 남은 시간이 줄수록 좁아지는 붉은 고리
+                if (kk % 6 == 0 && t > 0.3) {
+                    SkillFx.fx(x.dim, "rpg:shock_ring", new Vec3(c.x, c.y + 0.12, c.z), Opt.of("dir", Vec3.ZERO, "size", 6 + (1 - t) * 14, "life", 0.5, "color", LAVA,
+                            "alpha", 0.75));
+                }
+                if (kk % 10 == 0) play(x.dim, snd(x, "lava"), at, 0.5 + t * 0.4, 1);
+            }));
+        }
+        steps.add(step(fall, (x, n) -> {
+            M mm = mem(x);
+            mm.leap = null;
+            mm.body.x = c.x;
+            mm.body.z = c.z;
+            mm.body.h = 0;
+            place(x);
+            Vec3 f = floorAt(x, c.x, c.z);
+            landFx(x, f, 18);
+            for (int i = 0; i < 3; i++) blast(x.dim, new Vec3(f.x, f.y + i * 5, f.z), 7 - i, i % 2 == 0 ? LAVA : FIRE);
+            SkillFx.fx(x.dim, "rpg:fire_wave", new Vec3(f.x, f.y, f.z), Opt.of("speed", 24.0, "size", 2.4, "life", 1.1, "color", FIRE, "alpha", 0.9));
+            for (int i = 0; i < 8; i++) {
+                double a = i * TAU / 8 + random() * 0.3;
+                scorch(x.dim, floorAt(x, c.x + Math.cos(a) * 9, c.z + Math.sin(a) * 9), 5);
+            }
+            play(x.dim, snd(x, "erupt"), f, 0.6, 1);
+            hold(x, "roar_hold");
+            sound(x, snd(x, "roar"), headAt(x), 0.5, 1);
+            title(x, "§c§l" + x.def.str("name"), "§6" + x.def.strOr("title", ""), audience(x));
+        }));
+        steps.add(step(fall + roar, (x, n) -> {
+            x.immune = false;
+            release(x, "rest");
+            List<Object> notes = x.def.listOrNull("notes");
+            BossKit.hintSay(x, "§c[초월 보스] §f" + x.def.str("name") + ": §7" + (notes != null && !notes.isEmpty() ? "패턴을 깨는 법 — 반격 · 무력화 · 신전 구조물 · 부위 파괴 (도전 창에 정리)" : ""));
+        }));
+        enc.api.cast(enc, "arrive", fall + roar + 2, steps);
+    }
+
     /** 시험 · 사진첩: 등장 (5초 솟아오름 + 포효) 을 건너뛰고 바로 싸움 (무적 풂 · 땅 위) */
     public static void skipArrive(Bosses.Enc enc) {
         M m = mem(enc);
         if (m == null || m.body == null) return;
         if (enc.cast != null && "arrive".equals(enc.cast.id)) enc.cast = null;
+        m.leap = null;
+        m.body.x = enc.center.x;
+        m.body.z = enc.center.z;
         m.body.h = 0;
         enc.immune = false;
         place(enc);
@@ -2399,7 +2489,11 @@ public final class BossSurtr implements BossModule {
         m.next.put("slam", now + after + 20);
         for (String k : List.of("stomp", "fist", "sweep", "meteors", "thrust", "rings")) m.next.put(k, now + after + (long) d.obj(k).num("first"));
         m.bigUntil = now + after + 160;
-        m.body = new Body(c.x, c.z, -A.num("depth"), yaw);
+        if (fromSky(A)) {
+            // 하늘에서 내려앉음: 처음 자리는 남쪽 하늘 (가운데를 봄)
+            Vec3 s0 = skyStart(c, A);
+            m.body = new Body(s0.x, s0.z, s0.y, angOf(dirTo(new Vec3(s0.x, c.y, s0.z), c)));
+        } else m.body = new Body(c.x, c.z, -A.num("depth"), yaw);
         for (String k : PART_ORDER) m.parts.put(k, new Limb(d.obj("parts").num(k)));
         for (Arena.Column q : feat.chains()) m.chains.add(new Struct(q.at(), q.half(), q.h(), q.cells(), List.of()));
         for (Arena.Column q : feat.crystals()) m.crystals.add(new Struct(q.at(), q.half(), q.h(), q.cells(), q.frost() != null ? q.frost() : List.of()));
@@ -2413,7 +2507,7 @@ public final class BossSurtr implements BossModule {
         enc.immune = true;
         place(enc);
         bodyTick(enc, now);
-        hold(enc, "emerge");
+        hold(enc, fromSky(A) ? "leap" : "emerge");
         sound(enc, snd(enc, "summon"), c, 0.6, 1);
         arrive(enc);
     }
@@ -2563,6 +2657,9 @@ public final class BossSurtr implements BossModule {
         Bosses.Unit u = enc;
         M m = mem(enc);
         if (!u.alive || !Bosses.valid(u.boss) || m == null || m.body == null) return;
+        // 2026-12-19 밤 하늘 (sky — 5장 성벽 위의 수르트): 싸움터 둘레 사람에게만 (BossSky — 세계 시각은 그대로)
+        Double sky = u.def.numOrNull("sky");
+        if (sky != null) for (ServerPlayer p : BossKit.audience(u)) BossSky.show(p, sky.longValue());
         leapTick(u, now);
         trailTick(u, now);
         ringTick(u, now);

@@ -708,6 +708,10 @@ public final class RpgQuestTests {
         h.assertTrue(SideQuests.trialLocked(sp, "fortia"), "fortia locked before 5-5");
         String why = mmorpg.fabric.boss.BossFields.storyLockText.apply("fortia");
         h.assertTrue(why != null && why.contains("메인 이야기") && why.contains("성지의 맞짱"), "lock text " + why);
+        String[] w = SideQuests.trialStep("surtr_wall");
+        String wwhy = mmorpg.fabric.boss.BossFields.storyLockText.apply("surtr_wall");
+        h.assertTrue(w != null && w[0].equals(SideQuests.nationId("ch5", 8)) && SideQuests.trialLocked(sp, "surtr_wall") && SideQuests.trialStep("surtr") == null
+                && wwhy != null && wwhy.contains("이 싸움은") && wwhy.contains("다시, 성벽 위에서"), "surtr_wall story lock (5-8) · " + wwhy);
         Quest q7 = Quests.getQuest(SideQuests.nationId("ch5", 7));
         h.assertTrue(q7 != null && q7.type.equals("advance") && Quests.progressOf(sp, q7) == 0, "5-7 advance (no job yet)");
         Quest q9 = Quests.getQuest(SideQuests.nationId("ch5", 9));

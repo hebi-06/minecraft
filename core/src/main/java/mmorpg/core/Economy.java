@@ -120,6 +120,7 @@ public final class Economy {
     /** 보스 전리품 골드 [min, max] (없으면 [0, 0]) */
     public static int[] bossGold(String boss) {
         List<Double> r = cfg().obj("bossGold").numbersOrNull(boss);
+        if (r == null && boss != null) r = cfg().obj("bossGold").numbersOrNull(Mobs.baseKey(boss)); // 2026-12-19 갈래 보스 (5장 성벽 위의 수르트): 바탕 보스의 골드
         if (r == null || r.isEmpty()) return new int[] {0, 0};
         return new int[] {(int) Math.round(r.get(0)), (int) Math.round(r.get(r.size() - 1))};
     }

@@ -239,6 +239,30 @@ public final class MonstersMoreTest {
         Rules.merge(a, o);
         check(Json.stringify(a).equals("{\"T\":{\"x\":1,\"y\":2},\"L\":[3],\"N\":5}"), "merge " + Json.stringify(a));
 
+        // 2026-12-19 갈래 (extends — 5장 성벽 위의 수르트): 바탕 위에 깊게 합침 · extends 는 지움
+        Map<String, Object> e0 = new LinkedHashMap<>();
+        Map<String, Object> base0 = new LinkedHashMap<>();
+        base0.put("hp", 10);
+        base0.put("arena", new LinkedHashMap<>(Map.of("theme", "muspel", "radius", 44)));
+        e0.put("a", base0);
+        Map<String, Object> var0 = new LinkedHashMap<>();
+        var0.put("extends", "a");
+        var0.put("arena", new LinkedHashMap<>(Map.of("theme", "wall")));
+        e0.put("b", var0);
+        Map<String, Object> top = new LinkedHashMap<>();
+        top.put("BOSSES", e0);
+        Rules.resolveExtends(top);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> got = (Map<String, Object>) ((Map<String, Object>) top.get("BOSSES")).get("b");
+        check(got.get("hp").equals(10) && !got.containsKey("extends") && "a".equals(got.get("variantOf")) && ((Map<?, ?>) got.get("arena")).get("theme").equals("wall")
+                && ((Map<?, ?>) got.get("arena")).get("radius").equals(44), "extends " + Json.stringify(got));
+        Obj sw = Rules.get().obj("BOSSES").objOrNull("surtr_wall");
+        Obj su = Rules.get().obj("BOSSES").obj("surtr");
+        check(sw != null && sw.num("hp") == su.num("hp") && sw.obj("arena").str("theme").equals("fire_wall") && sw.obj("meteors").num("first") == su.obj("meteors").num("first")
+                && sw.truthy("story") && !sw.truthy("trial") && sw.strOrNull("extends") == null && "surtr".equals(sw.strOrNull("variantOf"))
+                && Mobs.bossId("surtr_wall").equals("rpg:boss_surtr") && Mobs.altarId("surtr_wall").equals("rpg:altar_surtr_wall")
+                && !Relics.bossRolls("surtr_wall").isEmpty() && Relics.bossRolls("surtr_wall").equals(Relics.bossRolls("surtr")), "surtr_wall extends surtr");
+
         System.out.println("MonstersMoreTest: " + ok + " ok, " + BAD.size() + " failed");
         for (String b : BAD) System.out.println("  FAIL " + b);
         if (!BAD.isEmpty()) System.exit(1);

@@ -120,6 +120,7 @@
     {"id": "thunder_shrine", "kind": "landmark", "island": "thunder", "x": 4800, "z": -10, "r": 22, "name": "벼락받이 사당"},
     {"id": "b_laeta", "kind": "boss", "island": "thunder", "x": 4800, "z": -300, "r": 56, "boss": "laeta"},
     {"id": "b_fortia", "kind": "boss", "island": "shieldwall", "x": -112, "z": 4830, "r": 30, "boss": "fortia"},
+    {"id": "b_surtr_wall", "kind": "boss", "island": "shieldwall", "x": 0, "z": 4875, "y": 124, "boss": "surtr_wall"},
     {"id": "fire_village", "kind": "camp", "island": "shieldwall", "x": 0, "z": 4650, "r": 46, "name": "족장의 천막 마을"},
     {"id": "fire_wall", "kind": "landmark", "island": "shieldwall", "x": 0, "z": 4875, "r": 0, "name": "방패 성벽"},
     {"id": "z_kappa_t1", "kind": "zone", "island": "thunder", "x": 4625, "z": 175, "mob": "kappa"},
