@@ -313,6 +313,18 @@ public final class RigActor extends ElementHolder {
         return new Matrix4f(bodyFrame);
     }
 
+    /**
+     * 2026-12-19 몸 둘레 테두리 빛 (발광 외곽선 — 큰 기억의 빛 사람 꼴: 사용자 "회색 마네킹처럼 보임" → 몸이 빛 덩어리로 · 둘레가 빛남). 뼈마다 같은 색이라 한 몸의
+     * 외곽선으로 보임
+     */
+    public RigActor outline(int rgb) {
+        for (ItemDisplayElement e : bones) {
+            e.setGlowColorOverride(rgb);
+            e.setGlowing(true);
+        }
+        return this;
+    }
+
     public void remove() {
         if (ended) return;
         ended = true;

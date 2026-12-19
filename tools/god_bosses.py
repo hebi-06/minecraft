@@ -147,7 +147,7 @@ def disguise_skins():
     import god_skins
     d = os.path.join(RPG, "textures", "entity", "god")
     os.makedirs(d, exist_ok=True)
-    for name, fn in (("tia", god_skins.tia), ("gardun", god_skins.gardun)):
+    for name, fn in (("tia", god_skins.tia), ("gardun", god_skins.gardun), ("light_body", god_skins.light_body)):
         skin, _ = fn()
         skin.save(os.path.join(d, name + ".png"))
         print(f"분신 스킨 {name}.png")

@@ -20,6 +20,7 @@ import mmorpg.fabric.mob.RpgMonster;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.vanilla.Cutscene;
+import mmorpg.fabric.vanilla.FarPanel;
 import mmorpg.fabric.vanilla.RigActor;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -100,7 +101,7 @@ public final class Ch5Scenes {
                 w.scene = true;
                 WATCH.put(p.getUUID(), w);
                 Tasks.later(100, () -> nightScene(p, w));
-                return 100 + 334;
+                return 100 + 316;
             }
             case "ch5_memory" -> {
                 Vec3 at = new Vec3(-112 + 4.5, 0, 4830 - 14);
@@ -297,6 +298,28 @@ public final class Ch5Scenes {
         return Monsters.spawnAt(level, "void_leaper", at, yaw);
     }
 
+    // ------------------------------------------------------------ 무스펠 먼 풍경 판
+
+    /** 무스펠 먼 풍경 판 (tools/scenery_panels.py — rpg:scenery/muspel_far) · 폭 · 분화구 자리 (u · v — 왼쪽 · 가운데 · 오른쪽) */
+    static final String MUSPEL = "scenery/muspel_far";
+    static final double MUSPEL_W = 88;
+    static final double[][] MUSPEL_PEAKS = {{0.24, 0.50}, {0.52, 0.22}, {0.79, 0.44}};
+    /** 바다 높이 (field.json seaLevel) · 바다가 끝나 보이는 거리 (시야 끝 안개 — 판 밑동을 그 줄에 앉힘) */
+    static final double SEA = 63, HORIZON = 150;
+
+    /** 무스펠 판 아래 가운데: 눈 eye 에서 d 쪽 dist 칸 — 판 밑동이 수평선 (바다가 끝나 보이는 줄) 에 앉게 */
+    static Vec3 muspelBottom(Vec3 eye, Vec3 d, double dist) {
+        Vec3 h = new Vec3(d.x, 0, d.z).normalize();
+        return new Vec3(eye.x + h.x * dist, eye.y - dist * (eye.y - SEA) / HORIZON, eye.z + h.z * dist);
+    }
+
+    /** 그 사람에게만 무스펠 판을 세우고 (눈 eye · 쪽 d · dist 칸) after 틱 뒤에 치움 */
+    static FarPanel muspel(ServerPlayer p, Vec3 eye, Vec3 d, double dist, int after) {
+        FarPanel f = FarPanel.show(p, MUSPEL, muspelBottom(eye, d, dist), d.scale(-1), MUSPEL_W);
+        Tasks.later(after, f::remove);
+        return f;
+    }
+
     // ------------------------------------------------------------ 「방패 성벽」
 
     static void wallScene(ServerPlayer p) {
@@ -304,13 +327,21 @@ public final class Ch5Scenes {
         double a = stageAngle(p);
         Vec3 n = new Vec3(Math.sin(a), 0, Math.cos(a));
         Vec3 face = arc(FieldFire.RO, a, 0);
-        Vec3 walk = arc(FieldFire.RO - 0.5, a - 0.05, FieldFire.TOP + 7);
-        Vec3 sea0 = arc(FieldFire.RO + 160, a - 0.12, FieldFire.TOP - 34);
-        Vec3 sea1 = arc(FieldFire.RO + 160, a + 0.06, FieldFire.TOP - 28);
+        // 성벽을 따라 큰 문 쪽 (가운데 각 0 쪽) · 2 컷 (사용자 "바다 쪽 컷: 주황 하늘과 바다만 — 밋밋함"): 바깥 면 곁 위에서 방패 면 · 성가퀴가 큰 문 쪽으로 멀어지고,
+        // 바다 건너 수평선에 무스펠 (화산 셋 — 먼 풍경 판 · 대본 "성벽이 바다 건너 검은 화산섬을 보고 서 있다")
+        Vec3 tw = new Vec3(Math.cos(a), 0, -Math.sin(a)).scale(a > 0 ? -1 : 1);
+        Vec3 e0 = arc(FieldFire.RO + 3, a, FieldFire.TOP + 8);
+        Vec3 e1 = e0.add(tw.scale(5)).add(0, 0.4, 0);
+        Vec3 d = n.scale(0.75).add(tw).normalize();
+        Vec3 dp = n.add(tw.scale(0.6)).normalize();
+        Vec3 look = e0.add(d.scale(100)).add(0, -22, 0);
         List<Cutscene.Shot> shots = List.of(
                 new Cutscene.Shot(new Vec3(face.x + n.x * 15, 97, face.z + n.z * 15), new Vec3(face.x + n.x * 14, 108, face.z + n.z * 14),
                         new Vec3(face.x, 96, face.z), new Vec3(face.x, 120, face.z), 110),
-                new Cutscene.Shot(walk, walk.add(0, 0.6, 0), sea0, sea1, 112));
+                new Cutscene.Shot(e0, e1, look, look.add(tw.scale(6)), 112));
+        Tasks.later(102, () -> {
+            if (!p.isRemoved()) muspel(p, e0, dp, 110, 140);
+        });
         Cutscene.play(level, List.of(p), shots, List.of(new Cutscene.Line(124, 220, null, "물러서지 않는 불의 나라\n방패 성벽")), null);
         for (int t = 0; t < 220; t += 22) {
             int tt = t;
@@ -336,25 +367,31 @@ public final class Ch5Scenes {
         double ground = FieldWorld.terrain().surfaceAt((int) Math.floor(arc(FieldFire.RO + 26, a, 0).x), (int) Math.floor(arc(FieldFire.RO + 26, a, 0).z)) + 1;
         Vec3 land = arc(FieldFire.RO + 26, a + 0.02, ground);
         Vec3 eye = p.getEyePosition().add(n.scale(2)).add(0, 3, 0);
-        Vec3 sky0 = arc(FieldFire.RO + 115, a - 0.08, FieldFire.TOP + 58);
         Vec3 wallTop = arc(FieldFire.RO + 7, a - 0.04, FieldFire.TOP - 8);
-        Vec3 low = land.add(n.scale(20)).add(side.scale(12)).add(0, 4, 0);
-        Vec3 faceRow = arc(FieldFire.RO, a, 100);
+        // 1 컷: 바다 건너 무스펠 (먼 풍경 판 — 성벽 위 그 사람 눈에서 바다 쪽 110칸) 의 화산 셋이 한꺼번에 터지고, 가운데 분화구에서 불덩이가 바다를 건너옴
+        FarPanel far = muspel(p, eye, n, 110, 92);
+        Vec3 toEye = n.scale(-1);
+        Vec3[] craters = new Vec3[MUSPEL_PEAKS.length];
+        for (int i = 0; i < craters.length; i++) craters[i] = far.at(MUSPEL_PEAKS[i][0], MUSPEL_PEAKS[i][1], toEye, 2);
+        Vec3 c0 = craters[1];
+        Vec3 c2 = land.add(0, 12, 0);
+        Vec3 c1 = c0.add(c2).scale(0.5).add(0, 46, 0);
+        // 3 컷: 성벽 밖 비스듬히 (거인 옆 · 성벽 면이 보이게) — 레바테인 한 번에 성벽 한 줄이 무너짐 (사용자 "거인 곁 낮은 컷" — 카메라가 거인 얼굴에 붙었음)
+        Vec3 sc = land.add(side.scale(30)).add(n.scale(8));
+        double sy = Math.max(ground, FieldWorld.terrain().surfaceAt((int) Math.floor(sc.x), (int) Math.floor(sc.z)) + 1) + 8;
+        Vec3 side0 = new Vec3(sc.x, sy, sc.z);
+        Vec3 side1 = side0.add(side.scale(-2.5)).add(0, -0.3, 0);
+        Vec3 mid = land.add(n.scale(-13));
+        Vec3 midLook = new Vec3(mid.x, (ground + 100) / 2.0 + 3, mid.z);
         List<Cutscene.Shot> shots = new ArrayList<>();
-        // 1 성벽 위에서 남쪽 — 붉은 하늘 · 바다를 건너오는 불덩이
-        shots.add(new Cutscene.Shot(eye.add(0, 0.4, 0), eye.add(0, 0.6, 0), sky0, land.add(0, 20, 0), 80));
+        // 1 성벽 위에서 바다 쪽 — 무스펠이 터지고 불덩이가 건너옴 (따라 내려봄)
+        shots.add(new Cutscene.Shot(eye.add(0, 0.4, 0), eye.add(0, 0.6, 0), c0.add(0, 10, 0), land.add(0, 20, 0), 80));
         // 2 성벽 위에서 내려다봄 — 불길 속에서 거인이 일어섬
         shots.add(new Cutscene.Shot(wallTop, wallTop.add(side.scale(2)), land.add(0, 10, 0), land.add(0, 20, 0), 70));
-        // 3 성벽 밖 낮은 데서 — 레바테인 한 번에 성벽 한 줄이 무너짐
-        shots.add(new Cutscene.Shot(low, low.add(n.scale(3)), faceRow.add(0, 4, 0), faceRow, 65));
-        // 4 튕겨 남 — 하늘과 불이 돎 (넷)
-        for (int k = 0; k < 4; k++) {
-            double b0 = a + Math.PI / 2 * k;
-            double b1 = a + Math.PI / 2 * (k + 1);
-            Vec3 e0 = eye.add(0, 2 + k * 2.5, 0);
-            Vec3 e1 = eye.add(0, 2 + (k + 1) * 2.5, 0);
-            shots.add(new Cutscene.Shot(e0, e1, e0.add(Math.sin(b0) * 10, 6 - k * 4, Math.cos(b0) * 10), e1.add(Math.sin(b1) * 10, 2 - k * 4, Math.cos(b1) * 10), 10));
-        }
+        // 3 거인 옆 비스듬히 — 레바테인 한 번 · 성벽 한 줄
+        shots.add(new Cutscene.Shot(side0, side1, midLook.add(0, 1, 0), midLook, 56));
+        // 4 성벽 위 그 사람의 눈 — 불길이 덮치고 뒤로 밀려남 (사용자 "검을 휘두를 때 화면이 올라감" — 위로 들리지 않게 뒤 · 아래로)
+        shots.add(new Cutscene.Shot(eye, eye.add(n.scale(-7)).add(0, -2, 0), land.add(0, 14, 0), land.add(0, 9, 0), 30));
         // 5 바닥에 누워 밤하늘 (전사들이 둘러멤 — 목소리)
         Vec3 lie = arc(FieldFire.RI - 6, a, p.getY() - 0.5);
         shots.add(new Cutscene.Shot(lie, lie.add(n.scale(-4)), lie.add(0, 30, 0).add(n.scale(-6)), lie.add(0, 30, 0).add(n.scale(-14)), 66));
@@ -362,17 +399,36 @@ public final class Ch5Scenes {
         Cutscene.play(level, List.of(p), shots, List.of(
                 new Cutscene.Line(8, 60, "시그리드", "…남쪽 하늘이 붉어."),
                 new Cutscene.Line(84, 148, null, "불의 거인이 칼을 들리라"),
-                new Cutscene.Line(258, 288, "가르둔", "크게 돌아 전진!"),
-                new Cutscene.Line(290, 320, "전사들", "크게 돌아 전진!")), () -> wake(p));
-        // 불덩이 (1 컷) — 하늘에서 내려앉는 자리로
-        for (int t = 0; t <= 70; t += 2) {
+                new Cutscene.Line(240, 272, "가르둔", "크게 돌아 전진!"),
+                new Cutscene.Line(274, 302, "전사들", "크게 돌아 전진!")), () -> wake(p));
+        // 무스펠이 터짐 (세 분화구 한꺼번에 · 그 뒤 잔불)
+        double[] lavaC = {1.0, 0.45, 0.08};
+        double[] lavaW = {1.0, 0.85, 0.5};
+        Tasks.later(6, () -> {
+            for (Vec3 c : craters) {
+                SkillFx.fx(level, "rpg:fire_wall", c, Opt.of("size", 9.0, "life", 1.2, "color", lavaC, "alpha", 0.95));
+                SkillFx.fx(level, "rpg:ember", c, Opt.of("size", 6.0, "life", 1.4, "speed", 6.0, "color", new double[] {1.0, 0.62, 0.2}, "alpha", 0.95));
+                SkillFx.fx(level, "rpg:shock_ring", c, Opt.of("dir", toEye, "size", 12.0, "life", 0.8, "color", lavaC, "alpha", 0.9));
+                mmorpg.fabric.rune.RuneKit.skyFlare(level, c, 22, lavaC, lavaW, Opt.of("life", 0.7));
+            }
+            SkillFx.play(level, "random.explode", p.position(), 0.5, 1.6);
+            SkillFx.play(level, "ambient.weather.thunder", p.position(), 0.5, 1.0);
+        });
+        for (int t = 12; t <= 84; t += 6) {
+            Tasks.later(t, () -> {
+                for (Vec3 c : craters) SkillFx.fx(level, "rpg:ember", c, Opt.of("size", 3.5, "life", 1.0, "speed", 4.0, "color", new double[] {1.0, 0.55, 0.15}, "alpha", 0.9));
+            });
+        }
+        // 불덩이 (1 컷) — 가운데 분화구에서 솟아 바다를 건너 내려앉는 자리로 (둥근 길)
+        for (int t = 8; t <= 72; t += 2) {
             int tt = t;
             Tasks.later(t, () -> {
-                double k = tt / 70.0;
-                Vec3 at = new Vec3(sky0.x + (land.x - sky0.x) * k, sky0.y + (land.y + 12 - sky0.y) * k, sky0.z + (land.z - sky0.z) * k);
-                SkillFx.fx(level, "rpg:fire_wall", at, Opt.of("size", 10.0 + k * 8, "life", 0.7, "color", new double[] {1.0, 0.45, 0.08}, "alpha", 0.95, "spin", tt * 12.0));
+                double k = (tt - 8) / 64.0;
+                double u = 1 - k;
+                Vec3 at = c0.scale(u * u).add(c1.scale(2 * u * k)).add(c2.scale(k * k));
+                SkillFx.fx(level, "rpg:fire_wall", at, Opt.of("size", 10.0 + k * 8, "life", 0.7, "color", lavaC, "alpha", 0.95, "spin", tt * 12.0));
                 SkillFx.fx(level, "rpg:ember", at, Opt.of("size", 8.0, "life", 1.0, "speed", 4.0, "color", new double[] {1.0, 0.62, 0.2}, "alpha", 0.9));
-                if (tt % 8 == 0) mmorpg.fabric.rune.RuneKit.skyFlare(level, at, 14 + k * 10, new double[] {1.0, 0.5, 0.1}, new double[] {1.0, 0.85, 0.5}, Opt.of("life", 0.5));
+                if (tt % 8 == 0) mmorpg.fabric.rune.RuneKit.skyFlare(level, at, 14 + k * 10, new double[] {1.0, 0.5, 0.1}, lavaW, Opt.of("life", 0.5));
             });
         }
         // 거인이 일어섬 (2 컷) — 수르트 엔티티 (싸움 없는 연출 배우)
@@ -400,7 +456,18 @@ public final class Ch5Scenes {
             SkillFx.play(level, "random.explode", p.position(), 0.5, 2.0);
             SkillFx.play(level, "random.anvil_land", p.position(), 0.6, 1.6);
         });
-        Tasks.later(330, () -> {
+        Tasks.later(206, () -> {
+            Vec3 front = eye.add(n.scale(3)).add(0, -0.5, 0);
+            SkillFx.fx(level, "rpg:bash_burst", front, Opt.of("dir", n.scale(-1), "size", 5.0, "life", 0.5, "color", lavaC, "alpha", 1.0));
+            SkillFx.fx(level, "rpg:fire_wall", eye.add(n.scale(4)), Opt.of("size", 7.0, "life", 0.9, "color", new double[] {1.0, 0.3, 0.05}, "alpha", 0.95));
+            mmorpg.fabric.rune.RuneKit.skyFlare(level, eye.add(n.scale(5)), 9, lavaC, lavaW, Opt.of("life", 0.6));
+            SkillFx.play(level, "random.explode", p.position(), 0.7, 1.6);
+        });
+        for (int t = 210; t <= 232; t += 3) {
+            Tasks.later(t, () -> SkillFx.fx(level, "rpg:ember", eye.add(n.scale(2 + BossKit.random() * 3)).add(side.scale((BossKit.random() - 0.5) * 6)),
+                    Opt.of("size", 2.5, "life", 0.8, "speed", 3.0, "color", new double[] {1.0, 0.55, 0.15}, "alpha", 0.95)));
+        }
+        Tasks.later(320, () -> {
             if (giant[0] != null) giant[0].discard();
         });
     }
@@ -474,7 +541,9 @@ public final class Ch5Scenes {
         RigActor[] fig = new RigActor[1];
         Tasks.later(46, () -> {
             BossKit.setBossFog(p, "rpg:void_collapse", false);
-            fig[0] = RigActor.spawn(level, fig0, yaw, new RigActor.Look("/assets/rpg/textures/entity/god/gardun.png", false, null, null, null).light(0xF6F2E8));
+            // 빛 사람 꼴 (사용자 "회색 마네킹처럼 보임"): 옷 · 얼굴 없는 흰 빛 몸 (tools/god_skins.py light_body) · 늘 밝게 · 금빛 테두리
+            fig[0] = RigActor.spawn(level, fig0, yaw, new RigActor.Look("/assets/rpg/textures/entity/god/light_body.png", false, null, null, null).light(0xFFF8EC))
+                    .outline(0xFFE2A0);
         });
         for (int t = 52; t <= 330; t += 3) {
             int tt = t;

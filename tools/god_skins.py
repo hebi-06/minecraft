@@ -885,6 +885,35 @@ def gravis():
     return s, cape
 
 
+def light_body():
+    """빛 사람 꼴 (2026-12-19 5-7 「2차 전직의 큰 기억」 — 사용자 "빛 사람 꼴: 회색 마네킹처럼 보임"): 옷 · 얼굴 무늬 없이 온몸이 흰 빛. 위 (머리 · 어깨) 가 가장
+    희고 아래 (다리) 로 갈수록 옅은 금빛 · 얼굴 앞은 하얗게 타서 가림. 겉옷 겹 없음. 넓은 팔 (RigActor Look.light 로 한 번 더 흰 빛 쪽으로 섞고 늘 밝게)"""
+    s = Skin(slim=False)
+    top, low = (255, 255, 252), (255, 236, 186)
+    # 부위마다 몸 높이 (머리 꼭대기 0 → 발 1) — 같은 높이는 같은 빛
+    span = {'head': (0.0, 0.25), 'body': (0.25, 0.62), 'rarm': (0.25, 0.62), 'larm': (0.25, 0.62), 'rleg': (0.62, 1.0), 'lleg': (0.62, 1.0)}
+    for part in ('head', 'body', 'rarm', 'larm', 'rleg', 'lleg'):
+        w, h, d = s.size(part)
+        a, b = span[part]
+        for face in ('top', 'bottom', 'right', 'front', 'left', 'back'):
+            u, v, fw, fh = s.rect(part, face)
+            for y in range(fh):
+                k = a if face == 'top' else b if face == 'bottom' else a + (b - a) * (y + 0.5) / fh
+                k = k ** 1.4
+                for x in range(fw):
+                    # 가장자리는 조금 더 금빛 (몸 둘레가 빛나 보이게)
+                    edge = 1.0 if x in (0, fw - 1) else 0.0
+                    t = min(1.0, k + edge * 0.25)
+                    c = tuple(round(top[i] + (low[i] - top[i]) * t) for i in range(3))
+                    s.px[u + x, v + y] = c + (255,)
+    # 얼굴 앞: 하얗게 탐 (눈 · 입 없음)
+    u, v, fw, fh = s.rect('head', 'front')
+    for y in range(fh):
+        for x in range(fw):
+            s.px[u + x, v + y] = (255, 255, 255, 255)
+    return s, None
+
+
 GODS = {
     'laeta': (laeta, True),
     'nivaria': (nivaria, True),
