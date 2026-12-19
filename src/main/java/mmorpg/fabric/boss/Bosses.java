@@ -118,7 +118,8 @@ public final class Bosses {
             new BossSurtr(),
             new BossVoidKnight(),
             new BossHel(),
-            new BossLaeta());
+            new BossLaeta(),
+            new BossFortia());
 
     /**
      * 2026-12-19 보스 영상 (VanillaProbe boss:&lt;키&gt;): 지원하는 모듈 (신의 시험 BossLaeta) 은 한 편에 싸움 전체가 들어가게 패턴 · 페이즈를 차례로 보여줌 (체력을

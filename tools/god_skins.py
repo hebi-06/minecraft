@@ -546,6 +546,113 @@ def fortia():
     return s, cape
 
 
+
+# ============================================================ 티아 (포르티아의 분신 — 5장 술집의 붉은 머리 싸움꾼, 2026-12-19 신의 시험 1페이즈)
+
+def tia():
+    """티아: 포르티아와 같은 얼굴 (술집 주인 "얼굴도 그대로고") · 붉은 머리 (굵게 하나로 땋아 내림) · 싸움꾼 옷 (가죽 조끼 · 감은 가슴천 · 허리띠 · 헐렁한
+    바지 · 장화) · 맨주먹 (팔목부터 주먹까지 흰 천을 감음). 보석 · 흑요석 · 문신 없음 (변장 — 신의 표시는 전환 때 타오르며 드러남). 넓은 팔"""
+    s = Skin(slim=False)
+    P = {
+        'S': '#8C5634', 's': '#6E3F24', 'n': '#55301A', 'o': '#A9704A',
+        'H': '#8E1F16', 'h': '#B8321F', 'l': '#D9542E', 'y': '#F08A24',
+        'E': '#F2A532', 'e': '#B4621A', 'w': '#FFF1C4', 'K': '#120C0A',
+        'm': '#4E2016', 'T': '#FFFFFF',
+        'V': '#4A2C18', 'v': '#33200F', 'D': '#6B4226', 'd': '#4A2C18', 'C': '#C47442', 'c': '#8E4E2A', 'k': '#E39C64',
+        'F': '#EDE5D6', 'f': '#C9BFAE', 'g': '#A99F8D',
+        'B': '#241A16', 'b': '#3A2C25',
+        'R': '#8E2A1E', 'r': '#6A1C14',
+    }
+    s.fill_part('head', P['H'])
+    s.grid('head', 'front', [
+        'HhHlHhlH',
+        'HlhHHhhH',
+        'HSSSSSSH',
+        'hKKSSKKh',
+        'SeESSEeS',
+        'SSSSSSSS',
+        'SSmTTmSS',
+        'SSSSSSSS',
+    ], P)
+    wave = lambda x, y: P['l'] if (x + 2 * y) % 5 == 0 else P['h'] if (x + y) % 3 == 0 else P['H']
+    for f in ('right', 'left', 'back', 'top'):
+        for y in range(8):
+            for x in range(8):
+                s.set('head', f, x, y, wave(x, y))
+    s.grid('head', 'right', ['........', '........', '........', '......SS', '.....sSS', '.....SSS', '......SS', '......sS'], P)
+    s.grid('head', 'left', ['........', '........', '........', 'SS......', 'SSs.....', 'SSS.....', 'SS......', 'Ss......'], P)
+    s.grid('head', 'bottom', ['HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HnnnnnnH', 'nnnnnnnn', 'nnnnnnnn', 'snnnnnns', 'ssssssss'], P)
+    # 겉 겹: 흐트러진 앞머리 · 옆머리 (눈썹 위까지) · 정수리
+    s.grid('head', 'front', ['HlHhHHlh', 'h.....hH', 'H......l', '........', '........', '........', '........', '........'], P, layer=1)
+    for f in ('right', 'left'):
+        for y in range(6):
+            for x in range(8):
+                if (f == 'right' and x >= 5 and y >= 3) or (f == 'left' and x <= 2 and y >= 3):
+                    continue
+                if (x + y) % 2 == 0:
+                    s.set('head', f, x, y, wave(x + 1, y), layer=1)
+    for y in range(8):
+        for x in range(8):
+            s.set('head', 'top', x, y, wave(x + 2, y), layer=1)
+            s.set('head', 'back', x, y, wave(x, y + 1), layer=1)
+
+    # 몸: 감은 가슴천 (흰) · 가죽 조끼 (앞 열림) · 맨 배 · 허리띠 (구리 고리) · 등: 굵게 하나로 땋은 머리 (허리까지)
+    s.fill_part('body', P['S'])
+    s.grid('body', 'front', [
+        'VVSSSSVV',
+        'VvSSSSvV',
+        'VFFFFFFV',
+        'VfFFFFfV',
+        'VFFgFFFV',
+        'VvSSSSvV',
+        'VVSoSSVV',
+        'VvSsSoVV',
+        'VVSSSSvV',
+        'BbBkCBbB',
+        'DDDccDDD',
+        'DdDDDDdD',
+    ], P)
+    s.grid('body', 'back', ['VVVVVVVV', 'VvVVVVvV', 'VFFFFFFV', 'VfFFFFfV', 'VVVVVVVV', 'VvVVVVvV',
+                            'VVVVVVVV', 'VvVVVVvV', 'VVVVVVVV', 'BbBBBBbB', 'DDDDDDDD', 'DdDDDDdD'], P)
+    for f in ('right', 'left'):
+        s.grid('body', f, ['VVVV', 'VvVV', 'FFFF', 'fFFf', 'VVVV', 'VvVV', 'VVVV', 'VvVV', 'VVVV', 'BbBB', 'DDDD', 'DdDD'], P)
+    s.grid('body', 'top', ['VVSSSSVV', 'VVSSSSVV', 'VVSSSSVV', 'VVVVVVVV'], P)
+    # 겉 겹: 땋은 머리 (등 가운데 · 허리까지 — 끝에 불씨 빛 묶음)
+    for y in range(11):
+        for x in (3, 4):
+            c = P['y'] if y == 10 else (P['l'] if (x + y) % 3 == 0 else P['h'] if (x + y) % 3 == 1 else P['H'])
+            s.set('body', 'back', x, y, c, layer=1)
+    for y in range(0, 8):
+        s.set('body', 'back', 2, y, P['H'] if y % 2 else P['h'], layer=1)
+        s.set('body', 'back', 5, y, P['h'] if y % 2 else P['H'], layer=1)
+    # 팔: 맨팔 · 팔목부터 주먹까지 흰 천을 감음 (맨주먹 싸움꾼) · 어깨에 작은 흉터
+    for arm in ('rarm', 'larm'):
+        s.fill_part(arm, P['S'])
+        for f in ('front', 'back', 'left', 'right'):
+            for x in range(4):
+                s.set(arm, f, x, 0, P['s'])
+                for y in range(7, 12):
+                    s.set(arm, f, x, y, P['F'] if (x + y) % 3 else (P['f'] if y % 2 else P['g']))
+            s.set(arm, f, 1, 3, P['o'])
+        s.fill(arm, 'bottom', P['f'])
+    s.set('rarm', 'front', 2, 2, P['n'])
+    s.set('rarm', 'front', 2, 3, P['n'])
+    # 다리: 헐렁한 가죽 바지 · 무릎 감개 · 짙은 장화
+    for leg in ('rleg', 'lleg'):
+        s.fill_part(leg, P['D'])
+        for f in ('front', 'back', 'left', 'right'):
+            for x in range(4):
+                if (x + 1) % 4 == 0:
+                    for y in range(0, 7):
+                        s.set(leg, f, x, y, P['d'])
+                s.set(leg, f, x, 5, P['F'] if x % 2 else P['f'])
+                for y in range(8, 12):
+                    s.set(leg, f, x, y, P['B'] if (x + y) % 4 else P['b'])
+                s.set(leg, f, x, 8, P['b'])
+        s.fill(leg, 'bottom', P['B'])
+    return s, None
+
+
 # ============================================================ 그라비스 (땅 · 규율, 페르시아풍, 남)
 
 def gravis():

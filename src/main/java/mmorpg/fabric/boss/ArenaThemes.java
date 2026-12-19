@@ -2609,6 +2609,133 @@ public final class ArenaThemes {
         return new Plan(stages, f);
     }
 
+    // ------------------------------------------------------------ 포르티아: 성벽 심장의 성지 (2026-12-19)
+
+    /** 성벽 심장의 성지: 타는 테의 폭 (필드 반지름에서 안쪽으로 — 모듈 BossFortia 의 edge.band 와 같게) · 가운데 화로 반지름 · 방패 담장 높이 */
+    public static final int FORTIA_BAND = 2;
+    public static final double FORTIA_BRAZIER = 2.2;
+    public static final int FORTIA_WALL_H = 5;
+
+    /**
+     * 2026-12-19 포르티아 (불 · 전쟁의 신 — 5장 5-5 「성지의 맞짱」, 사용자 "스토리 보스로 번개랑 불만 플레이어랑 싸우게"): 방패로 쌓은 둥근 방 (퀘스트 대본 —
+     * "한가운데 화로에 꺼지지 않는 불씨 하나 · 화로 위로 연기 구멍이 하늘에 뚫려 있다"). 붉은 사암 바닥 (가운데에서 여덟 갈래 방패 띠 · 둥근 띠 둘) · 가운데 화로
+     * (흑요석 테 · 금빛 모서리 · 꺼지지 않는 불 — 연기가 하늘로) · 가장자리 타는 테 (붉은 지옥 벽돌 · 금 박힌 흑암 — 모듈이 불꽃을 올림: 밀려나면 탐) ·
+     * 방패 담장 (흑암 벽돌 받침 · 검은 참나무 방패 층 · 안쪽에 붉은 · 주황 · 검은 깃발 방패) · 성문 넷 (흑암 기둥 · 들보 · 화톳불) · 담장 위 화톳불 여덟.
+     * 가운데 칸 (제단 자리) 은 비움 — 화로 테가 두르고 불씨가 덮음
+     */
+    private static Plan fortia(Ctx a) {
+        int R = a.R;
+        int H = a.H;
+        DoubleSupplier rand = seeded(a);
+        int EDGE = R + 2;
+        List<Spot> gates = polars(R + 1, GATE_DEG);
+        Gap onGate = (dx, dz) -> Math.abs(dx) <= 1 || Math.abs(dz) <= 1;
+        Ring ring = ringOf(R, onGate);
+        List<Flank> flanks = flanks(R, ring.cells, 2);
+        List<Put> struct = new ArrayList<>();
+        // 성문 기둥 (흑암 벽돌 · 높이 6) · 들보 (5층 — 검은 참나무) · 기둥 위 화톳불
+        for (Flank f : flanks) {
+            for (int dy = 0; dy <= 5; dy++) struct.add(put(f.dx, dy, f.dz, dy == 5 ? "minecraft:chiseled_polished_blackstone" : "minecraft:polished_blackstone_bricks"));
+            struct.add(put(f.dx, 6, f.dz, "minecraft:campfire", st("extinguished", false, "minecraft:cardinal_direction", "south")));
+        }
+        for (int gi = 0; gi < 4; gi++) {
+            Beam b = beam(flanks, gi);
+            for (int k = b.lo + 1; k <= b.hi - 1; k++) struct.add(put(b.dx(k), 5, b.dz(k), "minecraft:stripped_dark_oak_log", st("pillar_axis", b.alongZ ? "z" : "x")));
+        }
+        // 담장 안쪽의 깃발 방패 (세 칸마다 — 붉은 · 주황 · 검은, 두 줄)
+        String[] banners = {"minecraft:red_wall_banner", "minecraft:orange_wall_banner", "minecraft:black_wall_banner"};
+        for (int i = 0; i < ring.cells.size(); i++) {
+            Spot c = ring.cells.get(i);
+            if (Math.floorMod(c.dx * 7 + c.dz * 3, 3) != 0) continue;
+            int sx;
+            int sz;
+            String face;
+            if (Math.abs(c.dx) >= Math.abs(c.dz)) {
+                sx = -Integer.signum(c.dx);
+                sz = 0;
+                face = sx > 0 ? "east" : "west";
+            } else {
+                sx = 0;
+                sz = -Integer.signum(c.dz);
+                face = sz > 0 ? "south" : "north";
+            }
+            int bx = c.dx + sx;
+            int bz = c.dz + sz;
+            if (ring.cell.test(bx, bz) || hypot(bx, bz) > R + 0.5 || onGate.test(bx, bz)) continue;
+            int k = Math.floorMod(c.dx * 5 + c.dz * 11, 3);
+            struct.add(put(bx, k == 2 ? 3 : 2, bz, banners[k], st("minecraft:cardinal_direction", face)));
+        }
+        // 담장 위 화톳불 여덟 (사이 각)
+        List<Spot> fires = new ArrayList<>();
+        for (double deg : STONE_DEG) {
+            Spot q = nearestCell(ring.cells, polar(R + 1, deg));
+            fires.add(q);
+            struct.add(put(q.dx, FORTIA_WALL_H, q.dz, "minecraft:campfire", st("extinguished", false, "minecraft:cardinal_direction", "south")));
+        }
+        // 가운데 화로: 흑요석 테 (가운데 칸 비움 — 제단 자리) · 금빛 모서리 · 그 위 꺼지지 않는 불씨 (화톳불 — 연기가 하늘로)
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                boolean corner = dx != 0 && dz != 0;
+                struct.add(put(dx, 0, dz, corner ? "minecraft:gilded_blackstone" : "minecraft:polished_blackstone"));
+                struct.add(put(dx, 1, dz, corner ? "minecraft:polished_blackstone_wall" : "minecraft:polished_blackstone_slab"));
+            }
+        }
+        struct.add(put(0, 1, 0, "minecraft:campfire", st("extinguished", false, "minecraft:cardinal_direction", "south")));
+        List<Spot> posts = new ArrayList<>(spotsOf(flanks));
+        Painter floor = (dx, dz, r, deg) -> {
+            if (r > EDGE) return null;
+            if (r > R) return p("minecraft:polished_blackstone_bricks"); // 담장 받침
+            // 타는 테 (밀려나면 타는 곳 — 모듈이 불꽃을 올림)
+            if (r > R - FORTIA_BAND) {
+                double h = hash(a, dx, dz, 4);
+                return p(h < 0.12 ? "minecraft:gilded_blackstone" : h < 0.32 ? "minecraft:blackstone" : "minecraft:red_nether_bricks");
+            }
+            if (r > R - FORTIA_BAND - 1) return p("minecraft:polished_blackstone"); // 테 안쪽 둑
+            if (r <= 2.5) return p("minecraft:polished_blackstone");
+            if (r <= 3.5) return p("minecraft:chiseled_red_sandstone"); // 화로 둘레
+            // 여덟 갈래 방패 띠 (화로에서 담장으로) · 둥근 띠 둘 (r ≈ 6.5 · 10.5)
+            for (double d : STONE_DEG) {
+                if (Math.abs(angDist(deg * Math.PI / 180, d * Math.PI / 180)) * r <= 0.6) return p("minecraft:cut_red_sandstone");
+            }
+            if (Math.abs(r - 6.5) <= 0.5 || Math.abs(r - 10.5) <= 0.5) return p("minecraft:smooth_red_sandstone");
+            return p(hash(a, dx, dz) < 0.3 ? "minecraft:smooth_red_sandstone" : "minecraft:red_sandstone");
+        };
+        // 장식: 담장 밑 띠 — 부서진 방패 더미 (검은 참나무 다락 · 판) · 화로 그릇 (흑요석 위 불) 조금
+        List<Put> deco = new ArrayList<>();
+        Set<Long> taken = new HashSet<>();
+        for (int n = 0, tries = 0; n < 10 && tries < 500; tries++) {
+            double deg = rand.getAsDouble() * 360;
+            Spot q = polar(R + 1.6 + rand.getAsDouble() * 0.6, deg);
+            long k = cellKey(q.dx, q.dz);
+            if (taken.contains(k) || ring.cell.test(q.dx, q.dz) || onGate.test(q.dx, q.dz) || hypot(q.dx, q.dz) > EDGE || nearPost(posts, q.dx, q.dz)) continue;
+            taken.add(k);
+            deco.add(put(q.dx, 0, q.dz, rand.getAsDouble() < 0.5 ? "minecraft:dark_oak_slab" : "minecraft:dark_oak_trapdoor"));
+            n++;
+        }
+        Paint wallLow = p("minecraft:polished_blackstone_bricks");
+        Paint wallTop = p("minecraft:polished_blackstone_bricks");
+        List<Layer> walls = new ArrayList<>();
+        for (int dy = 0; dy < FORTIA_WALL_H; dy++) {
+            final int y = dy;
+            walls.add(new Layer(dy, (dx, dz, r, deg) -> {
+                if (!ring.cell.test(dx, dz)) return null;
+                if (y == 0 || y == FORTIA_WALL_H - 1) return y == 0 ? wallLow : wallTop;
+                // 방패 층: 칸 · 층마다 번갈아 (검은 참나무 판 · 벗긴 검은 참나무 · 가문비 — 쌓은 방패의 결)
+                int k = Math.floorMod(dx * 3 + dz * 5 + y * 2, 5);
+                return p(k == 0 ? "minecraft:spruce_planks" : k <= 2 ? "minecraft:dark_oak_planks" : "minecraft:stripped_dark_oak_wood");
+            }));
+        }
+        List<Stage> stages = List.of(
+                new Stage("땅 고르기", clearLayers(H, EDGE), List.of(), "dig.stone"),
+                new Stage("기초", List.of(fillLayer(-3, EDGE, p("minecraft:blackstone")), fillLayer(-2, EDGE, p("minecraft:polished_blackstone_bricks"))), List.of(), "dig.stone"),
+                new Stage("바닥", List.of(new Layer(-1, floor)), List.of(), "dig.stone"),
+                new Stage("방패 담장·화로", walls, struct, "dig.wood"),
+                new Stage("장식", List.of(), deco, "block.fire.ambient"));
+        Feat f = new Feat(List.of(), List.of(), gates, posts, List.of(), List.of(), null, List.of(), fires, List.of(), List.of(), List.of(), List.of());
+        return new Plan(stages, f);
+    }
+
     // ------------------------------------------------------------ 설계 고르기 · 작업 목록
 
     /** 테마 이름 (설정 BOSSES.<키>.arena.theme) → 설계 */
@@ -2626,6 +2753,7 @@ public final class ArenaThemes {
             case "void" -> voidHall(a);
             case "helheim" -> helheim(a);
             case "inae" -> inae(a);
+            case "fortia" -> fortia(a);
             default -> null;
         };
     }

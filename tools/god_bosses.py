@@ -140,7 +140,21 @@ def altar(key):
     write_json(os.path.join(RPG, "items", path + ".json"), {"model": {"type": "minecraft:model", "model": f"rpg:block/{path}"}}, 2)
 
 
+def disguise_skins():
+    """분신 스킨 (신의 시험 1페이즈 — 포르티아의 분신 티아): god_skins.py 의 그림 함수 → textures/entity/god/<이름>.png"""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import god_skins
+    d = os.path.join(RPG, "textures", "entity", "god")
+    os.makedirs(d, exist_ok=True)
+    for name, fn in (("tia", god_skins.tia),):
+        skin, _ = fn()
+        skin.save(os.path.join(d, name + ".png"))
+        print(f"분신 스킨 {name}.png")
+
+
 def main():
+    disguise_skins()
     more = load(os.path.join(CORE, "rules_more.json"))
     ent_path = os.path.join(RES, "mmorpg", "entities.json")
     rend_path = os.path.join(MM, "bedrock", "entities.json")

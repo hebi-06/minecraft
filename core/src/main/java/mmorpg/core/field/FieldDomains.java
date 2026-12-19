@@ -121,6 +121,7 @@ public final class FieldDomains {
                 case "void_knight" -> voidKnight(d);
                 case "surtr" -> surtr(d);
                 case "laeta" -> laeta(d);
+                case "fortia" -> fortia(d);
                 default -> {
                     continue;
                 }
@@ -176,7 +177,9 @@ public final class FieldDomains {
             java.util.Map.entry("void_knight", new FieldIsles.Table("boulder:22 crystal:18 vpillar:16 vspire:12 obsidian:14 vcrack:10 copse:8")),
             java.util.Map.entry("surtr", new FieldIsles.Table("lavavent:16 charred:20 rocks_basalt:24 obsidian:16 bones_soul:12 ruin_black:12")),
             // 2026-12-19 벼락맞이 터 (번개 나라 — 볏섬 · 작은 사당 · 이끼 바위 · 참나무 덤불)
-            java.util.Map.entry("laeta", new FieldIsles.Table("hay:22 shrine:12 rocks_moss:18 bush_oak:18 stump_oak:10 log_oak:8")));
+            java.util.Map.entry("laeta", new FieldIsles.Table("hay:22 shrine:12 rocks_moss:18 bush_oak:18 stump_oak:10 log_oak:8")),
+            // 2026-12-19 성벽 심장의 성지 (불 나라 — 붉은 바위 · 그을린 것 · 무너진 붉은 담 · 흑요석)
+            java.util.Map.entry("fortia", new FieldIsles.Table("rocks_red:22 charred:18 ruin_red:14 obsidian:12 bones_red:10 deadbush_red:12")));
 
     /**
      * 영역 가장자리 (2026-12-03 빈 곳 점검 — 사용자 "채워"): 고른 터 끝 (자리 r − 2 ~ r + 7 — 조형물 · 밀밭 · 뿌리 아치는 r − 3 안쪽) 에 8칸 격자마다 (0.62) 보스다운 낱 꾸밈.
@@ -443,6 +446,11 @@ public final class FieldDomains {
                 if (band - Math.floor(band) < 0.2) yield "minecraft:andesite";
                 yield q < 0.05 ? "minecraft:polished_andesite" : q < 0.15 ? "minecraft:andesite" : "minecraft:gravel";
             }
+            // 2026-12-19 성벽 심장의 성지: 붉은 사암 (다듬은 것 · 매끈한 것) · 흑암 얼룩 (그을린 자리)
+            case "fortia" -> {
+                if (muspelPatch(dx, dz, 3.1) > 1.55) yield q < 0.35 ? "minecraft:polished_blackstone" : "minecraft:blackstone";
+                yield q < 0.22 ? "minecraft:smooth_red_sandstone" : q < 0.32 ? "minecraft:cut_red_sandstone" : "minecraft:red_sandstone";
+            }
             default -> "minecraft:coarse_dirt";
         };
     }
@@ -467,6 +475,8 @@ public final class FieldDomains {
             case "hel" -> q < 0.35 ? "minecraft:skeleton_skull[rotation=" + rot + "]" : q < 0.7 ? "minecraft:white_candle[candles=" + (1 + rot % 3) + ",lit=true,waterlogged=false]"
                     : q < 0.85 ? "minecraft:soul_lantern[hanging=false,waterlogged=false]" : "minecraft:bone_block[axis=x]";
             case "laeta" -> q < 0.5 ? "minecraft:hay_block[axis=y]" : q < 0.75 ? "minecraft:lantern[hanging=false,waterlogged=false]" : "minecraft:short_grass";
+            case "fortia" -> q < 0.4 ? "minecraft:dead_bush" : q < 0.7 ? "minecraft:gilded_blackstone"
+                    : "minecraft:red_candle[candles=" + (1 + rot % 3) + ",lit=true,waterlogged=false]";
             default -> null;
         };
     }
@@ -1241,6 +1251,56 @@ public final class FieldDomains {
         b.fill(-4, hgt + 1, z, 4, hgt + 1, z, "minecraft:mangrove_planks");
         b.fill(-5, hgt + 2, z, 5, hgt + 2, z, "minecraft:polished_blackstone");
         b.set(0, hgt - 3, z, "minecraft:lantern[hanging=true,waterlogged=false]");
+    }
+
+    // ================================================================== 포르티아 (불 나라 섬)
+
+    /**
+     * 2026-12-19 성벽 심장의 성지 (불 나라 섬 0, 4640 · 어귀 = 북문 쪽): 원 밖으로 이어지는 붉은 사암 · 그을린 흑암 바닥 (Blend) · 북문에서 오는 흑암 길 · 길가에
+     * 꽂힌 방패 (검은 참나무 기둥 + 붉은 · 주황 · 검은 깃발 — 퀘스트 대본 "방패 한 장. 이름 하나.") · 화톳불 화로 · 붉은 사암 기둥 (위에 화톳불) · 부서진 방패
+     * 더미. 원 안 (게임 쪽 ArenaThemes fortia — 방패 담장 · 가운데 화로 · 타는 테) 과 같은 재료.
+     */
+    static void fortia(Dom d) {
+        int R = d.R;
+        int F = d.F;
+        Blueprint b = d.main();
+        avenue(b, R + 2, F - 9, 2, "minecraft:polished_blackstone_bricks|minecraft:blackstone|minecraft:polished_blackstone_bricks|minecraft:cut_red_sandstone");
+        String[] cols = {"red", "orange", "black"};
+        // 길가에 꽂힌 방패 (4칸마다 양쪽 — 몇은 비움)
+        for (int z = R + 5; z <= F - 12; z += 4) {
+            for (int x : new int[] {-4, 4}) {
+                if (h(x, z, 321) < 0.25) continue;
+                b.fill(x, 1, z, x, 2, z, "minecraft:dark_oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
+                String col = cols[(int) Math.min(2, h(x, z, 322) * 3)];
+                b.set(x + (x < 0 ? 1 : -1), 2, z, "minecraft:" + col + "_wall_banner[facing=" + (x < 0 ? "east" : "west") + "]");
+            }
+        }
+        // 화톳불 화로 (길가 — 흑암 받침)
+        for (int z = R + 8; z <= F - 14; z += 9) {
+            for (int x : new int[] {-7, 7}) {
+                b.set(x, 1, z, "minecraft:polished_blackstone");
+                b.set(x, 2, z, "minecraft:campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]");
+            }
+        }
+        // 원 둘레 곳곳 (거리 · 각도 고르지 않게): 붉은 사암 기둥 (위에 화톳불) · 부서진 방패 더미
+        for (int k = 0; k < 10; k++) {
+            double a = Math.PI * 2 * k / 10 + 0.2 + h(k, 2, 323) * 0.4;
+            int r = R + 7 + (int) (h(k, 3, 324) * (F - R - 14));
+            int x = (int) Math.round(Math.cos(a) * r);
+            int z = (int) Math.round(Math.sin(a) * r);
+            if (Math.abs(x) <= 10 && z >= R + 2) continue; // 길
+            if (k % 2 == 0) {
+                int hh = 4 + (int) (h(k, 1, 325) * 5);
+                b.fill(x, 1, z, x, hh, z, "minecraft:cut_red_sandstone");
+                b.set(x, hh + 1, z, "minecraft:chiseled_red_sandstone");
+                b.set(x, hh + 2, z, "minecraft:campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]");
+            } else {
+                b.set(x, 1, z, "minecraft:dark_oak_slab[type=bottom,waterlogged=false]");
+                b.set(x + 1, 1, z, "minecraft:dark_oak_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]");
+                b.set(x, 1, z + 1, "minecraft:spruce_slab[type=bottom,waterlogged=false]");
+                b.set(x - 1, 1, z, "minecraft:" + cols[k % 3] + "_banner[rotation=" + (int) (h(k, 4, 326) * 16) + "]");
+            }
+        }
     }
 
     // ================================================================== 수르트 (무스펠 섬)
