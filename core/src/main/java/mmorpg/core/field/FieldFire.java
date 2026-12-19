@@ -639,8 +639,8 @@ public final class FieldFire {
             poles.fill(-3, 0, dz, 3, 0, dz, "minecraft:polished_blackstone_bricks");
         }
         bps.add(poles);
-        // 술집 (서쪽 — 앞이 동쪽 광장)
-        Blueprint tavern = FieldTown.front(x - 18, g, z + 1, "east", 11, 21);
+        // 술집 「뿔잔의 집」 (서쪽 — 앞 박공이 동쪽 광장 · 2026-12-19 2판: 상자 집 → 바이킹 긴 집)
+        Blueprint tavern = FieldTown.front(x - 17, g, z + 1, "east", TW, TD);
         tavern(tavern);
         bps.add(tavern);
         // 연병장 (동쪽)
@@ -662,6 +662,25 @@ public final class FieldFire {
             Blueprint f = new Blueprint(x + p[0], g, z + p[1], "south");
             roastPit(f);
             bps.add(f);
+        }
+        // 2026-12-19 2판 (사용자에게 보낸 1판 사진이 비어 보였음): 광장 둘레 무기 걸이 · 방패 더미 · 전사들의 천막 넷 더
+        int[][] racks = {{-11, -16, 0}, {11, -16, 0}, {-21, 13, 0}, {16, 6, 1}, {24, -20, 0}, {-16, 24, 0}};
+        for (int i = 0; i < racks.length; i++) {
+            Blueprint r = new Blueprint(x + racks[i][0], g, z + racks[i][1], racks[i][2] == 0 ? "south" : "east");
+            weaponRack(r, i);
+            bps.add(r);
+        }
+        int[][] piles = {{-9, 15}, {9, -18}, {20, 18}, {-24, -10}, {30, 12}};
+        for (int i = 0; i < piles.length; i++) {
+            Blueprint pl = new Blueprint(x + piles[i][0], g, z + piles[i][1], i % 2 == 0 ? "south" : "west");
+            shieldPile(pl, i);
+            bps.add(pl);
+        }
+        int[][] more = {{-22, 34}, {22, 36}, {42, -18}};
+        for (int i = 0; i < more.length; i++) {
+            Blueprint t = new Blueprint(x + more[i][0], g, z + more[i][1], i % 2 == 0 ? "south" : "north");
+            smallTent(t, i + 3);
+            bps.add(t);
         }
     }
 
@@ -722,57 +741,172 @@ public final class FieldFire {
         b.set(0, 2, 0, "minecraft:air");
     }
 
-    /** 술집: 긴 나무 집 (짙은 참나무 · 붉은 사암 기단) · 지붕 끝 뿔 장식 · 안 (긴 탁자 둘 · 의자 · 술통 · 화덕 · 계산대) · NPC 24 티아 · 25 술집 주인 */
+    /** 술집 너비 · 길이 (설계 x 0 ~ TW−1 · z 0 ~ TD−1 — 앞 박공 z = TD−1) */
+    static final int TW = 15, TD = 27;
+
+    /** 술집 긴 벽의 반너비 (배 모양 — 가운데 6 · 끝 5) */
+    static int hallHalf(int z) {
+        double t = (z - (TD - 1) / 2.0) / ((TD - 3) / 2.0);
+        return 5 + (int) Math.round(Math.max(0, Math.min(1, 1 - t * t * 1.6)));
+    }
+
+    /** 지붕 마루 높이 (설계 y) */
+    static final int RIDGE = 12;
+
+    /**
+     * 술집 「뿔잔의 집」 (2026-12-19 2판 — 1판은 상자 집이라 사진에서 비어 보였음): 바이킹 긴 집 — 배처럼 가운데가 불룩한 긴 벽 (짙은 참나무 기둥 · 벗긴 짙은 참나무
+     * 널벽 · 흑암 기단), 끝으로 갈수록 처마가 올라가는 가파른 지붕 (짙은 참나무 계단 · 가문비 처마 줄 · 마루 들보), 박공마다 엇갈린 널 끝의 뼈 뿔, 앞 박공 큰 방패 ·
+     * 처마 밑 마루 · 화로 기둥 둘. 안: 가운데 긴 화덕 (모닥불 넷), 긴 탁자 둘 · 의자, 뒤 계산대 · 술통 벽, 매단 등불, 걸린 방패 · 깃발. NPC 24 티아 · 25 술집 주인
+     */
     static void tavern(Blueprint b) {
-        int W = 11;
-        int D = 21;
-        int H = 5;
-        FieldTown.Style st = new FieldTown.Style("minecraft:dark_oak_log", "minecraft:dark_oak_planks", "minecraft:dark_oak_stairs", "minecraft:nether_brick_stairs",
-                "minecraft:red_nether_bricks", "minecraft:red_sandstone|minecraft:cut_red_sandstone|minecraft:red_sandstone", "minecraft:spruce_planks",
-                "minecraft:dark_oak_door", "minecraft:dark_oak_fence");
-        FieldTown.longhouse(b, W, D, H, st, null);
-        int c = W / 2;
-        int top = H + c + 1;
-        // 뿔 장식 (박공 끝 — 뼈 블록 둘이 위로 휨)
-        for (int z : new int[] {-2, D + 1}) {
-            b.set(c - 1, top + 1, z, "minecraft:bone_block[axis=y]");
-            b.set(c + 1, top + 1, z, "minecraft:bone_block[axis=y]");
-            b.set(c - 2, top + 2, z, "minecraft:bone_block[axis=x]");
-            b.set(c + 2, top + 2, z, "minecraft:bone_block[axis=x]");
-            b.set(c - 3, top + 3, z, "minecraft:end_rod[facing=up]");
-            b.set(c + 3, top + 3, z, "minecraft:end_rod[facing=up]");
-        }
-        // 안을 비우고 다시 꾸밈 (longhouse 의 침대 · 책장 대신)
-        b.air(1, 1, 1, W - 2, H - 1, D - 2);
-        // 긴 탁자 둘 (울타리 다리 · 가문비 판) · 의자 (계단)
-        for (int tx : new int[] {3, W - 4}) {
-            for (int z = 4; z <= D - 6; z++) {
-                b.set(tx, 1, z, "minecraft:spruce_fence");
-                b.set(tx, 2, z, "minecraft:spruce_pressure_plate");
-                if (z % 2 == 0) {
-                    b.set(tx - 1, 1, z, "minecraft:spruce_stairs[facing=east,half=bottom]");
-                    b.set(tx + 1, 1, z, "minecraft:spruce_stairs[facing=west,half=bottom]");
+        int c = TW / 2;
+        b.air(0, 1, 0, TW - 1, RIDGE + 5, TD - 1);
+        for (int z = 0; z < TD; z++) {
+            int zw = Math.max(1, Math.min(TD - 2, z));
+            int hw = hallHalf(zw);
+            boolean wallRow = z >= 1 && z <= TD - 2;
+            boolean gable = z == 1 || z == TD - 2;
+            for (int dx = -(hw + 1); dx <= hw + 1; dx++) {
+                int x = c + dx;
+                int ax = Math.abs(dx);
+                int roof = RIDGE - ax;
+                // 바닥 · 기단
+                if (wallRow && ax <= hw) b.set(x, 0, z, ax == hw || gable ? "minecraft:polished_blackstone_bricks|minecraft:cobbled_deepslate" : "minecraft:spruce_planks|minecraft:dark_oak_planks|minecraft:spruce_planks");
+                // 벽: 긴 벽 (|dx| = hw) · 박공 (z = 1 · TD−2) — 지붕 밑까지
+                if (wallRow && (ax == hw || gable && ax < hw)) {
+                    boolean post = ax == hw && ((z - 1) % 4 == 0 || gable);
+                    for (int y = 1; y < roof; y++) {
+                        String w;
+                        if (post) w = "minecraft:dark_oak_log[axis=y]";
+                        else if (y == 4 && ax == hw) w = "minecraft:dark_oak_log[axis=z]";
+                        else if (y == 4 && gable) w = "minecraft:dark_oak_log[axis=x]";
+                        else w = "minecraft:stripped_dark_oak_log[axis=y]";
+                        b.set(x, y, z, w);
+                    }
+                    // 긴 벽 창 (기둥 사이 가운데 · 높이 3 한 칸)
+                    if (ax == hw && !gable && (z - 3) % 4 == 0 && z > 2 && z < TD - 3) b.set(x, 3, z, "minecraft:spruce_trapdoor[facing=" + (dx < 0 ? "west" : "east") + ",half=top,open=true]");
+                }
+                // 지붕: 마루 들보 · 비탈 (계단 — 높은 쪽이 가운데) · 처마 줄 (가문비) · 속 (가문비 판)
+                if (ax == 0) {
+                    b.set(x, RIDGE, z, "minecraft:dark_oak_log[axis=z]");
+                    b.set(x, RIDGE + 1, z, z == 0 || z == TD - 1 ? "minecraft:air" : "minecraft:spruce_slab[type=bottom]");
+                } else {
+                    String face = dx < 0 ? "east" : "west";
+                    b.set(x, roof, z, (ax == hw + 1 ? "minecraft:spruce_stairs" : "minecraft:dark_oak_stairs") + "[facing=" + face + ",half=bottom]");
+                    if (ax <= hw && wallRow) b.set(x, roof - 1, z, "minecraft:spruce_planks");
                 }
             }
         }
-        // 계산대 · 술통 (뒤쪽) · 화덕 (가운데 앞) · 매단 등불
-        b.fill(1, 1, 2, W - 2, 1, 2, "minecraft:dark_oak_planks");
-        b.set(c, 1, 2, "minecraft:dark_oak_trapdoor[facing=south,half=top,open=false]");
-        for (int x = 1; x <= W - 2; x += 2) {
-            b.set(x, 1, 1, "minecraft:barrel[facing=south]");
-            b.set(x, 2, 1, "minecraft:barrel[facing=south]");
+        // 박공 끝: 엇갈린 널 (마루 위로 X) · 뼈 뿔
+        for (int z : new int[] {0, TD - 1}) {
+            for (int s2 : new int[] {-1, 1}) {
+                b.set(c + s2, RIDGE + 1, z, "minecraft:dark_oak_planks");
+                b.set(c + s2 * 2, RIDGE + 2, z, "minecraft:dark_oak_planks");
+                b.set(c + s2 * 3, RIDGE + 3, z, "minecraft:bone_block[axis=y]");
+                b.set(c + s2 * 3, RIDGE + 4, z, "minecraft:bone_block[axis=x]");
+                b.set(c + s2 * 4, RIDGE + 4, z, "minecraft:end_rod[facing=" + (s2 < 0 ? "west" : "east") + "]");
+            }
+            b.set(c, RIDGE + 1, z, "minecraft:dark_oak_planks");
         }
-        b.set(c, 1, D - 4, "minecraft:campfire[lit=true,signal_fire=false]");
-        for (int z = 5; z < D - 3; z += 5) {
-            b.set(c, H, z, "minecraft:lantern[hanging=true]");
-            b.set(c, H - 1, z, "minecraft:air");
+        // 앞 (z = TD−2 박공): 문 (너비 3 · 높이 3) · 문틀 · 위에 큰 방패 · 처마 밑 마루 · 화로 기둥 둘 · 매단 등불
+        int fz = TD - 2;
+        b.air(c - 1, 1, fz, c + 1, 3, fz);
+        b.fill(c - 2, 1, fz, c - 2, 4, fz, "minecraft:dark_oak_log[axis=y]");
+        b.fill(c + 2, 1, fz, c + 2, 4, fz, "minecraft:dark_oak_log[axis=y]");
+        b.fill(c - 1, 4, fz, c + 1, 4, fz, "minecraft:dark_oak_log[axis=x]");
+        b.set(c, 4, fz, "minecraft:chiseled_red_sandstone");
+        b.set(c - 3, 3, fz + 1, "minecraft:red_wall_banner[facing=south]");
+        b.set(c + 3, 3, fz + 1, "minecraft:red_wall_banner[facing=south]");
+        // 큰 방패 (지름 5 — 붉은 · 검은 넷으로 나눔 · 쇠 꼭지): 문 위 박공 (y 6 ~ 10)
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dy = -2; dy <= 2; dy++) {
+                double r = Math.hypot(dx, dy);
+                if (r > 2.4) continue;
+                String sh = r > 1.8 ? "minecraft:dark_oak_planks" : dx == 0 && dy == 0 ? "minecraft:iron_block" : (dx >= 0) == (dy >= 0) ? "minecraft:red_terracotta" : "minecraft:black_terracotta";
+                b.set(c + dx, 8 + dy, fz + 1, sh);
+            }
         }
-        // 엎어진 술잔 (바닥 — 갈색 버섯 화분) · 벽에 걸린 방패
-        b.set(c + 2, 1, 7, "minecraft:decorated_pot");
-        b.set(1, 3, 8, "minecraft:red_wall_banner[facing=east]");
-        b.set(W - 2, 3, 12, "minecraft:black_wall_banner[facing=west]");
+        b.fill(c - 5, 0, TD - 1, c + 5, 0, TD - 1, "minecraft:spruce_planks");
+        for (int s2 : new int[] {-1, 1}) {
+            int px = c + s2 * 4;
+            b.fill(px, 1, TD - 1, px, RIDGE - 4 - 1, TD - 1, "minecraft:dark_oak_fence");
+            b.set(c + s2 * 3, 1, TD - 1, "minecraft:barrel[facing=up]");
+            b.set(c + s2 * 6, 0, TD, "minecraft:polished_blackstone_bricks");
+            b.fill(c + s2 * 6, 1, TD, c + s2 * 6, 2, TD, "minecraft:dark_oak_log[axis=y]");
+            b.set(c + s2 * 6, 3, TD, "minecraft:campfire[lit=true,signal_fire=false]");
+        }
+        b.set(c, 5, TD - 1, "minecraft:lantern[hanging=true]");
+        // 안: 가운데 긴 화덕 (흑암 테 · 마그마 · 모닥불 넷)
+        for (int z = 7; z <= 19; z++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                boolean rim = dx != 0 || z == 7 || z == 19;
+                b.set(c + dx, 0, z, rim ? "minecraft:polished_blackstone_bricks" : "minecraft:magma_block");
+                if (rim) b.set(c + dx, 1, z, "minecraft:polished_blackstone_slab[type=bottom]");
+            }
+            if (z % 3 == 0 && z > 7 && z < 19) b.set(c, 1, z, "minecraft:campfire[lit=true,signal_fire=false]");
+        }
+        // 긴 탁자 둘 (|dx| 3 — 울타리 다리 · 가문비 판) · 의자 (|dx| 4 · 2 — 탁자 쪽을 봄)
+        for (int s2 : new int[] {-1, 1}) {
+            for (int z = 6; z <= 20; z++) {
+                b.set(c + s2 * 3, 1, z, z % 2 == 0 ? "minecraft:spruce_fence" : "minecraft:spruce_slab[type=top]");
+                if (z % 2 == 0) b.set(c + s2 * 3, 2, z, "minecraft:spruce_pressure_plate");
+                else b.set(c + s2 * 3, 1, z, "minecraft:spruce_slab[type=top]");
+                if (z % 3 != 2) {
+                    b.set(c + s2 * 4, 1, z, "minecraft:spruce_stairs[facing=" + (s2 < 0 ? "west" : "east") + ",half=bottom]");
+                    b.set(c + s2 * 2, 1, z, "minecraft:spruce_stairs[facing=" + (s2 < 0 ? "east" : "west") + ",half=bottom]");
+                }
+            }
+            // 탁자 위 술잔 (꽃 화분 — 빈 것) · 고기 (구운 · 장식 화분)
+            b.set(c + s2 * 3, 2, 9, "minecraft:flower_pot");
+            b.set(c + s2 * 3, 2, 15, "minecraft:decorated_pot");
+        }
+        // 뒤: 계산대 (z 4 — 짙은 참나무 · 위 반 블록) · 술통 벽 (z 2 — 둘씩 쌓음) · 걸린 방패
+        for (int dx = -4; dx <= 4; dx++) {
+            b.set(c + dx, 1, 4, dx == 0 ? "minecraft:dark_oak_trapdoor[facing=south,half=top,open=false]" : "minecraft:dark_oak_planks");
+            if (dx != 0) b.set(c + dx, 2, 4, "minecraft:dark_oak_slab[type=bottom]");
+            if (Math.abs(dx) % 2 == 0) {
+                b.set(c + dx, 1, 2, "minecraft:barrel[facing=south]");
+                b.set(c + dx, 2, 2, "minecraft:barrel[facing=south]");
+            } else b.set(c + dx, 1, 2, "minecraft:barrel[facing=up]");
+        }
+        b.set(c, 3, 2, "minecraft:barrel[facing=south]");
+        // 매단 등불 (사슬) · 벽 깃발 · 벽 방패 (테라코타 둥근 작은 방패)
+        for (int z = 6; z <= 21; z += 5) {
+            for (int s2 : new int[] {-1, 1}) {
+                int x = c + s2 * 3;
+                int top = RIDGE - 3 - 1;
+                b.fill(x, 6, z, x, top, z, "minecraft:iron_chain[axis=y]");
+                b.set(x, 5, z, "minecraft:lantern[hanging=true]");
+            }
+        }
+        for (int z = 9; z <= 17; z += 4) {
+            for (int s2 : new int[] {-1, 1}) {
+                int hw = hallHalf(z);
+                b.set(c + s2 * (hw - 1), 3, z, "minecraft:" + (z == 13 ? "black" : "red") + "_wall_banner[facing=" + (s2 < 0 ? "east" : "west") + "]");
+            }
+        }
         b.mark("npc_25", c + 0.5, 1, 3.5, "south");
-        b.mark("npc_24", c - 1 + 0.5, 1, 9.5, "east");
+        b.mark("npc_24", c + 2 + 0.5, 1, 11.5, "east");
+    }
+
+    /** 무기 걸이 (울타리 틀 · 창 셋 · 방패 하나 — 연병장 · 광장 둘레) */
+    static void weaponRack(Blueprint b, int seed) {
+        b.fill(-1, 1, 0, 1, 1, 0, "minecraft:dark_oak_fence");
+        b.fill(-1, 2, 0, 1, 2, 0, "minecraft:dark_oak_slab[type=bottom]");
+        for (int dx = -1; dx <= 1; dx++) b.set(dx, 3, 0, "minecraft:lightning_rod[facing=up]");
+        b.set(seed % 2 == 0 ? 2 : -2, 1, 0, "minecraft:" + (seed % 3 == 0 ? "red" : "black") + "_terracotta");
+        b.set(seed % 2 == 0 ? 2 : -2, 2, 0, "minecraft:dark_oak_trapdoor[facing=north,half=bottom,open=true]");
+    }
+
+    /** 방패 더미 (둥근 방패를 기대 놓음 — 붉은 · 검은 테라코타 · 다락문 테) */
+    static void shieldPile(Blueprint b, int seed) {
+        String[] cols = {"minecraft:red_terracotta", "minecraft:black_terracotta", "minecraft:orange_terracotta"};
+        for (int i = 0; i < 3; i++) {
+            b.set(i - 1, 1, 0, cols[(seed + i) % 3]);
+            b.set(i - 1, 2, 0, "minecraft:spruce_trapdoor[facing=south,half=bottom,open=true]");
+        }
+        b.set(0, 1, 1, "minecraft:hay_block");
+        b.set(1, 1, 1, "minecraft:barrel[facing=up]");
     }
 
     /** 연병장: 모래 마당 (21 × 17) · 둘레 낮은 울타리 · 허수아비 넷 (자리표 dummy) · 큰 북 (붉은 가죽 · 흰 테) · 창 걸이 · NPC 26 교관 전사 */

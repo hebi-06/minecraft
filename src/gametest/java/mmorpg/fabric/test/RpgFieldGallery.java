@@ -123,7 +123,8 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             new Shot("ff_09_bastion_room", -112, 112, 4812, -112, 86, 4838),
             new Shot("ff_10_village_aerial", 0, 108, 4585, 0, 78, 4660),
             new Shot("ff_11_chief_tent", 0, 94, 4650, 0, 96, 4678),
-            new Shot("ff_12_tavern", -6, 94, 4650, -20, 93, 4651),
+            new Shot("ff_12_tavern", -1, 98, 4640, -26, 94, 4652),
+            new Shot("ff_15_tavern_hall", -37, 93, 4651, -18, 92, 4651),
             new Shot("ff_13_drill_ground", 27, 98, 4625, 27, 91, 4643),
             new Shot("ff_14_island_aerial", -70, 170, 4745, 0, 112, 4865));
 
