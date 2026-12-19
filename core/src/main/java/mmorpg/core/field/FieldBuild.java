@@ -63,6 +63,8 @@ public final class FieldBuild {
         FieldHel.build(t, out, marks);
         FieldDomains.build(t, out, marks);
         FieldDecor.build(t, out, marks);
+        // 2026-12-19 불 나라 섬 방패 성벽 (5장) — 섬 꾸밈 · 보스 영역 뒤 (그 칸을 덮음)
+        FieldFire.build(t, out, marks);
         return new Built(List.copyOf(out), List.copyOf(marks));
     }
 

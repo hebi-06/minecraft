@@ -107,6 +107,26 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             new Shot("fb_13_town_aerial", 0, 130, 190, 0, 75, 40),
             new Shot("fb_14_royal_hall", -19, 81, -4, -34, 78, -6));
 
+    /**
+     * only=fieldf: 2026-12-19 불 나라 섬 방패 성벽 (5장 — 사용자 "성벽부터 다"): 큰 성벽 바다 쪽 면 · 동쪽 끝에서 길게 · 큰 문 · 굴 · 테라스 · 망루 (티아의 자리) ·
+     * 안쪽 면 · 성지 보루 (북쪽 · 방 안) · 족장의 천막 마을 (하늘 · 천막 · 술집 · 연병장) · 섬 남쪽 하늘에서
+     */
+    private static final List<Shot> SHOTS_F = List.of(
+            new Shot("ff_01_wall_sea", 70, 104, 4955, 10, 112, 4882),
+            new Shot("ff_02_wall_east", 300, 140, 4880, 60, 115, 4875),
+            new Shot("ff_03_gate_out", 0, 93, 4952, 0, 99, 4915),
+            new Shot("ff_04_tunnel", 0, 88, 4930, 0, 92, 4860),
+            new Shot("ff_05_terrace", -30, 142, 4838, 10, 124, 4890),
+            new Shot("ff_06_turret_seat", 0, 132, 4895, 0, 138, 4922),
+            new Shot("ff_07_wall_inner", 80, 100, 4770, 0, 108, 4840),
+            new Shot("ff_08_bastion_north", -112, 97, 4775, -112, 95, 4825),
+            new Shot("ff_09_bastion_room", -112, 112, 4812, -112, 86, 4838),
+            new Shot("ff_10_village_aerial", 0, 108, 4585, 0, 78, 4660),
+            new Shot("ff_11_chief_tent", 0, 80, 4650, 0, 82, 4678),
+            new Shot("ff_12_tavern", -6, 80, 4650, -20, 79, 4651),
+            new Shot("ff_13_drill_ground", 27, 84, 4625, 27, 77, 4643),
+            new Shot("ff_14_island_aerial", -120, 190, 4650, 0, 110, 4860));
+
     /** only=fieldc: 거점 · 작은 마을 · 신전 · 세계수 (빈터 바이옴 — 나무 · 현무암 기둥에 묻히지 않는지) */
     private static final List<Shot> SHOTS_C = List.of(
             new Shot("fc_01_hamlet", 243, 89, -153, 255, 74, -120),
@@ -270,7 +290,8 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         boolean i6 = RpgProdSmoke.only("fieldi");
         boolean o7 = RpgProdSmoke.only("fieldo");
         boolean g8 = RpgProdSmoke.only("fieldg");
-        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4 && !d5 && !i6 && !o7 && !g8) return;
+        boolean f9 = RpgProdSmoke.only("fieldf");
+        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4 && !d5 && !i6 && !o7 && !g8 && !f9) return;
         ctx.getInput().resizeWindow(1280, 720);
         try (TestSingleplayerContext world = ctx.worldBuilder()
                 .setUseConsistentSettings(false)
@@ -309,6 +330,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 if (i6) for (Shot s : poiShots()) shot(ctx, server, world, s, sampler);
                 if (o7) for (Shot s : overviewShots()) shot(ctx, server, world, s, sampler);
                 if (g8) gateShots(ctx, server, world, sampler);
+                if (f9) for (Shot s : SHOTS_F) shot(ctx, server, world, s, sampler);
             } finally {
                 sampler.stop();
             }

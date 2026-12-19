@@ -1261,46 +1261,7 @@ public final class FieldDomains {
      * 더미. 원 안 (게임 쪽 ArenaThemes fortia — 방패 담장 · 가운데 화로 · 타는 테) 과 같은 재료.
      */
     static void fortia(Dom d) {
-        int R = d.R;
-        int F = d.F;
-        Blueprint b = d.main();
-        avenue(b, R + 2, F - 9, 2, "minecraft:polished_blackstone_bricks|minecraft:blackstone|minecraft:polished_blackstone_bricks|minecraft:cut_red_sandstone");
-        String[] cols = {"red", "orange", "black"};
-        // 길가에 꽂힌 방패 (4칸마다 양쪽 — 몇은 비움)
-        for (int z = R + 5; z <= F - 12; z += 4) {
-            for (int x : new int[] {-4, 4}) {
-                if (h(x, z, 321) < 0.25) continue;
-                b.fill(x, 1, z, x, 2, z, "minecraft:dark_oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
-                String col = cols[(int) Math.min(2, h(x, z, 322) * 3)];
-                b.set(x + (x < 0 ? 1 : -1), 2, z, "minecraft:" + col + "_wall_banner[facing=" + (x < 0 ? "east" : "west") + "]");
-            }
-        }
-        // 화톳불 화로 (길가 — 흑암 받침)
-        for (int z = R + 8; z <= F - 14; z += 9) {
-            for (int x : new int[] {-7, 7}) {
-                b.set(x, 1, z, "minecraft:polished_blackstone");
-                b.set(x, 2, z, "minecraft:campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]");
-            }
-        }
-        // 원 둘레 곳곳 (거리 · 각도 고르지 않게): 붉은 사암 기둥 (위에 화톳불) · 부서진 방패 더미
-        for (int k = 0; k < 10; k++) {
-            double a = Math.PI * 2 * k / 10 + 0.2 + h(k, 2, 323) * 0.4;
-            int r = R + 7 + (int) (h(k, 3, 324) * (F - R - 14));
-            int x = (int) Math.round(Math.cos(a) * r);
-            int z = (int) Math.round(Math.sin(a) * r);
-            if (Math.abs(x) <= 10 && z >= R + 2) continue; // 길
-            if (k % 2 == 0) {
-                int hh = 4 + (int) (h(k, 1, 325) * 5);
-                b.fill(x, 1, z, x, hh, z, "minecraft:cut_red_sandstone");
-                b.set(x, hh + 1, z, "minecraft:chiseled_red_sandstone");
-                b.set(x, hh + 2, z, "minecraft:campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]");
-            } else {
-                b.set(x, 1, z, "minecraft:dark_oak_slab[type=bottom,waterlogged=false]");
-                b.set(x + 1, 1, z, "minecraft:dark_oak_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]");
-                b.set(x, 1, z + 1, "minecraft:spruce_slab[type=bottom,waterlogged=false]");
-                b.set(x - 1, 1, z, "minecraft:" + cols[k % 3] + "_banner[rotation=" + (int) (h(k, 4, 326) * 16) + "]");
-            }
-        }
+        // 2026-12-19 성벽 심장의 보루 (core FieldFire.Bastion) 가 방 · 벽 · 기둥 · 바닥을 지음 — 영역 꾸밈은 없음 (가장자리 낱 꾸밈 · 바닥 이음만)
     }
 
     // ================================================================== 수르트 (무스펠 섬)

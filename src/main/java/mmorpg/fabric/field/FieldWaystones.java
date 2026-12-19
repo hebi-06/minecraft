@@ -47,7 +47,7 @@ public final class FieldWaystones {
 
     /** 이름 (이야기 차례 — 창의 차례 · 2026-11-28 나라 섬 둘: 번개 나라 (20렙 — 바다 다음) · 바위 나라 (55렙 — 끝)) */
     static final List<String> ORDER = List.of("waystone_midgard", "waystone_farm", "waystone_desert", "waystone_sea", "waystone_thunder", "waystone_snow",
-            "waystone_north", "waystone_shield", "waystone_muspel", "waystone_void", "waystone_rift", "waystone_sage");
+            "waystone_north", "waystone_shield", "waystone_fire", "waystone_muspel", "waystone_void", "waystone_rift", "waystone_sage");
 
     static final Map<String, String> NAMES = Map.ofEntries(
             Map.entry("waystone_midgard", "마을 광장"),
@@ -58,6 +58,7 @@ public final class FieldWaystones {
             Map.entry("waystone_snow", "눈꽃성 남쪽 광장 (눈꽃성 섬)"),
             Map.entry("waystone_north", "스카디의 사냥막 (북쪽 섬)"),
             Map.entry("waystone_shield", "방패 성벽 북문 (불 나라 섬)"),
+            Map.entry("waystone_fire", "족장의 천막 마을 (불 나라 섬)"),
             Map.entry("waystone_muspel", "불꽃 전초기지 (무스펠 섬)"),
             Map.entry("waystone_void", "균열 전초기지 (균열 곶)"),
             Map.entry("waystone_rift", "공허 섬 어귀 (공허 섬)"),

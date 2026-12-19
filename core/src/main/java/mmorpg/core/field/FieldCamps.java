@@ -271,6 +271,7 @@ public final class FieldCamps {
                 case "shield_gate" -> gate(bps, x, g, z, "shield", "waystone_shield");
                 case "rift_gate" -> gate(bps, x, g, z, "rift", "waystone_rift");
                 case "thunder_village" -> FieldNations.village(bps, x, g, z);
+                case "fire_village" -> FieldFire.village(bps, x, g, z);
                 case "sage_west" -> FieldNations.pan(bps, x, g, z, true);
                 case "sage_east" -> FieldNations.pan(bps, x, g, z, false);
                 default -> {
