@@ -2302,6 +2302,48 @@ public final class BossSurtr implements BossModule {
         return v == null || v.size() < 3 ? c : new Vec3(c.x + v.get(0), c.y + v.get(1), c.z + v.get(2));
     }
 
+    /** 등장 연출 뒤에 더 붙는 컷의 틱 (scene.extra — 없으면 0) */
+    static int sceneExtra(Bosses.Unit u) {
+        Obj sc = u.def.objOrNull("scene");
+        return sc == null ? 0 : (int) sc.numOr("extra", 0);
+    }
+
+    /** 「채워진 줄」 컷 · 「레바테인을 받아 냄」 컷의 틱 (합 = scene.extra − 4) */
+    static final int CUT_ROW = 62;
+    static final int CUT_BLOCK1 = 36;
+    static final int CUT_BLOCK2 = 56;
+
+    /**
+     * 무너졌던 줄 (core FieldFire.brokenShield — 큰 문 동쪽 바깥 면 · 5-6 에서 그 사람에게만 다시 채움 — field.FireShields) 을 볼 자리: [가운데 · 줄 방향 · 바다 쪽].
+     * 섬 맵이 아니거나 싸움터에서 멀면 null
+     */
+    static Vec3[] rowView(Bosses.Unit u) {
+        if (!mmorpg.fabric.field.FieldWorld.isField(u.dim)) return null;
+        int n = mmorpg.core.field.FieldFire.brokenCount();
+        if (n < 2) return null;
+        Vec3[] mids = new Vec3[n];
+        double sx = 0, sy = 0, sz = 0;
+        for (int i = 0; i < n; i++) {
+            double x = 0, y = 0, z = 0;
+            List<mmorpg.core.field.FieldFire.Cell> cells = mmorpg.core.field.FieldFire.brokenShield(i);
+            for (mmorpg.core.field.FieldFire.Cell cl : cells) {
+                x += cl.x() + 0.5;
+                y += cl.y() + 0.5;
+                z += cl.z() + 0.5;
+            }
+            int k = Math.max(1, cells.size());
+            mids[i] = new Vec3(x / k, y / k, z / k);
+            sx += mids[i].x;
+            sy += mids[i].y;
+            sz += mids[i].z;
+        }
+        Vec3 rc = new Vec3(sx / n, sy / n, sz / n);
+        if (Math.hypot(rc.x - u.center.x, rc.z - u.center.z) > 160) return null;
+        Vec3 rt = dirTo(mids[0], mids[n - 1]);
+        Vec3 rn = dirTo(new Vec3(mmorpg.core.field.FieldFire.WX, rc.y, mmorpg.core.field.FieldFire.WZ), rc);
+        return new Vec3[] {rc, rt, rn};
+    }
+
     /** 떨어지는 길의 k (0 ~ 1) 에서 몸 가운데 (발 + 14 — 카메라가 볼 곳) */
     static Vec3 fallBody(Vec3 c, Vec3 s0, double arc, double k) {
         double h = s0.y * (1 - k) + arc * 4 * k * (1 - k);
@@ -2330,7 +2372,7 @@ public final class BossSurtr implements BossModule {
         RigActor gardun = actor(enc.dim, g, 0F, "gardun");
         int k1 = (int) (fall * 0.45);
         int k2 = fall - 6;
-        List<Cutscene.Shot> shots = List.of(
+        List<Cutscene.Shot> shots = new ArrayList<>(List.of(
                 new Cutscene.Shot(new Vec3(g.x - 1.5, c.y + 3.4, g.z - 11), new Vec3(g.x - 1.0, c.y + 3.0, g.z - 13),
                         fallBody(c, s0, arc, 0), fallBody(c, s0, arc, (double) k1 / fall), k1),
                 new Cutscene.Shot(new Vec3(c.x - 26, c.y + 9, c.z + 6), new Vec3(c.x - 23, c.y + 6.5, c.z + 3),
@@ -2338,16 +2380,104 @@ public final class BossSurtr implements BossModule {
                 new Cutscene.Shot(new Vec3(c.x + 7, c.y + 1.4, c.z - 13), new Vec3(c.x + 5, c.y + 1.2, c.z - 11),
                         new Vec3(c.x, c.y + 9, c.z), new Vec3(c.x, c.y + 13, c.z), fall + 10 - k2),
                 new Cutscene.Shot(new Vec3(c.x, c.y + 3, c.z - 17), new Vec3(c.x, c.y + 9, c.z - 20),
-                        new Vec3(c.x, c.y + 16, c.z), new Vec3(c.x, c.y + 23, c.z), end - fall - 10 + 4));
-        Cutscene.play(enc.dim, fighters(enc), shots, List.of(
+                        new Vec3(c.x, c.y + 16, c.z), new Vec3(c.x, c.y + 23, c.z), end - fall - 10 + 4)));
+        List<Cutscene.Line> lines = new ArrayList<>(List.of(
                 new Cutscene.Line(4, k1 + 6, "가르둔", "거인이 온다. 오늘은 크게 돌 일이 없다."),
                 new Cutscene.Line(k1 + 8, k2 - 2, "가르둔", "전진만 한다!"),
                 new Cutscene.Line(k2, fall + 8, "전사들", "전진만 한다!"),
-                new Cutscene.Line(fall + 12, end + 2, null, enc.def.str("name") + "\n" + enc.def.strOr("title", ""))), null);
+                new Cutscene.Line(fall + 12, end + 2, null, enc.def.str("name") + "\n" + enc.def.strOr("title", ""))));
+        int t0 = end + 4;
+        List<ServerPlayer> who = fighters(enc);
+        if (sceneExtra(enc) >= CUT_ROW + CUT_BLOCK1 + CUT_BLOCK2 && !who.isEmpty()) blockCuts(enc, who.get(0), t0, shots, lines);
+        Cutscene.play(enc.dim, who, shots, lines, null);
         Tasks.later(k1 + 8, () -> {
             if (gardun.alive()) gardun.play("st_cheer", 1F);
         });
         Tasks.later(end + 6, gardun::remove);
+        // 북 (전사들 — 「채워진 줄」 컷에서 멎음)
+        for (int t = 0; t <= t0; t += 12) {
+            int tt = t;
+            Tasks.later(t, () -> enc.dim.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASEDRUM.value(), net.minecraft.sounds.SoundSource.HOSTILE,
+                    3F, tt % 24 == 0 ? 0.5F : 0.6F));
+        }
+    }
+
+    /**
+     * 5-8 「다시, 성벽 위에서」 뒤 두 컷 (claude/quest-story-ch5-7.md 컷 2 · 3 — 사용자가 고른 "5-8 남은 두 컷"):
+     * <ul>
+     * <li>「채워진 줄」 (CUT_ROW 틱): 5-3 에 무너졌던 성벽 한 줄 — 5-6 에서 건 방패들로 다시 채워져 있음 (그 사람에게만 보이는 FireShields). 북소리가 멎음. 섬 맵이
+     * 아니면 거인을 올려다보는 컷으로 대신</li>
+     * <li>「레바테인을 받아 냄」 (CUT_BLOCK1 + CUT_BLOCK2): 앞장선 사람 (부른 사람) 을 거인 앞 14 ~ 26칸에 세우고 어깨 너머에서 — 거인이 그 사람에게 레바테인을
+     * 내려찍음 · 그 사람이 막는 자세 (guard) → 받아 냄: 금빛 섬광 · 불꽃이 사방으로 · 쇳소리 → 거인이 튕겨 물러섬 (recoil) → 싸움</li>
+     * </ul>
+     */
+    static void blockCuts(Bosses.Enc enc, ServerPlayer lead, int t0, List<Cutscene.Shot> shots, List<Cutscene.Line> lines) {
+        Vec3 c = enc.center;
+        // 1 채워진 줄
+        Vec3[] row = rowView(enc);
+        if (row != null) {
+            Vec3 rc = row[0], rt = row[1], rn = row[2];
+            shots.add(new Cutscene.Shot(rc.add(rn.scale(16)).add(rt.scale(-9)).add(0, 1.0, 0), rc.add(rn.scale(15)).add(rt.scale(9)).add(0, 1.6, 0),
+                    rc.add(rt.scale(-4)), rc.add(rt.scale(4)), CUT_ROW));
+        } else {
+            shots.add(new Cutscene.Shot(new Vec3(c.x + 14, c.y + 2, c.z - 14), new Vec3(c.x + 12, c.y + 2.5, c.z - 15), new Vec3(c.x, c.y + 18, c.z),
+                    new Vec3(c.x, c.y + 20, c.z), CUT_ROW));
+        }
+        // 2 레바테인을 받아 냄: 앞장선 사람 자리 (거인 쪽을 봄)
+        Vec3 lp = lead.position();
+        Vec3 f = dirTo(lp, c);
+        double d = Math.max(14, Math.min(26, hdist(lp, c)));
+        Vec3 L = new Vec3(c.x - f.x * d, c.y, c.z - f.z * d);
+        Vec3 right = new Vec3(-f.z, 0, f.x);
+        Vec3 P = L.add(f.scale(1.2)).add(0, 2.7, 0);
+        Vec3 b0 = L.add(f.scale(-3.4)).add(right.scale(1.1)).add(0, 2.4, 0);
+        Vec3 b1 = L.add(f.scale(-2.9)).add(right.scale(1.0)).add(0, 2.3, 0);
+        Vec3 b2 = L.add(f.scale(-3.8)).add(right.scale(1.5)).add(0, 2.7, 0);
+        shots.add(new Cutscene.Shot(b0, b1, c.add(0, 22, 0), P.add(0, 0.6, 0), CUT_BLOCK1));
+        shots.add(new Cutscene.Shot(b1, b2, P, c.add(0, 14, 0), CUT_BLOCK2));
+        int tB = t0 + CUT_ROW;
+        lines.add(new Cutscene.Line(tB - 4, tB + 30, "시그리드", "이번엔 날아가지 마."));
+        // 그 자리로 (「채워진 줄」 컷 동안 — 화면 밖에서)
+        Tasks.later(t0 + 4, () -> {
+            if (!lead.isRemoved() && lead.isAlive()) BossKit.teleport(lead, L, c.add(0, 10, 0));
+        });
+        // 거인이 그 사람 쪽으로 돌아 내려찍음
+        Tasks.later(tB, () -> {
+            if (!Bosses.valid(enc.boss)) return;
+            M m = mem(enc);
+            double yaw = angOf(dirTo(new Vec3(m.body.x, c.y, m.body.z), L));
+            m.body.want = yaw;
+            m.body.yaw = yaw;
+            place(enc);
+            hold(enc, "slam");
+            sound(enc, snd(enc, "swing"), c.add(0, 14, 0), 0.5, 1);
+        });
+        Tasks.later(tB + 14, () -> {
+            if (!lead.isRemoved()) mmorpg.fabric.motion.MotionSystem.story(lead, "guard", (float) Math.toDegrees(Math.atan2(-f.x, f.z)), 0.8F);
+        });
+        // 받아 냄: 금빛 섬광 · 사방으로 튀는 불꽃 · 쇳소리 → 거인이 튕겨 물러섬
+        int hit = tB + CUT_BLOCK1 - 3;
+        Tasks.later(hit, () -> {
+            SkillFx.fx(enc.dim, "rpg:bash_burst", P, Opt.of("dir", f.scale(-1), "size", 6.0, "life", 0.6, "color", GOLD, "alpha", 1.0));
+            SkillFx.fx(enc.dim, "rpg:bash_burst", P, Opt.of("dir", f.scale(-1), "size", 3.5, "life", 0.4, "color", WHITE, "alpha", 1.0));
+            SkillFx.fx(enc.dim, "rpg:shock_ring", P, Opt.of("dir", f, "size", 11.0, "life", 0.8, "color", GOLD, "alpha", 0.95));
+            SkillFx.fx(enc.dim, "rpg:fire_wall", P.add(f.scale(1.5)), Opt.of("size", 6.0, "life", 0.8, "color", FIRE, "alpha", 0.95));
+            mmorpg.fabric.rune.RuneKit.skyFlare(enc.dim, P, 14, GOLD, WHITE, Opt.of("life", 0.7));
+            SkillFx.play(enc.dim, "random.anvil_land", P, 0.5, 1.4);
+            SkillFx.play(enc.dim, "item.shield.block", P, 0.6, 1.4);
+            SkillFx.play(enc.dim, "random.explode", P, 0.8, 0.9);
+        });
+        for (int t = hit; t <= hit + 34; t += 2) {
+            int tt = t;
+            Tasks.later(t, () -> {
+                double spread = tt - hit < 10 ? 7.0 : 4.0;
+                SkillFx.fx(enc.dim, "rpg:ember", P, Opt.of("size", 2.2, "life", 0.9, "speed", spread, "color", (tt / 2) % 2 == 0 ? GOLD : EMBER, "alpha", 1.0));
+                if ((tt - hit) % 6 == 0) SkillFx.fx(enc.dim, "rpg:bash_burst", P, Opt.of("dir", f.scale(-1), "size", 2.0, "life", 0.3, "color", WHITE, "alpha", 0.9));
+            });
+        }
+        Tasks.later(hit + 5, () -> {
+            if (Bosses.valid(enc.boss)) hold(enc, "recoil");
+        });
     }
 
     /**
@@ -2447,12 +2577,13 @@ public final class BossSurtr implements BossModule {
     static void arriveSky(Bosses.Enc enc, Obj A) {
         Vec3 c = enc.center;
         int fall = (int) A.num("rise");
-        int roar = (int) A.num("roar");
+        // 2026-12-19 연출 컷 (5-8 「채워진 줄」 · 「레바테인을 받아 냄」 — scene.extra 틱): 포효 뒤로 그만큼 더 무적 · 등장
+        int roar = (int) A.num("roar") + sceneExtra(enc);
         M m = mem(enc);
         Body b = m.body;
         Vec3 s0 = new Vec3(b.x, b.h, b.z);
         m.leap = new Leap(b.x, b.z, b.h, c.x, c.z, Tasks.now(), Math.max(1, fall), A.numOr("arc", 10));
-        if (enc.def.objOrNull("scene") != null) arriveScene(enc, A, s0, fall, roar);
+        if (enc.def.objOrNull("scene") != null) arriveScene(enc, A, s0, fall, (int) A.num("roar"));
         b.want = angOf(dirTo(new Vec3(b.x, c.y, b.z), c));
         b.yaw = b.want;
         hold(enc, "leap");

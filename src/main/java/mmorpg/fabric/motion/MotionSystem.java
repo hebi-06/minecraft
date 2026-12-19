@@ -218,6 +218,14 @@ public final class MotionSystem {
         if (!exceptSelf) MotionNet.send(sp, p);
     }
 
+    /**
+     * 2026-12-19 연출 동작 (5-8 「레바테인을 받아 냄」 — 막는 자세 guard): 그 사람과 둘레 (본인 포함 — 뼈 몸 · 모드 화면) 에 동작 하나. 연출 카메라라 1인칭 무기 프레임은 없음
+     */
+    public static void story(ServerPlayer sp, String motion, float yaw, float speed) {
+        if (sp == null || sp.isRemoved()) return;
+        broadcast(sp, motion, yaw, false, MotionNet.Look.NONE, speed, false);
+    }
+
     /** 0.51.0 멈칫 알림 횟수 (시험) · 마지막으로 보낸 틱 수 */
     public static int stops;
     public static int lastStop;

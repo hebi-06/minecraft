@@ -271,7 +271,7 @@ public final class RpgSurtrTests {
      * 2026-12-19 5장 5-8 성벽 위의 수르트 (surtr_wall — extends surtr): 같은 모듈 · 같은 엔티티 (rpg:boss_surtr) · 체력 90000, 남쪽 하늘 (가운데에서 40칸 · 64칸 위) 에서
      * 비스듬히 떨어짐 (무적) → 가운데에 내려앉음 → 포효 → 싸움, 반지름 42 · 사슬 기둥 넷 · 얼음 결정 여덟 (테마 fire_wall), 이야기 보스 (story · 시험 아님)
      */
-    @GameTest(environment = "mmorpg:surtr", maxTicks = 320)
+    @GameTest(environment = "mmorpg:surtr", maxTicks = 420)
     public void wallSurtrFallsFromTheSky(GameTestHelper h) {
         String wall = "surtr_wall";
         h.assertTrue(Bosses.module(wall) instanceof BossSurtr && Bosses.module(wall).key().equals(wall), "surtr_wall module");
@@ -293,8 +293,12 @@ public final class RpgSurtrTests {
             h.assertTrue(m.body.h > 10 && off > 5 && m.body.z > enc.center.z, "in the south sky (h " + m.body.h + " · " + off + " off)");
             h.assertTrue(m.chains.size() == 4 && m.crystals.size() == 8, "4 chains · 8 crystals " + m.chains.size() + " " + m.crystals.size());
             for (BossSurtr.Struct c : m.crystals) h.assertTrue(Math.abs(Math.hypot(c.at.x - enc.center.x, c.at.z - enc.center.z) - 24) < 1.5, "crystal on ring 24 " + c.at);
-            h.runAfterDelay(110, () -> {
-                h.assertTrue(!enc.immune && (enc.cast == null || !"arrive".equals(enc.cast.id)), "fight began after the roar");
+            // 등장 = 떨어짐 + 포효 + 연출 두 컷 (scene.extra — 「채워진 줄」 · 「레바테인을 받아 냄」)
+            mmorpg.core.Obj A = Arena.BOSSES.obj(wall).obj("arrive");
+            int total = (int) (A.num("rise") + A.num("roar") + Arena.BOSSES.obj(wall).obj("scene").numOr("extra", 0));
+            h.assertTrue(total > 200, "arrival with the two story cuts " + total);
+            h.runAfterDelay(total - 62 + 16, () -> {
+                h.assertTrue(!enc.immune && (enc.cast == null || !"arrive".equals(enc.cast.id)), "fight began after the roar and the two cuts");
                 // 내려앉은 뒤에는 걸어 다님 (drive) — 가운데 가까이 · 땅 위
                 h.assertTrue(Math.abs(m.body.h) < 1e-9 && Math.hypot(m.body.x - enc.center.x, m.body.z - enc.center.z) < 8 && Math.abs(b.getY() - a.y) < 0.01,
                         "landed in the middle " + (b.getY() - a.y) + " · " + Math.hypot(m.body.x - enc.center.x, m.body.z - enc.center.z));

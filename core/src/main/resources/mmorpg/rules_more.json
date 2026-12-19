@@ -1197,12 +1197,12 @@
         "arc": 10
       },
       "scene": {
-        "_comment": "2026-12-19 5장 연출 (BossSurtr.arriveScene 「다시, 성벽 위에서」 · thanksScene 「ㄳ」): 가운데에서 [x, 위, z] — gardun 등장 때 가르둔 (테라스 북쪽) · seat 티아 (큰 문 망루 꼭대기 북쪽 끝에 걸터앉음) · goddess 거대한 불의 여신 (망루 너머 남쪽 하늘 · goddessScale 배) · kneel 무릎 꿇는 가르둔",
+        "_comment": "2026-12-19 5장 연출 (BossSurtr.arriveScene 「다시, 성벽 위에서」 · thanksScene 「ㄳ」): 가운데에서 [x, 위, z] — gardun 등장 때 가르둔 (테라스 북쪽) · seat 티아 (큰 문 망루 꼭대기 북쪽 끝에 걸터앉음) · goddess 거대한 불의 여신 (망루 너머 남쪽 하늘 · goddessScale 배) · kneel 무릎 꿇는 가르둔 · extra 등장 뒤 두 컷 (「채워진 줄」 · 「레바테인을 받아 냄」 — 틱, 그만큼 무적이 길어짐)",
         "gardun": [-5, 0, -14],
         "seat": [0, 13, 44.8],
         "goddess": [0, 0, 58],
         "goddessScale": 13,
-        "kneel": [-4, 0, 20]
+        "kneel": [-4, 0, 20], "extra": 158
       }
     }
   },

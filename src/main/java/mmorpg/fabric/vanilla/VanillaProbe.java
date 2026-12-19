@@ -1677,9 +1677,9 @@ final class VanillaProbe {
     }
 
     /** 2026-12-19 5장 성벽 위의 수르트 영상 (하늘에서 내려앉음 · 「다시, 성벽 위에서」 · 싸움 조금 · 쓰러뜨림 · 「ㄳ」) */
-    static final int WALL_FRAMES = 760;
+    static final int WALL_FRAMES = 900;
     /** 성벽 위의 수르트 영상: 부른 뒤 이 틱에 쓰러뜨림 (「ㄳ」 연출이 남은 장 안에) */
-    static final int WALL_KILL_AT = 400;
+    static final int WALL_KILL_AT = 520;
 
     /** 보스 영상 동안 패턴 사이 배율 (Unit.cdMult — 보통 1) */
     static final double BOSS_FILM_CD = 0.4;
