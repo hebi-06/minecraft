@@ -302,7 +302,7 @@ public final class Ch5Scenes {
 
     /** 무스펠 먼 풍경 판 (tools/scenery_panels.py — rpg:scenery/muspel_far) · 폭 · 분화구 자리 (u · v — 왼쪽 · 가운데 · 오른쪽) */
     static final String MUSPEL = "scenery/muspel_far";
-    static final double MUSPEL_W = 64;
+    static final double MUSPEL_W = 72;
     /** 눈에서 판까지 (클라이언트가 불러온 땅 안 — 시야 6청크 96칸에서도 보이게 · CI 영상 시안 3: 110칸에 세운 판이 안 보였음) */
     static final double MUSPEL_D = 80;
     static final double[][] MUSPEL_PEAKS = {{0.24, 0.50}, {0.52, 0.22}, {0.79, 0.44}};
@@ -335,7 +335,7 @@ public final class Ch5Scenes {
         Vec3 e0 = arc(FieldFire.RO + 3, a, FieldFire.TOP + 8);
         Vec3 e1 = e0.add(tw.scale(5)).add(0, 0.4, 0);
         Vec3 d = n.scale(0.75).add(tw).normalize();
-        Vec3 dp = n.add(tw.scale(0.6)).normalize();
+        Vec3 dp = n.add(tw.scale(0.3)).normalize();
         Vec3 look = e0.add(d.scale(100)).add(0, -22, 0);
         List<Cutscene.Shot> shots = List.of(
                 new Cutscene.Shot(new Vec3(face.x + n.x * 15, 97, face.z + n.z * 15), new Vec3(face.x + n.x * 14, 108, face.z + n.z * 14),

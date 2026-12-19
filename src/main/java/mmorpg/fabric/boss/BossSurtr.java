@@ -2314,8 +2314,8 @@ public final class BossSurtr implements BossModule {
     static final int CUT_BLOCK2 = 56;
 
     /**
-     * 무너졌던 줄 (core FieldFire.brokenShield — 큰 문 동쪽 바깥 면 · 5-6 에서 그 사람에게만 다시 채움 — field.FireShields) 을 볼 자리: [가운데 · 줄 방향 · 바다 쪽].
-     * 섬 맵이 아니거나 싸움터에서 멀면 null
+     * 무너졌던 줄 (core FieldFire.brokenShield — 큰 문 동쪽 바깥 면 · 5-6 에서 그 사람에게만 다시 채움 — field.FireShields) 을 볼 자리: [첫 방패 (큰 문 쪽) 가운데 ·
+     * 줄 방향 (큰 문에서 멀어짐) · 바다 쪽 · 넷째 방패 가운데]. 섬 맵이 아니거나 싸움터에서 멀면 null
      */
     static Vec3[] rowView(Bosses.Unit u) {
         if (!mmorpg.fabric.field.FieldWorld.isField(u.dim)) return null;
@@ -2339,9 +2339,13 @@ public final class BossSurtr implements BossModule {
         }
         Vec3 rc = new Vec3(sx / n, sy / n, sz / n);
         if (Math.hypot(rc.x - u.center.x, rc.z - u.center.z) > 160) return null;
-        Vec3 rt = dirTo(mids[0], mids[n - 1]);
-        Vec3 rn = dirTo(new Vec3(mmorpg.core.field.FieldFire.WX, rc.y, mmorpg.core.field.FieldFire.WZ), rc);
-        return new Vec3[] {rc, rt, rn};
+        // 큰 문 쪽 끝 (가운데에 가까운 쪽) 에서 멀어지는 쪽으로
+        boolean flip = hdist(mids[n - 1], u.center) < hdist(mids[0], u.center);
+        Vec3 first = flip ? mids[n - 1] : mids[0];
+        Vec3 fourth = flip ? mids[n - 4] : mids[3];
+        Vec3 rt = flip ? dirTo(mids[n - 1], mids[0]) : dirTo(mids[0], mids[n - 1]);
+        Vec3 rn = dirTo(new Vec3(mmorpg.core.field.FieldFire.WX, first.y, mmorpg.core.field.FieldFire.WZ), first);
+        return new Vec3[] {first, rt, rn, fourth};
     }
 
     /** 떨어지는 길의 k (0 ~ 1) 에서 몸 가운데 (발 + 14 — 카메라가 볼 곳) */
@@ -2413,12 +2417,13 @@ public final class BossSurtr implements BossModule {
      */
     static void blockCuts(Bosses.Enc enc, ServerPlayer lead, int t0, List<Cutscene.Shot> shots, List<Cutscene.Line> lines) {
         Vec3 c = enc.center;
-        // 1 채워진 줄
+        // 1 채워진 줄: 큰 문 쪽 끝 바깥 (바다 쪽 14칸) 에서 줄을 따라 비스듬히 — 다시 건 방패들이 멀어지며 늘어섬. 카메라는 싸움터 가까이 (모드 없는 클라이언트는 몸 둘레
+        // 시야 안의 것만 받음 — CI 50493578415: 줄 가운데 (가운데에서 104칸) 에 둔 카메라가 클라이언트에서 사라져 앞 컷에 멈춰 있었음)
         Vec3[] row = rowView(enc);
         if (row != null) {
-            Vec3 rc = row[0], rt = row[1], rn = row[2];
-            shots.add(new Cutscene.Shot(rc.add(rn.scale(16)).add(rt.scale(-9)).add(0, 1.0, 0), rc.add(rn.scale(15)).add(rt.scale(9)).add(0, 1.6, 0),
-                    rc.add(rt.scale(-4)), rc.add(rt.scale(4)), CUT_ROW));
+            Vec3 r0 = row[0], rt = row[1], rn = row[2], r3 = row[3];
+            Vec3 cam0 = r0.add(rt.scale(-6)).add(rn.scale(14)).add(0, 4, 0);
+            shots.add(new Cutscene.Shot(cam0, cam0.add(rt.scale(8)).add(0, -0.5, 0), r3.add(rt.scale(-6)), r3.add(rt.scale(14)), CUT_ROW));
         } else {
             shots.add(new Cutscene.Shot(new Vec3(c.x + 14, c.y + 2, c.z - 14), new Vec3(c.x + 12, c.y + 2.5, c.z - 15), new Vec3(c.x, c.y + 18, c.z),
                     new Vec3(c.x, c.y + 20, c.z), CUT_ROW));
