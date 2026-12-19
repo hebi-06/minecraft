@@ -2331,7 +2331,7 @@ public final class BossSurtr implements BossModule {
         int k1 = (int) (fall * 0.45);
         int k2 = fall - 6;
         List<Cutscene.Shot> shots = List.of(
-                new Cutscene.Shot(new Vec3(g.x - 2.2, c.y + 2.4, g.z - 4.5), new Vec3(g.x - 1.6, c.y + 2.0, g.z - 6.5),
+                new Cutscene.Shot(new Vec3(g.x - 1.5, c.y + 3.4, g.z - 11), new Vec3(g.x - 1.0, c.y + 3.0, g.z - 13),
                         fallBody(c, s0, arc, 0), fallBody(c, s0, arc, (double) k1 / fall), k1),
                 new Cutscene.Shot(new Vec3(c.x - 26, c.y + 9, c.z + 6), new Vec3(c.x - 23, c.y + 6.5, c.z + 3),
                         fallBody(c, s0, arc, (double) k1 / fall), fallBody(c, s0, arc, (double) k2 / fall), k2 - k1),
@@ -2373,7 +2373,7 @@ public final class BossSurtr implements BossModule {
         RigActor[] giant = new RigActor[1];
         List<Cutscene.Shot> shots = List.of(
                 // 1 쓰러지는 거인 (옆 · 멀어짐)
-                new Cutscene.Shot(new Vec3(b.x - 18, c.y + 7, b.z - 12), new Vec3(b.x - 24, c.y + 9, b.z - 17), new Vec3(b.x, c.y + 12, b.z), new Vec3(b.x, c.y + 6, b.z), 56),
+                new Cutscene.Shot(new Vec3(b.x - 4, c.y + 10, b.z - 26), new Vec3(b.x - 6, c.y + 12, b.z - 30), new Vec3(b.x, c.y + 14, b.z), new Vec3(b.x, c.y + 4, b.z), 56),
                 // 2 테라스에서 남쪽 망루 끝 (멀리 — 티아가 작게)
                 new Cutscene.Shot(new Vec3(c.x + 3, c.y + 2.2, c.z + 4), new Vec3(c.x + 2, c.y + 2.6, c.z + 10), new Vec3(seat.x, seat.y + 1, seat.z),
                         new Vec3(seat.x, seat.y + 1.2, seat.z), 50),
@@ -2389,6 +2389,10 @@ public final class BossSurtr implements BossModule {
                 // 6 고개를 든 쪽 — 망루 끝은 비어 있음
                 new Cutscene.Shot(new Vec3(kneel.x + 0.6, c.y + 1.6, kneel.z - 1.2), new Vec3(kneel.x + 0.6, c.y + 1.7, kneel.z - 1.4), new Vec3(seat.x, seat.y + 1, seat.z),
                         new Vec3(seat.x, seat.y + 1.2, seat.z), 34));
+        Double sky = enc.def.numOrNull("sky");
+        if (sky != null) for (int t = 0; t <= 306; t += 2) Tasks.later(t, () -> {
+            for (ServerPlayer p : who) if (!p.isRemoved()) BossSky.show(p, sky.longValue());
+        });
         Cutscene.play(level, who, shots, List.of(
                 new Cutscene.Line(6, 50, "전사들", "우오오오오—!"),
                 new Cutscene.Line(108, 146, "티아", "그거 내가 하려고 했는데 네가 처리함?"),
@@ -2401,17 +2405,15 @@ public final class BossSurtr implements BossModule {
         // 4 컷: 여신이 솟아 비침 → 사라짐
         Tasks.later(176, () -> {
             giant[0] = actor(level, god, north, "giant");
-            giant[0].scaleTo(0.2F);
-            Tasks.later(2, () -> {
-                if (giant[0] != null && giant[0].alive()) giant[0].scaleTo(goddessScale);
-            });
+            giant[0].scaleTo(goddessScale);
             SkillFx.fx(level, "rpg:fire_wave", god, Opt.of("speed", 18.0, "size", 2.0, "life", 1.0, "color", FIRE, "alpha", 0.8));
+            SkillFx.fx(level, "rpg:ember", god.add(0, goddessScale, 0), Opt.of("size", 9.0, "life", 1.2, "speed", 3.0, "color", EMBER, "alpha", 0.9));
         });
-        Tasks.later(224, () -> {
-            if (giant[0] != null && giant[0].alive()) giant[0].scaleTo(0.2F);
-        });
-        Tasks.later(234, () -> {
-            if (giant[0] != null) giant[0].remove();
+        Tasks.later(230, () -> {
+            if (giant[0] != null) {
+                SkillFx.fx(level, "rpg:ember", god.add(0, goddessScale, 0), Opt.of("size", 10.0, "life", 1.0, "speed", 4.0, "color", EMBER, "alpha", 0.9));
+                giant[0].remove();
+            }
             if (gardun[0] != null && gardun[0].alive()) gardun[0].play("st_kneel", 1F);
         });
         // 6 컷 앞: 망루 끝이 빔 (불티 한 줌)
@@ -2460,6 +2462,8 @@ public final class BossSurtr implements BossModule {
             steps.add(step(k, (x, n) -> {
                 Vec3 at = bodyOf(x);
                 double t = (double) kk / fall;
+                Double sky = x.def.numOrNull("sky");
+                if (sky != null) for (ServerPlayer p : BossKit.audience(x)) BossSky.show(p, sky.longValue());
                 if (kk % 2 == 0) flame(x.dim, new Vec3(at.x, at.y + 8, at.z), 7 + t * 3, 0.7, kk % 4 == 0 ? LAVA : FIRE);
                 if (kk % 3 == 0) dust(x.dim, new Vec3(at.x, at.y + 14, at.z), 9, ASH, 1.4);
                 if (kk % 4 == 0) SkillFx.fx(x.dim, "rpg:ember", new Vec3(at.x, at.y + 10, at.z), Opt.of("size", 7.0, "life", 1.0, "speed", 3.0, "color", EMBER, "alpha", 0.9));
