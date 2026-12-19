@@ -113,7 +113,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
      */
     private static final List<Shot> SHOTS_F = List.of(
             new Shot("ff_01_wall_sea", 70, 104, 4955, 10, 112, 4882),
-            new Shot("ff_02_wall_east", 300, 140, 4880, 60, 115, 4875),
+            new Shot("ff_02_wall_east", 236, 132, 4905, 60, 112, 4880),
             new Shot("ff_03_gate_out", 0, 93, 4952, 0, 99, 4915),
             new Shot("ff_04_tunnel", 0, 88, 4930, 0, 92, 4860),
             new Shot("ff_05_terrace", -30, 142, 4838, 10, 124, 4890),
@@ -122,10 +122,10 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             new Shot("ff_08_bastion_north", -112, 97, 4775, -112, 95, 4825),
             new Shot("ff_09_bastion_room", -112, 112, 4812, -112, 86, 4838),
             new Shot("ff_10_village_aerial", 0, 108, 4585, 0, 78, 4660),
-            new Shot("ff_11_chief_tent", 0, 80, 4650, 0, 82, 4678),
-            new Shot("ff_12_tavern", -6, 80, 4650, -20, 79, 4651),
-            new Shot("ff_13_drill_ground", 27, 84, 4625, 27, 77, 4643),
-            new Shot("ff_14_island_aerial", -120, 190, 4650, 0, 110, 4860));
+            new Shot("ff_11_chief_tent", 0, 94, 4650, 0, 96, 4678),
+            new Shot("ff_12_tavern", -6, 94, 4650, -20, 93, 4651),
+            new Shot("ff_13_drill_ground", 27, 98, 4625, 27, 91, 4643),
+            new Shot("ff_14_island_aerial", -70, 170, 4745, 0, 112, 4865));
 
     /** only=fieldc: 거점 · 작은 마을 · 신전 · 세계수 (빈터 바이옴 — 나무 · 현무암 기둥에 묻히지 않는지) */
     private static final List<Shot> SHOTS_C = List.of(

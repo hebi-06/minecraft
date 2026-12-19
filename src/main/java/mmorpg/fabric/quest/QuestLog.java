@@ -125,7 +125,7 @@ public final class QuestLog {
         else if (q.side.equals("royal")) kind = "§d왕실 퀘스트";
         else if (q.side.equals(SideQuests.NATION)) {
             SideQuests.Nation n = SideQuests.nationOfQuest(q.id);
-            kind = "§6나라 의뢰 §7(" + (n != null ? n.name() + " · " : "") + q.step + "/" + (n != null ? n.steps().size() : q.step) + ")";
+            kind = (SideQuests.isStory(n) ? "§6메인 이야기 §7(" : "§6나라 의뢰 §7(") + (n != null ? n.name() + " · " : "") + q.step + "/" + (n != null ? n.steps().size() : q.step) + ")";
         }
         else if (q.side.equals("legend")) {
             MainQuests.MainPath p = MainQuests.MAIN_PATHS.get(q.path);

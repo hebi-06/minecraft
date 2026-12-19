@@ -35,6 +35,11 @@ public final class FieldSetup {
 
     static final String READY_PREFIX = "rpg:field_ready_";
     static final String READY_VERSION = "1";
+    /** 준비한 섬에 나중에 더한 메인 NPC (2026-12-19 5장 — 23 가르둔 · 24 티아 · 25 술집 주인 · 26 교관 전사) · 한 번 세웠는지 */
+    static final java.util.Set<Integer> NEW_NPCS = java.util.Set.of(23, 24, 25, 26);
+    static final String NEW_NPCS_KEY = "rpg:field_npcs_ch5";
+    /** 준비한 섬에 나중에 더한 직업 교관 자리표 (2026-12-19 5장 5-7 — 성지) */
+    static final java.util.Set<String> NEW_JOBS = java.util.Set.of("job_fire");
     /** 사냥터마다 몬스터 수 */
     static final int ZONE_COUNT = 4;
 
@@ -92,6 +97,25 @@ public final class FieldSetup {
             Arena.saveAltars();
             Mmorpg.LOG.info("[field] {} new boss fields on prepared islands", added);
         }
+        // 2026-12-19 이미 준비한 섬에 새로 생긴 메인 NPC 자리표 (불 나라 섬 족장의 천막 마을 23 ~ 26 — 5장): 한 번만 (세계 속성 — 지운 NPC 를 되살리지 않게)
+        if (!"1".equals(Props.world(server, NEW_NPCS_KEY))) {
+            int made = 0;
+            for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
+                boolean trainer = NEW_JOBS.contains(m.id());
+                if (!trainer && !m.id().startsWith("npc_") || todo.contains(islandOf(t, m.x(), m.z()))) continue;
+                int n = trainer ? 0 : Integer.parseInt(m.id().substring(4));
+                if (!trainer && !NEW_NPCS.contains(n)) continue;
+                Vec3 at = new Vec3(m.x(), m.y(), m.z());
+                level.getChunk(BlockPos.containing(at));
+                Vec3 face = at.add(dir(m.facing()).scale(5)).add(0, 1.6, 0);
+                if (trainer) {
+                    NpcEditor.applyRole(NpcData.spawnAt(level, at, face), "job", "");
+                    made++;
+                } else if (mainNpc(server, level, n, at, face, dim0)) made++;
+            }
+            Props.setWorld(server, NEW_NPCS_KEY, "1");
+            if (made > 0) Mmorpg.LOG.info("[field] {} new main NPCs on prepared islands", made);
+        }
         if (todo.isEmpty()) return;
         long t0 = System.nanoTime();
         String dim = NpcData.dimId(level);
@@ -123,7 +147,7 @@ public final class FieldSetup {
         for (Blueprint.Mark m : marks) {
             Vec3 at = new Vec3(m.x(), m.y(), m.z());
             // 세우는 자리표만 (이동 지점 · 오르내림 발판 · 벼락 자리는 다른 곳이 씀)
-            boolean place = m.id().equals("dummy") || m.id().startsWith("npc_") || m.id().startsWith("shop_") || m.id().equals("job");
+            boolean place = m.id().equals("dummy") || m.id().startsWith("npc_") || m.id().startsWith("shop_") || m.id().equals("job") || m.id().startsWith("job_");
             if (!place || !todo.contains(islandOf(t, m.x(), m.z()))) continue;
             level.getChunk(BlockPos.containing(at));
             Vec3 face = at.add(dir(m.facing()).scale(5)).add(0, 1.6, 0);
@@ -143,7 +167,7 @@ public final class FieldSetup {
                 npcs++;
                 continue;
             }
-            if (m.id().equals("job")) {
+            if (m.id().equals("job") || m.id().startsWith("job_")) {
                 Mannequin npc = NpcData.spawnAt(level, at, face);
                 NpcEditor.applyRole(npc, "job", "");
                 npcs++;
@@ -164,6 +188,8 @@ public final class FieldSetup {
         NpcData.setName(npc, def.name());
         if (def.smith()) NpcData.setSmith(npc, true);
         if (def.runesmith()) NpcData.setRunesmith(npc, true);
+        // 2026-12-19 5장 티아 (포르티아의 분신 — 신의 시험 배우와 같은 그림)
+        if (n == 24) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/tia", false);
         NpcData.refresh(npc, Quests.badgeCount(def.key()));
         NpcData.setMainRecord(def.key(), npc, at, dim);
         NpcData.notePos(npc, def.key(), at, dim);

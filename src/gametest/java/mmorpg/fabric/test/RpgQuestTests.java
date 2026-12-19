@@ -692,12 +692,36 @@ public final class RpgQuestTests {
      * 주는 NPC 와 말 걸기 대상이 메인 NPC (17 ~ 22) · 처치 · 전리품 대상이 몬스터 · 보스는 보스 표에 있음 · 마지막 단계 하나. 대화: 10렙이면 고헤이 대화창에 인사와
      * "(레벨 20)", 20렙에 받아 히비키에게 전하면 끝나고 둘째 단계가 열림.
      */
+    /**
+     * 2026-12-19 5장 「물러서지 않는 불」 (메인 이야기 — 사용자 "메인 이야기 끝 + 40렙"): 1단계는 내 길의 메인 퀘스트 마지막 단계 뒤 (길이 없는 새 사람은 잠김 —
+     * 까닭 requires) · 머리표 [메인] · 5단계 = 신의 시험 포르티아 (이야기 잠금 글 "메인 이야기") · 7단계 = 2차 전직 (advance) · 9단계 = 끝 (ㄳ — 티아 → 가르둔)
+     */
+    @GameTest(maxTicks = 40)
+    public void ch5StoryGate(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        Quest q1 = Quests.getQuest(SideQuests.nationId("ch5", 1));
+        h.assertTrue(q1 != null && q1.afterStep == MainQuests.PATH_STEPS && q1.minLevel == 40 && q1.giver.equals("main_23"), "5-1 after the main story · 40 · Gardun");
+        h.assertTrue(status(sp, q1.id).equals("locked") && Quests.lockReason(sp, q1).equals("requires"), "fresh player: locked by the main story (" + status(sp, q1.id) + ")");
+        h.assertTrue(QuestText.tagOf(q1).contains("[메인]"), "main tag " + QuestText.tagOf(q1));
+        String[] t = SideQuests.trialStep("fortia");
+        h.assertTrue(t != null && t[0].equals(SideQuests.nationId("ch5", 5)) && t[2].equals("성지의 맞짱"), "fortia trial step " + (t == null ? "none" : String.join(" · ", t)));
+        h.assertTrue(SideQuests.trialLocked(sp, "fortia"), "fortia locked before 5-5");
+        String why = mmorpg.fabric.boss.BossFields.storyLockText.apply("fortia");
+        h.assertTrue(why != null && why.contains("메인 이야기") && why.contains("성지의 맞짱"), "lock text " + why);
+        Quest q7 = Quests.getQuest(SideQuests.nationId("ch5", 7));
+        h.assertTrue(q7 != null && q7.type.equals("advance") && Quests.progressOf(sp, q7) == 0, "5-7 advance (no job yet)");
+        Quest q9 = Quests.getQuest(SideQuests.nationId("ch5", 9));
+        h.assertTrue(q9 != null && q9.finale && q9.giver.equals("main_24") && q9.target.equals("main_23"), "5-9 ㄳ: Tia → Gardun");
+        org.slf4j.LoggerFactory.getLogger("mmorpg-quest-test").info("[quest-test] OK ch5: after the main story · [메인] · fortia locked until 5-5 · advance · ㄳ");
+        RpgGearTests.done(h, sp);
+    }
+
     @GameTest(maxTicks = 60)
     public void nationQuests(GameTestHelper h) {
         ServerPlayer sp = player(h);
         long count = Quests.sideQuests().stream().filter(q -> q.side.equals(SideQuests.NATION)).count();
-        // 2026-12-19 번개 나라 10단계 「벼락맞이」 (신의 시험 이나에) — 번개 10 + 바위 9
-        h.assertTrue(count == 19 && SideQuests.NATIONS.size() == 2, "nation quests " + count);
+        // 2026-12-19 번개 나라 10단계 「벼락맞이」 (신의 시험 이나에) — 번개 10 + 바위 9 + 5장 9 (메인 이야기 — 같은 틀)
+        h.assertTrue(count == 28 && SideQuests.NATIONS.size() == 3, "nation quests " + count);
         for (SideQuests.Nation n : SideQuests.NATIONS) {
             String prev = "";
             int lv = 0;
@@ -711,6 +735,7 @@ public final class RpgQuestTests {
                     case "talk" -> h.assertTrue(MainQuests.mainNpcByKey(q.target) != null && !q.target.equals(q.giver), "talk target " + q.target);
                     case "kill", "collect" -> h.assertTrue(!q.targetName.isEmpty() && q.count > 0, q.id + " target " + q.target + " " + q.targetName);
                     case "boss" -> h.assertTrue(!q.targetName.equals(q.target), q.id + " boss " + q.target);
+                    case "advance" -> h.assertTrue(SideQuests.isStory(n) && q.count == 1, q.id + " advance (5-7)");
                     default -> h.fail(q.id + " type " + q.type);
                 }
                 if (q.finale) finales++;
@@ -795,7 +820,7 @@ public final class RpgQuestTests {
         h.assertTrue(Loot.monsterXp(sp, "scarecrow") > 0 && !Loot.xpCapped(sp, "scarecrow"), "xp at level 0");
         // 들어 있는 퀘스트 수 · 순서 (메인 3 + 6 × 46, 반복 25 (0.32.0 공허 5 · 2026-12-04 나라 섬 6 포함) · 왕실 7 · 전설 5 · 2026-11-28 나라 의뢰 18 (나라 둘 × 9))
         h.assertTrue(Quests.allQuests().stream().filter(q -> q.main).count() == 3 + 6L * MainQuests.PATH_STEPS, "main count");
-        h.assertTrue(Quests.sideQuests().size() == 56, "side count (2026-12-19 번개 나라 10단계) " + Quests.sideQuests().size());
+        h.assertTrue(Quests.sideQuests().size() == 65, "side count (2026-12-19 번개 나라 10단계 · 5장 9단계) " + Quests.sideQuests().size());
         h.assertTrue(Quests.allQuests().get(0).id.equals(MainQuests.MAIN_START), "order");
         // 9단계 새 몬스터도 레벨 순서로 추천 (2렙 → 니세 Lv.4, 37렙 → 서리 거인 Lv.39)
         h.assertTrue(Loot.huntKind(2).equals("nisse") && Loot.huntKind(37).equals("frost_giant"), "hunt kind (new monsters) " + Loot.huntKind(2) + " " + Loot.huntKind(37));

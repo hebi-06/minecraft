@@ -55,6 +55,7 @@ public final class QuestText {
     /** 퀘스트 머리표 ("" = 만든 퀘스트) */
     public static String tagOf(Quest q) {
         if (q.main) return MAIN_TAG;
+        if (q.side.equals(SideQuests.NATION) && SideQuests.isStory(SideQuests.nationOfQuest(q.id))) return "§6[메인] "; // 2026-12-19 5장 (메인 이야기)
         if (!q.side.isEmpty()) return SIDE_TAG.getOrDefault(q.side, "");
         return "";
     }
@@ -161,6 +162,7 @@ public final class QuestText {
                 yield "보스 " + t + (lv != null && lv != 0 ? "(Lv." + Js.str(lv) + ")" : "") + " 처치" + prog;
             }
             case "trial" -> trialText(q, null);
+            case "advance" -> "2차 전직 하기 (각성 · 반전)" + prog;
             default -> "레벨 " + q.count + " 달성" + (n == null ? "" : " (현재 " + Js.str(n) + ")");
         };
     }
@@ -216,7 +218,8 @@ public final class QuestText {
         if (q.side.equals("royal")) parts.add("왕실 퀘스트 · 무기의 길을 고른 뒤");
         if (q.side.equals(SideQuests.NATION)) {
             SideQuests.Nation n = SideQuests.nationOfQuest(q.id);
-            parts.add("나라 의뢰 · " + (n != null ? n.name() : "") + " " + q.step + "단계");
+            if (SideQuests.isStory(n)) parts.add("메인 이야기 · " + n.name() + " " + q.step + "단계" + (q.step == 1 ? " (메인 퀘스트를 모두 마친 뒤)" : ""));
+            else parts.add("나라 의뢰 · " + (n != null ? n.name() : "") + " " + q.step + "단계");
         }
         if (q.side.equals("legend")) {
             MainQuests.MainPath p = MainQuests.MAIN_PATHS.get(q.path);

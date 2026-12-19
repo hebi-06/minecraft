@@ -475,6 +475,11 @@ public final class Quests {
             case "level" -> {
                 return questLevel(sp);
             }
+            case "advance" -> {
+                // 2026-12-19 5장 5-7: 2차 전직 (각성 · 반전) 을 했는지
+                mmorpg.core.Jobs.Job j = mmorpg.fabric.job.JobSystem.job(sp);
+                return j != null && j.advanced() ? 1 : 0;
+            }
             default -> {
                 return 0;
             }

@@ -39,6 +39,7 @@ public final class Quest {
         m.put("choose", new Type("무기 고르기", "textures/items/book_enchanted"));
         m.put("boss", new Type("보스 처치", "textures/items/nether_star"));
         m.put("trial", new Type("전설의 시련", "textures/items/totem"));
+        m.put("advance", new Type("2차 전직", "textures/items/nether_star")); // 2026-12-19 5장 5-7 꺼지지 않는 불씨
         TYPES = Collections.unmodifiableMap(m);
     }
 

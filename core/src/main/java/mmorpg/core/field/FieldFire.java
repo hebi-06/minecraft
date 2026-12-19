@@ -96,8 +96,9 @@ public final class FieldFire {
         double R = q < 0.3 ? 2.6 : 3.55;
         double r = Math.hypot(dx, dy);
         if (r > R) return null;
-        if (r > R - 0.95) return h(Math.round(s * 3), y, 4402) < 0.7 ? "minecraft:dark_oak_planks" : "minecraft:stripped_dark_oak_log[axis=y]";
-        if (r < 0.75) return h(m, k + salt, 4403) < 0.2 ? "minecraft:gold_block" : "minecraft:iron_block";
+        if (r > R - (R > 3 ? 1.1 : 0.95)) return h(Math.round(s * 3), y, 4402) < 0.7 ? "minecraft:dark_oak_planks" : "minecraft:stripped_dark_oak_log[axis=y]";
+        // 꼭지 (큰 방패만 — 2026-12-19 CI 사진: 흰 쇠 꼭지 둘레가 둥근 무늬면 눈처럼 보여 고리 무늬를 빼고 꼭지는 어둡게 · 다섯에 하나 금)
+        if (R > 3 && r < 0.75) return h(m, k + salt, 4403) < 0.2 ? "minecraft:gold_block" : "minecraft:polished_deepslate";
         int ca = (int) (h(m, k * 13 + salt, 4404) * 3);
         int cb = (ca + 1 + (int) (h(m, k * 17 + salt, 4405) * 2)) % 3;
         String A = TERRA[ca];
@@ -106,7 +107,7 @@ public final class FieldFire {
         return switch (kind) {
             case 0 -> dx < 0 ? A : B;
             case 1 -> (dx < 0) == (dy < 0) ? A : B;
-            case 2 -> r > R - 2.0 ? B : A;
+            case 2 -> Math.abs(dy) < 0.9 ? B : A;
             default -> Math.abs(Math.abs(dx) - (dy + 1.2)) < 0.9 ? B : A;
         };
     }
@@ -151,7 +152,12 @@ public final class FieldFire {
         pieces.add(new Fortress());
         for (int side : new int[] {-1, 1}) pieces.add(new Tower(towerAt(side)));
         FieldPlan.Site sanc = t.plan().site("b_fortia");
-        if (sanc != null) pieces.add(new Bastion(sanc.x(), sanc.z(), FieldCamps.plotY(t, sanc.id(), t.plan().sea + 3)));
+        if (sanc != null) {
+            int sg = FieldCamps.plotY(t, sanc.id(), t.plan().sea + 3);
+            pieces.add(new Bastion(sanc.x(), sanc.z(), sg));
+            // 5-7 꺼지지 않는 불씨: 성지의 직업 교관 (북쪽 굴 안 동쪽 — 들어오는 길을 봄)
+            marks.add(new Blueprint.Mark("job_fire", sanc.x() + 4.5, sg + 1, sanc.z() - 19.5, "west"));
+        }
         List<Blueprint> bps = new ArrayList<>();
         Blueprint turret = new Blueprint((int) Math.floor(GX), 0, (int) Math.floor(GZ), "south");
         gateTurret(turret);

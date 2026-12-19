@@ -190,6 +190,23 @@ public final class GodNpcs {
         return ResolvableProfile.CODEC.parse(JsonOps.INSTANCE, o).getOrThrow();
     }
 
+    /** 리소스 팩 그림 하나로 된 스킨 프로필 (2026-12-19 5장 티아 — 메인 NPC 마네킹) */
+    public static ResolvableProfile skinProfile(String texture, boolean slim) {
+        JsonObject o = new JsonObject();
+        o.addProperty("texture", texture);
+        o.addProperty("model", slim ? "slim" : "wide");
+        return ResolvableProfile.CODEC.parse(JsonOps.INSTANCE, o).getOrThrow();
+    }
+
+    /** 마네킹에 스킨 프로필 (실패하면 기록만) */
+    public static void dressSkin(Mannequin m, String texture, boolean slim) {
+        try {
+            ((MannequinAccessor) m).mmorpg$setProfile(skinProfile(texture, slim));
+        } catch (RuntimeException e) {
+            Mmorpg.LOG.warn("[gods] skin {}: {}", texture, e.toString());
+        }
+    }
+
     // ------------------------------------------------------------ 세우기
 
     public static void init() {

@@ -124,7 +124,7 @@ public final class RpgFieldTests {
         List<String> ids = new ArrayList<>();
         for (FieldWaystones.Stone s : stones) ids.add(s.id());
         h.assertTrue(ids.equals(List.of("waystone_midgard", "waystone_farm", "waystone_desert", "waystone_sea", "waystone_thunder", "waystone_snow", "waystone_north",
-                "waystone_shield", "waystone_muspel", "waystone_void", "waystone_rift", "waystone_sage")), "stones in story order " + ids);
+                "waystone_shield", "waystone_fire", "waystone_muspel", "waystone_void", "waystone_rift", "waystone_sage")), "stones in story order " + ids);
         Set<String> groups = new HashSet<>();
         for (FieldWaystones.Stone s : stones) {
             FieldPlan.Island is = plan.island(s.island());
@@ -174,16 +174,22 @@ public final class RpgFieldTests {
     public void nationLiftsAndShrine(GameTestHelper h) {
         FieldTerrain t = FieldWorld.terrain();
         List<FieldLifts.Pad> pads = FieldLifts.pads();
-        h.assertTrue(pads.size() == 2 && pads.get(0).id().equals("lift_scale_a") && pads.get(0).pair().equals("lift_scale_b"), "lift pads " + pads);
-        FieldLifts.Pad a = pads.get(0);
-        FieldLifts.Pad b = pads.get(1);
+        // 2026-12-19 불 나라 섬 방패 성벽: 큰 문 요새 북쪽 땅 ↔ 테라스 (5-8) 발판 둘을 더함
+        java.util.Map<String, FieldLifts.Pad> byId = new java.util.HashMap<>();
+        for (FieldLifts.Pad p : pads) byId.put(p.id(), p);
+        FieldLifts.Pad a = byId.get("lift_scale_a");
+        FieldLifts.Pad b = byId.get("lift_scale_b");
+        h.assertTrue(pads.size() == 4 && a != null && b != null && a.pair().equals("lift_scale_b"), "lift pads " + pads);
         h.assertTrue(b.at().y - a.at().y > 40, "pad b on the top deck (" + a.at() + " → " + b.at() + ")");
+        FieldLifts.Pad fa = byId.get("lift_fire_a");
+        FieldLifts.Pad fb = byId.get("lift_fire_b");
+        h.assertTrue(fa != null && fb != null && fa.pair().equals("lift_fire_b") && fb.at().y - fa.at().y > 30, "fire wall lift: ground → terrace (" + fa + " → " + fb + ")");
         List<net.minecraft.world.phys.Vec3> bolts = FieldShrines.bolts();
         FieldPlan.Site shrine = t.plan().site("thunder_shrine");
         h.assertTrue(bolts.size() == 1 && shrine != null && bolts.get(0).y > t.surfaceAt((int) shrine.x(), (int) shrine.z()) + 25, "bolt mark on the pillar " + bolts);
         Set<String> npcs = new HashSet<>();
         for (Blueprint.Mark m : FieldBuild.build(t).marks()) if (m.id().startsWith("npc_")) npcs.add(m.id());
-        for (int n = 17; n <= 22; n++) h.assertTrue(npcs.contains("npc_" + n), "nation npc mark npc_" + n);
+        for (int n = 17; n <= 26; n++) h.assertTrue(npcs.contains("npc_" + n), "nation npc mark npc_" + n);
         ServerPlayer sp = h.makeMockServerPlayerInLevel();
         sp.setPos(a.at().x, a.at().y, a.at().z);
         h.assertTrue(FieldLifts.step(sp, h.getLevel(), 10) == null, "half a second on pad a: stays");
