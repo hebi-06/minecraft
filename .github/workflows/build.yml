@@ -126,7 +126,8 @@ jobs:
     needs: build
     if: always() && needs.build.outputs.compiled == 'true' && needs.build.outputs.groups != '[]' && needs.build.outputs.groups != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    # 2026-12-19 사진첩 한 묶음 60분 (timeout 3600) + 앞뒤 — 신전 사진첩이 40분 남짓
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix:
@@ -160,7 +161,7 @@ jobs:
           ( sleep 2520; for p in $(pgrep -f java || true); do "$JAVA_HOME/bin/jcmd" "$p" Thread.print > "ci-out/threads-$N-$p.txt" 2>&1 || true; done ) &
           WATCH=$!
           set +e
-          timeout 2700 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest --stacktrace --console=plain 2>&1 | tee ci-out/client-$N.txt
+          timeout 3600 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest --stacktrace --console=plain 2>&1 | tee ci-out/client-$N.txt
           code=${PIPESTATUS[0]}
           kill $WATCH 2>/dev/null
           set -e
@@ -256,6 +257,12 @@ jobs:
         with:
           key: ci-${{ github.run_id }}-client-rune-${{ github.run_attempt }}
           restore-keys: ci-${{ github.run_id }}-client-rune-
+          path: ci-out
+      - uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          key: ci-${{ github.run_id }}-client-arena-${{ github.run_attempt }}
+          restore-keys: ci-${{ github.run_id }}-client-arena-
           path: ci-out
       - uses: actions/cache/restore@v4
         continue-on-error: true

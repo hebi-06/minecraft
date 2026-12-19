@@ -19,7 +19,9 @@ import sys
 # 묶음을 더하면 build.yml 의 publish 일에도 그 이름의 로그 캐시를 되살리는 줄 (actions/cache/restore — ci-<run>-client-<이름>-) 을 더해야 ci-logs 에 올라감
 DEFAULT = [
     ("ui", "client,weapon,particle,skill,gear,form,nav,mob", True),
-    ("rune", "rune,arena", False),
+    ("rune", "rune", False),
+    # 2026-12-19 신전 사진첩은 따로 (신전 14 — 한 묶음으로는 45분 시간 한도를 넘김, main CI 50502587218)
+    ("arena", "arena", False),
     ("world", "boss,monster,tree", False),
     ("sk", "scorpions,kraken,mob9", False),
     ("wj", "worm,jorm,voidknight,nation", False),
