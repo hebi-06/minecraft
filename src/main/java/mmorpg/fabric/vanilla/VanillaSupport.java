@@ -28,6 +28,7 @@ public final class VanillaSupport {
         VanillaInput.init();
         VanillaForms.init();
         GachaCinematic.init();
+        Cutscene.init();
         VanillaHud.init();
         VanillaCosmetics.init();
         VanillaRig.init();

@@ -24,6 +24,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "src", "main", "resources", "mmorpg", "vanilla", "gui", "cine")
 RUNES = os.path.join(ROOT, "src", "main", "resources", "assets", "rpg", "textures", "item", "rune")
 
+# 2026-12-19 3인칭 연출 (story — vanilla.Cutscene): 위아래 검은 띠 (제목 4배 — 안쪽 끝이 가운데에서 CUT_IN 제목 단위 = ×4 GUI px) ·
+# 아래 띠의 자막 (부제 2배 — 말하는 이 cut_name · 대사 cut_line · 건너뛰기 안내 cut_hint 는 이름 줄 오른쪽)
+CUT_IN = 24
+CUT_NAME_Y, CUT_LINE_Y = 54, 62
+
 # 자리 (fu — 화면 가운데 기준, 아래 +)
 GRID_Y = [-14, 14]          # 10회 두 줄 가운데
 GRID_X = [-50, -25, 0, 25, 50]
@@ -455,6 +460,17 @@ def rune_sheet(f):
     return {n: {"char": chr(base + i), "big": advs[n][0], "small": advs[n][1]} for i, n in enumerate(names)}
 
 
+def letterbox():
+    """연출 띠 (128 × 128 텍셀 = 1024 × 1024 제목 단위 — 텍셀 8 단위): 가운데 위아래 CUT_IN 단위는 비우고 나머지는 검정 (화면 밖까지 덮음)"""
+    im = Image.new("RGBA", (128, 128), (0, 0, 0, 255))
+    px = im.load()
+    t = CUT_IN // 8
+    for y in range(64 - t, 64 + t):
+        for x in range(128):
+            px[x, y] = (0, 0, 0, 0)
+    return im
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for fn in os.listdir(OUT):
@@ -484,10 +500,15 @@ def main():
         f.sheet("ring_small%d" % row, [("ring_s%d" % row, frame_ring(22))], font, yc)
         f.sheet("new_small%d" % row, [("new_s%d" % row, new_star())], font, yc - 9)
     f.sheet("new_big", [("new_big", new_badge())], "cine_name", NAME_Y - 9)
+    # 2026-12-19 3인칭 연출 띠 (제목 — 4배, 바탕과 같은 자리 · 맨 뒤에 더해 앞 글자의 번호가 바뀌지 않게)
+    f.sheet("letterbox", [("letterbox", letterbox())], "cine_bar", 0, height=1024, ascent=509)
+    f.glyphs["letterbox"]["x"] = -512
     runes = rune_sheet(f)
     # 글자 (갈무리9 글자판 rpg:gui/text.png): 큰 이름 (2배 — 12 fu) · 작은 글 (1배 — 6 fu)
     rows = json.load(open(os.path.join(ROOT, "src", "main", "resources", "mmorpg", "vanilla", "gui", "text_chars.json"), encoding="utf-8"))
-    texts = {"cine_name": (NAME_Y, 12, 4), "cine_sub": (SUB_Y, 6, 2), "cine_hint": (HINT_Y, 6, 2)}
+    texts = {"cine_name": (NAME_Y, 12, 4), "cine_sub": (SUB_Y, 6, 2), "cine_hint": (HINT_Y, 6, 2),
+             # 2026-12-19 3인칭 연출 자막 (아래 띠 안)
+             "cut_name": (CUT_NAME_Y, 6, 2), "cut_line": (CUT_LINE_Y, 6, 2)}
     for font, (yc, h, space) in texts.items():
         top = yc - h // 2
         assert 12 - top <= h, (font, 12 - top, h)

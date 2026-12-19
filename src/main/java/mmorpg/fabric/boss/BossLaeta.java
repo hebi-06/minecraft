@@ -42,6 +42,7 @@ import mmorpg.fabric.rune.RuneKit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
+import mmorpg.fabric.vanilla.Cutscene;
 import mmorpg.fabric.vanilla.RigActor;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -93,8 +94,8 @@ public final class BossLaeta implements BossModule {
     /** 피해 숫자 앞 표시 (BOSS_HINTS.marks 일 때만 보임 — 배율은 늘) */
     public static final String OPEN_MARK = "§d빈틈 ";
     public static final String RICE_MARK = "§e풍요 ";
-    /** 등장 (번개와 함께 내려서 북 여덟을 깨움) */
-    public static final int ARRIVE = 44;
+    /** 등장 (3인칭 연출 — 번개와 함께 내려서 북 여덟을 깨움, 이 틱 뒤 싸움) */
+    public static final int ARRIVE = 110;
     /** 풍년가 동안 서는 높이 (벼락 기둥 피뢰침 위) */
     static final double FINALE_H = ArenaThemes.INAE_PILLAR_H + 0.25;
     /** 거대한 형상: 사람들 반대쪽에서 비켜 서는 각 (라디안 — 기둥에 가리지 않게) · 솟기 전 땅속 깊이 */
@@ -144,6 +145,9 @@ public final class BossLaeta implements BossModule {
         final Map<UUID, Long> sparkAt = new HashMap<>();
         public ServerPlayer lastHitter;
         public final Set<String> told = new HashSet<>();
+        /** 3인칭 연출 (돌아가는 장면 · 종류 arrive · awaken · ending — 모두 건너뛰면 그 뒤로 바로) */
+        public Cutscene.Run scene;
+        public String sceneKind;
         /** 영상 (Bosses.filmDemo): 남은 패턴 차례 · 단계 (0 = 1페이즈 · 1 = 2페이즈 · 2 = 끝) */
         public final Deque<String> demo = new ArrayDeque<>();
         public int demoStage = -1;
@@ -1059,8 +1063,8 @@ public final class BossLaeta implements BossModule {
         bolt(u, f, 30, 2.6, true);
         play(u.dim, snd(u, "roar"), c, 0.7, 3);
         play(u.dim, snd(u, "bell"), c, 0.6, 2);
+        // 연출을 보지 않는 둘레 사람 (보는 사람은 큰 글자가 막힘 — 자막으로)
         title(u, "§e§l넘치는 벼락", "§f하늘의 큰 북이 울립니다");
-        line(u, "아직 반밖에 안 줬는데?");
         // 거대한 형상 (가장자리 밖 — 땅에서 솟아오름)
         double gr = arenaRadius(u) + 4;
         Vec3 gAt = new Vec3(c.x + Math.cos(m.giantAng) * gr, c.y - GIANT_SINK, c.z + Math.sin(m.giantAng) * gr);
@@ -1068,6 +1072,11 @@ public final class BossLaeta implements BossModule {
         m.giant = RigActor.spawn(u.dim, gAt, BossKit.yawOfAng(m.giantAng + Math.PI), look(u, true));
         m.giant.scaleTo(2F);
         m.giantT0 = now;
+        // 3인칭 연출: 이나에 뒤에서 솟는 형상 (사람들 뒤 → 이나에 발치에서 올려다봄)
+        m.scene = Cutscene.play(u.dim, targets(u), awakenShots(u), List.of(
+                new Cutscene.Line(6, 34, "이나에", "아직 반밖에 안 줬는데?"),
+                new Cutscene.Line(36, roar - 2, "이나에", "자, 하늘의 큰 북이야 — 더 크게 줄게!")), null);
+        m.sceneKind = "awaken";
         if (m.drums != null) m.drums.liftTo = 1;
         m.nextAttack = now + roar + 10;
         List<Bosses.Step> steps = new ArrayList<>();
@@ -1080,11 +1089,38 @@ public final class BossLaeta implements BossModule {
             if (g != null) g.play("cast_up", 0.7F);
             play(x.dim, snd(x, "thunder"), x.center, 0.7, 3);
         }));
-        steps.add(step(Math.max(1, roar - 4), (x, t) -> {
-            x.immune = false;
-            mem(x).greatAt = Tasks.now() + (long) x.def.obj("great").num("first");
-        }));
+        steps.add(step(Math.max(1, roar - 4), (x, t) -> awakenDone(x)));
         u.api.cast(u, "awaken", roar, steps);
+    }
+
+    /** 2페이즈 전환 끝 (연출을 다 봤거나 모두 건너뜀): 형상은 다 솟은 채 · 싸움 다시 */
+    static void awakenDone(Bosses.Unit u) {
+        M m = mem(u);
+        if (u.cast != null && "awaken".equals(u.cast.id)) u.cast = null;
+        long now = Tasks.now();
+        if (now - m.giantT0 < 40) m.giantT0 = now - 40;
+        if (!u.immune) return;
+        u.immune = false;
+        m.greatAt = now + (long) u.def.obj("great").num("first");
+        m.nextAttack = Math.max(m.nextAttack, now + 10);
+    }
+
+    /** 전환 연출의 컷: ① 사람들 뒤에서 이나에 너머 솟는 형상 ② 이나에 발치에서 형상을 올려다봄 */
+    static List<Cutscene.Shot> awakenShots(Bosses.Unit u) {
+        M m = mem(u);
+        Vec3 c = u.center;
+        Vec3 g = dirOf(m.giantAng);
+        Vec3 side = new Vec3(-g.z, 0, g.x);
+        Vec3 b = feetOf(u);
+        double gr = arenaRadius(u) + 4;
+        Vec3 giant = new Vec3(c.x + g.x * gr, c.y + 9, c.z + g.z * gr);
+        Vec3 a1 = new Vec3(c.x - g.x * 16 + side.x * 4, c.y + 5, c.z - g.z * 16 + side.z * 4);
+        Vec3 a2 = new Vec3(c.x - g.x * 12 + side.x * 2, c.y + 7, c.z - g.z * 12 + side.z * 2);
+        Vec3 b1 = new Vec3(b.x - g.x * 4 + side.x * 2.5, b.y + 0.8, b.z - g.z * 4 + side.z * 2.5);
+        Vec3 b2 = new Vec3(b.x - g.x * 5 - side.x * 2, b.y + 0.6, b.z - g.z * 5 - side.z * 2);
+        int roar = (int) u.def.obj("phase2").num("roar");
+        return List.of(new Cutscene.Shot(a1, a2, new Vec3(b.x, b.y + 2, b.z), giant, 34),
+                new Cutscene.Shot(b1, b2, new Vec3(giant.x, giant.y + 4, giant.z), new Vec3(giant.x, giant.y + 6, giant.z), roar - 34));
     }
 
     /** 형상: 솟아오름 (giantT0 부터 40틱 — 크기 2 → giant · 땅속에서 위로), 그 뒤 숨 쉬듯 · 고개는 이나에 둘레의 사람 쪽 */
@@ -1263,6 +1299,12 @@ public final class BossLaeta implements BossModule {
             act(x, "rn_awakening", 1);
             for (int i = 0; i < 8; i++) drumHit(x, i, 0.5, 1);
             play(x.dim, snd(x, "charge"), x.center, 0.5, 2);
+            // 3인칭 연출 (끝): 기둥 위의 이나에 → 가장 큰 벼락 → 내려서 웃음 — 다 보면 (또는 모두 건너뛰면) 시험 통과
+            M mm = mem(x);
+            mm.scene = Cutscene.play(x.dim, targets(x), endingShots(x), List.of(
+                    new Cutscene.Line(18, 30, null, "— 풍년가 —"),
+                    new Cutscene.Line(30, 58, "이나에", "다 받았네! …그럼 좀 더 줘도 되겠다!")), null);
+            mm.sceneKind = "ending";
         }));
         steps.add(step(end + 16, (x, t) -> {
             Vec3 cc = x.center;
@@ -1291,8 +1333,23 @@ public final class BossLaeta implements BossModule {
             startMove(x, down, 16, 1.0, FINALE_H, 0, "finale_down", true);
             act(x, "rn_backstep", 0.9);
         }));
-        steps.add(step(end + 50, (x, t) -> passed(x)));
-        u.api.cast(u, "finale", end + 60, steps);
+        steps.add(step(end + 58, (x, t) -> passed(x)));
+        u.api.cast(u, "finale", end + 62, steps);
+    }
+
+    /** 끝 연출의 컷: ① 마당 가장자리 낮은 곳에서 기둥 위의 이나에를 올려다봄 (가장 큰 벼락) ② 내려서는 이나에 앞으로 다가감 */
+    static List<Cutscene.Shot> endingShots(Bosses.Unit u) {
+        Vec3 c = u.center;
+        ServerPlayer p = nearest(u, targets(u), 999);
+        Vec3 d = p != null ? dirTo(c, p.position()) : dirOf(mem(u).body.yaw);
+        Vec3 side = new Vec3(-d.z, 0, d.x);
+        Vec3 top = new Vec3(c.x, c.y + FINALE_H + 1.2, c.z);
+        Vec3 land = new Vec3(c.x + d.x * (D(u).num("pillar") + 0.4), c.y + 1.3, c.z + d.z * (D(u).num("pillar") + 0.4));
+        Vec3 a1 = new Vec3(c.x + d.x * 15 + side.x * 5, c.y + 1.5, c.z + d.z * 15 + side.z * 5);
+        Vec3 a2 = new Vec3(c.x + d.x * 13 + side.x * 3, c.y + 2.5, c.z + d.z * 13 + side.z * 3);
+        Vec3 b1 = new Vec3(land.x + d.x * 6 + side.x * 2, land.y + 1.5, land.z + d.z * 6 + side.z * 2);
+        Vec3 b2 = new Vec3(land.x + d.x * 3.2 + side.x * 0.8, land.y + 0.4, land.z + d.z * 3.2 + side.z * 0.8);
+        return List.of(new Cutscene.Shot(a1, a2, top, top, 30), new Cutscene.Shot(b1, b2, top, land, 28));
     }
 
     /** 시험 통과: 엔진의 쓰러짐 길 (보상 · 퀘스트 · Bosses.trial 글) — 모듈 dying 이 인사 */
@@ -1504,29 +1561,94 @@ public final class BossLaeta implements BossModule {
         for (Bosses.Unit u : enc.units) u.mem = m;
         enc.meleeAt = NEVER;
         Vec3 at = new Vec3(m.body.x, c.y, m.body.z);
-        // 등장: 벼락과 함께 내려섬 → 북 여덟을 깨움 (무적)
-        bolt(enc, at, 30, 2.6, true);
-        play(enc.dim, snd(enc, "summon"), c, 0.8, 2);
-        m.actor = RigActor.spawn(enc.dim, at, BossKit.yawOfAng(m.body.yaw), look(enc, false));
-        m.actor.play("rune_channel", 1F);
+        // 등장 (3인칭 연출 — 무적): 북 여덟이 받침에서 떠오름 → 하늘이 갈라지며 벼락과 함께 내려섬 → 됫박을 내밂 → 북 여덟을 차례로 깨움 → 물러서서 싸움
         m.drums = Drums.spawn(enc);
         place(enc);
         enc.immune = true;
-        line(enc, "넘치게 줄 테니까 — 받아 봐!");
+        play(enc.dim, snd(enc, "summon"), c, 0.8, 2);
+        m.scene = Cutscene.play(enc.dim, fighters(enc), arriveShots(enc, at, toward), List.of(
+                new Cutscene.Line(14, 46, "이나에", "넘치게 줄 테니까 — 받아 봐!"),
+                new Cutscene.Line(50, 82, "이나에", "둥 · 둥 — 쾅! 박자 놓치지 말고!"),
+                new Cutscene.Line(84, ARRIVE - 4, null, "신의 시험 「넘치는 벼락」")), null);
+        m.sceneKind = "arrive";
         List<Bosses.Step> steps = new ArrayList<>();
-        for (int i = 0; i < 8; i++) {
-            final int k = i;
-            steps.add(step(6 + i * 3, (x, t) -> drumHit(x, k, 0.7 + k * 0.1, 1)));
-        }
-        steps.add(step(30, (x, t) -> {
+        steps.add(step(4, (x, t) -> play(x.dim, snd(x, "charge"), x.center, 0.6, 2)));
+        steps.add(step(10, (x, t) -> arriveBody(x)));
+        steps.add(step(14, (x, t) -> line(x, "넘치게 줄 테니까 — 받아 봐!")));
+        steps.add(step(36, (x, t) -> {
             act(x, "shop_hand", 1);
             play(x.dim, snd(x, "laugh"), bodyOf(x), 1.2, 1);
         }));
-        steps.add(step(ARRIVE - 4, (x, t) -> {
-            x.immune = false;
-            BossKit.hintSay(x, "§e[보스] 이나에: §f북이 울린 쪽에 §e박자 뒤 벼락§f — 둥 · 둥 · 쾅. 주홍 예고를 보고 계속 움직이세요");
+        for (int i = 0; i < 8; i++) {
+            final int k = i;
+            steps.add(step(50 + i * 4, (x, t) -> {
+                drumHit(x, k, 0.7 + k * 0.1, 1);
+                if (k % 2 == 0) act(x, "smite", 1.1);
+            }));
+        }
+        steps.add(step(86, (x, t) -> {
+            for (int i = 0; i < 8; i++) drumHit(x, i, 0.6, 1);
+            bolt(x, new Vec3(x.center.x, x.center.y + ArenaThemes.INAE_PILLAR_H, x.center.z), 26, 2.4, true);
+            act(x, "cast_up", 1);
         }));
+        steps.add(step(ARRIVE - 4, (x, t) -> arriveDone(x)));
         enc.api.cast(enc, "arrive", ARRIVE, steps);
+    }
+
+    /** 등장: 벼락과 함께 몸이 나타남 (이미 있으면 그대로) */
+    static void arriveBody(Bosses.Unit u) {
+        M m = mem(u);
+        if (m.actor != null) return;
+        Vec3 at = feetOf(u);
+        bolt(u, at, 30, 2.6, true);
+        m.actor = RigActor.spawn(u.dim, at, BossKit.yawOfAng(m.body.yaw), look(u, false));
+        m.actor.play("rune_channel", 1F);
+    }
+
+    /** 등장 끝 (연출을 다 봤거나 모두 건너뜀): 몸 · 북 · 싸움 시작 */
+    static void arriveDone(Bosses.Unit u) {
+        M m = mem(u);
+        arriveBody(u);
+        if (u.cast != null && "arrive".equals(u.cast.id)) u.cast = null;
+        if (!u.immune) return;
+        u.immune = false;
+        long now = Tasks.now();
+        m.nextAttack = Math.max(m.nextAttack, now + 12);
+        BossKit.hintSay(u, "§e[보스] 이나에: §f북이 울린 쪽에 §e박자 뒤 벼락§f — 둥 · 둥 · 쾅. 주홍 예고를 보고 계속 움직이세요");
+    }
+
+    /**
+     * 등장 연출의 컷 (at = 내려설 자리 · toward = 가운데에서 부른 사람 쪽): ① 부른 사람 뒤 높이에서 벼락 기둥 꼭대기를 보며 다가감 (하늘이 갈라짐) ② 내려선
+     * 이나에 둘레를 낮게 돎 (북을 깨움) ③ 뒤로 높이 빠지며 마당 전체
+     */
+    static List<Cutscene.Shot> arriveShots(Bosses.Unit u, Vec3 at, Vec3 toward) {
+        Vec3 c = u.center;
+        Vec3 side = new Vec3(-toward.z, 0, toward.x);
+        Vec3 top = new Vec3(c.x, c.y + ArenaThemes.INAE_PILLAR_H - 1, c.z);
+        Vec3 chest = new Vec3(at.x, at.y + 1.3, at.z);
+        Vec3 a1 = new Vec3(c.x + toward.x * 17, c.y + 10, c.z + toward.z * 17);
+        Vec3 a2 = new Vec3(c.x + toward.x * 12 + side.x * 3, c.y + 6, c.z + toward.z * 12 + side.z * 3);
+        Vec3 b1 = new Vec3(at.x + toward.x * 3.6 + side.x * 2.6, at.y + 1.1, at.z + toward.z * 3.6 + side.z * 2.6);
+        Vec3 b2 = new Vec3(at.x + toward.x * 3.4 - side.x * 2.4, at.y + 2.0, at.z + toward.z * 3.4 - side.z * 2.4);
+        Vec3 c2 = new Vec3(c.x + toward.x * 19 - side.x * 5, c.y + 12, c.z + toward.z * 19 - side.z * 5);
+        return List.of(new Cutscene.Shot(a1, a2, top, chest, 30), new Cutscene.Shot(b1, b2, chest, chest, 52),
+                new Cutscene.Shot(b2, c2, chest, new Vec3(c.x, c.y + 2, c.z), ARRIVE - 82));
+    }
+
+    /** 장면을 모두 건너뛰었으면 그 뒤로 바로 (등장 · 전환 · 끝) */
+    static void sceneTick(Bosses.Unit u) {
+        M m = mem(u);
+        Cutscene.Run r = m.scene;
+        if (r == null || !r.ended()) return;
+        m.scene = null;
+        if (r.t() >= r.total() - 2) return;
+        switch (m.sceneKind == null ? "" : m.sceneKind) {
+            case "arrive" -> arriveDone(u);
+            case "awaken" -> awakenDone(u);
+            case "ending" -> passed(u);
+            default -> {
+            }
+        }
     }
 
     @Override
@@ -1543,6 +1665,7 @@ public final class BossLaeta implements BossModule {
                 driveTick(u, now, ts);
             }
         }
+        sceneTick(u);
         lookTick(u, ts);
         skyTick(u);
         grainTick(u, now);
@@ -1666,6 +1789,10 @@ public final class BossLaeta implements BossModule {
         M m = mem(enc);
         if (m == null) return;
         boolean won = "dead".equals(enc.state);
+        if (m.scene != null) {
+            Cutscene.stop(m.scene, false);
+            m.scene = null;
+        }
         m.grains.clear();
         m.rice.clear();
         m.move = null;

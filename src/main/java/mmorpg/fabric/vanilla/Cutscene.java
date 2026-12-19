@@ -1,0 +1,361 @@
+package mmorpg.fabric.vanilla;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import mmorpg.fabric.Mmorpg;
+import mmorpg.fabric.skill.SkillFx;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundClearTitlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 2026-12-19 3인칭 연출 틀 (스토리 연출 시스템의 첫 조각 — 세계관 13절 "관전 카메라가 표시 엔티티를 따라가고 배우는 뼈 몸, 자막 · 위아래 검은 띠는 화면 그림 글자"):
+ * 보는 사람의 카메라를 연출 카메라 (보이지 않는 갑옷 거치대 — 서버가 틱마다 옮김, 클라이언트가 부드럽게 이음) 에 붙이고, 위아래 검은 띠 (큰 글자 — 그림 글자
+ * letterbox) · 아래 띠의 자막 (말하는 이 · 대사 — 부제 글꼴 cut_name · cut_line) 을 그림. 바닐라 패킷만 써서 모드 · 모드 없는 클라이언트가 같음.
+ * <ul>
+ * <li>컷 ({@link Shot}): 눈 자리 a → b · 보는 곳 a → b 를 ticks 틱 동안 (부드럽게 — 처음 · 끝이 느림)</li>
+ * <li>자막 ({@link Line}): 장면 처음부터 from ~ to 틱 · 말하는 이 · 대사</li>
+ * <li>연출 동안 걷기 · 뛰기 막음 (이동 속도 · 점프 힘 −100% — 잠깐 붙는 것), 다른 큰 글자 (Notify.title) · HUD 를 보내지 않음</li>
+ * <li>건너뛰기: Shift (누르는 순간) — 그 사람만 바로 끝 (모두 건너뛰면 장면도 끝 — onEnd 가 그때 불림). 나가면 · 죽으면 그 사람만 끝</li>
+ * </ul>
+ * 배우 · 번개 같은 장면 속 일은 부른 쪽 (보스 모듈의 틀) 이 같은 시간표로 함. 사용자: 화면 흔들림은 연출 컷에만 약하게 (2026-11-18) — 이 틀은 흔들지 않음.
+ */
+public final class Cutscene {
+    private Cutscene() {}
+
+    private static final Identifier FREEZE = Mmorpg.id("cutscene_freeze");
+    /** 연출 카메라 표 (저장된 세계에서 다시 불러오지 않음) */
+    public static final String TAG = "rpg_cutscene_cam";
+    /** 자막 색: 말하는 이 · 대사 · 건너뛰기 안내 */
+    private static final int NAME = 0xFFD45C, TEXT = 0xFFFFFF, HINT = 0x9A9AAE;
+
+    /** 한 컷: 눈 자리 eyeFrom → eyeTo · 보는 곳 lookFrom → lookTo (ticks 틱 — 부드럽게) */
+    public record Shot(Vec3 eyeFrom, Vec3 eyeTo, Vec3 lookFrom, Vec3 lookTo, int ticks) {
+        /** 멈춘 컷 */
+        public static Shot hold(Vec3 eye, Vec3 look, int ticks) {
+            return new Shot(eye, eye, look, look, ticks);
+        }
+    }
+
+    /** 자막: 장면 처음부터 from ~ to 틱 · 말하는 이 (없으면 null) · 대사 */
+    public record Line(int from, int to, String speaker, String text) {}
+
+    /** 돌아가는 장면 */
+    public static final class Run {
+        final ServerLevel level;
+        final List<Shot> shots;
+        final List<Line> lines;
+        final Runnable onEnd;
+        final Set<UUID> viewers = new LinkedHashSet<>();
+        final Map<UUID, ServerPlayer> players = new HashMap<>();
+        final Map<UUID, Boolean> shiftWas = new HashMap<>();
+        final int total;
+        ArmorStand cam;
+        int t;
+        boolean ended;
+        Line shown;
+
+        Run(ServerLevel level, List<Shot> shots, List<Line> lines, Runnable onEnd) {
+            this.level = level;
+            this.shots = List.copyOf(shots);
+            this.lines = List.copyOf(lines);
+            this.onEnd = onEnd;
+            int n = 0;
+            for (Shot s : shots) n += Math.max(1, s.ticks());
+            total = n;
+        }
+
+        /** 장면이 시작된 뒤 틱 */
+        public int t() {
+            return t;
+        }
+
+        /** 장면 전체 틱 */
+        public int total() {
+            return total;
+        }
+
+        /** 끝났는지 (다 봤거나 모두 건너뜀) */
+        public boolean ended() {
+            return ended;
+        }
+
+        /** 아직 보고 있는 사람 수 */
+        public int watching() {
+            return viewers.size();
+        }
+    }
+
+    private static final List<Run> RUNS = new ArrayList<>();
+    /** 보고 있는 사람 → 장면 */
+    private static final Map<UUID, Run> WATCH = new HashMap<>();
+    /** 시험: 지금까지 튼 장면 수 · 건너뛴 사람 수 */
+    public static int played;
+    public static int skipped;
+
+    static void init() {
+        ServerTickEvents.END_SERVER_TICK.register(server -> tick());
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            Run r = WATCH.remove(handler.player.getUUID());
+            if (r != null) {
+                r.viewers.remove(handler.player.getUUID());
+                r.players.remove(handler.player.getUUID());
+            }
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            for (Run r : new ArrayList<>(RUNS)) finish(r, false);
+        });
+        // 저장된 세계에 남은 연출 카메라 (서버가 장면 도중 멈춤) 는 불러오지 않음
+        ServerEntityEvents.ALLOW_LOAD.register((entity, level, reason, fromDisk) -> !(fromDisk && entity instanceof ArmorStand && entity.entityTags().contains(TAG)));
+    }
+
+    /** 이 사람이 연출을 보고 있는지 (큰 글자 · HUD 막기) */
+    public static boolean watching(ServerPlayer sp) {
+        return sp != null && WATCH.containsKey(sp.getUUID());
+    }
+
+    /**
+     * 장면을 틂: who = 보는 사람 (다른 장면을 보고 있는 사람 · 죽은 사람은 뺌), shots = 컷 차례, lines = 자막, onEnd = 끝나면 (다 봤거나 모두 건너뜀 — 한 번).
+     * 볼 사람이 없으면 바로 onEnd 를 부르고 null
+     */
+    public static Run play(ServerLevel level, Collection<ServerPlayer> who, List<Shot> shots, List<Line> lines, Runnable onEnd) {
+        Run r = new Run(level, shots, lines, onEnd);
+        for (ServerPlayer p : who) {
+            if (p == null || p.isRemoved() || !p.isAlive() || WATCH.containsKey(p.getUUID()) || GachaCinematic.active(p)) continue;
+            r.viewers.add(p.getUUID());
+            r.players.put(p.getUUID(), p);
+        }
+        if (r.viewers.isEmpty() || shots.isEmpty()) {
+            if (onEnd != null) onEnd.run();
+            return null;
+        }
+        Vec3[] first = pose(r, 0);
+        ArmorStand cam = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.TRIGGERED);
+        if (cam == null) {
+            if (onEnd != null) onEnd.run();
+            return null;
+        }
+        cam.setInvisible(true);
+        cam.setNoGravity(true);
+        cam.setInvulnerable(true);
+        cam.setSilent(true);
+        cam.noPhysics = true;
+        cam.addTag(TAG);
+        place(cam, first[0], first[1]);
+        if (!level.addFreshEntity(cam)) {
+            if (onEnd != null) onEnd.run();
+            return null;
+        }
+        r.cam = cam;
+        RUNS.add(r);
+        played++;
+        for (ServerPlayer p : r.players.values()) {
+            WATCH.put(p.getUUID(), r);
+            r.shiftWas.put(p.getUUID(), p.isShiftKeyDown());
+            freeze(p, true);
+            p.connection.send(new ClientboundSetTitlesAnimationPacket(8, 72000, 8));
+            p.connection.send(new ClientboundSetSubtitleTextPacket(subtitle(null)));
+            p.connection.send(new ClientboundSetTitleTextPacket(bars()));
+        }
+        return r;
+    }
+
+    /** 이 사람의 장면을 건너뜀 (그 사람만 — 모두 건너뛰면 장면 끝) */
+    public static void skip(ServerPlayer p) {
+        Run r = p == null ? null : WATCH.get(p.getUUID());
+        if (r == null) return;
+        skipped++;
+        release(r, p);
+        if (r.viewers.isEmpty()) finish(r, true);
+    }
+
+    /** 장면을 바로 끝냄 (부른 쪽 — 싸움이 끝남 등): onEnd 를 부를지 */
+    public static void stop(Run r, boolean callEnd) {
+        if (r != null && !r.ended) finish(r, callEnd);
+    }
+
+    // ------------------------------------------------------------ 틱
+
+    private static void tick() {
+        if (RUNS.isEmpty()) return;
+        for (Run r : new ArrayList<>(RUNS)) {
+            if (r.ended) continue;
+            r.t++;
+            // 나간 · 죽은 사람 · 건너뛰기 (Shift 를 누르는 순간)
+            for (UUID id : new ArrayList<>(r.viewers)) {
+                ServerPlayer p = r.players.get(id);
+                if (p == null || p.isRemoved() || !p.isAlive() || p.hasDisconnected()) {
+                    if (p != null) release(r, p);
+                    else r.viewers.remove(id);
+                    continue;
+                }
+                boolean sh = p.isShiftKeyDown();
+                boolean was = Boolean.TRUE.equals(r.shiftWas.put(id, sh));
+                if (sh && !was && r.t > 4) {
+                    skipped++;
+                    release(r, p);
+                    SkillFx.playFor(p, "ui.button.click", 1.2, 0.5);
+                }
+            }
+            if (r.viewers.isEmpty() || r.t >= r.total) {
+                finish(r, true);
+                continue;
+            }
+            Vec3[] at = pose(r, r.t);
+            if (r.cam != null && !r.cam.isRemoved()) place(r.cam, at[0], at[1]);
+            // 카메라를 붙임 (거치대가 클라이언트에 생긴 뒤 — 처음 몇 틱 동안 되풀이)
+            if (r.t <= 6 && r.t % 2 == 0) {
+                for (UUID id : r.viewers) {
+                    ServerPlayer p = r.players.get(id);
+                    if (p != null && r.cam != null) p.connection.send(new ClientboundSetCameraPacket(r.cam));
+                }
+            }
+            // 자막 (바뀔 때만)
+            Line now = null;
+            for (Line l : r.lines) if (r.t >= l.from() && r.t < l.to()) now = l;
+            if (now != r.shown) {
+                r.shown = now;
+                for (UUID id : r.viewers) {
+                    ServerPlayer p = r.players.get(id);
+                    if (p != null) p.connection.send(new ClientboundSetSubtitleTextPacket(subtitle(now)));
+                }
+            }
+        }
+    }
+
+    /** t 틱의 눈 자리 · 보는 곳 */
+    private static Vec3[] pose(Run r, int t) {
+        int left = t;
+        for (Shot s : r.shots) {
+            int n = Math.max(1, s.ticks());
+            if (left < n || s == r.shots.get(r.shots.size() - 1)) {
+                double k = Mth.clamp((double) left / n, 0, 1);
+                double e = k * k * (3 - 2 * k);
+                return new Vec3[] {lerp(s.eyeFrom(), s.eyeTo(), e), lerp(s.lookFrom(), s.lookTo(), e)};
+            }
+            left -= n;
+        }
+        Shot s = r.shots.get(r.shots.size() - 1);
+        return new Vec3[] {s.eyeTo(), s.lookTo()};
+    }
+
+    private static Vec3 lerp(Vec3 a, Vec3 b, double k) {
+        return new Vec3(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k);
+    }
+
+    /** 거치대를 눈 자리 (거치대 눈 높이만큼 아래 발) 에 · 보는 곳을 보게 */
+    private static void place(ArmorStand cam, Vec3 eye, Vec3 look) {
+        double dx = look.x - eye.x;
+        double dy = look.y - eye.y;
+        double dz = look.z - eye.z;
+        float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90);
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.max(1e-6, Math.hypot(dx, dz))));
+        cam.snapTo(eye.x, eye.y - cam.getEyeHeight(), eye.z, yaw, pitch);
+        cam.setYHeadRot(yaw);
+        cam.setYBodyRot(yaw);
+    }
+
+    // ------------------------------------------------------------ 끝
+
+    /** 한 사람을 놓아줌: 카메라를 그 사람에게 · 띠 · 자막 걷기 · 걷기 풀기 */
+    private static void release(Run r, ServerPlayer p) {
+        r.viewers.remove(p.getUUID());
+        r.players.remove(p.getUUID());
+        WATCH.remove(p.getUUID(), r);
+        freeze(p, false);
+        if (!p.hasDisconnected()) {
+            p.connection.send(new ClientboundSetCameraPacket(p));
+            p.connection.send(new ClientboundClearTitlesPacket(true));
+        }
+    }
+
+    private static void finish(Run r, boolean callEnd) {
+        if (r.ended) return;
+        r.ended = true;
+        for (ServerPlayer p : new ArrayList<>(r.players.values())) release(r, p);
+        r.viewers.clear();
+        RUNS.remove(r);
+        if (r.cam != null && !r.cam.isRemoved()) r.cam.discard();
+        if (callEnd && r.onEnd != null) {
+            try {
+                r.onEnd.run();
+            } catch (RuntimeException e) {
+                Mmorpg.LOG.warn("[cutscene] end", e);
+            }
+        }
+    }
+
+    private static void freeze(ServerPlayer sp, boolean on) {
+        for (var attr : List.of(Attributes.MOVEMENT_SPEED, Attributes.JUMP_STRENGTH)) {
+            AttributeInstance a = sp.getAttribute(attr);
+            if (a == null) continue;
+            if (on) a.addOrUpdateTransientModifier(new AttributeModifier(FREEZE, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            else a.removeModifier(FREEZE);
+        }
+    }
+
+    // ------------------------------------------------------------ 그림 글자
+
+    /** 위아래 검은 띠 (큰 글자 — 그림 글자 letterbox) */
+    private static Component bars() {
+        GachaCinematic.Cine c = new GachaCinematic.Cine();
+        c.glyph("letterbox", 0, 0xFFFFFF);
+        return c.build();
+    }
+
+    /** 아래 띠의 자막: 말하는 이 (금빛) · 건너뛰기 안내 (오른쪽) · 대사 */
+    private static Component subtitle(Line l) {
+        GachaCinematic.Cine c = new GachaCinematic.Cine();
+        c.text("cut_name", "Shift 건너뛰기", HINT, 150);
+        if (l != null) {
+            if (l.speaker() != null && !l.speaker().isEmpty()) c.text("cut_name", l.speaker(), NAME, 0);
+            c.text("cut_line", l.text(), TEXT, 0);
+        }
+        return c.build();
+    }
+
+    /** 시험: 이 장면의 카메라 거치대 */
+    public static ArmorStand camOf(Run r) {
+        return r == null ? null : r.cam;
+    }
+
+    /** 시험: 이 사람이 보는 장면 */
+    public static Run runOf(ServerPlayer sp) {
+        return sp == null ? null : WATCH.get(sp.getUUID());
+    }
+
+    /** 시험: 돌아가는 장면 수 */
+    public static int active() {
+        return RUNS.size();
+    }
+
+    /** 시험: 장면을 보는 사람 모두 (UUID) */
+    public static Set<UUID> viewers(Run r) {
+        return r == null ? Set.of() : new HashSet<>(r.viewers);
+    }
+}

@@ -118,7 +118,7 @@ public final class VanillaHud {
     /** 이 사람에게 HUD 를 그릴지 (모드 없는 클라이언트 · 생존 · 모험 · 살아 있음 · 룬 뽑기 연출 중이 아님) */
     public static boolean active(ServerPlayer sp) {
         return sp != null && !sp.isRemoved() && VanillaClients.isVanilla(sp) && !sp.isSpectator() && !sp.isCreative() && sp.isAlive()
-                && !GachaCinematic.active(sp);
+                && !GachaCinematic.active(sp) && !Cutscene.watching(sp);
     }
 
     /**

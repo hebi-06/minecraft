@@ -9,6 +9,7 @@ import mmorpg.fabric.boss.BossLaeta;
 import mmorpg.fabric.boss.Bosses;
 import mmorpg.fabric.mob.BedrockMob;
 import mmorpg.fabric.mob.MobData;
+import mmorpg.fabric.vanilla.Cutscene;
 import mmorpg.fabric.vanilla.RigActor;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -73,8 +74,14 @@ public final class RpgLaetaTests {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
             h.assertTrue(b.getMaxHealth() == 20000F && b.getHealth() == 20000F, "hp " + b.getHealth());
-            h.assertTrue(enc.cast != null && "arrive".equals(enc.cast.id) && enc.immune, "arrives with a bolt (immune)");
+            h.assertTrue(enc.cast != null && "arrive".equals(enc.cast.id) && enc.immune, "arrival scene (immune)");
             h.assertTrue(enc.meleeAt == Long.MAX_VALUE, "engine melee off");
+            // 2026-12-19 3인칭 연출: 부른 사람이 등장 장면을 봄 (카메라 거치대 · 띠 · 자막)
+            Cutscene.Run run = Cutscene.runOf(p1);
+            h.assertTrue(run != null && Cutscene.camOf(run) != null && Cutscene.camOf(run).isInvisible(), "watching the arrival scene");
+        });
+        h.runAfterDelay(60 + 16, () -> {
+            BedrockMob b = enc.boss;
             RigActor actor = BossLaeta.actorOf(enc);
             h.assertTrue(actor != null && actor.alive(), "bone body actor");
             h.assertTrue(actor.props() == 9, "ring + eight drums on her back " + actor.props());
@@ -85,7 +92,8 @@ public final class RpgLaetaTests {
         });
         h.runAfterDelay(ARRIVED + 2, () -> {
             h.assertTrue(!enc.immune, "hittable after arriving");
-            LOG.info("[laeta-test] OK summon (hp 20000) with a bolt (immune) → fight, bone body actor + 8 drums");
+            h.assertTrue(!Cutscene.watching(p1), "scene over — camera back");
+            LOG.info("[laeta-test] OK summon (hp 20000) → arrival scene (camera · immune) → bolt body actor + 8 drums → fight");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }
