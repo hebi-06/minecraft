@@ -363,7 +363,12 @@ public final class BossFortia implements BossModule {
      * 불의 여신 (한 색 빛 · 늘 밝게). 해 질 녘 하늘 (sky) 이면 늘 밝게 — 어두워지는 마당에서도 또렷이
      */
     static RigActor.Look look(Bosses.Unit u, String kind) {
-        Obj A = u.def.obj("actor");
+        return look(u.def, kind);
+    }
+
+    /** 모습 (보스 설정 def — 2026-12-19 5장 「ㄳ」 연출이 포르티아 설정으로 티아 · 거대한 불의 여신을 세울 때도) */
+    public static RigActor.Look look(Obj def, String kind) {
+        Obj A = def.obj("actor");
         RigActor.Look l;
         if ("tia".equals(kind)) {
             Obj T = A.obj("tia");
@@ -378,7 +383,7 @@ public final class BossFortia implements BossModule {
             l = new RigActor.Look(A.str("skin"), A.truthy("slim"), A.strOrNull("head"), A.strOrNull("main"), A.strOrNull("off")).withProps(props);
             if ("giant".equals(kind)) return l.light(rgbInt(BossKit.rgb(A, "light")));
         }
-        return u.def.numOrNull("sky") != null ? l.bright() : l;
+        return def.numOrNull("sky") != null ? l.bright() : l;
     }
 
     /** 몸 상태대로 배우 · 엔티티를 옮김 (엔티티는 그대로면 보내지 않음) */

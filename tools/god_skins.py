@@ -655,6 +655,101 @@ def tia():
     return s, None
 
 
+# ============================================================ 가르둔 (불 나라 족장 — 5장 · 사람)
+
+def gardun():
+    """가르둔 (2026-12-19 5장 — 불 나라 족장, 근엄): 민 머리 정수리에 붉은 싸움 물감 한 줄 · 짙은 눈썹 · 왼눈을 지나는 흉터 · 짙은 갈색 수염을 둘로
+    땋아 구리 고리 · 그을린 피부. 어깨에 검은 털 망토 (붉은 테) · 가죽 가슴받이에 비스듬한 붉은 띠 · 가운데 둥근 구리 방패 장식 · 허리띠 금 고리.
+    맨팔 (굵은 팔 — 붉은 문신 띠 둘) · 가죽 팔목 보호대 (구리 징). 짙은 붉은 바지 · 가죽 감개 · 털 장화. 넓은 팔"""
+    s = Skin(slim=False)
+    P = {
+        'S': '#9A6440', 's': '#7C4E30', 'n': '#5E3820', 'o': '#B57A50',
+        'K': '#140D0A', 'E': '#D88A2A', 'w': '#F2E2C2', 'm': '#4A2416', 'T': '#E9D7B8',
+        'B': '#3B2414', 'b': '#2A180C', 'l': '#5A3A22',
+        'Q': '#B8321F', 'q': '#8E1F16', 'X': '#5B1810',
+        'F': '#1C1612', 'f': '#2E2620', 'g': '#40362E',
+        'L': '#4E3020', 'k': '#3A2214', 'j': '#6A4430',
+        'C': '#C47A3A', 'c': '#8E5426', 'G': '#E2B242',
+        'R': '#6A1C14', 'r': '#4E140E', 'W': '#7A5A40', 'V': '#5A402C',
+    }
+    s.fill_part('head', P['S'])
+    s.grid('head', 'front', [
+        'SSSQQSSS',
+        'SSSQQSSS',
+        'SBBSSBBS',
+        'SKEsSEKS',
+        'SSXSnSSS',
+        'SBBBBBBS',
+        'BBBmmBBB',
+        'bBBBBBBb',
+    ], P)
+    s.grid('head', 'right', ['SSSSSSSS', 'SSSSSSSS', 'SSSSSSSS', 'SSSSSsSS', 'SSSSsSSB', 'SSSSSSBB', 'SSSSSBBB', 'sSSSSBBb'], P)
+    s.grid('head', 'left', ['SSSSSSSS', 'SSSSSSSS', 'SSSSSSSS', 'SSsSSSSS', 'BSSsSSSS', 'BBSSSSSS', 'BBBSSSSS', 'bBBSSSSs'], P)
+    s.grid('head', 'back', ['SSSQQSSS', 'SSSQQSSS', 'SSSqqSSS', 'SSSSSSSS', 'SSSSSSSS', 'sSSSSSSs', 'sSSSSSSs', 'ssSSSSss'], P)
+    s.grid('head', 'top', ['SSSQQSSS', 'SSSQQSSS', 'SSSQQSSS', 'SSSQQSSS', 'SSSQQSSS', 'SSSQQSSS', 'SSSQQSSS', 'SSSQQSSS'], P)
+    s.grid('head', 'bottom', ['BBBBBBBB', 'BBBBBBBB', 'BBBBBBBB', 'BBBBBBBB', 'bBBBBBBb', 'bbBBBBbb', 'bbbbbbbb', 'bbbbbbbb'], P)
+    # 겉 겹: 땋은 수염 둘 (턱 아래로 · 끝에 구리 고리) · 짙은 눈썹 부피
+    s.grid('head', 'front', ['........', '........', '.BB..BB.', '........', '........', '........', '.lB..Bl.', '.Cb..bC.'], P, layer=1)
+
+    # 몸: 털 망토 (어깨 · 등 — 붉은 테) · 가죽 가슴받이 · 비스듬한 붉은 띠 · 둥근 구리 장식 · 허리띠 금 고리
+    s.fill_part('body', P['L'])
+    s.grid('body', 'front', [
+        'FfFSSFfF',
+        'FQSSSSQF',
+        'LkQLLLkL',
+        'LLkQLkLL',
+        'LLCcQLLL',
+        'LLcGcQLL',
+        'LLLCLLQL',
+        'LkLLLLkQ',
+        'LLLLLLLL',
+        'BbBGGBbB',
+        'RRRrrRRR',
+        'RrRRRRrR',
+    ], P)
+    s.grid('body', 'back', ['FfFFFFfF', 'fFFfFFfF', 'FFfFFfFF', 'FgFFgFFF', 'FFFfFFgF', 'gFFFFfFF',
+                            'FFgFFFFg', 'QqQQqQQq', 'LLLLLLLL', 'BbBBBBbB', 'RRRRRRRR', 'RrRRRRrR'], P)
+    for f in ('right', 'left'):
+        s.grid('body', f, ['FFFF', 'FfFF', 'LkLL', 'LLkL', 'LLLL', 'LkLL', 'LLLL', 'LLkL', 'LLLL', 'BbBB', 'RRRR', 'RrRR'], P)
+    s.grid('body', 'top', ['FfFFFFfF', 'FFfFFfFF', 'FFFFFFFF', 'FfFFFFfF'], P)
+    # 겉 겹: 털 망토의 부피 (어깨 위 · 등)
+    for x in range(8):
+        s.set('body', 'front', x, 0, P['F'] if x % 3 else P['g'], layer=1) if x in (0, 1, 6, 7) else None
+        for y in range(0, 7):
+            s.set('body', 'back', x, y, P['F'] if (x + y) % 3 else P['g'], layer=1)
+        s.set('body', 'back', x, 7, P['Q'] if x % 2 else P['q'], layer=1)
+    # 팔: 맨팔 (굵은 팔 · 붉은 문신 띠 둘) · 어깨 털 · 가죽 팔목 보호대 (구리 징)
+    for arm in ('rarm', 'larm'):
+        s.fill_part(arm, P['S'])
+        for f in ('front', 'back', 'left', 'right', 'top'):
+            for x in range(4):
+                s.set(arm, f, x, 0, P['F'] if (x + (1 if f == 'back' else 0)) % 2 else P['f']) if f != 'top' else None
+        s.fill(arm, 'top', P['F'])
+        for f in ('front', 'back', 'left', 'right'):
+            for x in range(4):
+                s.set(arm, f, x, 1, P['f'] if x % 2 else P['F'])
+                s.set(arm, f, x, 3, P['Q'] if x % 2 == 0 else P['q'])
+                s.set(arm, f, x, 5, P['q'] if x % 2 == 0 else P['Q'])
+                for y in range(8, 11):
+                    s.set(arm, f, x, y, P['k'] if (x + y) % 3 else P['C'] if y == 9 else P['L'])
+            s.set(arm, f, 1, 6, P['o'])
+        s.grid(arm, 'bottom', ['ssss', 'sSSs', 'sSSs', 'ssss'], P)
+    # 다리: 짙은 붉은 바지 · 가죽 감개 (무릎 아래) · 털 장화
+    for leg in ('rleg', 'lleg'):
+        s.fill_part(leg, P['R'])
+        for f in ('front', 'back', 'left', 'right'):
+            for x in range(4):
+                if (x + 1) % 4 == 0:
+                    for y in range(0, 6):
+                        s.set(leg, f, x, y, P['r'])
+                for y in (6, 7, 8):
+                    s.set(leg, f, x, y, P['W'] if (x + y) % 2 else P['V'])
+                for y in range(9, 12):
+                    s.set(leg, f, x, y, P['F'] if (x + y) % 3 else P['g'])
+        s.fill(leg, 'bottom', P['b'])
+    return s, None
+
+
 # ============================================================ 그라비스 (땅 · 규율, 페르시아풍, 남)
 
 def gravis():

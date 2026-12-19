@@ -295,8 +295,9 @@ public final class RpgSurtrTests {
             for (BossSurtr.Struct c : m.crystals) h.assertTrue(Math.abs(Math.hypot(c.at.x - enc.center.x, c.at.z - enc.center.z) - 24) < 1.5, "crystal on ring 24 " + c.at);
             h.runAfterDelay(110, () -> {
                 h.assertTrue(!enc.immune && (enc.cast == null || !"arrive".equals(enc.cast.id)), "fight began after the roar");
-                h.assertTrue(Math.abs(m.body.h) < 1e-9 && Math.hypot(m.body.x - enc.center.x, m.body.z - enc.center.z) < 1e-6 && Math.abs(b.getY() - a.y) < 0.01,
-                        "landed in the middle " + (b.getY() - a.y));
+                // 내려앉은 뒤에는 걸어 다님 (drive) — 가운데 가까이 · 땅 위
+                h.assertTrue(Math.abs(m.body.h) < 1e-9 && Math.hypot(m.body.x - enc.center.x, m.body.z - enc.center.z) < 8 && Math.abs(b.getY() - a.y) < 0.01,
+                        "landed in the middle " + (b.getY() - a.y) + " · " + Math.hypot(m.body.x - enc.center.x, m.body.z - enc.center.z));
                 LOG.info("[surtr-test] OK surtr_wall: same module · rpg:boss_surtr · falls from the south sky (immune) → lands in the middle → roar → fight · 4 chains · 8 crystals");
                 finish(h, level, a, hold, sp);
             });

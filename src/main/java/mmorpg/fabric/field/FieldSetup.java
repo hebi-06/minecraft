@@ -190,6 +190,7 @@ public final class FieldSetup {
         if (def.runesmith()) NpcData.setRunesmith(npc, true);
         // 2026-12-19 5장 티아 (포르티아의 분신 — 신의 시험 배우와 같은 그림)
         if (n == 24) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/tia", false);
+        if (n == 23) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/gardun", false); // 족장 가르둔 (tools/god_skins.py gardun)
         NpcData.refresh(npc, Quests.badgeCount(def.key()));
         NpcData.setMainRecord(def.key(), npc, at, dim);
         NpcData.notePos(npc, def.key(), at, dim);

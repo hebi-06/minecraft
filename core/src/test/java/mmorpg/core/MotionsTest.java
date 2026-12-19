@@ -483,7 +483,8 @@ public final class MotionsTest {
             // 0.47.0 직업 스킬 동작 (jb_) 은 5초까지 (성가 · 방패 투척처럼 길게 이어지는 것)
             // 0.48.0 무기 스킬 동작 (wp_) 도 5초까지 (뇌우 · 성역처럼 오래 비는 것 — 끝은 단계 열쇠로 다시)
             boolean skillMo = Motions.jobMotion(e.getKey()) || Motions.weaponMotion(e.getKey());
-            int maxTicks = Motions.runeMotion(e.getKey()) ? 64 : skillMo ? 100 : work ? 40 : 20;
+            // 2026-12-19 연출 배우 자세 (st_) 는 30초 (처음부터 그 자세로 머묾)
+            int maxTicks = Motions.storyMotion(e.getKey()) ? 600 : Motions.runeMotion(e.getKey()) ? 64 : skillMo ? 100 : work ? 40 : 20;
             if (Motions.runeMotion(e.getKey()) || skillMo) runeShape(e.getKey(), m);
             check(((Number) m.get("ticks")).intValue() >= 6 && ((Number) m.get("ticks")).intValue() <= maxTicks, e.getKey() + " ticks");
             for (String part : List.of("keys", "fp")) {

@@ -35,11 +35,16 @@ public final class Motions {
         java.util.Set<String> out = new java.util.LinkedHashSet<>(BASE);
         try {
             Obj c = Rules.get().obj("MOTION");
-            for (String key : List.of("runeMotions", "jobMotions", "weaponMotions")) if (c.has(key)) for (Object o : c.list(key)) out.add(String.valueOf(o));
+            for (String key : List.of("runeMotions", "jobMotions", "weaponMotions", "storyMotions")) if (c.has(key)) for (Object o : c.list(key)) out.add(String.valueOf(o));
         } catch (RuntimeException e) {
             // 규칙을 못 읽으면 BASE 만 (스킬 동작 없이 — 시험이 잡음)
         }
         return Collections.unmodifiableSet(out);
+    }
+
+    /** 2026-12-19 연출 배우 자세 (st_ — tools/story_motions.py · 오래 머무는 자세 30초 · 배우만 씀) */
+    public static boolean storyMotion(String name) {
+        return name != null && name.startsWith("st_");
     }
 
     /** 0.46.0 룬 동작 이름 (rn_ — 길이 상한이 평타보다 김) */

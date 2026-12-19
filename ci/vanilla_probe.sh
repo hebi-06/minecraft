@@ -23,7 +23,10 @@ cp "$WS/$JAR" "$dir/mods/"
 curl -sfL -o "$dir/mods/fabric-api-$FAPI.jar" "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$FAPI/fabric-api-$FAPI.jar" || { echo "[vanilla] fabric-api download failed"; exit 2; }
 curl -sfL -o "$dir/server.jar" "https://meta.fabricmc.net/v2/versions/loader/$MC/$LOADER/$INSTALLER/server/jar" || { echo "[vanilla] server launcher download failed"; exit 2; }
 echo "eula=true" > "$dir/eula.txt"
-printf 'online-mode=false\nenforce-secure-profile=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\nmax-tick-time=-1\nsync-chunk-writes=false\nview-distance=6\nsimulation-distance=6\nserver-port=25565\nwhite-list=false\nenforce-whitelist=false\nmotd=vanilla probe\n' > "$dir/server.properties"
+# 2026-12-19 섬 맵에서 찍을 영상 (vfilm=boss:surtr_wall — 5장 큰 문 요새 테라스): 그 묶음만 섬 맵 세계 (level-type mmorpg:field · 보는 거리 10)
+LT='minecraft\:flat'; VD=6
+case "${VFILM:-}" in *surtr_wall*) LT='mmorpg\:field'; VD=10 ;; esac
+printf 'online-mode=false\nenforce-secure-profile=false\nlevel-type=%s\nspawn-protection=0\nmax-tick-time=-1\nsync-chunk-writes=false\nview-distance=%s\nsimulation-distance=6\nserver-port=25565\nwhite-list=false\nenforce-whitelist=false\nmotd=vanilla probe\n' "$LT" "$VD" > "$dir/server.properties"
 
 cd "$dir" || exit 2
 rm -f in exit.code

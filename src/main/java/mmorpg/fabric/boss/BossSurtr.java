@@ -34,6 +34,8 @@ import mmorpg.core.Js;
 import mmorpg.core.Obj;
 import mmorpg.fabric.BedrockText;
 import mmorpg.fabric.Tasks;
+import mmorpg.fabric.vanilla.Cutscene;
+import mmorpg.fabric.vanilla.RigActor;
 import mmorpg.fabric.mob.BedrockMob;
 import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
@@ -2291,6 +2293,139 @@ public final class BossSurtr implements BossModule {
         enc.api.cast(enc, "arrive", rise + roar + 2, steps);
     }
 
+    // ------------------------------------------------------------ 2026-12-19 5장 연출 (성벽 위의 수르트 — BOSSES.surtr_wall.scene)
+
+    /** 연출 자리 (설정 scene.&lt;이름&gt; = [가운데에서 x, 위, z]) */
+    static Vec3 sceneAt(Bosses.Unit u, String key) {
+        List<Double> v = u.def.obj("scene").numbersOrNull(key);
+        Vec3 c = u.center;
+        return v == null || v.size() < 3 ? c : new Vec3(c.x + v.get(0), c.y + v.get(1), c.z + v.get(2));
+    }
+
+    /** 떨어지는 길의 k (0 ~ 1) 에서 몸 가운데 (발 + 14 — 카메라가 볼 곳) */
+    static Vec3 fallBody(Vec3 c, Vec3 s0, double arc, double k) {
+        double h = s0.y * (1 - k) + arc * 4 * k * (1 - k);
+        return new Vec3(s0.x + (c.x - s0.x) * k, c.y + h + 14, s0.z + (c.z - s0.z) * k);
+    }
+
+    /** 연출 배우 (5장 — 가르둔 · 티아 · 거대한 불의 여신): 밤이라 늘 밝게 */
+    static RigActor actor(ServerLevel level, Vec3 at, float yaw, String who) {
+        RigActor.Look look = switch (who) {
+            case "gardun" -> new RigActor.Look("/assets/rpg/textures/entity/god/gardun.png", false, null, null, null).bright();
+            case "giant" -> BossFortia.look(Arena.BOSSES.obj("fortia"), "giant");
+            default -> BossFortia.look(Arena.BOSSES.obj("fortia"), "tia");
+        };
+        return RigActor.spawn(level, at, yaw, look);
+    }
+
+    /**
+     * 「다시, 성벽 위에서」 (5-8 — 등장 fall + roar 틱 · 무적): 테라스 북쪽에 선 가르둔 (배우) 뒤에서 남쪽 하늘 — 불붙은 거인이 떨어져 옴 · "거인이 온다." → 옆에서 떨어지는
+     * 거인 · 가르둔이 두 팔을 듦 "전진만 한다!" → 내려앉는 자리 낮게 (쿵) → 일어서는 거인을 올려다봄 · 제목 카드. 끝나면 가르둔은 물러남 (배우를 거둠)
+     */
+    static void arriveScene(Bosses.Enc enc, Obj A, Vec3 s0, int fall, int roar) {
+        Vec3 c = enc.center;
+        double arc = A.numOr("arc", 10);
+        int end = fall + roar;
+        Vec3 g = sceneAt(enc, "gardun");
+        RigActor gardun = actor(enc.dim, g, 0F, "gardun");
+        int k1 = (int) (fall * 0.45);
+        int k2 = fall - 6;
+        List<Cutscene.Shot> shots = List.of(
+                new Cutscene.Shot(new Vec3(g.x - 2.2, c.y + 2.4, g.z - 4.5), new Vec3(g.x - 1.6, c.y + 2.0, g.z - 6.5),
+                        fallBody(c, s0, arc, 0), fallBody(c, s0, arc, (double) k1 / fall), k1),
+                new Cutscene.Shot(new Vec3(c.x - 26, c.y + 9, c.z + 6), new Vec3(c.x - 23, c.y + 6.5, c.z + 3),
+                        fallBody(c, s0, arc, (double) k1 / fall), fallBody(c, s0, arc, (double) k2 / fall), k2 - k1),
+                new Cutscene.Shot(new Vec3(c.x + 7, c.y + 1.4, c.z - 13), new Vec3(c.x + 5, c.y + 1.2, c.z - 11),
+                        new Vec3(c.x, c.y + 9, c.z), new Vec3(c.x, c.y + 13, c.z), fall + 10 - k2),
+                new Cutscene.Shot(new Vec3(c.x, c.y + 3, c.z - 17), new Vec3(c.x, c.y + 9, c.z - 20),
+                        new Vec3(c.x, c.y + 16, c.z), new Vec3(c.x, c.y + 23, c.z), end - fall - 10 + 4));
+        Cutscene.play(enc.dim, fighters(enc), shots, List.of(
+                new Cutscene.Line(4, k1 + 6, "가르둔", "거인이 온다. 오늘은 크게 돌 일이 없다."),
+                new Cutscene.Line(k1 + 8, k2 - 2, "가르둔", "전진만 한다!"),
+                new Cutscene.Line(k2, fall + 8, "전사들", "전진만 한다!"),
+                new Cutscene.Line(fall + 12, end + 2, null, enc.def.str("name") + "\n" + enc.def.strOr("title", ""))), null);
+        Tasks.later(k1 + 8, () -> {
+            if (gardun.alive()) gardun.play("st_cheer", 1F);
+        });
+        Tasks.later(end + 6, gardun::remove);
+    }
+
+    /**
+     * 「ㄳ」 (5-9 — 쓰러질 때 · 약 15초): 쓰러지는 거인 · 전사들의 함성 → 테라스에서 남쪽 망루 끝 — 언제 왔는지 티아가 걸터앉아 있음 → 티아 가까이 (턱을 괸 채)
+     * "그거 내가 하려고 했는데 네가 처리함?" · "ㄳ" → 티아 뒤로 한순간 거대한 불의 여신이 비침 → 무릎 꿇는 가르둔 → 고개를 든 망루 끝은 비어 있음.
+     * 배우는 싸움과 따로 (싸움이 정리돼도 남은 시간표대로)
+     */
+    static void thanksScene(Bosses.Enc enc) {
+        List<ServerPlayer> who = new ArrayList<>(fighters(enc));
+        if (who.isEmpty()) return;
+        ServerLevel level = enc.dim;
+        Vec3 c = enc.center;
+        Vec3 b = bodyOf(enc);
+        Vec3 seat = sceneAt(enc, "seat");
+        Vec3 god = sceneAt(enc, "goddess");
+        Vec3 kneel = sceneAt(enc, "kneel");
+        float goddessScale = (float) enc.def.obj("scene").numOr("goddessScale", 13);
+        // 티아 · 가르둔 · 여신이 볼 쪽: 티아 · 여신은 북쪽 (테라스), 가르둔은 티아 쪽
+        float north = 180F;
+        float toSeat = (float) Math.toDegrees(Math.atan2(-(seat.x - kneel.x), seat.z - kneel.z));
+        RigActor[] tia = new RigActor[1];
+        RigActor[] gardun = new RigActor[1];
+        RigActor[] giant = new RigActor[1];
+        List<Cutscene.Shot> shots = List.of(
+                // 1 쓰러지는 거인 (옆 · 멀어짐)
+                new Cutscene.Shot(new Vec3(b.x - 18, c.y + 7, b.z - 12), new Vec3(b.x - 24, c.y + 9, b.z - 17), new Vec3(b.x, c.y + 12, b.z), new Vec3(b.x, c.y + 6, b.z), 56),
+                // 2 테라스에서 남쪽 망루 끝 (멀리 — 티아가 작게)
+                new Cutscene.Shot(new Vec3(c.x + 3, c.y + 2.2, c.z + 4), new Vec3(c.x + 2, c.y + 2.6, c.z + 10), new Vec3(seat.x, seat.y + 1, seat.z),
+                        new Vec3(seat.x, seat.y + 1.2, seat.z), 50),
+                // 3 티아 가까이 (조금 아래에서 — 턱을 괸 얼굴)
+                new Cutscene.Shot(new Vec3(seat.x - 1.6, seat.y + 0.4, seat.z - 4.2), new Vec3(seat.x - 1.1, seat.y + 0.6, seat.z - 3.6),
+                        new Vec3(seat.x, seat.y + 0.9, seat.z), new Vec3(seat.x, seat.y + 0.9, seat.z), 66),
+                // 4 티아 뒤로 하늘 (거대한 불의 여신이 비침)
+                new Cutscene.Shot(new Vec3(seat.x + 2, c.y + 3, seat.z - 26), new Vec3(seat.x + 1.5, c.y + 4.5, seat.z - 28), new Vec3(seat.x, seat.y + 3, seat.z),
+                        new Vec3(god.x, god.y + goddessScale * 1.2, god.z), 60),
+                // 5 무릎 꿇는 가르둔 (옆 낮게)
+                new Cutscene.Shot(new Vec3(kneel.x + 3.2, c.y + 1.0, kneel.z + 1.8), new Vec3(kneel.x + 3.0, c.y + 1.2, kneel.z + 1.2), new Vec3(kneel.x, c.y + 0.9, kneel.z),
+                        new Vec3(kneel.x, c.y + 1.0, kneel.z), 36),
+                // 6 고개를 든 쪽 — 망루 끝은 비어 있음
+                new Cutscene.Shot(new Vec3(kneel.x + 0.6, c.y + 1.6, kneel.z - 1.2), new Vec3(kneel.x + 0.6, c.y + 1.7, kneel.z - 1.4), new Vec3(seat.x, seat.y + 1, seat.z),
+                        new Vec3(seat.x, seat.y + 1.2, seat.z), 34));
+        Cutscene.play(level, who, shots, List.of(
+                new Cutscene.Line(6, 50, "전사들", "우오오오오—!"),
+                new Cutscene.Line(108, 146, "티아", "그거 내가 하려고 했는데 네가 처리함?"),
+                new Cutscene.Line(148, 172, "티아", "ㄳ")), null);
+        Tasks.later(50, () -> {
+            tia[0] = actor(level, seat, north, "tia");
+            tia[0].play("st_sit_chin", 1F);
+            gardun[0] = actor(level, kneel, toSeat, "gardun");
+        });
+        // 4 컷: 여신이 솟아 비침 → 사라짐
+        Tasks.later(176, () -> {
+            giant[0] = actor(level, god, north, "giant");
+            giant[0].scaleTo(0.2F);
+            Tasks.later(2, () -> {
+                if (giant[0] != null && giant[0].alive()) giant[0].scaleTo(goddessScale);
+            });
+            SkillFx.fx(level, "rpg:fire_wave", god, Opt.of("speed", 18.0, "size", 2.0, "life", 1.0, "color", FIRE, "alpha", 0.8));
+        });
+        Tasks.later(224, () -> {
+            if (giant[0] != null && giant[0].alive()) giant[0].scaleTo(0.2F);
+        });
+        Tasks.later(234, () -> {
+            if (giant[0] != null) giant[0].remove();
+            if (gardun[0] != null && gardun[0].alive()) gardun[0].play("st_kneel", 1F);
+        });
+        // 6 컷 앞: 망루 끝이 빔 (불티 한 줌)
+        Tasks.later(268, () -> {
+            if (tia[0] != null) {
+                SkillFx.fx(level, "rpg:ember", new Vec3(seat.x, seat.y + 1, seat.z), Opt.of("size", 2.0, "life", 0.8, "speed", 1.6, "color", EMBER, "alpha", 0.9));
+                tia[0].remove();
+            }
+        });
+        Tasks.later(306, () -> {
+            if (gardun[0] != null) gardun[0].remove();
+        });
+    }
+
     /** 하늘에서 내려앉는 등장인지 (arrive.from = sky — 2026-12-19 5장 성벽 위의 수르트) */
     static boolean fromSky(Obj A) {
         return "sky".equals(A.strOr("from", "pit"));
@@ -2313,7 +2448,9 @@ public final class BossSurtr implements BossModule {
         int roar = (int) A.num("roar");
         M m = mem(enc);
         Body b = m.body;
+        Vec3 s0 = new Vec3(b.x, b.h, b.z);
         m.leap = new Leap(b.x, b.z, b.h, c.x, c.z, Tasks.now(), Math.max(1, fall), A.numOr("arc", 10));
+        if (enc.def.objOrNull("scene") != null) arriveScene(enc, A, s0, fall, roar);
         b.want = angOf(dirTo(new Vec3(b.x, c.y, b.z), c));
         b.yaw = b.want;
         hold(enc, "leap");
@@ -2685,6 +2822,13 @@ public final class BossSurtr implements BossModule {
     /** 쓰러질 때 (엔진이 쓰러지는 연출 전에): 땅에 내려놓음, 드러난 핵 · 업화 막대를 거둠, 큰 불 */
     @Override
     public void dying(Bosses.Enc enc) {
+        if (enc.def.objOrNull("scene") != null) {
+            try {
+                thanksScene(enc);
+            } catch (RuntimeException e) {
+                mmorpg.fabric.Mmorpg.LOG.warn("[surtr] thanks scene", e);
+            }
+        }
         ground(enc);
         M m = mem(enc);
         if (m == null || m.body == null) return;
