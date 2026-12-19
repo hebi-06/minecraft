@@ -284,9 +284,9 @@ public final class Ch5Scenes {
         double a = stageAngle(p);
         Vec3 n = new Vec3(Math.sin(a), 0, Math.cos(a));
         Vec3 face = arc(FieldFire.RO, a, 0);
-        Vec3 walk = arc(FieldFire.RI + FieldFire.T / 2, a - 0.05, FieldFire.TOP + 3);
-        Vec3 sea0 = arc(FieldFire.RO + 160, a - 0.12, FieldFire.TOP - 20);
-        Vec3 sea1 = arc(FieldFire.RO + 160, a + 0.06, FieldFire.TOP - 16);
+        Vec3 walk = arc(FieldFire.RO - 0.5, a - 0.05, FieldFire.TOP + 7);
+        Vec3 sea0 = arc(FieldFire.RO + 160, a - 0.12, FieldFire.TOP - 34);
+        Vec3 sea1 = arc(FieldFire.RO + 160, a + 0.06, FieldFire.TOP - 28);
         List<Cutscene.Shot> shots = List.of(
                 new Cutscene.Shot(new Vec3(face.x + n.x * 17, 86, face.z + n.z * 17), new Vec3(face.x + n.x * 15, 101, face.z + n.z * 15),
                         new Vec3(face.x, 92, face.z), new Vec3(face.x, 119, face.z), 110),
@@ -315,9 +315,9 @@ public final class Ch5Scenes {
         Vec3 side = new Vec3(n.z, 0, -n.x);
         double ground = FieldWorld.terrain().surfaceAt((int) Math.floor(arc(FieldFire.RO + 26, a, 0).x), (int) Math.floor(arc(FieldFire.RO + 26, a, 0).z)) + 1;
         Vec3 land = arc(FieldFire.RO + 26, a + 0.02, ground);
-        Vec3 eye = p.getEyePosition();
+        Vec3 eye = p.getEyePosition().add(n.scale(2)).add(0, 3, 0);
         Vec3 sky0 = arc(FieldFire.RO + 280, a - 0.05, FieldFire.TOP + 70);
-        Vec3 wallTop = arc(FieldFire.RO + 2, a - 0.05, FieldFire.TOP + 6);
+        Vec3 wallTop = arc(FieldFire.RO + 7, a - 0.04, FieldFire.TOP - 8);
         Vec3 low = land.add(n.scale(20)).add(side.scale(12)).add(0, 4, 0);
         Vec3 faceRow = arc(FieldFire.RO, a, 100);
         List<Cutscene.Shot> shots = new ArrayList<>();
@@ -350,8 +350,9 @@ public final class Ch5Scenes {
             Tasks.later(t, () -> {
                 double k = tt / 70.0;
                 Vec3 at = new Vec3(sky0.x + (land.x - sky0.x) * k, sky0.y + (land.y + 12 - sky0.y) * k, sky0.z + (land.z - sky0.z) * k);
-                SkillFx.fx(level, "rpg:fire_wall", at, Opt.of("size", 6.0 + k * 4, "life", 0.6, "color", new double[] {1.0, 0.45, 0.08}, "alpha", 0.95, "spin", tt * 12.0));
-                if (tt % 6 == 0) SkillFx.fx(level, "rpg:ember", at, Opt.of("size", 5.0, "life", 0.9, "speed", 3.0, "color", new double[] {1.0, 0.62, 0.2}, "alpha", 0.9));
+                SkillFx.fx(level, "rpg:fire_wall", at, Opt.of("size", 10.0 + k * 8, "life", 0.7, "color", new double[] {1.0, 0.45, 0.08}, "alpha", 0.95, "spin", tt * 12.0));
+                SkillFx.fx(level, "rpg:ember", at, Opt.of("size", 8.0, "life", 1.0, "speed", 4.0, "color", new double[] {1.0, 0.62, 0.2}, "alpha", 0.9));
+                if (tt % 8 == 0) mmorpg.fabric.rune.RuneKit.skyFlare(level, at, 14 + k * 10, new double[] {1.0, 0.5, 0.1}, new double[] {1.0, 0.85, 0.5}, Opt.of("life", 0.5));
             });
         }
         // 거인이 일어섬 (2 컷) — 수르트 엔티티 (싸움 없는 연출 배우)
@@ -410,7 +411,7 @@ public final class Ch5Scenes {
         float yaw = p.getYRot();
         Vec3 f = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
         Vec3 s = new Vec3(-f.z, 0, f.x);
-        Vec3 v = new Vec3(p.getX(), p.getY() + 40, p.getZ());
+        Vec3 v = new Vec3(p.getX(), Math.min(p.getY() + 110, level.getMaxY() - 20), p.getZ());
         Vec3 fig0 = v.add(f.scale(6)).add(0, -1.6, 0);
         Vec3 fig1 = v.add(f.scale(9.5)).add(0, -1.6, 0);
         Vec3 eyeAt = v.add(f.scale(14)).add(0, 1.8, 0);
@@ -419,7 +420,7 @@ public final class Ch5Scenes {
                 // 1 그 사람의 눈 → 하얗게
                 new Cutscene.Shot(eye0, eye0.add(f.scale(0.4)), eye0.add(f.scale(6)), eye0.add(f.scale(6)).add(0, 1.5, 0), 50),
                 // 2 어둠 · 쏟아지는 검은 것들 앞의 빛
-                new Cutscene.Shot(v.add(f.scale(-2.5)).add(0, 0.3, 0), v.add(f.scale(0.3)).add(0, 0.1, 0), v.add(f.scale(10)), v.add(f.scale(10)).add(0, -0.3, 0), 140),
+                new Cutscene.Shot(v.add(f.scale(-2.5)).add(0, 0.3, 0), v.add(f.scale(0.3)).add(0, 0.1, 0), v.add(f.scale(10)).add(0, 0.6, 0), v.add(f.scale(10)).add(0, 0.4, 0), 140),
                 // 3 빛의 어깨 너머 — 금 간 눈 · 빛이 앞으로
                 new Cutscene.Shot(v.add(f.scale(2.4)).add(s.scale(1.3)).add(0, 0.5, 0), v.add(f.scale(5.5)).add(s.scale(1.2)).add(0, 0.6, 0), eyeAt, eyeAt.add(0, 0.4, 0), 140),
                 // 4 맞부딪침 · 하늘이 갈라짐 (넓게)
@@ -461,9 +462,9 @@ public final class Ch5Scenes {
                 double side = (BossKit.random() - 0.5) * 12;
                 double up = (BossKit.random() - 0.3) * 6;
                 Vec3 at = v.add(f.scale(12 + BossKit.random() * 4)).add(s.scale(side)).add(0, up, 0);
-                SkillFx.fx(level, "rpg:fire_wall", at, Opt.of("size", 2.0 + BossKit.random() * 2.5, "life", 0.9, "color", BLACK, "alpha", 0.95, "spin", tt * 17.0));
-                if (tt % 6 == 0) SkillFx.fx(level, "rpg:ember", at, Opt.of("size", 3.0, "life", 1.0, "speed", 3.0, "color", DARK, "alpha", 0.9));
-                if (tt % 9 == 0) SkillFx.fx(level, "rpg:dust", at.add(f.scale(-3)), Opt.of("size", 4.0, "life", 1.4, "color", DARK, "alpha", 0.8));
+                SkillFx.fx(level, "rpg:dust", at, Opt.of("size", 3.5 + BossKit.random() * 3, "life", 1.6, "color", tt % 2 == 0 ? BLACK : DARK, "alpha", 0.95));
+                SkillFx.fx(level, "rpg:ember", at.add(f.scale(-2)), Opt.of("size", 3.5, "life", 1.1, "speed", 4.0, "color", BLACK, "alpha", 0.95));
+                if (tt % 9 == 0) SkillFx.fx(level, "rpg:dust", at.add(f.scale(-4)), Opt.of("size", 6.0, "life", 1.8, "color", DARK, "alpha", 0.85));
             });
         }
         // 3: 금 간 눈이 뜸 (감음 → 반 → 뜸) · 금 · 빛이 앞으로
