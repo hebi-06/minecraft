@@ -234,11 +234,22 @@ public abstract class BedrockMob extends PathfinderMob {
         setCustomNameVisible(def.nameAlways());
     }
 
+    /** 2026-12-19 연출 (vanilla.Cutscene) 을 보는 사람에게는 보스 막대를 숨김 (연출의 위 띠가 첫 보스 막대 자리에 오게) — Cutscene.init 이 정함 */
+    public static java.util.function.Predicate<ServerPlayer> hideBarsFor = p -> false;
+    /** 살아 있는 보스 막대 (바로 숨기기) */
+    private static final java.util.Set<ServerBossEvent> BARS = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /** 이 사람에게서 모든 몹 보스 막대를 바로 뗌 (다시 붙는 것은 tickBossBar — hideBarsFor 가 풀린 뒤) */
+    public static void hideBarsNow(ServerPlayer p) {
+        for (ServerBossEvent b : java.util.List.copyOf(BARS)) if (b.getPlayers().contains(p)) b.removePlayer(p);
+    }
+
     /** 보스 막대 (minecraft:boss 가 있는 종류만, 없으면 null) — 서버 */
     public ServerBossEvent bossBar() {
         if (bossBar == null && def.bossName() != null && !level().isClientSide()) {
             bossBar = new ServerBossEvent(UUID.randomUUID(), Component.literal(BedrockText.toJava(def.bossName())), BossEvent.BossBarColor.PURPLE,
                     BossEvent.BossBarOverlay.PROGRESS);
+            BARS.add(bossBar);
         }
         return bossBar;
     }
@@ -277,7 +288,7 @@ public abstract class BedrockMob extends PathfinderMob {
         if (tickCount % 10 != 0) return;
         double r = def.bossRange() > 0 ? def.bossRange() : 40;
         for (ServerPlayer p : level.players()) {
-            boolean near = p.distanceToSqr(this) <= r * r && isAlive();
+            boolean near = p.distanceToSqr(this) <= r * r && isAlive() && !hideBarsFor.test(p);
             if (near && !bar.getPlayers().contains(p)) bar.addPlayer(p);
             else if (!near && bar.getPlayers().contains(p)) bar.removePlayer(p);
         }
@@ -286,7 +297,10 @@ public abstract class BedrockMob extends PathfinderMob {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (bossBar != null) bossBar.removeAllPlayers();
+        if (bossBar != null) {
+            bossBar.removeAllPlayers();
+            BARS.remove(bossBar);
+        }
         super.remove(reason);
     }
 

@@ -234,9 +234,11 @@ public final class BossLaeta implements BossModule {
         BossKit.hintSay(u, text);
     }
 
-    /** 이나에의 말 (이야기 대사 — 늘 보임) */
+    /** 이나에의 말 (이야기 대사 — 늘 보임 · 연출을 보는 사람은 아래 띠 자막으로 보므로 채팅은 뺌) */
     static void line(Bosses.Unit u, String text) {
-        say(u, "§e[이나에] §f" + text);
+        List<ServerPlayer> to = new ArrayList<>();
+        for (ServerPlayer p : BossKit.audience(u)) if (!mmorpg.fabric.vanilla.Cutscene.watching(p)) to.add(p);
+        say(u, "§e[이나에] §f" + text, to);
     }
 
     /** 가운데에서 keep 칸 안 · 벼락 기둥 (pillar 칸) 밖으로 */
@@ -334,7 +336,9 @@ public final class BossLaeta implements BossModule {
         String skin = A.str("skin");
         RigActor.Look l = new RigActor.Look(skin, A.truthy("slim"), A.strOrNull("head"), A.strOrNull("main"), A.strOrNull("off"))
                 .withProps(g != null ? g.props() : List.of());
-        return giant ? l.light(rgbInt(BossKit.rgb(A, "light"))) : l;
+        if (giant) return l.light(rgbInt(BossKit.rgb(A, "light")));
+        // 벼락맞이 밤 (sky) 에는 늘 밝게 — 어두운 마당에서도 또렷이
+        return u.def.numOrNull("sky") != null ? l.bright() : l;
     }
 
     /** 몸 상태대로 배우 · 엔티티를 옮김 (엔티티는 그대로면 보내지 않음) */
@@ -1302,7 +1306,7 @@ public final class BossLaeta implements BossModule {
             // 3인칭 연출 (끝): 기둥 위의 이나에 → 가장 큰 벼락 → 내려서 웃음 — 다 보면 (또는 모두 건너뛰면) 시험 통과
             M mm = mem(x);
             mm.scene = Cutscene.play(x.dim, targets(x), endingShots(x), List.of(
-                    new Cutscene.Line(18, 30, null, "— 풍년가 —"),
+                    new Cutscene.Line(16, 32, null, "풍년가"),
                     new Cutscene.Line(30, 58, "이나에", "다 받았네! …그럼 좀 더 줘도 되겠다!")), null);
             mm.sceneKind = "ending";
         }));
@@ -1569,7 +1573,7 @@ public final class BossLaeta implements BossModule {
         m.scene = Cutscene.play(enc.dim, fighters(enc), arriveShots(enc, at, toward), List.of(
                 new Cutscene.Line(14, 46, "이나에", "넘치게 줄 테니까 — 받아 봐!"),
                 new Cutscene.Line(50, 82, "이나에", "둥 · 둥 — 쾅! 박자 놓치지 말고!"),
-                new Cutscene.Line(84, ARRIVE - 4, null, "신의 시험 「넘치는 벼락」")), null);
+                new Cutscene.Line(84, ARRIVE - 2, null, "넘치는 벼락\n신의 시험 · 이나에")), null);
         m.sceneKind = "arrive";
         List<Bosses.Step> steps = new ArrayList<>();
         steps.add(step(4, (x, t) -> play(x.dim, snd(x, "charge"), x.center, 0.6, 2)));

@@ -17,14 +17,17 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundClearTitlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -35,8 +38,12 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 2026-12-19 3인칭 연출 틀 (스토리 연출 시스템의 첫 조각 — 세계관 13절 "관전 카메라가 표시 엔티티를 따라가고 배우는 뼈 몸, 자막 · 위아래 검은 띠는 화면 그림 글자"):
- * 보는 사람의 카메라를 연출 카메라 (보이지 않는 갑옷 거치대 — 서버가 틱마다 옮김, 클라이언트가 부드럽게 이음) 에 붙이고, 위아래 검은 띠 (큰 글자 — 그림 글자
- * letterbox) · 아래 띠의 자막 (말하는 이 · 대사 — 부제 글꼴 cut_name · cut_line) 을 그림. 바닐라 패킷만 써서 모드 · 모드 없는 클라이언트가 같음.
+ * 보는 사람의 카메라를 연출 카메라 (보이지 않는 갑옷 거치대 — 서버가 틱마다 옮김, 클라이언트가 부드럽게 이음) 에 붙이고, 화면 끝에 붙은 위아래 검은 띠 ·
+ * 아래 띠의 자막 (말하는 이 + 대사 한 줄) · 가운데 제목 카드를 그림. 바닐라 패킷만 써서 모드 · 모드 없는 클라이언트가 같음.
+ * <p>띠 (2판 — 1판은 제목 한 장이라 GUI 배율마다 창 크기가 달라 영상에서 가운데 좁은 띠만 보였음): 위 띠 = 이 장면의 보스 막대 (이름 = 검은 그림 글자
+ * cut_top · 건너뛰기 안내 cut_tip — 보스 막대는 화면 위에 붙음, 막대 그림은 이름 글자가 덮음) · 아래 띠 = 액션바 (검은 그림 글자 cut_bot · 자막
+ * cut_say — 액션바는 화면 아래에 붙음, 1초마다 다시 보내 사라지지 않게, 다른 액션바 글은 막음). 몹 보스 막대는 장면 동안 숨김 (위 띠가 첫 막대가 되게).
+ * 카메라가 사람이 아니면 바닐라가 핫바 · 하트를 그리지 않음 (조준점은 1인칭이면 남음).
  * <ul>
  * <li>컷 ({@link Shot}): 눈 자리 a → b · 보는 곳 a → b 를 ticks 틱 동안 (부드럽게 — 처음 · 끝이 느림)</li>
  * <li>자막 ({@link Line}): 장면 처음부터 from ~ to 틱 · 말하는 이 · 대사</li>
@@ -62,7 +69,7 @@ public final class Cutscene {
         }
     }
 
-    /** 자막: 장면 처음부터 from ~ to 틱 · 말하는 이 (없으면 null) · 대사 */
+    /** 자막: 장면 처음부터 from ~ to 틱 · 말하는 이 · 대사. 말하는 이가 null 이면 가운데 제목 카드 (대사의 첫 줄 = 제목 · 다음 줄 = 부제 — "\n") */
     public record Line(int from, int to, String speaker, String text) {}
 
     /** 돌아가는 장면 */
@@ -76,6 +83,10 @@ public final class Cutscene {
         final Map<UUID, Boolean> shiftWas = new HashMap<>();
         final int total;
         ArmorStand cam;
+        /** 위 띠 (보스 막대) */
+        ServerBossEvent band;
+        /** 아래 띠 (액션바) 의 지금 글 */
+        Component bar;
         int t;
         boolean ended;
         Line shown;
@@ -119,6 +130,7 @@ public final class Cutscene {
     public static int skipped;
 
     static void init() {
+        mmorpg.fabric.mob.BedrockMob.hideBarsFor = Cutscene::watching;
         ServerTickEvents.END_SERVER_TICK.register(server -> tick());
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             Run r = WATCH.remove(handler.player.getUUID());
@@ -172,6 +184,9 @@ public final class Cutscene {
             return null;
         }
         r.cam = cam;
+        r.band = new ServerBossEvent(UUID.randomUUID(), topBand(), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
+        r.band.setProgress(0F);
+        r.bar = bottomBand(null);
         RUNS.add(r);
         played++;
         Mmorpg.LOG.info("[cutscene] play · {} viewers · {} shots · {} ticks · cam {}", r.players.size(), shots.size(), r.total(), cam.getId());
@@ -179,9 +194,10 @@ public final class Cutscene {
             WATCH.put(p.getUUID(), r);
             r.shiftWas.put(p.getUUID(), p.isShiftKeyDown());
             freeze(p, true);
-            p.connection.send(new ClientboundSetTitlesAnimationPacket(8, 72000, 8));
-            p.connection.send(new ClientboundSetSubtitleTextPacket(subtitle(null)));
-            p.connection.send(new ClientboundSetTitleTextPacket(bars()));
+            mmorpg.fabric.mob.BedrockMob.hideBarsNow(p);
+            r.band.addPlayer(p);
+            p.connection.send(new ClientboundClearTitlesPacket(true));
+            p.connection.send(new ClientboundSetActionBarTextPacket(r.bar));
         }
         return r;
     }
@@ -236,14 +252,20 @@ public final class Cutscene {
                     if (p != null && r.cam != null) p.connection.send(new ClientboundSetCameraPacket(r.cam));
                 }
             }
-            // 자막 (바뀔 때만)
+            // 자막 (바뀔 때) · 아래 띠 (1초마다 다시 — 액션바는 3초 뒤 사라짐)
             Line now = null;
             for (Line l : r.lines) if (r.t >= l.from() && r.t < l.to()) now = l;
-            if (now != r.shown) {
+            boolean changed = now != r.shown;
+            if (changed) {
                 r.shown = now;
+                r.bar = bottomBand(now);
+            }
+            if (changed || r.t % 20 == 0) {
                 for (UUID id : r.viewers) {
                     ServerPlayer p = r.players.get(id);
-                    if (p != null) p.connection.send(new ClientboundSetSubtitleTextPacket(subtitle(now)));
+                    if (p == null) continue;
+                    p.connection.send(new ClientboundSetActionBarTextPacket(r.bar));
+                    if (changed && now != null && now.speaker() == null) card(p, now);
                 }
             }
         }
@@ -289,9 +311,11 @@ public final class Cutscene {
         r.players.remove(p.getUUID());
         WATCH.remove(p.getUUID(), r);
         freeze(p, false);
+        if (r.band != null) r.band.removePlayer(p);
         if (!p.hasDisconnected()) {
             p.connection.send(new ClientboundSetCameraPacket(p));
             p.connection.send(new ClientboundClearTitlesPacket(true));
+            p.connection.send(new ClientboundSetActionBarTextPacket(Component.empty()));
         }
     }
 
@@ -301,6 +325,7 @@ public final class Cutscene {
         Mmorpg.LOG.info("[cutscene] end at {}/{} · viewers {} · end call {}", r.t(), r.total(), r.players.size(), callEnd);
         for (ServerPlayer p : new ArrayList<>(r.players.values())) release(r, p);
         r.viewers.clear();
+        if (r.band != null) r.band.removeAllPlayers();
         RUNS.remove(r);
         if (r.cam != null && !r.cam.isRemoved()) r.cam.discard();
         if (callEnd && r.onEnd != null) {
@@ -323,22 +348,66 @@ public final class Cutscene {
 
     // ------------------------------------------------------------ 그림 글자
 
-    /** 위아래 검은 띠 (큰 글자 — 그림 글자 letterbox) */
-    private static Component bars() {
+    /** 띠 한 조각의 너비 (그림 글자 32 텍셀 × 76/8 — cine.json band_* 의 adv − 1) · 양쪽으로 BAND_N 개씩 (가운데 포함 2 × BAND_N + 1 — GUI 4800 px 너비까지) */
+    static final int BAND_W = 304, BAND_N = 8;
+    /** 건너뛰기 안내 (위 띠 오른쪽) 의 가운데 x (GUI px — 화면 가운데 기준) */
+    static final int TIP_X = 170;
+
+    /** 검은 띠 조각들 (가운데 기준 이어 붙임) */
+    private static void band(GachaCinematic.Cine c, String glyph) {
+        for (int i = -BAND_N; i <= BAND_N; i++) c.glyph(glyph, i * BAND_W, 0xFFFFFF);
+    }
+
+    /** 위 띠 (보스 막대 이름): 검은 띠 · 건너뛰기 안내 */
+    static Component topBand() {
         GachaCinematic.Cine c = new GachaCinematic.Cine();
-        c.glyph("letterbox", 0, 0xFFFFFF);
+        band(c, "band_top");
+        c.text("cut_tip", "Shift 건너뛰기", HINT, TIP_X);
         return c.build();
     }
 
-    /** 아래 띠의 자막: 말하는 이 (금빛) · 건너뛰기 안내 (오른쪽) · 대사 */
-    private static Component subtitle(Line l) {
+    /** 아래 띠 (액션바): 검은 띠 · 자막 (말하는 이 금빛 + 대사 — 한 줄 가운데). 제목 카드 줄이면 띠만 */
+    static Component bottomBand(Line l) {
         GachaCinematic.Cine c = new GachaCinematic.Cine();
-        c.text("cut_name", "Shift 건너뛰기", HINT, 150);
-        if (l != null) {
-            if (l.speaker() != null && !l.speaker().isEmpty()) c.text("cut_name", l.speaker(), NAME, 0);
-            c.text("cut_line", l.text(), TEXT, 0);
+        band(c, "band_bot");
+        if (l != null && l.speaker() != null) {
+            String who = l.speaker().isEmpty() ? "" : l.speaker();
+            int gap = who.isEmpty() ? 0 : 10;
+            int wn = who.isEmpty() ? 0 : c.textWidth("cut_say", who);
+            int wl = c.textWidth("cut_say", l.text());
+            int left = -(wn + gap + wl) / 2;
+            if (!who.isEmpty()) c.text("cut_say", who, NAME, left + wn / 2);
+            c.text("cut_say", l.text(), TEXT, left + wn + gap + wl / 2);
         }
         return c.build();
+    }
+
+    /** 가운데 제목 카드 (바닐라 제목 · 부제 — 그 줄 동안) */
+    private static void card(ServerPlayer p, Line l) {
+        String[] part = l.text().split("\n", 2);
+        int dur = Math.max(20, l.to() - l.from());
+        p.connection.send(new ClientboundSetTitlesAnimationPacket(6, dur - 14, 8));
+        p.connection.send(new ClientboundSetSubtitleTextPacket(part.length > 1 ? Component.literal(part[1]).withColor(TEXT) : Component.empty()));
+        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(part[0]).withColor(NAME)));
+    }
+
+    /**
+     * 보내기 직전 (VanillaPackets.rewrite): 연출을 보는 사람에게 가는 액션바는 이 장면의 아래 띠만 (다른 글이 띠를 지우지 않게) — 보는 사람이 아니면 null
+     */
+    public static ClientboundSetActionBarTextPacket guardActionBar(ServerPlayer sp, ClientboundSetActionBarTextPacket p) {
+        Run r = sp == null ? null : WATCH.get(sp.getUUID());
+        if (r == null || r.bar == null) return null;
+        return p.text() == r.bar ? p : new ClientboundSetActionBarTextPacket(r.bar);
+    }
+
+    /** 시험: 이 장면의 위 띠 (보스 막대) */
+    public static ServerBossEvent bandOf(Run r) {
+        return r == null ? null : r.band;
+    }
+
+    /** 시험: 이 장면의 아래 띠 (액션바 글) */
+    public static Component barOf(Run r) {
+        return r == null ? null : r.bar;
     }
 
     /** 시험: 이 장면의 카메라 거치대 */

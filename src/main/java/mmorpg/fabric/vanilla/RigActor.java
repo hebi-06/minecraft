@@ -56,6 +56,11 @@ public final class RigActor extends ElementHolder {
             return new Look(skin, slim, head, main, off, flat, glow, p == null ? List.of() : List.copyOf(p));
         }
 
+        /** 같은 모습을 늘 밝게 (밤의 싸움터에서도 신이 또렷이 — 2026-12-19 이나에) */
+        public Look bright() {
+            return new Look(skin, slim, head, main, off, flat, true, props);
+        }
+
         /** 같은 모습을 한 색의 빛으로 (등 뒤의 거대한 형상 — 머리 장식은 빼고 손에 든 것 · 등 소품은 제 색 그대로 늘 밝게) */
         public Look light(int rgb) {
             return new Look(skin, slim, null, main, off, rgb, true, props);

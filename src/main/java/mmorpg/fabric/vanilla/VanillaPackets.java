@@ -66,6 +66,9 @@ public final class VanillaPackets {
             if (hud != null) return hud;
         }
         if (packet instanceof ClientboundSetActionBarTextPacket p) {
+            // 2026-12-19 연출 (Cutscene) 을 보는 동안: 액션바 = 연출의 아래 띠만
+            ClientboundSetActionBarTextPacket cut = Cutscene.guardActionBar(sp, p);
+            if (cut != null) return cut;
             Packet<?> hud = VanillaHud.overlay(sp, p.text());
             if (hud != null) return hud;
         }

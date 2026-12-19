@@ -79,6 +79,7 @@ public final class RpgLaetaTests {
             // 2026-12-19 3인칭 연출: 부른 사람이 등장 장면을 봄 (카메라 거치대 · 띠 · 자막)
             Cutscene.Run run = Cutscene.runOf(p1);
             h.assertTrue(run != null && Cutscene.camOf(run) != null && Cutscene.camOf(run).isInvisible(), "watching the arrival scene");
+            h.assertTrue(Cutscene.bandOf(run) != null && Cutscene.bandOf(run).getPlayers().contains(p1), "top band (boss bar) shown");
         });
         h.runAfterDelay(60 + 16, () -> {
             BedrockMob b = enc.boss;
@@ -87,6 +88,9 @@ public final class RpgLaetaTests {
             h.assertTrue(actor.props() == 9, "ring + eight drums on her back " + actor.props());
             h.assertTrue(BossKit.hdist(actor.position(), b.position()) < 1e-6, "actor stands on the boss " + actor.position() + " " + b.position());
             h.assertTrue(BossLaeta.drumsOf(enc) != null, "eight drums over the stands");
+            Cutscene.Run run = Cutscene.runOf(p1);
+            String sub = run == null || Cutscene.barOf(run) == null ? "-" : Cutscene.barOf(run).getString();
+            h.assertTrue(sub.contains("이나에") && sub.contains("받아 봐"), "bottom band subtitle (speaker + line) " + sub);
             String label = BossKit.bossLabel(30, "넘치는 벼락", "이나에");
             h.assertTrue(label.equals(MobData.get("rpg:boss_laeta").bossName()), "boss bar name " + MobData.get("rpg:boss_laeta").bossName());
         });
