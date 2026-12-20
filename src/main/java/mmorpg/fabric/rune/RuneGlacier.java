@@ -111,9 +111,14 @@ final class RuneGlacier {
     static final int SPEAR_DROP = 26;
     static final int SPEAR_HIT = 30;
     static final int SPEAR_HOLD = 15;
-    static final double SPEAR_LEN = 9.5;
+    static final double SPEAR_LEN = 11;
     static final double SPEAR_SINK = 1.5;
-    static final double SPEAR_TILT = 14;
+    /** (CI 50602730600: 14° 로 곧게 내려오면 1인칭에서 창이 화면 위로 벗어나 꽂히는 순간에만 보였음 → 28° — 필드 너머 하늘에서 비스듬히 날아옴) */
+    static final double SPEAR_TILT = 28;
+    /** 창끝 높이 (꽂힐 축 위 — 땅 위 칸): 나타남 → 내려와 머묾 (1인칭 화면 위쪽 · 과녁 이름표 위) → 던지기 전 들림 */
+    static final double SPEAR_H0 = 9.0;
+    static final double SPEAR_H1 = 5.0;
+    static final double SPEAR_HL = 6.0;
     /** 붕괴 번쩍임 (들어옴 · 머묾 · 걷힘 초 — 3 · 6돌 돌파가 머묾 · 걷힘을 늘림): 기본보다 짧게 (첨탑이 번쩍임에 묻히지 않게 — 무간참역의 일섬과 같음) */
     static final double[] FLASH_TIME = {0.03, 0.0, 0.25};
 
@@ -906,9 +911,9 @@ final class RuneGlacier {
     /**
      * 2026-12-20 얼음 여왕의 창 (6돌 둘째 타격 — 사용자 "얼음 기둥 기우러지는거 빼고 마지막에 얼음의 창이 꽃혀지는걸로"):
      * <ol>
-     *   <li>SPEAR_IN: 한가운데 위 하늘 (촉이 땅 위 9칸 · 시전자 반대쪽으로 조금) 에 거대한 얼음 창 (rpg:vfx/frost_spear — 얼음빛 날 · 속빛 룬 홈) 이 작게 나타나
-     *       커지며 천천히 돌고 내려옴 (촉 높이 3.6칸) · 왕관 기둥 끝마다 서리 빛줄기가 창끝으로 모임 · 땅에 과녁 문양이 좁혀 듦</li>
-     *   <li>SPEAR_LIFT: 반짝 빛나며 1.2칸 들림 (던지기 전 숨) · 바람 소리</li>
+     *   <li>SPEAR_IN: 필드 너머 하늘 (꽂힐 축 위 — 촉이 땅 위 SPEAR_H0 칸) 에 거대한 얼음 창 (rpg:vfx/frost_spear — 얼음빛 날 · 속빛 룬 홈) 이 작게 나타나
+     *       커지며 천천히 돌고 축을 따라 내려옴 (촉 높이 SPEAR_H1 — 1인칭 화면 위쪽) · 왕관 기둥 끝마다 서리 빛줄기가 창끝으로 모임 · 땅에 과녁 문양이 좁혀 듦</li>
+     *   <li>SPEAR_LIFT: 반짝 빛나며 축을 따라 조금 물러남 (촉 높이 SPEAR_HL — 던지기 전 숨) · 바람 소리</li>
      *   <li>SPEAR_DROP → SPEAR_HIT: 4틱에 내리꽂힘 (빨라지며 — 지나간 길에 눈꽃 · 빛 가루) → 촉이 SPEAR_SINK 칸 박힘 · 떨림 · 번쩍 · 고리 · 금 · 꽂힌 자리 둘레에
      *       얼음 결정 일곱이 피어남 · 고드름이 사방으로 → 필드 안 모든 적 위력 × mult2</li>
      *   <li>SPEAR_HIT + SPEAR_HOLD: 왕관 (2 + 3 + 40 틱에 부서짐) 과 함께 창이 산산조각 (얼음 조각 · 눈꽃이 창을 따라)</li>
@@ -926,13 +931,13 @@ final class RuneGlacier {
         // 촉 높이 h 칸 (땅 위) 일 때 쥔 곳 — 꽂힌 축을 따라 거꾸로
         java.util.function.DoubleFunction<Vec3> gripAt = h -> V.add(c, dir, -(h / Math.cos(tr)) - reach);
         Vfx.Fx fx = Vfx.at(level, c, SPEAR_HIT + SPEAR_HOLD + 16);
-        RuneSwords.Blade b = RuneSwords.frostSpear(fx, gripAt.apply(9.0), dir, RuneKit.turn(face0, -80), SPEAR_LEN, 0.01, ICE, CORE);
+        RuneSwords.Blade b = RuneSwords.frostSpear(fx, gripAt.apply(SPEAR_H0), dir, RuneKit.turn(face0, -80), SPEAR_LEN, 0.01, ICE, CORE);
         RuneKit.later(SPEAR_IN, () -> {
             if (!RuneKit.sameLife(sp, life)) {
                 fx.end();
                 return;
             }
-            Vec3 head = V.add(gripAt.apply(9.0), dir, reach * 0.8);
+            Vec3 head = V.add(gripAt.apply(SPEAR_H0), dir, reach * 0.8);
             snow(level, head, 40, 1.4, 1.4, 0.06);
             level.sendParticles(ParticleTypes.END_ROD, head.x, head.y, head.z, 24, 0.8, 1.2, 0.8, 0.04);
             SkillFx.burst(level, head, CORE, 1.6, 0.5);
@@ -940,14 +945,14 @@ final class RuneGlacier {
             SkillFx.play(level, "block.beacon.activate", head, 1.5, 0.8);
             frostSigil(level, c, R * 0.6, ICE, CORE, Opt.of("life", (SPEAR_HIT - SPEAR_IN) / 20.0, "grow", -0.45, "spinRate", 60.0, "alpha", 0.85, "fade", 0.15));
         });
-        // 나타나 커지며 천천히 돌고 내려옴 (2틱마다 — 촉 높이 9 → 3.6 · 크기 0.15 → 1 · 넓은 날 면이 −80° → 0°)
+        // 나타나 커지며 천천히 돌고 축을 따라 내려옴 (2틱마다 — 촉 높이 SPEAR_H0 → SPEAR_H1 · 크기 0.15 → 1 · 넓은 날 면이 −80° → 0°)
         int span = SPEAR_LIFT - SPEAR_IN;
         for (int t = SPEAR_IN; t < SPEAR_LIFT; t += 2) {
             final double u = (t - SPEAR_IN + 2) / (double) span;
             fx.on(t, () -> {
                 double e = RuneSwords.ease(u, "out");
                 b.grow(0.15 + 0.85 * Math.min(1, u * 1.6), 2);
-                b.pose(gripAt.apply(9.0 - 5.4 * e), dir, RuneKit.turn(face0, -80 * (1 - e)), 2);
+                b.pose(gripAt.apply(SPEAR_H0 + (SPEAR_H1 - SPEAR_H0) * e), dir, RuneKit.turn(face0, -80 * (1 - e)), 2);
                 Vec3 head = b.tip();
                 if (((int) (u * span)) % 4 == 0) {
                     level.sendParticles(ParticleTypes.SNOWFLAKE, head.x, head.y, head.z, 6, 0.6, 0.6, 0.6, 0.02);
@@ -961,14 +966,15 @@ final class RuneGlacier {
             final int at = 10 + i;
             RuneKit.later(at, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
-                Vec3 to = V.add(gripAt.apply(9.0 - 5.4 * RuneSwords.ease((at - SPEAR_IN + 2) / (double) span, "out") - 0.6), dir, reach * 0.85);
+                double e = RuneSwords.ease((at + 4 - SPEAR_IN + 2) / (double) span, "out");
+                Vec3 to = V.add(gripAt.apply(SPEAR_H0 + (SPEAR_H1 - SPEAR_H0) * Math.min(1, e)), dir, reach * 0.85);
                 RuneKit.flyStreak(level, from, to, 26, ICE, CORE, 0.7, 0.26);
             });
         }
-        // 던지기 전 숨: 반짝 · 1.2칸 들림 · 바람 소리
+        // 던지기 전 숨: 반짝 · 축을 따라 조금 물러남 · 바람 소리
         fx.on(SPEAR_LIFT, () -> {
-            b.pose(gripAt.apply(4.8), dir, face0, 4);
-            Vec3 head = V.add(gripAt.apply(4.8), dir, reach);
+            b.pose(gripAt.apply(SPEAR_HL), dir, face0, 4);
+            Vec3 head = V.add(gripAt.apply(SPEAR_HL), dir, reach);
             VfxKit.sparks(fx, head, CORE, 10, 1.6, 0);
             VfxKit.burst(fx, head, 1.8, ICE, 0);
             SkillFx.play(level, "item.trident.riptide_3", c, 0.7, 1.2);
@@ -979,7 +985,7 @@ final class RuneGlacier {
             final double u = j / (double) (SPEAR_HIT - SPEAR_DROP);
             fx.on(SPEAR_DROP + j - 1, () -> {
                 double e = u * u;
-                double h = 4.8 + (-SPEAR_SINK * Math.cos(tr) - 4.8) * e;
+                double h = SPEAR_HL + (-SPEAR_SINK * Math.cos(tr) - SPEAR_HL) * e;
                 b.pose(gripAt.apply(h), dir, face0, 1);
                 Vec3 head = b.tip();
                 level.sendParticles(ParticleTypes.SNOWFLAKE, head.x, head.y + 1.5, head.z, 14, 0.3, 1.6, 0.3, 0.02);
@@ -987,6 +993,11 @@ final class RuneGlacier {
             });
         }
         fx.on(SPEAR_DROP - 1, () -> SkillFx.play(level, "item.trident.throw", c, 1.0, 0.6));
+        // 창이 지나간 길의 빛줄기 (물러난 창끝 → 꽂힐 곳 — 내리꽂는 4틱과 같은 빠르기)
+        fx.on(SPEAR_DROP, () -> {
+            Vec3 from = V.add(gripAt.apply(SPEAR_HL), dir, reach);
+            RuneKit.flyStreak(level, from, tipEnd, V.len(V.sub(tipEnd, from)) / ((SPEAR_HIT - SPEAR_DROP) / 20.0), ICE, CORE, 1.4, 0.5);
+        });
         // 꽂힘: 떨림 (6틱 — 촉 둘레로) · 번쩍 · 고리 · 금 · 조각 · 피어나는 결정 · 고드름 → 둘째 타격
         Vec3 axisSide = V.cross(dir, face0);
         for (int j = 0; j < 6; j++) {
@@ -1011,15 +1022,16 @@ final class RuneGlacier {
             shards(level, V.up(c, 1.0), 80, R * 0.3, 0.8, 0.3);
             snow(level, V.up(c, 1.5), 40, R * 0.35, 1.2, 0.1);
             SkillFx.burst(level, V.up(c, 1.2), CORE, R * 0.4 * RuneKit.nearK(sp, V.up(c, 1), 8, 0.4), 0.45);
-            // 꽂힌 자리 둘레에 얼음 결정 일곱 (바깥으로 35 ~ 50° — 창 밑동을 감싸 피어남, 시전자 눈 가까이는 뺌)
+            // 꽂힌 자리 둘레에 얼음 결정 일곱 (바깥으로 42 ~ 56° · 키 1 ~ 1.9칸 — 창 밑동을 감싸 피어남, 시전자 눈 가까이는 뺌.
+            // CI 50602730600: 0.7칸 · 키 1.6 ~ 2.9 는 1인칭에서 창 밑동과 과녁을 가렸음)
             double b0 = Kit.rand() * Math.PI * 2;
             for (int i = 0; i < 7; i++) {
                 double a = b0 + Math.PI * 2 * i / 7 + Kit.rand() * 0.3;
                 Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
-                Vec3 base = V.add(c, out, 0.7 + Kit.rand() * 0.6);
+                Vec3 base = V.add(c, out, 1.1 + Kit.rand() * 0.7);
                 base = new Vec3(base.x, groundY(level, base.x, base.z, c.y), base.z);
                 if (RuneKit.camDist(sp, V.up(base, 1.2)) < CLEAR) continue;
-                Crystal cr = new Crystal(tilted(out, 35 + Kit.rand() * 15), 1.6 + Kit.rand() * 1.3, 0.8 + Kit.rand() * 0.35, Kit.rand() * 120);
+                Crystal cr = new Crystal(tilted(out, 42 + Kit.rand() * 14), 1.0 + Kit.rand() * 0.9, 0.6 + Kit.rand() * 0.3, Kit.rand() * 120);
                 erupt(level, base, cr, i % 2 == 0, i % 3 == 0 ? PACKED : ICE_BLOCK, 0, 2, SPEAR_HOLD - 2, 8);
             }
             for (int i = 0; i < 12; i++) {
