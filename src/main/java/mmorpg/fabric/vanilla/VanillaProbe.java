@@ -1186,7 +1186,7 @@ final class VanillaProbe {
                     continue;
                 }
                 if (k.startsWith("bossmodel:")) {
-                    // 2026-12-20 보스 모델 보기 (bossmodel:<엔티티 키>[@높이][:동작+동작…] — 싸움 없이 세워 두고 연출 카메라가 가까이서 돎:
+                    // 2026-12-20 보스 모델 보기 (bossmodel:<엔티티 키>[@높이][:동작/초~동작/초…] — 싸움 없이 세워 두고 연출 카메라가 가까이서 돎:
                     // films/vanilla_bossmodel_<키>) — 사용자 "보스 모델링 … 더 손볼거고"
                     FILM_RUNES.add(k);
                     FILM_FRAMES.add(MODEL_FRAMES);
@@ -1896,7 +1896,7 @@ final class VanillaProbe {
     static final int MODEL_FRAMES = 400;
 
     /**
-     * 2026-12-20 보스 모델 보기 (bossmodel:&lt;엔티티 키&gt;[@높이][:동작+동작…]): 싸움 없이 먼 평평한 돌 바닥 (x 6000 + 400 × 차례) 에 보스 엔티티
+     * 2026-12-20 보스 모델 보기 (bossmodel:&lt;엔티티 키&gt;[@높이][:동작/초~동작/초…] — 영상 목록이 + 를 쉼표로 바꾸므로 동작 사이는 ~): 싸움 없이 먼 평평한 돌 바닥 (x 6000 + 400 × 차례) 에 보스 엔티티
      * (rpg:boss_&lt;키&gt; — 움직이지 않음 · 맞지 않음) 를 세우고, 연출 카메라 (Cutscene — 내 몸은 숨김) 가 높이 H 칸 (기본 8) 에 맞춘 거리에서
      * 앞 → 오른쪽 → 뒤 → 왼쪽 → 앞으로 천천히 돎 · 끝에 얼굴 가까이. 동작은 대기 2초 뒤 정한 것을 차례로 (동작마다 그 길이 + 1초 쉼) 다시 처음부터.
      */
@@ -1917,7 +1917,7 @@ final class VanillaProbe {
         }
         final String k = key;
         final double h = H;
-        final List<String> moves = parts.length > 1 ? List.of(parts[1].split("\\+")) : List.of();
+        final List<String> moves = parts.length > 1 ? List.of(parts[1].split("~")) : List.of();
         run(server, "tick rate 20");
         mmorpg.fabric.rune.RuneKit.filmReset(p);
         clearStrays(server);
