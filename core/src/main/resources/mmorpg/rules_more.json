@@ -499,10 +499,17 @@
     },
     "helheim": {
       "transcend": {"fn": "helheimGate", "cd": 36, "scale": 1.125, "_scale": "2026-11-28 사용자 \"한정룬으로 헬의 힘을 쓰는 룬을 만들거임 … 잘 만들어야 함\" → 고른 것: 컨셉 \"헬헤임의 문\" · 헬 모습 \"헬의 일부만 (하늘의 두 눈 · 망자 — 보스 모델과 따로)\" · 세기 \"신급 (얼음 여왕과 같게)\": 초당 예산 = 34 ÷ 32 (얼음 여왕의 분노와 같음 — 다른 한정 34 ÷ 36 보다 +12.5%) · 재사용은 한정 기준 36초라 한 번의 예산 × 36/32 (scale 1.125)", "name": "헬헤임의 문", "desc": "헬헤임의 문을 열어 망자의 손으로 적을 끌어들임", "use": "원거리 광역 · 망자의 손 연타 · 끌어감 · 붙잡음 · 영혼의 폭풍", "mult": 2.5, "hits": 8, "crush": 14, "radius": 7, "range": 20, "charge": 26, "gap": 10, "finish": 16, "lift": 0.35, "multName": "망자의 손 ", "crushName": "영혼의 폭풍", "_crushName": "2026-11-29 도감 메모 (사용자 \"파도랑 창 없애고 망자들이 밖으로 엄청 많이 나가면서 폭딜을 넣는거로 하자\"): 끝의 굘 강의 물결 (3D 파도) · 6돌 망자의 창을 빼고 문 안에서 망자 떼가 쏟아져 나와 붙잡힌 적을 휩쓺 → 같은 날 판 3 (사용자 \"영혼의 폭풍이 불어서 쟤네를 공격하는 거임 · 옛날 사신 1차 궁 같은 느낌\" · \"3d로 하지 말고 2d 느낌으로\"): 3D 망자 대신 2D 영혼의 폭풍 (혼의 회오리 · 넋 · 혼불) → 판 4 (사용자 \"문에서 부터 나오는 회오리로 하고 싶음 세로로 서있는게 아니라 가로로\"): 세운 회오리 대신 문 구멍에서 시전자 쪽으로 뻗는 가로 회오리 → 판 5 (사용자 \"저거 회오리 처음부터 나오게하고 위치가 이상함 문이 정면을 보면 똑같이 정면을 보게 해줘\"): 문이 보는 쪽 그대로 · 문짝이 열릴 때부터 나와 손이 붙잡는 동안 자람 — 큰 한 방은 그대로 (위력 × crush · 틱 · 유틸 같음)", "flow": ["조준한 곳 반지름 {radius}칸 · 그 뒤에 헬헤임의 문이 솟아 열림", "{t:gap}마다 망자의 손이 적을 붙잡아 문 앞으로 끌어감", "문 안에서 영혼의 폭풍이 불어 나와 붙잡힌 적을 휩쓺"], "bossUtil": true, "_bossUtil": "2026-11-28 보스는 끌려가지도 붙잡히지도 않음 (보스 싸움의 흐름을 지킴 — 만년빙하의 빙결과 같음) → 끌어감 · 붙잡음 유틸 값 (20%) 만큼 보스에게는 모든 타격 × 1 ÷ (1 − 유틸) (Runes.bossUtilMult — 보스에게 준 피해 = 가치 그대로)"}
+    },
+    "oath": {
+      "transcend": {"fn": "oathRecord", "cd": 36, "_doc": "2026-12-19 6장 「맹세」 보상 룬돌 (사용자 \"새 한정 룬까지\" — 선왕의 기록 · 얼음 · 맹세): 한정 일곱째. 조준한 곳에 하늘에서 선왕의 얼음 칼이 내리꽂혀 (첫 맥동) 둘레에 작은 얼음 칼 여덟이 꽂혀 결계 → gap 틱마다 결계가 맥동해 안의 적을 벰 (hits 번 — 둔화) → 칼들이 부서지며 얼음 파편 (crush). 예산 34 (재사용 36초 · 한정 기본) · 유틸 밀쳐냄 (첫 맥동) · 둔화 · 원소 얼음. 6돌 연출 「선왕의 환영」 (피해 없음). 6-6 퀘스트 보상으로도 주어짐 (한정 뽑기 픽업과 같은 룬)",
+        "name": "선왕의 기록", "desc": "선왕의 얼음 칼을 꽂아 맹세의 결계를 세움", "use": "원거리 광역 · 얼음 칼 결계 · 맥동 연타 · 밀쳐냄 · 둔화 · 얼음 파편",
+        "mult": 2.5, "hits": 8, "crush": 14, "radius": 6, "range": 20, "charge": 18, "gap": 10, "finish": 14, "knock": 0.5, "slowTicks": 24,
+        "multName": "결계의 맥동 ", "crushName": "맹세의 파편",
+        "flow": ["조준한 곳 반지름 {radius}칸 · 하늘에서 선왕의 얼음 칼이 내리꽂힘", "둘레의 얼음 칼 결계가 {t:gap}마다 맥동해 안의 적을 벰", "마지막에 칼들이 부서지며 맹세의 파편이 휩쓺"]}
     }
   },
   "RUNE_FAMILY_ORDER": ["str", "dex", "vit", "int", "axe", "bow", "holy", "storm", "assassin", "blade", "spellblade", "element", "spirit", "gravity", "reaper", "tide", "golem", "monk", "hunter", "volcano", "gladiator", "body", "strike"],
-  "RUNE_LIMITED_ORDER": ["endless", "terra", "yggdrasil", "abyss", "glacier", "helheim"],
+  "RUNE_LIMITED_ORDER": ["endless", "terra", "yggdrasil", "abyss", "glacier", "helheim", "oath"],
   "_RUNE_HIDDEN": "2026-11-14 숨긴 룬 계열 (사용자 \"룬도 줄이자 힘 민첩 체력 마력 도끼 궁수 암살자 검사 정령사 한정 룬들 빼고 나머지 다 없애고 퀄을 높이자\" · 처리는 \"둘 다 숨김\" — \"직업하고 룬은 나중에 퀄이 높아지고 안정화 되면 추가할 거임\"): 정의 · 코드 · 아이템 · 시험은 그대로 두고 뽑기 계열 (Runes.FAMILY_ORDER — RUNE_FAMILY_ORDER 에서 뺌) · 한정 뽑기 픽업 · 창작 탭 · 영상 셈에서만 빠짐 (Runes.HIDDEN · ACTIVE_FAMILIES). 이미 가진 룬은 그대로 쓸 수 있음",
   "RUNE_HIDDEN": ["holy", "storm", "spellblade", "element", "gravity", "reaper", "tide", "golem", "monk", "hunter", "volcano", "gladiator", "body", "strike"],
   "RUNE_FAMILIES": {
@@ -520,11 +527,12 @@
     "yggdrasil": {"stat": "int", "name": "세계수", "coef": {"str": 1, "dex": 1, "vit": 1, "int": 1}, "sum": true, "limited": true},
     "abyss": {"stat": "int", "name": "심연", "coef": {"str": 1, "dex": 1, "vit": 1, "int": 1}, "sum": true, "limited": true},
     "glacier": {"stat": "int", "name": "빙하", "coef": {"str": 1, "dex": 1, "vit": 1, "int": 1}, "sum": true, "limited": true},
-    "helheim": {"stat": "int", "name": "헬헤임", "coef": {"str": 1, "dex": 1, "vit": 1, "int": 1}, "sum": true, "limited": true}
+    "helheim": {"stat": "int", "name": "헬헤임", "coef": {"str": 1, "dex": 1, "vit": 1, "int": 1}, "sum": true, "limited": true},
+    "oath": {"stat": "int", "name": "선왕", "coef": {"str": 1, "dex": 1, "vit": 1, "int": 1}, "sum": true, "limited": true}
   },
   "RUNE": {
     "_comment": "0.12.6: 사신 계열 색 (핏빛 · 연분홍 심지) · 뽑기권 설명 (계열 17개) · 0.16.0 한정 계열 색 (만상 진줏빛 · 칠성 별빛 · 천공 해빛 · 0.17.0 무간 먹빛 보라 · 0.18.0 대지 호박빛 · 0.19.0 세계수 비췻빛 · 금빛 심지 · 0.20.0 심연 핏빛 보라 · 분홍 심지 · 0.24.0 빙하 얼음빛 · 흰 심지 · 2026-11-28 헬헤임 보랏빛 · 옅은 얼음빛 심지 — 헬의 산 쪽 보라 · 죽은 쪽 얼음빛)",
-    "color": {"str": [[1, 0.42, 0.18], [1, 0.86, 0.62]], "dex": [[0.35, 1, 0.55], [0.9, 1, 0.92]], "vit": [[1, 0.42, 0.68], [1, 0.9, 0.95]], "int": [[0.45, 0.62, 1], [0.86, 0.92, 1]], "axe": [[0.95, 0.2, 0.14], [1, 0.78, 0.62]], "bow": [[0.66, 1, 0.28], [0.95, 1, 0.82]], "holy": [[1, 0.82, 0.32], [1, 0.98, 0.86]], "storm": [[0.62, 0.48, 1], [0.9, 0.92, 1]], "assassin": [[0.84, 0.18, 0.96], [1, 0.84, 1]], "blade": [[0.3, 0.92, 0.92], [0.9, 1, 1]], "spellblade": [[0.5, 0.3, 1], [0.55, 1, 1]], "element": [[1, 0.58, 0.22], [1, 0.95, 0.82]], "spirit": [[0.42, 1, 0.76], [0.92, 1, 0.97]], "gravity": [[0.6, 0.24, 0.9], [1, 0.86, 0.98]], "body": [[1, 0.66, 0.2], [1, 0.96, 0.82]], "strike": [[0.78, 0.86, 1], [1, 1, 1]], "reaper": [[0.86, 0.06, 0.12], [1, 0.72, 0.68]], "endless": [[0.74, 0.04, 0.1], [1, 0.84, 0.84]], "terra": [[0.86, 0.52, 0.2], [1, 0.86, 0.58]], "yggdrasil": [[0.36, 0.86, 0.46], [1, 0.93, 0.62]], "abyss": [[0.62, 0.1, 0.42], [1, 0.62, 0.86]], "glacier": [[0.45, 0.82, 1], [0.92, 0.98, 1]], "helheim": [[0.6, 0.4, 1], [0.84, 0.96, 1]], "tide": [[0.12, 0.52, 1], [0.72, 0.98, 1]], "golem": [[0.32, 0.92, 0.7], [0.88, 1, 0.94]], "monk": [[1, 0.7, 0.18], [1, 0.97, 0.82]], "hunter": [[0.6, 0.86, 0.3], [0.97, 1, 0.8]], "volcano": [[1, 0.3, 0.04], [1, 0.86, 0.42]], "gladiator": [[0.66, 0.76, 0.9], [1, 0.95, 0.85]]},
+    "color": {"str": [[1, 0.42, 0.18], [1, 0.86, 0.62]], "dex": [[0.35, 1, 0.55], [0.9, 1, 0.92]], "vit": [[1, 0.42, 0.68], [1, 0.9, 0.95]], "int": [[0.45, 0.62, 1], [0.86, 0.92, 1]], "axe": [[0.95, 0.2, 0.14], [1, 0.78, 0.62]], "bow": [[0.66, 1, 0.28], [0.95, 1, 0.82]], "holy": [[1, 0.82, 0.32], [1, 0.98, 0.86]], "storm": [[0.62, 0.48, 1], [0.9, 0.92, 1]], "assassin": [[0.84, 0.18, 0.96], [1, 0.84, 1]], "blade": [[0.3, 0.92, 0.92], [0.9, 1, 1]], "spellblade": [[0.5, 0.3, 1], [0.55, 1, 1]], "element": [[1, 0.58, 0.22], [1, 0.95, 0.82]], "spirit": [[0.42, 1, 0.76], [0.92, 1, 0.97]], "gravity": [[0.6, 0.24, 0.9], [1, 0.86, 0.98]], "body": [[1, 0.66, 0.2], [1, 0.96, 0.82]], "strike": [[0.78, 0.86, 1], [1, 1, 1]], "reaper": [[0.86, 0.06, 0.12], [1, 0.72, 0.68]], "endless": [[0.74, 0.04, 0.1], [1, 0.84, 0.84]], "terra": [[0.86, 0.52, 0.2], [1, 0.86, 0.58]], "yggdrasil": [[0.36, 0.86, 0.46], [1, 0.93, 0.62]], "abyss": [[0.62, 0.1, 0.42], [1, 0.62, 0.86]], "glacier": [[0.45, 0.82, 1], [0.92, 0.98, 1]], "helheim": [[0.6, 0.4, 1], [0.84, 0.96, 1]], "oath": [[0.5, 0.84, 1], [1, 0.93, 0.66]], "tide": [[0.12, 0.52, 1], [0.72, 0.98, 1]], "golem": [[0.32, 0.92, 0.7], [0.88, 1, 0.94]], "monk": [[1, 0.7, 0.18], [1, 0.97, 0.82]], "hunter": [[0.6, 0.86, 0.3], [0.97, 1, 0.8]], "volcano": [[1, 0.3, 0.04], [1, 0.86, 0.42]], "gladiator": [[0.66, 0.76, 0.9], [1, 0.95, 0.85]]},
     "ticketLore": ["§r§7보스·퀘스트·룬술사에게서 얻음", "§r§7들고 누르면 룬 하나를 뽑습니다", "§r§7일반 50% · 희귀 28% · 고귀 14%", "§r§7영웅 6.5% · 초월 1.5%", "§r§7계열 9개 중 하나 (같은 확률)"]
   },
   "RUNE_SPREAD": {
@@ -688,7 +696,8 @@
       "endless.transcend": {"t": 118, "w": 16, "zone": true},
       "terra.transcend": {"t": 90, "w": 24, "zone": true, "elem": "rock"},
       "glacier.transcend": {"t": 128, "w": 17, "zone": true, "u": ["stun2"], "elem": "ice"},
-      "helheim.transcend": {"t": 112, "w": 27, "zone": true, "u": ["pull", "root"]}
+      "helheim.transcend": {"t": 112, "w": 27, "zone": true, "u": ["pull", "root"]},
+      "oath.transcend": {"t": 102, "w": 18, "zone": true, "u": ["knock", "slow"], "elem": "ice"}
     }
   },
   "ELEMENTS": {
@@ -726,7 +735,8 @@
     "grandEruption": {"fog": "rpg:ult_ash", "flash": [1, 0.5, 0.12]},
     "warChains": {"fog": "rpg:ult_arena", "flash": [1, 0.93, 0.76]},
     "endlessSlash": {"fog": "rpg:ult_bloodvoid", "flash": [1, 0.76, 0.76]},
-    "helheimGate": {"fog": "rpg:ult_helheim", "flash": [0.8, 0.88, 1]}
+    "helheimGate": {"fog": "rpg:ult_helheim", "flash": [0.8, 0.88, 1]},
+    "oathRecord": {"fog": "rpg:ult_glacier", "flash": [0.9, 0.96, 1]}
   },
   "ULT_FOGS_MORE": {
     "_comment": "0.24.0: 자바 전용 하늘빛 (ULT_FX.fogs 에 없는 이름 — Ult 가 여기서도 찾음, [가까운 칸, 먼 칸, 색]): 만년빙하 필드 rpg:ult_glacier (짙은 사파이어 — 옅은 얼음빛 하늘에서는 투명한 얼음이 묻혀 어둡게), 6돌 빙하의 왕관 rpg:ult_polar (극야 — 오로라 장막이 보이게 짙은 남청), 0.25.2 무간참역 rpg:ult_bloodvoid (검붉은 — 블랙홀의 공허와 같은 거리) · 6돌 하늘 가르기 뒤 rpg:ult_bloodsplit (짙은 진홍 — 밝은 진홍 rpg:ult_crimson 은 낮에 화면이 분홍빛으로 들뜸), 0.51.0 아케인 블레이드 월드 클리버 rpg:ult_arcane (짙은 남보라 밤 — 보라 · 청록 마력 대검과 검기가 보이게) · 2026-11-07 엘리멘탈 블레이드 엘리멘탈 칼라미티 rpg:ult_elements (짙은 남색 밤 — 불 · 물 · 전기 · 얼음 · 바위 다섯 칼 빛과 백금빛 대검이 모두 보이게: 소드 콜러 칼날 감옥의 rpg:ult_prison 대신), 0.51.0 네크로맨서 나글파르의 출항 rpg:ult_naglfar (짙은 녹색 안개 — 녹색 혼불 · 뼈색 배가 보이게), 2026-11-07 3판 스나이퍼 사일런트 아울 rpg:ult_owl (달 없는 밤의 짙은 남색 — 연두 부엉이 정령 · 금빛 과녁이 보이게: 데드아이의 rpg:ult_deadeye 대신) · 배틀 아처 퀴버 스톰 rpg:ult_tempest (짙은 폭풍 남청 — 하늘빛 화살 물결 · 번개 노랑 불티가 보이게), 2026-11-07 3판 트릭스터 미러 월드 rpg:ult_mirror (짙은 보랏빛 거울 하늘 — 청록 테 거울 · 연분홍 빛줄기 · 환영이 보이게: 2판 와일드파이어 피스트의 rpg:ult_wildfire 대신) · 피에로 그랜드 피날레 rpg:ult_circus (서커스 천막 밤의 짙은 남보라 — 빨강 · 금빛 상자 · 여러 빛 불꽃놀이 · 조명이 보이게 — 블레이드 댄서 rpg:ult_alfheim 대신), 2026-11-07 3판 정령 궁수 (궁수 1차) 스피릿 스탬피드 rpg:ult_spirit (정령 숲의 짙은 초록 밤 — 연두 사슴 정령 왕 · 늑대 무리 · 금빛 뿔 · 정령 꽃이 보이게: 헤븐 피어서의 rpg:ult_dawn 대신), 2026-11-07 3판 프로스트 레이더 핌불윈터 rpg:ult_fimbul (얼어붙은 극야의 짙은 남청 — 얼음빛 빙하 도끼 · 흰 눈보라 · 얼음 결정이 보이게: 글래디에이터 홀름강의 rpg:ult_holmgang 대신), 2026-11-07 3판 소드마스터 엑스칼리버 rpg:ult_excalibur (새벽 전의 짙은 남빛 — 금빛 빛의 대검 · 검격이 보이게: 스타폴 블레이드의 rpg:ult_starfall 대신) · 블러드 나이트 블러드 문 rpg:ult_bloodmoon (짙은 핏빛 밤 — 붉은 달 · 핏빛 검기가 보이게), 2026-11-06 창술사 2차 스톰 랜서 아이 오브 더 스톰 rpg:ult_gale (짙은 옥빛 폭풍 — 옥빛 바람 · 흰 소용돌이가 보이게) · 드라군 드래곤폴 rpg:ult_wyrm (짙은 잿빛 숯불 밤 — 붉은 용 · 주홍 불길 · 노란 불 심지가 보이게: 사용자 \"드라군 빨간 레드 드레곤 느낌에 화염 이펙트\"), 2026-11-06 사신 2차 소울 리퍼 페일 하베스트 rpg:ult_souls (짙은 남청 밤 — 하늘빛 영혼 · 거대한 망령 사신이 보이게) · 엑시큐셔너 비포 선셋 rpg:ult_sunset (해 질 녘 뒤의 짙은 자줏빛 — 금빛 X 자 표식 · 참격이 보이게: 밝은 주황 노을에서는 금빛이 묻힘), 2026-11-06 성기사 2차 썬더로드 던브레이커 rpg:ult_daybreak (rpg:ult_dawn 은 1차 궁수 하늘 활의 연둣빛 하늘이라 따로 · 사슬을 거는 동안은 rpg:ult_storm — 망치를 꽂는 순간 새벽 직전의 짙은 장밋빛으로: 금빛 빛살 · 잿빛 돌 · 금 사이의 금빛이 보이게) · 타이런트 스톨른 썬더 rpg:ult_usurp (빼앗긴 하늘 — 짙은 남보라: 보랏빛 번개 · 핏빛 기운이 보이게), 2026-11-06 사제 2차 세인트 에버블룸 rpg:ult_spring (꽃이 피는 봄밤 — 짙은 보랏빛 남색: 금빛 연꽃 · 꽃잎빛 꽃 · 새잎 초록 나비가 보이게) · 워록 블러드 뱅큇 rpg:ult_feast (피의 잔치 — 검붉은 자줏빛 밤: 진홍 웅덩이 · 핏물 기둥 · 금빛 심지가 보이게), 2026-11-06 수호기사 2차 (다시 — 사용자 \"레인보우 개짜침\") 피닉스 가드 피닉스 디센트 rpg:ult_phoenix (불사조의 밤 — 짙은 남청: 창염 불기둥 · 푸른 불사조 · 흰 심지가 보이게) · 다크 나이트 어비설 메이 rpg:ult_abyss (심연 — 검붉은 어둠: 검은 아가리 · 진홍 눈빛 · 갈라진 땅의 붉은 빛이 보이게), 2026-11-28 한정 룬 헬헤임의 문 rpg:ult_helheim (헬헤임의 짙은 보랏빛 밤 — 하늘의 두 눈 (보라 · 얼음빛) · 뼈 · 금빛 문 · 얼음빛 망자의 손이 보이게) · 6돌 영혼의 대폭풍 동안 rpg:ult_helstorm (차가운 남빛 — 얼음빛 · 보랏빛 혼의 회오리가 보이게, 2026-11-29 망자의 창 rpg:ult_helspear → 망자의 군세 rpg:ult_helhorde 에서 바뀜)",
@@ -1650,7 +1660,7 @@
       "rune:rageSlam": "rn_divine_smite", "rune:javelin": "rn_thunder_spear", "rune:fissure": "rn_fissure",
       "rune:flameSlash": "rn_flame_slash", "rune:flurry": "rn_flurry", "rune:flyingKick": "rn_flying_kick",
       "rune:frostNova": "rn_frost_nova", "rune:frostThrust": "rn_frost_thrust", "rune:galeSlash": "rn_gale_slash",
-      "rune:glacierField": "rn_glacier_field", "rune:helheimGate": "rn_helheim_gate", "rune:golemSummon": "rn_golem_summon", "rune:grandEruption": "rn_grand_eruption",
+      "rune:glacierField": "rn_glacier_field", "rune:helheimGate": "rn_helheim_gate", "rune:oathRecord": "rn_glacier_field", "rune:golemSummon": "rn_golem_summon", "rune:grandEruption": "rn_grand_eruption",
       "rune:grandEruption:burst": "rn_grand_eruption_burst", "rune:gravityOrb": "rn_gravity_orb", "rune:gravityReverse": "rn_gravity_reverse",
       "rune:gravityWell": "rn_gravity_well", "rune:groundSlam": "rn_ground_slam", "rune:guardShout": "rn_guard_shout",
       "rune:healingRain": "rn_healing_rain", "rune:heavenFall": "rn_heaven_fall", "rune:heavenFist": "rn_heaven_fist",

@@ -338,6 +338,7 @@
       ],
       "extra": {"at": 6, "type": "finale", "text": "무너지는 왕관 — 기둥이 쓰러지며 다시 침 (세기 절반)"}
     },
+    "oathRecord": {"3": [{"key": "radius", "to": 7, "text": "결계 {from} → {to}칸"}, {"key": "hits", "to": 10, "text": "결계의 맥동 {from} → {to}번"}, {"key": "crush", "to": 17, "text": "맹세의 파편 위력 ×{from} → ×{to}"}], "6": [{"key": "radius", "to": 8, "text": "결계 {from} → {to}칸"}, {"key": "hits", "to": 12, "text": "결계의 맥동 {from} → {to}번"}, {"key": "mult", "to": 2.75, "text": "맥동 위력 ×{from} → ×{to}"}, {"key": "crush", "to": 20, "text": "맹세의 파편 위력 ×{from} → ×{to}"}], "extra": {"at": 6, "type": "finale", "text": "선왕의 환영 — 거대한 선왕이 함께 칼을 꽂음"}},
     "helheimGate": {
       "3": [
         {"key": "radius", "to": 8, "text": "망자의 손 범위 {from} → {to}칸"},

@@ -602,6 +602,21 @@ public final class RpgLimitedRuneTests {
     }
 
     /**
+     * 2026-12-19 선왕의 기록 (0돌 — 6장 「맹세」 의 보상 룬돌): 과녁 하나에 결계의 맥동 2.5 × 8 (18틱부터 10틱마다 — 첫 맥동은 큰 칼이 꽂힐 때) + 맹세의 파편 14
+     * (102틱) = 34 × P, 타격 9
+     */
+    @GameTest(environment = "mmorpg:lr_oath", maxTicks = 200)
+    public void oathRecord(GameTestHelper h) {
+        cast(h, "oath", 0, EVEN, 2.5 * 8 + 14, 9, 140, false);
+    }
+
+    /** 선왕의 기록 6돌: 결계의 맥동 2.75 × 12 + 맹세의 파편 20 = 53 × P (142틱), 타격 13 · 선왕의 환영 (피해 없음) */
+    @GameTest(environment = "mmorpg:lr_oath6", maxTicks = 260)
+    public void oathRecordSixStars(GameTestHelper h) {
+        cast(h, "oath", 6, EVEN, 2.75 * 12 + 20, 13, 190, false);
+    }
+
+    /**
      * 헬헤임의 문 끌어감 · 붙잡음 (0돌): 조준한 과녁 (2.5칸 앞) 은 첫 손 (27틱) 에 묶이고 (구속 XI) 문 쪽 (뒤 — 남쪽 +z) 으로 끌려감, 다음 손까지 계속 묶임 · 더
      * 끌려가 문지방 앞 (0.6칸 안) 에 붙잡힘 · 시전 기록 끌려간 적 1 · 손이 떠 있음 (3D 물체). 범위 밖 (가운데에서 12.5칸) 과녁은 맞지도 끌리지도 않음. 문이 닫히는
      * 물결 (112틱) 뒤 묶음이 풀림
