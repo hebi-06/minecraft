@@ -106,7 +106,7 @@
     -0.5
    ],
    "rot": null,
-   "cubes": 9
+   "cubes": 23
   },
   {
    "name": "crown",
@@ -248,7 +248,7 @@
     0
    ],
    "rot": null,
-   "cubes": 6
+   "cubes": 10
   },
   {
    "name": "crowHead",
@@ -259,7 +259,7 @@
     -3
    ],
    "rot": null,
-   "cubes": 6
+   "cubes": 8
   },
   {
    "name": "crowWingR",
@@ -270,7 +270,7 @@
     -2.5
    ],
    "rot": null,
-   "cubes": 1
+   "cubes": 3
   },
   {
    "name": "crowWingL",
@@ -281,7 +281,7 @@
     -2.5
    ],
    "rot": null,
-   "cubes": 1
+   "cubes": 3
   },
   {
    "name": "crowTail",
@@ -296,7 +296,7 @@
     0,
     0
    ],
-   "cubes": 2
+   "cubes": 4
   },
   {
    "name": "rightLeg",
