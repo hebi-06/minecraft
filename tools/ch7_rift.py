@@ -120,7 +120,12 @@ def halo():
 
 
 def item(name):
-    mdl = {"parent": "minecraft:item/generated", "textures": {"layer0": f"rpg:item/story/{name}"}}
+    # 2026-12-20 판 한 장 (앞 · 뒤 두 면 — item/generated 의 가장자리 두께 면 수천 개 없이 · 그늘 없이). 보는 쪽 (+z) 이 앞
+    tex = f"rpg:item/story/{name}"
+    mdl = {"textures": {"t": tex, "particle": tex},
+           "elements": [{"from": [0, 0, 8], "to": [16, 16, 8], "shade": False,
+                         "faces": {"south": {"uv": [0, 0, 16, 16], "texture": "#t"},
+                                   "north": {"uv": [16, 0, 0, 16], "texture": "#t"}}}]}
     p = os.path.join(RPG, "models", "item", "story", name + ".json")
     os.makedirs(os.path.dirname(p), exist_ok=True)
     json.dump(mdl, open(p, "w"), ensure_ascii=False, indent=2)
@@ -135,7 +140,8 @@ def main():
     frames = [frame(f) for f in range(FRAMES)]
     strip = np.concatenate(frames, axis=0)
     Image.fromarray(strip, "RGBA").save(os.path.join(tex, "rift.png"))
-    json.dump({"animation": {"frametime": 3, "interpolate": True}}, open(os.path.join(tex, "rift.png.mcmeta"), "w"), indent=2)
+    # 칸 크기를 적어야 함 — 안 적으면 정사각 칸 (64 × 64) 으로 잘려 틈이 가는 띠 조각들로 보임 (2026-12-20 사진첩 fr_19)
+    json.dump({"animation": {"frametime": 3, "interpolate": True, "width": W, "height": H}}, open(os.path.join(tex, "rift.png.mcmeta"), "w"), indent=2)
     Image.fromarray(halo(), "RGBA").save(os.path.join(tex, "rift_halo.png"))
     item("rift")
     item("rift_halo")

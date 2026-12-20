@@ -290,12 +290,20 @@ public final class VanillaModels {
             // 2026-12-20 7장 이야기 배우 (헬 · 환영 헬 · 망자의 손) 도 — 연출의 느린 손짓 · 버티는 떨림
             quick = ally && (mmorpg.fabric.mob.TyrfingWarrior.JOB_MOBS.contains(typeId) || mmorpg.fabric.mob.TyrfingWarrior.RUNE_MOBS.contains(typeId)
                     || mmorpg.fabric.mob.TyrfingWarrior.STORY_MOBS.contains(typeId));
+            // 2026-12-20 이야기 배우의 키 라이트 (헬헤임의 밤에도 흰 옷 · 창백한 손이 보이게 — 빛 띠 (glow) 는 원래 밝음)
+            net.minecraft.util.Brightness key = STORY_LIGHT.get(typeId);
+            if (key != null) for (ItemDisplayElement e : bones) if (e != null) e.setBrightness(key);
             if (hit != null) {
                 resizeHit();
                 addElement(hit);
             }
             pose(); // 처음 보일 때부터 자세 (뼈가 한 점에 모였다 퍼지지 않게)
         }
+
+        static final Map<String, net.minecraft.util.Brightness> STORY_LIGHT = Map.of(
+                "rpg:story_hel", new net.minecraft.util.Brightness(10, 15),
+                "rpg:story_hel_phantom", new net.minecraft.util.Brightness(7, 15),
+                "rpg:story_dead_hand", new net.minecraft.util.Brightness(8, 15));
 
         private ItemDisplayElement element(ItemStack stack, float w, float h) {
             ItemDisplayElement e = new ItemDisplayElement(stack);

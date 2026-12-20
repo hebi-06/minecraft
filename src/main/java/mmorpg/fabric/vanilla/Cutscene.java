@@ -199,6 +199,8 @@ public final class Cutscene {
             if (onEnd != null) onEnd.run();
             return null;
         }
+        // 2026-12-20 열린 창 (보스 도전 창 · 대화 등) 을 닫음 — 창이 열린 채면 장면 전체가 흐린 배경 뒤에 가려짐
+        for (ServerPlayer p : r.players.values()) mmorpg.fabric.ui.Forms.close(p);
         Vec3[] first = pose(r, 0);
         ArmorStand cam = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.TRIGGERED);
         if (cam == null) {

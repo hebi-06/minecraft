@@ -13,6 +13,7 @@ import mmorpg.fabric.Notify;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.boss.Arena;
 import mmorpg.fabric.boss.BossKit;
+import mmorpg.fabric.boss.BossFields;
 import mmorpg.fabric.boss.Bosses;
 import mmorpg.fabric.field.FieldWorld;
 import mmorpg.fabric.field.HelGate;
@@ -88,6 +89,8 @@ public final class Ch7Scenes {
         Vec3 center;
         boolean backsSeen;
         int killed;
+        /** 영상 (퀘스트 없이 — 살피기가 멈추지 않게) */
+        boolean film;
         final boolean backs;
 
         Wave(boolean backs) {
@@ -129,7 +132,19 @@ public final class Ch7Scenes {
             prevFin.accept(p, q);
             finished(p, q);
         };
+        // 7-6 을 진행 중인 사람 (물결 · 영상 포함) 에게는 신전 (헬 싸움 원) 의 도전 창이 뜨지 않음 — 이야기 물결이 그 자리에서 벌어짐
+        var prevSealed = BossFields.sealed;
+        BossFields.sealed = (p, a) -> prevSealed.test(p, a) || ("hel".equals(a.key) && atTempleStory(p));
     }
+
+    /** 신전에서 이야기가 벌어지는 사람 (7-6 진행 중 · 등을 맞댐 물결 · 영상) */
+    static boolean atTempleStory(ServerPlayer p) {
+        Wave w = WAVES.get(p.getUUID());
+        return (w != null && w.backs) || FILMING.contains(p.getUUID()) || status(p, 6).equals("active");
+    }
+
+    /** 영상을 찍는 사람 (VanillaProbe — 퀘스트 없이 연출을 틂) */
+    static final Set<UUID> FILMING = new HashSet<>();
 
     // ------------------------------------------------------------ 자리 · 상태
 
@@ -239,6 +254,7 @@ public final class Ch7Scenes {
                 BossKit.teleport(p, s.subtract(d.scale(4)), n.add(0, 1.6, 0));
                 Wave w = new Wave(false);
                 w.scene = true;
+                w.film = true;
                 w.next = Long.MAX_VALUE;
                 WAVES.put(p.getUUID(), w);
                 Tasks.later(100, () -> {
@@ -250,9 +266,13 @@ public final class Ch7Scenes {
             case "ch7_backs" -> {
                 Vec3 c = temple(p.level());
                 if (c == null) return 0;
+                UUID id = p.getUUID();
+                FILMING.add(id);
                 BossKit.teleport(p, c.add(0, 0, 6), c.add(0, 1.6, -10));
                 Tasks.later(100, () -> startBacks(p, true));
-                return 100 + 160 + BACKS + 160;
+                int len = 100 + 160 + BACKS + 160;
+                Tasks.later(len + 20, () -> FILMING.remove(id));
+                return len;
             }
             case "ch7_greet" -> {
                 Vec3 s = mark("ch7_bridge_s");
@@ -290,7 +310,7 @@ public final class Ch7Scenes {
 
     static void check(ServerPlayer p, long now) {
         Wave w = WAVES.get(p.getUUID());
-        if (w != null && w.scene) return;
+        if (w != null && (w.scene || w.film)) return;
         if (busy(p)) return;
         // 7-3: 뿔피리가 없으면 다시 (잃어버림 · 7-2 를 이 판 전에 끝냄) · 문은 닫힌 채
         if (status(p, 3).equals("active")) {
@@ -569,7 +589,7 @@ public final class Ch7Scenes {
             startBacks(p, false);
             return;
         }
-        if (hdist(p.position(), c) > R + 30) {
+        if (hdist(p.position(), c) > R + 30 || (a != null && Bosses.encounterAt(a) != null)) {
             stop(p, w, false);
             return;
         }
@@ -619,14 +639,8 @@ public final class Ch7Scenes {
             BossKit.play(level, "entity.warden.sonic_charge", rc, 1.2, 0.6);
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, rc.x, rc.y, rc.z, 120, 2.0, 5.0, 1.0, 0.3);
         }
-        for (int t = 0; t < 20 * 60 * 10; t += 6) {
-            int tt = t;
-            Tasks.later(t, () -> {
-                if (WAVES.get(p.getUUID()) != w || w.hel == null || !w.hel.alive()) return;
-                HelActors.realAura(level, w.hel.pos());
-                if (tt % 30 == 0 && rc != null) level.sendParticles(ParticleTypes.REVERSE_PORTAL, rc.x, rc.y, rc.z, 20, 1.6, 4.0, 0.8, 0.2);
-            });
-        }
+        w.film = film;
+        backsAura(p, w, level, rc, 0);
         Notify.title(p, "§3등을 맞댐", "§7헬이 틈을 붙잡는 동안 쏟아지는 것들을 막아라", 10, 60, 20);
         Tasks.later(30, () -> Notify.notify(p, "§3헬: §f아버지가 또 민다. 내가 틈을 잡는 동안 저것들을 막아라."));
         if (film) {
@@ -640,6 +654,14 @@ public final class Ch7Scenes {
             });
             Tasks.later(160 + BACKS + 150, () -> stop(p, w, true));
         }
+    }
+
+    /** 물결 동안 헬의 기운 · 틈의 일렁임 (6틱마다 — 물결이 끝나거나 헬이 사라지면 멈춤) */
+    static void backsAura(ServerPlayer p, Wave w, ServerLevel level, Vec3 rc, int t) {
+        if (WAVES.get(p.getUUID()) != w || w.hel == null || !w.hel.alive() || t > 20 * 60 * 10) return;
+        HelActors.realAura(level, w.hel.pos());
+        if (t % 30 == 0 && rc != null) level.sendParticles(ParticleTypes.REVERSE_PORTAL, rc.x, rc.y, rc.z, 20, 1.6, 4.0, 0.8, 0.2);
+        Tasks.later(6, () -> backsAura(p, w, level, rc, t + 6));
     }
 
     /** 틈에서 쏟아지는 거수 하나 (틈 밑에서 비집고 나와 원 쪽으로) — 망자의 손이 붙잡아 약해진 채 */
@@ -818,8 +840,6 @@ public final class Ch7Scenes {
             }
         });
         // 카메라
-        Vec3 rc = HelRift.riftCenter();
-        Vec3 far = rc != null ? rc : n.add(d.scale(150)).add(0, 10, 0);
         Vec3 helFace = Hm.add(0, HelActors.HEAD, 0);
         Vec3 haFace = Ham.add(0, 1.6, 0);
         List<Cutscene.Shot> shots = List.of(
@@ -829,18 +849,20 @@ public final class Ch7Scenes {
                 // 1 이어서 — 건너는 하랄의 등 (느리게 따라감)
                 new Cutscene.Shot(Ha0.add(d.scale(-2.2)).add(side.scale(0.4)).add(0, 1.8, 0), lerpV(Ha0, Ham, 0.62).add(d.scale(-3.0)).add(side.scale(0.4)).add(0, 1.9, 0),
                         lerpV(Ha0, Ham, 0.2).add(0, 1.6, 0), Ham.add(0, 1.8, 0), 150),
-                // 2 다리 가운데 — 하랄과 헬 (옆)
-                new Cutscene.Shot(lerpV(Ham, Hm, 0.5).add(side.scale(4.6)).add(0, 2.4, 0), lerpV(Ham, Hm, 0.5).add(side.scale(4.0)).add(0, 2.5, 0), haFace.add(0, 0.4, 0),
-                        lerpV(haFace, helFace, 0.4), 90),
-                // 3 · 4 헬 (하랄 어깨 너머)
-                new Cutscene.Shot(Ham.add(d.scale(-1.2)).add(side.scale(-0.8)).add(0, 2.0, 0), Ham.add(d.scale(-0.9)).add(side.scale(-0.7)).add(0, 2.1, 0), helFace, helFace, 84),
-                // 5 하랄이 너를 봄 (하랄 앞)
-                new Cutscene.Shot(Ham.add(d.scale(1.4)).add(side.scale(0.8)).add(0, 1.7, 0), Ham.add(d.scale(1.2)).add(side.scale(0.7)).add(0, 1.65, 0), haFace, haFace, 76),
-                // 6 고개를 숙이는 헬 (옆 낮게)
-                new Cutscene.Shot(Hm.add(side.scale(3.6)).add(d.scale(-1.4)).add(0, 3.0, 0), Hm.add(side.scale(3.0)).add(d.scale(-1.2)).add(0, 2.8, 0), helFace.add(0, -0.4, 0),
-                        helFace.add(0, -1.0, 0), 84),
-                // 7 헬의 시선을 따라 — 다리 너머 대균열 틈
-                new Cutscene.Shot(Hm.add(d.scale(-2.0)).add(0, HelActors.HEAD + 0.6, 0), Hm.add(d.scale(-1.0)).add(0, HelActors.HEAD + 0.8, 0), helFace.add(d.scale(6)), far, GREET - 624));
+                // 2026-12-20 지붕 덮인 다리 안 (갑판 폭 7 · 양옆 망자 · 지붕 밑 6칸) — 카메라는 복도 안 (옆 2.2 안) · 지붕 밑에서만
+                // 2 다리 가운데 — 하랄의 오른 어깨 너머로 마주 선 헬
+                new Cutscene.Shot(Ham.add(d.scale(-3.2)).add(side.scale(1.9)).add(0, 1.5, 0), Ham.add(d.scale(-2.7)).add(side.scale(1.7)).add(0, 1.6, 0),
+                        lerpV(Ham, Hm, 0.6).add(0, 2.4, 0), lerpV(Ham, Hm, 0.6).add(0, 2.7, 0), 90),
+                // 3 · 4 헬 (하랄 눈높이에서 올려다봄 — 지붕 밑의 얼굴)
+                new Cutscene.Shot(Ham.add(d.scale(0.3)).add(side.scale(-0.5)).add(0, 1.7, 0), Ham.add(d.scale(0.6)).add(side.scale(-0.4)).add(0, 1.75, 0), helFace, helFace, 84),
+                // 5 하랄이 너를 봄 (돌아선 하랄의 얼굴 — 남쪽에서)
+                new Cutscene.Shot(Ham.add(d.scale(-1.6)).add(side.scale(0.7)).add(0, 1.75, 0), Ham.add(d.scale(-1.4)).add(side.scale(0.6)).add(0, 1.7, 0), haFace, haFace, 76),
+                // 6 고개를 숙이는 헬 (하랄 곁 낮게 — 앞쪽 가장자리에 하랄의 옆모습)
+                new Cutscene.Shot(Ham.add(d.scale(-0.6)).add(side.scale(2.2)).add(0, 1.3, 0), Ham.add(d.scale(-0.4)).add(side.scale(2.1)).add(0, 1.35, 0), Hm.add(0, 3.6, 0),
+                        Hm.add(d.scale(-0.8)).add(0, 2.6, 0), 84),
+                // 7 헬의 시선을 따라 — 돌아선 헬의 등 너머 다리 북쪽 끝 (그 너머 대균열 틈)
+                new Cutscene.Shot(Hm.add(d.scale(-3.4)).add(side.scale(-1.6)).add(0, 2.6, 0), Hm.add(d.scale(-2.8)).add(side.scale(-1.4)).add(0, 3.0, 0),
+                        Hm.add(d.scale(10)).add(0, 3.2, 0), Hm.add(d.scale(14)).add(0, 3.4, 0), GREET - 624));
         List<Cutscene.Line> lines = List.of(
                 new Cutscene.Line(300, 380, "하랄", "30년 전 그날, 당신을 봤소. 폐하는 다리를 건너셨고, 나는 도망쳤소."),
                 new Cutscene.Line(384, 430, "헬", "기억한다. 다리 앞에서 돌아선 자가 하나 있었지."),

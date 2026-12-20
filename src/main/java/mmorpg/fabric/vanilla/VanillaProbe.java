@@ -1644,6 +1644,7 @@ final class VanillaProbe {
         }
         run(server, "tick rate 20");
         mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p); // 앞 영상에서 열린 창 (보스 도전 창 등)
         p.getAbilities().mayfly = true;
         p.getAbilities().flying = true;
         p.onUpdateAbilities();
