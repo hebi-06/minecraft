@@ -103,7 +103,18 @@ public final class BossVoidKnight implements BossModule {
 
     @Override
     public String key() {
-        return KEY;
+        return key;
+    }
+
+    /** 이 모듈이 맡은 보스 키 (void_knight · 2026-12-19 6장 길목의 공허 기사 void_knight_pass — 같은 싸움 · 다른 자리 · 연출) */
+    private final String key;
+
+    public BossVoidKnight() {
+        this(KEY);
+    }
+
+    public BossVoidKnight(String key) {
+        this.key = key;
     }
 
     // ------------------------------------------------------------ 기억
@@ -1417,6 +1428,12 @@ public final class BossVoidKnight implements BossModule {
         enc.meleeAt = NEVER;
         place(enc);
         bodyTick(enc);
+        // 2026-12-19 6장 길목의 공허 기사: 돌다리 끝에서 걸어 나와 칼을 꽂음 · 충격파를 뚫는 앞장선 사람 (「다시, 그 길목」 — 그동안 무적 · 패턴 없음)
+        if (KnightPass.on(enc)) {
+            KnightPass.arrive(enc, m, now);
+            timerTick(enc, now);
+            return;
+        }
         // 등장: 제단 앞 균열에서 비집고 나와 칼을 세워 예를 갖춤 (무적)
         enc.immune = true;
         enc.api.anim(enc, "spawn", null, ATK, null);
@@ -1440,6 +1457,9 @@ public final class BossVoidKnight implements BossModule {
         Bosses.Unit u = enc;
         M m = mem(enc);
         if (!u.alive || !ok(u.boss) || m == null) return;
+        // 2026-12-19 밤 하늘 (sky — 6장 길목의 공허 기사): 싸움터 둘레 사람에게만 (BossSky — 세계 시각은 그대로)
+        Double sky = u.def.numOrNull("sky");
+        if (sky != null) for (ServerPlayer p : BossKit.audience(u)) BossSky.show(p, sky.longValue());
         enrageTick(u, now, list);
         if (!enc.alive || Bosses.encounterAt(enc.a) != enc) return;
         moveTick(u, now);
@@ -1517,6 +1537,18 @@ public final class BossVoidKnight implements BossModule {
     public void dying(Bosses.Enc enc) {
         M m = mem(enc);
         if (m == null) return;
+        // 2026-12-19 6장 「맹세」 (6-6 — 무릎 꿇은 기사 · 반쯤 갈라진 투구 · 시그리드 · 얼음빛 칼날 · 눈송이 빛 · 룬돌 · 하랄의 경례)
+        if (KnightPass.on(enc)) {
+            m.move = null;
+            m.body.h = 0;
+            m.waves.clear();
+            try {
+                KnightPass.oath(enc, m);
+            } catch (RuntimeException e) {
+                mmorpg.fabric.Mmorpg.LOG.warn("[void_knight] oath scene", e);
+            }
+            return;
+        }
         m.move = null;
         m.body.h = 0;
         m.waves.clear();

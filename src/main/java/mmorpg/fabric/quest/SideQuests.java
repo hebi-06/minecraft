@@ -313,7 +313,47 @@ public final class SideQuests {
                     Map.of("main_23", new String[] {"이 성벽은 물러서지 않은 전사들의 방패로 쌓았다. 한 장 한 장이 이름이다.", "거인을 쓰러뜨린 자군. …전진만 하는 자다."},
                             "main_24", new String[] {"뭐 마실래? …사과는 안 해.", "안 물러섰지. 끝까지. 그거면 됐어."},
                             "main_25", new String[] {"어서 오시오. 저 붉은 머리 근처엔 술잔을 두지 마시오.", "거인을 잡은 손님이구려! 오늘 술은 내가 사오."},
-                            "main_26", new String[] {"크게 돌아— 전진!", "오늘은 크게 돌 일이 없다. 전진만 한다!"})));
+                            "main_26", new String[] {"크게 돌아— 전진!", "오늘은 크게 돌 일이 없다. 전진만 한다!"})),
+            // 2026-12-19 6장 「맹세」 (사용자 "전초기지부터 다" · "길목 돌다리 앞 새 싸움터" — claude/quest-story-ch5-7.md 6장 · claude/ch6-implementation.md):
+            // 균열 곶 전초기지 (보르길드 27 · 하랄 28 · 시그리드 29) → 길목 (공허의 기사 갈래 void_knight_pass). 6-2 · 6-3 은 이야기 자리 목표 (scene — Ch6Scenes)
+            new Nation("ch6", "6장 맹세", List.of(
+                    ns(50, "main_27", "kill", "void_jelly", 12, 40, new Object[] {"ticket", 1}, "전초기지",
+                            "(북쪽 끝 균열 곶. 목책 너머 하늘 끝에 검보라 빛이 걸려 있다)||왕녀님, 오셨습니까. 그리고 불 나라에서 거인을 잡았다는 모험가로군.||"
+                                    + "여기는 얼음 나라 군사, 바람의 나라 모험가, 북쪽 사람들이 섞여 지키오. 나라를 따질 틈이 없소.|"
+                                    + "균열에서는 떠다니는 것들이 흘러나오고, 북쪽 들에는 드라우그가 떠도오. 다들 헬의 군대라 부르지.||해파리부터 치워 주시오. 촉수에 걸리면 균열 쪽으로 끌려가오.",
+                            "전초기지 북동쪽 들의 공허 해파리 열둘이오. 촉수에 걸리면 끌려가니 거리를 두시오.",
+                            "치웠군. 고맙소.||(목책 너머 북쪽 하늘의 검보라 빛을 본다)|허나 저 빛이 짙어지는 밤이면 또 흘러나올 거요."),
+                    ns(51, "main_27", "scene", "망루에서 밤 경계 · 쏟아진 공허 생물 처치", 8, 44, new Object[] {"stone", 2}, "틈을 여는 헬",
+                            "오늘 밤은 그대가 망루를 맡아 주시오.||균열 빛이 짙은 밤이면 목책 앞 눈밭에서 이상한 일이 벌어진다는 보고가 올라오오.|병사들은 헬을 봤다고들 하오. …나는 아직 믿지 않소.||"
+                                    + "북문 동쪽 망루에 오르시오. 무엇이 오든 목책을 넘게 두지 마시오.",
+                            "북문 동쪽 망루 꼭대기에 오르시오. 밤이 오면 무엇이 오는지 보고, 목책 앞으로 쏟아지는 것들을 막으시오.",
+                            "보았소? 예언 그대로요. 죽음의 여왕이 틈을 열었소.||(병사들이 웅성거린다. 목책 앞 눈밭에 검보라 재가 흩어져 있다)"),
+                    ns(52, "main_27", "scene", "북문 밖의 망자", 1, 40, new Object[] {"ticket", 1}, "망자의 전갈",
+                            "(병사 하나가 뛰어 들어온다)|병사: \"대장님! 북문 앞에 망자가… 싸우지도 않고 서 있기만 합니다!\"||…그대를 찾는 것 같소. 가 보시오. 칼은 뽑아 두고.",
+                            "북문 밖에 선 망자에게 가 보시오.",
+                            "헬이 보낸 것이오. 선전포고로군.||시그리드: \"왜 하필 너한테…?\"||(너는 대답하지 않는다)"),
+                    ns(53, "main_27", "collect", "void_borer", 10, 48, new Object[] {"stone", 2, "ticket", 1}, "굴 파는 것들",
+                            "길목까지 가려면 굴 파는 놈들부터 치워야 하오. 땅 밑에서 올라와 발목을 물어뜯소.||"
+                                    + "길목엔 그 기사가 있소. 30년 동안 아무도 지나가지 못했지. 다가가는 자는 누구든 베오.||"
+                                    + "놈들의 턱을 모아 오시오. 그 턱을 굴 어귀마다 박아 두면 다른 놈들이 냄새를 피해 가오.",
+                            "전초기지 북서쪽 굴 들의 공허 굴착자요. 굴착자의 턱 열 개를 가져오시오.",
+                            "턱을 박은 굴은 조용해졌소. 이제 길목까지 길이 열렸소.||(남문으로 바람의 나라 보급 수레가 막 들어온다. 수레에서 하랄이 내린다)|"
+                                    + "하랄: \"놀랐냐. 보급 수레 얻어 타고 왔다.\"||(시그리드에게 고개를 숙인다)|하랄: \"왕녀님. 편지 받았습니다. 원정대 진지 얼음에 제 이름이 있었다고요.\"|"
+                                    + "하랄: \"처음 뵌 날 알아봤습니다. 폐하를 닮으셨더군요.\"|시그리드: \"…그래서 그날 그렇게 오래 보셨군요.\"||(하랄이 길목 쪽을 본다)|"
+                                    + "하랄: \"30년 만에 북쪽이구나.\""),
+                    ns(55, "main_29", "boss", "void_knight_pass", 0, 100, new Object[] {"ticket_adv", 1, "bright", 1}, "다시, 그 길목",
+                            "(북문. 시그리드가 눈꽃성의 낮은 왕좌에서 가져온 칼집을 꼭 쥐고 있다)||길목은 곶 끝이야. 돌다리 앞, 30년 동안 아무도 지나가지 못한 자리.||"
+                                    + "…그때 우리 둘 다 날아갔지.|이번엔 끝까지 갈 거야.",
+                            "곶 끝의 길목이야. 북문에서 곧장 북쪽 — 돌다리 앞 싸움터에 들어서면 시작해.",
+                            "(시그리드가 칼집을 내려다본다. 이제 비어 있지 않다)||…끝까지 갔어."),
+                    new NationStep(55, "main_29", "talk", "main_28", 0, 60, new Object[] {"scroll", 1}, true, "맹세",
+                            "할아버지가 마지막에… 흰 얼굴의 여인이라고 했어. 틈을… 이라고.||하랄 할아버지한테 가자. 30년 전 그날을 아는 사람은 그분뿐이야.",
+                            "보급 수레 곁의 하랄에게 가자.",
+                            "(굳은 얼굴)|흰 얼굴의 여인. 30년 전에 내가 본 그 여자다.||시그리드: \"틈을 연다. …그 말이었겠지.\"||(너를 본다)|"
+                                    + "헬에게 가겠다고? …나도 가마. 30년 전에 끝까지 가지 못한 길이다.||§66장 끝 §7— 7장 망자의 여왕")),
+                    Map.of("main_27", new String[] {"균열에서 흘러나오는 것들을 목책 밖에 두시오. 그게 이 전초기지의 일이오.", "기사를 쉬게 해 준 이로군. …예를 갖추겠소."},
+                            "main_28", new String[] {"30년 만에 북쪽이구나. 바람이 그때보다 차다.", "폐하께 늦었다고 말씀드렸다. …이제 헬에게 가자."},
+                            "main_29", new String[] {"이번엔 끝까지 갈 거야.", "칼집이 무거워. …좋은 쪽으로."})));
 
     // 2026-12-19 신의 시험 보스 필드 (BossFields.storyLock): 그 보스를 잡는 나라 의뢰 단계를 받은 사람 (진행 · 보고 · 끝) 부터 도전 — 끝낸 뒤에는 다시 도전
     static {
@@ -494,10 +534,11 @@ public final class SideQuests {
                     "done", l.done(), "reward", withGold(reward(0, l.weapon(), new Object[0]), true), "legend", true, "repeat", false, "requires", "",
                     "afterStep", MainQuests.mainBossStep(l.after()), "minLevel", l.lv()));
         }
-        // 나라 의뢰 (나라마다 아홉 단계 — 차례대로)
+        // 나라 의뢰 (나라마다 아홉 단계 — 차례대로) · 메인 이야기의 장 (5장 · 6장 …) 은 앞 장의 마지막 단계 뒤
+        String storyBefore = "";
         for (int ni = 0; ni < NATIONS.size(); ni++) {
             Nation nat = NATIONS.get(ni);
-            String before = "";
+            String before = isStory(nat) ? storyBefore : "";
             for (int i = 0; i < nat.steps().size(); i++) {
                 NationStep st = nat.steps().get(i);
                 int step = i + 1;
@@ -510,6 +551,7 @@ public final class SideQuests {
                 if (isStory(nat) && step == 1) J.put(q, "afterStep", MainQuests.PATH_STEPS);
                 switch (st.goal()) {
                     case "advance" -> J.put(q, "type", "advance", "target", "", "targetName", "2차 전직", "count", 1);
+                    case "scene" -> J.put(q, "type", "scene", "target", "", "targetName", st.what(), "count", Math.max(1, st.count()));
                     case "talk" -> J.put(q, "type", "talk", "target", st.what(), "targetName", MainQuests.mainNpcCall(st.what()));
                     case "collect" -> J.put(q, "type", "collect", "target", MONSTER_DROPS.obj(st.what()).str("item"), "targetName", MONSTER_DROPS.obj(st.what()).str("name"),
                             "count", st.count());
@@ -523,6 +565,7 @@ public final class SideQuests {
                 out.add(q);
                 before = nationId(nat.id(), step);
             }
+            if (isStory(nat)) storyBefore = before;
         }
         // 초월 보스 전설 퀘스트 (왕녀, 왕실 퀘스트 마지막 단계 뒤)
         for (int i = 0; i < TRANSCEND_LEGENDS.size(); i++) {

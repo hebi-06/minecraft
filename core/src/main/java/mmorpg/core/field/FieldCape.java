@@ -38,11 +38,14 @@ public final class FieldCape {
         return FieldNoise.hash(a, b, salt);
     }
 
+    /** 부드러운 얼룩 (마당 눈 · 자갈 덩어리 — 칸마다 흩뿌리면 흰 점처럼 어지러움) */
+    static final FieldNoise PATCH = new FieldNoise(6106);
+
     // ------------------------------------------------------------------ 균열 전초기지 (void_camp)
 
     /** 목책 반지름 · 높이 */
     static final int PAL_R = 27;
-    static final int PAL_H = 4;
+    static final int PAL_H = 5;
 
     /**
      * 균열 전초기지 (가운데 x, z · 바닥 g): 목책 · 남북 문 · 망루 셋 · 지휘 천막 · 천막 일곱 · 보급 수레 · 깃대 셋 · 화톳불 · 가게 · 이동 지점. 자리표: npc_27 보르길드
@@ -72,7 +75,8 @@ public final class FieldCape {
         commandTent(cmd);
         bps.add(cmd);
         // 천막: 얼음 나라 (하늘 · 흰) · 바람의 나라 (연두) · 북쪽 사람들 (갈 · 회)
-        String[][] tents = {{"-20", "-14", "light_blue"}, {"-20", "8", "light_blue"}, {"-14", "15", "white"}, {"12", "-16", "lime"}, {"17", "-6", "lime"},
+        // (2026-12-19 사진 1차: 연두 천막이 눈밭에서 튐 → 짙은 초록)
+        String[][] tents = {{"-20", "-14", "light_blue"}, {"-20", "8", "light_blue"}, {"-14", "15", "white"}, {"12", "-16", "green"}, {"17", "-6", "white"},
             {"18", "4", "brown"}, {"-5", "17", "gray"}};
         for (String[] t : tents) {
             Blueprint tb = new Blueprint(x + Integer.parseInt(t[0]), g, z + Integer.parseInt(t[1]), "south");
@@ -84,7 +88,7 @@ public final class FieldCape {
         wagon(wag);
         bps.add(wag);
         // 깃대 셋 (가운데 남쪽 — 얼음 나라 · 바람의 나라 · 얼음 나라)
-        String[] flags = {"light_blue", "white", "lime"};
+        String[] flags = {"light_blue", "white", "green"};
         for (int i = 0; i < 3; i++) {
             Blueprint fp = new Blueprint(x - 4 + i * 4, g, z + 7, "south");
             flagpole(fp, flags[i], 7);
@@ -118,19 +122,42 @@ public final class FieldCape {
         bps.add(m);
     }
 
-    /** 통나무 목책 (둥글게 · 높이 PAL_H — 셋에 하나는 한 칸 높고 끝을 깎음 · 남북 문 자리 비움) */
+    /**
+     * 통나무 목책 (둥글게 · 높이 PAL_H — 셋에 하나는 한 칸 높고 끝을 깎음 · 남북 문 자리 비움) · 안쪽 걷는 판 (높이 3 — 버팀 기둥) · 밑동 돌 · 안마당 바닥 (밟아 다진
+     * 눈 · 자갈 · 거친 흙 — 남북 길은 자갈). 2026-12-19 사진 1차: 목책이 낮고 안이 맨 돌바닥이라 허전함 → 높이 5 · 걷는 판 · 마당 바닥
+     */
     static void palisade(Blueprint b) {
         int R = PAL_R;
         for (int x = -R - 1; x <= R + 1; x++) {
             for (int z = -R - 1; z <= R + 1; z++) {
                 double d = Math.hypot(x, z);
-                if (d < R - 0.5 || d > R + 0.6) continue;
+                // 안마당 바닥 (천막 · 수레 · 문은 제 바닥을 덮어씀)
+                if (d < R - 1.5) {
+                    double q = h(x, z, 6104);
+                    double n = PATCH.noise(x * 0.11 + 0.37, z * 0.11 + 0.71) + (q - 0.5) * 0.12;
+                    String ground;
+                    if (Math.abs(x) <= 1) ground = q < 0.6 ? "minecraft:gravel" : q < 0.85 ? "minecraft:coarse_dirt" : "minecraft:packed_mud";
+                    else if (n > 0.18) ground = "minecraft:snow_block";
+                    else if (n < -0.32) ground = "minecraft:coarse_dirt";
+                    else if (n < -0.22) ground = "minecraft:gravel";
+                    else ground = null;
+                    if (ground != null) b.set(x, 0, z, ground);
+                    continue;
+                }
                 if (Math.abs(x) <= 2) continue;
+                if (d >= R - 1.5 && d < R - 0.5) {
+                    // 걷는 판 (안쪽 한 줄 · 높이 3) · 넷에 하나 버팀 기둥
+                    b.set(x, 3, z, "minecraft:spruce_slab[type=top]");
+                    if (h(x, z, 6105) < 0.22) b.fill(x, 1, z, x, 2, z, "minecraft:stripped_spruce_log[axis=y]");
+                    continue;
+                }
+                if (d > R + 0.6) continue;
                 int top = PAL_H + (h(x, z, 6101) < 0.34 ? 1 : 0);
-                b.fill(x, -2, z, x, top, z, "minecraft:spruce_log[axis=y]");
+                b.fill(x, -2, z, x, 0, z, "minecraft:cobbled_deepslate");
+                b.fill(x, 1, z, x, top, z, "minecraft:spruce_log[axis=y]");
                 b.set(x, top + 1, z, h(x, z, 6102) < 0.5 ? "minecraft:spruce_fence" : "minecraft:pointed_dripstone[thickness=tip,vertical_direction=up]");
-                // 안쪽 걷는 판 (한 칸 아래 · 띄엄띄엄 버팀)
-                if (h(x, z, 6103) < 0.12) b.set(x, 1, z, "minecraft:stripped_spruce_log[axis=y]");
+                // 바깥 버팀 띠 (높이 2 — 가로 통나무)
+                if (h(x, z, 6103) < 0.3) b.set(x, 2, z, "minecraft:stripped_spruce_log[axis=y]");
             }
         }
     }
@@ -366,18 +393,25 @@ public final class FieldCape {
                 out.set(FLOOR, "minecraft:snow_block");
                 return;
             }
-            // 바닥: 고리 무늬 (심층암 타일 · 다듬은 심층암 · 조약돌 심층암) · 금 · 눈 조각 · 얼음 줄 (돌판 쪽)
-            double ring = d % 6;
+            // 바닥 (2026-12-19 사진 1차: 눈 블록이 흰 점처럼 흩뿌려져 어지러움 → 무늬로): 가운데 깎은 심층암 · 바퀴살 여덟 (다듬은 심층암) · 고리 셋 (심층암 벽돌)
+            // · 심층암 타일 (금 간 타일 · 조약돌 조금) · 가장자리로 갈수록 쌓인 눈 · 돌판 쪽 북쪽 길에 얼음 줄
             double q = h(x, z, 6131);
+            double deg0 = Math.toDegrees(Math.atan2(dx, dz));
+            boolean spoke = d >= 3.4 && d < PR - 1.5 && Math.abs(Math.IEEEremainder(deg0, 45)) * Math.PI / 180 * d < 0.55;
+            double ringD = Math.min(Math.abs(d - 9), Math.min(Math.abs(d - 15.5), Math.abs(d - 21)));
             String floor;
-            if (ring < 0.9) floor = "minecraft:polished_deepslate";
-            else if (q < 0.15) floor = "minecraft:cracked_deepslate_tiles";
-            else if (q < 0.62) floor = "minecraft:deepslate_tiles";
-            else if (q < 0.91) floor = "minecraft:cobbled_deepslate";
-            else floor = "minecraft:snow_block";
+            if (d < 2.6) floor = "minecraft:chiseled_deepslate";
+            else if (d < 3.4) floor = "minecraft:polished_deepslate";
+            else if (spoke) floor = "minecraft:polished_deepslate";
+            else if (ringD < 0.5) floor = "minecraft:deepslate_bricks";
+            else if (q < 0.16) floor = "minecraft:cracked_deepslate_tiles";
+            else if (q < 0.25) floor = "minecraft:cobbled_deepslate";
+            else floor = "minecraft:deepslate_tiles";
+            double edge = (d - (PR - 4.5)) / 4.0;
+            if (edge > 0 && h(x, z, 6137) < edge * 0.7) floor = "minecraft:snow_block";
             if (northWay && dz < -PR + 9 && h(x, z, 6132) < 0.35) floor = "minecraft:packed_ice";
             out.set(FLOOR, floor);
-            if (q > 0.93 && !southPath && !northWay && d < PR - 2) out.set(FLOOR + 1, "minecraft:snow[layers=1]");
+            if (edge > 0.3 && !southPath && !northWay && h(x, z, 6138) < edge * 0.5) out.set(FLOOR + 1, "minecraft:snow[layers=" + (1 + (int) (h(x, z, 6139) * 2)) + "]");
             // 둘레 낮은 담 (간간이 끊김) · 깨진 기둥 (30° 마다 — 높이 2 ~ 5)
             if (d >= PR - 0.5 && !southPath && !northWay) {
                 double deg = Math.toDegrees(Math.atan2(dx, dz));

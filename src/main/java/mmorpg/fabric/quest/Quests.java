@@ -35,6 +35,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 퀘스트 (quest.js 의 중심): 정의 저장소 · 플레이어 진행 · 상태 · 진행 처리 (처치 · 무기 시험 · 보스 · 주기 확인) · NPC 표시 · 길 안내 목적지.
@@ -457,7 +458,7 @@ public final class Quests {
     public static double progressOf(ServerPlayer sp, Quest q) {
         Quest.Entry e = stateOf(sp).get(q.id);
         switch (q.type) {
-            case "kill", "boss" -> {
+            case "kill", "boss", "scene" -> {
                 return e == null ? 0 : e.n;
             }
             case "trial" -> {
@@ -727,6 +728,28 @@ public final class Quests {
         if (changed) saveState(player);
     }
 
+    /**
+     * 2026-12-19 6장 이야기 자리 목표 (type scene): 그 사람이 받은 진행 중 퀘스트 id 의 셈을 n 만큼 채움 (연출 · 물결 코드가 부름 — 6-2 쏟아진 공허 생물 · 6-3 망자).
+     * 채워진 셈 (받지 않았거나 이미 다 찼으면 −1)
+     */
+    public static int sceneStep(ServerPlayer sp, String questId, int n) {
+        Quest q = getQuest(questId);
+        if (sp == null || q == null || !q.type.equals("scene")) return -1;
+        Quest.Entry e = stateOf(sp).get(q.id);
+        if (e == null || !e.active() || e.n >= q.count) return -1;
+        e.n = Math.min(q.count, e.n + Math.max(0, n));
+        if (e.n >= q.count) notifyReady(sp, q);
+        else {
+            Notify.notify(sp, "§e[퀘스트] §f" + q.title + " §7· §f" + QuestText.targetLabel(q) + " §e" + e.n + "/" + q.count);
+            SkillFx.playFor(sp, "random.orb", 0.7 + 0.6 * e.n / q.count, 0.5);
+        }
+        saveState(sp);
+        return e.n;
+    }
+
+    /** 이야기 자리 목표 (scene) 의 갈 곳 (연출 코드가 정함 — 없으면 null) */
+    public static java.util.function.BiFunction<ServerPlayer, Quest, Vec3> scenePlace = (p, q) -> null;
+
     /** 전설의 시련: 맞는 목표 하나를 채움 (덜 찬 것 중 첫 목표). 채웠으면 true (저장은 부른 쪽) */
     static boolean trialStep(ServerPlayer sp, Quest q, Quest.Entry e, Predicate<Quest.Goal> match) {
         List<Quest.Goal> goals = q.goals == null ? List.of() : q.goals;
@@ -945,6 +968,9 @@ public final class Quests {
                 }
                 case "level" -> {
                     return new NavGoal(q, main, "level", null, Loot.huntKind(questLevel(sp)), List.of(), null, null, 0, 0, q.count);
+                }
+                case "scene" -> {
+                    return new NavGoal(q, main, "place", null, null, List.of(), null, QuestText.targetLabel(q), n, q.count > 1 ? q.count : 0, 0);
                 }
                 default -> {
                     return null;

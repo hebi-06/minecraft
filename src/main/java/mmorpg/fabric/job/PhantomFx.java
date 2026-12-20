@@ -2208,6 +2208,7 @@ final class PhantomFx {
             java.util.Map<String, Lib[]> m = new java.util.HashMap<>();
             m.put("hel", new Lib[] {SOULREAP, HOLY});
             m.put("void_knight", new Lib[] {SHADOW, TYRANT, ILLUSION});
+            m.put("void_knight_pass", new Lib[] {SHADOW, TYRANT, ILLUSION});
             m.put("jormungandr", new Lib[] {GALE, SOUL, TYRANT, RAGE, BLOOD});
             m.put("kraken", new Lib[] {FROST, TYRANT, HOLY, SOUL});
             m.put("nidhogg", new Lib[] {TYRANT, SOUL, BLOOD, RAGE});

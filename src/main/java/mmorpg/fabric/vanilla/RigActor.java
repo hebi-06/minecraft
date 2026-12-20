@@ -302,6 +302,11 @@ public final class RigActor extends ElementHolder {
         return pos.add(c.x, c.y, c.z);
     }
 
+    /** 2026-12-19 6장 「맹세」 오른손에 든 것을 바꿈 (검은 껍질이 갈라진 칼 → 얼음빛 칼날 · 시그리드가 받아 듦 — 아이템 모델 id, null 이면 빈손) */
+    public void holdMain(String model) {
+        main.setItem(model == null ? ItemStack.EMPTY : item(model));
+    }
+
     /** 손에 든 것을 보이거나 숨김 (던진 창 · 내려놓은 방패) */
     public void hands(boolean mainOn, boolean offOn) {
         mainShown = mainOn;

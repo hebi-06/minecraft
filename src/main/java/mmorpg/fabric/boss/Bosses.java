@@ -118,6 +118,7 @@ public final class Bosses {
             new BossSurtr(),
             new BossSurtr("surtr_wall"), // 2026-12-19 5장 5-8 성벽 위의 수르트 (같은 싸움 · 큰 문 요새 테라스 · 하늘에서 내려앉음)
             new BossVoidKnight(),
+            new BossVoidKnight("void_knight_pass"), // 2026-12-19 6장 6-5 길목의 공허 기사 (같은 싸움 · 균열 곶 끝 · 「다시, 그 길목」 · 「맹세」)
             new BossHel(),
             new BossLaeta(),
             new BossFortia());

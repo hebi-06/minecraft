@@ -341,6 +341,16 @@ public final class Nav {
             Altar a = nearest(list, sp, Altar::dim, Nav::arenaCenter);
             return a == null ? null : new Target("altar", a.dim() + "|" + a.x() + "," + a.y() + "," + a.z(), "", a.dim(), arenaCenter(a), arenaRadius(a), a, false);
         }
+        if ("place".equals(g.why()) && g.q() != null) {
+            // 2026-12-19 6장 이야기 자리 목표 (scene): 연출 코드가 정한 자리 (섬 맵 — 지금 사람이 있는 차원)
+            Vec3 at;
+            try {
+                at = Quests.scenePlace.apply(sp, g.q());
+            } catch (RuntimeException e) {
+                at = null;
+            }
+            return at == null ? null : new Target("place", g.q().id, str(g.what()), dimOf(sp), at, ARRIVE, null, false);
+        }
         if ("try".equals(g.why())) {
             // 무기 시험: 가까운 훈련용 허수아비 (때려도 죽지 않음), 없으면 아래의 허수아비 사냥터
             try {
@@ -410,6 +420,9 @@ public final class Nav {
             }
             case "collect" -> {
                 return "§f" + str(g.what()) + " 모으기" + prog;
+            }
+            case "place" -> {
+                return "§e" + str(g.what()) + prog;
             }
             case "level" -> {
                 Obj m = g.mob() == null ? null : MONSTERS.objOrNull(g.mob());

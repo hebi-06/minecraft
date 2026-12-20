@@ -2451,6 +2451,20 @@ public final class ArenaThemes {
         return new Plan(stages, f);
     }
 
+    /**
+     * 2026-12-19 6장 6-5 「다시, 그 길목」 (void_knight_pass — 균열 곶 끝 길목): 바닥 (심층암 고리 무늬) · 둘레 낮은 담 · 깨진 기둥 · 영혼 화로는 섬 맵 (core FieldCape.Arena)
+     * 이 지음 — 싸움 원 안 위쪽만 비움 (눈 · 떨어진 것). 섬 맵이 아닌 세계의 제단은 맨바닥 그대로
+     */
+    private static Plan pass(Ctx a) {
+        int R = a.R;
+        int H = a.H;
+        List<Layer> clear = new ArrayList<>();
+        for (int dy = 0; dy <= Math.min(H, 8); dy++) clear.add(new Layer(dy, (dx, dz, r, deg) -> r <= R - 1.5 ? p("minecraft:air") : null));
+        List<Stage> stages = List.of(new Stage("자리 비우기", clear, List.of(), "block.snow.break"));
+        Feat f = new Feat(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+        return new Plan(stages, f);
+    }
+
     // ------------------------------------------------------------ 헬: 헬헤임 신전 (0.35.0)
 
     /** 헬헤임 신전: 가운데 섬의 반지름 · 섬을 두른 얼어붙은 굘 강의 바깥 반지름 */
@@ -2805,6 +2819,7 @@ public final class ArenaThemes {
             case "glacier" -> glacier(a);
             case "muspel" -> muspel(a);
             case "fire_wall" -> fireWall(a);
+            case "pass" -> pass(a);
             case "void" -> voidHall(a);
             case "helheim" -> helheim(a);
             case "inae" -> inae(a);

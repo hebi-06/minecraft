@@ -720,14 +720,46 @@ public final class RpgQuestTests {
         RpgGearTests.done(h, sp);
     }
 
+    /**
+     * 2026-12-19 6장 「맹세」 (메인 이야기 — 사용자 "전초기지부터 다"): 1단계는 5장 끝 (ㄳ) 뒤 · 50렙 · 보르길드 · 2 · 3단계는 이야기 자리 목표 (scene — 연출 코드가
+     * Quests.sceneStep 으로 채움, 받지 않았으면 셈 없음 · 길 안내는 자리) · 5단계 = 길목의 공허 기사 (이야기 잠금) · 6단계 = 끝 (맹세 — 시그리드 → 하랄) · NPC 27 ~ 29
+     */
+    @GameTest(maxTicks = 40)
+    public void ch6StoryGate(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        Quest q1 = Quests.getQuest(SideQuests.nationId("ch6", 1));
+        h.assertTrue(q1 != null && q1.requires.equals(SideQuests.nationId("ch5", 9)) && q1.minLevel == 50 && q1.giver.equals("main_27"), "6-1 after ㄳ · 50 · Borgild");
+        h.assertTrue(status(sp, q1.id).equals("locked") && Quests.lockReason(sp, q1).equals("requires"), "fresh player: locked (" + status(sp, q1.id) + ")");
+        h.assertTrue(QuestText.tagOf(q1).contains("[메인]"), "main tag " + QuestText.tagOf(q1));
+        for (int n = 27; n <= 29; n++) h.assertTrue(MainQuests.mainNpcByNumber(n) != null, "main NPC " + n);
+        Quest q2 = Quests.getQuest(SideQuests.nationId("ch6", 2));
+        Quest q3 = Quests.getQuest(SideQuests.nationId("ch6", 3));
+        h.assertTrue(q2 != null && q2.type.equals("scene") && q2.count == 8 && q3 != null && q3.type.equals("scene") && q3.count == 1, "6-2 · 6-3 scene goals");
+        h.assertTrue(Quests.sceneStep(sp, q2.id, 1) == -1, "no count before taking 6-2");
+        Quests.stateOf(sp).put(q2.id, new Quest.Entry("a", 0, 0));
+        h.assertTrue(Quests.sceneStep(sp, q2.id, 1) == 1 && status(sp, q2.id).equals("active"), "6-2 one of eight");
+        h.assertTrue(Quests.sceneStep(sp, q2.id, 9) == 8 && status(sp, q2.id).equals("ready"), "6-2 full (capped)");
+        h.assertTrue(Quests.sceneStep(sp, q2.id, 1) == -1, "no count past full");
+        h.assertTrue(QuestText.objectiveText(q2, 3.0).contains("3/8"), "objective " + QuestText.objectiveText(q2, 3.0));
+        Quests.stateOf(sp).remove(q2.id);
+        String[] t = SideQuests.trialStep("void_knight_pass");
+        String why = mmorpg.fabric.boss.BossFields.storyLockText.apply("void_knight_pass");
+        h.assertTrue(t != null && t[0].equals(SideQuests.nationId("ch6", 5)) && t[2].equals("다시, 그 길목") && SideQuests.trialLocked(sp, "void_knight_pass")
+                && SideQuests.trialStep("void_knight") == null && why != null && why.contains("이 싸움은"), "void_knight_pass story lock (6-5) · " + why);
+        Quest q6 = Quests.getQuest(SideQuests.nationId("ch6", 6));
+        h.assertTrue(q6 != null && q6.finale && q6.giver.equals("main_29") && q6.target.equals("main_28"), "6-6 맹세: Sigrid → Haral");
+        org.slf4j.LoggerFactory.getLogger("mmorpg-quest-test").info("[quest-test] OK ch6: after ㄳ · scene goals · knight story lock · 맹세");
+        RpgGearTests.done(h, sp);
+    }
+
     @GameTest(maxTicks = 60)
     public void nationQuests(GameTestHelper h) {
         ServerPlayer sp = player(h);
         long count = Quests.sideQuests().stream().filter(q -> q.side.equals(SideQuests.NATION)).count();
-        // 2026-12-19 번개 나라 10단계 「벼락맞이」 (신의 시험 이나에) — 번개 10 + 바위 9 + 5장 9 (메인 이야기 — 같은 틀)
-        h.assertTrue(count == 28 && SideQuests.NATIONS.size() == 3, "nation quests " + count);
+        // 2026-12-19 번개 나라 10단계 「벼락맞이」 (신의 시험 이나에) — 번개 10 + 바위 9 + 5장 9 + 6장 6 (메인 이야기 — 같은 틀 · 6장 첫 단계는 5장 끝 뒤)
+        h.assertTrue(count == 34 && SideQuests.NATIONS.size() == 4, "nation quests " + count);
         for (SideQuests.Nation n : SideQuests.NATIONS) {
-            String prev = "";
+            String prev = n.id().equals("ch6") ? SideQuests.nationId("ch5", 9) : "";
             int lv = 0;
             int finales = 0;
             for (int i = 1; i <= n.steps().size(); i++) {
@@ -740,6 +772,7 @@ public final class RpgQuestTests {
                     case "kill", "collect" -> h.assertTrue(!q.targetName.isEmpty() && q.count > 0, q.id + " target " + q.target + " " + q.targetName);
                     case "boss" -> h.assertTrue(!q.targetName.equals(q.target), q.id + " boss " + q.target);
                     case "advance" -> h.assertTrue(SideQuests.isStory(n) && q.count == 1, q.id + " advance (5-7)");
+                    case "scene" -> h.assertTrue(SideQuests.isStory(n) && q.count >= 1 && !q.targetName.isEmpty(), q.id + " scene (6-2 · 6-3)");
                     default -> h.fail(q.id + " type " + q.type);
                 }
                 if (q.finale) finales++;

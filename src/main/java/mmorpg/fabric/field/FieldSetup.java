@@ -35,8 +35,18 @@ public final class FieldSetup {
 
     static final String READY_PREFIX = "rpg:field_ready_";
     static final String READY_VERSION = "1";
-    /** 준비한 섬에 나중에 더한 메인 NPC (2026-12-19 5장 — 23 가르둔 · 24 티아 · 25 술집 주인 · 26 교관 전사) · 한 번 세웠는지 */
-    static final java.util.Set<Integer> NEW_NPCS = java.util.Set.of(23, 24, 25, 26);
+    /**
+     * 준비한 섬에 나중에 더한 메인 NPC (세계 속성 키 → 번호 — 키마다 한 번만 세움): 2026-12-19 5장 23 가르둔 · 24 티아 · 25 술집 주인 · 26 교관 전사 ·
+     * 6장 27 보르길드 · 28 하랄 · 29 시그리드 (균열 전초기지)
+     */
+    static final java.util.Map<String, java.util.Set<Integer>> NEW_NPCS = new java.util.LinkedHashMap<>();
+
+    static {
+        NEW_NPCS.put("rpg:field_npcs_ch5", java.util.Set.of(23, 24, 25, 26));
+        NEW_NPCS.put("rpg:field_npcs_ch6", java.util.Set.of(27, 28, 29));
+    }
+
+    /** 5장 자리표 키 (직업 교관 job_fire 도 이때 함께) */
     static final String NEW_NPCS_KEY = "rpg:field_npcs_ch5";
     /** 준비한 섬에 나중에 더한 직업 교관 자리표 (2026-12-19 5장 5-7 — 성지) */
     static final java.util.Set<String> NEW_JOBS = java.util.Set.of("job_fire");
@@ -97,14 +107,17 @@ public final class FieldSetup {
             Arena.saveAltars();
             Mmorpg.LOG.info("[field] {} new boss fields on prepared islands", added);
         }
-        // 2026-12-19 이미 준비한 섬에 새로 생긴 메인 NPC 자리표 (불 나라 섬 족장의 천막 마을 23 ~ 26 — 5장): 한 번만 (세계 속성 — 지운 NPC 를 되살리지 않게)
-        if (!"1".equals(Props.world(server, NEW_NPCS_KEY))) {
+        // 2026-12-19 이미 준비한 섬에 새로 생긴 메인 NPC 자리표 (불 나라 섬 족장의 천막 마을 23 ~ 26 — 5장 · 균열 전초기지 27 ~ 29 — 6장):
+        // 키마다 한 번만 (세계 속성 — 지운 NPC 를 되살리지 않게)
+        for (java.util.Map.Entry<String, java.util.Set<Integer>> batch : NEW_NPCS.entrySet()) {
+            if ("1".equals(Props.world(server, batch.getKey()))) continue;
+            boolean ch5 = batch.getKey().equals(NEW_NPCS_KEY);
             int made = 0;
             for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
-                boolean trainer = NEW_JOBS.contains(m.id());
+                boolean trainer = ch5 && NEW_JOBS.contains(m.id());
                 if (!trainer && !m.id().startsWith("npc_") || todo.contains(islandOf(t, m.x(), m.z()))) continue;
                 int n = trainer ? 0 : Integer.parseInt(m.id().substring(4));
-                if (!trainer && !NEW_NPCS.contains(n)) continue;
+                if (!trainer && !batch.getValue().contains(n)) continue;
                 Vec3 at = new Vec3(m.x(), m.y(), m.z());
                 level.getChunk(BlockPos.containing(at));
                 Vec3 face = at.add(dir(m.facing()).scale(5)).add(0, 1.6, 0);
@@ -113,8 +126,8 @@ public final class FieldSetup {
                     made++;
                 } else if (mainNpc(server, level, n, at, face, dim0)) made++;
             }
-            Props.setWorld(server, NEW_NPCS_KEY, "1");
-            if (made > 0) Mmorpg.LOG.info("[field] {} new main NPCs on prepared islands", made);
+            Props.setWorld(server, batch.getKey(), "1");
+            if (made > 0) Mmorpg.LOG.info("[field] {} new main NPCs on prepared islands ({})", made, batch.getKey());
         }
         if (todo.isEmpty()) return;
         long t0 = System.nanoTime();
@@ -191,6 +204,10 @@ public final class FieldSetup {
         // 2026-12-19 5장 티아 (포르티아의 분신 — 신의 시험 배우와 같은 그림)
         if (n == 24) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/tia", false);
         if (n == 23) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/gardun", false); // 족장 가르둔 (tools/god_skins.py gardun)
+        // 6장 균열 전초기지 (tools/ch6_skins.py — 시그리드만 가는 팔)
+        if (n == 27) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/borgild", false);
+        if (n == 28) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/haral", false);
+        if (n == 29) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/sigrid", true);
         NpcData.refresh(npc, Quests.badgeCount(def.key()));
         NpcData.setMainRecord(def.key(), npc, at, dim);
         NpcData.notePos(npc, def.key(), at, dim);

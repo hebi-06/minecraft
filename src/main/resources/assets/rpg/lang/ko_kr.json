@@ -249,5 +249,6 @@
   "block.rpg.altar_laeta": "이나에 제단",
   "entity.rpg.boss_fortia": "포르티아",
   "block.rpg.altar_fortia": "포르티아 제단",
-  "block.rpg.altar_surtr_wall": "수르트 제단 (성벽 위)"
+  "block.rpg.altar_surtr_wall": "수르트 제단 (성벽 위)",
+  "block.rpg.altar_void_knight_pass": "공허 기사 제단 (길목)"
 }

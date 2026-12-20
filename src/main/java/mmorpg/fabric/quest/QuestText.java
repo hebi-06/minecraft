@@ -163,6 +163,7 @@ public final class QuestText {
             }
             case "trial" -> trialText(q, null);
             case "advance" -> "2차 전직 하기 (각성 · 반전)" + prog;
+            case "scene" -> t + (q.count > 1 ? prog : "");
             default -> "레벨 " + q.count + " 달성" + (n == null ? "" : " (현재 " + Js.str(n) + ")");
         };
     }

@@ -40,6 +40,8 @@ public final class Quest {
         m.put("boss", new Type("보스 처치", "textures/items/nether_star"));
         m.put("trial", new Type("전설의 시련", "textures/items/totem"));
         m.put("advance", new Type("2차 전직", "textures/items/nether_star")); // 2026-12-19 5장 5-7 꺼지지 않는 불씨
+        // 2026-12-19 6장: 이야기 자리 목표 (그 자리에 가면 연출 · 물결 — 셈은 연출 코드가 Quests.sceneStep 으로 채움. 다른 곳의 처치는 세지 않음)
+        m.put("scene", new Type("이야기", "textures/items/paper"));
         TYPES = Collections.unmodifiableMap(m);
     }
 
