@@ -67,6 +67,13 @@ PC = {
                     "animate": ["idle", {"stride": "q.property('rpg:gait')"}, {"strafe": "math.max(0, q.property('rpg:strafe'))"},
                                 {"strafeL": "math.max(0, -q.property('rpg:strafe'))"}, "hurt"],
                     "textures": ["rage"]},
+    # 2026-12-20 수르트: 예전 애드온 모델 (128 텍스처) → 캔버스 PC 모델 (같은 디자인 · 크기 거의 같음 — 키 약 34칸). 동작 이름 · 타격 시각이 모듈과 같음 (캔버스).
+    #   상태 텍스처 blade · fist · both (핵이 부서진 칼 · 건틀릿의 빛이 꺼짐 — tools/pc_anims/surtr.mjs variants) · 불꽃 왕관 뼈 flames (렌더 컨트롤러 그대로).
+    #   모듈의 유지 동작 (hold · release — anim( 이 아닌 이름) 은 need 로
+    "surtr": {"java": "BossSurtr.java",
+              "animate": ["idle", {"stride": "q.property('rpg:gait')"}, {"blaze": "q.property('rpg:heat')"}, "hurt"],
+              "textures": ["blade", "fist", "both"],
+              "need": ["bound", "channel", "collapse", "leap", "ragnarok", "release", "roar_hold", "recoil", "slam", "emerge", "unbind", "rise", "rest"]},
 }
 
 SNAP_PX = 0.75
@@ -357,6 +364,10 @@ def main():
     rules = load(os.path.join(CORE, "rules.json"))
     more = load(os.path.join(CORE, "rules_more.json"))
     rules = {"BOSSES": {**rules.get("BOSSES", {}), **more.get("BOSSES", {})}}
+    # 2026-12-20 보스 모습 덮기 (rules_more BOSS_LOOK — core Rules.applyLook 과 같음: 크기 · 몸 상자 · 이름표 높이)
+    for k, v in (more.get("BOSS_LOOK") or {}).items():
+        if not k.startswith("_") and k in rules["BOSSES"]:
+            rules["BOSSES"][k] = {**rules["BOSSES"][k], **v}
     ent_path = os.path.join(RES, "mmorpg", "entities.json")
     rend_path = os.path.join(MM, "bedrock", "entities.json")
     ents = load(ent_path)

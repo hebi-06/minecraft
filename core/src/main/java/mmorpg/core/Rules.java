@@ -64,6 +64,7 @@ public final class Rules {
             if (more != null) merge(base, more);
             Map<String, Object> set = read(RUNE_SET);
             if (set != null) merge(base, set);
+            applyLook(base);
             resolveExtends(base);
         }
         return new Rules(base);
@@ -97,6 +98,22 @@ public final class Rules {
                 base.put(k, into);
             } else base.put(k, e.getValue());
         }
+    }
+
+    /**
+     * 2026-12-20 보스 모습 덮기 (rules_more {@code BOSS_LOOK} — 애드온에서 옮긴 보스 항목 (rules.json, 대조 시험의 순수 규칙) 은 그대로 두고 안까지 합침:
+     * PC 모델로 바꾼 수르트의 크기 · 몸 상자 · 이름표 높이 — 사용자 "보스 모델링 … 수르트 … pc 서버로 옮긴 만큼 더 손볼거고"). 갈래 (extends) 보다 먼저.
+     */
+    @SuppressWarnings("unchecked")
+    static void applyLook(Map<String, Object> base) {
+        if (!(base.get("BOSS_LOOK") instanceof Map<?, ?> look) || !(base.get("BOSSES") instanceof Map<?, ?> bosses)) return;
+        Map<String, Object> out = new LinkedHashMap<>((Map<String, Object>) bosses);
+        for (Map.Entry<?, ?> e : look.entrySet()) {
+            String k = String.valueOf(e.getKey());
+            if (k.startsWith("_") || !(e.getValue() instanceof Map<?, ?> v) || !(out.get(k) instanceof Map<?, ?> b)) continue;
+            out.put(k, deepMerge((Map<String, Object>) b, (Map<String, Object>) v));
+        }
+        base.put("BOSSES", out);
     }
 
     /**

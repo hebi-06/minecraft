@@ -1,0 +1,549 @@
+{
+ "id": "surtr",
+ "name": "수르트",
+ "title": "무스펠헤임의 불의 거인",
+ "scale": 3.2,
+ "tw": 512,
+ "th": 512,
+ "bounds": {
+  "lo": [
+   -62.3,
+   0,
+   -46.19
+  ],
+  "hi": [
+   61.06,
+   183.9,
+   85.18
+  ]
+ },
+ "hit": {
+  "slam": 1.8,
+  "sweep": 2.8,
+  "thrust": 1.6,
+  "fist": 2.3,
+  "summon": 2,
+  "fireball": 1.2,
+  "plunge": [
+   1.3,
+   2.5,
+   3.7
+  ],
+  "stomp": 2,
+  "release": 0.45
+ },
+ "modes": {
+  "idle": "대기",
+  "stride": "걸음 (반복)",
+  "blaze": "달아오름 (반복 · 덧씀)",
+  "slam": "내려찍기",
+  "sweep": "횡베기 (반격)",
+  "thrust": "찌르기 (반격)",
+  "fist": "불의 주먹",
+  "summon": "무스펠의 불비",
+  "fireball": "무스펠의 불덩이 (원거리 견제)",
+  "plunge": "불의 고리 (칼 꽂기)",
+  "stomp": "발 구르기",
+  "recoil": "반격당함 (비틀거림)",
+  "roar": "포효 (세계를 태우는 불꽃)",
+  "emerge": "솟아오르기 (유지)",
+  "roar_hold": "포효 (유지 · 등장)",
+  "channel": "무스펠의 업화 (유지 12초)",
+  "collapse": "쓰러짐 (유지)",
+  "rise": "일어나기",
+  "bound": "속박 (유지 6초)",
+  "unbind": "풀려남",
+  "leap": "뛰기 (유지 · 라그나로크로)",
+  "ragnarok": "라그나로크 (유지 9초)",
+  "release": "내리치기 (세계를 태우는 불길)",
+  "rest": "쉬기 (유지)"
+ },
+ "bones": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [
+    0,
+    63,
+    0
+   ],
+   "rot": null,
+   "cubes": 5
+  },
+  {
+   "name": "loin",
+   "parent": "body",
+   "pivot": [
+    0,
+    65,
+    -14.6
+   ],
+   "rot": null,
+   "cubes": 2
+  },
+  {
+   "name": "rightTasset",
+   "parent": "body",
+   "pivot": [
+    20,
+    67,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    6
+   ],
+   "cubes": 2
+  },
+  {
+   "name": "leftTasset",
+   "parent": "body",
+   "pivot": [
+    -20,
+    67,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -6
+   ],
+   "cubes": 2
+  },
+  {
+   "name": "rightLeg",
+   "parent": "body",
+   "pivot": [
+    14.5,
+    61,
+    1
+   ],
+   "rot": null,
+   "cubes": 3
+  },
+  {
+   "name": "leftLeg",
+   "parent": "body",
+   "pivot": [
+    -14.5,
+    61,
+    1
+   ],
+   "rot": null,
+   "cubes": 3
+  },
+  {
+   "name": "rightShin",
+   "parent": "rightLeg",
+   "pivot": [
+    14.5,
+    33,
+    0
+   ],
+   "rot": null,
+   "cubes": 8
+  },
+  {
+   "name": "leftShin",
+   "parent": "leftLeg",
+   "pivot": [
+    -14.5,
+    33,
+    0
+   ],
+   "rot": null,
+   "cubes": 8
+  },
+  {
+   "name": "rightFoot",
+   "parent": "rightShin",
+   "pivot": [
+    14.5,
+    8,
+    -1
+   ],
+   "rot": null,
+   "cubes": 9
+  },
+  {
+   "name": "leftFoot",
+   "parent": "leftShin",
+   "pivot": [
+    -14.5,
+    8,
+    -1
+   ],
+   "rot": null,
+   "cubes": 9
+  },
+  {
+   "name": "chest",
+   "parent": "body",
+   "pivot": [
+    0,
+    72,
+    0
+   ],
+   "rot": null,
+   "cubes": 48
+  },
+  {
+   "name": "head",
+   "parent": "chest",
+   "pivot": [
+    0,
+    111,
+    -3
+   ],
+   "rot": null,
+   "cubes": 29
+  },
+  {
+   "name": "rightHorn",
+   "parent": "head",
+   "pivot": [
+    12.6,
+    130,
+    -5
+   ],
+   "rot": [
+    8,
+    -12,
+    0
+   ],
+   "cubes": 9
+  },
+  {
+   "name": "leftHorn",
+   "parent": "head",
+   "pivot": [
+    -12.6,
+    130,
+    -5
+   ],
+   "rot": [
+    8,
+    12,
+    0
+   ],
+   "cubes": 9
+  },
+  {
+   "name": "jaw",
+   "parent": "head",
+   "pivot": [
+    0,
+    117,
+    -5
+   ],
+   "rot": null,
+   "cubes": 1
+  },
+  {
+   "name": "beard",
+   "parent": "jaw",
+   "pivot": [
+    0,
+    110.5,
+    -18
+   ],
+   "rot": null,
+   "cubes": 6
+  },
+  {
+   "name": "flames",
+   "parent": "head",
+   "pivot": [
+    0,
+    141,
+    -4
+   ],
+   "rot": null,
+   "cubes": 5
+  },
+  {
+   "name": "flameL",
+   "parent": "flames",
+   "pivot": [
+    -7,
+    141,
+    -4
+   ],
+   "rot": null,
+   "cubes": 2
+  },
+  {
+   "name": "flameR",
+   "parent": "flames",
+   "pivot": [
+    7,
+    141,
+    -4
+   ],
+   "rot": null,
+   "cubes": 2
+  },
+  {
+   "name": "mane",
+   "parent": "head",
+   "pivot": [
+    0,
+    132,
+    6.5
+   ],
+   "rot": null,
+   "cubes": 6
+  },
+  {
+   "name": "rightPauldron",
+   "parent": "chest",
+   "pivot": [
+    33,
+    107,
+    0
+   ],
+   "rot": null,
+   "cubes": 10
+  },
+  {
+   "name": "leftPauldron",
+   "parent": "chest",
+   "pivot": [
+    -33,
+    107,
+    0
+   ],
+   "rot": null,
+   "cubes": 10
+  },
+  {
+   "name": "rightArm",
+   "parent": "chest",
+   "pivot": [
+    33,
+    106,
+    0
+   ],
+   "rot": [
+    -11.7,
+    5.79,
+    45.89
+   ],
+   "cubes": 5
+  },
+  {
+   "name": "rightForearm",
+   "parent": "rightArm",
+   "pivot": [
+    33.5,
+    80,
+    0
+   ],
+   "rot": [
+    -125.83,
+    -14.91,
+    0
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "rightHand",
+   "parent": "rightForearm",
+   "pivot": [
+    33.5,
+    57,
+    0
+   ],
+   "rot": [
+    -52.63,
+    10.03,
+    -35.01
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "sword",
+   "parent": "rightHand",
+   "pivot": [
+    33.5,
+    51.5,
+    0
+   ],
+   "rot": [
+    20,
+    0,
+    0
+   ],
+   "cubes": 41
+  },
+  {
+   "name": "leftArm",
+   "parent": "chest",
+   "pivot": [
+    -33,
+    106,
+    0
+   ],
+   "rot": [
+    -4,
+    0,
+    -7
+   ],
+   "cubes": 5
+  },
+  {
+   "name": "leftForearm",
+   "parent": "leftArm",
+   "pivot": [
+    -33.5,
+    80,
+    0
+   ],
+   "rot": [
+    -16,
+    0,
+    0
+   ],
+   "cubes": 14
+  },
+  {
+   "name": "leftHand",
+   "parent": "leftForearm",
+   "pivot": [
+    -34,
+    56,
+    0
+   ],
+   "rot": null,
+   "cubes": 13
+  }
+ ],
+ "anims": {
+  "idle": {
+   "length": null,
+   "loop": true,
+   "from": "canvas"
+  },
+  "stride": {
+   "length": 3.6,
+   "loop": true,
+   "from": "canvas"
+  },
+  "blaze": {
+   "length": 1.6,
+   "loop": true,
+   "from": "canvas"
+  },
+  "slam": {
+   "length": 5.3,
+   "loop": null,
+   "from": "canvas"
+  },
+  "sweep": {
+   "length": 4.4,
+   "loop": null,
+   "from": "canvas"
+  },
+  "thrust": {
+   "length": 3,
+   "loop": null,
+   "from": "canvas"
+  },
+  "fist": {
+   "length": 6.2,
+   "loop": null,
+   "from": "canvas"
+  },
+  "summon": {
+   "length": 3.4,
+   "loop": null,
+   "from": "canvas"
+  },
+  "fireball": {
+   "length": 2.2,
+   "loop": null,
+   "from": "canvas"
+  },
+  "plunge": {
+   "length": 7,
+   "loop": null,
+   "from": "canvas"
+  },
+  "stomp": {
+   "length": 3.2,
+   "loop": null,
+   "from": "canvas"
+  },
+  "recoil": {
+   "length": 2.5,
+   "loop": null,
+   "from": "canvas"
+  },
+  "roar": {
+   "length": 3,
+   "loop": null,
+   "from": "canvas"
+  },
+  "emerge": {
+   "length": 5,
+   "loop": "hold_on_last_frame",
+   "from": "canvas"
+  },
+  "roar_hold": {
+   "length": 1.5,
+   "loop": "hold_on_last_frame",
+   "from": "canvas"
+  },
+  "channel": {
+   "length": 12,
+   "loop": "hold_on_last_frame",
+   "from": "canvas"
+  },
+  "collapse": {
+   "length": 2.4,
+   "loop": "hold_on_last_frame",
+   "from": "canvas"
+  },
+  "rise": {
+   "length": 2.6,
+   "loop": "hold_on_last_frame",
+   "from": "canvas"
+  },
+  "bound": {
+   "length": 6,
+   "loop": "hold_on_last_frame",
+   "from": "canvas"
+  },
+  "unbind": {
+   "length": 1.8,
+   "loop": "hold_on_last_frame",
+   "from": "canvas"
+  },
+  "leap": {
+   "length": 1.2,
+   "loop": "hold_on_last_frame",
+   "from": "canvas"
+  },
+  "ragnarok": {
+   "length": 9,
+   "loop": "hold_on_last_frame",
+   "from": "canvas"
+  },
+  "release": {
+   "length": 2.6,
+   "loop": "hold_on_last_frame",
+   "from": "canvas"
+  },
+  "rest": {
+   "length": 2.5,
+   "loop": "hold_on_last_frame",
+   "from": "canvas"
+  },
+  "hurt": {
+   "length": null,
+   "loop": true,
+   "from": "new"
+  }
+ }
+}
