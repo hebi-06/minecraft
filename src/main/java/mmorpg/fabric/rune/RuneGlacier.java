@@ -115,7 +115,7 @@ final class RuneGlacier {
     static final double SPEAR_SINK = 1.5;
     /**
      * (CI 50602730600: 14° 로 곧게 내려오면 1인칭에서 창이 화면 위로 벗어나 꽂히는 순간에만 보였음 → 28° 도 1인칭 (12° 내려다봄) 에서는 창끝이 화면 위 밖
-     * (CI 50603886306) → 45° — 필드 너머 낮은 하늘에서 과녁을 겨누고 시전자 쪽으로 비스듬히 내리꽂힘, 1인칭에서 창끝 · 촉이 화면 위쪽에 보임)
+     * (CI 50603886306) → 45° — 비스듬한 옆 하늘 (spear 의 hoverSide) 에서 과녁을 겨누고 내리꽂힘, 1인칭에서 창끝 · 촉이 화면 옆 위쪽에 보임)
      */
     static final double SPEAR_TILT = 45;
     /** 창끝 높이 (꽂힐 축 위 — 땅 위 칸, 45° 라 가운데에서 그만큼 너머): 나타남 → 내려와 머묾 (1인칭 화면 위쪽) → 던지기 전 물러남 */
@@ -926,9 +926,11 @@ final class RuneGlacier {
         Vec3 toMe = V.flat(V.sub(sp.position(), c));
         toMe = V.len(toMe) > 1e-3 ? V.unit(toMe) : V.scale(Kit.facingOf(sp), -1);
         double tr = Math.toRadians(SPEAR_TILT);
-        // 촉 방향 (아래 · 시전자 쪽으로 조금 — 꼬리는 필드 너머 하늘 쪽) · 넓은 날 면이 시전자와 옆 사이 35° 를 봄
-        Vec3 dir = V.unit(V.add(V.scale(V.DOWN, Math.cos(tr)), toMe, Math.sin(tr)));
-        Vec3 face0 = RuneKit.turn(toMe, 35);
+        // 창이 머무는 쪽 (가운데에서 본 방위 — 시전자 쪽에서 108° 돌린 비스듬한 옆, 왕관 기둥 사이): 1인칭에서 과녁 무리 · 이름표에 가리지 않고 화면 옆 위에 보임
+        // (CI 50605110355: 너머 하늘 45° 는 과녁 이름표 높이 뒤에 숨었음). 촉 방향 = 아래 · 그 반대쪽 · 넓은 날 면은 시전자 쪽을 봄
+        Vec3 hoverSide = RuneKit.turn(toMe, 108);
+        Vec3 dir = V.unit(V.add(V.scale(V.DOWN, Math.cos(tr)), hoverSide, -Math.sin(tr)));
+        Vec3 face0 = RuneKit.turn(toMe, 20);
         Vec3 tipEnd = V.add(c, dir, SPEAR_SINK);
         double reach = SPEAR_LEN * ((31.95 - RuneProps.FROST_SPEAR_GRIP[1]) / RuneProps.FROST_SPEAR_LEN);
         // 촉 높이 h 칸 (땅 위) 일 때 쥔 곳 — 꽂힌 축을 따라 거꾸로
@@ -990,9 +992,12 @@ final class RuneGlacier {
                 double e = u * u;
                 double h = SPEAR_HL + (-SPEAR_SINK * Math.cos(tr) - SPEAR_HL) * e;
                 b.pose(gripAt.apply(h), dir, face0, 1);
-                Vec3 head = b.tip();
-                level.sendParticles(ParticleTypes.SNOWFLAKE, head.x, head.y + 1.5, head.z, 14, 0.3, 1.6, 0.3, 0.02);
-                level.sendParticles(ParticleTypes.END_ROD, head.x, head.y + 1.0, head.z, 6, 0.25, 1.2, 0.25, 0.01);
+                // 창을 따라 뒤로 (45° 축 — 촉에서 1 · 2.5 · 4칸 뒤)
+                for (double k : new double[] {1.0, 2.5, 4.0}) {
+                    Vec3 q = V.sub(b.tip(), V.scale(dir, k));
+                    level.sendParticles(ParticleTypes.SNOWFLAKE, q.x, q.y, q.z, 5, 0.3, 0.3, 0.3, 0.02);
+                    level.sendParticles(ParticleTypes.END_ROD, q.x, q.y, q.z, 2, 0.2, 0.2, 0.2, 0.01);
+                }
             });
         }
         fx.on(SPEAR_DROP - 1, () -> SkillFx.play(level, "item.trident.throw", c, 1.0, 0.6));
