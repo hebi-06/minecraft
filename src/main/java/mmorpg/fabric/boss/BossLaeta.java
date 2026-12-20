@@ -1077,7 +1077,7 @@ public final class BossLaeta implements BossModule {
         m.giant.scaleTo(2F);
         m.giantT0 = now;
         // 3인칭 연출: 이나에 뒤에서 솟는 형상 (사람들 뒤 → 이나에 발치에서 올려다봄)
-        m.scene = Cutscene.play(u.dim, targets(u), awakenShots(u), List.of(
+        m.scene = Cutscene.playWithoutSelf(u.dim, targets(u), awakenShots(u), List.of(
                 new Cutscene.Line(6, 34, "이나에", "아직 반밖에 안 줬는데?"),
                 new Cutscene.Line(36, roar - 2, "이나에", "자, 하늘의 큰 북이야 — 더 크게 줄게!")), null);
         m.sceneKind = "awaken";
@@ -1305,7 +1305,7 @@ public final class BossLaeta implements BossModule {
             play(x.dim, snd(x, "charge"), x.center, 0.5, 2);
             // 3인칭 연출 (끝): 기둥 위의 이나에 → 가장 큰 벼락 → 내려서 웃음 — 다 보면 (또는 모두 건너뛰면) 시험 통과
             M mm = mem(x);
-            mm.scene = Cutscene.play(x.dim, targets(x), endingShots(x), List.of(
+            mm.scene = Cutscene.playWithoutSelf(x.dim, targets(x), endingShots(x), List.of(
                     new Cutscene.Line(16, 32, null, "풍년가"),
                     new Cutscene.Line(30, 58, "이나에", "다 받았네! …그럼 좀 더 줘도 되겠다!")), null);
             mm.sceneKind = "ending";
@@ -1570,7 +1570,7 @@ public final class BossLaeta implements BossModule {
         place(enc);
         enc.immune = true;
         play(enc.dim, snd(enc, "summon"), c, 0.8, 2);
-        m.scene = Cutscene.play(enc.dim, fighters(enc), arriveShots(enc, at, toward), List.of(
+        m.scene = Cutscene.playWithoutSelf(enc.dim, fighters(enc), arriveShots(enc, at, toward), List.of(
                 new Cutscene.Line(14, 46, "이나에", "넘치게 줄 테니까 — 받아 봐!"),
                 new Cutscene.Line(50, 82, "이나에", "둥 · 둥 — 쾅! 박자 놓치지 말고!"),
                 new Cutscene.Line(84, ARRIVE - 2, null, "넘치는 벼락\n신의 시험 · 이나에")), null);

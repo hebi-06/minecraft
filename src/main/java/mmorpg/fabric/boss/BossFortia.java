@@ -1333,7 +1333,7 @@ public final class BossFortia implements BossModule {
         play(u.dim, snd(u, "charge"), c, 0.6, 2);
         play(u.dim, snd(u, "fire"), c, 0.5, 2);
         title(u, "§c§l물러서지 않는 불", "§f변장이 타오릅니다");
-        m.scene = Cutscene.play(u.dim, targets(u), awakenShots(u), List.of(
+        m.scene = Cutscene.playWithoutSelf(u.dim, targets(u), awakenShots(u), List.of(
                 new Cutscene.Line(4, 26, "티아", "제법인데. …조금만 진심."),
                 new Cutscene.Line(30, roar - 2, "포르티아", "물러서라고? 못 해. 그건 내가 모르는 말이다.")), null);
         m.sceneKind = "awaken";
@@ -1525,7 +1525,7 @@ public final class BossFortia implements BossModule {
     static void endingRun(Bosses.Unit u) {
         M m = mem(u);
         Vec3 f = feetOf(u);
-        m.scene = Cutscene.play(u.dim, targets(u), endingShots(u), List.of(
+        m.scene = Cutscene.playWithoutSelf(u.dim, targets(u), endingShots(u), List.of(
                 new Cutscene.Line(8, 30, "포르티아", "안 물러섰네. 끝까지."),
                 new Cutscene.Line(30, 58, "포르티아", "물러서는 법은 안 가르쳐 준다. 나도 몰라서.")), null);
         m.sceneKind = "ending";
@@ -1806,7 +1806,7 @@ public final class BossFortia implements BossModule {
         enc.immune = true;
         play(enc.dim, snd(enc, "summon"), c, 0.8, 2);
         // 등장 (3인칭 연출 — 무적): 성지 (방패 담장 · 화로의 꺼지지 않는 불씨 · 하늘로 뚫린 연기 구멍) → 화로가 타오르며 티아가 맨손으로 섬 → 둘레 공기가 불처럼 일렁임
-        m.scene = Cutscene.play(enc.dim, fighters(enc), arriveShots(enc, at, toward), List.of(
+        m.scene = Cutscene.playWithoutSelf(enc.dim, fighters(enc), arriveShots(enc, at, toward), List.of(
                 new Cutscene.Line(34, 66, "티아", "여기선 내가 좀 세."),
                 new Cutscene.Line(68, 100, "티아", "물러서면 지는 거고, 버티면 이기는 거야."),
                 new Cutscene.Line(102, ARRIVE - 2, null, "물러서지 않는 불\n신의 시험 · 포르티아")), null);
