@@ -11,7 +11,7 @@ export default function anims(K, mob) {
   const Z = K.Z;
   const SKL = [1, -1].map(sx => {
     const s = sx > 0 ? 'right' : 'left';
-    return { thigh: `${s}Leg`, shin: `${s}Shin`, foot: `${s}Foot`, at: [5.5 * sx, 7.5, -1], ax: [[`${s}Leg`, 0], [`${s}Shin`, 0], [`${s}Leg`, 2]], knee: [1, 1], yaw: true };
+    return { thigh: `${s}Leg`, shin: `${s}Shin`, foot: `${s}Foot`, at: [6 * sx, 5, -1], ax: [[`${s}Leg`, 0], [`${s}Shin`, 0], [`${s}Leg`, 2]], knee: [1, 1], yaw: true };
   });
   const plant = (len, body, legs = SKL) => K.plant(mob.bones, len, { body }, legs);
   // 까마귀 날개 (캔버스 wings 와 같음: a = 0 접음)

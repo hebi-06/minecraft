@@ -2,19 +2,19 @@
  "id": "scarecrow_king",
  "name": "허수아비 킹",
  "title": "밤의 들판을 다스리는 수확의 왕",
- "scale": 1.6,
+ "scale": 1.4,
  "tw": 512,
  "th": 256,
  "bounds": {
   "lo": [
-   -47.37,
+   -23.99,
    0,
-   -37.93
+   -88.92
   ],
   "hi": [
-   44.81,
-   106.23,
-   14.53
+   23.97,
+   159.1,
+   12.87
   ]
  },
  "hit": {
@@ -36,52 +36,56 @@
    "parent": null,
    "pivot": [
     0,
-    42,
+    80,
     0
    ],
    "rot": null,
-   "cubes": 24
-  },
-  {
-   "name": "skirtB",
-   "parent": "body",
-   "pivot": [
-    0,
-    46,
-    6.5
-   ],
-   "rot": null,
-   "cubes": 3
-  },
-  {
-   "name": "chest",
-   "parent": "body",
-   "pivot": [
-    0,
-    46,
-    0
-   ],
-   "rot": null,
-   "cubes": 56
+   "cubes": 23
   },
   {
    "name": "lantern",
-   "parent": "chest",
+   "parent": "body",
    "pivot": [
-    20.5,
-    61,
-    10
+    -10.5,
+    79,
+    -5.5
    ],
    "rot": null,
    "cubes": 10
   },
   {
+   "name": "cape",
+   "parent": "body",
+   "pivot": [
+    0,
+    83,
+    6.5
+   ],
+   "rot": [
+    4,
+    0,
+    0
+   ],
+   "cubes": 4
+  },
+  {
+   "name": "cape2",
+   "parent": "cape",
+   "pivot": [
+    0,
+    46,
+    6.8
+   ],
+   "rot": null,
+   "cubes": 1
+  },
+  {
    "name": "rightSkirt",
    "parent": "body",
    "pivot": [
-    6.5,
-    46,
-    -7
+    6,
+    81,
+    -6.8
    ],
    "rot": null,
    "cubes": 2
@@ -90,183 +94,191 @@
    "name": "leftSkirt",
    "parent": "body",
    "pivot": [
-    -6.5,
-    46,
-    -7
+    -6,
+    81,
+    -6.8
    ],
    "rot": null,
    "cubes": 2
+  },
+  {
+   "name": "chest",
+   "parent": "body",
+   "pivot": [
+    0,
+    82,
+    0
+   ],
+   "rot": [
+    16,
+    0,
+    0
+   ],
+   "cubes": 49
   },
   {
    "name": "head",
    "parent": "chest",
    "pivot": [
     0,
-    70,
+    120,
     -0.5
    ],
-   "rot": null,
-   "cubes": 23
+   "rot": [
+    -10,
+    0,
+    0
+   ],
+   "cubes": 15
   },
   {
    "name": "crown",
    "parent": "head",
    "pivot": [
     0,
-    95,
-    -1
+    147,
+    -0.5
    ],
    "rot": [
-    5,
+    4,
     0,
-    -13
+    -9
    ],
-   "cubes": 29
-  },
-  {
-   "name": "cape",
-   "parent": "chest",
-   "pivot": [
-    0,
-    69,
-    7.2
-   ],
-   "rot": [
-    6,
-    0,
-    0
-   ],
-   "cubes": 2
-  },
-  {
-   "name": "cape2",
-   "parent": "cape",
-   "pivot": [
-    0,
-    46,
-    7.9
-   ],
-   "rot": null,
-   "cubes": 1
+   "cubes": 36
   },
   {
    "name": "rightArm",
    "parent": "chest",
    "pivot": [
-    13,
-    66,
+    13.5,
+    112,
     0
    ],
    "rot": [
+    -16,
     0,
-    0,
-    14
+    6
    ],
-   "cubes": 2
+   "cubes": 7
   },
   {
    "name": "rightForearm",
    "parent": "rightArm",
    "pivot": [
     13.5,
-    50.5,
+    85,
     0
    ],
    "rot": [
-    -12,
+    -30,
     0,
     0
    ],
-   "cubes": 12
+   "cubes": 7
   },
   {
-   "name": "scythe",
+   "name": "rightHand",
    "parent": "rightForearm",
    "pivot": [
     13.5,
-    35,
+    51,
+    0
+   ],
+   "rot": null,
+   "cubes": 8
+  },
+  {
+   "name": "scythe",
+   "parent": "rightHand",
+   "pivot": [
+    13.5,
+    47.5,
     0
    ],
    "rot": [
-    12,
-    35,
-    -8
+    -27,
+    0,
+    0
    ],
-   "cubes": 47
+   "cubes": 44
   },
   {
    "name": "leftArm",
    "parent": "chest",
    "pivot": [
-    -13,
-    66,
+    -13.5,
+    112,
     0
    ],
    "rot": [
+    -12,
     0,
-    0,
-    -72
+    -7
    ],
-   "cubes": 2
+   "cubes": 5
   },
   {
    "name": "leftForearm",
    "parent": "leftArm",
    "pivot": [
     -13.5,
-    50.5,
+    85,
     0
    ],
    "rot": [
+    -14,
     0,
-    0,
-    28
+    0
    ],
-   "cubes": 8
+   "cubes": 7
   },
   {
    "name": "leftHand",
    "parent": "leftForearm",
    "pivot": [
     -13.5,
-    38.5,
+    51,
     0
    ],
    "rot": [
     0,
     0,
-    6
+    4
    ],
-   "cubes": 6
+   "cubes": 8
   },
   {
    "name": "crow",
    "parent": "chest",
    "pivot": [
-    -19.5,
-    71.5,
+    -14,
+    116,
     0
    ],
-   "rot": null,
-   "cubes": 10
+   "rot": [
+    -16,
+    0,
+    0
+   ],
+   "cubes": 6
   },
   {
    "name": "crowHead",
    "parent": "crow",
    "pivot": [
-    -19.5,
-    78.5,
+    -14,
+    121,
     -3
    ],
    "rot": null,
-   "cubes": 8
+   "cubes": 7
   },
   {
    "name": "crowWingR",
    "parent": "crow",
    "pivot": [
-    -16,
-    78.5,
+    -10.5,
+    121,
     -2.5
    ],
    "rot": null,
@@ -276,8 +288,8 @@
    "name": "crowWingL",
    "parent": "crow",
    "pivot": [
-    -23,
-    78.5,
+    -17.5,
+    121,
     -2.5
    ],
    "rot": null,
@@ -287,8 +299,8 @@
    "name": "crowTail",
    "parent": "crow",
    "pivot": [
-    -19.5,
-    75.5,
+    -14,
+    118,
     6
    ],
    "rot": [
@@ -302,67 +314,67 @@
    "name": "rightLeg",
    "parent": "body",
    "pivot": [
-    5.5,
-    42,
+    6,
+    76,
     0
    ],
    "rot": null,
-   "cubes": 5
+   "cubes": 11
   },
   {
    "name": "leftLeg",
    "parent": "body",
    "pivot": [
-    -5.5,
-    42,
+    -6,
+    76,
     0
    ],
    "rot": null,
-   "cubes": 5
+   "cubes": 11
   },
   {
    "name": "rightShin",
    "parent": "rightLeg",
    "pivot": [
-    5.5,
-    25,
+    6,
+    42,
     0
    ],
    "rot": null,
-   "cubes": 11
+   "cubes": 13
   },
   {
    "name": "leftShin",
    "parent": "leftLeg",
    "pivot": [
-    -5.5,
-    25,
+    -6,
+    42,
     0
    ],
    "rot": null,
-   "cubes": 11
+   "cubes": 13
   },
   {
    "name": "rightFoot",
    "parent": "rightShin",
    "pivot": [
-    5.5,
-    7.5,
+    6,
+    5,
     -1
    ],
    "rot": null,
-   "cubes": 6
+   "cubes": 7
   },
   {
    "name": "leftFoot",
    "parent": "leftShin",
    "pivot": [
-    -5.5,
-    7.5,
+    -6,
+    5,
     -1
    ],
    "rot": null,
-   "cubes": 6
+   "cubes": 7
   }
  ],
  "anims": {
