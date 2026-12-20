@@ -217,7 +217,7 @@ public final class Ch7Scenes {
     static void giveHorn(ServerPlayer p) {
         if (HelGate.hasHorn(p)) return;
         ItemStack h = HelGate.horn();
-        if (!p.getInventory().add(h)) p.drop(h, false);
+        if (!p.getInventory().add(h)) p.spawnAtLocation(p.level(), h);
         p.addTag(GOT_HORN);
         Notify.notify(p, "§b[메인] §f하랄이 깎아 준 §b거수의 뿔피리§f를 받았다 §8· §7신전 문 앞에서 불자");
         SkillFx.playFor(p, "item.goat_horn.sound.0", 0.6, 0.9);
@@ -671,13 +671,11 @@ public final class Ch7Scenes {
         ServerLevel level = p.level();
         if (w.hel == null || !w.hel.alive()) return;
         w.scene = true;
-        Vec3 P = new Vec3(p.getX(), w.center.y, p.getZ());
+        Vec3 P0 = new Vec3(p.getX(), w.center.y, p.getZ());
         Vec3 c = w.center;
         // 그 사람이 원 가장자리면 가운데 쪽으로
-        if (hdist(P, c) > 10) {
-            P = lerpV(c, P, 10 / hdist(P, c));
-            BossKit.teleport(p, P);
-        }
+        final Vec3 P = hdist(P0, c) > 10 ? lerpV(c, P0, 10 / hdist(P0, c)) : P0;
+        if (P != P0) BossKit.teleport(p, P);
         Vec3 r = HelRift.riftAt();
         Vec3 f = r == null ? new Vec3(0, 0, -1) : flat(r.subtract(P)); // 헬이 보는 쪽 (틈)
         Vec3 H = P.add(f.scale(1.25));
