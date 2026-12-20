@@ -61,7 +61,8 @@ public final class HelRift {
     public static final double RIFT_Y = 1.4;
     /** 큰 손 크기 (배) · 틈 가운데에서 옆 거리 */
     static final double BIG = 5.2;
-    static final double BIG_SIDE = 5.0;
+    /** 거대한 손의 밑동 (틈에서 옆으로) — 30° 눕힌 팔 (edge) 의 갈고리 손가락이 틈 가장자리 (가운데 높이 · 반너비 약 2) 에 닿게 */
+    static final double BIG_SIDE = 9.4;
     static final double[] VIOLET = {0.66, 0.34, 1.0};
 
     static Holder holder;
@@ -189,7 +190,7 @@ public final class HelRift {
             int side = i == 0 ? -1 : 1;
             Vec3 at = r.add(side * BIG_SIDE, -1.6, 0);
             big[i] = mmorpg.fabric.rune.RuneMob.spawn(HelActors.HAND, level, at, new Vec3(-side, 0, 0), LIFE, BIG, true);
-            if (big[i] != null) HelActors.handAnim(big[i], "brace");
+            if (big[i] != null) HelActors.handAnim(big[i], "edge");
         }
         small.removeIf(m -> !m.alive());
         if (small.isEmpty()) {

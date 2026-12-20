@@ -293,6 +293,13 @@ public final class VanillaModels {
             // 2026-12-20 이야기 배우의 키 라이트 (헬헤임의 밤에도 흰 옷 · 창백한 손이 보이게 — 빛 띠 (glow) 는 원래 밝음)
             net.minecraft.util.Brightness key = STORY_LIGHT.get(typeId);
             if (key != null) for (ItemDisplayElement e : bones) if (e != null) e.setBrightness(key);
+            // 2026-12-20 이야기 배우는 거르지 않음 (크기 0 = 늘 그림): 뼈 표시는 몸 꼭대기 (탄 자리) 에 붙어 거르는 상자가 [꼭대기, 꼭대기 + 2 × 키] —
+            // 몸보다 위라, 가까이서 수평으로 찍는 연출 컷 (다리 복도 · 등 뒤) 에서는 상자가 화면 밖이라 헬이 통째로 사라졌음 (CI 50581670454 「30년 만의 인사」 마지막 컷 ·
+            // 「등을 맞댐」 둘레). 배우는 몇 안 되어 늘 그려도 됨
+            if (mmorpg.fabric.mob.TyrfingWarrior.STORY_MOBS.contains(typeId)) {
+                for (ItemDisplayElement e : bones) if (e != null) e.setDisplaySize(0F, 0F);
+                for (ItemDisplayElement e : glows) if (e != null) e.setDisplaySize(0F, 0F);
+            }
             if (hit != null) {
                 resizeHit();
                 addElement(hit);

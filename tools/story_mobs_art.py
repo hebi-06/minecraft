@@ -154,6 +154,16 @@ def story_dead_hand_anims():
             "thumbB": {"rotation": grip["thumbB"]},
             "arm": {"rotation": [f"16 + math.sin({LT} * 900) * 0.7 + math.sin({LT} * 40) * 1.5", 0, 0]},
         }},
+        # 2026-12-20 틈 가장자리를 걸어 쥠 (이어 돎 — 대균열 양옆의 거대한 손): 팔뚝을 틈 쪽으로 30° 눕히고 손가락을 갈고리처럼 걸어 가장자리를 붙듦 ·
+        # 버티는 떨림 (brace 는 거의 곧게 서서 기둥처럼 보였음 — 사진첩 fr_19)
+        "edge": {"loop": True, "bones": {
+            **{f"f{i}a": {"rotation": [f"40 + {shake}", 0, (i - 1.5) * -5]} for i in range(4)},
+            **{f"f{i}b": {"rotation": [58, 0, 0]} for i in range(4)},
+            "palm": {"rotation": [-10, 0, 0]},
+            "thumbA": {"rotation": [0, -12, 30]},
+            "thumbB": {"rotation": [0, -20, 0]},
+            "arm": {"rotation": [f"30 + math.sin({LT} * 900) * 0.6 + math.sin({LT} * 40) * 1.2", 0, 0]},
+        }},
         # 놓음 (0.3초): 쥔 손 → 활짝
         "release": _dh_move([0, 0.3], ["grip", "spread"], length=0.3, loop="hold_on_last_frame"),
         # 가라앉음 (0.6초): 손가락을 오므리며 땅 밑으로
@@ -166,7 +176,7 @@ def story_dead_hand_anims():
 R.MOBS["story_dead_hand"] = (story_dead_hand, story_dead_hand_anims, dict(fam="story_dead_hand", health=40, move=0.3, box=[0.8, 2.8], fly=True),
                              "entity_emissive", ["idle"], None)
 R.PREVIEW_POSES["story_dead_hand"] = ((["idle"], 0.0), (["idle", "spread"], 0.0), (["idle", "grab"], 0.2), (["idle", "hold"], 0.3),
-                                      (["idle", "brace"], 0.3), (["rise"], 0.2), (["sink"], 0.3))
+                                      (["idle", "brace"], 0.3), (["idle", "edge"], 0.3), (["rise"], 0.2), (["sink"], 0.3))
 STORY_MOBS = ("story_dead_hand",)
 
 
