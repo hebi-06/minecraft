@@ -1245,7 +1245,8 @@ final class VanillaProbe {
                     FILM_RUNES.add("boss:" + key);
                     // 2026-12-19 신의 시험 (BOSSES.<키>.trial): 싸움 전체 (1페이즈 · 거대한 형상 · 큰 북 · 풍년가 · 통과) 를 한 편에 — 더 길게
                     mmorpg.core.Obj bdef = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key);
-                    FILM_FRAMES.add(mmorpg.fabric.boss.Bosses.isTrial(bdef) ? TRIAL_FRAMES : key.equals("surtr_wall") ? WALL_FRAMES : BOSS_FRAMES);
+                    FILM_FRAMES.add(mmorpg.fabric.boss.Bosses.isTrial(bdef) ? TRIAL_FRAMES : key.equals("surtr_wall") ? WALL_FRAMES
+                            : key.equals("void_knight_pass") ? KNIGHT_FRAMES : BOSS_FRAMES);
                     continue;
                 }
                 if (k.startsWith("runeboss:")) {
@@ -1646,8 +1647,8 @@ final class VanillaProbe {
         p.getAbilities().mayfly = true;
         p.getAbilities().flying = true;
         p.onUpdateAbilities();
-        // 먼저 그 자리 둘레 땅을 불러옴 (섬 맵 청크가 생김)
-        int len = mmorpg.fabric.quest.Ch5Scenes.film(p, which);
+        // 먼저 그 자리 둘레 땅을 불러옴 (섬 맵 청크가 생김) · 2026-12-19 6장 (ch6_phantom · ch6_messenger — Ch6Scenes)
+        int len = which.startsWith("ch6_") ? mmorpg.fabric.quest.Ch6Scenes.film(p, which) : mmorpg.fabric.quest.Ch5Scenes.film(p, which);
         if (len <= 0) {
             check("film scene " + which, false);
             Tasks.later(2, () -> film(p, step + 1));
@@ -1678,6 +1679,9 @@ final class VanillaProbe {
 
     /** 2026-12-19 5장 성벽 위의 수르트 영상 (하늘에서 내려앉음 · 「다시, 성벽 위에서」 · 싸움 조금 · 쓰러뜨림 · 「ㄳ」) */
     static final int WALL_FRAMES = 900;
+    /** 2026-12-19 6장 길목의 공허 기사 영상 (「다시, 그 길목」 330틱 · 싸움 조금 · KNIGHT_KILL_AT 에 쓰러뜨림 · 「맹세」 880틱) */
+    static final int KNIGHT_FRAMES = 1440;
+    static final int KNIGHT_KILL_AT = 520;
     /** 성벽 위의 수르트 영상: 부른 뒤 이 틱에 쓰러뜨림 (「ㄳ」 연출이 남은 장 안에) */
     static final int WALL_KILL_AT = 520;
 
@@ -1699,9 +1703,9 @@ final class VanillaProbe {
             Tasks.later(2, () -> film(p, step + 1));
             return;
         }
-        // 2026-12-19 5장 성벽 위의 수르트: 섬 맵 세계 (ci/vanilla_probe.sh — 이 묶음만 mmorpg:field) 의 큰 문 요새 테라스 제단에서 찍음
-        if (key.equals("surtr_wall")) {
-            wallFilm(p, step, frames);
+        // 2026-12-19 5장 성벽 위의 수르트 · 6장 길목의 공허 기사: 섬 맵 세계 (ci/vanilla_probe.sh — 이 묶음만 mmorpg:field) 의 제단에서 찍음
+        if (key.equals("surtr_wall") || key.equals("void_knight_pass")) {
+            wallFilm(p, step, frames, key);
             return;
         }
         run(server, "tick rate 20");
@@ -1737,14 +1741,17 @@ final class VanillaProbe {
      * 2026-12-19 5장 5-8 성벽 위의 수르트 영상 (사용자 "성벽 위 새 싸움터"): 섬 맵의 큰 문 요새 테라스 제단 (FieldExtras — b_surtr_wall) 가운데 북쪽에 남쪽을 보고 섬 →
      * 부름 — 남쪽 하늘에서 내려앉는 등장 연출 「다시, 성벽 위에서」 → 싸움 조금 → WALL_KILL_AT 틱에 쓰러뜨림 → 「ㄳ」 연출. 섬 맵이 아니면 (제단이 없음) 건너뜀
      */
-    private static void wallFilm(ServerPlayer p, int step, int frames) {
+    private static void wallFilm(ServerPlayer p, int step, int frames, String key) {
         ServerLevel level = p.level();
         MinecraftServer server = level.getServer();
         BlockPos pos = null;
-        for (mmorpg.fabric.field.FieldExtras.AltarSpot sp : mmorpg.fabric.field.FieldExtras.altars()) if (sp.key().equals("surtr_wall")) pos = sp.pos();
+        for (mmorpg.fabric.field.FieldExtras.AltarSpot sp : mmorpg.fabric.field.FieldExtras.altars()) if (sp.key().equals(key)) pos = sp.pos();
         String dim = mmorpg.fabric.npc.NpcData.dimId(level);
+        // 2026-12-19 6장 길목의 공허 기사: 가운데 남쪽 (앞장선 사람 자리 — scene.lead) 에서 북쪽 (돌다리) 을 봄 · 「맹세」 까지
+        boolean knight = key.equals("void_knight_pass");
+        int killAt = knight ? KNIGHT_KILL_AT : WALL_KILL_AT;
         if (pos == null || !mmorpg.fabric.field.FieldWorld.isField(level)) {
-            check("film surtr_wall: field world altar", false);
+            check("film " + key + ": field world altar", false);
             Tasks.later(2, () -> film(p, step + 1));
             return;
         }
@@ -1756,13 +1763,14 @@ final class VanillaProbe {
         p.getAbilities().mayfly = true;
         p.getAbilities().flying = true;
         p.onUpdateAbilities();
-        double dz = 14;
-        run(server, String.format(java.util.Locale.ROOT, "tp %s %.2f %d %.2f 0 8", NAME, at.getX() + 0.5, at.getY() + 6, at.getZ() + 0.5 - dz));
+        double dz = knight ? -8 : 14;
+        int face = knight ? 180 : 0;
+        run(server, String.format(java.util.Locale.ROOT, "tp %s %.2f %d %.2f %d 8", NAME, at.getX() + 0.5, at.getY() + 6, at.getZ() + 0.5 - dz, face));
         // 땅 (요새 · 테라스 · 신전 — 섬 맵 청크가 생김) 을 불러올 때까지
         Tasks.later(100, () -> {
             if (p.isRemoved()) return;
             mmorpg.fabric.boss.Arena.Altar al = mmorpg.fabric.boss.Arena.altarAt(dim, at);
-            if (al == null) al = mmorpg.fabric.boss.Arena.addAltar("surtr_wall", dim, at);
+            if (al == null) al = mmorpg.fabric.boss.Arena.addAltar(key, dim, at);
             al.field = true;
             al.built = true;
             al.cooldownUntil = 0;
@@ -1772,31 +1780,34 @@ final class VanillaProbe {
             p.getAbilities().mayfly = false;
             p.onUpdateAbilities();
             mmorpg.fabric.RpgHealth.healFull(p);
-            run(server, String.format(java.util.Locale.ROOT, "tp %s %.2f %d %.2f 0 8", NAME, c.x, al.y, c.z - dz));
-            log("film surtr_wall at " + at.toShortString() + " · terrace " + level.getBlockState(at.below()) + " · chains " + mmorpg.fabric.boss.Arena.arenaFeatures(al).chains().size());
+            run(server, String.format(java.util.Locale.ROOT, "tp %s %.2f %d %.2f %d 8", NAME, c.x, al.y, c.z - dz, face));
+            log("film " + key + " at " + at.toShortString() + " · floor " + level.getBlockState(at.below()) + " · chains " + mmorpg.fabric.boss.Arena.arenaFeatures(al).chains().size());
             mmorpg.fabric.vfx.PBridge.thirdPerson(p, true);
             if (!VanillaRig.selfView(p)) VanillaRig.selfView(p, true);
             Tasks.later(10, () -> {
                 if (p.isRemoved()) return;
                 // 카메라: 사람 뒤 (북쪽) 위에서 가운데 너머 남쪽 하늘
-                mmorpg.fabric.vfx.PBridge.filmCam(p, 150, 11.0, 6.5, 4.0, dz, 0.2);
+                mmorpg.fabric.vfx.PBridge.filmCam(p, 150, 11.0, 6.5, 4.0, Math.abs(dz), 0.2);
                 mmorpg.fabric.boss.Bosses.Enc enc = mmorpg.fabric.boss.Bosses.summon(fal, p);
-                check("film boss summon surtr_wall", enc != null);
+                check("film boss summon " + key, enc != null);
                 run(server, "tick rate " + JOB_FILM_RATE);
-                say(p, "film vanilla_boss_surtr_wall " + frames);
-                Tasks.later(3, () -> censusWatch("vanilla_boss_surtr_wall", frames));
+                say(p, "film vanilla_boss_" + key + " " + frames);
+                Tasks.later(3, () -> censusWatch("vanilla_boss_" + key, frames));
                 Tasks.later(160, () -> {
                     if (enc == null) return;
                     enc.cdMult = BOSS_FILM_CD;
                     for (mmorpg.fabric.boss.Bosses.Unit u : enc.units) u.cdMult = BOSS_FILM_CD;
                 });
-                // 쓰러뜨림 → 「ㄳ」
-                Tasks.later(WALL_KILL_AT, () -> {
+                // 쓰러뜨림 → 「ㄳ」 · 「맹세」 (찍는 동안 쓰러지지 않게)
+                for (int t = 20; t < frames; t += 20) Tasks.later(t, () -> {
+                    if (!p.isRemoved()) mmorpg.fabric.RpgHealth.healFull(p);
+                });
+                Tasks.later(killAt, () -> {
                     if (enc == null || enc.boss == null || !enc.boss.isAlive()) return;
                     enc.immune = false;
                     enc.boss.setHealth(50F);
                     enc.boss.hurtServer(level, p.damageSources().playerAttack(p), 1000F);
-                    log("film surtr_wall kill · state " + enc.state);
+                    log("film " + key + " kill · state " + enc.state);
                 });
                 Tasks.later(frames + 20, () -> {
                     if (enc != null && mmorpg.fabric.boss.Bosses.encounterAt(fal) == enc) mmorpg.fabric.boss.Bosses.endEncounter(enc, "manual");
