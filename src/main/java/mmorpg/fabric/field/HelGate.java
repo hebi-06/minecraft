@@ -263,6 +263,8 @@ public final class HelGate {
     /** 거수의 뿔피리 (7-2 — 하랄이 공허 거수의 뿔을 깎아 만듦): 염소 뿔 · 이름 · 설명 · 표시 */
     public static ItemStack horn() {
         ItemStack st = new ItemStack(Items.GOAT_HORN);
+        // 2026-12-20 그림: 하랄이 깎은 검보라 거수의 뿔 (tools/ch7_horn.py — 바닐라 염소 뿔 그림 대신)
+        st.set(DataComponents.ITEM_MODEL, mmorpg.fabric.Mmorpg.rpg("story/behemoth_horn"));
         st.set(DataComponents.CUSTOM_NAME, text("§b거수의 뿔피리"));
         st.set(DataComponents.LORE, new ItemLore(List.of(text("§7하랄이 공허 거수의 뿔을 깎아 만든 뿔피리"), text("§7망자의 문은 소리로 두드린다"),
                 text("§8신전 문 앞에서 불기 (누르기)"))));

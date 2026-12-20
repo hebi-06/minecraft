@@ -39,7 +39,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -406,7 +405,7 @@ public final class Ch7Scenes {
     /** 거수의 뿔 (7-2): 쓰러진 거수에서 뿔이 떨어져 그 사람에게 날아감 */
     static void hornDrop(ServerPlayer p, Vec3 at) {
         ServerLevel level = p.level();
-        ItemStack horn = new ItemStack(Items.GOAT_HORN);
+        ItemStack horn = HelGate.horn();
         var d = FxDisplays.item(level, at.add(0, 1.4, 0), horn, FxDisplays.of(Vec3.ZERO, new org.joml.Quaternionf(), 0.9), 30,
                 FxDisplays.light(15, 15));
         if (d != null) {
