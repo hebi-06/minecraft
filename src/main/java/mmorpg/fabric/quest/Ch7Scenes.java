@@ -650,7 +650,8 @@ public final class Ch7Scenes {
         }
         w.film = film;
         backsAura(p, w, level, rc, 0);
-        Notify.title(p, "§3등을 맞댐", "§7헬이 틈을 붙잡는 동안 쏟아지는 것들을 막아라", 10, 60, 20);
+        // 2026-12-20 사용자: 제목 "뤼그 못 뤼그" (rygg mot rygg — 등을 맞대고)
+        Notify.title(p, "§3뤼그 못 뤼그", "§7헬이 틈을 붙잡는 동안 쏟아지는 것들을 막아라", 10, 60, 20);
         Tasks.later(30, () -> Notify.notify(p, "§3헬: §f아버지가 또 민다. 내가 틈을 잡는 동안 저것들을 막아라."));
         if (film) {
             // 영상: 거수 둘을 바로 · 잡은 셈으로 연출
