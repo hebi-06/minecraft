@@ -192,7 +192,8 @@ public final class RpgSurtrTests {
         h.assertTrue(core != null && Math.abs(core[0] - 3.0) < 1e-4 && Math.abs(core[1] - 3.5) < 1e-4, "core hit box 3x3.5");
         MobData.Def gauge = MobData.get(BossSurtr.GAUGE_ID);
         h.assertTrue(gauge != null && gauge.bossName() != null && gauge.bossName().contains("무스펠의 업화") && gauge.noDamage().contains("all"), "gauge = boss bar prop");
-        h.assertTrue(MobData.get("rpg:boss_surtr").bossRange() == 72 && MobData.get("rpg:boss_surtr").scale() == 10, "surtr hud range 72 · scale 10");
+        // 2026-12-20 캔버스 PC 모델 (배율 3.2 · 몸 상자 [3.1, 10.3] — 몸 크기는 예전과 같은 약 10 × 33칸, rules_more BOSS_LOOK)
+        h.assertTrue(MobData.get("rpg:boss_surtr").bossRange() == 72 && Math.abs(MobData.get("rpg:boss_surtr").scale() - 3.2) < 1e-4, "surtr hud range 72 · scale 3.2");
         ServerLevel level = h.getLevel();
         BlockPos pos = new BlockPos(-61_500, 150, 62_000);
         Arena.Altar a = Arena.addAltar(KEY, NpcData.dimId(level), pos);
@@ -239,7 +240,8 @@ public final class RpgSurtrTests {
             h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
             BedrockMob b = enc.boss;
             h.assertTrue(b.getMaxHealth() == 90000F && b.getHealth() == 90000F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
-            h.assertTrue(Math.abs(b.getBbWidth() - 10) < 1e-3 && Math.abs(b.getBbHeight() - 33) < 1e-3, "giant 10x33 " + b.getBbWidth() + "x" + b.getBbHeight());
+            // 2026-12-20 PC 모델: 몸 상자 3.1 × 10.3 × 배율 3.2 = 9.92 × 32.96 (예전 1 × 3.3 × 10 = 10 × 33 과 거의 같음)
+            h.assertTrue(Math.abs(b.getBbWidth() - 9.92) < 1e-2 && Math.abs(b.getBbHeight() - 32.96) < 1e-2, "giant 9.92x32.96 " + b.getBbWidth() + "x" + b.getBbHeight());
             BossSurtr.M m = BossSurtr.mem(enc);
             h.assertTrue(m != null && enc.immune && enc.cast != null && "arrive".equals(enc.cast.id), "rising, immune");
             h.assertTrue(b.getY() < a.y - 20, "under the pit " + (b.getY() - a.y));
