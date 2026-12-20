@@ -201,15 +201,21 @@ public final class Cutscene {
      * 볼 사람이 없으면 바로 onEnd 를 부르고 null
      */
     public static Run play(ServerLevel level, Collection<ServerPlayer> who, List<Shot> shots, List<Line> lines, Runnable onEnd) {
-        return play(level, who, shots, lines, onEnd, false);
+        // 2026-12-20 사용자 "켜고 영상으로 확인": 모든 연출에서 보는 사람의 몸도 장면 안에
+        return play(level, who, shots, lines, onEnd, true);
     }
 
     /**
      * 2026-12-20 같은 것 — 보는 사람의 몸도 장면 안에 (바닐라는 카메라가 다른 엔티티일 때 자기 몸을 그리지 않음: 그동안 뼈 몸을 띄우고 내 화면에도 보임).
-     * 내 몸이 나오게 짠 장면만 (7장 — 등을 맞댐 · 두 헬의 "저건 네가 아니야" 등). 앞 장 연출은 영상으로 다시 본 뒤에 켬
+     * (처음엔 7장만 — 사용자 "켜고 영상으로 확인" 뒤 play 도 같음)
      */
     public static Run playWithSelf(ServerLevel level, Collection<ServerPlayer> who, List<Shot> shots, List<Line> lines, Runnable onEnd) {
         return play(level, who, shots, lines, onEnd, true);
+    }
+
+    /** 내 몸 없이 (카메라가 보는 사람 자리를 지나는 장면) */
+    public static Run playWithoutSelf(ServerLevel level, Collection<ServerPlayer> who, List<Shot> shots, List<Line> lines, Runnable onEnd) {
+        return play(level, who, shots, lines, onEnd, false);
     }
 
     private static Run play(ServerLevel level, Collection<ServerPlayer> who, List<Shot> shots, List<Line> lines, Runnable onEnd, boolean self) {
