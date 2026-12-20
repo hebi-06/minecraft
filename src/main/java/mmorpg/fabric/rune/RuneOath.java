@@ -115,12 +115,14 @@ final class RuneOath {
         // ---- 6돌 선왕의 환영: 큰 칼 뒤 (시전자 반대쪽) 에 거대한 선왕 (얼음빛 빛 몸) 이 무릎 꿇고 함께 꽂음 → 파편 때 흩어짐
         RigActor[] king = new RigActor[1];
         if (fin) {
-            Vec3 behind = V.add(c, V.flat(V.sub(c, sp.position())).lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : V.unit(V.flat(V.sub(c, sp.position()))), 2.6);
+            Vec3 behind = V.add(c, V.flat(V.sub(c, sp.position())).lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : V.unit(V.flat(V.sub(c, sp.position()))), 3.4);
             float yaw = (float) Math.toDegrees(Math.atan2(-(c.x - behind.x), c.z - behind.z));
-            RuneKit.later(Math.max(1, charge - 12), () -> {
+            // (CI 50560353242: 3.2배는 큰 칼 · 과녁 뒤에 가려 옅게 보였음 → 4.4배 · 테두리 빛 · 칼이 내려오기 시작할 때부터)
+            RuneKit.later(Math.max(1, charge - 16), () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
-                king[0] = RigActor.spawn(level, behind, yaw, new RigActor.Look("/assets/rpg/textures/entity/god/old_king.png", false, null, null, null).light(0xBFE8FF));
-                king[0].scaleTo(3.2F);
+                king[0] = RigActor.spawn(level, behind, yaw, new RigActor.Look("/assets/rpg/textures/entity/god/old_king.png", false, null, null, null).light(0xBFE8FF))
+                        .outline(0xE8F6FF);
+                king[0].scaleTo(4.4F);
                 king[0].play("st_offer", 1F);
                 VfxKit.burst(fx, V.up(behind, 3.0), 4.0, ICE, 0);
                 SkillFx.play(level, "block.beacon.activate", behind, 0.6, 1.0);

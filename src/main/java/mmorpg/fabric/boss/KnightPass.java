@@ -152,7 +152,8 @@ final class KnightPass {
         steps.add(step(WALK - 10, (x, n) -> BossVoidKnight.mem(x).body.gaitTo = 0));
         // 칼을 들어 땅에 꽂음 → 충격파
         steps.add(step(WALK, (x, n) -> x.api.anim(x, "cleave_ready", null, BossVoidKnight.ATK, "0")));
-        steps.add(step(WALK + 16, (x, n) -> x.api.anim(x, "slam", null, BossVoidKnight.ATK, "0")));
+        // (CI 50560353242: slam 은 도약 내려찍기라 다리가 들려 거꾸로 꽂히듯 보였음 → 서서 내리베는 cleave 끝 자세 — 칼끝이 땅에)
+        steps.add(step(WALK + 16, (x, n) -> x.api.anim(x, "cleave", null, BossVoidKnight.ATK, "0")));
         steps.add(step(WALK + 18, (x, n) -> shock(x, slab, true)));
         for (int t = WALK + 46; t < total - 30; t += 26) steps.add(step(t, (x, n) -> shock(x, slab, false)));
         // 소리가 멎었다가 — 뿔피리 · 싸움
@@ -162,7 +163,7 @@ final class KnightPass {
             SkillFx.burst(x.dim, slab.add(0, 2.5, 0), PINK, 4.0, 0.6);
         }));
         steps.add(step(total - 4, (x, n) -> {
-            x.api.anim(x, "slam_rec", null, BossVoidKnight.ATK, null);
+            x.api.anim(x, "cleave_rec", null, BossVoidKnight.ATK, null);
             x.immune = false;
         }));
         enc.api.cast(enc, "arrive", total, steps);
@@ -193,7 +194,7 @@ final class KnightPass {
         Tasks.later(t1 - 2, () -> {
             if (lead.isRemoved() || !lead.isAlive()) return;
             BossKit.teleport(lead, lead0, slab.add(0, 1.6, 0));
-            MotionSystem.story(lead, "st_brace", north, 1F);
+            MotionSystem.story(lead, "guard", north, 0.8F);
         });
         for (int s = 0; s < 3; s++) {
             int ts = t1 + 30 + s * 32;
@@ -211,7 +212,7 @@ final class KnightPass {
                 play(level, "block.deepslate_tiles.step", p, 0.7, 1.4);
                 play(level, "block.snow.step", p, 0.8, 1.2);
                 level.sendParticles(ParticleTypes.SNOWFLAKE, p.x, p.y + 0.2, p.z, 14, 0.4, 0.1, 0.4, 0.05);
-                MotionSystem.story(lead, "st_brace", north, 1F);
+                MotionSystem.story(lead, "guard", north, 0.8F);
             });
         }
     }
