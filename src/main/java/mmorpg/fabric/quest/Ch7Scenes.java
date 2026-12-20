@@ -579,7 +579,7 @@ public final class Ch7Scenes {
         List<Cutscene.Line> lines = List.of(
                 new Cutscene.Line(14, 112, "하랄", "…생각났다. 30년 전에도 여기서 발이 멈췄다. 폐하는 건너가셨고."),
                 new Cutscene.Line(130, 236, "시그리드", "망자들이 거수를 끌고 가고 있어. …헬한테 바치려는 거야."));
-        Cutscene.play(level, List.of(p), shots, lines, null);
+        Cutscene.playWithSelf(level, List.of(p), shots, lines, null);
     }
 
     // ------------------------------------------------------------ 7-6 등을 맞댐
@@ -801,7 +801,7 @@ public final class Ch7Scenes {
         List<Cutscene.Line> lines = List.of(
                 new Cutscene.Line(140, 196, "헬", "등을 맡기겠다, 인간."),
                 new Cutscene.Line(200, BACKS, me, "모험가야."));
-        Cutscene.play(level, List.of(p), shots, lines, null);
+        Cutscene.playWithSelf(level, List.of(p), shots, lines, null);
     }
 
     // ------------------------------------------------------------ 7-7 30년 만의 인사
@@ -922,6 +922,6 @@ public final class Ch7Scenes {
                 new Cutscene.Line(466, 534, "하랄", "이 아이는 내 손자요."),
                 new Cutscene.Line(546, 618, "헬", "그날 돌아선 자가 있어서, 오늘 등을 맡길 자가 왔구나."),
                 new Cutscene.Line(640, GREET, "헬", "저 너머에 아버지가 있다."));
-        Cutscene.play(level, List.of(p), shots, lines, null);
+        Cutscene.playWithSelf(level, List.of(p), shots, lines, null);
     }
 }

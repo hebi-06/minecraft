@@ -216,7 +216,7 @@ public final class HelStory {
                 new Cutscene.Line(156, 276, "헬", "공허의 냄새… 그리고 하늘 너머 것들의 냄새까지. 너는 대체 뭐냐."),
                 new Cutscene.Line(290, 340, "시그리드", "할아버지를 그렇게 만든 것도 너야?"),
                 new Cutscene.Line(344, 392, "헬", "…"));
-        Cutscene.play(level, who, shots, lines, null);
+        Cutscene.playWithSelf(level, who, shots, lines, null);
         KnightPass.ground(who, c, (int) enc.def.obj("arena").numOr("radius", 24), ARRIVE);
     }
 
@@ -390,7 +390,7 @@ public final class HelStory {
                 new Cutscene.Line(612, 694, "헬", "…그래. 저건 아버지다."),
                 new Cutscene.Line(702, 728, null, "그리고 죽음의 여왕이 틈을 §k열리라"),
                 new Cutscene.Line(730, TWO, null, "그리고 죽음의 여왕이 틈을 붙잡으리라"));
-        Cutscene.play(level, who, shots, lines, null);
+        Cutscene.playWithSelf(level, who, shots, lines, null);
     }
 
     static Vec3 lerpV(Vec3 a, Vec3 b, double k) {

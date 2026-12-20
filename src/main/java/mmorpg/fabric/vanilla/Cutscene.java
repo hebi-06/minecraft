@@ -116,6 +116,8 @@ public final class Cutscene {
         final Map<UUID, ServerPlayer> players = new HashMap<>();
         final Map<UUID, Boolean> shiftWas = new HashMap<>();
         final int total;
+        /** 2026-12-20 보는 사람의 몸도 장면 안에 (VanillaRig.cinema) — playWithSelf */
+        boolean self;
         ArmorStand cam;
         /** 위 띠 (보스 막대) */
         ServerBossEvent band;
@@ -199,7 +201,20 @@ public final class Cutscene {
      * 볼 사람이 없으면 바로 onEnd 를 부르고 null
      */
     public static Run play(ServerLevel level, Collection<ServerPlayer> who, List<Shot> shots, List<Line> lines, Runnable onEnd) {
+        return play(level, who, shots, lines, onEnd, false);
+    }
+
+    /**
+     * 2026-12-20 같은 것 — 보는 사람의 몸도 장면 안에 (바닐라는 카메라가 다른 엔티티일 때 자기 몸을 그리지 않음: 그동안 뼈 몸을 띄우고 내 화면에도 보임).
+     * 내 몸이 나오게 짠 장면만 (7장 — 등을 맞댐 · 두 헬의 "저건 네가 아니야" 등). 앞 장 연출은 영상으로 다시 본 뒤에 켬
+     */
+    public static Run playWithSelf(ServerLevel level, Collection<ServerPlayer> who, List<Shot> shots, List<Line> lines, Runnable onEnd) {
+        return play(level, who, shots, lines, onEnd, true);
+    }
+
+    private static Run play(ServerLevel level, Collection<ServerPlayer> who, List<Shot> shots, List<Line> lines, Runnable onEnd, boolean self) {
         Run r = new Run(level, shots, lines, onEnd);
+        r.self = self;
         for (ServerPlayer p : who) {
             if (p == null || p.isRemoved() || !p.isAlive() || WATCH.containsKey(p.getUUID()) || GachaCinematic.active(p)) continue;
             r.viewers.add(p.getUUID());
@@ -241,7 +256,7 @@ public final class Cutscene {
             freeze(p, true);
             mmorpg.fabric.mob.BedrockMob.hideBarsNow(p);
             hands(p, true);
-            VanillaRig.cinema(p, true); // 2026-12-20 내 몸도 장면 안에 (바닐라는 카메라가 다른 엔티티면 자기 몸을 그리지 않음)
+            if (self) VanillaRig.cinema(p, true); // 2026-12-20 내 몸도 장면 안에 (바닐라는 카메라가 다른 엔티티면 자기 몸을 그리지 않음)
             r.band.addPlayer(p);
             p.connection.send(new ClientboundClearTitlesPacket(true));
             p.connection.send(new ClientboundSetActionBarTextPacket(r.bar));
@@ -358,7 +373,7 @@ public final class Cutscene {
         r.players.remove(p.getUUID());
         WATCH.remove(p.getUUID(), r);
         freeze(p, false);
-        VanillaRig.cinema(p, false);
+        if (r.self) VanillaRig.cinema(p, false);
         if (r.band != null) r.band.removePlayer(p);
         if (!p.hasDisconnected()) {
             p.connection.send(new ClientboundSetCameraPacket(p));
