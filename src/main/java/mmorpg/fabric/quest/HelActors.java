@@ -113,7 +113,9 @@ public final class HelActors {
 
     /** 망자의 손 동작 (rise · spread · grab · hold · brace · release · sink) */
     public static void handAnim(RuneMob m, String name) {
-        if (m != null && m.alive()) m.play(HAND_ANIM + name);
+        // 2026-12-20 끝 자세를 다음 동작까지 (holdFull): 이어 도는 동작 (hold · brace · edge — 식만 있고 키 없음 = 길이 0) 을 play 로 틀면 바로 "끝남" 으로
+        // 늘 트는 동작 (곧게 선 idle) 으로 돌아가, 틈의 거대한 손이 기둥처럼 곧게 서 있었음 (사진첩 fr_19) · 움켜쥔 손 (grab) 도 0.2초 뒤 풀렸음
+        if (m != null && m.alive()) m.holdFull(HAND_ANIM + name);
     }
 
     /** 망자의 손이 가라앉아 사라짐 (after 틱 뒤 지움) */

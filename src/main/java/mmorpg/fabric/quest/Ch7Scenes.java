@@ -521,6 +521,8 @@ public final class Ch7Scenes {
         Vec3 d = flat(n.subtract(s));
         Vec3 side = new Vec3(-d.z, 0, d.x);
         Vec3 mid = lerpV(s, n, 0.55);
+        // 2026-12-20 연출에 내 몸도 나옴 (VanillaRig.cinema): 다리 첫 칸 오른쪽에 세움 — 카메라가 왼쪽 뒤로 지나 멈춤 (등이 화면을 채우지 않게)
+        BossKit.teleport(p, s.add(d.scale(2.4)).add(side.scale(0.9)), mid.add(0, 1.6, 0));
         RpgMonster[] beast = new RpgMonster[1];
         List<RuneMob> hands = new ArrayList<>();
         beast[0] = Monsters.spawnAt(level, MOB, mid, yawOf(d.scale(-1)));
@@ -566,7 +568,7 @@ public final class Ch7Scenes {
         Vec3 gate = s.subtract(d.scale(1.0));
         List<Cutscene.Shot> shots = List.of(
                 // 1 다리 어귀 낮게 — 금빛 지붕 아래로 늘어선 망자들 (다리 끝까지)
-                new Cutscene.Shot(gate.subtract(d.scale(2.5)).add(side.scale(0.6)).add(0, 1.3, 0), gate.add(d.scale(1.5)).add(side.scale(0.4)).add(0, 1.5, 0),
+                new Cutscene.Shot(gate.subtract(d.scale(2.5)).add(side.scale(-0.6)).add(0, 1.3, 0), gate.add(d.scale(0.4)).add(side.scale(-0.4)).add(0, 1.5, 0),
                         mid.add(0, 1.6, 0), mid.add(0, 1.4, 0), 120),
                 // 2 다리 가운데 — 발목이 잡혀 버둥대는 거수 (옆 낮게)
                 new Cutscene.Shot(mid.add(side.scale(2.4)).add(d.scale(-3.4)).add(0, 0.9, 0), mid.add(side.scale(2.0)).add(d.scale(-2.6)).add(0, 0.8, 0), mid.add(0, 0.6, 0),
@@ -811,6 +813,8 @@ public final class Ch7Scenes {
         Vec3 Ha0 = s.add(d.scale(-1.2)).add(side.scale(-0.4));
         Vec3 Ham = meet.add(d.scale(-1.6));
         HelRift.borrow();
+        // 2026-12-20 연출에 내 몸도 나옴 (VanillaRig.cinema): 다리 남쪽 어귀 밖에서 지켜봄 — 카메라들보다 뒤 (하랄 · 헬 컷을 가리지 않게)
+        BossKit.teleport(p, s.add(d.scale(-6.0)), lerpV(s, n, 0.5).add(0, 1.6, 0));
         Mannequin haralNpc = MainNpcs.findMainNpc(level.getServer(), "main_31");
         if (haralNpc != null) {
             haralNpc.setInvisible(true);
@@ -898,7 +902,7 @@ public final class Ch7Scenes {
                 new Cutscene.Shot(Ham.add(d.scale(-0.6)).add(side.scale(2.2)).add(0, 1.3, 0), Ham.add(d.scale(-0.4)).add(side.scale(2.1)).add(0, 1.35, 0), Hm.add(0, 3.6, 0),
                         Hm.add(d.scale(-0.8)).add(0, 2.6, 0), 84),
                 // 7 헬의 시선을 따라 — 하랄의 등 너머 돌아선 헬의 등 · 다리 북쪽 끝 (그 너머 대균열 틈) — 둘 다 북쪽을 봄
-                new Cutscene.Shot(Hm.add(d.scale(-5.6)).add(side.scale(-0.9)).add(0, 1.9, 0), Hm.add(d.scale(-5.0)).add(side.scale(-0.8)).add(0, 2.2, 0),
+                new Cutscene.Shot(Hm.add(d.scale(-7.2)).add(side.scale(-1.0)).add(0, 1.8, 0), Hm.add(d.scale(-6.4)).add(side.scale(-0.9)).add(0, 2.1, 0),
                         Hm.add(d.scale(8)).add(0, 3.0, 0), Hm.add(d.scale(12)).add(0, 3.4, 0), GREET - 624));
         List<Cutscene.Line> lines = List.of(
                 new Cutscene.Line(300, 380, "하랄", "30년 전 그날, 당신을 봤소. 폐하는 다리를 건너셨고, 나는 도망쳤소."),
