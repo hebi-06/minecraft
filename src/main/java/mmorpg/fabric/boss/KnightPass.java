@@ -183,6 +183,9 @@ final class KnightPass {
                 new Cutscene.Line(10, 74, "시그리드", "이번엔 끝까지 갈 거야."),
                 new Cutscene.Line(total - 22, total + 2, null, enc.def.str("name") + "\n" + enc.def.strOr("title", "")));
         Cutscene.play(level, who, shots, lines, null);
+        List<ServerPlayer> rest = new ArrayList<>(who);
+        rest.remove(lead);
+        ground(rest, c, (int) enc.def.obj("arena").numOr("radius", 22), total);
         // 앞장선 사람: 충격파 앞에 세움 → 버티는 자세로 세 걸음 (그 사람만 — 다른 사람은 제자리)
         if (lead == null) return;
         int t1 = WALK + PLANT;
@@ -209,6 +212,24 @@ final class KnightPass {
                 play(level, "block.snow.step", p, 0.8, 1.2);
                 level.sendParticles(ParticleTypes.SNOWFLAKE, p.x, p.y + 0.2, p.z, 14, 0.4, 0.1, 0.4, 0.05);
                 MotionSystem.story(lead, "st_brace", north, 1F);
+            });
+        }
+    }
+
+    /**
+     * 연출 동안 보는 사람을 판 바닥 (가운데 높이 · 그 자리 x z — 반지름 안으로) 에 세움: 시작 · 60틱마다 (연출이 걷기를 막은 채 공중에 있으면 서버가 "떠 있다" 고 쫓아냄)
+     */
+    static void ground(List<ServerPlayer> who, Vec3 c, int radius, int ticks) {
+        for (int t = 0; t <= ticks; t += 60) {
+            Tasks.later(t, () -> {
+                for (ServerPlayer p : who) {
+                    if (p.isRemoved() || !p.isAlive()) continue;
+                    Vec3 v = p.position();
+                    double r = Math.hypot(v.x - c.x, v.z - c.z);
+                    double k = r > radius - 1.5 ? (radius - 1.5) / r : 1;
+                    Vec3 at = new Vec3(c.x + (v.x - c.x) * k, c.y, c.z + (v.z - c.z) * k);
+                    if (Math.abs(v.y - c.y) > 0.05 || k < 1 || !p.onGround()) BossKit.teleport(p, at);
+                }
             });
         }
     }
@@ -413,6 +434,8 @@ final class KnightPass {
             for (ServerPlayer p : who) if (!p.isRemoved()) Notify.notify(p, "§6[메인] §f전초기지의 시그리드에게 돌아가자");
         });
         if (who.isEmpty()) return;
+        // 보는 사람을 판 바닥에 (CI 50558505305 — 마지막 공격에 떠 있던 채 연출이 묶어 "floating too long" 으로 쫓겨남) — 시작 · 60틱마다
+        ground(who, c, (int) enc.def.obj("arena").numOr("radius", 22), OATH);
         List<Cutscene.Shot> shots = List.of(
                 // 1 무릎 꿇은 기사 (앞에서 비스듬히 낮게 — 천천히 다가감)
                 new Cutscene.Shot(K.add(f.scale(6.0)).add(s.scale(2.6)).add(0, 1.3, 0), K.add(f.scale(4.2)).add(s.scale(1.8)).add(0, 1.2, 0), K.add(0, 1.4 * scale, 0),

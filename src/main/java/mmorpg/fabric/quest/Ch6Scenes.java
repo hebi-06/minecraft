@@ -359,16 +359,16 @@ public final class Ch6Scenes {
             }
         });
         List<Cutscene.Shot> shots = List.of(
-                // 1 망루에서 목책 너머 눈밭 (달 없는 밤 — 흰 얼굴의 여인)
-                new Cutscene.Shot(W.add(0.4, 1.7, 1.4), W.add(0.2, 1.6, -0.4), P.add(0, 1.0, 0), P.add(0, 1.2, 0), 120),
+                // 1 망루 앞 (지붕 · 기둥 밖) 에서 목책 너머 눈밭으로 다가감 (달 없는 밤 — 흰 얼굴의 여인)
+                new Cutscene.Shot(W.add(-1.0, 1.2, -2.6), W.add(-3.5, -1.0, -9.0), P.add(0, 1.0, 0), P.add(0, 1.3, 0), 120),
                 // 2 여인의 손 (오른쪽 앞 — 손등 · 허공의 작은 틈)
                 new Cutscene.Shot(P.add(right.scale(2.8)).add(fwd.scale(2.0)).add(0, 1.6, 0), P.add(right.scale(2.3)).add(fwd.scale(1.7)).add(0, 1.55, 0), hand,
                         lerpV(hand, rift, 0.5), 120),
                 // 3 옆얼굴 (왼쪽 — 뺨의 무늬)
                 new Cutscene.Shot(P.add(right.scale(-1.6)).add(fwd.scale(0.7)).add(0, 1.72, 0), P.add(right.scale(-1.35)).add(fwd.scale(0.6)).add(0, 1.7, 0),
                         headP.add(fwd.scale(0.1)), headP.add(fwd.scale(0.1)), 100),
-                // 4 북문 위에서 틈 — 쏟아지는 공허 생물 · 흩어지는 여인
-                new Cutscene.Shot(G.add(2.6, 3.4, 3.0), G.add(2.2, 3.0, 2.0), P.add(0, 1.4, 0), rift.add(0, -0.6, 0), PHANTOM - 340));
+                // 4 북문과 여인 사이 (옆 높이) 에서 틈 — 쏟아지는 공허 생물 · 흩어지는 여인
+                new Cutscene.Shot(lerpV(G, P, 0.45).add(3.4, 2.6, 0), lerpV(G, P, 0.5).add(2.8, 2.2, 0), P.add(0, 1.4, 0), rift.add(0, -0.6, 0), PHANTOM - 340));
         List<Cutscene.Line> lines = List.of(new Cutscene.Line(438, PHANTOM, "병사", "헬이다! 헬이 틈을 연다!"));
         Cutscene.play(level, List.of(p), shots, lines, null);
         Tasks.later(PHANTOM + 2, () -> {
@@ -396,7 +396,7 @@ public final class Ch6Scenes {
         Vec3 head = G.add(0, 1.62, 0);
         RigActor ghost = RigActor.spawn(level, G, yaw, new RigActor.Look("/assets/rpg/textures/entity/god/messenger.png", false, null, null, null));
         // 눈의 푸른 불
-        for (int t = 0; t < 230; t += 3) {
+        for (int t = 0; t < 230; t += 6) {
             Tasks.later(t, () -> {
                 if (!ghost.alive()) return;
                 for (int s = -1; s <= 1; s += 2) {
@@ -411,18 +411,31 @@ public final class Ch6Scenes {
             SkillFx.playFor(p, "entity.warden.heartbeat", 0.9, 1.2);
             RuneKit.novaRing(level, p.position(), 0.5, 4, VIOLET, LIGHT, Opt.of("life", 0.5, "alpha", 0.8));
         });
-        // 재처럼 흩어짐
+        // 재처럼 흩어짐: 몸이 조금 주저앉으며 위에서부터 재 → 사라짐 · 바람에 날리는 재
+        Tasks.later(222, () -> {
+            ghost.scaleTo(0.9F);
+            level.sendParticles(ParticleTypes.WHITE_ASH, G.x, G.y + 1.6, G.z, 80, 0.3, 0.3, 0.3, 0.02);
+            BossKit.play(level, "block.sand.break", G, 0.5, 1.0);
+        });
         Tasks.later(232, () -> {
-            level.sendParticles(ParticleTypes.WHITE_ASH, G.x, G.y + 1.0, G.z, 160, 0.35, 0.9, 0.35, 0.02);
-            level.sendParticles(ParticleTypes.SOUL, G.x, G.y + 1.2, G.z, 14, 0.3, 0.6, 0.3, 0.02);
-            for (int i = 0; i < 3; i++) SkillFx.fx(level, "rpg:dust", G.add(0, 0.4 + i * 0.6, 0), Opt.of("size", 1.8, "life", 1.4, "color", ASH, "alpha", 0.8));
+            level.sendParticles(ParticleTypes.WHITE_ASH, G.x, G.y + 1.0, G.z, 260, 0.4, 0.9, 0.4, 0.03);
+            level.sendParticles(ParticleTypes.ASH, G.x, G.y + 1.0, G.z, 120, 0.4, 0.9, 0.4, 0.03);
+            level.sendParticles(ParticleTypes.SOUL, G.x, G.y + 1.2, G.z, 18, 0.3, 0.6, 0.3, 0.03);
+            for (int i = 0; i < 4; i++) SkillFx.fx(level, "rpg:dust", G.add(0, 0.3 + i * 0.5, 0), Opt.of("size", 2.2, "life", 1.6, "color", ASH, "alpha", 0.85));
             BossKit.play(level, "block.sand.break", G, 0.6, 1.0);
             BossKit.play(level, "particle.soul_escape", G, 0.8, 1.0);
             ghost.remove();
         });
+        for (int t = 236; t < 290; t += 4) {
+            int tt = t;
+            Tasks.later(t, () -> {
+                Vec3 q = G.add(side.scale((tt - 236) * 0.06)).add(0, 0.6 + (tt - 236) * 0.02, 0);
+                level.sendParticles(ParticleTypes.WHITE_ASH, q.x, q.y, q.z, 24, 0.5, 0.4, 0.5, 0.02);
+            });
+        }
         List<Cutscene.Shot> shots = List.of(
-                // 1 그 사람의 어깨 너머 — 문 앞의 망자
-                new Cutscene.Shot(pp.add(d.scale(2.2)).add(side.scale(0.8)).add(0, 1.9, 0), pp.add(d.scale(1.6)).add(side.scale(0.7)).add(0, 1.85, 0), head, head, 90),
+                // 1 다가가며 — 문 앞의 망자 (가운데 거리 · 어깨 높이)
+                new Cutscene.Shot(G.add(d.scale(6.0)).add(side.scale(1.0)).add(0, 1.75, 0), G.add(d.scale(4.4)).add(side.scale(0.8)).add(0, 1.7, 0), head, head, 90),
                 // 2 망자의 얼굴 가까이 (똑바로 봄)
                 new Cutscene.Shot(head.add(d.scale(1.9)).add(side.scale(0.15)), head.add(d.scale(1.5)).add(side.scale(0.1)), head, head, 110),
                 // 3 흩어지는 망자 (조금 물러나)
