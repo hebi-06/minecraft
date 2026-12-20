@@ -675,18 +675,27 @@ public final class Ch7Scenes {
         if (hel == null || !hel.alive()) return;
         Vec3 from = hel.pos();
         HelActors.anim(hel, "vanish");
-        level.sendParticles(ParticleTypes.CLOUD, from.x, from.y + 1.5, from.z, 30, 0.9, 1.2, 0.9, 0.02);
-        level.sendParticles(ParticleTypes.SCULK_SOUL, from.x, from.y + 2, from.z, 14, 0.7, 1.4, 0.7, 0.02);
+        // 흩어짐: 검보라 먼지 · 영혼 · 거꾸로 빨려 드는 가루 (흰 구름 덩이는 1인칭 코앞에서 화면을 가렸음 — CI 50590573196)
+        mistPuff(level, from);
         BossKit.play(level, "entity.illusioner.mirror_move", from, 0.7, 0.8);
         Tasks.later(7, () -> {
             if (!hel.alive()) return;
             hel.place(to);
             hel.face(face);
             HelActors.anim(hel, "appear");
-            level.sendParticles(ParticleTypes.CLOUD, to.x, to.y + 0.6, to.z, 30, 0.9, 0.4, 0.9, 0.02);
-            level.sendParticles(ParticleTypes.SCULK_SOUL, to.x, to.y + 1.5, to.z, 10, 0.6, 1.0, 0.6, 0.02);
+            mistPuff(level, to);
             if (holdAfter != null) Tasks.later(10, () -> HelActors.hold(hel, holdAfter));
         });
+    }
+
+    /** 안개 걸음의 한 자리 (헬 키만큼 — 검보라 먼지 · 영혼 · 거꾸로 드는 가루) */
+    static void mistPuff(ServerLevel level, Vec3 feet) {
+        for (int i = 0; i < 4; i++) {
+            SkillFx.fx(level, "rpg:dust", feet.add((BossKit.random() - 0.5) * 1.4, 0.5 + i * 1.1, (BossKit.random() - 0.5) * 1.4),
+                    Opt.of("size", 2.4, "life", 1.1, "color", HelActors.DEEP, "alpha", 0.7));
+        }
+        level.sendParticles(ParticleTypes.SCULK_SOUL, feet.x, feet.y + 2, feet.z, 12, 0.6, 1.4, 0.6, 0.02);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, feet.x, feet.y + 2.2, feet.z, 50, 0.5, 1.5, 0.5, 0.05);
     }
 
     /** 물결 동안 헬의 기운 · 틈의 일렁임 (6틱마다 — 물결이 끝나거나 헬이 사라지면 멈춤) */

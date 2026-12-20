@@ -61,7 +61,10 @@ public final class HelRift {
     public static final double RIFT_Y = 1.4;
     /** 큰 손 크기 (배) · 틈 가운데에서 옆 거리 */
     static final double BIG = 5.2;
-    /** 거대한 손의 밑동 (틈에서 옆으로) — 30° 눕힌 팔 (edge) 의 갈고리 손가락이 틈 가장자리 (가운데 높이 · 반너비 약 2) 에 닿게 */
+    /**
+     * 거대한 손의 밑동 (틈에서 옆으로) — 30° 눕힌 팔 (edge) 의 갈고리 손가락 끝이 안쪽 9.7 · 높이 8.7 (5.2배): 두 손이 원 쪽에서 아치를 이루며 틈 밑 끝을 함께
+     * 움켜쥠 — 헬을 감싸는 아치 (CI 50590573196 사진첩 · 「망자의 여왕」 영상에서 확인)
+     */
     static final double BIG_SIDE = 9.4;
     static final double[] VIOLET = {0.66, 0.34, 1.0};
 
