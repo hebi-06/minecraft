@@ -108,17 +108,20 @@ final class RuneGlacier {
      */
     static final int SPEAR_IN = 5;
     static final int SPEAR_LIFT = 22;
-    static final int SPEAR_DROP = 26;
+    static final int SPEAR_DROP = 25;
     static final int SPEAR_HIT = 30;
     static final int SPEAR_HOLD = 15;
     static final double SPEAR_LEN = 11;
     static final double SPEAR_SINK = 1.5;
-    /** (CI 50602730600: 14° 로 곧게 내려오면 1인칭에서 창이 화면 위로 벗어나 꽂히는 순간에만 보였음 → 28° — 필드 너머 하늘에서 비스듬히 날아옴) */
-    static final double SPEAR_TILT = 28;
-    /** 창끝 높이 (꽂힐 축 위 — 땅 위 칸): 나타남 → 내려와 머묾 (1인칭 화면 위쪽 · 과녁 이름표 위) → 던지기 전 들림 */
-    static final double SPEAR_H0 = 9.0;
-    static final double SPEAR_H1 = 5.0;
-    static final double SPEAR_HL = 6.0;
+    /**
+     * (CI 50602730600: 14° 로 곧게 내려오면 1인칭에서 창이 화면 위로 벗어나 꽂히는 순간에만 보였음 → 28° 도 1인칭 (12° 내려다봄) 에서는 창끝이 화면 위 밖
+     * (CI 50603886306) → 45° — 필드 너머 낮은 하늘에서 과녁을 겨누고 시전자 쪽으로 비스듬히 내리꽂힘, 1인칭에서 창끝 · 촉이 화면 위쪽에 보임)
+     */
+    static final double SPEAR_TILT = 45;
+    /** 창끝 높이 (꽂힐 축 위 — 땅 위 칸, 45° 라 가운데에서 그만큼 너머): 나타남 → 내려와 머묾 (1인칭 화면 위쪽) → 던지기 전 물러남 */
+    static final double SPEAR_H0 = 7.5;
+    static final double SPEAR_H1 = 3.8;
+    static final double SPEAR_HL = 4.6;
     /** 붕괴 번쩍임 (들어옴 · 머묾 · 걷힘 초 — 3 · 6돌 돌파가 머묾 · 걷힘을 늘림): 기본보다 짧게 (첨탑이 번쩍임에 묻히지 않게 — 무간참역의 일섬과 같음) */
     static final double[] FLASH_TIME = {0.03, 0.0, 0.25};
 
@@ -914,7 +917,7 @@ final class RuneGlacier {
      *   <li>SPEAR_IN: 필드 너머 하늘 (꽂힐 축 위 — 촉이 땅 위 SPEAR_H0 칸) 에 거대한 얼음 창 (rpg:vfx/frost_spear — 얼음빛 날 · 속빛 룬 홈) 이 작게 나타나
      *       커지며 천천히 돌고 축을 따라 내려옴 (촉 높이 SPEAR_H1 — 1인칭 화면 위쪽) · 왕관 기둥 끝마다 서리 빛줄기가 창끝으로 모임 · 땅에 과녁 문양이 좁혀 듦</li>
      *   <li>SPEAR_LIFT: 반짝 빛나며 축을 따라 조금 물러남 (촉 높이 SPEAR_HL — 던지기 전 숨) · 바람 소리</li>
-     *   <li>SPEAR_DROP → SPEAR_HIT: 4틱에 내리꽂힘 (빨라지며 — 지나간 길에 눈꽃 · 빛 가루) → 촉이 SPEAR_SINK 칸 박힘 · 떨림 · 번쩍 · 고리 · 금 · 꽂힌 자리 둘레에
+     *   <li>SPEAR_DROP → SPEAR_HIT: 5틱에 내리꽂힘 (빨라지며 — 지나간 길에 눈꽃 · 빛 가루 · 빛줄기) → 촉이 SPEAR_SINK 칸 박힘 · 떨림 · 번쩍 · 고리 · 금 · 꽂힌 자리 둘레에
      *       얼음 결정 일곱이 피어남 · 고드름이 사방으로 → 필드 안 모든 적 위력 × mult2</li>
      *   <li>SPEAR_HIT + SPEAR_HOLD: 왕관 (2 + 3 + 40 틱에 부서짐) 과 함께 창이 산산조각 (얼음 조각 · 눈꽃이 창을 따라)</li>
      * </ol>
@@ -980,7 +983,7 @@ final class RuneGlacier {
             SkillFx.play(level, "item.trident.riptide_3", c, 0.7, 1.2);
             SkillFx.play(level, "entity.player.attack.sweep", c, 0.6, 1.0);
         });
-        // 내리꽂힘 (4틱 — 빨라지며): 지나간 길에 눈꽃 · 빛 가루
+        // 내리꽂힘 (5틱 — 빨라지며): 지나간 길에 눈꽃 · 빛 가루
         for (int j = 1; j <= SPEAR_HIT - SPEAR_DROP; j++) {
             final double u = j / (double) (SPEAR_HIT - SPEAR_DROP);
             fx.on(SPEAR_DROP + j - 1, () -> {
