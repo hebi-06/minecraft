@@ -621,7 +621,16 @@ public final class Quests {
         Notify.notify(sp, QuestText.noticeTag(q) + "퀘스트 수락 §r§f" + q.title + " §7- " + QuestText.objectiveText(q));
         SkillFx.playFor(sp, "random.orb", 0.9, 1);
         QuestFx.sparkle(sp, "minecraft:villager_happy");
+        try {
+            onAccepted.accept(sp, q);
+        } catch (RuntimeException ex) {
+            Mmorpg.LOG.warn("[mmorpg] quest accepted hook", ex);
+        }
     }
+
+    /** 2026-12-20 받은 뒤 · 끝낸 뒤 훅 (이야기 연출 — 7장 7-2 신전 문 닫기 · 뿔피리 · 7-7 「30년 만의 인사」): 앞의 것을 이어 부르게 감쌀 것 */
+    public static java.util.function.BiConsumer<ServerPlayer, Quest> onAccepted = (p, q) -> {};
+    public static java.util.function.BiConsumer<ServerPlayer, Quest> onFinished = (p, q) -> {};
 
     /** 포기 (끝낸 적이 있으면 완료로 되돌림, 무기 시험이면 빌린 무기도 돌려받음) */
     public static void abandon(ServerPlayer sp, Quest q) {
@@ -660,6 +669,11 @@ public final class Quests {
             if (q.main && q.type.equals("kill")) repeatOpened(sp, q);
         } catch (RuntimeException e) {
             Mmorpg.LOG.warn("[mmorpg] main quest fx", e);
+        }
+        try {
+            onFinished.accept(sp, q);
+        } catch (RuntimeException e) {
+            Mmorpg.LOG.warn("[mmorpg] quest finished hook", e);
         }
         return true;
     }

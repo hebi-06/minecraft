@@ -120,6 +120,7 @@ public final class Bosses {
             new BossVoidKnight(),
             new BossVoidKnight("void_knight_pass"), // 2026-12-19 6장 6-5 길목의 공허 기사 (같은 싸움 · 균열 곶 끝 · 「다시, 그 길목」 · 「맹세」)
             new BossHel(),
+            new BossHel("hel_story"), // 2026-12-20 7장 7-4 「예언의 마지막 줄」 (같은 싸움 · 약하게 · 2페이즈에서 「두 헬」 — HelStory)
             new BossLaeta(),
             new BossFortia());
 
@@ -424,15 +425,16 @@ public final class Bosses {
         if (a == null || encs.containsKey(a) || !MODS.containsKey(a.key)) return null;
         ServerLevel dim = Arena.levelOf(a);
         if (dim == null) return null;
-        Obj def = BOSSES.obj(a.key);
+        String key = keyFor(by, a);
+        Obj def = BOSSES.obj(key);
         long now = Tasks.now();
         Vec3 center = Arena.arenaCenter(a);
         Enc enc = new Enc();
         enc.a = a;
-        enc.key = a.key;
+        enc.key = key;
         enc.index = 0;
         enc.def = def;
-        enc.mod = MODS.get(a.key);
+        enc.mod = MODS.get(key);
         enc.dim = dim;
         enc.center = center;
         enc.feat = Arena.arenaFeatures(a);
@@ -477,6 +479,30 @@ public final class Bosses {
         say(enc, "§6[보스] §f" + (by != null ? by.getName().getString() : "누군가") + "님이 §6" + def.str("name") + "§f을(를) 깨웠습니다!");
         sound(enc, snd(enc, "summon"), enc.center, 0.8, 1);
         return enc;
+    }
+
+    /**
+     * 2026-12-20 같은 제단의 이야기 갈래 (7장 7-4 「예언의 마지막 줄」 — 사용자 "이야기용으로 약하게"): 부른 사람 (by) 에게 맞는 보스 키 (없으면 null —
+     * 제단 키 그대로). quest.Ch7Scenes 가 정함 (7-4 를 진행 중인 사람이 필드 헬 제단을 부르면 hel_story)
+     */
+    public static java.util.function.BiFunction<ServerPlayer, Arena.Altar, String> variant = (p, a) -> null;
+
+    /** 이 사람이 이 제단에서 부르는 보스 키 (갈래가 있고 그 모듈 · 설정이 있으면 갈래, 아니면 제단 키) */
+    public static String keyFor(ServerPlayer by, Arena.Altar a) {
+        if (by == null || a == null) return a == null ? null : a.key;
+        String v;
+        try {
+            v = variant.apply(by, a);
+        } catch (RuntimeException e) {
+            LOG.warn("[mmorpg] boss variant", e);
+            v = null;
+        }
+        return v != null && MODS.containsKey(v) && BOSSES.objOrNull(v) != null ? v : a.key;
+    }
+
+    /** 2026-12-20 이야기 끝 (BOSSES.<키>.storyEnd — 7장 헬: 2페이즈에 들면 연출로 넘어가고 처치로 침): 터지는 연출 · 쓰러지는 모습 없이 조용히 끝 */
+    public static boolean isStoryEnd(Obj def) {
+        return def != null && def.truthy("storyEnd");
     }
 
     /** 여러 마리 싸움의 한 마리: 설정 (units 한 줄) + 싸움 레벨 · 색 · 소리, 제 자리 = 가운데 + spawn */
@@ -1177,7 +1203,8 @@ public final class Bosses {
             // 보상 중에 오류가 나도 싸움은 반드시 정리 (보스가 무적으로 남지 않게)
             cleanup(enc);
             // 2026-12-19 신의 시험: 죽는 모습 · 죽음 연기 없이 맞는 칸만 치움 (몸 = 뼈 몸 배우는 모듈이 인사하고 거둠)
-            if (isTrial(enc.def)) {
+            // 2026-12-20 이야기 끝 (7장 헬) 도 — 모듈이 같은 자리 같은 자세의 배우로 바꿔 연출을 이음
+            if (isTrial(enc.def) || isStoryEnd(enc.def)) {
                 if (valid(b)) b.discard();
             } else killEntity(b);
         }
@@ -1341,6 +1368,8 @@ public final class Bosses {
         // 2026-12-19 신의 시험 (BOSSES.<키>.trial — 원소신이 힘의 일부로 겨루는 스토리 보스): 쓰러뜨린 것이 아니라 인정받은 것 — 글만 다르고 보상 · 퀘스트 셈은 같음,
         // 터지는 연출 없음 (모듈이 dying 에서 제 끝 인사를 함)
         boolean trial = isTrial(enc.def);
+        // 2026-12-20 이야기 끝 (7장 헬 — 「두 헬」 연출로 넘어감): 글 · 큰 글자 · 터지는 연출 없이 보상 · 퀘스트 셈만
+        boolean story = isStoryEnd(enc.def);
         // 보상 받을 사람: 지금 필드 안이거나 participantGrace 안에 때린 사람 (크리에이티브 · 관전은 빼고, 방금 쓰러진 사람은 받음)
         // 2026-12-03 도전한 파티만 (allowed) · 필드 밖에서 도운 파티원 (회복 · 보호막 · 버프 — participantGrace 안) 도
         Map<UUID, ServerPlayer> who = new LinkedHashMap<>();
@@ -1355,7 +1384,8 @@ public final class Bosses {
         for (ServerPlayer p : who.values()) {
             List<String> got = reward(enc, p);
             List<String> more = bonus.getOrDefault(p.getUUID(), List.of());
-            p.sendSystemMessage(Component.literal(BedrockText.toJava((trial ? "§6[시험] §f" + name + "의 시험 통과!" : "§6[보스] §f" + name + " 처치!") + " §7보상: §f"
+            p.sendSystemMessage(Component.literal(BedrockText.toJava((story ? "§6[이야기] §f" + name + "와의 싸움이 멈췄다" : trial ? "§6[시험] §f" + name + "의 시험 통과!"
+                    : "§6[보스] §f" + name + " 처치!") + " §7보상: §f"
                     + (got.isEmpty() ? "없음" : String.join("§7, §f", got))
                     + (more.isEmpty() ? "" : "\n§a[파티] §7기여도 덤: §f" + String.join("§7, §f", more)))));
         }
@@ -1379,19 +1409,20 @@ public final class Bosses {
         notifyBossKilled(enc.key, new ArrayList<>(who.values()));
         MinecraftServer server = enc.dim.getServer();
         String by = !names.isEmpty() ? String.join(", ", names) : lastHitter != null ? lastHitter.getName().getString() : "누군가";
-        server.getPlayerList().broadcastSystemMessage(Component.literal(BedrockText.toJava(trial ? "§6[시험] §e" + by + "§f님이 §6" + name + "§f에게 인정받았습니다!"
+        if (!story) server.getPlayerList().broadcastSystemMessage(Component.literal(BedrockText.toJava(trial ? "§6[시험] §e" + by + "§f님이 §6" + name + "§f에게 인정받았습니다!"
                 : "§6[보스] §e" + by + "§f님이 §6" + name + "§f을(를) 쓰러뜨렸습니다!")), false);
         enc.a.cooldownUntil = System.currentTimeMillis() + (long) (enc.def.numOr("cooldown", 600) * 1000);
         Arena.saveAltars();
         // 연출: 큰 폭발 + 소리, 보스는 바닐라 죽음
         double[] col = rgb(enc.def, "color");
-        if (!trial) {
+        if (!trial && !story) {
             for (int i = 0; i < 3; i++) {
                 SkillFx.fx(enc.dim, "rpg:bash_burst", new Vec3(at.x, at.y + 1 + i * 1.5, at.z), Opt.of("dir", new Vec3(0, 0, 1), "size", 3.0 + i, "life", 0.6, "color", col,
                         "alpha", 0.95));
             }
             SkillFx.fx(enc.dim, "rpg:shock_ring", new Vec3(at.x, at.y + 0.1, at.z), Opt.of("dir", Vec3.ZERO, "size", 5.0, "life", 0.9, "color", col, "alpha", 0.9));
         }
+        if (story) return;
         play(enc.dim, snd(enc, "death"), at, 0.9, 1);
         play(enc.dim, "random.totem", at, 1, 0.8);
         if (trial) title(enc, "§6§l시험 통과!", "§7" + name + "에게 인정받았습니다");

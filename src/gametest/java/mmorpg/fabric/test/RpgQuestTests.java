@@ -752,14 +752,49 @@ public final class RpgQuestTests {
         RpgGearTests.done(h, sp);
     }
 
+    /**
+     * 2026-12-20 7장 「망자의 여왕」 (사용자 "7-1 ~ 7-7 다"): 1단계는 6장 끝 (맹세) 뒤 · 55렙 · 하랄 (다리 앞) · 이야기 자리 목표 넷 (다리 물결 · 뿔 · 신전 문 · 등을 맞댐) ·
+     * 4단계 = 이야기 헬 (hel_story — 필드 헬 제단의 갈래: 7-4 를 진행 중일 때만, 필드 헬은 잠기지 않음) · 7단계 = 끝 (헬 → 하랄) · NPC 30 ~ 32
+     */
+    @GameTest(maxTicks = 40)
+    public void ch7StoryGate(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        Quest q1 = Quests.getQuest(SideQuests.nationId("ch7", 1));
+        h.assertTrue(q1 != null && q1.requires.equals(SideQuests.nationId("ch6", 6)) && q1.minLevel == 55 && q1.giver.equals("main_31"), "7-1 after 맹세 · 55 · Haral");
+        h.assertTrue(status(sp, q1.id).equals("locked"), "fresh player: locked (" + status(sp, q1.id) + ")");
+        for (int n = 30; n <= 32; n++) h.assertTrue(MainQuests.mainNpcByNumber(n) != null, "main NPC " + n);
+        for (int s : new int[] {1, 2, 3, 6}) {
+            Quest q = Quests.getQuest(SideQuests.nationId("ch7", s));
+            h.assertTrue(q != null && q.type.equals("scene") && q.count >= 1, "7-" + s + " scene goal");
+        }
+        String[] t = SideQuests.trialStep("hel_story");
+        h.assertTrue(t != null && t[0].equals(SideQuests.nationId("ch7", 4)) && t[2].equals("예언의 마지막 줄") && SideQuests.trialStep("hel") == null
+                && !SideQuests.trialLocked(sp, "hel"), "hel_story step 7-4 · field hel open");
+        mmorpg.core.Obj hs = mmorpg.fabric.boss.Arena.BOSSES.objOrNull("hel_story");
+        h.assertTrue(hs != null && mmorpg.fabric.boss.Bosses.isStoryEnd(hs) && hs.num("hp") < 400000 && hs.obj("claw").num("damage") < 600
+                && hs.obj("phase2").num("at") == 0.5 && mmorpg.fabric.boss.Bosses.module("hel_story") != null, "hel_story weaker · ends at phase 2");
+        // 갈래: 7-4 를 진행 중일 때만 이야기 헬
+        mmorpg.fabric.boss.Arena.Altar fake = new mmorpg.fabric.boss.Arena.Altar("hel", "minecraft:overworld", 0, 0, 0, true, 0);
+        h.assertTrue(mmorpg.fabric.boss.Bosses.keyFor(sp, fake).equals("hel"), "variant: hel before 7-4");
+        Quest q4 = Quests.getQuest(SideQuests.nationId("ch7", 4));
+        Quests.stateOf(sp).put(q4.id, new Quest.Entry("a", 0, 0));
+        h.assertTrue(mmorpg.fabric.boss.Bosses.keyFor(sp, fake).equals("hel_story"), "variant: hel_story while 7-4");
+        Quests.stateOf(sp).remove(q4.id);
+        Quest q7 = Quests.getQuest(SideQuests.nationId("ch7", 7));
+        h.assertTrue(q7 != null && q7.finale && q7.giver.equals("main_32") && q7.target.equals("main_31"), "7-7 30년 만의 인사: Hel → Haral");
+        org.slf4j.LoggerFactory.getLogger("mmorpg-quest-test").info("[quest-test] OK ch7: after 맹세 · scene goals · hel_story variant · 30년 만의 인사");
+        RpgGearTests.done(h, sp);
+    }
+
     @GameTest(maxTicks = 60)
     public void nationQuests(GameTestHelper h) {
         ServerPlayer sp = player(h);
         long count = Quests.sideQuests().stream().filter(q -> q.side.equals(SideQuests.NATION)).count();
         // 2026-12-19 번개 나라 10단계 「벼락맞이」 (신의 시험 이나에) — 번개 10 + 바위 9 + 5장 9 + 6장 6 (메인 이야기 — 같은 틀 · 6장 첫 단계는 5장 끝 뒤)
-        h.assertTrue(count == 34 && SideQuests.NATIONS.size() == 4, "nation quests " + count);
+        // 2026-12-20 + 7장 7 (첫 단계는 6장 끝 뒤)
+        h.assertTrue(count == 41 && SideQuests.NATIONS.size() == 5, "nation quests " + count);
         for (SideQuests.Nation n : SideQuests.NATIONS) {
-            String prev = n.id().equals("ch6") ? SideQuests.nationId("ch5", 9) : "";
+            String prev = n.id().equals("ch6") ? SideQuests.nationId("ch5", 9) : n.id().equals("ch7") ? SideQuests.nationId("ch6", 6) : "";
             int lv = 0;
             int finales = 0;
             for (int i = 1; i <= n.steps().size(); i++) {
@@ -772,7 +807,7 @@ public final class RpgQuestTests {
                     case "kill", "collect" -> h.assertTrue(!q.targetName.isEmpty() && q.count > 0, q.id + " target " + q.target + " " + q.targetName);
                     case "boss" -> h.assertTrue(!q.targetName.equals(q.target), q.id + " boss " + q.target);
                     case "advance" -> h.assertTrue(SideQuests.isStory(n) && q.count == 1, q.id + " advance (5-7)");
-                    case "scene" -> h.assertTrue(SideQuests.isStory(n) && q.count >= 1 && !q.targetName.isEmpty(), q.id + " scene (6-2 · 6-3)");
+                    case "scene" -> h.assertTrue(SideQuests.isStory(n) && q.count >= 1 && !q.targetName.isEmpty(), q.id + " scene (6-2 · 6-3 · 7-1 · 7-2 · 7-3 · 7-6)");
                     default -> h.fail(q.id + " type " + q.type);
                 }
                 if (q.finale) finales++;
@@ -857,7 +892,7 @@ public final class RpgQuestTests {
         h.assertTrue(Loot.monsterXp(sp, "scarecrow") > 0 && !Loot.xpCapped(sp, "scarecrow"), "xp at level 0");
         // 들어 있는 퀘스트 수 · 순서 (메인 3 + 6 × 46, 반복 25 (0.32.0 공허 5 · 2026-12-04 나라 섬 6 포함) · 왕실 7 · 전설 5 · 2026-11-28 나라 의뢰 18 (나라 둘 × 9))
         h.assertTrue(Quests.allQuests().stream().filter(q -> q.main).count() == 3 + 6L * MainQuests.PATH_STEPS, "main count");
-        h.assertTrue(Quests.sideQuests().size() == 71, "side count (2026-12-19 번개 나라 10단계 · 5장 9단계 · 6장 6단계) " + Quests.sideQuests().size());
+        h.assertTrue(Quests.sideQuests().size() == 78, "side count (2026-12-19 번개 나라 10단계 · 5장 9단계 · 6장 6단계 · 2026-12-20 7장 7단계) " + Quests.sideQuests().size());
         h.assertTrue(Quests.allQuests().get(0).id.equals(MainQuests.MAIN_START), "order");
         // 9단계 새 몬스터도 레벨 순서로 추천 (2렙 → 니세 Lv.4, 37렙 → 서리 거인 Lv.39)
         h.assertTrue(Loot.huntKind(2).equals("nisse") && Loot.huntKind(37).equals("frost_giant"), "hunt kind (new monsters) " + Loot.huntKind(2) + " " + Loot.huntKind(37));

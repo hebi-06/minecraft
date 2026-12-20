@@ -287,7 +287,9 @@ public final class VanillaModels {
             hit = ally ? null : InteractionElement.redirect(mob);
             // 2026-11-13 룬 스킬 몹도 1틱마다 (그림자 분신 · 기의 화신의 0.2초 주먹 비 — 2틱마다 보면 0 · 0.1초만 보여 주먹이 늘 거둔 자세로 멈춰 보임)
             String typeId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString();
-            quick = ally && (mmorpg.fabric.mob.TyrfingWarrior.JOB_MOBS.contains(typeId) || mmorpg.fabric.mob.TyrfingWarrior.RUNE_MOBS.contains(typeId));
+            // 2026-12-20 7장 이야기 배우 (헬 · 환영 헬 · 망자의 손) 도 — 연출의 느린 손짓 · 버티는 떨림
+            quick = ally && (mmorpg.fabric.mob.TyrfingWarrior.JOB_MOBS.contains(typeId) || mmorpg.fabric.mob.TyrfingWarrior.RUNE_MOBS.contains(typeId)
+                    || mmorpg.fabric.mob.TyrfingWarrior.STORY_MOBS.contains(typeId));
             if (hit != null) {
                 resizeHit();
                 addElement(hit);

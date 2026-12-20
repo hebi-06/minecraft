@@ -44,6 +44,7 @@ public final class FieldSetup {
     static {
         NEW_NPCS.put("rpg:field_npcs_ch5", java.util.Set.of(23, 24, 25, 26));
         NEW_NPCS.put("rpg:field_npcs_ch6", java.util.Set.of(27, 28, 29));
+        NEW_NPCS.put("rpg:field_npcs_ch7", java.util.Set.of(30, 31, 32));
     }
 
     /** 5장 자리표 키 (직업 교관 job_fire 도 이때 함께) */
@@ -191,6 +192,14 @@ public final class FieldSetup {
                 npcs, dummies, (System.nanoTime() - t0) / 1_000_000);
     }
 
+    /** 2026-12-20 NPC 32 (헬): 보이지 않음 · 크기 2.6 (보스 헬 모델 배우의 몸을 덮는 맞는 칸 — 누르면 대화) */
+    public static void helBody(Mannequin npc) {
+        npc.setInvisible(true);
+        var a = npc.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+        if (a != null) a.setBaseValue(2.6);
+        npc.refreshDimensions();
+    }
+
     /** 메인 퀘스트 NPC n 을 세움 (MainNpcs.mainNpcCommand 와 같은 기록 — 이미 세운 것이 기록에 있으면 건너뜀) */
     static boolean mainNpc(MinecraftServer server, ServerLevel level, int n, Vec3 at, Vec3 face, String dim) {
         MainQuests.MainNpc def = MainQuests.mainNpcByNumber(n);
@@ -208,6 +217,10 @@ public final class FieldSetup {
         if (n == 27) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/borgild", false);
         if (n == 28) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/haral", false);
         if (n == 29) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/sigrid", true);
+        // 7장 걀라르 다리 (시그리드 · 하랄) · 헬 (2026-12-20 — 몸은 보스 헬 모델 배우 field.HelRift: 마네킹은 보이지 않는 큰 맞는 칸 · 누르면 대화)
+        if (n == 30) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/sigrid", true);
+        if (n == 31) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/haral", false);
+        if (n == 32) helBody(npc);
         NpcData.refresh(npc, Quests.badgeCount(def.key()));
         NpcData.setMainRecord(def.key(), npc, at, dim);
         NpcData.notePos(npc, def.key(), at, dim);

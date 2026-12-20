@@ -40,8 +40,10 @@ public final class FieldWorld {
         FieldShrines.init(); // 2026-11-28 나라 섬: 벼락받이 사당의 밤 벼락
         FieldAmbient.init(); // 2026-11-28 공허 섬 시안: 폭포 물보라
         HelGate.init(); // 2026-12-04 사용자 "B로 하자": 7-2 헬헤임 신전 문 (그 사람에게만 보이는 문 · 봉인 · 뿔피리)
+        HelRift.init(); // 2026-12-20 7장 대균열 틈 (사용자 "모두에게 늘") · 붙잡는 망자의 손 · 헬 · 걀라르 다리의 망자
         mmorpg.fabric.quest.Ch5Scenes.init(); // 2026-12-19 5장 자리 연출 (「방패 성벽」 · 「불의 밤」 — 그 사람이 성벽에 가면)
         mmorpg.fabric.quest.Ch6Scenes.init(); // 2026-12-19 6장 자리 연출 (「틈을 여는 헬」 · 「망자의 전갈」 — 망루 · 북문)
+        mmorpg.fabric.quest.Ch7Scenes.init(); // 2026-12-20 7장 (걀라르 다리 물결 · 뿔피리 문 · 이야기 헬 갈래 · 등을 맞댐 · 30년 만의 인사)
         FireShields.init(); // 2026-12-19 5-6 무너진 성벽 줄을 그 사람에게만 다시 채움
     }
 

@@ -1246,7 +1246,7 @@ final class VanillaProbe {
                     // 2026-12-19 신의 시험 (BOSSES.<키>.trial): 싸움 전체 (1페이즈 · 거대한 형상 · 큰 북 · 풍년가 · 통과) 를 한 편에 — 더 길게
                     mmorpg.core.Obj bdef = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key);
                     FILM_FRAMES.add(mmorpg.fabric.boss.Bosses.isTrial(bdef) ? TRIAL_FRAMES : key.equals("surtr_wall") ? WALL_FRAMES
-                            : key.equals("void_knight_pass") ? KNIGHT_FRAMES : BOSS_FRAMES);
+                            : key.equals("void_knight_pass") ? KNIGHT_FRAMES : key.equals("hel_story") ? HEL_STORY_FRAMES : BOSS_FRAMES);
                     continue;
                 }
                 if (k.startsWith("runeboss:")) {
@@ -1648,7 +1648,8 @@ final class VanillaProbe {
         p.getAbilities().flying = true;
         p.onUpdateAbilities();
         // 먼저 그 자리 둘레 땅을 불러옴 (섬 맵 청크가 생김) · 2026-12-19 6장 (ch6_phantom · ch6_messenger — Ch6Scenes)
-        int len = which.startsWith("ch6_") ? mmorpg.fabric.quest.Ch6Scenes.film(p, which) : mmorpg.fabric.quest.Ch5Scenes.film(p, which);
+        int len = which.startsWith("ch7_") ? mmorpg.fabric.quest.Ch7Scenes.film(p, which)
+                : which.startsWith("ch6_") ? mmorpg.fabric.quest.Ch6Scenes.film(p, which) : mmorpg.fabric.quest.Ch5Scenes.film(p, which);
         if (len <= 0) {
             check("film scene " + which, false);
             Tasks.later(2, () -> film(p, step + 1));
@@ -1682,6 +1683,9 @@ final class VanillaProbe {
     /** 2026-12-19 6장 길목의 공허 기사 영상 (「다시, 그 길목」 330틱 · 싸움 조금 · KNIGHT_KILL_AT 에 쓰러뜨림 · 「맹세」 880틱) */
     static final int KNIGHT_FRAMES = 1440;
     static final int KNIGHT_KILL_AT = 520;
+    /** 2026-12-20 7장 이야기 헬 영상 (「망자의 여왕」 400틱 · 싸움 조금 · HEL_STORY_KILL_AT 에 절반 → 「두 헬」 760틱) */
+    static final int HEL_STORY_FRAMES = 1500;
+    static final int HEL_STORY_KILL_AT = 660;
     /** 성벽 위의 수르트 영상: 부른 뒤 이 틱에 쓰러뜨림 (「ㄳ」 연출이 남은 장 안에) */
     static final int WALL_KILL_AT = 520;
 
@@ -1704,7 +1708,7 @@ final class VanillaProbe {
             return;
         }
         // 2026-12-19 5장 성벽 위의 수르트 · 6장 길목의 공허 기사: 섬 맵 세계 (ci/vanilla_probe.sh — 이 묶음만 mmorpg:field) 의 제단에서 찍음
-        if (key.equals("surtr_wall") || key.equals("void_knight_pass")) {
+        if (key.equals("surtr_wall") || key.equals("void_knight_pass") || key.equals("hel_story")) {
             wallFilm(p, step, frames, key);
             return;
         }
@@ -1745,11 +1749,15 @@ final class VanillaProbe {
         ServerLevel level = p.level();
         MinecraftServer server = level.getServer();
         BlockPos pos = null;
-        for (mmorpg.fabric.field.FieldExtras.AltarSpot sp : mmorpg.fabric.field.FieldExtras.altars()) if (sp.key().equals(key)) pos = sp.pos();
+        // 2026-12-20 7장 이야기 헬: 필드 헬 제단 (갈래 — 이 사람이 부르면 hel_story)
+        boolean helStory = key.equals("hel_story");
+        String altarKey = helStory ? "hel" : key;
+        for (mmorpg.fabric.field.FieldExtras.AltarSpot sp : mmorpg.fabric.field.FieldExtras.altars()) if (sp.key().equals(altarKey)) pos = sp.pos();
         String dim = mmorpg.fabric.npc.NpcData.dimId(level);
         // 2026-12-19 6장 길목의 공허 기사: 가운데 남쪽 (앞장선 사람 자리 — scene.lead) 에서 북쪽 (돌다리) 을 봄 · 「맹세」 까지
-        boolean knight = key.equals("void_knight_pass");
-        int killAt = knight ? KNIGHT_KILL_AT : WALL_KILL_AT;
+        boolean knight = key.equals("void_knight_pass") || helStory;
+        int killAt = helStory ? HEL_STORY_KILL_AT : knight ? KNIGHT_KILL_AT : WALL_KILL_AT;
+        if (helStory) mmorpg.fabric.quest.Ch7Scenes.forceStory = p.getUUID();
         if (pos == null || !mmorpg.fabric.field.FieldWorld.isField(level)) {
             check("film " + key + ": field world altar", false);
             Tasks.later(2, () -> film(p, step + 1));
@@ -1763,14 +1771,14 @@ final class VanillaProbe {
         p.getAbilities().mayfly = true;
         p.getAbilities().flying = true;
         p.onUpdateAbilities();
-        double dz = knight ? -8 : 14;
+        double dz = helStory ? -10 : knight ? -8 : 14;
         int face = knight ? 180 : 0;
         run(server, String.format(java.util.Locale.ROOT, "tp %s %.2f %d %.2f %d 8", NAME, at.getX() + 0.5, at.getY() + 6, at.getZ() + 0.5 - dz, face));
         // 땅 (요새 · 테라스 · 신전 — 섬 맵 청크가 생김) 을 불러올 때까지
         Tasks.later(100, () -> {
             if (p.isRemoved()) return;
             mmorpg.fabric.boss.Arena.Altar al = mmorpg.fabric.boss.Arena.altarAt(dim, at);
-            if (al == null) al = mmorpg.fabric.boss.Arena.addAltar(key, dim, at);
+            if (al == null) al = mmorpg.fabric.boss.Arena.addAltar(altarKey, dim, at);
             al.field = true;
             al.built = true;
             al.cooldownUntil = 0;

@@ -145,6 +145,22 @@ GATE = pose(skirt={"p": [0, 4, 0]}, body={"r": [-10, 0, 0]}, head={"r": [-18, 0,
 BECKON = pose(rightArm={"r": [-74, 0, 18]}, leftArm={"r": [-10, 0, -8]}, head={"r": [6, 8, 0]}, body={"r": [4, 10, 0]})
 SINK = pose(body={"r": [10, 0, 0]}, head={"r": [-30, 0, 0]}, rightArm={"r": [-150, 0, 30]}, leftArm={"r": [-150, 0, -30]}, hairBack={"r": [-20, 0, 0]})
 
+# ---------------------------------------------------------------- 7장 이야기 (2026-12-20 — 진짜 헬 · 환영 헬 배우 rpg:story_hel · story_hel_phantom 이 같은 동작을 씀)
+# 손을 뻗어 허공에 틈을 엶 (6-2 · 7-4 환영): 검은 오른팔을 앞으로 곧게 · 오른 어깨가 앞으로 (몸 Y −) · 고개를 조금 숙여 손끝을 봄
+REACH = pose(body={"r": [6, -12, 0]}, head={"r": [6, -8, 0]}, rightArm={"r": [tremble(-86, 1.0, 1200), -8, 8]}, leftArm={"r": [-6, 0, -12]},
+             hairBack={"r": [6, 0, 0]})
+# 망자의 손으로 틈을 붙잡음 (대균열 앞 · 7-6 · NPC): 두 팔을 앞 아래로 · 손바닥이 땅 쪽 · 버티는 떨림 · 고개를 숙여 집중
+HOLD = pose(body={"r": [8, 0, 0]}, head={"r": [12, 0, 0]}, rightArm={"r": [tremble(-56, 2.0, 1300), 0, 26]}, leftArm={"r": [tremble(-56, 2.0, 1300, 70), 0, -26]},
+            hairBack={"r": [-2, 0, 0]}, skirt={"p": [0, -1, 0]})
+# 틈 닫기 (7-4 「두 헬」): 두 팔을 앞으로 활짝 (떪) → 커튼을 닫듯 두 팔을 가운데로 모아 내림
+CLOSE_OPEN = pose(body={"r": [-6, 0, 0]}, head={"r": [-4, 0, 0]}, rightArm={"r": [tremble(-84, 1.6, 1500), 0, 44]}, leftArm={"r": [tremble(-84, 1.6, 1500, 50), 0, -44]},
+                  hairBack={"r": [4, 0, 0]}, skirt={"p": [0, 2, 0]})
+CLOSE_SHUT = pose(body={"r": [14, 0, 0]}, head={"r": [10, 0, 0]}, rightArm={"r": [-64, 0, -12]}, leftArm={"r": [-64, 0, 12]}, hairBack={"r": [4, 0, 0]},
+                  skirt={"p": [0, -1, 0]})
+# 고개를 숙임 (7-7 — 헬이 처음으로): 몸 · 고개를 깊이 · 두 팔은 몸 앞에 가지런히
+# 2026-12-20 미리 보기: 머리카락 (몸이 부모 — 바닥까지 긴 판) 은 몸이 숙는 만큼 거꾸로 돌려야 늘어짐 (+ 면 뒤로 들림 — 망토처럼 보였음)
+BOW = pose(body={"r": [20, 0, 0]}, head={"r": [24, 0, 0]}, rightArm={"r": [-14, 0, -6]}, leftArm={"r": [-14, 0, 6]}, hairBack={"r": [-14, 0, 0]}, skirt={"p": [0, -1, 0]})
+
 
 def thin(p, k):
     """안개로 흩어지는 모습: 가로로 가늘고 (k) 세로로 길게 (skirt — 몸 전체)"""
@@ -209,4 +225,14 @@ def anims():
     a["spawn"] = seq([(0, gone(under(N, 48))), (0.1, thin(under(N, 40), 0.3)), (0.7, thin(under(N, 8), 0.8)), (1.0, N), (1.3, BECKON), (1.65, BECKON), (1.9, N)])
     # 죽음 (1초 — 바닐라가 1초 뒤 치움): 두 팔을 들고 안개 속으로 가라앉으며 흩어짐
     a["die"] = seq([(0, N), (0.3, SINK), (0.7, thin(under(SINK, 18), 0.5)), (1.0, gone(under(SINK, 40)))], loop="hold_on_last_frame")
+    # 7장 이야기 배우 (끝 자세를 지킴 → _rec 로 기본)
+    a["reach"] = seq([(0, N), (0.25, blend(N, REACH, 0.55)), (0.6, REACH)], loop="hold_on_last_frame")
+    a["reach_rec"] = seq([(0, REACH), (0.6, N)])
+    a["hold"] = seq([(0, N), (0.6, HOLD)], loop="hold_on_last_frame")
+    a["hold_rec"] = seq([(0, HOLD), (0.6, N)])
+    a["close_ready"] = seq([(0, N), (0.5, CLOSE_OPEN)], loop="hold_on_last_frame")
+    a["close"] = seq([(0, CLOSE_OPEN), (0.35, blend(CLOSE_OPEN, CLOSE_SHUT, 0.7)), (0.7, CLOSE_SHUT)], loop="hold_on_last_frame")
+    a["close_rec"] = seq([(0, CLOSE_SHUT), (0.6, N)])
+    a["bow"] = seq([(0, N), (0.9, BOW)], loop="hold_on_last_frame")
+    a["bow_rec"] = seq([(0, BOW), (0.8, N)])
     return a

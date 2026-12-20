@@ -107,9 +107,20 @@ public final class BossHel implements BossModule {
     /** 시험 · 사진첩: 다음 pick 에서 이 패턴 (claw · hands · divide · river · gaze · blink · awaken · bridge · gate — 쓰면 비움) */
     public static String forceNext;
 
+    /** 이 모듈이 맡은 보스 키 (hel · 2026-12-20 7장 이야기 헬 hel_story — 같은 싸움 · 약하게 · 연출 둘, HelStory) */
+    private final String key;
+
+    public BossHel() {
+        this(KEY);
+    }
+
+    public BossHel(String key) {
+        this.key = key;
+    }
+
     @Override
     public String key() {
-        return KEY;
+        return key;
     }
 
     // ------------------------------------------------------------ 기억
@@ -1306,6 +1317,8 @@ public final class BossHel implements BossModule {
             BossKit.hintSay(x, "§3[보스] 헬: §f모든 공격이 매우 아픈 대신 선딜레이가 깁니다 — 바닥의 §b영혼 빛 예고§f를 보고 피하세요 (방패로 막을 수 없음)");
             BossKit.hintSay(x, "§4[보스] 제한 시간 " + clock((long) x.def.obj("enrage").num("limit")) + " §f— 넘기면 §4헬헤임의 문§f이 열려 필드 안 모두 즉사합니다 (위 막대)");
         }));
+        // 2026-12-20 7장 이야기 헬: 「망자의 여왕」 (체력 · 무적 · 싸움 시계를 연출 뒤로 — 위 등장 틀을 갈음)
+        if (HelStory.on(enc)) HelStory.arrive(enc, m, now);
         timerTick(enc, now);
     }
 
@@ -1357,7 +1370,11 @@ public final class BossHel implements BossModule {
     public void afterHurt(Bosses.Unit u, ServerPlayer p, double amount, double left) {
         M m = mem(u);
         if (m == null || m.phase2 || m.awakenPending) return;
-        if (u.api.ratio(u) <= u.def.obj("phase2").num("at")) m.awakenPending = true;
+        if (u.api.ratio(u) <= u.def.obj("phase2").num("at")) {
+            // 2026-12-20 7장 이야기 헬: 2페이즈에 들면 처치로 침 → dying 에서 「두 헬」
+            if (HelStory.on(u)) HelStory.end(u, p);
+            else m.awakenPending = true;
+        }
     }
 
     /** 원거리 견제: 패턴 · 안개 속 · 각성 · 다리 · 문 동안은 쉼 */
@@ -1388,6 +1405,12 @@ public final class BossHel implements BossModule {
         M m = mem(enc);
         if (m == null) return;
         m.move = null;
+        // 2026-12-20 7장 이야기 헬: 쓰러지지 않음 — 같은 자리의 헬 배우로 바꿔 「두 헬」 (보스 엔티티는 Bosses 가 조용히 치움)
+        if (HelStory.on(enc)) {
+            if (ok(enc.boss)) enc.boss.setInvisible(true);
+            HelStory.twoHels(enc, m);
+            return;
+        }
         if (ok(enc.boss)) {
             enc.boss.setInvisible(false);
             try {

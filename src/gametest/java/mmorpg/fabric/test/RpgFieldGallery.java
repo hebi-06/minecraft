@@ -196,7 +196,11 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             new Shot("fr_16_void_field", 170, 108, -4995, 90, 80, -5080),
             // 2026-12-03 사용자 "헬도 같이 하자": 원 담장을 뺀 원 가장자리 · 이음 바닥 · 흩뜨린 열주 (서쪽 · 동남쪽에서)
             new Shot("fr_17_hel_edge_west", -62, 98, -5596, 4, 83, -5578),
-            new Shot("fr_18_hel_edge_southeast", 56, 97, -5540, -6, 83, -5584));
+            new Shot("fr_18_hel_edge_southeast", 56, 97, -5540, -6, 83, -5584),
+            // 2026-12-20 7장: 대균열 틈 (원 북쪽 · 거상 둘 사이 — 땅의 금 · 허공의 틈 · 붙잡는 망자의 손 · 틈 앞의 헬) · 걀라르 다리 양옆의 망자
+            new Shot("fr_19_rift", 0, 88, -5574, 0, 94, -5615),
+            new Shot("fr_20_rift_side", 24, 93, -5598, 0, 92, -5615),
+            new Shot("fr_21_bridge_dead", 9.5, 82, -5418, 9.5, 81.5, -5446));
 
     /**
      * only=fieldd: 2026-11-29 보스 영역 열 곳 (사용자 "이런 느낌으로 다른 섬도 하자") — 어귀 위 (자리표 view_보스) 에서 원 뒤 신전 (look_보스) 쪽.

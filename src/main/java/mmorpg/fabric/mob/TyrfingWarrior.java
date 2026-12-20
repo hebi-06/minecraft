@@ -69,9 +69,16 @@ public class TyrfingWarrior extends BedrockMob {
     /** 2026-11-12 직업 스킬의 3D 몹 (tools/job_mobs_art.py — 움직임은 rune.RuneMob 을 쓰는 스킬): 드라군의 붉은 용 · 2026-11-13 워로드의 곰의 혼 · 망령 사신 */
     public static final java.util.Set<String> JOB_MOBS = java.util.Set.of("rpg:job_dragon", "rpg:job_bear", "rpg:job_reaper", "rpg:job_hand", "rpg:job_maw", "rpg:job_tome", "rpg:job_phoenix", "rpg:job_shade_archer");
 
+    /**
+     * 2026-12-20 7장 이야기 배우 (tools/ch7_actors.py · tools/story_mobs_art.py — 움직임은 rune.RuneMob 을 쓰는 연출 · 대균열 틈): 진짜 헬 · 환영 헬 (보스 헬
+     * 모델 · 동작) · 망자의 손
+     */
+    public static final java.util.Set<String> STORY_MOBS = java.util.Set.of("rpg:story_hel", "rpg:story_hel_phantom", "rpg:story_dead_hand");
+
     /** 이 몹 (스스로 생각하지 않고 스킬이 움직이는 아군 몹) 꼴로 등록할 엔티티 id 인지 */
     public static boolean isAllyId(String id) {
-        return ID.equals(id) || CREW_ID.equals(id) || WOLF_ID.equals(id) || SALAMANDER_ID.equals(id) || RUNE_MOBS.contains(id) || JOB_MOBS.contains(id);
+        return ID.equals(id) || CREW_ID.equals(id) || WOLF_ID.equals(id) || SALAMANDER_ID.equals(id) || RUNE_MOBS.contains(id) || JOB_MOBS.contains(id)
+                || STORY_MOBS.contains(id);
     }
 
     /** 전사 하나를 at (발) 에 yaw (자바 각도) 로 세움 — maxAge 틱 뒤 스스로 사라짐. 못 세우면 null */

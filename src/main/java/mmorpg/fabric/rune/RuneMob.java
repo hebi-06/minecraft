@@ -153,6 +153,16 @@ public final class RuneMob {
         x.playAnimation(fullName);
     }
 
+    /** 2026-12-20 다른 몹의 동작 이름 그대로 · 끝 자세를 다음 동작까지 (7장 헬 배우 — 보스 헬의 동작 animation.rpg.boss.hel.*) */
+    public void holdFull(String fullName) {
+        x.playAnimation(fullName, null, "0");
+    }
+
+    /** 2026-12-20 엔티티 (연출이 손으로 · 시험) */
+    public TyrfingWarrior entity() {
+        return x;
+    }
+
     /** dir 쪽을 봄 (수평) */
     public void face(Vec3 dir) {
         if (dir == null || Math.hypot(dir.x, dir.z) < 1e-4) return;

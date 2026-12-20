@@ -101,7 +101,8 @@ public final class BossFields {
         Long last = asked.get(p.getUUID());
         if (last != null && now - last < 40) return;
         asked.put(p.getUUID(), now);
-        Obj def = Arena.BOSSES.obj(a.key);
+        // 2026-12-20 같은 제단의 이야기 갈래 (7장 헬 — 7-4 를 진행 중인 사람에게는 이야기 헬)
+        Obj def = Arena.BOSSES.obj(Bosses.keyFor(p, a));
         if (p.isShiftKeyDown() && Arena.canManage(p)) {
             Bosses.manageMenu(p, a);
             return;

@@ -299,35 +299,32 @@ public final class Ch6Scenes {
             return;
         }
         w.scene = true;
-        // 여인은 남쪽 (전초기지) 을 봄 — 오른쪽 = 서쪽 (−x)
+        // 여인은 남쪽 (전초기지) 을 봄 — 오른쪽 = 서쪽 (−x).
+        // 2026-12-20 7장 카드 "환영도 헬 보스 모델로 (Recommended)": 사람 스킨 배우 → 보스 헬 모델의 환영 헬 (rpg:story_hel_phantom — 크기 2 · 검보라 빛 테 ·
+        // 뺨 · 손등의 금 같은 무늬). 7-4 「두 헬」 에서 같은 모습이 진짜 헬 곁에 섬
         Vec3 fwd = new Vec3(0, 0, 1);
         Vec3 right = new Vec3(-1, 0, 0);
-        Vec3 hand = P.add(fwd.scale(0.75)).add(right.scale(0.35)).add(0, 1.45, 0);
-        Vec3 rift = P.add(fwd.scale(1.9)).add(right.scale(0.35)).add(0, 1.5, 0);
+        Vec3 hand = HelActors.reachHand(P, fwd);
+        Vec3 rift = hand.add(fwd.scale(1.3)).add(0, -0.2, 0);
         w.rift = new Vec3(rift.x, P.y, rift.z);
-        Vec3 headP = P.add(0, 1.62, 0);
-        RigActor[] hel = new RigActor[1];
-        Tasks.later(2, () -> {
-            hel[0] = RigActor.spawn(level, P, 0F, new RigActor.Look("/assets/rpg/textures/entity/god/hel_phantom.png", true, null, null, null).bright()).outline(0x9B4DFF);
-        });
+        Vec3 headP = P.add(0, HelActors.HEAD, 0);
+        mmorpg.fabric.rune.RuneMob[] hel = new mmorpg.fabric.rune.RuneMob[1];
+        Tasks.later(2, () -> hel[0] = HelActors.hel(level, true, P, fwd, PHANTOM + 40));
         // 흔적 1: 몸 윤곽을 따라 번지는 검보라 빛 (내내)
-        for (int t = 4; t < 430; t += 5) {
+        for (int t = 4; t < 430; t += 4) {
             Tasks.later(t, () -> {
                 if (hel[0] == null || !hel[0].alive()) return;
-                Vec3 q = P.add((BossKit.random() - 0.5) * 0.9, 0.2 + BossKit.random() * 1.7, (BossKit.random() - 0.5) * 0.6);
-                SkillFx.fx(level, "rpg:ember", q, Opt.of("size", 0.45, "life", 0.6, "speed", 0.3, "color", VIOLET, "alpha", 0.9));
+                HelActors.phantomAura(level, P, fwd);
             });
         }
         // 2 손을 뻗음 → 허공에 작은 틈 · 손등의 무늬 (흔적 2)
-        Tasks.later(112, () -> {
-            if (hel[0] != null) hel[0].play("st_reach", 1F);
-        });
-        for (int t = 130; t < 240; t += 6) {
-            Tasks.later(t, () -> SkillFx.fx(level, "rpg:ember", hand.add((BossKit.random() - 0.5) * 0.2, (BossKit.random() - 0.5) * 0.2, 0),
-                    Opt.of("size", 0.35, "life", 0.4, "speed", 0.2, "color", PINK, "alpha", 0.95)));
+        Tasks.later(112, () -> HelActors.hold(hel[0], "reach"));
+        for (int t = 130; t < 240; t += 5) {
+            Tasks.later(t, () -> SkillFx.fx(level, "rpg:ember", hand.add((BossKit.random() - 0.5) * 0.3, (BossKit.random() - 0.5) * 0.3, (BossKit.random() - 0.5) * 0.3),
+                    Opt.of("size", 0.45, "life", 0.45, "speed", 0.25, "color", PINK, "alpha", 0.95)));
         }
         Tasks.later(150, () -> {
-            RuneKit.rfx2(level, "rift", rift, Opt.of("dir", new Vec3(0, 1, 0), "size", 0.9, "life", 14.0, "grow", 0.6, "alpha", 0.95, "fade", 0.2), PINK, LIGHT);
+            RuneKit.rfx2(level, "rift", rift, Opt.of("dir", new Vec3(0, 1, 0), "size", 1.3, "life", 14.0, "grow", 0.6, "alpha", 0.95, "fade", 0.2), PINK, LIGHT);
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, rift.x, rift.y, rift.z, 40, 0.3, 0.6, 0.3, 0.2);
             BossKit.play(level, "entity.warden.sonic_charge", rift, 1.2, 1.2);
             BossKit.play(level, "block.glass.break", rift, 0.5, 0.8);
@@ -336,8 +333,8 @@ public final class Ch6Scenes {
         Tasks.later(262, () -> BossKit.play(level, "entity.warden.nearby_closer", headP, 0.6, 0.8));
         // 4 틈에서 쏟아지는 공허 생물 · 여인은 검보라 연기로 흩어짐 (흔적 1 · 두 번째)
         Tasks.later(344, () -> {
-            RuneKit.rfx2(level, "rift", rift, Opt.of("dir", new Vec3(0, 1, 0), "size", 2.6, "life", 8.0, "grow", 0.5, "alpha", 0.95, "fade", 0.3), PINK, LIGHT);
-            RuneKit.skyFlare(level, rift, 8, VIOLET, LIGHT, Opt.of("life", 0.6));
+            RuneKit.rfx2(level, "rift", rift, Opt.of("dir", new Vec3(0, 1, 0), "size", 3.2, "life", 8.0, "grow", 0.5, "alpha", 0.95, "fade", 0.3), PINK, LIGHT);
+            RuneKit.skyFlare(level, rift, 9, VIOLET, LIGHT, Opt.of("life", 0.6));
             BossKit.play(level, "entity.warden.sonic_boom", rift, 0.6, 1.4);
         });
         for (int i = 0; i < MAX_ALIVE; i++) {
@@ -349,26 +346,19 @@ public final class Ch6Scenes {
             });
         }
         Tasks.later(430, () -> {
-            if (hel[0] != null) {
-                for (int i = 0; i < 4; i++) SkillFx.fx(level, "rpg:dust", P.add((BossKit.random() - 0.5) * 1.2, 0.4 + i * 0.45, (BossKit.random() - 0.5) * 1.2),
-                        Opt.of("size", 2.4, "life", 1.6, "color", DEEP, "alpha", 0.85));
-                level.sendParticles(ParticleTypes.REVERSE_PORTAL, P.x, P.y + 1, P.z, 60, 0.4, 0.9, 0.4, 0.05);
-                level.sendParticles(ParticleTypes.LARGE_SMOKE, P.x, P.y + 1, P.z, 24, 0.4, 0.8, 0.4, 0.02);
-                BossKit.play(level, "entity.illusioner.mirror_move", P, 0.7, 1.0);
-                hel[0].remove();
-            }
+            if (hel[0] != null && hel[0].alive()) HelActors.dissolve(level, hel[0], P, 10);
         });
         List<Cutscene.Shot> shots = List.of(
-                // 1 망루 앞 (지붕 · 기둥 밖) 에서 목책 너머 눈밭으로 다가감 (달 없는 밤 — 흰 얼굴의 여인)
-                new Cutscene.Shot(W.add(-1.0, 1.2, -2.6), W.add(-3.5, -1.0, -9.0), P.add(0, 1.0, 0), P.add(0, 1.3, 0), 120),
+                // 1 망루 앞 (지붕 · 기둥 밖) 에서 목책 너머 눈밭으로 다가감 (달 없는 밤 — 흰 얼굴의 여인 · 크기 2 라 눈높이를 올림)
+                new Cutscene.Shot(W.add(-1.0, 1.2, -2.6), W.add(-3.5, -0.4, -9.0), P.add(0, 2.4, 0), P.add(0, 3.0, 0), 120),
                 // 2 여인의 손 (오른쪽 앞 — 손등 · 허공의 작은 틈)
-                new Cutscene.Shot(P.add(right.scale(2.8)).add(fwd.scale(2.0)).add(0, 1.6, 0), P.add(right.scale(2.3)).add(fwd.scale(1.7)).add(0, 1.55, 0), hand,
+                new Cutscene.Shot(P.add(right.scale(4.2)).add(fwd.scale(3.4)).add(0, 4.2, 0), P.add(right.scale(3.6)).add(fwd.scale(3.0)).add(0, 4.0, 0), hand,
                         lerpV(hand, rift, 0.5), 120),
                 // 3 옆얼굴 (왼쪽 — 뺨의 무늬)
-                new Cutscene.Shot(P.add(right.scale(-1.6)).add(fwd.scale(0.7)).add(0, 1.72, 0), P.add(right.scale(-1.35)).add(fwd.scale(0.6)).add(0, 1.7, 0),
-                        headP.add(fwd.scale(0.1)), headP.add(fwd.scale(0.1)), 100),
+                new Cutscene.Shot(P.add(right.scale(-3.0)).add(fwd.scale(1.5)).add(0, HelActors.HEAD + 0.2, 0), P.add(right.scale(-2.5)).add(fwd.scale(1.3)).add(0, HelActors.HEAD + 0.1, 0),
+                        headP.add(fwd.scale(0.3)), headP.add(fwd.scale(0.3)), 100),
                 // 4 북문과 여인 사이 (옆 높이) 에서 틈 — 쏟아지는 공허 생물 · 흩어지는 여인
-                new Cutscene.Shot(lerpV(G, P, 0.45).add(3.4, 2.6, 0), lerpV(G, P, 0.5).add(2.8, 2.2, 0), P.add(0, 1.4, 0), rift.add(0, -0.6, 0), PHANTOM - 340));
+                new Cutscene.Shot(lerpV(G, P, 0.5).add(4.4, 3.4, 0), lerpV(G, P, 0.55).add(3.8, 3.0, 0), P.add(0, 2.6, 0), w.rift.add(0, 1.2, 0), PHANTOM - 340));
         List<Cutscene.Line> lines = List.of(new Cutscene.Line(438, PHANTOM, "병사", "헬이다! 헬이 틈을 연다!"));
         Cutscene.play(level, List.of(p), shots, lines, null);
         Tasks.later(PHANTOM + 2, () -> {

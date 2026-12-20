@@ -1235,6 +1235,26 @@
         "haral": [-2.5, 0, 21.5],
         "kingScale": 1.6
       }
+    },
+    "hel_story": {
+      "_comment": "2026-12-20 7장 7-4 「예언의 마지막 줄」 (사용자 카드 \"이야기용으로 약하게\" — 혼자서도 2페이즈까지): 필드 헬과 같은 싸움 (extends hel — 패턴 · 신전 · 엔티티 그대로) 을 체력 18만 (엔티티 220만을 HelStory 가 바꿈) · 피해 약 1/4 로. 2페이즈 (체력 절반) 에 들면 처치로 치고 「두 헬」 연출 (storyEnd — 터지는 연출 · 쓰러지는 모습 없이). 7-4 를 진행 중인 사람이 필드 헬 제단을 부를 때만 이 갈래 (Bosses.variant — quest.Ch7Scenes). 등장은 「망자의 여왕」 (HelStory). 보상은 필드 헬보다 적게 (한 번뿐인 이야기 싸움이라도 함께 온 사람이 같은 보상을 받음).",
+      "extends": "hel",
+      "title": "예언의 마지막 줄",
+      "story": true,
+      "storyEnd": true,
+      "hp": 180000,
+      "party": "1~4명 (혼자서도 2페이즈까지 — 이야기 싸움)",
+      "recommend": "1~4명",
+      "cooldown": 60,
+      "sky": 18000,
+      "claw": {"damage": 340},
+      "hands": {"damage": 340},
+      "divide": {"damage": 340},
+      "river": {"damage": 340},
+      "gaze": {"damage": 340},
+      "bridge": {"damage": 340},
+      "far": {"damage": 300},
+      "loot": {"emerald": [28, 36], "xp": 160, "ticket": [1, 1, 0.5], "ticketAdv": [1, 1, 0.15], "stone": [8, 10], "bright": [1, 1, 0.3], "scroll": [1, 1, 0.3], "ore": [3, 4], "hel_claw": [1, 1, 0.15], "dead_mist": [1, 1, 0.15]}
     }
   },
   "BOSS_HINTS": {

@@ -278,7 +278,7 @@ public final class HelGate {
         return d != null && d.copyTag().getBooleanOr(HORN_TAG, false);
     }
 
-    static boolean hasHorn(ServerPlayer p) {
+    public static boolean hasHorn(ServerPlayer p) {
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (isHorn(p.getInventory().getItem(i))) return true;
         return false;
     }

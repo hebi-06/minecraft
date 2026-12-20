@@ -46,6 +46,10 @@ public final class FieldHel {
         avenue(main, R, F);
         statues(main);
         colonnade(main, R);
+        // 2026-12-20 7장 대균열 틈 (사용자 "모두에게 늘" — 원 북쪽 · 거상 둘 사이): 갈라진 땅 · 자리표 (허공의 틈 · 붙잡는 손 · 헬은 게임 쪽 field.HelRift)
+        rift(main);
+        // 7장 시그리드 (NPC 30 — 망자의 길 끝 · 신전 문 앞: 7-3 뿔피리 · 7-4 이야기 헬 · 7-5)
+        main.mark("npc_30", -3.5, 1, R + 7.5, "north");
         bps.add(main);
         graves(bps, sx, g, sz, R);
         // 마른 나무 · 갈비뼈 (영역 둘레 — 제 땅 높이)
@@ -221,6 +225,7 @@ public final class FieldHel {
                 if (Math.abs(dz) < 30 && Math.abs(dx) > 27 && Math.abs(dx) < 50) continue; // 열주 · 동서 길
                 if (Math.abs(dx + 52) < 14 && Math.abs(dz - 8) < 12) continue; // 갈비뼈
                 if (Math.abs(Math.abs(dx) - 14) < 7 && Math.abs(dz + 27) < 7) continue; // 거상 둘
+                if (Math.abs(dx) < 13 && dz < -24 && dz > RIFT_Z - 26) continue; // 2026-12-20 대균열 틈 (7장 — 틈 · 붙잡는 손 · 헬이 가려지지 않게)
                 t.sample(x, z, c);
                 if (c.island == null || !c.land() || c.hasWater() || c.coast < 6 || c.floatTop > c.floatBottom) continue;
                 if ((c.flags & (FieldTerrain.ROAD | FieldTerrain.ROAD_EDGE | FieldTerrain.RIVER | FieldTerrain.LANDING)) != 0) continue;
@@ -338,6 +343,7 @@ public final class FieldHel {
             if (Math.abs(dx) < 12 && dz > 0) continue; // 망자의 길 · 섬 길
             if (dz > R + 4 && dz < 64 && Math.abs(dx) < 50) continue; // 무덤 들 (따로 몇 그루)
             if (Math.abs(Math.abs(dx) - 14) < 7 && Math.abs(dz + 27) < 8) continue; // 거상 둘
+            if (Math.abs(dx) < 15 && dz < -24 && dz > RIFT_Z - 28) continue; // 2026-12-20 대균열 틈 (7장)
             if (Math.abs(dx + 52) < 12 && Math.abs(dz - 8) < 12) continue; // 갈비뼈
             if (Math.abs(dz) < 24 && Math.abs(dx) > 30 && Math.abs(dx) < 54) continue; // 열주 · 동서 길
             t.sample(x, z, c);
@@ -475,6 +481,50 @@ public final class FieldHel {
         b.set(-3, 1, -2, "minecraft:skeleton_skull[rotation=5]");
     }
 
+    // ------------------------------------------------------------------ 대균열 틈 (7장)
+
+    /** 틈 가운데 줄 (원 가운데에서 z — 북쪽 = −) · 헬이 서는 자리 (틈을 등지고 남쪽을 봄) */
+    public static final int RIFT_Z = -35;
+    public static final double HEL_Z = -28.5;
+
+    /**
+     * 2026-12-20 7장 「망자의 여왕」 대균열 틈 (사용자 카드 "모두에게 늘 (Recommended)" — 헬이 30년 동안 망자의 손으로 붙잡은 틈): 원 북쪽 거상 둘 사이 땅이
+     * 남북으로 꺾이며 갈라짐 — 금 안은 한 칸 아래 우는 흑요석 (보랏빛 눈물) · 가장자리 흑요석 · 검은 콘크리트 · 깨진 심층암 타일, 둘레 흩어진 뼈 · 해골 · 영혼 흙.
+     * 허공의 찢어진 틈 (표시 엔티티) · 틈 가장자리를 쥔 거대한 망자의 손 (3D 배우) · 헬 (NPC 32 의 몸) 은 게임 쪽 (field.HelRift — 자리표 hel_rift).
+     */
+    static void rift(Blueprint b) {
+        int cz = RIFT_Z;
+        for (int z = cz + 5; z >= cz - 13; z--) {
+            double t = z - cz;
+            double mid = Math.sin(z * 0.55) * 0.9 + Math.sin(z * 1.3) * 0.35;
+            double half = Math.max(0.35, 1.75 - Math.abs(t + 1) * 0.11);
+            for (int x = -5; x <= 5; x++) {
+                double d = Math.abs(x - mid);
+                double n = FieldNoise.hash(x, z, 1207);
+                // 금 둘레는 눈 (Snow 조각 — 땅 위 한 겹) 을 걷음: 금이 눈에 덮이지 않게
+                if (d <= half + 2.6) b.set(x, 1, z, "minecraft:air");
+                if (d <= half) {
+                    b.set(x, 0, z, "minecraft:air");
+                    b.set(x, -1, z, n < 0.62 ? "minecraft:crying_obsidian" : "minecraft:obsidian");
+                    b.set(x, -2, z, "minecraft:obsidian");
+                } else if (d <= half + 1.3) {
+                    b.set(x, 0, z, n < 0.35 ? "minecraft:obsidian" : n < 0.7 ? "minecraft:black_concrete" : "minecraft:cracked_deepslate_tiles");
+                } else if (d <= half + 2.4 && n < 0.45) {
+                    b.set(x, 0, z, n < 0.2 ? "minecraft:soul_soil" : "minecraft:cracked_deepslate_tiles");
+                }
+            }
+        }
+        // 틈 둘레: 흩어진 뼈 · 해골 · 꺼진 양초
+        int[][] bones = {{-6, cz + 3}, {5, cz + 1}, {-7, cz - 4}, {6, cz - 6}, {-4, cz - 10}, {4, cz - 11}, {-8, cz + 1}};
+        for (int i = 0; i < bones.length; i++) {
+            int x = bones[i][0];
+            int z = bones[i][1];
+            b.set(x, 1, z, i % 3 == 0 ? "minecraft:skeleton_skull[rotation=" + (i * 5 % 16) + "]" : i % 3 == 1 ? "minecraft:bone_block[axis=x]" : "minecraft:bone_block[axis=z]");
+        }
+        b.mark("hel_rift", 0.5, 1, cz + 0.5, "south");
+        b.mark("npc_32", 0.5, 1, HEL_Z, "south");
+    }
+
     // ------------------------------------------------------------------ 걀라르 다리
 
     /**
@@ -566,6 +616,15 @@ public final class FieldHel {
                 b.set(0, 6, z, CHAIN);
                 b.set(0, 5, z, SOUL_HANG);
             }
+        }
+        // 2026-12-20 7장 자리표: 두 끝 (갑판 위) · 남쪽 어귀 안의 하랄 (31 — 30년 전에도 여기서 발이 멈춤) · 다리 양옆에 늘어선 망자
+        // (공격하지 않고 너를 봄 — 게임 쪽 field.HelRift 가 뼈 몸 배우로 세움)
+        b.mark("ch7_bridge_s", 0.5, 1, half - 0.5, "north");
+        b.mark("ch7_bridge_n", 0.5, 1, -half + 0.5, "south");
+        b.mark("npc_31", -1.5, 1, half - 1.5, "north");
+        for (int z = half - 6; z >= -half + 3; z -= 4) {
+            b.mark("ch7_dead", -2.5, 1, z + 0.5, "east");
+            b.mark("ch7_dead", 3.5, 1, z + 0.5, "west");
         }
         // 두 끝의 문: 굵은 기둥 · 금 · 뼈 뿔 · 영혼 랜턴
         for (int side : new int[] {-1, 1}) {
