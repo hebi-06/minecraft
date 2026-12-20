@@ -288,7 +288,10 @@ def skill_sheets(chars, src):
     icons = []
     for f in sorted(os.listdir(RUNE_DIR)):
         if f.endswith(".png") and f.startswith("rune_") and "ticket" not in f:
-            icons.append(("rune:" + f[:-4], Image.open(os.path.join(RUNE_DIR, f)).convert("RGBA")))
+            im = Image.open(os.path.join(RUNE_DIR, f)).convert("RGBA")
+            if im.height > im.width:  # 2026-12-20 움직이는 한정 룬 아이콘 (프레임을 세로로 이음) — 첫 프레임
+                im = im.crop((0, 0, im.width, im.width))
+            icons.append(("rune:" + f[:-4], im))
     for f in sorted(os.listdir(JOB_DIR)):
         if f.endswith(".png"):
             icons.append(("job:" + f[:-4], Image.open(os.path.join(JOB_DIR, f)).convert("RGBA")))

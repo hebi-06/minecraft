@@ -433,7 +433,10 @@ def rune_sheet(f):
     advs = {}
     base = 0xE800
     for i, n in enumerate(names):
-        im = Image.open(os.path.join(RUNES, n + ".png")).convert("RGBA").resize((32, 32), Image.NEAREST)
+        im = Image.open(os.path.join(RUNES, n + ".png")).convert("RGBA")
+        if im.height > im.width:  # 2026-12-20 움직이는 한정 룬 아이콘 (프레임을 세로로 이음) — 첫 프레임
+            im = im.crop((0, 0, im.width, im.width))
+        im = im.resize((32, 32), Image.NEAREST)
         sheet.paste(im, ((i % cols) * 32, (i // cols) * 32))
         advs[n] = (adv(im, BIG_RUNE_H / 32), adv(im, SMALL_RUNE_H / 32))
     for r in range(rows):

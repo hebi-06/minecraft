@@ -643,7 +643,9 @@ def main():
             raise SystemExit(f"{fam}: 문양이 없음 (LIMITED_GLYPHS)")
         name = f"rune_{fam}_transcend"
         stone = prism_frame(blank_stone("transcend", addon))
-        draw_layers(stone, LIMITED_GLYPHS[fam]()).save(os.path.join(TEX, f"{name}.png"))
+        # 2026-12-20 움직이는 아이콘 (tools/rune_limited_anim.py — 첫 프레임 = 예전 멈춘 그림 · .mcmeta 곁에)
+        import rune_limited_anim
+        rune_limited_anim.make(fam, stone, os.path.join(TEX, f"{name}.png"))
         item_files(name, int(rb["max"]))
         made.append(name)
     print(f"rune items: {len(made)} ({', '.join(made)})")
