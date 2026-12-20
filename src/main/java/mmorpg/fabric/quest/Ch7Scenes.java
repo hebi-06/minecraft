@@ -137,6 +137,10 @@ public final class Ch7Scenes {
         BossFields.sealed = (p, a) -> prevSealed.test(p, a) || ("hel".equals(a.key) && atTempleStory(p));
     }
 
+    static String fmt(Vec3 v) {
+        return v == null ? "-" : String.format(java.util.Locale.ROOT, "(%.1f %.1f %.1f)", v.x, v.y, v.z);
+    }
+
     /** 신전에서 이야기가 벌어지는 사람 (7-6 진행 중 · 등을 맞댐 물결 · 영상) */
     static boolean atTempleStory(ServerPlayer p) {
         Wave w = WAVES.get(p.getUUID());
@@ -705,6 +709,11 @@ public final class Ch7Scenes {
         w.hel.moveTo(H, 14, 0.4, RuneMob.SMOOTH, false);
         w.hel.face(f);
         MotionSystem.story(p, "guard", yawOf(f.scale(-1)), 0.8F);
+        // 2026-12-20 자리 기록 (영상에서 둘이 원 가운데에 안 보이던 것 살핌)
+        Mmorpg.LOG.info("[ch7] backs P={} H={} hel={} me={} f={}", fmt(P), fmt(H), fmt(w.hel.pos()), fmt(p.position()), fmt(f));
+        for (int t : new int[] {10, 40, 90, 130, 200}) Tasks.later(t, () -> {
+            if (!p.isRemoved()) Mmorpg.LOG.info("[ch7] backs +{} hel={} alive={} me={}", t, w.hel == null ? "-" : fmt(w.hel.pos()), w.hel != null && w.hel.alive(), fmt(p.position()));
+        });
         p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, BACKS + 20, 9, false, false));
         // 거수는 멈춤 · 둘레에 망자의 손
         List<RpgMonster> frozen = new ArrayList<>();
@@ -734,19 +743,20 @@ public final class Ch7Scenes {
             w.next = Tasks.now() + 30;
             if (w.hel != null && w.hel.alive()) HelActors.hold(w.hel, "hold");
         });
-        // 카메라: 둘레를 돎 (네 걸음) → 옆얼굴
+        // 카메라: 둘레를 돎 (120틱 — 12 조각을 고른 빠르기로 이어 붙이고 각도만 천천히 떠나 천천히 멈춤) → 옆얼굴
         Vec3 mid = lerpV(P, H, 0.5);
         List<Cutscene.Shot> shots = new ArrayList<>();
-        int legs = 4;
-        for (int i = 0; i < legs; i++) {
-            double a0 = Math.PI * 0.15 + i * Math.PI * 0.32;
-            double a1 = a0 + Math.PI * 0.32;
-            Vec3 e0 = mid.add(side.scale(Math.cos(a0) * 6.5)).add(f.scale(Math.sin(a0) * 6.5)).add(0, 2.6 - i * 0.2, 0);
-            Vec3 e1 = mid.add(side.scale(Math.cos(a1) * 6.5)).add(f.scale(Math.sin(a1) * 6.5)).add(0, 2.4 - i * 0.2, 0);
-            shots.add(new Cutscene.Shot(e0, e1, mid.add(0, 2.2, 0), mid.add(0, 2.2, 0), 30));
-        }
-        Vec3 eSide = mid.add(side.scale(3.2)).add(0, 2.6, 0);
-        shots.add(new Cutscene.Shot(eSide, eSide.add(side.scale(-0.4)).add(0, 0.2, 0), mid.add(0, 2.6, 0), mid.add(0, 2.9, 0), BACKS - 120));
+        int legs = 12;
+        double from = Math.PI * 0.15;
+        double span = Math.PI * 1.28;
+        java.util.function.IntFunction<Vec3> orbit = i -> {
+            double k = (double) i / legs;
+            double a = from + span * k * k * (3 - 2 * k);
+            return mid.add(side.scale(Math.cos(a) * 7.5)).add(f.scale(Math.sin(a) * 7.5)).add(0, 3.0 - 0.6 * k, 0);
+        };
+        for (int i = 0; i < legs; i++) shots.add(Cutscene.Shot.linear(orbit.apply(i), orbit.apply(i + 1), mid.add(0, 2.4, 0), mid.add(0, 2.4, 0), 10));
+        // 둘의 옆얼굴 (헬 5칸 · 너 1.8칸 — 둘 다 머리까지 들어오게 6 → 5칸으로 천천히 다가감)
+        shots.add(new Cutscene.Shot(mid.add(side.scale(6.0)).add(0, 2.4, 0), mid.add(side.scale(5.0)).add(0, 2.6, 0), mid.add(0, 2.6, 0), mid.add(0, 2.8, 0), BACKS - 120));
         String me = p.getName().getString();
         List<Cutscene.Line> lines = List.of(
                 new Cutscene.Line(140, 196, "헬", "등을 맡기겠다, 인간."),

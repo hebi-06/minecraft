@@ -86,10 +86,20 @@ public final class Cutscene {
     private static final int NAME = 0xFFD45C, TEXT = 0xFFFFFF, HINT = 0x9A9AAE;
 
     /** 한 컷: 눈 자리 eyeFrom → eyeTo · 보는 곳 lookFrom → lookTo (ticks 틱 — 부드럽게) */
-    public record Shot(Vec3 eyeFrom, Vec3 eyeTo, Vec3 lookFrom, Vec3 lookTo, int ticks) {
+    public record Shot(Vec3 eyeFrom, Vec3 eyeTo, Vec3 lookFrom, Vec3 lookTo, int ticks, boolean smooth) {
+        /** 컷 (처음 · 끝이 부드럽게 — 천천히 떠나 천천히 멈춤) */
+        public Shot(Vec3 eyeFrom, Vec3 eyeTo, Vec3 lookFrom, Vec3 lookTo, int ticks) {
+            this(eyeFrom, eyeTo, lookFrom, lookTo, ticks, true);
+        }
+
         /** 멈춘 컷 */
         public static Shot hold(Vec3 eye, Vec3 look, int ticks) {
             return new Shot(eye, eye, look, look, ticks);
+        }
+
+        /** 2026-12-20 고른 빠르기의 컷 (이어 붙인 컷들이 멈칫하지 않음 — 둘레를 도는 카메라) */
+        public static Shot linear(Vec3 eyeFrom, Vec3 eyeTo, Vec3 lookFrom, Vec3 lookTo, int ticks) {
+            return new Shot(eyeFrom, eyeTo, lookFrom, lookTo, ticks, false);
         }
     }
 
@@ -314,7 +324,7 @@ public final class Cutscene {
             int n = Math.max(1, s.ticks());
             if (left < n || s == r.shots.get(r.shots.size() - 1)) {
                 double k = Mth.clamp((double) left / n, 0, 1);
-                double e = k * k * (3 - 2 * k);
+                double e = s.smooth() ? k * k * (3 - 2 * k) : k;
                 return new Vec3[] {lerp(s.eyeFrom(), s.eyeTo(), e), lerp(s.lookFrom(), s.lookTo(), e)};
             }
             left -= n;
