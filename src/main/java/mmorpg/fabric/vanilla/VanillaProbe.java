@@ -1185,6 +1185,13 @@ final class VanillaProbe {
                     FILM_FRAMES.add(SCENE_FRAMES);
                     continue;
                 }
+                if (k.startsWith("bossmodel:")) {
+                    // 2026-12-20 보스 모델 보기 (bossmodel:<엔티티 키>[@높이][:동작+동작…] — 싸움 없이 세워 두고 연출 카메라가 가까이서 돎:
+                    // films/vanilla_bossmodel_<키>) — 사용자 "보스 모델링 … 더 손볼거고"
+                    FILM_RUNES.add(k);
+                    FILM_FRAMES.add(MODEL_FRAMES);
+                    continue;
+                }
                 if (k.startsWith("motion:")) {
                     // 2026-11-13 뼈 몸 모션 (motion:<무기 종류> — 평타 연타 두 바퀴)
                     FILM_RUNES.add(k);
@@ -1433,6 +1440,10 @@ final class VanillaProbe {
         }
         if (FILM_RUNES.get(i).startsWith("motion:")) {
             motionFilm(p, step, FILM_RUNES.get(i).substring(7), FILM_FRAMES.get(Math.min(i, FILM_FRAMES.size() - 1)), y);
+            return;
+        }
+        if (FILM_RUNES.get(i).startsWith("bossmodel:")) {
+            bossModelFilm(p, step, FILM_RUNES.get(i).substring(10), FILM_FRAMES.get(Math.min(i, FILM_FRAMES.size() - 1)), y);
             return;
         }
         if (FILM_RUNES.get(i).startsWith("scene:")) {
@@ -1881,6 +1892,118 @@ final class VanillaProbe {
     }
 
     /** 신전을 못 지을 때의 돌 바닥 (게임 시험 RpgNidhoggTests.field 와 같음 — 반지름 + 6 · 위 10칸 비움) */
+    /** 2026-12-20 보스 모델 보기 영상의 장 수 (대기 · 동작 몇 · 카메라가 한 바퀴 반) */
+    static final int MODEL_FRAMES = 400;
+
+    /**
+     * 2026-12-20 보스 모델 보기 (bossmodel:&lt;엔티티 키&gt;[@높이][:동작+동작…]): 싸움 없이 먼 평평한 돌 바닥 (x 6000 + 400 × 차례) 에 보스 엔티티
+     * (rpg:boss_&lt;키&gt; — 움직이지 않음 · 맞지 않음) 를 세우고, 연출 카메라 (Cutscene — 내 몸은 숨김) 가 높이 H 칸 (기본 8) 에 맞춘 거리에서
+     * 앞 → 오른쪽 → 뒤 → 왼쪽 → 앞으로 천천히 돎 · 끝에 얼굴 가까이. 동작은 대기 2초 뒤 정한 것을 차례로 (동작마다 그 길이 + 1초 쉼) 다시 처음부터.
+     */
+    private static void bossModelFilm(ServerPlayer p, int step, String spec, int frames, int y) {
+        ServerLevel level = p.level();
+        MinecraftServer server = level.getServer();
+        String[] parts = spec.split(":", 2);
+        String key = parts[0];
+        double H = 8;
+        int at = key.indexOf('@');
+        if (at > 0) {
+            try {
+                H = Double.parseDouble(key.substring(at + 1));
+            } catch (NumberFormatException ignored) {
+                // 기본 높이
+            }
+            key = key.substring(0, at);
+        }
+        final String k = key;
+        final double h = H;
+        final List<String> moves = parts.length > 1 ? List.of(parts[1].split("\\+")) : List.of();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        clearStrays(server);
+        int bx = 6000 + step * 400;
+        int bz = 6000;
+        int by = Math.max(y, level.getMinY() + 10);
+        BlockPos pos = new BlockPos(bx, by, bz);
+        p.getAbilities().mayfly = true;
+        p.getAbilities().flying = true;
+        p.onUpdateAbilities();
+        run(server, "tp " + NAME + " " + bx + " " + (by + 8) + " " + (bz + 14) + " 180 20");
+        Tasks.later(40, () -> {
+            if (p.isRemoved()) return;
+            stoneField(level, pos, (int) Math.ceil(h * 1.6) + 4);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            var type = mmorpg.fabric.mob.RpgEntities.type("rpg:boss_" + k);
+            mmorpg.fabric.mob.BedrockMob b = type == null ? null : type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            if (b == null) {
+                check("film bossmodel " + k, false);
+                Tasks.later(2, () -> film(p, step + 1));
+                return;
+            }
+            Vec3 c = new Vec3(bx + 0.5, by, bz + 0.5);
+            b.snapTo(c.x, c.y, c.z, 0F, 0F);
+            b.setNoAi(true);
+            b.setInvulnerable(true);
+            b.addTag(Monsters.FILM_TARGET_TAG);
+            level.addFreshEntity(b);
+            SPAWNED.add(b);
+            check("film bossmodel " + k, true);
+            // 동작: 대기 2초 → 정한 것을 차례로 (길이를 모르면 3초) · 1초 쉼 → 끝까지 되풀이
+            int t = 40;
+            int guard = 0;
+            while (!moves.isEmpty() && t < frames - 20 && guard++ < 40) {
+                for (String mv : moves) {
+                    if (t >= frames - 20) break;
+                    // 동작 이름 뒤 /초 = 그 동작에 줄 시간 (없으면 4초)
+                    String[] mt = mv.split("/");
+                    final String id = "animation.rpg.boss." + mmorpg.core.Mobs.baseKey(k) + "." + mt[0];
+                    double len = 4.0;
+                    if (mt.length > 1) {
+                        try {
+                            len = Double.parseDouble(mt[1]);
+                        } catch (NumberFormatException ignored) {
+                            // 기본 4초
+                        }
+                    }
+                    final int tt = t;
+                    Tasks.later(tt + 20, () -> {
+                        if (!b.isRemoved()) b.playAnimation(id, "rpg_atk", "0");
+                    });
+                    t += (int) Math.round(len * 20) + 20;
+                }
+            }
+            // 카메라: 얼굴 쪽 (+Z — 엔티티가 보는 쪽) 에서 시작해 한 바퀴 반 (각 다리 linear) → 얼굴 가까이
+            double R = Math.max(5, h * 1.25);
+            double eyeY = c.y + h * 0.55;
+            Vec3 look = new Vec3(c.x, c.y + h * 0.5, c.z);
+            List<mmorpg.fabric.vanilla.Cutscene.Shot> shots = new ArrayList<>();
+            int legs = 12;
+            int legT = (frames - 70) / legs;
+            for (int i = 0; i < legs; i++) {
+                double a0 = Math.PI * 2 * i / 8.0;
+                double a1 = Math.PI * 2 * (i + 1) / 8.0;
+                double r0 = R * (i < 8 ? 1.0 : 0.85);
+                double r1 = R * (i + 1 < 8 ? 1.0 : 0.85);
+                Vec3 e0 = new Vec3(c.x + Math.sin(a0) * r0, eyeY + (i >= 8 ? h * 0.25 : 0), c.z + Math.cos(a0) * r0);
+                Vec3 e1 = new Vec3(c.x + Math.sin(a1) * r1, eyeY + (i + 1 >= 8 ? h * 0.25 : 0), c.z + Math.cos(a1) * r1);
+                shots.add(mmorpg.fabric.vanilla.Cutscene.Shot.linear(e0, e1, look, look, legT));
+            }
+            Vec3 face = new Vec3(c.x, c.y + h * 0.85, c.z);
+            Vec3 last = shots.get(shots.size() - 1).eyeTo();
+            shots.add(new mmorpg.fabric.vanilla.Cutscene.Shot(last, new Vec3(c.x + h * 0.25, c.y + h * 0.9, c.z + h * 0.55), look, face, 60, true));
+            Tasks.later(20, () -> {
+                if (p.isRemoved()) return;
+                run(server, "tick rate " + JOB_FILM_RATE);
+                mmorpg.fabric.vanilla.Cutscene.playWithoutSelf(level, List.of(p), shots, List.of(), null);
+                say(p, "film vanilla_bossmodel_" + k + " " + frames);
+                Tasks.later(frames + 24, () -> {
+                    if (!b.isRemoved()) b.discard();
+                    film(p, step + 1);
+                });
+            });
+        });
+    }
+
     private static void stoneField(ServerLevel level, BlockPos pos, int radius) {
         net.minecraft.world.level.block.state.BlockState stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
         net.minecraft.world.level.block.state.BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
