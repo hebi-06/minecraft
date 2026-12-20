@@ -2,7 +2,10 @@
 """0.33.0 보스 공허 기사 (Lv.55 — 균열을 걷는 자) 자원 만들기 (tools/more_monsters.py 가 끝에 부름 — 애드온 엔티티를 다시 옮겨도 남게).
 
 tools/void_knight.py
-- 모델 · 동작 · 텍스처: tools/boss_art/void_knight/ (사용자 디자인 — void_knight.geo.json · void_knight.animation.json (idle · walk · attack) · void_knight.png)
+- 2026-12-20 모델 · 동작 · 텍스처는 캔버스 PC 모델 (tools/boss_art/void_knight — tools/pc_boss_export.mjs, 동작 나눔 tools/pc_anims/void_knight.mjs) 을
+  tools/pc_bosses.py 가 넣음 (사용자 "보스 모델링 … 공허 기사 … pc 서버로 옮긴 만큼 더 손볼거고"). 여기서는 행동 · 렌더 컨트롤러 (2페이즈 텍스처 rage) ·
+  제단 · 재료 · 이름만. 예전 사용자 디자인 (tools/boss_art/void_knight_user) 으로 돌리려면 그 폴더를 void_knight 로 되돌리면 아래 예전 길로 감.
+- (예전) 모델 · 동작 · 텍스처: tools/boss_art/void_knight/ (사용자 디자인 — void_knight.geo.json · void_knight.animation.json (idle · walk · attack) · void_knight.png)
   ID 만 rpg 로 바꿈 (geometry.rpg.boss.void_knight · animation.rpg.boss.void_knight.<이름>), 새 동작은 tools/void_knight_anims.py (같은 뼈에 더함),
   stride = 사용자 walk 를 걸은 거리 대신 시간으로 (서버가 옮기는 보스 — 무게 = 속성 rpg:gait)
 - 쓰는 곳 (있으면 바꿈 · 없으면 더함):
@@ -304,6 +307,49 @@ def material_icons(mats):
 
 # ---------------------------------------------------------------- 실행
 
+def controller():
+    """렌더 컨트롤러: 2페이즈 (rpg:phase 1) 면 빛이 센 텍스처, 맞으면 번쩍임 (다른 보스와 같은 붉은빛)"""
+    return {
+        "arrays": {"textures": {"Array.skin": ["Texture.default", "Texture.rage"]}},
+        "geometry": "Geometry.default",
+        "materials": [{"*": "Material.default"}],
+        "textures": ["Array.skin[q.property('rpg:phase')]"],
+        "overlay_color": {"r": 1.0, "g": 0.22, "b": 0.16, "a": "q.property('rpg:flash') ? 0.45 : (q.property('rpg:rage') ? 0.22 : 0.0)"},
+    }
+
+
+def extras(b, more):
+    """제단 · 재료 · 이름"""
+    altar_textures()
+    mats_path = os.path.join(MM, "materials.json")
+    mats = load(mats_path)
+    mats.update(material_icons(more["BOSS_MATERIALS"]))
+    write_json(mats_path, mats, 2)
+    for code in ("ko_kr", "en_us"):
+        p = os.path.join(RPG, "lang", code + ".json")
+        d = load(p)
+        d["entity.rpg.boss_" + KEY] = b["name"]
+        d["block.rpg.altar_" + KEY] = b["name"] + " 제단"
+        write_json(p, d, 2)
+
+
+def main_pc(b, ents, rend, ent_path, rend_path, more):
+    """2026-12-20 PC 모델: 행동 · 렌더 컨트롤러만 (모델 · 동작 · 텍스처 기본 · rage 는 tools/pc_bosses.py — 뒤에 돌며 render_controllers 를 그대로 둠)"""
+    ents[EID] = behavior(b)
+    prev = rend["entities"].get(EID) or {"identifier": EID}
+    prev["render_controllers"] = [CONTROLLER]
+    rend["entities"][EID] = prev
+    rend["render_controllers"][CONTROLLER] = controller()
+    emissive = rend.setdefault("emissive", [])
+    for t in (TEX, TEX_RAGE):
+        if t not in emissive:
+            emissive.append(t)
+    write_json(ent_path, ents)
+    write_json(rend_path, rend)
+    extras(b, more)
+    print(f"{EID}: PC 모델 (tools/pc_bosses.py) — 행동 · 렌더 컨트롤러 · 제단 · 재료 · 이름")
+
+
 def main():
     more = load(os.path.join(CORE, "rules_more.json"))
     b = more["BOSSES"][KEY]
@@ -311,6 +357,9 @@ def main():
     rend_path = os.path.join(MM, "bedrock", "entities.json")
     ents = load(ent_path)
     rend = load(rend_path)
+    if os.path.exists(os.path.join(ART, "void_knight.meta.json")):
+        main_pc(b, ents, rend, ent_path, rend_path, more)
+        return
     # 모델 (사용자 디자인 — ID 만 바꿈)
     geo_file = load(os.path.join(ART, "void_knight.geo.json"))
     geo = geo_file["minecraft:geometry"][0]

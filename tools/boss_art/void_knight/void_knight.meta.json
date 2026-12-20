@@ -1,0 +1,631 @@
+{
+ "id": "void_knight",
+ "name": "공허의 기사",
+ "title": "균열을 걷는 자",
+ "scale": 1.6,
+ "tw": 512,
+ "th": 256,
+ "bounds": {
+  "lo": [
+   -27.06,
+   0,
+   -44.11
+  ],
+  "hi": [
+   31.13,
+   115.54,
+   15.68
+  ]
+ },
+ "hit": {
+  "attack": 0.9,
+  "thrust": 0.8,
+  "leap": 1,
+  "spin": 1,
+  "rift": 1.65,
+  "combo": [
+   0.6,
+   1.1,
+   1.9
+  ],
+  "shard": 1.5,
+  "voidcut": 3.6
+ },
+ "modes": {
+  "idle": "대기",
+  "walk": "달려듦",
+  "strafe": "옆걸음 (오른쪽)",
+  "strafeL": "옆걸음 (왼쪽)",
+  "back": "뒤로 뜀",
+  "attack": "내려베기",
+  "thrust": "돌진 찌르기",
+  "leap": "도약 내려찍기",
+  "spin": "회전 베기",
+  "rift": "균열 걸음",
+  "combo": "3연격",
+  "shard": "균열 파편",
+  "roar": "각성",
+  "voidcut": "공허 참"
+ },
+ "bones": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [
+    0,
+    48,
+    0
+   ],
+   "rot": null,
+   "cubes": 8
+  },
+  {
+   "name": "tabard",
+   "parent": "body",
+   "pivot": [
+    0,
+    50,
+    -7.6
+   ],
+   "rot": null,
+   "cubes": 2
+  },
+  {
+   "name": "rightTasset",
+   "parent": "body",
+   "pivot": [
+    10,
+    51,
+    -1
+   ],
+   "rot": [
+    0,
+    0,
+    3
+   ],
+   "cubes": 2
+  },
+  {
+   "name": "leftTasset",
+   "parent": "body",
+   "pivot": [
+    -10,
+    51,
+    -1
+   ],
+   "rot": [
+    0,
+    0,
+    -3
+   ],
+   "cubes": 2
+  },
+  {
+   "name": "rightLeg",
+   "parent": "body",
+   "pivot": [
+    5.5,
+    48,
+    0
+   ],
+   "rot": null,
+   "cubes": 5
+  },
+  {
+   "name": "leftLeg",
+   "parent": "body",
+   "pivot": [
+    -5.5,
+    48,
+    0
+   ],
+   "rot": null,
+   "cubes": 5
+  },
+  {
+   "name": "rightShin",
+   "parent": "rightLeg",
+   "pivot": [
+    5.5,
+    27,
+    0
+   ],
+   "rot": null,
+   "cubes": 8
+  },
+  {
+   "name": "leftShin",
+   "parent": "leftLeg",
+   "pivot": [
+    -5.5,
+    27,
+    0
+   ],
+   "rot": null,
+   "cubes": 8
+  },
+  {
+   "name": "rightFoot",
+   "parent": "rightShin",
+   "pivot": [
+    5.5,
+    6.5,
+    -0.5
+   ],
+   "rot": null,
+   "cubes": 8
+  },
+  {
+   "name": "leftFoot",
+   "parent": "leftShin",
+   "pivot": [
+    -5.5,
+    6.5,
+    -0.5
+   ],
+   "rot": null,
+   "cubes": 8
+  },
+  {
+   "name": "chest",
+   "parent": "body",
+   "pivot": [
+    0,
+    54,
+    0
+   ],
+   "rot": null,
+   "cubes": 19
+  },
+  {
+   "name": "head",
+   "parent": "chest",
+   "pivot": [
+    0,
+    80.5,
+    0
+   ],
+   "rot": null,
+   "cubes": 13
+  },
+  {
+   "name": "rightHorn",
+   "parent": "head",
+   "pivot": [
+    5.4,
+    89.5,
+    1
+   ],
+   "rot": [
+    0,
+    -12,
+    -8
+   ],
+   "cubes": 9
+  },
+  {
+   "name": "leftHorn",
+   "parent": "head",
+   "pivot": [
+    -5.4,
+    89.5,
+    1
+   ],
+   "rot": [
+    0,
+    12,
+    8
+   ],
+   "cubes": 9
+  },
+  {
+   "name": "rightPauldron",
+   "parent": "chest",
+   "pivot": [
+    14,
+    77,
+    0
+   ],
+   "rot": null,
+   "cubes": 16
+  },
+  {
+   "name": "leftPauldron",
+   "parent": "chest",
+   "pivot": [
+    -14,
+    77,
+    0
+   ],
+   "rot": null,
+   "cubes": 10
+  },
+  {
+   "name": "rightCape",
+   "parent": "chest",
+   "pivot": [
+    6.5,
+    77.5,
+    8.4
+   ],
+   "rot": [
+    5,
+    0,
+    0
+   ],
+   "cubes": 2
+  },
+  {
+   "name": "rightCape2",
+   "parent": "rightCape",
+   "pivot": [
+    6.5,
+    46.4,
+    8.7
+   ],
+   "rot": null,
+   "cubes": 1
+  },
+  {
+   "name": "leftCape",
+   "parent": "chest",
+   "pivot": [
+    -6.5,
+    77.5,
+    8.4
+   ],
+   "rot": [
+    5,
+    0,
+    0
+   ],
+   "cubes": 2
+  },
+  {
+   "name": "leftCape2",
+   "parent": "leftCape",
+   "pivot": [
+    -6.5,
+    46.4,
+    8.7
+   ],
+   "rot": null,
+   "cubes": 1
+  },
+  {
+   "name": "rightArm",
+   "parent": "chest",
+   "pivot": [
+    15.5,
+    74,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    3
+   ],
+   "cubes": 9
+  },
+  {
+   "name": "rightForearm",
+   "parent": "rightArm",
+   "pivot": [
+    16,
+    58.5,
+    0
+   ],
+   "rot": null,
+   "cubes": 11
+  },
+  {
+   "name": "shards",
+   "parent": "rightForearm",
+   "pivot": [
+    16,
+    51,
+    0
+   ],
+   "rot": null,
+   "cubes": 9
+  },
+  {
+   "name": "rightHand",
+   "parent": "rightForearm",
+   "pivot": [
+    16,
+    44.5,
+    0
+   ],
+   "rot": [
+    18,
+    14,
+    0
+   ],
+   "cubes": 8
+  },
+  {
+   "name": "sword",
+   "parent": "rightHand",
+   "pivot": [
+    16,
+    40.5,
+    0
+   ],
+   "rot": [
+    20,
+    0,
+    0
+   ],
+   "cubes": 19
+  },
+  {
+   "name": "leftArm",
+   "parent": "chest",
+   "pivot": [
+    -15.5,
+    74,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -4
+   ],
+   "cubes": 3
+  },
+  {
+   "name": "leftForearm",
+   "parent": "leftArm",
+   "pivot": [
+    -16,
+    58.5,
+    0
+   ],
+   "rot": [
+    -10,
+    0,
+    0
+   ],
+   "cubes": 6
+  },
+  {
+   "name": "leftHand",
+   "parent": "leftForearm",
+   "pivot": [
+    -16,
+    44.5,
+    0
+   ],
+   "rot": null,
+   "cubes": 5
+  }
+ ],
+ "anims": {
+  "idle": {
+   "length": null,
+   "loop": true,
+   "from": "canvas"
+  },
+  "walk": {
+   "length": null,
+   "loop": true,
+   "from": "canvas"
+  },
+  "strafe": {
+   "length": 1.2,
+   "loop": true,
+   "from": "canvas"
+  },
+  "strafeL": {
+   "length": 1.2,
+   "loop": true,
+   "from": "canvas"
+  },
+  "back": {
+   "length": 0.8,
+   "loop": null,
+   "from": "canvas"
+  },
+  "attack": {
+   "length": 2.1,
+   "loop": null,
+   "from": "replaced"
+  },
+  "thrust": {
+   "length": 0.65,
+   "loop": "hold_on_last_frame",
+   "from": "replaced"
+  },
+  "leap": {
+   "length": 3.2,
+   "loop": null,
+   "from": "canvas"
+  },
+  "spin": {
+   "length": 1.1,
+   "loop": "hold_on_last_frame",
+   "from": "replaced"
+  },
+  "rift": {
+   "length": 2.3,
+   "loop": null,
+   "from": "canvas"
+  },
+  "combo": {
+   "length": 2.6,
+   "loop": null,
+   "from": "canvas"
+  },
+  "shard": {
+   "length": 2.1,
+   "loop": null,
+   "from": "canvas"
+  },
+  "roar": {
+   "length": 2.4,
+   "loop": null,
+   "from": "canvas"
+  },
+  "voidcut": {
+   "length": 5.8,
+   "loop": null,
+   "from": "canvas"
+  },
+  "stride": {
+   "length": null,
+   "loop": true,
+   "from": "new"
+  },
+  "hurt": {
+   "length": null,
+   "loop": true,
+   "from": "new"
+  },
+  "dash": {
+   "length": 0.3,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "dash_stop": {
+   "length": 0.45,
+   "loop": null,
+   "from": "new"
+  },
+  "cleave_ready": {
+   "length": 0.72,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "cleave": {
+   "length": 1.6,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "cleave_rec": {
+   "length": 0.6,
+   "loop": null,
+   "from": "new"
+  },
+  "thrust_ready": {
+   "length": 0.66,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "thrust_rec": {
+   "length": 0.45,
+   "loop": null,
+   "from": "new"
+  },
+  "leap_ready": {
+   "length": 0.4,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "leap_air": {
+   "length": 0.48,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "slam": {
+   "length": 1.6,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "slam_rec": {
+   "length": 0.7,
+   "loop": null,
+   "from": "new"
+  },
+  "spin_ready": {
+   "length": 0.85,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "spin_rec": {
+   "length": 0.05,
+   "loop": null,
+   "from": "new"
+  },
+  "vanish": {
+   "length": 0.35,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "appear": {
+   "length": 0.45,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "blink_slash": {
+   "length": 0.5,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "blink_rec": {
+   "length": 0.25,
+   "loop": null,
+   "from": "new"
+  },
+  "combo1_ready": {
+   "length": 0.48,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "combo1": {
+   "length": 0.5,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "combo2": {
+   "length": 0.1,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "combo3_ready": {
+   "length": 0.68,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "combo3": {
+   "length": 0.25,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "combo3_rec": {
+   "length": 0.55,
+   "loop": null,
+   "from": "new"
+  },
+  "cross_ready": {
+   "length": 2.9,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "cross": {
+   "length": 1.6,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "cross_rec": {
+   "length": 0.7,
+   "loop": null,
+   "from": "new"
+  },
+  "spawn": {
+   "length": 2.6,
+   "loop": null,
+   "from": "new"
+  },
+  "die": {
+   "length": 2.2,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "backstep": {
+   "length": 0.8,
+   "loop": null,
+   "from": "alias:back"
+  }
+ }
+}

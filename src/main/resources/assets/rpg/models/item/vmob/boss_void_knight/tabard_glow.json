@@ -1,0 +1,1 @@
+{"textures":{"0":"rpg:item/vmob/bosses_void_knight_emissive","particle":"rpg:item/vmob/bosses_void_knight_emissive"},"elements":[{"from":[4.48,-4.62,7.58],"to":[11.52,20.42,8.42],"faces":{"north":{"uv":[8.65625,0.0625,8.875,1.625],"texture":"#0"},"south":{"uv":[8.90625,0.0625,9.125,1.625],"texture":"#0"}},"light_emission":15}]}

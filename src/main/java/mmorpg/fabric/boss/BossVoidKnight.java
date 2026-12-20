@@ -998,7 +998,8 @@ public final class BossVoidKnight implements BossModule {
             fanMarks(x.dim, pos[2], dir[2], reach.get(2), cone.get(2), w2, MARK);
             if (mem(x).phase2) waveMark(x, ahead(pos[2], dir[2], reach.get(2) - 0.5), dir[2], w2);
             play(x.dim, "block.respawn_anchor.charge", pos[2], 1.4, 0.5);
-        }), step(w0 + w1 + w2 - LEAD, (x, n) -> x.api.anim(x, "cleave", null, ATK, "0")), step(w0 + w1 + w2, (x, n) -> {
+            // 2026-12-20 PC 모델: 셋째는 3연격의 내리찍기 (combo3 · combo3_rec — 예전엔 내려베기 조각 cleave · cleave_rec 를 빌림, tools/pc_anims/void_knight.mjs)
+        }), step(w0 + w1 + w2 - LEAD, (x, n) -> x.api.anim(x, "combo3", null, ATK, "0")), step(w0 + w1 + w2, (x, n) -> {
             hitFan(x, pos[2], dir[2], reach.get(2), cone.get(2), dmg.get(2), 1.0, 0.45);
             Vec3 tip = new Vec3(pos[2].x + dir[2].x * reach.get(2) * 0.6, pos[2].y, pos[2].z + dir[2].z * reach.get(2) * 0.6);
             slash(x, new Vec3(pos[2].x + dir[2].x * 2.8, pos[2].y + 2.4, pos[2].z + dir[2].z * 2.8), dir[2], reach.get(2) * 0.7, 90, false);
@@ -1006,7 +1007,7 @@ public final class BossVoidKnight implements BossModule {
             sound(x, snd(x, "heavy"), tip, 0.9, 1);
             if (mem(x).phase2) wave(x, ahead(pos[2], dir[2], reach.get(2) - 0.5), dir[2]);
             open(x, open);
-        }), step(w0 + w1 + w2 + open, (x, n) -> x.api.anim(x, "cleave_rec", null, ATK, null)));
+        }), step(w0 + w1 + w2 + open, (x, n) -> x.api.anim(x, "combo3_rec", null, ATK, null)));
         return true;
     }
 

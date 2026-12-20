@@ -59,6 +59,14 @@ PC = {
                    "animate": ["idle", {"stride": "q.property('rpg:gait')"}, {"sun_up": "q.property('rpg:day') * (1 - q.property('rpg:dusk'))"},
                                {"moon_up": "(1 - q.property('rpg:day')) * (1 - q.property('rpg:dusk'))"}, {"both_up": "q.property('rpg:dusk')"}, "hurt"],
                    "textures": ["day", "night"], "need": ["bite_sun", "bite_moon"]},
+
+    # 2026-12-20 공허의 기사: 예전 모바일 모델 (사용자 디자인 — tools/boss_art/void_knight_user) → 캔버스 PC 모델 (같은 디자인, 사용자 "보스 모델링 …
+    #   pc 서버로 옮긴 만큼 더 손볼거고"). 캔버스 동작을 모듈의 X_ready · X · X_rec 시각으로 나눔 (tools/pc_anims/void_knight.mjs). 걸음 stride (rpg:gait) ·
+    #   옆걸음 strafe / strafeL (rpg:strafe ±). 2페이즈 텍스처 rage (렌더 컨트롤러 · 행동은 tools/void_knight.py — 앞에 돎)
+    "void_knight": {"java": "BossVoidKnight.java",
+                    "animate": ["idle", {"stride": "q.property('rpg:gait')"}, {"strafe": "math.max(0, q.property('rpg:strafe'))"},
+                                {"strafeL": "math.max(0, -q.property('rpg:strafe'))"}, "hurt"],
+                    "textures": ["rage"]},
 }
 
 SNAP_PX = 0.75

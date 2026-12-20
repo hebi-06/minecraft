@@ -1943,8 +1943,10 @@ final class VanillaProbe {
             Vec3 c = new Vec3(bx + 0.5, by, bz + 0.5);
             b.snapTo(c.x, c.y, c.z, 0F, 0F);
             b.setNoAi(true);
-            b.setInvulnerable(true);
             b.addTag(Monsters.FILM_TARGET_TAG);
+            var hp = b.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            if (hp != null) hp.setBaseValue(200_000);
+            b.setHealth(b.getMaxHealth());
             level.addFreshEntity(b);
             SPAWNED.add(b);
             check("film bossmodel " + k, true);
