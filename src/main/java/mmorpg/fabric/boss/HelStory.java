@@ -371,7 +371,8 @@ public final class HelStory {
                 new Cutscene.Shot(P.add(fPh.scale(7.0)).add(side.scale(2.5)).add(0, 3.0, 0), P.add(fPh.scale(5.2)).add(side.scale(1.8)).add(0, 3.6, 0), P.add(0, 3.6, 0),
                         hand.add(0, 0.3, 0), 140),
                 // 3 앞쪽 — 앞의 헬이 싸움을 멈추고 손들로 틈을 닫음 (헬 어깨 너머로 틈)
-                new Cutscene.Shot(Bf.add(fHel.scale(-2.6)).add(side.scale(-2.2)).add(0, 4.4, 0), Bf.add(fHel.scale(-2.0)).add(side.scale(-1.8)).add(0, 4.2, 0),
+                // (어깨 바로 뒤는 헬의 머리카락 · 어깨가 화면 반을 가림 — 뒤로 5 · 옆 3 에서 헬을 오른쪽 가장자리에)
+                new Cutscene.Shot(Bf.add(fHel.scale(-5.0)).add(side.scale(-3.0)).add(0, 3.2, 0), Bf.add(fHel.scale(-4.4)).add(side.scale(-2.6)).add(0, 3.4, 0),
                         rift.add(0, 0.4, 0), rift, 120),
                 // 4 둘을 한 화면에 (높이 · 멀리 — 여는 헬과 닫는 헬)
                 new Cutscene.Shot(lerpV(Bf, P, 0.5).add(side.scale(-15)).add(0, 6.5, 0), lerpV(Bf, P, 0.5).add(side.scale(-13)).add(0, 6.0, 0), lerpV(Bf, P, 0.5).add(0, 2.6, 0),
@@ -381,8 +382,8 @@ public final class HelStory {
                 // 6 헬 (앞 아래 — 두 번째 헬은 보지 않음)
                 new Cutscene.Shot(Bf.add(fHel.scale(3.2)).add(side.scale(-0.8)).add(0, HelActors.HEAD - 0.4, 0), Bf.add(fHel.scale(2.7)).add(side.scale(-0.6)).add(0, HelActors.HEAD - 0.2, 0),
                         helFace, helFace, 100),
-                // 7 검은 화면 (위를 봄 — 밤 하늘 · 눈이 멂)
-                Cutscene.Shot.hold(mid.add(0, 2.0, 0), mid.add(0, 40, 0), TWO - 700));
+                // 7 검은 화면 (높이 올라 위를 봄 — 밤 하늘 · 눈이 멂: 가까운 헬 · 손이 화면 가장자리에 걸리지 않게)
+                Cutscene.Shot.hold(mid.add(0, 14, 0), mid.add(0, 60, 0), TWO - 700));
         String me = lead != null ? lead.getName().getString() : "너";
         List<Cutscene.Line> lines = List.of(
                 new Cutscene.Line(520, 596, me, "저건 네가 아니야."),

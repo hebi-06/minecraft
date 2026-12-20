@@ -121,6 +121,11 @@ public final class VanillaRig {
     /** 내 모션 보기 (내 화면에도 뼈 몸 — 3인칭용, 기본 끔 · 꾸미기 창 단추 — 플레이어 속성 {@link #SELF_KEY} 에 저장) */
     private static final Set<UUID> SELF = new HashSet<>();
     static final String SELF_KEY = "rpg:rig_self";
+    /**
+     * 2026-12-20 연출 동안 내 화면에도 내 뼈 몸 (저장하지 않음): 바닐라는 카메라가 다른 엔티티일 때 자기 몸 (LocalPlayer) 을 그리지 않음 — 「등을 맞댐」 에서 헬과
+     * 등을 맞댄 내가 화면에 없었음 (CI 50584931570). 연출이 끝나면 내 모션 보기가 아니면 다시 내 화면에서 뺌 (1인칭에 뼈가 보이지 않게)
+     */
+    private static final Set<UUID> CINEMA = new HashSet<>();
     private static MinecraftServer server;
     /** 시험: 뼈 몸을 띄운 횟수 · 마지막 동작 */
     public static int shown;
@@ -143,6 +148,7 @@ public final class VanillaRig {
             if (r != null) r.destroy();
             SKINS.remove(h.player.getUUID());
             SELF.remove(h.player.getUUID());
+            CINEMA.remove(h.player.getUUID());
         });
     }
 
@@ -168,6 +174,27 @@ public final class VanillaRig {
         r.start(motion, m, yaw, speed);
         lastMotion = motion;
         lastSpeed = speed;
+    }
+
+    /** 2026-12-20 연출 (Cutscene) 시작 · 끝: 그동안 뼈 몸을 띄우고 내 화면에도 보임 */
+    public static void cinema(ServerPlayer sp, boolean on) {
+        if (sp == null || sp.isRemoved() || !VanillaClients.isVanilla(sp)) return;
+        UUID id = sp.getUUID();
+        Rig r = RIGS.get(id);
+        if (on) {
+            CINEMA.add(id);
+            if (r == null) {
+                if (!usable(sp) || VARIANTS.isEmpty()) return;
+                r = new Rig(sp);
+                RIGS.put(id, r);
+                r.until = Tasks.now() + COMBAT;
+                r.attach();
+            }
+            r.startWatching(sp.connection);
+        } else {
+            CINEMA.remove(id);
+            if (r != null && !SELF.contains(id)) r.stopWatching(sp.connection);
+        }
     }
 
     /** 멈칫 (MotionSystem.hitStop — 맞는 순간): 하는 동작을 ticks 틱 그 자세로 */
@@ -258,7 +285,7 @@ public final class VanillaRig {
         for (Map.Entry<UUID, Rig> e : new ArrayList<>(RIGS.entrySet())) {
             Rig r = e.getValue();
             ServerPlayer sp = r.sp;
-            boolean over = sp.isRemoved() || !usable(sp) || sp.level() != r.level || now > r.until && r.motion == null;
+            boolean over = sp.isRemoved() || !usable(sp) || sp.level() != r.level || now > r.until && r.motion == null && !CINEMA.contains(e.getKey());
             if (over) {
                 RIGS.remove(e.getKey());
                 r.destroy();
@@ -354,7 +381,7 @@ public final class VanillaRig {
             tag.attached = true;
             shown++;
             // 내 모션 보기: 내 화면에도 (Polymer 는 엔티티를 보는 사람 (추적) 에게만 붙임 — 자기 자신은 그 목록에 없음)
-            if (SELF.contains(sp.getUUID()) && VanillaClients.isVanilla(sp)) startWatching(sp.connection);
+            if ((SELF.contains(sp.getUUID()) || CINEMA.contains(sp.getUUID())) && VanillaClients.isVanilla(sp)) startWatching(sp.connection);
             sendMount();
             pushBody(sp);
             // 2026-11-15 태우는 패킷을 2틱 뒤 한 번 더 보내고 그다음 틱에 보이게: 처음 패킷이 듣지 않으면 뼈가 생긴 자리 (발 높이) 에 남음 — 영상 CI 43667952448
@@ -383,7 +410,7 @@ public final class VanillaRig {
         public boolean startWatching(ServerGamePacketListenerImpl c) {
             ServerPlayer p = c.getPlayer();
             if (VanillaClients.isModded(p)) return false;
-            if (p == sp && !SELF.contains(sp.getUUID())) return false;
+            if (p == sp && !SELF.contains(sp.getUUID()) && !CINEMA.contains(sp.getUUID())) return false;
             if (!super.startWatching(c)) return false;
             if (attached) c.send(new ClientboundSetPassengersPacket(sp));
             return true;

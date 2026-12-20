@@ -241,6 +241,7 @@ public final class Cutscene {
             freeze(p, true);
             mmorpg.fabric.mob.BedrockMob.hideBarsNow(p);
             hands(p, true);
+            VanillaRig.cinema(p, true); // 2026-12-20 내 몸도 장면 안에 (바닐라는 카메라가 다른 엔티티면 자기 몸을 그리지 않음)
             r.band.addPlayer(p);
             p.connection.send(new ClientboundClearTitlesPacket(true));
             p.connection.send(new ClientboundSetActionBarTextPacket(r.bar));
@@ -357,6 +358,7 @@ public final class Cutscene {
         r.players.remove(p.getUUID());
         WATCH.remove(p.getUUID(), r);
         freeze(p, false);
+        VanillaRig.cinema(p, false);
         if (r.band != null) r.band.removePlayer(p);
         if (!p.hasDisconnected()) {
             p.connection.send(new ClientboundSetCameraPacket(p));

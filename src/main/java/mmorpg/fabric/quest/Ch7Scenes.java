@@ -90,6 +90,8 @@ public final class Ch7Scenes {
         int killed;
         /** 영상 (퀘스트 없이 — 살피기가 멈추지 않게) */
         boolean film;
+        /** 등을 맞댐: 헬이 틈을 붙잡는 자리 (원 북쪽 가장자리) */
+        Vec3 home;
         final boolean backs;
 
         Wave(boolean backs) {
@@ -631,7 +633,9 @@ public final class Ch7Scenes {
         HelRift.borrow();
         Vec3 r = HelRift.riftAt();
         Vec3 face = r == null ? new Vec3(0, 0, -1) : flat(r.subtract(c));
-        Vec3 at = c.add(face.scale(2.5));
+        // 헬은 원 북쪽 가장자리에서 틈을 붙잡음 (싸움 가운데를 가리지 않게 — 거수들은 그 곁을 지나 쏟아짐)
+        Vec3 at = backsHome(level, c, face);
+        w.home = at;
         w.hel = HelActors.hel(level, false, at, face, 20 * 60 * 10);
         HelActors.anim(w.hel, "appear");
         level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.6, at.z, 40, 1.0, 0.4, 1.0, 0.02);
@@ -657,6 +661,30 @@ public final class Ch7Scenes {
             });
             Tasks.later(160 + BACKS + 150, () -> stop(p, w, true));
         }
+    }
+
+    /** 등을 맞댐 동안 헬이 틈을 붙잡는 자리: 원 북쪽 가장자리 (반지름 − 5) */
+    static Vec3 backsHome(ServerLevel level, Vec3 c, Vec3 face) {
+        return c.add(face.scale(Math.max(4, templeRadius(level) - 5)));
+    }
+
+    /** 안개 걸음 (헬이 흩어졌다가 to 에 나타남 — 연기 · 영혼 · 거울 소리) */
+    static void mistStep(ServerLevel level, RuneMob hel, Vec3 to, Vec3 face, String holdAfter) {
+        if (hel == null || !hel.alive()) return;
+        Vec3 from = hel.pos();
+        HelActors.anim(hel, "vanish");
+        level.sendParticles(ParticleTypes.CLOUD, from.x, from.y + 1.5, from.z, 30, 0.9, 1.2, 0.9, 0.02);
+        level.sendParticles(ParticleTypes.SCULK_SOUL, from.x, from.y + 2, from.z, 14, 0.7, 1.4, 0.7, 0.02);
+        BossKit.play(level, "entity.illusioner.mirror_move", from, 0.7, 0.8);
+        Tasks.later(7, () -> {
+            if (!hel.alive()) return;
+            hel.place(to);
+            hel.face(face);
+            HelActors.anim(hel, "appear");
+            level.sendParticles(ParticleTypes.CLOUD, to.x, to.y + 0.6, to.z, 30, 0.9, 0.4, 0.9, 0.02);
+            level.sendParticles(ParticleTypes.SCULK_SOUL, to.x, to.y + 1.5, to.z, 10, 0.6, 1.0, 0.6, 0.02);
+            if (holdAfter != null) Tasks.later(10, () -> HelActors.hold(hel, holdAfter));
+        });
     }
 
     /** 물결 동안 헬의 기운 · 틈의 일렁임 (6틱마다 — 물결이 끝나거나 헬이 사라지면 멈춤) */
@@ -705,8 +733,7 @@ public final class Ch7Scenes {
         Vec3 f = r == null ? new Vec3(0, 0, -1) : flat(r.subtract(P)); // 헬이 보는 쪽 (틈)
         Vec3 H = P.add(f.scale(1.25));
         Vec3 side = new Vec3(-f.z, 0, f.x);
-        w.hel.moveTo(H, 14, 0.4, RuneMob.SMOOTH, false);
-        w.hel.face(f);
+        mistStep(level, w.hel, H, f, "hold");
         MotionSystem.story(p, "guard", yawOf(f.scale(-1)), 0.8F);
         // 2026-12-20 자리 기록 (영상에서 둘이 원 가운데에 안 보이던 것 살핌)
         Mmorpg.LOG.info("[ch7] backs P={} H={} hel={} me={} f={}", fmt(P), fmt(H), fmt(w.hel.pos()), fmt(p.position()), fmt(f));
@@ -740,7 +767,8 @@ public final class Ch7Scenes {
             for (RpgMonster m : frozen) if (m.isAlive()) m.setNoAi(false);
             w.scene = false;
             w.next = Tasks.now() + 30;
-            if (w.hel != null && w.hel.alive()) HelActors.hold(w.hel, "hold");
+            // 헬은 다시 틈 가장자리로 (네 앞을 가리지 않게)
+            if (w.hel != null && w.hel.alive()) mistStep(level, w.hel, w.home != null ? w.home : backsHome(level, c, f), f, "hold");
         });
         // 카메라: 둘레를 돎 (120틱 — 12 조각을 고른 빠르기로 이어 붙이고 각도만 천천히 떠나 천천히 멈춤) → 옆얼굴
         Vec3 mid = lerpV(P, H, 0.5);
@@ -869,9 +897,9 @@ public final class Ch7Scenes {
                 // 6 고개를 숙이는 헬 (하랄 곁 낮게 — 앞쪽 가장자리에 하랄의 옆모습)
                 new Cutscene.Shot(Ham.add(d.scale(-0.6)).add(side.scale(2.2)).add(0, 1.3, 0), Ham.add(d.scale(-0.4)).add(side.scale(2.1)).add(0, 1.35, 0), Hm.add(0, 3.6, 0),
                         Hm.add(d.scale(-0.8)).add(0, 2.6, 0), 84),
-                // 7 헬의 시선을 따라 — 돌아선 헬의 등 너머 다리 북쪽 끝 (그 너머 대균열 틈)
-                new Cutscene.Shot(Hm.add(d.scale(-3.4)).add(side.scale(-1.6)).add(0, 2.6, 0), Hm.add(d.scale(-2.8)).add(side.scale(-1.4)).add(0, 3.0, 0),
-                        Hm.add(d.scale(10)).add(0, 3.2, 0), Hm.add(d.scale(14)).add(0, 3.4, 0), GREET - 624));
+                // 7 헬의 시선을 따라 — 하랄의 등 너머 돌아선 헬의 등 · 다리 북쪽 끝 (그 너머 대균열 틈) — 둘 다 북쪽을 봄
+                new Cutscene.Shot(Hm.add(d.scale(-5.6)).add(side.scale(-0.9)).add(0, 1.9, 0), Hm.add(d.scale(-5.0)).add(side.scale(-0.8)).add(0, 2.2, 0),
+                        Hm.add(d.scale(8)).add(0, 3.0, 0), Hm.add(d.scale(12)).add(0, 3.4, 0), GREET - 624));
         List<Cutscene.Line> lines = List.of(
                 new Cutscene.Line(300, 380, "하랄", "30년 전 그날, 당신을 봤소. 폐하는 다리를 건너셨고, 나는 도망쳤소."),
                 new Cutscene.Line(384, 430, "헬", "기억한다. 다리 앞에서 돌아선 자가 하나 있었지."),
