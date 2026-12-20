@@ -774,12 +774,14 @@ public final class Ch7Scenes {
         Tasks.later(10, () -> SkillFx.playFor(p, "block.beacon.power_select", 0.8, 0.6));
         Tasks.later(118, () -> SkillFx.playFor(p, "block.beacon.activate", 0.9, 0.8));
         Tasks.later(200, () -> SkillFx.playFor(p, "ui.toast.challenge_complete", 0.6, 0.8));
+        // 헬은 다시 틈 가장자리로 (네 앞을 가리지 않게) — 장면이 끝나기 조금 앞서 흩어짐: 1인칭으로 돌아온 첫 틱에 헬의 몸 안이 보이지 않게
+        Tasks.later(BACKS - 12, () -> {
+            if (w.hel != null && w.hel.alive()) mistStep(level, w.hel, w.home != null ? w.home : backsHome(level, c, f), f, "hold");
+        });
         Tasks.later(BACKS, () -> {
             for (RpgMonster m : frozen) if (m.isAlive()) m.setNoAi(false);
             w.scene = false;
             w.next = Tasks.now() + 30;
-            // 헬은 다시 틈 가장자리로 (네 앞을 가리지 않게)
-            if (w.hel != null && w.hel.alive()) mistStep(level, w.hel, w.home != null ? w.home : backsHome(level, c, f), f, "hold");
         });
         // 카메라: 둘레를 돎 (120틱 — 12 조각을 고른 빠르기로 이어 붙이고 각도만 천천히 떠나 천천히 멈춤) → 옆얼굴
         Vec3 mid = lerpV(P, H, 0.5);
