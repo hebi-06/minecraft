@@ -120,6 +120,12 @@ public final class RuneSwords {
                 dir, face, len, k0, glow, core);
     }
 
+    /** 2026-12-20 얼음 여왕의 창 하나 (쥔 곳 = 서리 손잡이 grip · 촉 방향 dir · 넓은 날 면이 보는 쪽 face · 길이 len 칸) */
+    public static Blade frostSpear(Vfx.Fx fx, Vec3 grip, Vec3 dir, Vec3 face, double len, double k0, double[] glow, double[] core) {
+        return new Blade(fx, RuneProps.FROST_SPEAR, RuneProps.FROST_SPEAR_GRIP, 31.95 - RuneProps.FROST_SPEAR_GRIP[1], RuneProps.FROST_SPEAR_LEN, grip, dir, face,
+                len, k0, glow, core);
+    }
+
     /** v 를 axis 둘레로 deg 도 (오른손 — axis 가 위면 위에서 보아 반시계) */
     public static Vec3 rot(Vec3 v, Vec3 axis, double deg) {
         Vec3 a = V.unit(axis);

@@ -469,7 +469,7 @@ public final class RpgLimitedRuneTests {
 
     @GameTest(environment = "mmorpg:lr_glacier6", maxTicks = 300)
     public void glacierFieldSixStars(GameTestHelper h) {
-        // 2026-11-18 얼음 3.5 → 3.33 (합 53) · 2026-11-29 6돌 무너지는 왕관 (빙하 붕괴 13 = 첫째 8.67 + 왕관이 쓰러지며 둘째 4.33 — 붕괴 42틱 뒤): 타격 13 → 14, 합 그대로
+        // 2026-11-18 얼음 3.5 → 3.33 (합 53) · 2026-11-29 6돌 무너지는 왕관 (빙하 붕괴 13 = 첫째 8.67 + 왕관이 쓰러지며 둘째 4.33 — 붕괴 42틱 뒤 · 2026-12-20 얼음 여왕의 창이 내리꽂힐 때, 같은 틱): 타격 13 → 14, 합 그대로
         cast(h, "glacier", 6, EVEN, 40.0 / 12 * 12 + 13, 14, 250, false);
     }
 

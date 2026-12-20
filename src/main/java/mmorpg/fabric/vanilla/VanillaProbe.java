@@ -1314,7 +1314,7 @@ final class VanillaProbe {
             if (mmorpg.core.Runes.parseRune(id) == null) continue;
             FILM_RUNES.add((old ? "old:" + id : preK ? "pre:" + id : id) + (fpk ? ":fp" : "") + (bossk ? ":boss" : "") + (b6k ? ":b6" : "") + (wk ? ":w" : ""));
             if (b6k) {
-                // 2026-11-29 얼음 여왕의 분노 6돌 무너지는 왕관 (빙하 붕괴 42틱 뒤 — 210장이면 붕괴 무렵에 끝남, CI 46231166149) 은 280장
+                // 2026-11-29 얼음 여왕의 분노 6돌 무너지는 왕관 (빙하 붕괴 42틱 뒤 — 210장이면 붕괴 무렵에 끝남, CI 46231166149) 은 280장 · 2026-12-20 얼음 여왕의 창 (같은 틱에 꽂힘 → 15틱 뒤 산산조각)
                 FILM_FRAMES.add("glacier".equals(fam) ? 280 : 210);
                 continue;
             }

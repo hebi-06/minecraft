@@ -2212,6 +2212,98 @@ def thunder_spear():
     return m
 
 
+def frost_spear():
+    """2026-12-20 얼음 여왕의 창 (얼음 여왕의 분노 6돌 마지막 — 사용자 "얼음 기둥 기우러지는거 빼고 마지막에 얼음의 창이 꽃혀지는걸로"; 촉 +Y):
+    빛나는 얼음 속대를 감싼 반투명 얼음 대 · 은빛 고리 넷 · 서리 손잡이 · 꼬리의 얼음 결정 · 은 깃 (팔각) · 깃에서 아래 바깥으로 뻗은 얼음 미늘 둘 (±Z),
+    긴 결정 촉 — 넓은 날 (YZ 면: 끝에서 22.5° 로 벌어져 곧게 내려오다 45° 로 깃에 모임) 과 좁은 날 (XY 면), 날 = 판 하나에 날 꼴로 그린 빛 날
+    (계열 색 물들임 0 · 밖은 투명) + 돌린 흰 날 · 가운데 룬 홈 (물들임 1).
+    촉 끝 y 31.6 · 꼬리 끝 y −15.5 (길이 47.1 — 모델 한계 −16 ~ 32 안), 넓은 날 면의 법선 = X"""
+    m = BModel("frost_spear", "얼음 여왕의 창 (2026-12-20 — 얼음 대 · 은 고리 · 얼음 미늘 · 긴 결정 촉 · 룬 홈, 계열 색은 서버가 물들임)", d=2.0)
+    m.mat("ice", Mat(ice(0.8), glow=True, animated=True))
+    m.mat("core", Mat(ice(0.94, light=True, cell=30.0), glow=True, animated=True))
+    m.mat("edge2", Mat(edge_light(0.95), glow=True))
+    m.mat("channel", Mat(rune_channel(), tint=1, glow=True, animated=True))
+    m.mat("silver", Mat(bevel("#B7CFEA", "#EAF6FF", "#7E9CC4", speck=0.1)))
+    m.mat("frost", Mat(bevel("#8FB4DA", "#C8E2F8", "#5E84B0", speck=0.12)))
+    TIP, BASE = 31.6, 18.3
+    S22, C22, T22 = math.sin(math.radians(22.5)), math.cos(math.radians(22.5)), math.tan(math.radians(22.5))
+
+    def blade(axis, hw, th, neck, name):
+        """긴 결정 날 하나: axis "x" = 넓은 날 (폭이 Z · 넓은 면 east/west) · "z" = 좁은 날 (폭이 X · 넓은 면 north/south)"""
+        L1 = hw / S22
+        yw = TIP - L1 * C22
+        ylo = BASE - (hw - neck)
+
+        def hw_at(y):
+            if y >= yw:
+                return (TIP - y) * T22
+            if y >= BASE:
+                return hw
+            return neck + (y - ylo)
+
+        broad = ("east", "west") if axis == "x" else ("north", "south")
+        base = light_blade(0.8)
+
+        def paint(w, h, face, rng, frame):
+            img, ov = base(w, h, "east" if face in broad else "up", rng, frame)
+            if face in broad:
+                ys = TIP - (np.arange(h) + 0.5) / h * (TIP - ylo)
+                half = np.array([hw_at(y) for y in ys]) - 0.08
+                zs = np.abs((np.arange(w) + 0.5) / w * 2 - 1) * hw
+                inside = zs[None, :] <= half[:, None]
+                img = img.copy()
+                img[..., 3] = np.where(inside, img[..., 3], 0.0)
+            return img, ov
+
+        m.mat(name, Mat(paint, tint=0, glow=True, animated=True))
+        if axis == "x":
+            m.box(name, (8 - th / 2, ylo, 8 - hw), (8 + th / 2, TIP, 8 + hw), faces=list(broad), d=4.0)
+        else:
+            m.box(name, (8 - hw, ylo, 8 - th / 2), (8 + hw, TIP, 8 + th / 2), faces=list(broad), d=4.0)
+
+        def bx(mat, w0, w1, y0, y1, t, rot=None):
+            if axis == "x":
+                m.box(mat, (8 - t / 2, y0, 8 + w0), (8 + t / 2, y1, 8 + w1), rot=rot)
+            else:
+                m.box(mat, (8 + w0, y0, 8 - t / 2), (8 + w1, y1, 8 + t / 2), rot=rot)
+
+        def rot_of(ang, origin_w, origin_y):
+            # 넓은 날 (X 축 돌림) 은 + 각이면 밑이 −Z, 좁은 날 (Z 축 돌림) 은 + 각이면 밑이 +X
+            if axis == "x":
+                return ("x", -ang, (8, origin_y, 8 + origin_w))
+            return ("z", ang, (8 + origin_w, origin_y, 8))
+
+        et = th + 0.25
+        for s in (-1, 1):
+            bx("edge2", -0.35, 0.35, TIP - L1 - 0.2, TIP, et, rot=rot_of(22.5 * s, 0, TIP))
+            bx("edge2", s * hw - 0.35, s * hw + 0.35, BASE, yw + 0.15, et)
+            L2 = (hw - neck) * math.sqrt(2)
+            bx("edge2", s * hw - 0.35, s * hw + 0.35, BASE - L2 - 0.1, BASE + 0.25, et, rot=rot_of(-45.0 * s, s * hw, BASE))
+
+    blade("x", 3.0, 0.9, 1.2, "leaf_a")
+    blade("z", 1.8, 0.8, 1.0, "leaf_b")
+    # 가운데 룬 홈 (두 날 면 밖으로 조금 솟음) · 끝
+    m.box("channel", (7.4, 16.4, 7.6), (8.6, 29.6, 8.4))
+    m.box("channel", (7.6, 16.4, 7.45), (8.4, 28.4, 8.55))
+    m.box("edge2", (7.72, 30.9, 7.72), (8.28, 31.95, 8.28))
+    # 꼬리 결정 · 속대 · 반투명 얼음 대
+    m.box("core", (7.0, -15.5, 7.0), (9.0, -12.6, 9.0), rot=("y", 45.0, (8, -14.05, 8)))
+    m.box("core", (7.45, -13.0, 7.45), (8.55, 16.4, 8.55))
+    m.box("ice", (6.9, -12.6, 6.9), (9.1, 14.6, 9.1))
+    # 서리 손잡이 · 은 고리 · 촉 밑 깃 (팔각)
+    m.box("frost", (6.7, -0.4, 6.7), (9.3, 5.2, 9.3))
+    for y in (-13.3, -1.3, 5.2, 13.4):
+        m.box("silver", (6.5, y, 6.5), (9.5, y + 0.9, 9.5))
+    m.box("silver", (6.75, 14.4, 6.75), (9.25, 16.6, 9.25))
+    m.box("silver", (6.75, 14.4, 6.75), (9.25, 16.6, 9.25), rot=("y", 45.0, (8, 15.5, 8)))
+    # 얼음 미늘 둘 (±Z — 깃에서 아래 바깥으로 45°)
+    for sd in (-1, 1):
+        zc = 8 + sd * 1.0
+        m.box("ice", (7.3, 10.6, zc - 0.8), (8.7, 16.0, zc + 0.8), rot=("x", -45.0 * sd, (8, 16.0, zc)))
+        m.box("edge2", (7.55, 10.0, zc - 0.3), (8.45, 11.2, zc + 0.3), rot=("x", -45.0 * sd, (8, 16.0, zc)))
+    return m
+
+
 def dark_steel():
     return Mat(bevel("#2C2F38", "#4F5462", "#15171C", speck=0.05))
 
@@ -2454,7 +2546,7 @@ BUILD = {"flat_cube": flat_cube, "fx_cube": fx_cube, "fx_bar": fx_bar, "phantom_
          "ice_blade": ice_blade, "fist": fist, "guillotine": guillotine, "guillotine_blade": guillotine_blade, "halo": halo, "hex_panel": hex_panel, "thunder_spear": thunder_spear,
          "shuriken": shuriken, "smoke_bomb": smoke_bomb, "tower_shield": tower_shield, "grapple_hook": grapple_hook, "chain_link": chain_link,
          "spike_ball": spike_ball, "trap_jaw": trap_jaw, "trap_base": trap_base,
-         "job_axe": job_axe, "frost_axe": frost_axe, "blood_heart": blood_heart, "gravestone": gravestone}
+         "job_axe": job_axe, "frost_axe": frost_axe, "blood_heart": blood_heart, "gravestone": gravestone, "frost_spear": frost_spear}
 # 손바닥 · 파도 · 물기둥은 뺌: 사용자 "구지 마크 느낌살려서 각지게 할 필요가 없을거 같다 만년빙하처럼" — tools/vfx_shapes.py (기울인 조각 물체)
 # 그물은 예전 (tools/vfx_props.py — 꼰 줄 격자 덮개) 그대로: 판을 쌓은 모양은 쟁반처럼 보여 덮개 모양이 나지 않음 (2026-11-12 미리보기)
 # 핏빛 달 (moon) 은 뺌: 사용자 "적월 그냥 다시 2d로 바꾸고 초승달 떨어지는 연출을 없애자" — 적월 강림은 2D 달 (rpg:rfx_moon)
@@ -2604,9 +2696,9 @@ TINTS = {"flat_cube": [(1.0, 0.3, 0.22)], "fx_cube": [(1.0, 0.36, 0.12), (1.0, 0
          "net": [(0.5, 1.0, 0.5)], "guillotine": [(1.0, 0.62, 0.3), (0.78, 0.45, 1.0)], "guillotine_blade": [(1.0, 0.78, 0.4), (0.78, 0.45, 1.0)],
          "halo": [(1.0, 0.86, 0.45), (1.0, 1.0, 0.9)], "hex_panel": [(1.0, 0.78, 0.35), (1.0, 0.95, 0.8)],
          "thunder_spear": [(0.62, 0.42, 1.0), (0.85, 0.95, 1.0)], "job_axe": [(1.0, 0.45, 0.25), (1.0, 0.85, 0.7)],
-         "frost_axe": [(0.6, 0.9, 1.0), (0.94, 0.99, 1.0)], "blood_heart": [(0.95, 0.12, 0.18), (1.0, 0.75, 0.45)], "gravestone": [(0.36, 1.0, 0.5)]}
+         "frost_axe": [(0.6, 0.9, 1.0), (0.94, 0.99, 1.0)], "frost_spear": [(0.55, 0.85, 1.0), (0.86, 0.95, 1.0)], "blood_heart": [(0.95, 0.12, 0.18), (1.0, 0.75, 0.45)], "gravestone": [(0.36, 1.0, 0.5)]}
 VIEWS = [(1.0, 0.45, -0.7), (-0.6, 0.25, -1.0)]
-VIEWS_OF = {"gravestone": [(0.0001, 0.2, -1.0), (0.8, 0.45, -0.8)], "blood_heart": [(0.0001, 0.15, -1.0), (0.8, 0.4, -0.8)], "job_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "trap_jaw": [(0.0, 1.0, 0.25), (1.0, 0.5, 0.6)], "trap_base": [(0.0, 1.0, 0.3), (1.0, 0.4, 0.6)], "tower_shield": [(0.4, 0.3, 1.0), (1.0, 0.3, 0.3)], "shuriken": [(0.0, 1.0, 0.0001), (1.0, 0.35, -0.6)], "thunder_spear": [(1.0, 0.2, 0.0), (0.6, 0.3, -1.0)], "halo": [(1.0, 0.45, -0.7), (0.0, 1.0, 0.01)], "hex_panel": [(0.0, 0.1, -1.0), (1.0, 0.3, -0.6)], "fist": [(0.35, -0.35, -1.0), (0.6, 0.3, 1.0)], "wave": [(0.6, 0.35, -1.0), (1.0, 0.12, 0.0)], "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0)]}
+VIEWS_OF = {"gravestone": [(0.0001, 0.2, -1.0), (0.8, 0.45, -0.8)], "blood_heart": [(0.0001, 0.15, -1.0), (0.8, 0.4, -0.8)], "job_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "trap_jaw": [(0.0, 1.0, 0.25), (1.0, 0.5, 0.6)], "trap_base": [(0.0, 1.0, 0.3), (1.0, 0.4, 0.6)], "tower_shield": [(0.4, 0.3, 1.0), (1.0, 0.3, 0.3)], "shuriken": [(0.0, 1.0, 0.0001), (1.0, 0.35, -0.6)], "thunder_spear": [(1.0, 0.2, 0.0), (0.6, 0.3, -1.0)], "halo": [(1.0, 0.45, -0.7), (0.0, 1.0, 0.01)], "hex_panel": [(0.0, 0.1, -1.0), (1.0, 0.3, -0.6)], "fist": [(0.35, -0.35, -1.0), (0.6, 0.3, 1.0)], "wave": [(0.6, 0.35, -1.0), (1.0, 0.12, 0.0)], "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0)]}
 
 
 def main():

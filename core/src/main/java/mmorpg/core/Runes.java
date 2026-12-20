@@ -550,7 +550,7 @@ public final class Runes {
 
     /**
      * 2026-11-29 6돌 한 번 더 (rune_break earthSplitter · glacierField again — 사용자 룬 도감 표시 "6돌 추가 효과로 한번 더 내려찍음" (대지 가르기) · "6돌 효과 추가"
-     * (얼음 여왕의 분노 — 무너지는 왕관, Claude 가 정함)): 마무리 (crush) 를 둘로 나눔 — 둘째 = 첫째 × again, 합 = crush 그대로. 반환 = {첫째, 둘째} (again 이 없으면
+     * (얼음 여왕의 분노 — 무너지는 왕관, Claude 가 정함 → 2026-12-20 얼음 여왕의 창)): 마무리 (crush) 를 둘로 나눔 — 둘째 = 첫째 × again, 합 = crush 그대로. 반환 = {첫째, 둘째} (again 이 없으면
      * {crush, 0})
      */
     public static double[] againSplit(Obj d) {

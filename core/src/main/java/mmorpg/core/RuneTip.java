@@ -337,7 +337,7 @@ public final class RuneTip {
         if (fn == null) return "한 번 더";
         return switch (fn) {
             case "earthSplitter" -> "다시 내려찍기";
-            case "glacierField" -> "무너지는 왕관";
+            case "glacierField" -> "얼음 여왕의 창"; // 2026-12-20 무너지는 왕관 → 얼음 여왕의 창
             default -> "한 번 더";
         };
     }

@@ -269,7 +269,7 @@ public final class LimitedRunesTest {
         }
 
         // 2026-11-29 6돌 한 번 더 (again — 대지 가르기 "6돌 추가 효과로 한번 더 내려찍음" · 얼음 여왕의 분노 "6돌 효과 추가"): 마무리를 둘로 — 둘째 = 첫째 × 0.5, 합 그대로
-        for (String[] fa : new String[][] {{"terra", "다시 내려찍기", "◆ 한 번 더 내려찍음"}, {"glacier", "무너지는 왕관", "◆ 무너지는 왕관"}}) {
+        for (String[] fa : new String[][] {{"terra", "다시 내려찍기", "◆ 한 번 더 내려찍음"}, {"glacier", "얼음 여왕의 창", "◆ 얼음 여왕의 창"}}) {
             Runes.Rune ar = Runes.parseRune(Runes.runeId(fa[0], "transcend"));
             check(ar != null, fa[0] + " rune");
             if (ar == null) continue;

@@ -79,6 +79,13 @@ public final class RuneProps {
     public static final String THUNDER_SPEAR = "rpg:vfx/thunder_spear";
     public static final double THUNDER_SPEAR_LEN = 45.6;
     public static final double[] THUNDER_SPEAR_GRIP = {8, 4, 8};
+    /**
+     * 2026-12-20 얼음 여왕의 창 (tools/vfx_blocky.py frost_spear — 얼음 여왕의 분노 6돌 마지막 내리꽂힘: 촉 +Y · 촉 끝 y 31.95 · 꼬리 끝 y −15.5, 쥔 곳 = 서리 손잡이
+     * (8, 2.4, 8) · 넓은 날 면의 법선 = X, 물들임 빛 날 · 룬 홈)
+     */
+    public static final String FROST_SPEAR = "rpg:vfx/frost_spear";
+    public static final double FROST_SPEAR_LEN = 47.45;
+    public static final double[] FROST_SPEAR_GRIP = {8, 2.4, 8};
     /** 2026-11-13 머리 위 빛 고리 (tools/vfx_blocky.py halo — 가운데 (8, 8, 8) · 지름 약 19.6, 물들임 빛 · 속빛) */
     public static final String HALO = "rpg:vfx/halo";
     public static final double HALO_D = 19.6;
