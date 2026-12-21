@@ -342,11 +342,14 @@ public final class VanillaForms {
         return next;
     }
 
-    /** 앞 장 하나 (누르면 닫힘 — 다음 장은 show_dialog 가 엶 · 기다리는 화면 없음) */
+    /**
+     * 앞 장 하나: 누른 뒤 할 일 = 없음 (NONE) — 「다음」 의 show_dialog 가 다음 장을 연 뒤 CLOSE 면 그 장까지 닫혀 화면이 비었음 (CI 50862401153 "press 0 of 2" 뒤
+     * screen none). 닫기 · Esc 는 마지막 장과 같은 응답 (-1) 을 서버로 → 흐름이 끝나며 서버가 대화창을 지움 (close → ClientboundClearDialogPacket).
+     */
     private static Holder<net.minecraft.server.dialog.Dialog> page(String title, String text, List<ActionButton> actions, ActionButton exit) {
         List<DialogBody> body = new ArrayList<>();
         if (!text.isEmpty()) body.add(new PlainMessage(Component.literal(mmorpg.fabric.BedrockText.toJava(text)), WIDTH));
-        CommonDialogData common = new CommonDialogData(Component.literal(mmorpg.fabric.BedrockText.toJava(title)), Optional.empty(), true, false, DialogAction.CLOSE, body,
+        CommonDialogData common = new CommonDialogData(Component.literal(mmorpg.fabric.BedrockText.toJava(title)), Optional.empty(), true, false, DialogAction.NONE, body,
                 List.of());
         return Holder.direct(new MultiActionDialog(common, actions, Optional.of(exit), 1));
     }
