@@ -440,6 +440,13 @@ public final class RpgJobGallery implements FabricClientGameTest {
             server.runCommand("weather clear");
             server.runCommand("gamerule doMobSpawning false");
             server.runCommand("xp set @a 40 levels");
+            // 2026-12-21 직업 스킬 칸 = 레벨 + 기억 (새 메인 이야기): 시험 사람은 기억 다섯을 가진 것으로
+            server.runOnServer(s -> { // 알림 (제목) 없이
+                ServerPlayer sp = player(s);
+                mmorpg.fabric.Props.set(sp, "rpg:memory", String.valueOf(mmorpg.fabric.quest.Memories.MAX));
+                mmorpg.fabric.Props.set(sp, "rpg:memory_told", String.valueOf(mmorpg.fabric.quest.Memories.MAX - 1));
+                mmorpg.fabric.quest.Memories.forget(sp.getUUID());
+            });
             ctx.runOnClient(mc -> {
                 mc.options.chatVisibility().set(ChatVisiblity.HIDDEN);
                 mc.options.setCameraType(CameraType.FIRST_PERSON);

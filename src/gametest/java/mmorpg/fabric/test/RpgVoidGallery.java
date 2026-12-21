@@ -602,8 +602,9 @@ public final class RpgVoidGallery implements FabricClientGameTest {
         boolean open = waitScreen(ctx, sc -> sc instanceof ChestFormScreen c && c.form().title().contains("전리품 팔기"), "sell window");
         ctx.waitTicks(4);
         FormNet.ChestPayload form = ctx.computeOnClient(mc -> mc.gui.screen() instanceof ChestFormScreen c ? c.form() : null);
-        // 2026-12-04 나라 섬 여섯을 더해 25종 — 5줄, 공허 거수 (25번째) 는 다섯째 줄
-        boolean rows = form != null && form.slots().size() == 45 && form.slots().get(Shop.sellSlot(24)).name().contains("공허 수정");
+        // 2026-12-04 나라 섬 여섯을 더해 25종 · 2026-12-21 도적 둘 = 27종 — 5줄, 공허 거수 (마지막) 는 몬스터 순서 자리에
+        int behemoth = mmorpg.core.Rules.get().strings("MONSTER_ORDER").indexOf("void_behemoth");
+        boolean rows = form != null && form.slots().size() == 45 && form.slots().get(Shop.sellSlot(behemoth)).name().contains("공허 수정");
         ctx.getInput().setCursorPos(0, 0);
         shotFull(ctx, "v_sell");
         check(open && rows, "sell window: 5 rows · void behemoth drop on row 5 (" + (form == null ? null : form.slots().size()) + ")");
