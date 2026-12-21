@@ -127,6 +127,36 @@ def boar(ic):
     return [(27, 10, (255, 245, 220)), (5, 18, (255, 240, 210))]
 
 
+def bandit(ic):
+    # 2026-12-21 도적의 낡은 두건: 접힌 녹갈색 두건 (둥근 머리 · 늘어진 끝) + 해진 가장자리 + 붉은 목도리 한 줄
+    hood = ic.mask(lambda d: d.polygon([(6, 25), (7, 14), (11, 7), (17, 5), (23, 8), (26, 15), (26, 25), (21, 22), (16, 24), (11, 22)], fill=255))
+    ic.fill(hood, (92, 98, 62), noise=9, seed=31)
+    inner = ic.mask(lambda d: d.polygon([(10, 22), (11, 14), (15, 10), (20, 11), (22, 16), (21, 21), (16, 20)], fill=255))
+    ic.fill(inner, (44, 46, 30), light=0.05, dark=0.2, noise=5, seed=32)
+    tail = ic.mask(lambda d: d.polygon([(24, 20), (29, 24), (28, 29), (24, 27), (22, 23)], fill=255))
+    ic.fill(tail, (78, 84, 52), noise=9, seed=33)
+    scarf = ic.mask(lambda d: d.polygon([(5, 24), (27, 24), (27, 28), (16, 30), (5, 28)], fill=255))
+    ic.fill(scarf, (150, 48, 38), noise=8, seed=34)
+    for x in range(6, 27, 3):  # 해진 올
+        ic.put(x, 28 + (x % 2), (110, 32, 26))
+    ic.line([(8, 15), (12, 9), (17, 7)], (140, 148, 100), hood)
+    return [(27, 6, (236, 240, 200)), (4, 12, (220, 226, 180))]
+
+
+def bandit_desert(ic):
+    # 2026-12-21 모래 도적의 붉은 베일: 늘어진 검붉은 천 + 금빛 테 + 작은 동전 장식
+    veil = ic.mask(lambda d: d.polygon([(5, 8), (27, 8), (26, 18), (22, 25), (16, 29), (10, 25), (6, 18)], fill=255))
+    ic.fill(veil, (150, 44, 36), noise=8, seed=41)
+    for y in range(11, 27, 4):  # 천 주름
+        ic.line([(8, y), (16, y + 2), (24, y)], (112, 30, 24), veil)
+    band = ic.mask(lambda d: d.rounded_rectangle((4, 5, 28, 9), radius=1, fill=255))
+    ic.fill(band, (220, 172, 74), light=0.35, noise=5, seed=42)
+    for x in (8, 13, 19, 24):
+        coin = ic.mask(lambda d, x=x: d.ellipse((x - 1, 9, x + 2, 12), fill=255))
+        ic.fill(coin, (240, 200, 96), light=0.4, noise=4, seed=43 + x)
+    return [(27, 4, (255, 236, 180)), (16, 30, (255, 200, 170)), (3, 14, (255, 220, 190))]
+
+
 def sand_scorpion(ic):
     # 마디진 꼬리 독침 (호박색) + 끝의 초록 독 방울
     segs = [(8, 27, 13, 22), (11, 21, 16, 16), (15, 15, 20, 11), (19, 11, 24, 8)]
@@ -388,7 +418,7 @@ def weight_golem(ic):
     return [(4, 8, (255, 240, 180)), (28, 14, (255, 230, 150)), (27, 3, (255, 250, 220))]
 
 
-PAINT = {"nisse": nisse, "boar": boar, "sand_scorpion": sand_scorpion, "crab": crab, "worm_larva": worm_larva, "grendel": grendel,
+PAINT = {"nisse": nisse, "bandit": bandit, "bandit_desert": bandit_desert, "boar": boar, "sand_scorpion": sand_scorpion, "crab": crab, "worm_larva": worm_larva, "grendel": grendel,
          "frost_wolf": frost_wolf, "frost_giant": frost_giant, "void_leaper": void_leaper, "void_stalker": void_stalker, "void_jelly": void_jelly,
          "void_borer": void_borer, "void_behemoth": void_behemoth, "kappa": kappa, "kamaitachi": kamaitachi, "raiju": raiju, "float_ray": float_ray,
          "basilisk": basilisk, "weight_golem": weight_golem}

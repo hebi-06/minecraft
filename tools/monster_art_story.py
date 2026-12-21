@@ -3,10 +3,10 @@
 
 - bandit (굶은 도적 · 농장 섬 1장 「밀 수레 도적」 — 6렙): 해진 녹갈색 두건 · 얼굴 가린 붉은 목도리 · 짧은 칼
 - bandit_desert (모래 도적 · 사막 섬 2장 「털린 상자」 — 12렙): 모래빛 머릿수건 · 검붉은 베일 · 띠 · 곡도
-- 전리품 그림 (16 × 16): loot_bandit (낡은 두건) · loot_bandit_desert (붉은 베일) — assets/rpg/textures/item/material + 모델 · 아이템 정의
+- 전리품 그림 · 이름은 tools/loot_icons.py (bandit · bandit_desert — 낡은 두건 · 붉은 베일)
 
 tools/monster_art_story.py [--preview 그림.png]
-그다음: python3 tools/more_monsters.py · python3 tools/vanilla_models.py
+그다음: python3 tools/more_monsters.py · python3 tools/vanilla_models.py · python3 tools/loot_icons.py
 """
 import json
 import os
@@ -170,57 +170,6 @@ def anims_for(m, weapon, stab):
 MAKERS = {"bandit": bandit, "bandit_desert": bandit_desert}
 
 
-def loot_icons():
-    """전리품 그림 16 × 16 (낡은 두건 · 붉은 베일) + 모델 · 아이템 정의"""
-    hood = [
-        "................",
-        "......####......",
-        "....##oooo##....",
-        "...#oooOOooo#...",
-        "..#ooOOOOOOoo#..",
-        "..#oOOkkkkOOo#..",
-        ".#ooOkkkkkkOoo#.",
-        ".#oOkk....kkOo#.",
-        ".#oOk......kOo#.",
-        ".#oOk......kOo#.",
-        ".#ooO......Ooo#.",
-        "..#ooO....Ooo#..",
-        "..#oooOOOOooo#..",
-        "...##oooooo##...",
-        ".....######.....",
-        "................",
-    ]
-    veil = [
-        "................",
-        ".....######.....",
-        "...##rrrrrr##...",
-        "..#rrRRRRRRrr#..",
-        "..#rRRggggRRr#..",
-        ".#rRRRRRRRRRRr#.",
-        ".#rRRRRRRRRRRr#.",
-        ".#rRRRRRRRRRRr#.",
-        "..#rRRRRRRRRr#..",
-        "..#rrRRRRRRrr#..",
-        "...#rrRRRRrr#...",
-        "....#rrRRrr#....",
-        ".....#rrrr#.....",
-        "......#rr#......",
-        ".......##.......",
-        "................",
-    ]
-    pal_h = {"#": (34, 30, 20, 255), "o": (86, 90, 58, 255), "O": (108, 112, 74, 255), "k": (52, 54, 36, 255), ".": (0, 0, 0, 0)}
-    pal_v = {"#": (40, 14, 12, 255), "r": (120, 40, 34, 255), "R": (156, 54, 44, 255), "g": (226, 182, 86, 255), ".": (0, 0, 0, 0)}
-    for key, rows, pal in (("loot_bandit", hood, pal_h), ("loot_bandit_desert", veil, pal_v)):
-        im = Image.new("RGBA", (16, 16))
-        for y, row in enumerate(rows):
-            for x, ch in enumerate(row):
-                im.putpixel((x, y), pal[ch])
-        im.save(os.path.join(RPG, "textures", "item", "material", key + ".png"))
-        write_json(os.path.join(RPG, "models", "item", key + ".json"),
-                   {"parent": "minecraft:item/generated", "textures": {"layer0": "rpg:item/material/" + key}}, 2)
-        write_json(os.path.join(RPG, "items", key + ".json"), {"model": {"type": "minecraft:model", "model": "rpg:item/" + key}}, 2)
-
-
 def main():
     args = sys.argv[1:]
     for key, fn in MAKERS.items():
@@ -232,7 +181,6 @@ def main():
         write_json(os.path.join(d, f"{key}.geo.json"), m.geo_json())
         tex.save(os.path.join(d, f"{key}.png"))
         write_json(os.path.join(d, f"{key}.animation.json"), anim_file(key, anims))
-    loot_icons()
     if "--preview" in args:
         out = args[args.index("--preview") + 1]
         more = json.load(open(MORE, encoding="utf-8"))["MONSTERS"]

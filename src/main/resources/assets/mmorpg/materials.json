@@ -233,5 +233,15 @@
     "name": "§e심장추§r§7 (전리품)",
     "glint": false,
     "stack": 64
+  },
+  "rpg:loot_bandit": {
+    "name": "§2도적의 낡은 두건§r§7 (전리품)",
+    "glint": false,
+    "stack": 64
+  },
+  "rpg:loot_bandit_desert": {
+    "name": "§c모래 도적의 붉은 베일§r§7 (전리품)",
+    "glint": false,
+    "stack": 64
   }
 }
