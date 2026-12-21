@@ -509,20 +509,20 @@ final class VanillaProbe {
                 check("dialog chain sent once (all pages in one go)", dialogSent == 1);
                 say(p, "screen");
                 say(p, "shot 11b_dialog_p1");
-                say(p, "press 0");
+                say(p, "press 다음");
                 next(p, 302, 4);
             }
             case 302 -> {
                 say(p, "screen");
                 say(p, "shot 11c_dialog_p2");
-                say(p, "press 0");
+                say(p, "press 다음");
                 next(p, 303, 4);
             }
             case 303 -> {
                 check("pages turned on the client (no answer yet)", dialogSel == Integer.MIN_VALUE);
                 say(p, "screen");
                 say(p, "shot 11d_dialog_p3");
-                say(p, "press 0");
+                say(p, "press 확인");
                 next(p, 304, 10);
             }
             case 304 -> {

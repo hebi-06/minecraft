@@ -67,6 +67,13 @@ public final class Probe implements ClientModInitializer {
     }
 
     /** 단추 누르기 (onPress 의 인자 꼴이 판마다 달라 리플렉션 — 엔터 키 입력으로) */
+    private static void collectButtons(net.minecraft.client.gui.components.events.ContainerEventHandler h, java.util.List<net.minecraft.client.gui.components.Button> out) {
+        for (var c : h.children()) {
+            if (c instanceof net.minecraft.client.gui.components.Button b) out.add(b);
+            else if (c instanceof net.minecraft.client.gui.components.events.ContainerEventHandler inner) collectButtons(inner, out);
+        }
+    }
+
     private static void pressButton(Object b) {
         try {
             for (java.lang.reflect.Method m : b.getClass().getMethods()) {
@@ -367,12 +374,17 @@ public final class Probe implements ClientModInitializer {
             mc.player.connection.send(new ServerboundCustomClickActionPacket(Identifier.parse("mmorpg:form"), Optional.of(tag)));
         } else if (cmd.startsWith("press ") && mc.player != null) {
             // 2026-12-22 화면에 열린 대화창의 N 번째 단추를 실제로 누름 (클라이언트 쪽 동작 — 다음 장 (show_dialog) 이 서버 없이 바로 열리는지)
-            int n = Integer.parseInt(cmd.substring(6).trim());
+            // 숫자 = 차례, 글자 = 그 글자가 든 단추 (2026-12-22 — 아래쪽 닫기 단추가 차례로는 먼저 올 수 있음)
+            String arg = cmd.substring(6).trim();
             java.util.List<net.minecraft.client.gui.components.Button> buttons = new java.util.ArrayList<>();
-            if (mc.gui.screen() != null) {
-                for (var c : mc.gui.screen().children()) if (c instanceof net.minecraft.client.gui.components.Button b) buttons.add(b);
-            }
-            log("press " + n + " of " + buttons.size() + " on " + (mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
+            // 대화창 본문 단추 (다음 · 고르기) 는 스크롤 칸 (ScrollableLayout 의 Container) 안에 있음 — 화면 children 만 보면 아래 닫기 · ⚠ 만 잡힘
+            if (mc.gui.screen() != null) collectButtons(mc.gui.screen(), buttons);
+            StringBuilder labels = new StringBuilder();
+            for (var b : buttons) labels.append('[').append(b.getMessage().getString()).append(']');
+            int n = -1;
+            if (arg.matches("-?\\d+")) n = Integer.parseInt(arg);
+            else for (int i = 0; i < buttons.size() && n < 0; i++) if (buttons.get(i).getMessage().getString().contains(arg)) n = i;
+            log("press " + arg + " -> " + n + " of " + buttons.size() + " " + labels + " on " + (mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
             if (n >= 0 && n < buttons.size()) pressButton(buttons.get(n));
         } else if (cmd.equals("screen") && mc.player != null) {
             log("screen " + (mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getName() + " title " + mc.gui.screen().getTitle().getString()));
