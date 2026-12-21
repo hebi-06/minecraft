@@ -51,6 +51,9 @@ public final class WorldMap {
             new Island("rift", "공허 섬", List.of("waystone_rift"), 54, 5200),
             new Island("sage", "바위 나라", List.of("waystone_sage"), 55, 5300));
 
+    /** 시험 · 사진 (모드 없는 클라이언트 시험 — VanillaProbe): 모든 사람의 레벨 · 전투력을 이 값으로 봄 (null = 진짜) */
+    public static volatile int[] preview;
+
     static final String OPEN = "rpg:map_open";
     static final String BEST = "rpg:cp_best";
     /** 묶음 섬 (지도에서 큰 섬과 함께 — 뱀의 섬 · 갈매기 바위 · 물개 바위는 바다 섬) */
@@ -80,6 +83,8 @@ public final class WorldMap {
 
     /** 지금까지 가장 높았던 전투력 (지금 값으로 올림) */
     public static long bestCp(ServerPlayer sp) {
+        int[] pv = preview;
+        if (pv != null) return pv[1];
         long best = 0;
         try {
             String raw = Props.get(sp, BEST);
@@ -107,7 +112,13 @@ public final class WorldMap {
 
     /** 조건을 채웠는지 (레벨 · 가장 높았던 전투력) */
     public static boolean meets(ServerPlayer sp, Island i, long best) {
-        return i.level() <= 0 || (int) Quests.questLevel(sp) >= i.level() && best >= i.cp();
+        return i.level() <= 0 || level(sp) >= i.level() && best >= i.cp();
+    }
+
+    /** 섬 열림에 쓰는 레벨 (지금까지 가장 높았던 레벨 — 퀘스트와 같음) */
+    static int level(ServerPlayer sp) {
+        int[] pv = preview;
+        return pv != null ? pv[0] : (int) Quests.questLevel(sp);
     }
 
     /** 이 섬의 이동 지점 돌에 가 본 적이 있는지 (예전 레벨로 열린 돌 · 걸어서 · 이야기 배로 간 곳) */
@@ -158,7 +169,7 @@ public final class WorldMap {
     /** 잠긴 섬의 조건 줄 (색: 채운 것 초록 · 모자란 것 빨강) */
     public static List<String> conditionLines(ServerPlayer sp, Island i) {
         long best = bestCp(sp);
-        int lv = (int) Quests.questLevel(sp);
+        int lv = level(sp);
         List<String> out = new ArrayList<>();
         out.add((lv >= i.level() ? "§a" : "§c") + "레벨 " + i.level() + " §8(지금 " + lv + ")");
         out.add((best >= i.cp() ? "§a" : "§c") + "전투력 " + String.format(java.util.Locale.ROOT, "%,d", i.cp())

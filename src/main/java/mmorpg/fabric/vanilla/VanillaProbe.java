@@ -957,8 +957,9 @@ final class VanillaProbe {
             case 168 -> { // 갑옷 (RPG 힘 세트) 을 입었지만 보이지 않음 (사용자 "갑옷 아예 빼버려 안보이게를 기본으로")
                 say(p, "shot 20a_self_no_armor");
                 say(p, "cam first");
-                // 2026-12-21 세계 지도: 처음 (한마당만 — 나머지는 검은 실루엣) → 몇 섬이 열림 (색 · 이름) → 잠긴 섬의 조건 설명
+                // 2026-12-21 세계 지도: 25렙 · 전투력 2,600 으로 봄 (한마당 · 농장 · 사막 · 번개 나라 · 바다 섬이 열리고 나머지는 검은 실루엣) → 열린 섬 설명 → 잠긴 섬의 조건
                 mmorpg.fabric.field.WorldMap.reset(p);
+                mmorpg.fabric.field.WorldMap.preview = new int[] {25, 2600};
                 VanillaMenu.open(p, VanillaMenu.Page.MAP);
                 next(p, 4001, 15);
             }
@@ -966,9 +967,11 @@ final class VanillaProbe {
                 VanillaMenu.MenuGui g = VanillaMenu.current(p);
                 check("map page opens", g != null && g.page == VanillaMenu.Page.MAP);
                 check("map glyphs", VanillaWorldMap.hasGlyph("isl_harvest") && VanillaWorldMap.hasGlyph("isl_harvest_dark") && VanillaWorldMap.hasGlyph("here_midgard"));
+                check("map: 25 → harvest · tides open, frost · rift locked", mmorpg.fabric.field.WorldMap.unlocked(p, mmorpg.fabric.field.WorldMap.island("harvest"))
+                        && mmorpg.fabric.field.WorldMap.unlocked(p, mmorpg.fabric.field.WorldMap.island("tides"))
+                        && !mmorpg.fabric.field.WorldMap.unlocked(p, mmorpg.fabric.field.WorldMap.island("frost"))
+                        && !mmorpg.fabric.field.WorldMap.unlocked(p, mmorpg.fabric.field.WorldMap.island("rift")));
                 say(p, "shot 20m_map_start");
-                mmorpg.fabric.Props.set(p, "rpg:map_open", "harvest,sands,tides,thunder,snowcrown,frost");
-                if (g != null) g.show(VanillaMenu.Page.MAP);
                 List<int[]> cells = VanillaWorldMap.cellsOf("harvest");
                 if (!cells.isEmpty()) say(p, "hover " + VanillaMenu.idx(cells.get(0)[0], cells.get(0)[1]));
                 next(p, 4002, 12);
@@ -983,6 +986,7 @@ final class VanillaProbe {
             case 4003 -> {
                 check("locked tip", tipText(p, VanillaWorldMap.cellsOf("rift").get(0)[0], VanillaWorldMap.cellsOf("rift").get(0)[1]).contains("열리는 조건"));
                 say(p, "shot 20m_map_locked_tip");
+                mmorpg.fabric.field.WorldMap.preview = null;
                 mmorpg.fabric.field.WorldMap.reset(p);
                 VanillaMenu.open(p, VanillaMenu.Page.COSMETIC);
                 next(p, 171, 15);

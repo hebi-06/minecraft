@@ -438,7 +438,7 @@ public final class RpgQuestTests {
             if (Forms.pending(sp)) pick(h, sp, "대화 끝내기");
             // 3. 무기 익히기 (3 ~ 7 은 끝낸 기록) — 시험용 무기 여섯
             storyDone(sp, "c0", 3, 7);
-            sp.setExperienceLevels(3);
+            sp.setExperienceLevels(4); // 「바람에 건네는 말」 (4렙) 을 조교가 바로 건넬 수 있게
             RpgPlayers.checkLevelUp(sp);
             String trial = StoryQuests.stepId("c0", 8);
             h.assertTrue(status(sp, trial).equals("available"), "trial available " + status(sp, trial));

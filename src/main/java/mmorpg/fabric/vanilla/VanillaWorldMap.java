@@ -94,7 +94,7 @@ final class VanillaWorldMap {
         String cp = VanillaGui.commas(best);
         t.right(166, 0, cp, VanillaGui.CREAM);
         t.text(166 - VanillaGui.width(cp) - VanillaGui.width(VanillaGui.POWER) - 2, 0, VanillaGui.POWER, VanillaGui.WHITE);
-        String lv = "Lv." + (int) Quests.questLevel(sp);
+        String lv = "Lv." + (WorldMap.preview != null ? WorldMap.preview[0] : (int) Quests.questLevel(sp));
         t.right(166 - VanillaGui.width(cp) - VanillaGui.width(VanillaGui.POWER) - 8, 0, lv, VanillaGui.MUTED);
         for (WorldMap.Island i : WorldMap.ISLANDS) {
             boolean open = WorldMap.unlocked(sp, i);
