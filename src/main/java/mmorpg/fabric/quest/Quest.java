@@ -42,6 +42,9 @@ public final class Quest {
         m.put("advance", new Type("2차 전직", "textures/items/nether_star")); // 2026-12-19 5장 5-7 꺼지지 않는 불씨
         // 2026-12-19 6장: 이야기 자리 목표 (그 자리에 가면 연출 · 물결 — 셈은 연출 코드가 Quests.sceneStep 으로 채움. 다른 곳의 처치는 세지 않음)
         m.put("scene", new Type("이야기", "textures/items/paper"));
+        // 2026-12-21 새 메인 이야기 (서장 ~ 4장): 룬 끼우기 (낀 룬 수) · 첫 전직 (직업이 있는지)
+        m.put("runes", new Type("룬 끼우기", "textures/items/amethyst_shard"));
+        m.put("job", new Type("전직", "textures/items/book_enchanted"));
         TYPES = Collections.unmodifiableMap(m);
     }
 
@@ -101,6 +104,10 @@ public final class Quest {
     public List<Goal> goals;
     /** 초월 보스 전설: 끝낼 때 큰 글자 (무기 보상 대신) */
     public String honor = "";
+    /** 2026-12-21 보고받는 NPC ("" = 주는 NPC — 가져오기 퀘스트면 그 NPC 에게 가져다줌) */
+    public String turnTo = "";
+    /** 2026-12-21 목표를 채우면 저절로 끝냄 (이야기 흐름 — 다음 단계를 이어서 받음) */
+    public boolean auto;
 
     /** 보상 (quest.js Reward). xpPoints · items · armor 는 애드온에 들어 있는 퀘스트만, armorType · capped 는 rewardFor 가 정함 */
     public static final class Reward {
@@ -126,6 +133,8 @@ public final class Quest {
         public String armorType = "";
         /** 경험치 제한에 걸린 몬스터 (rewardFor) */
         public String capped = "";
+        /** 2026-12-21 보스 재료 (새 메인 요르문간드 "hero" · 이미르 "transcend" — 받는 사람의 무기의 길로 rewardFor 가 정함) */
+        public String bossMat = "";
 
         public Reward copy() {
             Reward r = new Reward();
@@ -141,6 +150,7 @@ public final class Quest {
             r.armor = armor;
             r.armorType = armorType;
             r.capped = capped;
+            r.bossMat = bossMat;
             return r;
         }
     }
@@ -294,6 +304,8 @@ public final class Quest {
         q.xpMob = xpMob;
         q.goals = goals == null ? null : new ArrayList<>(goals);
         q.honor = honor;
+        q.turnTo = turnTo;
+        q.auto = auto;
         return q;
     }
 
@@ -380,6 +392,8 @@ public final class Quest {
             j.add("goals", a);
         }
         j.addProperty("honor", honor);
+        if (!turnTo.isEmpty()) j.addProperty("turnTo", turnTo);
+        if (auto) j.addProperty("auto", true);
         return j;
     }
 
@@ -536,6 +550,8 @@ public final class Quest {
         n.repeat = side.equals("repeat") && (n.type.equals("kill") || n.type.equals("collect"));
         n.reward.xpPoints = clampInt(r == null ? null : r.get("xpPoints"), 100000);
         n.reward.armor = r != null && "path".equals(str(r, "armor", "")) && isString(r.get("armor")) ? "path" : "";
+        String bm = r == null ? "" : str(r, "bossMat", "");
+        n.reward.bossMat = bm.equals("hero") || bm.equals("transcend") ? bm : "";
         n.main = side.isEmpty();
         n.side = side;
         String path = isString(q.get("path")) ? q.get("path").getAsString() : "";
@@ -562,6 +578,8 @@ public final class Quest {
         n.xpMob = MONSTERS.objOrNull(xpMob) != null ? xpMob : "";
         n.goals = n.type.equals("trial") ? normalizeGoals(q.get("goals")) : null;
         n.honor = isString(q.get("honor")) ? q.get("honor").getAsString() : "";
+        n.turnTo = isString(q.get("turnTo")) ? q.get("turnTo").getAsString() : "";
+        n.auto = truthy(q.get("auto"));
         return n;
     }
 

@@ -118,9 +118,10 @@ public final class SideQuests {
     private static final List<Royal> ROYAL = List.of(
             new Royal(ROYAL_LEVEL, "talk", "main_1", 0, 20, new Object[] {"ticket", 1}, null, false, new T(
                     "왕녀의 편지",
-                    "모험가님, 저는 이 나라의 왕녀 시그리드예요. 신분을 숨기고 영웅을 찾아왔어요.||북쪽에서 서리 거인이 깨어나면 왕국도 무사하지 못해요.||먼저 이 편지를 하랄 어르신께 전해 주세요. 선왕과 북쪽 원정을 떠났던 분이라 들었어요.",
-                    "하랄 어르신께 왕실의 편지를 전해 주세요.",
-                    "왕실의 봉인이로구나… 시그리드 왕녀님이 직접 오셨다고?||선왕 폐하와 북쪽 원정을 떠났던 게 엊그제 같구나. 그때도 서리가 문제였지.||얘야, 왕녀님을 잘 도와 드리거라. 이 할아비의 부탁이다.")),
+                    "이제 다 아시죠. 숨겨서 미안해요 — 얼음 나라의 왕녀, 시그리드예요.||(왕실의 봉인이 찍힌 편지를 내민다)|섭정과 의논했어요. 서리 거인을 막는 일은 왕국만의 일이 아니래요.|"
+                            + "바람의 나라 시민 회의에도 알려야 해요.||이 편지를 하랄 할아버지께 전해 주세요. 할아버지라면 회의에 잘 전해 주실 거예요.",
+                    "하랄 할아버지께 왕실의 편지를 전해 주세요.",
+                    "왕실의 봉인이로구나… 왕녀님 편지를 네가 들고 오다니.||선왕 폐하와 북쪽 원정을 떠났던 게 엊그제 같구나. 그때도 서리가 문제였지.||얘야, 왕녀님을 잘 도와 드리거라. 이 할아비의 부탁이다.")),
             new Royal(ROYAL_LEVEL, "collect", "troll", 10, 30, new Object[] {"ticket", 1}, null, false, new T(
                     "산성의 창살",
                     "북쪽 국경의 산성이 트롤들에게 부서지고 있어요.||트롤 엄니는 쇠보다 단단해서 창살로 쓰기에 딱이래요. 엄니 열 개를 구해 주세요.",
@@ -459,6 +460,20 @@ public final class SideQuests {
         return null;
     }
 
+    /**
+     * 2026-12-21 반복 의뢰가 열리는 메인 단계 (새 메인 이야기에서 그 몬스터를 처음 잡거나 모으는 단계 — 처치 단계가 없는 몬스터는 그 몬스터가 나오는 장의 단계,
+     * 메인에 안 나오는 몬스터 (공허 · 나라 섬) 는 "" — 레벨로)
+     */
+    static String repeatAfter(String mob) {
+        String id = StoryQuests.firstMobStep(mob);
+        if (!id.isEmpty()) return id;
+        return switch (mob) {
+            case "crab" -> StoryQuests.stepId("c3", 4); // 3장 「뱃길」 (크라켄 — 갯바위)
+            case "grendel" -> StoryQuests.stepId("c3", 8); // 3장 「약초 정원」
+            default -> "";
+        };
+    }
+
     /** 전설 퀘스트 목표 (kind: kill = mobs 중 어느 것이든 · boss = 그 보스) */
     private static JsonObject goalKill(int count, String label, String... mobs) {
         return J.o("kind", "kill", "mobs", List.of(mobs), "count", count, "label", label);
@@ -547,10 +562,11 @@ public final class SideQuests {
             if (gold > 0) reward.addProperty("gold", gold);
             out.add(J.o("id", repeatId(mob), "side", "repeat", "ord", 100 + i, "giver", REPEAT_GIVER, "type", "collect", "target", d.str("item"), "targetName", d.str("name"),
                     "count", rq.num("count"), "title", l.title(), "offer", l.offer().replace("{n}", n), "progress", l.progress().replace("{n}", n),
-                    "done", l.done().replace("{n}", n), "reward", reward, "repeat", true, "requires", "", "afterStep", MainQuests.mainKillStep(mob), "xpMob", mob,
+                    "done", l.done().replace("{n}", n), "reward", reward, "repeat", true, "requires", repeatAfter(mob), "xpMob", mob,
                     "minLevel", rq.numOr("minLevel", 0))); // 0.32.0 공허 몬스터: 메인 처치 단계가 없어 레벨로 열림
         }
-        String prev = MainQuests.MAIN_CHOOSE;
+        // 2026-12-21 새 메인 이야기: 왕실 퀘스트는 4장 「왕녀」 (시그가 정체를 밝힌 뒤) 부터
+        String prev = StoryQuests.stepId("c4", 2);
         for (int i = 0; i < ROYAL.size(); i++) {
             Royal r = ROYAL.get(i);
             int step = i + 1;
@@ -580,11 +596,11 @@ public final class SideQuests {
             for (JsonObject g : l.goals()) count += g.get("count").getAsInt();
             out.add(J.o("id", MainQuests.legendId(l.path(), l.grade()), "side", "legend", "ord", 300 + i, "path", l.path(), "giver", MainQuests.MAIN_PATHS.get(l.path()).mentor(),
                     "type", "trial", "target", "", "targetName", l.title(), "goals", l.goals(), "count", count, "title", l.title(), "offer", l.offer(), "progress", l.progress(),
-                    "done", l.done(), "reward", withGold(reward(0, l.weapon(), new Object[0]), true), "legend", true, "repeat", false, "requires", "",
-                    "afterStep", MainQuests.mainBossStep(l.after()), "minLevel", l.lv()));
+                    "done", l.done(), "reward", withGold(reward(0, l.weapon(), new Object[0]), true), "legend", true, "repeat", false,
+                    "requires", StoryQuests.bossStep(l.after()), "minLevel", l.lv())); // 2026-12-21 새 메인 이야기의 그 보스 단계 뒤
         }
-        // 나라 의뢰 (나라마다 아홉 단계 — 차례대로) · 메인 이야기의 장 (5장 · 6장 …) 은 앞 장의 마지막 단계 뒤
-        String storyBefore = "";
+        // 나라 의뢰 (나라마다 아홉 단계 — 차례대로) · 메인 이야기의 장 (5장 · 6장 …) 은 앞 장의 마지막 단계 뒤 (5장 = 새 메인 이야기 4장 「고개 너머」 뒤 — 2026-12-21)
+        String storyBefore = StoryQuests.finalId();
         for (int ni = 0; ni < NATIONS.size(); ni++) {
             Nation nat = NATIONS.get(ni);
             String before = isStory(nat) ? storyBefore : "";
@@ -596,8 +612,6 @@ public final class SideQuests {
                 JsonObject q = J.o("id", nationId(nat.id(), step), "side", NATION, "ord", 400 + ni * 20 + step, "step", step, "giver", st.giver(), "title", st.title(),
                         "offer", st.offer(), "progress", st.progress(), "done", st.done(), "count", 1, "target", "", "targetName", "", "reward", reward, "repeat", false,
                         "requires", before, "minLevel", st.lv(), "finale", st.finale());
-                // 2026-12-19 메인 이야기의 장 (5장): 첫 단계는 내 길의 메인 퀘스트 마지막 단계를 끝낸 뒤
-                if (isStory(nat) && step == 1) J.put(q, "afterStep", MainQuests.PATH_STEPS);
                 switch (st.goal()) {
                     case "advance" -> J.put(q, "type", "advance", "target", "", "targetName", "2차 전직", "count", 1);
                     case "scene" -> J.put(q, "type", "scene", "target", "", "targetName", st.what(), "count", Math.max(1, st.count()));

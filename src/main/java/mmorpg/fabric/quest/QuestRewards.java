@@ -73,6 +73,21 @@ public final class QuestRewards {
             r.capped = MAX_CAP;
         }
         if (r.armor.equals("path")) r.armorType = SideQuests.PATH_ARMOR.getOrDefault(Quests.pathOf(sp), "str");
+        // 2026-12-21 새 메인 이야기 (길과 상관없는 한 줄): 보상 무기 "l10_noble" = 그 사람의 무기의 길 (아직이면 칼) · 보스 재료 (요르문간드 hero · 이미르 transcend) 도 길로
+        String path = Quests.pathOf(sp);
+        String type = MainQuests.isPath(path) ? path : "sword";
+        if (!r.weapon.isEmpty() && r.weapon.matches("^l\\d+_.*")) r.weapon = type + "_" + r.weapon;
+        if (!r.bossMat.isEmpty()) {
+            Quest.Reward b = Quest.normalizeBuiltin(J.o("id", "", "type", "boss", "reward", MainQuests.bossReward(type, r.bossMat).reward())).reward;
+            r.emerald += b.emerald;
+            r.xp += b.xp;
+            r.items.addAll(b.items);
+            if (b.xp > 0) {
+                r.xpPoints += Leveling.pointsForLevels(sp.experienceLevel, b.xp);
+                r.xp = 0;
+            }
+            r.bossMat = "";
+        }
         return r;
     }
 

@@ -233,10 +233,12 @@ public final class JobSystem {
         return (int) Math.round(k.cd() * 20 * mmorpg.fabric.stattree.StatTrees.cdMult(sp));
     }
 
-    /** 칸의 잠김 사유 ("" = 쓸 수 있음): 해금 레벨 ("15렙") → 직업 무기 ("칼 · 마검") → 그 무기의 요구 스탯 ("요구 스탯") */
+    /** 칸의 잠김 사유 ("" = 쓸 수 있음): 해금 레벨 ("15렙") → 기억 ("기억 2" — 2026-12-21) → 직업 무기 ("칼 · 마검") → 그 무기의 요구 스탯 ("요구 스탯") */
     public static String lockOf(ServerPlayer sp, Jobs.Job j, Jobs.Skill k) {
         int need = Jobs.unlockLevel(k.slot());
         if (RpgCombat.reqLevelOf(sp) < need) return need + "렙";
+        // 2026-12-21 기억의 조각 (메인 이야기 — 칸 i 는 기억 i + 1 까지)
+        if (!mmorpg.fabric.quest.Memories.has(sp, k.slot())) return "기억 " + (k.slot() + 1);
         Weapon w = RpgCombat.weaponOf(sp.getMainHandItem());
         if (w == null || !j.usesWeapon(w.type())) return j.weaponText();
         List<mmorpg.core.Weapons.Lack> lack = RpgCombat.lackOf(sp, w);

@@ -163,6 +163,8 @@ public final class QuestText {
             }
             case "trial" -> trialText(q, null);
             case "advance" -> "2차 전직 하기 (각성 · 반전)" + prog;
+            case "runes" -> "룬 " + q.count + "개를 스킬 칸에 끼우기" + prog;
+            case "job" -> "첫 전직 하기 (10렙)";
             case "scene" -> t + (q.count > 1 ? prog : "");
             default -> "레벨 " + q.count + " 달성" + (n == null ? "" : " (현재 " + Js.str(n) + ")");
         };
@@ -214,17 +216,20 @@ public final class QuestText {
     /** 조건 글자 (편집 창 · 관리자) */
     public static String conditionText(Quest q) {
         List<String> parts = new ArrayList<>();
-        if (q.main) parts.add(!q.path.isEmpty() ? "메인 퀘스트 · " + MainQuests.MAIN_PATHS.get(q.path).name() : "메인 퀘스트");
-        if (q.side.equals("repeat")) parts.add(q.afterStep > 0 ? "반복 의뢰 · 메인 퀘스트 " + q.afterStep + "단계 (그 몬스터 처치) 뒤" : "반복 의뢰");
-        if (q.side.equals("royal")) parts.add("왕실 퀘스트 · 무기의 길을 고른 뒤");
+        if (q.main) {
+            String ch = StoryQuests.chapterOf(q.id);
+            parts.add(!ch.isEmpty() ? "메인 이야기 · " + StoryQuests.chapterName(ch) : !q.path.isEmpty() ? "메인 퀘스트 · " + MainQuests.MAIN_PATHS.get(q.path).name() : "메인 퀘스트");
+        }
+        if (q.side.equals("repeat")) parts.add("반복 의뢰");
+        if (q.side.equals("royal")) parts.add("왕실 퀘스트 · 4장 「왕녀」 뒤");
         if (q.side.equals(SideQuests.NATION)) {
             SideQuests.Nation n = SideQuests.nationOfQuest(q.id);
-            if (SideQuests.isStory(n)) parts.add("메인 이야기 · " + n.name() + " " + q.step + "단계" + (q.step == 1 ? " (메인 퀘스트를 모두 마친 뒤)" : ""));
+            if (SideQuests.isStory(n)) parts.add("메인 이야기 · " + n.name() + " " + q.step + "단계" + (q.step == 1 ? " (4장 「고개 너머」 뒤)" : ""));
             else parts.add("나라 의뢰 · " + (n != null ? n.name() : "") + " " + q.step + "단계");
         }
         if (q.side.equals("legend")) {
             MainQuests.MainPath p = MainQuests.MAIN_PATHS.get(q.path);
-            parts.add(!q.path.isEmpty() ? "전설 퀘스트 · " + (p != null ? p.name() : "") + " · 메인 퀘스트 " + q.afterStep + "단계 (보스) 뒤" : "전설 퀘스트 · 초월 보스 (무기의 길과 무관)");
+            parts.add(!q.path.isEmpty() ? "전설 퀘스트 · " + (p != null ? p.name() : "") : "전설 퀘스트 · 초월 보스 (무기의 길과 무관)");
         }
         if (!q.requires.isEmpty()) {
             Quest r = questById.apply(q.requires);

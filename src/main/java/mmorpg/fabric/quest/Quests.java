@@ -134,6 +134,8 @@ public final class Quests {
     private static Map<String, List<Quest>> killIndex;
     private static Map<String, List<Quest>> giverIndex;
     private static Map<String, List<Quest>> talkIndex;
+    /** 2026-12-21 보고받는 NPC (turnTo) → 퀘스트 */
+    private static Map<String, List<Quest>> turnIndex;
     private static List<Quest> sorted;
 
     /** 메인 퀘스트 (한 번만 만듦 — 이야기 순서) */
@@ -178,6 +180,7 @@ public final class Quests {
         killIndex = null;
         giverIndex = null;
         talkIndex = null;
+        turnIndex = null;
         sorted = null;
     }
 
@@ -231,15 +234,27 @@ public final class Quests {
     }
 
     private static void indexes() {
-        if (giverIndex != null && talkIndex != null) return;
+        if (giverIndex != null && talkIndex != null && turnIndex != null) return;
         Map<String, List<Quest>> g = new HashMap<>();
         Map<String, List<Quest>> t = new HashMap<>();
+        Map<String, List<Quest>> r = new HashMap<>();
         for (Quest q : allQuests()) {
             g.computeIfAbsent(q.giver, k -> new ArrayList<>()).add(q);
             if (q.type.equals("talk") && !q.target.isEmpty()) t.computeIfAbsent(q.target, k -> new ArrayList<>()).add(q);
+            if (!q.type.equals("talk") && !q.turnTo.isEmpty() && !q.turnTo.equals(q.giver)) r.computeIfAbsent(q.turnTo, k -> new ArrayList<>()).add(q);
         }
         giverIndex = g;
         talkIndex = t;
+        turnIndex = r;
+    }
+
+    /** 2026-12-21 이 NPC 에게 보고하는 (주는 NPC 가 아닌) 퀘스트 */
+    static List<Quest> turnTosOf(String key) {
+        if (key == null || key.isEmpty()) return List.of();
+        indexes();
+        List<Quest> l = turnIndex.getOrDefault(key, List.of());
+        if (quests == null) invalidate();
+        return l;
     }
 
     /** 이 NPC 가 주는 퀘스트 (순서대로) */
@@ -327,6 +342,10 @@ public final class Quests {
             // 예전 18단계 → 31단계 (rNN) → 9단계 46단계 (sNN) 차례로
             boolean changed = MainQuests.migrateMainState(st, pathOf(sp));
             if (MainQuests.migrateRState(st, pathOf(sp))) changed = true;
+            // 2026-12-21 예전 「무기의 길」 → 새 메인 이야기 (끝낸 지역만큼 새 장을 끝낸 것으로)
+            int ch = StoryMigrate.migrate(st, pathOf(sp));
+            if (ch >= 0) changed = true;
+            if (ch > 0) Mmorpg.LOG.info("[mmorpg] story migration {}: {} chapters done", sp.getName().getString(), ch);
             if (changed) saveState(sp);
         } catch (RuntimeException e) {
             Mmorpg.LOG.warn("[mmorpg] main quest migration", e);
@@ -363,6 +382,7 @@ public final class Quests {
         ROYAL_NOTED.remove(id);
         LEGEND_NOTED.remove(id);
         NAVS.remove(id);
+        Memories.forget(id);
     }
 
     /** 퀘스트 기록 초기화 (시험용 /questreset): 무기의 길 · 길 안내로 고른 퀘스트도 지움 (켜고 끈 것은 그대로) */
@@ -374,6 +394,10 @@ public final class Quests {
         ROYAL_NOTED.remove(sp.getUUID());
         LEGEND_NOTED.remove(sp.getUUID());
         pinQuest(sp, "");
+        Memories.reset(sp); // 2026-12-21 기억도 처음부터
+        // 새 이야기의 옮기기 표는 남김 (처음부터 — 예전 기록을 다시 옮기지 않게)
+        stateOf(sp).put(StoryMigrate.KEY, new Quest.Entry("d", 0, 1));
+        saveState(sp);
     }
 
     // ------------------------------------------------------------ 길 안내 설정
@@ -481,6 +505,14 @@ public final class Quests {
                 mmorpg.core.Jobs.Job j = mmorpg.fabric.job.JobSystem.job(sp);
                 return j != null && j.advanced() ? 1 : 0;
             }
+            case "job" -> {
+                // 2026-12-21 1장 「첫 기억」: 직업이 있는지
+                return mmorpg.fabric.job.JobSystem.job(sp) != null ? 1 : 0;
+            }
+            case "runes" -> {
+                // 2026-12-21 1장 「두 번째 룬」: 스킬 칸에 낀 서로 다른 룬 수
+                return runeCount(sp);
+            }
             default -> {
                 return 0;
             }
@@ -498,20 +530,23 @@ public final class Quests {
         return RpgCombat.reqLevelOf(sp);
     }
 
-    /** 먼저 끝낼 퀘스트를 끝냈는지 (무기 고르기는 길이 정해져 있으면 끝낸 것). 반복 의뢰 · 전설: 내 길의 메인 afterStep 단계를 끝냈는지 */
+    /**
+     * 먼저 끝낼 퀘스트를 끝냈는지 (2026-12-21 새 메인 이야기 — 반복 의뢰 · 전설 · 왕실 · 5장도 메인 단계 ID 로: requires). 예전 afterStep (길의 46단계 번호) 은 쓰지 않음
+     */
     static boolean requiresMet(ServerPlayer sp, Quest q) {
-        if (q.afterStep != 0) {
-            String path = pathOf(sp);
-            Map<String, Quest.Entry> st = stateOf(sp);
-            if (path.isEmpty()) return false;
-            Quest.Entry at = st.get(MainQuests.mainId(path, q.afterStep));
-            // 예전 (18단계) 에서 그 몬스터 처치 단계를 끝냈으면 반복 의뢰는 그대로 열림
-            if (!(at != null && at.c > 0 || (q.side.equals("repeat") && MainQuests.oldKillDone(st, path, q.xpMob)))) return false;
-        }
         if (q.requires.isEmpty() || getQuest(q.requires) == null) return true;
         Quest.Entry r = stateOf(sp).get(q.requires);
-        if (r != null && r.c > 0) return true;
-        return q.requires.equals(MainQuests.MAIN_CHOOSE) && !pathOf(sp).isEmpty();
+        return r != null && r.c > 0;
+    }
+
+    /** 2026-12-21 스킬 칸 (SkillBar) 에 낀 서로 다른 룬 수 */
+    public static int runeCount(ServerPlayer sp) {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (int i = 0; i < mmorpg.fabric.skill.SkillBar.SIZE; i++) {
+            mmorpg.core.Runes.Rune r = mmorpg.fabric.rune.RuneItems.runeOf(mmorpg.fabric.skill.SkillBar.get(sp, i));
+            if (r != null) ids.add(r.id());
+        }
+        return ids.size();
     }
 
     /** 받을 수 없는 까닭: "path" (다른 무기의 길 · 이미 고름) · "requires" (앞 퀘스트) · "level" · "" (받을 수 있음) — 레벨은 마지막 */
@@ -532,23 +567,39 @@ public final class Quests {
         return lockReason(sp, q).isEmpty() ? "available" : "locked";
     }
 
-    /** 메인 퀘스트 목록 (그 길 또는 프롤로그, 이야기 순서) */
+    /** 메인 퀘스트 목록 (2026-12-21 새 메인 이야기 서장 ~ 4장 — 길과 상관없음, 이야기 순서) */
     static List<Quest> mainChain(String path) {
         List<Quest> out = new ArrayList<>();
-        for (Quest q : mainQuests()) if (q.path.equals(path)) out.add(q);
+        for (Quest q : mainQuests()) if (q.path.isEmpty() || q.path.equals(path)) out.add(q);
         return out;
     }
 
-    /** 이 플레이어의 다음 메인 퀘스트 (진행 중이거나 아직 끝내지 않은 첫 퀘스트, 모두 끝냈으면 null) */
+    /** 2026-12-21 메인 이야기의 장 (나라 의뢰 틀 — 5 ~ 7장) 의 단계 (이야기 차례) */
+    static List<Quest> storyNationChain() {
+        List<Quest> out = new ArrayList<>();
+        for (Quest q : sideQuests()) if (isStoryNation(q)) out.add(q);
+        return out;
+    }
+
+    /** 메인 이야기 단계인지 (서장 ~ 4장 메인 퀘스트 · 5장 ~ 나라 의뢰 틀의 장) */
+    public static boolean isStoryQuest(Quest q) {
+        return q != null && (q.main || isStoryNation(q));
+    }
+
+    static boolean isStoryNation(Quest q) {
+        return q != null && q.side.equals(SideQuests.NATION) && SideQuests.isStory(SideQuests.nationOfQuest(q.id));
+    }
+
+    /** 이 플레이어의 다음 메인 이야기 단계 (진행 중이거나 아직 끝내지 않은 첫 단계 — 서장 ~ 4장 다음 5 ~ 7장, 모두 끝냈으면 null) */
     public static Quest nextMain(ServerPlayer sp) {
         for (Quest q : mainChain(pathOf(sp))) if (!statusOf(sp, q).equals("done")) return q;
+        for (Quest q : storyNationChain()) if (!statusOf(sp, q).equals("done")) return q;
         return null;
     }
 
-    /** 메인 이야기를 끝까지 마쳤는지 */
+    /** 메인 이야기 (서장 ~ 4장) 를 끝까지 마쳤는지 */
     public static boolean mainFinished(ServerPlayer sp) {
-        String path = pathOf(sp);
-        Quest last = path.isEmpty() ? null : getQuest(MainQuests.mainId(path, MainQuests.PATH_STEPS));
+        Quest last = getQuest(StoryQuests.finalId());
         return last != null && statusOf(sp, last).equals("done");
     }
 
@@ -666,7 +717,7 @@ public final class Quests {
             if (q.legend) QuestFx.legendFx(sp, reward, q);
             if (q.finale && q.side.equals("royal")) QuestFx.royalFx(sp, reward);
             else if (q.finale) QuestFx.finaleFx(sp);
-            if (q.main && q.type.equals("kill")) repeatOpened(sp, q);
+            if (q.main && (q.type.equals("kill") || q.type.equals("collect"))) repeatOpened(sp, q);
         } catch (RuntimeException e) {
             Mmorpg.LOG.warn("[mmorpg] main quest fx", e);
         }
@@ -682,15 +733,35 @@ public final class Quests {
     private static void repeatOpened(ServerPlayer sp, Quest q) {
         if (npcNameByKey(SideQuests.REPEAT_GIVER).isEmpty()) return;
         for (Quest r : sideQuests()) {
-            if (!r.side.equals("repeat") || r.afterStep != q.step || !statusOf(sp, r).equals("available")) continue;
+            if (!r.side.equals("repeat") || !r.requires.equals(q.id) || !statusOf(sp, r).equals("available")) continue;
             chat(sp, "§b[반복 의뢰] §f" + giverName(r) + "§7에게 §f" + r.title + "§7 의뢰가 열렸습니다 §8(" + objectiveText(r) + " · 몇 번이든)");
         }
     }
 
+    /** 2026-12-21 목표를 채움 (이야기 흐름 — 자동 완료 · 연출: StoryFlow 가 감쌈) */
+    public static java.util.function.BiConsumer<ServerPlayer, Quest> onReady = (p, q) -> {};
+
+    /** 보고받는 NPC (turnTo — 없으면 주는 NPC) */
+    public static String reportTo(Quest q) {
+        return q.turnTo == null || q.turnTo.isEmpty() ? q.giver : q.turnTo;
+    }
+
     /** 목표 달성 알림 */
     static void notifyReady(ServerPlayer sp, Quest q) {
+        try {
+            onReady.accept(sp, q);
+        } catch (RuntimeException e) {
+            Mmorpg.LOG.warn("[mmorpg] quest ready hook", e);
+        }
+        if (q.auto) {
+            navNow(sp);
+            return; // 저절로 끝 (StoryFlow) — 돌아가라는 알림 없음
+        }
         navNow(sp); // 길 안내: 이제 준 NPC 에게
-        String where = q.type.equals("talk") ? "" : " §7- " + giverName(q) + "에게 돌아가세요";
+        String to = reportTo(q);
+        String who = npcNameByKey(to);
+        if (who.isEmpty()) who = MainQuests.mainNpcCall(to);
+        String where = q.type.equals("talk") ? "" : " §7- " + (who.isEmpty() ? giverName(q) : who) + "에게 " + (to.equals(q.giver) ? "돌아가세요" : "가세요");
         Notify.notify(sp, "§a§l퀘스트 목표 달성! §r§f" + q.title + where, 80);
         SkillFx.playFor(sp, "random.levelup", 1.4, 0.8);
         QuestFx.sparkle(sp, "minecraft:totem_particle");
@@ -842,7 +913,7 @@ public final class Quests {
             Quest.Entry e = en.getValue();
             if (!e.active()) continue;
             Quest q = getQuest(en.getKey());
-            if (q == null || (!q.type.equals("collect") && !q.type.equals("level"))) continue;
+            if (q == null || (!q.type.equals("collect") && !q.type.equals("level") && !q.type.equals("runes") && !q.type.equals("job"))) continue;
             boolean ready = isReady(sp, q);
             boolean noted = e.r != null && e.r != 0;
             if (ready && !noted) {
@@ -915,10 +986,11 @@ public final class Quests {
             Quest.Entry e = stateOf(sp).get(q.id);
             if (!q.giver.equals(key) && e != null && e.active()) return "ready";
         }
+        for (Quest q : turnTosOf(key)) if (statusOf(sp, q).equals("ready")) return "ready";
         String mark = "";
         for (Quest q : questsOf(key)) {
             String s = statusOf(sp, q);
-            if (s.equals("ready")) return "ready";
+            if (s.equals("ready") && reportTo(q).equals(key)) return "ready";
             if (s.equals("available")) mark = q.repeat && !mark.equals("available") ? "repeat" : "available";
         }
         return mark.isEmpty() ? null : mark;
@@ -935,19 +1007,19 @@ public final class Quests {
     public record NavGoal(Quest q, boolean main, String why, String npc, String mob, List<String> mobs, String boss, String what, int n, int count, int lv) {}
 
     private static NavGoal goal(Quest q, String why, String npc) {
-        return new NavGoal(q, q.main, why, npc, null, List.of(), null, null, 0, 0, 0);
+        return new NavGoal(q, isStoryQuest(q), why, npc, null, List.of(), null, null, 0, 0, 0);
     }
 
     /** 메인 이야기를 시작했는지 (할아버지 하랄의 첫 퀘스트를 받았거나 길을 골랐음) */
     static boolean mainStarted(ServerPlayer sp) {
-        return !pathOf(sp).isEmpty() || stateOf(sp).containsKey(MainQuests.MAIN_START);
+        return !pathOf(sp).isEmpty() || stateOf(sp).containsKey(StoryQuests.id("c0", 1));
     }
 
     /** 퀘스트 → 갈 곳 (갈 곳이 없으면 null) */
     public static NavGoal goalOf(ServerPlayer sp, Quest q) {
         String s = statusOf(sp, q);
-        boolean main = q.main;
-        if (s.equals("ready")) return goal(q, "turnin", q.giver);
+        boolean main = isStoryQuest(q);
+        if (s.equals("ready")) return goal(q, "turnin", reportTo(q));
         if (s.equals("active")) {
             if (q.type.equals("talk")) return goal(q, "talk", q.target);
             int n = (int) progressOf(sp, q);
@@ -983,7 +1055,8 @@ public final class Quests {
                 case "level" -> {
                     return new NavGoal(q, main, "level", null, Loot.huntKind(questLevel(sp)), List.of(), null, null, 0, 0, q.count);
                 }
-                case "scene" -> {
+                case "scene", "job" -> {
+                    // 2026-12-21 첫 전직 (job): 출장소 교관 자리 (StoryFlow 의 scenePlace)
                     return new NavGoal(q, main, "place", null, null, List.of(), null, QuestText.targetLabel(q), n, q.count > 1 ? q.count : 0, 0);
                 }
                 default -> {
@@ -1032,7 +1105,7 @@ public final class Quests {
         for (Map.Entry<String, Quest.Entry> en : stateOf(sp).entrySet()) {
             if (!en.getValue().active()) continue;
             Quest q = getQuest(en.getKey());
-            NavGoal og = q != null && !q.main ? goalOf(sp, q) : null;
+            NavGoal og = q != null && !isStoryQuest(q) ? goalOf(sp, q) : null;
             if (og != null) cands.add(og);
         }
         boolean build = building(sp);

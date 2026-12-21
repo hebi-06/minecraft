@@ -77,13 +77,68 @@ public final class DialogForm {
      * 마지막 장은 보여 주지 않고 돌려줌 (부르는 쪽이 선택지와 함께 보여 줌)
      */
     public static void showPages(ServerPlayer sp, String name, String text, String fallback, Consumer<String> then) {
-        List<String> pages = toPages(text);
-        if (pages.isEmpty()) pages.add(fallback == null ? "" : fallback);
+        List<String> pages = toPages(names(sp, text));
+        if (pages.isEmpty()) pages.add(names(sp, fallback == null ? "" : fallback));
         page(sp, name, pages, 0, then);
     }
 
+    /** 2026-12-21 대사 속 {이름} = 플레이어 이름 */
+    public static String names(ServerPlayer sp, String text) {
+        if (text == null || sp == null || !text.contains("{이름}")) return text;
+        return text.replace("{이름}", sp.getName().getString());
+    }
+
+    /**
+     * 2026-12-21 고르기 장: 줄이 "▶말»대답" 이면 그 줄들이 선택지 (나머지 줄 = 물음). 대답의 "¶" = 줄바꿈. 고른 대답은 다음 장으로 보여 줌 (마지막 장이면 대답이 마지막 장 —
+     * 부르는 쪽이 선택지와 함께). 고르기가 없으면 null
+     */
+    record Pick(String prompt, List<String[]> opts) {}
+
+    static Pick pick(String page) {
+        List<String> lines = new ArrayList<>();
+        List<String[]> opts = new ArrayList<>();
+        for (String l : page.split("\n", -1)) {
+            String t = l.strip();
+            if (t.startsWith("▶")) {
+                int k = t.indexOf('»');
+                String label = (k < 0 ? t.substring(1) : t.substring(1, k)).strip();
+                String reply = k < 0 ? "" : t.substring(k + 1).replace("¶", "\n").strip();
+                opts.add(new String[] {label, reply});
+            } else lines.add(l);
+        }
+        if (opts.isEmpty()) return null;
+        return new Pick(String.join("\n", lines).strip(), opts);
+    }
+
     private static void page(ServerPlayer sp, String name, List<String> pages, int i, Consumer<String> then) {
-        if (i >= pages.size() - 1) {
+        boolean last = i >= pages.size() - 1;
+        Pick p = pick(pages.get(i));
+        if (p != null) {
+            DialogForm f = new DialogForm(name, p.prompt());
+            for (String[] o : p.opts()) f.choice("§e▶ §f" + o[0], NEXT);
+            f.show(sp, sel -> {
+                if (sel < 0 || sel >= p.opts().size()) {
+                    then.accept(null);
+                    return;
+                }
+                String reply = p.opts().get(sel)[1];
+                if (reply.isEmpty()) {
+                    if (last) then.accept(p.prompt());
+                    else page(sp, name, pages, i + 1, then);
+                    return;
+                }
+                if (last) {
+                    then.accept(reply);
+                    return;
+                }
+                new DialogForm(name, reply).choice("§f다음", NEXT).show(sp, s2 -> {
+                    if (s2 != 0) then.accept(null);
+                    else page(sp, name, pages, i + 1, then);
+                });
+            });
+            return;
+        }
+        if (last) {
             then.accept(pages.get(pages.size() - 1));
             return;
         }

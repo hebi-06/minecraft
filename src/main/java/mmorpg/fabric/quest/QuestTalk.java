@@ -54,9 +54,14 @@ public final class QuestTalk {
             Quest.Entry e = Quests.stateOf(sp).get(q.id);
             if (!q.giver.equals(key) && e != null && e.active()) opts.add(new Option("deliver", q, QuestText.titleOf(q, "§a") + " §7(전달)", DialogForm.READY));
         }
+        // 2026-12-21 이 NPC 에게 보고하는 퀘스트 (주는 NPC 가 아닌 — turnTo)
+        for (Quest q : Quests.turnTosOf(key)) {
+            if (status(sp, q).equals("ready")) opts.add(new Option("turnin", q, QuestText.titleOf(q, "§a") + " §7(완료 보고)", DialogForm.READY));
+        }
         for (Quest q : Quests.questsOf(key)) {
             String s = status(sp, q);
-            if (s.equals("ready")) opts.add(new Option("turnin", q, QuestText.titleOf(q, "§a") + " §7(완료 보고)", DialogForm.READY));
+            if (s.equals("ready") && !Quests.reportTo(q).equals(key)) opts.add(new Option("progress", q, QuestText.titleOf(q, "§f") + " §7(진행 중)", DialogForm.ACTIVE));
+            else if (s.equals("ready")) opts.add(new Option("turnin", q, QuestText.titleOf(q, "§a") + " §7(완료 보고)", DialogForm.READY));
             else if (s.equals("available")) opts.add(new Option("offer", q, QuestText.titleOf(q, "§e"), DialogForm.NEW));
             else if (s.equals("active")) opts.add(new Option("progress", q, QuestText.titleOf(q, "§f") + " §7(진행 중)", DialogForm.ACTIVE));
             // 메인 · 왕실 · 전설 · 나라 의뢰: 레벨만 모자란 다음 이야기는 필요한 레벨과 함께 보여 줌
@@ -360,10 +365,12 @@ public final class QuestTalk {
         reward.weapon = type + "_l0_common";
         Quests.finish(sp, q, reward);
         QuestFx.pathFx(sp, type);
-        Quest nx = Quests.getQuest(MainQuests.firstPathQuest(type));
-        if (nx != null && status(sp, nx).equals("available")) Quests.accept(sp, nx);
+        // 2026-12-21 새 메인 이야기: 다음 단계 (같은 조교가 주면 바로 받음)
+        Quest nx = Quests.nextMain(sp);
+        if (nx != null && nx.giver.equals(q.giver) && status(sp, nx).equals("available")) Quests.accept(sp, nx);
+        else nx = null;
         String doneText = q.doneBy != null ? q.doneBy.getOrDefault(type, "") : "";
-        DialogForm.showPages(sp, name, doneText, "스승을 찾아가라.", text -> {
+        DialogForm.showPages(sp, name, doneText, "이제 들판이다.", text -> {
             if (text == null) {
                 then.run();
                 return;
@@ -431,52 +438,20 @@ public final class QuestTalk {
 
     // ------------------------------------------------------------ 메인 퀘스트 NPC 인사말
 
-    /** 메인 퀘스트 NPC 의 인사말 (NPC 설정 창에서 인사말을 넣으면 그것을 씀 — 아니면 ""). 지역 NPC: 무기 전 · 아직 오지 않음 · 진행 중 · 마침 */
+    /** 메인 퀘스트 NPC 의 인사말 (NPC 설정 창에서 인사말을 넣으면 그것을 씀 — 아니면 ""). 2026-12-21 새 메인 이야기의 사람은 STORY_GREET (그 사람의 단계를 끝냈는지) */
     public static String mainGreeting(ServerPlayer sp, String key) {
         MainQuests.MainNpc def = MainQuests.mainNpcByKey(key);
         if (def == null) return "";
         String path = Quests.pathOf(sp);
         boolean ended = Quests.mainFinished(sp);
-        MainQuests.Region region = def.region() != null ? MainQuests.REGIONS.get(def.region()) : null;
-        if (region != null) {
-            if (path.isEmpty()) return region.greet().none();
-            List<Quest> chain = Quests.mainChain(path);
-            boolean any = false;
-            boolean allDone = true;
-            for (Quest q : chain) {
-                if (!q.giver.equals(key)) continue;
-                any = true;
-                if (!status(sp, q).equals("done")) allDone = false;
-            }
-            if (any && allDone) return region.greet().after();
-            Quest arrive = null;
-            for (Quest q : chain) {
-                if (q.type.equals("talk") && q.target.equals(key)) {
-                    arrive = q;
-                    break;
-                }
-            }
-            return arrive != null && status(sp, arrive).equals("done") ? region.greet().here() : region.greet().before();
-        }
         if (def.greet() != null) {
             if (path.isEmpty()) return def.greet().none();
             if (!path.equals(def.path())) return def.greet().other();
             return ended ? def.greet().done() : def.greet().own();
         }
-        Map<String, Quest.Entry> st = Quests.stateOf(sp);
-        Quest.Entry start = st.get(MainQuests.MAIN_START);
+        String story = storyGreeting(sp, key);
+        if (story != null) return story;
         switch (key) {
-            case "main_1" -> {
-                if (ended) return "우리 영웅 왔구나! 오늘은 어떤 모험을 했니?";
-                if (!path.isEmpty()) return MainQuests.MAIN_PATHS.get(path).name() + " 수련은 잘 되어 가니? 끼니는 거르지 말거라.";
-                if (start != null && start.c > 0) return "브란에게는 다녀왔니? 무섭게 생겼어도 속은 따뜻한 사람이란다.";
-                return "오, 우리 손자 왔구나. 또 언덕에서 먼 곳을 보고 있었니?";
-            }
-            case "main_2" -> {
-                if (!path.isEmpty()) return MainQuests.MAIN_PATHS.get(path).name() + " 수련은 어떠냐? 기본을 잊지 마라!";
-                if (start == null) return "여긴 훈련장이다, 꼬마. 모험가가 되고 싶으면 먼저 하랄 어르신께 허락을 받아 와라!";
-                return "훈련장에 온 걸 환영한다! 땀 흘릴 준비는 됐겠지?";
-            }
             case "main_9" -> {
                 return "무기를 벼려 주지. 강화석이나 별철 광석은 챙겨 왔나?";
             }
@@ -519,5 +494,60 @@ public final class QuestTalk {
                 return last != null && status(sp, last).equals("done") ? g[1] : g[0];
             }
         }
+    }
+
+    // ------------------------------------------------------------ 2026-12-21 새 메인 이야기 사람들의 인사말
+
+    /** 키 → {이야기 중, 끝낸 뒤, 끝냈는지 볼 단계 (StoryQuests 장 · 단계 — "c1:10" · 비면 그 사람이 주는 마지막 단계)} */
+    static final Map<String, String[]> STORY_GREET = Map.ofEntries(
+            Map.entry("main_1", new String[] {"회의는 잘 봤냐? 그 잎… 이 철에 떨어질 잎이 아닌데.", "들판은 어떠냐? 끼니는 거르지 말거라.", "c0:1"}),
+            Map.entry("main_2", new String[] {"훈련장에 온 걸 환영한다! 허수아비는 맞아도 안 운다. 실컷 쳐라.", "들판은 어떠냐? 기본을 잊지 마라!", "c0:9"}),
+            Map.entry("main_13", new String[] {"밭이 바깥부터 자꾸 말라 들어와요…", "자네 덕분에 다시 밭을 갈고 있구먼. 고맙네!", "c1:10"}),
+            Map.entry("main_14", new String[] {"표류물 장사가 요즘 바빠. 길만 트이면 말이지.", "하! 우리 호위가 왔군! 덕분에 대상이 다시 움직인다.", "c2:12"}),
+            Map.entry("main_15", new String[] {"물이 나가기만 하고 돌아오질 않아…", "허허, 물이 돌아온 뒤로 바다가 살았네.", "c3:11"}),
+            Map.entry("main_16", new String[] {"왔어? 몸은 녹였어?", "…불 나라로 간다고? 살아서 와.", "c4:16"}),
+            Map.entry("main_33", new String[] {"의뢰판 봤어? 다들 불안해해. 밭이 마르고, 마수가 늘고.", "허수아비 왕을 잡았다며? 길드가 시끄러워. 왕관도 없는 게 대단해.", "c1:10"}),
+            Map.entry("main_34", new String[] {"고향 논의 이삭이… 언젠가 꽉 찼으면 좋겠어요.", "고향 논의 이삭이… 언젠가 꽉 찼으면 좋겠어요.", ""}),
+            Map.entry("main_35", new String[] {"떡 사! 넘치게 얹어 줄게! …칭찬해 줘!", "떡 사! 넘치게 얹어 줄게! …칭찬해 줘!", ""}),
+            Map.entry("main_36", new String[] {"바람한테 부탁했어. 오늘은 배가 덜 흔들릴 거야.", "바람한테 부탁했어. 오늘은 배가 덜 흔들릴 거야.", ""}),
+            Map.entry("main_37", new String[] {"…하랄이라는 분을 찾고 있어요.", "(후드 아래로 눈이 잠깐 보인다)|…길 잃지 마세요.", "c0:11"}),
+            Map.entry("main_38", new String[] {"밀밭 마을 길드 출장소예요. 요즘 일거리가 많아요!", "그 가족요? 요즘 올라프 씨 밭에서 제일 부지런해요.", "c1:4"}),
+            Map.entry("main_39", new String[] {"…더 오지 마시오. 애들이 있소.", "밭일이 이렇게 고마운 건 줄 몰랐소.", "c1:4"}),
+            Map.entry("main_40", new String[] {"수레가 무거워도 이 짚은 봐야 했다.", "…아무에게도 말하지 마라. 기억하지?", "c1:5"}),
+            Map.entry("main_41", new String[] {"샛길이 늘 우리 길이지.", "샛길이 늘 우리 길이지. …그 조각은 잘 갖고 있냐?", "c2:7"}),
+            Map.entry("main_42", new String[] {"정하는 중이다.", "정하는 중이다.", ""}),
+            Map.entry("main_43", new String[] {"모든 것은 잴 수 있소. …거의.", "당신은 재 볼 수가 없소. 기록에 그렇게 적었소.", "c2:9"}),
+            Map.entry("main_44", new String[] {"아빠 배야. 물만 돌아오면 돼.", "배가 떴어! 다음엔 내가 태워 줄게. 안개 끝까지는 말고.", "c3:11"}),
+            Map.entry("main_46", new String[] {"어…서…오…십…시…오.", "정…원…이… 고…마…워…합…니…다.", "c3:8"}),
+            Map.entry("main_47", new String[] {"뭍의 손님이여. 바다는 그대를 기억한다.", "여신께서 다시 일곱 번 떠나신다. 이보다 좋은 징조는 없다.", "c3:11"}),
+            Map.entry("main_48", new String[] {"섭정이 기다려. 같이 가.", "칼집이 가벼워질 날이 올까.", "c4:16"}),
+            Map.entry("main_49", new String[] {"국보 제1호, 300년 된 재채기. …무엇이 궁금하시오?", "국보 목록에 하나를 더했소. '30년 만의 해돋이.'", "c4:15"}),
+            Map.entry("main_50", new String[] {"버리지 마! …아, 손님이구나.", "네 질문, 아직 잘 보관하고 있어.", "c4:4"}),
+            Map.entry("main_51", new String[] {"할아버지 깃발이야.", "불 나라로 가자. …강해지려고.", "c4:16"}));
+
+    /** 나그네 마레의 일곱 번의 작별 (말을 걸 때마다 다음 — 사람마다) */
+    static final String[] MARE_FAREWELLS = {"이제 정말 간다.", "아, 그런데 말이야… 아냐. 이제 정말 간다.", "바람이 좋네. 이제 정말 간다.", "잠깐, 신발 끈. …이제 정말 간다.",
+            "너 얼굴 좋아졌다. 이제 정말 간다.", "마지막으로 하나만. …아냐, 간다.", "(손을 흔든다) 이제 정말, 정말 간다."};
+    static final Map<java.util.UUID, Integer> MARE = new java.util.HashMap<>();
+
+    /** 새 메인 이야기 사람의 인사말 (아니면 null) */
+    static String storyGreeting(ServerPlayer sp, String key) {
+        if (key.equals("main_45")) {
+            int i = MARE.merge(sp.getUUID(), 1, Integer::sum) - 1;
+            return MARE_FAREWELLS[Math.floorMod(i, MARE_FAREWELLS.length)];
+        }
+        // 올라프: 4장 「뿌리」 (니드호그) 뒤 — 마른 밭 한가운데 새싹
+        if (key.equals("main_13") && done(sp, StoryQuests.stepId("c4", 8))) return "밭 한가운데 새싹이 돋았소! 내 눈으로 봤소. 그날 세계수 잎도 멈췄다더군.";
+        if (key.equals("main_1") && Quests.mainFinished(sp)) return "북쪽 바람이 네 얼굴에 묻었구나. …시그리드 왕녀님은 잘 계시냐?";
+        String[] g = STORY_GREET.get(key);
+        if (g == null) return null;
+        if (g[2].isEmpty()) return g[0];
+        String[] cs = g[2].split(":");
+        return done(sp, StoryQuests.stepId(cs[0], Integer.parseInt(cs[1]))) ? g[1] : g[0];
+    }
+
+    static boolean done(ServerPlayer sp, String id) {
+        Quest.Entry e = id == null || id.isEmpty() ? null : Quests.stateOf(sp).get(id);
+        return e != null && e.c > 0;
     }
 }
