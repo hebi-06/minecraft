@@ -368,7 +368,7 @@ public final class WeaponConcepts {
         boolean rolled = subs != null && !subs.isEmpty();
         Obj sp = special(c);
         if (dark) {
-            out.add(stat != null ? "§r§8주옵션: §0" + main : "§r§8깡공: §0" + main + "§8 (주옵션 없음)");
+            out.add(stat != null ? "§r§8주옵션: §0" + main : "§r§8깡공: §0" + main);
             if (rolled) {
                 List<String> parts = new ArrayList<>();
                 for (ArmorGear.Sub s : subs) parts.add(ArmorGear.statName(s.kind()) + " §0" + ArmorGear.fmt(s.kind(), s.value()) + "§8");
@@ -380,7 +380,7 @@ public final class WeaponConcepts {
             return out;
         }
         out.add(ArmorGear.RULE);
-        out.add(stat != null ? "§r§6§l주옵션" : "§r§6§l깡공§r§8 (주옵션 없음)");
+        out.add(stat != null ? "§r§6§l주옵션" : "§r§6§l깡공");
         out.add("§r§e  ◆ §l" + main);
         if (n > 0 || rolled) {
             out.add(ArmorGear.RULE);

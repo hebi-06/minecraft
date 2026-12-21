@@ -180,6 +180,15 @@ public final class StoryQuests {
         return "";
     }
 
+    /**
+     * 2026-12-22 사용자 피드백 "극초반 레벨이 딱딱 안맞게 레벨 업이 안되서 초반 스토리 진행이 안됨": 이 단계 다음 단계의 필요 레벨 (마지막 단계 · 메인 이야기가 아니면 -1).
+     * 단계를 끝낼 때 이 레벨까지 모자란 경험치를 보상에 더함 (QuestRewards.storyTopUp)
+     */
+    public static int nextLevel(String questId) {
+        for (int i = 0; i + 1 < STEPS.size(); i++) if (STEPS.get(i).id().equals(questId)) return STEPS.get(i + 1).lv;
+        return -1;
+    }
+
     /** 그 보스를 잡는 단계 (없으면 "") */
     public static String bossStep(String boss) {
         for (S x : STEPS) if (x.type.equals("boss") && x.what.equals(boss)) return x.id();

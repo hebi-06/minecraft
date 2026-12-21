@@ -106,7 +106,7 @@ public final class ElementsTest {
                     elemental++;
                     check(Elements.known(el) || el.equals(Elements.MULTI), r.id() + " element " + el);
                 }
-                String head = RuneTip.lines(r, 0, null).get(0);
+                String head = RuneTip.detail(r, 0, null).get(0);
                 check(el == null ? !head.contains("원소") : head.contains("원소") && head.contains("−5%"), r.id() + " head line " + head);
             }
         }

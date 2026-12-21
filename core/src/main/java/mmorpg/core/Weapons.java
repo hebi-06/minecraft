@@ -456,6 +456,35 @@ public final class Weapons {
     }
 
     /**
+     * 2026-12-22 사용자 "갑옷 같은 곳에 … 이런 TMI 들 없애 가독성 떨어져": 아이템 · 상점 · 대장장이 창의 무기 설명 (간단) — 종류 · 등급, 공격력 (강화를 넣은 값),
+     * 활 · 완드 사거리, 방패 피해 감소 · 막기, 컨셉 줄 (주옵션 · 부옵션 · 특수 능력), 요구 레벨. 치명타 · 스탯 계수 · 공속 · 평타 특성 · 괄호 풀이는 뺌
+     * (자세한 줄은 {@link #weaponInfo(Weapon, boolean, double, List)} — 시험이 계산을 확인하는 데 씀)
+     */
+    public static List<String> weaponTip(Weapon w, boolean dark, double enh, List<ArmorGear.Sub> subs) {
+        String L = dark ? "§8" : "§7";
+        String V = dark ? "§0" : "§f";
+        List<String> lines = new ArrayList<>();
+        lines.add("§r" + L + w.typeLabel() + " · " + (dark ? w.grade().dark() : w.grade().color()) + w.grade().name());
+        double atk = enh > 0 ? round1(w.damage() * (1 + Enhance.enhanceBonus(enh))) : w.damage();
+        lines.add("§r" + L + "공격력 " + V + "§l" + Js.str(atk) + (w.type().equals("wand") ? "§r" + L + " · 마법 피해" : ""));
+        if (w.type().equals("wand")) lines.add("§r" + L + "사거리 " + V + WAND.text("range") + "칸");
+        if (w.type().equals("bow")) lines.add("§r" + L + "사거리 " + V + BOW.text("range") + "칸");
+        if (w.type().equals("shield")) lines.add("§r" + L + "피해 감소 " + V + pct(w.passive()) + L + " · 막기 " + V + pct(w.block()));
+        if (w.concept() != null) lines.addAll(WeaponConcepts.lore(w, subs, dark));
+        if (needsLevel(w)) {
+            if (w.concept() != null && !dark) lines.add(ArmorGear.RULE);
+            lines.add("§r" + L + "요구 레벨 " + V + w.level());
+        }
+        if (w.legacy()) lines.add("§r§8구버전 무기");
+        return lines;
+    }
+
+    /** 간단 설명 (강화 · 부옵션 없음) */
+    public static List<String> weaponTip(Weapon w) {
+        return weaponTip(w, false, 0, null);
+    }
+
+    /**
      * 2026-12-11 무기 컨셉: 컨셉 무기는 끝에 주옵션 (또는 깡공) · 부옵션 · 특수 능력 줄 ({@link WeaponConcepts#lore}).
      * subs = 그 아이템의 부옵션 (null = 아직 굴리지 않은 견본 — "얻을 때 N개 굴림"). 예전 조합 무기는 달라지지 않음.
      */

@@ -66,6 +66,39 @@ public final class Probe implements ClientModInitializer {
         QUEUE.add(cmd);
     }
 
+    /** 단추 누르기 (onPress 의 인자 꼴이 판마다 달라 리플렉션 — 엔터 키 입력으로) */
+    private static void pressButton(Object b) {
+        try {
+            for (java.lang.reflect.Method m : b.getClass().getMethods()) {
+                if (!m.getName().equals("onPress")) continue;
+                if (m.getParameterCount() == 0) {
+                    m.invoke(b);
+                    return;
+                }
+                if (m.getParameterCount() == 1) {
+                    Class<?> t = m.getParameterTypes()[0];
+                    Object arg = null;
+                    Class<?> impl = t.isInterface() ? Class.forName("net.minecraft.client.input.KeyEvent") : t;
+                    for (java.lang.reflect.Constructor<?> c : impl.getConstructors()) {
+                        Class<?>[] ps = c.getParameterTypes();
+                        boolean ints = ps.length > 0;
+                        for (Class<?> pt : ps) ints &= pt == int.class;
+                        if (!ints) continue;
+                        Object[] args = new Object[ps.length];
+                        for (int i = 0; i < ps.length; i++) args[i] = i == 0 ? 257 : 0;
+                        arg = c.newInstance(args);
+                        break;
+                    }
+                    m.invoke(b, arg);
+                    return;
+                }
+            }
+            log("press: no onPress");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            log("press failed: " + e);
+        }
+    }
+
     /** 바로 실행하는 신호 (메인 스레드 — 채팅 패킷 처리 중) */
     private static void now(String cmd) {
         Minecraft mc = Minecraft.getInstance();
@@ -332,6 +365,17 @@ public final class Probe implements ClientModInitializer {
             tag.putInt("id", Integer.parseInt(a[1]));
             tag.putInt("sel", Integer.parseInt(a[2]));
             mc.player.connection.send(new ServerboundCustomClickActionPacket(Identifier.parse("mmorpg:form"), Optional.of(tag)));
+        } else if (cmd.startsWith("press ") && mc.player != null) {
+            // 2026-12-22 화면에 열린 대화창의 N 번째 단추를 실제로 누름 (클라이언트 쪽 동작 — 다음 장 (show_dialog) 이 서버 없이 바로 열리는지)
+            int n = Integer.parseInt(cmd.substring(6).trim());
+            java.util.List<net.minecraft.client.gui.components.Button> buttons = new java.util.ArrayList<>();
+            if (mc.screen != null) {
+                for (var c : mc.screen.children()) if (c instanceof net.minecraft.client.gui.components.Button b) buttons.add(b);
+            }
+            log("press " + n + " of " + buttons.size() + " on " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+            if (n >= 0 && n < buttons.size()) pressButton(buttons.get(n));
+        } else if (cmd.equals("screen") && mc.player != null) {
+            log("screen " + (mc.screen == null ? "none" : mc.screen.getClass().getName() + " title " + mc.screen.getTitle().getString()));
         } else if (cmd.startsWith("submit ") && mc.player != null) {
             // 입력창 확인 (CustomAll: 입력 칸 값 + 덧붙인 {id, sel, n}) — 글자 · 고른 칸 id · 숫자 막대 (float) · 켜고 끄기 (byte)
             CompoundTag tag = new CompoundTag();

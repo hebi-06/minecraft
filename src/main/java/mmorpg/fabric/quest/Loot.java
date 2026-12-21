@@ -267,7 +267,9 @@ public final class Loot {
             return;
         }
         double a = rand.getAsDouble() * Math.PI * 2;
-        ItemEntity item = new ItemEntity(level, from.x, from.y, from.z, copy.copy(), Math.cos(a) * 0.06, 0.24, Math.sin(a) * 0.06);
+        // 2026-12-22 사용자 "갑옷 상자 깠을때 바닥에 아이템 떨어짐 몸으로 들어오게 해": 떨어지지 않고 살짝 떠오른 뒤 (중력 없음) 몸으로 빨려 듦 (바닐라 줍기 연출)
+        ItemEntity item = new ItemEntity(level, from.x, from.y, from.z, copy.copy(), Math.cos(a) * 0.03, 0.09, Math.sin(a) * 0.03);
+        item.setNoGravity(true);
         item.setNeverPickUp();
         if (!level.addFreshEntity(item)) {
             land(sp, copy, arrive);
@@ -277,6 +279,7 @@ public final class Loot {
             if (item.isRemoved()) return;
             ItemStack got = item.getItem().copy();
             if (sp.isRemoved() || sp.level() != level) {
+                item.setNoGravity(false);
                 item.setDefaultPickUpDelay(); // 나갔거나 다른 곳으로 갔으면 땅에 (누구나 주움)
                 return;
             }
@@ -299,6 +302,7 @@ public final class Loot {
             item.setItem(rest);
             item.setPos(sp.getX(), sp.getY() + 0.2, sp.getZ());
             item.setDeltaMovement(Vec3.ZERO);
+            item.setNoGravity(false);
             item.setDefaultPickUpDelay();
             fullNote(sp);
         });

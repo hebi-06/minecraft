@@ -622,20 +622,19 @@ public final class ArmorGear {
         Concept c = concept(d.concept());
         Island i = island(d.island());
         if (c == null || i == null) return out;
-        out.add("§r§7" + i.name() + " · " + pieceName(d.piece()) + " · " + gradeColor(grade, false) + gradeName(grade) + "§r§8 (" + d.level() + "렙)");
+        // 2026-12-22 사용자 "갑옷 같은 곳에 없음(희귀부터 등급마다 하나씩) 이런 TMI 들 없애 가독성 떨어져": 머리 줄의 (N렙) · 괄호 풀이 · 부옵션 없음 줄 · 강화 배율 줄을 뺌
+        // (강화 단계는 이름의 +N, 값은 이미 강화를 넣은 숫자 · 요구 레벨은 끝 줄)
+        out.add("§r§7" + i.name() + " · " + pieceName(d.piece()) + " · " + gradeColor(grade, false) + gradeName(grade));
         out.add(RULE);
         // 2026-12-04 사용자 "주옵션 왼쪽에 있는 컨셉 없애고 부옵션 왼쪽에 4줄 글도 지워 … 그 아래 부위끼리 더해짐 없애": 머리 줄은 "주옵션" · "부옵션" 만
-        // 2026-12-11 깡 컨셉 (「무쇠」): 주옵션 자리에 "깡 방어 (주옵션 없음)" — 무기의 깡공 컨셉과 같은 모양 (WeaponConcepts.lore)
-        out.add((c.raw() ? "§r§6§l깡 방어§r§8 (주옵션 없음" + (enh > 0 ? " · 강화 +" + enh : "") + ")" : "§r§6§l주옵션" + (enh > 0 ? "§r§8 (강화 +" + enh + ")" : "")));
+        // 2026-12-11 깡 컨셉 (「무쇠」): 주옵션 자리에 "깡 방어" — 무기의 깡공 컨셉과 같은 모양 (WeaponConcepts.lore)
+        out.add(c.raw() ? "§r§6§l깡 방어" : "§r§6§l주옵션");
         out.add("§r§e  ◆ §l" + line(c.stat(), mainValue(d, grade, enh)));
-        out.add(RULE);
-        out.add("§r§3부옵션");
-        if (subs.isEmpty() && subCount(grade) > 0) {
-            out.add("§r§8  얻을 때 " + subCount(grade) + "개 굴림");
-        } else if (subs.isEmpty()) {
-            out.add("§r§8  없음 (희귀부터 등급마다 하나씩)");
-        } else {
-            for (Sub s : subs) out.add("§r§8  · §7" + statName(s.kind()) + " §f" + fmt(s.kind(), s.value()));
+        if (!subs.isEmpty() || subCount(grade) > 0) {
+            out.add(RULE);
+            out.add("§r§3부옵션");
+            if (subs.isEmpty()) out.add("§r§8  얻을 때 " + subCount(grade) + "개 굴림");
+            else for (Sub s : subs) out.add("§r§8  · §7" + statName(s.kind()) + " §f" + fmt(s.kind(), s.value()));
         }
         if ("transcend".equals(grade) && c.ability() != null) {
             out.add(RULE);
@@ -644,7 +643,6 @@ public final class ArmorGear {
         }
         out.add(RULE);
         out.add("§r§7방어력 §f" + defense(d, grade, enh) + "§8 · §7요구 레벨 §f" + d.level());
-        if (enh > 0) out.add("§r§7강화 §f+" + enh + "§8 · §7" + (c.raw() ? "기본 방어력 덤" : "주옵션") + " ×" + Js.str(round2(1 + enhanceBonus(enh))));
         return out;
     }
 
@@ -884,7 +882,8 @@ public final class ArmorGear {
     public static List<String> cubeLore(Island island) {
         List<String> out = new ArrayList<>();
         if (island == null) return out;
-        out.add("§r§7" + island.name() + " 갑옷이 하나 들어 있습니다 §8(착용 " + island.level() + "렙)");
+        // 2026-12-22 사용자 "TMI 들 없애 가독성 떨어져": 괄호 풀이 · 여는 때 정해짐 · 분해 골드 · 자동분해 안내 줄을 뺌 (섬 · 등급 확률 · 여는 법만)
+        out.add("§r§7" + island.name() + " 갑옷 하나 · 착용 " + island.level() + "렙");
         out.add(RULE);
         StringBuilder odds = new StringBuilder("§r");
         int n = 0;
@@ -901,11 +900,8 @@ public final class ArmorGear {
             n++;
         }
         out.add(odds.toString());
-        out.add("§r§8그 등급의 세트 가운데 하나 · 부위 · 부옵션은 열 때 정해짐");
         out.add(RULE);
-        out.add("§r§e우클릭: 열기 §8· §e웅크리고 우클릭: " + cubeMulti() + "개까지 한 번에");
-        out.add("§r§8안 쓰면 대장장이 장비 분해 → §6골드 " + cubeGold(island) + "§8 (개당)");
-        if (autoSalvageMax() > 0) out.add("§r§8자동분해를 켜면 고른 등급 이하는 열자마자 골드로");
+        out.add("§r§e우클릭: 열기 §8· §e웅크리고 우클릭: " + cubeMulti() + "개 한 번에");
         return out;
     }
 

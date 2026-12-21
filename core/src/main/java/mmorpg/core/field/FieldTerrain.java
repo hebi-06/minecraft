@@ -141,9 +141,11 @@ public final class FieldTerrain {
         this.bigScale = plan.site("sage_scale");
         FieldPlan.Island mus = plan.island("muspel");
         if (mus != null) {
-            volcanoes.add(new Volcano(mus.x() - 250, mus.z() - 70, 130, 74));
-            volcanoes.add(new Volcano(mus.x() + 240, mus.z() + 200, 110, 58));
-            volcanoes.add(new Volcano(mus.x() - 170, mus.z() + 290, 80, 40));
+            // 2026-12-22 섬을 줄임 (사용자 "섬도 좀 줄이고") — 화산 자리 · 크기는 섬 반지름을 따름 (설계 반지름 470)
+            double mk = mus.radius() / 470.0;
+            volcanoes.add(new Volcano(mus.x() - 250 * mk, mus.z() - 70 * mk, 130 * mk, 74));
+            volcanoes.add(new Volcano(mus.x() + 240 * mk, mus.z() + 200 * mk, 110 * mk, 58));
+            volcanoes.add(new Volcano(mus.x() - 170 * mk, mus.z() + 290 * mk, 80 * mk, 40));
         }
         // 자리: 마을 · 세계수 · 거점 · 보스 신전 (보스 필드 반지름 + 12)
         Obj bosses = Rules.get().obj("BOSSES");
@@ -251,7 +253,10 @@ public final class FieldTerrain {
         pois = List.copyOf(FieldIsles.choose(this));
         double[][] pc = new double[pois.size()][];
         for (int i = 0; i < pc.length; i++) pc[i] = new double[] {pois.get(i).x() + 0.5, pois.get(i).z() + 0.5, FieldIsles.clearRadius(pois.get(i).kind())};
-        poiClear = pc;
+        // 2026-12-22 사냥터 울타리 안도 빈터 (FieldHunt — 나무가 울타리 안에 나지 않게)
+        List<double[]> pcl = new ArrayList<>(java.util.Arrays.asList(pc));
+        for (FieldPlan.Site s : plan.sites("zone")) pcl.add(new double[] {s.x() + 0.5, s.z() + 0.5, FieldHunt.A + 3});
+        poiClear = pcl.toArray(new double[0][]);
     }
 
     /** 섬마다 볼거리 (폭포 바위산 · 오두막 · 선돌 …) — 자리 · 종류 · 땅 높이 · 앞 */
@@ -304,41 +309,133 @@ public final class FieldTerrain {
         return crossings;
     }
 
-    /** 길이 다리를 놓는 강을 건너는 곳마다 다리 자리 (40칸 안의 것은 하나로) · 두 끝 땅 고르기 */
+    /** 2026-12-22 길이 건너지 않는 곳의 다리: 강 첫 점에서 EXTRA_FIRST 칸 · 그 뒤 EXTRA_EVERY 칸마다 (가까이 다른 다리가 있으면 빼고) */
+    static final double EXTRA_FIRST = 70;
+    static final double EXTRA_EVERY = 150;
+    /** 다리 반 길이 상한 (골짜기가 깊어 둑이 넓으면 다리가 너무 길어짐 — 그런 곳은 놓지 않음) */
+    static final int CROSS_MAX_HALF = 48;
+
+    /**
+     * 길이 다리를 놓는 강을 건너는 곳마다 다리 자리 (40칸 안의 것은 하나로) · 두 끝 땅 고르기.
+     * 2026-12-22 사용자 "강 같은거 있는곳은 다리를 설치해서 건널 수 있게": 물 강 모두에 다리 — 길이 건너는 곳 + 길 없는 긴 강은 EXTRA_EVERY 칸마다 (그 둘레 ±36칸 중 두 끝
+     * 높이가 가장 고른 곳). 둑 (bank) 을 정하지 않은 강은 둑 너비가 땅 높이를 따르므로 (sample: 12 + (높이 − 바다) × 0.9) 다리 끝을 둑 밖까지 밀어냄.
+     */
     private void buildCrossings() {
         for (RiverPath rp : rivers) {
             FieldPlan.River r = rp.river();
             if (!r.bridge() || r.lava()) continue;
-            double bank = r.bank() >= 0 ? r.bank() : 12;
-            List<double[]> found = new ArrayList<>();
+            List<Crossing> made = new ArrayList<>();
+            List<double[]> hits = new ArrayList<>();
             for (Segment road : roads) {
                 for (Segment rs : rp.segs()) {
                     double[] hit = intersect(road, rs);
                     if (hit == null) continue;
                     boolean dup = false;
-                    for (double[] f : found) dup |= Math.hypot(f[0] - hit[0], f[1] - hit[1]) < 40;
-                    if (!dup) found.add(new double[] {hit[0], hit[1], rs.bx() - rs.ax(), rs.bz() - rs.az()});
+                    for (double[] f : hits) dup |= Math.hypot(f[0] - hit[0], f[1] - hit[1]) < 40;
+                    if (dup) continue;
+                    hits.add(hit);
+                    Crossing c = fit(rp, hit[0], hit[1], rs.bx() - rs.ax(), rs.bz() - rs.az(), true);
+                    if (c != null) made.add(c);
+                }
+            }
+            if (r.bank() < 0) {
+                double total = 0;
+                for (Segment rs : rp.segs()) total += Math.hypot(rs.bx() - rs.ax(), rs.bz() - rs.az());
+                for (double at = EXTRA_FIRST; at < total - 30; at += EXTRA_EVERY) {
+                    boolean near = false;
+                    for (double[] f : hits) near |= Math.hypot(f[0] - pointAt(rp.segs(), at)[0], f[1] - pointAt(rp.segs(), at)[1]) < EXTRA_EVERY * 0.6;
+                    if (near) continue;
+                    Crossing best = null;
+                    double bestScore = 1e9;
+                    for (int k = 0; k <= 6; k++) {
+                        double s = at + (k % 2 == 0 ? k / 2 : -(k + 1) / 2) * 12.0;
+                        double[] q = pointAt(rp.segs(), s);
+                        Crossing c = fit(rp, q[0], q[1], q[2], q[3], false);
+                        if (c == null) continue;
+                        double score = c.half() + Math.abs(k) * 0.5;
+                        if (score < bestScore) {
+                            bestScore = score;
+                            best = c;
+                        }
+                    }
+                    if (best != null) {
+                        made.add(best);
+                        hits.add(new double[] {best.x(), best.z()});
+                    }
                 }
             }
             int n = 0;
-            for (double[] f : found) {
-                double len = Math.hypot(f[2], f[3]);
-                boolean alongZ = Math.abs(f[2]) >= Math.abs(f[3]); // 강이 동서로 흐르면 다리는 남북으로
-                double cos = (alongZ ? Math.abs(f[2]) : Math.abs(f[3])) / len;
-                int half = (int) Math.ceil((r.width() + bank + 7) / Math.max(0.6, cos));
-                double cx = Math.round(f[0]);
-                double cz = Math.round(f[1]);
-                double ax = alongZ ? cx : cx - half;
-                double az = alongZ ? cz - half : cz;
-                double bx = alongZ ? cx : cx + half;
-                double bz = alongZ ? cz + half : cz;
-                int deck = (int) Math.round(Math.max(Math.max(plotted(ax, az), plotted(bx, bz)), sea + 6));
-                crossings.add(new Crossing(r.id(), cx, cz, alongZ, half, deck));
-                plots.add(new Plot("cross_" + r.id() + "_" + n + "_a", "landing", ax, az, 5, 26, deck));
-                plots.add(new Plot("cross_" + r.id() + "_" + n + "_b", "landing", bx, bz, 5, 26, deck));
+            for (Crossing c : made) {
+                crossings.add(c);
+                double ax = c.alongZ() ? c.x() : c.x() - c.half();
+                double az = c.alongZ() ? c.z() - c.half() : c.z();
+                double bx = c.alongZ() ? c.x() : c.x() + c.half();
+                double bz = c.alongZ() ? c.z() + c.half() : c.z();
+                plots.add(new Plot("cross_" + r.id() + "_" + n + "_a", "landing", ax, az, 5, 26, c.deck()));
+                plots.add(new Plot("cross_" + r.id() + "_" + n + "_b", "landing", bx, bz, 5, 26, c.deck()));
                 n++;
             }
         }
+    }
+
+    /**
+     * 강 위 점 (px, pz) · 강 방향 (dx, dz) 에 놓는 다리 (못 놓으면 null). 둑을 정한 강 (헬의 걀라르 강) 은 그대로, 둑을 정하지 않은 강은 갑판 높이로 둑 너비를 다시 재어
+     * 다리 끝을 둑 밖까지 (몇 번 되풀이) · 두 끝이 땅이고 높이가 고른 곳만 (길: 12칸 · 길 없는 다리: 6칸 차이까지).
+     */
+    private Crossing fit(RiverPath rp, double px, double pz, double dx, double dz, boolean road) {
+        FieldPlan.River r = rp.river();
+        double len = Math.hypot(dx, dz);
+        if (len < 1e-6) return null;
+        boolean alongZ = Math.abs(dx) >= Math.abs(dz); // 강이 동서로 흐르면 다리는 남북으로
+        double cos = (alongZ ? Math.abs(dx) : Math.abs(dz)) / len;
+        double cx = Math.round(px);
+        double cz = Math.round(pz);
+        boolean fixed = r.bank() >= 0;
+        double bank = fixed ? r.bank() : 12;
+        for (int it = 0; it < 8; it++) {
+            int half = (int) Math.ceil((r.width() + bank + 7) / Math.max(0.6, cos));
+            if (!fixed && half > CROSS_MAX_HALF) return null;
+            double ax = alongZ ? cx : cx - half;
+            double az = alongZ ? cz - half : cz;
+            double bx = alongZ ? cx : cx + half;
+            double bz = alongZ ? cz + half : cz;
+            double ha = plotted(ax, az);
+            double hb = plotted(bx, bz);
+            int deck = (int) Math.round(Math.max(Math.max(ha, hb), sea + 6));
+            if (fixed) return new Crossing(r.id(), cx, cz, alongZ, half, deck);
+            if (Math.min(ha, hb) < sea + 2 || Math.abs(ha - hb) > (road ? 12 : 6)) return null;
+            // 다리 끝 둘레 (평평한 반지름 5) 가 모두 땅
+            for (int k = 0; k < 8; k++) {
+                double a = Math.PI * 2 * k / 8;
+                if (plotted(ax + Math.cos(a) * 6, az + Math.sin(a) * 6) < sea + 2 || plotted(bx + Math.cos(a) * 6, bz + Math.sin(a) * 6) < sea + 2) return null;
+            }
+            double need = 12 + Math.max(0, deck - sea) * 0.9;
+            // 굽은 강: 다리 끝에서 강 (어느 토막이든) 까지 실제 거리가 물 + 둑 + 평평한 반지름보다 멀어야 둑이 다리 끝을 깎지 않음
+            double want = r.width() + need + 6;
+            double near = Math.min(nearest(rp.segs(), ax, az, 1e9), nearest(rp.segs(), bx, bz, 1e9));
+            if (near < want) {
+                bank = Math.max(bank, need) + (want - near) * 1.2 + 1;
+                continue;
+            }
+            if (need <= bank + 0.01) return new Crossing(r.id(), cx, cz, alongZ, half, deck);
+            bank = need;
+        }
+        return null;
+    }
+
+    /** 강 토막들을 따라 s 칸 간 점과 그 토막 방향 {x, z, dx, dz} */
+    private static double[] pointAt(List<Segment> segs, double s) {
+        double walked = 0;
+        Segment last = segs.get(segs.size() - 1);
+        for (Segment rs : segs) {
+            double sl = Math.hypot(rs.bx() - rs.ax(), rs.bz() - rs.az());
+            if (sl > 0 && walked + sl >= s) {
+                double t0 = Math.max(0, (s - walked) / sl);
+                return new double[] {rs.ax() + (rs.bx() - rs.ax()) * t0, rs.az() + (rs.bz() - rs.az()) * t0, rs.bx() - rs.ax(), rs.bz() - rs.az()};
+            }
+            walked += sl;
+        }
+        return new double[] {last.bx(), last.bz(), last.bx() - last.ax(), last.bz() - last.az()};
     }
 
     /** 두 토막이 만나는 점 (없으면 null) */
@@ -624,7 +721,7 @@ public final class FieldTerrain {
                     h = lerp(h, 14, k);
                 }
                 if (out != null) {
-                    boolean helZone = hel != null && z < hel.z() + 230 + 70 * noise.fbm(X / 160 + 2, Z / 160, 2);
+                    boolean helZone = hel != null && z < hel.z() + (230 + 70 * noise.fbm(X / 160 + 2, Z / 160, 2)) * is.radius() / 500.0; // 2026-12-22 섬 줄임: 설계 반지름 500
                     out.biome = helZone ? "mmorpg:helheim" : "mmorpg:void_rift";
                 }
             }

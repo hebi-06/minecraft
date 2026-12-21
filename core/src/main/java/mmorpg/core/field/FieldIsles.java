@@ -86,6 +86,7 @@ public final class FieldIsles {
         List<double[]> keep = new ArrayList<>();
         for (FieldPlan.Site s : t.plan().sites) {
             if (s.kind().equals("boss")) keep.add(new double[] {s.x(), s.z(), FieldDomains.keepRadius(s)});
+            else if (s.kind().equals("zone")) keep.add(new double[] {s.x(), s.z(), FieldHunt.A + 4}); // 2026-12-22 사냥터 울타리
             else if (s.r() > 0) keep.add(new double[] {s.x(), s.z(), s.r() + 8});
         }
         for (FieldTerrain.Crossing c : t.crossings()) keep.add(new double[] {c.x(), c.z(), c.half() + 8});

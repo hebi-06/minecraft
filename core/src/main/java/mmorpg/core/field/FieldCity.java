@@ -17,10 +17,13 @@ public final class FieldCity {
     /** 마을 만들기 결과: 조각 · 자리표 */
     public record Result(List<FieldBuild.Piece> pieces, List<Blueprint.Mark> marks) {}
 
-    static final int WALL = 104;
+    /** 2026-12-22 104 → 132 (사용자 "마을이나 성이 개작네") — 옛 성벽 자리는 둘레 큰길 (RING), 그 밖은 새 동네 */
+    static final int WALL = 132;
+    /** 옛 성벽 자리 둘레 길 (반지름 · 반폭) */
+    static final double RING = 108;
     static final int PLAZA = 24;
     /** 성벽 밖 길 (다리에서 오는 길과 이어짐) 끝 */
-    static final int OUTER = 150;
+    static final int OUTER = 182;
     /** 집이 놓일 수 있는 반지름 (성벽 안쪽 길 · 탑 자리 빼고) */
     static final int BUILD_R = WALL - 7;
 
@@ -48,10 +51,10 @@ public final class FieldCity {
 
     static final List<Street> STREETS = List.of(
             // 큰길 (반폭 3): 광장 → 성문
-            new Street(true, 0, -104, -23, 3, true, 3),
-            new Street(true, 0, 23, 104, 3, true, 3),
-            new Street(false, 0, 23, 104, 3, true, 3),
-            new Street(false, 0, -104, -94, 3, true, 3),
+            new Street(true, 0, -WALL, -23, 3, true, 3),
+            new Street(true, 0, 23, WALL, 3, true, 3),
+            new Street(false, 0, 23, WALL, 3, true, 3),
+            new Street(false, 0, -WALL, -94, 3, true, 3),
             // 성당 둘레 길 · 뒷길
             new Street(false, -25, -96, -4, 2, false, 3),
             new Street(false, 25, -96, -4, 2, false, 3),
@@ -80,6 +83,8 @@ public final class FieldCity {
     /** 길 종류: 0 없음 · 1 길 · 2 큰길 */
     static int streetAt(int dx, int dz) {
         int k = 0;
+        // 2026-12-22 옛 성벽 자리 둘레 길 (반폭 1.6)
+        if (Math.abs(Math.hypot(dx + 0.5, dz + 0.5) - RING) <= 1.6) k = 1;
         for (Street s : STREETS) {
             if (!s.has(dx, dz)) continue;
             if (s.avenue()) return 2;
@@ -292,7 +297,7 @@ public final class FieldCity {
 
     /** 차지한 칸 (마을 가운데 기준 ± R) — 건물 · 길 · 나무가 겹치지 않게 */
     static final class Occ {
-        static final int R = 152;
+        static final int R = 184;
         final boolean[] used = new boolean[(2 * R + 1) * (2 * R + 1)];
         final int cx;
         final int cz;
@@ -488,13 +493,18 @@ public final class FieldCity {
                 }
             }
         }
+        // 2026-12-22 성 (북문 밖 — 마을 북문과 성문이 맞닿음 · 북쪽 작은 문은 세계수 길)
+        Blueprint castle = new Blueprint(cx, g, cz - WALL - FieldCastle.HZ - 4, "south");
+        FieldCastle.castle(castle);
+        occ.force(castle, 1);
+        bps.add(castle);
         // 성벽 밖 밭 여덟 (대각선)
         String[] crops = {"minecraft:wheat[age=7]", "minecraft:carrots[age=7]", "minecraft:potatoes[age=7]", "minecraft:beetroots[age=3]"};
         int f = 0;
         for (double deg : new double[] {28, 62, 118, 152, 208, 242, 298, 332}) {
             double a = Math.toRadians(deg);
-            int fx = cx + (int) Math.round(Math.cos(a) * 128) - 9;
-            int fz = cz + (int) Math.round(Math.sin(a) * 128) - 6;
+            int fx = cx + (int) Math.round(Math.cos(a) * (WALL + 26)) - 9;
+            int fz = cz + (int) Math.round(Math.sin(a) * (WALL + 26)) - 6;
             Blueprint fb = new Blueprint(fx, g, fz, "south");
             FieldTown.field(fb, 19, 12, crops[f % crops.length]);
             if (occ.place(fb, 1)) {

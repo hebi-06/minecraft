@@ -262,10 +262,10 @@ public final class LimitedRunesTest {
             near(tw[1], tw[0] * 0.5, "helheim 6 twin gate hand = main × 0.5");
             near(tw[0] * 6 + tw[1] * 6, 2.75 * 12, "helheim 6 hands sum 33");
             near(Runes.runeTotalMult(RuneBreak.def(hel, 6)), 53, "helheim 6 total 53 with the twin gate");
-            List<String> tip6 = RuneTip.lines(hel, 6, null).stream().map(x -> x.replaceAll("§.", "")).toList();
+            List<String> tip6 = RuneTip.detail(hel, 6, null).stream().map(x -> x.replaceAll("§.", "")).toList();
             check(tip6.stream().anyMatch(l -> l.contains(RuneTip.TWIN_NOTE)), "helheim 6 tip twin " + tip6);
-            check(RuneTip.lines(hel, 3, null).stream().map(x -> x.replaceAll("§.", "")).anyMatch(l -> l.contains("◆ 쌍둥이 문")), "helheim 3 tip: 6돌 twin gate line");
-            check(RuneTip.lines(hel, 0, null).stream().map(x -> x.replaceAll("§.", "")).noneMatch(l -> l.contains(RuneTip.TWIN_NOTE)), "helheim 0 tip no twin");
+            check(RuneTip.detail(hel, 3, null).stream().map(x -> x.replaceAll("§.", "")).anyMatch(l -> l.contains("◆ 쌍둥이 문")), "helheim 3 tip: 6돌 twin gate line");
+            check(RuneTip.detail(hel, 0, null).stream().map(x -> x.replaceAll("§.", "")).noneMatch(l -> l.contains(RuneTip.TWIN_NOTE)), "helheim 0 tip no twin");
         }
 
         // 2026-11-29 6돌 한 번 더 (again — 대지 가르기 "6돌 추가 효과로 한번 더 내려찍음" · 얼음 여왕의 분노 "6돌 효과 추가"): 마무리를 둘로 — 둘째 = 첫째 × 0.5, 합 그대로
@@ -279,8 +279,8 @@ public final class LimitedRunesTest {
             near(sp[0] + sp[1], d6.num("crush"), fa[0] + " 6 split sum = crush");
             near(sp[1], sp[0] * 0.5, fa[0] + " 6 second = first × 0.5");
             near(Runes.runeTotalMult(d6), 53, fa[0] + " 6 total 53");
-            List<String> t6 = RuneTip.lines(ar, 6, null).stream().map(x -> x.replaceAll("§.", "")).toList();
-            List<String> t0 = RuneTip.lines(ar, 0, null).stream().map(x -> x.replaceAll("§.", "")).toList();
+            List<String> t6 = RuneTip.detail(ar, 6, null).stream().map(x -> x.replaceAll("§.", "")).toList();
+            List<String> t0 = RuneTip.detail(ar, 0, null).stream().map(x -> x.replaceAll("§.", "")).toList();
             check(t6.stream().anyMatch(l -> l.contains(fa[1])) && t0.stream().anyMatch(l -> l.contains(fa[2])) && t0.stream().noneMatch(l -> l.contains(fa[1] + " ")),
                     fa[0] + " tips " + t6 + " / " + t0);
         }

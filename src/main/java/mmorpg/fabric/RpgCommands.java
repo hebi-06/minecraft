@@ -39,7 +39,8 @@ public final class RpgCommands {
             "§f/rpg spend str 1 §7- 포인트 투자 (str 힘 · dex 민첩 · int 마력 · vit 체력)",
             "§f/weapon sword 10 rare §7- 무기 받기 (관리자) — 종류 sword·dagger·axe·shield·bow·wand·greatsword·lance·scythe·hammer·scepter, 등급 common·rare·noble·hero·transcend",
             "§f/points 5 §7- 스탯 포인트 (관리자), §f/heal §7- 체력 회복 (관리자)",
-            "§f/rpg reset §7- 스탯 초기화 (관리자), §f/rpg set str 20 §7- 스탯 값 정하기 (관리자 · 시험용), §f/rpg book §7- 스탯 책");
+            "§f/rpg reset §7- 스탯 초기화 (관리자), §f/rpg set str 20 §7- 스탯 값 정하기 (관리자 · 시험용), §f/rpg book §7- 스탯 책",
+            "§f/rpg memory free §7- 기억 없이 직업 스킬 (관리자 · 서버 전체), §f/rpg memory story §7- 다시 이야기대로, §f/rpg memory 5 [플레이어] §7- 기억 수 정하기");
 
     private static final SuggestionProvider<CommandSourceStack> STATS =
             (c, b) -> SharedSuggestionProvider.suggest(Stats.STAT_KEYS, b);
@@ -67,6 +68,15 @@ public final class RpgCommands {
                 .then(admin("heal").executes(c -> heal(c)))
                 .then(admin("reset").executes(c -> reset(c)))
                 .then(admin("book").executes(c -> book(c)))
+                // 2026-12-22 사용자 "명령어에 기억 안찾아도 스킬 나가게 하는 것도 넣어줘"
+                .then(admin("memory")
+                        .executes(c -> memoryInfo(c))
+                        .then(Commands.literal("free").executes(c -> memoryFree(c, true)))
+                        .then(Commands.literal("story").executes(c -> memoryFree(c, false)))
+                        .then(Commands.argument("n", IntegerArgumentType.integer(0, 5))
+                                .executes(c -> memorySet(c, List.of(c.getSource().getPlayerOrException())))
+                                .then(Commands.argument("targets", net.minecraft.commands.arguments.EntityArgument.players())
+                                        .executes(c -> memorySet(c, net.minecraft.commands.arguments.EntityArgument.getPlayers(c, "targets"))))))
                 .then(admin("weapon").then(weaponArgs()))
                 .then(admin("set")
                         .then(Commands.argument("stat", StringArgumentType.word()).suggests(STATS)
@@ -92,6 +102,30 @@ public final class RpgCommands {
                 .then(Commands.argument("level", IntegerArgumentType.integer(0, 100))
                         .then(Commands.argument("grade", StringArgumentType.word()).suggests(GRADES)
                                 .executes(c -> weapon(c))));
+    }
+
+    private static int memoryInfo(CommandContext<CommandSourceStack> c) {
+        ServerPlayer sp = c.getSource().getPlayer();
+        String mine = sp == null ? "" : " · 내 기억 " + mmorpg.fabric.quest.Memories.of(sp) + " / 5";
+        c.getSource().sendSystemMessage(Component.literal(BedrockText.toJava("§6[기억] §f" + (mmorpg.fabric.quest.Memories.free()
+                ? "§a기억 없이 모든 직업 스킬 칸이 열림 §7(/rpg memory story 로 되돌림)"
+                : "§f이야기대로 §7(첫 칸은 기억 없이 · /rpg memory free 면 모든 칸)") + mine)));
+        return 1;
+    }
+
+    private static int memoryFree(CommandContext<CommandSourceStack> c, boolean free) {
+        ServerSettings.set("memoryFree", free);
+        c.getSource().sendSuccess(() -> Component.literal(BedrockText.toJava(free
+                ? "§6[기억] §a이제 기억 없이 직업 스킬이 레벨만으로 열립니다 (서버 전체)"
+                : "§6[기억] §f다시 이야기대로 — 직업 스킬 칸은 기억이 있어야 열립니다 (첫 칸은 기억 없이)")), true);
+        return 1;
+    }
+
+    private static int memorySet(CommandContext<CommandSourceStack> c, java.util.Collection<ServerPlayer> targets) {
+        int n = IntegerArgumentType.getInteger(c, "n");
+        for (ServerPlayer sp : targets) mmorpg.fabric.quest.Memories.set(sp, n);
+        c.getSource().sendSuccess(() -> Component.literal(BedrockText.toJava("§6[기억] §f기억 " + n + " / 5 — " + targets.size() + "명")), true);
+        return targets.size();
     }
 
     private static int help(CommandSourceStack src) {

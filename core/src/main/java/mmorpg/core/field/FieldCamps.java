@@ -238,6 +238,19 @@ public final class FieldCamps {
         }
     }
 
+    /**
+     * 성채 마을 (FieldBurg) 하나: 성벽 반지름 = 자리 반지름 − 6 (작은 마을 − 3), 성문 = 길이 건너는 곳 + extra (항구 · 오아시스 쪽), 성벽 · 길 조각은 지금 pieces 에.
+     */
+    static void burg(FieldTerrain t, FieldPlan.Site s, FieldBurg.Theme th, int x, int g, int z, int core, boolean keep, int seed, List<FieldBuild.Piece> pieces,
+            List<Blueprint> more, double... extra) {
+        int R = (int) Math.round(s.r()) - (th.palisade() && th.wallH() <= 3 ? 3 : 6);
+        if (R < core + 10) return;
+        FieldPlan.Island is = t.plan().island(s.island());
+        double toIsland = is == null ? 0 : Math.atan2(is.z() - z, is.x() - x);
+        double[] gates = FieldBurg.gates(t, x, z, R, toIsland, extra);
+        FieldBurg.build(th, x, z, g, R, core, gates, keep, seed, pieces, more);
+    }
+
     /** 자리 (field.json id) 의 평평한 높이 (없으면 def) */
     static int plotY(FieldTerrain t, String id, int def) {
         for (FieldTerrain.Plot p : t.plots()) if (p.id().equals(id)) return p.y();
@@ -251,8 +264,14 @@ public final class FieldCamps {
             int g = t.plan().sea + 3;
             for (FieldTerrain.Plot p : t.plots()) if (p.id().equals(s.id())) g = p.y();
             List<Blueprint> bps = new ArrayList<>();
-            hamlet(bps, (int) Math.round(s.x()), g, (int) Math.round(s.z()), hs++);
+            int x = (int) Math.round(s.x());
+            int z = (int) Math.round(s.z());
+            // 2026-12-22 작은 마을을 키움 (사용자 "마을이나 성이 개작네") — 옛 집 셋 · 우물 · 밭 둘레에 울타리 · 집 띠 (FieldBurg)
+            List<Blueprint> more = new ArrayList<>();
+            burg(t, s, FieldBurg.HAMLET, x, g, z, 22, false, hs, pieces, more);
+            hamlet(bps, x, g, z, hs++);
             for (Blueprint b : bps) pieces.add(b.piece(s.id()));
+            for (Blueprint b : more) pieces.add(b.piece(s.id()));
         }
         for (FieldPlan.Site s : t.plan().sites("camp")) {
             int g = t.plan().sea + 3;
@@ -260,6 +279,17 @@ public final class FieldCamps {
             int x = (int) Math.round(s.x());
             int z = (int) Math.round(s.z());
             List<Blueprint> bps = new ArrayList<>();
+            // 2026-12-22 거점을 성채 마을로 키움 (사용자 "마을이나 성이 개작네 애네 좀 키우고") — 성벽 · 길 조각은 거점 설계보다 먼저 (거점이 덮음)
+            List<Blueprint> more = new ArrayList<>();
+            switch (s.id()) {
+                case "farm_camp" -> burg(t, s, FieldBurg.FARM, x, g, z, 34, true, 11, pieces, more);
+                case "desert_camp" -> burg(t, s, FieldBurg.DESERT, x, g, z, 36, true, 12, pieces, more, Math.PI / 2);
+                case "sea_camp" -> burg(t, s, FieldBurg.HARBOR, x, g, z, 25, true, 13, pieces, more, 0);
+                case "north_camp" -> burg(t, s, FieldBurg.NORTH, x, g, z, 34, false, 14, pieces, more);
+                case "muspel_camp" -> burg(t, s, FieldBurg.EMBER, x, g, z, 23, true, 15, pieces, more);
+                default -> {
+                }
+            }
             switch (s.id()) {
                 case "farm_camp" -> farm(bps, x, g, z);
                 case "desert_camp" -> desert(bps, x, g, z);
@@ -278,6 +308,10 @@ public final class FieldCamps {
                 }
             }
             for (Blueprint b : bps) {
+                pieces.add(b.piece(s.id()));
+                marks.addAll(b.marks());
+            }
+            for (Blueprint b : more) {
                 pieces.add(b.piece(s.id()));
                 marks.addAll(b.marks());
             }

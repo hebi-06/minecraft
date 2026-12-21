@@ -67,6 +67,8 @@ final class VanillaItems {
             if (VanillaClients.isModded(ctx)) return stack;
             // 2026-12-04 갑옷 설명의 단계 값: 받는 사람이 입은 같은 능력 부위 수만 밝게 (RpgArmorItem.seenBy — 바뀌면 ArmorSystem 이 가방을 다시 보냄)
             if (stack.getItem() instanceof RpgArmorItem) return RpgArmorItem.seenBy(receiver(ctx), () -> PolymerItemUtils.createItemStack(stack, flag, ctx, lookup));
+            // 2026-12-22 룬 설명의 총 피해 숫자: 받는 사람의 스탯으로 (서버가 설명을 만듦 — 예전에는 "위력×N")
+            if (stack.getItem() instanceof mmorpg.fabric.rune.RuneItem) return mmorpg.fabric.rune.RuneItem.seenBy(receiver(ctx), () -> PolymerItemUtils.createItemStack(stack, flag, ctx, lookup));
             return PolymerItemUtils.createItemStack(stack, flag, ctx, lookup);
         }
 

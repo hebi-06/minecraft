@@ -76,11 +76,11 @@ public final class RpgWeaponItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
         // 2026-12-11 무기 컨셉: 컨셉 무기는 끝에 주옵션 (깡공) · 이 아이템의 부옵션 (아직 굴리지 않았으면 "얻을 때 N개 굴림") · 특수 능력
-        for (String line : Weapons.weaponInfo(weapon, false, mmorpg.fabric.gear.WeaponEnhance.of(stack), mmorpg.fabric.gear.WeaponData.subsOrNull(stack))) {
+        for (String line : Weapons.weaponTip(weapon, false, mmorpg.fabric.gear.WeaponEnhance.of(stack), mmorpg.fabric.gear.WeaponData.subsOrNull(stack))) {
             tooltip.accept(Component.literal(BedrockText.toJava(line)));
         }
         // 2026-12-12 장비 분해: 상점에서 산 것 · 예전 무기에서 바뀐 것은 골드 없음
-        if (mmorpg.fabric.gear.WeaponData.noGold(stack)) tooltip.accept(Component.literal(BedrockText.toJava("§r§8분해해도 골드 없음 (상점 · 예전 무기)")));
+        if (mmorpg.fabric.gear.WeaponData.noGold(stack)) tooltip.accept(Component.literal(BedrockText.toJava("§r§8분해 골드 없음")));
     }
 
     /**

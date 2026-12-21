@@ -242,8 +242,9 @@ public final class ArmorGearTest {
             String cid = ArmorGear.cubeId(i.key());
             check(cid.equals("rpg:gear_cube_" + i.key()) && ArmorGear.cubeIsland(cid) == i && ArmorGear.cubeName(i).equals(i.name() + " 장비 큐브"), "cube id · name " + cid);
             List<String> cl = ArmorGear.cubeLore(i);
-            check(cl.size() >= 7 && cl.get(0).contains(i.name()) && cl.get(0).contains(i.level() + "렙") && String.join(" ", cl).contains("초월") && String.join(" ", cl).contains("골드 "
-                    + ArmorGear.cubeGold(i)), "cube lore " + cl);
+            // 2026-12-22 TMI 없음: 섬 · 착용 레벨 · 등급 확률 · 여는 법만 (분해 골드 · 자동분해 · 괄호 풀이 줄 없음)
+            check(cl.size() >= 5 && cl.size() <= 6 && cl.get(0).contains(i.name()) && cl.get(0).contains(i.level() + "렙") && String.join(" ", cl).contains("초월")
+                    && !String.join(" ", cl).contains("골드") && !String.join(" ", cl).contains("("), "cube lore " + cl);
             for (String l : cl) check(l.startsWith("§r"), "cube lore line starts plain: " + l);
             // 어떤 난수로 열어도 그 섬 · 굴린 등급의 세트 · 부옵션 수는 등급 수
             for (double x : new double[] {0, 0.3, 0.62, 0.63, 0.87, 0.9, 0.96, 0.99, 0.996, 0.9999}) {
@@ -328,7 +329,10 @@ public final class ArmorGearTest {
         List<String> lore = ArmorGear.lore(d, "transcend", List.of(new ArmorGear.Sub("exp", 2)), 3);
         String all2 = String.join("\n", lore);
         check(all2.contains("사막 섬") && all2.contains("주옵션") && all2.contains("치명타 확률") && all2.contains("부옵션") && all2.contains("경험치 획득량")
-                && all2.contains("특수 능력") && all2.contains("매의 눈") && all2.contains("요구 레벨 §f8") && all2.contains("강화 +3"), "lore\n" + all2);
+                && all2.contains("특수 능력") && all2.contains("매의 눈") && all2.contains("요구 레벨 §f8") && !all2.contains("강화 +3") && !all2.contains("렙)"), "lore\n" + all2);
+        // 2026-12-22 TMI 없음: 부옵션 없는 일반 갑옷은 부옵션 칸이 없음 (예전 "없음 (희귀부터 등급마다 하나씩)")
+        String plainCommon = String.join("\n", ArmorGear.lore(d, "common", List.of(), 0));
+        check(!plainCommon.contains("부옵션") && !plainCommon.contains("희귀부터") && !plainCommon.contains("("), "common lore without TMI\n" + plainCommon);
         // 칸 나눔: 주옵션 · 부옵션 · 특수 능력 · 방어력 사이마다 나눔 줄, 주옵션이 부옵션보다 먼저
         int rules = 0;
         for (String l : lore) if (l.contains("────")) rules++;
@@ -444,13 +448,13 @@ public final class ArmorGearTest {
         java.util.Random rr = new java.util.Random(7L);
         for (int n = 0; n < 400; n++) for (ArmorGear.Sub sub : ArmorGear.rollSubs(rawChest, "hero", rr::nextDouble)) rawSubs.add(sub.kind());
         check(rawSubs.contains("def") && rawSubs.contains("defPct") && rawSubs.size() == ArmorGear.subKinds().size(), "raw pieces roll every sub kind " + rawSubs);
-        // 글: 주옵션 자리에 "깡 방어 (주옵션 없음)" · 기본 방어력 줄 · 특수 능력 없음 · 방어력 줄은 덤을 넣은 값
+        // 글: 주옵션 자리에 "깡 방어" (2026-12-22 괄호 풀이 없음) · 기본 방어력 줄 · 특수 능력 없음 · 방어력 줄은 덤을 넣은 값
         List<String> rawLore = ArmorGear.lore(rawChest, "hero", List.of(new ArmorGear.Sub("hp", 3)), 0);
         String rawAll = String.join("\n", rawLore);
-        check(rawAll.contains("깡 방어") && rawAll.contains("주옵션 없음") && rawAll.contains("기본 방어력 +48%") && !rawAll.contains("§6§l주옵션") && !rawAll.contains("특수 능력")
+        check(rawAll.contains("깡 방어") && !rawAll.contains("주옵션 없음") && rawAll.contains("기본 방어력 +48%") && !rawAll.contains("§6§l주옵션") && !rawAll.contains("특수 능력")
                 && rawAll.contains("방어력 §f" + ArmorGear.defense(rawChest, "hero")) && rawAll.contains("부옵션") && rawAll.contains("불 나라 섬"), "raw lore\n" + rawAll);
         String rawEnh = String.join("\n", ArmorGear.lore(rawChest, "hero", List.of(), 10));
-        check(rawEnh.contains("강화 +10") && rawEnh.contains("기본 방어력 덤 ×1.52") && rawEnh.contains("방어력 §f" + ArmorGear.defense(rawChest, "hero", 10)), "raw +10 lore\n" + rawEnh);
+        check(!rawEnh.contains("기본 방어력 덤") && rawEnh.contains("방어력 §f" + ArmorGear.defense(rawChest, "hero", 10)), "raw +10 lore\n" + rawEnh);
         check(ArmorGear.name(rawChest, "hero", 0, false).endsWith("통짜 강철 갑옷") && ArmorGear.line("defBase", 30).equals("기본 방어력 +30%"), "raw name · line " + ArmorGear.name(rawChest, "hero", 0, false));
         // 큐브: 그 섬의 깡 세트 등급을 굴리면 여섯 가운데 하나 (마지막 = 깡)
         check("raw".equals(ArmorGear.rollConcept(musp, "common", () -> 0.9999)) && "steal".equals(ArmorGear.rollConcept(musp, "common", () -> 0.0)), "raw comes out of the island's cube");
@@ -471,7 +475,7 @@ public final class ArmorGearTest {
                 && ArmorGear.autoSalvageLabel(4, false).equals(ArmorGear.gradeColor("hero", false) + "영웅 이하") && ArmorGear.autoSalvageLabel(7, true).endsWith("영웅 이하")
                 && "rare".equals(ArmorGear.autoSalvageGrade(2)) && ArmorGear.autoSalvageGrade(0) == null && ArmorGear.autoSalvageClamp(-1) == 0 && ArmorGear.autoSalvageClamp(9) == 4,
                 "auto salvage labels " + ArmorGear.autoSalvageLabel(2, false));
-        check(ArmorGear.cubeLore(musp).stream().anyMatch(l -> l.contains("자동분해")), "cube lore mentions auto salvage");
+        check(ArmorGear.cubeLore(musp).stream().noneMatch(l -> l.contains("자동분해")), "cube lore has no auto salvage TMI (2026-12-22)");
 
         System.out.println("ArmorGearTest: " + ok + " ok, " + BAD.size() + " bad");
         for (String b : BAD) System.out.println("  BAD " + b);

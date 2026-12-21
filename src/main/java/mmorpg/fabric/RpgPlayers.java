@@ -14,7 +14,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.item.ItemStack;
 
 /**
  * 플레이어 (main.js onJoin · levelUpTick, stats.js): 처음 접속하면 시작 포인트 · 스탯 책, 경험치 레벨이 처음 오를 때마다
@@ -54,13 +53,7 @@ public final class RpgPlayers {
         mmorpg.fabric.economy.EconomySystem.onJoin(sp); // 0.21.0 에메랄드 → 실버 (한 번) · 지갑 · 장터 대금
         mmorpg.fabric.storage.StorageSystem.onJoin(sp); // 0.22.0 바닐라 엔더 상자 → 엔더 창고 1번 상자 (에메랄드 → 실버 다음)
         mmorpg.fabric.rune.RuneMigrate.onJoin(sp); // 2026-11-17 룬 재개발: 옛 계열 아홉의 룬 → 새 룬 / 룬 조각, 스탯 룬 뽑기권 → 룬 뽑기권
-        if (isNew) {
-            Tasks.later(40, () -> {
-                if (sp.isRemoved()) return;
-                Notify.give(sp, new ItemStack(RpgItems.STAT_BOOK));
-                Notify.say(sp, "스탯 책을 받았습니다. §7누르면 (또는 키 K) 스탯 창이 열립니다.");
-            });
-        }
+        // 2026-12-22 사용자 "기본 지급되는 스탯 책 그냥 없애": 처음 접속해도 스탯 책을 주지 않음 (스탯 창은 메뉴 · 키 K · /stats — 관리자 /rpg book 은 그대로)
     }
 
     /** 2026-12-05 스탯 역할 돌려주기를 하는지 (게임 시험은 끔 — 시험이 찍은 스탯을 지우지 않게) */

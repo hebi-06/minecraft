@@ -231,7 +231,7 @@ public final class ShopUi {
 
     /** 무기 설명 줄 (상세 — 피해 · 치명타 · 스탯 비례 · 특성 먼저, 요구는 끝에) */
     static List<String> weaponLines(Weapon w) {
-        List<String> all = Weapons.weaponInfo(w);
+        List<String> all = Weapons.weaponTip(w);
         List<String> req = new ArrayList<>();
         List<String> rest = new ArrayList<>();
         for (int i = 1; i < all.size(); i++) {

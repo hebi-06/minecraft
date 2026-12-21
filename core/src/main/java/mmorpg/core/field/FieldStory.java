@@ -54,13 +54,14 @@ public final class FieldStory {
         // ---------------------------------------------------------------- 사막 섬 (2장)
         FieldPlan.Island sands = plan.island("sands");
         if (sands != null) {
+            double sk = sands.radius() / 560.0; // 2026-12-22 섬 줄임 — 설계 반지름 560 에서 잰 자리
             coast(t, marks, "npc_41", sands, 20, 7, "west");
             coast(t, marks, "story_smugglers", sands, 26, 14, "west");
             coast(t, marks, "npc_42", sands, 95, 8, "north");
             coast(t, marks, "story_west_port", sands, 185, 6, "east");
-            ground(t, marks, "npc_43", sands.x() - 150, sands.z() + 150, "south");
-            ground(t, marks, "story_ruins_mural", sands.x() - 140, sands.z() + 162, "north");
-            ground(t, marks, "story_ruins_altar", sands.x() - 122, sands.z() + 176, "north");
+            ground(t, marks, "npc_43", sands.x() - 150 * sk, sands.z() + 150 * sk, "south");
+            ground(t, marks, "story_ruins_mural", sands.x() - 140 * sk, sands.z() + 162 * sk, "north");
+            ground(t, marks, "story_ruins_altar", sands.x() - 122 * sk, sands.z() + 176 * sk, "north");
         }
         // ---------------------------------------------------------------- 바다 섬 (3장)
         Blueprint.Mark bjorn = find(marks, "npc_15");
@@ -89,9 +90,10 @@ public final class FieldStory {
         }
         FieldPlan.Island frost = plan.island("frost");
         if (frost != null) {
-            ground(t, marks, "npc_51", frost.x() + 4, frost.z() - 210, "south");
-            ground(t, marks, "story_camp", frost.x(), frost.z() - 204, "south");
-            ground(t, marks, "story_pass", frost.x() + 70, frost.z() - 300, "north");
+            double fk = frost.radius() / 600.0; // 2026-12-22 섬 줄임 — 설계 반지름 600 에서 잰 자리
+            ground(t, marks, "npc_51", frost.x() + 4 * fk, frost.z() - 210 * fk, "south");
+            ground(t, marks, "story_camp", frost.x(), frost.z() - 204 * fk, "south");
+            ground(t, marks, "story_pass", frost.x() + 70 * fk, frost.z() - 300 * fk, "north");
         }
     }
 

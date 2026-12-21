@@ -698,6 +698,7 @@ public final class Quests {
     /** 완료 처리. 가져올 아이템이 모자라면 false. reward = 실제로 주는 보상 (고르기는 고른 무기) */
     static boolean finish(ServerPlayer sp, Quest q, Quest.Reward reward) {
         if (q.type.equals("collect") && !Inv.remove(sp, Icon.itemById(q.target), q.count)) return false;
+        QuestRewards.storyTopUp(sp, q, reward); // 2026-12-22 메인 이야기: 다음 단계의 필요 레벨까지는 오르게
         QuestRewards.giveRewards(sp, reward);
         // 받은 무기를 아직 쓸 수 없으면 채팅에도 남김 (완료 대사를 닫아 완료 창을 보지 못해도)
         String lvLine = QuestRewards.rewardLevelLine(sp, reward);

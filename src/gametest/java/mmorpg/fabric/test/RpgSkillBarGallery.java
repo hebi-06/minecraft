@@ -495,8 +495,9 @@ public final class RpgSkillBarGallery implements FabricClientGameTest {
             for (Component c : Screen.getTooltipFromItem(mc, Breakthrough.stack("str", "noble", 0))) b.append(c.getString()).append(" / ");
             return b.toString();
         });
-        check(lore.contains("우클릭: 빈 스킬 칸에 올리기") && lore.contains("칸의 키로 사용") && lore.contains("총 피해") && !lore.contains("위력×") && !lore.contains("runequick"),
-                "rune lore lines (" + lore + ")");
+        // 2026-12-22 간단 툴팁 (사용자 "간단한 설명하고 딜하고 돌파 표시만"): 설명 · 총 피해 숫자 · 돌파 — 조작 · 재사용 · 보정 줄 없음
+        check(lore.contains("총 피해") && lore.contains("돌파") && !lore.contains("위력×") && !lore.contains("runequick") && !lore.contains("우클릭: 빈 스킬 칸에 올리기")
+                && !lore.contains("재사용") && !lore.contains("포함"), "rune lore lines (" + lore + ")");
         ctx.getInput().pressKey(options -> options.keyInventory);
         if (waitScreen(ctx, sc -> sc instanceof InventoryScreen, "inventory")) {
             // 가방 첫 줄 (9 ~) 의 룬

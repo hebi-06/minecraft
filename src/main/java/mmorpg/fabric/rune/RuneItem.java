@@ -28,6 +28,32 @@ public final class RuneItem extends Item {
     /** 툴팁 숫자를 계산할 보는 사람 (클라이언트가 정함 — MmorpgClient: 받은 스탯 · 스탯 트리 · 최대 체력). null 이면 "위력×N" · 비율로 */
     public static volatile Supplier<RuneTip.Viewer> viewer = () -> null;
 
+    /**
+     * 2026-12-22 사용자 "룬 피해 총 피해 숫자로 정확히 몇": 모드 없는 클라이언트는 서버가 설명을 만들므로 (VanillaItems — Polymer) 클라이언트 쪽 viewer 가 없어
+     * "위력×N" 으로 보였음 → 서버가 보내는 동안 받는 사람의 스탯으로 셈 (seenBy — 스탯이 바뀌면 RpgStats 가 가방을 다시 보냄)
+     */
+    private static final ThreadLocal<ServerPlayer> SENDING = new ThreadLocal<>();
+
+    /** 받는 사람 sp 의 스탯으로 설명을 만들게 하고 make 를 부름 (sp 가 null 이면 그냥) */
+    public static <T> T seenBy(ServerPlayer sp, Supplier<T> make) {
+        if (sp == null) return make.get();
+        ServerPlayer prev = SENDING.get();
+        SENDING.set(sp);
+        try {
+            return make.get();
+        } finally {
+            if (prev == null) SENDING.remove();
+            else SENDING.set(prev);
+        }
+    }
+
+    /** 서버의 그 사람 스탯 (클라이언트 viewer 와 같은 식 — 룬 위력은 레벨 비례 · % = 직업의 공격력 / 마력 % + 룬 피해 %) */
+    static RuneTip.Viewer serverViewer(ServerPlayer sp) {
+        mmorpg.fabric.StatSheet s = mmorpg.fabric.StatSheet.of(sp);
+        boolean magicJob = mmorpg.core.StatRoles.isMagicJob(mmorpg.core.Jobs.job(s.job()));
+        return new RuneTip.Viewer(s.eff(), 1 + (s.tree(magicJob ? "matk" : "atk") + s.tree("rune")) / 100, sp.getMaxHealth());
+    }
+
     public RuneItem(Runes.Rune rune, Item.Properties properties) {
         super(properties);
         this.rune = rune;
@@ -48,7 +74,8 @@ public final class RuneItem extends Item {
         // 돌파 단계의 설명 (총 피해 · 회복 숫자 = 보는 사람의 지금 스탯, 돌파 줄 · 초월 3 · 6돌 줄)
         RuneTip.Viewer v;
         try {
-            v = viewer.get();
+            ServerPlayer to = SENDING.get();
+            v = to != null ? serverViewer(to) : viewer.get();
         } catch (RuntimeException e) {
             v = null;
         }

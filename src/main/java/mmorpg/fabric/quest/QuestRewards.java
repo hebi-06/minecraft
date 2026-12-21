@@ -91,6 +91,28 @@ public final class QuestRewards {
         return r;
     }
 
+    /**
+     * 2026-12-22 사용자 피드백 "극초반 레벨이 딱딱 안맞게 레벨 업이 안되서 초반 스토리 진행이 안됨": 메인 이야기 단계를 끝내면 다음 단계의 필요 레벨까지는 꼭 오르게 —
+     * 모자란 경험치를 보상의 경험치 (포인트) 에 더함 (Quests.finish 가 주기 전에). 이미 그 레벨이면 그대로
+     */
+    static void storyTopUp(ServerPlayer sp, Quest q, Quest.Reward r) {
+        if (sp == null || q == null || r == null) return;
+        int lv = StoryQuests.nextLevel(q.id);
+        if (lv <= 0 || Leveling.atMax(sp.experienceLevel)) return;
+        long need = pointsToReach(sp, lv) - Math.max(0, r.xpPoints);
+        if (need > 0) r.xpPoints = (int) Math.min(Integer.MAX_VALUE, (long) r.xpPoints + need);
+    }
+
+    /** 지금 경험치에서 레벨 lv 까지 모자란 포인트 (이 모드의 곡선 · 이미 그 위면 0 — 반올림을 피해 1 더함) */
+    static long pointsToReach(ServerPlayer sp, int lv) {
+        int cur = sp.experienceLevel;
+        if (cur >= lv) return 0;
+        long s = 0;
+        for (int l = cur; l < lv; l++) s += Leveling.need(l);
+        s -= (long) Math.floor(Math.max(0, Math.min(1, sp.experienceProgress)) * Leveling.need(cur));
+        return Math.max(0, s + 1);
+    }
+
     /** 왕실 퀘스트 갑옷의 섬 · 컨셉 레벨 한계 (2026-12-04 갑옷 개편 — 예전 초월 40렙 한 벌) */
     static final double ROYAL_LEVEL = 40;
 

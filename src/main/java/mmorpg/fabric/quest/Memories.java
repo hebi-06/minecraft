@@ -55,9 +55,26 @@ public final class Memories {
         return n;
     }
 
-    /** 칸 slot (0 ~ 4) 의 기억이 있는지 */
+    /**
+     * 칸 slot (0 ~ 4) 의 기억이 있는지. 2026-12-22 사용자 "초반에는 1차 스킬 걍 주자 이거 난이도가 좀 높다": 첫 칸 (0) 은 기억 없이 (전직하고 10렙이면 바로) ·
+     * "명령어에 기억 안찾아도 스킬 나가게": 서버 설정 memoryFree (/rpg memory free) 면 모든 칸이 기억 없이.
+     */
     public static boolean has(ServerPlayer sp, int slot) {
+        if (slot <= 0 || free()) return true;
         return of(sp) > slot;
+    }
+
+    /** 서버 전체 — 기억 없이 모든 직업 스킬 칸 (관리자 /rpg memory free) */
+    public static boolean free() {
+        return mmorpg.fabric.ServerSettings.flag("memoryFree");
+    }
+
+    /** 관리자 명령어: 가진 기억 수를 n (0 ~ 5) 으로 */
+    public static void set(ServerPlayer sp, int n) {
+        int v = Math.max(0, Math.min(MAX, n));
+        CACHE.put(sp.getUUID(), v);
+        Props.set(sp, KEY, String.valueOf(v));
+        levelCheck(sp);
     }
 
     /** 끝낸 이야기 단계에서 얻은 기억 수 */

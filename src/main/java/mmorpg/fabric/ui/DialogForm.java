@@ -79,6 +79,32 @@ public final class DialogForm {
     public static void showPages(ServerPlayer sp, String name, String text, String fallback, Consumer<String> then) {
         List<String> pages = toPages(names(sp, text));
         if (pages.isEmpty()) pages.add(names(sp, fallback == null ? "" : fallback));
+        // 2026-12-22 사용자 "퀘스트 다음장 넘길떄 서버 대기 있는거 흐름 끊김": 모드 없는 클라이언트는 앞 장들을 대화창 안에서 바로 넘김 (VanillaForms.lead —
+        // 이어서 열리는 마지막 장 앞에 붙임). 마지막 장이 고르기면 고르기 장까지 한 번에 보내고 고른 대답을 then 으로 (고른 뒤 한 번만 서버에)
+        if (pages.size() > 1 && !Forms.HEADLESS.contains(sp.getUUID()) && !Forms.canShow(sp) && mmorpg.fabric.vanilla.VanillaForms.supports(sp)) {
+            String last = pages.get(pages.size() - 1);
+            Pick lp = pick(last);
+            if (mmorpg.fabric.vanilla.VanillaForms.lead(sp, name, pages.subList(0, pages.size() - 1))) {
+                try {
+                    if (lp == null) then.accept(last);
+                    else {
+                        DialogForm f = new DialogForm(name, lp.prompt());
+                        for (String[] o : lp.opts()) f.choice("§e▶ §f" + o[0], NEXT);
+                        f.show(sp, sel -> {
+                            if (sel < 0 || sel >= lp.opts().size()) {
+                                then.accept(null);
+                                return;
+                            }
+                            String reply = lp.opts().get(sel)[1];
+                            then.accept(reply.isEmpty() ? lp.prompt() : reply);
+                        });
+                    }
+                } finally {
+                    mmorpg.fabric.vanilla.VanillaForms.dropLead(sp);
+                }
+                return;
+            }
+        }
         page(sp, name, pages, 0, then);
     }
 
@@ -92,9 +118,9 @@ public final class DialogForm {
      * 2026-12-21 고르기 장: 줄이 "▶말»대답" 이면 그 줄들이 선택지 (나머지 줄 = 물음). 대답의 "¶" = 줄바꿈. 고른 대답은 다음 장으로 보여 줌 (마지막 장이면 대답이 마지막 장 —
      * 부르는 쪽이 선택지와 함께). 고르기가 없으면 null
      */
-    record Pick(String prompt, List<String[]> opts) {}
+    public record Pick(String prompt, List<String[]> opts) {}
 
-    static Pick pick(String page) {
+    public static Pick pick(String page) {
         List<String> lines = new ArrayList<>();
         List<String[]> opts = new ArrayList<>();
         for (String l : page.split("\n", -1)) {

@@ -81,7 +81,27 @@ public final class FieldWorld {
         if (!isField(level)) return;
         if (!SETUP_VERSION.equals(Props.world(server, SETUP_KEY))) spawn(server, level);
         border(server, level);
+        noVanillaSpawns(server);
         FieldSetup.run(server, level);
+    }
+
+    /**
+     * 2026-12-22 사용자 피드백 "자연 몬스터 나옴": 섬 맵의 바이옴에는 자연 스폰 목록이 없지만 바닐라의 다른 스폰 (밤의 적대 몹 · 팬텀 · 약탈대 · 워든 · 습격 ·
+     * 떠돌이 상인) 을 게임 규칙으로 끔 — 우리 몬스터는 사냥터 · 이야기 자리가 코드로 부르므로 이 규칙과 상관없음
+     */
+    static void noVanillaSpawns(MinecraftServer server) {
+        offSpawns(server.getGameRules(), server);
+        for (ServerLevel l : server.getAllLevels()) if (l.getGameRules() != server.getGameRules()) offSpawns(l.getGameRules(), server);
+        Mmorpg.LOG.info("[field] vanilla natural spawns off");
+    }
+
+    private static void offSpawns(net.minecraft.world.level.gamerules.GameRules g, MinecraftServer server) {
+        g.set(net.minecraft.world.level.gamerules.GameRules.SPAWN_MONSTERS, false, server);
+        g.set(net.minecraft.world.level.gamerules.GameRules.SPAWN_PHANTOMS, false, server);
+        g.set(net.minecraft.world.level.gamerules.GameRules.SPAWN_PATROLS, false, server);
+        g.set(net.minecraft.world.level.gamerules.GameRules.SPAWN_WARDENS, false, server);
+        g.set(net.minecraft.world.level.gamerules.GameRules.SPAWN_WANDERING_TRADERS, false, server);
+        g.set(net.minecraft.world.level.gamerules.GameRules.RAIDS, false, server);
     }
 
     /** 시작 자리 (마을 광장 남쪽) — 처음 한 번 */

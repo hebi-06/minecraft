@@ -460,7 +460,7 @@ public final class RpgSmithTests {
                 "a converted old weapon gives no gold");
         h.assertTrue(!trial.isEmpty() && Salvage.goldOf(trial) == 0 && Salvage.goldOf(sp.getInventory().getItem(14)) == 0, "trial · low level common weapons give no gold");
         String boughtTip = tooltip(bought);
-        h.assertTrue(boughtTip.contains("분해해도 골드 없음") && !tooltip(frostItem).contains("골드 없음"), "tooltip says no gold: " + boughtTip);
+        h.assertTrue(boughtTip.contains("분해 골드 없음") && !tooltip(frostItem).contains("골드 없음"), "tooltip says no gold: " + boughtTip);
         // 레벨을 올린 무기 · 다시 적은 부옵션도 표시를 그대로 가져감
         ItemStack raisedTo = mmorpg.fabric.shop.Shop.weaponItem(Weapons.conceptWeapon("sword", "laevateinn", 45));
         mmorpg.fabric.gear.WeaponData.copy(converted, raisedTo);

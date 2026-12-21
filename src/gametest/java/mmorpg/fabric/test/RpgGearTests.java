@@ -551,7 +551,7 @@ public final class RpgGearTests {
         // 2026-12-11 예전 갑옷에서 바뀐 것은 분해해도 골드 없음 (설명에도 적힘)
         ItemStack conv = sp.getInventory().getItem(6);
         h.assertTrue(!ArmorData.givesGold(conv) && !ArmorData.givesGold(sp.getItemBySlot(EquipmentSlot.CHEST)) && mmorpg.fabric.smith.Salvage.goldOf(conv) == 0
-                && String.join(" ", ((RpgArmorItem) conv.getItem()).lore(conv)).contains("분해해도 골드 없음"), "converted armor gives no gold");
+                && String.join(" ", ((RpgArmorItem) conv.getItem()).lore(conv)).contains("분해 골드 없음"), "converted armor gives no gold");
         done(h, sp);
     }
 

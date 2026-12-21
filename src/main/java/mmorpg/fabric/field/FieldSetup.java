@@ -66,8 +66,8 @@ public final class FieldSetup {
     /** 2026-12-21 이야기 사냥터 (자리표 → 몬스터) · 한 번만 놓은 표시 */
     static final java.util.Map<String, String> STORY_ZONES = java.util.Map.of("story_bandit_den", "bandit", "story_smugglers", "bandit_desert");
     static final String STORY_ZONES_KEY = "rpg:field_zones_story";
-    /** 사냥터마다 몬스터 수 */
-    static final int ZONE_COUNT = 4;
+    /** 사냥터마다 몬스터 수 (2026-12-22 사용자 "몬스터 스폰이 너무 느림" — 4 → 6, 이미 준비한 세계도 run 이 늘림) */
+    static final int ZONE_COUNT = 6;
 
     /**
      * 섬 맵 신전 자리의 제단 = 보스 필드 (2026-11-28 — 전에 준비한 세계도: 제단 블록 확인에서 빠지고, 싸움 원에 들어가면 도전 창). 이미 놓인 제단 블록은
@@ -107,6 +107,13 @@ public final class FieldSetup {
         for (FieldPlan.Site s : t.plan().sites("zone")) want.add(new HuntZones.Want((int) Math.floor(s.x()), (int) Math.floor(s.z()), s.mob()));
         int retyped = HuntZones.syncKinds(server, level, want);
         if (retyped > 0) Mmorpg.LOG.info("[field] {} hunt zones changed kind (field.json)", retyped);
+        // 2026-12-22 사냥터 수 4 → 6 (이야기 사냥터 5 → 7): 이미 준비한 세계의 기록도 늘림
+        List<int[]> fieldSpots = new ArrayList<>();
+        for (HuntZones.Want w : want) fieldSpots.add(new int[] {w.x(), w.z()});
+        List<int[]> storySpots = new ArrayList<>();
+        for (Blueprint.Mark m : FieldBuild.build(t).marks()) if (STORY_ZONES.containsKey(m.id())) storySpots.add(new int[] {(int) Math.floor(m.x()), (int) Math.floor(m.z())});
+        int raised = HuntZones.raiseCounts(server, level, fieldSpots, ZONE_COUNT) + HuntZones.raiseCounts(server, level, storySpots, ZONE_COUNT + 1);
+        if (raised > 0) Mmorpg.LOG.info("[field] {} hunt zones raised to {} monsters", raised, ZONE_COUNT);
         Set<String> todo = new HashSet<>();
         for (FieldPlan.Island is : t.plan().islands) if (!ready(server, is.id())) todo.add(is.id());
         // 2026-12-19 이미 준비한 섬에 새로 생긴 보스 자리 (field.json — 번개 나라 섬 벼락맞이 터): 그 자리의 보스 필드만 더함 (섬을 다시 준비하지 않음)

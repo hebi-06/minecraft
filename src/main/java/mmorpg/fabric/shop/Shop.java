@@ -138,7 +138,7 @@ public final class Shop {
                 Weapon w = row.get(i);
                 if (w == null) continue;
                 int price = (int) Weapons.shopPrice(w);
-                List<String> lore = new ArrayList<>(Weapons.weaponInfo(w));
+                List<String> lore = new ArrayList<>(Weapons.weaponTip(w));
                 lore.add("§r§a가격: " + price + " " + Inv.CURRENCY_NAME);
                 form.set(firstSlot(r, page) + i, Slot.of(weaponItem(w), w.name()).price(price).lore(lore));
                 bySlot.put(firstSlot(r, page) + i, w);
@@ -160,7 +160,7 @@ public final class Shop {
         int bal = Inv.money(sp);
         ChestForm form = new ChestForm("구매 확인");
         form.set(11, Slot.of(Icon.sprite("icon_check"), "§a구매하기"));
-        form.set(13, Slot.of(weaponItem(w), w.name()).price(price).lore(Weapons.weaponInfo(w)));
+        form.set(13, Slot.of(weaponItem(w), w.name()).price(price).lore(Weapons.weaponTip(w)));
         form.set(15, Slot.of(Icon.sprite("icon_cross"), "§c취소"));
         form.fillEmpty();
         double lv = RpgCombat.reqLevelOf(sp);
@@ -168,8 +168,8 @@ public final class Shop {
         List<String> lines = new ArrayList<>();
         lines.add(w.darkName() + "§r");
         boolean note = !Weapons.levelNote(w, lv).isEmpty();
-        for (String l : Weapons.weaponInfo(w, true, 0)) {
-            lines.add(note && l.startsWith("§r§8요구 레벨:") ? "§r§4요구 레벨: " + w.level() + " §8(지금 최고 레벨 " + Js.str(lv) + ")" : l);
+        for (String l : Weapons.weaponTip(w, true, 0, null)) {
+            lines.add(note && l.startsWith("§r§8요구 레벨") ? "§r§4요구 레벨 " + w.level() + " §8(지금 최고 레벨 " + Js.str(lv) + ")" : l);
         }
         lines.add("§r§8가격: §2§l" + price + "§r§8 " + Inv.CURRENCY_NAME + " · 보유 §0" + bal + "§r");
         lines.add("§8왼쪽 초록 칸: 구매 · 오른쪽 빨간 칸: 취소§r");

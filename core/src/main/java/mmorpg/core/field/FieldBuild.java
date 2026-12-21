@@ -51,6 +51,15 @@ public final class FieldBuild {
         List<Piece> out = new ArrayList<>();
         List<Blueprint.Mark> marks = new ArrayList<>();
         for (FieldTerrain.Span s : t.spans()) out.add(new Bridge(s, t.plan().sea));
+        // 2026-12-22 사용자 "강 같은거 있는곳은 다리를 설치해서 건널 수 있게": 물 강을 건너는 곳 (길이 건너는 곳 · 긴 강은 150칸마다) 에 돌 아치 다리 — 걀라르 다리는 FieldHel
+        for (FieldTerrain.Crossing c : t.crossings()) {
+            if (c.river().equals("gjoll")) continue;
+            double ax = c.alongZ() ? c.x() : c.x() - c.half();
+            double az = c.alongZ() ? c.z() - c.half() : c.z();
+            double bx = c.alongZ() ? c.x() : c.x() + c.half();
+            double bz = c.alongZ() ? c.z() + c.half() : c.z();
+            out.add(new Bridge(new FieldTerrain.Span(new FieldPlan.Bridge(c.river(), c.river()), ax, az, bx, bz, c.deck()), t.plan().sea));
+        }
         FieldPlan.Site town = t.plan().site("town");
         if (town != null) {
             int g = t.plan().sea + 9;
@@ -63,6 +72,8 @@ public final class FieldBuild {
         FieldHel.build(t, out, marks);
         FieldDomains.build(t, out, marks);
         FieldDecor.build(t, out, marks);
+        // 2026-12-22 사냥터 울타리 · 입구 (섬 꾸밈 뒤 — 그 칸을 덮음)
+        FieldHunt.build(t, out, marks);
         // 2026-12-19 불 나라 섬 방패 성벽 (5장) — 섬 꾸밈 · 보스 영역 뒤 (그 칸을 덮음)
         FieldFire.build(t, out, marks);
         // 2026-12-19 균열 곶 길목 (6장 — 싸움터 · 기사의 돌판 · 돌다리 · 바위섬)

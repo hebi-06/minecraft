@@ -71,7 +71,7 @@ public final class RpgArmorItem extends Item {
         // 2026-12-11 장비 분해: 상점에서 산 것 · 예전 갑옷에서 바뀐 것은 골드 없음
         if (d.noGold()) {
             out = new java.util.ArrayList<>(out);
-            out.add("§r§8분해해도 골드 없음 (상점 · 예전 갑옷)");
+            out.add("§r§8분해 골드 없음");
         }
         return out;
     }

@@ -35,7 +35,12 @@ public final class BuildPreview {
         int i = n.indexOf('[');
         if (i >= 0) n = n.substring(0, i);
         if (n.equals("air")) return null;
+        if (n.equals("bricks") || n.startsWith("brick_")) return new Color(150, 74, 58);
         String[][] map = {
+            {"red_nether_brick", "90,20,24"}, {"nether_brick", "48,24,28"}, {"mud_brick", "137,104,79"}, {"decorated_pot", "150,80,60"},
+            {"red_wool_slab", "170,40,40"}, {"blue_wool_slab", "50,70,170"}, {"green_wool_slab", "84,110,28"}, {"yellow_wall_banner", "248,198,40"},
+            {"orange_wall_banner", "240,118,20"}, {"blue_wall_banner", "50,70,170"}, {"red_wall_banner", "170,40,40"}, {"light_blue_wall_banner", "58,175,217"},
+            {"azure_bluet", "220,230,240"}, {"brown_carpet", "114,72,40"}, {"red_carpet", "170,40,40"}, {"birch_", "200,180,120"},
             {"pale_oak_leaves", "150,160,150"}, {"pale_hanging_moss", "170,176,170"}, {"pale_moss", "160,168,160"}, {"pale_oak", "222,214,212"}, {"spruce_leaves", "48,84,52"}, {"birch_leaves", "112,150,74"}, {"jungle_leaves", "58,140,40"},
             {"mangrove_leaves", "74,118,40"}, {"flowering_azalea", "120,140,70"}, {"azalea_leaves", "84,128,52"}, {"oak_leaves", "72,124,44"},
             {"vine", "58,108,30"}, {"large_fern", "70,130,50"}, {"fern", "70,130,50"}, {"cactus", "60,130,50"}, {"dead_bush", "130,100,60"},
@@ -77,8 +82,11 @@ public final class BuildPreview {
                 return new Color(Integer.parseInt(c[0]), Integer.parseInt(c[1]), Integer.parseInt(c[2]));
             }
         }
+        if (UNKNOWN.add(n)) System.err.println("preview: no color for " + n);
         return new Color(255, 0, 255);
     }
+
+    static final java.util.Set<String> UNKNOWN = new java.util.HashSet<>();
 
     static String surface(FieldTerrain.Surface s) {
         return switch (s) {

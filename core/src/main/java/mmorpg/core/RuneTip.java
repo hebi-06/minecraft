@@ -66,8 +66,82 @@ public final class RuneTip {
         }
     }
 
-    /** 툴팁 줄 (§ 색 코드 — 화면에 쓸 때 BedrockText.toJava). level = 돌파 단계 */
+    /**
+     * 툴팁 줄 (§ 색 코드 — 화면에 쓸 때 BedrockText.toJava). level = 돌파 단계.
+     * 2026-12-22 사용자 "룬 피해 총 피해 숫자로 정확히 몇 … 위력 x 몇 이렇게 하니깐 가독성 하나도 없음" · "시간 보정 포함 이런것도 없애 룬에 유틸 -4% 이런것도 없애고
+     * 간단한 설명하고 딜하고 돌파 표시만 해": 설명 한 줄 · 딜 (총 피해 / 평타마다 / 회복 · 보호막 · 버프 숫자 — 괄호 풀이 없음) · 돌파 별만.
+     * 예전 자세한 줄은 {@link #detail}
+     */
     public static List<String> lines(Runes.Rune r, int level, Viewer viewer) {
+        Ctx c = ctx(r, level, viewer);
+        List<String> out = new ArrayList<>();
+        for (String l : wrap(List.of(c.d().text("desc")), LINE_MAX)) out.add("§r" + L + l);
+        out.addAll(compact(c));
+        out.add(breakLine(c.lv()));
+        return out;
+    }
+
+    /** 돌파 표시 한 줄: "돌파 ★★★☆☆☆ 3/6" (0돌은 어둡게) */
+    static String breakLine(int lv) {
+        if (lv <= 0) return "§r" + D + "돌파 " + RuneBreak.stars(0) + " 0/" + RuneBreak.max();
+        return "§r§b돌파 §e" + RuneBreak.stars(lv) + " " + N + lv + L + "/" + RuneBreak.max();
+    }
+
+    /** 딜 줄 (간단): 피해 룬 = 총 피해, 평타 강화 = 평타마다, 신체 강화 = 충격파 · 회복, 지원 = 회복 · 보호막 · 버프 숫자 (괄호 풀이 없음) */
+    private static List<String> compact(Ctx c) {
+        Obj d = c.d();
+        List<String> out = new ArrayList<>();
+        if (c.strike()) {
+            if (d.truthy("bonus")) {
+                double hits = d.numOr("hits", 1);
+                out.add("§r§c⚔ " + L + "평타마다 " + N + "§l+" + dmg(c, d.num("bonus")) + (hits > 1 ? "§r" + L + " · " + n(hits) + "번" : ""));
+            }
+            if (d.truthy("echo")) out.add("§r§c⚔ " + L + "근접 평타 " + N + "§l+" + dmg(c, d.num("echo")));
+            if (d.truthy("heal")) out.add("§r§a✚ " + L + "맞히면 회복 " + N + "§l" + hp(c, d.num("heal")));
+            return out;
+        }
+        double total = Runes.runeTotalMult(d);
+        if (c.body()) {
+            if (total > 0) out.add("§r§c⚔ " + L + "충격파 " + N + "§l" + dmg(c, total));
+            if (d.truthy("heal")) out.add("§r§a✚ " + L + "회복 " + N + "§l" + hp(c, d.num("heal")) + "§r" + L + " · " + sec(d.numOr("pulse", 20)) + "마다");
+            return out;
+        }
+        if (total > 0) out.add("§r§c⚔ " + L + "총 피해 " + N + "§l" + dmg(c, total));
+        for (String l : support(c)) out.add(stripNote(l));
+        return out;
+    }
+
+    /** 줄 끝의 괄호 풀이 " (…)" 를 뺌 (간단 툴팁) */
+    static String stripNote(String line) {
+        int i = line.lastIndexOf(" (");
+        if (i < 0 || !line.endsWith(")")) {
+            // 색 코드 사이의 괄호 (§7 (…)) 도
+            int j = line.lastIndexOf("§r" + L + " (");
+            return j >= 0 && line.endsWith(")") ? line.substring(0, j) : line;
+        }
+        String head = line.substring(0, i);
+        return head.endsWith("§r" + L) ? head.substring(0, head.length() - 4) : head;
+    }
+
+    /** 계산에 쓰는 값 (lines · detail) */
+    private static Ctx ctx(Runes.Rune r, int level, Viewer viewer) {
+        int lv = RuneBreak.clamp(level);
+        Obj d = RuneBreak.def(r, lv);
+        double pBase = Double.NaN;
+        double maxHp = Double.NaN;
+        double scale = Double.NaN;
+        double applied = Double.NaN;
+        if (viewer != null && viewer.stats() != null) {
+            pBase = Runes.runePower(viewer.stats(), r.family()) * (viewer.runeMult() > 0 ? viewer.runeMult() : 1) * Runes.damageScale(r);
+            scale = Runes.supportScale(viewer.stats(), r.family());
+            applied = Runes.runeStat(viewer.stats(), r.family()).value();
+            if (viewer.maxHp() > 0) maxHp = viewer.maxHp();
+        }
+        return new Ctx(r, lv, d, d.strOrNull("fn"), pBase, maxHp, scale, applied);
+    }
+
+    /** 예전 자세한 툴팁 (재사용 · 나눔 · 보정 · 흐름 · 효과 · 계수 · 초월 단계 · 기준 · 조작 — 시험이 계산을 확인하는 데 씀) */
+    public static List<String> detail(Runes.Rune r, int level, Viewer viewer) {
         int lv = RuneBreak.clamp(level);
         Obj d = RuneBreak.def(r, lv);
         double pBase = Double.NaN;

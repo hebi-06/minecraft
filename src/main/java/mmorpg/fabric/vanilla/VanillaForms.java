@@ -276,7 +276,85 @@ public final class VanillaForms {
     private static void open(ServerPlayer sp, String title, List<DialogBody> body, List<Input> inputs, List<ActionButton> actions, ActionButton exit) {
         CommonDialogData common = new CommonDialogData(Component.literal(title), Optional.empty(), true, false, DialogAction.WAIT_FOR_RESPONSE, body, inputs);
         DIALOGS.add(sp.getUUID());
-        sp.openDialog(Holder.direct(new MultiActionDialog(common, actions, Optional.of(exit), 1)));
+        Holder<net.minecraft.server.dialog.Dialog> last = Holder.direct(new MultiActionDialog(common, actions, Optional.of(exit), 1));
+        Lead lead = LEADS.remove(sp.getUUID());
+        sp.openDialog(lead != null && lead.tick() == mmorpg.fabric.Tasks.now() ? chain(lead, last, exit) : last);
+    }
+
+    // ------------------------------------------------------------ 앞 장 이어 붙이기
+
+    /**
+     * 2026-12-22 사용자 피드백 "퀘스트 다음장 넘길떄 서버 대기 있는거 흐름 끊김 (진심으로 개선이 필요해 보임)": 여러 장 대사 (DialogForm.showPages) 의 앞 장들을 걸어 두고,
+     * 바로 이어서 열리는 마지막 장 (선택지가 있는 창) 앞에 붙여 한 번에 보냄 — 「다음」 은 대화창 안에서 바로 다음 장을 엶 (show_dialog — 서버 왕복 없음).
+     * 고르기 장 (▶말»대답) 도 갈래마다 대답 장 → 다음 장을 미리 실음. 앞 장에서 닫거나 Esc = 마지막 장의 닫기 (같은 창 번호 · -1)
+     */
+    private record Lead(String name, List<String> pages, long tick) {}
+
+    private static final Map<UUID, Lead> LEADS = new ConcurrentHashMap<>();
+    /** 실리는 장 수 상한 (고르기 갈래마다 뒤 장이 다시 실림 — 패킷이 너무 커지지 않게, 넘으면 예전처럼 한 장씩) */
+    static final int LEAD_MAX = 120;
+
+    /** 앞 장들을 걺 (이번 틱에 열리는 다음 대화창 앞에 붙음). 걸었으면 true */
+    public static boolean lead(ServerPlayer sp, String name, List<String> pages) {
+        if (!supports(sp) || pages == null || pages.isEmpty() || weight(pages) > LEAD_MAX) return false;
+        LEADS.put(sp.getUUID(), new Lead(name == null ? "" : name, List.copyOf(pages), mmorpg.fabric.Tasks.now()));
+        return true;
+    }
+
+    /** 쓰지 않은 앞 장을 치움 (마지막 장을 열지 않은 흐름) */
+    public static void dropLead(ServerPlayer sp) {
+        if (sp != null) LEADS.remove(sp.getUUID());
+    }
+
+    /** 실릴 장 수 (뒤에서부터: 그냥 장 = 1 + 뒤, 고르기 장 = 1 + 갈래마다 (대답 장 + 뒤)) */
+    static int weight(List<String> pages) {
+        long w = 1;
+        for (int i = pages.size() - 1; i >= 0; i--) {
+            mmorpg.fabric.ui.DialogForm.Pick p = mmorpg.fabric.ui.DialogForm.pick(pages.get(i));
+            if (p == null) w = 1 + w;
+            else {
+                long sum = 1;
+                for (String[] o : p.opts()) sum += (o[1].isEmpty() ? 0 : 1) + w;
+                w = sum;
+            }
+            if (w > 100_000) return Integer.MAX_VALUE;
+        }
+        return (int) w;
+    }
+
+    /** 앞 장들 → 마지막 장 (뒤에서부터 이어 붙임) */
+    private static Holder<net.minecraft.server.dialog.Dialog> chain(Lead lead, Holder<net.minecraft.server.dialog.Dialog> last, ActionButton exit) {
+        Holder<net.minecraft.server.dialog.Dialog> next = last;
+        for (int i = lead.pages().size() - 1; i >= 0; i--) {
+            String page = lead.pages().get(i);
+            mmorpg.fabric.ui.DialogForm.Pick p = mmorpg.fabric.ui.DialogForm.pick(page);
+            if (p == null) {
+                next = page(lead.name(), page, List.of(goTo("§f다음", next)), exit);
+                continue;
+            }
+            List<ActionButton> opts = new ArrayList<>();
+            for (String[] o : p.opts()) {
+                Holder<net.minecraft.server.dialog.Dialog> target = o[1].isEmpty() ? next : page(lead.name(), o[1], List.of(goTo("§f다음", next)), exit);
+                opts.add(goTo("§e▶ §f" + o[0], target));
+            }
+            next = page(lead.name(), p.prompt(), opts, exit);
+        }
+        return next;
+    }
+
+    /** 앞 장 하나 (누르면 닫힘 — 다음 장은 show_dialog 가 엶 · 기다리는 화면 없음) */
+    private static Holder<net.minecraft.server.dialog.Dialog> page(String title, String text, List<ActionButton> actions, ActionButton exit) {
+        List<DialogBody> body = new ArrayList<>();
+        if (!text.isEmpty()) body.add(new PlainMessage(Component.literal(mmorpg.fabric.BedrockText.toJava(text)), WIDTH));
+        CommonDialogData common = new CommonDialogData(Component.literal(mmorpg.fabric.BedrockText.toJava(title)), Optional.empty(), true, false, DialogAction.CLOSE, body,
+                List.of());
+        return Holder.direct(new MultiActionDialog(common, actions, Optional.of(exit), 1));
+    }
+
+    /** 다음 장을 바로 여는 단추 (클라이언트 쪽 — 서버 왕복 없음) */
+    private static ActionButton goTo(String label, Holder<net.minecraft.server.dialog.Dialog> target) {
+        return new ActionButton(new CommonButtonData(Component.literal(mmorpg.fabric.BedrockText.toJava(label)), Optional.empty(), WIDTH),
+                Optional.of(new StaticAction(new ClickEvent.ShowDialog(target))));
     }
 
     private static ActionButton button(String label, int id, int sel, int width) {

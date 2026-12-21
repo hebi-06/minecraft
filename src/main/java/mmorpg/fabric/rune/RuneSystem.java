@@ -45,10 +45,32 @@ public final class RuneSystem {
         RpgHealth.shieldAbsorbed = (sp, amount) -> onShieldAbsorb(sp);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (Tasks.now() % 10 == 0) for (ServerPlayer sp : server.getPlayerList().getPlayers()) shieldTick(sp);
+            if (Tasks.now() % 40 == 7) for (ServerPlayer sp : server.getPlayerList().getPlayers()) tipTick(sp);
         });
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> SHIELD_FX_AT.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            SHIELD_FX_AT.clear();
+            TIP_KEY.clear();
+        });
         RuneFamilies.registerAll();
         Mmorpg.LOG.info("MMO RPG: rune effects {}", RuneFamilies.count());
+    }
+
+    /** 2026-12-22 모드 없는 클라이언트의 룬 설명 숫자 (서버가 만듦 — 받는 사람의 스탯): 숫자에 쓰는 값이 바뀌면 가방을 다시 보냄 */
+    private static final Map<UUID, String> TIP_KEY = new HashMap<>();
+
+    private static void tipTick(ServerPlayer sp) {
+        if (!mmorpg.fabric.vanilla.VanillaClients.isVanilla(sp)) return;
+        String key;
+        try {
+            mmorpg.core.RuneTip.Viewer v = RuneItem.serverViewer(sp);
+            key = v.stats() + "|" + Math.round(v.runeMult() * 1000) + "|" + Math.round(v.maxHp());
+        } catch (RuntimeException e) {
+            return;
+        }
+        String prev = TIP_KEY.put(sp.getUUID(), key);
+        if (prev == null || prev.equals(key)) return;
+        sp.inventoryMenu.sendAllDataToRemote();
+        if (sp.containerMenu != sp.inventoryMenu) sp.containerMenu.sendAllDataToRemote();
     }
 
     /** 나간 사람의 룬 기록을 지울 때 할 일 (계열마다 넣음) */
@@ -63,6 +85,7 @@ public final class RuneSystem {
         RuneCast.forget(id);
         RuneGacha.forget(id);
         SHIELD_FX_AT.remove(id);
+        TIP_KEY.remove(id);
         for (Consumer<UUID> fn : FORGET) {
             try {
                 fn.accept(id);

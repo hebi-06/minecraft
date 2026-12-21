@@ -124,6 +124,7 @@ public final class HuntZones {
     public static void forgetZones() {
         zones = null;
         DUE_AT.clear();
+        ACTIVE_AT.clear();
     }
 
     /** 사냥터 목록 (복사본) */
@@ -230,6 +231,7 @@ public final class HuntZones {
         for (int i = 0; i < n; i++) {
             if (spawnOne(level, z) == null) break;
         }
+        ACTIVE_AT.put(z.id(), Tasks.now()); // 방금 채움 — 다음 채우기는 respawn 틱마다 (바로 다시 채우지 않음)
         // 넓이를 보여 주는 고리
         Vec3 c = z.center();
         for (int i = 0; i < 24; i++) {
@@ -319,6 +321,19 @@ public final class HuntZones {
 
     // ------------------------------------------------------------ 1초마다 채우기
 
+    /**
+     * 2026-12-22 사용자 피드백 "몬스터 스폰이 너무 느림": 사냥터에 사람이 오면 (이 시간 동안 아무도 없던 사냥터) 모자란 몬스터를 한 번에 채움 — 예전에는 도착하고
+     * respawn 틱 (10초) 마다 한 마리씩이라 네 마리가 다 차는 데 40초가 걸렸음
+     */
+    static final long WAKE_AFTER = 600;
+    /** 사냥터 번호 → 마지막으로 사람이 가까이 있던 틱 */
+    private static final Map<String, Long> ACTIVE_AT = new HashMap<>();
+
+    /** 한 번에 부르는 수: 모자란 것이 절반 이상이면 둘 */
+    static int burst(int missing, int count) {
+        return missing * 2 >= count && missing >= 2 ? 2 : 1;
+    }
+
     /** 사람이 가까운 사냥터를 채움 (huntzone.js zoneTick) */
     public static void zoneTick(MinecraftServer s) {
         if (server == null) server = s;
@@ -335,9 +350,25 @@ public final class HuntZones {
                 }
             }
             if (!near || !areaLoaded(level, z)) continue;
+            Long seen = ACTIVE_AT.put(z.id(), now);
+            boolean woke = seen == null || now - seen > WAKE_AFTER;
             List<Entity> members = membersOf(level, z);
             if (members.size() >= z.count()) {
                 trimExtra(z, members);
+                DUE_AT.remove(z.id());
+                continue;
+            }
+            int missing = z.count() - members.size();
+            if (woke) {
+                // 막 온 사냥터: 모자란 만큼 한 번에
+                for (int i = 0; i < missing; i++) {
+                    try {
+                        if (spawnOne(level, z) == null) break;
+                    } catch (RuntimeException e) {
+                        Mmorpg.LOG.warn("[mmorpg] hunt zone " + z.id(), e);
+                        break;
+                    }
+                }
                 DUE_AT.remove(z.id());
                 continue;
             }
@@ -347,13 +378,39 @@ public final class HuntZones {
                 continue;
             }
             if (now < due) continue;
-            try {
-                spawnOne(level, z);
-            } catch (RuntimeException e) {
-                Mmorpg.LOG.warn("[mmorpg] hunt zone " + z.id(), e);
+            int n = burst(missing, z.count());
+            for (int i = 0; i < n; i++) {
+                try {
+                    if (spawnOne(level, z) == null) break;
+                } catch (RuntimeException e) {
+                    Mmorpg.LOG.warn("[mmorpg] hunt zone " + z.id(), e);
+                    break;
+                }
             }
             DUE_AT.put(z.id(), now + respawn);
         }
+    }
+
+    /**
+     * 2026-12-22 섬 맵 사냥터의 수 (FieldSetup.ZONE_COUNT 4 → 6): 그 자리 (x, z) 의 사냥터가 count 보다 적으면 늘림 (이미 준비한 세계도). 늘린 사냥터 수
+     */
+    public static int raiseCounts(MinecraftServer s, ServerLevel level, List<int[]> spots, int count) {
+        if (server == null) server = s;
+        String dim = NpcData.dimId(level);
+        List<Zone> list = load();
+        int n = 0;
+        for (int i = 0; i < list.size(); i++) {
+            Zone z = list.get(i);
+            if (!z.dim().equals(dim) || z.count() >= count) continue;
+            for (int[] p : spots) {
+                if (p[0] != z.x() || p[1] != z.z()) continue;
+                list.set(i, new Zone(z.id(), z.kind(), count, z.dim(), z.x(), z.y(), z.z()));
+                n++;
+                break;
+            }
+        }
+        if (n > 0) save();
+        return n;
     }
 
     /** 지운 사냥터의 몬스터 · 종류가 바뀐 사냥터의 옛 몬스터 (그때 불러와지지 않아 남은 것) 가 불러와지면 치움 */
@@ -415,11 +472,13 @@ public final class HuntZones {
             server = s;
             zones = null;
             DUE_AT.clear();
+            ACTIVE_AT.clear();
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
             server = null;
             zones = null;
             DUE_AT.clear();
+            ACTIVE_AT.clear();
         });
         ServerEntityEvents.ENTITY_LOAD.register(HuntZones::onLoad);
         ServerTickEvents.END_SERVER_TICK.register(s -> {
