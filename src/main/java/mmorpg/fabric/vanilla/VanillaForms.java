@@ -28,6 +28,7 @@ import net.minecraft.server.dialog.MultiActionDialog;
 import net.minecraft.server.dialog.action.CustomAll;
 import net.minecraft.server.dialog.action.StaticAction;
 import net.minecraft.server.dialog.body.DialogBody;
+import net.minecraft.server.dialog.body.ItemBody;
 import net.minecraft.server.dialog.body.PlainMessage;
 import net.minecraft.server.dialog.input.BooleanInput;
 import net.minecraft.server.dialog.input.InputControl;
@@ -37,6 +38,7 @@ import net.minecraft.server.dialog.input.TextInput;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
 
@@ -229,10 +231,25 @@ public final class VanillaForms {
     private static void buttons(ServerPlayer sp, int id, String title, String text, List<FormNet.ChoiceData> choices) {
         closeChest(sp);
         List<DialogBody> body = new ArrayList<>();
-        if (!text.isEmpty()) body.add(new PlainMessage(Component.literal(text), WIDTH));
+        // 2026-12-22 말하는 사람 얼굴 (금테 판 + 머리) 왼쪽 · 대사 오른쪽, 제목은 이름판 (직함 회색 · 이름 금빛)
+        ItemStack face = mmorpg.fabric.npc.Portraits.head(sp, title);
+        if (face != null) {
+            body.add(talk(face, text));
+            title = mmorpg.fabric.npc.Portraits.nameplate(title);
+        } else if (!text.isEmpty()) body.add(new PlainMessage(Component.literal(text), WIDTH));
         List<ActionButton> actions = new ArrayList<>(choices.size());
         for (int i = 0; i < choices.size(); i++) actions.add(button(choices.get(i).text(), id, i, WIDTH));
         open(sp, title, body, List.of(), actions, button("§7닫기", id, -1, 150));
+    }
+
+    /** 얼굴 판 크기 (GUI 픽셀 — 판 그림 64 × 64 를 1:1) · 얼굴 옆 대사 너비 (판 + 대사 = WIDTH) */
+    static final int FACE = 64;
+    static final int TALK_WIDTH = WIDTH - FACE - 4;
+
+    /** 얼굴 (왼쪽) + 대사 (오른쪽, 얼굴 높이 가운데) — 바닐라 대화창 아이템 본문 (아이템 + 설명) */
+    private static DialogBody talk(ItemStack face, String text) {
+        return new ItemBody(ItemStackTemplate.fromNonEmptyStack(face), Optional.of(new PlainMessage(Component.literal(text.isEmpty() ? " " : text), TALK_WIDTH)), false, false,
+                FACE, FACE);
     }
 
     private static void modal(ServerPlayer sp, FormNet.ModalPayload m) {
@@ -278,7 +295,12 @@ public final class VanillaForms {
         DIALOGS.add(sp.getUUID());
         Holder<net.minecraft.server.dialog.Dialog> last = Holder.direct(new MultiActionDialog(common, actions, Optional.of(exit), 1));
         Lead lead = LEADS.remove(sp.getUUID());
-        sp.openDialog(lead != null && lead.tick() == mmorpg.fabric.Tasks.now() ? chain(lead, last, exit) : last);
+        if (lead == null || lead.tick() != mmorpg.fabric.Tasks.now()) {
+            sp.openDialog(last);
+            return;
+        }
+        // 앞 장도 얼굴 · 이름판 (앞 장의 이름으로 — 보통 마지막 장과 같은 사람)
+        sp.openDialog(chain(lead, last, exit, mmorpg.fabric.npc.Portraits.head(sp, lead.name())));
     }
 
     // ------------------------------------------------------------ 앞 장 이어 붙이기
@@ -323,21 +345,22 @@ public final class VanillaForms {
     }
 
     /** 앞 장들 → 마지막 장 (뒤에서부터 이어 붙임) */
-    private static Holder<net.minecraft.server.dialog.Dialog> chain(Lead lead, Holder<net.minecraft.server.dialog.Dialog> last, ActionButton exit) {
+    private static Holder<net.minecraft.server.dialog.Dialog> chain(Lead lead, Holder<net.minecraft.server.dialog.Dialog> last, ActionButton exit, ItemStack face) {
         Holder<net.minecraft.server.dialog.Dialog> next = last;
+        String title = face != null ? mmorpg.fabric.npc.Portraits.nameplate(lead.name()) : lead.name();
         for (int i = lead.pages().size() - 1; i >= 0; i--) {
             String page = lead.pages().get(i);
             mmorpg.fabric.ui.DialogForm.Pick p = mmorpg.fabric.ui.DialogForm.pick(page);
             if (p == null) {
-                next = page(lead.name(), page, List.of(goTo("§f다음", next)), exit);
+                next = page(title, page, List.of(goTo("§f다음 ▶", next)), exit, face);
                 continue;
             }
             List<ActionButton> opts = new ArrayList<>();
             for (String[] o : p.opts()) {
-                Holder<net.minecraft.server.dialog.Dialog> target = o[1].isEmpty() ? next : page(lead.name(), o[1], List.of(goTo("§f다음", next)), exit);
+                Holder<net.minecraft.server.dialog.Dialog> target = o[1].isEmpty() ? next : page(title, o[1], List.of(goTo("§f다음 ▶", next)), exit, face);
                 opts.add(goTo("§e▶ §f" + o[0], target));
             }
-            next = page(lead.name(), p.prompt(), opts, exit);
+            next = page(title, p.prompt(), opts, exit, face);
         }
         return next;
     }
@@ -346,9 +369,10 @@ public final class VanillaForms {
      * 앞 장 하나: 누른 뒤 할 일 = 닫기 (CLOSE — show_dialog 는 "닫은 뒤 화면" 위에 다음 장을 엶, 앞 장이 뒤에 쌓이지 않음). 닫기 · Esc 는 마지막 장과 같은
      * 응답 (-1). (2026-12-22 CI 50862401153 의 "다음이 닫힘" 은 시험이 아래 닫기 단추를 누른 것 — 단추 차례가 닫기가 먼저, 이제 글자로 누름)
      */
-    private static Holder<net.minecraft.server.dialog.Dialog> page(String title, String text, List<ActionButton> actions, ActionButton exit) {
+    private static Holder<net.minecraft.server.dialog.Dialog> page(String title, String text, List<ActionButton> actions, ActionButton exit, ItemStack face) {
         List<DialogBody> body = new ArrayList<>();
-        if (!text.isEmpty()) body.add(new PlainMessage(Component.literal(mmorpg.fabric.BedrockText.toJava(text)), WIDTH));
+        if (face != null) body.add(talk(face, mmorpg.fabric.BedrockText.toJava(text)));
+        else if (!text.isEmpty()) body.add(new PlainMessage(Component.literal(mmorpg.fabric.BedrockText.toJava(text)), WIDTH));
         CommonDialogData common = new CommonDialogData(Component.literal(mmorpg.fabric.BedrockText.toJava(title)), Optional.empty(), true, false, DialogAction.CLOSE, body,
                 List.of());
         return Holder.direct(new MultiActionDialog(common, actions, Optional.of(exit), 1));

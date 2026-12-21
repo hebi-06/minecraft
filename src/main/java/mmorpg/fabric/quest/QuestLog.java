@@ -86,6 +86,8 @@ public final class QuestLog {
         }
         boolean hasNext = pages > 1;
         if (hasNext) form.choice("§f다음 쪽 §7(" + ((page + 1) % pages + 1) + "/" + pages + ")", DialogForm.NEXT);
+        // 2026-12-22 이야기 일지 (장마다 지나온 이야기 · 대화 다시 읽기)
+        form.choice("§6이야기 일지 §7(지나온 이야기 · 다시 읽기)", DialogForm.NEXT);
         boolean navOff = Quests.navOf(sp).off();
         form.choice(navOff ? "§b길 안내 켜기" : "§7길 안내 끄기", NAV_ICON);
         form.choice("§7닫기", DialogForm.BYE);
@@ -103,7 +105,13 @@ public final class QuestLog {
                 step(sp, (page + 1) % pages, guard + 1, done);
                 return;
             }
-            if (sel == picks.size() + (hasNext ? 1 : 0)) {
+            int journal = picks.size() + (hasNext ? 1 : 0);
+            if (sel == journal) {
+                SkillFx.playFor(sp, "item.book.page_turn", 1.0, 0.8);
+                StoryJournal.root(sp, () -> step(sp, page, guard + 1, done), guard + 1);
+                return;
+            }
+            if (sel == journal + 1) {
                 Quests.setNavOff(sp, !navOff);
                 Notify.notify(sp, navOff ? "§b§l길 안내 §r§f켰습니다" : "§7길 안내를 껐습니다 §8(/nav 로 다시 켜기)");
                 SkillFx.playFor(sp, "random.click", navOff ? 1.3 : 0.8, 1);

@@ -243,6 +243,26 @@ public final class FieldSetup {
         npc.refreshDimensions();
     }
 
+    /**
+     * 메인 NPC n 의 스킨 {그림, "slim" | "wide"} (없으면 null) — 마네킹을 세울 때 · 대화창 얼굴 (npc.Portraits). 2026-12-22: 서장의 하랄 (1) · 왕실의 시그리드
+     * (11) 도 6 · 7장과 같은 그림 (같은 사람)
+     */
+    public static String[] mainSkin(int n) {
+        // 2026-12-21 새 메인 이야기 서장 ~ 4장 (tools/story_skins.py · 시그리드는 ch6_skins)
+        String story = STORY_SKINS.get(n);
+        if (story != null) return new String[] {"rpg:entity/god/" + story, STORY_SLIM.contains(story) ? "slim" : "wide"};
+        return switch (n) {
+            // 6장 균열 전초기지 · 7장 걀라르 다리 (tools/ch6_skins.py — 시그리드만 가는 팔)
+            case 1, 28, 31 -> new String[] {"rpg:entity/god/haral", "wide"};
+            case 11, 29, 30 -> new String[] {"rpg:entity/god/sigrid", "slim"};
+            case 27 -> new String[] {"rpg:entity/god/borgild", "wide"};
+            // 5장 족장 가르둔 (tools/god_skins.py gardun) · 티아 (포르티아의 분신 — 신의 시험 배우와 같은 그림)
+            case 23 -> new String[] {"rpg:entity/god/gardun", "wide"};
+            case 24 -> new String[] {"rpg:entity/god/tia", "wide"};
+            default -> null;
+        };
+    }
+
     /** 메인 퀘스트 NPC n 을 세움 (MainNpcs.mainNpcCommand 와 같은 기록 — 이미 세운 것이 기록에 있으면 건너뜀) */
     static boolean mainNpc(MinecraftServer server, ServerLevel level, int n, Vec3 at, Vec3 face, String dim) {
         MainQuests.MainNpc def = MainQuests.mainNpcByNumber(n);
@@ -253,20 +273,10 @@ public final class FieldSetup {
         NpcData.setName(npc, def.name());
         if (def.smith()) NpcData.setSmith(npc, true);
         if (def.runesmith()) NpcData.setRunesmith(npc, true);
-        // 2026-12-19 5장 티아 (포르티아의 분신 — 신의 시험 배우와 같은 그림)
-        if (n == 24) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/tia", false);
-        if (n == 23) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/gardun", false); // 족장 가르둔 (tools/god_skins.py gardun)
-        // 6장 균열 전초기지 (tools/ch6_skins.py — 시그리드만 가는 팔)
-        if (n == 27) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/borgild", false);
-        if (n == 28) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/haral", false);
-        if (n == 29) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/sigrid", true);
-        // 7장 걀라르 다리 (시그리드 · 하랄) · 헬 (2026-12-20 — 몸은 보스 헬 모델 배우 field.HelRift: 마네킹은 보이지 않는 큰 맞는 칸 · 누르면 대화)
-        if (n == 30) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/sigrid", true);
-        if (n == 31) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/haral", false);
+        String[] skin = mainSkin(n);
+        if (skin != null) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, skin[0], skin[1].equals("slim"));
+        // 7장 헬 (2026-12-20 — 몸은 보스 헬 모델 배우 field.HelRift: 마네킹은 보이지 않는 큰 맞는 칸 · 누르면 대화)
         if (n == 32) helBody(npc);
-        // 2026-12-21 새 메인 이야기 서장 ~ 4장 (tools/story_skins.py · 시그리드는 ch6_skins)
-        String story = STORY_SKINS.get(n);
-        if (story != null) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/" + story, STORY_SLIM.contains(story));
         NpcData.refresh(npc, Quests.badgeCount(def.key()));
         NpcData.setMainRecord(def.key(), npc, at, dim);
         NpcData.notePos(npc, def.key(), at, dim);

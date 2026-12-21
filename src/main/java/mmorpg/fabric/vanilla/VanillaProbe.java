@@ -55,6 +55,7 @@ final class VanillaProbe {
     /** 2026-12-22 대화 넘김 시험: 마지막 쪽에서 고른 것 · 서버가 대화를 보낸 수 */
     private static int dialogSel = Integer.MIN_VALUE;
     private static int dialogSent;
+    private static int dialogWait;
 
     /** 4b 시험: 스탯 창 투자 전 값 · 옮긴 룬 · 가방의 룬 수 */
     private static int strBefore, pointBefore, bagRunes, bagSlot;
@@ -499,9 +500,11 @@ final class VanillaProbe {
             case 300 -> { // 2026-12-22 대화 넘김 (사용자 "퀘스트 다음장 넘길때 서버 대기 있는거 흐름 끊김"): 세 쪽 — 앞 두 쪽은 클라이언트가 바로 넘김
                 dialogSel = Integer.MIN_VALUE;
                 dialogSent = 0;
-                mmorpg.fabric.ui.DialogForm.showPages(p, "§e시험 NPC", "§f첫째 쪽 — 다음을 누르면 바로 넘어감||§f둘째 쪽||§f셋째 쪽 (마지막 — 고르기)", "", text -> {
+                dialogWait = 0;
+                // 2026-12-22 이름이 메인 NPC (길드장 높새 — 스킨 nopsae) 면 대화창 왼쪽에 얼굴 · 제목은 이름판 (npc.Portraits)
+                mmorpg.fabric.ui.DialogForm.showPages(p, "길드장 높새", "§f첫째 쪽 — 다음을 누르면 바로 넘어감.|모험가 길드에 온 걸 환영한다. 오늘부터 너도 길드의 한 사람이다.||§f둘째 쪽||§f셋째 쪽 (마지막 — 고르기)", "", text -> {
                     dialogSent++;
-                    new mmorpg.fabric.ui.DialogForm("§e시험 NPC", text).choice("§a확인", mmorpg.fabric.ui.DialogForm.OK).show(p, sel -> dialogSel = sel);
+                    new mmorpg.fabric.ui.DialogForm("길드장 높새", text).choice("§a확인", mmorpg.fabric.ui.DialogForm.OK).show(p, sel -> dialogSel = sel);
                 });
                 next(p, 301, 20);
             }
@@ -526,6 +529,11 @@ final class VanillaProbe {
                 next(p, 304, 10);
             }
             case 304 -> {
+                // 클라이언트는 사진을 찍은 뒤에 누름 — 대답이 올 때까지 조금 기다림 (CI 50868988435: 누름과 확인이 같은 초)
+                if (dialogSel == Integer.MIN_VALUE && dialogWait++ < 12) {
+                    next(p, 304, 5);
+                    return;
+                }
                 check("last page answers ok (" + dialogSel + ")", dialogSel == 0);
                 // 2026-12-22 길 안내 막대 · 오른쪽 알림판 (메인 이야기 첫 단계를 받음)
                 check("main story quest accepted", mmorpg.fabric.quest.QuestTracker.probeStart(p));
@@ -538,6 +546,26 @@ final class VanillaProbe {
                 check("guide bar shown", bar != null && !bar.isEmpty());
                 check("quest board shown", board != null && !board.isEmpty());
                 say(p, "shot 11e_guide_bar_board");
+                next(p, 306, 10);
+            }
+            case 306 -> {
+                // 2026-12-22 이야기 일지 (첫 장 → 지금 장)
+                mmorpg.fabric.quest.StoryJournal.open(p);
+                next(p, 307, 20);
+            }
+            case 307 -> {
+                say(p, "screen");
+                say(p, "shot 11f_journal");
+                say(p, "press 서장");
+                next(p, 308, 20);
+            }
+            case 308 -> {
+                say(p, "screen");
+                say(p, "shot 11g_journal_chapter");
+                next(p, 309, 6);
+            }
+            case 309 -> {
+                mmorpg.fabric.ui.Forms.close(p); // 기다리던 일지 창을 치우고 대화창도 닫음
                 next(p, 26, 10);
             }
             case 26 -> { // 4b: 메뉴 (Shift + F — VanillaMenu)

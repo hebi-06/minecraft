@@ -1,0 +1,8 @@
+{
+  "textures": {
+    "particle": "rpg:item/ui/portrait_frame"
+  },
+  "display": {
+    "gui": {"rotation": [30, 45, 0], "translation": [0, 14, 0], "scale": [4, 4, 4]}
+  }
+}

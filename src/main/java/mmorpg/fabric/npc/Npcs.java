@@ -131,6 +131,7 @@ public final class Npcs {
             });
             return InteractionResult.SUCCESS;
         }
+        Portraits.speaking(sp, npc); // 2026-12-22 대화창 왼쪽 얼굴
         Tasks.later(1, () -> {
             if (!sp.isRemoved() && npc.isAlive() && !Forms.isOpen(sp)) talkTo.accept(sp, npc);
         });

@@ -377,6 +377,15 @@ public final class RpgQuestTests {
             h.assertTrue(choices(sp).stream().anyMatch(c -> c.contains("길 안내 켜기")), "toggle shown " + choices(sp));
             pick(h, sp, "길 안내 켜기");
             h.assertFalse(Quests.navOf(sp).off(), "nav on");
+            // 2026-12-22 이야기 일지 (퀘스트 목록 → 일지 → 서장 → 일지 목록 → 퀘스트 목록)
+            pick(h, sp, "이야기 일지");
+            h.assertTrue(BedrockText.plain(dialog(sp).name()).equals("이야기 일지") && dialogText(sp).contains("지금 이야기"), "journal " + dialogText(sp));
+            pick(h, sp, "서장");
+            h.assertTrue(BedrockText.plain(dialog(sp).name()).contains("서장") && dialogText(sp).contains("▶"), "journal chapter " + dialogText(sp));
+            pick(h, sp, "일지 목록");
+            h.assertTrue(BedrockText.plain(dialog(sp).name()).equals("이야기 일지"), "journal again " + Forms.last(sp));
+            pick(h, sp, "퀘스트 목록");
+            h.assertTrue(BedrockText.plain(dialog(sp).name()).equals("퀘스트 목록"), "back to log " + Forms.last(sp));
             pick(h, sp, "부탁 4"); // 자세히
             h.assertTrue(dialogText(sp).contains("의뢰: 게시판") && dialogText(sp).contains("스켈레톤 5마리 처치 (0/5)"), "detail " + dialogText(sp));
             pick(h, sp, "퀘스트 포기");

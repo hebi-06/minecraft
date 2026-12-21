@@ -289,7 +289,7 @@ public final class VanillaMenu {
             tile(0, 3, "market", "§6장터", "§7다른 사람이 올린 물건을 사고 팖", () -> closeThen(p -> RpgNet.statAction(p, "market")));
             tile(5, 3, "gacha", "§d뽑기", "§7룬 뽑기 전용 창 (1회 · " + mmorpg.core.Gacha.multi() + "회)", () -> show(Page.GACHA));
 
-            quick(0, "§e퀘스트", "§7받은 퀘스트 · 진행", p -> RpgNet.statAction(p, "quest"));
+            quick(0, "§e퀘스트", "§7받은 퀘스트 · 진행 · 이야기 일지", p -> RpgNet.statAction(p, "quest"));
             quick(1, "§d창고", "§7엔더 창고 (큰 상자 5개)", p -> RpgNet.statAction(p, "ender"));
             // 2026-12-21 칸 3 = 세계 지도 (탈것 고르기는 탈것 단추 우클릭)
             set(5, 2, VanillaGui.blank("§6탈것", List.of("§7고른 탈것을 불러 탐 · 타고 있으면 돌려보냄", "", "§e좌클릭 §7부르기 · 돌려보내기", "§e우클릭 §7탈것 고르기")),

@@ -33,6 +33,11 @@ public final class QuestCommands {
             QuestLog.openQuestLog(c.getSource().getPlayerOrException());
             return 1;
         }));
+        // 2026-12-22 이야기 일지
+        d.register(Commands.literal("journal").executes(c -> {
+            StoryJournal.open(c.getSource().getPlayerOrException());
+            return 1;
+        }));
         d.register(admin("mainnpc")
                 .executes(c -> mainnpc(c, null))
                 .then(Commands.argument("number", IntegerArgumentType.integer()).executes(c -> mainnpc(c, IntegerArgumentType.getInteger(c, "number")))));
