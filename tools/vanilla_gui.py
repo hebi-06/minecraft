@@ -681,7 +681,7 @@ TILES = [  # (칸 c0, 줄 r0, 이름, 설명, 색)
     (0, 3, "장터", "사고 팔기", (196, 124, 40)),
     (5, 3, "뽑기", "룬 뽑기", (128, 70, 186)),
 ]
-QUICK_ROW = ["quest", "storage", "mount", "mount_select", "relic", "tree", "cosmetic", "trash", "help"]
+QUICK_ROW = ["quest", "storage", "mount", "map", "relic", "tree", "cosmetic", "trash", "help"]  # 2026-12-21 칸 3: 탈것 고르기 → 세계 지도
 
 
 def menu_home():

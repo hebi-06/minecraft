@@ -45,12 +45,21 @@ public final class FieldSetup {
         NEW_NPCS.put("rpg:field_npcs_ch5", java.util.Set.of(23, 24, 25, 26));
         NEW_NPCS.put("rpg:field_npcs_ch6", java.util.Set.of(27, 28, 29));
         NEW_NPCS.put("rpg:field_npcs_ch7", java.util.Set.of(30, 31, 32));
+        // 2026-12-21 새 메인 이야기 서장 ~ 4장 (core FieldStory 자리표 — 한마당 · 밀밭 마을 · 사막 · 바다 · 눈꽃성 · 북쪽)
+        java.util.Set<Integer> story = new java.util.HashSet<>();
+        for (int n = 33; n <= 51; n++) story.add(n);
+        NEW_NPCS.put("rpg:field_npcs_story", java.util.Set.copyOf(story));
     }
 
     /** 5장 자리표 키 (직업 교관 job_fire 도 이때 함께) */
     static final String NEW_NPCS_KEY = "rpg:field_npcs_ch5";
-    /** 준비한 섬에 나중에 더한 직업 교관 자리표 (2026-12-19 5장 5-7 — 성지) */
-    static final java.util.Set<String> NEW_JOBS = java.util.Set.of("job_fire");
+    /** 준비한 섬에 나중에 더한 직업 교관 자리표 (묶음 키 → 자리표 — 2026-12-19 5장 5-7 성지 · 2026-12-21 1장 첫 전직 밀밭 마을) */
+    static final java.util.Map<String, java.util.Set<String>> NEW_JOBS = java.util.Map.of(
+            "rpg:field_npcs_ch5", java.util.Set.of("job_fire"),
+            "rpg:field_npcs_story", java.util.Set.of("job_farm"));
+    /** 2026-12-21 이야기 사냥터 (자리표 → 몬스터) · 한 번만 놓은 표시 */
+    static final java.util.Map<String, String> STORY_ZONES = java.util.Map.of("story_bandit_den", "bandit", "story_smugglers", "bandit_desert");
+    static final String STORY_ZONES_KEY = "rpg:field_zones_story";
     /** 사냥터마다 몬스터 수 */
     static final int ZONE_COUNT = 4;
 
@@ -112,10 +121,10 @@ public final class FieldSetup {
         // 키마다 한 번만 (세계 속성 — 지운 NPC 를 되살리지 않게)
         for (java.util.Map.Entry<String, java.util.Set<Integer>> batch : NEW_NPCS.entrySet()) {
             if ("1".equals(Props.world(server, batch.getKey()))) continue;
-            boolean ch5 = batch.getKey().equals(NEW_NPCS_KEY);
+            java.util.Set<String> jobs = NEW_JOBS.getOrDefault(batch.getKey(), java.util.Set.of());
             int made = 0;
             for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
-                boolean trainer = ch5 && NEW_JOBS.contains(m.id());
+                boolean trainer = jobs.contains(m.id());
                 if (!trainer && !m.id().startsWith("npc_") || todo.contains(islandOf(t, m.x(), m.z()))) continue;
                 int n = trainer ? 0 : Integer.parseInt(m.id().substring(4));
                 if (!trainer && !batch.getValue().contains(n)) continue;
@@ -129,6 +138,18 @@ public final class FieldSetup {
             }
             Props.setWorld(server, batch.getKey(), "1");
             if (made > 0) Mmorpg.LOG.info("[field] {} new main NPCs on prepared islands ({})", made, batch.getKey());
+        }
+        // 2026-12-21 새 메인 이야기의 사냥터 (도적 굴 · 밀수꾼 포구 — core FieldStory 자리표): field.json 의 zone 을 더하면 섬의 길이 바뀌어
+        // 이미 만든 땅과 어긋나므로 자리표로 한 번 (세계 속성 — 새 세계도 같음)
+        if (!"1".equals(Props.world(server, STORY_ZONES_KEY))) {
+            int z = 0;
+            for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
+                String mob = STORY_ZONES.get(m.id());
+                if (mob == null) continue;
+                if (HuntZones.addZoneAt(server, level, mob, ZONE_COUNT + 1, (int) Math.floor(m.x()), (int) Math.floor(m.y()), (int) Math.floor(m.z())) != null) z++;
+            }
+            Props.setWorld(server, STORY_ZONES_KEY, "1");
+            Mmorpg.LOG.info("[field] {} story hunt zones", z);
         }
         if (todo.isEmpty()) return;
         long t0 = System.nanoTime();

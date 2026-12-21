@@ -1,0 +1,724 @@
+{
+ "fonts": {
+  "map_isl": [
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_rift.png",
+    "height": 34,
+    "ascent": 1,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_rift_dark.png",
+    "height": 34,
+    "ascent": 1,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_cape.png",
+    "height": 22,
+    "ascent": -33,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_cape_dark.png",
+    "height": 22,
+    "ascent": -33,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_frost.png",
+    "height": 40,
+    "ascent": -44,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_frost_dark.png",
+    "height": 40,
+    "ascent": -44,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_snowcrown.png",
+    "height": 32,
+    "ascent": -49,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_snowcrown_dark.png",
+    "height": 32,
+    "ascent": -49,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_tides.png",
+    "height": 53,
+    "ascent": -75,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_tides_dark.png",
+    "height": 53,
+    "ascent": -75,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_midgard.png",
+    "height": 31,
+    "ascent": -84,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_midgard_dark.png",
+    "height": 31,
+    "ascent": -84,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_harvest.png",
+    "height": 40,
+    "ascent": -76,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_harvest_dark.png",
+    "height": 40,
+    "ascent": -76,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_thunder.png",
+    "height": 35,
+    "ascent": -83,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_thunder_dark.png",
+    "height": 35,
+    "ascent": -83,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_sands.png",
+    "height": 38,
+    "ascent": -116,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_sands_dark.png",
+    "height": 38,
+    "ascent": -116,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_sage.png",
+    "height": 34,
+    "ascent": -121,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_sage_dark.png",
+    "height": 34,
+    "ascent": -121,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_shieldwall.png",
+    "height": 28,
+    "ascent": -152,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_shieldwall_dark.png",
+    "height": 28,
+    "ascent": -152,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_muspel.png",
+    "height": 33,
+    "ascent": -174,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/isl_muspel_dark.png",
+    "height": 33,
+    "ascent": -174,
+    "chars": [
+     ""
+    ]
+   }
+  ],
+  "map_here": [
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/here.png",
+    "height": 15,
+    "ascent": 0,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/here.png",
+    "height": 15,
+    "ascent": -28,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/here.png",
+    "height": 15,
+    "ascent": -48,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/here.png",
+    "height": 15,
+    "ascent": -48,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/here.png",
+    "height": 15,
+    "ascent": -84,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/here.png",
+    "height": 15,
+    "ascent": -83,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/here.png",
+    "height": 15,
+    "ascent": -79,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/here.png",
+    "height": 15,
+    "ascent": -84,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/here.png",
+    "height": 15,
+    "ascent": -119,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/here.png",
+    "height": 15,
+    "ascent": -121,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/here.png",
+    "height": 15,
+    "ascent": -150,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/map/here.png",
+    "height": 15,
+    "ascent": -175,
+    "chars": [
+     ""
+    ]
+   }
+  ]
+ },
+ "glyphs": {
+  "isl_rift": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 51,
+   "x": 70
+  },
+  "isl_rift_dark": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 31,
+   "x": 70
+  },
+  "isl_cape": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 39,
+   "x": 76
+  },
+  "isl_cape_dark": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 20,
+   "x": 76
+  },
+  "isl_frost": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 56,
+   "x": 67
+  },
+  "isl_frost_dark": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 36,
+   "x": 67
+  },
+  "isl_snowcrown": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 26,
+   "x": 27
+  },
+  "isl_snowcrown_dark": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 26,
+   "x": 27
+  },
+  "isl_tides": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 41,
+   "x": 16
+  },
+  "isl_tides_dark": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 41,
+   "x": 16
+  },
+  "isl_midgard": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 28,
+   "x": 72
+  },
+  "isl_midgard_dark": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 28,
+   "x": 72
+  },
+  "isl_harvest": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 35,
+   "x": 104
+  },
+  "isl_harvest_dark": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 35,
+   "x": 104
+  },
+  "isl_thunder": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 32,
+   "x": 140
+  },
+  "isl_thunder_dark": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 32,
+   "x": 140
+  },
+  "isl_sands": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 48,
+   "x": 53
+  },
+  "isl_sands_dark": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 48,
+   "x": 53
+  },
+  "isl_sage": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 31,
+   "x": 107
+  },
+  "isl_sage_dark": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 29,
+   "x": 107
+  },
+  "isl_shieldwall": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 45,
+   "x": 73
+  },
+  "isl_shieldwall_dark": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 24,
+   "x": 73
+  },
+  "isl_muspel": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 47,
+   "x": 70
+  },
+  "isl_muspel_dark": {
+   "font": "rpg:map_isl",
+   "char": "",
+   "adv": 29,
+   "x": 70
+  },
+  "here_rift": {
+   "font": "rpg:map_here",
+   "char": "",
+   "adv": 12,
+   "x": 82
+  },
+  "here_cape": {
+   "font": "rpg:map_here",
+   "char": "",
+   "adv": 12,
+   "x": 82
+  },
+  "here_frost": {
+   "font": "rpg:map_here",
+   "char": "",
+   "adv": 12,
+   "x": 82
+  },
+  "here_snowcrown": {
+   "font": "rpg:map_here",
+   "char": "",
+   "adv": 12,
+   "x": 37
+  },
+  "here_tides": {
+   "font": "rpg:map_here",
+   "char": "",
+   "adv": 12,
+   "x": 37
+  },
+  "here_midgard": {
+   "font": "rpg:map_here",
+   "char": "",
+   "adv": 12,
+   "x": 82
+  },
+  "here_harvest": {
+   "font": "rpg:map_here",
+   "char": "",
+   "adv": 12,
+   "x": 118
+  },
+  "here_thunder": {
+   "font": "rpg:map_here",
+   "char": "",
+   "adv": 12,
+   "x": 152
+  },
+  "here_sands": {
+   "font": "rpg:map_here",
+   "char": "",
+   "adv": 12,
+   "x": 82
+  },
+  "here_sage": {
+   "font": "rpg:map_here",
+   "char": "",
+   "adv": 12,
+   "x": 118
+  },
+  "here_shieldwall": {
+   "font": "rpg:map_here",
+   "char": "",
+   "adv": 12,
+   "x": 82
+  },
+  "here_muspel": {
+   "font": "rpg:map_here",
+   "char": "",
+   "adv": 12,
+   "x": 82
+  }
+ },
+ "islands": {
+  "rift": {
+   "name": "공허 섬",
+   "cx": 87,
+   "cy": 29,
+   "cells": [
+    [
+     0,
+     4
+    ],
+    [
+     1,
+     4
+    ]
+   ]
+  },
+  "cape": {
+   "name": "균열 곶",
+   "cx": 87,
+   "cy": 57,
+   "cells": [
+    [
+     2,
+     4
+    ]
+   ]
+  },
+  "frost": {
+   "name": "북쪽 섬",
+   "cx": 87,
+   "cy": 77,
+   "cells": [
+    [
+     3,
+     4
+    ],
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  "snowcrown": {
+   "name": "눈꽃성",
+   "cx": 42,
+   "cy": 77,
+   "cells": [
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     2
+    ]
+   ]
+  },
+  "tides": {
+   "name": "바다 섬",
+   "cx": 42,
+   "cy": 113,
+   "cells": [
+    [
+     4,
+     1
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     5,
+     2
+    ]
+   ]
+  },
+  "midgard": {
+   "name": "한마당",
+   "cx": 87,
+   "cy": 112,
+   "cells": [
+    [
+     5,
+     4
+    ]
+   ]
+  },
+  "harvest": {
+   "name": "농장 섬",
+   "cx": 123,
+   "cy": 108,
+   "cells": [
+    [
+     4,
+     6
+    ],
+    [
+     5,
+     6
+    ]
+   ]
+  },
+  "thunder": {
+   "name": "번개 나라",
+   "cx": 157,
+   "cy": 113,
+   "cells": [
+    [
+     5,
+     7
+    ],
+    [
+     5,
+     8
+    ]
+   ]
+  },
+  "sands": {
+   "name": "사막 섬",
+   "cx": 87,
+   "cy": 148,
+   "cells": [
+    [
+     6,
+     4
+    ],
+    [
+     7,
+     4
+    ]
+   ]
+  },
+  "sage": {
+   "name": "바위 나라",
+   "cx": 123,
+   "cy": 150,
+   "cells": [
+    [
+     6,
+     6
+    ],
+    [
+     7,
+     6
+    ]
+   ]
+  },
+  "shieldwall": {
+   "name": "불 나라",
+   "cx": 87,
+   "cy": 179,
+   "cells": [
+    [
+     8,
+     4
+    ]
+   ]
+  },
+  "muspel": {
+   "name": "무스펠",
+   "cx": 87,
+   "cy": 204,
+   "cells": [
+    [
+     9,
+     4
+    ]
+   ]
+  }
+ }
+}

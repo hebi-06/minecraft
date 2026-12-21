@@ -67,6 +67,8 @@ public final class FieldBuild {
         FieldFire.build(t, out, marks);
         // 2026-12-19 균열 곶 길목 (6장 — 싸움터 · 기사의 돌판 · 돌다리 · 바위섬)
         FieldCape.build(t, out, marks);
+        // 2026-12-21 새 메인 이야기 서장 ~ 4장 자리표 (NPC 33 ~ 51 · 이야기 자리 — 블록 없음)
+        FieldStory.build(t, out, marks);
         return new Built(List.copyOf(out), List.copyOf(marks));
     }
 

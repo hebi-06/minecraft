@@ -10,9 +10,7 @@ import mmorpg.core.field.FieldPlan;
 import mmorpg.core.field.FieldTerrain;
 import mmorpg.fabric.Notify;
 import mmorpg.fabric.Props;
-import mmorpg.fabric.quest.Quests;
 import mmorpg.fabric.skill.SkillFx;
-import mmorpg.fabric.ui.MenuForm;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
@@ -35,6 +33,9 @@ import net.minecraft.world.phys.Vec3;
  * 2026-11-28 다리 없음 (사용자 "다리 없앨거임 텔포로 이동시킬거여서 다리 없애고 그냥 섬을 멀리 둬도 됨"): 섬 사이는 이 돌로만 오감. 걸어서 가 볼 수
  * 없으므로 섬의 돌은 그 섬의 레벨 (field.json islands.level 의 앞 수) 에 오르면 열림 (마을 광장은 처음부터). 가까이 가 본 돌도 열림 (곶처럼 걸어서
  * 닿는 곳). 창에는 이야기 차례로 모든 곳을 두고, 잠긴 곳은 "레벨 N부터" 로 보임. 섬이 새로 열리면 알림.
+ * <p>
+ * 2026-12-21 세계 지도 ({@link WorldMap} — 사용자 "지도에서 해당 섬을 누르면 이동 · 섬은 최소 레벨 + 전투력"): 돌을 누르면 지도 (모드 없는
+ * 클라이언트 = 그림 지도, 모드 클라이언트 = 목록), 섬은 레벨 + 전투력으로 열림. 여기는 돌 자리 · 가 본 돌 · 순간 이동만
  */
 public final class FieldWaystones {
     private FieldWaystones() {}
@@ -110,9 +111,12 @@ public final class FieldWaystones {
         return out;
     }
 
-    /** 이 사람이 이 돌로 갈 수 있는지: 마을 광장 · 레벨이 그 섬의 레벨 이상 · 가 본 곳 */
+    /**
+     * 이 사람이 이 돌로 갈 수 있는지: 마을 광장 · 가 본 곳 · 그 섬이 지도에서 열림 (2026-12-21 — 레벨 + 전투력, {@link WorldMap}).
+     * 예전 (레벨만) 에 열린 돌은 가 본 곳 기록 (rpg:waystones) 에 남아 있어 그대로 열림
+     */
     public static boolean open(ServerPlayer sp, Stone s) {
-        return s.level() <= 0 || Quests.questLevel(sp) >= s.level() || known(sp).contains(s.id());
+        return s.level() <= 0 || known(sp).contains(s.id()) || WorldMap.unlocked(sp, WorldMap.island(s.island()));
     }
 
     /** 알림 · 기록: near = 돌 곁에 와서 (가 본 곳), 아니면 레벨로 섬이 열림 */
@@ -140,11 +144,10 @@ public final class FieldWaystones {
         if (++clock % 20 != 0) return;
         ServerLevel level = server.overworld();
         if (!FieldWorld.isField(level)) return;
-        boolean levels = clock % 100 == 0;
+        // 2026-12-21 섬이 레벨로 열리는 것은 지도가 맡음 (WorldMap.check — 레벨 + 전투력). 여기는 가 본 돌만
         for (ServerPlayer sp : level.players()) {
             for (Stone s : stones()) {
                 if (sp.position().distanceToSqr(Vec3.atCenterOf(s.pos())) < 64) learn(sp, s, true);
-                else if (levels && s.level() > 0 && Quests.questLevel(sp) >= s.level()) learn(sp, s, false);
             }
         }
     }
@@ -157,25 +160,8 @@ public final class FieldWaystones {
         Stone here = at(pos);
         if (here == null) return InteractionResult.PASS;
         learn(sp, here, true);
-        menu(sp, here);
+        WorldMap.open(sp);
         return InteractionResult.SUCCESS;
-    }
-
-    /** 이동 지점 창: 이야기 차례로 모든 곳 (지금 자리 빼고) — 열린 곳은 고르면 그곳 돌 앞 (남쪽 2칸) 으로, 잠긴 곳은 레벨을 알려 줌 */
-    static void menu(ServerPlayer sp, Stone here) {
-        List<Stone> list = new ArrayList<>();
-        for (Stone s : stones()) if (!s.id().equals(here.id())) list.add(s);
-        MenuForm form = new MenuForm("§l이동 지점", "§f여기: §e" + here.name() + "\n§7섬 사이는 이 돌로만 오갑니다. 갈 곳을 고르세요.");
-        for (Stone s : list) form.button(open(sp, s) ? "§1" + s.name() : "§8" + s.name() + " §7· 레벨 " + s.level() + "부터");
-        form.show(sp, sel -> {
-            if (sel < 0 || sel >= list.size()) return;
-            Stone to = list.get(sel);
-            if (!open(sp, to)) {
-                Notify.notify(sp, "§b[이동 지점] §7" + to.name() + " §7은(는) 레벨 §e" + to.level() + "§7부터 열립니다 §8(지금 " + (int) Quests.questLevel(sp) + ")", 80);
-                return;
-            }
-            travel(sp, to);
-        });
     }
 
     static void travel(ServerPlayer sp, Stone to) {

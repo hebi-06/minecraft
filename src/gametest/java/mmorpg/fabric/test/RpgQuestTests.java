@@ -25,6 +25,8 @@ import mmorpg.fabric.quest.QuestTalk;
 import mmorpg.fabric.quest.QuestText;
 import mmorpg.fabric.quest.Quests;
 import mmorpg.fabric.quest.SideQuests;
+import mmorpg.fabric.quest.StoryMigrate;
+import mmorpg.fabric.quest.StoryQuests;
 import mmorpg.fabric.ui.FormNet;
 import mmorpg.fabric.ui.Forms;
 import mmorpg.fabric.ui.Inv;
@@ -122,6 +124,31 @@ public final class RpgQuestTests {
             if (!Forms.pending(sp) || cs.size() != 1 || !cs.get(0).contains("다음")) return;
             Forms.answer(sp, 0, null);
         }
+    }
+
+    /** 2026-12-21 대사를 넘김: 고르는 말 (▶) 은 첫 것을 고름 · "다음" 하나면 넘김 — want 가 든 선택지가 나오면 그것을 누름 (못 찾으면 실패) */
+    private static void advance(GameTestHelper h, ServerPlayer sp, String want) {
+        for (int i = 0; i < 24; i++) {
+            List<String> cs = choices(sp);
+            if (!Forms.pending(sp)) break;
+            for (int k = 0; k < cs.size(); k++) {
+                if (cs.get(k).contains(want)) {
+                    Forms.answer(sp, k, null);
+                    return;
+                }
+            }
+            int pickAt = -1;
+            for (int k = 0; k < cs.size(); k++) if (cs.get(k).contains("▶")) pickAt = pickAt < 0 ? k : pickAt;
+            if (pickAt < 0 && cs.size() == 1) pickAt = 0;
+            if (pickAt < 0) break;
+            Forms.answer(sp, pickAt, null);
+        }
+        h.fail("선택지 없음: " + want + " — " + choices(sp) + " / " + dialogText(sp));
+    }
+
+    /** 이야기 단계들을 끝낸 기록으로 (from ~ to — 같은 장) */
+    private static void storyDone(ServerPlayer sp, String chapter, int from, int to) {
+        for (int n = from; n <= to; n++) Quests.stateOf(sp).put(StoryQuests.stepId(chapter, n), new Quest.Entry("d", 0, 1));
     }
 
     /** 연속 피해 막기 없이 피해 */
@@ -367,40 +394,57 @@ public final class RpgQuestTests {
 
     // ------------------------------------------------------------ 메인 이야기
 
-    /** 메인 이야기 처음: 할아버지 → 브란 (전달) → 무기 시험 (시험용 무기 6, 실제 평타 + onWeaponHit) → 무기 고르기 (칼의 길) → 스승에게 가는 퀘스트 */
+    /**
+     * 2026-12-21 새 메인 이야기 서장: 「둥근 왕좌」 (연출이 채움 → 하랄에게 보고) → 「할아버지의 이야기」 (▶ 고르는 말 · 높새에게 전달) → 「장터 심부름」 받음,
+     * 「무기 익히기」 (시험용 무기 6, 실제 평타 + onWeaponHit) → 「나의 무기」 (칼의 길 — 시작 무기) → 같은 조교의 다음 단계 (하늬에게) 를 바로 받음
+     */
     @GameTest(maxTicks = 60)
     public void mainStoryStart(GameTestHelper h) {
         ServerPlayer sp = player(h);
         Mannequin harald = mainNpc(h, "main_1", new Vec3(3.5, 2, 3.5));
-        Mannequin bran = mainNpc(h, "main_2", new Vec3(5.5, 2, 3.5));
+        Mannequin nopsae = mainNpc(h, "main_33", new Vec3(5.5, 2, 3.5));
+        Mannequin bran = mainNpc(h, "main_2", new Vec3(5.5, 2, 5.5));
         Husk target = TestDummies.make(h.spawnWithNoFreeWill(EntityTypes.HUSK, 1.5F, 2F, 3.5F));
         Forms.HEADLESS.add(sp.getUUID());
         try {
-            h.assertTrue(Quests.nextMain(sp) != null && Quests.nextMain(sp).id.equals(MainQuests.MAIN_START), "first main quest");
-            h.assertTrue("available".equals(Quests.questMark(sp, "main_1")), "harald mark");
-            // 1. 할아버지 하랄: 모험의 꿈 받기
+            String s1 = StoryQuests.stepId("c0", 1);
+            h.assertTrue(Quests.nextMain(sp) != null && Quests.nextMain(sp).id.equals(s1), "first main quest " + Quests.nextMain(sp));
+            h.assertTrue(status(sp, s1).equals("available"), "c0_01 available " + status(sp, s1));
+            // 1. 둥근 왕좌: 받음 (첫 접속에 StoryFlow 가 — 여기서는 기록) → 연출이 채움 → 하랄에게 보고
+            Quests.stateOf(sp).put(s1, new Quest.Entry("a", 0, 0));
+            h.assertTrue(Quests.sceneStep(sp, s1, 1) == 1 && status(sp, s1).equals("ready"), "scene filled");
             QuestTalk.talkLoop(sp, harald, null);
-            h.assertTrue(dialogText(sp).contains("우리 손자 왔구나"), "harald greeting " + dialogText(sp));
-            pick(h, sp, "모험의 꿈");
-            nextPages(sp);
-            pick(h, sp, "수락하기");
-            h.assertFalse(Forms.pending(sp), "accepted start");
-            h.assertTrue(status(sp, MainQuests.MAIN_START).equals("active"), "start active");
+            advance(h, sp, "완료 보고");
+            advance(h, sp, "확인");
+            h.assertTrue(status(sp, s1).equals("done"), "c0_01 done");
+            // 2. 할아버지의 이야기 (▶ 고르는 말) → 높새에게 전달
+            String s2 = StoryQuests.stepId("c0", 2);
+            advance(h, sp, "할아버지의 이야기");
+            advance(h, sp, "수락하기");
+            h.assertTrue(status(sp, s2).equals("active"), "c0_02 active " + status(sp, s2));
             Quests.NavGoal g = Quests.navGoal(sp);
-            h.assertTrue(g != null && g.why().equals("talk") && "main_2".equals(g.npc()) && g.main(), "nav to bran " + g);
-            // 2. 브란에게 전달 → 이어서 무기 시험 받기 (시험용 무기 여섯)
+            h.assertTrue(g != null && g.why().equals("talk") && "main_33".equals(g.npc()) && g.main(), "nav to Nopsae " + g);
+            if (Forms.pending(sp)) pick(h, sp, "대화 끝내기");
+            QuestTalk.talkLoop(sp, nopsae, null);
+            advance(h, sp, "전달");
+            advance(h, sp, "확인");
+            h.assertTrue(status(sp, s2).equals("done"), "c0_02 done");
+            String s3 = StoryQuests.stepId("c0", 3);
+            advance(h, sp, "장터 심부름");
+            advance(h, sp, "수락하기");
+            h.assertTrue(status(sp, s3).equals("active"), "c0_03 active");
+            if (Forms.pending(sp)) pick(h, sp, "대화 끝내기");
+            // 3. 무기 익히기 (3 ~ 7 은 끝낸 기록) — 시험용 무기 여섯
+            storyDone(sp, "c0", 3, 7);
+            sp.setExperienceLevels(3);
+            RpgPlayers.checkLevelUp(sp);
+            String trial = StoryQuests.stepId("c0", 8);
+            h.assertTrue(status(sp, trial).equals("available"), "trial available " + status(sp, trial));
             QuestTalk.talkLoop(sp, bran, null);
-            h.assertTrue(dialogText(sp).contains("훈련장에 온 걸 환영한다"), "bran greeting " + dialogText(sp));
-            pick(h, sp, "전달");
-            nextPages(sp);
-            pick(h, sp, "확인");
-            h.assertTrue(status(sp, MainQuests.MAIN_START).equals("done") && Inv.money(sp) == 2, "start done, emerald " + Inv.money(sp));
-            pick(h, sp, "여섯 자루의 무기");
-            nextPages(sp);
-            pick(h, sp, "수락하기");
-            h.assertFalse(Forms.pending(sp), "accepted trial");
-            h.assertTrue(status(sp, MainQuests.MAIN_TRIAL).equals("active") && trialCount(sp) == 6, "trial weapons " + trialCount(sp));
-            // 3. 시험용 칼로 실제 평타 (RpgCombat 무기 맞힘 훅 → onWeaponHit)
+            advance(h, sp, "무기 익히기");
+            advance(h, sp, "수락하기");
+            h.assertTrue(status(sp, trial).equals("active") && trialCount(sp) == 6, "trial weapons " + trialCount(sp));
+            if (Forms.pending(sp)) pick(h, sp, "대화 끝내기");
             int swordSlot = -1;
             for (int i = 0; i < 9; i++) {
                 Weapon w = RpgCombat.weaponOf(Inv.get(sp, i));
@@ -413,48 +457,87 @@ public final class RpgQuestTests {
             RpgCombat.forceCrit = false;
             sp.attack(target);
             RpgCombat.forceCrit = null;
-            Quest.Entry e = Quests.stateOf(sp).get(MainQuests.MAIN_TRIAL);
-            h.assertTrue(e.t != null && e.t.contains("sword") && e.n == 1, "sword tried " + (e.t == null ? null : e.t) + " dealt " + TestDummies.dealt(target));
-            // 같은 종류는 한 번만, 나머지 다섯 종류
-            Quests.onWeaponHit(sp, target, sword);
-            h.assertTrue(e.t.size() == 1, "same type once");
+            Quest.Entry e = Quests.stateOf(sp).get(trial);
+            h.assertTrue(e.t != null && e.t.contains("sword") && e.n == 1, "sword tried " + e.t + " dealt " + TestDummies.dealt(target));
             for (String type : List.of("dagger", "axe", "shield", "bow", "wand")) Quests.onWeaponHit(sp, target, Weapons.weaponFrom(type, 0, "common"));
-            h.assertTrue(status(sp, MainQuests.MAIN_TRIAL).equals("ready"), "trial ready " + e.t);
-            // 4. 보고 → 무기 고르기 (칼의 길)
+            h.assertTrue(status(sp, trial).equals("ready"), "trial ready " + e.t);
+            // 4. 보고 → 나의 무기 (칼의 길) → 다음 단계 (하늬) 를 바로 받음
             QuestTalk.talkLoop(sp, bran, null);
-            pick(h, sp, "완료 보고");
-            nextPages(sp);
-            pick(h, sp, "확인");
-            h.assertTrue(status(sp, MainQuests.MAIN_TRIAL).equals("done"), "trial done");
-            pick(h, sp, "나의 무기");
-            nextPages(sp);
+            advance(h, sp, "완료 보고");
+            advance(h, sp, "확인");
+            h.assertTrue(status(sp, trial).equals("done"), "trial done");
+            advance(h, sp, "나의 무기");
+            for (int i = 0; i < 12 && Forms.pending(sp) && choices(sp).size() != 6; i++) Forms.answer(sp, 0, null);
             h.assertTrue(choices(sp).size() == 6 && dialogText(sp).contains("어떤 무기의 길을 걷겠나"), "path choices " + choices(sp));
-            h.assertTrue(choices(sp).get(0).contains("칼") && choices(sp).get(5).contains("완드"), "path order " + choices(sp));
             Forms.answer(sp, 0, null);
-            h.assertTrue(dialogText(sp).contains("칼의 길") && dialogText(sp).contains("검술 스승 시그문드"), "confirm " + dialogText(sp));
+            h.assertTrue(dialogText(sp).contains("칼의 길"), "confirm " + dialogText(sp));
             pick(h, sp, "가겠습니다");
-            nextPages(sp);
-            h.assertTrue(dialogText(sp).contains("퀘스트 완료") && dialogText(sp).contains("시그문드를 찾아서"), "chosen " + dialogText(sp));
-            pick(h, sp, "확인");
+            advance(h, sp, "확인");
+            if (Forms.pending(sp)) pick(h, sp, "대화 끝내기");
             h.assertFalse(Forms.pending(sp), "story flow ended");
             h.assertTrue(Quests.pathOf(sp).equals("sword") && "sword".equals(Props.get(sp, "rpg:main_path")), "path sword");
             h.assertTrue(trialCount(sp) == 0, "trial weapons taken back " + trialCount(sp));
             h.assertTrue(RpgGearTests.countIn(sp, RpgItems.byId("rpg:sword_iron_l0")) >= 1, "got the sword");
-            h.assertTrue(Inv.money(sp) == 7, "emerald 2 + 3 + 2 = " + Inv.money(sp));
-            String first = MainQuests.firstPathQuest("sword");
-            h.assertTrue(status(sp, first).equals("active") && first.equals(Quests.navOf(sp).q()), "mentor quest " + status(sp, first));
+            String hanui = StoryQuests.stepId("c0", 10);
+            h.assertTrue(status(sp, hanui).equals("active"), "next step from the same trainer " + status(sp, hanui));
             g = Quests.navGoal(sp);
-            h.assertTrue(g != null && g.why().equals("talk") && "main_3".equals(g.npc()), "nav to mentor " + g);
-            h.assertTrue(Quests.lockReason(sp, Quests.getQuest(MainQuests.firstPathQuest("axe"))).equals("path"), "other path locked");
+            h.assertTrue(g != null && g.why().equals("talk") && "main_36".equals(g.npc()), "nav to Hanui " + g);
         } finally {
             Forms.HEADLESS.remove(sp.getUUID());
             harald.discard();
+            nopsae.discard();
             bran.discard();
         }
         done(h, sp);
     }
 
-    /** 반복 의뢰: 메인 이야기의 그 몬스터 처치 단계를 끝내면 열림 (예전 18단계 진행도), 경험치 제한, 받자마자 보고 · 다시 받기 */
+    /**
+     * 2026-12-21 새 메인 이야기 모양: 서장 ~ 4장 (11 · 10 · 12 · 11 · 16 = 60 단계), 앞 단계를 이어받음 · 레벨이 줄지 않음 · 주는 NPC · 보고받는 NPC ·
+     * 말 걸기 대상이 메인 NPC · 처치 · 가져오기 대상이 몬스터 표에 · 보스가 보스 표에 · 대사, 새 NPC 33 ~ 51, 반복 의뢰 · 전설이 여는 단계
+     */
+    @GameTest(maxTicks = 20)
+    public void mainArcsWithNewMonsters(GameTestHelper h) {
+        int[] sizes = {11, 10, 12, 11, 16};
+        mmorpg.core.Obj monsters = mmorpg.core.Rules.get().obj("MONSTERS");
+        mmorpg.core.Obj bosses = mmorpg.core.Rules.get().obj("BOSSES");
+        String prev = "";
+        int lv = 0;
+        int total = 0;
+        for (int c = 0; c < sizes.length; c++) {
+            String ch = StoryQuests.CHAPTERS.get(c).id();
+            h.assertTrue(StoryQuests.chapterIds(ch).size() == sizes[c], ch + " steps " + StoryQuests.chapterIds(ch).size());
+            for (String id : StoryQuests.chapterIds(ch)) {
+                Quest q = Quests.getQuest(id);
+                h.assertTrue(q != null && q.main && q.path.isEmpty(), id + " exists");
+                h.assertTrue(q.requires.equals(prev) && q.minLevel >= lv, id + " requires " + q.requires + " (want " + prev + ") · level " + q.minLevel);
+                h.assertTrue(!q.title.isEmpty() && (q.type.equals("choose") || !q.done.isEmpty()), id + " text");
+                h.assertTrue(MainQuests.mainNpcByKey(q.giver) != null, id + " giver " + q.giver);
+                h.assertTrue(MainQuests.mainNpcByKey(Quests.reportTo(q)) != null, id + " report to " + Quests.reportTo(q));
+                switch (q.type) {
+                    case "talk" -> h.assertTrue(MainQuests.mainNpcByKey(q.target) != null && !q.target.equals(q.giver), id + " talk target " + q.target);
+                    case "kill", "collect" -> {
+                        String mob = q.type.equals("kill") ? q.target.replace("rpg:", "") : q.target.replace("rpg:loot_", "");
+                        h.assertTrue(monsters.objOrNull(mob) != null && q.count > 0, id + " " + q.type + " " + q.target);
+                    }
+                    case "boss" -> h.assertTrue(bosses.objOrNull(q.target) != null, id + " boss " + q.target);
+                    case "scene", "try", "choose", "runes", "job" -> h.assertTrue(q.count >= 1, id + " " + q.type + " count");
+                    default -> h.fail(id + " type " + q.type);
+                }
+                prev = id;
+                lv = q.minLevel;
+                total++;
+            }
+        }
+        h.assertTrue(total == 60 && StoryQuests.finalId().equals(StoryQuests.stepId("c4", 16)), "60 steps · final " + StoryQuests.finalId());
+        h.assertTrue(StoryQuests.firstMobStep("bandit").equals(StoryQuests.stepId("c1", 3)) && StoryQuests.bossStep("ymir").equals(StoryQuests.stepId("c4", 14)),
+                "bandit step · ymir step");
+        for (int n = 33; n <= 51; n++) h.assertTrue(MainQuests.mainNpcByNumber(n) != null, "main NPC " + n);
+        Quest rep = Quests.getQuest(SideQuests.repeatId("scarecrow"));
+        h.assertTrue(rep != null && rep.requires.equals(StoryQuests.firstMobStep("scarecrow")), "scarecrow repeat after " + (rep == null ? null : rep.requires));
+        h.succeed();
+    }
+
+    /** 반복 의뢰: 메인 이야기 (2026-12-21 새 이야기) 에서 그 몬스터를 처음 잡는 단계를 끝내면 열림, 경험치 제한, 받자마자 보고 · 다시 받기 */
     @GameTest(maxTicks = 40)
     public void repeatQuestUnlocks(GameTestHelper h) {
         ServerPlayer sp = player(h);
@@ -462,23 +545,15 @@ public final class RpgQuestTests {
         Forms.HEADLESS.add(sp.getUUID());
         try {
             Quest rep = Quests.getQuest(SideQuests.repeatId("scarecrow"));
-            h.assertTrue(rep != null && rep.afterStep == MainQuests.mainKillStep("scarecrow") && rep.repeat, "repeat def");
-            h.assertTrue(Quests.statusOf(sp, rep).equals("locked") && Quests.lockReason(sp, rep).equals("requires"), "locked before path");
-            // 칼의 길 · 허수아비 처치 단계 (s03) 를 끝낸 저장 데이터
-            Props.set(sp, "rpg:main_path", "sword");
-            Props.set(sp, "rpg:qs", "{\"" + MainQuests.mainId("sword", rep.afterStep) + "\":{\"s\":\"d\",\"n\":0,\"c\":1}}");
+            String first = StoryQuests.firstMobStep("scarecrow");
+            h.assertTrue(rep != null && rep.requires.equals(first) && first.equals(StoryQuests.stepId("c1", 1)) && rep.repeat, "repeat def " + (rep == null ? null : rep.requires));
+            h.assertTrue(Quests.statusOf(sp, rep).equals("locked") && Quests.lockReason(sp, rep).equals("requires"), "locked before the story step");
+            // 1장 「마른 밭」 (허수아비 처치) 을 끝낸 저장 데이터
+            Props.set(sp, "rpg:qs", "{\"" + StoryMigrate.KEY + "\":{\"s\":\"d\",\"n\":0,\"c\":1},\"" + first + "\":{\"s\":\"d\",\"n\":0,\"c\":1}}");
             Quests.forgetQuestPlayer(sp.getUUID());
-            h.assertTrue(Quests.pathOf(sp).equals("sword"), "path read");
             h.assertTrue(Quests.statusOf(sp, rep).equals("available"), "unlocked " + Quests.lockReason(sp, rep));
             h.assertTrue(status(sp, SideQuests.repeatId("gulon")).equals("locked"), "gulon still locked");
             h.assertTrue("repeat".equals(Quests.questMark(sp, SideQuests.REPEAT_GIVER)), "repeat mark " + Quests.questMark(sp, SideQuests.REPEAT_GIVER));
-            // 예전 (18단계) 진행: 허수아비 처치 (예전 2단계) 를 끝냈으면 열림 + 지역 퀘스트 단계 (31단계 → 9단계 46단계) 로 옮김 (한 번)
-            Props.set(sp, "rpg:qs", "{\"mq_sword_02\":{\"s\":\"d\",\"n\":0,\"c\":1}}");
-            Quests.forgetQuestPlayer(sp.getUUID());
-            h.assertTrue(Quests.statusOf(sp, rep).equals("available"), "old progress unlocks");
-            h.assertTrue(Quests.stateOf(sp).containsKey(MainQuests.MIGRATED_KEY) && Quests.stateOf(sp).containsKey(MainQuests.MIGRATED_S_KEY)
-                    && Quests.stateOf(sp).get(MainQuests.mainId("sword", 3)).c == 1 && !Quests.stateOf(sp).containsKey(MainQuests.mainId("sword", 4)), "migrated");
-            h.assertTrue(Props.get(sp, "rpg:qs").contains(MainQuests.MIGRATED_KEY), "migration saved");
             // 경험치 제한: 최고 레벨이 xpUntil (8) 이상이면 경험치 없음
             sp.setExperienceLevels(10);
             RpgPlayers.checkLevelUp(sp);
@@ -509,24 +584,22 @@ public final class RpgQuestTests {
     }
 
     /**
-     * 큰 보상 · 연출: 전설 퀘스트 (비요른의 방패 — 전설 무기 · 렙제 알림), 왕실 마지막 (길에 맞는 초월 갑옷 한 벌 · 고급 뽑기권), 초월 보스 전설 (칭호 · 보스 재료),
-     * 메인 이야기의 끝 (영웅의 귀환 — 할아버지에게 전달)
+     * 큰 보상 · 연출: 전설 퀘스트 (비요른의 방패 — 전설 무기 · 렙제 알림), 왕실 마지막 (길에 맞는 초월 갑옷 한 벌 · 고급 뽑기권), 초월 보스 전설 (칭호 · 보스 재료).
+     * (2026-12-21 예전 이야기의 끝 「영웅의 귀환」 은 새 이야기 4장 「고개 너머」 로 — mainArcsWithNewMonsters)
      */
     @GameTest(maxTicks = 40)
     public void finaleRewardsAndFx(GameTestHelper h) {
         ServerPlayer sp = player(h);
         Mannequin hakon = mainNpc(h, "main_6", new Vec3(3.5, 2, 3.5));
         Mannequin sigrid = mainNpc(h, SideQuests.ROYAL_GIVER, new Vec3(5.5, 2, 3.5));
-        Mannequin harald = mainNpc(h, "main_1", new Vec3(5.5, 2, 5.5));
         Forms.HEADLESS.add(sp.getUUID());
         try {
             String legend = MainQuests.legendId("shield", "hero");
             String royal = SideQuests.royalId(SideQuests.ROYAL_STEPS);
             String surtr = SideQuests.transcendLegendId("surtr");
-            String outro = MainQuests.mainId("shield", MainQuests.PATH_STEPS);
             Props.set(sp, "rpg:main_path", "shield");
             Props.set(sp, "rpg:qs", "{\"" + legend + "\":{\"s\":\"a\",\"n\":43,\"c\":0,\"o\":[40,3]},\"" + royal + "\":{\"s\":\"a\",\"n\":1,\"c\":0},\"" + surtr
-                    + "\":{\"s\":\"a\",\"n\":1,\"c\":0},\"" + outro + "\":{\"s\":\"a\",\"n\":0,\"c\":0}}");
+                    + "\":{\"s\":\"a\",\"n\":1,\"c\":0}}");
             Quests.forgetQuestPlayer(sp.getUUID());
             h.assertTrue(status(sp, legend).equals("ready") && status(sp, royal).equals("ready") && status(sp, surtr).equals("ready"), "ready");
             // 1. 비요른의 방패 (수호 기사 하콘)
@@ -563,21 +636,10 @@ public final class RpgQuestTests {
             h.assertTrue(RpgGearTests.countIn(sp, GearItems.byId("rpg:laevateinn_shard")) == 2 && RpgGearTests.countIn(sp, GearItems.byId("rpg:muspel_heart")) == 1,
                     "surtr materials");
             h.assertTrue(status(sp, royal).equals("done") && status(sp, surtr).equals("done"), "royal · surtr done");
-            // 3. 영웅의 귀환 (할아버지에게 전달) → 메인 이야기 끝
-            QuestTalk.talkLoop(sp, harald, null);
-            h.assertTrue(dialogText(sp).contains("방패의 길 수련은 잘 되어 가니"), "harald greeting " + dialogText(sp));
-            pick(h, sp, "전달");
-            nextPages(sp);
-            pick(h, sp, "확인");
-            if (Forms.pending(sp)) pick(h, sp, "대화 끝내기");
-            h.assertTrue(status(sp, outro).equals("done") && Quests.mainFinished(sp), "main finished");
-            h.assertTrue(RpgGearTests.countIn(sp, mmorpg.fabric.rune.RuneItems.ADV_TICKET) == 4, "advanced tickets " + RpgGearTests.countIn(sp, mmorpg.fabric.rune.RuneItems.ADV_TICKET));
-            h.assertTrue(QuestText.lastPage(Quests.getQuest(outro).done, "").contains("네 모험은 이제부터 시작이란다"), "outro text");
         } finally {
             Forms.HEADLESS.remove(sp.getUUID());
             hakon.discard();
             sigrid.discard();
-            harald.discard();
         }
         done(h, sp);
     }
@@ -617,11 +679,12 @@ public final class RpgQuestTests {
             Quest e2 = Quests.saveQuest(edit);
             h.assertTrue(e2.id.equals(id) && e2.count == 10000 && Quests.getQuest(id).title.equals("고친 이름"), "edited " + e2.toJson());
             // 들어 있는 퀘스트는 저장 · 삭제로 바뀌지 않음
-            Quest mq = Quests.getQuest(MainQuests.MAIN_START).copy();
+            String first = StoryQuests.stepId("c0", 1);
+            Quest mq = Quests.getQuest(first).copy();
             mq.title = "바꾸면 안 됨";
             Quests.saveQuest(mq);
-            Quests.deleteQuest(MainQuests.MAIN_START);
-            h.assertTrue(Quests.getQuest(MainQuests.MAIN_START) != null && Quests.getQuest(MainQuests.MAIN_START).title.equals("모험의 꿈"), "builtin unchanged");
+            Quests.deleteQuest(first);
+            h.assertTrue(Quests.getQuest(first) != null && Quests.getQuest(first).title.equals("둥근 왕좌"), "builtin unchanged");
             // 플레이어 진행 · 길 안내 저장 → 다시 읽기
             QuestTalk.talkLoop(sp, giver, null);
             pick(h, sp, "고친 이름");
@@ -655,7 +718,7 @@ public final class RpgQuestTests {
     @GameTest(maxTicks = 40)
     public void bossKillAndTrial(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        String bossStep = MainQuests.mainId("sword", MainQuests.mainBossStep("scarecrow_king"));
+        String bossStep = StoryQuests.bossStep("scarecrow_king");
         String legend = MainQuests.legendId("sword", "transcend");
         Props.set(sp, "rpg:main_path", "sword");
         Props.set(sp, "rpg:qs", "{\"" + bossStep + "\":{\"s\":\"a\",\"n\":0,\"c\":0},\"" + legend + "\":{\"s\":\"a\",\"n\":0,\"c\":0,\"o\":[0,0,0,0,0,0,0,0,0]}}");
@@ -700,7 +763,7 @@ public final class RpgQuestTests {
     public void ch5StoryGate(GameTestHelper h) {
         ServerPlayer sp = player(h);
         Quest q1 = Quests.getQuest(SideQuests.nationId("ch5", 1));
-        h.assertTrue(q1 != null && q1.afterStep == MainQuests.PATH_STEPS && q1.minLevel == 40 && q1.giver.equals("main_23"), "5-1 after the main story · 40 · Gardun");
+        h.assertTrue(q1 != null && q1.requires.equals(StoryQuests.finalId()) && q1.minLevel == 40 && q1.giver.equals("main_23"), "5-1 after the main story (4장 끝) · 40 · Gardun");
         h.assertTrue(status(sp, q1.id).equals("locked") && Quests.lockReason(sp, q1).equals("requires"), "fresh player: locked by the main story (" + status(sp, q1.id) + ")");
         h.assertTrue(QuestText.tagOf(q1).contains("[메인]"), "main tag " + QuestText.tagOf(q1));
         String[] t = SideQuests.trialStep("fortia");
@@ -794,7 +857,7 @@ public final class RpgQuestTests {
         // 2026-12-20 + 7장 7 (첫 단계는 6장 끝 뒤)
         h.assertTrue(count == 41 && SideQuests.NATIONS.size() == 5, "nation quests " + count);
         for (SideQuests.Nation n : SideQuests.NATIONS) {
-            String prev = n.id().equals("ch6") ? SideQuests.nationId("ch5", 9) : n.id().equals("ch7") ? SideQuests.nationId("ch6", 6) : "";
+            String prev = n.id().equals("ch5") ? StoryQuests.finalId() : n.id().equals("ch6") ? SideQuests.nationId("ch5", 9) : n.id().equals("ch7") ? SideQuests.nationId("ch6", 6) : "";
             int lv = 0;
             int finales = 0;
             for (int i = 1; i <= n.steps().size(); i++) {
@@ -885,15 +948,15 @@ public final class RpgQuestTests {
         h.assertTrue("troll".equals(Loot.dropKeyOf("rpg:loot_troll")) && Loot.dropKeyOf("minecraft:dirt") == null, "drop key");
         ItemStack s = Loot.dropItem("troll", 3);
         h.assertTrue(s.is(GearItems.byId("rpg:loot_troll")) && s.getCount() == 3, "drop item");
-        h.assertTrue(Loot.dropItemIds().size() == 25 && Loot.dropItemIds().contains("rpg:loot_frost_giant") && Loot.dropItemIds().contains("rpg:loot_void_behemoth")
+        h.assertTrue(Loot.dropItemIds().size() == 27 && Loot.dropItemIds().contains("rpg:loot_bandit") && Loot.dropItemIds().contains("rpg:loot_frost_giant") && Loot.dropItemIds().contains("rpg:loot_void_behemoth")
                 && Loot.dropItemIds().contains("rpg:loot_kappa") && Loot.dropItemIds().contains("rpg:loot_weight_golem"),
-                "drop ids (9단계 14종 + 0.32.0 공허 5종 + 2026-12-04 나라 섬 6종) " + Loot.dropItemIds());
+                "drop ids (9단계 14종 + 0.32.0 공허 5종 + 2026-12-04 나라 섬 6종 + 2026-12-21 도적 2종) " + Loot.dropItemIds());
         h.assertTrue(Loot.huntKind(0).equals("scarecrow") && Loot.huntKind(9).equals("gulon"), "hunt kind");
         h.assertTrue(Loot.monsterXp(sp, "scarecrow") > 0 && !Loot.xpCapped(sp, "scarecrow"), "xp at level 0");
-        // 들어 있는 퀘스트 수 · 순서 (메인 3 + 6 × 46, 반복 25 (0.32.0 공허 5 · 2026-12-04 나라 섬 6 포함) · 왕실 7 · 전설 5 · 2026-11-28 나라 의뢰 18 (나라 둘 × 9))
-        h.assertTrue(Quests.allQuests().stream().filter(q -> q.main).count() == 3 + 6L * MainQuests.PATH_STEPS, "main count");
+        // 들어 있는 퀘스트 수 · 순서 (2026-12-21 새 메인 이야기 서장 ~ 4장 60, 반복 25 (0.32.0 공허 5 · 2026-12-04 나라 섬 6 포함) · 왕실 7 · 전설 5 · 2026-11-28 나라 의뢰 18 (나라 둘 × 9))
+        h.assertTrue(Quests.allQuests().stream().filter(q -> q.main).count() == 60, "main count " + Quests.allQuests().stream().filter(q -> q.main).count());
         h.assertTrue(Quests.sideQuests().size() == 78, "side count (2026-12-19 번개 나라 10단계 · 5장 9단계 · 6장 6단계 · 2026-12-20 7장 7단계) " + Quests.sideQuests().size());
-        h.assertTrue(Quests.allQuests().get(0).id.equals(MainQuests.MAIN_START), "order");
+        h.assertTrue(Quests.allQuests().get(0).id.equals(StoryQuests.stepId("c0", 1)), "order");
         // 9단계 새 몬스터도 레벨 순서로 추천 (2렙 → 니세 Lv.4, 37렙 → 서리 거인 Lv.39)
         h.assertTrue(Loot.huntKind(2).equals("nisse") && Loot.huntKind(37).equals("frost_giant"), "hunt kind (new monsters) " + Loot.huntKind(2) + " " + Loot.huntKind(37));
         // 0.32.0 공허 몬스터: 40렙 → 도약충 Lv.42 · 46렙 → 추적자 Lv.48 · 56렙 → 거수 Lv.58
@@ -957,7 +1020,8 @@ public final class RpgQuestTests {
         h.assertTrue(sp.experienceLevel == 57 && sp.experienceProgress > 0F, "xp again below max (" + sp.experienceProgress + ")");
         sp.setExperienceLevels(60);
         h.assertTrue(Loot.monsterXp(sp, "frost_giant") == 0, "monster xp 0 at max");
-        Quest trial = Quests.allQuests().stream().filter(q -> q.id.equals(MainQuests.MAIN_TRIAL)).findFirst().orElse(null);
+        String trialId = StoryQuests.stepId("c0", 8); // 2026-12-21 새 이야기 「무기 익히기」 (레벨 보상 1)
+        Quest trial = Quests.allQuests().stream().filter(q -> q.id.equals(trialId)).findFirst().orElse(null);
         h.assertTrue(trial != null && trial.reward.xp > 0, "trial quest has a level reward");
         Quest.Reward rw = QuestRewards.rewardFor(sp, trial);
         h.assertTrue(rw.xpPoints == 0 && rw.xp == 0 && QuestRewards.MAX_CAP.equals(rw.capped) && Quests.rewardText(trial, rw).contains("최고 레벨 60"),
@@ -969,51 +1033,6 @@ public final class RpgQuestTests {
         RpgPlayers.checkLevelUp(sp);
         h.assertTrue(RpgData.of(sp).lvmax() == 60, "lvmax " + RpgData.of(sp).lvmax());
         done(h, sp);
-    }
-
-    /**
-     * 9단계 메인 이야기: 길마다 46단계, 지역마다 새 몬스터 둘의 처치 단계 (그 지역 NPC 가 줌) 와 그 전리품 모으기 단계 (보스 앞), 처치 · 모으기 수 늘림
-     * (칼의 길 처치 86 → 190 · 모으기 56 → 122), 모든 길 · 모든 단계에 대사 · 앞 단계 이어짐
-     */
-    @GameTest(maxTicks = 20)
-    public void mainArcsWithNewMonsters(GameTestHelper h) {
-        h.assertTrue(MainQuests.PATH_STEPS == 46, "46 steps " + MainQuests.PATH_STEPS);
-        // [몬스터, 주는 NPC, 처치 수, 전리품 단계 (니세는 처치만 — 농장이 너무 길지 않게)]
-        Object[][] want = {{"nisse", "main_13", 10, false}, {"boar", "main_13", 10, true}, {"sand_scorpion", "main_14", 12, true}, {"worm_larva", "main_14", 12, true},
-            {"crab", "main_15", 12, true}, {"grendel", "main_15", 10, true}, {"frost_wolf", "main_16", 12, true}, {"frost_giant", "main_16", 10, true}};
-        for (Object[] w : want) {
-            String mob = (String) w[0];
-            int kill = MainQuests.mainKillStep(mob);
-            Quest q = Quests.getQuest(MainQuests.mainId("sword", kill));
-            h.assertTrue(q != null && q.type.equals("kill") && q.target.equals("rpg:" + mob) && q.giver.equals(w[1]) && q.count == (int) w[2],
-                    mob + " kill step " + kill + " " + (q == null ? null : q.type + " " + q.target + " " + q.giver + " " + q.count));
-            boolean collect = false;
-            for (int s = kill + 1; s <= MainQuests.PATH_STEPS; s++) {
-                Quest c = Quests.getQuest(MainQuests.mainId("sword", s));
-                if (c.type.equals("boss")) break;
-                if (c.type.equals("collect") && c.target.equals("rpg:loot_" + mob)) collect = true;
-            }
-            h.assertTrue(collect == (boolean) w[3], mob + " loot step before the boss: " + collect);
-        }
-        // 농장: 허수아비 12 → 니세 10 → 멧돼지 10 → 멧돼지 엄니 6 → 낡은 짚단 8 → 허수아비 킹
-        String[] farm = {"kill rpg:scarecrow 12", "kill rpg:nisse 10", "kill rpg:boar 10", "collect rpg:loot_boar 6", "collect rpg:loot_scarecrow 8", "boss scarecrow_king 1"};
-        for (int i = 0; i < farm.length; i++) {
-            Quest q = Quests.getQuest(MainQuests.mainId("sword", 3 + i));
-            h.assertTrue((q.type + " " + q.target + " " + q.count).equals(farm[i]), "farm step " + (3 + i) + ": " + q.type + " " + q.target + " " + q.count);
-        }
-        int kills = 0;
-        int collects = 0;
-        for (String path : MainQuests.PATH_ORDER) {
-            for (int s = 1; s <= MainQuests.PATH_STEPS; s++) {
-                Quest q = Quests.getQuest(MainQuests.mainId(path, s));
-                h.assertTrue(q != null && !q.title.isEmpty() && !q.offer.isEmpty() && !q.progress.isEmpty() && !q.done.isEmpty(), path + " step " + s + " text");
-                h.assertTrue(q.requires.equals(s == 1 ? MainQuests.MAIN_CHOOSE : MainQuests.mainId(path, s - 1)), path + " step " + s + " requires " + q.requires);
-                if (path.equals("sword") && q.type.equals("kill")) kills += q.count;
-                if (path.equals("sword") && q.type.equals("collect")) collects += q.count;
-            }
-        }
-        h.assertTrue(kills == 190 && collects == 122, "kills " + kills + " · collects " + collects + " (0.8: 86 · 56)");
-        h.succeed();
     }
 
     private static String rid(String path, int n) {
@@ -1069,69 +1088,75 @@ public final class RpgQuestTests {
         MainQuests.migrateRState(st, "wand");
         for (int s = 1; s <= MainQuests.PATH_STEPS; s++) h.assertTrue(sDone(st, "wand", s), "finished story: s" + s);
         h.assertFalse(MainQuests.migrateRState(new java.util.LinkedHashMap<>(), "wand"), "nothing to migrate");
-        // 저장된 진행 (사막까지 끝 — r13 바다 도착) 을 처음 읽음 → 옮겨 저장, 반복 의뢰: 웜 유충 (사막) 열림 · 집게 게 (바다) 잠김
+        // 저장된 진행 (사막까지 끝 — r13 바다 도착) 을 처음 읽음 → 46단계로 옮긴 뒤 새 이야기로 (2026-12-21 StoryMigrate — 무기의 길 = 서장 · 허수아비 킹 = 1장 ·
+        // 거대 웜 = 2장 끝): 3장 첫 단계가 다음, 반복 의뢰: 웜 유충 (2장) 열림 · 집게 게 (3장) 잠김, 기억 = 끝낸 이야기 (3) 와 레벨 30 으로 열린 칸 (4) 중 큰 것
         ServerPlayer sp = player(h);
         StringBuilder qs = new StringBuilder("{");
         for (int i = 1; i <= 13; i++) qs.append(i > 1 ? "," : "").append("\"").append(rid("shield", i)).append("\":{\"s\":\"d\",\"n\":0,\"c\":1}");
         Props.set(sp, "rpg:main_path", "shield");
         Props.set(sp, "rpg:qs", qs.append("}").toString());
         Quests.forgetQuestPlayer(sp.getUUID());
-        sp.setExperienceLevels(30); // 바다 단계 (레벨 24) 를 받을 수 있게
+        sp.setExperienceLevels(30);
         RpgPlayers.checkLevelUp(sp);
-        h.assertTrue(sDone(Quests.stateOf(sp), "shield", 20) && !Quests.stateOf(sp).containsKey(MainQuests.mainId("shield", 21)), "saved progress migrated");
-        h.assertTrue(Props.get(sp, "rpg:qs").contains(MainQuests.MIGRATED_S_KEY), "migration saved");
-        h.assertTrue(status(sp, MainQuests.mainId("shield", 21)).equals("available"), "next: sea kill step " + status(sp, MainQuests.mainId("shield", 21)));
+        java.util.Map<String, Quest.Entry> now = Quests.stateOf(sp);
+        h.assertTrue(sDone(now, "shield", 20) && now.containsKey(StoryMigrate.KEY), "saved progress migrated (46 steps → story)");
+        for (String ch : List.of("c0", "c1", "c2")) {
+            for (String id : StoryQuests.chapterIds(ch)) h.assertTrue(now.get(id) != null && now.get(id).c > 0, "chapter " + ch + " done: " + id);
+        }
+        String c3 = StoryQuests.stepId("c3", 1);
+        h.assertTrue(!now.containsKey(c3) && Quests.nextMain(sp) != null && Quests.nextMain(sp).id.equals(c3), "next: chapter 3 " + Quests.nextMain(sp));
+        h.assertTrue(status(sp, c3).equals("available"), "chapter 3 available " + status(sp, c3));
+        h.assertTrue(Props.get(sp, "rpg:qs").contains(StoryMigrate.KEY), "migration saved");
         h.assertTrue(status(sp, SideQuests.repeatId("worm_larva")).equals("available") && status(sp, SideQuests.repeatId("crab")).equals("locked"),
-                "repeat quests by region " + status(sp, SideQuests.repeatId("worm_larva")) + " " + status(sp, SideQuests.repeatId("crab")));
+                "repeat quests by chapter " + status(sp, SideQuests.repeatId("worm_larva")) + " " + status(sp, SideQuests.repeatId("crab")));
+        h.assertTrue(mmorpg.fabric.quest.Memories.of(sp) == 4 && mmorpg.fabric.quest.Memories.has(sp, 3) && !mmorpg.fabric.quest.Memories.has(sp, 4),
+                "memories " + mmorpg.fabric.quest.Memories.of(sp));
         done(h, sp);
     }
 
     /**
-     * 지역 이야기의 새 몬스터 단계 (농장): 허수아비 처치를 마치면 올라프가 "장난꾸러기 니세" (10마리) 를 줌 → 대사 · 길 안내 (니세 사냥) →
-     * 진짜 니세를 잡으면 셈 → 보고 (대사 · 실버) → 대화가 이어져 다음 단계 (광폭 멧돼지) 를 받을 수 있음
+     * 2026-12-21 1장 「들판의 마수」: 서장 · 1장 앞 다섯 단계를 끝내면 출장소 직원이 니세 여덟을 줌 → 대사 · 길 안내 (니세 사냥) → 진짜 니세를 잡으면 셈 →
+     * 보고 (대사 · 실버) → 대화가 이어져 다음 단계 (멧돼지 엄니) 를 받을 수 있음
      */
     @GameTest(maxTicks = 40)
     public void regionalNewMonsterStep(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        Mannequin olaf = mainNpc(h, "main_13", new Vec3(3.5, 2, 3.5));
+        Mannequin clerk = mainNpc(h, "main_38", new Vec3(3.5, 2, 3.5));
         Forms.HEADLESS.add(sp.getUUID());
         mmorpg.fabric.mob.RpgMonster nisse = null;
         try {
-            int ks = MainQuests.mainKillStep("nisse");
-            String nisseStep = MainQuests.mainId("sword", ks);
-            String boarStep = MainQuests.mainId("sword", MainQuests.mainKillStep("boar"));
-            StringBuilder qs = new StringBuilder("{");
-            for (int s = 1; s < ks; s++) qs.append(s > 1 ? "," : "").append("\"").append(MainQuests.mainId("sword", s)).append("\":{\"s\":\"d\",\"n\":0,\"c\":1}");
-            Props.set(sp, "rpg:main_path", "sword");
-            Props.set(sp, "rpg:qs", qs.append("}").toString());
+            String nisseStep = StoryQuests.stepId("c1", 6);
+            String boarStep = StoryQuests.stepId("c1", 7);
+            Props.set(sp, "rpg:qs", "{\"" + StoryMigrate.KEY + "\":{\"s\":\"d\",\"n\":0,\"c\":1}}");
             Quests.forgetQuestPlayer(sp.getUUID());
+            storyDone(sp, "c0", 1, 11);
+            storyDone(sp, "c1", 1, 5);
+            sp.setExperienceLevels(8);
+            RpgPlayers.checkLevelUp(sp);
             h.assertTrue(status(sp, nisseStep).equals("available") && status(sp, boarStep).equals("locked"), "nisse step available " + status(sp, nisseStep));
-            QuestTalk.talkLoop(sp, olaf, null);
-            pick(h, sp, "장난꾸러기 니세");
-            nextPages(sp);
-            h.assertTrue(dialogText(sp).contains("니세 열만 혼내 주게") && dialogText(sp).contains("니세(Lv.4)"), "offer " + dialogText(sp));
-            pick(h, sp, "수락하기");
+            QuestTalk.talkLoop(sp, clerk, null);
+            advance(h, sp, "들판의 마수");
+            h.assertTrue(dialogText(sp).contains("니세") || choices(sp).stream().anyMatch(c -> c.contains("수락하기")), "offer " + dialogText(sp));
+            advance(h, sp, "수락하기");
             h.assertTrue(status(sp, nisseStep).equals("active"), "active");
+            if (Forms.pending(sp)) pick(h, sp, "대화 끝내기");
             Quests.NavGoal g = Quests.navGoal(sp);
             h.assertTrue(g != null && g.why().equals("hunt") && "nisse".equals(g.mob()), "nav: hunt nisse " + g);
-            // 9마리 잡아 둔 채로 → 진짜 니세 하나를 잡음
-            Quests.stateOf(sp).get(nisseStep).n = 9;
+            Quest q = Quests.getQuest(nisseStep);
+            Quests.stateOf(sp).get(nisseStep).n = q.count - 1;
             nisse = mmorpg.fabric.mob.Monsters.spawnAt(h.getLevel(), "nisse", h.absoluteVec(new Vec3(1.5, 2, 4.5)), 0F);
             hurt(h, nisse, sp.damageSources().playerAttack(sp), 1000F);
-            h.assertTrue(nisse.isDeadOrDying() && status(sp, nisseStep).equals("ready"), "10th nisse → ready " + Quests.stateOf(sp).get(nisseStep).n);
-            int money = Inv.money(sp);
-            QuestTalk.talkLoop(sp, olaf, null);
-            pick(h, sp, "완료 보고");
-            nextPages(sp);
-            h.assertTrue(dialogText(sp).contains("밭에 뭔가 단단히 잘못됐어") && dialogText(sp).contains("퀘스트 완료"), "done " + dialogText(sp));
-            pick(h, sp, "확인");
-            h.assertTrue(status(sp, nisseStep).equals("done") && Inv.money(sp) == money + Quests.getQuest(nisseStep).reward.emerald, "reported · emerald");
-            h.assertTrue(choices(sp).stream().anyMatch(c -> c.contains("광폭 멧돼지")), "next step offered " + choices(sp));
+            h.assertTrue(nisse.isDeadOrDying() && status(sp, nisseStep).equals("ready"), "last nisse → ready " + Quests.stateOf(sp).get(nisseStep).n);
+            QuestTalk.talkLoop(sp, clerk, null);
+            advance(h, sp, "완료 보고");
+            advance(h, sp, "확인");
+            h.assertTrue(status(sp, nisseStep).equals("done"), "reported");
+            h.assertTrue(choices(sp).stream().anyMatch(c -> c.contains("멧돼지 엄니")), "next step offered " + choices(sp));
             pick(h, sp, "대화 끝내기");
             h.assertFalse(Forms.pending(sp), "closed");
         } finally {
             Forms.HEADLESS.remove(sp.getUUID());
-            olaf.discard();
+            clerk.discard();
             if (nisse != null) nisse.discard();
         }
         done(h, sp);

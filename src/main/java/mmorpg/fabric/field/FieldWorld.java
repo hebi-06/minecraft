@@ -35,6 +35,7 @@ public final class FieldWorld {
         ServerLifecycleEvents.SERVER_STARTED.register(FieldWorld::onStarted);
         FieldPieces.init();
         FieldWaystones.init();
+        WorldMap.init(); // 2026-12-21 세계 지도: 섬은 레벨 + 전투력으로 열림 · 지도에서 누르면 이동
         FieldFog.init(); // 2026-11-28 다리 없음: 섬 사이는 이동 지점 돌로만 (먼 바다는 안개가 밀어냄)
         FieldLifts.init(); // 2026-11-28 나라 섬: 큰 저울 오르내림 발판
         FieldShrines.init(); // 2026-11-28 나라 섬: 벼락받이 사당의 밤 벼락

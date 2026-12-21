@@ -28,6 +28,7 @@ import mmorpg.fabric.quest.MainQuests;
 import mmorpg.fabric.quest.Quest;
 import mmorpg.fabric.quest.Quests;
 import mmorpg.fabric.quest.SideQuests;
+import mmorpg.fabric.quest.StoryQuests;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -95,7 +96,7 @@ public final class RpgMoreMonsterTests {
     @GameTest(maxTicks = 30)
     public void moreMonstersData(GameTestHelper h) {
         List<String> order = Rules.get().strings("MONSTER_ORDER");
-        h.assertTrue(order.size() == 25 && order.containsAll(NEW), "monster order " + order); // 0.32.0 공허 다섯 · 2026-12-04 나라 섬 여섯 (RpgNationMonsterTests) 을 더해 25
+        h.assertTrue(order.size() == 27 && order.containsAll(NEW), "monster order " + order); // 0.32.0 공허 다섯 · 2026-12-04 나라 섬 여섯 (RpgNationMonsterTests) · 2026-12-21 도적 둘을 더해 27
         int prev = 0;
         for (String key : order) {
             Monsters.Kind k = Monsters.kind(key);
@@ -113,8 +114,10 @@ public final class RpgMoreMonsterTests {
             h.assertTrue(GearItems.byId("rpg:loot_" + key) != null && Loot.dropItemIds().contains("rpg:loot_" + key), key + " loot item");
             h.assertTrue(Monsters.soundOf(k.windupSound()) != null && Monsters.soundOf(k.hitSound()) != null, key + " sounds " + k.windupSound() + " / " + k.hitSound());
             Quest rep = Quests.getQuest(SideQuests.repeatId(key));
-            h.assertTrue(rep != null && rep.repeat && rep.afterStep > 0 && rep.afterStep == MainQuests.mainKillStep(key) && rep.target.equals("rpg:loot_" + key),
-                    key + " repeat quest after the main kill step");
+            // 2026-12-21 새 메인 이야기: 그 몬스터를 처음 잡거나 모으는 단계 뒤 (집게 게 · 그렌델은 이야기에 처치 단계가 없어 크라켄 · 약초 정원 뒤)
+            String after = key.equals("crab") ? StoryQuests.stepId("c3", 4) : key.equals("grendel") ? StoryQuests.stepId("c3", 8) : StoryQuests.firstMobStep(key);
+            h.assertTrue(rep != null && rep.repeat && !after.isEmpty() && rep.requires.equals(after) && rep.target.equals("rpg:loot_" + key),
+                    key + " repeat quest after the story step " + after + " (" + (rep == null ? null : rep.requires) + ")");
         }
         h.assertTrue(perRegion.equals(Map.of("farm", 2, "desert", 2, "sea", 2, "north", 2)), "two per region " + perRegion);
         h.assertTrue(Monsters.kind("nisse").hop() != null && Monsters.kind("boar").charge() != null && Monsters.kind("worm_larva").burrow() != null

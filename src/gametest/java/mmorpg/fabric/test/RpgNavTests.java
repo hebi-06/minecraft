@@ -15,6 +15,7 @@ import mmorpg.fabric.quest.MainQuests;
 import mmorpg.fabric.quest.Quest;
 import mmorpg.fabric.quest.QuestTalk;
 import mmorpg.fabric.quest.Quests;
+import mmorpg.fabric.quest.StoryQuests;
 import mmorpg.fabric.ui.FormNet;
 import mmorpg.fabric.ui.Forms;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -216,9 +217,14 @@ public final class RpgNavTests {
         TrainingDummy d = Dummy.spawnDummy(sp);
         try {
             h.assertTrue(d != null, "dummy spawned");
-            Props.set(sp, "rpg:qs", "{\"" + MainQuests.MAIN_START + "\":{\"s\":\"d\",\"n\":0,\"c\":1},\"" + MainQuests.MAIN_TRIAL + "\":{\"s\":\"a\",\"n\":0,\"c\":0,\"t\":[]}}");
+            // 2026-12-21 새 이야기 서장 「무기 익히기」 (1 ~ 7 끝)
+            StringBuilder qs = new StringBuilder("{\"_mig_story\":{\"s\":\"d\",\"n\":0,\"c\":1}");
+            for (int i = 1; i <= 7; i++) qs.append(",\"").append(StoryQuests.stepId("c0", i)).append("\":{\"s\":\"d\",\"n\":0,\"c\":1}");
+            String trial = StoryQuests.stepId("c0", 8);
+            qs.append(",\"").append(trial).append("\":{\"s\":\"a\",\"n\":0,\"c\":0,\"t\":[]}}");
+            Props.set(sp, "rpg:qs", qs.toString());
             Quests.forgetQuestPlayer(sp.getUUID());
-            Quests.pinQuest(sp, MainQuests.MAIN_TRIAL);
+            Quests.pinQuest(sp, trial);
             Quests.NavGoal g = Quests.navGoal(sp);
             h.assertTrue(g != null && g.why().equals("try") && g.main() && g.count() == 6, "try goal " + g);
             Nav.Target t = Nav.resolve(sp, g);

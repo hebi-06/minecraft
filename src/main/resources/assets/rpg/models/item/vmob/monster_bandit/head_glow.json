@@ -1,0 +1,1 @@
+{"textures":{"0":"rpg:item/vmob/monsters_bandit_emissive","particle":"rpg:item/vmob/monsters_bandit_emissive"},"elements":[{"from":[3.955,3.805,3.73],"to":[11.995,11.845,11.77],"faces":{"north":{"uv":[1.0,2.0,2.0,4.0],"texture":"#0"}},"light_emission":15}]}

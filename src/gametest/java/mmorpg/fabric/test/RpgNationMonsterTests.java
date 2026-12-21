@@ -106,7 +106,7 @@ public final class RpgNationMonsterTests {
     @GameTest(environment = "mmorpg:nation_data", maxTicks = 40)
     public void nationMonstersData(GameTestHelper h) {
         List<String> order = Rules.get().strings("MONSTER_ORDER");
-        h.assertTrue(order.size() == 25 && order.containsAll(NATION), "monster order " + order);
+        h.assertTrue(order.size() == 27 && order.containsAll(NATION), "monster order (2026-12-21 + 도적 둘) " + order);
         Obj monsters = Rules.get().obj("MONSTERS");
         Obj rq = Rules.get().obj("REPEAT_QUESTS");
         for (int i = 0; i < NATION.size(); i++) {

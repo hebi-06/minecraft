@@ -15,6 +15,7 @@ import mmorpg.fabric.npc.NpcData;
 import mmorpg.fabric.quest.MainQuests;
 import mmorpg.fabric.quest.QuestTalk;
 import mmorpg.fabric.quest.Quests;
+import mmorpg.fabric.quest.StoryQuests;
 import mmorpg.fabric.ui.FormNet;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -527,17 +528,19 @@ public final class RpgMoreMonsterGallery implements FabricClientGameTest {
         Vec3 at = new Vec3(PX, FLOOR, PZ - 3);
         int olaf = server.computeOnServer(s -> {
             ServerPlayer sp = player(s);
-            StringBuilder qs = new StringBuilder("{");
-            int ks = MainQuests.mainKillStep("nisse");
-            for (int i = 1; i < ks; i++) qs.append(i > 1 ? "," : "").append("\"").append(MainQuests.mainId("sword", i)).append("\":{\"s\":\"d\",\"n\":0,\"c\":1}");
+            // 2026-12-21 새 메인 이야기 1장 「들판의 마수」 (출장소 직원 — 서장 · 1장 1 ~ 5 끝)
+            StringBuilder qs = new StringBuilder("{\"_mig_story\":{\"s\":\"d\",\"n\":0,\"c\":1}");
+            for (String id : StoryQuests.chapterIds("c0")) qs.append(",\"").append(id).append("\":{\"s\":\"d\",\"n\":0,\"c\":1}");
+            for (int i = 1; i <= 5; i++) qs.append(",\"").append(StoryQuests.stepId("c1", i)).append("\":{\"s\":\"d\",\"n\":0,\"c\":1}");
             Props.set(sp, "rpg:main_path", "sword");
             Props.set(sp, "rpg:qs", qs.append("}").toString());
             Quests.forgetQuestPlayer(sp.getUUID());
+            sp.setExperienceLevels(Math.max(8, sp.experienceLevel));
             Mannequin m = NpcData.spawnAt(level(s), at, new Vec3(PX, FLOOR + 1.6, PZ));
-            NpcData.setKey(m, "main_13");
-            NpcData.setName(m, MainQuests.mainNpcByKey("main_13").name());
+            NpcData.setKey(m, "main_38");
+            NpcData.setName(m, MainQuests.mainNpcByKey("main_38").name());
             NpcData.refresh(m, 0);
-            NpcData.setMainRecord("main_13", m, null, null);
+            NpcData.setMainRecord("main_38", m, null, null);
             return m.getId();
         });
         try {
@@ -546,21 +549,21 @@ public final class RpgMoreMonsterGallery implements FabricClientGameTest {
             ctx.waitTicks(10);
             shot(ctx, "m9_q_olaf");
             server.runOnServer(s -> QuestTalk.talkLoop(player(s), level(s).getEntity(olaf), null));
-            if (!waitDialog(ctx, d -> d.choices().stream().anyMatch(c -> c.text().contains("장난꾸러기 니세")), "olaf greeting with the nisse step")) return;
+            if (!waitDialog(ctx, d -> d.choices().stream().anyMatch(c -> c.text().contains("들판의 마수")), "clerk greeting with the nisse step")) return;
             ctx.getInput().setCursorPos(6, 6);
             ctx.waitTicks(2);
             shotFull(ctx, "m9_q_greet");
-            click(ctx, conn, choiceWith(ctx, "장난꾸러기 니세"));
-            if (!waitDialog(ctx, d -> d.text().contains("니세들이 말썽"), "offer page 1")) return;
+            click(ctx, conn, choiceWith(ctx, "들판의 마수"));
+            if (!waitDialog(ctx, d -> d.text().contains("의뢰가 왔어요"), "offer page 1")) return;
             shotFull(ctx, "m9_q_offer1");
             for (int i = 0; i < 4 && choiceWith(ctx, "수락하기") < 0; i++) click(ctx, conn, 0); // 다음 장
-            if (!waitDialog(ctx, d -> d.text().contains("니세 열만 혼내 주게") && d.choices().size() >= 2, "offer last page")) return;
+            if (!waitDialog(ctx, d -> d.text().contains("니세 여덟만 혼내 주세요") && d.choices().size() >= 2, "offer last page")) return;
             ctx.getInput().setCursorPos(6, 6);
             ctx.waitTicks(2);
             shotFull(ctx, "m9_q_offer");
             click(ctx, conn, choiceWith(ctx, "수락하기"));
             ctx.waitTicks(6);
-            String st = server.computeOnServer(s -> Quests.statusOf(player(s), Quests.getQuest(MainQuests.mainId("sword", MainQuests.mainKillStep("nisse")))));
+            String st = server.computeOnServer(s -> Quests.statusOf(player(s), Quests.getQuest(StoryQuests.stepId("c1", 6))));
             check("active".equals(st), "quest: nisse step accepted (" + st + ")");
             shot(ctx, "m9_q_accepted");
         } finally {

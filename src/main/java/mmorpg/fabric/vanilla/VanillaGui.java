@@ -55,7 +55,9 @@ public final class VanillaGui {
         /** 2026-11-08 Forms 상자 창 · 상자 메뉴 (창고 · 쓰레기통) — 줄 1 ~ 6 (containerTitle) */
         FORM1("form_1"), FORM2("form_2"), FORM3("form_3"), FORM4("form_4"), FORM5("form_5"), FORM6("form_6"),
         /** 2026-11-08 꾸미기 전용 창 (VanillaCosmeticPage) */
-        COSMETIC("menu_cosmetic");
+        COSMETIC("menu_cosmetic"),
+        /** 2026-12-21 세계 지도 (VanillaWorldMap — tools/vanilla_map.py, 2배 그림) */
+        MAP("map/map_bg");
 
         public final String file;
 
@@ -380,6 +382,14 @@ public final class VanillaGui {
             Identifier f = row < 0 ? GLYPH_X : glyphFont(row);
             root.append(Component.literal(g[0]).withStyle(Style.EMPTY.withFont(new FontDescription.Resource(f)).withColor(rgb)));
             cursor += Integer.parseInt(g[1]);
+            return this;
+        }
+
+        /** 다른 글꼴의 그림 글자 (지도 섬 · 핀 — 글꼴 font 의 글자 ch, 너비 adv) 를 x (창 왼쪽 기준) 에 */
+        public Title raw(int x, Identifier font, String ch, int adv, int rgb) {
+            move(x);
+            root.append(Component.literal(ch).withStyle(Style.EMPTY.withFont(new FontDescription.Resource(font)).withColor(rgb)));
+            cursor += adv;
             return this;
         }
 

@@ -17,6 +17,7 @@ import mmorpg.fabric.npc.NpcData;
 import mmorpg.fabric.quest.MainQuests;
 import mmorpg.fabric.quest.Quest;
 import mmorpg.fabric.quest.Quests;
+import mmorpg.fabric.quest.StoryQuests;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
@@ -84,7 +85,7 @@ public final class RpgNavGallery implements FabricClientGameTest {
             Vec3 eye = sp.getEyePosition();
             spawned.add(mainNpc(sp.level(), "main_1", new Vec3(-2.5, -60, 2.5), eye));
             spawned.add(mainNpc(sp.level(), "main_2", BRAN_AT, eye));
-            setQuests(sp, "{\"" + MainQuests.MAIN_START + "\":{\"s\":\"a\",\"n\":0,\"c\":0}}", MainQuests.MAIN_START);
+            setQuests(sp, storyUpTo(7, null), StoryQuests.stepId("c0", 8)); // 2026-12-21 새 이야기: 「무기 익히기」 를 받으러 브란에게
         });
         if (!waitHud(ctx, p -> p.visible() && p.mode() == NavNet.NavPayload.ARROW && plainLabel(p).contains("훈련 조교 브란"), "main story arrow")) return;
         NavNet.NavPayload p = ctx.computeOnClient(mc -> NavHud.state());
@@ -183,8 +184,8 @@ public final class RpgNavGallery implements FabricClientGameTest {
 
     private void dummy(ClientGameTestContext ctx, TestServerContext server) {
         server.runCommand("summon rpg:training_dummy 5.5 -60 9.5 {Rotation:[180f,0f]}");
-        server.runOnServer(s -> setQuests(player(s), "{\"" + MainQuests.MAIN_START + "\":{\"s\":\"d\",\"n\":0,\"c\":1},\"" + MainQuests.MAIN_TRIAL
-                + "\":{\"s\":\"a\",\"n\":0,\"c\":0,\"t\":[]}}", MainQuests.MAIN_TRIAL));
+        server.runOnServer(s -> setQuests(player(s), storyUpTo(7, ",\"" + StoryQuests.stepId("c0", 8) + "\":{\"s\":\"a\",\"n\":0,\"c\":0,\"t\":[]}"),
+                StoryQuests.stepId("c0", 8)));
         look(ctx, 0F, 12F);
         if (waitHud(ctx, p -> p.visible() && p.mode() == NavNet.NavPayload.ARROW && plainLabel(p).startsWith("무기 시험"), "weapon trial → dummy")) {
             NavNet.NavPayload p = ctx.computeOnClient(mc -> NavHud.state());
@@ -205,7 +206,7 @@ public final class RpgNavGallery implements FabricClientGameTest {
             ServerPlayer sp = player(s);
             Vec3 eye = sp.getEyePosition();
             spawned.add(mainNpc(sp.level(), "main_2", BRAN_AT, eye));
-            setQuests(sp, "{\"" + MainQuests.MAIN_START + "\":{\"s\":\"a\",\"n\":0,\"c\":0}}", MainQuests.MAIN_START);
+            setQuests(sp, storyUpTo(7, null), StoryQuests.stepId("c0", 8));
         });
         look(ctx, 0F, 0F);
         if (!waitHud(ctx, p -> p.visible() && p.mode() == NavNet.NavPayload.ARROW, "arrow before hiding")) return;
@@ -259,6 +260,14 @@ public final class RpgNavGallery implements FabricClientGameTest {
     }
 
     /** 플레이어 진행을 이것으로 바꾸고 그 퀘스트를 길 안내로 고름 (서버 스레드) */
+    /** 2026-12-21 새 이야기 서장 1 ~ n 을 끝낸 기록 (+ more) */
+    private static String storyUpTo(int n, String more) {
+        StringBuilder b = new StringBuilder("{\"_mig_story\":{\"s\":\"d\",\"n\":0,\"c\":1}");
+        for (int i = 1; i <= n; i++) b.append(",\"").append(StoryQuests.stepId("c0", i)).append("\":{\"s\":\"d\",\"n\":0,\"c\":1}");
+        if (more != null) b.append(more);
+        return b.append("}").toString();
+    }
+
     private static void setQuests(ServerPlayer sp, String json, String pin) {
         Props.set(sp, "rpg:qs", json);
         Quests.forgetQuestPlayer(sp.getUUID());

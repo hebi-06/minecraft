@@ -38,7 +38,7 @@ import java.util.function.Consumer;
 public final class VanillaMenu {
     private VanillaMenu() {}
 
-    public enum Page { HOME, STATS, EQUIP, SKILLS, TREE, GACHA, COSMETIC }
+    public enum Page { HOME, STATS, EQUIP, SKILLS, TREE, GACHA, COSMETIC, MAP }
 
     /** 홈 타일 그림 (VanillaPack 이 rpg:vtile/&lt;이름&gt; 아이템 모델로 — 게임 아이템 그림, 칸 밖까지 1.5배) */
     public static final Map<String, String> TILES = new LinkedHashMap<>();
@@ -160,7 +160,7 @@ public final class VanillaMenu {
 
         /** 이 쪽이 가방 자리에 진짜 가방을 비추는지 (스탯 트리는 그 자리를 단추판으로, 뽑기 확인 창은 어둡게 덮음) */
         boolean showsBag() {
-            return page != Page.TREE && !(page == Page.GACHA && gachaConfirm > 0);
+            return page != Page.TREE && page != Page.MAP && !(page == Page.GACHA && gachaConfirm > 0);
         }
 
         void show(Page p) {
@@ -186,8 +186,9 @@ public final class VanillaMenu {
                 case TREE -> VanillaGui.Bg.TREE;
                 case GACHA -> gachaConfirm > 0 ? VanillaGui.Bg.GACHA_CONFIRM : VanillaGui.Bg.GACHA;
                 case COSMETIC -> VanillaGui.Bg.COSMETIC;
+                case MAP -> VanillaGui.Bg.MAP;
             });
-            if (page != Page.GACHA && page != Page.COSMETIC) tabs(); // 뽑기 · 꾸미기는 전용 창 (위 탭 없음 — 돌아가기 단추)
+            if (page != Page.GACHA && page != Page.COSMETIC && page != Page.MAP) tabs(); // 뽑기 · 꾸미기 · 지도는 전용 창 (위 탭 없음)
             if (showsBag()) mirrorBag();
             switch (page) {
                 case HOME -> home(t);
@@ -197,6 +198,7 @@ public final class VanillaMenu {
                 case TREE -> VanillaTree.render(this, t);
                 case GACHA -> VanillaGacha.render(this, t);
                 case COSMETIC -> VanillaCosmeticPage.render(this, t);
+                case MAP -> VanillaWorldMap.render(this, t);
             }
             setTitle(t.build());
         }
@@ -289,8 +291,11 @@ public final class VanillaMenu {
 
             quick(0, "§e퀘스트", "§7받은 퀘스트 · 진행", p -> RpgNet.statAction(p, "quest"));
             quick(1, "§d창고", "§7엔더 창고 (큰 상자 5개)", p -> RpgNet.statAction(p, "ender"));
-            quick(2, "§6탈것", "§7고른 탈것을 불러 탐 · 타고 있으면 돌려보냄", p -> RpgNet.statAction(p, "mount"));
-            quick(3, "§6탈것 고르기", "§7탈 것 고르기", p -> RpgNet.statAction(p, "mount_select"));
+            // 2026-12-21 칸 3 = 세계 지도 (탈것 고르기는 탈것 단추 우클릭)
+            set(5, 2, VanillaGui.blank("§6탈것", List.of("§7고른 탈것을 불러 탐 · 타고 있으면 돌려보냄", "", "§e좌클릭 §7부르기 · 돌려보내기", "§e우클릭 §7탈것 고르기")),
+                    (slot, click, action, gui) -> closeThen(p -> RpgNet.statAction(p, click.isRight ? "mount_select" : "mount")));
+            set(5, 3, VanillaGui.blank("§b지도", List.of("§7세계 지도 — 섬을 누르면 그 섬으로 이동", "§7섬은 레벨 · 전투력이 되면 열림", "", "§e눌러서 열기")),
+                    left(() -> show(Page.MAP)));
             quick(4, "§6유물", "§7꽂은 유물 요약 (채팅)", mmorpg.fabric.relic.RelicSystem::open);
             set(5, 5, VanillaGui.blank("§a스탯 트리", List.of("§7스탯마다 열리는 칸 · 고를 갈래", "", "§e눌러서 열기")), left(() -> show(Page.TREE)));
             set(5, 6, VanillaGui.blank("§d꾸미기", List.of("§7무기 스킨 · 갑옷 숨기기 · 스킨 · 머리 · 등 장식 · 오라 · 칭호", "", "§e눌러서 열기")),

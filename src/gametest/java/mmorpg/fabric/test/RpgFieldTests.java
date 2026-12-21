@@ -137,11 +137,28 @@ public final class RpgFieldTests {
         ServerPlayer sp = h.makeMockServerPlayerInLevel();
         FieldWaystones.Stone farm = stones.get(1);
         FieldWaystones.Stone desert = stones.get(2);
+        // 2026-12-21 세계 지도 (WorldMap): 섬은 레벨 + 가장 높았던 전투력으로 열림 (농장 섬 3렙 · 700, 사막 섬 10렙 · 1,300, 번개 나라 20렙 · 2,200) — 한 번 열리면 기록
+        mmorpg.fabric.field.WorldMap.reset(sp);
         sp.experienceLevel = 1;
-        h.assertTrue(FieldWaystones.open(sp, stones.get(0)) && FieldWaystones.open(sp, farm) && !FieldWaystones.open(sp, desert),
-                "level 1: square · farm open, desert locked");
-        sp.experienceLevel = desert.level();
-        h.assertTrue(FieldWaystones.open(sp, desert), "level " + desert.level() + ": desert open");
+        h.assertTrue(FieldWaystones.open(sp, stones.get(0)) && !FieldWaystones.open(sp, farm) && !FieldWaystones.open(sp, desert),
+                "level 1: square open, farm · desert locked");
+        mmorpg.fabric.Props.set(sp, "rpg:cp_best", "9999");
+        sp.experienceLevel = 2;
+        h.assertTrue(mmorpg.fabric.field.WorldMap.check(sp) == 0 && !FieldWaystones.open(sp, farm), "level 2 (CP enough): farm still locked");
+        sp.experienceLevel = 3;
+        h.assertTrue(mmorpg.fabric.field.WorldMap.check(sp) == 1 && FieldWaystones.open(sp, farm) && !FieldWaystones.open(sp, desert), "level 3: farm open");
+        sp.experienceLevel = 10;
+        h.assertTrue(mmorpg.fabric.field.WorldMap.check(sp) == 1 && FieldWaystones.open(sp, desert), "level 10: desert open");
+        sp.experienceLevel = 1;
+        h.assertTrue(FieldWaystones.open(sp, farm) && FieldWaystones.open(sp, desert), "opened islands stay open (recorded)");
+        mmorpg.fabric.field.WorldMap.Island thunder = mmorpg.fabric.field.WorldMap.island("thunder");
+        mmorpg.fabric.Props.set(sp, "rpg:cp_best", "1500");
+        sp.experienceLevel = 20;
+        h.assertTrue(mmorpg.fabric.field.WorldMap.bestCp(sp) < thunder.cp() && mmorpg.fabric.field.WorldMap.check(sp) == 0
+                && !mmorpg.fabric.field.WorldMap.unlocked(sp, thunder), "level 20 · CP 1,500: thunder locked (needs " + thunder.cp() + ")");
+        mmorpg.fabric.Props.set(sp, "rpg:cp_best", String.valueOf(thunder.cp()));
+        h.assertTrue(mmorpg.fabric.field.WorldMap.check(sp) == 1 && mmorpg.fabric.field.WorldMap.unlocked(sp, thunder), "CP " + thunder.cp() + ": thunder open");
+        h.assertTrue(mmorpg.fabric.field.WorldMap.island(desert.island()) != null && mmorpg.fabric.field.WorldMap.island("serpent").id().equals("tides"), "islands");
         // 안개: 마을 섬 가운데에서 동쪽으로 — push 밖 첫 칸 · back 밖 첫 칸
         double xPush = Double.NaN;
         double xBack = Double.NaN;

@@ -42,6 +42,9 @@ EGGS = {
     "void_jelly": ("#2e2152", "#ff8ef0"),
     "void_borer": ("#2c2150", "#b46cff"),
     "void_behemoth": ("#1b1430", "#8e4cff"),
+    # 2026-12-21 새 메인 이야기 도적 (tools/monster_art_story.py)
+    "bandit": ("#56593a", "#8c2f26"),
+    "bandit_desert": ("#c4a06a", "#6e2a24"),
     # 2026-12-04 나라 섬 몬스터 (번개 · 바위)
     "kappa": ("#3f8f6a", "#9fe7ff"),
     "kamaitachi": ("#e7dcc0", "#9effd2"),

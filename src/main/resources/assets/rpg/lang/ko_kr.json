@@ -253,5 +253,7 @@
   "block.rpg.altar_void_knight_pass": "공허 기사 제단 (길목)",
   "entity.rpg.story_hel": "헬",
   "entity.rpg.story_hel_phantom": "헬의 환영",
-  "block.rpg.altar_hel_story": "헬 제단 (이야기)"
+  "block.rpg.altar_hel_story": "헬 제단 (이야기)",
+  "entity.rpg.bandit": "굶은 도적",
+  "entity.rpg.bandit_desert": "모래 도적"
 }

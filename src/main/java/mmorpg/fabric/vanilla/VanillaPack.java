@@ -162,6 +162,7 @@ final class VanillaPack {
             }
             glyphFonts(builder, dir, gson);
             cineFonts(builder, dir.resolve("cine"), gson);
+            mapFonts(builder, dir.resolve("map"), gson);
             hudFonts(builder, dir.resolve("hud"), rows, numRows, nums.get("space").getAsInt(), gson);
             partyFonts(builder, dir.resolve("party"), rows, numRows, nums.get("space").getAsInt(), gson);
             int big = bigRunes(builder, root);
@@ -309,6 +310,27 @@ final class VanillaPack {
             for (Path png : (Iterable<Path>) files::iterator) {
                 String name = png.getFileName().toString();
                 if (name.endsWith(".png")) builder.addData("assets/" + Mmorpg.NS + "/textures/gui/cine/" + name, Files.readAllBytes(png));
+            }
+        }
+        com.google.gson.JsonObject fonts = com.google.gson.JsonParser.parseString(Files.readString(meta, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("fonts");
+        for (String f : fonts.keySet()) {
+            builder.addStringData("assets/" + Mmorpg.NS + "/font/" + f + ".json", gson.toJson(providers(fonts.getAsJsonArray(f))));
+        }
+    }
+
+    /**
+     * 2026-12-21 세계 지도 (VanillaWorldMap — tools/vanilla_map.py): 그림 rpg:gui/map/*.png (바탕 map_bg 는 Bg 가 넣음) · 글꼴 rpg:map_*
+     * (map.json 의 fonts — 섬마다 세로 자리가 정해진 제공자 목록 그대로)
+     */
+    private static void mapFonts(eu.pb4.polymer.resourcepack.api.ResourcePackBuilder builder, Path dir, com.google.gson.Gson gson) throws IOException {
+        Path meta = dir.resolve("map.json");
+        if (!Files.exists(meta)) return;
+        try (var files = Files.list(dir)) {
+            for (Path png : (Iterable<Path>) files::iterator) {
+                String name = png.getFileName().toString();
+                if (name.endsWith(".png") && !name.equals("map_bg.png")) {
+                    builder.addData("assets/" + Mmorpg.NS + "/textures/gui/map/" + name, Files.readAllBytes(png));
+                }
             }
         }
         com.google.gson.JsonObject fonts = com.google.gson.JsonParser.parseString(Files.readString(meta, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("fonts");
