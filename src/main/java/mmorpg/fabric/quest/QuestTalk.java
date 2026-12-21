@@ -366,9 +366,10 @@ public final class QuestTalk {
         Quests.finish(sp, q, reward);
         QuestFx.pathFx(sp, type);
         // 2026-12-21 새 메인 이야기: 다음 단계 (같은 조교가 주면 바로 받음)
-        Quest nx = Quests.nextMain(sp);
-        if (nx != null && nx.giver.equals(q.giver) && status(sp, nx).equals("available")) Quests.accept(sp, nx);
-        else nx = null;
+        Quest after = Quests.nextMain(sp);
+        boolean take = after != null && after.giver.equals(q.giver) && status(sp, after).equals("available");
+        if (take) Quests.accept(sp, after);
+        Quest nx = take ? after : null;
         String doneText = q.doneBy != null ? q.doneBy.getOrDefault(type, "") : "";
         DialogForm.showPages(sp, name, doneText, "이제 들판이다.", text -> {
             if (text == null) {

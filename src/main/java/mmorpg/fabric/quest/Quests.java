@@ -542,8 +542,8 @@ public final class Quests {
     /** 2026-12-21 스킬 칸 (SkillBar) 에 낀 서로 다른 룬 수 */
     public static int runeCount(ServerPlayer sp) {
         java.util.Set<String> ids = new java.util.HashSet<>();
-        for (int i = 0; i < mmorpg.fabric.skill.SkillBar.SIZE; i++) {
-            mmorpg.core.Runes.Rune r = mmorpg.fabric.rune.RuneItems.runeOf(mmorpg.fabric.skill.SkillBar.get(sp, i));
+        for (int i = 0; i < mmorpg.fabric.rune.SkillBar.SIZE; i++) {
+            mmorpg.core.Runes.Rune r = mmorpg.fabric.rune.RuneItems.runeOf(mmorpg.fabric.rune.SkillBar.get(sp, i));
             if (r != null) ids.add(r.id());
         }
         return ids.size();
