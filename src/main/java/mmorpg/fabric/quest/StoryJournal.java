@@ -137,7 +137,7 @@ public final class StoryJournal {
             boolean fin = states.get(i) == State.DONE;
             form.choice((fin ? "§a✔ §f" : "§e▶ §f§l") + shown.get(i).name() + (fin ? "" : " §r§7(지금)"), fin ? DialogForm.OK : DialogForm.ACTIVE);
         }
-        form.choice(back == null ? "§7닫기" : "§7◀ 퀘스트 목록", DialogForm.BYE);
+        if (back != null) form.choice("§7◀ 퀘스트 목록", DialogForm.BYE); // 닫기는 창 아래 단추 (Esc)
         form.show(sp, sel -> {
             if (sel < 0) return;
             if (sel >= shown.size()) {

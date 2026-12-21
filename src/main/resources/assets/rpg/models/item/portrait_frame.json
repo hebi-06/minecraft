@@ -6,15 +6,47 @@
   "gui_light": "front",
   "elements": [
     {
-      "from": [0, 0, 8],
-      "to": [16, 16, 8],
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        16,
+        8
+      ],
       "shade": false,
       "faces": {
-        "south": {"uv": [0, 0, 16, 16], "texture": "#frame"}
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#frame"
+        }
       }
     }
   ],
   "display": {
-    "gui": {"rotation": [0, 0, 0], "translation": [0, 0, -40], "scale": [4, 4, 4]}
+    "gui": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        24,
+        -24,
+        40
+      ],
+      "scale": [
+        4,
+        4,
+        4
+      ]
+    }
   }
 }

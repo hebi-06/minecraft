@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "rpg:item/portrait_head",
+    "model": {
+      "type": "minecraft:player_head"
+    }
+  },
+  "oversized_in_gui": true
+}
