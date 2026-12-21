@@ -294,8 +294,9 @@ public final class VanillaMenu {
             // 2026-12-21 칸 3 = 세계 지도 (탈것 고르기는 탈것 단추 우클릭)
             set(5, 2, VanillaGui.blank("§6탈것", List.of("§7고른 탈것을 불러 탐 · 타고 있으면 돌려보냄", "", "§e좌클릭 §7부르기 · 돌려보내기", "§e우클릭 §7탈것 고르기")),
                     (slot, click, action, gui) -> closeThen(p -> RpgNet.statAction(p, click.isRight ? "mount_select" : "mount")));
-            set(5, 3, VanillaGui.blank("§b지도", List.of("§7세계 지도 — 섬을 누르면 그 섬으로 이동", "§7섬은 레벨 · 전투력이 되면 열림", "", "§e눌러서 열기")),
-                    left(() -> show(Page.MAP)));
+            // 2026-12-22 사용자 "메뉴창에서 하는 TP는 해당 섬 위치 이동으로" — 섬 안 이동 (다른 섬은 항구의 뱃사공 · 세계 지도)
+            set(5, 3, VanillaGui.blank("§b이동", List.of("§7이 섬 안 주요 장소로 바로 이동", "§7마을 · 항구 · 사냥터 · 보스 제단 · 지금 퀘스트", "§7다른 섬으로는 §b항구의 뱃사공", "", "§e눌러서 열기")),
+                    left(() -> closeThen(mmorpg.fabric.field.IslandTravel::open)));
             quick(4, "§6유물", "§7꽂은 유물 요약 (채팅)", mmorpg.fabric.relic.RelicSystem::open);
             set(5, 5, VanillaGui.blank("§a스탯 트리", List.of("§7스탯마다 열리는 칸 · 고를 갈래", "", "§e눌러서 열기")), left(() -> show(Page.TREE)));
             set(5, 6, VanillaGui.blank("§d꾸미기", List.of("§7무기 스킨 · 갑옷 숨기기 · 스킨 · 머리 · 등 장식 · 오라 · 칭호", "", "§e눌러서 열기")),

@@ -247,6 +247,12 @@ public final class FieldCamps {
         if (R < core + 10) return;
         FieldPlan.Island is = t.plan().island(s.island());
         double toIsland = is == null ? 0 : Math.atan2(is.z() - z, is.x() - x);
+        // 2026-12-22 항구 쪽에도 성문 (FieldHarbor)
+        double ha = FieldHarbor.angleFrom(t, s.id(), x, z);
+        if (!Double.isNaN(ha)) {
+            extra = java.util.Arrays.copyOf(extra, extra.length + 1);
+            extra[extra.length - 1] = ha;
+        }
         double[] gates = FieldBurg.gates(t, x, z, R, toIsland, extra);
         FieldBurg.build(th, x, z, g, R, core, gates, keep, seed, pieces, more);
     }

@@ -160,24 +160,29 @@ public final class FieldWaystones {
         Stone here = at(pos);
         if (here == null) return InteractionResult.PASS;
         learn(sp, here, true);
-        WorldMap.open(sp);
+        // 2026-12-22 이동 지점 돌 = 섬 안 이동 (다른 섬으로는 항구의 뱃사공)
+        IslandTravel.open(sp);
         return InteractionResult.SUCCESS;
     }
 
     static void travel(ServerPlayer sp, Stone to) {
+        travelTo(sp, new Vec3(to.pos().getX() + 0.5, to.pos().getY() - 1, to.pos().getZ() + 2.5), 180F, to.name());
+    }
+
+    /** 2026-12-22 아무 자리로 (항구 · 섬 안 이동): 빛 고리 · 소리 · 순간 이동 */
+    static void travelTo(ServerPlayer sp, Vec3 dest, float yaw, String name) {
         ServerLevel level = sp.level();
         Vec3 from = sp.position();
         ring(level, from, 1.1, 3);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, from.x, from.y + 1, from.z, 40, 0.3, 0.8, 0.3, 0.05);
         SkillFx.play(level, "mob.endermen.portal", from, 1.2, 0.8);
-        level.getChunk(to.pos());
-        Vec3 dest = new Vec3(to.pos().getX() + 0.5, to.pos().getY() - 1, to.pos().getZ() + 2.5);
+        level.getChunk(BlockPos.containing(dest));
         sp.stopRiding();
-        sp.teleportTo(level, dest.x, dest.y, dest.z, java.util.Set.of(), 180F, 0F, true);
+        sp.teleportTo(level, dest.x, dest.y, dest.z, java.util.Set.of(), yaw, 0F, true);
         SkillFx.playFor(sp, "random.orb", 0.7, 1);
         ring(level, dest, 1.2, 3);
         level.sendParticles(ParticleTypes.END_ROD, dest.x, dest.y + 1, dest.z, 24, 0.25, 0.9, 0.25, 0.02);
-        Notify.notify(sp, "§b[이동 지점] §f" + to.name(), 60);
+        Notify.notify(sp, "§b[이동] §f" + name, 60);
     }
 
     /** 끝막대 빛 고리 n 단 (발 · 허리 · 머리) */

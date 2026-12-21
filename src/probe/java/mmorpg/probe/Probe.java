@@ -369,13 +369,13 @@ public final class Probe implements ClientModInitializer {
             // 2026-12-22 화면에 열린 대화창의 N 번째 단추를 실제로 누름 (클라이언트 쪽 동작 — 다음 장 (show_dialog) 이 서버 없이 바로 열리는지)
             int n = Integer.parseInt(cmd.substring(6).trim());
             java.util.List<net.minecraft.client.gui.components.Button> buttons = new java.util.ArrayList<>();
-            if (mc.screen != null) {
-                for (var c : mc.screen.children()) if (c instanceof net.minecraft.client.gui.components.Button b) buttons.add(b);
+            if (mc.gui.screen() != null) {
+                for (var c : mc.gui.screen().children()) if (c instanceof net.minecraft.client.gui.components.Button b) buttons.add(b);
             }
-            log("press " + n + " of " + buttons.size() + " on " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+            log("press " + n + " of " + buttons.size() + " on " + (mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
             if (n >= 0 && n < buttons.size()) pressButton(buttons.get(n));
         } else if (cmd.equals("screen") && mc.player != null) {
-            log("screen " + (mc.screen == null ? "none" : mc.screen.getClass().getName() + " title " + mc.screen.getTitle().getString()));
+            log("screen " + (mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getName() + " title " + mc.gui.screen().getTitle().getString()));
         } else if (cmd.startsWith("submit ") && mc.player != null) {
             // 입력창 확인 (CustomAll: 입력 칸 값 + 덧붙인 {id, sel, n}) — 글자 · 고른 칸 id · 숫자 막대 (float) · 켜고 끄기 (byte)
             CompoundTag tag = new CompoundTag();

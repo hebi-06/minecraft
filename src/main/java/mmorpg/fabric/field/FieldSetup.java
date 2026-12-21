@@ -195,7 +195,8 @@ public final class FieldSetup {
         for (Blueprint.Mark m : marks) {
             Vec3 at = new Vec3(m.x(), m.y(), m.z());
             // 세우는 자리표만 (이동 지점 · 오르내림 발판 · 벼락 자리는 다른 곳이 씀)
-            boolean place = m.id().equals("dummy") || m.id().startsWith("npc_") || m.id().startsWith("shop_") || m.id().equals("job") || m.id().startsWith("job_");
+            boolean place = m.id().equals("dummy") || m.id().startsWith("npc_") || m.id().startsWith("shop_") || m.id().equals("job") || m.id().startsWith("job_")
+                    || m.id().startsWith("ferry_");
             if (!place || !todo.contains(islandOf(t, m.x(), m.z()))) continue;
             level.getChunk(BlockPos.containing(at));
             Vec3 face = at.add(dir(m.facing()).scale(5)).add(0, 1.6, 0);
@@ -212,6 +213,14 @@ public final class FieldSetup {
             if (m.id().startsWith("shop_")) {
                 Mannequin npc = NpcData.spawnAt(level, at, face);
                 NpcEditor.applyRole(npc, "shop", m.id().substring(5));
+                npcs++;
+                continue;
+            }
+            // 2026-12-22 항구 뱃사공 (누르면 세계 지도 — 다른 섬으로는 항구에서)
+            if (m.id().startsWith("ferry_")) {
+                Mannequin npc = NpcData.spawnAt(level, at, face);
+                NpcData.setKey(npc, m.id());
+                NpcData.setName(npc, "뱃사공");
                 npcs++;
                 continue;
             }

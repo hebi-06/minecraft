@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import mmorpg.core.field.Blueprint;
 import mmorpg.core.field.FieldPlan;
 import mmorpg.core.field.FieldTerrain;
 import mmorpg.fabric.CombatPowers;
@@ -202,8 +203,8 @@ public final class WorldMap {
         return null;
     }
 
-    /** 모으는 중 (사람 → 끝나는 틱 · 갈 돌) */
-    private record Cast(FieldWaystones.Stone to, Vec3 at, int start, Island island) {}
+    /** 모으는 중 (갈 자리 · 바라볼 쪽 · 그곳 이름 · 큰 글자 · 모으기 시작 자리 · 틱) */
+    private record Cast(Vec3 dest, float yaw, String place, String title, Vec3 at, int start) {}
 
     private static final Map<UUID, Cast> CASTING = new ConcurrentHashMap<>();
     static final int CAST_TICKS = 20;
@@ -222,6 +223,16 @@ public final class WorldMap {
             SkillFx.playFor(sp, "note.bass", 0.6, 0.5);
             return false;
         }
+        // 2026-12-22 배로 가면 그 섬의 항구에 내림 (항구가 없는 섬 · 둘째 돌은 이동 지점 돌 앞)
+        Blueprint.Mark harbor = second ? null : mark("harbor_" + i.id());
+        if (harbor != null) {
+            Vec3 dest = new Vec3(harbor.x(), harbor.y(), harbor.z());
+            if (dest.distanceToSqr(sp.position()) < 36) {
+                Notify.notify(sp, "§b[지도] §7이미 " + i.name() + " 항구에 있습니다", 60);
+                return false;
+            }
+            return cast(sp, dest, yawOf(harbor.facing()), i.name() + " 항구", i.name());
+        }
         String id = i.stones().get(second && i.stones().size() > 1 ? 1 : 0);
         FieldWaystones.Stone to = null;
         for (FieldWaystones.Stone s : FieldWaystones.stones()) if (s.id().equals(id)) to = s;
@@ -230,10 +241,37 @@ public final class WorldMap {
             Notify.notify(sp, "§b[지도] §7이미 " + to.name() + " §7에 있습니다", 60);
             return false;
         }
-        CASTING.put(sp.getUUID(), new Cast(to, sp.position(), sp.level().getServer().getTickCount(), i));
+        return cast(sp, new Vec3(to.pos().getX() + 0.5, to.pos().getY() - 1, to.pos().getZ() + 2.5), 180F, to.name(), i.name());
+    }
+
+    /** 1초 모은 뒤 그 자리로 (섬 안 이동도 — IslandTravel). 시작했으면 true */
+    public static boolean cast(ServerPlayer sp, Vec3 dest, float yaw, String place, String title) {
+        String why = blocked(sp);
+        if (why != null) {
+            Notify.notify(sp, "§b[이동] §c" + why, 80);
+            SkillFx.playFor(sp, "note.bass", 0.6, 0.5);
+            return false;
+        }
+        CASTING.put(sp.getUUID(), new Cast(dest, yaw, place, title, sp.position(), sp.level().getServer().getTickCount()));
         SkillFx.playFor(sp, "block.beacon.activate", 1.6, 0.6);
-        Notify.bar(sp, "§b✦ §f" + i.name() + " §7(으)로 이동하는 중…");
+        Notify.bar(sp, "§b✦ §f" + place + " §7(으)로 이동하는 중…");
         return true;
+    }
+
+    /** 섬 맵 자리표 (없으면 null) */
+    static Blueprint.Mark mark(String id) {
+        for (Blueprint.Mark m : mmorpg.core.field.FieldBuild.build(FieldWorld.terrain()).marks()) if (m.id().equals(id)) return m;
+        return null;
+    }
+
+    /** 자리표 방향 → 바라보는 각 (남 0 · 서 90 · 북 180 · 동 −90) */
+    static float yawOf(String facing) {
+        return switch (facing) {
+            case "west" -> 90F;
+            case "north" -> 180F;
+            case "east" -> -90F;
+            default -> 0F;
+        };
     }
 
     private static int clock;
@@ -281,10 +319,9 @@ public final class WorldMap {
                 Notify.notify(sp, "§b[지도] §c" + why, 80);
                 continue;
             }
-            FieldWaystones.travel(sp, c.to());
-            Island i = c.island();
+            FieldWaystones.travelTo(sp, c.dest(), c.yaw(), c.place());
             mmorpg.fabric.Tasks.later(6, () -> {
-                if (!sp.isRemoved()) Notify.title(sp, "§f" + i.name(), "§7" + c.to().name(), 6, 40, 14);
+                if (!sp.isRemoved()) Notify.title(sp, "§f" + c.title(), "§7" + c.place(), 6, 40, 14);
             });
         }
     }

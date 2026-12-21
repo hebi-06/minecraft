@@ -47,6 +47,10 @@ public final class QuestSystem {
         });
         // 무기 시험 (무기 종류마다 한 번씩 맞히기)
         RpgCombat.addWeaponHitHook((attacker, victim, w, bonus) -> Quests.onWeaponHit(attacker, victim, w));
+        // 2026-12-22 오른쪽 퀘스트 알림판 (모드 없는 클라이언트 — 1초마다 바뀐 줄만)
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (Tasks.now() % 20 == 7) QuestTracker.tick(server);
+        });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (Tasks.now() % 40 != 0) return;
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) {

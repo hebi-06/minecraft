@@ -79,12 +79,14 @@ public final class Npcs {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             long now = Tasks.now();
             if (now % 10 == 0) effectsTick(server, now);
+            if (now % 20 == 5) QuestMarkers.tick(server, now); // 2026-12-22 머리 위 큰 "!" · "?" (그 사람에게만)
             lookTick(server);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TOOL_TAP.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             TOOL_TAP.clear();
             NEAR_SINCE.clear();
+            QuestMarkers.clear();
         });
     }
 
@@ -119,6 +121,16 @@ public final class Npcs {
             return InteractionResult.SUCCESS;
         }
         if (Forms.isOpen(sp)) return InteractionResult.SUCCESS;
+        // 2026-12-22 항구 뱃사공: 세계 지도 (다른 섬으로 — 섬 안 이동은 메뉴 · 이동 지점 돌)
+        if (NpcData.key(npc).startsWith("ferry_")) {
+            Tasks.later(1, () -> {
+                if (!sp.isRemoved() && npc.isAlive() && !Forms.isOpen(sp)) {
+                    SkillFx.playFor(sp, "block.bell.use", 1.2, 0.6);
+                    mmorpg.fabric.field.WorldMap.open(sp);
+                }
+            });
+            return InteractionResult.SUCCESS;
+        }
         Tasks.later(1, () -> {
             if (!sp.isRemoved() && npc.isAlive() && !Forms.isOpen(sp)) talkTo.accept(sp, npc);
         });
@@ -178,6 +190,7 @@ public final class Npcs {
         if (smith) return "§6§l[대장장이] §r§f" + name + " §7- 눌러서 무기 강화·레벨 올리기";
         if (runesmith) return "§d§l[룬술사] §r§f" + name + " §7- 눌러서 룬 갈기·돌파·뽑기권";
         if (job) return "§b§l[직업 교관] §r§f" + name + " §7- 눌러서 전직·직업 바꾸기 (10렙부터)";
+        if ("뱃사공".equals(name)) return "§b§l[항구] §r§f뱃사공 §7- 눌러서 배 타기 (다른 섬으로)";
         if (lv >= 0) return "§a§l[상점] §r§f" + name + " §7- 눌러서 무기·갑옷 상점·전리품 팔기";
         return "§f" + name + " §7- 눌러서 대화하기";
     }

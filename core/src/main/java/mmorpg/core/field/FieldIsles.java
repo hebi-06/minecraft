@@ -90,6 +90,7 @@ public final class FieldIsles {
             else if (s.r() > 0) keep.add(new double[] {s.x(), s.z(), s.r() + 8});
         }
         for (FieldTerrain.Crossing c : t.crossings()) keep.add(new double[] {c.x(), c.z(), c.half() + 8});
+        for (FieldHarbor.Harbor h : FieldHarbor.harbors(t)) keep.add(new double[] {h.x(), h.z(), 22}); // 2026-12-22 항구
         bigKeep(t, keep);
         return keep;
     }

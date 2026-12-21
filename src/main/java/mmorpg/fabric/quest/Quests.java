@@ -764,6 +764,11 @@ public final class Quests {
         if (who.isEmpty()) who = MainQuests.mainNpcCall(to);
         String where = q.type.equals("talk") ? "" : " §7- " + (who.isEmpty() ? giverName(q) : who) + "에게 " + (to.equals(q.giver) ? "돌아가세요" : "가세요");
         Notify.notify(sp, "§a§l퀘스트 목표 달성! §r§f" + q.title + where, 80);
+        // 2026-12-22 사용자 "퀘스트 완료하면 누구한테 가야하는지 표기 잘보이게": 큰 글자로도 (머리 위 "?" · 화면 위 길 안내 막대 · 오른쪽 알림판이 그 NPC 를 가리킴)
+        if (!q.type.equals("talk")) {
+            String name = who.isEmpty() ? giverName(q) : who;
+            Notify.title(sp, "§a§l목표 달성!", "§e" + name + "§f에게 " + (to.equals(q.giver) ? "돌아가세요" : "가세요") + " §7(머리 위 §e?§7)", 5, 60, 15);
+        }
         SkillFx.playFor(sp, "random.levelup", 1.4, 0.8);
         QuestFx.sparkle(sp, "minecraft:totem_particle");
     }

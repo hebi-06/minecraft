@@ -168,6 +168,7 @@ public final class Nav {
     /** 나간 플레이어 (forgetNav) */
     public static void forgetNav(UUID id) {
         STATES.remove(id);
+        VanillaNav.hide(id);
     }
 
     /** 다음 틱에 갈 곳을 다시 정함 (/nav · 퀘스트를 받음 · 목표를 채움 · 보고 · 끄고 켬 — Quests.onNavChange) */
@@ -582,6 +583,7 @@ public final class Nav {
         Quests.NavGoal g = st.goal;
         if (g == null || st.hide) {
             show(sp, st, now, NavNet.NavPayload.HIDDEN);
+            VanillaNav.hide(sp.getUUID());
             return;
         }
         Target t = st.target;
@@ -627,6 +629,8 @@ public final class Nav {
             }
         }
         show(sp, st, now, hudOf(st, g, t, mode, tail));
+        // 2026-12-22 모드 없는 클라이언트: 화면 맨 위 길 안내 막대 (VanillaNav — 4틱마다 · 글자가 바뀔 때만 보냄)
+        if (!st.delivered && (now & 3) < 2) VanillaNav.tick(sp, st.hud, g);
     }
 
     private static void navTick(MinecraftServer server) {
