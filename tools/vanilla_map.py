@@ -2,8 +2,8 @@
 """2026-12-21 세계 지도 창 (사용자 "이동시스템을 지도에서 해당 섬을 누르면 이동되게 할건데 섬 열리는걸 최소 레벨 + 전투력이 되어야 열리게 하고
 최소 조건이 안되면 지도에서 검은색 실루엣만 보이게") — 모드 없는 클라이언트의 상자 창 (9 × 6 + 가방 자리) 제목 글자로 그리는 바탕 · 섬 그림.
 
-- 바탕 map/map_bg.png (VanillaGui.Bg.MAP · 창 176 × 236, 위 14 는 금 장식, 2배 그림): 남색 판 · 금테 · 바다 (물결 · 위경선 · 어두운 가장자리 ·
-  나침반 · "섬을 누르면 이동")
+- 바탕 map/map_bg.png (VanillaGui.Bg.MAP · 창 176 × 236, 위 14 는 금 장식 — 1배: 글꼴 그림은 한 장이 256 텍셀 넘으면 그려지지 않음): 남색 판 · 금테 ·
+  바다 (2배로 그려 줄임 — 물결 · 위경선 · 어두운 가장자리 · 나침반) · "섬을 누르면 이동"
 - 섬마다 둘 (gui/map/): isl_<섬>.png (색 — 실제 지형을 위에서 본 그림 · 얕은 물 테 · 그림자 · 이름) · isl_<섬>_dark.png (검은 실루엣 — 이름 없음).
   자리는 그림 지도 (LAYOUT — 방향은 실제와 같고 거리는 줄임), 크기는 모든 섬이 같은 배율 (ART)
 - here.png: 지금 있는 섬 핀 (섬마다 세로 자리가 다른 글꼴 — 같은 그림)
@@ -207,10 +207,16 @@ def background():
 
     # 나침반 (왼쪽 아래)
     compass(big, 26 * S, (194 + MTOP) * S)
-    # 안내 (오른쪽 아래 — 흐린 크림)
+    # 2026-12-21 바탕은 1배 (CI 50771826593 사진: 글꼴 그림은 한 장이 256 텍셀을 넘으면 그려지지 않음 — 2배 352 × 472 는 빠지고 뒤 글자가 왼쪽으로 밀림):
+    # 바다 · 나침반은 2배로 그려 줄이고 (부드럽게), 금테는 1배 그대로, 안내 글자는 1배 픽셀 글꼴
+    small = big.resize((W, H), Image.BOX)
+    frame = base.copy()
+    sx0, sy0 = SEA[0], SEA[1] + MTOP
+    sea_small = small.crop((sx0, sy0, SEA[2] + 1, SEA[3] + MTOP + 1))
+    frame.paste(sea_small, (sx0, sy0))
     hint = label("섬을 누르면 이동", font("Galmuri9.ttf", 10), fill=(200, 196, 176), edge=(16, 30, 48))
-    big.alpha_composite(hint, (SEA[2] * S - hint.size[0] - 4, (SEA[3] + MTOP) * S - hint.size[1] - 4))
-    return big
+    frame.alpha_composite(hint, (SEA[0] + 3, SEA[1] + MTOP + 2))  # 왼쪽 위 (빈 바다 — 아래는 무스펠 이름과 겹침)
+    return frame
 
 
 def compass(img, cx, cy):
@@ -407,8 +413,9 @@ def main():
         fonts.setdefault(font_name, []).append({"type": "bitmap", "file": "rpg:gui/map/" + file + ".png", "height": h, "ascent": asc, "chars": [ch]})
         glyphs[name] = {"font": "rpg:" + font_name, "char": ch, "adv": adv(im, 1 / S), "x": wx}
 
-    bg = background()
-    bg.save(os.path.join(OUT, "map_bg.png"))
+    bg1 = background()
+    bg1.save(os.path.join(OUT, "map_bg.png"))
+    bg = bg1.resize((bg1.size[0] * S, bg1.size[1] * S), Image.NEAREST)  # 미리보기 (섬 그림과 같은 2배)
     islands = {}
     lands = {}
     for isl in LAYOUT:

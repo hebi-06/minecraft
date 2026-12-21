@@ -93,7 +93,7 @@ public final class RpgVoidMonsterTests {
     public void voidMonstersData(GameTestHelper h) {
         List<String> order = Rules.get().strings("MONSTER_ORDER");
         // 2026-12-04 나라 섬 여섯이 레벨 사이에 들어감 (25종) — 공허 다섯은 레벨 순서대로 · 도약충부터
-        h.assertTrue(order.size() == 25 && order.stream().filter(VOID::contains).toList().equals(VOID) && order.indexOf("void_leaper") == 17, "monster order " + order);
+        h.assertTrue(order.size() == 27 && order.stream().filter(VOID::contains).toList().equals(VOID) && order.indexOf("void_leaper") == 19, "monster order (2026-12-21 + 도적 둘) " + order);
         Obj monsters = Rules.get().obj("MONSTERS");
         Obj rq = Rules.get().obj("REPEAT_QUESTS");
         int prev = 39;

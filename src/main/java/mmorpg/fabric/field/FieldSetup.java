@@ -57,6 +57,12 @@ public final class FieldSetup {
     static final java.util.Map<String, java.util.Set<String>> NEW_JOBS = java.util.Map.of(
             "rpg:field_npcs_ch5", java.util.Set.of("job_fire"),
             "rpg:field_npcs_story", java.util.Set.of("job_farm"));
+    /** 2026-12-21 새 메인 이야기 NPC 의 스킨 (번호 → 그림 이름 — tools/story_skins.py · ch6_skins) · 가는 팔 */
+    static final java.util.Map<Integer, String> STORY_SKINS = java.util.Map.ofEntries(
+            java.util.Map.entry(33, "nopsae"), java.util.Map.entry(34, "ine"), java.util.Map.entry(35, "lara"), java.util.Map.entry(36, "hanui"),
+            java.util.Map.entry(37, "sig"), java.util.Map.entry(38, "clerk"), java.util.Map.entry(39, "father"), java.util.Map.entry(44, "hanui"),
+            java.util.Map.entry(48, "sigrid"), java.util.Map.entry(51, "sigrid"));
+    static final java.util.Set<String> STORY_SLIM = java.util.Set.of("ine", "lara", "hanui", "sig", "sigrid");
     /** 2026-12-21 이야기 사냥터 (자리표 → 몬스터) · 한 번만 놓은 표시 */
     static final java.util.Map<String, String> STORY_ZONES = java.util.Map.of("story_bandit_den", "bandit", "story_smugglers", "bandit_desert");
     static final String STORY_ZONES_KEY = "rpg:field_zones_story";
@@ -242,6 +248,9 @@ public final class FieldSetup {
         if (n == 30) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/sigrid", true);
         if (n == 31) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/haral", false);
         if (n == 32) helBody(npc);
+        // 2026-12-21 새 메인 이야기 서장 ~ 4장 (tools/story_skins.py · 시그리드는 ch6_skins)
+        String story = STORY_SKINS.get(n);
+        if (story != null) mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/" + story, STORY_SLIM.contains(story));
         NpcData.refresh(npc, Quests.badgeCount(def.key()));
         NpcData.setMainRecord(def.key(), npc, at, dim);
         NpcData.notePos(npc, def.key(), at, dim);

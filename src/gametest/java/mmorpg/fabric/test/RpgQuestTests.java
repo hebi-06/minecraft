@@ -406,6 +406,8 @@ public final class RpgQuestTests {
         Mannequin bran = mainNpc(h, "main_2", new Vec3(5.5, 2, 5.5));
         Husk target = TestDummies.make(h.spawnWithNoFreeWill(EntityTypes.HUSK, 1.5F, 2F, 3.5F));
         Forms.HEADLESS.add(sp.getUUID());
+        sp.setExperienceLevels(2); // 서장 2단계부터 레벨 1
+        RpgPlayers.checkLevelUp(sp);
         try {
             String s1 = StoryQuests.stepId("c0", 1);
             h.assertTrue(Quests.nextMain(sp) != null && Quests.nextMain(sp).id.equals(s1), "first main quest " + Quests.nextMain(sp));
@@ -700,7 +702,8 @@ public final class RpgQuestTests {
             h.assertTrue(Quests.navGoal(sp) != null && Quests.navGoal(sp).why().equals("hunt") && "gulon".equals(Quests.navGoal(sp).mob()), "hunt gulon " + Quests.navGoal(sp));
             // 기록 초기화 (/questreset)
             Quests.resetQuests(sp);
-            h.assertTrue(Quests.stateOf(sp).isEmpty() && "{}".equals(Props.get(sp, "rpg:qs")) && Quests.pathOf(sp).isEmpty(), "reset");
+            // 2026-12-21 옮긴 표시 (_mig_story) 만 남음 — 다시 읽어도 예전 기록을 다시 옮기지 않게
+            h.assertTrue(Quests.stateOf(sp).keySet().equals(java.util.Set.of(StoryMigrate.KEY)) && Quests.pathOf(sp).isEmpty(), "reset " + Quests.stateOf(sp).keySet());
             Quests.deleteQuest(id);
             h.assertTrue(Quests.getQuest(id) == null && Props.world(server, "rpg:quest:" + id) == null, "deleted");
             id = null;
