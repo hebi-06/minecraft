@@ -290,6 +290,41 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         return out;
     }
 
+    /**
+     * only=fieldt: 2026-12-22 키운 마을 · 거점 · 사냥터 (사용자 "마을이나 성이 개작네" · "사냥터같은 곳도 없고") — 한마당 북쪽 왕성 · 마을 위 · 거점 넷 위 · 거점 길 ·
+     * 작은 마을 · 사냥터 둘. 자리는 field.json (섬을 줄여 옮긴 자리) 에서.
+     */
+    private static List<Shot> townShots() {
+        FieldTerrain t = FieldWorld.terrain();
+        FieldPlan plan = t.plan();
+        List<Shot> out = new ArrayList<>();
+        FieldPlan.Site town = plan.site("town");
+        if (town != null) {
+            double x = town.x();
+            double z = town.z();
+            double g = plan.sea + 9;
+            out.add(new Shot("ft_01_castle_from_town", x + 4, g + 4, z - 96, x, g + 16, z - 150));
+            out.add(new Shot("ft_02_town_aerial", x + 40, g + 95, z + 210, x, g, z - 40));
+        }
+        String[][] camps = {{"farm_camp", "ft_03_farm_town"}, {"desert_camp", "ft_04_desert_town"}, {"sea_camp", "ft_05_harbor_town"},
+                {"north_camp", "ft_06_north_town"}, {"hamlet_farm", "ft_08_hamlet_farm"}};
+        for (String[] cmp : camps) {
+            FieldPlan.Site s = plan.site(cmp[0]);
+            if (s == null) continue;
+            double g = t.surfaceAt((int) Math.floor(s.x()), (int) Math.floor(s.z()));
+            double r = s.r();
+            out.add(new Shot(cmp[1], s.x() + r * 0.7, g + r * 0.75, s.z() + r * 1.25, s.x(), g + 4, s.z()));
+            if (cmp[0].equals("farm_camp")) out.add(new Shot("ft_07_farm_street", s.x() + 2, g + 2.6, s.z() + 36, s.x() + 2, g + 7, s.z() + 80));
+        }
+        for (String z : new String[] {"z_nisse_a", "z_sand_scorpion_a"}) {
+            FieldPlan.Site s = plan.site(z);
+            if (s == null) continue;
+            double g = t.surfaceAt((int) Math.floor(s.x()), (int) Math.floor(s.z()));
+            out.add(new Shot("ft_09_hunt_" + z, s.x() + 20, g + 12, s.z() + 26, s.x(), g + 1, s.z()));
+        }
+        return out;
+    }
+
     static String islandOf(FieldTerrain t, double x, double z) {
         FieldPlan.Island is = t.sample((int) Math.floor(x), (int) Math.floor(z), new FieldTerrain.Column()).island;
         return is == null ? "sea" : is.id();
@@ -312,7 +347,8 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         boolean g8 = RpgProdSmoke.only("fieldg");
         boolean f9 = RpgProdSmoke.only("fieldf");
         boolean k10 = RpgProdSmoke.only("fieldk");
-        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4 && !d5 && !i6 && !o7 && !g8 && !f9 && !k10) return;
+        boolean t11 = RpgProdSmoke.only("fieldt");
+        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4 && !d5 && !i6 && !o7 && !g8 && !f9 && !k10 && !t11) return;
         ctx.getInput().resizeWindow(1280, 720);
         try (TestSingleplayerContext world = ctx.worldBuilder()
                 .setUseConsistentSettings(false)
@@ -353,6 +389,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 if (g8) gateShots(ctx, server, world, sampler);
                 if (f9) for (Shot s : SHOTS_F) shot(ctx, server, world, s, sampler);
                 if (k10) for (Shot s : SHOTS_K) shot(ctx, server, world, s, sampler);
+                if (t11) for (Shot s : townShots()) shot(ctx, server, world, s, sampler);
             } finally {
                 sampler.stop();
             }

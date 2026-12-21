@@ -52,6 +52,10 @@ final class VanillaProbe {
         });
     }
 
+    /** 2026-12-22 대화 넘김 시험: 마지막 쪽에서 고른 것 · 서버가 대화를 보낸 수 */
+    private static int dialogSel = Integer.MIN_VALUE;
+    private static int dialogSent;
+
     /** 4b 시험: 스탯 창 투자 전 값 · 옮긴 룬 · 가방의 룬 수 */
     private static int strBefore, pointBefore, bagRunes, bagSlot;
     private static net.minecraft.world.inventory.AbstractContainerMenu statsMenu;
@@ -490,7 +494,40 @@ final class VanillaProbe {
                 java.util.Map<String, Object> m = modalResult;
                 check("modal values " + m, m != null && "abc".equals(m.get("name")) && Integer.valueOf(2).equals(m.get("pick"))
                         && Integer.valueOf(7).equals(m.get("num")) && Boolean.FALSE.equals(m.get("on")));
-                next(p, 26, 20);
+                next(p, 300, 20);
+            }
+            case 300 -> { // 2026-12-22 대화 넘김 (사용자 "퀘스트 다음장 넘길때 서버 대기 있는거 흐름 끊김"): 세 쪽 — 앞 두 쪽은 클라이언트가 바로 넘김
+                dialogSel = Integer.MIN_VALUE;
+                dialogSent = 0;
+                mmorpg.fabric.ui.DialogForm.showPages(p, "§e시험 NPC", "§f첫째 쪽 — 다음을 누르면 바로 넘어감||§f둘째 쪽||§f셋째 쪽 (마지막 — 고르기)", "", text -> {
+                    dialogSent++;
+                    new mmorpg.fabric.ui.DialogForm("§e시험 NPC", text).choice("§a확인", mmorpg.fabric.ui.DialogForm.OK).show(p, sel -> dialogSel = sel);
+                });
+                next(p, 301, 20);
+            }
+            case 301 -> {
+                check("dialog chain sent once (all pages in one go)", dialogSent == 1);
+                say(p, "screen");
+                say(p, "shot 11b_dialog_p1");
+                say(p, "press 0");
+                next(p, 302, 4);
+            }
+            case 302 -> {
+                say(p, "screen");
+                say(p, "shot 11c_dialog_p2");
+                say(p, "press 0");
+                next(p, 303, 4);
+            }
+            case 303 -> {
+                check("pages turned on the client (no answer yet)", dialogSel == Integer.MIN_VALUE);
+                say(p, "screen");
+                say(p, "shot 11d_dialog_p3");
+                say(p, "press 0");
+                next(p, 304, 10);
+            }
+            case 304 -> {
+                check("last page answers ok (" + dialogSel + ")", dialogSel == 0);
+                next(p, 26, 10);
             }
             case 26 -> { // 4b: 메뉴 (Shift + F — VanillaMenu)
                 p.setExperienceLevels(60);
