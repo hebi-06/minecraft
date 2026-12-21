@@ -33,12 +33,22 @@ public final class Portraits {
     /** 사람마다 마지막으로 누른 NPC (이름 · 프로필) */
     private static final Map<UUID, Speaker> SPEAKERS = new ConcurrentHashMap<>();
 
-    /** NPC 를 누름 (Npcs — 대화를 열기 전) */
+    /**
+     * NPC 를 누름 (Npcs — 대화를 열기 전). 보이지 않는 마네킹 (헬 — 몸은 보스 모델 배우) · 스킨을 정하지 않은 마네킹 (기본 프로필) 은 얼굴 없음 — 이름으로만 찾음
+     */
     public static void speaking(ServerPlayer sp, Entity npc) {
         if (sp == null || !(npc instanceof Mannequin m)) return;
         ResolvableProfile p = m.getProfile();
-        if (p == null) return;
+        if (p == null || m.isInvisible() || !hasFace(p)) {
+            SPEAKERS.remove(sp.getUUID());
+            return;
+        }
         SPEAKERS.put(sp.getUUID(), new Speaker(plain(NpcData.name(npc)), p));
+    }
+
+    /** 그린 스킨 (리소스 팩 그림) 이나 플레이어 이름 스킨이 있는 프로필인지 (기본 프로필 = 아님) */
+    static boolean hasFace(ResolvableProfile p) {
+        return p.skinPatch().body().isPresent() || p.name().isPresent();
     }
 
     public static void forget(UUID id) {

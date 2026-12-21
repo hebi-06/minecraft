@@ -87,6 +87,7 @@ public final class RpgPlayers {
         Notify.forget(sp.getUUID());
         SkillCore.forget(sp.getUUID());
         mmorpg.fabric.rune.RuneSystem.forget(sp.getUUID());
+        mmorpg.fabric.npc.Portraits.forget(sp.getUUID());
         mmorpg.fabric.economy.EconomySystem.onLeave(sp);
     }
 
