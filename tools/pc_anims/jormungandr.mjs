@@ -215,19 +215,34 @@ export default function (K, mob) {
 // 허물 (rpg:prop_jorm_skin, 크기 0.7 — 보스와 같음): 꼬리 일곱 마디 (tail3 ~ tail9) 를 벗은 허물 색으로 (빛나지 않음), 가운데 마디가 원점
 const RR = 344, RING_N = 36;
 function ringSeg(K, i) {
-  const C = K.C, L = 56, w = 22, h = 20, fin = 10, half = Math.ceil(L / 2), b = 2, sw = 7, sx = 2;
-  const zc = -RR;
+  // 2026-12-21 새 몸 마디와 같게 (캔버스 b-jormungandr.js seg — 사용자 "패턴하고 연출에서도 모댈 바꾸고"): 길이 방향이 x (고리의 접선) 인 마디.
+  //   몸통은 모서리를 두 번 깎은 둥근 단면 (큐브 셋) · 배 비늘판 · 등 판 둘 · 등줄기 · 지느러미 볏 · 볏 가시 · 양옆 발광점 셋 (엇갈림)
+  //   z 가 작은 쪽 (zc - w / 2) = 고리 바깥, 큰 쪽 = 안 (싸움터를 보는 쪽 — 네 마디마다 따개비)
+  const C = K.C, L = 56, w = 22, h = 20, fin = 10, half = Math.ceil(L / 2), b = 3, sw = 7, sx = 2;
+  const zc = -RR, x0 = -L / 2, top = h;
   const out = [
-    C([-L / 2 + 1, 3 + b, zc - w / 2], [L - 2, h - 3 - 2 * b, w], 'scale'), C([-L / 2, 3, zc - w / 2 + b], [L, h - 3, w - 2 * b], 'scale'),
-    C([-L / 2 + 0.5, 0, zc - w / 2 + 1.5], [L - 1, 6, w - 3], 'belly'),
-    C([-L / 2 + 1.5, h - 1, zc + sx], [L - 3, 3, sw], 'plate'), C([-L / 2 + 1.5, h - 1, zc - sx - sw], [L - 3, 3, sw], 'plate'),
-    C([-L / 2 + 0.5, h - 1, zc - 2.5], [L - 1, 3, 5], 'ridge'),
-    C([-L / 2 + 2, h + 1, zc - 0.5], [half - 1, fin, 1], 'fin'), C([-L / 2 + 1 + half, h + 1, zc - 0.5], [L - half - 2, Math.max(2, Math.round(fin * 0.55)), 1], 'fin'),
-    K.spike([-L / 2 + 0.5, h + 1, zc - 1.5], fin + 4, [0, 0, -26], 'horn', 3),
-    C([-2, Math.round(h * 0.5), zc + w / 2 - 0.5], [3, 2, 1], 'spot'), C([-2, Math.round(h * 0.5), zc - w / 2 - 0.5], [3, 2, 1], 'spot'),
+    C([x0 + 1, 3 + b, zc - w / 2], [L - 2, h - 3 - 2 * b, w], 'scale'), C([x0, 3, zc - w / 2 + b], [L, h - 3, w - 2 * b], 'scale'),
+    C([x0 + 0.5, 3 + b / 2, zc - w / 2 + b / 2], [L - 1, h - 3 - b, w - b], 'scale'),
+    C([x0 + 0.5, 0, zc - w / 2 + 1.75], [L - 1, 6, w - 3.5], 'belly'),
+    C([x0 + 1.5, top - 1, zc + sx], [L - 3, 3, sw], 'plate'), C([x0 + 1.5, top - 1, zc - sx - sw], [L - 3, 3, sw], 'plate'),
+    C([x0 + 0.5, top - 1, zc - 2.5], [L - 1, 3, 5], 'ridge'),
+    C([x0 + 2, top + 1, zc - 0.5], [half - 1, fin, 1], 'fin'), C([x0 + 1 + half, top + 1, zc - 0.5], [L - half - 2, Math.max(2, Math.round(fin * 0.55)), 1], 'fin'),
+    K.spike([x0 + 0.5, top + 1, zc - 1.5], fin + 4, [0, 0, -26], 'horn', 3),
+    ...[1, -1].flatMap(sd => {
+      const z = sd > 0 ? zc + w / 2 - 0.5 : zc - w / 2 - 0.5;
+      return [C([x0 + half - 1.5, Math.round(h * 0.5), z], [3, 2, 1], 'spot'), C([x0 + 1.5, Math.round(h * 0.72), z], [2, 1.5, 1], 'spot'),
+        C([x0 + L - 3.5, Math.round(h * 0.3), z], [2, 1.5, 1], 'spot')];
+    }),
   ];
   // 마디마다 같은 자리의 큐브는 텍스처 자리를 함께 씀 (uk — 36 마디가 한 벌)
-  const shared = out.flat(3).map((c, j) => ({ ...c, uk: `rs${j}` }));
+  //   끝면 (x 쪽) 은 그늘을 굽지 않음: 이웃 마디와 비스듬히 겹쳐 안쪽으로 뚫고 나온 끝면이 검은 줄로 보였음
+  const shared = out.flat(3).map((c, j) => ({ ...c, uk: `rs${j}`, aoOff: ['right', 'left'] }));
+  // 따개비 (네 마디마다 · 안쪽 옆구리 — 몸 마디 barn 과 같은 꼴)
+  if (i % 4 === 1) {
+    const xb = x0 + Math.round(L * 0.3), zi = zc + w / 2 - 1;
+    shared.push(...[C([xb, top - 8, zi], [3, 3, 2.5], 'barn'), C([x0 + Math.round(L * 0.55), top - 4, zi], [2, 2, 2], 'barn'),
+      C([xb + 0.5, top - 7.5, zi + 2.5], [2, 2, 0.5], 'barnD')].map((c, j) => ({ ...c, uk: `rb${j}` })));
+  }
   // 고리 끝 (틈의 꼬리 쪽): 세운 꼬리 지느러미
   if (i === RING_N - 1) shared.push(C([L / 2 - 2, 4, zc - 0.5], [16, 20, 1], 'fin'), C([L / 2 - 2, 23, zc - 1], [16, 2, 2], 'horn'));
   return shared;
@@ -243,6 +258,7 @@ export function props(K, mob0) {
   const rise = '(math.min(1, q.life_time / 0.8) - 1) * 32';
   const ring = {
     id: 'jorm_ring', name: '요르문간드의 고리', title: '', scale: 1, pal: mob.pal, glow: mob.glow, mats: mob.mats, bones: ringBones,
+    ao: mob.ao, faceUV: true,   // 2026-12-21 보스와 같은 굽기 그늘 · 면마다 배치
     anims: {
       constrict: { loop: true, bones: Object.fromEntries(Array.from({ length: RING_N }, (_, k) => [`s${k}`, {
         position: [0, rise, "(21.5 - q.property('rpg:radius')) * 16"], scale: ["math.max(0.12, q.property('rpg:radius') / 21.5)", 1, 1],
@@ -258,7 +274,7 @@ export function props(K, mob0) {
   src.forEach((b, k) => skinBones.push({ name: `k${k + 1}`, parent: k ? `k${k}` : 'root', pivot: [0, b.pivot[1], b.pivot[2] - z0], cubes: b.cubes.map(mv) }));
   const T2 = 'q.life_time';
   const skin = {
-    id: 'jorm_skin', name: '요르문간드의 허물', title: '', scale: 1, pal: mob.pal, glow: '',
+    id: 'jorm_skin', name: '요르문간드의 허물', title: '', scale: 1, pal: mob.pal, glow: '', ao: mob.ao,
     faceUV: true,   // 2026-12-21 보스와 같이 면마다 배치 (둥근 마디로 큐브가 늘어도 512×256 안에)
     mats: {
       skin: K.mat('#b9d2c4', 'scale', { light: '#ffffff', dark: '#3c5248' }),

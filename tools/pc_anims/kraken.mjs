@@ -286,7 +286,7 @@ export function props(K, mob) {
   anims.die = { ...K.act(1.0, track(1.0, t => ({ E: t < 0.45 ? PE.map((e, k) => e + Math.sin(t * 40 + k) * (4 + k)) : lerp(PE, DOWN, io((t - 0.45) / 0.55)), L: Array.from({ length: 12 }, (_, k) => (t > 0.45 ? io((t - 0.45) / 0.55) : 0) * k * 3) })),
     { spin: { r: [[0, Z], [0.45, [0, 10, 0], 'io'], [1.0, [0, 25, 0], 'io']] } }), loop: 'hold_on_last_frame' };
   return [{
-    id: 'kraken_tentacle', name: '크라켄의 촉수', title: '', scale: 1, cutout: mob.cutout,
+    id: 'kraken_tentacle', name: '크라켄의 촉수', title: '', scale: 1, cutout: mob.cutout, ao: mob.ao,   // 2026-12-21 보스와 같은 굽기 그늘 (보스 촉수와 같은 질감)
     pal: mob.pal, glow: mob.glow, mats: mob.mats, bones, anims,
   }];
 }

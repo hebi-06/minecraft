@@ -211,3 +211,60 @@ export default function (K, mob) {
   out.hurt = { loop: true, bones: { seg9: { rotation: [`-${F} * 4`, 0, 0] }, head: { rotation: [`-${F} * 8`, 0, `${F} * 3`] } } };
   return out;
 }
+
+
+// 2026-12-21 웜 유충 (rpg:worm_larva · 패턴 「포식자의 포효」 의 rpg:prop_worm_larva — 사용자 "웜 유충도"): 예전 애드온 유충 (상자 열넷) 을
+//   새 거대 웜 A 「고리 마디 포식자」 의 새끼로. 뼈 · 축은 예전과 같음 (base · seg1 ~ 3 · head · 턱 넷) → 예전 동작 다섯 (idle · walk · attack · buried · emerge) 그대로.
+//   땅에 누운 꼬리 · 곧게 선 마디 셋 (검붉은 주름 살 + 모래빛 고리 갑각 · 윗면 밝은 테 · 아래 단 · 1 · 3 마디 고리 끝 가시 넷 · 2 마디 빛나는 숨구멍) ·
+//   머리 (넓은 고리 깃 · 앞으로 열린 입 — 검붉은 안 · 빛나는 목구멍 · 네 갈래 모래빛 갑각 턱과 이빨)
+//   게임: tools/larva_art.py 가 tools/monster_art/worm_larva 로 옮김 (빛 = 알파 < 255 · 상자 UV) → tools/more_monsters.py
+export function props(K, mob) {
+  const { C, R } = K;
+  const oct = (y0, h, w, m, b = Math.max(1, Math.round(w * 0.22))) => [C([-w / 2, y0, -w / 2 + b], [w, h, w - 2 * b], m), C([-w / 2 + b, y0, -w / 2], [w - 2 * b, h, w], m),
+    C([-w / 2 + b / 2, y0, -w / 2 + b / 2], [w - b, h, w - b], m)];
+  const ringOf = (y, R1) => [...oct(y, 1.8, R1, 'ring'), ...oct(y + 1.8, 0.5, R1 - 2, 'ringL'), ...oct(y - 0.8, 0.8, R1 - 2.4, 'ringD')];
+  // 고리 끝 가시 넷 (바깥 아래로 22.5° 눕힘 — 한 축만)
+  const spikes = (y, r) => [
+    R(C([r, y, -0.5], [2.6, 1, 1], 'spike'), [0, 0, -22.5], [r, y + 0.5, 0]), R(C([-r - 2.6, y, -0.5], [2.6, 1, 1], 'spike'), [0, 0, 22.5], [-r, y + 0.5, 0]),
+    R(C([-0.5, y, r], [1, 1, 2.6], 'spike'), [22.5, 0, 0], [0, y + 0.5, r]), R(C([-0.5, y, -r - 2.6], [1, 1, 2.6], 'spike'), [-22.5, 0, 0], [0, y + 0.5, -r]),
+  ];
+  const teeth = (xs, y, z, sx = 0.8, sy = 0.9) => xs.map(x => C([x, y, z], [sx, sy, 0.8], 'tooth'));
+  const bones = [
+    { name: 'base', pivot: [0, 0, 0], cubes: [
+      C([-3.5, 0.5, -1], [7, 2.5, 8], 'flesh'), C([-2.5, 0, -1], [5, 3.5, 8], 'flesh'),
+      C([-4, 0, 2.5], [8, 3.6, 1.6], 'ring'), C([-3, 0, 6.5], [6, 3, 1.2], 'ringD'),
+      C([-2.5, 0, 7], [5, 2, 4], 'flesh'), C([-1.5, 0, 10.8], [3, 1.5, 2], 'flesh'), C([-0.5, 0.3, 12.6], [1, 1, 1.6], 'spike'),
+    ] },
+    { name: 'seg1', parent: 'base', pivot: [0, 3, 0], cubes: [...oct(3, 5, 8, 'flesh'), ...ringOf(6.8, 10.6), ...spikes(7, 5.1)] },
+    { name: 'seg2', parent: 'seg1', pivot: [0, 8, 0], rot: [7, 0, 0], cubes: [...oct(8, 5, 7.4, 'flesh'), ...ringOf(11.8, 9.8),
+      C([3.4, 9.2, -1], [0.6, 1.4, 2], 'pore'), C([-4, 9.2, -1], [0.6, 1.4, 2], 'pore'), C([-1, 9.2, 3.4], [2, 1.4, 0.6], 'pore')] },
+    { name: 'seg3', parent: 'seg2', pivot: [0, 13, 0], rot: [7, 0, 0], cubes: [...oct(13, 5, 6.8, 'flesh'), ...ringOf(16.8, 9.2), ...spikes(17, 4.4)] },
+    // 머리: 마디보다 굵은 살 머리 · 목 고리 깃 (뒤에 곧게 선 가시 깃 둘) · 앞의 입 (검붉은 안 · 빛나는 목구멍) 둘레에 네 갈래 갑각 턱이 앞으로 모인 봉오리
+    { name: 'head', parent: 'seg3', pivot: [0, 18, 0], rot: [-12, 0, 0], cubes: [
+      ...oct(18, 6.4, 9, 'flesh'), ...oct(17.8, 1.8, 11, 'ring'), ...oct(19.6, 0.5, 9.4, 'ringL'),
+      C([-3.5, 24.4, -2], [7, 1.2, 6], 'chitin'), C([-2.5, 25.6, -1], [5, 0.8, 4.5], 'chitinL'),
+      ...[-1, 1].map(sx => R(C([sx * 2.6 - 0.6, 24.6, 2.4], [1.2, 4.6, 1.2], 'spike'), [-22.5, 0, 0], [sx * 2.6, 24.6, 3])),
+      C([-3.1, 18.2, -4.75], [6.2, 6, 0.4], 'mawIn'), C([-1.5, 19.8, -4.95], [3, 2.8, 0.4], 'throat'),
+    ] },
+    // 턱 네 갈래 (예전 축 그대로 — 앞으로 3단 좁아지며 뻗고, 쉴 때 안쪽으로 20° 모여 봉오리. 안쪽 면에 이빨) — 캔버스 x: 오른 턱 = +x
+    { name: 'jawTop', parent: 'head', pivot: [0, 23.5, -4], rot: [20, 0, 0], cubes: [
+      C([-3, 23, -6.4], [6, 1.3, 2.6], 'chitin'), C([-2, 23, -8.2], [4, 1.3, 1.9], 'chitinL'), C([-1, 23, -9.6], [2, 1.3, 1.5], 'chitin'),
+      ...[-2.2, -0.4, 1.4].map(x => C([x, 22.3, -6.6], [0.8, 0.8, 0.8], 'tooth'))] },
+    { name: 'jawBottom', parent: 'head', pivot: [0, 17.5, -4], rot: [-20, 0, 0], cubes: [
+      C([-3, 17.2, -6.4], [6, 1.3, 2.6], 'chitin'), C([-2, 17.2, -8.2], [4, 1.3, 1.9], 'chitinL'), C([-1, 17.2, -9.6], [2, 1.3, 1.5], 'chitin'),
+      ...[-1.6, 0.8].map(x => C([x, 18.4, -6.6], [0.8, 0.8, 0.8], 'tooth'))] },
+    { name: 'jawRight', parent: 'head', pivot: [4.5, 21, -4], rot: [0, -20, 0], cubes: [
+      C([3.9, 18, -6.4], [1.3, 6, 2.6], 'chitin'), C([3.9, 19, -8.2], [1.3, 4, 1.9], 'chitinL'), C([3.9, 20, -9.6], [1.3, 2, 1.5], 'chitin'),
+      ...[19.2, 21.6].map(y => C([3.2, y, -6.6], [0.8, 0.8, 0.8], 'tooth'))] },
+    { name: 'jawLeft', parent: 'head', pivot: [-4.5, 21, -4], rot: [0, 20, 0], cubes: [
+      C([-5.2, 18, -6.4], [1.3, 6, 2.6], 'chitin'), C([-5.2, 19, -8.2], [1.3, 4, 1.9], 'chitinL'), C([-5.2, 20, -9.6], [1.3, 2, 1.5], 'chitin'),
+      ...[19.2, 21.6].map(y => C([-4, y, -6.6], [0.8, 0.8, 0.8], 'tooth'))] },
+  ];
+  return [{
+    id: 'worm_larva', name: '웜 유충', title: '', scale: 1, ao: mob.ao, faceUV: true,   // 면마다 배치 128 × 128 (상자 UV 면 256 × 128)
+    pal: mob.pal || {}, glow: mob.glow || '', mats: mob.mats, bones,
+    anims: ANIMS_LARVA,
+  }];
+}
+// 예전 유충 동작 (tools/monster_art/worm_larva — 뼈 이름 · 축이 같아 그대로)
+const ANIMS_LARVA = {"idle": {"loop": true, "bones": {"seg1": {"rotation": ["math.sin(q.life_time * 80 + 0) * 3", 0, "math.sin(q.life_time * 60 + 0) * 3"]}, "seg2": {"rotation": ["math.sin(q.life_time * 80 + 40) * 3", 0, "math.sin(q.life_time * 60 + 45) * 4"]}, "seg3": {"rotation": ["math.sin(q.life_time * 80 + 80) * 3", 0, "math.sin(q.life_time * 60 + 90) * 5"]}, "head": {"rotation": ["q.target_x_rotation * 0.4 + math.sin(q.life_time * 80 + 160) * 4", "q.target_y_rotation * 0.5", "math.sin(q.life_time * 60 + 180) * 5"]}, "jawTop": {"rotation": ["-math.max(0, math.sin(q.life_time * 150)) * 20", 0, 0]}, "jawBottom": {"rotation": ["math.max(0, math.sin(q.life_time * 150)) * 20", 0, 0]}, "jawRight": {"rotation": [0, "math.max(0, math.sin(q.life_time * 150)) * 20", 0]}, "jawLeft": {"rotation": [0, "-math.max(0, math.sin(q.life_time * 150)) * 20", 0]}}}, "walk": {"loop": true, "bones": {"seg1": {"rotation": ["math.sin(q.modified_distance_moved * 60) * 7 * q.modified_move_speed", 0, 0]}, "seg2": {"rotation": ["math.sin(q.modified_distance_moved * 60 + 70) * 7 * q.modified_move_speed", 0, 0]}, "seg3": {"rotation": ["math.sin(q.modified_distance_moved * 60 + 140) * 7 * q.modified_move_speed", 0, 0]}, "base": {"rotation": [0, "math.sin(q.modified_distance_moved * 60) * 6 * math.min(q.modified_move_speed * 3, 1)", 0]}}}, "attack": {"animation_length": 0.7, "bones": {"seg2": {"rotation": {"0.0": [0, 0, 0], "0.25": [-22, 0, 0], "0.45": [22, 0, 0], "0.7": [0, 0, 0]}}, "seg3": {"rotation": {"0.0": [0, 0, 0], "0.25": [-14, 0, 0], "0.45": [15, 0, 0], "0.7": [0, 0, 0]}}, "head": {"rotation": {"0.0": [0, 0, 0], "0.25": [-12, 0, 0], "0.45": [8, 0, 0], "0.7": [0, 0, 0]}}, "jawTop": {"rotation": {"0.0": [0, 0, 0], "0.3": [-40, 0, 0], "0.45": [0, 0, 0]}}, "jawBottom": {"rotation": {"0.0": [0, 0, 0], "0.3": [40, 0, 0], "0.45": [0, 0, 0]}}, "jawRight": {"rotation": {"0.0": [0, 0, 0], "0.3": [0, 40, 0], "0.45": [0, 0, 0]}}, "jawLeft": {"rotation": {"0.0": [0, 0, 0], "0.3": [0, -40, 0], "0.45": [0, 0, 0]}}}}, "buried": {"animation_length": 0.6, "loop": "hold_on_last_frame", "bones": {"base": {"position": {"0.0": [0, 0, 0], "0.6": [0, -22.5, 0]}, "rotation": {"0.0": [0, 0, 0], "0.3": [0, 0, 8], "0.6": [0, 0, 0]}}, "seg2": {"rotation": {"0.0": [0, 0, 0], "0.3": [12, 0, 0], "0.6": [0, 0, 0]}}}}, "emerge": {"animation_length": 0.6, "bones": {"base": {"position": {"0.0": [0, -22.5, 0], "0.3": [0, 3, 0], "0.45": [0, -1, 0], "0.6": [0, 0, 0]}}, "seg2": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.6": [0, 0, 0]}}, "head": {"rotation": {"0.0": [0, 0, 0], "0.3": [-20, 0, 0], "0.6": [0, 0, 0]}}, "jawTop": {"rotation": {"0.0": [0, 0, 0], "0.3": [-45, 0, 0], "0.6": [0, 0, 0]}}, "jawBottom": {"rotation": {"0.0": [0, 0, 0], "0.3": [45, 0, 0], "0.6": [0, 0, 0]}}, "jawRight": {"rotation": {"0.0": [0, 0, 0], "0.3": [0, 45, 0], "0.6": [0, 0, 0]}}, "jawLeft": {"rotation": {"0.0": [0, 0, 0], "0.3": [0, -45, 0], "0.6": [0, 0, 0]}}}}};

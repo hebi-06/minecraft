@@ -149,6 +149,15 @@ for (const mob0 of BOSSES) {
     fs.writeFileSync(path.join(pd, `${pr.id}.animation.json`), JSON.stringify(animJson(pr)));
     fs.writeFileSync(path.join(pd, `${pr.id}.png`), png(PT.col.img));
     fs.writeFileSync(path.join(pd, `${pr.id}_glow.png`), png(PT.glow.img));
+    // 2026-12-21 소품 상태 텍스처 (pr.variants = { 이름: 재질 바꿈 } — 수르트의 핵 fist · crown): 같은 칸 배치 → <id>_<이름>.png · _glow.png
+    const pgeo = JSON.stringify(geoJson(pr, PT));
+    for (const [vn, ov] of Object.entries(pr.variants || {})) {
+      const vp = { ...pr, mats: { ...pr.mats, ...ov } }, VT = paint(vp);
+      if (VT.tw !== PT.tw || VT.th !== PT.th || JSON.stringify(geoJson(vp, VT)) !== pgeo) throw new Error(`${pr.id}: 상태 텍스처 ${vn} 의 칸 배치가 다름`);
+      fs.writeFileSync(path.join(pd, `${pr.id}_${vn}.png`), png(VT.col.img));
+      fs.writeFileSync(path.join(pd, `${pr.id}_${vn}_glow.png`), png(VT.glow.img));
+      console.log('  prop variant', pr.id, vn);
+    }
     console.log('  prop', pr.id, `${PT.tw}x${PT.th}`, 'cubes', PT.cubes.length, 'size px', JSON.stringify(sizeOf(pr, PT.cubes)));
   }
 }

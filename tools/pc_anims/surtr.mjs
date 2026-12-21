@@ -24,3 +24,39 @@ export default function anims(K) {
     hurt: { loop: true, bones: { chest: { rotation: [`-${F} * 2`, 0, `${F} * 1`] }, head: { rotation: [`-${F} * 4`, 0, `${F} * 2`] } } },
   };
 }
+
+// 2026-12-21 부위의 핵 (rpg:prop_surtr_core — 사용자 "패턴하고 연출에서도 모댈 바꾸고"): 예전 애드온 핵 (64 텍스처 · 상자 넷) 을 새 수르트와 같은 재질로.
+//   뼈 core 하나 (축 y 24 — 예전 동작 appear · spin 이 그대로 돎). 길쭉한 팔면체 결정 (층마다 밝기 다름) 을 검은 쇠 갈비 넷이 감싸고, 가운데 금 띠 ·
+//   위아래 금 마개와 뾰족한 끝 · 둘레에 뜬 용암 조각 넷. 부위마다 결정 색만 다른 텍스처 셋 (렌더 컨트롤러 Array.part — sword 주황 · fist 붉음 · crown 금빛)
+export function props(K, mob) {
+  const { C } = K, M = mob.mats;
+  const cubes = [];
+  // 결정: 가운데가 가장 넓은 팔면체 (층 넷 + 위아래 끝)
+  [[12, 20.5, 7, 'gem'], [9, 17, 14, 'gemL'], [6, 14, 20, 'gem'], [3, 11, 26, 'gemL']].forEach(([w, y, h, m]) => cubes.push(C([-w / 2, y, -w / 2], [w, h, w], m)));
+  // 쇠 갈비 넷 (대각선 모서리 — 결정을 따라 아래 좁음 · 가운데 넓음 · 위 좁음)
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const at = (o, y, h, w = 2) => C([sx * o - w / 2, y, sz * o - w / 2], [w, h, w], 'cage');
+    cubes.push(at(4.2, 13, 6), at(6.6, 18.5, 11, 2.2), at(4.2, 29, 6), C([sx * 6.6 - 1.4, 23, sz * 6.6 - 1.4], [2.8, 2, 2.8], 'gold'));
+  }
+  // 가운데 금 띠 (네모 고리) · 위아래 금 마개 · 끝
+  cubes.push(C([-7.6, 23.2, -7.6], [15.2, 1.6, 1], 'gold'), C([-7.6, 23.2, 6.6], [15.2, 1.6, 1], 'gold'), C([-7.6, 23.2, -6.6], [1, 1.6, 13.2], 'gold'), C([6.6, 23.2, -6.6], [1, 1.6, 13.2], 'gold'));
+  cubes.push(C([-2.6, 35.6, -2.6], [5.2, 1.4, 5.2], 'gold'), C([-0.8, 37, -0.8], [1.6, 3.5, 1.6], 'gold'), C([-2.6, 10, -2.6], [5.2, 1.4, 5.2], 'gold'), C([-0.8, 6.8, -0.8], [1.6, 3.2, 1.6], 'gold'));
+  // 둘레에 뜬 용암 조각 넷 (뼈와 함께 돎)
+  [[10.5, 17, 1.5], [-11, 28, -2.5], [2, 31.5, -10.5], [-3, 15.5, 10.5]].forEach(([x, y, z], i) => cubes.push(C([x - 1, y, z - 1], [2, i % 2 ? 2.5 : 3, 2], 'chip')));
+  const gem = (c, d, l) => K.mat(c, 'glow', { glow: 1, dark: d, light: l });
+  return [{
+    id: 'surtr_core', name: '수르트의 핵', title: '', scale: 1, faceUV: true,
+    pal: mob.pal || {}, glow: mob.glow || '',
+    mats: { gem: M.core, gemL: gem('#ffd890', '#e0601a', '#ffffff'), cage: M.iron, gold: M.gold, chip: M.lava },
+    bones: [{ name: 'core', pivot: [0, 24, 0], cubes }],
+    anims: {
+      appear: { animation_length: 0.3, bones: { core: { scale: { '0': [0.1, 0.1, 0.1], '0.2': [1.25, 1.25, 1.25], '0.3': [1, 1, 1] } } } },
+      spin: { loop: true, bones: { core: { rotation: [0, 'q.life_time * 90', 'math.sin(q.life_time * 120) * 12'], position: [0, 'math.sin(q.life_time * 180) * 1.5', 0], scale: '1 + math.abs(math.sin(q.life_time * 240)) * 0.08' } } },
+    },
+    // 부위 텍스처 (밑 = sword 주황): fist = 붉은 결정 · crown = 금빛 결정
+    variants: {
+      fist: { gem: gem('#ff5a32', '#8a1005', '#ffe0d0'), gemL: gem('#ff8a64', '#b02010', '#ffffff'), chip: gem('#ff4a2a', '#7a0a02', '#ffd0b0') },
+      crown: { gem: gem('#ffd84a', '#b86a05', '#ffffff'), gemL: gem('#fff0a0', '#d08a10', '#ffffff'), chip: gem('#ffcf4a', '#a05a05', '#fff8d0') },
+    },
+  }];
+}

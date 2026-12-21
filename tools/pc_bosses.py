@@ -109,6 +109,14 @@ PROPS = {
                                  "art": "kraken_tentacle", "animate": ["idle"], "need": ["rise", "idle", "coil", "whip", "sink", "die"],
                                  "render": "controller.render.rpg_boss",
                                  "vfold": {f"seg{k}": f"seg{k - 1}" for k in (2, 4, 6, 8, 10, 12)}, "vglow_min": 40},
+    # 2026-12-21 수르트 부위의 핵 (사용자 "패턴하고 연출에서도 모댈 바꾸고"): 예전 애드온 핵 → 새 수르트 재질의 결정 · 쇠 갈비 (tools/pc_anims/surtr.mjs props).
+    #   부위마다 텍스처 (렌더 컨트롤러 Array.part — 이름은 예전과 같음): sword = 밑 그림 · fist · crown = 상태 텍스처
+    "rpg:prop_surtr_core": {"name": "수르트의 핵", "base": "rpg:prop_surtr_core", "scale": 1.0, "box": [0.2, 0.2], "health": 5000,
+                            "art": "surtr_core", "animate": ["appear", "spin"], "render": "controller.render.rpg_surtr_core",
+                            "textures": {"sword": "", "fist": "fist", "crown": "crown"}},
+    # 2026-12-21 허수아비 킹 「호박 폭탄」: 예전 애드온 호박 → 큰 호박 (왕의 호박 머리 · 심지) 모델을 작게 (몸 상자 · 체력은 예전 그대로)
+    "rpg:prop_pumpkin_bomb": {"name": "호박 폭탄", "base": "rpg:prop_pumpkin_bomb", "scale": 0.45, "box": [0.8, 0.8], "health": 20,
+                              "model_of": "rpg:prop_great_pumpkin", "animate": ["pulse"]},
 }
 
 
@@ -326,6 +334,8 @@ def install_prop(pid, cfg, ents, rend, check):
             geo["description"]["vanilla_glow_min"] = cfg["vglow_min"]
         rend["models"][gid] = geo
         tex = f"textures/entity/rpg/bosses/{art}"
+        # 2026-12-21 상태 텍스처 (cfg textures = {렌더 이름: 상태 이름 ('' = 밑 그림)} → textures/…/<art>_<렌더 이름>)
+        texs = {k: (f"{tex}_{k}", f"{art}_{v}" if v else art) for k, v in (cfg.get("textures") or {}).items()} or {"default": (tex, art)}
         anims = {full.rsplit(".", 1)[1]: a for full, a in load(os.path.join(d, f"{art}.animation.json"))["animations"].items()}
         for k in [k for k in rend["animations"] if k.startswith(pre)]:
             del rend["animations"][k]
@@ -333,14 +343,15 @@ def install_prop(pid, cfg, ents, rend, check):
             rend["animations"][pre + n] = a
         amap = {n: pre + n for n in anims}
         emissive = rend.setdefault("emissive", [])
-        if tex not in emissive:
-            emissive.append(tex)
-        if not check:
-            dst = os.path.join(MM, tex + ".png")
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copyfile(os.path.join(d, f"{art}.png"), dst)
-            shutil.copyfile(os.path.join(d, f"{art}_glow.png"), os.path.join(MM, tex + "_emissive.png"))
-        look = {"materials": {"default": "entity_emissive"}, "textures": {"default": tex}, "geometry": {"default": gid}}
+        for t, src in texs.values():
+            if t not in emissive:
+                emissive.append(t)
+            if not check:
+                dst = os.path.join(MM, t + ".png")
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copyfile(os.path.join(d, f"{src}.png"), dst)
+                shutil.copyfile(os.path.join(d, f"{src}_glow.png"), os.path.join(MM, t + "_emissive.png"))
+        look = {"materials": {"default": "entity_emissive"}, "textures": {k: t for k, (t, _) in texs.items()}, "geometry": {"default": gid}}
     else:
         src = rend["entities"][cfg["model_of"]]
         amap = dict(src.get("animations") or {})

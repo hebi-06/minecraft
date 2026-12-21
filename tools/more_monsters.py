@@ -76,10 +76,19 @@ def covered(geo, tw, th, s=1):
     cells = set()
     for b in geo.get("bones", []):
         for c in b.get("cubes", []):
-            u, v = c.get("uv", [0, 0])
-            sx, sy, sz = (int(x // 1) for x in c.get("size", [0, 0, 0]))
-            for (x0, y0, w, h) in ((u + sz, v, sx, sz), (u + sz + sx, v, sx, sz), (u, v + sz, sz, sy), (u + sz, v + sz, sx, sy),
-                                   (u + sz + sx, v + sz, sz, sy), (u + 2 * sz + sx, v + sz, sx, sy)):
+            uv = c.get("uv", [0, 0])
+            if isinstance(uv, dict):
+                # 2026-12-21 면 UV (캔버스 faceUV — 웜 유충): 면마다 [u, v] · [w, h] (위 · 아래는 음수 크기 = 뒤집힘)
+                rects = []
+                for f in uv.values():
+                    (fu, fv), (fw, fh) = f["uv"], f["uv_size"]
+                    rects.append((min(fu, fu + fw), min(fv, fv + fh), abs(fw), abs(fh)))
+            else:
+                u, v = uv
+                sx, sy, sz = (int(x // 1) for x in c.get("size", [0, 0, 0]))
+                rects = ((u + sz, v, sx, sz), (u + sz + sx, v, sx, sz), (u, v + sz, sz, sy), (u + sz, v + sz, sx, sy),
+                         (u + sz + sx, v + sz, sz, sy), (u + 2 * sz + sx, v + sz, sx, sy))
+            for (x0, y0, w, h) in rects:
                 for y in range(int(y0), int(y0 + h)):
                     for x in range(int(x0), int(x0 + w)):
                         if 0 <= x < tw and 0 <= y < th:

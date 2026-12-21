@@ -114,13 +114,19 @@ export function props(K, mob) {
   const dy = -lo, mid = (hi - lo) / 2;
   const move = c => ({ ...c, o: [c.o[0], +(c.o[1] + dy).toFixed(3), c.o[2]], ...(c.p ? { p: [c.p[0], +(c.p[1] + dy).toFixed(3), c.p[2]] } : {}) });
   return [{
-    id: 'great_pumpkin', name: '큰 호박', title: '', scale: 1, cutout: mob.cutout,
+    id: 'great_pumpkin', name: '큰 호박', title: '', scale: 1, cutout: mob.cutout, ao: mob.ao,   // 2026-12-21 보스와 같은 굽기 그늘
     pal: mob.pal, glow: mob.glow, mats: mob.mats,
     bones: [
       { name: 'root', pivot: [0, 0, 0], cubes: [] },
-      { name: 'pumpkin', parent: 'root', pivot: [0, +mid.toFixed(3), 0], cubes: keep.map(move) },
+      { name: 'pumpkin', parent: 'root', pivot: [0, +mid.toFixed(3), 0], cubes: [...keep.map(move),
+        // 2026-12-21 꼭지 옆 타들어 가는 심지 (끝 불씨) — 호박 폭탄 (rpg:prop_pumpkin_bomb) 도 이 모델을 작게 씀 (사용자 "패턴하고 연출에서도 모댈 바꾸고")
+        K.R(K.C([3.2, hi + dy - 0.2, -2.2], [1, 4.5, 1], 'rope'), [0, 0, -22.5], [3.7, hi + dy, -1.7]),
+        K.C([4.4, hi + dy + 3.6, -2.4], [1.4, 1.4, 1.4], 'flame')] },
     ],
     anims: {
+      // 호박 폭탄: 점점 빨리 부풂 (예전 애드온 pulse 그대로)
+      pulse: { loop: true, bones: { pumpkin: { scale: ['1 + math.abs(math.sin(q.life_time * (200 + q.life_time * 400))) * 0.18',
+        '1 + math.abs(math.sin(q.life_time * (200 + q.life_time * 400))) * 0.25', '1 + math.abs(math.sin(q.life_time * (200 + q.life_time * 400))) * 0.18'] } } },
       // 구르기: 앞 (−z) 으로 초당 400° (크기 2.0 · 반지름 약 1.4칸 · 초당 10칸) + 살짝 흔들림
       roll: { loop: true, bones: { pumpkin: { rotation: ['q.life_time * 400', 'math.sin(q.life_time * 240) * 4', 'math.sin(q.life_time * 180) * 3'] } } },
     },

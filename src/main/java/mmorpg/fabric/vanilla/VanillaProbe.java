@@ -1915,6 +1915,22 @@ final class VanillaProbe {
             }
             key = key.substring(0, at);
         }
+        // 2026-12-21 소품 · 몬스터 모델 보기 (사용자 "패턴하고 연출에서도 모댈 바꾸고"): 키 뒤 #이름=값 = 엔티티 속성 rpg:이름 (고리 반지름 · 핵 부위)
+        final java.util.Map<String, Double> props = new java.util.LinkedHashMap<>();
+        int hash = key.indexOf('#');
+        if (hash > 0) {
+            for (String kv : key.substring(hash + 1).split("#")) {
+                int eq = kv.indexOf('=');
+                if (eq > 0) {
+                    try {
+                        props.put("rpg:" + kv.substring(0, eq), Double.parseDouble(kv.substring(eq + 1)));
+                    } catch (NumberFormatException ignored) {
+                        // 숫자가 아니면 뺌
+                    }
+                }
+            }
+            key = key.substring(0, hash);
+        }
         final String k = key;
         final double h = H;
         final List<String> moves = parts.length > 1 ? List.of(parts[1].split("~")) : List.of();
@@ -1934,6 +1950,8 @@ final class VanillaProbe {
             stoneField(level, pos, (int) Math.ceil(h * 1.6) + 4);
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             var type = mmorpg.fabric.mob.RpgEntities.type("rpg:boss_" + k);
+            final boolean bossType = type != null;
+            if (type == null) type = mmorpg.fabric.mob.RpgEntities.type("rpg:" + k); // 소품 (prop_…) · 몬스터 (worm_larva)
             mmorpg.fabric.mob.BedrockMob b = type == null ? null : type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             if (b == null) {
                 check("film bossmodel " + k, false);
@@ -1947,6 +1965,7 @@ final class VanillaProbe {
             var hp = b.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
             if (hp != null) hp.setBaseValue(200_000);
             b.setHealth(b.getMaxHealth());
+            props.forEach((pk, pv) -> b.setProp(pk, pv.doubleValue()));
             level.addFreshEntity(b);
             SPAWNED.add(b);
             check("film bossmodel " + k, true);
@@ -1958,7 +1977,10 @@ final class VanillaProbe {
                     if (t >= frames - 20) break;
                     // 동작 이름 뒤 /초 = 그 동작에 줄 시간 (없으면 4초)
                     String[] mt = mv.split("/");
-                    final String id = "animation.rpg.boss." + mmorpg.core.Mobs.baseKey(k) + "." + mt[0];
+                    // 동작 이름 (보스 animation.rpg.boss.<키> · 소품 animation.rpg.prop.<키 — prop_ 뺌> · 몬스터 animation.rpg.monster.<키>, 「소품.동작」 이면 그 소품의 것)
+                    final String id = mt[0].contains(".") ? "animation.rpg.prop." + mt[0]
+                            : bossType ? "animation.rpg.boss." + mmorpg.core.Mobs.baseKey(k) + "." + mt[0]
+                            : k.startsWith("prop_") ? "animation.rpg.prop." + k.substring(5) + "." + mt[0] : "animation.rpg.monster." + k + "." + mt[0];
                     double len = 4.0;
                     if (mt.length > 1) {
                         try {
