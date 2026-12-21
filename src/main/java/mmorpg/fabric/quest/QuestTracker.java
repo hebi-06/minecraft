@@ -132,6 +132,15 @@ public final class QuestTracker {
         return out;
     }
 
+    /** 시험 (모드 없는 클라이언트 시험 VanillaProbe): 다음 메인 이야기를 받음 — 길 안내 막대 · 알림판이 뜨게 */
+    public static boolean probeStart(ServerPlayer sp) {
+        Quest nx = Quests.nextMain(sp);
+        if (nx == null) return false;
+        Quests.accept(sp, nx);
+        mmorpg.fabric.nav.Nav.refreshNav(sp);
+        return true;
+    }
+
     /** 글자를 n 자로 (넘으면 …) */
     static String cut(String s, int n) {
         if (s == null) return "";

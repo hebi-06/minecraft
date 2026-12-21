@@ -527,6 +527,17 @@ final class VanillaProbe {
             }
             case 304 -> {
                 check("last page answers ok (" + dialogSel + ")", dialogSel == 0);
+                // 2026-12-22 길 안내 막대 · 오른쪽 알림판 (메인 이야기 첫 단계를 받음)
+                check("main story quest accepted", mmorpg.fabric.quest.QuestTracker.probeStart(p));
+                next(p, 305, 50);
+            }
+            case 305 -> {
+                String bar = mmorpg.fabric.nav.VanillaNav.text(p);
+                java.util.List<String> board = mmorpg.fabric.quest.QuestTracker.lines(p);
+                log("guide bar " + bar + " · board " + board);
+                check("guide bar shown", bar != null && !bar.isEmpty());
+                check("quest board shown", board != null && !board.isEmpty());
+                say(p, "shot 11e_guide_bar_board");
                 next(p, 26, 10);
             }
             case 26 -> { // 4b: 메뉴 (Shift + F — VanillaMenu)
