@@ -12,7 +12,7 @@
    -103.52
   ],
   "hi": [
-   35.7,
+   36.07,
    105.66,
    91.25
   ]
@@ -44,7 +44,7 @@
     0
    ],
    "rot": null,
-   "cubes": 60
+   "cubes": 76
   },
   {
    "name": "rightNeck",
@@ -59,7 +59,7 @@
     22,
     0
    ],
-   "cubes": 9
+   "cubes": 15
   },
   {
    "name": "leftNeck",
@@ -74,7 +74,7 @@
     -22,
     0
    ],
-   "cubes": 9
+   "cubes": 15
   },
   {
    "name": "rightHead",
@@ -89,7 +89,7 @@
     0,
     0
    ],
-   "cubes": 33
+   "cubes": 48
   },
   {
    "name": "leftHead",
@@ -104,7 +104,7 @@
     0,
     0
    ],
-   "cubes": 33
+   "cubes": 48
   },
   {
    "name": "rightJaw",
@@ -119,7 +119,7 @@
     0,
     0
    ],
-   "cubes": 11
+   "cubes": 18
   },
   {
    "name": "leftJaw",
@@ -134,7 +134,7 @@
     0,
     0
    ],
-   "cubes": 11
+   "cubes": 18
   },
   {
    "name": "rightFrontLeg",
@@ -149,7 +149,7 @@
     0,
     -4
    ],
-   "cubes": 3
+   "cubes": 4
   },
   {
    "name": "leftFrontLeg",
@@ -164,7 +164,7 @@
     0,
     4
    ],
-   "cubes": 3
+   "cubes": 4
   },
   {
    "name": "rightFrontShin",
@@ -179,7 +179,7 @@
     0,
     4
    ],
-   "cubes": 7
+   "cubes": 8
   },
   {
    "name": "leftFrontShin",
@@ -194,7 +194,7 @@
     0,
     -4
    ],
-   "cubes": 7
+   "cubes": 8
   },
   {
    "name": "rightFrontPaw",
@@ -269,7 +269,7 @@
     0,
     0
    ],
-   "cubes": 3
+   "cubes": 4
   },
   {
    "name": "leftHindShin",
@@ -284,7 +284,7 @@
     0,
     0
    ],
-   "cubes": 3
+   "cubes": 4
   },
   {
    "name": "rightHindFoot",
@@ -359,7 +359,7 @@
     0,
     0
    ],
-   "cubes": 3
+   "cubes": 7
   },
   {
    "name": "leftTail2",
@@ -374,7 +374,7 @@
     0,
     0
    ],
-   "cubes": 3
+   "cubes": 7
   },
   {
    "name": "rightTail3",

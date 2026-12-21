@@ -259,6 +259,7 @@ export function props(K, mob0) {
   const T2 = 'q.life_time';
   const skin = {
     id: 'jorm_skin', name: '요르문간드의 허물', title: '', scale: 1, pal: mob.pal, glow: '',
+    faceUV: true,   // 2026-12-21 보스와 같이 면마다 배치 (둥근 마디로 큐브가 늘어도 512×256 안에)
     mats: {
       skin: K.mat('#b9d2c4', 'scale', { light: '#ffffff', dark: '#3c5248' }),
       skinBelly: K.mat('#dccfa6', 'belly', { light: '#fffbe8' }),

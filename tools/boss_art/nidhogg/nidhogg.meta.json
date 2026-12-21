@@ -3,7 +3,7 @@
  "name": "니드호그",
  "title": "세계수 뿌리를 갉아먹는 흑룡",
  "scale": 1.6,
- "tw": 1024,
+ "tw": 512,
  "th": 512,
  "bounds": {
   "lo": [
@@ -37,7 +37,7 @@
     0
    ],
    "rot": null,
-   "cubes": 36
+   "cubes": 56
   },
   {
    "name": "neck1",
@@ -52,7 +52,7 @@
     0,
     0
    ],
-   "cubes": 7
+   "cubes": 11
   },
   {
    "name": "neck2",
@@ -67,7 +67,7 @@
     0,
     0
    ],
-   "cubes": 7
+   "cubes": 11
   },
   {
    "name": "neck3",
@@ -82,7 +82,7 @@
     0,
     0
    ],
-   "cubes": 7
+   "cubes": 11
   },
   {
    "name": "neck4",
@@ -97,7 +97,7 @@
     0,
     0
    ],
-   "cubes": 7
+   "cubes": 11
   },
   {
    "name": "head",
@@ -112,7 +112,7 @@
     0,
     0
    ],
-   "cubes": 44
+   "cubes": 56
   },
   {
    "name": "jaw",
@@ -127,7 +127,7 @@
     0,
     0
    ],
-   "cubes": 19
+   "cubes": 27
   },
   {
    "name": "rightHorn",
@@ -142,7 +142,7 @@
     -14,
     0
    ],
-   "cubes": 3
+   "cubes": 6
   },
   {
    "name": "leftHorn",
@@ -157,7 +157,7 @@
     14,
     0
    ],
-   "cubes": 3
+   "cubes": 6
   },
   {
    "name": "rightHornTip",
@@ -172,7 +172,7 @@
     0,
     0
    ],
-   "cubes": 3
+   "cubes": 4
   },
   {
    "name": "leftHornTip",
@@ -187,7 +187,7 @@
     0,
     0
    ],
-   "cubes": 3
+   "cubes": 4
   },
   {
    "name": "rightHorn2",
@@ -202,7 +202,7 @@
     -28,
     0
    ],
-   "cubes": 3
+   "cubes": 5
   },
   {
    "name": "leftHorn2",
@@ -217,7 +217,7 @@
     28,
     0
    ],
-   "cubes": 3
+   "cubes": 5
   },
   {
    "name": "rightWing",
@@ -232,7 +232,7 @@
     8,
     12
    ],
-   "cubes": 4
+   "cubes": 9
   },
   {
    "name": "leftWing",
@@ -247,7 +247,7 @@
     -8,
     -12
    ],
-   "cubes": 4
+   "cubes": 9
   },
   {
    "name": "rightWingTip",
