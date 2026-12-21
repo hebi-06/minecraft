@@ -61,8 +61,14 @@ public final class FieldSetup {
     static final java.util.Map<Integer, String> STORY_SKINS = java.util.Map.ofEntries(
             java.util.Map.entry(33, "nopsae"), java.util.Map.entry(34, "ine"), java.util.Map.entry(35, "lara"), java.util.Map.entry(36, "hanui"),
             java.util.Map.entry(37, "sig"), java.util.Map.entry(38, "clerk"), java.util.Map.entry(39, "father"), java.util.Map.entry(44, "hanui"),
-            java.util.Map.entry(48, "sigrid"), java.util.Map.entry(51, "sigrid"));
-    static final java.util.Set<String> STORY_SLIM = java.util.Set.of("ine", "lara", "hanui", "sig", "sigrid");
+            java.util.Map.entry(48, "sigrid"), java.util.Map.entry(51, "sigrid"),
+            // 2026-12-22 남은 이야기 NPC (대화창 얼굴 — tools/story_skins.py): 조교 · 룬술사 · 지역 넷 · 2 ~ 4장
+            java.util.Map.entry(2, "bran"), java.util.Map.entry(12, "eivind"), java.util.Map.entry(40, "eivind"), java.util.Map.entry(13, "olaf"),
+            java.util.Map.entry(14, "ragnar"), java.util.Map.entry(41, "ragnar"), java.util.Map.entry(15, "bjorn"), java.util.Map.entry(16, "skadi"),
+            java.util.Map.entry(42, "vis"), java.util.Map.entry(20, "severin"), java.util.Map.entry(43, "severin"), java.util.Map.entry(45, "mare"),
+            java.util.Map.entry(46, "nurit"), java.util.Map.entry(47, "yongwang"), java.util.Map.entry(49, "hallgrim"), java.util.Map.entry(50, "niva"),
+            java.util.Map.entry(8, "volva"));
+    static final java.util.Set<String> STORY_SLIM = java.util.Set.of("ine", "lara", "hanui", "sig", "sigrid", "skadi", "mare", "niva", "volva");
     /** 2026-12-21 이야기 사냥터 (자리표 → 몬스터) · 한 번만 놓은 표시 */
     static final java.util.Map<String, String> STORY_ZONES = java.util.Map.of("story_bandit_den", "bandit", "story_smugglers", "bandit_desert");
     static final String STORY_ZONES_KEY = "rpg:field_zones_story";

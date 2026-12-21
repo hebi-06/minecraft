@@ -54,6 +54,30 @@ public final class RpgGodNpcTests {
         h.succeed();
     }
 
+    /**
+     * 2026-12-22 대화창 얼굴 (npc.Portraits): 메인 이야기 NPC 모두 스킨 그림이 있고 (FieldSetup.mainSkin), 이름으로 찾은 얼굴 = 플레이어 머리 + 그 스킨 프로필 +
+     * 모델 rpg:portrait. 메뉴 제목에는 얼굴 없음 · 이름판 (직함 회색 · 이름 금빛)
+     */
+    @GameTest(environment = ENV, maxTicks = 20)
+    public void storyFaces(GameTestHelper h) {
+        for (int n : mmorpg.fabric.quest.MainQuests.STORY_NPC_NUMBERS) {
+            String[] skin = mmorpg.fabric.field.FieldSetup.mainSkin(n);
+            h.assertTrue(skin != null, "story NPC skin " + n);
+            net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.parse(skin[0]);
+            h.assertTrue(res("/assets/" + id.getNamespace() + "/textures/" + id.getPath() + ".png"), "skin png " + skin[0]);
+            mmorpg.fabric.quest.MainQuests.MainNpc d = mmorpg.fabric.quest.MainQuests.mainNpcByNumber(n);
+            net.minecraft.world.item.ItemStack face = mmorpg.fabric.npc.Portraits.head(null, d.name());
+            h.assertTrue(face != null && face.is(net.minecraft.world.item.Items.PLAYER_HEAD)
+                    && mmorpg.fabric.Mmorpg.rpg("portrait").equals(face.get(DataComponents.ITEM_MODEL)) && face.get(DataComponents.PROFILE) != null, "face " + d.name());
+        }
+        h.assertTrue(mmorpg.fabric.npc.Portraits.head(null, "퀘스트 목록") == null, "no face for menus");
+        h.assertTrue(mmorpg.fabric.npc.Portraits.nameplate("길드장 높새").equals("§7길드장 §e§l높새") && mmorpg.fabric.npc.Portraits.nameplate("하늬").equals("§e§l하늬"),
+                "name plate");
+        h.assertTrue(res("/assets/rpg/items/portrait.json") && res("/assets/rpg/models/item/portrait_frame.json") && res("/assets/rpg/models/item/portrait_head.json")
+                && res("/assets/rpg/textures/item/ui/portrait_frame.png"), "portrait model files");
+        h.succeed();
+    }
+
     static boolean res(String path) {
         return RpgGodNpcTests.class.getResource(path) != null;
     }
