@@ -957,6 +957,33 @@ final class VanillaProbe {
             case 168 -> { // 갑옷 (RPG 힘 세트) 을 입었지만 보이지 않음 (사용자 "갑옷 아예 빼버려 안보이게를 기본으로")
                 say(p, "shot 20a_self_no_armor");
                 say(p, "cam first");
+                // 2026-12-21 세계 지도: 처음 (한마당만 — 나머지는 검은 실루엣) → 몇 섬이 열림 (색 · 이름) → 잠긴 섬의 조건 설명
+                mmorpg.fabric.field.WorldMap.reset(p);
+                VanillaMenu.open(p, VanillaMenu.Page.MAP);
+                next(p, 4001, 15);
+            }
+            case 4001 -> {
+                VanillaMenu.MenuGui g = VanillaMenu.current(p);
+                check("map page opens", g != null && g.page == VanillaMenu.Page.MAP);
+                check("map glyphs", VanillaWorldMap.hasGlyph("isl_harvest") && VanillaWorldMap.hasGlyph("isl_harvest_dark") && VanillaWorldMap.hasGlyph("here_midgard"));
+                say(p, "shot 20m_map_start");
+                mmorpg.fabric.Props.set(p, "rpg:map_open", "harvest,sands,tides,thunder,snowcrown,frost");
+                if (g != null) g.show(VanillaMenu.Page.MAP);
+                List<int[]> cells = VanillaWorldMap.cellsOf("harvest");
+                if (!cells.isEmpty()) say(p, "hover " + VanillaMenu.idx(cells.get(0)[0], cells.get(0)[1]));
+                next(p, 4002, 12);
+            }
+            case 4002 -> {
+                check("harvest tip", tipText(p, VanillaWorldMap.cellsOf("harvest").get(0)[0], VanillaWorldMap.cellsOf("harvest").get(0)[1]).contains("농장 섬"));
+                say(p, "shot 20m_map_open");
+                List<int[]> cells = VanillaWorldMap.cellsOf("rift");
+                if (!cells.isEmpty()) say(p, "hover " + VanillaMenu.idx(cells.get(0)[0], cells.get(0)[1]));
+                next(p, 4003, 12);
+            }
+            case 4003 -> {
+                check("locked tip", tipText(p, VanillaWorldMap.cellsOf("rift").get(0)[0], VanillaWorldMap.cellsOf("rift").get(0)[1]).contains("열리는 조건"));
+                say(p, "shot 20m_map_locked_tip");
+                mmorpg.fabric.field.WorldMap.reset(p);
                 VanillaMenu.open(p, VanillaMenu.Page.COSMETIC);
                 next(p, 171, 15);
             }

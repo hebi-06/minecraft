@@ -13,7 +13,7 @@ import java.util.Set;
 /**
  * 9단계 시험 (JUnit 없이 main — check-core.sh): 자바 전용 규칙 덧붙임 (rules_more.json) 과 레벨업 곡선.
  * <ul>
- * <li>덧붙임: 몬스터 25종 (애드온 6 + 새 8 + 0.32.0 공허 5 + 2026-12-04 나라 섬 6) — 순서는 레벨 순, 몬스터마다 설정 · 전리품 · 반복 의뢰, 애드온 6종은 그대로 (rules.json 과 같음)</li>
+ * <li>덧붙임: 몬스터 27종 (애드온 6 + 새 8 + 0.32.0 공허 5 + 2026-12-04 나라 섬 6 + 2026-12-21 도적 2) — 순서는 레벨 순, 몬스터마다 설정 · 전리품 · 반복 의뢰, 애드온 6종은 그대로 (rules.json 과 같음)</li>
  * <li>2026-12-04 나라 섬 (사용자 "몬스터가 섬마다 다 다르게"): 번개 (thunder) 갓파 · 가마이타치 · 라이주 (20 ~ 30렙), 바위 (sage) 부유 가오리 · 바실리스크 ·
  * 분동 골렘 (55 ~ 58렙 — 공허와 같은 처치 수), 특성 값 (charge water · gust · strike · bubble · gaze · well · shock weight), 섬 맵 사냥터는 섬마다 몬스터가 겹치지 않음</li>
  * <li>새 몬스터: 지역 (farm · desert · sea · north) 마다 둘 + 공허 (void) 다섯, 특성 값 (hop · charge · burrow · pack · onHit · shock · shell ·
@@ -63,7 +63,7 @@ public final class MonstersMoreTest {
         Obj mons = r.obj("MONSTERS");
         Obj drops = r.obj("MONSTER_DROPS");
         Obj rep = r.obj("REPEAT_QUESTS");
-        check(order.size() == 25, "25 monsters " + order);
+        check(order.size() == 27, "27 monsters " + order); // 2026-12-21 + 도적 둘 (새 메인 이야기 1 · 2장)
         check(order.get(0).equals("scarecrow"), "scarecrow first (무기 시험 길 안내)");
         Set<String> all = new HashSet<>(order);
         check(all.size() == order.size(), "unique order");

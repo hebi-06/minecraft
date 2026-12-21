@@ -10,7 +10,7 @@
     "_maxLevel": "0.24.2 최고 레벨: 이 레벨에 이르면 경험치가 더 오르지 않음 (경험치 막대는 비움 — 몬스터 · 보스 · 퀘스트 · 경험치 구슬 모두), /xp 로 더 올려도 이 레벨. 레벨을 쓰는 것 (인챈트 · 모루) 은 그대로",
     "maxLevel": 60
   },
-  "MONSTER_ORDER": ["scarecrow", "nisse", "boar", "bandit", "gulon", "sand_scorpion", "bandit_desert", "skeljaskrimsli", "crab", "worm_larva", "kappa", "nix", "kamaitachi", "grendel", "raiju", "draugr", "frost_wolf", "troll", "frost_giant", "void_leaper", "void_stalker", "void_jelly", "float_ray", "void_borer", "basilisk", "weight_golem", "void_behemoth"],
+  "MONSTER_ORDER": ["scarecrow", "nisse", "bandit", "boar", "gulon", "sand_scorpion", "bandit_desert", "skeljaskrimsli", "crab", "worm_larva", "kappa", "nix", "kamaitachi", "grendel", "raiju", "draugr", "frost_wolf", "troll", "frost_giant", "void_leaper", "void_stalker", "void_jelly", "float_ray", "void_borer", "basilisk", "weight_golem", "void_behemoth"],
   "MONSTERS": {
     "nisse": {"name": "니세", "region": "farm", "level": 4, "hp": 36, "attack": 4, "every": 20, "windup": 6, "reach": 1.2, "lungeEvery": 40, "speed": 0.3, "chase": 1.5, "knockResist": 0, "xp": 2, "xpUntil": 11, "emerald": [0.25, 1, 1], "scale": 1, "box": [0.5, 0.95], "color": [0.95, 0.32, 0.26],
       "hop": {"back": 0.42, "up": 0.36, "pause": 16},
@@ -118,8 +118,10 @@
   },
   "REPEAT_QUESTS": {
     "nisse": {"count": 8, "emerald": 10, "xp": 16},
+    "bandit": {"count": 8, "emerald": 11, "xp": 20},
     "boar": {"count": 8, "emerald": 12, "xp": 24},
     "sand_scorpion": {"count": 8, "emerald": 20, "xp": 32},
+    "bandit_desert": {"count": 8, "emerald": 22, "xp": 36},
     "crab": {"count": 10, "emerald": 30, "xp": 60},
     "worm_larva": {"count": 10, "emerald": 32, "xp": 70},
     "grendel": {"count": 10, "emerald": 45, "xp": 110},

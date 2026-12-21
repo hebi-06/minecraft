@@ -955,7 +955,7 @@ public final class RpgQuestTests {
         h.assertTrue(Loot.monsterXp(sp, "scarecrow") > 0 && !Loot.xpCapped(sp, "scarecrow"), "xp at level 0");
         // 들어 있는 퀘스트 수 · 순서 (2026-12-21 새 메인 이야기 서장 ~ 4장 60, 반복 25 (0.32.0 공허 5 · 2026-12-04 나라 섬 6 포함) · 왕실 7 · 전설 5 · 2026-11-28 나라 의뢰 18 (나라 둘 × 9))
         h.assertTrue(Quests.allQuests().stream().filter(q -> q.main).count() == 60, "main count " + Quests.allQuests().stream().filter(q -> q.main).count());
-        h.assertTrue(Quests.sideQuests().size() == 78, "side count (2026-12-19 번개 나라 10단계 · 5장 9단계 · 6장 6단계 · 2026-12-20 7장 7단계) " + Quests.sideQuests().size());
+        h.assertTrue(Quests.sideQuests().size() == 80, "side count (2026-12-19 번개 나라 10단계 · 5장 9단계 · 6장 6단계 · 2026-12-20 7장 7단계 · 2026-12-21 도적 반복 둘) " + Quests.sideQuests().size());
         h.assertTrue(Quests.allQuests().get(0).id.equals(StoryQuests.stepId("c0", 1)), "order");
         // 9단계 새 몬스터도 레벨 순서로 추천 (2렙 → 니세 Lv.4, 37렙 → 서리 거인 Lv.39)
         h.assertTrue(Loot.huntKind(2).equals("nisse") && Loot.huntKind(37).equals("frost_giant"), "hunt kind (new monsters) " + Loot.huntKind(2) + " " + Loot.huntKind(37));
