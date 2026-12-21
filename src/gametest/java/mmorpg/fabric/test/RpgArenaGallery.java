@@ -136,6 +136,9 @@ public final class RpgArenaGallery implements FabricClientGameTest {
         } catch (AssertionError e) {
             LOG.warn("[arena-gallery] chunks not all rendered in {} ticks — taking the shot anyway", timeout);
             ctx.waitTicks(20);
+            // 2026-12-21 한 번 다 못 그린 싸움터는 남은 사진도 짧게 기다림 (6 · 7장 싸움터 둘이 늘어 60분 한도를 넘음 — CI 50789326045:
+            // 사진마다 1200틱을 다 기다리고도 못 그림)
+            shotWait = Math.min(shotWait, 200);
         }
     }
 
