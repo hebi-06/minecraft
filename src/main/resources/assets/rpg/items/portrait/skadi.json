@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "rpg:item/portrait_frame"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "rpg:item/portrait/skadi"
+      }
+    ]
+  },
+  "oversized_in_gui": true
+}

@@ -246,19 +246,13 @@ public final class VanillaForms {
     static final int FACE = 64;
     static final int TALK_WIDTH = WIDTH - FACE - 4;
 
-    /**
-     * 시험 (모드 없는 클라이언트 VanillaProbe — 2026-12-22): 얼굴 모델 갈래 넷을 한 창에 — A 지금 모델 · B 판 z 반대 · C 머리만 · D 바닐라 머리 (모델 없음)
-     */
-    public static void probeFaces(ServerPlayer sp, ItemStack face) {
+    /** 시험 (모드 없는 클라이언트 VanillaProbe — 2026-12-22): 이름마다 얼굴 + 이름판 한 줄씩 (얼굴 모델 여럿을 한 사진에) */
+    public static void probeFaces(ServerPlayer sp, List<String> names) {
         closeChest(sp);
         List<DialogBody> body = new ArrayList<>();
-        String[] models = {"portrait", "portrait_test_b", "portrait_test_c", ""};
-        String[] labels = {"A 지금 (판 뒤 z+)", "B 판 z-", "C 머리만", "D 바닐라 머리"};
-        for (int i = 0; i < models.length; i++) {
-            ItemStack st = face.copy();
-            if (models[i].isEmpty()) st.remove(DataComponents.ITEM_MODEL);
-            else st.set(DataComponents.ITEM_MODEL, Mmorpg.rpg(models[i]));
-            body.add(new ItemBody(ItemStackTemplate.fromNonEmptyStack(st), Optional.of(new PlainMessage(Component.literal(labels[i]), 120)), false, false, FACE, FACE));
+        for (String n : names) {
+            ItemStack face = mmorpg.fabric.npc.Portraits.head(sp, n);
+            if (face != null) body.add(talk(face, mmorpg.fabric.npc.Portraits.nameplate(n)));
         }
         open(sp, "§e얼굴 시험", body, List.of(), List.of(button("§a확인", -7, 0, 150)), button("§7닫기", -7, -1, 150));
     }

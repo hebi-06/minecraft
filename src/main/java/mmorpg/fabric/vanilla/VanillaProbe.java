@@ -566,10 +566,9 @@ final class VanillaProbe {
             }
             case 309 -> {
                 mmorpg.fabric.ui.Forms.close(p); // 기다리던 일지 창을 치우고 대화창도 닫음
-                // 2026-12-22 얼굴 모델 갈래 시험 (한 창에 넷)
-                net.minecraft.world.item.ItemStack face = mmorpg.fabric.npc.Portraits.head(p, "길드장 높새");
-                check("face item for a story NPC", face != null);
-                if (face != null) VanillaForms.probeFaces(p, face);
+                // 2026-12-22 얼굴 여럿 (사람 · 거북 시종 · 용왕 · 신) 을 한 사진에
+                check("face item for a story NPC", mmorpg.fabric.npc.Portraits.head(p, "길드장 높새") != null);
+                VanillaForms.probeFaces(p, java.util.List.of("쌀 상인 이네", "느릿", "용왕", "북쪽에서 온 소녀 시그"));
                 next(p, 310, 20);
             }
             case 310 -> {
