@@ -3,7 +3,7 @@
 
 - 그림: 스킨 위 64 × 16 줄 (머리 · 겉 겹) 을 잘라 면마다 밝기를 미리 입힘 (윗면 밝게 · 옆 · 뒤 어둡게 — 대화창 아이템은 평면 빛)
   → textures/item/portrait/<이름>.png (아이템 아틀라스 — 하나에 1,024 텍셀)
-- 모델: 머리 8 × 8 × 8 + 겉 겹 9 × 9 × 9 (플레이어 모델과 같은 비율), 대화창에서 조금 돌려 (20, 30) 3.6 배
+- 모델: 머리 8 × 8 × 8 + 겉 겹 9 × 9 × 9 (플레이어 모델과 같은 비율), 대화창에서 조금 돌려 (10, 25) 3.9 배
   → models/item/portrait/<이름>.json
 - 아이템: 금테 판 (rpg:item/portrait_frame — tools/portrait_frame.py) 먼저 그리고 머리 → items/portrait/<이름>.json (oversized_in_gui)
 - 대화창 아이템 칸은 아이템을 칸 왼쪽 위 16 × 16 에 그림 → 64 × 64 칸 가운데로 (+24, -24) 옮김 (CI 50874881629 사진으로 확인)
@@ -35,7 +35,8 @@ FACES = {
 # 블록 모델 면 → 스킨 면 (머리 앞 = 남쪽: 서쪽 = 그 사람의 오른쪽)
 DIRS = {"up": "top", "down": "bottom", "west": "right", "south": "front", "east": "left", "north": "back"}
 
-GUI = {"rotation": [20, 30, 0], "translation": [24, -24, 0], "scale": [3.6, 3.6, 3.6]}
+# 2026-12-22 CI 50878177470 사진: (20, 30) 은 정수리가 커서 내려다보는 얼굴 → 더 앞으로 (10, 25) · 판 안을 더 채움 (3.9)
+GUI = {"rotation": [10, 25, 0], "translation": [24, -24, 0], "scale": [3.9, 3.9, 3.9]}
 
 
 def players():
