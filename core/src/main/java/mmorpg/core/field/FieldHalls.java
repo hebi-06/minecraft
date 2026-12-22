@@ -25,7 +25,7 @@ public final class FieldHalls {
     public static final int INN_D = 21;
 
     /**
-     * 여관 「바람 쉬는 집」 (잉그리드 · 폭 15 · 길이 21 — 앞 z 20 이 큰길): 아래층 돌 (맨 아래 이끼 돌 · 모서리 기둥 · 창턱 · 문 위 차양) / 위층 나무 뼈대
+     * 여관 「바람 쉬는 집」 (잉그리드 · 폭 15 · 길이 21 — 앞 z 20 이 큰길): 아래층 돌 (맨 아래 이끼 돌 · 모서리 기둥 · 창턱 · 문간 위 차양 — 문은 조각을 만들 때 뺌) / 위층 나무 뼈대
      * 흰 벽 (앞 · 옆으로 1칸 내밈 · 창마다 화분) / 앞 발코니 (기둥 둘 · 난간) / 짙은 참나무 맞배 지붕 (용마루 앞뒤 · 지붕창 넷 · 박공 둥근 창) / 벽돌 굴뚝 둘
      * (연기) / 옆으로 내민 등 걸이 / 앞 마당 (탁자 둘 · 걸상 · 통 · 꽃 · 등 기둥). 안: 술 판 (뒤 벽 통 · 양조대) · 탁자 넷 · 벽난로 · 샹들리에 · 위층 침상.
      */
@@ -51,11 +51,10 @@ public final class FieldHalls {
             b.set(x0, 4, B, stair("minecraft:stone_brick_stairs", "west", true));
             b.set(x0 + 2, 4, B, stair("minecraft:stone_brick_stairs", "east", true));
         }
-        for (int z0 : new int[] {2, 6, 10}) {
-            for (int x : new int[] {0, W - 1}) {
-                b.fill(x, 2, z0, x, 3, z0 + 1, "minecraft:glass_pane");
-                archTopZ(b, x, z0, z0 + 1, 4, "minecraft:stone_brick_stairs");
-            }
+        for (int[] w : new int[][] {{0, 2}, {0, 11}, {W - 1, 2}, {W - 1, 6}, {W - 1, 10}}) {
+            b.fill(w[0], 2, w[1], w[0], 3, w[1] + 1, "minecraft:glass_pane");
+            archTopZ(b, w[0], w[1], w[1] + 1, 4, "minecraft:stone_brick_stairs");
+            b.fill(w[0] + (w[0] == 0 ? -1 : 1), 1, w[1], w[0] + (w[0] == 0 ? -1 : 1), 1, w[1] + 1, "minecraft:stone_brick_slab[type=top]");
         }
         // 문 (가운데 · 나무 문틀 · 위 빛 창) · 차양 (기둥 둘 · 반 블록)
         b.fill(c - 1, 1, B, c + 1, 3, B, "minecraft:stripped_spruce_log[axis=y]");
@@ -74,7 +73,7 @@ public final class FieldHalls {
         b.fill(xl, 6, 0, xr, 6, zf, "minecraft:spruce_planks");
         b.fill(xl, 6, -1, xr, 6, -1, stair("minecraft:spruce_stairs", "south", true));
         b.walls(xl, 7, 0, xr, 10, zf, PLASTER);
-        for (int z = 0; z <= zf; z += 3) {
+        for (int z = 0; z <= zf; z += 4) {
             b.fill(xl, 7, z, xl, 10, z, POST + "[axis=y]");
             b.fill(xr, 7, z, xr, 10, z, POST + "[axis=y]");
         }
@@ -91,11 +90,11 @@ public final class FieldHalls {
         // 위층 창 (2칸) · 창턱의 화분
         String[] pots = {"minecraft:potted_red_tulip", "minecraft:potted_oxeye_daisy", "minecraft:potted_cornflower", "minecraft:potted_allium"};
         int pi = 0;
-        for (int z = 1; z + 1 < zf; z += 3) {
+        for (int z = 1; z + 2 < zf; z += 4) {
             for (int[] s : new int[][] {{xl, -1}, {xr, 1}}) {
-                b.fill(s[0], 8, z, s[0], 9, z + 1, "minecraft:glass_pane");
-                b.fill(s[0] + s[1], 7, z, s[0] + s[1], 7, z + 1, "minecraft:spruce_slab[type=top]");
-                b.set(s[0] + s[1], 8, z + (pi % 2), pots[pi++ % pots.length]);
+                b.fill(s[0], 8, z + 1, s[0], 9, z + 2, "minecraft:glass_pane");
+                b.fill(s[0] + s[1], 7, z + 1, s[0] + s[1], 7, z + 2, "minecraft:spruce_slab[type=top]");
+                b.set(s[0] + s[1], 8, z + 1 + (pi % 2), pots[pi++ % pots.length]);
             }
         }
         for (int x0 : new int[] {xl + 1, xr - 3}) {
@@ -210,11 +209,13 @@ public final class FieldHalls {
             b.set(t[0] - 1, 1, t[1], stair("minecraft:spruce_stairs", "west", false));
             b.set(t[0] + 1, 1, t[1], stair("minecraft:spruce_stairs", "east", false));
         }
-        b.fill(0, 1, 7, 0, 4, 9, "minecraft:bricks");
+        // 벽난로 (안쪽 — 바깥 돌벽은 그대로, 굴뚝은 벽 밖): 벽돌 둘레 · 모닥불 · 위 선반
+        b.fill(1, 1, 6, 1, 4, 6, "minecraft:bricks");
+        b.fill(1, 1, 10, 1, 4, 10, "minecraft:bricks");
+        b.fill(1, 3, 7, 1, 4, 9, "minecraft:bricks");
+        b.fill(1, 1, 7, 1, 2, 9, "minecraft:air");
         b.set(1, 1, 8, "minecraft:campfire[lit=true,signal_fire=false]");
-        b.set(1, 1, 7, "minecraft:bricks");
-        b.set(1, 1, 9, "minecraft:bricks");
-        b.fill(1, 2, 7, 1, 2, 9, "minecraft:brick_slab[type=top]");
+        b.fill(2, 3, 6, 2, 3, 10, "minecraft:spruce_slab[type=top]");
         hanging(b, c, 5, 7, 1);
         hanging(b, c, 5, 11, 1);
         b.fill(W - 2, 1, B - 1, W - 2, 6, B - 1, "minecraft:ladder[facing=north]");

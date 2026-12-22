@@ -155,9 +155,176 @@ public final class Blueprint {
 
     // ------------------------------------------------------------------ 조각
 
-    /** 설계를 조각 하나로 (상자를 차례대로 — 뒤의 상자가 앞을 덮음) */
+    /** 설계를 조각 하나로 (상자를 차례대로 — 뒤의 상자가 앞을 덮음) · 문은 뺌 · 울타리 · 판유리 · 담은 이웃에 맞게 이음 */
     public FieldBuild.Piece piece(String name) {
-        return new Ops(name, merge(boxes));
+        return new Ops(name, merge(connect(noDoors(boxes))));
+    }
+
+    // ------------------------------------------------------------------ 2026-12-22 문 빼기 · 이음 (사용자 "울타리나 창문판 같은거는 맵에 들어가면 이상하게 블록으로
+    // 되어 있더라 그리고 문을 없앨거임 문이 있으니깐 플레이어들이 장난 칠거 같음")
+
+    /** 문 (나무 · 쇠 — 덫문은 그대로) 을 빈칸으로: 문간은 트인 채 */
+    static List<Box> noDoors(List<Box> in) {
+        List<Box> out = null;
+        for (int i = 0; i < in.size(); i++) {
+            Box b = in.get(i);
+            if (!isDoor(b.block())) {
+                if (out != null) out.add(b);
+                continue;
+            }
+            if (out == null) out = new ArrayList<>(in.subList(0, i));
+            out.add(new Box(b.x1(), b.y1(), b.z1(), b.x2(), b.y2(), b.z2(), "minecraft:air"));
+        }
+        return out == null ? in : out;
+    }
+
+    static boolean isDoor(String block) {
+        String n = name(block);
+        return n.endsWith("_door") && !n.endsWith("trapdoor");
+    }
+
+    /** 블록 글자의 이름 (상태 · "|" 앞) */
+    static String name(String block) {
+        int i = block.indexOf('[');
+        int j = block.indexOf('|');
+        int e = block.length();
+        if (i >= 0) e = Math.min(e, i);
+        if (j >= 0) e = Math.min(e, j);
+        return block.substring(0, e);
+    }
+
+    /** 놓을 때 "|" 에서 고르는 것과 같은 하나 (Ops.column 과 같은 식) */
+    static String pick(String block, int x, int y, int z) {
+        if (block.indexOf('|') < 0) return block;
+        String[] parts = block.split("\\|");
+        return parts[(int) (FieldNoise.hash(x, y * 31L + z, 11) * parts.length)];
+    }
+
+    /** 이어지는 블록 갈래: 0 아님 · 1 울타리 (나무) · 2 울타리 (지옥 벽돌) · 3 판유리 · 쇠창살 · 4 담 */
+    static int family(String block) {
+        String n = name(block);
+        if (n.endsWith("_fence")) return n.endsWith("nether_brick_fence") ? 2 : 1;
+        if (n.endsWith("glass_pane") || n.equals("minecraft:iron_bars")) return 3;
+        if (n.endsWith("_wall")) return 4;
+        return 0;
+    }
+
+    private static final String[] NOT_FULL = {"air", "slab", "stairs", "fence", "pane", "_bars", "door", "button", "pressure_plate", "sign", "banner", "torch",
+        "lantern", "chain", "carpet", "rail", "flower", "sapling", "grass", "fern", "vine", "ladder", "lever", "candle", "cake", "pot", "head", "skull", "_bed",
+        "campfire", "anvil", "grindstone", "lectern", "enchanting_table", "brewing_stand", "hopper", "scaffolding", "leaves", "cluster", "_bud", "end_rod",
+        "lightning_rod", "bell", "chest", "water", "lava", "cobweb", "lichen", "azalea", "dripleaf", "pickle", "kelp", "seagrass", "cactus", "bamboo", "dead_bush",
+        "sugar_cane", "berry", "lily_pad", "roots", "dripstone", "repeater", "comparator", "detector", "redstone_wire", "tripwire", "stonecutter", "snow[", "frame",
+        "tulip", "poppy", "dandelion", "orchid", "allium", "bluet", "daisy", "cornflower", "lily_of", "rose", "peony", "lilac", "sunflower", "wither_rose",
+        "spore", "propagule", "petals", "egg", "conduit", "fan", "_coral", "big_dripleaf", "barrier", "structure_void", "moss_carpet", "grindstone",
+        "pointed_dripstone", "heavy_core"};
+
+    /** 옆면이 꽉 찬 블록인지 (울타리 · 판유리 · 담이 붙는 곳 — 이름으로 어림) */
+    static boolean full(String block) {
+        String n = name(block).replace("minecraft:", "");
+        if (n.endsWith("_wall") || n.equals("snow") || n.equals("light") || n.equals("grindstone") || n.equals("pointed_dripstone")) return false;
+        if (n.equals("shroomlight") || n.equals("jack_o_lantern")) return true;
+        if (n.endsWith("_block") || n.endsWith("_bricks") || n.endsWith("_planks") || n.endsWith("_log") || n.endsWith("_wood") || n.endsWith("stone")) return !n.contains("pressure");
+        if (n.endsWith("_light") || n.equals("sea_lantern") || n.endsWith("froglight") || n.equals("redstone_lamp")) return true;
+        for (String k : NOT_FULL) if (n.contains(k)) return false;
+        return true;
+    }
+
+    /** 울타리가 붙지 않는 꽉 찬 블록 (바닐라 FenceBlock 의 예외 — 잎 · 호박 · 수박 · 장벽 · 셜커 상자) */
+    static boolean fenceException(String block) {
+        String n = name(block);
+        return n.contains("leaves") || n.contains("pumpkin") || n.contains("jack_o") || n.endsWith("melon") || n.contains("shulker_box") || n.endsWith("barrier");
+    }
+
+    /** this 갈래 (f) 가 이웃 블록 (nb) 쪽으로 이어지는지 */
+    static boolean joins(int f, String nb) {
+        if (nb == null) return false;
+        int g = family(nb);
+        String n = name(nb);
+        if (n.endsWith("_fence_gate")) return f == 1 || f == 2 || f == 4;
+        if (f == 1) return g == 1 || g == 0 && full(nb) && !fenceException(nb);
+        if (f == 2) return g == 2 || g == 0 && full(nb) && !fenceException(nb);
+        if (f == 3) return g == 3 || g == 4 || g == 0 && full(nb);
+        if (f == 4) return g == 3 || g == 4 || g == 0 && full(nb);
+        return false;
+    }
+
+    /** 이음 상태를 넣은 블록 글자 (울타리 · 판유리 · 담) */
+    static String shaped(String self, String n, String e, String s, String w, String up) {
+        int f = family(self);
+        boolean jn = joins(f, n);
+        boolean je = joins(f, e);
+        boolean js = joins(f, s);
+        boolean jw = joins(f, w);
+        String base = name(self);
+        if (f != 4) return base + "[east=" + je + ",north=" + jn + ",south=" + js + ",waterlogged=false,west=" + jw + "]";
+        boolean tall = up != null && (full(up) || family(up) == 4);
+        String side = tall ? "tall" : "low";
+        boolean straight = (jn && js && !je && !jw) || (je && jw && !jn && !js);
+        boolean post = !straight || up != null && !full(up) && !name(up).equals("minecraft:air") && family(up) != 4;
+        return base + "[east=" + (je ? side : "none") + ",north=" + (jn ? side : "none") + ",south=" + (js ? side : "none") + ",up=" + post
+                + ",waterlogged=false,west=" + (jw ? side : "none") + "]";
+    }
+
+    /**
+     * 울타리 · 판유리 · 쇠창살 · 담을 이 조각 안의 이웃에 맞게 이음: 세계를 만들 때 놓은 블록은 바닐라가 이웃 모양을 다시 맞추지 않아 (구조물 틀은 저장된 상태를
+     * 그대로 씀) 기둥만 서 있었음. 상자마다 맨 위 (가장 뒤) 블록을 찾아 칸 하나짜리 상자로 뒤에 덧붙임. 조각 밖 (땅 · 다른 조각) 은 잇지 않음.
+     */
+    static List<Box> connect(List<Box> in) {
+        boolean any = false;
+        for (Box b : in) {
+            if (family(b.block()) != 0) {
+                any = true;
+                break;
+            }
+        }
+        if (!any) return in;
+        java.util.HashMap<Long, java.util.ArrayList<Integer>> idx = new java.util.HashMap<>();
+        for (int i = 0; i < in.size(); i++) {
+            Box b = in.get(i);
+            for (int bx = b.x1() >> 3; bx <= b.x2() >> 3; bx++) {
+                for (int bz = b.z1() >> 3; bz <= b.z2() >> 3; bz++) idx.computeIfAbsent(((long) bx << 32) ^ (bz & 0xffffffffL), k -> new java.util.ArrayList<>()).add(i);
+            }
+        }
+        List<Box> extra = new ArrayList<>();
+        for (int i = 0; i < in.size(); i++) {
+            Box b = in.get(i);
+            if (family(b.block()) == 0) continue;
+            long cells = (long) (b.x2() - b.x1() + 1) * (b.y2() - b.y1() + 1) * (b.z2() - b.z1() + 1);
+            if (cells > 20000) continue;
+            for (int x = b.x1(); x <= b.x2(); x++) {
+                for (int y = b.y1(); y <= b.y2(); y++) {
+                    for (int z = b.z1(); z <= b.z2(); z++) {
+                        if (top(idx, in, x, y, z) != i) continue;
+                        String self = pick(b.block(), x, y, z);
+                        if (family(self) == 0) continue;
+                        String out = shaped(self, at(idx, in, x, y, z - 1), at(idx, in, x + 1, y, z), at(idx, in, x, y, z + 1), at(idx, in, x - 1, y, z), at(idx, in, x, y + 1, z));
+                        extra.add(new Box(x, y, z, x, y, z, out));
+                    }
+                }
+            }
+        }
+        if (extra.isEmpty()) return in;
+        List<Box> out = new ArrayList<>(in.size() + extra.size());
+        out.addAll(in);
+        out.addAll(extra);
+        return out;
+    }
+
+    /** 그 칸을 덮는 가장 뒤 상자의 차례 (없으면 −1) */
+    static int top(java.util.Map<Long, java.util.ArrayList<Integer>> idx, List<Box> in, int x, int y, int z) {
+        java.util.ArrayList<Integer> l = idx.get(((long) (x >> 3) << 32) ^ ((z >> 3) & 0xffffffffL));
+        if (l == null) return -1;
+        for (int k = l.size() - 1; k >= 0; k--) {
+            Box b = in.get(l.get(k));
+            if (x >= b.x1() && x <= b.x2() && y >= b.y1() && y <= b.y2() && z >= b.z1() && z <= b.z2()) return l.get(k);
+        }
+        return -1;
+    }
+
+    /** 그 칸에 놓이는 블록 (이 조각 안 — 없으면 null) */
+    static String at(java.util.Map<Long, java.util.ArrayList<Integer>> idx, List<Box> in, int x, int y, int z) {
+        int i = top(idx, in, x, y, z);
+        return i < 0 ? null : pick(in.get(i).block(), x, y, z);
     }
 
     /**
