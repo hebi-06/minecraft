@@ -26,6 +26,8 @@ import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.component.UseCooldown;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -59,11 +61,18 @@ import java.util.concurrent.ConcurrentHashMap;
  * rpg:fparm/&lt;wide|slim&gt;/&lt;동작&gt; (픽셀마다 tint — custom_model_data 색: 오른팔 · 왼팔 차례, 소매는 몸 색에 덮어 한 겹), 바닐라 기본 스킨 =
  * rpg:fparm/def/&lt;형&gt;/&lt;동작&gt; (custom_model_data 글자 0번 = 스킨 이름 — 클라이언트의 그림을 쓰는 모델). 핫바 옆 왼손 칸 테두리는 투명 (VanillaPack) ·
  * 그 칸의 쿨타임 덮개도 숨김 (shaders/core/gui.vsh) — 스킬마다 깜박이지 않게. 오른손잡이만. 끄기: -Dmmorpg.fparm=false
+ *
+ * <p>2026-12-22 <b>단검을 쥔 오른팔</b> (사용자 "단검 1인칭 모션도 좀 제대로 쥐고 있다는 느낌이 들게"): 바닐라는 무기를 든 손의 팔을 그리지 않아 눈높이에 든 단검이
+ * 허공에 떠 보였음. 단검을 든 동안은 늘 팔 아이템을 보냄 — 정의 rpg:fparm/&lt;형&gt;/dg/&lt;동작&gt; (쉬는 자세 dg/_rest): 오른팔의 손바닥이 그 프레임의 단검 손잡이 자리
+ * ({@link FpPose#daggerGrip}) 에 오고 팔은 어깨 ({@link #SHOULDER} — 화면 밖 오른쪽 아래) 쪽으로 (굵기 {@link #HOLD_THICK} · 어깨까지 닿게 늘임), 동작이 끝나면 쿨타임이 없어
+ * 쉬는 자세 (fallback). 왼팔 · 맨손 구간은 위와 같음. 끄기: -Dmmorpg.fphold=false
  */
 public final class FpArms {
     private FpArms() {}
 
     static volatile boolean enabled = !"false".equals(System.getProperty("mmorpg.fparm"));
+    /** 2026-12-22 단검을 쥔 오른팔 */
+    static volatile boolean holdEnabled = !"false".equals(System.getProperty("mmorpg.fphold"));
     static final String DIR = "fparm";
     /** 팔 아이템의 쿨타임 묶음 (무기와 따로 — 프레임 시계) */
     static final Identifier GROUP = Mmorpg.rpg("fp_arm");
@@ -117,6 +126,84 @@ public final class FpArms {
         if (p != null) m.mul(FpPose.arm(p, main, new Matrix4f()));
         return FpPose.vanillaArm(main, slim, m).scale(-1F, -1F, 1F).translate(-0.5F, -0.5F, -0.5F);
     }
+
+    // ------------------------------------------------------------ 2026-12-22 단검을 쥔 오른팔
+
+    /** 단검 정의의 이름 앞 (rpg:fparm/<형>/dg/<동작>) · 쉬는 자세만 있는 정의 */
+    static final String DG = "dg/";
+    static final String REST_NAME = "_rest";
+    /** 어깨 (카메라 공간 — 바닐라 1인칭 맨팔의 위 끝, 화면 밖 오른쪽 아래): 쥔 팔은 손바닥에서 이쪽으로 뻗음 */
+    static final Vector3f SHOULDER = new Vector3f(FpPose.ARM_BASE);
+    /** 팔 굵기 배율 — 단검을 쥔 손은 눈높이 (바닐라 맨팔의 손보다 멀리) 라 같은 크기로 보이게 */
+    static final float HOLD_THICK = 1.3F;
+    /** 손바닥 (팔 부위 좌표 칸 — 팔 아래 끝 y 10px 에서 2px 위 · x 는 팔 가운데: 굵은 팔 −1px, 가는 팔 −0.5px) */
+    static final float PALM_Y = 8F / 16F;
+    /** 손바닥에서 팔 위 끝 (y −2px) 까지 */
+    static final float PALM_TO_TOP = 10F / 16F;
+
+    /** 단검으로 나올 수 있는 동작 (정의를 만든 것 — {@link #DAGGER_DEFS}) */
+    static List<String> daggerMotions() {
+        return FpFrames.motionsFor("dagger");
+    }
+
+    /**
+     * 단검을 쥔 오른팔의 transformation 글자 (p = null 이면 쉬는 자세): 손바닥 = 그 프레임의 단검 손잡이 자리, 팔은 어깨 쪽 — 바닐라 맨팔의 비틀기에서 가장 적게 돌려
+     * 맞춤 · 굵기 {@link #HOLD_THICK} · 길이는 어깨까지 닿게 (화면 안에 팔 끝이 보이지 않게). 꼴: 옮김 · 왼 회전 (팔 방향) · 크기 · 오른 회전 (F = z 둘레 180° — 뼈 모델 좌표)
+     */
+    static String hold(Pose p, boolean slim) {
+        Vector3f grip = FpPose.daggerGrip(p, new Vector3f()).add(0.56F, -0.52F, -0.72F);
+        Quaternionf qv = FpPose.vanillaArm(true, slim, new Matrix4f()).getNormalizedRotation(new Quaternionf());
+        Vector3f axis = qv.transform(new Vector3f(0F, 1F, 0F));
+        Vector3f d = new Vector3f(grip).sub(SHOULDER);
+        float len = d.length();
+        d.div(len);
+        Quaternionf r = new Quaternionf().rotationTo(axis, d).mul(qv);
+        if (r.w < 0) r.set(-r.x, -r.y, -r.z, -r.w);
+        float sy = Math.max(HOLD_THICK, len / PALM_TO_TOP * 1.04F);
+        float palmX = (slim ? -0.5F : -1F) / 16F;
+        Matrix4f m = new Matrix4f().translate(0.5F, 0.5F, 0.5F).translate(0.56F, 0.52F, 0.72F).translate(grip).rotate(r).scale(HOLD_THICK, sy, HOLD_THICK)
+                .translate(-palmX, -PALM_Y, 0F).scale(-1F, -1F, 1F).translate(-0.5F, -0.5F, -0.5F);
+        StringBuilder b = new StringBuilder(180);
+        b.append("{\"translation\":[").append(f4(m.m30())).append(',').append(f4(m.m31())).append(',').append(f4(m.m32())).append("],\"left_rotation\":[")
+                .append(f4(r.x)).append(',').append(f4(r.y)).append(',').append(f4(r.z)).append(',').append(f4(r.w)).append("],\"scale\":[").append(f4(HOLD_THICK)).append(',')
+                .append(f4(sy)).append(',').append(f4(HOLD_THICK)).append("],\"right_rotation\":[0,0,1,0]}");
+        return b.toString();
+    }
+
+    private static String f4(float v) {
+        String t = String.format(java.util.Locale.ROOT, "%.4f", v);
+        if (t.contains(".")) t = t.replaceAll("0+$", "").replaceAll("\\.$", "");
+        return t.equals("-0") ? "0" : t;
+    }
+
+    /** 단검 동작의 프레임마다 잎 글자 (L 왼팔 · R 오른팔 — 맨손이면 맨팔, 단검이 보이면 쥔 팔, 둘 다 없으면 빈 그림) */
+    private static List<String> daggerLeaves(String motion, boolean slim) {
+        List<String> leaves = new ArrayList<>();
+        MotionPoses.Motion m = MotionPoses.get(motion);
+        if (m == null) return leaves;
+        int n = FpFrames.frameCount(motion);
+        Pose p = new Pose();
+        for (int k = 0; k < n; k++) {
+            MotionPoses.evaluate(m, (k + 0.5F) / n, false, p);
+            StringBuilder one = new StringBuilder(220);
+            if (p.offBare()) {
+                one.append('L');
+                FpFrames.trs(one, local(p, false, slim));
+            }
+            if (p.mainBare()) {
+                one.append('R');
+                FpFrames.trs(one, local(p, true, slim));
+            } else if (FpPose.weaponShown(p)) {
+                one.append('R').append(hold(p, slim));
+            }
+            leaves.add(one.length() == 0 ? EMPTY : one.toString());
+        }
+        return leaves;
+    }
+
+    /** 단검 정의를 만든 동작 (팩에 넣은 것) */
+    static final Set<String> DAGGER_DEFS = ConcurrentHashMap.newKeySet();
+    public static long builtHoldLeaves;
 
     // ------------------------------------------------------------ 정의 만들기 (VanillaPack)
 
@@ -242,16 +329,24 @@ public final class FpArms {
         return b.append("],\"fallback\":").append(EMPTY).append('}').append(TAIL).toString();
     }
 
-    /** "model":L{t}R{t} → 팔 잎 (둘이면 composite) */
+    /** "model":L{t}R{t} (또는 "fallback":… — 단검 정의의 쉬는 자세) → 팔 잎 (둘이면 composite) */
     private static void expand(StringBuilder b, String range, String left, String right) {
-        final String mark = "\"model\":";
+        final String[] marks = {"\"model\":", "\"fallback\":"};
         int at = 0;
         while (true) {
-            int l = range.indexOf(mark + "L", at);
-            int r = range.indexOf(mark + "R", at);
-            int next = l < 0 ? r : r < 0 ? l : Math.min(l, r);
+            int next = -1;
+            int markLen = 0;
+            for (String mark : marks) {
+                for (String c : new String[] {"L", "R"}) {
+                    int j = range.indexOf(mark + c, at);
+                    if (j >= 0 && (next < 0 || j < next)) {
+                        next = j;
+                        markLen = mark.length();
+                    }
+                }
+            }
             if (next < 0) break;
-            int i = next + mark.length();
+            int i = next + markLen;
             b.append(range, at, i);
             String lt = null;
             String rt = null;
@@ -277,6 +372,38 @@ public final class FpArms {
         b.append(range, at, range.length());
     }
 
+    /**
+     * 2026-12-22 단검 정의 (형 하나): 단검 동작마다 쿨타임 → 프레임 (쥔 팔 · 맨팔 · 왼팔), 쿨타임이 없으면 쉬는 자세의 쥔 팔 (fallback) + 쉬는 자세만 있는 dg/_rest.
+     * def = 고르기 글자 (색 입힌 팔 · 기본 스킨) 를 감싸는 정의 만들기
+     */
+    private static void daggerDefs(eu.pb4.polymer.resourcepack.api.ResourcePackBuilder builder, String variant, java.util.function.BiFunction<String, String, String> def,
+            String... prefix) {
+        boolean slim = variant.equals("slim");
+        String dir = "assets/" + Mmorpg.NS + "/items/" + DIR + "/" + (prefix.length > 0 ? prefix[0] : "") + variant + "/" + DG;
+        String rest = "R" + hold(null, slim);
+        long leaves = 0;
+        for (String motion : daggerMotions()) {
+            if (!motion.matches("[a-z0-9_]+")) continue;
+            List<String> frames = daggerLeaves(motion, slim);
+            if (frames.isEmpty()) continue;
+            StringBuilder r = new StringBuilder(frames.size() * 240);
+            FpFrames.range(r, frames, rest);
+            String d = def.apply(r.toString(), variant);
+            builder.addStringData(dir + motion + ".json", d);
+            builtDefinitions++;
+            builtChars += d.length();
+            for (int k = 0; k < frames.size(); k++) if (!frames.get(k).equals(EMPTY) && (k == 0 || !frames.get(k).equals(frames.get(k - 1)))) leaves++;
+            DAGGER_DEFS.add(motion);
+        }
+        StringBuilder only = new StringBuilder(600);
+        FpFrames.range(only, List.of(rest), rest);
+        String d = def.apply(only.toString(), variant);
+        builder.addStringData(dir + REST_NAME + ".json", d);
+        builtDefinitions++;
+        builtChars += d.length();
+        builtHoldLeaves += leaves;
+    }
+
     /** 팩에 넣은 것: 색 입힌 팔이 있는 형 · 기본 스킨 ("slim/alex" …) */
     private static final Set<String> TINTED = ConcurrentHashMap.newKeySet();
     private static final Set<String> DEFAULTS = ConcurrentHashMap.newKeySet();
@@ -290,8 +417,10 @@ public final class FpArms {
         builtDefinitions = 0;
         builtLeaves = 0;
         builtChars = 0;
+        builtHoldLeaves = 0;
         TINTED.clear();
         DEFAULTS.clear();
+        DAGGER_DEFS.clear();
         if (!enabled) return;
         for (String motion : motions()) {
             if (!motion.matches("[a-z0-9_]+")) Mmorpg.LOG.warn("[vanilla] fp arms: motion name {} cannot be a file name", motion);
@@ -317,6 +446,7 @@ public final class FpArms {
                     }
                     builtLeaves += count[0];
                     TINTED.add(variant);
+                    if (holdEnabled) daggerDefs(builder, variant, (range, sk) -> definition(range, left, right));
                 } else {
                     Mmorpg.LOG.warn("[vanilla] fp arms {}: tints {} · {} do not match the rig — no tinted arms", variant, nr, nl);
                 }
@@ -344,6 +474,7 @@ public final class FpArms {
                     }
                     builtLeaves += count[0] * skins.size();
                     for (String skin : skins) DEFAULTS.add(variant + "/" + skin);
+                    if (holdEnabled) daggerDefs(builder, variant, (range, sk) -> definition(range, variant, skins), "def/");
                 }
             } catch (IOException | RuntimeException e) {
                 Mmorpg.LOG.warn("[vanilla] fp arms {}: {}", variant, e.toString());
@@ -352,8 +483,9 @@ public final class FpArms {
         // 확인용 기록 (CI): 쉬는 자리의 오른팔 (동작 없음 — 2026-12-18 시험 아이템 fpa_t 의 행렬과 같은 자리)
         StringBuilder rest = new StringBuilder();
         FpFrames.trs(rest, local(null, true, false));
-        Mmorpg.LOG.info("[vanilla] fp arms: definitions {} · arm frames {} · {} MB of JSON · motions {} · {} ms · rest right arm {}", builtDefinitions, builtLeaves,
-                builtChars / 1_000_000, motions().size(), (System.nanoTime() - t0) / 1_000_000, rest);
+        Mmorpg.LOG.info("[vanilla] fp arms: definitions {} · arm frames {} · {} MB of JSON · motions {} · {} ms · rest right arm {} · dagger hold motions {} frames {} rest {}",
+                builtDefinitions, builtLeaves, builtChars / 1_000_000, motions().size(), (System.nanoTime() - t0) / 1_000_000, rest, DAGGER_DEFS.size(), builtHoldLeaves,
+                hold(null, false));
     }
 
     // ------------------------------------------------------------ 재생
@@ -399,6 +531,67 @@ public final class FpArms {
         return st;
     }
 
+    // ------------------------------------------------------------ 2026-12-22 단검을 쥔 팔 (재생)
+
+    /** 단검 팔 (dg/…) 이 보이는 사람 */
+    private static final Set<UUID> DAGGER = ConcurrentHashMap.newKeySet();
+    /** 시험: 단검 팔을 보낸 수 (쉬는 자세 · 동작) */
+    public static int holdShown;
+    public static int holdPlayed;
+
+    /** 지금 단검 팔을 보여 줄 사람인지: 켬 · 오른손잡이 · 모드 없는 클라이언트 · 프레임이 있는 단검을 듦 · 단검 정의가 있음 */
+    static boolean holdsDagger(ServerPlayer sp) {
+        if (!enabled || !holdEnabled || DAGGER_DEFS.isEmpty() || sp == null || sp.isRemoved() || sp.getMainArm() != HumanoidArm.RIGHT || !VanillaClients.isVanilla(sp)) return false;
+        ItemStack st = sp.getMainHandItem();
+        return VanillaFirstPerson.hasFrames(st.getItem()) && "dagger".equals(VanillaCosmetics.weaponType(st.getItem()));
+    }
+
+    /**
+     * 동작이 나감 (VanillaFirstPerson.play): 단검을 들었으면 보여 주는 동작 (shown — 무기 프레임과 같은 것) 의 단검 정의로 왼손 칸 팔 아이템 · 팔 쿨타임 (끝나도 치우지 않음 —
+     * 쿨타임이 없으면 쉬는 자세의 쥔 팔). 아니면 맨팔 (motion = 제 프레임을 보여 주는 동작, 아니면 null)
+     */
+    static void play(ServerPlayer sp, String motion, String shown, int ticks) {
+        if (shown != null && holdsDagger(sp) && DAGGER_DEFS.contains(shown)) {
+            UUID id = sp.getUUID();
+            SEQ.merge(id, 1, Integer::sum); // 앞서 맨팔 동작이 걸어 둔 되돌리기를 무름
+            ItemStack arm = stack(testSkin != null ? testSkin : VanillaRig.skinOf(sp), DG + shown);
+            if (!arm.isEmpty()) {
+                SHOWN.put(id, arm);
+                DAGGER.add(id);
+                sp.connection.send(new ClientboundSetPlayerInventoryPacket(Inventory.SLOT_OFFHAND, arm));
+                sp.connection.send(new ClientboundCooldownPacket(GROUP, ticks));
+                holdPlayed++;
+                lastMotion = shown;
+                lastModel = String.valueOf(arm.get(DataComponents.ITEM_MODEL));
+                return;
+            }
+        }
+        play(sp, motion, ticks);
+    }
+
+    /** 늘 (VanillaFirstPerson — 4틱마다 · 손 칸을 바꿀 때): 단검을 들었는데 단검 팔이 없으면 쉬는 자세의 쥔 팔을, 단검을 내려놨으면 진짜 왼손 칸으로 */
+    static void hold(ServerPlayer sp) {
+        UUID id = sp.getUUID();
+        boolean want = holdsDagger(sp);
+        if (want && !DAGGER.contains(id)) {
+            ItemStack arm = stack(testSkin != null ? testSkin : VanillaRig.skinOf(sp), DG + REST_NAME);
+            if (arm.isEmpty()) return;
+            SEQ.merge(id, 1, Integer::sum);
+            SHOWN.put(id, arm);
+            DAGGER.add(id);
+            sp.connection.send(new ClientboundSetPlayerInventoryPacket(Inventory.SLOT_OFFHAND, arm));
+            holdShown++;
+            lastModel = String.valueOf(arm.get(DataComponents.ITEM_MODEL));
+        } else if (!want && DAGGER.contains(id)) {
+            stop(sp);
+        }
+    }
+
+    static void tickHold(net.minecraft.server.MinecraftServer server) {
+        if (!enabled || !holdEnabled || DAGGER_DEFS.isEmpty()) return;
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) hold(sp);
+    }
+
     /**
      * 동작이 나감 (VanillaFirstPerson.play — motion = 제 프레임을 보여 주는 동작, 아니면 null): 맨팔이 나오는 동작이면 왼손 칸에 팔 아이템 · 팔 쿨타임
      * (길이 = 무기 프레임과 같음 — 같은 틱에 같은 프레임), 끝나면 진짜 왼손 칸으로 되돌림. 아니면 (맨팔이 없는 동작 · 왼손잡이 · 껐음) 보이던 팔을 치움
@@ -428,6 +621,7 @@ public final class FpArms {
 
     /** 보이던 팔을 치움: 진짜 왼손 칸을 다시 보냄 */
     static void stop(ServerPlayer sp) {
+        DAGGER.remove(sp.getUUID());
         if (SHOWN.remove(sp.getUUID()) == null || sp.isRemoved() || sp.connection == null) return;
         sp.connection.send(new ClientboundSetPlayerInventoryPacket(Inventory.SLOT_OFFHAND, sp.getInventory().getItem(Inventory.SLOT_OFFHAND).copy()));
         restored++;
@@ -436,6 +630,7 @@ public final class FpArms {
     static void forget(UUID id) {
         SEQ.remove(id);
         SHOWN.remove(id);
+        DAGGER.remove(id);
     }
 
     /**

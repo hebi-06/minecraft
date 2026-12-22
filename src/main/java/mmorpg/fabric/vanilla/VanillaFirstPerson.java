@@ -147,6 +147,10 @@ public final class VanillaFirstPerson {
     /** VanillaSupport.init: 나가면 동작 이름을 지움 */
     static void init() {
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.player.getUUID()));
+        // 2026-12-22 단검을 쥔 팔 (FpArms): 단검을 들고 있는 동안 왼손 칸에 팔 아이템 — 4틱마다 맞춤 (손 칸을 바꿀 때는 onSlot 에서 바로)
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTickCount() % 4 == 0) FpArms.tickHold(server);
+        });
     }
 
     /** 프레임이 있는 무기 아이템 수 (시험) */
@@ -194,9 +198,10 @@ public final class VanillaFirstPerson {
         if (delay == 0) {
             sp.connection.send(new ClientboundCooldownPacket(group, ticks));
             // 2026-12-18 맨팔 (FpArms — 왼손 칸의 팔 아이템): 그 동작의 제 프레임을 보여 줄 때만 (닮은 대표로 바꿔 보여 줄 때는 무기 프레임과 어긋남)
-            FpArms.play(sp, shown.equals(motion) ? motion : null, ticks);
+            // 2026-12-22 단검: 보여 주는 동작 (shown) 의 쥔 팔 — 대표 동작으로 바꿔 보여 줘도 무기 프레임과 같은 동작이라 맞음
+            FpArms.play(sp, shown.equals(motion) ? motion : null, shown, ticks);
         } else {
-            FpArms.play(sp, null, ticks); // 늦춰 재생하는 길 (다시 들기를 끄지 못한 종류) 에는 맨팔 없음 — 보이던 팔만 치움
+            FpArms.play(sp, null, null, ticks); // 늦춰 재생하는 길 (다시 들기를 끄지 못한 종류) 에는 맨팔 없음 — 보이던 팔만 치움
             mmorpg.fabric.Tasks.later(delay, () -> {
                 if (!sp.isRemoved() && SEQ.getOrDefault(id, 0) == seq) sp.connection.send(new ClientboundCooldownPacket(group, ticks));
             });
@@ -272,6 +277,10 @@ public final class VanillaFirstPerson {
     /** 손 칸을 바꿈 (VanillaInputMixin — 핫바): 새로 든 무기가 지금 이름을 받게 다시 보냄 (스킬 도중 가방이 통째로 간 칸의 옛 이름) */
     public static void onSlot(ServerPlayer sp) {
         if (!enabled || sp == null || !VanillaClients.isVanilla(sp)) return;
+        // 2026-12-22 단검을 쥔 팔: 손 칸을 바꾼 다음 틱에 (서버가 새 칸을 받은 뒤) 맞춤
+        mmorpg.fabric.Tasks.later(1, () -> {
+            if (!sp.isRemoved()) FpArms.hold(sp);
+        });
         if (!hasFrames(sp.getMainHandItem().getItem())) return;
         int slot = sp.getInventory().getSelectedSlot();
         sp.connection.send(new ClientboundSetPlayerInventoryPacket(slot, sp.getInventory().getItem(slot).copy())); // resent 에 세지 않음 (시범 영상의 셈)

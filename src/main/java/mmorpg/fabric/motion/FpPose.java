@@ -64,6 +64,19 @@ public final class FpPose {
                 .rotateY(f * -135F * deg).translate(f * 5.6F, 0F, 0F).translate(-5F * f / 16F, (slim ? 2.5F : 2F) / 16F, 0F).rotateZ(f * ARM_ZROT);
     }
 
+    /**
+     * 2026-12-22 단검 (뒤로 잡기) 손잡이 자리 (손 자리 기준 — 오른손): 쉬는 자세 {@link ReverseGrip#FP_GRIP} 에 동작의 옮김 (fp × 무게) · 앞으로 고쳐 잡은 몫
+     * ({@link ReverseGrip#FP_SHIFT} × fpFwd × 무게) — {@link #weapon} 이 손잡이를 옮기는 것과 같음 (회전은 손잡이가 축이라 자리를 바꾸지 않음). p = null 이면 쉬는 자세.
+     * 1인칭 단검을 쥔 팔 (vanilla.FpArms) 의 손바닥 자리
+     */
+    public static Vector3f daggerGrip(Pose p, Vector3f out) {
+        out.set(ReverseGrip.FP_GRIP);
+        if (p == null) return out;
+        float w = p.w;
+        float k = p.fpFwd * w;
+        return out.add(p.fpX * w + ReverseGrip.FP_SHIFT.x * k, p.fpY * w + ReverseGrip.FP_SHIFT.y * k, p.fpZ * w + ReverseGrip.FP_SHIFT.z * k);
+    }
+
     /** 이 자세에서 주 손에 무기가 보이는지 (맨손 · 던진 뒤 빈손 · 소품을 든 구간이 아님) */
     public static boolean weaponShown(Pose p) {
         return !(p.mainBare() || p.propNow());

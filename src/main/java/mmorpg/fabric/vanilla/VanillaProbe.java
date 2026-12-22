@@ -159,6 +159,10 @@ final class VanillaProbe {
                 next(p, 956, 40);
             }
             case 956 -> {
+                // 2026-12-22 단검을 쥔 팔 (FpArms — 단검을 든 동안 왼손 칸에 팔 아이템): 손바닥이 손잡이에 · 팔은 화면 밖 오른쪽 아래로
+                log("fp hold: shown " + FpArms.holdShown + " played " + FpArms.holdPlayed + " model " + FpArms.lastModel + " · dagger motions " + FpArms.DAGGER_DEFS.size()
+                        + " frames " + FpArms.builtHoldLeaves);
+                check("dagger hold arm shown", FpArms.holdShown >= 1 && FpArms.lastModel.contains("/dg/"));
                 say(p, "shot 02a_laevateinn_dagger");
                 next(p, 957, 40);
             }
