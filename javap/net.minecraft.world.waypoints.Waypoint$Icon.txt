@@ -1,0 +1,23 @@
+Compiled from "Waypoint.java"
+public class net.minecraft.world.waypoints.Waypoint$Icon {
+  public static final com.mojang.serialization.Codec<net.minecraft.world.waypoints.Waypoint$Icon> CODEC;
+  public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, net.minecraft.world.waypoints.Waypoint$Icon> STREAM_CODEC;
+  public static final net.minecraft.world.waypoints.Waypoint$Icon NULL;
+  public net.minecraft.resources.ResourceKey<net.minecraft.world.waypoints.WaypointStyleAsset> style;
+  public java.util.Optional<java.lang.Integer> color;
+  public net.minecraft.world.waypoints.Waypoint$Icon();
+  private net.minecraft.world.waypoints.Waypoint$Icon(net.minecraft.resources.ResourceKey<net.minecraft.world.waypoints.WaypointStyleAsset>, java.util.Optional<java.lang.Integer>);
+  public boolean hasData();
+  public net.minecraft.world.waypoints.Waypoint$Icon cloneAndAssignStyle(net.minecraft.world.entity.LivingEntity);
+  public void copyFrom(net.minecraft.world.waypoints.Waypoint$Icon);
+  private net.minecraft.resources.ResourceKey<net.minecraft.world.waypoints.WaypointStyleAsset> getOverrideStyle();
+  private static java.util.Optional lambda$cloneAndAssignStyle$0(net.minecraft.world.entity.LivingEntity);
+  private static java.lang.Integer lambda$cloneAndAssignStyle$2(net.minecraft.world.scores.TeamColor);
+  private static java.util.Optional lambda$cloneAndAssignStyle$1(net.minecraft.world.scores.PlayerTeam);
+  private static java.util.Optional lambda$static$4(net.minecraft.world.waypoints.Waypoint$Icon);
+  private static net.minecraft.resources.ResourceKey lambda$static$3(net.minecraft.world.waypoints.Waypoint$Icon);
+  private static com.mojang.datafixers.kinds.App lambda$static$0(com.mojang.serialization.codecs.RecordCodecBuilder$Instance);
+  private static java.util.Optional lambda$static$2(net.minecraft.world.waypoints.Waypoint$Icon);
+  private static net.minecraft.resources.ResourceKey lambda$static$1(net.minecraft.world.waypoints.Waypoint$Icon);
+  static {};
+}

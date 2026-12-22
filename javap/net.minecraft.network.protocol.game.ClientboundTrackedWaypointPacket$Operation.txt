@@ -1,0 +1,15 @@
+Compiled from "ClientboundTrackedWaypointPacket.java"
+final class net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation extends java.lang.Enum<net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation> {
+  public static final net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation TRACK;
+  public static final net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation UNTRACK;
+  public static final net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation UPDATE;
+  private final java.util.function.BiConsumer<net.minecraft.world.waypoints.TrackedWaypointManager, net.minecraft.world.waypoints.TrackedWaypoint> action;
+  public static final java.util.function.IntFunction<net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation> BY_ID;
+  public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation> STREAM_CODEC;
+  private static final net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation[] $VALUES;
+  public static net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation[] values();
+  public static net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation valueOf(java.lang.String);
+  private net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation(java.util.function.BiConsumer<net.minecraft.world.waypoints.TrackedWaypointManager, net.minecraft.world.waypoints.TrackedWaypoint>);
+  private static net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation[] $values();
+  static {};
+}

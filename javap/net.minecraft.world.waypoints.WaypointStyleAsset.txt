@@ -1,0 +1,4 @@
+Compiled from "WaypointStyleAsset.java"
+public final class net.minecraft.world.waypoints.WaypointStyleAsset {
+  public net.minecraft.world.waypoints.WaypointStyleAsset();
+}

@@ -1,0 +1,16 @@
+Compiled from "ObjectiveCriteria.java"
+public final class net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType extends java.lang.Enum<net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType> implements net.minecraft.util.StringRepresentable {
+  public static final net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType INTEGER;
+  public static final net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType HEARTS;
+  private final java.lang.String id;
+  public static final net.minecraft.util.StringRepresentable$EnumCodec<net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType> CODEC;
+  private static final net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType[] $VALUES;
+  public static net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType[] values();
+  public static net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType valueOf(java.lang.String);
+  private net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType(java.lang.String);
+  public java.lang.String getId();
+  public java.lang.String getSerializedName();
+  public static net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType byId(java.lang.String);
+  private static net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType[] $values();
+  static {};
+}

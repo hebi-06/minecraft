@@ -1,0 +1,23 @@
+Compiled from "TrackedWaypoint.java"
+public abstract class net.minecraft.world.waypoints.TrackedWaypoint implements net.minecraft.world.waypoints.Waypoint {
+  private static final org.slf4j.Logger LOGGER;
+  public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, net.minecraft.world.waypoints.TrackedWaypoint> STREAM_CODEC;
+  protected final com.mojang.datafixers.util.Either<java.util.UUID, java.lang.String> identifier;
+  private final net.minecraft.world.waypoints.Waypoint$Icon icon;
+  private final net.minecraft.world.waypoints.TrackedWaypoint$Type type;
+  private net.minecraft.world.waypoints.TrackedWaypoint(com.mojang.datafixers.util.Either<java.util.UUID, java.lang.String>, net.minecraft.world.waypoints.Waypoint$Icon, net.minecraft.world.waypoints.TrackedWaypoint$Type);
+  public com.mojang.datafixers.util.Either<java.util.UUID, java.lang.String> id();
+  public abstract void update(net.minecraft.world.waypoints.TrackedWaypoint);
+  public void write(io.netty.buffer.ByteBuf);
+  public abstract void writeContents(io.netty.buffer.ByteBuf);
+  private static net.minecraft.world.waypoints.TrackedWaypoint read(io.netty.buffer.ByteBuf);
+  public static net.minecraft.world.waypoints.TrackedWaypoint setPosition(java.util.UUID, net.minecraft.world.waypoints.Waypoint$Icon, net.minecraft.core.Vec3i);
+  public static net.minecraft.world.waypoints.TrackedWaypoint setChunk(java.util.UUID, net.minecraft.world.waypoints.Waypoint$Icon, net.minecraft.world.level.ChunkPos);
+  public static net.minecraft.world.waypoints.TrackedWaypoint setAzimuth(java.util.UUID, net.minecraft.world.waypoints.Waypoint$Icon, float);
+  public static net.minecraft.world.waypoints.TrackedWaypoint empty(java.util.UUID);
+  public abstract double yawAngleToCamera(net.minecraft.world.level.Level, net.minecraft.world.waypoints.TrackedWaypoint$Camera, net.minecraft.world.waypoints.PartialTickSupplier);
+  public abstract net.minecraft.world.waypoints.TrackedWaypoint$PitchDirection pitchDirectionToCamera(net.minecraft.world.level.Level, net.minecraft.world.waypoints.TrackedWaypoint$Projector, net.minecraft.world.waypoints.PartialTickSupplier);
+  public abstract double distanceSquared(net.minecraft.world.entity.Entity);
+  public net.minecraft.world.waypoints.Waypoint$Icon icon();
+  static {};
+}

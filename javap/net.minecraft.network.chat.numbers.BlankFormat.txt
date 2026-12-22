@@ -1,0 +1,9 @@
+Compiled from "BlankFormat.java"
+public class net.minecraft.network.chat.numbers.BlankFormat implements net.minecraft.network.chat.numbers.NumberFormat {
+  public static final net.minecraft.network.chat.numbers.BlankFormat INSTANCE;
+  public static final net.minecraft.network.chat.numbers.NumberFormatType<net.minecraft.network.chat.numbers.BlankFormat> TYPE;
+  private net.minecraft.network.chat.numbers.BlankFormat();
+  public net.minecraft.network.chat.MutableComponent format(int);
+  public net.minecraft.network.chat.numbers.NumberFormatType<net.minecraft.network.chat.numbers.BlankFormat> type();
+  static {};
+}

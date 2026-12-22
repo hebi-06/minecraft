@@ -1,0 +1,14 @@
+Compiled from "TrackedWaypoint.java"
+final class net.minecraft.world.waypoints.TrackedWaypoint$Type extends java.lang.Enum<net.minecraft.world.waypoints.TrackedWaypoint$Type> {
+  public static final net.minecraft.world.waypoints.TrackedWaypoint$Type EMPTY;
+  public static final net.minecraft.world.waypoints.TrackedWaypoint$Type VEC3I;
+  public static final net.minecraft.world.waypoints.TrackedWaypoint$Type CHUNK;
+  public static final net.minecraft.world.waypoints.TrackedWaypoint$Type AZIMUTH;
+  private final org.apache.commons.lang3.function.TriFunction<com.mojang.datafixers.util.Either<java.util.UUID, java.lang.String>, net.minecraft.world.waypoints.Waypoint$Icon, net.minecraft.network.FriendlyByteBuf, net.minecraft.world.waypoints.TrackedWaypoint> constructor;
+  private static final net.minecraft.world.waypoints.TrackedWaypoint$Type[] $VALUES;
+  public static net.minecraft.world.waypoints.TrackedWaypoint$Type[] values();
+  public static net.minecraft.world.waypoints.TrackedWaypoint$Type valueOf(java.lang.String);
+  private net.minecraft.world.waypoints.TrackedWaypoint$Type(org.apache.commons.lang3.function.TriFunction<com.mojang.datafixers.util.Either<java.util.UUID, java.lang.String>, net.minecraft.world.waypoints.Waypoint$Icon, net.minecraft.network.FriendlyByteBuf, net.minecraft.world.waypoints.TrackedWaypoint>);
+  private static net.minecraft.world.waypoints.TrackedWaypoint$Type[] $values();
+  static {};
+}

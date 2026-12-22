@@ -1,0 +1,24 @@
+Compiled from "ClientboundTrackedWaypointPacket.java"
+public final class net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket extends java.lang.Record implements net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> {
+  private final net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation operation;
+  private final net.minecraft.world.waypoints.TrackedWaypoint waypoint;
+  public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket> STREAM_CODEC;
+  public net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket(net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation, net.minecraft.world.waypoints.TrackedWaypoint);
+  public static net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket removeWaypoint(java.util.UUID);
+  public static net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket addWaypointPosition(java.util.UUID, net.minecraft.world.waypoints.Waypoint$Icon, net.minecraft.core.Vec3i);
+  public static net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket updateWaypointPosition(java.util.UUID, net.minecraft.world.waypoints.Waypoint$Icon, net.minecraft.core.Vec3i);
+  public static net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket addWaypointChunk(java.util.UUID, net.minecraft.world.waypoints.Waypoint$Icon, net.minecraft.world.level.ChunkPos);
+  public static net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket updateWaypointChunk(java.util.UUID, net.minecraft.world.waypoints.Waypoint$Icon, net.minecraft.world.level.ChunkPos);
+  public static net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket addWaypointAzimuth(java.util.UUID, net.minecraft.world.waypoints.Waypoint$Icon, float);
+  public static net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket updateWaypointAzimuth(java.util.UUID, net.minecraft.world.waypoints.Waypoint$Icon, float);
+  public net.minecraft.network.protocol.PacketType<net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket> type();
+  public void handle(net.minecraft.network.protocol.game.ClientGamePacketListener);
+  public void apply(net.minecraft.world.waypoints.TrackedWaypointManager);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation operation();
+  public net.minecraft.world.waypoints.TrackedWaypoint waypoint();
+  public void handle(net.minecraft.network.PacketListener);
+  static {};
+}

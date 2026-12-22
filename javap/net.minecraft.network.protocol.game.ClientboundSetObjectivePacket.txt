@@ -1,0 +1,24 @@
+Compiled from "ClientboundSetObjectivePacket.java"
+public class net.minecraft.network.protocol.game.ClientboundSetObjectivePacket implements net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> {
+  public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.network.protocol.game.ClientboundSetObjectivePacket> STREAM_CODEC;
+  public static final int METHOD_ADD = 0;
+  public static final int METHOD_REMOVE = 1;
+  public static final int METHOD_CHANGE = 2;
+  private final java.lang.String objectiveName;
+  private final net.minecraft.network.chat.Component displayName;
+  private final net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType renderType;
+  private final java.util.Optional<net.minecraft.network.chat.numbers.NumberFormat> numberFormat;
+  private final int method;
+  public net.minecraft.network.protocol.game.ClientboundSetObjectivePacket(net.minecraft.world.scores.Objective, int);
+  private net.minecraft.network.protocol.game.ClientboundSetObjectivePacket(net.minecraft.network.RegistryFriendlyByteBuf);
+  private void write(net.minecraft.network.RegistryFriendlyByteBuf);
+  public net.minecraft.network.protocol.PacketType<net.minecraft.network.protocol.game.ClientboundSetObjectivePacket> type();
+  public void handle(net.minecraft.network.protocol.game.ClientGamePacketListener);
+  public java.lang.String getObjectiveName();
+  public net.minecraft.network.chat.Component getDisplayName();
+  public int getMethod();
+  public net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType getRenderType();
+  public java.util.Optional<net.minecraft.network.chat.numbers.NumberFormat> getNumberFormat();
+  public void handle(net.minecraft.network.PacketListener);
+  static {};
+}

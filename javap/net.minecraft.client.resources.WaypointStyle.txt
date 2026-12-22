@@ -1,0 +1,29 @@
+Compiled from "WaypointStyle.java"
+public final class net.minecraft.client.resources.WaypointStyle extends java.lang.Record {
+  private final int nearDistance;
+  private final int farDistance;
+  private final java.util.List<net.minecraft.resources.Identifier> sprites;
+  private final java.util.List<net.minecraft.resources.Identifier> spriteLocations;
+  public static final java.lang.String ICON_LOCATION_PREFIX = "hud/locator_bar_dot/";
+  public static final int DEFAULT_NEAR_DISTANCE = 128;
+  public static final int DEFAULT_FAR_DISTANCE = 332;
+  private static final com.mojang.serialization.Codec<java.lang.Integer> DISTANCE_CODEC;
+  public static final com.mojang.serialization.Codec<net.minecraft.client.resources.WaypointStyle> CODEC;
+  public net.minecraft.client.resources.WaypointStyle(int, int, java.util.List<net.minecraft.resources.Identifier>);
+  public net.minecraft.client.resources.WaypointStyle(int, int, java.util.List<net.minecraft.resources.Identifier>, java.util.List<net.minecraft.resources.Identifier>);
+  public com.mojang.serialization.DataResult<net.minecraft.client.resources.WaypointStyle> validate();
+  public net.minecraft.resources.Identifier sprite(float);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public int nearDistance();
+  public int farDistance();
+  public java.util.List<net.minecraft.resources.Identifier> sprites();
+  public java.util.List<net.minecraft.resources.Identifier> spriteLocations();
+  private static net.minecraft.resources.Identifier lambda$new$0(net.minecraft.resources.Identifier);
+  private java.lang.String lambda$validate$2();
+  private java.lang.String lambda$validate$1();
+  private static java.lang.String lambda$validate$0();
+  private static com.mojang.datafixers.kinds.App lambda$static$0(com.mojang.serialization.codecs.RecordCodecBuilder$Instance);
+  static {};
+}

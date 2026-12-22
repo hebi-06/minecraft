@@ -1,0 +1,15 @@
+Compiled from "ClientboundSetDisplayObjectivePacket.java"
+public class net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket implements net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> {
+  public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.FriendlyByteBuf, net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket> STREAM_CODEC;
+  private final net.minecraft.world.scores.DisplaySlot slot;
+  private final java.lang.String objectiveName;
+  public net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket(net.minecraft.world.scores.DisplaySlot, net.minecraft.world.scores.Objective);
+  private net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket(net.minecraft.network.FriendlyByteBuf);
+  private void write(net.minecraft.network.FriendlyByteBuf);
+  public net.minecraft.network.protocol.PacketType<net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket> type();
+  public void handle(net.minecraft.network.protocol.game.ClientGamePacketListener);
+  public net.minecraft.world.scores.DisplaySlot getSlot();
+  public java.lang.String getObjectiveName();
+  public void handle(net.minecraft.network.PacketListener);
+  static {};
+}
