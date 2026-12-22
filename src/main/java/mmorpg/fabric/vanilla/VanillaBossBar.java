@@ -33,6 +33,8 @@ public final class VanillaBossBar {
     /** 글자 그림자 (디자인 text-shadow #1d1d1d) — 그림 조각은 그림자 없음 */
     static final int TEXT_SHADOW = 0xFF1D1D1D;
     static final int URGENT = 0xFF5555;
+    /** 막대 안 숫자의 테두리 (디자인 막대 테 #17181b) */
+    static final int OUTLINE = 0x17181B;
 
     private record Look(int lines, int a, int b, boolean pct) {}
 
@@ -41,7 +43,7 @@ public final class VanillaBossBar {
         final Map<String, Look> looks = new HashMap<>();
         int[] strips;
         int innerX, innerW, frameX, frameW;
-        Identifier bar, name, num, rowNum;
+        Identifier bar, name, num, numUp, numDown, rowNum;
         Look fallback;
     }
 
@@ -70,6 +72,8 @@ public final class VanillaBossBar {
             m.bar = Mmorpg.rpg("boss");
             m.name = Mmorpg.rpg("boss_t" + lay.get("text_d").getAsInt());
             m.num = Mmorpg.rpg("boss_n" + lay.get("num_d").getAsInt());
+            m.numUp = Mmorpg.rpg("boss_n" + lay.get("num_up_d").getAsInt());
+            m.numDown = Mmorpg.rpg("boss_n" + lay.get("num_down_d").getAsInt());
             m.rowNum = Mmorpg.rpg("boss_n" + lay.get("row_num_d").getAsInt());
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("looks").entrySet()) m.looks.put(e.getKey(), look(e.getValue().getAsJsonObject()));
             m.fallback = look(o.getAsJsonObject("default"));
@@ -132,15 +136,21 @@ public final class VanillaBossBar {
             strips(line, m, "g", m.innerX, s.fillPx(), WHITE);
         }
         put(line, m, "skull", m.innerX + 3, WHITE);
-        // 남은 체력 (가운데) · 남은 줄 수 (오른쪽)
+        // 남은 체력 (가운데) · 남은 줄 수 (오른쪽) — 흰 숫자에 어두운 테두리 1칸 (좌우 · 위아래 — 헬처럼 밝은 줄 색에서도 보이게)
         String hpText = l.pct() ? BossBarView.percent(hp, max) : BossBarView.hp(hp);
-        int hw = VanillaGui.numWidth(hpText);
-        line.text(m.num, -(hw - 1) / 2, hpText, WHITE, TEXT_SHADOW);
-        if (!l.pct()) {
-            String xs = BossBarView.times(s.remaining());
-            int xw = VanillaGui.numWidth(xs);
-            line.text(m.num, m.innerX + m.innerW - 3 - (xw - 1), xs, WHITE, TEXT_SHADOW);
+        int hx = -(VanillaGui.numWidth(hpText) - 1) / 2;
+        String xs = l.pct() ? null : BossBarView.times(s.remaining());
+        int xx = xs == null ? 0 : m.innerX + m.innerW - 3 - (VanillaGui.numWidth(xs) - 1);
+        for (int dx : new int[]{-1, 1}) {
+            line.text(m.num, hx + dx, hpText, OUTLINE, 0);
+            if (xs != null) line.text(m.num, xx + dx, xs, OUTLINE, 0);
         }
+        for (Identifier f : new Identifier[]{m.numUp, m.numDown}) {
+            line.text(f, hx, hpText, OUTLINE, 0);
+            if (xs != null) line.text(f, xx, xs, OUTLINE, 0);
+        }
+        line.text(m.num, hx, hpText, WHITE, 0);
+        if (xs != null) line.text(m.num, xx, xs, WHITE, 0);
         line.move(0);
         return line.build();
     }

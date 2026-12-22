@@ -305,7 +305,7 @@ final class VanillaPack {
         com.google.gson.JsonObject lay = o.getAsJsonObject("layout");
         int textD = lay.get("text_d").getAsInt();
         builder.addStringData("assets/" + Mmorpg.NS + "/font/boss_t" + textD + ".json", gson.toJson(providers(withMoves(lineFont("text.png", rows, textD, 4)))));
-        for (String k : new String[]{"num_d", "row_num_d"}) {
+        for (String k : new String[]{"num_d", "num_up_d", "num_down_d", "row_num_d"}) {
             int d = lay.get(k).getAsInt();
             builder.addStringData("assets/" + Mmorpg.NS + "/font/boss_n" + d + ".json", gson.toJson(providers(withMoves(lineFont("num.png", numRows, d, numSpace)))));
         }

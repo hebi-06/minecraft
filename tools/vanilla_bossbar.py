@@ -11,7 +11,8 @@
 
 자리 (GUI px · 화면 가운데 x = 0, 줄 위 기준 r):
   이름 글자 (갈무리9 글자판 · 칸 위 r −1 — 글꼴 boss_t2) · 막대 바깥 줄 r 11 ~ 26 (242 × 16) + 아래 그림자 r 27 · 채움 칸 r 14 ~ 23 (236 × 10 — x −118 ~ 117)
-  해골 r 15 (10 × 9 — 그림자 포함) · 체력 · ×줄 숫자 (갈무리7 숫자판 · 칸 위 r 13 — 글꼴 boss_n16, 숫자 r 16 ~ 22)
+  해골 r 15 (10 × 9 — 그림자 포함) · 체력 · ×줄 숫자 (갈무리7 숫자판 · 칸 위 r 13 — 글꼴 boss_n16, 숫자 r 16 ~ 22 · 어두운 테두리 1칸:
+  좌우는 같은 글꼴, 위아래는 boss_n15 · boss_n17 — 헬처럼 밝은 줄 색에서도 흰 숫자가 보이게)
   아래 줄 (다음 막대 자리 기준 r′): 모래시계 r′ 10 (7 × 9) · 시간 숫자 (칸 위 r′ 8 — 글꼴 boss_n11, 숫자 r′ 11 ~ 17)
 
 만드는 것: src/main/resources/mmorpg/vanilla/gui/bossbar/*.png · bossbar.json (글꼴 rpg:boss 의 제공자 · 그림 {이름: [글자, 나아감]} · 조각 너비 ·
@@ -190,7 +191,7 @@ def main():
     meta = {
         "providers": providers, "glyphs": glyphs, "strips": STRIPS,
         "layout": {"inner_x": -INNER_W // 2, "inner_w": INNER_W, "frame_x": -FRAME_W // 2, "frame_w": FRAME_W,
-                   "text_d": 2, "num_d": 16, "row_num_d": 11},
+                   "text_d": 2, "num_d": 16, "num_up_d": 15, "num_down_d": 17, "row_num_d": 11},
         "looks": looks, "default": {"lines": DEFAULT[0], "a": DEFAULT[1], "b": DEFAULT[2]},
     }
     with open(os.path.join(OUT, "bossbar.json"), "w", encoding="utf-8") as f:
