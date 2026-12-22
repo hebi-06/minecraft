@@ -234,17 +234,50 @@ public final class FieldHalls {
     public static final int RUNE_W = 17;
     public static final int RUNE_D = 13;
 
+    /** 네모 고리 (max(|x|, |z|) = r) 한 층: 블록 */
+    static void ring(Blueprint b, int r, int y, String block) {
+        for (int x = -r; x <= r; x++) {
+            b.set(x, y, -r, block);
+            b.set(x, y, r, block);
+        }
+        for (int z = -r + 1; z <= r - 1; z++) {
+            b.set(-r, y, z, block);
+            b.set(r, y, z, block);
+        }
+    }
+
+    /** 네모 고리의 계단 (안쪽으로 오르는 — 지붕 한 줄) */
+    static void stairRing(Blueprint b, int r, int y, String stairs) {
+        for (int x = -r; x <= r; x++) {
+            b.set(x, y, -r, stair(stairs, "south", false));
+            b.set(x, y, r, stair(stairs, "north", false));
+        }
+        for (int z = -r + 1; z <= r - 1; z++) {
+            b.set(-r, y, z, stair(stairs, "east", false));
+            b.set(r, y, z, stair(stairs, "west", false));
+        }
+    }
+
+    /** 가파른 지붕 (두 칸 오를 때 한 칸 들어감): 반지름 r0 에서 r1 까지 — 줄마다 아래 판 · 위 계단 */
+    static void steepRoof(Blueprint b, int r0, int r1, int y0, String block, String stairs) {
+        for (int r = r0, y = y0; r >= r1; r--, y += 2) {
+            ring(b, r, y, block);
+            stairRing(b, r, y + 1, stairs);
+        }
+    }
+
     /**
      * 룬 공방 (에이빈드 · 폭 17 · 길이 13, 가운데 (0, 0) — 앞 = +z 큰길): 북쪽 나라의 나무 교회 (스타브) 모양 — 돌 받침 위 검은 나무 기둥 벽 · 둘레 낮은 처마
-     * 회랑 · 세 단으로 올라가는 가파른 지붕 · 단마다 박공 끝에 용머리 · 꼭대기 뾰족탑 · 좁은 창에 푸른 빛 (룬). 둘레: 빛이끼 낀 룬돌 다섯 · 룬을 벼리는 화덕
-     * (풀무 · 모루 · 숫돌 · 모닥불 차양). 안: 룬 판 탁자 · 책장 · 마법 부여대.
+     * 회랑 · 세 단으로 올라가는 가파른 지붕 (두 칸 오를 때 한 칸 — 짙은 참나무 비늘) · 단마다 귀에 용머리 · 꼭대기 뾰족탑 · 좁은 창에 푸른 빛 (룬).
+     * 둘레: 빛이끼 낀 룬돌 다섯 · 룬을 벼리는 화덕 (풀무 · 모루 · 숫돌 · 모닥불 차양). 안: 룬 판 탁자 · 책장 · 마법 부여대.
      */
     public static void runeHall(Blueprint b, String npc) {
-        final String wood = "minecraft:stripped_dark_oak_log[axis=y]";
-        final String shingle = "minecraft:spruce_stairs";
+        final String wood = "minecraft:spruce_log[axis=y]";
+        final String board = "minecraft:dark_oak_planks";
+        final String shingle = "minecraft:dark_oak_stairs";
         final String rune = "minecraft:cyan_stained_glass";
         final String glow = "minecraft:sea_lantern";
-        b.air(-9, 1, -7, 9, 30, 7);
+        b.air(-9, 1, -7, 9, 32, 7);
         b.fill(-8, -3, -6, 8, -1, 6, "minecraft:cobblestone");
         b.fill(-8, 0, -6, 8, 0, 6, "minecraft:coarse_dirt|minecraft:podzol|minecraft:moss_block|minecraft:coarse_dirt");
         // 돌 받침 (11 × 11)
@@ -252,120 +285,66 @@ public final class FieldHalls {
         b.fill(-4, 0, -4, 4, 0, 4, "minecraft:spruce_planks");
         // ---------------------------------------------------------------- 1단 몸채 (7 × 7 · 1 ~ 5) · 둘레 회랑 (처마 4 · 기둥)
         b.walls(-3, 1, -3, 3, 5, 3, wood);
-        b.fill(-3, 1, -3, 3, 1, 3, "minecraft:dark_oak_planks");
-        b.fill(-2, 1, -2, 2, 5, 2, "minecraft:air");
-        for (int x : new int[] {-3, 3}) b.fill(x, 1, -3, x, 5, -3, "minecraft:dark_oak_log[axis=y]");
-        for (int x : new int[] {-3, 3}) b.fill(x, 1, 3, x, 5, 3, "minecraft:dark_oak_log[axis=y]");
-        // 문 (앞 가운데 · 둥근 머리) · 좁은 룬 창 (옆 · 뒤)
+        ring(b, 3, 1, board);
+        b.fill(-2, 1, -2, 2, 7, 2, "minecraft:air");
+        // 문 (앞 가운데 · 둥근 머리) · 좁은 룬 창 (옆 · 뒤 — 안쪽에 빛)
         b.set(0, 1, 3, "minecraft:dark_oak_door[facing=south,half=lower,hinge=left,open=false]");
         b.set(0, 2, 3, "minecraft:dark_oak_door[facing=south,half=upper,hinge=left,open=false]");
         b.set(0, 3, 3, rune);
-        b.set(-1, 3, 3, stair("minecraft:dark_oak_stairs", "west", true));
-        b.set(1, 3, 3, stair("minecraft:dark_oak_stairs", "east", true));
+        archTop(b, -1, 1, 3, 3, "minecraft:dark_oak_stairs");
+        b.set(0, 3, 3, rune);
         for (int[] w : new int[][] {{-3, 0}, {3, 0}, {0, -3}}) {
             b.fill(w[0], 2, w[1], w[0], 4, w[1], rune);
-            int ix = w[0] - Integer.signum(w[0]);
-            int iz = w[1] - Integer.signum(w[1]);
-            b.set(ix, 3, iz, glow);
+            b.set(w[0] - Integer.signum(w[0]), 3, w[1] - Integer.signum(w[1]), glow);
         }
-        // 회랑 처마 (몸채 둘레 1칸 — 4 높이, 기둥 여덟)
-        for (int x = -4; x <= 4; x++) {
-            b.set(x, 4, -4, stair(shingle, "south", false));
-            b.set(x, 4, 4, stair(shingle, "north", false));
-        }
-        for (int z = -3; z <= 3; z++) {
-            b.set(-4, 4, z, stair(shingle, "east", false));
-            b.set(4, 4, z, stair(shingle, "west", false));
-        }
+        // 회랑 처마 (몸채 둘레 1칸 — 4 높이, 기둥 여덟) · 앞 문 앞은 트임
+        stairRing(b, 4, 4, shingle);
         for (int[] q : new int[][] {{-4, -4}, {4, -4}, {-4, 4}, {4, 4}, {-4, 0}, {4, 0}, {0, -4}}) b.fill(q[0], 1, q[1], q[0], 3, q[1], "minecraft:dark_oak_fence");
         b.fill(-1, 1, 4, 1, 3, 4, "minecraft:air");
         b.set(-1, 3, 4, "minecraft:dark_oak_fence");
         b.set(1, 3, 4, "minecraft:dark_oak_fence");
         b.set(0, 3, 5, "minecraft:lantern[hanging=false]");
-        // ---------------------------------------------------------------- 1단 지붕 (6 ~ 9 — 사방에서 가파르게, 네 박공 끝 용머리)
-        for (int k = 0; k <= 3; k++) {
-            int y = 6 + k;
-            int r = 4 - k;
-            for (int x = -r; x <= r; x++) {
-                b.set(x, y, -r, stair(shingle, "south", false));
-                b.set(x, y, r, stair(shingle, "north", false));
-            }
-            for (int z = -r + 1; z <= r - 1; z++) {
-                b.set(-r, y, z, stair(shingle, "east", false));
-                b.set(r, y, z, stair(shingle, "west", false));
-            }
-        }
-        // 1단 박공 (앞뒤 · 옆) 과 용머리: 박공 끝에서 바깥 위로 굽은 목
-        for (int[] g : new int[][] {{0, 1}, {0, -1}, {1, 0}, {-1, 0}}) {
-            int ex = g[0] * 5;
-            int ez = g[1] * 5;
-            b.set(ex, 6, ez, "minecraft:dark_oak_planks");
-            b.set(ex, 7, ez, "minecraft:dark_oak_fence");
-            b.set(ex + g[0], 8, ez + g[1], "minecraft:dark_oak_fence");
-            b.set(ex + g[0], 9, ez + g[1], stair("minecraft:dark_oak_stairs", face(g[0], g[1]), true));
-        }
-        // ---------------------------------------------------------------- 2단 (5 × 5 · 9 ~ 12) · 2단 지붕 (13 ~ 15)
-        b.walls(-2, 9, -2, 2, 12, 2, wood);
-        for (int[] w : new int[][] {{-2, 0}, {2, 0}, {0, -2}, {0, 2}}) {
-            b.fill(w[0], 10, w[1], w[0], 11, w[1], rune);
-        }
-        b.set(0, 10, 0, glow);
-        b.fill(-1, 9, -1, 1, 9, 1, "minecraft:dark_oak_planks");
-        for (int k = 0; k <= 2; k++) {
-            int y = 13 + k;
-            int r = 3 - k;
-            for (int x = -r; x <= r; x++) {
-                b.set(x, y, -r, stair(shingle, "south", false));
-                b.set(x, y, r, stair(shingle, "north", false));
-            }
-            for (int z = -r + 1; z <= r - 1; z++) {
-                b.set(-r, y, z, stair(shingle, "east", false));
-                b.set(r, y, z, stair(shingle, "west", false));
+        // ---------------------------------------------------------------- 1단 지붕 (가파름 — 반지름 4 → 3, 6 ~ 9)
+        steepRoof(b, 4, 3, 6, board, shingle);
+        // ---------------------------------------------------------------- 2단 몸 (5 × 5 · 지붕 속에서 올라와 10 ~ 13 이 보임) · 룬 창
+        b.walls(-2, 6, -2, 2, 13, 2, wood);
+        for (int[] w : new int[][] {{-2, 0}, {2, 0}, {0, -2}, {0, 2}}) b.fill(w[0], 11, w[1], w[0], 12, w[1], rune);
+        b.fill(-1, 10, -1, 1, 10, 1, board);
+        b.set(0, 11, 0, glow);
+        // 2단 지붕 (반지름 3 → 2, 14 ~ 17)
+        steepRoof(b, 3, 2, 14, board, shingle);
+        // ---------------------------------------------------------------- 3단 탑 (3 × 3 · 18 ~ 21 이 보임 · 빛 창) · 3단 지붕 (반지름 2 → 1, 22 ~ 25) · 뾰족탑
+        b.walls(-1, 14, -1, 1, 21, 1, wood);
+        for (int[] w : new int[][] {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) b.set(w[0], 19, w[1], rune);
+        b.set(0, 19, 0, glow);
+        steepRoof(b, 2, 1, 22, board, shingle);
+        b.fill(0, 22, 0, 0, 27, 0, board);
+        b.set(0, 28, 0, "minecraft:dark_oak_fence");
+        b.set(0, 29, 0, "minecraft:lightning_rod[facing=up]");
+        // 용머리 (단마다 네 귀 — 처마 끝에서 바깥 위로 굽은 목)
+        for (int[] t : new int[][] {{4, 7}, {3, 15}, {2, 23}}) {
+            int r = t[0];
+            int y = t[1];
+            for (int sx = -1; sx <= 1; sx += 2) {
+                for (int sz = -1; sz <= 1; sz += 2) {
+                    int x = sx * (r + 1);
+                    int z = sz * (r + 1);
+                    b.set(x, y, z, "minecraft:dark_oak_fence");
+                    b.set(x, y + 1, z, stair("minecraft:dark_oak_stairs", sx > 0 ? "west" : "east", true));
+                }
             }
         }
-        for (int[] g : new int[][] {{0, 1}, {0, -1}, {1, 0}, {-1, 0}}) {
-            int ex = g[0] * 3;
-            int ez = g[1] * 3;
-            b.set(ex, 13, ez, "minecraft:dark_oak_planks");
-            b.set(ex + g[0], 14, ez + g[1], "minecraft:dark_oak_fence");
-            b.set(ex + g[0], 15, ez + g[1], stair("minecraft:dark_oak_stairs", face(g[0], g[1]), true));
-        }
-        // ---------------------------------------------------------------- 3단 탑 (3 × 3 · 15 ~ 18 · 빛 창) · 뾰족탑 (19 ~ 25) · 끝 쇠 장식
-        b.walls(-1, 15, -1, 1, 18, 1, wood);
-        b.set(0, 16, 1, rune);
-        b.set(0, 16, -1, rune);
-        b.set(1, 16, 0, rune);
-        b.set(-1, 16, 0, rune);
-        b.set(0, 16, 0, glow);
-        for (int x = -2; x <= 2; x++) {
-            b.set(x, 19, -2, stair(shingle, "south", false));
-            b.set(x, 19, 2, stair(shingle, "north", false));
-        }
-        for (int z = -1; z <= 1; z++) {
-            b.set(-2, 19, z, stair(shingle, "east", false));
-            b.set(2, 19, z, stair(shingle, "west", false));
-        }
-        b.fill(-1, 19, -1, 1, 20, 1, "minecraft:spruce_planks");
-        for (int x = -1; x <= 1; x++) {
-            b.set(x, 21, -1, stair(shingle, "south", false));
-            b.set(x, 21, 1, stair(shingle, "north", false));
-        }
-        b.set(-1, 21, 0, stair(shingle, "east", false));
-        b.set(1, 21, 0, stair(shingle, "west", false));
-        b.fill(0, 21, 0, 0, 23, 0, "minecraft:spruce_planks");
-        b.set(0, 24, 0, "minecraft:spruce_fence");
-        b.set(0, 25, 0, "minecraft:lightning_rod[facing=up]");
         // ---------------------------------------------------------------- 둘레: 룬돌 다섯 (빛이끼) · 화덕 (오른쪽 앞)
         int[][] stones = {{-7, -2, 4}, {-7, 3, 3}, {-6, -5, 3}, {6, -5, 4}, {7, -1, 3}};
         String[] faces = {"minecraft:chiseled_deepslate", "minecraft:chiseled_polished_blackstone", "minecraft:chiseled_tuff"};
         for (int i = 0; i < stones.length; i++) {
-            int[] s = stones[i];
-            b.set(s[0], 1, s[1], "minecraft:polished_deepslate");
-            b.fill(s[0], 2, s[1], s[0], s[2], s[1], faces[i % faces.length]);
-            b.set(s[0], s[2] + 1, s[1], "minecraft:deepslate_tile_slab[type=bottom]");
-            String side = s[0] < 0 ? "west" : "east";
-            b.set(s[0] + (s[0] < 0 ? 1 : -1), 2, s[1], "minecraft:glow_lichen[" + side + "=true]");
-            b.set(s[0], 0, s[1] + 1, "minecraft:moss_block");
+            int[] st = stones[i];
+            b.set(st[0], 1, st[1], "minecraft:polished_deepslate");
+            b.fill(st[0], 2, st[1], st[0], st[2], st[1], faces[i % faces.length]);
+            b.set(st[0], st[2] + 1, st[1], "minecraft:deepslate_tile_slab[type=bottom]");
+            String side = st[0] < 0 ? "west" : "east";
+            b.set(st[0] + (st[0] < 0 ? 1 : -1), 2, st[1], "minecraft:glow_lichen[" + side + "=true]");
+            b.set(st[0], 0, st[1] + 1, "minecraft:moss_block");
         }
         // 화덕: 풀무 (용광로) · 모루 · 숫돌 · 모닥불 · 가문비 차양 (x 5 ~ 8 · z 2 ~ 5)
         b.fill(5, 0, 2, 8, 0, 5, "minecraft:stone_bricks|minecraft:cobblestone");
@@ -381,7 +360,7 @@ public final class FieldHalls {
         b.fill(-2, 1, -2, 2, 2, -2, "minecraft:bookshelf");
         b.set(-2, 1, 1, "minecraft:lectern[facing=east]");
         b.set(2, 1, 1, "minecraft:cartography_table");
-        hanging(b, 0, 5, 0, 1);
+        hanging(b, 0, 7, 0, 2);
         if (npc != null) b.mark(npc, 0.5, 1, 6.5, "south");
     }
 
