@@ -17,6 +17,7 @@ public final class VanillaSupport {
 
     /** Mmorpg.onInitialize 끝 (모든 등록 뒤 · 레지스트리가 얼기 전) */
     public static void init() {
+        PolymerWarmup.init();
         VanillaClients.init();
         VanillaItems.init();
         VanillaBlocks.init();
