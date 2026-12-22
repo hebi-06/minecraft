@@ -31,7 +31,6 @@ import java.util.Set;
 import java.util.UUID;
 import mmorpg.core.Js;
 import mmorpg.core.Obj;
-import mmorpg.fabric.BedrockText;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.mob.BedrockMob;
 import mmorpg.fabric.rune.RuneKit;
@@ -40,11 +39,9 @@ import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.BossEvent;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -134,7 +131,6 @@ public final class BossVoidKnight implements BossModule {
         public long collapseAt;
         public final Set<Long> warned = new HashSet<>();
         public ServerBossEvent timer;
-        String timerText;
         public Move move;
         public final List<Wave> waves = new ArrayList<>();
         public int orbitDir = 1;
@@ -1194,32 +1190,16 @@ public final class BossVoidKnight implements BossModule {
         return m == null ? 0 : Math.max(0, m.limit - now);
     }
 
-    /** 공허 붕괴까지 막대: 필드 둘레 사람에게, 남은 시간 · 비율 (1분 아래면 붉게) */
+    /**
+     * 공허 붕괴까지 남은 시간: 2026-12-22 보스 체력바 아래 줄 (모래시계 · 시간 — 클로드 디자인 「보스 몹 PC」, 마지막 1분은 붉게 — 보스 막대 아래 줄
+     * BedrockMob.bossRow, 체력바와 같은 사람에게). 예전 따로 막대 (이름 · 비율) 는 없앰
+     */
     static void timerTick(Bosses.Unit u, long now) {
         M m = mem(u);
-        long limit = (long) u.def.obj("enrage").num("limit");
         long left = Math.max(0, m.limit - now);
-        if (m.timer == null) {
-            m.timer = new ServerBossEvent(UUID.randomUUID(), Component.literal(""), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
-        }
-        ServerBossEvent bar = m.timer;
-        String text = left > 0 ? "§5공허 붕괴까지 §f" + clock(left) : "§4§l공허 붕괴";
-        if (!text.equals(m.timerText)) {
-            m.timerText = text;
-            bar.setName(Component.literal(BedrockText.toJava(text)));
-        }
-        bar.setProgress((float) clamp((double) left / limit, 0, 1));
-        bar.setColor(left <= 1200 ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.PURPLE);
-        if (now % 10 != 0) return;
-        List<ServerPlayer> here = BossKit.audience(u);
-        // 보스 체력 막대 아래에 오게 (화면의 보스 막대는 받은 차례로 쌓임): 체력 막대를 아직 못 받은 사람에게는 체력 막대를 먼저 보냄
-        ServerBossEvent hp = ok(u.boss) ? u.boss.bossBar() : null;
-        for (ServerPlayer p : here) {
-            if (bar.getPlayers().contains(p)) continue;
-            if (hp != null && !hp.getPlayers().contains(p)) hp.addPlayer(p);
-            bar.addPlayer(p);
-        }
-        for (ServerPlayer p : List.copyOf(bar.getPlayers())) if (!here.contains(p) || p.isRemoved()) bar.removePlayer(p);
+        if (!ok(u.boss)) return;
+        u.boss.setBarTime(left, left <= 1200);
+        m.timer = u.boss.bossRow();
     }
 
     /** 공허 붕괴까지 남은 시간 알림 (warn 틱마다 한 번) · 마지막 10초 세기 · 넘기면 붕괴 */
@@ -1585,7 +1565,7 @@ public final class BossVoidKnight implements BossModule {
     public void end(Bosses.Enc enc) {
         M m = mem(enc);
         if (m == null) return;
-        if (m.timer != null) m.timer.removeAllPlayers();
+        if (ok(enc.boss)) enc.boss.setBarTime(-1, false);
         m.waves.clear();
         m.move = null;
         m.vanished = false;

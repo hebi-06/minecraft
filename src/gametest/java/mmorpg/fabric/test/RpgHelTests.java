@@ -32,7 +32,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -194,7 +193,9 @@ public final class RpgHelTests {
             h.assertTrue(!enc.immune, "hittable after arriving");
             ServerBossEvent bar = BossHel.timerOf(enc);
             h.assertTrue(bar.getPlayers().contains(p1), "timer bar shown to the fighter");
-            h.assertTrue(bar.getName().getString().contains("헬헤임의 문까지") && bar.getColor() == BossEvent.BossBarColor.BLUE, "timer " + bar.getName().getString());
+            // 2026-12-22 보스 체력바 아래 줄 (모래시계 · 남은 시간 — 클로드 디자인 「보스 몹 PC」)
+            h.assertTrue(enc.boss.barTime() > 0 && !enc.boss.barUrgent() && bar.getName().getString().contains(mmorpg.core.BossBarView.clock(enc.boss.barTime())),
+                    "timer " + bar.getName().getString() + " / " + enc.boss.barTime());
             LOG.info("[hel-test] OK summon (hp {}) rises in front of the altar (immune) → fight, gate timer bar 10:00", (long) def().num("hp"));
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
@@ -564,12 +565,12 @@ public final class RpgHelTests {
         });
         h.runAfterDelay(ARRIVED + 10, () -> {
             ServerBossEvent bar = BossHel.timerOf(enc);
-            h.assertTrue(bar.getColor() == BossEvent.BossBarColor.RED, "red timer in the last minute");
+            h.assertTrue(enc.boss.barUrgent() && bar.getName().getString().contains("00:0"), "red timer in the last minute " + bar.getName().getString());
             h.assertTrue(!p1.isDeadOrDying(), "alive before the limit");
         });
         h.runAfterDelay(ARRIVED + 32, () -> {
             h.assertTrue(enc.cast != null && "gate".equals(enc.cast.id) && enc.immune, "the gate of helheim (immune)");
-            h.assertTrue(BossHel.timerOf(enc).getName().getString().contains("헬헤임의 문"), "timer says the gate");
+            h.assertTrue(BossHel.timerOf(enc).getName().getString().contains("00:00"), "timer ran out: " + BossHel.timerOf(enc).getName().getString());
         });
         h.runAfterDelay(ARRIVED + 31 + wu + 3, () -> {
             h.assertTrue(p1.isDeadOrDying(), "everyone in the field dies");

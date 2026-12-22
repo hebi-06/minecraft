@@ -43,7 +43,7 @@ jar --create --file core/build/mmorpg-core.jar -C "$out/main" .
 javac --release 21 -encoding UTF-8 -Xlint:all -Werror -cp "$out/main" -d "$out/test" @"$out/test-sources.txt"
 cp -r core/src/test/resources/. "$out/test/"
 
-echo "[4/4] ParityTest · MolangTest · StatTreeTest · RuneBreakTest · MonstersMoreTest · WeaponsMoreTest · ArmorMoreTest · ArmorGearTest · RunesMoreTest · GachaTest · LimitedRunesTest · RuneTipTest · RuneScaleTest · RuneLoadoutTest · EconomyTest · StorageTest · JobsTest · ArtifactsTest · MotionsTest · RelicsTest · ElementsTest · FieldTest · CombatPowerTest · StatRolesTest"
+echo "[4/4] ParityTest · MolangTest · StatTreeTest · RuneBreakTest · MonstersMoreTest · WeaponsMoreTest · ArmorMoreTest · ArmorGearTest · RunesMoreTest · GachaTest · LimitedRunesTest · RuneTipTest · RuneScaleTest · RuneLoadoutTest · EconomyTest · StorageTest · JobsTest · ArtifactsTest · MotionsTest · RelicsTest · ElementsTest · FieldTest · CombatPowerTest · StatRolesTest · BossBarViewTest"
 # 대조 시험은 애드온 config.js 그대로의 규칙으로 (자바 전용 덧붙임 rules_more.json 없이 — Rules.PURE)
 java -Dstdout.encoding=UTF-8 -Dmmorpg.pureRules=true -cp "$out/main:$out/test" mmorpg.core.ParityTest
 # 애드온 파티클 Molang 식 (tools/molang_cases.py 가 따로 짠 계산기로 푼 답) 과 자바 Molang
@@ -94,3 +94,5 @@ java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.FieldTest
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.CombatPowerTest
 # 2026-12-05 스탯 역할 (자바 전용 STAT_ROLES — 무기 치명 0 · 민첩 치명 곡선 · 물리 힘 / 마법 마력 (치명 없음 · × magicMult) · 요구 체력 몫 · 단검 · 활 · 낫 요구 ½ + ½)
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.StatRolesTest
+# 2026-12-22 보스 체력바 (BossBarView — 클로드 디자인 「보스 몹 PC」: 줄 나누기 · 채움 · 색 번갈아 · 다음 줄 · 체력 · 시간 글자 · 이름)
+java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.BossBarViewTest

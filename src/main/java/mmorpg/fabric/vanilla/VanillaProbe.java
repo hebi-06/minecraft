@@ -86,6 +86,8 @@ final class VanillaProbe {
 
     /** 장면에 둔 몬스터 (스킬 시험 전에 치움 — 오래 두면 시험 사람을 침) */
     private static final List<net.minecraft.world.entity.Entity> SPAWNED = new ArrayList<>();
+    /** 2026-12-22 보스 체력바 장면의 보스 (움직이지 않음 · 공격하지 않음) */
+    private static final List<mmorpg.fabric.mob.BedrockMob> BAR_MOBS = new ArrayList<>();
 
     /** 왼손의 장비 큐브 하나를 초월이 나오게 굴려 엶 (연 수) */
     private static int openCube(ServerPlayer p) {
@@ -1194,6 +1196,50 @@ final class VanillaProbe {
                 VanillaRig.selfView(p, false);
                 check("self view off removes the rig", !VanillaRig.active(p) && !VanillaRig.selfView(p));
                 mmorpg.fabric.cosmetic.Cosmetics.reset(p);
+                next(p, 5100, 15);
+            }
+            // 2026-12-22 보스 체력바 (사용자 "보스 체력바가 아티팩트에 있는대로 안나옴" — 클로드 디자인 「보스 몹 PC」 · VanillaBossBar): 모드 없는 클라이언트가
+            // 리소스 팩만으로 같은 막대를 보는지 — 하나 (허수아비 킹 · 줄 가운데) → 둘 (사막 · 바위 전갈 — 아래로 쌓임 · 시간 줄) → 마지막 1분 · 마지막 줄
+            case 5100 -> {
+                run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 5");
+                BAR_MOBS.add(barMob(level, "rpg:boss_scarecrow_king", 0.5, y, 9.0, 5010.0 / 7500.0));
+                next(p, 5101, 30);
+            }
+            case 5101 -> {
+                mmorpg.fabric.mob.BedrockMob b = BAR_MOBS.isEmpty() ? null : BAR_MOBS.get(0);
+                check("boss bar shown", b != null && b.bossBar() != null && b.bossBar().getPlayers().contains(p) && b.bossRow().getPlayers().contains(p));
+                log("boss bar " + (b == null ? "-" : b.bossBar().getName().getString().replaceAll("[\uE000-\uF8FF]", "")));
+                say(p, "shot 23a_bossbar");
+                next(p, 5102, 10);
+            }
+            case 5102 -> {
+                clearBarMobs();
+                BAR_MOBS.add(barMob(level, "rpg:boss_desert_scorpion", -5.5, y, 12.0, 0.62));
+                next(p, 5103, 12);
+            }
+            case 5103 -> {
+                // 둘째는 첫째 뒤 (보스 막대는 받은 차례로 쌓임 — 첫째의 아래 줄 다음)
+                mmorpg.fabric.mob.BedrockMob rock = barMob(level, "rpg:boss_rock_scorpion", 6.5, y, 12.0, 0.81);
+                if (rock != null) rock.setBarTime(11041, false);
+                BAR_MOBS.add(rock);
+                next(p, 5104, 30);
+            }
+            case 5104 -> {
+                check("two boss bars", BAR_MOBS.size() == 2 && BAR_MOBS.stream().allMatch(b -> b != null && b.bossBar().getPlayers().contains(p)));
+                say(p, "shot 23b_bossbar_two");
+                mmorpg.fabric.mob.BedrockMob d = BAR_MOBS.get(0);
+                if (d != null) d.setHealth(d.getMaxHealth() * 0.01F);
+                mmorpg.fabric.mob.BedrockMob r = BAR_MOBS.get(1);
+                if (r != null) r.setBarTime(600, true);
+                next(p, 5105, 12);
+            }
+            case 5105 -> {
+                check("urgent timer row", BAR_MOBS.get(1) != null && BAR_MOBS.get(1).barUrgent());
+                say(p, "shot 23c_bossbar_last");
+                next(p, 5106, 10);
+            }
+            case 5106 -> {
+                clearBarMobs();
                 next(p, 57, 15);
             }
             default -> {
@@ -1243,6 +1289,23 @@ final class VanillaProbe {
         net.minecraft.world.item.component.ItemLore lore = st.get(net.minecraft.core.component.DataComponents.LORE);
         if (lore != null) for (Component l : lore.lines()) b.append(l.getString()).append('\n');
         return b.toString().replaceAll("§.", "");
+    }
+
+    /** 보스 체력바 장면의 보스 하나 (AI 없음 · 과녁 꼬리표 — 공격 · 이동 없음, 체력 = 최대 × frac) */
+    private static mmorpg.fabric.mob.BedrockMob barMob(ServerLevel level, String id, double x, double y, double z, double frac) {
+        mmorpg.fabric.mob.BedrockMob b = mmorpg.fabric.mob.RpgEntities.type(id).create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        if (b == null) return null;
+        b.snapTo(x, y, z, 180F, 0F);
+        b.setNoAi(true);
+        b.addTag(Monsters.FILM_TARGET_TAG);
+        b.setHealth((float) Math.max(1, b.getMaxHealth() * frac));
+        level.addFreshEntity(b);
+        return b;
+    }
+
+    private static void clearBarMobs() {
+        for (mmorpg.fabric.mob.BedrockMob b : BAR_MOBS) if (b != null) b.discard();
+        BAR_MOBS.clear();
     }
 
     private static void next(ServerPlayer p, int step, int ticks) {

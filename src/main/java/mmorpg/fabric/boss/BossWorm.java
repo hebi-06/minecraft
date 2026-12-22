@@ -30,7 +30,6 @@ import java.util.Set;
 import java.util.UUID;
 import mmorpg.core.Js;
 import mmorpg.core.Obj;
-import mmorpg.fabric.BedrockText;
 import mmorpg.fabric.FxDisplays;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.skill.Kit;
@@ -38,8 +37,6 @@ import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
@@ -382,8 +379,8 @@ public final class BossWorm implements BossModule {
     static void label(Bosses.Unit u, String text) {
         if (u.boss == null || u.boss.isRemoved()) return;
         u.boss.setNameTag(text);
-        ServerBossEvent bar = u.boss.bossBar();
-        if (bar != null) bar.setName(Component.literal(BedrockText.toJava(text)));
+        // 2026-12-22 보스 체력바: 막대 위 이름 글자 (이름표 앞부분은 이름 — 구출 진행은 그 뒤에)
+        if (u.boss.bossBar() != null) u.boss.setBarName(text);
     }
 
     // ------------------------------------------------------------ 대상

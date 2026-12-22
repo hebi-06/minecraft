@@ -53,6 +53,16 @@ public abstract class BedrockMob extends PathfinderMob {
     private final Map<String, Object[]> anims = new LinkedHashMap<>();
     private final Set<String> groups = new LinkedHashSet<>();
     private ServerBossEvent bossBar;
+    /** 2026-12-22 보스 체력바 아래 줄 (모래시계 · 시간 — VanillaBossBar.row): 막대가 두 칸 높이라 늘 막대 바로 뒤에 보냄 (다음 막대가 그 아래에) */
+    private ServerBossEvent bossRow;
+    /** 막대 위 이름 글자 (null = 이름표 def.bossName — 보스 모듈이 바꿈: 거대 웜 구출 진행 · 수르트 업화) */
+    private String barName;
+    /** 막대 아래 남은 시간 (틱 — −1 = 없음) · 마지막 1분 */
+    private long barTime = -1;
+    private boolean barUrgent;
+    private String barKey = "";
+    private String rowKey = "";
+    private int barSentAt = -100;
 
     // 클라이언트: 동기화된 글자를 읽은 것 (글자가 바뀔 때만 다시 읽음)
     private String propsSrc = "";
@@ -244,14 +254,83 @@ public abstract class BedrockMob extends PathfinderMob {
         for (ServerBossEvent b : java.util.List.copyOf(BARS)) if (b.getPlayers().contains(p)) b.removePlayer(p);
     }
 
-    /** 보스 막대 (minecraft:boss 가 있는 종류만, 없으면 null) — 서버 */
+    /**
+     * 보스 막대 (minecraft:boss 가 있는 종류만, 없으면 null) — 서버. 2026-12-22 클로드 디자인 「보스 몹 PC」 체력바: 흰색 막대 (팩에서 투명) 의 이름 자리에
+     * 그림 글꼴로 이름 · 굵은 막대 · 해골 · 체력 · ×줄 (VanillaBossBar.title) + 바로 뒤 아래 줄 (bossRow — 모래시계 · 시간)
+     */
     public ServerBossEvent bossBar() {
         if (bossBar == null && def.bossName() != null && !level().isClientSide()) {
-            bossBar = new ServerBossEvent(UUID.randomUUID(), Component.literal(BedrockText.toJava(def.bossName())), BossEvent.BossBarColor.PURPLE,
-                    BossEvent.BossBarOverlay.PROGRESS);
+            bossBar = newBar();
+            bossRow = newBar();
             BARS.add(bossBar);
+            BARS.add(bossRow);
+            refreshBar(true);
+            refreshRow(true);
         }
         return bossBar;
+    }
+
+    private static ServerBossEvent newBar() {
+        ServerBossEvent e = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
+        e.setDarkenScreen(false);
+        e.setPlayBossMusic(false);
+        e.setCreateWorldFog(false);
+        return e;
+    }
+
+    /** 보스 체력바 아래 줄 (모래시계 · 시간 — 공허의 기사 · 헬의 제한 시간) */
+    public ServerBossEvent bossRow() {
+        bossBar();
+        return bossRow;
+    }
+
+    /** 막대 위 이름 글자를 바꿈 (베드락 서식 글자 — null 이면 이름표로) */
+    public void setBarName(String text) {
+        barName = text;
+        refreshBar(true);
+    }
+
+    /** 막대 위 이름 글자 (자바 서식 — 이름표 앞부분은 이름으로, VanillaBossBar.name) */
+    public String barText() {
+        String label = def.bossName() == null ? "" : BedrockText.toJava(def.bossName());
+        return mmorpg.fabric.vanilla.VanillaBossBar.name(barName != null ? BedrockText.toJava(barName) : label, label);
+    }
+
+    /** 막대 아래 남은 시간 (틱 — 음수 = 없앰) · 마지막 1분 (붉게) */
+    public void setBarTime(long ticks, boolean urgent) {
+        barTime = ticks < 0 ? -1 : ticks;
+        barUrgent = urgent && ticks >= 0;
+        refreshRow(false);
+    }
+
+    public long barTime() {
+        return barTime;
+    }
+
+    public boolean barUrgent() {
+        return barUrgent;
+    }
+
+    /** 막대 글자를 새로 (바뀐 것이 있을 때만 · 2틱에 한 번까지 — force 는 바로) */
+    private void refreshBar(boolean force) {
+        if (bossBar == null) return;
+        String label = def.bossName() == null ? "" : BedrockText.toJava(def.bossName());
+        String text = barName != null ? BedrockText.toJava(barName) : label;
+        float hp = getHealth();
+        float max = getMaxHealth();
+        String key = mmorpg.fabric.vanilla.VanillaBossBar.key(def.id(), text, label, hp, max);
+        if (key.equals(barKey) || (!force && tickCount - barSentAt < 2 && tickCount >= barSentAt)) return;
+        barKey = key;
+        barSentAt = tickCount;
+        bossBar.setName(mmorpg.fabric.vanilla.VanillaBossBar.title(def.id(), text, label, hp, max));
+    }
+
+    private void refreshRow(boolean force) {
+        if (bossRow == null) return;
+        String key = barTime < 0 ? "" : mmorpg.core.BossBarView.clock(barTime) + (barUrgent ? "!" : "");
+        if (!force && key.equals(rowKey)) return;
+        rowKey = key;
+        bossRow.setName(mmorpg.fabric.vanilla.VanillaBossBar.row(barTime, barUrgent));
     }
 
     @Override
@@ -280,19 +359,40 @@ public abstract class BedrockMob extends PathfinderMob {
         return false;
     }
 
-    /** 보스 막대: 체력 비율, hud_range 안 (같은 차원) 플레이어에게만 */
+    /** 보스 막대: 체력 비율 · 그림 글자, hud_range 안 (같은 차원) 플레이어에게만 — 아래 줄은 늘 막대 바로 뒤 (화면의 보스 막대는 받은 차례로 쌓임) */
     private void tickBossBar(ServerLevel level) {
         ServerBossEvent bar = bossBar();
         if (bar == null) return;
         bar.setProgress(Math.max(0F, Math.min(1F, getHealth() / Math.max(1F, getMaxHealth()))));
+        refreshBar(false);
         if (tickCount % 10 != 0) return;
         double r = def.bossRange() > 0 ? def.bossRange() : 40;
         for (ServerPlayer p : level.players()) {
             boolean near = p.distanceToSqr(this) <= r * r && isAlive() && !hideBarsFor.test(p);
-            if (near && !bar.getPlayers().contains(p)) bar.addPlayer(p);
-            else if (!near && bar.getPlayers().contains(p)) bar.removePlayer(p);
+            if (near && !bar.getPlayers().contains(p)) {
+                bar.addPlayer(p);
+                if (bossRow.getPlayers().contains(p)) bossRow.removePlayer(p);
+                bossRow.addPlayer(p);
+            } else if (!near && bar.getPlayers().contains(p)) {
+                bar.removePlayer(p);
+                bossRow.removePlayer(p);
+            }
         }
-        for (ServerPlayer p : List.copyOf(bar.getPlayers())) if (p.level() != level || p.isRemoved()) bar.removePlayer(p);
+        for (ServerPlayer p : List.copyOf(bar.getPlayers())) {
+            if (p.level() != level || p.isRemoved()) {
+                bar.removePlayer(p);
+                bossRow.removePlayer(p);
+            }
+        }
+        for (ServerPlayer p : List.copyOf(bossRow.getPlayers())) if (!bar.getPlayers().contains(p)) bossRow.removePlayer(p);
+    }
+
+    /** 2026-12-22 죽으면 체력바 · 아래 줄을 바로 뗌 (죽는 동작 동안 0 막대가 남지 않게 — 예전 시간 막대도 싸움이 끝나면 바로 사라졌음) */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (bossBar != null) bossBar.removeAllPlayers();
+        if (bossRow != null) bossRow.removeAllPlayers();
     }
 
     @Override
@@ -300,6 +400,10 @@ public abstract class BedrockMob extends PathfinderMob {
         if (bossBar != null) {
             bossBar.removeAllPlayers();
             BARS.remove(bossBar);
+        }
+        if (bossRow != null) {
+            bossRow.removeAllPlayers();
+            BARS.remove(bossRow);
         }
         super.remove(reason);
     }

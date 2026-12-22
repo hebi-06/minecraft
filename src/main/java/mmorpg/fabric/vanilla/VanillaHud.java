@@ -475,7 +475,7 @@ public final class VanillaHud {
             move(x);
             run.append(t);
             String path = f.getPath();
-            cursor += path.startsWith("hud_n") || path.startsWith("party_n") ? VanillaGui.numWidth(t) : VanillaGui.width(t);
+            cursor += numFontPath(path) ? VanillaGui.numWidth(t) : VanillaGui.width(t);
             if (t.indexOf('§') >= 0) {
                 flush();
                 font = null;
@@ -535,7 +535,7 @@ public final class VanillaHud {
             use(f, rgb);
             move(x);
             run.append(t);
-            cursor += f.getPath().startsWith("hud_n") || f.getPath().startsWith("party_n") ? VanillaGui.numWidth(t) : VanillaGui.width(t);
+            cursor += numFontPath(f.getPath()) ? VanillaGui.numWidth(t) : VanillaGui.width(t);
             if (t.indexOf('§') >= 0) {
                 flush();
                 font = null;
@@ -545,6 +545,11 @@ public final class VanillaHud {
         Component build() {
             flush();
             return root;
+        }
+
+        /** 숫자판 글꼴 (갈무리7 — 너비는 numWidth): HUD · 파티 창 · 2026-12-22 보스 체력바 (boss_n&lt;d&gt;) */
+        static boolean numFontPath(String path) {
+            return path.startsWith("hud_n") || path.startsWith("party_n") || path.startsWith("boss_n");
         }
     }
 
