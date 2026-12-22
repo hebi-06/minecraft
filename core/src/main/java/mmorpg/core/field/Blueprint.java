@@ -200,13 +200,79 @@ public final class Blueprint {
         return parts[(int) (FieldNoise.hash(x, y * 31L + z, 11) * parts.length)];
     }
 
-    /** 이어지는 블록 갈래: 0 아님 · 1 울타리 (나무) · 2 울타리 (지옥 벽돌) · 3 판유리 · 쇠창살 · 4 담 */
+    /** 이어지는 블록 갈래: 0 아님 · 1 울타리 (나무) · 2 울타리 (지옥 벽돌) · 3 판유리 · 쇠창살 · 4 담 · 5 계단 (모서리 모양) */
     static int family(String block) {
         String n = name(block);
         if (n.endsWith("_fence")) return n.endsWith("nether_brick_fence") ? 2 : 1;
         if (n.endsWith("glass_pane") || n.equals("minecraft:iron_bars")) return 3;
         if (n.endsWith("_wall")) return 4;
+        if (n.endsWith("_stairs")) return 5;
         return 0;
+    }
+
+    /** 블록 글자의 상태 값 하나 (없으면 기본) */
+    static String prop(String block, String key, String def) {
+        int i = block.indexOf('[');
+        if (i < 0) return def;
+        for (String kv : block.substring(i + 1, block.length() - 1).split(",")) {
+            int e = kv.indexOf('=');
+            if (e > 0 && kv.substring(0, e).equals(key)) return kv.substring(e + 1);
+        }
+        return def;
+    }
+
+    private static final String[] DIRS_CCW = {"north", "west", "south", "east"};
+
+    /** 방향을 위에서 보아 반시계로 (바닐라 Direction.getCounterClockWise) */
+    static String ccw(String d) {
+        for (int i = 0; i < 4; i++) if (DIRS_CCW[i].equals(d)) return DIRS_CCW[(i + 1) % 4];
+        return d;
+    }
+
+    static int dx(String d) {
+        return d.equals("east") ? 1 : d.equals("west") ? -1 : 0;
+    }
+
+    static int dz(String d) {
+        return d.equals("south") ? 1 : d.equals("north") ? -1 : 0;
+    }
+
+    static String opposite(String d) {
+        return switch (d) {
+            case "north" -> "south";
+            case "south" -> "north";
+            case "east" -> "west";
+            default -> "east";
+        };
+    }
+
+    static boolean sameAxis(String a, String b) {
+        return dx(a) != 0 && dx(b) != 0 || dz(a) != 0 && dz(b) != 0;
+    }
+
+    /** 계단 모서리 모양 (바닐라 StairBlock.getStairsShape 와 같은 셈 — 이 조각 안의 이웃으로) */
+    static String stairShaped(String self, java.util.function.BiFunction<Integer, Integer, String> near) {
+        String f = prop(self, "facing", "north");
+        String h = prop(self, "half", "bottom");
+        String shape = "straight";
+        String front = near.apply(dx(f), dz(f));
+        if (front != null && family(front) == 5 && prop(front, "half", "bottom").equals(h)) {
+            String ff = prop(front, "facing", "north");
+            if (!sameAxis(ff, f) && canTake(self, near, opposite(ff))) shape = ff.equals(ccw(f)) ? "outer_left" : "outer_right";
+        }
+        if (shape.equals("straight")) {
+            String back = near.apply(-dx(f), -dz(f));
+            if (back != null && family(back) == 5 && prop(back, "half", "bottom").equals(h)) {
+                String bf = prop(back, "facing", "north");
+                if (!sameAxis(bf, f) && canTake(self, near, bf)) shape = bf.equals(ccw(f)) ? "inner_left" : "inner_right";
+            }
+        }
+        return name(self) + "[facing=" + f + ",half=" + h + ",shape=" + shape + ",waterlogged=false]";
+    }
+
+    static boolean canTake(String self, java.util.function.BiFunction<Integer, Integer, String> near, String face) {
+        String n = near.apply(dx(face), dz(face));
+        return n == null || family(n) != 5 || !prop(n, "facing", "north").equals(prop(self, "facing", "north")) || !prop(n, "half", "bottom").equals(prop(self, "half", "bottom"));
     }
 
     private static final String[] NOT_FULL = {"air", "slab", "stairs", "fence", "pane", "_bars", "door", "button", "pressure_plate", "sign", "banner", "torch",
@@ -266,8 +332,9 @@ public final class Blueprint {
     }
 
     /**
-     * 울타리 · 판유리 · 쇠창살 · 담을 이 조각 안의 이웃에 맞게 이음: 세계를 만들 때 놓은 블록은 바닐라가 이웃 모양을 다시 맞추지 않아 (구조물 틀은 저장된 상태를
-     * 그대로 씀) 기둥만 서 있었음. 상자마다 맨 위 (가장 뒤) 블록을 찾아 칸 하나짜리 상자로 뒤에 덧붙임. 조각 밖 (땅 · 다른 조각) 은 잇지 않음.
+     * 울타리 · 판유리 · 쇠창살 · 담을 이 조각 안의 이웃에 맞게 이음 · 계단은 모서리 모양 (안 · 바깥 귀): 세계를 만들 때 놓은 블록은 바닐라가 이웃 모양을 다시 맞추지
+     * 않아 (구조물 틀은 저장된 상태를 그대로 씀) 기둥만 서 있고 지붕 귀가 곧은 계단이었음. 상자마다 맨 위 (가장 뒤) 블록을 찾아 칸 하나짜리 상자로 뒤에 덧붙임 (곧은
+     * 계단은 그대로). 조각 밖 (땅 · 다른 조각) 은 잇지 않음.
      */
     static List<Box> connect(List<Box> in) {
         boolean any = false;
@@ -296,8 +363,18 @@ public final class Blueprint {
                     for (int z = b.z1(); z <= b.z2(); z++) {
                         if (top(idx, in, x, y, z) != i) continue;
                         String self = pick(b.block(), x, y, z);
-                        if (family(self) == 0) continue;
-                        String out = shaped(self, at(idx, in, x, y, z - 1), at(idx, in, x + 1, y, z), at(idx, in, x, y, z + 1), at(idx, in, x - 1, y, z), at(idx, in, x, y + 1, z));
+                        int fam = family(self);
+                        if (fam == 0) continue;
+                        String out;
+                        if (fam == 5) {
+                            final int cx = x;
+                            final int cy = y;
+                            final int cz = z;
+                            out = stairShaped(self, (ddx, ddz) -> at(idx, in, cx + ddx, cy, cz + ddz));
+                            if (out.contains("shape=straight")) continue;
+                        } else {
+                            out = shaped(self, at(idx, in, x, y, z - 1), at(idx, in, x + 1, y, z), at(idx, in, x, y, z + 1), at(idx, in, x - 1, y, z), at(idx, in, x, y + 1, z));
+                        }
                         extra.add(new Box(x, y, z, x, y, z, out));
                     }
                 }
