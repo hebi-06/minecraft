@@ -312,6 +312,10 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             out.add(new Shot("ft_13_market_gate", x + 19, g + 7, z + 28, x + 46, g + 5, z + 28));
             out.add(new Shot("ft_14_market_above", x + 30, g + 24, z + 62, x + 46, g + 3, z + 28));
             out.add(new Shot("ft_15_tower_street", x - 12, g + 3, z - 8, x - 42, g + 40, z - 31));
+            // 둘째 묶음 (사용자 카드 "왕성 · 훈련장 · 룬 공방 · 여관"): 여관 앞 · 룬 공방 · 훈련장 (왕성은 ft_01)
+            out.add(new Shot("ft_16_inn", x + 2, g + 4, z + 64, x - 10, g + 7, z + 46));
+            out.add(new Shot("ft_17_rune_hall", x - 28, g + 5, z + 4, x - 42, g + 9, z - 9));
+            out.add(new Shot("ft_18_training_yard", x + 22, g + 10, z - 24, x + 46, g + 1, z - 37));
         }
         String[][] camps = {{"farm_camp", "ft_03_farm_town"}, {"desert_camp", "ft_04_desert_town"}, {"sea_camp", "ft_05_harbor_town"},
                 {"north_camp", "ft_06_north_town"}, {"hamlet_farm", "ft_08_hamlet_farm"}};

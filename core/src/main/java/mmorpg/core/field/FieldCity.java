@@ -431,8 +431,9 @@ public final class FieldCity {
         FieldCivic.arcaneTower(mage, "npc_8");
         occ.take(cx - 42 - FieldCivic.TOWER_COURT - 2, cz - 31 - FieldCivic.TOWER_COURT - 2, cx - 42 + FieldCivic.TOWER_COURT + 2, cz - 31 + FieldCivic.TOWER_COURT + 2);
         bps.add(mage);
-        Blueprint rune = new Blueprint(cx - 42, g, cz - 11, "south");
-        FieldTown.tower(rune, 5, 14, "npc_12");
+        // 2026-12-22 룬 공방 (FieldHalls — 북쪽 나라 나무 교회 모양 · 세 단 지붕 · 용머리 · 룬돌 · 화덕)
+        Blueprint rune = new Blueprint(cx - 42, g, cz - 9, "south");
+        FieldHalls.runeHall(rune, "npc_12");
         occ.force(rune, GAP_LANDMARK);
         bps.add(rune);
         Blueprint royal = FieldTown.front(cx - 28, g, cz - 66, "east", 15, 25);
@@ -447,8 +448,9 @@ public final class FieldCity {
         FieldCivic.guildHall(guild);
         occ.force(guild, GAP_LANDMARK);
         bps.add(guild);
+        // 2026-12-22 훈련장 (FieldHalls — 돌 받침 울타리 · 깃대 · 활터 · 겨루기 원 · 교관 정자 · 무기 걸이)
         Blueprint training = new Blueprint(cx + 30, g, cz - 47, "south");
-        FieldTown.trainingGround(training, 40, 22, "npc_2");
+        FieldHalls.trainingYard(training, 40, 22, "npc_2");
         occ.force(training, GAP_LANDMARK);
         bps.add(training);
         String[] mentors = {"npc_3", "npc_4", "npc_5", "npc_6"};
@@ -472,8 +474,9 @@ public final class FieldCity {
         FieldTown.longhouse(haral, 9, 13, 4, FieldTown.SPRUCE, "npc_1");
         occ.force(haral, GAP_LANDMARK);
         bps.add(haral);
-        Blueprint inn = FieldTown.front(cx - 4, g, cz + 46, "east", 13, 19);
-        FieldTown.longhouse(inn, 13, 19, 6, FieldTown.OAK, "npc_10");
+        // 2026-12-22 여관 (FieldHalls — 돌 아래층 · 나무 뼈대 위층 · 발코니 · 지붕창 · 굴뚝 · 앞 마당)
+        Blueprint inn = FieldTown.front(cx - 4, g, cz + 46, "east", FieldHalls.INN_W, FieldHalls.INN_D);
+        FieldHalls.inn(inn, "npc_10");
         occ.force(inn, GAP_LANDMARK);
         bps.add(inn);
         // 장터 (남동): 우물 · 가게 열둘 (줄 셋 — 통로를 보게) · 수레 · 짐

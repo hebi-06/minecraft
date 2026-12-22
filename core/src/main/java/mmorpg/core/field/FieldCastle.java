@@ -15,6 +15,8 @@ final class FieldCastle {
     static final String TRIM = "minecraft:polished_andesite";
     static final String ROOF = "minecraft:deepslate_tiles";
     static final String BANNER = "minecraft:blue_wall_banner";
+    /** 성벽 바깥 면 아래 (이끼 · 금이 더 많음 — 2026-12-22 아래가 어두운 그러데이션) */
+    static final String WALL_LOW = "minecraft:mossy_stone_bricks|minecraft:stone_bricks|minecraft:cracked_stone_bricks|minecraft:mossy_cobblestone|minecraft:mossy_stone_bricks";
 
     /** 성 전체 (b 의 (0, 0, 0) = 가운데 · 땅 높이) */
     static void castle(Blueprint b) {
@@ -63,6 +65,25 @@ final class FieldCastle {
             b.set(HX, H - 3, z, TRIM);
             b.set(-HX, 1, z, "minecraft:cobblestone");
             b.set(HX, 1, z, "minecraft:cobblestone");
+        }
+        // 2026-12-22 깊이 · 그러데이션 (사용자 "마크 건축물들 잘 지어진것들 참고해서" — 왕성도): 바깥 면 아래 두 줄은 이끼 돌, 성가퀴 아래 받침 띠
+        // (바깥으로 거꾸로 계단 — 그림자 줄), 앞 (남) 성벽 바깥에 파란 깃발 (성문 둘레는 성문이 덮음)
+        for (int x = -HX; x <= HX; x++) {
+            for (int z : new int[] {-HZ, HZ}) {
+                b.fill(x, 2, z, x, 3, z, WALL_LOW);
+                b.set(x, H - 1, z + (z > 0 ? 1 : -1), "minecraft:stone_brick_stairs[facing=" + (z > 0 ? "north" : "south") + ",half=top]");
+            }
+        }
+        for (int z = -HZ; z <= HZ; z++) {
+            for (int x : new int[] {-HX, HX}) {
+                b.fill(x, 2, z, x, 3, z, WALL_LOW);
+                b.set(x + (x > 0 ? 1 : -1), H - 1, z, "minecraft:stone_brick_stairs[facing=" + (x > 0 ? "west" : "east") + ",half=top]");
+            }
+        }
+        for (int x = -HX + 6; x <= HX - 6; x += 7) {
+            if (Math.abs(x) < 8) continue;
+            b.set(x, H - 3, HZ + 1, BANNER + "[facing=south]");
+            b.set(x, H - 3, -HZ - 1, BANNER + "[facing=north]");
         }
         // 안쪽 계단 (양옆 — 성벽 위로)
         for (int side = -1; side <= 1; side += 2) {
