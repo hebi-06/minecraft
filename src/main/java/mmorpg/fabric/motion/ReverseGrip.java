@@ -28,7 +28,7 @@ public final class ReverseGrip {
     public static final Vector3f GRIP = new Vector3f(-0.0625F, 0.5625F, 0.0F);
     public static final Vector3f AXIS = new Vector3f(0.0F, -0.98481F, -0.17365F);
     /** 1인칭 손잡이 (손 자리 기준 — 화면 공간 칸 · 오른손): 쉴 때 (뒤로) · 앞으로 세워 든 자세 */
-    public static final Vector3f FP_GRIP = new Vector3f(0.32F, 0.52F, -0.42F);
+    public static final Vector3f FP_GRIP = new Vector3f(0.32F, 0.34F, -0.42F);
     public static final Vector3f FP_GRIP_FORWARD = new Vector3f(0.14335F, -0.00216F, -0.40516F);
     /** 1인칭: 앞으로 세워 든 자세의 손잡이 − 쉴 때의 손잡이 */
     public static final Vector3f FP_SHIFT = new Vector3f(FP_GRIP_FORWARD).sub(FP_GRIP);

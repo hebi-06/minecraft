@@ -228,7 +228,7 @@ REVERSE = ("dagger_",)
 REVERSE_BACK = -80.0
 REVERSE_FLIP = rx(math.radians(REVERSE_BACK)) @ np.diag([-1.0, -1.0, 1.0])
 REVERSE_TILT = 130  # 뒤로 잡은 무기 끝의 각 (팔을 내린 채 앞에서 위로 — 앞으로 잡으면 30): 30 + 180 + REVERSE_BACK
-REVERSE_FP_GRIP = np.array([0.32, 0.52, -0.42])  # 손잡이 (손 자리 JAVA_FP_ARM 기준 — 칸)
+REVERSE_FP_GRIP = np.array([0.32, 0.34, -0.42])  # 손잡이 (손 자리 JAVA_FP_ARM 기준 — 칸). 2026-12-22 0.52 → 0.34 (사용자 "단검 너무 … 올라가 있는거 같음 좀 내려도 될듯")
 REVERSE_FP_TIP = np.array([-0.28, -0.90, -0.33])  # 무기 끝이 보는 쪽
 REVERSE_FP_EDGE = np.array([-0.92, 0.20, -0.33])  # 베는 날이 보는 쪽 (끝에 수직인 몫만 씀)
 

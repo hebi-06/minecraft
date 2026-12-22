@@ -9,6 +9,8 @@ public final class FieldCivic {
 
     static final String GOLD = "minecraft:gold_block";
     static final String STONE = "minecraft:stone_bricks|minecraft:stone_bricks|minecraft:stone_bricks|minecraft:mossy_stone_bricks|minecraft:cracked_stone_bricks";
+    /** 돌벽 맨 아래 두 줄 (땅에 닿아 이끼 · 금이 더 많음 — 마크 건축의 아래가 어두운 그러데이션) */
+    static final String STONE_LOW = "minecraft:mossy_stone_bricks|minecraft:stone_bricks|minecraft:cracked_stone_bricks|minecraft:mossy_cobblestone|minecraft:mossy_stone_bricks";
     static final String TRIM = "minecraft:polished_andesite";
     static final String FRAME = "minecraft:dark_oak_log";
     static final String PLASTER = "minecraft:calcite";
@@ -655,7 +657,8 @@ public final class FieldCivic {
         b.fill(0, 0, 0, W - 1, 0, F, TRIM);
         b.fill(1, 0, 1, W - 2, 0, F - 1, "minecraft:dark_oak_planks");
         // ---------------------------------------------------------------- 아래층 돌 (1 ~ 7)
-        b.walls(0, 1, 0, W - 1, 7, F, STONE);
+        b.walls(0, 1, 0, W - 1, 2, F, STONE_LOW);
+        b.walls(0, 3, 0, W - 1, 7, F, STONE);
         for (int z = 0; z <= F; z += 4) {
             b.fill(0, 1, z, 0, 7, z, TRIM);
             b.fill(W - 1, 1, z, W - 1, 7, z, TRIM);
