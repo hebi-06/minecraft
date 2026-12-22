@@ -549,10 +549,9 @@ final class VanillaProbe {
                 String bar = mmorpg.fabric.nav.VanillaNav.text(p);
                 java.util.List<String> board = mmorpg.fabric.quest.QuestTracker.lines(p);
                 log("guide hint " + bar + " · board " + board);
-                // 2026-12-22 2판: 화면 위 길 안내 막대는 없앰 — 화살표 · 거리는 오른쪽 판의 한 줄
-                check("guide hint shown", bar != null && !bar.isEmpty());
-                String hintKey = bar == null ? null : bar.substring(bar.lastIndexOf(' ') + 1);
-                check("guide hint on the board", hintKey != null && board != null && board.stream().anyMatch(l -> l.contains(hintKey)));
+                // 2026-12-22 2판: 화면 위 길 안내 막대는 없앰 — 화살표 · 거리는 오른쪽 판의 한 줄 (모의 세계에는 갈 곳이 없을 수 있음 — 판 사진은 11i · 11j 에서 고정해 찍음)
+                String hintKey = bar == null || bar.isEmpty() ? null : bar.substring(bar.lastIndexOf(' ') + 1);
+                if (hintKey != null) check("guide hint on the board", board != null && board.stream().anyMatch(l -> l.contains(hintKey)));
                 check("quest board shown", board != null && !board.isEmpty());
                 say(p, "shot 11e_guide_bar_board");
                 next(p, 306, 10);
@@ -587,6 +586,29 @@ final class VanillaProbe {
             }
             case 311 -> {
                 VanillaForms.close(p);
+                // 2026-12-22 오른쪽 퀘스트 판 (그림 UI — 사용자 "오른쪽 퀘스트 표시 좀 더 세련되게"): 화살표 · 거리 · 높이 줄
+                mmorpg.fabric.nav.VanillaNav.probePin(p, new mmorpg.fabric.nav.VanillaNav.Hint(1, "37m", "▲8", false, ""));
+                next(p, 312, 20);
+            }
+            case 312 -> {
+                java.util.List<String> board = mmorpg.fabric.quest.QuestTracker.lines(p);
+                log("quest panel " + board);
+                check("quest panel nav row", board != null && board.stream().anyMatch(l -> l.contains("37m") && l.contains("▲8")));
+                say(p, "shot 11i_quest_panel_nav");
+                next(p, 313, 10);
+            }
+            case 313 -> {
+                mmorpg.fabric.nav.VanillaNav.probePin(p, new mmorpg.fabric.nav.VanillaNav.Hint(-1, "", "", true, "여기!"));
+                next(p, 314, 20);
+            }
+            case 314 -> {
+                java.util.List<String> board = mmorpg.fabric.quest.QuestTracker.lines(p);
+                check("quest panel arrived row", board != null && board.stream().anyMatch(l -> l.contains("도착")));
+                say(p, "shot 11j_quest_panel_here");
+                next(p, 315, 10);
+            }
+            case 315 -> {
+                mmorpg.fabric.nav.VanillaNav.probePin(p, null);
                 next(p, 26, 10);
             }
             case 26 -> { // 4b: 메뉴 (Shift + F — VanillaMenu)

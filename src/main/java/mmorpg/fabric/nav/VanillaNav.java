@@ -34,6 +34,8 @@ public final class VanillaNav {
         final UUID waypoint = UUID.randomUUID();
         net.minecraft.core.Vec3i point;
         int pointColor;
+        /** 시험 (VanillaProbe.probePin): 판의 길 안내를 Nav 틱이 덮지 않음 */
+        boolean pinned;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -53,6 +55,8 @@ public final class VanillaNav {
 
     /** Nav 틱 (4틱마다 — 모드 없는 사람만): 화면 칸 (hud) 과 같은 것을 판 · 점으로 */
     static void tick(ServerPlayer sp, NavNet.NavPayload hud, Quests.NavGoal g) {
+        State pin = STATES.get(sp.getUUID());
+        if (pin != null && pin.pinned) return;
         if (hud == null || !hud.visible() || g == null || mmorpg.fabric.vanilla.Cutscene.watching(sp)) {
             hide(sp.getUUID());
             return;
@@ -108,11 +112,27 @@ public final class VanillaNav {
 
     /** 길 안내를 치움 (갈 곳 없음 · 끔 · 나감) */
     static void hide(UUID id) {
+        State was = STATES.get(id);
+        if (was != null && was.pinned) return;
         State st = STATES.remove(id);
         if (st == null) return;
         net.minecraft.server.MinecraftServer server = mmorpg.fabric.quest.Quests.server();
         ServerPlayer sp = server == null ? null : server.getPlayerList().getPlayer(id);
         if (sp != null && st.point != null) sp.connection.send(net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket.removeWaypoint(st.waypoint));
         if (sp != null && st.hint != null) mmorpg.fabric.quest.QuestTracker.update(sp);
+    }
+
+    /** 시험 (VanillaProbe — 모의 세계에는 갈 곳이 없을 수 있음): 이 길 안내를 판에 고정 (null = 풂 — 다음 Nav 틱이 다시 셈) */
+    public static void probePin(ServerPlayer sp, Hint h) {
+        if (h == null) {
+            State st = STATES.get(sp.getUUID());
+            if (st != null) st.pinned = false;
+            mmorpg.fabric.quest.QuestTracker.update(sp);
+            return;
+        }
+        State st = STATES.computeIfAbsent(sp.getUUID(), u -> new State());
+        st.pinned = true;
+        st.hint = h;
+        mmorpg.fabric.quest.QuestTracker.update(sp);
     }
 }
