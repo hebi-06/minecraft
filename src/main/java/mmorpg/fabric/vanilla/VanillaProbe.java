@@ -548,8 +548,11 @@ final class VanillaProbe {
             case 305 -> {
                 String bar = mmorpg.fabric.nav.VanillaNav.text(p);
                 java.util.List<String> board = mmorpg.fabric.quest.QuestTracker.lines(p);
-                log("guide bar " + bar + " · board " + board);
-                check("guide bar shown", bar != null && !bar.isEmpty());
+                log("guide hint " + bar + " · board " + board);
+                // 2026-12-22 2판: 화면 위 길 안내 막대는 없앰 — 화살표 · 거리는 오른쪽 판의 한 줄
+                check("guide hint shown", bar != null && !bar.isEmpty());
+                String hintKey = bar == null ? null : bar.substring(bar.lastIndexOf(' ') + 1);
+                check("guide hint on the board", hintKey != null && board != null && board.stream().anyMatch(l -> l.contains(hintKey)));
                 check("quest board shown", board != null && !board.isEmpty());
                 say(p, "shot 11e_guide_bar_board");
                 next(p, 306, 10);
@@ -1203,6 +1206,8 @@ final class VanillaProbe {
             case 5100 -> {
                 run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 5");
                 BAR_MOBS.add(barMob(level, "rpg:boss_scarecrow_king", 0.5, y, 9.0, 5010.0 / 7500.0));
+                // 2026-12-22 일반 보스 제한 시간 5분 (BossClock) — 막대 아래 모래시계 줄
+                BAR_MOBS.get(BAR_MOBS.size() - 1).setBarTime(4 * 1200 + 37 * 20, false);
                 next(p, 5101, 30);
             }
             case 5101 -> {

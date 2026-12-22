@@ -16,7 +16,7 @@
   아래 줄 (다음 막대 자리 기준 r′): 모래시계 r′ 10 (7 × 9) · 시간 숫자 (칸 위 r′ 8 — 글꼴 boss_n11, 숫자 r′ 11 ~ 17)
 
 만드는 것 (모드 클라이언트도 같은 그림 — 모드 jar 의 assets 는 모드 클라이언트가 읽고, VanillaPack 이 팩에도 그대로 옮김):
-  src/main/resources/assets/rpg/textures/gui/bossbar/*.png (틀 · 조각 · 해골 · 모래시계 + 글자판 · 숫자판 사본) ·
+  src/main/resources/assets/rpg/textures/gui/bossbar/*.png (틀 · 조각 · 해골 · 모래시계) · gui/sheet/text.png · num.png (글자판 · 숫자판 사본) ·
   assets/rpg/font/boss.json · boss_t2 · boss_n11 · boss_n15 · boss_n16 · boss_n17 (자리 옮김 글자 U+F801 ~ · U+F811 ~ 포함) ·
   assets/minecraft/textures/gui/sprites/boss_bar/white_background · white_progress (투명 — 바닐라 클라이언트는 VanillaPack 이 팩에 같은 것을)
   src/main/resources/mmorpg/vanilla/gui/bossbar/bossbar.json (서버 — 그림 {이름: [글자, 나아감]} · 조각 너비 · 자리 · 보스마다 줄 수 · 두 색
@@ -34,6 +34,7 @@ RES = os.path.join(ROOT, "src", "main", "resources")
 GUI = os.path.join(RES, "mmorpg", "vanilla", "gui")
 OUT = os.path.join(GUI, "bossbar")                                   # 서버 자료 (bossbar.json)
 TEX = os.path.join(RES, "assets", "rpg", "textures", "gui", "bossbar")
+SHEET = os.path.join(RES, "assets", "rpg", "textures", "gui", "sheet")   # 글자판 · 숫자판 사본 (오른쪽 퀘스트 판과 같이 씀)
 FONT = os.path.join(RES, "assets", "rpg", "font")
 MC_SPRITES = os.path.join(RES, "assets", "minecraft", "textures", "gui", "sprites", "boss_bar")
 NS = "rpg"
@@ -175,7 +176,7 @@ def write_font(name, providers):
 
 
 def main():
-    for d in (OUT, TEX, FONT, MC_SPRITES):
+    for d in (OUT, TEX, SHEET, FONT, MC_SPRITES):
         os.makedirs(d, exist_ok=True)
     for d in (OUT, TEX):
         for fn in os.listdir(d):
@@ -216,15 +217,15 @@ def main():
     write_font("boss", [moves()] + providers)
 
     # 글자 · 숫자 글꼴 (갈무리9 글자판 · 갈무리7 숫자판 사본 — 칸 12, 칸 위 = 줄 위 + d − 3: VanillaPack.lineFont 와 같음)
-    shutil.copyfile(os.path.join(GUI, "text.png"), os.path.join(TEX, "text.png"))
-    shutil.copyfile(os.path.join(GUI, "num.png"), os.path.join(TEX, "num.png"))
+    shutil.copyfile(os.path.join(GUI, "text.png"), os.path.join(SHEET, "text.png"))
+    shutil.copyfile(os.path.join(GUI, "num.png"), os.path.join(SHEET, "num.png"))
     text_rows = json.load(open(os.path.join(GUI, "text_chars.json"), encoding="utf-8"))
     nums = json.load(open(os.path.join(GUI, "num_widths.json"), encoding="utf-8"))
     write_font("boss_t%d" % TEXT_D, [moves({" ": 4}),
-                                     {"type": "bitmap", "file": f"{NS}:gui/bossbar/text.png", "height": 12, "ascent": 10 - TEXT_D, "chars": text_rows}])
+                                     {"type": "bitmap", "file": f"{NS}:gui/sheet/text.png", "height": 12, "ascent": 10 - TEXT_D, "chars": text_rows}])
     for d in (NUM_D - 1, NUM_D, NUM_D + 1, ROW_NUM_D):
         write_font("boss_n%d" % d, [moves({" ": nums["space"]}),
-                                    {"type": "bitmap", "file": f"{NS}:gui/bossbar/num.png", "height": 12, "ascent": 10 - d, "chars": [nums["chars"]]}])
+                                    {"type": "bitmap", "file": f"{NS}:gui/sheet/num.png", "height": 12, "ascent": 10 - d, "chars": [nums["chars"]]}])
 
     # 바닐라 흰색 보스 막대 그림 (투명 — 보스 막대는 흰색으로 보내고 그림 글자로 그림)
     blank = Image.new("RGBA", (1, 1), (0, 0, 0, 0))

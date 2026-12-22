@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 import mmorpg.core.Js;
 import mmorpg.fabric.BedrockText;
+import mmorpg.fabric.vanilla.VanillaQuestPanel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.numbers.BlankFormat;
 import net.minecraft.network.protocol.game.ClientboundResetScorePacket;
@@ -22,21 +23,28 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 
 /**
  * 2026-12-22 오른쪽 퀘스트 알림판 (사용자 "스토리 UI가 없어서 보기 힘듬" · 카드 "오른쪽 퀘스트 알림판"): 모드 없는 클라이언트의 화면 오른쪽 (점수판 자리) 에 그 사람만의
- * 퀘스트 판 — 지금 할 일 (메인 이야기면 장 이름) · 퀘스트 이름 · 목표 (진행) · 다 채웠으면 "→ 누구에게 보고" · 그 밖의 진행 중 퀘스트 둘. 점수 숫자는 숨김 (빈 숫자 서식).
- * 1초마다 줄이 바뀐 것만 보냄 · 연출 중 · 퀘스트가 없으면 치움. 서버 점수판에는 넣지 않음 (패킷만 — 다른 사람과 섞이지 않게).
+ * 퀘스트 판. 2판 (사용자 "오른쪽 퀘스트 표시 좀 더 세련되게 하고 싶음 ui로"): 그림 글꼴로 그린 판 (VanillaQuestPanel — 점수판 제목 글자) — 머리 줄 (메인 퀘스트 · 장) ·
+ * 퀘스트 이름 · 목표 (체크 상자 · 진행 막대) · 다 채웠으면 목표 달성 · "누구에게 보고" · 방향 화살표 · 거리 (예전 화면 위 길 안내 막대 — VanillaNav 가 셈) · 다른 진행 중
+ * 퀘스트 둘. 빈 줄 몇 개로 판의 세로 자리만 잡음. 1초마다 · 길 안내가 바뀔 때 판이 바뀐 것만 보냄 · 연출 중 · 퀘스트가 없으면 치움. 서버 점수판에는 넣지 않음
+ * (패킷만 — 다른 사람과 섞이지 않게).
  */
 public final class QuestTracker {
     private QuestTracker() {}
 
     static final String NAME = "rpg_quest";
-    static final int MAX_LINES = 9;
 
-    /** 사람마다 보낸 줄 (null = 판 없음) */
-    private static final Map<UUID, List<String>> SENT = new HashMap<>();
+    private record Sent(String key, int filler, List<String> lines) {}
 
-    /** 시험용: 지금 판의 줄 (없으면 null) */
+    /** 글자 판의 화살표 (보는 쪽 기준 — 위가 앞, 시계 방향 45°씩) */
+    private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
+
+    /** 사람마다 보낸 판 (없으면 판 없음) */
+    private static final Map<UUID, Sent> SENT = new HashMap<>();
+
+    /** 시험용: 지금 판의 줄 (글자 — 없으면 null) */
     public static List<String> lines(ServerPlayer sp) {
-        return SENT.get(sp.getUUID());
+        Sent s = SENT.get(sp.getUUID());
+        return s == null ? null : s.lines();
     }
 
     /** 1초마다 (StoryFlow 틱) */
@@ -51,64 +59,108 @@ public final class QuestTracker {
         SENT.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
     }
 
-    static void update(ServerPlayer sp) {
+    public static void update(ServerPlayer sp) {
         boolean show = mmorpg.fabric.vanilla.VanillaClients.isVanilla(sp) && !mmorpg.fabric.vanilla.Cutscene.watching(sp);
-        List<String> want = show ? build(sp) : null;
-        if (want != null && want.isEmpty()) want = null;
-        List<String> had = SENT.get(sp.getUUID());
-        if (want == null) {
+        VanillaQuestPanel.Model model = show ? build(sp) : null;
+        if (model != null && model.rows().isEmpty()) model = null;
+        Sent had = SENT.get(sp.getUUID());
+        if (model == null) {
             if (had != null) {
-                sp.connection.send(new ClientboundSetObjectivePacket(objective(sp), ClientboundSetObjectivePacket.METHOD_REMOVE));
+                sp.connection.send(new ClientboundSetObjectivePacket(objective(sp, Component.empty()), ClientboundSetObjectivePacket.METHOD_REMOVE));
                 SENT.remove(sp.getUUID());
             }
             return;
         }
-        Objective obj = objective(sp);
+        String key = model.toString();
+        int filler = VanillaQuestPanel.fillerLines(model);
+        if (had != null && had.key().equals(key) && had.filler() == filler) return;
+        Objective obj = objective(sp, VanillaQuestPanel.title(model));
         if (had == null) {
             sp.connection.send(new ClientboundSetObjectivePacket(obj, ClientboundSetObjectivePacket.METHOD_ADD));
             sp.connection.send(new ClientboundSetDisplayObjectivePacket(DisplaySlot.SIDEBAR, obj));
-            had = List.of();
+        } else if (!had.key().equals(key)) {
+            sp.connection.send(new ClientboundSetObjectivePacket(obj, ClientboundSetObjectivePacket.METHOD_CHANGE));
         }
-        for (int i = 0; i < want.size(); i++) {
-            if (i < had.size() && had.get(i).equals(want.get(i))) continue;
-            sp.connection.send(new ClientboundSetScorePacket("l" + i, NAME, MAX_LINES - i, Optional.of(Component.literal(BedrockText.toJava(want.get(i)))),
-                    Optional.of(BlankFormat.INSTANCE)));
+        int was = had == null ? 0 : had.filler();
+        // 빈 줄 (판의 세로 자리 · 바닐라 바탕 띠 길이 — 글자 없음 · 점수 숫자 없음)
+        for (int i = was; i < filler; i++) {
+            sp.connection.send(new ClientboundSetScorePacket("e" + i, NAME, filler - i, Optional.of(Component.empty()), Optional.of(BlankFormat.INSTANCE)));
         }
-        for (int i = want.size(); i < had.size(); i++) sp.connection.send(new ClientboundResetScorePacket("l" + i, NAME));
-        SENT.put(sp.getUUID(), List.copyOf(want));
+        for (int i = filler; i < was; i++) sp.connection.send(new ClientboundResetScorePacket("e" + i, NAME));
+        SENT.put(sp.getUUID(), new Sent(key, filler, linesOf(model)));
     }
 
-    static Objective objective(ServerPlayer sp) {
-        return new Objective(sp.level().getServer().getScoreboard(), NAME, ObjectiveCriteria.DUMMY, Component.literal(BedrockText.toJava("§6§l◆ 퀘스트 ◆")),
-                ObjectiveCriteria.RenderType.INTEGER, false, BlankFormat.INSTANCE);
+    static Objective objective(ServerPlayer sp, Component title) {
+        return new Objective(sp.level().getServer().getScoreboard(), NAME, ObjectiveCriteria.DUMMY, title, ObjectiveCriteria.RenderType.INTEGER, false,
+                BlankFormat.INSTANCE);
     }
 
-    /** 판의 줄 (위에서 아래로 — 없으면 빈 목록) */
-    static List<String> build(ServerPlayer sp) {
+    /** 판의 줄 (글자 — 시험 · 기록) */
+    static List<String> linesOf(VanillaQuestPanel.Model m) {
         List<String> out = new ArrayList<>();
+        out.add(m.head() + (m.tag().isEmpty() ? "" : " · " + m.tag()));
+        for (VanillaQuestPanel.Row r : m.rows()) {
+            switch (r.kind()) {
+                case GAP -> out.add("");
+                case BAR -> out.add(r.a() + "/" + r.b());
+                case NAV -> out.add(ARROWS[Math.floorMod(r.a(), 8)] + " " + r.text() + (r.extra().isEmpty() ? "" : " " + r.extra()));
+                case OTHER -> out.add("· " + r.text() + (r.extra().isEmpty() ? "" : " " + r.extra()));
+                default -> out.add(r.text());
+            }
+        }
+        return out;
+    }
+
+    /** 판 (없으면 null) */
+    static VanillaQuestPanel.Model build(ServerPlayer sp) {
+        List<VanillaQuestPanel.Row> rows = new ArrayList<>();
         Quests.NavGoal g = Quests.navGoal(sp);
         Quest top = g == null ? null : g.q();
+        String head = "퀘스트";
+        String tag = "";
+        boolean main = false;
+        int tw = VanillaQuestPanel.titleWidth();
+        int aw = VanillaQuestPanel.afterIconWidth();
         if (top != null) {
             String ch = StoryQuests.chapterOf(top.id);
-            if (!ch.isEmpty()) out.add("§6" + StoryQuests.chapterName(ch));
-            else if (top.main) out.add("§6메인 퀘스트");
-            out.add("§f§l" + cut(top.title, 16));
+            main = top.main || !ch.isEmpty();
+            if (main) head = "메인 퀘스트";
+            if (!ch.isEmpty()) {
+                String name = StoryQuests.chapterName(ch);
+                int sp1 = name.indexOf(' ');
+                tag = sp1 > 0 ? name.substring(0, sp1) : name;
+            }
+            rows.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.TITLE, VanillaQuestPanel.fit(BedrockText.toJava(top.title), tw)));
             boolean ready = !top.type.equals("talk") && Quests.isReady(sp, top);
             if (ready) {
                 String to = Quests.reportTo(top);
                 String who = Quests.npcNameByKey(to);
                 if (who.isEmpty()) who = MainQuests.mainNpcCall(to);
                 if (who.isEmpty()) who = Quests.giverName(top);
-                out.add("§a✔ 목표 달성!");
-                out.add("§e→ " + cut(who, 10) + "§f에게 보고");
+                rows.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.DONE, "목표 달성!"));
+                rows.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.TALK, VanillaQuestPanel.fit(who + "에게 보고", aw - 1)));
             } else if ("offer".equals(g.why())) {
                 String who = Quests.npcNameByKey(g.npc());
                 if (who.isEmpty()) who = MainQuests.mainNpcCall(g.npc());
-                out.add("§e→ " + cut(who.isEmpty() ? "NPC" : who, 10) + "§f에게 말 걸기");
+                rows.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.TALK, VanillaQuestPanel.fit((who.isEmpty() ? "NPC" : who) + "에게 말 걸기", aw - 1)));
             } else {
+                String obj = BedrockText.toJava(QuestText.objectiveText(top, null)).replaceAll("§.", "");
+                List<String> wrapped = VanillaQuestPanel.wrap(obj, aw, 2);
+                for (int i = 0; i < wrapped.size(); i++) {
+                    rows.add(VanillaQuestPanel.Row.of(i == 0 ? VanillaQuestPanel.Kind.OBJ : VanillaQuestPanel.Kind.OBJ2, wrapped.get(i)));
+                }
                 Double n = top.type.equals("talk") ? null : Quests.progressOf(sp, top);
-                out.add("§7· §f" + cut(BedrockText.toJava(QuestText.objectiveText(top, n)).replaceAll("§.", ""), 20));
-                if (g.lv() > 0 && "level".equals(g.why())) out.add("§7· 레벨 " + g.lv() + " 까지");
+                if (n != null && top.count > 1 && !List.of("trial", "choose", "job").contains(top.type)) {
+                    rows.add(new VanillaQuestPanel.Row(VanillaQuestPanel.Kind.BAR, "", (int) Math.min(Math.floor(n), top.count), top.count, ""));
+                }
+                if (g.lv() > 0 && "level".equals(g.why())) rows.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.OBJ2, "레벨 " + g.lv() + " 까지"));
+            }
+            // 방향 · 거리 (예전 화면 위 길 안내 막대 — VanillaNav)
+            mmorpg.fabric.nav.VanillaNav.Hint h = mmorpg.fabric.nav.VanillaNav.hint(sp);
+            if (h != null) {
+                if (h.here()) rows.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.HERE, VanillaQuestPanel.fit(h.tail().isEmpty() ? "도착" : "도착 · " + h.tail(), aw)));
+                else if (h.dir() >= 0) rows.add(new VanillaQuestPanel.Row(VanillaQuestPanel.Kind.NAV, h.dist(), h.dir(), 0, h.height()));
+                else if (!h.tail().isEmpty()) rows.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.OBJ2, VanillaQuestPanel.fit(h.tail(), aw)));
             }
         }
         // 그 밖의 진행 중 퀘스트 (둘)
@@ -119,33 +171,27 @@ public final class QuestTracker {
         }
         others.sort(Quests::questOrder);
         if (!others.isEmpty()) {
-            if (!out.isEmpty()) out.add("§r ");
+            if (!rows.isEmpty()) rows.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.GAP, ""));
             for (int i = 0; i < Math.min(2, others.size()); i++) {
                 Quest q = others.get(i);
                 boolean ready = !q.type.equals("talk") && Quests.isReady(sp, q);
-                String prog = ready ? " §a✔" : q.type.equals("talk") ? "" : " §8" + Js.str(Math.min(Quests.progressOf(sp, q), q.count)) + "/" + q.count;
-                out.add("§7· " + cut(q.title, 13) + prog);
+                String prog = ready ? "✔" : q.type.equals("talk") ? "" : Js.str(Math.min(Quests.progressOf(sp, q), q.count)) + "/" + q.count;
+                rows.add(new VanillaQuestPanel.Row(VanillaQuestPanel.Kind.OTHER, VanillaQuestPanel.fit(BedrockText.toJava(q.title), VanillaQuestPanel.otherWidth()), 0, 0, prog));
             }
-            if (others.size() > 2) out.add("§8 외 " + (others.size() - 2) + "개 §7(퀘스트 목록)");
+            if (others.size() > 2) rows.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.MORE, "외 " + (others.size() - 2) + "개 · 퀘스트 목록"));
         }
-        while (out.size() > MAX_LINES) out.remove(out.size() - 1);
-        return out;
+        int max = VanillaQuestPanel.slots();
+        while (rows.size() > max) rows.remove(rows.size() - 1);
+        if (rows.isEmpty()) return null;
+        return new VanillaQuestPanel.Model(main, head, tag, rows);
     }
 
-    /** 시험 (모드 없는 클라이언트 시험 VanillaProbe): 다음 메인 이야기를 받음 — 길 안내 막대 · 알림판이 뜨게 */
+    /** 시험 (모드 없는 클라이언트 시험 VanillaProbe): 다음 메인 이야기를 받음 — 오른쪽 판이 뜨게 */
     public static boolean probeStart(ServerPlayer sp) {
         Quest nx = Quests.nextMain(sp);
         if (nx == null) return false;
         Quests.accept(sp, nx);
         mmorpg.fabric.nav.Nav.refreshNav(sp);
         return true;
-    }
-
-    /** 글자를 n 자로 (넘으면 …) */
-    static String cut(String s, int n) {
-        if (s == null) return "";
-        String plain = s.replaceAll("§.", "");
-        if (plain.length() <= n) return s;
-        return plain.substring(0, n - 1) + "…";
     }
 }

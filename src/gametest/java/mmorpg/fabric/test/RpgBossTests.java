@@ -8,6 +8,7 @@ import mmorpg.fabric.DamageNumbers;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.boss.AltarBlocks;
 import mmorpg.fabric.boss.Arena;
+import mmorpg.fabric.boss.BossClock;
 import mmorpg.fabric.boss.BossCommands;
 import mmorpg.fabric.boss.BossKit;
 import mmorpg.fabric.boss.BossScarecrow;
@@ -170,7 +171,8 @@ public final class RpgBossTests {
         put(sp, a, 0, 8);
         Arena.onAltarUse.accept(sp, a);
         h.assertTrue(Forms.last(sp) instanceof FormNet.MenuPayload m && m.title().contains("허수아비 킹에게 도전") && m.buttons().size() == 2
-                && m.text().contains("근접 보너스") && !m.text().contains("원거리 견제") && !m.text().contains("불붙은 짚단"), "challenge form (0.34.0 no far-shot hint) " + Forms.last(sp));
+                && m.text().contains("근접 보너스") && !m.text().contains("원거리 견제") && !m.text().contains("불붙은 짚단") && m.text().contains("제한 시간 5분"),
+                "challenge form (0.34.0 no far-shot hint · 2026-12-22 5 minute limit) " + Forms.last(sp));
         Forms.answer(sp, 0, null);
         Bosses.Enc enc = Bosses.encounterAt(a);
         h.assertTrue(enc != null && "summon".equals(enc.state) && enc.starter == sp, "summoning " + enc);
@@ -194,6 +196,64 @@ public final class RpgBossTests {
             }
             LOG.info("[boss-test] OK altar → challenge form → summon (60 ticks) → boss hp 7500");
             finish(h, level, a, hold, sp);
+        });
+    }
+
+    /**
+     * 2026-12-22 제한 시간 (사용자 "일반 보스는 5분 · 월드보스는 10분" — BossClock): 보스마다 5분 · 10분 (갈래는 바탕을 따름) · 막대 아래 모래시계 → 1분 아래 빨강 →
+     * 0초 시간 초과 (피해 막힘) → windup 틱 뒤 필드 안 모두 즉사 · 끝나면 줄을 치움
+     */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 300)
+    public void bossClockTimesOut(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 23, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        put(p1, a, 0, 8);
+        mmorpg.core.Obj T = Arena.BOSS.obj("timeLimit");
+        long normal = (long) T.num("boss");
+        long world = (long) T.num("world");
+        h.assertTrue(normal == 6000 && world == 12000, "5 min · 10 min " + normal + " / " + world);
+        for (String k : List.of("scarecrow_king", "scorpions", "kraken", "great_worm", "jormungandr", "nidhogg", "skoll_hati", "ymir")) {
+            h.assertTrue(BossClock.limitOf(Arena.BOSSES.obj(k)) == normal, k + " 5 min " + BossClock.limitOf(Arena.BOSSES.obj(k)));
+        }
+        for (String k : List.of("surtr", "surtr_wall", "void_knight", "void_knight_pass", "hel", "hel_story", "laeta", "fortia")) {
+            h.assertTrue(BossClock.limitOf(Arena.BOSSES.obj(k)) == world, k + " 10 min " + BossClock.limitOf(Arena.BOSSES.obj(k)));
+        }
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        int wu = (int) T.num("windup");
+        h.runAfterDelay(70, () -> {
+            h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
+            freeze(enc, 100000);
+            quiet(enc);
+            long left = BossClock.left(enc, Tasks.now());
+            h.assertTrue(left > normal - 20 && left <= normal, "5 minute clock " + left);
+            String row = enc.boss.bossRow().getName().getString();
+            h.assertTrue(enc.boss.barTime() > 0 && !enc.boss.barUrgent() && row.contains(mmorpg.core.BossBarView.clock(enc.boss.barTime())), "hourglass row " + row);
+            enc.immune = false;
+            BossClock.setLeft(enc, Tasks.now(), 30);
+        });
+        h.runAfterDelay(80, () -> {
+            String row = enc.boss.bossRow().getName().getString();
+            h.assertTrue(enc.boss.barUrgent() && row.contains("00:0"), "red in the last minute " + row);
+            h.assertTrue(!p1.isDeadOrDying(), "alive before the limit");
+        });
+        h.runAfterDelay(104, () -> {
+            String row = enc.boss.bossRow().getName().getString();
+            h.assertTrue(BossClock.over(enc, Tasks.now()) && enc.doomAt > 0, "time up → doom " + BossClock.left(enc, Tasks.now()));
+            h.assertTrue(row.contains("00:00"), "00:00 " + row);
+            float hp = enc.boss.getHealth();
+            hit(p1, enc.boss, 50F);
+            h.assertTrue(enc.boss.getHealth() == hp, "no damage after the limit " + enc.boss.getHealth());
+            h.assertTrue(!p1.isDeadOrDying(), "doom winds up first");
+        });
+        h.runAfterDelay(100 + wu + 6, () -> {
+            h.assertTrue(p1.isDeadOrDying(), "everyone in the field dies");
+            BedrockMob b = enc.boss;
+            Bosses.endEncounter(enc, "manual");
+            h.assertTrue(b.barTime() < 0, "clock row cleared");
+            LOG.info("[boss-test] OK clock: 5 min (world 10 min) → red last minute → 00:00 no damage → doom → everyone in the field dies");
+            finish(h, level, a, hold, p1);
         });
     }
 

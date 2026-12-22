@@ -549,7 +549,7 @@ public final class VanillaHud {
 
         /** 숫자판 글꼴 (갈무리7 — 너비는 numWidth): HUD · 파티 창 · 2026-12-22 보스 체력바 (boss_n&lt;d&gt;) */
         static boolean numFontPath(String path) {
-            return path.startsWith("hud_n") || path.startsWith("party_n") || path.startsWith("boss_n");
+            return path.startsWith("hud_n") || path.startsWith("party_n") || path.startsWith("boss_n") || path.startsWith("quest_n");
         }
     }
 

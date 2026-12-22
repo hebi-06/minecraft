@@ -285,6 +285,10 @@ public final class Bosses {
         /** 보스 필드 (BossFields — 제단 없는 섬 맵 신전): 참가자 (도전 때 빈 묶음 · 결계가 닫히면 그때 원 안의 사람) · 닫힌 때 (0 = 아직) — 제단 싸움은 null */
         public Set<UUID> locked;
         public long lockedAt;
+        /** 2026-12-22 제한 시간 (BossClock — 0 = 없음 · 모듈 시계): 끝나는 틱 · 즉사 틱 (0 = 아님) · 다음 시간 초과 틱 */
+        public long limitAt;
+        public long doomAt;
+        public long timeoutAt;
     }
 
     /** 날아가는 원거리 견제: 던진 마리 · 떨어질 자리 · 떨어지는 틱 · 모양 */
@@ -603,6 +607,7 @@ public final class Bosses {
         }
         // 모듈이 싸움의 기억 (mem) 을 새로 만들면 마리들도 같은 것을 봄
         for (Unit u : enc.units) u.mem = enc.mem;
+        BossClock.start(enc, now);
     }
 
     // ------------------------------------------------------------ 피해 (RpgBoss · RpgProp 의 hurtServer)
@@ -687,7 +692,7 @@ public final class Bosses {
                 LOG.warn("[mmorpg] boss prop forward", ex);
             }
             if (fu != null) {
-                if (!"fight".equals(enc.state) || !fu.alive || hitFromOutside(enc, p, now)) return false;
+                if (!"fight".equals(enc.state) || !fu.alive || BossClock.over(enc, now) || hitFromOutside(enc, p, now)) return false;
                 double amount = throughIframes(fu.iframes, ch, damage, now, window);
                 if (amount <= 0) return false;
                 processHit(new Hit(enc, fu, e, p, amount * fk, src, false, null, false, false, skill, mark), now);
@@ -708,6 +713,7 @@ public final class Bosses {
             return true;
         }
         if (!"fight".equals(enc.state) || !u.alive) return false;
+        if (BossClock.over(enc, now)) return false; // 2026-12-22 시간 초과 뒤에는 피해 없음
         if (hitFromOutside(enc, p, now)) return false;
         double amount = throughIframes(u.iframes, ch, damage, now, window);
         if (amount <= 0) return false; // 막힌 공격은 맞은 것으로 치지 않음 (스킬의 흡혈 등)
@@ -1013,6 +1019,7 @@ public final class Bosses {
      */
     public static void endEncounter(Enc enc, String why) {
         if (enc == null || encs.get(enc.a) != enc) return;
+        BossClock.end(enc);
         for (Unit u : enc.units) {
             BedrockMob b = u.boss;
             try {
@@ -1623,6 +1630,12 @@ public final class Bosses {
             LOG.warn("[mmorpg] boss tick", e);
         }
         if (!live(enc)) return;
+        // 2026-12-22 제한 시간 (일반 5분 · 월드 보스 10분 — 넘기면 필드 안 모두 즉사)
+        try {
+            BossClock.tick(enc, now, list);
+        } catch (RuntimeException e) {
+            LOG.warn("[mmorpg] boss clock", e);
+        }
         // 평타 · 패턴 고르기의 대상 (삼켜진 사람 등은 모듈이 뺌)
         List<ServerPlayer> targets = targetable(enc, list);
         // 원거리 견제 (v2.3.0): 멀리 떨어진 사람에게 던짐 (틀 없이), 날아가는 것이 떨어짐
@@ -2042,7 +2055,7 @@ public final class Bosses {
         // 보스 필드 (제단 없음): 결계 규칙 — 파티가 있으면 파티원이 모두 원 안에 있어야 도전 (BossFields.startRule = Parties.startRule)
         String lock = a != null && a.field ? "\n§c결계: §f도전하면 결계가 닫힐 때 원 안에 있는 " + (party == null ? "사람" : "파티원") + "만 싸웁니다 §7(끝날 때까지 아무도 들어오지 못하고, 나가면 다시 못 들어옴)" : "";
         String body = (transcend ? "§c§l[초월 보스]§r " : "") + "§f" + def.strOr("title", "") + " §7— §fLv." + Js.str(def.num("level")) + with + lock
-                + "\n§7권장: " + (transcend ? "초월 장비를 갖춘 4명 파티" : def.strOr("party", "3~4명 파티 (혼자서는 사실상 어려움)")) + partyLine + rule + notes
+                + "\n§7권장: " + (transcend ? "초월 장비를 갖춘 4명 파티" : def.strOr("party", "3~4명 파티 (혼자서는 사실상 어려움)")) + partyLine + BossClock.menuLine(def) + rule + notes
                 + "\n\n§7보상: 실버 · §6골드§7 · 경험치 · 룬 뽑기권" + (transcend ? " · 고급 룬 뽑기권" : "") + " · 강화 재료" + matNote
                 + "\n§7잡힌 뒤 " + Js.str(Js.round(def.numOr("cooldown", 600) / 60)) + "분 동안 다시 나오지 않습니다";
         return new MenuForm("§l" + def.str("name") + "에게 도전", body).button("§4도전").button("취소");
