@@ -137,6 +137,12 @@ public final class FpArms {
      * (0.49, −0.83, −0.53) 로 뻗어 팔이 눈앞을 지나 통나무처럼 크게 보였음 — 바닐라 맨팔처럼 아래에서 거의 곧게 올라오도록 더 멀고 오른쪽으로
      */
     static final Vector3f ANCHOR = new Vector3f(0.95F, -0.76F, -0.90F);
+    /**
+     * 팔꿈치 쪽 끝이 손을 따라가는 몫 (옆 · 앞뒤 — 높이는 그대로 두어 늘 화면 밖): 0 이면 베기 때 손이 왼쪽으로 가며 팔이 화면을 가로질러 길게 늘어났음
+     * (CI 50997176887) — 팔 전체가 함께 휘둘러지게
+     */
+    static final float FOLLOW_X = 0.6F;
+    static final float FOLLOW_Z = 0.5F;
     /** 팔 굵기 배율 (바닐라 팔 그대로) */
     static final float HOLD_THICK = 1.0F;
     /** 손바닥 (팔 부위 좌표 칸 — 팔 아래 끝 y 10px 에서 2px 위 · x 는 팔 가운데: 굵은 팔 −1px, 가는 팔 −0.5px) */
@@ -151,13 +157,15 @@ public final class FpArms {
 
     /**
      * 단검을 쥔 오른팔의 transformation 글자 (p = null 이면 쉬는 자세): 손바닥 = 그 프레임의 단검 손잡이 자리, 팔은 어깨 쪽 — 바닐라 맨팔의 비틀기에서 가장 적게 돌려
-     * 맞춤 · 굵기 {@link #HOLD_THICK} · 길이는 팔꿈치 쪽 끝 ({@link #ANCHOR}) 까지 닿게 (화면 안에 팔 끝이 보이지 않게). 꼴: 옮김 · 왼 회전 (팔 방향) · 크기 · 오른 회전 (F = z 둘레 180° — 뼈 모델 좌표)
+     * 맞춤 · 굵기 {@link #HOLD_THICK} · 길이는 팔꿈치 쪽 끝 ({@link #ANCHOR} — 손이 옮겨 간 만큼 옆 · 앞뒤로 따라감) 까지 닿게 (화면 안에 팔 끝이 보이지 않게). 꼴: 옮김 · 왼 회전 (팔 방향) · 크기 · 오른 회전 (F = z 둘레 180° — 뼈 모델 좌표)
      */
     static String hold(Pose p, boolean slim) {
         Vector3f grip = FpPose.daggerGrip(p, new Vector3f()).add(0.56F, -0.52F, -0.72F);
         Quaternionf qv = FpPose.vanillaArm(true, slim, new Matrix4f()).getNormalizedRotation(new Quaternionf());
         Vector3f axis = qv.transform(new Vector3f(0F, 1F, 0F));
-        Vector3f d = new Vector3f(grip).sub(ANCHOR);
+        Vector3f rest = FpPose.daggerGrip(null, new Vector3f()).add(0.56F, -0.52F, -0.72F);
+        Vector3f anchor = new Vector3f(ANCHOR).add((grip.x - rest.x) * FOLLOW_X, 0F, (grip.z - rest.z) * FOLLOW_Z);
+        Vector3f d = new Vector3f(grip).sub(anchor);
         float len = d.length();
         d.div(len);
         Quaternionf r = new Quaternionf().rotationTo(axis, d).mul(qv);

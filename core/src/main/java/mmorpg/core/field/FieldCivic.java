@@ -85,26 +85,64 @@ public final class FieldCivic {
         return z > 0 ? "north" : "south";
     }
 
+    /** 마탑 몸통 바깥 반지름 (높이마다 — 마크 건축의 탑처럼 20칸쯤마다 좁아짐: 28 · 46 에서 반 칸씩) */
+    static double towerRadius(int y) {
+        return y < 28 ? 6.5 : y < 46 ? 6.0 : 5.5;
+    }
+
+    /** 마탑 벽: 아래로 갈수록 어두운 흰 돌 (가로 띠 없이 칸마다 섞여 번짐 — 바닥 · 모서리가 어둡게 바래는 그러데이션) */
+    static String towerWall(int y) {
+        if (y < 7) return "minecraft:polished_diorite|minecraft:diorite|minecraft:polished_andesite|minecraft:calcite";
+        if (y < 14) return "minecraft:calcite|minecraft:polished_diorite|minecraft:polished_diorite|minecraft:diorite";
+        if (y < 30) return "minecraft:calcite|minecraft:calcite|minecraft:polished_diorite";
+        return "minecraft:calcite|minecraft:calcite|minecraft:calcite|minecraft:polished_diorite";
+    }
+
+    /** 세로 한 줄을 같은 블록끼리 묶어 쌓음 (at(y) — null 이면 그 칸은 건드리지 않음) */
+    static void column(Blueprint b, int x, int z, int y0, int y1, java.util.function.IntFunction<String> at) {
+        int s = y0;
+        String cur = at.apply(y0);
+        for (int y = y0 + 1; y <= y1 + 1; y++) {
+            String nx = y <= y1 ? at.apply(y) : null;
+            if (y > y1 || !java.util.Objects.equals(nx, cur)) {
+                if (cur != null) b.fill(x, s, z, x, y - 1, z, cur);
+                s = y;
+                cur = nx;
+            }
+        }
+    }
+
+    /** 각도 (도) 가 다른 각도에서 몇 도 떨어졌나 (0 ~ 180) */
+    static double angleGap(double a, double c) {
+        double g = Math.abs(((a - c) % 360 + 360) % 360);
+        return g > 180 ? 360 - g : g;
+    }
+
     /**
-     * 마탑 — 별을 읽는 흰 탑 (가운데 (0, 0), 문 = 설계 +z). 볼바가 예언을 읽는 곳이라 꼭대기가 관측실이다.
-     * 마당 (반지름 12): 돌 바닥 · 자수정 고리와 빛나는 마디 여덟 (마법진) · 낮은 흰 담 · 영혼 등 기둥 · 앞 아치 문 · 떠 있는 수정을 얹은 오벨리스크 넷.
-     * 받침 (반지름 9 · 높이 3) 에 판 큰 계단 · 검은 테 문간 · 문 위 장미창 · 검은 지느러미 버팀 여덟.
-     * 몸통 (흰 방해석 · 반지름 6.5 · 꼭대기 58): 12칸마다 검은 띠와 자수정 줄 · 나선으로 도는 보라 창 · 34층 둘레 발코니.
-     * 관측실 (반지름 8.6 · 흰 기둥 · 큰 보라 창) · 원뿔 첨탑 (66 → 90, 자수정 띠 · 금 끝) · 그 위에 떠 있는 큰 수정 · 첨탑 둘레 떠 있는 돌 고리.
-     * 1층: 작은 마법진 바닥 · 책장 고리 · 마법 부여대 · 독서대 · 양조대 · 가마솥 — 볼바 자리 (npc).
+     * 마탑 — 별을 읽는 흰 탑 (가운데 (0, 0), 문 = 설계 +z). 볼바가 예언을 읽는 곳이라 꼭대기가 관측실이다. 2026-12-22 마크 건축 참고 (사용자 "유튜브나 검색에
+     * 마크 건축물들 잘 지어진것들 참고해서"): 20칸쯤마다 좁아지는 몸통 · 한쪽에 붙은 작은 탑 (비대칭 실루엣) · 첨탑 둘레 작은 뾰족탑 넷 · 아래가 어두운 그러데이션 벽 ·
+     * 창마다 턱과 처마 (깊이) · 천장에 사슬로 건 자수정 · 바닥 마법진.
+     * 마당 (반지름 12): 돌 바닥 · 자수정 고리와 빛나는 마디 여덟 (마법진) · 낮은 흰 담 · 영혼 등 기둥 · 앞 아치 문 · 떠 있는 수정을 얹은 오벨리스크 넷 · 길까지 이어진 길.
+     * 받침 (반지름 9 · 높이 3) 에 판 큰 계단 · 검은 테 문간 · 문 위 장미창 · 검은 지느러미 버팀.
+     * 몸통 (반지름 6.5 → 6 → 5.5 · 꼭대기 58): 16 · 28 · 46 의 검은 띠와 자수정 줄 · 나선으로 도는 보라 창 · 33 둘레 발코니 · 뒤 왼쪽의 작은 탑 (꼭대기 47).
+     * 관측실 (반지름 8.6 · 세 단으로 내민 받침 · 흰 기둥 · 큰 보라 창) · 원뿔 첨탑 (66 → 90, 자수정 띠 · 금 끝 · 둘레 뾰족탑 넷) · 그 위에 떠 있는 큰 수정 ·
+     * 첨탑 둘레 떠 있는 돌 고리.
+     * 1층: 작은 마법진 바닥 · 책장 고리 · 마법 부여대 · 독서대 · 양조대 · 가마솥 · 사슬에 건 자수정 — 볼바 자리 (npc).
      */
     public static void arcaneTower(Blueprint b, String npc) {
-        final int R = 6;
-        final double ro = R + 0.5;
-        final double ri = ro - 1.3;
         final int F = 4;
         final int H = 58;
-        final String white = "minecraft:calcite|minecraft:calcite|minecraft:polished_diorite";
         final String dark = "minecraft:deepslate_tiles";
         final String trim = "minecraft:polished_deepslate";
         final String glow = "minecraft:pearlescent_froglight";
         final String glass = "minecraft:purple_stained_glass";
         final int C = TOWER_COURT;
+        // 뒤 왼쪽 작은 탑 (가운데 · 반지름 · 꼭대기)
+        final int tx = -7;
+        final int tz = -3;
+        final double tr = 2.6;
+        final int TT = 38;
+        final double tAng = Math.toDegrees(Math.atan2(tz, tx));
         b.air(-C - 1, 1, -C - 1, C + 1, 106, C + 1);
         // ---------------------------------------------------------------- 마당
         for (int x = -C; x <= C; x++) {
@@ -117,7 +155,11 @@ public final class FieldCivic {
                 if (Math.abs(d - 10.5) < 0.55) floor = o > 20.5 ? glow : "minecraft:amethyst_block";
                 else if (d > 9.2 && d < 11.8 && o > 21.6) floor = "minecraft:calcite";
                 b.set(x, 0, z, floor);
-                if (d > C - 0.6 && !(z > 0 && Math.abs(x) <= 2)) b.set(x, 1, z, "minecraft:diorite_wall");
+                if (d > C - 0.6 && !(z > 0 && Math.abs(x) <= 2)) {
+                    // 낮은 흰 담 (돌 + 반 블록 — 담 블록은 세계를 만들 때 이어지지 않아 기둥만 늘어서 보였음, CI 50997176887)
+                    b.set(x, 1, z, "minecraft:polished_diorite");
+                    b.set(x, 2, z, "minecraft:polished_diorite_slab[type=bottom]");
+                }
             }
         }
         for (int k = 0; k < 8; k++) {
@@ -128,8 +170,10 @@ public final class FieldCivic {
             b.fill(px, 1, pz, px, 3, pz, dark);
             b.set(px, 4, pz, "minecraft:soul_lantern[hanging=false]");
         }
-        // 앞 아치 문 (z 12)
+        // 앞 아치 문 (z 12) · 길 (z 13 ~ 14)
+        b.air(-2, 1, C + 1, 2, 4, C + 2);
         b.fill(-2, 0, C, 2, 0, C, "minecraft:polished_diorite");
+        b.fill(-1, 0, C + 1, 1, 0, C + 2, "minecraft:polished_diorite");
         for (int x : new int[] {-3, 3}) {
             b.fill(x, 1, C, x, 5, C, dark);
             b.set(x, 6, C, "minecraft:deepslate_tile_wall");
@@ -153,15 +197,16 @@ public final class FieldCivic {
             b.set(ox, 8, oz, "minecraft:amethyst_block");
             b.set(ox, 9, oz, "minecraft:amethyst_cluster[facing=up]");
         }
-        // ---------------------------------------------------------------- 받침 (반지름 9 · 높이 3) · 지느러미 버팀 여덟 (문 양옆 둘 포함)
+        // ---------------------------------------------------------------- 받침 (반지름 9 · 높이 3) · 지느러미 버팀 (작은 탑 쪽은 빼고)
         for (int x = -10; x <= 10; x++) {
             for (int z = -10; z <= 10; z++) {
                 double d = Math.hypot(x, z);
                 if (d <= 9.0) {
-                    b.fill(x, 1, z, x, F - 2, z, white);
+                    b.fill(x, 1, z, x, F - 2, z, towerWall(1));
                     b.set(x, F - 1, z, d > 8.2 ? trim : "minecraft:polished_diorite");
                 }
-                if (off45(x, z) > 21.3 && d > ro && d <= 9.6) {
+                double ang = Math.toDegrees(Math.atan2(z, x));
+                if (off45(x, z) > 21.3 && d > 6.5 && d <= 9.6 && angleGap(ang, tAng) > 32) {
                     int top = (int) Math.round(F + (9.6 - d) * 4.6);
                     b.fill(x, 1, z, x, top, z, "minecraft:deepslate_bricks");
                     b.set(x, top + 1, z, "minecraft:polished_deepslate_wall");
@@ -171,9 +216,9 @@ public final class FieldCivic {
         // 큰 계단 (받침을 파서 — z 8 ~ 10, 폭 5)
         for (int x = -2; x <= 2; x++) {
             b.fill(x, 1, 8, x, F - 1, 10, "minecraft:air");
-            b.fill(x, 1, 8, x, 2, 8, white);
+            b.fill(x, 1, 8, x, 2, 8, "minecraft:polished_diorite");
             b.set(x, 3, 8, stair("minecraft:polished_diorite_stairs", "north", false));
-            b.set(x, 1, 9, white);
+            b.set(x, 1, 9, "minecraft:polished_diorite");
             b.set(x, 2, 9, stair("minecraft:polished_diorite_stairs", "north", false));
             b.set(x, 1, 10, stair("minecraft:polished_diorite_stairs", "north", false));
         }
@@ -181,57 +226,76 @@ public final class FieldCivic {
             b.fill(x, 1, 8, x, 3, 10, trim);
             b.set(x, 4, 10, "minecraft:soul_lantern[hanging=false]");
         }
-        // ---------------------------------------------------------------- 몸통
-        for (int x = -R - 1; x <= R + 1; x++) {
-            for (int z = -R - 1; z <= R + 1; z++) {
-                double d = Math.hypot(x, z);
-                if (d > ro) continue;
-                if (d > ri) {
-                    b.fill(x, F - 1, z, x, H, z, white);
-                    continue;
-                }
-                b.fill(x, F, z, x, H - 1, z, "minecraft:air");
-                String floor = Math.abs(d - 3) < 0.5 ? "minecraft:amethyst_block" : d < 0.5 ? glow : "minecraft:polished_deepslate";
-                b.set(x, F - 1, z, floor);
-                for (int y = F + 9; y < H; y += 10) b.set(x, y, z, "minecraft:dark_oak_planks");
+        // ---------------------------------------------------------------- 몸통 (좁아지는 둥근 벽 · 10칸마다 마루)
+        for (int x = -7; x <= 7; x++) {
+            for (int z = -7; z <= 7; z++) {
+                final double d = Math.hypot(x, z);
+                if (d > 6.5) continue;
+                column(b, x, z, F, H, y -> {
+                    double ro = towerRadius(y);
+                    if (d > ro) return "minecraft:air";
+                    if (d > ro - 1.3) return towerWall(y);
+                    return (y - F) % 10 == 9 ? "minecraft:dark_oak_planks" : "minecraft:air";
+                });
+                if (d > 5.2) b.set(x, F - 1, z, towerWall(F - 1));
+                else b.set(x, F - 1, z, Math.abs(d - 3) < 0.5 ? "minecraft:amethyst_block" : d < 0.5 ? glow : "minecraft:polished_deepslate");
             }
         }
-        // 띠 (16 · 28 · 40 · 52 — 검은 돌 · 자수정 · 반 블록, 바깥으로 1칸)
-        for (int y = 16; y < H; y += 12) {
-            for (int x = -R - 2; x <= R + 2; x++) {
-                for (int z = -R - 2; z <= R + 2; z++) {
+        // 띠 (16 · 28 · 46 — 28 · 46 은 좁아지는 곳의 처마): 검은 돌 · 자수정 · 반 블록
+        for (int y : new int[] {16, 28, 46}) {
+            double inner = towerRadius(y);
+            double outer = towerRadius(y - 1) + 1.0;
+            for (int x = -8; x <= 8; x++) {
+                for (int z = -8; z <= 8; z++) {
                     double d = Math.hypot(x, z);
-                    if (d <= ro || d > ro + 1.0) continue;
+                    if (d <= inner || d > outer) continue;
                     b.set(x, y, z, trim);
                     b.set(x, y + 1, z, "minecraft:amethyst_block");
                     b.set(x, y + 2, z, "minecraft:polished_deepslate_slab[type=bottom]");
                 }
             }
         }
-        // 나선 창: 3칸마다 40° 씩 돌며 좁고 긴 보라 창 (안쪽에 빛) — 띠 · 발코니 · 문 위는 비움
-        for (int y = 8, k = 0; y + 2 <= H - 3; y += 3, k++) {
+        // 나선 창: 3칸마다 40° 씩 돌며 좁고 긴 보라 창 · 아래 턱 · 위 처마 · 안쪽 빛 (띠 · 발코니 · 문 위 · 작은 탑 쪽은 비움)
+        for (int y = 8, k = 0; y + 2 <= H - 4; y += 3, k++) {
             boolean hit = false;
-            for (int yy = y; yy <= y + 2; yy++) if ((yy - 16) % 12 >= 0 && (yy - 16) % 12 <= 2 && yy >= 16 || (yy >= 32 && yy <= 36)) hit = true;
+            for (int yy = y - 1; yy <= y + 3; yy++) {
+                for (int bnd : new int[] {16, 28, 46}) if (yy >= bnd && yy <= bnd + 2) hit = true;
+                if (yy >= 32 && yy <= 36) hit = true;
+            }
             if (hit) continue;
             double deg = 90 + k * 40;
-            double near = Math.abs(((deg % 360) + 360) % 360 - 90);
-            if (y < 15 && near < 30) continue;
+            if (y < 15 && angleGap(deg, 90) < 30) continue;
+            if (angleGap(deg, tAng) < 34) continue;
+            double ro = towerRadius(y);
             double a = Math.toRadians(deg);
-            int wx = (int) Math.round(Math.cos(a) * R);
-            int wz = (int) Math.round(Math.sin(a) * R);
+            double ca = Math.cos(a);
+            double sa = Math.sin(a);
+            int wx = (int) Math.round(ca * (ro - 0.5));
+            int wz = (int) Math.round(sa * (ro - 0.5));
+            int ox = (int) Math.round(ca * (ro + 0.5));
+            int oz = (int) Math.round(sa * (ro + 0.5));
             b.fill(wx, y, wz, wx, y + 2, wz, glass);
-            b.set((int) Math.round(Math.cos(a) * (R - 1.6)), y + 1, (int) Math.round(Math.sin(a) * (R - 1.6)), glow);
+            if (ox != wx || oz != wz) {
+                b.set(ox, y - 1, oz, "minecraft:deepslate_tile_slab[type=top]");
+                b.set(ox, y + 3, oz, stair("minecraft:deepslate_tile_stairs", inward(ox, oz), true));
+            }
+            // 창 뒤 벽 칸: 유리 · 빛 · 유리 (밤에 창이 보랏빛으로 빛남)
+            int ix = (int) Math.round(ca * (ro - 1.2));
+            int iz = (int) Math.round(sa * (ro - 1.2));
+            if (ix != wx || iz != wz) {
+                b.set(ix, y, iz, glass);
+                b.set(ix, y + 1, iz, glow);
+                b.set(ix, y + 2, iz, glass);
+            }
         }
         // 문간 (z 7): 검은 테 · 둥근 머리 · 자수정 쐐기돌 · 보라 깃발 · 문 (z 6) · 문 위 빛 창 · 장미창 (가운데 y 10)
         b.fill(-1, F, 6, 1, F + 3, 7, "minecraft:air");
-        b.fill(-1, F, 6, -1, F + 2, 6, white);
-        b.fill(1, F, 6, 1, F + 2, 6, white);
+        b.fill(-1, F, 6, -1, F + 2, 6, towerWall(F));
+        b.fill(1, F, 6, 1, F + 2, 6, towerWall(F));
         b.set(0, F, 6, "minecraft:dark_oak_door[facing=north,half=lower,hinge=left,open=false]");
         b.set(0, F + 1, 6, "minecraft:dark_oak_door[facing=north,half=upper,hinge=left,open=false]");
         b.set(0, F + 2, 6, glass);
-        b.set(0, F + 3, 6, white);
-        b.set(-1, F + 3, 6, white);
-        b.set(1, F + 3, 6, white);
+        b.fill(-1, F + 3, 6, 1, F + 3, 6, towerWall(F + 3));
         for (int x : new int[] {-2, 2}) b.fill(x, F, 7, x, F + 3, 7, dark);
         archTop(b, -1, 1, 7, F + 3, "minecraft:deepslate_tile_stairs");
         b.fill(-2, F + 4, 7, 2, F + 4, 7, "minecraft:deepslate_tile_slab[type=bottom]");
@@ -245,34 +309,68 @@ public final class FieldCivic {
                 b.set(x, y, 6, x == 0 && y == 10 ? glow : (x == 0 || y == 10) ? trim : glass);
             }
         }
-        // ---------------------------------------------------------------- 34층 둘레 발코니 (바닥 33 · 난간 · 받침 계단 · 나가는 문 넷)
-        for (int x = -R - 3; x <= R + 3; x++) {
-            for (int z = -R - 3; z <= R + 3; z++) {
+        // ---------------------------------------------------------------- 33 둘레 발코니 (바닥 33 · 난간 · 받침 계단 · 나가는 문 넷)
+        for (int x = -9; x <= 9; x++) {
+            for (int z = -9; z <= 9; z++) {
                 double d = Math.hypot(x, z);
-                if (d <= ro || d > ro + 2.4) continue;
+                if (d <= 6.0 || d > 8.4) continue;
                 b.set(x, 33, z, "minecraft:dark_oak_slab[type=top]");
-                if (d > ro + 1.5) b.set(x, 34, z, "minecraft:dark_oak_fence");
-                if (d <= ro + 1.2) b.set(x, 32, z, stair("minecraft:deepslate_tile_stairs", inward(x, z), true));
+                if (d > 7.5) b.set(x, 34, z, "minecraft:dark_oak_fence");
+                if (d <= 7.2) b.set(x, 32, z, stair("minecraft:deepslate_tile_stairs", inward(x, z), true));
             }
         }
         for (int k = 0; k < 4; k++) {
             int dx = new int[] {1, 0, -1, 0}[k];
             int dz = new int[] {0, 1, 0, -1}[k];
-            for (int t = R - 1; t <= R; t++) b.fill(dx * t, 34, dz * t, dx * t, 35, dz * t, "minecraft:air");
-            b.set(dx * (R + 2) + dz, 35, dz * (R + 2) + dx, "minecraft:soul_lantern[hanging=false]");
+            for (int t = 5; t <= 6; t++) b.fill(dx * t, 34, dz * t, dx * t, 35, dz * t, "minecraft:air");
+            b.set(dx * 8 + dz, 35, dz * 8 + dx, "minecraft:soul_lantern[hanging=false]");
         }
-        // ---------------------------------------------------------------- 관측실 (바닥 H · 흰 기둥 · 큰 보라 창 · 뚜껑 H+7)
+        // ---------------------------------------------------------------- 뒤 왼쪽 작은 탑 (가운데에서 7.6 · 반지름 2.6 — 몸통 밖으로 3칸 나옴 · 꼭대기 38 · 원뿔 지붕 39 ~ 48 · 창 둘)
+        for (int x = tx - 4; x <= tx + 4; x++) {
+            for (int z = tz - 4; z <= tz + 4; z++) {
+                double d = Math.hypot(x - tx, z - tz);
+                if (d <= tr) column(b, x, z, 1, TT, FieldCivic::towerWall);
+                for (int y : new int[] {16, 28}) {
+                    if (d > tr && d <= tr + 1.0 && Math.hypot(x, z) > towerRadius(y) + 0.6) {
+                        b.set(x, y, z, trim);
+                        b.set(x, y + 1, z, "minecraft:amethyst_block");
+                        b.set(x, y + 2, z, "minecraft:polished_deepslate_slab[type=bottom]");
+                    }
+                }
+                if (d > tr && d <= tr + 1.0 && Math.hypot(x, z) > towerRadius(TT)) b.set(x, TT, z, stair("minecraft:deepslate_tile_stairs", inward(x - tx, z - tz), true));
+            }
+        }
+        for (int i = 0; i <= 9; i++) {
+            double rr = (tr + 1.0) * (1 - i / 9.0);
+            for (int x = tx - 4; x <= tx + 4; x++) {
+                for (int z = tz - 4; z <= tz + 4; z++) {
+                    double d = Math.hypot(x - tx, z - tz);
+                    if (d > rr || (i != 0 && d <= rr - 1.4)) continue;
+                    if (Math.hypot(x, z) <= towerRadius(TT + 1 + i)) continue;
+                    b.set(x, TT + 1 + i, z, i == 4 ? "minecraft:amethyst_block" : dark);
+                }
+            }
+        }
+        b.set(tx, TT + 11, tz, "minecraft:amethyst_block");
+        b.set(tx, TT + 12, tz, "minecraft:amethyst_cluster[facing=up]");
+        for (int y : new int[] {20, 31}) {
+            double a = Math.toRadians(tAng + (y == 20 ? 0 : 25));
+            int wx = tx + (int) Math.round(Math.cos(a) * (tr - 0.4));
+            int wz = tz + (int) Math.round(Math.sin(a) * (tr - 0.4));
+            b.fill(wx, y, wz, wx, y + 2, wz, glass);
+        }
+        // ---------------------------------------------------------------- 관측실 (바닥 H · 세 단 받침 · 흰 기둥 · 큰 보라 창 · 뚜껑 H+7)
         int cy = H;
         for (int x = -10; x <= 10; x++) {
             for (int z = -10; z <= 10; z++) {
                 double d = Math.hypot(x, z);
-                if (d > ro && d <= 8.6) {
-                    if (d <= ro + 1.0) b.set(x, cy - 2, z, stair("minecraft:deepslate_tile_stairs", inward(x, z), true));
-                    b.set(x, cy - 1, z, d > 7.6 ? "minecraft:polished_deepslate_slab[type=top]" : trim);
-                }
-                if (d <= 8.6) b.set(x, cy, z, d <= ri ? "minecraft:dark_oak_planks" : trim);
+                double ro = towerRadius(cy - 1);
+                if (d > ro && d <= ro + 1.0) b.set(x, cy - 3, z, stair("minecraft:deepslate_tile_stairs", inward(x, z), true));
+                if (d > ro && d <= ro + 2.0) b.set(x, cy - 2, z, d <= ro + 1.0 ? trim : stair("minecraft:deepslate_tile_stairs", inward(x, z), true));
+                if (d > ro && d <= 8.6) b.set(x, cy - 1, z, d > 7.6 ? "minecraft:polished_deepslate_slab[type=top]" : trim);
+                if (d <= 8.6) b.set(x, cy, z, d <= ro - 1.3 ? "minecraft:dark_oak_planks" : trim);
                 if (d > 7.3 && d <= 8.6) {
-                    b.fill(x, cy + 1, z, x, cy + 6, z, off45(x, z) < 3.5 ? white : glass);
+                    b.fill(x, cy + 1, z, x, cy + 6, z, off45(x, z) < 3.5 ? towerWall(cy) : glass);
                     b.set(x, cy + 7, z, trim);
                 }
                 if (d <= 7.3) b.fill(x, cy + 1, z, x, cy + 7, z, "minecraft:air");
@@ -282,7 +380,7 @@ public final class FieldCivic {
         b.set(2, cy + 1, 0, "minecraft:lectern[facing=west]");
         b.set(-2, cy + 1, 1, "minecraft:cartography_table");
         hanging(b, 0, cy + 6, 0, 2);
-        // ---------------------------------------------------------------- 첨탑 (원뿔 24칸 — 자수정 띠 · 금 끝)
+        // ---------------------------------------------------------------- 첨탑 (원뿔 24칸 — 자수정 띠 · 금 끝) · 둘레 뾰족탑 넷
         int sy = cy + 8;
         int SH = 24;
         for (int i = 0; i <= SH; i++) {
@@ -297,6 +395,17 @@ public final class FieldCivic {
                     if (i == 0 && d > 8.6) t = "minecraft:deepslate_tile_slab[type=bottom]";
                     b.set(x, sy + i, z, t);
                 }
+            }
+        }
+        for (int[] q : new int[][] {{6, 6}, {-6, 6}, {6, -6}, {-6, -6}}) {
+            b.fill(q[0] - 1, sy, q[1] - 1, q[0] + 1, sy + 2, q[1] + 1, dark);
+            b.set(q[0], sy + 3, q[1], "minecraft:amethyst_block");
+            b.fill(q[0], sy + 4, q[1], q[0], sy + 6, q[1], dark);
+            b.set(q[0], sy + 7, q[1], "minecraft:deepslate_tile_wall");
+            b.set(q[0], sy + 8, q[1], "minecraft:amethyst_cluster[facing=up]");
+            for (int[] e : new int[][] {{1, 0, 0}, {-1, 0, 1}, {0, 1, 2}, {0, -1, 3}}) {
+                String f = new String[] {"west", "east", "north", "south"}[e[2]];
+                b.set(q[0] + e[0] * 2, sy + 2, q[1] + e[1] * 2, stair("minecraft:deepslate_tile_stairs", f, false));
             }
         }
         b.set(0, sy + SH + 1, 0, GOLD);
@@ -316,7 +425,7 @@ public final class FieldCivic {
         b.set(0, qy + 5, 0, "minecraft:amethyst_cluster[facing=up]");
         b.set(0, qy - 5, 0, "minecraft:amethyst_cluster[facing=down]");
         // 첨탑 둘레 떠 있는 돌 고리 (반지름 12 · 조각 여덟 — 높낮이 번갈아)
-        int ry = sy + 6;
+        int ry = sy + 9;
         for (int k = 0; k < 8; k++) {
             double a0 = Math.toRadians(k * 45 + 6);
             double a1 = Math.toRadians(k * 45 + 33);
@@ -330,7 +439,7 @@ public final class FieldCivic {
         for (int x = -5; x <= 5; x++) {
             for (int z = -5; z <= 5; z++) {
                 double d = Math.hypot(x, z);
-                if (d < 4.2 || d > ri) continue;
+                if (d < 4.2 || d > 5.2) continue;
                 if (z >= 3 && Math.abs(x) <= 1) continue;
                 b.fill(x, F, z, x, F + 2, z, "minecraft:bookshelf");
             }
@@ -341,8 +450,15 @@ public final class FieldCivic {
         b.set(-2, F, -3, "minecraft:lectern[facing=south]");
         b.set(2, F, -3, "minecraft:amethyst_block");
         b.set(2, F + 1, -3, "minecraft:amethyst_cluster[facing=up]");
-        b.fill(0, F, -(R - 1), 0, H, -(R - 1), "minecraft:ladder[facing=south]");
+        // 사다리 (z −4 — 위로 갈수록 좁아지는 벽에도 붙게 뒤에 기둥) · 가운데 걸린 등 · 사슬에 건 자수정
+        b.fill(0, F, -5, 0, H - 1, -5, towerWall(20));
+        b.fill(0, F, -4, 0, H, -4, "minecraft:ladder[facing=south]");
         for (int y = F + 8; y < H; y += 10) b.set(0, y, 0, "minecraft:soul_lantern[hanging=true]");
+        for (int[] q : new int[][] {{-2, 1}, {2, 1}, {0, -2}}) {
+            b.fill(q[0], F + 6, q[1], q[0], F + 8, q[1], "minecraft:iron_chain[axis=y]");
+            b.set(q[0], F + 5, q[1], "minecraft:amethyst_block");
+            b.set(q[0], F + 4, q[1], "minecraft:amethyst_cluster[facing=down]");
+        }
         if (npc != null) b.mark(npc, 0.5, F, 2.5, "south");
     }
 

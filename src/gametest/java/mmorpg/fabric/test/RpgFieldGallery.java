@@ -311,6 +311,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             out.add(new Shot("ft_12_tower_gate", x - 21, g + 5, z - 25, x - 42, g + 9, z - 31));
             out.add(new Shot("ft_13_market_gate", x + 19, g + 7, z + 28, x + 46, g + 5, z + 28));
             out.add(new Shot("ft_14_market_above", x + 30, g + 24, z + 62, x + 46, g + 3, z + 28));
+            out.add(new Shot("ft_15_tower_street", x - 12, g + 3, z - 8, x - 42, g + 40, z - 31));
         }
         String[][] camps = {{"farm_camp", "ft_03_farm_town"}, {"desert_camp", "ft_04_desert_town"}, {"sea_camp", "ft_05_harbor_town"},
                 {"north_camp", "ft_06_north_town"}, {"hamlet_farm", "ft_08_hamlet_farm"}};
