@@ -321,16 +321,14 @@ public final class FieldHalls {
         b.fill(0, 22, 0, 0, 27, 0, board);
         b.set(0, 28, 0, "minecraft:dark_oak_fence");
         b.set(0, 29, 0, "minecraft:lightning_rod[facing=up]");
-        // 용머리 (단마다 네 귀 — 처마 끝에서 바깥 위로 굽은 목)
-        for (int[] t : new int[][] {{4, 7}, {3, 15}, {2, 23}}) {
+        // 용머리 (단마다 처마 네 귀 위 — 귀 계단 위에 목 · 바깥을 보는 머리. 처음엔 귀 바깥 대각선에 두어 떠 보였음, CI 51018720532)
+        for (int[] t : new int[][] {{4, 6}, {3, 14}, {2, 22}}) {
             int r = t[0];
-            int y = t[1];
+            int y = t[1] + 2;
             for (int sx = -1; sx <= 1; sx += 2) {
                 for (int sz = -1; sz <= 1; sz += 2) {
-                    int x = sx * (r + 1);
-                    int z = sz * (r + 1);
-                    b.set(x, y, z, "minecraft:dark_oak_fence");
-                    b.set(x, y + 1, z, stair("minecraft:dark_oak_stairs", sx > 0 ? "west" : "east", true));
+                    b.set(sx * r, y, sz * r, "minecraft:dark_oak_fence");
+                    b.set(sx * r, y + 1, sz * r, stair("minecraft:dark_oak_stairs", sx > 0 ? "west" : "east", true));
                 }
             }
         }
