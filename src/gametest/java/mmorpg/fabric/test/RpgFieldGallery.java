@@ -292,7 +292,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
 
     /**
      * only=fieldt: 2026-12-22 키운 마을 · 거점 · 사냥터 (사용자 "마을이나 성이 개작네" · "사냥터같은 곳도 없고") — 한마당 북쪽 왕성 · 마을 위 · 거점 넷 위 · 거점 길 ·
-     * 작은 마을 · 사냥터 둘. 자리는 field.json (섬을 줄여 옮긴 자리) 에서.
+     * 작은 마을 · 사냥터 둘 · 한마당 랜드마크 (길드 · 마탑 · 시전). 자리는 field.json (섬을 줄여 옮긴 자리) 에서.
      */
     private static List<Shot> townShots() {
         FieldTerrain t = FieldWorld.terrain();
@@ -305,6 +305,12 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             double g = plan.sea + 9;
             out.add(new Shot("ft_01_castle_from_town", x + 4, g + 4, z - 96, x, g + 16, z - 150));
             out.add(new Shot("ft_02_town_aerial", x + 40, g + 95, z + 210, x, g, z - 40));
+            // 2026-12-22 랜드마크 (사용자 "마탑이나 시전이나 길드나 — 특별히 힘을 더 써서"): 길드 앞 · 마탑 멀리 · 마탑 문 · 시전 들머리 · 시전 위
+            out.add(new Shot("ft_10_guild_front", x + 10, g + 7, z - 34, x + 34, g + 13, z - 14));
+            out.add(new Shot("ft_11_tower_far", x + 10, g + 35, z + 40, x - 42, g + 55, z - 31));
+            out.add(new Shot("ft_12_tower_gate", x - 21, g + 5, z - 25, x - 42, g + 9, z - 31));
+            out.add(new Shot("ft_13_market_gate", x + 19, g + 7, z + 28, x + 46, g + 5, z + 28));
+            out.add(new Shot("ft_14_market_above", x + 30, g + 24, z + 62, x + 46, g + 3, z + 28));
         }
         String[][] camps = {{"farm_camp", "ft_03_farm_town"}, {"desert_camp", "ft_04_desert_town"}, {"sea_camp", "ft_05_harbor_town"},
                 {"north_camp", "ft_06_north_town"}, {"hamlet_farm", "ft_08_hamlet_farm"}};

@@ -45,6 +45,13 @@ public final class FieldCity {
         }
     }
 
+    /**
+     * 2026-12-22 사용자 "건물들도 너무 따닥따닥 안붙여두고 살짝 한두칸씩은 띄어도 될듯": 줄집은 길을 따라 1 ~ 2칸씩 띄워 놓고, 다른 길 · 빈 땅의 집과도
+     * 1칸 넘게 떨어지게 (HOUSE_MARGIN — 집끼리만 보는 자리표), 큰 건물 둘레는 2칸 비움 (GAP_LANDMARK)
+     */
+    static final int HOUSE_MARGIN = 1;
+    static final int GAP_LANDMARK = 2;
+
     /** 성당 앞마당 (여신상) · 장터 */
     static final Rect CATHEDRAL_SQUARE = new Rect(-22, -44, 22, -22);
     static final Rect MARKET = new Rect(28, 12, 64, 44);
@@ -416,64 +423,67 @@ public final class FieldCity {
         bps.add(statue);
         Blueprint cathedral = FieldTown.front(cx, g, cz - 45, "south", 25, 48);
         FieldLandmarks.cathedral(cathedral);
-        occ.force(cathedral, 1);
+        occ.force(cathedral, GAP_LANDMARK);
         bps.add(cathedral);
         // 북서: 마탑 (볼바) · 룬 공방 (룬술사) · 왕녀의 전당
-        Blueprint mage = new Blueprint(cx - 42, g, cz - 28, "east");
-        FieldLandmarks.mageTower(mage, "npc_8");
-        occ.take(cx - 52, cz - 38, cx - 32, cz - 18);
+        // 2026-12-22 마탑 (FieldCivic — 둥근 마당 · 마법진 · 나선 창 · 관측실 · 원뿔 첨탑 · 떠 있는 수정과 돌 고리)
+        Blueprint mage = new Blueprint(cx - 42, g, cz - 31, "east");
+        FieldCivic.arcaneTower(mage, "npc_8");
+        occ.take(cx - 42 - FieldCivic.TOWER_COURT - 2, cz - 31 - FieldCivic.TOWER_COURT - 2, cx - 42 + FieldCivic.TOWER_COURT + 2, cz - 31 + FieldCivic.TOWER_COURT + 2);
         bps.add(mage);
         Blueprint rune = new Blueprint(cx - 42, g, cz - 11, "south");
         FieldTown.tower(rune, 5, 14, "npc_12");
-        occ.force(rune, 1);
+        occ.force(rune, GAP_LANDMARK);
         bps.add(rune);
         Blueprint royal = FieldTown.front(cx - 28, g, cz - 66, "east", 15, 25);
         FieldTown.longhouseRoyal(royal, 15, 25, 7, "npc_11");
         royal.set(14, 4, 25, "minecraft:red_wall_banner[facing=south]");
         royal.set(0, 4, 25, "minecraft:red_wall_banner[facing=south]");
-        occ.force(royal, 1);
+        occ.force(royal, GAP_LANDMARK);
         bps.add(royal);
         // 동쪽: 모험가 길드 (직업 교관) · 훈련장 (브란) · 무기 스승 넷 · 엘린
-        Blueprint guild = FieldTown.front(cx + 28, g, cz - 13, "west", 17, 25);
-        FieldLandmarks.guild(guild, "job");
-        occ.force(guild, 1);
+        // 2026-12-22 모험가 길드 회관 (FieldCivic — 가운데 종탑 · 문장 · 청록 기와)
+        Blueprint guild = guildBlueprint(cx, cz, g);
+        FieldCivic.guildHall(guild);
+        occ.force(guild, GAP_LANDMARK);
         bps.add(guild);
         Blueprint training = new Blueprint(cx + 30, g, cz - 47, "south");
         FieldTown.trainingGround(training, 40, 22, "npc_2");
-        occ.force(training, 1);
+        occ.force(training, GAP_LANDMARK);
         bps.add(training);
         String[] mentors = {"npc_3", "npc_4", "npc_5", "npc_6"};
         FieldTown.Style[] mentorStyle = {FieldTown.SPRUCE, FieldTown.DARK, FieldTown.OAK, FieldTown.BIRCH};
         for (int i = 0; i < mentors.length; i++) {
             Blueprint m = FieldTown.front(cx + 35 + i * 10, g, cz - 49, "south", 9, 11);
             FieldTown.longhouse(m, 9, 11, 4, mentorStyle[i], mentors[i]);
-            occ.force(m, 0);
+            occ.force(m, GAP_LANDMARK);
             bps.add(m);
         }
         Blueprint elin = FieldTown.front(cx + 75, g, cz - 35, "west", 9, 11);
         FieldTown.longhouse(elin, 9, 11, 4, FieldTown.BIRCH, "npc_7");
-        occ.force(elin, 0);
+        occ.force(elin, GAP_LANDMARK);
         bps.add(elin);
         // 남쪽 큰길: 대장장이 무기소 (군나르) · 하랄의 집 · 여관 (잉그리드)
         Blueprint smith = FieldTown.front(cx + 4, g, cz + 34, "west", 19, 21);
         FieldLandmarks.weaponsmith(smith, "npc_9");
-        occ.force(smith, 0);
+        occ.force(smith, GAP_LANDMARK);
         bps.add(smith);
         Blueprint haral = FieldTown.front(cx - 4, g, cz + 30, "east", 9, 13);
         FieldTown.longhouse(haral, 9, 13, 4, FieldTown.SPRUCE, "npc_1");
-        occ.force(haral, 0);
+        occ.force(haral, GAP_LANDMARK);
         bps.add(haral);
         Blueprint inn = FieldTown.front(cx - 4, g, cz + 46, "east", 13, 19);
         FieldTown.longhouse(inn, 13, 19, 6, FieldTown.OAK, "npc_10");
-        occ.force(inn, 0);
+        occ.force(inn, GAP_LANDMARK);
         bps.add(inn);
         // 장터 (남동): 우물 · 가게 열둘 (줄 셋 — 통로를 보게) · 수레 · 짐
         market(cx, cz, g, bps);
         // 줄집: 길마다 양쪽 (빈 땅만)
         int[] count = {0};
-        for (Street s : STREETS) rows(s, cx, cz, g, occ, bps, count);
+        Occ houses = new Occ(cx, cz);
+        for (Street s : STREETS) rows(s, cx, cz, g, occ, houses, bps, count);
         // 빈 땅 (길에서 먼 안마당 · 성벽 곁): 문 앞 한 칸이 비어 있는 쪽을 보는 작은 줄집으로 채움
-        backfill(cx, cz, g, occ, bps, count);
+        backfill(cx, cz, g, occ, houses, bps, count);
         // 뒷마당: 나무 · 꽃밭
         for (int gx = -WALL; gx <= WALL; gx += 7) {
             for (int gz = -WALL; gz <= WALL; gz += 7) {
@@ -496,7 +506,7 @@ public final class FieldCity {
         // 2026-12-22 성 (북문 밖 — 마을 북문과 성문이 맞닿음 · 북쪽 작은 문은 세계수 길)
         Blueprint castle = new Blueprint(cx, g, cz - WALL - FieldCastle.HZ - 4, "south");
         FieldCastle.castle(castle);
-        occ.force(castle, 1);
+        occ.force(castle, GAP_LANDMARK);
         bps.add(castle);
         // 성벽 밖 밭 여덟 (대각선)
         String[] crops = {"minecraft:wheat[age=7]", "minecraft:carrots[age=7]", "minecraft:potatoes[age=7]", "minecraft:beetroots[age=3]"};
@@ -519,32 +529,78 @@ public final class FieldCity {
         return new Result(pieces, marks);
     }
 
-    /** 장터: 가운데 우물 · 가게 열둘 (5 × 4 — 줄 셋, 통로를 봄) · 상인 셋 · 수레 둘 · 짐 */
+    /** 모험가 길드 회관 자리 (앞 = 서쪽 길 · 성당 둘레 길 x 25) — FieldStory 의 길드장 자리도 이것 */
+    static Blueprint guildBlueprint(int cx, int cz, int g) {
+        return FieldTown.front(cx + 28, g, cz - 14, "west", FieldCivic.GUILD_W, FieldCivic.GUILD_D);
+    }
+
+    /**
+     * 시전 가게 자리 (장터 왼쪽 위 기준 x · z · 보는 쪽 0 남 · 1 북 · 2 서) — 남쪽 줄 첫 둘이 이네 (쌀) · 라라 (떡) 가게 (FieldStory 가 같은 자리를 씀).
+     */
+    static final int[][] STALLS = {
+        {3, 3, 0}, {10, 3, 0}, {24, 3, 0}, {31, 3, 0},
+        {3, 25, 1}, {10, 25, 1}, {24, 25, 1}, {31, 25, 1},
+        {31, 11, 2}, {31, 17, 2}};
+
+    /** 시전 가게 하나의 설계 (앞 가운데 · 보는 쪽) */
+    static Blueprint stallBlueprint(int cx, int cz, int g, int i) {
+        int x0 = cx + MARKET.x1();
+        int z0 = cz + MARKET.z1();
+        int[] s = STALLS[i];
+        return switch (s[2]) {
+            case 0 -> FieldTown.front(x0 + s[0] + 2, g, z0 + s[1] + 3, "south", 5, 4);
+            case 1 -> FieldTown.front(x0 + s[0] + 2, g, z0 + s[1], "north", 5, 4);
+            default -> FieldTown.front(x0 + s[0], g, z0 + s[1] + 2, "west", 5, 4);
+        };
+    }
+
+    /**
+     * 시전 (장터 · 2026-12-22 랜드마크로 다시 지음 — 사용자 "랜드마크들은 특별히 힘을 더 써서"): 서쪽 큰길 쪽 들머리 문 (구리 맞배 · 붉은 깃발) → 우물 마당 →
+     * 한가운데 구리 지붕 시장 (FieldCivic.marketHall — 종탑 · 색 깃발 · 안의 가게 판) · 둘레 가게 열 (줄무늬 차양 — 북 넷 · 남 넷 · 동 둘) · 등 기둥 넷 · 수레 · 짐.
+     */
     static void market(int cx, int cz, int g, List<Blueprint> bps) {
         int x0 = cx + MARKET.x1();
         int z0 = cz + MARKET.z1();
-        Blueprint w = new Blueprint(x0 + 18, g, z0 + 16, "south");
+        Blueprint hall = new Blueprint(x0 + 9, g, z0 + 10, "south");
+        FieldCivic.marketHall(hall);
+        bps.add(hall);
+        Blueprint gate = new Blueprint(x0, g, z0 + 16, "south");
+        FieldCivic.marketGate(gate);
+        bps.add(gate);
+        Blueprint w = new Blueprint(x0 + 5, g, z0 + 16, "south");
         FieldTown.well(w);
         bps.add(w);
         String[][] goods = {{"minecraft:red_wool", "minecraft:melon", "shop_0"}, {"minecraft:blue_wool", "minecraft:pumpkin", "shop_5"},
                 {"minecraft:green_wool", "minecraft:hay_block[axis=y]", "shop_10"}, {"minecraft:yellow_wool", "minecraft:bookshelf", null},
-                {"minecraft:red_wool", "minecraft:barrel[facing=up]", null}, {"minecraft:blue_wool", "minecraft:cake[bites=0]", null},
-                {"minecraft:green_wool", "minecraft:melon", null}, {"minecraft:yellow_wool", "minecraft:pumpkin", null},
-                {"minecraft:red_wool", "minecraft:hay_block[axis=y]", null}, {"minecraft:blue_wool", "minecraft:decorated_pot[facing=south]", null},
-                {"minecraft:green_wool", "minecraft:barrel[facing=up]", null}, {"minecraft:yellow_wool", "minecraft:bookshelf", null}};
-        // 줄 셋: 북 (남쪽을 봄) · 가운데 두 줄 (등을 맞대고 북 · 남) — 가게마다 7칸 간격
-        int[][] at = {
-            {3, 3, 0}, {10, 3, 0}, {24, 3, 0}, {31, 3, 0},
-            {3, 25, 2}, {10, 25, 2}, {24, 25, 2}, {31, 25, 2},
-            {3, 12, 0}, {31, 12, 0}, {3, 21, 2}, {31, 21, 2}};
-        for (int i = 0; i < at.length; i++) {
-            String facing = at[i][2] == 0 ? "south" : "north";
-            Blueprint st = FieldTown.front(x0 + at[i][0] + 2, g, z0 + at[i][1] + (facing.equals("south") ? 3 : 0), facing, 5, 4);
+                {"minecraft:yellow_wool", "minecraft:hay_block[axis=y]", null}, {"minecraft:pink_wool", "minecraft:cake[bites=0]", null},
+                {"minecraft:red_wool", "minecraft:barrel[facing=up]", null}, {"minecraft:green_wool", "minecraft:decorated_pot[facing=south]", null},
+                {"minecraft:red_wool", "minecraft:melon", null}, {"minecraft:blue_wool", "minecraft:pumpkin", null}};
+        for (int i = 0; i < STALLS.length; i++) {
+            Blueprint st = stallBlueprint(cx, cz, g, i);
             FieldTown.stall(st, goods[i][0], goods[i][1], goods[i][2]);
             bps.add(st);
         }
+        // 등 기둥 넷 (지붕 시장 네 귀 앞)
+        for (int[] c : new int[][] {{x0 + 7, z0 + 8}, {x0 + 29, z0 + 8}, {x0 + 7, z0 + 23}, {x0 + 29, z0 + 23}}) {
+            Blueprint lamp = new Blueprint(c[0], g, c[1], "south");
+            lamp.set(0, 1, 0, "minecraft:polished_andesite");
+            lamp.fill(0, 2, 0, 0, 3, 0, "minecraft:dark_oak_fence");
+            lamp.set(0, 4, 0, "minecraft:lantern[hanging=false]");
+            bps.add(lamp);
+        }
+        // 북 · 남 가운데 빈 자리: 꽃 둔덕 · 걸상
+        for (int[] c : new int[][] {{x0 + 19, z0 + 4, 0}, {x0 + 19, z0 + 27, 1}}) {
+            Blueprint bed = new Blueprint(c[0], g, c[1], c[2] == 0 ? "south" : "north");
+            bed.fill(-2, 1, -1, 2, 1, 0, "minecraft:stone_brick_slab[type=bottom]");
+            bed.fill(-1, 1, -1, 1, 1, -1, "minecraft:moss_block");
+            bed.set(-1, 2, -1, "minecraft:flowering_azalea");
+            bed.set(0, 2, -1, "minecraft:red_tulip");
+            bed.set(1, 2, -1, "minecraft:flowering_azalea");
+            bed.fill(-1, 1, 1, 1, 1, 1, "minecraft:spruce_stairs[facing=north,half=bottom]");
+            bps.add(bed);
+        }
         // 수레 (짐 실은 가문비 판 · 바퀴) · 짐 더미
-        for (int[] c : new int[][] {{x0 + 8, z0 + 17}, {x0 + 28, z0 + 15}}) {
+        for (int[] c : new int[][] {{x0 + 33, z0 + 8}, {x0 + 4, z0 + 9}}) {
             Blueprint cart = new Blueprint(c[0], g, c[1], "south");
             cart.fill(-1, 1, 0, 1, 1, 2, "minecraft:spruce_slab[type=top]");
             cart.set(-2, 1, 0, "minecraft:spruce_trapdoor[facing=west,half=bottom,open=true]");
@@ -557,7 +613,7 @@ public final class FieldCity {
             cart.set(0, 1, 3, "minecraft:spruce_fence");
             bps.add(cart);
         }
-        for (int[] c : new int[][] {{x0 + 1, z0 + 9}, {x0 + 35, z0 + 9}, {x0 + 1, z0 + 30}, {x0 + 35, z0 + 30}}) {
+        for (int[] c : new int[][] {{x0 + 1, z0 + 9}, {x0 + 35, z0 + 23}, {x0 + 1, z0 + 23}, {x0 + 35, z0 + 30}}) {
             Blueprint pile = new Blueprint(c[0], g, c[1], "south");
             pile.set(0, 1, 0, "minecraft:barrel[facing=up]");
             pile.set(0, 1, 1, "minecraft:hay_block[axis=y]");
@@ -568,8 +624,8 @@ public final class FieldCity {
         }
     }
 
-    /** 길 하나의 양쪽 (sides) 에 줄집을 빈 땅만큼 이어 붙임 */
-    static void rows(Street s, int cx, int cz, int g, Occ occ, List<Blueprint> bps, int[] count) {
+    /** 길 하나의 양쪽 (sides) 에 줄집을 빈 땅만큼 — 집 사이 1 ~ 2칸 (houses = 집끼리만 보는 자리표) */
+    static void rows(Street s, int cx, int cz, int g, Occ occ, Occ houses, List<Blueprint> bps, int[] count) {
         for (int side = -1; side <= 1; side += 2) {
             if (side < 0 && (s.sides() & 1) == 0 || side > 0 && (s.sides() & 2) == 0) continue;
             int frontOff = s.at() + side * (s.half() + 1);
@@ -586,6 +642,7 @@ public final class FieldCity {
                         int fz = s.alongX() ? cz + frontOff : cz + t + W / 2;
                         int[] r = footprint(fx, fz, facing, W, D);
                         if (!inside(r, cx, cz) || !occ.free(r[0], r[1], r[2], r[3])) continue;
+                        if (!houses.free(r[0] - HOUSE_MARGIN, r[1] - HOUSE_MARGIN, r[2] + HOUSE_MARGIN, r[3] + HOUSE_MARGIN)) continue;
                         int n = count[0]++;
                         double near = Math.hypot(fx - cx, fz - cz);
                         double h2 = FieldNoise.hash(n, 5, 63);
@@ -596,8 +653,9 @@ public final class FieldCity {
                         Blueprint bp = FieldTown.front(fx, g, fz, facing, W, D);
                         FieldRows.rowhouse(bp, W, D, stories, fac, frontGable, shop, n);
                         occ.take(r[0], r[1], r[2], r[3]);
+                        houses.take(r[0], r[1], r[2], r[3]);
                         bps.add(bp);
-                        t += W;
+                        t += W + 1 + (FieldNoise.hash(n, 9, 67) < 0.5 ? 0 : 1); // 다음 집은 1 ~ 2칸 띄워
                         placed = true;
                     }
                     if (placed) break;
@@ -611,7 +669,7 @@ public final class FieldCity {
      * 빈 땅 채우기: 3칸 격자를 돌며 (7 × 9 · 5 × 8 · 9 × 9 · 5 × 7) 집을 네 방향 가운데 문 앞 칸이 비었거나 길인 쪽으로 놓음.
      * 문 앞 칸은 차지해 둠 (뒤에 놓는 집이 문을 막지 않게).
      */
-    static void backfill(int cx, int cz, int g, Occ occ, List<Blueprint> bps, int[] count) {
+    static void backfill(int cx, int cz, int g, Occ occ, Occ houses, List<Blueprint> bps, int[] count) {
         int[][] sizes = {{7, 9}, {5, 8}, {9, 9}, {5, 7}};
         String[] facings = {"south", "east", "north", "west"};
         for (int gx = -BUILD_R; gx <= BUILD_R; gx += 3) {
@@ -627,6 +685,7 @@ public final class FieldCity {
                         String facing = facings[(start + k) % 4];
                         int[] r = footprint(fx, fz, facing, sz[0], sz[1]);
                         if (!inside(r, cx, cz) || !occ.free(r[0], r[1], r[2], r[3])) continue;
+                        if (!houses.free(r[0] - HOUSE_MARGIN, r[1] - HOUSE_MARGIN, r[2] + HOUSE_MARGIN, r[3] + HOUSE_MARGIN)) continue;
                         int[] door = switch (facing) {
                             case "north" -> new int[] {fx, fz - 1};
                             case "east" -> new int[] {fx + 1, fz};
@@ -641,6 +700,7 @@ public final class FieldCity {
                         FieldRows.rowhouse(bp, sz[0], sz[1], FieldNoise.hash(n, 5, 63) < 0.35 ? 3 : 2, fac, FieldNoise.hash(n, 7, 65) < 0.4, false, n);
                         occ.take(r[0], r[1], r[2], r[3]);
                         occ.take(door[0], door[1], door[0], door[1]);
+                        houses.take(r[0], r[1], r[2], r[3]);
                         bps.add(bp);
                         placed = true;
                     }

@@ -274,15 +274,16 @@ final class FieldBurg {
             bps.add(kb);
             occ.take(kx - 10, kz - 10, kx + 10, kz + 10);
         }
-        // 집: 성벽 쪽 띠 (길을 봄 — 안쪽으로) · 안쪽 띠 (둘레 길을 봄 — 바깥으로)
+        // 집: 성벽 쪽 띠 (길을 봄 — 안쪽으로) · 안쪽 띠 (둘레 길을 봄 — 바깥으로). 2026-12-22 집끼리 1칸 넘게 띄움 (built — 집만 보는 자리표)
         int[] n = {seed * 1000};
+        Grid built = new Grid(cx, cz, R + 12);
         for (int i = 0; i + 1 < p.rings().length; i++) {
             double b0 = p.rings()[i][1] + 0.5;
             double b1 = p.rings()[i + 1][0] - 0.5;
-            houses(th, p, occ, b0, b1, false, n, bps);
-            houses(th, p, occ, b0, b1, true, n, bps);
+            houses(th, p, occ, built, b0, b1, false, n, bps);
+            houses(th, p, occ, built, b0, b1, true, n, bps);
         }
-        backfill(th, p, occ, streets, n, bps);
+        backfill(th, p, occ, built, streets, n, bps);
         // 등 · 빈 땅 꾸밈
         lamps(th, p, occ, bps);
         yards(th, p, occ, seed, bps);
@@ -528,8 +529,19 @@ final class FieldBurg {
 
     // ------------------------------------------------------------------ 집
 
+    /**
+     * 2026-12-22 사용자 "건물들도 너무 따닥따닥 안붙여두고 살짝 한두칸씩은 띄어도 될듯": 집과 집 사이 1칸 넘게 (HOUSE_MARGIN — built 로 봄), 띠를 따라 다음 집은
+     * 2칸쯤 뒤에서 (HOUSE_STEP)
+     */
+    static final int HOUSE_MARGIN = 1;
+    static final double HOUSE_STEP = 2.2;
+
+    static boolean apart(Grid built, int[] r) {
+        return built.free(r[0] - HOUSE_MARGIN, r[1] - HOUSE_MARGIN, r[2] + HOUSE_MARGIN, r[3] + HOUSE_MARGIN);
+    }
+
     /** 띠 [b0, b1] 를 따라 돌며 집을 놓음 (inward = 문이 가운데 쪽 — 앞이 b0 쪽 길) */
-    static void houses(Theme th, Plan p, Grid occ, double b0, double b1, boolean inward, int[] n, List<Blueprint> bps) {
+    static void houses(Theme th, Plan p, Grid occ, Grid built, double b0, double b1, boolean inward, int[] n, List<Blueprint> bps) {
         double rf = inward ? b0 + 0.5 : b1 - 0.5;
         double a = 0;
         double start = h(p.cx(), p.cz() + (inward ? 1 : 2), 9201) * Math.PI * 2;
@@ -550,14 +562,15 @@ final class FieldBurg {
                     int W = sz[0];
                     for (int D = sz[1]; D >= sz[2] && !placed; D--) {
                         int[] r = FieldCity.footprint(fx, fz, facing, W, D);
-                        if (!within(r, p, b0, b1) || !occ.free(r[0], r[1], r[2], r[3])) continue;
+                        if (!within(r, p, b0, b1) || !occ.free(r[0], r[1], r[2], r[3]) || !apart(built, r)) continue;
                         Blueprint bp = FieldTown.front(fx, p.g(), fz, facing, W, D);
                         house(th, kind, bp, W, D, n[0]++);
                         bps.add(bp);
                         occ.take(r[0], r[1], r[2], r[3]);
+                        built.take(r[0], r[1], r[2], r[3]);
                         int[] door = doorCell(fx, fz, facing);
                         occ.take(door[0], door[1], door[0], door[1]);
-                        a += (W + 0.6) / rf;
+                        a += (W + HOUSE_STEP) / rf;
                         placed = true;
                     }
                     if (placed) break;
@@ -589,7 +602,7 @@ final class FieldBurg {
      * 빈 땅 채우기 (FieldCity.backfill 과 같은 방식): 3칸 격자를 돌며 작은 집 (7 × 8 · 5 × 7 · 7 × 9) 을 네 방향 가운데 문 앞 칸이 길이거나 빈 쪽으로 놓음 —
      * 문 앞 칸은 차지해 둠 (뒤에 놓는 집이 문을 막지 않게).
      */
-    static void backfill(Theme th, Plan p, Grid occ, Grid streets, int[] n, List<Blueprint> bps) {
+    static void backfill(Theme th, Plan p, Grid occ, Grid built, Grid streets, int[] n, List<Blueprint> bps) {
         String[] facings = {"south", "east", "north", "west"};
         for (int gx = -p.R(); gx <= p.R(); gx += 3) {
             for (int gz = -p.R(); gz <= p.R(); gz += 3) {
@@ -606,7 +619,7 @@ final class FieldBurg {
                     for (int k = 0; k < 4 && !placed; k++) {
                         String facing = facings[(start + k) % 4];
                         int[] r = FieldCity.footprint(fx, fz, facing, sz[0], sz[1]);
-                        if (!within(r, p, p.core() + 3.5, p.ringIn() - 0.5) || !occ.free(r[0], r[1], r[2], r[3])) continue;
+                        if (!within(r, p, p.core() + 3.5, p.ringIn() - 0.5) || !occ.free(r[0], r[1], r[2], r[3]) || !apart(built, r)) continue;
                         int[] door = doorCell(fx, fz, facing);
                         boolean street = !streets.free(door[0], door[1], door[0], door[1]);
                         if (!street && !occ.free(door[0], door[1], door[0], door[1])) continue;
@@ -614,6 +627,7 @@ final class FieldBurg {
                         house(th, kind, bp, sz[0], sz[1], n[0]++);
                         bps.add(bp);
                         occ.take(r[0], r[1], r[2], r[3]);
+                        built.take(r[0], r[1], r[2], r[3]);
                         occ.take(door[0], door[1], door[0], door[1]);
                         placed = true;
                     }

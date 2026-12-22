@@ -37,6 +37,16 @@ public final class BuildPreview {
         if (n.equals("air")) return null;
         if (n.equals("bricks") || n.startsWith("brick_")) return new Color(150, 74, 58);
         String[][] map = {
+            {"dark_prismarine", "52,92,76"}, {"prismarine_brick", "92,160,150"}, {"prismarine", "100,160,150"}, {"blue_concrete", "44,46,143"},
+            {"white_concrete", "207,213,214"}, {"light_blue_concrete", "36,137,199"}, {"cyan_concrete", "21,119,136"}, {"purple_concrete", "100,31,156"},
+            {"magenta_concrete", "169,48,159"}, {"yellow_concrete", "240,175,21"}, {"orange_concrete", "224,97,1"}, {"lime_concrete", "94,168,24"},
+            {"green_concrete", "73,91,36"}, {"pink_concrete", "213,101,142"}, {"gray_concrete", "54,57,61"}, {"purpur", "169,125,169"},
+            {"end_stone", "219,222,158"}, {"sea_lantern", "172,199,190"}, {"pearlescent_froglight", "236,205,226"}, {"amethyst_cluster", "170,120,220"}, {"soul_lantern", "90,200,210"}, {"end_rod", "240,236,226"}, {"crimson", "110,40,60"}, {"purple_stained_glass", "127,63,178"},
+            {"magenta_stained_glass", "178,76,216"}, {"blue_stained_glass", "51,76,178"}, {"yellow_stained_glass", "229,229,51"},
+            {"purple_wool", "122,42,172"}, {"magenta_wool", "190,68,180"}, {"pink_wool", "237,141,172"}, {"lime_wool", "112,185,25"},
+            {"cyan_wool", "21,137,145"}, {"purple_carpet", "122,42,172"}, {"blue_carpet", "50,70,170"}, {"melon", "110,150,40"}, {"cake", "240,230,220"},
+            {"lectern", "150,110,60"}, {"enchanting", "160,40,40"}, {"brewing", "120,110,90"}, {"white_wall_banner", "240,240,240"},
+            {"purple_wall_banner", "122,42,172"}, {"cyan_wall_banner", "21,137,145"}, {"green_wall_banner", "84,110,28"}, {"cartography", "120,90,60"},
             {"red_nether_brick", "90,20,24"}, {"nether_brick", "48,24,28"}, {"mud_brick", "137,104,79"}, {"decorated_pot", "150,80,60"},
             {"red_wool_slab", "170,40,40"}, {"blue_wool_slab", "50,70,170"}, {"green_wool_slab", "84,110,28"}, {"yellow_wall_banner", "248,198,40"},
             {"orange_wall_banner", "240,118,20"}, {"blue_wall_banner", "50,70,170"}, {"red_wall_banner", "170,40,40"}, {"light_blue_wall_banner", "58,175,217"},

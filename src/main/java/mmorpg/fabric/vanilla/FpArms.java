@@ -64,7 +64,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>2026-12-22 <b>단검을 쥔 오른팔</b> (사용자 "단검 1인칭 모션도 좀 제대로 쥐고 있다는 느낌이 들게"): 바닐라는 무기를 든 손의 팔을 그리지 않아 눈높이에 든 단검이
  * 허공에 떠 보였음. 단검을 든 동안은 늘 팔 아이템을 보냄 — 정의 rpg:fparm/&lt;형&gt;/dg/&lt;동작&gt; (쉬는 자세 dg/_rest): 오른팔의 손바닥이 그 프레임의 단검 손잡이 자리
- * ({@link FpPose#daggerGrip}) 에 오고 팔은 어깨 ({@link #SHOULDER} — 화면 밖 오른쪽 아래) 쪽으로 (굵기 {@link #HOLD_THICK} · 어깨까지 닿게 늘임), 동작이 끝나면 쿨타임이 없어
+ * ({@link FpPose#daggerGrip}) 에 오고 팔은 팔꿈치 쪽 ({@link #ANCHOR} — 화면 밖 오른쪽 아래) 으로 (굵기 {@link #HOLD_THICK} · 거기까지 닿게 늘임), 동작이 끝나면 쿨타임이 없어
  * 쉬는 자세 (fallback). 왼팔 · 맨손 구간은 위와 같음. 끄기: -Dmmorpg.fphold=false
  */
 public final class FpArms {
@@ -132,10 +132,13 @@ public final class FpArms {
     /** 단검 정의의 이름 앞 (rpg:fparm/<형>/dg/<동작>) · 쉬는 자세만 있는 정의 */
     static final String DG = "dg/";
     static final String REST_NAME = "_rest";
-    /** 어깨 (카메라 공간 — 바닐라 1인칭 맨팔의 위 끝, 화면 밖 오른쪽 아래): 쥔 팔은 손바닥에서 이쪽으로 뻗음 */
-    static final Vector3f SHOULDER = new Vector3f(FpPose.ARM_BASE);
-    /** 팔 굵기 배율 — 단검을 쥔 손은 눈높이 (바닐라 맨팔의 손보다 멀리) 라 같은 크기로 보이게 */
-    static final float HOLD_THICK = 1.3F;
+    /**
+     * 팔꿈치 쪽 끝 (카메라 공간 — 화면 오른쪽 아래 귀퉁이 밖, 깊이 0.9): 쥔 팔은 손바닥에서 이쪽으로 뻗음. 처음 (CI 50992096913) 은 바닐라 어깨
+     * (0.49, −0.83, −0.53) 로 뻗어 팔이 눈앞을 지나 통나무처럼 크게 보였음 — 바닐라 맨팔처럼 아래에서 거의 곧게 올라오도록 더 멀고 오른쪽으로
+     */
+    static final Vector3f ANCHOR = new Vector3f(0.95F, -0.76F, -0.90F);
+    /** 팔 굵기 배율 (바닐라 팔 그대로) */
+    static final float HOLD_THICK = 1.0F;
     /** 손바닥 (팔 부위 좌표 칸 — 팔 아래 끝 y 10px 에서 2px 위 · x 는 팔 가운데: 굵은 팔 −1px, 가는 팔 −0.5px) */
     static final float PALM_Y = 8F / 16F;
     /** 손바닥에서 팔 위 끝 (y −2px) 까지 */
@@ -148,13 +151,13 @@ public final class FpArms {
 
     /**
      * 단검을 쥔 오른팔의 transformation 글자 (p = null 이면 쉬는 자세): 손바닥 = 그 프레임의 단검 손잡이 자리, 팔은 어깨 쪽 — 바닐라 맨팔의 비틀기에서 가장 적게 돌려
-     * 맞춤 · 굵기 {@link #HOLD_THICK} · 길이는 어깨까지 닿게 (화면 안에 팔 끝이 보이지 않게). 꼴: 옮김 · 왼 회전 (팔 방향) · 크기 · 오른 회전 (F = z 둘레 180° — 뼈 모델 좌표)
+     * 맞춤 · 굵기 {@link #HOLD_THICK} · 길이는 팔꿈치 쪽 끝 ({@link #ANCHOR}) 까지 닿게 (화면 안에 팔 끝이 보이지 않게). 꼴: 옮김 · 왼 회전 (팔 방향) · 크기 · 오른 회전 (F = z 둘레 180° — 뼈 모델 좌표)
      */
     static String hold(Pose p, boolean slim) {
         Vector3f grip = FpPose.daggerGrip(p, new Vector3f()).add(0.56F, -0.52F, -0.72F);
         Quaternionf qv = FpPose.vanillaArm(true, slim, new Matrix4f()).getNormalizedRotation(new Quaternionf());
         Vector3f axis = qv.transform(new Vector3f(0F, 1F, 0F));
-        Vector3f d = new Vector3f(grip).sub(SHOULDER);
+        Vector3f d = new Vector3f(grip).sub(ANCHOR);
         float len = d.length();
         d.div(len);
         Quaternionf r = new Quaternionf().rotationTo(axis, d).mul(qv);
