@@ -15,18 +15,29 @@
   좌우는 같은 글꼴, 위아래는 boss_n15 · boss_n17 — 헬처럼 밝은 줄 색에서도 흰 숫자가 보이게)
   아래 줄 (다음 막대 자리 기준 r′): 모래시계 r′ 10 (7 × 9) · 시간 숫자 (칸 위 r′ 8 — 글꼴 boss_n11, 숫자 r′ 11 ~ 17)
 
-만드는 것: src/main/resources/mmorpg/vanilla/gui/bossbar/*.png · bossbar.json (글꼴 rpg:boss 의 제공자 · 그림 {이름: [글자, 나아감]} · 조각 너비 ·
-보스마다 줄 수 · 두 색 (디자인 pc-bosses.js 의 bar 그대로 — 게임에만 있는 보스는 같은 결로))
+만드는 것 (모드 클라이언트도 같은 그림 — 모드 jar 의 assets 는 모드 클라이언트가 읽고, VanillaPack 이 팩에도 그대로 옮김):
+  src/main/resources/assets/rpg/textures/gui/bossbar/*.png (틀 · 조각 · 해골 · 모래시계 + 글자판 · 숫자판 사본) ·
+  assets/rpg/font/boss.json · boss_t2 · boss_n11 · boss_n15 · boss_n16 · boss_n17 (자리 옮김 글자 U+F801 ~ · U+F811 ~ 포함) ·
+  assets/minecraft/textures/gui/sprites/boss_bar/white_background · white_progress (투명 — 바닐라 클라이언트는 VanillaPack 이 팩에 같은 것을)
+  src/main/resources/mmorpg/vanilla/gui/bossbar/bossbar.json (서버 — 그림 {이름: [글자, 나아감]} · 조각 너비 · 자리 · 보스마다 줄 수 · 두 색
+  (디자인 pc-bosses.js 의 bar 그대로 — 게임에만 있는 보스는 같은 결로))
 python3 tools/vanilla_bossbar.py
 """
 import json
 import os
+import shutil
 
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "src", "main", "resources", "mmorpg", "vanilla", "gui", "bossbar")
+RES = os.path.join(ROOT, "src", "main", "resources")
+GUI = os.path.join(RES, "mmorpg", "vanilla", "gui")
+OUT = os.path.join(GUI, "bossbar")                                   # 서버 자료 (bossbar.json)
+TEX = os.path.join(RES, "assets", "rpg", "textures", "gui", "bossbar")
+FONT = os.path.join(RES, "assets", "rpg", "font")
+MC_SPRITES = os.path.join(RES, "assets", "minecraft", "textures", "gui", "sprites", "boss_bar")
 NS = "rpg"
+TEXT_D, NUM_D, ROW_NUM_D = 2, 16, 11
 
 INNER_W, INNER_H = 236, 10
 BORDER, OUTLINE = 2, 1
@@ -147,18 +158,36 @@ def advance(img):
     return 1 if not bb else bb[2] + 1
 
 
+def moves(extra=None):
+    """자리 옮김 글자 (U+F801 ~ U+F809 = −1 ~ −256, U+F811 ~ U+F819 = +1 ~ +256 — VanillaPack.withMoves 와 같음)"""
+    adv = {}
+    for bit in range(9):
+        adv[chr(0xF801 + bit)] = -(1 << bit)
+        adv[chr(0xF811 + bit)] = 1 << bit
+    if extra:
+        adv.update(extra)
+    return {"type": "space", "advances": adv}
+
+
+def write_font(name, providers):
+    with open(os.path.join(FONT, name + ".json"), "w", encoding="utf-8") as f:
+        json.dump({"providers": providers}, f, ensure_ascii=False, separators=(",", ":"))
+
+
 def main():
-    os.makedirs(OUT, exist_ok=True)
-    for fn in os.listdir(OUT):
-        if fn.endswith(".png"):
-            os.remove(os.path.join(OUT, fn))
+    for d in (OUT, TEX, FONT, MC_SPRITES):
+        os.makedirs(d, exist_ok=True)
+    for d in (OUT, TEX):
+        for fn in os.listdir(d):
+            if fn.endswith(".png"):
+                os.remove(os.path.join(d, fn))
     providers, glyphs = [], {}
     code = [0xE000]
 
     def one(name, img, top):
         ch = chr(code[0])
         code[0] += 1
-        img.save(os.path.join(OUT, name + ".png"))
+        img.save(os.path.join(TEX, name + ".png"))
         assert img.size[0] <= 256 and img.size[1] <= 256, name
         asc = 7 - top
         assert asc <= img.size[1], (name, asc)
@@ -180,18 +209,35 @@ def main():
         else:
             rows[-1] += ch
         glyphs[f"{k}_{w}"] = [ch, w + 1]
-    sheet.save(os.path.join(OUT, "strips.png"))
+    sheet.save(os.path.join(TEX, "strips.png"))
     providers.append({"type": "bitmap", "file": f"{NS}:gui/bossbar/strips.png", "height": INNER_H, "ascent": 7 - TOP["strip"], "chars": rows})
     one("skull", pixel_art(SKULL, BORDER_RGB), TOP["skull"])
     one("hour", pixel_art(HOUR), TOP["hour"])
+    write_font("boss", [moves()] + providers)
+
+    # 글자 · 숫자 글꼴 (갈무리9 글자판 · 갈무리7 숫자판 사본 — 칸 12, 칸 위 = 줄 위 + d − 3: VanillaPack.lineFont 와 같음)
+    shutil.copyfile(os.path.join(GUI, "text.png"), os.path.join(TEX, "text.png"))
+    shutil.copyfile(os.path.join(GUI, "num.png"), os.path.join(TEX, "num.png"))
+    text_rows = json.load(open(os.path.join(GUI, "text_chars.json"), encoding="utf-8"))
+    nums = json.load(open(os.path.join(GUI, "num_widths.json"), encoding="utf-8"))
+    write_font("boss_t%d" % TEXT_D, [moves({" ": 4}),
+                                     {"type": "bitmap", "file": f"{NS}:gui/bossbar/text.png", "height": 12, "ascent": 10 - TEXT_D, "chars": text_rows}])
+    for d in (NUM_D - 1, NUM_D, NUM_D + 1, ROW_NUM_D):
+        write_font("boss_n%d" % d, [moves({" ": nums["space"]}),
+                                    {"type": "bitmap", "file": f"{NS}:gui/bossbar/num.png", "height": 12, "ascent": 10 - d, "chars": [nums["chars"]]}])
+
+    # 바닐라 흰색 보스 막대 그림 (투명 — 보스 막대는 흰색으로 보내고 그림 글자로 그림)
+    blank = Image.new("RGBA", (1, 1), (0, 0, 0, 0))
+    for k in ("white_background", "white_progress"):
+        blank.save(os.path.join(MC_SPRITES, k + ".png"))
 
     looks = {k: {"lines": v[0], "a": v[1], "b": v[2]} for k, v in LOOKS.items()}
     for k, v in GAUGES.items():
         looks[k] = {"lines": 1, "a": v[0], "b": v[1], "pct": True}
     meta = {
-        "providers": providers, "glyphs": glyphs, "strips": STRIPS,
+        "glyphs": glyphs, "strips": STRIPS,
         "layout": {"inner_x": -INNER_W // 2, "inner_w": INNER_W, "frame_x": -FRAME_W // 2, "frame_w": FRAME_W,
-                   "text_d": 2, "num_d": 16, "num_up_d": 15, "num_down_d": 17, "row_num_d": 11},
+                   "text_d": TEXT_D, "num_d": NUM_D, "num_up_d": NUM_D - 1, "num_down_d": NUM_D + 1, "row_num_d": ROW_NUM_D},
         "looks": looks, "default": {"lines": DEFAULT[0], "a": DEFAULT[1], "b": DEFAULT[2]},
     }
     with open(os.path.join(OUT, "bossbar.json"), "w", encoding="utf-8") as f:

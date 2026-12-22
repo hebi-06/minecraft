@@ -1200,6 +1200,8 @@ public final class BossVoidKnight implements BossModule {
         if (!ok(u.boss)) return;
         u.boss.setBarTime(left, left <= 1200);
         m.timer = u.boss.bossRow();
+        // 싸움터 둘레 사람에게 막대 · 아래 줄 (10틱마다 — 예전 시간 막대처럼 엔티티 틱과 따로, 막대 먼저)
+        if (now % 10 == 0) for (ServerPlayer p : BossKit.audience(u)) u.boss.holdBarFor(p, 25);
     }
 
     /** 공허 붕괴까지 남은 시간 알림 (warn 틱마다 한 번) · 마지막 10초 세기 · 넘기면 붕괴 */

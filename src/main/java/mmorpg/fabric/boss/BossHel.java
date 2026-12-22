@@ -1076,6 +1076,8 @@ public final class BossHel implements BossModule {
         if (!ok(u.boss)) return;
         u.boss.setBarTime(left, left <= 1200);
         m.timer = u.boss.bossRow();
+        // 싸움터 둘레 사람에게 막대 · 아래 줄 (10틱마다 — 예전 시간 막대처럼 엔티티 틱과 따로, 막대 먼저)
+        if (now % 10 == 0) for (ServerPlayer p : BossKit.audience(u)) u.boss.holdBarFor(p, 25);
     }
 
     /** 헬헤임의 문까지 남은 시간 알림 (안내 — 숨김) · 마지막 10초 숫자 · 넘기면 문 */

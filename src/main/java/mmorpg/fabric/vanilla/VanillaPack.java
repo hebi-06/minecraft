@@ -32,6 +32,11 @@ final class VanillaPack {
                         guiFonts(builder, root);
                         cosmeticItems(builder, root);
                         postEffects(builder, root);
+                        try {
+                            bossBarSprites(builder, root);
+                        } catch (IOException e) {
+                            Mmorpg.LOG.warn("[vanilla] 보스 막대 그림을 팩에 넣지 못함: {}", e.toString());
+                        }
                     }
                     rigAtlas(builder);
                 }));
@@ -165,7 +170,6 @@ final class VanillaPack {
             mapFonts(builder, dir.resolve("map"), gson);
             hudFonts(builder, dir.resolve("hud"), rows, numRows, nums.get("space").getAsInt(), gson);
             partyFonts(builder, dir.resolve("party"), rows, numRows, nums.get("space").getAsInt(), gson);
-            bossBarFonts(builder, dir.resolve("bossbar"), dir.resolve("hud"), rows, numRows, nums.get("space").getAsInt(), gson);
             int big = bigRunes(builder, root);
             Mmorpg.LOG.info("[vanilla] gui backgrounds {}, line fonts {} + {}, tiles {}, icons {}, big runes {}", VanillaGui.Bg.values().length,
                     VanillaGui.LINES.length, VanillaGui.NUM_LINES.length, VanillaMenu.TILES.size(), spriteModels(builder, dir.resolve("icons"), "vui", true), big);
@@ -285,34 +289,16 @@ final class VanillaPack {
     }
 
     /**
-     * 2026-12-22 보스 체력바 (VanillaBossBar — tools/vanilla_bossbar.py · 클로드 디자인 「보스 몹 PC」): 그림 rpg:gui/bossbar/*.png · 글꼴 rpg:boss
-     * (bossbar.json 의 제공자 — 막대 틀 · 채움 조각 · 해골 · 모래시계, 세로 자리는 ascent), 이름 글꼴 rpg:boss_t&lt;d&gt; (갈무리9 글자판) · 숫자 글꼴
-     * rpg:boss_n&lt;d&gt; (막대 안 체력 · ×줄 · 아래 줄 시간). 모든 글꼴에 자리 옮김 글자. 바닐라 흰색 보스 막대 그림은 투명 (보스 막대는 흰색으로 보내고
-     * 그림 글자로 그림 — 3인칭 연출의 위 띠도 흰색 막대).
+     * 2026-12-22 보스 체력바 (VanillaBossBar — tools/vanilla_bossbar.py · 클로드 디자인 「보스 몹 PC」): 그림 · 글꼴 (rpg:boss · boss_t2 · boss_n*) 은
+     * 모드 jar 의 assets/rpg 에 있어 위에서 통째로 옮겨짐 (모드 클라이언트도 같은 그림). 여기서는 바닐라 흰색 보스 막대 그림 (투명 — 보스 막대는 흰색으로 보내고
+     * 그림 글자로 그림, 3인칭 연출의 위 띠도 흰색 막대) 만 팩에 — assets/minecraft 는 post_effect · shaders 만 옮기므로
      */
-    private static void bossBarFonts(eu.pb4.polymer.resourcepack.api.ResourcePackBuilder builder, Path dir, Path hudDir, com.google.gson.JsonArray rows,
-                                     com.google.gson.JsonArray numRows, int numSpace, com.google.gson.Gson gson) throws IOException {
-        Path meta = dir.resolve("bossbar.json");
-        if (!Files.exists(meta)) return;
-        try (var files = Files.list(dir)) {
-            for (Path png : (Iterable<Path>) files::iterator) {
-                String name = png.getFileName().toString();
-                if (name.endsWith(".png")) builder.addData("assets/" + Mmorpg.NS + "/textures/gui/bossbar/" + name, Files.readAllBytes(png));
-            }
-        }
-        com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(Files.readString(meta, StandardCharsets.UTF_8)).getAsJsonObject();
-        builder.addStringData("assets/" + Mmorpg.NS + "/font/boss.json", gson.toJson(providers(withMoves(o.getAsJsonArray("providers")))));
-        com.google.gson.JsonObject lay = o.getAsJsonObject("layout");
-        int textD = lay.get("text_d").getAsInt();
-        builder.addStringData("assets/" + Mmorpg.NS + "/font/boss_t" + textD + ".json", gson.toJson(providers(withMoves(lineFont("text.png", rows, textD, 4)))));
-        for (String k : new String[]{"num_d", "num_up_d", "num_down_d", "row_num_d"}) {
-            int d = lay.get(k).getAsInt();
-            builder.addStringData("assets/" + Mmorpg.NS + "/font/boss_n" + d + ".json", gson.toJson(providers(withMoves(lineFont("num.png", numRows, d, numSpace)))));
-        }
-        Path blank = hudDir.resolve("blank9.png");
-        if (Files.exists(blank)) {
-            byte[] b = Files.readAllBytes(blank);
-            for (String k : new String[]{"white_background", "white_progress"}) builder.addData("assets/minecraft/textures/gui/sprites/boss_bar/" + k + ".png", b);
+    private static void bossBarSprites(eu.pb4.polymer.resourcepack.api.ResourcePackBuilder builder, Path root) throws IOException {
+        Path dir = root.resolve("assets").resolve("minecraft").resolve("textures").resolve("gui").resolve("sprites").resolve("boss_bar");
+        if (!Files.isDirectory(dir)) return;
+        for (String k : new String[]{"white_background", "white_progress"}) {
+            Path png = dir.resolve(k + ".png");
+            if (Files.exists(png)) builder.addData("assets/minecraft/textures/gui/sprites/boss_bar/" + k + ".png", Files.readAllBytes(png));
         }
     }
 

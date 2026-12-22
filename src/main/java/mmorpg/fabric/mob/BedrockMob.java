@@ -63,6 +63,8 @@ public abstract class BedrockMob extends PathfinderMob {
     private String barKey = "";
     private String rowKey = "";
     private int barSentAt = -100;
+    /** holdBarFor 로 붙든 사람 → 그때까지 (세계 시각) */
+    private final Map<UUID, Long> barKeep = new java.util.HashMap<>();
 
     // 클라이언트: 동기화된 글자를 읽은 것 (글자가 바뀔 때만 다시 읽음)
     private String propsSrc = "";
@@ -284,6 +286,30 @@ public abstract class BedrockMob extends PathfinderMob {
         return bossRow;
     }
 
+    /**
+     * 이 사람에게 막대를 보임 (없으면 막대 → 아래 줄 차례로 — 화면의 보스 막대는 받은 차례로 쌓임). 보스 모듈도 부름 (공허의 기사 · 헬 — 싸움터 둘레 사람에게
+     * 10틱마다, 예전 시간 막대처럼 엔티티 틱과 따로)
+     */
+    public void showBarTo(ServerPlayer p) {
+        ServerBossEvent bar = bossBar();
+        if (bar == null || p == null || p.isRemoved() || !isAlive() || hideBarsFor.test(p)) return;
+        refreshBar(false);
+        if (!bar.getPlayers().contains(p)) {
+            bar.addPlayer(p);
+            if (bossRow.getPlayers().contains(p)) bossRow.removePlayer(p);
+            bossRow.addPlayer(p);
+        } else if (!bossRow.getPlayers().contains(p)) {
+            bossRow.addPlayer(p);
+        }
+    }
+
+    /** 보스 모듈이 정한 사람 (싸움터 둘레) 에게 ticks 동안 막대를 붙들어 둠 — hud_range 밖이어도 이 동안은 떼지 않음 (막대가 깜박이지 않게) */
+    public void holdBarFor(ServerPlayer p, int ticks) {
+        if (p == null) return;
+        barKeep.put(p.getUUID(), level().getGameTime() + ticks);
+        showBarTo(p);
+    }
+
     /** 막대 위 이름 글자를 바꿈 (베드락 서식 글자 — null 이면 이름표로) */
     public void setBarName(String text) {
         barName = text;
@@ -366,14 +392,15 @@ public abstract class BedrockMob extends PathfinderMob {
         bar.setProgress(Math.max(0F, Math.min(1F, getHealth() / Math.max(1F, getMaxHealth()))));
         refreshBar(false);
         if (tickCount % 10 != 0) return;
+        long now = level.getGameTime();
+        barKeep.values().removeIf(t -> t < now);
         double r = def.bossRange() > 0 ? def.bossRange() : 40;
         for (ServerPlayer p : level.players()) {
-            boolean near = p.distanceToSqr(this) <= r * r && isAlive() && !hideBarsFor.test(p);
-            if (near && !bar.getPlayers().contains(p)) {
-                bar.addPlayer(p);
-                if (bossRow.getPlayers().contains(p)) bossRow.removePlayer(p);
-                bossRow.addPlayer(p);
-            } else if (!near && bar.getPlayers().contains(p)) {
+            Long keep = barKeep.get(p.getUUID());
+            boolean held = keep != null && keep >= now;
+            boolean near = (p.distanceToSqr(this) <= r * r || held) && isAlive() && !hideBarsFor.test(p);
+            if (near) showBarTo(p);
+            else if (bar.getPlayers().contains(p)) {
                 bar.removePlayer(p);
                 bossRow.removePlayer(p);
             }
