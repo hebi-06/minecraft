@@ -302,7 +302,10 @@ public final class VanillaForms {
     }
 
     private static void open(ServerPlayer sp, String title, List<DialogBody> body, List<Input> inputs, List<ActionButton> actions, ActionButton exit) {
-        CommonDialogData common = new CommonDialogData(Component.literal(title), Optional.empty(), true, false, DialogAction.WAIT_FOR_RESPONSE, body, inputs);
+        // 2026-12-23 누른 뒤 할 일 = 그대로 (NONE — pause 가 false 라 쓸 수 있음): 예전 WAIT_FOR_RESPONSE 는 누를 때마다 "서버를 기다리는 중입니다" 화면 (뒤로 (3초)) 이
+        // 끼었음 (사용자 "저거 서버를 기다리는중입니다 안뜨게 할 수 없음? 저거 때문에 흐름이 너무 끊김"). 이제 대화창이 그대로 있다가 서버가 다음 창을 열면 바뀌고, 흐름이
+        // 끝나면 Forms.respond → close 가 ClientboundClearDialogPacket 으로 닫음. 두 번 눌러도 늦게 온 응답 (창 번호가 다름) 은 Forms 가 버림
+        CommonDialogData common = new CommonDialogData(Component.literal(title), Optional.empty(), true, false, DialogAction.NONE, body, inputs);
         DIALOGS.add(sp.getUUID());
         Holder<net.minecraft.server.dialog.Dialog> last = Holder.direct(new MultiActionDialog(common, actions, Optional.of(exit), 1));
         Lead lead = LEADS.remove(sp.getUUID());
