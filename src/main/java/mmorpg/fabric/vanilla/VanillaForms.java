@@ -182,7 +182,7 @@ public final class VanillaForms {
         int id = c.id();
         gui.formId = id;
         // 2026-11-08 메뉴와 같은 남색 · 금테 바탕 (form_<줄> — 칸 틀 · 가방 판) + 제목 글자 (VanillaGui.containerTitle)
-        Component title = VanillaGui.containerTitle(rows, c.title());
+        Component title = VanillaGui.containerTitle(rows, c.title(), c.body()); // 2026-12-24 본문은 오른쪽 날개 (VanillaWings)
         if (!reuse || !title.equals(gui.getTitle())) gui.setTitle(title);
         int cells = rows * 9;
         for (int i = 0; i < cells; i++) gui.clearSlot(i);

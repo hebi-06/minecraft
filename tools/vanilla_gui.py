@@ -1727,6 +1727,28 @@ def quest_page():
     return c.final()
 
 
+# ------------------------------------------------------------------ 날개 판 (넓은 창)
+
+WING_W = 120
+
+
+def wing_page(rows):
+    """2026-12-24 넓은 창 날개 (사용자 "shift + F 로 들어가는 UI 가로로 늘리기" · "UI 크기 키우기 — 메뉴 · 상점 · 대화 창"): 상자 창 (줄 rows — 메뉴는 6)
+    옆에 붙는 판 WING_W × 창 높이 (112 + 18 × rows). 머리 띠 (y 3 ~ 16 — 제목 글자는 서버가 줄 글꼴 0 으로) · 글 판 (y 19 ~ 아래 − 4 — 큰 글자 줄은
+    서버가 VanillaWings 로). 창 왼쪽 (x −123) · 오른쪽 (x 179) 에 같은 그림 — 그림 너비 + 1 만큼 나아감"""
+    bottom = 112 + 18 * rows
+    c = Canvas(w=WING_W)
+    c.rect(0, 0, WING_W - 1, bottom, VOID)
+    gold_frame(c, 0, 0, WING_W - 1, bottom, PANEL)
+    thin_frame(c, 3, 3, WING_W - 4, 16, PANEL_LO, edge=GOLD_DK, r=2)
+    # 머리 띠 양 끝 작은 마름모 (금)
+    for cx in (8, WING_W - 9):
+        for dx, dy in ((0, -1), (-1, 0), (0, 0), (1, 0), (0, 1)):
+            c.put(cx + dx, 9 + dy, GOLD_HI if (dx, dy) == (0, 0) else GOLD)
+    thin_frame(c, 3, 19, WING_W - 4, bottom - 4, PANEL_HI, edge=GOLD_LO, r=2, glow=(WING_W // 2, 70, 100, GLOW, 0.3))
+    return c.img
+
+
 PAGES = [("menu_home", menu_home), ("menu_stats", menu_stats), ("menu_equip", menu_equip), ("menu_skills", menu_skills),
          ("menu_tree", menu_tree), ("menu_gacha", menu_gacha), ("menu_gacha_confirm", menu_gacha_confirm), ("menu_cosmetic", menu_cosmetic)] + \
         [("form_%d" % n, (lambda n=n: form_page(n))) for n in range(1, 7)] + \
@@ -1734,7 +1756,8 @@ PAGES = [("menu_home", menu_home), ("menu_stats", menu_stats), ("menu_equip", me
         [("talk_n%d" % n, (lambda n=n: talk_page(False, n))) for n in range(1, 5)] + \
         [("talk_w%s%d_%s" % (fn, n, ab), (lambda n=n, f=(fn == "f"), k=k: talk_half(f, n, k))) for fn in ("f", "n") for n in range(1, 5)
          for k, ab in ((0, "a"), (1, "b"))] + \
-        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage)]
+        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage)] + \
+        [("wing_%d" % n, (lambda n=n: wing_page(n))) for n in range(1, 7)]
 
 
 def main():

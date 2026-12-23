@@ -220,6 +220,8 @@ public final class VanillaMenu {
                     case RELIC -> VanillaRelicPage.render(this, t);
                     case STORAGE -> VanillaStoragePage.render(this, t);
                 }
+                // 2026-12-24 넓은 창: 위 탭 쪽 양옆 날개 (내 정보 · 조작 / 총 스펙 · 스탯 / 총 스펙 · 무기 / 스킬 키 · 룬 칸 — VanillaWings)
+                if (!ownWindow(page) && page != Page.TREE) VanillaWings.menu(this, t);
                 return null;
             });
             // 2026-12-24 처음 안내 (quest.Guide): 그 걸음의 아이템이 가방에서 빛남 (장비 쪽 — 갑옷 · 장신구, 아티팩트 판 — 아티팩트)

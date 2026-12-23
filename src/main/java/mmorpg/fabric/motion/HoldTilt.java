@@ -16,7 +16,7 @@ public final class HoldTilt {
     /** 손잡이 (오른팔 공간 — 왼팔은 x 를 뒤집음) */
     public static final Vector3f GRIP = new Vector3f(-0.0625F, 0.5625F, 0.0F);
     private static final Quaternionf Q0 = new Quaternionf(-0.34202F, 0.0F, 0.0F, 0.93969F).normalize(); // axe · greatsword · hammer · lance · scepter · scythe · sword
-    private static final Quaternionf Q1 = new Quaternionf(0.41469F, 0.0F, 0.0F, 0.90996F).normalize(); // bow
+    private static final Quaternionf Q1 = new Quaternionf(0.29126F, -0.07899F, 0.03683F, 0.95266F).normalize(); // bow
     private static final Quaternionf Q2 = new Quaternionf(-0.57358F, 0.0F, 0.0F, 0.81915F).normalize(); // wand
 
     /** 무기 종류의 예전 자세로 돌리는 회전 (오른팔 · 지금 쉬는 자세 → 예전) — 바꾸지 않은 종류는 null */

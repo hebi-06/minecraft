@@ -47,7 +47,9 @@ public final class VanillaGui {
      * 2026-12-23 대화창 큰 글자 (갈무리11 — 사용자 "저러면 너무 가독성이 떨어지지 않나"): 글자 위 y (창 위 기준) 16px 줄 — 글꼴 rpg:gm&lt;y&gt; (talk_text.png) ·
      * 굵은 이름 rpg:gb&lt;y&gt; (talk_bold.png)
      */
-    public static final int[] BIG_LINES = {20, 36, 52, 68, 84, 100, 116, 132, 148, 164};
+    public static final int[] BIG_LINES = {20, 36, 52, 68, 84, 100, 116, 132, 148, 164,
+            // 2026-12-24 넓은 창 날개 (VanillaWings — 판이 창 아래 끝까지)
+            180, 196};
     public static final int[] BOLD_LINES = {34};
     /** 숫자 글꼴 (갈무리7) 의 세로 자리 d: 줄 1 ~ 5 가운데 (35 · 53 · 71 · 89 · 107 — 장비 강화 +N) · 스탯 값 (68) · 효과 (78) · 아래 판 (138 · 156 · 174 · 196) */
     public static final int[] NUM_LINES = {35, 53, 68, 71, 78, 89, 107, 138, 156, 174, 196};
@@ -85,7 +87,12 @@ public final class VanillaGui {
         TALK_WF1_A("talk_wf1_a"), TALK_WF1_B("talk_wf1_b"), TALK_WF2_A("talk_wf2_a"), TALK_WF2_B("talk_wf2_b"),
         TALK_WF3_A("talk_wf3_a"), TALK_WF3_B("talk_wf3_b"), TALK_WF4_A("talk_wf4_a"), TALK_WF4_B("talk_wf4_b"),
         TALK_WN1_A("talk_wn1_a"), TALK_WN1_B("talk_wn1_b"), TALK_WN2_A("talk_wn2_a"), TALK_WN2_B("talk_wn2_b"),
-        TALK_WN3_A("talk_wn3_a"), TALK_WN3_B("talk_wn3_b"), TALK_WN4_A("talk_wn4_a"), TALK_WN4_B("talk_wn4_b");
+        TALK_WN3_A("talk_wn3_a"), TALK_WN3_B("talk_wn3_b"), TALK_WN4_A("talk_wn4_a"), TALK_WN4_B("talk_wn4_b"),
+        /**
+         * 2026-12-24 넓은 창 날개 (VanillaWings — 사용자 "shift + F 로 들어가는 UI 가로로 늘리기" · "UI 크기 키우기 — 메뉴 · 상점"): 120 × 창 높이 (상자 창 줄
+         * 1 ~ 6 — 메뉴는 6), 창 왼쪽 x −123 · 오른쪽 x 179 (tools/vanilla_gui.py wing_page)
+         */
+        WING1("wing_1"), WING2("wing_2"), WING3("wing_3"), WING4("wing_4"), WING5("wing_5"), WING6("wing_6");
 
         public final String file;
 
@@ -126,6 +133,39 @@ public final class VanillaGui {
         };
         String plain = title == null ? "" : title.replaceAll("§.", "").trim();
         return new Title().background(bg).text(TITLE_X, 0, fit(plain, BG_W - 2 * TITLE_X), CREAM).build();
+    }
+
+    /**
+     * 2026-12-24 넓은 창 (사용자 "UI 크기 키우기 — 상점"): 상자 창 제목 + 오른쪽 날개에 본문 글 (예전에는 정보 단추의 설명 상자에만 — 상점의 구매 확인 · 가격 ·
+     * 보유 금화 · 쓰는 법). 본문이 날개를 넘치면 마지막 줄 "…" (정보 단추는 그대로 — 다 읽기)
+     */
+    public static Component containerTitle(int rows, String title, String body) {
+        if (body == null || body.isEmpty()) return containerTitle(rows, title);
+        Bg bg = switch (Math.max(1, Math.min(6, rows))) {
+            case 1 -> Bg.FORM1;
+            case 2 -> Bg.FORM2;
+            case 3 -> Bg.FORM3;
+            case 4 -> Bg.FORM4;
+            case 5 -> Bg.FORM5;
+            default -> Bg.FORM6;
+        };
+        String plain = title == null ? "" : title.replaceAll("§.", "").trim();
+        Title t = new Title().background(bg).text(TITLE_X, 0, fit(plain, BG_W - 2 * TITLE_X), CREAM);
+        // 베드락 창이 바꾸던 자리표 ({slot:N} · {item}) 는 뺌 — 그 칸의 아이템은 창에 보임
+        String clean = body.replaceAll("\\{slot:\\d+\\}", "").replace("{item}", "");
+        List<VanillaWings.Line> lines = VanillaWings.wrap(VanillaWings.light(clean), CREAM);
+        // 빈 줄이 이어지거나 끝에 있으면 뺌
+        List<VanillaWings.Line> tidy = new java.util.ArrayList<>();
+        for (VanillaWings.Line l : lines) if (!(l.empty() && (tidy.isEmpty() || tidy.get(tidy.size() - 1).empty()))) tidy.add(l);
+        while (!tidy.isEmpty() && tidy.get(tidy.size() - 1).empty()) tidy.remove(tidy.size() - 1);
+        int room = VanillaWings.lines(rows).size();
+        if (tidy.size() > room && room > 0) {
+            tidy = new java.util.ArrayList<>(tidy.subList(0, room));
+            VanillaWings.Line last = tidy.get(room - 1);
+            tidy.set(room - 1, VanillaWings.Line.text(VanillaWings.fit(last.label() + "…", VanillaWings.TEXT_W), last.labelRgb()));
+        }
+        VanillaWings.wing(t, VanillaWings.RIGHT, rows, "설명", tidy);
+        return t.build();
     }
 
     /** 바닐라 클라이언트면 containerTitle, 모드 클라이언트면 글자 그대로 */
