@@ -3057,112 +3057,161 @@ def warlock_back(A, B):
     return backdrop(mix(A, WARLOCK_NIGHT, 0.88), mix(A, (96, 10, 26), 0.5))
 
 
-def warlock_lance(A, B):
-    # 생귄 랜스: 왼쪽 아래에서 오른쪽 위로 날아가는 핏빛 창 (가시 둘 · 흰 맥) · 창으로 빨려 드는 핏방울 · 창끝의 금빛 반짝임
-    tail, tip = (3.5, 28.5), (28.5, 3.5)
+def _spear_masks(body, vein, tail, tip, w=1.0):
+    """피의 창 하나 (꼬리 → 촉): 가는 대 · 긴 육각 촉 (넓어졌다 곧게 · 뾰족한 끝) · 촉 가운데 핏줄"""
     L = math.hypot(tip[0] - tail[0], tip[1] - tail[1])
     ux, uy = (tip[0] - tail[0]) / L, (tip[1] - tail[1]) / L
     px, py = -uy, ux
-    prof = [(0.0, 0.5), (0.4, 1.3), (0.6, 1.6), (0.64, 3.2), (0.68, 1.7), (0.74, 2.0), (0.77, 3.0), (0.82, 2.4), (1.0, 0.0)]
-    left = [(tail[0] + ux * L * t + px * w, tail[1] + uy * L * t + py * w) for t, w in prof]
-    right = [(tail[0] + ux * L * t - px * w, tail[1] + uy * L * t - py * w) for t, w in prof]
-    lance = mask()
-    poly(lance, left + right[::-1])
-    vein = mask()
-    line(vein, [(tail[0] + ux * L * 0.2, tail[1] + uy * L * 0.2), (tail[0] + ux * L * 0.9, tail[1] + uy * L * 0.9)], 0.55)
+    prof = [(0.0, 0.42 * w), (0.6, 0.42 * w), (0.66, 1.25 * w), (0.7, 1.5 * w), (0.86, 1.5 * w), (1.0, 0.0)]
+    left = [(tail[0] + ux * L * t + px * q, tail[1] + uy * L * t + py * q) for t, q in prof]
+    right = [(tail[0] + ux * L * t - px * q, tail[1] + uy * L * t - py * q) for t, q in prof]
+    poly(body, left + right[::-1])
+    line(vein, [(tail[0] + ux * L * 0.66, tail[1] + uy * L * 0.66), (tail[0] + ux * L * 0.92, tail[1] + uy * L * 0.92)], 0.5 * w)
+
+
+def warlock_rain(A, B):
+    # 2026-12-23 생귄 레인: 왼쪽 위 (등 뒤 부채) 에서 오른쪽 아래 과녁 하나로 휘어 모여 드는 피의 창 셋 (뒤에 옅은 빛 자국) · 과녁에서 터지는 핏빛 · 튀는 핏방울
+    body, vein, trail = mask(), mask(), mask()
+    for (tail, tip, w) in (((1.5, 17.5), (16.5, 27.0), 1.0), ((3.5, 3.5), (21.5, 21.5), 1.15), ((17.5, 1.5), (27.0, 16.5), 1.0)):
+        _spear_masks(body, vein, tail, tip, w)
+        line(trail, [(tail[0] - (tip[0] - tail[0]) * 0.18, tail[1] - (tip[1] - tail[1]) * 0.18), tail], 0.7)
+    burst = mask()
+    star(burst, 26.8, 26.8, 4.2, 0.3, 45)
+    disc(burst, 26.8, 26.8, 1.5)
     drops = mask()
-    for (x, y, r, a) in ((8.0, 16.5, 1.3, 50), (15.5, 26.5, 1.3, -130), (4.5, 21.0, 1.1, 30), (21.5, 29.0, 1.0, -150), (12.0, 9.5, 1.0, 70)):
-        drop(drops, x, y, r, ang=a + 180)
-    glint = sparkles(((27.0, 5.0, 3.4),))
-    subject = stack(layer(drops, mix(A, WHITE, 0.3), A), layer(lance, BLOOD_HI, BLOOD_C, WHITE, BLOOD_LO, axis=(0.7, 0.7)), layer(vein, (255, 196, 196), BLOOD_HI),
-                    layer(glint, WHITE, B))
-    return finish(subject, [glow(lance, A, 2.0, 1.0), glow(drops, A, 1.2, 0.8), glow(glint, B, 1.4, 1.0)], warlock_back(A, B))
+    for (x, y, r, a) in ((29.5, 22.0, 0.9, -60), (22.0, 29.5, 0.9, -30), (30.0, 29.0, 0.8, -45)):
+        drop(drops, x, y, r, ang=a)
+    subject = stack(layer(trail, mix(A, WHITE, 0.2), A), layer(body, BLOOD_HI, BLOOD_C, WHITE, BLOOD_LO, axis=(0.7, 0.7)), layer(vein, (255, 214, 210), BLOOD_HI),
+                    layer(burst, WHITE, mix(A, WHITE, 0.4)), layer(drops, BLOOD_HI, BLOOD_C))
+    return finish(subject, [glow(body, A, 1.8, 1.0), glow(burst, A, 2.0, 1.0), glow(trail, A, 1.0, 0.6)], warlock_back(A, B))
 
 
-def warlock_mire(A, B):
-    # 크림슨 마이어: 아래에 넓게 번진 핏물 웅덩이 (물결 고리 둘) · 가운데에서 솟구치는 가는 핏물 줄기 (꼭대기 방울) · 둘레로 튀어 오른 왕관 물보라 · 튀는 핏방울
+def _blood_sword(blade, guard, grip, vein, tip, end, bw=1.6):
+    """피의 검 하나 (자루 끝 → 칼끝): 곧은 넓은 결정 날 · 마름모 칼끝 · 곧은 코등이 · 손잡이 · 가운데 핏줄 (사용자 "단면이 깔끔했으면")"""
+    L = math.hypot(tip[0] - end[0], tip[1] - end[1])
+    ux, uy = (tip[0] - end[0]) / L, (tip[1] - end[1]) / L
+    px, py = -uy, ux
+    g = (end[0] + ux * L * 0.3, end[1] + uy * L * 0.3)
+    shoulder = (tip[0] - ux * bw * 1.1, tip[1] - uy * bw * 1.1)
+    poly(blade, [(g[0] + px * bw, g[1] + py * bw), (shoulder[0] + px * bw, shoulder[1] + py * bw), tip, (shoulder[0] - px * bw, shoulder[1] - py * bw),
+                 (g[0] - px * bw, g[1] - py * bw)])
+    line(guard, [(g[0] + px * 3.4, g[1] + py * 3.4), (g[0] - px * 3.4, g[1] - py * 3.4)], 1.4)
+    line(grip, [g, end], 1.1)
+    disc(grip, end[0], end[1], 1.0)
+    line(vein, [(g[0] + ux * 1.2, g[1] + uy * 1.2), (shoulder[0] - ux * 0.8, shoulder[1] - uy * 0.8)], 0.55)
+
+
+def warlock_cross(A, B):
+    # 2026-12-23 크림슨 크로스: X 자로 교차한 두 피의 검 (자루가 아래 양쪽 · 칼끝이 위 양쪽) · 뒤로 X 자 핏빛 참격 빛 · 교차점의 반짝임
+    blade, guard, grip, vein = mask(), mask(), mask(), mask()
+    _blood_sword(blade, guard, grip, vein, (5.0, 4.5), (26.5, 28.0))
+    _blood_sword(blade, guard, grip, vein, (27.0, 4.5), (5.5, 28.0))
+    slash = mask()
+    crescent(slash, 32.0, 32.0, 25.0, 1.8, 190, 260, taper=True)
+    crescent(slash, 0.0, 32.0, 25.0, 1.8, 280, 350, taper=True)
+    glint = sparkles(((16.0, 14.6, 3.0),))
+    dark = (70, 12, 24)
+    subject = stack(layer(slash, mix(A, WHITE, 0.35), A), layer(grip, dark, (24, 4, 8)), layer(blade, BLOOD_HI, BLOOD_C, WHITE, BLOOD_LO, axis=(0.6, 0.8)),
+                    layer(vein, (255, 214, 210), BLOOD_HI), layer(guard, BLOOD_C, dark, BLOOD_HI, None), layer(glint, WHITE, B))
+    return finish(subject, [glow(blade, A, 2.0, 1.0), glow(slash, A, 1.4, 0.9), glow(glint, B, 1.2, 1.0)], warlock_back(A, B))
+
+
+def _bat_wing(memb, bone, side):
+    """박쥐 날개 하나 (side −1 왼 · +1 오른): 몸 (16, 16) 에서 팔꿈치 · 손목으로 오른 뼈 → 손가락 넷 · 손가락 사이 안으로 휜 막"""
+    def X(x):
+        return 16.0 + side * (x - 16.0)
+    root, elbow, wrist = (16.0, 15.5), (11.5, 9.0), (6.0, 6.0)
+    tips = [(1.0, 9.0), (1.2, 16.0), (4.2, 21.5), (10.0, 22.0)]
+    pts = [root, elbow, wrist, tips[0]]
+    seq = tips + [(14.5, 20.0)]
+    for a, b in zip(seq[:-1], seq[1:]):
+        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        c = (mid[0] + (wrist[0] - mid[0]) * 0.42, mid[1] + (wrist[1] - mid[1]) * 0.42)
+        for k in range(1, 9):
+            t = k / 8
+            pts.append(((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]))
+    poly(memb, [(X(x), y) for x, y in pts])
+    line(bone, [(X(root[0]), root[1]), (X(elbow[0]), elbow[1]), (X(wrist[0]), wrist[1])], 1.25)
+    for tx, ty in tips[:3]:
+        line(bone, [(X(wrist[0]), wrist[1]), (X(tx), ty)], 0.7)
+    line(bone, [(X(wrist[0]), wrist[1]), (X(wrist[0] + 1.2), wrist[1] - 3.5)], 0.9)
+
+
+def warlock_wings(A, B):
+    # 2026-12-23 블러드 윙: 가운데 피의 심장에서 양옆으로 활짝 편 박쥐 날개 한 쌍 (반투명 핏빛 막 · 검붉은 뼈 · 손목 발톱) · 둘레 핏방울 · 위로 오르는 빛
+    memb, bone = mask(), mask()
+    _bat_wing(memb, bone, -1)
+    _bat_wing(memb, bone, 1)
+    heart = heart_mask(16.0, 17.5, 3.6)
+    drops = mask()
+    for (x, y, r, a) in ((9.0, 27.0, 1.0, 90), (23.0, 27.5, 1.0, 90), (16.0, 28.5, 1.1, 90)):
+        drop(drops, x, y, r, ang=a)
+    sp = sparkles(((16.0, 6.0, 2.2), (3.0, 26.5, 1.2), (29.0, 26.5, 1.2)))
+    subject = stack(layer(memb, BLOOD_C, BLOOD_LO, BLOOD_HI, None, axis=(0, 1)), layer(bone, (96, 16, 30), (30, 4, 10), BLOOD_HI, None),
+                    layer(heart, BLOOD_HI, BLOOD_C, WHITE, BLOOD_LO), layer(drops, BLOOD_HI, BLOOD_C), layer(sp, WHITE, B))
+    return finish(subject, [glow(memb, A, 1.6, 0.9), glow(heart, A, 2.2, 1.0), glow(sp, B, 1.0, 0.8)], warlock_back(A, B))
+
+
+def warlock_chain(A, B):
+    # 2026-12-23 블러드 체인: 아래 핏물 웅덩이에서 솟아 휘는 피의 사슬 셋 (고리가 앞 · 옆으로 엇갈림 — 끝은 가시) · 사슬을 타고 오르는 핏방울
     pool = mask()
     d = ImageDraw.Draw(pool)
-    d.ellipse([P(2.5, 20.5), P(29.5, 29.5)], fill=255)
-    for (x, y, r) in ((4.0, 27.0, 2.2), (28.0, 24.0, 2.0), (9.0, 29.2, 1.6), (24.0, 29.4, 1.5)):
-        disc(pool, x, y, r)
-    ripples = mask()
-    d = ImageDraw.Draw(ripples)
-    d.ellipse([P(6.5, 22.5), P(25.5, 28.5)], outline=255, width=int(0.8 * SS))
-    jet = mask()
-    poly(jet, [(14.2, 24.5), (14.9, 10.0), (17.1, 10.0), (17.8, 24.5)])
-    disc(jet, 16.0, 7.6, 2.3)
-    crown = mask()
-    for k in range(7):
-        a = math.radians(180 + 15 + k * 25)
-        bx, by = 16.0 + math.cos(a) * 5.0, 23.0 + math.sin(a) * 1.6
-        tx, ty = 16.0 + math.cos(a) * 9.0, 23.0 + math.sin(a) * 1.6 - (5.5 - abs(k - 3) * 0.9)
-        pa = math.atan2(ty - by, tx - bx) + math.pi / 2
-        poly(crown, [(bx + math.cos(pa) * 1.5, by + math.sin(pa) * 1.5), (tx, ty), (bx - math.cos(pa) * 1.5, by - math.sin(pa) * 1.5)])
-        disc(crown, tx, ty - 0.6, 1.1)
+    d.ellipse([P(2.0, 22.5), P(30.0, 30.0)], fill=255)
+    links, edges, spikes = mask(), mask(), mask()
+    paths = (((7.0, 26.0), (3.5, 15.0), (8.0, 4.5)), ((16.0, 26.5), (16.5, 15.0), (15.0, 3.0)), ((25.0, 26.0), (29.5, 16.0), (24.5, 5.0)))
+    for (a, c, b) in paths:
+        n = 7
+        pts = []
+        for k in range(n + 1):
+            t = k / n
+            pts.append(((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]))
+        for k in range(n):
+            x0, y0 = pts[k]
+            x1, y1 = pts[k + 1]
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            if k % 2 == 0:
+                ImageDraw.Draw(links).ellipse([P(cx - 1.2, cy - 1.9), P(cx + 1.2, cy + 1.9)], outline=255, width=int(0.75 * SS))
+            else:
+                line(edges, [(x0 + (x1 - x0) * 0.1, y0 + (y1 - y0) * 0.1), (x1 - (x1 - x0) * 0.1, y1 - (y1 - y0) * 0.1)], 0.9)
+        ux, uy = b[0] - pts[-2][0], b[1] - pts[-2][1]
+        L = math.hypot(ux, uy)
+        ux, uy = ux / L, uy / L
+        poly(spikes, [(b[0] - uy * 1.3, b[1] + ux * 1.3), (b[0] + ux * 3.0, b[1] + uy * 3.0), (b[0] + uy * 1.3, b[1] - ux * 1.3)])
     drops = mask()
-    for (x, y, r, a) in ((7.0, 9.0, 1.2, -60), (25.0, 7.5, 1.2, -120), (4.5, 16.0, 1.0, -30), (27.5, 15.5, 1.0, -150), (11.5, 3.5, 0.9, -80), (21.0, 3.0, 0.9, -100)):
-        drop(drops, x, y, r, ang=a + 180)
-    subject = stack(layer(pool, BLOOD_C, BLOOD_LO, BLOOD_HI, None, axis=(0, 1)), layer(ripples, mix(A, WHITE, 0.35), A),
-                    layer(crown, BLOOD_HI, BLOOD_C, None, BLOOD_LO), layer(jet, BLOOD_HI, BLOOD_C, mix(BLOOD_HI, WHITE, 0.4), BLOOD_LO, axis=(1, 0)),
-                    layer(drops, mix(A, WHITE, 0.3), A))
-    return finish(subject, [glow(lighter(jet, crown), A, 1.8, 1.0), glow(pool, A, 1.4, 0.8), glow(drops, A, 1.0, 0.8)], warlock_back(A, B))
-
-def warlock_nova(A, B):
-    # 블러드 노바: 가운데 고동치는 피의 심장 · 둘레 여섯 곳에서 심장으로 빨려 드는 핏방울 (꼬리가 바깥) · 그 바깥으로 터져 나가는 금빛 충격 고리 (네 조각)
-    heart = heart_mask(16.0, 16.0, 7.0)
-    shine = mask()
-    disc(shine, 12.8, 12.4, 1.5)
-    drops = mask()
-    for i in range(6):
-        a = math.radians(-90 + i * 60)
-        x, y = 16.0 + math.cos(a) * 10.8, 16.0 + math.sin(a) * 10.8
-        drop(drops, x, y, 1.4, ang=math.degrees(a))
-    arcs = mask()
-    for i in range(4):
-        crescent(arcs, 16.0, 16.0, 14.8, 1.3, 15 + i * 90, 75 + i * 90, taper=True)
-    subject = stack(layer(arcs, mix(B, WHITE, 0.45), B), layer(drops, mix(A, WHITE, 0.25), A), layer(heart, BLOOD_HI, BLOOD_C, WHITE, BLOOD_LO, axis=(0.5, 1)),
-                    layer(shine, WHITE, mix(A, WHITE, 0.6)))
-    return finish(subject, [glow(heart, A, 2.6, 1.0), glow(arcs, B, 1.2, 0.9), glow(drops, A, 1.0, 0.8)], warlock_back(A, B))
-
-def warlock_ash(A, B):
-    # 애시본: 세 갈래로 치솟는 핏빛 불기둥 (속은 금빛) · 그 안에서 두 팔을 V 자로 펼치고 되살아나는 그림자 · 흩날리는 불티
-    f_out = lighter(flame_mask(16.0, 31.0, 28.0, 9.0), flame_mask(8.5, 31.0, 16.0, 5.0), flame_mask(23.5, 31.0, 18.0, 5.0))
-    f_in = lighter(flame_mask(16.0, 31.0, 24.0, 7.0), flame_mask(9.0, 31.0, 9.0, 2.6), flame_mask(23.0, 31.0, 10.0, 2.6))
-    sil = mask()
-    disc(sil, 16.0, 14.0, 2.2)
-    poly(sil, [(13.9, 16.8), (18.1, 16.8), (18.8, 27.5), (13.2, 27.5)])
-    line(sil, [(14.4, 17.4), (10.2, 11.0)], 1.6)
-    line(sil, [(17.6, 17.4), (21.8, 11.0)], 1.6)
-    embers = mask()
-    for (x, y, r) in ((5.0, 9.0, 1.0), (27.0, 7.0, 1.1), (7.5, 4.0, 0.8), (25.0, 14.0, 0.8), (21.0, 3.0, 0.9)):
-        star(embers, x, y, r * 1.6, 0.3, 45)
-    subject = stack(layer(f_out, mix(A, B, 0.35), A, mix(B, WHITE, 0.3), mix(A, (0, 0, 0), 0.4)), layer(f_in, WHITE, B), layer(sil, (46, 18, 22), (14, 4, 8)),
-                    layer(embers, WHITE, B))
-    return finish(subject, [glow(f_out, A, 2.2, 1.0), glow(f_in, B, 1.6, 0.9), glow(embers, B, 1.0, 0.9)], warlock_back(A, B))
+    for (x, y, r) in ((11.5, 18.0, 0.9), (20.5, 12.0, 0.9), (12.0, 9.0, 0.8)):
+        drop(drops, x, y, r, ang=-90)
+    subject = stack(layer(pool, BLOOD_C, BLOOD_LO, BLOOD_HI, None, axis=(0, 1)), layer(edges, BLOOD_HI, BLOOD_C), layer(links, BLOOD_HI, BLOOD_C, WHITE, BLOOD_LO),
+                    layer(spikes, (255, 214, 210), BLOOD_HI), layer(drops, mix(A, WHITE, 0.3), A))
+    return finish(subject, [glow(lighter(links, edges), A, 1.6, 1.0), glow(pool, A, 1.4, 0.8), glow(spikes, A, 1.2, 0.9)], warlock_back(A, B))
 
 
 def warlock_ult(A, B):
-    # 블러드 뱅큇: 금빛 잔 (잔치) 에 차오른 핏물이 심장으로 솟고 · 잔 가장자리로 넘쳐 흐르는 핏물 · 둘레 금빛 반짝임
-    cup = mask()
-    bowl = [(7.5, 11.0), (24.5, 11.0)] + [(16.0 + 8.5 * math.cos(math.radians(a)), 11.0 + 8.0 * math.sin(math.radians(a))) for a in range(0, 181, 15)]
-    poly(cup, bowl)
-    poly(cup, [(15.0, 18.5), (17.0, 18.5), (17.4, 25.0), (14.6, 25.0)])
-    poly(cup, [(13.5, 24.5), (18.5, 24.5), (22.0, 28.5), (10.0, 28.5)])
-    rim = mask()
-    d = ImageDraw.Draw(rim)
-    d.ellipse([P(7.5, 9.6), P(24.5, 12.4)], fill=255)
-    heart = heart_mask(16.0, 6.4, 4.6)
-    spill = mask()
-    for (x, y, r, a) in ((8.6, 14.5, 1.2, 90), (23.4, 15.5, 1.2, 90), (11.0, 17.5, 0.9, 90)):
-        drop(spill, x, y, r, ang=a + 180)
-    line(spill, [(8.4, 11.5), (8.6, 13.5)], 1.2)
-    line(spill, [(23.6, 11.5), (23.4, 14.5)], 1.2)
-    sp = sparkles(((4.0, 5.0, 1.7), (28.0, 4.0, 1.5), (27.5, 22.0, 1.2), (4.5, 23.0, 1.2)))
-    gold_hi, gold_c, gold_lo = mix(B, WHITE, 0.45), B, mix(B, (110, 50, 10), 0.55)
-    subject = stack(layer(cup, gold_hi, gold_c, WHITE, gold_lo, axis=(1, 0)), layer(rim, BLOOD_C, BLOOD_LO, BLOOD_HI, None), layer(spill, BLOOD_HI, BLOOD_C),
-                    layer(heart, BLOOD_HI, BLOOD_C, WHITE, BLOOD_LO), layer(sp, WHITE, B))
-    return finish(subject, [glow(heart, A, 2.4, 1.0), glow(cup, B, 1.4, 0.7), glow(sp, B, 1.0, 0.8)], warlock_back(A, B))
+    # 2026-12-23 피의 창세록 (사용자 사진 — 검붉은 가시 왕관 · 붉게 빛나는 끝): 가운데 피의 왕관 (검붉은 테 · 가운데 핏빛 줄 · 가시 다섯 — 가운데가 가장 높음 · 끝이
+    # 빛남 · 이마 보석) · 뒤로 퍼지는 핏빛 빛살 · 테에서 흘러내리는 핏방울
+    band = mask()
+    poly(band, [(5.0, 21.0), (27.0, 21.0), (26.2, 26.0), (5.8, 26.0)])
+    line_m = mask()
+    line(line_m, [(5.8, 23.4), (26.2, 23.4)], 0.8)
+    spikes = mask()
+    for (x, h, w) in ((6.8, 9.0, 2.0), (11.4, 5.5, 2.3), (16.0, 1.8, 2.7), (20.6, 5.5, 2.3), (25.2, 9.0, 2.0)):
+        poly(spikes, [(x - w, 21.5), (x, h), (x + w, 21.5)])
+    tips = mask()
+    for (x, h) in ((6.8, 9.0), (11.4, 5.5), (16.0, 1.8), (20.6, 5.5), (25.2, 9.0)):
+        poly(tips, [(x - 0.8, h + 3.4), (x, h), (x + 0.8, h + 3.4)])
+    gem = mask()
+    poly(gem, [(16.0, 21.6), (17.6, 23.5), (16.0, 25.4), (14.4, 23.5)])
+    rays = mask()
+    for k in range(7):
+        a = math.radians(-165 + k * 25)
+        line(rays, [(16.0 + math.cos(a) * 12.0, 17.0 + math.sin(a) * 12.0), (16.0 + math.cos(a) * 15.5, 17.0 + math.sin(a) * 15.5)], 0.6)
+    drips = mask()
+    for (x, y, r) in ((9.0, 28.6, 0.8), (22.5, 29.0, 0.9)):
+        drop(drips, x, y, r, ang=90)
+    dark, deep = (62, 8, 20), (20, 2, 6)
+    subject = stack(layer(rays, mix(A, WHITE, 0.3), A), layer(spikes, BLOOD_C, BLOOD_LO, BLOOD_HI, deep, axis=(0, 1)), layer(tips, WHITE, BLOOD_HI),
+                    layer(band, dark, deep, BLOOD_C, None, axis=(0, 1)), layer(line_m, BLOOD_HI, BLOOD_C), layer(gem, WHITE, BLOOD_HI),
+                    layer(drips, BLOOD_HI, BLOOD_C))
+    return finish(subject, [glow(spikes, A, 2.0, 1.0), glow(tips, A, 1.4, 1.0), glow(rays, A, 1.2, 0.7)], warlock_back(A, B))
 
 
 # 2026-11-28 피닉스 가드는 지움 (이그드라실 워든 대신 — tools/job_skill_icons_awaken.py). 아래 불빛 값은 남김: 모듈 전체를 읽은 뒤 그림을 그려 앞의 용의 피
@@ -3409,10 +3458,10 @@ ICONS = {
     "saint_wing": saint_wing,
     "saint_bond": saint_bond,
     "saint_ult": saint_ult,
-    "warlock_lance": warlock_lance,
-    "warlock_mire": warlock_mire,
-    "warlock_nova": warlock_nova,
-    "warlock_ash": warlock_ash,
+    "warlock_rain": warlock_rain,
+    "warlock_cross": warlock_cross,
+    "warlock_wings": warlock_wings,
+    "warlock_chain": warlock_chain,
     "warlock_ult": warlock_ult,
     "darkknight_crunch": darkknight_crunch,
     "darkknight_lunge": darkknight_lunge,

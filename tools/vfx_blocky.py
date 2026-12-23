@@ -2541,12 +2541,243 @@ def chain_link():
     return m
 
 
+def blood_crystal(alpha=0.9):
+    """2026-12-23 피의 결정 (회색 — 계열 색 물들임 · 반투명, 워록 리메이크 피의 창 · 피의 검). 사용자 "단면이 깔끔했으면 좋겠음 울퉁 불퉁한게 아니라" → 잡티 · 핏줄 없이
+    매끈하게: 넓은 면은 가장자리 쪽이 밝은 부드러운 그러데이션 · 위로 지나가는 옅은 빛 띠 (프레임마다), 좁은 면은 밝게"""
+    def paint(w, h, face, rng, frame):
+        pl = pulse(frame)
+        ys, xs = np.mgrid[0:h, 0:w]
+        if face in ("east", "west", "north", "south") and w >= 3:
+            c = (w - 1) / 2
+            r = np.abs(xs - c) / max(c, 1)
+            g = ((h - 1 - ys) / max(1, h) - frame / FRAMES) % 1.0
+            v = 0.6 + 0.36 * r ** 2 + 0.14 * np.exp(-((g - 0.5) / 0.09) ** 2)
+            a = alpha * (0.86 + 0.14 * r)
+        else:
+            v = np.full((h, w), 0.95)
+            a = np.full((h, w), min(1.0, alpha + 0.08))
+        v = v * (0.9 + 0.1 * pl)
+        img = np.repeat(np.clip(v, 0, 1)[..., None], 3, -1)
+        return np.concatenate([img, np.clip(a, 0, 1)[..., None]], -1), None
+    return paint
+
+
+def blood_vein():
+    """2026-12-23 피의 결정 속 핏줄 (회색 — 속빛 물들임, 빛): 밝은 바탕 · 고동치듯 위로 오르는 더 밝은 띠"""
+    def paint(w, h, face, rng, frame):
+        v = np.full((h, w), 0.82)
+        band = ((np.arange(h)[::-1, None] - frame * max(1, h // FRAMES)) % max(6, h // 3)) < 2
+        v = np.where(np.broadcast_to(band, (h, w)), 1.0, v)
+        img = np.repeat(v[..., None], 3, -1)
+        return np.concatenate([img, np.ones((h, w, 1))], -1), None
+    return paint
+
+
+def blood_mats(m, animated=True):
+    """피의 결정 (물들임 0) · 핏줄 (물들임 1) · 엉긴 피 (검붉은 — 그대로) · 흰 날. animated = 빛 띠가 흐름 (피의 날개는 그림이 커서 멈춘 한 장)"""
+    m.mat("crys", Mat(blood_crystal(0.9), tint=0, glow=True, animated=animated))
+    m.mat("crys2", Mat(blood_crystal(0.97), tint=0, glow=True, animated=animated))
+    m.mat("vein", Mat(blood_vein(), tint=1, glow=True, animated=animated))
+    m.mat("clot", Mat(bevel("#5A0C1A", "#8E1A2E", "#2A040C", speck=0.0)))
+    m.mat("edge2", Mat(edge_light(0.85), glow=True))
+
+
+def _diamond(m, mat, cy, half, x0, x1, cz=8.0):
+    """YZ 면의 마름모 (X 둘레 45° — 꼭짓점이 위 · 아래 · 앞 · 뒤): 가운데 (8, cy, cz) · 꼭짓점까지 half"""
+    a = half * math.sqrt(2) / 2
+    m.box(mat, (x0, cy - a, cz - a), (x1, cy + a, cz + a), rot=("x", 45, (8, cy, cz)))
+
+
+def blood_spear():
+    """2026-12-23 피의 창 (워록 생귄 레인 — 사용자 "여러 개의 피의 창을 만들어 무수히 발사한다", 촉 +Y). 2판 — 사용자 "왜 화살처럼 보이냐 아래에 있는 깃 같은거 없애
+    애 엄연히 창이야": 꼬리 깃 · 작살 미늘 없앰 → 긴 엉긴 피 대 (양옆 핏줄 · 가운데 감은 결정 고리 둘) · 아래 끝 물미 (작은 결정 마름모) · 목 (결정 고리) · 긴 육각
+    촉 (아래 · 위 마름모 끝 + 곧은 날 — 매끈한 결정 · 가운데 솟은 핏줄 · 흰 날). 촉 끝 y 30.4 · 물미 끝 y −15.6 · 쥔 곳 (8, 2, 8)"""
+    m = BModel("blood_spear", "피의 창 (2026-12-23 2판 — 엉긴 피 대 · 긴 육각 결정 촉 · 물미, 계열 색은 서버가 물들임)", d=2.0)
+    blood_mats(m)
+    # 물미 (아래 끝 — 짧은 결정 마름모) · 덮개
+    _diamond(m, "crys2", -14.4, 1.2, 7.3, 8.7)
+    m.box("clot", (7.2, -14.0, 7.2), (8.8, -12.4, 8.8))
+    # 대 · 양옆 핏줄 · 가운데 감은 결정 고리 둘
+    m.box("clot", (7.45, -12.4, 7.45), (8.55, 16.2, 8.55))
+    m.box("vein", (7.3, -10.0, 7.8), (7.45, 14.6, 8.2))
+    m.box("vein", (8.55, -10.0, 7.8), (8.7, 14.6, 8.2))
+    for y in (-1.6, 1.4):
+        m.box("crys2", (7.25, y, 7.25), (8.75, y + 0.8, 8.75))
+    # 목 (엉긴 피 · 결정 고리)
+    m.box("clot", (7.1, 16.2, 7.1), (8.9, 18.6, 8.9))
+    m.box("crys2", (6.9, 17.2, 6.9), (9.1, 18.0, 9.1))
+    # 촉: 아래 마름모 끝 (목에서 벌어짐) · 곧은 날 · 위 마름모 끝 — 긴 육각
+    HW = 2.0
+    _diamond(m, "crys", 20.4, HW, 7.55, 8.45)
+    m.box("crys", (7.55, 20.4, 8 - HW), (8.45, 28.4, 8 + HW))
+    _diamond(m, "crys", 28.4, HW, 7.55, 8.45)
+    # 가운데 솟은 핏줄 · 흰 날 (곧은 날 양쪽)
+    m.box("vein", (7.4, 19.0, 7.7), (8.6, 28.8, 8.3))
+    m.box("edge2", (7.68, 20.4, 8 - HW - 0.35), (8.32, 28.4, 8 - HW))
+    m.box("edge2", (7.68, 20.4, 8 + HW), (8.32, 28.4, 8 + HW + 0.35))
+    return m
+
+
+def blood_sword():
+    """2026-12-23 피의 검 (워록 크림슨 크로스 — 사용자 "hp를 소모하여 피의 검을 만들어 전방을 휩쓴다 (좌우에 하나씩 피의 검을 만들어 교차하면서 한번씩 벰)"). 2판 —
+    사용자 "피의 검은 단면이 깔끔했으면 좋겠음 울퉁 불퉁한게 아니라": 톱니 · 가시 · 핏방울 없앰 → 한 장의 넓은 매끈한 결정 날 (곧은 양날 · 마름모 칼끝) · 가운데 솟은
+    핏줄 · 흰 날 테 (칼끝까지) · 곧은 엉긴 피 코등이 (양 끝 결정 마름모 · 가운데 핏줄 보석) · 손잡이 (결정 고리 둘) · 마름모 자루 끝. 룬 전용 검과 같은 쥔 곳 · 길이
+    (칼끝 y 약 31 · 자루 끝 y 약 −10.3 · 손잡이 (8, −3.5, 8))"""
+    m = BModel("blood_sword", "피의 검 (2026-12-23 2판 — 매끈한 결정 날 · 핏줄 · 흰 날 테, 계열 색은 서버가 물들임)", d=2.5)
+    blood_mats(m)
+    # 자루 끝 (마름모) · 손잡이 · 결정 고리 둘
+    _diamond(m, "crys2", -9.2, 1.1, 7.15, 8.85)
+    m.box("clot", (7.3, -8.6, 7.3), (8.7, 0.0, 8.7))
+    for y in (-6.2, -3.2):
+        m.box("crys2", (7.15, y, 7.15), (8.85, y + 0.7, 8.85))
+    # 코등이 (곧은 막대 · 양 끝 결정 마름모 · 가운데 핏줄 보석)
+    m.box("clot", (7.0, 0.0, 3.8), (9.0, 2.0, 12.2))
+    for z in (3.8, 12.2):
+        _diamond(m, "crys2", 1.0, 1.3, 7.1, 8.9, cz=z)
+    _diamond(m, "vein", 1.0, 0.95, 6.8, 9.2)
+    # 날: 한 장 (곧은 양날) · 마름모 칼끝 · 가운데 솟은 핏줄
+    HW, TOP = 3.1, 27.6
+    m.box("crys", (7.45, 2.0, 8 - HW), (8.55, TOP, 8 + HW))
+    _diamond(m, "crys", TOP, HW, 7.45, 8.55)
+    m.box("vein", (7.32, 2.0, 7.62), (8.68, TOP + 0.6, 8.38))
+    # 흰 날 테: 곧은 날 양쪽 · 칼끝 위 두 변 (마름모와 같이 돌린 가는 막대)
+    m.box("edge2", (7.62, 2.4, 8 - HW - 0.4), (8.38, TOP, 8 - HW))
+    m.box("edge2", (7.62, 2.4, 8 + HW), (8.38, TOP, 8 + HW + 0.4))
+    a = HW * math.sqrt(2) / 2
+    m.box("edge2", (7.62, TOP + a - 0.05, 8 - a), (8.38, TOP + a + 0.4, 8 + a + 0.4), rot=("x", 45, (8, TOP, 8)))
+    m.box("edge2", (7.62, TOP - a, 8 - a - 0.4), (8.38, TOP + a + 0.4, 8 - a + 0.05), rot=("x", 45, (8, TOP, 8)))
+    return m
+
+
+def _wing_geom(k=0.84):
+    """2026-12-23 피의 날개 뼈대 (날개 면 (z, y) — 뿌리 (0, 0) · 바깥 +z · 위 +y): 위팔 → 팔꿈치 → 아래팔 → 손목 → 손가락 넷 (끝) · 몸 쪽 막 끝"""
+    def d(a):
+        r = math.radians(a)
+        return np.array([math.cos(r), math.sin(r)])
+    UA, FA = (55.0, 13.0 * k), (20.0, 18.0 * k)
+    elbow = d(UA[0]) * UA[1]
+    wrist = elbow + d(FA[0]) * FA[1]
+    FING = [(6.0, 24.0 * k), (-28.0, 24.5 * k), (-60.0, 23.0 * k), (-94.0, 19.0 * k)]
+    tips = [wrist + d(a) * L for a, L in FING]
+    body = np.array([1.6, -5.2])
+    return {"UA": UA, "FA": FA, "elbow": elbow, "wrist": wrist, "FING": FING, "tips": tips, "body": body}
+
+
+def _wing_outline(g, n=10):
+    """막의 테두리 (날개 면 (z, y) 점들): 뿌리 → 팔꿈치 → 손목 → 손가락 끝마다 안으로 휜 물결 (손목 쪽으로 오목) → 몸 쪽 끝 → 뿌리"""
+    pts = [np.zeros(2), g["elbow"], g["wrist"]]
+    seq = g["tips"] + [g["body"]]
+    pts.append(seq[0])
+    for a, b in zip(seq[:-1], seq[1:]):
+        mid = (a + b) / 2
+        pull = g["wrist"] - mid
+        depth = 0.26 if b is not g["body"] else 0.18
+        ctrl = mid + pull * depth * 2
+        for i in range(1, n + 1):
+            t = i / n
+            pts.append((1 - t) ** 2 * a + 2 * (1 - t) * t * ctrl + t ** 2 * b)
+    return pts
+
+
+def wing_membrane(outline, z0, z1, y0, y1, alpha=0.88):
+    """2026-12-23 피의 날개 막 (회색 — 계열 색 물들임 · 반투명): 막 모양을 그림 안에 그림 (밖은 투명) — 동 · 서 두 면이 세상에서 같은 모양이 되게 동쪽 면은 z 를 뒤집어
+    그림 (마인크래프트 면 UV: 동 = z 큰 쪽이 왼쪽, 서 = z 작은 쪽이 왼쪽). 손목에서 멀수록 밝은 그러데이션 · 바깥 테 (물결 끝) 밝은 빛 줄 · 손목에서 퍼지는 옅은 핏줄"""
+    from PIL import ImageFilter
+    def paint(w, h, face, rng, frame):
+        SS = 4
+        W, H = w * SS, h * SS
+
+        def to_px(z, y):
+            u = (z - z0) / (z1 - z0)
+            if face == "east":
+                u = 1 - u
+            return (u * W, (y1 - y) / (y1 - y0) * H)
+        poly = [to_px(*p) for p in outline]
+        mask = Image.new("L", (W, H), 0)
+        ImageDraw.Draw(mask).polygon(poly, fill=255)
+        inner = mask.filter(ImageFilter.MinFilter(3 * SS + 1))
+        veins = Image.new("L", (W, H), 0)
+        dv = ImageDraw.Draw(veins)
+        wz, wy = outline[2]
+        for i in range(3, len(outline), 5):
+            dv.line([to_px(wz, wy), to_px(*outline[i])], fill=255, width=max(1, SS // 2))
+        m = np.asarray(mask.resize((w, h), Image.BOX), float) / 255
+        rim = np.clip(m - np.asarray(inner.resize((w, h), Image.BOX), float) / 255, 0, 1)
+        vn = np.asarray(veins.resize((w, h), Image.BOX), float) / 255
+        ys, xs = np.mgrid[0:h, 0:w]
+        zz = z0 + (xs + 0.5) / w * (z1 - z0)
+        if face == "east":
+            zz = z1 - (xs + 0.5) / w * (z1 - z0)
+        yy = y1 - (ys + 0.5) / h * (y1 - y0)
+        dist = np.hypot(zz - wz, yy - wy) / 26.0
+        v = 0.52 + 0.4 * np.clip(dist, 0, 1) ** 1.2
+        v = v * (1 - 0.28 * vn)
+        v = v * (1 - rim) + 1.0 * rim
+        a = m * (alpha * (1 - rim) + 1.0 * rim)
+        img = np.repeat(np.clip(v, 0, 1)[..., None], 3, -1)
+        return np.concatenate([img, np.clip(a, 0, 1)[..., None]], -1), None
+    return paint
+
+
+def blood_wing():
+    """2026-12-23 피의 날개 (워록 블러드 윙 — 사용자 "현재 hp의 50%를 소모하여 피의 날개를 펼친다" · "피의 날개를 필떄에는 등 뒤에 날개가 나오게" · 컨셉 뱀파이어).
+    오른쪽 날개 하나 (왼쪽은 서버가 바깥 쪽을 반대로 놓아 씀 — 두 면 모양이 같음): 뿌리 (쥔 곳 (8, 4, −14)) · 바깥 +Z · 위 +Y · 두께 X. 박쥐 날개 — 위팔 · 아래팔
+    뼈 (엉긴 피 · 앞 가장자리 핏줄 빛 줄) → 손목에서 펼친 손가락 뼈 넷 · 손가락 사이를 잇는 한 장의 막 (그림으로 그린 매끈한 물결 테 · 밝은 테 빛) · 손가락 끝 결정
+    발톱 · 손목 엄지 발톱. 피의 검 · 창과 같은 결정 재질 (사용자 "단면이 깔끔했으면") — 한 물체 (조각 물체보다 가볍게)"""
+    m = BModel("blood_wing", "피의 날개 (2026-12-23 — 박쥐 날개 뼈 · 한 장의 막 · 결정 발톱, 계열 색은 서버가 물들임)", d=2.0)
+    blood_mats(m, animated=False)
+    g = _wing_geom()
+    RZ, RY = -14.0, 4.0
+    out = _wing_outline(g)
+    zs = [p[0] for p in out]
+    ys = [p[1] for p in out]
+    z0, z1 = RZ + min(zs) - 0.6, RZ + max(zs) + 0.6
+    y0, y1 = RY + min(ys) - 0.6, RY + max(ys) + 0.6
+    m.mat("memb", Mat(wing_membrane([(RZ + z, RY + y) for z, y in out], z0, z1, y0, y1), tint=0, glow=True))
+
+    def bar(mat, P, th, L, w, t, x=8.0):
+        """날개 면 점 P (z, y) 에서 th 도 (+z 에서 +y 쪽) 로 길이 L · 굵기 w (면 안) · t (두께 X) 의 막대 (X 둘레로 돌림 — 마인크래프트 +X 둘레: +Y → +Z)"""
+        pz, py = RZ + P[0], RY + P[1]
+        if -45 <= th <= 45:
+            f, tt, ang = (x - t / 2, py - w / 2, pz), (x + t / 2, py + w / 2, pz + L), -th
+        elif th > 45:
+            f, tt, ang = (x - t / 2, py, pz - w / 2), (x + t / 2, py + L, pz + w / 2), 90 - th
+        else:
+            f, tt, ang = (x - t / 2, py - L, pz - w / 2), (x + t / 2, py, pz + w / 2), -(90 + th)
+        m.box(mat, f, tt, rot=("x", ang, (x, py, pz)) if abs(ang) > 1e-6 else None)
+
+    def pt(a, L):
+        r = math.radians(a)
+        return np.array([math.cos(r), math.sin(r)]) * L
+
+    # 막 (한 장 — 동 · 서 두 면만)
+    m.box("memb", (7.9, y0, z0), (8.1, y1, z1), faces=["east", "west"], d=2.0)
+    # 뼈: 위팔 · 아래팔 (굵게) · 앞 가장자리 핏줄 빛 줄 · 손가락 넷 (가늘게)
+    bar("clot", np.zeros(2) - pt(g["UA"][0], 0.6), g["UA"][0], g["UA"][1] + 1.2, 2.0, 1.6)
+    bar("clot", g["elbow"] - pt(g["FA"][0], 0.6), g["FA"][0], g["FA"][1] + 1.2, 1.7, 1.4)
+    bar("vein", np.zeros(2) + pt(g["UA"][0] + 90, 0.95), g["UA"][0], g["UA"][1], 0.5, 1.0)
+    bar("vein", g["elbow"] + pt(g["FA"][0] + 90, 0.8), g["FA"][0], g["FA"][1], 0.45, 0.9)
+    for a, L in g["FING"]:
+        bar("clot", g["wrist"], a, L, 0.9, 0.9)
+    # 마디 (팔꿈치 · 손목 — 결정 마름모)
+    for P, hw in ((g["elbow"], 1.3), (g["wrist"], 1.5)):
+        aa = hw * math.sqrt(2) / 2
+        pz, py = RZ + P[0], RY + P[1]
+        m.box("crys2", (7.3, py - aa, pz - aa), (8.7, py + aa, pz + aa), rot=("x", 45, (8, py, pz)))
+    # 발톱: 손가락 끝마다 (조금 더 뻗은 결정) · 손목 엄지 (위로)
+    for (a, L), tp in zip(g["FING"], g["tips"]):
+        bar("crys2", tp, a - 10, 3.4, 0.8, 0.8)
+    bar("crys2", g["wrist"], 80, 4.2, 1.0, 1.0)
+    return m
+
+
 BUILD = {"flat_cube": flat_cube, "fx_cube": fx_cube, "fx_bar": fx_bar, "phantom_sword": phantom_sword, "rock_spike": rock_spike, "ice_spike": ice_spike, "meteor": meteor, "cloud": cloud, "rune_sword": rune_sword, "rune_hammer": rune_hammer,
          "rune_arrow": rune_arrow, "sky_bow": sky_bow, "rune_scythe": rune_scythe, "boulder": boulder, "void_orb": void_orb,
          "ice_blade": ice_blade, "fist": fist, "guillotine": guillotine, "guillotine_blade": guillotine_blade, "halo": halo, "hex_panel": hex_panel, "thunder_spear": thunder_spear,
          "shuriken": shuriken, "smoke_bomb": smoke_bomb, "tower_shield": tower_shield, "grapple_hook": grapple_hook, "chain_link": chain_link,
          "spike_ball": spike_ball, "trap_jaw": trap_jaw, "trap_base": trap_base,
-         "job_axe": job_axe, "frost_axe": frost_axe, "blood_heart": blood_heart, "gravestone": gravestone, "frost_spear": frost_spear}
+         "job_axe": job_axe, "frost_axe": frost_axe, "blood_heart": blood_heart, "gravestone": gravestone, "frost_spear": frost_spear,
+         "blood_spear": blood_spear, "blood_sword": blood_sword, "blood_wing": blood_wing}
 # 손바닥 · 파도 · 물기둥은 뺌: 사용자 "구지 마크 느낌살려서 각지게 할 필요가 없을거 같다 만년빙하처럼" — tools/vfx_shapes.py (기울인 조각 물체)
 # 그물은 예전 (tools/vfx_props.py — 꼰 줄 격자 덮개) 그대로: 판을 쌓은 모양은 쟁반처럼 보여 덮개 모양이 나지 않음 (2026-11-12 미리보기)
 # 핏빛 달 (moon) 은 뺌: 사용자 "적월 그냥 다시 2d로 바꾸고 초승달 떨어지는 연출을 없애자" — 적월 강림은 2D 달 (rpg:rfx_moon)
@@ -2688,7 +2919,7 @@ def load_current(name):
     return js["elements"], np.asarray(im.crop((0, 0, w, w)))
 
 
-TINTS = {"flat_cube": [(1.0, 0.3, 0.22)], "fx_cube": [(1.0, 0.36, 0.12), (1.0, 0.95, 0.8)], "fx_bar": [(0.92, 0.12, 0.14)], "phantom_sword": [(0.9, 0.95, 1.0), (1.0, 0.3, 0.22)], "rock_spike": [(1.0, 0.62, 0.2)], "ice_spike": [(0.6, 0.85, 1.0)], "meteor": [(1, 1, 1)],
+TINTS = {"blood_wing": [(0.78, 0.04, 0.13), (1.0, 0.45, 0.42)], "blood_spear": [(0.85, 0.06, 0.16), (1.0, 0.5, 0.48)], "blood_sword": [(0.85, 0.06, 0.16), (1.0, 0.5, 0.48)], "flat_cube": [(1.0, 0.3, 0.22)], "fx_cube": [(1.0, 0.36, 0.12), (1.0, 0.95, 0.8)], "fx_bar": [(0.92, 0.12, 0.14)], "phantom_sword": [(0.9, 0.95, 1.0), (1.0, 0.3, 0.22)], "rock_spike": [(1.0, 0.62, 0.2)], "ice_spike": [(0.6, 0.85, 1.0)], "meteor": [(1, 1, 1)],
          "cloud": [(0.42, 0.36, 0.62), (0.78, 0.62, 1.0)], "rune_sword": [(0.45, 0.62, 1.0), (0.86, 0.92, 1.0)],
          "rune_hammer": [(1.0, 0.82, 0.3), (1.0, 0.95, 0.7)],
          "rune_arrow": [(0.66, 1.0, 0.28), (0.95, 1.0, 0.82)], "sky_bow": [(1.0, 0.86, 0.35), (1.0, 0.98, 0.8)], "rune_scythe": [(0.86, 0.06, 0.12), (1.0, 0.72, 0.68)],
@@ -2698,7 +2929,7 @@ TINTS = {"flat_cube": [(1.0, 0.3, 0.22)], "fx_cube": [(1.0, 0.36, 0.12), (1.0, 0
          "thunder_spear": [(0.62, 0.42, 1.0), (0.85, 0.95, 1.0)], "job_axe": [(1.0, 0.45, 0.25), (1.0, 0.85, 0.7)],
          "frost_axe": [(0.6, 0.9, 1.0), (0.94, 0.99, 1.0)], "frost_spear": [(0.55, 0.85, 1.0), (0.86, 0.95, 1.0)], "blood_heart": [(0.95, 0.12, 0.18), (1.0, 0.75, 0.45)], "gravestone": [(0.36, 1.0, 0.5)]}
 VIEWS = [(1.0, 0.45, -0.7), (-0.6, 0.25, -1.0)]
-VIEWS_OF = {"gravestone": [(0.0001, 0.2, -1.0), (0.8, 0.45, -0.8)], "blood_heart": [(0.0001, 0.15, -1.0), (0.8, 0.4, -0.8)], "job_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "trap_jaw": [(0.0, 1.0, 0.25), (1.0, 0.5, 0.6)], "trap_base": [(0.0, 1.0, 0.3), (1.0, 0.4, 0.6)], "tower_shield": [(0.4, 0.3, 1.0), (1.0, 0.3, 0.3)], "shuriken": [(0.0, 1.0, 0.0001), (1.0, 0.35, -0.6)], "thunder_spear": [(1.0, 0.2, 0.0), (0.6, 0.3, -1.0)], "halo": [(1.0, 0.45, -0.7), (0.0, 1.0, 0.01)], "hex_panel": [(0.0, 0.1, -1.0), (1.0, 0.3, -0.6)], "fist": [(0.35, -0.35, -1.0), (0.6, 0.3, 1.0)], "wave": [(0.6, 0.35, -1.0), (1.0, 0.12, 0.0)], "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0)]}
+VIEWS_OF = {"blood_wing": [(1.0, 0.15, 0.0001), (-1.0, 0.15, 0.0001), (0.6, 0.3, 0.8)], "blood_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "blood_sword": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "gravestone": [(0.0001, 0.2, -1.0), (0.8, 0.45, -0.8)], "blood_heart": [(0.0001, 0.15, -1.0), (0.8, 0.4, -0.8)], "job_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "trap_jaw": [(0.0, 1.0, 0.25), (1.0, 0.5, 0.6)], "trap_base": [(0.0, 1.0, 0.3), (1.0, 0.4, 0.6)], "tower_shield": [(0.4, 0.3, 1.0), (1.0, 0.3, 0.3)], "shuriken": [(0.0, 1.0, 0.0001), (1.0, 0.35, -0.6)], "thunder_spear": [(1.0, 0.2, 0.0), (0.6, 0.3, -1.0)], "halo": [(1.0, 0.45, -0.7), (0.0, 1.0, 0.01)], "hex_panel": [(0.0, 0.1, -1.0), (1.0, 0.3, -0.6)], "fist": [(0.35, -0.35, -1.0), (0.6, 0.3, 1.0)], "wave": [(0.6, 0.35, -1.0), (1.0, 0.12, 0.0)], "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0)]}
 
 
 def main():

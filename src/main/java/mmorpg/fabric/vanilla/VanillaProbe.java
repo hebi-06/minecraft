@@ -3084,7 +3084,7 @@ final class VanillaProbe {
             java.util.Map.entry("thunderlord", "28 24 40 24a3 66"),
             java.util.Map.entry("tyrant", "22 24 54 24a3 62"),
             java.util.Map.entry("saint", "24 22 60 24a3 104"),
-            java.util.Map.entry("warlock", "26 54 54 24a3 90"),
+            java.util.Map.entry("warlock", "110 26 30a3 126 60"), // 2026-12-23 리메이크: 생귄 레인 (10초 중 앞 5초) · 크로스 · 블러드 윙 (태세 — 끝에 평타) · 체인 (120 까지) · 창세록 (왕관 → 24 터짐)
             java.util.Map.entry("yggwarden", "26 22 52 34 186"), // 2026-11-28 이그드라실 워든 (피닉스 가드 자리 — 포트리스 8초 · 무너짐 170 까지)
             java.util.Map.entry("darkknight", "30 26 30 22a3 70"));
     /** 2026-11-28 피에로 펑! 영상의 장 수 (맞음 → 30틱 투명 → 짠 → 남은 색종이) */
@@ -3189,7 +3189,12 @@ final class VanillaProbe {
             case "executioner_chains" -> new double[] {8.5, 3.0, 1.6, 0.5};
             case "executioner_knell" -> new double[] {7.0, 2.8, 2.0, 0.6};
             case "soulreaper_scythe" -> new double[] {8.0, 3.0, 1.8, 0.6};
-            case "warlock_ult" -> new double[] {12.0, 3.4, 4.2, 0.4};
+            // 2026-12-23 워록 리메이크: 피의 창세록 (머리 위 2.3칸에서 내려와 씌워지는 왕관 · 둘레 7칸 피 기둥) · 생귄 레인 (등 뒤 창 부채 · 과녁으로 휘어 날아감) · 블러드 윙
+            // (등 뒤 날개 — 가까이) · 블러드 체인 (4칸 앞 둘레 6칸 사슬)
+            case "warlock_ult" -> new double[] {9.0, 3.0, 2.4, 0.5};
+            case "warlock_rain" -> new double[] {8.5, 3.0, 2.0, 0.5};
+            case "warlock_wings" -> new double[] {6.0, 2.4, 1.8, 0.6};
+            case "warlock_chain" -> new double[] {9.0, 3.4, 1.4, 0.5};
             // 2026-11-28 그랜드 피날레의 하늘 가면 (앞 12칸 · 6칸 위) · 펑! (몸 둘레 폭죽 · 머리 위로 떠오르는 가면)
             case "pierrot_ult" -> new double[] {12.0, 3.4, 3.8, 0.4};
             case "pierrot_pop" -> new double[] {6.0, 2.4, 1.6, 0.6};
@@ -3199,7 +3204,6 @@ final class VanillaProbe {
             case "spellblade_ult" -> new double[] {11.5, 3.6, 4.0, 0.5};
             case "arcaneblade_ult" -> new double[] {12.5, 3.6, 4.6, 0.4};
             // 2026-11-13 3D 심장 · 망치 · 묘비: 머리 위 심장 (2칸) · 하늘의 거대한 심장 (4칸 남짓 — 겨눈 곳 위 6칸) · 떨어지는 망치 (6.7칸) · 묘비 고리
-            case "warlock_nova" -> new double[] {8.0, 3.0, 2.4, 0.6};
             case "tyrant_ult" -> new double[] {12.0, 3.6, 4.2, 0.4};
             case "necromancer_yard" -> new double[] {9.0, 3.4, 1.4, 0.6};
             // 2026-11-13 3D 왕의 손 · 심연의 아가리 · 금서
@@ -3942,6 +3946,7 @@ final class VanillaProbe {
         if (id.equals("swordmaster_draw")) mmorpg.fabric.job.JobTraits.setStacks(sp, 3);
         if (id.equals("swordmaster_echo")) mmorpg.fabric.job.JobTraits.setStacks(sp, 8);
         if (id.startsWith("bloodknight_")) sp.setHealth(sp.getMaxHealth() * 0.6F);
+        if (job.equals("warlock")) sp.setHealth(sp.getMaxHealth()); // 2026-12-23 워록 리메이크: 스킬마다 제 체력을 깎으므로 영상마다 가득 채움
         if (job.equals("giantslayer")) mmorpg.fabric.job.JobTraits18.setStacks(sp, id.equals("giantslayer_heart") ? 2 : 6); // 2026-11-28 거대화 (커진 도끼가 보이게 — 하트는 단숨에 최대로)
         if (id.startsWith("frostraider_") && front != null) mmorpg.fabric.job.JobTraits16.setFrost(sp, front, 3);
         if (job.equals("elementalblade")) {

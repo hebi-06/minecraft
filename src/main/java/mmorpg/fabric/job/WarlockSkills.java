@@ -1,18 +1,21 @@
 package mmorpg.fabric.job;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import mmorpg.core.Jobs;
-import mmorpg.fabric.Notify;
-import mmorpg.fabric.RpgCombat;
+import mmorpg.fabric.Tasks;
 import mmorpg.fabric.rune.RuneKit;
 import mmorpg.fabric.rune.RuneProps;
+import mmorpg.fabric.rune.RuneSwords;
 import mmorpg.fabric.rune.Ult;
 import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
-import mmorpg.fabric.skill.Status;
 import mmorpg.fabric.skill.V;
+import mmorpg.fabric.vfx.PBridge;
 import mmorpg.fabric.vfx.Vfx;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,11 +23,14 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 
 /**
- * 2026-11-06 사제 반전 워록 (재설계안 2판 — 사용자 "다음 작업", jobs.json advance warlock — 핏빛 · 마녀의 금빛, 특성 「생명 착취」 JobTraits14): 아군에게 체력을 주는
- * 힐러를 뒤집어 팀의 체력을 빼앗아 쓰는 원거리 딜러 — 생귄 랜스 · 크림슨 마이어 · 블러드 노바 · 애시본 · 블러드 뱅큇. 몸 쓰는 직업이 아니라 핏빛 창 · 웅덩이 · 심장 · 불기둥은
- * 저절로 맺히고 터짐 (그림), 화면은 흔들지 않음. 피해 = 위력 P × 배율 (마법 — P 에 생명 착취 몫이 들어 있음).
+ * 2026-12-23 워록 리메이크 (사용자 "진짜 하이리턴 하이 리스크로 할거고 본인 체력만 갈가 먹어" · "컨셉은 뱀파이어인데 피를 무기로 만들면서 싸우는 애임", jobs.json advance
+ * warlock — 특성 「피의 갈망」 JobTraits14): 제 피를 깎아 무기를 빚는 원거리 마법 딜러 — 생귄 레인 (등 뒤에 맺힌 피의 창 40발이 한 적에게 유도) · 크림슨 크로스 (양옆 피의
+ * 검 둘이 X 자로 교차) · 블러드 윙 (등 뒤 박쥐 날개 — 가하는 피해) · 블러드 체인 (바닥에서 솟는 피의 사슬 — 흡혈) · 피의 창세록 (머리에 씌워지는 피의 왕관 — 흡혈 · 모든
+ * 스킬 강화). 체력 소모는 JobTraits14.payBlood (지금 체력의 몫 — 최대 체력 20% 아래로는 깎지 않음) · 창세록 동안 × costUp. 3D 물체: 피의 창 · 검 · 날개
+ * (tools/vfx_blocky.py) · 피의 왕관 (조각 물체 — tools/vfx_shapes.py). 화면은 흔들지 않음. 피해 = 위력 P × 배율 (마법).
  */
 final class WarlockSkills {
     private WarlockSkills() {}
@@ -33,16 +39,35 @@ final class WarlockSkills {
     static final double[] BLOOD_CORE = JobTraits14.BLOOD_CORE;
     static final double[] WGOLD = JobTraits14.WGOLD;
     static final double[] WGOLD_CORE = JobTraits14.WGOLD_CORE;
-    static final double[] EMBER = JobTraits14.EMBER;
-    static final double[] EMBER_CORE = JobTraits14.EMBER_CORE;
-    static final double[] ASHEN = JobTraits14.ASHEN;
-    static final double[] ASHEN_CORE = JobTraits14.ASHEN_CORE;
+    /** 3D 피의 무기 물들임 (결정 · 속빛 핏줄) */
+    static final double[] CRYS = {0.85, 0.06, 0.16};
+    static final double[] CRYS_CORE = {1.0, 0.5, 0.48};
+
+    /** 피의 창 (blood_spear — 촉 +Y, 촉 끝 y 30.4 · 물미 끝 y −15.6 · 가운데 (8, 7.4, 8)) */
+    static final String SPEAR = "rpg:vfx/blood_spear";
+    static final double SPEAR_LEN = 46.0;
+    static final double[] SPEAR_MID = {8, 7.4, 8};
+    /** 피의 검 (blood_sword — 룬 전용 검과 같은 쥔 곳 · 길이: RuneProps.SWORD_*) */
+    static final String SWORD = "rpg:vfx/blood_sword";
+    /** 피의 날개 (blood_wing — 오른쪽 날개: 뿌리 (8, 4, −14) · 바깥 +Z · 위 +Y · 펼친 너비 약 42px) */
+    static final String WING = "rpg:vfx/blood_wing";
+    static final double[] WING_ROOT = {8, 4, -14};
+    static final double WING_SPAN = 42.0;
+    /** 피의 왕관 (조각 물체 blood_crown — 쥔 곳 = 바닥 가운데 · 위 +Y · 앞 +Z · 지름 약 14px) */
+    static final String CROWN = "blood_crown";
+    static final double CROWN_D = 14.0;
+    /** 사슬 고리 (chain_link — 핏빛으로 물들임) */
+    static final double LINK = 0.8;
+
+    private static final Map<UUID, Wings> WINGS = new HashMap<>();
+    private static final Map<UUID, Crown> CROWNS = new HashMap<>();
+    private static final Map<UUID, Rain> RAINS = new HashMap<>();
 
     static void register() {
-        JobSystem.register("warlock_lance", WarlockSkills::lance);
-        JobSystem.register("warlock_mire", WarlockSkills::mire);
-        JobSystem.register("warlock_nova", WarlockSkills::nova);
-        JobSystem.register("warlock_ash", WarlockSkills::ash);
+        JobSystem.register("warlock_rain", WarlockSkills::rain);
+        JobSystem.register("warlock_cross", WarlockSkills::cross);
+        JobSystem.register("warlock_wings", WarlockSkills::wings);
+        JobSystem.register("warlock_chain", WarlockSkills::chain);
         JobSystem.register("warlock_ult", WarlockSkills::ult);
     }
 
@@ -57,407 +82,565 @@ final class WarlockSkills {
         return ThunderlordSkills.ground(level, p);
     }
 
-    // ------------------------------------------------------------ 생귄 랜스
-
-    /**
-     * 생귄 랜스 (롤 블라디미르 Q): 홀을 치켜들면 둘레의 핏방울 (생명 착취로 빼앗은 피) 이 홀 위로 모여 핏빛 창이 맺힘 (formAt 틱 — 과녁을 가리킴) → 날아가 hitAt 틱 겨눈 적
-     * (range 칸 — 없으면 앞 fallback 칸으로 날아가 흩어짐) 을 꿰뚫음 (lance — 마법) · 맞히면 이번에 빼앗은 체력 × return 을 빼앗긴 사람마다 되돌림 (JobTraits14)
-     */
-    static boolean lance(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
-        ServerLevel level0 = sp.level();
-        String life = RuneKit.lifeToken(sp);
-        int formAt = Math.max(2, (int) k.num("formAt", 8));
-        int hitAt = Math.max(formAt + 1, (int) k.num("hitAt", 12));
-        LivingEntity e = Kit.pickTarget(sp, k.num("range", 16), 12);
-        double fallback = k.num("fallback", 12);
-        java.util.function.Supplier<Vec3> hold = () -> V.up(V.add(tip(sp), Kit.facingOf(sp), 0.25), 0.75);
-        java.util.function.Supplier<Vec3> aim = () -> e != null && e.isAlive() && !e.isRemoved() ? Kit.bodyPoint(e) : V.add(sp.getEyePosition(), sp.getViewVector(1F),
-                fallback);
-        JobFx.charge(sp, j, new Vec3(0.35, 1.9, 0.3), formAt, 0.6);
-        SkillFx.play(level0, "entity.warden.heartbeat", sp.position(), 1.4, 0.8);
-        SkillFx.play(level0, "block.bubble_column.upwards_inside", sp.position(), 1.2, 0.5);
-        for (int t = 0; t < formAt; t += 2) {
-            int tt = t;
-            RuneKit.later(t, () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
-                ServerLevel lv = sp.level();
-                Vec3 at = hold.get();
-                for (int i = 0; i < 3; i++) {
-                    double a = Kit.rand() * JobTraits14.TAU;
-                    Vec3 s = V.add(at, new Vec3(Math.cos(a) * 1.4, -0.6 - Kit.rand() * 1.2, Math.sin(a) * 1.4));
-                    JobFx.soulFly(lv, s, at, 9 + Kit.rand() * 4, 0.2, BLOOD, BLOOD_CORE, Opt.empty());
-                }
-                if (tt == 2) {
-                    Vec3 u = V.unit(V.sub(aim.get(), at));
-                    JobFx14.lanceHold(lv, at, u, 0.95, (formAt - 2) / 20.0, Opt.of("alpha", 0.95, "vel", RuneKit.bodyVel(sp)), BLOOD, BLOOD_CORE);
-                    JobFx14.heart(lv, at, 0.35, 0, 4, (formAt - 2) / 20.0, false, Opt.of("vel", RuneKit.bodyVel(sp)), BLOOD, BLOOD_CORE);
-                }
-            });
-        }
-        RuneKit.later(formAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            ServerLevel lv = sp.level();
-            Vec3 from = hold.get();
-            Vec3 to = aim.get();
-            JobFx14.lance(lv, from, to, hitAt - formAt, 1.15, Opt.empty(), BLOOD, BLOOD_CORE); // 영상 1: 0.8 은 가는 붉은 줄로만 보였음
-            JobFx.line(lv, from, to, WGOLD, WGOLD_CORE, 0.25, Opt.of("alpha", 0.5));
-            JobFx.burst(lv, from, 0.6, BLOOD, BLOOD_CORE, 0.2, JobFx.hide1p(sp));
-            SkillFx.play(lv, "item.trident.throw", sp.position(), 0.8, 1.0);
-            SkillFx.play(lv, "entity.player.attack.strong", sp.position(), 0.7, 0.6);
-        });
-        RuneKit.later(hitAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            ServerLevel lv = sp.level();
-            if (e == null || !e.isAlive() || e.isRemoved()) {
-                Vec3 at = aim.get();
-                JobFx14.heart(lv, at, 0.5, 6, 2, 0.35, false, Opt.empty(), BLOOD, BLOOD_CORE);
-                SkillFx.play(lv, "entity.generic.splash", at, 1.4, 0.5);
-                return;
-            }
-            JobKit.strike(sp, e, j, P, k.num("lance", 3.0), true, false, life, 0, d -> {
-                JobImpact.hit(sp, e, j, 1.2);
-                if (e.level() instanceof ServerLevel el) {
-                    Vec3 b = Kit.bodyPoint(e);
-                    JobFx14.geyser(el, ground(el, e.position()), 1.6 + Kit.bodyPad(e), 0, 7, 0.55, Opt.of("vel", RuneKit.entVel(e)), BLOOD, BLOOD_CORE);
-                    JobFx14.heart(el, b, 0.55 + Kit.bodyPad(e) * 0.3, 6, 2, 0.35, false, Opt.of("vel", RuneKit.entVel(e)), BLOOD, BLOOD_CORE);
-                    JobFx.burst(el, b, 0.9 + Kit.bodyPad(e) * 0.4, BLOOD, BLOOD_CORE, 0.3, Opt.of("vel", RuneKit.entVel(e)));
-                    SkillFx.sparks(el, b, BLOOD_CORE, 10, 4.0);
-                    SkillFx.play(el, "item.trident.hit", b, 0.8, 1.0);
-                    SkillFx.play(el, "entity.player.hurt_sweet_berry_bush", b, 0.7, 0.8);
-                    JobTraits14.giveBack(sp, b, JobUpgrades.num(sp, k, "return", 0.5));
-                }
-            });
-        });
-        return true;
+    /** 가슴 */
+    static Vec3 chest(ServerPlayer sp) {
+        return V.up(sp.position(), sp.getBbHeight() * 0.62);
     }
 
-    // ------------------------------------------------------------ 크림슨 마이어
+    /** 머리 위 (왕관 바닥 — 눈 + 0.2칸: 웅크리면 같이 내려감) */
+    static Vec3 head(ServerPlayer sp) {
+        return V.up(sp.getEyePosition(), 0.2);
+    }
+
+    /** 살아 있고 같은 삶인지 */
+    private static boolean live(ServerPlayer sp, String life) {
+        return RuneKit.sameLife(sp, life) && !sp.isRemoved() && !sp.isDeadOrDying();
+    }
+
+    /** 피를 빨아들임: 나에게 amount 회복 (파티 회복 기여로 세지 않음) · 적의 몸에서 가슴으로 핏방울 */
+    private static void drink(ServerPlayer sp, LivingEntity e, double amount) {
+        if (!(amount > 0) || sp.isDeadOrDying()) return;
+        int prev = Tasks.actor(-1);
+        try {
+            JobTraits4.heal(sp, amount);
+        } finally {
+            Tasks.actor(prev);
+        }
+        if (e != null && e.level() instanceof ServerLevel el && RuneKit.fxQuota("warlockDrink", 8)) {
+            Vec3 b = Kit.bodyPoint(e);
+            for (int q = 0; q < 2; q++) JobFx.soulFly(el, V.add(b, new Vec3((Kit.rand() - 0.5) * 0.5, (Kit.rand() - 0.5) * 0.5, (Kit.rand() - 0.5) * 0.5)), chest(sp),
+                    10 + q * 1.5, 0.2, BLOOD, BLOOD_CORE, Opt.empty());
+        }
+    }
+
+    // ------------------------------------------------------------ 생귄 레인
+
+    /** 생귄 레인 한 번 (다시 쓰거나 직업을 바꾸면 멈춤) */
+    private static final class Rain {
+        boolean stop;
+    }
 
     /**
-     * 크림슨 마이어 (롤 블라디미르 W): 몸이 핏물 웅덩이가 됨 (dur 틱 — 받는 피해 없음 · 2틱 뒤 보이지 않음: 동작이 먼저 몸 · 홀을 숨김) → travel 틱 동안 겨눈 적 앞 · 조준한
-     * 땅 (range 칸 — 없으면 앞 fallback 칸) 으로 흘러감 → 그 뒤 움직이는 대로 따라감 (이동 속도 + speed · 강화) · first 틱부터 every 틱마다 pulses 번 웅덩이 둘레 radius 칸 적
-     * pulse (마법) · 둔화 → dur 틱 핏물 기둥과 함께 솟아오름
+     * 생귄 레인 (사용자 "여러 개의 피의 창을 만들어 무수히 발사한다 (지속기 및 연타기 연타 40연타 피의 창은 유도로 단일 대상에게 날라감, 지속시간 10초)" · 카드 "움직이며
+     * 자동 발사"): 등 뒤에 피의 창 여섯이 부채꼴로 맺혀 몸을 따라옴 → first − flight 틱부터 every 틱마다 pair 발씩 (창세록 ultPair) 겨눈 적 하나에게 휘어 날아가 first 틱부터
+     * 꽂힘 (spear × 발 수 — 한 번에 들어가고 숫자는 발마다) · 그 적이 쓰러지면 가까운 적에게. 체력 소모 없음 — 피의 창세록 동안은 지금 체력 ultCost (10%) · 60발.
+     * 쓰는 동안 움직이며 다른 스킬도 씀 (동작은 짧게)
      */
-    static boolean mire(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
-        if (Status.isRooted(sp) || Kit.ridingAny(sp)) {
-            Notify.notify(sp, "§c" + k.name() + " §7— 지금은 움직일 수 없습니다", 30);
-            return false;
-        }
+    static boolean rain(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         ServerLevel level0 = sp.level();
         String life = RuneKit.lifeToken(sp);
-        int dur = Math.max(12, (int) k.num("dur", 40));
-        int travel = Math.max(1, Math.min(dur - 2, (int) k.num("travel", 10)));
-        int first = Math.max(1, (int) k.num("first", 10));
+        boolean rev = JobTraits14.revelOn(sp);
+        if (rev) JobTraits14.payBlood(sp, j, k.num("ultCost", 0.1));
+        int pair = Math.max(1, (int) k.num("pair", 2));
+        int per = rev ? Math.max(pair, (int) k.num("ultPair", 3)) : pair;
+        int volleys = Math.max(1, (int) k.num("spears", 40) / pair);
+        int first = Math.max(3, (int) k.num("first", 10));
         int every = Math.max(10, (int) k.num("every", 10));
-        int pulses = Math.max(1, (int) k.num("pulses", 4));
-        double radius = k.num("radius", 2.2);
-        double range = k.num("range", 10);
-        Vec3 start = sp.position();
-        Vec3 f0 = Kit.facingOf(sp);
-        Vec3 dest = null;
-        LivingEntity foe = Kit.pickTarget(sp, range, 20);
-        if (foe != null) {
-            Vec3 back = V.flat(V.sub(start, foe.position()));
-            Vec3 u = V.len(back) > 0.1 ? V.unit(back) : V.scale(f0, -1);
-            dest = JobTraits12.beyond(sp, foe.position(), u, 0.9 + Kit.bodyPad(foe));
-        }
-        if (dest == null) {
-            Vec3 aim = RuneKit.groundAim(sp, range);
-            if (aim != null && V.hdist(aim, start) > 1.0) dest = Kit.standSpot(level0, V.up(aim, 0.6), 2.5);
-        }
-        if (dest == null) {
-            double can = RuneKit.dashDistance(sp, f0, k.num("fallback", 6), 0.3, 1.0);
-            if (can >= 1.0) dest = Kit.standSpot(level0, V.up(V.add(start, f0, can), 0.6), 2.5);
-        }
-        Vec3 land = dest != null ? dest : start;
-        JobTraits13.guardFor(sp, dur + 2);
-        RpgCombat.setSteadfast(sp, dur + 2);
-        Kit.noFall(sp, dur + 20);
-        // 무너져 내림: 발밑으로 핏물이 튀며 웅덩이
-        JobFx14.pool(level0, V.up(start, 0.05), 1.5, 0, 2, 0.3, false, Opt.of("alpha", 0.95), BLOOD, BLOOD_CORE);
-        JobFx14.geyser(level0, start, 2.0, 4, 3, 0.35, JobFx.hide1p(sp), BLOOD, BLOOD_CORE);
-        SkillFx.sparks(level0, V.up(start, 0.6), BLOOD_CORE, 12, 3.5);
-        SkillFx.play(level0, "entity.generic.splash", start, 0.8, 0.9);
-        SkillFx.play(level0, "block.bubble_column.whirlpool_inside", start, 1.0, 0.6);
-        RuneKit.later(2, () -> {
-            if (RuneKit.sameLife(sp, life)) sp.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, dur - 1, 0, false, false, false));
-        });
-        for (int t = 1; t <= travel; t++) {
-            double s = t / (double) travel;
-            RuneKit.later(t, () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
-                Kit.moveTo(sp, V.lerp(start, land, s));
-                sp.resetFallDistance();
-            });
-        }
-        RuneKit.later(travel, () -> {
-            if (RuneKit.sameLife(sp, life)) JobTraits14.mireSpeed(sp, JobUpgrades.num(sp, k, "speed", 0.3));
-        });
-        // 웅덩이 (3틱마다 — 몸을 따라감): 물결 · 거품 · 튀는 방울
-        for (int t = 0; t <= dur; t += 3) {
-            RuneKit.later(t, () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
-                ServerLevel lv = sp.level();
-                Vec3 g = V.up(ground(lv, sp.position()), 0.05);
-                JobFx14.pool(lv, g, 1.6, 2, 4, 0.3, true, Opt.of("alpha", 0.95), BLOOD, BLOOD_CORE);
-                for (int b = 0; b < 2; b++) {
-                    Vec3 p = V.add(g, new Vec3((Kit.rand() - 0.5) * 2.2, 0.05, (Kit.rand() - 0.5) * 2.2));
-                    SkillFx.fx(lv, "rpg:arrow_spark", p, Opt.of("dir", V.UP, "speed", 1.2, "size", 0.12, "grow", 0.3, "life", 0.4, "color", b == 0 ? BLOOD_CORE : WGOLD,
-                            "alpha", 0.9));
-                }
-            });
-        }
-        for (int i = 0; i < pulses; i++) {
-            int at = first + i * every;
-            RuneKit.later(at, () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
-                ServerLevel lv = sp.level();
-                Vec3 g = ground(lv, sp.position());
-                JobFx14.pool(lv, V.up(g, 0.07), radius, 5, 1, 0.25, false, Opt.of("alpha", 0.6), WGOLD, WGOLD_CORE);
-                SkillFx.play(lv, "block.bubble_column.bubble_pop", g, 0.8, 0.8);
-                for (LivingEntity e : Kit.around(sp, g, radius, 2.5)) {
-                    if (!e.isAlive() || e.isRemoved()) continue;
-                    JobKit.strike(sp, e, j, P, k.num("pulse", 0.45), true, false, life, 0, d -> {
-                        RuneKit.effect(e, "slowness", every + 6, (int) k.num("slow", 1));
-                        if (e.level() instanceof ServerLevel el) {
-                            JobFx14.geyser(el, ground(el, e.position()), 1.1 + Kit.bodyPad(e) * 0.5, 0, 4, 0.3, Opt.of("vel", RuneKit.entVel(e)), BLOOD, BLOOD_CORE);
-                            SkillFx.sparks(el, Kit.bodyPoint(e), BLOOD_CORE, 5, 2.5);
-                        }
-                    });
-                }
-            });
-        }
-        JobKit.motionLater(sp, "warlock_mire:rise", dur - 3, life);
-        RuneKit.later(dur, () -> {
-            JobTraits14.mireSpeed(sp, 0);
-            if (!RuneKit.sameLife(sp, life)) return;
-            MobEffectInstance inv = sp.getEffect(MobEffects.INVISIBILITY);
-            if (inv != null && !inv.isInfiniteDuration() && inv.getDuration() <= dur + 2) sp.removeEffect(MobEffects.INVISIBILITY);
-            ServerLevel lv = sp.level();
-            Vec3 g = ground(lv, sp.position());
-            JobFx14.geyser(lv, g, 3.2, 0, 7, 0.7, JobFx.hide1p(sp), BLOOD, BLOOD_CORE);
-            JobFx14.pool(lv, V.up(g, 0.05), 1.8, 6, 2, 0.4, false, Opt.of("alpha", 0.9), BLOOD, BLOOD_CORE);
-            JobFx.burst(lv, V.up(g, 1.0), 1.2, BLOOD, BLOOD_CORE, 0.3, JobFx.hide1p(sp));
-            SkillFx.sparks(lv, V.up(g, 1.0), BLOOD_CORE, 16, 5.0);
-            SkillFx.play(lv, "entity.generic.splash", g, 0.6, 1.0);
-            SkillFx.play(lv, "block.bubble_column.upwards_inside", g, 0.8, 0.8);
-        });
-        return true;
-    }
-
-    // ------------------------------------------------------------ 블러드 노바
-
-    /**
-     * 블러드 노바 (롤 블라디미르 E): 홀을 머리 위로 들면 머리 위에 피의 심장이 맺히고 발밑에 핏빛 원 (radius 칸 · 강화) → first 틱부터 every 틱마다 drains 번 둘레 적의 피를
-     * 빨아들임 (drain — 마법 · 핏줄이 심장으로 · 심장이 자라며 고동침) → burstAt 틱 심장이 터짐: 피의 고리 · 핏물 기둥 · 둘레 적 burst (마법) · 밀쳐냄
-     */
-    static boolean nova(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
-        ServerLevel level0 = sp.level();
-        String life = RuneKit.lifeToken(sp);
-        int drains = Math.max(0, (int) k.num("drains", 3));
-        int first = Math.max(2, (int) k.num("first", 10));
-        int every = Math.max(10, (int) k.num("every", 10));
-        int burstAt = Math.max(first + Math.max(0, drains - 1) * every + 10, (int) k.num("burstAt", 40));
-        double r = JobUpgrades.num(sp, k, "radius", 8);
-        java.util.function.Supplier<Vec3> orb = () -> V.up(sp.position(), sp.getBbHeight() + 1.5);
-        Vec3 look = sp.getViewVector(1F);
-        Vec3 orb1p = V.add(V.add(sp.getEyePosition(), look, 2.0), JobFx.screenUp(look), 0.8);
-        Vec3 g0 = ground(level0, sp.position());
-        JobFx14.pool(level0, V.up(g0, 0.05), r, 0, 2, 0.4, false, Opt.of("alpha", 0.55, "coreAlpha", 0.5), BLOOD, BLOOD_CORE);
-        RuneKit.later(8, () -> {
-            // 터지는 틱보다 4틱 더 · 끝 8% 만 흐려짐 (영상 1: 20% 가 흐려져 터지기 전에 웅덩이가 사라졌음)
-            if (RuneKit.sameLife(sp, life)) JobFx14.pool(sp.level(), V.up(g0, 0.05), r, 2, 4, (burstAt - 8 + 4) / 20.0, true, Opt.of("alpha", 0.5, "coreAlpha", 0.45,
-                    "fade", 0.08), BLOOD, BLOOD_CORE);
-        });
-        JobFx14.heart(level0, orb.get(), 0.7, 0, 1, 0.3, false, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)), BLOOD, BLOOD_CORE);
-        JobFx14.heart(level0, orb1p, 0.3, 0, 1, 0.3, false, JobFx.only1p(sp), BLOOD, BLOOD_CORE);
-        JobFx.aura(sp, j, 2.6, burstAt / 20.0, 0.8);
-        SkillFx.play(level0, "entity.warden.heartbeat", sp.position(), 1.0, 1.0);
-        SkillFx.play(level0, "block.bubble_column.whirlpool_inside", sp.position(), 0.7, 0.6);
-        // 2026-11-13 머리 위 3D 피의 심장 (직업 도감 메모 "머리 위 하트 3d로" — 3인칭 2D 심장 대신 · 1인칭 눈앞 작은 심장은 2D 그대로): 6틱에 맺혀 every 틱마다
-        // 고동치며 커짐 → 터지기 2틱 전 크게 부풂 → burstAt 에 터짐 (2D 터짐 장면)
-        double[] novaSize = {0.8};
-        Vfx.Prop[] h3 = {null};
-        RuneKit.later(6, () -> {
-            if (RuneKit.sameLife(sp, life)) h3[0] = heart3d(sp, life, orb, () -> novaSize[0], () -> every, 0, burstAt - 8, () -> V.scale(Kit.facingOf(sp), -1));
-        });
-        RuneKit.later(burstAt - 2, () -> {
-            if (h3[0] != null) h3[0].to(orb.get(), null, heartScale(novaSize[0]) * 1.3, 2);
-        });
-        for (int t = 6; t < burstAt; t += every) {
-            int tt = t;
-            RuneKit.later(t, () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
-                ServerLevel lv = sp.level();
-                novaSize[0] = 0.8 + 0.35 * Math.min(3, (tt - 6) / every + 1);
-                JobFx14.heart(lv, orb1p, 0.3 + 0.06 * Math.min(3, (tt - 6) / every + 1), 1, 4, every / 20.0 + 0.05, true, JobFx.only1p(sp), BLOOD, BLOOD_CORE);
-            });
-        }
-        for (int i = 0; i < drains; i++) {
-            RuneKit.later(first + i * every, () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
-                ServerLevel lv = sp.level();
-                Vec3 o = orb.get();
-                SkillFx.play(lv, "entity.warden.heartbeat", sp.position(), 1.2, 1.0);
-                int[] cnt = {0};
-                for (LivingEntity e : Kit.around(sp, sp.position(), r, 4)) {
-                    if (!e.isAlive() || e.isRemoved()) continue;
-                    JobKit.strike(sp, e, j, P, k.num("drain", 0.6), true, false, life, 0, d -> {
-                        if (cnt[0]++ < 8 && e.level() instanceof ServerLevel el) {
-                            Vec3 b = Kit.bodyPoint(e);
-                            JobFx.beam(el, b, o, BLOOD, BLOOD_CORE, 2.0, 0.3, Opt.of("alpha", 0.7));
-                            for (int q = 0; q < 3; q++) JobFx.soulFly(el, V.add(b, new Vec3((Kit.rand() - 0.5) * 0.5, (Kit.rand() - 0.5) * 0.6, (Kit.rand() - 0.5) * 0.5)), o,
-                                    10 + q * 2, 0.22, BLOOD, BLOOD_CORE, Opt.empty());
-                            JobFx.burst(el, b, 0.6 + Kit.bodyPad(e) * 0.3, BLOOD, BLOOD_CORE, 0.25, Opt.of("vel", RuneKit.entVel(e)));
-                        }
-                    });
-                }
-            });
-        }
-        JobKit.motionLater(sp, "warlock_nova:burst", burstAt - 4, life);
-        RuneKit.later(burstAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            ServerLevel lv = sp.level();
-            Vec3 c = sp.position();
-            Vec3 g = ground(lv, c);
-            if (h3[0] != null) h3[0].remove();
-            JobFx14.heart(lv, orb.get(), 2.0, 6, 2, 0.4, false, JobFx.hide1p(sp), BLOOD, BLOOD_CORE);
-            JobFx14.heart(lv, orb1p, 0.5, 5, 3, 0.4, false, JobFx.only1p(sp), BLOOD, BLOOD_CORE);
-            RuneKit.novaRing(lv, g, 0.8, r / 0.8 - 1, BLOOD, BLOOD_CORE, Opt.of("life", 0.5));
-            RuneKit.novaRing(lv, V.up(g, 0.2), 0.6, r * 0.75 / 0.6 - 1, WGOLD, WGOLD_CORE, Opt.of("life", 0.4));
-            JobFx14.pool(lv, V.up(g, 0.06), r, 6, 2, 0.5, false, Opt.of("alpha", 0.8), BLOOD, BLOOD_CORE);
-            Ult.flash(lv, c, BLOOD_CORE, Opt.of("radius", 5.0, "time", new double[] {0.02, 0.05, 0.25}), sp);
-            // 핏물 기둥 아홉: 앞 220° (뒤 — 3인칭 카메라 쪽은 비움) · 4.5칸 안 (영상 1: 6칸 기둥이 영상 카메라 바로 앞에서 화면을 덮었음)
-            Vec3 fw = Kit.facingOf(sp);
-            double base = Math.atan2(fw.z, fw.x);
-            for (int i = 0; i < 9; i++) {
-                double a = base + Math.toRadians(-110 + i * 27.5);
-                double rr = Math.min(4.5, r * (i % 2 == 0 ? 0.35 : 0.55));
-                Vec3 p = ground(lv, V.add(c, new Vec3(Math.cos(a), 0, Math.sin(a)), rr));
-                int delay = i % 3;
-                RuneKit.later(delay, () -> JobFx14.geyser(lv, p, 2.2 + Kit.rand() * 0.8, 0, 7, 0.6, Opt.empty(), BLOOD, BLOOD_CORE));
-            }
-            SkillFx.sparks(lv, orb.get(), BLOOD_CORE, 24, 7.0);
-            SkillFx.play(lv, "entity.generic.explode", c, 0.8, 0.7);
-            SkillFx.play(lv, "entity.generic.splash", c, 0.6, 1.0);
-            SkillFx.play(lv, "entity.warden.sonic_boom", c, 1.6, 0.35);
-            int[] cnt = {0};
-            for (LivingEntity e : Kit.around(sp, c, r, 4)) {
-                if (!e.isAlive() || e.isRemoved()) continue;
-                JobKit.strike(sp, e, j, P, k.num("burst", 3.8), true, false, life, 0, d -> {
-                    JobImpact.hit(sp, e, j, 1.3);
-                    if (JobKit.pushable(e)) RuneKit.knock(e, V.sub(e.position(), c), k.num("knock", 0.6), 0.3);
-                    if (cnt[0]++ < 6 && e.level() instanceof ServerLevel el) JobFx.burst(el, Kit.bodyPoint(e), 1.0 + Kit.bodyPad(e) * 0.4, BLOOD, BLOOD_CORE, 0.3,
-                            Opt.of("vel", RuneKit.entVel(e)));
-                });
-            }
-        });
-        return true;
-    }
-
-    // ------------------------------------------------------------ 애시본
-
-    /**
-     * 애시본 (롤 스웨인 R): dur 틱 태세 (강화로 늘어남) — 세 번 불타고 되살아남: 핏빛 불기둥이 세 번 몸을 삼킴 (0 · 6 · 12 틱 — 갈수록 크게) 뒤 타오르는 몸 (JobTraits14 가
-     * 8틱마다 발밑 불길 · 도는 불티): 생명 착취가 아군 대신 내 체력만 씀 (self — 체력 1 에서 멈춤) · 직업 스킬 위력 + power
-     */
-    static boolean ash(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
-        int dur = (int) JobUpgrades.num(sp, k, "dur", 200);
-        JobTraits.startStance(sp, k, dur);
-        String life = RuneKit.lifeToken(sp);
-        ServerLevel level0 = sp.level();
-        double[] heights = {2.4, 3.2, 4.0};
-        for (int i = 0; i < 3; i++) {
+        int flight = Math.max(2, Math.min(first - 1, (int) k.num("flight", 7)));
+        double range = JobUpgrades.num(sp, k, "range", 16);
+        double spear = k.num("spear", 0.5);
+        Rain run = new Rain();
+        Rain old = RAINS.put(sp.getUUID(), run);
+        if (old != null) old.stop = true;
+        int last = first + (volleys - 1) * every;
+        Fan fan = new Fan(sp, life, run, last + 2, rev);
+        LivingEntity[] cur = {Kit.pickTarget(sp, range, 14)};
+        LivingEntity[] aimed = new LivingEntity[volleys];
+        SkillFx.play(level0, "entity.warden.heartbeat", sp.position(), 1.3, 0.8);
+        SkillFx.play(level0, "block.bubble_column.upwards_inside", sp.position(), 1.4, 0.6);
+        SkillFx.play(level0, "item.trident.return", sp.position(), 0.7, 0.8);
+        JobFx.burst(level0, V.add(chest(sp), Kit.facingOf(sp), -0.5), 0.8, BLOOD, BLOOD_CORE, 0.3, Opt.of("vel", RuneKit.bodyVel(sp)));
+        for (int i = 0; i < volleys; i++) {
             int ii = i;
-            RuneKit.later(i * 6, () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
+            int launch = first - flight + i * every;
+            RuneKit.later(launch, () -> {
+                if (run.stop || !live(sp, life)) return;
+                LivingEntity e = retarget(sp, cur, range);
+                aimed[ii] = e;
                 ServerLevel lv = sp.level();
-                Vec3 g = ground(lv, sp.position());
-                JobFx14.pyre(lv, g, heights[ii], 0, 7, 0.75, false, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)), BLOOD, BLOOD_CORE);
-                JobFx14.pyre(lv, g, heights[ii] * 0.75, 1, 6, 0.6, false, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp), "alpha", 0.8), WGOLD, WGOLD_CORE);
-                RuneKit.novaRing(lv, g, 0.5, 2.0 + ii, EMBER, EMBER_CORE, Opt.of("life", 0.35));
-                SkillFx.sparks(lv, V.up(g, 1.0), EMBER_CORE, 10 + ii * 6, 4.0 + ii);
-                JobFx.eyeRing(sp, j, 2.4, 0.8 + ii * 0.15, 0.35);
-                SkillFx.play(lv, "item.firecharge.use", g, 0.8 + ii * 0.15, 0.9);
-                SkillFx.play(lv, "entity.blaze.shoot", g, 0.6 + ii * 0.1, 0.6);
-                if (ii == 2) {
-                    Ult.flash(lv, g, WGOLD, Opt.of("radius", 4.0, "time", new double[] {0.03, 0.05, 0.3}), sp);
-                    JobFx.smoke(lv, V.up(g, 2.4), 1.6, ASHEN, ASHEN_CORE, 1.0, JobFx.hide1p(sp).with("dir", V.UP, "speed", 1.0, "alpha", 0.6));
-                    SkillFx.play(lv, "entity.wither.spawn", g, 1.8, 0.25);
+                for (int s = 0; s < per; s++) {
+                    Vec3 from = fan.launch(ii * per + s, flight);
+                    flySpear(sp, life, from, e, flight, s, per);
                 }
+                SkillFx.play(lv, "item.trident.throw", sp.position(), 1.15 + Kit.rand() * 0.25, 0.5);
+                if (ii % 3 == 0) SkillFx.play(lv, "entity.player.hurt_sweet_berry_bush", sp.position(), 1.3, 0.35);
+            });
+            RuneKit.later(launch + flight, () -> {
+                if (run.stop || !live(sp, life)) return;
+                LivingEntity e = aimed[ii];
+                if (e == null || !e.isAlive() || e.isRemoved()) return;
+                JobKit.strikeSplit(sp, e, j, P, spear * per, per, per >= 3 ? 2 : 3, true, false, life, 0, d -> {
+                    if (!(e.level() instanceof ServerLevel el)) return;
+                    Vec3 b = Kit.bodyPoint(e);
+                    JobFx.burst(el, b, 0.55 + Kit.bodyPad(e) * 0.3, BLOOD, BLOOD_CORE, 0.22, Opt.of("vel", RuneKit.entVel(e)));
+                    SkillFx.sparks(el, b, BLOOD_CORE, 5 + per, 3.5);
+                    SkillFx.play(el, "item.trident.hit", b, 1.0 + Kit.rand() * 0.3, 0.55);
+                    if (ii % 4 == 3) JobFx14.heart(el, RuneKit.overHead(e, 0.5), 0.35 + Kit.bodyPad(e) * 0.15, 6, 2, 0.3, false, Opt.of("vel", RuneKit.entVel(e)),
+                            BLOOD, BLOOD_CORE);
+                });
             });
         }
-        JobFx.aura(sp, j, 2.8, 1.0, 0.9);
-        Notify.notify(sp, "§6§l" + k.name() + " §7— 내 체력만 씀 · 위력 +" + Math.round(k.num("power", 0.4) * 100) + "% " + dur / 20 + "초", 40);
+        RuneKit.later(last + 4, () -> {
+            if (RAINS.get(sp.getUUID()) == run) RAINS.remove(sp.getUUID());
+        });
         return true;
     }
 
-    // ------------------------------------------------------------ 2026-11-13 3D 피의 심장
-
-    /** 3D 피의 심장 모델 (tools/vfx_blocky.py blood_heart — ♥ 살 · 고동치는 핏줄 (속빛 물들임) · 핏줄 관 · 금빛 고리, 너비 15 픽셀 · 몸 가운데 (8, 9, 8)) */
-    static final String HEART3D = "rpg:vfx/blood_heart";
-    private static final double[] HEART_MID = {8, 9, 8};
-
-    /** 2D 심장 크기 (반지름 약 size × 0.55 칸) → 3D 심장 크기 */
-    static double heartScale(double size) {
-        return size * 1.1 / (15.0 / 16.0);
+    /** 생귄 레인의 과녁: 맞히던 적이 살아 있고 가까우면 그대로 → 겨눈 적 → 가장 가까운 적 (없으면 null) */
+    private static LivingEntity retarget(ServerPlayer sp, LivingEntity[] cur, double range) {
+        LivingEntity e = cur[0];
+        if (e != null && e.isAlive() && !e.isRemoved() && e.level() == sp.level() && e.distanceTo(sp) <= range + 4 && Kit.canHit(sp, e)) return e;
+        LivingEntity n = Kit.pickTarget(sp, range, 30);
+        if (n == null) {
+            double best = Double.MAX_VALUE;
+            for (LivingEntity x : Kit.around(sp, sp.position(), range, 6)) {
+                if (!x.isAlive() || x.isRemoved()) continue;
+                double d = x.distanceToSqr(sp);
+                if (d < best) {
+                    best = d;
+                    n = x;
+                }
+            }
+        }
+        cur[0] = n;
+        return n;
     }
 
     /**
-     * 3D 피의 심장: at 을 틱마다 따라감 · 앞 (♥ 이 보이는 면) 이 front 쪽을 보며 좌우로 30° 흔들림 · 크기 = size (2D 심장 크기 — 틱마다 읽음) · beat 틱마다 고동 (2틱 부풂
-     * × 1.18 → 4틱 줄어듦, 첫 고동은 firstBeat 틱) · 처음 5틱 동안 자라남 · ticks 틱 동안 (그 뒤는 부른 쪽이 옮기거나 지움 — fx 는 12틱 더). 소품
+     * 날아가는 피의 창 하나: from (등 뒤 부채) 에서 머리 위로 휘어 (위 · 바깥으로 불룩) flight 틱에 적 e 의 몸에 꽂힘 (틱마다 다시 잼 — 유도) · 촉이 나아가는 쪽 · 꽂히면
+     * 작아지며 사라짐. 적이 없으면 보는 쪽 12칸으로 날아가 흩어짐. s / n = 같이 쏜 창의 차례 (불룩한 쪽을 나눔)
      */
-    static Vfx.Prop heart3d(ServerPlayer sp, String life, java.util.function.Supplier<Vec3> at, java.util.function.DoubleSupplier size, java.util.function.IntSupplier beat,
-            int firstBeat, int ticks, java.util.function.Supplier<Vec3> front) {
-        Vfx.Fx fx = RuneProps.fx(sp.level(), at.get(), ticks + 12);
-        Vfx.Prop p = RuneProps.prop(fx, HEART3D, at.get(), HEART_MID, heartRot(front.get(), 0), heartScale(size.getAsDouble()) * 0.2, BLOOD, BLOOD_CORE);
-        int[] last = {firstBeat - Math.max(1, beat.getAsInt())};
-        fx.each(1, ticks, 1, a -> {
-            if (!RuneKit.sameLife(sp, life) || sp.isRemoved()) {
+    private static void flySpear(ServerPlayer sp, String life, Vec3 from, LivingEntity e, int flight, int s, int n) {
+        ServerLevel level = sp.level();
+        Vfx.Fx fx = RuneProps.fx(level, from, flight + 8);
+        double sc = RuneProps.scaleFor(1.5, SPEAR_LEN);
+        Vec3 f0 = Kit.facingOf(sp);
+        Vec3 side = V.rightOf(f0);
+        double lean = n <= 1 ? 0 : (s / (double) (n - 1) - 0.5) * 2;
+        Vec3 bulge = V.add(V.add(V.UP, side, lean * 0.9), f0, -0.2);
+        Vec3 miss = V.add(sp.getEyePosition(), sp.getViewVector(1F), 12);
+        java.util.function.Supplier<Vec3> goal = () -> e != null && e.isAlive() && !e.isRemoved() ? Kit.bodyPoint(e) : miss;
+        Vec3 u0 = V.unit(V.sub(goal.get(), from));
+        Vfx.Prop p = RuneProps.prop(fx, SPEAR, from, SPEAR_MID, RuneProps.along(u0, sideOf(u0)), sc * 0.85, CRYS, CRYS_CORE);
+        Vec3 ctrl = V.add(from, bulge, 1.6);
+        Vec3[] prev = {from};
+        fx.each(1, flight, 1, t -> {
+            if (!RuneKit.sameLife(sp, life)) {
                 fx.end();
                 return;
             }
-            int b = Math.max(1, beat.getAsInt());
-            if (a - last[0] >= b) last[0] = a;
-            int ph = a - last[0];
-            double k = ph < 2 ? 1 + 0.09 * (ph + 1) : Math.max(1, 1.18 - 0.045 * (ph - 1));
-            double grow = Math.min(1, a / 5.0);
-            // 흔들림 ±10° (CI 43453046166 영상 — ±30° 에 영상 카메라 (옆 뒤) 의 각이 더해져 심장의 옆면 (두툼한 판) 이 보였음)
-            p.to(at.get(), heartRot(front.get(), 10 * Math.sin(a * 0.11)), heartScale(size.getAsDouble()) * k * (0.2 + 0.8 * grow), 1);
+            double u = Math.pow(t / (double) flight, 1.25);
+            Vec3 g = goal.get();
+            Vec3 c = V.lerp(ctrl, V.lerp(from, g, 0.5), u * 0.6);
+            Vec3 at = bez(from, c, g, u);
+            Vec3 d = V.sub(at, prev[0]);
+            Vec3 dir = V.len(d) < 1e-4 ? V.unit(V.sub(g, at)) : V.unit(d);
+            // 촉 끝이 과녁에 닿게 (가운데 → 촉 끝 몫만큼 뒤로)
+            Vec3 mid = t == flight ? V.add(at, dir, -0.55) : at;
+            p.to(mid, RuneProps.along(dir, sideOf(dir)), sc, 1);
+            if (t % 2 == 1 && RuneKit.fxQuota("warlockRainTrail", 10)) JobFx.line(level, prev[0], at, BLOOD, BLOOD_CORE, 0.12, Opt.of("alpha", 0.55));
+            prev[0] = at;
         });
-        fx.on(ticks + 11, p::remove);
-        return p;
+        fx.on(flight + 1, () -> p.to(p.pos(), null, sc * 0.2, 3));
+        fx.on(flight + 4, p::remove);
+        if (e == null) fx.on(flight, () -> JobFx.burst(level, miss, 0.5, BLOOD, BLOOD_CORE, 0.25, Opt.empty()));
     }
 
-    /** 심장의 회전: 앞 (모델 −Z) 이 수평 front 쪽 (+ yaw 도 돌림) */
-    private static org.joml.Quaternionf heartRot(Vec3 front, double yaw) {
-        Vec3 f = V.flat(V.len(front) < 1e-3 ? new Vec3(0, 0, 1) : front);
-        Vec3 t = RuneKit.turn(f, yaw);
-        return RuneProps.facing(V.scale(t, -1), V.UP);
+    /** 2차 베지에 */
+    private static Vec3 bez(Vec3 a, Vec3 c, Vec3 b, double u) {
+        return V.lerp(V.lerp(a, c, u), V.lerp(c, b, u), u);
     }
 
-    // ------------------------------------------------------------ 블러드 뱅큇
-
-    /** 블러드 뱅큇의 거대한 심장 solo 번호 (주인마다 한 장 — 고동마다 다시 그려도 겹친 두 장 없이) */
-    static final double HEART_SOLO = 181.0;
+    /** 긴 물체의 옆 (위를 피함) */
+    private static Vec3 sideOf(Vec3 dir) {
+        Vec3 sx = V.cross(dir, V.UP);
+        return V.len(sx) < 1e-3 ? new Vec3(1, 0, 0) : V.unit(sx);
+    }
 
     /**
-     * 블러드 뱅큇 (롤 블라디미르 R — 2026-11-07 3판 직업 스킬 도감 표시 고침: 사용자 메모 "생긴게 너무 약해보임" → 숫자 · 틱은 그대로, 그림을 크게): 핏빛 하늘
-     * (rpg:ult_feast) — 겨눈 곳 (range 칸 — 없으면 앞 fallback 칸) 둘레 radius 칸에 핏물 웅덩이가 번지고 그 위 하늘에 거대한 피의 심장이 맺힘 → first 틱부터 every
-     * 틱마다 beats 번 심장이 고동침 (웅덩이 안 적들에게 beat · 처음 맞을 때 피의 역병 — plague 틱 받는 피해 + vuln · 머리 위 작은 심장): 고동마다 적들의 몸에서 핏줄기가
-     * 심장으로 빨려 들고 웅덩이 가장자리에서 핏물 기둥이 솟으며 심장이 커짐 → feastAt 틱 둘레 feastRadius 칸 아군 (나 빼고) 의 체력 feast 씩 빼앗아 심장에 먹임 (아군
-     * 하나당 터짐 + feastUp — 더 커짐) → burstAt 틱 심장이 터져 핏물 기둥이 두 겹 고리로 솟고 핏비가 쏟아짐 (burst — 큰 숫자)
+     * 등 뒤 피의 창 부채: 어깨 위 뒤에 여섯 자리 (위로 벌어진 부채꼴 — 촉이 앞 위를 봄) · 틱마다 몸을 따라옴 · 쏜 자리는 비었다가 5틱 뒤 다시 맺힘 (자라남) · 끝나면 흩어짐.
+     * 창세록 동안 조금 크게
      */
-    static boolean ult(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
+    private static final class Fan {
+        static final int N = 6;
+        final ServerPlayer sp;
+        final String life;
+        final Rain run;
+        final Vfx.Fx fx;
+        final Vfx.Prop[] p = new Vfx.Prop[N];
+        final int[] back = new int[N];
+        final double sc;
+        final int end;
+        boolean done;
+
+        Fan(ServerPlayer sp, String life, Rain run, int end, boolean rev) {
+            this.sp = sp;
+            this.life = life;
+            this.run = run;
+            this.end = end;
+            this.sc = RuneProps.scaleFor(rev ? 1.45 : 1.25, SPEAR_LEN);
+            this.fx = RuneProps.fx(sp.level(), sp.position(), end + 12);
+            for (int i = 0; i < N; i++) {
+                back[i] = 2 + i;
+                p[i] = RuneProps.prop(fx, SPEAR, slot(i), SPEAR_MID, rot(i), sc * 0.05, CRYS, CRYS_CORE);
+            }
+            fx.each(1, end, 1, this::step);
+        }
+
+        /** 자리 i 의 곳 (등 뒤 · 어깨 위 부채꼴) */
+        Vec3 slot(int i) {
+            Vec3 f = Kit.facingOf(sp);
+            Vec3 r = V.rightOf(f);
+            double a = Math.toRadians(-62.5 + i * 25);
+            Vec3 base = V.add(V.up(sp.position(), 1.5), f, -0.62);
+            return V.add(V.add(base, r, Math.sin(a) * 1.05), V.UP, Math.cos(a) * 0.55);
+        }
+
+        /** 자리 i 의 창 방향 (촉이 보는 쪽 앞 위 · 바깥으로 조금 벌어짐) */
+        Quaternionf rot(int i) {
+            Vec3 f = V.unit(sp.getViewVector(1F));
+            Vec3 r = V.rightOf(Kit.facingOf(sp));
+            double a = Math.toRadians(-62.5 + i * 25);
+            Vec3 d = V.unit(V.add(V.add(f, r, Math.sin(a) * 0.35), V.UP, 0.25 + Math.cos(a) * 0.15));
+            return RuneProps.along(d, sideOf(d));
+        }
+
+        /** 다음 쏠 창 (차례 n) 의 자리 — 그 자리는 비었다가 hide + 5틱 뒤 다시 맺힘 */
+        Vec3 launch(int n, int hide) {
+            int i = Math.floorMod(n * 5, N);
+            Vec3 at = slot(i);
+            back[i] = fx.age() + 5;
+            p[i].to(at, null, sc * 0.05, 1);
+            return at;
+        }
+
+        void step(int t) {
+            if (done) return;
+            if (run.stop || !live(sp, life)) {
+                finish(t);
+                return;
+            }
+            for (int i = 0; i < N; i++) {
+                int since = t - back[i];
+                double g = since < 0 ? 0.05 : Math.min(1, 0.3 + since / 5.0);
+                double bob = 1 + 0.03 * Math.sin((t + i * 4) * 0.35);
+                p[i].to(slot(i), rot(i), sc * g * bob, 1);
+            }
+            if (t >= end) finish(t);
+        }
+
+        void finish(int t) {
+            if (done) return;
+            done = true;
+            ServerLevel lv = sp.level();
+            for (int i = 0; i < N; i++) {
+                Vec3 at = p[i].pos();
+                p[i].to(V.up(at, 0.3), null, sc * 0.1, 4);
+                if (i % 2 == 0) JobFx.burst(lv, at, 0.35, BLOOD, BLOOD_CORE, 0.2, Opt.empty());
+            }
+            fx.keep(8);
+            fx.on(t + 5, () -> {
+                for (Vfx.Prop x : p) x.remove();
+            });
+        }
+    }
+
+    // ------------------------------------------------------------ 크림슨 크로스
+
+    /**
+     * 크림슨 크로스 (사용자 "hp를 소모하여 피의 검을 만들어 전방을 휩쓴다 (좌우에 하나씩 피의 검을 만들어 교차하면서 한번씩 벰)"): 지금 체력 cost (창세록 × costUp) 를
+     * 바쳐 양옆에 거대한 피의 검 둘을 빚음 → crossAt 틱 두 검이 앞에서 X 자로 교차해 벰 (앞 reach 칸 · arc 도 — slash × 2: 한 번에 들어가고 숫자 둘) · 앞으로 X 자
+     * 검기. 피의 창세록 동안은 again 틱에 되돌아오며 한 번 더 교차 (4타)
+     */
+    static boolean cross(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         ServerLevel level0 = sp.level();
         String life = RuneKit.lifeToken(sp);
-        int beats = Math.max(1, (int) k.num("beats", 3));
-        int first = Math.max(4, (int) k.num("first", 10));
-        int every = Math.max(10, (int) k.num("every", 20));
-        int burstAt = Math.max(first + (beats - 1) * every + 10, (int) k.num("burstAt", 70));
-        int feastAt = Math.max(first + 1, Math.min(burstAt - 4, (int) k.num("feastAt", 62)));
-        double r = k.num("radius", 5);
-        double range = k.num("range", 14);
+        boolean rev = JobTraits14.revelOn(sp);
+        JobTraits14.payBlood(sp, j, JobTraits14.costOf(sp, j, k.num("cost", 0.15)));
+        int at = Math.max(4, (int) k.num("crossAt", 10));
+        int again = Math.max(at + 10, (int) k.num("again", 20));
+        double reach = JobUpgrades.num(sp, k, "reach", 6);
+        double arc = k.num("arc", 140);
+        double slash = k.num("slash", 4.0);
+        bloodSwords(sp, life, at, rev ? again : -1);
+        // 피가 양손 바깥으로 모여 검이 됨
+        Vec3 f = Kit.facingOf(sp);
+        Vec3 r = V.rightOf(f);
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 h = V.up(V.add(sp.position(), r, side * 0.8), 1.3);
+            for (int q = 0; q < 4; q++) {
+                Vec3 s = V.add(h, new Vec3((Kit.rand() - 0.5) * 2.4, (Kit.rand() - 0.3) * 1.8, (Kit.rand() - 0.5) * 2.4));
+                JobFx.soulFly(level0, s, h, 9 + Kit.rand() * 3, 0.22, BLOOD, BLOOD_CORE, Opt.empty());
+            }
+        }
+        SkillFx.play(level0, "entity.warden.heartbeat", sp.position(), 1.2, 0.8);
+        SkillFx.play(level0, "item.trident.riptide_1", sp.position(), 1.4, 0.5);
+        RuneKit.later(at, () -> crossHit(sp, j, P, life, reach, arc, slash, 0));
+        if (rev) {
+            JobKit.motionLater(sp, "warlock_cross:again", again - 4, life);
+            RuneKit.later(again, () -> crossHit(sp, j, P, life, reach, arc, slash, 1));
+        }
+        return true;
+    }
+
+    /** X 자 교차 베기 한 번 (n = 0 처음 · 1 되돌아옴): 눈앞 베기 두 장 · 앞으로 날아가는 X 자 검기 · 앞 부채꼴 적에게 slash × 2 */
+    private static void crossHit(ServerPlayer sp, Jobs.Job j, double P, String life, double reach, double arc, double slash, int n) {
+        if (!live(sp, life)) return;
+        ServerLevel lv = sp.level();
+        Vec3 f = Kit.facingOf(sp);
+        double tilt = n == 0 ? 38 : 34;
+        JobFx.slash(sp, j, 1.6, 0.15, 2.1, tilt, 0.3);
+        JobFx.slash(sp, j, 1.6, 0.15, 2.1, -tilt, 0.3);
+        JobFx.slashWave(sp, j, tilt, 1.6, reach, 28);
+        JobFx.slashWave(sp, j, -tilt, 1.6, reach, 28);
+        SkillFx.play(lv, "entity.player.attack.sweep", sp.position(), 0.7, 1.0);
+        SkillFx.play(lv, "item.trident.hit_ground", sp.position(), 0.8, 0.8);
+        SkillFx.play(lv, "entity.player.hurt_sweet_berry_bush", sp.position(), 0.6, 0.6);
+        double cosHalf = Math.cos(Math.toRadians(arc / 2));
+        int[] cnt = {0};
+        for (LivingEntity e : Kit.around(sp, sp.position(), reach + 0.5, 3)) {
+            if (!e.isAlive() || e.isRemoved()) continue;
+            Vec3 d = V.flat(V.sub(e.position(), sp.position()));
+            if (V.len(d) > 0.8 && V.dot(V.unit(d), f) < cosHalf) continue;
+            JobKit.strikeSplit(sp, e, j, P, slash * 2, 2, 3, true, false, life, 0, dd -> {
+                JobImpact.hit(sp, e, j, 1.1);
+                if (cnt[0]++ < 6 && e.level() instanceof ServerLevel el) {
+                    Vec3 b = Kit.bodyPoint(e);
+                    JobFx.burst(el, b, 0.8 + Kit.bodyPad(e) * 0.4, BLOOD, BLOOD_CORE, 0.28, Opt.of("vel", RuneKit.entVel(e)));
+                    JobFx14.geyser(el, ground(el, e.position()), 1.5 + Kit.bodyPad(e), 0, 7, 0.5, Opt.of("vel", RuneKit.entVel(e)), BLOOD, BLOOD_CORE);
+                    SkillFx.sparks(el, b, BLOOD_CORE, 10, 4.5);
+                }
+            });
+        }
+    }
+
+    /**
+     * 크림슨 크로스의 3D 피의 검 둘 (양옆 — 손잡이가 어깨 바깥 0.8칸 · 몸을 따라옴): 0 ~ 6 자라며 맺힘 (날이 바깥 위를 봄) → at − 2 뒤로 젖힘 → at 두 날이 앞에서 지나쳐
+     * X 자로 교차 (왼 검은 왼쪽 위 → 오른쪽 아래 · 오른 검은 오른쪽 위 → 왼쪽 아래 면에서 휘두름) → 휘두른 끝에 머묾 → (again > 0 — 창세록) 되돌아오며 다시 교차 →
+     * 부서져 흩어짐
+     */
+    private static void bloodSwords(ServerPlayer sp, String life, int at, int again) {
+        ServerLevel level = sp.level();
+        int last = again > 0 ? again : at;
+        int end = last + 7;
+        Vfx.Fx fx = RuneProps.fx(level, sp.position(), end + 12);
+        double s = RuneProps.scaleFor(3.0, RuneProps.SWORD_LEN);
+        Vfx.Prop[] sw = new Vfx.Prop[2];
+        for (int i = 0; i < 2; i++) sw[i] = RuneProps.prop(fx, SWORD, pivot(sp, i), RuneProps.SWORD_HILT, swordRot(sp, i, 110), s * 0.08, CRYS, CRYS_CORE);
+        boolean[] dead = {false};
+        fx.each(1, end, 1, t -> {
+            if (dead[0]) return;
+            if (!live(sp, life)) {
+                dead[0] = true;
+                for (Vfx.Prop x : sw) x.remove();
+                return;
+            }
+            double th = swordAngle(t, at, again);
+            double g = RuneSwords.ease(Math.min(1, t / 6.0), "out");
+            for (int i = 0; i < 2; i++) sw[i].to(pivot(sp, i), swordRot(sp, i, th + (t < at - 2 ? 4 * Math.sin(t * 0.5 + i) : 0)), s * (0.08 + 0.92 * g), 1);
+        });
+        fx.on(end, () -> {
+            if (dead[0]) return;
+            ServerLevel lv = sp.level();
+            for (int i = 0; i < 2; i++) {
+                Vec3 mid = V.add(pivot(sp, i), bladeDir(sp, i, swordAngle(end, at, again)), 1.5);
+                JobFx.burst(lv, mid, 0.9, BLOOD, BLOOD_CORE, 0.3, Opt.empty());
+                SkillFx.sparks(lv, mid, BLOOD_CORE, 12, 4.0);
+                sw[i].to(mid, null, s * 0.1, 4);
+            }
+            SkillFx.play(lv, "block.glass.break", sp.position(), 0.6, 0.6);
+        });
+        fx.on(end + 5, () -> {
+            for (Vfx.Prop x : sw) x.remove();
+        });
+    }
+
+    /** 검이 휘두르는 면 안의 각 (도 — 90 = 제 바깥 · 0 = 앞 · − = 반대쪽 앞) — 틱 t */
+    private static double swordAngle(int t, int at, int again) {
+        if (t <= at - 3) return 110;
+        if (t == at - 2) return 125;
+        if (t == at - 1) return 62;
+        if (t == at) return -22;
+        if (t == at + 1) return -55;
+        if (again <= 0 || t < again - 2) return -62;
+        if (t == again - 2) return -72;
+        if (t == again - 1) return -26;
+        if (t == again) return 22;
+        if (t == again + 1) return 58;
+        return 66;
+    }
+
+    /** 검 i (0 왼 · 1 오른) 의 손잡이 (어깨 바깥 0.8칸 · 가슴 높이 조금 위) */
+    private static Vec3 pivot(ServerPlayer sp, int i) {
+        Vec3 f = Kit.facingOf(sp);
+        return V.up(V.add(V.add(sp.position(), V.rightOf(f), i == 0 ? -0.8 : 0.8), f, 0.15), 1.3);
+    }
+
+    /** 검 i 가 휘두르는 면의 바깥 (0 왼: 왼쪽 위 · 1 오른: 오른쪽 위 — 25° 기움) */
+    private static Vec3 lateral(ServerPlayer sp, int i) {
+        Vec3 r = V.rightOf(Kit.facingOf(sp));
+        double side = i == 0 ? -1 : 1;
+        double tau = Math.toRadians(25);
+        return V.unit(V.add(V.scale(r, side * Math.cos(tau)), V.UP, Math.sin(tau)));
+    }
+
+    /** 검 i 의 날 방향 (면 안의 각 th) */
+    private static Vec3 bladeDir(ServerPlayer sp, int i, double th) {
+        double a = Math.toRadians(th);
+        return V.unit(V.add(V.scale(Kit.facingOf(sp), Math.cos(a)), lateral(sp, i), Math.sin(a)));
+    }
+
+    /** 검 i 의 회전 (날 = 모델 +Y · 넓은 면이 휘두르는 면 안 — 날이 앞장서 벰) */
+    private static Quaternionf swordRot(ServerPlayer sp, int i, double th) {
+        Vec3 d = bladeDir(sp, i, th);
+        Vec3 n = V.cross(Kit.facingOf(sp), lateral(sp, i));
+        if (V.len(n) < 1e-4) n = V.UP;
+        return RuneProps.along(d, V.unit(n));
+    }
+
+    // ------------------------------------------------------------ 블러드 윙
+
+    /**
+     * 블러드 윙 (사용자 "현재 hp의 50%를 소모하여 피의 날개를 펼친다 (피의 날개는 피해 증가량이 굉장히 높음)" · "피의 날개를 필떄에는 등 뒤에 날개가 나오게"): 지금 체력
+     * cost (창세록 × costUp) 를 바쳐 dur 틱 태세 — 가하는 피해 + amp (창세록 동안 ultAmp — JobTraits14.wingsMult). 등 뒤 날개 뿌리에서 접힌 3D 박쥐 날개가 솟아
+     * 펼쳐지고 (8틱) 몸을 따라오며 천천히 날갯짓 · 끝나면 접히며 핏방울로 흩어짐
+     */
+    static boolean wings(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
+        ServerLevel level0 = sp.level();
+        String life = RuneKit.lifeToken(sp);
+        JobTraits14.payBlood(sp, j, JobTraits14.costOf(sp, j, k.num("cost", 0.5)));
+        int dur = (int) Math.round(JobUpgrades.num(sp, k, "dur", 240));
+        JobTraits.startStance(sp, k, dur);
+        Wings old = WINGS.remove(sp.getUUID());
+        if (old != null) old.end();
+        WINGS.put(sp.getUUID(), new Wings(sp, life, dur));
+        Vec3 f = Kit.facingOf(sp);
+        Vec3 back = V.add(V.up(sp.position(), 1.35), f, -0.35);
+        JobFx.burst(level0, back, 1.3, BLOOD, BLOOD_CORE, 0.35, Opt.of("vel", RuneKit.bodyVel(sp)));
+        SkillFx.sparks(level0, back, BLOOD_CORE, 18, 5.0);
+        RuneKit.novaRing(level0, V.up(sp.position(), 0.1), 0.6, 3.2, BLOOD, BLOOD_CORE, Opt.of("life", 0.45));
+        for (int q = 0; q < 10; q++) {
+            double a = q * JobTraits14.TAU / 10;
+            Vec3 from = V.up(V.add(sp.position(), new Vec3(Math.cos(a), 0, Math.sin(a)), 2.4), 0.2 + Kit.rand() * 1.4);
+            JobFx.soulFly(level0, from, back, 8 + q * 0.4, 0.24, BLOOD, BLOOD_CORE, Opt.empty());
+        }
+        SkillFx.play(level0, "entity.ender_dragon.flap", sp.position(), 1.3, 0.9);
+        SkillFx.play(level0, "entity.phantom.flap", sp.position(), 0.8, 1.0);
+        SkillFx.play(level0, "entity.warden.heartbeat", sp.position(), 1.0, 1.0);
+        double amp = JobTraits14.revelOn(sp) ? k.num("ultAmp", 1.0) : k.num("amp", 0.6);
+        JobSystem.note(sp, "§4" + k.name() + " §7— " + Math.round(dur / 20.0) + "초 · 가하는 피해 +" + Math.round(amp * 100) + "%");
+        return true;
+    }
+
+    /**
+     * 등 뒤 3D 피의 날개 한 쌍 (LightWings 와 같은 셈 — ArrowFx.wingPose): 접힌 채 날개 뿌리 (어깨 뒤 1.36칸) 에서 솟아 open 틱에 펼쳐짐 → 틱마다 몸을 따라옴 (앞질러
+     * 옮김) · 28틱마다 천천히 날갯짓 · 피의 창세록 동안 1.2배 → 끝나거나 죽으면 위로 접히며 작아져 핏방울로 흩어짐
+     */
+    static final class Wings {
+        final ServerPlayer sp;
+        final String life;
+        final Vfx.Fx fx;
+        final Vfx.Prop[] w = new Vfx.Prop[2];
+        final double ws;
+        final int total;
+        final int open = 8;
+        Vec3 last;
+        boolean done;
+
+        Wings(ServerPlayer sp, String life, int total) {
+            this.sp = sp;
+            this.life = life;
+            this.total = total;
+            this.fx = RuneProps.fx(sp.level(), sp.position(), total + 30);
+            this.ws = RuneProps.scaleFor(2.4, WING_SPAN);
+            Vec3 c0 = sp.position();
+            Vec3 f0 = Kit.facingOf(sp);
+            for (int i = 0; i < 2; i++) {
+                ArrowFx.WingPose p = pose(c0, f0, i, 80, -40);
+                w[i] = RuneProps.prop(fx, WING, p.at(), WING_ROOT, p.rot(), ws * 0.15, CRYS, CRYS_CORE);
+            }
+            this.last = c0;
+            fx.each(1, total + 4, 1, this::step);
+        }
+
+        /** 날개 i (0 오른 · 1 왼) 의 자세: 뒤로 젖힘 sweep · 위로 듦 flap (도) */
+        private ArrowFx.WingPose pose(Vec3 c, Vec3 f, int i, double sweep, double flap) {
+            return ArrowFx.wingPose(c, f, i == 0 ? 1 : -1, sweep, flap, 1.36, 0.16);
+        }
+
+        void end() {
+            if (!done) fold(last, Kit.facingOf(sp), fx.age());
+        }
+
+        private void step(int t) {
+            if (done) return;
+            boolean gone = !live(sp, life) || sp.level() != fx.level();
+            Vec3 c = gone ? last : sp.position();
+            Vec3 lead = V.sub(c, last);
+            last = c;
+            if (V.len(lead) > 3) lead = Vec3.ZERO;
+            Vec3 cc = V.add(c, lead);
+            Vec3 f = Kit.facingOf(sp);
+            if (gone || t >= total) {
+                fold(cc, f, t);
+                return;
+            }
+            double k = RuneSwords.ease(Math.min(1, t / (double) open), "out");
+            double ph = 2 * Math.PI * (t % 28) / 28.0;
+            double flap = -40 * (1 - k) + (10 - 16 * Math.cos(ph)) * k;
+            double sweep = 80 * (1 - k) + (14 + 6 * Math.cos(ph)) * k;
+            double big = JobTraits14.revelOn(sp) ? 1.2 : 1.0;
+            for (int i = 0; i < 2; i++) {
+                ArrowFx.WingPose p = pose(cc, f, i, sweep, flap);
+                w[i].to(p.at(), p.rot(), ws * big * (0.15 + 0.85 * k), 1);
+            }
+        }
+
+        private void fold(Vec3 cc, Vec3 f, int t) {
+            done = true;
+            if (WINGS.get(sp.getUUID()) == this) WINGS.remove(sp.getUUID());
+            ServerLevel lv = fx.level();
+            for (int i = 0; i < 2; i++) {
+                ArrowFx.WingPose p = pose(cc, f, i, 70, 55);
+                w[i].to(V.up(p.at(), 0.4), p.rot(), ws * 0.1, 6);
+            }
+            fx.keep(12);
+            fx.on(t + 6, () -> {
+                Vec3 back = V.add(V.up(cc, 1.6), f, -0.4);
+                JobFx.burst(lv, back, 0.9, BLOOD, BLOOD_CORE, 0.3, Opt.empty());
+                SkillFx.sparks(lv, back, BLOOD_CORE, 10, 3.0);
+                for (Vfx.Prop x : w) x.remove();
+            });
+        }
+    }
+
+    /** 태세 「블러드 윙」 이 끝남 (JobTraits14.stanceEnded) — 날개를 접음 */
+    static void wingsEnded(ServerPlayer sp) {
+        Wings w = WINGS.remove(sp.getUUID());
+        if (w != null) w.end();
+        SkillFx.play(sp.level(), "entity.phantom.flap", sp.position(), 0.6, 0.6);
+    }
+
+    // ------------------------------------------------------------ 블러드 체인
+
+    /**
+     * 블러드 체인 (사용자 "HP를 소모하여 바닥에 피의 사슬을 무수히 만들어 상대방의 HP를 흡수한다"): 지금 체력 cost (창세록 × costUp) 를 바쳐 겨눈 곳 (range 칸 — 적 ·
+     * 조준한 땅, 없으면 앞 fallback 칸) 바닥에 핏물 웅덩이 · 피의 사슬이 솟음 → first 틱부터 every 틱마다 pulses 번 둘레 radius 칸 적을 사슬로 묶어 pulse (마법) · 둔화
+     * · 들어간 피해 × drain 을 빨아들여 회복. 피의 창세록 동안은 사슬이 두 배 (pulse × 2 — 숫자 둘) · 범위 × ultRadius
+     */
+    static boolean chain(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
+        ServerLevel level0 = sp.level();
+        String life = RuneKit.lifeToken(sp);
+        boolean rev = JobTraits14.revelOn(sp);
+        JobTraits14.payBlood(sp, j, JobTraits14.costOf(sp, j, k.num("cost", 0.25)));
+        double range = k.num("range", 12);
+        double r = JobUpgrades.num(sp, k, "radius", 6) * (rev ? k.num("ultRadius", 1.35) : 1);
+        int pulses = Math.max(1, (int) k.num("pulses", 12));
+        int first = Math.max(2, (int) k.num("first", 10));
+        int every = Math.max(10, (int) k.num("every", 10));
+        double pulse = k.num("pulse", 0.6);
+        double drain = k.num("drain", 0.3);
+        int slow = Math.max(0, (int) k.num("slow", 1));
         Vec3 c0 = sp.position();
         Vec3 center = null;
         LivingEntity aimed = Kit.pickTarget(sp, range, 14);
@@ -466,157 +649,363 @@ final class WarlockSkills {
             Vec3 aim = RuneKit.groundAim(sp, range);
             if (aim != null) center = ground(level0, aim);
         }
-        if (center == null) center = ground(level0, V.add(c0, Kit.facingOf(sp), k.num("fallback", 6)));
-        Vec3 mid = center;
-        // 거대한 심장: 웅덩이 가운데 위 (아래 끝이 적들의 머리 위 — 커질수록 위로) · 고동마다 커짐 (1.8 → 4.2 · 먹인 아군만큼 더)
-        double[] size = {1.8};
-        java.util.function.DoubleFunction<Vec3> heartAt = sz -> V.up(mid, 3.2 + sz * 0.62);
-        double owner = sp.getId();
-        Ult.sky(level0, c0, "rpg:ult_feast", burstAt + 30);
-        JobFx14.pool(level0, V.up(mid, 0.05), r, 0, 2, 0.5, false, Opt.of("alpha", 0.95), BLOOD, BLOOD_CORE);
-        RuneKit.later(10, () -> {
-            // 터지는 틱보다 4틱 더 · 끝 8% 만 흐려짐 (영상 1: 터지기 전에 웅덩이가 사라졌음)
-            if (RuneKit.sameLife(sp, life)) JobFx14.pool(sp.level(), V.up(mid, 0.05), r, 2, 4, (burstAt - 10 + 4) / 20.0, true, Opt.of("alpha", 0.9, "fade", 0.08), BLOOD,
+        if (center == null) center = ground(level0, V.add(c0, Kit.facingOf(sp), k.num("fallback", 4)));
+        Vec3 c = center;
+        int last = first + (pulses - 1) * every;
+        JobFx14.pool(level0, V.up(c, 0.05), r, 0, 2, 0.5, false, Opt.of("alpha", 0.95), BLOOD, BLOOD_CORE);
+        RuneKit.later(8, () -> {
+            if (RuneKit.sameLife(sp, life)) JobFx14.pool(sp.level(), V.up(c, 0.05), r, 2, 4, (last - 8 + 12) / 20.0, true, Opt.of("alpha", 0.88, "fade", 0.08), BLOOD,
                     BLOOD_CORE);
         });
-        // 피어오르는 핏빛 안개 · 홀에서 웅덩이로 핏줄
-        JobFx.smoke(level0, V.up(mid, 0.8), r * 0.7, BLOOD, BLOOD_CORE, 1.6, Opt.of("alpha", 0.5, "dir", V.UP, "speed", 0.6));
-        JobFx.line(level0, tip(sp), V.up(mid, 0.5), BLOOD, BLOOD_CORE, 0.35, Opt.of("alpha", 0.8));
-        JobFx.aura(sp, j, 3.0, 1.0, 1.0);
-        JobFx.eyeRing(sp, j, 2.4, 1.1, 0.5);
-        // 심장이 맺힘 (0 장 — 핏물이 감겨 모임): 웅덩이에서 핏방울이 솟아 하늘로 모여 듦
-        JobFx14.heart(level0, heartAt.apply(size[0]), size[0], 0, 1, (first + 1) / 20.0, false, Opt.of("solo", HEART_SOLO, "owner", owner, "fade", 0.0, "spin", 0.0),
-                BLOOD, BLOOD_CORE);
-        for (int q = 0; q < 10; q++) {
-            double a = q * JobTraits14.TAU / 10;
-            Vec3 from = V.add(V.up(mid, 0.2), new Vec3(Math.cos(a), 0, Math.sin(a)), r * (0.35 + 0.5 * Kit.rand()));
-            JobFx.soulFly(level0, from, heartAt.apply(size[0]), 10 + q * 0.6, 0.24, BLOOD, BLOOD_CORE, Opt.empty());
-        }
-        // 2026-11-13 거대한 3D 피의 심장 (직업 도감 메모 "하트 3d로" — 2D 심장 판 대신): 핏물이 모인 뒤 (first − 3) 맺혀 고동마다 커짐 (first + i × every 에 고동 —
-        // 잔치 뒤로는 6틱마다 빠르게) · 앞이 나를 봄 → 터지기 2틱 전 크게 부풂 → burstAt 에 터짐 (2D 터짐 장면)
-        Vfx.Prop[] h3 = {null};
-        int born = first - 3;
-        long cast = mmorpg.fabric.Tasks.now();
-        RuneKit.later(born, () -> {
-            if (RuneKit.sameLife(sp, life)) h3[0] = heart3d(sp, life, () -> heartAt.apply(size[0]), () -> size[0], () -> mmorpg.fabric.Tasks.now() - cast >= feastAt ? 6
-                    : every, 3, burstAt - 2 - born, () -> V.flat(V.sub(sp.position(), mid)));
-        });
-        SkillFx.play(level0, "entity.warden.heartbeat", c0, 0.8, 1.0);
-        SkillFx.play(level0, "entity.wither.ambient", mid, 0.6, 0.5);
-        SkillFx.play(level0, "block.bubble_column.upwards_inside", mid, 0.7, 1.0);
-        List<LivingEntity> marked = new ArrayList<>();
-        int plague = (int) k.num("plague", 72);
-        for (int i = 0; i < beats; i++) {
+        JobFx.line(level0, tip(sp), V.up(c, 0.3), BLOOD, BLOOD_CORE, 0.3, Opt.of("alpha", 0.8));
+        SkillFx.play(level0, "block.chain.place", c, 0.6, 1.0);
+        SkillFx.play(level0, "block.bubble_column.upwards_inside", c, 0.7, 0.8);
+        Chains ch = new Chains(sp, life, c, r, first, last + 6, rev);
+        for (int i = 0; i < pulses; i++) {
             int ii = i;
-            int at = first + i * every;
-            int next = i < beats - 1 ? every : feastAt - at;
-            RuneKit.later(at, () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
+            RuneKit.later(first + i * every, () -> {
+                if (!live(sp, life)) return;
                 ServerLevel lv = sp.level();
-                // 고동: 심장이 크게 부풀었다가 (5 장 — 2틱) 커진 채로 고동침 (1 ~ 4 이어 돌림) · 웅덩이가 금빛으로 맥동 · 땅을 타고 퍼지는 고리 · 가장자리에서 핏물 기둥 넷
-                size[0] = 1.8 + 0.8 * (ii + 1);
-                Vec3 hc = heartAt.apply(size[0]);
-                SkillFx.play(lv, "entity.warden.heartbeat", mid, 0.9 - ii * 0.05, 1.0);
-                SkillFx.play(lv, "entity.warden.heartbeat", hc, 0.7 - ii * 0.05, 0.7);
-                JobFx14.pool(lv, V.up(mid, 0.07), r, 5, 1, 0.3, false, Opt.of("alpha", 0.6), WGOLD, WGOLD_CORE);
-                SkillFx.shock(lv, V.up(mid, 0.1), BLOOD, r * 1.2, 0.45);
-                for (int g = 0; g < 4; g++) {
-                    double a = g * JobTraits14.TAU / 4 + ii * 0.8;
-                    JobFx14.geyser(lv, ground(lv, V.add(mid, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.85)), 2.6 + ii * 0.6, 0, 7, 0.6, Opt.empty(), BLOOD, BLOOD_CORE);
-                }
-                int left = burstAt - at;
-                for (LivingEntity e : Kit.around(sp, mid, r, 4)) {
-                    if (!e.isAlive() || e.isRemoved()) continue;
-                    if (!marked.contains(e)) {
-                        marked.add(e);
-                        JobTraits14.plague(e, Math.max(left + 4, plague - ii * every));
-                    }
-                    if (e.level() instanceof ServerLevel el) JobFx14.heart(el, RuneKit.overHead(e, 0.7), 0.42 + Kit.bodyPad(e) * 0.2, 1, 4, Math.min(every, left) / 20.0,
-                            true, Opt.of("vel", RuneKit.entVel(e)), BLOOD, BLOOD_CORE);
-                    JobKit.strike(sp, e, j, P, k.num("beat", 2), true, false, life, 0, d -> {
-                        if (e.level() instanceof ServerLevel el) {
-                            // 적의 몸에서 핏줄기가 하늘의 심장으로 빨려 듦 (굵은 핏빛 줄 · 핏방울 셋)
-                            Vec3 b = Kit.bodyPoint(e);
-                            JobFx.burst(el, b, 0.7 + Kit.bodyPad(e) * 0.3, BLOOD, BLOOD_CORE, 0.25, Opt.of("vel", RuneKit.entVel(e)));
-                            JobFx.beam(el, b, hc, BLOOD, BLOOD_CORE, 2.0, 0.3, Opt.of("alpha", 0.75));
-                            for (int q = 0; q < 3; q++) JobFx.soulFly(el, V.add(b, new Vec3((Kit.rand() - 0.5) * 0.6, (Kit.rand() - 0.5) * 0.6, (Kit.rand() - 0.5) * 0.6)),
-                                    hc, 9 + q * 1.5, 0.22, BLOOD, BLOOD_CORE, Opt.empty());
-                        }
-                    });
+                List<LivingEntity> hit = new ArrayList<>();
+                for (LivingEntity e : Kit.around(sp, c, r, 3)) if (e.isAlive() && !e.isRemoved()) hit.add(e);
+                ch.pulse(hit, ii);
+                SkillFx.shock(lv, V.up(c, 0.1), BLOOD, r * 1.1, 0.35);
+                if (ii == 0) {
+                    SkillFx.play(lv, "block.chain.break", c, 0.6, 1.0);
+                    SkillFx.play(lv, "entity.warden.heartbeat", c, 0.9, 0.9);
+                } else if (ii % 3 == 0) SkillFx.play(lv, "block.chain.step", c, 0.7, 0.8);
+                for (LivingEntity e : hit) {
+                    if (slow > 0) e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, every + 6, slow - 1, false, false));
+                    JobKit.strikeSplit(sp, e, j, P, rev ? pulse * 2 : pulse, rev ? 2 : 1, 4, true, false, life, 0, d -> drink(sp, e, d * drain));
                 }
             });
         }
-        int[] fed = {0};
-        RuneKit.later(feastAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
+        return true;
+    }
+
+    /**
+     * 블러드 체인의 3D 피의 사슬: 웅덩이 가장자리 다섯 곳에서 하늘로 솟아 흔들리는 사슬 (넷 고리) · 맥동마다 웅덩이 안 적마다 둘 (창세록 넷) 땅에서 몸으로 뻗어 묶는 사슬
+     * (적을 따라옴 — 쓰러지거나 나가면 땅으로 감겨 듦) · 맥동마다 고리가 부풂 → 끝나면 땅으로 가라앉음
+     */
+    private static final class Chains {
+        static final int DECO = 5;
+        static final int DECO_LINKS = 4;
+        static final int BIND_LINKS = 6;
+        static final int MAX_BOUND = 4;
+        final ServerPlayer sp;
+        final String life;
+        final Vec3 c;
+        final double r;
+        final Vfx.Fx fx;
+        final Vfx.Prop[][] deco = new Vfx.Prop[DECO][DECO_LINKS];
+        final Vec3[] decoBase = new Vec3[DECO];
+        final double[] decoAng = new double[DECO];
+        final List<Bind> binds = new ArrayList<>();
+        final int perEnemy;
+        final int end;
+        int beat = -100;
+
+        record Bind(LivingEntity e, Vec3 anchor, Vfx.Prop[] links) {}
+
+        Chains(ServerPlayer sp, String life, Vec3 c, double r, int first, int end, boolean rev) {
+            this.sp = sp;
+            this.life = life;
+            this.c = c;
+            this.r = r;
+            this.end = end;
+            this.perEnemy = rev ? 4 : 2;
+            ServerLevel level = sp.level();
+            this.fx = RuneProps.fx(level, c, end + 16);
+            for (int i = 0; i < DECO; i++) {
+                decoAng[i] = i * JobTraits14.TAU / DECO + Kit.rand() * 0.6;
+                decoBase[i] = ground(level, V.add(c, new Vec3(Math.cos(decoAng[i]), 0, Math.sin(decoAng[i])), r * (0.55 + Kit.rand() * 0.35)));
+                for (int q = 0; q < DECO_LINKS; q++) deco[i][q] = RuneProps.prop(fx, RuneProps.CHAIN_LINK, decoBase[i], RuneProps.MID, linkRot(V.UP, q), 0.02, BLOOD,
+                        BLOOD_CORE);
+            }
+            fx.each(first - 2, end, 1, this::step);
+            fx.on(end + 1, this::sink);
+        }
+
+        /** 맥동 n: 처음 보는 적을 묶음 (넷까지) · 고리가 부풂 */
+        void pulse(List<LivingEntity> hit, int n) {
+            beat = fx.age();
+            ServerLevel level = sp.level();
+            for (LivingEntity e : hit) {
+                if (binds.size() >= MAX_BOUND * perEnemy) break;
+                boolean has = false;
+                for (Bind b : binds) if (b.e() == e) has = true;
+                if (has) continue;
+                for (int q = 0; q < perEnemy; q++) {
+                    double a = Kit.rand() * JobTraits14.TAU;
+                    Vec3 anchor = ground(level, V.add(e.position(), new Vec3(Math.cos(a), 0, Math.sin(a)), 1.1 + Kit.bodyPad(e)));
+                    Vfx.Prop[] links = new Vfx.Prop[BIND_LINKS];
+                    for (int i = 0; i < BIND_LINKS; i++) links[i] = RuneProps.prop(fx, RuneProps.CHAIN_LINK, anchor, RuneProps.MID, linkRot(V.UP, i), 0.02, BLOOD,
+                            BLOOD_CORE);
+                    binds.add(new Bind(e, anchor, links));
+                    JobFx14.geyser(level, anchor, 1.2, 0, 7, 0.35, Opt.empty(), BLOOD, BLOOD_CORE);
+                }
+                if (e.level() instanceof ServerLevel el) SkillFx.sparks(el, Kit.bodyPoint(e), BLOOD_CORE, 8, 3.0);
+            }
+        }
+
+        void step(int t) {
+            if (!live(sp, life)) {
+                sink();
+                return;
+            }
+            int since = t - beat;
+            double puff = since >= 0 && since < 3 ? 1.28 - 0.09 * since : 1.0;
+            double grow = Math.min(1, Math.max(0, (t - 8) / 5.0));
+            // 하늘로 솟아 흔들리는 사슬
+            for (int i = 0; i < DECO; i++) {
+                double sway = Math.sin(t * 0.18 + i * 1.7) * 0.35;
+                Vec3 out = new Vec3(Math.cos(decoAng[i]), 0, Math.sin(decoAng[i]));
+                Vec3 top = V.add(V.up(decoBase[i], 1.6 * grow + 0.05), out, 0.35 + sway);
+                layLinks(deco[i], decoBase[i], top, LINK * puff * Math.max(0.05, grow), 1);
+            }
+            // 묶은 사슬: 땅 → 적의 몸 (적을 따라옴)
+            for (Bind b : binds) {
+                LivingEntity e = b.e();
+                boolean ok = e.isAlive() && !e.isRemoved() && e.level() == fx.level() && e.distanceToSqr(c) < (r + 3) * (r + 3);
+                Vec3 to = ok ? Kit.bodyPoint(e) : b.anchor();
+                layLinks(b.links(), b.anchor(), to, ok ? LINK * puff : LINK * 0.05, 1);
+            }
+        }
+
+        private boolean sunk;
+
+        void sink() {
+            if (sunk) return;
+            sunk = true;
+            fx.keep(10);
+            for (int i = 0; i < DECO; i++) layLinks(deco[i], decoBase[i], V.up(decoBase[i], 0.05), LINK * 0.05, 6);
+            for (Bind b : binds) layLinks(b.links(), b.anchor(), V.up(b.anchor(), 0.05), LINK * 0.05, 6);
+            fx.on(fx.age() + 7, () -> {
+                for (Vfx.Prop[] ls : deco) for (Vfx.Prop x : ls) x.remove();
+                for (Bind b : binds) for (Vfx.Prop x : b.links()) x.remove();
+            });
+        }
+    }
+
+    /** 사슬 고리 i 의 회전 (긴 축 dir · 고리마다 90° 엇갈림) */
+    private static Quaternionf linkRot(Vec3 dir, int i) {
+        Vec3 ref = Math.abs(dir.y) < 0.95 ? V.UP : new Vec3(1, 0, 0);
+        Vec3 side = V.unit(V.cross(dir, ref));
+        if (i % 2 == 1) side = V.unit(V.cross(dir, side));
+        return RuneProps.along(dir, side);
+    }
+
+    /** 사슬 고리들을 a → b 줄에 늘어놓음 (모자라면 끝까지 · 남는 고리는 b 에 작게 숨김) */
+    private static void layLinks(Vfx.Prop[] links, Vec3 a, Vec3 b, double scale, int ticks) {
+        Vec3 d = V.sub(b, a);
+        double len = V.len(d);
+        Vec3 u = len < 1e-4 ? V.UP : V.scale(d, 1 / len);
+        double step = Math.max(1e-3, RuneProps.CHAIN_STEP / 16.0 * scale);
+        int n = Math.min(links.length, (int) Math.ceil(len / step));
+        for (int i = 0; i < links.length; i++) {
+            if (i < n) links[i].to(V.add(a, u, Math.min(len, step * (i + 0.5))), linkRot(u, i), scale, ticks);
+            else links[i].to(b, linkRot(u, i), 0.02, ticks);
+        }
+    }
+
+    // ------------------------------------------------------------ 피의 창세록
+
+    /**
+     * 피의 창세록 (사용자 "이름: 개벽의 계시록 내용: 모든 피해 흡혈이 생기며 모든 스킬들이 강화된다" → "개벽의 계시록을 피의 창세록으로 수정하고 쓸떄에는 사진과 같은 머리 위
+     * 왕관 같은게 나와서 씌어졌으면 좋겠음"): 핏빛 하늘 · 둘레의 피가 머리 위 높이 모여 피의 왕관이 맺힘 → 돌며 내려와 burstAt − 4 에 머리에 씌워짐 → burstAt 발밑의 피가
+     * 솟구쳐 터짐 (둘레 radius 칸 burst — 큰 숫자) → dur 틱 동안 왕관을 쓴 채 모든 피해 steal 흡혈 · 모든 스킬 강화 (JobTraits14.revelOn — 체력 소모 × costUp)
+     */
+    static boolean ult(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
+        ServerLevel level0 = sp.level();
+        String life = RuneKit.lifeToken(sp);
+        int burstAt = Math.max(12, (int) k.num("burstAt", 24));
+        int land = burstAt - 4;
+        int dur = (int) Math.round(JobUpgrades.num(sp, k, "dur", 300));
+        double r = k.num("radius", 7);
+        double mult = k.num("burst", 24);
+        Vec3 c0 = sp.position();
+        Ult.sky(level0, c0, "rpg:ult_feast", burstAt + 60);
+        Crown old = CROWNS.remove(sp.getUUID());
+        if (old != null) old.end(false);
+        CROWNS.put(sp.getUUID(), new Crown(sp, life, land, burstAt + dur));
+        // 둘레의 피가 머리 위 높이 (왕관이 맺히는 곳) 로 솟아 모임
+        Vec3 top = V.up(head(sp), Crown.HIGH);
+        for (int q = 0; q < 14; q++) {
+            double a = q * JobTraits14.TAU / 14;
+            Vec3 from = V.up(V.add(c0, new Vec3(Math.cos(a), 0, Math.sin(a)), 3.0 + Kit.rand()), 0.2);
+            JobFx.soulFly(level0, from, top, 9 + q * 0.45, 0.26, BLOOD, BLOOD_CORE, Opt.empty());
+        }
+        JobFx.aura(sp, BLOOD, BLOOD_CORE, 3.0, 1.2, 1.0);
+        JobFx14.pool(level0, V.up(c0, 0.05), r * 0.6, 0, 2, 0.6, false, Opt.of("alpha", 0.9), BLOOD, BLOOD_CORE);
+        SkillFx.play(level0, "entity.warden.heartbeat", c0, 0.8, 1.2);
+        SkillFx.play(level0, "entity.evoker.prepare_summon", c0, 0.7, 0.9);
+        SkillFx.play(level0, "block.beacon.activate", c0, 0.6, 0.8);
+        // 왕관이 씌워짐
+        RuneKit.later(land, () -> {
+            if (!live(sp, life)) return;
             ServerLevel lv = sp.level();
-            // 잔치: 아군의 피를 먹고 심장이 가장 크게 (고동 셋 뒤 4.2 + 아군 하나당 0.5 — 넷까지) · 심장 아래 금빛 고리 · 핏빛 안개
-            fed[0] = JobTraits14.feast(sp, j, heartAt.apply(size[0]), k.num("feastRadius", 10), k.num("feast", 0.15));
-            size[0] = 1.8 + 0.8 * beats + 0.5 * Math.min(4, fed[0]);
-            Vec3 hc = heartAt.apply(size[0]); // 3D 심장은 잔치 뒤로 빠르게 고동침 (heart3d)
-            JobFx.halo(lv, V.up(hc, -size[0] * 0.55), size[0] * 0.9, j, (burstAt - feastAt) / 20.0, Opt.of("alpha", 0.8));
-            JobFx.smoke(lv, hc, size[0] * 0.8, BLOOD, BLOOD_CORE, 0.5, Opt.of("alpha", 0.55));
-            JobFx.line(lv, tip(sp), hc, BLOOD, BLOOD_CORE, 0.3, Opt.of("alpha", 0.8));
-            SkillFx.play(lv, "entity.warden.heartbeat", mid, 0.6, 1.0);
-            SkillFx.play(lv, "entity.warden.heartbeat", hc, 0.5, 1.0);
-            if (fed[0] > 0) JobSystem.note(sp, "§4블러드 뱅큇 §7— 아군 " + fed[0] + " · 터짐 +" + Math.round(fed[0] * JobUpgrades.num(sp, k, "feastUp", 0.15) * 100) + "%");
+            Vec3 h = head(sp);
+            RuneKit.novaRing(lv, V.up(h, 0.1), 0.25, 2.4, BLOOD, BLOOD_CORE, Opt.of("life", 0.35));
+            SkillFx.sparks(lv, h, BLOOD_CORE, 14, 3.0);
+            SkillFx.play(lv, "item.armor.equip_netherite", h, 0.7, 1.0);
+            SkillFx.play(lv, "block.amethyst_block.resonate", h, 0.6, 1.0);
         });
-        // 터지기 직전 (burstAt − 2): 3D 심장이 크게 부풂
-        RuneKit.later(burstAt - 2, () -> {
-            if (RuneKit.sameLife(sp, life) && h3[0] != null) h3[0].to(heartAt.apply(size[0]), null, heartScale(size[0]) * 1.3, 2);
-        });
-        JobKit.motionLater(sp, "warlock_ult:burst", burstAt - 4, life);
+        // 터짐 · 창세록 시작
         RuneKit.later(burstAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
+            if (!live(sp, life)) return;
             ServerLevel lv = sp.level();
-            double mult = k.num("burst", 18) * (1 + fed[0] * JobUpgrades.num(sp, k, "feastUp", 0.15));
-            double big = size[0] * 1.45;
-            Vec3 hc = heartAt.apply(size[0]);
-            // 터짐: 거대한 심장이 터짐 (3D 심장을 지우고 6 · 7 장) · 하늘에서 터지는 핏빛 · 금빛 빛 · 땅을 휩쓰는 두 겹 고리 · 웅덩이가 빨려 듦 · 화면 번쩍임
-            if (h3[0] != null) h3[0].remove();
-            JobFx14.heart(lv, hc, big, 6, 2, 0.6, false, Opt.of("solo", HEART_SOLO, "owner", owner, "fade", 0.3, "spin", 0.0), BLOOD, BLOOD_CORE);
-            JobFx.burst(lv, hc, size[0] * 1.3, BLOOD, BLOOD_CORE, 0.5, Opt.empty());
-            JobFx.burst(lv, hc, size[0] * 0.9, WGOLD, WGOLD_CORE, 0.4, Opt.empty());
-            JobFx14.pool(lv, V.up(mid, 0.06), r, 6, 2, 0.6, false, Opt.of("alpha", 0.9), BLOOD, BLOOD_CORE);
-            RuneKit.novaRing(lv, mid, 0.8, r * 1.6 / 0.8 - 1, BLOOD, BLOOD_CORE, Opt.of("life", 0.55));
-            RuneKit.novaRing(lv, hc, 0.8, size[0] * 1.6 / 0.8 - 1, BLOOD, BLOOD_CORE, Opt.of("life", 0.45, "dir", V.UP));
-            SkillFx.shock(lv, V.up(mid, 0.1), BLOOD, r * 2.0, 0.6);
-            Ult.flash(lv, mid, BLOOD_CORE, Opt.empty(), sp);
-            SkillFx.sparks(lv, hc, BLOOD_CORE, 40, 9.0);
-            SkillFx.play(lv, "entity.generic.explode", mid, 0.6, 1.0);
-            SkillFx.play(lv, "entity.warden.sonic_boom", mid, 1.0, 0.6);
-            SkillFx.play(lv, "entity.warden.roar", mid, 0.7, 0.6);
-            SkillFx.play(lv, "entity.generic.splash", mid, 0.5, 1.0);
-            // 핏물 기둥 두 겹 고리 (바깥 열 · 안 여섯 — 높게) · 핏비 (심장 자리에서 사방으로 쏟아져 떨어지는 핏방울)
+            Vec3 c = sp.position();
+            JobTraits14.revelStart(sp, dur);
+            JobSystem.note(sp, "§4§l" + k.name() + " §7— " + Math.round(dur / 20.0) + "초 · 모든 피해 흡혈 " + Math.round(k.num("steal", 0.1) * 100)
+                    + "% · 스킬 강화 (체력 소모 ×" + k.num("costUp", 1.5) + ")");
+            JobFx14.pool(lv, V.up(c, 0.06), r, 6, 2, 0.6, false, Opt.of("alpha", 0.9), BLOOD, BLOOD_CORE);
+            RuneKit.novaRing(lv, c, 0.8, r * 1.6 / 0.8 - 1, BLOOD, BLOOD_CORE, Opt.of("life", 0.55));
+            SkillFx.shock(lv, V.up(c, 0.1), BLOOD, r * 2.0, 0.6);
+            Ult.flash(lv, c, BLOOD_CORE, Opt.empty(), sp);
+            SkillFx.sparks(lv, V.up(c, 1.0), BLOOD_CORE, 40, 9.0);
+            SkillFx.play(lv, "entity.generic.explode", c, 0.6, 1.0);
+            SkillFx.play(lv, "entity.warden.sonic_boom", c, 1.0, 0.6);
+            SkillFx.play(lv, "entity.warden.roar", c, 0.7, 0.6);
             for (int i = 0; i < 10; i++) {
                 double a = i * JobTraits14.TAU / 10 + 0.3;
-                Vec3 p = ground(lv, V.add(mid, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.95));
-                JobFx14.geyser(lv, p, 4.6 + Kit.rand() * 1.4, 0, 7, 0.8, Opt.empty(), BLOOD, BLOOD_CORE);
+                JobFx14.geyser(lv, ground(lv, V.add(c, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.9)), 4.4 + Kit.rand() * 1.4, 0, 7, 0.8, Opt.empty(), BLOOD,
+                        BLOOD_CORE);
             }
             for (int i = 0; i < 6; i++) {
                 double a = i * JobTraits14.TAU / 6;
-                Vec3 p = ground(lv, V.add(mid, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.5));
-                JobFx14.geyser(lv, p, 3.4 + Kit.rand(), 0, 7, 0.7, Opt.empty(), BLOOD, BLOOD_CORE);
-            }
-            for (int i = 0; i < 24; i++) {
-                double a = Kit.rand() * JobTraits14.TAU;
-                double sp0 = 3.0 + Kit.rand() * 4.0;
-                Vec3 vel = new Vec3(Math.cos(a) * sp0, 2.0 + Kit.rand() * 3.0, Math.sin(a) * sp0);
-                JobTraits5.drop(lv, V.add(hc, V.scale(V.unit(vel), size[0] * 0.4)), V.unit(vel), 0.32 + Kit.rand() * 0.2, BLOOD, 0.9, Opt.of("vel", vel, "fade", 0.3));
+                JobFx14.geyser(lv, ground(lv, V.add(c, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.45)), 3.2 + Kit.rand(), 0, 7, 0.7, Opt.empty(), BLOOD,
+                        BLOOD_CORE);
             }
             int[] cnt = {0};
-            for (LivingEntity e : Kit.around(sp, mid, r, 4)) {
+            for (LivingEntity e : Kit.around(sp, c, r, 4)) {
                 if (!e.isAlive() || e.isRemoved()) continue;
                 JobKit.strike(sp, e, j, P, mult, true, true, life, 0, d -> {
                     JobImpact.hit(sp, e, j, 1.6);
                     if (cnt[0]++ < 8 && e.level() instanceof ServerLevel el) {
-                        JobFx14.geyser(el, ground(el, e.position()), 4.4 + Kit.bodyPad(e), 0, 7, 0.75, Opt.of("vel", RuneKit.entVel(e)), BLOOD, BLOOD_CORE);
-                        JobFx14.heart(el, RuneKit.overHead(e, 0.7), 0.8 + Kit.bodyPad(e) * 0.3, 6, 2, 0.4, false, Opt.of("vel", RuneKit.entVel(e)), BLOOD, BLOOD_CORE);
-                        JobFx.burst(el, Kit.bodyPoint(e), 1.5 + Kit.bodyPad(e) * 0.5, BLOOD, BLOOD_CORE, 0.35, Opt.of("vel", RuneKit.entVel(e)));
+                        JobFx14.geyser(el, ground(el, e.position()), 3.8 + Kit.bodyPad(e), 0, 7, 0.7, Opt.of("vel", RuneKit.entVel(e)), BLOOD, BLOOD_CORE);
+                        JobFx.burst(el, Kit.bodyPoint(e), 1.4 + Kit.bodyPad(e) * 0.5, BLOOD, BLOOD_CORE, 0.35, Opt.of("vel", RuneKit.entVel(e)));
                     }
                 });
             }
         });
         return true;
+    }
+
+    /**
+     * 피의 왕관 (조각 물체 blood_crown — 사용자 사진: 흰 머리 위 검붉은 가시 왕관 · 붉게 빛나는 끝): 머리 위 HIGH 칸에 크게 맺혀 돌며 → land 틱에 머리에 내려앉아
+     * 씌워짐 (돌기가 잦아듦) → end 틱까지 머리를 따라옴 (뒤로 조금 기울어 · 앞 보석이 보는 쪽) → 끝나거나 창세록이 끊기면 부서져 핏방울로 흩어짐. 씌워진 뒤로는 쓴 사람의
+     * 1인칭에는 띄우지 않음 (눈 바로 위 — 고개를 들면 화면을 가림)
+     */
+    static final class Crown {
+        static final double HIGH = 2.3;
+        final ServerPlayer sp;
+        final String life;
+        final int land;
+        final int end;
+        final double cs;
+        final Vfx.Fx fx1;
+        final Vfx.Group g1;
+        Vfx.Fx fx2;
+        Vfx.Group g2;
+        boolean done;
+
+        Crown(ServerPlayer sp, String life, int land, int end) {
+            this.sp = sp;
+            this.life = life;
+            this.land = Math.max(4, land);
+            this.end = end;
+            this.cs = RuneProps.scaleFor(0.7, CROWN_D);
+            ServerLevel level = sp.level();
+            this.fx1 = RuneProps.fx(level, head(sp), this.land + 6);
+            this.g1 = RuneProps.shape(fx1, CROWN, V.up(head(sp), HIGH), rot(sp, 0, 0), cs * 0.15, CRYS, CRYS_CORE);
+            fx1.each(1, this.land - 1, 1, this::descend);
+            fx1.on(this.land, this::wear);
+        }
+
+        /** 회전: 앞 (보석 +Z) 이 보는 쪽에서 spin 도 · 뒤로 tilt 도 기욺 */
+        static Quaternionf rot(ServerPlayer sp, double spin, double tilt) {
+            Vec3 f = RuneKit.turn(V.flat(Kit.facingOf(sp)), spin);
+            Vec3 up = V.unit(V.add(V.UP, V.flat(Kit.facingOf(sp)), -Math.tan(Math.toRadians(tilt))));
+            return RuneProps.facing(f, up);
+        }
+
+        private void descend(int t) {
+            if (done || g2 != null) return;
+            if (!live(sp, life)) {
+                end(true);
+                return;
+            }
+            double u = t / (double) land;
+            double e = RuneSwords.ease(u, "inout");
+            double spin = 540 * (1 - (1 - u) * (1 - u));
+            double size = u < 0.3 ? 0.15 + 1.15 * (u / 0.3) : 1.3 - 0.3 * ((u - 0.3) / 0.7);
+            g1.to(V.up(head(sp), HIGH * (1 - e)), rot(sp, spin, 8 * e), cs * size, 1);
+            if (t % 3 == 0) JobFx.soulFly(sp.level(), V.up(head(sp), HIGH * (1 - e) + 0.6), V.up(head(sp), HIGH * (1 - e)), 6, 0.18, BLOOD, BLOOD_CORE, Opt.empty());
+        }
+
+        /** 씌워짐: 내려오던 왕관을 지우고 쓴 사람의 1인칭에 보이지 않는 왕관으로 바꿈 (같은 곳 · 같은 크기) */
+        private void wear() {
+            if (done) return;
+            g1.remove();
+            if (!live(sp, life)) {
+                done = true;
+                return;
+            }
+            int owner = sp.getId();
+            int left = Math.max(1, end - land);
+            fx2 = Vfx.at(sp.level(), head(sp), left + 20, p -> !(p.getId() == owner && !PBridge.thirdPersonOf(p)));
+            g2 = RuneProps.shape(fx2, CROWN, head(sp), rot(sp, 0, 8), cs, CRYS, CRYS_CORE);
+            fx2.each(1, left + 2, 1, t -> {
+                if (done) return;
+                boolean on = t < 8 || JobTraits14.revelOn(sp);
+                if (!live(sp, life) || !on || t >= left) {
+                    end(true);
+                    return;
+                }
+                double bob = 0.02 * Math.sin(t * 0.15);
+                g2.to(V.up(head(sp), bob), rot(sp, 0, 8), cs, 1);
+            });
+        }
+
+        /** 부서짐 (shatter) 또는 조용히 지움 */
+        void end(boolean shatter) {
+            if (done) return;
+            done = true;
+            if (CROWNS.get(sp.getUUID()) == this) CROWNS.remove(sp.getUUID());
+            ServerLevel lv = sp.level();
+            Vec3 at = g2 != null ? g2.pos() : g1.pos();
+            if (shatter) {
+                JobFx.burst(lv, V.up(at, 0.25), 0.8, BLOOD, BLOOD_CORE, 0.3, Opt.empty());
+                SkillFx.sparks(lv, V.up(at, 0.25), BLOOD_CORE, 16, 3.5);
+                SkillFx.play(lv, "block.glass.break", at, 0.7, 0.7);
+                SkillFx.play(lv, "block.amethyst_cluster.break", at, 0.6, 0.8);
+            }
+            if (g2 != null) {
+                g2.to(V.up(at, 0.4), null, cs * 0.1, 5);
+                fx2.keep(8);
+                fx2.on(fx2.age() + 6, g2::remove);
+            } else {
+                g1.remove();
+            }
+        }
+    }
+
+    /** 4틱마다 피의 창세록 동안 (JobTraits14.tick): 몸 둘레에서 왕관으로 오르는 핏방울 · 8틱마다 핏빛 기운 */
+    static void revelTick(ServerPlayer sp, Jobs.Job j, long now, int left) {
+        ServerLevel lv = sp.level();
+        double a = Kit.rand() * JobTraits14.TAU;
+        Vec3 from = V.up(V.add(sp.position(), new Vec3(Math.cos(a), 0, Math.sin(a)), 0.9), 0.2);
+        JobFx.soulFly(lv, from, head(sp), 8, 0.16, BLOOD, BLOOD_CORE, JobFx.hide1p(sp));
+        if (now % 8 == 0) JobFx.aura(sp, BLOOD, BLOOD_CORE, 2.2, 0.5, 0.4);
+    }
+
+    /** 직업을 바꾸거나 처음으로 (JobTraits14.reset): 날개 · 왕관 · 창 부채를 거둠 */
+    static void endAll(ServerPlayer sp) {
+        Wings w = WINGS.remove(sp.getUUID());
+        if (w != null) w.end();
+        Crown c = CROWNS.remove(sp.getUUID());
+        if (c != null) c.end(false);
+        Rain r = RAINS.remove(sp.getUUID());
+        if (r != null) r.stop = true;
     }
 }

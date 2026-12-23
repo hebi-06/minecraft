@@ -381,12 +381,16 @@ public final class RpgJobGallery implements FabricClientGameTest {
         new Case(3, new int[] {4, 16}, new int[] {6, 16}, 24, true),
         new Case(4, new int[] {4, 10, 20, 40, 60, 76, 80, 84, 92}, new int[] {20, 60, 80, 90}, 104, false),
     };
+    /**
+     * 2026-12-23 워록 리메이크: 생귄 레인 (0 ~ 8 등 뒤 창 부채 → 10 부터 10틱마다 꽂힘 — 앞 5초) · 크림슨 크로스 (0 ~ 6 양옆 피의 검 → 10 X 자 교차 → 17 부서짐) · 블러드
+     * 윙 (태세 — 0 ~ 8 등 뒤에서 날개가 펼쳐짐) · 블러드 체인 (10 사슬이 솟아 묶음 → 120 까지 빨아들임) · 피의 창세록 (0 머리 위 왕관 → 20 씌워짐 → 24 피 기둥)
+     */
     private static final Case[] CASES_WK = {
-        new Case(0, new int[] {2, 6, 8, 10, 12, 16}, new int[] {6, 12}, 26, false),
-        new Case(1, new int[] {1, 2, 6, 10, 20, 30, 38, 40, 44}, new int[] {10, 40}, 54, false),
-        new Case(2, new int[] {4, 10, 20, 30, 36, 40, 44}, new int[] {20, 40}, 54, false),
-        new Case(3, new int[] {2, 6, 12, 16}, new int[] {6, 12}, 24, true),
-        new Case(4, new int[] {4, 10, 30, 50, 62, 66, 70, 74}, new int[] {10, 50, 70}, 90, false),
+        new Case(0, new int[] {4, 8, 10, 14, 30, 60, 100}, new int[] {10, 60}, 110, false),
+        new Case(1, new int[] {2, 6, 8, 9, 10, 12, 18}, new int[] {9, 12}, 26, false),
+        new Case(2, new int[] {2, 4, 6, 8, 14, 24}, new int[] {6, 14}, 30, true),
+        new Case(3, new int[] {4, 10, 12, 20, 40, 80, 120}, new int[] {12, 60}, 126, false),
+        new Case(4, new int[] {4, 10, 16, 20, 24, 26, 30, 44}, new int[] {16, 26, 44}, 60, false),
     };
     /** 2026-11-06 세인트 · 워록 영상의 아군 자리 (앞 왼쪽 — 눈길에서 0.85칸 옆이라 겨눌 수 있음 · 앞 과녁을 가리지 않음) */
     private static final Vec3 ALLY_AT = new Vec3(-0.35, -60, 2.6);
@@ -700,6 +704,7 @@ public final class RpgJobGallery implements FabricClientGameTest {
         if (id.equals("swordmaster_draw")) JobTraits.setStacks(sp, 3);
         if (id.equals("swordmaster_echo")) JobTraits.setStacks(sp, 8);
         if (id.startsWith("bloodknight_")) sp.setHealth(sp.getMaxHealth() * 0.6F);
+        if (job.equals("warlock")) sp.setHealth(sp.getMaxHealth()); // 2026-12-23 워록 리메이크: 스킬마다 제 체력을 깎으므로 영상마다 가득 채움
         // 2026-11-28 자이언트 슬레이어는 거대화 6 (커진 도끼 — 하트는 2 에서 단숨에 최대로) · 2026-11-07 프로스트 레이더는 앞 과녁 서리 3 (게이지 — 스킬이 서리를 더해
         // 얼어붙는 모습)
         if (job.equals("giantslayer")) mmorpg.fabric.job.JobTraits18.setStacks(sp, id.equals("giantslayer_heart") ? 2 : 6);
@@ -738,7 +743,7 @@ public final class RpgJobGallery implements FabricClientGameTest {
         if (id.equals("thunderlord_arc") || id.equals("thunderlord_spire")) judgeHusks(sp, 3);
         if (job.equals("tyrant")) mmorpg.fabric.job.JobTraits13.setPower(sp, 4);
         // 2026-11-06 세인트 · 워록: 앞 왼쪽 아군 (세인트는 다친 아군 45% — 고르게 · 나비가 들름, 워록은 가득 — 빼앗을 피) · 세인트 글리머윙 · 에버블룸은 신앙 3 (+30%)
-        if (job.equals("saint") || job.equals("warlock")) {
+        if (job.equals("saint")) {
             ServerPlayer a = filmAlly(sp);
             mmorpg.fabric.job.JobTraits14.testClear(a);
             mmorpg.fabric.job.JobTraits14.testClear(sp);
@@ -913,7 +918,7 @@ public final class RpgJobGallery implements FabricClientGameTest {
                             JobTraits4.setFaith(sp, 3); // 2026-11-06 신앙 (다섯 — 사제와 같음)
                             filmAlly(sp);
                         });
-                        case "warlock" -> newJob(ctx, server, conn, job, "rpg:scepter_l40_hero", 5, sp -> filmAlly(sp)); // 2026-11-06 생명 착취 게이지 = 다음 스킬이 빼앗을 몫 (다섯까지)
+                        case "warlock" -> newJob(ctx, server, conn, job, "rpg:scepter_l40_hero", 100, sp -> mmorpg.fabric.job.JobTraits14.testClear(sp)); // 2026-12-23 피의 갈망 게이지 = 잃은 체력 % (100 — 막대)
                         case "yggwarden" -> newJob(ctx, server, conn, job, "rpg:shield_l40_hero", 100, sp -> { // 2026-11-28 반격 (수호기사와 같음 — 최대 대비 100)
                             JobTraits4.setCounter(sp, JobTraits4.counterCap(sp, Jobs.job("yggwarden")) * 0.6);
                             filmAlly(sp);
@@ -926,7 +931,7 @@ public final class RpgJobGallery implements FabricClientGameTest {
                                 sp -> JobTraits4.setCounter(sp, JobTraits4.counterCap(sp, Jobs.job("guardian")) * 0.6));
                     }
                     filmSkills(ctx, server, job, casesOf(job), f);
-                    if (job.equals("saint") || job.equals("warlock") || job.equals("yggwarden") || job.equals("darkknight")) server.runOnServer(s -> {
+                    if (job.equals("saint") || job.equals("yggwarden") || job.equals("darkknight")) server.runOnServer(s -> {
                         ServerPlayer me = player(s);
                         for (ServerPlayer p : new ArrayList<>(s.getPlayerList().getPlayers())) if (p != me) s.getPlayerList().remove(p);
                     });
@@ -958,7 +963,10 @@ public final class RpgJobGallery implements FabricClientGameTest {
             case "executioner_chains" -> new double[] {8.5, 3.0, 1.6, 0.5}; // 체인 오브 저지먼트: 과녁을 묶은 사슬 · 땅을 타고 달려가는 세로 검기
             case "executioner_knell" -> new double[] {7.0, 2.8, 2.0, 0.6}; // 데스 넬: 머리 위 망령 종
             case "soulreaper_scythe" -> new double[] {8.0, 3.0, 1.8, 0.6}; // 스펙트럴 사이스: 머리 위 영혼 낫날 · 둘레 5칸 휩쓸기
-            case "warlock_ult" -> new double[] {12.0, 3.4, 4.2, 0.4}; // 2026-11-07 블러드 뱅큇: 웅덩이 위 하늘에서 커지는 거대한 심장 (8칸까지) — 올려다봄
+            case "warlock_ult" -> new double[] {9.0, 3.0, 2.4, 0.5}; // 2026-12-23 피의 창세록: 머리 위에서 내려와 씌워지는 왕관 · 둘레 7칸 피 기둥
+            case "warlock_rain" -> new double[] {8.5, 3.0, 2.0, 0.5}; // 생귄 레인: 등 뒤 창 부채 · 과녁으로 휘어 날아가는 피의 창
+            case "warlock_wings" -> new double[] {6.0, 2.4, 1.8, 0.6}; // 블러드 윙: 등 뒤 박쥐 날개 — 가까이
+            case "warlock_chain" -> new double[] {9.0, 3.4, 1.4, 0.5}; // 블러드 체인: 4칸 앞 둘레 6칸 피의 사슬
             case "elementalblade_ult" -> new double[] {12.0, 3.4, 4.6, 0.4}; // 2026-11-07 엘리멘탈 칼라미티: 과녁 위 6칸 다섯 원소의 칼 · 8.7칸 백금빛 대검 — 올려다봄
             case "elementalblade_surge" -> new double[] {8.5, 3.0, 1.4, 0.5}; // 어스 서지: 앞 7칸을 내달려 지나간 길의 바위 가시가 다 보이게
             case "yggwarden_ult" -> new double[] {13.0, 4.2, 4.6, 0.4}; // 2026-11-28 월드 트리 포트리스: 둘레 7칸 뿌리 요새 — 위에서 넓게

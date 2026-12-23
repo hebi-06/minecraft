@@ -105,7 +105,7 @@ public final class JobsTest {
             check(near(k.total(), 12 * j.scale()) && near(k.cd(), stanceCd(k, 30)) && near(Jobs.paceMult(k), k.cd() / 30) && Jobs.upKeys(k).isEmpty() && !k.def().has("dur"), j.id() + " stance budget " + k.total() + " = 12 × "
                     + j.scale());
         }
-        check(stanceDamage == 11, "eleven slot-3 damage skills (2026-11-28 워로드의 베어 스톰프가 빠지고 자이언트 슬레이어는 자이언트 하트 태세 · 2026-11-15 아스널 킹의 킹스 저지먼트 · 블레이드 레인저의 포지 브레이커 · 팬텀 아처의 팬텀 버스트 · 매지션 · 마검사 · 아케인 블레이드 · 아크메이지 · 네크로맨서 · 피에로 · 스톰 랜서 · 드라군 — 2026-11-07 글래디에이터의 액스 그라인더가 요툰 그립 태세로 · 아크메이지의 스펠 서지가 셀레스티얼 오빗으로 · 소울 리퍼의 랜턴 오브 소울즈가 스펙트럴 사이스 태세로) "
+        check(stanceDamage == 12, "twelve slot-3 damage skills (2026-12-23 워록 리메이크의 블러드 체인 더함 · 2026-11-28 워로드의 베어 스톰프가 빠지고 자이언트 슬레이어는 자이언트 하트 태세 · 2026-11-15 아스널 킹의 킹스 저지먼트 · 블레이드 레인저의 포지 브레이커 · 팬텀 아처의 팬텀 버스트 · 매지션 · 마검사 · 아케인 블레이드 · 아크메이지 · 네크로맨서 · 피에로 · 스톰 랜서 · 드라군 — 2026-11-07 글래디에이터의 액스 그라인더가 요툰 그립 태세로 · 아크메이지의 스펠 서지가 셀레스티얼 오빗으로 · 소울 리퍼의 랜턴 오브 소울즈가 스펙트럴 사이스 태세로) "
                 + stanceDamage);
 
         Jobs.Job sw = Jobs.job("swordsman");
@@ -432,6 +432,16 @@ public final class JobsTest {
      * 2026-11-17 칸의 쿨 (사용자 "직업들 쿨도 줄이거나 늘려도 됨 대신 그만큼 딜 좀 높여줘야 함"): 이동 · 방어 (1) · 태세 (3) 는 기준 그대로, 연계기 · 광역 · 궁극기는
      * 기준의 0.6 ~ 1.4 배 — 기준 쿨 (slotCd) · 재사용 비례 (피해 스킬 = 쿨 ÷ 기준) 가 맞는지
      */
+    /**
+     * 2026-12-23 워록 리메이크 — 사용자가 바꾼 스킬 차례 ("스킬 1이 스킬 3으로 바꾸자 그리고 스킬 3을 스킬2로 바꾸고"): 0번 칸 생귄 레인 (10초 지속 · 쿨 12) · 2번 칸 블러드
+     * 윙 (태세 · 쿨 30) 은 칸의 기준 쿨 (6 · 15) 의 0.6 ~ 1.4 배 밖 — 쿨 비례 (paceMult = 쿨 ÷ 기준) 는 그대로 맞아야 함
+     */
+    static boolean wkOrder(Jobs.Job a, Jobs.Skill k, double base) {
+        if (!a.id().equals("warlock") || (k.slot() != 0 && k.slot() != 2)) return false;
+        double pace = k.total() > 0 ? k.cd() / base : 1;
+        return near(Jobs.baseCd(k), base) && near(Jobs.paceMult(k), pace);
+    }
+
     static boolean paceOk(Jobs.Skill k, double base) {
         boolean cd = k.slot() == 1 ? k.cd() == base : k.slot() == 3 ? near(k.cd(), stanceCd(k, base)) : k.cd() >= base * 0.6 - 1e-9 && k.cd() <= base * 1.4 + 1e-9;
         double pace = k.total() > 0 ? k.cd() / base : 1;
@@ -497,7 +507,8 @@ public final class JobsTest {
             check(a.color().length == 2 && a.color()[0].length == 3, a.id() + " two colors");
             for (int i = 0; i < Jobs.SLOTS; i++) {
                 Jobs.Skill k = a.skill(i);
-                check(k.slot() == i && paceOk(k, cds[i]) && k.id().startsWith(a.id() + "_") && !k.desc().isEmpty() && ids.add(k.id()), a.id() + " skill " + i + " " + k.id());
+                check(k.slot() == i && (paceOk(k, cds[i]) || wkOrder(a, k, cds[i])) && k.id().startsWith(a.id() + "_") && !k.desc().isEmpty() && ids.add(k.id()), a.id()
+                        + " skill " + i + " " + k.id());
                 check(names.add(k.name()), a.id() + " skill name unique " + k.name());
                 for (String u : Jobs.utils(k)) check(Rules.get().obj("RUNE_SPREAD").obj("utils").has(u), k.id() + " util " + u + " known");
                 if (k.total() > 0) check(k.def().has("t") && (Jobs.areaKind(k) == null || List.of("single", "narrow").contains(Jobs.areaKind(k))), k.id() + " t · area");
@@ -612,9 +623,10 @@ public final class JobsTest {
         check(dk.trait().name().equals("탐식") && dk.trait().max() == 100 && near(dk.trait().def().numOr("bite", 0), 12) && near(dk.trait().def().numOr("basic", 0), 4)
                 && near(dk.trait().def().numOr("keep", 0), 160) && near(dk.trait().def().numOr("decay", 0), 10) && near(dk.trait().def().numOr("devour", 0), 0.08)
                 && near(dk.trait().def().numOr("devourCap", 0), 6) && near(dk.trait().def().numOr("heal", 0), 0.06) && near(dz.num("bite", 0), 0.8)
-                && near(dz.num("speed", 0), 0.3) && near(dz.num("hunger", 0), 3) && near(dz.num("cost", 0), 0.15) && near(dk.trait().def().numOr("price", 0), 0.2)
-                && near(dk.trait().def().numOr("priceCap", 0), 0.75),
-                "탐식 +12 · 평타 +4 · 8초 뒤 10 씩 · 삼킴 8% (× 6) · 회복 6% · 프렌지 피 15% · × 0.8 · +30% · 세 배 · 피의 대가 0.2 (잃은 체력 75% 까지 — 2026-12-19 7판, 전 0.4 · 90%)");
+                && near(dz.num("speed", 0), 0.3) && near(dz.num("hunger", 0), 3) && near(dz.num("cost", 0), 0.5) && near(dc.num("cost", 0), 0.1) && near(df.num("cost", 0), 0.15)
+                && near(dk.trait().def().numOr("floor", 0), 0.2) && near(dk.trait().def().numOr("price", 0), 0.2) && near(dk.trait().def().numOr("priceCap", 0), 0.75),
+                "탐식 +12 · 평타 +4 · 8초 뒤 10 씩 · 삼킴 8% (× 6) · 회복 6% · 체력 소모 (지금 체력 — 2026-12-23 사용자 \"다크나이트도 체력 소모 비율을 이정도로 맞춰야 함\") "
+                        + "프렌지 50% · 크런치 10% · 피스트 15% · 바닥 20% · × 0.8 · +30% · 세 배 · 피의 대가 0.2 (잃은 체력 75% 까지 — 2026-12-19 7판, 전 0.4 · 90%)");
         // 유틸 · 범위 · 선딜
         check("narrow".equals(Jobs.areaKind(yg)) && "narrow".equals(Jobs.areaKind(yr)) && Jobs.areaKind(yt) == null && Jobs.areaKind(yu) == null
                 && Jobs.utils(yg).equals(List.of("pull", "taunt")) && Jobs.utils(yr).equals(List.of("blink", "knock"))
@@ -715,56 +727,59 @@ public final class JobsTest {
         for (Jobs.Skill k : sa.skills()) saIds.add(k.id());
         for (Jobs.Skill k : wk.skills()) wkIds.add(k.id());
         check(saIds.equals(List.of("saint_accord", "saint_veil", "saint_wing", "saint_bond", "saint_ult"))
-                && wkIds.equals(List.of("warlock_lance", "warlock_mire", "warlock_nova", "warlock_ash", "warlock_ult")), "priest advanced skill ids");
+                && wkIds.equals(List.of("warlock_rain", "warlock_cross", "warlock_wings", "warlock_chain", "warlock_ult")), "priest advanced skill ids");
         for (int i : new int[] {0, 1, 2, 4}) check(near(sa.skill(i).total(), pr.skill(i).total()), "saint totals slot " + i);
         Jobs.Skill ac = sa.skill(0), sv = sa.skill(1), sw = sa.skill(2), sb = sa.skill(3), su = sa.skill(4);
-        Jobs.Skill wl = wk.skill(0), wm = wk.skill(1), wn = wk.skill(2), wa = wk.skill(3), wu = wk.skill(4);
+        Jobs.Skill wr = wk.skill(0), wc = wk.skill(1), ww = wk.skill(2), wh = wk.skill(3), wu = wk.skill(4);
         check(ac.total() == 0 && sv.total() == 0 && near(sw.num("hit", 0) * 2 + sw.num("last", 0), 5.6) && near(su.num("storm", 0) * su.num("storms", 0) + su.num("bloom",
                 0), 24), "saint totals 0 · 0 · 5.6 (1.6 × 2 + 2.4) · 24 (4 × 3 + 12)");
-        // 워록: 칸 틀 (검사 5 · 3 · 9 · 40) × 세기 — 사제와 같은 칸 (5.6 · 24) 은 그대로
-        check(near(wl.num("lance", 0), 5 * pr.scale()) && near(wm.num("pulse", 0) * wm.num("pulses", 0), 3 * pr.scale()) && near(wn.num("drain", 0) * wn.num("drains", 0)
-                + wn.num("burst", 0), pr.skill(2).total()) && near(wu.num("beat", 0) * wu.num("beats", 0) + wu.num("burst", 0), pr.skill(4).total()) && near(wl.total(), 3)
-                && near(wm.total(), 1.8) && near(wn.total(), 5.6) && near(wu.total(), 24), "warlock totals 3 · 1.8 (0.45 × 4) · 5.6 (0.6 × 3 + 3.8) · 24 (2 × 3 + 18)");
-        // 4번 칸: 소울본드 · 애시본 둘 다 강화 태세 (피해 없음 · 2026-11-17 쿨 ÷ 30 만큼 — 10.5초 · 12.5초)
-        check(!Jobs.stanceBudget(sb) && sb.total() == 0 && near(sb.num("dur", 0), 210) && !Jobs.stanceBudget(wa) && wa.total() == 0 && near(wa.num("dur", 0), 250),
-                "소울본드 10.5초 · 애시본 12.5초 태세 (2026-11-17 쿨 32 · 37초 — 궁극기 ÷ 2 + 2)");
-        // 초당 피해: 세인트 = 1차 × 1.2 · 워록 = 1차 × 3.1 (2026-11-28 피의 대가 — 특성 포함 체력 90% ×1.00 · 60% ×1.11 · 25% ×1.25, claude/job-trait-balance.md)
-        check(near(Jobs.advanceDps(sa), 1.2) && near(Jobs.advanceDps(wk), 3.1) && near(dps(sa) / dps(pr), 1.2, 0.005) && near(dps(wk) / dps(pr), 3.1, 0.005)
+        // 2026-12-23 워록 리메이크 (사용자 "진짜 하이리턴 하이 리스크로 할거고 본인 체력만 갈가 먹어" · 차례 "스킬 1이 스킬 3으로 · 스킬 3을 스킬2로"): 부분 합 = 배율 합 —
+        // 생귄 레인 0.5 × 40발 (창세록 60발) · 크림슨 크로스 4 × 2 · 블러드 윙 태세 (피해 없음) · 블러드 체인 0.6 × 12 · 피의 창세록 24
+        check(near(wr.num("spear", 0) * wr.num("spears", 0), wr.total()) && near(wr.total(), 20) && near(wr.num("spears", 0) / wr.num("pair", 0) * wr.num("ultPair", 0), 60)
+                && near(wc.num("slash", 0) * 2, wc.total()) && near(wc.total(), 8) && ww.total() == 0 && near(wh.num("pulse", 0) * wh.num("pulses", 0), wh.total())
+                && near(wh.total(), 7.2) && near(wu.num("burst", 0), wu.total()) && near(wu.total(), 24), "warlock totals 20 (0.5 × 40 — 창세록 60발) · 8 (4 × 2) · 0 · 7.2 · 24");
+        // 체력 소모 (지금 체력의 몫 — 최대 체력 20% 바닥): 크로스 15% · 날개 50% · 사슬 25% · 레인은 창세록 동안만 10% · 창세록 동안 × 1.5 (사용자 "비용을 더 크게")
+        check(!wr.def().has("cost") && near(wr.num("ultCost", 0), 0.1) && near(wc.num("cost", 0), 0.15) && near(ww.num("cost", 0), 0.5) && near(wh.num("cost", 0), 0.25)
+                && near(wu.num("costUp", 0), 1.5) && near(wu.num("steal", 0), 0.1) && near(wu.num("dur", 0), 300) && near(ww.num("dur", 0), 240)
+                && near(ww.num("amp", 0), 0.6) && near(ww.num("ultAmp", 0), 1.0) && near(wh.num("ultRadius", 0), 1.35) && near(wh.num("drain", 0), 0.3)
+                && wu.name().equals("피의 창세록"), "warlock costs 0 (창세록 10%) · 15% · 50% · 25% · × 1.5 · 흡혈 10% 15초 · 날개 12초 +60% (창세록 +100%)");
+        check(near(wr.cd(), 12) && near(wc.cd(), 12) && near(ww.cd(), 30) && near(wh.cd(), wu.cd() / 2) && near(wu.cd(), 70) && !Jobs.stanceBudget(ww),
+                "warlock cd 12 · 12 · 30 · 35 (= 70 ÷ 2) · 70");
+        // 초당 피해: 세인트 = 1차 × 1.2 · 워록 = 1차 × 5.8 (2026-12-23 리메이크 — 마력 직업 · 다크 나이트보다 조금 세게: 사용자 "워록이 좀 더 쎄게")
+        check(near(Jobs.advanceDps(sa), 1.2) && near(Jobs.advanceDps(wk), 5.8) && near(dps(sa) / dps(pr), 1.2, 0.005) && near(dps(wk) / dps(pr), 5.8, 0.005)
                 && near(wk.trait().def().numOr("price", 0), 0.2) && near(wk.trait().def().numOr("priceCap", 0), 0.75),
-                "saint × 1.2 · warlock × 3.1 · 피의 대가 0.2 (75% 까지 — 2026-12-19 7판)");
+                "saint × 1.2 · warlock × 5.8 · 피의 대가 0.2 (75% 까지 — 2026-12-19 7판)");
         // 7판: 두 직업의 피의 대가는 같은 값이고 최대 +15% (설명 글도 같은 수)
         check(near(wk.trait().def().numOr("price", 0) * wk.trait().def().numOr("priceCap", 0), 0.15)
                 && wk.trait().desc().contains("+0.2%") && wk.trait().desc().contains("최대 +15%")
                 && Jobs.job("darkknight").trait().desc().contains("+0.2%") && Jobs.job("darkknight").trait().desc().contains("최대 +15%"), "피의 대가 최대 +15% · 설명 글");
         // 같은 적을 여러 번 치는 것은 10틱 넘게
         check(sw.num("every", 0) * 2 >= 10 && su.num("every", 0) >= 10 && su.num("bloomAt", 0) - su.num("first", 0) - (su.num("storms", 0) - 1) * su.num("every", 0) >= 10
-                && wm.num("every", 0) >= 10 && wn.num("every", 0) >= 10 && wn.num("burstAt", 0) - wn.num("first", 0) - (wn.num("drains", 0) - 1) * wn.num("every", 0) >= 10
-                && wu.num("every", 0) >= 10 && wu.num("burstAt", 0) - wu.num("first", 0) - (wu.num("beats", 0) - 1) * wu.num("every", 0) >= 10,
-                "priest advanced i-frame spacing");
+                && wr.num("every", 0) >= 10 && wh.num("every", 0) >= 10 && wc.num("again", 0) - wc.num("crossAt", 0) >= 10, "priest advanced i-frame spacing");
         // 마지막 피해 틱 = t · 첫 피해 = w (RpgJobTimingTests 와 같은 값 — 글리머윙은 적부터: 적 · 나 · 적 · 나 · 적)
         check(near(sw.num("every", 0) * 5, sw.num("t", 0)) && near(sw.num("every", 0), sw.num("w", 0)) && near(su.num("bloomAt", 0), su.num("t", 0))
                 && near(su.num("first", 0), su.num("w", 0)), "saint t 40 · 80 (w 8 · 20)");
-        check(near(wl.num("hitAt", 0), wl.num("t", 0)) && near(wl.num("hitAt", 0), wl.num("w", 0)) && near(wm.num("first", 0) + (wm.num("pulses", 0) - 1)
-                * wm.num("every", 0), wm.num("t", 0)) && near(wm.num("first", 0), wm.num("w", 0)) && near(wn.num("burstAt", 0), wn.num("t", 0))
-                && near(wn.num("first", 0), wn.num("w", 0)) && near(wu.num("burstAt", 0), wu.num("t", 0)) && near(wu.num("first", 0), wu.num("w", 0)),
-                "warlock t 12 · 40 · 40 · 70 (w 12 · 10 · 10 · 10)");
-        // 특성: 세인트 = 사제의 신앙 (같은 이름 · 쌓임) + 넘치는 빛, 워록 = 생명 착취
+        check(near(wr.num("first", 0) + (wr.num("spears", 0) / wr.num("pair", 0) - 1) * wr.num("every", 0), wr.num("t", 0)) && near(wr.num("first", 0), wr.num("w", 0))
+                && near(wc.num("crossAt", 0), wc.num("t", 0)) && near(wc.num("crossAt", 0), wc.num("w", 0))
+                && near(wh.num("first", 0) + (wh.num("pulses", 0) - 1) * wh.num("every", 0), wh.num("t", 0)) && near(wh.num("first", 0), wh.num("w", 0))
+                && near(wu.num("burstAt", 0), wu.num("t", 0)) && near(wu.num("burstAt", 0), wu.num("w", 0)), "warlock t 200 · 10 · 120 · 24 (w 10 · 10 · 10 · 24)");
+        // 특성: 세인트 = 사제의 신앙 (같은 이름 · 쌓임) + 넘치는 빛, 워록 = 피의 갈망 (2026-12-23)
         for (String key : new String[] {"per", "overflowRadius"}) check(near(sa.trait().def().numOr(key, -1), pr.trait().def().numOr(key, -2)), "신앙 " + key + " = 1차");
         check(sa.trait().name().equals(pr.trait().name()) && sa.trait().max() == pr.trait().max() && near(sa.trait().def().numOr("overShield", 0), 1.0)
                 && near(sa.trait().def().numOr("overCap", 0), 0.2) && near(sa.trait().def().numOr("overFor", 0), 80), "신앙 + 넘치는 빛 (넘친 회복 → 4초 보호막 · 최대 20%)");
-        check(wk.trait().name().equals("생명 착취") && wk.trait().max() == 5 && near(wk.trait().def().numOr("take", 0), 0.04) && near(wk.trait().def().numOr("solo", 0), 0.08)
-                && near(wk.trait().def().numOr("floor", 0), 0.25) && near(wk.trait().def().numOr("bonus", 0), 0.1) && near(wk.trait().def().numOr("radius", 0), 10),
-                "생명 착취 4% · 혼자 8% · 25% · 몫 하나당 +10% · 최대 5");
+        check(wk.trait().name().equals("피의 갈망") && wk.trait().max() == 100 && near(wk.trait().def().numOr("floor", 0), 0.2) && near(wk.trait().def().numOr("low", 0), 0.1)
+                && near(wk.trait().def().numOr("heal", 0), 0.15) && near(wk.trait().def().numOr("healCd", 0), 35) && !wk.trait().def().has("take"),
+                "피의 갈망 바닥 20% · 10% 아래에서 스킬을 쓰면 15% 회복 (35초) · 아군 체력은 쓰지 않음");
         // 유틸 · 범위 · 선딜
         // 2026-11-17 글리머윙 빛가루 (받는 피해 +10% 5초 — 힐러)
         check(Jobs.areaKind(sw) == null && Jobs.areaKind(su) == null && Jobs.utils(sw).equals(List.of("healAlly", "vuln5")) && near(sw.num("vuln", 0), 0.05)
                 && near(sw.num("vulnFor", 0), 100) && Jobs.utils(su).equals(Jobs.utils(pr.skill(4))), "saint utils · area");
-        check("single".equals(Jobs.areaKind(wl)) && "narrow".equals(Jobs.areaKind(wm)) && Jobs.areaKind(wn) == null && Jobs.areaKind(wu) == null && Jobs.utils(wl).isEmpty()
-                && Jobs.utils(wm).equals(List.of("invuln", "slow")) && Jobs.utils(wn).equals(List.of("knock")) && Jobs.utils(wu).isEmpty() && !wu.def().has("vuln"),
-                "warlock utils · area (2026-11-17 블러드 뱅큇 받는 피해 증가 없음)");
-        check(Jobs.windupTicks(sw) == 8 && Jobs.windupTicks(su) == 20 && Jobs.windupTicks(wl) == 12 && Jobs.windupTicks(wm) == 10 && Jobs.windupTicks(wn) == 10
-                && Jobs.windupTicks(wu) == 10, "windups 8 · 20 / 12 · 10 · 10 · 10");
-        check(Jobs.skillLine(sw).startsWith("글리머윙 · 15초 · 배율 ") && Jobs.skillLine(wa).equals("애시본 · 37초"), "priest advanced skill line " + Jobs.skillLine(wa));
+        check("single".equals(Jobs.areaKind(wr)) && "narrow".equals(Jobs.areaKind(wc)) && Jobs.areaKind(wh) == null && Jobs.areaKind(wu) == null && Jobs.utils(wr).isEmpty()
+                && Jobs.utils(wc).isEmpty() && Jobs.utils(wh).equals(List.of("slow", "lifesteal")) && Jobs.utils(wu).equals(List.of("lifesteal")) && !wu.def().has("vuln"),
+                "warlock utils · area");
+        check(Jobs.windupTicks(sw) == 8 && Jobs.windupTicks(su) == 20 && Jobs.windupTicks(wr) == 10 && Jobs.windupTicks(wc) == 10 && Jobs.windupTicks(wh) == 10
+                && Jobs.windupTicks(wu) == 24, "windups 8 · 20 / 10 · 10 · 10 · 24");
+        check(Jobs.skillLine(sw).startsWith("글리머윙 · 15초 · 배율 ") && Jobs.skillLine(ww).equals("블러드 윙 · 30초"), "priest advanced skill line " + Jobs.skillLine(ww));
         check(sa.color()[0][0] > 0.95 && sa.color()[0][1] > 0.85 && sa.color()[1][1] > 0.95 && wk.color()[0][0] > 0.8 && wk.color()[0][1] < 0.2 && wk.color()[1][1] > 0.7,
                 "colors: saint gold · green / warlock blood · witch gold");
     }

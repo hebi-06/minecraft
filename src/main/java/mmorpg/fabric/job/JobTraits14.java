@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.UUID;
 import mmorpg.core.Jobs;
 import mmorpg.fabric.DamageNumbers;
-import mmorpg.fabric.Mmorpg;
 import mmorpg.fabric.Notify;
 import mmorpg.fabric.RpgCombat;
 import mmorpg.fabric.RpgHealth;
@@ -20,15 +19,11 @@ import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.V;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -38,9 +33,10 @@ import net.minecraft.world.phys.Vec3;
  * <li>세인트 「신앙」: 사제와 같이 회복 · 보호막 스킬이 +1 · 공격 스킬이 모두 씀 + 넘치는 빛 — 직업 스킬 회복이 체력을 넘치면 넘친 만큼 overFor 틱 보호막 (최대 체력 × overCap
  * 까지 — {@link #saintHeal}). 페탈 베일 (꽃잎 장막 — 보호막이 깨지거나 끝나면 꽃잎이 터져 적을 밀쳐냄), 소울본드 (이어진 아군이 받을 피해의 share 를 세인트가 —
  * RpgHealth.lossShare · 회복 + healUp), 에버블룸 (꽃밭 안의 아군은 쓰러지지 않음 — RpgHealth.undying · 받은 피해를 적어 두었다가 꽃이 필 때 되돌림 — RpgHealth.lossHook)</li>
- * <li>워록 「생명 착취」 (1차와 거꾸로 — 아군에게 체력을 주는 대신 빼앗아 씀): 피해 직업 스킬을 쓸 때 둘레 radius 칸 아군 (나 포함) 의 체력 take 씩 (floor 아래는 빼지
- * 않음 · 다른 아군이 없으면 나 solo) — 빼앗은 몫 (take 하나) 하나당 위력 + bonus (최대 max 몫 — {@link #castMult} · 빼앗는 것은 나간 뒤 {@link #afterCast}). 애시본 동안은
- * 내 체력만 (self — 체력 1 에서 멈춤) · 위력 + power. 블러드 뱅큇 피의 역병 (표식 — 2026-11-17 받는 피해 증가는 뺌: 딜러), 크림슨 마이어 이동 속도 (Attributes.MOVEMENT_SPEED)</li>
+ * <li>워록 「피의 갈망」 (2026-12-23 리메이크 — 사용자 "진짜 하이리턴 하이 리스크로 할거고 본인 체력만 갈가 먹어"): 체력은 나만 씀 — 스킬의 체력 소모 (지금 체력 ×
+ * 몫, {@link #payBlood}) 는 최대 체력 × floor (20%) 아래로 깎지 않음 (바닥이면 소모 없이 나감 · 다크 나이트도 같음). 체력이 low (10%) 미만일 때 스킬 (직업 · 룬 · 공용 —
+ * SkillBarNet.skillHook) 을 쓰면 최대 체력 × heal 회복 (healCd 초에 한 번 — {@link #onSkill}). 블러드 윙 (태세 warlock_wings) = 가하는 피해 + amp (창세록 중 ultAmp —
+ * RpgCombat.dealtMult), 피의 창세록 동안 ({@link #revelOn}) 모든 피해 steal 흡혈 (DamageNumbers.hitHook)</li>
  * <li>2026-11-28 피의 대가 (워록 · 다크 나이트 — 사용자 "워록은 피를 대가로 쓰기 때문에 하이리스크 하이리턴으로 만들고 다크 나이트도 비슷한 이유로 버프"): 잃은 체력 비율
  * (priceCap 까지) × price 만큼 주는 피해 + (평타 · 직업 스킬 · 룬 — RpgCombat.dealtMult, {@link #bloodPrice}). 잃은 체력 40% 부터 몸에 핏빛 기운 · 75% 부터 심장 고동
  * ({@link #bloodAura})</li>
@@ -52,7 +48,9 @@ public final class JobTraits14 {
     static final String SA = "saint";
     static final String WK = "warlock";
     static final String BOND = "saint_bond";
-    static final String ASH = "warlock_ash";
+    /** 2026-12-23 워록 블러드 윙 (태세) · 피의 창세록 */
+    static final String WINGS = "warlock_wings";
+    static final String REVEL = "warlock_ult";
     static final double TAU = Math.PI * 2;
 
     /** 세인트: 금빛 · 새잎 초록 · 꽃잎 (장밋빛 흰) */
@@ -71,9 +69,6 @@ public final class JobTraits14 {
     static final double[] EMBER_CORE = {1.0, 0.86, 0.46};
     static final double[] ASHEN = {0.2, 0.14, 0.16};
     static final double[] ASHEN_CORE = {0.46, 0.36, 0.36};
-
-    /** 빼앗은 체력 (누구 · 얼마) */
-    record Pay(UUID who, double amount) {}
 
     /** 페탈 베일: 세인트 · 감싸기 시작 틱 · 끝 틱 · 터지는 반지름 · 밀쳐냄 */
     record Veil(UUID saint, long from, long until, double radius, double knock) {}
@@ -99,13 +94,13 @@ public final class JobTraits14 {
     static final class State {
         /** 세인트 소울본드: 이어진 아군 (없으면 null — 회복만) */
         UUID bondTo;
-        /** 워록 생명 착취: 이번 시전에 빼앗을 것 (castMult 가 정함 → afterCast 가 빼앗음) */
-        List<Pay> plan;
-        /** 마지막으로 빼앗은 것 · 그 틱 (생귄 랜스가 맞히면 되돌림) */
-        List<Pay> paid = new ArrayList<>();
-        long paidAt = -9999;
-        /** 게이지: 다음 스킬이 빼앗을 몫 */
-        int units;
+        /** 2026-12-23 워록 게이지 (잃은 체력 % — 보낸 값) */
+        int lost = -1;
+        /** 2026-12-23 워록 「피의 갈망」 회복이 다시 되는 틱 */
+        long healReady;
+        /** 2026-12-23 워록 피의 창세록이 끝나는 틱 · 시작한 틱 */
+        long revelUntil;
+        long revelFrom;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -117,10 +112,6 @@ public final class JobTraits14 {
     private static final List<Field> FIELDS = new ArrayList<>();
     /** 에버블룸: 쓰러지지 않는 사람 → 끝 틱 */
     private static final Map<UUID, Long> BLOOM = new HashMap<>();
-    /** 블러드 뱅큇 피의 역병: 적 → {끝 틱} (2026-11-17 받는 피해 증가 없음 — 머리 위 피의 심장 · 터지는 과녁) */
-    private static final Map<UUID, double[]> PLAGUE = new HashMap<>();
-    /** 크림슨 마이어 이동 속도 */
-    private static final Identifier MIRE_SPEED = Mmorpg.id("job_warlock_mire");
 
     static void init() {
         java.util.function.Predicate<ServerPlayer> und = RpgHealth.undying;
@@ -141,16 +132,27 @@ public final class JobTraits14 {
             recordLoss(sp, before - after); // 실제로 깎인 체력 (쓰러지지 않음이 체력 1 에서 버틴 큰 피해는 깎인 만큼만 — 되돌림이 그 피해 전부가 아니게)
         };
         ServerTickEvents.END_SERVER_TICK.register(JobTraits14::tickGlobal);
-        // 2026-11-28 피의 대가 (워록 · 다크 나이트): 잃은 체력만큼 주는 피해 +
+        // 2026-11-28 피의 대가 (워록 · 다크 나이트): 잃은 체력만큼 주는 피해 + · 2026-12-23 워록 블러드 윙 (가하는 피해 + amp)
         java.util.function.ToDoubleFunction<ServerPlayer> dm = mmorpg.fabric.RpgCombat.dealtMult;
-        mmorpg.fabric.RpgCombat.dealtMult = p -> dm.applyAsDouble(p) * bloodPrice(p);
+        mmorpg.fabric.RpgCombat.dealtMult = p -> dm.applyAsDouble(p) * bloodPrice(p) * wingsMult(p);
+        // 2026-12-23 피의 창세록: 모든 피해 흡혈 (평타 · 직업 스킬 · 룬 — 들어간 피해 × steal)
+        DamageNumbers.HitHook hit = DamageNumbers.hitHook;
+        DamageNumbers.hitHook = (a, v, d, c) -> {
+            hit.hit(a, v, d, c);
+            revelSteal(a, v, d);
+        };
+        // 2026-12-23 「피의 갈망」: 체력 10% 미만에서 스킬을 쓰면 회복 (재사용 대기가 처음부터 시작할 때 — 직업 · 룬 · 공용)
+        java.util.function.BiConsumer<ServerPlayer, String> skill = mmorpg.fabric.rune.SkillBarNet.skillHook;
+        mmorpg.fabric.rune.SkillBarNet.skillHook = (sp, n) -> {
+            skill.accept(sp, n);
+            onSkill(sp);
+        };
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             STATES.clear();
             VEILS.clear();
             BONDS.clear();
             FIELDS.clear();
             BLOOM.clear();
-            PLAGUE.clear();
         });
     }
 
@@ -171,7 +173,7 @@ public final class JobTraits14 {
         STATES.remove(sp.getUUID());
         BONDS.values().removeIf(s -> s.equals(sp.getUUID()));
         BLOOM.remove(sp.getUUID());
-        mireSpeed(sp, 0);
+        WarlockSkills.endAll(sp);
     }
 
     static void forget(UUID id) {
@@ -185,9 +187,8 @@ public final class JobTraits14 {
     static void lifeEnded(UUID id) {
         State st = STATES.get(id);
         if (st != null) {
-            st.plan = null;
-            st.paid = new ArrayList<>();
             st.bondTo = null;
+            st.revelUntil = 0;
         }
         BONDS.values().removeIf(s -> s.equals(id));
         BONDS.remove(id);
@@ -442,241 +443,168 @@ public final class JobTraits14 {
         }
     }
 
-    // ------------------------------------------------------------ 워록 — 생명 착취
+    // ------------------------------------------------------------ 2026-12-23 워록 「피의 갈망」 · 체력 소모 (다크 나이트도)
 
-    /** 빼앗을 수 있는 사람 (RPG 체력 · 살아 있음 · 체력이 floor 이상) */
-    private static boolean drainable(ServerPlayer p, double floor) {
-        return RpgHealth.isRpgMode(p) && p.isAlive() && !p.isDeadOrDying() && p.getHealth() >= p.getMaxHealth() * floor;
+    /** 체력 소모의 바닥 (최대 체력의 몫 — trait.floor, 없으면 0.2) */
+    static double floorOf(Jobs.Job j) {
+        return trait(j, "floor", 0.2);
     }
 
     /**
-     * 이번 시전에 빼앗을 것: 애시본 동안은 나만 (self — 체력 1 까지), 아니면 둘레 radius 칸의 다른 아군 (floor 이상) 마다 take · 나도 take (floor 이상이면) — 다른 아군이 없으면
-     * 나 solo
+     * 체력 소모 (사용자 "체력을 쓸때 현재 체력에 80%까지 닳게 할거고 그 이하로는 자해가 안됨" · 카드 "최대 체력 20%가 바닥"): 지금 체력 × frac 을 깎음 — 최대 체력 ×
+     * floor 아래로는 깎지 않음 (바닥이면 0 · 스킬은 그대로 나감). 가슴에서 피가 터지고 내 체력 숫자. 깎은 양
      */
-    static List<Pay> plan(ServerPlayer sp, Jobs.Job j) {
-        List<Pay> out = new ArrayList<>();
-        if (JobTraits.stanceOn(sp, ASH)) {
-            Jobs.Skill a = j.skill(ASH);
-            double amount = Math.min(RpgHealth.maxOf(sp) * (a == null ? 0.08 : a.num("self", 0.08)), sp.getHealth() - 1);
-            if (RpgHealth.isRpgMode(sp) && amount > 0.05) out.add(new Pay(sp.getUUID(), amount));
-            return out;
+    static double payBlood(ServerPlayer sp, Jobs.Job j, double frac) {
+        if (sp == null || !RpgHealth.isRpgMode(sp) || !(frac > 0) || sp.isDeadOrDying()) return 0;
+        double hp = sp.getHealth();
+        double room = hp - RpgHealth.maxOf(sp) * floorOf(j);
+        double amount = Math.min(hp * Math.min(1, frac), room);
+        if (!(amount > 0.05)) return 0;
+        double got = RpgHealth.payHp(sp, amount);
+        if (got > 0) {
+            ServerLevel level = sp.level();
+            Vec3 c = chest(sp);
+            JobFx.burst(level, c, 0.5 + Math.min(0.6, frac), BLOOD, BLOOD_CORE, 0.25, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
+            SkillFx.sparks(level, c, BLOOD_CORE, 6 + (int) Math.round(frac * 12), 3.0);
+            SkillFx.play(level, "entity.player.hurt_sweet_berry_bush", sp.position(), 0.7, 0.6);
+            DamageNumbers.show(sp, got, DamageNumbers.Style.PLAYER, "", 0);
         }
-        double floor = trait(j, "floor", 0.25);
-        double take = trait(j, "take", 0.04);
-        List<ServerPlayer> others = new ArrayList<>();
-        for (ServerPlayer o : JobTraits4.allies(sp, sp.position(), trait(j, "radius", 10))) if (o != sp && drainable(o, floor)) others.add(o);
-        boolean me = drainable(sp, floor);
-        if (others.isEmpty()) {
-            if (me) out.add(new Pay(sp.getUUID(), RpgHealth.maxOf(sp) * trait(j, "solo", 0.08)));
-            return out;
-        }
-        if (me) out.add(new Pay(sp.getUUID(), RpgHealth.maxOf(sp) * take));
-        others.sort(java.util.Comparator.comparingDouble(o -> o.distanceToSqr(sp)));
-        int room = Math.max(1, j.trait().max()) - (me ? 1 : 0);
-        for (int i = 0; i < Math.min(room, others.size()); i++) out.add(new Pay(others.get(i).getUUID(), RpgHealth.maxOf(others.get(i)) * take));
-        return out;
+        return got;
     }
 
-    /** 빼앗은 몫 (take 하나 = 그 사람 최대 체력의 take — 나 혼자 8% 는 둘) — 최대 max */
-    static int unitsOf(ServerPlayer sp, Jobs.Job j, List<Pay> pays) {
-        double take = trait(j, "take", 0.04);
-        double u = 0;
-        for (Pay p : pays) {
-            ServerPlayer o = RuneKit.player(sp.level(), p.who());
-            double max = o == null ? RpgHealth.maxOf(sp) : RpgHealth.maxOf(o);
-            u += p.amount() / Math.max(1e-6, max * take);
-        }
-        return Math.max(0, Math.min(Math.max(1, j.trait().max()), (int) Math.round(u)));
+    /** 피의 창세록 동안인지 */
+    public static boolean revelOn(ServerPlayer sp) {
+        State st = sp == null ? null : STATES.get(sp.getUUID());
+        return st != null && st.revelUntil > Tasks.now();
     }
 
-    /** 이번 시전의 위력 배율 (JobSystem): 워록의 피해 직업 스킬 — 1 + 빼앗을 몫 × bonus (+ 애시본 power). 빼앗는 것은 나간 뒤 (afterCast) */
-    static double castMult(ServerPlayer sp, Jobs.Job j, Jobs.Skill k) {
-        if (j == null || !WK.equals(j.id())) return 1;
+    /** 피의 창세록을 ticks 동안 */
+    static void revelStart(ServerPlayer sp, int ticks) {
         State st = of(sp);
-        st.plan = null;
-        if (k == null || k.total() <= 0) return 1;
-        List<Pay> plan = plan(sp, j);
-        st.plan = plan;
-        double m = 1 + unitsOf(sp, j, plan) * trait(j, "bonus", 0.1);
-        if (JobTraits.stanceOn(sp, ASH)) {
-            Jobs.Skill a = j.skill(ASH);
-            m += a == null ? 0.4 : a.num("power", 0.4);
-        }
-        return m;
+        st.revelFrom = Tasks.now();
+        st.revelUntil = Tasks.now() + Math.max(1, ticks);
     }
 
-    /** 나간 뒤 (JobSystem): 워록 — 정해 둔 만큼 빼앗음 (핏줄이 쓴 사람의 홀로). 알림 줄에 덧붙일 말 (없으면 null) */
-    static String afterCast(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, boolean ok) {
-        if (j == null || !WK.equals(j.id())) return null;
-        State st = STATES.get(sp.getUUID());
-        if (st == null || st.plan == null) return null;
-        List<Pay> plan = st.plan;
-        st.plan = null;
-        if (!ok || plan.isEmpty()) return null;
-        List<Pay> done = new ArrayList<>();
-        boolean ash = JobTraits.stanceOn(sp, ASH);
-        for (Pay p : plan) {
-            ServerPlayer o = RuneKit.player(sp.level(), p.who());
-            if (o == null || !o.isAlive()) continue;
-            double amount = o == sp && ash ? Math.min(p.amount(), o.getHealth() - 1) : p.amount();
-            double got = RpgHealth.payHp(o, amount);
-            if (!(got > 0)) continue;
-            done.add(new Pay(o.getUUID(), got));
-            drainFx(sp, o, got);
-        }
-        st.paid = done;
-        st.paidAt = Tasks.now();
-        if (done.isEmpty()) return null;
-        int u = unitsOf(sp, j, done);
-        SkillFx.play(sp.level(), "entity.warden.heartbeat", sp.position(), 1.2, 0.8);
-        String who = done.size() == 1 && done.get(0).who().equals(sp.getUUID()) ? "나" : done.size() + "명";
-        return "§4생명 착취 " + who + " · 위력 +" + Math.round(u * trait(j, "bonus", 0.1) * 100) + "%" + (ash ? " §6· 애시본 +" + Math.round(
-                (j.skill(ASH) == null ? 0.4 : j.skill(ASH).num("power", 0.4)) * 100) + "%" : "") + priceNote(sp);
+    /** 피의 창세록이 남은 틱 (0 = 아님) */
+    static int revelLeft(ServerPlayer sp) {
+        State st = sp == null ? null : STATES.get(sp.getUUID());
+        return st == null ? 0 : (int) Math.max(0, st.revelUntil - Tasks.now());
     }
 
-    /** 빼앗음: 그 사람 몸에서 핏방울이 쓴 사람의 홀로 날아감 · 핏빛 숫자 · 튀는 피 */
-    private static void drainFx(ServerPlayer sp, ServerPlayer o, double got) {
-        ServerLevel level = sp.level();
-        Vec3 from = chest(o);
-        RuneKit.Hand h = RuneKit.handOf(sp);
-        Vec3 to = V.up(V.add(h.hand(), h.f(), 0.45), 0.4);
-        for (int i = 0; i < 4; i++) {
-            Vec3 s = V.add(from, new Vec3((Kit.rand() - 0.5) * 0.7, (Kit.rand() - 0.5) * 0.7, (Kit.rand() - 0.5) * 0.7));
-            JobFx.soulFly(level, s, o == sp ? V.up(to, 0.35) : to, 10 + i * 1.5, 0.22, BLOOD, BLOOD_CORE, Opt.empty());
-        }
-        JobFx.burst(level, from, 0.55, BLOOD, BLOOD_CORE, 0.25, (o == sp ? JobFx.hide1p(sp) : Opt.empty()).with("vel", RuneKit.bodyVel(o)));
-        SkillFx.sparks(level, from, BLOOD_CORE, 6, 2.5);
-        DamageNumbers.show(o, got, DamageNumbers.Style.PLAYER, "", 0);
+    /** 창세록 중이면 그 스킬의 체력 소모 × costUp (피의 창세록 costUp — 1.5) */
+    static double costOf(ServerPlayer sp, Jobs.Job j, double base) {
+        if (!revelOn(sp)) return base;
+        Jobs.Skill u = j == null ? null : j.skill(REVEL);
+        return base * (u == null ? 1.5 : u.num("costUp", 1.5));
     }
 
-    /** 생귄 랜스가 맞음: 마지막으로 빼앗은 체력 × frac 를 빼앗긴 사람마다 되돌림 (핏방울이 날아가 닿으면 — 2초 안의 것만). 되돌린 사람 수 */
-    static int giveBack(ServerPlayer sp, Vec3 from, double frac) {
-        State st = STATES.get(sp.getUUID());
-        if (st == null || st.paid.isEmpty() || Tasks.now() - st.paidAt > 40 || !(frac > 0)) return 0;
-        ServerLevel level = sp.level();
-        int n = 0;
-        for (Pay p : st.paid) {
-            ServerPlayer o = RuneKit.player(level, p.who());
-            if (o == null || !o.isAlive()) continue;
-            double amount = p.amount() * frac;
-            int ticks = JobFx.soulFly(level, from, chest(o), 16, 0.3, BLOOD, BLOOD_CORE, Opt.empty());
-            JobFx.soulFly(level, V.up(from, 0.3), chest(o), 13, 0.2, WGOLD, WGOLD_CORE, Opt.empty());
-            RuneKit.later(Math.max(1, ticks), () -> {
-                if (o.isRemoved() || !o.isAlive()) return;
-                int prevActor = Tasks.actor(-1); // 2026-12-03 빼앗았던 체력을 되돌림 — 파티 기여도 (회복) 로 세지 않음
-                try {
-                    JobTraits4.heal(o, amount);
-                } finally {
-                    Tasks.actor(prevActor);
-                }
-                JobFx.burst(o.level(), chest(o), 0.45, WGOLD, WGOLD_CORE, 0.25, (o == sp ? JobFx.hide1p(sp) : Opt.empty()).with("vel", RuneKit.bodyVel(o)));
-            });
-            n++;
-        }
-        st.paid = new ArrayList<>();
-        return n;
+    /** RpgCombat.dealtMult: 블러드 윙 동안 1 + amp (창세록 중 ultAmp) — 워록이 아니거나 날개가 없으면 1 */
+    static double wingsMult(ServerPlayer p) {
+        if (p == null || !JobTraits.stanceOn(p, WINGS)) return 1;
+        Jobs.Job j = jobIf(p, WK);
+        Jobs.Skill k = j == null ? null : j.skill(WINGS);
+        if (k == null) return 1;
+        return 1 + (revelOn(p) ? k.num("ultAmp", 1.0) : k.num("amp", 0.6));
     }
 
-    /** 시험: 마지막으로 빼앗은 체력 (사람마다 합) */
-    public static double lastPaid(ServerPlayer sp, ServerPlayer who) {
-        State st = STATES.get(sp.getUUID());
-        if (st == null) return 0;
-        double sum = 0;
-        for (Pay p : st.paid) if (p.who().equals(who.getUUID())) sum += p.amount();
-        return sum;
-    }
-
-    /** 시험 · 게이지: 다음 스킬이 빼앗을 몫 */
-    public static int units(ServerPlayer sp) {
+    /** DamageNumbers.hitHook: 피의 창세록 동안 들어간 피해 × steal 만큼 회복 (나에게 — 파티 회복 기여로 세지 않음) */
+    private static void revelSteal(net.minecraft.world.entity.Entity a, LivingEntity v, double dealt) {
+        if (!(a instanceof ServerPlayer sp) || v == null || v == sp || !(dealt > 0) || v instanceof Player || !revelOn(sp)) return;
         Jobs.Job j = jobIf(sp, WK);
-        return j == null ? 0 : unitsOf(sp, j, plan(sp, j));
+        Jobs.Skill u = j == null ? null : j.skill(REVEL);
+        double amount = dealt * (u == null ? 0.1 : u.num("steal", 0.1));
+        if (!(amount > 0) || sp.getHealth() >= sp.getMaxHealth()) return;
+        int prev = Tasks.actor(-1);
+        try {
+            JobTraits4.heal(sp, amount);
+        } finally {
+            Tasks.actor(prev);
+        }
+        if (RuneKit.fxQuota("warlockSteal", 6) && v.level() instanceof ServerLevel level) {
+            Vec3 b = Kit.bodyPoint(v);
+            JobFx.soulFly(level, b, chest(sp), 9 + Kit.rand() * 3, 0.18, BLOOD, BLOOD_CORE, Opt.empty());
+        }
     }
 
     /**
-     * 블러드 뱅큇 잔치: sp 둘레 r 칸 다른 아군 (floor 이상) 의 체력 frac 씩 빼앗음 — 핏줄이 to 로. 빼앗은 사람 수
+     * SkillBarNet.skillHook: 스킬을 씀 — 「피의 갈망」 체력이 low (10%) 미만이면 최대 체력 × heal 회복 (healCd 초에 한 번 — 사용자 "패시브 회복량은 한 10%~20%" ·
+     * "패시브에 쿨타임을 주고 싶음 30~40초 정도")
      */
-    static int feast(ServerPlayer sp, Jobs.Job j, Vec3 to, double r, double frac) {
-        double floor = trait(j, "floor", 0.25);
-        ServerLevel level = sp.level();
-        int n = 0;
-        for (ServerPlayer o : JobTraits4.allies(sp, sp.position(), r)) {
-            if (o == sp || !drainable(o, floor)) continue;
-            double got = RpgHealth.payHp(o, RpgHealth.maxOf(o) * frac);
-            if (!(got > 0)) continue;
-            n++;
-            Vec3 from = chest(o);
-            for (int i = 0; i < 5; i++) {
-                Vec3 s = V.add(from, new Vec3((Kit.rand() - 0.5) * 0.8, (Kit.rand() - 0.5) * 0.8, (Kit.rand() - 0.5) * 0.8));
-                JobFx.soulFly(level, s, to, 9 + i * 1.5, 0.26, BLOOD, BLOOD_CORE, Opt.empty());
-            }
-            JobFx.beam(level, from, to, BLOOD, BLOOD_CORE, 2.0, 0.35, Opt.of("alpha", 0.8));
-            DamageNumbers.show(o, got, DamageNumbers.Style.PLAYER, "", 0);
+    static void onSkill(ServerPlayer sp) {
+        Jobs.Job j = jobIf(sp, WK);
+        if (j == null || !RpgHealth.isRpgMode(sp) || sp.isDeadOrDying()) return;
+        double max = RpgHealth.maxOf(sp);
+        if (sp.getHealth() >= max * trait(j, "low", 0.1)) return;
+        State st = of(sp);
+        long now = Tasks.now();
+        if (now < st.healReady) return;
+        st.healReady = now + Math.round(trait(j, "healCd", 35) * 20);
+        int prev = Tasks.actor(-1);
+        try {
+            JobTraits4.heal(sp, max * trait(j, "heal", 0.15));
+        } finally {
+            Tasks.actor(prev);
         }
-        return n;
+        ServerLevel level = sp.level();
+        Vec3 c = chest(sp);
+        JobFx14.heart(level, V.up(c, 0.9), 0.7, 0, 7, 0.6, false, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)), BLOOD, BLOOD_CORE);
+        RuneKit.novaRing(level, V.up(sp.position(), 0.1), 0.5, 3.0, BLOOD, BLOOD_CORE, Opt.of("life", 0.4));
+        for (int i = 0; i < 10; i++) {
+            double a = i * TAU / 10;
+            Vec3 from = V.up(V.add(sp.position(), new Vec3(Math.cos(a), 0, Math.sin(a)), 2.2), 0.3 + Kit.rand() * 1.2);
+            JobFx.soulFly(level, from, c, 8 + i * 0.5, 0.22, BLOOD, BLOOD_CORE, Opt.empty());
+        }
+        SkillFx.play(level, "entity.warden.heartbeat", sp.position(), 1.4, 1.2);
+        SkillFx.play(level, "entity.player.levelup", sp.position(), 0.5, 1.6);
+        Notify.notify(sp, "§4§l" + traitName(j) + " §7— 체력 +" + Math.round(trait(j, "heal", 0.15) * 100) + "% §8(" + Math.round(trait(j, "healCd", 35)) + "초)", 40);
     }
 
-    // ------------------------------------------------------------ 워록 — 피의 역병 · 크림슨 마이어
-
-    /** 피의 역병: ticks 동안 (2026-11-17 받는 피해 증가 없음) */
-    static void plague(LivingEntity e, int ticks) {
-        PLAGUE.put(e.getUUID(), new double[] {Tasks.now() + ticks});
+    /** 특성 이름 (없으면 빈 말) */
+    private static String traitName(Jobs.Job j) {
+        return j == null || j.trait() == null ? "" : j.trait().name();
     }
 
-    /** 시험: 피의 역병이 걸려 있는지 */
-    public static boolean plagued(LivingEntity e) {
-        double[] p = e == null ? null : PLAGUE.get(e.getUUID());
-        return p != null && p[0] > Tasks.now();
-    }
-
-    /** 크림슨 마이어 이동 속도 + amount (0 = 뗌) */
-    static void mireSpeed(ServerPlayer sp, double amount) {
-        AttributeInstance a = sp.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (a == null) return;
-        if (amount > 0) a.addOrUpdateTransientModifier(new AttributeModifier(MIRE_SPEED, amount, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
-        else a.removeModifier(MIRE_SPEED);
+    /** 시험: 「피의 갈망」 회복이 다시 되는 틱 (0 = 바로) */
+    public static long healReady(ServerPlayer sp) {
+        State st = STATES.get(sp.getUUID());
+        return st == null ? 0 : st.healReady;
     }
 
     // ------------------------------------------------------------ 게이지 · 태세 · 틱
 
-    /** 게이지: 워록 = 다음 스킬이 빼앗을 몫 (4틱마다 셈) */
+    /** 게이지: 워록 = 잃은 체력 % (0 ~ 100 — 4틱마다 셈 · 피의 대가의 몫) */
     static int gaugeValue(ServerPlayer sp, Jobs.Job j) {
-        State st = STATES.get(sp.getUUID());
-        return st == null ? 0 : st.units;
+        return (int) Math.round(lostFrac(sp) * 100);
     }
 
-    /** 태세 연출 (JobTraits.stanceFx — 8틱마다): 소울본드 리본 · 애시본 불길 (JobTraits14.tick · tickGlobal 이 그림) */
+    /** 태세 연출 (JobTraits.stanceFx — 8틱마다): 소울본드 리본 · 블러드 윙 (WarlockSkills 의 날개가 그림) */
     static boolean stanceFx(ServerPlayer sp, Jobs.Job j, String stance) {
-        return BOND.equals(stance) || ASH.equals(stance);
+        return BOND.equals(stance) || WINGS.equals(stance);
     }
 
-    /** 태세가 끝남: 소울본드 → 리본을 끊음 */
+    /** 태세가 끝남: 소울본드 → 리본을 끊음 · 블러드 윙 → 날개를 접음 */
     static void stanceEnded(ServerPlayer sp, String id) {
+        if (WINGS.equals(id)) {
+            WarlockSkills.wingsEnded(sp);
+            return;
+        }
         if (!BOND.equals(id)) return;
         BONDS.values().removeIf(s -> s.equals(sp.getUUID()));
         State st = STATES.get(sp.getUUID());
         if (st != null) st.bondTo = null;
     }
 
-    /** 4틱마다 (JobTraits.tick): 워록 — 게이지 (빼앗을 몫) · 애시본 불길 (8틱마다) */
+    /** 4틱마다 (JobTraits.tick): 워록 — 핏빛 기운 · 게이지 (잃은 체력) · 피의 창세록 기운 (WarlockSkills.revelTick) */
     static void tick(ServerPlayer sp, Jobs.Job j, long now) {
         if (!WK.equals(j.id())) return;
         bloodAura(sp, j, now);
         State st = of(sp);
-        int u = unitsOf(sp, j, plan(sp, j));
-        if (u != st.units) {
-            st.units = u;
+        int lost = gaugeValue(sp, j);
+        if (lost != st.lost) {
+            st.lost = lost;
             JobTraits.sendGauge(sp, false);
         }
-        if (now % 8 != 0 || !JobTraits.stanceOn(sp, ASH)) return;
-        ServerLevel level = sp.level();
-        Opt o = JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp));
-        JobFx14.pyre(level, sp.position(), 1.7, 3, 3, 0.5, true, o.with("alpha", 0.6, "coreAlpha", 0.55), EMBER, EMBER_CORE);
-        for (int i = 0; i < 3; i++) {
-            double a = now * 0.3 + i * TAU / 3;
-            Vec3 p = V.up(V.add(sp.position(), new Vec3(Math.cos(a), 0, Math.sin(a)), 0.8), 0.5 + i * 0.5);
-            SkillFx.fx(level, "rpg:arrow_spark", p, Opt.of("dir", V.UP, "speed", 0.9, "size", 0.13, "grow", 0.4, "life", 0.45, "color", i % 2 == 0 ? WGOLD : BLOOD_CORE,
-                    "alpha", 0.95));
-        }
+        if (revelOn(sp)) WarlockSkills.revelTick(sp, j, now, revelLeft(sp));
     }
 
     /** 서버 틱마다: 페탈 베일 (2틱마다 — 깨지거나 끝나면 터짐 · 도는 꽃잎) · 소울본드 리본 (4틱마다) · 끝난 것 지움 */
@@ -704,7 +632,6 @@ public final class JobTraits14 {
         if (!BONDS.isEmpty() && now % 4 == 0) drawBonds(server, now);
         if (now % 20 == 0) {
             if (!BLOOM.isEmpty()) BLOOM.values().removeIf(t -> t <= now);
-            if (!PLAGUE.isEmpty()) PLAGUE.values().removeIf(p -> p[0] <= now);
             FIELDS.removeIf(f -> f.until + 40 < now);
         }
     }

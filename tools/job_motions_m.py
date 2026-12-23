@@ -219,247 +219,158 @@ impacts(m, 4.0)
 use_skill(m, "saint_ult:bloom")
 
 
-# ------------------------------------------------------------ 워록 (홀 — 핏빛 · 옅은 금빛)
+# ------------------------------------------------------------ 워록 (홀 — 핏빛) · 2026-12-23 리메이크 (뱀파이어 — 제 피로 창 · 검 · 날개 · 사슬 · 왕관을 빚음)
+# 사용자 "컨셉은 뱀파이어인데 피를 무기로 만들면서 싸우는 애임". 예전 다섯 (생귄 랜스 · 크림슨 마이어 · 블러드 노바 · 애시본 · 블러드 뱅큇) 의 동작은 지우고 자세만 빌려 씀
 
-# 생귄 랜스 (효과: 0 ~ 8 홀 위로 핏방울이 모여 핏빛 창이 맺힘 (2 — 과녁을 가리킴) → 8 날아감 → 12 겨눈 적을 꿰뚫음 · 빼앗은 체력을 되돌림)
 LANCE_RAISE = P(body=[-12, 18, 0], head=[-14, -12], ra=arm([0.3, 0.92, -0.1], 16, [0.12, 1, -0.05]), la=bent([-0.55, -0.15, 0.55], 80, (0, 1, 0.3)), rl=[-6, 0, 8],
                 ll=[-20, 0, -8], rk=18, lk=28, root=[-0.06, -0.08])  # 홀을 오른 어깨 위로 치켜들고 왼손을 갈고리처럼 (핏방울을 끌어모음)
-LANCE_COIL = P(body=[-20, 30, 0], head=[-14, -22], ra=arm([0.42, 0.8, -0.42], 36, [0.2, 0.75, -0.62]), la=arm([-0.35, 0.28, 0.9], 4), rl=[-8, 0, 8], ll=[-26, 0, -8],
-               rk=26, lk=36, root=[-0.1, -0.14])  # 홀을 뒤로 젖혀 감고 왼손으로 과녁을 겨눔 (창 던지기 준비)
-LANCE_THROW = P(body=[28, -26, 0], head=[-18, 18], ra=arm([0.05, 0.08, 1], 4, [0.0, 0.15, 1]), la=L(A_PULL), rl=[32, 0, 4], ll=[-46, 0, -4], rk=24, lk=58,
-                root=[-0.32, 0.42])  # 크게 내디디며 홀을 과녁으로 내뻗고 왼 주먹을 허리 뒤로 당김
-m = Motion("warlock_lance", 18, "생귄 랜스 — 홀을 오른 어깨 위로 치켜들고 왼손을 갈고리처럼 굽혀 핏방울을 끌어모았다가, 홀을 뒤로 젖혀 감고 왼손으로 과녁을 겨눈 뒤, "
-           "크게 내디디며 창을 던지듯 홀을 내뻗고, 꿰뚫으면 왼손을 펼쳐 피를 돌려줌", fade=(0.03, 0.1))
-off_bare(m)
-keyp(m, 2.0, LANCE_RAISE, "out3")
-keyp(m, 4.6, P(LANCE_RAISE, la=bent([-0.5, 0.0, 0.6], 100, (0, 1, 0.3))))
-keyp(m, 6.6, LANCE_COIL, "inout")
-keyp(m, 8.0, LANCE_THROW, "in")
-m.arc(8.0, "ra", (0.25, 0.9, 0.35))
-keyp(m, 10.4, P(LANCE_THROW, body=[24, -22, 0], root=[-0.3, 0.4]))
-keyp(m, 12.0, P(LANCE_THROW, body=[20, -18, 0], la=L(A_SPREAD_DOWN), root=[-0.28, 0.38]), "out3")
-keyp(m, 17.4, READY_WK, "inout")
-fpw(m, 2.0, FPW_SKY, "out3")
-fpw(m, 6.6, FPW_SKY, "inout", dp=(0.12, -0.05, 0.25))
-fpw(m, 8.0, FPW_FWD, "in")
-fpw(m, 12.0, FPW_FWD)
-fpw(m, 17.4, FPW_LOW)
-fpl(m, 2.0, FP_PALM_UP, "out3")
-fpl(m, 6.6, FP_PALM, "inout")
-fpl(m, 8.0, FP_CHAMBER, "in")
-fpl(m, 12.0, FP_PUSH_OUT, "out3")
-fpl(m, 16.4, FP_LOW)
-m.set(softLegs=False)
-impacts(m, 12.0)
-use_skill(m, "warlock_lance")
-
-# 크림슨 마이어 (효과: 0 ~ 2 몸이 녹아 핏물 웅덩이가 됨 (2 부터 보이지 않음 — 받는 피해 없음) → 0 ~ 10 웅덩이째 미끄러짐 → 10 · 20 · 30 · 40 둘레를 벰 →
-# 37 :rise → 40 핏물 기둥과 함께 솟구침)
-MIRE_MELT = P(body=[30, 0, 0], head=[10, 0], ra=arm([0.7, -0.6, 0.3], 10, [0.5, -0.5, 0.6]), la=arm([-0.7, -0.6, 0.3], 10), rl=[-44, 0, 12], ll=[-44, 0, -12],
-              rk=92, lk=92, root=[-0.4, 0.06])  # 두 팔을 아래 바깥으로 떨구며 무너지듯 주저앉음 (녹아내림)
-MIRE_POOL = P(MIRE_MELT, body=[40, 0, 0], head=[16, 0], root=[-0.5, 0.06])  # 웅덩이 속 (보이지 않음)
-m = Motion("warlock_mire", 40, "크림슨 마이어 — 두 팔을 아래 바깥으로 떨구며 무너지듯 주저앉아 핏물 웅덩이로 녹아내림 (보이지 않는 동안 홀도 숨김 — 1인칭 손도 화면 밖)",
-           fade=(0.02, 0.04))
-m.set(hands={"main": "thrown", "off": "fist"}, hide=[m.t(0.4), 1.0])  # 2틱에 보이지 않게 됨 (투명 효과가 동작보다 1 ~ 2틱 먼저 닿음) — 그 전에 홀을 숨김
-keyp(m, 1.2, MIRE_MELT, "out")
-keyp(m, 3.0, MIRE_POOL)
-keyp(m, 40.0, MIRE_POOL)
-fpw(m, 1.2, FPW_SINK, "out")
-fpw(m, 40.0, FPW_SINK)
-fpl(m, 1.2, FPL_SINK, "out")
-fpl(m, 40.0, FPL_SINK)
-m.set(softLegs=False)
-impacts(m, 10.0, 20.0, 30.0)
-use_skill(m, "warlock_mire")
-
-# 크림슨 마이어 :rise (37 — 솟구침 40 = 이 동작의 3): 웅덩이 속에서 몸을 감싸 웅크렸다가 핏물 기둥과 함께 솟구치며 한 바퀴 돌아 두 팔을 펼침
 RISE_WRAP = P(body=[-6, 0, 0], head=[-10, 0], ra=bent([0.25, -0.2, 0.8], 135, (-1, 0.6, 0)), la=bent([-0.25, -0.3, 0.8], 135, (1, 0.6, 0)), rl=[-4, 0, 6],
               ll=[4, 0, -6], rk=4, lk=4, root=[0.1, 0.0])  # 두 팔로 몸을 감싼 채 곧게 솟구침
 RISE_UNFOLD = P(body=[-14, 0, 0], head=[-22, 0], ra=arm([0.9, 0.1, 0.3], 6, [0.6, 0.55, 0.55]), la=arm([-0.9, 0.1, 0.3], 6), rl=[0, 0, 10], ll=[0, 0, -10], rk=6,
                 lk=6, root=[0.02, 0.0])  # 돌며 두 팔을 옆으로 펼침
-m = Motion("warlock_mire_rise", 16, "크림슨 마이어 끝 — 웅덩이 속에서 두 팔로 몸을 감싸 웅크렸다가 핏물 기둥과 함께 곧게 솟구쳐, 한 바퀴 돌며 감쌌던 두 팔을 옆으로 "
-           "활짝 펼침", fade=(0.0, 0.1))
-m.set(hands={"main": "thrown", "off": "fist"}, hide=[0.0, m.t(1.6)])  # 몸이 다시 보이는 3틱 (1 ~ 2틱 먼저 닿음) 까지 홀을 숨김
-first(m, MIRE_POOL, FPW_SINK)
-keyp(m, 2.0, P(MIRE_POOL, body=[34, 0, 0], ra=bent([0.25, -0.3, 0.8], 130, (-1, 0.6, 0)), la=bent([-0.25, -0.35, 0.8], 130, (1, 0.6, 0)), root=[-0.44, 0.06]))
-keyp(m, 3.2, RISE_WRAP, "out")
-keyp(m, 4.2, P(RISE_WRAP, spin=0))
-keyp(m, 8.4, P(RISE_UNFOLD, spin=-360), "out3")
-keyp(m, 11.0, P(RISE_UNFOLD, body=[-10, 0, 0], head=[-16, 0], spin=-360))
-keyp(m, 15.4, P(READY_WK, spin=-360), "inout")
-m.keys[1.0] = dict(m.keys.get(1.0, {}), spin=-360)
-fpw(m, 1.6, FPW_SINK)
-fpw(m, 3.2, FPW_CHEST, "out")
-fpw(m, 8.4, FPW_SPREAD, "out3")
-fpw(m, 11.0, FPW_SPREAD)
-fpw(m, 15.4, FPW_LOW)
-fpl(m, 0.0, FPL_SINK)
-fpl(m, 1.6, FPL_SINK)
-fpl(m, 3.2, FPL_HEART, "out")
-fpl(m, 8.4, FP_PUSH_OUT, "out3")
-fpl(m, 11.0, FP_PUSH_OUT)
-fpl(m, 14.6, FP_LOW)
-m.set(softLegs=False)
-impacts(m, 3.0)
-use_skill(m, "warlock_mire:rise")
-
-# 블러드 노바 (효과: 0 머리 위에 피의 심장 · 발밑 핏빛 원 → 10 · 20 · 30 둘레 적의 피를 빨아들임 (심장이 자라며 고동침) → 36 :burst → 40 심장이 터짐)
-NOVA_RAISE = P(body=[-10, 6, 0], head=[-24, -4], ra=arm([0.15, 0.97, 0.12], 6, [0.04, 1, 0.04]), la=arm([-0.8, 0.05, 0.55], 6), rl=[0, 0, 12], ll=[0, 0, -12],
-               rk=16, lk=16)  # 홀을 머리 위로 곧게 (심장을 받침) · 왼팔을 옆 앞으로 뻗음
-NOVA_YANK = P(NOVA_RAISE, body=[-16, 6, 0], head=[-28, -4], la=bent([-0.35, 0.15, 0.6], 125, (0.3, 1, 0.2)), rk=24, lk=24, root=[-0.08, 0.0])  # 갈고리 손을 가슴으로 홱 당김
-NOVA_HOLD = P(NOVA_RAISE, body=[-14, 6, 0], head=[-28, -4], la=bent([-0.5, 0.2, 0.5], 90, (0.3, 1, 0.2)), rk=20, lk=20)
-m = Motion("warlock_nova", 38, "블러드 노바 — 홀을 머리 위로 곧게 치켜들어 피의 심장을 받치고, 둘레 적의 피를 빨아들일 때마다 옆으로 뻗은 왼손을 갈고리처럼 굽혀 가슴으로 "
-           "홱 당기며 심장이 고동치듯 몸이 젖혀짐", fade=(0.03, 0.04))
-off_bare(m)
-keyp(m, 2.4, NOVA_RAISE, "out3")
-for t in (10, 20, 30):
-    keyp(m, t - 2.0, P(NOVA_RAISE, la=arm([-0.88, 0.1, 0.45], 0)), "inout")
-    keyp(m, t + 0.6, NOVA_YANK, "out3")
-    keyp(m, t + 4.0, P(NOVA_RAISE, body=[-12, 6, 0]), "inout")
-keyp(m, 36.0, NOVA_HOLD, "inout")
-keyp(m, 38.0, NOVA_HOLD)
-fpw(m, 2.4, FPW_SKY, "out3")
-fpw(m, 38.0, FPW_SKY)
-fpl(m, 2.4, FP_PUSH_OUT, "out3")
-for t in (10, 20, 30):
-    fpl(m, t - 2.0, FP_PUSH_OUT, "inout")
-    fpl(m, t + 0.6, nudge(FP_CROSS, (0.05, -0.1, 0.05)), "out3")
-    fpl(m, t + 4.0, FP_PUSH_OUT, "inout")
-fpl(m, 36.0, nudge(FP_PUSH_OUT, (-0.05, 0.0, 0.05)), "inout")
-fpl(m, 38.0, nudge(FP_PUSH_OUT, (-0.05, 0.0, 0.05)))
-impacts(m, 10.0, 20.0, 30.0)
-use_skill(m, "warlock_nova")
-
-# 블러드 노바 :burst (36 — 터짐 40 = 이 동작의 4): 왼손을 머리 위 심장으로 뻗어 움켜쥐었다가, 심장이 터질 때 깊이 주저앉으며 두 팔을 아래 바깥으로 내리꽂음
-BURST_GRAB = P(NOVA_HOLD, body=[-18, 2, 0], head=[-32, 0], la=bent([-0.12, 0.9, 0.3], 40, (0.3, 0.5, 1)), rk=12, lk=12, root=[0.02, 0.0])  # 왼손으로 머리 위 심장을 움켜쥠
-BURST_DOWN = P(body=[18, 0, 0], head=[-14, 0], ra=arm([0.75, -0.62, 0.25], 6, [0.55, -0.35, 0.75]), la=arm([-0.75, -0.62, 0.25], 6), rl=[-36, 0, 16], ll=[-36, 0, -16],
-               rk=78, lk=78, root=[-0.34, 0.0])  # 깊이 주저앉으며 두 팔을 아래 바깥으로 내리꽂음 (고개는 앞)
-m = Motion("warlock_nova_burst", 18, "블러드 노바 끝 — 왼손을 머리 위 심장으로 뻗어 움켜쥐었다가, 심장이 터질 때 깊이 주저앉으며 두 팔을 아래 바깥으로 힘껏 내리꽂고, "
-           "천천히 일어섬", fade=(0.0, 0.1))
-off_bare(m)
-first(m, NOVA_HOLD, FPW_SKY)
-keyp(m, 2.6, BURST_GRAB, "inout")
-keyp(m, 4.0, BURST_DOWN, "in")
-keyp(m, 8.6, P(BURST_DOWN, body=[14, 0, 0], root=[-0.3, 0.0]))
-keyp(m, 17.4, READY_WK, "inout")
-fpw(m, 2.6, FPW_SKY, "inout", dp=(0.05, 0.05, 0.05))
-fpw(m, 4.0, dict(p=(0.35, -0.45, -0.1), blade=(0.5, -0.5, 0.7)), "in")
-fpw(m, 8.6, dict(p=(0.35, -0.45, -0.1), blade=(0.5, -0.5, 0.7)))
-fpw(m, 17.4, FPW_LOW)
-fpl(m, 0.0, nudge(FP_PUSH_OUT, (-0.05, 0.0, 0.05)))
-fpl(m, 2.6, nudge(FP_PALM_UP, (0.0, 0.2, 0.0), (30, 0, 0)), "inout")
-fpl(m, 4.0, nudge(FP_DOWN, (-0.2, 0, 0), (0, 40, 0)), "in")
-fpl(m, 8.6, nudge(FP_DOWN, (-0.2, 0, 0), (0, 40, 0)))
-fpl(m, 16.4, FP_LOW)
-m.set(softLegs=False)
-impacts(m, 4.0)
-use_skill(m, "warlock_nova:burst")
-
-# 애시본 (태세 — 효과: 0 · 6 · 12 핏빛 불기둥이 세 번 몸을 삼킴 (갈수록 크게 — 12 에 섬광 · 재 연기))
 ASH_WRAP = P(body=[18, 0, 0], head=[16, 0], ra=bent([0.25, -0.2, 0.8], 135, (-1, 0.6, 0)), la=bent([-0.25, -0.3, 0.8], 135, (1, 0.6, 0)), rl=[-10, 0, 4],
              ll=[-10, 0, -4], rk=30, lk=30, root=[-0.12, 0.0])  # 고개를 숙이고 두 팔로 몸을 감싸 웅크림 (불길에 삼켜짐)
-ASH_WRITHE = P(body=[-6, 0, 0], head=[-14, 0], ra=arm([0.8, -0.5, 0.3], 8, [0.6, 0.3, 0.7]), la=arm([-0.8, -0.5, 0.3], 8), **LEGS_WIDE)  # 두 팔을 아래 바깥으로 떨치며 일어섬
 ASH_REBORN = P(body=[-20, 0, 0], head=[-36, 0], ra=arm([0.55, 0.82, 0.12], 6, [0.3, 0.95, 0.0]), la=arm([-0.55, 0.82, 0.12], 6), rl=[0, 0, 10], ll=[0, 0, -10],
                rk=2, lk=2, root=[0.06, 0.0])  # 두 팔을 하늘로 V 자로 · 몸을 젖히고 발끝으로 (되살아남)
-m = Motion("warlock_ash", 22, "애시본 — 고개를 숙이고 두 팔로 몸을 감싸 불길에 삼켜졌다가, 두 팔을 아래 바깥으로 떨치며 일어서고, 세 번째 불기둥에 두 팔을 하늘로 "
-           "V 자로 펼치며 몸을 젖혀 되살아남", fade=(0.03, 0.1))
+FEAST_POINT = P(body=[10, -10, 0], head=[-8, 8], ra=arm([0.05, -0.1, 1], 4, [0, -0.15, 1]), la=bent([-0.4, -0.25, 0.5], 70, (0, 1, 0.3)), **LEGS_FIGHT)  # 홀로 겨눈 곳을 가리킴
+CROSS_GATHER = P(RISE_WRAP, body=[-8, 0, 0], head=[-6, 0])  # 두 팔을 가슴 앞에 X 자로 모음 (양옆에 피의 검을 빚음)
+CROSS_SWEEP = P(body=[16, 0, 0], head=[-10, 0], ra=arm([0.85, -0.2, 0.5], 6, [0.55, 0.3, 0.75]), la=arm([-0.85, -0.2, 0.5], 6), rl=[-14, 0, 10], ll=[-14, 0, -10],
+                rk=26, lk=26, root=[-0.12, 0.0])  # 검이 교차하는 순간 두 팔을 양옆 앞으로 크게 떨쳐 펼침
+CHAIN_STAB = P(body=[22, -8, 0], head=[8, 6], ra=arm([0.2, -0.7, 0.68], 6, [0.1, -0.9, 0.42]), la=bent([-0.4, -0.2, 0.55], 80, (0, 1, 0.3)), rl=[-20, 0, 8],
+               ll=[-28, 0, -8], rk=34, lk=40, root=[-0.2, 0.1])  # 홀을 바닥으로 내리꽂듯 겨눔 (사슬이 솟음)
+CHAIN_PULL = P(CHAIN_STAB, body=[10, -8, 0], head=[-2, 6], la=bent([-0.3, 0.1, 0.45], 125, (0.3, 1, 0.2)), root=[-0.14, 0.06])  # 왼손을 움켜쥐어 가슴으로 당김
+CROWN_RECEIVE = P(body=[-12, 0, 0], head=[-34, 0], ra=arm([0.4, 0.4, 0.5], 20, [0.2, 0.9, 0.3]), la=arm([-0.25, 0.95, 0.1], 10), rl=[0, 0, 8], ll=[0, 0, -8],
+                  rk=6, lk=6, root=[0.02, 0.0])  # 고개를 젖히고 왼손을 머리 위로 (내려오는 왕관을 맞음)
+CROWN_BOW = P(body=[16, 0, 0], head=[22, 0], ra=bent([0.3, -0.45, 0.6], 80, (-0.3, 1, 0.2)), la=bent([-0.3, -0.3, 0.6], 110, (0.3, 1, 0.2)), rl=[-8, 0, 8],
+              ll=[-8, 0, -8], rk=22, lk=22, root=[-0.1, 0.0])  # 고개를 숙임 (왕관이 씌워짐)
+CROWN_BLOOM = P(RISE_UNFOLD, head=[-30, 0])  # 피가 솟구칠 때 두 팔을 옆으로 활짝 · 고개를 젖힘
+
+# 생귄 레인 (효과: 0 ~ 10 등 뒤에 피의 창이 맺힘 → 10 부터 10틱마다 두 발씩 과녁으로 — 움직이며 씀: 걸음 다리를 둠)
+m = Motion("warlock_rain", 14, "생귄 레인 — 홀을 오른 어깨 위로 치켜들고 왼손을 갈고리처럼 굽혀 등 뒤에 피의 창을 맺은 뒤, 홀 끝으로 과녁을 가리켜 창들을 쏘아 보냄",
+           fade=(0.03, 0.1))
 off_bare(m)
-keyp(m, 1.4, ASH_WRAP, "out3")
-keyp(m, 4.8, P(ASH_WRAP, body=[22, 0, 0], head=[20, 0], rk=36, lk=36, root=[-0.15, 0.0]))
-keyp(m, 6.0, ASH_WRITHE, "out3")
-keyp(m, 10.4, P(ASH_WRITHE, body=[6, 0, 0], head=[4, 0], rk=22, lk=22, root=[-0.08, 0.0]), "inout")
-keyp(m, 12.0, ASH_REBORN, "out3")
-keyp(m, 16.4, P(ASH_REBORN, body=[-16, 0, 0], head=[-30, 0]))
+keyp(m, 2.4, LANCE_RAISE, "out3")
+keyp(m, 6.0, P(LANCE_RAISE, la=bent([-0.5, 0.0, 0.6], 100, (0, 1, 0.3))))
+keyp(m, 9.0, FEAST_POINT, "out3")
+keyp(m, 13.6, READY_WK, "inout")
+fpw(m, 2.4, FPW_SKY, "out3")
+fpw(m, 6.0, FPW_SKY)
+fpw(m, 9.0, FPW_FWD, "out3")
+fpw(m, 13.6, FPW_LOW)
+fpl(m, 2.4, FP_PALM_UP, "out3")
+fpl(m, 6.0, FP_PALM)
+fpl(m, 9.0, FP_LOW, "out3")
+use_skill(m, "warlock_rain")
+
+# 크림슨 크로스 (효과: 0 ~ 8 양옆에 피의 검이 맺힘 → 10 앞에서 X 자로 교차해 벰 · 피의 창세록 동안은 16 :again → 20 되돌아오며 한 번 더)
+m = Motion("warlock_cross", 22, "크림슨 크로스 — 두 팔을 가슴 앞에 X 자로 모아 양옆에 피의 검을 빚었다가, 검이 앞에서 교차하는 순간 두 팔을 양옆 앞으로 크게 떨쳐 펼침",
+           fade=(0.03, 0.1))
+off_bare(m)
+keyp(m, 3.0, CROSS_GATHER, "out3")
+keyp(m, 7.6, P(CROSS_GATHER, body=[-12, 0, 0], head=[-10, 0]))
+keyp(m, 10.0, CROSS_SWEEP, "out3")
+keyp(m, 14.0, P(CROSS_SWEEP, body=[12, 0, 0]))
 keyp(m, 21.4, READY_WK, "inout")
-fpw(m, 1.4, FPW_ACROSS, "out3")
-fpw(m, 4.8, FPW_ACROSS)
-fpw(m, 6.0, FPW_SPREAD, "out3")
-fpw(m, 10.4, FPW_SPREAD, "inout", dp=(0.0, -0.1, 0.0))
-fpw(m, 12.0, FPW_SKY, "out3")
-fpw(m, 16.4, FPW_SKY)
+fpw(m, 3.0, FPW_CHEST, "out3")
+fpw(m, 7.6, FPW_CHEST)
+fpw(m, 10.0, FPW_SPREAD, "out3")
+fpw(m, 14.0, FPW_SPREAD)
 fpw(m, 21.4, FPW_LOW)
-fpl(m, 1.4, FP_CROSS, "out3")
-fpl(m, 4.8, FP_CROSS)
-fpl(m, 6.0, FP_PUSH_OUT, "out3")
-fpl(m, 10.4, FP_PUSH_OUT)
-fpl(m, 12.0, FP_SPREAD_UP, "out3")
-fpl(m, 16.4, FP_SPREAD_UP)
+fpl(m, 3.0, FPL_HEART, "out3")
+fpl(m, 7.6, FPL_HEART)
+fpl(m, 10.0, FP_PUSH_OUT, "out3")
+fpl(m, 14.0, FP_PUSH_OUT)
 fpl(m, 20.4, FP_LOW)
 m.set(softLegs=False)
-use_skill(m, "warlock_ash")
+impacts(m, 10.0)
+use_skill(m, "warlock_cross")
 
-# 블러드 뱅큇 (효과: 0 겨눈 곳에 핏물이 번짐 → 10 · 30 · 50 심장이 고동침 (역병 · 피해) → 62 둘레 아군의 피를 빼앗아 큰 심장으로 → 66 :burst → 70 모든 심장이 터짐)
-FEAST_POINT = P(body=[10, -10, 0], head=[-8, 8], ra=arm([0.05, -0.1, 1], 4, [0, -0.15, 1]), la=bent([-0.4, -0.25, 0.5], 70, (0, 1, 0.3)), **LEGS_FIGHT)  # 홀로 겨눈 곳을 가리킴
-FEAST_HOST = P(body=[-10, 0, 0], head=[-20, 0], ra=arm([0.6, 0.55, 0.5], 10, [0.3, 0.9, 0.3]), la=arm([-0.6, 0.55, 0.5], 10), **LEGS_WIDE)  # 두 팔을 앞 위로 벌려 잔치를 엶
-FEAST_SQUEEZE = P(body=[10, 0, 0], head=[-4, 0], ra=bent([0.4, -0.35, 0.6], 120, (-0.3, 1, 0.2)), la=bent([-0.4, -0.35, 0.6], 120, (0.3, 1, 0.2)), rl=[-8, 0, 12],
-                  ll=[-8, 0, -12], rk=26, lk=26, root=[-0.12, 0.0])  # 두 주먹을 가슴 앞으로 움켜쥐며 웅크림 (심장을 쥐어짬)
-FEAST_TAKE = P(body=[-18, 0, 0], head=[-24, 0], ra=arm([0.55, 0.1, -0.6], 10, [0.4, 0.8, -0.3]), la=arm([-0.55, 0.1, -0.6], 10), **LEGS_WIDE)  # 두 팔을 뒤로 젖혀 가슴을 폄 (아군의 피를 빼앗음)
-FEAST_AIM = P(body=[-6, -6, 0], head=[-22, 6], ra=arm([0.1, 0.45, 0.9], 6, [0.02, 0.5, 0.86]), la=bent([-0.35, -0.3, 0.55], 120, (0.3, 1, 0.2)), **LEGS_FIGHT)  # 홀로 큰 심장을 겨눔 · 왼 주먹을 가슴 앞에
-m = Motion("warlock_ult", 68, "블러드 뱅큇 — 홀로 겨눈 곳을 가리켜 핏물을 번지게 하고, 두 팔을 앞 위로 벌려 잔치를 연 뒤 심장이 고동칠 때마다 두 주먹을 가슴 앞으로 "
-           "움켜쥐며 웅크리고, 두 팔을 뒤로 젖혀 아군의 피를 빼앗아 홀로 큰 심장을 겨눔", fade=(0.03, 0.03))
+# 크림슨 크로스 :again (피의 창세록 — 16, 이 동작의 4 = 두 번째 교차 20)
+m = Motion("warlock_cross_again", 14, "크림슨 크로스 (피의 창세록) — 펼친 두 팔을 가슴 앞으로 다시 X 자로 거둬들이며 피의 검을 되돌려, 한 번 더 크게 떨쳐 교차",
+           fade=(0.0, 0.1))
 off_bare(m)
-keyp(m, 2.4, FEAST_POINT, "out3")
-keyp(m, 5.0, P(FEAST_POINT, body=[8, -10, 0]))
-keyp(m, 8.0, FEAST_HOST, "inout")
-for t in (10, 30, 50):
-    if t > 10:
-        keyp(m, t - 2.4, FEAST_HOST, "inout")
-    keyp(m, t + 0.6, FEAST_SQUEEZE, "out3")
-    keyp(m, t + 6.0, P(FEAST_HOST, body=[-8, 0, 0], head=[-18, 0]), "inout")
-keyp(m, 59.0, FEAST_HOST, "inout")
-keyp(m, 62.0, FEAST_TAKE, "out3")
-keyp(m, 64.6, FEAST_AIM, "inout")
-keyp(m, 66.0, P(FEAST_AIM, body=[-8, -6, 0]))
-keyp(m, 68.0, P(FEAST_AIM, body=[-8, -6, 0]))
-fpw(m, 2.4, FPW_FWD, "out3", dp=(0.0, -0.08, 0.0))
-fpw(m, 5.0, FPW_FWD, dp=(0.0, -0.08, 0.0))
-fpw(m, 8.0, FPW_EDGE_UP, "inout")
-for t in (10, 30, 50):
-    if t > 10:
-        fpw(m, t - 2.4, FPW_EDGE_UP, "inout")
-    fpw(m, t + 0.6, FPW_CHEST, "out3")
-    fpw(m, t + 6.0, FPW_EDGE_UP, "inout")
-fpw(m, 59.0, FPW_EDGE_UP, "inout")
-fpw(m, 62.0, dict(p=(0.6, 0.2, 0.4), blade=(0.6, 0.7, -0.3)), "out3")
-fpw(m, 64.6, FPW_AIM_UP, "inout")
-fpw(m, 68.0, FPW_AIM_UP)
-fpl(m, 2.4, FP_LOW, "out3")
-fpl(m, 8.0, FP_SPREAD_UP, "inout")
-for t in (10, 30, 50):
-    if t > 10:
-        fpl(m, t - 2.4, FP_SPREAD_UP, "inout")
-    fpl(m, t + 0.6, nudge(FP_CROSS, (0.05, -0.1, 0.05)), "out3")
-    fpl(m, t + 6.0, FP_SPREAD_UP, "inout")
-fpl(m, 59.0, FP_SPREAD_UP, "inout")
-fpl(m, 62.0, FP_LOW, "out3")
-fpl(m, 64.6, FPL_HEART, "inout")
-fpl(m, 68.0, FPL_HEART)
-impacts(m, 10.0, 30.0, 50.0)
-use_skill(m, "warlock_ult")
-
-# 블러드 뱅큇 :burst (66 — 터짐 70 = 이 동작의 4): 잔을 들듯 홀을 가슴 앞에 모아 왼손으로 받쳤다가, 건배하듯 홀을 큰 심장으로 높이 치켜들며 왼팔을 옆으로 활짝
-# 펼쳐 모든 심장을 한꺼번에 터뜨림 (잔치의 건배 — 생귄 랜스의 던지기 · 노바의 내리꽂음과 다른 꼴)
-TOAST_CUP = P(body=[8, 0, 0], head=[-6, 0], ra=bent([0.2, -0.45, 0.75], 115, (-0.3, 1, 0.2)), la=bent([-0.1, -0.55, 0.75], 95, (0.4, 0.6, 0.6)), rl=[-4, 0, 8],
-              ll=[-4, 0, -8], rk=20, lk=20, root=[-0.08, 0.0])  # 홀을 가슴 앞에 세워 쥐고 왼손으로 아래를 받침 (잔을 듦)
-TOAST_RAISE = P(body=[-18, 0, 0], head=[-30, 0], ra=arm([0.1, 0.95, 0.3], 4, [0.05, 0.9, 0.42]), la=arm([-0.95, 0.15, 0.2], 4), rl=[4, 0, 8], ll=[-4, 0, -8],
-                rk=4, lk=4, root=[0.06, 0.0])  # 홀을 큰 심장으로 높이 치켜들고 (건배) 왼팔을 옆으로 활짝 · 몸을 젖히고 발끝으로
-m = Motion("warlock_ult_burst", 18, "블러드 뱅큇 끝 — 잔을 들듯 홀을 가슴 앞에 모아 왼손으로 받쳤다가, 건배하듯 홀을 큰 심장으로 높이 치켜들며 왼팔을 옆으로 활짝 펼치고 "
-           "몸을 젖혀 모든 심장을 한꺼번에 터뜨림", fade=(0.0, 0.1))
-off_bare(m)
-first(m, P(FEAST_AIM, body=[-8, -6, 0]), FPW_AIM_UP)
-keyp(m, 2.6, TOAST_CUP, "inout")
-keyp(m, 4.0, TOAST_RAISE, "out3")
-keyp(m, 9.0, P(TOAST_RAISE, body=[-14, 0, 0], head=[-26, 0]))
-keyp(m, 17.4, READY_WK, "inout")
-fpw(m, 2.6, FPW_CHEST, "inout")
-fpw(m, 4.0, FPW_SKY, "out3", dp=(0.0, 0.0, -0.1))
-fpw(m, 9.0, FPW_SKY, dp=(0.0, 0.0, -0.1))
-fpw(m, 17.4, FPW_LOW)
-fpl(m, 0.0, FPL_HEART)
-fpl(m, 2.6, nudge(FP_PALM_UP, (0.1, -0.15, 0.1)), "inout")
+first(m, P(CROSS_SWEEP, body=[12, 0, 0]), FPW_SPREAD)
+keyp(m, 2.4, CROSS_GATHER, "inout")
+keyp(m, 4.0, CROSS_SWEEP, "out3")
+keyp(m, 13.4, READY_WK, "inout")
+fpw(m, 2.4, FPW_CHEST, "inout")
+fpw(m, 4.0, FPW_SPREAD, "out3")
+fpw(m, 13.4, FPW_LOW)
+fpl(m, 0.0, FP_PUSH_OUT)
+fpl(m, 2.4, FPL_HEART, "inout")
 fpl(m, 4.0, FP_PUSH_OUT, "out3")
-fpl(m, 9.0, FP_PUSH_OUT)
-fpl(m, 16.4, FP_LOW)
+fpl(m, 12.4, FP_LOW)
 m.set(softLegs=False)
 impacts(m, 4.0)
-use_skill(m, "warlock_ult:burst")
+use_skill(m, "warlock_cross:again")
+
+# 블러드 윙 (효과: 0 체력 50% 를 바침 → 0 ~ 8 등 뒤에서 피의 날개가 솟아 펼쳐짐)
+m = Motion("warlock_wings", 18, "블러드 윙 — 고개를 숙이고 두 팔로 몸을 감싸 웅크렸다가, 등 뒤로 피의 날개가 솟을 때 가슴을 펴고 고개를 들며 두 팔을 옆 위로 활짝 펼침",
+           fade=(0.03, 0.1))
+off_bare(m)
+keyp(m, 2.4, ASH_WRAP, "out3")
+keyp(m, 5.0, P(ASH_WRAP, body=[22, 0, 0]))
+keyp(m, 8.0, ASH_REBORN, "out3")
+keyp(m, 12.0, P(ASH_REBORN, body=[-16, 0, 0], head=[-30, 0]))
+keyp(m, 17.4, READY_WK, "inout")
+fpw(m, 2.4, FPW_CHEST, "out3")
+fpw(m, 5.0, FPW_CHEST)
+fpw(m, 8.0, FPW_EDGE_UP, "out3")
+fpw(m, 12.0, FPW_EDGE_UP)
+fpw(m, 17.4, FPW_LOW)
+fpl(m, 2.4, FPL_HEART, "out3")
+fpl(m, 5.0, FPL_HEART)
+fpl(m, 8.0, FP_SPREAD_UP, "out3")
+fpl(m, 12.0, FP_SPREAD_UP)
+fpl(m, 16.4, FP_LOW)
+m.set(softLegs=False)
+use_skill(m, "warlock_wings")
+
+# 블러드 체인 (효과: 10 겨눈 바닥에서 피의 사슬이 솟아 적들을 묶음 → 10틱마다 피를 빨아들임)
+m = Motion("warlock_chain", 24, "블러드 체인 — 홀을 오른 어깨 위로 치켜들었다가 바닥으로 내리꽂듯 겨눠 피의 사슬을 솟게 하고, 왼손을 움켜쥐어 가슴으로 당기며 피를 빨아들임",
+           fade=(0.03, 0.1))
+off_bare(m)
+keyp(m, 2.4, LANCE_RAISE, "out3")
+keyp(m, 6.0, P(LANCE_RAISE, body=[-16, 18, 0]))
+keyp(m, 9.0, CHAIN_STAB, "in")
+keyp(m, 12.0, P(CHAIN_STAB, body=[20, -8, 0]))
+keyp(m, 15.0, CHAIN_PULL, "out3")
+keyp(m, 23.4, READY_WK, "inout")
+fpw(m, 2.4, FPW_SKY, "out3")
+fpw(m, 6.0, FPW_SKY)
+fpw(m, 9.0, FPW_DOWN, "in")
+fpw(m, 15.0, FPW_DOWN)
+fpw(m, 23.4, FPW_LOW)
+fpl(m, 2.4, FP_PALM_UP, "out3")
+fpl(m, 9.0, FP_CHAMBER, "in")
+fpl(m, 15.0, FPL_HEART, "out3")
+fpl(m, 22.4, FP_LOW)
+m.set(softLegs=False)
+impacts(m, 10.0)
+use_skill(m, "warlock_chain")
+
+# 피의 창세록 (효과: 0 머리 위 높이 피의 왕관이 맺힘 → 4 ~ 20 돌며 내려와 머리에 씌워짐 → 24 발밑의 피가 솟구쳐 터짐 · 15초 왕관을 씀)
+m = Motion("warlock_ult", 34, "피의 창세록 — 고개를 젖히고 왼손을 머리 위로 들어 내려오는 피의 왕관을 맞이하고, 왕관이 씌워질 때 고개를 숙였다가, 발밑의 피가 솟구칠 때 "
+           "두 팔을 옆으로 활짝 펼치며 고개를 젖힘", fade=(0.03, 0.1))
+off_bare(m)
+keyp(m, 3.0, CROWN_RECEIVE, "out3")
+keyp(m, 12.0, P(CROWN_RECEIVE, head=[-38, 0], la=arm([-0.2, 0.9, 0.3], 14)))
+keyp(m, 19.0, CROWN_BOW, "inout")
+keyp(m, 22.0, P(CROWN_BOW, body=[20, 0, 0], head=[26, 0]))
+keyp(m, 24.0, CROWN_BLOOM, "out3")
+keyp(m, 28.0, P(CROWN_BLOOM, body=[-12, 0, 0], head=[-26, 0]))
+keyp(m, 33.4, READY_WK, "inout")
+fpw(m, 3.0, FPW_LOW, "out3")
+fpw(m, 19.0, FPW_CHEST, "inout")
+fpw(m, 24.0, FPW_SPREAD, "out3")
+fpw(m, 28.0, FPW_SPREAD)
+fpw(m, 33.4, FPW_LOW)
+fpl(m, 3.0, FP_SPREAD_UP, "out3")
+fpl(m, 12.0, FP_SPREAD_UP)
+fpl(m, 19.0, FPL_HEART, "inout")
+fpl(m, 24.0, FP_PUSH_OUT, "out3")
+fpl(m, 28.0, FP_PUSH_OUT)
+fpl(m, 32.4, FP_LOW)
+m.set(softLegs=False)
+impacts(m, 24.0)
+use_skill(m, "warlock_ult")

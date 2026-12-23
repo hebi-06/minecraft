@@ -6,7 +6,6 @@ import java.util.List;
 import mmorpg.core.Jobs;
 import mmorpg.fabric.Notify;
 import mmorpg.fabric.RpgCombat;
-import mmorpg.fabric.RpgHealth;
 import mmorpg.fabric.rune.RuneKit;
 import mmorpg.fabric.rune.RuneMob;
 import mmorpg.fabric.rune.Ult;
@@ -117,6 +116,8 @@ final class DarkknightSkills {
      */
     static boolean crunch(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         int stage = Math.min(1, JobRecast.stage(sp, k.id()));
+        // 2026-12-23 체력 소모 (사용자 "다크나이트도 체력 소모 비율을 이정도로 맞춰야 함" · 카드 "다른 스킬에도 체력 소모"): 처음 누를 때 지금 체력 cost (최대 체력 20% 바닥)
+        if (stage == 0) JobTraits14.payBlood(sp, j, k.num("cost", 0.1));
         if (stage == 0) JobRecast.open(sp, k, 1, (int) k.num("window", 50), (int) k.num("gap", 11), null);
         else {
             JobRecast.close(sp, k.id());
@@ -283,6 +284,7 @@ final class DarkknightSkills {
     static boolean feast(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         ServerLevel level0 = sp.level();
         String life = RuneKit.lifeToken(sp);
+        JobTraits14.payBlood(sp, j, k.num("cost", 0.15)); // 2026-12-23 지금 체력 cost (최대 체력 20% 바닥)
         int pullAt = Math.max(2, (int) k.num("pullAt", 6));
         int biteAt = Math.max(pullAt + 10, (int) k.num("biteAt", 16));
         double r = k.num("radius", 6);
@@ -394,8 +396,9 @@ final class DarkknightSkills {
      */
     static boolean frenzy(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         int dur = (int) JobUpgrades.num(sp, k, "dur", 160);
-        // 2026-11-28 피의 대가 (사용자 "다크 나이트도 비슷한 이유로 버프"): 아가리에 내 피를 먹여 깨움 — 최대 체력 × cost (체력 1 에서 멈춤)
-        double paid = RpgHealth.payHp(sp, Math.min(RpgHealth.maxOf(sp) * k.num("cost", 0.15), sp.getHealth() - 1));
+        // 2026-11-28 피의 대가 (사용자 "다크 나이트도 비슷한 이유로 버프"): 아가리에 내 피를 먹여 깨움. 2026-12-23 지금 체력 cost (50% — 최대 체력 20% 아래로는 안 깎임,
+        // 워록과 같은 규칙 JobTraits14.payBlood · 사용자 "다크나이트 그만 올려" → 피해는 그대로)
+        double paid = JobTraits14.payBlood(sp, j, k.num("cost", 0.5));
         JobTraits.startStance(sp, k, dur);
         ServerLevel level = sp.level();
         Vec3 c = sp.position();

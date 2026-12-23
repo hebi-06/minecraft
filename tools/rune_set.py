@@ -195,7 +195,7 @@ SET = [
          desc="뒤로 뛰며 번개 화살을 부채꼴로 쏨", use="뒤로 도약 · 부채꼴 연사"),
     dict(key="frostburst", name="프로스트 버스트", grade="noble", cd=15, pair=["frostraider_shatter"], r="melee", src="int.rare", elem="ice", u=["stun1"],
          desc="발을 굴러 둘레에 얼음 가시를 솟게 함 · 빙결", use="둘레 · 빙결 1초"),
-    dict(key="firestorm", name="파이어 스톰", grade="noble", cd=18, pair=["warlock_nova"], r="far", src="int.noble", elem="fire", u=["pull"], cast=0.7,
+    dict(key="firestorm", name="파이어 스톰", grade="noble", cd=18, pair=[], r="far", src="int.noble", elem="fire", u=["pull"], cast=0.7,
          desc="겨눈 곳에 불기둥 소용돌이 · 끌어당김", use="장판 · 끌어당김"),
     dict(key="fortress", name="포트리스 슬램", grade="noble", cd=22, r="melee", src="golem.rare", elem=None, u=["shield"],
          desc="땅을 내리쳐 둘레에 성벽 조각을 세웠다가 쓰러뜨림 · 몸을 지킴", use="둘레 2타 · 보호막"),
@@ -290,7 +290,7 @@ SET = [
               "flow": ["앞 {range}칸의 적 하나에 처형의 검을 내리꽂음", "{t:wound} 뒤 깊은 상처가 터짐"]},
          spread={"t": 18, "w": 8}, desc="처형의 검을 한 적에게 내리꽂고 상처를 터뜨림", use="단일 큰 한 방 · 상처 터짐"),
     # 2026-11-28 지원: 발키리 송 = 발키리의 노래 · 나와 둘레 아군 가하는 피해 + · 받는 피해 − (받는 피해 감소는 다른 감소와 겹치지 않음 — 가호와 같음) · 짝 워록 애시본 37초
-    dict(key="valkyriesong", name="발키리 송", grade="hero", cd=37, pair=["warlock_ash"], r="mid", stat_fam="vit", look="gladiator:hero", u=[], support=True,
+    dict(key="valkyriesong", name="발키리 송", grade="hero", cd=37, pair=[], r="mid", stat_fam="vit", look="gladiator:hero", u=[], support=True,
          # 2026-11-28 다섯째 가하는 피해 +15 → +13% (에덴 블룸 · 세계수의 가호와 곱해지는 제 몫 +18.5% — stack_premium)
          set={"fn": "valkyrieSong", "buffUp": 0.13, "buffCut": 0.15, "buffTicks": 200, "radius": 8, "descend": 12,
               "flow": ["발키리의 노래 — 나와 둘레 {radius}칸 아군 {t:buffTicks}", "받는 피해 감소는 다른 감소와 겹치지 않음",

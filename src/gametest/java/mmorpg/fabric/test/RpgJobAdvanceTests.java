@@ -3003,164 +3003,182 @@ public final class RpgJobAdvanceTests {
         });
     }
 
-    // ------------------------------------------------------------ 워록 — 2026-11-06
+    // ------------------------------------------------------------ 워록 — 2026-12-23 리메이크
 
     /**
-     * 워록: 생명 착취 (피해 직업 스킬마다 둘레 10칸 아군과 나의 체력 4% 씩 — 혼자면 나 8% · 몫 하나당 위력 +10%) · 생귄 랜스 (12 에 3 · 맞히면 빼앗은 체력의 반을 돌려줌) ·
-     * 블러드 노바 (0.6 × 3 + 3.8) · 크림슨 마이어 (받는 피해 없음 · 보이지 않음 · 과녁 앞으로 흘러가 0.45 × 4 · 둔화) · 애시본 (내 체력만 8% · 위력 +40%) · 블러드 뱅큇
-     * (피의 역병 — 받는 피해 +10% · 2 × 3 → 62 아군 15% → 70 18 × (1 + 0.15 × 빼앗은 아군))
+     * 워록 (2026-12-23 리메이크 — 사용자 "진짜 하이리턴 하이 리스크로 할거고 본인 체력만 갈가 먹어"): 체력 소모 = 지금 체력의 몫 (최대 체력 20% 바닥 — 바닥이면 소모 없이
+     * 나감) · 크림슨 크로스 (15% → 10 에 4 × 2) · 블러드 윙 (50% · 태세 — 가하는 피해 × 1.6) · 「피의 갈망」 (체력 10% 미만에 스킬 → 최대 체력 15% 회복 · 35초) ·
+     * 블러드 체인 (25% → 10 ~ 120 0.6 × 12 · 둔화 · 준 피해 30% 흡혈) · 생귄 레인 (소모 없음 → 10 ~ 200 0.5 × 2 씩 20번) · 피의 창세록 (24 에 24 → 흡혈 10% ·
+     * 소모 × 1.5 · 크로스 두 번 교차 · 레인 지금 체력 10%) · 피의 대가 (잃은 체력 1%당 +0.2% · 최대 +15%)
      */
-    @GameTest(environment = ENV_WK, maxTicks = 700)
+    @GameTest(environment = ENV_WK, maxTicks = 900)
     public void warlockSkills(GameTestHelper h) {
         floor(h);
         ServerPlayer sp = RpgJobTests.jobPlayer(h, "warlock", Map.of("int", 50, "vit", 20), 50);
         RpgJobTests.hold(sp, Weapons.weaponFrom("scepter", 0, "common"));
         Jobs.Job j = Jobs.job("warlock");
         List<Husk> z = new ArrayList<>();
-        ServerPlayer[] ally = {null};
         double[] mark = {0, 0, 0};
         List<RpgJobTests.Step> steps = new ArrayList<>();
-        // 생귄 랜스 (혼자): 나 8% (몫 둘 → +20%) → 12 에 3 × 1.2 · 맞히면 빼앗은 체력의 반 (4%) 을 돌려줌
+        // 크림슨 크로스: 지금 체력 15% → 10 에 X 자 교차 4 × 2 (피의 대가 — 맞을 때 체력 85%)
         steps.add(new RpgJobTests.Step(1, () -> {
             home(h, sp);
             RpgCombat.forceCrit = false;
             z.add(dummy(h, 0, 4.0));
             RpgJobTests.clearStrays(h, z.get(0));
             sp.setHealth(sp.getMaxHealth());
-            h.assertTrue(JobTraits14.units(sp) == 2, "alone: my 8% = 2 shares: " + JobTraits14.units(sp));
             mark[0] = sp.getHealth();
-            h.assertTrue(JobSkills.press(sp, 0), "생귄 랜스 cast (alone)");
-            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), RpgHealth.maxOf(sp) * 0.08, 0.05), "alone: paid 8% of my HP: " + (mark[0] - sp.getHealth()));
-            h.assertTrue(RpgJobTests.close(JobTraits14.lastPaid(sp, sp), RpgHealth.maxOf(sp) * 0.08, 0.05), "the drain is remembered: " + JobTraits14.lastPaid(sp, sp));
+            h.assertTrue(JobSkills.press(sp, 1), "크림슨 크로스 cast");
+            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.15, 0.05), "cross: paid 15% of my HP: " + (mark[0] - sp.getHealth()));
         }));
-        steps.add(new RpgJobTests.Step(13, () -> {
-            // 2026-11-28 피의 대가: 랜스는 빼앗은 뒤 (체력 92%) 맞고 되돌림 (+4%) 은 맞은 뒤 — 맞을 때의 배율 (1 + price × 8% — 2026-12-19 7판 price 0.2)
-            double want = RpgJobTests.expected(sp, j, j.skill(0), 3.0) * 1.2 / JobTraits14.bloodPrice(sp) * (1 + j.trait().def().numOr("price", 0) * 0.08);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "생귄 랜스 (몫 둘 — +20% · 피의 대가 = 잃은 8%) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+        steps.add(new RpgJobTests.Step(12, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(1), 8.0);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "크림슨 크로스 (4 × 2) " + TestDummies.dealt(z.get(0)) + " vs " + want);
             h.assertTrue(RpgJobTests.ruleNumber(h, z.get(0), j), "warlock rule-colored number");
+            // 블러드 윙: 지금 체력 50% → 태세 · 가하는 피해 × 1.6 → 그 위에 크로스 (남은 체력의 15%)
+            home(h, sp);
+            for (Husk x : z) x.discard();
+            z.clear();
+            z.add(dummy(h, 0, 4.0));
+            RpgJobTests.clearStrays(h, z.get(0));
+            sp.setHealth(sp.getMaxHealth());
+            JobSkills.resetCooldowns(sp);
+            double before = RpgCombat.dealtMult.applyAsDouble(sp);
+            mark[0] = sp.getHealth();
+            h.assertTrue(JobSkills.press(sp, 2), "블러드 윙 cast");
+            h.assertTrue(JobTraits.stanceOn(sp, "warlock_wings"), "blood wings: stance");
+            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.5, 0.05), "wings: paid 50%: " + (mark[0] - sp.getHealth()));
+            double amp = RpgCombat.dealtMult.applyAsDouble(sp) / JobTraits14.bloodPrice(sp) / before;
+            h.assertTrue(Math.abs(amp - 1.6) < 1e-6, "wings: dealt × 1.6 " + amp);
+            mark[1] = sp.getHealth();
+            h.assertTrue(JobSkills.press(sp, 1), "크림슨 크로스 cast (wings)");
+            h.assertTrue(RpgJobTests.close(mark[1] - sp.getHealth(), mark[1] * 0.15, 0.05), "cross (wings): 15% of what is left: " + (mark[1] - sp.getHealth()));
+        }));
+        steps.add(new RpgJobTests.Step(12, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(1), 8.0); // 날개 × 1.6 · 피의 대가 (체력 42.5%) 가 dealtMult 에 들어 있음
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "크림슨 크로스 (블러드 윙 × 1.6) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            for (Husk x : z) x.discard();
+            z.clear();
+            JobSystem.setJob(sp, "warlock");
+            h.assertTrue(!JobTraits.stanceOn(sp, "warlock_wings"), "job reset ends the blood wings");
+            // 바닥 (최대 체력 20%): 25% → 15% 를 다 냄 · 21% → 20% 에서 멈춤 · 20% → 소모 없이 나감 (앞에 과녁 없음 — 피해는 보지 않음)
+            double m = RpgHealth.maxOf(sp);
+            sp.setHealth((float) (m * 0.25));
+            JobSkills.resetCooldowns(sp);
+            h.assertTrue(JobSkills.press(sp, 1), "cross at 25%");
+            h.assertTrue(RpgJobTests.close(m * 0.25 - sp.getHealth(), m * 0.25 * 0.15, 0.05), "25%: pays 15% of it: " + (m * 0.25 - sp.getHealth()));
+            sp.setHealth((float) (m * 0.21));
+            JobSkills.resetCooldowns(sp);
+            h.assertTrue(JobSkills.press(sp, 1), "cross at 21%");
+            h.assertTrue(RpgJobTests.close(sp.getHealth(), m * 0.2, 0.05), "21%: stops at the floor (20%): " + sp.getHealth() / m);
+            JobSkills.resetCooldowns(sp);
+            h.assertTrue(JobSkills.press(sp, 1), "cross at the floor still casts");
+            h.assertTrue(RpgJobTests.close(sp.getHealth(), m * 0.2, 0.05), "at the floor: no cost " + sp.getHealth() / m);
+            // 피의 갈망: 체력 10% 미만에 스킬을 쓰면 최대 체력 15% 회복 (스킬이 나간 뒤 — 8% → 23%) · 35초에 한 번
+            sp.setHealth((float) (m * 0.08));
+            JobSkills.resetCooldowns(sp);
+            h.assertTrue(JobSkills.press(sp, 1), "cross at 8%");
+            h.assertTrue(RpgJobTests.close(sp.getHealth(), m * 0.23, m * 0.005), "below 10%: +15% (8% → 23%): " + sp.getHealth() / m);
+            h.assertTrue(JobTraits14.healReady(sp) - mmorpg.fabric.Tasks.now() > 600, "the heal waits 35 s");
+            sp.setHealth((float) (m * 0.08));
+            JobSkills.resetCooldowns(sp);
+            h.assertTrue(JobSkills.press(sp, 1), "cross at 8% again");
+            h.assertTrue(RpgJobTests.close(sp.getHealth(), m * 0.08, m * 0.005), "the heal is on its cooldown: " + sp.getHealth() / m);
+        }));
+        // 블러드 체인: 지금 체력 25% → 4칸 앞 과녁 둘레 6칸 바닥 → 10 ~ 120 0.6 × 12 · 둔화 · 준 피해 30% 흡혈
+        steps.add(new RpgJobTests.Step(14, () -> {
+            home(h, sp);
+            z.add(dummy(h, 0, 4.0));
+            RpgJobTests.clearStrays(h, z.get(0));
+            sp.setHealth(sp.getMaxHealth() * 0.6F);
+            JobSkills.resetCooldowns(sp);
+            mark[0] = sp.getHealth();
+            h.assertTrue(JobSkills.press(sp, 3), "블러드 체인 cast");
+            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.25, 0.05), "chain: paid 25%: " + (mark[0] - sp.getHealth()));
             mark[1] = sp.getHealth();
         }));
-        steps.add(new RpgJobTests.Step(20, () -> {
-            double got = sp.getHealth() - mark[1];
-            h.assertTrue(got >= RpgHealth.maxOf(sp) * 0.04 - 0.05, "the lance gave half of the drain back (4%): " + got);
-            // 블러드 노바 (아군과): 나 4% · 옆 2칸 아군 4% (몫 둘 → +20%) → 10 · 20 · 30 빨아들임 0.6 → 40 터짐 3.8
+        steps.add(new RpgJobTests.Step(14, () -> {
+            h.assertTrue(z.get(0).hasEffect(MobEffects.SLOWNESS), "the chains slow");
+            h.assertTrue(sp.getHealth() > mark[1], "the chains drink: +" + (sp.getHealth() - mark[1]));
+        }));
+        steps.add(new RpgJobTests.Step(110, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(3), 7.2);
+            h.assertTrue(RpgJobTests.close(TestDummies.dealt(z.get(0)), want, want * 0.06), "블러드 체인 (0.6 × 12 — 흡혈로 피의 대가가 조금씩 바뀜) "
+                    + TestDummies.dealt(z.get(0)) + " vs " + want);
+            // 생귄 레인: 체력 소모 없음 → 10 부터 10틱마다 두 발 (0.5 × 2) — 200 까지 40발 = 20
+            home(h, sp);
+            for (Husk x : z) x.discard();
+            z.clear();
+            z.add(dummy(h, 0, 4.0));
+            RpgJobTests.clearStrays(h, z.get(0));
+            sp.setHealth(sp.getMaxHealth());
+            JobSkills.resetCooldowns(sp);
+            mark[0] = sp.getHealth();
+            h.assertTrue(JobSkills.press(sp, 0), "생귄 레인 cast");
+            h.assertTrue(Math.abs(mark[0] - sp.getHealth()) < 1e-3, "rain: no HP cost");
+        }));
+        steps.add(new RpgJobTests.Step(12, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(0), 1.0);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "생귄 레인 first pair (0.5 × 2) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+        }));
+        steps.add(new RpgJobTests.Step(192, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(0), 20.0);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "생귄 레인 (0.5 × 40) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            // 피의 창세록: 소모 없음 → 24 에 둘레 7칸 24 → 15초 동안 흡혈 10% · 체력 소모 × 1.5
             home(h, sp);
             for (Husk x : z) x.discard();
             z.clear();
             z.add(dummy(h, 0, 3.0));
-            z.add(dummy(h, 3.0, 1.0));
-            RpgJobTests.clearStrays(h, z.get(0), z.get(1));
-            ally[0] = RpgJobTests.allyAt(h, sp, -2.0, 0.0);
-            ally[0].setHealth(ally[0].getMaxHealth() * 0.9F);
-            sp.setHealth(sp.getMaxHealth());
-            h.assertTrue(JobTraits14.units(sp) == 2, "with an ally: 4% + 4% = 2 shares: " + JobTraits14.units(sp));
-            mark[0] = sp.getHealth();
-            mark[1] = ally[0].getHealth();
-            h.assertTrue(JobSkills.press(sp, 2), "블러드 노바 cast");
-            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), RpgHealth.maxOf(sp) * 0.04, 0.05)
-                    && RpgJobTests.close(mark[1] - ally[0].getHealth(), RpgHealth.maxOf(ally[0]) * 0.04, 0.05),
-                    "with an ally: each pays 4%: " + (mark[0] - sp.getHealth()) + " / " + (mark[1] - ally[0].getHealth()));
-            h.assertTrue(RpgJobTests.close(JobTraits14.lastPaid(sp, ally[0]), RpgHealth.maxOf(ally[0]) * 0.04, 0.05), "the ally's share is remembered");
-        }));
-        steps.add(new RpgJobTests.Step(42, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(2), 5.6) * 1.2;
-            for (Husk x : z) h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "블러드 노바 (0.6 × 3 + 3.8) " + TestDummies.dealt(x) + " vs " + want);
-            // 크림슨 마이어: 4칸 앞 과녁 — 2 부터 보이지 않음 · 받는 피해 없음 → 10틱 동안 과녁 앞으로 흘러감 → 10 · 20 · 30 · 40 웅덩이 둘레 0.45 · 둔화 → 40 솟구침
-            home(h, sp);
-            for (Husk x : z) x.discard();
-            z.clear();
-            z.add(dummy(h, 0, 4.0));
             RpgJobTests.clearStrays(h, z.get(0));
-            RpgJobTests.moveAlly(ally[0], sp, -2.0, 0.0);
             sp.setHealth(sp.getMaxHealth());
-            ally[0].setHealth(ally[0].getMaxHealth() * 0.9F);
-            mark[2] = sp.position().z;
-            h.assertTrue(JobSkills.press(sp, 1), "크림슨 마이어 cast");
-        }));
-        steps.add(new RpgJobTests.Step(4, () -> {
-            h.assertTrue(sp.hasEffect(MobEffects.INVISIBILITY) && JobTraits13.guarded(sp), "melted into a pool: invisible · no damage taken");
-            h.assertTrue(RpgHealth.sourceReduce.applyAsDouble(sp, sp.damageSources().mobAttack(z.get(0))) == 1, "pool body: damage blocked");
-        }));
-        steps.add(new RpgJobTests.Step(8, () -> {
-            h.assertTrue(sp.position().z - mark[2] > 1.8 && z.get(0).position().z - sp.position().z < 2.6, "flowed in front of the target: "
-                    + (sp.position().z - mark[2]) + " · " + (z.get(0).position().z - sp.position().z));
-            var speed = sp.getAttribute(Attributes.MOVEMENT_SPEED);
-            h.assertTrue(speed != null && speed.getValue() > speed.getBaseValue() * 1.2, "the pool moves faster (+30%): " + (speed == null ? -1 : speed.getValue()));
-        }));
-        steps.add(new RpgJobTests.Step(30, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(1), 1.8) * 1.2;
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "크림슨 마이어 (0.45 × 4) " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(z.get(0).hasEffect(MobEffects.SLOWNESS), "the pool slows");
-            h.assertTrue(!sp.hasEffect(MobEffects.INVISIBILITY), "risen: visible again");
-            var speed = sp.getAttribute(Attributes.MOVEMENT_SPEED);
-            h.assertTrue(speed != null && speed.getValue() < speed.getBaseValue() * 1.2, "the pool speed is gone");
-            // 애시본: 태세 — 생명 착취가 아군 대신 내 체력만 (8%) · 위력 +40% → 생귄 랜스 3 × (1 + 0.2 + 0.4)
-            home(h, sp);
-            for (Husk x : z) x.discard();
-            z.clear();
-            z.add(dummy(h, 0, 4.0));
-            RpgJobTests.clearStrays(h, z.get(0));
-            RpgJobTests.moveAlly(ally[0], sp, -2.0, 0.0);
-            sp.setHealth(sp.getMaxHealth());
-            ally[0].setHealth(ally[0].getMaxHealth() * 0.9F);
             JobSkills.resetCooldowns(sp);
-            h.assertTrue(JobSkills.press(sp, 3), "애시본 cast");
-            h.assertTrue(JobTraits.stanceOn(sp, "warlock_ash"), "ashborn: stance");
-            mark[0] = sp.getHealth();
-            mark[1] = ally[0].getHealth();
-            h.assertTrue(JobSkills.press(sp, 0), "생귄 랜스 cast (ashborn)");
-            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), RpgHealth.maxOf(sp) * 0.08, 0.05) && RpgJobTests.close(ally[0].getHealth(), mark[1], 1e-4),
-                    "ashborn: only my HP (8%), the ally keeps it: " + (mark[0] - sp.getHealth()) + " / " + (mark[1] - ally[0].getHealth()));
+            h.assertTrue(JobSkills.press(sp, 4), "피의 창세록 cast");
         }));
-        steps.add(new RpgJobTests.Step(13, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(0), 3.0) * 1.6 / JobTraits14.bloodPrice(sp) * (1 + j.trait().def().numOr("price", 0) * 0.08); // 맞을 때 체력 92%
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "생귄 랜스 (애시본 — +20% +40%) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+        steps.add(new RpgJobTests.Step(26, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(4), 24.0);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "피의 창세록 (24) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(JobTraits14.revelOn(sp), "the revelation is on (crown worn)");
+            // 창세록 동안: 크로스 소모 × 1.5 (22.5%) · 되돌아오며 한 번 더 교차 (4 × 4 — 10 · 20) · 들어간 피해 10% 흡혈
+            for (Husk x : z) x.discard();
+            z.clear();
+            z.add(dummy(h, 0, 4.0));
+            RpgJobTests.clearStrays(h, z.get(0));
+            JobSkills.resetCooldowns(sp);
+            mark[0] = sp.getHealth();
+            h.assertTrue(JobSkills.press(sp, 1), "크림슨 크로스 cast (revelation)");
+            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.225, 0.05), "revelation: cost × 1.5 (22.5%): " + (mark[0] - sp.getHealth()));
+            mark[1] = sp.getHealth();
+        }));
+        steps.add(new RpgJobTests.Step(22, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(1), 16.0);
+            h.assertTrue(RpgJobTests.close(TestDummies.dealt(z.get(0)), want, want * 0.04), "크림슨 크로스 (창세록 — 4 × 4) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(sp.getHealth() > mark[1], "lifesteal while the crown is on: +" + (sp.getHealth() - mark[1]));
+            // 생귄 레인 (창세록): 지금 체력 10% (× 1.5 아님)
+            mark[0] = sp.getHealth();
+            JobSkills.resetCooldowns(sp);
+            h.assertTrue(JobSkills.press(sp, 0), "생귄 레인 cast (revelation)");
+            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.1, 0.05), "revelation: the rain costs 10%: " + (mark[0] - sp.getHealth()));
+            for (Husk x : z) x.discard();
+            z.clear();
             JobSystem.setJob(sp, "warlock");
-            h.assertTrue(!JobTraits.stanceOn(sp, "warlock_ash"), "job reset ends the ashborn");
-            // 블러드 뱅큇: 4칸 앞 과녁 둘레 5칸 — 10 피의 역병 (받는 피해 +10%) · 10 · 30 · 50 고동 2 → 62 둘레 10칸 아군 15% → 70 18 × (1 + 0.15)
-            home(h, sp);
-            for (Husk x : z) x.discard();
-            z.clear();
-            z.add(dummy(h, 0, 4.0));
-            RpgJobTests.clearStrays(h, z.get(0));
-            RpgJobTests.moveAlly(ally[0], sp, -2.0, 0.0);
-            sp.setHealth(sp.getMaxHealth());
-            ally[0].setHealth(ally[0].getMaxHealth() * 0.9F);
-            mark[1] = ally[0].getHealth();
-            JobSkills.resetCooldowns(sp);
-            h.assertTrue(JobSkills.press(sp, 4), "블러드 뱅큇 cast");
-        }));
-        steps.add(new RpgJobTests.Step(12, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(4), 2) * 1.2; // 2026-11-17 역병의 받는 피해 +10% 뺌 (딜러)
-            h.assertTrue(JobTraits14.plagued(z.get(0)) && Math.abs(mmorpg.fabric.rune.RuneMarks.vulnMult(z.get(0)) - 1) < 1e-9, "blood plague on the target (no vuln)");
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "블러드 뱅큇 첫 고동 " + TestDummies.dealt(z.get(0)) + " vs " + want);
-        }));
-        steps.add(new RpgJobTests.Step(52, () -> {
-            double lost = mark[1] - ally[0].getHealth();
-            h.assertTrue(RpgJobTests.close(lost, RpgHealth.maxOf(ally[0]) * 0.19, RpgHealth.maxOf(ally[0]) * 0.02), "the feast took the ally's 15% (+ 4% tithe): " + lost);
-        }));
-        steps.add(new RpgJobTests.Step(8, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(4), 6 + 18 * 1.15) * 1.2;
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "블러드 뱅큇 (2 × 3 + 18 × 1.15) " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            // 2026-11-28 피의 대가: 잃은 체력 1%당 주는 피해 + (평타 · 직업 스킬 · 룬 — RpgCombat.dealtMult). 2026-12-19 7판 (사용자 "ㅈㄴ 쎄네 살짝만 낮출까? 한
-            // 1.27~1.29정도"): 1%당 +0.2% · 체력 25% 아래는 같음 (최대 +15% — 전에는 +0.4% · 10% 아래 · +36%)
+            h.assertTrue(!JobTraits14.revelOn(sp), "job reset ends the revelation (crown · rain)");
+            // 피의 대가: 잃은 체력 1%당 주는 피해 + (평타 · 직업 스킬 · 룬 — RpgCombat.dealtMult) — 1%당 +0.2% · 체력 25% 아래는 같음 (최대 +15%)
             sp.setHealth(sp.getMaxHealth());
             h.assertTrue(Math.abs(JobTraits14.bloodPrice(sp) - 1) < 1e-9, "full HP: no price " + JobTraits14.bloodPrice(sp));
             double full = RpgCombat.dealtMult.applyAsDouble(sp);
             sp.setHealth(sp.getMaxHealth() * 0.5F);
             h.assertTrue(Math.abs(JobTraits14.bloodPrice(sp) - 1.1) < 1e-4 && Math.abs(RpgCombat.dealtMult.applyAsDouble(sp) / full - 1.1) < 1e-4,
-                    "half HP: dealt ×1.1 " + JobTraits14.bloodPrice(sp));
+                    "half HP: dealt × 1.1 " + JobTraits14.bloodPrice(sp));
             sp.setHealth(sp.getMaxHealth() * 0.25F);
-            h.assertTrue(Math.abs(JobTraits14.bloodPrice(sp) - 1.15) < 1e-4, "25% HP: 75% lost → ×1.15 (the cap) " + JobTraits14.bloodPrice(sp));
+            h.assertTrue(Math.abs(JobTraits14.bloodPrice(sp) - 1.15) < 1e-4, "25% HP: 75% lost → × 1.15 (the cap) " + JobTraits14.bloodPrice(sp));
             sp.setHealth(sp.getMaxHealth() * 0.05F);
-            h.assertTrue(Math.abs(JobTraits14.bloodPrice(sp) - 1.15) < 1e-4, "5% HP: capped at 75% lost → ×1.15 " + JobTraits14.bloodPrice(sp));
+            h.assertTrue(Math.abs(JobTraits14.bloodPrice(sp) - 1.15) < 1e-4, "5% HP: capped at 75% lost → × 1.15 " + JobTraits14.bloodPrice(sp));
             sp.setHealth(sp.getMaxHealth());
         }));
         RpgJobTests.chain(h, steps, 0, () -> {
             RpgCombat.forceCrit = null;
             RpgJobTests.cleanup(sp);
             for (Husk x : z) x.discard();
-            RpgJobTests.bye(h, ally[0]);
             RpgGearTests.done(h, sp);
         });
     }
@@ -3339,8 +3357,12 @@ public final class RpgJobAdvanceTests {
             JobTraits15.setHunger(sp, 0);
             z.add(dummy(h, 0, 2.5));
             RpgJobTests.clearStrays(h, z.get(0));
+            sp.setHealth(sp.getMaxHealth());
+            mark[0] = sp.getHealth();
             h.assertTrue(JobSkills.press(sp, 0), "크런치 cast");
             h.assertTrue(JobRecast.pending(sp, "darkknight_crunch"), "crunch: recast window open");
+            // 2026-12-23 체력 소모 (사용자 "다크나이트도 체력 소모 비율을 이정도로 맞춰야 함"): 처음 누를 때 지금 체력 10%
+            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.1, 0.05), "crunch feeds 10% of my HP: " + (mark[0] - sp.getHealth()));
         }));
         steps.add(new RpgJobTests.Step(6, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(0), 1.6);
@@ -3389,7 +3411,9 @@ public final class RpgJobAdvanceTests {
             z.add(dummy(h, -3.0, 4.8));
             RpgJobTests.clearStrays(h, z.get(0), z.get(1), z.get(2));
             JobTraits15.setHunger(sp, 0);
+            mark[0] = sp.getHealth();
             h.assertTrue(JobSkills.press(sp, 2), "피스트 cast");
+            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.15, 0.05), "feast feeds 15% of my HP: " + (mark[0] - sp.getHealth()));
         }));
         steps.add(new RpgJobTests.Step(8, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(2), 2.4);
@@ -3404,7 +3428,7 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(2)), far), "the far one is not bitten " + TestDummies.dealt(z.get(2)));
             h.assertTrue(RpgJobTests.close(JobTraits15.hunger(sp), 24, 1e-9), "two bitten → hunger 24: " + JobTraits15.hunger(sp));
         }));
-        // 언홀리 프렌지: 2026-11-28 피 15% 를 먹여 깨움 → 태세 — 공격 속도 × 1.3 → 방패 평타 = 평타 + 위력 × 0.8 · 굶주림 4 × 3
+        // 언홀리 프렌지: 2026-12-23 지금 체력 50% 를 먹여 깨움 (최대 체력 20% 바닥) → 태세 — 공격 속도 × 1.3 → 방패 평타 = 평타 + 위력 × 0.8 · 굶주림 4 × 3
         steps.add(new RpgJobTests.Step(4, () -> {
             for (Husk x : z) x.discard();
             z.clear();
@@ -3417,7 +3441,7 @@ public final class RpgJobAdvanceTests {
             mark[0] = sp.getHealth();
             h.assertTrue(JobSkills.press(sp, 3), "언홀리 프렌지 cast");
             h.assertTrue(JobTraits.stanceOn(sp, "darkknight_frenzy"), "frenzy: stance");
-            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), RpgHealth.maxOf(sp) * 0.15, 0.05), "frenzy feeds 15% of my HP: " + (mark[0] - sp.getHealth()));
+            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.5, 0.05), "frenzy feeds 50% of my HP: " + (mark[0] - sp.getHealth()));
             double after = RpgCombat.attackSpeed.applyAsDouble(sp);
             h.assertTrue(Math.abs(after / mark[1] - 1.3) < 1e-6, "frenzy attack speed ×1.3: " + mark[1] + " → " + after);
         }));
@@ -3429,7 +3453,7 @@ public final class RpgJobAdvanceTests {
             double want = RpgJobTests.basic(sp, w) + raw(sp, j, 0.8);
             h.assertTrue(RpgJobTests.near(got, want), "frenzy bite: basic + power × 0.8 " + got + " vs " + want);
             h.assertTrue(RpgJobTests.close(JobTraits15.hunger(sp), 12, 1e-9), "frenzy basic hunger 4 × 3: " + JobTraits15.hunger(sp));
-            // 프렌지에 낸 피 15% 만큼 (2026-12-19 7판 price 0.2 → 15% 를 잃으면 ×1.03)
+            // 프렌지에 낸 피 50% 만큼 (2026-12-19 7판 price 0.2 → 50% 를 잃으면 ×1.1)
             h.assertTrue(JobTraits14.bloodPrice(sp) > 1 + j.trait().def().numOr("price", 0) * 0.1, "the paid blood raises the price: " + JobTraits14.bloodPrice(sp));
         }));
         // 어비설 메이: 3칸 앞 과녁 (겨눔 — 가운데) · 그 왼쪽 앞 과녁 (둘레 4칸 안) · 왼쪽 뒤 멀리 과녁 (가운데에서 5.7칸 — 혀가 닿는 6칸 안 · 터뜨림 4.5칸 (+ 0.5) 밖, 밀 수

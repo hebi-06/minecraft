@@ -271,6 +271,56 @@ def tex_feather(seed=31, glow=False):
     return gen
 
 
+def _pulse(frame):
+    """프레임 고동 (0 ~ 1 — 한 바퀴)"""
+    return 0.5 + 0.5 * math.cos(2 * math.pi * frame / FRAMES)
+
+
+def tex_crowncrys(seed=51, alpha=0.9):
+    """2026-12-23 피의 왕관 가시 (워록 피의 창세록 — 회색, 계열 색 물들임 · 반투명 · 빛): 매끈한 결정 (사용자 "단면이 깔끔했으면") — 가장자리가 밝고 가운데로 옅어지는
+    그러데이션 · 위로 지나가는 옅은 빛 띠 (프레임마다)"""
+    def gen(frame):
+        ys, xs = np.mgrid[0:TEX, 0:TEX]
+        c = (TEX - 1) / 2
+        r = np.maximum(np.abs(xs - c), np.abs(ys - c)) / c
+        u = 1.0 - ys / (TEX - 1)
+        g = (u - frame / FRAMES) % 1.0
+        v = 0.55 + 0.4 * r ** 2 + 0.12 * np.exp(-((g - 0.5) / 0.1) ** 2)
+        a = alpha * (0.85 + 0.15 * r)
+        img = np.repeat(np.clip(v, 0, 1)[..., None], 3, -1)
+        return np.concatenate([img, np.clip(a, 0, 1)[..., None]], -1)
+    return gen
+
+
+def tex_crownband(seed=53):
+    """2026-12-23 피의 왕관 테 (그대로 — 검붉은 엉긴 피 · 가운데 밝은 핏빛 줄 · 위아래 가장자리 어둡게)"""
+    LO, HI, LINE = C("#22040C"), C("#5A0C1A"), C("#FF3A48")
+
+    def gen(frame):
+        ys, xs = np.mgrid[0:TEX, 0:TEX]
+        t = 1.0 - np.abs(ys - (TEX - 1) / 2) / ((TEX - 1) / 2)
+        img = LO * (1 - t[..., None]) + HI * t[..., None]
+        line = np.abs(ys - (TEX - 1) / 2) <= TEX / 16
+        k = 0.85 + 0.15 * _pulse(frame)
+        img[line] = LINE * k
+        a = np.ones((TEX, TEX))
+        return np.concatenate([np.clip(img, 0, 1), a[..., None]], -1)
+    return gen
+
+
+def tex_crownglow(seed=55):
+    """2026-12-23 피의 왕관 빛 (회색 — 속빛 물들임 · 빛): 밝은 바탕 · 가운데 더 밝게"""
+    def gen(frame):
+        ys, xs = np.mgrid[0:TEX, 0:TEX]
+        c = (TEX - 1) / 2
+        r = np.hypot(xs - c, ys - c) / c
+        v = 1.0 - 0.12 * np.clip(r, 0, 1) * (0.8 + 0.2 * _pulse(frame))
+        a = np.full((TEX, TEX), 0.97)
+        img = np.repeat(np.clip(v, 0, 1)[..., None], 3, -1)
+        return np.concatenate([img, a[..., None]], -1)
+    return gen
+
+
 # 이름: (그림, 물들임 번호 또는 None, 빛)
 SHARDS = {
     "water": (tex_water("#1E62C8", "#5DB4FA", 0.8, s_alpha=0.45, n_streak=3, seed=11, flat=True), None, True),
@@ -282,6 +332,10 @@ SHARDS = {
     "ki_core": (tex_ki(0.85, 1.0, seed=23, bright=1.0), 1, True),
     "feather": (tex_feather(31), 0, True),
     "feather_glow": (tex_feather(37, glow=True), 1, True),
+    # 2026-12-23 워록 피의 창세록 — 피의 왕관 (가시 결정 · 테 · 빛)
+    "crowncrys": (tex_crowncrys(51), 0, True),
+    "crownband": (tex_crownband(53), None, True),
+    "crownglow": (tex_crownglow(55), 1, True),
 }
 
 
@@ -545,7 +599,36 @@ def water_lance():
     return sh
 
 
-BUILD = {"wave": wave, "water_column": water_column, "palm": palm, "angel_wing": angel_wing, "water_lance": water_lance}
+def blood_crown():
+    """2026-12-23 피의 왕관 (워록 「피의 창세록」 — 사용자 "쓸떄에는 사진과 같은 머리 위 왕관 같은게 나와서 씌어졌으면 좋겠음", 사진: 흰 머리 위 검붉은 가시 왕관 ·
+    붉게 빛나는 끝): 쥔 곳 = 왕관 바닥 가운데 (0, 0, 0) · 위 = +Y · 앞 = +Z. 검붉은 테 (열 마디 — 가운데 핏빛 줄) · 바깥으로 14° 벌어진 결정 가시 열 (긴 것 · 짧은 것
+    번갈아 — 매끈한 결정) · 긴 가시 끝에 빛 결정 · 앞 이마에 빛 보석. 지름 약 14px"""
+    sh = Shape("blood_crown", (0, 0, 0), "피의 왕관 (2026-12-23 — 검붉은 테 · 결정 가시 열 · 빛 끝 · 이마 보석, 가시는 계열 색 · 빛은 속빛)")
+    R, N = 6.0, 10
+    seg = 2 * R * math.tan(math.pi / N) * 1.08
+    for k in range(N):
+        ph = 2 * math.pi * (k + 0.5) / N
+        out = np.array([math.sin(ph), 0.0, math.cos(ph)])
+        tan = np.array([math.cos(ph), 0.0, -math.sin(ph)])
+        q = q_from_basis(tan, np.array([0.0, 1.0, 0.0]), out)
+        sh.box("crownband", out * R + np.array([0, 1.2, 0]), q, (seg, 2.4, 1.0))
+    tilt = math.radians(14)
+    for k in range(N):
+        ph = 2 * math.pi * k / N
+        out = np.array([math.sin(ph), 0.0, math.cos(ph)])
+        tall = k % 2 == 0
+        H, W = (8.6, 2.5) if tall else (5.0, 1.9)
+        axis = np.array([math.sin(ph) * math.sin(tilt), math.cos(tilt), math.cos(ph) * math.sin(tilt)])
+        base = out * R + np.array([0, 1.4, 0])
+        sh.tip("crowncrys", base, axis, H, W, spin=math.degrees(ph) + 45, bury=0.12)
+        if tall:
+            sh.tip("crownglow", base + axis * (H * 0.6), axis, H * 0.44, W * 0.46, spin=math.degrees(ph) + 45, bury=0.08)
+    f = np.array([0.0, 0.0, 1.0])
+    sh.tip("crownglow", f * (R + 0.2) + np.array([0, 1.2, 0]), f, 2.6, 1.8, spin=45, bury=0.35)
+    return sh
+
+
+BUILD = {"wave": wave, "water_column": water_column, "palm": palm, "angel_wing": angel_wing, "water_lance": water_lance, "blood_crown": blood_crown}
 
 
 # ------------------------------------------------------------------ 미리보기 (광선 추적 — 조각마다 아핀 변환)
@@ -654,9 +737,9 @@ def render(shape, texs, tints, view, W=380, H=380, ss=2, bg=(92, 98, 112), half=
     return im.resize((W, H), Image.LANCZOS) if ss > 1 else im
 
 
-TINTS = {"palm": [(1.0, 0.78, 0.3), (1.0, 0.95, 0.75)], "angel_wing": [(1.0, 0.9, 0.62), (1.0, 1.0, 1.0)]}
+TINTS = {"palm": [(1.0, 0.78, 0.3), (1.0, 0.95, 0.75)], "angel_wing": [(1.0, 0.9, 0.62), (1.0, 1.0, 1.0)], "blood_crown": [(0.72, 0.03, 0.12), (1.0, 0.42, 0.4)]}
 VIEWS = {"wave": [(0.6, 0.45, -1.0), (1.0, 0.15, 0.05), (-0.5, 0.35, 1.0)], "water_column": [(1.0, 0.35, -0.7), (0.2, 1.0, -0.2), (-0.8, 0.1, 0.6)],
-         "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0), (1.0, 0.25, 0.1)], "angel_wing": [(1.0, 0.1, 0.0), (1.0, 0.3, 0.6), (-1.0, 0.2, 0.3)],
+         "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0), (1.0, 0.25, 0.1)], "angel_wing": [(1.0, 0.1, 0.0), (1.0, 0.3, 0.6), (-1.0, 0.2, 0.3)], "blood_crown": [(0.3, 0.35, 1.0), (1.0, 0.15, 0.2), (0.4, 1.0, 0.6)],
          "water_lance": [(1.0, 0.2, 0.0), (1.0, 0.6, 0.6), (0.2, -0.3, 1.0)]}
 
 

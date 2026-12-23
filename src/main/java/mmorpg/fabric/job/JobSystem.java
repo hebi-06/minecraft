@@ -344,9 +344,8 @@ public final class JobSystem {
             int up = JobUpgrades.level(sp, k.id());
             // 0.51.0 블러드 나이트 「피의 갈증」: 체력을 바칠 수 있으면 위력 × (1 + 10%) — 바치는 것은 나간 뒤
             double blood = JobTraits5.castMult(sp, job, k);
-            // 0.51.0 워록 「생명 착취」: 둘레 아군 (나 포함) 의 체력을 빼앗을 몫 하나당 위력 × (1 + 10%) (+ 애시본 40%) — 빼앗는 것은 나간 뒤
-            double tithe = JobTraits14.castMult(sp, job, k);
-            double P = power(sp, job) * Jobs.damageScale(k) * JobTraitsMore.chainMult(job, chain) * boost * faith * Jobs.upMult(up) * blood * tithe;
+            // 2026-12-23 워록 리메이크: 「생명 착취」 (아군 체력을 빼앗는 몫) 는 없어짐 — 체력 소모는 스킬마다 (JobTraits14.payBlood)
+            double P = power(sp, job) * Jobs.damageScale(k) * JobTraitsMore.chainMult(job, chain) * boost * faith * Jobs.upMult(up) * blood;
             NOTES.remove(sp.getUUID());
             JobTraits3.beforeCast(sp, job, k); // 0.29.0 암영 중 직업 스킬: 첫 타 강화를 걸어 둠 (나가면 은신이 풀림)
             JobTraits5.beforeCast(sp, job, k); // 0.51.0 소드마스터: 투지 8 이면 이 스킬이 치명
@@ -366,8 +365,6 @@ public final class JobSystem {
             if (ok && JobMove.gen(sp) == move0) JobMove.cancel(sp);
             JobTraits3.afterCast(sp, job, k, ok);
             String advNote = JobTraits5.afterCast(sp, job, k, ok); // 0.51.0 치명 → 투지를 씀 · 피의 갈증 → 체력을 바침
-            String titheNote = JobTraits14.afterCast(sp, job, k, ok); // 0.51.0 워록 생명 착취 → 빼앗음
-            if (titheNote != null) advNote = advNote == null ? titheNote : advNote + " §8· " + titheNote;
             String note = NOTES.remove(sp.getUUID());
             if (advNote != null) note = note == null ? advNote : advNote + " §8· " + note;
             String stageMotion = JobRecast.takeMotion(sp); // 0.51.0 다시 쓰기의 단계 동작 (없으면 스킬 id 동작)

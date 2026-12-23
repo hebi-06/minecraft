@@ -85,7 +85,7 @@ public final class JobTraits {
         JobTraits10.init(); // 0.51.0 암살자 2차 (트릭스터 팬텀 왈츠 · 미러 월드 — 2026-11-07 3판 · 피에로 쇼타임 — 소환물 · 2026-11-28 펑! — 트릭스터의 표식은 JobTraits3)
         JobTraits12.init(); // 0.51.0 사신 2차 (소울 리퍼 영혼 해방 · 엑시큐셔너 처형 — 소울 리퍼의 영혼은 JobTraits3)
         JobTraits11.init(); // 0.51.0 창술사 2차 (스톰 랜서 바람 · 질풍 창 · 렌딩 게일 · 드라군 비상 — 스톰 랜서의 창끝은 JobTraits3)
-        JobTraits14.init(); // 0.51.0 사제 2차 (세인트 넘치는 빛 · 페탈 베일 · 소울본드 · 에버블룸 · 워록 생명 착취 · 피의 역병 — 세인트의 신앙은 JobTraits4)
+        JobTraits14.init(); // 0.51.0 사제 2차 (세인트 넘치는 빛 · 페탈 베일 · 소울본드 · 에버블룸 · 워록 피의 갈망 (체력 소모 바닥 · 낮을 때 회복 · 날개 · 창세록) — 세인트의 신앙은 JobTraits4)
         JobTraits15.init(); // 0.51.0 수호기사 2차 (피닉스 가드 불사조의 재 · 이그니션 · 다크 나이트 탐식 · 언홀리 프렌지 — 피닉스 가드의 반격은 JobTraits4)
         JobTraits13.init(); // 0.51.0 성기사 2차 (썬더로드 갈라지는 벼락 · 썬더헤드 · 빛의 가호 · 타이런트 강탈 · 콜로서스 — 썬더로드의 심판은 JobTraits4)
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -523,7 +523,7 @@ public final class JobTraits {
                 JobTraits11.tick(sp, j, now); // 0.51.0 스톰 랜서 바람이 사라짐 · 가득이면 창끝 소용돌이
                 JobTraits12.tick(sp, j, now); // 0.51.0 엑시큐셔너 선고 · 처형할 수 있는 적 해골 · 처형 뒤 이동 속도
                 JobTraits13.tick(sp, j, now); // 0.51.0 썬더헤드 먹구름 · 타이런트 강탈이 사라짐 · 콜로서스 왕관
-                JobTraits14.tick(sp, j, now); // 0.51.0 워록 게이지 (빼앗을 몫) · 애시본 불길
+                JobTraits14.tick(sp, j, now); // 2026-12-23 워록 게이지 (잃은 체력) · 피의 창세록 기운
                 JobTraits15.tick(sp, j, now); // 0.51.0 다크 나이트 굶주림이 줄어듦 · 가득 찬 방패의 핏빛 숨
             }
             if (st == null || j == null) continue;
@@ -594,7 +594,7 @@ public final class JobTraits {
         } else if (JobTraits13.stanceFx(sp, j, st.stance)) {
             // 0.51.0 썬더헤드 (머리 위 먹구름) · 콜로서스 (머리 위 왕관) — JobTraits13.tick 이 그림
         } else if (JobTraits14.stanceFx(sp, j, st.stance)) {
-            // 0.51.0 소울본드 (리본 · 연꽃) · 애시본 (발밑 불길 · 도는 불티) — JobTraits14 가 그림
+            // 0.51.0 소울본드 (리본 · 연꽃) — JobTraits14 가 그림 · 2026-12-23 블러드 윙 (날개는 WarlockSkills 가 그림)
         } else if (JobTraits15.stanceFx(sp, j, st.stance)) {
             // 0.51.0 이그니션 (등의 푸른 불꽃 날개) · 언홀리 프렌지 (방패의 아가리 · 핏빛 숨) — JobTraits15 가 그림
         } else if (st.stance.equals("archer_focus")) {
@@ -635,7 +635,7 @@ public final class JobTraits {
         else if (j.id().equals(JobTraits11.SL) || j.id().equals(JobTraits11.DG)) value = JobTraits11.gaugeValue(sp, j); // 0.51.0 스톰 랜서 = 바람 · 드라군 = 높이
         else if (j.id().equals(JobTraits12.EX)) value = JobTraits12.gaugeValue(sp, j); // 0.51.0 엑시큐셔너 = 마지막으로 친 적의 잃은 체력
         else if (j.id().equals(JobTraits13.TY)) value = JobTraits13.gaugeValue(sp, j); // 0.51.0 타이런트 = 빼앗은 힘
-        else if (j.id().equals(JobTraits14.WK)) value = JobTraits14.gaugeValue(sp, j); // 0.51.0 워록 = 다음 스킬이 빼앗을 몫
+        else if (j.id().equals(JobTraits14.WK)) value = JobTraits14.gaugeValue(sp, j); // 2026-12-23 워록 = 잃은 체력 % (피의 대가)
         else if (j.id().equals(JobTraits15.DK)) value = JobTraits15.gaugeValue(sp, j); // 0.51.0 다크 나이트 = 굶주림
         else if (markJob(j)) { // 마검사 · 0.51.0 룬 스미스 = 그 적의 각인
             if (st != null && st.target != null) {
