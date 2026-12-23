@@ -159,7 +159,8 @@ public final class GearCubes {
      * 2026-12-23 좋은 큐브를 얻었을 때 (영웅 이상 — drop.announceFrom): 얻은 사람에게 큰 글자, 서버 전체에 "[장비 큐브] 누구님이 초월 장비 큐브를 얻었습니다!" (n 개면 ×n)
      */
     static void luck(ServerPlayer sp, ArmorGear.Island isle, String grade, int n) {
-        if (sp == null || grade == null || n <= 0 || !ArmorGear.announces(grade) || !(sp.level() instanceof ServerLevel level)) return;
+        if (sp == null || grade == null || n <= 0 || !ArmorGear.announces(grade)) return;
+        ServerLevel level = sp.level();
         Notify.title(sp, "", ArmorGear.gradeColor(grade, false) + ArmorGear.gradeName(grade) + " 장비 큐브!", 5, 40, 15);
         String obj = objectParticle(ArmorGear.cubeName(isle, grade));
         Component msg = Component.literal(BedrockText.toJava("§6[장비 큐브] §f" + sp.getPlainTextName() + "§7님이 " + ArmorGear.cubeTitle(isle, grade, false) + "§7" + obj

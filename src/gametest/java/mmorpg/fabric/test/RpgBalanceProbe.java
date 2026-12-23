@@ -104,8 +104,8 @@ public final class RpgBalanceProbe {
         sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RpgItems.byId(w.id())));
         // 갑옷: 그 레벨 이하 가장 높은 섬의 희귀 공격 계열 (없으면 그 섬의 희귀 아무 세트)
         ArmorGear.Island isle = ArmorGear.islandAtMost(lv);
-        String concept = isle == null ? null : ArmorGear.lineConcept(isle.key(), "attack", "rare");
-        if (isle != null && concept == null && !isle.concepts().isEmpty()) concept = isle.concepts().get(0);
+        String c0 = isle == null ? null : ArmorGear.lineConcept(isle.key(), "attack", "rare");
+        final String concept = isle != null && c0 == null && !isle.concepts().isEmpty() ? isle.concepts().get(0) : c0;
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
         if (isle != null && concept != null) {
             for (int i = 0; i < 4; i++) {
@@ -134,7 +134,7 @@ public final class RpgBalanceProbe {
             sp.attack(z);
             if (k == BASIC_TICKS) basicDealt[0] = TestDummies.dealt(z);
             if (k > BASIC_TICKS) {
-                for (int i = 0; i < 5; i++) if (JobSkills.cooldownLeft(sp, JobSystem.job(sp).skill(i)) <= 0) JobSkills.press(sp, i);
+                for (int i = 0; i < 5; i++) if (JobSkills.cooldownLeft(sp, JobSystem.job(sp).skill(i).id()) <= 0) JobSkills.press(sp, i);
                 for (Runes.Rune r : rs) if (RuneCast.cooldownLeft(sp, r) <= 0) RuneCast.castRune(sp, r, false);
             }
         });
