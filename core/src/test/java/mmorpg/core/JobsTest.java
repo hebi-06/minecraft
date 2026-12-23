@@ -429,10 +429,6 @@ public final class JobsTest {
     }
 
     /**
-     * 2026-11-17 칸의 쿨 (사용자 "직업들 쿨도 줄이거나 늘려도 됨 대신 그만큼 딜 좀 높여줘야 함"): 이동 · 방어 (1) · 태세 (3) 는 기준 그대로, 연계기 · 광역 · 궁극기는
-     * 기준의 0.6 ~ 1.4 배 — 기준 쿨 (slotCd) · 재사용 비례 (피해 스킬 = 쿨 ÷ 기준) 가 맞는지
-     */
-    /**
      * 2026-12-23 워록 리메이크 — 사용자가 바꾼 스킬 차례 ("스킬 1이 스킬 3으로 바꾸자 그리고 스킬 3을 스킬2로 바꾸고"): 0번 칸 생귄 레인 (10초 지속 · 쿨 12) · 2번 칸 블러드
      * 윙 (태세 · 쿨 30) 은 칸의 기준 쿨 (6 · 15) 의 0.6 ~ 1.4 배 밖 — 쿨 비례 (paceMult = 쿨 ÷ 기준) 는 그대로 맞아야 함
      */
@@ -442,6 +438,10 @@ public final class JobsTest {
         return near(Jobs.baseCd(k), base) && near(Jobs.paceMult(k), pace);
     }
 
+    /**
+     * 2026-11-17 칸의 쿨 (사용자 "직업들 쿨도 줄이거나 늘려도 됨 대신 그만큼 딜 좀 높여줘야 함"): 이동 · 방어 (1) · 태세 (3) 는 기준 그대로, 연계기 · 광역 · 궁극기는
+     * 기준의 0.6 ~ 1.4 배 — 기준 쿨 (slotCd) · 재사용 비례 (피해 스킬 = 쿨 ÷ 기준) 가 맞는지
+     */
     static boolean paceOk(Jobs.Skill k, double base) {
         boolean cd = k.slot() == 1 ? k.cd() == base : k.slot() == 3 ? near(k.cd(), stanceCd(k, base)) : k.cd() >= base * 0.6 - 1e-9 && k.cd() <= base * 1.4 + 1e-9;
         double pace = k.total() > 0 ? k.cd() / base : 1;
