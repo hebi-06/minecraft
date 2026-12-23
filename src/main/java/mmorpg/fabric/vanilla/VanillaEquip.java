@@ -132,10 +132,8 @@ public final class VanillaEquip {
         out.add("");
         out.add("§7공격력 §f" + VanillaStats.one(s.attack()) + (c.weapon() != null && !c.usable() ? " §c(" + held + " 무기의 요구 조건이 모자람)" : ""));
         if (c.usable()) {
-            // 깡딜 (사용자 "깡딜로 하자"): 스탯 트리 공격력 % 도 더해진 공격력 숫자로. 2026-12-23 깡 공격력 (갑옷 · 무기 부옵션) 도 — 평타 셈과 같게
-            double tree = (c.weaponAttack() + c.flatAttack() + c.statAttack()) * c.atkPct() / 100;
-            out.add("§7  무기 " + VanillaStats.one(c.weaponAttack()) + (c.flatAttack() > 0 ? " · 깡 +" + VanillaStats.one(c.flatAttack()) : "")
-                    + " · 스탯 +" + VanillaStats.one(c.statAttack()) + (tree > 0 ? " · 스탯 트리 +" + VanillaStats.one(tree) : ""));
+            // 공격력 = 무기 + 깡 공격력 (갑옷 · 무기 부옵션) + 스탯, × 스탯 트리 공격력 % (평타 셈과 같음 — CombatPowers). 2026-12-23 사용자 "저거 총 전투력 아래에 몇씩
+            // 되어 있는거 없애": 그 몫 줄 ("무기 44.8 · 깡 +0.5 · 스탯 +85.6 · 스탯 트리 +21") 은 뺌 — 공격력 숫자 하나만
             if (mmorpg.core.StatRoles.isMagicBasic(c.weapon(), mmorpg.core.Jobs.job(c.stats().job()))) {
                 // 2026-12-05 스탯 역할: 마법 무기 = 치명타 없음 · 피해 × magicMult
                 out.add("§7마법 §f×" + VanillaStats.two(mmorpg.core.StatRoles.magicMult()) + " §7(치명타 없음)");
