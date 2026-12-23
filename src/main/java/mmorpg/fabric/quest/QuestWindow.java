@@ -51,7 +51,10 @@ public final class QuestWindow {
     /** 단추 (핫바 자리 칸) — ◀ 0 · ▶ 1 · 길 안내 2 ~ 4 · 포기 5 ~ 6 · 일지 7 ~ 8, 글 가운데 x */
     static final int PREV = 0, NEXT = 1;
     static final int NAV_X = 70, GIVE_UP_X = 115, JOURNAL_X = 151;
-    static final Icon MAIN_ICON = Icon.of("textures/items/book_enchanted");
+    /** 메인 카드 그림 (아이템을 만드는 것은 서버가 켠 뒤 — 클래스를 불러올 때 만들면 "Components not bound yet", CI 51257657229) */
+    static Icon mainIcon() {
+        return Icon.of("textures/items/book_enchanted");
+    }
 
     static void init() {
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> OPEN.remove(h.player.getUUID()));
@@ -165,7 +168,7 @@ public final class QuestWindow {
             String mainText = QuestLog.mainLine(sp).replace("§6[메인] ", "");
             if (mainText.isEmpty()) mainText = "§7메인 이야기 없음";
             VanillaTalk.smallText(t, LABEL_X, 17, "§6메인 §8· " + mainText, VanillaGui.CREAM, RIGHT - LABEL_X);
-            setRow(0, VanillaTalk.iconStack(MAIN_ICON), detailLore(main, mainActive), () -> {
+            setRow(0, VanillaTalk.iconStack(mainIcon()), detailLore(main, mainActive), () -> {
                 sel = mainActive ? main.id : MAIN;
                 click();
             });
