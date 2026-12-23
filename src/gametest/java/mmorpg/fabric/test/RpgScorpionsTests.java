@@ -36,7 +36,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * 5단계 게임 시험 (서버) — 사막 전갈 · 바위 전갈 (boss_scorpions.js) 과 엔진의 여러 마리 싸움 (bosses.js units):
- * 소환 → 두 마리 (체력 1650 · 2300, 제 자리 서쪽 · 동쪽 8칸, 마리마다 보스 막대 · 무적 시간 · 평타 · 틀 · 제 자리 끌어오기),
+ * 소환 → 두 마리 (체력 1600 · 2400, 제 자리 서쪽 · 동쪽 8칸, 마리마다 보스 막대 · 무적 시간 · 평타 · 틀 · 제 자리 끌어오기),
  * 공생 (7칸 안 → 받는 피해 -60%, 떨어지면 그대로), 한 마리가 쓰러지면 그 마리만 (싸움은 이어짐, 보상 없음) + 남은 마리 짝 잃은 분노
  * (피해 ×1.4 · 재사용 ×0.7 · 다음 패턴 당김 · 빠른 걸음 · rpg:rage) → 둘 다 쓰러뜨려야 보상 · 재사용 대기 15분,
  * 맹독 표식 (곁의 사람과 나눠 받음 · 혼자면 즉사 · 그동안 원거리 견제 쉼 · 큰 패턴 겹치지 않음), 석화의 포효 (바위 전갈 쪽을 보던 사람만 속박 + 침묵),
@@ -141,7 +141,7 @@ public final class RpgScorpionsTests {
     // ------------------------------------------------------------ 시험
 
     /**
-     * 소환 → 두 마리: 체력 1650 · 2300, 이름 · 보스 막대 (마리마다), 제 자리 (가운데 ∓ 8칸), 엔진 등록 · 모듈 시작.
+     * 소환 → 두 마리: 체력 1600 · 2400, 이름 · 보스 막대 (마리마다), 제 자리 (가운데 ∓ 8칸), 엔진 등록 · 모듈 시작.
      * 여러 마리 싸움 엔진: 마리마다 무적 시간 (한 사람이 같은 틱에 둘을 때려도 둘 다), 평타 · 틀 (한 마리만), 제 자리 끌어오기 (밀려난 마리는 제 자리로)
      */
     @GameTest(environment = "mmorpg:scorpions", maxTicks = 840)
@@ -163,8 +163,8 @@ public final class RpgScorpionsTests {
             BedrockMob db = d.boss;
             BedrockMob rb = r.boss;
             h.assertTrue(db != null && rb != null && db.isAlive() && rb.isAlive(), "both spawned");
-            h.assertTrue(db.getMaxHealth() == 1650F && db.getHealth() == 1650F, "desert hp " + db.getHealth() + "/" + db.getMaxHealth());
-            h.assertTrue(rb.getMaxHealth() == 2300F && rb.getHealth() == 2300F, "rock hp " + rb.getHealth() + "/" + rb.getMaxHealth());
+            h.assertTrue(db.getMaxHealth() == 1600F && db.getHealth() == 1600F, "desert hp " + db.getHealth() + "/" + db.getMaxHealth());
+            h.assertTrue(rb.getMaxHealth() == 2400F && rb.getHealth() == 2400F, "rock hp " + rb.getHealth() + "/" + rb.getMaxHealth());
             h.assertTrue(Bosses.unitOf(db) == d && Bosses.unitOf(rb) == r && Bosses.encounterOf(db) == enc && Bosses.encounterOf(rb) == enc, "registered per unit");
             h.assertTrue(db.getCustomName() != null && db.getCustomName().getString().contains("거대 사막 전갈") && rb.getCustomName() != null
                     && rb.getCustomName().getString().contains("초거대 바위 전갈"), "names " + db.getCustomName() + " · " + rb.getCustomName());
@@ -209,7 +209,7 @@ public final class RpgScorpionsTests {
                         + String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(p1.distanceToSqr(db))) + " blocks · in level " + level.players().contains(p1) + ")");
                 h.assertTrue(BossKit.hdist(db.position(), d.home) < 1.0, "desert pulled back to its own home " + db.position() + " (home " + d.home + ")");
                 h.assertTrue(BossKit.hdist(rb.position(), r.home) < 1.5, "rock stays at its home");
-                LOG.info("[scorpions-test] OK two units: hp 1650 · 2300, bar · name · home per unit, iframes per unit, melee · cast per unit, leash to own home");
+                LOG.info("[scorpions-test] OK two units: hp 1600 · 2400, bar · name · home per unit, iframes per unit, melee · cast per unit, leash to own home");
                 finish(h, level, a, hold, p1);
             });
         });

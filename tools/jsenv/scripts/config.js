@@ -1261,7 +1261,7 @@ export const BOSSES = {
     units: [
       {
         // 2026-12-04 PC 모델 (디자인 캔버스): 크기 2.2 → 1.4 · 몸 상자 1.4 × 0.8 → 2.2 × 1.6 (몸 반폭 1.54칸 그대로)
-        key: "desert_scorpion", name: "거대 사막 전갈", title: "모래의 사냥꾼", short: "사막 전갈", hp: 1650, scale: 1.4, box: [2.2, 1.6], speed: 0.3, spawn: [-8, 0], textHeight: 3.0, color: [0.96, 0.8, 0.42],
+        key: "desert_scorpion", name: "거대 사막 전갈", title: "모래의 사냥꾼", short: "사막 전갈", hp: 1600, scale: 1.4, box: [2.2, 1.6], speed: 0.3, spawn: [-8, 0], textHeight: 3.0, color: [0.96, 0.8, 0.42],
         // 평타: 집게 (앞 90°, 빠름)
         melee: { reach: 3.4, cone: 90, windup: 12, every: 36, damage: 18, anim: "pinch" },
         // 독침: 가장 먼 플레이어(range 안) 발밑 초록 원 → 꼬리 독침 (피해 + 독)
@@ -1280,7 +1280,7 @@ export const BOSSES = {
       },
       {
         // 2026-12-04 PC 모델: 크기 2.8 → 1.9 · 몸 상자 1.5 × 0.9 → 2.2 × 1.6 (몸 반폭 2.1칸 그대로)
-        key: "rock_scorpion", name: "초거대 바위 전갈", title: "바위의 파수꾼", short: "바위 전갈", hp: 2300, scale: 1.9, box: [2.2, 1.6], speed: 0.2, spawn: [8, 0], textHeight: 3.8, color: [0.66, 0.58, 0.5],
+        key: "rock_scorpion", name: "초거대 바위 전갈", title: "바위의 파수꾼", short: "바위 전갈", hp: 2400, scale: 1.9, box: [2.2, 1.6], speed: 0.2, spawn: [8, 0], textHeight: 3.8, color: [0.66, 0.58, 0.5],
         // 평타: 집게 내려찍기 (앞 120°, 느리고 셈)
         melee: { reach: 4.3, cone: 120, windup: 20, every: 50, damage: 24, anim: "slam" },
         // 바위 던지기: 플레이어 count 명 발밑 갈색 원 → 바위가 날아와 떨어짐 (피해 + 느림)
@@ -1429,7 +1429,7 @@ export const BOSSES = {
   // - 독의 해자: 해자 물에 들어가 있으면 1초마다 마법 피해. 보스 재료 없음
   jormungandr: {
     // 2026-12-04 PC 모델 (크기 0.7 — 머리 가운데가 원점, 맞는 곳 = 머리 둘레 3 × 5.3칸): 몸 길이 약 20칸 (전 16.4칸의 1.2배), 목을 높이 세움 (머리 약 4 ~ 5칸)
-    name: "요르문간드", title: "세계를 휘감은 뱀", level: 32, hp: 9050, scale: 0.7, box: [4.3, 7.6], speed: 0, color: [0.3, 0.86, 0.62], textHeight: 5.6,
+    name: "요르문간드", title: "세계를 휘감은 뱀", level: 32, hp: 9000, scale: 0.7, box: [4.3, 7.6], speed: 0, color: [0.3, 0.86, 0.62], textHeight: 5.6,
     // 필드: 섬 반지름 island (흰 고리 safe 안 = 범람 때 안전), 해자 = island ~ moat (물 1칸 깊이), 그 밖은 둑과 담장
     //   2026-12-04 섬 우물 넷 (대각선 반지름 well) · 갈비뼈 다리 둘 (x ±ribX, 남쪽 — ArenaThemes.isle)
     arena: { theme: "isle", radius: 20, height: 14, island: 13, moat: 18.5, safe: 7, well: 8.5, ribX: 5 },

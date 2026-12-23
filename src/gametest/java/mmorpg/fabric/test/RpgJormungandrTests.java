@@ -86,7 +86,7 @@ public final class RpgJormungandrTests {
         h.runAfterDelay(64, () -> {
             h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 9050F && b.getHealth() == 9050F, "hp " + b.getHealth());
+            h.assertTrue(b.getMaxHealth() == 9000F && b.getHealth() == 9000F, "hp " + b.getHealth());
             BossJormungandr.M m = BossJormungandr.mem(enc);
             h.assertTrue(m != null && enc.meleeAt >= FAR / 2, "module started, engine melee off");
             quiet(enc, 0);

@@ -368,11 +368,11 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
         String r = server.computeOnServer(s -> {
             Bosses.Enc e = enc();
             if (e == null || e.boss == null) return "no boss";
-            if (e.boss.getHealth() != 9050F || e.boss.getMaxHealth() != 9050F) return "hp " + e.boss.getHealth();
+            if (e.boss.getHealth() != 9000F || e.boss.getMaxHealth() != 9000F) return "hp " + e.boss.getHealth();
             double rp = BossKit.hdist(BossJormungandr.pivotOf(e), new Vec3(cx, ALTAR_Y, cz));
             return Math.abs(rp - 15.75) < 0.01 ? "ok" : "pivot r " + rp;
         });
-        check("ok".equals(r), "jormungandr rose in the moat with 9050 hp (" + r + ")");
+        check("ok".equals(r), "jormungandr rose in the moat with 9000 hp (" + r + ")");
         int id = server.computeOnServer(s -> enc() != null && enc().boss != null ? enc().boss.getId() : -1);
         String rend = ctx.computeOnClient(mc -> {
             Entity e = mc.level == null ? null : mc.level.getEntity(id);

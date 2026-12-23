@@ -95,7 +95,7 @@ public final class HelStory {
         // 체력: 같은 엔티티 (rpg:boss_hel — 220만) 를 이야기 체력으로
         if (BossHel.ok(enc.boss)) {
             AttributeInstance mh = enc.boss.getAttribute(Attributes.MAX_HEALTH);
-            double hp = enc.def.numOr("hp", 57500);
+            double hp = enc.def.numOr("hp", 58000);
             if (mh != null) mh.setBaseValue(hp);
             enc.boss.setHealth((float) hp);
             enc.boss.setInvisible(true);
