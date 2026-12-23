@@ -477,15 +477,19 @@ public final class RpgQuestTests {
             advance(h, sp, "완료 보고");
             advance(h, sp, "확인");
             h.assertTrue(status(sp, trial).equals("done"), "trial done");
-            advance(h, sp, "나의 무기");
-            for (int i = 0; i < 12 && Forms.pending(sp) && choices(sp).size() != 6; i++) Forms.answer(sp, 0, null);
-            h.assertTrue(choices(sp).size() == 6 && dialogText(sp).contains("어떤 무기의 길을 걷겠나"), "path choices " + choices(sp));
+            // 2026-12-24 「나의 직업」 (무기 대신 직업 — 사용자 "초반 스토리 중에 무기 고르는거 있던데 그거부터 직업을 고르게"): 첫 직업 = 검사 → 칼 · 칼의 길
+            advance(h, sp, "나의 직업");
+            int jobs = QuestTalk.pickableJobs().size();
+            for (int i = 0; i < 12 && Forms.pending(sp) && choices(sp).size() != jobs; i++) Forms.answer(sp, 0, null);
+            h.assertTrue(jobs >= 5 && choices(sp).size() == jobs && dialogText(sp).contains("어떤 직업의 길을 걷겠나"), "job choices " + choices(sp));
             Forms.answer(sp, 0, null);
-            h.assertTrue(dialogText(sp).contains("칼의 길"), "confirm " + dialogText(sp));
+            h.assertTrue(dialogText(sp).contains(QuestTalk.pickableJobs().get(0).name() + "§r의 길을 걷겠나"), "confirm " + dialogText(sp));
             pick(h, sp, "가겠습니다");
             advance(h, sp, "확인");
             if (Forms.pending(sp)) pick(h, sp, "대화 끝내기");
             h.assertFalse(Forms.pending(sp), "story flow ended");
+            h.assertTrue(mmorpg.fabric.job.JobSystem.job(sp) != null && mmorpg.fabric.job.JobSystem.job(sp).id().equals(QuestTalk.pickableJobs().get(0).id()),
+                    "job chosen " + mmorpg.fabric.job.JobSystem.job(sp));
             h.assertTrue(Quests.pathOf(sp).equals("sword") && "sword".equals(Props.get(sp, "rpg:main_path")), "path sword");
             h.assertTrue(trialCount(sp) == 0, "trial weapons taken back " + trialCount(sp));
             h.assertTrue(RpgGearTests.countIn(sp, RpgItems.byId("rpg:sword_iron_l0")) >= 1, "got the sword");

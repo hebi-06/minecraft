@@ -285,6 +285,11 @@ public final class VanillaHud {
                 out[i] = new Slot(null, EMPTY_EDGE, WHITE, 0, 0);
                 continue;
             }
+            // 2026-12-24 레벨 · 기억으로 잠긴 직업 스킬은 칸에 보이지 않음 (하나씩 깨어남 — JobSystem.awake · 사용자 "하나씩 풀릴때 마다 직업 스킬 하나씩 추가")
+            if (!mmorpg.fabric.job.JobSystem.awake(sp, s)) {
+                out[i] = new Slot(null, EMPTY_EDGE, WHITE, 0, 0);
+                continue;
+            }
             String lock = s.lock(sp);
             boolean locked = lock != null && !lock.isEmpty();
             int[] cd = locked ? new int[]{0, 0} : cover(sp, JobSkills.CD_PREFIX + s.id(), now);

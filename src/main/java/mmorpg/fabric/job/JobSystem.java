@@ -123,7 +123,10 @@ public final class JobSystem {
         DarkknightSkills.register(); // 0.51.0 수호기사 2차 — 다크 나이트 (막아 지키던 방패가 굶주린 아가리가 되어 물어뜯고 삼키는 딜러)
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (Tasks.now() % 5 != 0) return;
-            for (ServerPlayer sp : server.getPlayerList().getPlayers()) refresh(sp, false);
+            for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                refresh(sp, false);
+                checkAwake(sp);
+            }
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             SENT.remove(handler.player.getUUID());
@@ -250,6 +253,51 @@ public final class JobSystem {
 
     /** 마을 안 잠김 사유 */
     public static final String TOWN = "마을";
+
+    /**
+     * 2026-12-24 직업 스킬이 하나씩 깨어남 (사용자 "직업 스킬 직업으로 전직하자 마자 다 세팅하지 않고 하나씩 풀릴때 마다 직업 스킬 하나씩 추가하기"): 레벨 · 기억으로
+     * 잠긴 칸은 칸에 보이지 않고 (VanillaHud — 마을 잠김은 잠깐이라 그대로 흐리게), 새로 열리면 큰 글자 · 소리 · 채팅. 깨어 있는 칸 수를 사람마다 (직업:수) — 처음
+     * 본 값 · 직업을 바꾼 값은 알리지 않음
+     */
+    private static final java.util.Map<java.util.UUID, String> AWAKE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 이 칸이 깨어 있는지 (쓸 수 있음 · 마을이라 잠깐 막힘) */
+    public static boolean awake(ServerPlayer sp, JobSkills.Skill s) {
+        if (s == null) return false;
+        String lock = s.lock(sp);
+        return lock == null || lock.isEmpty() || TOWN.equals(lock);
+    }
+
+    static void checkAwake(ServerPlayer sp) {
+        Jobs.Job j = job(sp);
+        if (j == null) {
+            AWAKE.remove(sp.getUUID());
+            return;
+        }
+        int n = 0;
+        JobSkills.Skill newest = null;
+        int key = -1;
+        for (int i = 0; i < JobSkills.SIZE; i++) {
+            JobSkills.Skill s = JobSkills.skill(sp, i);
+            if (!awake(sp, s)) continue;
+            n++;
+            newest = s;
+            key = i;
+        }
+        String now = j.id() + ":" + n;
+        String before = AWAKE.put(sp.getUUID(), now);
+        if (before == null || before.equals(now) || !before.startsWith(j.id() + ":")) return;
+        int was;
+        try {
+            was = Integer.parseInt(before.substring(before.indexOf(':') + 1));
+        } catch (NumberFormatException e) {
+            return;
+        }
+        if (n <= was || newest == null) return;
+        Notify.title(sp, "§6§l새 직업 스킬", "§f「" + newest.name() + "」 이 깨어났습니다");
+        Notify.sound(sp, net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.8F, 1.3F);
+        Notify.say(sp, "§6[직업] §f새 스킬 §e「" + newest.name() + "」 §f— §7Shift + " + JobTrainer.KEYS.charAt(Math.max(0, Math.min(JobTrainer.KEYS.length() - 1, key))));
+    }
 
     /** 마을 안이라도 허수아비 곁 (이 거리 안 — 훈련장 · 내가 세운 허수아비) 에서는 직업 스킬을 씀 */
     static final double DUMMY_NEAR = 16;

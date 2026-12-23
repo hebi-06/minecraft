@@ -314,25 +314,33 @@ public final class QuestTalk {
         });
     }
 
+    /**
+     * 2026-12-24 서장 「나의 직업」 (사용자 "초반 스토리 중에 무기 고르는거 있던데 그거부터 직업을 고르게 할거임"): 무기 대신 직업 (직업 교관에 나오는 1차 직업 —
+     * 숨긴 직업 빼고). 고르면 그 직업 · 그 직업 무기의 0렙 일반 · 무기의 길 (전설 · 왕실 퀘스트 — 직업 무기, 홀은 완드의 길). 예전 1장 「첫 기억」 의 전직은 없앰
+     * (직업이 있으면 바로 끝남). 그림은 직업 궁극기 그림 (예전 무기 그림 대신 — 사용자 "옛날에 만든 무기 텍스처 말고 다른 텍스처")
+     */
     private static void choosePick(ServerPlayer sp, String name, Quest q, int guard, Consumer<Boolean> then) {
         if (guard >= 20) {
             then.accept(false);
             return;
         }
-        DialogForm form = new DialogForm(name, "§l어떤 무기의 길을 걷겠나?§r\n§7창을 닫으면 다음에 고릅니다");
-        for (String t : MainQuests.PATH_ORDER) {
-            MainQuests.MainPath p = MainQuests.MAIN_PATHS.get(t);
-            form.choice(p.tint() + TYPES.obj(t).str("name") + " §7· " + p.desc(), Icon.of("textures/items/rpg/" + t + "/" + t + "_l0_common"));
+        List<mmorpg.core.Jobs.Job> jobs = pickableJobs();
+        DialogForm form = new DialogForm(name, "§l어떤 직업의 길을 걷겠나?§r\n§7창을 닫으면 다음에 고릅니다");
+        for (mmorpg.core.Jobs.Job j : jobs) {
+            String wt = jobWeapon(j);
+            String wn = wt == null ? "" : TYPES.obj(wt).strOr("name", wt);
+            form.choice("§e" + j.name() + " §7· " + wn + " · " + j.role(), jobIcon(j));
         }
         form.show(sp, sel -> {
-            String type = sel >= 0 && sel < MainQuests.PATH_ORDER.size() ? MainQuests.PATH_ORDER.get(sel) : null;
-            if (type == null) {
+            mmorpg.core.Jobs.Job job = sel >= 0 && sel < jobs.size() ? jobs.get(sel) : null;
+            if (job == null) {
                 then.accept(false);
                 return;
             }
-            MainQuests.MainPath p = MainQuests.MAIN_PATHS.get(type);
-            new DialogForm(name, p.tint() + "§l" + p.name() + "§r을 걷겠나?\n§7스승: §f" + MainQuests.mainNpcCall(p.mentor()) + "\n§7주 스탯: §f" + QuestText.statText(type)
-                    + "\n§c한 번 고르면 바꿀 수 없다!").choice("§a" + p.name() + "로 가겠습니다", DialogForm.OK).choice("§7다시 고르기", DialogForm.NEXT).show(sp, sure -> {
+            String wt = jobWeapon(job);
+            new DialogForm(name, "§e§l" + job.name() + "§r의 길을 걷겠나?\n§7무기: §f" + (wt == null ? "-" : TYPES.obj(wt).strOr("name", wt)) + "\n§7역할: §f" + job.role()
+                    + (job.line() == null || job.line().isEmpty() ? "" : "\n§7" + job.line()) + "\n§c한 번 고르면 바꿀 수 없다!")
+                    .choice("§a" + job.name() + "(으)로 가겠습니다", DialogForm.OK).choice("§7다시 고르기", DialogForm.NEXT).show(sp, sure -> {
                         if (sure < 0) {
                             then.accept(false);
                             return;
@@ -346,14 +354,71 @@ public final class QuestTalk {
                             return;
                         }
                         Quest.Reward rw = q.reward.copy();
-                        rw.weapon = type + "_l0_common";
+                        if (wt != null) rw.weapon = wt + "_l0_common";
                         int missing = QuestRewards.missingSlots(sp, q, rw, true);
                         if (missing > 0) {
                             fullBag(sp, name, missing, () -> then.accept(false));
                             return;
                         }
-                        choosePath(sp, name, q, type, () -> then.accept(true));
+                        chooseJob(sp, name, q, job, () -> then.accept(true));
                     });
+        });
+    }
+
+    /** 고를 수 있는 직업 (직업 교관에 나오는 1차 직업 순서) */
+    public static List<mmorpg.core.Jobs.Job> pickableJobs() {
+        List<mmorpg.core.Jobs.Job> out = new ArrayList<>();
+        for (String id : mmorpg.core.Jobs.visibleOrder()) {
+            mmorpg.core.Jobs.Job j = mmorpg.core.Jobs.job(id);
+            if (j != null && !j.advanced()) out.add(j);
+        }
+        return out;
+    }
+
+    /** 직업의 무기 (첫 무기 종류 — 없으면 null) */
+    public static String jobWeapon(mmorpg.core.Jobs.Job j) {
+        return j == null || j.weapons().isEmpty() ? null : j.weapons().get(0);
+    }
+
+    /** 직업 무기 → 무기의 길 (길 여섯에 없는 무기는 가까운 길 — 홀 = 완드 · 나머지 = 칼) */
+    public static String pathForJob(mmorpg.core.Jobs.Job j) {
+        String wt = jobWeapon(j);
+        if (wt != null && MainQuests.isPath(wt)) return wt;
+        return "scepter".equals(wt) ? "wand" : "sword";
+    }
+
+    /** 고르는 창의 직업 그림 (직업 궁극기 그림) */
+    static Icon jobIcon(mmorpg.core.Jobs.Job j) {
+        try {
+            return mmorpg.fabric.job.JobUpgrades.skillIcon(j.skill(mmorpg.core.Jobs.SLOTS - 1));
+        } catch (RuntimeException e) {
+            return Icon.of("textures/items/book_enchanted");
+        }
+    }
+
+    /** 직업을 정함: 시험용 무기를 돌려받고 그 직업 · 직업 무기 (0렙 일반) · 무기의 길 + 보상, 다음 단계를 바로 받음 */
+    static void chooseJob(ServerPlayer sp, String name, Quest q, mmorpg.core.Jobs.Job job, Runnable then) {
+        String wt = jobWeapon(job);
+        mmorpg.fabric.job.JobSystem.setJob(sp, job.id());
+        Quests.setPath(sp, pathForJob(job));
+        QuestRewards.takeBackTrials(sp);
+        Quest.Reward reward = q.reward.copy();
+        if (wt != null) reward.weapon = wt + "_l0_common";
+        Quests.finish(sp, q, reward);
+        QuestFx.jobFx(sp, job);
+        Quest after = Quests.nextMain(sp);
+        boolean take = after != null && after.giver.equals(q.giver) && status(sp, after).equals("available");
+        if (take) Quests.accept(sp, after);
+        Quest nx = take ? after : null;
+        String doneText = "좋다. " + job.name() + "의 길이다.||직업 스킬은 지금은 잠들어 있다. 레벨이 오르고 잃은 기억을 되찾으면 하나씩 깨어난다.";
+        DialogForm.showPages(sp, name, doneText, "이제 들판이다.", text -> {
+            if (text == null) {
+                then.run();
+                return;
+            }
+            String next = nx != null ? "\n§6새 퀘스트: §f" + nx.title + " §7- " + QuestText.objectiveText(nx) : "";
+            new DialogForm(name, text + "\n\n§6§l퀘스트 완료!§r §f" + q.title + "\n§7받은 보상: §f" + QuestText.rewardText(q, reward) + QuestRewards.rewardLevelNote(sp, reward) + next)
+                    .choice("§f알겠습니다", DialogForm.OK).show(sp, sel -> then.run());
         });
     }
 

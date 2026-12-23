@@ -535,7 +535,7 @@ public final class JobUpgrades {
     }
 
     /** 스킬 아이콘 (창 그림 job_skill/스킬 id — 클라이언트의 메이플식 스킬 아이콘) */
-    static Icon skillIcon(Jobs.Skill k) {
+    public static Icon skillIcon(Jobs.Skill k) {
         return Icon.sprite("job_skill/" + k.id());
     }
 

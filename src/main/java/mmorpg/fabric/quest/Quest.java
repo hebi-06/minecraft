@@ -36,7 +36,7 @@ public final class Quest {
         m.put("talk", new Type("NPC에게 말 걸기", "textures/items/paper"));
         m.put("level", new Type("레벨 달성", "textures/items/experience_bottle"));
         m.put("try", new Type("무기 시험", "textures/items/iron_axe"));
-        m.put("choose", new Type("무기 고르기", "textures/items/book_enchanted"));
+        m.put("choose", new Type("직업 고르기", "textures/items/book_enchanted"));
         m.put("boss", new Type("보스 처치", "textures/items/nether_star"));
         m.put("trial", new Type("전설의 시련", "textures/items/totem"));
         m.put("advance", new Type("2차 전직", "textures/items/nether_star")); // 2026-12-19 5장 5-7 꺼지지 않는 불씨
@@ -44,7 +44,7 @@ public final class Quest {
         m.put("scene", new Type("이야기", "textures/items/paper"));
         // 2026-12-21 새 메인 이야기 (서장 ~ 4장): 룬 끼우기 (낀 룬 수) · 첫 전직 (직업이 있는지)
         m.put("runes", new Type("룬 끼우기", "textures/items/amethyst_shard"));
-        m.put("job", new Type("전직", "textures/items/book_enchanted"));
+        m.put("job", new Type("기억", "textures/items/book_enchanted"));
         TYPES = Collections.unmodifiableMap(m);
     }
 

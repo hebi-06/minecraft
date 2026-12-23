@@ -76,7 +76,10 @@ public final class QuestRewards {
         // 2026-12-21 새 메인 이야기 (길과 상관없는 한 줄): 보상 무기 "l10_noble" = 그 사람의 무기의 길 (아직이면 칼) · 보스 재료 (요르문간드 hero · 이미르 transcend) 도 길로
         String path = Quests.pathOf(sp);
         String type = MainQuests.isPath(path) ? path : "sword";
-        if (!r.weapon.isEmpty() && r.weapon.matches("^l\\d+_.*")) r.weapon = type + "_" + r.weapon;
+        // 2026-12-24 보상 무기는 직업 무기로 (직업 무기만 낄 수 있음 — 사제 = 홀 · 직업이 없으면 예전처럼 무기의 길)
+        String jw = QuestTalk.jobWeapon(mmorpg.fabric.job.JobSystem.job(sp));
+        String weaponType = jw != null ? jw : type;
+        if (!r.weapon.isEmpty() && r.weapon.matches("^l\\d+_.*")) r.weapon = weaponType + "_" + r.weapon;
         if (!r.bossMat.isEmpty()) {
             Quest.Reward b = Quest.normalizeBuiltin(J.o("id", "", "type", "boss", "reward", MainQuests.bossReward(type, r.bossMat).reward())).reward;
             r.emerald += b.emerald;

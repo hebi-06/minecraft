@@ -72,6 +72,15 @@ final class QuestFx {
         if (server != null) server.getPlayerList().broadcastSystemMessage(Component.literal(BedrockText.toJava(text)), false);
     }
 
+    /** 2026-12-24 서장 「나의 직업」: 직업을 고름 — 큰 글자 + 직업 색 연출 + 모두에게 알림 */
+    static void jobFx(ServerPlayer sp, mmorpg.core.Jobs.Job job) {
+        if (job == null) return;
+        double[] c = job.color() != null && job.color().length > 0 && job.color()[0].length >= 3 ? job.color()[0] : new double[] {1, 0.85, 0.4};
+        Notify.title(sp, "§e§l" + job.name(), "§f" + job.role());
+        celebrateFx(sp, c, 0);
+        broadcast(sp.level().getServer(), "§6[메인 퀘스트] §e" + sp.getName().getString() + "§f님이 §e" + job.name() + "§f의 길을 걷기 시작했습니다!");
+    }
+
     /** 무기의 길을 고름: 큰 글자 + 길 색 연출 + 모두에게 알림 */
     static void pathFx(ServerPlayer sp, String type) {
         MainQuests.MainPath p = MainQuests.MAIN_PATHS.get(type);

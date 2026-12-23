@@ -155,7 +155,7 @@ public final class QuestText {
             case "collect" -> t + " " + q.count + "개 가져오기" + prog;
             case "talk" -> t + "에게 말 걸기";
             case "try" -> "무기 " + q.count + "종으로 한 번씩 때리기" + prog;
-            case "choose" -> "무기 하나 고르기";
+            case "choose" -> "직업 하나 고르기";
             case "boss" -> {
                 Obj b = BOSSES.objOrNull(q.target);
                 Double lv = b == null ? null : b.numOrNull("level");
@@ -164,7 +164,7 @@ public final class QuestText {
             case "trial" -> trialText(q, null);
             case "advance" -> "2차 전직 하기 (각성 · 반전)" + prog;
             case "runes" -> "룬 " + q.count + "개를 스킬 칸에 끼우기" + prog;
-            case "job" -> "첫 전직 하기 (10렙)";
+            case "job" -> "첫 기억 되찾기";
             case "scene" -> t + (q.count > 1 ? prog : "");
             default -> "레벨 " + q.count + " 달성" + (n == null ? "" : " (현재 " + Js.str(n) + ")");
         };
