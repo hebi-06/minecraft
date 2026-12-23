@@ -30,7 +30,7 @@ import org.slf4j.LoggerFactory;
 public final class RpgSkollTests {
     private static final String KEY = "skoll_hati";
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-skoll-test");
-    private static final int R = 22;
+    private static final int R = 33; // 2026-12-23 필드 넓히기 (22 → 33 — config.js WIDEN · rules_more.json)
     private static final long FAR = Long.MAX_VALUE / 4;
     /** 소환 (60틱) + 등장 (울부짖음 20 · 뛰기 20 · 틀 56틱) 이 끝나는 때 */
     private static final int ARRIVED = 122;

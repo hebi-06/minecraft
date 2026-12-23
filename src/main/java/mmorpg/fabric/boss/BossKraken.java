@@ -501,9 +501,10 @@ public final class BossKraken implements BossModule {
                     -220.0, "color", DEEP, "alpha", 0.75));
         }
         if (age % 4 == 0) {
-            // 네 갈래 나선 물보라 (안으로 말려 들어감)
+            // 네 갈래 나선 물보라 (안으로 말려 들어감) — 2026-12-23 소용돌이 반지름 (필드 넓히기 17 → 25.5) 까지 3칸마다
+            double wr = d.num("radius");
             for (int k = 0; k < 4; k++) {
-                for (double r : new double[] {4, 7, 10, 13, 16}) {
+                for (double r = 4; r <= wr - 0.5; r += 3) {
                     double a = (k * Math.PI) / 2 - age * 0.12 + r * 0.22;
                     splash(enc.dim, new Vec3(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r), 0.7, FOAM, 0.4);
                 }

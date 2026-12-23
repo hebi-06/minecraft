@@ -55,7 +55,7 @@ import org.slf4j.LoggerFactory;
 public final class RpgSurtrTests {
     private static final String KEY = "surtr";
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-surtr-test");
-    private static final int R = 44;
+    private static final int R = 56; // 2026-12-23 필드 넓히기 (44 → 56 — config.js WIDEN · rules_more.json)
     private static final long FAR = Long.MAX_VALUE / 4;
 
     // ------------------------------------------------------------ 도우미
@@ -563,7 +563,8 @@ public final class RpgSurtrTests {
             int windup = (int) enc.def.obj("ragnarok").num("windup");
             h.runAfterDelay(leap + 2, () -> {
                 Vec3 body = BossSurtr.bodyOf(enc);
-                h.assertTrue(m.leap == null && !enc.immune && Math.abs(body.x - (enc.center.x + 7)) < 1e-6 && Math.abs(body.z - enc.center.z) < 1e-6, "landed 7 east " + body);
+                double spot = enc.def.obj("ragnarok").num("spot"); // 2026-12-23 필드 넓히기 (44 → 56): 7 → 8.909
+                h.assertTrue(m.leap == null && !enc.immune && Math.abs(body.x - (enc.center.x + spot)) < 1e-6 && Math.abs(body.z - enc.center.z) < 1e-6, "landed " + spot + " east " + body);
                 BossSurtr.Struct cr = m.crystals.get(0);
                 Vec3 mid = BossSurtr.shadowMid(enc, cr, body);
                 putAt(safe, mid);

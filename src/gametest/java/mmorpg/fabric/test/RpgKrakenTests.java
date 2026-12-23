@@ -46,7 +46,7 @@ import org.slf4j.LoggerFactory;
 public final class RpgKrakenTests {
     private static final String KEY = "kraken";
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-kraken-test");
-    private static final int R = 20;
+    private static final int R = 30; // 2026-12-23 필드 넓히기 (20 → 30 — config.js WIDEN · rules_more.json)
     private static final long FAR = Long.MAX_VALUE / 4;
 
     // ------------------------------------------------------------ 도우미
@@ -356,7 +356,9 @@ public final class RpgKrakenTests {
             h.assertTrue(m.tide != null && near(m.tide.dir.x, 1, 1e-9) && "tide".equals(enc.cast.id), "tide from the west");
             int windup = (int) enc.def.obj("tide").num("windup");
             h.assertTrue(BossKit.hdist(c, enc.boss.position()) < 0.05, "kraken stays at its place while calling");
-            h.runAfterDelay(windup + 95, () -> {
+            // 2026-12-23 필드 넓히기 (20 → 30): 물결이 지나는 시간 = 2 × (R + 7) / 빠르기 (90 → 124틱)
+            int travel = (int) Math.ceil(2 * (Arena.arenaSize(a).radius() + 7) / enc.def.obj("tide").num("speed") * 20);
+            h.runAfterDelay(windup + travel + 5, () -> {
                 h.assertTrue(m.tide == null, "wave passed");
                 h.assertTrue(safe.isAlive() && !safe.isDeadOrDying(), "sheltered behind a pillar survives");
                 h.assertTrue(doomed.isDeadOrDying() || !doomed.isAlive(), "in the open = swept away (instant death)");

@@ -200,6 +200,10 @@ public final class BossIntro {
         Vec3 s = new Vec3(-f.z, 0, f.x);
         double r = Math.max(10, Arena.arenaSize(enc.a).radius());
         double d = Math.max(5, Math.min(r * 0.8, h * 1.25 + w * 0.6 + 3));
+        // 2026-12-24 여러 마리 (전갈 한 쌍 — 필드 넓히기로 24칸 떨어짐): 가운데를 보면 둘 다 들어오게 떨어져 봄 (CI 51385395410 — 한 마리가 화면을 다 가림)
+        double spread = 0;
+        for (Bosses.Unit u : enc.units) if (Bosses.valid(u.boss)) spread = Math.max(spread, Math.hypot(u.boss.getX() - c.x, u.boss.getZ() - c.z));
+        if (spread > 2) d = Math.max(d, Math.min(r * 0.9, spread * 1.3 + 4));
         return new Frame(c, h, w, f, s, d, r);
     }
 

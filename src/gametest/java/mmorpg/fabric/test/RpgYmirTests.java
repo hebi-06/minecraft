@@ -50,7 +50,7 @@ import org.slf4j.LoggerFactory;
 public final class RpgYmirTests {
     private static final String KEY = "ymir";
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-ymir-test");
-    private static final int R = 24;
+    private static final int R = 36; // 2026-12-23 필드 넓히기 (24 → 36 — config.js WIDEN · rules_more.json)
     private static final long FAR = Long.MAX_VALUE / 4;
     /** 소환 (60틱) 뒤 모듈이 시작한 다음 */
     private static final int SPAWNED = 62;

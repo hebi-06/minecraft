@@ -40,7 +40,7 @@ import org.slf4j.LoggerFactory;
 public final class RpgNidhoggTests {
     private static final String KEY = "nidhogg";
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-nidhogg-test");
-    private static final int R = 22;
+    private static final int R = 33; // 2026-12-23 필드 넓히기 (22 → 33 — config.js WIDEN · rules_more.json)
     private static final long FAR = Long.MAX_VALUE / 4;
     /** 소환 (60틱) + 등장 (내려앉기 40틱 · 틀 44틱) 이 끝나는 때 */
     private static final int ARRIVED = 110;
@@ -206,7 +206,9 @@ public final class RpgNidhoggTests {
             BossNidhogg.Flight f = BossNidhogg.flightOf(enc);
             h.assertTrue(f != null && "circle".equals(f.stage), "circling " + (f == null ? null : f.stage));
             h.assertTrue(Math.abs(b.getY() - c.y - 12) < 1e-6, "12 blocks up " + (b.getY() - c.y));
-            h.assertTrue(Math.abs(BossKit.hdist(b.position(), c) - 12) < 0.05, "circle radius 12 " + BossKit.hdist(b.position(), c));
+            // 2026-12-23 필드 넓히기 (22 → 33): 비행 원 12 → 18 · 빠르기 0.5 → 0.75 · 내려앉을 범위 keep 12 → 18 (설정)
+            double circle = enc.def.obj("flight").num("circle");
+            h.assertTrue(Math.abs(BossKit.hdist(b.position(), c) - circle) < 0.05, "circle radius " + circle + " " + BossKit.hdist(b.position(), c));
             h.assertTrue(b.prop("rpg:fly") == 1.0, "rpg:fly 1 " + b.prop("rpg:fly"));
             h.assertTrue(BossKit.hdist(enc.home, b.position()) < 1e-6 && Math.abs(enc.home.y - b.getY()) < 1e-6, "pose keeps home = body (no leash pull)");
         });
@@ -215,14 +217,15 @@ public final class RpgNidhoggTests {
         h.runAfterDelay(ARRIVED + 45, () -> {
             // 초당 10칸으로 돎 (틱 0.5칸)
             double step = BossKit.hdist(prev[0], enc.boss.position());
-            h.assertTrue(Math.abs(step - 0.5) < 0.05, "circles at 0.5 block/tick " + step);
+            double speed = enc.def.obj("flight").num("speed");
+            h.assertTrue(Math.abs(step - speed) < 0.05, "circles at " + speed + " block/tick " + step);
             BossNidhogg.Flight f = BossNidhogg.flightOf(enc);
             h.assertTrue(f.volleys >= 1 && !f.rains.isEmpty(), "poison rain volley (" + f.volleys + ", " + f.rains.size() + " drops)");
         });
         h.runAfterDelay(ARRIVED + 40 + 2 * 40 + rain + 4, () -> {
             BossNidhogg.Flight f = BossNidhogg.flightOf(enc);
             h.assertTrue(f != null && f.volleys == 3 && f.target != null, "three volleys → dive target " + (f == null ? null : f.volleys));
-            h.assertTrue(f.target.y == c.y && BossKit.hdist(f.target, c) <= 12 + 1e-6, "dive spot on the floor inside keep");
+            h.assertTrue(f.target.y == c.y && BossKit.hdist(f.target, c) <= enc.def.obj("drive").num("keep") + 1e-6, "dive spot on the floor inside keep");
         });
         h.runAfterDelay(ARRIVED + 210, () -> {
             BedrockMob b = enc.boss;

@@ -254,7 +254,7 @@ public final class RpgArenaTests {
         ServerLevel level = h.getLevel();
         h.assertTrue(Arena.server() != null, "arena knows the server");
         BlockPos pos = new BlockPos(40_007, 150, 40_013);
-        String hold = loadArea(level, pos, 22);
+        String hold = loadArea(level, pos, (int) Arena.BOSSES.obj(KEY).obj("arena").num("radius") + 6); // 2026-12-23 필드 넓히기 (16 → 24)
         Arena.Altar a = altarAt(level, KEY, pos);
         h.assertTrue(Arena.buildProblem(a) == null, "no build problem: " + Arena.buildProblem(a));
         h.assertTrue(Arena.buildArena(a, null) && Arena.isBuilding(a), "build started");
@@ -341,6 +341,11 @@ public final class RpgArenaTests {
         long delay = (long) Arena.BOSS.num("summonDelay");
         h.runAfterDelay(delay + 8, () -> {
             h.assertTrue("fight".equals(enc.state) && BossFields.locked(enc), "wall closed when the boss came (" + enc.state + ")");
+            // 2026-12-24 결계 벽 (사용자 "원대로 결계가 쳐지면 · 마크 세계경계처럼"): 원 둘레 판 — 너비 : 높이 1 : 4, 높이 8 ~ 14
+            BossFields.Barrier wall = BossFields.barrierOf(a);
+            h.assertTrue(wall != null && !wall.lowering() && wall.wallHeight() >= 8 && wall.wallHeight() <= 14
+                    && Math.abs(2 * Math.PI * R / wall.panelCount() - wall.wallHeight() / 4) < 0.25, "barrier wall around the circle " + (wall == null ? null
+                    : wall.panelCount() + " panels · " + wall.wallHeight()));
             h.assertTrue(enc.locked.size() == 1 && enc.locked.contains(in1.getUUID()), "only the one inside joined " + enc.locked);
             h.assertTrue(BossKit.fighters(enc).contains(in1) && !BossKit.fighters(enc).contains(out1), "fighters = participants");
             // 밖의 사람이 원 안으로 → 밀려남
@@ -358,11 +363,15 @@ public final class RpgArenaTests {
                         h.assertTrue(back > R, "former participant cannot come back (r " + Math.round(back) + ")");
                         Bosses.endEncounter(enc, "manual");
                         h.assertTrue(Bosses.encounterAt(a) == null, "lock lifted when the fight ends");
-                        forget(level, a);
-                        Ticking.releaseArea(hold);
-                        LOG.info("[arena-test] OK field lock: party rule · inside only · outsider pushed out (r {}) · left participant cannot return (r {})",
-                                Math.round(r.applyAsDouble(out1)), Math.round(back));
-                        h.succeed();
+                        BossFields.Barrier wall = BossFields.barrierOf(a);
+                        h.runAfterDelay(6, () -> {
+                            h.assertTrue(BossFields.barrierOf(a) == null && wall != null && wall.lowering(), "barrier wall goes down when the fight ends");
+                            forget(level, a);
+                            Ticking.releaseArea(hold);
+                            LOG.info("[arena-test] OK field lock: party rule · inside only · outsider pushed out (r {}) · left participant cannot return (r {}) · barrier wall up/down",
+                                    Math.round(r.applyAsDouble(out1)), Math.round(back));
+                            h.succeed();
+                        });
                     });
                 });
             });
@@ -465,7 +474,7 @@ public final class RpgArenaTests {
     public void fieldIsProtected(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos pos = new BlockPos(40_209, 150, 40_011);
-        String hold = loadArea(level, pos, 22);
+        String hold = loadArea(level, pos, (int) Arena.BOSSES.obj(KEY).obj("arena").num("radius") + 6); // 2026-12-23 필드 넓히기 (16 → 24)
         Arena.Altar a = altarAt(level, KEY, pos);
         h.assertTrue(Arena.buildArena(a, null), "build started");
         h.succeedWhen(() -> {

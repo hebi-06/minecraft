@@ -1768,6 +1768,39 @@ export const BOSSES = {
     sounds: { summon: "mob.wither.spawn", roar: "mob.enderdragon.growl", swing: "mace.smash_air", hit: "mace.heavy_smash_ground", step: "mob.ravager.step", fire: "mob.blaze.shoot", burn: "fire.fire", lava: "bucket.empty_lava", ignite: "fire.ignite", chain: "hit.chain", ice: "random.glass", melt: "random.fizz", counter: "random.anvil_land", parry: "block.bell.hit", shatter: "random.anvil_break", meteor: "mob.ghast.fireball", erupt: "random.explode", charge: "respawn_anchor.charge", thunder: "ambient.weather.thunder", death: "mob.wither.death" },
   },
 };
+// 2026-12-23 필드 넓히기 (사용자 "맵에서 보스 사정거리 표시되던데 그거 더 넓혀줘 너무 좁아서 4명들어가면 무빙하기 힘들거 같음" · 카드 "1.5배"):
+//   필드 반지름 × 배율 (수르트만 44 → 56 — 이미 넓음) · 필드의 모양 (해자 · 선돌 · 호수 · 화구 …) 과 필드에 붙은 패턴 자리 (헤엄 · 비행 원, 걷는 범위 keep,
+//   필드 끝까지 닿는 거리, 멀리 있는 사람의 기준 far.from, 그 길을 가는 빠르기) 도 같은 배율. 공격 하나의 크기 (평타 · 몸에 붙은 원 · 부채꼴 · 모델이 닿는 거리) 는
+//   그대로. 위 숫자는 처음 설계 (1배) — 자바 ArenaThemes 의 정해진 자리도 (지금 반지름 / 처음 반지름) 배. 이야기 갈래 (성벽 위 수르트 · 길목 기사) 는
+//   제 싸움터 그대로 (rules_more.json 에서 처음 값으로 되돌림)
+const WIDEN = {
+  scarecrow_king: [24 / 16, ["arena.radius", "army.speed", "far.from"]],
+  scorpions: [27 / 18, ["arena.radius", "units.0.spawn", "units.1.spawn", "units.0.sting.range", "units.0.storm.speed", "units.1.roar.range", "units.1.topple.reach",
+    "symbiosis.distance", "units.1.far.from"]],
+  kraken: [30 / 20, ["arena.radius", "ink.range", "whirl.radius", "whirl.crush", "far.from"]],
+  great_worm: [29 / 19, ["arena.radius", "tunnel.near", "rend.far", "acid.range", "howl.speed", "far.from"]],
+  jormungandr: [30 / 20, ["arena.radius", "arena.island", "arena.moat", "arena.safe", "arena.well", "arena.ribX", "swim.radius", "swim.speed", "tail.inner", "ring.start",
+    "ring.speed", "far.from"]],
+  nidhogg: [33 / 22, ["arena.radius", "arena.ground", "drive.keep", "breath.range", "gust.outer", "snare.far", "flight.circle", "flight.speed", "rot.reach", "inhale.pull",
+    "far.from"]],
+  skoll_hati: [33 / 22, ["arena.radius", "arena.disc", "arena.stones", "drive.keep", "drive.leap", "pounce.min", "pounce.range", "wheel.range", "hunt.min", "dash.min",
+    "far.from"]],
+  ymir: [36 / 24, ["arena.radius", "arena.lake", "arena.fires", "drive.keep", "spikes.range", "far.from"]],
+  surtr: [56 / 44, ["arena.radius", "arena.pit", "arena.chains", "arena.crystals", "drive.keep", "hudRange", "ragnarok.spot", "ragnarok.safe", "far.from"]],
+};
+for (const [key, [s, paths]] of Object.entries(WIDEN)) {
+  for (const path of paths) {
+    const keys = path.split(".");
+    let o = BOSSES[key];
+    for (const k of keys.slice(0, -1)) o = o?.[k];
+    const last = keys[keys.length - 1];
+    const v = o?.[last];
+    const mul = (x) => (path === "arena.radius" ? Math.round(x * s) : Math.round(x * s * 1000) / 1000);
+    if (typeof v === "number") o[last] = mul(v);
+    else if (Array.isArray(v) && v.every((x) => typeof x === "number")) o[last] = v.map(mul);
+    else throw new Error(`WIDEN ${key}.${path}: 숫자가 아님 (${JSON.stringify(v)})`);
+  }
+}
 /** 초월 보스 (v2.12.0): BOSS_ORDER (메인 이야기·그람·아이기스 전설 퀘스트의 "보스 여덟") 와 따로 */
 export const TRANSCEND_ORDER = ["surtr"];
 /** 모든 보스 (엔진·명령어·빌드·검증) */

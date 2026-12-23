@@ -50,7 +50,7 @@ import org.slf4j.LoggerFactory;
 public final class RpgBossTests {
     private static final String KEY = "scarecrow_king";
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-boss-test");
-    private static final int R = 16;
+    private static final int R = 24; // 2026-12-23 필드 넓히기 (16 → 24 — config.js WIDEN · rules_more.json)
 
     // ------------------------------------------------------------ 도우미
 
@@ -615,7 +615,8 @@ public final class RpgBossTests {
             h.assertTrue(enc.cast != null && "pumpkin".equals(enc.cast.id), "pumpkin cast");
             h.runAfterDelay(windup + 18, () -> {
                 h.assertTrue(p1.getHealth() < hp1, "pumpkin hit p1 " + hp1 + " → " + p1.getHealth());
-                h.runAfterDelay(20, () -> {
+                // 2026-12-23 필드 넓히기 (16 → 24): 필드 끝까지 굴러가는 시간이 늘어남 (약 31 → 47틱) — 20 → 34틱 더 기다림
+                h.runAfterDelay(34, () -> {
                     BossScarecrow.M m = BossScarecrow.mem(enc);
                     h.assertTrue(m.rollers.isEmpty(), "first pumpkin broke at the edge");
                     freeze(enc, 2000);

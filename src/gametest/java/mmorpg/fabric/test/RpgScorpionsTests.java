@@ -46,7 +46,7 @@ import org.slf4j.LoggerFactory;
 public final class RpgScorpionsTests {
     private static final String KEY = "scorpions";
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-scorpions-test");
-    private static final int R = 18;
+    private static final int R = 27; // 2026-12-23 필드 넓히기 (18 → 27 — config.js WIDEN · rules_more.json)
     private static final long FAR = Long.MAX_VALUE / 4;
 
     // ------------------------------------------------------------ 도우미
@@ -496,8 +496,9 @@ public final class RpgScorpionsTests {
         Arena.Altar a = field(level, 20, hold);
         ServerPlayer open = RpgGearTests.player(h);
         ServerPlayer hid = RpgGearTests.player(h);
+        // 2026-12-23 필드 넓히기 (18 → 27): 바위 기둥 (8, 8) → (12, 12) — 숨는 자리도 기둥 동쪽 3칸
         put(open, a, -4, -12);
-        put(hid, a, 11, 8);
+        put(hid, a, 15, 12);
         mmorpg.fabric.party.Parties.testParty(open, hid);
         Bosses.Enc enc = Bosses.summon(a, open);
         h.runAfterDelay(64, () -> {
@@ -505,12 +506,12 @@ public final class RpgScorpionsTests {
             tough(open);
             tough(hid);
             put(open, a, -4, -12);
-            put(hid, a, 11, 8);
+            put(hid, a, 15, 12);
             Bosses.Unit d = BossScorpions.desert(enc);
             BossScorpions.M m = BossScorpions.mem(enc);
             h.assertTrue(enc.feat.groups("pillar").size() == 3 && enc.feat.groups("pit").size() == 2, "pillars " + enc.feat.groups("pillar").size()
                     + " pits " + enc.feat.groups("pit").size());
-            BlockPos pillar = BlockPos.containing(Arena.arenaCenter(a).x + 8, a.y + 1, Arena.arenaCenter(a).z + 8);
+            BlockPos pillar = BlockPos.containing(Arena.arenaCenter(a).x + 12, a.y + 1, Arena.arenaCenter(a).z + 12);
             h.assertTrue(!level.getBlockState(pillar).isAir(), "pillar stands at the fight start " + level.getBlockState(pillar));
             float hpOpen = open.getHealth();
             float hpHid = hid.getHealth();
@@ -537,19 +538,20 @@ public final class RpgScorpionsTests {
         String[] hold = new String[1];
         Arena.Altar a = field(level, 21, hold);
         ServerPlayer p1 = RpgGearTests.player(h);
-        put(p1, a, 12, -7);
+        // 2026-12-23 필드 넓히기 (18 → 27): 바위 기둥 (8, −7) → (12, −10) — 바위 전갈은 기둥 서쪽 5칸, 사람은 동쪽 4칸 (무더기 = 동쪽 3칸)
+        put(p1, a, 16, -10);
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             quiet(enc);
             tough(p1);
             Bosses.Unit r = BossScorpions.rock(enc);
-            move(r.boss, a, 3, -7);
-            put(p1, a, 12, -7);
+            move(r.boss, a, 7, -10);
+            put(p1, a, 16, -10);
             Vec3 c = Arena.arenaCenter(a);
             int idx = BossScorpions.pillarTarget(r);
             h.assertTrue(idx >= 0, "a pillar in reach");
             Arena.Group g = enc.feat.groups("pillar").get(idx);
-            h.assertTrue(Math.abs(g.at().x - (c.x + 8)) < 0.6 && Math.abs(g.at().z - (c.z - 7)) < 0.6, "nearest pillar (8, -7) " + g.at());
+            h.assertTrue(Math.abs(g.at().x - (c.x + 12)) < 0.6 && Math.abs(g.at().z - (c.z - 10)) < 0.6, "nearest pillar (12, -10) " + g.at());
             float hp = p1.getHealth();
             BossScorpions.topple(r, Tasks.now(), idx);
             h.assertTrue("topple".equals(r.cast.id), "topple cast");
@@ -557,7 +559,7 @@ public final class RpgScorpionsTests {
             h.runAfterDelay(windup + 2, () -> {
                 BlockPos top = BlockPos.containing(g.at().x, a.y + 2, g.at().z);
                 h.assertTrue(level.getBlockState(top).isAir(), "pillar fell " + level.getBlockState(top));
-                BlockPos rub = BlockPos.containing(c.x + 11, a.y, c.z - 7);
+                BlockPos rub = BlockPos.containing(c.x + 15, a.y, c.z - 10);
                 h.assertTrue(!level.getBlockState(rub).getCollisionShape(level, rub).isEmpty(), "rubble on the fall line " + level.getBlockState(rub));
                 h.assertTrue(p1.getHealth() < hp && Status.isRooted(p1), "crushed: hit + stunned " + hp + " → " + p1.getHealth());
                 h.assertTrue(p1.getY() >= a.y + 1.9, "lifted onto the rubble " + (p1.getY() - a.y));
@@ -577,16 +579,17 @@ public final class RpgScorpionsTests {
         Arena.Altar a = field(level, 22, hold);
         ServerPlayer p1 = RpgGearTests.player(h);
         ServerPlayer p2 = RpgGearTests.player(h);
-        put(p1, a, -8, -6);
-        put(p2, a, -8, -2);
+        // 2026-12-23 필드 넓히기 (18 → 27): 유사 구덩이 (−8, −6) → (−12, −9)
+        put(p1, a, -12, -9);
+        put(p2, a, -12, -5);
         mmorpg.fabric.party.Parties.testParty(p1, p2);
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             quiet(enc);
             tough(p1);
             tough(p2);
-            put(p1, a, -8, -6);
-            put(p2, a, -8, -2);
+            put(p1, a, -12, -9);
+            put(p2, a, -12, -5);
             Bosses.Unit d = BossScorpions.desert(enc);
             BossScorpions.M m = BossScorpions.mem(enc);
             BossScorpions.quicksand(d, Tasks.now());
@@ -598,7 +601,7 @@ public final class RpgScorpionsTests {
             // 끌어당김이 멈춘 뒤 동료가 곁 (1.4칸) 에서 웅크림
             h.runAfterDelay(windup + pull + 3, () -> {
                 h.assertTrue(m.sands == null && m.buried.containsKey(p1.getUUID()), "pull over, p1 still buried");
-                put(p2, a, -8, -4.6);
+                put(p2, a, -12, -7.6);
                 p2.setShiftKeyDown(true);
                 h.runAfterDelay(save + 4, () -> {
                     h.assertTrue(!m.buried.containsKey(p1.getUUID()) && !Status.isRooted(p1), "friend crouching beside pulls p1 out");

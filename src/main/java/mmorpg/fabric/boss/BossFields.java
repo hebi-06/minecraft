@@ -10,16 +10,28 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
+import eu.pb4.polymer.virtualentity.api.ElementHolder;
+import eu.pb4.polymer.virtualentity.api.attachment.ChunkAttachment;
+import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
 import mmorpg.core.Obj;
+import mmorpg.fabric.Mmorpg;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Brightness;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * 보스 필드 (2026-11-28 사용자: "보스 이제 재단을 안만들고 필드형태로 만들거고 누가 이미 레이드를 시작하면 못 들어오게"): 제단 블록 없는 보스 자리
@@ -185,6 +197,13 @@ public final class BossFields {
         if (now % 1200 == 0) {
             asked.entrySet().removeIf(e -> now - e.getValue() > 1200);
             warned.entrySet().removeIf(e -> now - e.getValue() > 1200);
+            // 2026-12-24 목록에서 빠진 제단의 결계 벽은 내림
+            List<Arena.Altar> live = Arena.altars();
+            BARRIERS.entrySet().removeIf(e -> {
+                if (live.contains(e.getKey())) return false;
+                e.getValue().lower();
+                return true;
+            });
         }
     }
 
@@ -218,6 +237,7 @@ public final class BossFields {
         }
         was.clear();
         was.addAll(seen);
+        barrier(a, level, enc, fight);
         if (!fight) return;
         // 나간 참가자 (죽음 · 순간이동 · 다른 세계): 자리를 뺌 — 끊긴 사람은 그대로
         for (UUID u : new ArrayList<>(enc.locked)) {
@@ -230,7 +250,8 @@ public final class BossFields {
                 BossKit.notify(p, "§7레이드에서 빠졌습니다 §8· §f싸움이 끝날 때까지 다시 들어갈 수 없습니다", 80);
             }
         }
-        if (now % WALL_EVERY == 0) wall(enc, 1);
+        // 2026-12-24 결계는 벽 (Barrier) 이 그림 — 바닥의 영혼 불만 드문드문
+        if (now % (WALL_EVERY * 2) == 0) wall(enc, 0);
     }
 
     /** 참가자가 아닌 사람: 밖으로 (깊이 들어왔으면 바로 옮김) + 알림 · 불꽃 */
@@ -279,6 +300,120 @@ public final class BossFields {
                 level.sendParticles(p, ParticleTypes.SOUL_FIRE_FLAME, true, false, x, c.y + 0.1, z, 1, 0.05, 0.1, 0.05, 0.02);
                 for (int k = 1; k <= layers; k++) level.sendParticles(p, dust, true, false, x, c.y + 0.6 + k * 0.9, z, 1, 0.05, 0.2, 0.05, 0);
             }
+        }
+    }
+
+    // ------------------------------------------------------------ 2026-12-24 결계 벽
+
+    /** 원마다 결계 벽 (결계가 닫힌 동안 — 싸움 · 입장 연출) */
+    private static final Map<Arena.Altar, Barrier> BARRIERS = new HashMap<>();
+
+    /** 시험: 이 원의 결계 벽 (없으면 null) */
+    public static Barrier barrierOf(Arena.Altar a) {
+        return BARRIERS.get(a);
+    }
+
+    /** 필드 틱마다: 결계가 닫혔으면 벽을 세움 (솟아오름), 풀렸으면 내림 */
+    static void barrier(Arena.Altar a, ServerLevel level, Bosses.Enc enc, boolean fight) {
+        Barrier b = BARRIERS.get(a);
+        // 붙은 곳이 없어진 벽 (서버를 다시 켬 · 청크가 내려감 뒤 치워짐) 은 새로
+        if (b != null && b.getAttachment() == null) {
+            BARRIERS.remove(a);
+            b = null;
+        }
+        if (fight && b == null) {
+            double[] col = BossKit.rgb(enc.def, "color");
+            // 보스 색을 조금 밝게 (흰색 30 %) — 빗금이 하늘 · 어두운 땅 모두에서 보이게
+            int rgb = 0;
+            for (int k = 0; k < 3; k++) rgb = (rgb << 8) | (int) Math.round(255 * Math.min(1, col[k] * 0.7 + 0.3));
+            b = new Barrier(Arena.arenaSize(a).radius(), rgb);
+            ChunkAttachment.ofTicking(b, level, Arena.arenaCenter(a));
+            BARRIERS.put(a, b);
+            BossKit.play(level, "block.beacon.activate", Arena.arenaCenter(a), 1.2, 0.7);
+        } else if (!fight && b != null) {
+            BARRIERS.remove(a);
+            b.lower();
+        }
+    }
+
+    /**
+     * 2026-12-24 결계 벽 (사용자 "원이 나오면 원대로 결계가 쳐지면 좋겠음 마크 세계경계처럼"): 싸움 원 둘레 (반지름 R 에 접한 판 n 장) 에 빗금이 위로 흐르는
+     * 반투명 벽 (그림 rpg:vfx/boss_barrier — tools/boss_barrier.py, 보스 색으로 물들임 · 늘 밝음). 판 하나 = 너비 : 높이 1 : 4 (그림과 같은 비율 — 빗금 45°),
+     * 높이 = 반지름 × 0.3 (8 ~ 14칸). 결계가 닫히면 {@link #RISE} 틱 동안 땅에서 솟고, 풀리면 {@link #FALL} 틱 동안 내려가 사라짐. 바닐라 아이템 표시라
+     * 모드 · 모드 없는 클라이언트가 같음 (원 가운데 청크를 보는 사람 — 밖의 사람도 결계를 봄)
+     */
+    public static final class Barrier extends ElementHolder {
+        static final int RISE = 16, FALL = 12;
+        final List<ItemDisplayElement> panels = new ArrayList<>();
+        final double height;
+        final float width;
+        int age;
+        int lowerAge = -1;
+
+        Barrier(double R, int rgb) {
+            height = Math.max(8, Math.min(14, R * 0.3));
+            int n = Math.max(24, (int) Math.ceil(2 * Math.PI * R / (height / 4)));
+            width = (float) (2 * R * Math.tan(Math.PI / n) + 0.04);
+            ItemStack st = new ItemStack(Items.PAPER);
+            st.set(DataComponents.ITEM_MODEL, Mmorpg.rpg("vfx/boss_barrier"));
+            st.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), List.of(), List.of(rgb)));
+            st.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.empty());
+            float view = (float) Math.max(1.2, (2 * R + 24) / 64.0);
+            for (int i = 0; i < n; i++) {
+                double th = 2 * Math.PI * (i + 0.5) / n;
+                ItemDisplayElement e = new ItemDisplayElement(st.copy());
+                e.setOffset(new Vec3(Math.cos(th) * R, 0, Math.sin(th) * R));
+                e.setBillboardMode(Display.BillboardConstraints.FIXED);
+                e.setBrightness(Brightness.FULL_BRIGHT);
+                e.setViewRange(view);
+                e.setShadowRadius(0F);
+                e.setDisplaySize(width * 1.5F, (float) height * 1.5F);
+                // 판 (모델 x · y) 이 원에 접하게: 바깥쪽 (cos θ, sin θ) 에 수직인 쪽으로 x — y 축으로 −(θ + 90°)
+                e.setLeftRotation(new Quaternionf().rotateY((float) -(th + Math.PI / 2)));
+                e.setScale(new Vector3f(width, 0.02F, 1F));
+                e.setTranslation(new Vector3f(0, 0.01F, 0));
+                e.setInterpolationDuration(RISE);
+                panels.add(e);
+                addElement(e);
+            }
+        }
+
+        @Override
+        protected void onTick() {
+            age++;
+            if (age == 2 && lowerAge < 0) {
+                for (ItemDisplayElement e : panels) {
+                    e.setScale(new Vector3f(width, (float) height, 1F));
+                    e.setTranslation(new Vector3f(0, (float) height / 2F, 0));
+                    e.startInterpolationIfDirty();
+                }
+            }
+            if (lowerAge >= 0 && age - lowerAge >= FALL + 2) destroy();
+        }
+
+        /** 결계가 풀림: 땅으로 내려가 사라짐 */
+        void lower() {
+            if (lowerAge >= 0) return;
+            lowerAge = age;
+            for (ItemDisplayElement e : panels) {
+                e.setInterpolationDuration(FALL);
+                e.setScale(new Vector3f(width, 0.02F, 1F));
+                e.setTranslation(new Vector3f(0, 0.01F, 0));
+                e.startInterpolationIfDirty();
+            }
+        }
+
+        /** 시험: 판 수 · 높이 · 내려가는 중인지 */
+        public int panelCount() {
+            return panels.size();
+        }
+
+        public double wallHeight() {
+            return height;
+        }
+
+        public boolean lowering() {
+            return lowerAge >= 0;
         }
     }
 }

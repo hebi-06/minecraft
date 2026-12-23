@@ -370,7 +370,7 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
             if (e == null || e.boss == null) return "no boss";
             if (e.boss.getHealth() != 9000F || e.boss.getMaxHealth() != 9000F) return "hp " + e.boss.getHealth();
             double rp = BossKit.hdist(BossJormungandr.pivotOf(e), new Vec3(cx, ALTAR_Y, cz));
-            return Math.abs(rp - 15.75) < 0.01 ? "ok" : "pivot r " + rp;
+            return Math.abs(rp - e.def.obj("swim").num("radius")) < 0.01 ? "ok" : "pivot r " + rp; // 2026-12-23 필드 넓히기: 15.75 → 설정 (23.625)
         });
         check("ok".equals(r), "jormungandr rose in the moat with 9000 hp (" + r + ")");
         int id = server.computeOnServer(s -> enc() != null && enc().boss != null ? enc().boss.getId() : -1);

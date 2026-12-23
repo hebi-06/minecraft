@@ -34,7 +34,7 @@ import org.slf4j.LoggerFactory;
 public final class RpgJormungandrTests {
     private static final String KEY = "jormungandr";
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-jorm-test");
-    private static final int R = 20;
+    private static final int R = 30; // 2026-12-23 필드 넓히기 (20 → 30 — config.js WIDEN · rules_more.json)
     private static final long FAR = Long.MAX_VALUE / 4;
 
     private static Arena.Altar field(ServerLevel level, int slot, String[] hold) {
@@ -180,15 +180,17 @@ public final class RpgJormungandrTests {
             BossJormungandr.ring(enc, Tasks.now(), 0.5);
             BossJormungandr.Ring rg = m.ring;
             h.assertTrue(rg != null && enc.cast != null && "ring".equals(enc.cast.id), "ring cast");
-            h.assertTrue(rg.prop != null && Kit.isType(rg.prop, BossJormungandr.RING_ID) && Math.abs(rg.prop.prop("rpg:radius") - 21.5) < 1e-6, "ring prop at 21.5");
+            // 2026-12-23 필드 넓히기 (20 → 30): 고리 시작 21.5 → 32.25 (설정 ring.start) · 몸 안쪽 15 → 22.5 · 담장 너머 24 → 34
+            double start = enc.def.obj("ring").num("start");
+            h.assertTrue(rg.prop != null && Kit.isType(rg.prop, BossJormungandr.RING_ID) && Math.abs(rg.prop.prop("rpg:radius") - start) < 1e-6, "ring prop at " + start);
             h.assertTrue(rg.roster.containsKey(gap.getUUID()) && rg.roster.containsKey(wall.getUUID()), "both on the roster");
             double g = rg.g;
             // 몸 안쪽 (15칸) 에 세움 → 예고 동안 하나는 틈 쪽으로, 하나는 반대쪽 담장 너머로 나감 (24칸)
-            RpgWormTests.put(gap, a, Math.cos(g) * 15, Math.sin(g) * 15);
-            RpgWormTests.put(wall, a, Math.cos(g + Math.PI) * 15, Math.sin(g + Math.PI) * 15);
+            RpgWormTests.put(gap, a, Math.cos(g) * 22.5, Math.sin(g) * 22.5);
+            RpgWormTests.put(wall, a, Math.cos(g + Math.PI) * 22.5, Math.sin(g + Math.PI) * 22.5);
             h.runAfterDelay(5, () -> {
-                RpgWormTests.put(gap, a, Math.cos(g) * 24, Math.sin(g) * 24);
-                RpgWormTests.put(wall, a, Math.cos(g + Math.PI) * 24, Math.sin(g + Math.PI) * 24);
+                RpgWormTests.put(gap, a, Math.cos(g) * 34, Math.sin(g) * 34);
+                RpgWormTests.put(wall, a, Math.cos(g + Math.PI) * 34, Math.sin(g + Math.PI) * 34);
             });
             h.runAfterDelay(8, () -> {
                 h.assertTrue(rg.roster.get(gap.getUUID()).passed, "left through the gap");
@@ -199,7 +201,7 @@ public final class RpgJormungandrTests {
             h.runAfterDelay((int) startAt + 3, () -> {
                 h.assertTrue(wall.isDeadOrDying() || !wall.isAlive(), "left outside the gap → crushed when the ring tightens");
                 h.assertTrue(gap.isAlive() && !gap.isDeadOrDying(), "left through the gap → alive");
-                h.assertTrue(rg.prop.prop("rpg:radius") < 21.5, "ring tightening " + rg.prop.prop("rpg:radius"));
+                h.assertTrue(rg.prop.prop("rpg:radius") < start, "ring tightening " + rg.prop.prop("rpg:radius"));
                 LOG.info("[jorm-test] OK ring: gap exit survives, wall exit crushed at the squeeze, ring radius {}", rg.prop.prop("rpg:radius"));
                 RpgWormTests.finish(h, level, a, hold, gap, wall);
             });

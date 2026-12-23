@@ -332,6 +332,14 @@ public final class ArenaThemes {
         return new Ctx(key, x, y, z, (int) ar.num("radius"), (int) ar.num("height"));
     }
 
+    /**
+     * 2026-12-23 필드 넓히기 (사용자 "4명 들어가면 무빙하기 힘들 것 같음" · 카드 1.5배 — config.js WIDEN): 신전 설계의 정해진 자리 (기둥 · 토템 · 굴 …) 를 반지름 비율대로
+     * 넓히는 배율 = 지금 반지름 / 처음 설계 반지름 r0 (넓히지 않은 설계 · 시험은 1)
+     */
+    static double widen(Ctx a, int r0) {
+        return a.R / (double) r0;
+    }
+
     // ------------------------------------------------------------ 허수아비 킹: 수확이 끝난 밭의 신전
 
     /**
@@ -343,8 +351,10 @@ public final class ArenaThemes {
         int R = a.R;
         int H = a.H;
         DoubleSupplier rand = seeded(a);
-        List<Spot> totems = polars(9, DIAG_DEG);
-        List<Spot> decoys = polars(8, GATE_DEG);
+        // 2026-12-23 필드 넓히기 (config.js WIDEN — 16 → 24): 정해진 자리 (토템 · 가짜 · 건초 더미) 는 반지름 비율대로
+        double S = widen(a, 16);
+        List<Spot> totems = polars(9 * S, DIAG_DEG);
+        List<Spot> decoys = polars(8 * S, GATE_DEG);
         List<Spot> gates = polars(R + 1, GATE_DEG);
         Gap onPath = (dx, dz) -> Math.abs(dx) <= 1 || Math.abs(dz) <= 1;
         // 울타리 칸: 반지름 R+0.5 원 바로 바깥 칸 중 (대각선 포함) 안쪽 칸과 닿는 칸 → 끊기지 않고 이어지는 고리 (성문 네 곳만 빔)
@@ -365,20 +375,21 @@ public final class ArenaThemes {
             struct.add(put(t.dx, 2, t.dz, "minecraft:lit_pumpkin", st("minecraft:cardinal_direction", facingCenter(t.dx, t.dz))));
         }
         Set<Long> solid = new HashSet<>();
-        // 2026-12-04 건초 더미 넷 (대각선 토템 바깥 r 12.5, 원에 접하는 방향 길이 5 · 높이 2 — 굴러오는 큰 호박 · 까마귀 떼를 막는 엄폐물)
+        // 2026-12-04 건초 더미 넷 (대각선 토템 바깥 r 12.5, 원에 접하는 방향 길이 5 · 높이 2 — 굴러오는 큰 호박 · 까마귀 떼를 막는 엄폐물) — 2026-12-23 자리 · 길이 × S
+        double hayHalf = 2.5 * S;
         for (double deg : DIAG_DEG) {
             double rad = Math.toRadians(deg);
-            double cx = Math.cos(rad) * 12.5;
-            double cz = Math.sin(rad) * 12.5;
+            double cx = Math.cos(rad) * 12.5 * S;
+            double cz = Math.sin(rad) * 12.5 * S;
             double tx = -Math.sin(rad);
             double tz = Math.cos(rad);
-            for (int dx = (int) Math.floor(cx - 3); dx <= Math.ceil(cx + 3); dx++) {
-                for (int dz = (int) Math.floor(cz - 3); dz <= Math.ceil(cz + 3); dz++) {
+            for (int dx = (int) Math.floor(cx - hayHalf - 1); dx <= Math.ceil(cx + hayHalf + 1); dx++) {
+                for (int dz = (int) Math.floor(cz - hayHalf - 1); dz <= Math.ceil(cz + hayHalf + 1); dz++) {
                     double ox = dx - cx;
                     double oz = dz - cz;
                     double along = ox * tx + oz * tz;
                     double across = Math.abs(ox * tz - oz * tx);
-                    if (Math.abs(along) > 2.5 || across > 0.72 || !solid.add(cellKey(dx, dz))) continue;
+                    if (Math.abs(along) > hayHalf || across > 0.72 || !solid.add(cellKey(dx, dz))) continue;
                     struct.add(put(dx, 0, dz, "minecraft:hay_block"));
                     struct.add(put(dx, 1, dz, "minecraft:hay_block"));
                 }
@@ -481,6 +492,8 @@ public final class ArenaThemes {
         int R = a.R;
         int H = a.H;
         DoubleSupplier rand = seeded(a);
+        // 2026-12-23 필드 넓히기 (18 → 27): 바위 기둥 · 갈비뼈 · 유사 구덩이 자리는 반지름 비율대로
+        double S = widen(a, 18);
         int EDGE = R + 2;
         List<Spot> gates = polars(R + 1, GATE_DEG);
         Gap onPath = (dx, dz) -> Math.abs(dx) <= 1 || Math.abs(dz) <= 1;
@@ -520,7 +533,7 @@ public final class ArenaThemes {
         List<GroupAt> groups = new ArrayList<>();
         Set<Long> solid = new HashSet<>();
         String[] rock = {"minecraft:stone", "minecraft:andesite", "minecraft:cobblestone", "minecraft:mossy_cobblestone"};
-        for (int[] c : new int[][] {{8, -7}, {12, 3}, {8, 8}}) {
+        for (int[] c : new int[][] {{round(8 * S), round(-7 * S)}, {round(12 * S), round(3 * S)}, {round(8 * S), round(8 * S)}}) {
             List<Put> cells = new ArrayList<>();
             for (int ox = -1; ox <= 1; ox++) {
                 for (int oz = -1; oz <= 1; oz++) {
@@ -539,7 +552,7 @@ public final class ArenaThemes {
         // 2026-12-04 서쪽 모래 땅: 서쪽 길 위로 반쯤 묻힌 거대한 갈비뼈 셋 (아치 — 밑으로 지나감) · 유사 구덩이 둘 (바닥 무늬 — group "pit", 기준 칸만)
         Set<Long> ribCells = new HashSet<>();
         for (int k = 0; k < 3; k++) {
-            int x = -12 - k * 2;
+            int x = round((-12 - k * 2) * S);
             for (int deg = 0; deg <= 180; deg += 12) {
                 double rad = Math.toRadians(deg);
                 int z = (int) Math.round(Math.cos(rad) * 3.6);
@@ -549,7 +562,7 @@ public final class ArenaThemes {
                 struct.add(put(x, y, z, "minecraft:bone_block", st("pillar_axis", y >= 3 ? "z" : "y")));
             }
         }
-        int[][] pits = {{-8, -6}, {-8, 7}};
+        int[][] pits = {{round(-8 * S), round(-6 * S)}, {round(-8 * S), round(7 * S)}};
         for (int[] q : pits) groups.add(new GroupAt("pit", q[0], q[1], List.of()));
         // 장식: 가장자리 띠에만 (싸우는 가운데는 비워 둠), 길·성문·기둥 둘레 제외
         List<Put> deco = new ArrayList<>();
@@ -611,7 +624,7 @@ public final class ArenaThemes {
             // 2026-12-04 서쪽 모래의 독 웅덩이 (밤에 빛남 — 초록 개구리불)
             if (dx < -4 && r < R - 2 && hash(a, dx, dz, 41) < 0.012) return p("minecraft:verdant_froglight");
             // 경계 가까이 (2~5칸): 서로의 재료가 섞임
-            double mix = Math.max(0, (6 - Math.abs(dx)) / 12.0);
+            double mix = Math.max(0, (6 - Math.abs(dx)) / 12.0); // (영역 바닥 core FieldDomains.floor 와 같은 식 — 원 밖으로 이어짐)
             if (hash(a, dx, dz, 3) < mix) return p(s ? (h < 0.5 ? "minecraft:cobblestone" : "minecraft:gravel") : "minecraft:sand");
             if (s) {
                 if (desertPatch(dx, dz, 1.3) > 1.5) return p("minecraft:sandstone");
@@ -666,11 +679,13 @@ public final class ArenaThemes {
         int H = a.H;
         DoubleSupplier rand = seeded(a);
         int EDGE = R + 2;
+        // 2026-12-23 필드 넓히기 (20 → 30): 물구덩이 · 기둥 · 난파선 · 고리 무늬 자리는 반지름 비율대로 (기둥 크기 3×3 는 그대로)
+        double S = widen(a, 20);
         List<Spot> gates = polars(R + 1, GATE_DEG);
         Gap onPath = (dx, dz) -> Math.abs(dx) <= 1 || Math.abs(dz) <= 1;
         // 촉수 물구덩이 (길 위, 가운데에서 12칸) · 기둥 (대각선 10칸, 3×3)
-        List<Spot> holes = polars(12, GATE_DEG);
-        List<Spot> pillarSpots = polars(10, DIAG_DEG);
+        List<Spot> holes = polars(12 * S, GATE_DEG);
+        List<Spot> pillarSpots = polars(10 * S, DIAG_DEG);
         List<PillarAt> pillars = new ArrayList<>();
         for (Spot q : pillarSpots) pillars.add(new PillarAt(q.dx, q.dz, 1.5));
         Ring ring = ringOf(R, onPath);
@@ -712,11 +727,12 @@ public final class ArenaThemes {
         }
         // 2026-12-04 크라켄 새 패턴의 지형: 난파선 잔해 둘 (서쪽 뱃머리 · 동쪽 부러진 돛대 — 높이 3, 해일 · 심해의 눈 때 그림자) ·
         // 빛나는 부표 셋 (물에 뜬 빨강 · 하양 부표 + 등불) · 땅에서 솟은 촉수 일곱 (안쪽 면에 빨판 · 끝이 빛남)
-        List<Put> bow = wreckBow(-12, -6);
-        List<Put> mast = wreckMast(11, 6);
+        int bowX = round(-12 * S), bowZ = round(-6 * S), mastX = round(11 * S), mastZ = round(6 * S);
+        List<Put> bow = wreckBow(bowX, bowZ);
+        List<Put> mast = wreckMast(mastX, mastZ);
         struct.addAll(bow);
         struct.addAll(mast);
-        List<GroupAt> groups = List.of(new GroupAt("wreck", -12, -6, bow), new GroupAt("wreck", 12, 6, mast));
+        List<GroupAt> groups = List.of(new GroupAt("wreck", bowX, bowZ, bow), new GroupAt("wreck", round(12 * S), mastZ, mast));
         Set<Long> solid = new HashSet<>();
         for (Put q : concat(bow, mast)) markCheb(solid, q.dx(), q.dz(), 1);
         List<Spot> buoys = new ArrayList<>();
@@ -789,7 +805,7 @@ public final class ArenaThemes {
                 return Math.abs(((d + 22.5) % 45) - 22.5) < 6 ? p("minecraft:sea_lantern") : p("minecraft:dark_prismarine");
             }
             if (onPath.test(dx, dz)) return p("minecraft:prismarine_bricks");
-            if ((r > 7.5 && r <= 8.5) || (r > 15.5 && r <= 16.5)) return p("minecraft:dark_prismarine"); // 고리 무늬
+            if ((r > 8 * S - 0.5 && r <= 8 * S + 0.5) || (r > 16 * S - 0.5 && r <= 16 * S + 0.5)) return p("minecraft:dark_prismarine"); // 고리 무늬
             double h = hash(a, dx, dz);
             if (sunkenPatch(dx, dz, 1.7) > 1.45) return p(h < 0.3 ? "minecraft:gravel" : "minecraft:sand"); // 모래 퇴적
             if (h < 0.06) return p("minecraft:dark_prismarine");
@@ -943,9 +959,12 @@ public final class ArenaThemes {
         return deepTile(dx, dz, 3);
     }
 
-    /** 거대 웜의 굴 입구 (제단 기준 블록 칸): 가운데 + 대각선 넷 (체크무늬 어두운 칸의 가운데) */
-    private static List<Spot> deepHoles(int size) {
-        int k = 3 * size;
+    /**
+     * 거대 웜의 굴 입구 (제단 기준 블록 칸): 가운데 + 대각선 넷 (체크무늬 어두운 칸의 가운데 — 칸 n 개 바깥, n = 3 × 넓힘 배율 S 를 반올림:
+     * 2026-12-23 필드 넓히기 19 → 29 에서 n 3 → 5, 굴이 가운데에서 12.7 → 21.2칸)
+     */
+    private static List<Spot> deepHoles(int size, double S) {
+        int k = (int) Math.round(3 * S) * size;
         return List.of(new Spot(0, 0), new Spot(k, k), new Spot(-k, k), new Spot(-k, -k), new Spot(k, -k));
     }
 
@@ -963,7 +982,8 @@ public final class ArenaThemes {
         int size = deepTileSize(a.key);
         List<Spot> gates = polars(R + 1, GATE_DEG);
         Gap onGate = (dx, dz) -> Math.abs(dx) <= 1 || Math.abs(dz) <= 1;
-        List<Spot> holes = deepHoles(size);
+        // 2026-12-23 필드 넓히기 (19 → 29): 대각선 굴은 체크무늬 칸 단위로 반지름 비율대로
+        List<Spot> holes = deepHoles(size, widen(a, 19));
         int hh = Math.floorDiv(size, 2);
         Ring ring = ringOf(R, onGate);
         List<Flank> flanks = flanks(R, ring.cells, 2);
@@ -1214,37 +1234,41 @@ public final class ArenaThemes {
         }
         // 다리는 북쪽 (z −): 섬에서 오르는 계단은 북쪽으로 올라가고 (facing north), 둑 끝 계단은 남쪽 (다리 쪽) 으로 올라감
         int SZ = -1;
+        // 2026-12-23 필드 넓히기 (20 → 30): 다리 자리를 섬 · 해자 가장자리에 맞춤 — 가로대 = 섬 끝 3칸 안 (처음 섬 13 → z 10), 다리 끝 = 해자 끝 2칸 안
+        // (처음 해자 18.5 → z 16)
+        int zBar = (int) Math.floor(ISL) - 3;
+        int zRibEnd = (int) Math.floor(MOAT) - 2;
         Map<String, Object> up = st("minecraft:cardinal_direction", "north");
         Map<String, Object> back = st("minecraft:cardinal_direction", "south");
         List<Put> bar = new ArrayList<>();
         for (int x = -(RX + 1); x <= RX + 1; x++) {
-            for (int z = 10; z <= 11; z++) bar.add(put(x, 1, SZ * z, "minecraft:bone_block", st("pillar_axis", "x")));
+            for (int z = zBar; z <= zBar + 1; z++) bar.add(put(x, 1, SZ * z, "minecraft:bone_block", st("pillar_axis", "x")));
         }
         for (int x = -1; x <= 1; x++) {
-            bar.add(put(x, 0, SZ * 8, "minecraft:smooth_quartz_stairs", up));
-            bar.add(put(x, 0, SZ * 9, "minecraft:bone_block", AXIS_Y));
-            bar.add(put(x, 1, SZ * 9, "minecraft:smooth_quartz_stairs", up));
+            bar.add(put(x, 0, SZ * (zBar - 2), "minecraft:smooth_quartz_stairs", up));
+            bar.add(put(x, 0, SZ * (zBar - 1), "minecraft:bone_block", AXIS_Y));
+            bar.add(put(x, 1, SZ * (zBar - 1), "minecraft:smooth_quartz_stairs", up));
         }
         // 세운 등뼈 가시 (가로대 바깥 가운데)
-        for (int dy = 1; dy <= 4; dy++) works.add(put(0, dy, SZ * 12, "minecraft:bone_block", AXIS_Y));
-        for (int x : new int[] {-1, 1}) for (int dy = 1; dy <= 2; dy++) works.add(put(x, dy, SZ * 12, "minecraft:bone_block", AXIS_Y));
+        for (int dy = 1; dy <= 4; dy++) works.add(put(0, dy, SZ * (zBar + 2), "minecraft:bone_block", AXIS_Y));
+        for (int x : new int[] {-1, 1}) for (int dy = 1; dy <= 2; dy++) works.add(put(x, dy, SZ * (zBar + 2), "minecraft:bone_block", AXIS_Y));
         works.addAll(bar);
         for (Put q : bar) taken.add(cellKey(q.dx(), q.dz()));
-        taken.add(cellKey(0, SZ * 12));
-        groups.add(new GroupAt("bar", 0, SZ * 10, bar));
+        taken.add(cellKey(0, SZ * (zBar + 2)));
+        groups.add(new GroupAt("bar", 0, SZ * zBar, bar));
         for (int sgn : new int[] {1, -1}) {
             List<Put> rib = new ArrayList<>();
             for (int k = -1; k <= 1; k++) {
                 int x = sgn * RX + k;
-                for (int z = 12; z <= 16; z++) rib.add(put(x, 1, SZ * z, "minecraft:bone_block", st("pillar_axis", "z")));
-                rib.add(put(x, 1, SZ * 17, "minecraft:smooth_quartz_stairs", back));
-                rib.add(put(x, 0, SZ * 18, "minecraft:smooth_quartz_stairs", back));
+                for (int z = zBar + 2; z <= zRibEnd; z++) rib.add(put(x, 1, SZ * z, "minecraft:bone_block", st("pillar_axis", "z")));
+                rib.add(put(x, 1, SZ * (zRibEnd + 1), "minecraft:smooth_quartz_stairs", back));
+                rib.add(put(x, 0, SZ * (zRibEnd + 2), "minecraft:smooth_quartz_stairs", back));
             }
             works.addAll(rib);
             for (Put q : rib) taken.add(cellKey(q.dx(), q.dz()));
-            groups.add(new GroupAt("rib", sgn * RX, SZ * 15, rib));
+            groups.add(new GroupAt("rib", sgn * RX, SZ * (zRibEnd - 1), rib));
             // 갈비뼈 살: 다리 바깥 (해자 위) 에 두 칸마다 세운 뼈
-            for (int z = 12; z <= 16; z += 2) {
+            for (int z = zBar + 2; z <= zRibEnd; z += 2) {
                 works.add(put(sgn * (RX + 2), 1, SZ * z, "minecraft:bone_block", AXIS_Y));
                 works.add(put(sgn * (RX + 2), 2, SZ * z, "minecraft:bone_block", AXIS_Y));
                 taken.add(cellKey(sgn * (RX + 2), SZ * z));
@@ -1309,7 +1333,7 @@ public final class ArenaThemes {
             if ((dx == -1 || dx == 1) && dz == -5) return p("minecraft:ochre_froglight", AXIS_Y);
             if (hypot(dx, dz + 4.6) <= 1.75) return p("minecraft:dark_prismarine");
             if (r > 3.5 && r <= 4.5) return p("minecraft:waxed_oxidized_cut_copper");
-            if (r > 9.5 && r <= 10.5) return p("minecraft:stone_bricks");
+            if (r > ISL * 10 / 13.0 - 0.5 && r <= ISL * 10 / 13.0 + 0.5) return p("minecraft:stone_bricks"); // 2026-12-23 섬 크기에 맞춘 고리 (처음 섬 13 → 10)
             // 대각선 넷 청록 구리 줄 (폭 약 2칸, 고리 사이)
             if (r > 4.5 && Math.min(Math.abs(dx - dz), Math.abs(dx + dz)) <= 1) return p("minecraft:waxed_oxidized_cut_copper");
             double h = hash(a, dx, dz);
@@ -2481,6 +2505,9 @@ public final class ArenaThemes {
      */
     private static Plan helheim(Ctx a) {
         int R = a.R;
+        // 2026-12-23 필드 넓히기 (24 → 36): 가운데 섬 · 얼어붙은 굘 강 고리도 반지름 비율대로 (꾸밈 — 패턴은 쓰지 않음)
+        double ISL = HEL_ISLAND * widen(a, 24);
+        double RIV = HEL_RIVER * widen(a, 24);
         int H = a.H;
         DoubleSupplier rand = seeded(a);
         int EDGE = R + 2;
@@ -2519,32 +2546,32 @@ public final class ArenaThemes {
             if (r <= 3.5) return p(dx == 0 || dz == 0 ? "minecraft:tuff_bricks" : "minecraft:polished_tuff");
             if (r <= 4.5) return p(deg >= 90 && deg < 270 ? "minecraft:polished_blackstone" : "minecraft:calcite"); // 헬의 두 얼굴
             boolean gate = onGate.test(dx, dz);
-            if (r <= HEL_ISLAND) {
+            if (r <= ISL) {
                 // 가운데 섬: 뼈 갈비 여덟 줄 (성문 사이로 뻗음) · 섬 가장자리 · 성문 길
-                if (r >= 5.5 && r <= HEL_ISLAND - 1) {
+                if (r >= 5.5 && r <= ISL - 1) {
                     for (int i = 0; i < 8; i++) {
                         if (angDist(deg * Math.PI / 180, (22.5 + i * 45) * Math.PI / 180) * r <= 0.5) return p("minecraft:bone_block", AXIS_Y);
                     }
                 }
                 if (gate) return p("minecraft:tuff_bricks");
-                if (r > HEL_ISLAND - 1) return p("minecraft:polished_deepslate");
+                if (r > ISL - 1) return p("minecraft:polished_deepslate");
                 return p(hash(a, dx, dz) < 0.07 ? "minecraft:cracked_deepslate_tiles" : "minecraft:deepslate_tiles");
             }
-            if (r <= HEL_RIVER) {
+            if (r <= RIV) {
                 // 얼어붙은 굘 강 · 성문 다리 (걀라르 다리 — 가장자리 금박 흑암)
                 if (gate) return p(Math.abs(dx) == 1 || Math.abs(dz) == 1 ? "minecraft:gilded_blackstone" : "minecraft:polished_tuff");
                 return p("minecraft:light_blue_stained_glass");
             }
             if (gate) return p(hash(a, dx, dz, 2) < 0.15 ? "minecraft:polished_tuff" : "minecraft:tuff_bricks"); // 성문 길
-            if (r <= HEL_RIVER + 1) return p("minecraft:polished_deepslate"); // 강둑
+            if (r <= RIV + 1) return p("minecraft:polished_deepslate"); // 강둑
             double soul = StrictMath.sin(dx * 0.37 + 1.3) + StrictMath.sin(dz * 0.41 + 2.1) + StrictMath.sin((dx - dz) * 0.23 + 0.7);
             if (soul > 1.9) return p("minecraft:soul_soil"); // 영혼 흙 얼룩
-            double band = (r - HEL_RIVER - 1) / 3.2;
+            double band = (r - RIV - 1) / 3.2;
             if (band - Math.floor(band) < 0.25) return p("minecraft:polished_deepslate"); // 띠 사이 줄
             return p(hash(a, dx, dz) < 0.07 ? "minecraft:cracked_deepslate_tiles" : "minecraft:deepslate_tiles");
         };
         // 강 밑: 청빙 (이따금 바다 랜턴 — 색유리 너머로 차갑게 빛남)
-        Painter riverBed = (dx, dz, r, deg) -> r > HEL_ISLAND && r <= HEL_RIVER && !onGate.test(dx, dz)
+        Painter riverBed = (dx, dz, r, deg) -> r > ISL && r <= RIV && !onGate.test(dx, dz)
                 ? p(hash(a, dx, dz, 5) < 0.09 ? "minecraft:sea_lantern" : "minecraft:blue_ice")
                 : null;
         // 장식: 담장 쪽 띠 (반지름 R-1.6 ~ R, 성문 길 · 기둥 · 첨탑 둘레 제외) — 해골 · 켜진 흰 양초 · 영혼 랜턴

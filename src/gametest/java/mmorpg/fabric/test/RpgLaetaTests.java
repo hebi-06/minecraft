@@ -29,7 +29,7 @@ import org.slf4j.LoggerFactory;
 public final class RpgLaetaTests {
     private static final String KEY = "laeta";
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-laeta-test");
-    private static final int R = 20;
+    private static final int R = 30; // 2026-12-23 필드 넓히기 (20 → 30 — config.js WIDEN · rules_more.json)
     private static final long FAR = Long.MAX_VALUE / 4;
     /** 소환 (60틱) + 등장 (ARRIVE 틱) 이 끝나는 때 */
     private static final int ARRIVED = 60 + BossLaeta.ARRIVE + 4;

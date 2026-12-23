@@ -44,7 +44,7 @@ import org.slf4j.LoggerFactory;
 public final class RpgWormTests {
     private static final String KEY = "great_worm";
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-worm-test");
-    private static final int R = 19;
+    private static final int R = 29; // 2026-12-23 필드 넓히기 (19 → 29 — config.js WIDEN · rules_more.json)
     private static final long FAR = Long.MAX_VALUE / 4;
 
     // ------------------------------------------------------------ 도우미
@@ -160,7 +160,8 @@ public final class RpgWormTests {
             h.assertTrue(BossKit.hdist(b.position(), c) < 0.05 && Math.abs(b.getY() - a.y) < 0.05, "body at the hole " + b.position());
             h.assertTrue(b.isNoGravity(), "no gravity (stationary)");
             h.assertTrue(enc.feat.holes().size() == 5 && enc.feat.tile() == 3, "five holes · tile 3 " + enc.feat.holes().size() + " " + enc.feat.tile());
-            h.assertTrue(BossKit.hdist(enc.feat.holes().get(1), new Vec3(c.x + 9, a.y, c.z + 9)) < 1e-6, "diagonal hole (+9, +9) " + enc.feat.holes().get(1));
+            // 2026-12-23 필드 넓히기 (19 → 29): 대각선 굴 (+9, +9) → (+15, +15) — 체크무늬 칸 5개 바깥
+            h.assertTrue(BossKit.hdist(enc.feat.holes().get(1), new Vec3(c.x + 15, a.y, c.z + 15)) < 1e-6, "diagonal hole (+15, +15) " + enc.feat.holes().get(1));
             // 깨운 사람 (남쪽 +z) 쪽을 봄: 각도 π/2
             h.assertTrue(enc.faceNow != null && Math.abs(angDiff(enc.faceNow, Math.PI / 2)) < 0.05, "faces the starter " + enc.faceNow);
             LOG.info("[worm-test] OK summon: hp 5800, seated at the center hole, 5 holes, faces the starter");
@@ -512,7 +513,8 @@ public final class RpgWormTests {
         base(level, a);
         ServerPlayer near = RpgGearTests.player(h);
         ServerPlayer onStrip = RpgGearTests.player(h);
-        put(near, a, 12, 9);
+        // 2026-12-23 필드 넓히기: 대각선 굴 (+15, +15) 곁 · 그 굴길 위
+        put(near, a, 18, 15);
         put(onStrip, a, 4.5, 4.5);
         mmorpg.fabric.party.Parties.testParty(near, onStrip);
         Bosses.Enc enc = Bosses.summon(a, near);
@@ -525,12 +527,12 @@ public final class RpgWormTests {
             near.setHealth(near.getMaxHealth());
             BossWorm.M m = BossWorm.mem(enc);
             h.assertTrue(enc.feat.groups("tunnel").size() == 4, "four tunnels in the plan " + enc.feat.groups("tunnel").size());
-            put(near, a, 12, 9);
+            put(near, a, 18, 15);
             put(onStrip, a, 4.5, 4.5);
             float hp = onStrip.getHealth();
             h.assertTrue(m.hole == 0 && BossWorm.collapse(enc, Tasks.now(), List.of(near, onStrip)), "collapse starts from the center hole");
             BossWorm.Collapse C = m.collapse;
-            h.assertTrue(C != null && C.dest == 1 && C.strips.size() == 1, "goes to the crowded hole (+9, +9) along one tunnel");
+            h.assertTrue(C != null && C.dest == 1 && C.strips.size() == 1, "goes to the crowded hole (+15, +15) along one tunnel");
             Obj d = enc.def.obj("collapse");
             int fall = (int) (d.num("sink") + d.num("warn"));
             h.runAfterDelay(8, () -> h.assertTrue(enc.immune, "underground = immune"));

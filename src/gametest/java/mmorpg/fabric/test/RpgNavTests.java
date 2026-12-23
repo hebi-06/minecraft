@@ -288,9 +288,9 @@ public final class RpgNavTests {
             Nav.Altar altar = new Nav.Altar("scarecrow_king", dim(h), bx + 30, by, bz + 4);
             Nav.altars = () -> List.of(new Nav.Altar("kraken", dim(h), bx + 3, by, bz), altar);
             Nav.Target ta = Nav.resolve(sp, bg);
-            h.assertTrue(ta != null && ta.kind().equals("altar") && ta.altar().equals(altar) && ta.radius() == 16 && Math.abs(ta.at().x - (bx + 30.5)) < 1e-9, "altar " + ta);
+            h.assertTrue(ta != null && ta.kind().equals("altar") && ta.altar().equals(altar) && ta.radius() == 24 && Math.abs(ta.at().x - (bx + 30.5)) < 1e-9, "altar " + ta); // 2026-12-23 필드 넓히기 16 → 24
             h.assertTrue(Nav.labelOf(bg, ta).equals("§c허수아비 킹 §f제단"), Nav.labelOf(bg, ta));
-            h.assertTrue(Nav.inArena(altar, dim(h), new Vec3(bx + 30.5, by + 1, bz + 10), 0) && !Nav.inArena(altar, dim(h), new Vec3(bx + 30.5, by + 1, bz + 25), 0),
+            h.assertTrue(Nav.inArena(altar, dim(h), new Vec3(bx + 30.5, by + 1, bz + 10), 0) && !Nav.inArena(altar, dim(h), new Vec3(bx + 30.5, by + 1, bz + 32), 0),
                     "in arena");
             // 싸우는 보스 필드 근처 (반지름 16 + 46 안) → 화면 칸 숨김
             Nav.bossFights = () -> List.of(new Nav.BossFight(altar, null));

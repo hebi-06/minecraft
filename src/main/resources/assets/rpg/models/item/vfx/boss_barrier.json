@@ -1,0 +1,44 @@
+{
+ "credit": "tools/boss_barrier.py — 보스 결계 벽 (빗금이 흐르는 반투명 판, 앞뒤 두 면 · 보스 색 tint 0)",
+ "textures": {
+  "t": "rpg:item/vfx/boss_barrier",
+  "particle": "rpg:item/vfx/boss_barrier"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    8
+   ],
+   "to": [
+    16,
+    16,
+    8
+   ],
+   "shade": false,
+   "faces": {
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#t",
+     "tintindex": 0
+    },
+    "north": {
+     "uv": [
+      16,
+      0,
+      0,
+      16
+     ],
+     "texture": "#t",
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

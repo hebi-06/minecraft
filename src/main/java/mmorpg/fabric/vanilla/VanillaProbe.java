@@ -2855,7 +2855,8 @@ final class VanillaProbe {
         double R = mmorpg.fabric.boss.Arena.arenaSize(al).radius();
         // 2026-12-19 신의 시험: 가장자리 북 받침 (반지름 R − 2) 이 카메라 앞을 가리지 않게 사람을 더 안쪽에 · 카메라를 가깝게
         boolean trial = mmorpg.fabric.boss.Bosses.isTrial(mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key));
-        double dz = trial ? Math.min(7, R * 0.35) : Math.min(14, R * 0.55);
+        // 2026-12-23 필드 넓히기 뒤: 카메라 (사람 뒤 11칸) 가 결계 벽 (반지름 R) 안에 오게 R × 0.55 → 0.4
+        double dz = trial ? Math.min(7, R * 0.35) : Math.min(14, R * 0.4);
         // 2026-12-19 포르티아: 사람 크기 신은 카메라를 더 가깝고 낮게 (멀면 화면에서 작음)
         double camDist = trial ? 7.5 : 11.0;
         double camLook = trial ? 4.0 : 4.0;
@@ -2876,7 +2877,13 @@ final class VanillaProbe {
             mmorpg.fabric.vfx.PBridge.filmCam(p, 150, camDist, camUp, camLook, dz, 0.2);
             mmorpg.fabric.boss.Bosses.filmDemo = true; // 2026-12-19 신의 시험: 패턴 · 페이즈를 차례로 (다른 보스는 쓰지 않음)
             mmorpg.fabric.boss.BossIntro.FORCE.add(p.getUUID()); // 2026-12-23 보스 입장 연출도 찍음 (시험 서버는 기본으로 꺼 둠)
-            mmorpg.fabric.boss.Bosses.Enc enc = mmorpg.fabric.boss.Bosses.summon(al, p);
+            // 2026-12-24 필드 싸움처럼 결계가 닫힘 (결계 벽 — BossFields.Barrier 도 찍음): 필드 제단으로 바꾸고 도전 (신의 시험은 그대로 부름)
+            mmorpg.fabric.boss.Bosses.Enc locked = null;
+            if (!trial) {
+                al.field = true;
+                locked = mmorpg.fabric.boss.BossFields.start(p, al);
+            }
+            mmorpg.fabric.boss.Bosses.Enc enc = locked != null ? locked : mmorpg.fabric.boss.Bosses.summon(al, p);
             check("film boss summon " + key, enc != null);
             run(server, "tick rate " + JOB_FILM_RATE);
             say(p, "film " + name + " " + frames);
