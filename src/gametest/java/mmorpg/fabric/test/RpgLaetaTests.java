@@ -21,7 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 2026-12-19 게임 시험 (서버) — 신의 시험 이나에 (BossLaeta, Lv.30): 등장 (벼락과 함께 — 무적 · 체력 20,000 · 뼈 몸 배우 · 북 여덟), 팔방 북 (울린 북 쪽 부채꼴에
+ * 2026-12-19 게임 시험 (서버) — 신의 시험 이나에 (BossLaeta, Lv.30): 등장 (벼락과 함께 — 무적 · 체력 7,650 · 뼈 몸 배우 · 북 여덟), 팔방 북 (울린 북 쪽 부채꼴에
  * lead 박 뒤 벼락 — 그 전에는 안 맞음 · 반대쪽은 무사), 넘침 (풍요 다섯 = 주는 피해 ×1.3 · 여섯째 알은 감전), 시험 통과 (체력 절반 → 거대한 형상 · 풍년가 문턱
  * 아래로는 깎이지 않음 → 풍년가 → 통과: 싸움 끝 · 재사용 대기 · 배우는 잠깐 남아 인사).
  * 필드는 신전 없이 하늘 (y 150) 의 돌 바닥 + 제단. 시험마다 멀리 (x -56_000 - 96 × 번호, z 64_000). 통과하면 [laeta-test] OK 줄.
@@ -57,7 +57,7 @@ public final class RpgLaetaTests {
         return Arena.BOSSES.obj(KEY);
     }
 
-    /** 등장: 소환 → 벼락과 함께 내려섬 (무적 · 틀 arrive) · 체력 20,000 · 엔진 평타 없음 · 몸은 뼈 몸 배우 · 받침 위 북 여덟 · 보스 막대 이름 · 시험 보스 */
+    /** 등장: 소환 → 벼락과 함께 내려섬 (무적 · 틀 arrive) · 체력 7,650 · 엔진 평타 없음 · 몸은 뼈 몸 배우 · 받침 위 북 여덟 · 보스 막대 이름 · 시험 보스 */
     @GameTest(environment = "mmorpg:laeta", maxTicks = 300)
     public void laetaArrives(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -73,7 +73,7 @@ public final class RpgLaetaTests {
         h.runAfterDelay(63, () -> {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 20000F && b.getHealth() == 20000F, "hp " + b.getHealth());
+            h.assertTrue(b.getMaxHealth() == 7650F && b.getHealth() == 7650F, "hp " + b.getHealth());
             h.assertTrue(enc.cast != null && "arrive".equals(enc.cast.id) && enc.immune, "arrival scene (immune)");
             h.assertTrue(enc.meleeAt == Long.MAX_VALUE, "engine melee off");
             // 2026-12-19 3인칭 연출: 부른 사람이 등장 장면을 봄 (카메라 거치대 · 띠 · 자막)
@@ -100,7 +100,7 @@ public final class RpgLaetaTests {
             h.assertTrue(mmorpg.fabric.boss.BossSky.showing(p1), "night sky for the arena");
             LOG.info("[laeta-test] sky: available {} · seen {} · rewritten {} · pushed {}", mmorpg.fabric.boss.BossSky.available(), mmorpg.fabric.boss.BossSky.seen,
                     mmorpg.fabric.boss.BossSky.rewritten, mmorpg.fabric.boss.BossSky.pushed);
-            LOG.info("[laeta-test] OK summon (hp 20000) → arrival scene (camera · immune) → bolt body actor + 8 drums → fight");
+            LOG.info("[laeta-test] OK summon (hp 7650) → arrival scene (camera · immune) → bolt body actor + 8 drums → fight");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }

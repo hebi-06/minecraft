@@ -374,9 +374,9 @@ public final class RpgBossGallery implements FabricClientGameTest {
         String r = server.computeOnServer(s -> {
             Bosses.Enc e = enc();
             if (e == null || e.boss == null) return "no boss";
-            return e.boss.getHealth() == 7500F && e.boss.getMaxHealth() == 7500F ? "ok" : "hp " + e.boss.getHealth();
+            return e.boss.getHealth() == 2500F && e.boss.getMaxHealth() == 2500F ? "ok" : "hp " + e.boss.getHealth();
         });
-        check("ok".equals(r), "boss appeared with 7500 hp (" + r + ")");
+        check("ok".equals(r), "boss appeared with 2500 hp (" + r + ")");
         int id = server.computeOnServer(s -> enc() != null && enc().boss != null ? enc().boss.getId() : -1);
         String rend = ctx.computeOnClient(mc -> {
             Entity e = mc.level == null ? null : mc.level.getEntity(id);
@@ -534,7 +534,7 @@ public final class RpgBossGallery implements FabricClientGameTest {
         settle(server, null);
         long t0 = server.computeOnServer(s -> {
             Bosses.Enc e = enc();
-            e.boss.setHealth(7500 * 0.59F);
+            e.boss.setHealth(e.boss.getMaxHealth() * 0.59F);
             BossScarecrow.decoys(e, Tasks.now());
             return Tasks.now();
         });
@@ -593,7 +593,7 @@ public final class RpgBossGallery implements FabricClientGameTest {
         chase(ctx, server, px, pz, cx, ALTAR_Y + 0.5, cz, 8);
         long t0 = server.computeOnServer(s -> {
             Bosses.Enc e = enc();
-            e.boss.setHealth(7500 * 0.39F);
+            e.boss.setHealth(e.boss.getMaxHealth() * 0.39F);
             BossScarecrow.reaping(e, Tasks.now());
             return Tasks.now();
         });

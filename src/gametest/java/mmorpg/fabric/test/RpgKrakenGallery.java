@@ -377,10 +377,10 @@ public final class RpgKrakenGallery implements FabricClientGameTest {
         String r = server.computeOnServer(s -> {
             Bosses.Enc e = enc();
             if (e == null || e.boss == null) return "no boss";
-            if (e.boss.getHealth() != 15000F) return "hp " + e.boss.getHealth();
+            if (e.boss.getHealth() != 5800F) return "hp " + e.boss.getHealth();
             return Math.abs(Mth.wrapDegrees(e.boss.getYRot())) < 2 ? "ok" : "yaw " + e.boss.getYRot();
         });
-        check("ok".equals(r), "kraken (15000) appeared facing the challenger (south) (" + r + ")");
+        check("ok".equals(r), "kraken (5800) appeared facing the challenger (south) (" + r + ")");
         inPlace(server, "after appearing");
         int id = server.computeOnServer(s -> enc().boss.getId());
         String rend = ctx.computeOnClient(mc -> {
@@ -518,12 +518,12 @@ public final class RpgKrakenGallery implements FabricClientGameTest {
             BossKraken.M m = BossKraken.mem(enc());
             if (m.adds == null || m.adds.list.size() != 4) return "adds " + (m.adds == null ? null : m.adds.list.size());
             for (BossKraken.Add a : m.adds.list) {
-                if (!(a.e instanceof BedrockMob b) || b.getHealth() != 380F || BossKraken.labelOf(enc(), a.e) == null) return "tentacle not ready";
+                if (!(a.e instanceof BedrockMob b) || b.getHealth() != 145F || BossKraken.labelOf(enc(), a.e) == null) return "tentacle not ready";
                 if (BossKit.hdist(a.e.position(), a.hole) > 0.05) return "not in its pool";
             }
             return "ok";
         });
-        check("ok".equals(r), "four tentacles rose from the pools (hp 380 · label) (" + r + ")");
+        check("ok".equals(r), "four tentacles rose from the pools (hp 145 · label) (" + r + ")");
         shot(ctx, "kr_adds");
         survival(server);
         // 남쪽 물구덩이 (가운데에서 남쪽 12칸) 의 촉수: 이름표 체력 막대

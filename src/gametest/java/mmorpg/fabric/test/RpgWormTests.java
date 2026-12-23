@@ -140,7 +140,7 @@ public final class RpgWormTests {
 
     // ------------------------------------------------------------ 시험
 
-    /** 소환: 체력 15000 · 모듈 · 가운데 굴 (home = 가운데, 중력 없음) · 굴 다섯 · 칸 3 · 깨운 사람 쪽을 봄 */
+    /** 소환: 체력 5800 · 모듈 · 가운데 굴 (home = 가운데, 중력 없음) · 굴 다섯 · 칸 3 · 깨운 사람 쪽을 봄 */
     @GameTest(environment = "mmorpg:worm", maxTicks = 200)
     public void wormSummonsAtTheCenterHole(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -153,7 +153,7 @@ public final class RpgWormTests {
         h.runAfterDelay(64, () -> {
             h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 15000F && b.getHealth() == 15000F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
+            h.assertTrue(b.getMaxHealth() == 5800F && b.getHealth() == 5800F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
             h.assertTrue(Bosses.module(KEY) instanceof BossWorm && BossWorm.mem(enc) != null, "worm module started");
             Vec3 c = Arena.arenaCenter(a);
             h.assertTrue(BossWorm.mem(enc).hole == 0 && BossKit.hdist(enc.home, c) < 1e-6, "seated at the center hole " + enc.home);
@@ -163,7 +163,7 @@ public final class RpgWormTests {
             h.assertTrue(BossKit.hdist(enc.feat.holes().get(1), new Vec3(c.x + 9, a.y, c.z + 9)) < 1e-6, "diagonal hole (+9, +9) " + enc.feat.holes().get(1));
             // 깨운 사람 (남쪽 +z) 쪽을 봄: 각도 π/2
             h.assertTrue(enc.faceNow != null && Math.abs(angDiff(enc.faceNow, Math.PI / 2)) < 0.05, "faces the starter " + enc.faceNow);
-            LOG.info("[worm-test] OK summon: hp 15000, seated at the center hole, 5 holes, faces the starter");
+            LOG.info("[worm-test] OK summon: hp 5800, seated at the center hole, 5 holes, faces the starter");
             finish(h, level, a, hold, p1);
         });
     }

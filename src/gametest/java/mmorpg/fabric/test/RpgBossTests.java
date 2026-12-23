@@ -160,7 +160,7 @@ public final class RpgBossTests {
         RpgGearTests.done(h, op);
     }
 
-    /** 제단 누르기 → 도전 창 → 도전 → 소환진 3초 → 보스 (체력 = 설정 7500 · 이름 · 무리 태그) · 싸우는 중 누르면 체력 알림 */
+    /** 제단 누르기 → 도전 창 → 도전 → 소환진 3초 → 보스 (체력 = 설정 2500 · 이름 · 무리 태그) · 싸우는 중 누르면 체력 알림 */
     @GameTest(environment = "mmorpg:boss", maxTicks = 200)
     public void altarChallengeSummons(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -183,7 +183,7 @@ public final class RpgBossTests {
             BedrockMob b = enc.boss;
             h.assertTrue(Tasks.now() - t0 >= 60, "summon delay " + (Tasks.now() - t0));
             h.assertTrue(b != null && !b.isRemoved() && b.isAlive(), "boss spawned");
-            h.assertTrue(b.getMaxHealth() == 7500F && b.getHealth() == 7500F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
+            h.assertTrue(b.getMaxHealth() == 2500F && b.getHealth() == 2500F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
             h.assertTrue(Bosses.encounterOf(b) == enc && Bosses.unitOf(b) == enc && enc.units.size() == 1, "registered");
             h.assertTrue(b.getCustomName() != null && b.getCustomName().getString().contains("허수아비 킹"), "name " + b.getCustomName());
             h.assertTrue(b.entityTags().contains("rpg_boss") && Kit.hasFamily(b, "rpg_boss"), "family tag " + b.entityTags());
@@ -194,7 +194,7 @@ public final class RpgBossTests {
                 Arena.onAltarUse.accept(sp, a); // 싸우는 중: 창 없이 체력
                 h.assertTrue(Forms.last(sp) == null, "no form while fighting " + Forms.last(sp));
             }
-            LOG.info("[boss-test] OK altar → challenge form → summon (60 ticks) → boss hp 7500");
+            LOG.info("[boss-test] OK altar → challenge form → summon (60 ticks) → boss hp 2500");
             finish(h, level, a, hold, sp);
         });
     }
@@ -453,7 +453,7 @@ public final class RpgBossTests {
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             freeze(enc, 1000);
-            enc.boss.setHealth(7500 * 0.59F);
+            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.59F);
             BossScarecrow.decoys(enc, Tasks.now());
             h.assertTrue(BossScarecrow.mem(enc).decoys != null && enc.boss.entityTags().contains("rpg_no_auto"), "hidden");
             h.runAfterDelay(14, () -> {

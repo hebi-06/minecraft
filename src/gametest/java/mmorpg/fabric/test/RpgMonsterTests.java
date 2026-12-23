@@ -131,8 +131,8 @@ public final class RpgMonsterTests {
             h.assertTrue(f != null && f.player() == sp, "fight with the hitter");
             float before = sp.getHealth();
             h.runAfterDelay(2, () -> {
-                // 다친 이름표: 아래 줄 체력 막대 20칸 (28/30 → 초록 19 · 회색 1)
-                String want = "§eLv.1 §f허수아비\n§a" + "|".repeat(19) + "§8|";
+                // 다친 이름표: 아래 줄 체력 막대 20칸 (17/19 → 초록 18 · 회색 2 — 2026-12-23 허수아비 체력 19)
+                String want = "§eLv.1 §f허수아비\n§a" + "|".repeat(18) + "§8||";
                 h.assertTrue(want.equals(Monsters.labelOf(m)), "hurt label " + Monsters.labelOf(m));
                 h.assertTrue(label.getText().getString().equals(BedrockText.toJava(want)), "label entity updated " + label.getText().getString());
                 h.assertTrue(m.getDisplayName().getString().equals(BedrockText.toJava("§eLv.1 §f허수아비")), "name stays the first line " + m.getDisplayName().getString());
@@ -301,11 +301,11 @@ public final class RpgMonsterTests {
         RpgMonster nix = monster(h, "nix", 3.5, 2, 3.5, false);
         RpgMonster draugr = monster(h, "draugr", 1.5, 2, 3.5, false);
         shell.hurtServer(h.getLevel(), sp.damageSources().playerAttack(sp), 10F);
-        near(h, shell.getHealth(), 70 - 8, 1e-3, "shell: player damage -20%");
+        near(h, shell.getHealth(), 40 - 8, 1e-3, "shell: player damage -20%");
         shell.damageCooldownTime = 0;
         shell.setInvulnerableTime(0);
         shell.hurtServer(h.getLevel(), h.getLevel().damageSources().generic(), 10F);
-        near(h, shell.getHealth(), 62 - 10, 1e-3, "shell: other damage as is");
+        near(h, shell.getHealth(), 32 - 10, 1e-3, "shell: other damage as is");
         h.assertTrue(RuneKit.isUndead(draugr) && !RuneKit.isUndead(nix), "draugr is undead (paladin rune 1.5x)");
         h.assertTrue(!draugr.getType().builtInRegistryHolder().is(EntityTypeTags.BURN_IN_DAYLIGHT), "draugr does not burn in daylight");
         h.assertTrue(Kit.hasFamily(nix, "rpg_monster") && Kit.hasFamily(nix, "nix") && !Kit.hasFamily(nix, "monster"), "families as entity tags");
@@ -402,12 +402,12 @@ public final class RpgMonsterTests {
         troll.setHealth(100F);
         h.assertTrue(Monsters.fightOf(troll) != null, "troll fight");
         RpgMonster crow = monster(h, "scarecrow", 1.5, 2, 6.5, false);
-        crow.hurtServer(h.getLevel(), h.getLevel().damageSources().generic(), 20F); // 싸움 없이 10/30
+        crow.hurtServer(h.getLevel(), h.getLevel().damageSources().generic(), 9F); // 싸움 없이 10/19 (2026-12-23 허수아비 체력 19)
         h.assertTrue(Monsters.fightOf(crow) == null && Monsters.isHurt(crow), "scarecrow hurt, no fight");
         RpgMonster loaded = monster(h, "scarecrow", 4.5, 2, 6.5, false);
         loaded.setHealth(10F); // 다친 채 불러온 것처럼 (첫 틱에 회복 시작)
         h.runAfterDelay(30, () -> {
-            h.assertTrue(loaded.getHealth() >= 13F - 1e-3, "reloaded hurt monster regenerates at once " + loaded.getHealth());
+            h.assertTrue(loaded.getHealth() >= 10F + loaded.getMaxHealth() * 0.1F - 1e-3, "reloaded hurt monster regenerates at once " + loaded.getHealth());
             near(h, troll.getHealth(), 100, 1e-3, "troll: no regen before 3s");
             near(h, crow.getHealth(), 10, 1e-3, "scarecrow: no regen before 6s");
         });
@@ -415,7 +415,7 @@ public final class RpgMonsterTests {
             Monsters.Fight f = Monsters.fightOf(troll);
             h.assertTrue(f != null, "still fighting");
             double gained = troll.getHealth() - 100;
-            double step = 230 * 0.03;
+            double step = 140 * 0.03; // 2026-12-23 트롤 체력 140
             h.assertTrue(gained >= step - 1e-3 && Math.abs(gained / step - Math.round(gained / step)) < 1e-3, "troll regen 3%/s while fighting: +" + gained);
         });
         // 이름표는 몬스터 틱에 맞춰짐 (재생은 1초마다 한꺼번에 — 몬스터가 틱을 돌면 바로 뒤 틱에 이름표가 따라감). 0.34.0: 시험 서버는 틱을 쉬지 않고 돌려서
@@ -427,7 +427,7 @@ public final class RpgMonsterTests {
             h.runAfterDelay(t, () -> {
                 if (synced[0]) return;
                 seen[0] = Monsters.labelOf(troll);
-                synced[0] = Monsters.monsterLabel(Monsters.kind("troll"), troll.getHealth(), 230).equals(seen[0]);
+                synced[0] = Monsters.monsterLabel(Monsters.kind("troll"), troll.getHealth(), 140).equals(seen[0]);
             });
         }
         h.runAfterDelay(205, () -> {

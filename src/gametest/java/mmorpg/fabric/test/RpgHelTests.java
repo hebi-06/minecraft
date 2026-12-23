@@ -42,7 +42,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 0.35.0 게임 시험 (서버) — 헬 (BossHel, Lv.58): 등장 (제단 앞 안개에서 — 무적 · 체력 2,200,000 (0.36.0 — 규칙 BOSSES.hel.hp) · 헬헤임의 문까지 막대), 움직임 (떠서 느리게 다가옴 · 붙으면 물러남),
+ * 0.35.0 게임 시험 (서버) — 헬 (BossHel, Lv.58): 등장 (제단 앞 안개에서 — 무적 · 체력 530,000 (2026-12-23 — 규칙 BOSSES.hel.hp) · 헬헤임의 문까지 막대), 움직임 (떠서 느리게 다가옴 · 붙으면 물러남),
  * 죽음의 손톱 (선딜레이 동안은 안 맞음 → 앞 부채꼴만), 망자의 손 (발밑 원 — 비키면 무사), 삶과 죽음의 경계 (검은 오른손 쪽 반쪽만), 굘 강의 물결 (띠 위를 물결이 쓸고 지나감 —
  * 앞에 선 사람부터), 헬의 시선 (가장 먼 사람을 따라가다 멈춤 → 멈춘 뒤 비키면 무사 · 줄 위 다른 사람은 맞음), 안개 걸음 (안 보임 · 무적 → 등 뒤 → 손톱),
  * 각성 (체력 절반 → 무적 울부짖음 → 선딜레이 ×0.85 · 재사용 ×0.8 · rpg:phase 1 · 걀라르 다리 예약), 걀라르 다리 (다리 위는 무사 · 밖은 피해),
@@ -177,7 +177,7 @@ public final class RpgHelTests {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
             float hp = (float) def().num("hp");
-            h.assertTrue(hp == 2200000F && b.getMaxHealth() == hp && b.getHealth() == hp, "hp " + b.getHealth() + " / " + b.getMaxHealth() + " (rules " + hp + ")");
+            h.assertTrue(hp == 530000F && b.getMaxHealth() == hp && b.getHealth() == hp, "hp " + b.getHealth() + " / " + b.getMaxHealth() + " (rules " + hp + ")");
             h.assertTrue(enc.cast != null && "arrive".equals(enc.cast.id) && enc.immune, "rises from the mist (immune)");
             // 제단 앞 (부른 사람 쪽으로 ALTAR_OFF 칸 — 가운데 제단 블록에 묻히지 않게)
             Vec3 front = new Vec3(c.x, c.y, c.z + BossHel.ALTAR_OFF);

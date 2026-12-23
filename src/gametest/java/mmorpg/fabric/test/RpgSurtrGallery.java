@@ -412,10 +412,10 @@ public final class RpgSurtrGallery implements FabricClientGameTest {
         String r = server.computeOnServer(s -> {
             Bosses.Enc e = enc();
             if (e == null || e.boss == null) return "no boss";
-            if (e.boss.getHealth() != 90000F || e.boss.getMaxHealth() != 90000F) return "hp " + e.boss.getHealth();
+            if (e.boss.getHealth() != 25000F || e.boss.getMaxHealth() != 25000F) return "hp " + e.boss.getHealth();
             return e.immune && e.cast != null && "arrive".equals(e.cast.id) ? "ok" : "not rising";
         });
-        check("ok".equals(r), "surtr spawned with 90000 hp, rising (immune) (" + r + ")");
+        check("ok".equals(r), "surtr spawned with 25000 hp, rising (immune) (" + r + ")");
         // 솟아오르는 중: 남동쪽 위에서 화구를 (관전 — 등장 동안은 아무도 노리지 않음)
         spec(ctx, server, cx + 30, ALTAR_Y + 14, cz + 36, cx, ALTAR_Y + 9, cz);
         waitUntil(ctx, server, spawn + 45);

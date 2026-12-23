@@ -44,7 +44,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * 5단계 게임 시험 (서버) — 수르트 (boss_surtr.js, 첫 초월 보스): 도전 창 ([초월 보스] · 깨는 법 · 고급 룬 뽑기권 · 초월 장비 재료), 소환 → 화구 밑에서 솟아오름 (무적) →
- * 체력 90000 · 싸우는 동안 필드를 붙잡음 (Ticking) · 사슬 기둥 · 얼음 결정이 서 있음, 레바테인 내려찍기 → 칼끝 쪽 레바테인의 핵 (맞는 소품 5000 · rpg:part · 두 줄 이름표) →
+ * 체력 25000 · 싸우는 동안 필드를 붙잡음 (Ticking) · 사슬 기둥 · 얼음 결정이 서 있음, 레바테인 내려찍기 → 칼끝 쪽 레바테인의 핵 (맞는 소품 1400 · rpg:part · 두 줄 이름표) →
  * 부수면 부위 파괴 (rpg:sword_broken · 불길 꺼짐 · 보상 재료), 무스펠의 업화 → 업화 막대 (보스 막대 소품) 가 피해로 깎임 → 쓰러짐 (빈틈 ×1.5 · 불꽃 왕관의 핵 → rpg:crown_broken),
  * 횡베기의 금빛 창에 스킬 → 반격 (패턴 끊김 · ×1.25), 겹친 보너스는 가장 큰 것 하나, 사슬 기둥이 칼을 붙잡음 (기둥 뒤는 맞지 않음 · ×1.3) → 무너짐 → 싸움이 끝나면 되돌림,
  * 라그나로크 (얼음 결정 뒤 그림자만 삶 · 숨겨 준 결정은 녹음 → 되돌림), 나머지 패턴 (불의 주먹 · 발 구르기 · 불비 · 불의 고리 뛰어넘기 · 찌르기),
@@ -225,7 +225,7 @@ public final class RpgSurtrTests {
         RpgGearTests.done(h, sp);
     }
 
-    /** 소환 → 화구 밑 36칸에서 5초 동안 솟아오름 (무적, 깨운 사람 쪽을 봄) → 포효 → 싸움 · 체력 90000 · 필드를 붙잡음 · 사슬 기둥 · 얼음 결정이 서 있음 */
+    /** 소환 → 화구 밑 36칸에서 5초 동안 솟아오름 (무적, 깨운 사람 쪽을 봄) → 포효 → 싸움 · 체력 25000 · 필드를 붙잡음 · 사슬 기둥 · 얼음 결정이 서 있음 */
     @GameTest(environment = "mmorpg:surtr", maxTicks = 320)
     public void summonRisesFromThePit(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -239,7 +239,7 @@ public final class RpgSurtrTests {
         h.runAfterDelay(62, () -> {
             h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 90000F && b.getHealth() == 90000F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
+            h.assertTrue(b.getMaxHealth() == 25000F && b.getHealth() == 25000F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
             // 2026-12-20 PC 모델: 몸 상자 3.1 × 10.3 × 배율 3.2 = 9.92 × 32.96 (예전 1 × 3.3 × 10 = 10 × 33 과 거의 같음)
             h.assertTrue(Math.abs(b.getBbWidth() - 9.92) < 1e-2 && Math.abs(b.getBbHeight() - 32.96) < 1e-2, "giant 9.92x32.96 " + b.getBbWidth() + "x" + b.getBbHeight());
             BossSurtr.M m = BossSurtr.mem(enc);
@@ -263,14 +263,14 @@ public final class RpgSurtrTests {
                 h.assertTrue(enc.area != null, "still held");
                 Bosses.endEncounter(enc, "manual");
                 h.assertTrue(enc.area == null, "released after the fight");
-                LOG.info("[surtr-test] OK summon: rises 36 under the pit (immune) → roar → fight, hp 90000, 10x33, field held, chains · crystals standing");
+                LOG.info("[surtr-test] OK summon: rises 36 under the pit (immune) → roar → fight, hp 25000, 10x33, field held, chains · crystals standing");
                 finish(h, level, a, hold, sp);
             });
         });
     }
 
     /**
-     * 2026-12-19 5장 5-8 성벽 위의 수르트 (surtr_wall — extends surtr): 같은 모듈 · 같은 엔티티 (rpg:boss_surtr) · 체력 90000, 남쪽 하늘 (가운데에서 40칸 · 64칸 위) 에서
+     * 2026-12-19 5장 5-8 성벽 위의 수르트 (surtr_wall — extends surtr): 같은 모듈 · 같은 엔티티 (rpg:boss_surtr) · 체력 25000, 남쪽 하늘 (가운데에서 40칸 · 64칸 위) 에서
      * 비스듬히 떨어짐 (무적) → 가운데에 내려앉음 → 포효 → 싸움, 반지름 42 · 사슬 기둥 넷 · 얼음 결정 여덟 (테마 fire_wall), 이야기 보스 (story · 시험 아님)
      */
     @GameTest(environment = "mmorpg:surtr", maxTicks = 420)
@@ -288,7 +288,7 @@ public final class RpgSurtrTests {
         h.runAfterDelay(62, () -> {
             h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(Kit.typeId(b).equals("rpg:boss_surtr") && b.getMaxHealth() == 90000F, "surtr entity · hp " + Kit.typeId(b) + " " + b.getMaxHealth());
+            h.assertTrue(Kit.typeId(b).equals("rpg:boss_surtr") && b.getMaxHealth() == 25000F, "surtr entity · hp " + Kit.typeId(b) + " " + b.getMaxHealth());
             BossSurtr.M m = BossSurtr.mem(enc);
             h.assertTrue(enc.immune && enc.cast != null && "arrive".equals(enc.cast.id), "falling, immune");
             double off = Math.hypot(m.body.x - enc.center.x, m.body.z - enc.center.z);
@@ -311,7 +311,7 @@ public final class RpgSurtrTests {
         });
     }
 
-    /** 레바테인 내려찍기: 대상이 붉은 줄 위 → 맞음 + 불길, 칼끝 쪽 레바테인의 핵 (5000 · rpg:part 0 · 두 줄 이름표) → 부수면 부위 파괴 (rpg:sword_broken · 불길 꺼짐 · 보상 재료) */
+    /** 레바테인 내려찍기: 대상이 붉은 줄 위 → 맞음 + 불길, 칼끝 쪽 레바테인의 핵 (1400 · rpg:part 0 · 두 줄 이름표) → 부수면 부위 파괴 (rpg:sword_broken · 불길 꺼짐 · 보상 재료) */
     @GameTest(environment = "mmorpg:surtr", maxTicks = 200)
     public void slamCoreBreaksTheSword(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -340,7 +340,7 @@ public final class RpgSurtrTests {
                 BossSurtr.Core core = m.core;
                 h.assertTrue(core != null && "sword".equals(core.kind) && Kit.isType(core.e, BossSurtr.CORE_ID), "sword core exposed " + core);
                 BedrockMob ce = core.e;
-                h.assertTrue(ce.getHealth() == 5000F && Bosses.propInfoOf(ce) != null && Bosses.propInfoOf(ce).max == 5000, "core hp 5000");
+                h.assertTrue(ce.getHealth() == 1400F && Bosses.propInfoOf(ce) != null && Bosses.propInfoOf(ce).max == 1400, "core hp 1400");
                 h.assertTrue(ce.propInt("rpg:part") == 0, "rpg:part 0 (sword)");
                 Vec3 s = BossSurtr.shoulderAt(enc, yaw);
                 Vec3 want = new Vec3(s.x + Math.cos(yaw) * 33, a.y, s.z + Math.sin(yaw) * 33);
@@ -348,8 +348,8 @@ public final class RpgSurtrTests {
                 h.assertTrue(core.labelText() != null && core.labelText().contains("레바테인의 핵") && core.labelText().contains("100%") && core.label() != null, "label " + core.labelText());
                 Display.TextDisplay label = core.label();
                 put(sp, a, ce.getX() - enc.center.x, ce.getZ() - enc.center.z - 6);
-                h.assertTrue(hit(sp, ce, 1000F), "core hit");
-                h.assertTrue(Math.abs(m.parts.get("sword").hp - 4000) < 1e-6 && core.labelText().contains("80%"), "part hp kept 4000 · label " + core.labelText());
+                h.assertTrue(hit(sp, ce, 280F), "core hit");
+                h.assertTrue(Math.abs(m.parts.get("sword").hp - 1120) < 1e-6 && core.labelText().contains("80%"), "part hp kept 1120 · label " + core.labelText());
                 h.runAfterDelay(11, () -> {
                     h.assertTrue(hit(sp, ce, 6000F), "breaking hit");
                     h.assertTrue(m.parts.get("sword").broken && m.core == null && ce.isRemoved() && label.isRemoved(), "sword broken, core and label gone");
@@ -357,10 +357,10 @@ public final class RpgSurtrTests {
                     h.assertTrue(m.brokenOrder.equals(List.of("sword")), "broken order");
                     Map<String, Double> bonus = Bosses.module(KEY).bonusLoot(enc);
                     h.assertTrue(bonus.equals(Map.of("laevateinn_shard", 2.0)), "bonus loot " + bonus);
-                    h.assertTrue(enc.parts.get(sp.getUUID()).dmg >= 5000, "damage board counts the core " + enc.parts.get(sp.getUUID()).dmg);
+                    h.assertTrue(enc.parts.get(sp.getUUID()).dmg >= 1400, "damage board counts the core " + enc.parts.get(sp.getUUID()).dmg);
                     h.runAfterDelay(2, () -> {
                         h.assertTrue(enc.boss.propBool("rpg:sword_broken") && !enc.boss.propBool("rpg:fist_broken"), "texture: rpg:sword_broken");
-                        LOG.info("[surtr-test] OK slam: red line hit + burning line → sword core 5000 (part 0, label) → broken: rpg:sword_broken, flames out, +2 shards");
+                        LOG.info("[surtr-test] OK slam: red line hit + burning line → sword core 1400 (part 0, label) → broken: rpg:sword_broken, flames out, +2 shards");
                         finish(h, level, a, hold, sp);
                     });
                 });

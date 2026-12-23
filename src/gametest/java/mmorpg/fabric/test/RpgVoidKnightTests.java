@@ -101,7 +101,7 @@ public final class RpgVoidKnightTests {
         h.runAfterDelay(63, () -> {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 450000F && b.getHealth() == 450000F, "hp " + b.getHealth());
+            h.assertTrue(b.getMaxHealth() == 335000F && b.getHealth() == 335000F, "hp " + b.getHealth());
             h.assertTrue(enc.cast != null && "arrive".equals(enc.cast.id) && enc.immune, "arrives from the rift (immune)");
             // 제단 앞 (부른 사람 쪽으로 ALTAR_OFF 칸 — 가운데 제단 블록에 다리가 묻히지 않게)
             Vec3 front = new Vec3(c.x, c.y, c.z + BossVoidKnight.ALTAR_OFF);
@@ -120,7 +120,7 @@ public final class RpgVoidKnightTests {
             // 2026-12-22 보스 체력바 아래 줄 (모래시계 · 남은 시간 — 클로드 디자인 「보스 몹 PC」)
             h.assertTrue(enc.boss.barTime() > 0 && !enc.boss.barUrgent() && bar.getName().getString().contains(mmorpg.core.BossBarView.clock(enc.boss.barTime())),
                     "timer " + bar.getName().getString() + " / " + enc.boss.barTime());
-            LOG.info("[voidknight-test] OK summon (hp 450000) from the rift (immune) → fight, collapse timer bar 10:00");
+            LOG.info("[voidknight-test] OK summon (hp 335000) from the rift (immune) → fight, collapse timer bar 10:00");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }

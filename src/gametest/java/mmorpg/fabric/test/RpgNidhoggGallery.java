@@ -148,9 +148,9 @@ public final class RpgNidhoggGallery extends RpgDriveGallery {
             Bosses.Enc e = enc();
             BossNidhogg.M m = BossNidhogg.mem(e);
             if (m == null || m.flight != null) return "still " + (m == null ? null : m.flight.stage);
-            return e.boss.getHealth() == 25000F ? "ok" : "hp " + e.boss.getHealth();
+            return e.boss.getHealth() == 15000F ? "ok" : "hp " + e.boss.getHealth();
         });
-        check("ok".equals(r), "landed with 25000 hp (" + r + ")");
+        check("ok".equals(r), "landed with 15000 hp (" + r + ")");
         freeze(server);
         settle(server, cx, cz, SOUTH);
         server.runCommand("title @a clear");

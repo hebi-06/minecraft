@@ -86,7 +86,7 @@ public final class RpgJormungandrTests {
         h.runAfterDelay(64, () -> {
             h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 22000F && b.getHealth() == 22000F, "hp " + b.getHealth());
+            h.assertTrue(b.getMaxHealth() == 9050F && b.getHealth() == 9050F, "hp " + b.getHealth());
             BossJormungandr.M m = BossJormungandr.mem(enc);
             h.assertTrue(m != null && enc.meleeAt >= FAR / 2, "module started, engine melee off");
             quiet(enc, 0);
@@ -360,7 +360,7 @@ public final class RpgJormungandrTests {
                 h.assertTrue(m.skins.size() == 1, "a skin " + m.skins.size());
                 BossJormungandr.Skin k = m.skins.get(0);
                 Entity e = k.e;
-                h.assertTrue(Kit.isType(e, BossJormungandr.SKIN) && enc.props.contains(e) && e instanceof BedrockMob bm && bm.getMaxHealth() == 600F, "hit prop (hp 600)");
+                h.assertTrue(Kit.isType(e, BossJormungandr.SKIN) && enc.props.contains(e) && e instanceof BedrockMob bm && bm.getMaxHealth() == 245F, "hit prop (hp 245)");
                 h.assertTrue(BossJormungandr.labelOf(enc, e) != null && BossJormungandr.labelOf(enc, e).getText().getString().contains("허물"), "label");
                 double r = BossKit.hdist(e.position(), Arena.arenaCenter(a));
                 h.assertTrue(Math.abs(r - enc.def.obj("swim").num("radius")) < 0.05, "floats on the moat circle " + r);
@@ -377,7 +377,7 @@ public final class RpgJormungandrTests {
                     h.assertTrue(RpgWormTests.hit(p1, e, 1000F), "break the skin");
                     h.assertTrue(m.skins.isEmpty() && e.isRemoved() && BossJormungandr.labelOf(enc, e) == null, "skin gone with its label");
                     h.assertTrue(new BossJormungandr().hurt(enc, p1, 100, null) == null, "no cut after it broke");
-                    LOG.info("[jorm-test] OK shed: skin prop (hp 600, label) floats on the moat · −30% · poison cloud · broken → cut gone");
+                    LOG.info("[jorm-test] OK shed: skin prop (hp 245, label) floats on the moat · −30% · poison cloud · broken → cut gone");
                     RpgWormTests.finish(h, level, a, hold, p1);
                 });
             });

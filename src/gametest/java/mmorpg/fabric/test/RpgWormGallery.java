@@ -391,10 +391,10 @@ public final class RpgWormGallery implements FabricClientGameTest {
         String r = server.computeOnServer(s -> {
             Bosses.Enc e = enc();
             if (e == null || e.boss == null) return "no boss";
-            if (e.boss.getHealth() != 15000F || e.boss.getMaxHealth() != 15000F) return "hp " + e.boss.getHealth();
+            if (e.boss.getHealth() != 5800F || e.boss.getMaxHealth() != 5800F) return "hp " + e.boss.getHealth();
             return BossKit.hdist(e.boss.position(), new Vec3(cx, ALTAR_Y, cz)) < 0.1 ? "ok" : "not at the center hole " + e.boss.position();
         });
-        check("ok".equals(r), "worm appeared at the center hole with 15000 hp (" + r + ")");
+        check("ok".equals(r), "worm appeared at the center hole with 5800 hp (" + r + ")");
         int id = server.computeOnServer(s -> enc() != null && enc().boss != null ? enc().boss.getId() : -1);
         String rend = ctx.computeOnClient(mc -> {
             Entity e = mc.level == null ? null : mc.level.getEntity(id);

@@ -154,9 +154,9 @@ public final class RpgSkollGallery extends RpgDriveGallery {
             Bosses.Enc e = enc();
             if (BossSkoll.leapOf(e) != null) return "still leaping";
             if (BossKit.hdist(e.boss.position(), new Vec3(cx, ALTAR_Y, cz)) > 0.01 || Math.abs(e.boss.getY() - ALTAR_Y) > 1e-6) return "not at the center " + e.boss.position();
-            return e.boss.getHealth() == 27000F ? "ok" : "hp " + e.boss.getHealth();
+            return e.boss.getHealth() == 15000F ? "ok" : "hp " + e.boss.getHealth();
         });
-        check("ok".equals(r), "landed on the center disc with 27000 hp (" + r + ")");
+        check("ok".equals(r), "landed on the center disc with 15000 hp (" + r + ")");
         ctx.waitTicks(16);
         freeze(server);
         return true;

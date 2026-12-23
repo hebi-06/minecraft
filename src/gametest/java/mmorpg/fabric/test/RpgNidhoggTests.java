@@ -32,7 +32,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 5단계 게임 시험 (서버) — 니드호그 (boss_nidhogg.js): 소환 (하늘 14칸에서 2초 동안 내려앉음 · 체력 25000) · 걷기 (엔진 pose — 대상 쪽으로 걸음, rpg:gait),
+ * 5단계 게임 시험 (서버) — 니드호그 (boss_nidhogg.js): 소환 (하늘 14칸에서 2초 동안 내려앉음 · 체력 15000) · 걷기 (엔진 pose — 대상 쪽으로 걸음, rpg:gait),
  * 비상 (날아오름 → 12칸 위 원을 돎 (pose · rpg:fly) → 독의 비 세 번 → 급강하 → 내려앉음), 뿌리의 올가미 (뿌리 소품 · 속박 → 가라앉아 사라짐),
  * 독룡의 낙인 (겹친 사람 즉사, 혼자면 피해), 처치 보상 (보스 재료) · 날다가 쓰러지면 땅에.
  * 필드는 신전 없이 하늘 (y 150) 의 돌 바닥 + 제단 (특징 자리는 설계에서). 시험마다 멀리 (x -52_000 - 96 × 번호, z 52_000). 통과하면 [nidhogg-test] OK 줄.
@@ -121,7 +121,7 @@ public final class RpgNidhoggTests {
 
     // ------------------------------------------------------------ 시험
 
-    /** 모듈 등록 · 소환: 체력 25000 · 하늘 (14칸) 에서 2초 동안 내려앉음 (rpg:fly 1 → 0) · 엔진 평타 없음 → 걷기 (대상 쪽으로, rpg:gait · 몸 방향) */
+    /** 모듈 등록 · 소환: 체력 15000 · 하늘 (14칸) 에서 2초 동안 내려앉음 (rpg:fly 1 → 0) · 엔진 평타 없음 → 걷기 (대상 쪽으로, rpg:gait · 몸 방향) */
     @GameTest(environment = "mmorpg:nidhogg", maxTicks = 300)
     public void nidhoggArrivesAndWalks(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -137,7 +137,7 @@ public final class RpgNidhoggTests {
         h.runAfterDelay(63, () -> {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 25000F && b.getHealth() == 25000F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
+            h.assertTrue(b.getMaxHealth() == 15000F && b.getHealth() == 15000F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
             BossNidhogg.M m = BossNidhogg.mem(enc);
             h.assertTrue(m != null && m.flight != null && "arrive".equals(m.flight.stage), "arriving from the sky");
             h.assertTrue(b.getY() - c.y > 9 && b.getY() - c.y < 14.01, "high in the sky " + (b.getY() - c.y));
@@ -169,7 +169,7 @@ public final class RpgNidhoggTests {
             h.assertTrue(Math.abs(b.getY() - c.y) < 1e-6, "walks on the floor");
             h.assertTrue(BossKit.hdist(enc.home, b.position()) < 1e-6, "engine pose (home = body)");
             h.assertTrue(BossKit.hdist(BossNidhogg.bodyOf(enc), b.position()) < 1e-6, "entity = module body");
-            LOG.info("[nidhogg-test] OK summon (hp 25000) → lands from 14 blocks (rpg:fly) → walks {} blocks toward the player (rpg:gait, pose)",
+            LOG.info("[nidhogg-test] OK summon (hp 15000) → lands from 14 blocks (rpg:fly) → walks {} blocks toward the player (rpg:gait, pose)",
                     String.format("%.2f", d0[0] - d1));
             finish(h, level, a, hold, p1);
         });

@@ -39,7 +39,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 5단계 게임 시험 (서버) — 이미르 (boss_ymir.js): 소환 · 체력 38000 · 호수 밑에서 솟아오름 (그동안 무적) · 걸음 (rpg:gait),
+ * 5단계 게임 시험 (서버) — 이미르 (boss_ymir.js): 소환 · 체력 17500 · 호수 밑에서 솟아오름 (그동안 무적) · 걸음 (rpg:gait),
  * 균열 단계 (rpg:crack 1 · 2 · 3, 몸 가까이에서 때린 피해만 온전히 — 멀리서는 ¼) → 무릎 꿇음 (하던 내려치기를 끊음 · 빈틈 +50% · 일어난 뒤 금이 가지 않음),
  * 몽둥이 내려치기 (대상이 몽둥이 줄 위 · 옆 · 뒤는 무사 · 느림), 얼음 가시 → 빙결 (속박 + 얼음 소품이 생기고 깨지고 사라짐),
  * 니플헤임의 숨결 (뛰어옴 · 무적 → 들이쉬는 동안 보스 안개 (엔진의 syncBossFog — 걷어도 0.5초 안에 다시) · 모닥불 위 글자 → 내쉼: 모닥불 곁은 안전, 밖은 얼어붙어 즉사 · 안개 걷힘),
@@ -172,7 +172,7 @@ public final class RpgYmirTests {
 
     // ------------------------------------------------------------ 시험
 
-    /** 소환: 모듈 등록 · 체력 38000 · 호수 밑 10칸에서 깨운 사람 쪽을 보고 솟아오름 (그동안 무적 · 금이 가지 않음) · 모닥불 넷이 켜짐 → 땅 위에 서서 걸음 (rpg:gait) */
+    /** 소환: 모듈 등록 · 체력 17500 · 호수 밑 10칸에서 깨운 사람 쪽을 보고 솟아오름 (그동안 무적 · 금이 가지 않음) · 모닥불 넷이 켜짐 → 땅 위에 서서 걸음 (rpg:gait) */
     @GameTest(environment = "mmorpg:ymir", maxTicks = 400)
     public void summonRisesFromTheLake(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -188,7 +188,7 @@ public final class RpgYmirTests {
             h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
             BedrockMob b = enc.boss;
             h.assertTrue(b != null && Kit.isType(b, "rpg:boss_ymir"), "rpg:boss_ymir spawned");
-            h.assertTrue(b.getMaxHealth() == 38000F && b.getHealth() == 38000F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
+            h.assertTrue(b.getMaxHealth() == 17500F && b.getHealth() == 17500F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
             BossYmir.M m = BossYmir.mem(enc);
             h.assertTrue(m != null && m.body != null, "module started");
             h.assertTrue(enc.immune && enc.cast != null && "arrive".equals(enc.cast.id) && enc.meleeAt == Long.MAX_VALUE, "rising: untouchable, no engine melee");
@@ -213,7 +213,7 @@ public final class RpgYmirTests {
                     h.assertTrue(moved > 2.0 && moved < 3.3, "walks toward the nearest player (" + moved + " blocks in 22 ticks)");
                     h.assertTrue(Math.abs(b.getZ() - m.body.z) < 1e-6 && Math.abs(b.getX() - m.body.x) < 1e-6, "the entity follows its body");
                     h.assertTrue(b.prop("rpg:gait") == 1.0, "rpg:gait 1 while walking " + b.prop("rpg:gait"));
-                    LOG.info("[ymir-test] OK summon → hp 38000, rises from the lake (untouchable), four fires lit, walks (rpg:gait 1, {} blocks)", String.format("%.2f", moved));
+                    LOG.info("[ymir-test] OK summon → hp 17500, rises from the lake (untouchable), four fires lit, walks (rpg:gait 1, {} blocks)", String.format("%.2f", moved));
                     finish(h, level, a, hold, p1);
                 });
             });

@@ -21,7 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 2026-12-19 게임 시험 (서버) — 신의 시험 포르티아 (BossFortia, Lv.45 — 5장 5-5 「성지의 맞짱」): 등장 (티아 — 맨주먹 변장 · 무적 · 체력 42,000 · 3인칭 연출),
+ * 2026-12-19 게임 시험 (서버) — 신의 시험 포르티아 (BossFortia, Lv.45 — 5장 5-5 「성지의 맞짱」): 등장 (티아 — 맨주먹 변장 · 무적 · 체력 21,000 · 3인칭 연출),
  * 받아치기 (금빛 번쩍임 동안 정면에서 치면 돌진이 멎고 빈틈 — 뒤에서 치면 안 됨), 발 박기 (반격 자세 — 친 사람이 반격당하고 받는 피해 × cut), 타는 테 (가장자리에
  * 선 사람은 타고 포르티아 회복), 시험 통과 (체력 60% → 변장이 타오르고 포르티아 → 마지막 문턱 아래로는 깎이지 않음 → 물러서지 않는 불: 해일 동안 그녀 곁에 버티면
  * 통과 · 싸움 끝 · 재사용 대기).
@@ -58,7 +58,7 @@ public final class RpgFortiaTests {
         return Arena.BOSSES.obj(KEY);
     }
 
-    /** 등장: 소환 → 화로가 타오르며 티아가 섬 (무적 · 틀 arrive · 3인칭 연출) · 체력 42,000 · 몸은 티아 모습의 뼈 몸 배우 · 해 질 녘 하늘 · 보스 막대 이름 · 시험 보스 */
+    /** 등장: 소환 → 화로가 타오르며 티아가 섬 (무적 · 틀 arrive · 3인칭 연출) · 체력 21,000 · 몸은 티아 모습의 뼈 몸 배우 · 해 질 녘 하늘 · 보스 막대 이름 · 시험 보스 */
     @GameTest(environment = "mmorpg:fortia", maxTicks = 320)
     public void fortiaArrives(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -74,7 +74,7 @@ public final class RpgFortiaTests {
         h.runAfterDelay(63, () -> {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 42000F && b.getHealth() == 42000F, "hp " + b.getHealth());
+            h.assertTrue(b.getMaxHealth() == 21000F && b.getHealth() == 21000F, "hp " + b.getHealth());
             h.assertTrue(enc.cast != null && "arrive".equals(enc.cast.id) && enc.immune, "arrival scene (immune)");
             h.assertTrue(enc.meleeAt == Long.MAX_VALUE, "engine melee off");
             Cutscene.Run run = Cutscene.runOf(p1);
@@ -90,7 +90,7 @@ public final class RpgFortiaTests {
             h.assertTrue(!enc.immune, "hittable after arriving");
             h.assertTrue(!Cutscene.watching(p1), "scene over — camera back");
             h.assertTrue(mmorpg.fabric.boss.BossSky.showing(p1), "sunset sky for the arena");
-            LOG.info("[fortia-test] OK summon (hp 42000) → arrival scene (camera · immune) → Tia actor (disguise) → fight");
+            LOG.info("[fortia-test] OK summon (hp 21000) → arrival scene (camera · immune) → Tia actor (disguise) → fight");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }

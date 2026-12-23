@@ -158,9 +158,9 @@ public final class RpgVoidKnightGallery extends RpgDriveGallery {
         String r = server.computeOnServer(s -> {
             Bosses.Enc e = enc();
             if (!e.immune) return "not immune while arriving";
-            return e.boss.getHealth() == 450000F ? "ok" : "hp " + e.boss.getHealth();
+            return e.boss.getHealth() == 335000F ? "ok" : "hp " + e.boss.getHealth();
         });
-        check("ok".equals(r), "arrives immune with 450000 hp (" + r + ")");
+        check("ok".equals(r), "arrives immune with 335000 hp (" + r + ")");
         waitUntil(ctx, server, t0 + BossVoidKnight.ARRIVE + 2);
         freeze(server);
         settle(server, cx, z0(), SOUTH);

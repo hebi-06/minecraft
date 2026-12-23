@@ -1077,39 +1077,39 @@ export function armorId(type, level, grade, piece) {
 export const MONSTER_ORDER = ["scarecrow", "gulon", "skeljaskrimsli", "nix", "draugr", "troll"];
 export const MONSTERS = {
   scarecrow: {
-    name: "허수아비", level: 1, hp: 30, attack: 3, every: 30, windup: 8, reach: 1.5, lungeEvery: 60,
+    name: "허수아비", level: 1, hp: 19, attack: 3, every: 30, windup: 8, reach: 1.5, lungeEvery: 60,
     speed: 0.22, chase: 1.25, knockResist: 0.2, xp: 2, xpUntil: 8, emerald: [0.2, 1, 1], scale: 0.8, box: [0.875, 2.4],
     color: [1.0, 0.82, 0.35], trait: "짚 팔 휘두르기",
     sounds: { windup: "mob.creaking.ambient", hit: "mob.creaking.attack" },
   },
   gulon: {
-    name: "굴론", level: 8, hp: 48, attack: 5, every: 20, windup: 8, reach: 1.5, lungeEvery: 32,
+    name: "굴론", level: 8, hp: 27, attack: 5, every: 20, windup: 8, reach: 1.5, lungeEvery: 32,
     speed: 0.3, chase: 1.45, knockResist: 0.2, xp: 3, xpUntil: 15, emerald: [0.35, 1, 1], scale: 1.3, box: [0.9, 1.1],
     color: [0.92, 0.42, 0.25], trait: "빠르고 자주 달려듦",
     sounds: { windup: "mob.hoglin.angry", hit: "mob.hoglin.attack" },
   },
   skeljaskrimsli: {
-    name: "스켈야스크림슬리", level: 15, hp: 70, attack: 9, every: 28, windup: 9, reach: 2.4, lungeEvery: 50,
+    name: "스켈야스크림슬리", level: 15, hp: 40, attack: 9, every: 28, windup: 9, reach: 2.4, lungeEvery: 50,
     speed: 0.25, chase: 1.3, knockResist: 0.6, xp: 5, xpUntil: 22, emerald: [0.3, 1, 2], scale: 1.3, box: [1.0, 1.4],
     color: [0.93, 0.86, 0.7], shell: 0.2, trait: "단단한 껍질: 받는 피해 -20%, 긴 목",
     sounds: { windup: "mob.ravager.ambient", hit: "mob.ravager.bite" },
   },
   nix: {
-    name: "닉스", level: 22, hp: 110, attack: 15, every: 24, windup: 9, reach: 1.8, lungeEvery: 44,
+    name: "닉스", level: 22, hp: 68, attack: 15, every: 24, windup: 9, reach: 1.8, lungeEvery: 44,
     speed: 0.26, chase: 1.35, knockResist: 0.3, xp: 9, xpUntil: 29, emerald: [0.4, 1, 2], scale: 1.1, box: [0.6, 2.0],
     color: [0.35, 0.9, 0.8], amphibious: true, onHit: { effect: "slowness", seconds: 2, amplifier: 1 },
     trait: "물의 손아귀: 맞으면 구속 II 2초, 물속에서도 쫓아옴",
     sounds: { windup: "mob.drowned.say_water", hit: "random.splash" },
   },
   draugr: {
-    name: "드라우그", level: 29, hp: 140, attack: 20, every: 26, windup: 9, reach: 2.0, lungeEvery: 48,
+    name: "드라우그", level: 29, hp: 90, attack: 20, every: 26, windup: 9, reach: 2.0, lungeEvery: 48,
     speed: 0.25, chase: 1.35, knockResist: 0.5, xp: 13, xpUntil: 36, emerald: [0.4, 2, 3], scale: 1.2, box: [0.7, 2.1],
     color: [0.45, 0.95, 1.0], undead: true, onHit: { effect: "slowness", seconds: 2, amplifier: 0 },
     trait: "언데드 (성기사 룬 1.5배, 햇빛에 타지 않음), 맞으면 구속 I 2초",
     sounds: { windup: "mob.stray.ambient", hit: "game.player.attack.strong" },
   },
   troll: {
-    name: "트롤", level: 36, hp: 230, attack: 38, every: 36, windup: 10, reach: 2.6, lungeEvery: 70,
+    name: "트롤", level: 36, hp: 140, attack: 38, every: 36, windup: 10, reach: 2.6, lungeEvery: 70,
     speed: 0.24, chase: 1.35, knockResist: 0.9, xp: 21, xpUntil: 43, emerald: [0.5, 2, 4], scale: 1.7, box: [1.0, 2.1],
     color: [0.55, 0.78, 0.3], regen: { after: 60, perSec: 0.03 }, shock: { radius: 1.8, mult: 0.5 },
     trait: "재생: 3초 안 맞으면 1초마다 3%, 내려치면 둘레 1.8칸 충격파 (절반)",
@@ -1221,7 +1221,7 @@ export const BOSS_ORDER = ["scarecrow_king", "scorpions", "kraken", "great_worm"
 export const BOSSES = {
   scarecrow_king: {
     // 2026-12-04 PC 모델 (디자인 캔버스 — 키 약 9.3칸): 크기 2.6 → 1.4, 몸 상자 1.0 × 2.6 → 1.85 × 5.4 (몸 반폭 1.3칸 그대로)
-    name: "허수아비 킹", title: "수확의 왕", level: 10, hp: 7500, scale: 1.4, box: [1.85, 5.4], speed: 0.24, color: [1.0, 0.62, 0.18],
+    name: "허수아비 킹", title: "수확의 왕", level: 10, hp: 2500, scale: 1.4, box: [1.85, 5.4], speed: 0.24, color: [1.0, 0.62, 0.18],
     arena: { theme: "harvest", radius: 16, height: 14 },
     cooldown: 600,
     // 평타: 낫 베기 (앞 부채꼴)
@@ -1229,7 +1229,7 @@ export const BOSSES = {
     // 패턴 수치
     crows: { every: [200, 260], targets: 3, windup: 26, width: 1.2, damage: 9, blind: 40 },
     bombs: { every: [240, 300], count: 5, onPlayers: 2, radius: 2.6, fuse: 50, damage: 18 },
-    prison: { every: [400, 480], from: 0.8, hold: 120, hp: 60, damage: 28 },
+    prison: { every: [400, 480], from: 0.8, hold: 120, hp: 20, damage: 28 },
     decoys: { at: [0.6, 0.25], count: 4, time: 300, silence: 120, wrongDamage: 6, failDamage: 24, stagger: 100, staggerBonus: 0.5 },
     reaping: { from: 0.4, every: 900, count: 100, safe: 2.4, perTotem: 2 },
     // 2026-12-04 새 패턴 (피해는 비율만 — 방어구 · 무기 밸런싱 뒤 다시 맞춤)
@@ -1240,10 +1240,12 @@ export const BOSSES = {
     pumpkin: { every: [360, 440], windup: 24, speed: 0.5, width: 3.0, damage: 18, knock: 1.2 },
     // 허수아비 군대: 체력 from 아래에서 한 번, 그 뒤 every 틱마다 남은 말뚝 count 개가 windup 틱 뒤 살아나 가운데로 (틱마다 speed 칸, 체력 hp),
     // 가운데 reach 칸에 닿으면 짚 폭발 (모두 damage = 짚단 감옥 실패)
-    army: { from: 0.5, every: 1200, count: 3, windup: 30, speed: 0.06, hp: 100, reach: 2.6, damage: 28 },
+    army: { from: 0.5, every: 1200, count: 3, windup: 30, speed: 0.06, hp: 33, reach: 2.6, damage: 28 },
     // 원거리 견제 (v2.3.0, 모든 보스 공통 규칙은 아래 FAR 설명): 불붙은 짚단 → 불 burn 초
     far: { name: "불붙은 짚단", look: "fire", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 11, burn: 2 },
     loot: {
+      // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
+      cubes: [3, 4],
       emerald: [8, 12], xp: 20, ticket: [1, 1, 0.3],
       stone: [3, 5], bright: [0, 1, 0.2], scroll: [0, 1, 0.1], ore: [1, 2],
     },
@@ -1259,7 +1261,7 @@ export const BOSSES = {
     units: [
       {
         // 2026-12-04 PC 모델 (디자인 캔버스): 크기 2.2 → 1.4 · 몸 상자 1.4 × 0.8 → 2.2 × 1.6 (몸 반폭 1.54칸 그대로)
-        key: "desert_scorpion", name: "거대 사막 전갈", title: "모래의 사냥꾼", short: "사막 전갈", hp: 5000, scale: 1.4, box: [2.2, 1.6], speed: 0.3, spawn: [-8, 0], textHeight: 3.0, color: [0.96, 0.8, 0.42],
+        key: "desert_scorpion", name: "거대 사막 전갈", title: "모래의 사냥꾼", short: "사막 전갈", hp: 1650, scale: 1.4, box: [2.2, 1.6], speed: 0.3, spawn: [-8, 0], textHeight: 3.0, color: [0.96, 0.8, 0.42],
         // 평타: 집게 (앞 90°, 빠름)
         melee: { reach: 3.4, cone: 90, windup: 12, every: 36, damage: 18, anim: "pinch" },
         // 독침: 가장 먼 플레이어(range 안) 발밑 초록 원 → 꼬리 독침 (피해 + 독)
@@ -1278,7 +1280,7 @@ export const BOSSES = {
       },
       {
         // 2026-12-04 PC 모델: 크기 2.8 → 1.9 · 몸 상자 1.5 × 0.9 → 2.2 × 1.6 (몸 반폭 2.1칸 그대로)
-        key: "rock_scorpion", name: "초거대 바위 전갈", title: "바위의 파수꾼", short: "바위 전갈", hp: 7000, scale: 1.9, box: [2.2, 1.6], speed: 0.2, spawn: [8, 0], textHeight: 3.8, color: [0.66, 0.58, 0.5],
+        key: "rock_scorpion", name: "초거대 바위 전갈", title: "바위의 파수꾼", short: "바위 전갈", hp: 2300, scale: 1.9, box: [2.2, 1.6], speed: 0.2, spawn: [8, 0], textHeight: 3.8, color: [0.66, 0.58, 0.5],
         // 평타: 집게 내려찍기 (앞 120°, 느리고 셈)
         melee: { reach: 4.3, cone: 120, windup: 20, every: 50, damage: 24, anim: "slam" },
         // 바위 던지기: 플레이어 count 명 발밑 갈색 원 → 바위가 날아와 떨어짐 (피해 + 느림)
@@ -1298,6 +1300,8 @@ export const BOSSES = {
     symbiosis: { distance: 7, cut: 0.6 },
     enrage: { damage: 1.4, cd: 0.7, move: 1.25 },
     loot: {
+      // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
+      cubes: [3, 4],
       emerald: [12, 18], xp: 35, ticket: [1, 1, 0.5],
       stone: [5, 8], bright: [0, 1, 0.35], scroll: [0, 1, 0.15], ore: [2, 3],
     },
@@ -1309,7 +1313,7 @@ export const BOSSES = {
   // - 보스 재료: 칠흑 먹물(그림자 단검) · 심해의 눈(리치의 지팡이) → 대장장이 "보스 무기 제작"
   kraken: {
     // 2026-12-04 PC 모델 (폭 약 17 · 높이 약 8.9블록 — 전 모델 폭 13.5 의 1.28배): 몸 상자 3.9 × 6.8 블록 (반폭은 전과 같음)
-    name: "크라켄", title: "심해의 군주", level: 25, hp: 15000, scale: 0.85, box: [4.6, 8.0], speed: 0, color: [0.3, 0.78, 0.9], textHeight: 3.2,
+    name: "크라켄", title: "심해의 군주", level: 25, hp: 5800, scale: 0.85, box: [4.6, 8.0], speed: 0, color: [0.3, 0.78, 0.9], textHeight: 3.2,
     arena: { theme: "sunken", radius: 20, height: 14 },
     cooldown: 900,
     // 움직이지 않음: 발 높이 = 바닥 + y (촉수가 바닥에 닿음, 가운데 제단 블록은 몸 아래), 몸 돌리기 한 틱에 turn 도까지
@@ -1326,7 +1330,7 @@ export const BOSSES = {
     whirl: { from: 0.85, every: [520, 600], first: 300, time: 110, radius: 17, tug: 10, strength: 0.32, crush: 7, damage: 100 },
     // 촉수 소환 (체력 at): 네 물구덩이에서 촉수 (체력 hp, 크기 scale, life 틱 뒤 물러남). 살아 있는 촉수마다 크라켄 회복 (초당 최대 체력 × heal)
     //   촉수는 every 틱마다 둘레 radius 칸 휘두르기 (windup 예고 → 피해 + 속박 root). 모두 베면 크라켄 그로기 stagger 틱 (받는 피해 +bonus)
-    tentacles: { at: [0.8, 0.45], hp: 380, scale: 0.6, box: [3.333, 10], life: 680, heal: 0.0015, every: 80, radius: 3.2, windup: 24, damage: 36, root: 20, stagger: 120, bonus: 0.4 },
+    tentacles: { at: [0.8, 0.45], hp: 145, scale: 0.6, box: [3.333, 10], life: 680, heal: 0.0015, every: 80, radius: 3.2, windup: 24, damage: 36, root: 20, stagger: 120, bonus: 0.4 },
     // 해일 (체력 at, 촉수가 없을 때): windup 틱 예고 → 물결이 speed 칸/초로 필드를 가로지름.
     //   물결이 지나갈 때 기둥의 그림자 (물결 반대쪽 기둥 뒷면에서 depth 칸 안, 폭 = 기둥 폭 + pad) 에 없으면 즉사
     //   물결은 필드 둘레 6칸(성문 밖 가까이)까지 휩쓺
@@ -1352,6 +1356,8 @@ export const BOSSES = {
     // 원거리 견제 (v2.3.0): 먹물 포탄 → 실명 (크라켄에게서 멀리 떨어진 사람)
     far: { name: "먹물 포탄", look: "ink", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 26, effect: { id: "blindness", ticks: 30, amp: 0 } },
     loot: {
+      // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
+      cubes: [4, 5],
       emerald: [16, 24], xp: 50, ticket: [1, 1, 0.6],
       stone: [6, 9], bright: [0, 1, 0.5], scroll: [0, 1, 0.2], ore: [2, 4],
       kraken_ink: [2, 3, 0.25], kraken_eye: [2, 3, 0.25],
@@ -1366,7 +1372,7 @@ export const BOSSES = {
   // - 보스 재료: 파쇄의 송곳니(발뭉) · 대지의 심장석(대지의 심판) → 대장장이 "보스 무기 제작"
   great_worm: {
     // 2026-12-04 PC 모델 (키 약 11.8 · 앞뒤 약 10.9블록 — 전 모델 앞뒤 10.5 의 1.04배): 몸 상자 3 × 7.2 블록 그대로
-    name: "거대 웜", title: "대지의 포식자", level: 25, hp: 15000, scale: 1.0, box: [3.0, 7.2], speed: 0, color: [0.93, 0.55, 0.4], textHeight: 4,
+    name: "거대 웜", title: "대지의 포식자", level: 25, hp: 5800, scale: 1.0, box: [3.0, 7.2], speed: 0, color: [0.93, 0.55, 0.4], textHeight: 4,
     arena: { theme: "deep", radius: 19, height: 16 },
     cooldown: 900,
     // 움직이지 않음 (굴에 박힘): 발 높이 = 바닥 + y, 몸 돌리기 한 틱에 turn 도까지
@@ -1402,10 +1408,12 @@ export const BOSSES = {
     collapse: { from: 0.7, every: [660, 740], first: 0, sink: 20, warn: 40, rise: 16, radius: 4.5, damage: 44, rise_damage: 44, trap: 60, refill: 400 },
     // 2026-12-04 포식자의 포효 (체력 from 아래 · 2페이즈, 큰 패턴): 가운데 굴로 옮겨 (move 틱 예고) 울부짖음 → 돌 rocks 개 (예고 rockWindup · 반지름 rockRadius ·
     //   피해 rockDamage — 진동 감지의 돌과 같음) + 대각선 굴 넷에서 웜 유충 (체력 larvaHp) 이 가운데 굴로 기어감 (틱마다 speed 칸) → reach 칸 안에 닿은 유충마다 최대 체력 × heal 회복
-    howl: { from: 0.5, every: [1180, 1240], move: 24, rocks: 6, rockWindup: 36, rockRadius: 1.6, rockDamage: 40, larvaHp: 150, speed: 0.07, reach: 2.0, heal: 0.02 },
+    howl: { from: 0.5, every: [1180, 1240], move: 24, rocks: 6, rockWindup: 36, rockRadius: 1.6, rockDamage: 40, larvaHp: 58, speed: 0.07, reach: 2.0, heal: 0.02 },
     // 원거리 견제 (v2.3.0): 바위 뱉기 → 느려짐
     far: { name: "바위 뱉기", look: "rock", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 26, effect: { id: "slowness", ticks: 40, amp: 0 } },
     loot: {
+      // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
+      cubes: [4, 5],
       emerald: [16, 24], xp: 50, ticket: [1, 1, 0.6],
       stone: [6, 9], bright: [0, 1, 0.5], scroll: [0, 1, 0.2], ore: [2, 4],
       worm_fang: [2, 3, 0.25], worm_heart: [2, 3, 0.25],
@@ -1421,7 +1429,7 @@ export const BOSSES = {
   // - 독의 해자: 해자 물에 들어가 있으면 1초마다 마법 피해. 보스 재료 없음
   jormungandr: {
     // 2026-12-04 PC 모델 (크기 0.7 — 머리 가운데가 원점, 맞는 곳 = 머리 둘레 3 × 5.3칸): 몸 길이 약 20칸 (전 16.4칸의 1.2배), 목을 높이 세움 (머리 약 4 ~ 5칸)
-    name: "요르문간드", title: "세계를 휘감은 뱀", level: 32, hp: 22000, scale: 0.7, box: [4.3, 7.6], speed: 0, color: [0.3, 0.86, 0.62], textHeight: 5.6,
+    name: "요르문간드", title: "세계를 휘감은 뱀", level: 32, hp: 9050, scale: 0.7, box: [4.3, 7.6], speed: 0, color: [0.3, 0.86, 0.62], textHeight: 5.6,
     // 필드: 섬 반지름 island (흰 고리 safe 안 = 범람 때 안전), 해자 = island ~ moat (물 1칸 깊이), 그 밖은 둑과 담장
     //   2026-12-04 섬 우물 넷 (대각선 반지름 well) · 갈비뼈 다리 둘 (x ±ribX, 남쪽 — ArenaThemes.isle)
     arena: { theme: "isle", radius: 20, height: 14, island: 13, moat: 18.5, safe: 7, well: 8.5, ribX: 5 },
@@ -1459,7 +1467,7 @@ export const BOSSES = {
     // 2026-12-04 허물 벗기 (체력 from 아래, 큰 패턴 — 그 뒤 every 틱마다, 허물이 남아 있으면 미룸): 몸을 비틀어 windup 틱에 허물 (체력 hp) 이 목뿌리 behind 칸 뒤 해자에 떠오름 →
     //   해자를 따라 틱마다 drift 칸 떠다니며 cloud 틱마다 독 구름 (반지름 cloudRadius · 피해 cloudDamage · 독 poison 틱).
     //   허물이 남아 있는 동안 요르문간드가 받는 피해 × (1 − reduce)
-    shed: { from: 0.6, every: [1000, 1000], first: 0, windup: 36, hp: 600, behind: 4.0, drift: 0.05, cloud: 80, cloudRadius: 3.0, cloudDamage: 30, poison: 60, reduce: 0.3 },
+    shed: { from: 0.6, every: [1000, 1000], first: 0, windup: 36, hp: 245, behind: 4.0, drift: 0.05, cloud: 80, cloudRadius: 3.0, cloudDamage: 30, poison: 60, reduce: 0.3 },
     // 2026-12-04 갈비뼈 다리 (체력 from 아래 · 2페이즈, 큰 패턴): 다리 곁 해자로 옮겨 솟구침 (move 틱) → 섬 위로 머리를 들어 독을 토함 (spew 틱 뒤 독이 깔림) →
     //   필드 바닥 전체가 poison 틱 독에 잠김 (깔릴 때 피해 damage = 독해 범람과 같음 · 독 poisonFx 틱, 1초마다 tick) — 갈비뼈 다리 · 가로대 위 (해자 위 2칸) 는 안전.
     //   독이 깔린 뒤 slamAfter 틱에 사람이 많은 다리 위 붉은 줄 warn 틱 → 꼬리 내려치기 (그 다리 위 피해 slamDamage + 밀림) → 꼬리가 lie 틱 다리에 걸침 (때리면 피해 × mult).
@@ -1470,6 +1478,8 @@ export const BOSSES = {
     // 원거리 견제 (v2.3.0): 독 뱉기 → 독 (머리에서 멀리 떨어진 사람)
     far: { name: "독 뱉기", look: "venom", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 52, effect: { id: "poison", ticks: 60, amp: 0 } },
     loot: {
+      // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
+      cubes: [4, 5],
       emerald: [22, 32], xp: 70, ticket: [1, 1, 0.8],
       stone: [8, 12], bright: [1, 1, 0.4], scroll: [0, 1, 0.3], ore: [3, 5],
     },
@@ -1485,7 +1495,7 @@ export const BOSSES = {
   // - 높은 곳: 날개로 쳐서 떨어뜨림. 보스 재료: 세계수의 가지(궁니르) · 타락한 세계수 뿌리(간반테인)
   nidhogg: {
     // 2026-12-04 PC 모델 (크기 1.0): 몸 길이 약 17칸 · 날개 폭 14.5칸 · 머리 높이 약 7칸 (네 다리로 서서 목을 세움), 맞는 곳 = 몸 둘레 4 × 5.5칸
-    name: "니드호그", title: "세계수를 갉는 흑룡", level: 38, hp: 25000, scale: 1.0, box: [4.0, 5.5], speed: 0, color: [0.82, 0.22, 0.42], textHeight: 6.2,
+    name: "니드호그", title: "세계수를 갉는 흑룡", level: 38, hp: 15000, scale: 1.0, box: [4.0, 5.5], speed: 0, color: [0.82, 0.22, 0.42], textHeight: 6.2,
     // 필드: 대각선 네 곳 담장 탑에서 세계수의 뿌리가 필드로 휘어 들어옴 (탑 위 arch 칸 높이 → 가운데에서 ground 칸 거리에서 땅에 닿음)
     arena: { theme: "roots", radius: 22, height: 20, arch: 8, ground: 12 },
     cooldown: 900,
@@ -1535,6 +1545,8 @@ export const BOSSES = {
     // 원거리 견제 (v2.3.0): 독 가시 → 시듦 (몸에서 멀리 떨어진 사람)
     far: { name: "독 가시", look: "spike", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 60, effect: { id: "wither", ticks: 40, amp: 0 } },
     loot: {
+      // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
+      cubes: [5, 6],
       emerald: [28, 40], xp: 90, ticket: [2, 2, 0.3],
       stone: [10, 14], bright: [1, 1, 0.6], scroll: [0, 1, 0.45], ore: [4, 6],
       ygg_branch: [2, 3, 0.25], ygg_root: [2, 3, 0.25],
@@ -1552,7 +1564,7 @@ export const BOSSES = {
   // - 높은 곳: 뛰어올라 끌어내림. 보스 재료: 스콜의 불꽃 송곳니(클라우 솔라스) · 하티의 달빛 갈기(아르테미스의 은활)
   skoll_hati: {
     // 2026-12-04 PC 모델 (머리 둘 거대 늑대 — 길이 약 11칸 · 키 약 6칸) — 크기 0.9
-    name: "스콜과 하티", title: "해와 달을 쫓는 늑대", level: 38, hp: 27000, scale: 0.9, box: [4.2, 4.6], speed: 0, color: [1.0, 0.72, 0.3], textHeight: 4.6,
+    name: "스콜과 하티", title: "해와 달을 쫓는 늑대", level: 38, hp: 15000, scale: 0.9, box: [4.2, 4.6], speed: 0, color: [1.0, 0.72, 0.3], textHeight: 4.6,
     // 필드: 해와 달의 돌 고리 (눈 덮인 들판, 가운데 해·달 원판 반지름 disc, 선돌 8개가 가운데에서 stones 칸)
     arena: { theme: "stones", radius: 22, height: 16, disc: 7, stones: 19.5 },
     cooldown: 900,
@@ -1593,7 +1605,7 @@ export const BOSSES = {
     // 2026-12-04 해와 달의 사슬 (체력 from 아래, 약 35초마다): 울부짖으면 깨어난 머리 쪽 선돌 넷 (낮 = 동쪽 해 · 밤 = 서쪽 달, 황혼 = 여덟) 의 눈에서 원판 가운데로
     //   빛 줄 windup 틱 → last 틱 동안 빛 벽 (반폭 width 칸, 닿으면 tick 틱마다 피해 damage (태양 바퀴와 같음) + 해 = 불 burn 초 / 달 = 느림 slow 틱) — 그동안 물어뜯기 · 도약을 이어 씀.
     //   예고 동안 선돌 (맞는 소품, 체력 hp) 을 깨면 그 줄은 나오지 않고 그 선돌은 dark 틱 동안 눈빛이 꺼짐 (그동안 사슬에 안 씀)
-    chains: { from: 0.6, every: [680, 740], first: 0, windup: 30, last: 120, width: 1.0, tick: 10, damage: 50, burn: 3, slow: 40, hp: 160, dark: 600 },
+    chains: { from: 0.6, every: [680, 740], first: 0, windup: 30, last: 120, width: 1.0, tick: 10, damage: 50, burn: 3, slow: 40, hp: 89, dark: 600 },
     // 2026-12-04 일식 (황혼부터 · 2페이즈, every 틱마다, 황혼 first 틱 뒤 처음): 두 머리가 하늘로 울부짖음 → 하늘이 어두워지고 원판의 해 · 달 그림이 가장자리부터
     //   검게 먹혀 들어감 (time 틱) → 다 먹히면 원판에서 일식 폭발 (필드 전체 — 피해 damage = 물어뜯기의 3배, 즉사 아님).
     //   time 틱 안에 최대 체력 stop 만큼 깎으면 멈추고 tired 틱 동안 지침 (받는 피해 +bonus). 선돌 뒤 (원판 반대쪽 — 선돌 가운데 줄에서 shadeWidth 칸) 는 피해 × shade
@@ -1601,6 +1613,8 @@ export const BOSSES = {
     // 원거리 견제 (v2.3.0): 낮 = 태양 불씨 (불), 밤 = 달 서리 (느림 II). 황혼에는 번갈아
     far: { name: "태양 불씨", look: "fire", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 60, burn: 2, night: { name: "달 서리", look: "frost", effect: { id: "slowness", ticks: 40, amp: 1 } } },
     loot: {
+      // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
+      cubes: [5, 6],
       emerald: [28, 40], xp: 90, ticket: [2, 2, 0.3],
       stone: [10, 14], bright: [1, 1, 0.6], scroll: [0, 1, 0.45], ore: [4, 6],
       skoll_fang: [2, 3, 0.25], hati_mane: [2, 3, 0.25],
@@ -1619,7 +1633,7 @@ export const BOSSES = {
   // - 모닥불 곁에서는 느림이 풀림 · 높은 곳(첨탑·성문 기둥): 끌어내림 · 원거리 견제: 얼음 창 (느림 II)
   // - 보스 재료: 이미르의 서리 심장(그람) · 태초의 거인 뼈(아이기스의 방패)
   ymir: {
-    name: "이미르", title: "태초의 서리 거인", level: 40, hp: 38000, scale: 4, box: [0.9, 2.3], speed: 0, color: [0.55, 0.86, 1.0], textHeight: 4.2,
+    name: "이미르", title: "태초의 서리 거인", level: 40, hp: 17500, scale: 4, box: [0.9, 2.3], speed: 0, color: [0.55, 0.86, 1.0], textHeight: 4.2,
     // 필드: 태초의 빙원 (가운데 얼어붙은 호수 반지름 lake, 대각선 모닥불 넷이 가운데에서 fires 칸, 모닥불 곁 = warm 칸 안)
     arena: { theme: "glacier", radius: 24, height: 20, lake: 6, fires: 14, warm: 3.5 },
     cooldown: 1200,
@@ -1641,7 +1655,8 @@ export const BOSSES = {
     icicles: { every: [360, 420], first: 240, radius: 2.6, windup: 28, extra: 3, damage: 70, slow: 40 },
     // 균열 → 무릎 꿇기: 몸 가까이(근접 보너스 거리)에서 준 피해만큼 금 (멀리서 준 피해는 × far). need 가 차면 time 틱 동안 무릎을 꿇음 (공격 없음, 받는 피해 +bonus "빈틈"),
     //   일어난 뒤 lock 틱 동안은 금이 가지 않음. 등장·숨결·뛰는 동안에도 금이 가지 않음
-    crack: { need: 3000, far: 0.25, time: 100, lock: 200, bonus: 0.5 },
+    // 2026-12-23 need 3000 → 1400: 체력을 다시 맞춘 만큼 (38000 → 17500 — 한 싸움의 무릎 꿇기 수가 예전과 같게)
+    crack: { need: 1400, far: 0.25, time: 100, lock: 200, bonus: 0.5 },
     // 니플헤임의 숨결 (체력 at, 즉사): 가운데로 leap 틱 동안 뛰어옴 (그동안 무적) → windup 틱 숨을 들이쉼 → 내쉼: 불이 켜진 모닥불 곁이 아니면 얼어붙어 즉사.
     //   꺼진 불은 relight 틱 뒤 다시 켜짐
     breath: { at: [0.65, 0.3], leap: 20, windup: 140, relight: 200 },
@@ -1654,6 +1669,8 @@ export const BOSSES = {
     // 원거리 견제 (v2.3.0): 얼음 창 → 느림 II
     far: { name: "얼음 창", look: "ice", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 75, effect: { id: "slowness", ticks: 30, amp: 1 } },
     loot: {
+      // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
+      cubes: [5, 6],
       emerald: [34, 48], xp: 120, ticket: [2, 2, 0.6],
       stone: [12, 16], bright: [1, 1, 0.8], scroll: [1, 1, 0.3], ore: [5, 7],
       ymir_heart: [2, 3, 0.25], ymir_bone: [2, 3, 0.25],
@@ -1680,7 +1697,7 @@ export const BOSSES = {
   // - 예고 시간 (windup): 원·띠·줄의 한가운데에서 걸어서 (4.3칸/초) 밖까지 + 반응 0.6초 (모바일) 안에 비킬 수 있게 (시험 surtr_test 가 확인)
   // - 마법 피해 (업화 폭발 failDamage · 부서진 칼의 라그나로크 brokenDamage) 는 갑옷으로 줄지 않음: 50렙 체력 약 151 의 40% · 50% (분노 × 1.1)
   surtr: {
-    name: "수르트", title: "무스펠헤임의 불의 거인", level: 50, tier: "transcend", hp: 90000, scale: 10, box: [1.0, 3.3], speed: 0, color: [1.0, 0.42, 0.12], textHeight: 3,
+    name: "수르트", title: "무스펠헤임의 불의 거인", level: 50, tier: "transcend", hp: 25000, scale: 10, box: [1.0, 3.3], speed: 0, color: [1.0, 0.42, 0.12], textHeight: 3,
     // 보스 막대가 보이는 거리 (필드 반지름 44 + 성문 밖 둑까지, 공통 BOSS.hudRange 대신)
     hudRange: 72,
     // 피해 숫자를 때린 사람 쪽 몸 겉면 (눈높이)에 띄움 (몸이 10칸 넓어서 가운데에 띄우면 멀리 보임)
@@ -1732,7 +1749,7 @@ export const BOSSES = {
     // 세계를 태우는 불꽃 (체력 from 아래, 끝날 때까지): 재사용 대기 × cd, 주는 피해 × dmg
     enrage: { from: 0.5, cd: 0.85, dmg: 1.1 },
     // 부위 파괴: 드러난 핵의 체력 (싸움 동안 이어짐)
-    parts: { sword: 5000, fist: 3500, crown: 4000 },
+    parts: { sword: 1400, fist: 970, crown: 1100 },
     // 부위를 부수면 보상을 받는 사람마다 더 (재료 키 → 개수)
     partLoot: { sword: { laevateinn_shard: 2 }, fist: { laevateinn_shard: 1 }, crown: { muspel_heart: 1 } },
     // 높은 곳 (결정·기둥·담장·탑 위 등 선 자리의 바닥이 above 칸 넘게): grace 틱 넘게 머물면 불기둥 (피해 + 가운데 쪽으로, 사람마다 cd 틱에 한 번)
@@ -1740,6 +1757,8 @@ export const BOSSES = {
     // 원거리 견제 (v2.3.0 규칙): 무스펠의 불덩이 → 불 (왼손에서)
     far: { name: "무스펠의 불덩이", look: "fire", from: 12, every: [200, 260], first: 200, count: 2, windup: 30, radius: 3, damage: 95, burn: 3 },
     loot: {
+      // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
+      cubes: [6, 8],
       emerald: [48, 64], xp: 200, ticket: [2, 3, 0.5], ticketAdv: [1, 1, 0.25],
       stone: [16, 20], bright: [2, 2, 0.5], scroll: [1, 2, 0.5], ore: [7, 9],
       muspel_heart: [1, 2, 0.3], laevateinn_shard: [2, 3, 0.3],

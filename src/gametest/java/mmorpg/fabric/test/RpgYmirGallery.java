@@ -413,11 +413,11 @@ public final class RpgYmirGallery implements FabricClientGameTest {
             if (e == null || e.boss == null) return "no boss";
             BossYmir.M m = BossYmir.mem(e);
             if (m == null) return "no module memory";
-            if (e.boss.getHealth() != 38000F || e.boss.getMaxHealth() != 38000F) return "hp " + e.boss.getHealth();
+            if (e.boss.getHealth() != 17500F || e.boss.getMaxHealth() != 17500F) return "hp " + e.boss.getHealth();
             if (!e.immune || e.cast == null || !"arrive".equals(e.cast.id)) return "not arriving";
             return m.body.h < -8 ? "ok" : "h " + m.body.h;
         });
-        check("ok".equals(r), "Ymir appears under the frozen lake with 38000 hp, untouchable while it rises (" + r + ")");
+        check("ok".equals(r), "Ymir appears under the frozen lake with 17500 hp, untouchable while it rises (" + r + ")");
         // 솟아오르는 중 (반쯤)
         waitUntil(ctx, server, spawn + 28);
         shot(ctx, "ym_rise");

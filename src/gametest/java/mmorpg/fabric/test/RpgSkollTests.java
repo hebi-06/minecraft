@@ -22,7 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 5단계 게임 시험 (서버) — 스콜과 하티 (boss_skoll.js): 소환 (깨운 사람에게서 가장 먼 선돌 위 5칸 → 가운데로 뛰어내림 · 체력 27000),
+ * 5단계 게임 시험 (서버) — 스콜과 하티 (boss_skoll.js): 소환 (깨운 사람에게서 가장 먼 선돌 위 5칸 → 가운데로 뛰어내림 · 체력 15000),
  * 낮 → 밤 → 황혼 (속성 rpg:day · rpg:dusk · 텍스처 번호 rpg:phase, 깨어난 머리 · 약점 쪽 · 원거리 견제 모양), 약점 (잠든 머리 쪽 옆구리 ×1.3 · 노란 "약점") ·
  * 지침 (×1.25 · 하늘색 "지침", 둘 다면 곱함), 해와 달의 심판 (북쪽 가장자리로 물러나 무적 → 제 색 반원 밖은 즉사), 뛰다가 쓰러지면 땅에 · 보상 (보스 재료).
  * 필드는 신전 없이 하늘 (y 150) 의 돌 바닥 + 제단 (선돌 자리는 설계에서). 시험마다 멀리 (x -52_000 - 96 × 번호, z 56_000). 통과하면 [skoll-test] OK 줄.
@@ -51,7 +51,7 @@ public final class RpgSkollTests {
         Bosses.cast(enc, "pause", 100000);
     }
 
-    /** 소환: 깨운 사람에게서 가장 먼 선돌 위 (5칸) 에서 울부짖음 → 가운데로 뛰어내림 (포물선) · 체력 27000 · 낮 (rpg:phase 0 · rpg:day 1) */
+    /** 소환: 깨운 사람에게서 가장 먼 선돌 위 (5칸) 에서 울부짖음 → 가운데로 뛰어내림 (포물선) · 체력 15000 · 낮 (rpg:phase 0 · rpg:day 1) */
     @GameTest(environment = "mmorpg:skoll", maxTicks = 300)
     public void skollArrivesFromStone(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -71,7 +71,7 @@ public final class RpgSkollTests {
         h.runAfterDelay(63, () -> {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 27000F && b.getHealth() == 27000F, "hp " + b.getHealth());
+            h.assertTrue(b.getMaxHealth() == 15000F && b.getHealth() == 15000F, "hp " + b.getHealth());
             h.assertTrue(BossKit.hdist(b.position(), stone) < 1e-6 && Math.abs(b.getY() - c.y - 5) < 1e-6, "howls on top of the farthest stone "
                     + b.position() + " vs " + stone);
             h.assertTrue(enc.cast != null && "arrive".equals(enc.cast.id), "arrive cast");
@@ -86,7 +86,7 @@ public final class RpgSkollTests {
             h.assertTrue(BossKit.hdist(b.position(), c) < 1.5, "jumped down to the center disc " + BossKit.hdist(b.position(), c));
             h.assertTrue(enc.meleeAt == Long.MAX_VALUE, "engine melee off");
             h.assertTrue(BossKit.hdist(enc.home, b.position()) < 1e-6, "engine pose (home = body)");
-            LOG.info("[skoll-test] OK summon (hp 27000) on the farthest stone (h 5) → leap to the center, day look");
+            LOG.info("[skoll-test] OK summon (hp 15000) on the farthest stone (h 5) → leap to the center, day look");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }

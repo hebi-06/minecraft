@@ -392,10 +392,10 @@ public final class RpgScorpionsGallery implements FabricClientGameTest {
             Bosses.Unit d = desert();
             Bosses.Unit k = rock();
             if (d == null || k == null || d.boss == null || k.boss == null) return "no units";
-            if (d.boss.getHealth() != 5000F || k.boss.getHealth() != 7000F) return "hp " + d.boss.getHealth() + " · " + k.boss.getHealth();
+            if (d.boss.getHealth() != 1650F || k.boss.getHealth() != 2300F) return "hp " + d.boss.getHealth() + " · " + k.boss.getHealth();
             return BossKit.hdist(d.boss.position(), d.home) < 3 && BossKit.hdist(k.boss.position(), k.home) < 3 ? "ok" : "not at their homes";
         });
-        check("ok".equals(r), "desert (5000) west · rock (7000) east appeared (" + r + ")");
+        check("ok".equals(r), "desert (1650) west · rock (2300) east appeared (" + r + ")");
         int[] ids = server.computeOnServer(s -> new int[] {desert().boss.getId(), rock().boss.getId()});
         String rend = ctx.computeOnClient(mc -> {
             for (int id : ids) {

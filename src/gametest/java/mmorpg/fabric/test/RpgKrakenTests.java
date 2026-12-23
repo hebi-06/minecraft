@@ -36,9 +36,9 @@ import org.slf4j.LoggerFactory;
 
 /**
  * 5단계 게임 시험 (서버) — 크라켄 (boss_kraken.js) 과 엔진의 움직이지 않는 보스 (bosses.js stationary):
- * 가운데 (제단 칸, 발 = 바닥) 에 나타나 깨운 사람 쪽을 봄 · 체력 15000, 바닐라 시선으로 몸을 돌리지 않음, 밀려도 0.5초 안에 제 자리 (보던 쪽 그대로),
+ * 가운데 (제단 칸, 발 = 바닥) 에 나타나 깨운 사람 쪽을 봄 · 체력 5800, 바닐라 시선으로 몸을 돌리지 않음, 밀려도 0.5초 안에 제 자리 (보던 쪽 그대로),
  * 몸 돌리기는 한 틱에 16°, 효과 면역 (느림 · 실명 · 나약함 …),
- * 촉수 소품 (물구덩이에서 솟음 · 체력 380 · 맞는 소품 (무적 시간 · 이름표 체력 막대) · rpg_tent 동작 · 크라켄 회복 · 쓰러지면 rpg_gone → 1초 뒤 치움 ·
+ * 촉수 소품 (물구덩이에서 솟음 · 체력 145 · 맞는 소품 (무적 시간 · 이름표 체력 막대) · rpg_tent 동작 · 크라켄 회복 · 쓰러지면 rpg_gone → 1초 뒤 치움 ·
  * 넷 다 베면 그로기 +40% · 시간이 다 되면 물러남), 해일 (기둥 그림자 안 = 버팀, 밖 = 즉사), 처치 보상 (보스 재료 칠흑 먹물 · 심해의 눈) · 재사용 대기 15분.
  * 필드는 신전 없이 하늘 (y 150) 의 돌 바닥 + 제단 (특징 자리 — 물구덩이 · 기둥 — 는 설계에서; 시험마다 멀리 — x 44_000 + 96 × 번호, z 53_460).
  * 통과하면 [kraken-test] OK 줄.
@@ -136,7 +136,7 @@ public final class RpgKrakenTests {
     // ------------------------------------------------------------ 시험
 
     /**
-     * 움직이지 않는 보스: 가운데 (발 = 바닥) · 체력 15000 · 깨운 사람 쪽 (남쪽) 을 봄, 사람이 둘레를 돌아도 몸을 돌리지 않음 (바닐라 시선 없음),
+     * 움직이지 않는 보스: 가운데 (발 = 바닥) · 체력 5800 · 깨운 사람 쪽 (남쪽) 을 봄, 사람이 둘레를 돌아도 몸을 돌리지 않음 (바닐라 시선 없음),
      * 밀려도 0.5초 안에 제 자리 (보던 쪽 그대로), 몸 돌리기 16°/틱, 효과 면역
      */
     @GameTest(environment = "mmorpg:kraken", maxTicks = 260)
@@ -151,7 +151,7 @@ public final class RpgKrakenTests {
             h.assertTrue("fight".equals(enc.state) && enc.units.size() == 1 && enc.units.get(0) == enc, "one stationary unit");
             BedrockMob b = enc.boss;
             Vec3 c = Arena.arenaCenter(a);
-            h.assertTrue(b.getMaxHealth() == 15000F && b.getHealth() == 15000F, "hp " + b.getHealth());
+            h.assertTrue(b.getMaxHealth() == 5800F && b.getHealth() == 5800F, "hp " + b.getHealth());
             h.assertTrue(BossKit.hdist(b.position(), c) < 0.05 && near(b.getY(), a.y, 0.05), "at the center, feet on the floor " + b.position());
             h.assertTrue(b.isNoGravity() && b.noPhysics, "no gravity · no collision");
             // 깨운 사람 (남쪽 10칸) 쪽: 자바 각도 0 (남쪽)
@@ -199,7 +199,7 @@ public final class RpgKrakenTests {
     }
 
     /**
-     * 촉수 소환: 물구덩이 넷에서 솟음 (구덩이 1칸 아래 · 가운데를 봄 · rise 동작) · 체력 380 · 맞는 소품 (무적 시간 · 근접 보너스 · 이름표 체력 막대) ·
+     * 촉수 소환: 물구덩이 넷에서 솟음 (구덩이 1칸 아래 · 가운데를 봄 · rise 동작) · 체력 145 · 맞는 소품 (무적 시간 · 근접 보너스 · 이름표 체력 막대) ·
      * 살아 있는 동안 크라켄 회복 · 원거리 견제 쉼 → 쓰러지면 die 동작 (멈춤 0) · rpg_gone · 1초 뒤 이름표와 함께 치움 → 넷 다 베면 그로기 (+40%)
      */
     @GameTest(environment = "mmorpg:kraken", maxTicks = 300)
@@ -227,26 +227,26 @@ public final class RpgKrakenTests {
                 Vec3 c = Arena.arenaCenter(a);
                 for (BossKraken.Add t : m.adds.list) {
                     Entity e = t.e;
-                    h.assertTrue(Kit.isType(e, BossKraken.TENTACLE) && e instanceof BedrockMob bm && bm.getHealth() == 380F && bm.getMaxHealth() == 380F, "tentacle hp 380");
+                    h.assertTrue(Kit.isType(e, BossKraken.TENTACLE) && e instanceof BedrockMob bm && bm.getHealth() == 145F && bm.getMaxHealth() == 145F, "tentacle hp 145");
                     h.assertTrue(BossKit.hdist(e.position(), t.hole) < 0.05 && near(e.getY(), t.hole.y - 1, 0.05), "rises from its pool (one block down) " + e.position());
                     h.assertTrue(Math.abs(Mth.wrapDegrees(e.getYRot() - BossKit.yawTo(e.position(), new Vec3(c.x, e.getY(), c.z)))) < 1, "faces the kraken");
                     Bosses.PropInfo pi = Bosses.propInfoOf(e);
-                    h.assertTrue(pi != null && pi.max == 380 && pi.textHeight == 4 && enc.props.contains(e), "hit prop (hp 380, numbers at 4)");
+                    h.assertTrue(pi != null && pi.max == 145 && pi.textHeight == 4 && enc.props.contains(e), "hit prop (hp 145, numbers at 4)");
                     h.assertTrue(tentAnim(e).startsWith("animation.rpg.prop.kraken_tentacle.rise|"), "rise animation on rpg_tent " + tentAnim(e));
                     Display.TextDisplay label = BossKraken.labelOf(enc, e);
-                    h.assertTrue(label != null && label.getText().getString().contains("크라켄의 촉수") && label.getText().getString().contains("380"), "two-line hp label");
+                    h.assertTrue(label != null && label.getText().getString().contains("크라켄의 촉수") && label.getText().getString().contains("145"), "two-line hp label");
                 }
                 // 회복: 살아 있는 동안 크라켄이 회복 (10틱마다 최대 체력 × 0.0015 × 0.5 × 촉수 수)
-                enc.boss.setHealth(10000F);
+                enc.boss.setHealth(3000F);
                 h.runAfterDelay(20, () -> {
-                    h.assertTrue(enc.boss.getHealth() > 10000F, "kraken heals while tentacles live " + enc.boss.getHealth());
+                    h.assertTrue(enc.boss.getHealth() > 3000F, "kraken heals while tentacles live " + enc.boss.getHealth());
                     BossKraken.Add t0 = m.adds.list.get(0);
                     BedrockMob e0 = (BedrockMob) t0.e;
                     // 촉수 곁 (2칸) 에서 때림: 근접 보너스 ×1.1 → 110
                     p1.snapTo(t0.hole.x + 2, a.y, t0.hole.z, 0F, 0F);
                     h.assertTrue(hit(p1, e0, 100F), "tentacle takes the hit");
-                    h.assertTrue(near(e0.getHealth(), 270, 1e-3), "hp 380 → 270 (close bonus) " + e0.getHealth());
-                    h.assertTrue(BossKraken.labelOf(enc, e0).getText().getString().contains("270"), "label bar updated");
+                    h.assertTrue(near(e0.getHealth(), 35, 1e-3), "hp 145 → 35 (close bonus) " + e0.getHealth());
+                    h.assertTrue(BossKraken.labelOf(enc, e0).getText().getString().contains("35"), "label bar updated");
                     h.assertFalse(hit(p1, e0, 100F), "same player again within the iframes: blocked");
                     // 쓰러뜨림 → die 동작 · rpg_gone · 남은 촉수 3 → 1초 뒤 치움
                     p2.snapTo(t0.hole.x - 2, a.y, t0.hole.z, 0F, 0F);
@@ -272,7 +272,7 @@ public final class RpgKrakenTests {
                             float hp = enc.boss.getHealth();
                             h.assertTrue(hit(p2, enc.boss, 100F), "hit the staggered kraken");
                             h.assertTrue(near(hp - enc.boss.getHealth(), 140, 1e-2), "stagger +40%: took " + (hp - enc.boss.getHealth()));
-                            LOG.info("[kraken-test] OK tentacles: 4 from the pools (hp 380 · label · rise), heal, close bonus hit, die → gone → removed, all cut = stagger +40%");
+                            LOG.info("[kraken-test] OK tentacles: 4 from the pools (hp 145 · label · rise), heal, close bonus hit, die → gone → removed, all cut = stagger +40%");
                             finish(h, level, a, hold, p1, p2);
                         });
                     });

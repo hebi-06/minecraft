@@ -123,7 +123,8 @@ public final class MonstersMoreTest {
             String k = NEW.get("void").get(i);
             Obj m = mons.obj(k);
             check(m.num("level") == voidLv[i] && m.truthy("void"), k + " level " + voidLv[i] + " · void");
-            check(m.num("hp") >= 5000 && m.num("hp") <= 15000 && m.num("hp") > prevHp, k + " hp 5,000 ~ 15,000 rising " + m.num("hp"));
+            // 2026-12-23 체력 다시 맞추기 (사용자 '보통' — 정예 10초: 그 레벨 지속 딜 (CI 딜 측정) × 10초 × 0.85)
+            check(m.num("hp") >= 2000 && m.num("hp") <= 6000 && m.num("hp") > prevHp, k + " hp 2,000 ~ 6,000 rising " + m.num("hp"));
             prevHp = m.num("hp");
             Obj q = rep.obj(k);
             double eff = m.num("xp") + q.num("xp") / (q.num("count") * 2);
@@ -157,7 +158,7 @@ public final class MonstersMoreTest {
         for (String k : NEW.get("sage")) {
             Obj m = mons.obj(k);
             check(m.num("level") >= 55 && m.num("level") <= 58 && !m.truthy("void"), k + " sage level 55 ~ 58 " + m.num("level"));
-            check(m.num("hp") >= 5000 && m.num("hp") <= 16000, k + " hp 5,000 ~ 16,000 " + m.num("hp"));
+            check(m.num("hp") >= 2000 && m.num("hp") <= 6000, k + " hp 2,000 ~ 6,000 " + m.num("hp"));
             Obj q = rep.obj(k);
             double kills = Leveling.need((int) m.num("level")) / (m.num("xp") + q.num("xp") / (q.num("count") * 2));
             check(kills >= 40 && kills <= 55, k + " kills per level " + kills);
