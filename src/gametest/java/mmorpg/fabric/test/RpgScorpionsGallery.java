@@ -750,15 +750,16 @@ public final class RpgScorpionsGallery implements FabricClientGameTest {
     private void quicksand(ClientGameTestContext ctx, TestServerContext server) {
         refresh(server);
         freeze(server);
-        settle(server, BossScorpions.DESERT, -3, 0, new Vec3(-8, 0, -6));
-        server.runOnServer(s -> player(s).snapTo(cx - 8, ALTAR_Y, cz - 3.5, 0F, 0F));
+        // 2026-12-24 필드 1.5배: 구덩이 (−8, −6) → (−12, −9) (ArenaThemes — round(−8 × S)), 사람은 예전처럼 구덩이 가운데에서 북쪽으로 2.5
+        settle(server, BossScorpions.DESERT, -4.5, 0, new Vec3(-12, 0, -9));
+        server.runOnServer(s -> player(s).snapTo(cx - 12, ALTAR_Y, cz - 6.5, 0F, 0F));
         long t0 = server.computeOnServer(s -> {
             BossScorpions.quicksand(desert(), Tasks.now());
             return Tasks.now();
         });
         check(server.computeOnServer(s -> BossScorpions.mem(enc()).sands != null), "quicksand cast");
         int windup = (int) desert().def.obj("quicksand").num("windup");
-        chase(ctx, server, -8, -3.5, -8, 0, -6, 7);
+        chase(ctx, server, -12, -6.5, -12, 0, -9, 7);
         waitUntil(ctx, server, t0 + windup - 4);
         shot(ctx, "sc_sands_tele");
         waitUntil(ctx, server, t0 + windup + 30);

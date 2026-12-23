@@ -351,7 +351,8 @@ public final class RpgNidhoggGallery extends RpgDriveGallery {
         }
         double mean = steps.stream().mapToDouble(d -> d).average().orElse(0);
         double max = steps.stream().mapToDouble(d -> d).max().orElse(0);
-        check(mean > 0.38 && mean < 0.62 && max < 0.8, String.format(Locale.ROOT, "client circles smoothly (per tick mean %.3f max %.3f — server 0.5)", mean, max));
+        // 2026-12-24 필드 1.5배 (나는 원 반지름 · 같은 돌기 빠르기 — 한 틱 0.5 → 0.75): 빠르기 대신 고르게 도는지 (가장 긴 걸음이 평균의 1.35배 안)
+        check(mean > 0.3 && max < mean * 1.35, String.format(Locale.ROOT, "client circles smoothly (per tick mean %.3f max %.3f)", mean, max));
         shot(ctx, "fly");
         // 독의 비: 발밑 초록 원 + 머리에서 빛줄기 → 방울
         int rain = (int) DEF.obj("flight").obj("rain").num("windup");
@@ -643,7 +644,9 @@ public final class RpgNidhoggGallery extends RpgDriveGallery {
         ctx.waitTicks(2);
         // 숫자 앞 표시 (비틀) 는 BOSS_HINTS.marks 일 때만 — 받는 피해 +30% (100 → 130) 로 확인
         List<String> nums = numbersNear(server, 9);
-        check(nums.stream().anyMatch(t -> t.startsWith("130") || t.contains(" 130") || t.contains("130 @")), "staggered: 100 → 130 " + nums);
+        // 2026-12-24 보이는 숫자 = 보스 레벨의 단위 (UnitLevels — 130 × 단위)
+        String want = server.computeOnServer(s -> mmorpg.fabric.UnitLevels.at(enc().boss, () -> mmorpg.fabric.DamageNumbers.number(130)));
+        check(nums.stream().anyMatch(t -> t.startsWith(want + " ") || t.equals(want) || t.contains(" " + want + " ")), "staggered: 100 → 130 (" + want + ") " + nums);
         shot(ctx, "gnaw_stagger");
         // 다시 → 끝까지 갉음
         long t1 = server.computeOnServer(s -> {

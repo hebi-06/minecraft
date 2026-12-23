@@ -419,7 +419,9 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
     /** 물어뜯기 (모듈 평타): 목이 닿는 사람 쪽으로 목을 돌리며 목뿌리에서 앞 70° 붉은 부채꼴 (0.9초) → 물어뜯음 */
     private void bite(ClientGameTestContext ctx, TestServerContext server) {
         server.runOnServer(s -> placeOnCircle(Math.PI / 2));
-        chase(ctx, server, cx - 2, cz + 9.5, cx - 2, ALTAR_Y + 1, cz + 15, 7);
+        // 2026-12-24 필드 1.5배 (헤엄 원 15.75 → 23.625 · 목 · 물기 거리는 그대로): 머리에서 예전과 같은 거리 (원 안쪽 6.25 · 옆 2)
+        double sw = Arena.BOSSES.obj(KEY).obj("swim").num("radius");
+        chase(ctx, server, cx - 2, cz + sw - 6.25, cx - 2, ALTAR_Y + 1, cz + sw - 0.75, 7);
         long t0 = server.computeOnServer(s -> {
             placeOnCircle(Math.PI / 2);
             return BossJormungandr.bite(enc(), Tasks.now(), List.of(player(s))) ? Tasks.now() : -1L;
@@ -459,9 +461,10 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
     /** 꼬리 휘감기: 목뿌리 뒤 꼬리 쪽 부채꼴 (해자를 따라 12칸, 가운데에서 8칸 밖 ~ 담장 너머) 주황 1.5초 → 꼬리로 휘감음 (속박) */
     private void tail(ClientGameTestContext ctx, TestServerContext server) {
         double a = Math.toRadians(68);
-        double[] p = polar(10.5, a);
+        // 2026-12-24 필드 1.5배 (꼬리 판 안쪽 8 → 12): 가운데에서 15.75 (섬 가장자리 19.5 안)
+        double[] p = polar(15.75, a);
         server.runOnServer(s -> placeOnCircle(Math.PI / 2));
-        chase(ctx, server, p[0], p[1], cx + 2, ALTAR_Y + 1, cz + 16, 11);
+        chase(ctx, server, p[0], p[1], cx + 3, ALTAR_Y + 1, cz + 24, 11);
         long t0 = server.computeOnServer(s -> {
             placeOnCircle(Math.PI / 2);
             return BossJormungandr.tailLash(enc(), Tasks.now(), List.of(player(s))) ? Tasks.now() : -1L;
@@ -573,7 +576,9 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
         shot(ctx, "jm_ring_squeeze");
         String rad = ctx.computeOnClient(mc -> mc.level != null && mc.level.getEntity(pid) instanceof BedrockMob m ? String.format(Locale.ROOT, "%.2f", m.prop("rpg:radius"))
                 : "none");
-        check(!"none".equals(rad) && Double.parseDouble(rad) < 17, "client ring radius shrinks (" + rad + ")");
+        // 2026-12-24 필드 1.5배 (고리 시작 21.5 → 32.25): 3초 동안 3.3칸/초 — 시작보다 3칸 넘게 작음 (예전 문턱 17)
+        double ringStart = Arena.BOSSES.obj(KEY).obj("ring").num("start");
+        check(!"none".equals(rad) && Double.parseDouble(rad) < ringStart - 3, "client ring radius shrinks (" + rad + ")");
         top(ctx, server, cx + 0.01, ALTAR_Y + 34, cz + 8, cx, ALTAR_Y, cz + 1);
         waitUntil(ctx, server, t0 + windup + 120);
         shot(ctx, "jm_ring_tight");

@@ -244,10 +244,11 @@ public final class RpgRuneBreakGallery implements FabricClientGameTest {
         String tip0 = ctx.computeOnClient(mc -> tooltipOf(mc, 0));
         String tip6 = ctx.computeOnClient(mc -> tooltipOf(mc, 1));
         check(tip0.contains(want0) && tip6.contains(want6), "meteor tooltip numbers = server power (" + want0 + " · " + want6 + ")");
-        check(!tip0.contains("위력") && !tip0.contains("연출") && !tip0.contains("용도") && tip0.contains("마력 계수 1.0 · 다른 스탯 0.85") && tip0.contains("돌파 ")
-                && tip0.contains("☆3돌 총 피해") && tip0.contains(RuneTip.CONTROL), "meteor tooltip lines (" + tip0 + ")");
+        // 2026-12-22 사용자 "룬 설명 간단히 · 툴팁 TMI 빼기": 설명 + 총 피해 + 돌파만 (RuneTip.lines — 계수 · 돌파 표 · 쓰는 법은 detail)
+        check(!tip0.contains("위력") && !tip0.contains("연출") && !tip0.contains("용도") && tip0.contains("돌파 ") && tip0.contains("총 피해 ")
+                && !tip0.contains("계수"), "meteor tooltip: short lines (" + tip0 + ")");
         String spring = ctx.computeOnClient(mc -> tooltipOf(mc, 4));
-        check(spring.contains("✚ 회복 ") && spring.contains(RuneTip.BASIS_SELF), "heal tooltip (" + spring + ")");
+        check(spring.contains("✚ 회복 ") && spring.contains("돌파 "), "heal tooltip (" + spring + ")");
         ctx.getInput().pressKey(o -> o.keyInventory);
         if (!waitScreen(ctx, sc -> sc instanceof InventoryScreen, "inventory")) return;
         away(ctx);

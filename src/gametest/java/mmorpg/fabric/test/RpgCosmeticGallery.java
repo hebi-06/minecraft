@@ -258,13 +258,13 @@ public final class RpgCosmeticGallery implements FabricClientGameTest {
         int row = rowIndex(ctx, "title_slayer");
         hover(ctx, sc -> ((CosmeticScreen) sc).rowCenter(row));
         shot(ctx, "c_title_tip");
-        // 무기 탭: 활 종류 → 서리 활 장착 (칼 스킨은 그대로)
+        // 무기 탭: 활 종류 → 서리 활 장착. 2026-12-23 (0.51.5) 무기 스킨 하나로 모든 무기 (Look.weaponSkin — 마지막에 낀 스킨): 칼에도 서리 활 스킨
         click(ctx, conn, sc -> ((CosmeticScreen) sc).tabCenter("weapon"));
         int bow = Weapons.allTypes().indexOf("bow");
         click(ctx, conn, sc -> ((CosmeticScreen) sc).subCenter(bow));
         equipRow(ctx, conn, "frost_bow");
         check(waitServer(ctx, server, s -> "frost_bow".equals(Cosmetics.look(me(s)).weaponSkin("bow"))
-                && "sakura_sword".equals(Cosmetics.look(me(s)).weaponSkin("sword")), 40), "bow skin added, sword skin kept");
+                && "frost_bow".equals(Cosmetics.look(me(s)).weaponSkin("sword")), 40), "bow skin worn on every weapon (one skin for all)");
         away(ctx);
         shot(ctx, "c_weapon_bow");
     }

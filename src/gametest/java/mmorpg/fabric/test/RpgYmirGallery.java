@@ -580,7 +580,8 @@ public final class RpgYmirGallery implements FabricClientGameTest {
     /** 원거리 견제: 10칸 넘게 떨어진 사람 발밑 짙은 파란 원 + 왼손에서 얼음 창 → 떨어진 자리에 얼음 가시 (느림 II) */
     private void far(ClientGameTestContext ctx, TestServerContext server) {
         settle(server, 0, 0, SOUTH);
-        chase(ctx, server, cx - 4, cz + 16, cx - 1, ALTAR_Y + 4, cz + 3, 7);
+        // 2026-12-24 필드 1.5배 (far.from 10 → 15 · 반지름 24 → 36): 몸 겉면에서 15칸 넘게 (예전 자리 (−4, 16) 은 겉면에서 ~13칸)
+        chase(ctx, server, cx - 7, cz + 25, cx - 2, ALTAR_Y + 5, cz + 4, 8);
         long t0 = server.computeOnServer(s -> {
             Bosses.Enc e = enc();
             List<ServerPlayer> far = Bosses.farTargets(e, BossKit.fighters(e), p -> true);

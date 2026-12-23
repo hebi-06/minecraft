@@ -568,12 +568,12 @@ public final class RpgJobGallery implements FabricClientGameTest {
         shot(ctx, "job_hud_locked");
         check(ctx.computeOnClient(mc -> ClientJobBar.lock(3).equals("30렙") && ClientJobBar.lock(4).equals("40렙") && ClientJobBar.lock(0).isEmpty()),
                 "locks at 20: '" + ctx.computeOnClient(mc -> ClientJobBar.lock(0) + "' '" + ClientJobBar.lock(3) + "' '" + ClientJobBar.lock(4)) + "'");
-        // 20렙에 40렙 칼 (첫째 칸): 칸 1 ~ 3 은 든 무기의 레벨로 잠김 ("무기 40렙" — HUD 는 "무기")
+        // 20렙에 40렙 칼 (첫째 칸): 0.51.5 (2026-12-23 직업 스킬은 무기 없이 — 든 무기의 레벨로 잠그지 않음) 칸 1 ~ 3 은 열림, 칸 4 는 레벨로 잠김
         ctx.getInput().pressKey(options -> options.keyHotbarSlots[0]);
         ctx.waitTicks(10);
         shot(ctx, "job_hud_weapon_level");
-        check(ctx.computeOnClient(mc -> ClientJobBar.lock(0).equals("무기 40렙") && ClientJobBar.lock(3).equals("30렙")),
-                "weapon level lock: '" + ctx.computeOnClient(mc -> ClientJobBar.lock(0)) + "'");
+        check(ctx.computeOnClient(mc -> ClientJobBar.lock(0).isEmpty() && ClientJobBar.lock(3).equals("30렙")),
+                "held weapon level does not lock job skills: '" + ctx.computeOnClient(mc -> ClientJobBar.lock(0)) + "'");
         server.runCommand("xp set @a 40 levels");
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
@@ -589,7 +589,8 @@ public final class RpgJobGallery implements FabricClientGameTest {
         ctx.getInput().pressKey(options -> options.keyHotbarSlots[4]);
         ctx.waitTicks(10);
         shot(ctx, "job_hud_nosword");
-        check(ctx.computeOnClient(mc -> ClientJobBar.lock(0).equals("칼")), "bare hand locks the slots ('" + ctx.computeOnClient(mc -> ClientJobBar.lock(0)) + "')");
+        // 0.51.5: 맨손이어도 직업 스킬 (무기 없이)
+        check(ctx.computeOnClient(mc -> ClientJobBar.lock(0).isEmpty()), "bare hand keeps job skills open ('" + ctx.computeOnClient(mc -> ClientJobBar.lock(0)) + "')");
         ctx.getInput().pressKey(options -> options.keyHotbarSlots[0]);
         ctx.waitTicks(10);
         // 스킬 칸 창의 직업 줄 (칸 설명)
