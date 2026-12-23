@@ -1055,7 +1055,7 @@
       "cross": {"first": 160, "every": [800, 1000], "jump": 12, "windup": 60, "count": 4, "dist": 12.5, "safe": 2.8, "damage": 520, "open": 50},
       "enrage": {"limit": 12000, "warn": [6000, 2400, 1200, 600], "every": 100, "windup": 40},
       "far": {"name": "균열 파편", "look": "spike", "from": 12, "every": [240, 300], "first": 300, "count": 2, "windup": 30, "radius": 2.6, "damage": 110},
-      "loot": {"emerald": [56, 72], "xp": 260, "ticket": [3, 3, 0.5], "ticketAdv": [1, 1, 0.3], "stone": [18, 22], "bright": [2, 3, 0.5], "scroll": [1, 2, 0.6], "ore": [8, 10], "void_heart": [2, 3, 0.3], "rift_shard": [2, 3, 0.3]},
+      "loot": {"cubes": [8, 10], "emerald": [56, 72], "xp": 260, "ticket": [3, 3, 0.5], "ticketAdv": [1, 1, 0.3], "stone": [18, 22], "bright": [2, 3, 0.5], "scroll": [1, 2, 0.6], "ore": [8, 10], "void_heart": [2, 3, 0.3], "rift_shard": [2, 3, 0.3]},
       "sounds": {"summon": "block.respawn_anchor.charge", "roar": "mob.warden.roar", "swing": "entity.player.attack.sweep", "hit": "mob.warden.attack", "heavy": "item.mace.smash_ground_heavy", "step": "entity.iron_golem.step", "vanish": "entity.enderman.teleport", "rift": "block.end_portal_frame.fill", "dash": "item.trident.riptide_1", "open": "random.anvil_land", "awaken": "mob.enderdragon.growl", "cross": "mob.warden.sonic_boom", "collapse": "mob.wither.spawn", "tick": "block.note_block.basedrum", "death": "mob.warden.death"},
       "notes": ["§f· 한 방이 매우 아픈 대신 공격 전에 자세를 잡습니다 — §d보라 표시§f를 보고 피하세요", "§f· 내려베기 (앞 부채꼴) · 돌진 찌르기 (긴 줄) · 도약 내려찍기 (떨어질 원) · 회전 베기 (몸 둘레 원 — 바깥으로) · 균열 걸음 (등 뒤 균열) · 3연격", "§f· 큰 공격 뒤 1.5초 §d빈틈§f: 받는 피해 +30%", "§f· 체력 50%: §5각성§f — 더 빨라지고 베기마다 공허 검기가 날아감, §5공허 참§f (빛나는 원 안으로)", "§4· 제한 시간 10분 §f— 넘기면 §4공허 붕괴§f로 필드 안 모두 즉사"]
     },
@@ -1104,7 +1104,7 @@
       "great": {"first": 150, "every": [420, 520], "beats": 4, "safe": 4.5, "damage": 64, "open": 40},
       "_finale": "풍년가 (체력 at — 그 아래로는 깎이지 않음): 무적으로 벼락 기둥 꼭대기에 올라 북 beats 박 (한 박 beat 틱 — 박마다 낙뢰 원 둘 (반지름 radius · 한 사람 발밑 + 마당 어딘가), 마지막 last 박은 셋 — 두 박 뒤 떨어짐) → 가장 큰 벼락이 기둥에 내려앉고 시험 통과",
       "finale": {"at": 0.08, "beats": 20, "last": 6, "beat": 8, "radius": 2.6, "damage": 30},
-      "loot": {"emerald": [20, 28], "xp": 64, "ticket": [1, 1, 0.7], "stone": [7, 10], "bright": [0, 1, 0.5], "scroll": [0, 1, 0.25], "ore": [3, 4]},
+      "loot": {"cubes": [4, 5], "emerald": [20, 28], "xp": 64, "ticket": [1, 1, 0.7], "stone": [7, 10], "bright": [0, 1, 0.5], "scroll": [0, 1, 0.25], "ore": [3, 4]},
       "sounds": {"summon": "block.bell.use", "roar": "entity.lightning_bolt.thunder", "swing": "entity.player.attack.sweep", "hit": "entity.lightning_bolt.impact", "heavy": "item.mace.smash_ground_heavy", "step": "block.wood.step", "dash": "item.trident.riptide_1", "drum": "block.note_block.basedrum", "bigdrum": "entity.warden.heartbeat", "thunder": "entity.lightning_bolt.thunder", "zap": "entity.lightning_bolt.impact", "charge": "block.respawn_anchor.charge", "grain": "entity.experience_orb.pickup", "overflow": "block.beacon.deactivate", "open": "random.anvil_land", "laugh": "entity.allay.ambient_with_item", "bell": "block.bell.resonate", "death": "ui.toast.challenge_complete"},
       "notes": ["§f· 북이 울린 쪽에 §e박자 뒤 벼락§f이 떨어집니다 — 둥 · 둥 · 쾅. 주홍 표시를 보고 비키세요", "§f· 북채 연타 (앞 부채꼴) · 팔방 북 (차례로 번지는 부채꼴) · 번개 줄 (북과 북 사이) · 벼락 도약 (떨어질 원 — 뒤에 §d빈틈§f)", "§f· §e쌀알§f을 받으면 이나에에게 주는 피해가 오릅니다 (5개까지) — 그보다 많이 받으면 §c넘쳐서 감전", "§f· 체력 50%: 하늘의 §e큰 북§f — 네 박 뒤 마당 전체 벼락, §a가운데 벼락 기둥 곁§f만 안전", "§6· 쓰러뜨리는 싸움이 아닙니다 — 끝까지 받아 내면 시험 통과"]
     },
@@ -1161,7 +1161,7 @@
       "wall": {"first": 260, "every": [460, 560], "ticks": 110, "safe": 3.8, "damage": 88, "open": 44},
       "_finale": "물러서지 않는 불 (체력 at — 그 아래로는 깎이지 않음): 무적으로 창을 땅에 박고 등 뒤에 거대한 불의 여신. ticks 틱 동안 every 틱마다 불의 해일이 밀어냄 (push · far 칸 밖이면 damage) — 끝날 때 누군가 그녀 near 칸 안에 버텨 서 있으면 시험 통과, 아무도 없으면 \"물러섰잖아. 다시.\" (처음부터 다시)",
       "finale": {"at": 0.15, "ticks": 200, "near": 4.5, "every": 5, "push": 0.32, "far": 9.0, "damage": 22},
-      "loot": {"emerald": [26, 34], "xp": 90, "ticket": [1, 1, 0.8], "stone": [9, 13], "bright": [0, 1, 0.6], "scroll": [0, 1, 0.3], "ore": [4, 5]},
+      "loot": {"cubes": [5, 6], "emerald": [26, 34], "xp": 90, "ticket": [1, 1, 0.8], "stone": [9, 13], "bright": [0, 1, 0.6], "scroll": [0, 1, 0.3], "ore": [4, 5]},
       "sounds": {"summon": "block.fire.ambient", "roar": "entity.blaze.shoot", "swing": "entity.player.attack.sweep", "punch": "entity.player.attack.strong", "hit": "entity.player.attack.crit", "heavy": "item.mace.smash_ground_heavy", "step": "block.netherrack.step", "dash": "entity.ravager.roar", "fire": "entity.blaze.shoot", "flame": "item.firecharge.use", "burn": "block.fire.extinguish", "clang": "item.shield.block", "parry": "block.anvil.land", "counter": "entity.iron_golem.attack", "spear": "item.trident.throw", "spearhit": "item.trident.hit_ground", "wall": "block.chain.place", "break": "entity.zombie.break_wooden_door", "charge": "block.respawn_anchor.charge", "open": "random.anvil_land", "laugh": "entity.blaze.ambient", "bell": "block.bell.resonate", "drum": "block.note_block.basedrum", "death": "ui.toast.challenge_complete"},
       "notes": ["§f· §e안전한 곳은 늘 앞§f입니다 — 멀어지면 맞고, 다가서면 삽니다. 가장자리의 §c타는 테§f에 밀려나면 타고 포르티아가 회복합니다", "§f· 정권 연타 · 돌려차기 (그녀 품이 안전) · 박치기 돌진 · 발 박기 (§c이때는 치지 마세요§f)", "§f· 돌진의 §6금빛 번쩍임§f에 정면에서 치면 §6받아치기§f — 돌진이 멎고 §d빈틈", "§f· 체력 60%: 변장이 타오르고 포르티아 — 창 찌르기 · 방패 돌진 · 창 던지기 (§a그녀 곁§f만 안전) · 방패 내려찍기 · §e방패 성벽§f (조여 오는 줄 — 그녀 곁으로)", "§6· 쓰러뜨리는 싸움이 아닙니다 — 마지막 불의 해일을 뚫고 그녀 곁에 버텨 서면 시험 통과"]
     },
@@ -1195,7 +1195,7 @@
       "bridge": {"first": 160, "every": [800, 1000], "jump": 16, "windup": 70, "width": 3.6, "damage": 1300},
       "enrage": {"limit": 12000, "warn": [6000, 2400, 1200, 600], "every": 100, "windup": 40},
       "far": {"name": "망자의 창", "look": "soul", "from": 12, "every": [260, 320], "first": 320, "count": 2, "windup": 40, "radius": 2.8, "damage": 1300},
-      "loot": {"emerald": [64, 80], "xp": 300, "ticket": [3, 3, 0.6], "ticketAdv": [1, 1, 0.4], "stone": [20, 24], "bright": [3, 3, 0.5], "scroll": [2, 2, 0.5], "ore": [9, 11], "hel_claw": [2, 3, 0.3], "dead_mist": [2, 3, 0.3]},
+      "loot": {"cubes": [10, 12], "emerald": [64, 80], "xp": 300, "ticket": [3, 3, 0.6], "ticketAdv": [1, 1, 0.4], "stone": [20, 24], "bright": [3, 3, 0.5], "scroll": [2, 2, 0.5], "ore": [9, 11], "hel_claw": [2, 3, 0.3], "dead_mist": [2, 3, 0.3]},
       "sounds": {"summon": "entity.warden.emerge", "roar": "block.sculk_shrieker.shriek", "swing": "entity.player.attack.sweep", "hit": "entity.warden.attack_impact", "heavy": "item.mace.smash_ground_heavy", "charge": "block.respawn_anchor.charge", "hands": "entity.evoker.prepare_summon", "rise": "entity.evoker_fangs.attack", "river": "block.conduit.ambient", "wave": "entity.player.splash.high_speed", "gaze": "entity.elder_guardian.curse", "beam": "entity.warden.sonic_boom", "vanish": "entity.illusioner.mirror_move", "soul": "particle.soul_escape", "bridge": "block.beacon.power_select", "gate": "block.end_portal.spawn", "tick": "block.note_block.basedrum", "death": "entity.vex.death"},
       "notes": ["§f· 모든 공격이 매우 아픈 대신 선딜레이가 깁니다 — §b바닥 예고§f를 보고 피하세요 (방패로 막을 수 없음)", "§f· 죽음의 손톱 (앞 부채꼴) · 망자의 손 (모두의 발밑 원) · 삶과 죽음의 경계 (필드의 검은 반쪽) · 굘 강의 물결 (가로지르는 띠) · 헬의 시선 (가장 먼 사람에게 긴 줄)", "§f· 가끔 안개로 사라졌다가 누군가의 뒤에서 나타나 손톱을 휘두름", "§f· 체력 50%: §3망자의 여왕§f — 선딜레이가 짧아지고 §e걀라르 다리§f (빛나는 다리 위만 안전)", "§4· 제한 시간 10분 §f— 넘기면 §4헬헤임의 문§f으로 필드 안 모두 즉사"]
     },
@@ -1269,7 +1269,7 @@
       "gaze": {"damage": 340},
       "bridge": {"damage": 340},
       "far": {"damage": 300},
-      "loot": {"emerald": [28, 36], "xp": 160, "ticket": [1, 1, 0.5], "ticketAdv": [1, 1, 0.15], "stone": [8, 10], "bright": [1, 1, 0.3], "scroll": [1, 1, 0.3], "ore": [3, 4], "hel_claw": [1, 1, 0.15], "dead_mist": [1, 1, 0.15]}
+      "loot": {"cubes": [4, 5], "emerald": [28, 36], "xp": 160, "ticket": [1, 1, 0.5], "ticketAdv": [1, 1, 0.15], "stone": [8, 10], "bright": [1, 1, 0.3], "scroll": [1, 1, 0.3], "ore": [3, 4], "hel_claw": [1, 1, 0.15], "dead_mist": [1, 1, 0.15]}
     }
   },
   "BOSS": {

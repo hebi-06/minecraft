@@ -619,13 +619,23 @@ public final class RpgGearTests {
             ItemStack s = new ItemStack(it);
             h.assertTrue(it != null && it.island() == isle && GearItems.byId(ArmorGear.cubeId(isle.key())) == it && s.getMaxStackSize() == 64, "cube item " + isle.key());
             h.assertTrue(it.getName(s).getString().contains(isle.name() + " 장비 큐브") && mmorpg.fabric.smith.Salvage.goldOf(s) == ArmorGear.cubeGold(isle), "cube name · gold " + isle.key());
+            // 2026-12-23 등급 큐브 (섬 × 등급 다섯 — 이름에 등급, 열지 않고 분해 = 그 등급 갑옷 값)
+            for (String g : ArmorGear.cubeGrades()) {
+                mmorpg.fabric.gear.GearCubeItem gi = GearItems.cubeItem(isle.key(), g);
+                ItemStack gs = gi == null ? ItemStack.EMPTY : new ItemStack(gi);
+                h.assertTrue(gi != null && gi.island() == isle && g.equals(gi.grade()) && GearItems.byId(ArmorGear.cubeId(isle.key(), g)) == gi && gs.getMaxStackSize() == 64
+                        && gi.getName(gs).getString().contains(ArmorGear.gradeName(g) + " 장비 큐브") && mmorpg.fabric.smith.Salvage.goldOf(gs) == ArmorGear.cubeGold(isle, g),
+                        "graded cube item " + isle.key() + " " + g);
+            }
         }
+        h.assertTrue(GearItems.gradedCubes().size() == 60 && GearItems.cubes().get(0).grade() == null, "graded cubes 12 × 5 " + GearItems.gradedCubes().size());
         ServerPlayer sp = player(h);
         Husk husk = TestDummies.make(h.spawnWithNoFreeWill(EntityTypes.HUSK, 3.5F, 2F, 3.5F));
         String key = "crab";
         ArmorGear.Island want = ArmorGear.dropIsland(null, mmorpg.fabric.mob.Monsters.kind(key).level());
         h.assertTrue(want != null && want.key().equals("tides"), "crab (18렙) → 바다 섬 큐브 " + (want == null ? null : want.key()));
-        net.minecraft.world.item.Item cube = GearItems.cubeItem(want.key());
+        // 2026-12-23 등급은 떨어질 때 굴림 (난수 0 → 일반 등급 큐브)
+        net.minecraft.world.item.Item cube = GearItems.cubeItem(want.key(), "common");
         // 확률 위: 아무것도
         mmorpg.fabric.gear.GearCubes.lastDrop = ItemStack.EMPTY;
         ArmorSystem.rand = () -> 0.5;
@@ -701,6 +711,48 @@ public final class RpgGearTests {
                 int end = 0;
                 for (int i = 0; i < Inv.SIZE; i++) if (ArmorData.worn(sp.getInventory().getItem(i)) != null) end++;
                 h.assertTrue(end == 4, "nothing twice after the reveal " + end);
+                done(h, sp);
+            });
+        });
+    }
+
+    /**
+     * 2026-12-23 등급 큐브 (사용자 "해당하는 등급의 박스를 열면 그 등급에 맞게" · "보스는 상자를 많이 줌 %는 똑같이"): 사막 섬 영웅 큐브 ×2 — 난수가 0 이어도 (예전
+     * 큐브면 일반) 영웅 갑옷 · 웅크리고 열면 남은 하나도 영웅 → 보스 보상 큐브 (Bosses.cubeGift → GearCubes.bossCubes): 난수 0 = 모두 일반, 6개가 보스 몸에서 빨려
+     * 들어 가방에 한 묶음, 받은 것 글자에 수 · 등급
+     */
+    @GameTest(maxTicks = 160)
+    public void gearCubeGraded(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        ArmorGear.Island isle = ArmorGear.island("sands");
+        net.minecraft.world.item.Item hero = GearItems.cubeItem("sands", "hero");
+        sp.getInventory().setItem(sp.getInventory().getSelectedSlot(), new ItemStack(hero, 2));
+        int ticks = ArmorGear.cubeOpenTicks();
+        ArmorSystem.rand = () -> 0.0;
+        int n = mmorpg.fabric.gear.GearCubes.open(sp, InteractionHand.MAIN_HAND, false);
+        ArmorSystem.rand = Math::random;
+        List<ItemStack> got = mmorpg.fabric.gear.GearCubes.lastOpened;
+        ArmorGear.Worn w = got.size() == 1 ? ArmorData.worn(got.get(0)) : null;
+        h.assertTrue(n == 1 && sp.getMainHandItem().getCount() == 1 && w != null && "hero".equals(w.grade()) && w.def().island().equals("sands")
+                && "hero".equals(ArmorGear.gradeOf(w.def())) && w.subs().size() == ArmorGear.subCount("hero"), "hero cube → hero piece even with the lowest roll " + got);
+        h.runAfterDelay(ticks + mmorpg.fabric.quest.Loot.ABSORB_TICKS + 6, () -> {
+            int many = mmorpg.fabric.gear.GearCubes.open(sp, InteractionHand.MAIN_HAND, true);
+            List<ItemStack> more = mmorpg.fabric.gear.GearCubes.lastOpened;
+            h.assertTrue(many == 1 && sp.getMainHandItem().isEmpty() && more.size() == 1 && "hero".equals(ArmorData.worn(more.get(0)).grade()), "the other one is hero too " + more);
+            mmorpg.fabric.gear.GearCubes.flush(sp);
+            // 보스 보상 큐브: 난수 0 → 모두 일반 (한 묶음) · 보스 자리 · 레벨의 섬
+            net.minecraft.world.phys.Vec3 from = sp.position().add(2, 2, 0);
+            ArmorGear.Island bossIsle = ArmorGear.dropIsland(ArmorSystem.fieldIslandAt(sp.level(), from), 20);
+            net.minecraft.world.item.Item common = GearItems.cubeItem(bossIsle.key(), "common");
+            int before = countIn(sp, common);
+            ArmorSystem.rand = () -> 0.0;
+            String line = mmorpg.fabric.boss.Bosses.cubeGift.give(sp, sp.level(), from, 20, 6);
+            ArmorSystem.rand = Math::random;
+            h.assertTrue(line != null && line.contains("6") && line.contains(ArmorGear.gradeName("common")) && mmorpg.fabric.gear.GearCubes.lastBossCubes == 6,
+                    "boss cubes line " + line);
+            h.assertTrue(mmorpg.fabric.boss.Bosses.cubeGift.give(sp, sp.level(), from, 20, 0) == null, "no cubes → no line");
+            h.runAfterDelay(mmorpg.fabric.quest.Loot.ABSORB_TICKS + 4, () -> {
+                h.assertTrue(countIn(sp, common) == before + 6, "six common cubes flew into the bag " + (countIn(sp, common) - before));
                 done(h, sp);
             });
         });

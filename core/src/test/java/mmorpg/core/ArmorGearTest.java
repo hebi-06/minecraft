@@ -263,6 +263,37 @@ public final class ArmorGearTest {
             }
         }
         check(ArmorGear.cubeIsland("rpg:gear_cube_nowhere") == null && ArmorGear.cubeIsland("rpg:armor_sands_crit_chest") == null && ArmorGear.cubeIsland(null) == null, "not a cube");
+        // 2026-12-23 등급 큐브 (사용자 "일반 박스, 희귀 박스, 등등 초월 박스 … 해당하는 등급의 박스를 열면 그 등급에 맞게"): 섬 × 등급 다섯, 열면 늘 그 등급
+        check(ArmorGear.cubeGrades().equals(List.of("common", "rare", "noble", "hero", "transcend")), "cube grades " + ArmorGear.cubeGrades());
+        for (ArmorGear.Island i : ArmorGear.cubeIslands()) {
+            int prevGold = 0;
+            for (String g : ArmorGear.cubeGrades()) {
+                String gid = ArmorGear.cubeId(i.key(), g);
+                check(gid.equals("rpg:gear_cube_" + i.key() + "_" + g) && ArmorGear.cubeIsland(gid) == i && g.equals(ArmorGear.cubeGrade(gid))
+                        && ArmorGear.cubeName(i, g).equals(i.name() + " " + ArmorGear.gradeName(g) + " 장비 큐브") && ArmorGear.cubeTitle(i, g, false).contains(ArmorGear.gradeColor(g, false)),
+                        "graded cube id · name " + gid);
+                List<String> gl = ArmorGear.cubeLore(i, g);
+                check(gl.size() == 5 && gl.get(0).contains(i.level() + "렙") && gl.get(2).contains(ArmorGear.gradeName(g)) && !String.join(" ", gl).contains("(")
+                        && !String.join(" ", gl).contains("%"), "graded cube lore " + gl);
+                for (String l : gl) check(l.startsWith("§r"), "graded cube lore line starts plain: " + l);
+                for (double x : new double[] {0, 0.3, 0.62, 0.87, 0.99, 0.9999}) {
+                    ArmorGear.Roll r = ArmorGear.rollCube(i, g, () -> x);
+                    check(r != null && r.grade().equals(g) && r.def().island().equals(i.key()) && g.equals(ArmorGear.gradeOf(r.def())) && r.subs().size() == ArmorGear.subCount(g),
+                            "graded cube roll " + gid + " " + x + " → " + r);
+                }
+                // 열지 않고 분해 = 그 등급 갑옷을 분해한 값 (등급이 높을수록 많거나 같음)
+                int cg = ArmorGear.cubeGold(i, g);
+                check(cg == ArmorGear.salvageGold(ArmorGear.def(i.key(), i.concepts().get(0), "helmet"), g) && cg >= Math.max(1, prevGold), "graded cube gold " + gid + " " + cg);
+                prevGold = cg;
+            }
+            check(ArmorGear.cubeGrade(ArmorGear.cubeId(i.key())) == null && ArmorGear.cubeId(i.key(), null).equals(ArmorGear.cubeId(i.key()))
+                    && ArmorGear.cubeName(i, null).equals(ArmorGear.cubeName(i)) && ArmorGear.cubeLore(i, null).equals(ArmorGear.cubeLore(i))
+                    && ArmorGear.cubeGold(i, null) == ArmorGear.cubeGold(i), "old cube stays random " + i.key());
+        }
+        check(ArmorGear.cubeIsland("rpg:gear_cube_sands_nope") == null && ArmorGear.cubeGrade("rpg:gear_cube_sands_nope") == null && ArmorGear.cubeGrade("rpg:gear_cube_nowhere_rare") == null
+                && ArmorGear.cubeGrade(null) == null && ArmorGear.cubeGrade("rpg:armor_sands_crit_chest") == null, "not a graded cube");
+        check(ArmorGear.rollCube(musp, "transcend", () -> 0.0).grade().equals("transcend") && ArmorGear.rollCube(musp, "common", () -> 0.9999).grade().equals("common")
+                && ArmorGear.rollCube(null, "rare", () -> 0.5) == null, "graded cube ignores the grade weights");
         ArmorGear.Roll top = ArmorGear.rollCube(musp, () -> 0.9999);
         check(top.grade().equals("transcend") && top.def().concept().equals("raid") && top.def().piece().equals("boots") && top.subs().size() == 4, "best roll " + top);
         ArmorGear.Roll low = ArmorGear.rollCube(musp, () -> 0.0);

@@ -71,6 +71,11 @@ public final class Salvage {
             return weapon != null;
         }
 
+        /** 2026-12-23 등급 큐브의 등급 (예전 큐브 · 큐브가 아니면 null) */
+        public String cubeGrade() {
+            return cube != null && item.getItem() instanceof GearCubeItem c ? c.grade() : null;
+        }
+
         public int count() {
             return item.getCount();
         }
@@ -90,9 +95,10 @@ public final class Salvage {
             return slot < HOTBAR;
         }
 
-        /** 한 번 더 물어볼 것 (고귀 이상 · 강화한 갑옷 · 무기, 핫바에 둔 무기) */
+        /** 한 번 더 물어볼 것 (고귀 이상 · 강화한 갑옷 · 무기, 핫바에 둔 무기 · 2026-12-23 고귀 이상 등급 큐브) */
         public boolean precious() {
             if (worn != null) return gradeIndex() >= 2 || worn.enh() > 0;
+            if (cube != null) return cubeGrade() != null && ArmorGear.gradeIndex(cubeGrade()) >= 2;
             return weapon != null && (gradeIndex() >= 2 || enh() > 0 || inHotbar());
         }
 
@@ -104,18 +110,19 @@ public final class Salvage {
         /** 보이는 이름 (색 있음) */
         public String name() {
             if (weapon != null) return enh() > 0 ? mmorpg.core.Weapons.enhancedName(weapon, enh(), null) : weapon.name();
-            return worn != null ? ArmorGear.name(worn.def(), worn.grade(), worn.enh(), false) : "§e" + ArmorGear.cubeName(cube) + (count() > 1 ? " §7×" + count() : "");
+            return worn != null ? ArmorGear.name(worn.def(), worn.grade(), worn.enh(), false) : ArmorGear.cubeTitle(cube, cubeGrade(), false) + (count() > 1 ? " §7×" + count() : "");
         }
 
         /** 밝은 바탕 (창 본문) 의 이름 */
         public String darkName() {
             if (weapon != null) return (enh() > 0 ? "§0+" + enh() + " " : "") + weapon.darkName();
-            return worn != null ? ArmorGear.name(worn.def(), worn.grade(), worn.enh(), true) : ArmorGear.cubeName(cube);
+            return worn != null ? ArmorGear.name(worn.def(), worn.grade(), worn.enh(), true) : ArmorGear.cubeTitle(cube, cubeGrade(), true);
         }
 
         /** 확인 창 · 두 번 누르기의 까닭 ("강화 +3 한 영웅 무기" · "핫바에 둔 무기" — 물어보지 않는 것은 "") */
         public String preciousWhy() {
             if (!precious()) return "";
+            if (cube != null) return ArmorGear.gradeName(cubeGrade()) + " 장비 큐브";
             String kind = weapon != null ? "무기" : "갑옷";
             String grade = weapon != null ? weapon.grade().name() : ArmorGear.gradeName(worn.grade());
             if (enh() > 0) return "강화 +" + enh() + " 한 " + grade + " " + kind;
@@ -136,7 +143,7 @@ public final class Salvage {
      */
     public static int goldOf(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !enabled()) return 0;
-        if (stack.getItem() instanceof GearCubeItem c) return ArmorGear.cubeGold(c.island());
+        if (stack.getItem() instanceof GearCubeItem c) return ArmorGear.cubeGold(c.island(), c.grade());
         Weapon weapon = WeaponData.concept(stack);
         if (weapon != null) return WeaponData.givesGold(stack) && !QuestRewards.isTrial(stack) ? WeaponConcepts.salvageGold(weapon) : 0;
         if (!ArmorData.givesGold(stack)) return 0;
@@ -196,7 +203,7 @@ public final class Salvage {
         if (now.isEmpty()) Inv.set(sp, e.slot(), ItemStack.EMPTY);
         Wallet.give(sp, Economy.Kind.GOLD, gold);
         lastGold = gold;
-        String what = e.isCube() ? ArmorGear.cubeName(e.cube()) + (n > 1 ? " ×" + n : "") : e.darkName();
+        String what = e.isCube() ? ArmorGear.cubeName(e.cube(), e.cubeGrade()) + (n > 1 ? " ×" + n : "") : e.darkName();
         if (!quiet) fx(sp, gold);
         return "§2완료: " + what + " §8→ §6골드 +" + Economy.fmt(gold) + "§r";
     }
@@ -238,10 +245,11 @@ public final class Salvage {
     static List<String> lore(Entry e) {
         List<String> out = new ArrayList<>();
         if (e.isCube()) {
-            out.add("§r§7" + e.cube().name() + " 갑옷이 든 큐브 §8(착용 " + e.cube().level() + "렙)");
+            String g = e.cubeGrade();
+            out.add("§r§7" + e.cube().name() + (g == null ? "" : " " + ArmorGear.gradeColor(g, false) + ArmorGear.gradeName(g) + "§r§7") + " 갑옷이 든 큐브 §8(착용 " + e.cube().level() + "렙)");
             out.add("§r§6분해: 골드 +" + e.gold() + " §7(개당)" + (e.count() > 1 ? " §8· 모두 +" + e.gold() * e.count() : ""));
-            out.add("§r§8열면 더 높은 등급이 나올 수도 있습니다");
-            out.add(e.count() > 1 ? "§r§e누르면 하나 / 모두 고르기" : "§r§e누르면 분해");
+            if (g == null) out.add("§r§8열면 더 높은 등급이 나올 수도 있습니다");
+            out.add(e.count() > 1 ? "§r§e누르면 하나 / 모두 고르기" : e.precious() ? "§r§e누르면 확인 창" : "§r§e누르면 분해");
         } else if (e.isWeapon()) {
             Weapon w = e.weapon();
             WeaponConcepts.Concept c = WeaponConcepts.of(w);
@@ -353,7 +361,7 @@ public final class Salvage {
             form.set(13, Slot.of(Icon.sprite("icon_check"), "§a모두 분해 §6(골드 +" + e.gold() * e.count() + ")").count(e.count()));
             form.set(15, Slot.of(Icon.sprite("icon_cross"), "§c취소"));
             form.fillEmpty();
-            form.body("§0" + ArmorGear.cubeName(e.cube()) + " ×" + e.count() + "§r\n§8열지 않고 분해하면 개당 골드 §0" + e.gold() + "§r\n§8왼쪽: 하나 · 가운데: 모두 · 오른쪽: 취소§r");
+            form.body(ArmorGear.cubeTitle(e.cube(), e.cubeGrade(), true) + " §0×" + e.count() + "§r\n§8열지 않고 분해하면 개당 골드 §0" + e.gold() + "§r\n§8왼쪽: 하나 · 가운데: 모두 · 오른쪽: 취소§r");
             form.show(sp, s -> done.accept(s == 11 ? run(sp, e, 1, false) : s == 13 ? run(sp, e, 0, false) : ""));
             return;
         }

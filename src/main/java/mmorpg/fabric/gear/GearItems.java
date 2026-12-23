@@ -50,6 +50,8 @@ public final class GearItems {
     private static final Map<String, Item> BY_ID = new LinkedHashMap<>();
     /** 2026-12-11 장비 큐브 (섬 키 → 아이템) */
     private static final Map<String, GearCubeItem> CUBES = new LinkedHashMap<>();
+    /** 2026-12-23 등급 큐브 ("섬_등급" → 아이템) */
+    private static final Map<String, GearCubeItem> GRADED_CUBES = new LinkedHashMap<>();
     public static Item NPC_TOOL;
 
     private static ResourceKey<Item> key(String id) {
@@ -99,6 +101,14 @@ public final class GearItems {
             GearCubeItem item = Registry.register(BuiltInRegistries.ITEM, k, new GearCubeItem(isle, new Item.Properties().stacksTo(64).setId(k)));
             CUBES.put(isle.key(), item);
             BY_ID.put(id, item);
+            // 2026-12-23 등급 큐브 (섬 × 등급 — 등급은 떨어질 때 굴림, 열면 그 등급의 갑옷)
+            for (String grade : mmorpg.core.ArmorGear.cubeGrades()) {
+                String gid = mmorpg.core.ArmorGear.cubeId(isle.key(), grade);
+                ResourceKey<Item> gk = key(gid);
+                GearCubeItem g = Registry.register(BuiltInRegistries.ITEM, gk, new GearCubeItem(isle, grade, new Item.Properties().stacksTo(64).setId(gk)));
+                GRADED_CUBES.put(isle.key() + "_" + grade, g);
+                BY_ID.put(gid, g);
+            }
         }
         // 예전 갑옷 240 (등록만 — 가진 아이템이 사라지지 않게, 눈에 띄면 새 갑옷으로)
         for (String type : R.strings("ARMOR_TYPE_ORDER")) {
@@ -275,6 +285,16 @@ public final class GearItems {
     /** 장비 큐브 아이템 모두 (섬 차례) */
     public static List<GearCubeItem> cubes() {
         return List.copyOf(CUBES.values());
+    }
+
+    /** 2026-12-23 그 섬 · 그 등급의 등급 큐브 (grade 가 null 이면 예전 큐브 — 없으면 null) */
+    public static GearCubeItem cubeItem(String island, String grade) {
+        return grade == null ? cubeItem(island) : island == null ? null : GRADED_CUBES.get(island + "_" + grade);
+    }
+
+    /** 2026-12-23 등급 큐브 모두 (섬 차례 · 그 안에서 등급 차례) */
+    public static List<GearCubeItem> gradedCubes() {
+        return List.copyOf(GRADED_CUBES.values());
     }
 
     /** 예전 갑옷 ID 의 아이템 (없으면 null) */

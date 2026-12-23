@@ -46,6 +46,10 @@ import org.joml.Quaternionf;
  *   <li>2026-12-12 자동분해 ({@link CubeAuto} — 사람마다 고른 단계): 나온 갑옷 가운데 그 단계 이하 등급은 가방 대신 골드로 (장비 분해와 같은 값 —
  *       core ArmorGear.salvageGold). 연출은 그대로 (큐브의 색은 나온 것 가운데 가장 높은 등급 — 분해된 것도), 갑옷 대신 금화가 튀어나와 빨려 들어 지갑으로
  *       (나갔으면 바로 지갑으로). 알림에 분해된 수 · 골드, 큰 글자 · 서버 전체 알림은 가방으로 들어온 것만.</li>
+ *   <li>2026-12-23 등급 큐브 (사용자 "일반 박스, 희귀 박스, 등등 초월 박스 이런식으로 나눠서 해당하는 등급의 박스를 열면 그 등급에 맞게 나오게" · "드랍떄 일반 장비
+ *       상자가 62 희귀 장비 상자가 25 고귀가 9 영웅이 3.5 초월이 0.5% 보스는 상자를 많이 줌 %는 똑같이"): 등급은 떨어질 때 굴림 → 그 등급의 큐브 (빛기둥 · 알림이
+ *       등급 색, 영웅 이상은 큰 글자 · 서버 전체 알림 — 여기서 한 번), 열면 그 등급의 갑옷 (연출은 처음부터 그 등급 색 — 오르는 단계 없음). 보스는 처치 보상으로
+ *       여럿 ({@link #bossCubes} — 보스 설정 loot.cubes, 한 개마다 같은 확률). 예전 큐브 (등급 없음) 는 예전처럼 열 때 등급을 굴림.</li>
  * </ul>
  */
 public final class GearCubes {
@@ -97,9 +101,14 @@ public final class GearCubes {
         });
     }
 
-    /** 그 섬의 큐브 n 개 (큐브가 없는 섬이면 빈 아이템) */
+    /** 그 섬의 큐브 n 개 (예전 큐브 — 열 때 등급을 굴림, 큐브가 없는 섬이면 빈 아이템) */
     public static ItemStack stack(ArmorGear.Island island, int n) {
-        GearCubeItem item = island == null ? null : GearItems.cubeItem(island.key());
+        return stack(island, null, n);
+    }
+
+    /** 2026-12-23 그 섬 · 그 등급의 큐브 n 개 (grade 가 null 이면 예전 큐브, 없으면 빈 아이템) */
+    public static ItemStack stack(ArmorGear.Island island, String grade, int n) {
+        GearCubeItem item = island == null ? null : GearItems.cubeItem(island.key(), grade);
         return item == null ? ItemStack.EMPTY : new ItemStack(item, Math.max(1, n));
     }
 
@@ -111,7 +120,10 @@ public final class GearCubes {
 
     // ------------------------------------------------------------ 드랍
 
-    /** 몬스터를 잡았을 때 (ArmorSystem 의 처치 훅): 확률로 그 섬의 장비 큐브 하나 */
+    /**
+     * 몬스터를 잡았을 때 (ArmorSystem 의 처치 훅): 확률로 그 섬의 장비 큐브 하나 — 2026-12-23 등급은 여기서 굴림 (drop.grades 무게 · 그 등급의 큐브), 영웅 이상은
+     * 큰 글자 · 서버 전체 알림 ({@link #luck})
+     */
     static void drop(ServerPlayer sp, Entity dead, String key) {
         if (sp == null || dead == null || !(dead.level() instanceof ServerLevel level) || !ArmorGear.enabled()) return;
         double chance = ArmorGear.dropChance() * Math.max(0, Loot.dropMult.applyAsDouble(sp));
@@ -119,38 +131,99 @@ public final class GearCubes {
         mmorpg.fabric.mob.Monsters.Kind k = mmorpg.fabric.mob.Monsters.kind(key);
         double lv = k == null ? 1 : k.level();
         ArmorGear.Island isle = ArmorGear.dropIsland(ArmorSystem.fieldIslandAt(level, dead.position()), lv);
-        ItemStack cube = stack(isle, 1);
+        String grade = ArmorGear.rollGrade(ArmorSystem.rand);
+        ItemStack cube = stack(isle, grade, 1);
         if (cube.isEmpty()) return;
         Vec3 at = V.up(dead.position(), Math.max(0.5, dead.getBbHeight() * 0.6));
         Loot.absorb(sp, level, at, cube, null);
-        cubeDropFx(level, dead.position());
+        cubeDropFx(level, dead.position(), grade);
         lastDrop = cube.copy();
-        Notify.notify(sp, "§e" + ArmorGear.cubeName(isle) + "§f 획득 §7(들고 우클릭: 열기)", 50);
+        Notify.notify(sp, ArmorGear.cubeTitle(isle, grade, false) + "§f 획득 §7(들고 우클릭: 열기)", 50);
+        luck(sp, isle, grade, 1);
     }
 
-    /** 큐브가 떨어질 때: 금빛 빛기둥 · 불꽃 · 맑은 소리 (무엇이 들었는지는 아직 모름 — 등급 색은 열 때) */
-    private static void cubeDropFx(ServerLevel level, Vec3 at) {
+    /**
+     * 큐브가 떨어질 때: 빛기둥 · 불꽃 · 맑은 소리 — 2026-12-23 등급 색 (금빛 테두리 기둥 안에 등급 색 심지), 영웅 이상은 ArmorSystem.dropFx 의 큰 빛기둥 · 소리도
+     */
+    private static void cubeDropFx(ServerLevel level, Vec3 at, String grade) {
+        double[] col = grade == null ? GOLD : ArmorSystem.gradeRgb(grade);
         double h = 1.9;
-        SkillFx.fx(level, "rpg:arrow_shot", V.up(at, h), Opt.of("dir", V.UP, "speed", 0.0, "size", h, "thick", 0.28, "life", 1.1, "color", GOLD, "alpha", 0.9));
+        SkillFx.fx(level, "rpg:arrow_shot", V.up(at, h), Opt.of("dir", V.UP, "speed", 0.0, "size", h, "thick", 0.28, "life", 1.1, "color", col, "alpha", 0.9));
         SkillFx.fx(level, "rpg:arrow_shot", V.up(at, h), Opt.of("dir", V.UP, "speed", 0.0, "size", h * 0.96, "thick", 0.08, "life", 1.0, "color", SkillFx.WHITE, "alpha", 0.95));
-        SkillFx.sparks(level, V.up(at, 0.6), GOLD, 8, 2.5);
+        SkillFx.sparks(level, V.up(at, 0.6), col, 8, 2.5);
         SkillFx.play(level, "block.amethyst_block.chime", at, 1.2, 1.0);
+        if (grade != null && ArmorGear.announces(grade)) ArmorSystem.dropFx(level, at, grade);
     }
+
+    /**
+     * 2026-12-23 좋은 큐브를 얻었을 때 (영웅 이상 — drop.announceFrom): 얻은 사람에게 큰 글자, 서버 전체에 "[장비 큐브] 누구님이 초월 장비 큐브를 얻었습니다!" (n 개면 ×n)
+     */
+    static void luck(ServerPlayer sp, ArmorGear.Island isle, String grade, int n) {
+        if (sp == null || grade == null || n <= 0 || !ArmorGear.announces(grade) || !(sp.level() instanceof ServerLevel level)) return;
+        Notify.title(sp, "", ArmorGear.gradeColor(grade, false) + ArmorGear.gradeName(grade) + " 장비 큐브!", 5, 40, 15);
+        String obj = objectParticle(ArmorGear.cubeName(isle, grade));
+        Component msg = Component.literal(BedrockText.toJava("§6[장비 큐브] §f" + sp.getPlainTextName() + "§7님이 " + ArmorGear.cubeTitle(isle, grade, false) + "§7" + obj
+                + (n > 1 ? " §f" + n + "개§7" : "") + " 얻었습니다!"));
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) p.sendSystemMessage(msg);
+    }
+
+    /**
+     * 2026-12-23 보스 처치 보상의 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — Bosses 가 loot.cubes 로 굴린 수 n): 보스 자리 · 레벨의 섬 큐브 n 개, 한 개마다
+     * 등급을 굴림 (몬스터 드랍과 같은 무게). 등급마다 한 묶음이 보스 몸에서 튀어나와 빨려 듦 (Loot.absorb — 멀면 바로 가방으로), 영웅 이상은 큰 글자 · 서버 전체 알림.
+     * 받은 것 글자 ("장비 큐브 6 (일반 4 · 희귀 2)" — 없으면 null)
+     */
+    public static String bossCubes(ServerPlayer sp, ServerLevel level, Vec3 from, double bossLevel, int n) {
+        if (sp == null || level == null || n <= 0 || !ArmorGear.enabled()) return null;
+        ArmorGear.Island isle = ArmorGear.dropIsland(ArmorSystem.fieldIslandAt(level, from), bossLevel);
+        if (isle == null) return null;
+        Map<String, Integer> byGrade = new LinkedHashMap<>();
+        for (String g : ArmorGear.grades()) byGrade.put(g, 0);
+        for (int i = 0; i < n; i++) byGrade.merge(ArmorGear.rollGrade(ArmorSystem.rand), 1, Integer::sum);
+        List<String> parts = new ArrayList<>();
+        int total = 0;
+        int delay = 0;
+        Vec3 feet = VfxKit.ground(level, from);
+        for (Map.Entry<String, Integer> e : byGrade.entrySet()) {
+            int c = e.getValue();
+            ItemStack cube = c <= 0 ? ItemStack.EMPTY : stack(isle, e.getKey(), c);
+            if (cube.isEmpty()) continue;
+            total += c;
+            parts.add(ArmorGear.gradeColor(e.getKey(), false) + ArmorGear.gradeName(e.getKey()) + " " + c);
+            String grade = e.getKey();
+            Tasks.later(delay, () -> {
+                Loot.absorb(sp, level, from, cube, null);
+                cubeDropFx(level, feet, grade);
+            });
+            delay += 3;
+            luck(sp, isle, grade, c);
+        }
+        if (total == 0) return null;
+        lastBossCubes = total;
+        return "§e" + ArmorGear.cubeName(isle) + " " + total + " §7(" + String.join("§8 · ", parts) + "§7)§f";
+    }
+
+    /** 시험용: 마지막 보스 보상의 큐브 수 */
+    public static volatile int lastBossCubes;
 
     // ------------------------------------------------------------ 열기
 
     /** 큐브 n 개를 굴림 (아이템까지 — 줄 수 없는 것은 뺌) */
     public static List<Opened> roll(ArmorGear.Island island, int n) {
-        return roll(island, n, 0);
+        return roll(island, null, n, 0);
     }
 
     /**
      * 큐브 n 개를 굴림 — 자동분해 단계 autoStep (0 = 꺼짐) 이하 등급은 갑옷 대신 골드 (장비 분해와 같은 값 — 값이 0 이면 분해하지 않고 가방으로)
      */
     public static List<Opened> roll(ArmorGear.Island island, int n, int autoStep) {
+        return roll(island, null, n, autoStep);
+    }
+
+    /** 2026-12-23 등급 큐브 n 개를 굴림 (grade = 큐브의 등급 그대로 — null 이면 예전 큐브: 한 개마다 등급을 굴림) */
+    public static List<Opened> roll(ArmorGear.Island island, String grade, int n, int autoStep) {
         List<Opened> out = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            ArmorGear.Roll r = ArmorGear.rollCube(island, ArmorSystem.rand);
+            ArmorGear.Roll r = ArmorGear.rollCube(island, grade, ArmorSystem.rand);
             if (r == null) continue;
             ItemStack s = ArmorData.create(r.def(), r.grade(), r.subs(), 0);
             if (s.isEmpty()) continue;
@@ -174,13 +247,13 @@ public final class GearCubes {
         }
         ArmorGear.Island isle = cube.island();
         int n = Math.min(held.getCount(), many ? ArmorGear.cubeMulti() : 1);
-        List<Opened> got = roll(isle, n, CubeAuto.step(sp));
+        List<Opened> got = roll(isle, cube.grade(), n, CubeAuto.step(sp));
         if (got.isEmpty()) {
             Notify.warn(sp, "§c이 큐브는 열 수 없습니다");
             return 0;
         }
         if (!sp.getAbilities().instabuild) held.shrink(got.size());
-        reveal(sp, isle, got);
+        reveal(sp, isle, cube.grade(), got);
         return got.size();
     }
 
@@ -214,8 +287,8 @@ public final class GearCubes {
         return new Vec3(sp.getX(), sp.getY() + 2.6, sp.getZ());
     }
 
-    /** 연출을 시작하고, 끝나면 갑옷을 줌 */
-    private static void reveal(ServerPlayer sp, ArmorGear.Island isle, List<Opened> got) {
+    /** 연출을 시작하고, 끝나면 갑옷을 줌 (cubeGrade = 등급 큐브의 등급 — 예전 큐브는 null) */
+    private static void reveal(ServerPlayer sp, ArmorGear.Island isle, String cubeGrade, List<Opened> got) {
         ServerLevel level = sp.level();
         MinecraftServer server = level.getServer();
         UUID id = sp.getUUID();
@@ -244,12 +317,12 @@ public final class GearCubes {
         String best = best(got);
         Vec3 at = spot(sp);
         Vec3 feet = VfxKit.ground(level, new Vec3(at.x, sp.getY(), at.z));
-        show(level, sp, isle, at, feet, best, ticks, autoCount > 0);
+        show(level, sp, isle, cubeGrade, at, feet, best, ticks, autoCount > 0);
         for (int i = 0; i < got.size(); i++) {
             ItemStack pay = payouts.get(i);
             Tasks.later(ticks + i * POP_GAP, () -> deliver(server, id, o, pay, level, at));
         }
-        Tasks.later(ticks, () -> announce(server, id, level, isle, got, best));
+        Tasks.later(ticks, () -> announce(server, id, level, isle, cubeGrade, got, best));
         Tasks.later(ticks + got.size() * POP_GAP + 1, () -> OPENING.remove(id, o));
     }
 
@@ -311,7 +384,7 @@ public final class GearCubes {
      * 터질 때의 알림: 연 사람에게 나온 것 (하나 = 화면 하단 · 여럿 = 채팅 요약), 영웅 이상은 큰 글자 · 서버 전체 채팅.
      * 2026-12-12 자동분해된 것은 "→ 자동분해 골드 +N" (하나) · 요약 아래 "자동분해 N개 → 골드 +M" (여럿), 큰 글자 · 서버 전체 알림은 가방으로 들어온 것만
      */
-    private static void announce(MinecraftServer server, UUID id, ServerLevel level, ArmorGear.Island isle, List<Opened> got, String best) {
+    private static void announce(MinecraftServer server, UUID id, ServerLevel level, ArmorGear.Island isle, String cubeGrade, List<Opened> got, String best) {
         ServerPlayer sp = server == null ? null : server.getPlayerList().getPlayer(id);
         if (sp == null || sp.isRemoved()) return;
         int autoCount = 0;
@@ -337,7 +410,7 @@ public final class GearCubes {
             for (Map.Entry<String, Integer> e : byGrade.entrySet()) {
                 if (e.getValue() > 0) parts.add(ArmorGear.gradeColor(e.getKey(), false) + ArmorGear.gradeName(e.getKey()) + " " + e.getValue());
             }
-            Notify.say(sp, "§e" + ArmorGear.cubeName(isle) + " ×" + got.size() + " §7→ " + String.join("§8 · ", parts));
+            Notify.say(sp, ArmorGear.cubeTitle(isle, cubeGrade, false) + " §e×" + got.size() + " §7→ " + String.join("§8 · ", parts));
             List<String> names = new ArrayList<>();
             for (Opened g : got) {
                 if (!g.auto() && ArmorGear.gradeIndex(g.roll().grade()) >= 1 && names.size() < 6) names.add(ArmorGear.name(g.roll().def(), g.roll().grade(), 0, false));
@@ -349,6 +422,7 @@ public final class GearCubes {
         }
         if (keptBest == null || !ArmorGear.announces(keptBest)) return;
         Notify.title(sp, "", ArmorGear.gradeColor(keptBest, false) + ArmorGear.gradeName(keptBest) + " 갑옷!", 5, 40, 15);
+        if (cubeGrade != null) return; // 2026-12-23 등급 큐브: 서버 전체 알림은 떨어질 때 한 번 (luck)
         for (Opened g : got) {
             if (g.auto() || !ArmorGear.announces(g.roll().grade())) continue;
             Component msg = Component.literal(BedrockText.toJava("§6[장비 큐브] §f" + sp.getPlainTextName() + "§7님이 "))
@@ -378,24 +452,25 @@ public final class GearCubes {
      * 등급 best 에서 멈춤 — 일반이면 흰빛 그대로), ticks 틱에 부풀었다 터짐: 등급 색 터짐 · 고리 · 불꽃 · 빛기둥 (ArmorSystem.dropFx — 영웅 이상은 크게 · 소리),
      * 영웅 = 고리 · 불꽃 한 번 더, 초월 = 큰 문양 · 고리 셋 · 2초 동안 피어오르는 불꽃. auto = 자동분해된 것이 있음 (터질 때 금빛 불똥 · 모루 소리).
      */
-    private static void show(ServerLevel level, ServerPlayer sp, ArmorGear.Island isle, Vec3 at, Vec3 feet, String best, int ticks, boolean auto) {
+    private static void show(ServerLevel level, ServerPlayer sp, ArmorGear.Island isle, String cubeGrade, Vec3 at, Vec3 feet, String best, int ticks, boolean auto) {
         List<String> grades = ArmorGear.grades();
         int gi = Math.max(0, grades.indexOf(best));
-        double[] white = ArmorSystem.gradeRgb("common");
         double[] end = ArmorSystem.gradeRgb(best);
+        // 2026-12-23 등급 큐브: 처음부터 그 등급 색 (등급을 아는 큐브 — 오르는 단계 없음), 예전 큐브는 흰빛에서 한 단계씩
+        double[] white = cubeGrade != null ? end : ArmorSystem.gradeRgb("common");
         float yaw0 = (float) Math.toRadians(-sp.getYRot());
         Vec3 start = V.up(at, -0.5);
         Vfx.Fx fx = Vfx.at(level, at, ticks + 48);
-        Vfx.Prop cube = fx.prop(ArmorGear.cubeId(isle.key()), start, p -> {
+        Vfx.Prop cube = fx.prop(ArmorGear.cubeId(isle.key(), cubeGrade), start, p -> {
             p.grip(8, 8, 8).bright();
             p.outline(Vfx.rgb(white));
             p.to(start, new Quaternionf().rotateY(yaw0), 0.25, 0);
         });
         SkillFx.play(level, "random.enderchestopen", at, 1.3, 0.8);
         SkillFx.play(level, "block.enchanting_table.use", at, 1.2, 0.7);
-        // 지금 단계 (0 = 흰빛 … gi = 나온 등급) — 틱마다의 일이 읽음
-        int[] step = {0};
-        for (int k = 1; k <= gi; k++) {
+        // 지금 단계 (0 = 흰빛 … gi = 나온 등급) — 틱마다의 일이 읽음 (등급 큐브는 처음부터 gi)
+        int[] step = {cubeGrade != null ? gi : 0};
+        for (int k = 1; k <= gi && cubeGrade == null; k++) {
             final int kk = k;
             int t = CLIMB_FROM + (k - 1) * CLIMB_GAP;
             if (t >= ticks) break;

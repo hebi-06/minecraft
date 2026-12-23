@@ -1065,6 +1065,21 @@ public final class Bosses {
     public static java.util.function.ToDoubleFunction<ServerPlayer> raidMult = sp -> 1;
     public static java.util.function.ToDoubleFunction<ServerPlayer> rerollChance = sp -> 0;
 
+    /** 2026-12-23 보스 장비 큐브를 주는 쪽 (갑옷 — GearCubes.bossCubes): 사람 · 세계 · 튀어나올 자리 · 보스 레벨 · 수 → 받은 것 글자 (없으면 null) */
+    public interface CubeGift {
+        String give(ServerPlayer p, ServerLevel level, Vec3 from, double bossLevel, int n);
+    }
+
+    public static CubeGift cubeGift = (p, level, from, lv, n) -> null;
+
+    /** 보상이 튀어나올 자리: 살아 있는 보스 몸 (가운데 높이 — 4칸까지) · 없으면 필드 가운데 위 */
+    private static Vec3 lootFrom(Enc enc) {
+        for (Unit u : enc.units) {
+            if (valid(u.boss)) return u.boss.position().add(0, Math.min(4, Math.max(1, u.boss.getBbHeight() * 0.5)), 0);
+        }
+        return enc.center.add(0, 1.5, 0);
+    }
+
     /** n 개를 64 씩 묶어 줌 */
     private static void giveMany(ServerPlayer p, Item item, int n) {
         if (item == null) return;
@@ -1100,11 +1115,11 @@ public final class Bosses {
         }
         // 2026-12-04 레이드 드랍 (갑옷 약탈 · 부옵션): 아이템 줄의 덤 확률 × 배율, 초월 「약탈」 은 아이템을 한 번 더 굴림
         double raidMul = Math.max(1, raidMult.applyAsDouble(p));
-        rollItems(got, p, L, more, raidMul);
+        rollItems(got, p, L, more, raidMul, enc);
         double reroll = rerollChance.applyAsDouble(p);
         if (reroll > 0 && random() < reroll) {
             got.add("§5약탈! §f보상 아이템 한 번 더");
-            rollItems(got, p, L, more, raidMul);
+            rollItems(got, p, L, more, raidMul, enc);
         }
         got.addAll(mmorpg.fabric.relic.RelicSystem.dropForBoss(p, enc.key)); // 0.43.0 아티팩트 (RELICS.drops.bosses — 사람마다)
         double xp = L.numOr("xp", 0) * Math.max(0, mmorpg.fabric.quest.Loot.xpMult.applyAsDouble(p)); // 2026-12-04 갑옷 경험치 옵션
@@ -1117,8 +1132,8 @@ public final class Bosses {
         return got;
     }
 
-    /** 보상 아이템 (룬 뽑기권 · 레이드 재료 · 보스 재료) — raidMul = 레이드 드랍 배율 */
-    private static void rollItems(List<String> got, ServerPlayer p, Obj L, Function<String, Integer> more, double raidMul) {
+    /** 보상 아이템 (룬 뽑기권 · 레이드 재료 · 보스 재료 · 2026-12-23 장비 큐브) — raidMul = 레이드 드랍 배율 */
+    private static void rollItems(List<String> got, ServerPlayer p, Obj L, Function<String, Integer> more, double raidMul, Enc enc) {
         giveTickets(got, p, rollRange(L.numbersOrNull("ticket"), raidMul), false, "룬 뽑기권");
         giveTickets(got, p, rollRange(L.numbersOrNull("ticketAdv"), raidMul), true, "고급 룬 뽑기권");
         Obj raid = R.obj("RAID_MATERIALS");
@@ -1129,6 +1144,13 @@ public final class Bosses {
         Obj mats = R.obj("BOSS_MATERIALS");
         for (String k : R.strings("BOSS_MATERIAL_ORDER")) {
             giveLoot(got, p, GearItems.byId(mats.obj(k).str("item")), rollRange(L.numbersOrNull(k), raidMul) + more.apply(k), mats.obj(k).str("name"));
+        }
+        // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — loot.cubes 개, 한 개마다 몬스터 드랍과 같은 등급 확률 · 레이드 드랍 배율도 받음).
+        // 난수 차례는 예전 줄들 뒤 (예전 보상의 정한 난수 시험이 그대로)
+        int cubes = rollRange(L.numbersOrNull("cubes"), raidMul);
+        if (cubes > 0 && enc != null && enc.dim != null) {
+            String line = cubeGift.give(p, enc.dim, lootFrom(enc), enc.def.numOr("level", 1), cubes);
+            if (line != null) got.add(line);
         }
     }
 
@@ -1994,6 +2016,15 @@ public final class Bosses {
         });
     }
 
+    /** 2026-12-23 도전 창의 장비 큐브 줄 (" · §e장비 큐브 3~4개§7" — loot.cubes 가 없으면 "") */
+    static String cubeNote(Obj loot) {
+        List<Double> c = loot == null ? null : loot.numbersOrNull("cubes");
+        if (c == null || c.size() < 2 || c.get(1) <= 0) return "";
+        int lo = (int) Math.round(c.get(0));
+        int hi = (int) Math.round(c.get(1));
+        return " · §e장비 큐브 " + (lo == hi ? String.valueOf(lo) : lo + "~" + hi) + "개§7";
+    }
+
     /** 도전 창 (레벨 · 권장 인원 · 규칙 · 보상 · 재사용 대기) */
     static MenuForm challengeMenu(ServerPlayer player, Arena.Altar a, Obj def) {
         Obj loot = def.objOrNull("loot");
@@ -2056,7 +2087,7 @@ public final class Bosses {
         String lock = a != null && a.field ? "\n§c결계: §f도전하면 결계가 닫힐 때 원 안에 있는 " + (party == null ? "사람" : "파티원") + "만 싸웁니다 §7(끝날 때까지 아무도 들어오지 못하고, 나가면 다시 못 들어옴)" : "";
         String body = (transcend ? "§c§l[초월 보스]§r " : "") + "§f" + def.strOr("title", "") + " §7— §fLv." + Js.str(def.num("level")) + with + lock
                 + "\n§7권장: " + (transcend ? "초월 장비를 갖춘 4명 파티" : def.strOr("party", "3~4명 파티 (혼자서는 사실상 어려움)")) + partyLine + BossClock.menuLine(def) + rule + notes
-                + "\n\n§7보상: 실버 · §6골드§7 · 경험치 · 룬 뽑기권" + (transcend ? " · 고급 룬 뽑기권" : "") + " · 강화 재료" + matNote
+                + "\n\n§7보상: 실버 · §6골드§7 · 경험치 · 룬 뽑기권" + (transcend ? " · 고급 룬 뽑기권" : "") + " · 강화 재료" + cubeNote(loot) + matNote
                 + "\n§7잡힌 뒤 " + Js.str(Js.round(def.numOr("cooldown", 600) / 60)) + "분 동안 다시 나오지 않습니다";
         return new MenuForm("§l" + def.str("name") + "에게 도전", body).button("§4도전").button("취소");
     }

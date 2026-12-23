@@ -126,6 +126,7 @@ public final class ArmorSystem {
         mmorpg.fabric.boss.Bosses.raidMult = sp -> raid.applyAsDouble(sp) * (1 + total(sp, "raid") / 100);
         java.util.function.ToDoubleFunction<ServerPlayer> reroll = mmorpg.fabric.boss.Bosses.rerollChance;
         mmorpg.fabric.boss.Bosses.rerollChance = sp -> reroll.applyAsDouble(sp) + ArmorPowers.rerollChance(sp);
+        mmorpg.fabric.boss.Bosses.cubeGift = GearCubes::bossCubes; // 2026-12-23 보스 처치 보상의 장비 큐브 (loot.cubes)
         Loot.KillHook kill = Loot.killHook;
         Loot.killHook = (sp, dead, key) -> {
             kill.accept(sp, dead, key);
@@ -360,7 +361,7 @@ public final class ArmorSystem {
     // ------------------------------------------------------------ 섬 · 등급 색 (장비 큐브 GearCubes 가 씀)
 
     /** 섬 맵의 이 자리의 섬 ID (섬 맵 세계가 아니거나 섬 밖이면 null) */
-    static String fieldIslandAt(ServerLevel level, Vec3 at) {
+    public static String fieldIslandAt(ServerLevel level, Vec3 at) {
         if (level == null || at == null || !mmorpg.fabric.field.FieldWorld.isField(level)) return null;
         mmorpg.core.field.FieldPlan plan = mmorpg.core.field.FieldPlan.get();
         String best = null;

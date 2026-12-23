@@ -1,0 +1,6 @@
+-proc:none
+-d
+/tmp/syn
+-encoding
+UTF-8
+src/main/java/mmorpg/fabric/gear/GearItems.java

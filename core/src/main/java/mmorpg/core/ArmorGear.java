@@ -830,16 +830,58 @@ public final class ArmorGear {
         return CUBE_PREFIX + island;
     }
 
-    /** 장비 큐브 아이템 ID → 섬 (큐브가 아니면 null) */
+    /**
+     * 2026-12-23 등급 큐브 (사용자 "일반 박스, 희귀 박스, 등등 초월 박스 이런식으로 나눠서 해당하는 등급의 박스를 열면 그 등급에 맞게 나오게 할거임 그래서 큐브 분해를
+     * 둔거임" · "드랍떄 일반 장비 상자가 62 희귀 장비 상자가 25 고귀가 9 영웅이 3.5 초월이 0.5% 보스는 상자를 많이 줌 %는 똑같이"): 등급은 떨어질 때 굴림 (drop.grades
+     * 무게 — {@link #rollGrade}), 열면 그 등급의 갑옷. 아이템 ID rpg:gear_cube_&lt;섬&gt;_&lt;등급&gt; (grade 가 null 이면 예전 큐브 — 열 때 등급을 굴림)
+     */
+    public static String cubeId(String island, String grade) {
+        return grade == null ? cubeId(island) : CUBE_PREFIX + island + "_" + grade;
+    }
+
+    /** 큐브가 있는 등급 (드랍 무게가 있는 등급 — 등급 차례) */
+    public static List<String> cubeGrades() {
+        List<String> out = new ArrayList<>();
+        if (CFG == null || cube() == null) return out;
+        for (String g : grades()) if (gradeWeight(g) > 0) out.add(g);
+        return out;
+    }
+
+    /** 장비 큐브 아이템 ID → 등급 (2026-12-23 등급 큐브 — 예전 큐브 · 큐브가 아니면 null) */
+    public static String cubeGrade(String itemId) {
+        if (itemId == null || !itemId.startsWith(CUBE_PREFIX) || cube() == null) return null;
+        String rest = itemId.substring(CUBE_PREFIX.length());
+        int u = rest.lastIndexOf('_');
+        if (u <= 0) return null;
+        Island i = ISLANDS.get(rest.substring(0, u));
+        String g = rest.substring(u + 1);
+        return i != null && i.drops() && cubeGrades().contains(g) ? g : null;
+    }
+
+    /** 장비 큐브 아이템 ID → 섬 (예전 큐브 · 등급 큐브 — 큐브가 아니면 null) */
     public static Island cubeIsland(String itemId) {
         if (itemId == null || !itemId.startsWith(CUBE_PREFIX) || cube() == null) return null;
-        Island i = ISLANDS.get(itemId.substring(CUBE_PREFIX.length()));
+        String rest = itemId.substring(CUBE_PREFIX.length());
+        Island i = ISLANDS.get(rest);
+        if (i == null && cubeGrade(itemId) != null) i = ISLANDS.get(rest.substring(0, rest.lastIndexOf('_')));
         return i != null && i.drops() ? i : null;
     }
 
     /** 큐브 이름 ("사막 섬 장비 큐브") */
     public static String cubeName(Island island) {
         return island.name() + " " + cube().strOr("name", "장비 큐브");
+    }
+
+    /** 2026-12-23 큐브 이름 ("사막 섬 희귀 장비 큐브" — 색 없이, grade 가 null 이면 예전 큐브) */
+    public static String cubeName(Island island, String grade) {
+        return grade == null ? cubeName(island) : island.name() + " " + gradeName(grade) + " " + cube().strOr("name", "장비 큐브");
+    }
+
+    /** 2026-12-23 큐브 이름 (색 있음 — 섬은 노랑 · 등급 낱말부터 등급 색, dark = 밝은 바탕용 색) */
+    public static String cubeTitle(Island island, String grade, boolean dark) {
+        String head = dark ? "§0" : "§e";
+        if (grade == null) return head + cubeName(island);
+        return head + island.name() + " " + gradeColor(grade, dark) + gradeName(grade) + " " + cube().strOr("name", "장비 큐브");
     }
 
     /** 웅크리고 우클릭 한 번에 여는 큐브 수 */
@@ -901,13 +943,30 @@ public final class ArmorGear {
      * 큐브 하나를 엶: 등급 (drop.grades 무게) → 그 섬 · 그 등급의 세트 (다섯 · 깡 세트가 있는 등급은 여섯) 가운데 하나 → 부위 넷 가운데 하나 → 부옵션 (등급 수만큼). 굴릴 수 없으면 null
      */
     public static Roll rollCube(Island island, DoubleSupplier rng) {
+        return island == null ? null : rollCube(island, rollGrade(rng), rng);
+    }
+
+    /** 2026-12-23 등급 큐브를 엶: 그 등급 그대로 → 그 섬 · 그 등급의 세트 가운데 하나 → 부위 → 부옵션 (grade 가 null 이면 예전 큐브 — 등급을 굴림) */
+    public static Roll rollCube(Island island, String grade, DoubleSupplier rng) {
         if (island == null) return null;
-        String grade = rollGrade(rng);
+        if (grade == null) return rollCube(island, rng);
         String concept = rollConcept(island, grade, rng);
         if (concept == null) return null;
         String piece = PIECES.get(Math.min(PIECES.size() - 1, (int) Math.floor(rng.getAsDouble() * PIECES.size())));
         Def d = def(island.key(), concept, piece);
         return d == null ? null : new Roll(d, grade, rollSubs(d, grade, rng));
+    }
+
+    /** 2026-12-23 큐브 설명 — 등급 큐브: 섬 · 요구 레벨 · 나오는 등급 · 여는 법 (grade 가 null 이면 예전 큐브의 설명) */
+    public static List<String> cubeLore(Island island, String grade) {
+        if (grade == null || island == null) return cubeLore(island);
+        List<String> out = new ArrayList<>();
+        out.add("§r§7" + island.name() + " 갑옷 하나 · 착용 " + island.level() + "렙");
+        out.add(RULE);
+        out.add("§r" + gradeColor(grade, false) + gradeName(grade) + " 등급§r§7 갑옷이 나옵니다");
+        out.add(RULE);
+        out.add("§r§e우클릭: 열기 §8· §e웅크리고 우클릭: " + cubeMulti() + "개 한 번에");
+        return out;
     }
 
     /** 큐브 설명 (색 있는 줄): 섬 · 요구 레벨 · 등급 확률 · 여는 법 · 분해 골드 */
@@ -962,6 +1021,13 @@ public final class ArmorGear {
     public static int cubeGold(Island island) {
         Obj s = salvage();
         return s == null || island == null ? 0 : salvageGold(s.numOr("cube", 0), island.level());
+    }
+
+    /** 2026-12-23 등급 큐브 하나를 열지 않고 분해하면 받는 골드 = 그 등급 갑옷을 분해한 값 (열고 분해하는 수고를 덞 — grade 가 null 이면 예전 큐브의 값) */
+    public static int cubeGold(Island island, String grade) {
+        if (grade == null) return cubeGold(island);
+        Obj s = salvage();
+        return s == null || island == null ? 0 : salvageGold(s.obj("gold").numOr(grade, 0), island.level());
     }
 
     /** 큐브 하나를 열어 나온 갑옷을 분해할 때의 기대 골드 (등급 무게로 — 밸런스 표 · 시험용) */
