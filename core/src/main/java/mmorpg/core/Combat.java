@@ -46,7 +46,19 @@ public final class Combat {
 
     /** 2026-12-05 직업 j 를 따른 평타 스탯 (StatRoles 2판) */
     public static double powerMultiplier(Map<String, Double> s, Weapon w, double enhance, Jobs.Job j) {
+        // 2026-12-23 완드 · 홀 (MagicWeapons — 사용자 "완드에 공격력 말고 마력 깡스탯으로"): 마법 평타 = 마력 합 × 마력 1 의 피해. s 의 마력에 무기 마력이 이미
+        // 들어 있어야 함 (게임: 장착하면 스탯 보너스 — 시험은 withWeaponInt), 강화는 무기 마력에 들어 있음
+        if (MagicWeapons.is(w) && StatRoles.isMagicBasic(w, j) && w.damage() > 0) return MagicWeapons.damage(w, Stats.get(s, StatRoles.magicStat())) / w.damage();
         return statMultiplier(s, w, j) * (1 + Enhance.enhanceBonus(enhance));
+    }
+
+    /** 2026-12-23 스탯 s 에 무기 w (강화 enh) 의 마력을 더한 것 (완드 · 홀이 아니면 s 그대로 — 시험 · 장착 전 미리보기) */
+    public static Map<String, Double> withWeaponInt(Map<String, Double> s, Weapon w, double enh) {
+        int n = MagicWeapons.weaponInt(w, enh);
+        if (n <= 0) return s;
+        Map<String, Double> out = new java.util.LinkedHashMap<>(s);
+        out.merge(StatRoles.magicStat(), (double) n, Double::sum);
+        return out;
     }
 
     /** combat.js critChanceOf with the default cap (RUNE_STRIKE.critCap). */

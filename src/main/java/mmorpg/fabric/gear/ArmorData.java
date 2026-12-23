@@ -41,10 +41,12 @@ public final class ArmorData {
 
         static final Codec<ArmorGear.Sub> SUB = RecordCodecBuilder.create(i -> i.group(Codec.STRING.fieldOf("k").forGetter(ArmorGear.Sub::kind),
                 Codec.DOUBLE.fieldOf("v").forGetter(ArmorGear.Sub::value)).apply(i, ArmorGear.Sub::new));
+        /** 2026-12-23 부옵션 판 sv (WeaponData 와 같음 — 예전 아이템은 읽을 때 부옵션 값 ×2) */
         public static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.STRING.optionalFieldOf("grade", "common").forGetter(Data::grade),
                 SUB.listOf().optionalFieldOf("subs", List.of()).forGetter(Data::subs), Codec.INT.optionalFieldOf("enh", 0).forGetter(Data::enh),
-                Codec.BOOL.optionalFieldOf("nogold", false).forGetter(Data::noGold), Codec.BOOL.optionalFieldOf("fixed", false).forGetter(Data::fixed))
-                .apply(i, (g, sb, e, ng, fx) -> new Data(g, sb, e, ng, fx)));
+                Codec.BOOL.optionalFieldOf("nogold", false).forGetter(Data::noGold), Codec.BOOL.optionalFieldOf("fixed", false).forGetter(Data::fixed),
+                Codec.INT.optionalFieldOf("sv", 1).forGetter(d -> SUB_VERSION))
+                .apply(i, (g, sb, e, ng, fx, sv) -> new Data(g, upgradeSubs(sb, sv), e, ng, fx)));
 
         public Data withEnh(int n) {
             return new Data(grade, subs, Math.max(0, n), noGold, fixed);
@@ -61,6 +63,17 @@ public final class ArmorData {
     }
 
     public static DataComponentType<Data> TYPE;
+
+    /** 2026-12-23 부옵션 판: 2 = 부옵션 ×2 뒤 (사용자 "부옵션에 있는 수치도 더 줘도 될듯" · 카드 부옵 ×2 · 주옵 ×1.2) */
+    public static final int SUB_VERSION = 2;
+
+    /** 예전 판 (sv 1) 의 부옵션을 지금 판으로 (값 ×2 — 0.1 단위). 지금 판이면 그대로 */
+    public static List<ArmorGear.Sub> upgradeSubs(List<ArmorGear.Sub> subs, int sv) {
+        if (sv >= SUB_VERSION || subs == null || subs.isEmpty()) return subs;
+        List<ArmorGear.Sub> out = new java.util.ArrayList<>(subs.size());
+        for (ArmorGear.Sub s : subs) out.add(new ArmorGear.Sub(s.kind(), ArmorGear.round1(s.value() * 2)));
+        return List.copyOf(out);
+    }
 
     /** GearItems.init (아이템보다 먼저) */
     static void init() {

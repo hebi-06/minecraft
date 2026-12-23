@@ -308,7 +308,9 @@ public final class RpgHealth {
     public static double maxHpOf(ServerPlayer sp) {
         RpgData d = RpgData.of(sp);
         double base = Hp.maxHpOf(d.lvmax(), Stats.get(RpgStats.effective(sp), "vit")) + mmorpg.fabric.stattree.StatTrees.hpAdd(sp);
-        return base * Math.max(0.05, maxHpMult.applyAsDouble(sp)); // 2026-12-04 갑옷 체력 % (부옵션) · 초월 광전 (체력 −%)
+        // 2026-12-04 갑옷 체력 % (부옵션) · 초월 광전 (체력 −%). 2026-12-23 아티팩트 · 장신구 체력 % (스탯 트리 hpPct — 사용자 "아티팩트는 체력 깡스탯을 %로 수정")
+        double treePct = 1 + mmorpg.fabric.stattree.StatTrees.bonus(sp, "hpPct") / 100;
+        return base * Math.max(0.05, maxHpMult.applyAsDouble(sp) * treePct);
     }
 
     /** 2026-12-04 최대 체력 배율 (1 = 그대로 — ArmorSystem: 체력 % 부옵션 · 초월 「광전」) */

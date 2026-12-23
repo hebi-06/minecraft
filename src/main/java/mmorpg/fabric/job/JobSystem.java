@@ -225,7 +225,8 @@ public final class JobSystem {
     /** 직업 위력 P (지속 보정 전 — 유효 스탯 · 최고 레벨) */
     public static double power(ServerPlayer sp, Jobs.Job j) {
         // 2026-12-05 스탯 역할 2판 (core StatRoles): 직업 계수 스탯 (탱커 체력 · 힐러 · 마법 마력 · 나머지 힘 — 든 무기는 쓰지 않음)
-        return Jobs.power(j, RpgStats.effective(sp), RpgCombat.weaponOf(sp.getMainHandItem()));
+        // 2026-12-23 완드 · 홀의 마력 (무기 주 능력치) 은 빼고 — 검 공격력이 직업 스킬에 안 들어가는 것과 같게 (RpgStats.skillStats)
+        return Jobs.power(j, RpgStats.skillStats(sp), RpgCombat.weaponOf(sp.getMainHandItem()));
     }
 
     /** 재사용 대기 틱 = 초 × 20 × 스탯 트리 재사용 대기 (무기 스킬 · 룬과 같음) */

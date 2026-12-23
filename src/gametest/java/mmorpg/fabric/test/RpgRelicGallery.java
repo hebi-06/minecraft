@@ -59,7 +59,7 @@ public final class RpgRelicGallery implements FabricClientGameTest {
     private static final String[][] FULL = {
         {"megingjord", "transcend", "atk"}, {"megingjord", "hero", "critDmg"}, {"jarngreipr", "transcend", "crit"},
         {"draupnir", "hero", "rune"}, {"aegishjalmr", "transcend", "def"}, {"jarngreipr", "hero", "cdr"},
-        {"draupnir", "transcend", "atk"}, {"aegishjalmr", "hero", "hp"}, {"gjallarhorn", "noble", "speed"}
+        {"draupnir", "transcend", "atk"}, {"aegishjalmr", "hero", "hpPct"}, {"gjallarhorn", "noble", "speed"}
     };
     private final List<String> failures = new ArrayList<>();
 

@@ -107,8 +107,19 @@ public final class EnhanceWindow {
      * "공격력 25.1", 바뀌면 "공격력 25.1 → 26.4" (L 글자 색 · V 앞 값 색 · A 뒤 값 색)
      */
     public static String attackText(Weapon w, int from, int to, String L, String V, String A) {
-        String s = L + "공격력 " + V + Js.str(attack(w, from));
-        return from == to ? s : s + L + " → " + A + Js.str(attack(w, to));
+        // 2026-12-23 완드 · 홀 = 마력 +N (core MagicWeapons — 강화도 마력으로), 나머지는 보이는 단위 (core Units ×250 — 레바테인 +10 13,300)
+        if (mmorpg.core.MagicWeapons.is(w)) {
+            String s = L + "마력 " + V + "+" + mmorpg.core.MagicWeapons.weaponInt(w, from);
+            return from == to ? s : s + L + " → " + A + "+" + mmorpg.core.MagicWeapons.weaponInt(w, to);
+        }
+        String s = L + "공격력 " + V + attackShown(w, from);
+        return from == to ? s : s + L + " → " + A + attackShown(w, to);
+    }
+
+    /** 2026-12-23 보이는 공격력 (core Units ×250 — 단위가 없으면 소수 한 자리) */
+    public static String attackShown(Weapon w, int n) {
+        double a = attack(w, n);
+        return mmorpg.core.Units.text(a, Js.str(a));
     }
 
     /** 가방 (핫바부터) 의 RPG 무기 (최대 18개 — enhanceable) */

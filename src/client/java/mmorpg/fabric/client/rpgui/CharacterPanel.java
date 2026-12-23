@@ -222,7 +222,7 @@ public final class CharacterPanel extends AbstractWidget {
         float hp = p.getHealth();
         float max = p.getMaxHealth();
         g.text(font, "체력", x + 9, y + 23, 0xFFFF7878, true);
-        String hpText = Hp.hpNumber(p.isDeadOrDying(), hp) + " / " + Js.str(Js.round(max * 10) / 10.0);
+        String hpText = Hp.hpNumber(p.isDeadOrDying(), hp) + " / " + mmorpg.core.Units.text(max, Js.str(Js.round(max * 10) / 10.0)); // 2026-12-23 보이는 단위
         g.text(font, hpText, right - font.width(hpText), y + 23, 0xFFFFFFFF, true);
         RpgUi.bar(g, x + 9, y + 33, W - 18, 2, max > 0 ? hp / max : 0, 0xDC3232);
         RpgUi.sep(g, x + 8, x + W - 8, y + 39);
@@ -244,7 +244,7 @@ public final class CharacterPanel extends AbstractWidget {
         Weapon w = StatSheet.referenceWeapon(p.getMainHandItem(), p.getOffhandItem(), p.getInventory().getNonEquipmentItems(), s::usable);
         int enh = mmorpg.fabric.gear.WeaponEnhance.reference(p.getMainHandItem(), p.getInventory().getNonEquipmentItems(), w);
         double[] now = s.weaponNow(w, enh);
-        String dmg = now == null ? "—" : now[3] > 0 ? num(now[0]) : "0";
+        String dmg = now == null ? "—" : now[3] > 0 ? mmorpg.core.Units.text(now[0], num(now[0])) : "0"; // 2026-12-23 보이는 단위
         int dmgColor = now == null ? 0xFF8A8A8A : now[3] > 0 ? 0xFFFFFFFF : 0xFFFF5555;
         row(g, font, "피해", dmg, x, y + 100, dmgColor);
         row(g, font, "치명타", now == null ? "—" : num(now[1] * 100) + "%", x, y + 110, now == null ? 0xFF8A8A8A : 0xFFFFFFFF);
@@ -315,7 +315,7 @@ public final class CharacterPanel extends AbstractWidget {
             tip = new ArrayList<>();
             tip.add(Component.literal("§6기준 무기 " + (w == null ? "§7없음" : "§f" + BedrockText.toJava(w.name()))));
             if (now != null) {
-                tip.add(Component.literal("§7피해 §f" + num(now[0]) + (enh > 0 ? " §6(+" + enh + " 강화)" : "")));
+                tip.add(Component.literal("§7피해 §f" + mmorpg.core.Units.text(now[0], num(now[0])) + (enh > 0 ? " §6(+" + enh + " 강화)" : "")));
                 tip.add(Component.literal("§7치명타 §f" + num(now[1] * 100) + "% §7· 배율 §f×" + num(now[2])));
                 if (now[3] <= 0) tip.add(Component.literal("§c요구 조건이 모자라 지금은 피해 0"));
             } else {

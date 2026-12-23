@@ -97,8 +97,10 @@ public final class RpgArtifactTests {
         near(h, StatTrees.critDmgAdd(sp), 0.12, "critDmgAdd");
         near(h, StatTrees.defMult(sp), 0.96, "defMult");
         near(h, StatTrees.cdMult(sp), 0.96, "cdMult");
-        near(h, StatTrees.hpAdd(sp), 40, "hpAdd");
-        near(h, RpgHealth.maxOf(sp), hp0 + 40, "max HP +40");
+        // 2026-12-23 목걸이 체력 = % (hpPct 8% — 사용자 "아티팩트는 체력 깡스탯을 %로 수정")
+        near(h, StatTrees.hpAdd(sp), 0, "no flat hp");
+        near(h, StatTrees.bonus(sp, "hpPct"), 8, "hp % 8");
+        near(h, RpgHealth.maxOf(sp), hp0 * 1.08, "max HP +8%");
         AttributeModifier speed = sp.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(Mmorpg.id("stat_tree_speed"));
         h.assertTrue(speed != null && Math.abs(speed.amount() - 0.04) < 1e-9, "speed +4% " + (speed == null ? null : speed.amount()));
         Map<String, Double> all = StatTrees.allTotals(sp);

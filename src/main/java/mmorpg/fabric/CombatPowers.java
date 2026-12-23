@@ -50,7 +50,8 @@ public final class CombatPowers {
      */
     public static Sheet of(ServerPlayer sp) {
         RpgData d = RpgData.of(sp);
-        StatSheet s = StatSheet.of(d.str(), d.dex(), d.intel(), d.vit(), d.point(), d.lvmax(), sp.experienceLevel, RpgStats.bonusOf(sp), 0)
+        // 2026-12-23 무기 마력 (완드 · 홀) 은 빼고 — 무기 몫은 sheet 가 따로 (종류와 상관없이 같게), 보이는 마법 공격력은 sheet 가 다시 더함
+        StatSheet s = StatSheet.of(d.str(), d.dex(), d.intel(), d.vit(), d.point(), d.lvmax(), sp.experienceLevel, RpgStats.bonusNoWeapon(sp), 0)
                 .withTree(mmorpg.fabric.stattree.StatTrees.allTotals(sp)).withJob(mmorpg.fabric.job.JobSystem.jobOf(sp));
         ItemStack main = mmorpg.fabric.gear.Equipment.weaponStack(sp);
         Weapon w = RpgCombat.weaponOf(main);
@@ -77,6 +78,11 @@ public final class CombatPowers {
         // 2026-12-05 스탯 역할 5판: × 직업 줄의 성장 곡선 (레벨에 따른 나가는 피해 배율)
         double attack = usable ? (weaponAttack + flatAttack + statAttack) * (1 + atkPct / 100) * (magic ? mmorpg.core.StatRoles.magicMult() : 1)
                 * mmorpg.core.StatRoles.growth(job, s.lvmax()) : 0;
+        // 2026-12-23 완드 · 홀 (core MagicWeapons): 마법 평타 = 마력 합 (s 는 무기 마력을 뺀 것 — 여기서 더함) × 마력 1 의 피해
+        if (usable && magic && mmorpg.core.MagicWeapons.is(w)) {
+            double intTotal = Stats.get(s.eff(), "int") + mmorpg.core.MagicWeapons.weaponInt(w, enh);
+            attack = mmorpg.core.MagicWeapons.damage(w, intTotal) * (1 + atkPct / 100) * mmorpg.core.StatRoles.magicMult() * mmorpg.core.StatRoles.growth(job, s.lvmax());
+        }
         double reduction = CombatPower.combineReduction(s.tree("def") / 100, shield);
         CombatPower.Spec spec = new CombatPower.Spec(attack, critChance, critMult, s.tree("rune"), s.tree("cdr"), s.maxHp(), reduction, armor, s.tree("speed"));
         // 2026-11-14 민첩 = 공속: 전투력의 공격에 공속을 반만 (평타가 공격의 일부 — ATTACK_SPEED.cpWeight). 보이는 공격력 (spec) 은 그대로

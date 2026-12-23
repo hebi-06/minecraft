@@ -288,6 +288,8 @@ public final class DamageNumbers {
     /** 100 미만은 소수 첫째 자리까지 (스탯 1포인트 차이도 보이게), 100 이상은 정수 */
     public static String number(double amount) {
         double v = Math.max(0, amount);
+        // 2026-12-23 보이는 단위 (core Units ×250 — 사용자 "공격력 53.2는 좀 아니라고 … 1XXXX" · 카드 "내 체력까지 전부 ×250"): 정수 · 쉼표
+        if (mmorpg.core.Units.on()) return mmorpg.core.Units.group(Math.max(v > 0 ? 1 : 0, mmorpg.core.Units.round(v)));
         return v >= 100 ? Js.str(Js.round(v)) : Js.str(Js.round(v * 10) / 10);
     }
 

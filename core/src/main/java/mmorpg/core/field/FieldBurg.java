@@ -117,7 +117,8 @@ final class FieldBurg {
                 i += len;
             }
         }
-        for (double e : extra) add(out, e);
+        // 2026-12-23 덧붙인 성문 (항구 쪽 — 잔교 줄이 성벽과 만나는 곳) 은 이미 있는 성문과 성벽 위 6칸 안일 때만 합침 (예전 0.5 라디안 — 크게 비켜 잔교 앞이 성벽으로 막혔음)
+        for (double e : extra) add(out, e, Math.min(0.5, 6.0 / Math.max(1, R)));
         if (out.isEmpty()) add(out, toIsland);
         if (out.size() < 2) add(out, out.get(0) + Math.PI);
         double[] r = new double[out.size()];
@@ -126,7 +127,11 @@ final class FieldBurg {
     }
 
     private static void add(List<Double> list, double a) {
-        for (double b : list) if (Math.abs(angDiff(a, b)) < 0.5) return;
+        add(list, a, 0.5);
+    }
+
+    private static void add(List<Double> list, double a, double merge) {
+        for (double b : list) if (Math.abs(angDiff(a, b)) < merge) return;
         list.add(a);
     }
 

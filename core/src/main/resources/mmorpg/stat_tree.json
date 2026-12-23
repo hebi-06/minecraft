@@ -13,7 +13,7 @@
     "icon: 칸에 그릴 아이템 (minecraft:<아이템> · rpg:<아이템>)."
   ],
   "reset": {"perPick": 12},
-  "caps": {"crit": 50, "def": 40, "speed": 40, "cdr": 40},
+  "caps": {"crit": 50, "def": 40, "speed": 40, "cdr": 40, "hpPct": 60},
   "kinds": {
     "atk": {"name": "공격력", "unit": "%", "icon": "minecraft:iron_sword", "desc": "물리 피해 (평타 · 직업 스킬 · 룬)"},
     "matk": {"name": "마력", "unit": "%", "icon": "minecraft:amethyst_shard", "desc": "마법 피해 (완드 · 홀 · 마검 평타 · 마력 직업 스킬 · 마법 룬)"},
@@ -21,6 +21,7 @@
     "crit": {"name": "치명타 확률", "unit": "%p", "icon": "minecraft:target", "desc": "물리 — 평타 · 직업 스킬 · 룬 (최대 95%)"},
     "critDmg": {"name": "치명타 피해", "unit": "%", "icon": "minecraft:mace", "desc": "치명타 배율에 더함 (×1.5 → ×1.6 = +10%)"},
     "hp": {"name": "최대 체력", "unit": "", "icon": "minecraft:golden_apple", "desc": "RPG 최대 체력"},
+    "hpPct": {"name": "최대 체력", "unit": "%", "icon": "minecraft:golden_apple", "desc": "RPG 최대 체력 % (2026-12-23 아티팩트 · 장신구 — 사용자 \"아티팩트는 체력 깡스탯을 %로 수정\")"},
     "def": {"name": "받는 피해", "unit": "%", "neg": true, "icon": "minecraft:shield", "desc": "방패 · 버프 감소 뒤에 한 번 더 줄임"},
     "speed": {"name": "이동 속도", "unit": "%", "icon": "minecraft:feather", "desc": "걷기 · 달리기"},
     "cdr": {"name": "재사용 대기", "unit": "%", "neg": true, "icon": "minecraft:clock", "desc": "직업 스킬 · 룬"}

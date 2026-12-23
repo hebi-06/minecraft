@@ -65,7 +65,12 @@ public final class RelicSystem {
     public record Cell(ItemStack item, String stat) {
         public static final Codec<Cell> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ItemStack.OPTIONAL_CODEC.optionalFieldOf("item", ItemStack.EMPTY).forGetter(Cell::item),
-                Codec.STRING.optionalFieldOf("stat", "atk").forGetter(Cell::stat)).apply(i, Cell::new));
+                Codec.STRING.optionalFieldOf("stat", "atk").forGetter(Cell::stat)).apply(i, (it, st) -> new Cell(it, migrate(st))));
+
+        /** 2026-12-23 체력 줄 hp (깡) → hpPct (%) — 사용자 "아티팩트는 체력 깡스탯을 %로 수정" (예전 판의 체력 줄을 그대로 체력 % 줄로) */
+        static String migrate(String stat) {
+            return "hp".equals(stat) && !Relics.isLine("hp") && Relics.isLine("hpPct") ? "hpPct" : stat;
+        }
 
         static Cell empty() {
             return new Cell(ItemStack.EMPTY, Relics.defaultLine());

@@ -95,6 +95,19 @@ public final class FieldIsles {
         return keep;
     }
 
+    /**
+     * 2026-12-23 항구 앞 (사용자 "항구 앞이 벽으로 막혀있거나 지형이 뒤틀렸음 이런거는 해결해야 할"): 배다리 둘레 22칸 · 한마당 (섬 전체 마을) 은 동문에서 배다리까지 큰길 둘레 —
+     * 숲 · 흩뿌림 · 바위가 길을 막지 않게 (예전에는 볼거리 고르기에만 넣어 숲이 항구 길 위에 났음)
+     */
+    static void harborKeep(FieldTerrain t, List<double[]> keep) {
+        for (FieldHarbor.Harbor h : FieldHarbor.harbors(t)) {
+            keep.add(new double[] {h.x(), h.z(), 22});
+            FieldPlan.Site s = t.plan().site(h.home());
+            if (s == null || !FieldTerrain.treeInTown(t.plan()) || !s.kind().equals("town") || !h.facing().equals("east")) continue;
+            for (double x = s.x() + FieldCapital.WALL; x < h.x(); x += 6) keep.add(new double[] {x, h.z(), 7});
+        }
+    }
+
     /** 큰 저울 (저울대 좌우 80칸 · 끝마다 접시) · 세계수 (뿌리 · 가지) */
     static void bigKeep(FieldTerrain t, List<double[]> keep) {
         FieldPlan.Site scale = t.plan().site("sage_scale");
@@ -127,6 +140,7 @@ public final class FieldIsles {
     public static void build(FieldTerrain t, List<FieldBuild.Piece> pieces, List<Blueprint> bps, List<double[]> keep0) {
         List<double[]> keep = new ArrayList<>(keep0);
         bigKeep(t, keep);
+        harborKeep(t, keep);
         Ctx k = new Ctx(t, bps);
         for (FieldPlan.Island is : t.plan().islands) {
             if (is.terrain().equals("void")) continue; // 공허 섬은 FieldDecor (시안)

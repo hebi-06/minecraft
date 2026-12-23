@@ -28,6 +28,8 @@ public final class Hp {
     /** hp.js hpNumber: health shown on the HUD, one decimal, at least 0.1 while alive. */
     public static String hpNumber(boolean dead, double hp) {
         if (dead || !(hp > 0)) return "0";
+        // 2026-12-23 보이는 단위 (Units — 카드 "내 체력까지 전부 ×250": 정수 · 쉼표, 살아 있으면 1 이상)
+        if (Units.on()) return Units.group(Math.max(1, Units.round(hp)));
         return Js.str(Math.max(0.1, Js.round(hp * 10) / 10));
     }
 

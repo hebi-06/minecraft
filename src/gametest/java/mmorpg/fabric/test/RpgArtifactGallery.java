@@ -225,8 +225,9 @@ public final class RpgArtifactGallery implements FabricClientGameTest {
         ctx.waitTicks(5);
         away(ctx);
         shot(ctx, "af_stats");
-        double[] t = ctx.computeOnClient(mc -> new double[] {ClientRpgState.sheet().tree("atk"), ClientRpgState.sheet().tree("hp"), ClientRpgState.sheet().tree("critDmg")});
-        check(t[0] >= 7 && t[1] >= 40 && t[2] >= 12, "stat sheet includes artifacts (atk " + t[0] + " · hp " + t[1] + " · critDmg " + t[2] + ")");
+        // 2026-12-23 목걸이 체력 = % (hpPct — 사용자 "아티팩트는 체력 깡스탯을 %로 수정")
+        double[] t = ctx.computeOnClient(mc -> new double[] {ClientRpgState.sheet().tree("atk"), ClientRpgState.sheet().tree("hpPct"), ClientRpgState.sheet().tree("critDmg")});
+        check(t[0] >= 7 && t[1] >= 8 && t[2] >= 12, "stat sheet includes artifacts (atk " + t[0] + " · hp % " + t[1] + " · critDmg " + t[2] + ")");
         ctx.setScreen(() -> null);
         ctx.waitTicks(3);
     }

@@ -212,6 +212,12 @@ public final class RuneTip {
 
     /** 값 → 글자: 100 이상은 쉼표 · 정수 ("1,344"), 아래는 소수 한 자리까지 ("8.4") */
     public static String fmt(double v) {
+        // 2026-12-23 피해 · 회복 · 보호막 = 보이는 단위 (Units ×250)
+        return num(Units.hp(v > 0 ? v : 0));
+    }
+
+    /** 숫자 글자 (100 이상 정수 · 쉼표, 아래는 소수 첫째 자리 — 단위 없이) */
+    public static String num(double v) {
         double x = v > 0 ? v : 0;
         if (x >= 100) return String.format(Locale.ROOT, "%,d", Math.round(x));
         return Js.str(Math.round(x * 10) / 10.0);

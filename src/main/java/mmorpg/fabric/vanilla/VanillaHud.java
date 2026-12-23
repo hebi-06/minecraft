@@ -209,7 +209,10 @@ public final class VanillaHud {
         int absorbW = absorb > 0 && max > 0 ? Math.min(FILL_W, Math.round(FILL_W * absorb / max)) : 0;
         boolean warn = pct > 0 && pct < 26 && (now / 10) % 2 == 0;
         String hpText = Hp.hpNumber(!sp.isAlive(), hp);
-        String maxText = " / " + Js.str(Js.round(max * 10) / 10.0) + (absorb > 0 ? " +" + Js.str(Js.round(absorb * 10) / 10.0) : "");
+        // 2026-12-23 보이는 단위 (core Units ×250 — "42,500 / 42,500"), 보호막은 짧게 ("+5.0k" — 막대 너비 94 안에)
+        String maxText = mmorpg.core.Units.on()
+                ? " / " + mmorpg.core.Units.group(mmorpg.core.Units.round(max)) + (absorb > 0 ? " +" + VanillaGui.compact(mmorpg.core.Units.round(absorb)) : "")
+                : " / " + Js.str(Js.round(max * 10) / 10.0) + (absorb > 0 ? " +" + Js.str(Js.round(absorb * 10) / 10.0) : "");
         // 2026-12-04 갑옷 개편: 방어 숫자 = RPG 방어력 (갑옷 기본 방어력 + 방어력 옵션 — ArmorSystem)
         int armor = mmorpg.core.ArmorGear.enabled() ? (int) Math.min(999, Math.round(mmorpg.fabric.gear.ArmorSystem.defense(sp))) : Math.min(99, sp.getArmorValue());
         RpgData d = RpgData.of(sp);

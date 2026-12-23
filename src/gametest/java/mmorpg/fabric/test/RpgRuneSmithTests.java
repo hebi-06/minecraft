@@ -198,10 +198,12 @@ public final class RpgRuneSmithTests {
         h.assertTrue(hit(h, d, sp, 12.5F), "small hit lands");
         s = Dummy.dummySession(d);
         h.assertTrue(s.hits() == 2 && Math.abs(s.total() - 5012.5) < 1e-3 && s.max() == 5000, "two hits " + s.total());
-        h.assertTrue(labelText(d).contains("5,013") && labelText(d).contains("2회") && labelText(d).contains("5,000"), "label: " + labelText(d));
+        h.assertTrue(labelText(d).contains(Dummy.dummyNum(5012.5)) && labelText(d).contains("2회") && labelText(d).contains(Dummy.dummyNum(5000)), "label: " + labelText(d));
         h.assertFalse(d.hurtServer(h.getLevel(), d.damageSources().fall(), 10F), "no fall damage");
         h.assertTrue(Dummy.dummySession(d).hits() == 2, "fall not recorded");
-        h.assertTrue(Dummy.dummyNum(1234.56).equals("1,235") && Dummy.dummyNum(12.34).equals("12.3") && Dummy.dummyNum(5).equals("5.0"), "numbers");
+        // 2026-12-23 보이는 단위 (core Units ×250 — 정수 · 쉼표)
+        h.assertTrue(mmorpg.core.Units.on() ? Dummy.dummyNum(1234.56).equals(mmorpg.core.Units.group(Math.round(1234.56 * mmorpg.core.Units.HP))) && Dummy.dummyNum(0).equals("0")
+                : Dummy.dummyNum(1234.56).equals("1,235") && Dummy.dummyNum(12.34).equals("12.3") && Dummy.dummyNum(5).equals("5.0"), "numbers");
         Vec3 anchor = Dummy.anchorOf(d);
         h.assertTrue(anchor != null && anchor.distanceTo(d.position()) < 1e-6, "anchor at spawn");
         d.setPos(d.getX() + 1.5, d.getY(), d.getZ() - 0.5); // 밀려남

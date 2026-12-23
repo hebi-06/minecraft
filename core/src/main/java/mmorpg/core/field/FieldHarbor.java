@@ -138,8 +138,161 @@ public final class FieldHarbor {
             post(b);
             b.mark("ferry_" + h.island(), -1.5, 1, -3.5, "north");
             b.mark("harbor_" + h.island(), 0.5, 1, 1.5, "north");
+            // 2026-12-23 잔교 뭍 끝에서 마을 쪽 땅까지 계단 길 (Ramp — 잔교보다 먼저: 잔교 · 배가 덮음)
+            out.add(new Ramp(t, h));
             out.add(b.piece("harbor_" + h.island()));
             marks.addAll(b.marks());
+        }
+    }
+
+    /** 잔교의 뭍 끝 (첫 물 칸에서 뭍 쪽 몇 칸 — pier 의 z −8) */
+    static final int PIER_LAND = 8;
+
+    /**
+     * 2026-12-23 성문 각 (FieldBurg — 사용자 "항구 앞이 벽으로 막혀있거나"): 잔교의 곧은 줄 (뭍 쪽) 이 성벽 고리 (가운데 cx · cz, 반지름 R) 와 만나는 곳의 각. 줄이 고리를 지나지
+     * 않으면 가운데에서 항구 쪽 각 ({@link #angleFrom}), 항구가 없으면 NaN. 예전에는 늘 가운데에서 항구 쪽이라 잔교 줄과 어긋난 성벽이 길을 막았음
+     */
+    static double gateAngle(FieldTerrain t, String home, double cx, double cz, double R) {
+        Harbor h = of(t, home);
+        if (h == null) return Double.NaN;
+        int[] d = h.dir();
+        double sx = h.x() + 0.5 - d[0] * PIER_LAND;
+        double sz = h.z() + 0.5 - d[1] * PIER_LAND;
+        // 뭍 쪽 (−dir) 으로 k: |S − dir·k − C| = R 의 작은 근 (k ≥ 0)
+        double ux = -d[0];
+        double uz = -d[1];
+        double fx = sx - cx;
+        double fz = sz - cz;
+        double b = fx * ux + fz * uz;
+        double c = fx * fx + fz * fz - R * R;
+        double disc = b * b - c;
+        if (disc >= 0) {
+            double k = -b - Math.sqrt(disc);
+            if (k < 0) k = -b + Math.sqrt(disc);
+            if (k >= 0) return Math.atan2(sz + uz * k - cz, sx + ux * k - cx);
+        }
+        return Math.atan2(h.z() - cz, h.x() - cx);
+    }
+
+    /**
+     * 2026-12-23 항구 길 (사용자 "다른 섬들도 다시 제배치하거나 다시 만들어야 할듯 항구 앞이 벽으로 막혀있거나 지형이 뒤틀령 있음"): 잔교 뭍 끝 (갑판 높이) 에서 뭍 쪽 곧은
+     * 줄로 땅에 닿을 때까지 — 한 칸에 한 칸까지만 오르내림 (오를 때는 계단 블록 — 뛰지 않고 걸어 오름), 높은 땅은 깎고 (옆은 비탈로 — 깎은 벽이 서지 않게), 낮은 땅 · 물은
+     * 메우거나 널 길 (기둥). 너비 5 (+ 옆 비탈 4). 땅과 세 칸 이어 같으면 끝 (성벽 안 마을 땅까지 — 성문은 잔교 줄에 FieldBurg.gates).
+     */
+    static final class Ramp implements FieldBuild.Piece {
+        static final int HALF = 2;
+        static final int BLEND = 4;
+        static final int MAX = 72;
+        final int[] dir;
+        final double sx;
+        final double sz;
+        final int[] prof;
+        final int len;
+        final int minX;
+        final int maxX;
+        final int minZ;
+        final int maxZ;
+        final String stairs;
+
+        Ramp(FieldTerrain t, Harbor h) {
+            dir = h.dir();
+            int ux = -dir[0];
+            int uz = -dir[1];
+            sx = h.x() + 0.5 + ux * PIER_LAND;
+            sz = h.z() + 0.5 + uz * PIER_LAND;
+            int[] p = new int[MAX + 1];
+            p[0] = h.deck();
+            FieldTerrain.Column c = new FieldTerrain.Column();
+            int n = 0;
+            int same = 0;
+            for (int k = 1; k <= MAX; k++) {
+                double x = sx + ux * k;
+                double z = sz + uz * k;
+                t.sample((int) Math.floor(x), (int) Math.floor(z), c);
+                boolean dry = c.land() && !c.hasWater();
+                int want = dry ? c.ground : h.deck();
+                int v = Math.max(p[k - 1] - 1, Math.min(p[k - 1] + 1, want));
+                p[k] = v;
+                n = k;
+                same = dry && v == c.ground ? same + 1 : 0;
+                if (same >= 3) break;
+            }
+            prof = java.util.Arrays.copyOf(p, n + 1);
+            len = n;
+            double ex = sx + ux * len;
+            double ez = sz + uz * len;
+            int pad = HALF + BLEND + 1;
+            minX = (int) Math.floor(Math.min(sx, ex)) - pad;
+            maxX = (int) Math.ceil(Math.max(sx, ex)) + pad;
+            minZ = (int) Math.floor(Math.min(sz, ez)) - pad;
+            maxZ = (int) Math.ceil(Math.max(sz, ez)) + pad;
+            // 오르는 쪽 (뭍 쪽) 을 보는 계단
+            String face = ux > 0 ? "east" : ux < 0 ? "west" : uz > 0 ? "south" : "north";
+            stairs = "minecraft:stone_brick_stairs[facing=" + face + ",half=bottom,shape=straight,waterlogged=false]";
+        }
+
+        @Override
+        public int minX() {
+            return minX;
+        }
+
+        @Override
+        public int maxX() {
+            return maxX;
+        }
+
+        @Override
+        public int minZ() {
+            return minZ;
+        }
+
+        @Override
+        public int maxZ() {
+            return maxZ;
+        }
+
+        @Override
+        public void column(int x, int z, FieldTerrain.Column ground, FieldBuild.Out out) {
+            int ux = -dir[0];
+            int uz = -dir[1];
+            double rx = x + 0.5 - sx;
+            double rz = z + 0.5 - sz;
+            double k = rx * ux + rz * uz;
+            double w = Math.abs(rx * uz - rz * ux);
+            if (k < -0.5 || k > len + 0.5 || w > HALF + BLEND + 0.5) return;
+            int ki = (int) Math.max(0, Math.min(len, Math.round(k)));
+            int y = prof[ki];
+            int g = ground.ground;
+            boolean dry = ground.land() && !ground.hasWater();
+            if (w <= HALF + 0.5) {
+                // 길: 위는 비움 (높은 땅을 깎음 — 머리 위 4칸), 아래는 메움 · 물 위는 널 길과 기둥
+                for (int yy = y + 1; yy <= Math.max(g + 1, y + 4); yy++) out.set(yy, "minecraft:air");
+                if (!dry && g < y) {
+                    out.set(y, (ki % 2 == 0) ? "minecraft:spruce_planks" : "minecraft:stripped_spruce_log[axis=" + (ux != 0 ? "x" : "z") + "]");
+                    if (w > HALF - 0.5 && ki % 4 == 0) for (int yy = g; yy < y; yy++) out.set(yy, "minecraft:spruce_log[axis=y]");
+                    return;
+                }
+                for (int yy = g + 1; yy < y; yy++) out.set(yy, "minecraft:dirt");
+                boolean rise = ki > 0 && prof[ki] > prof[ki - 1];
+                if (rise) {
+                    out.set(y - 1, "minecraft:stone_bricks");
+                    out.set(y, stairs);
+                } else {
+                    out.set(y, FieldNoise.hash(x, z, 701) < 0.5 ? "minecraft:stone_bricks" : FieldNoise.hash(x, z, 702) < 0.5 ? "minecraft:cobblestone" : "minecraft:andesite");
+                }
+                return;
+            }
+            // 옆 비탈 (1:1 — 깎은 벽 · 쌓은 벽이 서지 않게)
+            if (!dry) return;
+            int lim = y + (int) Math.ceil(w - HALF - 0.5);
+            if (g > lim) {
+                for (int yy = lim + 1; yy <= g + 1; yy++) out.set(yy, "minecraft:air");
+                out.set(lim, topBlock(ground));
+            }
+        }
+
+        static String topBlock(FieldTerrain.Column c) {
+            return FieldIsles.surf(c.top);
         }
     }
 

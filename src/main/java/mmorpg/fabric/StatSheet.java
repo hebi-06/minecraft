@@ -25,8 +25,9 @@ import net.minecraft.world.item.ItemStack;
  * @param eff  실제 스탯 (찍은 스탯 + 장비 보너스 · 룬 버프 — 피해 · 최대 체력 계산)
  * @param tree 스탯 트리 보너스 합 (7단계 — atk · crit · critDmg · hp …, 0.37.0 부터 아티팩트 합까지 — 상한 적용, 없으면 빈 지도)
  * @param job  0.27.0 직업 id (없으면 "") — 마검사 「마력 검술」: 칼의 요구 힘 = 힘 + 마력 · 칼 피해의 힘 = 힘 + 마력 × 0.5 (core.Jobs)
+ * @param weaponInt 2026-12-23 eff 의 마력에 든 장착 무기 (완드 · 홀) 의 마력 (core MagicWeapons — 다른 무기의 줄을 셀 때 빼고 그 무기의 마력을 더함)
  */
-public record StatSheet(Map<String, Double> base, Map<String, Double> eff, double reqLevel, Map<String, Double> tree, String job) {
+public record StatSheet(Map<String, Double> base, Map<String, Double> eff, double reqLevel, Map<String, Double> tree, String job, double weaponInt) {
     private static final Obj CONFIG = Rules.get().obj("CONFIG");
     private static final Obj TYPES = Rules.get().obj("TYPES");
     private static final Obj SHIELD = Rules.get().obj("SHIELD");
@@ -45,17 +46,33 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         b.put("vit", (double) vit);
         b.put("point", (double) point);
         b.put("lvmax", (double) lvmax);
-        return new StatSheet(b, Stats.effectiveStats(b, bonus, buff), Stats.reqLevelOf(lvmax, level), Map.of(), "");
+        return new StatSheet(b, Stats.effectiveStats(b, bonus, buff), Stats.reqLevelOf(lvmax, level), Map.of(), "", 0);
     }
 
     /** 스탯 트리 보너스 합을 넣은 것 (7단계 — 피해 · 치명타 · 최대 체력 줄에 반영) */
     public StatSheet withTree(Map<String, Double> t) {
-        return new StatSheet(base, eff, reqLevel, t == null ? Map.of() : Map.copyOf(t), job);
+        return new StatSheet(base, eff, reqLevel, t == null ? Map.of() : Map.copyOf(t), job, weaponInt);
     }
 
     /** 0.27.0 직업을 넣은 것 (마검사 「마력 검술」 — 요구 스탯 · 피해 줄에 반영) */
     public StatSheet withJob(String id) {
-        return new StatSheet(base, eff, reqLevel, tree, id == null ? "" : id);
+        return new StatSheet(base, eff, reqLevel, tree, id == null ? "" : id, weaponInt);
+    }
+
+    /** 2026-12-23 eff 에 든 장착 무기 마력을 적은 것 (서버 — RpgStats.weaponIntOf) */
+    public StatSheet withWeaponInt(double n) {
+        return new StatSheet(base, eff, reqLevel, tree, job, Math.max(0, n));
+    }
+
+    /** 2026-12-23 무기 w (강화 enh) 를 들었을 때의 마력 합 (장착 무기 마력을 빼고 w 의 마력을 더함 — 완드 · 홀 마법 평타) */
+    public double intWith(Weapon w, int enh) {
+        return Math.max(0, Stats.get(eff, "int") - weaponInt) + mmorpg.core.MagicWeapons.weaponInt(w, enh);
+    }
+
+    /** 2026-12-23 평타 피해 (스탯 트리 % 전 · 강화 enh): 완드 · 홀 = 마력 합 × 마력 1 의 피해, 나머지 = 무기 공격력 × (1 + 스탯 몫) */
+    public double basicNow(Weapon w, int enh) {
+        if (magicBasic(w) && mmorpg.core.MagicWeapons.is(w)) return mmorpg.core.MagicWeapons.damage(w, intWith(w, enh));
+        return w.damage() * (1 + mmorpg.core.Enhance.enhanceBonus(enh)) * (1 + scaleSum(w, eff));
     }
 
     /** 요구 스탯을 따질 때의 찍은 스탯 (마검사 · 칼: 힘 = 힘 + 마력) */
@@ -142,12 +159,22 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
     public static StatSheet of(net.minecraft.server.level.ServerPlayer sp) {
         RpgData d = RpgData.of(sp);
         return of(d.str(), d.dex(), d.intel(), d.vit(), d.point(), d.lvmax(), sp.experienceLevel, RpgStats.bonusOf(sp), RpgStats.buffOf(sp))
-                .withTree(mmorpg.fabric.stattree.StatTrees.allTotals(sp)).withJob(mmorpg.fabric.job.JobSystem.jobOf(sp));
+                .withTree(mmorpg.fabric.stattree.StatTrees.allTotals(sp)).withJob(mmorpg.fabric.job.JobSystem.jobOf(sp)).withWeaponInt(RpgStats.weaponIntOf(sp));
     }
 
     /** 소수 둘째 자리까지 (끝의 0은 뺌) */
     static String num(double n) {
         return Js.str(Js.round(n * 100) / 100);
+    }
+
+    /** 2026-12-23 피해 · 공격력 숫자 (보이는 단위 core Units ×250 — 단위가 없으면 num) */
+    static String dmg(double n) {
+        return mmorpg.core.Units.text(n, num(n));
+    }
+
+    /** 2026-12-23 체력 숫자 (보이는 단위 core Units ×250 — 단위가 없으면 Js.str) */
+    static String hp(double n) {
+        return mmorpg.core.Units.text(n, Js.str(n));
     }
 
     /** 스탯 key 를 v 만큼 찍었을 때 무기 피해가 몇 % 오르는지 */
@@ -169,7 +196,8 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
 
     /** 최대 체력 (실제 체력 스탯 + 스탯 트리) */
     public double maxHp() {
-        return Hp.maxHpOf(lvmax(), Stats.get(eff, "vit")) + tree("hp");
+        // 2026-12-23 아티팩트 · 장신구 체력 % (스탯 트리 hpPct — RpgHealth.maxHpOf 와 같게)
+        return (Hp.maxHpOf(lvmax(), Stats.get(eff, "vit")) + tree("hp")) * (1 + tree("hpPct") / 100);
     }
 
     /** 갑옷 · 버프 보너스 글자 (없으면 "") */
@@ -194,7 +222,7 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
                     + num(StatRoles.critMax() * 100) + "%)";
         }
         if (key.equals("vit")) {
-            String hp = "§7최대 체력 §f" + Js.str(maxHp()) + "§7 (1당 +" + CONFIG.text("HP_PER_VIT") + " · 레벨 보너스 +" + Js.str(Hp.levelHpOf(lvmax())) + ")";
+            String hp = "§7최대 체력 §f" + hp(maxHp()) + "§7 (1당 +" + hp(CONFIG.num("HP_PER_VIT")) + " · 레벨 보너스 +" + hp(Hp.levelHpOf(lvmax())) + ")";
             return ROLES && key.equals(coefKey()) ? hp + " §7· 체력 계수 §f+" + bonusPct(key, Stats.get(eff, key)) + "%" : hp;
         }
         if (ROLES) return "§7" + info.str("weapons") + " §f+" + bonusPct(key, Stats.get(eff, key)) + "%§7 (1당 " + bonusPct(key, 1) + "%)" + coefMark(key);
@@ -218,7 +246,7 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         String L = dark ? "§8" : "§7";
         String V = dark ? "§0" : "§f";
         String head = (dark ? info.str("dark") : info.str("color")) + info.str("name") + " " + stat(key) + plusText(key, dark);
-        if (key.equals("vit")) return head + L + " · 최대 체력 " + V + Js.str(maxHp()) + L + " (1당 +" + CONFIG.text("HP_PER_VIT") + ")";
+        if (key.equals("vit")) return head + L + " · 최대 체력 " + V + hp(maxHp()) + L + " (1당 +" + hp(CONFIG.num("HP_PER_VIT")) + ")";
         if (ROLES && key.equals(StatRoles.critStat()))
             return head + L + " · 치명 " + V + "+" + num(StatRoles.critOf(eff) * 100) + "%" + L + " · 치명 피해 " + V + "+" + num(StatRoles.critDmgOf(eff) * 100) + "%" + L
                     + " · 공속 " + V + "×" + num(mmorpg.core.AttackSpeed.speed(eff));
@@ -232,9 +260,10 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         lore.add(statLine(key, false));
         if (key.equals("vit")) {
             String extra = vitBonusText();
-            lore.add("§71포인트: 최대 체력 +" + CONFIG.text("HP_PER_VIT") + (extra.isEmpty() ? "" : " · " + extra));
-            lore.add("§7레벨 보너스 +" + Js.str(Hp.levelHpOf(lvmax())) + " (레벨당 +" + CONFIG.text("HP_PER_LEVEL") + ")");
-            if (tree("hp") > 0) lore.add("§7스탯 트리 · 장신구 · 아티팩트 최대 체력 +" + Js.str(tree("hp")));
+            lore.add("§71포인트: 최대 체력 +" + hp(CONFIG.num("HP_PER_VIT")) + (extra.isEmpty() ? "" : " · " + extra));
+            lore.add("§7레벨 보너스 +" + hp(Hp.levelHpOf(lvmax())) + " (레벨당 +" + hp(CONFIG.num("HP_PER_LEVEL")) + ")");
+            if (tree("hp") > 0) lore.add("§7스탯 트리 최대 체력 +" + hp(tree("hp")));
+            if (tree("hpPct") > 0) lore.add("§7아티팩트 · 장신구 최대 체력 +" + num(tree("hpPct")) + "%"); // 2026-12-23 체력 %
         } else if (ROLES && key.equals(StatRoles.critStat())) {
             double dex = Stats.get(eff, key);
             // 2026-12-05 스탯 역할 4판: 곧은 선 (후반 지향) — 확률 1당 critPer (최대 critMax) · 치명 피해 1당 critDmgPer
@@ -303,13 +332,12 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
      */
     public double[] weaponNow(Weapon w, int enh) {
         if (w == null) return null;
-        double base0 = w.damage() * (1 + mmorpg.core.Enhance.enhanceBonus(enh));
         double atk = atkMult(w);
         double critChance = mmorpg.core.Combat.critChanceOf(w, eff, tree("crit") / 100, Jobs.job(job)); // 2026-12-05 스탯 역할: 민첩 치명 · 마법 0
         double critMult = mmorpg.core.Combat.critMultOf(w, eff, tree("critDmg") / 100); // 2026-12-05 스탯 역할 3판: + 민첩 치명타 피해
-        double sum = scaleSum(w, eff); // 2026-11-14 민첩 = 공속 · 2026-12-05 직업 계수
         boolean ok = Weapons.weaponLack(w, reqLevel, reqBase(w)).isEmpty();
-        return new double[] {ok ? base0 * (1 + sum) * atk : 0, critChance, critMult, ok ? 1 : 0};
+        // 2026-12-23 완드 · 홀 = 마력 합 × 마력 1 의 피해 (basicNow)
+        return new double[] {ok ? basicNow(w, enh) * atk : 0, critChance, critMult, ok ? 1 : 0};
     }
 
     /** 가진 무기 기준 실제 수치 (statui.js weaponLines) — 강화 없이 */
@@ -336,10 +364,11 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         double critChance = mmorpg.core.Combat.critChanceOf(w, eff, tree("crit") / 100, Jobs.job(job)); // 2026-12-05 스탯 역할: 민첩 치명 · 마법 0
         double critMult = mmorpg.core.Combat.critMultOf(w, eff, tree("critDmg") / 100); // 2026-12-05 스탯 역할 3판: + 민첩 치명타 피해
         double critAvg = 1 + critChance * (critMult - 1);
-        double sum = scaleSum(w, eff); // 2026-11-14 민첩 = 공속 · 2026-12-05 직업 계수
-        double now = base0 * (1 + sum) * atk;
-        if (magicBasic(w)) lines.add(L + "피해 " + V + num(now) + L + " · 마법 (치명타 없음)");
-        else lines.add(L + "피해 " + V + num(now) + L + " · 치명타 " + V + num(critChance * 100) + "%" + L + " ×" + num(critMult));
+        // 2026-12-23 완드 · 홀 = 마력 합 × 마력 1 의 피해 (basicNow) · 피해 숫자는 보이는 단위 (core Units ×250)
+        double now = basicNow(w, enh) * atk;
+        boolean magicWeapon = magicBasic(w) && mmorpg.core.MagicWeapons.is(w);
+        if (magicBasic(w)) lines.add(L + "피해 " + V + dmg(now) + L + " · 마법 (치명타 없음)");
+        else lines.add(L + "피해 " + V + dmg(now) + L + " · 치명타 " + V + num(critChance * 100) + "%" + L + " ×" + num(critMult));
         Weapons.Scaling main = w.scaling().get(0);
         if (ROLES) {
             // 2026-12-05 스탯 역할 2판: 평타 스탯 = 직업 무기면 직업 계수 스탯
@@ -349,8 +378,9 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         // 2026-11-14 민첩 = 공속: 민첩 계수 무기의 민첩 1 은 상한 (max(100, 요구)) 을 넘은 뒤에만 공격력 — 그 전에는 공속
         boolean dexNow = mmorpg.core.AttackSpeed.enabled() && main.stat().equals(mmorpg.core.AttackSpeed.stat())
                 && mmorpg.core.AttackSpeed.overflow(Stats.get(de, main.stat()), w) <= 0;
-        lines.add(L + "평균 " + V + num(now * critAvg) + L + " · " + Stats.info(main.stat()).str("name") + " 1당 " + V + (dexNow ? "공속 +" + num(
-                mmorpg.core.AttackSpeed.perPoint() * 100) + "%" : "+" + num(base0 * main.per() * atk * critAvg)));
+        double perPoint = magicWeapon ? mmorpg.core.MagicWeapons.perPoint(w) * atk : base0 * main.per() * atk * critAvg;
+        lines.add(L + "평균 " + V + dmg(now * critAvg) + L + " · " + Stats.info(main.stat()).str("name") + " 1당 " + V + (dexNow ? "공속 +" + num(
+                mmorpg.core.AttackSpeed.perPoint() * 100) + "%" : "+" + dmg(perPoint)));
         if (mmorpg.core.AttackSpeed.enabled()) {
             double spd = mmorpg.core.AttackSpeed.speed(eff);
             lines.add(L + "공속 " + V + "×" + num(spd) + L + " · 평타 " + V + num(mmorpg.core.Motions.attackInterval(spd) / 20.0) + "초" + L + " (민첩 " + Js.str(
@@ -358,8 +388,8 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         }
         for (int i = 1; i < w.scaling().size(); i++) {
             Weapons.Scaling b = w.scaling().get(i);
-            String hp = b.stat().equals("vit") ? L + " · 최대 체력 " + V + "+" + CONFIG.text("HP_PER_VIT") : "";
-            lines.add(L + Stats.info(b.stat()).str("name") + " 1당 피해 " + V + "+" + num(base0 * b.per() * atk * critAvg) + hp);
+            String hp = b.stat().equals("vit") ? L + " · 최대 체력 " + V + "+" + hp(CONFIG.num("HP_PER_VIT")) : "";
+            lines.add(L + Stats.info(b.stat()).str("name") + " 1당 피해 " + V + "+" + dmg(base0 * b.per() * atk * critAvg) + hp);
         }
         if (!ROLES && magicSword(w)) {
             // 0.27.0 마검사 「마력 검술」: 마력 1 이 늘 때 피해 배율 스탯이 얼마나 느는지 (core.Jobs.damageStats)
@@ -368,7 +398,7 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
             plus.put("int", Stats.get(eff, "int") + 1);
             Map<String, Double> dp = Jobs.damageStats(j, w.type(), plus);
             double per = mmorpg.core.AttackSpeed.statSum(dp, w) - mmorpg.core.AttackSpeed.statSum(de, w);
-            lines.add(L + "「마력 검술」 마력 1당 피해 " + V + "+" + num(base0 * per * atk * critAvg) + L + " · 요구 힘 = 힘 + 마력");
+            lines.add(L + "「마력 검술」 마력 1당 피해 " + V + "+" + dmg(base0 * per * atk * critAvg) + L + " · 요구 힘 = 힘 + 마력");
         }
         if (w.type().equals("shield")) {
             double vit = Stats.get(eff, "vit");

@@ -497,9 +497,15 @@ public final class ArmorGear {
         return s == null ? "" : s.strOr("unit", "");
     }
 
-    /** "+4.2%" · "+12" · "+1.5%p" */
+    /** "+4.2%" · "+12" · "+1.5%p". 2026-12-23 공격력 (깡) · 체력 (깡) 은 보이는 단위 (Units ×250 — "공격력 +375") */
     public static String fmt(String kind, double v) {
+        if (Units.on() && hpUnit(kind)) return (v >= 0 ? "+" : "") + Units.group(Units.round(v));
         return (v >= 0 ? "+" : "") + Js.str(round1(v)) + unit(kind);
+    }
+
+    /** 2026-12-23 체력 단위의 스탯인지 (공격력 깡 · 체력 깡 — 보일 때 ×Units.HP) */
+    public static boolean hpUnit(String kind) {
+        return "atkFlat".equals(kind) || "hp".equals(kind);
     }
 
     /** "공격력 +4.2%" */

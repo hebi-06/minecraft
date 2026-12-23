@@ -40,8 +40,12 @@ public final class WeaponData {
 
         static final Codec<ArmorGear.Sub> SUB = RecordCodecBuilder.create(i -> i.group(Codec.STRING.fieldOf("k").forGetter(ArmorGear.Sub::kind),
                 Codec.DOUBLE.fieldOf("v").forGetter(ArmorGear.Sub::value)).apply(i, ArmorGear.Sub::new));
+        /**
+         * 2026-12-23 부옵션 판 (sv — 사용자 "부옵션에 있는 수치도 더 줘도 될듯" · 카드 부옵 ×2): 저장 이름 sv 가 없는 예전 아이템 (1판) 은 읽을 때 부옵션 값 ×2, 쓸 때는 늘 2판
+         */
         public static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(SUB.listOf().optionalFieldOf("subs", List.of()).forGetter(Data::subs),
-                Codec.BOOL.optionalFieldOf("nogold", false).forGetter(Data::noGold)).apply(i, (sb, ng) -> new Data(sb, ng)));
+                Codec.BOOL.optionalFieldOf("nogold", false).forGetter(Data::noGold), Codec.INT.optionalFieldOf("sv", 1).forGetter(d -> ArmorData.SUB_VERSION))
+                .apply(i, (sb, ng, sv) -> new Data(ArmorData.upgradeSubs(sb, sv), ng)));
     }
 
     public static DataComponentType<Data> TYPE;

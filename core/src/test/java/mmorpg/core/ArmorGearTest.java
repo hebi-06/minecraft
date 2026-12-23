@@ -124,7 +124,8 @@ public final class ArmorGearTest {
             double boots = ArmorGear.mainValue(c, 40, "common", "boots", 0);
             double bootsT = ArmorGear.mainValue(c, 40, "transcend", "boots", 0);
             double helm = ArmorGear.mainValue(c, 40, "common", "helmet", 0);
-            check(subMax > 0 && boots / subMax >= 2.9 && bootsT / subMax >= 5 && helm / subMax >= 3.8,
+            // 2026-12-23 사용자 "부옵션에 있는 수치도 더 줘도 될듯 그만큼 주옵션은 조금만 올리자" (카드 부옵 ×2 · 주옵 ×1.2): 경계는 예전의 0.6배 (신발 1.7배 · 초월 3배 · 투구 2.2배)
+            check(subMax > 0 && boots / subMax >= 1.7 && bootsT / subMax >= 3 && helm / subMax >= 2.2,
                     c + " main ≫ sub: boots " + boots + " · transcend boots " + bootsT + " · helmet " + helm + " vs sub max " + subMax);
         }
         // 그 부위의 주옵션과 같은 갈래는 부옵션으로 나오지 않음 (모든 아이템 · 초월 넷 — 난수 여러 가지)
@@ -152,7 +153,7 @@ public final class ArmorGearTest {
         check(nmHero.endsWith("거인 토벌대 투구"), "hero name " + nmHero);
         String nm = ArmorGear.name(ArmorGear.def("muspel", "atk", "helmet"), "transcend", 3, false);
         check(nm.endsWith("+3 붉은 가시 투구") && !nm.contains("무스펠"), "name " + nm);
-        check(near(ArmorGear.mainValue("atk", 40, "common", "chest", 0), 3.5, 1e-9), "atk L40 chest 3.5");
+        check(near(ArmorGear.mainValue("atk", 40, "common", "chest", 0), 4.2, 1e-9), "atk L40 chest 4.2 (2026-12-23 ×1.2)");
         check(near(ArmorGear.levelMult(45), 1.125, 1e-9) && near(ArmorGear.levelMult(-5), 0.15, 1e-9) && near(ArmorGear.levelMult(99), 1.5, 1e-9), "level curve");
         check(ArmorGear.mainValue(d, "hero", 0) > ArmorGear.mainValue(d, "common", 0), "sands crit hero > common");
 
@@ -343,7 +344,7 @@ public final class ArmorGearTest {
         String sampleEmpty = String.join("\n", ArmorGear.lore(d, "hero", List.of(), 0, -1, false));
         check(!fixedEmpty.contains("부옵션") && !fixedEmpty.contains("굴림") && sampleEmpty.contains("얻을 때 3개 굴림"), "fixed empty subs\n" + fixedEmpty);
         String fixedMore = String.join("\n", ArmorGear.lore(d, "rare", List.of(new ArmorGear.Sub("boss", 30), new ArmorGear.Sub("critDmg", 50), new ArmorGear.Sub("hp", 7)), 0, -1, true));
-        check(fixedMore.contains("보스 피해 §f+30%") && fixedMore.contains("치명타 피해 §f+50%") && fixedMore.contains("체력 §f+7"), "fixed subs beyond the grade count\n" + fixedMore);
+        check(fixedMore.contains("보스 피해 §f+30%") && fixedMore.contains("치명타 피해 §f+50%") && fixedMore.contains("체력 §f" + ArmorGear.fmt("hp", 7)), "fixed subs beyond the grade count\n" + fixedMore);
         // 고를 수 있는 옵션 종류 (stats) 에 부옵션 풀이 모두 있음 (이름이 있음)
         for (String k : ArmorGear.subKinds()) check(ArmorGear.statKinds().contains(k) && !ArmorGear.statName(k).equals(k), "stat kind has a name " + k);
         // 2026-12-04 사용자: 주옵션 머리 줄에 컨셉 없음 · 부옵션 머리 줄에 줄 수 없음 · "부위끼리 더해짐" 없음
@@ -363,11 +364,11 @@ public final class ArmorGearTest {
         }
         // 2026-12-04 사용자 "공격력 빼고 다 올리자": 치명타 · 파괴 · 질풍 · 마력 해방 · 행운 (공격력 「광전」 은 그대로)
         // 2026-12-05 스탯 역할 2판 (사용자 "4. 바꿔"): 무기 치명 0 · 민첩 치명 → 치명타 9 · 3.5, 파괴 45 · 7, 질풍 35 · 10, 마력 = 마력 % (matk) 15 (힐러 · 마법 직업)
-        check(ArmorGear.concept("crit").set() == 9 && ArmorGear.ability("crit", "crit") == 3.5, "crit 9 · 3.5");
-        check(ArmorGear.concept("critDmg").set() == 45 && ArmorGear.ability("critDmg", "critDmg") == 7, "critDmg 45 · 7");
-        check(ArmorGear.concept("aspd").set() == 35 && ArmorGear.ability("aspd", "aspd") == 10, "aspd 35 · 10");
-        check(ArmorGear.concept("int").set() == 15 && ArmorGear.concept("int").stat().equals("matk") && ArmorGear.ability("int", "rune") == 6, "int matk 15 · rune 6");
-        check(ArmorGear.ability("drop", "chance") == 5 && ArmorGear.concept("atk").set() == 10 && ArmorGear.ability("atk", "atk") == 5 && ArmorGear.ability("atk", "hpCut") == 5,
+        check(ArmorGear.concept("crit").set() == 10.8 && ArmorGear.ability("crit", "crit") == 3.5, "crit 10.8 (2026-12-23 주옵션 ×1.2) · 3.5");
+        check(ArmorGear.concept("critDmg").set() == 54 && ArmorGear.ability("critDmg", "critDmg") == 7, "critDmg 54 · 7");
+        check(ArmorGear.concept("aspd").set() == 42 && ArmorGear.ability("aspd", "aspd") == 10, "aspd 42 · 10");
+        check(ArmorGear.concept("int").set() == 18 && ArmorGear.concept("int").stat().equals("matk") && ArmorGear.ability("int", "rune") == 6, "int matk 18 · rune 6");
+        check(ArmorGear.ability("drop", "chance") == 5 && ArmorGear.concept("atk").set() == 12 && ArmorGear.ability("atk", "atk") == 5 && ArmorGear.ability("atk", "hpCut") == 5,
                 "drop 5 · atk unchanged");
         check(ArmorGear.abilitySteps("crit", -1, "§f").replaceAll("§.", "").contains("3.5/7/10.5/14%p"), "crit steps " + ArmorGear.abilitySteps("crit", -1, "§f").replaceAll("§.", ""));
         // 직업 스킬 · 룬 치명 (Combat.skillCritMult — 바탕 = 무기 + 스탯 트리로 나눔): 갑옷 · 아티팩트 치명이 없으면 평균 1
@@ -404,7 +405,10 @@ public final class ArmorGearTest {
         for (String c : ArmorGear.concepts()) {
             check(ArmorGear.mainValue(c, 0, "common", "boots", 0) >= 0.1, c + " L0 common boots main " + ArmorGear.mainValue(c, 0, "common", "boots", 0));
         }
-        check(ArmorGear.fmt("hp", 12).equals("+12") && ArmorGear.fmt("crit", 1.5).equals("+1.5%p"), "fmt " + ArmorGear.fmt("hp", 12) + " " + ArmorGear.fmt("crit", 1.5));
+        // 2026-12-23 체력 · 공격력 깡 = 보이는 단위 (Units ×250 — "+3,000"), 나머지는 그대로
+        check(ArmorGear.fmt("hp", 12).equals(Units.on() ? "+" + Units.group(Units.round(12)) : "+12") && ArmorGear.fmt("crit", 1.5).equals("+1.5%p")
+                && ArmorGear.fmt("atkFlat", 1.5).equals(Units.on() ? "+" + Units.group(Units.round(1.5)) : "+1.5") && ArmorGear.fmt("def", 4).equals("+4"),
+                "fmt " + ArmorGear.fmt("hp", 12) + " " + ArmorGear.fmt("crit", 1.5) + " " + ArmorGear.fmt("atkFlat", 1.5));
 
         // 2026-12-11 깡 컨셉 「무쇠」 (사용자 "주옵션없고 깡공만 높은 무기나 방어구도 있으면 좋을듯"): 주옵션 · 특수 능력 없음 — 그 부위의 기본 방어력 × (1 + 30% × 등급 배율 × 강화)
         ArmorGear.Concept rawC = ArmorGear.concept("raw");

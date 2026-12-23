@@ -61,14 +61,14 @@ public final class ArtifactsTest {
         List<String> kinds = new ArrayList<>();
         for (String t : Artifacts.types()) kinds.addAll(Artifacts.type(t).bonus().keySet());
         check(kinds.size() == 8 && kinds.stream().distinct().count() == 8, "8 distinct option kinds " + kinds);
-        check(kinds.containsAll(List.of("atk", "crit", "hp", "def", "rune", "cdr", "critDmg", "speed")), "kinds " + kinds);
+        check(kinds.containsAll(List.of("atk", "crit", "hpPct", "def", "rune", "cdr", "critDmg", "speed")), "kinds " + kinds); // 2026-12-23 목걸이 체력 % (hpPct)
         check(Artifacts.byId("rpg:loot_troll") == null && Artifacts.byId(null) == null && Artifacts.art("ring", "mythic") == null, "not artifacts");
 
         // 값 (사용자 견본: 반지 공격력 % · 치명타 확률, 목걸이 최대 체력 · 받는 피해 감소, 귀걸이 룬 피해 % · 재사용 대기 감소, 팔찌 치명타 피해 % · 이동 속도)
         Artifacts.Art ringT = Artifacts.art("ring", "transcend");
         near(ringT.bonus().get("atk"), 4, "transcend ring atk");
         near(ringT.bonus().get("crit"), 3, "transcend ring crit");
-        near(Artifacts.art("necklace", "common").bonus().get("hp"), 8, "common necklace hp");
+        near(Artifacts.art("necklace", "common").bonus().get("hpPct"), 2, "common necklace hp %");
         near(Artifacts.art("earring", "noble").bonus().get("rune"), 4.5, "noble earring rune");
         near(Artifacts.art("bracelet", "hero").bonus().get("critDmg"), 9, "hero bracelet critDmg");
 
@@ -83,7 +83,7 @@ public final class ArtifactsTest {
         Map<String, Double> t50 = Artifacts.totals(full, 50);
         near(get(t50, "atk"), 8, "full atk");
         near(get(t50, "crit"), 6, "full crit");
-        near(get(t50, "hp"), 40, "full hp");
+        near(get(t50, "hpPct"), 8, "full hp %");
         near(get(t50, "def"), 4, "full def");
         near(get(t50, "rune"), 8, "full rune");
         near(get(t50, "cdr"), 4, "full cdr");
@@ -97,7 +97,7 @@ public final class ArtifactsTest {
         near(get(mx, "crit"), 2, "mixed crit");
         near(get(mx, "rune"), 2, "mixed rune");
         near(get(mx, "cdr"), 1, "mixed cdr");
-        check(!mx.containsKey("hp") && !mx.containsKey("speed"), "mixed: wrong slot · unknown ignored " + mx);
+        check(!mx.containsKey("hpPct") && !mx.containsKey("speed"), "mixed: wrong slot · unknown ignored " + mx);
         check(Artifacts.totals(null, 60).isEmpty() && Artifacts.totals(List.of(), 60).isEmpty(), "empty totals");
 
         // 스탯 트리와 합침 · 상한 (crit 50 · def 40 · speed 40 · cdr 40)
@@ -105,7 +105,7 @@ public final class ArtifactsTest {
         near(get(c, "crit"), StatTree.caps().get("crit"), "crit capped");
         near(get(c, "def"), 40, "def capped");
         near(get(c, "atk"), 18, "atk adds");
-        near(get(c, "hp"), 40, "hp from artifacts only");
+        near(get(c, "hpPct"), 8, "hp % from artifacts only");
         check(Artifacts.combine(null, null).isEmpty() && Artifacts.combine(Map.of("atk", 3.0), null).equals(Map.of("atk", 3.0)), "combine empty");
 
         // 비용 (등급마다 · 모든 종류 같음)
@@ -122,7 +122,7 @@ public final class ArtifactsTest {
 
         // 글자
         check(Artifacts.optionLines(ringT).equals(List.of("공격력 +4%", "치명타 확률 +3%p")), "option lines " + Artifacts.optionLines(ringT));
-        check(Artifacts.optionText(Artifacts.art("necklace", "rare")).equals("최대 체력 +14 · 받는 피해 -1.5%"), "necklace text " + Artifacts.optionText(Artifacts.art("necklace", "rare")));
+        check(Artifacts.optionText(Artifacts.art("necklace", "rare")).equals("최대 체력 +3% · 받는 피해 -1.5%"), "necklace text (2026-12-23 체력 %) " + Artifacts.optionText(Artifacts.art("necklace", "rare")));
         check(ringT.name().equals("무스펠의 반지") && ringT.coloredName().startsWith("§c") && ringT.typeName().equals("반지") && ringT.gradeName().equals("초월"),
                 "transcend ring name " + ringT.coloredName());
         check(Artifacts.art("ring", "rare").name().equals("청옥 반지"), "rare ring name");

@@ -18,17 +18,50 @@ public final class RpgStats {
     private static final Map<UUID, Double> BUFFS = new HashMap<>();
     /** 장비 보너스 (플레이어 → {str, dex, int, vit}) */
     private static final Map<UUID, Map<String, Double>> BONUS = new HashMap<>();
+    /** 2026-12-23 장착한 완드 · 홀의 마력 (core MagicWeapons — BONUS 의 마력에 이미 들어 있음, 직업 스킬 위력에서는 뺌) */
+    private static final Map<UUID, Double> WEAPON_INT = new HashMap<>();
 
     static void init() {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             BUFFS.clear();
             BONUS.clear();
+            WEAPON_INT.clear();
         });
     }
 
     static void forget(UUID id) {
         BUFFS.remove(id);
         BONUS.remove(id);
+        WEAPON_INT.remove(id);
+    }
+
+    /** 2026-12-23 장착한 완드 · 홀의 마력 (없으면 0) */
+    public static double weaponIntOf(ServerPlayer sp) {
+        return WEAPON_INT.getOrDefault(sp.getUUID(), 0.0);
+    }
+
+    /** 2026-12-23 장착한 완드 · 홀의 마력을 적음 (ArmorSystem — setBonus 바로 앞) */
+    public static void setWeaponInt(ServerPlayer sp, double v) {
+        if (v > 0) WEAPON_INT.put(sp.getUUID(), v);
+        else WEAPON_INT.remove(sp.getUUID());
+    }
+
+    /** 2026-12-23 장비 보너스에서 무기 마력 (완드 · 홀) 을 뺀 것 — 전투력 (무기 몫은 따로) · 직업 스킬 위력 */
+    public static Map<String, Double> bonusNoWeapon(ServerPlayer sp) {
+        double w = weaponIntOf(sp);
+        if (!(w > 0)) return bonusOf(sp);
+        Map<String, Double> b = new HashMap<>(bonusOf(sp));
+        b.computeIfPresent("int", (k, v) -> Math.max(0, v - w));
+        return b;
+    }
+
+    /**
+     * 2026-12-23 직업 스킬 위력을 셀 스탯: 실제 스탯에서 무기 마력 (완드 · 홀 — 사용자 "완드에 공격력 말고 마력 깡스탯으로") 을 뺀 것. 검 공격력이 직업 스킬에 안 들어가는
+     * 것과 같게 — 무기 마력은 마법 평타에만
+     */
+    public static Map<String, Double> skillStats(ServerPlayer sp) {
+        if (!(weaponIntOf(sp) > 0)) return effective(sp);
+        return Stats.effectiveStats(RpgData.of(sp).base(), bonusNoWeapon(sp), buffOf(sp));
     }
 
     /** 실제 스탯 {str, dex, int, vit, point, lvmax} — 무기 피해 · 최대 체력 · 룬 위력이 모두 이것 */

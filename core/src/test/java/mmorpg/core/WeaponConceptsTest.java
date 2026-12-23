@@ -103,10 +103,10 @@ public final class WeaponConceptsTest {
                 "power = attack % for physical types, magic % for the int types");
         check(WeaponConcepts.mainStat(WeaponConcepts.get("iron"), "sword") == null && WeaponConcepts.mainValue(WeaponConcepts.get("iron"), 10) == 0
                 && near(WeaponConcepts.rawBonus(WeaponConcepts.get("iron")), 0.08, 1e-9) && WeaponConcepts.rawBonus(WeaponConcepts.get("frost")) == 0, "raw concept: no main option, +8% base");
-        check(near(WeaponConcepts.mainValue(WeaponConcepts.get("volcanic"), 40), 8, 1e-9), "common 40 main = the base value " + WeaponConcepts.mainValue(WeaponConcepts.get("volcanic"), 40));
-        check(near(WeaponConcepts.mainValue(WeaponConcepts.get("flame"), 40), 9.2, 1e-9), "rare 40 main × 1.15 " + WeaponConcepts.mainValue(WeaponConcepts.get("flame"), 40));
+        check(near(WeaponConcepts.mainValue(WeaponConcepts.get("volcanic"), 40), 9.6, 1e-9), "common 40 main = the base value (2026-12-23 ×1.2) " + WeaponConcepts.mainValue(WeaponConcepts.get("volcanic"), 40));
+        check(near(WeaponConcepts.mainValue(WeaponConcepts.get("flame"), 40), 11.0, 1e-9), "rare 40 main × 1.15 " + WeaponConcepts.mainValue(WeaponConcepts.get("flame"), 40));
         WeaponConcepts.Concept lae = WeaponConcepts.get("laevateinn");
-        check(near(WeaponConcepts.mainValue(lae, 40), 14, 1e-9) && near(WeaponConcepts.mainValue(lae, 60), 18.2, 1e-9)
+        check(near(WeaponConcepts.mainValue(lae, 40), 16.8, 1e-9) && near(WeaponConcepts.mainValue(lae, 60), 21.8, 1e-9)
                 && WeaponConcepts.mainValue(lae, 50) > WeaponConcepts.mainValue(lae, 45), "transcend main grows with the level " + WeaponConcepts.mainValue(lae, 40) + " → "
                         + WeaponConcepts.mainValue(lae, 60));
         check(near(WeaponConcepts.levelMult(0), 0.5, 1e-9) && near(WeaponConcepts.levelMult(30), 0.85, 1e-9) && near(WeaponConcepts.levelMult(60), 1.3, 1e-9), "level curve");
@@ -207,7 +207,7 @@ public final class WeaponConceptsTest {
 
         // 설명 · 값
         List<String> info = Weapons.weaponInfo(frost);
-        check(String.join("\n", info).contains("주옵션") && String.join("\n", info).contains("재사용 대기 감소 +3.9%") && String.join("\n", info).contains("얻을 때 1개 굴림"),
+        check(String.join("\n", info).contains("주옵션") && String.join("\n", info).contains("재사용 대기 감소 +4.7%") && String.join("\n", info).contains("얻을 때 1개 굴림"),
                 "frost lore " + info);
         List<String> rolled = Weapons.weaponInfo(frost, false, 0, List.of(new ArmorGear.Sub("critDmg", 2.1)));
         check(String.join("\n", rolled).contains("치명타 피해 §f+2.1%") && !String.join("\n", rolled).contains("굴림"), "rolled sub line " + rolled);
@@ -219,10 +219,10 @@ public final class WeaponConceptsTest {
         String steel = String.join("\n", Weapons.weaponInfo(Weapons.conceptWeapon("sword", "steel", 40)));
         check(steel.contains("깡공") && steel.contains("기본 공격력 +8%") && !steel.contains("부옵션"), "raw common lore " + steel);
         String lore = String.join("\n", Weapons.weaponInfo(Weapons.conceptWeapon("sword", "laevateinn", 60)));
-        check(lore.contains("특수 능력") && lore.contains("종말의 불꽃") && lore.contains("둘레 3칸") && lore.contains("50%") && lore.contains("공격력 +18.2%")
+        check(lore.contains("특수 능력") && lore.contains("종말의 불꽃") && lore.contains("둘레 3칸") && lore.contains("50%") && lore.contains("공격력 +21.8%")
                 && lore.contains("얻을 때 4개 굴림"), "laevateinn lore " + lore);
         String dark = String.join("\n", Weapons.weaponInfo(frost, true, 0));
-        check(dark.contains("§r§8주옵션: §0재사용 대기 감소 +3.9%") && !dark.contains("§e") && !dark.contains("§f"), "dark lore " + dark);
+        check(dark.contains("§r§8주옵션: §0재사용 대기 감소 +4.7%") && !dark.contains("§e") && !dark.contains("§f"), "dark lore " + dark);
         check(String.join("\n", Weapons.weaponInfo(Weapons.weaponFrom("sword", 30, "rare"))).contains("주옵션") == false, "old weapon lore has no concept lines");
         check(Weapons.shopPrice(Weapons.conceptWeapon("sword", "steel", 30)) == Weapons.shopPrice(Weapons.weaponFrom("sword", 30, "common"))
                 && Weapons.shopPrice(Weapons.conceptWeapon("sword", "granite", 55)) == 44, "shop prices " + Weapons.shopPrice(Weapons.conceptWeapon("sword", "granite", 55)));

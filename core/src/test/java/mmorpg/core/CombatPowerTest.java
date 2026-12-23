@@ -39,7 +39,8 @@ public final class CombatPowerTest {
     /** 레벨 lv · 스탯 s 로 무기 w (강화 enh) 를 든 사람 — 스탯 트리 · 갑옷 없음 (방패는 상시 감소) */
     private static CombatPower.Spec spec(Weapon w, Map<String, Double> s, double lv, double enh) {
         // 2026-12-05 스탯 역할 (StatRoles): 치명 = 민첩 (마법 평타 0 — 직업 없이 완드 · 홀 · 마검), 마법 평타 × magicMult
-        double attack = w.damage() * Combat.powerMultiplier(s, w, enh) * (StatRoles.isMagicBasic(w, null) ? StatRoles.magicMult() : 1);
+        // 2026-12-23 완드 · 홀 = 마력 +N (MagicWeapons — 장착하면 스탯 보너스)
+        double attack = w.damage() * Combat.powerMultiplier(Combat.withWeaponInt(s, w, enh), w, enh) * (StatRoles.isMagicBasic(w, null) ? StatRoles.magicMult() : 1);
         double vit = Stats.get(s, "vit");
         double red = w.type().equals("shield") ? Math.min(SHIELD.num("passiveCap"), w.passive() + vit * SHIELD.num("passivePerVit")) : 0;
         return new CombatPower.Spec(attack, Combat.critChanceOf(w, s, 0), Combat.critMultOf(w, s, 0), 0, 0, Hp.maxHpOf(lv, vit), red, 0, 0);

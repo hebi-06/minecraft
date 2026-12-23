@@ -238,7 +238,11 @@ public final class ArmorSystem {
         }
         double defense = ArmorGear.defenseTotal(worn, totals);
         Map<String, Integer> abilities = ArmorGear.abilityPieces(worn);
-        String key = totals + "|" + Math.round(defense * 10) + "|" + abilities;
+        // 2026-12-23 완드 · 홀 = 마력 +N (core MagicWeapons — 사용자 "완드에 공격력 말고 마력 깡스탯으로 바꾸자 홀도 똑같이"): 장착한 무기 (레벨이 되는 것) 의 마력을
+        // 스탯 보너스에 (스탯 창 마력 · 마법 평타) — 직업 스킬 위력에서는 뺌 (RpgStats.skillStats). 강화만 바꿔도 다시 셈 (key)
+        mmorpg.core.Weapon magic = enforce ? mmorpg.fabric.RpgCombat.weaponOf(held) : null;
+        int weaponInt = magic != null && mmorpg.fabric.RpgCombat.levelLackOf(sp, magic).isEmpty() ? mmorpg.core.MagicWeapons.weaponInt(magic, WeaponEnhance.of(held)) : 0;
+        String key = totals + "|" + Math.round(defense * 10) + "|" + abilities + "|" + weaponInt;
         State prev = STATE.getOrDefault(sp.getUUID(), State.EMPTY);
         if (key.equals(prev.key())) return;
         STATE.put(sp.getUUID(), new State(List.copyOf(worn), Map.copyOf(totals), defense, Map.copyOf(abilities), key));
@@ -251,6 +255,8 @@ public final class ArmorSystem {
         // 마력 → 스탯 보너스 (최대 체력 · 무기 피해 · 룬 위력에), 나머지 (스탯 트리 쪽 · 체력 % · 이동 속도) 는 다시 셈 — 갑옷을 바꿔 입어도 체력 비율 그대로
         Map<String, Double> stat = new HashMap<>();
         if (totals.getOrDefault("int", 0.0) > 0) stat.put("int", totals.get("int"));
+        if (weaponInt > 0) stat.merge("int", (double) weaponInt, Double::sum);
+        RpgStats.setWeaponInt(sp, weaponInt);
         RpgStats.setBonus(sp, stat);
         StatTrees.extraChanged(sp, true);
     }

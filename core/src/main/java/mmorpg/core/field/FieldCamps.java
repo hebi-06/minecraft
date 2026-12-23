@@ -247,8 +247,8 @@ public final class FieldCamps {
         if (R < core + 10) return;
         FieldPlan.Island is = t.plan().island(s.island());
         double toIsland = is == null ? 0 : Math.atan2(is.z() - z, is.x() - x);
-        // 2026-12-22 항구 쪽에도 성문 (FieldHarbor)
-        double ha = FieldHarbor.angleFrom(t, s.id(), x, z);
+        // 2026-12-22 항구 쪽에도 성문 (FieldHarbor). 2026-12-23 잔교 줄이 성벽과 만나는 곳 (사용자 "항구 앞이 벽으로 막혀있거나")
+        double ha = FieldHarbor.gateAngle(t, s.id(), x, z, R);
         if (!Double.isNaN(ha)) {
             extra = java.util.Arrays.copyOf(extra, extra.length + 1);
             extra[extra.length - 1] = ha;

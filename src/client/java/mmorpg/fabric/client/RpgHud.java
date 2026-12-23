@@ -102,7 +102,9 @@ public final class RpgHud {
             int alpha = Mth.clamp(Math.round(a * 255), 0, 255);
             g.blitSprite(RenderPipelines.GUI_TEXTURED, WARN, bx - 2, by - 2, 100, 18, (alpha << 24) | 0xFFFFFF);
         }
-        String text = "§l" + Hp.hpNumber(dead, hp) + "§r§7 / " + Js.str(Js.round(max * 10) / 10.0) + (absorb > 0 ? " §e+" + Js.str(Js.round(absorb * 10) / 10.0) : "");
+        // 2026-12-23 보이는 단위 (core Units ×250)
+        String text = "§l" + Hp.hpNumber(dead, hp) + "§r§7 / " + mmorpg.core.Units.text(max, Js.str(Js.round(max * 10) / 10.0))
+                + (absorb > 0 ? " §e+" + mmorpg.core.Units.text(absorb, Js.str(Js.round(absorb * 10) / 10.0)) : "");
         g.text(font, text, bx + 48 - font.width(text) / 2, by + 3, 0xFFFFFFFF, true);
 
         // ---------------------------------------------------------- 방어 · 레벨 · 포인트 (오른쪽, 배고픔 줄 자리)

@@ -114,7 +114,7 @@ public final class VanillaBossBar {
         if (m == null) return text;
         Look l = lookOf(m, entityId);
         BossBarView.State s = BossBarView.of(hp, max, l.lines(), m.innerW);
-        return name(text, label) + "|" + s.remaining() + "|" + s.fillPx() + "|" + (l.pct() ? BossBarView.percent(hp, max) : BossBarView.hp(hp));
+        return name(text, label) + "|" + s.remaining() + "|" + s.fillPx() + "|" + (l.pct() ? BossBarView.percent(hp, max) : BossBarView.hp(mmorpg.core.Units.hp(hp)));
     }
 
     /** 막대 (이름 · 틀 · 채움 · 해골 · 체력 · ×줄) — 그림 글꼴이 없으면 글자만 */
@@ -137,7 +137,7 @@ public final class VanillaBossBar {
         }
         put(line, m, "skull", m.innerX + 3, WHITE);
         // 남은 체력 (가운데) · 남은 줄 수 (오른쪽) — 흰 숫자에 어두운 테두리 1칸 (좌우 · 위아래 — 헬처럼 밝은 줄 색에서도 보이게)
-        String hpText = l.pct() ? BossBarView.percent(hp, max) : BossBarView.hp(hp);
+        String hpText = l.pct() ? BossBarView.percent(hp, max) : BossBarView.hp(mmorpg.core.Units.hp(hp)); // 2026-12-23 보이는 단위 ×250 (core Units)
         int hx = -(VanillaGui.numWidth(hpText) - 1) / 2;
         String xs = l.pct() ? null : BossBarView.times(s.remaining());
         int xx = xs == null ? 0 : m.innerX + m.innerW - 3 - (VanillaGui.numWidth(xs) - 1);

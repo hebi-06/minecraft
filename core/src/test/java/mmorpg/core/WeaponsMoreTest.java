@@ -158,19 +158,28 @@ public final class WeaponsMoreTest {
             Weapon hs = Weapons.weaponFrom("sword", 35, "hero");
             List<String> enhLore = Weapons.weaponInfo(hs, false, 7);
             double eff = Weapons.round1(hs.damage() * (1 + Enhance.enhanceBonus(7)));
-            String plus = Js.str(Weapons.round1(eff - hs.damage()));
-            check(enhLore.stream().anyMatch(l -> l.contains("공격력 §f" + Js.str(eff))), "enhanced attack line " + enhLore);
+            // 2026-12-23 보이는 단위 (Units ×250 — 사용자 "공격력 53.2는 좀 아니라고 … 그냥 1XXXX")
+            String plus = Units.text(eff - hs.damage(), Js.str(Weapons.round1(eff - hs.damage())));
+            check(enhLore.stream().anyMatch(l -> l.contains("공격력 §f" + Units.text(eff, Js.str(eff)))), "enhanced attack line " + enhLore);
             check(enhLore.stream().anyMatch(l -> l.contains("강화 +7") && l.contains("공격력 +" + plus) && !l.contains("%")), "enhance line shows attack +" + plus + " " + enhLore);
             // 2026-11-08 (사용자 "무기 공격력만으로 표시 … %로 쎄지는게 아니라" · "깡딜로 하자"): 모든 무기가 "공격력", 스탯 줄은 1 포인트가 더하는 공격력 (강화 반영)
-            double per7 = Weapons.flatPer(hs.damage() * (1 + Enhance.enhanceBonus(7)) * hs.scaling().get(0).per()); // 2026-12-05 스탯 역할 2판: 힘 1.5%
-            check(enhLore.stream().anyMatch(l -> l.contains("힘 1당 공격력 §f+" + Js.str(per7))) && enhLore.stream().noneMatch(l -> l.contains("1포인트당 피해")),
+            double per7raw = hs.damage() * (1 + Enhance.enhanceBonus(7)) * hs.scaling().get(0).per(); // 2026-12-05 스탯 역할 2판: 힘 1.5%
+            String per7 = Units.text(per7raw, Js.str(Weapons.flatPer(per7raw)));
+            check(enhLore.stream().anyMatch(l -> l.contains("힘 1당 공격력 §f+" + per7)) && enhLore.stream().noneMatch(l -> l.contains("1포인트당 피해")),
                     "stat line is flat attack per point +" + per7 + " " + enhLore);
-            for (String t : List.of("bow", "wand", "dagger", "shield")) {
+            for (String t : List.of("bow", "dagger", "shield")) {
                 List<String> l2 = Weapons.weaponInfo(Weapons.weaponFrom(t, 40, t.equals("shield") ? "hero" : "transcend"));
                 check(l2.stream().anyMatch(l -> l.contains("공격력 §f")) && l2.stream().noneMatch(l -> l.contains("화살 피해") || l.contains("피해 §f+")),
                         t + " lore uses attack " + l2);
             }
-            check(Weapons.weaponInfo(Weapons.weaponFrom("wand", 40, "transcend")).stream().anyMatch(l -> l.contains("공격력") && l.contains("마법 피해 (방어 무시)")),
+            // 2026-12-23 완드 · 홀 = 마력 +N (MagicWeapons — 사용자 "완드에 공격력 말고 마력 깡스탯으로 바꾸자 홀도 똑같이"): 공격력 줄 없음 · 마력 1당 피해
+            for (String t : List.of("wand", "scepter")) {
+                Weapon mw = Weapons.current(t, 40, "transcend") != null ? Weapons.current(t, 40, "transcend") : Weapons.weaponFrom(t, 40, "transcend");
+                List<String> l3 = Weapons.weaponInfo(mw);
+                check(l3.stream().anyMatch(l -> l.contains("마력 §f+" + MagicWeapons.weaponInt(mw, 0))) && l3.stream().noneMatch(l -> l.contains("공격력"))
+                        && l3.stream().anyMatch(l -> l.contains("마력 1당 피해")), t + " lore uses magic +N " + l3);
+            }
+            check(Weapons.weaponInfo(Weapons.weaponFrom("wand", 40, "transcend")).stream().anyMatch(l -> l.contains("마력") && l.contains("마법 피해 (방어 무시)")),
                     "wand keeps magic note");
         }
         // 평균 평타: 창 · 낫은 칼 · 단검과 ±8%, 망치는 방패와 도끼 사이, 홀은 완드의 0.7배 이상

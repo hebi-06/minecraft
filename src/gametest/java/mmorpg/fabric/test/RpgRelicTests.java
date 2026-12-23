@@ -211,7 +211,7 @@ public final class RpgRelicTests {
     @GameTest(maxTicks = 20)
     public void persistence(GameTestHelper h) {
         ServerPlayer sp = player(h, 50);
-        RelicSystem.set(sp, 0, relic("brisingamen", "hero"), "hp");
+        RelicSystem.set(sp, 0, relic("brisingamen", "hero"), "hpPct"); // 2026-12-23 체력 % 줄
         ItemStack en = relic("draupnir", "transcend");
         WeaponEnhance.write(en, 7);
         RelicSystem.set(sp, 8, en, "critDmg");
@@ -220,7 +220,7 @@ public final class RpgRelicTests {
         Tag tag = RelicSystem.Data.CODEC.encodeStart(ops, sp.getAttached(RelicSystem.TYPE)).getOrThrow();
         RelicSystem.Data back = RelicSystem.Data.CODEC.parse(ops, tag).getOrThrow();
         h.assertTrue(back.cells().size() == RelicSystem.SIZE, "9 cells");
-        h.assertTrue(RelicItem.of(back.cells().get(0).item()) == Relics.relic("brisingamen", "hero") && back.cells().get(0).stat().equals("hp"), "cell 1");
+        h.assertTrue(RelicItem.of(back.cells().get(0).item()) == Relics.relic("brisingamen", "hero") && back.cells().get(0).stat().equals("hpPct"), "cell 1");
         h.assertTrue(back.cells().get(4).item().isEmpty() && back.cells().get(4).stat().equals("speed"), "empty cell keeps its line");
         h.assertTrue(RelicItem.of(back.cells().get(8).item()) == Relics.relic("draupnir", "transcend") && WeaponEnhance.of(back.cells().get(8).item()) == 7
                 && back.cells().get(8).stat().equals("critDmg"), "cell 9 with +7");
@@ -431,10 +431,10 @@ public final class RpgRelicTests {
         Item bright = GearItems.byId("rpg:bright_stone");
         sp.getInventory().setItem(20, new ItemStack(stone, 64));
         sp.getInventory().setItem(21, new ItemStack(bright, 10));
-        RelicSystem.set(sp, 2, relic("brisingamen", "common"), "hp");
+        RelicSystem.set(sp, 2, relic("brisingamen", "common"), "hpPct");
         ArtifactSystem.set(sp, 0, new ItemStack(GearItems.byId(Artifacts.id("ring", "common"))));
         sp.getInventory().setItem(9, relic("gleipnir", "rare"));
-        double hp0 = RelicSystem.totals(sp).get("hp");
+        double hp0 = RelicSystem.totals(sp).get("hpPct");
         Smith.smithLoop(sp, "enhance", null);
         FormNet.ChestPayload c = chest(sp);
         h.assertTrue(c != null && c.title().contains("무기 강화") && c.slots().get(1).name().contains("장신구 · 아티팩트"), "weapon window has the gear tab");
@@ -452,8 +452,8 @@ public final class RpgRelicTests {
         h.assertTrue(Forms.last(sp) == null && Forms.isOpen(sp), "hammering");
         h.runAfterDelay(EnhanceWindow.ANIM_TICKS + 3, () -> {
             h.assertTrue(body(sp).contains("성공"), "success " + body(sp));
-            h.assertTrue(WeaponEnhance.of(RelicSystem.get(sp, 2)) == 1 && RelicSystem.stat(sp, 2).equals("hp"), "board cell +1, line kept");
-            near(h, RelicSystem.totals(sp).get("hp"), hp0 * (1 + Enhance.gearBonus(1)), "line × 1.04");
+            h.assertTrue(WeaponEnhance.of(RelicSystem.get(sp, 2)) == 1 && RelicSystem.stat(sp, 2).equals("hpPct"), "board cell +1, line kept");
+            near(h, RelicSystem.totals(sp).get("hpPct"), hp0 * (1 + Enhance.gearBonus(1)), "line × 1.04");
             h.assertTrue(RpgGearTests.countIn(sp, stone) == 63, "one stone used");
             // 낀 장신구 +5 → +6 실패: 하락 (+4)
             ItemStack ring = ArtifactSystem.get(sp, 0).copy();

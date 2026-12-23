@@ -170,8 +170,8 @@ public final class GearAdmin {
         RequiredArgumentBuilder<CommandSourceStack, Integer> lineForSet = line();
         for (Kind k : kinds()) {
             for (String name : k.names()) {
-                addB.then(Commands.literal(name).then(value(k.key()).executes(c -> add(me(c), k.key(), v(c)))));
-                lineForSet.then(Commands.literal(name).then(value(k.key()).executes(c -> set(me(c), n(c), k.key(), v(c)))));
+                addB.then(Commands.literal(name).then(value(k.key()).executes(c -> add(me(c), k.key(), fromShown(k.key(), v(c))))));
+                lineForSet.then(Commands.literal(name).then(value(k.key()).executes(c -> set(me(c), n(c), k.key(), fromShown(k.key(), v(c))))));
             }
         }
         lineForSet.then(value(null).executes(c -> setValue(me(c), n(c), v(c))));
@@ -1030,7 +1030,17 @@ public final class GearAdmin {
         if (t == null) return 0;
         List<ArmorGear.Sub> subs = new ArrayList<>(t.subs());
         if (n < 1 || n > subs.size()) return noLine(sp, n, subs.size());
-        return set(sp, n, subs.get(n - 1).kind(), value);
+        return set(sp, n, subs.get(n - 1).kind(), fromShown(subs.get(n - 1).kind(), value));
+    }
+
+    /** 2026-12-23 명령어에 친 값 (보이는 단위 — 공격력 · 체력 깡은 ×core Units.HP 로 보임) → 저장 값 */
+    static double fromShown(String kind, double v) {
+        return ArmorGear.hpUnit(kind) && mmorpg.core.Units.on() ? v / mmorpg.core.Units.HP : v;
+    }
+
+    /** 2026-12-23 저장 값 → 명령어 값 (보이는 단위) */
+    static double toShown(String kind, double v) {
+        return ArmorGear.hpUnit(kind) && mmorpg.core.Units.on() ? Math.round(v * mmorpg.core.Units.HP) : v;
     }
 
     static int remove(ServerPlayer sp, int n) {
@@ -1104,8 +1114,11 @@ public final class GearAdmin {
             }
             double[] r = t == null || k == null ? new double[] {0, 0} : t.range(k);
             if (r[1] > 0) {
-                b.suggest(Js.str(r[1]), Component.literal("보통 최대 (" + Js.str(r[0]) + " ~ " + Js.str(r[1]) + ")"));
-                b.suggest(Js.str(r[0]), Component.literal("보통 최소"));
+                // 2026-12-23 보이는 단위 (공격력 · 체력 깡 ×core Units.HP — 친 값도 이 단위)
+                String lo = Js.str(toShown(k, r[0]));
+                String hi = Js.str(toShown(k, r[1]));
+                b.suggest(hi, Component.literal("보통 최대 (" + lo + " ~ " + hi + ")"));
+                b.suggest(lo, Component.literal("보통 최소"));
             } else {
                 b.suggest("10", Component.literal("이 장비에는 보통 안 나오는 옵션 — 아무 값"));
             }

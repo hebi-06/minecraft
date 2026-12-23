@@ -130,7 +130,10 @@ public final class VanillaEquip {
         List<String> out = new ArrayList<>();
         out.add("§7전투력 §6§l" + VanillaGui.commas(c.cp()));
         out.add("");
-        out.add("§7공격력 §f" + VanillaStats.one(s.attack()) + (c.weapon() != null && !c.usable() ? " §c(" + held + " 무기의 요구 조건이 모자람)" : ""));
+        // 2026-12-23 보이는 단위 (core Units ×250) · 완드 · 홀은 마법 공격력 (무기 마력 — core MagicWeapons)
+        boolean magicWeapon = mmorpg.core.MagicWeapons.is(c.weapon()) && mmorpg.core.StatRoles.isMagicBasic(c.weapon(), mmorpg.core.Jobs.job(c.stats().job()));
+        out.add("§7" + (magicWeapon ? "마법 공격력" : "공격력") + " §f" + VanillaStats.atk(s.attack()) + (c.weapon() != null && !c.usable() ? " §c(" + held + " 무기의 요구 조건이 모자람)" : ""));
+        if (magicWeapon && c.usable()) out.add("§7무기 마력 §f+" + mmorpg.core.MagicWeapons.weaponInt(c.weapon(), c.enh()));
         if (c.usable()) {
             // 공격력 = 무기 + 깡 공격력 (갑옷 · 무기 부옵션) + 스탯, × 스탯 트리 공격력 % (평타 셈과 같음 — CombatPowers). 2026-12-23 사용자 "저거 총 전투력 아래에 몇씩
             // 되어 있는거 없애": 그 몫 줄 ("무기 44.8 · 깡 +0.5 · 스탯 +85.6 · 스탯 트리 +21") 은 뺌 — 공격력 숫자 하나만
@@ -142,7 +145,7 @@ public final class VanillaEquip {
                 out.add("§7치명타 피해 §f×" + VanillaStats.two(s.critMult()));
             }
         }
-        out.add("§7최대 체력 §f" + VanillaStats.one(s.maxHp()));
+        out.add("§7최대 체력 §f" + mmorpg.core.Units.text(s.maxHp(), VanillaStats.one(s.maxHp())));
         if (s.reduction() > 0) out.add("§7받는 피해 §f-" + VanillaStats.one(s.reduction() * 100) + "%");
         if (s.armor() > 0) out.add("§7방어 §f" + VanillaStats.one(s.armor()));
         if (s.rune() > 0) out.add("§7룬 피해 §f+" + VanillaStats.one(s.rune()) + "%");

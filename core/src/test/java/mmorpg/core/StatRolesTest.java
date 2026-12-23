@@ -212,7 +212,8 @@ public final class StatRolesTest {
         check(sl.contains("치명타 배율") && sl.contains("+ 민첩 (확률 · 피해)") && sl.contains("힘 1당 공격력") && sl.contains("직업이 있으면 직업 계수")
                 && sl.contains("마력 계수 직업은 치명타 없음") == !Jobs.hidden("spellblade")
                 && !sl.contains("민첩 1당 공격력"), "sword lore " + sl);
-        check(wl2.contains("마력 1당 공격력") && wl2.contains("마법 평타 (마력 · 치명타 없음)") && !wl2.contains("치명타 배율") && !wl2.contains("계수 직업은"), "wand lore " + wl2);
+        // 2026-12-23 완드 = 마력 +N (MagicWeapons): 마력 1당 공격력 → 마력 1당 피해
+        check(wl2.contains(MagicWeapons.enabled() ? "마력 1당 피해" : "마력 1당 공격력") && wl2.contains("마법 평타 (마력 · 치명타 없음)") && !wl2.contains("치명타 배율") && !wl2.contains("계수 직업은"), "wand lore " + wl2);
         String scl = String.join("\n", Weapons.weaponInfo(scepter)).replaceAll("§.", "");
         check(scl.contains("마법 평타 (마력 · 치명타 없음)") && scl.contains("힘 · 체력 계수 직업은 치명타 ×1.7 + 민첩"), "scepter lore (warlock) " + scl);
         check(StatRoles.visibleJobUses("scepter", false) && StatRoles.visibleJobUses("scepter", true) && !StatRoles.visibleJobUses("wand", false)
@@ -221,6 +222,34 @@ public final class StatRolesTest {
         check(StatRoles.statLabel(stats(70, 55, 0, 0), "str").equals("힘 70") && StatRoles.statLabel(stats(0, 0, 89, 36), "int").equals("마력 89"), "stat labels");
         check(Stats.info("str").str("effect").contains("공격력 계수") && Stats.info("vit").str("effect").contains("체력 계수")
                 && Stats.info("int").str("effect").contains("마력 계수") && Stats.info("dex").str("effect").contains("치명타 피해"), "stat effect texts");
+
+        // 2026-12-23 완드 · 홀 = 마력 +N (MagicWeapons): 기준 마력 (레벨 × 3) 을 찍은 사람에게는 예전 피해와 같음, 등급 · 강화가 오르면 N 이 오름
+        if (MagicWeapons.enabled()) {
+            for (String type : List.of("wand", "scepter")) {
+                int prev = -1;
+                for (Object[] c : new Object[][] {{0, "common", 0}, {20, "rare", 0}, {40, "noble", 0}, {60, "transcend", 0}, {60, "transcend", 10}}) {
+                    Weapon w = Weapons.current(type, (Integer) c[0], (String) c[1]);
+                    if (w == null) w = Weapons.weaponFrom(type, (Integer) c[0], (String) c[1]);
+                    check(w != null, "magic weapon " + type + " " + c[0] + " " + c[1]);
+                    if (w == null) continue;
+                    int enh = (Integer) c[2];
+                    int n = MagicWeapons.weaponInt(w, enh);
+                    double ref = w.level() * 3.0;
+                    double p = StatRoles.basicPer(w, "int");
+                    double old = w.damage() * (1 + Enhance.enhanceBonus(enh)) * (1 + ref * p);
+                    double now = MagicWeapons.damage(w, ref + n);
+                    check(n > 0, type + " " + w.id() + " +" + enh + " int " + n);
+                    check(Math.abs(now - old) <= old * 0.02 + 0.2, type + " " + w.id() + " +" + enh + " damage at reference " + now + " vs old " + old);
+                    check(n >= prev, type + " int grows with grade " + prev + " → " + n);
+                    prev = n;
+                    System.out.printf(java.util.Locale.ROOT, "  %-8s %-26s +%-2d 마력 +%d · 기준 마력 %.0f 피해 %.1f (예전 %.1f)%n", type, w.id(), enh, n, ref, now, old);
+                }
+            }
+            Weapon lae = Weapons.current("wand", 60, "transcend");
+            check(lae != null && MagicWeapons.weaponInt(lae, 0) >= 180 && MagicWeapons.weaponInt(lae, 0) <= 260, "laevateinn wand +0 int ~222");
+            check(lae != null && MagicWeapons.weaponInt(lae, 10) >= 380 && MagicWeapons.weaponInt(lae, 10) <= 480, "laevateinn wand +10 int ~432");
+            check(!MagicWeapons.is(Weapons.current("sword", 60, "transcend")), "sword is not a magic weapon");
+        }
 
         System.out.println("StatRolesTest: " + ok + " ok, " + BAD.size() + " bad");
         for (String b : BAD) System.out.println("  BAD " + b);

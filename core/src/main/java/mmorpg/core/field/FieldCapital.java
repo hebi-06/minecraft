@@ -1202,6 +1202,14 @@ public final class FieldCapital {
         b.set(0, 2, 0, "minecraft:lantern[hanging=false]");
     }
 
+    /**
+     * 2026-12-23 항구 길 (사용자 "항구 앞이 벽으로 막혀있거나 … 이런거는 해결해야 할"): 성벽 밖 동쪽 큰길 (항구 — FieldHarbor 는 z 가운데 줄을 따라 동쪽 바다) 둘레 half 칸 —
+     * 나무 · 꽃 · 밭 · 바깥 마을 줄을 두지 않음 (길 끝에서 배다리가 보이게)
+     */
+    static boolean harborWay(Layout L, int x, int z, int half) {
+        return x - L.cx > WALL + WALL_HALF + 2 && Math.abs(z - L.cz) <= half;
+    }
+
     /** 빈 마당에 나무 · 꽃 (성벽 안은 드물게), 바깥 빈 땅에 밭 */
     static void greenery(Layout L, Grid occ, List<Blueprint> bps) {
         int R = GRID_R - 2;
@@ -1210,7 +1218,7 @@ public final class FieldCapital {
                 int x = L.cx + gx + (int) (FieldNoise.hash(gx, gz, 41) * 4) - 2;
                 int z = L.cz + gz + (int) (FieldNoise.hash(gx, gz, 42) * 4) - 2;
                 double r = Math.hypot(x - L.cx, z - L.cz);
-                if (r < PLAZA + 4) continue;
+                if (r < PLAZA + 4 || harborWay(L, x, z, 16)) continue;
                 double roll = FieldNoise.hash(gx, gz, 43);
                 boolean inside = r < WALL - 2;
                 if (roll < (inside ? 0.25 : 0.5)) {
@@ -1229,7 +1237,10 @@ public final class FieldCapital {
         for (int i = 0; i < 36; i++) {
             double a = i * 10 + 5;
             double[] p = polar(L.outerAt(a) + 16, a);
-            Blueprint fb = new Blueprint(L.cx + (int) Math.round(p[0]) - 7, L.g, L.cz + (int) Math.round(p[1]) - 5, "south");
+            int fx = L.cx + (int) Math.round(p[0]) - 7;
+            int fz = L.cz + (int) Math.round(p[1]) - 5;
+            if (harborWay(L, fx + 6, fz + 4, 14)) continue;
+            Blueprint fb = new Blueprint(fx, L.g, fz, "south");
             FieldTown.field(fb, 13, 9, crops[f % crops.length]);
             if (occ.place(fb, 1)) {
                 bps.add(fb);

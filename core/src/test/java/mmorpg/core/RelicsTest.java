@@ -84,7 +84,7 @@ public final class RelicsTest {
         check(Relics.glint("transcend") && !Relics.glint("hero"), "glint");
         check(Relics.byId("rpg:artifact_ring_rare") == null && Relics.byId(null) == null, "not relic");
         // ---------------------------------------------------------------- 스탯 줄
-        check(Relics.lineKeys().equals(List.of("atk", "crit", "critDmg", "rune", "cdr", "hp", "def", "speed")), "line keys " + Relics.lineKeys());
+        check(Relics.lineKeys().equals(List.of("atk", "crit", "critDmg", "rune", "cdr", "hpPct", "def", "speed")), "line keys " + Relics.lineKeys()); // 2026-12-23 체력 % 줄
         check(Relics.defaultLine().equals("atk") && Relics.isLine("rune") && !Relics.isLine("str") && !Relics.isLine(null), "default / isLine");
         for (String k : Relics.lineKeys()) {
             check(StatTree.kind(k) != null, "kind " + k);
@@ -94,7 +94,7 @@ public final class RelicsTest {
         near(Relics.lineValue("atk", 4, 0), 1.5, "atk transcend");
         near(Relics.lineValue("critDmg", 4, 0), 8, "critDmg transcend");
         near(Relics.lineValue("rune", 4, 0), 3.2, "rune transcend");
-        near(Relics.lineValue("hp", 0, 0), 4, "hp common");
+        near(Relics.lineValue("hpPct", 0, 0), 0.8, "hp % common");
         near(Relics.lineValue("atk", 3, 5), 1.2 * 1.22, "atk hero +5");
         // 강화 (장신구 · 아티팩트)
         check(Enhance.gearEnabled(), "gear enhance on");

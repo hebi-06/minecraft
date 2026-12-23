@@ -87,7 +87,7 @@ public final class VanillaStats {
             if (basis.weapon() != null && !basis.usable()) tip.add("§c" + held + " 무기의 요구 조건이 모자람 (지금은 피해 0)");
         }
         if (buffed) tip.add("§7찍은 값 §f" + value + " §7+ 장비 · 버프 §a" + (shown - value));
-        if (k.equals("vit")) tip.add("§7최대 체력 " + VanillaGui.compact(Math.round(s.maxHp())));
+        if (k.equals("vit")) tip.add("§7최대 체력 " + VanillaGui.compact(mmorpg.core.Units.round(s.maxHp()))); // 2026-12-23 보이는 단위 ×250
         tip.add("§7남은 포인트 §f" + point);
         tip.add("");
         tip.add(point > 0 ? "§a좌클릭 +1 §7· §aShift + 좌클릭 +5" : "§8남은 포인트가 없습니다");
@@ -116,19 +116,37 @@ public final class VanillaStats {
         }
         double n = s.statAttack(w, enh, k) * flatMult;
         double per = s.statAttackPer(w, enh, k) * flatMult;
+        if (mmorpg.core.MagicWeapons.is(w) && k.equals(mmorpg.core.StatRoles.magicStat())) {
+            // 2026-12-23 완드 · 홀 (core MagicWeapons): 마법 평타 = 마력 합 (찍은 것 + 장비 + 무기 마력) × 마력 1 의 피해
+            per = mmorpg.core.MagicWeapons.perPoint(w);
+            n = s.intWith(w, enh) * per;
+            out.add("§7마법 평타 §f" + atk(n) + " §7(마력 1당 +" + atk(per) + " · 무기 마력 +" + mmorpg.core.MagicWeapons.weaponInt(w, enh) + " 포함)");
+            out.add("§7" + held + " " + w.typeLabel() + " 기준");
+            return out;
+        }
         boolean speedStat = mmorpg.core.AttackSpeed.enabled() && k.equals(mmorpg.core.AttackSpeed.stat());
         if (speedStat) {
             // 2026-11-14 민첩 = 공속: 공속 · 평타 사이, 상한을 넘은 민첩만 공격력 (민첩 계수 무기는 요구 민첩만큼은 무기 공격력에 늘 들어감)
             double spd = mmorpg.core.AttackSpeed.speed(s.eff());
             out.add("§7공속 §f×" + two(spd) + " §7· 평타 §f" + two(mmorpg.core.Motions.attackInterval(spd) / 20.0) + "초 §7(" + one(mmorpg.core.AttackSpeed.cap())
                     + "까지 1당 +" + one(mmorpg.core.AttackSpeed.perPoint() * 100) + "%)");
-            out.add("§7넘은 민첩 공격력 §f+" + one(n) + (per > 0 ? " §7(1당 +" + (per >= 1 ? one(per) : two(per)) + ")" : ""));
+            out.add("§7넘은 민첩 공격력 §f+" + atk(n) + (per > 0 ? " §7(1당 +" + atkPer(per) + ")" : ""));
             out.add("§7" + held + " " + w.typeLabel() + " 기준");
             return out;
         }
-        out.add("§7공격력 §f+" + one(n) + (per > 0 ? " §7(1당 +" + (per >= 1 ? one(per) : two(per)) + ")" : " §7(" + w.typeLabel() + "에는 붙지 않음)"));
+        out.add("§7공격력 §f+" + atk(n) + (per > 0 ? " §7(1당 +" + atkPer(per) + ")" : " §7(" + w.typeLabel() + "에는 붙지 않음)"));
         out.add("§7" + info.str("weapons") + " · " + held + " " + w.typeLabel() + " 기준");
         return out;
+    }
+
+    /** 2026-12-23 공격력 · 피해 숫자 (보이는 단위 core Units ×250 — 단위가 없으면 소수 한 자리) */
+    static String atk(double v) {
+        return mmorpg.core.Units.text(v, one(v));
+    }
+
+    /** 2026-12-23 1당 공격력 (보이는 단위 — 단위가 없으면 1 보다 작을 때 소수 둘째) */
+    static String atkPer(double v) {
+        return mmorpg.core.Units.text(v, v >= 1 ? one(v) : two(v));
     }
 
     /** 소수 한 자리 (끝의 0 은 뺌) */

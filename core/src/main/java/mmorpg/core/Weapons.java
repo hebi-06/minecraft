@@ -475,7 +475,10 @@ public final class Weapons {
         List<String> lines = new ArrayList<>();
         lines.add("§r" + L + w.typeLabel() + " · " + (dark ? w.grade().dark() : w.grade().color()) + w.grade().name());
         double atk = enh > 0 ? round1(w.damage() * (1 + Enhance.enhanceBonus(enh))) : w.damage();
-        lines.add("§r" + L + "공격력 " + V + "§l" + Js.str(atk) + (w.type().equals("wand") ? "§r" + L + " · 마법 피해" : ""));
+        // 2026-12-23 완드 · 홀 = 마력 +N (MagicWeapons — 사용자 "완드에 공격력 말고 마력 깡스탯으로 바꾸자 홀도 똑같이"), 나머지 공격력은 보이는 단위 (Units ×250 —
+        // 사용자 "종결 무기인데 공격력 53.2는 좀 아니라고 … 그냥 1XXXX")
+        if (MagicWeapons.is(w)) lines.add("§r" + L + "마력 " + V + "§l+" + MagicWeapons.weaponInt(w, enh) + "§r" + L + " · 마법 피해");
+        else lines.add("§r" + L + "공격력 " + V + "§l" + Units.text(atk, Js.str(atk)) + (w.type().equals("wand") ? "§r" + L + " · 마법 피해" : ""));
         if (w.type().equals("wand")) lines.add("§r" + L + "사거리 " + V + WAND.text("range") + "칸");
         if (w.type().equals("bow")) lines.add("§r" + L + "사거리 " + V + BOW.text("range") + "칸");
         if (w.type().equals("shield")) lines.add("§r" + L + "피해 감소 " + V + pct(w.passive()) + L + " · 막기 " + V + pct(w.block()));
@@ -508,14 +511,27 @@ public final class Weapons {
         String label = "공격력";
         String kind = w.type().equals("wand") ? L + " · 마법 피해 (방어 무시)" : "";
         double base0 = w.damage() * (1 + Enhance.enhanceBonus(enh));
-        if (enh > 0) {
+        boolean magicWeapon = MagicWeapons.is(w);
+        if (magicWeapon) {
+            // 2026-12-23 완드 · 홀 = 마력 +N (MagicWeapons — 강화도 마력으로)
+            int n = MagicWeapons.weaponInt(w, enh);
+            int n0 = MagicWeapons.weaponInt(w, 0);
+            if (enh > 0) {
+                lines.add("§r" + L + "마력 " + V + "+" + n + L + " (기본 +" + n0 + ")" + kind);
+                lines.add("§r§6강화 +" + Js.str(enh) + L + " · 마력 +" + (n - n0));
+            } else {
+                lines.add("§r" + L + "마력 " + V + "+" + n + kind);
+            }
+        } else if (enh > 0) {
             double bonus = Enhance.enhanceBonus(enh);
-            lines.add("§r" + L + label + " " + V + Js.str(round1(w.damage() * (1 + bonus))) + L + " (기본 " + Js.str(w.damage()) + ")" + kind);
+            double now = round1(w.damage() * (1 + bonus));
+            // 2026-12-23 보이는 단위 (Units ×250)
+            lines.add("§r" + L + label + " " + V + Units.text(now, Js.str(now)) + L + " (기본 " + Units.text(w.damage(), Js.str(w.damage())) + ")" + kind);
             // 0.44.1 (사용자 "피해 +N% 이것도 공격력 N 이렇게"): 강화 몫을 % 대신 더해진 공격력으로
-            String up = label + " +" + Js.str(round1(round1(w.damage() * (1 + bonus)) - w.damage()));
+            String up = label + " +" + Units.text(now - w.damage(), Js.str(round1(now - w.damage())));
             lines.add("§r§6강화 +" + Js.str(enh) + L + " · " + up);
         } else {
-            lines.add("§r" + L + label + " " + V + Js.str(w.damage()) + kind);
+            lines.add("§r" + L + label + " " + V + Units.text(w.damage(), Js.str(w.damage())) + kind);
         }
         // 2026-11-14 민첩 = 공속 (자바 전용 ATTACK_SPEED): 활 · 완드 재사용 대기도 공속 바탕 배율 (rangedSlow) — 공속으로 빨라짐
         double slow = AttackSpeed.enabled() ? AttackSpeed.rangedSlow() : 1;
@@ -541,21 +557,25 @@ public final class Weapons {
                 if (StatRoles.visibleJobUses(w.type(), true)) lines.add("§r" + L + "마력 계수 직업은 치명타 없음");
             }
         } else lines.add("§r" + L + "치명타 " + V + pct(w.critChance()) + L + " · 배율 " + V + "×" + Js.str(w.critMult()));
+        // 2026-12-23 완드 · 홀: 마력 1 의 마법 평타 피해 (MagicWeapons.perPoint — 보이는 단위)
+        if (magicWeapon) lines.add("§r" + L + Stats.info(StatRoles.magicStat()).str("name") + " 1당 피해 " + V + "+" + Units.text(MagicWeapons.perPoint(w),
+                Js.str(flatPer(MagicWeapons.perPoint(w)))) + L + " (찍은 마력 + 무기 마력)");
         for (Scaling b : w.scaling()) {
-            if (b.per() <= 0) continue;
+            if (b.per() <= 0 || magicWeapon) continue;
             if (AttackSpeed.enabled() && b.stat().equals(AttackSpeed.stat())) {
                 // 민첩 계수: 요구 민첩만큼은 늘 공격력 (예전 세기) · max(공속 상한, 요구) 를 넘은 1당 공격력 — 그 사이는 공속
                 double req = AttackSpeed.reqOf(w);
-                lines.add("§r" + L + Stats.info(b.stat()).str("name") + " 요구만큼 공격력 " + V + "+" + Js.str(flatPer(base0 * b.per() * req)) + L + " · "
-                        + Js.str(Math.max(AttackSpeed.cap(), req)) + " 넘은 1당 " + V + "+" + Js.str(flatPer(base0 * b.per())));
+                lines.add("§r" + L + Stats.info(b.stat()).str("name") + " 요구만큼 공격력 " + V + "+" + Units.text(base0 * b.per() * req, Js.str(flatPer(base0 * b.per() * req)))
+                        + L + " · " + Js.str(Math.max(AttackSpeed.cap(), req)) + " 넘은 1당 " + V + "+" + Units.text(base0 * b.per(), Js.str(flatPer(base0 * b.per()))));
                 continue;
             }
             if (StatRoles.enabled()) {
                 // 2026-12-05 스탯 역할 2판: 직업 무기면 직업 계수 스탯 (탱커 체력 · 힐러 · 마법 마력 · 나머지 힘)
-                lines.add("§r" + L + Stats.info(b.stat()).str("name") + " 1당 공격력 " + V + "+" + Js.str(flatPer(base0 * b.per())) + L + " (직업이 있으면 직업 계수)");
+                lines.add("§r" + L + Stats.info(b.stat()).str("name") + " 1당 공격력 " + V + "+" + Units.text(base0 * b.per(), Js.str(flatPer(base0 * b.per())))
+                        + L + " (직업이 있으면 직업 계수)");
                 continue;
             }
-            lines.add("§r" + L + Stats.info(b.stat()).str("name") + " 1당 공격력 " + V + "+" + Js.str(flatPer(base0 * b.per())));
+            lines.add("§r" + L + Stats.info(b.stat()).str("name") + " 1당 공격력 " + V + "+" + Units.text(base0 * b.per(), Js.str(flatPer(base0 * b.per()))));
         }
         if (AttackSpeed.enabled()) lines.add("§r" + L + Stats.info(AttackSpeed.stat()).str("name") + " 1당 공속 " + V + "+" + pct(AttackSpeed.perPoint()) + L + " (" + Js.str(
                 AttackSpeed.cap()) + "까지 ×" + Js.str(AttackSpeed.maxSpeed()) + ")");
