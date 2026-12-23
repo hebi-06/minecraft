@@ -6,7 +6,7 @@
   "spawn": [0, 63],
   "bridge": {"width": 5, "deck": 70},
   "islands": [
-    {"id": "midgard", "name": "마을 섬", "terrain": "village", "x": 0, "z": 0, "radius": 357, "coast": 0.12, "level": [1, 60]},
+    {"id": "midgard", "name": "마을 섬", "terrain": "village", "x": 0, "z": 0, "radius": 186, "coast": 0.12, "level": [1, 60]},
     {"id": "harvest", "name": "농장 섬", "terrain": "farm", "region": "farm", "x": 2400, "z": 0, "radius": 392, "coast": 0.16, "level": [1, 10], "shapeAt": [1200, 0]},
     {"id": "sands", "name": "사막 섬", "terrain": "desert", "region": "desert", "x": 0, "z": 2400, "radius": 392, "coast": 0.15, "level": [8, 25], "shapeAt": [0, 1200]},
     {"id": "tides", "name": "바다 섬", "terrain": "sea", "region": "sea", "x": -2400, "z": 0, "radius": 392, "coast": 0.2, "level": [15, 32], "shapeAt": [-1200, 0]},
@@ -29,24 +29,21 @@
     {"id": "gjoll", "island": "rift", "width": 5, "bank": 9, "bridge": true, "points": [[-102, -5394], [-48, -5386], [8, -5386], [72, -5394], [144, -5382], [224, -5397], [296, -5387]]},
     {"id": "frost_river", "island": "frost", "width": 8, "bridge": true, "points": [[-30, -2732], [-90, -2665], [-60, -2590], [-128, -2522], [-112, -2440], [-195, -2380], [-248, -2305], [-315, -2260]]},
     {"id": "tides_stream", "island": "tides", "width": 6, "bridge": true, "points": [[-2372, -119], [-2302, -77], [-2316, 0], [-2253, 42], [-2260, 112], [-2204, 161]]},
-    {"id": "midgard_stream", "island": "midgard", "width": 5, "bridge": true, "points": [[-102, -119], [-170, -94], [-196, -17], [-255, 34], [-246, 119], [-298, 178]]},
+    {"id": "midgard_stream", "island": "midgard", "width": 4, "bank": 7, "bridge": true, "points": [[-127, -32], [-137, 12], [-131, 60], [-156, 92], [-188, 118]]},
     {"id": "muspel_lava_a", "island": "muspel", "lava": true, "width": 4, "points": [[-188, 6548], [-150, 6480], [-112, 6428], [-52, 6398]]},
     {"id": "muspel_lava_b", "island": "muspel", "lava": true, "width": 4, "points": [[180, 6750], [135, 6675], [90, 6608], [45, 6548]]}
   ],
   "lakes": [
     {"id": "oasis", "island": "sands", "x": 28, "z": 2206, "r": 17},
     {"id": "frost_tarn", "island": "frost", "x": 172, "z": -2372, "r": 26},
-    {"id": "midgard_pond", "island": "midgard", "x": 144, "z": 196, "r": 17},
+    {"id": "midgard_pond", "island": "midgard", "x": 82, "z": 98, "r": 7},
     {"id": "snow_lake", "island": "snowcrown", "x": -2280, "z": -2504, "r": 41},
     {"id": "thunder_pond_w", "island": "thunder", "x": 4669, "z": -131, "r": 19},
     {"id": "thunder_pond_e", "island": "thunder", "x": 4931, "z": -139, "r": 19}
   ],
   "sites": [
-    {"id": "town", "kind": "town", "island": "midgard", "x": 0, "z": 51, "r": 185, "name": "마을"},
-    {"id": "tree", "kind": "tree", "island": "midgard", "x": 0, "z": -183, "r": 70, "name": "세계수"},
-    {"id": "hamlet_nw", "kind": "hamlet", "island": "midgard", "x": -228, "z": -176, "r": 46, "name": "서리풀 마을"},
-    {"id": "hamlet_ne", "kind": "hamlet", "island": "midgard", "x": 217, "z": -102, "r": 46, "name": "해돋이 마을"},
-    {"id": "hamlet_sw", "kind": "hamlet", "island": "midgard", "x": -149, "z": 196, "r": 46, "name": "물레방아 마을"},
+    {"id": "town", "kind": "town", "island": "midgard", "x": 0, "z": 0, "r": 170, "name": "마을"},
+    {"id": "tree", "kind": "tree", "island": "midgard", "x": 0, "z": 0, "r": 46, "name": "세계수"},
     {"id": "hamlet_farm", "kind": "hamlet", "island": "harvest", "x": 2391, "z": 229, "r": 46, "name": "밀밭 마을"},
     {"id": "hamlet_fjord", "kind": "hamlet", "island": "tides", "x": -2274, "z": -231, "r": 46, "name": "갈매기 마을"},
     {"id": "farm_camp", "kind": "camp", "island": "harvest", "x": 2148, "z": 21, "r": 80, "npc": 13, "name": "올라프의 농가"},

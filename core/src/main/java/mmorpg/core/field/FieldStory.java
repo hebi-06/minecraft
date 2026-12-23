@@ -24,18 +24,21 @@ public final class FieldStory {
             int cx = (int) Math.round(town.x());
             int cz = (int) Math.round(town.z());
             int g = FieldCamps.plotY(t, "town", plan.sea + 9);
-            Blueprint guild = FieldCity.guildBlueprint(cx, cz, g);
+            // 2026-12-23 한마당 (섬 전체가 마을 — FieldCapital) 이면 그 길드 · 시전 · 동문 자리
+            boolean capital = FieldTerrain.treeInTown(plan);
+            int wall = capital ? FieldCapital.WALL : FieldCity.WALL;
+            Blueprint guild = capital ? FieldCapital.guildBlueprint(cx, cz, g) : FieldCity.guildBlueprint(cx, cz, g);
             guild.mark("npc_33", FieldCivic.GUILD_MASTER[0], FieldCivic.GUILD_MASTER[1], FieldCivic.GUILD_MASTER[2], "south");
             marks.addAll(guild.marks());
-            Blueprint rice = FieldCity.stallBlueprint(cx, cz, g, 4);
+            Blueprint rice = capital ? FieldCapital.stallBlueprint(cx, cz, g, 4) : FieldCity.stallBlueprint(cx, cz, g, 4);
             rice.mark("npc_34", 2.5, 1, 1.5, "south");
             marks.addAll(rice.marks());
-            Blueprint cake = FieldCity.stallBlueprint(cx, cz, g, 5);
+            Blueprint cake = capital ? FieldCapital.stallBlueprint(cx, cz, g, 5) : FieldCity.stallBlueprint(cx, cz, g, 5);
             cake.mark("npc_35", 2.5, 1, 1.5, "south");
             marks.addAll(cake.marks());
-            marks.add(new Blueprint.Mark("npc_36", cx + FieldCity.WALL - 9 + 0.5, g + 1, cz - 2 + 0.5, "west"));
-            marks.add(new Blueprint.Mark("npc_37", cx + FieldCity.WALL - 9 + 0.5, g + 1, cz + 3 + 0.5, "west"));
-            marks.add(new Blueprint.Mark("story_east_gate", cx + FieldCity.WALL - 4 + 0.5, g + 1, cz + 0.5, "east"));
+            marks.add(new Blueprint.Mark("npc_36", cx + wall - 9 + 0.5, g + 1, cz - 2 + 0.5, "west"));
+            marks.add(new Blueprint.Mark("npc_37", cx + wall - 9 + 0.5, g + 1, cz + 3 + 0.5, "west"));
+            marks.add(new Blueprint.Mark("story_east_gate", cx + wall - 4 + 0.5, g + 1, cz + 0.5, "east"));
         }
         // ---------------------------------------------------------------- 농장 섬 (1장)
         FieldPlan.Site ham = plan.site("hamlet_farm");

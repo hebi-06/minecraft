@@ -112,7 +112,11 @@ public final class Npcs {
             mmorpg.fabric.Mmorpg.LOG.info("[npc] ferry use by {} hand {} rpg {} hit {}", player.getName().getString(), hand, NpcData.isRpgNpc(npc), hit != null);
         }
         boolean tool = player.getItemInHand(hand).is(GearItems.NPC_TOOL);
-        if (!tool && !NpcData.isRpgNpc(npc)) return InteractionResult.PASS;
+        // 2026-12-23 항구 뱃사공 (사용자 "항구에서 npc한테 말을 걸어도 아무것도 안하고"): 섬을 준비할 때 세운 뱃사공은 RPG NPC 표 (태그) 를 받지 못해 누름이
+        // 그냥 지나갔음 (CI 51260504446 — rpg false). 표가 없어도 뱃사공으로 받고, 처음 누를 때 표를 붙임
+        boolean ferryKey = NpcData.key(npc).startsWith("ferry_");
+        if (!tool && ferryKey && !NpcData.isRpgNpc(npc) && !level.isClientSide()) NpcData.refresh(npc, 0);
+        if (!tool && !NpcData.isRpgNpc(npc) && !ferryKey) return InteractionResult.PASS;
         if (!tool && player.isCreative() && player.isShiftKeyDown()) return InteractionResult.PASS;
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer sp) || hand != InteractionHand.MAIN_HAND) return InteractionResult.SUCCESS;

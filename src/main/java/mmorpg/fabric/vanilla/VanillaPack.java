@@ -32,6 +32,8 @@ final class VanillaPack {
                         guiFonts(builder, root);
                         cosmeticItems(builder, root);
                         postEffects(builder, root);
+                        // 2026-12-23 내 모션 보기의 내 화면 뼈 몸: 표시한 그림 사본 (셰이더가 1인칭에서 버림 — SelfRig)
+                        SelfRig.write(builder, root);
                         try {
                             bossBarSprites(builder, root);
                         } catch (IOException e) {

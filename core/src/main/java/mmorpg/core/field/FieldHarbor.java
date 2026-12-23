@@ -61,6 +61,21 @@ public final class FieldHarbor {
             if (s == null || is == null) continue;
             double best = 1e9;
             Harbor pick = null;
+            // 2026-12-23 한마당 (섬 전체가 마을 · 세계수 한가운데): 동쪽 큰길 끝 (동문 → 바닷가) 에 — 시안 8판의 항구 자리
+            boolean capital = hm[0].equals(s.island()) && FieldTerrain.treeInTown(t.plan()) && s.kind().equals("town");
+            if (capital) {
+                int sx = (int) Math.round(s.x());
+                int sz = (int) Math.round(s.z());
+                for (int k = FieldCapital.WALL + 20; k < FieldCapital.WALL + 220 && pick == null; k++) {
+                    t.sample(sx + k, sz, c);
+                    if (c.land()) continue;
+                    pick = new Harbor(hm[0], hm[1], sx + k, sz, "east", sea + 2);
+                }
+                if (pick != null) {
+                    out.add(pick);
+                    continue;
+                }
+            }
             // 네 방향으로 곧게 (잔교 · 배가 네 방향만) — 마을 둘레에서 바다 쪽으로, 첫 물 칸까지 (160칸 안), 바다가 22칸 넘게 이어지고 바닷가 땅이 낮은 곳
             for (int off = -60; off <= 60; off += 4) {
                 for (String face : new String[] {"east", "west", "north", "south"}) {

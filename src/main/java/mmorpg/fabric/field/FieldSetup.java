@@ -227,6 +227,7 @@ public final class FieldSetup {
                 Mannequin npc = NpcData.spawnAt(level, at, face);
                 NpcData.setKey(npc, m.id());
                 NpcData.setName(npc, "뱃사공");
+                NpcData.refresh(npc, 0); // 2026-12-23 RPG NPC 표 (태그 · 이름표) — 없으면 누름이 그냥 지나감
                 npcs++;
                 continue;
             }

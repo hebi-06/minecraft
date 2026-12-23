@@ -299,7 +299,28 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         FieldPlan plan = t.plan();
         List<Shot> out = new ArrayList<>();
         FieldPlan.Site town = plan.site("town");
-        if (town != null) {
+        if (town != null && mmorpg.core.field.FieldTerrain.treeInTown(plan)) {
+            // 2026-12-23 한마당 (섬 전체가 마을 · 세계수 한가운데 — core FieldCapital): 세계수 광장 · 위 · 큰 건물 · 성벽 · 바깥 마을 · 항구
+            double x = town.x();
+            double z = town.z();
+            double g = plan.sea + 9;
+            out.add(new Shot("ft_20_tree_plaza", x + 3, g + 3.2, z + 45, x, g + 30, z));
+            out.add(new Shot("ft_21_aerial_south", x + 60, g + 120, z + 215, x, g, z - 10));
+            out.add(new Shot("ft_22_aerial_north_west", x - 170, g + 95, z - 150, x, g, z));
+            out.add(new Shot("ft_23_castle_avenue", x + 2, g + 5, z - 47, x, g + 16, z - 100));
+            out.add(new Shot("ft_24_temple_square", x + 8, g + 5, z - 51, x + 36, g + 18, z - 57));
+            out.add(new Shot("ft_25_guild_avenue", x + 70, g + 5, z - 2, x + 84, g + 12, z + 18));
+            out.add(new Shot("ft_26_tower_road", x - 30, g + 3, z - 30, x - 59, g + 40, z - 59));
+            out.add(new Shot("ft_27_market_street", x - 1, g + 4, z + 66, x + 20, g + 5, z + 86));
+            out.add(new Shot("ft_28_inn", x - 46, g + 5, z + 44, x - 56, g + 8, z + 64));
+            out.add(new Shot("ft_29_rune_hall", x + 48, g + 5, z + 46, x + 56, g + 7, z + 63));
+            out.add(new Shot("ft_30_training", x - 68, g + 12, z + 4, x - 86, g + 1, z - 24));
+            out.add(new Shot("ft_31_ring_street", x + 50, g + 3, z + 42, x + 66, g + 3, z + 10));
+            out.add(new Shot("ft_32_south_gate_outside", x + 6, g + 6, z + 140, x, g + 7, z + 112));
+            out.add(new Shot("ft_33_outer_town", x + 150, g + 30, z - 110, x + 110, g, z - 60));
+            out.add(new Shot("ft_34_harbor", x + 175, g + 14, z + 24, x + 205, g - 4, z));
+            out.add(new Shot("ft_35_stream_mills", x - 105, g + 22, z + 40, x - 140, g, z + 60));
+        } else if (town != null) {
             double x = town.x();
             double z = town.z();
             double g = plan.sea + 9;
@@ -505,7 +526,13 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         FieldPlan.Site town = plan.site("town");
         int g = plan.sea + 9;
         level.getChunk((int) town.x() >> 4, (int) town.z() >> 4);
-        check(level.getBlockState(new BlockPos((int) town.x(), g, (int) town.z())).is(Blocks.CHISELED_QUARTZ_BLOCK), "fountain at the square");
+        if (mmorpg.core.field.FieldTerrain.treeInTown(plan)) {
+            // 2026-12-23 한마당: 세계수 광장 남쪽 불의 돌길 (가운데 줄 붉은 네더 벽돌) · 광장 돌 바닥 고리
+            level.getChunk((int) town.x() >> 4, ((int) town.z() + 42) >> 4);
+            check(level.getBlockState(new BlockPos((int) town.x(), g, (int) town.z() + 33)).is(Blocks.RED_NETHER_BRICKS), "fire path at the tree plaza");
+        } else {
+            check(level.getBlockState(new BlockPos((int) town.x(), g, (int) town.z())).is(Blocks.CHISELED_QUARTZ_BLOCK), "fountain at the square");
+        }
         // 처음 준비: 보스 제단 (지어짐) · 사냥터 · 메인 NPC 1 ~ 16 기록
         int built = 0;
         for (FieldExtras.AltarSpot a : FieldExtras.altars()) {

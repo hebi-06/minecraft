@@ -201,6 +201,11 @@ public final class VanillaCosmetics {
         return s;
     }
 
+    /** 머리 장식 아이템 모델 모두 (rpg:vcos/&lt;모델&gt; — SelfRig 가 내 화면용 사본을 만듦) */
+    static java.util.Collection<Identifier> headItems() {
+        return List.copyOf(HEAD.values());
+    }
+
     /** 머리에 얹는 그림 (모델 → 뼈 모델들 — VanillaPack 이 투구 정의를 감쌀 때) */
     static Map<String, List<String>> headModels() {
         return HEAD_MODELS;

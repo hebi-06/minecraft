@@ -57,7 +57,8 @@ final class FieldGrounds {
 
     public static void build(FieldTerrain t, List<FieldBuild.Piece> pieces, List<Blueprint> bps) {
         FieldPlan.Site tree = t.plan().site("tree");
-        if (tree != null) worldTree(t, tree, pieces, bps);
+        // 2026-12-23 한마당: 세계수가 마을 한가운데 (FieldCapital 의 세계수 광장이 뜰) — 큰 뜰 (샘 · 선돌 · 숲) 은 짓지 않음
+        if (tree != null && !FieldTerrain.treeInTown(t.plan())) worldTree(t, tree, pieces, bps);
         FieldPlan.Site scale = t.plan().site("sage_scale");
         if (scale != null) scaleGarden(t, scale, pieces, bps);
     }

@@ -64,7 +64,9 @@ public final class FieldBuild {
         if (town != null) {
             int g = t.plan().sea + 9;
             for (FieldTerrain.Plot p : t.plots()) if (p.id().equals("town")) g = p.y();
-            FieldCity.Result r = FieldCity.build((int) Math.round(town.x()), (int) Math.round(town.z()), g);
+            // 2026-12-23 한마당: 세계수가 마을 한가운데면 섬 전체가 마을 (FieldCapital), 아니면 예전 마을 (FieldCity)
+            FieldCity.Result r = FieldTerrain.treeInTown(t.plan()) ? FieldCapital.build(t, (int) Math.round(town.x()), (int) Math.round(town.z()), g)
+                    : FieldCity.build((int) Math.round(town.x()), (int) Math.round(town.z()), g);
             out.addAll(r.pieces());
             marks.addAll(r.marks());
         }

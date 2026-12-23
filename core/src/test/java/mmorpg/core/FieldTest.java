@@ -54,6 +54,8 @@ public final class FieldTest {
             check(c.island != null && c.island.id().equals(s.island()), "site " + s.id() + " on its island " + s.island() + " (got " + (c.island == null ? null : c.island.id()) + ")");
             double need = 15;
             for (FieldTerrain.Plot p : t.plots()) if (p.id().equals(s.id())) need = p.flat() + 8;
+            // 2026-12-23 한마당 (섬 전체가 마을 — 해안 18칸은 자연 비탈): 마을 가운데가 성벽 바깥 20칸까지 해안에서 떨어져 있으면 됨
+            if (s.kind().equals("town") && FieldTerrain.treeInTown(plan)) need = mmorpg.core.field.FieldCapital.WALL + 20;
             check(c.coast >= need, "site " + s.id() + " " + Math.round(c.coast) + " blocks from the coast (need " + Math.round(need) + ")");
             if (!s.kind().equals("zone")) check(!c.hasWater() || c.water <= c.ground, "site " + s.id() + " dry");
         }
@@ -62,9 +64,11 @@ public final class FieldTest {
             if (p.kind().equals("tree")) continue;
             int lo = Integer.MAX_VALUE;
             int hi = Integer.MIN_VALUE;
+            // 2026-12-23 한마당: 해안 가까이는 자연 비탈 · 서쪽 냇물 — 성벽 바로 바깥까지 평평
+            double fr = p.kind().equals("town") && FieldTerrain.treeInTown(plan) ? mmorpg.core.field.FieldCapital.WALL + 4 : p.flat() * 0.8;
             for (int i = 0; i < 16; i++) {
                 double a = Math.PI * 2 * i / 16;
-                t.sample((int) Math.floor(p.x() + Math.cos(a) * p.flat() * 0.8), (int) Math.floor(p.z() + Math.sin(a) * p.flat() * 0.8), c);
+                t.sample((int) Math.floor(p.x() + Math.cos(a) * fr), (int) Math.floor(p.z() + Math.sin(a) * fr), c);
                 lo = Math.min(lo, c.ground);
                 hi = Math.max(hi, c.ground);
             }

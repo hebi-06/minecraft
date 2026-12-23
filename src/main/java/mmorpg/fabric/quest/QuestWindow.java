@@ -166,6 +166,8 @@ public final class QuestWindow {
             if (selRow >= 0) t.glyph(6, selRow, "row_sel", VanillaGui.GOLD);
             // 줄 0: 메인 이야기 카드
             String mainText = QuestLog.mainLine(sp).replace("§6[메인] ", "");
+            // 2026-12-23 메인 NPC 를 세운 적 없는 세계 (시험 세계 등) 에서도 하고 있는 메인 퀘스트는 보임 (CI 사진 11e2 — 「메인 이야기 없음」 아래에 [메인] 줄)
+            if (mainText.isEmpty() && mainActive) mainText = "§f" + main.title + " §7진행 중";
             if (mainText.isEmpty()) mainText = "§7메인 이야기 없음";
             VanillaTalk.smallText(t, LABEL_X, 17, "§6메인 §8· " + mainText, VanillaGui.CREAM, RIGHT - LABEL_X);
             setRow(0, VanillaTalk.iconStack(mainIcon()), detailLore(main, mainActive), () -> {

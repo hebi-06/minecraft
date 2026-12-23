@@ -83,6 +83,17 @@ public final class FieldTerrain {
     /** 평평하게 고를 자리: 가운데 · 평평한 반지름 · 이어지는 반지름 · 높이 */
     public record Plot(String id, String kind, double x, double z, double flat, double blend, int y) {}
 
+    /** 마을 높이가 바래는 해안 거리 (블록 — 이보다 가까우면 자연 비탈) */
+    static final double TOWN_COAST_LO = 4;
+    static final double TOWN_COAST_HI = 18;
+
+    /** 세계수 자리가 마을 자리 (반지름) 안인지 — 2026-12-23 한마당 */
+    public static boolean treeInTown(FieldPlan plan) {
+        FieldPlan.Site tree = plan.site("tree");
+        FieldPlan.Site town = plan.site("town");
+        return tree != null && town != null && tree.island().equals(town.island()) && Math.hypot(tree.x() - town.x(), tree.z() - town.z()) < town.r();
+    }
+
     /** 다리: 해안 (ax, az) → 해안 (bx, bz), 갑판 높이 */
     public record Span(FieldPlan.Bridge bridge, double ax, double az, double bx, double bz, int deck) {
         public double length() {
@@ -126,6 +137,8 @@ public final class FieldTerrain {
     /** 세계수 · 큰 저울 (둘레 뜰 빈터 — FieldGrounds.glade) */
     private final FieldPlan.Site worldTree;
     private final FieldPlan.Site bigScale;
+    /** 2026-12-23 한마당 (시작 섬 전체가 마을): 세계수가 마을 자리 안 — 세계수 둘레를 돋우지 않고 마을 높이 그대로 (FieldCapital 의 세계수 광장) */
+    private final boolean treeInTown;
     /** 2026-11-29 섬마다 볼거리 (FieldIsles.choose — 지형을 다 만든 뒤 고름) · 그 둘레 빈터 (x, z, 반지름 — 바닐라 나무 · 큰 장식이 나지 않게) */
     private List<FieldIsles.Poi> pois = List.of();
     private double[][] poiClear = new double[0][];
@@ -139,6 +152,7 @@ public final class FieldTerrain {
         this.oasis = plan.site("desert_camp");
         this.worldTree = plan.site("tree");
         this.bigScale = plan.site("sage_scale");
+        this.treeInTown = treeInTown(plan);
         FieldPlan.Island mus = plan.island("muspel");
         if (mus != null) {
             // 2026-12-22 섬을 줄임 (사용자 "섬도 좀 줄이고") — 화산 자리 · 크기는 섬 반지름을 따름 (설계 반지름 470)
@@ -168,7 +182,7 @@ public final class FieldTerrain {
             if (flat <= 0) continue;
             int y = (int) Math.round(Math.max(sea + 3, Math.min(sea + 60, rawHeight(s.x(), s.z()))));
             if (s.kind().equals("town")) y = sea + 9;
-            if (s.kind().equals("tree")) y = sea + 12;
+            if (s.kind().equals("tree")) y = treeInTown ? sea + 9 : sea + 12;
             plots.add(new Plot(s.id(), s.kind(), s.x(), s.z(), flat, flat + Math.max(30, flat * 0.6), y));
         }
         // 다리: 두 섬 가운데를 잇는 줄에서 해안 → 해안, 다리 끝은 갑판 높이로 고름
@@ -1019,7 +1033,10 @@ public final class FieldTerrain {
         for (Plot p : plots) {
             double r = Math.hypot(x - p.x(), z - p.z());
             if (r >= p.blend()) continue;
-            h = lerp(h, p.y(), smoothstep(p.blend(), p.flat(), r));
+            double w = smoothstep(p.blend(), p.flat(), r);
+            // 2026-12-23 섬 전체가 마을 (한마당): 해안 18칸 안에서는 마을 높이가 바래 자연 비탈 → 바닷가 (해안까지 평평한 벼랑이 되지 않게)
+            if (p.kind().equals("town")) w *= smoothstep(TOWN_COAST_LO, TOWN_COAST_HI, out.coast);
+            h = lerp(h, p.y(), w);
             if (r < p.flat()) out.flags |= p.kind().equals("landing") ? LANDING : PLOT;
             if (r < p.flat() && p.kind().equals("town")) out.biome = "mmorpg:midgard_town"; // 마을 안: 나무가 저절로 나지 않는 바이옴 (건물 · 길 사이는 설계한 나무)
             else if (r < p.flat() + 6 && CLEARED.contains(p.kind())) clearing = true;
@@ -1036,7 +1053,7 @@ public final class FieldTerrain {
         if (!clearing && FieldGrounds.glade(worldTree, bigScale, best, x, z)) clearing = true;
         // 거점 · 작은 마을 · 신전 자리: 같은 지역의 "빈터" 바이옴 (나무 · 선인장 · 현무암 기둥 · 얼음 가시가 나지 않음 — CI 42359496849 사진: 항구 · 사냥막이 숲에 묻힘)
         if (clearing && out != null) out.biome = CLEARING.getOrDefault(out.biome, out.biome);
-        if (best.terrain().equals("village")) {
+        if (best.terrain().equals("village") && !treeInTown) {
             FieldPlan.Site tree = worldTree;
             if (tree != null) {
                 double r = Math.hypot(x - tree.x(), z - tree.z());

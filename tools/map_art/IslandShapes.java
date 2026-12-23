@@ -19,6 +19,68 @@ public class IslandShapes {
       default: return 0x888888;
     }
   }
+  /** 블록 이름 → 지도 색 (지은 것) */
+  static int blockCol(String b){
+    b=b.replaceAll("\\[.*","").replace("minecraft:","");
+    if(b.contains("water")) return 0x4aa0dc;
+    if(b.contains("lantern")||b.contains("torch")) return 0xffe08a;
+    if(b.contains("deepslate")) return 0x3e3c48;
+    if(b.contains("dark_oak")) return 0x4a3424;
+    if(b.contains("spruce")) return 0x6a4c2e;
+    if(b.contains("birch")) return 0xc8b98a;
+    if(b.contains("oak")||b.contains("planks")) return 0x9a7448;
+    if(b.contains("copper")) return 0x5aa38e;
+    if(b.contains("wool")||b.contains("carpet")) return b.startsWith("red")?0xa83030:b.startsWith("blue")?0x34449c:b.startsWith("yellow")?0xd8b830:b.startsWith("green")||b.startsWith("lime")?0x4a8a34:0xd8d4cc;
+    if(b.contains("tile")||b.contains("brick")&&b.contains("mud")) return 0x8a5a40;
+    if(b.contains("path")||b.contains("dirt")||b.contains("gravel")||b.contains("mud")) return 0xb39463;
+    if(b.contains("grass")||b.contains("moss")||b.contains("leaves")||b.contains("azalea")) return 0x5f9b3a;
+    if(b.contains("quartz")||b.contains("calcite")||b.contains("diorite")) return 0xe6e2d8;
+    if(b.contains("stone")||b.contains("cobble")||b.contains("andesite")||b.contains("brick")) return 0x9a9a9e;
+    return 0x8a7a68;
+  }
+
+  /** 섬 그림 위에 지은 것 · 세계수 우듬지 (블록마다 윗 블록 → k × k 평균) */
+  static void town(FieldTerrain t,BufferedImage img,int x0,int z0,int w,int h,int k,FieldPlan.Site tree){
+    int W=w*k, H=h*k;
+    int[] topY=new int[W*H]; String[] topB=new String[W*H];
+    Arrays.fill(topY,Integer.MIN_VALUE);
+    FieldTerrain.Column c=new FieldTerrain.Column();
+    for(FieldBuild.Piece p: FieldBuild.build(t).pieces()){
+      if(p.maxX()<x0||p.minX()>=x0+W||p.maxZ()<z0||p.minZ()>=z0+H) continue;
+      for(int x=Math.max(x0,p.minX());x<=Math.min(x0+W-1,p.maxX());x++) for(int z=Math.max(z0,p.minZ());z<=Math.min(z0+H-1,p.maxZ());z++){
+        t.sample(x,z,c);
+        final int i=(z-z0)*W+(x-x0);
+        p.column(x,z,c,(y,b)->{
+          if(b.equals("minecraft:air")){ if(y<=topY[i]){ topY[i]=y-1; } return; }
+          if(y>=topY[i]){ topY[i]=y; topB[i]=b; }
+        });
+      }
+    }
+    double tcx=tree.x(), tcz=tree.z();
+    for(int pz=0;pz<h;pz++) for(int px=0;px<w;px++){
+      int argb=img.getRGB(px,pz); if(((argb>>>24)&255)<250) continue;
+      long r=0,g=0,b=0; int n=0;
+      for(int dz=0;dz<k;dz++) for(int dx=0;dx<k;dx++){
+        int i=(pz*k+dz)*W+(px*k+dx);
+        if(topB[i]==null) continue;
+        int cc=blockCol(topB[i]); r+=(cc>>16)&255; g+=(cc>>8)&255; b+=cc&255; n++;
+      }
+      int base=argb&0xFFFFFF;
+      if(n>0){
+        double f=n/(double)(k*k);
+        int cc=rgb((int)(r/n),(int)(g/n),(int)(b/n));
+        img.setRGB(px,pz,0xFF000000|mix(base,cc,f));
+      }
+      // 세계수 우듬지 (반지름 34 — 가운데 밝게)
+      double bx=x0+px*k+k/2.0, bz=z0+pz*k+k/2.0;
+      double d=Math.hypot(bx-tcx,bz-tcz);
+      if(d<34){
+        int leaf=mix(0x2f6a2e,0x5ea84a,Math.max(0,1-d/34)*0.8+((px*7+pz*13)%5)*0.03);
+        img.setRGB(px,pz,0xFF000000|leaf);
+      }
+    }
+  }
+
   public static void main(String[] a) throws Exception {
     String out=a[0]; int k=Integer.parseInt(a[1]);
     FieldPlan plan=FieldPlan.get(); FieldTerrain t=new FieldTerrain(plan);
@@ -60,6 +122,9 @@ public class IslandShapes {
         int cc=argb&0xFFFFFF; int add=(int)(light*80);
         img.setRGB(px,pz,(argb&0xFF000000)|rgb(((cc>>16)&255)+add,((cc>>8)&255)+add,(cc&255)+add));
       }
+      // 2026-12-23 한마당 (섬 전체가 마을 — core FieldCapital): 지은 것 (길 · 성벽 · 집 · 큰 건물) 의 윗 블록 색을 k × k 마다 섞어 얹고 세계수 우듬지
+      FieldPlan.Site townSite=plan.site("town"), treeSite=plan.site("tree");
+      if(townSite!=null && treeSite!=null && FieldTerrain.treeInTown(plan) && townSite.island().equals(is.id())) town(t,img,x0,z0,w,h,k,treeSite);
       ImageIO.write(img,"png",new File(out+"/"+is.id()+".png"));
       if(!first) meta.append(","); first=false;
       meta.append(String.format(java.util.Locale.ROOT,"\"%s\":{\"x\":%.1f,\"z\":%.1f,\"r\":%.1f,\"x0\":%d,\"z0\":%d,\"k\":%d,\"w\":%d,\"name\":\"%s\",\"terrain\":\"%s\"}",is.id(),is.x(),is.z(),is.radius(),x0,z0,k,w,is.name(),is.terrain()));

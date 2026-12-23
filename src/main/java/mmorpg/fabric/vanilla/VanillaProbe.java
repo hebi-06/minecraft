@@ -1584,6 +1584,24 @@ final class VanillaProbe {
             }
             case 186 -> {
                 say(p, "shot 22b_rig_self_later");
+                // 2026-12-23 사용자 "1인칭으로 했을때 스티브가 모션 하는게 보임": 내 모션 보기는 내 화면에 표시한 사본 (SelfRig) — 1인칭에서 평타 · 사진 (뼈 몸 없이
+                // 1인칭 무기만 보여야 함)
+                check("self view mirror carries marked items", VanillaRig.mirrors > 0 && SelfRig.definitions > 0 && SelfRig.textures > 0);
+                log("self rig definitions " + SelfRig.definitions + " models " + SelfRig.models + " textures " + SelfRig.textures + " mirrors " + VanillaRig.mirrors);
+                say(p, "cam first");
+                next(p, 1861, 14);
+            }
+            case 1861 -> {
+                mmorpg.fabric.motion.MotionSystem.swung(p, mmorpg.fabric.RpgCombat.weaponOf(p.getMainHandItem()));
+                next(p, 1862, 4);
+            }
+            case 1862 -> {
+                check("rig on self in first person", VanillaRig.active(p));
+                say(p, "shot 22c_rig_self_first");
+                next(p, 1863, 6);
+            }
+            case 1863 -> {
+                say(p, "shot 22d_rig_self_first_later");
                 VanillaRig.selfView(p, false);
                 check("self view off removes the rig", !VanillaRig.active(p) && !VanillaRig.selfView(p));
                 mmorpg.fabric.cosmetic.Cosmetics.reset(p);

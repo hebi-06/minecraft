@@ -193,10 +193,15 @@ public final class VanillaRig {
                 r.until = Tasks.now() + COMBAT;
                 r.attach();
             }
+            if (r.mirror != null) r.mirror.stopWatching(sp.connection);
             r.startWatching(sp.connection);
         } else {
             CINEMA.remove(id);
-            if (r != null && !SELF.contains(id)) r.stopWatching(sp.connection);
+            if (r != null) {
+                r.stopWatching(sp.connection);
+                // 2026-12-23 내 모션 보기면 내 화면은 다시 표시한 뼈 몸 (1인칭에서 셰이더가 버림)
+                if (SELF.contains(id)) r.selfOn();
+            }
         }
     }
 
@@ -309,6 +314,8 @@ public final class VanillaRig {
         final ItemDisplayElement hat;
         /** 이름 (따로 — 내 화면에는 그리지 않음) */
         final NameTag tag;
+        /** 2026-12-23 내 화면의 뼈 몸 (표시한 그림 — 1인칭에서 셰이더가 버림 · 내 모션 보기일 때만) */
+        Mirror mirror;
         String hatKey = "";
         String variant = "";
         Skin skin;
@@ -372,6 +379,7 @@ public final class VanillaRig {
             main.setViewRange(1F);
             off.setViewRange(1F);
             hat.setViewRange(1F);
+            if (mirror != null) mirror.reveal();
             if (revealed || sp.isRemoved() || RIGS.get(sp.getUUID()) != this) return;
             revealed = true;
             pushBody(sp); // 뼈가 보이는 틱에 진짜 몸을 숨김 (투명 칸 · 손 · 머리 장식)
@@ -383,8 +391,10 @@ public final class VanillaRig {
             attached = true;
             tag.attached = true;
             shown++;
-            // 내 모션 보기: 내 화면에도 (Polymer 는 엔티티를 보는 사람 (추적) 에게만 붙임 — 자기 자신은 그 목록에 없음)
-            if ((SELF.contains(sp.getUUID()) || CINEMA.contains(sp.getUUID())) && VanillaClients.isVanilla(sp)) startWatching(sp.connection);
+            // 내 모션 보기: 내 화면에도 (Polymer 는 엔티티를 보는 사람 (추적) 에게만 붙임 — 자기 자신은 그 목록에 없음). 연출 동안은 이 뼈 몸 그대로, 그 밖에는
+            // 2026-12-23 표시한 사본 (Mirror — 1인칭이면 셰이더가 버림, 사용자 "1인칭으로 했을때 스티브가 모션 하는게 보임")
+            if (CINEMA.contains(sp.getUUID()) && VanillaClients.isVanilla(sp)) startWatching(sp.connection);
+            else if (SELF.contains(sp.getUUID()) && VanillaClients.isVanilla(sp)) selfOn();
             sendMount();
             pushBody(sp);
             // 2026-11-15 태우는 패킷을 2틱 뒤 한 번 더 보내고 그다음 틱에 보이게: 처음 패킷이 듣지 않으면 뼈가 생긴 자리 (발 높이) 에 남음 — 영상 CI 43667952448
@@ -398,6 +408,7 @@ public final class VanillaRig {
             if (sp.isRemoved()) return;
             Set<ServerGamePacketListenerImpl> to = new HashSet<>(getWatchingPlayers());
             to.addAll(tag.getWatchingPlayers());
+            if (mirror != null) to.addAll(mirror.getWatchingPlayers());
             if (to.isEmpty()) return;
             ClientboundSetPassengersPacket mount = new ClientboundSetPassengersPacket(sp);
             for (ServerGamePacketListenerImpl c : to) c.send(mount);
@@ -407,13 +418,37 @@ public final class VanillaRig {
         public void destroy() {
             super.destroy();
             tag.destroy();
+            if (mirror != null) mirror.destroy();
+        }
+
+        /**
+         * 2026-12-23 내 화면에 표시한 사본 (Mirror) 을 보임 — 없으면 만들어 붙이고 지금 모습 (스킨 · 든 것 · 머리 장식) 을 다음 자세에 다시 실음. 이 뼈 몸은
+         * 그 사람에게 보내지 않음 (연출 동안만)
+         */
+        void selfOn() {
+            if (sp.isRemoved() || !VanillaClients.isVanilla(sp)) return;
+            if (mirror == null) {
+                mirror = new Mirror(this);
+                mirror.skin(skin, variant);
+                // 다음 자세에서 머리 장식 · 든 것을 다시 실음 (사본에도)
+                hatKey = "!";
+                lastMainKey = "!";
+                lastOffKey = "!";
+                if (attached) {
+                    EntityAttachment.ofTicking(mirror, sp);
+                    mirror.attached = true;
+                }
+                if (revealed) mirror.reveal();
+                mirrors++;
+            }
+            if (mirror.startWatching(sp.connection)) sp.connection.send(new ClientboundSetPassengersPacket(sp));
         }
 
         @Override
         public boolean startWatching(ServerGamePacketListenerImpl c) {
             ServerPlayer p = c.getPlayer();
             if (VanillaClients.isModded(p)) return false;
-            if (p == sp && !SELF.contains(sp.getUUID()) && !CINEMA.contains(sp.getUUID())) return false;
+            if (p == sp && !CINEMA.contains(sp.getUUID())) return false;
             if (!super.startWatching(c)) return false;
             if (attached) c.send(new ClientboundSetPassengersPacket(sp));
             return true;
@@ -428,6 +463,7 @@ public final class VanillaRig {
             BoneDef[] defs = VARIANTS.get(variant);
             if (defs == null) return;
             for (int i = 0; i < BONES; i++) bones[i].setItem(s.vanilla() != null ? vanillaStack(variant, i, s.vanilla()) : stack(defs[i], s));
+            if (mirror != null) mirror.skin(s, variant);
             Mmorpg.LOG.info("[vanilla] rig skin {}: {}", sp.getGameProfile().name(), s.vanilla() != null ? "default " + variant + "/" + s.vanilla()
                     : s == DEFAULT ? "ours" : "profile " + variant);
         }
@@ -482,7 +518,7 @@ public final class VanillaRig {
         protected void onTick() {
             if (!attached || sp.isRemoved()) return;
             // 보는 모드 없는 사람이 없으면 자세 셈은 쉼 (동작 시각은 틱으로 셈 — 다시 보이면 그 자리부터, 끝난 동작은 지워 뼈 몸이 4초 뒤 거둬지게)
-            if (getWatchingPlayers().isEmpty()) {
+            if (getWatchingPlayers().isEmpty() && (mirror == null || mirror.getWatchingPlayers().isEmpty())) {
                 if (motion != null && elapsed(Tasks.now()) >= ticks) {
                     motion = null;
                     m = null;
@@ -498,6 +534,7 @@ public final class VanillaRig {
                 main.setInterpolationDuration(rate);
                 off.setInterpolationDuration(rate);
                 hat.setInterpolationDuration(rate);
+                if (mirror != null) mirror.rate(rate);
             }
             if (rate > 1 && ++age % rate != 0) return;
             pose(false);
@@ -734,10 +771,13 @@ public final class VanillaRig {
             if (!hk.equals(hatKey)) {
                 hatKey = hk;
                 hat.setItem(hatStack);
+                if (mirror != null) mirror.hat.setItem(SelfRig.mark(hatStack));
             }
             if (!hatStack.isEmpty()) {
-                hat.setTransformation(new Matrix4f(mh).translate(0, -0.25F, 0).scale(0.625F, -0.625F, -0.625F));
+                Matrix4f hm = new Matrix4f(mh).translate(0, -0.25F, 0).scale(0.625F, -0.625F, -0.625F);
+                hat.setTransformation(hm);
                 hat.startInterpolationIfDirty();
+                if (mirror != null) mirror.move(mirror.hat, hm);
             }
             // 든 것 (ItemInHandLayer — 손 자리 (가는 팔은 바깥으로 0.5 픽셀) · 굽힘 · 비틀기 · 손목, 동작의 맨손 · 소품)
             Matrix4f rh = slim ? rarm.matrix(root, 0.5F) : mra;
@@ -769,6 +809,7 @@ public final class VanillaRig {
             Matrix4f d = new Matrix4f(part).rotateX(PI);
             bones[i].setTransformation(d);
             bones[i].startInterpolationIfDirty();
+            if (mirror != null) mirror.move(mirror.bones[i], d);
         }
 
         /**
@@ -777,8 +818,11 @@ public final class VanillaRig {
          */
         private void hand(boolean mainHand, Matrix4f arm, float bendA, float jx, Pose p, ItemStack st, boolean leftHanded) {
             ItemDisplayElement e = mainHand ? main : off;
+            ItemDisplayElement me = mirror == null ? null : mainHand ? mirror.main : mirror.off;
             boolean rightSide = mainHand != leftHanded;
-            e.setItemDisplayContext(rightSide ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND);
+            ItemDisplayContext handCtx = rightSide ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
+            e.setItemDisplayContext(handCtx);
+            if (me != null) me.setItemDisplayContext(handCtx);
             // 동작의 손 (맨손 · 숨김 · 소품)
             String prop = null;
             boolean bare = false;
@@ -796,6 +840,7 @@ public final class VanillaRig {
             if (!key.equals(mainHand ? lastMainKey : lastOffKey)) {
                 ItemStack shownStack = want.isEmpty() ? ItemStack.EMPTY : prop != null ? want : VanillaCosmetics.handStack(sp, want);
                 e.setItem(shownStack);
+                if (me != null) me.setItem(SelfRig.mark(shownStack));
                 if (mainHand) lastMainKey = key;
                 else lastOffKey = key;
             }
@@ -826,6 +871,81 @@ public final class VanillaRig {
             m.rotateX(-PI / 2F).rotateY(PI).translate((rightSide ? 1 : -1) / 16F, 0.125F, -0.625F).rotateY(PI);
             e.setTransformation(m);
             e.startInterpolationIfDirty();
+            if (me != null) mirror.move(me, m);
+        }
+    }
+
+    /** 시험: 만든 내 화면 사본 수 */
+    public static int mirrors;
+
+    /**
+     * 2026-12-23 내 화면의 뼈 몸 (내 모션 보기 — 사용자 "1인칭으로 했을때 스티브가 모션 하는게 보임"): 뼈 몸과 같은 자세 · 같은 스킨이지만 표시한 그림 (SelfRig) —
+     * 리소스 팩 셰이더가 카메라 3.2칸 안에서 버려 1인칭에서는 보이지 않고 3인칭에서만 보임. 그 사람에게만 보냄 (연출 동안은 보내지 않음 — 뼈 몸 그대로)
+     */
+    static final class Mirror extends ElementHolder {
+        final Rig rig;
+        final ItemDisplayElement[] bones = new ItemDisplayElement[BONES];
+        final ItemDisplayElement main;
+        final ItemDisplayElement off;
+        final ItemDisplayElement hat;
+        boolean attached;
+
+        Mirror(Rig rig) {
+            this.rig = rig;
+            for (int i = 0; i < BONES; i++) bones[i] = element(ItemDisplayContext.NONE);
+            main = element(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
+            off = element(ItemDisplayContext.THIRD_PERSON_LEFT_HAND);
+            hat = element(ItemDisplayContext.HEAD);
+        }
+
+        private ItemDisplayElement element(ItemDisplayContext ctx) {
+            ItemDisplayElement e = new ItemDisplayElement(ItemStack.EMPTY);
+            e.setItemDisplayContext(ctx);
+            e.setInterpolationDuration(1);
+            e.setDisplaySize(0F, 0F);
+            e.setViewRange(0F);
+            e.ignorePositionUpdates();
+            addPassengerElement(e);
+            return e;
+        }
+
+        /** 스킨 색 (바닐라 기본 스킨이면 우리 그림 — 기본 스킨 그림은 클라이언트 것이라 표시한 사본을 만들 수 없음) */
+        void skin(Skin s, String variant) {
+            BoneDef[] defs = VARIANTS.get(variant);
+            if (defs == null || s == null) return;
+            Skin use = s.vanilla() != null ? ours() : s;
+            for (int i = 0; i < BONES; i++) {
+                ItemStack st = use != null ? stack(defs[i], use) : vanillaStack(variant, i, s.vanilla());
+                bones[i].setItem(SelfRig.mark(st));
+            }
+        }
+
+        void move(ItemDisplayElement e, Matrix4f m) {
+            e.setTransformation(new Matrix4f(m));
+            e.startInterpolationIfDirty();
+        }
+
+        void rate(int r) {
+            for (ItemDisplayElement b : bones) b.setInterpolationDuration(r);
+            main.setInterpolationDuration(r);
+            off.setInterpolationDuration(r);
+            hat.setInterpolationDuration(r);
+        }
+
+        void reveal() {
+            for (ItemDisplayElement b : bones) b.setViewRange(1F);
+            main.setViewRange(1F);
+            off.setViewRange(1F);
+            hat.setViewRange(1F);
+        }
+
+        @Override
+        public boolean startWatching(ServerGamePacketListenerImpl c) {
+            ServerPlayer p = c.getPlayer();
+            if (p != rig.sp || !SELF.contains(p.getUUID()) || CINEMA.contains(p.getUUID()) || !VanillaClients.isVanilla(p)) return false;
+            if (!super.startWatching(c)) return false;
+            if (attached) c.send(new ClientboundSetPassengersPacket(rig.sp));
+            return true;
         }
     }
 
@@ -872,6 +992,11 @@ public final class VanillaRig {
             s.set(DataComponents.ITEM_MODEL, id);
             return s;
         });
+    }
+
+    /** 뼈 이름 (rpg:vrig/&lt;형&gt;/&lt;이름&gt; — SelfRig) */
+    static List<String> boneNames() {
+        return List.of(NAMES);
     }
 
     /** 2026-12-18 1인칭 맨팔 (FpArms): 그 형 (wide · slim) 의 뼈 정의 (없으면 null) · 스킨 그림을 받지 못했을 때 쓰는 우리 그림 (없으면 null) */

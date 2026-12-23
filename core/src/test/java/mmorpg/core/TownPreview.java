@@ -18,7 +18,7 @@ public final class TownPreview {
 
     static final Map<String, Integer> COLORS = new HashMap<>();
 
-    static int color(String block) {
+    public static int color(String block) {
         String b = block.replaceAll("\\[.*", "").replace("minecraft:", "");
         Integer c = COLORS.get(b);
         if (c != null) return c;

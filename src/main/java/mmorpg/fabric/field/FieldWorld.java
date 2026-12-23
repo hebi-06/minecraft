@@ -33,6 +33,7 @@ public final class FieldWorld {
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Mmorpg.id("field"), FieldChunkGenerator.CODEC);
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Mmorpg.id("field"), FieldBiomeSource.CODEC);
         ServerLifecycleEvents.SERVER_STARTED.register(FieldWorld::onStarted);
+        FieldRegen.init(); // 2026-12-23 한마당 (섬 전체가 마을): 이미 만든 세계의 시작 섬 청크를 다시 만들게
         FieldPieces.init();
         FieldWaystones.init();
         WorldMap.init(); // 2026-12-21 세계 지도: 섬은 레벨 + 전투력으로 열림 · 지도에서 누르면 이동
@@ -79,6 +80,7 @@ public final class FieldWorld {
     private static void onStarted(MinecraftServer server) {
         ServerLevel level = server.overworld();
         if (!isField(level)) return;
+        FieldRegen.afterLoad(server, level);
         if (!SETUP_VERSION.equals(Props.world(server, SETUP_KEY))) spawn(server, level);
         border(server, level);
         noVanillaSpawns(server);

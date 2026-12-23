@@ -94,8 +94,8 @@
    {
     "type": "bitmap",
     "file": "rpg:gui/map/isl_midgard.png",
-    "height": 34,
-    "ascent": -82,
+    "height": 24,
+    "ascent": -88,
     "chars": [
      ""
     ]
@@ -103,8 +103,8 @@
    {
     "type": "bitmap",
     "file": "rpg:gui/map/isl_midgard_dark.png",
-    "height": 34,
-    "ascent": -82,
+    "height": 24,
+    "ascent": -88,
     "chars": [
      ""
     ]
@@ -393,14 +393,14 @@
   "isl_midgard": {
    "font": "rpg:map_isl",
    "char": "",
-   "adv": 32,
-   "x": 70
+   "adv": 22,
+   "x": 76
   },
   "isl_midgard_dark": {
    "font": "rpg:map_isl",
    "char": "",
-   "adv": 32,
-   "x": 70
+   "adv": 20,
+   "x": 76
   },
   "isl_harvest": {
    "font": "rpg:map_isl",
@@ -624,10 +624,6 @@
    "cx": 87,
    "cy": 112,
    "cells": [
-    [
-     4,
-     4
-    ],
     [
      5,
      4

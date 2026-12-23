@@ -40,7 +40,9 @@ public final class StoryCuts {
         }
         int g = t.plan().sea + 9;
         for (mmorpg.core.field.FieldTerrain.Plot pl : t.plots()) if (pl.id().equals("town")) g = pl.y();
-        net.minecraft.world.phys.Vec3 C = new net.minecraft.world.phys.Vec3(town.x() + 0.5, g + 1, town.z() + 0.5);
+        // 2026-12-23 한마당 (세계수가 마을 한가운데 — FieldCapital): 회의는 세계수 남쪽 둥근 왕좌 앞 (불의 돌길 곁 · 광장 돌 바닥 고리)
+        boolean capital = mmorpg.core.field.FieldTerrain.treeInTown(t.plan());
+        net.minecraft.world.phys.Vec3 C = new net.minecraft.world.phys.Vec3(town.x() + 0.5, g + 1, town.z() + 0.5 + (capital ? 40 : 0));
         net.minecraft.world.phys.Vec3 crown = tree == null ? C.add(0, 60, -200) : new net.minecraft.world.phys.Vec3(tree.x(), g + 70, tree.z());
         double R = 7.5;
         java.util.List<mmorpg.fabric.vanilla.RigActor> cast = new java.util.ArrayList<>();
