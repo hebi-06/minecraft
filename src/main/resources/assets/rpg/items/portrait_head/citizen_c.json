@@ -1,7 +1,7 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "rpg:item/portrait/citizen_c"
+    "model": "rpg:item/portrait_head/citizen_c"
   },
   "oversized_in_gui": true
 }

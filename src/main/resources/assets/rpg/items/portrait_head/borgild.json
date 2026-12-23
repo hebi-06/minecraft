@@ -1,7 +1,7 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "rpg:item/portrait/borgild"
+    "model": "rpg:item/portrait_head/borgild"
   },
   "oversized_in_gui": true
 }

@@ -54,6 +54,8 @@ final class VanillaProbe {
 
     /** 2026-12-22 대화 넘김 시험: 마지막 쪽에서 고른 것 · 서버가 대화를 보낸 수 */
     private static int dialogSel = Integer.MIN_VALUE;
+    /** 2026-12-23 진짜 프로필 스킨 받기 결과 (VanillaRig.probeProfile) */
+    private static volatile String rigProfile;
     /** 2026-12-23 얼굴 없는 긴 대화창의 대답 */
     private static int talkSel = Integer.MIN_VALUE;
     private static int dialogSent;
@@ -515,6 +517,9 @@ final class VanillaProbe {
                 next(p, 300, 20);
             }
             case 300 -> { // 2026-12-22 대화 넘김 → 2026-12-23 네모난 대화창 (VanillaTalk — 상자 창: 얼굴 판 · 대사 · 아래 단추, 한 장씩 바로 바뀜)
+                // 2026-12-23 진짜 스킨 길 (모장 세션 서버 → 스킨 그림 → 읽기 — 노치 프로필): 305 에서 봄
+                rigProfile = null;
+                VanillaRig.probeProfile("069a79f444e94726a5befca90e38aaf5").thenAccept(r -> rigProfile = r);
                 dialogSel = Integer.MIN_VALUE;
                 dialogSent = 0;
                 dialogWait = 0;
@@ -528,13 +533,22 @@ final class VanillaProbe {
                 next(p, 301, 20);
             }
             case 301 -> {
+                // 2판 (사용자 "저러면 너무 가독성이 떨어지지 않나"): 큰 글자 · 넓은 말 상자 — 첫 쪽 글이 두 장 (문장 끝에서 끊김)
                 VanillaTalk.TalkGui g = VanillaTalk.current(p);
                 check("talk window open with a face", g != null && g.hasFace());
                 log("talk p1 lines " + (g == null ? "-" : g.lines()) + " buttons " + (g == null ? "-" : g.buttons()));
-                check("talk text wraps beside and under the face", g != null && g.lines().size() >= 8);
+                check("talk text: two sheets, first ends a sentence", g != null && g.sheets() == 2 && !g.lines().isEmpty()
+                        && g.lines().get(g.lines().size() - 1).strip().endsWith("."));
                 say(p, "hover -1");
                 say(p, "shot 11b_talk_p1");
-                say(p, "slot " + VanillaMenu.idx(9, 3)); // 「다음」 (아래 단추 한 줄 — 핫바 자리)
+                say(p, "slot " + VanillaMenu.idx(9, 3)); // 「다음 ▼」 (같은 대사의 다음 장 — 응답 아님)
+                next(p, 320, 8);
+            }
+            case 320 -> {
+                VanillaTalk.TalkGui g = VanillaTalk.current(p);
+                check("talk sheet 2 of the same page (no answer)", g != null && g.sheet() == 1 && dialogSent == 0);
+                say(p, "shot 11b2_talk_p1_sheet2");
+                say(p, "slot " + VanillaMenu.idx(9, 3)); // 「다음」 (DialogForm 의 선택지 — 다음 쪽)
                 next(p, 302, 8);
             }
             case 302 -> {
@@ -566,6 +580,8 @@ final class VanillaProbe {
                 next(p, 305, 50);
             }
             case 305 -> {
+                log("rig skin from a real profile: " + rigProfile);
+                check("rig skin: real profile skin fetched and read (" + rigProfile + ")", rigProfile != null && rigProfile.startsWith("ok"));
                 String bar = mmorpg.fabric.nav.VanillaNav.text(p);
                 java.util.List<String> board = mmorpg.fabric.quest.QuestTracker.lines(p);
                 log("guide hint " + bar + " · board " + board);
@@ -574,6 +590,44 @@ final class VanillaProbe {
                 if (hintKey != null) check("guide hint on the board", board != null && board.stream().anyMatch(l -> l.contains(hintKey)));
                 check("quest board shown", board != null && !board.isEmpty());
                 say(p, "shot 11e_guide_bar_board");
+                next(p, 330, 10);
+            }
+            case 330 -> { // 2026-12-23 퀘스트 창 (사용자 "퀘스트 목록창도 우리 UI로 만들고 싶음" — quest.QuestWindow)
+                mmorpg.fabric.quest.QuestLog.openQuestLog(p);
+                next(p, 331, 20);
+            }
+            case 331 -> {
+                mmorpg.fabric.quest.QuestWindow.Gui g = mmorpg.fabric.quest.QuestWindow.current(p);
+                check("quest window open (our UI)", g != null);
+                log("quest window titles " + (g == null ? "-" : g.titles()) + " selected " + (g == null ? "-" : g.selected()));
+                check("quest window lists the main story quest", g != null && !g.titles().isEmpty());
+                say(p, "hover -1");
+                say(p, "shot 11e2_quest_window");
+                say(p, "hover " + VanillaMenu.idx(1, 4));
+                next(p, 335, 8);
+            }
+            case 335 -> {
+                say(p, "shot 11e3_quest_hover");
+                say(p, "hover -1");
+                say(p, "slot " + VanillaMenu.idx(9, 7)); // 일지
+                next(p, 332, 20);
+            }
+            case 332 -> {
+                VanillaTalk.TalkGui t = VanillaTalk.current(p);
+                check("quest window → story journal (talk window)", t != null && mmorpg.fabric.quest.QuestWindow.current(p) == null);
+                log("journal from quest window buttons " + (t == null ? "-" : t.buttons()));
+                say(p, "shot 11e4_quest_journal");
+                int rows = t == null ? 1 : Math.min(4, t.buttons().size());
+                say(p, "slot " + VanillaMenu.idx(9, 3)); // 마지막 단추 = ◀ 퀘스트 목록
+                next(p, 333, 20);
+            }
+            case 333 -> {
+                check("journal back → quest window again", mmorpg.fabric.quest.QuestWindow.current(p) != null);
+                say(p, "close"); // Esc
+                next(p, 334, 10);
+            }
+            case 334 -> {
+                check("quest window closed with Esc", mmorpg.fabric.quest.QuestWindow.current(p) == null);
                 next(p, 306, 10);
             }
             case 306 -> {
@@ -2313,6 +2367,7 @@ final class VanillaProbe {
             }
             case 1 -> {
                 check("harbor: no cutscene / talk window before the click", !Cutscene.watching(p) && VanillaTalk.current(p) == null);
+                log("harbor: pending form before the click " + mmorpg.fabric.ui.Forms.pendingId(p));
                 check("harbor: a stale form is still marked open before the click", mmorpg.fabric.ui.Forms.isOpen(p));
                 say(p, "hover -1");
                 say(p, "shot vharbor_1_ferry");

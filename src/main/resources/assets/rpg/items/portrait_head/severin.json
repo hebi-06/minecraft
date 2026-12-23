@@ -1,7 +1,7 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "rpg:item/portrait/severin"
+    "model": "rpg:item/portrait_head/severin"
   },
   "oversized_in_gui": true
 }

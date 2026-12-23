@@ -1,7 +1,7 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "rpg:item/portrait/nivaria"
+    "model": "rpg:item/portrait_head/nivaria"
   },
   "oversized_in_gui": true
 }

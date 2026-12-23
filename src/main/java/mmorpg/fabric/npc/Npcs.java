@@ -108,6 +108,9 @@ public final class Npcs {
     private static InteractionResult onUse(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level, InteractionHand hand, Entity target,
             net.minecraft.world.phys.EntityHitResult hit) {
         if (!(target instanceof Mannequin npc)) return InteractionResult.PASS;
+        if (!level.isClientSide() && NpcData.key(npc).startsWith("ferry_")) {
+            mmorpg.fabric.Mmorpg.LOG.info("[npc] ferry use by {} hand {} rpg {} hit {}", player.getName().getString(), hand, NpcData.isRpgNpc(npc), hit != null);
+        }
         boolean tool = player.getItemInHand(hand).is(GearItems.NPC_TOOL);
         if (!tool && !NpcData.isRpgNpc(npc)) return InteractionResult.PASS;
         if (!tool && player.isCreative() && player.isShiftKeyDown()) return InteractionResult.PASS;
@@ -120,11 +123,20 @@ public final class Npcs {
             });
             return InteractionResult.SUCCESS;
         }
-        if (Forms.isOpen(sp)) return InteractionResult.SUCCESS;
+        boolean ferry = NpcData.key(npc).startsWith("ferry_");
+        if (Forms.isOpen(sp)) {
+            if (ferry) mmorpg.fabric.Mmorpg.LOG.info("[npc] ferry click by {} ignored: a window is open (form {})", sp.getName().getString(), Forms.pendingId(sp));
+            return InteractionResult.SUCCESS;
+        }
         // 2026-12-22 항구 뱃사공: 세계 지도 (다른 섬으로 — 섬 안 이동은 메뉴 · 이동 지점 돌)
-        if (NpcData.key(npc).startsWith("ferry_")) {
+        if (ferry) {
+            mmorpg.fabric.Mmorpg.LOG.info("[npc] ferry click by {} → world map", sp.getName().getString());
             Tasks.later(1, () -> {
-                if (sp.isRemoved() || !npc.isAlive() || Forms.isOpen(sp)) return;
+                if (sp.isRemoved() || !npc.isAlive()) return;
+                if (Forms.isOpen(sp)) {
+                    mmorpg.fabric.Mmorpg.LOG.info("[npc] ferry map for {} skipped: a window opened (form {})", sp.getName().getString(), Forms.pendingId(sp));
+                    return;
+                }
                 SkillFx.playFor(sp, "block.bell.use", 1.2, 0.6);
                 Notify.notify(sp, "§b⚓ 뱃사공 §7— §f어느 섬으로 갈까요? §8(열린 섬을 누르면 배로 그 섬 항구에)", 80);
                 try {

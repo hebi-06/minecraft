@@ -134,6 +134,31 @@ final class VanillaPack {
             for (int d : VanillaGui.LINES) {
                 builder.addStringData("assets/" + Mmorpg.NS + "/font/gl" + d + ".json", gson.toJson(providers(lineFont("text.png", rows, d, 4))));
             }
+            // 2026-12-23 대화창 큰 글자판 (갈무리11 보통 · 굵게 — 칸 14, 글자 위 = 칸 위 + 1: ascent = 14 − y)
+            for (String[] big : new String[][] {{"talk_text", "gm"}, {"talk_bold", "gb"}}) {
+                Path png = dir.resolve(big[0] + ".png");
+                if (!Files.exists(png)) continue;
+                builder.addData("assets/" + Mmorpg.NS + "/textures/gui/" + big[0] + ".png", Files.readAllBytes(png));
+                com.google.gson.JsonArray bigRows = com.google.gson.JsonParser.parseString(Files.readString(dir.resolve(big[0] + ".json"), StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonArray("chars");
+                for (int y : big[1].equals("gm") ? VanillaGui.BIG_LINES : VanillaGui.BOLD_LINES) {
+                    com.google.gson.JsonArray list = new com.google.gson.JsonArray();
+                    com.google.gson.JsonObject space = new com.google.gson.JsonObject();
+                    space.addProperty("type", "space");
+                    com.google.gson.JsonObject one = new com.google.gson.JsonObject();
+                    one.addProperty(" ", 4);
+                    space.add("advances", one);
+                    list.add(space);
+                    com.google.gson.JsonObject p = new com.google.gson.JsonObject();
+                    p.addProperty("type", "bitmap");
+                    p.addProperty("file", Mmorpg.NS + ":gui/" + big[0] + ".png");
+                    p.addProperty("height", 14);
+                    p.addProperty("ascent", 14 - y);
+                    p.add("chars", bigRows);
+                    list.add(p);
+                    builder.addStringData("assets/" + Mmorpg.NS + "/font/" + big[1] + y + ".json", gson.toJson(providers(list)));
+                }
+            }
             // 숫자판 + 숫자 글꼴
             builder.addData("assets/" + Mmorpg.NS + "/textures/gui/num.png", Files.readAllBytes(dir.resolve("num.png")));
             com.google.gson.JsonObject nums = com.google.gson.JsonParser.parseString(Files.readString(dir.resolve("num_widths.json"), StandardCharsets.UTF_8)).getAsJsonObject();
@@ -196,6 +221,8 @@ final class VanillaPack {
             list.add(bitmap("tree_cells", files, 18, 13 - top));
             list.add(bitmap("tree_frames", files, 22, 13 - (top - 2)));
             list.add(bitmap("tree_plate", files, 20, 13 - (top - 1)));
+            // 2026-12-23 퀘스트 창 고른 줄 테 (칸 0 ~ 8 — 칸 틀 1px 바깥)
+            if (files.has("tree_rowsel")) list.add(bitmap("tree_rowsel", files, 20, 13 - (top - 1)));
             builder.addStringData("assets/" + Mmorpg.NS + "/font/gt" + r + ".json", gson.toJson(providers(list)));
         }
         com.google.gson.JsonArray x = new com.google.gson.JsonArray();

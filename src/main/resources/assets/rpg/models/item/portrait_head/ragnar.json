@@ -1,0 +1,22 @@
+{
+  "parent": "rpg:item/portrait/ragnar",
+  "display": {
+    "gui": {
+      "rotation": [
+        10,
+        25,
+        0
+      ],
+      "translation": [
+        22,
+        -11,
+        0
+      ],
+      "scale": [
+        3.9,
+        3.9,
+        3.9
+      ]
+    }
+  }
+}

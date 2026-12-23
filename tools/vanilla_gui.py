@@ -216,6 +216,51 @@ def text_sheet(font_path):
     return sheet, lines, widths
 
 
+# 2026-12-23 대화창 큰 글자 (사용자 "저러면 너무 가독성이 떨어지지 않나"): 갈무리11 (12px) 보통 · 굵게 — 칸 14 × 14, 기준선 12 (글자 위 = 칸 위 + 1)
+BIG_CELL, BIG_BASE = 14, 12
+
+
+def big_sheet(font_path):
+    """큰 글자판 (VanillaTalk 말 상자 · 이름): 글자판과 같은 글자 (글꼴에 있는 것) + 그림 글자 — (판, 줄 글자, 너비)"""
+    from fontTools.ttLib import TTFont
+    cmap = TTFont(font_path).getBestCmap()
+    font = ImageFont.truetype(font_path, 12)
+    chars = sorted(c for c in charset() if ord(c) in cmap) + sorted(ICON_GLYPHS)
+    rows = (len(chars) + COLS - 1) // COLS
+    sheet = Image.new("RGBA", (COLS * BIG_CELL, rows * BIG_CELL), (0, 0, 0, 0))
+    widths, lines = {}, []
+    for r in range(rows):
+        row = chars[r * COLS:(r + 1) * COLS]
+        row += ["\u0000"] * (COLS - len(row))
+        lines.append("".join(row))
+        for c_i, ch in enumerate(row):
+            if ch == "\u0000":
+                continue
+            if ch in ICON_GLYPHS:
+                g = icon_glyph(ICON_GLYPHS[ch])
+                cell = Image.new("RGBA", (BIG_CELL, BIG_CELL), (0, 0, 0, 0))
+                cell.alpha_composite(g, (0, max(0, BIG_BASE - g.size[1])))
+                sheet.paste(cell, (c_i * BIG_CELL, r * BIG_CELL))
+                widths[ch] = g.size[0] + 1
+                continue
+            cell = Image.new("L", (BIG_CELL, BIG_CELL), 0)
+            d = ImageDraw.Draw(cell)
+            d.fontmode = "1"
+            d.text((0, BIG_BASE), ch, font=font, fill=255, anchor="ls")
+            px = cell.load()
+            right = -1
+            for x in range(BIG_CELL):
+                if any(px[x, y] for y in range(BIG_CELL)):
+                    right = x
+            if right < 0:
+                continue
+            white = Image.new("RGBA", (BIG_CELL, BIG_CELL), (255, 255, 255, 0))
+            white.putalpha(cell)
+            sheet.paste(white, (c_i * BIG_CELL, r * BIG_CELL))
+            widths[ch] = right + 2
+    return sheet, lines, widths
+
+
 NUM_CHARS = "0123456789+-%./:,×k"
 
 
@@ -1158,6 +1203,24 @@ def _plate_img():
     return im
 
 
+def _row_sel_img():
+    """2026-12-23 퀘스트 창 고른 줄 테 (칸 0 ~ 8 · 164 × 20 — 칸 틀 1px 바깥): 바깥 줄 밝게 · 안 줄 조금 어둡게 (색은 서버가 물들임)"""
+    im = Image.new("RGBA", (164, 20), (0, 0, 0, 0))
+    m0 = rounded(164, 20, 3)
+    m1 = erode(m0)
+    m2 = erode(m1)
+    for y in range(20):
+        for x in range(164):
+            if m0[y, x] and not m2[y, x]:
+                outer = not m1[y, x]
+                im.putpixel((x, y), ((255, 255, 255) if outer else (196, 196, 206)) + (255,))
+    # 왼쪽 · 오른쪽 끝 반짝 (작은 마름모)
+    for cx in (2, 161):
+        for dx, dy in ((0, -2), (-1, -1), (0, -1), (1, -1), (-1, 0), (0, 0), (1, 0), (-1, 1), (0, 1), (1, 1), (0, 2)):
+            im.putpixel((cx + dx, 10 + dy), (255, 255, 255, 255))
+    return im
+
+
 def adv(im, scale=1.0):
     """마인크래프트 비트맵 글자 너비: (int)(0.5 + 오른쪽 끝 (+1) × 크기) + 1"""
     a = np.array(im)[:, :, 3]
@@ -1175,6 +1238,7 @@ def tree_sheets(out_dir):
                        ("ring", _ring_img())] + [("cat_" + k, _cat_img(k)) for k in COSMETIC_TABS],
         "tree_frames": [("frame", _node_frame_img(False)), ("frame_sel", _node_frame_img(True))],
         "tree_plate": [("plate", _plate_img())],
+        "tree_rowsel": [("row_sel", _row_sel_img())],
         "tree_tri": [("tri", _tri_img())],
         "tree_thumb": [("thumb%d" % k, im) for k, im in enumerate(_thumb_imgs())],
         "tree_bar": [("bar%d" % k, im) for k, im in enumerate(_bar_imgs())],
@@ -1363,10 +1427,11 @@ def item_icons():
 
 # ------------------------------------------------------------------ NPC 대화창 (2026-12-23 VanillaTalk)
 #
-# 사용자 "npc 창도 이런 느낌이 아니라 네모난 창으로 되서 npc머리랑 글이 나오는걸로 하고 싶음": 한 판 (창 전체 — 가방 자리까지) · 위 제목 줄 = 이름 (직함 · 이름) ·
-# 말 상자 (얼굴 판 64 × 64 — 머리 가운데 (40, 50) = 칸 (0, 0) 아이템의 모델 자리 · 그 오른쪽과 아래에 글) · 아래 고르는 단추 n 개 (줄 10 − n ~ 9 — 칸 0 은 그림 홈).
-# 글은 서버가 줄 글꼴로 (VanillaTalk — 줄 사이 12px). face = False: 얼굴 판 없이 글이 판 너비 그대로.
-TALK_FACE = (8, 18, 72, 82)    # 얼굴 판 (끝 좌표 포함 — 가운데 40, 50)
+# 사용자 "npc 창도 이런 느낌이 아니라 네모난 창으로 되서 npc머리랑 글이 나오는걸로 하고 싶음" → 2판 (사용자 "저러면 너무 가독성이 떨어지지 않나"):
+# 얼굴 옆 좁은 줄을 없애고 위 머리판 (얼굴 판 64 × 64 + 오른쪽 이름판 — 직함 · 굵은 이름 · 금 줄) 과 아래 넓은 말 상자 (큰 글자 갈무리11 · 16px 줄) 로 나눔.
+# 한 판 (창 전체 — 가방 자리까지), 아래 고르는 단추 n 개 (줄 10 − n ~ 9 — 칸 0 은 그림 홈). face = False: 머리판 없이 제목 줄 + 말 상자.
+TALK_FACE = (6, 5, 70, 69)     # 얼굴 판 (끝 좌표 포함 — 가운데 38, 37 = 머리 모델 자리)
+TALK_BOX_TOP = 74              # 얼굴 있는 말 상자 위
 
 
 def talk_page(face, n):
@@ -1375,29 +1440,67 @@ def talk_page(face, n):
     gold_frame(c, 0, 0, MW - 1, VANILLA_H - 1, PANEL)
     top_btn = cell_y(10 - n)
     box_bottom = top_btn - 4
-    # 말 상자 (가운데 빛)
-    thin_frame(c, 3, 15, MW - 4, box_bottom, PANEL_HI, edge=GOLD_LO, r=2, glow=(98, 15 + (box_bottom - 15) // 3, 120, GLOW, 0.4))
+    box_top = TALK_BOX_TOP if face else 15
+    thin_frame(c, 3, box_top, MW - 4, box_bottom, PANEL_HI, edge=GOLD_LO, r=2,
+               glow=(88, box_top + (box_bottom - box_top) // 3, 120, GLOW, 0.35))
     if face:
         x0, y0, x1, y1 = TALK_FACE
         gold_frame(c, x0, y0, x1, y1, (16, 17, 32), gems=True)
-        # 얼굴 판 안: 뒤 빛 (머리 뒤 둥근 빛) · 아래 어두운 줄
+        # 얼굴 판 안: 머리 뒤 둥근 빛 · 아래 어두운 띠
         for yy in range(y0 + 4, y1 - 3):
             for xx in range(x0 + 4, x1 - 3):
-                d = math.hypot(xx + 0.5 - 40, yy + 0.5 - 46) / 30
+                d = math.hypot(xx + 0.5 - 38, yy + 0.5 - 34) / 30
                 if d < 1:
                     c.blend(xx, yy, (74, 82, 150), 0.75 * (1 - d) ** 1.6)
-        c.rect(x0 + 4, y1 - 9, x1 - 4, y1 - 4, (12, 13, 26))
-        # 얼굴 오른쪽 글 칸 위 금 점선 (이름과 글 사이 느낌 — 글 자리 왼쪽 세로 장식)
-        for y in range(y0 + 2, y1 - 1):
-            if (y // 2) % 2 == 0:
-                c.put(x1 + 3, y, GOLD_DK)
+        for yy in range(y1 - 12, y1 - 3):
+            for xx in range(x0 + 4, x1 - 3):
+                c.blend(xx, yy, (8, 9, 18), 0.25 + 0.45 * (yy - (y1 - 12)) / 9)
+        # 이름판: 오른쪽 판 (직함 · 이름 — 서버가 글자로) · 이름 아래 금 줄 (가운데 마름모)
+        thin_frame(c, 75, 9, MW - 5, 65, (24, 27, 50), edge=GOLD_DK, r=2, glow=(122, 30, 60, GLOW, 0.3))
+        ly = 50
+        for x in range(80, MW - 9):
+            t = abs(x - (80 + MW - 9) / 2) / ((MW - 9 - 80) / 2)
+            c.blend(x, ly, GOLD, 0.95 - 0.7 * t)
+            c.blend(x, ly + 1, GOLD_DK, 0.6 - 0.5 * t)
+        cx = (80 + MW - 9) // 2
+        for dx, dy in ((0, -2), (-1, -1), (0, -1), (1, -1), (-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (-1, 1), (0, 1), (1, 1), (0, 2)):
+            c.put(cx + dx, ly + dy, GOLD_HI if abs(dx) + abs(dy) <= 1 else GOLD)
     # 고르는 단추 (줄 10 − n ~ 9)
     for k in range(n):
         r = 10 - n + k
         y0 = cell_y(r)
         button(c, 8, y0 + 1, MW - 9, y0 + 16)
-        # 그림 홈 (칸 0)
         thin_frame(c, 9, y0 + 2, 24, y0 + 15, (14, 15, 26), edge=GOLD_DK, r=2)
+    ornament(c)
+    return c.final()
+
+
+# ------------------------------------------------------------------ 퀘스트 창 (2026-12-23 사용자 "퀘스트 목록창도 우리 UI로 만들고 싶음" — QuestWindow)
+#
+# 위 판 (줄 0 ~ 5): 줄 0 = 메인 이야기 카드 (금빛 띠), 줄 1 ~ 5 = 퀘스트 줄 (칸 0 은 그림 홈 · 글은 서버가). 고른 줄 테는 글자 row_sel (tree_rowsel).
+# 아래 판: 자세히 상자 (줄 6 ~ 8 — 작은 글자 네 줄 137 · 149 · 161 · 173), 맨 아래 (핫바 자리) 단추 다섯 — ◀ · ▶ · 길 안내 (칸 2 ~ 4) · 포기 (5 ~ 6) · 일지 (7 ~ 8).
+QUEST_BUTTONS = [(8, 24), (26, 42), (44, 96), (98, 132), (134, 167)]
+
+
+def quest_page():
+    c = Canvas()
+    c.rect(0, 0, MW - 1, VANILLA_H - 1, VOID)
+    gold_frame(c, 0, 0, MW - 1, VANILLA_H - 1, PANEL)
+    thin_frame(c, 3, 15, MW - 4, 127, PANEL_HI, edge=GOLD_LO, r=2, glow=(88, 60, 110, GLOW, 0.35))
+    # 줄 0: 메인 이야기 카드
+    y0 = cell_y(0)
+    button(c, 8, y0 + 1, MW - 9, y0 + 16, tint=(170, 124, 44))
+    thin_frame(c, 9, y0 + 2, 24, y0 + 15, (20, 16, 10), edge=GOLD_MID, r=2)
+    # 줄 1 ~ 5: 퀘스트 줄
+    for r in range(1, 6):
+        y0 = cell_y(r)
+        thin_frame(c, 8, y0 + 1, MW - 9, y0 + 16, (22, 24, 44), edge=(54, 58, 96), r=2)
+        thin_frame(c, 9, y0 + 2, 24, y0 + 15, (14, 15, 26), edge=GOLD_DK, r=2)
+    # 자세히 상자
+    thin_frame(c, 3, 131, MW - 4, 192, (22, 24, 44), edge=GOLD_LO, r=2, glow=(88, 150, 100, GLOW, 0.25))
+    # 단추
+    for x0, x1 in QUEST_BUTTONS:
+        button(c, x0, 197, x1, 212)
     ornament(c)
     return c.final()
 
@@ -1406,7 +1509,8 @@ PAGES = [("menu_home", menu_home), ("menu_stats", menu_stats), ("menu_equip", me
          ("menu_tree", menu_tree), ("menu_gacha", menu_gacha), ("menu_gacha_confirm", menu_gacha_confirm), ("menu_cosmetic", menu_cosmetic)] + \
         [("form_%d" % n, (lambda n=n: form_page(n))) for n in range(1, 7)] + \
         [("talk_f%d" % n, (lambda n=n: talk_page(True, n))) for n in range(1, 5)] + \
-        [("talk_n%d" % n, (lambda n=n: talk_page(False, n))) for n in range(1, 5)]
+        [("talk_n%d" % n, (lambda n=n: talk_page(False, n))) for n in range(1, 5)] + \
+        [("quest_log", quest_page)]
 
 
 def main():
@@ -1415,6 +1519,15 @@ def main():
         print(__doc__)
         sys.exit(1)
     FONT_DIR = os.path.dirname(os.path.abspath(sys.argv[1]))
+    if "--big" in sys.argv:
+        # 2026-12-23 큰 글자판만 (대화창)
+        for name, ttf in (("talk_text", "Galmuri11.ttf"), ("talk_bold", "Galmuri11-Bold.ttf")):
+            bsheet, blines, bwidths = big_sheet(os.path.join(FONT_DIR, ttf))
+            bsheet.save(os.path.join(OUT, name + ".png"))
+            json.dump({"chars": blines, "space": 4, "default": 12, "widths": bwidths}, open(os.path.join(OUT, name + ".json"), "w", encoding="utf-8"),
+                      ensure_ascii=False, separators=(",", ":"))
+            print("big", name, bsheet.size, len(bwidths))
+        return
     if "--only" in sys.argv:
         # 2026-11-18 쪽 바탕 하나만 다시 (글자판 · 아이콘 · 다른 쪽은 그대로 — 글꼴 판이 달라도 글자판이 바뀌지 않게)
         names = sys.argv[sys.argv.index("--only") + 1].split(",")
@@ -1430,13 +1543,19 @@ def main():
     json.dump(lines, open(os.path.join(OUT, "text_chars.json"), "w", encoding="utf-8"), ensure_ascii=False)
     json.dump({"space": 4, "default": 6, "widths": widths}, open(os.path.join(OUT, "text_widths.json"), "w", encoding="utf-8"),
               ensure_ascii=False, separators=(",", ":"))
+    for name, ttf in (("talk_text", "Galmuri11.ttf"), ("talk_bold", "Galmuri11-Bold.ttf")):
+        bsheet, blines, bwidths = big_sheet(os.path.join(FONT_DIR, ttf))
+        bsheet.save(os.path.join(OUT, name + ".png"))
+        json.dump({"chars": blines, "space": 4, "default": 12, "widths": bwidths}, open(os.path.join(OUT, name + ".json"), "w", encoding="utf-8"),
+                  ensure_ascii=False, separators=(",", ":"))
     nsheet, nwidths = num_sheet(os.path.join(FONT_DIR, "Galmuri7.ttf"))
     nsheet.save(os.path.join(OUT, "num.png"))
     json.dump({"chars": NUM_CHARS, "space": 3, "widths": nwidths}, open(os.path.join(OUT, "num_widths.json"), "w", encoding="utf-8"),
               ensure_ascii=False, separators=(",", ":"))
     for name, fn in PAGES:
         fn().save(os.path.join(OUT, name + ".png"))
-    keep = {n + ".png" for n, _ in PAGES} | {"text.png", "num.png", "tree_cells.png", "tree_frames.png", "tree_plate.png", "tree_tri.png",
+    keep = {n + ".png" for n, _ in PAGES} | {"text.png", "num.png", "talk_text.png", "talk_bold.png", "tree_cells.png", "tree_frames.png", "tree_plate.png",
+                                             "tree_rowsel.png", "tree_tri.png",
                                              "tree_thumb.png", "tree_bar.png"}
     for f in os.listdir(OUT):
         if f.endswith(".png") and f not in keep:

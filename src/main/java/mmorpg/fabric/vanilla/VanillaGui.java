@@ -41,8 +41,14 @@ public final class VanillaGui {
      * 아래 판 줄 6 ~ 9 (138 · 156 · 174 · 196 — 스탯 트리 · 뽑기 쪽이 가방 자리를 씀) · 창 밑 (223 — "[ 힘 스탯 트리 ]")
      */
     public static final int[] LINES = {0, 17, 35, 53, 71, 89, 103, 107, 138, 156, 174, 196, 223,
-            // 2026-12-23 NPC 대화창 (VanillaTalk — 12px 줄: 17 · 29 · 41 … 173)
-            29, 41, 65, 77, 101, 113, 125, 137, 149, 161, 173};
+            // 2026-12-23 퀘스트 창 자세히 상자 (줄 6 ~ 8 자리에 12px 네 줄)
+            137, 149, 161, 173};
+    /**
+     * 2026-12-23 대화창 큰 글자 (갈무리11 — 사용자 "저러면 너무 가독성이 떨어지지 않나"): 글자 위 y (창 위 기준) 16px 줄 — 글꼴 rpg:gm&lt;y&gt; (talk_text.png) ·
+     * 굵은 이름 rpg:gb&lt;y&gt; (talk_bold.png)
+     */
+    public static final int[] BIG_LINES = {20, 36, 52, 68, 84, 100, 116, 132, 148, 164};
+    public static final int[] BOLD_LINES = {34};
     /** 숫자 글꼴 (갈무리7) 의 세로 자리 d: 줄 1 ~ 5 가운데 (35 · 53 · 71 · 89 · 107 — 장비 강화 +N) · 스탯 값 (68) · 효과 (78) · 아래 판 (138 · 156 · 174 · 196) */
     public static final int[] NUM_LINES = {35, 53, 68, 71, 78, 89, 107, 138, 156, 174, 196};
     public static final Identifier SPACE = Mmorpg.rpg("gui_space");
@@ -62,7 +68,9 @@ public final class VanillaGui {
         MAP("map/map_bg"),
         /** 2026-12-23 NPC 대화창 (VanillaTalk — tools/vanilla_gui.py talk_page): 얼굴 판 있음 (F) · 없음 (N) × 아래 단추 1 ~ 4 줄 */
         TALK_F1("talk_f1"), TALK_F2("talk_f2"), TALK_F3("talk_f3"), TALK_F4("talk_f4"),
-        TALK_N1("talk_n1"), TALK_N2("talk_n2"), TALK_N3("talk_n3"), TALK_N4("talk_n4");
+        TALK_N1("talk_n1"), TALK_N2("talk_n2"), TALK_N3("talk_n3"), TALK_N4("talk_n4"),
+        /** 2026-12-23 퀘스트 창 (quest.QuestWindow — 메인 카드 · 퀘스트 줄 다섯 · 자세히 상자 · 단추 다섯) */
+        QUEST("quest_log");
 
         public final String file;
 
@@ -288,6 +296,62 @@ public final class VanillaGui {
         return out.toString();
     }
 
+    // ------------------------------------------------------------ 큰 글자 (대화창)
+
+    /** 큰 글자판의 너비 (talk_text.json · talk_bold.json — 없으면 빈 표) */
+    private static final Map<String, Map<Integer, Integer>> BIG_WIDTHS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static Map<Integer, Integer> bigWidths(boolean bold) {
+        return BIG_WIDTHS.computeIfAbsent(bold ? "talk_bold" : "talk_text", name -> {
+            Map<Integer, Integer> m = new HashMap<>();
+            try (InputStream in = VanillaGui.class.getResourceAsStream("/mmorpg/vanilla/gui/" + name + ".json")) {
+                if (in != null) {
+                    JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+                    for (Map.Entry<String, com.google.gson.JsonElement> e : o.getAsJsonObject("widths").entrySet()) {
+                        m.put(e.getKey().codePointAt(0), e.getValue().getAsInt());
+                    }
+                }
+            } catch (Exception e) {
+                Mmorpg.LOG.warn("[vanilla] big text widths {}: {}", name, e.toString());
+            }
+            return m;
+        });
+    }
+
+    /** 큰 글자 한 자의 너비 (빈칸 4 · 없는 글자는 빈칸으로 그림) */
+    public static int bigWidth(int cp, boolean bold) {
+        if (cp == ' ') return 4;
+        Integer w = bigWidths(bold).get(cp);
+        return w == null ? 4 : w;
+    }
+
+    public static int bigWidth(String s, boolean bold) {
+        int n = 0;
+        for (int i = 0; i < s.length(); ) {
+            int cp = s.codePointAt(i);
+            i += Character.charCount(cp);
+            n += bigWidth(cp, bold);
+        }
+        return n;
+    }
+
+    /** 큰 글자판에 없는 글자는 빈칸 */
+    static String bigDrawable(String s, boolean bold) {
+        Map<Integer, Integer> w = bigWidths(bold);
+        StringBuilder out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); ) {
+            int cp = s.codePointAt(i);
+            i += Character.charCount(cp);
+            if (cp == ' ' || w.containsKey(cp)) out.appendCodePoint(cp);
+            else out.append(' ');
+        }
+        return out.toString();
+    }
+
+    static Identifier bigFont(int y, boolean bold) {
+        return Mmorpg.rpg((bold ? "gb" : "gm") + y);
+    }
+
     /** 너비가 max 를 넘으면 뒤를 자르고 "…" */
     public static String fit(String s, int max) {
         if (width(s) <= max) return s;
@@ -354,6 +418,16 @@ public final class VanillaGui {
         /** 숫자를 가운데 x 에 */
         public Title numCenter(int x, int line, String s, int rgb) {
             return num(x - (numWidth(s) - 1) / 2, line, s, rgb);
+        }
+
+        /** 2026-12-23 큰 글자 (갈무리11 — 대화창): x 부터 · 글자 위 y (BIG_LINES · 굵게면 BOLD_LINES) */
+        public Title big(int x, int y, String s, int rgb, boolean bold) {
+            if (s == null || s.isEmpty()) return this;
+            String t = bigDrawable(s, bold);
+            move(x);
+            root.append(Component.literal(t).withStyle(Style.EMPTY.withFont(new FontDescription.Resource(bigFont(y, bold))).withColor(rgb)));
+            cursor += bigWidth(t, bold);
+            return this;
         }
 
         /** 글자를 가운데 x 에 */

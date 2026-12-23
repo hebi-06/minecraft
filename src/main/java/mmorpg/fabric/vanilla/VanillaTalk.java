@@ -30,12 +30,13 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 2026-12-23 NPC 대화창 (사용자 "npc 창도 이런 느낌이 아니라 네모난 창으로 되서 npc머리랑 글이 나오는걸로 하고 싶음"): 모드 없는 클라이언트의 대화창 (DialogForm) 을
  * 바닐라 대화창 (둥근 얼굴 판 · 회색 단추) 대신 상자 창 하나로 — 메뉴와 같은 남색 · 금테 그림 (tools/vanilla_gui.py talk_page).
+ * 2판 (사용자 "저러면 너무 가독성이 떨어지지 않나"): 얼굴 옆 좁은 줄 없이 위 머리판 + 아래 넓은 말 상자, 큰 글자 (갈무리11 · 16px 줄), 문장 끝에서 장을 넘김.
  * <ul>
- * <li>제목 줄 = 이름 (직함은 회색 · 이름은 금빛), 오른쪽에 장 수 (넘치는 글)</li>
- * <li>왼쪽 위 네모 얼굴 판 = 칸 (0, 0) 의 판 없는 머리 (npc.Portraits.face — 모델이 판 가운데로 옮겨 그림). 얼굴이 없는 사람 · 안내 창은 글이 판 너비 그대로</li>
- * <li>대사 = 제목 글자의 줄 글꼴 (12px 줄 — 얼굴 옆 6 줄 · 그 아래 넓은 줄), § 색 · 줄바꿈 그대로, 낱말 사이에서 줄을 바꿈</li>
- * <li>아래 단추 1 ~ 4 줄 (줄 10 − n ~ 9 — 가방 · 핫바 자리, 칸 0 은 그림 홈). 글이 넘치면 「다음 ▼」 (서버 안에서 넘김 — 응답 아님),
- * 선택지가 4 개를 넘으면 3 개씩 + 「다른 선택지 ▶」</li>
+ * <li>머리판 = 왼쪽 64 × 64 얼굴 판 (칸 (0, 0) 의 판 없는 머리 — npc.Portraits.face, 모델이 판 가운데로) · 오른쪽 이름판 (직함 회색 · 굵은 이름 금빛 · 장 수).
+ * 얼굴이 없는 사람 · 안내 창은 머리판 없이 제목 줄에 이름, 말 상자가 위까지 (짧은 글은 가운데로)</li>
+ * <li>대사 = 제목 글자의 큰 글꼴 (rpg:gm&lt;y&gt;), § 색 · 줄바꿈 그대로, 낱말 사이에서 줄을 바꿈. 넘치면 「다음 ▼」 (서버 안에서 넘김 — 응답 아님) —
+ * 장은 아래 절반 안의 문장 끝 (. ! ? …) 에서 끊음</li>
+ * <li>아래 단추 1 ~ 4 줄 (줄 10 − n ~ 9 — 가방 · 핫바 자리, 칸 0 은 그림 홈). 선택지가 4 개를 넘으면 3 개씩 + 「다른 선택지 ▶」</li>
  * <li>Esc = 닫기 (-1). 대답 뒤 같은 사람의 다음 대화창은 이 창을 그대로 두고 그림만 바꿈 (깜빡이지 않음)</li>
  * </ul>
  * 바닐라 대화창의 앞 장 이어 붙이기 (VanillaForms.lead — 서버 왕복 없는 「다음」) 는 쓰지 않음: 상자 창은 "서버를 기다리는 중" 화면이 없어 한 장씩 보내도 바로 넘어감.
@@ -50,22 +51,24 @@ public final class VanillaTalk {
     /** 「다음」 · 「다른 선택지」 · 「닫기」 단추 그림 (DialogForm.NEXT · BYE 와 같은 창 그림) */
     static final FormNet.IconData NEXT_ICON = new FormNet.IconData(ItemStack.EMPTY, "icon_next"), BYE_ICON = new FormNet.IconData(ItemStack.EMPTY, "icon_cross");
 
-    /** 얼굴 판 옆 줄 (x 78 — 6 줄) · 판 아래 · 얼굴 없는 넓은 줄 (x 10), 글 오른쪽 끝 */
-    static final int NARROW_X = 78, WIDE_X = 10, RIGHT = 167;
-    static final int[] NARROW_D = {17, 29, 41, 53, 65, 77};
-    static final int FIRST_WIDE_D = 89, STEP = 12;
+    /** 말 상자 글 x · 오른쪽 끝, 얼굴 있는 말 상자의 첫 줄 (글자 위 y — VanillaGui.BIG_LINES) */
+    static final int TEXT_X = 10, RIGHT = 166, FACE_FIRST = 84;
+    /** 이름판: 직함 (작은 글자 줄 17) · 이름 (굵은 큰 글자 위 34) · 장 수 (작은 글자 줄 53) 의 x */
+    static final int PLATE_X = 81, ROLE_D = 17, NAME_Y = 34, PAGE_D = 53;
     /** 단추 줄 6 ~ 9 의 글자 줄 (VanillaGui.LINES) · 단추 글 x · 너비 */
     static final int[] ROW_D = {138, 156, 174, 196};
     static final int LABEL_X = 28, LABEL_MAX = 164 - LABEL_X;
     /** 한 장에 보이는 단추 줄 · 선택지가 많을 때 한 장의 선택지 */
     static final int MAX_ROWS = 4, PER_PAGE = 3;
     /** 넘치는 글의 장 수 상한 (아주 긴 글 — 남은 글은 마지막 장 끝에 "…") */
-    static final int MAX_SHEETS = 20;
+    static final int MAX_SHEETS = 30;
     /** 대사 기본 색 (크림) · 이름 (금빛) · 직함 (회색) */
     static final int TEXT = VanillaGui.CREAM, NAME = VanillaGui.GOLD, ROLE = VanillaGui.MUTED;
     /** § 색 0 ~ f → 남색 판 위에서 읽히는 색 (검정 · 남색은 밝게, 흰색은 크림) */
     static final int[] NAVY = {0x8088B0, 0x7F8CFF, 0x5ED06A, 0x4FC8D0, 0xE86060, 0xC873E6, 0xFFB547, 0xB4B8D0, 0x7A7FA6, 0x7F8CFF, VanillaGui.GREEN,
             VanillaGui.TEAL, VanillaGui.RED, VanillaGui.PINK, VanillaGui.GOLD, TEXT};
+    /** 문장 끝 글자 (장을 넘길 자리) */
+    static final String ENDS = ".!?…~\"'」』)";
 
     static void init() {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> OPEN.remove(handler.player.getUUID()));
@@ -223,12 +226,23 @@ public final class VanillaTalk {
             int rows = Math.max(1, Math.min(MAX_ROWS, btns.size()));
             boolean hasFace = face != null;
             VanillaGui.Title t = new VanillaGui.Title().background(background(hasFace, rows));
-            title(t);
-            if (sheets.size() > 1) t.right(RIGHT, 0, (sheet + 1) + "/" + sheets.size(), ROLE);
-            // 대사
-            List<int[]> slots = slots(hasFace, rows);
+            String pageText = sheets.size() > 1 ? (sheet + 1) + "/" + sheets.size() : "";
+            if (hasFace) plate(t, pageText);
+            else {
+                t.parts(TEXT_X, 0, segments(fitColored(parse(name, NAME), RIGHT - 30 - TEXT_X, true)));
+                if (!pageText.isEmpty()) t.right(RIGHT, 0, pageText, ROLE);
+            }
+            // 대사 (얼굴 없는 짧은 글은 말 상자 가운데로)
+            List<Integer> ys = slots(hasFace, rows);
             List<List<Ch>> lines = sheets.isEmpty() ? List.of() : sheets.get(sheet).lines();
-            for (int i = 0; i < lines.size() && i < slots.size(); i++) t.parts(slots.get(i)[0], slots.get(i)[1], segments(lines.get(i)));
+            int from = hasFace || sheets.size() > 1 ? 0 : Math.max(0, (ys.size() - lines.size()) / 2);
+            for (int i = 0; i < lines.size() && from + i < ys.size(); i++) {
+                int x = TEXT_X;
+                for (Object[] seg : segments(lines.get(i))) {
+                    t.big(x, ys.get(from + i), (String) seg[0], (Integer) seg[1], false);
+                    x += VanillaGui.bigWidth((String) seg[0], false);
+                }
+            }
             // 얼굴 (칸 0, 0 — 모델이 판 가운데로)
             if (hasFace) setSlot(0, new SimpleGuiElement(hidden(face.copy()), GuiElement.EMPTY_CALLBACK));
             // 단추
@@ -236,9 +250,10 @@ public final class VanillaTalk {
                 Btn b = btns.get(k);
                 int r = 10 - rows + k;
                 int d = ROW_D[r - 6];
-                String shown = VanillaGui.fit(b.label().replaceAll("§.", ""), LABEL_MAX);
-                boolean cut = !shown.equals(b.label().replaceAll("§.", ""));
-                t.parts(LABEL_X, d, segments(fitColored(parse(b.label(), TEXT), LABEL_MAX)));
+                List<Ch> label = parse(b.label(), TEXT);
+                List<Ch> shown = fitColored(label, LABEL_MAX, true);
+                boolean cut = shown.size() != label.size();
+                t.parts(LABEL_X, d, segments(shown));
                 GuiElement.ClickCallback cb = (idx, type, action, g) -> {
                     if (type.isLeft || type.isRight) b.run().run();
                 };
@@ -251,22 +266,16 @@ public final class VanillaTalk {
             setTitle(t.build());
         }
 
-        /** 제목 줄: 얼굴이 있으면 "직함 이름" → 직함 회색 · 이름 금빛, 아니면 § 색 그대로 (기본 금빛) */
-        private void title(VanillaGui.Title t) {
+        /** 이름판 (얼굴 오른쪽): "직함 이름" → 직함 (작은 회색) · 이름 (굵은 금빛), 장 수 (오른쪽 아래) */
+        private void plate(VanillaGui.Title t, String pageText) {
             String plain = name.replaceAll("§.", "").strip();
-            int max = RIGHT - 30 - WIDE_X;
-            if (face != null) {
-                int k = plain.lastIndexOf(' ');
-                if (k > 0) {
-                    String role = plain.substring(0, k) + " ";
-                    t.text(WIDE_X, 0, role, ROLE);
-                    t.text(WIDE_X + VanillaGui.width(VanillaGui.drawable(role)), 0, VanillaGui.fit(plain.substring(k + 1), max - VanillaGui.width(role)), NAME);
-                    return;
-                }
-                t.text(WIDE_X, 0, VanillaGui.fit(plain, max), NAME);
-                return;
-            }
-            t.parts(WIDE_X, 0, segments(fitColored(parse(name, NAME), max)));
+            int k = plain.lastIndexOf(' ');
+            String role = k > 0 ? plain.substring(0, k) : "";
+            String who = k > 0 ? plain.substring(k + 1) : plain;
+            int max = RIGHT - PLATE_X;
+            if (!role.isEmpty()) t.text(PLATE_X, ROLE_D, VanillaGui.fit(role, max), ROLE);
+            t.big(PLATE_X, NAME_Y, fitBig(who, max, true), NAME, true);
+            if (!pageText.isEmpty()) t.right(RIGHT, PAGE_D, pageText, ROLE);
         }
 
         @Override
@@ -305,16 +314,11 @@ public final class VanillaTalk {
         return r < 6 ? 17 + 18 * r : r < 9 ? 138 + 18 * (r - 6) : 196;
     }
 
-    /** 글 줄 자리 {x, 줄 d, 너비} — 얼굴 판 옆 6 줄 · 그 아래 넓은 줄 (단추 위 4px 까지) */
-    static List<int[]> slots(boolean face, int rows) {
-        int maxD = rowY(10 - Math.max(1, Math.min(MAX_ROWS, rows))) - 4 - 14;
-        List<int[]> out = new ArrayList<>();
-        if (face) {
-            for (int d : NARROW_D) out.add(new int[] {NARROW_X, d, RIGHT - NARROW_X});
-            for (int d = FIRST_WIDE_D; d <= maxD; d += STEP) out.add(new int[] {WIDE_X, d, RIGHT - WIDE_X});
-        } else {
-            for (int d = NARROW_D[0]; d <= maxD; d += STEP) out.add(new int[] {WIDE_X, d, RIGHT - WIDE_X});
-        }
+    /** 말 상자의 글 줄 (글자 위 y — 큰 글자 11px + 아래 여유 4, 단추 위 4px 까지) */
+    static List<Integer> slots(boolean face, int rows) {
+        int bottom = rowY(10 - Math.max(1, Math.min(MAX_ROWS, rows))) - 4;
+        List<Integer> out = new ArrayList<>();
+        for (int y : VanillaGui.BIG_LINES) if (y >= (face ? FACE_FIRST : 0) && y + 11 <= bottom - 4) out.add(y);
         return out;
     }
 
@@ -359,36 +363,36 @@ public final class VanillaTalk {
     }
 
     static int width(int cp) {
-        return VanillaGui.width(new String(Character.toChars(cp)));
+        return VanillaGui.bigWidth(cp, false);
     }
 
-    /** 줄 자리마다 글을 채움 (낱말 사이에서 끊고, 한 낱말이 줄보다 길면 글자에서) — 다음 글자 자리를 돌려줌 */
-    static int fill(List<Ch> t, int from, List<int[]> slots, List<List<Ch>> lines) {
-        int pos = from;
-        for (int[] s : slots) {
-            while (pos < t.size() && t.get(pos).cp() == ' ') pos++;
-            if (pos >= t.size()) break;
-            int w = 0, end = pos, lastSpace = -1;
-            boolean newline = false;
-            while (end < t.size()) {
-                int cp = t.get(end).cp();
-                if (cp == '\n') {
-                    newline = true;
-                    break;
-                }
-                int cw = width(cp);
-                if (w + cw > s[2] && end > pos) break;
-                if (cp == ' ') lastSpace = end;
-                w += cw;
-                end++;
+    /** 한 줄 채움 (낱말 사이에서 끊고, 한 낱말이 줄보다 길면 글자에서) — 다음 글자 자리. ends 에 이 줄이 문장 · 문단 끝인지 */
+    static int line(List<Ch> t, int pos, int max, List<List<Ch>> lines, List<Boolean> ends) {
+        while (pos < t.size() && t.get(pos).cp() == ' ') pos++;
+        if (pos >= t.size()) return pos;
+        int w = 0, end = pos, lastSpace = -1;
+        boolean newline = false;
+        while (end < t.size()) {
+            int cp = t.get(end).cp();
+            if (cp == '\n') {
+                newline = true;
+                break;
             }
-            int cut = end;
-            if (!newline && end < t.size() && t.get(end).cp() != ' ' && lastSpace > pos) cut = lastSpace;
-            lines.add(new ArrayList<>(t.subList(pos, cut)));
-            pos = cut;
-            if (pos < t.size() && t.get(pos).cp() == '\n') pos++;
+            int cw = width(cp);
+            if (w + cw > max && end > pos) break;
+            if (cp == ' ') lastSpace = end;
+            w += cw;
+            end++;
         }
-        return pos;
+        int cut = end;
+        if (!newline && end < t.size() && t.get(end).cp() != ' ' && lastSpace > pos) cut = lastSpace;
+        List<Ch> l = new ArrayList<>(t.subList(pos, cut));
+        lines.add(l);
+        int last = l.size() - 1;
+        while (last >= 0 && l.get(last).cp() == ' ') last--;
+        ends.add(newline || cut >= t.size() || last >= 0 && ENDS.indexOf(l.get(last).cp()) >= 0);
+        if (cut < t.size() && t.get(cut).cp() == '\n') cut++;
+        return cut;
     }
 
     /** 장 앞의 빈칸 · 빈 줄 건너뜀 */
@@ -397,27 +401,54 @@ public final class VanillaTalk {
         return pos;
     }
 
+    /** 한 장 (줄 n 개까지): 글이 남으면 아래 절반 안의 마지막 문장 끝에서 끊음 — {줄들, 다음 자리} */
+    static Object[] page(List<Ch> t, int pos, int n) {
+        List<List<Ch>> lines = new ArrayList<>();
+        List<Boolean> ends = new ArrayList<>();
+        List<Integer> next = new ArrayList<>();
+        int p = pos;
+        while (lines.size() < n) {
+            int before = lines.size();
+            int q = line(t, p, RIGHT - TEXT_X, lines, ends);
+            p = q;
+            if (lines.size() == before) break;
+            next.add(q);
+            if (skipBreaks(t, p) >= t.size()) break;
+        }
+        if (skipBreaks(t, p) < t.size() && lines.size() >= 3 && !ends.get(lines.size() - 1)) {
+            for (int k = lines.size() - 2; k >= lines.size() / 2; k--) {
+                if (ends.get(k)) return new Object[] {new ArrayList<>(lines.subList(0, k + 1)), next.get(k)};
+            }
+        }
+        return new Object[] {lines, p};
+    }
+
     /** 글을 장으로 (마지막 장 = 선택지 줄 수 lastRows 의 자리, 앞 장 = 「다음」 한 줄의 자리) */
+    @SuppressWarnings("unchecked")
     static List<Sheet> paginate(List<Ch> text, boolean face, int lastRows) {
         List<Sheet> out = new ArrayList<>();
         int pos = skipBreaks(text, 0);
+        int nLast = Math.max(1, slots(face, lastRows).size());
+        int nMore = Math.max(1, slots(face, 1).size());
         while (true) {
-            List<List<Ch>> lines = new ArrayList<>();
-            int end = fill(text, pos, slots(face, lastRows), lines);
-            if (skipBreaks(text, end) >= text.size()) {
+            Object[] pg = page(text, pos, nLast);
+            if (skipBreaks(text, (Integer) pg[1]) >= text.size()) {
+                List<List<Ch>> lines = (List<List<Ch>>) pg[0];
                 trimTail(lines);
                 out.add(new Sheet(lines, true));
                 return out;
             }
             if (out.size() >= MAX_SHEETS - 1) { // 너무 긴 글: 마지막 장 끝에 "…"
+                List<List<Ch>> lines = (List<List<Ch>>) pg[0];
                 if (!lines.isEmpty()) lines.get(lines.size() - 1).add(new Ch('…', ROLE));
                 out.add(new Sheet(lines, true));
                 return out;
             }
-            lines.clear();
-            pos = skipBreaks(text, fill(text, pos, slots(face, 1), lines));
+            pg = page(text, pos, nMore);
+            List<List<Ch>> lines = (List<List<Ch>>) pg[0];
             trimTail(lines);
             out.add(new Sheet(lines, false));
+            pos = skipBreaks(text, (Integer) pg[1]);
         }
     }
 
@@ -426,20 +457,39 @@ public final class VanillaTalk {
         while (!lines.isEmpty() && lines.get(lines.size() - 1).isEmpty()) lines.remove(lines.size() - 1);
     }
 
-    /** 너비 max 를 넘으면 뒤를 자르고 "…" (색 그대로) */
-    static List<Ch> fitColored(List<Ch> t, int max) {
+    /** 너비 max 를 넘으면 뒤를 자르고 "…" (색 그대로) — small = 작은 글자판 (단추 · 제목 줄) */
+    static List<Ch> fitColored(List<Ch> t, int max, boolean small) {
         int w = 0;
         List<Ch> out = new ArrayList<>();
         for (Ch c : t) {
             if (c.cp() == '\n') break;
-            w += width(c.cp());
+            w += small ? VanillaGui.width(new String(Character.toChars(c.cp()))) : width(c.cp());
             out.add(c);
         }
         if (w <= max) return out;
-        int dots = width('…');
-        while (!out.isEmpty() && w + dots > max) w -= width(out.remove(out.size() - 1).cp());
+        int dots = small ? VanillaGui.width("…") : width('…');
+        while (!out.isEmpty() && w + dots > max) {
+            Ch c = out.remove(out.size() - 1);
+            w -= small ? VanillaGui.width(new String(Character.toChars(c.cp()))) : width(c.cp());
+        }
         out.add(new Ch('…', out.isEmpty() ? TEXT : out.get(out.size() - 1).rgb()));
         return out;
+    }
+
+    /** 큰 글자 (굵게) 를 너비 max 에 맞춤 */
+    static String fitBig(String s, int max, boolean bold) {
+        if (VanillaGui.bigWidth(s, bold) <= max) return s;
+        StringBuilder out = new StringBuilder();
+        int w = 0, dots = VanillaGui.bigWidth('…', bold);
+        for (int i = 0; i < s.length(); ) {
+            int cp = s.codePointAt(i);
+            i += Character.charCount(cp);
+            int cw = VanillaGui.bigWidth(cp, bold);
+            if (w + cw + dots > max) break;
+            out.appendCodePoint(cp);
+            w += cw;
+        }
+        return out + "…";
     }
 
     /** 같은 색끼리 묶은 조각 {글자, 색} (VanillaGui.Title.parts) */
@@ -480,15 +530,30 @@ public final class VanillaTalk {
         return st;
     }
 
+    /** 창 그림 (ui.Icon — 아이템 또는 창 그림) → 칸 아이템 (다른 창 — 퀘스트 창 · 이동 창) */
+    public static ItemStack iconStack(mmorpg.fabric.ui.Icon icon) {
+        return icon == null ? icon(null) : icon(new FormNet.IconData(icon.item(), icon.sprite()));
+    }
+
+    /** § 색 글을 작은 글자 줄 d 에 (기본 색 base · 너비 max 넘으면 "…") — 다른 창이 씀 */
+    public static void smallText(VanillaGui.Title t, int x, int d, String text, int base, int max) {
+        t.parts(x, d, segments(fitColored(parse(text == null ? "" : text, base), max, true)));
+    }
+
+    /** § 색 글의 작은 글자 너비 */
+    public static int smallWidth(String text) {
+        return VanillaGui.width((text == null ? "" : text).replaceAll("§.", ""));
+    }
+
     /** 설명 상자 없음 */
-    static ItemStack hidden(ItemStack st) {
+    public static ItemStack hidden(ItemStack st) {
         st.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
         st.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, it.unimi.dsi.fastutil.objects.ReferenceSortedSets.emptySet()));
         return st;
     }
 
     /** 잘린 단추 글: 설명 상자에 다 보임 */
-    static ItemStack tip(ItemStack st, String label) {
+    public static ItemStack tip(ItemStack st, String label) {
         st.set(DataComponents.CUSTOM_NAME, Component.literal(label).withStyle(Style.EMPTY.withItalic(false)));
         st.set(DataComponents.LORE, new ItemLore(List.of()));
         st.set(DataComponents.TOOLTIP_STYLE, VanillaGui.TOOLTIP);

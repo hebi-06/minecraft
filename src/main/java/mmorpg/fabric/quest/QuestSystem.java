@@ -23,6 +23,7 @@ public final class QuestSystem {
     private QuestSystem() {}
 
     public static void init() {
+        QuestWindow.init(); // 2026-12-23 모드 없는 클라이언트의 퀘스트 창
         ServerLifecycleEvents.SERVER_STARTING.register(Quests::setServer);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             Quests.clear();

@@ -147,6 +147,9 @@ public final class VanillaRig {
             Rig r = RIGS.remove(h.player.getUUID());
             if (r != null) r.destroy();
             SKINS.remove(h.player.getUUID());
+            // 2026-12-23 사용자 "3인칭에서도 모션보이게 하는거 스티브 스킨밖에 안됨? 내 스킨으로는 안되는거야?": 받는 중 표시를 지우지 않아 서버를 켠 뒤 처음
+            // 들어올 때만 스킨을 받았음 — 나갔다 다시 들어오면 스킨을 다시 받지 않고 기본 스킨 (스티브 등) 으로 남았음
+            LOADING.remove(h.player.getUUID());
             SELF.remove(h.player.getUUID());
             CINEMA.remove(h.player.getUUID());
         });
@@ -1029,7 +1032,57 @@ public final class VanillaRig {
                     Skin got = s != null ? s : defaultFor(id);
                     if (s != null) BY_URL.put(u, s);
                     SKINS.put(id, got);
+                    if (s == null) retryLater(id, got);
                 });
+    }
+
+    /** 받기 실패: 1분 뒤 다시 (그동안은 기본 스킨 — 세 번까지) */
+    private static final Map<UUID, Integer> RETRIES = new ConcurrentHashMap<>();
+
+    private static void retryLater(UUID id, Skin fallback) {
+        MinecraftServer srv = server;
+        if (srv == null || RETRIES.merge(id, 1, Integer::sum) > 3) return;
+        srv.execute(() -> Tasks.later(1200, () -> {
+            if (SKINS.get(id) != fallback) return;
+            SKINS.remove(id);
+            LOADING.remove(id);
+        }));
+    }
+
+    /**
+     * 2026-12-23 시험 (CI — 진짜 스킨 길을 끝까지): 모장 세션 서버의 프로필 하나 (uuid — 대시 없이) → textures → 스킨 그림 → 읽기. "ok &lt;wide|slim&gt;" 또는 실패 이유
+     */
+    public static java.util.concurrent.CompletableFuture<String> probeProfile(String uuid) {
+        HttpRequest req = HttpRequest.newBuilder(URI.create("https://sessionserver.mojang.com/session/minecraft/profile/" + uuid)).timeout(Duration.ofSeconds(10)).GET().build();
+        return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenCompose(resp -> {
+            if (resp.statusCode() != 200) return java.util.concurrent.CompletableFuture.completedFuture("session HTTP " + resp.statusCode());
+            String url = null;
+            boolean slim = false;
+            Object props = Json.parseObject(resp.body()).get("properties");
+            if (props instanceof List<?> l) {
+                for (Object po : l) {
+                    if (!(po instanceof Map<?, ?> pm) || !"textures".equals(String.valueOf(pm.get("name")))) continue;
+                    Map<String, Object> o = Json.parseObject(new String(Base64.getDecoder().decode(String.valueOf(pm.get("value"))), StandardCharsets.UTF_8));
+                    if (o.get("textures") instanceof Map<?, ?> t && t.get("SKIN") instanceof Map<?, ?> sk) {
+                        url = String.valueOf(sk.get("url"));
+                        if (sk.get("metadata") instanceof Map<?, ?> md && "slim".equals(String.valueOf(md.get("model")))) slim = true;
+                    }
+                }
+            }
+            if (url == null) return java.util.concurrent.CompletableFuture.completedFuture("no skin url");
+            String u = url.startsWith("http://") ? "https://" + url.substring(7) : url;
+            boolean sl = slim;
+            return HTTP.sendAsync(HttpRequest.newBuilder(URI.create(u)).timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofByteArray())
+                    .thenApply(r2 -> {
+                        if (r2.statusCode() != 200) return "skin HTTP " + r2.statusCode();
+                        try {
+                            Skin sk = decode(r2.body(), sl);
+                            return sk.argb() != null ? "ok " + (sl ? "slim" : "wide") : "no pixels";
+                        } catch (IOException | RuntimeException e) {
+                            return "decode " + e;
+                        }
+                    });
+        }).exceptionally(e -> "error " + e);
     }
 
     /** 프로필 속성의 textures 값들 (authlib 판마다 PropertyMap 모양이 달라 Multimap 으로 봄 — 아니면 그 안의 properties()) */

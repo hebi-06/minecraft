@@ -29,8 +29,12 @@ public final class QuestLog {
         questLogLoop(sp, null);
     }
 
-    /** 퀘스트 목록 (창 흐름 — 끝나면 done, null 이면 없음) */
+    /** 퀘스트 목록 (창 흐름 — 끝나면 done, null 이면 없음). 2026-12-23 모드 없는 클라이언트는 퀘스트 창 (QuestWindow — 상자 창) */
     public static void questLogLoop(ServerPlayer sp, Runnable done) {
+        if (QuestWindow.supports(sp)) {
+            QuestWindow.open(sp, done);
+            return;
+        }
         step(sp, 0, 0, done);
     }
 

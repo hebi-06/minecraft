@@ -1,7 +1,7 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "rpg:item/portrait/marea"
+    "model": "rpg:item/portrait_head/marea"
   },
   "oversized_in_gui": true
 }

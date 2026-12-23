@@ -1,7 +1,7 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "rpg:item/portrait/hallgrim"
+    "model": "rpg:item/portrait_head/hallgrim"
   },
   "oversized_in_gui": true
 }
