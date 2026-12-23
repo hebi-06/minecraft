@@ -27,7 +27,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  * <ol>
  *   <li>뒤 위에서 필드 전체 — 싸울 사람들 너머로 보스를 내려다보며 천천히 옆으로 (0 ~ 36틱)</li>
  *   <li>낮게 보스 둘레를 돌며 올려다봄 (36 ~ 68틱)</li>
- *   <li>얼굴 쪽으로 다가감 · 포효 (보스 소리 · 충격파 고리) · 가운데 제목 카드 "이름 / 칭호 · Lv" (68 ~ {@link #LENGTH}틱)</li>
+ *   <li>얼굴 쪽으로 다가감 · 포효 (보스 소리 · 충격파 고리) · 제목 카드 (68 ~ {@link #LENGTH}틱). 2026-12-23 (사용자 "스토리에 나오는 연출처럼" · 스케치
+ *   "보스는 왼쪽, 오른쪽 상자에 위 수식어 / 아래 보스명"): 보스를 화면 왼쪽에 두고 (보는 곳을 카메라 오른쪽으로) 오른쪽에 움직이는 카드
+ *   ({@link mmorpg.fabric.vanilla.BossCard} — 어두운 판 · 둥근 문양 · 수식어 · 큰 이름 · Lv). 카드 그림이 없는 보스는 가운데 글 "이름 / 칭호 · Lv"</li>
  * </ol>
  * 연출 동안 보스는 무적 · 가만히 (싸움 상태 "intro" — 모듈 시작 · 제한 시간은 연출이 끝난 뒤, 보는 사람은 걷지 못함). 제 등장이 있는 보스 (arrive — 이미르는 호수에서 ·
  * 수르트는 구덩이에서 솟음) 는 그 등장을 그대로 두고 카메라만 (그동안 그 보스의 등장이 무적). 카메라 거리 · 높이는 보스 몸 크기와 필드 반지름으로 맞춤.
@@ -35,9 +37,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 public final class BossIntro {
     private BossIntro() {}
 
-    /** 연출 길이 (틱) · 제목 카드 · 포효 틱 */
-    public static final int LENGTH = 104;
-    static final int ROAR_AT = 68;
+    /** 연출 길이 (틱 — 2026-12-23 104 → 128: 카드를 읽을 시간) · 포효 틱 · 카드가 나오는 틱 */
+    public static final int LENGTH = 128;
+    static final int ROAR_AT = 68, CARD_AT = 72;
     /** 연출이 끝났다는 소식이 오지 않을 때 그래도 싸움을 시작하는 틱 (연출 길이 + 여유) */
     static final int TIMEOUT = LENGTH + 60;
 
@@ -54,7 +56,7 @@ public final class BossIntro {
     public static volatile String lastKey;
 
     /** 이 보스가 제 연출 대신 입장 연출을 쓰는지 (신의 시험 · 이야기 끝 · 이야기 장면이 있는 것은 제 연출) */
-    static boolean applies(Obj def) {
+    public static boolean applies(Obj def) {
         return def != null && !Bosses.isTrial(def) && !Bosses.isStoryEnd(def) && def.objOrNull("scene") == null && !def.truthy("story");
     }
 
@@ -81,7 +83,8 @@ public final class BossIntro {
         boolean hold = !ownArrival(enc.def);
         Frame f = frame(enc, who);
         List<Cutscene.Shot> shots = shots(enc.dim, f);
-        List<Cutscene.Line> lines = List.of(new Cutscene.Line(ROAR_AT + 2, LENGTH - 2, null, card(enc.def)));
+        mmorpg.fabric.vanilla.BossCard art = mmorpg.fabric.vanilla.BossCard.of(enc.key, BossKit.rgb(enc.def, "color"));
+        List<Cutscene.Line> lines = List.of(art != null ? Cutscene.Line.card(CARD_AT, LENGTH - 2, art) : new Cutscene.Line(CARD_AT, LENGTH - 2, null, card(enc.def)));
         if (hold) {
             enc.state = "intro";
             enc.immune = true;
@@ -284,13 +287,26 @@ public final class BossIntro {
         b2 = b2.add(0, ub, 0);
         out.add(Cutscene.Shot.linear(b0, b1, look, look, 16));
         out.add(Cutscene.Shot.linear(b1, b2, look, look, 16));
-        // ③ 얼굴 쪽으로 다가감 (포효 · 제목 카드)
-        Vec3 lc0 = at(c, k.f(), 0, h * 0.75);
-        Vec3 lc1 = at(c, k.f(), 0, h * 0.85);
-        Vec3 c0 = at(c, turn(k.f(), 5), d, Math.max(1.2, h * 0.55));
-        Vec3 c1 = at(c, k.f(), d * 0.72, Math.max(1.4, h * 0.7));
-        double uc = lift(level, new Vec3[] {c0, c1, lc0, lc1});
-        out.add(new Cutscene.Shot(c0.add(0, uc, 0), c1.add(0, uc, 0), lc0, lc1, LENGTH - 68));
+        // ③ 얼굴 쪽으로 다가감 (포효 · 카드) — 2026-12-23 보스를 화면 왼쪽에 (사용자 스케치 — 오른쪽은 카드): 보는 곳을 카메라 오른쪽으로 거리 × SIDE
+        Vec3 face0 = at(c, k.f(), 0, h * 0.72);
+        Vec3 face1 = at(c, k.f(), 0, h * 0.8);
+        Vec3 c0 = at(c, turn(k.f(), 8), d * 1.05, Math.max(1.2, h * 0.5));
+        Vec3 c1 = at(c, turn(k.f(), 2), d * 0.8, Math.max(1.4, h * 0.62));
+        Vec3 lc0 = beside(c0, face0, SIDE);
+        Vec3 lc1 = beside(c1, face1, SIDE);
+        double uc = lift(level, new Vec3[] {c0, c1, face0, face1});
+        out.add(new Cutscene.Shot(c0.add(0, uc, 0), c1.add(0, uc, 0), lc0.add(0, uc * 0.5, 0), lc1.add(0, uc * 0.5, 0), LENGTH - ROAR_AT));
         return out;
+    }
+
+    /** 마지막 컷에서 보는 곳을 카메라 오른쪽으로 미는 정도 (거리 × — 0.5 ≈ 27°: 보스가 화면 가운데에서 왼쪽으로 약 40 %) */
+    static final double SIDE = 0.5;
+
+    /** 눈 eye 에서 본 target 을 카메라 오른쪽으로 (수평 거리 × side) 민 보는 곳 — target 이 화면 왼쪽에 놓임 */
+    static Vec3 beside(Vec3 eye, Vec3 target, double side) {
+        double dx = target.x - eye.x;
+        double dz = target.z - eye.z;
+        // 마인크래프트: 남쪽 (+z) 을 보면 오른쪽은 서쪽 (−x) → 오른쪽 = (−dz, 0, dx) / 거리 — 거리 × side 만큼
+        return new Vec3(target.x - dz * side, target.y, target.z + dx * side);
     }
 }

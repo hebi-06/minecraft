@@ -471,6 +471,17 @@ public final class RpgJormungandrTests {
             h.assertTrue(mmorpg.fabric.vanilla.Cutscene.watching(p1) && mmorpg.fabric.boss.BossIntro.runOf(enc) != null, "the fighter watches the intro");
             h.assertTrue(mmorpg.fabric.boss.BossIntro.card(enc.def).startsWith(enc.def.str("name") + "\n") && mmorpg.fabric.boss.BossIntro.card(enc.def).contains("Lv."),
                     "title card " + mmorpg.fabric.boss.BossIntro.card(enc.def));
+            // 2026-12-23 움직이는 보스 카드 (BossCard — tools/vanilla_gui_cine.py 그림): 입장 연출을 쓰는 보스마다 그림이 있고 이름 · 칭호 · 레벨이 설정과 같음
+            h.assertTrue(mmorpg.fabric.vanilla.BossCard.of(KEY, new double[] {0.3, 0.86, 0.62}) != null, "jormungandr has card art");
+            int cards = 0;
+            for (String k : Arena.BOSSES.keys()) {
+                mmorpg.core.Obj d = k.startsWith("_") ? null : Arena.BOSSES.objOrNull(k);
+                if (d == null || !mmorpg.fabric.boss.BossIntro.applies(d)) continue;
+                String bad = mmorpg.fabric.vanilla.BossCard.mismatch(k, d.str("name"), d.strOr("title", ""), (int) d.numOr("level", 1));
+                h.assertTrue(bad == null, "boss card art = rules (run tools/vanilla_gui_cine.py): " + bad);
+                cards++;
+            }
+            h.assertTrue(cards >= 11, "intro bosses with cards " + cards);
             float hp = enc.boss.getHealth();
             h.assertTrue(!RpgWormTests.hit(p1, enc.boss, 100F) || enc.boss.getHealth() >= hp, "no damage during the intro " + hp + " → " + enc.boss.getHealth());
             mmorpg.fabric.vanilla.Cutscene.skip(p1);

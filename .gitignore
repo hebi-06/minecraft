@@ -19,3 +19,4 @@ run-probe/
 tools/blockfx_preview/node_modules/
 tools/blockfx_preview/out/
 tools/blockfx_preview/package-lock.json
+javac.*.args

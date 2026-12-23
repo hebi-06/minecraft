@@ -18,7 +18,7 @@ import os
 import random
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "src", "main", "resources", "mmorpg", "vanilla", "gui", "cine")
@@ -422,6 +422,34 @@ class Fonts:
         self.fonts.setdefault(font, []).append({"type": "bitmap", "file": "rpg:gui/cine/" + fname + ".png", "height": height, "ascent": asc,
                                                 "chars": [chars]})
 
+    def card(self, fname, items, font, top_px, left_pad_px, ppt=1):
+        """2026-12-23 보스 카드 그림: items = [(이름, 그림)] (같은 크기) · 그림 위 = top_px (GUI px — 화면 가운데 기준, 아래 +) · 텍셀 1 = ppt px.
+        부제 (rpg:bcard — 2배, 글꼴 1 = 2px): 글자 위 = 12 − ascent · 제목 (rpg:bcard_t — 4배, 4px): 글자 위 = −3 − ascent.
+        ascent ≤ height 가 되게 칸 아래를 비워 늘림. x = −left_pad (글꼴 단위) → glyph(이름, X) 가 그림 속 잉크 왼쪽을 X 에"""
+        title = font.endswith("_t")
+        unit, line = (4, -3) if title else (2, 12)
+        w, h = items[0][1].size
+        assert top_px % unit == 0 and left_pad_px % unit == 0, (fname, top_px, left_pad_px)
+        asc = line - top_px // unit
+        per = unit // math.gcd(unit, ppt)            # 높이 (글꼴) = 텍셀 × ppt / unit 이 정수가 되는 텍셀 배수
+        hh = max(h, int(math.ceil(asc * unit / ppt)))
+        hh = int(math.ceil(hh / per) * per)
+        sc = ppt / unit
+        sheet = Image.new("RGBA", (w * len(items), hh), (0, 0, 0, 0))
+        chars = ""
+        for i, (name, im) in enumerate(items):
+            assert im.size == (w, h) and w <= 256 and hh <= 256, (name, im.size, hh)
+            sheet.paste(im, (i * w, 0))
+            ch = chr(self.code)
+            self.code += 1
+            chars += ch
+            self.glyphs[name] = {"font": font, "char": ch, "adv": adv(im, sc), "x": -(left_pad_px // unit)}
+        sheet.save(os.path.join(OUT, fname + ".png"))
+        height = int(round(hh * sc))
+        assert asc <= height, (fname, asc, height)
+        self.fonts.setdefault(font, []).append({"type": "bitmap", "file": "rpg:gui/cine/" + fname + ".png", "height": height, "ascent": asc,
+                                                "chars": [chars]})
+
 
 def rune_sheet(f):
     """룬 그림판 (32 × 32 칸 — assets/rpg/textures/item/rune/rune_*.png · 뽑기권): 큰 것 (가운데 · 48 fu) · 작은 것 (10회 두 줄 · 16 fu)"""
@@ -469,6 +497,325 @@ def band():
     return Image.new("RGBA", (32, 8), (0, 0, 0, 255))
 
 
+# ------------------------------------------------------------------ 2026-12-23 보스 입장 카드 (BossIntro · vanilla.BossCard)
+# 사용자: "스토리에 나오는 연출처럼" + 스케치 (보스는 왼쪽 · 오른쪽 상자에 위 "수식어" / 아래 "보스명") + 참고 그림 (큰 이름 뒤 둥근 문양).
+# 마지막 컷이 보스를 화면 왼쪽에 두고 오른쪽에 이 카드. 자리 = GUI px (화면 가운데 0 · 아래 +), 그림 텍셀 1 = GUI 1px (어두운 판만 2px):
+#   부제 (2배 — 글꼴 1 = 2px, 틱마다 다시 보냄): 돌아가는 문양 (8장) · 수식어 · 이름 (굵은 갈무리11 × 2) · 자라는 가는 선 (6장) · Lv · 빛 줄기
+#   제목 (4배 — 글꼴 1 = 4px, 처음 한 번 — 서서히 나타남): 어두운 판 · 위아래 가는 선 (보스 색)
+# 보스마다 이름 · 수식어 · Lv 그림은 rules BOSSES (입장 연출을 쓰는 보스) 에서 — 이름 · 칭호 · 레벨이 바뀌면 이 도구를 다시 (cine.json cards ·
+# 게임 시험 RpgBossIntroTests 가 설정과 맞는지 봄). 글꼴: 갈무리 (OFL) dist 폴더 — GALMURI_DIR (없으면 /tmp/galmuri/package/dist)
+CARD_FONT_DIR = os.environ.get("GALMURI_DIR", "/tmp/galmuri/package/dist")
+CARD_X0 = 24                       # 글자 왼쪽 (GUI px)
+CARD_PANEL_X = -20                 # 판 · 위아래 선 왼쪽 (GUI px — 제목 4px 단위)
+CARD_EMBLEM_X = CARD_X0 + 30 - 50  # 문양 왼쪽 (문양 가운데 = 글자 왼쪽 + 30)
+CARD_EPI_TOP, CARD_NAME_TOP = -30, -16
+CARD_NAME_MAX = 200                # 이름 (2배) 이 이보다 넓으면 두 줄
+CARD_NAME_LINE, CARD_NAME_GAP = 22, 6
+CARD_PANEL_W = 272
+CARD_EMBLEM = 100
+CARD_DIV_LEN = [20, 48, 84, 120, 152, 176]
+CARD_LAYOUT = {  # 줄 수 → 가는 선 가운데 · Lv 위 · 판 아래 · 문양 가운데 (GUI px)
+    1: {"div": 14, "lv": 20, "bottom": 40, "emblem": 0},
+    2: {"div": 42, "lv": 48, "bottom": 68, "emblem": 14},
+}
+WORLD_TAG, FIELD_TAG = "월드 보스", "필드 보스"
+
+
+def card_font(fname, size):
+    p = os.path.join(CARD_FONT_DIR, fname)
+    if not os.path.exists(p):
+        raise SystemExit("갈무리 글꼴이 없음: %s (GALMURI_DIR = 갈무리 dist 폴더)" % p)
+    return ImageFont.truetype(p, size)
+
+
+def text_mask(s, font, spacing=0, space=4):
+    """픽셀 글꼴 한 줄 → 가림 (0/1 — 세로는 그 글꼴의 한글 잉크 줄 범위로 고정 · 가로는 잉크 끝까지). 글자마다 그림 너비 + 1 + spacing"""
+    W, H, base = 16 * len(s) + 16, 22, 16
+    im = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(im)
+    d.fontmode = "1"
+    x = 0
+    for ch in s:
+        if ch == " ":
+            x += space + spacing
+            continue
+        d.text((x, base), ch, font=font, fill=255, anchor="ls")
+        x = d.textbbox((x, base), ch, font=font, anchor="ls")[2] + 1 + spacing
+    ref = Image.new("L", (200, H), 0)
+    rd = ImageDraw.Draw(ref)
+    rd.fontmode = "1"
+    rd.text((0, base), "가힣뷁앍Lv.", font=font, fill=255, anchor="ls")
+    rr = np.where((np.array(ref) > 0).any(axis=1))[0]
+    a = (np.array(im) > 0).astype(np.uint8)
+    cols = np.where(a.any(axis=0))[0]
+    return a[rr[0]: rr[-1] + 1, : cols[-1] + 1]
+
+
+def grow(a, r=1):
+    """가림을 r 칸 넓힘 (정사각)"""
+    out = a.copy()
+    h, w = a.shape
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            sh = np.zeros_like(a)
+            sh[max(0, dy): h + min(0, dy), max(0, dx): w + min(0, dx)] = a[max(0, -dy): h + min(0, -dy), max(0, -dx): w + min(0, -dx)]
+            out = np.maximum(out, sh)
+    return out
+
+
+def blend(img, rgb, alpha):
+    """img (H × W × 4 float, 알파 0~1) 위에 색 rgb 를 알파 alpha (H × W) 로"""
+    a = alpha[..., None]
+    img[..., :3] = img[..., :3] * (1 - a) + np.array(rgb, np.float32) * a
+    img[..., 3:] = img[..., 3:] * (1 - a) + a
+
+
+def to_rgba(img):
+    out = np.zeros(img.shape, dtype=np.uint8)
+    out[..., :3] = np.clip(img[..., :3] + 0.5, 0, 255)
+    out[..., 3] = np.clip(img[..., 3] * 255 + 0.5, 0, 255)
+    return Image.fromarray(out, "RGBA")
+
+
+def mixc(a, b, t):
+    return tuple(int(round(a[i] * (1 - t) + b[i] * t)) for i in range(3))
+
+
+def card_name_lines(name):
+    font = card_font("Galmuri11-Bold.ttf", 12)
+    if text_mask(name, font).shape[1] * 2 <= CARD_NAME_MAX:
+        return [name]
+    if " · " in name:
+        return name.split(" · ", 1)
+    sp = [i for i, c in enumerate(name) if c == " "]
+    if not sp:
+        return [name]
+    k = min(sp, key=lambda i: abs(i - len(name) / 2))
+    return [name[:k], name[k + 1:]]
+
+
+def card_name_img(lines, rgb):
+    """큰 이름 (굵은 갈무리11 × 2): 위 흰색 → 아래 보스 색이 살짝 · 1px 테두리 · 그림자 (2, 2) · 보스 색 빛 — (그림, 여백 px)"""
+    font = card_font("Galmuri11-Bold.ttf", 12)
+    ms = [np.kron(text_mask(l, font), np.ones((2, 2), dtype=np.uint8)) for l in lines]
+    P = 4
+    W = max(m.shape[1] for m in ms) + 2 * P
+    H = sum(m.shape[0] for m in ms) + CARD_NAME_GAP * (len(ms) - 1) + 2 * P
+    ink = np.zeros((H, W), dtype=np.uint8)
+    rows = []
+    y = P
+    for m in ms:
+        ink[y: y + m.shape[0], P: P + m.shape[1]] = m
+        rows.append((y, m.shape[0]))
+        y += m.shape[0] + CARD_NAME_GAP
+    ol = grow(ink, 1)
+    sh = np.zeros_like(ol)
+    sh[2:, 2:] = ol[:-2, :-2]
+    glow = np.array(Image.fromarray(grow(ink, 2) * 255).filter(ImageFilter.GaussianBlur(2.2))).astype(np.float32) / 255
+    img = np.zeros((H, W, 4), dtype=np.float32)
+    blend(img, rgb, glow * 0.5)
+    blend(img, (6, 6, 12), sh * 0.55)
+    blend(img, (12, 10, 20), ol.astype(np.float32))
+    top_c, bot_c = (255, 255, 255), mixc((255, 255, 255), rgb, 0.42)
+    for y0, h in rows:
+        for yy in range(h):
+            t = (yy / max(1, h - 1)) ** 1.4
+            row = np.zeros((H, W), dtype=np.float32)
+            row[y0 + yy] = ink[y0 + yy]
+            blend(img, mixc(top_c, bot_c, t), row)
+    return to_rgba(img), P
+
+
+def card_small_img(parts, font, spacing=0):
+    """작은 글 한 줄 [(글, 색)] — 그림자 (1, 1) · 옅은 테 — (그림, 여백 px)"""
+    masks = []
+    for s, col in parts:
+        masks.append((text_mask(s, font, spacing), col))
+    P, gap = 2, 4
+    W = sum(m.shape[1] for m, _ in masks) + gap * (len(masks) - 1) + 2 * P + 2
+    H = max(m.shape[0] for m, _ in masks) + 2 * P
+    img = np.zeros((H, W, 4), dtype=np.float32)
+    ink = np.zeros((H, W), dtype=np.uint8)
+    cols = []
+    x = P
+    for m, col in masks:
+        ink[P: P + m.shape[0], x: x + m.shape[1]] = m
+        cols.append((x, m.shape[1], col, m))
+        x += m.shape[1] + gap
+    halo = grow(ink, 1).astype(np.float32)
+    sh = np.zeros_like(ink)
+    sh[1:, 1:] = ink[:-1, :-1]
+    blend(img, (10, 8, 16), halo * 0.35)
+    blend(img, (6, 6, 12), sh.astype(np.float32) * 0.75)
+    for x0, w, col, m in cols:
+        a = np.zeros((H, W), dtype=np.float32)
+        a[P: P + m.shape[0], x0: x0 + w] = m
+        blend(img, col, a)
+    im = to_rgba(img)
+    bb = im.getbbox()
+    return im.crop((0, 0, bb[2] + 1, H)), P
+
+
+def card_emblem(rot):
+    """둥근 문양 (흰색 — 보스 색으로 물들임 · 판 8겹 대칭이라 45° 를 8장으로 돌림): 바깥 두 겹 원 · 눈금 · 룬 칸 · 안 원 · 여덟 갈래 별"""
+    D = CARD_EMBLEM
+    S = D * 4
+    im = Image.new("L", (S, S), 0)
+    d = ImageDraw.Draw(im)
+    c = S / 2
+
+    def ring(r, w, a):
+        d.ellipse((c - r, c - r, c + r, c + r), outline=int(255 * a), width=int(w))
+
+    def pt(r, deg):
+        a = math.radians(deg + rot)
+        return c + r * math.sin(a), c - r * math.cos(a)
+
+    R = S / 2 - 6
+    ring(R, 7, 0.9)
+    ring(R - 15, 3, 0.55)
+    ring(R * 0.6, 5, 0.75)
+    ring(R * 0.6 - 11, 2, 0.4)
+    for k in range(64):
+        r0, r1 = (R - 13, R - 4) if k % 8 else (R - 26, R + 3)
+        d.line((*pt(r0, k * 5.625), *pt(r1, k * 5.625)), fill=int(255 * 0.75), width=4)
+    for k in range(16):
+        x, y = pt(R * 0.8, k * 22.5 + 11.25)
+        s = 8
+        d.rectangle((x - s, y - s, x + s, y + s), outline=int(255 * 0.6), width=3)
+    for k in range(8):
+        L = R * (0.56 if k % 2 == 0 else 0.34)
+        wv = R * 0.07
+        p = [pt(L, k * 45), pt(wv, k * 45 + 90), pt(wv, k * 45 - 90)]
+        d.polygon(p, fill=int(255 * (0.62 if k % 2 == 0 else 0.42)))
+    a = np.array(im.resize((D, D), Image.LANCZOS)).astype(np.float32) / 255
+    # 가운데 (이름이 얹히는 곳) 는 옅게
+    yy, xx = np.mgrid[0:D, 0:D]
+    r = np.hypot(xx + 0.5 - D / 2, yy + 0.5 - D / 2) / (D / 2)
+    a *= np.where(r < 0.62, 0.55, 0.8)
+    a = np.round(a * 8) / 8
+    out = np.zeros((D, D, 4), dtype=np.uint8)
+    out[..., :3] = 255
+    out[..., 3] = (np.clip(a, 0, 1) * 255).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
+def card_panel(h_px):
+    """어두운 판 (텍셀 2px): 왼쪽은 서서히 · 오른쪽 끝도 흐려짐 · 위아래 끝은 부드럽게 — 판 높이 h_px"""
+    W, H = CARD_PANEL_W // 2, h_px // 2
+    out = np.zeros((H, W, 4), dtype=np.uint8)
+    for x in range(W):
+        u = (x + 0.5) / W
+        vx = min(1.0, u / 0.16, (1 - u) / 0.32)
+        vx = vx * vx * (3 - 2 * vx)
+        for y in range(H):
+            vy = min(1.0, (y + 0.5) / 3, (H - y - 0.5) / 3)
+            mid = 1 - abs((y + 0.5) / H - 0.5) * 0.3
+            out[y, x] = (8, 9, 16, int(255 * 0.55 * vx * vy * mid))
+    return Image.fromarray(out, "RGBA")
+
+
+def card_rule(row):
+    """판의 위 · 아래 가는 선 (흰색 — 보스 색으로 물들임 · 텍셀 1px): 4 텍셀 높이 중 row 줄 — 왼쪽 · 오른쪽 반 (136 씩)"""
+    W = CARD_PANEL_W
+    out = np.zeros((4, W, 4), dtype=np.uint8)
+    for x in range(W):
+        u = (x + 0.5) / W
+        a = min(1.0, u / 0.14, (1 - u) / 0.45)
+        a = max(0.0, a) ** 1.2
+        out[row, x] = (255, 255, 255, int(255 * 0.85 * a))
+    im = Image.fromarray(out, "RGBA")
+    return im.crop((0, 0, W // 2, 4)), im.crop((W // 2, 0, W, 4))
+
+
+def card_divider(n):
+    """이름 밑 가는 선 (흰색 — 보스 색으로): ◆ + 선 (끝 쪽으로 흐려짐) — 8 텍셀 높이 (선 = 4번째 줄), 길이 CARD_DIV_LEN[n] 까지만 (자라남)"""
+    full = CARD_DIV_LEN[-1]
+    L = CARD_DIV_LEN[n]
+    out = np.zeros((8, full + 8, 4), dtype=np.uint8)
+    for x in range(L):
+        u = x / full
+        a = 1.0 if u < 0.55 else max(0.0, 1 - (u - 0.55) / 0.45)
+        out[4, x + 4] = (255, 255, 255, int(255 * a))
+    for dy in range(-3, 4):
+        for dx in range(-3, 4):
+            if abs(dx) + abs(dy) <= 3:
+                out[4 + dy, 3 + dx] = (255, 255, 255, 255 if abs(dx) + abs(dy) <= 2 else 150)
+    # 자라는 끝의 밝은 점 (마지막 장 빼고)
+    if n < len(CARD_DIV_LEN) - 1:
+        for dx in range(-2, 1):
+            out[4, min(full + 7, L + 4 + dx)] = (255, 255, 255, 255)
+        out[3, min(full + 7, L + 3)] = (255, 255, 255, 120)
+        out[5, min(full + 7, L + 3)] = (255, 255, 255, 120)
+    return Image.fromarray(out, "RGBA")
+
+
+def card_shine(h):
+    """이름 위를 지나가는 빛 줄기 (흰색 · 비스듬): 너비 22 · 높이 h"""
+    W = 22
+    out = np.zeros((h, W, 4), dtype=np.uint8)
+    for y in range(h):
+        cx = W / 2 + (h / 2 - y) * 0.35
+        for x in range(W):
+            d = abs(x + 0.5 - cx) / 5.0
+            a = max(0.0, 1 - d) ** 1.6 * 0.62
+            if a > 0.02:
+                out[y, x] = (255, 255, 255, int(255 * a))
+    return Image.fromarray(out, "RGBA")
+
+
+def card_bosses():
+    """입장 연출 (BossIntro.applies) 을 쓰는 보스: 시험 (trial) · 이야기 끝 (storyEnd) · 장면 (scene) · 이야기 (story) 가 아닌 것"""
+    out = {}
+    for f in ("rules.json", "rules_more.json"):
+        rules = json.load(open(os.path.join(ROOT, "core", "src", "main", "resources", "mmorpg", f), encoding="utf-8"))
+        for k, v in rules.get("BOSSES", {}).items():
+            if k.startswith("_") or not isinstance(v, dict) or not v.get("name"):
+                continue
+            if v.get("trial") or v.get("storyEnd") or v.get("scene") or v.get("story"):
+                continue
+            out[k] = v
+    return out
+
+
+def card_sheets(f):
+    """보스 카드 그림 · 글꼴 (부제 rpg:bcard · 제목 rpg:bcard_t) → cine.json cards"""
+    sub, ttl = "bcard", "bcard_t"
+    cards = {}
+    emblems = [card_emblem(k * 45 / 8) for k in range(8)]
+    for L, lay in CARD_LAYOUT.items():
+        top = -(CARD_EMBLEM // 2) + lay["emblem"]
+        f.card("bcard_emb%d" % L, [("bc_emb%d_%d" % (L, k), im) for k, im in enumerate(emblems)], sub, top, 0)
+        f.card("bcard_div%d" % L, [("bc_div%d_%d" % (L, k), card_divider(k)) for k in range(len(CARD_DIV_LEN))], sub, lay["div"] - 4, 0)
+        nh = CARD_NAME_LINE * L + CARD_NAME_GAP * (L - 1)
+        f.card("bcard_shine%d" % L, [("bc_shine%d" % L, card_shine(nh + 8))], sub, CARD_NAME_TOP - 4, 0)
+        f.card("bcard_panel%d" % L, [("bc_panel%d" % L, card_panel(lay["bottom"] + 40))], ttl, -40, 0, ppt=2)
+        bl, br = card_rule(3)
+        f.card("bcard_rule_b%d" % L, [("bc_rb%d_l" % L, bl), ("bc_rb%d_r" % L, br)], ttl, lay["bottom"] - 3 - 1, 0, ppt=1)
+    tl, tr = card_rule(0)
+    f.card("bcard_rule_t", [("bc_rt_l", tl), ("bc_rt_r", tr)], ttl, -40, 0, ppt=1)
+    reg = card_font("Galmuri11.ttf", 12)
+    small = card_font("Galmuri9.ttf", 10)
+    for key, d in sorted(card_bosses().items()):
+        rgb = tuple(int(round(255 * float(c))) for c in (d.get("color") or [1, 1, 1])[:3])
+        lines = card_name_lines(d["name"])
+        L = len(lines)
+        lay = CARD_LAYOUT[L]
+        nm, pn = card_name_img(lines, rgb)
+        f.card("bcard_n_" + key, [("bc_name_" + key, nm)], sub, CARD_NAME_TOP - pn, pn)
+        title = d.get("title") or ""
+        if title:
+            ep, pe = card_small_img([(title, mixc(rgb, (255, 255, 255), 0.6))], reg, 1)
+            f.card("bcard_e_" + key, [("bc_epi_" + key, ep)], sub, CARD_EPI_TOP - pe, pe)
+        lv = "Lv.%d" % int(d.get("level", 1))
+        tag = WORLD_TAG if d.get("world") else FIELD_TAG
+        lvi, pl = card_small_img([(lv, (255, 212, 92)), ("·", (150, 150, 170)), (tag, (200, 200, 216))], small)
+        f.card("bcard_l_" + key, [("bc_lv_" + key, lvi)], sub, lay["lv"] - pl, pl)
+        cards[key] = {"layout": L, "nameW": nm.width - 2 * pn, "name": d["name"], "title": title, "level": int(d.get("level", 1)),
+                      "tag": tag}
+    return cards
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for fn in os.listdir(OUT):
@@ -502,6 +849,8 @@ def main():
     # 연출 띠: 위 (보스 막대 이름 — 위 −BAND_OVER ~ BAND) · 아래 (액션바 — 화면 아래 −BAND ~ +BAND_OVER)
     f.sheet("band_top", [("band_top", band())], "cut_top", 0, height=BAND + BAND_OVER, ascent=10 + BAND_OVER)
     f.sheet("band_bot", [("band_bot", band())], "cut_bot", 0, height=BAND + BAND_OVER, ascent=BAND - 65)
+    # 2026-12-23 보스 입장 카드 (띠 뒤에 더함 — 앞 글자의 번호가 바뀌지 않게)
+    cards = card_sheets(f)
     runes = rune_sheet(f)
     # 글자 (갈무리9 글자판 rpg:gui/text.png): 큰 이름 (2배 — 12 fu) · 작은 글 (1배 — 6 fu)
     rows = json.load(open(os.path.join(ROOT, "src", "main", "resources", "mmorpg", "vanilla", "gui", "text_chars.json"), encoding="utf-8"))
@@ -521,7 +870,9 @@ def main():
         f.fonts[font].append({"type": "bitmap", "file": "rpg:gui/text.png", "height": h, "ascent": asc, "chars": rows})
         texts[font] = (0, h, space)
     meta = {"fonts": f.fonts, "glyphs": f.glyphs, "runes": runes, "text": {k: {"scale": v[1] / 12, "space": v[2]} for k, v in texts.items()},
-            "grid": {"x": GRID_X, "y": GRID_Y}, "big": {"y": BIG_Y, "rune": BIG_RUNE_H, "small": SMALL_RUNE_H}}
+            "grid": {"x": GRID_X, "y": GRID_Y}, "big": {"y": BIG_Y, "rune": BIG_RUNE_H, "small": SMALL_RUNE_H},
+            "cards": cards, "card": {"x0": CARD_X0, "panelX": CARD_PANEL_X, "panel": CARD_PANEL_W, "emblemX": CARD_EMBLEM_X, "emblem": CARD_EMBLEM,
+                                     "div": CARD_DIV_LEN}}
     json.dump(meta, open(os.path.join(OUT, "cine.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("cine glyphs", len(f.glyphs), "runes", len(runes), "fonts", list(f.fonts))
 

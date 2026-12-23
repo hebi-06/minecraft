@@ -498,12 +498,40 @@ public final class GachaCinematic {
 
     private record RuneG(String ch, int big, int small) {}
 
+    /**
+     * 2026-12-23 보스 입장 카드 (BossCard — cine.json cards): 줄 수 (1 · 2) · 이름 그림 너비 (GUI px) · 그림에 그린 이름 · 칭호 · 레벨 (설정과 맞는지 시험이 봄)
+     */
+    record CardInfo(int layout, int nameW, String name, String title, int level) {}
+
+    /** 2026-12-23 보스 카드 자리 (GUI px — cine.json card): 글자 왼쪽 · 판 왼쪽 · 판 너비 · 문양 왼쪽 */
+    record CardFrame(int x0, int panelX, int panelW, int emblemX) {}
+
     private static final class Meta {
         final Map<String, G> glyphs = new HashMap<>();
         final Map<String, RuneG> runes = new HashMap<>();
         final Map<String, double[]> text = new HashMap<>();
+        final Map<String, CardInfo> cards = new HashMap<>();
+        CardFrame card;
         int[] gridX = {-50, -25, 0, 25, 50};
         int bigRune = 64, smallRune = 16;
+    }
+
+    /** 2026-12-23 보스 카드 (없으면 null — 도구를 다시 돌리기 전의 새 보스) */
+    static CardInfo card(String key) {
+        Meta m = meta();
+        return m == null || key == null ? null : m.cards.get(key);
+    }
+
+    /** 2026-12-23 보스 카드 자리 (cine.json 에 없으면 null) */
+    static CardFrame cardFrame() {
+        Meta m = meta();
+        return m == null ? null : m.card;
+    }
+
+    /** 그림 글자가 있는지 */
+    static boolean hasGlyph(String name) {
+        Meta m = meta();
+        return m != null && m.glyphs.containsKey(name);
     }
 
     private static Meta meta;
@@ -534,6 +562,15 @@ public final class GachaCinematic {
             JsonObject big = o.getAsJsonObject("big");
             m.bigRune = big.get("rune").getAsInt();
             m.smallRune = big.get("small").getAsInt();
+            if (o.has("cards") && o.has("card")) {
+                for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("cards").entrySet()) {
+                    JsonObject c = e.getValue().getAsJsonObject();
+                    m.cards.put(e.getKey(), new CardInfo(c.get("layout").getAsInt(), c.get("nameW").getAsInt(), c.get("name").getAsString(), c.get("title").getAsString(),
+                            c.get("level").getAsInt()));
+                }
+                JsonObject cf = o.getAsJsonObject("card");
+                m.card = new CardFrame(cf.get("x0").getAsInt(), cf.get("panelX").getAsInt(), cf.get("panel").getAsInt(), cf.get("emblemX").getAsInt());
+            }
             meta = m;
         } catch (Exception e) {
             Mmorpg.LOG.warn("[vanilla] gacha cinematic glyphs: {}", e.toString());

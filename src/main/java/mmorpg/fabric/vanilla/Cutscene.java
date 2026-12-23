@@ -103,8 +103,33 @@ public final class Cutscene {
         }
     }
 
-    /** 자막: 장면 처음부터 from ~ to 틱 · 말하는 이 · 대사. 말하는 이가 null 이면 가운데 제목 카드 (대사의 첫 줄 = 제목 · 다음 줄 = 부제 — "\n") */
-    public record Line(int from, int to, String speaker, String text) {}
+    /**
+     * 자막: 장면 처음부터 from ~ to 틱 · 말하는 이 · 대사. 말하는 이가 null 이면 가운데 제목 카드 (대사의 첫 줄 = 제목 · 다음 줄 = 부제 — "\n").
+     * 2026-12-23 card 가 있으면 움직이는 카드 ({@link Card} — 보스 입장)
+     */
+    public record Line(int from, int to, String speaker, String text, Card card) {
+        public Line(int from, int to, String speaker, String text) {
+            this(from, to, speaker, text, null);
+        }
+
+        /** 2026-12-23 움직이는 카드 줄 (from ~ to 틱) */
+        public static Line card(int from, int to, Card card) {
+            return new Line(from, to, null, "", card);
+        }
+    }
+
+    /**
+     * 2026-12-23 움직이는 제목 카드 (보스 입장 — BossCard): 제목 = 그 줄이 시작될 때 한 번 (바닐라 제목 시간 — {@link #CARD_IN} 틱 동안 나타나고 끝
+     * {@link #CARD_OUT} 틱 동안 사라짐 · 다시 보내면 나타남이 처음부터라 한 번만), 부제 = 틱마다 (t = 그 줄이 시작된 뒤 틱 — 부제는 다시 보내도 시간이 그대로)
+     */
+    public interface Card {
+        Component title();
+
+        Component subtitle(int t);
+    }
+
+    /** 움직이는 카드가 나타나는 · 사라지는 틱 */
+    static final int CARD_IN = 5, CARD_OUT = 10;
 
     /** 돌아가는 장면 */
     public static final class Run {
@@ -333,7 +358,23 @@ public final class Cutscene {
                     ServerPlayer p = r.players.get(id);
                     if (p == null) continue;
                     p.connection.send(new ClientboundSetActionBarTextPacket(r.bar));
-                    if (changed && now != null && now.speaker() == null) card(p, now);
+                    if (changed && now != null && now.speaker() == null && now.card() == null) card(p, now);
+                }
+            }
+            // 2026-12-23 움직이는 카드: 처음엔 시간 · 부제 · 제목, 그 뒤 틱마다 부제
+            if (now != null && now.card() != null) {
+                Component sub = now.card().subtitle(r.t - now.from());
+                for (UUID id : r.viewers) {
+                    ServerPlayer p = r.players.get(id);
+                    if (p == null) continue;
+                    if (changed) {
+                        int dur = Math.max(CARD_IN + CARD_OUT + 1, now.to() - now.from());
+                        p.connection.send(new ClientboundSetTitlesAnimationPacket(CARD_IN, dur - CARD_IN - CARD_OUT, CARD_OUT));
+                        p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
+                        p.connection.send(new ClientboundSetTitleTextPacket(now.card().title()));
+                    } else {
+                        p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
+                    }
                 }
             }
         }
