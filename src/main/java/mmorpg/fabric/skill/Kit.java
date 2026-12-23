@@ -526,6 +526,12 @@ public final class Kit {
         return smoothMoves && sp.connection != null && !sp.isPassenger() && sp.isAlive() && mmorpg.fabric.vanilla.VanillaClients.isVanilla(sp);
     }
 
+    /** 이 틱에 속도로 옮겼는지 (JobMove — 밀려남 확인을 건너뜀) */
+    public static boolean glidedNow(ServerPlayer sp) {
+        Glide g = GLIDES.get(sp.getUUID());
+        return g != null && g.tick() == Tasks.now();
+    }
+
     /** 지난 틱에 마디가 있었는지 (이어지는 움직임) */
     static boolean gliding(ServerPlayer sp) {
         Glide g = GLIDES.get(sp.getUUID());
@@ -600,6 +606,8 @@ public final class Kit {
 
     /** 속도를 그대로 정함 (스스로 떠오르기 등 — 밀치기 저항 무시) */
     public static void launch(Entity e, double vx, double vy, double vz) {
+        // 2026-12-24 이 틱에 속도로 옮긴 사람 (매끄러운 움직임 — glide) 의 "멈춤 (0, 0, 0)" 은 버림 (옮긴 뒤 떨어지지 않게 멈추던 것 — 속도가 그 일을 함)
+        if (vx == 0 && vy == 0 && vz == 0 && e instanceof ServerPlayer sp && glidedNow(sp)) return;
         e.setDeltaMovement(vx, vy, vz);
         syncVelocity(e);
     }

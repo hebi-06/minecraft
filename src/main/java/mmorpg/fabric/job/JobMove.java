@@ -94,8 +94,9 @@ final class JobMove {
                         stuck[0] = true;
                         return;
                     }
-                    placed[0] = sp.position();
-                    Kit.launch(sp, 0, 0, 0); // 떨어지지 않게 (공중에 떠 있음) — 다음 틱에 다시 놓음
+                    // 2026-12-24 속도로 옮긴 사람 (Kit.glide — 모드 없는 클라이언트): 서버 자리는 클라이언트보다 늦으므로 밀려남 확인을 하지 않음
+                    placed[0] = Kit.glidedNow(sp) ? null : sp.position();
+                    Kit.launch(sp, 0, 0, 0); // 떨어지지 않게 (공중에 떠 있음) — 다음 틱에 다시 놓음 (속도로 옮겼으면 버려짐)
                     Kit.noFall(sp, 20);
                 });
             }
