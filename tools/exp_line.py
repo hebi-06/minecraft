@@ -21,6 +21,8 @@ NS = "rpg"
 W = 256
 BG_H = 4
 FILL_H = 3
+# 글꼴 규칙: ascent 는 높이보다 클 수 없음 → 그림을 GLYPH_H 로 (아래는 투명 — 셰이더가 화면 밖으로 보냄)
+GLYPH_H = 8
 STRIPS = [1, 2, 4, 8, 16, 32, 64, 128]
 FIRST = 0xE780
 # 줄 위 = 액션바 줄 위 (ascent 7 → 글자 위가 줄 위) · 채움은 그 1칸 아래
@@ -33,7 +35,7 @@ SHADES = [255, 222, 186]
 
 
 def bg_glyph():
-    im = Image.new("RGBA", (W, BG_H), (0, 0, 0, 0))
+    im = Image.new("RGBA", (W, GLYPH_H), (0, 0, 0, 0))
     px = im.load()
     for x in range(W):
         px[x, 0] = EDGE
@@ -43,7 +45,7 @@ def bg_glyph():
 
 
 def strip_glyph(w):
-    im = Image.new("RGBA", (max(STRIPS), FILL_H), (0, 0, 0, 0))
+    im = Image.new("RGBA", (max(STRIPS), GLYPH_H), (0, 0, 0, 0))
     px = im.load()
     for x in range(w):
         for y in range(FILL_H):
@@ -56,15 +58,15 @@ def fonts(out=OUT):
     """줄 그림을 쓰고 (글꼴 제공자 {"expl": [...]}, 자리 정보) 를 돌려줌"""
     bg = bg_glyph()
     bg.save(os.path.join(out, "hud_expl_bg.png"))
-    strips = Image.new("RGBA", (max(STRIPS) * len(STRIPS), FILL_H), (0, 0, 0, 0))
+    strips = Image.new("RGBA", (max(STRIPS) * len(STRIPS), GLYPH_H), (0, 0, 0, 0))
     line = ""
     for i, w in enumerate(STRIPS):
         strips.paste(strip_glyph(w), (i * max(STRIPS), 0))
         line += chr(FIRST + 1 + i)
     strips.save(os.path.join(out, "hud_expl_strip.png"))
     prov = [
-        {"type": "bitmap", "file": f"{NS}:gui/hud/hud_expl_bg.png", "height": BG_H, "ascent": BG_ASCENT, "chars": [chr(FIRST)]},
-        {"type": "bitmap", "file": f"{NS}:gui/hud/hud_expl_strip.png", "height": FILL_H, "ascent": FILL_ASCENT, "chars": [line]},
+        {"type": "bitmap", "file": f"{NS}:gui/hud/hud_expl_bg.png", "height": GLYPH_H, "ascent": BG_ASCENT, "chars": [chr(FIRST)]},
+        {"type": "bitmap", "file": f"{NS}:gui/hud/hud_expl_strip.png", "height": GLYPH_H, "ascent": FILL_ASCENT, "chars": [line]},
     ]
     meta = {"first": FIRST, "w": W, "strips": STRIPS}
     return {"expl": prov}, meta

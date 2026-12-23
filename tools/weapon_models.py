@@ -69,8 +69,14 @@ JAVA_3P_OFFSET = np.array([1 / 16, 2 / 16, -10 / 16])
 # 동작 (poses.json — 팔 풀기 "tilt" 는 예전 자세 기준) 중에는 무게만큼 예전 자세로 돌려 잡음 (HoldTilt.java — write_hold_java)
 VANILLA_3P = ("sword_", "axe_", "spear_", "greatsword_", "staff_", "lance_", "scythe_", "hammer_", "scepter_", "wand_")
 VANILLA_TILT = math.radians(-10.0)
-BOW_3P_UP = np.array([0.015, -0.996, 0.088])  # 활대 축 (모델 +y)
-BOW_3P_STRING = np.array([-0.173, 0.085, 0.981])  # 시위 쪽 (모델 +z)
+# 2026-12-24 (2) 같이 한 사람들 "활 드는게 이상함": 예전 (위 두 줄의 바닐라 세워 들기 — 활대가 팔을 따라 서서 팔 기울기 -18° 만큼 위 끝이 뒤로 ~23°)
+# 은 위 끝이 머리에 박히고 길이 2.75칸 (사람 키의 1.5배). → 쉬는 궁수: 몸 옆에서 활대 위 끝이 앞으로 BOW_3P_LEAN (팔 기울기를 뺀 플레이어 공간),
+# 시위가 뒤 · 옆 몫 없음, 3인칭 길이 BOW_3P_LEN 픽셀까지 (사람 키 32 — 그보다 길면 줄임, 손잡이 자리 그대로).
+# 아래 두 축 = rx(+18°) @ (0, -cos 15°, -sin 15°) · rx(+18°) @ (0, -sin 15°, cos 15°) (오른팔 공간 — 팔 회전 전)
+BOW_3P_LEAN_DEG = 15.0
+BOW_3P_UP = np.array([0.0, -0.83867, -0.54464])  # 활대 축 (모델 +y) — 예전 (0.015, -0.996, 0.088)
+BOW_3P_STRING = np.array([0.0, -0.54464, 0.83867])  # 시위 쪽 (모델 +z) — 예전 (-0.173, 0.085, 0.981)
+BOW_3P_LEN = 28.0
 # 1인칭 활 (2026-12-24 같은 사용자 말 — "1인칭은 활이랑 단검 빼고 만족"): 베드락 1인칭 자세에서 활대 축 둘레로 돌려 시위가 카메라 쪽 (뒤) 에서 바깥 (오른쪽) 으로
 # BOW_FP_OUT 도 (활이 화면 오른쪽에 있어 바로 뒤를 보면 활이 옆으로 서서 가늘게 보임 — 15° 바깥이면 굽은 활대가 보임). 예전: 시위가 왼쪽 (화면 가운데 쪽)
 BOW = ("bow_",)
@@ -251,10 +257,11 @@ REVERSE_FP_TIP = np.array([-0.28, -0.90, -0.33])  # 무기 끝이 보는 쪽
 REVERSE_FP_EDGE = np.array([0.0, 0.0, -1.0])
 
 
-def hand_pose(design, geo, fp_meta, k, C0):
+def hand_pose(design, geo, fp_meta, k, C0, extent=None):
     """손 자세 (display 의 회전 · 배율 · 이동 — 모델 좌표 m = k · local + C0, 손잡이 = C0) → dict.
     R_fp · s_fp · t_fp · R_3p · s_3p · t_3p = 쉴 때 (뒤로 잡는 무기는 뒤로 잡은 자세), fwd = 앞으로 잡은 자세의 같은 여섯 값 (뒤로 잡는 무기만 다름),
-    그 밖은 빛 알갱이 자리 계산에 쓰는 베드락 쪽 값. tools/weapon_blades.py · tools/fp_frames.py 와 같이 씀"""
+    그 밖은 빛 알갱이 자리 계산에 쓰는 베드락 쪽 값. tools/weapon_blades.py · tools/fp_frames.py 와 같이 씀.
+    extent = 모델 (픽셀) 의 활대 축 (+y) 길이 — 활 3인칭 길이 상한 (BOW_3P_LEN) 에 씀"""
     # 1인칭: 베드락 화면 자리 그대로
     bones = skeleton(geo)
     pose_first_person(bones, fp_meta)
@@ -298,6 +305,10 @@ def hand_pose(design, geo, fp_meta, k, C0):
         # 바닐라 3인칭 (VANILLA_3P · BOW_3P_*): 손잡이를 축으로
         if design.startswith(BOW):
             R_arm = axes_rotation(BOW_3P_UP, BOW_3P_STRING)
+            if extent and s_3p * extent > BOW_3P_LEN:
+                # 길이 상한: 손잡이 (C0) 를 축으로 줄임 — 빛 알갱이 자리 (sig3) 도 같이
+                f = BOW_3P_LEN / (s_3p * extent)
+                s_3p, sig3 = s_3p * f, sig3 * f
         else:
             tip = np.array([0.0, -math.sin(VANILLA_TILT), -math.cos(VANILLA_TILT)])
             edge = np.array([0.0, math.cos(VANILLA_TILT), -math.sin(VANILLA_TILT)])
@@ -473,7 +484,7 @@ def convert(design, meta, out_models, out_textures):
         elements.append(el)
 
     # 손 자세 (1인칭 · 3인칭 — 뒤로 잡는 무기는 뒤로 잡은 자세)
-    hp = hand_pose(design, geo, meta["fp"], k, C0)
+    hp = hand_pose(design, geo, meta["fp"], k, C0, extent=max(e["to"][1] for e in elements) - min(e["from"][1] for e in elements))
     hp["C0"] = C0
     R_fp, s_fp, t_fp, R_3p, s_3p, t_3p = (hp[n] for n in ("R_fp", "s_fp", "t_fp", "R_3p", "s_3p", "t_3p"))
     R_w, sig, Wt, D, R_rel, sig3, rel_t, T3J, Q = (hp[n] for n in ("R_w", "sig", "Wt", "D", "R_rel", "sig3", "rel_t", "T3J", "Q"))

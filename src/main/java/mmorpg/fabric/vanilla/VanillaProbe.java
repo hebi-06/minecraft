@@ -227,25 +227,7 @@ final class VanillaProbe {
                     say(p, "cam off");
                     say(p, "cam first");
                 }
-                next(p, step == 9579 ? 9580 : step + 1, 30);
-            }
-            // 2026-12-24 활 드는 모습 고르기 (사용자 피드백 "활 드는게 이상함"): 3인칭 손 자세 후보 여덟 (rpg:pose/bow_0 ~ 7 — 0 = 지금) 을 차례로 들고
-            // 3인칭 옆 모습 사진 (02e 와 같은 자리 — 활의 옆모습 · 시위 쪽)
-            case 9580, 9582, 9584, 9586, 9588, 9590, 9592, 9594 -> {
-                int i = (step - 9580) / 2;
-                ItemStack bow = new ItemStack(net.minecraft.world.item.Items.STICK);
-                bow.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, Mmorpg.rpg("pose/bow_" + i));
-                equipHeld(p, bow);
-                if (step == 9580) say(p, "cam film -70 2.6 1.25 1.0 0 0");
-                next(p, step + 1, step == 9580 ? 40 : 25);
-            }
-            case 9581, 9583, 9585, 9587, 9589, 9591, 9593, 9595 -> {
-                say(p, "shot 02f_bow_pose_" + (step - 9581) / 2);
-                if (step == 9595) {
-                    say(p, "cam off");
-                    say(p, "cam first");
-                }
-                next(p, step == 9595 ? 957 : step + 1, 30);
+                next(p, step == 9579 ? 957 : step + 1, 30);
             }
             // 2026-12-18 1인칭 동작마다 제 프레임 (FpFrames — 손 모델 디자인마다 정의 rpg:w/<디자인>): 자리표 컨셉 무기 (예전에는 1인칭 프레임이 없어 바닐라
             // 휘두르기만) 를 들고 룬 동작 (어스 브레이커 rn_ground_slam — 예전에는 닮은 대표 dash 로 보임) → 내려찍는 중의 사진
@@ -602,7 +584,8 @@ final class VanillaProbe {
                 // 이름이 메인 NPC (길드장 높새 — 스킨 nopsae) 면 왼쪽 위 네모 얼굴 판에 머리 · 제목 줄은 직함 회색 · 이름 금빛
                 mmorpg.fabric.ui.DialogForm.showPages(p, "길드장 높새", "§f모험가 길드에 온 걸 환영한다. 오늘부터 너도 길드의 한 사람이다. 길드의 일은 많지 않다 — "
                         + "§e의뢰판§f을 보고, 할 수 있는 일을 골라, 끝까지 해내면 된다.|지난달에는 항구 창고에 쥐가 들끓었고, 그 전에는 §b서리풀 §f우물이 막혔지. "
-                        + "작은 일이라고 우습게 보지 마라. 작은 일을 끝까지 하는 사람에게 큰일이 온다.||§f둘째 쪽||§f셋째 쪽 (마지막 — 고르기)", "", text -> {
+                        + "작은 일이라고 우습게 보지 마라. 작은 일을 끝까지 하는 사람에게 큰일이 온다.|의뢰를 받으면 오른쪽 판에 목표가 뜨고, 바닥의 화살표가 "
+                        + "갈 곳을 알려 준다. 모르는 것이 있으면 언제든 길드로 와라. 길드 문은 밤에도 열려 있다.||§f둘째 쪽||§f셋째 쪽 (마지막 — 고르기)", "", text -> {
                     dialogSent++;
                     new mmorpg.fabric.ui.DialogForm("길드장 높새", text).choice("§a확인", mmorpg.fabric.ui.DialogForm.OK).show(p, sel -> dialogSel = sel);
                 });
