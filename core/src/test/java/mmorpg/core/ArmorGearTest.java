@@ -338,6 +338,14 @@ public final class ArmorGearTest {
         for (String l : lore) if (l.contains("────")) rules++;
         check(rules == 4 && all2.indexOf("주옵션") < all2.indexOf("부옵션") && all2.indexOf("부옵션") < all2.indexOf("특수 능력"), "lore sections " + rules);
         check(!String.join("\n", ArmorGear.lore(d, "hero", List.of(), 0)).contains("특수 능력"), "no ability below transcend");
+        // 2026-12-23 운영자 부옵션 명령어: 부옵션을 정한 갑옷 (fixed) 의 빈 목록 = 부옵션 없음 (칸 없음) · 견본 (fixed 아님) 은 "얻을 때 N개 굴림"
+        String fixedEmpty = String.join("\n", ArmorGear.lore(d, "hero", List.of(), 0, -1, true));
+        String sampleEmpty = String.join("\n", ArmorGear.lore(d, "hero", List.of(), 0, -1, false));
+        check(!fixedEmpty.contains("부옵션") && !fixedEmpty.contains("굴림") && sampleEmpty.contains("얻을 때 3개 굴림"), "fixed empty subs\n" + fixedEmpty);
+        String fixedMore = String.join("\n", ArmorGear.lore(d, "rare", List.of(new ArmorGear.Sub("boss", 30), new ArmorGear.Sub("critDmg", 50), new ArmorGear.Sub("hp", 7)), 0, -1, true));
+        check(fixedMore.contains("보스 피해 §f+30%") && fixedMore.contains("치명타 피해 §f+50%") && fixedMore.contains("체력 §f+7"), "fixed subs beyond the grade count\n" + fixedMore);
+        // 고를 수 있는 옵션 종류 (stats) 에 부옵션 풀이 모두 있음 (이름이 있음)
+        for (String k : ArmorGear.subKinds()) check(ArmorGear.statKinds().contains(k) && !ArmorGear.statName(k).equals(k), "stat kind has a name " + k);
         // 2026-12-04 사용자: 주옵션 머리 줄에 컨셉 없음 · 부옵션 머리 줄에 줄 수 없음 · "부위끼리 더해짐" 없음
         check(!all2.contains("컨셉") && !all2.contains("1줄") && !all2.contains("부위끼리") && lore.contains("§r§3부옵션"), "lore headers\n" + all2);
         // 특수 능력 글은 끝난 문장 ("…니다.") — "한 번 더" 로 끝나지 않음

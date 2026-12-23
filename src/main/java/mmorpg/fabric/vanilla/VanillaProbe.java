@@ -73,6 +73,10 @@ final class VanillaProbe {
     /** 2026-12-23 장비 칸 시험: 바꿔 낀 무기가 간 가방 칸 · 처음 낀 무기 */
     private static int swapAt = -1;
     private static ItemStack weaponBefore = ItemStack.EMPTY;
+    /** 2026-12-23 운영자 장비 꺼내기 창 장면 전의 가방 (끝에 되돌림) · 든 칸 · 받은 레바테인 검 수 */
+    private static ItemStack[] gearSnap = new ItemStack[0];
+    private static int gearSel = 8;
+    private static int gearSwords;
 
     private static int countRunes(ServerPlayer p) {
         int n = 0;
@@ -938,6 +942,192 @@ final class VanillaProbe {
                 next(p, 4810, 12);
             }
             case 4810 -> {
+                // 2026-12-23 운영자 장비 꺼내기 창 (사용자 "장비 꺼내는거는 명령어 치면 ui로" · "룬하고 무기랑 아티팩트 장신구도") — 명령어로 엶 (진짜 서버 · 모드 없는 클라이언트).
+                // 가방을 적어 두고 끝에 되돌림
+                net.minecraft.world.entity.player.Inventory inv = p.getInventory();
+                gearSnap = new ItemStack[36];
+                for (int i = 0; i < 36; i++) gearSnap[i] = inv.getItem(i).copy();
+                gearSel = inv.getSelectedSlot();
+                mmorpg.fabric.gear.GearAdmin.State st = mmorpg.fabric.gear.GearAdmin.state(p);
+                st.page = mmorpg.fabric.gear.GearAdmin.Page.HOME;
+                st.subs = mmorpg.fabric.gear.GearAdmin.Subs.RANDOM;
+                st.enh = 0;
+                adminCommand(p, "장비꺼내기");
+                next(p, 4811, 20);
+            }
+            case 4811 -> {
+                check("gear box opens from the command (6-row chest)", p.containerMenu != p.inventoryMenu && mmorpg.fabric.ui.Forms.pending(p)
+                        && p.containerMenu.slots.size() >= 54);
+                say(p, "hover -1");
+                say(p, "shot 15g_gearbox_home");
+                next(p, 4812, 20);
+            }
+            case 4812 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.HOME_WEAPONS);
+                next(p, 4813, 15);
+            }
+            case 4813 -> {
+                check("gear box: weapon concepts page", mmorpg.fabric.gear.GearAdmin.state(p).page == mmorpg.fabric.gear.GearAdmin.Page.WEAPONS);
+                say(p, "hover -1");
+                say(p, "shot 15h_gearbox_weapons");
+                next(p, 4814, 20);
+            }
+            case 4814 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.conceptSlot("laevateinn"));
+                next(p, 4815, 15);
+            }
+            case 4815 -> {
+                mmorpg.fabric.gear.GearAdmin.State st = mmorpg.fabric.gear.GearAdmin.state(p);
+                check("gear box: laevateinn grid (levels × types)", st.page == mmorpg.fabric.gear.GearAdmin.Page.CONCEPT && "laevateinn".equals(st.concept));
+                gearSwords = laevateinn(p).size();
+                say(p, "hover -1");
+                say(p, "shot 15i_gearbox_concept");
+                next(p, 4816, 20);
+            }
+            case 4816 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.weaponSlot("laevateinn", "sword", 60));
+                next(p, 4817, 15);
+            }
+            case 4817 -> {
+                List<ItemStack> swords = laevateinn(p);
+                check("gear box: a click gives a rolled laevateinn sword · the box stays open", swords.size() == gearSwords + 1
+                        && mmorpg.fabric.gear.WeaponData.subs(swords.get(swords.size() - 1)).size() == 4 && mmorpg.fabric.ui.Forms.pending(p));
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.BACK); // 컨셉 → 무기
+                next(p, 4818, 12);
+            }
+            case 4818 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.BACK); // 무기 → 처음
+                next(p, 4819, 12);
+            }
+            case 4819 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.HOME_ARMOR);
+                next(p, 4820, 12);
+            }
+            case 4820 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.islandSlot("frost"));
+                next(p, 4821, 15);
+            }
+            case 4821 -> {
+                mmorpg.fabric.gear.GearAdmin.State st = mmorpg.fabric.gear.GearAdmin.state(p);
+                check("gear box: island page (grades × sets)", st.page == mmorpg.fabric.gear.GearAdmin.Page.ISLAND && "frost".equals(st.island));
+                say(p, "hover -1");
+                say(p, "shot 15j_gearbox_island");
+                next(p, 4822, 20);
+            }
+            case 4822 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.setSlot("frost", mmorpg.core.ArmorGear.sets("frost", "transcend").get(0)));
+                next(p, 4823, 15);
+            }
+            case 4823 -> {
+                check("gear box: set page", mmorpg.fabric.gear.GearAdmin.state(p).page == mmorpg.fabric.gear.GearAdmin.Page.SET);
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.SET_ALL);
+                next(p, 4824, 15);
+            }
+            case 4824 -> {
+                String set = mmorpg.core.ArmorGear.sets("frost", "transcend").get(0);
+                int pieces = 0;
+                for (int i = 0; i < 36; i++) {
+                    ItemStack it = p.getInventory().getItem(i);
+                    if (it.getItem() instanceof mmorpg.fabric.gear.RpgArmorItem a && a.def().island().equals("frost") && a.def().concept().equals(set)
+                            && mmorpg.fabric.gear.ArmorData.of(it).subs().size() == 4) pieces++;
+                }
+                check("gear box: whole transcend set (four pieces · four subs each)", pieces == 4);
+                say(p, "hover " + mmorpg.fabric.gear.GearAdmin.pieceSlot("chest")); // 창 안의 부위 설명
+                next(p, 4825, 10);
+            }
+            case 4825 -> {
+                say(p, "shot 15k_gearbox_set");
+                next(p, 4826, 20);
+            }
+            case 4826 -> {
+                say(p, "hover -1");
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.BACK); // 세트 → 섬
+                next(p, 4827, 12);
+            }
+            case 4827 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.BACK); // 섬 → 섬 고르기
+                next(p, 4828, 12);
+            }
+            case 4828 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.BACK); // → 처음
+                next(p, 4829, 12);
+            }
+            case 4829 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.HOME_RUNES);
+                next(p, 4830, 15);
+            }
+            case 4830 -> {
+                check("gear box: rune page", mmorpg.fabric.gear.GearAdmin.state(p).page == mmorpg.fabric.gear.GearAdmin.Page.RUNES);
+                say(p, "hover -1");
+                say(p, "shot 15l_gearbox_runes");
+                next(p, 4831, 20);
+            }
+            case 4831 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.BACK); // 룬 → 처음
+                next(p, 4832, 12);
+            }
+            case 4832 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.HOME_RELICS);
+                next(p, 4833, 15);
+            }
+            case 4833 -> {
+                check("gear box: artifact page", mmorpg.fabric.gear.GearAdmin.state(p).page == mmorpg.fabric.gear.GearAdmin.Page.RELICS);
+                say(p, "hover -1");
+                say(p, "shot 15m_gearbox_artifacts");
+                next(p, 4834, 20);
+            }
+            case 4834 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.BACK); // → 처음
+                next(p, 4835, 12);
+            }
+            case 4835 -> {
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.BACK); // 처음 쪽의 닫기
+                next(p, 4836, 15);
+            }
+            case 4836 -> {
+                check("gear box: close button closes", p.containerMenu == p.inventoryMenu && !mmorpg.fabric.ui.Forms.pending(p));
+                // /부옵션: 받은 레바테인 검을 핫바 1번에 들고 (장착한 무기는 그대로)
+                net.minecraft.world.entity.player.Inventory inv = p.getInventory();
+                List<ItemStack> swords = laevateinn(p);
+                ItemStack sword = swords.isEmpty() ? ItemStack.EMPTY : swords.get(swords.size() - 1);
+                for (int i = 0; i < 36; i++) if (i != mmorpg.fabric.gear.Equipment.SLOT && inv.getItem(i) == sword) inv.setItem(i, ItemStack.EMPTY);
+                inv.setItem(0, sword);
+                inv.setSelectedSlot(0);
+                p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));
+                adminCommand(p, "부옵션 비우기");
+                adminCommand(p, "부옵션 추가 치명타피해 50");
+                adminCommand(p, "부옵션 추가 보스피해 30");
+                adminCommand(p, "부옵션 바꾸기 2 공격력 25");
+                adminCommand(p, "부옵션");
+                check("subopt command on the held weapon (clear · add · set)", mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).equals(List.of(
+                        new mmorpg.core.ArmorGear.Sub("critDmg", 50), new mmorpg.core.ArmorGear.Sub("atk", 25))));
+                say(p, "shot 15n_subopt_chat");
+                next(p, 4837, 20);
+            }
+            case 4837 -> {
+                say(p, "invopen");
+                next(p, 4838, 20);
+            }
+            case 4838 -> {
+                say(p, "hover 36"); // 가방 화면의 핫바 1번
+                next(p, 4839, 10);
+            }
+            case 4839 -> {
+                say(p, "shot 15o_subopt_tooltip");
+                next(p, 4840, 20);
+            }
+            case 4840 -> {
+                say(p, "hover -1");
+                net.minecraft.world.entity.player.Inventory inv = p.getInventory();
+                for (int i = 0; i < Math.min(36, gearSnap.length); i++) inv.setItem(i, gearSnap[i]);
+                inv.setSelectedSlot(gearSel);
+                p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(gearSel));
+                say(p, "close");
+                next(p, 4841, 15);
+            }
+            case 4841 -> {
+                check("inventory restored after the gear box scene", ItemStack.isSameItemSameComponents(p.getInventory().getItem(mmorpg.fabric.gear.Equipment.SLOT), weaponBefore)
+                        && laevateinn(p).size() == gearSwords);
                 VanillaMenu.open(p, VanillaMenu.Page.EQUIP); // 아래 장면은 메뉴에서 이어짐 (위 탭 = 홈) — 서버가 연 창이 가방 화면을 바꿈
                 next(p, 49, 20);
             }
@@ -3432,6 +3622,20 @@ final class VanillaProbe {
 
     private static void run(MinecraftServer server, String command) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command);
+    }
+
+    /** 운영자 명령어 (권한 OWNER — 진짜 서버의 명령어 갈래로) */
+    private static void adminCommand(ServerPlayer p, String command) {
+        p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER),
+                command);
+    }
+
+    /** 가방의 레바테인 검 60 (칸 차례) */
+    private static List<ItemStack> laevateinn(ServerPlayer p) {
+        net.minecraft.world.item.Item item = RpgItems.byId(mmorpg.core.WeaponConcepts.id("sword", "laevateinn", 60));
+        List<ItemStack> out = new java.util.ArrayList<>();
+        for (int i = 0; i < 36; i++) if (item != null && p.getInventory().getItem(i).getItem() == item) out.add(p.getInventory().getItem(i));
+        return out;
     }
 
     private static void say(ServerPlayer p, String text) {

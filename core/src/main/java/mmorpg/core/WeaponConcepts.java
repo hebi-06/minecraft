@@ -366,6 +366,8 @@ public final class WeaponConcepts {
         String main = stat != null ? ArmorGear.line(stat, mainValue(c, w.level())) : "기본 공격력 +" + Js.str(ArmorGear.round1(rawBonus(c) * 100)) + "%";
         int n = subCount(c.grade());
         boolean rolled = subs != null && !subs.isEmpty();
+        // 2026-12-23 운영자 부옵션 명령어 (/부옵션 비우기): 굴린 뒤 빈 목록 = 부옵션 없는 무기 — 부옵션 칸을 그리지 않음 ("얻을 때 N개 굴림" 은 견본 (null) 에만)
+        boolean sample = subs == null;
         Obj sp = special(c);
         if (dark) {
             out.add(stat != null ? "§r§8주옵션: §0" + main : "§r§8깡공: §0" + main);
@@ -373,7 +375,7 @@ public final class WeaponConcepts {
                 List<String> parts = new ArrayList<>();
                 for (ArmorGear.Sub s : subs) parts.add(ArmorGear.statName(s.kind()) + " §0" + ArmorGear.fmt(s.kind(), s.value()) + "§8");
                 out.add("§r§8부옵션: " + String.join(" · ", parts));
-            } else if (n > 0) {
+            } else if (sample && n > 0) {
                 out.add("§r§8부옵션: §0얻을 때 " + n + "개 굴림");
             }
             if (sp != null) out.add("§r§8특수 능력 §4「" + sp.strOr("name", c.name()) + "」§8: " + specialText(c));
@@ -382,7 +384,7 @@ public final class WeaponConcepts {
         out.add(ArmorGear.RULE);
         out.add(stat != null ? "§r§6§l주옵션" : "§r§6§l깡공");
         out.add("§r§e  ◆ §l" + main);
-        if (n > 0 || rolled) {
+        if (rolled || sample && n > 0) {
             out.add(ArmorGear.RULE);
             out.add("§r§3부옵션");
             if (!rolled) {

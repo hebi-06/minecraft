@@ -26,9 +26,13 @@ public final class ArmorData {
 
     /**
      * 등급 · 부옵션 · 강화 단계 · 2026-12-11 noGold = 분해해도 골드를 주지 않는 갑옷 (상점에서 산 것 · 예전 갑옷에서 바뀐 것 — 실버로 산 갑옷을 골드로 바꾸는 길을
-     * 막음, 저장 이름 nogold · 없으면 false)
+     * 막음, 저장 이름 nogold · 없으면 false) · 2026-12-23 fixed = 운영자가 부옵션을 정한 갑옷 (/부옵션 — 저장 이름 fixed · 없으면 false)
      */
-    public record Data(String grade, List<ArmorGear.Sub> subs, int enh, boolean noGold) {
+    public record Data(String grade, List<ArmorGear.Sub> subs, int enh, boolean noGold, boolean fixed) {
+        public Data(String grade, List<ArmorGear.Sub> subs, int enh, boolean noGold) {
+            this(grade, subs, enh, noGold, false);
+        }
+
         public Data(String grade, List<ArmorGear.Sub> subs, int enh) {
             this(grade, subs, enh, false);
         }
@@ -39,14 +43,20 @@ public final class ArmorData {
                 Codec.DOUBLE.fieldOf("v").forGetter(ArmorGear.Sub::value)).apply(i, ArmorGear.Sub::new));
         public static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.STRING.optionalFieldOf("grade", "common").forGetter(Data::grade),
                 SUB.listOf().optionalFieldOf("subs", List.of()).forGetter(Data::subs), Codec.INT.optionalFieldOf("enh", 0).forGetter(Data::enh),
-                Codec.BOOL.optionalFieldOf("nogold", false).forGetter(Data::noGold)).apply(i, (g, sb, e, ng) -> new Data(g, sb, e, ng)));
+                Codec.BOOL.optionalFieldOf("nogold", false).forGetter(Data::noGold), Codec.BOOL.optionalFieldOf("fixed", false).forGetter(Data::fixed))
+                .apply(i, (g, sb, e, ng, fx) -> new Data(g, sb, e, ng, fx)));
 
         public Data withEnh(int n) {
-            return new Data(grade, subs, Math.max(0, n), noGold);
+            return new Data(grade, subs, Math.max(0, n), noGold, fixed);
         }
 
         public Data withNoGold(boolean b) {
-            return new Data(grade, subs, enh, b);
+            return new Data(grade, subs, enh, b, fixed);
+        }
+
+        /** 2026-12-23 운영자가 정한 부옵션 (fixed — 빈 목록이어도 "얻을 때 N개 굴림" 이 아니라 부옵션 없음) */
+        public Data withSubs(List<ArmorGear.Sub> s) {
+            return new Data(grade, List.copyOf(s), enh, noGold, true);
         }
     }
 

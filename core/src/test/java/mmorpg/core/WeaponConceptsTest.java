@@ -211,6 +211,11 @@ public final class WeaponConceptsTest {
                 "frost lore " + info);
         List<String> rolled = Weapons.weaponInfo(frost, false, 0, List.of(new ArmorGear.Sub("critDmg", 2.1)));
         check(String.join("\n", rolled).contains("치명타 피해 §f+2.1%") && !String.join("\n", rolled).contains("굴림"), "rolled sub line " + rolled);
+        // 2026-12-23 운영자 부옵션 명령어 (/부옵션 비우기): 굴린 뒤 빈 목록 = 부옵션 없음 (칸 없음) · 견본 (null) 만 "얻을 때 N개 굴림"
+        String cleared = String.join("\n", Weapons.weaponInfo(frost, false, 0, List.of()));
+        String clearedDark = String.join("\n", Weapons.weaponInfo(frost, true, 0, List.of()));
+        check(!cleared.contains("부옵션") && !cleared.contains("굴림") && !clearedDark.contains("부옵션") && cleared.contains("주옵션"), "cleared subs\n" + cleared);
+        for (String k : WeaponConcepts.subKinds("sword")) check(ArmorGear.statKinds().contains(k), "weapon sub kind is a stat kind " + k);
         String steel = String.join("\n", Weapons.weaponInfo(Weapons.conceptWeapon("sword", "steel", 40)));
         check(steel.contains("깡공") && steel.contains("기본 공격력 +8%") && !steel.contains("부옵션"), "raw common lore " + steel);
         String lore = String.join("\n", Weapons.weaponInfo(Weapons.conceptWeapon("sword", "laevateinn", 60)));

@@ -1135,4 +1135,250 @@ public final class RpgGearTests {
         }
         done(h, sp);
     }
+
+    /** 열린 상자 창 (클라이언트 없이 — Forms.HEADLESS 가 적어 둔 것) */
+    private static FormNet.ChestPayload chestOf(ServerPlayer sp) {
+        return Forms.last(sp) instanceof FormNet.ChestPayload c ? c : null;
+    }
+
+    private static String slotName(FormNet.ChestPayload c, int i) {
+        return c == null || i < 0 || i >= c.slots().size() || c.slots().get(i).empty() ? "" : mmorpg.fabric.BedrockText.plain(c.slots().get(i).name());
+    }
+
+    /** 가방에서 그 아이템을 모두 (칸 번호 차례) */
+    private static java.util.List<ItemStack> all(ServerPlayer sp, net.minecraft.world.item.Item item) {
+        java.util.List<ItemStack> out = new java.util.ArrayList<>();
+        for (int i = 0; i < sp.getInventory().getContainerSize(); i++) if (sp.getInventory().getItem(i).getItem() == item) out.add(sp.getInventory().getItem(i));
+        return out;
+    }
+
+    /**
+     * 2026-12-23 운영자 장비 도구 (사용자 "장비들을 운영자가 원하는걸 꺼낼수 있게 해주고 부옵션도 마음대로 설정 가능한 명령어도 만들어줘" · "장비 꺼내는거는 명령어
+     * 치면 ui로"): /장비꺼내기 창 (무기 · 갑옷 · 아티팩트 · 유물 — 부옵션 무작위 · 최대치 · 없음, 강화) · /부옵션 (추가 · 바꾸기 · 값만 · 지우기 · 비우기 · 최대 · 굴리기 ·
+     * 갑옷 · 영어 이름).
+     */
+    @GameTest(maxTicks = 20)
+    public void gearAdminTools(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        Forms.HEADLESS.add(sp.getUUID());
+        net.minecraft.world.entity.player.Inventory inv = sp.getInventory();
+        try {
+            inv.clearContent();
+            mmorpg.fabric.gear.GearAdmin.State st = mmorpg.fabric.gear.GearAdmin.state(sp);
+            st.page = mmorpg.fabric.gear.GearAdmin.Page.HOME;
+            st.subs = mmorpg.fabric.gear.GearAdmin.Subs.RANDOM;
+            st.enh = 0;
+            net.minecraft.commands.Commands commands = h.getLevel().getServer().getCommands();
+            var op = sp.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER);
+            commands.performPrefixedCommand(op, "장비꺼내기");
+            FormNet.ChestPayload home = chestOf(sp);
+            h.assertTrue(home != null && home.slots().size() == 54, "gear box opens a 6-row chest " + (home == null ? "none" : home.slots().size()));
+            h.assertTrue(slotName(home, mmorpg.fabric.gear.GearAdmin.HOME_WEAPONS).contains("무기") && slotName(home, mmorpg.fabric.gear.GearAdmin.HOME_ARMOR).contains("갑옷")
+                    && slotName(home, mmorpg.fabric.gear.GearAdmin.HOME_RUNES).contains("룬") && slotName(home, mmorpg.fabric.gear.GearAdmin.HOME_ACCESSORIES).contains("장신구")
+                    && slotName(home, mmorpg.fabric.gear.GearAdmin.HOME_RELICS).contains("아티팩트"), "home tiles");
+            h.assertTrue(slotName(home, mmorpg.fabric.gear.GearAdmin.MODE).contains("무작위") && slotName(home, mmorpg.fabric.gear.GearAdmin.ENH).contains("+0")
+                    && slotName(home, mmorpg.fabric.gear.GearAdmin.BACK).contains("닫기"), "button column " + slotName(home, mmorpg.fabric.gear.GearAdmin.MODE));
+            // 무기: 컨셉 판 → 레바테인 → 검 60
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.HOME_WEAPONS, null);
+            FormNet.ChestPayload weapons = chestOf(sp);
+            java.util.Set<Integer> used = new java.util.HashSet<>();
+            for (mmorpg.core.WeaponConcepts.Concept c : mmorpg.core.WeaponConcepts.all()) {
+                int at = mmorpg.fabric.gear.GearAdmin.conceptSlot(c.key());
+                h.assertTrue(at >= 0 && at % 9 < 8 && used.add(at) && slotName(weapons, at).contains(c.name()), "concept tile " + c.key() + " at " + at + " " + slotName(weapons, at));
+            }
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.conceptSlot("laevateinn"), null);
+            int cell = mmorpg.fabric.gear.GearAdmin.weaponSlot("laevateinn", "sword", 60);
+            h.assertTrue(cell >= 0 && slotName(chestOf(sp), cell).contains("Lv.60"), "laevateinn sword 60 cell " + cell + " " + slotName(chestOf(sp), cell));
+            // 모든 컨셉 · 종류 · 레벨이 내용 칸 (0 ~ 7 열 · 6줄) 안에 서로 다른 칸으로 (푸른 강철 7레벨 · 레바테인 7종류)
+            for (mmorpg.core.WeaponConcepts.Concept c : mmorpg.core.WeaponConcepts.all()) {
+                java.util.Set<Integer> cells = new java.util.HashSet<>();
+                for (String t : mmorpg.core.WeaponConcepts.types(c)) {
+                    if (RpgItems.byId(mmorpg.core.WeaponConcepts.id(t, c.key(), c.minLevel())) == null) continue;
+                    for (int lv : c.levels()) {
+                        int at = mmorpg.fabric.gear.GearAdmin.weaponSlot(c.key(), t, lv);
+                        h.assertTrue(at >= 0 && at < 54 && at % 9 < 8 && cells.add(at), "weapon cell " + c.key() + " " + t + " " + lv + " at " + at);
+                    }
+                }
+            }
+            mmorpg.fabric.RpgWeaponItem lae = RpgItems.byId(mmorpg.core.WeaponConcepts.id("sword", "laevateinn", 60));
+            Forms.answer(sp, cell, null);
+            h.assertTrue(Forms.pending(sp) && chestOf(sp) != null, "the box stays open after taking");
+            java.util.List<ItemStack> got = all(sp, lae);
+            h.assertTrue(got.size() == 1 && mmorpg.fabric.gear.WeaponData.subs(got.get(0)).size() == 4 && WeaponEnhance.of(got.get(0)) == 0,
+                    "random: a transcend weapon rolls four subs " + got);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.MODE, null); // 최대치
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.ENH, null); // +5
+            h.assertTrue(slotName(chestOf(sp), mmorpg.fabric.gear.GearAdmin.MODE).contains("최대치") && slotName(chestOf(sp), mmorpg.fabric.gear.GearAdmin.ENH).contains("+5"),
+                    "mode · enhance buttons");
+            Forms.answer(sp, cell, null);
+            got = all(sp, lae);
+            ItemStack maxed = got.size() == 2 ? got.get(1) : ItemStack.EMPTY;
+            boolean allMax = mmorpg.fabric.gear.WeaponData.subs(maxed).size() == 4;
+            for (ArmorGear.Sub s : mmorpg.fabric.gear.WeaponData.subs(maxed)) allMax &= s.value() == mmorpg.core.WeaponConcepts.subRange(s.kind(), 60)[1];
+            h.assertTrue(allMax && WeaponEnhance.of(maxed) == 5, "max: four subs at the level max · +5 " + mmorpg.fabric.gear.WeaponData.subs(maxed));
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.MODE, null); // 없음
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.ENH, null); // +10
+            Forms.answer(sp, cell, null);
+            got = all(sp, lae);
+            ItemStack bare = got.size() == 3 ? got.get(2) : ItemStack.EMPTY;
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subsOrNull(bare) != null && mmorpg.fabric.gear.WeaponData.subs(bare).isEmpty() && WeaponEnhance.of(bare) == 10,
+                    "none: rolled with no subs · +10");
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(mmorpg.fabric.gear.WeaponData.fresh(bare.copy())).isEmpty(), "a weapon with no subs is not re-rolled later");
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.MODE, null); // 무작위
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.ENH, null); // +0
+            h.assertTrue(st.subs == mmorpg.fabric.gear.GearAdmin.Subs.RANDOM && st.enh == 0, "buttons cycle back");
+            // 갑옷: 처음 → 섬 → 북쪽 섬 → 초월 세트 → 세트 전부
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null);
+            h.assertTrue(st.page == mmorpg.fabric.gear.GearAdmin.Page.HOME, "back twice → home " + st.page);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.HOME_ARMOR, null);
+            for (ArmorGear.Island is : ArmorGear.islands()) {
+                int at = mmorpg.fabric.gear.GearAdmin.islandSlot(is.key());
+                h.assertTrue(at >= 0 && at % 9 < 8 && slotName(chestOf(sp), at).contains(is.name()), "island tile " + is.key() + " " + slotName(chestOf(sp), at));
+            }
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.islandSlot("frost"), null);
+            for (String g : ArmorGear.grades()) {
+                for (String c : ArmorGear.sets("frost", g)) {
+                    int at = mmorpg.fabric.gear.GearAdmin.setSlot("frost", c);
+                    h.assertTrue(at >= 0 && at % 9 < 8 && slotName(chestOf(sp), at).contains(ArmorGear.setName("frost", c)), "set tile " + c + " " + slotName(chestOf(sp), at));
+                }
+            }
+            String set = ArmorGear.sets("frost", "transcend").get(0);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.setSlot("frost", set), null);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.SET_ALL, null);
+            int pieces = 0;
+            for (String piece : ArmorGear.PIECES) {
+                ArmorGear.Def d = ArmorGear.def("frost", set, piece);
+                for (ItemStack it : all(sp, GearItems.armorItem(d))) {
+                    ArmorData.Data data = ArmorData.of(it);
+                    h.assertTrue("transcend".equals(data.grade()) && data.subs().size() == 4, "set piece " + piece + " " + data);
+                    pieces++;
+                }
+            }
+            h.assertTrue(pieces == 4, "whole set = four pieces " + pieces);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.pieceSlot("helmet"), null);
+            h.assertTrue(all(sp, GearItems.armorItem(ArmorGear.def("frost", set, "helmet"))).size() == 2, "one piece");
+            // 아티팩트 · 유물 (두 쪽)
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.HOME_ACCESSORIES, null);
+            mmorpg.core.Artifacts.Art art = mmorpg.core.Artifacts.all().get(mmorpg.core.Artifacts.all().size() - 1);
+            for (mmorpg.core.Artifacts.Art a : mmorpg.core.Artifacts.all()) {
+                int at = mmorpg.fabric.gear.GearAdmin.accessorySlot(a.id());
+                h.assertTrue(at >= 0 && at % 9 < 8 && !slotName(chestOf(sp), at).isEmpty(), "accessory cell " + a.id());
+            }
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.accessorySlot(art.id()), null);
+            h.assertTrue(all(sp, GearItems.byId(art.id())).size() == 1, "accessory taken " + art.id());
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.HOME_RELICS, null);
+            java.util.List<mmorpg.core.Relics.Relic> relics = mmorpg.core.Relics.all();
+            int onFirst = 0, onSecond = 0;
+            for (mmorpg.core.Relics.Relic r : relics) {
+                int a = mmorpg.fabric.gear.GearAdmin.relicSlot(r.id(), 0), b = mmorpg.fabric.gear.GearAdmin.relicSlot(r.id(), 1);
+                h.assertTrue((a >= 0) != (b >= 0) && Math.max(a, b) % 9 < 8, "relic on one page " + r.id() + " " + a + " " + b);
+                if (a >= 0) onFirst++;
+                else onSecond++;
+            }
+            h.assertTrue(onFirst == relics.size() / 2 && onSecond == relics.size() - relics.size() / 2, "relic pages " + onFirst + " / " + onSecond);
+            mmorpg.core.Relics.Relic last = relics.get(relics.size() - 1);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.PAGE, null);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.relicSlot(last.id(), 1), null);
+            h.assertTrue(all(sp, GearItems.byId(last.id())).size() == 1, "relic taken from page two " + last.id());
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null);
+            // 룬 (여덟 계열씩 쪽 · 한정 룬은 초월만): 모든 룬이 한 쪽에만, 서로 다른 칸
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.HOME_RUNES, null);
+            h.assertTrue(st.page == mmorpg.fabric.gear.GearAdmin.Page.RUNES && st.sub == 0, "runes page " + st.page);
+            java.util.Map<Integer, java.util.Set<Integer>> runeCells = new java.util.HashMap<>();
+            int runeCount = 0;
+            String firstFamily = null, limitedFamily = null;
+            for (String fam : mmorpg.core.Runes.ACTIVE_FAMILIES) {
+                if (mmorpg.core.Runes.hidden(fam)) continue;
+                if (firstFamily == null) firstFamily = fam;
+                if (mmorpg.core.Runes.limited(fam)) limitedFamily = fam;
+                for (String g : mmorpg.core.Runes.GRADE_ORDER) {
+                    if (mmorpg.fabric.rune.RuneItems.stack(fam, g).isEmpty()) continue;
+                    runeCount++;
+                    int p0 = mmorpg.fabric.gear.GearAdmin.runeSlot(fam, g, 0), p1 = mmorpg.fabric.gear.GearAdmin.runeSlot(fam, g, 1);
+                    int page = p0 >= 0 ? 0 : 1, cellAt = Math.max(p0, p1);
+                    h.assertTrue((p0 >= 0) != (p1 >= 0) && cellAt % 9 < 8 && runeCells.computeIfAbsent(page, k -> new java.util.HashSet<>()).add(cellAt),
+                            "rune cell " + fam + " " + g + " " + p0 + " " + p1);
+                }
+            }
+            h.assertTrue(runeCount >= 40 && firstFamily != null && limitedFamily != null, "runes listed " + runeCount);
+            mmorpg.fabric.rune.RuneItem firstRune = mmorpg.fabric.rune.RuneItems.byId(mmorpg.core.Runes.runeId(firstFamily, "common"));
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.runeSlot(firstFamily, "common", 0), null);
+            h.assertTrue(firstRune != null && all(sp, firstRune).size() == 1, "rune taken " + firstFamily);
+            int limitedPage = mmorpg.fabric.gear.GearAdmin.runeSlot(limitedFamily, "transcend", 0) >= 0 ? 0 : 1;
+            if (limitedPage == 1) Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.PAGE, null);
+            h.assertTrue(st.sub == limitedPage, "rune page " + st.sub);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.runeSlot(limitedFamily, "transcend", limitedPage), null);
+            h.assertTrue(all(sp, mmorpg.fabric.rune.RuneItems.byId(mmorpg.core.Runes.runeId(limitedFamily, "transcend"))).size() == 1, "limited rune taken " + limitedFamily);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null); // 처음 쪽의 닫기
+            h.assertTrue(!Forms.pending(sp), "close button closes the box");
+
+            // /부옵션: 손에 든 레바테인 검
+            ItemStack sword = got.get(0);
+            int at = -1;
+            for (int i = 0; i < inv.getContainerSize() && at < 0; i++) if (inv.getItem(i) == sword) at = i;
+            ItemStack held = inv.getItem(at).copy();
+            inv.setItem(at, ItemStack.EMPTY);
+            inv.setItem(0, held);
+            inv.setSelectedSlot(0);
+            commands.performPrefixedCommand(op, "부옵션 비우기");
+            String lore = String.join("\n", Weapons.weaponTip(lae.weapon(), false, 0, mmorpg.fabric.gear.WeaponData.subsOrNull(inv.getItem(0))));
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).isEmpty() && !lore.contains("부옵션") && !lore.contains("굴림"), "clear: no subs, no sub section\n" + lore);
+            commands.performPrefixedCommand(op, "부옵션 추가 치명타피해 50");
+            commands.performPrefixedCommand(op, "부옵션 추가 atk 12.34");
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).equals(java.util.List.of(new ArmorGear.Sub("critDmg", 50), new ArmorGear.Sub("atk", 12.3))),
+                    "add (Korean name · English key · 0.1 step) " + mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)));
+            commands.performPrefixedCommand(op, "부옵션 바꾸기 1 보스피해 30");
+            commands.performPrefixedCommand(op, "부옵션 바꾸기 2 7");
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).equals(java.util.List.of(new ArmorGear.Sub("boss", 30), new ArmorGear.Sub("atk", 7))),
+                    "set line · value only " + mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)));
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.totals(inv.getItem(0)).getOrDefault("boss", 0.0) == 30, "a sub that weapons never roll still counts");
+            commands.performPrefixedCommand(op, "subopt remove 1");
+            commands.performPrefixedCommand(op, "부옵션 바꾸기 5 7"); // 없는 줄: 그대로
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).equals(java.util.List.of(new ArmorGear.Sub("atk", 7))), "remove (English) · missing line ignored");
+            commands.performPrefixedCommand(op, "부옵션 최대");
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).get(0).value() == mmorpg.core.WeaponConcepts.subRange("atk", 60)[1], "max");
+            for (int i = 0; i < 8; i++) commands.performPrefixedCommand(op, "부옵션 추가 공격력 1");
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == mmorpg.fabric.gear.GearAdmin.MAX_LINES, "at most eight lines");
+            commands.performPrefixedCommand(op, "부옵션 굴리기");
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == 4, "reroll by the grade count");
+            // 권한 없는 사람은 못 씀
+            commands.performPrefixedCommand(sp.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.ALL), "부옵션 비우기");
+            commands.performPrefixedCommand(sp.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.ALL), "장비꺼내기");
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == 4 && !Forms.pending(sp), "players without permission cannot use either command");
+            // 갑옷 (손) — 비우면 부옵션 칸 없음 (fixed) · % 이름
+            ItemStack chest = all(sp, GearItems.armorItem(ArmorGear.def("frost", set, "chest"))).get(0).copy();
+            inv.setItem(0, chest);
+            commands.performPrefixedCommand(op, "부옵션 비우기");
+            ArmorData.Data cleared = ArmorData.of(inv.getItem(0));
+            String armorLore = String.join("\n", ((RpgArmorItem) inv.getItem(0).getItem()).lore(inv.getItem(0)));
+            h.assertTrue(cleared.fixed() && cleared.subs().isEmpty() && "transcend".equals(cleared.grade()) && !armorLore.contains("굴림") && !armorLore.contains("부옵션"),
+                    "armor cleared: no sub section\n" + armorLore);
+            commands.performPrefixedCommand(op, "부옵션 추가 체력% 5");
+            commands.performPrefixedCommand(op, "부옵션 추가 쿨감 3");
+            h.assertTrue(ArmorData.of(inv.getItem(0)).subs().equals(java.util.List.of(new ArmorGear.Sub("hpPct", 5), new ArmorGear.Sub("cdr", 3))),
+                    "armor add (% name · alias) " + ArmorData.of(inv.getItem(0)).subs());
+            // 장신구: 바뀌는 것 없음
+            inv.setItem(0, new ItemStack(GearItems.byId(art.id())));
+            h.assertTrue(commands.getDispatcher().execute("부옵션 비우기", op) == 0, "accessories have no subs");
+            // 한국어 이름은 서로 다르고 부옵션 풀은 모두 이름이 있음
+            Map<String, String> names = mmorpg.fabric.gear.GearAdmin.kindNames();
+            for (String k : ArmorGear.subKinds()) h.assertTrue(names.containsValue(k) && names.get(k).equals(k), "kind name " + k);
+            for (String k : mmorpg.core.WeaponConcepts.subKinds("wand")) h.assertTrue(names.containsValue(k), "weapon kind name " + k);
+            h.assertTrue("critDmg".equals(names.get("치명타피해")) && "hpPct".equals(names.get("체력%")) && "hp".equals(names.get("체력")) && "cdr".equals(names.get("쿨감")),
+                    "Korean names " + names.keySet());
+            mmorpg.fabric.Mmorpg.LOG.info("[gear-test] OK gear box: home · " + mmorpg.core.WeaponConcepts.all().size() + " concepts · weapon grid · random / max / none · +5 / +10 · islands · sets · whole set · accessories · artifact pages · runes (pages · limited) · close; subopt: clear · add · set · value · remove · max · 8 lines · reroll · armor fixed · names");
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            Forms.HEADLESS.remove(sp.getUUID());
+            inv.clearContent();
+        }
+        done(h, sp);
+    }
 }

@@ -482,6 +482,11 @@ public final class ArmorGear {
 
     // ------------------------------------------------------------------ 글자
 
+    /** 스탯 이름이 있는 옵션 종류 모두 (stats — 주옵션 · 부옵션 · 능력에 쓰는 것, 적힌 차례 — 2026-12-23 운영자 부옵션 명령어가 고를 수 있는 것) */
+    public static List<String> statKinds() {
+        return new ArrayList<>(CFG.obj("stats").keys());
+    }
+
     public static String statName(String kind) {
         Obj s = CFG.obj("stats").objOrNull(kind);
         return s == null ? kind : s.str("name");
@@ -618,6 +623,14 @@ public final class ArmorGear {
 
     /** worn = 보는 사람이 입은 같은 특수 능력 초월 부위 수 (단계 값에서 그 단계만 밝게 — 모르면 -1) */
     public static List<String> lore(Def d, String grade, List<Sub> subs, int enh, int worn) {
+        return lore(d, grade, subs, enh, worn, false);
+    }
+
+    /**
+     * fixed = 부옵션이 정해진 아이템 (2026-12-23 운영자 부옵션 명령어 — 빈 목록이면 부옵션 없는 갑옷: 부옵션 칸을 그리지 않음). false 면 빈 목록 = 아직 굴리지 않은
+     * 견본 ("얻을 때 N개 굴림" — 상점 · 창작 탭)
+     */
+    public static List<String> lore(Def d, String grade, List<Sub> subs, int enh, int worn, boolean fixed) {
         List<String> out = new ArrayList<>();
         Concept c = concept(d.concept());
         Island i = island(d.island());
@@ -630,7 +643,7 @@ public final class ArmorGear {
         // 2026-12-11 깡 컨셉 (「무쇠」): 주옵션 자리에 "깡 방어" — 무기의 깡공 컨셉과 같은 모양 (WeaponConcepts.lore)
         out.add(c.raw() ? "§r§6§l깡 방어" : "§r§6§l주옵션");
         out.add("§r§e  ◆ §l" + line(c.stat(), mainValue(d, grade, enh)));
-        if (!subs.isEmpty() || subCount(grade) > 0) {
+        if (!subs.isEmpty() || !fixed && subCount(grade) > 0) {
             out.add(RULE);
             out.add("§r§3부옵션");
             if (subs.isEmpty()) out.add("§r§8  얻을 때 " + subCount(grade) + "개 굴림");
