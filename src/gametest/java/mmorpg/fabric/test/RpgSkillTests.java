@@ -147,7 +147,7 @@ public final class RpgSkillTests {
         h.assertTrue(nums.size() == 1, "one number, got " + nums.size());
         String text = nums.get(0).getText().getString();
         // 2026-11-11 숫자 색 규칙: 무속성 · 치명타 아님 = 흰색 (예전 룬 노랑 §e 대신)
-        String n1 = mmorpg.core.Units.text(12.34, "12.3"); // 2026-12-23 보이는 숫자 × Units.HP
+        String n1 = mmorpg.core.Units.text((float) 12.34, "12.3"); // 2026-12-23 보이는 숫자 × Units.HP (피해는 float 로 들어감 — 45.67f × 250 = 11,417.4995)
         h.assertTrue(text.contains(n1) && colorOf(nums.get(0), n1) == DamageNumbers.WHITE, "rune number white: " + text + " " + colorOf(nums.get(0), n1));
         // 무적 시간 안의 두 번째 (같은 양) 는 들어가지 않음
         h.assertFalse(Kit.applySkillDamage(sp, z, 12.34, false, Kit.Cause.ATTACK, null), "blocked by i-frames");
@@ -155,15 +155,15 @@ public final class RpgSkillTests {
         // 치명타 = 노랑, 원소 피해 = 원소 색 (치명타 = 짙게)
         Husk z2 = dummy(h, 6.5, 2, 3.5);
         h.assertTrue(Kit.applySkillDamage(sp, z2, 23.45, true, Kit.Cause.ATTACK, DamageNumbers.Style.RUNE), "crit damage applied");
-        String n2 = mmorpg.core.Units.text(23.45, "23.5");
+        String n2 = mmorpg.core.Units.text((float) 23.45, "23.5");
         h.assertTrue(numberColor(h, z2, n2) == DamageNumbers.YELLOW, "crit number yellow " + numberColor(h, z2, n2));
         Husk z3 = dummy(h, 3.5, 2, 6.5);
         mmorpg.fabric.job.ElementSystem.with("fire", 10, false, () -> Kit.applySkillDamage(sp, z3, 34.56, false, Kit.Cause.ATTACK, DamageNumbers.Style.RUNE));
-        int fire = numberColor(h, z3, mmorpg.core.Units.text(34.56, "34.6"));
+        int fire = numberColor(h, z3, mmorpg.core.Units.text((float) 34.56, "34.6"));
         h.assertTrue(!mmorpg.core.Elements.on() || fire == DamageNumbers.ruleColor(false, "fire"), "fire number orange " + Integer.toHexString(fire));
         Husk z4 = dummy(h, 6.5, 2, 6.5);
         mmorpg.fabric.job.ElementSystem.with("ice", 10, false, () -> Kit.applySkillDamage(sp, z4, 45.67, true, Kit.Cause.ATTACK, DamageNumbers.Style.RUNE));
-        int ice = numberColor(h, z4, mmorpg.core.Units.text(45.67, "45.7"));
+        int ice = numberColor(h, z4, mmorpg.core.Units.text((float) 45.67, "45.7"));
         h.assertTrue(!mmorpg.core.Elements.on() || ice == DamageNumbers.ruleColor(true, "ice"), "ice crit number deep blue " + Integer.toHexString(ice));
         h.assertTrue(DamageNumbers.ruleColor(true, "ice") != DamageNumbers.ruleColor(false, "ice"), "crit element color differs");
         done(h, sp);
