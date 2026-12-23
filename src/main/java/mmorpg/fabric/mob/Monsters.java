@@ -1537,15 +1537,45 @@ public final class Monsters {
 
     // ------------------------------------------------------------ 이름표 (monsterLabel · refreshTag · hp.js 이름표 새로 고침)
 
-    /** 이름표: "Lv.8 굴론" (노란 레벨 + 흰 이름), 다쳤으면 아래 줄에 체력 막대 20칸 (절반 넘게 초록, 1/4 넘게 노랑, 그 아래 빨강) */
+    /**
+     * 이름표: "Lv.8 굴론" (노란 레벨 + 흰 이름), 다쳤으면 아래 줄에 체력 막대. 2026-12-24 (사용자 피드백 "체력바가 싼티남" · "바코드 모양이 싼티난다"):
+     * 예전 '|' 글자 20개 대신 막대 그림 한 글자 (글꼴 rpg:nbar — tools/nameplate_bar.py, 채움 0 ~ {@link #NBAR_INNER} 칸) — 글자 안에서는 {@link #BAR_MARK} + 채움,
+     * 머리 위 글자 표시 엔티티에 보낼 때 그림 글자로 ({@link #labelComponent})
+     */
     public static String monsterLabel(Kind k, double hp, double max) {
         String head = "§eLv." + k.level() + " §f" + k.name();
         if (!(max > 0) || hp >= max - 1e-6) return head;
-        int n = HP_BAR;
         double r = Math.max(0, hp) / max;
-        int filled = (int) Math.min(n, Math.max(hp > 0 ? 1 : 0, Math.round(r * n)));
-        String col = r > 0.5 ? "§a" : r > 0.25 ? "§e" : "§c";
-        return head + "\n" + col + "|".repeat(filled) + "§8" + "|".repeat(n - filled);
+        int filled = (int) Math.min(NBAR_INNER, Math.max(hp > 0 ? 1 : 0, Math.round(r * NBAR_INNER)));
+        return head + "\n" + BAR_MARK + filled;
+    }
+
+    /** 이름표 막대 줄의 표시 (글자 안 — 화면에는 그림) */
+    public static final String BAR_MARK = "\u0001nbar:";
+    /** 막대 안쪽 칸 수 (그림 글자 = 채움 칸 수마다 하나) */
+    public static final int NBAR_INNER = 48;
+    static final char NBAR_FIRST = '\uE700';
+    static final net.minecraft.network.chat.FontDescription NBAR_FONT = new net.minecraft.network.chat.FontDescription.Resource(mmorpg.fabric.Mmorpg.rpg("nbar"));
+
+    /** 이름표 글자 → 화면 글자 (막대 줄 = rpg:nbar 의 그림 한 글자, 나머지는 서식 글자 그대로) */
+    public static Component labelComponent(String text) {
+        int i = text.indexOf("\n" + BAR_MARK);
+        if (i < 0) return Component.literal(BedrockText.toJava(text));
+        String digits = text.substring(i + 1 + BAR_MARK.length()).replaceAll("[^0-9].*$", "");
+        int fill = digits.isEmpty() ? 0 : Math.max(0, Math.min(NBAR_INNER, Integer.parseInt(digits)));
+        net.minecraft.network.chat.MutableComponent out = Component.literal(BedrockText.toJava(text.substring(0, i)) + "\n");
+        out.append(Component.literal(String.valueOf((char) (NBAR_FIRST + fill)))
+                .withStyle(net.minecraft.network.chat.Style.EMPTY.withFont(NBAR_FONT).withColor(0xFFFFFF)));
+        return out;
+    }
+
+    /** 막대 줄의 채움 칸 (이름표 글자에서 — 막대가 없으면 -1, 시험용) */
+    public static int barFill(String label) {
+        if (label == null) return -1;
+        int i = label.indexOf(BAR_MARK);
+        if (i < 0) return -1;
+        String digits = label.substring(i + BAR_MARK.length()).replaceAll("[^0-9].*$", "");
+        return digits.isEmpty() ? -1 : Integer.parseInt(digits);
     }
 
     /** 지금 머리 위 글자 (베드락 서식 — 없으면 null) */
@@ -1571,7 +1601,7 @@ public final class Monsters {
         if (!(m.level() instanceof ServerLevel level) || m.isRemoved()) return;
         Display.TextDisplay before = m.label;
         Display.TextDisplay td = ensureLabel(m, level);
-        if (td != null && (!same || td != before)) td.setText(Component.literal(BedrockText.toJava(text)));
+        if (td != null && (!same || td != before)) td.setText(labelComponent(text));
     }
 
     /** 이름표 엔티티: 타고 있는 것을 이어 쓰고 (다시 불러온 몬스터 — 남는 것은 치움), 없으면 만들어 태움 */

@@ -1507,6 +1507,12 @@
     "fromLevel": 1,
     "toLevel": 60
   },
+  "BOSS_PARTY": {
+    "_comment": "2026-12-24 파티별 보스 체력 (사용자 피드백 '파티별 보스 체력 개선' · 카드 '한 명마다 +100%'): 체력 = 혼자 기준 × (1 + perPlayer × (인원 − 1)), 월드 보스는 partySize 인원 기준 체력이라 (인원 몫) / (설정 인원 몫). 인원 = 결계가 닫힐 때 참가자 (fabric Bosses.partyHp)",
+    "perPlayer": 1,
+    "maxPlayers": 8,
+    "partySize": {"void_knight": 4, "hel": 6}
+  },
   "MAGIC_WEAPON": {
     "_comment": "2026-12-23 완드 · 홀 = 마력 +N (사용자 '완드에 공격력 말고 마력 깡스탯으로 바꾸자 홀도 똑같이 하고' · 카드 '마력 스탯에 더함'): core MagicWeapons. 마법 평타 = 마력 합 × (그 레벨 일반 무기 공격력 × 1포인트당 %), N = 공격력 배율 × (1/p + 기준 마력) − 기준 마력, 기준 마력 = 무기 레벨 × refPerLevel (60렙 스탯 180 — 예전 피해와 같은 자리)",
     "types": ["wand", "scepter"],

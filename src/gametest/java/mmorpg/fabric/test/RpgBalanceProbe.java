@@ -140,11 +140,13 @@ public final class RpgBalanceProbe {
         });
         h.runAfterDelay(FULL_TICKS + 30, () -> {
             double skillDps = TestDummies.dealt(z) / (FULL_TICKS / 20.0);
+            double runeDps = TestDummies.dealtByRune(z) / (FULL_TICKS / 20.0); // 2026-12-24 직업 : 룬 몫
             double skillBurst = burst[0] / (BURST_TICKS / 20.0);
             ArmorGear.Island i = ArmorGear.islandAtMost(lv);
-            LOG.info("[balance] lv={} job={} weapon={} armor={}:{} stats=str{}/dex{} hit={} crit={} critMult={} hitAvg={} speed={} interval={} basicDps={} skillDps={} skillBurst={} total={} runes={} maxHp={}",
+            LOG.info("[balance] lv={} job={} weapon={} armor={}:{} stats=str{}/dex{} hit={} crit={} critMult={} hitAvg={} speed={} interval={} basicDps={} skillDps={} skillBurst={} total={} runes={} maxHp={} runeDps={} jobDps={} share={}",
                     lv, job, w.id(), i == null ? "-" : i.key(), concept, (int) Math.round(pts * 0.45), pts - (int) Math.round(pts * 0.45), r1(hit), r1(crit * 100), r1(critMult),
-                    r1(hitAvg), r1(speed), interval, r1(basicDps), r1(skillDps), r1(skillBurst), r1(basicDps + skillDps), rs.size(), r1(sp.getMaxHealth()));
+                    r1(hitAvg), r1(speed), interval, r1(basicDps), r1(skillDps), r1(skillBurst), r1(basicDps + skillDps), rs.size(), r1(sp.getMaxHealth()), r1(runeDps),
+                    r1(skillDps - runeDps), r1(skillDps > 0 ? (skillDps - runeDps) / skillDps * 100 : 0));
             h.assertTrue(basicDps > 0 && skillDps > 0, "dealt damage: basic " + basicDps + " · skills " + skillDps);
             RpgJobTests.cleanup(sp);
             z.discard();

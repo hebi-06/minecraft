@@ -51,6 +51,7 @@ import mmorpg.fabric.Tasks;
 import mmorpg.fabric.economy.Wallet;
 import mmorpg.fabric.gear.GearItems;
 import mmorpg.fabric.mob.BedrockMob;
+import mmorpg.fabric.mob.RpgEntities;
 import mmorpg.fabric.mob.RpgBoss;
 import mmorpg.fabric.nav.Nav;
 import mmorpg.fabric.npc.NpcData;
@@ -289,6 +290,8 @@ public final class Bosses {
         public long limitAt;
         public long doomAt;
         public long timeoutAt;
+        /** 2026-12-24 파티별 체력 (partyHp): 셈한 인원 (0 = 아직) */
+        public int partyN;
     }
 
     /** 날아가는 원거리 견제: 던진 마리 · 떨어질 자리 · 떨어지는 틱 · 모양 */
@@ -606,10 +609,50 @@ public final class Bosses {
         }
         enc.state = "fight";
         sound(enc, snd(enc, "roar"), c, 0.8, 1);
+        // 2026-12-24 결계 닫기 · 파티별 체력 (모듈 시작 전 — 체력 몫을 보는 패턴이 늘어난 체력을 보게). 원에 아무도 없으면 lock 이 싸움을 거둠
+        if (enc.locked != null) BossFields.lock(enc);
+        if (!enc.alive || encs.get(enc.a) != enc) return;
+        partyHp(enc);
         // 2026-12-23 입장 연출 (BossIntro — 사용자 "모든 보스들 입장했을때 보스 입장 연출이 나왔으면 좋겠음 신들처럼"): 제 등장이 없는 보스는 연출 동안 가만히 · 무적 —
         // 싸움 시작 (모듈 · 제한 시간) 은 연출이 끝난 뒤
         if (BossIntro.begin(enc, now)) return;
         startFight(enc, now);
+    }
+
+    /** 파티별 체력 설정 (BOSS_PARTY — rules_more) */
+    private static final Obj PARTY = mmorpg.core.Rules.get().root().objOrNull("BOSS_PARTY");
+
+    /**
+     * 2026-12-24 파티별 보스 체력 (사용자 피드백 "파티별 보스 체력 개선" · 카드 "한 명마다 +100%"): 체력 = 혼자 기준 × (1 + perPlayer × (인원 − 1)).
+     * 월드 보스 (partySize — 공허의 기사 4 · 헬 6) 는 그 인원 기준으로 맞춘 체력이라 (인원 몫) / (설정 인원 몫). 이야기 · 신의 시험 싸움은 그대로.
+     * 인원 = 결계가 닫힐 때 참가자 (보스 필드) · 아니면 싸움터 안의 사람 (제단 · 시험) — maxPlayers 까지
+     */
+    public static double partyMult(Obj def, String key, int n) {
+        if (PARTY == null || def == null || def.truthy("trial") || def.truthy("story") || def.truthy("scene") || isStoryEnd(def)) return 1;
+        double per = PARTY.numOr("perPlayer", 1);
+        int cap = (int) PARTY.numOr("maxPlayers", 8);
+        int m = Math.max(1, Math.min(cap, n));
+        Obj sizes = PARTY.objOrNull("partySize");
+        double designed = sizes == null ? 1 : sizes.numOr(key, 1);
+        return (1 + per * (m - 1)) / (1 + per * (designed - 1));
+    }
+
+    /** 나온 마리들의 최대 · 지금 체력을 인원에 맞춤 (한 번) */
+    static void partyHp(Enc enc) {
+        if (enc.partyN > 0) return;
+        int n = enc.locked != null ? enc.locked.size() : BossKit.fighters(enc).size();
+        enc.partyN = Math.max(1, n);
+        double k = partyMult(enc.def, enc.key, enc.partyN);
+        if (Math.abs(k - 1) < 1e-9) return;
+        for (Unit u : enc.units) {
+            if (u.boss == null) continue;
+            net.minecraft.world.entity.ai.attributes.AttributeInstance a = u.boss.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            if (a == null) continue;
+            double max = Math.max(1, Math.min(RpgEntities.MAX_HEALTH_CAP, a.getBaseValue() * k));
+            a.setBaseValue(max);
+            u.boss.setHealth((float) max);
+        }
+        if (enc.partyN > 1) say(enc, "§6[보스] §f" + enc.partyN + "명이 함께 싸웁니다 §8· §7체력 ×" + Js.str(Math.round(k * 10) / 10.0));
     }
 
     /** 싸움 시작: 모듈 시작 · 마리들의 기억 · 제한 시간 (2026-12-23 입장 연출이 보스를 붙잡았으면 연출이 끝난 뒤 — BossIntro.finish) */

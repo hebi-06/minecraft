@@ -20,6 +20,8 @@ final class TestDummies {
     private static final Map<UUID, Double> DEALT = new ConcurrentHashMap<>();
     /** 0.50.0 때린 이가 있는 피해만 (벽 속 숨막힘 · 떨어짐 등 주변 피해 빼고 — 직업 시간 시험이 스킬의 타격 틱만 재게) */
     private static final Map<UUID, Double> BY = new ConcurrentHashMap<>();
+    /** 2026-12-24 룬이 준 피해만 (Tasks.rune — 룬을 쓰는 동안 · 뒤에 나가는 타격도) — 직업 : 룬 몫 재기 (RpgBalanceProbe) */
+    private static final Map<UUID, Double> RUNE = new ConcurrentHashMap<>();
     private static boolean installed;
 
     /** 서버 스레드에서 한 번 (여러 번 불러도 됨) */
@@ -30,6 +32,7 @@ final class TestDummies {
             if (!e.entityTags().contains(TAG)) return;
             DEALT.merge(e.getUUID(), (double) taken, Double::sum);
             if (source.getEntity() != null) BY.merge(e.getUUID(), (double) taken, Double::sum);
+            if (mmorpg.fabric.Tasks.rune() != null) RUNE.merge(e.getUUID(), (double) taken, Double::sum);
             e.setHealth(e.getMaxHealth());
         });
         ServerLivingEntityEvents.ALLOW_DEATH.register((e, source, amount) -> {
@@ -62,8 +65,14 @@ final class TestDummies {
         return BY.getOrDefault(e.getUUID(), 0.0);
     }
 
+    /** 이 과녁이 룬에게 받은 합 */
+    static double dealtByRune(LivingEntity e) {
+        return RUNE.getOrDefault(e.getUUID(), 0.0);
+    }
+
     static void reset() {
         DEALT.clear();
         BY.clear();
+        RUNE.clear();
     }
 }

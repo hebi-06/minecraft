@@ -141,6 +141,23 @@ public final class RpgBossTests {
     // ------------------------------------------------------------ 시험
 
     /** 소리 이름: 보스 10종 · 엔진 · 상태가 쓰는 베드락 소리 모두 자바 소리로 풀림, 맞는 상자 (감옥 1.6×2.6), 모듈 등록, /boss altar · list */
+    /** 2026-12-24 파티별 보스 체력 (사용자 "파티별 보스 체력 개선" · 카드 "한 명마다 +100%"): 필드 보스 × 인원 · 월드 보스는 설정 인원 몫 · 시험 · 이야기는 그대로 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 20)
+    public void partyHpScales(GameTestHelper h) {
+        mmorpg.core.Obj sc = Arena.BOSSES.obj("scarecrow_king");
+        h.assertTrue(Math.abs(Bosses.partyMult(sc, "scarecrow_king", 1) - 1) < 1e-9 && Math.abs(Bosses.partyMult(sc, "scarecrow_king", 4) - 4) < 1e-9,
+                "field boss × n (" + Bosses.partyMult(sc, "scarecrow_king", 4) + ")");
+        h.assertTrue(Math.abs(Bosses.partyMult(sc, "scarecrow_king", 20) - 8) < 1e-9, "capped at 8 players");
+        mmorpg.core.Obj vk = Arena.BOSSES.obj("void_knight");
+        h.assertTrue(Math.abs(Bosses.partyMult(vk, "void_knight", 4) - 1) < 1e-9 && Math.abs(Bosses.partyMult(vk, "void_knight", 1) - 0.25) < 1e-9,
+                "world boss = share of 4 (" + Bosses.partyMult(vk, "void_knight", 1) + ")");
+        for (String k : Arena.BOSSES.keys()) {
+            mmorpg.core.Obj d = Arena.BOSSES.obj(k);
+            if (d.truthy("trial") || d.truthy("story") || Bosses.isStoryEnd(d)) h.assertTrue(Bosses.partyMult(d, k, 4) == 1, k + " (trial / story) unchanged");
+        }
+        h.succeed();
+    }
+
     @GameTest(environment = "mmorpg:boss", maxTicks = 20)
     public void soundsHitboxesAndCommand(GameTestHelper h) {
         List<String> missing = new ArrayList<>();

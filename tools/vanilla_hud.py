@@ -149,8 +149,11 @@ def main():
     # 바닐라 하트 · 갑옷 · 배고픔 그림을 덮을 투명 그림 (VanillaPack — minecraft:hud/heart/* · hud/armor_* · hud/food_*)
     Image.new("RGBA", (9, 9), (0, 0, 0, 0)).save(os.path.join(OUT, "blank9.png"))
     skill_fonts, skill_glyphs = skill_sheets(chars, src)
+    import nameplate_bar  # 2026-12-24 몬스터 머리 위 체력 막대 (글꼴 rpg:nbar — tools/nameplate_bar.py)
+    skill_fonts.update(nameplate_bar.fonts(OUT))
     meta = {"providers": providers, "glyphs": glyphs, "strips": STRIPS, "lv_widths": LV_WIDTHS, "fill_w": FILL_W,
-            "skill_fonts": skill_fonts, "skill_glyphs": skill_glyphs, "skill_rows": SKILL_ROWS}
+            "skill_fonts": skill_fonts, "skill_glyphs": skill_glyphs, "skill_rows": SKILL_ROWS,
+            "nbar": {"first": nameplate_bar.FIRST, "inner": nameplate_bar.INNER, "width": nameplate_bar.W}}
     with open(os.path.join(OUT, "hud.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, separators=(",", ":"))
     print("hud glyphs", len(glyphs), "providers", len(providers))
