@@ -964,7 +964,7 @@ public final class RpgJobGallery implements FabricClientGameTest {
             case "executioner_knell" -> new double[] {7.0, 2.8, 2.0, 0.6}; // 데스 넬: 머리 위 망령 종
             case "soulreaper_scythe" -> new double[] {8.0, 3.0, 1.8, 0.6}; // 스펙트럴 사이스: 머리 위 영혼 낫날 · 둘레 5칸 휩쓸기
             case "warlock_ult" -> new double[] {9.0, 3.0, 2.4, 0.5}; // 2026-12-23 피의 창세록: 머리 위에서 내려와 씌워지는 왕관 · 둘레 7칸 피 기둥
-            case "warlock_rain" -> new double[] {8.5, 3.0, 2.0, 0.5}; // 생귄 레인: 등 뒤 창 부채 · 과녁으로 휘어 날아가는 피의 창
+            case "warlock_rain" -> new double[] {9.5, 3.2, 3.0, 0.5}; // 생귄 레인 3판: 머리 위 하늘의 피의 마법진 줄 · 과녁으로 내리꽂히는 피의 창
             case "warlock_wings" -> new double[] {6.0, 2.4, 1.8, 0.6}; // 블러드 윙: 등 뒤 박쥐 날개 — 가까이
             case "warlock_chain" -> new double[] {9.0, 3.4, 1.4, 0.5}; // 블러드 체인: 4칸 앞 둘레 6칸 피의 사슬
             case "elementalblade_ult" -> new double[] {12.0, 3.4, 4.6, 0.4}; // 2026-11-07 엘리멘탈 칼라미티: 과녁 위 6칸 다섯 원소의 칼 · 8.7칸 백금빛 대검 — 올려다봄

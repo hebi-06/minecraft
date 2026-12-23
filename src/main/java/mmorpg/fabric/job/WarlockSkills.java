@@ -220,7 +220,7 @@ final class WarlockSkills {
         Vfx.Fx fx = RuneProps.fx(level, c0, emerge + flight + 8);
         double len = 1.7;
         double sc = RuneProps.scaleFor(len, SPEAR_LEN);
-        Vec3 miss = V.up(gates.anchor, 0.2); // 과녁이 없으면 마법진 아래 땅에 꽂힘
+        Vec3 miss = V.up(gates.goal(), -0.8); // 과녁이 없으면 겨눈 곳 땅에 꽂힘
         java.util.function.Supplier<Vec3> goal = () -> e != null && e.isAlive() && !e.isRemoved() ? Kit.bodyPoint(e) : miss;
         Vec3 u0 = V.unit(V.sub(goal.get(), c0));
         Vfx.Prop p = RuneProps.prop(fx, SPEAR, V.add(c0, u0, -len * 0.45), SPEAR_MID, RuneProps.along(u0, sideOf(u0)), sc * 0.15, CRYS, CRYS_CORE);
@@ -245,7 +245,7 @@ final class WarlockSkills {
             }
             Vec3 g = goal.get();
             if (t <= emerge) {
-                // 촉부터 나옴: 마법진 (과녁 위 하늘 — 과녁을 따라옴) 가운데 뒤에서 과녁 쪽 (아래) 으로 미끄러지며 커짐 — 끝에 창의 가운데가 마법진 자리 (반쯤 나옴)
+                // 촉부터 나옴: 마법진 (머리 위 하늘 — 몸을 따라옴) 가운데 뒤에서 과녁 쪽 (앞 아래) 으로 미끄러지며 커짐 — 끝에 창의 가운데가 마법진 자리 (반쯤 나옴)
                 Vec3 c = gates.slot(gi);
                 Vec3 u = V.unit(V.sub(g, c));
                 double k = RuneSwords.ease(t / (double) emerge, "out");
@@ -281,10 +281,11 @@ final class WarlockSkills {
     }
 
     /**
-     * 생귄 레인의 피의 마법진 여섯 — 2026-12-23 2판 (사용자 "저런식 말고 위에서 진짜 아처 2차 각성 처럼 위에 마법진이 생기고 거기서 피의 창이 내려꽃아지는거임 길마매쉬
-     * 게이트오브바빌론 처럼"): 아스널 킹 트레저 레인처럼 과녁 위 하늘 (5.5칸 위 · 쓴 사람 쪽으로 물러난 활 모양 — {@link #slot}) 에 열려 과녁을 내려다봄 (아래로 기욺),
-     * 4틱에 작게서 열림 · 천천히 돎 · 과녁을 미끄러지듯 따라감 (과녁이 바뀌면 새 과녁 위로 — 과녁이 없으면 겨눈 곳 위) · 창을 쏠 때 그 마법진이 부풂 → 끝나면 오므라들며
-     * 핏방울로 흩어짐. 창세록 동안 조금 크게. (1판: 어깨 뒤 아치 — 사용자가 위에서 내리꽂히는 것을 원함)
+     * 생귄 레인의 피의 마법진 여섯 — 2026-12-23 3판 (사용자 "저런식 말고 위에서 진짜 아처 2차 각성 처럼 위에 마법진이 생기고 거기서 피의 창이 내려꽃아지는거임 길마매쉬
+     * 게이트오브바빌론 처럼" + 그림 "이런식으로" — 사람 머리 위 하늘에 넓게 한 줄, 크기 · 기울기 제각각): 쓴 사람 머리 위 (발에서 3.4 ~ 4.3칸 · 조금 뒤) 에 양옆 3칸까지
+     * 늘어선 줄 ({@link #slot} — 높이 · 앞뒤 · 크기 · 기울기를 마법진마다 조금씩 다르게 정해 둠), 과녁 (없으면 겨눈 곳) 쪽 아래를 보고 4틱에 작게서 열림 · 천천히 돎 ·
+     * 몸을 따라옴 (보는 쪽이 바뀌면 미끄러지듯 돌아감) · 창을 쏠 때 그 마법진이 부풂 → 끝나면 오므라들며 핏방울로 흩어짐. 창세록 동안 조금 크게.
+     * (1판: 어깨 뒤 아치 · 2판: 과녁 위 하늘 — 사용자 그림은 내 머리 위)
      */
     private static final class Gates {
         static final int N = 6;
@@ -298,15 +299,17 @@ final class WarlockSkills {
         final int end;
         final LivingEntity[] cur;
         final double range;
-        /** 마법진이 둘러선 땅 자리 (과녁의 발 — 틱마다 미끄러지듯 따라감) · 쓴 사람 쪽 (수평) */
-        Vec3 anchor;
+        /** 마법진마다 정해 둔 높이 (발에서) · 앞뒤 (뒤 −) · 크기 배율 · 기울기 (보는 쪽을 옆 · 위로 조금 틂) */
+        final double[] hi = new double[N];
+        final double[] back = new double[N];
+        final double[] size = new double[N];
+        final double[] tiltX = new double[N];
+        final double[] tiltY = new double[N];
+        /** 줄이 서는 앞 (수평 — 보는 쪽을 미끄러지듯 따라감) */
         Vec3 fw;
         boolean done;
 
-        /** 과녁 위 높이 · 활 모양 꼭대기 덤 · 쓴 사람 쪽으로 물러남 · 양옆 너비 */
-        static final double SKY = 5.5;
-        static final double ARCH = 1.2;
-        static final double BACK = 2.2;
+        /** 양옆 너비 (가운데에서 끝까지) */
         static final double SPREAD = 3.0;
 
         Gates(ServerPlayer sp, String life, Rain run, int end, boolean rev, LivingEntity[] cur, double range) {
@@ -316,49 +319,49 @@ final class WarlockSkills {
             this.end = end;
             this.cur = cur;
             this.range = range;
-            this.cs = RuneProps.scaleFor(rev ? 1.9 : 1.6, CIRCLE_D);
-            this.anchor = want();
-            this.fw = side(anchor);
-            this.fx = RuneProps.fx(sp.level(), anchor, end + 12);
+            this.cs = RuneProps.scaleFor(rev ? 1.75 : 1.5, CIRCLE_D);
+            this.fw = Kit.facingOf(sp);
+            for (int i = 0; i < N; i++) {
+                double u = i / (double) (N - 1) * 2 - 1;
+                hi[i] = 3.6 + 0.45 * (1 - u * u) + (Kit.rand() - 0.5) * 0.5;
+                back[i] = -0.5 + (Kit.rand() - 0.5) * 0.9;
+                size[i] = 0.8 + 0.45 * Kit.rand();
+                tiltX[i] = (Kit.rand() - 0.5) * 0.7;
+                tiltY[i] = (Kit.rand() - 0.5) * 0.5;
+            }
+            this.fx = RuneProps.fx(sp.level(), sp.position(), end + 12);
             for (int i = 0; i < N; i++) {
                 fired[i] = -100;
-                p[i] = RuneProps.prop(fx, CIRCLE, slot(i), RuneProps.MID, rot(i, 0), cs * 0.05, CIRCLE_TINT);
+                p[i] = RuneProps.prop(fx, CIRCLE, slot(i), RuneProps.MID, rot(i, 0), cs * size[i] * 0.05, CIRCLE_TINT);
             }
             fx.each(1, end, 1, this::step);
             ServerLevel lv = sp.level();
-            Vec3 top = V.up(anchor, SKY);
+            Vec3 top = V.up(sp.position(), 4.0);
             SkillFx.play(lv, "block.respawn_anchor.charge", top, 1.0, 0.7);
             SkillFx.play(lv, "block.portal.trigger", top, 0.5, 1.6);
         }
 
-        /** 마법진이 설 땅 자리: 과녁의 발 (과녁이 없으면 겨눈 곳 — 땅) */
-        Vec3 want() {
-            LivingEntity e = cur[0];
-            if (e != null && e.isAlive() && !e.isRemoved() && e.level() == sp.level()) return e.position();
-            Vec3 a = Kit.aimPoint(sp, Math.min(range, 10));
-            return new Vec3(a.x, RuneKit.groundAt(sp.level(), a, a.y), a.z);
-        }
-
-        /** 쓴 사람 → 땅 자리 (수평 · 너무 가까우면 보는 쪽) */
-        Vec3 side(Vec3 at) {
-            Vec3 d = V.flat(V.sub(at, sp.position()));
-            return V.len(d) < 1.0 ? Kit.facingOf(sp) : V.unit(d);
-        }
-
-        /** 마법진 i 의 곳: 과녁 위 SKY 칸 · 쓴 사람 쪽으로 BACK 만큼 물러난 활 모양 (가운데가 ARCH 만큼 높음 · 양 끝은 조금 더 물러남) */
+        /** 마법진 i 의 곳: 머리 위 하늘 (높이 hi · 앞뒤 back) 에 양옆으로 늘어선 줄 (−SPREAD ~ +SPREAD) */
         Vec3 slot(int i) {
             double u = i / (double) (N - 1) * 2 - 1;
             Vec3 rt = V.rightOf(fw);
-            Vec3 at = V.up(anchor, SKY + ARCH * (1 - u * u));
-            return V.add(V.add(at, fw, -BACK * (0.75 + 0.35 * u * u)), rt, u * SPREAD);
+            return V.add(V.add(V.up(sp.position(), hi[i]), fw, back[i]), rt, u * SPREAD);
         }
 
-        /** 마법진 i 가 보는 쪽: 과녁 몸 가운데 (과녁이 없으면 땅 자리 1칸 위) */
-        Vec3 aim(int i) {
+        /** 겨눌 곳: 과녁 몸 가운데 (없으면 겨눈 곳 — 앞 10칸까지 · 땅 1칸 위) */
+        Vec3 goal() {
             LivingEntity e = cur[0];
-            Vec3 goal = e != null && e.isAlive() && !e.isRemoved() && e.level() == sp.level() ? Kit.bodyPoint(e) : V.up(anchor, 1.0);
-            Vec3 d = V.sub(goal, slot(i));
-            return V.len(d) < 1e-3 ? new Vec3(0, -1, 0) : V.unit(d);
+            if (e != null && e.isAlive() && !e.isRemoved() && e.level() == sp.level()) return Kit.bodyPoint(e);
+            Vec3 a = Kit.aimPoint(sp, Math.min(range, 10));
+            return new Vec3(a.x, RuneKit.groundAt(sp.level(), a, a.y) + 1.0, a.z);
+        }
+
+        /** 마법진 i 가 보는 쪽: 겨눌 곳 (마법진마다 옆 · 위로 조금 틀어 제각각 기울어 보이게) */
+        Vec3 aim(int i) {
+            Vec3 d = V.sub(goal(), slot(i));
+            d = V.len(d) < 1e-3 ? fw : V.unit(d);
+            Vec3 side = V.rightOf(V.len(V.flat(d)) < 1e-3 ? fw : V.unit(V.flat(d)));
+            return V.unit(V.add(V.add(d, side, tiltX[i]), V.UP, tiltY[i]));
         }
 
         /** 마법진 i 의 회전: 앞면 (+Z) 이 aim · 그 둘레로 spin 도 돎 */
@@ -388,15 +391,13 @@ final class WarlockSkills {
                 return;
             }
             double g = RuneSwords.ease(Math.min(1, t / 4.0), "out");
-            // 과녁을 미끄러지듯 따라감 (한 틱에 남은 거리의 30% · 쓴 사람 쪽도 천천히)
-            Vec3 w = want();
-            anchor = V.lerp(anchor, w, 0.3);
-            Vec3 nf = V.lerp(fw, side(anchor), 0.2);
-            fw = V.len(nf) < 1e-3 ? side(anchor) : V.unit(nf);
+            // 보는 쪽을 미끄러지듯 따라감 (한 틱에 25% — 돌아서면 줄이 하늘에서 천천히 돎)
+            Vec3 nf = V.lerp(fw, Kit.facingOf(sp), 0.25);
+            fw = V.len(nf) < 1e-3 ? Kit.facingOf(sp) : V.unit(nf);
             for (int i = 0; i < N; i++) {
                 int since = t - fired[i];
                 double puff = since >= 0 && since < 4 ? 1.22 - 0.055 * since : 1;
-                p[i].to(slot(i), rot(i, t * 4.0 + i * 60), cs * (0.05 + 0.95 * g) * puff, 1);
+                p[i].to(slot(i), rot(i, t * 4.0 + i * 60), cs * size[i] * (0.05 + 0.95 * g) * puff, 1);
             }
             if (t >= end) finish(t);
         }
@@ -407,7 +408,7 @@ final class WarlockSkills {
             ServerLevel lv = sp.level();
             for (int i = 0; i < N; i++) {
                 Vec3 at = p[i].pos();
-                p[i].to(at, null, cs * 0.05, 5);
+                p[i].to(at, null, cs * size[i] * 0.05, 5);
                 if (i % 2 == 0) JobFx.burst(lv, at, 0.45, BLOOD, BLOOD_CORE, 0.22, Opt.empty());
             }
             fx.keep(8);
