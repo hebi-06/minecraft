@@ -514,11 +514,11 @@ public final class RpgBossTests {
         String[] hold = new String[1];
         Arena.Altar a = field(level, 7, hold);
         ServerPlayer p1 = RpgGearTests.player(h);
-        put(p1, a, 0, 13);
+        put(p1, a, 0, 19); // 2026-12-23 필드 넓히기: 먼 사람 기준 far.from 10 → 15 — 13 → 19
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             freeze(enc, 1000);
-            near(p1, enc.boss, a, 0, 13);
+            near(p1, enc.boss, a, 0, 19);
             List<ServerPlayer> far = Bosses.farTargets(enc, BossKit.fighters(enc), p -> true);
             h.assertTrue(far.contains(p1), "far target " + far);
             float hp = p1.getHealth();
@@ -709,11 +709,11 @@ public final class RpgBossTests {
         String[] hold = new String[1];
         Arena.Altar a = field(level, 8, hold);
         ServerPlayer p1 = RpgGearTests.player(h);
-        put(p1, a, 0, 12);
+        put(p1, a, 0, 19); // 2026-12-23 필드 넓히기: 먼 사람 기준 far.from 10 → 15 — 12 → 19
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.runAfterDelay(64, () -> {
             freeze(enc, 1000);
-            near(p1, enc.boss, a, 0, 12);
+            near(p1, enc.boss, a, 0, 19);
             int hidden0 = BossKit.hiddenHints;
             BossKit.hintFace(p1, "§6§l시험 안내", Opt.of("dist", 2.2, "up", 0.3));
             BossKit.hintFaceAll(enc, "§6§l시험 안내", Opt.of("dist", 2.4, "up", 0.45), List.of(p1));

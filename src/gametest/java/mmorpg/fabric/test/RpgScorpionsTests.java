@@ -173,9 +173,10 @@ public final class RpgScorpionsTests {
             h.assertTrue(db0 != null && rb0 != null && db0 != rb0 && db0.getName().getString().contains("거대 사막 전갈") && rb0.getName().getString().contains("초거대 바위 전갈"),
                     "a boss bar per unit");
             Vec3 c = Arena.arenaCenter(a);
-            h.assertTrue(near(d.home.x, c.x - 8, 1e-6) && near(d.home.z, c.z, 1e-6) && near(r.home.x, c.x + 8, 1e-6) && near(r.home.z, c.z, 1e-6),
-                    "homes west · east 8 " + d.home + " " + r.home);
-            h.assertTrue(near(d.leash, 9.5, 1e-6) && near(r.leash, 9.5, 1e-6), "home radius 9 (+0.5) " + d.leash);
+            // 2026-12-23 필드 넓히기 (18 → 27): 제 자리 ±8 → ±12 (units.N.spawn) · 집 반경 = 27 − 1 − 12 (+0.5)
+            h.assertTrue(near(d.home.x, c.x - 12, 1e-6) && near(d.home.z, c.z, 1e-6) && near(r.home.x, c.x + 12, 1e-6) && near(r.home.z, c.z, 1e-6),
+                    "homes west · east 12 " + d.home + " " + r.home);
+            h.assertTrue(near(d.leash, 14.5, 1e-6) && near(r.leash, 14.5, 1e-6), "home radius 14 (+0.5) " + d.leash);
             BossScorpions.M m = BossScorpions.mem(enc);
             h.assertTrue(m != null && d.mem == m && r.mem == m && m.next.size() == 9, "module started, shared memory (+ 2026-12-04 storm · quicksand · topple)");
             quiet(enc);

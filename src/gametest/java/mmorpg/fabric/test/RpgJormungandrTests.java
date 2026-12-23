@@ -128,15 +128,15 @@ public final class RpgJormungandrTests {
         ServerPlayer in = RpgGearTests.player(h);
         ServerPlayer out = RpgGearTests.player(h);
         RpgWormTests.put(in, a, 3, 0);
-        RpgWormTests.put(out, a, 10, 0);
+        RpgWormTests.put(out, a, 15, 0); // 2026-12-23 필드 넓히기: 흰 고리 7.7 → 11.2 — 밖 사람 10 → 15
         mmorpg.fabric.party.Parties.testParty(in, out); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, in);
         h.runAfterDelay(64, () -> {
             quiet(enc, 1000);
             RpgWormTests.put(in, a, 3, 0);
-            RpgWormTests.put(out, a, 10, 0);
+            RpgWormTests.put(out, a, 15, 0);
             double safe = ArenaThemes.isleSize(KEY).safe();
-            h.assertTrue(BossJormungandr.safeEdge(safe) > 7.5 && BossJormungandr.safeEdge(safe) < 8, "safe edge " + BossJormungandr.safeEdge(safe));
+            h.assertTrue(BossJormungandr.safeEdge(safe) > 11 && BossJormungandr.safeEdge(safe) < 11.5, "safe edge " + BossJormungandr.safeEdge(safe));
             float hin = in.getHealth();
             float hout = out.getHealth();
             BossJormungandr.flood(enc, Tasks.now());
