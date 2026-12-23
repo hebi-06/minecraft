@@ -266,7 +266,7 @@ public final class FieldCapital {
         }
 
         private static void lamp(FieldBuild.Out out, int y0) {
-            out.set(y0 + 1, "minecraft:polished_andesite_wall");
+            out.set(y0 + 1, "minecraft:andesite_wall");
             out.set(y0 + 2, "minecraft:dark_oak_fence");
             out.set(y0 + 3, "minecraft:dark_oak_fence");
             out.set(y0 + 4, "minecraft:lantern[hanging=false]");
@@ -857,7 +857,7 @@ public final class FieldCapital {
                 Blueprint post = new Blueprint(cx + (int) Math.round(p[0]), g, cz + (int) Math.round(p[1]), "south");
                 post.set(0, 1, 0, "minecraft:chiseled_stone_bricks");
                 post.set(0, 2, 0, (String) n[1]);
-                post.set(0, 3, 0, "minecraft:polished_andesite_wall");
+                post.set(0, 3, 0, "minecraft:andesite_wall");
                 post.set(0, 4, 0, "minecraft:lantern[hanging=false]");
                 bps.add(post);
             }
@@ -960,6 +960,18 @@ public final class FieldCapital {
         }
     }
 
+    /** 집 앞 두 줄 (문간 계단 · 차양 — 다른 집 · 살림 소품이 문을 막지 않게) 을 차지 */
+    static void porch(Grid occ, int fx, int fz, String facing, int W) {
+        int h = W / 2;
+        int[] b = backStep(facing);
+        for (int k = 1; k <= 2; k++) {
+            int x = fx - b[0] * k;
+            int z = fz - b[1] * k;
+            if (b[0] == 0) occ.take(x - h, z, x + h, z);
+            else occ.take(x, z - h, x, z + h);
+        }
+    }
+
     /** 보는 쪽의 반대 (집 뒤로) 한 칸 */
     static int[] backStep(String facing) {
         return switch (facing) {
@@ -1004,6 +1016,7 @@ public final class FieldCapital {
         FieldRows.rowhouse(bp, W, D, stories, fac, frontGable, shop, n);
         occ.take(r[0], r[1], r[2], r[3]);
         houses.take(r[0], r[1], r[2], r[3]);
+        porch(occ, fx, fz, facing, W);
         bps.add(bp);
         return true;
     }
@@ -1047,7 +1060,7 @@ public final class FieldCapital {
                         int stories = city ? (FieldNoise.hash(n, 5, 63) < 0.4 ? 3 : 2) : manor ? 2 : (FieldNoise.hash(n, 5, 63) < 0.3 ? 2 : 1);
                         FieldRows.rowhouse(bp, sz[0], sz[1], stories, fac, FieldNoise.hash(n, 7, 65) < 0.4, false, n);
                         occ.take(r[0], r[1], r[2], r[3]);
-                        occ.take(door[0], door[1], door[0], door[1]);
+                        porch(occ, fx, fz, facing, sz[0]);
                         houses.take(r[0], r[1], r[2], r[3]);
                         bps.add(bp);
                         placed = true;

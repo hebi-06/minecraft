@@ -256,6 +256,50 @@ public abstract class BedrockMob extends PathfinderMob {
         for (ServerBossEvent b : java.util.List.copyOf(BARS)) if (b.getPlayers().contains(p)) b.removePlayer(p);
     }
 
+    /** 막대가 있는 몹 (틱이 멈춘 몹의 막대를 거두려고 — sweepBars) */
+    private static final java.util.Set<BedrockMob> BAR_MOBS = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    /** 마지막으로 막대를 돌본 게임 시각 */
+    private long lastBarTick;
+
+    /**
+     * 2026-12-23 사용자 "죽으면 보스 체력바가 위에 계속 떠있음": 죽어 먼 곳에서 되살아나면 보스가 있는 청크가 내려가 보스 틱 (tickBossBar) 이 멈춰 막대를 뗄 몹이
+     * 없었음. 죽을 때 · 되살아날 때 그 사람 (UUID — 되살아나면 플레이어 객체가 바뀜) 을 모든 보스 막대에서 떼고 붙들어 둔 것도 지움 · 20틱마다 2초 넘게 틱이 없는 몹
+     * (청크가 내려감 · 사라짐) 의 막대에서 모두를 뗌
+     */
+    public static void initBars() {
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (entity instanceof ServerPlayer p) dropBars(p);
+        });
+        net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            dropBars(oldPlayer);
+            dropBars(newPlayer);
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTickCount() % 20 == 0) sweepBars();
+        });
+    }
+
+    /** 그 사람 (UUID) 을 모든 보스 막대에서 떼고 붙들어 둔 것을 지움 */
+    public static void dropBars(ServerPlayer p) {
+        if (p == null) return;
+        UUID id = p.getUUID();
+        for (ServerBossEvent b : java.util.List.copyOf(BARS)) {
+            for (ServerPlayer q : java.util.List.copyOf(b.getPlayers())) if (q == p || q.getUUID().equals(id)) b.removePlayer(q);
+        }
+        for (BedrockMob m : java.util.List.copyOf(BAR_MOBS)) m.barKeep.remove(id);
+    }
+
+    /** 틱이 멈춘 (청크가 내려감 · 사라짐) 보스의 막대를 거둠 */
+    static void sweepBars() {
+        for (BedrockMob m : java.util.List.copyOf(BAR_MOBS)) {
+            boolean stale = m.isRemoved() || !m.isAlive() || m.level().getGameTime() - m.lastBarTick > 40;
+            if (!stale) continue;
+            if (m.bossBar != null) m.bossBar.removeAllPlayers();
+            if (m.bossRow != null) m.bossRow.removeAllPlayers();
+            m.barKeep.clear();
+        }
+    }
+
     /**
      * 보스 막대 (minecraft:boss 가 있는 종류만, 없으면 null) — 서버. 2026-12-22 클로드 디자인 「보스 몹 PC」 체력바: 흰색 막대 (팩에서 투명) 의 이름 자리에
      * 그림 글꼴로 이름 · 굵은 막대 · 해골 · 체력 · ×줄 (VanillaBossBar.title) + 바로 뒤 아래 줄 (bossRow — 모래시계 · 시간)
@@ -266,6 +310,8 @@ public abstract class BedrockMob extends PathfinderMob {
             bossRow = newBar();
             BARS.add(bossBar);
             BARS.add(bossRow);
+            BAR_MOBS.add(this);
+            lastBarTick = level().getGameTime();
             refreshBar(true);
             refreshRow(true);
         }
@@ -292,7 +338,7 @@ public abstract class BedrockMob extends PathfinderMob {
      */
     public void showBarTo(ServerPlayer p) {
         ServerBossEvent bar = bossBar();
-        if (bar == null || p == null || p.isRemoved() || !isAlive() || hideBarsFor.test(p)) return;
+        if (bar == null || p == null || p.isRemoved() || !p.isAlive() || !isAlive() || hideBarsFor.test(p)) return;
         refreshBar(false);
         if (!bar.getPlayers().contains(p)) {
             bar.addPlayer(p);
@@ -389,6 +435,7 @@ public abstract class BedrockMob extends PathfinderMob {
     private void tickBossBar(ServerLevel level) {
         ServerBossEvent bar = bossBar();
         if (bar == null) return;
+        lastBarTick = level.getGameTime();
         bar.setProgress(Math.max(0F, Math.min(1F, getHealth() / Math.max(1F, getMaxHealth()))));
         refreshBar(false);
         if (tickCount % 10 != 0) return;

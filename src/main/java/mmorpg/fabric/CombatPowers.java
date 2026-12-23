@@ -81,7 +81,63 @@ public final class CombatPowers {
         CombatPower.Spec spec = new CombatPower.Spec(attack, critChance, critMult, s.tree("rune"), s.tree("cdr"), s.maxHp(), reduction, armor, s.tree("speed"));
         // 2026-11-14 민첩 = 공속: 전투력의 공격에 공속을 반만 (평타가 공격의 일부 — ATTACK_SPEED.cpWeight). 보이는 공격력 (spec) 은 그대로
         double spd = 1 + (mmorpg.core.AttackSpeed.speed(s.eff()) - 1) * mmorpg.core.AttackSpeed.cpWeight();
-        CombatPower.Spec forCp = new CombatPower.Spec(attack * spd, critChance, critMult, s.tree("rune"), s.tree("cdr"), s.maxHp(), reduction, armor, s.tree("speed"));
+        // 2026-12-23 전투력의 공격 (사용자 "무기를 끼면 갑자기 전투력이 확 높아짐" · "모든 무기들은 같은 부옵션과 강화가 같다는 기준하에 비슷하게 전투력이 올라가게"):
+        // 맨손 몫 (레벨 기본 피해 + 깡 공격력 — 룬 · 직업 스킬은 무기 없이도 싸움) + 무기 몫 (종류 계수를 뺀 무기 공격력 — 같은 등급 · 레벨 · 강화면 어느 종류든 같음).
+        // 둘 다 내 스탯에 가장 잘 맞는 종류의 배율 (스탯 · 공격력 % · 치명 기대) — 그래서 무기를 끼면 무기만큼만 오름. 방패 상시 감소는 넣지 않음 (종류마다 같게)
+        Best best = best(s, job, magic ? 0 : flat);
+        double growth = mmorpg.core.StatRoles.growth(job, s.lvmax());
+        double armed = usable ? normalAttack(w, enh) * best.mult() * growth : 0;
+        CombatPower.Spec base = new CombatPower.Spec(0, 0, 1, s.tree("rune"), s.tree("cdr"), s.maxHp(), s.tree("def") / 100, armor, s.tree("speed"));
+        CombatPower.Spec forCp = CombatPower.armed(best.bare() * growth * spd, armed * spd, base);
         return new Sheet(CombatPower.of(forCp), spec, w, enh, usable, weaponAttack, statAttack, atkPct, s, flatAttack);
+    }
+
+    /** 맨손 몫 (치명 기대까지 — 성장 곡선 전) 과 그때의 배율 (스탯 · 공격력 % · 치명 기대) */
+    record Best(double bare, double mult) {}
+
+    /** 내 스탯에 가장 잘 맞는 종류의 맨손 몫 (레벨 기본 피해 + 깡 공격력 flat — 마법 평타는 깡 없음) */
+    static Best best(StatSheet s, mmorpg.core.Jobs.Job job, double flat) {
+        double base = CombatPower.bareBase(s.lvmax());
+        Best out = new Best(base, 1);
+        for (Weapon r : refs()) {
+            boolean m = mmorpg.core.StatRoles.isMagicBasic(r, job);
+            double mult = (1 + s.scaleSum(r, s.eff())) * (1 + (m ? s.tree("matk") : s.tree("atk")) / 100) * (m ? mmorpg.core.StatRoles.magicMult() : 1)
+                    * CombatPower.critFactor(Combat.critChanceOf(r, s.eff(), s.tree("crit") / 100, job), Combat.critMultOf(r, s.eff(), s.tree("critDmg") / 100));
+            double bare = (base + (m ? 0 : Math.max(0, flat))) * mult;
+            if (bare > out.bare()) out = new Best(bare, mult);
+        }
+        return out;
+    }
+
+    private static final double SWORD_DAMAGE = Rules.get().obj("TYPES").obj("sword").num("damage");
+
+    /** 종류 계수를 뺀 무기 공격력 (강화 포함 — 칼의 계수로 맞춤: 방패 · 활 · 홀도 같은 등급 · 레벨 · 강화면 칼과 같음) */
+    static double normalAttack(Weapon w, int enh) {
+        double own = mmorpg.core.StatRoles.typeDamage(w.type(), w.typeDef() == null ? SWORD_DAMAGE : w.typeDef().numOr("damage", SWORD_DAMAGE));
+        double sword = mmorpg.core.StatRoles.typeDamage("sword", SWORD_DAMAGE);
+        return StatSheet.baseAttack(w, enh) * (own > 0 ? sword / own : 1);
+    }
+
+    private static volatile java.util.List<Weapon> refs;
+
+    /** 종류마다 하나 (스탯 배율 · 치명 · 마법 여부만 씀 — 피해는 쓰지 않음) */
+    static java.util.List<Weapon> refs() {
+        java.util.List<Weapon> r = refs;
+        if (r != null) return r;
+        java.util.List<Weapon> out = new java.util.ArrayList<>();
+        java.util.Set<String> types = new java.util.LinkedHashSet<>(mmorpg.core.Weapons.allTypes());
+        types.addAll(mmorpg.core.Weapons.moreTypes());
+        for (String t : types) {
+            Weapon w = null;
+            for (String g : mmorpg.core.Runes.GRADE_ORDER) {
+                for (int lv : new int[] {40, 30, 20, 10, 0, 50, 60}) {
+                    w = mmorpg.core.Weapons.current(t, lv, g);
+                    if (w != null) break;
+                }
+                if (w != null) break;
+            }
+            if (w != null) out.add(w);
+        }
+        return refs = java.util.List.copyOf(out);
     }
 }

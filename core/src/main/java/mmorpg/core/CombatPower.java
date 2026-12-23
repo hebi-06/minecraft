@@ -11,12 +11,18 @@ package mmorpg.core;
  * 곱의 제곱근인 까닭: 둘이 싸우면 이기는 쪽은 "버티는 시간 (생존 ÷ 상대 공격)" 이 긴 쪽 = 공격 × 생존 이 큰 쪽. 그래서 같은 만큼 투자한 공격형 ·
  * 탱커형 · 균형형이 비슷한 값이 되고 (CombatPowerTest), 공격 · 생존이 둘 다 두 배면 전투력도 두 배.
  * 공격력 = (무기 공격력 (강화 포함) + 스탯이 더한 공격력) × (1 + 스탯 트리 · 아티팩트 공격력 %). 방어 = 입은 갑옷의 방어 점수 (바닐라 갑옷 값).
+ * <p>
+ * 2026-12-23 맨손 몫 (사용자 "무기를 끼면 갑자기 전투력이 확 높아짐" — 예전엔 무기가 없으면 공격 1 이라 무기를 끼면 전투력이 2.5 ~ 11배): 전투력의 공격 =
+ * 맨손 몫 + 무기 몫 (둘 다 치명 기대 배율까지). 맨손 몫 = 레벨 기본 피해 ({@link #bareBase} — 룬 · 직업 스킬은 무기 없이도 레벨 기본 피해로 싸움) × 스탯 배율,
+ * 무기 몫 = 무기 공격력 × 스탯 배율. 그래서 무기를 끼면 무기만큼 오름 (제 레벨 일반 무기 +20% 안팎 · 초월 +50% 안팎 — CombatPowerTest).
  */
 public final class CombatPower {
     private CombatPower() {}
 
     /** 전투력 앞의 배수 (숫자 크기 — 처음 1천대 · 끝 8만대) */
     public static final double SCALE = 100;
+    /** 2026-12-23 맨손 몫의 배수 (레벨 기본 피해 × BARE — 제 레벨 일반 무기의 공격력 두 배쯤) */
+    public static final double BARE = 2;
     /** 받는 피해 감소의 위 (넘으면 나눗셈이 커지므로 — 스탯 트리 40% · 방패 40% 를 곱해도 64%) */
     static final double REDUCTION_MAX = 0.9;
 
@@ -38,8 +44,27 @@ public final class CombatPower {
 
     /** 치명타 기대 배율 (1 + 확률 × (배율 − 1)) */
     public static double critFactor(Spec s) {
-        double c = clamp(s.critChance(), 0, 1);
-        return 1 + c * Math.max(0, s.critMult() - 1);
+        return critFactor(s.critChance(), s.critMult());
+    }
+
+    /** 치명타 기대 배율 (확률 chance · 배율 mult) */
+    public static double critFactor(double chance, double mult) {
+        return 1 + clamp(chance, 0, 1) * Math.max(0, mult - 1);
+    }
+
+    /** 2026-12-23 맨손 몫의 공격력 (레벨 lv 의 기본 피해 × BARE — 스탯 배율 전) */
+    public static double bareBase(double lv) {
+        return Runes.runeLevelBase(lv) * BARE;
+    }
+
+    /**
+     * 2026-12-23 전투력을 셀 값: 공격 = 맨손 몫 + 무기 몫 (둘 다 치명 기대 배율까지 — 그래서 확률 0 · 배율 1), 나머지는 s 그대로
+     *
+     * @param bare   맨손 몫 (bareBase × 스탯 배율 × 치명 기대 배율)
+     * @param weapon 무기 몫 (무기 공격력 × 스탯 배율 × 치명 기대 배율 — 무기가 없거나 쓸 수 없으면 0)
+     */
+    public static Spec armed(double bare, double weapon, Spec s) {
+        return new Spec(Math.max(0, bare) + Math.max(0, weapon), 0, 1, s.rune(), s.cdr(), s.maxHp(), s.reduction(), s.armor(), s.speed());
     }
 
     /** 공격 (1 보다 작으면 1 — 무기가 없어도 0 이 되지 않게) */

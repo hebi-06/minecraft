@@ -114,6 +114,25 @@ public final class CombatPowerTest {
         check(end >= 30000 && end <= 300000, "late cp " + end);
         System.out.println("  처음 " + early + " · 끝 " + end);
 
+        // 2026-12-23 맨손 몫 (bareBase · armed — 사용자 "무기를 끼면 갑자기 전투력이 확 높아짐"): 무기 없이도 0 이 아니고, 무기를 끼면 무기만큼만 오름
+        // (제 레벨 일반 무기 +10 ~ 40%, 레바테인 60렙 +10 강화도 두 배 안). 배율 (스탯 · 치명) 은 맨손 · 무기 몫이 같아 나눗셈에서 지워짐
+        CombatPower.Spec rest = new CombatPower.Spec(0, 0, 1, 0, 0, 170, 0, 0, 0);
+        Object[][] jumps = {{5, "common", 0, 1.10, 1.40}, {20, "common", 0, 1.10, 1.40}, {40, "common", 0, 1.10, 1.40}, {55, "common", 0, 1.10, 1.45},
+                {60, "transcend", 10, 1.40, 2.00}};
+        for (Object[] j : jumps) {
+            int lv = (Integer) j[0];
+            Weapon w = Weapons.current("sword", lv, (String) j[1]);
+            check(w != null, "jump weapon " + lv + " " + j[1]);
+            if (w == null) continue;
+            double atk = w.damage() * (1 + Enhance.enhanceBonus((Integer) j[2]));
+            double m = 2.4;
+            long bareCp = CombatPower.of(CombatPower.armed(CombatPower.bareBase(lv) * m, 0, rest));
+            long armed = CombatPower.of(CombatPower.armed(CombatPower.bareBase(lv) * m, atk * m, rest));
+            double ratio = (double) armed / bareCp;
+            check(bareCp > 0 && ratio >= (Double) j[3] && ratio <= (Double) j[4], String.format(java.util.Locale.ROOT, "equip jump lv %d %s +%d: %d → %d (x%.2f)", lv, j[1], j[2], bareCp, armed, ratio));
+            System.out.printf(java.util.Locale.ROOT, "  무기 끼기 %2d렙 %-9s +%-2d 맨손 %,7d → %,7d (x%.2f)%n", lv, j[1], j[2], bareCp, armed, ratio);
+        }
+
         System.out.println("CombatPowerTest: " + ok + " ok, " + BAD.size() + " bad");
         for (String b : BAD) System.out.println("  BAD " + b);
         if (!BAD.isEmpty()) System.exit(1);

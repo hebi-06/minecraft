@@ -1732,6 +1732,7 @@ public final class Monsters {
 
     /** Mmorpg.onInitialize: 피해 · 죽음 · 불러옴 이벤트, 2틱마다 싸움 · 1초마다 회복, 도발 · 피해 숫자 자리 훅, 사냥터 · 명령어 */
     public static void init() {
+        BedrockMob.initBars(); // 2026-12-23 죽은 사람 · 틱이 멈춘 보스의 체력바를 거둠
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
             if (!(entity instanceof RpgMonster m)) return;
             try {
