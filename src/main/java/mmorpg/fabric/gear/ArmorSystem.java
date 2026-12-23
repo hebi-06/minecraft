@@ -231,7 +231,8 @@ public final class ArmorSystem {
         // 아직 부옵션을 굴리지 않은 무기 (명령어로 준 것 등) 는 처음 들 때 굴림. 2026-12-23 장비 칸 (모드 없는 클라이언트): 손에 든 것 대신 장착한 무기 (핫바 9번 — Equipment)
         ItemStack held = Equipment.weaponStack(sp);
         mmorpg.core.Weapon heldWeapon = enforce ? WeaponData.concept(held) : null;
-        if (heldWeapon != null && mmorpg.fabric.RpgCombat.levelLackOf(sp, heldWeapon).isEmpty()) {
+        // 2026-12-23 직업 무기가 아니면 (쓸 수 없음) 옵션도 없음
+        if (heldWeapon != null && mmorpg.fabric.RpgCombat.levelLackOf(sp, heldWeapon).isEmpty() && mmorpg.fabric.job.JobSystem.weaponAllowed(sp, heldWeapon)) {
             WeaponData.fresh(held);
             for (Map.Entry<String, Double> e : WeaponData.totals(held).entrySet()) totals.merge(e.getKey(), e.getValue(), Double::sum);
             totals.replaceAll((k, v) -> ArmorGear.round1(v));
@@ -241,7 +242,8 @@ public final class ArmorSystem {
         // 2026-12-23 완드 · 홀 = 마력 +N (core MagicWeapons — 사용자 "완드에 공격력 말고 마력 깡스탯으로 바꾸자 홀도 똑같이"): 장착한 무기 (레벨이 되는 것) 의 마력을
         // 스탯 보너스에 (스탯 창 마력 · 마법 평타) — 직업 스킬 위력에서는 뺌 (RpgStats.skillStats). 강화만 바꿔도 다시 셈 (key)
         mmorpg.core.Weapon magic = enforce ? mmorpg.fabric.RpgCombat.weaponOf(held) : null;
-        int weaponInt = magic != null && mmorpg.fabric.RpgCombat.levelLackOf(sp, magic).isEmpty() ? mmorpg.core.MagicWeapons.weaponInt(magic, WeaponEnhance.of(held)) : 0;
+        int weaponInt = magic != null && mmorpg.fabric.RpgCombat.levelLackOf(sp, magic).isEmpty() && mmorpg.fabric.job.JobSystem.weaponAllowed(sp, magic)
+                ? mmorpg.core.MagicWeapons.weaponInt(magic, WeaponEnhance.of(held)) : 0;
         String key = totals + "|" + Math.round(defense * 10) + "|" + abilities + "|" + weaponInt;
         State prev = STATE.getOrDefault(sp.getUUID(), State.EMPTY);
         if (key.equals(prev.key())) return;

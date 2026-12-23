@@ -73,6 +73,9 @@ final class VanillaProbe {
     private static ItemStack cubeOff = ItemStack.EMPTY;
     /** 레바테인 장면 동안 치워 둔 오른손 아이템 */
     private static ItemStack laeKeep = ItemStack.EMPTY;
+    /** 2026-12-23 설명 사진 (품질 · 룬 거래) 에 쓰는 가방 칸 · 있던 것 */
+    private static final int TIP_SLOT = 35;
+    private static ItemStack tipKeep = ItemStack.EMPTY;
     private static int artBefore, runesBefore;
     /** 2026-12-23 장비 칸 시험: 바꿔 낀 무기가 간 가방 칸 · 처음 낀 무기 */
     private static int swapAt = -1;
@@ -177,7 +180,20 @@ final class VanillaProbe {
                         + " frames " + FpArms.builtHoldLeaves);
                 check("dagger hold arm shown", FpArms.holdShown >= 1 && FpArms.lastModel.contains("/dg/"));
                 say(p, "shot 02a_laevateinn_dagger");
-                next(p, 957, 40);
+                next(p, 9561, 40);
+            }
+            // 2026-12-23 사용자 "모든 무기(지팡이 완드 포함)드는 기울기를 마크 일반적인 검처럼" · "도끼, 홀 아래쪽 손잡이가 김" · "단검 날 방향을 반대로": 도끼 · 홀 ·
+            // 완드를 든 1인칭 (리소스 팩만으로 — 검처럼 바깥으로 기운 모습 · 짧아진 손잡이)
+            case 9561, 9563, 9565 -> {
+                String id = step == 9561 ? "axe_laevateinn_l40" : step == 9563 ? "scepter_laevateinn_l40" : "wand_laevateinn_l40";
+                Item it = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg(id));
+                check("laevateinn item " + id, it instanceof RpgWeaponItem);
+                equipHeld(p, new ItemStack(it));
+                next(p, step + 1, 40);
+            }
+            case 9562, 9564, 9566 -> {
+                say(p, "shot 02a_laevateinn_" + (step == 9562 ? "axe" : step == 9564 ? "scepter" : "wand"));
+                next(p, step == 9566 ? 957 : step + 1, 40);
             }
             // 2026-12-18 1인칭 동작마다 제 프레임 (FpFrames — 손 모델 디자인마다 정의 rpg:w/<디자인>): 자리표 컨셉 무기 (예전에는 1인칭 프레임이 없어 바닐라
             // 휘두르기만) 를 들고 룬 동작 (어스 브레이커 rn_ground_slam — 예전에는 닮은 대표 dash 로 보임) → 내려찍는 중의 사진
@@ -968,6 +984,41 @@ final class VanillaProbe {
             }
             case 144 -> {
                 say(p, "hover -1");
+                next(p, 1441, 10);
+            }
+            // 2026-12-23 사용자 "무기 제작시 품질에 따라 주옵션의 % 나 스탯이 달라짐" · "모든 부옵션도 랜덤한 %" · "룬 … 거래 제안 … 2회": 가방 마지막 칸에 품질 73% 레바테인
+            // 검 (부옵션마다 굴림 %) → 설명 사진, 그다음 처음 뽑은 룬 (거래 2회 남음 · 주인) → 설명 사진, 칸을 되돌림
+            case 1441 -> {
+                tipKeep = p.getInventory().getItem(TIP_SLOT).copy();
+                ItemStack w = mmorpg.fabric.gear.WeaponData.setQuality(new ItemStack(BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("sword_laevateinn_l60"))), 0.73);
+                check("quality stamped (73%)", Math.abs(mmorpg.fabric.gear.WeaponData.quality(w) - 0.73) < 1e-9);
+                p.getInventory().setItem(TIP_SLOT, w);
+                next(p, 1442, 15);
+            }
+            case 1442, 1445 -> {
+                say(p, "hover " + VanillaMenu.invIndex(TIP_SLOT));
+                next(p, step + 1, 10);
+            }
+            case 1443 -> {
+                say(p, "shot 15e_weapon_quality");
+                next(p, 1444, 10);
+            }
+            case 1444 -> {
+                say(p, "hover -1");
+                ItemStack r = mmorpg.fabric.rune.RuneTrade.fresh(mmorpg.fabric.rune.RuneItems.stack("crosscut", "common"), p);
+                check("fresh rune: 2 trades · owner", mmorpg.fabric.rune.RuneTrade.trades(r) == mmorpg.fabric.rune.RuneTrade.DEFAULT
+                        && p.getUUID().equals(mmorpg.fabric.rune.RuneTrade.owner(r)));
+                p.getInventory().setItem(TIP_SLOT, r);
+                next(p, 1445, 15);
+            }
+            case 1446 -> {
+                say(p, "shot 15f_rune_trade");
+                next(p, 1447, 10);
+            }
+            case 1447 -> {
+                say(p, "hover -1");
+                p.getInventory().setItem(TIP_SLOT, tipKeep);
+                tipKeep = ItemStack.EMPTY;
                 next(p, 45, 10);
             }
             case 45 -> {

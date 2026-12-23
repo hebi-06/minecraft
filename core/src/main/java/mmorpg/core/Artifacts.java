@@ -277,7 +277,7 @@ public final class Artifacts {
     public static List<String> optionLines(Art a, int n) {
         List<String> out = new ArrayList<>();
         if (a == null) return out;
-        for (Map.Entry<String, Double> e : bonusAt(a, n).entrySet()) out.add(StatTree.bonusText(e.getKey(), e.getValue()));
+        for (Map.Entry<String, Double> e : bonusAt(a, n).entrySet()) out.add(StatTree.gearBonusText(e.getKey(), e.getValue()));
         return out;
     }
 

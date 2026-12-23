@@ -124,6 +124,14 @@ public final class ArmorGearTest {
             double boots = ArmorGear.mainValue(c, 40, "common", "boots", 0);
             double bootsT = ArmorGear.mainValue(c, 40, "transcend", "boots", 0);
             double helm = ArmorGear.mainValue(c, 40, "common", "helmet", 0);
+            // 2026-12-23 치명 둘 (치명타 · 파괴) 은 경계 예외 (사용자 "부옵션으로 치확을 안가져가고 치명타 피해를 다 챙겨서 너무 쎄짐" · 카드 "치확 부옵 2~3개 기준 50%"):
+            // 부옵션으로 챙기는 스탯이라 한 줄이 한 부위 주옵만큼 — 대신 한 벌 (40렙 일반) 이 부옵 최대 둘보다 큼
+            if (List.of("crit", "critDmg").contains(c)) {
+                double set = ArmorGear.mainValue(c, 40, "common", "helmet", 0) + ArmorGear.mainValue(c, 40, "common", "chest", 0)
+                        + ArmorGear.mainValue(c, 40, "common", "legs", 0) + boots;
+                check(subMax > 0 && set >= 2 * subMax, c + " set ≥ two subs: " + set + " vs sub max " + subMax);
+                continue;
+            }
             // 2026-12-23 사용자 "부옵션에 있는 수치도 더 줘도 될듯 그만큼 주옵션은 조금만 올리자" (카드 부옵 ×2 · 주옵 ×1.2): 경계는 예전의 0.6배 (신발 1.7배 · 초월 3배 · 투구 2.2배)
             check(subMax > 0 && boots / subMax >= 1.7 && bootsT / subMax >= 3 && helm / subMax >= 2.2,
                     c + " main ≫ sub: boots " + boots + " · transcend boots " + bootsT + " · helmet " + helm + " vs sub max " + subMax);
@@ -153,7 +161,7 @@ public final class ArmorGearTest {
         check(nmHero.endsWith("거인 토벌대 투구"), "hero name " + nmHero);
         String nm = ArmorGear.name(ArmorGear.def("muspel", "atk", "helmet"), "transcend", 3, false);
         check(nm.endsWith("+3 붉은 가시 투구") && !nm.contains("무스펠"), "name " + nm);
-        check(near(ArmorGear.mainValue("atk", 40, "common", "chest", 0), 4.2, 1e-9), "atk L40 chest 4.2 (2026-12-23 ×1.2)");
+        check(near(ArmorGear.mainValue("atk", 40, "common", "chest", 0), 5.6, 1e-9), "atk L40 chest 5.6 (2026-12-23 ×1.2 · 9판 16)");
         check(near(ArmorGear.levelMult(45), 1.125, 1e-9) && near(ArmorGear.levelMult(-5), 0.15, 1e-9) && near(ArmorGear.levelMult(99), 1.5, 1e-9), "level curve");
         check(ArmorGear.mainValue(d, "hero", 0) > ArmorGear.mainValue(d, "common", 0), "sands crit hero > common");
 
@@ -364,12 +372,16 @@ public final class ArmorGearTest {
         }
         // 2026-12-04 사용자 "공격력 빼고 다 올리자": 치명타 · 파괴 · 질풍 · 마력 해방 · 행운 (공격력 「광전」 은 그대로)
         // 2026-12-05 스탯 역할 2판 (사용자 "4. 바꿔"): 무기 치명 0 · 민첩 치명 → 치명타 9 · 3.5, 파괴 45 · 7, 질풍 35 · 10, 마력 = 마력 % (matk) 15 (힐러 · 마법 직업)
-        check(ArmorGear.concept("crit").set() == 10.8 && ArmorGear.ability("crit", "crit") == 3.5, "crit 10.8 (2026-12-23 주옵션 ×1.2) · 3.5");
-        check(ArmorGear.concept("critDmg").set() == 54 && ArmorGear.ability("critDmg", "critDmg") == 7, "critDmg 54 · 7");
+        // 2026-12-23 9판 (치명 너프 — 카드 목표 중종결 치명타 갑옷 70% · 파괴 갑옷 ×2.5): 치명타 17.7 · 파괴 36.4, 공격력 16, 마력 24 「마력 해방」 가하는 피해 3 · 룬 「룬 공명」 가하는 피해 1
+        check(ArmorGear.concept("crit").set() == 17.7 && ArmorGear.ability("crit", "crit") == 3.5, "crit 17.7 (9판) · 3.5");
+        check(ArmorGear.concept("critDmg").set() == 36.4 && ArmorGear.ability("critDmg", "critDmg") == 7, "critDmg 36.4 (9판) · 7");
         check(ArmorGear.concept("aspd").set() == 42 && ArmorGear.ability("aspd", "aspd") == 10, "aspd 42 · 10");
-        check(ArmorGear.concept("int").set() == 18 && ArmorGear.concept("int").stat().equals("matk") && ArmorGear.ability("int", "rune") == 6, "int matk 18 · rune 6");
-        check(ArmorGear.ability("drop", "chance") == 5 && ArmorGear.concept("atk").set() == 12 && ArmorGear.ability("atk", "atk") == 5 && ArmorGear.ability("atk", "hpCut") == 5,
-                "drop 5 · atk unchanged");
+        check(ArmorGear.concept("int").set() == 24 && ArmorGear.concept("int").stat().equals("matk") && ArmorGear.ability("int", "dealt") == 3 && ArmorGear.ability("int", "rune") == 0,
+                "int matk 24 · dealt 3 (9판)");
+        check(ArmorGear.abilityText("int", 4).contains("가하는 피해가 12% 오릅니다") && ArmorGear.abilityText("rune", 2).contains("가하는 피해가 2% 오르며"),
+                "int · rune ability = dealt " + ArmorGear.abilityText("int", 4) + " / " + ArmorGear.abilityText("rune", 2));
+        check(ArmorGear.ability("drop", "chance") == 5 && ArmorGear.concept("atk").set() == 16 && ArmorGear.ability("atk", "atk") == 5 && ArmorGear.ability("atk", "hpCut") == 5,
+                "drop 5 · atk 16 (9판)");
         check(ArmorGear.abilitySteps("crit", -1, "§f").replaceAll("§.", "").contains("3.5/7/10.5/14%p"), "crit steps " + ArmorGear.abilitySteps("crit", -1, "§f").replaceAll("§.", ""));
         // 직업 스킬 · 룬 치명 (Combat.skillCritMult — 바탕 = 무기 + 스탯 트리로 나눔): 갑옷 · 아티팩트 치명이 없으면 평균 1
         check(Math.abs(Combat.skillCritExpected(0.54, 2.5, 0.54, 2.5) - 1) < 1e-12, "skill crit avg 1 without armor");

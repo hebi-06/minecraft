@@ -112,8 +112,8 @@ public final class RpgStatTreeTests {
         ServerPlayer a = player(h, true);
         ServerPlayer b = player(h, false);
         for (ServerPlayer p : List.of(a, b)) {
-            RpgPlayers.setStat(p, "str", 20); // 단련 공격력 2 + 광전사 I 공격력 2 · II 치명타 피해 10
-            RpgPlayers.setStat(p, "dex", 70); // 날렵함 치명타 1 · 쇄도 공격력 2 치명타 2 · 바람걸음 I ~ III 이동 속도 2 + 3 + 3 (둘째 갈래는 안 고름)
+            RpgPlayers.setStat(p, "str", 20); // 단련 공격력 2 + 광전사 I 공격력 2 · II 치명타 피해 5 (2026-12-23 치명 너프 — 예전 10)
+            RpgPlayers.setStat(p, "dex", 70); // 날렵함 치명타 0.5 · 쇄도 공격력 2 치명타 1 · 바람걸음 I ~ III 이동 속도 2 + 3 + 3 (둘째 갈래는 안 고름 — 2026-12-23 치명 너프)
             RpgPlayers.setStat(p, "int", 20); // 마나의 흐름 룬 피해 2 + 원소의 힘 I 룬 피해 2 · II 재사용 대기 3
             RpgPlayers.setStat(p, "vit", 20); // 강건함 최대 체력 5 + 거대한 몸 I 최대 체력 5 · II 받는 피해 2
         }
@@ -137,9 +137,9 @@ public final class RpgStatTreeTests {
         RpgCombat.dropMark(z, a);
         RpgCombat.dropMark(z, b);
         near(h, da / db, 1.06, "평타 피해 비");
-        near(h, ca / cb, 1.06 * RpgCombat.critMultOf(a, w) / RpgCombat.critMultOf(b, w), "치명타 평타 비 (공격력 · 치명타 배율 +0.1 — 3판: 둘 다 민첩 치명타 피해)");
-        near(h, RpgCombat.critChanceOf(a, w, null) - RpgCombat.critChanceOf(b, w, null), 0.03, "치명타 확률 +3%p");
-        near(h, RpgCombat.critMultOf(a, w) - RpgCombat.critMultOf(b, w), 0.10, "치명타 배율 +0.1");
+        near(h, ca / cb, 1.06 * RpgCombat.critMultOf(a, w) / RpgCombat.critMultOf(b, w), "치명타 평타 비 (공격력 · 치명타 배율 +0.05)");
+        near(h, RpgCombat.critChanceOf(a, w, null) - RpgCombat.critChanceOf(b, w, null), 0.015, "치명타 확률 +1.5%p (2026-12-23 치명 너프)");
+        near(h, RpgCombat.critMultOf(a, w) - RpgCombat.critMultOf(b, w), 0.05, "치명타 배율 +0.05 (2026-12-23 치명 너프)");
         near(h, RpgHealth.maxHpOf(a) - RpgHealth.maxHpOf(b), 10, "최대 체력 +10");
         h.assertTrue(Math.abs(a.getMaxHealth() - RpgHealth.maxHpOf(a)) < 1e-3, "바닐라 최대 체력도 " + a.getMaxHealth());
         AttributeInstance sa = a.getAttribute(Attributes.MOVEMENT_SPEED);
@@ -184,7 +184,7 @@ public final class RpgStatTreeTests {
         h.assertTrue(StatTrees.pick(sp, "str", 1, 2) != null, "없는 갈래");
         h.assertTrue(StatTrees.pick(sp, "str", 1, 0) == null, "광전사");
         near(h, StatTrees.bonus(sp, "atk"), 6, "공격력 2 + 2 + 2 (뿌리 · 광전사 I · III)");
-        near(h, StatTrees.bonus(sp, "critDmg"), 10, "광전사 II 치명타 피해 10");
+        near(h, StatTrees.bonus(sp, "critDmg"), 5, "광전사 II 치명타 피해 5 (2026-12-23)");
         h.assertTrue(StatTrees.state(sp).picksOf("str").size() == 4 && StatTrees.state(sp).pickCount("str") == 1,
                 "갈래 하나 = 칸 넷이 같은 길: " + StatTrees.state(sp).picksOf("str"));
         h.assertTrue(StatTrees.pick(sp, "str", 2, 1) != null, "이미 고름 (같은 갈래의 다른 칸)");

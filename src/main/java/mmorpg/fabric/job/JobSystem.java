@@ -234,19 +234,54 @@ public final class JobSystem {
         return (int) Math.round(k.cd() * 20 * mmorpg.fabric.stattree.StatTrees.cdMult(sp));
     }
 
-    /** 칸의 잠김 사유 ("" = 쓸 수 있음): 해금 레벨 ("15렙") → 기억 ("기억 2" — 2026-12-21) → 직업 무기 ("칼 · 마검") → 그 무기의 요구 스탯 ("요구 스탯") */
+    /**
+     * 칸의 잠김 사유 ("" = 쓸 수 있음): 해금 레벨 ("15렙") → 기억 ("기억 2" — 2026-12-21) → 마을 ("마을" — 2026-12-23).
+     * 2026-12-23 사용자 "직업 스킬이 무기를 들고 있어야 발동할 수 있는게 아니라 무기를 안들고 있어도 되게": 든 무기 · 그 요구 스탯은 보지 않음 (위력은 예전부터 무기와
+     * 상관없음 — {@link #power}) · "마을에서는 직업스킬만 안나가게" (룬 · 평타는 그대로 — {@link mmorpg.fabric.field.FieldWorld#inTown})
+     */
     public static String lockOf(ServerPlayer sp, Jobs.Job j, Jobs.Skill k) {
         int need = Jobs.unlockLevel(k.slot());
         if (RpgCombat.reqLevelOf(sp) < need) return need + "렙";
         // 2026-12-21 기억의 조각 (메인 이야기 — 칸 i 는 기억 i + 1 까지)
         if (!mmorpg.fabric.quest.Memories.has(sp, k.slot())) return "기억 " + (k.slot() + 1);
-        Weapon w = RpgCombat.weaponOf(sp.getMainHandItem());
-        if (w == null || !j.usesWeapon(w.type())) return j.weaponText();
-        List<mmorpg.core.Weapons.Lack> lack = RpgCombat.lackOf(sp, w);
-        for (mmorpg.core.Weapons.Lack l : lack) if (l.isLevel()) return "무기 " + Js.str(l.value()) + "렙"; // 든 무기의 레벨이 모자람
-        for (mmorpg.core.Weapons.Lack l : lack) if (l.isEquip()) return "장착 무기"; // 2026-12-23 장비 칸: 장착하지 않은 무기를 듦
-        if (!lack.isEmpty()) return "요구 스탯";
+        if (townLocked(sp)) return TOWN;
         return "";
+    }
+
+    /** 마을 안 잠김 사유 */
+    public static final String TOWN = "마을";
+
+    /** 마을 안이라도 허수아비 곁 (이 거리 안 — 훈련장 · 내가 세운 허수아비) 에서는 직업 스킬을 씀 */
+    static final double DUMMY_NEAR = 16;
+    /** 마을 잠김을 본 틱 · 그 값 (HUD 가 칸마다 묻는 것 — 한 틱에 한 번만 셈) */
+    private static final java.util.Map<java.util.UUID, long[]> TOWN_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 마을 안이라 직업 스킬이 막히는지 (허수아비 곁은 빼고) */
+    public static boolean townLocked(ServerPlayer sp) {
+        if (sp == null || sp.level().getServer() == null) return false;
+        long now = sp.level().getServer().getTickCount();
+        long[] c = TOWN_CACHE.get(sp.getUUID());
+        if (c != null && c[0] == now) return c[1] != 0;
+        boolean locked = mmorpg.fabric.field.FieldWorld.inTown(sp) && sp.level().getEntitiesOfClass(mmorpg.fabric.npc.TrainingDummy.class,
+                sp.getBoundingBox().inflate(DUMMY_NEAR)).isEmpty();
+        TOWN_CACHE.put(sp.getUUID(), new long[] {now, locked ? 1 : 0});
+        return locked;
+    }
+
+    /**
+     * 2026-12-23 직업 무기만 (사용자 "해당하는 직업이 아니면 해당 무기를 못 장착하고 평타를 때릴려고 하면 해당하는 무기가 아닙니다"): 직업이 없으면 (전직 전) 모든 무기,
+     * 있으면 그 직업 (2차는 1차 무기 포함) 의 무기 종류만
+     */
+    public static boolean weaponAllowed(ServerPlayer sp, Weapon w) {
+        if (w == null) return true;
+        Jobs.Job j = job(sp);
+        return j == null || j.weapons().isEmpty() || j.usesWeapon(w.type());
+    }
+
+    /** 직업 무기가 아닐 때 알림 ("해당하는 무기가 아닙니다 (검사 — 칼)") */
+    public static String wrongWeaponText(ServerPlayer sp) {
+        Jobs.Job j = job(sp);
+        return "§c해당하는 무기가 아닙니다" + (j == null ? "" : " §7(" + j.name() + " — " + j.weaponText() + ")");
     }
 
 

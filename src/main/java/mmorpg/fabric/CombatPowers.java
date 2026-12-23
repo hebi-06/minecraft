@@ -68,8 +68,8 @@ public final class CombatPowers {
         boolean magic = mmorpg.core.StatRoles.isMagicBasic(w, job);
         double atkPct = magic ? s.tree("matk") : s.tree("atk");
         double weaponAttack = StatSheet.baseAttack(w, enh);
-        // 2026-12-23 깡 공격력: 평타 (RpgCombat.powerOf) 와 같이 무기 공격력 × (1 + 깡 ÷ 기본 공격력) — 마법 평타는 없음
-        double flatAttack = w == null || magic || !(flat > 0) ? 0 : weaponAttack * flat / Math.max(1, w.damage());
+        // 2026-12-23 깡 공격력: 평타 (RpgCombat.powerOf) 와 같이 무기 공격력 × (1 + 깡 ÷ 기본 공격력) — 마법 평타에도 (2026-12-23 부옵션 "공격력 · 마력")
+        double flatAttack = w == null || !(flat > 0) ? 0 : weaponAttack * flat / Math.max(1, w.damage());
         double statAttack = w == null ? 0 : (weaponAttack + flatAttack) * s.scaleSum(w, s.eff());
         double critChance = usable ? Combat.critChanceOf(w, s.eff(), s.tree("crit") / 100, job) : 0;
         double critMult = usable ? mmorpg.core.Combat.critMultOf(w, s.eff(), s.tree("critDmg") / 100) : 1; // 2026-12-05 스탯 역할 3판: + 민첩 치명타 피해
@@ -81,7 +81,8 @@ public final class CombatPowers {
         // 2026-12-23 완드 · 홀 (core MagicWeapons): 마법 평타 = 마력 합 (s 는 무기 마력을 뺀 것 — 여기서 더함) × 마력 1 의 피해
         if (usable && magic && mmorpg.core.MagicWeapons.is(w)) {
             double intTotal = Stats.get(s.eff(), "int") + mmorpg.core.MagicWeapons.weaponInt(w, enh);
-            attack = mmorpg.core.MagicWeapons.damage(w, intTotal) * (1 + atkPct / 100) * mmorpg.core.StatRoles.magicMult() * mmorpg.core.StatRoles.growth(job, s.lvmax());
+            attack = mmorpg.core.MagicWeapons.damage(w, intTotal) * (1 + Math.max(0, flat) / Math.max(1, w.damage())) * (1 + atkPct / 100) * mmorpg.core.StatRoles.magicMult()
+                    * mmorpg.core.StatRoles.growth(job, s.lvmax());
         }
         double reduction = CombatPower.combineReduction(s.tree("def") / 100, shield);
         CombatPower.Spec spec = new CombatPower.Spec(attack, critChance, critMult, s.tree("rune"), s.tree("cdr"), s.maxHp(), reduction, armor, s.tree("speed"));
@@ -90,7 +91,7 @@ public final class CombatPowers {
         // 2026-12-23 전투력의 공격 (사용자 "무기를 끼면 갑자기 전투력이 확 높아짐" · "모든 무기들은 같은 부옵션과 강화가 같다는 기준하에 비슷하게 전투력이 올라가게"):
         // 맨손 몫 (레벨 기본 피해 + 깡 공격력 — 룬 · 직업 스킬은 무기 없이도 싸움) + 무기 몫 (종류 계수를 뺀 무기 공격력 — 같은 등급 · 레벨 · 강화면 어느 종류든 같음).
         // 둘 다 내 스탯에 가장 잘 맞는 종류의 배율 (스탯 · 공격력 % · 치명 기대) — 그래서 무기를 끼면 무기만큼만 오름. 방패 상시 감소는 넣지 않음 (종류마다 같게)
-        Best best = best(s, job, magic ? 0 : flat);
+        Best best = best(s, job, flat);
         double growth = mmorpg.core.StatRoles.growth(job, s.lvmax());
         double armed = usable ? normalAttack(w, enh) * best.mult() * growth : 0;
         CombatPower.Spec base = new CombatPower.Spec(0, 0, 1, s.tree("rune"), s.tree("cdr"), s.maxHp(), s.tree("def") / 100, armor, s.tree("speed"));
@@ -101,7 +102,7 @@ public final class CombatPowers {
     /** 맨손 몫 (치명 기대까지 — 성장 곡선 전) 과 그때의 배율 (스탯 · 공격력 % · 치명 기대) */
     record Best(double bare, double mult) {}
 
-    /** 내 스탯에 가장 잘 맞는 종류의 맨손 몫 (레벨 기본 피해 + 깡 공격력 flat — 마법 평타는 깡 없음) */
+    /** 내 스탯에 가장 잘 맞는 종류의 맨손 몫 (레벨 기본 피해 + 깡 공격력 flat — 2026-12-23 마법 평타에도) */
     static Best best(StatSheet s, mmorpg.core.Jobs.Job job, double flat) {
         double base = CombatPower.bareBase(s.lvmax());
         Best out = new Best(base, 1);
@@ -109,7 +110,7 @@ public final class CombatPowers {
             boolean m = mmorpg.core.StatRoles.isMagicBasic(r, job);
             double mult = (1 + s.scaleSum(r, s.eff())) * (1 + (m ? s.tree("matk") : s.tree("atk")) / 100) * (m ? mmorpg.core.StatRoles.magicMult() : 1)
                     * CombatPower.critFactor(Combat.critChanceOf(r, s.eff(), s.tree("crit") / 100, job), Combat.critMultOf(r, s.eff(), s.tree("critDmg") / 100));
-            double bare = (base + (m ? 0 : Math.max(0, flat))) * mult;
+            double bare = (base + Math.max(0, flat)) * mult;
             if (bare > out.bare()) out = new Best(bare, mult);
         }
         return out;

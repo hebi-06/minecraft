@@ -330,7 +330,7 @@ public final class GachaSystem {
         save(sp, new State(pools, totals, seen, history));
         // 주기
         if (deliver == Deliver.NOW) {
-            for (Gacha.Pull p : r.pulls()) Notify.give(sp, RuneItems.stack(p.family(), p.grade()));
+            for (Gacha.Pull p : r.pulls()) Notify.give(sp, mmorpg.fabric.rune.RuneTrade.fresh(RuneItems.stack(p.family(), p.grade()), sp)); // 2026-12-23 주인 · 거래 2회
         } else {
             List<String> pending = new ArrayList<>(RuneData.pending(sp));
             for (Gacha.Pull p : r.pulls()) pending.add(p.id());

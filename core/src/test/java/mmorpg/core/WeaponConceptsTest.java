@@ -219,7 +219,7 @@ public final class WeaponConceptsTest {
         String steel = String.join("\n", Weapons.weaponInfo(Weapons.conceptWeapon("sword", "steel", 40)));
         check(steel.contains("깡공") && steel.contains("기본 공격력 +8%") && !steel.contains("부옵션"), "raw common lore " + steel);
         String lore = String.join("\n", Weapons.weaponInfo(Weapons.conceptWeapon("sword", "laevateinn", 60)));
-        check(lore.contains("특수 능력") && lore.contains("종말의 불꽃") && lore.contains("둘레 3칸") && lore.contains("50%") && lore.contains("공격력 +21.8%")
+        check(lore.contains("특수 능력") && lore.contains("종말의 불꽃") && lore.contains("둘레 3칸") && lore.contains("50%") && lore.contains("공격력 · 마력 +21.8%")
                 && lore.contains("얻을 때 4개 굴림"), "laevateinn lore " + lore);
         String dark = String.join("\n", Weapons.weaponInfo(frost, true, 0));
         check(dark.contains("§r§8주옵션: §0재사용 대기 감소 +4.7%") && !dark.contains("§e") && !dark.contains("§f"), "dark lore " + dark);

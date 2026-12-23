@@ -33,9 +33,13 @@ public final class WeaponData {
      * 부옵션 (굴린 뒤에는 빈 목록이어도 구성 요소가 있음 — 일반 등급) · 2026-12-12 noGold = 분해해도 골드를 주지 않는 무기 (상점에서 산 것 · 예전 무기에서
      * 바뀐 것 — 실버로 산 무기를 골드로 바꾸는 길을 막음, 저장 이름 nogold · 없으면 false — 갑옷의 ArmorData noGold 와 같음)
      */
-    public record Data(List<ArmorGear.Sub> subs, boolean noGold) {
+    public record Data(List<ArmorGear.Sub> subs, boolean noGold, double quality) {
         public Data(List<ArmorGear.Sub> subs) {
-            this(subs, false);
+            this(subs, false, NO_QUALITY);
+        }
+
+        public Data(List<ArmorGear.Sub> subs, boolean noGold) {
+            this(subs, noGold, NO_QUALITY);
         }
 
         static final Codec<ArmorGear.Sub> SUB = RecordCodecBuilder.create(i -> i.group(Codec.STRING.fieldOf("k").forGetter(ArmorGear.Sub::kind),
@@ -44,8 +48,36 @@ public final class WeaponData {
          * 2026-12-23 부옵션 판 (sv — 사용자 "부옵션에 있는 수치도 더 줘도 될듯" · 카드 부옵 ×2): 저장 이름 sv 가 없는 예전 아이템 (1판) 은 읽을 때 부옵션 값 ×2, 쓸 때는 늘 2판
          */
         public static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(SUB.listOf().optionalFieldOf("subs", List.of()).forGetter(Data::subs),
-                Codec.BOOL.optionalFieldOf("nogold", false).forGetter(Data::noGold), Codec.INT.optionalFieldOf("sv", 1).forGetter(d -> ArmorData.SUB_VERSION))
-                .apply(i, (sb, ng, sv) -> new Data(ArmorData.upgradeSubs(sb, sv), ng)));
+                Codec.BOOL.optionalFieldOf("nogold", false).forGetter(Data::noGold), Codec.INT.optionalFieldOf("sv", 1).forGetter(d -> ArmorData.SUB_VERSION),
+                Codec.DOUBLE.optionalFieldOf("q", NO_QUALITY).forGetter(Data::quality))
+                .apply(i, (sb, ng, sv, q) -> new Data(ArmorData.upgradeSubs(sb, sv), ng, q)));
+    }
+
+    /** 2026-12-23 제작 품질이 없는 무기 (상점 · 보상 · 예전 무기 — 주옵션 그대로) */
+    public static final double NO_QUALITY = -1;
+
+    /** 제작 품질 (0 ~ 1 — 품질이 없는 무기는 null) */
+    public static Double qualityOrNull(ItemStack stack) {
+        Data d = stack == null || TYPE == null ? null : stack.get(TYPE);
+        return d == null || d.quality() < 0 ? null : Math.max(0, Math.min(1, d.quality()));
+    }
+
+    /** 주옵션에 곱하는 품질 (없으면 1) */
+    public static double quality(ItemStack stack) {
+        Double q = qualityOrNull(stack);
+        return q == null ? 1 : q;
+    }
+
+    /**
+     * 2026-12-23 제작 품질을 적음 (사용자 "무기 제작시 품질에 따라 주옵션의 % 나 스탯이 달라짐 품질은 0% ~ 100% 까지 완전 랜덤" · 카드 "0% = 0%, 100% = 100%"):
+     * 주옵션 = 최대 × 품질. 1% 단위. 아직 굴리지 않았으면 부옵션도 굴림
+     */
+    public static ItemStack setQuality(ItemStack stack, double q) {
+        if (concept(stack) == null) return stack;
+        fresh(stack);
+        Data d = stack.get(TYPE);
+        stack.set(TYPE, new Data(d == null ? List.of() : d.subs(), d != null && d.noGold(), Math.round(Math.max(0, Math.min(1, q)) * 100) / 100.0));
+        return stack;
     }
 
     public static DataComponentType<Data> TYPE;
@@ -81,8 +113,13 @@ public final class WeaponData {
 
     /** 부옵션을 적음 (컨셉 무기가 아니면 아무것도 하지 않음 — 골드 없음 표시는 그대로) */
     public static ItemStack set(ItemStack stack, List<ArmorGear.Sub> subs) {
-        if (concept(stack) != null) stack.set(TYPE, new Data(List.copyOf(subs), noGold(stack)));
+        if (concept(stack) != null) stack.set(TYPE, new Data(List.copyOf(subs), noGold(stack), rawQuality(stack)));
         return stack;
+    }
+
+    private static double rawQuality(ItemStack stack) {
+        Data d = stack == null || TYPE == null ? null : stack.get(TYPE);
+        return d == null ? NO_QUALITY : d.quality();
     }
 
     /** 분해해도 골드를 주지 않는 무기인지 (표시가 있는지) */
@@ -98,7 +135,7 @@ public final class WeaponData {
     public static ItemStack markNoGold(ItemStack stack) {
         if (concept(stack) == null) return stack;
         fresh(stack);
-        stack.set(TYPE, new Data(List.copyOf(subs(stack)), true));
+        stack.set(TYPE, new Data(List.copyOf(subs(stack)), true, rawQuality(stack)));
         return stack;
     }
 
@@ -122,12 +159,12 @@ public final class WeaponData {
     /** 레벨을 올린 무기 · 예전 무기에서 바뀐 무기로 부옵션 · 골드 없음 표시를 그대로 옮김 (from 이 굴리지 않은 것이면 to 도 굴리지 않은 채) */
     public static void copy(ItemStack from, ItemStack to) {
         List<ArmorGear.Sub> s = subsOrNull(from);
-        if (s != null && concept(to) != null) to.set(TYPE, new Data(List.copyOf(s), noGold(from)));
+        if (s != null && concept(to) != null) to.set(TYPE, new Data(List.copyOf(s), noGold(from), rawQuality(from)));
     }
 
     /** 이 무기의 주옵션 + 부옵션 (스탯 → 값) — 컨셉 무기가 아니면 빈 묶음 */
     public static Map<String, Double> totals(ItemStack stack) {
         Weapon w = concept(stack);
-        return w == null ? Map.of() : WeaponConcepts.totals(w, subs(stack));
+        return w == null ? Map.of() : WeaponConcepts.totals(w, subs(stack), quality(stack));
     }
 }

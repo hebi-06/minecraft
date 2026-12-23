@@ -71,6 +71,15 @@ public final class Weapons {
         public boolean isEquip() {
             return "equip".equals(stat);
         }
+
+        /** 2026-12-23 직업 무기가 아님 (사용자 "해당하는 직업이 아니면 해당 무기를 못 장착하고 평타를 때릴려고 하면 해당하는 무기가 아닙니다" — 서버가 더함) */
+        public static Lack job() {
+            return new Lack("job", 0);
+        }
+
+        public boolean isJob() {
+            return "job".equals(stat);
+        }
     }
 
     /**
@@ -470,6 +479,11 @@ public final class Weapons {
      * (자세한 줄은 {@link #weaponInfo(Weapon, boolean, double, List)} — 시험이 계산을 확인하는 데 씀)
      */
     public static List<String> weaponTip(Weapon w, boolean dark, double enh, List<ArmorGear.Sub> subs) {
+        return weaponTip(w, dark, enh, subs, null);
+    }
+
+    /** quality = 제작 품질 (2026-12-23 — null 이면 없음) */
+    public static List<String> weaponTip(Weapon w, boolean dark, double enh, List<ArmorGear.Sub> subs, Double quality) {
         String L = dark ? "§8" : "§7";
         String V = dark ? "§0" : "§f";
         List<String> lines = new ArrayList<>();
@@ -482,7 +496,7 @@ public final class Weapons {
         if (w.type().equals("wand")) lines.add("§r" + L + "사거리 " + V + WAND.text("range") + "칸");
         if (w.type().equals("bow")) lines.add("§r" + L + "사거리 " + V + BOW.text("range") + "칸");
         if (w.type().equals("shield")) lines.add("§r" + L + "피해 감소 " + V + pct(w.passive()) + L + " · 막기 " + V + pct(w.block()));
-        if (w.concept() != null) lines.addAll(WeaponConcepts.lore(w, subs, dark));
+        if (w.concept() != null) lines.addAll(WeaponConcepts.lore(w, subs, dark, quality));
         if (needsLevel(w)) {
             if (w.concept() != null && !dark) lines.add(ArmorGear.RULE);
             lines.add("§r" + L + "요구 레벨 " + V + w.level());
@@ -553,7 +567,8 @@ public final class Weapons {
                 lines.add("§r" + L + "마법 평타 (마력 · 치명타 없음)");
                 if (StatRoles.visibleJobUses(w.type(), false)) lines.add("§r" + L + "힘 · 체력 계수 직업은 치명타 " + V + "×" + Js.str(w.critMult()) + L + " + " + dex);
             } else {
-                lines.add("§r" + L + "치명타 배율 " + V + "×" + Js.str(w.critMult()) + L + " + " + dex + " (확률 · 피해)");
+                // 2026-12-23 치명 너프: 민첩은 확률만 (critDmgPer 0 — 치명타 피해는 갑옷 · 부옵션)
+                lines.add("§r" + L + "치명타 배율 " + V + "×" + Js.str(w.critMult()) + L + " + " + dex + (StatRoles.critDmgPer() > 0 ? " (확률 · 피해)" : " (확률)"));
                 if (StatRoles.visibleJobUses(w.type(), true)) lines.add("§r" + L + "마력 계수 직업은 치명타 없음");
             }
         } else lines.add("§r" + L + "치명타 " + V + pct(w.critChance()) + L + " · 배율 " + V + "×" + Js.str(w.critMult()));

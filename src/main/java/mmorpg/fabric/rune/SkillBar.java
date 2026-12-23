@@ -130,6 +130,9 @@ public final class SkillBar {
         if (other >= 0 && other != slot) return fail(sp, "§c" + r.def().str("name") + " §7— 이미 " + (other + 1) + "번 스킬 칸에 있습니다");
         ItemStack old = get(sp, slot).copy();
         ItemStack one = it.copyWithCount(1);
+        // 2026-12-23 룬 거래 제한: 다른 사람의 룬이면 거래 1회를 쓰고 내 것으로 (남은 거래가 없으면 못 올림 — RuneTrade)
+        String trade = RuneTrade.claim(sp, one);
+        if (trade != null) return fail(sp, trade);
         if (it.getCount() > 1) {
             // 룬은 한 칸에 하나지만 명령어로 겹쳤으면: 하나만 올리고 원래 칸의 룬은 다른 빈 칸으로
             if (!old.isEmpty() && !addToBag(sp, old)) return fail(sp, "§c가방에 빈 칸이 없습니다 §7(한 칸 비우고 다시)");

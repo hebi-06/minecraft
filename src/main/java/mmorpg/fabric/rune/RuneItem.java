@@ -80,6 +80,7 @@ public final class RuneItem extends Item {
             v = null;
         }
         for (String line : RuneTip.lines(rune, Breakthrough.of(stack), v)) tooltip.accept(Component.literal(BedrockText.toJava(line)));
+        for (String line : RuneTrade.tipLines(stack)) tooltip.accept(Component.literal(BedrockText.toJava(line))); // 2026-12-23 남은 거래
     }
 
     @Override

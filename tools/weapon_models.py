@@ -53,8 +53,11 @@ MAX_SCALE = 4.0
 # 자바 1인칭 손 자리 (ItemInHandRenderer.applyItemArmTransform, 오른손, 들기 · 휘두르기 없음)
 JAVA_FP_ARM = np.array([0.56, -0.52, -0.72])
 # 1인칭에서 세워 드는 무기 (디자인 이름 앞부분) 와 날 방향 (자바 카메라 공간: 오른쪽 +x · 위 +y · 앞 -z) — 왼쪽으로 약 6° · 끝이 앞으로 약 13°
-UPRIGHT = ("sword_", "dagger_", "axe_", "spear_", "greatsword_", "staff_", "lance_", "scythe_", "hammer_", "scepter_")  # 12단계 새 무기 4종 포함
-UPRIGHT_DIR = np.array([-0.10, 0.97, -0.22]) / np.linalg.norm([-0.10, 0.97, -0.22])
+UPRIGHT = ("sword_", "dagger_", "axe_", "spear_", "greatsword_", "staff_", "lance_", "scythe_", "hammer_", "scepter_", "wand_")  # 12단계 새 무기 4종 포함
+# 2026-12-23 사용자 "모든 무기(지팡이 완드 포함)드는 기울기를 마크 일반적인 검처럼 들게": 바닐라 칼 (handheld — 1인칭 회전 0, -90, 25) 은 화면에서 오른쪽 (바깥)
+# 으로 약 14° 기욺 (날이 위로 70° · 카메라 쪽 20° — 원근으로 바깥쪽). 무기는 길어 카메라 쪽으로 눕히면 화면을 덮으므로 화면 면 안에서 오른쪽으로 24° (화면에서 14° —
+# 바닐라 칼과 같은 기울기). 완드도 세움 (wand_). 예전 (2026-10-10 "세워 들기"): 왼쪽 6° · 앞 13° (-0.10, 0.97, -0.22)
+UPRIGHT_DIR = np.array([math.sin(math.radians(24)), math.cos(math.radians(24)), 0.0])
 # 세운 뒤 날 축 둘레로 돌려 날이 앞을 향하게 하는 무기 (완드는 날이 없어 장식 면이 화면 쪽 그대로)
 EDGE_FORWARD = ("sword_", "dagger_", "axe_", "spear_", "greatsword_", "lance_", "scythe_", "hammer_")  # 홀은 완드처럼 장식 면이 화면 쪽
 # 자바 3인칭 (ItemInHandLayer): 팔 → X -90° → Y 180° → 이동 (1/16, 2/16, -10/16) (오른손)
@@ -230,7 +233,9 @@ REVERSE_FLIP = rx(math.radians(REVERSE_BACK)) @ np.diag([-1.0, -1.0, 1.0])
 REVERSE_TILT = 130  # 뒤로 잡은 무기 끝의 각 (팔을 내린 채 앞에서 위로 — 앞으로 잡으면 30): 30 + 180 + REVERSE_BACK
 REVERSE_FP_GRIP = np.array([0.32, 0.34, -0.42])  # 손잡이 (손 자리 JAVA_FP_ARM 기준 — 칸). 2026-12-22 0.52 → 0.34 (사용자 "단검 너무 … 올라가 있는거 같음 좀 내려도 될듯")
 REVERSE_FP_TIP = np.array([-0.28, -0.90, -0.33])  # 무기 끝이 보는 쪽
-REVERSE_FP_EDGE = np.array([-0.92, 0.20, -0.33])  # 베는 날이 보는 쪽 (끝에 수직인 몫만 씀)
+# 베는 날이 보는 쪽 (끝에 수직인 몫만 씀). 2026-12-23 사용자 "단검 날 방향을 반대로" · 카드 "거꾸로 그대로 · 날만 뒤집기": (-0.92, 0.20, -0.33) → 반대 (1인칭 — 3인칭은
+# 앞 ↔ 뒤로 잡기가 손잡이 축 둘레 180° 라 그대로)
+REVERSE_FP_EDGE = -np.array([-0.92, 0.20, -0.33])
 
 
 def hand_pose(design, geo, fp_meta, k, C0):
@@ -249,8 +254,8 @@ def hand_pose(design, geo, fp_meta, k, C0):
         # 세워 들기: 날 (모델 +y) 이 UPRIGHT_DIR 를 향하게, 손잡이 (J_P) 를 축으로
         R_fp = min_rot(R_fp @ np.array([0.0, 1.0, 0.0]), UPRIGHT_DIR) @ R_fp
         if design.startswith(EDGE_FORWARD):
-            # 베는 날이 앞으로 (날 축 둘레 — 모델 -z 쪽 날이 화면 오른쪽에서 앞으로)
-            R_fp = edge_forward() @ R_fp
+            # 베는 날이 앞으로 (모델 -z 쪽 날이 화면 안쪽 — 2026-12-23 기울기가 바뀌어 날 축 · 날 쪽을 바로 정함)
+            R_fp = tip_edge_rotation(UPRIGHT_DIR, np.array([0.0, 0.0, -1.0]))
             assert (R_fp @ np.array([0, 0, -1.0]))[2] < -0.9, design
     t_fp = J_P - JAVA_FP_ARM - R_fp @ (s_fp * (C0 / 16 - 0.5))
 

@@ -149,7 +149,7 @@ public final class Cosmetics {
         if (CosmeticDefs.slot(slot) == null) return "§c모르는 칸: " + slot;
         State s = state(sp);
         Look next;
-        if ("weapon".equals(slot)) next = type == null || type.isBlank() ? new Look(java.util.Map.of(), s.look().slots()) : s.look().withWeapon(type, null);
+        if ("weapon".equals(slot)) next = new Look(java.util.Map.of(), s.look().slots()); // 2026-12-23 스킨은 하나 (모든 무기 종류) — 빼면 모두 기본 모습
         else next = s.look().with(slot, null);
         if (next.equals(s.look())) return null;
         save(sp, new State(s.owned(), next));

@@ -132,7 +132,14 @@ public final class StatTrees {
         Map<String, Double> t = TOTALS.get(sp.getUUID());
         Double v = t == null ? null : t.get(kind);
         double sum = v == null ? 0 : v;
-        Double e = extra.apply(sp).get(kind);
+        Map<String, Double> ex = extra.apply(sp);
+        Double e = ex.get(kind);
+        // 2026-12-23 힘 풀이 (사용자 "장신구에도 마력 스탯이 하나도 없어서 데미지를 늘릴 방도가 없음"): 장비 (갑옷 · 무기 · 장신구 · 아티팩트) 의 공격력 % 는
+        // 마력 직업에게 마력 % (나무의 공격력 칸은 그대로 — 나무 넷은 스탯마다 제 몫)
+        if (("atk".equals(kind) || "matk".equals(kind)) && magicJob(sp)) {
+            Double a = ex.get("atk");
+            if (a != null && a != 0) e = (e == null ? 0 : e) + ("matk".equals(kind) ? a : -a);
+        }
         if (e == null || e == 0) return sum;
         sum += e;
         Double cap = StatTree.caps().get(kind);
@@ -145,9 +152,22 @@ public final class StatTrees {
         return t == null ? Map.of() : t;
     }
 
-    /** 0.37.0 나무 넷 + 아티팩트 (상한 적용 — 스탯 시트 StatSheet.of) */
+    /** 0.37.0 나무 넷 + 아티팩트 (상한 적용 — 스탯 시트 StatSheet.of) — 2026-12-23 마력 직업은 장비 공격력 % 를 마력 % 로 ({@link #bonus} 와 같은 풀이) */
     public static Map<String, Double> allTotals(ServerPlayer sp) {
-        return mmorpg.core.Artifacts.combine(totals(sp), sp == null ? Map.of() : extra.apply(sp));
+        Map<String, Double> ex = sp == null ? Map.of() : extra.apply(sp);
+        Double a = ex.get("atk");
+        if (a != null && a != 0 && magicJob(sp)) {
+            Map<String, Double> m = new java.util.LinkedHashMap<>(ex);
+            m.remove("atk");
+            m.merge("matk", a, Double::sum);
+            ex = m;
+        }
+        return mmorpg.core.Artifacts.combine(totals(sp), ex);
+    }
+
+    /** 2026-12-23 마력 계수 직업인지 (스탯 역할 규칙이 없으면 늘 false — 예전 그대로) */
+    static boolean magicJob(ServerPlayer sp) {
+        return sp != null && mmorpg.core.StatRoles.isMagicJob(mmorpg.fabric.job.JobSystem.job(sp));
     }
 
     /** 0.37.0 나무 밖 보너스 (아티팩트) 가 바뀐 뒤: 이동 속도 · 최대 체력 다시 */

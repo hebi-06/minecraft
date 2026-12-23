@@ -150,7 +150,8 @@ public final class RuneKit {
         // 레벨비례 데미지로"): 위력 P 는 레벨 비례 (Runes.runePower), 치명은 스탯 바탕으로 나눔 (RpgCombat.runeCrit — 평균은 장비 치명만), % = 직업의 공격력 · 마력 % +
         // 룬 피해 % (마력 계수 직업 = 마력 %)
         boolean magicJob = mmorpg.core.StatRoles.isMagicJob(mmorpg.fabric.job.JobSystem.job(sp));
-        RpgCombat.SkillCrit sc = RpgCombat.runeCrit(sp);
+        // 2026-12-23 룬 치명은 접촉기 · 물리 투사체 계열만 (core.RuneCrit — 참 계열 Tasks.rune, 없으면 꼬리표의 계열)
+        RpgCombat.SkillCrit sc = runeCritOn() ? RpgCombat.runeCrit(sp) : RpgCombat.SkillCrit.NONE;
         double dmg = P * mult * mmorpg.fabric.stattree.StatTrees.runeMult(sp, magicJob) // 스탯 트리 공격력 (마력 계수 직업은 마력) + 룬 피해 (7단계)
                 * RpgCombat.dealtMult.applyAsDouble(sp) // 0.19.0 세계수의 가호
                 * mod.mult() // 0.43.0 아티팩트 (지혜의 일격)
@@ -166,6 +167,12 @@ public final class RuneKit {
 
     public static double runeHit(ServerPlayer sp, LivingEntity target, double P, double mult, String stat) {
         return runeHit(sp, target, P, mult, stat, null, null);
+    }
+
+    /** 2026-12-23 지금 룬 피해가 치명이 터지는 계열인지 (참 계열 Tasks.rune — 없으면 꼬리표 Tasks.tag 의 계열, 둘 다 없으면 터짐) */
+    public static boolean runeCritOn() {
+        String r = Tasks.rune();
+        return mmorpg.core.RuneCrit.critOn(r != null ? r : Tasks.tag());
     }
 
     /** 밀치기 (방향 d 의 수평으로 k, 위로 h) */

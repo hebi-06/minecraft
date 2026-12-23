@@ -66,11 +66,11 @@ public final class ArtifactsTest {
 
         // 값 (사용자 견본: 반지 공격력 % · 치명타 확률, 목걸이 최대 체력 · 받는 피해 감소, 귀걸이 룬 피해 % · 재사용 대기 감소, 팔찌 치명타 피해 % · 이동 속도)
         Artifacts.Art ringT = Artifacts.art("ring", "transcend");
-        near(ringT.bonus().get("atk"), 4, "transcend ring atk");
+        near(ringT.bonus().get("atk"), 6, "transcend ring atk (2026-12-23 [1.5 … 6])");
         near(ringT.bonus().get("crit"), 3, "transcend ring crit");
         near(Artifacts.art("necklace", "common").bonus().get("hpPct"), 2, "common necklace hp %");
         near(Artifacts.art("earring", "noble").bonus().get("rune"), 4.5, "noble earring rune");
-        near(Artifacts.art("bracelet", "hero").bonus().get("critDmg"), 9, "hero bracelet critDmg");
+        near(Artifacts.art("bracelet", "hero").bonus().get("critDmg"), 3, "hero bracelet critDmg (2026-12-23 치명 너프 [1 … 4])");
 
         // 칸 · 종류
         check(Artifacts.fits(0, ringT) && Artifacts.fits(1, ringT) && !Artifacts.fits(2, ringT) && !Artifacts.fits(5, ringT) && !Artifacts.fits(-1, ringT), "ring fits 0 · 1");
@@ -81,19 +81,19 @@ public final class ArtifactsTest {
         List<String> full = Arrays.asList(Artifacts.id("ring", "transcend"), Artifacts.id("ring", "transcend"), Artifacts.id("necklace", "transcend"),
                 Artifacts.id("earring", "transcend"), Artifacts.id("bracelet", "transcend"));
         Map<String, Double> t50 = Artifacts.totals(full, 50);
-        near(get(t50, "atk"), 8, "full atk");
+        near(get(t50, "atk"), 12, "full atk");
         near(get(t50, "crit"), 6, "full crit");
         near(get(t50, "hpPct"), 8, "full hp %");
         near(get(t50, "def"), 4, "full def");
         near(get(t50, "rune"), 8, "full rune");
         near(get(t50, "cdr"), 4, "full cdr");
-        near(get(t50, "critDmg"), 12, "full critDmg");
+        near(get(t50, "critDmg"), 4, "full critDmg");
         near(get(t50, "speed"), 4, "full speed");
         check(Artifacts.totals(full, 49).isEmpty(), "49렙: no bonus " + Artifacts.totals(full, 49));
         // 섞임: 반지 1 영웅 · 반지 2 비움 · 목걸이 칸에 반지 (안 셈) · 귀걸이 일반 · 팔찌 모르는 ID, 45렙
         List<String> mixed = Arrays.asList(Artifacts.id("ring", "hero"), null, Artifacts.id("ring", "common"), Artifacts.id("earring", "common"), "rpg:nothing");
         Map<String, Double> mx = Artifacts.totals(mixed, 45);
-        near(get(mx, "atk"), 3, "mixed atk (hero ring only)");
+        near(get(mx, "atk"), 4.5, "mixed atk (hero ring only)");
         near(get(mx, "crit"), 2, "mixed crit");
         near(get(mx, "rune"), 2, "mixed rune");
         near(get(mx, "cdr"), 1, "mixed cdr");
@@ -104,7 +104,7 @@ public final class ArtifactsTest {
         Map<String, Double> c = Artifacts.combine(Map.of("crit", 48.0, "atk", 10.0, "def", 39.0), t50);
         near(get(c, "crit"), StatTree.caps().get("crit"), "crit capped");
         near(get(c, "def"), 40, "def capped");
-        near(get(c, "atk"), 18, "atk adds");
+        near(get(c, "atk"), 22, "atk adds");
         near(get(c, "hpPct"), 8, "hp % from artifacts only");
         check(Artifacts.combine(null, null).isEmpty() && Artifacts.combine(Map.of("atk", 3.0), null).equals(Map.of("atk", 3.0)), "combine empty");
 
@@ -121,14 +121,14 @@ public final class ArtifactsTest {
         }
 
         // 글자
-        check(Artifacts.optionLines(ringT).equals(List.of("공격력 +4%", "치명타 확률 +3%p")), "option lines " + Artifacts.optionLines(ringT));
+        check(Artifacts.optionLines(ringT).equals(List.of("공격력 · 마력 +6%", "치명타 확률 +3%p")), "option lines " + Artifacts.optionLines(ringT));
         check(Artifacts.optionText(Artifacts.art("necklace", "rare")).equals("최대 체력 +3% · 받는 피해 -1.5%"), "necklace text (2026-12-23 체력 %) " + Artifacts.optionText(Artifacts.art("necklace", "rare")));
         check(ringT.name().equals("무스펠의 반지") && ringT.coloredName().startsWith("§c") && ringT.typeName().equals("반지") && ringT.gradeName().equals("초월"),
                 "transcend ring name " + ringT.coloredName());
         check(Artifacts.art("ring", "rare").name().equals("청옥 반지"), "rare ring name");
         List<String> lore = Artifacts.lore(ringT, 45);
         check(lore.size() >= 5 && lore.get(0).contains("반지") && lore.get(0).contains("칸 2개") && lore.get(1).contains("§c착용 50렙") && lore.get(1).contains("지금 45")
-                && lore.get(2).contains("공격력 +4%"), "lore (level short) " + lore);
+                && lore.get(2).contains("공격력 · 마력 +6%"), "lore (level short) " + lore);
         List<String> lore2 = Artifacts.lore(Artifacts.art("bracelet", "common"), -1);
         check(lore2.get(1).contains("§7착용 10렙") && !lore2.get(1).contains("지금"), "lore (level unknown) " + lore2);
 

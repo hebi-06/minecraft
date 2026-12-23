@@ -374,6 +374,21 @@ public final class ArmorGear {
         return new double[] {round1(r.get(0) * m), round1(r.get(1) * m)};
     }
 
+    /**
+     * 2026-12-23 부옵션의 굴림 % (사용자 "모든 부옵션도 랜덤한 %를 부여해서 능력치도 다 다르게"): 값이 그 레벨 범위 [최소, 최대] 의 어디인지 0 ~ 100%
+     * (범위 밖 — 운영자가 정한 값 — 은 0 · 100 으로)
+     */
+    public static int rollPct(double value, double[] range) {
+        if (range == null || range.length < 2 || range[1] <= range[0]) return 100;
+        return (int) Math.round(Math.max(0, Math.min(1, (value - range[0]) / (range[1] - range[0]))) * 100);
+    }
+
+    /** 설명 줄 끝의 굴림 % (" §8(73%)" — 100% 는 금색) */
+    public static String rollTag(double value, double[] range) {
+        int p = rollPct(value, range);
+        return (p >= 100 ? " §6(" : " §8(") + p + "%)";
+    }
+
     /** 부옵션을 굴림 (등급 수만큼 — 한 부위 안에서 겹치지 않음, 0.1 단위 · 최소 0.1) */
     public static List<Sub> rollSubs(double level, String grade, DoubleSupplier rng) {
         return rollSubs(level, grade, null, rng);
@@ -527,7 +542,6 @@ public final class ArmorGear {
             case "critDmg" -> "치명타를 맞히면 " + f.apply("secs") + "초 동안 치명타 피해가 " + v.apply("critDmg") + "% 오르며, " + f.apply("stacks") + "번까지 쌓입니다.";
             case "hp" -> f.apply("every") + "초마다 최대 체력의 " + v.apply("heal") + "%를 회복합니다.";
             case "def" -> "피해를 입으면 " + f.apply("secs") + "초 동안 받는 피해가 " + v.apply("cut") + "% 줄며, " + f.apply("stacks") + "번까지 쌓입니다.";
-            case "int" -> "스킬을 쓰면 " + f.apply("secs") + "초 동안 룬 피해가 " + v.apply("rune") + "% 오릅니다.";
             case "drop" -> "몬스터를 잡으면 " + v.apply("chance") + "% 확률로 전리품을 한 번 더 얻습니다.";
             case "raid" -> "보스를 잡으면 " + v.apply("chance") + "% 확률로 보상 아이템을 한 번 더 받습니다.";
             case "exp" -> "몬스터를 잡으면 " + v.apply("chance") + "% 확률로 경험치를 " + f.apply("mult") + "배로 얻습니다.";
@@ -582,7 +596,6 @@ public final class ArmorGear {
             case "critDmg" -> "치명타를 맞히면 " + f.apply("secs") + "초 동안 치명타 피해가 " + st.apply("critDmg") + "% 오르며, " + f.apply("stacks") + "번까지 쌓입니다.";
             case "hp" -> f.apply("every") + "초마다 최대 체력의 " + st.apply("heal") + "%를 회복합니다.";
             case "def" -> "피해를 입으면 " + f.apply("secs") + "초 동안 받는 피해가 " + st.apply("cut") + "% 줄며, " + f.apply("stacks") + "번까지 쌓입니다.";
-            case "int" -> "스킬을 쓰면 " + f.apply("secs") + "초 동안 룬 피해가 " + st.apply("rune") + "% 오릅니다.";
             case "drop" -> "몬스터를 잡으면 " + st.apply("chance") + "% 확률로 전리품을 한 번 더 얻습니다.";
             case "raid" -> "보스를 잡으면 " + st.apply("chance") + "% 확률로 보상 아이템을 한 번 더 받습니다.";
             case "exp" -> "몬스터를 잡으면 " + st.apply("chance") + "% 확률로 경험치를 " + f.apply("mult") + "배로 얻습니다.";
@@ -653,7 +666,7 @@ public final class ArmorGear {
             out.add(RULE);
             out.add("§r§3부옵션");
             if (subs.isEmpty()) out.add("§r§8  얻을 때 " + subCount(grade) + "개 굴림");
-            else for (Sub s : subs) out.add("§r§8  · §7" + statName(s.kind()) + " §f" + fmt(s.kind(), s.value()));
+            else for (Sub s : subs) out.add("§r§8  · §7" + statName(s.kind()) + " §f" + fmt(s.kind(), s.value()) + rollTag(s.value(), subRange(s.kind(), d.level())));
         }
         if ("transcend".equals(grade) && c.ability() != null) {
             out.add(RULE);

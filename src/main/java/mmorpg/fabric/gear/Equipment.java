@@ -131,6 +131,11 @@ public final class Equipment {
         ItemStack it = inv.getItem(from);
         Weapon w = RpgCombat.weaponOf(it);
         if (w == null) return false;
+        // 2026-12-23 직업 무기만 (전직 전은 모든 무기)
+        if (RpgHealth.isRpgMode(sp) && !mmorpg.fabric.job.JobSystem.weaponAllowed(sp, w)) {
+            fail(sp, mmorpg.fabric.job.JobSystem.wrongWeaponText(sp));
+            return false;
+        }
         if (RpgHealth.isRpgMode(sp) && !RpgCombat.levelLackOf(sp, w).isEmpty()) {
             fail(sp, RpgCombat.levelReqText(sp, w));
             return false;
@@ -232,7 +237,7 @@ public final class Equipment {
         }
     }
 
-    /** 끼울 무기: 쓸 수 있는 것 (레벨) 먼저 — 핫바 1 ~ 8, 그다음 가방 */
+    /** 끼울 무기: 직업 무기 중 (2026-12-23) 쓸 수 있는 것 (레벨) 먼저 — 핫바 1 ~ 8, 그다음 가방 */
     static int firstWeapon(ServerPlayer sp, Inventory inv) {
         int any = -1;
         for (int pass = 0; pass < 2; pass++) {
@@ -241,7 +246,7 @@ public final class Equipment {
             for (int i = from; i < to; i++) {
                 if (i == SLOT) continue;
                 Weapon w = RpgCombat.weaponOf(inv.getItem(i));
-                if (w == null) continue;
+                if (w == null || !mmorpg.fabric.job.JobSystem.weaponAllowed(sp, w)) continue;
                 if (RpgCombat.levelLackOf(sp, w).isEmpty()) return i;
                 if (any < 0) any = i;
             }

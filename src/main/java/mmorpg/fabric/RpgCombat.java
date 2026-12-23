@@ -430,9 +430,12 @@ public final class RpgCombat {
      */
     public static List<Weapons.Lack> lackOf(ServerPlayer sp, Weapon w) {
         List<Weapons.Lack> out = levelLackOf(sp, w);
-        if (w == null || mmorpg.fabric.gear.Equipment.holdingEquipped(sp)) return out;
+        boolean job = w != null && !mmorpg.fabric.job.JobSystem.weaponAllowed(sp, w);
+        boolean equip = w != null && !mmorpg.fabric.gear.Equipment.holdingEquipped(sp);
+        if (!job && !equip) return out;
         List<Weapons.Lack> more = new java.util.ArrayList<>(out);
-        more.add(Weapons.Lack.equip());
+        if (job) more.add(Weapons.Lack.job()); // 2026-12-23 직업 무기가 아님
+        if (equip) more.add(Weapons.Lack.equip());
         return more;
     }
 
@@ -443,6 +446,7 @@ public final class RpgCombat {
 
     /** 손에 든 무기를 쓸 수 없을 때의 알림 (장착하지 않은 무기면 그 글) */
     public static String reqText(ServerPlayer sp, Weapon w) {
+        if (w != null && !mmorpg.fabric.job.JobSystem.weaponAllowed(sp, w)) return mmorpg.fabric.job.JobSystem.wrongWeaponText(sp);
         if (!mmorpg.fabric.gear.Equipment.holdingEquipped(sp)) return mmorpg.fabric.gear.Equipment.WARN;
         return levelReqText(sp, w);
     }
@@ -460,11 +464,12 @@ public final class RpgCombat {
         // 0.27.0 마검사 「마력 검술」: 칼 평타 · 칼 무기 스킬의 스탯 배율 = 1 + (힘 + 마력 × 0.5) × 2% (JobSystem.damageStats — 다른 직업 · 무기는 그대로)
         Map<String, Double> eff = mmorpg.fabric.job.JobSystem.damageStats(sp, w, RpgStats.effective(sp));
         // 2026-12-05 스탯 역할 2판 (core StatRoles): 평타 스탯 = 직업 무기면 직업 계수 (탱커 체력 · 힐러 · 마법 마력 · 나머지 힘), 아니면 무기 종류의 스탯.
-        // 마법 (마력) 평타 = 마력 % · × magicMult (치명타 없음), 갑옷 공격력 (깡) 은 물리만
+        // 마법 (마력) 평타 = 마력 % · × magicMult (치명타 없음)
         mmorpg.core.Jobs.Job job = mmorpg.fabric.job.JobSystem.job(sp);
         boolean magic = mmorpg.core.StatRoles.isMagicBasic(w, job);
-        // 2026-12-04 갑옷 부옵션 공격력 (깡): 무기 공격력에 더함 — (무기 공격력 + 깡) × 나머지 = 무기 공격력 × 나머지 × (1 + 깡 ÷ 무기 공격력)
-        double flat = magic ? 0 : Math.max(0, flatAtk.applyAsDouble(sp));
+        // 2026-12-04 갑옷 부옵션 공격력 (깡): 무기 공격력에 더함 — (무기 공격력 + 깡) × 나머지 = 무기 공격력 × 나머지 × (1 + 깡 ÷ 무기 공격력).
+        // 2026-12-23 마법 평타에도 (사용자 "마력 깡스탯과 공격력 깡스탯 및 % 늘릴예정" — 예전엔 물리만, 부옵션 이름 "공격력 · 마력")
+        double flat = Math.max(0, flatAtk.applyAsDouble(sp));
         double flatMult = flat > 0 ? 1 + flat / Math.max(1, w.damage()) : 1;
         return Combat.powerMultiplier(eff, w, mmorpg.fabric.gear.WeaponEnhance.held(sp, w), job) * mmorpg.fabric.stattree.StatTrees.dmgMult(sp, magic)
                 * (magic ? mmorpg.core.StatRoles.magicMult() : 1) * dealtMult.applyAsDouble(sp) * flatMult; // 0.19.0 가호 (세계수의 가호 — 걸린 동안 1 + 가호)

@@ -91,11 +91,11 @@ public final class RelicsTest {
             for (int g = 1; g < 5; g++) check(Relics.lineValue(k, g, 0) > Relics.lineValue(k, g - 1, 0), "rises " + k + " " + g);
             near(Relics.lineValue(k, 4, 10), Relics.lineValue(k, 4, 0) * 1.5, "+10 ×1.5 " + k);
         }
-        near(Relics.lineValue("atk", 4, 0), 1.5, "atk transcend");
-        near(Relics.lineValue("critDmg", 4, 0), 8, "critDmg transcend");
+        near(Relics.lineValue("atk", 4, 0), 2.4, "atk transcend (2026-12-23 [0.6 … 2.4])");
+        near(Relics.lineValue("critDmg", 4, 0), 3, "critDmg transcend (2026-12-23 치명 너프 [1 … 3])");
         near(Relics.lineValue("rune", 4, 0), 3.2, "rune transcend");
         near(Relics.lineValue("hpPct", 0, 0), 0.8, "hp % common");
-        near(Relics.lineValue("atk", 3, 5), 1.2 * 1.22, "atk hero +5");
+        near(Relics.lineValue("atk", 3, 5), 1.8 * 1.22, "atk hero +5");
         // 강화 (장신구 · 아티팩트)
         check(Enhance.gearEnabled(), "gear enhance on");
         near(Enhance.gearBonus(0), 0, "gear +0");
@@ -159,7 +159,7 @@ public final class RelicsTest {
                 && pv.tier("skidbladnir") == 0 && pv.tier("gleipnir") == 0, "preview tiers " + pv.tiers());
         check(pv.active() == 4 && pv.filled() == 9 && pv.tiers().size() == 6, "preview active " + pv.active() + " " + pv.tiers());
         check(pv.cellTier()[8] == 0 && pv.cellTier()[1] == 1 && pv.cellTier()[5] == 0, "cell tiers");
-        near(pv.totals().get("atk"), 9 * 1.5, "preview totals atk");
+        near(pv.totals().get("atk"), 9 * 2.4, "preview totals atk");
         // 7칸 힘 묶음 + 드라우프니르가 잇는 마력 3칸
         Relics.Board big = Relics.evaluate(board("megingjord", "megingjord", "megingjord", "jarngreipr", "aegishjalmr", "draupnir", "megingjord", "mimir", "gleipnir"), 60);
         check(group(big, "str", 0).size() == 7, "str 7 " + group(big, "str", 0));
@@ -190,7 +190,7 @@ public final class RelicsTest {
         check(!calm.totals().containsKey("speed"), "no tier → no speed");
         // 맞지 않는 스탯 키는 첫 줄 (공격력)
         Relics.Board bad = Relics.evaluate(List.of(new Relics.Cell(Relics.id("mimir", "rare"), "str", 0)), 60);
-        near(bad.totals().get("atk"), 0.6, "bad stat → atk");
+        near(bad.totals().get("atk"), 0.9, "bad stat → atk");
         // 판 밖 칸 · 아티팩트가 아닌 ID 는 무시
         Relics.Board junk = Relics.evaluate(List.of(new Relics.Cell("rpg:artifact_ring_rare", "atk", 0)), 60);
         check(junk.filled() == 0 && junk.totals().isEmpty() && !junk.usable()[0], "junk id");
@@ -229,17 +229,18 @@ public final class RelicsTest {
         check(lore.get(0).contains("아티팩트") && lore.get(0).contains("불어나는 반지"), "lore head " + lore.get(0));
         check(all.contains("§c착용 40렙") && all.contains("지금 30") && all.contains("강화 +3"), "lore level / enhance " + all);
         check(all.contains("§c힘") && all.contains("§9마력") && all.contains("「아홉째 밤」") && all.contains("금고리 8개") && all.contains("3 · 5 · 7칸"), "lore passive " + all);
-        check(all.contains(StatTree.bonusText("atk", 1.2 * 1.12)), "lore line +3 " + all);
+        check(all.contains(StatTree.gearBonusText("atk", 1.8 * 1.12)) && all.contains("공격력 · 마력"), "lore line +3 " + all);
         check(Relics.lineName("critDmg").equals("치명타 피해") && Relics.statName("vit").equals("체력") && Relics.statsText(Relics.type("brisingamen")).equals("§d체력 §7· §9마력"),
                 "names");
         // ---------------------------------------------------------------- 장신구 강화 합
         List<String> ids = new ArrayList<>(List.of("rpg:artifact_ring_transcend", "rpg:artifact_ring_transcend", "", "", ""));
         Map<String, Double> t0 = Artifacts.totals(ids, 60);
         Map<String, Double> t10 = Artifacts.totals(ids, List.of(10, 0, 0, 0, 0), 60);
-        near(t0.get("atk"), 8, "accessory +0");
-        near(t10.get("atk"), 4 * 1.5 + 4, "accessory +10 ring");
-        near(Artifacts.bonusAt(Artifacts.art("bracelet", "hero"), 5).get("critDmg"), 9 * 1.22, "bonusAt +5");
-        check(Artifacts.optionText(Artifacts.art("ring", "transcend"), 10).equals(StatTree.bonusText("atk", 6) + " · " + StatTree.bonusText("crit", 4.5)), "option text +10");
+        near(t0.get("atk"), 12, "accessory +0");
+        near(t10.get("atk"), 6 * 1.5 + 6, "accessory +10 ring");
+        near(Artifacts.bonusAt(Artifacts.art("bracelet", "hero"), 5).get("critDmg"), 3 * 1.22, "bonusAt +5");
+        check(Artifacts.optionText(Artifacts.art("ring", "transcend"), 10).equals(StatTree.gearBonusText("atk", 9) + " · " + StatTree.bonusText("crit", 4.5)),
+                "option text +10 " + Artifacts.optionText(Artifacts.art("ring", "transcend"), 10));
         check(Artifacts.lore(Artifacts.art("ring", "rare"), 2, 30).get(0).startsWith("§r§d장신구"), "accessory lore renamed");
 
         System.out.println("RelicsTest: " + ok + " ok, " + BAD.size() + " bad");

@@ -393,6 +393,14 @@ final class FpFrames {
         builtLeaves = 0;
         builtFrames = 0;
         builtChars = 0;
+        // 2026-12-23 스킨 하나가 모든 무기 종류에 (cosmetic.Look#weaponSkin): 스킨 디자인의 가방 그림 자리에는 모든 종류의 무기 그림 (단검에 칼 스킨을 끼워도 가방에서는
+        // 단검 그림 — 손에서만 칼 스킨)
+        List<String[]> allIcons = new ArrayList<>();
+        for (List<String[]> l : iconsByType.values()) allIcons.addAll(l);
+        java.util.Set<String> skinDesigns = new java.util.HashSet<>();
+        for (mmorpg.fabric.cosmetic.CosmeticDefs.Def cd : mmorpg.fabric.cosmetic.CosmeticDefs.all().values()) {
+            if ("weapon".equals(cd.slot()) && cd.design() != null) skinDesigns.add(cd.design());
+        }
         for (Map.Entry<String, String> e : designs().entrySet()) {
             String design = e.getKey();
             String type = e.getValue();
@@ -436,7 +444,7 @@ final class FpFrames {
             for (int i = 0; i < FLAT.length; i++) d.append(i > 0 ? "," : "").append('"').append(FLAT[i]).append('"');
             d.append("],\"model\":{\"type\":\"minecraft:select\",\"property\":\"minecraft:custom_model_data\",\"index\":2,\"cases\":[");
             String ownIcon = null;
-            List<String[]> icons = iconsByType.getOrDefault(type, List.of());
+            List<String[]> icons = skinDesigns.contains(design) ? allIcons : iconsByType.getOrDefault(type, List.of());
             for (int i = 0; i < icons.size(); i++) {
                 String[] ic = icons.get(i); // {아이템 경로, 가방 그림 모델 JSON, 제 디자인}
                 if (i > 0) d.append(',');

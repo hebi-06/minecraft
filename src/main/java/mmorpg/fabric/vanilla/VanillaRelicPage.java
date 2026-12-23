@@ -256,7 +256,7 @@ final class VanillaRelicPage {
     private static String gradeValues(String key) {
         StringBuilder sb = new StringBuilder();
         for (int gi = 0; gi < 5; gi++) {
-            String v = StatTree.bonusText(key, Relics.lineValue(key, gi, 0)).replace(Relics.lineName(key), "").trim();
+            String v = StatTree.gearBonusText(key, Relics.lineValue(key, gi, 0)).replace(Relics.lineName(key), "").trim(); // 2026-12-23 장비 이름 (공격력 · 마력)
             if (gi > 0) sb.append(" · ");
             sb.append(v);
         }

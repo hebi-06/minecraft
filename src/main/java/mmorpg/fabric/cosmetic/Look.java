@@ -19,9 +19,15 @@ public record Look(Map<String, String> weapon, Map<String, String> slots) {
         slots = Collections.unmodifiableMap(new LinkedHashMap<>(slots));
     }
 
-    /** 그 무기 종류의 스킨 키 (없으면 null) */
+    /**
+     * 그 무기 종류에 보이는 스킨 키 (없으면 null). 2026-12-23 사용자 "스킨을 어떤 무기라도 하나를 끼우면 그 스킨이 모든 무기에 적용됐으면 함 (예시: 단검인데 검 스킨을
+     * 끼우면 검스킨이 나오게)": 끼운 스킨 하나가 모든 종류에 (예전 기록에 종류마다 여럿이면 마지막에 끼운 것)
+     */
     public String weaponSkin(String type) {
-        return type == null ? null : weapon.get(type);
+        if (type == null || weapon.isEmpty()) return null;
+        String last = null;
+        for (String v : weapon.values()) last = v;
+        return last;
     }
 
     /** 칸의 값 (장식 키 · 없으면 null) */
@@ -47,11 +53,10 @@ public record Look(Map<String, String> weapon, Map<String, String> slots) {
         return new Look(weapon, s);
     }
 
-    /** 무기 종류 하나의 스킨을 바꾼 새 모습 (id null = 기본 모습) */
+    /** 무기 스킨을 바꾼 새 모습 (2026-12-23 스킨은 하나 — 끼우면 다른 종류의 스킨은 빠짐 · id null = 기본 모습) */
     public Look withWeapon(String type, String id) {
-        Map<String, String> w = new LinkedHashMap<>(weapon);
-        if (id == null) w.remove(type);
-        else w.put(type, id);
+        Map<String, String> w = new LinkedHashMap<>();
+        if (id != null) w.put(type, id);
         return new Look(w, slots);
     }
 

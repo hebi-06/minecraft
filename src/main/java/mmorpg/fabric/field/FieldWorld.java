@@ -66,6 +66,36 @@ public final class FieldWorld {
         return level != null && level.getChunkSource().getGenerator() instanceof FieldChunkGenerator;
     }
 
+    // ------------------------------------------------------------ 2026-12-23 마을 안 (사용자 "마을에서는 직업스킬만 안나가게 하고 싶음")
+
+    /** 마을 자리 (마을 · 캠프 · 작은 마을 — field.json sites, 반지름 r 안) */
+    private static volatile java.util.List<FieldPlan.Site> towns;
+
+    static java.util.List<FieldPlan.Site> towns() {
+        java.util.List<FieldPlan.Site> t = towns;
+        if (t == null) {
+            java.util.List<FieldPlan.Site> out = new java.util.ArrayList<>();
+            FieldPlan plan = terrain().plan();
+            for (String kind : new String[] {"town", "camp", "hamlet"}) out.addAll(plan.sites(kind));
+            towns = t = java.util.List.copyOf(out);
+        }
+        return t;
+    }
+
+    /** 섬 맵 (오버월드) 의 마을 안에 서 있는지 */
+    public static boolean inTown(net.minecraft.server.level.ServerPlayer sp) {
+        return sp != null && sp.level() instanceof ServerLevel lv && isField(lv) && lv.dimension() == Level.OVERWORLD && inTown(sp.getX(), sp.getZ());
+    }
+
+    /** 그 자리 (x · z) 가 마을 · 캠프 · 작은 마을의 반지름 안인지 */
+    public static boolean inTown(double x, double z) {
+        for (FieldPlan.Site s : towns()) {
+            double dx = x - s.x(), dz = z - s.z();
+            if (dx * dx + dz * dz <= s.r() * s.r()) return true;
+        }
+        return false;
+    }
+
     static int minBlockX(ChunkPos p) {
         return p.getMinBlockX();
     }

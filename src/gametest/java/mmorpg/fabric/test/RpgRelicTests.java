@@ -126,8 +126,8 @@ public final class RpgRelicTests {
         h.assertTrue(RelicSystem.equip(sp, 9, -1) == null && cellId(sp, 0).equals("megingjord_transcend"), "first empty cell");
         h.assertTrue(sp.getInventory().getItem(9).isEmpty(), "left the bag");
         h.assertTrue(RelicSystem.stat(sp, 0).equals(Relics.defaultLine()), "default line " + RelicSystem.stat(sp, 0));
-        near(h, RelicSystem.totals(sp).get("atk"), 1.5, "transcend atk line");
-        near(h, StatTrees.atkMult(sp), 1.015, "atkMult");
+        near(h, RelicSystem.totals(sp).get("atk"), 2.4, "transcend atk line (2026-12-23 [0.6 … 2.4])");
+        near(h, StatTrees.atkMult(sp), 1.024, "atkMult");
         // 줄 바꾸기 (치명타 확률)
         h.assertTrue(RelicSystem.setStat(sp, 0, "crit") == null && RelicSystem.stat(sp, 0).equals("crit"), "pick crit");
         h.assertTrue(RelicSystem.setStat(sp, 0, "nope") != null, "unknown line refused");
@@ -176,7 +176,7 @@ public final class RpgRelicTests {
         RpgPlayers.checkLevelUp(sp);
         b = RelicSystem.board(sp);
         h.assertTrue(b.usable()[0] && b.links().size() == 4 && RelicSystem.tier(sp, "aegishjalmr") == 1, "30: usable · linked (힘 + 체력 — 2 × 2) · tier 1 " + b.links());
-        near(h, RelicSystem.totals(sp).get("atk"), 0.9 * 3, "three noble atk lines");
+        near(h, RelicSystem.totals(sp).get("atk"), 1.3 * 3, "three noble atk lines");
         RpgGearTests.done(h, sp);
     }
 

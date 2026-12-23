@@ -43,14 +43,12 @@ public final class StatRolesTest {
         check(near(StatRoles.rate("str"), 0.015) && near(StatRoles.rate("vit"), 0.015) && near(StatRoles.rate("int"), 0.02) && near(StatRoles.magicMult(), 1),
                 "rates str · vit 1.5% · int 2% · magic ×1");
 
-        // 4판 (사용자 "치명타를 후반 지향 스탯으로"): 민첩 치명 = 1당 0.5% 곧은 선 (최대 60%) · 치명 피해 1당 +1%
-        check(near(StatRoles.critOfDex(0), 0) && near(StatRoles.critOfDex(30), 0.15) && near(StatRoles.critOfDex(-5), 0) && near(StatRoles.critOfDex(100), 0.5),
-                "dex crit 0 · 30 → 15% · 100 → 50%");
-        check(near(StatRoles.critOfDex(120), 0.6) && near(StatRoles.critOfDex(10000), 0.6), "dex crit cap 60%");
-        check(near(StatRoles.critOfDex(10) - StatRoles.critOfDex(0), StatRoles.critOfDex(110) - StatRoles.critOfDex(100)), "same per point (no early rush)");
-        // 후반 지향: 민첩의 치명 기대 (1 + 확률 × (배율 − 1)) 는 많이 찍을수록 1포인트의 몫이 커짐
-        java.util.function.DoubleUnaryOperator e = d -> 1 + StatRoles.critOfDex(d) * (1.7 + StatRoles.critDmgOfDex(d) - 1);
-        check(e.applyAsDouble(100) - e.applyAsDouble(90) > 2 * (e.applyAsDouble(20) - e.applyAsDouble(10)), "late dex points worth more " + e.applyAsDouble(10) + " " + e.applyAsDouble(100));
+        // 4판 (사용자 "치명타를 후반 지향 스탯으로"): 민첩 치명 = 1포인트당 곧은 선. 2026-12-23 9판 (사용자 "치명타 확률을 높이는게 너무 쉬움"): 1당 0.3% · 최대 24%
+        // (80 에서 다 참) · 치명 피해 없음
+        check(near(StatRoles.critOfDex(0), 0) && near(StatRoles.critOfDex(30), 0.09) && near(StatRoles.critOfDex(-5), 0) && near(StatRoles.critOfDex(70), 0.21),
+                "dex crit 0 · 30 → 9% · 70 → 21%");
+        check(near(StatRoles.critOfDex(80), 0.24) && near(StatRoles.critOfDex(120), 0.24) && near(StatRoles.critOfDex(10000), 0.24), "dex crit cap 24%");
+        check(near(StatRoles.critOfDex(10) - StatRoles.critOfDex(0), StatRoles.critOfDex(60) - StatRoles.critOfDex(50)), "same per point (no early rush)");
 
         // 무기: 치명 확률 0 (배율 그대로) · 요구 스탯 없음 (요구 레벨만 — 요구 값 자료는 그대로)
         check(!Weapons.requirementOn(), "no stat requirement (CONFIG.REQUIREMENT_ENABLED false)");
@@ -61,8 +59,8 @@ public final class StatRolesTest {
                     if (w == null) continue;
                     String id = t + " " + g.id() + " " + lv;
                     check(w.critChance() == 0, id + " crit 0");
-                    // 3판 (사용자 "치명타 피해 비율도 검과 도끼 단검 활 다 같게"): 모든 무기 = 칼과 같은 1.5 + 등급 번호 × 0.05
-                    check(near(w.critMult(), 1.5 + 0.05 * g.index()), id + " crit mult uniform " + w.critMult());
+                    // 3판 (사용자 "치명타 피해 비율도 검과 도끼 단검 활 다 같게"): 모든 무기 = 칼과 같은 1.5 + 등급 번호 × perGrade (2026-12-23 9판 — 0: 모두 1.5)
+                    check(near(w.critMult(), 1.5), id + " crit mult uniform " + w.critMult());
                     check(Weapons.weaponLack(w, lv, Map.of()).isEmpty(), id + " usable with no stats");
                     check(!Weapons.needsLevel(w) || Weapons.weaponLack(w, lv - 1, Map.of()).stream().allMatch(Weapons.Lack::isLevel)
                             && !Weapons.weaponLack(w, lv - 1, Map.of()).isEmpty(), id + " level still required");
@@ -79,13 +77,13 @@ public final class StatRolesTest {
         Weapon axe = Weapons.weaponFrom("axe", 40, "transcend");
         Weapon scepter = Weapons.weaponFrom("scepter", 40, "transcend");
         Weapon hammer = Weapons.weaponFrom("hammer", 40, "transcend");
-        check(near(sword.critMult(), 1.7) && near(dagger.critMult(), 1.7) && near(bow.critMult(), 1.7) && near(axe.critMult(), 1.7) && near(hammer.critMult(), 1.7),
-                "transcend crit mults all 1.7");
-        // 민첩 치명타 피해: 1당 +1% (배율에 더함 — 물리만)
-        check(near(StatRoles.critDmgPer(), 0.01) && near(StatRoles.critDmgOfDex(40), 0.4) && near(StatRoles.critDmgOfDex(0), 0) && near(StatRoles.critDmgOfDex(-3), 0),
-                "dex crit damage 1% per point");
-        check(near(Combat.critMultOf(dagger, stats(85, 40, 0, 0), 0.1), 1.7 + 0.1 + 0.4) && near(Combat.critMultOf(sword, stats(125, 0, 0, 0), 0), 1.7),
-                "basic crit mult = weapon + tree + dex");
+        check(near(sword.critMult(), 1.5) && near(dagger.critMult(), 1.5) && near(bow.critMult(), 1.5) && near(axe.critMult(), 1.5) && near(hammer.critMult(), 1.5),
+                "transcend crit mults all 1.5 (9판)");
+        // 민첩 치명타 피해: 2026-12-23 9판 — 없음 (치명타 피해는 갑옷 · 부옵션)
+        check(near(StatRoles.critDmgPer(), 0) && near(StatRoles.critDmgOfDex(40), 0) && near(StatRoles.critDmgOfDex(0), 0) && near(StatRoles.critDmgOfDex(-3), 0),
+                "dex crit damage 0 (9판)");
+        check(near(Combat.critMultOf(dagger, stats(85, 40, 0, 0), 0.1), 1.5 + 0.1) && near(Combat.critMultOf(sword, stats(125, 0, 0, 0), 0), 1.5),
+                "basic crit mult = weapon + tree");
         // 4판: 근접 딜러 무기의 피해 = 칼과 같음 (단검 · 도끼 · 창 · 낫 1.25), 방패 · 홀 · 활 · 완드는 그대로
         Weapon lance = Weapons.weaponFrom("lance", 40, "transcend"), scythe = Weapons.weaponFrom("scythe", 40, "transcend");
         check(near(dagger.damage(), sword.damage()) && near(axe.damage(), sword.damage()) && near(lance.damage(), sword.damage()) && near(scythe.damage(), sword.damage())
@@ -102,9 +100,10 @@ public final class StatRolesTest {
         check(sword.reqs().size() == 1 && sword.reqs().get(0).value() == 110 && dagger.reqs().get(0).stat().equals("dex"), "requirement data unchanged " + dagger.reqs());
         check(Weapons.reqLine(sword, false).equals("요구 레벨 §f40") && Weapons.reqLine(sword, true).equals("요구 레벨 §040"), "smith requirement line = level");
 
-        // 직업 계수 스탯: 탱커 = 체력, 힐러 · 마법 = 마력, 나머지 = 힘 (반전 2차 딜러 — 다크 나이트 · 타이런트 · 워록 — 도 힘)
+        // 직업 계수 스탯: 탱커 = 체력, 힐러 · 마법 = 마력, 나머지 = 힘 (반전 2차 딜러 — 다크 나이트 · 타이런트 — 도 힘). 2026-12-23 워록 = 마력 (사용자 "워록을 마력기반
+        // 직업으로 변경하고 치명타가 안터지게")
         Set<String> vit = Set.of("guardian", "yggwarden", "paladin", "thunderlord");
-        Set<String> in = Set.of("mage", "arcmage", "necromancer", "priest", "saint", "spellblade", "arcaneblade", "elementalblade");
+        Set<String> in = Set.of("mage", "arcmage", "necromancer", "priest", "saint", "spellblade", "arcaneblade", "elementalblade", "warlock");
         List<Jobs.Job> every = new ArrayList<>(Jobs.all());
         every.addAll(Jobs.allAdvanced());
         check(every.size() == 33, "33 jobs " + every.size());
@@ -116,7 +115,7 @@ public final class StatRolesTest {
         check(StatRoles.coefStat(null) == null && !StatRoles.isMagicJob(null), "no job → no coefficient");
         Jobs.Job sw = Jobs.job("swordsman"), mg = Jobs.job("mage"), gu = Jobs.job("guardian"), pr = Jobs.job("priest"), as = Jobs.job("assassin");
         Jobs.Job sb = Jobs.job("spellblade"), pa = Jobs.job("paladin"), dk = Jobs.job("darkknight"), ty = Jobs.job("tyrant"), wl = Jobs.job("warlock");
-        check(gu.statText().equals("체력 (물리)") && dk.statText().equals("힘 (물리)") && pr.statText().equals("마력 (마법)") && wl.statText().equals("힘 (물리)")
+        check(gu.statText().equals("체력 (물리)") && dk.statText().equals("힘 (물리)") && pr.statText().equals("마력 (마법)") && wl.statText().equals("마력 (마법)")
                 && as.statText().equals("힘 (물리)"), "stat text " + gu.statText() + " / " + dk.statText() + " / " + pr.statText() + " / " + wl.statText());
 
         // 5판 성장 곡선 (사용자 "메지션도 후반 지향으로 … 전사는 현제 궁수정도로 맞추고 궁수도 후반지향으로 후반에 0.96정당도만"): 나가는 피해 배율
@@ -140,14 +139,18 @@ public final class StatRolesTest {
                 && near(StatRoles.growth(Jobs.job("yggwarden"), 60), 1), "priest · guardian lines keep no growth (6판 — only the two reversed jobs)");
         for (Jobs.Job j : every) {
             String line = j.advanced() ? j.base() : j.id();
-            if (List.of("warlock", "darkknight").contains(j.id())) {
-                check(StatRoles.growthText(j) == null, j.id() + " growth has no text (6판)");
+            if (List.of("warlock", "darkknight", "swordmaster", "pierrot").contains(j.id())) {
+                check(StatRoles.growthText(j) == null, j.id() + " growth has no text (6판 · 8판)");
                 continue;
             }
             if (!List.of("warrior", "archer", "mage").contains(line)) check(near(StatRoles.growth(j, 40), 1) && near(StatRoles.growth(j, 60), 1) && StatRoles.growthText(j) == null,
                     j.id() + " no growth");
         }
         check(StatRoles.growth(null, 40) == 1, "no job → 1");
+        // 8판 (2026-12-23 사용자 딜량표 "피에로 소드마스터 3등까지는 올리기"): 2차 직업 표 — 소드마스터 × 1.2 · 피에로 × 1.3 (같은 줄 다른 2차는 그대로)
+        check(near(StatRoles.growth(Jobs.job("swordmaster"), 30), 1.2) && near(StatRoles.growth(Jobs.job("swordmaster"), 60), 1.2)
+                && near(StatRoles.growth(Jobs.job("pierrot"), 45), 1.3) && near(StatRoles.growth(Jobs.job("bloodknight"), 60), 1)
+                && near(StatRoles.growth(Jobs.job("trickster"), 60), 1), "swordmaster · pierrot growth (8판)");
         check("후반 지향".equals(StatRoles.growthText(mg)) && "후반 지향".equals(StatRoles.growthText(ar)) && StatRoles.growthText(wa) == null
                 && StatRoles.growthText(Jobs.job("giantslayer")) == null && "후반 지향".equals(StatRoles.growthText(Jobs.job("necromancer"))), "growth text");
         check(mg.statText().equals("마력 (마법) · 후반 지향") && wa.statText().equals("힘 (물리)") && ar.statText().equals("힘 (물리) · 후반 지향")
@@ -159,14 +162,14 @@ public final class StatRolesTest {
         check(near(Jobs.power(gu, stats(0, 0, 0, 125)), 12 * (1 + 125 * 0.015)) && near(Jobs.power(gu, stats(125, 0, 0, 0)), 12), "guardian vit");
         check(near(Jobs.power(dk, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)) && near(Jobs.power(dk, stats(0, 0, 0, 125)), 12), "darkknight (invert) str");
         check(near(Jobs.power(pa, stats(0, 0, 0, 125)), 12 * (1 + 125 * 0.015)) && near(Jobs.power(ty, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)), "paladin vit · tyrant str");
-        check(near(Jobs.power(pr, stats(0, 0, 125, 0)), 42) && near(Jobs.power(wl, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015))
-                && near(Jobs.power(wl, stats(0, 0, 125, 0)), 12), "priest int · warlock str");
+        check(near(Jobs.power(pr, stats(0, 0, 125, 0)), 42) && near(Jobs.power(wl, stats(0, 0, 125, 0)), 42)
+                && near(Jobs.power(wl, stats(125, 0, 0, 0)), 12), "priest int · warlock int (2026-12-23 마력 직업)");
         check(near(Jobs.power(mg, stats(0, 0, 125, 0)), 42) && near(Jobs.power(sb, stats(0, 0, 125, 0)), 42), "mage · spellblade int 2%");
 
         // 평타의 스탯: 직업 무기면 직업 계수 스탯, 아니면 무기 종류의 스탯 (완드 · 홀 · 마검 마력, 방패 · 망치 체력, 나머지 힘)
         check(StatRoles.basicStat(shield, gu).equals("vit") && StatRoles.basicStat(shield, dk).equals("str") && StatRoles.basicStat(shield, null).equals("vit")
                 && StatRoles.basicStat(shield, sw).equals("vit"), "shield basic stat");
-        check(StatRoles.basicStat(scepter, pr).equals("int") && StatRoles.basicStat(scepter, wl).equals("str") && StatRoles.basicStat(scepter, null).equals("int"), "scepter basic stat");
+        check(StatRoles.basicStat(scepter, pr).equals("int") && StatRoles.basicStat(scepter, wl).equals("int") && StatRoles.basicStat(scepter, null).equals("int"), "scepter basic stat");
         check(StatRoles.basicStat(sword, sb).equals("int") && StatRoles.basicStat(sword, sw).equals("str") && StatRoles.basicStat(sword, null).equals("str")
                 && StatRoles.basicStat(sword, mg).equals("str"), "sword basic stat");
         check(StatRoles.basicStat(hammer, pa).equals("vit") && StatRoles.basicStat(hammer, ty).equals("str") && StatRoles.basicStat(wand, sw).equals("int"), "hammer · wand");
@@ -183,14 +186,14 @@ public final class StatRolesTest {
         check(near(Combat.statMultiplier(stats(89, 0, 0, 36), axe), 1 + 89 * 0.015), "axe without job = str (vit = max hp only)");
         // 홀 평타 1.5% (basicPer — 사제 · 세인트 마력, 워록 힘): 직업 스킬 · 룬은 그대로
         check(near(StatRoles.basicPer(scepter, "int"), 0.015) && near(Combat.statMultiplier(stats(0, 0, 125, 0), scepter, pr), 1 + 125 * 0.015)
-                && near(Combat.statMultiplier(stats(125, 0, 0, 0), scepter, wl), 1 + 125 * 0.015) && near(Jobs.power(pr, stats(0, 0, 125, 0)), 42), "scepter basic 1.5% · priest P 42");
+                && near(Combat.statMultiplier(stats(0, 0, 125, 0), scepter, wl), 1 + 125 * 0.015) && near(Jobs.power(pr, stats(0, 0, 125, 0)), 42), "scepter basic 1.5% · priest P 42");
         check(near(StatRoles.basicPer(hammer, "vit"), 0.005) && near(StatRoles.basicPer(sword, "str"), 0.015) && near(StatRoles.basicPer(wand, "int"), 0.02), "basic per point");
 
         // 치명 확률: 물리 평타 = add + 민첩, 마법 평타 (마력 계수 직업의 무기 · 직업 없이 든 완드 · 홀 · 마검) = 0
         check(near(Combat.critChanceOf(dagger, stats(105, 20, 0, 0), 0.05, as), 0.05 + StatRoles.critOfDex(20)), "dagger crit = tree + dex");
         check(Combat.critChanceOf(sword, stats(0, 125, 125, 0), 0.5, sb) == 0 && Combat.critChanceOf(wand, stats(0, 125, 125, 0), 0.5) == 0, "magic basics never crit");
-        check(Combat.critChanceOf(scepter, stats(125, 30, 0, 0), 0, wl) > 0 && StatRoles.isMagicBasic(scepter, pr) && !StatRoles.isMagicBasic(scepter, wl),
-                "warlock scepter = physical (crits) · priest = magic");
+        check(Combat.critChanceOf(scepter, stats(125, 30, 0, 0), 0, wl) == 0 && StatRoles.isMagicBasic(scepter, pr) && StatRoles.isMagicBasic(scepter, wl),
+                "warlock scepter = magic (2026-12-23 — no crit) · priest = magic");
 
         // 룬 · 공용 스킬: 레벨 비례 — 40렙 = 12 × (1 + 125 × 2%) = 42 (스탯과 상관없음 · 예전에 한 스탯만 찍은 위력), 10렙 = 6 × (1 + 35 × 2%)
         check(near(StatRoles.levelPoints(40), 125) && near(StatRoles.levelPoints(10), 35) && near(StatRoles.levelPoints(0), 5), "level points 5 + 3 × lv");
@@ -205,23 +208,23 @@ public final class StatRolesTest {
         }
         check(fams >= 20, "rune families " + fams);
 
-        // 글자: 무기 설명 (치명 배율 + 민첩 (확률 · 피해) · 마법 평타는 치명타 없음 — 숨긴 직업은 말하지 않음), 1당 공격력 (직업이 있으면 직업 계수)
+        // 글자: 무기 설명 (치명 배율 + 민첩 (확률 — 2026-12-23 치명타 피해는 장비) · 마법 평타는 치명타 없음 — 숨긴 직업은 말하지 않음), 1당 공격력 (직업이 있으면 직업 계수)
         String sl = String.join("\n", Weapons.weaponInfo(sword));
         String wl2 = String.join("\n", Weapons.weaponInfo(wand));
         String hl = String.join("\n", Weapons.weaponInfo(shield));
-        check(sl.contains("치명타 배율") && sl.contains("+ 민첩 (확률 · 피해)") && sl.contains("힘 1당 공격력") && sl.contains("직업이 있으면 직업 계수")
+        check(sl.contains("치명타 배율") && sl.contains("+ 민첩 (확률)") && sl.contains("힘 1당 공격력") && sl.contains("직업이 있으면 직업 계수")
                 && sl.contains("마력 계수 직업은 치명타 없음") == !Jobs.hidden("spellblade")
                 && !sl.contains("민첩 1당 공격력"), "sword lore " + sl);
         // 2026-12-23 완드 = 마력 +N (MagicWeapons): 마력 1당 공격력 → 마력 1당 피해
         check(wl2.contains(MagicWeapons.enabled() ? "마력 1당 피해" : "마력 1당 공격력") && wl2.contains("마법 평타 (마력 · 치명타 없음)") && !wl2.contains("치명타 배율") && !wl2.contains("계수 직업은"), "wand lore " + wl2);
         String scl = String.join("\n", Weapons.weaponInfo(scepter)).replaceAll("§.", "");
-        check(scl.contains("마법 평타 (마력 · 치명타 없음)") && scl.contains("힘 · 체력 계수 직업은 치명타 ×1.7 + 민첩"), "scepter lore (warlock) " + scl);
-        check(StatRoles.visibleJobUses("scepter", false) && StatRoles.visibleJobUses("scepter", true) && !StatRoles.visibleJobUses("wand", false)
+        check(scl.contains("마법 평타 (마력 · 치명타 없음)") && !scl.contains("계수 직업은 치명타"), "scepter lore (warlock magic — 2026-12-23) " + scl);
+        check(!StatRoles.visibleJobUses("scepter", false) && StatRoles.visibleJobUses("scepter", true) && !StatRoles.visibleJobUses("wand", false)
                 && StatRoles.visibleJobUses("sword", false) == true, "jobs by weapon");
         check(hl.contains("체력 1당 공격력") && !hl.contains("요구 110까지"), "shield lore " + hl);
         check(StatRoles.statLabel(stats(70, 55, 0, 0), "str").equals("힘 70") && StatRoles.statLabel(stats(0, 0, 89, 36), "int").equals("마력 89"), "stat labels");
         check(Stats.info("str").str("effect").contains("공격력 계수") && Stats.info("vit").str("effect").contains("체력 계수")
-                && Stats.info("int").str("effect").contains("마력 계수") && Stats.info("dex").str("effect").contains("치명타 피해"), "stat effect texts");
+                && Stats.info("int").str("effect").contains("마력 계수") && Stats.info("dex").str("effect").contains("치명타 확률") && !Stats.info("dex").str("effect").contains("치명타 피해"), "stat effect texts");
 
         // 2026-12-23 완드 · 홀 = 마력 +N (MagicWeapons): 기준 마력 (레벨 × 3) 을 찍은 사람에게는 예전 피해와 같음, 등급 · 강화가 오르면 N 이 오름
         if (MagicWeapons.enabled()) {

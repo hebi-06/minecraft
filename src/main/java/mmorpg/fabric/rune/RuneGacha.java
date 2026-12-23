@@ -62,7 +62,7 @@ public final class RuneGacha {
         RuneData.setPending(sp, list);
         Runes.Rune r = Runes.parseRune(rid);
         if (r == null) return false;
-        Notify.give(sp, RuneItems.stack(r.family(), r.grade()));
+        Notify.give(sp, RuneTrade.fresh(RuneItems.stack(r.family(), r.grade()), sp)); // 2026-12-23 주인 · 거래 2회
         return true;
     }
 

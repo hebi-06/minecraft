@@ -81,7 +81,7 @@ final class VanillaCosmeticPage {
             if (worn) t.glyph(VanillaGui.cellX(c), r, "ring", WORN);
             else if (armed) t.glyph(VanillaGui.cellX(c), r, "ring", ARMED);
             List<String> lore = new ArrayList<>();
-            if ("weapon".equals(d.slot()) && d.weapon() != null) lore.add("§7" + weaponName(d.weapon()) + " 스킨 §8(손에 든 모습만)");
+            if ("weapon".equals(d.slot()) && d.weapon() != null) lore.add("§7" + weaponName(d.weapon()) + " 모양 스킨 §8(모든 무기에 · 손에 든 모습만)");
             for (String line : d.desc()) lore.add("§7" + line);
             if ("title".equals(d.slot()) && d.title() != null) lore.add("§7칭호: " + d.title());
             lore.add("");

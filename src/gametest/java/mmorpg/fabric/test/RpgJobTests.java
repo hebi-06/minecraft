@@ -197,10 +197,15 @@ public final class RpgJobTests {
                 for (Jobs.Skill k : j.skills()) h.assertTrue(JobSystem.implemented(k.id()), "implemented " + k.id());
             }
             h.assertTrue(JobSkills.skill(sp, 0) == null && JobSystem.job(sp) == null, "no job: empty slots");
-            // 0.30.0 열한 직업 모두 스킬이 들어감: 칼을 든 성기사는 칸이 보이되 잠김 (전투 망치)
+            // 0.30.0 열한 직업 모두 스킬이 들어감. 2026-12-23 직업 스킬은 무기를 들지 않아도 씀 (사용자 "무기를 안들고 있어도 되게") — 칼을 든 성기사도 칸이 열림
             JobSystem.setJob(sp, "paladin");
-            h.assertTrue(JobSystem.job(sp) != null && JobSkills.skill(sp, 0) != null && JobSkills.skill(sp, 0).lock(sp).equals("전투 망치"),
-                    "paladin with a sword: slot locked to the hammer — " + (JobSkills.skill(sp, 0) == null ? "null" : JobSkills.skill(sp, 0).lock(sp)));
+            h.assertTrue(JobSystem.job(sp) != null && JobSkills.skill(sp, 0) != null && JobSkills.skill(sp, 0).lock(sp).isEmpty(),
+                    "paladin with a sword: slot open (no weapon lock) — " + (JobSkills.skill(sp, 0) == null ? "null" : JobSkills.skill(sp, 0).lock(sp)));
+            // 2026-12-23 직업 무기만: 성기사는 칼을 쓸 수 없음 (평타 · 장착) · 망치는 됨, 직업이 없으면 모든 무기
+            h.assertTrue(!JobSystem.weaponAllowed(sp, Weapons.weaponFrom("sword", 0, "common")) && JobSystem.weaponAllowed(sp, Weapons.weaponFrom("hammer", 0, "common")),
+                    "paladin: hammer only");
+            h.assertTrue(RpgCombat.lackOf(sp, Weapons.weaponFrom("sword", 0, "common")).stream().anyMatch(mmorpg.core.Weapons.Lack::isJob)
+                    && RpgCombat.reqText(sp, Weapons.weaponFrom("sword", 0, "common")).contains("해당하는 무기가 아닙니다"), "wrong weapon text");
             JobSystem.setJob(sp, "swordsman");
             JobSkills.Skill s0 = JobSkills.skill(sp, 0);
             h.assertTrue(s0 != null && s0.name().equals("트리니티 엣지") && s0.lock(sp).isEmpty(), "swordsman slot 1 = 은빛 연격, usable");
@@ -216,11 +221,12 @@ public final class RpgJobTests {
             h.assertTrue(JobSkills.cooldownLeft(sp, "swordsman_flash") == 0, "no cooldown when locked");
             sp.setExperienceLevels(40);
             RpgPlayers.update(sp, RpgData.of(sp).withLvmax(40));
-            // 직업 무기: 맨손 · 도끼는 잠김 (칼)
+            // 2026-12-23 직업 스킬은 무기와 상관없음: 맨손 · 도끼도 칸이 열림 (도끼 평타는 막힘 — 해당하는 무기가 아님)
             hold(sp, null);
-            h.assertTrue(JobSkills.skill(sp, 0).lock(sp).equals("칼"), "bare hand locks: " + JobSkills.skill(sp, 0).lock(sp));
+            h.assertTrue(JobSkills.skill(sp, 0).lock(sp).isEmpty(), "bare hand: open " + JobSkills.skill(sp, 0).lock(sp));
             hold(sp, Weapons.weaponFrom("axe", 0, "common"));
-            h.assertTrue(JobSkills.skill(sp, 0).lock(sp).equals("칼"), "axe locks swordsman");
+            h.assertTrue(JobSkills.skill(sp, 0).lock(sp).isEmpty(), "axe: skill open " + JobSkills.skill(sp, 0).lock(sp));
+            h.assertTrue(!RpgCombat.lackOf(sp, Weapons.weaponFrom("axe", 0, "common")).isEmpty(), "axe: swordsman cannot attack with it");
             // 2026-12-05 스탯 역할 2판: 요구 스탯 없음 — 힘이 적어도 40렙 초월 칼로 씀 (요구 레벨만)
             hold(sp, Weapons.weaponFrom("sword", 40, "transcend"));
             h.assertTrue(JobSkills.skill(sp, 0).lock(sp).isEmpty(), "no stat lock: " + JobSkills.skill(sp, 0).lock(sp));

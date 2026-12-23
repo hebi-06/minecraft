@@ -821,12 +821,16 @@ public final class Smith {
         // 모두 있는 것을 위에서 확인했으므로 차례로 냄 (하나라도 실패하면 그 뒤는 내지 않음)
         for (Mat m : e.mats()) if (!Inv.remove(sp, m.item(), m.count())) return "§4결제 오류§r";
         if (!Inv.pay(sp, e.emerald()) || !Inv.remove(sp, ore(), e.ore())) return "§4결제 오류§r";
+        // 2026-12-23 제작 품질 0 ~ 100% 완전 무작위 (주옵션 = 최대 × 품질 — 컨셉 무기만)
+        mmorpg.fabric.gear.WeaponData.setQuality(item, mmorpg.fabric.gear.ArmorSystem.rand.getAsDouble());
+        Double q = mmorpg.fabric.gear.WeaponData.qualityOrNull(item);
         Inv.give(sp, item);
+        String quality = q == null ? "" : " §7· 품질 " + (q >= 1 ? "§6" : q >= 0.8 ? "§e" : "§f") + Math.round(q * 100) + "%";
         if (!quiet) {
             forgeFx(sp, 0.9, 0.9, 1.2, 0.6, 8);
-            Notify.notify(sp, "§6" + (bossGrade(e.grade()) ? "보스 무기 제작: " : "무기 제작: ") + e.w().name() + Weapons.levelNote(e.w(), RpgCombat.reqLevelOf(sp)), 60);
+            Notify.notify(sp, "§6" + (bossGrade(e.grade()) ? "보스 무기 제작: " : "무기 제작: ") + e.w().name() + quality + Weapons.levelNote(e.w(), RpgCombat.reqLevelOf(sp)), 60);
         }
-        return "§2완료: " + e.w().darkName() + " §8(" + statLine(e.w()) + ")§r";
+        return "§2완료: " + e.w().darkName() + " §8(" + statLine(e.w()) + (q == null ? "" : " · 품질 " + Math.round(q * 100) + "%") + ")§r";
     }
 
     /** 보스 무기 제작 창 반복 (craftLoop). next: "enhance" = 강화 창으로, "smith" = 레벨 올리기 창으로, null = 닫음 */

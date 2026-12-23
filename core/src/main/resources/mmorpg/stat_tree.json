@@ -10,15 +10,16 @@
     "reward: rune 룬 뽑기권 · adv 고급 룬 뽑기권 · stat 그 나무 스탯의 룬 뽑기권 (tickets — 2026-11-17 룬 재개발 뒤로는 룬 뽑기권). 문턱 20 · 40 · 50 · 70 · 80 · 100 (7단계와 같음).",
     "갈래 초기화 (스탯 트리 창): 그 나무에서 고른 갈래를 모두 지움 — 실버 reset.perPick × 고른 갈래 수. 받은 뽑기권은 다시 주지 않음 (나무마다 받은 칸 기록).",
     "skills: 공용 스킬 16 (나무마다 이동기 둘 · 작은 공격 둘 — 한 사람이 끼우는 것은 하나, 11-18 사용자). kind move = 이동기 (피해 없음 · 무적 없음), attack = 작은 공격 (그 원소 — 묻힘 · 반응), cd = 재사용 (초), mult = 피해 합 (그 나무 스탯의 룬 위력 P 의 배 — 0.25 × 재사용 × 거리 × 범위 × 원소 0.95 × (1 − 유틸)).",
-    "icon: 칸에 그릴 아이템 (minecraft:<아이템> · rpg:<아이템>)."
+    "icon: 칸에 그릴 아이템 (minecraft:<아이템> · rpg:<아이템>).",
+    "2026-12-23 치명 너프 (사용자 \"치명타 확률을 높이는게 너무 쉬움\" · 카드 목표 중종결 50% ×2.5 / 70% ×1.85): 치명타 확률 칸 민첩 1 · 1 · 2 · 2 · 5 → 0.5 · 0.5 · 1 · 1 · 3, 힘 파괴자 III 5 → 3. 치명타 피해 칸 광전사 · 강철 피부 II 10 → 5, 파괴자 I 25 → 5 + 공격력 3, 암살 본능 I 25 → 5 + 공격력 3, 힘의 정점 15 → 5 (공격력 5 → 7)"
   ],
   "reset": {"perPick": 12},
   "caps": {"crit": 50, "def": 40, "speed": 40, "cdr": 40, "hpPct": 60},
   "kinds": {
-    "atk": {"name": "공격력", "unit": "%", "icon": "minecraft:iron_sword", "desc": "물리 피해 (평타 · 직업 스킬 · 룬)"},
+    "atk": {"name": "공격력", "gear": "공격력 · 마력", "unit": "%", "icon": "minecraft:iron_sword", "desc": "물리 피해 (평타 · 직업 스킬 · 룬) — 장비 (갑옷 · 장신구 · 아티팩트) 의 공격력 % 는 마력 직업에게 마력 %"},
     "matk": {"name": "마력", "unit": "%", "icon": "minecraft:amethyst_shard", "desc": "마법 피해 (완드 · 홀 · 마검 평타 · 마력 직업 스킬 · 마법 룬)"},
     "rune": {"name": "룬 피해", "unit": "%", "icon": "rpg:rune_int_noble", "desc": "룬으로 넣는 피해"},
-    "crit": {"name": "치명타 확률", "unit": "%p", "icon": "minecraft:target", "desc": "물리 — 평타 · 직업 스킬 · 룬 (최대 95%)"},
+    "crit": {"name": "치명타 확률", "unit": "%p", "icon": "minecraft:target", "desc": "물리 — 평타 · 직업 스킬 · 접촉기 · 물리 투사체 룬 (최대 95%)"},
     "critDmg": {"name": "치명타 피해", "unit": "%", "icon": "minecraft:mace", "desc": "치명타 배율에 더함 (×1.5 → ×1.6 = +10%)"},
     "hp": {"name": "최대 체력", "unit": "", "icon": "minecraft:golden_apple", "desc": "RPG 최대 체력"},
     "hpPct": {"name": "최대 체력", "unit": "%", "icon": "minecraft:golden_apple", "desc": "RPG 최대 체력 % (2026-12-23 아티팩트 · 장신구 — 사용자 \"아티팩트는 체력 깡스탯을 %로 수정\")"},
@@ -46,8 +47,8 @@
           {"name": "강철 피부 I", "bonus": {"def": 2}}
         ]},
         {"at": 20, "split": 1, "reward": {"stat": 1}, "pick": [
-          {"name": "광전사 II", "bonus": {"critDmg": 10}},
-          {"name": "강철 피부 II", "bonus": {"critDmg": 10}}
+          {"name": "광전사 II", "bonus": {"critDmg": 5}},
+          {"name": "강철 피부 II", "bonus": {"critDmg": 5}}
         ]},
         {"at": 30, "split": 1, "pick": [
           {"name": "광전사 III", "bonus": {"atk": 2}},
@@ -59,7 +60,7 @@
         ]},
         {"at": 50, "name": "무쇠 팔", "bonus": {"hp": 10, "atk": 3}, "reward": {"stat": 1}},
         {"at": 60, "split": 2, "pick": [
-          {"name": "파괴자 I", "bonus": {"critDmg": 25}},
+          {"name": "파괴자 I", "bonus": {"critDmg": 5, "atk": 3}},
           {"name": "불굴 I", "bonus": {"hp": 25}}
         ]},
         {"at": 70, "split": 2, "reward": {"rune": 1}, "pick": [
@@ -67,14 +68,14 @@
           {"name": "불굴 II", "bonus": {"atk": 3}}
         ]},
         {"at": 80, "split": 2, "reward": {"stat": 1}, "pick": [
-          {"name": "파괴자 III", "bonus": {"crit": 5}},
+          {"name": "파괴자 III", "bonus": {"crit": 3}},
           {"name": "불굴 III", "bonus": {"atk": 5}}
         ]},
         {"at": 90, "split": 2, "pick": [
           {"name": "블레이즈 크로스", "skill": "blaze_cross"},
           {"name": "엠버 노바", "skill": "ember_nova"}
         ]},
-        {"at": 100, "name": "힘의 정점", "bonus": {"critDmg": 15, "atk": 5}, "reward": {"adv": 1, "stat": 1}}
+        {"at": 100, "name": "힘의 정점", "bonus": {"critDmg": 5, "atk": 7}, "reward": {"adv": 1, "stat": 1}}
       ]
     },
     "dex": {
@@ -84,9 +85,9 @@
       "color": [1.0, 0.86, 0.25],
       "branches": {"1": ["급소 노리기", "바람걸음"], "2": ["암살 본능", "흘려보내기"]},
       "nodes": [
-        {"at": 5, "name": "날렵함", "bonus": {"crit": 1}},
+        {"at": 5, "name": "날렵함", "bonus": {"crit": 0.5}},
         {"at": 10, "split": 1, "pick": [
-          {"name": "급소 노리기 I", "bonus": {"crit": 1}},
+          {"name": "급소 노리기 I", "bonus": {"crit": 0.5}},
           {"name": "바람걸음 I", "bonus": {"speed": 2}}
         ]},
         {"at": 20, "split": 1, "reward": {"stat": 1}, "pick": [
@@ -94,16 +95,16 @@
           {"name": "바람걸음 II", "bonus": {"speed": 3}}
         ]},
         {"at": 30, "split": 1, "pick": [
-          {"name": "급소 노리기 III", "bonus": {"crit": 2}},
+          {"name": "급소 노리기 III", "bonus": {"crit": 1}},
           {"name": "바람걸음 III", "bonus": {"speed": 3}}
         ]},
         {"at": 40, "split": 1, "reward": {"rune": 1}, "pick": [
           {"name": "스파크 블링크", "skill": "spark_blink"},
           {"name": "라이트닝 스프린트", "skill": "lightning_sprint"}
         ]},
-        {"at": 50, "name": "쇄도", "bonus": {"atk": 2, "crit": 2}, "reward": {"stat": 1}},
+        {"at": 50, "name": "쇄도", "bonus": {"atk": 2, "crit": 1}, "reward": {"stat": 1}},
         {"at": 60, "split": 2, "pick": [
-          {"name": "암살 본능 I", "bonus": {"critDmg": 25}},
+          {"name": "암살 본능 I", "bonus": {"critDmg": 5, "atk": 3}},
           {"name": "흘려보내기 I", "bonus": {"def": 5}}
         ]},
         {"at": 70, "split": 2, "reward": {"rune": 1}, "pick": [
@@ -118,7 +119,7 @@
           {"name": "볼트 대거", "skill": "volt_dagger"},
           {"name": "플리커 샷", "skill": "flicker_shot"}
         ]},
-        {"at": 100, "name": "민첩의 정점", "bonus": {"crit": 5}, "reward": {"adv": 1, "stat": 1}}
+        {"at": 100, "name": "민첩의 정점", "bonus": {"crit": 3}, "reward": {"adv": 1, "stat": 1}}
       ]
     },
     "int": {

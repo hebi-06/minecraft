@@ -217,9 +217,9 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         Obj info = Stats.info(key);
         // 2026-12-05 스탯 역할 (core StatRoles): 민첩 = 치명타 확률 (물리) · 공속
         if (ROLES && key.equals(StatRoles.critStat())) {
-            // 2026-12-05 스탯 역할 3판: 민첩 = 치명타 확률 + 치명타 피해 (물리)
-            return "§7치명타 확률 §f+" + num(StatRoles.critOf(eff) * 100) + "%§7 · 피해 §f+" + num(StatRoles.critDmgOf(eff) * 100) + "%§7 (물리 · 확률 최대 "
-                    + num(StatRoles.critMax() * 100) + "%)";
+            // 2026-12-05 스탯 역할 3판: 민첩 = 치명타 확률 + 치명타 피해 (물리). 2026-12-23 9판: 치명타 피해는 없음 (0 이면 글자도 뺌)
+            return "§7치명타 확률 §f+" + num(StatRoles.critOf(eff) * 100) + "%" + (StatRoles.critDmgPer() > 0 ? "§7 · 피해 §f+" + num(StatRoles.critDmgOf(eff) * 100) + "%" : "")
+                    + "§7 (물리 · 확률 최대 " + num(StatRoles.critMax() * 100) + "%)";
         }
         if (key.equals("vit")) {
             String hp = "§7최대 체력 §f" + hp(maxHp()) + "§7 (1당 +" + hp(CONFIG.num("HP_PER_VIT")) + " · 레벨 보너스 +" + hp(Hp.levelHpOf(lvmax())) + ")";
@@ -248,7 +248,8 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         String head = (dark ? info.str("dark") : info.str("color")) + info.str("name") + " " + stat(key) + plusText(key, dark);
         if (key.equals("vit")) return head + L + " · 최대 체력 " + V + hp(maxHp()) + L + " (1당 +" + hp(CONFIG.num("HP_PER_VIT")) + ")";
         if (ROLES && key.equals(StatRoles.critStat()))
-            return head + L + " · 치명 " + V + "+" + num(StatRoles.critOf(eff) * 100) + "%" + L + " · 치명 피해 " + V + "+" + num(StatRoles.critDmgOf(eff) * 100) + "%" + L
+            return head + L + " · 치명 " + V + "+" + num(StatRoles.critOf(eff) * 100) + "%"
+                    + (StatRoles.critDmgPer() > 0 ? L + " · 치명 피해 " + V + "+" + num(StatRoles.critDmgOf(eff) * 100) + "%" : "") + L
                     + " · 공속 " + V + "×" + num(mmorpg.core.AttackSpeed.speed(eff));
         return head + L + " · " + info.str("weapons") + " " + V + "+" + bonusPct(key, Stats.get(eff, key)) + "%" + L + " (1당 " + bonusPct(key, 1) + "%)" + coefMark(key);
     }
@@ -267,8 +268,8 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         } else if (ROLES && key.equals(StatRoles.critStat())) {
             double dex = Stats.get(eff, key);
             // 2026-12-05 스탯 역할 4판: 곧은 선 (후반 지향) — 확률 1당 critPer (최대 critMax) · 치명 피해 1당 critDmgPer
-            lore.add("§71포인트: 치명타 +" + num((StatRoles.critOfDex(dex + 1) - StatRoles.critOfDex(dex)) * 100) + "%p · 치명 피해 +"
-                    + num(StatRoles.critDmgPer() * 100) + "% §8(확률 최대 " + num(StatRoles.critMax() * 100) + "%)");
+            lore.add("§71포인트: 치명타 +" + num((StatRoles.critOfDex(dex + 1) - StatRoles.critOfDex(dex)) * 100) + "%p"
+                    + (StatRoles.critDmgPer() > 0 ? " · 치명 피해 +" + num(StatRoles.critDmgPer() * 100) + "%" : "") + " §8(확률 최대 " + num(StatRoles.critMax() * 100) + "%)");
             if (mmorpg.core.AttackSpeed.enabled()) lore.add("§7공속 +" + num(mmorpg.core.AttackSpeed.perPoint() * 100) + "% §8(" + Js.str(mmorpg.core.AttackSpeed.cap())
                     + "까지 ×" + Js.str(mmorpg.core.AttackSpeed.maxSpeed()) + ")");
         } else {

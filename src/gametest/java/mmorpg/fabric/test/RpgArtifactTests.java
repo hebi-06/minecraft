@@ -75,7 +75,7 @@ public final class RpgArtifactTests {
         h.succeed();
     }
 
-    /** 끼기 · 보너스: 50렙 · 초월 다섯 → 합 (공격력 8 · 치명타 6 · 최대 체력 40 · 받는 피해 4 · 룬 8 · 재사용 4 · 치명타 피해 12 · 이동 4) */
+    /** 끼기 · 보너스: 50렙 · 초월 다섯 → 합 (공격력 12 · 치명타 6 · 최대 체력 8% · 받는 피해 4 · 룬 8 · 재사용 4 · 치명타 피해 4 · 이동 4 — 2026-12-23 반지 공격력 · 팔찌 치명타 피해) */
     @GameTest(maxTicks = 20)
     public void equipAndBonus(GameTestHelper h) {
         ServerPlayer sp = RpgGearTests.player(h);
@@ -90,11 +90,11 @@ public final class RpgArtifactTests {
                 && slotId(sp, 3).equals("earring_transcend") && slotId(sp, 4).equals("bracelet_transcend"), "slots auto");
         for (int i = 0; i < put.length; i++) h.assertTrue(sp.getInventory().getItem(9 + i).isEmpty(), "left the bag " + i);
         Map<String, Double> t = ArtifactSystem.totals(sp);
-        near(h, t.get("atk"), 8, "atk total");
-        near(h, StatTrees.atkMult(sp), 1.08, "atkMult");
-        near(h, StatTrees.runeMult(sp), 1.16, "runeMult (atk + rune)");
+        near(h, t.get("atk"), 12, "atk total");
+        near(h, StatTrees.atkMult(sp), 1.12, "atkMult");
+        near(h, StatTrees.runeMult(sp), 1.20, "runeMult (atk + rune)");
         near(h, StatTrees.critAdd(sp), 0.06, "critAdd");
-        near(h, StatTrees.critDmgAdd(sp), 0.12, "critDmgAdd");
+        near(h, StatTrees.critDmgAdd(sp), 0.04, "critDmgAdd");
         near(h, StatTrees.defMult(sp), 0.96, "defMult");
         near(h, StatTrees.cdMult(sp), 0.96, "cdMult");
         // 2026-12-23 목걸이 체력 = % (hpPct 8% — 사용자 "아티팩트는 체력 깡스탯을 %로 수정")
@@ -104,7 +104,7 @@ public final class RpgArtifactTests {
         AttributeModifier speed = sp.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(Mmorpg.id("stat_tree_speed"));
         h.assertTrue(speed != null && Math.abs(speed.amount() - 0.04) < 1e-9, "speed +4% " + (speed == null ? null : speed.amount()));
         Map<String, Double> all = StatTrees.allTotals(sp);
-        near(h, all.get("critDmg"), 12, "allTotals (stat sheet)");
+        near(h, all.get("critDmg"), 4, "allTotals (stat sheet)");
         // 빼기: 목걸이 → 가방, 최대 체력 되돌림
         h.assertTrue(ArtifactSystem.unequip(sp, 2) == null && ArtifactSystem.get(sp, 2).isEmpty(), "unequip necklace");
         h.assertTrue(RpgGearTests.countIn(sp, GearItems.byId(Artifacts.id("necklace", "transcend"))) == 1, "necklace back in the bag");

@@ -122,7 +122,7 @@ public final class StatTreeTest {
         near(get(StatTree.treeTotals("str", 34, Map.of()), "critDmg"), 0, "str 34 critDmg without pick (inside the branch)");
         Map<String, Double> s34 = StatTree.treeTotals("str", 34, one.picksOf("str"));
         near(get(s34, "atk"), 6, "str 34 atk with 광전사 (2 + 2 + 2)");
-        near(get(s34, "critDmg"), 10, "str 34 critDmg with 광전사 II");
+        near(get(s34, "critDmg"), 5, "str 34 critDmg with 광전사 II");
         near(get(StatTree.treeTotals("str", 34, StatTree.State.EMPTY.withPick("str", 1, 1).picksOf("str")), "def"), 4, "str 34 def with 강철 피부");
         near(get(StatTree.treeTotals("str", 9, one.picksOf("str")), "atk"), 2, "pick below its tier does nothing");
         check(StatTree.pending("str", 34, Map.of()).equals(List.of(1)), "pending split 1 (first node only)");
@@ -130,14 +130,14 @@ public final class StatTreeTest {
         check(StatTree.pending("str", 9, Map.of()).isEmpty(), "no pending below 10");
 
         // 길 16 = 7단계 갈래 조합 (옮기는 법: 10 → 뿌리 · 20 + 30 갈래 → 첫 갈래 · 40 + 50 → 합류 · 60 갈래 + 70 + 90 갈래 → 둘째 갈래 · 80 + 100 → 정점)
-        pathSum("str", 0, 0, Map.of("atk", 17.0, "crit", 5.0, "critDmg", 50.0, "hp", 10.0));
-        pathSum("str", 0, 1, Map.of("atk", 22.0, "critDmg", 25.0, "hp", 35.0));
-        pathSum("str", 1, 0, Map.of("atk", 13.0, "crit", 5.0, "critDmg", 50.0, "def", 4.0, "hp", 10.0));
-        pathSum("str", 1, 1, Map.of("atk", 18.0, "critDmg", 25.0, "def", 4.0, "hp", 35.0));
-        pathSum("dex", 0, 0, Map.of("atk", 7.0, "cdr", 4.0, "crit", 11.0, "critDmg", 25.0, "speed", 3.0));
-        pathSum("dex", 0, 1, Map.of("atk", 2.0, "cdr", 4.0, "crit", 11.0, "def", 5.0, "speed", 9.0));
-        pathSum("dex", 1, 0, Map.of("atk", 7.0, "cdr", 4.0, "crit", 8.0, "critDmg", 25.0, "speed", 8.0));
-        pathSum("dex", 1, 1, Map.of("atk", 2.0, "cdr", 4.0, "crit", 8.0, "def", 5.0, "speed", 14.0));
+        pathSum("str", 0, 0, Map.of("atk", 22.0, "crit", 3.0, "critDmg", 15.0, "hp", 10.0));
+        pathSum("str", 0, 1, Map.of("atk", 24.0, "critDmg", 10.0, "hp", 35.0));
+        pathSum("str", 1, 0, Map.of("atk", 18.0, "crit", 3.0, "critDmg", 15.0, "def", 4.0, "hp", 10.0));
+        pathSum("str", 1, 1, Map.of("atk", 20.0, "critDmg", 10.0, "def", 4.0, "hp", 35.0));
+        pathSum("dex", 0, 0, Map.of("atk", 10.0, "cdr", 4.0, "crit", 6.0, "critDmg", 5.0, "speed", 3.0));
+        pathSum("dex", 0, 1, Map.of("atk", 2.0, "cdr", 4.0, "crit", 6.0, "def", 5.0, "speed", 9.0));
+        pathSum("dex", 1, 0, Map.of("atk", 10.0, "cdr", 4.0, "crit", 4.5, "critDmg", 5.0, "speed", 8.0));
+        pathSum("dex", 1, 1, Map.of("atk", 2.0, "cdr", 4.0, "crit", 4.5, "def", 5.0, "speed", 14.0));
         // 2026-12-05 스탯 역할: 마력 나무의 공격력 칸 → 마력 (matk — 마법 피해 %), 2판: 마력 폭주 I 치명타 피해 25 → 룬 피해 +6 (사용자 "룬스킬 피해 증가 같은걸로")
         pathSum("int", 0, 0, Map.of("matk", 4.0, "cdr", 15.0, "def", 3.0, "hp", 10.0, "rune", 13.0));
         pathSum("int", 0, 1, Map.of("matk", 4.0, "cdr", 3.0, "def", 3.0, "hp", 10.0, "rune", 25.0));
@@ -161,7 +161,7 @@ public final class StatTreeTest {
         Map<String, Double> spent = Map.of("str", 34.0, "dex", 50.0, "int", 10.0, "vit", 100.0);
         Map<String, Double> all = StatTree.totals(spent, st);
         near(get(all, "atk"), 6 + 2, "all atk (str 6 + dex merge 2)");
-        near(get(all, "crit"), 1 + 1 + 2 + 2, "all crit (dex root · 급소 I · III · merge)");
+        near(get(all, "crit"), 0.5 + 0.5 + 1 + 1, "all crit (dex root · 급소 I · III · merge)");
         near(get(all, "rune"), 2, "all rune (int 10 — root only, split unpicked)");
         near(get(all, "def"), 19, "all def (vit 거대한 몸 · 수호자)");
         near(get(all, "hp"), 46, "all hp (vit 거대한 몸 · 수호자)");

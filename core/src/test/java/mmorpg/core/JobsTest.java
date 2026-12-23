@@ -344,7 +344,8 @@ public final class JobsTest {
                 "paladin · priest · guardian P (체력 · 마력 계수)");
         check(StatRoles.coefStat(Jobs.job("darkknight")).equals("str") && StatRoles.coefStat(Jobs.job("yggwarden")).equals("vit")
                 && StatRoles.coefStat(Jobs.job("tyrant")).equals("str") && StatRoles.coefStat(Jobs.job("thunderlord")).equals("vit")
-                && StatRoles.coefStat(Jobs.job("warlock")).equals("str") && StatRoles.coefStat(Jobs.job("saint")).equals("int"), "invert 2nd jobs → 힘 계수");
+                && StatRoles.coefStat(Jobs.job("warlock")).equals("int") && StatRoles.coefStat(Jobs.job("saint")).equals("int"),
+                "invert 2nd jobs → 힘 계수 (2026-12-23 워록은 마력 — 사용자 \"워록을 마력기반 직업으로 변경하고 치명타가 안터지게\")");
         // 특성 수치
         check(wa.trait().max() == 100 && near(wa.trait().def().num("halfBonus"), 0.1) && near(wa.trait().def().num("fullBonus"), 0.2), "분노 0 ~ 100 · +10% · +20%");
         check(mg.trait().max() == 3 && near(mg.trait().def().num("perChain"), 0.12) && mg.trait().def().num("window") == 80, "주문 연쇄 3 · 12% · 4초");

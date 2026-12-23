@@ -556,13 +556,13 @@ public final class Relics {
 
     /** 스탯 줄 글자 ("공격력 +1.5%") */
     public static String lineText(String stat, double value) {
-        return StatTree.bonusText(stat, value);
+        return StatTree.gearBonusText(stat, value);
     }
 
-    /** 스탯 줄 이름 (공격력) */
+    /** 스탯 줄 이름 (공격력 · 마력 — 장비에서의 이름) */
     public static String lineName(String stat) {
         StatTree.Kind k = StatTree.kind(stat);
-        return k == null ? stat : k.name();
+        return k == null ? stat : k.gearName();
     }
 
     /** 패시브 한 줄 ("「두 배의 힘」 평타 5번째마다 …") — tier 0 이면 단계마다 값 */

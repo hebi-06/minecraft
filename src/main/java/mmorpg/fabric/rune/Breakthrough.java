@@ -144,10 +144,13 @@ public final class Breakthrough {
         RuneKit.later(ex.after(), () -> {
             if (sp.isRemoved() || sp.isDeadOrDying() || !RuneKit.sameLife(sp, life)) return;
             noteCast(sp, r, level);
+            String rn = mmorpg.fabric.Tasks.rune(r.family() + ":" + r.grade()); // 2026-12-23 참 계열 (룬 치명 — core.RuneCrit)
             try {
                 fn.cast(sp, r, P, def);
             } catch (RuntimeException e) {
                 Mmorpg.LOG.warn("[mmorpg] rune echo {}", r.id(), e);
+            } finally {
+                mmorpg.fabric.Tasks.rune(rn);
             }
         });
     }
@@ -339,6 +342,11 @@ public final class Breakthrough {
         if (!same(sp, t) || !same(sp, mat)) return "§4룬이 옮겨져서 취소했습니다. 다시 골라 주세요.§r";
         ItemStack keep = itemAt(sp, t.slot()).copy();
         write(keep, RuneBreak.merged(t.level(), mat.level()));
+        // 2026-12-23 룬 거래 제한: 결과가 스킬 칸으로 가면 올리는 것과 같음 (다른 사람의 룬 — 거래 1회 · 귀속이면 막힘)
+        if (SkillBar.isBarSlot(m.slot())) {
+            String trade = RuneTrade.claim(sp, keep);
+            if (trade != null) return trade;
+        }
         setAt(sp, mat.slot(), ItemStack.EMPTY);
         setAt(sp, t.slot(), ItemStack.EMPTY);
         setAt(sp, m.slot(), keep);

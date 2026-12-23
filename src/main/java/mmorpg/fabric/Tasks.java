@@ -38,19 +38,22 @@ public final class Tasks {
         Object el = elem;
         Object pt = paint;
         String lb = lib;
-        TASKS.add(new Task(now + Math.max(1, ticks), own == 0 && act == 0 && tg == null && el == null && pt == null && lb == null ? run : () -> {
+        String rn = rune;
+        TASKS.add(new Task(now + Math.max(1, ticks), own == 0 && act == 0 && tg == null && el == null && pt == null && lb == null && rn == null ? run : () -> {
             int prev = owner;
             int prevAct = actor;
             String prevTag = tag;
             Object prevEl = elem;
             Object prevPt = paint;
             String prevLib = lib;
+            String prevRune = rune;
             owner = own;
             actor = act;
             tag = tg;
             elem = el;
             paint = pt;
             lib = lb;
+            rune = rn;
             try {
                 run.run();
             } finally {
@@ -60,6 +63,7 @@ public final class Tasks {
                 elem = prevEl;
                 paint = prevPt;
                 lib = prevLib;
+                rune = prevRune;
             }
         }));
     }
@@ -74,18 +78,21 @@ public final class Tasks {
         String tg = tag;
         Object pt = paint;
         String lb = lib;
-        if (own == 0 && act == 0 && tg == null && pt == null && lb == null) return run;
+        String rn = rune;
+        if (own == 0 && act == 0 && tg == null && pt == null && lb == null && rn == null) return run;
         return () -> {
             int prev = owner;
             int prevAct = actor;
             String prevTag = tag;
             Object prevPt = paint;
             String prevLib = lib;
+            String prevRune = rune;
             owner = own;
             actor = act;
             tag = tg;
             paint = pt;
             lib = lb;
+            rune = rn;
             try {
                 run.run();
             } finally {
@@ -94,6 +101,7 @@ public final class Tasks {
                 tag = prevTag;
                 paint = prevPt;
                 lib = prevLib;
+                rune = prevRune;
             }
         };
     }
@@ -105,18 +113,21 @@ public final class Tasks {
         String tg = tag;
         Object pt = paint;
         String lb = lib;
-        if (own == 0 && act == 0 && tg == null && pt == null && lb == null) return fn;
+        String rn = rune;
+        if (own == 0 && act == 0 && tg == null && pt == null && lb == null && rn == null) return fn;
         return t -> {
             int prev = owner;
             int prevAct = actor;
             String prevTag = tag;
             Object prevPt = paint;
             String prevLib = lib;
+            String prevRune = rune;
             owner = own;
             actor = act;
             tag = tg;
             paint = pt;
             lib = lb;
+            rune = rn;
             try {
                 fn.accept(t);
             } finally {
@@ -125,6 +136,7 @@ public final class Tasks {
                 tag = prevTag;
                 paint = prevPt;
                 lib = prevLib;
+                rune = prevRune;
             }
         };
     }
@@ -211,6 +223,23 @@ public final class Tasks {
     public static int owner(int id) {
         int prev = owner;
         owner = id;
+        return prev;
+    }
+
+    /**
+     * 2026-12-23 지금 쓰는 룬의 참 계열 "계열:등급" (null = 없음 — RuneCast 가 정함, later · bind 가 이어 줌). 꼬리표 (tag) 는 그림 묶음 (look — 새 룬은 옛 동작의
+     * 계열) 이라 계열을 가리지 못함: 룬 치명 (core.RuneCrit — 접촉기 · 물리 투사체만) 이 이것으로 가림
+     */
+    private static String rune;
+
+    public static String rune() {
+        return rune;
+    }
+
+    /** 룬 계열을 바꾸고 예전 값을 돌려줌 (끝나면 되돌림) */
+    public static String rune(String r) {
+        String prev = rune;
+        rune = r;
         return prev;
     }
 

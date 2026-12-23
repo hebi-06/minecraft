@@ -282,6 +282,8 @@ public final class MarketStore {
         if (s.getItem() instanceof StatBookItem || s.getItem() instanceof NpcToolItem) return "개인 · 관리 도구는 올릴 수 없습니다";
         if (QuestRewards.isTrial(s)) return "시험용 무기는 올릴 수 없습니다";
         if (hasContents(s)) return "안에 든 것이 있는 상자 · 꾸러미는 올릴 수 없습니다 (비우고 다시)";
+        String rune = mmorpg.fabric.rune.RuneTrade.marketRefusal(s); // 2026-12-23 룬 거래 제한
+        if (rune != null) return rune;
         return null;
     }
 

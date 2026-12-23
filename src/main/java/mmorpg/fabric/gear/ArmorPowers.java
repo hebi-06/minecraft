@@ -121,6 +121,25 @@ public final class ArmorPowers {
             shot.accept(sp, w);
             onBasic(sp);
         };
+        // 2026-12-23 「마력 해방」 · 「룬 공명」 = 가하는 피해 (평타 · 직업 스킬 · 룬 — 예전 룬 피해 %)
+        java.util.function.ToDoubleFunction<ServerPlayer> dealt = RpgCombat.dealtMult;
+        RpgCombat.dealtMult = sp -> dealt.applyAsDouble(sp) * dealtMult(sp);
+    }
+
+    /**
+     * 2026-12-23 가하는 피해 배율 (사용자 "마력 전용 갑옷이 ㅈ구대기임, 룬 스킬 피해 증가만 3개임 이거 좀 에바임 … 스킬 사용시 가하는 피해 증가 같은 다른 컨셉에 마력
+     * 갑옷을 늘릴에정"): 마력 「마력 해방」 스킬을 쓰면 secs 초 동안 + dealt × 부위, 룬 「룬 공명」 쌓일 때마다 + dealt × 부위 (예전 둘 다 룬 피해 %)
+     */
+    static double dealtMult(ServerPlayer sp) {
+        P p = peek(sp);
+        if (p == null || p.pieces.isEmpty()) return 1;
+        long t = now();
+        double add = 0;
+        int mana = p.pieces.getOrDefault("int", 0);
+        if (mana > 0 && t < p.runeUntil) add += v("int", "dealt") * mana;
+        int echo = p.pieces.getOrDefault("rune", 0);
+        if (echo > 0 && t < p.echoUntil && p.echoStacks > 0) add += v("rune", "dealt") * echo * p.echoStacks;
+        return 1 + add / 100;
     }
 
     private static P of(ServerPlayer sp) {
@@ -183,17 +202,14 @@ public final class ArmorPowers {
         if (crit > 0 && t < p.critUntil) out.merge("crit", v("crit", "crit") * crit, Double::sum);
         int cd = p.pieces.getOrDefault("critDmg", 0);
         if (cd > 0 && t < p.critDmgUntil && p.critDmgStacks > 0) out.merge("critDmg", v("critDmg", "critDmg") * cd * p.critDmgStacks, Double::sum);
-        int rune = p.pieces.getOrDefault("int", 0);
-        if (rune > 0 && t < p.runeUntil) out.merge("rune", v("int", "rune") * rune, Double::sum);
+        // 2026-12-23 「마력 해방」 은 가하는 피해로 ({@link #dealtMult})
         // 2026-12-10 「잔상」 · 「룬 공명」 · 「원소 폭주」 · 「몰입」
         int blur = p.pieces.getOrDefault("dodge", 0);
         if (blur > 0 && t < p.blurUntil) out.merge("crit", v("dodge", "crit") * blur, Double::sum);
-        int echo = p.pieces.getOrDefault("rune", 0);
-        if (echo > 0 && t < p.echoUntil && p.echoStacks > 0) out.merge("rune", v("rune", "rune") * echo * p.echoStacks, Double::sum);
+        // 2026-12-23 「룬 공명」 은 가하는 피해로 ({@link #dealtMult})
         int surge = p.pieces.getOrDefault("elem", 0);
         if (surge > 0 && t < p.surgeUntil) {
-            out.merge("atk", v("elem", "amp") * surge, Double::sum);
-            out.merge("matk", v("elem", "amp") * surge, Double::sum);
+            out.merge("atk", v("elem", "amp") * surge, Double::sum); // 2026-12-23 마력 직업은 마력 % 로 (StatTrees 힘 풀이 — 예전엔 둘 다 더함)
         }
         int flow = p.pieces.getOrDefault("cdr", 0);
         if (flow > 0 && ratio(sp) >= v("cdr", "above") / 100) out.merge("cdr", v("cdr", "cdr") * flow, Double::sum);

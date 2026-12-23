@@ -300,11 +300,16 @@ public final class WeaponConcepts {
 
     /** 든 무기의 주옵션 + 부옵션 (스탯 → 값, 0.1 단위) — 갑옷의 스탯 합에 더함. 예전 조합 무기는 빈 묶음 */
     public static Map<String, Double> totals(Weapon w, List<ArmorGear.Sub> subs) {
+        return totals(w, subs, 1);
+    }
+
+    /** 2026-12-23 제작 품질 quality (0 ~ 1 — 주옵션 = 최대 × 품질, 사용자 "무기 제작시 품질에 따라 주옵션의 % 나 스탯이 달라짐 … 0% = 0%, 100% = 100%") */
+    public static Map<String, Double> totals(Weapon w, List<ArmorGear.Sub> subs, double quality) {
         Map<String, Double> out = new LinkedHashMap<>();
         Concept c = of(w);
         if (c == null) return out;
         String stat = mainStat(c, w.type());
-        if (stat != null) out.merge(stat, mainValue(c, w.level()), Double::sum);
+        if (stat != null) out.merge(stat, mainValue(c, w.level()) * Math.max(0, Math.min(1, quality)), Double::sum);
         if (subs != null) for (ArmorGear.Sub s : subs) out.merge(s.kind(), s.value(), Double::sum);
         out.replaceAll((k, v) -> ArmorGear.round1(v));
         return out;
@@ -359,11 +364,19 @@ public final class WeaponConcepts {
      * dark = 밝은 바탕 (상자 창 글) 용 색 — 줄 수를 줄인 한 줄씩.
      */
     public static List<String> lore(Weapon w, List<ArmorGear.Sub> subs, boolean dark) {
+        return lore(w, subs, dark, null);
+    }
+
+    /** quality = 제작 품질 (0 ~ 1 — null 이면 품질이 없는 무기: 주옵션 그대로 · 품질 줄 없음) */
+    public static List<String> lore(Weapon w, List<ArmorGear.Sub> subs, boolean dark, Double quality) {
         List<String> out = new ArrayList<>();
         Concept c = of(w);
         if (c == null) return out;
         String stat = mainStat(c, w.type());
-        String main = stat != null ? ArmorGear.line(stat, mainValue(c, w.level())) : "기본 공격력 +" + Js.str(ArmorGear.round1(rawBonus(c) * 100)) + "%";
+        double q = quality == null ? 1 : Math.max(0, Math.min(1, quality));
+        String qTag = quality == null ? "" : (dark ? " §8(품질 " : (q >= 1 ? " §6(품질 " : " §8(품질 ")) + Math.round(q * 100) + "%)";
+        String main = stat != null ? ArmorGear.line(stat, ArmorGear.round1(mainValue(c, w.level()) * q)) + qTag
+                : "기본 공격력 +" + Js.str(ArmorGear.round1(rawBonus(c) * 100)) + "%";
         int n = subCount(c.grade());
         boolean rolled = subs != null && !subs.isEmpty();
         // 2026-12-23 운영자 부옵션 명령어 (/부옵션 비우기): 굴린 뒤 빈 목록 = 부옵션 없는 무기 — 부옵션 칸을 그리지 않음 ("얻을 때 N개 굴림" 은 견본 (null) 에만)
@@ -390,7 +403,8 @@ public final class WeaponConcepts {
             if (!rolled) {
                 out.add("§r§8  얻을 때 " + n + "개 굴림");
             } else {
-                for (ArmorGear.Sub s : subs) out.add("§r§8  · §7" + ArmorGear.statName(s.kind()) + " §f" + ArmorGear.fmt(s.kind(), s.value()));
+                for (ArmorGear.Sub s : subs) out.add("§r§8  · §7" + ArmorGear.statName(s.kind()) + " §f" + ArmorGear.fmt(s.kind(), s.value())
+                        + ArmorGear.rollTag(s.value(), subRange(s.kind(), w.level())));
             }
         }
         if (sp != null) {

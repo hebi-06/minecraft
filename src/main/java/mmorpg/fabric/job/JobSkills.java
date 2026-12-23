@@ -272,6 +272,7 @@ public final class JobSkills {
      */
     public static String lockText(String lock) {
         if (lock == null || lock.isEmpty()) return "";
+        if (lock.equals(JobSystem.TOWN)) return "마을 안에서는 직업 스킬을 쓸 수 없습니다";
         if (lock.startsWith("기억 ")) return lock.substring(3) + "번째 기억을 되찾으면 열림 §8(메인 이야기)";
         if (lock.startsWith("무기 ") && lock.endsWith("렙")) return "든 무기는 " + lock.substring(3) + "부터";
         if (lock.endsWith("렙")) return lock + "부터";
@@ -284,6 +285,7 @@ public final class JobSkills {
         if (lock == null || lock.isEmpty()) return "";
         if (lock.startsWith("무기 ")) return "무기";
         if (lock.startsWith("기억 ")) return "기억";
+        if (lock.equals(JobSystem.TOWN)) return "마을";
         if (lock.endsWith("렙")) return lock;
         return lock.contains("스탯") ? "스탯" : "무기";
     }

@@ -26,7 +26,15 @@ public final class StatTree {
     public static final String RESOURCE = "/mmorpg/stat_tree.json";
 
     /** 보너스 종류 (kinds): 이름 · 단위 ("%", "%p", "") · 줄이는 쪽인지 (받는 피해 · 재사용 대기) · 그림 · 풀이 */
-    public record Kind(String key, String name, String unit, boolean neg, String icon, String desc) {}
+    /**
+     * 보너스 종류. gear = 장비 (장신구 · 아티팩트) 에서의 이름 (없으면 name — 2026-12-23 공격력 % 는 마력 직업에게 마력 %, StatTrees 힘 풀이: "공격력 · 마력")
+     */
+    public record Kind(String key, String name, String unit, boolean neg, String icon, String desc, String gear) {
+        /** 장비에서의 이름 */
+        public String gearName() {
+            return gear == null || gear.isEmpty() ? name : gear;
+        }
+    }
 
     /** 갈래 하나: 이름 · 보너스 · 공용 스킬 id (없으면 null — 2026-11-18 축복의 길) */
     public record Option(String name, Map<String, Double> bonus, String skill) {}
@@ -281,6 +289,14 @@ public final class StatTree {
         return k.name() + " " + (k.neg() ? "-" : "+") + n + k.unit();
     }
 
+    /** 2026-12-23 장비 (장신구 · 아티팩트) 의 보너스 글자 — 이름은 장비에서의 이름 (Kind.gearName — 공격력 % = "공격력 · 마력") */
+    public static String gearBonusText(String kind, double value) {
+        Kind k = kind(kind);
+        if (k == null || k.gearName().equals(k.name())) return bonusText(kind, value);
+        String n = "hp".equals(k.key()) ? Units.text(value, num(value)) : num(value);
+        return k.gearName() + " " + (k.neg() ? "-" : "+") + n + k.unit();
+    }
+
     /** 보너스 여러 개 (" · " 로) — 없으면 "" */
     public static String bonusText(Map<String, Double> bonus) {
         StringJoiner j = new StringJoiner(" · ");
@@ -449,7 +465,7 @@ public final class StatTree {
         Obj ks = root.obj("kinds");
         for (String k : ks.keys()) {
             Obj o = ks.obj(k);
-            kinds.put(k, new Kind(k, o.str("name"), o.strOr("unit", ""), o.truthy("neg"), o.strOr("icon", ""), o.strOr("desc", "")));
+            kinds.put(k, new Kind(k, o.str("name"), o.strOr("unit", ""), o.truthy("neg"), o.strOr("icon", ""), o.strOr("desc", ""), o.strOr("gear", "")));
         }
         Map<String, Ticket> tickets = new LinkedHashMap<>();
         Obj ts = root.obj("tickets");
