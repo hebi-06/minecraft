@@ -65,6 +65,8 @@ final class VanillaProbe {
     private static int strBefore, pointBefore, bagRunes, bagSlot;
     private static net.minecraft.world.inventory.AbstractContainerMenu statsMenu;
     private static ItemStack movedRune = ItemStack.EMPTY;
+    /** 2026-12-24 활 자세 후보를 든 갑옷 거치대 (사진 뒤 치움) */
+    private static final java.util.List<net.minecraft.world.entity.Entity> poseStands = new java.util.ArrayList<>();
     /** 2026-12-24 가방 룬 좌클릭이 들어갈 첫 빈 룬 칸 */
     private static int emptyCell = -1;
     /** 메뉴 시험: 뺐다 낄 투구 · 아티팩트 수 · 뽑기 전 룬 수 */
@@ -227,7 +229,43 @@ final class VanillaProbe {
                     say(p, "cam off");
                     say(p, "cam first");
                 }
-                next(p, step == 9579 ? 957 : step + 1, 30);
+                next(p, step == 9579 ? 9580 : step + 1, 30);
+            }
+            // 2026-12-24 활 드는 모습 고르기 (사용자 피드백 "활 드는게 이상함"): 3인칭 손 자세 후보 여덟 (rpg:pose/bow_0 ~ 7 — 0 = 지금) 을 든 갑옷 거치대를
+            // 눈앞에 한 줄로 (몸을 비스듬히 — 활의 옆모습 · 시위 쪽이 보이게) → 사진 한 장
+            case 9580 -> {
+                net.minecraft.world.phys.Vec3 f = p.getLookAngle().multiply(1, 0, 1).normalize();
+                net.minecraft.world.phys.Vec3 r = new net.minecraft.world.phys.Vec3(-f.z, 0, f.x);
+                net.minecraft.world.phys.Vec3 c = p.position().add(f.scale(4.2));
+                float yaw = p.getYRot() + 180F - 50F;
+                poseStands.clear();
+                for (int i = 0; i < 8; i++) {
+                    net.minecraft.world.entity.decoration.ArmorStand as = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityType.ARMOR_STAND, p.level());
+                    net.minecraft.world.phys.Vec3 at = c.add(r.scale((i - 3.5) * 1.25));
+                    as.snapTo(at.x, p.getY(), at.z, yaw, 0F);
+                    as.setShowArms(true);
+                    as.setNoBasePlate(true);
+                    as.setNoGravity(true);
+                    as.setInvulnerable(true);
+                    as.setRightArmPose(new net.minecraft.core.Rotations(0F, 0F, 0F));
+                    ItemStack bow = new ItemStack(net.minecraft.world.item.Items.STICK);
+                    bow.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, Mmorpg.rpg("pose/bow_" + i));
+                    as.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, bow);
+                    as.setCustomName(net.minecraft.network.chat.Component.literal("P" + i));
+                    as.setCustomNameVisible(true);
+                    p.level().addFreshEntity(as);
+                    poseStands.add(as);
+                }
+                next(p, 9581, 40);
+            }
+            case 9581 -> {
+                say(p, "shot 02f_bow_poses");
+                next(p, 9582, 20);
+            }
+            case 9582 -> {
+                for (net.minecraft.world.entity.Entity e : poseStands) e.discard();
+                poseStands.clear();
+                next(p, 957, 10);
             }
             // 2026-12-18 1인칭 동작마다 제 프레임 (FpFrames — 손 모델 디자인마다 정의 rpg:w/<디자인>): 자리표 컨셉 무기 (예전에는 1인칭 프레임이 없어 바닐라
             // 휘두르기만) 를 들고 룬 동작 (어스 브레이커 rn_ground_slam — 예전에는 닮은 대표 dash 로 보임) → 내려찍는 중의 사진
