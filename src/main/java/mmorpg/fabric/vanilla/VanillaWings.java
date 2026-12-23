@@ -81,11 +81,22 @@ public final class VanillaWings {
                 t.big(x0 + PAD, y, fit(l.label(), TEXT_W), l.labelRgb(), false);
                 continue;
             }
-            String v = fit(l.value(), TEXT_W);
-            int vw = VanillaGui.bigWidth(VanillaGui.bigDrawable(v, false), false);
-            String lab = fit(l.label(), TEXT_W - vw - 4);
-            if (!lab.isEmpty() && VanillaGui.bigWidth(lab, false) > 0) t.big(x0 + PAD, y, lab, l.labelRgb(), false);
-            t.big(x0 + W - PAD - vw, y, v, l.valueRgb(), false);
+            // 둘 다 들어가지 않으면: 짧은 이름 (키 · 번호 — 너비의 45% 까지) 은 그대로 두고 값을 줄임, 긴 이름 (스펙 — 값이 짧음) 은 이름을 줄임
+            String lab = VanillaGui.bigDrawable(l.label(), false);
+            String v = VanillaGui.bigDrawable(l.value(), false);
+            int lw = VanillaGui.bigWidth(lab, false);
+            int vw = VanillaGui.bigWidth(v, false);
+            if (lw + vw + 4 > TEXT_W) {
+                if (lw <= TEXT_W * 45 / 100) {
+                    v = fit(v, TEXT_W - lw - 4);
+                } else {
+                    v = fit(v, TEXT_W * 60 / 100);
+                    lab = fit(lab, TEXT_W - VanillaGui.bigWidth(v, false) - 4);
+                }
+                vw = VanillaGui.bigWidth(v, false);
+            }
+            if (!lab.isEmpty()) t.big(x0 + PAD, y, lab, l.labelRgb(), false);
+            if (!v.isEmpty()) t.big(x0 + W - PAD - vw, y, v, l.valueRgb(), false);
         }
     }
 
@@ -280,7 +291,7 @@ public final class VanillaWings {
                     shown > value ? VanillaGui.GREEN : VanillaGui.WHITE));
             String does;
             if (k.equals("vit")) {
-                does = "최대 체력 " + VanillaGui.compact(mmorpg.core.Units.round(s.maxHp()));
+                does = "최대 체력 " + VanillaGui.commas(mmorpg.core.Units.round(s.maxHp()));
             } else {
                 List<String> lines = VanillaStats.attackLines(s, k, info, basis.weapon(), basis.enh(), held, flatMult);
                 does = lines.isEmpty() ? "" : lines.get(0);
@@ -332,8 +343,8 @@ public final class VanillaWings {
             out.add(new Line(k.shortLabel, VanillaGui.GOLD, none ? "—" : name.replaceAll("§.", ""), none ? VanillaGui.DIM : firstColor(name, VanillaGui.CREAM)));
         }
         out.add(Line.gap());
-        out.add(Line.text("아래 가진 스킬을 누르고", VanillaGui.MUTED));
-        out.add(Line.text("→ 키 칸을 누르면 끼움", VanillaGui.MUTED));
+        out.add(Line.text("스킬을 누르고", VanillaGui.MUTED));
+        out.add(Line.text("→ 키 칸에 끼움", VanillaGui.MUTED));
         return out;
     }
 
@@ -346,8 +357,8 @@ public final class VanillaWings {
                     : new Line(String.valueOf(i + 1), VanillaGui.GOLD, r.def().str("name"), VanillaGui.legacyColor(r.gradeColor(), VanillaGui.CREAM)));
         }
         out.add(Line.gap());
-        out.add(Line.text("가방 룬 좌클릭 = 넣기", VanillaGui.MUTED));
-        out.add(Line.text("룬 칸 우클릭 = 빼기", VanillaGui.MUTED));
+        out.add(Line.pair("룬 좌클릭", "넣기", VanillaGui.CREAM));
+        out.add(Line.pair("칸 우클릭", "빼기", VanillaGui.CREAM));
         return out;
     }
 

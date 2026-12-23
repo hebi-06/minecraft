@@ -20,9 +20,9 @@ public final class WeaponFxData {
             10.0F, 0.188F, 0.15F, 1.6F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0xFF7417});
     private static final Spec AXE_TRANSCEND_LV0 = new Spec("axe_transcend_lv0", 0.555F, 0.13251F, -2.02861F, -0.0625F, 1.46998F, -1.1098F,
             10.0F, 0.18F, 0.15F, 1.4F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0xC2FFD4});
-    private static final Spec BOW_HERO_LV0 = new Spec("bow_hero_lv0", 1.10878F, -0.37704F, -2.0406F, -0.0625F, 0.70184F, -0.12546F,
+    private static final Spec BOW_HERO_LV0 = new Spec("bow_hero_lv0", 1.10878F, -0.37704F, -2.0406F, -0.0625F, 0.68722F, -0.1123F,
             10.0F, 0.313F, 0.15F, -0.8F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0x53FFBC});
-    private static final Spec BOW_TRANSCEND_LV0 = new Spec("bow_transcend_lv0", 1.14362F, -0.34003F, -1.95433F, -0.0633F, 0.61834F, -0.05641F,
+    private static final Spec BOW_TRANSCEND_LV0 = new Spec("bow_transcend_lv0", 1.14362F, -0.34003F, -1.95433F, -0.06313F, 0.60637F, -0.04432F,
             10.0F, 0.45F, 0.15F, 0.8F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0xA0C1FF});
     private static final Spec DAGGER_HERO_LV0 = new Spec("dagger_hero_lv0", 0.73919F, -0.63261F, -1.34458F, -0.0625F, 0.19143F, 0.35895F,
             10.0F, 0.156F, 0.15F, 0.4F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0xB97AFF});
