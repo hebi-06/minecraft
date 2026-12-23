@@ -274,8 +274,11 @@ public final class VanillaModels {
             bones = new ItemDisplayElement[n];
             glows = new ItemDisplayElement[n];
             shown = new boolean[n];
-            float w = Math.max(1F, mob.getBbWidth() * 2F);
-            float h = Math.max(1F, mob.getBbHeight() * 2F);
+            // 2026-12-24 거르지 않음 (크기 0 = 늘 그림 — 사용자 "가끔 보스가 보임 평소에는 안보임"): 뼈 표시는 몸 꼭대기 (탄 자리) 에 붙고 바닐라의 거르는 상자는
+            // 그 자리에서 위로만 [꼭대기, 꼭대기 + 키] 라 몸 (꼭대기 아래로 그림) 을 덮지 못함 — 머리 위가 화면 밖이면 (곁에서 몸통을 보거나 발밑 몹을 내려다볼 때)
+            // 보스 · 몹이 통째로 사라졌음. 이야기 배우 (아래) 와 같게 모든 몹을
+            float w = 0F;
+            float h = 0F;
             for (int i = 0; i < n; i++) {
                 if (look.model[i] == null) continue;
                 bones[i] = element(look.stack(i, variant, false), w, h);

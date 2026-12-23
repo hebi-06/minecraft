@@ -183,6 +183,9 @@ public final class VanillaInput {
         if (sp.isRemoved() || sp.connection == null) return;
         sp.connection.send(new ClientboundSetHeldSlotPacket(inv.getSelectedSlot()));
         sp.inventoryMenu.sendAllDataToRemote();
+        // 2026-12-24 창이 열려서 나왔으면 (NPC 대화창 · 상점) 그 창 내용을 다시 보냄 (사용자 "전투모드에서 npc 대화시 템창이 보임"): 위 가방 내용이
+        // 클라이언트의 가방을 바꾸고, 열린 창의 아래 가방 · 핫바 줄은 그 가방을 비추므로 대화창의 빈 줄에 내 아이템이 보였음
+        if (sp.containerMenu != sp.inventoryMenu) sp.containerMenu.sendAllDataToRemote();
         if (say) say(sp, Mode.NORMAL);
     }
 

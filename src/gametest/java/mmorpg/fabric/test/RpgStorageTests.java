@@ -164,6 +164,35 @@ public final class RpgStorageTests {
         RpgGearTests.done(h, sp);
     }
 
+    /** 2026-12-24 바닐라 쓰는 블록 막기 (사용자 "상자나 작업대 화로 등 상호작용 안되게 하기"): 상자 · 작업대 · 화로 · 침대 · 화분 막힘, 문 · 엔더 상자 · 크리에이티브는 그대로 */
+    @GameTest(maxTicks = 20)
+    public void vanillaBlocksGuarded(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        net.minecraft.world.level.block.Block[] shut = {Blocks.CHEST, Blocks.BARREL, Blocks.CRAFTING_TABLE, Blocks.FURNACE, Blocks.ANVIL,
+                Blocks.BREWING_STAND, Blocks.RED_BED, Blocks.POTTED_POPPY, Blocks.ENCHANTING_TABLE, Blocks.SMITHING_TABLE};
+        BlockPos rel = new BlockPos(2, 1, 2);
+        for (net.minecraft.world.level.block.Block b : shut) {
+            h.setBlock(rel, b);
+            BlockPos pos = h.absolutePos(rel);
+            BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+            InteractionResult r = UseBlockCallback.EVENT.invoker().interact(sp, h.getLevel(), InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(r == InteractionResult.FAIL, b + " blocked (" + r + ")");
+            h.assertTrue(sp.containerMenu == sp.inventoryMenu, b + " no window");
+        }
+        for (net.minecraft.world.level.block.Block b : new net.minecraft.world.level.block.Block[] {Blocks.OAK_DOOR, Blocks.STONE_BUTTON, Blocks.LEVER}) {
+            h.assertTrue(!mmorpg.fabric.field.BlockUseGuard.blocked(b.defaultBlockState(), null), b + " stays usable");
+        }
+        h.assertTrue(!mmorpg.fabric.field.BlockUseGuard.blocked(Blocks.ENDER_CHEST.defaultBlockState(), null), "ender chest = storage");
+        h.setBlock(rel, Blocks.CHEST);
+        BlockPos pos = h.absolutePos(rel);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        InteractionResult r = UseBlockCallback.EVENT.invoker().interact(sp, h.getLevel(), InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(r != InteractionResult.FAIL, "creative may open (" + r + ")");
+        sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        RpgGearTests.done(h, sp);
+    }
+
     @GameTest(maxTicks = 20)
     public void storageCommands(GameTestHelper h) {
         ServerPlayer sp = player(h);

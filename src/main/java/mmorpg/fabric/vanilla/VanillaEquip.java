@@ -86,7 +86,7 @@ public final class VanillaEquip {
             int n = WeaponEnhance.of(off);
             if (n > 0) t.num(VanillaGui.cellX(6) + 2, VanillaGui.rowLine(5), "+" + n, color(n));
         }
-        g.set(5, 0, VanillaGui.blank("§6§l총 스펙", spec(power, mmorpg.fabric.gear.Equipment.word(sp))), null);
+        g.set(5, 0, VanillaGui.blank("§6§l총 스펙", spec(power, mmorpg.fabric.gear.Equipment.word(sp), mmorpg.core.ArmorGear.enabled() ? mmorpg.fabric.gear.ArmorSystem.defense(sp) : -1)), null);
         // 아티팩트 다섯 (칸 8 · 줄 1 ~ 5 — 강화 +N 은 칸 왼쪽)
         for (int i = 0; i < ArtifactSystem.SIZE && i < 5; i++) {
             int slot = i;
@@ -121,11 +121,14 @@ public final class VanillaEquip {
      * 잠깐 걸리는 룬 버프는 뺌 (CombatPowers — 순위용 값과 같음). 0 인 줄은 뺌.
      */
     static List<String> spec(CombatPowers.Sheet c) {
-        return spec(c, "든");
+        return spec(c, "든", -1);
     }
 
-    /** held = "장착한" (장비 칸 — 모드 없는 클라이언트) / "든" */
-    static List<String> spec(CombatPowers.Sheet c, String held) {
+    /**
+     * held = "장착한" (장비 칸 — 모드 없는 클라이언트) / "든". defense = RPG 방어력 (ArmorSystem — 화면 아래 체력 줄의 방패 숫자 · 갑옷 설명과 같은 값, 모르면 −1).
+     * 2026-12-24 사용자 "방어력도 총스펙에 나오는거랑 인벤 위에 뜨는 UI랑 수치가 다름": 예전엔 전투력 셈의 방어 점수 (감소 4% = 1) 를 보였음 — 이제 방어력 그대로
+     */
+    static List<String> spec(CombatPowers.Sheet c, String held, double defense) {
         CombatPower.Spec s = c.spec();
         List<String> out = new ArrayList<>();
         out.add("§7전투력 §6§l" + VanillaGui.commas(c.cp()));
@@ -147,7 +150,9 @@ public final class VanillaEquip {
         }
         out.add("§7최대 체력 §f" + mmorpg.core.Units.text(s.maxHp(), VanillaStats.one(s.maxHp())));
         if (s.reduction() > 0) out.add("§7받는 피해 §f-" + VanillaStats.one(s.reduction() * 100) + "%");
-        if (s.armor() > 0) out.add("§7방어 §f" + VanillaStats.one(s.armor()));
+        if (defense >= 0) {
+            if (defense > 0) out.add("§7방어력 §f" + Math.min(999, Math.round(defense)));
+        } else if (s.armor() > 0) out.add("§7방어 §f" + VanillaStats.one(s.armor()));
         if (s.rune() > 0) out.add("§7룬 피해 §f+" + VanillaStats.one(s.rune()) + "%");
         if (s.cdr() > 0) out.add("§7재사용 대기 §f-" + VanillaStats.one(s.cdr()) + "%");
         if (s.speed() > 0) out.add("§7이동 속도 §f+" + VanillaStats.one(s.speed()) + "%");

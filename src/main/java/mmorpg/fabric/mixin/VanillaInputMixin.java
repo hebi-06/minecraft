@@ -59,6 +59,8 @@ public abstract class VanillaInputMixin {
     private void mmorpg$input(net.minecraft.network.protocol.game.ServerboundPlayerInputPacket packet, CallbackInfo ci) {
         if (!mmorpg$serverThread()) return;
         mmorpg.fabric.job.SkillKeys.onInput(this.player, packet.input().shift());
+        // 2026-12-24 탈것: 모드 없는 클라이언트가 탄 탈것은 서버가 이 키로 몲 (RpgMount.getRiddenInput)
+        mmorpg.fabric.mob.RpgMount.onInput(this.player, packet.input());
     }
 
     @Inject(method = "handleSetCarriedItem", at = @At("HEAD"), cancellable = true)

@@ -68,7 +68,9 @@ public final class IslandTravel {
 
     /** 고른 곳으로 (1초 모아 — 이미 거기면 알림만) */
     static void go(ServerPlayer sp, Dest d, String islandName) {
-        Vec3 at = d.ground() ? ground(sp.level(), d.at().x, d.at().z) : d.at();
+        // 2026-12-24 퀘스트 갈 곳은 NPC 발 높이를 먼저 (집 안 NPC 곁 — 사용자 "퀘스트 지역으로 tp시 지붕위로 tp 되는 경우가 있음")
+        double hint = d.kind().equals("quest") && d.at().y != 0 ? d.at().y : Double.NaN;
+        Vec3 at = d.ground() ? ground(sp.level(), d.at().x, hint, d.at().z) : d.at();
         if (at.distanceToSqr(sp.position()) < 16) {
             Notify.notify(sp, "§b[이동] §7이미 " + d.place() + " §7에 있습니다", 60);
             return;
@@ -90,7 +92,7 @@ public final class IslandTravel {
             FieldPlan.Island ti = t.sample((int) Math.floor(nt.at().x), (int) Math.floor(nt.at().z), c).island;
             if (ti != null && group(ti.id()).equals(island)) {
                 String label = mmorpg.fabric.nav.Nav.hud(sp) == null ? "" : mmorpg.fabric.nav.Nav.hud(sp).label();
-                Vec3 at = new Vec3(nt.at().x + (nt.kind().equals("npc") ? 2.5 : 0), 0, nt.at().z + (nt.kind().equals("npc") ? 1.5 : 0));
+                Vec3 at = new Vec3(nt.at().x + (nt.kind().equals("npc") ? 2.5 : 0), nt.kind().equals("npc") ? nt.at().y : 0, nt.at().z + (nt.kind().equals("npc") ? 1.5 : 0));
                 out.add(new Dest("quest", "§6▶ 지금 퀘스트 §r" + (label.isEmpty() ? "갈 곳" : label), at, true, 0F, "퀘스트 갈 곳"));
             }
         }
@@ -147,9 +149,71 @@ public final class IslandTravel {
 
     /** 그 칸의 땅 위 (청크를 불러옴) */
     static Vec3 ground(ServerLevel level, double x, double z) {
+        return ground(level, x, Double.NaN, z);
+    }
+
+    /**
+     * 그 칸 둘레에서 설 수 있는 땅 (2026-12-24 사용자 "퀘스트 지역으로 tp시 지붕위로 tp 되는 경우가 있음" — 예전엔 맨 위 블록 위라 집 · 성벽 · 탑 지붕에 섰음).
+     * ① 높이를 알면 (NPC 발) 그 높이 둘레 3칸 (집 안이어도 NPC 곁) ② 꼭대기가 지형 땅 (FieldTerrain — 집을 짓기 전 땅) 에 가까운 칸 — 지붕 · 나무 · 물이면 둘레로 12칸까지
+     * ③ 못 찾으면 예전대로 맨 위.
+     */
+    static Vec3 ground(ServerLevel level, double x, double hintY, double z) {
         BlockPos p = BlockPos.containing(x, 0, z);
         level.getChunk(p);
+        if (!Double.isNaN(hintY)) {
+            BlockPos at = standNear(level, BlockPos.containing(x, hintY, z), 3);
+            if (at != null) return Vec3.atBottomCenterOf(at);
+        }
+        FieldTerrain t = FieldWorld.isField(level) ? FieldWorld.terrain() : null;
+        FieldTerrain.Column c = new FieldTerrain.Column();
+        for (int r = 0; r <= 12; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    int cx = p.getX() + dx;
+                    int cz = p.getZ() + dz;
+                    level.getChunk(cx >> 4, cz >> 4);
+                    int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz);
+                    if (t != null) {
+                        t.sample(cx, cz, c);
+                        if (top > c.ground + 4) continue; // 지형보다 4칸 넘게 위 = 지붕 · 성벽 · 탑 · 나무
+                    }
+                    BlockPos feet = new BlockPos(cx, top, cz);
+                    if (standable(level, feet)) return Vec3.atBottomCenterOf(feet);
+                }
+            }
+        }
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ());
         return new Vec3(p.getX() + 0.5, y, p.getZ() + 0.5);
+    }
+
+    /** 그 자리 둘레 (가로 r칸 · 위아래 2칸) 에서 가장 가까운 설 자리 */
+    static BlockPos standNear(ServerLevel level, BlockPos c, int r) {
+        int[] dys = {0, 1, -1, 2, -2};
+        for (int k = 0; k <= r; k++) {
+            for (int dy : dys) {
+                for (int dx = -k; dx <= k; dx++) {
+                    for (int dz = -k; dz <= k; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != k) continue;
+                        BlockPos q = c.offset(dx, dy, dz);
+                        if (standable(level, q)) return q;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** 발밑이 단단하고 (물 · 용암 아님) 발 · 머리 칸이 비었음 */
+    static boolean standable(ServerLevel level, BlockPos feet) {
+        BlockPos down = feet.below();
+        net.minecraft.world.level.block.state.BlockState below = level.getBlockState(down);
+        if (below.getCollisionShape(level, down).isEmpty() || !below.getFluidState().isEmpty()) return false;
+        for (int k = 0; k < 2; k++) {
+            BlockPos q = feet.above(k);
+            net.minecraft.world.level.block.state.BlockState st = level.getBlockState(q);
+            if (!st.getCollisionShape(level, q).isEmpty() || !st.getFluidState().isEmpty()) return false;
+        }
+        return true;
     }
 }

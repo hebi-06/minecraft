@@ -1,12 +1,18 @@
 package mmorpg.fabric.mob;
 
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -79,19 +85,76 @@ public class RpgMount extends BedrockMob implements PlayerRideableJumping {
         super.tickRidden(player, travel);
         setRot(player.getYRot(), player.getXRot() * 0.5F);
         this.yRotO = this.yBodyRot = this.yHeadRot = getYRot();
+        ServerPlayer driver = driver(player);
+        if (driver != null) chargeJump(INPUTS.get(driver.getUUID()));
         if (isLocalInstanceAuthoritative() && onGround()) {
             if (pendingJump > 0) executeRidersJump(pendingJump, travel);
             pendingJump = 0;
         }
     }
 
-    /** 앞뒤 · 옆 입력 (옆은 절반, 뒤는 1/4 — 말과 같음) */
+    /** 앞뒤 · 옆 입력 (옆은 절반, 뒤는 1/4 — 말과 같음). 서버가 모는 사람 (모드 없는 클라이언트) 은 움직임 입력 패킷의 키 */
     @Override
     protected Vec3 getRiddenInput(Player player, Vec3 travel) {
-        float x = player.xxa * 0.5F;
+        float x = player.xxa;
         float z = player.zza;
+        ServerPlayer driver = driver(player);
+        Input in = driver == null ? null : INPUTS.get(driver.getUUID());
+        if (in != null) {
+            x = (in.left() ? 1F : 0F) - (in.right() ? 1F : 0F);
+            z = (in.forward() ? 1F : 0F) - (in.backward() ? 1F : 0F);
+        }
+        x *= 0.5F;
         if (z <= 0) z *= 0.25F;
         return new Vec3(x, 0, z);
+    }
+
+    // ------------------------------------------------------------ 모드 없는 클라이언트가 몰 때 (2026-12-24 사용자 "탈것 안움직임 고치기")
+    // 바닐라 클라이언트에게 탈것은 갑옷 거치대 (VanillaEntities) 라 클라이언트가 몰지 않음 (바닐라에서 몰 수 있는 탈것이 아님 — 탈것 움직임 패킷을 보내지 않음).
+    // 그런데 서버는 플레이어가 탄 탈것을 클라이언트 몫으로 보고 스스로 움직이지 않아 제자리였음 → 이 사람이 몰 때는 서버가 움직임 (입력 = 움직임 입력 패킷의
+    // 앞뒤 · 옆 · 뜀 키 — 뛰기 막대가 없으니 뜀 키를 누른 시간으로 세기, 0.5초면 가장 높이)
+
+    /** 사람마다 마지막 움직임 입력 (VanillaInputMixin) */
+    private static final Map<UUID, Input> INPUTS = new ConcurrentHashMap<>();
+    /** 시험용: 모드 클라이언트로 보이는 가짜 플레이어도 서버가 몰게 */
+    public static final Set<UUID> DRIVE_FOR_TEST = ConcurrentHashMap.newKeySet();
+    /** 뜀 키를 누르고 있던 틱 (서버가 모는 사람) */
+    private int jumpCharge;
+
+    public static void onInput(ServerPlayer sp, Input in) {
+        INPUTS.put(sp.getUUID(), in);
+    }
+
+    public static void forget(UUID id) {
+        INPUTS.remove(id);
+        DRIVE_FOR_TEST.remove(id);
+    }
+
+    /** 서버가 모는 사람이면 그 사람 (모드 없는 클라이언트) */
+    static ServerPlayer driver(Player p) {
+        if (!(p instanceof ServerPlayer sp)) return null;
+        return DRIVE_FOR_TEST.contains(sp.getUUID()) || mmorpg.fabric.vanilla.VanillaClients.isVanilla(sp) ? sp : null;
+    }
+
+    /** 서버가 모는 사람이 탔으면 서버가 움직임 (그 밖은 바닐라대로 — 모드 클라이언트는 클라이언트가 몲) */
+    @Override
+    public boolean isLocalInstanceAuthoritative() {
+        if (!level().isClientSide() && getControllingPassenger() instanceof Player p && driver(p) != null) return true;
+        return super.isLocalInstanceAuthoritative();
+    }
+
+    /** 뜀 키: 땅에서 누르는 동안 모으고 (틱마다 10 — 0.5초면 100) 떼면 뜀 (모드 클라이언트의 뛰기 막대와 같은 세기 셈) */
+    private void chargeJump(Input in) {
+        boolean held = in != null && in.jump();
+        if (held) {
+            if (onGround()) jumpCharge = Math.min(10, jumpCharge + 1);
+            return;
+        }
+        if (jumpCharge <= 0) return;
+        int power = Math.min(100, jumpCharge * 10);
+        jumpCharge = 0;
+        onPlayerJump(power);
+        handleStartJump(power);
     }
 
     @Override

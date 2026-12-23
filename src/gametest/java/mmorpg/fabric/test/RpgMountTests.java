@@ -29,6 +29,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -129,6 +130,43 @@ public final class RpgMountTests {
                 h.assertTrue(m2.isRemoved() && Mounts.mountOf(sp) == null, "dismount despawns");
                 h.assertTrue(Mounts.cooldownLeft(sp) > 0, "cooldown after dismount");
                 RpgGearTests.done(h, sp);
+            });
+        });
+    }
+
+    /** 2026-12-24 모드 없는 클라이언트가 탄 탈것 (서버가 몲 — 사용자 "탈것 안움직임 고치기"): 앞 키 → 보는 쪽으로 감 · 떼면 멈춤 · 뜀 키를 0.5초 눌렀다 떼면 뜀 */
+    @GameTest(environment = ENV, maxTicks = 100)
+    public void vanillaRiderDrives(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        sp.setYRot(0F);
+        sp.setYHeadRot(0F);
+        h.assertTrue(Mounts.summon(sp) && sp.getVehicle() instanceof RpgMount, "summoned");
+        RpgMount m = (RpgMount) sp.getVehicle();
+        RpgMount.DRIVE_FOR_TEST.add(sp.getUUID());
+        h.assertTrue(m.isLocalInstanceAuthoritative(), "server drives");
+        h.runAfterDelay(3, () -> {
+            Vec3 start = m.position();
+            RpgMount.onInput(sp, new Input(true, false, false, false, false, false, false));
+            h.runAfterDelay(10, () -> {
+                double moved = m.position().subtract(start).horizontalDistance();
+                h.assertTrue(m.getZ() - start.z > 0.5, "moved forward (south) " + (m.getZ() - start.z) + " · " + moved);
+                RpgMount.onInput(sp, new Input(false, false, false, false, false, false, false));
+                h.runAfterDelay(10, () -> {
+                    Vec3 stop = m.position();
+                    h.runAfterDelay(5, () -> {
+                        h.assertTrue(m.position().subtract(stop).horizontalDistance() < 0.05, "stops when keys up " + m.position().subtract(stop));
+                        double y0 = m.getY();
+                        RpgMount.onInput(sp, new Input(false, false, false, false, true, false, false));
+                        h.runAfterDelay(10, () -> {
+                            RpgMount.onInput(sp, new Input(false, false, false, false, false, false, false));
+                            h.runAfterDelay(3, () -> {
+                                h.assertTrue(m.getY() > y0 + 0.3, "jumped " + (m.getY() - y0));
+                                RpgMount.forget(sp.getUUID());
+                                RpgGearTests.done(h, sp);
+                            });
+                        });
+                    });
+                });
             });
         });
     }
