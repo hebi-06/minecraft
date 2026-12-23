@@ -383,7 +383,7 @@ public final class Trades {
                 return;
             }
             s.offer[side].remove(i);
-            sNotify.give(p, st);
+            Notify.give(sp, st);
             changed(s);
         }
 

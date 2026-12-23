@@ -183,15 +183,15 @@ public final class QuestTracker {
         // 2026-12-24 처음 안내 (Guide — 장비 · 장신구 · 아티팩트): 맨 위에 「튜토리얼 n/3 · 이름」 · 어디서 · 무엇을 (판 머리도 「튜토리얼」)
         List<String> guide = Guide.panel(sp);
         if (!guide.isEmpty()) {
-            List<VanillaQuestPanel.Row> g = new ArrayList<>();
-            g.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.TITLE, VanillaQuestPanel.fit(guide.get(0), tw)));
-            g.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.OBJ, VanillaQuestPanel.fit(guide.get(1), aw)));
-            g.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.OBJ2, VanillaQuestPanel.fit(guide.get(2), aw)));
+            List<VanillaQuestPanel.Row> gr = new ArrayList<>();
+            gr.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.TITLE, VanillaQuestPanel.fit(guide.get(0), tw)));
+            gr.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.OBJ, VanillaQuestPanel.fit(guide.get(1), aw)));
+            gr.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.OBJ2, VanillaQuestPanel.fit(guide.get(2), aw)));
             if (top != null) {
-                g.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.GAP, ""));
-                g.add(new VanillaQuestPanel.Row(VanillaQuestPanel.Kind.OTHER, VanillaQuestPanel.fit(BedrockText.toJava(top.title), VanillaQuestPanel.otherWidth()), 0, 0, ""));
+                gr.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.GAP, ""));
+                gr.add(new VanillaQuestPanel.Row(VanillaQuestPanel.Kind.OTHER, VanillaQuestPanel.fit(BedrockText.toJava(top.title), VanillaQuestPanel.otherWidth()), 0, 0, ""));
             }
-            rows = g;
+            rows = gr;
             head = "튜토리얼";
             tag = "";
             main = false;
