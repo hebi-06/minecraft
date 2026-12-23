@@ -1,0 +1,410 @@
+mod jar: build/libs/mmorpg-0.51.5.jar  minecraft 26.3  loader 0.19.5  fabric-api 0.162.0+26.3
+    51862  1980-01-01 00:00   META-INF/jars/polymer-autohost-0.18.7+26.3.jar
+    66851  1980-01-01 00:00   META-INF/jars/polymer-blocks-0.18.7+26.3.jar
+   731122  1980-01-01 00:00   META-INF/jars/polymer-core-0.18.7+26.3.jar
+   153408  1980-01-01 00:00   META-INF/jars/polymer-resource-pack-0.18.7+26.3.jar
+   212800  1980-01-01 00:00   META-INF/jars/polymer-virtual-entity-0.18.7+26.3.jar
+   108877  1980-01-01 00:00   META-INF/jars/sgui-2.2.1+26.3.jar
+[vanilla] server up=1 after 13s
+99:	   |-- polymer-autohost 0.18.7+26.3
+100:	   |-- polymer-blocks 0.18.7+26.3
+101:	   |-- polymer-core 0.18.7+26.3
+102:	   |    |-- polymer-networking 0.18.7+26.3
+103:	   |    |    \-- polymer-common 0.18.7+26.3
+104:	   |    \-- polymer-registry-sync-manipulator 0.18.7+26.3
+105:	   |-- polymer-resource-pack 0.18.7+26.3
+106:	   |    \-- polymer-common 0.18.7+26.3
+107:	   |-- polymer-virtual-entity 0.18.7+26.3
+108:	   |    \-- polymer-common 0.18.7+26.3
+119:[23:16:23] [main/INFO]: [vanilla] items 2735
+120:[23:16:23] [main/INFO]: [vanilla] blocks 16
+121:[23:16:23] [main/INFO]: [vanilla] entity types 86
+122:[23:16:23] [main/INFO]: [vanilla] mob models 85
+123:[23:16:23] [main/INFO]: [vanilla] server entries {block=16, creative_mode_tab=3, data_component_type=4, entity_type=86, item=2735, particle_type=2, worldgen/biome_source=1, worldgen/chunk_generator=1}
+124:[23:16:23] [main/INFO]: [vanilla] 리소스 팩 자동 전송 켬 (./config/polymer/auto-host.json)
+125:[23:16:23] [main/INFO]: [vanilla] cosmetics: head 7, rigs 7, weapon skins 62
+126:[23:16:23] [main/INFO]: [vanilla] rig variants [wide, slim] (vanilla default skins 18, ours true)
+134:[23:16:25] [Server thread/INFO]: [vanilla] polymer entity samples 161 (0 failed) 629 ms
+153:[23:16:26] [IO-Worker-5/INFO]: System chat: [Polymer] Starting resource pack generation...
+154:[23:16:26] [IO-Worker-5/INFO]: [vanilla] job skill icons 181, ui icons 38
+155:[23:16:26] [IO-Worker-5/INFO]: [vanilla] gui backgrounds 60, line fonts 17 + 11, tiles 4, icons 22, big runes 188
+156:[23:16:27] [IO-Worker-5/INFO]: [vanilla] cosmetics: weapon items 780, helmet definitions 312, dim icons 93
+[vanilla] probe client exit 0
+[vanilla] client RSS MB (5s steps): 0 313 829 1426 3352 4444 5249 5261 5269 5291 5290 5289 5292 5284 5292 5292 5296 5290 5289 5297 5332 5329 5329 5340 5342 5344 5343 5345 5344 5343 5337 5347 5358 5359 5354 5363 5363 5361 5362 5363 5364 5364 5364 5365 5364 5360 5366 5365 5365 5366 5365 5366 5357 5361 5361 5361 5367 5372 5371 5416 
+[vanilla] client RSS max MB: 5416
+[23:16:55] [Render thread/INFO]: [STDOUT]: [vanilla-client] ready
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 0 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/slim/alex, texturePath=minecraft:textures/entity/player/slim/alex.png], cape=null, elytra=null, model=SLIM, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 1 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/slim/ari, texturePath=minecraft:textures/entity/player/slim/ari.png], cape=null, elytra=null, model=SLIM, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 2 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/slim/efe, texturePath=minecraft:textures/entity/player/slim/efe.png], cape=null, elytra=null, model=SLIM, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 3 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/slim/kai, texturePath=minecraft:textures/entity/player/slim/kai.png], cape=null, elytra=null, model=SLIM, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 4 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/slim/makena, texturePath=minecraft:textures/entity/player/slim/makena.png], cape=null, elytra=null, model=SLIM, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 5 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/slim/noor, texturePath=minecraft:textures/entity/player/slim/noor.png], cape=null, elytra=null, model=SLIM, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 6 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/slim/steve, texturePath=minecraft:textures/entity/player/slim/steve.png], cape=null, elytra=null, model=SLIM, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 7 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/slim/sunny, texturePath=minecraft:textures/entity/player/slim/sunny.png], cape=null, elytra=null, model=SLIM, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 8 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/slim/zuri, texturePath=minecraft:textures/entity/player/slim/zuri.png], cape=null, elytra=null, model=SLIM, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 9 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/wide/alex, texturePath=minecraft:textures/entity/player/wide/alex.png], cape=null, elytra=null, model=WIDE, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 10 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/wide/ari, texturePath=minecraft:textures/entity/player/wide/ari.png], cape=null, elytra=null, model=WIDE, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 11 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/wide/efe, texturePath=minecraft:textures/entity/player/wide/efe.png], cape=null, elytra=null, model=WIDE, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 12 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/wide/kai, texturePath=minecraft:textures/entity/player/wide/kai.png], cape=null, elytra=null, model=WIDE, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 13 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/wide/makena, texturePath=minecraft:textures/entity/player/wide/makena.png], cape=null, elytra=null, model=WIDE, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 14 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/wide/noor, texturePath=minecraft:textures/entity/player/wide/noor.png], cape=null, elytra=null, model=WIDE, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 15 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/wide/steve, texturePath=minecraft:textures/entity/player/wide/steve.png], cape=null, elytra=null, model=WIDE, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 16 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/wide/sunny, texturePath=minecraft:textures/entity/player/wide/sunny.png], cape=null, elytra=null, model=WIDE, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 17 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/wide/zuri, texturePath=minecraft:textures/entity/player/wide/zuri.png], cape=null, elytra=null, model=WIDE, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] default-skin 18 PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/slim/alex, texturePath=minecraft:textures/entity/player/slim/alex.png], cape=null, elytra=null, model=SLIM, secure=true]
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] own uuid 3f0ca0c8-9f16-3b87-92fb-b626b9a1bb99 hash -1958701328 mod18 10
+[23:17:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] own skin PlayerSkin[body=ResourceTexture[id=minecraft:entity/player/wide/ari, texturePath=minecraft:textures/entity/player/wide/ari.png], cape=null, elytra=null, model=WIDE, secure=true]
+[23:17:25] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 01_hand
+[23:17:25] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_01_hand.png
+[23:17:27] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal inv 02_inventory
+[23:17:28] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02_inventory.png
+[23:17:33] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02a_laevateinn_sword
+[23:17:33] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02a_laevateinn_sword.png
+[23:17:37] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02a_laevateinn_scythe
+[23:17:37] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02a_laevateinn_scythe.png
+[23:17:41] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02a_laevateinn_dagger
+[23:17:41] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02a_laevateinn_dagger.png
+[23:17:45] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02a_laevateinn_axe
+[23:17:45] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02a_laevateinn_axe.png
+[23:17:49] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02a_laevateinn_scepter
+[23:17:49] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02a_laevateinn_scepter.png
+[23:17:53] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02a_laevateinn_wand
+[23:17:53] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02a_laevateinn_wand.png
+[23:17:57] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02a_laevateinn_bow
+[23:17:57] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02a_laevateinn_bow.png
+[23:17:58] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal cam film -70 2.6 1.25 1.0 0 0
+[23:18:00] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02e_third_sword
+[23:18:00] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02e_third_sword.png
+[23:18:03] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02e_third_bow
+[23:18:03] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02e_third_bow.png
+[23:18:06] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02e_third_dagger
+[23:18:06] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02e_third_dagger.png
+[23:18:08] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02e_third_axe
+[23:18:09] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02e_third_axe.png
+[23:18:11] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02e_third_wand
+[23:18:11] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02e_third_wand.png
+[23:18:11] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal cam off
+[23:18:11] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal cam first
+[23:18:15] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02b_placeholder_fp_slam
+[23:18:15] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02b_placeholder_fp_slam.png
+[23:18:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02z_arms_default
+[23:18:17] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02z_arms_default.png
+[23:18:20] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal shot 02z_arms_tinted
+[23:18:20] [Render thread/INFO]: [STDOUT]: [vanilla-client] shot probe_02z_arms_tinted.png
+[23:18:23] [Render thread/INFO]: [STDOUT]: [vanilla-client] signal inv 02b_cubes
+  check ok: laevateinn sword item
+  check ok: laevateinn scythe item
+  check ok: laevateinn dagger item
+  check ok: dagger hold arm shown
+  check ok: laevateinn item axe_laevateinn_l40
+  check ok: laevateinn item scepter_laevateinn_l40
+  check ok: laevateinn item wand_laevateinn_l40
+  check ok: laevateinn bow item
+  check ok: placeholder sword item
+  check ok: fp design definitions built
+  check ok: fp own frames on placeholder weapon
+  check ok: fp arms play default skin
+  check ok: fp arms restore the off hand default skin
+  check ok: fp arms play tinted
+  check ok: fp arms restore the off hand tinted
+  check ok: cube items for every island
+  check ok: graded cubes
+  check ok: cube opened (armor comes after the reveal)
+  check ok: one cube used
+  check ok: second cube opened
+  check ok: two transcend armor pieces from two cubes
+  skills: runes 4, max health 188.0, health 112.8
+  check ok: rune mode
+  check ok: held slot 9
+  check ok: equipped weapon in slot 9
+  check ok: rune 1 cast (cooldown)
+  check ok: held slot still 9
+  check ok: normal mode (F again)
+  check ok: still holding the weapon slot 9
+  check ok: weapon stays in slot 9
+  check ok: right click = skill key rmb
+  check ok: rmb cast job skill 1 (swordsman_flurry locked)
+  check ok: q = skill key q (weapon not dropped)
+  check ok: shift twice = skill key ss
+  check ok: shift + left click = skill key slmb
+  check ok: shift + right click = skill key srmb
+  check ok: shift + q = skill key sq
+  check ok: six key presses
+  check ok: hud active (vanilla · survival)
+  check ok: notify goes to hud message line
+  check ok: skill hud knows rune cooldown
+  check ok: cooldown seconds fit a slot
+  check ok: cooldown digit glyphs in skill fonts
+  check ok: skill key label glyphs
+  check ok: common skill icon glyphs
+  check ok: chest form opened as chest menu
+  check ok: chest closed answers -1
+  check ok: menu button answers 1
+  check ok: modal values {name=abc, pick=2, num=7, on=false}
+  check ok: talk window open with a face
+  check ok: talk text: two sheets, first ends a sentence
+  check ok: talk sheet 2 of the same page (no answer)
+  check ok: talk page 2 in the same window
+  check ok: pages turned one by one (no answer yet)
+  check ok: last page shows its choice
+  check ok: last page answers ok (0)
+  check ok: talk window closed after the last answer
+  check ok: main story quest accepted
+  check ok: rig skin: real profile skin fetched and read (ok wide)
+  check ok: quest board shown
+  check ok: quest window open (our UI)
+  check ok: quest window lists the main story quest
+  check ok: quest window → story journal (talk window)
+  check ok: journal back → quest window again
+  check ok: quest window closed with Esc
+  check ok: face item for a story NPC
+  check ok: long talk: no face, several sheets
+  check ok: long talk: last sheet with 3 choices + more
+  check ok: long talk: second choice page
+  check ok: long talk: Esc answers -1 (-1)
+  check ok: quest panel nav row
+  check ok: quest panel arrived row
+  check ok: shift+F opens menu home
+  check ok: still normal mode
+  check ok: stats tab (same menu)
+  check ok: str tooltip shows attack +n, not damage % (힘 120|공격력 +20,621 (1당 +172)|공격력 계수 · 장착한 칼 기준|남은 포인트 195||좌클릭 +1 · Shift + 좌클릭 +5|)
+  check ok: str +1 (left click)
+  check ok: str +5 (shift left click)
+  check ok: menu still open (same menu)
+  check ok: stat tree page from stats button
+----- [vanilla] pack 54818552 bytes, 22740 files
+assets/minecraft/blockstates/
+assets/minecraft/blockstates/note_block.json
+assets/rpg/blockstates/
+assets/rpg/blockstates/altar_fortia.json
+assets/rpg/blockstates/altar_great_worm.json
+assets/rpg/blockstates/altar_hel.json
+assets/rpg/blockstates/altar_hel_story.json
+assets/rpg/blockstates/altar_jormungandr.json
+assets/rpg/blockstates/altar_kraken.json
+assets/rpg/blockstates/altar_laeta.json
+assets/rpg/blockstates/altar_nidhogg.json
+assets/rpg/blockstates/altar_scarecrow_king.json
+assets/rpg/blockstates/altar_scorpions.json
+assets/rpg/blockstates/altar_skoll_hati.json
+assets/rpg/blockstates/altar_surtr.json
+assets/rpg/blockstates/altar_surtr_wall.json
+grep: write error: Broken pipe
+--- note_block.json (앞)
+{"variants":{"instrument=harp,note=0,powered=true":[{"model":"rpg:block/altar_scarecrow_king","x":0,"y":0,"uvlock":false,"weight":1}],"instrument=harp,note=1,powered=false":[{"model":"rpg:block/altar_kraken","x":0,"y":0,"uvlock":false,"weight":1}],"instrument=harp,note=1,powered=true":[{"model":"rpg:block/altar_scorpions","x":0,"y":0,"uvlock":false,"weight":1}],"instrument=harp,note=2,powered=false":[{"model":"rpg:block/altar_jormungandr","x":0,"y":0,"uvlock":false,"weight":1}],"instrument=harp,note=2,powered=true":[{"model":"rpg:block/altar_great_worm","x":0,"y":0,"uvlock":false,"weight":1}],
+-rw-r--r-- 1 runner runner  990515 Dec 23 23:21 vanilla_01_hand.png
+-rw-r--r-- 1 runner runner  652029 Dec 23 23:21 vanilla_02_inventory.png
+-rw-r--r-- 1 runner runner  875359 Dec 23 23:21 vanilla_02a_laevateinn_axe.png
+-rw-r--r-- 1 runner runner  892175 Dec 23 23:21 vanilla_02a_laevateinn_bow.png
+-rw-r--r-- 1 runner runner  785307 Dec 23 23:21 vanilla_02a_laevateinn_dagger.png
+-rw-r--r-- 1 runner runner  886098 Dec 23 23:21 vanilla_02a_laevateinn_scepter.png
+-rw-r--r-- 1 runner runner  908513 Dec 23 23:21 vanilla_02a_laevateinn_scythe.png
+-rw-r--r-- 1 runner runner  898102 Dec 23 23:21 vanilla_02a_laevateinn_sword.png
+-rw-r--r-- 1 runner runner  875576 Dec 23 23:21 vanilla_02a_laevateinn_wand.png
+-rw-r--r-- 1 runner runner  651366 Dec 23 23:21 vanilla_02b_cubes.png
+-rw-r--r-- 1 runner runner  871498 Dec 23 23:21 vanilla_02b_placeholder_fp_slam.png
+-rw-r--r-- 1 runner runner  866873 Dec 23 23:21 vanilla_02c_cube_1.png
+-rw-r--r-- 1 runner runner  859183 Dec 23 23:21 vanilla_02c_cube_2.png
+-rw-r--r-- 1 runner runner  885723 Dec 23 23:21 vanilla_02c_cube_3.png
+-rw-r--r-- 1 runner runner  877776 Dec 23 23:21 vanilla_02c_cube_4.png
+-rw-r--r-- 1 runner runner  909913 Dec 23 23:21 vanilla_02d_cube_burst.png
+-rw-r--r-- 1 runner runner  812678 Dec 23 23:21 vanilla_02e_third_axe.png
+-rw-r--r-- 1 runner runner  963042 Dec 23 23:21 vanilla_02e_third_bow.png
+-rw-r--r-- 1 runner runner  935529 Dec 23 23:21 vanilla_02e_third_dagger.png
+-rw-r--r-- 1 runner runner  779716 Dec 23 23:21 vanilla_02e_third_sword.png
+-rw-r--r-- 1 runner runner  923565 Dec 23 23:21 vanilla_02e_third_wand.png
+-rw-r--r-- 1 runner runner  833488 Dec 23 23:21 vanilla_02z_arms_default.png
+-rw-r--r-- 1 runner runner  826323 Dec 23 23:21 vanilla_02z_arms_tinted.png
+-rw-r--r-- 1 runner runner  912125 Dec 23 23:21 vanilla_03_world.png
+-rw-r--r-- 1 runner runner 1125580 Dec 23 23:21 vanilla_04_third.png
+-rw-r--r-- 1 runner runner  941595 Dec 23 23:21 vanilla_05_rune_mode.png
+-rw-r--r-- 1 runner runner  927263 Dec 23 23:21 vanilla_06_cast.png
+-rw-r--r-- 1 runner runner  806854 Dec 23 23:21 vanilla_07_skill_keys.png
+-rw-r--r-- 1 runner runner  918213 Dec 23 23:21 vanilla_08_normal.png
+-rw-r--r-- 1 runner runner  605755 Dec 23 23:21 vanilla_09_chest.png
+-rw-r--r-- 1 runner runner 1541281 Dec 23 23:21 vanilla_10_menu.png
+-rw-r--r-- 1 runner runner 1520285 Dec 23 23:21 vanilla_11_modal.png
+-rw-r--r-- 1 runner runner  555116 Dec 23 23:21 vanilla_11b2_talk_p1_sheet2.png
+-rw-r--r-- 1 runner runner  557717 Dec 23 23:21 vanilla_11b_talk_p1.png
+-rw-r--r-- 1 runner runner  552261 Dec 23 23:21 vanilla_11c_talk_p2.png
+-rw-r--r-- 1 runner runner  553309 Dec 23 23:21 vanilla_11d_talk_p3.png
+-rw-r--r-- 1 runner runner  588484 Dec 23 23:21 vanilla_11e2_quest_window.png
+-rw-r--r-- 1 runner runner  577393 Dec 23 23:21 vanilla_11e3_quest_hover.png
+-rw-r--r-- 1 runner runner  535376 Dec 23 23:21 vanilla_11e4_quest_journal.png
+-rw-r--r-- 1 runner runner  896156 Dec 23 23:21 vanilla_11e_guide_bar_board.png
+-rw-r--r-- 1 runner runner  547694 Dec 23 23:21 vanilla_11f_journal.png
+-rw-r--r-- 1 runner runner  846308 Dec 23 23:21 vanilla_11g_journal_chapter.png
+-rw-r--r-- 1 runner runner  546816 Dec 23 23:21 vanilla_11h2_talk_choices.png
+-rw-r--r-- 1 runner runner  645487 Dec 23 23:21 vanilla_11h3_talk_more.png
+-rw-r--r-- 1 runner runner  546195 Dec 23 23:21 vanilla_11h_talk_long.png
+-rw-r--r-- 1 runner runner 1386291 Dec 23 23:21 vanilla_11i_quest_panel_nav.png
+-rw-r--r-- 1 runner runner  919496 Dec 23 23:21 vanilla_11j_quest_panel_here.png
+-rw-r--r-- 1 runner runner  567279 Dec 23 23:21 vanilla_12_menu_home.png
+-rw-r--r-- 1 runner runner  558568 Dec 23 23:21 vanilla_13_stats.png
+-rw-r--r-- 1 runner runner  563052 Dec 23 23:21 vanilla_13b_stats_after.png
+-rw-r--r-- 1 runner runner  605960 Dec 23 23:21 vanilla_13c_tree.png
+-rw-r--r-- 1 runner runner  802510 Dec 23 23:21 vanilla_13d_tree_pick.png
+-rw-r--r-- 1 runner runner  607157 Dec 23 23:21 vanilla_13e_tree_down.png
+-rw-r--r-- 1 runner runner  617980 Dec 23 23:21 vanilla_13f_tree_sum.png
+-rw-r--r-- 1 runner runner  594039 Dec 23 23:21 vanilla_14_skills.png
+-rw-r--r-- 1 runner runner  585790 Dec 23 23:21 vanilla_14b_skills_after.png
+-rw-r--r-- 1 runner runner  581689 Dec 23 23:21 vanilla_14c_skill_keys.png
+-rw-r--r-- 1 runner runner  567768 Dec 23 23:21 vanilla_15_equip.png
+-rw-r--r-- 1 runner runner  564959 Dec 23 23:21 vanilla_15b_equip_after.png
+-rw-r--r-- 1 runner runner  569088 Dec 23 23:21 vanilla_15c_equip_spec.png
+-rw-r--r-- 1 runner runner  566739 Dec 23 23:21 vanilla_15d_equip_weapon.png
+-rw-r--r-- 1 runner runner  500415 Dec 23 23:21 vanilla_15e_equip_weapon_swap.png
+-rw-r--r-- 1 runner runner  625042 Dec 23 23:21 vanilla_15e_equip_wrong_weapon.png
+-rw-r--r-- 1 runner runner  555654 Dec 23 23:21 vanilla_15e_weapon_quality.png
+-rw-r--r-- 1 runner runner  610238 Dec 23 23:21 vanilla_15f_inv_locked.png
+-rw-r--r-- 1 runner runner  573610 Dec 23 23:21 vanilla_15f_rune_trade.png
+-rw-r--r-- 1 runner runner  583046 Dec 23 23:21 vanilla_15g_gearbox_home.png
+-rw-r--r-- 1 runner runner  553263 Dec 23 23:21 vanilla_15h_gearbox_weapons.png
+-rw-r--r-- 1 runner runner  564187 Dec 23 23:21 vanilla_15i_gearbox_concept.png
+-rw-r--r-- 1 runner runner  607603 Dec 23 23:21 vanilla_15j_gearbox_island.png
+-rw-r--r-- 1 runner runner  559837 Dec 23 23:21 vanilla_15k_gearbox_set.png
+-rw-r--r-- 1 runner runner  675097 Dec 23 23:21 vanilla_15l_gearbox_runes.png
+-rw-r--r-- 1 runner runner  660416 Dec 23 23:21 vanilla_15m_gearbox_artifacts.png
+-rw-r--r-- 1 runner runner  936689 Dec 23 23:21 vanilla_15n_subopt_chat.png
+-rw-r--r-- 1 runner runner  608913 Dec 23 23:21 vanilla_15o_subopt_tooltip.png
+-rw-r--r-- 1 runner runner  255880 Dec 23 23:21 vanilla_16_gacha.png
+-rw-r--r-- 1 runner runner  256904 Dec 23 23:21 vanilla_16a_gacha_normal.png
+-rw-r--r-- 1 runner runner  171862 Dec 23 23:21 vanilla_16b_gacha_confirm.png
+-rw-r--r-- 1 runner runner   94119 Dec 23 23:21 vanilla_16c_cine_intro.png
+-rw-r--r-- 1 runner runner   91061 Dec 23 23:21 vanilla_16d_cine_sealed.png
+-rw-r--r-- 1 runner runner   95518 Dec 23 23:21 vanilla_16e_cine_reveal.png
+-rw-r--r-- 1 runner runner  254600 Dec 23 23:21 vanilla_16f_gacha_after.png
+-rw-r--r-- 1 runner runner   93823 Dec 23 23:21 vanilla_16g_cine_ten_sealed.png
+-rw-r--r-- 1 runner runner   96585 Dec 23 23:21 vanilla_16h_cine_ten_opening.png
+-rw-r--r-- 1 runner runner  100952 Dec 23 23:21 vanilla_16i_cine_ten_result.png
+-rw-r--r-- 1 runner runner  268562 Dec 23 23:21 vanilla_16j_gacha_after_ten.png
+-rw-r--r-- 1 runner runner  262425 Dec 23 23:21 vanilla_16k_gacha_ticket.png
+-rw-r--r-- 1 runner runner  237149 Dec 23 23:21 vanilla_17_storage.png
+-rw-r--r-- 1 runner runner  242728 Dec 23 23:21 vanilla_18_trash.png
+-rw-r--r-- 1 runner runner  906307 Dec 23 23:21 vanilla_19_hud_msg.png
+-rw-r--r-- 1 runner runner  903429 Dec 23 23:21 vanilla_19b_hud_low.png
+-rw-r--r-- 1 runner runner  902931 Dec 23 23:21 vanilla_19c_hud_low_later.png
+-rw-r--r-- 1 runner runner  612019 Dec 23 23:21 vanilla_20_cosmetic.png
+-rw-r--r-- 1 runner runner 1065938 Dec 23 23:21 vanilla_20a_self_no_armor.png
+-rw-r--r-- 1 runner runner  623959 Dec 23 23:21 vanilla_20b_cosmetic_head.png
+-rw-r--r-- 1 runner runner  616794 Dec 23 23:21 vanilla_20m_map_locked_tip.png
+-rw-r--r-- 1 runner runner  613884 Dec 23 23:21 vanilla_20m_map_open.png
+-rw-r--r-- 1 runner runner  619808 Dec 23 23:21 vanilla_20m_map_start.png
+-rw-r--r-- 1 runner runner  632642 Dec 23 23:21 vanilla_20r_relic_board.png
+-rw-r--r-- 1 runner runner  633290 Dec 23 23:21 vanilla_20r_relic_equip.png
+-rw-r--r-- 1 runner runner  623849 Dec 23 23:21 vanilla_20r_relic_sum.png
+-rw-r--r-- 1 runner runner  631016 Dec 23 23:21 vanilla_20s_storage.png
+-rw-r--r-- 1 runner runner  632066 Dec 23 23:21 vanilla_20s_storage_bought.png
+-rw-r--r-- 1 runner runner  617192 Dec 23 23:21 vanilla_20s_storage_chest2.png
+-rw-r--r-- 1 runner runner  857507 Dec 23 23:21 vanilla_21_preview_front.png
+-rw-r--r-- 1 runner runner  813110 Dec 23 23:21 vanilla_21b_preview_back.png
+-rw-r--r-- 1 runner runner 1056413 Dec 23 23:21 vanilla_21c_self_back.png
+-rw-r--r-- 1 runner runner  854596 Dec 23 23:21 vanilla_21d_hand_skin.png
+-rw-r--r-- 1 runner runner 1048829 Dec 23 23:21 vanilla_22_rig_self.png
+-rw-r--r-- 1 runner runner 1044054 Dec 23 23:21 vanilla_22b_rig_self_later.png
+-rw-r--r-- 1 runner runner  834601 Dec 23 23:21 vanilla_22c_rig_self_first.png
+-rw-r--r-- 1 runner runner  842919 Dec 23 23:21 vanilla_22d_rig_self_first_later.png
+-rw-r--r-- 1 runner runner  802022 Dec 23 23:21 vanilla_23a_bossbar.png
+-rw-r--r-- 1 runner runner  858716 Dec 23 23:21 vanilla_23b_bossbar_two.png
+-rw-r--r-- 1 runner runner  871427 Dec 23 23:21 vanilla_23c_bossbar_last.png
+----- [vanilla] server errors
+130:[23:16:24] [Worker-Main-2/ERROR]: No key layers in MapLike[{}]
+170:[23:17:16] [Server thread/INFO]: [vanilla-probe] joined Probe modded=false
+180:[23:17:24] [Server thread/INFO]: [vanilla-probe] gave 9 hotbar items, armor set midgard_basic
+182:[23:17:25] [Server thread/INFO]: [vanilla-probe] say shot 01_hand
+183:[23:17:27] [Server thread/INFO]: [vanilla-probe] say inv 02_inventory
+185:[23:17:31] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn sword item
+186:[23:17:33] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_sword
+187:[23:17:35] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn scythe item
+188:[23:17:37] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_scythe
+189:[23:17:39] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn dagger item
+190:[23:17:41] [Server thread/INFO]: [vanilla-probe] fp hold: shown 1 played 0 model rpg:fparm/def/wide/dg/_rest · dagger motions 94 frames 7112
+191:[23:17:41] [Server thread/INFO]: [vanilla-probe] check ok: dagger hold arm shown
+192:[23:17:41] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_dagger
+193:[23:17:43] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn item axe_laevateinn_l40
+194:[23:17:45] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_axe
+195:[23:17:47] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn item scepter_laevateinn_l40
+196:[23:17:49] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_scepter
+197:[23:17:51] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn item wand_laevateinn_l40
+198:[23:17:53] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_wand
+199:[23:17:55] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn bow item
+200:[23:17:57] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_bow
+201:[23:17:58] [Server thread/INFO]: [vanilla-probe] say cam film -70 2.6 1.25 1.0 0 0
+202:[23:18:00] [Server thread/INFO]: [vanilla-probe] say shot 02e_third_sword
+203:[23:18:03] [Server thread/INFO]: [vanilla-probe] say shot 02e_third_bow
+204:[23:18:06] [Server thread/INFO]: [vanilla-probe] say shot 02e_third_dagger
+205:[23:18:08] [Server thread/INFO]: [vanilla-probe] say shot 02e_third_axe
+206:[23:18:11] [Server thread/INFO]: [vanilla-probe] say shot 02e_third_wand
+207:[23:18:11] [Server thread/INFO]: [vanilla-probe] say cam off
+208:[23:18:11] [Server thread/INFO]: [vanilla-probe] say cam first
+209:[23:18:13] [Server thread/INFO]: [vanilla-probe] check ok: placeholder sword item
+210:[23:18:13] [Server thread/INFO]: [vanilla-probe] fp frames: definitions 343 frames 764901 leaves 517834 json 138894906 · items with frames 780
+211:[23:18:13] [Server thread/INFO]: [vanilla-probe] check ok: fp design definitions built
+212:[23:18:14] [Server thread/INFO]: [vanilla-probe] check ok: fp own frames on placeholder weapon
+213:[23:18:15] [Server thread/INFO]: [vanilla-probe] say shot 02b_placeholder_fp_slam
+214:[23:18:17] [Server thread/INFO]: [vanilla-probe] check ok: fp arms play default skin
+215:[23:18:17] [Server thread/INFO]: [vanilla-probe] fp arms: model rpg:fparm/def/wide/rn_palm_blast · definitions 1108 frames 64640 json 202017210 · motions 182 (left arm 177 · main hand 11 [jb_executioner_raven, jb_guardian_throw, jb_guardian_throw_catch, jb_soulreaper_trespass, jb_thunderlord_step, rn_axe_boomerang, rn_chain_hook, rn_palm_blast, rn_shield_rush, rn_stone_ward, rn_thunder_spear])
+216:[23:18:17] [Server thread/INFO]: [vanilla-probe] say shot 02z_arms_default
+217:[23:18:19] [Server thread/INFO]: [vanilla-probe] check ok: fp arms restore the off hand default skin
+218:[23:18:19] [Server thread/INFO]: [vanilla-probe] check ok: fp arms play tinted
+219:[23:18:19] [Server thread/INFO]: [vanilla-probe] fp arms: model rpg:fparm/wide/rn_palm_blast
+220:[23:18:20] [Server thread/INFO]: [vanilla-probe] say shot 02z_arms_tinted
+221:[23:18:21] [Server thread/INFO]: [vanilla-probe] check ok: fp arms restore the off hand tinted
+222:[23:18:23] [Server thread/INFO]: [vanilla-probe] check ok: cube items for every island
+223:[23:18:23] [Server thread/INFO]: [vanilla-probe] check ok: graded cubes
+224:[23:18:23] [Server thread/INFO]: [vanilla-probe] say inv 02b_cubes
+226:[23:18:28] [Server thread/INFO]: [vanilla-probe] check ok: cube opened (armor comes after the reveal)
+227:[23:18:28] [Server thread/INFO]: [vanilla-probe] check ok: one cube used
+228:[23:18:31] [Server thread/INFO]: [vanilla-probe] check ok: second cube opened
+229:[23:18:31] [Server thread/INFO]: [vanilla-probe] say shot 02c_cube_1
+230:[23:18:32] [Server thread/INFO]: [vanilla-probe] say shot 02c_cube_2
+231:[23:18:32] [Server thread/INFO]: [vanilla-probe] say shot 02c_cube_3
+232:[23:18:32] [Server thread/INFO]: [vanilla-probe] say shot 02c_cube_4
+233:[23:18:33] [Server thread/INFO]: [vanilla-probe] say shot 02d_cube_burst
+234:[23:18:35] [Server thread/INFO]: [vanilla-probe] check ok: two transcend armor pieces from two cubes
+236:[23:18:38] [Server thread/INFO]: [vanilla-probe] say shot 03_world
+237:[23:18:40] [Server thread/INFO]: [vanilla-probe] say cam back
+238:[23:18:41] [Server thread/INFO]: [vanilla-probe] say shot 04_third
+239:[23:18:43] [Server thread/INFO]: [vanilla-probe] say cam first
+240:[23:18:43] [Server thread/INFO]: [vanilla-probe] skills: runes 4, max health 188.0, health 112.8
+241:[23:18:45] [Server thread/INFO]: [vanilla-probe] say key f
+242:[23:18:46] [Server thread/INFO]: [vanilla-probe] check ok: rune mode
+243:[23:18:46] [Server thread/INFO]: [vanilla-probe] check ok: held slot 9
+244:[23:18:46] [Server thread/INFO]: [vanilla-probe] check ok: equipped weapon in slot 9
+245:[23:18:46] [Server thread/INFO]: [vanilla-probe] say shot 05_rune_mode
+246:[23:18:47] [Server thread/INFO]: [vanilla-probe] say key 1
+248:[23:18:48] [Server thread/INFO]: [vanilla-probe] check ok: rune 1 cast (cooldown)
+249:[23:18:48] [Server thread/INFO]: [vanilla-probe] check ok: held slot still 9
+250:[23:18:48] [Server thread/INFO]: [vanilla-probe] say shot 06_cast
+251:[23:18:49] [Server thread/INFO]: [vanilla-probe] say key f
+252:[23:18:51] [Server thread/INFO]: [vanilla-probe] check ok: normal mode (F again)
+253:[23:18:51] [Server thread/INFO]: [vanilla-probe] check ok: still holding the weapon slot 9
+254:[23:18:51] [Server thread/INFO]: [vanilla-probe] check ok: weapon stays in slot 9
+255:[23:18:51] [Server thread/INFO]: [vanilla-probe] say shot 08_normal
+256:[23:18:52] [Server thread/INFO]: [vanilla-probe] say now use
+258:[23:18:53] [Server thread/INFO]: [vanilla-probe] check ok: right click = skill key rmb
+259:[23:18:53] [Server thread/INFO]: [vanilla-probe] check ok: rmb cast job skill 1 (swordsman_flurry locked)
+260:[23:18:53] [Server thread/INFO]: [vanilla-probe] say now key q
+262:[23:18:53] [Server thread/INFO]: [vanilla-probe] check ok: q = skill key q (weapon not dropped)
+263:[23:18:53] [Server thread/INFO]: [vanilla-probe] say now shift2
+264:[23:18:54] [Server thread/INFO]: [vanilla-probe] check ok: shift twice = skill key ss
+----- [vanilla] client errors
+20:[23:16:56] [Download-2/ERROR]: Failed to fetch user properties
+21:com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
+22:	at knot//com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:70)
+29:Caused by: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=ErrorResponse[path=/player/attributes, error=null, errorMessage=null, details=null]]
+30:	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.buildHttpException(MinecraftClient.java:170)
+36:[23:16:56] [Render thread/ERROR]: Failed to create backend OpenGL
+37:com.mojang.renderpearl.api.device.BackendCreationException: Failed to create window for OpenGL context: Couldn't find matching GLX visual
+54:[23:16:57] [Download-1/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
+55:[23:16:57] [Download-1/ERROR]: Failed to fetch Realms feature flags
+56:com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC'
+63:[23:16:57] [Render thread/ERROR]: Error while loading the narrator
+64:com.mojang.text2speech.Narrator$InitializeException: Failed to load library flite
+74:Caused by: java.lang.UnsatisfiedLinkError: Unable to load library 'flite':
+91:	Suppressed: java.io.IOException: Native library (linux-x86-64/libflite.so) not found in resource path (/home/runner/.gradle/caches/fabric-loom/26.3/minecraft-client.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/fabric-loader/0.19.5/ff9e65cffca4a67f31523e1807fe0855940fcbfa/fabric-loader-0.19.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.10.1/ada2141c0cc52ee8f5c48cd5fa4ce0e794f22236/asm-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-analysis/9.10.1/8d49f14d51f632cb1d87c88d1ceaf50db0d8af1b/asm-analysis-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-commons/9.10.1/4229e4c55fd8e01c23f9fe9884075cc628aacc50/asm-commons-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.10.1/e244332a17564c1d1572449399a842de35881be2/asm-tree-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-util/9.10.1/7bb9d450e8d4cbf9f9e04096c44bbfe7fba80b15/asm-util-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.4+mixin.0.8.7/5f66cc9f59b8efaa942155a3d5a30599bf6640dd/sponge-mixin-0.17.4+mixin.0.8.7.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.github.llamalad7/mixinextras-fabric/0.5.5/d1055b99c0ab08a8403fe2da3d79ca28e6340a76/mixinextras-fabric-0.5.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/at.yawk.lz4/lz4-java/1.10.1/f541d7f910fe3d76f38f799c507c48cc81b12ecb/lz4-java-1.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.azure/azure-json/1.4.0/fcc1d354dbc3e0300e5276b1bf124d0247799cd8/azure-json-1.4.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.github.oshi/oshi-core/6.9.0/3224870731860cfcd7744581a05b559e94291e7/oshi-core-6.9.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.14.0/efc0e34ede4e3204eaefb84a00e55e8c86634382/gson-2.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/failureaccess/1.0.3/aeaffd00d57023a2c947393ed251f0354f0985fc/failureaccess-1.0.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/33.6.0-jre/c376b13067cc99a5774403530953f7b05a91e218/guava-33.6.0-jre.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.ibm.icu/icu4j/78.3/6a851a53bb1f25689fc418dcc8935b0d93580adf/icu4j-78.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.microsoft.azure/msal4j/1.24.1/c233f2d047b9755f7041adf21a858c680e4c9242/msal4j-1.24.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/authlib/10.0.77/add8754cda96cf0cd840441632875648836f8a71/authlib-10.0.77.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/blocklist/1.0.10/5c685c5ffa94c4cd39496c7184c1d122e515ecef/blocklist-1.0.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/brigadier/1.3.11/3373d1e7bf00c8b99bed1ea4efb8c47344e4a887/brigadier-1.3.11.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/datafixerupper/10.0.21/b6b2ae770c02e0c1eb90f9985b151e9085a38d0b/datafixerupper-10.0.21.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/jtracy/1.14.38/cc2ad81342001b4281c305a298d7f50332354058/jtracy-1.14.38.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/jtracy/1.14.38/d2433300f8a4e99595d513546d19ecddc3eaa15e/jtracy-1.14.38-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/logging/1.7.12/351cea64a5233361327d8d54c44277041beed97f/logging-1.7.12.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/patchy/2.2.10/da05971b07cbb379d002cf7eaec6a2048211fefc/patchy-2.2.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/text2speech/1.19.12/2e517a75c79d34d32de2b5d68422150836c2133e/text2speech-1.19.12.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-codec/commons-codec/1.22.0/6b3eb4beb7058c2a638f5f17bcb388649fd339dd/commons-codec-1.22.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-io/commons-io/2.20.0/36f3474daec2849c149e877614e7f979b2082cd2/commons-io-2.20.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-buffer/4.2.16.Final/5397ef65dcb60670e0e0dba4854522873af3070/netty-buffer-4.2.16.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec-base/4.2.16.Final/1a01d45a9efc228c6d747525848b065e0656b5f/netty-codec-base-4.2.16.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec-compression/4.2.16.Final/bdbbcfcdbe217b95c14a04df4fc5d31213d5c27c/netty-codec-compression-4.2.16.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec-http/4.2.16.Final/b5e0715df90047ee5a0138c8f704f43c751009e4/netty-codec-http-4.2.16.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-common/4.2.16.Final/c2bc7fa5acfa2afc777e944d84f0aa65559cc81e/netty-common-4.2.16.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-handler/4.2.16.Final/cc82873ae4b6d14effe480740ad838de09add70d/netty-handler-4.2.16.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-resolver/4.2.16.Final/fcea6d64273b59ab9127b68c16ae98af34642139/netty-resolver-4.2.16.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-classes-epoll/4.2.16.Final/cf90c7b892e284ba9f1545dce170168369b3b9d6/netty-transport-classes-epoll-4.2.16.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-classes-kqueue/4.2.16.Final/fa2bcf8c71626510f6fae173f78182117b70f7a/netty-transport-classes-kqueue-4.2.16.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.2.16.Final/eed34f3b37b4c46a0cbb49456ccc4e3bd7195e4c/netty-transport-native-epoll-4.2.16.Final-linux-aarch_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.2.16.Final/439c24f5c27c220deb042b42e4048d606edeb78d/netty-transport-native-epoll-4.2.16.Final-linux-x86_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-unix-common/4.2.16.Final/3cf32390f1b80af890ac44aa0698c2ff58c2a4d7/netty-transport-native-unix-common-4.2.16.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport/4.2.16.Final/ae87a3bec51d503475a19fbd718bf777f2fc06c6/netty-transport-4.2.16.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/it.unimi.dsi/fastutil/8.5.18/a6cff377eecc19c2037bf31568a6d7106b50ba1f/fastutil-8.5.18.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna-platform/5.17.0/a4934c44d25a9d8c2ddf4203affd20330cb3426f/jna-platform-5.17.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna/5.17.0/33d12735bef894440780fce64f9758d420c7bae2/jna-5.17.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.sf.jopt-simple/jopt-simple/5.0.4/4fdac2fbe92dfad86aa6e9301736f6b4342a3f5c/jopt-simple-5.0.4.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-compress/1.28.0/e482f2c7a88dac3c497e96aa420b6a769f59c8d7/commons-compress-1.28.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-lang3/3.20.0/65897b3e5731220962e659e001904af3c3cbeba9/commons-lang3-3.20.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-api/2.26.0/ad52af0ecf054a7e3f275a2e180ee06d9c490951/log4j-api-2.26.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-core/2.26.0/d267ca60b27ddb075e0b4e75e7875859717bf85f/log4j-core-2.26.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-slf4j2-impl/2.26.0/668c0f0e813d83f00a7182533aa658ec7e7a0a0d/log4j-slf4j2-impl-2.26.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jcraft/jorbis/0.0.17/8872d22b293e8f5d7d56ff92be966e6dc28ebdc6/jorbis-0.0.17.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.joml/joml/1.10.9/438e036486bad66b189bff385dd07dea4f74a146/joml-1.10.9.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.4.3-mojang-2.15.0/134bc57b83e78a7f954a0f078093e319739d42ea/lwjgl-freetype-3.4.3-mojang-2.15.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.4.3-mojang-2.15.0/f20ae220999240d484896d839694b02c2a655608/lwjgl-freetype-3.4.3-mojang-2.15.0-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.4.3/350f317eaf5295b1e53f6664ef5fdeeaaa7dcbf0/lwjgl-jemalloc-3.4.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.4.3/ca21b4b4c6d223907de645a18436ef6f677a5d4f/lwjgl-jemalloc-3.4.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.4.3/32b52cda5af6937a4e4bd321bdb83082025cb332/lwjgl-openal-3.4.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.4.3/7daa62f9f7b38b30e8a3d3bc7069e9b2e3cd52f0/lwjgl-openal-3.4.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.4.3/b81769ee48050f8c71e70839505f350bf9219d90/lwjgl-opengl-3.4.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.4.3/ec6fb42167943e94f7f0b14707c1737653c4044b/lwjgl-opengl-3.4.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-sdl/3.4.3/c02146735d6ff70d070c73532b435e5c893a346b/lwjgl-sdl-3.4.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-sdl/3.4.3/6ed1b80b7c211a491612c70e43f27ba1f42cccd0/lwjgl-sdl-3.4.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-shaderc/3.4.3/ba9fbc8fc4d50b3e4b436cc958ddb4abdb05867c/lwjgl-shaderc-3.4.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-shaderc/3.4.3/37faa5824f75901f4961e56805aedf68e13cf8b/lwjgl-shaderc-3.4.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-spvc/3.4.3/98e5b5ef5159100b26a169a9aed6c24e820e3eaa/lwjgl-spvc-3.4.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-spvc/3.4.3/709eb01deec4bdafb7634b125a63fd8de172fc50/lwjgl-spvc-3.4.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.4.3/cdce54785bd3758e44a81f345d6260774d921c78/lwjgl-stb-3.4.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.4.3/3878e44ce27c12791e570b5c8754ef3b68401dd3/lwjgl-stb-3.4.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-vma/3.4.3/816a6ac87f1e447e5346ca0e7a1078353f51fbd6/lwjgl-vma-3.4.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-vma/3.4.3/3a9a95d3e83f7fc49c6ed8d0e1c853b77662d90e/lwjgl-vma-3.4.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-vulkan/3.4.3/ffdaf1898192059f059d66f9fa37e3debcac10e0/lwjgl-vulkan-3.4.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.4.3/7ab5265a73d8a959ed62332d546536ae6be2f0d5/lwjgl-3.4.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.4.3/2800e134537db1a175eba41c430b1018eddc48f0/lwjgl-3.4.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.17/d9e58ac9c7779ba3bf8142aff6c830617a7fe60f/slf4j-api-2.0.17.jar)
+99:[23:16:59] [Render thread/ERROR]: Error starting SoundSystem. Turning off sounds & music
+100:java.lang.IllegalStateException: Failed to open OpenAL device
+139:[23:17:14] [Render thread/ERROR]: Error starting SoundSystem. Turning off sounds & music
+140:java.lang.IllegalStateException: Failed to open OpenAL device
+[vanilla] result 0

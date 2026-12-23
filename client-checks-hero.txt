@@ -1,0 +1,10 @@
+[23:17:48] [Test thread/INFO] (mmorpg-skillbar-gallery) [skillbar-gallery] done, 0 failed checks
+[23:18:35] [Test thread/INFO] (mmorpg-gacha-gallery) [gacha-gallery] done, 0 failed checks
+[23:21:24] [Test thread/INFO] (mmorpg-limited-gallery) [limited-gallery] done, 0 failed
+[23:22:15] [Test thread/INFO] (mmorpg-glacier-gallery) [glacier-gallery] done, 0 failed
+[23:22:34] [Test thread/INFO] (mmorpg-rpgui-gallery) [rpgui-gallery] FAIL screen chest with buttons did not open (now none)
+[23:22:41] [Test thread/INFO] (mmorpg-rpgui-gallery) [rpgui-gallery] FAIL screen large chest did not open (now none)
+[23:22:48] [Test thread/INFO] (mmorpg-rpgui-gallery) [rpgui-gallery] FAIL screen shulker box did not open (now none)
+[23:22:54] [Test thread/INFO] (mmorpg-rpgui-gallery) [rpgui-gallery] done, 3 failed checks: screen chest with buttons did not open (now none) / screen large chest did not open (now none) / screen shulker box did not open (now none)
+[23:28:16] [Test thread/INFO] (mmorpg-job-gallery) [job-gallery] done, 0 failed checks
+[23:29:45] [Test thread/INFO] (mmorpg-smith-gallery) [smith-gallery] done, 0 failed checks

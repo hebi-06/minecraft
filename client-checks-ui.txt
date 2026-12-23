@@ -1,0 +1,10 @@
+[23:17:40] [Test thread/INFO] (mmorpg-client-test) [client-test] done, 0 failed checks
+[23:23:27] [Test thread/INFO] (mmorpg-form-gallery) [form-gallery] FAIL bought sword x0, silver 128 -> 120 (price 8)
+[23:23:34] [Test thread/INFO] (mmorpg-form-gallery) [form-gallery] FAIL armor shop: two-stat armor on the bottom row (20 ~ 24)
+[23:23:34] [Test thread/INFO] (mmorpg-form-gallery) [form-gallery] FAIL screen armor shop bottom row did not open (now chest '갑옷 상점 §8· §7사막 섬 (8렙)')
+[23:23:40] [Test thread/INFO] (mmorpg-form-gallery) [form-gallery] FAIL screen armor pieces did not open (now chest '모래 먼지 세트 §8· §7공격력 (8렙)')
+[23:24:15] [Test thread/INFO] (mmorpg-form-gallery) [form-gallery] done, 4 failed checks: bought sword x0, silver 128 -> 120 (price 8) / screen armor shop bottom row did not open (now chest '갑옷 상점 §8· §7사막 섬 (8렙)') / armor shop: two-stat armor on the bottom row (20 ~ 24) / screen armor pieces did not open (now chest '모래 먼지 세트 §8· §7공격력 (8렙)')
+[23:24:27] [Test thread/INFO] (mmorpg-nav-gallery) [nav-gallery] FAIL main story arrow (now 레벨 3 필요 · 허수아비 사냥 (Lv.1) · 사냥터 없음 mode 0 visible true)
+[23:24:37] [Test thread/INFO] (mmorpg-nav-gallery) [nav-gallery] FAIL arrow before hiding (now 레벨 3 필요 · 허수아비 사냥 (Lv.1) · 사냥터 없음 mode 0 visible true)
+[23:24:39] [Test thread/INFO] (mmorpg-nav-gallery) [nav-gallery] done, 2 failed checks: main story arrow (now 레벨 3 필요 · 허수아비 사냥 (Lv.1) · 사냥터 없음 mode 0 visible true) / arrow before hiding (now 레벨 3 필요 · 허수아비 사냥 (Lv.1) · 사냥터 없음 mode 0 visible true)
+[23:27:14] [Test thread/INFO] (mmorpg-mob-gallery) [mob-gallery] done, 0 failed checks

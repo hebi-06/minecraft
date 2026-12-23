@@ -1,0 +1,22 @@
+run: 51460447394  attempt: 1
+commit: 92828d044f520d1d222510eaa7361f9fbfefabd7
+versions: success
+core: success
+build: success
+prod: success
+gametest: success
+client arena (arena): success
+client hero (hero,skillbar,gacha,limited,rpgui,glacier,job,smith): success
+client ns (nidhogg,skoll,pairs): success
+client rune (rune): success
+client six (mount,pvp,stattree,runebreak,hel,motion,fx3d): failure
+client sk (scorpions,kraken,mob9): failure
+client ui (client,weapon,particle,skill,gear,form,nav,mob): success
+prod-client: success
+client van (none): skipped
+vanilla-client: success
+client w12 (weapons12,cosmetic,market,storage,jobup,armorgear,artifact,relic,workshop): failure
+client wj (worm,jorm,voidknight,nation): failure
+client world (boss,monster,tree): failure
+client ys (ymir,surtr,void): failure
+client (all groups): failure

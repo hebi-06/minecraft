@@ -1,0 +1,6 @@
+[23:17:11] [Test thread/INFO] (mmorpg-mount-gallery) [mount-gallery] done, 0 failed checks
+[23:17:40] [Test thread/INFO] (mmorpg-pvp-gallery) [pvp-gallery] done, 0 failed checks
+[23:18:28] [Test thread/INFO] (mmorpg-stattree-gallery) [stattree-gallery] done, 0 failed checks
+[23:19:37] [Test thread/INFO] (mmorpg-runebreak-gallery) [runebreak-gallery] done, 0 failed checks
+[23:19:56] [Test thread/WARN] (mmorpg-hel-gallery) [hel-gallery] FAIL arrives immune with 530000 hp (hp 88333.336)
+[23:20:55] [Test thread/INFO] (mmorpg-hel-gallery) [hel-gallery] done, 1 failed checks: arrives immune with 530000 hp (hp 88333.336)

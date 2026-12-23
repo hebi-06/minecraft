@@ -1,0 +1,3 @@
+[23:18:55] [Test thread/INFO] (mmorpg-worm-gallery) [worm-gallery] done, 0 failed checks
+[23:20:34] [Test thread/WARN] (mmorpg-jorm-gallery) [jorm-gallery] FAIL bridge cast, targets the east rib
+[23:20:54] [Test thread/INFO] (mmorpg-jorm-gallery) [jorm-gallery] done, 1 failed checks: bridge cast, targets the east rib

@@ -1,0 +1,29 @@
+[23:18:48] [Test thread/INFO] (mmorpg-boss-gallery) [boss-gallery] done, 0 failed checks
+[23:19:00] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL scarecrow: label with hp bar on client §eLv.1 §f허수아비
+[23:19:02] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL nisse: label with hp bar on client §eLv.4 §f니세
+[23:19:03] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL bandit: label with hp bar on client §eLv.6 §f굶은 도적
+[23:19:05] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL boar: label with hp bar on client §eLv.7 §f광폭 멧돼지
+[23:19:07] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL gulon: label with hp bar on client §eLv.8 §f굴론
+[23:19:08] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL sand_scorpion: label with hp bar on client §eLv.12 §f모래 전갈
+[23:19:10] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL bandit_desert: label with hp bar on client §eLv.12 §f모래 도적
+[23:19:12] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL skeljaskrimsli: label with hp bar on client §eLv.15 §f스켈야스크림슬리
+[23:19:14] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL crab: label with hp bar on client §eLv.18 §f집게 게
+[23:19:16] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL worm_larva: label with hp bar on client §eLv.19 §f웜 유충
+[23:19:18] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL kappa: label with hp bar on client §eLv.21 §f갓파
+[23:19:19] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL nix: label with hp bar on client §eLv.22 §f닉스
+[23:19:21] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL kamaitachi: label with hp bar on client §eLv.24 §f가마이타치
+[23:19:23] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL grendel: label with hp bar on client §eLv.27 §f그렌델
+[23:19:25] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL raiju: label with hp bar on client §eLv.27 §f라이주
+[23:19:27] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL draugr: label with hp bar on client §eLv.29 §f드라우그
+[23:19:28] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL frost_wolf: label with hp bar on client §eLv.32 §f서리 늑대
+[23:19:30] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL troll: label with hp bar on client §eLv.36 §f트롤
+[23:19:35] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL frost_giant: label with hp bar on client §eLv.39 §f서리 거인
+[23:19:38] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL void_leaper: label with hp bar on client §eLv.42 §f공허 도약충
+[23:19:41] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL void_stalker: label with hp bar on client §eLv.48 §f공허 추적자
+[23:19:43] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL void_jelly: label with hp bar on client §eLv.52 §f공허 해파리
+[23:19:45] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL float_ray: label with hp bar on client §eLv.55 §f부유 가오리
+[23:19:48] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL void_borer: label with hp bar on client §eLv.55 §f공허 굴착자
+[23:19:50] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL basilisk: label with hp bar on client §eLv.56 §f바실리스크
+[23:19:52] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL weight_golem: label with hp bar on client §eLv.58 §f분동 골렘
+[23:19:55] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] FAIL void_behemoth: label with hp bar on client §eLv.58 §f공허 거수
+[23:20:07] [Test thread/INFO] (mmorpg-monster-gallery) [monster-gallery] done, 27 failed checks: scarecrow: label with hp bar on client §eLv.1 §f허수아비

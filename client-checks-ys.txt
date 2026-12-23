@@ -1,0 +1,3 @@
+[23:18:57] [Test thread/INFO] (mmorpg-ymir-gallery) [ymir-gallery] done, 0 failed checks
+[23:20:33] [Test thread/WARN] (mmorpg-surtr-gallery) [surtr-gallery] FAIL the crystal shadow saved the player
+[23:20:41] [Test thread/INFO] (mmorpg-surtr-gallery) [surtr-gallery] done, 1 failed checks: the crystal shadow saved the player

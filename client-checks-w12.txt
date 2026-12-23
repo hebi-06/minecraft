@@ -1,0 +1,9 @@
+[23:22:14] [Test thread/INFO] (mmorpg-cosmetic-gallery) [cosmetic-gallery] done, 0 failed checks
+[23:22:57] [Test thread/INFO] (mmorpg-market-gallery) [market-gallery] done, 0 failed checks
+[23:23:20] [Test thread/INFO] (mmorpg-storage-gallery) [storage-gallery] done, 0 failed checks
+[23:23:52] [Test thread/INFO] (mmorpg-jobup-gallery) [jobup-gallery] done, 0 failed checks
+[23:25:03] [Test thread/INFO] (mmorpg-armorgear-gallery) [armorgear-gallery] done, 0 failed
+[23:25:12] [Test thread/INFO] (mmorpg-artifact-gallery) [artifact-gallery] FAIL transcend ring lore (§c§l무스펠의 반지 / §r§d장신구 §7· 반지 §8(칸 2개) / §r§c§l초월 §r§7· §c착용 50렙 §8(지금 35) / §r§a공격력 · 마력 +6% / §r§a치명타 확률 +3%p / §r§8손가락에 끼는 고리 — 칸 둘 / §r§8우클릭: 끼기 · I 키: 장신구 창 / )
+[23:25:40] [Test thread/INFO] (mmorpg-artifact-gallery) [artifact-gallery] FAIL client totals atk 4 + 3 (10.5)
+[23:25:55] [Test thread/INFO] (mmorpg-artifact-gallery) [artifact-gallery] FAIL stat sheet includes artifacts (atk 10.5 · hp % 8.0 · critDmg 4.0)
+[23:26:03] [Test thread/INFO] (mmorpg-artifact-gallery) [artifact-gallery] done, 3 failed checks: transcend ring lore (§c§l무스펠의 반지 / §r§d장신구 §7· 반지 §8(칸 2개) / §r§c§l초월 §r§7· §c착용 50렙 §8(지금 35) / §r§a공격력 · 마력 +6% / §r§a치명타 확률 +3%p / §r§8손가락에 끼는 고리 — 칸 둘 / §r§8우클릭: 끼기 · I 키: 장신구 창 / ) / client totals atk 4 + 3 (10.5) / stat sheet includes artifacts (atk 10.5 · hp % 8.0 · critDmg 4.0)
