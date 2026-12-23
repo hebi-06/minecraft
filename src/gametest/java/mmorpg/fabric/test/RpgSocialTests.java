@@ -25,6 +25,23 @@ public final class RpgSocialTests {
         h.succeed();
     }
 
+    /** 2026-12-24 처음 안내: 세 걸음 · 걸음마다 연습용 아이템 (갑옷 · 반지 · 아티팩트) · 오른쪽 판 줄 */
+    @GameTest(maxTicks = 20)
+    public void guideGivesPracticeItems(GameTestHelper h) {
+        ServerPlayer sp = RpgEconomyTests.player(h);
+        h.assertTrue(mmorpg.fabric.quest.Guide.STEPS.size() == 3, "three steps");
+        String[] ids = {"armor", "accessory", "relic"};
+        for (int n = 1; n <= 3; n++) {
+            mmorpg.fabric.quest.Guide.testGo(sp, n);
+            h.assertTrue(mmorpg.fabric.quest.Guide.focus(sp).equals(ids[n - 1]), "focus " + mmorpg.fabric.quest.Guide.focus(sp));
+            boolean has = false;
+            for (int i = 0; i < 36; i++) has |= mmorpg.fabric.quest.Guide.matches(ids[n - 1], sp.getInventory().getItem(i));
+            h.assertTrue(has, ids[n - 1] + " practice item in the bag");
+        }
+        h.getLevel().getServer().getPlayerList().remove(sp);
+        h.succeed();
+    }
+
     @GameTest(maxTicks = 20)
     public void tradeSwapsItemsAndGold(GameTestHelper h) {
         ServerPlayer a = RpgEconomyTests.player(h);

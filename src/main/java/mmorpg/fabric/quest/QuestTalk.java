@@ -406,6 +406,7 @@ public final class QuestTalk {
         if (wt != null) reward.weapon = wt + "_l0_common";
         Quests.finish(sp, q, reward);
         QuestFx.jobFx(sp, job);
+        Guide.start(sp); // 2026-12-24 처음 안내 (장비 · 장신구 · 아티팩트 — 사용자 "듀토리얼 퀘스트로")
         Quest after = Quests.nextMain(sp);
         boolean take = after != null && after.giver.equals(q.giver) && status(sp, after).equals("available");
         if (take) Quests.accept(sp, after);

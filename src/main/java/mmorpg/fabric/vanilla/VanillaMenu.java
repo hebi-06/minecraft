@@ -159,6 +159,8 @@ public final class VanillaMenu {
         /** 창고 고르기 쪽: 사려고 한 번 누른 상자 (0 = 없음) · 그때 (틱) */
         int storeArm;
         long storeArmAt;
+        /** 2026-12-24 처음 안내: 빛낼 타일 (home — "" = 없음) */
+        String tileGlow = "";
         /** 가방 자리에 비춘 가방 (진짜 가방과 다르면 다시 비춤) */
         private final ItemStack[] mirrored = new ItemStack[36];
         private int ticks;
@@ -220,6 +222,11 @@ public final class VanillaMenu {
                 }
                 return null;
             });
+            // 2026-12-24 처음 안내 (quest.Guide): 그 걸음의 아이템이 가방에서 빛남 (장비 쪽 — 갑옷 · 장신구, 아티팩트 판 — 아티팩트)
+            String gf = mmorpg.fabric.quest.Guide.focus(sp);
+            if (!gf.isEmpty() && showsBag() && ((page == Page.EQUIP && !gf.equals("relic")) || (page == Page.RELIC && gf.equals("relic")))) {
+                for (int s = 0; s < 36; s++) if (mmorpg.fabric.quest.Guide.matches(gf, sp.getInventory().getItem(s))) markBag(s);
+            }
             setTitle(t.build());
         }
 
@@ -305,7 +312,12 @@ public final class VanillaMenu {
             mmorpg.core.Jobs.Job job = mmorpg.fabric.job.JobSystem.job(sp);
             String who = "§7Lv." + sp.experienceLevel + " · " + (job == null ? "직업 없음" : job.name());
 
+            // 2026-12-24 처음 안내 (quest.Guide): 누를 곳을 제목 줄 왼쪽에 · 장비 타일이 빛남
+            String gf = mmorpg.fabric.quest.Guide.focus(sp);
+            if (!gf.isEmpty()) t.text(10, 0, gf.equals("relic") ? "▶ 아래 줄 「아티팩트 판」" : "▶ 「장비」를 누르세요", VanillaGui.GOLD);
+            tileGlow = gf.isEmpty() || gf.equals("relic") ? "" : "equip";
             tile(0, 1, "equip", "§b장비", "§7갑옷 · 무기 · 아티팩트 끼고 빼기\n" + who, () -> show(Page.EQUIP));
+            tileGlow = "";
             tile(5, 1, "skill", "§a스킬", "§7룬 칸 (F → 숫자) · 스킬 키 여섯 (직업 · 공용 스킬)", () -> show(Page.SKILLS));
             tile(0, 3, "market", "§6장터", "§7다른 사람이 올린 물건을 사고 팖", () -> closeThen(p -> RpgNet.statAction(p, "market")));
             tile(5, 3, "gacha", "§d뽑기", "§7룬 뽑기 전용 창 (1회 · " + mmorpg.core.Gacha.multi() + "회)", () -> show(Page.GACHA));
@@ -345,6 +357,7 @@ public final class VanillaMenu {
             for (int r = r0; r < r0 + 2; r++) {
                 for (int c = c0; c < c0 + 4; c++) {
                     ItemStack icon = r == r0 && c == c0 ? VanillaGui.icon(Mmorpg.rpg("vtile/" + key), name, lore) : VanillaGui.blank(name, lore);
+                    if (r == r0 && c == c0 && key.equals(tileGlow)) icon.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
                     set(r, c, icon, cb);
                 }
             }

@@ -180,6 +180,22 @@ public final class QuestTracker {
             }
             if (others.size() > 2) rows.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.MORE, "외 " + (others.size() - 2) + "개 · 퀘스트 목록"));
         }
+        // 2026-12-24 처음 안내 (Guide — 장비 · 장신구 · 아티팩트): 맨 위에 「튜토리얼 n/3 · 이름」 · 어디서 · 무엇을 (판 머리도 「튜토리얼」)
+        List<String> guide = Guide.panel(sp);
+        if (!guide.isEmpty()) {
+            List<VanillaQuestPanel.Row> g = new ArrayList<>();
+            g.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.TITLE, VanillaQuestPanel.fit(guide.get(0), tw)));
+            g.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.OBJ, VanillaQuestPanel.fit(guide.get(1), aw)));
+            g.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.OBJ2, VanillaQuestPanel.fit(guide.get(2), aw)));
+            if (top != null) {
+                g.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.GAP, ""));
+                g.add(new VanillaQuestPanel.Row(VanillaQuestPanel.Kind.OTHER, VanillaQuestPanel.fit(BedrockText.toJava(top.title), VanillaQuestPanel.otherWidth()), 0, 0, ""));
+            }
+            rows = g;
+            head = "튜토리얼";
+            tag = "";
+            main = false;
+        }
         int max = VanillaQuestPanel.slots();
         while (rows.size() > max) rows.remove(rows.size() - 1);
         if (rows.isEmpty()) return null;
