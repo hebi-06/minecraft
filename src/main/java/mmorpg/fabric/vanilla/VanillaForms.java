@@ -107,6 +107,14 @@ public final class VanillaForms {
         if (DIALOGS.remove(sp.getUUID()) && sp.connection != null) sp.connection.send(ClientboundClearDialogPacket.INSTANCE);
     }
 
+    /** 기다리던 창을 버릴 때 (Forms.dropStaleVanilla — 클라이언트에는 이미 창이 없음): 적어 둔 것만 지움 */
+    public static void forget(ServerPlayer sp) {
+        DIALOGS.remove(sp.getUUID());
+        LEADS.remove(sp.getUUID());
+        SimpleGui gui = CHESTS.remove(sp.getUUID());
+        if (gui != null && gui.isOpen()) gui.close();
+    }
+
     private static void closeChest(ServerPlayer sp) {
         SimpleGui gui = CHESTS.remove(sp.getUUID());
         if (gui != null && gui.isOpen()) gui.close();

@@ -8,6 +8,7 @@
     "EquipClickMixin",
     "EquipFreeSlotMixin",
     "EquipSlotMixin",
+    "FormStaleMixin",
     "GachaCinematicMixin",
     "LivingEntityAccessor",
     "LivingEntityMixin",

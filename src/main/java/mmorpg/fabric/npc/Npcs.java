@@ -124,9 +124,13 @@ public final class Npcs {
         // 2026-12-22 항구 뱃사공: 세계 지도 (다른 섬으로 — 섬 안 이동은 메뉴 · 이동 지점 돌)
         if (NpcData.key(npc).startsWith("ferry_")) {
             Tasks.later(1, () -> {
-                if (!sp.isRemoved() && npc.isAlive() && !Forms.isOpen(sp)) {
-                    SkillFx.playFor(sp, "block.bell.use", 1.2, 0.6);
+                if (sp.isRemoved() || !npc.isAlive() || Forms.isOpen(sp)) return;
+                SkillFx.playFor(sp, "block.bell.use", 1.2, 0.6);
+                Notify.notify(sp, "§b⚓ 뱃사공 §7— §f어느 섬으로 갈까요? §8(열린 섬을 누르면 배로 그 섬 항구에)", 80);
+                try {
                     mmorpg.fabric.field.WorldMap.open(sp);
+                } catch (RuntimeException e) {
+                    mmorpg.fabric.Mmorpg.LOG.warn("[npc] ferry map for {}", sp.getName().getString(), e);
                 }
             });
             return InteractionResult.SUCCESS;

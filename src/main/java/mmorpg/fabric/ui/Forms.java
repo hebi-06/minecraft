@@ -22,7 +22,11 @@ import net.minecraft.server.level.ServerPlayer;
 public final class Forms {
     private Forms() {}
 
-    private record Pending(int id, Consumer<FormNet.ResponsePayload> handler) {}
+    /** 기다리는 창 (번호 · 받을 일 · 연 틱) */
+    private record Pending(int id, Consumer<FormNet.ResponsePayload> handler, long at) {}
+
+    /** 응답 없이 닫힌 창으로 볼 수 있는 나이 (틱) — 방금 연 창 (같은 누름의 뒤 패킷) 은 버리지 않음 */
+    static final int STALE_TICKS = 10;
 
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
     private static final Map<UUID, Long> BUSY_UNTIL = new HashMap<>();
@@ -45,6 +49,21 @@ public final class Forms {
         PENDING.remove(id);
         BUSY_UNTIL.remove(id);
         LAST.remove(id);
+    }
+
+    /**
+     * 2026-12-23 모드 없는 클라이언트가 세상을 누름 (엔티티 · 블록 · 아이템 우클릭 — 화면이 열려 있으면 보낼 수 없는 패킷, FormStaleMixin): 그때 아직 기다리는 창은 응답
+     * 없이 닫힌 것 (다른 화면에 밀려 닫힌 대화창 등) — 받을 일은 부르지 않고 버림. 예전에는 그 창이 남아 NPC · 상점 · 대장장이 · 퀘스트 목록 · 이야기 흐름이 아무 일도 하지
+     * 않았음 (사용자 "항구에서 npc한테 말을 걸어도 아무것도 안하고 그냥 가만히 있고"). 방금 연 창 (STALE_TICKS 안 — NPC 를 누른 같은 누름의 뒤 패킷) 은 그대로
+     */
+    public static void dropStaleVanilla(ServerPlayer sp) {
+        if (sp == null || HEADLESS.contains(sp.getUUID()) || canShow(sp)) return;
+        Pending cur = PENDING.get(sp.getUUID());
+        if (cur == null || Tasks.now() - cur.at() < STALE_TICKS) return;
+        PENDING.remove(sp.getUUID());
+        LAST.remove(sp.getUUID());
+        mmorpg.fabric.vanilla.VanillaForms.forget(sp);
+        Mmorpg.LOG.info("[forms] dropped stale form {} for {} (closed without an answer)", cur.id(), sp.getName().getString());
     }
 
     /** 창이 열려 있는지 · 연출 중이라 묶여 있는지 (chestui.js isFormOpen) */
@@ -81,7 +100,7 @@ public final class Forms {
             return;
         }
         BUSY_UNTIL.remove(sp.getUUID());
-        PENDING.put(sp.getUUID(), new Pending(id, handler));
+        PENDING.put(sp.getUUID(), new Pending(id, handler, Tasks.now()));
         if (headless) LAST.put(sp.getUUID(), payload);
         else if (vanilla) mmorpg.fabric.vanilla.VanillaForms.show(sp, payload);
         else ServerPlayNetworking.send(sp, payload);

@@ -27,7 +27,7 @@ import java.util.Optional;
  * 서버 (모드 jar, -Dmmorpg.probe=true) 가 장면을 만들고 채팅 "[probe] …" 로 신호: shot 이름 (지금 화면) · inv 이름 (인벤토리를 열고 찍고 닫음) ·
  * cam back|first · cam film 각 거리 높이 보는높이 앞 따라감 (2026-11-11 — 모드 영상 (RpgFilm) 과 같은 자리: 처음 몸 자리 · 보는 쪽에서 왼쪽으로 각도, 화면 줄 숨김) ·
  * cam off · key f (F 키 패킷) · key N (숫자 키 N — 고른 칸) · shift on|off (Shift 누름) · slot N · shiftslot N (상자 메뉴 칸 누름 · Shift) ·
- * hover N (마우스를 칸 N 위로 — 설명 상자) ·
+ * hover N (마우스를 칸 N 위로 — 설명 상자) · rclick (진짜 우클릭 — 보는 곳의 엔티티 · 블록) ·
  * close (상자 메뉴 닫기) · click id sel (대화창 단추) ·
  * submit id (입력창 확인) · film 이름 n (2026-11-11 영상 — 지금부터 클라이언트 틱마다 n 장: screenshots/../films/이름/f0000.png … + manifest.json —
  * 서버가 /tick rate 를 늦춰 틱마다 한 장이 되게, ci/films.py 가 mp4 로) ·
@@ -318,6 +318,13 @@ public final class Probe implements ClientModInitializer {
             log("heap used MB " + (rt.totalMemory() - rt.freeMemory()) / 1_000_000 + " committed MB " + rt.totalMemory() / 1_000_000 + " max MB "
                     + rt.maxMemory() / 1_000_000);
             log("film start " + filmName + " " + filmLeft);
+        } else if (cmd.equals("rclick") && mc.player != null) {
+            // 2026-12-23 진짜 우클릭 (쓰기 키 한 번 — 클라이언트가 보는 곳의 엔티티 · 블록 · 아이템 차례대로: 항구 뱃사공 시험)
+            var hit = mc.hitResult;
+            log("rclick target " + (hit == null ? "none" : hit.getType()) + (hit instanceof net.minecraft.world.phys.EntityHitResult eh
+                    ? " " + net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(eh.getEntity().getType()) + " id " + eh.getEntity().getId() : ""));
+            clickKey(mc.options.keyUse);
+            wait = 5;
         } else if (cmd.equals("invopen") && mc.player != null) {
             // 2026-12-23 가방 화면을 열어 둠 (사진 · 닫기 없이 — 장비 칸 잠금 시험: 뒤이어 slot N 으로 누름)
             mc.gui.setScreen(new InventoryScreen(mc.player));

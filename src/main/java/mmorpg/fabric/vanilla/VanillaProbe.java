@@ -1649,6 +1649,13 @@ final class VanillaProbe {
                     for (int f = before; f < FILM_RUNES.size(); f++) FILM_RUNES.set(f, FILM_RUNES.get(f) + ":fp");
                     continue;
                 }
+                if (k.equals("harbor")) {
+                    // 2026-12-23 항구 뱃사공 시험 (사용자 "항구에서 npc한테 말을 걸어도 아무것도 안하고 그냥 가만히 있고 다른 섬으로 못 넘어감" — 섬 맵 세계):
+                    // 진짜 우클릭 → 세계 지도 → 농장 섬 → 농장 섬 항구 (사진 vanilla_vharbor_*)
+                    FILM_RUNES.add(k);
+                    FILM_FRAMES.add(0);
+                    continue;
+                }
                 if (k.startsWith("scene:")) {
                     // 2026-12-19 5장 자리 연출 (scene:ch5_wall · ch5_night · ch5_memory — 섬 맵 세계 · films/vanilla_scene_<이름>)
                     FILM_RUNES.add(k);
@@ -1920,6 +1927,10 @@ final class VanillaProbe {
             sceneFilm(p, step, FILM_RUNES.get(i).substring(6));
             return;
         }
+        if (FILM_RUNES.get(i).equals("harbor")) {
+            harborScene(p, step, 0);
+            return;
+        }
         if (FILM_RUNES.get(i).startsWith("fp:")) {
             fpPilotFilm(p, step, FILM_RUNES.get(i).substring(3), FILM_FRAMES.get(Math.min(i, FILM_FRAMES.size() - 1)), y);
             return;
@@ -2158,6 +2169,111 @@ final class VanillaProbe {
                 film(p, step + 1);
             });
         });
+    }
+
+    /** 항구 시험: 뱃사공 (찾은 것) · 그 앞에 선 자리 */
+    private static net.minecraft.world.entity.decoration.Mannequin harborFerry;
+
+    /**
+     * 2026-12-23 항구 뱃사공 (섬 맵 세계): 한마당 뱃사공 앞에 서서 (보는 쪽 = 뱃사공 머리) — 먼저 응답 없이 닫힌 창 (Forms 에 남은 것 — 대화창이 응답 없이 닫힌 경우와
+     * 같음) 을 만들고 → 진짜 우클릭 → 세계 지도 쪽이 열림 → 농장 섬 칸을 누름 → 1초 뒤 농장 섬 항구에 내림.
+     */
+    private static void harborScene(ServerPlayer p, int step, int phase) {
+        ServerLevel level = p.level();
+        if (p.isRemoved()) return;
+        switch (phase) {
+            case 0 -> {
+                if (!mmorpg.fabric.field.FieldWorld.isField(level)) {
+                    check("harbor: field world", false);
+                    Tasks.later(2, () -> film(p, step + 1));
+                    return;
+                }
+                run(level.getServer(), "tick rate 20");
+                mmorpg.fabric.ui.Forms.close(p);
+                mmorpg.core.field.Blueprint.Mark m = null;
+                for (mmorpg.core.field.Blueprint.Mark k : mmorpg.core.field.FieldBuild.build(mmorpg.fabric.field.FieldWorld.terrain()).marks()) {
+                    if (k.id().equals("ferry_midgard")) m = k;
+                }
+                check("harbor: ferry mark on the village island", m != null);
+                if (m == null) {
+                    Tasks.later(2, () -> film(p, step + 1));
+                    return;
+                }
+                Vec3 at = new Vec3(m.x(), m.y(), m.z());
+                int[] d = switch (m.facing()) {
+                    case "east" -> new int[] {1, 0};
+                    case "west" -> new int[] {-1, 0};
+                    case "north" -> new int[] {0, -1};
+                    default -> new int[] {0, 1};
+                };
+                Vec3 stand = at.add(d[0] * 2.6, 0, d[1] * 2.6);
+                p.teleportTo(level, stand.x, stand.y, stand.z, java.util.Set.of(), 0F, 0F, true);
+                p.getAbilities().flying = false;
+                p.getAbilities().mayfly = false;
+                p.onUpdateAbilities();
+                mmorpg.fabric.field.WorldMap.preview = new int[] {25, 2600};
+                Tasks.later(40, () -> {
+                    if (p.isRemoved()) return;
+                    harborFerry = null;
+                    for (net.minecraft.world.entity.decoration.Mannequin e : level.getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class,
+                            new net.minecraft.world.phys.AABB(at, at).inflate(8))) {
+                        if (mmorpg.fabric.npc.NpcData.key(e).equals("ferry_midgard")) harborFerry = e;
+                    }
+                    check("harbor: ferry NPC stands at the harbor", harborFerry != null);
+                    if (harborFerry != null) {
+                        // 뱃사공 머리를 봄
+                        Vec3 eye = p.getEyePosition();
+                        Vec3 head = harborFerry.position().add(0, 1.5, 0);
+                        Vec3 v = head.subtract(eye);
+                        float yaw = (float) Math.toDegrees(Math.atan2(-v.x, v.z));
+                        float pitch = (float) -Math.toDegrees(Math.atan2(v.y, Math.hypot(v.x, v.z)));
+                        p.teleportTo(level, p.getX(), p.getY(), p.getZ(), java.util.Set.of(), yaw, pitch, true);
+                    }
+                    // 응답 없이 닫힌 창 (예: 대화창이 다른 화면에 밀려 닫힘) — 서버는 아직 기다리는 중으로 앎
+                    new mmorpg.fabric.ui.DialogForm("시험", "응답 없이 닫힐 창").choice("§7닫기", mmorpg.fabric.ui.DialogForm.BYE).show(p, sel -> {});
+                    Tasks.later(4, () -> {
+                        if (!p.isRemoved()) p.connection.send(net.minecraft.network.protocol.common.ClientboundClearDialogPacket.INSTANCE);
+                    });
+                    Tasks.later(20, () -> harborScene(p, step, 1));
+                });
+            }
+            case 1 -> {
+                check("harbor: a stale form is still marked open before the click", mmorpg.fabric.ui.Forms.isOpen(p));
+                say(p, "hover -1");
+                say(p, "shot vharbor_1_ferry");
+                say(p, "rclick");
+                Tasks.later(25, () -> harborScene(p, step, 2));
+            }
+            case 2 -> {
+                VanillaMenu.MenuGui g = VanillaMenu.current(p);
+                check("harbor: right-clicking the ferry opens the world map", g != null && g.page == VanillaMenu.Page.MAP);
+                say(p, "hover -1");
+                say(p, "shot vharbor_2_map");
+                List<int[]> cells = VanillaWorldMap.cellsOf("harvest");
+                if (g == null || cells.isEmpty()) {
+                    mmorpg.fabric.field.WorldMap.preview = null;
+                    Tasks.later(30, () -> film(p, step + 1));
+                    return;
+                }
+                int[] rc = cells.get(cells.size() / 2);
+                Tasks.later(20, () -> {
+                    say(p, "slot " + VanillaMenu.idx(rc[0], rc[1]));
+                    Tasks.later(70, () -> harborScene(p, step, 3));
+                });
+            }
+            default -> {
+                mmorpg.core.field.Blueprint.Mark m = null;
+                for (mmorpg.core.field.Blueprint.Mark k : mmorpg.core.field.FieldBuild.build(mmorpg.fabric.field.FieldWorld.terrain()).marks()) {
+                    if (k.id().equals("harbor_harvest")) m = k;
+                }
+                double dist = m == null ? -1 : Math.sqrt(p.distanceToSqr(m.x(), m.y(), m.z()));
+                check("harbor: sailed to the farm island harbor (" + String.format(java.util.Locale.ROOT, "%.1f", dist) + " blocks)", m != null && dist >= 0 && dist < 8);
+                say(p, "hover -1");
+                say(p, "shot vharbor_3_arrive");
+                mmorpg.fabric.field.WorldMap.preview = null;
+                Tasks.later(30, () -> film(p, step + 1));
+            }
+        }
     }
 
     /** 2026-12-19 5장 성벽 위의 수르트 영상 (하늘에서 내려앉음 · 「다시, 성벽 위에서」 · 싸움 조금 · 쓰러뜨림 · 「ㄳ」) */
