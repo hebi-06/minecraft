@@ -292,20 +292,20 @@ public final class GearAdmin {
     static String title(State st) {
         String head = "장비 꺼내기";
         return switch (st.page) {
-            case WEAPONS -> head + " §8· §0무기";
+            case WEAPONS -> head + " §8· §7무기";
             case CONCEPT -> {
                 WeaponConcepts.Concept c = WeaponConcepts.get(st.concept);
-                yield head + " §8· §0무기 · " + (c == null ? "" : c.name());
+                yield head + " §8· §7무기 · " + (c == null ? "" : c.name());
             }
-            case ISLANDS -> head + " §8· §0갑옷";
+            case ISLANDS -> head + " §8· §7갑옷";
             case ISLAND -> {
                 ArmorGear.Island i = ArmorGear.island(st.island);
-                yield head + " §8· §0갑옷 · " + (i == null ? "" : i.name());
+                yield head + " §8· §7갑옷 · " + (i == null ? "" : i.name());
             }
-            case SET -> head + " §8· §0" + ArmorGear.setName(st.island, st.set);
-            case RUNES -> head + " §8· §0룬";
-            case ACCESSORIES -> head + " §8· §0장신구";
-            case RELICS -> head + " §8· §0아티팩트 " + (st.sub + 1) + "/" + RELIC_PAGES;
+            case SET -> head + " §8· §7" + ArmorGear.setName(st.island, st.set);
+            case RUNES -> head + " §8· §7룬";
+            case ACCESSORIES -> head + " §8· §7장신구";
+            case RELICS -> head + " §8· §7아티팩트 " + (st.sub + 1) + "/" + RELIC_PAGES;
             default -> head + " §8· 운영자";
         };
     }
