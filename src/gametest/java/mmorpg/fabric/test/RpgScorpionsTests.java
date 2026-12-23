@@ -181,15 +181,15 @@ public final class RpgScorpionsTests {
             h.assertTrue(m != null && d.mem == m && r.mem == m && m.next.size() == 9, "module started, shared memory (+ 2026-12-04 storm · quicksand · topple)");
             quiet(enc);
             tough(p1);
-            move(db, a, -8, 0);
-            move(rb, a, 8, 0);
+            move(db, a, -12, 0); // 2026-12-23 필드 넓히기: 제 자리 ±8 → ±12
+            move(rb, a, 12, 0);
             // 마리마다 무적 시간: 한 사람이 같은 틱에 둘을 때림 → 둘 다 (몸 겉면에서 4칸 넘게 — 근접 보너스 없음)
             put(p1, a, 0, 10);
             h.assertTrue(hit(p1, db, 100F) && hit(p1, rb, 100F), "one player hits both in the same tick");
             h.assertTrue(near(db.getHealth(), 1500, 1e-3) && near(rb.getHealth(), 2300, 1e-3), "both took 100: " + db.getHealth() + " · " + rb.getHealth());
             h.assertFalse(hit(p1, db, 100F), "re-hit within this unit's iframes is blocked");
             // 평타 · 틀은 마리마다: 사막 전갈 앞에 서면 사막 전갈만 집게
-            put(p1, a, -8 + 3.5, 0);
+            put(p1, a, -12 + 3.5, 0);
             d.meleeAt = 0;
             h.assertTrue(Bosses.melee(d, Tasks.now(), BossKit.fighters(enc)), "desert melee starts");
             h.assertTrue(d.cast != null && "melee".equals(d.cast.id) && r.cast == null, "only the desert is in a cast " + (r.cast == null ? null : r.cast.id));
@@ -197,7 +197,7 @@ public final class RpgScorpionsTests {
             d.cast = null; // 시험: 내려찍기 판정 · 풀기 단계는 하지 않음 (멈춘 채로)
             d.meleeAt = FAR;
             r.meleeAt = 0;
-            h.assertFalse(Bosses.melee(r, Tasks.now(), BossKit.fighters(enc)), "rock (13 blocks away) has nobody in reach");
+            h.assertFalse(Bosses.melee(r, Tasks.now(), BossKit.fighters(enc)), "rock (20 blocks away) has nobody in reach");
             r.meleeAt = FAR;
             // 제 자리 끌어오기: 밀려난 사막 전갈은 가운데가 아닌 제 자리 (서쪽) 로
             put(p1, a, 0, 12);
