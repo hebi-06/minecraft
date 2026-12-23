@@ -186,7 +186,7 @@ public final class Trades {
             if (!st.isEmpty()) Mmorpg.LOG.warn("[mmorpg] trade: owner offline, item lost {}", st);
             return;
         }
-        p.getInventory().placeItemBackInInventory(st);
+        Notify.give(p, st);
     }
 
     /** 둘 다 준비: 골드 · 빈 칸을 보고 맞바꿈 */
@@ -226,7 +226,7 @@ public final class Trades {
             ServerPlayer to = i == 0 ? b : a;
             for (ItemStack st : s.offer[i]) {
                 log.append(s.name[i]).append("→").append(Social.nameOf(to)).append(' ').append(st.getCount()).append('x').append(st.getHoverName().getString()).append("; ");
-                to.getInventory().placeItemBackInInventory(st);
+                Notify.give(to, st);
             }
             s.offer[i].clear();
         }
@@ -383,7 +383,7 @@ public final class Trades {
                 return;
             }
             s.offer[side].remove(i);
-            sp.getInventory().placeItemBackInInventory(st);
+            sNotify.give(p, st);
             changed(s);
         }
 
@@ -409,7 +409,7 @@ public final class Trades {
         }
 
         @Override
-        public void onClose() {
+        public void onPlayerClose(boolean success) {
             if (!s.over) cancel(s, sp.getUUID(), "§7" + Social.nameOf(sp) + " 님이 창을 닫아 거래가 취소되었습니다.");
         }
     }
