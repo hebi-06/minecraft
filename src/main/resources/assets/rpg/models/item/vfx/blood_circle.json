@@ -1,0 +1,45 @@
+{
+ "credit": "tools/vfx_blocky.py — 피의 마법진 웅덩이 (2026-12-23 — 핏물 바탕 · 빛나는 테 · 룬 띠 · 육각별, 계열 색은 서버가 물들임)",
+ "textures": {
+  "0": "rpg:item/vfx/blood_circle",
+  "particle": "rpg:item/vfx/blood_circle"
+ },
+ "elements": [
+  {
+   "name": "disc",
+   "from": [
+    -8.0,
+    -8.0,
+    7.9
+   ],
+   "to": [
+    24.0,
+    24.0,
+    8.1
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0625,
+      0.0625,
+      5.0625,
+      5.0625
+     ],
+     "texture": "#0",
+     "tintindex": 0
+    },
+    "south": {
+     "uv": [
+      5.1875,
+      0.0625,
+      10.1875,
+      5.0625
+     ],
+     "texture": "#0",
+     "tintindex": 0
+    }
+   },
+   "light_emission": 15
+  }
+ ]
+}

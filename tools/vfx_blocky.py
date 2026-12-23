@@ -2771,13 +2771,79 @@ def blood_wing():
     return m
 
 
+def blood_circle_paint():
+    """2026-12-23 피의 마법진 웅덩이 (워록 생귄 레인 — 사용자 "아처 2차 각성 처럼 마법진 처럼 생긴 피웅덩이에서 창이 나갔으면"): 둥근 핏물 웅덩이 (짙은 바탕 · 가운데로
+    갈수록 깊음 · 잔물결 고리) 위에 밝게 빛나는 마법진 — 바깥 굵은 테 · 안 테 · 두 테 사이 룬 글자 띠 (짧은 획 묶음) · 육각별 (삼각형 둘) · 가운데 작은 고리 ·
+    바깥으로 번지는 빛. 밖은 투명 (동 · 서 · 남 · 북 어느 면이든 둥근 무늬라 뒤집혀도 같음). 회색 — 계열 색 물들임 (밝은 줄 = 물들임 그대로 · 바탕 = 짙게)"""
+    from PIL import ImageFilter
+    def paint(w, h, face, rng, frame):
+        SS = 4
+        W, H = w * SS, h * SS
+        cx, cy = W / 2, H / 2
+        R = min(W, H) / 2 * 0.98
+        base = Image.new("L", (W, H), 0)
+        ImageDraw.Draw(base).ellipse([cx - R, cy - R, cx + R, cy + R], fill=255)
+        lines = Image.new("L", (W, H), 0)
+        d = ImageDraw.Draw(lines)
+
+        def ring(r, wd):
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=255, width=max(1, int(wd)))
+        ring(R * 0.97, R * 0.07)
+        ring(R * 0.80, R * 0.025)
+        ring(R * 0.62, R * 0.035)
+        ring(R * 0.16, R * 0.03)
+        # 룬 글자 띠 (바깥 두 테 사이 — 짧은 획 묶음 24)
+        rr = np.random.default_rng(7)
+        for k in range(24):
+            a0 = 2 * math.pi * k / 24
+            for q in range(int(rr.integers(2, 4))):
+                a = a0 + (q - 1) * 0.045
+                r0, r1 = R * (0.84 + 0.02 * rr.random()), R * (0.92 - 0.02 * rr.random())
+                d.line([(cx + math.cos(a) * r0, cy + math.sin(a) * r0), (cx + math.cos(a) * r1, cy + math.sin(a) * r1)], fill=255, width=max(1, int(R * 0.018)))
+            a = a0 + 0.13
+            d.line([(cx + math.cos(a) * R * 0.86, cy + math.sin(a) * R * 0.86), (cx + math.cos(a + 0.06) * R * 0.9, cy + math.sin(a + 0.06) * R * 0.9)], fill=255,
+                   width=max(1, int(R * 0.018)))
+        # 육각별 (안 테에 닿는 삼각형 둘)
+        for off in (0.0, math.pi / 3):
+            pts = [(cx + math.cos(off + 2 * math.pi * k / 3 - math.pi / 2) * R * 0.62, cy + math.sin(off + 2 * math.pi * k / 3 - math.pi / 2) * R * 0.62) for k in range(3)]
+            d.line(pts + [pts[0]], fill=255, width=max(1, int(R * 0.025)))
+        # 별 꼭짓점마다 작은 점 · 가운데 빛 점
+        for k in range(6):
+            a = -math.pi / 2 + k * math.pi / 3
+            x, y = cx + math.cos(a) * R * 0.62, cy + math.sin(a) * R * 0.62
+            d.ellipse([x - R * 0.045, y - R * 0.045, x + R * 0.045, y + R * 0.045], fill=255)
+        d.ellipse([cx - R * 0.06, cy - R * 0.06, cx + R * 0.06, cy + R * 0.06], fill=255)
+        glow = lines.filter(ImageFilter.GaussianBlur(R * 0.035))
+        m = np.asarray(base.resize((w, h), Image.BOX), float) / 255
+        ln = np.asarray(lines.resize((w, h), Image.BOX), float) / 255
+        gl = np.asarray(glow.resize((w, h), Image.BOX), float) / 255
+        ys, xs = np.mgrid[0:h, 0:w]
+        rad = np.hypot(xs + 0.5 - w / 2, ys + 0.5 - h / 2) / (min(w, h) / 2)
+        pool = 0.22 + 0.16 * np.clip(rad, 0, 1) ** 1.4 + 0.05 * (np.sin(rad * 26) > 0.6)
+        v = np.clip(pool + 0.55 * gl + ln, 0, 1)
+        a = m * np.clip(0.82 + 0.18 * ln, 0, 1)
+        img = np.repeat(v[..., None], 3, -1)
+        return np.concatenate([img, a[..., None]], -1), None
+    return paint
+
+
+def blood_circle():
+    """2026-12-23 피의 마법진 웅덩이 (워록 생귄 레인 — 등 뒤 아치에 여섯이 과녁을 보고 열려 피의 창이 촉부터 나와 날아감): 한 장의 원판 (남 · 북 두 면 — 앞면 = +Z ·
+    두께 0.2px) · 지름 32px · 가운데 (8, 8, 8)"""
+    m = BModel("blood_circle", "피의 마법진 웅덩이 (2026-12-23 — 핏물 바탕 · 빛나는 테 · 룬 띠 · 육각별, 계열 색은 서버가 물들임)", d=2.5)
+    m.mat("disc", Mat(blood_circle_paint(), tint=0, glow=True))
+    m.box("disc", (-8.0, -8.0, 7.9), (24.0, 24.0, 8.1), faces=["north", "south"])
+    return m
+
+
 BUILD = {"flat_cube": flat_cube, "fx_cube": fx_cube, "fx_bar": fx_bar, "phantom_sword": phantom_sword, "rock_spike": rock_spike, "ice_spike": ice_spike, "meteor": meteor, "cloud": cloud, "rune_sword": rune_sword, "rune_hammer": rune_hammer,
          "rune_arrow": rune_arrow, "sky_bow": sky_bow, "rune_scythe": rune_scythe, "boulder": boulder, "void_orb": void_orb,
          "ice_blade": ice_blade, "fist": fist, "guillotine": guillotine, "guillotine_blade": guillotine_blade, "halo": halo, "hex_panel": hex_panel, "thunder_spear": thunder_spear,
          "shuriken": shuriken, "smoke_bomb": smoke_bomb, "tower_shield": tower_shield, "grapple_hook": grapple_hook, "chain_link": chain_link,
          "spike_ball": spike_ball, "trap_jaw": trap_jaw, "trap_base": trap_base,
          "job_axe": job_axe, "frost_axe": frost_axe, "blood_heart": blood_heart, "gravestone": gravestone, "frost_spear": frost_spear,
-         "blood_spear": blood_spear, "blood_sword": blood_sword, "blood_wing": blood_wing}
+         "blood_spear": blood_spear, "blood_sword": blood_sword, "blood_wing": blood_wing,
+         "blood_circle": blood_circle}
 # 손바닥 · 파도 · 물기둥은 뺌: 사용자 "구지 마크 느낌살려서 각지게 할 필요가 없을거 같다 만년빙하처럼" — tools/vfx_shapes.py (기울인 조각 물체)
 # 그물은 예전 (tools/vfx_props.py — 꼰 줄 격자 덮개) 그대로: 판을 쌓은 모양은 쟁반처럼 보여 덮개 모양이 나지 않음 (2026-11-12 미리보기)
 # 핏빛 달 (moon) 은 뺌: 사용자 "적월 그냥 다시 2d로 바꾸고 초승달 떨어지는 연출을 없애자" — 적월 강림은 2D 달 (rpg:rfx_moon)
@@ -2919,7 +2985,7 @@ def load_current(name):
     return js["elements"], np.asarray(im.crop((0, 0, w, w)))
 
 
-TINTS = {"blood_wing": [(0.78, 0.04, 0.13), (1.0, 0.45, 0.42)], "blood_spear": [(0.85, 0.06, 0.16), (1.0, 0.5, 0.48)], "blood_sword": [(0.85, 0.06, 0.16), (1.0, 0.5, 0.48)], "flat_cube": [(1.0, 0.3, 0.22)], "fx_cube": [(1.0, 0.36, 0.12), (1.0, 0.95, 0.8)], "fx_bar": [(0.92, 0.12, 0.14)], "phantom_sword": [(0.9, 0.95, 1.0), (1.0, 0.3, 0.22)], "rock_spike": [(1.0, 0.62, 0.2)], "ice_spike": [(0.6, 0.85, 1.0)], "meteor": [(1, 1, 1)],
+TINTS = {"blood_circle": [(1.0, 0.18, 0.24)], "blood_wing": [(0.78, 0.04, 0.13), (1.0, 0.45, 0.42)], "blood_spear": [(0.85, 0.06, 0.16), (1.0, 0.5, 0.48)], "blood_sword": [(0.85, 0.06, 0.16), (1.0, 0.5, 0.48)], "flat_cube": [(1.0, 0.3, 0.22)], "fx_cube": [(1.0, 0.36, 0.12), (1.0, 0.95, 0.8)], "fx_bar": [(0.92, 0.12, 0.14)], "phantom_sword": [(0.9, 0.95, 1.0), (1.0, 0.3, 0.22)], "rock_spike": [(1.0, 0.62, 0.2)], "ice_spike": [(0.6, 0.85, 1.0)], "meteor": [(1, 1, 1)],
          "cloud": [(0.42, 0.36, 0.62), (0.78, 0.62, 1.0)], "rune_sword": [(0.45, 0.62, 1.0), (0.86, 0.92, 1.0)],
          "rune_hammer": [(1.0, 0.82, 0.3), (1.0, 0.95, 0.7)],
          "rune_arrow": [(0.66, 1.0, 0.28), (0.95, 1.0, 0.82)], "sky_bow": [(1.0, 0.86, 0.35), (1.0, 0.98, 0.8)], "rune_scythe": [(0.86, 0.06, 0.12), (1.0, 0.72, 0.68)],
@@ -2929,7 +2995,7 @@ TINTS = {"blood_wing": [(0.78, 0.04, 0.13), (1.0, 0.45, 0.42)], "blood_spear": [
          "thunder_spear": [(0.62, 0.42, 1.0), (0.85, 0.95, 1.0)], "job_axe": [(1.0, 0.45, 0.25), (1.0, 0.85, 0.7)],
          "frost_axe": [(0.6, 0.9, 1.0), (0.94, 0.99, 1.0)], "frost_spear": [(0.55, 0.85, 1.0), (0.86, 0.95, 1.0)], "blood_heart": [(0.95, 0.12, 0.18), (1.0, 0.75, 0.45)], "gravestone": [(0.36, 1.0, 0.5)]}
 VIEWS = [(1.0, 0.45, -0.7), (-0.6, 0.25, -1.0)]
-VIEWS_OF = {"blood_wing": [(1.0, 0.15, 0.0001), (-1.0, 0.15, 0.0001), (0.6, 0.3, 0.8)], "blood_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "blood_sword": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "gravestone": [(0.0001, 0.2, -1.0), (0.8, 0.45, -0.8)], "blood_heart": [(0.0001, 0.15, -1.0), (0.8, 0.4, -0.8)], "job_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "trap_jaw": [(0.0, 1.0, 0.25), (1.0, 0.5, 0.6)], "trap_base": [(0.0, 1.0, 0.3), (1.0, 0.4, 0.6)], "tower_shield": [(0.4, 0.3, 1.0), (1.0, 0.3, 0.3)], "shuriken": [(0.0, 1.0, 0.0001), (1.0, 0.35, -0.6)], "thunder_spear": [(1.0, 0.2, 0.0), (0.6, 0.3, -1.0)], "halo": [(1.0, 0.45, -0.7), (0.0, 1.0, 0.01)], "hex_panel": [(0.0, 0.1, -1.0), (1.0, 0.3, -0.6)], "fist": [(0.35, -0.35, -1.0), (0.6, 0.3, 1.0)], "wave": [(0.6, 0.35, -1.0), (1.0, 0.12, 0.0)], "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0)]}
+VIEWS_OF = {"blood_circle": [(0.0001, 0.0, 1.0), (0.6, 0.3, 0.8)], "blood_wing": [(1.0, 0.15, 0.0001), (-1.0, 0.15, 0.0001), (0.6, 0.3, 0.8)], "blood_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "blood_sword": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "gravestone": [(0.0001, 0.2, -1.0), (0.8, 0.45, -0.8)], "blood_heart": [(0.0001, 0.15, -1.0), (0.8, 0.4, -0.8)], "job_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "trap_jaw": [(0.0, 1.0, 0.25), (1.0, 0.5, 0.6)], "trap_base": [(0.0, 1.0, 0.3), (1.0, 0.4, 0.6)], "tower_shield": [(0.4, 0.3, 1.0), (1.0, 0.3, 0.3)], "shuriken": [(0.0, 1.0, 0.0001), (1.0, 0.35, -0.6)], "thunder_spear": [(1.0, 0.2, 0.0), (0.6, 0.3, -1.0)], "halo": [(1.0, 0.45, -0.7), (0.0, 1.0, 0.01)], "hex_panel": [(0.0, 0.1, -1.0), (1.0, 0.3, -0.6)], "fist": [(0.35, -0.35, -1.0), (0.6, 0.3, 1.0)], "wave": [(0.6, 0.35, -1.0), (1.0, 0.12, 0.0)], "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0)]}
 
 
 def main():

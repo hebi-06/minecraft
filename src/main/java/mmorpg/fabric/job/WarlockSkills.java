@@ -47,6 +47,10 @@ final class WarlockSkills {
     static final String SPEAR = "rpg:vfx/blood_spear";
     static final double SPEAR_LEN = 46.0;
     static final double[] SPEAR_MID = {8, 7.4, 8};
+    /** 피의 마법진 웅덩이 (blood_circle — 앞면 +Z · 지름 32px · 가운데 (8, 8, 8)) · 물들임 (밝은 핏빛 — 바탕은 그림이 짙게) */
+    static final String CIRCLE = "rpg:vfx/blood_circle";
+    static final double CIRCLE_D = 32.0;
+    static final double[] CIRCLE_TINT = {1.0, 0.18, 0.24};
     /** 피의 검 (blood_sword — 룬 전용 검과 같은 쥔 곳 · 길이: RuneProps.SWORD_*) */
     static final String SWORD = "rpg:vfx/blood_sword";
     /** 피의 날개 (blood_wing — 오른쪽 날개: 뿌리 (8, 4, −14) · 바깥 +Z · 위 +Y · 펼친 너비 약 42px) */
@@ -122,9 +126,9 @@ final class WarlockSkills {
 
     /**
      * 생귄 레인 (사용자 "여러 개의 피의 창을 만들어 무수히 발사한다 (지속기 및 연타기 연타 40연타 피의 창은 유도로 단일 대상에게 날라감, 지속시간 10초)" · 카드 "움직이며
-     * 자동 발사"): 등 뒤에 피의 창 여섯이 부채꼴로 맺혀 몸을 따라옴 → first − flight 틱부터 every 틱마다 pair 발씩 (창세록 ultPair) 겨눈 적 하나에게 휘어 날아가 first 틱부터
-     * 꽂힘 (spear × 발 수 — 한 번에 들어가고 숫자는 발마다) · 그 적이 쓰러지면 가까운 적에게. 체력 소모 없음 — 피의 창세록 동안은 지금 체력 ultCost (10%) · 60발.
-     * 쓰는 동안 움직이며 다른 스킬도 씀 (동작은 짧게)
+     * 자동 발사" · "아처 2차 각성 처럼 마법진 처럼 생긴 피웅덩이에서 창이 나갔으면 좋겠음"): 어깨 뒤 아치에 피의 마법진 웅덩이 여섯이 과녁 쪽을 보고 열려 몸을 따라옴 →
+     * every 틱마다 pair 발씩 (창세록 ultPair) 마법진 가운데서 피의 창이 촉부터 나와 (EMERGE 틱) 겨눈 적 하나에게 휘어 날아가 first 틱부터 꽂힘 (spear × 발 수 — 한 번에
+     * 들어가고 숫자는 발마다) · 그 적이 쓰러지면 가까운 적에게. 체력 소모 없음 — 피의 창세록 동안은 지금 체력 ultCost (10%) · 60발. 쓰는 동안 움직이며 다른 스킬도 씀
      */
     static boolean rain(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         ServerLevel level0 = sp.level();
@@ -143,27 +147,23 @@ final class WarlockSkills {
         Rain old = RAINS.put(sp.getUUID(), run);
         if (old != null) old.stop = true;
         int last = first + (volleys - 1) * every;
-        Fan fan = new Fan(sp, life, run, last + 2, rev);
+        Gates gates = new Gates(sp, life, run, last + 2, rev);
         LivingEntity[] cur = {Kit.pickTarget(sp, range, 14)};
         LivingEntity[] aimed = new LivingEntity[volleys];
         SkillFx.play(level0, "entity.warden.heartbeat", sp.position(), 1.3, 0.8);
         SkillFx.play(level0, "block.bubble_column.upwards_inside", sp.position(), 1.4, 0.6);
         SkillFx.play(level0, "item.trident.return", sp.position(), 0.7, 0.8);
         JobFx.burst(level0, V.add(chest(sp), Kit.facingOf(sp), -0.5), 0.8, BLOOD, BLOOD_CORE, 0.3, Opt.of("vel", RuneKit.bodyVel(sp)));
+        int emerge = Math.max(0, Math.min(EMERGE, first - flight));
         for (int i = 0; i < volleys; i++) {
             int ii = i;
             int launch = first - flight + i * every;
-            RuneKit.later(launch, () -> {
+            RuneKit.later(launch - emerge, () -> {
                 if (run.stop || !live(sp, life)) return;
                 LivingEntity e = retarget(sp, cur, range);
                 aimed[ii] = e;
-                ServerLevel lv = sp.level();
-                for (int s = 0; s < per; s++) {
-                    Vec3 from = fan.launch(ii * per + s, flight);
-                    flySpear(sp, life, from, e, flight, s, per);
-                }
-                SkillFx.play(lv, "item.trident.throw", sp.position(), 1.15 + Kit.rand() * 0.25, 0.5);
-                if (ii % 3 == 0) SkillFx.play(lv, "entity.player.hurt_sweet_berry_bush", sp.position(), 1.3, 0.35);
+                for (int s = 0; s < per; s++) flySpear(sp, life, gates, gates.pick(ii * per + s), e, emerge, flight, s);
+                if (ii % 3 == 0) SkillFx.play(sp.level(), "entity.player.hurt_sweet_berry_bush", sp.position(), 1.3, 0.35);
             });
             RuneKit.later(launch + flight, () -> {
                 if (run.stop || !live(sp, life)) return;
@@ -206,44 +206,66 @@ final class WarlockSkills {
         return n;
     }
 
+    /** 피의 창이 마법진에서 촉부터 나오는 틱 */
+    static final int EMERGE = 3;
+
     /**
-     * 날아가는 피의 창 하나: from (등 뒤 부채) 에서 머리 위로 휘어 (위 · 바깥으로 불룩) flight 틱에 적 e 의 몸에 꽂힘 (틱마다 다시 잼 — 유도) · 촉이 나아가는 쪽 · 꽂히면
-     * 작아지며 사라짐. 적이 없으면 보는 쪽 12칸으로 날아가 흩어짐. s / n = 같이 쏜 창의 차례 (불룩한 쪽을 나눔)
+     * 피의 창 하나: 마법진 gi 가운데 뒤에서 촉부터 나와 (emerge 틱 — 커지며 반쯤 나옴 · 마법진을 따라옴) → 그 마법진이 부풀며 쏨 → 위로 조금 휘어 flight 틱에 적 e 의 몸에
+     * 꽂힘 (틱마다 다시 잼 — 유도 · 촉이 나아가는 쪽) → 작아지며 사라짐. 적이 없으면 보는 쪽 12칸으로 날아가 흩어짐. s = 같이 쏜 창의 차례 (첫 창만 소리)
      */
-    private static void flySpear(ServerPlayer sp, String life, Vec3 from, LivingEntity e, int flight, int s, int n) {
+    private static void flySpear(ServerPlayer sp, String life, Gates gates, int gi, LivingEntity e, int emerge, int flight, int s) {
         ServerLevel level = sp.level();
-        Vfx.Fx fx = RuneProps.fx(level, from, flight + 8);
-        double sc = RuneProps.scaleFor(1.7, SPEAR_LEN);
-        Vec3 f0 = Kit.facingOf(sp);
-        Vec3 side = V.rightOf(f0);
-        double lean = n <= 1 ? 0 : (s / (double) (n - 1) - 0.5) * 2;
-        Vec3 bulge = V.add(V.add(V.UP, side, lean * 0.9), f0, -0.2);
+        Vec3 c0 = gates.slot(gi);
+        Vfx.Fx fx = RuneProps.fx(level, c0, emerge + flight + 8);
+        double len = 1.7;
+        double sc = RuneProps.scaleFor(len, SPEAR_LEN);
         Vec3 miss = V.add(sp.getEyePosition(), sp.getViewVector(1F), 12);
         java.util.function.Supplier<Vec3> goal = () -> e != null && e.isAlive() && !e.isRemoved() ? Kit.bodyPoint(e) : miss;
-        Vec3 u0 = V.unit(V.sub(goal.get(), from));
-        Vfx.Prop p = RuneProps.prop(fx, SPEAR, from, SPEAR_MID, RuneProps.along(u0, sideOf(u0)), sc * 0.85, CRYS, CRYS_CORE);
-        Vec3 ctrl = V.add(from, bulge, 1.6);
-        Vec3[] prev = {from};
-        fx.each(1, flight, 1, t -> {
+        Vec3 u0 = V.unit(V.sub(goal.get(), c0));
+        Vfx.Prop p = RuneProps.prop(fx, SPEAR, V.add(c0, u0, -len * 0.45), SPEAR_MID, RuneProps.along(u0, sideOf(u0)), sc * 0.15, CRYS, CRYS_CORE);
+        Vec3[] from = {c0};
+        Vec3[] ctrl = {c0};
+        Vec3[] prev = {c0};
+        java.util.function.IntConsumer shoot = t -> {
+            Vec3 c = gates.slot(gi);
+            Vec3 u = V.unit(V.sub(goal.get(), c));
+            from[0] = c;
+            prev[0] = c;
+            ctrl[0] = V.up(V.add(c, u, 1.6), 0.5);
+            gates.fire(gi);
+            JobFx.burst(level, V.add(c, u, 0.15), 0.45, BLOOD, BLOOD_CORE, 0.18, Opt.empty());
+            if (s == 0) SkillFx.play(level, "item.trident.throw", c, 1.15 + Kit.rand() * 0.25, 0.5);
+        };
+        if (emerge <= 0) shoot.accept(0);
+        fx.each(1, emerge + flight, 1, t -> {
             if (!RuneKit.sameLife(sp, life)) {
                 fx.end();
                 return;
             }
-            double u = Math.pow(t / (double) flight, 1.25);
             Vec3 g = goal.get();
-            Vec3 c = V.lerp(ctrl, V.lerp(from, g, 0.5), u * 0.6);
-            Vec3 at = bez(from, c, g, u);
+            if (t <= emerge) {
+                // 촉부터 나옴: 마법진 (몸을 따라옴) 가운데 뒤에서 과녁 쪽으로 미끄러지며 커짐 — 끝에 창의 가운데가 마법진 자리 (반쯤 나옴)
+                Vec3 c = gates.slot(gi);
+                Vec3 u = V.unit(V.sub(g, c));
+                double k = RuneSwords.ease(t / (double) emerge, "out");
+                p.to(V.add(c, u, -len * 0.45 * (1 - k)), RuneProps.along(u, sideOf(u)), sc * (0.15 + 0.85 * k), 1);
+                if (t == emerge) shoot.accept(t);
+                return;
+            }
+            int tf = t - emerge;
+            double uu = Math.pow(tf / (double) flight, 1.15);
+            Vec3 dirEnd = V.unit(V.sub(g, ctrl[0]));
+            Vec3 end = V.add(g, dirEnd, -len * 0.3); // 촉이 몸에 조금 박힘
+            Vec3 at = bez(from[0], ctrl[0], end, uu);
             Vec3 d = V.sub(at, prev[0]);
-            Vec3 dir = V.len(d) < 1e-4 ? V.unit(V.sub(g, at)) : V.unit(d);
-            // 촉 끝이 과녁에 닿게 (가운데 → 촉 끝 몫만큼 뒤로)
-            Vec3 mid = t == flight ? V.add(at, dir, -0.55) : at;
-            p.to(mid, RuneProps.along(dir, sideOf(dir)), sc, 1);
-            if (t % 2 == 1 && RuneKit.fxQuota("warlockRainTrail", 10)) JobFx.line(level, prev[0], at, BLOOD, BLOOD_CORE, 0.12, Opt.of("alpha", 0.55));
+            Vec3 dir = V.len(d) < 1e-4 ? dirEnd : V.unit(d);
+            p.to(at, RuneProps.along(dir, sideOf(dir)), sc, 1);
+            if (tf % 2 == 1 && RuneKit.fxQuota("warlockRainTrail", 10)) JobFx.line(level, prev[0], at, BLOOD, BLOOD_CORE, 0.12, Opt.of("alpha", 0.55));
             prev[0] = at;
         });
-        fx.on(flight + 1, () -> p.to(p.pos(), null, sc * 0.2, 3));
-        fx.on(flight + 4, p::remove);
-        if (e == null) fx.on(flight, () -> JobFx.burst(level, miss, 0.5, BLOOD, BLOOD_CORE, 0.25, Opt.empty()));
+        fx.on(emerge + flight + 1, () -> p.to(p.pos(), null, sc * 0.2, 3));
+        fx.on(emerge + flight + 4, p::remove);
+        if (e == null) fx.on(emerge + flight, () -> JobFx.burst(level, miss, 0.5, BLOOD, BLOOD_CORE, 0.25, Opt.empty()));
     }
 
     /** 2차 베지에 */
@@ -258,38 +280,40 @@ final class WarlockSkills {
     }
 
     /**
-     * 등 뒤 피의 창 부채: 어깨 위 뒤에 여섯 자리 (위로 벌어진 부채꼴 — 촉이 앞 위를 봄) · 틱마다 몸을 따라옴 · 쏜 자리는 비었다가 5틱 뒤 다시 맺힘 (자라남) · 끝나면 흩어짐.
-     * 창세록 동안 조금 크게
+     * 생귄 레인의 피의 마법진 웅덩이 여섯 (사용자 "아처 2차 각성 처럼 마법진 처럼 생긴 피웅덩이에서 창이 나갔으면 좋겠음" — 아스널 킹의 등 뒤 문과 같은 자리 셈): 어깨 뒤 넓은
+     * 아치 ({@link #slot}) 에 과녁 쪽 (보는 쪽 — 바깥으로 조금 벌어짐) 을 보고 4틱에 작게서 열림 · 천천히 돎 · 틱마다 몸을 따라옴 · 창을 쏠 때 그 마법진이 부풂 → 끝나면
+     * 오므라들며 핏방울로 흩어짐. 창세록 동안 조금 크게
      */
-    private static final class Fan {
+    private static final class Gates {
         static final int N = 6;
         final ServerPlayer sp;
         final String life;
         final Rain run;
         final Vfx.Fx fx;
         final Vfx.Prop[] p = new Vfx.Prop[N];
-        final int[] back = new int[N];
-        final double sc;
+        final int[] fired = new int[N];
+        final double cs;
         final int end;
         boolean done;
 
-        Fan(ServerPlayer sp, String life, Rain run, int end, boolean rev) {
+        Gates(ServerPlayer sp, String life, Rain run, int end, boolean rev) {
             this.sp = sp;
             this.life = life;
             this.run = run;
             this.end = end;
-            this.sc = RuneProps.scaleFor(rev ? 1.85 : 1.6, SPEAR_LEN);
+            this.cs = RuneProps.scaleFor(rev ? 1.35 : 1.15, CIRCLE_D);
             this.fx = RuneProps.fx(sp.level(), sp.position(), end + 12);
             for (int i = 0; i < N; i++) {
-                back[i] = 2 + i;
-                p[i] = RuneProps.prop(fx, SPEAR, slot(i), SPEAR_MID, rot(i), sc * 0.05, CRYS, CRYS_CORE);
+                fired[i] = -100;
+                p[i] = RuneProps.prop(fx, CIRCLE, slot(i), RuneProps.MID, rot(i, 0), cs * 0.05, CIRCLE_TINT);
             }
             fx.each(1, end, 1, this::step);
+            SkillFx.play(sp.level(), "block.respawn_anchor.charge", sp.position(), 0.7, 0.8);
         }
 
         /**
-         * 자리 i 의 곳: 어깨 뒤 (0.85칸 뒤 · 높이 1.35) 를 가운데로 한 넓은 아치 (반지름 1.45 — 양 끝은 어깨 바깥 1.4칸 · 꼭대기는 머리 위 1칸). CI 51342987120 영상: 머리
-         * 둘레 좁은 줄 (±0.9칸 · 높이 차 0.3) 은 머리에 겹쳐 막대 다발처럼 보였음
+         * 마법진 i 의 곳: 어깨 뒤 (0.85칸 뒤 · 높이 1.35) 를 가운데로 한 넓은 아치 (반지름 1.45 — 양 끝은 어깨 바깥 1.4칸 · 꼭대기는 머리 위 1칸). CI 51342987120 영상:
+         * 머리 둘레 좁은 줄 (±0.9칸 · 높이 차 0.3) 은 머리에 겹쳐 막대 다발처럼 보였음
          */
         Vec3 slot(int i) {
             Vec3 f = Kit.facingOf(sp);
@@ -299,22 +323,32 @@ final class WarlockSkills {
             return V.add(V.add(base, r, Math.sin(a) * 1.45), V.UP, Math.cos(a) * 1.0);
         }
 
-        /** 자리 i 의 창 방향: 촉이 보는 쪽 (앞) — 아치 바깥 쪽으로 조금 벌어지고 조금 위로 (쏘기 전 겨눈 창들) */
-        Quaternionf rot(int i) {
+        /** 마법진 i 가 보는 쪽 (보는 쪽 앞 — 아치 바깥 쪽으로 조금 벌어지고 조금 위로) */
+        Vec3 aim(int i) {
             Vec3 f = V.unit(sp.getViewVector(1F));
             Vec3 r = V.rightOf(Kit.facingOf(sp));
             double a = Math.toRadians(-75 + i * 30);
-            Vec3 d = V.unit(V.add(V.add(f, r, Math.sin(a) * 0.22), V.UP, 0.12 + Math.cos(a) * 0.12));
-            return RuneProps.along(d, sideOf(d));
+            return V.unit(V.add(V.add(f, r, Math.sin(a) * 0.22), V.UP, 0.12 + Math.cos(a) * 0.12));
         }
 
-        /** 다음 쏠 창 (차례 n) 의 자리 — 그 자리는 비었다가 hide + 5틱 뒤 다시 맺힘 */
-        Vec3 launch(int n, int hide) {
-            int i = Math.floorMod(n * 5, N);
-            Vec3 at = slot(i);
-            back[i] = fx.age() + 5;
-            p[i].to(at, null, sc * 0.05, 1);
-            return at;
+        /** 마법진 i 의 회전: 앞면 (+Z) 이 aim · 그 둘레로 spin 도 돎 */
+        Quaternionf rot(int i, double spin) {
+            Vec3 d = aim(i);
+            Vec3 u0 = V.sub(V.UP, V.scale(d, V.dot(V.UP, d)));
+            u0 = V.len(u0) < 1e-3 ? V.rightOf(Kit.facingOf(sp)) : V.unit(u0);
+            double a = Math.toRadians(spin);
+            Vec3 up = V.add(V.scale(u0, Math.cos(a)), V.cross(d, u0), Math.sin(a));
+            return RuneProps.facing(d, up);
+        }
+
+        /** 차례 n 의 창이 나올 마법진 (짝은 서로 떨어진 둘 — 5 씩 건넘) */
+        int pick(int n) {
+            return Math.floorMod(n * 5, N);
+        }
+
+        /** 마법진 i 가 창을 쏨 (3틱 부풂) */
+        void fire(int i) {
+            fired[i] = fx.age();
         }
 
         void step(int t) {
@@ -323,11 +357,11 @@ final class WarlockSkills {
                 finish(t);
                 return;
             }
+            double g = RuneSwords.ease(Math.min(1, t / 4.0), "out");
             for (int i = 0; i < N; i++) {
-                int since = t - back[i];
-                double g = since < 0 ? 0.05 : Math.min(1, 0.3 + since / 5.0);
-                double bob = 1 + 0.03 * Math.sin((t + i * 4) * 0.35);
-                p[i].to(slot(i), rot(i), sc * g * bob, 1);
+                int since = t - fired[i];
+                double puff = since >= 0 && since < 4 ? 1.22 - 0.055 * since : 1;
+                p[i].to(slot(i), rot(i, t * 4.0 + i * 60), cs * (0.05 + 0.95 * g) * puff, 1);
             }
             if (t >= end) finish(t);
         }
@@ -338,11 +372,11 @@ final class WarlockSkills {
             ServerLevel lv = sp.level();
             for (int i = 0; i < N; i++) {
                 Vec3 at = p[i].pos();
-                p[i].to(V.up(at, 0.3), null, sc * 0.1, 4);
-                if (i % 2 == 0) JobFx.burst(lv, at, 0.35, BLOOD, BLOOD_CORE, 0.2, Opt.empty());
+                p[i].to(at, null, cs * 0.05, 5);
+                if (i % 2 == 0) JobFx.burst(lv, at, 0.45, BLOOD, BLOOD_CORE, 0.22, Opt.empty());
             }
             fx.keep(8);
-            fx.on(t + 5, () -> {
+            fx.on(t + 6, () -> {
                 for (Vfx.Prop x : p) x.remove();
             });
         }
