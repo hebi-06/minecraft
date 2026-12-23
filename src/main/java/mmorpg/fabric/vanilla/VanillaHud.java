@@ -233,11 +233,42 @@ public final class VanillaHud {
         for (Slot s : runes) key.append('|').append(s.key());
         for (Slot s : jobs) key.append('|').append(s.key());
         for (VanillaPartyHud.Frame f : party) key.append("|p").append(f.key());
+        // 2026-12-24 경험치 줄 (사용자 "바닐라 레벨 창 말고 인벤토리 아래에 줄로") — 채운 너비 (256 중) · 퍼센트 (한 자리)
+        boolean maxed = mmorpg.core.Leveling.atMax(sp.experienceLevel);
+        float prog = maxed ? 1F : Math.max(0F, Math.min(1F, sp.experienceProgress));
+        int expFill = Math.round(EXPL_W * prog);
+        String expPct = maxed ? "MAX" : String.format(java.util.Locale.ROOT, "%.1f%%", Math.floor(prog * 1000) / 10.0);
+        key.append("|x").append(expFill).append(expPct);
         String k = key.toString();
         if (!force && k.equals(st.key) && now - st.sent < KEEP) return null;
         st.key = k;
         st.sent = now;
-        return new ClientboundSetActionBarTextPacket(build(fill, trailW, absorbW, warn, hpText, maxText, armor, level, points, mode, runes, jobs, msg, party));
+        return new ClientboundSetActionBarTextPacket(build(fill, trailW, absorbW, warn, hpText, maxText, armor, level, points, mode, runes, jobs, msg, party,
+                expFill, maxed ? EXP_MAX : EXP_GOLD, expPct));
+    }
+
+    /**
+     * 2026-12-24 화면 맨 아래 경험치 줄 (사용자 "레벨 UI 개선 필요 바닐라 레벨 창 말고 인벤토리 아래에 줄로 표현" — tools/exp_line.py · 셰이더 text.vsh rpgExpLine):
+     * 글꼴 rpg:expl — 바탕 U+E780 (256 × 4) · 흰 조각 U+E781 ~ (1 · 2 · 4 … 128 × 3). 가운데 오른쪽 EXPL_X 에 그리면 셰이더가 화면 너비 전체로 늘려 맨 아래에 붙임.
+     * 바닐라 경험치 막대 그림은 투명 (VanillaPack) · 레벨 숫자는 0 으로 보냄 (VanillaPackets — 초록 숫자가 안 나옴)
+     */
+    static final Identifier EXPL = Mmorpg.rpg("expl");
+    static final int EXPL_X = 4000, EXPL_W = 256;
+    static final char EXPL_FIRST = '\uE780';
+    static final int[] EXPL_STRIPS = {128, 64, 32, 16, 8, 4, 2, 1};
+    static final int EXP_GOLD = 0xFFC94A, EXP_MAX = 0xC79BFF, EXP_PCT = 0xE8D9A8;
+
+    static void expLine(Line l, int base, int fill, int rgb) {
+        if (fill < 0) return;
+        l.raw(EXPL, base + EXPL_X, String.valueOf(EXPL_FIRST), EXPL_W + 1, WHITE, 0);
+        int x = 0;
+        for (int w : EXPL_STRIPS) {
+            while (Math.min(fill, EXPL_W) - x >= w) {
+                char ch = (char) (EXPL_FIRST + 1 + Integer.numberOfTrailingZeros(w));
+                l.raw(EXPL, base + EXPL_X + x, String.valueOf(ch), w + 1, rgb, 0);
+                x += w;
+            }
+        }
     }
 
     /** 룬 칸 8 (SkillBar): 그림 = 룬 그림 (아이템 모델 이름 — 룬 텍스처와 같음), 테 = 등급 색 (모드 SkillBarHud.gradeColor) */
@@ -369,11 +400,11 @@ public final class VanillaHud {
     /** HUD 글자 (가운데 기준 자리 → + W / 2) + 알림 글자 */
     static Component build(int fill, int trailW, int absorbW, boolean warn, String hpText, String maxText, int armor, int level, int points,
                            VanillaInput.Mode mode, Slot[] runes, Slot[] jobs, String msg) {
-        return build(fill, trailW, absorbW, warn, hpText, maxText, armor, level, points, mode, runes, jobs, msg, List.of());
+        return build(fill, trailW, absorbW, warn, hpText, maxText, armor, level, points, mode, runes, jobs, msg, List.of(), -1, 0, "");
     }
 
     static Component build(int fill, int trailW, int absorbW, boolean warn, String hpText, String maxText, int armor, int level, int points,
-                           VanillaInput.Mode mode, Slot[] runes, Slot[] jobs, String msg, List<VanillaPartyHud.Frame> party) {
+                           VanillaInput.Mode mode, Slot[] runes, Slot[] jobs, String msg, List<VanillaPartyHud.Frame> party, int expFill, int expRgb, String expPct) {
         String m = drawableKeep(msg);
         int base = VanillaGui.width(m) / 2;
         Line l = new Line();
@@ -407,8 +438,12 @@ public final class VanillaHud {
         l.glyph(FONT, lx, "lv_badge_" + lw, WHITE);
         l.text(textFont(BADGE_D), lx + 4, "Lv", GOLD);
         l.text(textFont(BADGE_D), lx + 6 + VanillaGui.width("Lv"), lv, WHITE);
+        int qx = lx + lw + 3;
+        if (expPct != null && !expPct.isEmpty()) { // 2026-12-24 경험치 퍼센트 (레벨 배지 오른쪽 — 줄은 화면 맨 아래)
+            l.text(textFont(BADGE_D), qx, expPct, expRgb == EXP_MAX ? EXP_MAX : EXP_PCT);
+            qx += VanillaGui.width(expPct) + 4;
+        }
         if (points > 0) {
-            int qx = lx + lw + 3;
             l.glyph(FONT, qx, "point", WHITE);
             l.text(textFont(BADGE_D), qx + 17, "+" + points, YELLOW);
         }
@@ -422,6 +457,8 @@ public final class VanillaHud {
         }
         // 2026-12-03 파티 창 (가운데에서 아주 왼쪽에 그리면 셰이더가 화면 왼쪽 가장자리 가운데로 옮김 — VanillaPartyHud)
         VanillaPartyHud.draw(l, base, party);
+        // 2026-12-24 경험치 줄 (가운데에서 아주 오른쪽 — 셰이더가 화면 맨 아래 전체 너비로)
+        expLine(l, base, expFill, expRgb);
         // 알림 줄 (처음 자리부터 — 가운데 맞춤)
         l.move(0);
         if (!m.isEmpty()) l.text(textFont(MSG_D), 0, m, WHITE);

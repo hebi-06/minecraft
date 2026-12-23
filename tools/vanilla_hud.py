@@ -151,9 +151,12 @@ def main():
     skill_fonts, skill_glyphs = skill_sheets(chars, src)
     import nameplate_bar  # 2026-12-24 몬스터 머리 위 체력 막대 (글꼴 rpg:nbar — tools/nameplate_bar.py)
     skill_fonts.update(nameplate_bar.fonts(OUT))
+    import exp_line  # 2026-12-24 화면 맨 아래 경험치 줄 (글꼴 rpg:expl — tools/exp_line.py)
+    expl_fonts, expl_meta = exp_line.fonts(OUT)
+    skill_fonts.update(expl_fonts)
     meta = {"providers": providers, "glyphs": glyphs, "strips": STRIPS, "lv_widths": LV_WIDTHS, "fill_w": FILL_W,
             "skill_fonts": skill_fonts, "skill_glyphs": skill_glyphs, "skill_rows": SKILL_ROWS,
-            "nbar": {"first": nameplate_bar.FIRST, "inner": nameplate_bar.INNER, "width": nameplate_bar.W}}
+            "nbar": {"first": nameplate_bar.FIRST, "inner": nameplate_bar.INNER, "width": nameplate_bar.W}, "expl": expl_meta}
     with open(os.path.join(OUT, "hud.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, separators=(",", ":"))
     print("hud glyphs", len(glyphs), "providers", len(providers))

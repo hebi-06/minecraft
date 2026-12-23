@@ -72,6 +72,11 @@ public final class VanillaPackets {
             Packet<?> hud = VanillaHud.overlay(sp, p.text());
             if (hud != null) return hud;
         }
+        // 2026-12-24 경험치 줄 (VanillaHud.expLine — 사용자 "바닐라 레벨 창 말고 인벤토리 아래에 줄로"): 바닐라 초록 레벨 숫자가 안 나오게 레벨 0 으로
+        // (서버의 레벨 · 경험치는 그대로 — 화면 맨 아래 줄 · 레벨 배지가 보여 줌)
+        if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetExperiencePacket && VanillaClients.isVanilla(sp)) {
+            return new net.minecraft.network.protocol.game.ClientboundSetExperiencePacket(0F, 0, 0);
+        }
         // 2026-11-08 꾸미기: 다른 사람 · 마네킹의 장비 그림을 그 엔티티의 장식 모습으로 (VanillaCosmetics)
         if (packet instanceof ClientboundSetEquipmentPacket p) return VanillaCosmetics.equipment(sp, p);
         if (packet instanceof ClientboundSetHealthPacket p) {

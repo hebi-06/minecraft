@@ -54,11 +54,27 @@ vec3 rpgPartyFrame(vec3 p) {
     }
     return vec3(3.0 + local, top + ry, p.z);
 }
+
+// RPG BEGIN exp line (2026-12-24, server side: mmorpg.fabric.vanilla.VanillaHud.expLine)
+// The experience line is a few glyphs of the action bar drawn far to the right of the screen centre:
+//   x = floor(gui width / 2) + 4000 + local    (0 <= local <= 256, background 256 wide, fill strips on top)
+// They are stretched over the whole gui width and pinned to the bottom edge (4 px: background rows 0..4,
+// fill rows 1..4 - the glyph ascent puts them at action bar line y 0 and 1).
+vec3 rpgExpLine(vec3 p) {
+    if (ProjMat[3][3] != 1.0 || ProjMat[0][0] <= 0.0) return p;
+    float guiW = ceil(2.0 / ProjMat[0][0] - 0.01);
+    float guiH = ceil(2.0 / abs(ProjMat[1][1]) - 0.01);
+    float u = p.x - floor(guiW * 0.5);
+    if (u < 3800.0 || u > 4600.0) return p;
+    float local = clamp(u - 4000.0, 0.0, 256.0);
+    float ry = p.y - (guiH - 72.0);
+    return vec3(local / 256.0 * guiW, guiH - 4.0 + ry, p.z);
+}
 // RPG END
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-    gl_Position = ProjMat * ModelViewMat * vec4(rpgPartyFrame(Position), 1.0); // RPG
+    gl_Position = ProjMat * ModelViewMat * vec4(rpgExpLine(rpgPartyFrame(Position)), 1.0); // RPG
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
     sphericalVertexDistance = fog_spherical_distance(Position);
