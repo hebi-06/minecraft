@@ -1,0 +1,121 @@
+package mmorpg.fabric.social;
+
+import mmorpg.fabric.CombatPowers;
+import mmorpg.fabric.Notify;
+import mmorpg.fabric.RpgData;
+import mmorpg.fabric.Tasks;
+import mmorpg.fabric.ui.DialogForm;
+import mmorpg.fabric.ui.MenuForm;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 2026-12-24 플레이어 창 (사용자 피드백 "쉬프트 우클릭으로 상대 플레이어 정보 보고 친추 및 pvp 신청 파티 신청 가능하게"): 다른 플레이어를 Shift + 우클릭하면
+ * 그 사람의 레벨 · 직업 · 전투력과 단추 — 정보 자세히 · 친구 신청 (친구면 삭제) · 결투 신청 (하늘 결투장) · 파티 초대 · 거래 신청.
+ * 싸우는 중 (방금 맞음 — {@link #QUIET} 틱) 이면 열지 않음 (Shift + 우클릭 스킬 키와 겹치지 않게). 연 틱에는 같은 누름의 아이템 사용 (스킬) 을 쓰지 않음.
+ */
+public final class PlayerMenu {
+    private PlayerMenu() {}
+
+    static final int QUIET = 100;
+    private static final Map<UUID, Long> OPENED = new ConcurrentHashMap<>();
+
+    static void init() {
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp) || !(entity instanceof ServerPlayer target)) {
+                return InteractionResult.PASS;
+            }
+            if (!sp.isShiftKeyDown() || target == sp || sp.isSpectator() || target.isSpectator()) return InteractionResult.PASS;
+            if (Tasks.now() - mmorpg.fabric.skill.Kit.lastHurtTick(sp, null) < QUIET) return InteractionResult.PASS;
+            OPENED.put(sp.getUUID(), Tasks.now());
+            open(sp, target);
+            return InteractionResult.SUCCESS;
+        });
+    }
+
+    /** 방금 (이 틱 · 앞 틱) 플레이어 창을 열었는지 — 같은 Shift + 우클릭의 스킬 키를 쓰지 않게 (SkillKeys.onUse) */
+    public static boolean justOpened(ServerPlayer sp) {
+        Long at = OPENED.get(sp.getUUID());
+        return at != null && Tasks.now() - at <= 1;
+    }
+
+    /** 그 사람 창 */
+    public static void open(ServerPlayer sp, ServerPlayer target) {
+        String name = Social.nameOf(target);
+        boolean friend = Friends.isFriend(sp, target.getUUID());
+        mmorpg.core.Jobs.Job job = mmorpg.fabric.job.JobSystem.job(target);
+        long cp = safeCp(target);
+        String body = "§eLv." + target.experienceLevel + " §f" + (job == null ? "§7직업 없음" : job.name()) + "\n§7전투력 §6" + mmorpg.fabric.vanilla.VanillaGui.compact(cp)
+                + (friend ? "\n§a♥ 친구" : "") + (mmorpg.fabric.party.Parties.inParty(target.getUUID()) ? " §7· 파티 중" : "");
+        List<String> labels = new ArrayList<>();
+        List<Runnable> acts = new ArrayList<>();
+        labels.add("§f정보 자세히");
+        acts.add(() -> info(sp, target));
+        labels.add(friend ? "§4친구 삭제" : "§a♥ 친구 신청");
+        acts.add(() -> {
+            if (friend) Friends.remove(sp.level().getServer(), sp, target.getUUID());
+            else Friends.request(sp, target);
+        });
+        labels.add("§c⚔ 결투 신청 §7(하늘 결투장)");
+        acts.add(() -> mmorpg.fabric.duel.DuelSystem.requestTo(sp, target));
+        labels.add("§b파티 초대");
+        acts.add(() -> mmorpg.fabric.party.PartySystem.invite(sp, target));
+        labels.add("§6거래 신청");
+        acts.add(() -> Trades.request(sp, target));
+        MenuForm form = new MenuForm("§f" + name, body);
+        for (String l : labels) form.button(l);
+        form.button("§7닫기", DialogForm.BYE);
+        form.show(sp, sel -> {
+            if (sel < 0 || sel >= acts.size()) return;
+            ServerPlayer t = sp.level().getServer().getPlayerList().getPlayer(target.getUUID());
+            if (t == null) {
+                Notify.say(sp, "§7" + name + " 님이 나갔습니다.");
+                return;
+            }
+            acts.get(sel).run();
+        });
+    }
+
+    /** 정보 자세히 (레벨 · 직업 · 전투력 · 체력 · 공격력 · 방어 · 치명 · 스탯) */
+    static void info(ServerPlayer sp, ServerPlayer t) {
+        RpgData d = RpgData.of(t);
+        StringBuilder b = new StringBuilder();
+        mmorpg.core.Jobs.Job job = mmorpg.fabric.job.JobSystem.job(t);
+        b.append("§eLv.").append(t.experienceLevel).append(" §f").append(job == null ? "§7직업 없음" : job.name()).append('\n');
+        try {
+            CombatPowers.Sheet s = CombatPowers.of(t);
+            String hp = mmorpg.fabric.UnitLevels.at(t, () -> mmorpg.core.Units.text(t.getMaxHealth(), String.valueOf(Math.round(t.getMaxHealth()))));
+            String atk = mmorpg.fabric.UnitLevels.at(t, () -> mmorpg.core.Units.text(s.spec().attack(), String.valueOf(Math.round(s.spec().attack()))));
+            b.append("§7전투력 §6").append(mmorpg.fabric.vanilla.VanillaGui.compact(s.cp())).append('\n');
+            b.append("§7최대 체력 §f").append(hp).append(" §8· §7공격력 §f").append(atk).append('\n');
+            b.append("§7치명타 §f").append(Math.round(s.spec().critChance() * 100)).append("% §8· §7치명 피해 §f×")
+                    .append(mmorpg.core.Js.str(Math.round(s.spec().critMult() * 100) / 100.0)).append('\n');
+        } catch (RuntimeException e) {
+            mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] player info", e);
+        }
+        if (mmorpg.core.ArmorGear.enabled()) {
+            b.append("§7방어력 §f").append(Math.round(mmorpg.fabric.gear.ArmorSystem.defense(t))).append('\n');
+        }
+        b.append("§c힘 §f").append(d.str()).append(" §a민첩 §f").append(d.dex()).append(" §b마력 §f").append(d.intel()).append(" §6체력 §f").append(d.vit());
+        new DialogForm("§f" + Social.nameOf(t), b.toString()).choice("§7돌아가기", DialogForm.NEXT).choice("§7닫기", DialogForm.BYE).show(sp, sel -> {
+            ServerPlayer again = sp.level().getServer().getPlayerList().getPlayer(t.getUUID());
+            if (sel == 0 && again != null) open(sp, again);
+        });
+    }
+
+    private static long safeCp(ServerPlayer t) {
+        try {
+            return CombatPowers.of(t).cp();
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+}

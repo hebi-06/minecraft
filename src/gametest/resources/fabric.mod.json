@@ -57,6 +57,7 @@
       "mmorpg.fabric.test.RpgJobTimingTests",
       "mmorpg.fabric.test.RpgEconomyTests",
       "mmorpg.fabric.test.RpgStorageTests",
+      "mmorpg.fabric.test.RpgSocialTests",
       "mmorpg.fabric.test.RpgContainerToolsTests",
       "mmorpg.fabric.test.RpgJobTests",
       "mmorpg.fabric.test.RpgJobAdvanceTests",

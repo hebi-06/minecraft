@@ -110,7 +110,7 @@ public final class VanillaStats {
             mmorpg.fabric.Notify.sound(sp, net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.6F, 0.8F);
             g.refresh();
         });
-        g.set(5, 8, VanillaGui.named(mmorpg.fabric.ui.UiIcons.of("reset"), armed ? "§c§l스탯 초기화?" : "§e스탯 초기화", lore), cb);
+        g.set(5, 8, VanillaGui.ui("reset", armed ? "§c§l스탯 초기화?" : "§e스탯 초기화", lore), cb); // 창 그림 rpg:vui/reset
     }
 
     /** 시험용: 스탯 초기화 대기를 지움 */

@@ -243,6 +243,7 @@ public final class SkillKeys {
 
     /** 우클릭 · Shift + 우클릭 (무기의 아이템 사용 — RpgWeaponItem.use, 주 손): 끼운 스킬이 있으면 true (누르고 있는 동안 다시 온 것은 쓰지 않음) */
     public static boolean onUse(ServerPlayer sp) {
+        if (mmorpg.fabric.social.PlayerMenu.justOpened(sp)) return true; // 2026-12-24 같은 Shift + 우클릭으로 플레이어 창을 열었음 (스킬은 쓰지 않음)
         Key k = sp.isShiftKeyDown() ? Key.SHIFT_RMB : Key.RMB;
         if (!has(sp, k)) return false;
         Input in = input(sp);

@@ -1,0 +1,46 @@
+package mmorpg.fabric.test;
+
+import mmorpg.core.Economy;
+import mmorpg.fabric.economy.Wallet;
+import mmorpg.fabric.social.Friends;
+import mmorpg.fabric.social.Trades;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** 2026-12-24 사람 사이: 친구 (서로 목록) · 거래 (아이템 ↔ 골드 맞바꿈 · 골드가 모자라면 그대로) */
+public final class RpgSocialTests {
+    @GameTest(maxTicks = 20)
+    public void friendsBothWays(GameTestHelper h) {
+        ServerPlayer a = RpgEconomyTests.player(h);
+        ServerPlayer b = RpgEconomyTests.player(h);
+        Friends.testBefriend(a, b);
+        h.assertTrue(Friends.isFriend(a, b.getUUID()) && Friends.isFriend(b, a.getUUID()), "friends both ways");
+        Friends.remove(h.getLevel().getServer(), a, b.getUUID());
+        h.assertTrue(!Friends.isFriend(a, b.getUUID()) && !Friends.isFriend(b, a.getUUID()), "removed both ways (online)");
+        h.getLevel().getServer().getPlayerList().remove(a);
+        h.getLevel().getServer().getPlayerList().remove(b);
+        h.succeed();
+    }
+
+    @GameTest(maxTicks = 20)
+    public void tradeSwapsItemsAndGold(GameTestHelper h) {
+        ServerPlayer a = RpgEconomyTests.player(h);
+        ServerPlayer b = RpgEconomyTests.player(h);
+        a.getInventory().setItem(3, new ItemStack(Items.DIAMOND, 5));
+        Wallet.set(b, Economy.Kind.GOLD, 40);
+        // 골드가 모자라면 (50 > 40) 맞바꾸지 않고 아이템은 돌려받음
+        h.assertTrue(!Trades.testSwap(a, b, 3, 50), "not enough gold → no trade");
+        h.assertTrue(RpgEconomyTests.count(a, Items.DIAMOND) == 5 && Wallet.get(b, Economy.Kind.GOLD) == 40, "nothing moved");
+        int slot = -1;
+        for (int i = 0; i < 36; i++) if (a.getInventory().getItem(i).is(Items.DIAMOND)) slot = i;
+        h.assertTrue(Trades.testSwap(a, b, slot, 30), "trade done");
+        h.assertTrue(RpgEconomyTests.count(a, Items.DIAMOND) == 0 && RpgEconomyTests.count(b, Items.DIAMOND) == 5, "diamonds moved");
+        h.assertTrue(Wallet.get(a, Economy.Kind.GOLD) == 30 && Wallet.get(b, Economy.Kind.GOLD) == 10, "gold moved " + Wallet.get(a, Economy.Kind.GOLD));
+        h.getLevel().getServer().getPlayerList().remove(a);
+        h.getLevel().getServer().getPlayerList().remove(b);
+        h.succeed();
+    }
+}

@@ -180,6 +180,7 @@ public final class DuelSystem {
             server = null;
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
+        DuelArena.init();
     }
 
     // ------------------------------------------------------------ 찾기 · 확인
@@ -547,6 +548,7 @@ public final class DuelSystem {
         GRACE_UNTIL.remove(b.getUUID());
         long start = Tasks.now() + COUNTDOWN;
         int token = Duels.set(a, b, start);
+        DuelArena.enter(a, b); // 2026-12-24 하늘 결투장으로 (필드 세계 — 빈 결투장이 없으면 그 자리)
         int pct = (int) Math.round((1 - MULT) * 100);
         int secs = Math.max(1, Math.round(COUNTDOWN / 20F));
         for (ServerPlayer[] po : new ServerPlayer[][] {{a, b}, {b, a}}) {
@@ -591,6 +593,7 @@ public final class DuelSystem {
         Duels.Duel d = Duels.clear(id);
         if (d == null) return false;
         MinecraftServer s = server;
+        DuelArena.leave(s, id, d.partner()); // 2026-12-24 결투장에서 3초 뒤 원래 자리로
         ServerPlayer me = player(s, id);
         ServerPlayer other = player(s, d.partner());
         String myName = me != null ? nameOf(me) : name != null ? name : "상대";
