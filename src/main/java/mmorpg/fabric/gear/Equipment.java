@@ -211,7 +211,7 @@ public final class Equipment {
                 cur = ItemStack.EMPTY;
             }
         }
-        if (cur.isEmpty() && !sp.getTags().contains(OFF_TAG)) {
+        if (cur.isEmpty() && !sp.entityTags().contains(OFF_TAG)) {
             int from = firstWeapon(sp, inv);
             if (from >= 0) {
                 ItemStack w = inv.getItem(from).copy();
@@ -225,7 +225,7 @@ public final class Equipment {
                 SkillFx.playFor(sp, "item.armor.equip_iron", 1.15, 0.8);
             }
         }
-        if (!sp.getTags().contains(GUIDE_TAG)) {
+        if (!sp.entityTags().contains(GUIDE_TAG)) {
             sp.addTag(GUIDE_TAG);
             sp.sendSystemMessage(Component.literal(mmorpg.fabric.BedrockText.toJava("§6[장비] §f무기 · 갑옷은 이제 §eShift + F → 장비§f에서만 낍니다. "
                     + "§7장착한 무기는 핫바 §f9번 칸§7에 고정되고, 다른 칸에 든 무기로는 싸울 수 없습니다.")));

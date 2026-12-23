@@ -1119,7 +1119,7 @@ public final class RpgGearTests {
             inv.setItem(4, ItemStack.EMPTY);
             inv.setSelectedSlot(S);
             // 직접 빼기 → 주운 것은 빈 무기 칸에 안 들어감 · 다시 끼지 않음
-            h.assertTrue(mmorpg.fabric.gear.Equipment.unequip(sp) && inv.getItem(S).isEmpty() && sp.getTags().contains("mmorpg.weapon_off"), "unequip to the bag");
+            h.assertTrue(mmorpg.fabric.gear.Equipment.unequip(sp) && inv.getItem(S).isEmpty() && sp.entityTags().contains("mmorpg.weapon_off"), "unequip to the bag");
             for (int i = 0; i < S; i++) if (inv.getItem(i).isEmpty()) inv.setItem(i, new ItemStack(Items.DIRT));
             h.assertTrue(inv.getFreeSlot() != S, "free slot search skips the weapon slot " + inv.getFreeSlot());
             mmorpg.fabric.gear.Equipment.check(sp);
