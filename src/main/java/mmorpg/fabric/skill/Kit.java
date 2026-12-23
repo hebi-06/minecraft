@@ -69,6 +69,7 @@ public final class Kit {
     public static BiPredicate<ServerPlayer, Player> duelPartner = (a, b) -> false;
 
     static void init() {
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(Kit::glideTick); // 2026-12-24 매끄러운 움직임
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer sp) {
                 LIVES.merge(sp.getUUID(), 1, Integer::sum);
@@ -474,6 +475,7 @@ public final class Kit {
         if (e.isRemoved() || !(e.level() instanceof ServerLevel level)) return false;
         AABB box = e.getBoundingBox().move(loc.x - e.getX(), loc.y - e.getY(), loc.z - e.getZ());
         if (!level.noCollision(e, box)) return false;
+        if (e instanceof ServerPlayer sp && smooth(sp) && glide(sp, loc)) return true; // 2026-12-24 매끄러운 움직임 (속도로)
         if (e instanceof ServerPlayer sp) {
             return sp.teleportTo(level, loc.x, loc.y, loc.z, Relative.ROTATION, 0F, 0F, false);
         }
@@ -487,10 +489,92 @@ public final class Kit {
         if (e.isRemoved() || !(e.level() instanceof ServerLevel level)) return false;
         AABB box = e.getBoundingBox().move(loc.x - e.getX(), loc.y - e.getY(), loc.z - e.getZ());
         if (!level.noCollision(e, box)) return false;
+        // 2026-12-24 매끄러운 움직임: 이어지는 마디는 속도로 · 시선은 첫 마디에만 (틱마다 시선을 돌리면 화면이 20번 끊김)
+        if (e instanceof ServerPlayer sp && smooth(sp)) {
+            Vec3 v = glideVel(sp, loc);
+            if (v != null) {
+                // 시선은 첫 마디에만 (자리 · 속도는 그대로 — 상대 0 으로 보내고, 그 뒤 속도 패킷)
+                if (!gliding(sp)) sp.teleportTo(level, 0, 0, 0, java.util.EnumSet.of(Relative.X, Relative.Y, Relative.Z, Relative.DELTA_X, Relative.DELTA_Y,
+                        Relative.DELTA_Z), yRot, xRot, false);
+                applyGlide(sp, loc, v);
+                return true;
+            }
+        }
         boolean ok = e.teleportTo(level, loc.x, loc.y, loc.z, java.util.Set.of(), yRot, xRot, false);
         e.setYHeadRot(yRot);
         if (!(e instanceof ServerPlayer)) e.setDeltaMovement(Vec3.ZERO);
         return ok;
+    }
+
+    // ------------------------------------------------------------ 2026-12-24 매끄러운 움직임 (속도로 — 모드 없는 클라이언트)
+
+    /**
+     * 사용자 피드백 "1인칭 대쉬가 끊김" · "모션이 딱딱함 — 도약 같은 스킬이 매끄럽게 진행되지 않고 딱딱하게 움직임": 스킬의 이동 (moveTo 를 틱마다 — 한 틱 한 마디) 을
+     * 모드 없는 클라이언트 플레이어에게는 순간이동 대신 속도로 보냄 (클라이언트가 틱 사이를 이어 그림 — 순간이동은 틱마다 몸 · 화면이 뚝뚝 끊김).
+     * 한 마디가 {@link #GLIDE_MAX} 칸 넘음 (순간이동 스킬) 이면 예전처럼 옮김. 마디가 끊기면 다음 틱에 가로 속도를 멈춤 (미끄러지지 않게)
+     */
+    static final double GLIDE_MAX = 3.2;
+
+    record Glide(Vec3 target, Vec3 vel, long tick) {}
+
+    private static final Map<UUID, Glide> GLIDES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 시험 · 운영: 끄면 예전처럼 순간이동 */
+    public static boolean smoothMoves = true;
+
+    static boolean smooth(ServerPlayer sp) {
+        return smoothMoves && sp.connection != null && !sp.isPassenger() && sp.isAlive() && mmorpg.fabric.vanilla.VanillaClients.isVanilla(sp);
+    }
+
+    /** 지난 틱에 마디가 있었는지 (이어지는 움직임) */
+    static boolean gliding(ServerPlayer sp) {
+        Glide g = GLIDES.get(sp.getUUID());
+        return g != null && g.tick() >= Tasks.now() - 1;
+    }
+
+    /** 다음 마디를 속도로 (이 틱 안에 같은 사람에게 두 번이면 마지막 것) — 너무 멀면 false (순간이동) */
+    static boolean glide(ServerPlayer sp, Vec3 loc) {
+        Vec3 v = glideVel(sp, loc);
+        if (v == null) return false;
+        applyGlide(sp, loc, v);
+        return true;
+    }
+
+    /** 이 마디의 속도 (앞 마디의 목표에서 — 서버의 자리는 클라이언트보다 늦어서 쓰지 않음). 너무 멀면 null */
+    static Vec3 glideVel(ServerPlayer sp, Vec3 loc) {
+        long now = Tasks.now();
+        Glide g = GLIDES.get(sp.getUUID());
+        Vec3 from = g != null && g.tick() >= now - 1 ? (g.tick() == now ? g.target().subtract(g.vel()) : g.target()) : sp.position();
+        Vec3 v = loc.subtract(from);
+        if (v.length() > GLIDE_MAX) {
+            GLIDES.remove(sp.getUUID());
+            return null;
+        }
+        return v;
+    }
+
+    static void applyGlide(ServerPlayer sp, Vec3 loc, Vec3 v) {
+        sp.setDeltaMovement(v);
+        syncVelocity(sp);
+        sp.fallDistance = 0;
+        GLIDES.put(sp.getUUID(), new Glide(loc, v, Tasks.now()));
+    }
+
+    /** 틱 끝: 이번 틱에 마디가 없던 사람은 가로 속도를 멈춤 (떨어지는 중이면 세로는 그대로) */
+    private static void glideTick(net.minecraft.server.MinecraftServer server) {
+        if (GLIDES.isEmpty()) return;
+        long now = Tasks.now();
+        for (var it = GLIDES.entrySet().iterator(); it.hasNext(); ) {
+            var en = it.next();
+            if (en.getValue().tick() >= now) continue;
+            it.remove();
+            ServerPlayer sp = server.getPlayerList().getPlayer(en.getKey());
+            if (sp == null || sp.isRemoved()) continue;
+            Vec3 v = en.getValue().vel();
+            sp.setDeltaMovement(0, Math.min(0, v.y), 0);
+            syncVelocity(sp);
+            sp.fallDistance = 0;
+        }
     }
 
     /** from 에서 to 를 보는 회전 {yRot, xRot} (자바: yRot 0 = 남쪽 +z, xRot + = 아래) */
