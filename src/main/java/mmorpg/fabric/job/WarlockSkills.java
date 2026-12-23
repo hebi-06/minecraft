@@ -743,7 +743,8 @@ final class WarlockSkills {
                 List<LivingEntity> hit = new ArrayList<>();
                 for (LivingEntity e : Kit.around(sp, c, r, 3)) if (e.isAlive() && !e.isRemoved()) hit.add(e);
                 ch.pulse(hit, ii);
-                SkillFx.shock(lv, V.up(c, 0.1), BLOOD, r * 1.1, 0.35);
+                // 2026-12-23 사용자 "피의 사슬은 회색이 아니라 피와 같은 적색임": 고동마다의 충격파 고리 (rpg:shock_ring) 는 사제 계열 칠한 빛 (분홍 · 흰빛 · 금빛 불티) 으로
+                // 그려져 뺌 — 고동은 사슬의 부풂 · 피 튐 (Chains.pulse) 으로
                 if (ii == 0) {
                     SkillFx.play(lv, "block.chain.break", c, 0.6, 1.0);
                     SkillFx.play(lv, "entity.warden.heartbeat", c, 0.9, 0.9);
@@ -932,7 +933,7 @@ final class WarlockSkills {
                     + "% · 스킬 강화 (체력 소모 ×" + k.num("costUp", 1.5) + ")");
             JobFx14.pool(lv, V.up(c, 0.06), r, 6, 2, 0.6, false, Opt.of("alpha", 0.9), BLOOD, BLOOD_CORE);
             RuneKit.novaRing(lv, c, 0.8, r * 1.6 / 0.8 - 1, BLOOD, BLOOD_CORE, Opt.of("life", 0.55));
-            SkillFx.shock(lv, V.up(c, 0.1), BLOOD, r * 2.0, 0.6);
+            JobFx14.pool(lv, V.up(c, 0.05), r * 1.3, 0, 2, 0.6, false, Opt.of("alpha", 0.9), BLOOD, BLOOD_CORE); // 2026-12-23 충격파 고리 (사제 칠한 빛 — 분홍 · 금빛) 대신 핏물
             Ult.flash(lv, c, BLOOD_CORE, Opt.empty(), sp);
             SkillFx.sparks(lv, V.up(c, 1.0), BLOOD_CORE, 40, 9.0);
             SkillFx.play(lv, "entity.generic.explode", c, 0.6, 1.0);

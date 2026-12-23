@@ -37,34 +37,35 @@ public final class RpgBalanceProbe {
     private static final Logger LOG = LoggerFactory.getLogger("mmorpg-balance");
 
     /** 직업 스킬 · 룬을 재는 틱 */
-    static final int FULL_TICKS = 400;
+    static final int FULL_TICKS = 1200; // 60초 — 궁극기 (60초 쿨) 를 한 번만 세게 (20초 창은 궁극기를 3배로 셈)
+    static final int BURST_TICKS = 200; // 10초 — 정예 몬스터 몫 (처음 몰아치는 딜)
 
-    @GameTest(maxTicks = 500)
+    @GameTest(maxTicks = 1300)
     public void balance10(GameTestHelper h) {
         run(h, 10);
     }
 
-    @GameTest(maxTicks = 500)
+    @GameTest(maxTicks = 1300)
     public void balance20(GameTestHelper h) {
         run(h, 20);
     }
 
-    @GameTest(maxTicks = 500)
+    @GameTest(maxTicks = 1300)
     public void balance30(GameTestHelper h) {
         run(h, 30);
     }
 
-    @GameTest(maxTicks = 500)
+    @GameTest(maxTicks = 1300)
     public void balance40(GameTestHelper h) {
         run(h, 40);
     }
 
-    @GameTest(maxTicks = 500)
+    @GameTest(maxTicks = 1300)
     public void balance50(GameTestHelper h) {
         run(h, 50);
     }
 
-    @GameTest(maxTicks = 500)
+    @GameTest(maxTicks = 1300)
     public void balance60(GameTestHelper h) {
         run(h, 60);
     }
@@ -126,9 +127,11 @@ public final class RpgBalanceProbe {
         int interval = mmorpg.core.Motions.attackInterval(speed);
         double basicDps = hitAvg * 20.0 / interval;
         int[] t = {0};
+        double[] burst = {0};
         // 직업 스킬 · 룬만 (20초 — 쓸 수 있을 때마다)
         h.onEachTick(() -> {
             int k = t[0]++;
+            if (k == BURST_TICKS) burst[0] = TestDummies.dealt(z);
             if (k > FULL_TICKS + 5) return;
             face(sp, z);
             if (k % 20 == 0) mmorpg.fabric.RpgHealth.healFull(sp);
@@ -137,10 +140,11 @@ public final class RpgBalanceProbe {
         });
         h.runAfterDelay(FULL_TICKS + 30, () -> {
             double skillDps = TestDummies.dealt(z) / (FULL_TICKS / 20.0);
+            double skillBurst = burst[0] / (BURST_TICKS / 20.0);
             ArmorGear.Island i = ArmorGear.islandAtMost(lv);
-            LOG.info("[balance] lv={} job={} weapon={} armor={}:{} stats=str{}/dex{} hit={} crit={} critMult={} hitAvg={} speed={} interval={} basicDps={} skillDps={} total={} runes={} maxHp={}",
+            LOG.info("[balance] lv={} job={} weapon={} armor={}:{} stats=str{}/dex{} hit={} crit={} critMult={} hitAvg={} speed={} interval={} basicDps={} skillDps={} skillBurst={} total={} runes={} maxHp={}",
                     lv, job, w.id(), i == null ? "-" : i.key(), concept, (int) Math.round(pts * 0.45), pts - (int) Math.round(pts * 0.45), r1(hit), r1(crit * 100), r1(critMult),
-                    r1(hitAvg), r1(speed), interval, r1(basicDps), r1(skillDps), r1(basicDps + skillDps), rs.size(), r1(sp.getMaxHealth()));
+                    r1(hitAvg), r1(speed), interval, r1(basicDps), r1(skillDps), r1(skillBurst), r1(basicDps + skillDps), rs.size(), r1(sp.getMaxHealth()));
             h.assertTrue(basicDps > 0 && skillDps > 0, "dealt damage: basic " + basicDps + " · skills " + skillDps);
             RpgJobTests.cleanup(sp);
             z.discard();

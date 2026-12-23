@@ -12,8 +12,13 @@ import mmorpg.fabric.Tasks;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.vanilla.Cutscene;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * 2026-12-23 보스 입장 연출 (사용자 "모든 보스들 입장했을때 보스 입장 연출이 나왔으면 좋겠음 신들처럼" · 고름 "들어갈 때마다 전체" · "전체로 보여준는데 스킵할수
@@ -75,7 +80,7 @@ public final class BossIntro {
         if (who.isEmpty()) return false;
         boolean hold = !ownArrival(enc.def);
         Frame f = frame(enc, who);
-        List<Cutscene.Shot> shots = shots(f);
+        List<Cutscene.Shot> shots = shots(enc.dim, f);
         List<Cutscene.Line> lines = List.of(new Cutscene.Line(ROAR_AT + 2, LENGTH - 2, null, card(enc.def)));
         if (hold) {
             enc.state = "intro";
@@ -207,8 +212,47 @@ public final class BossIntro {
         return new Vec3(c.x + dir.x * dist, c.y + up, c.z + dir.z * dist);
     }
 
-    /** 컷 셋 (+ 도는 컷은 둘로 — 활처럼 돌게) */
-    static List<Cutscene.Shot> shots(Frame k) {
+    /**
+     * 카메라 자리가 막히면 (블록 안 · 보는 곳까지 블록이 가림 — CI 51360205222 허수아비 킹 영상: 낮게 도는 컷이 짚단 블록 안을 지남) 비킨 자리: 0.75칸씩 올려 보고 (6칸까지),
+     * 그래도 막히면 보는 곳 쪽으로 다가가며 1칸 위
+     */
+    static Vec3 clear(ServerLevel level, Vec3 eye, Vec3 look) {
+        if (level == null) return eye;
+        for (int i = 0; i <= 8; i++) {
+            Vec3 e = eye.add(0, i * 0.75, 0);
+            if (open(level, e) && sight(level, e, look)) return e;
+        }
+        for (double f = 0.85; f >= 0.3; f -= 0.11) {
+            Vec3 e = look.add(eye.subtract(look).scale(f)).add(0, 1.0, 0);
+            if (open(level, e) && sight(level, e, look)) return e;
+        }
+        return eye.add(0, 4, 0);
+    }
+
+    /** 눈 자리 둘레 (0.3칸) 가 비었는지 */
+    static boolean open(ServerLevel level, Vec3 p) {
+        for (double dx : new double[] {-0.3, 0.3}) {
+            for (double dz : new double[] {-0.3, 0.3}) {
+                for (double dy : new double[] {-0.3, 0.3}) {
+                    BlockPos b = BlockPos.containing(p.x + dx, p.y + dy, p.z + dz);
+                    if (!level.getBlockState(b).getCollisionShape(level, b).isEmpty()) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** 눈 자리에서 보는 곳까지 블록이 가리지 않는지 (보는 곳 바로 앞 1칸은 봐 줌 — 보스 몸 둘레 바닥) */
+    static boolean sight(ServerLevel level, Vec3 eye, Vec3 look) {
+        Vec3 d = look.subtract(eye);
+        double len = d.length();
+        if (len < 1.2) return true;
+        Vec3 end = eye.add(d.scale((len - 1.0) / len));
+        return level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
+    }
+
+    /** 컷 셋 (+ 도는 컷은 둘로 — 활처럼 돌게) · 블록에 막힌 카메라 자리는 비킴 ({@link #clear}) */
+    static List<Cutscene.Shot> shots(ServerLevel level, Frame k) {
         List<Cutscene.Shot> out = new ArrayList<>();
         Vec3 c = k.c();
         double h = k.h();
@@ -219,18 +263,22 @@ public final class BossIntro {
         a0 = new Vec3(a0.x + k.s().x * d * 0.8, a0.y, a0.z + k.s().z * d * 0.8);
         Vec3 a1 = at(c, k.f(), far * 0.92, h + 4.5);
         a1 = new Vec3(a1.x - k.s().x * d * 0.2, a1.y, a1.z - k.s().z * d * 0.2);
-        out.add(new Cutscene.Shot(a0, a1, at(c, k.f(), 0, h * 0.45), at(c, k.f(), 0, h * 0.5), 36));
+        Vec3 la0 = at(c, k.f(), 0, h * 0.45);
+        Vec3 la1 = at(c, k.f(), 0, h * 0.5);
+        out.add(new Cutscene.Shot(clear(level, a0, la0), clear(level, a1, la1), la0, la1, 36));
         // ② 낮게 돌며 올려다봄 (55° → 30° → 5°)
         Vec3 look = at(c, k.f(), 0, h * 0.7);
-        Vec3 b0 = at(c, turn(k.f(), 55), d * 1.15, 0.9);
-        Vec3 b1 = at(c, turn(k.f(), 30), d * 1.1, 0.9);
-        Vec3 b2 = at(c, turn(k.f(), 5), d * 1.05, 1.0);
+        Vec3 b0 = clear(level, at(c, turn(k.f(), 55), d * 1.15, 0.9), look);
+        Vec3 b1 = clear(level, at(c, turn(k.f(), 30), d * 1.1, 0.9), look);
+        Vec3 b2 = clear(level, at(c, turn(k.f(), 5), d * 1.05, 1.0), look);
         out.add(Cutscene.Shot.linear(b0, b1, look, look, 16));
         out.add(Cutscene.Shot.linear(b1, b2, look, look, 16));
         // ③ 얼굴 쪽으로 다가감 (포효 · 제목 카드)
-        Vec3 c0 = at(c, turn(k.f(), 5), d, Math.max(1.2, h * 0.55));
-        Vec3 c1 = at(c, k.f(), d * 0.72, Math.max(1.4, h * 0.7));
-        out.add(new Cutscene.Shot(c0, c1, at(c, k.f(), 0, h * 0.75), at(c, k.f(), 0, h * 0.85), LENGTH - 68));
+        Vec3 lc0 = at(c, k.f(), 0, h * 0.75);
+        Vec3 lc1 = at(c, k.f(), 0, h * 0.85);
+        Vec3 c0 = clear(level, at(c, turn(k.f(), 5), d, Math.max(1.2, h * 0.55)), lc0);
+        Vec3 c1 = clear(level, at(c, k.f(), d * 0.72, Math.max(1.4, h * 0.7)), lc1);
+        out.add(new Cutscene.Shot(c0, c1, lc0, lc1, LENGTH - 68));
         return out;
     }
 }

@@ -249,15 +249,13 @@ final class VanillaProbe {
             // 왼손에 사막 섬 큐브를 들고 초월이 나오게 굴려 엶 (색 오름 · 터짐 사진) → 갑옷 하나가 가방으로 → 치우고 원래 장면으로
             case 900 -> {
                 List<mmorpg.core.ArmorGear.Island> isles = mmorpg.core.ArmorGear.cubeIslands();
-                // 2026-12-23 등급 큐브: 둘째 줄 = 사막 섬 일반 ~ 초월 + 예전 큐브 넷, 셋째 줄 = 섬 아홉의 초월, 넷째 줄 = 섬 아홉의 고귀
+                // 2026-12-23 등급 큐브: 둘째 줄 = 사막 섬 일반 ~ 초월 + 예전 큐브 넷, 셋째 줄 = 섬 아홉의 초월 (넷째 줄은 비움 — 다음 칸에서 연 갑옷이 들어올 자리,
+                // CI 51360205222: 가방이 가득 차 "two transcend armor pieces from two cubes" 가 실패했음)
                 List<String> gs = mmorpg.core.ArmorGear.cubeGrades();
                 mmorpg.core.ArmorGear.Island sands = mmorpg.core.ArmorGear.island("sands");
                 for (int i = 0; i < gs.size(); i++) p.getInventory().setItem(9 + i, mmorpg.fabric.gear.GearCubes.stack(sands, gs.get(i), 1 + i));
                 for (int i = 0; i < 4 && i < isles.size(); i++) p.getInventory().setItem(14 + i, mmorpg.fabric.gear.GearCubes.stack(isles.get(i), 1 + i));
-                for (int i = 0; i < 9 && i < isles.size(); i++) {
-                    p.getInventory().setItem(18 + i, mmorpg.fabric.gear.GearCubes.stack(isles.get(i), "transcend", 1));
-                    p.getInventory().setItem(27 + i, mmorpg.fabric.gear.GearCubes.stack(isles.get(i), "noble", 2));
-                }
+                for (int i = 0; i < 9 && i < isles.size(); i++) p.getInventory().setItem(18 + i, mmorpg.fabric.gear.GearCubes.stack(isles.get(i), i % 2 == 0 ? "transcend" : "hero", 1));
                 check("cube items for every island", isles.size() == 12 && p.getInventory().getItem(9).getItem() instanceof mmorpg.fabric.gear.GearCubeItem);
                 check("graded cubes", gs.size() == 5 && p.getInventory().getItem(13).getItem() instanceof mmorpg.fabric.gear.GearCubeItem c && "transcend".equals(c.grade()));
                 say(p, "inv 02b_cubes");
