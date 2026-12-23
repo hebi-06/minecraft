@@ -3269,6 +3269,8 @@ final class VanillaProbe {
         p.getInventory().setSelectedSlot(8);
         p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(8)); // 2026-12-23 장비 칸: 무기 = 9번 칸
         mmorpg.fabric.job.JobSystem.setJob(p, j.id());
+        // 2026-12-23 기억의 조각 (2026-12-21 — 칸 i 는 기억 i + 1 까지): 영상 사람은 기억 다섯 (CI 51342987120 — 워록 영상의 2 ~ 5번 칸이 "기억" 잠김으로 안 나갔음)
+        mmorpg.fabric.quest.Memories.set(p, 5);
         mmorpg.fabric.job.JobSkills.resetCooldowns(p);
         mmorpg.fabric.rune.RuneCast.resetCooldowns(p);
         mmorpg.fabric.RpgHealth.healFull(p);

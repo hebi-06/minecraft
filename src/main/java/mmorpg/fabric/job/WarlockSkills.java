@@ -213,7 +213,7 @@ final class WarlockSkills {
     private static void flySpear(ServerPlayer sp, String life, Vec3 from, LivingEntity e, int flight, int s, int n) {
         ServerLevel level = sp.level();
         Vfx.Fx fx = RuneProps.fx(level, from, flight + 8);
-        double sc = RuneProps.scaleFor(1.5, SPEAR_LEN);
+        double sc = RuneProps.scaleFor(1.7, SPEAR_LEN);
         Vec3 f0 = Kit.facingOf(sp);
         Vec3 side = V.rightOf(f0);
         double lean = n <= 1 ? 0 : (s / (double) (n - 1) - 0.5) * 2;
@@ -278,7 +278,7 @@ final class WarlockSkills {
             this.life = life;
             this.run = run;
             this.end = end;
-            this.sc = RuneProps.scaleFor(rev ? 1.45 : 1.25, SPEAR_LEN);
+            this.sc = RuneProps.scaleFor(rev ? 1.85 : 1.6, SPEAR_LEN);
             this.fx = RuneProps.fx(sp.level(), sp.position(), end + 12);
             for (int i = 0; i < N; i++) {
                 back[i] = 2 + i;
@@ -287,21 +287,24 @@ final class WarlockSkills {
             fx.each(1, end, 1, this::step);
         }
 
-        /** 자리 i 의 곳 (등 뒤 · 어깨 위 부채꼴) */
+        /**
+         * 자리 i 의 곳: 어깨 뒤 (0.85칸 뒤 · 높이 1.35) 를 가운데로 한 넓은 아치 (반지름 1.45 — 양 끝은 어깨 바깥 1.4칸 · 꼭대기는 머리 위 1칸). CI 51342987120 영상: 머리
+         * 둘레 좁은 줄 (±0.9칸 · 높이 차 0.3) 은 머리에 겹쳐 막대 다발처럼 보였음
+         */
         Vec3 slot(int i) {
             Vec3 f = Kit.facingOf(sp);
             Vec3 r = V.rightOf(f);
-            double a = Math.toRadians(-62.5 + i * 25);
-            Vec3 base = V.add(V.up(sp.position(), 1.5), f, -0.62);
-            return V.add(V.add(base, r, Math.sin(a) * 1.05), V.UP, Math.cos(a) * 0.55);
+            double a = Math.toRadians(-75 + i * 30);
+            Vec3 base = V.add(V.up(sp.position(), 1.35), f, -0.85);
+            return V.add(V.add(base, r, Math.sin(a) * 1.45), V.UP, Math.cos(a) * 1.0);
         }
 
-        /** 자리 i 의 창 방향 (촉이 보는 쪽 앞 위 · 바깥으로 조금 벌어짐) */
+        /** 자리 i 의 창 방향: 촉이 보는 쪽 (앞) — 아치 바깥 쪽으로 조금 벌어지고 조금 위로 (쏘기 전 겨눈 창들) */
         Quaternionf rot(int i) {
             Vec3 f = V.unit(sp.getViewVector(1F));
             Vec3 r = V.rightOf(Kit.facingOf(sp));
-            double a = Math.toRadians(-62.5 + i * 25);
-            Vec3 d = V.unit(V.add(V.add(f, r, Math.sin(a) * 0.35), V.UP, 0.25 + Math.cos(a) * 0.15));
+            double a = Math.toRadians(-75 + i * 30);
+            Vec3 d = V.unit(V.add(V.add(f, r, Math.sin(a) * 0.22), V.UP, 0.12 + Math.cos(a) * 0.12));
             return RuneProps.along(d, sideOf(d));
         }
 
