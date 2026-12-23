@@ -191,6 +191,8 @@ final class VanillaPack {
                         "{\"model\":{\"type\":\"minecraft:model\",\"model\":\"" + model + "\"},\"oversized_in_gui\":true}");
             }
             glyphFonts(builder, dir, gson);
+            // 2026-12-23 이동 창 핀 (rpg:vui/pin_<종류> — tools/vanilla_travel.py)
+            spriteModels(builder, dir.resolve("pins"), "vui", false);
             cineFonts(builder, dir.resolve("cine"), gson);
             mapFonts(builder, dir.resolve("map"), gson);
             hudFonts(builder, dir.resolve("hud"), rows, numRows, nums.get("space").getAsInt(), gson);

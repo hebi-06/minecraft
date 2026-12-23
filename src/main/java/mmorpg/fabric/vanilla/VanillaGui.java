@@ -70,7 +70,12 @@ public final class VanillaGui {
         TALK_F1("talk_f1"), TALK_F2("talk_f2"), TALK_F3("talk_f3"), TALK_F4("talk_f4"),
         TALK_N1("talk_n1"), TALK_N2("talk_n2"), TALK_N3("talk_n3"), TALK_N4("talk_n4"),
         /** 2026-12-23 퀘스트 창 (quest.QuestWindow — 메인 카드 · 퀘스트 줄 다섯 · 자세히 상자 · 단추 다섯) */
-        QUEST("quest_log");
+        QUEST("quest_log"),
+        /** 2026-12-23 섬 안 이동 창 (field.TravelWindow — tools/vanilla_travel.py: 섬 지도 · 빠른 줄 셋 · 단추 둘) */
+        TRAVEL_MIDGARD("travel/travel_midgard"), TRAVEL_HARVEST("travel/travel_harvest"), TRAVEL_SANDS("travel/travel_sands"),
+        TRAVEL_TIDES("travel/travel_tides"), TRAVEL_THUNDER("travel/travel_thunder"), TRAVEL_FROST("travel/travel_frost"),
+        TRAVEL_MUSPEL("travel/travel_muspel"), TRAVEL_RIFT("travel/travel_rift"), TRAVEL_SAGE("travel/travel_sage"),
+        TRAVEL_SHIELDWALL("travel/travel_shieldwall"), TRAVEL_SNOWCROWN("travel/travel_snowcrown"), TRAVEL_CAPE("travel/travel_cape");
 
         public final String file;
 
@@ -80,6 +85,12 @@ public final class VanillaGui {
 
         public char glyph() {
             return (char) ('\uE000' + ordinal());
+        }
+
+        /** 그 섬 (묶음 id) 의 이동 창 바탕 — 없으면 null */
+        public static Bg travel(String island) {
+            for (Bg b : values()) if (b.file.equals("travel/travel_" + island)) return b;
+            return null;
         }
     }
 

@@ -2287,8 +2287,8 @@ final class VanillaProbe {
      * 2026-12-23 항구 뱃사공 (섬 맵 세계): 한마당 뱃사공 앞에 서서 (보는 쪽 = 뱃사공 머리) — 먼저 응답 없이 닫힌 창 (Forms 에 남은 것 — 대화창이 응답 없이 닫힌 경우와
      * 같음) 을 만들고 → 진짜 우클릭 → 세계 지도 쪽이 열림 → 농장 섬 칸을 누름 → 1초 뒤 농장 섬 항구에 내림.
      */
-    /** 항구 장면: 서장 첫 장면을 건너뛰었는지 · 기다린 횟수 */
-    private static boolean harborReady;
+    /** 항구 장면: 서장 첫 장면을 건너뛰었는지 · 기다린 횟수 · 이동 창으로 항구에 갔는지 */
+    private static boolean harborReady, harborTravelled;
     private static int harborWait;
 
     private static void harborScene(ServerPlayer p, int step, int phase) {
@@ -2317,6 +2317,13 @@ final class VanillaProbe {
                 }
                 Cutscene.skip(p);
                 mmorpg.fabric.ui.Forms.close(p);
+                if (!harborTravelled) {
+                    // 2026-12-23 섬 안 이동 창 (TravelWindow — 섬 지도 + 핀): 마을에서 열고 항구 핀을 눌러 항구로 간 뒤 뱃사공 시험
+                    harborTravelled = true;
+                    mmorpg.fabric.field.IslandTravel.open(p);
+                    Tasks.later(20, () -> harborScene(p, step, 10));
+                    return;
+                }
                 mmorpg.core.field.Blueprint.Mark m = null;
                 for (mmorpg.core.field.Blueprint.Mark k : mmorpg.core.field.FieldBuild.build(mmorpg.fabric.field.FieldWorld.terrain()).marks()) {
                     if (k.id().equals("ferry_midgard")) m = k;
@@ -2364,6 +2371,36 @@ final class VanillaProbe {
                     });
                     Tasks.later(20, () -> harborScene(p, step, 1));
                 });
+            }
+            case 10 -> {
+                mmorpg.fabric.field.TravelWindow.Gui g = mmorpg.fabric.field.TravelWindow.current(p);
+                check("travel window open (island map)", g != null);
+                log("travel pins " + (g == null ? "-" : g.pins()));
+                int harborPin = g == null ? -1 : g.pinOf("harbor");
+                check("travel window: town and harbor pins", g != null && g.pinOf("town") >= 0 && harborPin >= 0);
+                say(p, "hover -1");
+                say(p, "shot vharbor_0_travel");
+                if (harborPin < 0) {
+                    Tasks.later(10, () -> harborScene(p, step, 0));
+                    return;
+                }
+                say(p, "hover " + harborPin);
+                Tasks.later(10, () -> {
+                    say(p, "shot vharbor_0b_travel_pin");
+                    say(p, "hover -1");
+                    say(p, "slot " + harborPin);
+                    Tasks.later(70, () -> harborScene(p, step, 11));
+                });
+            }
+            case 11 -> {
+                mmorpg.core.field.Blueprint.Mark hm = null;
+                for (mmorpg.core.field.Blueprint.Mark k : mmorpg.core.field.FieldBuild.build(mmorpg.fabric.field.FieldWorld.terrain()).marks()) {
+                    if (k.id().equals("harbor_midgard")) hm = k;
+                }
+                double dist = hm == null ? -1 : Math.sqrt(p.distanceToSqr(hm.x(), hm.y(), hm.z()));
+                check("travel window: harbor pin took me to the harbor (" + String.format(java.util.Locale.ROOT, "%.1f", dist) + " blocks)", hm != null && dist >= 0 && dist < 10);
+                say(p, "shot vharbor_0c_at_harbor");
+                Tasks.later(10, () -> harborScene(p, step, 0));
             }
             case 1 -> {
                 check("harbor: no cutscene / talk window before the click", !Cutscene.watching(p) && VanillaTalk.current(p) == null);

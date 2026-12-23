@@ -27,8 +27,11 @@ import net.minecraft.world.phys.Vec3;
 public final class IslandTravel {
     private IslandTravel() {}
 
-    /** 갈 곳: 단추 글자 · 자리 (발 — ground 면 고를 때 땅 높이를 잼, 메뉴를 열 때 청크를 많이 불러오지 않게) · 바라볼 쪽 · 도착 이름 */
-    record Dest(String label, Vec3 at, boolean ground, float yaw, String place) {}
+    /**
+     * 갈 곳: 종류 (quest · town · harbor · hamlet · zone · boss — 2026-12-23 이동 창 핀) · 단추 글자 · 자리 (발 — ground 면 고를 때 땅 높이를 잼, 메뉴를 열 때
+     * 청크를 많이 불러오지 않게) · 바라볼 쪽 · 도착 이름
+     */
+    record Dest(String kind, String label, Vec3 at, boolean ground, float yaw, String place) {}
 
     /** 묶음 섬 (뱀의 섬 · 갈매기 바위 · 물개 바위 = 바다 섬) */
     static final Map<String, String> PART_OF = Map.of("serpent", "tides", "gull", "tides", "seal", "tides");
@@ -53,19 +56,25 @@ public final class IslandTravel {
         List<Dest> list = dests(sp, island);
         WorldMap.Island wi = WorldMap.island(island);
         String name = wi == null ? island : wi.name();
+        // 2026-12-23 모드 없는 클라이언트: 섬 지도 창 (TravelWindow — 사용자 "이동 UI에서도 기본적인 마크 UI말고 우리 UI로 세련되게")
+        if (TravelWindow.supports(sp) && TravelWindow.open(sp, island, name, list)) return;
         MenuForm form = new MenuForm("§l섬 안 이동 §8· §r" + name, "§7고르면 1초 뒤 그 자리로 갑니다 (맞거나 움직이면 멈춤).\n§7다른 섬으로는 §b항구의 뱃사공§7에게.");
         for (Dest d : list) form.button(d.label());
         form.show(sp, sel -> {
             if (sel < 0 || sel >= list.size()) return;
-            Dest d = list.get(sel);
-            Vec3 at = d.ground() ? ground(sp.level(), d.at().x, d.at().z) : d.at();
-            if (at.distanceToSqr(sp.position()) < 16) {
-                Notify.notify(sp, "§b[이동] §7이미 " + d.place() + " §7에 있습니다", 60);
-                return;
-            }
-            SkillFx.playFor(sp, "random.click", 1.2, 0.8);
-            WorldMap.cast(sp, at, d.yaw(), d.place(), name);
+            go(sp, list.get(sel), name);
         });
+    }
+
+    /** 고른 곳으로 (1초 모아 — 이미 거기면 알림만) */
+    static void go(ServerPlayer sp, Dest d, String islandName) {
+        Vec3 at = d.ground() ? ground(sp.level(), d.at().x, d.at().z) : d.at();
+        if (at.distanceToSqr(sp.position()) < 16) {
+            Notify.notify(sp, "§b[이동] §7이미 " + d.place() + " §7에 있습니다", 60);
+            return;
+        }
+        SkillFx.playFor(sp, "random.click", 1.2, 0.8);
+        WorldMap.cast(sp, at, d.yaw(), d.place(), islandName);
     }
 
     /** 이 섬의 갈 곳 (차례: 지금 퀘스트 · 마을 · 항구 · 작은 마을 · 사냥터 · 보스) */
@@ -82,7 +91,7 @@ public final class IslandTravel {
             if (ti != null && group(ti.id()).equals(island)) {
                 String label = mmorpg.fabric.nav.Nav.hud(sp) == null ? "" : mmorpg.fabric.nav.Nav.hud(sp).label();
                 Vec3 at = new Vec3(nt.at().x + (nt.kind().equals("npc") ? 2.5 : 0), 0, nt.at().z + (nt.kind().equals("npc") ? 1.5 : 0));
-                out.add(new Dest("§6▶ 지금 퀘스트 §r" + (label.isEmpty() ? "갈 곳" : label), at, true, 0F, "퀘스트 갈 곳"));
+                out.add(new Dest("quest", "§6▶ 지금 퀘스트 §r" + (label.isEmpty() ? "갈 곳" : label), at, true, 0F, "퀘스트 갈 곳"));
             }
         }
         // 마을 (이동 지점 돌)
@@ -90,17 +99,17 @@ public final class IslandTravel {
             FieldPlan.Island si = t.sample(s.pos().getX(), s.pos().getZ(), c).island;
             if (si == null || !group(si.id()).equals(island)) continue;
             String nm = s.name().replaceAll(" \\(.*\\)$", "");
-            out.add(new Dest("§e마을 §7· §f" + nm, new Vec3(s.pos().getX() + 0.5, s.pos().getY() - 1, s.pos().getZ() + 2.5), false, 180F, nm));
+            out.add(new Dest("town", "§e마을 §7· §f" + nm, new Vec3(s.pos().getX() + 0.5, s.pos().getY() - 1, s.pos().getZ() + 2.5), false, 180F, nm));
         }
         // 항구
         for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
             if (!m.id().equals("harbor_" + island)) continue;
-            out.add(new Dest("§b항구 §7· §f뱃사공 (다른 섬으로)", new Vec3(m.x(), m.y(), m.z()), false, WorldMap.yawOf(m.facing()), "항구"));
+            out.add(new Dest("harbor", "§b항구 §7· §f뱃사공 (다른 섬으로)", new Vec3(m.x(), m.y(), m.z()), false, WorldMap.yawOf(m.facing()), "항구"));
         }
         // 작은 마을
         for (FieldPlan.Site s : plan.sites("hamlet")) {
             if (!group(s.island()).equals(island)) continue;
-            out.add(new Dest("§a작은 마을 §7· §f" + s.name(), new Vec3(s.x(), 0, s.z() + 8), true, 180F, s.name()));
+            out.add(new Dest("hamlet", "§a작은 마을 §7· §f" + s.name(), new Vec3(s.x(), 0, s.z() + 8), true, 180F, s.name()));
         }
         // 사냥터 (몬스터마다 · 방위)
         Obj monsters = Rules.get().obj("MONSTERS");
@@ -109,7 +118,7 @@ public final class IslandTravel {
             Obj m = s.mob() == null ? null : monsters.objOrNull(s.mob());
             String mn = m == null ? s.mob() : m.strOr("name", s.mob());
             String side = is == null ? "" : " §7(" + compass(s.x() - is.x(), s.z() - is.z()) + ")";
-            out.add(new Dest("§c사냥터 §7· §f" + mn + side, new Vec3(s.x(), 0, s.z()), true, 0F, mn + " 사냥터"));
+            out.add(new Dest("zone", "§c사냥터 §7· §f" + mn + side, new Vec3(s.x(), 0, s.z()), true, 0F, mn + " 사냥터"));
         }
         // 보스 제단 (싸움터 바깥 — 섬 가운데 쪽으로 반지름 + 8)
         Obj bosses = Rules.get().obj("BOSSES");
@@ -124,7 +133,7 @@ public final class IslandTravel {
             double x = s.x() + (cx - s.x()) / len * r;
             double z = s.z() + (cz - s.z()) / len * r;
             float yaw = (float) Math.toDegrees(Math.atan2(-(s.x() - x), s.z() - z));
-            out.add(new Dest("§d보스 §7· §f" + b.strOr("name", s.boss()), new Vec3(x, 0, z), true, yaw, b.strOr("name", s.boss()) + " 제단"));
+            out.add(new Dest("boss", "§d보스 §7· §f" + b.strOr("name", s.boss()), new Vec3(x, 0, z), true, yaw, b.strOr("name", s.boss()) + " 제단"));
         }
         return out;
     }
