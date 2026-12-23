@@ -1,5 +1,6 @@
 package mmorpg.fabric.client.motion;
 
+import mmorpg.fabric.motion.HoldTilt;
 import mmorpg.fabric.motion.MotionPoses;
 import mmorpg.fabric.motion.Pose;
 import mmorpg.fabric.motion.ReverseGrip;
@@ -302,6 +303,17 @@ public final class MotionRender {
             ps.translate(gx, ReverseGrip.GRIP.y, ReverseGrip.GRIP.z);
             ps.rotate(ReverseGrip.turn(right, turn, new Quaternionf()));
             ps.translate(-gx, -ReverseGrip.GRIP.y, -ReverseGrip.GRIP.z);
+        }
+        // 2026-12-24 3인칭 쉬는 자세 = 바닐라 (무기 모델 display): 동작 중에는 무게만큼 예전 자세로 돌려 잡음 (HoldTilt — 뼈 몸 VanillaRig 와 같음)
+        if (has && p.w > 0 && state instanceof AvatarRenderState held && arm == held.mainArm) {
+            ItemStack st = right ? held.rightHandItemStack : held.leftHandItemStack;
+            String type = st != null && st.getItem() instanceof RpgWeaponItem wi && wi.weapon() != null ? wi.weapon().type() : null;
+            if (HoldTilt.of(type) != null) {
+                float gx = right ? HoldTilt.GRIP.x : -HoldTilt.GRIP.x;
+                ps.translate(gx, HoldTilt.GRIP.y, HoldTilt.GRIP.z);
+                ps.rotate(HoldTilt.turn(type, right, p.w, new Quaternionf()));
+                ps.translate(-gx, -HoldTilt.GRIP.y, -HoldTilt.GRIP.z);
+            }
         }
     }
 

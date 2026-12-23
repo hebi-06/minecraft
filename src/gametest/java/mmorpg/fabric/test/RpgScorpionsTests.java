@@ -185,7 +185,7 @@ public final class RpgScorpionsTests {
             // 마리마다 무적 시간: 한 사람이 같은 틱에 둘을 때림 → 둘 다 (몸 겉면에서 4칸 넘게 — 근접 보너스 없음)
             put(p1, a, 0, 10);
             h.assertTrue(hit(p1, db, 100F) && hit(p1, rb, 100F), "one player hits both in the same tick");
-            h.assertTrue(near(db.getHealth(), 4900, 1e-3) && near(rb.getHealth(), 6900, 1e-3), "both took 100: " + db.getHealth() + " · " + rb.getHealth());
+            h.assertTrue(near(db.getHealth(), 1500, 1e-3) && near(rb.getHealth(), 2300, 1e-3), "both took 100: " + db.getHealth() + " · " + rb.getHealth());
             h.assertFalse(hit(p1, db, 100F), "re-hit within this unit's iframes is blocked");
             // 평타 · 틀은 마리마다: 사막 전갈 앞에 서면 사막 전갈만 집게
             put(p1, a, -8 + 3.5, 0);

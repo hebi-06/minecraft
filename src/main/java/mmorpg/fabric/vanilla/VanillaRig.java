@@ -27,6 +27,7 @@ import javax.imageio.ImageIO;
 import mmorpg.core.Json;
 import mmorpg.fabric.Mmorpg;
 import mmorpg.fabric.Tasks;
+import mmorpg.fabric.motion.HoldTilt;
 import mmorpg.fabric.motion.MotionPoses;
 import mmorpg.fabric.motion.Pose;
 import mmorpg.fabric.motion.ReverseGrip;
@@ -867,6 +868,12 @@ public final class VanillaRig {
             if (mainHand && prop == null && p != null && p.has(rightSide ? Pose.RA : Pose.LA) && p.turn() > 0
                     && st.getItem() instanceof mmorpg.fabric.RpgWeaponItem item && item.weapon() != null && ReverseGrip.is(item.weapon().type())) {
                 ReverseGrip.turn(m, rightSide, p.turn());
+            }
+            // 2026-12-24 3인칭 쉬는 자세 = 바닐라 (무기 모델 display — 사용자 "3인칭을 바닐라 무기 드는 기울기로"): 동작 중에는 무게만큼 예전 자세로 돌려 잡음
+            // (HoldTilt — 동작의 팔 풀기 "tilt" 가 예전 자세 기준이라 무기 끝이 blade 를 똑바로 봄 · 참격 궤적과 맞음)
+            if (mainHand && prop == null && p != null && p.w > 0 && p.has(rightSide ? Pose.RA : Pose.LA)
+                    && st.getItem() instanceof mmorpg.fabric.RpgWeaponItem wi && wi.weapon() != null) {
+                HoldTilt.apply(m, rightSide, wi.weapon().type(), p.w);
             }
             m.rotateX(-PI / 2F).rotateY(PI).translate((rightSide ? 1 : -1) / 16F, 0.125F, -0.625F).rotateY(PI);
             e.setTransformation(m);

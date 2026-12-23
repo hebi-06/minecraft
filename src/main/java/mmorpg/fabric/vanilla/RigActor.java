@@ -588,6 +588,10 @@ public final class RigActor extends ElementHolder {
                 mm.translate(-cx, -wy, 0);
             }
         }
+        // 2026-12-24 3인칭 쉬는 자세 = 바닐라 (무기 모델 display): 동작 중에는 무게만큼 예전 자세로 (VanillaRig.Rig.hand 와 같음 — HoldTilt)
+        if (p != null && p.w > 0 && p.has(right ? Pose.RA : Pose.LA) && e.getItem().getItem() instanceof mmorpg.fabric.RpgWeaponItem wi && wi.weapon() != null) {
+            mmorpg.fabric.motion.HoldTilt.apply(mm, right, wi.weapon().type(), p.w);
+        }
         mm.rotateX(-PI / 2F).rotateY(PI).translate((right ? 1 : -1) / 16F, 0.125F, -0.625F).rotateY(PI);
         e.setTransformation(mm);
         e.startInterpolationIfDirty();

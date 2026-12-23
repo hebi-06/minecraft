@@ -109,7 +109,7 @@ def placed(design, geo, fp_meta, k, C0, mpts, prev=None):
     """모델 좌표의 꼭짓점들 (mpts) · 손잡이 (C0) → 손에 든 자리의 {grip, tip, fpGrip, fpTip}"""
     # 손 자세 (weapon_models.convert 와 같은 계산 — 뒤로 잡는 무기 (단검) 는 뒤로 잡은 쉬는 자세)
     hp = wm.hand_pose(design, geo, fp_meta, k, C0)
-    R_fp, s_fp, t_fp, R_3p, s_3p, t_3p, Q = (hp[n] for n in ("R_fp", "s_fp", "t_fp", "R_3p", "s_3p", "t_3p", "Q"))
+    R_fp, s_fp, t_fp, R_3p, s_3p, t_3p, Q = (hp[n] for n in ("R_fp", "s_fp", "t_fp", "R_3p_motion", "s_3p", "t_3p_motion", "Q"))  # 2026-12-24 3인칭은 동작 중 자세 (HoldTilt)
 
     def arm(p):
         return Q @ (wm.JAVA_3P_OFFSET + t_3p + R_3p @ (s_3p * (p / 16 - 0.5)))

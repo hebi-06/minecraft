@@ -33,7 +33,7 @@ public final class ReverseGrip {
     /** 1인칭: 앞으로 세워 든 자세의 손잡이 − 쉴 때의 손잡이 */
     public static final Vector3f FP_SHIFT = new Vector3f(FP_GRIP_FORWARD).sub(FP_GRIP);
     /** 1인칭: 쉬는 자세 (뒤로) → 앞으로 세워 든 자세 (오른손) */
-    public static final Quaternionf FP_C = new Quaternionf(0.77615F, -0.18566F, -0.59425F, 0.09995F).normalize();
+    public static final Quaternionf FP_C = new Quaternionf(-0.17997F, 0.07455F, -0.97018F, 0.14426F).normalize();
 
     /** 3인칭: 무게 u (0 = 뒤로 · 1 = 앞으로) 만큼 고쳐 잡는 회전 — 오른팔은 날이 몸 바깥 (오른쪽) 으로 돌아 나가고 왼팔은 거울 */
     public static Quaternionf turn(boolean right, float u, Quaternionf out) {

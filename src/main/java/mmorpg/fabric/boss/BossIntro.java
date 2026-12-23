@@ -213,20 +213,26 @@ public final class BossIntro {
     }
 
     /**
-     * 카메라 자리가 막히면 (블록 안 · 보는 곳까지 블록이 가림 — CI 51360205222 허수아비 킹 영상: 낮게 도는 컷이 짚단 블록 안을 지남) 비킨 자리: 0.75칸씩 올려 보고 (6칸까지),
-     * 그래도 막히면 보는 곳 쪽으로 다가가며 1칸 위
+     * 카메라 길 (눈 a → b · 보는 곳 la → lb — 열한 군데) 이 블록에 막히지 않게 올릴 높이 (0.75칸씩 · 6칸까지). CI 51360205222 · 51366308582 허수아비 킹 영상:
+     * 낮게 도는 컷의 두 열쇠 자리는 비었어도 그 사이 길이 짚단 블록을 지나거나 (화면 가득 짚단) 앞 블록이 보스를 가림 → 컷 전체를 같은 높이만큼 올림
      */
-    static Vec3 clear(ServerLevel level, Vec3 eye, Vec3 look) {
-        if (level == null) return eye;
+    static double lift(ServerLevel level, Vec3[]... segs) {
+        if (level == null) return 0;
         for (int i = 0; i <= 8; i++) {
-            Vec3 e = eye.add(0, i * 0.75, 0);
-            if (open(level, e) && sight(level, e, look)) return e;
+            if (pathOpen(level, i * 0.75, segs)) return i * 0.75;
         }
-        for (double f = 0.85; f >= 0.3; f -= 0.11) {
-            Vec3 e = look.add(eye.subtract(look).scale(f)).add(0, 1.0, 0);
-            if (open(level, e) && sight(level, e, look)) return e;
+        return 6;
+    }
+
+    static boolean pathOpen(ServerLevel level, double up, Vec3[][] segs) {
+        for (Vec3[] g : segs) {
+            for (int k = 0; k <= 10; k++) {
+                double t = k / 10.0;
+                Vec3 e = g[0].lerp(g[1], t).add(0, up, 0);
+                if (!open(level, e) || !sight(level, e, g[2].lerp(g[3], t))) return false;
+            }
         }
-        return eye.add(0, 4, 0);
+        return true;
     }
 
     /** 눈 자리 둘레 (0.3칸) 가 비었는지 */
@@ -251,7 +257,7 @@ public final class BossIntro {
         return level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
     }
 
-    /** 컷 셋 (+ 도는 컷은 둘로 — 활처럼 돌게) · 블록에 막힌 카메라 자리는 비킴 ({@link #clear}) */
+    /** 컷 셋 (+ 도는 컷은 둘로 — 활처럼 돌게) · 블록에 막힌 카메라 길은 컷마다 올림 ({@link #lift}) */
     static List<Cutscene.Shot> shots(ServerLevel level, Frame k) {
         List<Cutscene.Shot> out = new ArrayList<>();
         Vec3 c = k.c();
@@ -265,20 +271,26 @@ public final class BossIntro {
         a1 = new Vec3(a1.x - k.s().x * d * 0.2, a1.y, a1.z - k.s().z * d * 0.2);
         Vec3 la0 = at(c, k.f(), 0, h * 0.45);
         Vec3 la1 = at(c, k.f(), 0, h * 0.5);
-        out.add(new Cutscene.Shot(clear(level, a0, la0), clear(level, a1, la1), la0, la1, 36));
+        double ua = lift(level, new Vec3[] {a0, a1, la0, la1});
+        out.add(new Cutscene.Shot(a0.add(0, ua, 0), a1.add(0, ua, 0), la0, la1, 36));
         // ② 낮게 돌며 올려다봄 (55° → 30° → 5°)
         Vec3 look = at(c, k.f(), 0, h * 0.7);
-        Vec3 b0 = clear(level, at(c, turn(k.f(), 55), d * 1.15, 0.9), look);
-        Vec3 b1 = clear(level, at(c, turn(k.f(), 30), d * 1.1, 0.9), look);
-        Vec3 b2 = clear(level, at(c, turn(k.f(), 5), d * 1.05, 1.0), look);
+        Vec3 b0 = at(c, turn(k.f(), 55), d * 1.15, 0.9);
+        Vec3 b1 = at(c, turn(k.f(), 30), d * 1.1, 0.9);
+        Vec3 b2 = at(c, turn(k.f(), 5), d * 1.05, 1.0);
+        double ub = lift(level, new Vec3[] {b0, b1, look, look}, new Vec3[] {b1, b2, look, look});
+        b0 = b0.add(0, ub, 0);
+        b1 = b1.add(0, ub, 0);
+        b2 = b2.add(0, ub, 0);
         out.add(Cutscene.Shot.linear(b0, b1, look, look, 16));
         out.add(Cutscene.Shot.linear(b1, b2, look, look, 16));
         // ③ 얼굴 쪽으로 다가감 (포효 · 제목 카드)
         Vec3 lc0 = at(c, k.f(), 0, h * 0.75);
         Vec3 lc1 = at(c, k.f(), 0, h * 0.85);
-        Vec3 c0 = clear(level, at(c, turn(k.f(), 5), d, Math.max(1.2, h * 0.55)), lc0);
-        Vec3 c1 = clear(level, at(c, k.f(), d * 0.72, Math.max(1.4, h * 0.7)), lc1);
-        out.add(new Cutscene.Shot(c0, c1, lc0, lc1, LENGTH - 68));
+        Vec3 c0 = at(c, turn(k.f(), 5), d, Math.max(1.2, h * 0.55));
+        Vec3 c1 = at(c, k.f(), d * 0.72, Math.max(1.4, h * 0.7));
+        double uc = lift(level, new Vec3[] {c0, c1, lc0, lc1});
+        out.add(new Cutscene.Shot(c0.add(0, uc, 0), c1.add(0, uc, 0), lc0, lc1, LENGTH - 68));
         return out;
     }
 }

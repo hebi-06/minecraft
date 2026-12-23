@@ -196,7 +196,36 @@ final class VanillaProbe {
             }
             case 9562, 9564, 9566 -> {
                 say(p, "shot 02a_laevateinn_" + (step == 9562 ? "axe" : step == 9564 ? "scepter" : "wand"));
-                next(p, step == 9566 ? 957 : step + 1, 40);
+                next(p, step == 9566 ? 9567 : step + 1, 40);
+            }
+            // 2026-12-24 사용자 "1인칭은 활이랑 단검 빼고 만족 … 3인칭을 바닐라 무기 드는 기울기로 바꿔 활도 활 시위가 뒤로 가게": 1인칭 활 (시위가 뒤 — 카메라 쪽) ·
+            // 3인칭 옆 모습 (칼 · 활 · 단검 · 도끼 · 완드 — 오른쪽 앞에서 몸을 봄)
+            case 9567 -> {
+                Item bow = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("bow_laevateinn_l40"));
+                check("laevateinn bow item", bow instanceof RpgWeaponItem);
+                equipHeld(p, new ItemStack(bow));
+                next(p, 9568, 40);
+            }
+            case 9568 -> {
+                say(p, "shot 02a_laevateinn_bow");
+                next(p, 9570, 30);
+            }
+            case 9570, 9572, 9574, 9576, 9578 -> {
+                String[] ids = {"sword", "bow", "dagger", "axe", "wand"};
+                String id = ids[(step - 9570) / 2];
+                Item it = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg(id + "_laevateinn_l40"));
+                equipHeld(p, new ItemStack(it));
+                if (step == 9570) say(p, "cam film -70 2.6 1.25 1.0 0 0");
+                next(p, step + 1, step == 9570 ? 40 : 25);
+            }
+            case 9571, 9573, 9575, 9577, 9579 -> {
+                String[] ids = {"sword", "bow", "dagger", "axe", "wand"};
+                say(p, "shot 02e_third_" + ids[(step - 9571) / 2]);
+                if (step == 9579) {
+                    say(p, "cam off");
+                    say(p, "cam first");
+                }
+                next(p, step == 9579 ? 957 : step + 1, 30);
             }
             // 2026-12-18 1인칭 동작마다 제 프레임 (FpFrames — 손 모델 디자인마다 정의 rpg:w/<디자인>): 자리표 컨셉 무기 (예전에는 1인칭 프레임이 없어 바닐라
             // 휘두르기만) 를 들고 룬 동작 (어스 브레이커 rn_ground_slam — 예전에는 닮은 대표 dash 로 보임) → 내려찍는 중의 사진

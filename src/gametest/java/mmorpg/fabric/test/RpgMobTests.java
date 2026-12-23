@@ -67,17 +67,17 @@ public final class RpgMobTests {
     @GameTest(maxTicks = 20)
     public void bossHealthAboveJavaCap(GameTestHelper h) {
         BedrockMob surtr = spawn(h, "rpg:boss_surtr");
-        h.assertTrue(surtr.getMaxHealth() == 90000F, "surtr " + surtr.getMaxHealth());
-        surtr.setHealth(45000F);
-        h.assertTrue(surtr.getHealth() == 45000F, "set " + surtr.getHealth());
+        h.assertTrue(surtr.getMaxHealth() == 25000F, "surtr " + surtr.getMaxHealth());
+        surtr.setHealth(12500F);
+        h.assertTrue(surtr.getHealth() == 12500F, "set " + surtr.getHealth());
         h.assertTrue(surtr.bossBar() != null && surtr.def.bossRange() == 72, "boss bar");
         // 2026-12-22 보스 체력바 (클로드 디자인 「보스 몹 PC」): 흰색 막대 (팩에서 투명) 에 그림 글자 — 이름 (이름표의 [Lv] · 칭호 뺌) · 남은 체력 · ×줄
-        // (수르트 99줄 · 45,000 = 아래에서 50번째 줄) + 바로 뒤 아래 줄 (시간 없으면 빈 줄)
+        // (수르트 99줄 · 12,500 = 아래에서 50번째 줄 — 2026-12-23 체력 25,000) + 바로 뒤 아래 줄 (시간 없으면 빈 줄)
         surtr.setBarName(null); // 바로 새로 (보통은 틱마다 — 2틱에 한 번까지)
         String bar = surtr.bossBar().getName().getString();
         h.assertTrue(surtr.bossBar().getColor() == net.minecraft.world.BossEvent.BossBarColor.WHITE && surtr.bossRow() != null
                 && surtr.bossRow().getColor() == net.minecraft.world.BossEvent.BossBarColor.WHITE, "white (hidden) bars");
-        h.assertTrue(surtr.barText().equals("§f수르트") && bar.contains("수르트") && !bar.contains("[Lv.") && bar.contains(mmorpg.core.Units.text(45000, "45,000"))
+        h.assertTrue(surtr.barText().equals("§f수르트") && bar.contains("수르트") && !bar.contains("[Lv.") && bar.contains(mmorpg.core.Units.text(12500, "12,500"))
                 && bar.contains("×50")
                 && mmorpg.fabric.vanilla.VanillaBossBar.lines("rpg:boss_surtr") == 99, "bar text " + bar);
         h.assertTrue(surtr.bossRow().getName().getString().isEmpty() && surtr.barTime() < 0, "no timer row " + surtr.bossRow().getName().getString());
@@ -89,7 +89,7 @@ public final class RpgMobTests {
         h.assertTrue(surtr.barText().equals("§6무스펠의 업화") && surtr.bossBar().getName().getString().contains("무스펠의 업화"), "bar name set by a module");
         surtr.discard();
         BedrockMob troll = spawn(h, "rpg:troll");
-        h.assertTrue(troll.getMaxHealth() == 230F && Math.abs(troll.getAttributeValue(Attributes.MOVEMENT_SPEED) - 0.24) < 1e-6, "troll " + troll.getMaxHealth());
+        h.assertTrue(troll.getMaxHealth() == 140F && Math.abs(troll.getAttributeValue(Attributes.MOVEMENT_SPEED) - 0.24) < 1e-6, "troll " + troll.getMaxHealth());
         h.assertTrue(troll.bossBar() == null, "troll has no boss bar");
         troll.discard();
         h.succeed();
