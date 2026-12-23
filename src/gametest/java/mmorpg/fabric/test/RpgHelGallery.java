@@ -167,9 +167,11 @@ public final class RpgHelGallery extends RpgDriveGallery {
         String r = server.computeOnServer(s -> {
             Bosses.Enc e = enc();
             if (!e.immune) return "not immune while arriving";
-            return e.boss.getHealth() == (float) DEF.num("hp") ? "ok" : "hp " + e.boss.getHealth();
+            // 2026-12-24 파티별 보스 체력 (월드 보스 = 설정 인원 몫 — 혼자면 그 몫, Bosses.partyMult)
+            float want = (float) (DEF.num("hp") * Bosses.partyMult(DEF, "hel", 1));
+            return Math.abs(e.boss.getHealth() - want) < 1F ? "ok" : "hp " + e.boss.getHealth() + " want " + want;
         });
-        check("ok".equals(r), "arrives immune with " + (long) DEF.num("hp") + " hp (" + r + ")"); // 2026-12-23 530,000 (규칙 BOSSES.hel.hp)
+        check("ok".equals(r), "arrives immune with " + (long) DEF.num("hp") + " × party share hp (" + r + ")"); // 2026-12-23 530,000 (규칙 BOSSES.hel.hp)
         waitUntil(ctx, server, t0 + BossHel.ARRIVE + 2);
         freeze(server);
         settle(server, cx, z0(), SOUTH);

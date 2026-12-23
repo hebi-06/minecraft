@@ -705,8 +705,9 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
     private void bridge(ClientGameTestContext ctx, TestServerContext server) {
         freeze(server);
         server.runOnServer(s -> placeOnCircle(Math.PI / 2));
-        // 동쪽 다리 (x +5) 위에 서서 → 그 다리를 노림 (사람이 많은 다리), 시작 뒤 가로대로 옮겨 봄
-        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f", cx + 5, ALTAR_Y + 2, cz - 14.5));
+        // 동쪽 다리 위에 서서 → 그 다리를 노림 (사람이 많은 다리), 시작 뒤 가로대로 옮겨 봄. 2026-12-24 필드 1.5배: 다리 x +5 → +8 (ribX 7.5 반올림) ·
+        // 다리 z −12 ~ −16 → −18 ~ −25 (가로대 floor(섬 19.5) − 3 = 16 · 둑 floor(해자 27.75) − 2)
+        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f", cx + 8, ALTAR_Y + 2, cz - 21.5));
         ctx.waitTicks(3);
         long t0 = server.computeOnServer(s -> BossJormungandr.bridge(enc(), Tasks.now(), List.of(player(s))) ? Tasks.now() : -1L);
         check(t0 > 0 && server.computeOnServer(s -> BossJormungandr.mem(enc()).bridge != null && BossJormungandr.mem(enc()).bridge.rib.at().x > cx),
@@ -729,18 +730,18 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
         onBar(ctx, server);
         waitUntil(ctx, server, warnAt - 2);
         // 섬 안쪽에서 동쪽 다리를 비스듬히 · 바로 위에서
-        top(ctx, server, cx - 2, ALTAR_Y + 6, cz - 6, cx + 5, ALTAR_Y + 2, cz - 15);
+        top(ctx, server, cx - 3, ALTAR_Y + 6, cz - 9, cx + 8, ALTAR_Y + 2, cz - 21.5);
         waitUntil(ctx, server, warnAt + 20);
         shot(ctx, "jm_bridge_warn");
         waitUntil(ctx, server, slamAt + 3);
         shot(ctx, "jm_bridge_slam");
-        top(ctx, server, cx + 5.01, ALTAR_Y + 17, cz - 14, cx + 5, ALTAR_Y, cz - 15);
+        top(ctx, server, cx + 8.01, ALTAR_Y + 17, cz - 20.5, cx + 8, ALTAR_Y, cz - 21.5);
         ctx.waitTicks(6);
         shot(ctx, "jm_bridge_slam_top");
         onBar(ctx, server);
         camera(ctx, CameraType.THIRD_PERSON_BACK);
         camDist(ctx, server, 5);
-        look(ctx, server, cx - 3.5, ALTAR_Y + 2, cz - 10, cx + 5, ALTAR_Y + 2.5, cz - 15);
+        look(ctx, server, cx - 3.5, ALTAR_Y + 2, cz - 16, cx + 8, ALTAR_Y + 2.5, cz - 21.5);
         check(server.computeOnServer(s -> {
             BossJormungandr.Bridge B = BossJormungandr.mem(enc()).bridge;
             return B != null && B.tail != null && !B.tail.isRemoved();
@@ -760,7 +761,8 @@ public final class RpgJormungandrGallery implements FabricClientGameTest {
 
     /** 가로대 서쪽 (해자 위 2칸, 서바이벌) 으로 — 독 · 꼬리에 맞지 않는 자리 */
     private static void onBar(ClientGameTestContext ctx, TestServerContext server) {
-        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f", 0.5 - 3.5 + 0.0, ALTAR_Y + 2, 0.5 - 10.0));
+        // 가로대 (z −16 ~ −17 — 2026-12-24 필드 1.5배, 예전 −10)
+        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f", 0.5 - 3.5 + 0.0, ALTAR_Y + 2, 0.5 - 16.0));
         ctx.waitTicks(1);
         server.runCommand("gamemode survival @a");
         ctx.waitTicks(2);

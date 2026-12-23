@@ -526,20 +526,20 @@ public final class RpgKrakenGallery implements FabricClientGameTest {
         check("ok".equals(r), "four tentacles rose from the pools (hp 145 · label) (" + r + ")");
         shot(ctx, "kr_adds");
         survival(server);
-        // 남쪽 물구덩이 (가운데에서 남쪽 12칸) 의 촉수: 이름표 체력 막대
-        eye(ctx, server, 0, 0, 16.5, 0, 4.2, 12);
+        // 남쪽 물구덩이 (가운데에서 남쪽 18칸 — 2026-12-24 필드 1.5배, 예전 12) 의 촉수: 이름표 체력 막대
+        eye(ctx, server, 0, 0, 22.5, 0, 4.2, 18);
         ctx.waitTicks(6);
         shot(ctx, "kr_adds_label");
         // 남쪽 촉수 (둘째 — 나온 뒤 3초) 감아올림 → 휘두르기
-        chase(ctx, server, 0, 16.6, 0, 1.5, 12, 6);
+        chase(ctx, server, 0, 22.6, 0, 1.5, 18, 6);
         waitUntil(ctx, server, t0 + 14 + 60 + 12);
         shot(ctx, "kr_adds_coil");
         waitUntil(ctx, server, t0 + 14 + 60 + 24 + 2);
         shot(ctx, "kr_adds_whip");
         // 진짜 클릭: 물구덩이 둘레 (산호) 에서 촉수 몸을 조준
-        eye(ctx, server, 0, 0, 14.6, 0, 1.6, 12);
+        eye(ctx, server, 0, 0, 20.6, 0, 1.6, 18);
         Entity south = server.computeOnServer(s -> {
-            for (BossKraken.Add a : BossKraken.mem(enc()).adds.list) if (Math.abs(a.hole.z - cz - 12) < 0.1) return a.e;
+            for (BossKraken.Add a : BossKraken.mem(enc()).adds.list) if (Math.abs(a.hole.z - cz - 18) < 0.6 && Math.abs(a.hole.x - cx) < 0.6) return a.e;
             return null;
         });
         float hp0 = server.computeOnServer(s -> south instanceof BedrockMob b ? b.getHealth() : -1F);

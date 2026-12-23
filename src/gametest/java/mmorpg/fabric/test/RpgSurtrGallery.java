@@ -709,8 +709,14 @@ public final class RpgSurtrGallery implements FabricClientGameTest {
         long release = t0 + leap + 6 + windup;
         waitUntil(ctx, server, release + 22);
         shot(ctx, "su_rag_wave");
-        waitUntil(ctx, server, release + 32);
-        boolean saved = server.computeOnServer(s -> player(s).isAlive() && mem().ragnarok != null && mem().ragnarok.saved == 1);
+        // 2026-12-24 필드 1.5배 (56/44 — 결정 26 → 33칸): 불길이 그림자에 닿는 틱이 늦어짐 → 지나갈 때까지 틱마다 봄 (예전 release + 32 한 번)
+        boolean saved = false;
+        for (int i = 0; i < 60 && !saved; i++) {
+            if (i > 0) ctx.waitTick();
+            else waitUntil(ctx, server, release + 30);
+            saved = server.computeOnServer(s -> player(s).isAlive() && mem().ragnarok != null && mem().ragnarok.saved == 1);
+            if (!saved && server.computeOnServer(s -> mem().ragnarok == null || !player(s).isAlive())) break;
+        }
         check(saved, "the crystal shadow saved the player");
         shot(ctx, "su_rag_saved");
         // 다 지나가면 숨겨 준 결정이 녹음

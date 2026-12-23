@@ -179,6 +179,17 @@ public final class RpgMonsterGallery implements FabricClientGameTest {
     }
 
     /** 클라이언트의 이름표: 그 몬스터에 탄 글자 표시 엔티티의 글 (없으면 null) */
+    /** 이름표 둘째 줄에 막대 그림 글자 (U+E700 ~ U+E700 + NBAR_INNER) 가 있는지 */
+    private static boolean hasBar(String label) {
+        int nl = label.indexOf('\n');
+        if (nl < 0) return false;
+        for (int i = nl + 1; i < label.length(); i++) {
+            char c = label.charAt(i);
+            if (c >= '\uE700' && c <= '\uE700' + mmorpg.fabric.mob.Monsters.NBAR_INNER) return true;
+        }
+        return false;
+    }
+
     private static String clientLabel(ClientGameTestContext ctx, int id) {
         return ctx.computeOnClient(mc -> {
             Entity e = mc.level.getEntity(id);
@@ -209,7 +220,8 @@ public final class RpgMonsterGallery implements FabricClientGameTest {
         ctx.waitTicks(1);
         shot(ctx, "mon_" + key + "_1hit");
         String label = clientLabel(ctx, id);
-        check(label != null && label.contains("Lv." + k.level()) && label.contains(k.name()) && label.contains("|"), key + ": label with hp bar on client " + label);
+        // 2026-12-24 체력 막대 = 그림 글자 한 자 (rpg:nbar — U+E700 + 채움, 예전 '|' 20개)
+        check(label != null && label.contains("Lv." + k.level()) && label.contains(k.name()) && hasBar(label), key + ": label with hp bar on client " + label);
         ctx.waitTicks(Math.max(1, k.windup() / 2 - 2));
         shot(ctx, "mon_" + key + "_2windup");
         boolean hit = waitFor(ctx, server, 14, s -> {

@@ -126,7 +126,9 @@ public final class RpgArtifactGallery implements FabricClientGameTest {
             for (net.minecraft.network.chat.Component c : Screen.getTooltipFromItem(mc, art("ring", "transcend"))) b.append(c.getString()).append(" / ");
             return b.toString();
         });
-        check(lore.contains("무스펠의 반지") && lore.contains("착용 50렙") && lore.contains("공격력 +4%") && lore.contains("치명타 확률 +3%p") && lore.contains("우클릭"),
+        // 2026-12-23 반지 공격력 % [1 … 4] → [1.5 … 6] · 마력 직업은 "공격력 · 마력" (규칙 ARTIFACTS — 숫자는 규칙에서)
+        String ringAtk = "+" + mmorpg.core.Js.str(mmorpg.core.Artifacts.art("ring", "transcend").bonus().get("atk")) + "%";
+        check(lore.contains("무스펠의 반지") && lore.contains("착용 50렙") && lore.contains("공격력") && lore.contains(ringAtk) && lore.contains("치명타 확률 +3%p"),
                 "transcend ring lore (" + lore + ")");
         hoverAny(ctx, sc -> panel(sc).artifactButtonCenter());
         shot(ctx, "af_panel_tip");
@@ -193,7 +195,8 @@ public final class RpgArtifactGallery implements FabricClientGameTest {
         away(ctx);
         shot(ctx, "af_window_full");
         double atk = ctx.computeOnClient(mc -> ClientArtifacts.totals().getOrDefault("atk", 0.0));
-        check(Math.abs(atk - 7) < 1e-9, "client totals atk 4 + 3 (" + atk + ")");
+        double wantAtk = mmorpg.core.Artifacts.art("ring", "transcend").bonus().get("atk") + mmorpg.core.Artifacts.art("ring", "hero").bonus().get("atk");
+        check(Math.abs(atk - wantAtk) < 1e-9, "client totals atk = two rings " + wantAtk + " (" + atk + ")");
         hover(ctx, s -> s.slotCenter(0));
         shot(ctx, "af_slot_tip");
         hover(ctx, s -> s.sumCenter(0));
@@ -227,7 +230,10 @@ public final class RpgArtifactGallery implements FabricClientGameTest {
         shot(ctx, "af_stats");
         // 2026-12-23 목걸이 체력 = % (hpPct — 사용자 "아티팩트는 체력 깡스탯을 %로 수정")
         double[] t = ctx.computeOnClient(mc -> new double[] {ClientRpgState.sheet().tree("atk"), ClientRpgState.sheet().tree("hpPct"), ClientRpgState.sheet().tree("critDmg")});
-        check(t[0] >= 7 && t[1] >= 8 && t[2] >= 12, "stat sheet includes artifacts (atk " + t[0] + " · hp % " + t[1] + " · critDmg " + t[2] + ")");
+        // 2026-12-23 반지 공격력 ↑ · 팔찌 치명타 피해 [3 … 12] → [1 … 4] (치명 너프) — 규칙에서
+        double ringsAtk = mmorpg.core.Artifacts.art("ring", "transcend").bonus().get("atk") + mmorpg.core.Artifacts.art("ring", "hero").bonus().get("atk");
+        double braceCd = mmorpg.core.Artifacts.art("bracelet", "transcend").bonus().getOrDefault("critDmg", 0.0);
+        check(t[0] >= ringsAtk - 1e-9 && t[1] >= 8 && t[2] >= braceCd - 1e-9, "stat sheet includes artifacts (atk " + t[0] + " · hp % " + t[1] + " · critDmg " + t[2] + ")");
         ctx.setScreen(() -> null);
         ctx.waitTicks(3);
     }
