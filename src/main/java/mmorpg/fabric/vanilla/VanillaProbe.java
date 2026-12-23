@@ -1483,12 +1483,9 @@ final class VanillaProbe {
                 }
                 mmorpg.fabric.relic.RelicSystem.grant(p, "rare", "skidbladnir", "probe");
                 mmorpg.fabric.relic.RelicSystem.grant(p, "common", "mimir", "probe");
-                say(p, "close");
-                next(p, 4010, 6);
-            }
-            case 4010 -> {
+                // 같은 메뉴에서 홈 쪽으로 (닫고 다시 열면 늦게 온 «close» 가 새 메뉴를 닫을 수 있음 — 사진 찍는 동안 명령이 밀림)
                 VanillaMenu.open(p, VanillaMenu.Page.HOME);
-                next(p, 4011, 10);
+                next(p, 4011, 15);
             }
             case 4011 -> {
                 say(p, "slot " + VanillaMenu.idx(5, 4)); // 홈 빠른 단추 「아티팩트 판」
@@ -1500,10 +1497,13 @@ final class VanillaProbe {
                 check("relic board: str group of 3 lights tier 1", mmorpg.fabric.relic.RelicSystem.board(p).tier("megingjord") == 1);
                 say(p, "hover " + VanillaMenu.idx(1, 4));
                 say(p, "shot 20r_relic_board");
-                say(p, "slot " + VanillaMenu.idx(2, 3)); // 빈 4번 칸 고르기
-                next(p, 4013, 10);
+                next(p, 4013, 15);
             }
             case 4013 -> {
+                say(p, "slot " + VanillaMenu.idx(2, 3)); // 빈 4번 칸 고르기
+                next(p, 4014, 10);
+            }
+            case 4014 -> {
                 VanillaMenu.MenuGui g = VanillaMenu.current(p);
                 check("relic cell select", g != null && g.relicSel == 3);
                 int bag = -1;
@@ -1512,72 +1512,83 @@ final class VanillaProbe {
                     if (r != null && r.type().equals("skidbladnir")) bag = s;
                 }
                 check("relic in bag", bag >= 0);
-                if (bag >= 0) say(p, "slot " + VanillaMenu.invIndex(bag)); // 가방의 아티팩트 → 고른 칸에 꽂기
-                next(p, 4014, 10);
-            }
-            case 4014 -> {
-                mmorpg.core.Relics.Relic r = mmorpg.fabric.relic.RelicSystem.relic(p, 3);
-                check("bag relic equips into selected cell", r != null && r.type().equals("skidbladnir"));
-                say(p, "slot " + VanillaMenu.idx(1, 1)); // 스탯 줄 「치명타 확률」 (둘째 줄)
+                if (bag >= 0 && g != null) say(p, "slot " + VanillaMenu.invIndex(bag)); // 가방의 아티팩트 → 고른 칸에 꽂기
                 next(p, 4015, 10);
             }
             case 4015 -> {
-                check("stat line chip sets selected cell line", mmorpg.core.Relics.lineKeys().get(1).equals(mmorpg.fabric.relic.RelicSystem.stat(p, 3)));
-                say(p, "hover " + VanillaMenu.idx(2, 3));
-                say(p, "shot 20r_relic_equip");
-                say(p, "shiftslot " + VanillaMenu.idx(3, 5)); // Shift + 좌클릭: 고른 4번 칸과 9번 칸 자리 바꾸기
+                mmorpg.core.Relics.Relic r = mmorpg.fabric.relic.RelicSystem.relic(p, 3);
+                check("bag relic equips into selected cell", r != null && r.type().equals("skidbladnir"));
+                if (VanillaMenu.current(p) != null) say(p, "slot " + VanillaMenu.idx(1, 1)); // 스탯 줄 「치명타 확률」 (둘째 줄)
                 next(p, 4016, 10);
             }
             case 4016 -> {
-                mmorpg.core.Relics.Relic r = mmorpg.fabric.relic.RelicSystem.relic(p, 8);
-                check("shift click swaps cells", r != null && r.type().equals("skidbladnir") && mmorpg.fabric.relic.RelicSystem.get(p, 3).isEmpty());
-                say(p, "rslot " + VanillaMenu.idx(3, 5)); // 우클릭: 가방으로 빼기
-                next(p, 4017, 10);
+                check("stat line chip sets selected cell line", mmorpg.core.Relics.lineKeys().get(1).equals(mmorpg.fabric.relic.RelicSystem.stat(p, 3)));
+                say(p, "hover " + VanillaMenu.idx(2, 3));
+                say(p, "shot 20r_relic_equip");
+                next(p, 4017, 15);
             }
             case 4017 -> {
+                if (VanillaMenu.current(p) != null) say(p, "shiftslot " + VanillaMenu.idx(3, 5)); // Shift + 좌클릭: 고른 4번 칸과 9번 칸 자리 바꾸기
+                next(p, 4018, 10);
+            }
+            case 4018 -> {
+                mmorpg.core.Relics.Relic r = mmorpg.fabric.relic.RelicSystem.relic(p, 8);
+                check("shift click swaps cells", r != null && r.type().equals("skidbladnir") && mmorpg.fabric.relic.RelicSystem.get(p, 3).isEmpty());
+                if (VanillaMenu.current(p) != null) say(p, "rslot " + VanillaMenu.idx(3, 5)); // 우클릭: 가방으로 빼기
+                next(p, 4019, 10);
+            }
+            case 4019 -> {
                 check("right click unequips to bag", mmorpg.fabric.relic.RelicSystem.get(p, 8).isEmpty());
                 say(p, "hover " + VanillaMenu.idx(5, 4));
                 say(p, "shot 20r_relic_sum");
                 // 창고 고르기: 1번만 열림 → 2번 (실버) 두 번 눌러 사기
                 mmorpg.fabric.storage.StorageData.of(p).setUnlocked(mmorpg.core.Storage.free());
                 mmorpg.fabric.economy.Wallet.add(p, mmorpg.core.Economy.Kind.SILVER, 1000);
-                say(p, "slot " + VanillaMenu.idx(0, 0)); // 돌아가기
-                next(p, 4018, 10);
+                next(p, 4020, 15);
             }
-            case 4018 -> {
+            case 4020 -> {
+                if (VanillaMenu.current(p) != null) say(p, "slot " + VanillaMenu.idx(0, 0)); // 돌아가기
+                next(p, 4021, 10);
+            }
+            case 4021 -> {
                 VanillaMenu.MenuGui g = VanillaMenu.current(p);
                 check("relic back goes home", g != null && g.page == VanillaMenu.Page.HOME);
-                say(p, "slot " + VanillaMenu.idx(5, 1)); // 홈 빠른 단추 「창고」
-                next(p, 4019, 12);
+                if (g != null) say(p, "slot " + VanillaMenu.idx(5, 1)); // 홈 빠른 단추 「창고」
+                next(p, 4022, 12);
             }
-            case 4019 -> {
+            case 4022 -> {
                 VanillaMenu.MenuGui g = VanillaMenu.current(p);
                 check("storage page from home button", g != null && g.page == VanillaMenu.Page.STORAGE);
                 say(p, "hover " + VanillaMenu.idx(2, VanillaStoragePage.COLS[1]));
                 say(p, "shot 20s_storage");
-                say(p, "slot " + VanillaMenu.idx(2, VanillaStoragePage.COLS[1])); // 첫 누름 = 사기 확인
-                next(p, 4020, 8);
-            }
-            case 4020 -> {
-                VanillaMenu.MenuGui g = VanillaMenu.current(p);
-                check("storage first click arms", g != null && g.storeArm == 2);
-                say(p, "slot " + VanillaMenu.idx(2, VanillaStoragePage.COLS[1])); // 두 번째 = 사기
-                next(p, 4021, 10);
-            }
-            case 4021 -> {
-                check("storage chest 2 bought", mmorpg.fabric.storage.StorageData.of(p).unlocked() == 2);
-                say(p, "shot 20s_storage_bought");
-                say(p, "slot " + VanillaMenu.idx(1, VanillaStoragePage.COLS[1])); // 열린 2번 상자 → 창고 창
-                next(p, 4022, 12);
-            }
-            case 4022 -> {
-                check("storage chest 2 opens", p.containerMenu instanceof mmorpg.fabric.storage.StorageWindow.StorageMenu);
-                say(p, "shot 20s_storage_chest2");
-                say(p, "close");
-                next(p, 4023, 6);
+                next(p, 4023, 15);
             }
             case 4023 -> {
-                VanillaMenu.open(p, VanillaMenu.Page.COSMETIC);
+                if (VanillaMenu.current(p) != null) say(p, "slot " + VanillaMenu.idx(2, VanillaStoragePage.COLS[1])); // 첫 누름 = 사기 확인
+                next(p, 4024, 8);
+            }
+            case 4024 -> {
+                VanillaMenu.MenuGui g = VanillaMenu.current(p);
+                check("storage first click arms", g != null && g.storeArm == 2);
+                if (g != null) say(p, "slot " + VanillaMenu.idx(2, VanillaStoragePage.COLS[1])); // 두 번째 = 사기
+                next(p, 4025, 10);
+            }
+            case 4025 -> {
+                check("storage chest 2 bought", mmorpg.fabric.storage.StorageData.of(p).unlocked() == 2);
+                say(p, "shot 20s_storage_bought");
+                next(p, 4026, 15);
+            }
+            case 4026 -> {
+                if (VanillaMenu.current(p) != null) say(p, "slot " + VanillaMenu.idx(1, VanillaStoragePage.COLS[1])); // 열린 2번 상자 → 창고 창
+                next(p, 4027, 12);
+            }
+            case 4027 -> {
+                check("storage chest 2 opens", p.containerMenu instanceof mmorpg.fabric.storage.StorageWindow.StorageMenu);
+                say(p, "shot 20s_storage_chest2");
+                next(p, 4028, 15);
+            }
+            case 4028 -> {
+                VanillaMenu.open(p, VanillaMenu.Page.COSMETIC); // 창고 창 위에 새 메뉴 (서버가 연 창이 바꿈)
                 next(p, 171, 15);
             }
             case 171 -> {
