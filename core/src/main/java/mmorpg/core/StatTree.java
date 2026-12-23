@@ -276,7 +276,9 @@ public final class StatTree {
     public static String bonusText(String kind, double value) {
         Kind k = kind(kind);
         if (k == null) return kind + " " + num(value);
-        return k.name() + " " + (k.neg() ? "-" : "+") + num(value) + k.unit();
+        // 2026-12-23 깡 최대 체력은 보이는 단위로 (Units — 48 → 12,000 · 단위가 없으면 예전 그대로)
+        String n = "hp".equals(k.key()) ? Units.text(value, num(value)) : num(value);
+        return k.name() + " " + (k.neg() ? "-" : "+") + n + k.unit();
     }
 
     /** 보너스 여러 개 (" · " 로) — 없으면 "" */
