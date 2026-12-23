@@ -448,4 +448,42 @@ public final class RpgJormungandrTests {
             });
         });
     }
+
+    /**
+     * 2026-12-23 보스 입장 연출 (BossIntro — 사용자 "모든 보스들 입장했을때 보스 입장 연출이 나왔으면 좋겠음 신들처럼" · "들어갈 때마다 전체" · "스킵할 수 있게"):
+     * 연출을 켠 사람 (BossIntro.FORCE) 이 부르면 소환진이 끝나 보스가 나타날 때 싸움 상태 "intro" (보스 무적 · 연출을 봄 · 제한 시간 아직) → Shift (건너뛰기) 로 모두
+     * 건너뛰면 싸움 시작 (모듈 시작 · 무적 풀림 · 제한 시간). 연출 중에는 보스를 때려도 피해 없음
+     */
+    @GameTest(environment = "mmorpg:jorm", maxTicks = 300)
+    public void jormIntro(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 8, hold);
+        ServerPlayer p1 = RpgGearTests.player(h);
+        RpgWormTests.put(p1, a, 0, 6);
+        mmorpg.fabric.boss.BossIntro.FORCE.add(p1.getUUID());
+        int played = mmorpg.fabric.boss.BossIntro.played;
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.assertTrue(enc != null && mmorpg.fabric.boss.BossIntro.enabled(enc), "intro on for this summon");
+        h.runAfterDelay(64, () -> {
+            h.assertTrue("intro".equals(enc.state) && enc.immune && mmorpg.fabric.boss.BossIntro.played == played + 1 && KEY.equals(mmorpg.fabric.boss.BossIntro.lastKey),
+                    "boss appeared → intro: " + enc.state + " immune " + enc.immune);
+            h.assertTrue(mmorpg.fabric.vanilla.Cutscene.watching(p1) && mmorpg.fabric.boss.BossIntro.runOf(enc) != null, "the fighter watches the intro");
+            h.assertTrue(mmorpg.fabric.boss.BossIntro.card(enc.def).startsWith(enc.def.str("name") + "\n") && mmorpg.fabric.boss.BossIntro.card(enc.def).contains("Lv."),
+                    "title card " + mmorpg.fabric.boss.BossIntro.card(enc.def));
+            float hp = enc.boss.getHealth();
+            h.assertTrue(!RpgWormTests.hit(p1, enc.boss, 100F) || enc.boss.getHealth() >= hp, "no damage during the intro " + hp + " → " + enc.boss.getHealth());
+            mmorpg.fabric.vanilla.Cutscene.skip(p1);
+            h.runAfterDelay(6, () -> {
+                try {
+                    h.assertTrue("fight".equals(enc.state) && !enc.immune && !mmorpg.fabric.vanilla.Cutscene.watching(p1) && mmorpg.fabric.boss.BossIntro.runOf(enc) == null,
+                            "skipped → fight starts: " + enc.state + " immune " + enc.immune);
+                    LOG.info("[jorm-test] OK intro → skip → fight");
+                } finally {
+                    mmorpg.fabric.boss.BossIntro.FORCE.remove(p1.getUUID());
+                }
+                RpgWormTests.finish(h, level, a, hold, p1);
+            });
+        });
+    }
 }

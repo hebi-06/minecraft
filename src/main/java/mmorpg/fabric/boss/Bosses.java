@@ -409,6 +409,11 @@ public final class Bosses {
         return encs.get(enc.a) == enc && "fight".equals(enc.state);
     }
 
+    /** 2026-12-23 입장 연출 중인지 (BossIntro — 보스가 나타났지만 싸움은 연출 뒤) */
+    static boolean intro(Enc enc) {
+        return encs.get(enc.a) == enc && "intro".equals(enc.state);
+    }
+
     /** 같은 싸움의 살아 있는 다른 마리 (없으면 null) */
     static Unit other(Unit u) {
         for (Unit x : u.enc.units) if (x != u && x.alive) return x;
@@ -479,7 +484,8 @@ public final class Bosses {
         Obj ar = def.obj("arena");
         if (ar.truthy("tick")) enc.area = Ticking.holdArea(dim, center, ar.num("radius") + 4, "f");
         encs.put(a, enc);
-        title(enc, "§6§l" + def.str("name"), "§7" + def.strOr("title", "") + " §8· §fLv." + Js.str(def.num("level")) + " §8· §7권장 " + def.strOr("recommend", "3~4명"));
+        // 2026-12-23 입장 연출이 있으면 이름 큰 글자는 연출의 제목 카드로 (같은 이름이 두 번 뜨지 않게)
+        if (!BossIntro.enabled(enc)) title(enc, "§6§l" + def.str("name"), "§7" + def.strOr("title", "") + " §8· §fLv." + Js.str(def.num("level")) + " §8· §7권장 " + def.strOr("recommend", "3~4명"));
         say(enc, "§6[보스] §f" + (by != null ? by.getName().getString() : "누군가") + "님이 §6" + def.str("name") + "§f을(를) 깨웠습니다!");
         sound(enc, snd(enc, "summon"), enc.center, 0.8, 1);
         return enc;
@@ -600,6 +606,15 @@ public final class Bosses {
         }
         enc.state = "fight";
         sound(enc, snd(enc, "roar"), c, 0.8, 1);
+        // 2026-12-23 입장 연출 (BossIntro — 사용자 "모든 보스들 입장했을때 보스 입장 연출이 나왔으면 좋겠음 신들처럼"): 제 등장이 없는 보스는 연출 동안 가만히 · 무적 —
+        // 싸움 시작 (모듈 · 제한 시간) 은 연출이 끝난 뒤
+        if (BossIntro.begin(enc, now)) return;
+        startFight(enc, now);
+    }
+
+    /** 싸움 시작: 모듈 시작 · 마리들의 기억 · 제한 시간 (2026-12-23 입장 연출이 보스를 붙잡았으면 연출이 끝난 뒤 — BossIntro.finish) */
+    static void startFight(Enc enc, long now) {
+        enc.state = "fight";
         try {
             enc.mod.start(enc);
         } catch (RuntimeException err) {
@@ -996,6 +1011,7 @@ public final class Bosses {
     // ------------------------------------------------------------ 끝 (처치 · 초기화)
 
     private static void cleanup(Enc enc) {
+        BossIntro.stop(enc); // 2026-12-23 입장 연출 중에 끝나면 연출도 거둠
         try {
             enc.mod.end(enc);
         } catch (RuntimeException e) {
@@ -1933,8 +1949,13 @@ public final class Bosses {
                     if (sky != null) for (ServerPlayer p : BossKit.audience(enc)) BossSky.show(p, sky.longValue());
                     if (now >= enc.spawnAt) {
                         spawnBoss(enc);
-                        if (enc.locked != null && live(enc)) BossFields.lock(enc);
+                        if (enc.locked != null && (live(enc) || intro(enc))) BossFields.lock(enc);
                     }
+                    continue;
+                }
+                // 2026-12-23 입장 연출 동안 (BossIntro — 보스는 가만히 · 무적)
+                if ("intro".equals(enc.state)) {
+                    BossIntro.tick(enc, now);
                     continue;
                 }
                 if ("fight".equals(enc.state)) fightTick(enc, now);

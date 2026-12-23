@@ -2848,6 +2848,7 @@ final class VanillaProbe {
             say(p, "cam film 150 " + cam);
             mmorpg.fabric.vfx.PBridge.filmCam(p, 150, camDist, camUp, camLook, dz, 0.2);
             mmorpg.fabric.boss.Bosses.filmDemo = true; // 2026-12-19 신의 시험: 패턴 · 페이즈를 차례로 (다른 보스는 쓰지 않음)
+            mmorpg.fabric.boss.BossIntro.FORCE.add(p.getUUID()); // 2026-12-23 보스 입장 연출도 찍음 (시험 서버는 기본으로 꺼 둠)
             mmorpg.fabric.boss.Bosses.Enc enc = mmorpg.fabric.boss.Bosses.summon(al, p);
             check("film boss summon " + key, enc != null);
             run(server, "tick rate " + JOB_FILM_RATE);
@@ -2861,6 +2862,7 @@ final class VanillaProbe {
             });
             Tasks.later(frames + 20, () -> {
                 mmorpg.fabric.boss.Bosses.filmDemo = false;
+                mmorpg.fabric.boss.BossIntro.FORCE.remove(p.getUUID());
                 if (enc != null && mmorpg.fabric.boss.Bosses.encounterAt(al) == enc) mmorpg.fabric.boss.Bosses.endEncounter(enc, "manual");
                 mmorpg.fabric.boss.Arena.removeAltar(al);
                 film(p, step + 1);

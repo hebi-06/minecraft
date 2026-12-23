@@ -195,7 +195,7 @@ public final class BossFields {
         Vec3 c = Arena.arenaCenter(a);
         Set<UUID> was = inside.computeIfAbsent(a, k -> new HashSet<>());
         Set<UUID> seen = new HashSet<>();
-        boolean fight = enc != null && locked(enc) && "fight".equals(enc.state);
+        boolean fight = enc != null && locked(enc) && ("fight".equals(enc.state) || "intro".equals(enc.state)); // 2026-12-23 입장 연출 동안도 싸움
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
             double r = Math.hypot(p.getX() - c.x, p.getZ() - c.z);

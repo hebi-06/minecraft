@@ -23,6 +23,7 @@ public final class TestSetup implements ModInitializer {
         StatTrees.active = sp -> TREE_ON.contains(sp.getUUID());
         mmorpg.fabric.RpgCombat.skillCritOn = sp -> SKILL_CRIT_ON.contains(sp.getUUID());
         mmorpg.fabric.RpgPlayers.refundOn = sp -> false; // 2026-12-05 스탯 역할 돌려주기 끔 (시험이 찍은 스탯을 지우지 않게)
+        mmorpg.fabric.boss.BossIntro.on = e -> false; // 2026-12-23 보스 입장 연출 끔 (기존 보스 시험의 부른 뒤 틱 그대로 — 연출 시험 · 영상은 BossIntro.FORCE)
     }
 
     /** 이 플레이어의 직업 스킬 · 룬 치명을 켬 */
