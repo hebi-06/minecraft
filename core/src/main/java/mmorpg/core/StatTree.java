@@ -25,9 +25,9 @@ public final class StatTree {
 
     public static final String RESOURCE = "/mmorpg/stat_tree.json";
 
-    /** 보너스 종류 (kinds): 이름 · 단위 ("%", "%p", "") · 줄이는 쪽인지 (받는 피해 · 재사용 대기) · 그림 · 풀이 */
     /**
-     * 보너스 종류. gear = 장비 (장신구 · 아티팩트) 에서의 이름 (없으면 name — 2026-12-23 공격력 % 는 마력 직업에게 마력 %, StatTrees 힘 풀이: "공격력 · 마력")
+     * 보너스 종류 (kinds): 이름 · 단위 ("%", "%p", "") · 줄이는 쪽인지 (받는 피해 · 재사용 대기) · 그림 · 풀이 · gear = 장비 (장신구 · 아티팩트) 에서의 이름 (없으면
+     * name — 2026-12-23 공격력 % 는 마력 직업에게 마력 %, StatTrees 힘 풀이: "공격력 · 마력")
      */
     public record Kind(String key, String name, String unit, boolean neg, String icon, String desc, String gear) {
         /** 장비에서의 이름 */
