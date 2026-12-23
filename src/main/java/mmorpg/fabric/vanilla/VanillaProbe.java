@@ -978,14 +978,15 @@ final class VanillaProbe {
             }
             case 4815 -> {
                 mmorpg.fabric.gear.GearAdmin.State st = mmorpg.fabric.gear.GearAdmin.state(p);
-                check("gear box: laevateinn grid (levels × types)", st.page == mmorpg.fabric.gear.GearAdmin.Page.CONCEPT && "laevateinn".equals(st.concept));
+                check("gear box: laevateinn page (level tabs · types at Lv.60)", st.page == mmorpg.fabric.gear.GearAdmin.Page.CONCEPT && "laevateinn".equals(st.concept)
+                        && st.level == 60);
                 gearSwords = laevateinn(p).size();
                 say(p, "hover -1");
                 say(p, "shot 15i_gearbox_concept");
                 next(p, 4816, 20);
             }
             case 4816 -> {
-                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.weaponSlot("laevateinn", "sword", 60));
+                say(p, "slot " + mmorpg.fabric.gear.GearAdmin.weaponSlot("laevateinn", "sword"));
                 next(p, 4817, 15);
             }
             case 4817 -> {

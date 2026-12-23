@@ -1187,18 +1187,29 @@ public final class RpgGearTests {
                 h.assertTrue(at >= 0 && at % 9 < 8 && used.add(at) && slotName(weapons, at).contains(c.name()), "concept tile " + c.key() + " at " + at + " " + slotName(weapons, at));
             }
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.conceptSlot("laevateinn"), null);
-            int cell = mmorpg.fabric.gear.GearAdmin.weaponSlot("laevateinn", "sword", 60);
-            h.assertTrue(cell >= 0 && slotName(chestOf(sp), cell).contains("Lv.60"), "laevateinn sword 60 cell " + cell + " " + slotName(chestOf(sp), cell));
-            // 모든 컨셉 · 종류 · 레벨이 내용 칸 (0 ~ 7 열 · 6줄) 안에 서로 다른 칸으로 (푸른 강철 7레벨 · 레바테인 7종류)
+            h.assertTrue(st.level == 60, "a concept opens at its highest level " + st.level);
+            int cell = mmorpg.fabric.gear.GearAdmin.weaponSlot("laevateinn", "sword");
+            h.assertTrue(cell >= 0 && slotName(chestOf(sp), cell).contains("Lv.60") && slotName(chestOf(sp), cell).contains("검"),
+                    "laevateinn sword 60 cell " + cell + " " + slotName(chestOf(sp), cell));
+            // 레벨 단추로 다른 레벨 (55)
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.levelTabSlot("laevateinn", 55), null);
+            h.assertTrue(st.level == 55 && slotName(chestOf(sp), cell).contains("Lv.55"), "level tab → 55 " + slotName(chestOf(sp), cell));
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.levelTabSlot("laevateinn", 60), null);
+            // 모든 컨셉: 레벨 단추 (위 줄) · 종류 칸 (셋째 줄부터) 이 내용 칸 (0 ~ 7 열 · 6줄) 안에 서로 다른 칸으로 (보통 10종 · 레바테인 11종 · 푸른 강철 7레벨)
             for (mmorpg.core.WeaponConcepts.Concept c : mmorpg.core.WeaponConcepts.all()) {
                 java.util.Set<Integer> cells = new java.util.HashSet<>();
+                for (int lv : c.levels()) {
+                    int at = mmorpg.fabric.gear.GearAdmin.levelTabSlot(c.key(), lv);
+                    h.assertTrue(at >= 0 && at < 9 && at % 9 < 8 && cells.add(at), "level tab " + c.key() + " " + lv + " at " + at);
+                }
+                int kinds = 0;
                 for (String t : mmorpg.core.WeaponConcepts.types(c)) {
                     if (RpgItems.byId(mmorpg.core.WeaponConcepts.id(t, c.key(), c.minLevel())) == null) continue;
-                    for (int lv : c.levels()) {
-                        int at = mmorpg.fabric.gear.GearAdmin.weaponSlot(c.key(), t, lv);
-                        h.assertTrue(at >= 0 && at < 54 && at % 9 < 8 && cells.add(at), "weapon cell " + c.key() + " " + t + " " + lv + " at " + at);
-                    }
+                    kinds++;
+                    int at = mmorpg.fabric.gear.GearAdmin.weaponSlot(c.key(), t);
+                    h.assertTrue(at >= 18 && at < 54 && at % 9 < 8 && cells.add(at), "weapon cell " + c.key() + " " + t + " at " + at);
                 }
+                h.assertTrue(kinds >= 6, "weapon kinds " + c.key() + " " + kinds);
             }
             mmorpg.fabric.RpgWeaponItem lae = RpgItems.byId(mmorpg.core.WeaponConcepts.id("sword", "laevateinn", 60));
             Forms.answer(sp, cell, null);

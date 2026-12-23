@@ -55,7 +55,7 @@ import net.minecraft.world.item.component.CustomModelData;
  * 2026-12-23 운영자 장비 도구 (사용자 "장비들을 운영자가 원하는걸 꺼낼수 있게 해주고 부옵션도 마음대로 설정 가능한 명령어도 만들어줘" ·
  * "장비 꺼내는거는 명령어 치면 ui로 나오게 해줘").
  * <ul>
- * <li>{@code /장비꺼내기 [대상]} ({@code /gearbox}) — 상자 창 (6줄, 오른쪽 끝 열 = 단추): 무기 (컨셉 → 종류 × 레벨) · 갑옷 (섬 → 등급 × 세트 → 부위 · 세트 전부)
+ * <li>{@code /장비꺼내기 [대상]} ({@code /gearbox}) — 상자 창 (6줄, 오른쪽 끝 열 = 단추): 무기 (컨셉 → 레벨 단추 · 그 레벨의 종류 10 ~ 11) · 갑옷 (섬 → 등급 × 세트 → 부위 · 세트 전부)
  *     · 룬 (등급 × 계열, 여덟 계열씩 쪽 — 한정 룬은 초월만) · 장신구 (반지 · 목걸이 · 귀걸이 · 팔찌 — ArtifactItem, 등급 × 종류) · 아티팩트 (신화 유물 — RelicItem,
  *     등급 × 종류, 다섯 종류씩 두 쪽) — 2026-12-23 사용자 "룬하고 무기랑 아티팩트 장신구도". 칸을 누르면 받는 사람의 가방으로 (창은 그대로 — 여러 개 연달아).
  *     단추: 부옵션 (무작위 · 최대치 · 없음 — 무기 · 갑옷) · 강화 (+0 · +5 · +10 — 무기 · 갑옷 · 장신구 · 아티팩트).
@@ -123,6 +123,8 @@ public final class GearAdmin {
     public static final class State {
         public Page page = Page.HOME;
         public String concept;
+        /** 컨셉 쪽에서 보는 레벨 (들어올 때 그 컨셉의 가장 높은 레벨) */
+        public int level;
         public String island;
         public String set;
         /** 쪽 (룬 · 아티팩트 — 들어올 때 0) */
@@ -409,6 +411,7 @@ public final class GearAdmin {
                     f.set(slot, conceptTile(c));
                     act.put(slot, () -> {
                         st.concept = c.key();
+                        st.level = c.maxLevel();
                         st.page = Page.CONCEPT;
                     });
                 }
@@ -438,43 +441,42 @@ public final class GearAdmin {
                 .lore("§7" + ArmorGear.gradeName(c.grade()) + " · 레벨 " + String.join(" · ", lv), "§8" + String.join(" · ", names), "", "§e▶ 누르면 종류 · 레벨 고르기");
     }
 
-    /** 그 컨셉의 무기 종류 (아이템이 있는 것만) */
+    /** 무기 종류 보이는 차례 (근접 → 방패 → 원거리 · 마법 — 없는 종류는 뺌, 모르는 종류는 끝에) */
+    static final List<String> TYPE_SHOW = List.of("sword", "greatsword", "dagger", "axe", "lance", "scythe", "hammer", "shield", "bow", "wand", "scepter");
+    /** 컨셉 쪽: 위 줄 = 레벨 단추 (고른 것 아래 초록 판), 셋째 줄부터 = 그 레벨의 종류 네 칸씩 (2 ~ 5열 — 끝 줄은 가운데) */
+    static final int TYPE_COLS = 4;
+    static final int TYPE_ROW0 = 2;
+
+    /** 그 컨셉의 무기 종류 (아이템이 있는 것만 — 보통 10종, 레바테인은 마검까지 11종) */
     static List<String> types(WeaponConcepts.Concept c) {
+        List<String> all = new ArrayList<>();
+        for (String t : WeaponConcepts.types(c)) if (RpgItems.byId(WeaponConcepts.id(t, c.key(), c.minLevel())) != null) all.add(t);
         List<String> out = new ArrayList<>();
-        for (String t : WeaponConcepts.types(c)) if (RpgItems.byId(WeaponConcepts.id(t, c.key(), c.minLevel())) != null) out.add(t);
+        for (String t : TYPE_SHOW) if (all.contains(t)) out.add(t);
+        for (String t : all) if (!out.contains(t)) out.add(t);
         return out;
     }
 
-    /** 컨셉 쪽 모양: 줄 = 레벨 · 칸 = 종류 (레벨이 여섯보다 많으면 (푸른 강철) 줄 = 종류 · 칸 = 레벨) */
-    record Grid(List<String> types, List<Integer> levels, boolean byLevel, int r0, int c0) {
-        int rows() {
-            return byLevel ? levels.size() : types.size();
-        }
-
-        int cols() {
-            return byLevel ? types.size() : levels.size();
-        }
-
-        int slot(String type, int level) {
-            int t = types.indexOf(type), l = levels.indexOf(level);
-            if (t < 0 || l < 0) return -1;
-            return byLevel ? at(r0 + l, c0 + t) : at(r0 + t, c0 + l);
-        }
-    }
-
-    static Grid grid(WeaponConcepts.Concept c) {
-        List<String> types = types(c);
-        List<Integer> levels = c.levels();
-        boolean byLevel = levels.size() <= ROWS;
-        int rows = Math.min(ROWS, byLevel ? levels.size() : types.size());
-        int cols = Math.min(WIDTH, byLevel ? types.size() : levels.size());
-        return new Grid(types, levels, byLevel, Math.max(0, (ROWS - rows) / 2), Math.max(0, (WIDTH - cols) / 2));
-    }
-
-    /** 컨셉 쪽의 그 무기 칸 번호 (없으면 -1 — 시험) */
-    public static int weaponSlot(String concept, String type, int level) {
+    /** 컨셉 쪽의 그 레벨 단추 칸 번호 (없으면 -1 — 시험) */
+    public static int levelTabSlot(String concept, int level) {
         WeaponConcepts.Concept c = WeaponConcepts.get(concept);
-        return c == null ? -1 : grid(c).slot(type, level);
+        if (c == null) return -1;
+        List<Integer> lv = c.levels();
+        int i = lv.indexOf(level);
+        int n = Math.min(WIDTH, lv.size());
+        return i < 0 || i >= WIDTH ? -1 : at(0, (WIDTH - n) / 2 + i);
+    }
+
+    /** 컨셉 쪽의 그 종류 칸 번호 (보는 레벨의 그 종류 — 없으면 -1, 시험) */
+    public static int weaponSlot(String concept, String type) {
+        WeaponConcepts.Concept c = WeaponConcepts.get(concept);
+        if (c == null) return -1;
+        List<String> ts = types(c);
+        int i = ts.indexOf(type);
+        if (i < 0) return -1;
+        int row = TYPE_ROW0 + i / TYPE_COLS;
+        int inRow = Math.min(TYPE_COLS, ts.size() - (i / TYPE_COLS) * TYPE_COLS);
+        return row < ROWS ? at(row, (WIDTH - inRow) / 2 + i % TYPE_COLS) : -1;
     }
 
     static void concept(ServerPlayer sp, ChestForm f, Map<Integer, Runnable> act, State st) {
@@ -484,15 +486,23 @@ public final class GearAdmin {
             weapons(f, act, st);
             return;
         }
-        Grid g = grid(c);
-        for (String type : g.types()) {
-            for (int lv : g.levels()) {
-                int slot = g.slot(type, lv);
-                RpgWeaponItem item = RpgItems.byId(WeaponConcepts.id(type, c.key(), lv));
-                if (item == null || slot < 0 || slot % 9 >= WIDTH || slot >= ROWS * 9) continue;
-                f.set(slot, Slot.of(new ItemStack(item), ArmorGear.gradeColor(c.grade(), false) + WeaponConcepts.title(c, type) + " §7Lv." + lv).lore(hint(st)));
-                act.put(slot, () -> give(sp, st, makeWeapon(item, st.subs, st.enh)));
-            }
+        if (!c.levels().contains(st.level)) st.level = c.maxLevel();
+        for (int lv : c.levels()) {
+            int slot = levelTabSlot(c.key(), lv);
+            if (slot < 0) continue;
+            boolean on = lv == st.level;
+            Slot tab = Slot.of(Icon.item(UiIcons.of("level_badge")), (on ? "§a▶ " : "§f") + "Lv." + lv).lore(on ? "§a보는 중" : "§e누르면 이 레벨의 무기");
+            if (lv > 1) tab.count(lv);
+            f.set(slot, tab);
+            if (on) f.set(slot + 9, Slot.of(Icon.sprite("pane_yes"), "").deco());
+            act.put(slot, () -> st.level = lv);
+        }
+        for (String type : types(c)) {
+            int slot = weaponSlot(c.key(), type);
+            RpgWeaponItem item = RpgItems.byId(WeaponConcepts.id(type, c.key(), st.level));
+            if (slot < 0 || item == null) continue;
+            f.set(slot, Slot.of(new ItemStack(item), ArmorGear.gradeColor(c.grade(), false) + WeaponConcepts.title(c, type) + " §7Lv." + st.level).lore(hint(st)));
+            act.put(slot, () -> give(sp, st, makeWeapon(item, st.subs, st.enh)));
         }
     }
 
