@@ -485,8 +485,18 @@ public final class RpgQuestTests {
             Forms.answer(sp, 0, null);
             h.assertTrue(dialogText(sp).replaceAll("§.", "").contains(QuestTalk.pickableJobs().get(0).name().replaceAll("§.", "") + "의 길을 걷겠나"), "confirm " + dialogText(sp));
             pick(h, sp, "가겠습니다");
-            advance(h, sp, "확인");
-            if (Forms.pending(sp)) pick(h, sp, "대화 끝내기");
+            // 2026-12-24 직업을 고른 뒤: 「좋다 … 의 길이다」 장들 → 퀘스트 완료 (알겠습니다) → 대화 끝 (확인 · 대화 끝내기가 있으면 그것)
+            for (int i = 0; i < 30 && Forms.pending(sp); i++) {
+                List<String> cs = choices(sp);
+                int k = 0;
+                for (int j = 0; j < cs.size(); j++) {
+                    if (cs.get(j).contains("확인") || cs.get(j).contains("알겠습니다") || cs.get(j).contains("대화 끝내기")) {
+                        k = j;
+                        break;
+                    }
+                }
+                Forms.answer(sp, k, null);
+            }
             h.assertFalse(Forms.pending(sp), "story flow ended");
             h.assertTrue(mmorpg.fabric.job.JobSystem.job(sp) != null && mmorpg.fabric.job.JobSystem.job(sp).id().equals(QuestTalk.pickableJobs().get(0).id()),
                     "job chosen " + mmorpg.fabric.job.JobSystem.job(sp));

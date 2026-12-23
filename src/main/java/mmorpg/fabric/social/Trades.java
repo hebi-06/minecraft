@@ -58,6 +58,8 @@ public final class Trades {
         final TradeGui[] gui = new TradeGui[2];
         net.minecraft.server.MinecraftServer srv;
         boolean over;
+        /** 맞바꿈이 끝났음 (취소가 아님) */
+        boolean done;
 
         int side(UUID id) {
             return who[0].equals(id) ? 0 : 1;
@@ -219,6 +221,7 @@ public final class Trades {
             return;
         }
         s.over = true;
+        s.done = true;
         Wallet.give(b, Economy.Kind.GOLD, s.gold[0]);
         Wallet.give(a, Economy.Kind.GOLD, s.gold[1]);
         StringBuilder log = new StringBuilder();
@@ -260,7 +263,7 @@ public final class Trades {
         s.ready[0] = s.ready[1] = true;
         complete(s);
         if (!s.over) cancel(s, null, "§7시험 취소");
-        return s.over && s.offer[0].isEmpty();
+        return s.done;
     }
 
     /** 가방 (36칸) 의 빈 칸 수 */
