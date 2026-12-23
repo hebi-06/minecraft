@@ -363,9 +363,9 @@ public final class RpgArenaTests {
                         h.assertTrue(back > R, "former participant cannot come back (r " + Math.round(back) + ")");
                         Bosses.endEncounter(enc, "manual");
                         h.assertTrue(Bosses.encounterAt(a) == null, "lock lifted when the fight ends");
-                        BossFields.Barrier wall = BossFields.barrierOf(a);
+                        BossFields.Barrier up = BossFields.barrierOf(a);
                         h.runAfterDelay(6, () -> {
-                            h.assertTrue(BossFields.barrierOf(a) == null && wall != null && wall.lowering(), "barrier wall goes down when the fight ends");
+                            h.assertTrue(BossFields.barrierOf(a) == null && up != null && up.lowering(), "barrier wall goes down when the fight ends");
                             forget(level, a);
                             Ticking.releaseArea(hold);
                             LOG.info("[arena-test] OK field lock: party rule · inside only · outsider pushed out (r {}) · left participant cannot return (r {}) · barrier wall up/down",
