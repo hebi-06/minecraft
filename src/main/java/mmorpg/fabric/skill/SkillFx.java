@@ -102,11 +102,23 @@ public final class SkillFx {
 
     /** 애드온 파티클 하나 (모두에게) */
     public static void fx(ServerLevel level, String id, Vec3 at, Opt o) {
+        if (id.equals("rpg:tele_disc") || id.equals("rpg:tele_fill")) o = teleBoost(id, o); // 2026-12-24 보스 예고 진하게
         // 2026-11-17 keep = 예전 그림 그대로 (칠하지 않음 — 활 초월의 시위처럼 2틱마다 다시 긋는 가는 줄)
         // paintGlow = 칠할 묶음을 고를 빛 (예전 그림의 빛 color 는 그대로 — 마력 룬 불 폭풍의 옅은 금빛 속불을 불빛 묶음으로)
         if (painted != null && !o.truthy("keep") && painted.draw(level, id, at, o.get("paintGlow") instanceof double[] pg ? o.with("color", pg) : o)) return;
         if (diag != null && !o.truthy("keep")) diag.merge(diagKey(id, o.get("color")), 1, Integer::sum);
         AddonFx.spawn(level, id, at, vars(o));
+    }
+
+    /**
+     * 2026-12-24 보스 바닥 예고 (rpg:tele_disc 테 · rpg:tele_fill 차오르는 판 — 사용자 "보스 패턴이 잘 안보인다고 함"): 테 +0.15 (1 까지) · 판 × 1.3 (0.8 까지),
+     * 어두운 바깥 테 (색이 검은 것) 는 그대로
+     */
+    static Opt teleBoost(String id, Opt o) {
+        if (o.get("color") instanceof double[] c && c.length >= 3 && c[0] + c[1] + c[2] < 0.3) return o;
+        double a = o.num("alpha", 1);
+        double b = id.equals("rpg:tele_disc") ? Math.min(1, a + 0.15) : Math.min(0.8, a * 1.3);
+        return b == a ? o : o.with("alpha", b);
     }
 
     /** 그 플레이어에게만 보이는 파티클 (player.spawnParticle) */

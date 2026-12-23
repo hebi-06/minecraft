@@ -546,12 +546,18 @@ public final class BossKit {
     public static void disc(ServerLevel dim, Vec3 at, double radius, int ticks, double[] color, Opt o) {
         double life = Math.max(0.1, ticks / 20.0);
         double[] c = color != null ? color : RED;
+        // 2026-12-24 더 잘 보이게 (사용자 "보스 패턴이 잘 안보인다고 함"): 어두운 테 (조금 크게 — 밝은 바닥에서도 테가 보임). 진하기는 SkillFx.teleBoost
+        SkillFx.fx(dim, "rpg:tele_disc", new Vec3(at.x, at.y + 0.05, at.z), Opt.of("dir", Vec3.ZERO, "size", radius * 1.04 + 0.08, "life", life, "color", DARK,
+                "alpha", 0.55));
         SkillFx.fx(dim, "rpg:tele_disc", new Vec3(at.x, at.y + 0.06, at.z), Opt.of("dir", Vec3.ZERO, "size", radius, "life", life, "color", c, "alpha",
                 o.num("alpha", 0.85)));
         if (!(o.get("fill") instanceof Boolean b && !b)) {
             SkillFx.fx(dim, "rpg:tele_fill", new Vec3(at.x, at.y + 0.08, at.z), Opt.of("dir", Vec3.ZERO, "size", radius, "life", life, "color", c, "alpha", 0.55));
         }
     }
+
+    /** 예고 테의 어두운 바깥 테 (밝은 바닥 · 눈 위에서도 보이게) */
+    static final double[] DARK = {0.05, 0.02, 0.03};
 
     public static void disc(ServerLevel dim, Vec3 at, double radius, int ticks, double[] color) {
         disc(dim, at, radius, ticks, color, Opt.empty());
@@ -589,7 +595,7 @@ public final class BossKit {
                 double a = base - half + (2 * half * i) / n;
                 boolean edge = r + step > radius + 0.01 || i == 0 || i == n;
                 SkillFx.fx(dim, edge ? "rpg:tele_disc" : "rpg:tele_fill", new Vec3(apex.x + Math.cos(a) * r, apex.y + 0.07, apex.z + Math.sin(a) * r),
-                        Opt.of("dir", Vec3.ZERO, "size", (edge ? 0.55 : 0.75) * step, "life", life, "color", c, "alpha", edge ? 0.9 : 0.45, "grow", edge ? 0.0 : 1.0));
+                        Opt.of("dir", Vec3.ZERO, "size", (edge ? 0.6 : 0.75) * step, "life", life, "color", c, "alpha", edge ? 0.9 : 0.45, "grow", edge ? 0.0 : 1.0));
             }
         }
     }
