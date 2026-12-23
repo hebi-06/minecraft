@@ -168,6 +168,8 @@ public final class RpgStorageTests {
     @GameTest(maxTicks = 20)
     public void vanillaBlocksGuarded(GameTestHelper h) {
         ServerPlayer sp = player(h);
+        net.minecraft.world.level.GameType was = sp.gameMode.getGameModeForPlayer();
+        sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // 시험 플레이어는 크리에이티브로 시작함
         net.minecraft.world.level.block.Block[] shut = {Blocks.CHEST, Blocks.BARREL, Blocks.CRAFTING_TABLE, Blocks.FURNACE, Blocks.ANVIL,
                 Blocks.BREWING_STAND, Blocks.POTTED_POPPY, Blocks.ENCHANTING_TABLE, Blocks.SMITHING_TABLE};
         BlockPos rel = new BlockPos(2, 1, 2);
@@ -189,7 +191,8 @@ public final class RpgStorageTests {
         sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         InteractionResult r = UseBlockCallback.EVENT.invoker().interact(sp, h.getLevel(), InteractionHand.MAIN_HAND, hit);
         h.assertTrue(r != InteractionResult.FAIL, "creative may open (" + r + ")");
-        sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        sp.closeContainer();
+        sp.setGameMode(was);
         RpgGearTests.done(h, sp);
     }
 
