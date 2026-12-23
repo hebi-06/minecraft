@@ -123,7 +123,8 @@ final class VanillaRelicPage {
             lore.add("§7계열: " + Relics.statsText(ty));
             lore.add((tier > 0 ? "§a" : "§7") + Relics.passiveText(ty, tier));
             if (tier == 0) lore.add("§8같은 계열이 " + Relics.tiersText() + " 이어지면 1 · 2 · 3단계");
-            ItemStack icon = VanillaGui.icon(VanillaGacha.modelOf(looks.get(k)), (tier > 0 ? "§e" + ty.name() + " §f" + tier + "단계" : "§8" + ty.name() + " §7(꺼짐)"), lore);
+            ItemStack icon = VanillaGui.icon(VanillaGacha.modelOf(looks.get(k)), (tier > 0 ? "§e" + ty.name() + " §f" + tier + "단계" : "§8" + ty.name() + " §7(꺼짐)"),
+                    wrapLore(lore));
             if (tier > 0) t.glyph(VanillaGui.cellX(c), r, "ring", SEL);
             g.set(r, c, icon, null);
         }
@@ -139,7 +140,7 @@ final class VanillaRelicPage {
                     g.refresh();
                 }));
         g.set(5, 4, VanillaGui.blank("§b합계", total(b)), null);
-        g.set(5, 5, VanillaGui.blank("§e도움말", List.of(
+        g.set(5, 5, VanillaGui.blank("§e도움말", wrapLore(List.of(
                 "§f판의 칸 §e좌클릭 §7고르기 (금 고리)",
                 "§f가방의 아티팩트 §e좌클릭 §7고른 칸에 꽂기 §8(있던 것은 그 가방 칸으로)",
                 "§f판의 칸 §eShift + 좌클릭 §7고른 칸과 자리 바꾸기",
@@ -148,7 +149,7 @@ final class VanillaRelicPage {
                 "",
                 "§7아티팩트마다 계열 (힘 · 민첩 · 체력 · 마력) 이 있고",
                 "§7같은 계열이 위아래 · 옆으로 " + Relics.tiersText() + " 이어지면",
-                "§7그 종류의 패시브가 1 · 2 · 3단계로 켜집니다")), null);
+                "§7그 종류의 패시브가 1 · 2 · 3단계로 켜집니다"))), null);
 
         // 가방: 아티팩트를 빛나게 (누르면 꽂음)
         for (int s = 0; s < 36; s++) {
@@ -168,7 +169,7 @@ final class VanillaRelicPage {
             lore.add("§7스탯 줄: §f" + Relics.lineName(line));
             lore.add(selected ? "§a가방의 아티팩트를 누르면 이 칸에 꽂힘" : "§e좌클릭 §7고르기");
             if (!selected) lore.add("§eShift + 좌클릭 §7고른 칸의 것을 여기로");
-            icon = VanillaGui.blank((selected ? "§6" : "§7") + (i + 1) + "번 칸 §8(비어 있음)", lore);
+            icon = VanillaGui.blank((selected ? "§6" : "§7") + (i + 1) + "번 칸 §8(비어 있음)", wrapLore(lore));
         } else {
             int en = WeaponEnhance.of(st);
             boolean ok = b.usable()[i];
@@ -180,7 +181,7 @@ final class VanillaRelicPage {
             lore.add("");
             lore.add(selected ? "§a고른 칸 §7· 가방의 아티팩트를 누르면 바꿔 꽂음" : "§e좌클릭 §7고르기 · §eShift + 좌클릭 §7고른 칸과 바꾸기");
             lore.add("§e우클릭 §7가방으로 빼기");
-            icon = VanillaGui.icon(VanillaGacha.modelOf(st), (i + 1) + "번 · " + a.coloredName(en), lore);
+            icon = VanillaGui.icon(VanillaGacha.modelOf(st), (i + 1) + "번 · " + a.coloredName(en), wrapLore(lore));
             if (selected || Relics.glint(a.grade())) icon.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         }
         int tierColor = tierColor(b, i);
@@ -280,7 +281,42 @@ final class VanillaRelicPage {
             Relics.Type ty = Relics.type(k);
             if (tier > 0 && ty != null) out.add("§e" + tier + "단계 §f" + Relics.passiveText(ty, tier));
         }
+        return wrapLore(out);
+    }
+
+    /** 설명 한 줄의 너비 (한글 한 자 = 1 · 그 밖 = 0.6 — 넘으면 낱말 사이에서 끊음. 한 줄이면 설명 상자가 화면 밖으로 나감 — 2026-12-23 사진첩) */
+    static final double WRAP = 26;
+
+    /** 긴 설명 줄을 여러 줄로 (이어지는 줄은 앞 줄 끝의 색 · 두 칸 들여 씀) */
+    static List<String> wrapLore(List<String> in) {
+        List<String> out = new ArrayList<>();
+        for (String line : in) {
+            List<String> parts = mmorpg.core.WeaponConcepts.wrap(line, WRAP);
+            if (parts.size() <= 1) {
+                out.add(line);
+                continue;
+            }
+            String carry = "";
+            for (int k = 0; k < parts.size(); k++) {
+                String part = parts.get(k);
+                out.add(k == 0 ? part : carry + "  " + part);
+                carry = codes(carry, part);
+            }
+        }
         return out;
+    }
+
+    /** prev 뒤에 s 의 § 글자를 더한 지금의 꾸밈 (색 · §r 은 처음부터, 굵게 · 기울임은 덧붙임) */
+    private static String codes(String prev, String s) {
+        String cur = prev;
+        for (int i = 0; i + 1 < s.length(); i++) {
+            if (s.charAt(i) != '§') continue;
+            char c = Character.toLowerCase(s.charAt(i + 1));
+            if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || c == 'r') cur = "§" + c;
+            else if ("klmno".indexOf(c) >= 0) cur = cur + "§" + c;
+            i++;
+        }
+        return cur;
     }
 
     private static void fail(ServerPlayer sp, String text) {
