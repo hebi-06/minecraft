@@ -56,7 +56,7 @@ import net.minecraft.world.item.component.CustomModelData;
  * "장비 꺼내는거는 명령어 치면 ui로 나오게 해줘").
  * <ul>
  * <li>{@code /장비꺼내기 [대상]} ({@code /gearbox}) — 상자 창 (6줄, 오른쪽 끝 열 = 단추): 무기 (컨셉 → 레벨 단추 · 그 레벨의 종류 10 ~ 11) · 갑옷 (섬 → 등급 × 세트 → 부위 · 세트 전부)
- *     · 룬 (등급 × 계열, 여덟 계열씩 쪽 — 한정 룬은 초월만) · 장신구 (반지 · 목걸이 · 귀걸이 · 팔찌 — ArtifactItem, 등급 × 종류) · 아티팩트 (신화 유물 — RelicItem,
+ *     · 룬 (위 줄 갈래 단추 — 일반 · 희귀 · 고귀 · 영웅 · 초월 · 한정, 그 갈래의 룬) · 장신구 (반지 · 목걸이 · 귀걸이 · 팔찌 — ArtifactItem, 등급 × 종류) · 아티팩트 (신화 유물 — RelicItem,
  *     등급 × 종류, 다섯 종류씩 두 쪽) — 2026-12-23 사용자 "룬하고 무기랑 아티팩트 장신구도". 칸을 누르면 받는 사람의 가방으로 (창은 그대로 — 여러 개 연달아).
  *     단추: 부옵션 (무작위 · 최대치 · 없음 — 무기 · 갑옷) · 강화 (+0 · +5 · +10 — 무기 · 갑옷 · 장신구 · 아티팩트).
  * <li>{@code /부옵션} ({@code /subopt}) — 손에 든 무기 · 갑옷 (손이 비었으면 장착한 무기) 의 부옵션 보기 · 추가 · 바꾸기 · 지우기 · 비우기 · 굴리기 · 최대.
@@ -127,8 +127,10 @@ public final class GearAdmin {
         public int level;
         public String island;
         public String set;
-        /** 쪽 (룬 · 아티팩트 — 들어올 때 0) */
+        /** 쪽 (아티팩트 — 들어올 때 0) */
         public int sub;
+        /** 룬 쪽에서 보는 갈래 (등급 · 한정) */
+        public String runeTab = "transcend";
         public Subs subs = Subs.RANDOM;
         public int enh;
         UUID target;
@@ -301,14 +303,14 @@ public final class GearAdmin {
                 yield head + " §8· §0갑옷 · " + (i == null ? "" : i.name());
             }
             case SET -> head + " §8· §0" + ArmorGear.setName(st.island, st.set);
-            case RUNES -> head + " §8· §0룬 " + (st.sub + 1) + "/" + runePages();
+            case RUNES -> head + " §8· §0룬";
             case ACCESSORIES -> head + " §8· §0장신구";
             case RELICS -> head + " §8· §0아티팩트 " + (st.sub + 1) + "/" + RELIC_PAGES;
             default -> head + " §8· 운영자";
         };
     }
 
-    /** 오른쪽 끝 열: 뒤로 (처음 쪽은 닫기) · 부옵션 · 강화 · 받는 사람 · (룬 · 아티팩트) 쪽 넘기기 — 빈 곳은 장식 */
+    /** 오른쪽 끝 열: 뒤로 (처음 쪽은 닫기) · 부옵션 · 강화 · 받는 사람 · (아티팩트) 쪽 넘기기 — 빈 곳은 장식 */
     static void nav(ServerPlayer sp, ChestForm f, Map<Integer, Runnable> act, State st) {
         if (st.page == Page.HOME) {
             f.set(BACK, Slot.of(Icon.sprite("icon_cross"), "§c닫기"));
@@ -330,7 +332,7 @@ public final class GearAdmin {
         ServerPlayer to = receiver(sp, st);
         f.set(WHO, Slot.of(Icon.item(UiIcons.of("person")), "§a받는 사람 §f" + to.getName().getString())
                 .lore("§7다른 사람에게 주려면 §f/장비꺼내기 <이름>", "§7부옵션 고치기: 장비를 손에 들고 §f/부옵션").deco());
-        int pages = st.page == Page.RUNES ? runePages() : st.page == Page.RELICS ? RELIC_PAGES : 1;
+        int pages = st.page == Page.RELICS ? RELIC_PAGES : 1;
         if (pages > 1) {
             boolean last = st.sub >= pages - 1;
             f.set(PAGE, Slot.of(Icon.sprite(last ? "icon_prev" : "icon_next"), "§e" + (last ? "첫 쪽" : "다음 쪽")).lore("§7지금 " + (st.sub + 1) + " / " + pages + "쪽"));
@@ -378,12 +380,8 @@ public final class GearAdmin {
         f.set(HOME_ARMOR, Slot.of(look(armorSample()), "§b§l갑옷").lore("§7섬 " + ArmorGear.islands().size() + "곳 · " + GearItems.armor().size() + "부위",
                 "§8섬 → 등급 × 세트 → 부위 · 세트 전부", "", "§e▶ 누르면 섬 고르기"));
         act.put(HOME_ARMOR, () -> st.page = Page.ISLANDS);
-        f.set(HOME_RUNES, Slot.of(look(runeSample()), "§5§l룬").lore("§7계열 " + runeFamilies().size() + "가지 · " + runeCount() + "개 (한정 룬은 초월)", "",
-                "§e▶ 누르면 열기"));
-        act.put(HOME_RUNES, () -> {
-            st.page = Page.RUNES;
-            st.sub = 0;
-        });
+        f.set(HOME_RUNES, Slot.of(look(runeSample()), "§5§l룬").lore("§7룬 " + runeCount() + "개 — 등급 다섯 · 한정 룬", "", "§e▶ 누르면 열기"));
+        act.put(HOME_RUNES, () -> st.page = Page.RUNES);
         f.set(HOME_ACCESSORIES, Slot.of(look(artifactSample()), "§d§l장신구").lore("§7반지 · 목걸이 · 귀걸이 · 팔찌 × 등급 " + Artifacts.all().size() + "개",
                 "", "§e▶ 누르면 열기"));
         act.put(HOME_ACCESSORIES, () -> st.page = Page.ACCESSORIES);
@@ -640,40 +638,77 @@ public final class GearAdmin {
         return out;
     }
 
+    /** 룬 하나 (계열 · 등급 — 지금 룬은 계열마다 등급 하나) */
+    public record RuneRef(String family, String grade) {}
+
+    /** 룬 쪽 갈래: 등급 다섯 (한정 룬 빼고) + 한정 룬 */
+    public static final String LIMITED_TAB = "limited";
+
+    static List<String> runeTabs() {
+        List<String> out = new ArrayList<>(mmorpg.core.Runes.GRADE_ORDER);
+        out.add(LIMITED_TAB);
+        return out;
+    }
+
+    /** 그 갈래의 룬 (계열 차례) */
+    static List<RuneRef> runesIn(String tab) {
+        List<RuneRef> out = new ArrayList<>();
+        boolean lim = LIMITED_TAB.equals(tab);
+        for (String fam : runeFamilies()) {
+            if (mmorpg.core.Runes.limited(fam) != lim) continue;
+            for (String g : mmorpg.core.Runes.GRADE_ORDER) {
+                if (!lim && !g.equals(tab)) continue;
+                if (!mmorpg.fabric.rune.RuneItems.stack(fam, g).isEmpty()) out.add(new RuneRef(fam, g));
+            }
+        }
+        return out;
+    }
+
     static int runeCount() {
         int n = 0;
-        for (String fam : runeFamilies()) for (String g : mmorpg.core.Runes.GRADE_ORDER) if (!mmorpg.fabric.rune.RuneItems.stack(fam, g).isEmpty()) n++;
+        for (String tab : runeTabs()) n += runesIn(tab).size();
         return n;
     }
 
-    static int runePages() {
-        return Math.max(1, (runeFamilies().size() + WIDTH - 1) / WIDTH);
+    /** 룬 쪽의 그 갈래 단추 칸 번호 (위 줄 — 없으면 -1, 시험) */
+    public static int runeTabSlot(String tab) {
+        List<String> tabs = runeTabs();
+        int i = tabs.indexOf(tab);
+        return i < 0 || i >= WIDTH ? -1 : at(0, (WIDTH - Math.min(WIDTH, tabs.size())) / 2 + i);
     }
 
-    /** 룬 쪽 (여덟 계열씩): 줄 = 등급 · 칸 = 계열 */
+    /** 룬 쪽 (그 갈래를 볼 때) 의 그 룬 칸 번호 (셋째 줄부터 여덟씩 — 그 갈래에 없으면 -1, 시험) */
+    public static int runeSlot(String tab, String family, String grade) {
+        List<RuneRef> list = runesIn(tab);
+        int i = list.indexOf(new RuneRef(family, grade));
+        if (i < 0) return -1;
+        int row = TYPE_ROW0 + i / WIDTH;
+        int inRow = Math.min(WIDTH, list.size() - (i / WIDTH) * WIDTH);
+        return row < ROWS ? at(row, (WIDTH - inRow) / 2 + i % WIDTH) : -1;
+    }
+
+    /** 룬 쪽: 위 줄 = 갈래 단추 (일반 · 희귀 · 고귀 · 영웅 · 초월 · 한정 — 고른 것 아래 초록 판), 셋째 줄부터 = 그 갈래의 룬 */
     static void runes(ServerPlayer sp, ChestForm f, Map<Integer, Runnable> act, State st) {
-        if (st.sub >= runePages()) st.sub = 0;
-        for (String fam : runeFamilies()) {
-            for (String g : mmorpg.core.Runes.GRADE_ORDER) {
-                int slot = runeSlot(fam, g, st.sub);
-                ItemStack rune = mmorpg.fabric.rune.RuneItems.stack(fam, g);
-                if (slot < 0 || rune.isEmpty()) continue;
-                Item item = rune.getItem();
-                f.set(slot, Slot.of(rune, rune.getHoverName().getString()).lore(hint(st, false, false)));
-                act.put(slot, () -> give(sp, st, new ItemStack(item)));
-            }
+        if (!runeTabs().contains(st.runeTab)) st.runeTab = "transcend";
+        for (String tab : runeTabs()) {
+            int slot = runeTabSlot(tab);
+            if (slot < 0) continue;
+            List<RuneRef> list = runesIn(tab);
+            boolean on = tab.equals(st.runeTab);
+            ItemStack icon = list.isEmpty() ? ItemStack.EMPTY : mmorpg.fabric.rune.RuneItems.stack(list.get(0).family(), list.get(0).grade());
+            String name = LIMITED_TAB.equals(tab) ? "§c§l한정 룬" : ArmorGear.gradeColor(tab, false) + "§l" + ArmorGear.gradeName(tab);
+            f.set(slot, Slot.of(look(icon), (on ? "§a▶ " : "") + name + " §7" + list.size() + "개").lore(on ? "§a보는 중" : "§e누르면 이 룬들"));
+            if (on) f.set(slot + 9, Slot.of(Icon.sprite("pane_yes"), "").deco());
+            act.put(slot, () -> st.runeTab = tab);
         }
-    }
-
-    /** 그 쪽의 그 룬 칸 번호 (그 쪽에 없으면 -1 — 시험) */
-    public static int runeSlot(String family, String grade, int page) {
-        List<String> fams = runeFamilies();
-        List<String> grades = mmorpg.core.Runes.GRADE_ORDER;
-        int i = fams.indexOf(family), g = grades.indexOf(grade);
-        if (i < 0 || g < 0 || i / WIDTH != page) return -1;
-        int onPage = Math.min(WIDTH, fams.size() - page * WIDTH);
-        int r0 = Math.max(0, (ROWS - grades.size()) / 2);
-        return r0 + g < ROWS ? at(r0 + g, (WIDTH - onPage) / 2 + i % WIDTH) : -1;
+        for (RuneRef r : runesIn(st.runeTab)) {
+            int slot = runeSlot(st.runeTab, r.family(), r.grade());
+            ItemStack rune = mmorpg.fabric.rune.RuneItems.stack(r.family(), r.grade());
+            if (slot < 0 || rune.isEmpty()) continue;
+            Item item = rune.getItem();
+            f.set(slot, Slot.of(rune, rune.getHoverName().getString()).lore(hint(st, false, false)));
+            act.put(slot, () -> give(sp, st, new ItemStack(item)));
+        }
     }
 
     /** 장신구 쪽 (반지 · 목걸이 · 귀걸이 · 팔찌 — ArtifactItem): 줄 = 등급 · 칸 = 종류 (2 ~ 5열) */

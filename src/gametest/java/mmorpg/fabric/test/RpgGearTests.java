@@ -1297,34 +1297,46 @@ public final class RpgGearTests {
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.relicSlot(last.id(), 1), null);
             h.assertTrue(all(sp, GearItems.byId(last.id())).size() == 1, "relic taken from page two " + last.id());
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null);
-            // 룬 (여덟 계열씩 쪽 · 한정 룬은 초월만): 모든 룬이 한 쪽에만, 서로 다른 칸
+            // 룬 (위 줄 갈래 단추 — 등급 다섯 · 한정): 모든 룬이 제 갈래 하나에만, 갈래 안에서 서로 다른 칸
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.HOME_RUNES, null);
-            h.assertTrue(st.page == mmorpg.fabric.gear.GearAdmin.Page.RUNES && st.sub == 0, "runes page " + st.page);
-            java.util.Map<Integer, java.util.Set<Integer>> runeCells = new java.util.HashMap<>();
+            h.assertTrue(st.page == mmorpg.fabric.gear.GearAdmin.Page.RUNES, "runes page " + st.page);
+            java.util.List<String> tabs = new java.util.ArrayList<>(mmorpg.core.Runes.GRADE_ORDER);
+            tabs.add(mmorpg.fabric.gear.GearAdmin.LIMITED_TAB);
+            java.util.Set<Integer> tabCells = new java.util.HashSet<>();
             int runeCount = 0;
-            String firstFamily = null, limitedFamily = null;
-            for (String fam : mmorpg.core.Runes.ACTIVE_FAMILIES) {
-                if (mmorpg.core.Runes.hidden(fam)) continue;
-                if (firstFamily == null) firstFamily = fam;
-                if (mmorpg.core.Runes.limited(fam)) limitedFamily = fam;
-                for (String g : mmorpg.core.Runes.GRADE_ORDER) {
-                    if (mmorpg.fabric.rune.RuneItems.stack(fam, g).isEmpty()) continue;
-                    runeCount++;
-                    int p0 = mmorpg.fabric.gear.GearAdmin.runeSlot(fam, g, 0), p1 = mmorpg.fabric.gear.GearAdmin.runeSlot(fam, g, 1);
-                    int page = p0 >= 0 ? 0 : 1, cellAt = Math.max(p0, p1);
-                    h.assertTrue((p0 >= 0) != (p1 >= 0) && cellAt % 9 < 8 && runeCells.computeIfAbsent(page, k -> new java.util.HashSet<>()).add(cellAt),
-                            "rune cell " + fam + " " + g + " " + p0 + " " + p1);
+            String commonFamily = null, limitedFamily = null, limitedGrade = null;
+            for (String tab : tabs) {
+                int t = mmorpg.fabric.gear.GearAdmin.runeTabSlot(tab);
+                h.assertTrue(t >= 0 && t < 9 && t % 9 < 8 && tabCells.add(t), "rune tab " + tab + " at " + t);
+                java.util.Set<Integer> cells = new java.util.HashSet<>();
+                for (String fam : mmorpg.core.Runes.ACTIVE_FAMILIES) {
+                    if (mmorpg.core.Runes.hidden(fam)) continue;
+                    for (String g : mmorpg.core.Runes.GRADE_ORDER) {
+                        if (mmorpg.fabric.rune.RuneItems.stack(fam, g).isEmpty()) continue;
+                        boolean lim = mmorpg.core.Runes.limited(fam);
+                        boolean belongs = lim ? tab.equals(mmorpg.fabric.gear.GearAdmin.LIMITED_TAB) : tab.equals(g);
+                        int at = mmorpg.fabric.gear.GearAdmin.runeSlot(tab, fam, g);
+                        h.assertTrue(belongs == (at >= 0), "rune " + fam + " " + g + " in tab " + tab + " → " + at);
+                        if (at < 0) continue;
+                        h.assertTrue(at >= 18 && at < 54 && at % 9 < 8 && cells.add(at), "rune cell " + fam + " " + g + " at " + at);
+                        runeCount++;
+                        if (commonFamily == null && "common".equals(g) && !lim) commonFamily = fam;
+                        if (lim) {
+                            limitedFamily = fam;
+                            limitedGrade = g;
+                        }
+                    }
                 }
             }
-            h.assertTrue(runeCount >= 40 && firstFamily != null && limitedFamily != null, "runes listed " + runeCount);
-            mmorpg.fabric.rune.RuneItem firstRune = mmorpg.fabric.rune.RuneItems.byId(mmorpg.core.Runes.runeId(firstFamily, "common"));
-            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.runeSlot(firstFamily, "common", 0), null);
-            h.assertTrue(firstRune != null && all(sp, firstRune).size() == 1, "rune taken " + firstFamily);
-            int limitedPage = mmorpg.fabric.gear.GearAdmin.runeSlot(limitedFamily, "transcend", 0) >= 0 ? 0 : 1;
-            if (limitedPage == 1) Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.PAGE, null);
-            h.assertTrue(st.sub == limitedPage, "rune page " + st.sub);
-            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.runeSlot(limitedFamily, "transcend", limitedPage), null);
-            h.assertTrue(all(sp, mmorpg.fabric.rune.RuneItems.byId(mmorpg.core.Runes.runeId(limitedFamily, "transcend"))).size() == 1, "limited rune taken " + limitedFamily);
+            h.assertTrue(runeCount >= 40 && commonFamily != null && limitedFamily != null, "runes listed " + runeCount);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.runeTabSlot("common"), null);
+            h.assertTrue("common".equals(st.runeTab) && slotName(chestOf(sp), mmorpg.fabric.gear.GearAdmin.runeSlot("common", commonFamily, "common")).contains("일반"),
+                    "common tab " + st.runeTab);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.runeSlot("common", commonFamily, "common"), null);
+            h.assertTrue(all(sp, mmorpg.fabric.rune.RuneItems.byId(mmorpg.core.Runes.runeId(commonFamily, "common"))).size() == 1, "rune taken " + commonFamily);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.runeTabSlot(mmorpg.fabric.gear.GearAdmin.LIMITED_TAB), null);
+            Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.runeSlot(mmorpg.fabric.gear.GearAdmin.LIMITED_TAB, limitedFamily, limitedGrade), null);
+            h.assertTrue(all(sp, mmorpg.fabric.rune.RuneItems.byId(mmorpg.core.Runes.runeId(limitedFamily, limitedGrade))).size() == 1, "limited rune taken " + limitedFamily);
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null);
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.BACK, null); // 처음 쪽의 닫기
             h.assertTrue(!Forms.pending(sp), "close button closes the box");
@@ -1383,7 +1395,7 @@ public final class RpgGearTests {
             for (String k : mmorpg.core.WeaponConcepts.subKinds("wand")) h.assertTrue(names.containsValue(k), "weapon kind name " + k);
             h.assertTrue("critDmg".equals(names.get("치명타피해")) && "hpPct".equals(names.get("체력%")) && "hp".equals(names.get("체력")) && "cdr".equals(names.get("쿨감")),
                     "Korean names " + names.keySet());
-            mmorpg.fabric.Mmorpg.LOG.info("[gear-test] OK gear box: home · " + mmorpg.core.WeaponConcepts.all().size() + " concepts · weapon grid · random / max / none · +5 / +10 · islands · sets · whole set · accessories · artifact pages · runes (pages · limited) · close; subopt: clear · add · set · value · remove · max · 8 lines · reroll · armor fixed · names");
+            mmorpg.fabric.Mmorpg.LOG.info("[gear-test] OK gear box: home · " + mmorpg.core.WeaponConcepts.all().size() + " concepts · weapon grid · random / max / none · +5 / +10 · islands · sets · whole set · accessories · artifact pages · runes (grade tabs · limited) · close; subopt: clear · add · set · value · remove · max · 8 lines · reroll · armor fixed · names");
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             throw new IllegalStateException(e);
         } finally {
