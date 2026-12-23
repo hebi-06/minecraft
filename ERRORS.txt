@@ -1,0 +1,28 @@
+ci-out/build.txt:30:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgPairRuneTests.java:29: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:33:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgGameTests.java:56: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:36:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgRuneTimingTests.java:47: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:39:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgLimitedRuneTests.java:49: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:42:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgSupportRuneTests.java:41: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:45:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgRuneTests.java:40: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:48:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgWeaponsMoreTests.java:49: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:51:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgMotionTests.java:54: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:54:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgSkillTests.java:42: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:57:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgGearTests.java:53: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:60:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgFieldTests.java:137: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/build.txt:63:/home/runner/work/minecraft/minecraft/src/gametest/java/mmorpg/fabric/test/RpgFieldTests.java:210: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+ci-out/core.txt:91:StatTreeTest: 708 ok, 0 failed
+ci-out/core.txt:92:RuneBreakTest: 2197 ok, 0 failed
+ci-out/core.txt:93:MonstersMoreTest: 683 ok, 0 failed
+ci-out/core.txt:94:WeaponsMoreTest: 1356 ok, 0 failed
+ci-out/core.txt:193:RuneLoadoutTest: 50 ok, 0 failed
+ci-out/core.txt:195:StorageTest: 22 ok, 0 failed
+ci-out/core.txt:196:JobsTest: 2638 ok, 0 failed
+ci-out/core.txt:200:ElementsTest: 395 ok, 0 failed (runes 58/181 · job skills 29/165)
+ci-out/core.txt:231:BossBarViewTest: 21 ok, 0 failed
+ci-out/prod.txt:23:[17:41:16] [IO-Worker-5/ERROR]: Failed to generate the resource pack!
+ci-out/prod.txt:24:java.lang.InterruptedException
+ci-out/prod.txt:36:173:[17:41:16] [IO-Worker-5/ERROR]: Failed to generate the resource pack!
+ci-out/prod.txt:37:174:java.lang.InterruptedException
+ci-out/prod-server-0.162.0+26.3.log:134:[17:41:04] [Server thread/INFO]: [vanilla] polymer entity samples 161 (0 failed) 853 ms
+ci-out/prod-server-0.162.0+26.3.log:173:[17:41:16] [IO-Worker-5/ERROR]: Failed to generate the resource pack!
+ci-out/prod-server-0.162.0+26.3.log:174:java.lang.InterruptedException
