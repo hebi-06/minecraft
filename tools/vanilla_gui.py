@@ -1613,6 +1613,90 @@ def talk_page(face, n):
     return c.final()
 
 
+# 2026-12-24 넓은 대화창 (사용자 "퀘스트 대화 창(크기에 비해 폰트가 큼)" · "UI 크기 키우기 — 대화 창"): 위 말 판을 상자 창 양옆으로 넓힘 (TW = 320 —
+# 상자 창 왼쪽이 그림의 x TOX). 말 상자 한 줄 ~24 글자. 아래 고르는 단추 판은 상자 창 너비 그대로 (누를 수 있는 칸 자리). 글자 그림은 256 을 넘지 못해
+# 반씩 두 장 (talk_w?n_a · _b — 창 x −72 · 88 에 그림, VanillaTalk)
+TW, TOX = 320, 72
+
+
+def ornament_at(c, cx):
+    """위 금 장식을 x cx 가운데에"""
+    for dx in range(-30, 31):
+        t = abs(dx) / 30
+        hgt = int(round(4 * (1 - t) ** 0.7))
+        for dy in range(hgt + 1):
+            y = -1 - dy
+            col = GOLD_HI if dy == hgt else (GOLD if dy > hgt // 2 else GOLD_MID)
+            c.put(cx + dx, y, col)
+        c.put(cx + dx, -2 - hgt, OUTLINE)
+    for dx in range(-9, 10):
+        for dy in range(-9, 1):
+            d = abs(dx) + abs(dy + 5)
+            if d <= 5:
+                c.put(cx + dx, dy - 1, OUTLINE if d == 5 else (GEM_HI if dy < -5 and dx <= 0 else GEM if d > 2 else WHITE if d == 0 else (255, 150, 90)))
+
+
+def talk_page_wide(face, n):
+    c = Canvas(w=TW)
+    top_btn = cell_y(10 - n)
+    panel_bottom = top_btn - 3
+    # 위 말 판 (넓게)
+    c.rect(0, 0, TW - 1, panel_bottom, VOID)
+    gold_frame(c, 0, 0, TW - 1, panel_bottom, PANEL)
+    box_top = TALK_BOX_TOP if face else 15
+    thin_frame(c, 3, box_top, TW - 4, panel_bottom - 4, PANEL_HI, edge=GOLD_LO, r=2,
+               glow=(TW // 2, box_top + (panel_bottom - box_top) // 3, 170, GLOW, 0.35))
+    if face:
+        # 얼굴 판은 왼쪽 날개 (그림 x 6 ~ 70 = 창 x −66 ~ −2 — 머리 모델도 72 왼쪽으로: tools/portrait_heads.py TALK_GUI)
+        x0, y0, x1, y1 = TALK_FACE
+        gold_frame(c, x0, y0, x1, y1, (16, 17, 32), gems=True)
+        fx, fy = 38, 34
+        for yy in range(y0 + 4, y1 - 3):
+            for xx in range(x0 + 4, x1 - 3):
+                d = math.hypot(xx + 0.5 - fx, yy + 0.5 - fy) / 30
+                if d < 1:
+                    c.blend(xx, yy, (74, 82, 150), 0.75 * (1 - d) ** 1.6)
+        for yy in range(y1 - 12, y1 - 3):
+            for xx in range(x0 + 4, x1 - 3):
+                c.blend(xx, yy, (8, 9, 18), 0.25 + 0.45 * (yy - (y1 - 12)) / 9)
+        # 이름판: 얼굴 오른쪽 끝까지 · 이름 아래 금 줄 (가운데 마름모)
+        px0, px1 = 75, TW - 6
+        thin_frame(c, px0, 9, px1, 65, (24, 27, 50), edge=GOLD_DK, r=2, glow=((px0 + px1) // 2, 30, 120, GLOW, 0.3))
+        ly = 50
+        for x in range(px0 + 5, px1 - 3):
+            t = abs(x - (px0 + 5 + px1 - 4) / 2) / ((px1 - 4 - px0 - 5) / 2)
+            c.blend(x, ly, GOLD, 0.95 - 0.7 * t)
+            c.blend(x, ly + 1, GOLD_DK, 0.6 - 0.5 * t)
+        cx = (px0 + 5 + px1 - 4) // 2
+        for dx, dy in ((0, -2), (-1, -1), (0, -1), (1, -1), (-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (-1, 1), (0, 1), (1, 1), (0, 2)):
+            c.put(cx + dx, ly + dy, GOLD_HI if abs(dx) + abs(dy) <= 1 else GOLD)
+    # 아래 고르는 단추 판 (상자 창 너비 — 위 판에 붙음)
+    c.rect(TOX, panel_bottom - 3, TOX + MW - 1, VANILLA_H - 1, VOID)
+    gold_frame(c, TOX, panel_bottom - 3, TOX + MW - 1, VANILLA_H - 1, PANEL)
+    # 이음매: 위 판 아래 테를 단추 판 자리만큼 지움 (한 판처럼)
+    for x in range(TOX + 3, TOX + MW - 3):
+        for y in range(panel_bottom - 3, panel_bottom + 2):
+            c.put(x, y, PANEL)
+    for k in range(n):
+        r = 10 - n + k
+        y0 = cell_y(r)
+        button(c, TOX + 8, y0 + 1, TOX + MW - 9, y0 + 16)
+        thin_frame(c, TOX + 9, y0 + 2, TOX + 24, y0 + 15, (14, 15, 26), edge=GOLD_DK, r=2)
+    ornament_at(c, TW // 2)
+    # 바닐라 상자 그림 자리 (그림의 x TOX ~ TOX + 175) 가 빈 곳 없이 불투명한지
+    a = np.array(c.img)[c.top:c.top + VANILLA_H, TOX:TOX + MW, 3]
+    if (a < 255).any():
+        ys, xs = np.where(a < 255)
+        raise SystemExit("넓은 대화창: 바닐라 상자 그림이 비침 %d칸 (예: x %d y %d)" % (len(xs), xs[0] + TOX, ys[0]))
+    return c.img
+
+
+def talk_half(face, n, k):
+    img = talk_page_wide(face, n)
+    half = TW // 2
+    return img.crop((k * half, 0, (k + 1) * half, img.height))
+
+
 # ------------------------------------------------------------------ 퀘스트 창 (2026-12-23 사용자 "퀘스트 목록창도 우리 UI로 만들고 싶음" — QuestWindow)
 #
 # 위 판 (줄 0 ~ 5): 줄 0 = 메인 이야기 카드 (금빛 띠), 줄 1 ~ 5 = 퀘스트 줄 (칸 0 은 그림 홈 · 글은 서버가). 고른 줄 테는 글자 row_sel (tree_rowsel).
@@ -1648,6 +1732,8 @@ PAGES = [("menu_home", menu_home), ("menu_stats", menu_stats), ("menu_equip", me
         [("form_%d" % n, (lambda n=n: form_page(n))) for n in range(1, 7)] + \
         [("talk_f%d" % n, (lambda n=n: talk_page(True, n))) for n in range(1, 5)] + \
         [("talk_n%d" % n, (lambda n=n: talk_page(False, n))) for n in range(1, 5)] + \
+        [("talk_w%s%d_%s" % (fn, n, ab), (lambda n=n, f=(fn == "f"), k=k: talk_half(f, n, k))) for fn in ("f", "n") for n in range(1, 5)
+         for k, ab in ((0, "a"), (1, "b"))] + \
         [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage)]
 
 

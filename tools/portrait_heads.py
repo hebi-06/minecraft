@@ -97,7 +97,8 @@ def item(name):
 
 
 # 2026-12-23 대화창 머리판 얼굴 자리 (칸 (0, 0) 가운데에서 오른쪽 22 · 아래 11 — 모델 y 는 위가 +)
-TALK_GUI = {"rotation": [10, 25, 0], "translation": [22, -11, 0], "scale": [3.9, 3.9, 3.9]}
+# 2026-12-24 넓은 대화창 (tools/vanilla_gui.py talk_page_wide — 얼굴 판이 72 왼쪽 날개로): x 22 → −50
+TALK_GUI = {"rotation": [10, 25, 0], "translation": [-50, -11, 0], "scale": [3.9, 3.9, 3.9]}
 
 
 def head_model(name):

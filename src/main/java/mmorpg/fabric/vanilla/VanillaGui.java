@@ -77,7 +77,15 @@ public final class VanillaGui {
         TRAVEL_MUSPEL("travel/travel_muspel"), TRAVEL_RIFT("travel/travel_rift"), TRAVEL_SAGE("travel/travel_sage"),
         TRAVEL_SHIELDWALL("travel/travel_shieldwall"), TRAVEL_SNOWCROWN("travel/travel_snowcrown"), TRAVEL_CAPE("travel/travel_cape"),
         /** 2026-12-23 아티팩트 판 (VanillaRelicPage — 3 × 3 판 · 스탯 줄 · 패시브) · 창고 고르기 (VanillaStoragePage — 상자 다섯 · 사기) */
-        RELIC("menu_relic"), STORAGE("menu_storage");
+        RELIC("menu_relic"), STORAGE("menu_storage"),
+        /**
+         * 2026-12-24 넓은 대화창 (VanillaTalk — 사용자 "퀘스트 대화 창(크기에 비해 폰트가 큼)"): 320 너비를 반씩 (a = 창 x −72 · b = 창 x 88 — tools/vanilla_gui.py
+         * talk_page_wide). 얼굴 판 있음 (WF) · 없음 (WN) × 단추 1 ~ 4 줄
+         */
+        TALK_WF1_A("talk_wf1_a"), TALK_WF1_B("talk_wf1_b"), TALK_WF2_A("talk_wf2_a"), TALK_WF2_B("talk_wf2_b"),
+        TALK_WF3_A("talk_wf3_a"), TALK_WF3_B("talk_wf3_b"), TALK_WF4_A("talk_wf4_a"), TALK_WF4_B("talk_wf4_b"),
+        TALK_WN1_A("talk_wn1_a"), TALK_WN1_B("talk_wn1_b"), TALK_WN2_A("talk_wn2_a"), TALK_WN2_B("talk_wn2_b"),
+        TALK_WN3_A("talk_wn3_a"), TALK_WN3_B("talk_wn3_b"), TALK_WN4_A("talk_wn4_a"), TALK_WN4_B("talk_wn4_b");
 
         public final String file;
 
@@ -408,6 +416,14 @@ public final class VanillaGui {
             if (x == cursor) return;
             root.append(Component.literal(spaces(x - cursor)).withStyle(Style.EMPTY.withFont(new FontDescription.Resource(SPACE))));
             cursor = x;
+        }
+
+        /** 2026-12-24 바탕 그림 조각 (넓은 창 — 창 왼쪽 기준 x 에, 그림 너비 w): 그림 너비 + 1 만큼 나아감 */
+        public Title background(Bg bg, int x, int w) {
+            move(x);
+            root.append(Component.literal(String.valueOf(bg.glyph())).withStyle(Style.EMPTY.withFont(new FontDescription.Resource(BG)).withColor(WHITE)));
+            cursor = x + w + 1;
+            return this;
         }
 
         /** 바탕 그림 (창 왼쪽 위에 — 그림 너비 + 1 만큼 나아감) */

@@ -51,10 +51,16 @@ public final class VanillaTalk {
     /** 「다음」 · 「다른 선택지」 · 「닫기」 단추 그림 (DialogForm.NEXT · BYE 와 같은 창 그림) */
     static final FormNet.IconData NEXT_ICON = new FormNet.IconData(ItemStack.EMPTY, "icon_next"), BYE_ICON = new FormNet.IconData(ItemStack.EMPTY, "icon_cross");
 
+    /**
+     * 2026-12-24 넓은 대화창 (사용자 "퀘스트 대화 창(크기에 비해 폰트가 큼)" · "UI 크기 키우기"): 위 말 판이 상자 창 양옆으로 72 씩 (320 — 바탕 두 조각 WIDE_A · WIDE_B),
+     * 얼굴 판은 왼쪽 날개 (머리 모델도 72 왼쪽 — tools/portrait_heads.py TALK_GUI), 말 상자 한 줄 ~24 글자. 아래 단추 판은 상자 창 너비 (누를 수 있는 칸)
+     */
+    static final boolean WIDE = true;
+    static final int WIDE_A = -72, WIDE_B = 88, WIDE_HALF = 160;
     /** 말 상자 글 x · 오른쪽 끝, 얼굴 있는 말 상자의 첫 줄 (글자 위 y — VanillaGui.BIG_LINES) */
-    static final int TEXT_X = 10, RIGHT = 166, FACE_FIRST = 84;
+    static final int TEXT_X = WIDE ? -64 : 10, RIGHT = WIDE ? 240 : 166, FACE_FIRST = 84;
     /** 이름판: 직함 (작은 글자 줄 17) · 이름 (굵은 큰 글자 위 34) · 장 수 (작은 글자 줄 53) 의 x */
-    static final int PLATE_X = 81, ROLE_D = 17, NAME_Y = 34, PAGE_D = 53;
+    static final int PLATE_X = WIDE ? 9 : 81, ROLE_D = 17, NAME_Y = 34, PAGE_D = 53;
     /** 단추 줄 6 ~ 9 의 글자 줄 (VanillaGui.LINES) · 단추 글 x · 너비 */
     static final int[] ROW_D = {138, 156, 174, 196};
     static final int LABEL_X = 28, LABEL_MAX = 164 - LABEL_X;
@@ -225,7 +231,11 @@ public final class VanillaTalk {
             List<Btn> btns = buttonsNow();
             int rows = Math.max(1, Math.min(MAX_ROWS, btns.size()));
             boolean hasFace = face != null;
-            VanillaGui.Title t = new VanillaGui.Title().background(background(hasFace, rows));
+            VanillaGui.Title t = new VanillaGui.Title();
+            if (WIDE) {
+                VanillaGui.Bg[] w = wideBackground(hasFace, rows);
+                t.background(w[0], WIDE_A, WIDE_HALF).background(w[1], WIDE_B, WIDE_HALF);
+            } else t.background(background(hasFace, rows));
             String pageText = sheets.size() > 1 ? (sheet + 1) + "/" + sheets.size() : "";
             if (hasFace) plate(t, pageText);
             else {
@@ -301,6 +311,16 @@ public final class VanillaTalk {
             case 2 -> face ? VanillaGui.Bg.TALK_F2 : VanillaGui.Bg.TALK_N2;
             case 3 -> face ? VanillaGui.Bg.TALK_F3 : VanillaGui.Bg.TALK_N3;
             default -> face ? VanillaGui.Bg.TALK_F4 : VanillaGui.Bg.TALK_N4;
+        };
+    }
+
+    /** 2026-12-24 넓은 대화창 바탕 두 조각 (얼굴 판 · 단추 줄 수) */
+    static VanillaGui.Bg[] wideBackground(boolean face, int rows) {
+        return switch (Math.max(1, Math.min(MAX_ROWS, rows))) {
+            case 1 -> face ? new VanillaGui.Bg[] {VanillaGui.Bg.TALK_WF1_A, VanillaGui.Bg.TALK_WF1_B} : new VanillaGui.Bg[] {VanillaGui.Bg.TALK_WN1_A, VanillaGui.Bg.TALK_WN1_B};
+            case 2 -> face ? new VanillaGui.Bg[] {VanillaGui.Bg.TALK_WF2_A, VanillaGui.Bg.TALK_WF2_B} : new VanillaGui.Bg[] {VanillaGui.Bg.TALK_WN2_A, VanillaGui.Bg.TALK_WN2_B};
+            case 3 -> face ? new VanillaGui.Bg[] {VanillaGui.Bg.TALK_WF3_A, VanillaGui.Bg.TALK_WF3_B} : new VanillaGui.Bg[] {VanillaGui.Bg.TALK_WN3_A, VanillaGui.Bg.TALK_WN3_B};
+            default -> face ? new VanillaGui.Bg[] {VanillaGui.Bg.TALK_WF4_A, VanillaGui.Bg.TALK_WF4_B} : new VanillaGui.Bg[] {VanillaGui.Bg.TALK_WN4_A, VanillaGui.Bg.TALK_WN4_B};
         };
     }
 
