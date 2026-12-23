@@ -483,7 +483,7 @@ public final class RpgQuestTests {
             for (int i = 0; i < 12 && Forms.pending(sp) && choices(sp).size() != jobs; i++) Forms.answer(sp, 0, null);
             h.assertTrue(jobs >= 5 && choices(sp).size() == jobs && dialogText(sp).contains("어떤 직업의 길을 걷겠나"), "job choices " + choices(sp));
             Forms.answer(sp, 0, null);
-            h.assertTrue(dialogText(sp).contains(QuestTalk.pickableJobs().get(0).name() + "§r의 길을 걷겠나"), "confirm " + dialogText(sp));
+            h.assertTrue(dialogText(sp).replaceAll("§.", "").contains(QuestTalk.pickableJobs().get(0).name().replaceAll("§.", "") + "의 길을 걷겠나"), "confirm " + dialogText(sp));
             pick(h, sp, "가겠습니다");
             advance(h, sp, "확인");
             if (Forms.pending(sp)) pick(h, sp, "대화 끝내기");

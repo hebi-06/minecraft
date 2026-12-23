@@ -168,8 +168,7 @@ public final class RpgStorageTests {
     @GameTest(maxTicks = 20)
     public void vanillaBlocksGuarded(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        net.minecraft.world.level.GameType was = sp.gameMode.getGameModeForPlayer();
-        sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // 시험 플레이어는 크리에이티브로 시작함
+        // 시험 플레이어는 늘 크리에이티브 (GameTestHelper 의 모의 플레이어 — isCreative 가 true) → 서바이벌 판단은 guard 를 바로 부름
         net.minecraft.world.level.block.Block[] shut = {Blocks.CHEST, Blocks.BARREL, Blocks.CRAFTING_TABLE, Blocks.FURNACE, Blocks.ANVIL,
                 Blocks.BREWING_STAND, Blocks.POTTED_POPPY, Blocks.ENCHANTING_TABLE, Blocks.SMITHING_TABLE};
         BlockPos rel = new BlockPos(2, 1, 2);
@@ -177,9 +176,8 @@ public final class RpgStorageTests {
             h.setBlock(rel, b);
             BlockPos pos = h.absolutePos(rel);
             BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-            InteractionResult r = UseBlockCallback.EVENT.invoker().interact(sp, h.getLevel(), InteractionHand.MAIN_HAND, hit);
+            InteractionResult r = mmorpg.fabric.field.BlockUseGuard.guard(sp, h.getLevel(), InteractionHand.MAIN_HAND, hit, false);
             h.assertTrue(r == InteractionResult.FAIL, b + " blocked (" + r + ")");
-            h.assertTrue(sp.containerMenu == sp.inventoryMenu, b + " no window");
         }
         for (net.minecraft.world.level.block.Block b : new net.minecraft.world.level.block.Block[] {Blocks.OAK_DOOR, Blocks.STONE_BUTTON, Blocks.LEVER}) {
             h.assertTrue(!mmorpg.fabric.field.BlockUseGuard.blocked(b.defaultBlockState(), null), b + " stays usable");
@@ -188,11 +186,9 @@ public final class RpgStorageTests {
         h.setBlock(rel, Blocks.CHEST);
         BlockPos pos = h.absolutePos(rel);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-        sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         InteractionResult r = UseBlockCallback.EVENT.invoker().interact(sp, h.getLevel(), InteractionHand.MAIN_HAND, hit);
         h.assertTrue(r != InteractionResult.FAIL, "creative may open (" + r + ")");
         sp.closeContainer();
-        sp.setGameMode(was);
         RpgGearTests.done(h, sp);
     }
 

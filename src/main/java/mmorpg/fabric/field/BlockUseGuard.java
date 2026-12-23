@@ -38,7 +38,13 @@ public final class BlockUseGuard {
     }
 
     static InteractionResult onUse(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
-        if (level.isClientSide() || !(player instanceof ServerPlayer sp) || sp.isCreative() || sp.isSpectator()) return InteractionResult.PASS;
+        if (level.isClientSide() || !(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
+        return guard(sp, level, hand, hit, sp.isCreative() || sp.isSpectator());
+    }
+
+    /** 막을지 (free = 크리에이티브 · 관전 — 막지 않음). 시험은 이것을 바로 부름 (시험 플레이어는 늘 크리에이티브) */
+    public static InteractionResult guard(ServerPlayer sp, Level level, InteractionHand hand, BlockHitResult hit, boolean free) {
+        if (free) return InteractionResult.PASS;
         BlockPos pos = hit.getBlockPos();
         BlockState st = level.getBlockState(pos);
         if (!blocked(st, level.getBlockEntity(pos))) return InteractionResult.PASS;

@@ -751,7 +751,8 @@ public final class RpgLimitedRuneTests {
                 // 2026-12-05 스탯 역할 2판 (core StatRoles.runeLevel — 사용자 "룬 스킬에 마력계수 공격력 계수 다시 삭제하고 레벨비례 데미지로"): 레벨 비례 —
                 // 40렙의 스탯 포인트 125 (예전 네 스탯의 합 125 와 같음 · 어떻게 찍어도 같음)
                 double stat = 125;
-                h.assertTrue(Math.abs(P - 12 * (1 + stat * 0.02)) < 1e-6, f + " P " + P + " for " + java.util.Arrays.toString(b));
+                // 2026-12-24 직업 6 : 룬 4 (룬 위력 × SkillShare.RUNE)
+                h.assertTrue(Math.abs(P - 12 * (1 + stat * 0.02) * mmorpg.core.SkillShare.RUNE) < 1e-6, f + " P " + P + " for " + java.util.Arrays.toString(b));
             }
         }
         for (int i = 0; i < 4; i++) RpgPlayers.setStat(sp, keys[i], i == 3 ? 125 : 0);
