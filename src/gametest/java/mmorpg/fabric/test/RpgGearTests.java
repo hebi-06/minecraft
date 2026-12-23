@@ -1046,4 +1046,93 @@ public final class RpgGearTests {
             });
         });
     }
+
+    /**
+     * 2026-12-23 장비 칸 (gear.Equipment — 모드 없는 클라이언트의 규칙을 가짜 플레이어에 FORCE): 빈 무기 칸 (핫바 9번) 에 가진 무기를 끼움 → 메뉴처럼 바꿔 끼기 (9번 칸 ·
+     * 든 칸) → 다른 칸에 든 무기는 "장착하지 않은 무기" → 총 스펙은 든 칸과 상관없이 장착한 무기 → 가방 화면의 9번 칸 · 숫자 키 9 · 갑옷 칸 · 갑옷 Shift 누름 ·
+     * 갑옷 우클릭 막힘 → 주운 것은 빈 무기 칸에 안 들어감 → 직접 뺀 뒤에는 다시 끼지 않음 → 무기가 아닌 것은 9번 칸에서 가방으로
+     */
+    @GameTest(maxTicks = 20)
+    public void equipSlotRules(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        int S = mmorpg.fabric.gear.Equipment.SLOT;
+        mmorpg.fabric.gear.Equipment.FORCE.add(sp.getUUID());
+        try {
+            net.minecraft.world.entity.player.Inventory inv = sp.getInventory();
+            inv.clearContent();
+            java.util.List<mmorpg.fabric.RpgWeaponItem> usable = new java.util.ArrayList<>();
+            for (mmorpg.fabric.RpgWeaponItem w : RpgItems.WEAPONS) {
+                if (usable.size() >= 2 || w.weapon().legacy() || !RpgCombat.levelLackOf(sp, w.weapon()).isEmpty()) continue;
+                if (usable.isEmpty() || !usable.get(0).weapon().type().equals(w.weapon().type())) usable.add(w);
+            }
+            h.assertTrue(usable.size() == 2, "two usable weapons " + usable.size());
+            Weapon w0 = usable.get(0).weapon();
+            Weapon w1 = usable.get(1).weapon();
+            inv.setItem(0, new ItemStack(usable.get(0)));
+            inv.setItem(12, new ItemStack(usable.get(1)));
+            sp.removeTag("mmorpg.weapon_off");
+            mmorpg.fabric.gear.Equipment.check(sp);
+            h.assertTrue(inv.getItem(S).getItem() == usable.get(0) && inv.getItem(0).isEmpty(), "empty weapon slot gets the first usable weapon " + inv.getItem(S));
+            h.assertTrue(mmorpg.fabric.gear.Equipment.equip(sp, 12), "equip from the bag");
+            h.assertTrue(inv.getItem(S).getItem() == usable.get(1) && inv.getItem(12).getItem() == usable.get(0) && inv.getSelectedSlot() == S,
+                    "swapped into slot 9 (old weapon to the bag slot) · slot 9 held");
+            // 다른 칸에 든 무기는 장착하지 않은 무기 · 총 스펙은 장착한 무기 (든 칸과 상관없이 같은 전투력)
+            inv.setItem(3, new ItemStack(usable.get(0)));
+            inv.setSelectedSlot(3);
+            h.assertTrue(RpgCombat.lackOf(sp, w0).stream().anyMatch(Weapons.Lack::isEquip) && RpgCombat.levelLackOf(sp, w0).isEmpty(),
+                    "unequipped weapon in hand: equip lack only " + RpgCombat.lackOf(sp, w0));
+            h.assertTrue(mmorpg.fabric.gear.Equipment.WARN.equals(RpgCombat.reqText(sp, w0)), "warning text " + RpgCombat.reqText(sp, w0));
+            mmorpg.fabric.CombatPowers.Sheet held3 = mmorpg.fabric.CombatPowers.of(sp);
+            inv.setSelectedSlot(S);
+            h.assertTrue(RpgCombat.lackOf(sp, w1).isEmpty(), "the equipped weapon is usable " + RpgCombat.lackOf(sp, w1));
+            mmorpg.fabric.CombatPowers.Sheet held9 = mmorpg.fabric.CombatPowers.of(sp);
+            h.assertTrue(held3.weapon() != null && held3.weapon().id().equals(w1.id()) && held3.cp() == held9.cp(),
+                    "spec follows the equipped weapon whatever is held: " + held3.cp() + " / " + held9.cp());
+            inv.setItem(3, ItemStack.EMPTY);
+            // 가방 화면 (E — 메뉴 칸 36 + 8 = 핫바 9번): 집기 · 숫자 키 9 바꾸기 막힘
+            ItemStack eq = inv.getItem(S).copy();
+            sp.inventoryMenu.clicked(36 + S, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, sp);
+            h.assertTrue(ItemStack.isSameItemSameComponents(inv.getItem(S), eq) && sp.inventoryMenu.getCarried().isEmpty(), "slot 9 pickup blocked");
+            sp.inventoryMenu.clicked(12, S, net.minecraft.world.inventory.ContainerInput.SWAP, sp);
+            h.assertTrue(ItemStack.isSameItemSameComponents(inv.getItem(S), eq) && inv.getItem(12).getItem() == usable.get(0), "number key 9 swap blocked");
+            // 갑옷: 갑옷 칸 집기 · Shift 누름 · 우클릭 막힘
+            RpgArmorItem helmItem = null;
+            for (RpgArmorItem a : GearItems.armor()) {
+                Equippable e = a.getDefaultInstance().get(DataComponents.EQUIPPABLE);
+                if (e != null && e.slot() == EquipmentSlot.HEAD) {
+                    helmItem = a;
+                    break;
+                }
+            }
+            h.assertTrue(helmItem != null, "a helmet item");
+            sp.setItemSlot(EquipmentSlot.HEAD, new ItemStack(helmItem));
+            sp.inventoryMenu.clicked(net.minecraft.world.inventory.InventoryMenu.ARMOR_SLOT_START, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, sp);
+            h.assertTrue(!sp.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && sp.inventoryMenu.getCarried().isEmpty(), "armor slot pickup blocked");
+            sp.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            inv.setItem(20, new ItemStack(helmItem));
+            sp.inventoryMenu.clicked(20, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, sp);
+            h.assertTrue(sp.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && inv.getItem(20).getItem() == helmItem, "shift-click armor blocked");
+            inv.setItem(4, new ItemStack(helmItem));
+            inv.setSelectedSlot(4);
+            inv.getItem(4).use(sp.level(), sp, InteractionHand.MAIN_HAND);
+            h.assertTrue(sp.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && inv.getItem(4).getItem() == helmItem, "right-click armor blocked");
+            inv.setItem(4, ItemStack.EMPTY);
+            inv.setSelectedSlot(S);
+            // 직접 빼기 → 주운 것은 빈 무기 칸에 안 들어감 · 다시 끼지 않음
+            h.assertTrue(mmorpg.fabric.gear.Equipment.unequip(sp) && inv.getItem(S).isEmpty() && sp.getTags().contains("mmorpg.weapon_off"), "unequip to the bag");
+            for (int i = 0; i < S; i++) if (inv.getItem(i).isEmpty()) inv.setItem(i, new ItemStack(Items.DIRT));
+            h.assertTrue(inv.getFreeSlot() != S, "free slot search skips the weapon slot " + inv.getFreeSlot());
+            mmorpg.fabric.gear.Equipment.check(sp);
+            h.assertTrue(inv.getItem(S).isEmpty(), "a weapon taken off by hand is not put back");
+            // 무기가 아닌 것은 9번 칸에서 가방으로
+            inv.setItem(S, new ItemStack(Items.STICK));
+            mmorpg.fabric.gear.Equipment.check(sp);
+            h.assertTrue(inv.getItem(S).isEmpty(), "a non-weapon in slot 9 goes to the bag " + inv.getItem(S));
+            mmorpg.fabric.Mmorpg.LOG.info("[gear-test] OK equip slot: auto-equip · swap · unequipped weapon lack · spec stable · inventory slot 9 · armor locks · free slot · manual unequip");
+        } finally {
+            mmorpg.fabric.gear.Equipment.FORCE.remove(sp.getUUID());
+            sp.getInventory().clearContent();
+        }
+        done(h, sp);
+    }
 }

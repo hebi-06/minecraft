@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "BlockItemMixin",
+    "EquipClickMixin",
+    "EquipFreeSlotMixin",
+    "EquipSlotMixin",
     "GachaCinematicMixin",
     "LivingEntityAccessor",
     "LivingEntityMixin",

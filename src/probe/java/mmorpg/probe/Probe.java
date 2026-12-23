@@ -318,6 +318,10 @@ public final class Probe implements ClientModInitializer {
             log("heap used MB " + (rt.totalMemory() - rt.freeMemory()) / 1_000_000 + " committed MB " + rt.totalMemory() / 1_000_000 + " max MB "
                     + rt.maxMemory() / 1_000_000);
             log("film start " + filmName + " " + filmLeft);
+        } else if (cmd.equals("invopen") && mc.player != null) {
+            // 2026-12-23 가방 화면을 열어 둠 (사진 · 닫기 없이 — 장비 칸 잠금 시험: 뒤이어 slot N 으로 누름)
+            mc.gui.setScreen(new InventoryScreen(mc.player));
+            wait = 10;
         } else if (cmd.startsWith("inv ") && mc.player != null) {
             mc.gui.setScreen(new InventoryScreen(mc.player));
             pendingInv = cmd.substring(4);

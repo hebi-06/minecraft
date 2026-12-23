@@ -146,7 +146,12 @@ public final class VanillaInput {
         st.mode = Mode.RUNE;
         int from = inv.getSelectedSlot();
         st.from = from;
-        if (from != ANCHOR && from >= 0 && from < HOTBAR) {
+        if (mmorpg.fabric.gear.Equipment.locked(sp)) {
+            // 2026-12-23 장비 칸: 장착한 무기가 이미 9번 (ANCHOR) 칸 — 옮기지 않고 9번 칸만 듦 (나올 때도 9번 그대로)
+            inv.setSelectedSlot(ANCHOR);
+            st.from = -1;
+            st.moved = inv.getItem(ANCHOR).getItem();
+        } else if (from != ANCHOR && from >= 0 && from < HOTBAR) {
             ItemStack held = inv.getItem(from);
             ItemStack nine = inv.getItem(ANCHOR);
             inv.setItem(from, nine);

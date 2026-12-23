@@ -59,8 +59,17 @@ public final class Weapons {
             return new Lack(null, level);
         }
 
+        /** 2026-12-23 장비 칸: 장착하지 않은 무기를 듦 (서버가 더함 — 모드 없는 클라이언트) */
+        public static Lack equip() {
+            return new Lack("equip", 0);
+        }
+
         public boolean isLevel() {
             return stat == null;
+        }
+
+        public boolean isEquip() {
+            return "equip".equals(stat);
         }
     }
 

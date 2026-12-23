@@ -424,12 +424,31 @@ public final class RpgCombat {
         return Stats.reqLevelOf(RpgData.of(sp).lvmax(), sp.experienceLevel);
     }
 
-    /** 무기를 쓰는 데 모자란 것 (레벨 · 찍은 스탯 — 장비 보너스 제외 · 0.27.0 마검사 「마력 검술」: 칼의 힘 요구를 힘 + 마력으로) */
+    /**
+     * 손에 든 무기 w 를 쓰는 데 모자란 것: 레벨 · 찍은 스탯 ({@link #levelLackOf}) + 2026-12-23 장비 칸 (모드 없는 클라이언트 — 장착한 무기 칸 (핫바 9번) 을 든 게
+     * 아니면 "장착하지 않은 무기" — {@link mmorpg.fabric.gear.Equipment})
+     */
     public static List<Weapons.Lack> lackOf(ServerPlayer sp, Weapon w) {
+        List<Weapons.Lack> out = levelLackOf(sp, w);
+        if (w == null || mmorpg.fabric.gear.Equipment.holdingEquipped(sp)) return out;
+        List<Weapons.Lack> more = new java.util.ArrayList<>(out);
+        more.add(Weapons.Lack.equip());
+        return more;
+    }
+
+    /** 무기를 쓰는 데 모자란 것 (레벨 · 찍은 스탯 — 장비 보너스 제외 · 0.27.0 마검사 「마력 검술」: 칼의 힘 요구를 힘 + 마력으로) — 어느 칸에 있든 */
+    public static List<Weapons.Lack> levelLackOf(ServerPlayer sp, Weapon w) {
         return Weapons.weaponLack(w, reqLevelOf(sp), mmorpg.fabric.job.JobSystem.reqStats(sp, w, RpgData.of(sp).base()));
     }
 
+    /** 손에 든 무기를 쓸 수 없을 때의 알림 (장착하지 않은 무기면 그 글) */
     public static String reqText(ServerPlayer sp, Weapon w) {
+        if (!mmorpg.fabric.gear.Equipment.holdingEquipped(sp)) return mmorpg.fabric.gear.Equipment.WARN;
+        return levelReqText(sp, w);
+    }
+
+    /** 레벨 · 스탯이 모자란 알림 */
+    public static String levelReqText(ServerPlayer sp, Weapon w) {
         return Combat.reqText(w, reqLevelOf(sp), mmorpg.fabric.job.JobSystem.reqStats(sp, w, RpgData.of(sp).base()));
     }
 

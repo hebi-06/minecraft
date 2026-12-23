@@ -45,7 +45,7 @@ public final class VanillaStats {
         t.right(166, 0, pt, point > 0 ? VanillaGui.GREEN : VanillaGui.DIM);
         t.text(166 - VanillaGui.width(pt) - VanillaGui.width(VanillaGui.GEM) - 2, 0, VanillaGui.GEM, VanillaGui.WHITE);
 
-        // 힘 · 민첩 · 마력의 공격력은 지금 든 무기로 (장비 쪽 총 스펙 · 전투력과 같은 무기)
+        // 힘 · 민첩 · 마력의 공격력은 지금 든 무기로 (장비 쪽 총 스펙 · 전투력과 같은 무기 — 2026-12-23 장비 칸이면 장착한 무기)
         mmorpg.fabric.CombatPowers.Sheet basis = mmorpg.fabric.CombatPowers.of(sp);
         for (int i = 0; i < ORDER.length; i++) {
             if (!Stats.STAT_KEYS.contains(ORDER[i])) continue;
@@ -80,8 +80,11 @@ public final class VanillaStats {
             tip.addAll(s.tooltip(k));
             if (!tip.isEmpty()) tip.remove(tip.size() - 1); // 모드 창의 "눌러서 +1 (Shift: +5)" 줄
         } else {
-            tip.addAll(attackLines(s, k, info, basis.weapon(), basis.enh()));
-            if (basis.weapon() != null && !basis.usable()) tip.add("§c든 무기의 요구 조건이 모자람 (지금은 피해 0)");
+            String held = mmorpg.fabric.gear.Equipment.word(g.sp);
+            // 2026-12-23 깡 공격력 (갑옷 · 무기 부옵션) 이 있으면 스탯 몫도 그만큼 (총 스펙의 "스탯 +" 와 같은 셈)
+            double flatMult = basis.weaponAttack() > 0 ? 1 + basis.flatAttack() / basis.weaponAttack() : 1;
+            tip.addAll(attackLines(s, k, info, basis.weapon(), basis.enh(), held, flatMult));
+            if (basis.weapon() != null && !basis.usable()) tip.add("§c" + held + " 무기의 요구 조건이 모자람 (지금은 피해 0)");
         }
         if (buffed) tip.add("§7찍은 값 §f" + value + " §7+ 장비 · 버프 §a" + (shown - value));
         if (k.equals("vit")) tip.add("§7최대 체력 " + VanillaGui.compact(Math.round(s.maxHp())));
@@ -100,14 +103,19 @@ public final class VanillaStats {
      * 무기 설명 · 강화 창의 "공격력" 과 같은 단위 (스탯 트리 공격력 % 는 총 스펙에서 곱함).
      */
     static List<String> attackLines(StatSheet s, String k, Obj info, mmorpg.core.Weapon w, int enh) {
+        return attackLines(s, k, info, w, enh, "든", 1);
+    }
+
+    /** held = "장착한" (2026-12-23 장비 칸) / "든", flatMult = 1 + 깡 공격력 ÷ 무기 공격력 (스탯 몫에 곱함) */
+    static List<String> attackLines(StatSheet s, String k, Obj info, mmorpg.core.Weapon w, int enh, String held, double flatMult) {
         List<String> out = new ArrayList<>();
         if (w == null) {
-            out.add("§7공격력 — 든 RPG 무기가 없음");
+            out.add("§7공격력 — " + held + " RPG 무기가 없음");
             out.add("§7" + info.str("weapons"));
             return out;
         }
-        double n = s.statAttack(w, enh, k);
-        double per = s.statAttackPer(w, enh, k);
+        double n = s.statAttack(w, enh, k) * flatMult;
+        double per = s.statAttackPer(w, enh, k) * flatMult;
         boolean speedStat = mmorpg.core.AttackSpeed.enabled() && k.equals(mmorpg.core.AttackSpeed.stat());
         if (speedStat) {
             // 2026-11-14 민첩 = 공속: 공속 · 평타 사이, 상한을 넘은 민첩만 공격력 (민첩 계수 무기는 요구 민첩만큼은 무기 공격력에 늘 들어감)
@@ -115,11 +123,11 @@ public final class VanillaStats {
             out.add("§7공속 §f×" + two(spd) + " §7· 평타 §f" + two(mmorpg.core.Motions.attackInterval(spd) / 20.0) + "초 §7(" + one(mmorpg.core.AttackSpeed.cap())
                     + "까지 1당 +" + one(mmorpg.core.AttackSpeed.perPoint() * 100) + "%)");
             out.add("§7넘은 민첩 공격력 §f+" + one(n) + (per > 0 ? " §7(1당 +" + (per >= 1 ? one(per) : two(per)) + ")" : ""));
-            out.add("§7든 " + w.typeLabel() + " 기준");
+            out.add("§7" + held + " " + w.typeLabel() + " 기준");
             return out;
         }
         out.add("§7공격력 §f+" + one(n) + (per > 0 ? " §7(1당 +" + (per >= 1 ? one(per) : two(per)) + ")" : " §7(" + w.typeLabel() + "에는 붙지 않음)"));
-        out.add("§7" + info.str("weapons") + " · 든 " + w.typeLabel() + " 기준");
+        out.add("§7" + info.str("weapons") + " · " + held + " " + w.typeLabel() + " 기준");
         return out;
     }
 

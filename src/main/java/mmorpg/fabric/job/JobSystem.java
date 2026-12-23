@@ -243,6 +243,7 @@ public final class JobSystem {
         if (w == null || !j.usesWeapon(w.type())) return j.weaponText();
         List<mmorpg.core.Weapons.Lack> lack = RpgCombat.lackOf(sp, w);
         for (mmorpg.core.Weapons.Lack l : lack) if (l.isLevel()) return "무기 " + Js.str(l.value()) + "렙"; // 든 무기의 레벨이 모자람
+        for (mmorpg.core.Weapons.Lack l : lack) if (l.isEquip()) return "장착 무기"; // 2026-12-23 장비 칸: 장착하지 않은 무기를 듦
         if (!lack.isEmpty()) return "요구 스탯";
         return "";
     }

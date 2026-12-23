@@ -70,6 +70,9 @@ final class VanillaProbe {
     /** 레바테인 장면 동안 치워 둔 오른손 아이템 */
     private static ItemStack laeKeep = ItemStack.EMPTY;
     private static int artBefore, runesBefore;
+    /** 2026-12-23 장비 칸 시험: 바꿔 낀 무기가 간 가방 칸 · 처음 낀 무기 */
+    private static int swapAt = -1;
+    private static ItemStack weaponBefore = ItemStack.EMPTY;
 
     private static int countRunes(ServerPlayer p) {
         int n = 0;
@@ -136,7 +139,7 @@ final class VanillaProbe {
                 laeKeep = p.getMainHandItem().copy();
                 Item sword = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("sword_laevateinn_l40"));
                 check("laevateinn sword item", sword instanceof RpgWeaponItem);
-                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(sword));
+                equipHeld(p, new ItemStack(sword));
                 next(p, 951, 40);
             }
             case 951 -> {
@@ -146,7 +149,7 @@ final class VanillaProbe {
             case 952 -> {
                 Item scythe = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("scythe_laevateinn_l40"));
                 check("laevateinn scythe item", scythe instanceof RpgWeaponItem);
-                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(scythe));
+                equipHeld(p, new ItemStack(scythe));
                 next(p, 953, 40);
             }
             case 953 -> {
@@ -157,7 +160,7 @@ final class VanillaProbe {
             case 955 -> {
                 Item dagger = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("dagger_laevateinn_l40"));
                 check("laevateinn dagger item", dagger instanceof RpgWeaponItem);
-                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dagger));
+                equipHeld(p, new ItemStack(dagger));
                 next(p, 956, 40);
             }
             case 956 -> {
@@ -173,7 +176,7 @@ final class VanillaProbe {
             case 957 -> {
                 Item sword = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("sword_abyss_l40"));
                 check("placeholder sword item", sword instanceof RpgWeaponItem);
-                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(sword));
+                equipHeld(p, new ItemStack(sword));
                 log("fp frames: definitions " + FpFrames.builtDefinitions + " frames " + FpFrames.builtFrames + " leaves " + FpFrames.builtLeaves + " json "
                         + FpFrames.builtChars + " · items with frames " + VanillaFirstPerson.wrappedCount());
                 check("fp design definitions built", FpFrames.builtDefinitions >= 300 && FpFrames.builtLeaves > 0);
@@ -211,7 +214,7 @@ final class VanillaProbe {
                 next(p, step == 982 ? 983 : 954, 10);
             }
             case 954 -> {
-                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, laeKeep);
+                equipHeld(p, laeKeep);
                 laeKeep = ItemStack.EMPTY;
                 next(p, 900, 20);
             }
@@ -314,7 +317,8 @@ final class VanillaProbe {
             case 9 -> {
                 check("rune mode", VanillaInput.mode(p) == VanillaInput.Mode.RUNE);
                 check("held slot 9", p.getInventory().getSelectedSlot() == VanillaInput.ANCHOR);
-                check("weapon moved to slot 9", p.getInventory().getItem(VanillaInput.ANCHOR).getItem() instanceof RpgWeaponItem);
+                // 2026-12-23 장비 칸: 장착한 무기가 이미 9번 칸 (옮기지 않음)
+                check("equipped weapon in slot 9", p.getInventory().getItem(VanillaInput.ANCHOR).getItem() instanceof RpgWeaponItem);
                 say(p, "shot 05_rune_mode");
                 next(p, 10, 20);
             }
@@ -335,8 +339,9 @@ final class VanillaProbe {
             }
             case 13 -> {
                 check("normal mode (F again)", VanillaInput.mode(p) == VanillaInput.Mode.NORMAL);
-                check("held slot back to 1", p.getInventory().getSelectedSlot() == 0);
-                check("weapon back in slot 1", p.getInventory().getItem(0).getItem() instanceof RpgWeaponItem);
+                // 2026-12-23 장비 칸: 나와도 무기 칸 (9번) 을 든 그대로 · 무기도 9번 칸 그대로
+                check("still holding the weapon slot 9", p.getInventory().getSelectedSlot() == mmorpg.fabric.gear.Equipment.SLOT);
+                check("weapon stays in slot 9", p.getInventory().getItem(mmorpg.fabric.gear.Equipment.SLOT).getItem() instanceof RpgWeaponItem);
                 say(p, "shot 08_normal");
                 next(p, 190, 30);
             }
@@ -618,14 +623,14 @@ final class VanillaProbe {
                 // 2026-11-08 총 스펙 · 전투력은 든 무기로 셈 → 쓸 수 있는 가장 높은 칼 (+7) 을 손 칸 (핫바 1) 에
                 RpgWeaponItem usable = null;
                 for (RpgWeaponItem w : RpgItems.WEAPONS) {
-                    if (!w.weapon().type().equals("sword") || !mmorpg.fabric.RpgCombat.lackOf(p, w.weapon()).isEmpty()) continue;
+                    if (!w.weapon().type().equals("sword") || !mmorpg.fabric.RpgCombat.levelLackOf(p, w.weapon()).isEmpty()) continue;
                     if (usable == null || w.weapon().level() > usable.weapon().level()
                             || w.weapon().level() == usable.weapon().level() && w.weapon().gradeIndex() > usable.weapon().gradeIndex()) usable = w;
                 }
                 if (usable != null) {
                     ItemStack sword = new ItemStack(usable);
                     mmorpg.fabric.gear.WeaponEnhance.write(sword, 7);
-                    p.getInventory().setItem(p.getInventory().getSelectedSlot(), sword);
+                    equipHeld(p, sword);
                     log("held sword " + usable.weapon().id() + " +7");
                 }
                 if (mmorpg.fabric.rune.RuneItems.TICKET != null) p.getInventory().setItem(20, new ItemStack(mmorpg.fabric.rune.RuneItems.TICKET, 12));
@@ -821,16 +826,17 @@ final class VanillaProbe {
                 String tip = tipText(p, 5, 0);
                 check("total spec tooltip (" + tip.replace('\n', '|') + ")", c.cp() > 0 && tip.contains("총 스펙")
                         && tip.contains("전투력 " + VanillaGui.commas(c.cp())) && tip.contains("공격력 ") && tip.contains("최대 체력 "));
-                // 지금 든 무기로 셈 (사용자 "무기를 지금 낀걸로") — 무기가 아닌 것을 들면 공격력 0 (전투력이 내려감), 잠깐 걸리는 룬 버프는 뺌
-                mmorpg.core.Weapon held = mmorpg.fabric.RpgCombat.weaponOf(p.getMainHandItem());
+                // 2026-12-23 장비 칸: 장착한 무기 (핫바 9번) 로 셈 — 다른 칸을 들어도 전투력이 그대로 (사용자 "그냥 무기 들면 갑자기 공격력이 1만씩 튀는데"),
+                // 잠깐 걸리는 룬 버프는 뺌
+                mmorpg.core.Weapon held = mmorpg.fabric.RpgCombat.weaponOf(mmorpg.fabric.gear.Equipment.weaponStack(p));
                 int sel = p.getInventory().getSelectedSlot();
                 int bare = -1;
                 for (int i = 0; i < 9 && bare < 0; i++) if (mmorpg.fabric.RpgCombat.weaponOf(p.getInventory().getItem(i)) == null) bare = i;
                 p.getInventory().setSelectedSlot(Math.max(0, bare));
                 long other = mmorpg.fabric.CombatPowers.of(p).cp();
                 p.getInventory().setSelectedSlot(sel);
-                check("combat power follows held weapon (" + (held == null ? "-" : held.id()) + " " + c.cp() + " / bare " + other + ")",
-                        held != null && c.weapon() != null && c.weapon().id().equals(held.id()) && bare >= 0 && (c.usable() ? other < c.cp() : other == c.cp()));
+                check("combat power follows the equipped weapon, not the held slot (" + (held == null ? "-" : held.id()) + " " + c.cp() + " / holding slot " + bare
+                        + " " + other + ")", held != null && c.weapon() != null && c.weapon().id().equals(held.id()) && bare >= 0 && other == c.cp());
                 mmorpg.fabric.RpgStats.setBuff(p, 0.2);
                 long buffed = mmorpg.fabric.CombatPowers.of(p).cp();
                 mmorpg.fabric.RpgStats.setBuff(p, 0);
@@ -873,6 +879,66 @@ final class VanillaProbe {
             case 48 -> {
                 check("artifact equipped from bag", mmorpg.fabric.artifact.ArtifactSystem.worn(p) == artBefore + 1);
                 say(p, "shot 15b_equip_after");
+                next(p, 4801, 20);
+            }
+            case 4801 -> {
+                // 2026-12-23 장비 칸 (사용자 "무기도 방어구처럼 장착하는 형식으로"): 가방의 활을 메뉴에서 누르면 무기 칸 (핫바 9번) 에 끼고 칼은 그 가방 칸으로
+                RpgWeaponItem bow = null;
+                for (RpgWeaponItem w : RpgItems.WEAPONS) {
+                    if (!w.weapon().type().equals("bow") || !mmorpg.fabric.RpgCombat.levelLackOf(p, w.weapon()).isEmpty()) continue;
+                    if (bow == null || w.weapon().level() > bow.weapon().level()) bow = w;
+                }
+                swapAt = -1;
+                for (int i = 9; i < 36 && swapAt < 0; i++) if (p.getInventory().getItem(i).isEmpty()) swapAt = i;
+                weaponBefore = p.getInventory().getItem(mmorpg.fabric.gear.Equipment.SLOT).copy();
+                check("equip lock applies to the vanilla probe", mmorpg.fabric.gear.Equipment.locked(p) && !weaponBefore.isEmpty());
+                if (bow != null && swapAt >= 0) p.getInventory().setItem(swapAt, new ItemStack(bow));
+                next(p, 4802, 12); // 메뉴의 가방 그림은 5틱마다 맞춤
+            }
+            case 4802 -> {
+                say(p, "slot " + VanillaMenu.invIndex(Math.max(9, swapAt)));
+                next(p, 4803, 15);
+            }
+            case 4803 -> {
+                net.minecraft.world.entity.player.Inventory inv = p.getInventory();
+                mmorpg.core.Weapon now = mmorpg.fabric.RpgCombat.weaponOf(inv.getItem(mmorpg.fabric.gear.Equipment.SLOT));
+                check("weapon equipped from the menu (slot 9 = bow · old weapon to the bag · slot 9 held)", now != null && now.type().equals("bow") && swapAt >= 0
+                        && ItemStack.isSameItemSameComponents(inv.getItem(swapAt), weaponBefore) && inv.getSelectedSlot() == mmorpg.fabric.gear.Equipment.SLOT);
+                mmorpg.fabric.CombatPowers.Sheet c = mmorpg.fabric.CombatPowers.of(p);
+                check("total spec follows the equipped bow", c.weapon() != null && c.weapon().type().equals("bow"));
+                say(p, "shot 15e_equip_weapon_swap");
+                next(p, 4804, 20);
+            }
+            case 4804 -> {
+                say(p, "slot " + VanillaMenu.invIndex(Math.max(9, swapAt))); // 다시 칼로
+                next(p, 4805, 15);
+            }
+            case 4805 -> {
+                check("weapon swapped back", ItemStack.isSameItemSameComponents(p.getInventory().getItem(mmorpg.fabric.gear.Equipment.SLOT), weaponBefore));
+                say(p, "close");
+                next(p, 4806, 15);
+            }
+            case 4806 -> {
+                say(p, "invopen"); // 바닐라 가방 화면 (E)
+                next(p, 4807, 20);
+            }
+            case 4807 -> {
+                say(p, "slot 44"); // 가방 화면의 핫바 9번 칸 (무기 칸) 을 집어 봄
+                next(p, 4808, 12);
+            }
+            case 4808 -> {
+                check("weapon slot locked in the inventory screen", ItemStack.isSameItemSameComponents(p.getInventory().getItem(mmorpg.fabric.gear.Equipment.SLOT),
+                        weaponBefore) && p.containerMenu.getCarried().isEmpty());
+                say(p, "slot 5"); // 투구 칸을 집어 봄
+                next(p, 4809, 12);
+            }
+            case 4809 -> {
+                check("armor slots locked in the inventory screen", ItemStack.isSameItem(p.getItemBySlot(EquipmentSlot.HEAD), helmet) && p.containerMenu.getCarried().isEmpty());
+                say(p, "shot 15f_inv_locked");
+                next(p, 4810, 12);
+            }
+            case 4810 -> {
+                VanillaMenu.open(p, VanillaMenu.Page.EQUIP); // 아래 장면은 메뉴에서 이어짐 (위 탭 = 홈) — 서버가 연 창이 가방 화면을 바꿈
                 next(p, 49, 20);
             }
             case 49 -> {
@@ -1066,10 +1132,10 @@ final class VanillaProbe {
                 mmorpg.fabric.economy.Wallet.add(p, mmorpg.core.Economy.Kind.GOLD, 500);
                 RpgWeaponItem sword = null;
                 for (RpgWeaponItem w : RpgItems.WEAPONS) {
-                    if (!w.weapon().type().equals("sword") || !mmorpg.fabric.RpgCombat.lackOf(p, w.weapon()).isEmpty()) continue;
+                    if (!w.weapon().type().equals("sword") || !mmorpg.fabric.RpgCombat.levelLackOf(p, w.weapon()).isEmpty()) continue;
                     if (sword == null || w.weapon().level() > sword.weapon().level()) sword = w;
                 }
-                if (sword != null) p.getInventory().setItem(p.getInventory().getSelectedSlot(), new ItemStack(sword));
+                if (sword != null) equipHeld(p, new ItemStack(sword));
                 say(p, "cam back");
                 next(p, 168, 20);
             }
@@ -1287,8 +1353,8 @@ final class VanillaProbe {
             mmorpg.fabric.rune.SkillBar.set(p, slot++, new ItemStack(rune));
         }
         mmorpg.fabric.job.JobSystem.setJob(p, "swordsman");
-        p.getInventory().setSelectedSlot(0);
-        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));
+        p.getInventory().setSelectedSlot(8); // 2026-12-23 장비 칸: 장착한 칼 = 9번 칸
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(8));
         p.setHealth(p.getMaxHealth() * 0.6F);
         log("skills: runes " + slot + ", max health " + p.getMaxHealth() + ", health " + p.getHealth());
     }
@@ -1767,9 +1833,9 @@ final class VanillaProbe {
         // 2026-11-13 평타 강화 룬 (피의 칼날 · 검신 강림 …): 칼을 들고 쓴 뒤 평타 넷 (평타마다 붙는 연출 — 검신 강림의 어깨 위 검이 찌름)
         boolean strikeRune = r.family().equals("strike");
         if (strikeRune || armed) {
-            run(server, "item replace entity " + NAME + " hotbar.0 with rpg:sword_l40_hero");
-            p.getInventory().setSelectedSlot(0);
-            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));
+            run(server, "item replace entity " + NAME + " hotbar.8 with rpg:sword_l40_hero");
+            p.getInventory().setSelectedSlot(8);
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(8)); // 2026-12-23 장비 칸: 무기 = 9번 칸
         } else {
             p.getInventory().clearContent();
         }
@@ -2506,9 +2572,9 @@ final class VanillaProbe {
         clearStrays(server);
         run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 10");
         String type = j.weapons().isEmpty() ? "sword" : j.weapons().get(0);
-        run(server, "item replace entity " + NAME + " hotbar.0 with rpg:" + type + "_l40_hero");
-        p.getInventory().setSelectedSlot(0);
-        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));
+        run(server, "item replace entity " + NAME + " hotbar.8 with rpg:" + type + "_l40_hero");
+        p.getInventory().setSelectedSlot(8);
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(8)); // 2026-12-23 장비 칸: 무기 = 9번 칸
         mmorpg.fabric.job.JobSystem.setJob(p, j.id());
         mmorpg.fabric.job.JobSkills.resetCooldowns(p);
         mmorpg.fabric.rune.RuneCast.resetCooldowns(p);
@@ -2626,9 +2692,9 @@ final class VanillaProbe {
         MinecraftServer server = level.getServer();
         run(server, "tick rate 20");
         run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 10");
-        run(server, "item replace entity " + NAME + " hotbar.0 with rpg:" + type + "_l40_" + motionGrade(type));
-        p.getInventory().setSelectedSlot(0);
-        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));
+        run(server, "item replace entity " + NAME + " hotbar.8 with rpg:" + type + "_l40_" + motionGrade(type));
+        p.getInventory().setSelectedSlot(8);
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(8)); // 2026-12-23 장비 칸: 무기 = 9번 칸
         mmorpg.fabric.RpgHealth.healFull(p);
         List<net.minecraft.world.entity.LivingEntity> foes = new ArrayList<>();
         for (double[] t : JOB_TARGETS) {
@@ -2717,9 +2783,9 @@ final class VanillaProbe {
         mmorpg.fabric.rune.RuneKit.filmReset(p);
         clearStrays(server);
         run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 10");
-        run(server, "item replace entity " + NAME + " hotbar.0 with rpg:sword_l40_hero");
-        p.getInventory().setSelectedSlot(0);
-        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));
+        run(server, "item replace entity " + NAME + " hotbar.8 with rpg:sword_l40_hero");
+        p.getInventory().setSelectedSlot(8);
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(8)); // 2026-12-23 장비 칸: 무기 = 9번 칸
         mmorpg.fabric.job.CommonSkills.resetCooldown(p);
         mmorpg.fabric.RpgHealth.healFull(p);
         p.removeAllEffects();
@@ -2920,9 +2986,9 @@ final class VanillaProbe {
         clearStrays(server);
         mmorpg.fabric.job.ElementSystem.testClear();
         run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 10");
-        run(server, "item replace entity " + NAME + " hotbar.0 with rpg:sword_l40_hero");
-        p.getInventory().setSelectedSlot(0);
-        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));
+        run(server, "item replace entity " + NAME + " hotbar.8 with rpg:sword_l40_hero");
+        p.getInventory().setSelectedSlot(8);
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(8)); // 2026-12-23 장비 칸: 무기 = 9번 칸
         mmorpg.fabric.RpgHealth.healFull(p);
         p.removeAllEffects();
         List<net.minecraft.world.entity.Mob> t = new ArrayList<>();
@@ -3058,9 +3124,9 @@ final class VanillaProbe {
         MinecraftServer server = level.getServer();
         run(server, "tick rate 20");
         run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 10");
-        run(server, "item replace entity " + NAME + " hotbar.0 with rpg:" + type + "_l40_" + motionGrade(type));
-        p.getInventory().setSelectedSlot(0);
-        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));
+        run(server, "item replace entity " + NAME + " hotbar.8 with rpg:" + type + "_l40_" + motionGrade(type));
+        p.getInventory().setSelectedSlot(8);
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(8)); // 2026-12-23 장비 칸: 무기 = 9번 칸
         mmorpg.fabric.RpgHealth.healFull(p);
         List<net.minecraft.world.entity.LivingEntity> foes = new ArrayList<>();
         for (double[] t : JOB_TARGETS) {
@@ -3302,6 +3368,13 @@ final class VanillaProbe {
         p.attack(e); // 평타 동작 · 참격은 Slash.onAttack (PlayerMixin) 이 둘레에 알림
     }
 
+    /** 2026-12-23 장비 칸: 무기를 무기 칸 (핫바 9번) 에 넣고 그 칸을 듦 (모드 없는 클라이언트는 장착한 무기만 씀) — 예전 손 칸 (setItemInHand) 자리 */
+    private static void equipHeld(ServerPlayer p, ItemStack stack) {
+        p.getInventory().setItem(mmorpg.fabric.gear.Equipment.SLOT, stack);
+        p.getInventory().setSelectedSlot(mmorpg.fabric.gear.Equipment.SLOT);
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(mmorpg.fabric.gear.Equipment.SLOT));
+    }
+
     /** 핫바: 무기 넷 (검 · 활 · 완드 · 마검 — 종류마다 마지막 = 높은 등급) · 룬 · 장신구 · 유물 · 재료 · 제단, 갑옷: 힘 계열 한 벌 */
     private static void give(ServerPlayer p) {
         List<Item> hotbar = new ArrayList<>();
@@ -3319,7 +3392,11 @@ final class VanillaProbe {
         }
         Item altarItem = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("altar_scarecrow_king"));
         if (altarItem != null) hotbar.add(altarItem);
+        // 2026-12-23 장비 칸: 첫 무기 (검) 는 무기 칸 (핫바 9번) — 나머지는 1번 칸부터
+        if (!hotbar.isEmpty() && hotbar.get(0) instanceof RpgWeaponItem) hotbar.add(Math.min(8, hotbar.size() - 1), hotbar.remove(0));
         for (int i = 0; i < hotbar.size() && i < 9; i++) p.getInventory().setItem(i, new ItemStack(hotbar.get(i)));
+        p.getInventory().setSelectedSlot(mmorpg.fabric.gear.Equipment.SLOT);
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(mmorpg.fabric.gear.Equipment.SLOT));
         RpgArmorItem chest = wearSet(p);
         log("gave " + hotbar.size() + " hotbar items, armor set " + (chest != null ? chest.def().island() + "_" + chest.def().concept() : "-"));
     }

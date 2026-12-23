@@ -104,14 +104,15 @@ public final class VanillaMenu {
         return slot < Inventory.SELECTION_SIZE ? SIZE + 27 + slot : SIZE + slot - Inventory.SELECTION_SIZE;
     }
 
-    /** 가방의 빈 칸에 넣음 (가방 9 ~ 35 먼저, 그다음 핫바). 넣었으면 true */
+    /** 가방의 빈 칸에 넣음 (가방 9 ~ 35 먼저, 그다음 핫바 — 2026-12-23 장비 칸이면 무기 칸 (9번) 은 빼고). 넣었으면 true */
     static boolean bag(ServerPlayer sp, ItemStack stack) {
         Inventory inv = sp.getInventory();
+        boolean locked = mmorpg.fabric.gear.Equipment.locked(sp);
         for (int pass = 0; pass < 2; pass++) {
             int from = pass == 0 ? Inventory.SELECTION_SIZE : 0;
             int to = pass == 0 ? Inventory.INVENTORY_SIZE : Inventory.SELECTION_SIZE;
             for (int i = from; i < to; i++) {
-                if (!inv.getItem(i).isEmpty()) continue;
+                if (!inv.getItem(i).isEmpty() || (locked && i == mmorpg.fabric.gear.Equipment.SLOT)) continue;
                 inv.setItem(i, stack);
                 inv.setChanged();
                 return true;

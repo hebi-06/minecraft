@@ -39,43 +39,49 @@ public final class CombatPowers {
      * @param statAttack   스탯이 더한 공격력
      * @param atkPct       스탯 트리 · 아티팩트 공격력 %
      * @param stats        스탯 시트 (룬 버프 없이 — 최대 체력 · 스탯 트리 값)
+     * @param flatAttack   2026-12-23 깡 공격력 (갑옷 · 무기 부옵션 — 무기 공격력에 더해 강화 · 스탯이 곱해지는 몫. 평타의 RpgCombat.powerOf 와 같은 셈)
      */
     public record Sheet(long cp, CombatPower.Spec spec, Weapon weapon, int enh, boolean usable, double weaponAttack, double statAttack, double atkPct,
-                        StatSheet stats) {}
+                        StatSheet stats, double flatAttack) {}
 
-    /** 이 플레이어의 총 스펙 (지금 든 무기 · 입은 갑옷 · 낀 아티팩트) */
+    /**
+     * 이 플레이어의 총 스펙 (장착한 무기 · 입은 갑옷 · 낀 아티팩트). 2026-12-23 장비 칸 (모드 없는 클라이언트): 손에 든 것이 아니라 장착한 무기 (핫바 9번 — Equipment) 로
+     * 셈 — 예전에는 든 것으로 셈해 다른 칸을 들면 전투력이 1만씩 튀었음 (사용자 "그냥 무기 들면 갑자기 공격력이 1만씩 튀는데")
+     */
     public static Sheet of(ServerPlayer sp) {
         RpgData d = RpgData.of(sp);
         StatSheet s = StatSheet.of(d.str(), d.dex(), d.intel(), d.vit(), d.point(), d.lvmax(), sp.experienceLevel, RpgStats.bonusOf(sp), 0)
                 .withTree(mmorpg.fabric.stattree.StatTrees.allTotals(sp)).withJob(mmorpg.fabric.job.JobSystem.jobOf(sp));
-        ItemStack main = sp.getMainHandItem();
+        ItemStack main = mmorpg.fabric.gear.Equipment.weaponStack(sp);
         Weapon w = RpgCombat.weaponOf(main);
         // 2026-12-04 갑옷 개편: 방어 = RPG 방어력의 감소를 예전 방어 점수로 (4% = 1 — 전투력의 방어 몫 크기 그대로)
         double armor = mmorpg.core.ArmorGear.enabled() ? mmorpg.core.ArmorGear.reduction(mmorpg.fabric.gear.ArmorSystem.defense(sp)) / 0.04 : sp.getAttributeValue(Attributes.ARMOR);
-        return sheet(s, w, w == null ? 0 : mmorpg.fabric.gear.WeaponEnhance.of(main), armor);
+        return sheet(s, w, w == null ? 0 : mmorpg.fabric.gear.WeaponEnhance.of(main), armor, Math.max(0, RpgCombat.flatAtk.applyAsDouble(sp)));
     }
 
     /** 무기 w (강화 enh — null 이면 맨손) 를 든 총 스펙 (요구 조건이 모자라면 공격력 0 — 게임의 "지금은 피해 0" 과 같음) */
-    static Sheet sheet(StatSheet s, Weapon w, int enh, double armor) {
+    static Sheet sheet(StatSheet s, Weapon w, int enh, double armor, double flat) {
         boolean usable = w != null && s.usable(w);
         // 2026-12-05 스탯 역할 (core StatRoles): 마법 평타 (마력 계수 직업 · 직업 없이 완드 · 홀 · 마검) = 마력 % · × magicMult (치명타 없음), 물리 = 공격력 % · 민첩 치명
         mmorpg.core.Jobs.Job job = mmorpg.core.Jobs.job(s.job());
         boolean magic = mmorpg.core.StatRoles.isMagicBasic(w, job);
         double atkPct = magic ? s.tree("matk") : s.tree("atk");
         double weaponAttack = StatSheet.baseAttack(w, enh);
-        double statAttack = w == null ? 0 : weaponAttack * s.scaleSum(w, s.eff());
+        // 2026-12-23 깡 공격력: 평타 (RpgCombat.powerOf) 와 같이 무기 공격력 × (1 + 깡 ÷ 기본 공격력) — 마법 평타는 없음
+        double flatAttack = w == null || magic || !(flat > 0) ? 0 : weaponAttack * flat / Math.max(1, w.damage());
+        double statAttack = w == null ? 0 : (weaponAttack + flatAttack) * s.scaleSum(w, s.eff());
         double critChance = usable ? Combat.critChanceOf(w, s.eff(), s.tree("crit") / 100, job) : 0;
         double critMult = usable ? mmorpg.core.Combat.critMultOf(w, s.eff(), s.tree("critDmg") / 100) : 1; // 2026-12-05 스탯 역할 3판: + 민첩 치명타 피해
         double shield = usable && w.type().equals("shield")
                 ? Math.min(SHIELD.num("passiveCap"), w.passive() + Stats.get(s.eff(), "vit") * SHIELD.num("passivePerVit")) : 0;
         // 2026-12-05 스탯 역할 5판: × 직업 줄의 성장 곡선 (레벨에 따른 나가는 피해 배율)
-        double attack = usable ? (weaponAttack + statAttack) * (1 + atkPct / 100) * (magic ? mmorpg.core.StatRoles.magicMult() : 1)
+        double attack = usable ? (weaponAttack + flatAttack + statAttack) * (1 + atkPct / 100) * (magic ? mmorpg.core.StatRoles.magicMult() : 1)
                 * mmorpg.core.StatRoles.growth(job, s.lvmax()) : 0;
         double reduction = CombatPower.combineReduction(s.tree("def") / 100, shield);
         CombatPower.Spec spec = new CombatPower.Spec(attack, critChance, critMult, s.tree("rune"), s.tree("cdr"), s.maxHp(), reduction, armor, s.tree("speed"));
         // 2026-11-14 민첩 = 공속: 전투력의 공격에 공속을 반만 (평타가 공격의 일부 — ATTACK_SPEED.cpWeight). 보이는 공격력 (spec) 은 그대로
         double spd = 1 + (mmorpg.core.AttackSpeed.speed(s.eff()) - 1) * mmorpg.core.AttackSpeed.cpWeight();
         CombatPower.Spec forCp = new CombatPower.Spec(attack * spd, critChance, critMult, s.tree("rune"), s.tree("cdr"), s.maxHp(), reduction, armor, s.tree("speed"));
-        return new Sheet(CombatPower.of(forCp), spec, w, enh, usable, weaponAttack, statAttack, atkPct, s);
+        return new Sheet(CombatPower.of(forCp), spec, w, enh, usable, weaponAttack, statAttack, atkPct, s, flatAttack);
     }
 }

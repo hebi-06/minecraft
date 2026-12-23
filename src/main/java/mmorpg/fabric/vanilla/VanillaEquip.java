@@ -34,9 +34,11 @@ import java.util.List;
  * [신발] ┄┄┄┄┄  (      )  ┄┄┄┄    [귀걸이]    줄 4
  * [총 스펙]   +N [무기]  [왼손] +N   [팔찌]      줄 5  (총 스펙 = 정보 단추 설명 — 전투력 · 공격력 · 치명타 · 체력 …)
  * </pre>
- * 끼기: 가방의 갑옷 · 아티팩트를 누름 (갑옷은 요구 조건 확인 — 모자라면 끼지 않음, 있던 것은 그 가방 칸으로 · 아티팩트는 ArtifactSystem.equip 이 맞는 칸에).
- * 왼손: 가방의 아이템을 우클릭 · F (서로 바꿈 — Shift + F 가 메뉴라서 바닐라 왼손 바꾸기 대신). 빼기: 낀 칸을 누름 (가방으로 — 빈 칸이 없으면 그대로).
- * 무기는 핫바에서 고른 것 (보기만).
+ * 끼기: 가방의 갑옷 · 아티팩트 · 무기를 누름 (갑옷 · 무기는 요구 레벨 확인 — 모자라면 끼지 않음, 있던 것은 그 가방 칸으로 · 아티팩트는 ArtifactSystem.equip 이 맞는
+ * 칸에). 왼손: 가방의 아이템을 우클릭 · F (서로 바꿈 — Shift + F 가 메뉴라서 바닐라 왼손 바꾸기 대신). 빼기: 낀 칸을 누름 (가방으로 — 빈 칸이 없으면 그대로).
+ * 2026-12-23 장비 칸 (사용자 "무기도 방어구처럼 장착하는 형식으로 … 거기서에서만 방어구랑 무기 등을 착용할 수 있게"): 무기 칸 = 장착한 무기 (핫바 9번 칸에 고정 —
+ * gear.Equipment). 가방의 무기를 누르면 바꿔 끼고 9번 칸을 듦, 무기 칸 (또는 가방 그림의 9번 칸) 을 누르면 뺌. 가방 화면 (E) 의 갑옷 칸 · 9번 칸은 잠김 —
+ * 갑옷 · 무기는 여기서만. (모드 클라이언트 · 창작은 예전처럼 핫바에서 고른 무기 — 보기만)
  */
 public final class VanillaEquip {
     private VanillaEquip() {}
@@ -63,12 +65,16 @@ public final class VanillaEquip {
                 g.set(1 + i, 0, cur.copy(), VanillaMenu.MenuGui.left(() -> takeOff(g, es, name)));
             }
         }
-        // 무기 (줄 5 · 칸 3 — +N 은 왼쪽) · 왼손 (칸 5 — +N 은 오른쪽)
-        ItemStack main = sp.getMainHandItem();
+        // 무기 (줄 5 · 칸 3 — +N 은 왼쪽) · 왼손 (칸 5 — +N 은 오른쪽). 2026-12-23 장비 칸: 장착한 무기 (핫바 9번) — 누르면 뺌
+        boolean locked = mmorpg.fabric.gear.Equipment.locked(sp);
+        ItemStack main = mmorpg.fabric.gear.Equipment.weaponStack(sp);
         if (main.isEmpty()) {
-            g.set(5, 3, VanillaGui.blank("§7손에 든 것 없음", List.of("§7핫바에서 무기를 고르면 여기 보임")), null);
+            g.set(5, 3, locked ? VanillaGui.blank("§7무기 §8(비어 있음)", List.of("§7가방의 무기를 누르면 낌", "§8낀 무기는 핫바 9번 칸에 고정"))
+                    : VanillaGui.blank("§7손에 든 것 없음", List.of("§7핫바에서 무기를 고르면 여기 보임")), null);
         } else {
-            g.set(5, 3, main.copy(), null);
+            g.set(5, 3, main.copy(), locked ? VanillaMenu.MenuGui.left(() -> {
+                if (mmorpg.fabric.gear.Equipment.unequip(sp)) g.refresh();
+            }) : null);
             int n = WeaponEnhance.of(main);
             if (n > 0) t.num(VanillaGui.cellX(3) - 2 - VanillaGui.numWidth("+" + n), VanillaGui.rowLine(5), "+" + n, color(n));
         }
@@ -80,7 +86,7 @@ public final class VanillaEquip {
             int n = WeaponEnhance.of(off);
             if (n > 0) t.num(VanillaGui.cellX(6) + 2, VanillaGui.rowLine(5), "+" + n, color(n));
         }
-        g.set(5, 0, VanillaGui.blank("§6§l총 스펙", spec(power)), null);
+        g.set(5, 0, VanillaGui.blank("§6§l총 스펙", spec(power, mmorpg.fabric.gear.Equipment.word(sp))), null);
         // 아티팩트 다섯 (칸 8 · 줄 1 ~ 5 — 강화 +N 은 칸 왼쪽)
         for (int i = 0; i < ArtifactSystem.SIZE && i < 5; i++) {
             int slot = i;
@@ -115,16 +121,21 @@ public final class VanillaEquip {
      * 잠깐 걸리는 룬 버프는 뺌 (CombatPowers — 순위용 값과 같음). 0 인 줄은 뺌.
      */
     static List<String> spec(CombatPowers.Sheet c) {
+        return spec(c, "든");
+    }
+
+    /** held = "장착한" (장비 칸 — 모드 없는 클라이언트) / "든" */
+    static List<String> spec(CombatPowers.Sheet c, String held) {
         CombatPower.Spec s = c.spec();
         List<String> out = new ArrayList<>();
         out.add("§7전투력 §6§l" + VanillaGui.commas(c.cp()));
         out.add("");
-        out.add("§7공격력 §f" + VanillaStats.one(s.attack()) + (c.weapon() != null && !c.usable() ? " §c(든 무기의 요구 조건이 모자람)" : ""));
+        out.add("§7공격력 §f" + VanillaStats.one(s.attack()) + (c.weapon() != null && !c.usable() ? " §c(" + held + " 무기의 요구 조건이 모자람)" : ""));
         if (c.usable()) {
-            // 깡딜 (사용자 "깡딜로 하자"): 스탯 트리 공격력 % 도 더해진 공격력 숫자로
-            double tree = (c.weaponAttack() + c.statAttack()) * c.atkPct() / 100;
-            out.add("§7  무기 " + VanillaStats.one(c.weaponAttack()) + " · 스탯 +" + VanillaStats.one(c.statAttack())
-                    + (tree > 0 ? " · 스탯 트리 +" + VanillaStats.one(tree) : ""));
+            // 깡딜 (사용자 "깡딜로 하자"): 스탯 트리 공격력 % 도 더해진 공격력 숫자로. 2026-12-23 깡 공격력 (갑옷 · 무기 부옵션) 도 — 평타 셈과 같게
+            double tree = (c.weaponAttack() + c.flatAttack() + c.statAttack()) * c.atkPct() / 100;
+            out.add("§7  무기 " + VanillaStats.one(c.weaponAttack()) + (c.flatAttack() > 0 ? " · 깡 +" + VanillaStats.one(c.flatAttack()) : "")
+                    + " · 스탯 +" + VanillaStats.one(c.statAttack()) + (tree > 0 ? " · 스탯 트리 +" + VanillaStats.one(tree) : ""));
             if (mmorpg.core.StatRoles.isMagicBasic(c.weapon(), mmorpg.core.Jobs.job(c.stats().job()))) {
                 // 2026-12-05 스탯 역할: 마법 무기 = 치명타 없음 · 피해 × magicMult
                 out.add("§7마법 §f×" + VanillaStats.two(mmorpg.core.StatRoles.magicMult()) + " §7(치명타 없음)");
@@ -140,7 +151,7 @@ public final class VanillaEquip {
         if (s.cdr() > 0) out.add("§7재사용 대기 §f-" + VanillaStats.one(s.cdr()) + "%");
         if (s.speed() > 0) out.add("§7이동 속도 §f+" + VanillaStats.one(s.speed()) + "%");
         out.add("");
-        out.add(c.weapon() == null ? "§7든 RPG 무기가 없음 (공격력 0)" : "§7든 무기 " + (c.enh() > 0 ? "+" + c.enh() + " " : "") + c.weapon().title());
+        out.add(c.weapon() == null ? "§7" + held + " RPG 무기가 없음 (공격력 0)" : "§7" + held + " 무기 " + (c.enh() > 0 ? "+" + c.enh() + " " : "") + c.weapon().title());
         out.add("§7입은 갑옷 · 낀 아티팩트 · 스탯 트리 포함 · 룬 버프 제외");
         return out;
     }
@@ -159,10 +170,17 @@ public final class VanillaEquip {
         g.refresh();
     }
 
-    /** 가방 칸 누름: 좌클릭 = 아티팩트 · 갑옷 끼기, 우클릭 · F = 왼손과 바꿈 */
+    /** 가방 칸 누름: 좌클릭 = 아티팩트 · 갑옷 · 무기 끼기 (무기 칸 = 9번 칸이면 빼기), 우클릭 · F = 왼손과 바꿈 */
     static void inventoryClick(VanillaMenu.MenuGui g, int slot, ClickType type) {
         ServerPlayer sp = g.sp;
         Inventory inv = sp.getInventory();
+        boolean locked = mmorpg.fabric.gear.Equipment.locked(sp);
+        if (locked && slot == mmorpg.fabric.gear.Equipment.SLOT) {
+            // 2026-12-23 장비 칸: 가방 그림의 9번 칸 = 장착한 무기 — 왼손과 바꾸지 않고 누르면 뺌
+            if (type.isLeft && mmorpg.fabric.gear.Equipment.unequip(sp)) g.refresh();
+            else if (!type.isLeft) fail(sp, "§7핫바 9번 칸은 무기 칸 §8(누르면 뺌)");
+            return;
+        }
         if (type == ClickType.OFFHAND_SWAP || type.isRight) {
             ItemStack off = sp.getOffhandItem().copy();
             ItemStack it = inv.getItem(slot).copy();
@@ -182,10 +200,15 @@ public final class VanillaEquip {
             g.refresh();
             return;
         }
+        // 2026-12-23 장비 칸: 무기를 누르면 바꿔 낌 (있던 무기는 그 칸으로) · 9번 칸을 듦
+        if (locked && RpgCombat.weaponOf(it) != null) {
+            if (mmorpg.fabric.gear.Equipment.equip(sp, slot)) g.refresh();
+            return;
+        }
         Equippable eq = it.get(DataComponents.EQUIPPABLE);
         EquipmentSlot es = eq == null ? null : eq.slot();
         if (es == null || es.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) {
-            fail(sp, "§7갑옷 · 아티팩트를 누르면 낍니다");
+            fail(sp, locked ? "§7무기 · 갑옷 · 아티팩트를 누르면 낍니다" : "§7갑옷 · 아티팩트를 누르면 낍니다");
             return;
         }
         mmorpg.core.ArmorGear.Worn a = GearItems.gearOf(it);

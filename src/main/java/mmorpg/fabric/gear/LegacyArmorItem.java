@@ -26,6 +26,17 @@ public final class LegacyArmorItem extends Item {
         return piece;
     }
 
+    /** 2026-12-23 장비 칸 (모드 없는 클라이언트 · 생존): 우클릭으로 입지 않음 — 갑옷은 메뉴 장비 쪽에서만 (Equipment) */
+    @Override
+    public net.minecraft.world.InteractionResult use(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.InteractionHand hand) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp && Equipment.locked(sp)) {
+            Equipment.armorHint(sp);
+            return net.minecraft.world.InteractionResult.FAIL;
+        }
+        return super.use(level, player, hand);
+    }
+
     @Override
     public Component getName(ItemStack stack) {
         return Component.literal(BedrockText.toJava(piece.name() + "§r§8 (예전 갑옷)"));

@@ -95,6 +95,7 @@ public final class ArmorSystem {
         GearCubes.init();
         CubeAuto.init(); // 2026-12-12 큐브 자동분해 단계 (화면 아래 표시 + 키 · 장비 분해 창 · /자동분해)
         WeaponPowers.init(); // 2026-12-11 무기 컨셉: 초월 컨셉 무기의 특수 능력 (레바테인 「종말의 불꽃」)
+        Equipment.init(); // 2026-12-23 장비 칸 (무기 = 핫바 9번 · 무기 · 갑옷은 메뉴 장비 쪽에서만 — 모드 없는 클라이언트)
     }
 
     /** 훅을 이어 붙임 (한 번만) */
@@ -226,10 +227,10 @@ public final class ArmorSystem {
         }
         Map<String, Double> totals = ArmorGear.totals(worn);
         // 2026-12-11 무기 컨셉: 오른손에 든 컨셉 무기의 주옵션 · 부옵션을 같은 합에 (갑옷과 같은 스탯 이름 — 쓸 수 없는 무기 (요구 레벨) 는 빼고).
-        // 아직 부옵션을 굴리지 않은 무기 (명령어로 준 것 등) 는 처음 들 때 굴림
-        ItemStack held = sp.getMainHandItem();
+        // 아직 부옵션을 굴리지 않은 무기 (명령어로 준 것 등) 는 처음 들 때 굴림. 2026-12-23 장비 칸 (모드 없는 클라이언트): 손에 든 것 대신 장착한 무기 (핫바 9번 — Equipment)
+        ItemStack held = Equipment.weaponStack(sp);
         mmorpg.core.Weapon heldWeapon = enforce ? WeaponData.concept(held) : null;
-        if (heldWeapon != null && mmorpg.fabric.RpgCombat.lackOf(sp, heldWeapon).isEmpty()) {
+        if (heldWeapon != null && mmorpg.fabric.RpgCombat.levelLackOf(sp, heldWeapon).isEmpty()) {
             WeaponData.fresh(held);
             for (Map.Entry<String, Double> e : WeaponData.totals(held).entrySet()) totals.merge(e.getKey(), e.getValue(), Double::sum);
             totals.replaceAll((k, v) -> ArmorGear.round1(v));
