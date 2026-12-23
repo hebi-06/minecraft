@@ -81,7 +81,9 @@ public final class DialogForm {
         if (pages.isEmpty()) pages.add(names(sp, fallback == null ? "" : fallback));
         // 2026-12-22 사용자 "퀘스트 다음장 넘길떄 서버 대기 있는거 흐름 끊김": 모드 없는 클라이언트는 앞 장들을 대화창 안에서 바로 넘김 (VanillaForms.lead —
         // 이어서 열리는 마지막 장 앞에 붙임). 마지막 장이 고르기면 고르기 장까지 한 번에 보내고 고른 대답을 then 으로 (고른 뒤 한 번만 서버에)
-        if (pages.size() > 1 && !Forms.HEADLESS.contains(sp.getUUID()) && !Forms.canShow(sp) && mmorpg.fabric.vanilla.VanillaForms.supports(sp)) {
+        // 2026-12-23 네모난 대화창 (VanillaTalk — 상자 창) 은 한 장씩 (기다리는 화면 없이 바로 바뀜): 이어 붙이기는 예전 바닐라 대화창에서만
+        if (!mmorpg.fabric.vanilla.VanillaTalk.ON && pages.size() > 1 && !Forms.HEADLESS.contains(sp.getUUID()) && !Forms.canShow(sp)
+                && mmorpg.fabric.vanilla.VanillaForms.supports(sp)) {
             String last = pages.get(pages.size() - 1);
             Pick lp = pick(last);
             if (mmorpg.fabric.vanilla.VanillaForms.lead(sp, name, pages.subList(0, pages.size() - 1))) {

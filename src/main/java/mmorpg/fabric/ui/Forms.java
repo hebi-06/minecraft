@@ -58,6 +58,8 @@ public final class Forms {
      */
     public static void dropStaleVanilla(ServerPlayer sp) {
         if (sp == null || HEADLESS.contains(sp.getUUID()) || canShow(sp)) return;
+        // 상자 창 (Forms 상자 창 · 네모난 대화창) 은 닫으면 클라이언트가 닫기 패킷을 보냄 — 응답 없이 사라지지 않음 (늦게 온 누름으로 열린 창을 버리지 않게)
+        if (mmorpg.fabric.vanilla.VanillaForms.hasContainer(sp)) return;
         Pending cur = PENDING.get(sp.getUUID());
         if (cur == null || Tasks.now() - cur.at() < STALE_TICKS) return;
         PENDING.remove(sp.getUUID());

@@ -61,6 +61,17 @@ public final class Portraits {
         return st;
     }
 
+    /**
+     * 2026-12-23 네모난 대화창 (vanilla.VanillaTalk) 의 얼굴: 판 없는 머리 (rpg:portrait_head/&lt;스킨&gt; — 판은 창 바탕 그림). 모르는 이름이면 null
+     */
+    public static ItemStack face(ServerPlayer sp, String title) {
+        String skin = skin(sp, title);
+        if (skin == null) return null;
+        ItemStack st = new ItemStack(Items.PAPER);
+        st.set(DataComponents.ITEM_MODEL, Mmorpg.rpg("portrait_head/" + skin));
+        return st;
+    }
+
     /** 말하는 사람의 스킨 이름 (얼굴 모델이 있는 것만 — 없으면 null) */
     static String skin(ServerPlayer sp, String title) {
         String name = plain(title);

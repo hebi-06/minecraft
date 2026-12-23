@@ -6,6 +6,7 @@
 - 모델: 머리 8 × 8 × 8 + 겉 겹 9 × 9 × 9 (플레이어 모델과 같은 비율), 대화창에서 조금 돌려 (10, 25) 3.9 배
   → models/item/portrait/<이름>.json
 - 아이템: 금테 판 (rpg:item/portrait_frame — tools/portrait_frame.py) 먼저 그리고 머리 → items/portrait/<이름>.json (oversized_in_gui)
+- 2026-12-23 판 없는 머리만 → items/portrait_head/<이름>.json (네모난 NPC 대화창 VanillaTalk — 판은 창 바탕 그림에, 머리는 칸 (0, 0) 에서 판 가운데로)
 - 대화창 아이템 칸은 아이템을 칸 왼쪽 위 16 × 16 에 그림 → 64 × 64 칸 가운데로 (+24, -24) 옮김 (CI 50874881629 사진으로 확인)
 
 플레이어 머리 아이템 (특수 모델 player_head) 은 큰 대화창 그림에서 자리가 어긋나고 잘려 (CI 50874881629) 보통 모델로 만듦.
@@ -22,6 +23,7 @@ SKINS = os.path.join(ASSETS, "textures", "entity", "god")
 TEX = os.path.join(ASSETS, "textures", "item", "portrait")
 MODELS = os.path.join(ASSETS, "models", "item", "portrait")
 ITEMS = os.path.join(ASSETS, "items", "portrait")
+HEADS = os.path.join(ASSETS, "items", "portrait_head")
 
 # 면 (스킨 머리 칸, 8 × 8) → 밝기
 FACES = {
@@ -92,6 +94,11 @@ def item(name):
     }
 
 
+def head_item(name):
+    """2026-12-23 판 없는 머리 (대화창 상자 창 — 칸 (0, 0) 의 아이템을 (+24, +24) 옮겨 64 × 64 얼굴 판 가운데)"""
+    return {"model": {"type": "minecraft:model", "model": "rpg:item/portrait/" + name}, "oversized_in_gui": True}
+
+
 def write(path, obj):
     with open(path, "w") as f:
         json.dump(obj, f, indent=2)
@@ -99,13 +106,14 @@ def write(path, obj):
 
 
 def main():
-    for d in (TEX, MODELS, ITEMS):
+    for d in (TEX, MODELS, ITEMS, HEADS):
         os.makedirs(d, exist_ok=True)
     names = players()
     for n in names:
         crop(n).save(os.path.join(TEX, n + ".png"))
         write(os.path.join(MODELS, n + ".json"), model(n))
         write(os.path.join(ITEMS, n + ".json"), item(n))
+        write(os.path.join(HEADS, n + ".json"), head_item(n))
     print("portraits:", len(names), " ".join(names))
 
 

@@ -1361,9 +1361,52 @@ def item_icons():
     return out
 
 
+# ------------------------------------------------------------------ NPC 대화창 (2026-12-23 VanillaTalk)
+#
+# 사용자 "npc 창도 이런 느낌이 아니라 네모난 창으로 되서 npc머리랑 글이 나오는걸로 하고 싶음": 한 판 (창 전체 — 가방 자리까지) · 위 제목 줄 = 이름 (직함 · 이름) ·
+# 말 상자 (얼굴 판 64 × 64 — 머리 가운데 (40, 50) = 칸 (0, 0) 아이템의 모델 자리 · 그 오른쪽과 아래에 글) · 아래 고르는 단추 n 개 (줄 10 − n ~ 9 — 칸 0 은 그림 홈).
+# 글은 서버가 줄 글꼴로 (VanillaTalk — 줄 사이 12px). face = False: 얼굴 판 없이 글이 판 너비 그대로.
+TALK_FACE = (8, 18, 72, 82)    # 얼굴 판 (끝 좌표 포함 — 가운데 40, 50)
+
+
+def talk_page(face, n):
+    c = Canvas()
+    c.rect(0, 0, MW - 1, VANILLA_H - 1, VOID)
+    gold_frame(c, 0, 0, MW - 1, VANILLA_H - 1, PANEL)
+    top_btn = cell_y(10 - n)
+    box_bottom = top_btn - 4
+    # 말 상자 (가운데 빛)
+    thin_frame(c, 3, 15, MW - 4, box_bottom, PANEL_HI, edge=GOLD_LO, r=2, glow=(98, 15 + (box_bottom - 15) // 3, 120, GLOW, 0.4))
+    if face:
+        x0, y0, x1, y1 = TALK_FACE
+        gold_frame(c, x0, y0, x1, y1, (16, 17, 32), gems=True)
+        # 얼굴 판 안: 뒤 빛 (머리 뒤 둥근 빛) · 아래 어두운 줄
+        for yy in range(y0 + 4, y1 - 3):
+            for xx in range(x0 + 4, x1 - 3):
+                d = math.hypot(xx + 0.5 - 40, yy + 0.5 - 46) / 30
+                if d < 1:
+                    c.blend(xx, yy, (74, 82, 150), 0.75 * (1 - d) ** 1.6)
+        c.rect(x0 + 4, y1 - 9, x1 - 4, y1 - 4, (12, 13, 26))
+        # 얼굴 오른쪽 글 칸 위 금 점선 (이름과 글 사이 느낌 — 글 자리 왼쪽 세로 장식)
+        for y in range(y0 + 2, y1 - 1):
+            if (y // 2) % 2 == 0:
+                c.put(x1 + 3, y, GOLD_DK)
+    # 고르는 단추 (줄 10 − n ~ 9)
+    for k in range(n):
+        r = 10 - n + k
+        y0 = cell_y(r)
+        button(c, 8, y0 + 1, MW - 9, y0 + 16)
+        # 그림 홈 (칸 0)
+        thin_frame(c, 9, y0 + 2, 24, y0 + 15, (14, 15, 26), edge=GOLD_DK, r=2)
+    ornament(c)
+    return c.final()
+
+
 PAGES = [("menu_home", menu_home), ("menu_stats", menu_stats), ("menu_equip", menu_equip), ("menu_skills", menu_skills),
          ("menu_tree", menu_tree), ("menu_gacha", menu_gacha), ("menu_gacha_confirm", menu_gacha_confirm), ("menu_cosmetic", menu_cosmetic)] + \
-        [("form_%d" % n, (lambda n=n: form_page(n))) for n in range(1, 7)]
+        [("form_%d" % n, (lambda n=n: form_page(n))) for n in range(1, 7)] + \
+        [("talk_f%d" % n, (lambda n=n: talk_page(True, n))) for n in range(1, 5)] + \
+        [("talk_n%d" % n, (lambda n=n: talk_page(False, n))) for n in range(1, 5)]
 
 
 def main():

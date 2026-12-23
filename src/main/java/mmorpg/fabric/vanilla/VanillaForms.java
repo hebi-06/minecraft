@@ -74,6 +74,7 @@ public final class VanillaForms {
     private static final Set<UUID> DIALOGS = ConcurrentHashMap.newKeySet();
 
     static void init() {
+        VanillaTalk.init();
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             CHESTS.remove(handler.player.getUUID());
             DIALOGS.remove(handler.player.getUUID());
@@ -94,7 +95,11 @@ public final class VanillaForms {
         try {
             if (payload instanceof FormNet.ChestPayload c) chest(sp, c);
             else if (payload instanceof FormNet.MenuPayload m) buttons(sp, m.id(), m.title(), m.text(), m.buttons());
-            else if (payload instanceof FormNet.DialogPayload d) buttons(sp, d.id(), d.name(), d.text(), d.choices());
+            else if (payload instanceof FormNet.DialogPayload d) {
+                // 2026-12-23 네모난 NPC 대화창 (상자 창 — 얼굴 · 대사 · 단추, VanillaTalk)
+                if (VanillaTalk.ON) VanillaTalk.show(sp, d);
+                else buttons(sp, d.id(), d.name(), d.text(), d.choices());
+            }
             else if (payload instanceof FormNet.ModalPayload m) modal(sp, m);
         } catch (RuntimeException e) {
             Mmorpg.LOG.warn("[vanilla] form {}", payload.type().id(), e);
@@ -104,6 +109,7 @@ public final class VanillaForms {
     /** 흐름이 끝남 (Forms.respond · close): 열린 바닐라 창을 닫음 */
     public static void close(ServerPlayer sp) {
         closeChest(sp);
+        VanillaTalk.close(sp);
         if (DIALOGS.remove(sp.getUUID()) && sp.connection != null) sp.connection.send(ClientboundClearDialogPacket.INSTANCE);
     }
 
@@ -113,6 +119,19 @@ public final class VanillaForms {
         LEADS.remove(sp.getUUID());
         SimpleGui gui = CHESTS.remove(sp.getUUID());
         if (gui != null && gui.isOpen()) gui.close();
+        VanillaTalk.close(sp);
+    }
+
+    /** 창이 상자 화면으로 열려 있는지 (Forms 상자 창 · 네모난 대화창 — 닫으면 응답이 옴) */
+    public static boolean hasContainer(ServerPlayer sp) {
+        SimpleGui gui = CHESTS.get(sp.getUUID());
+        return gui != null && gui.isOpen() || VanillaTalk.current(sp) != null;
+    }
+
+    /** 대화창 (VanillaTalk) 이 열림: 상자 창 · 바닐라 대화창은 그 창이 바꿈 (바닐라가 닫음 — 닫기 응답으로 치지 않게 적어 둔 것만 지움) */
+    static void dropOthers(ServerPlayer sp) {
+        CHESTS.remove(sp.getUUID());
+        DIALOGS.remove(sp.getUUID());
     }
 
     private static void closeChest(ServerPlayer sp) {
@@ -146,6 +165,7 @@ public final class VanillaForms {
     private static void chest(ServerPlayer sp, FormNet.ChestPayload c) {
         UUID uuid = sp.getUUID();
         DIALOGS.remove(uuid); // 상자 화면이 대화창 (응답 기다림) 을 바꿈
+        VanillaTalk.drop(sp); // 네모난 대화창 (상자 창) 도 새 상자 창이 바꿈
         int size = Math.max(9, Math.min(54, c.slots().size()));
         int rows = (size + 8) / 9;
         MenuType<?> type = switch (rows) {
@@ -238,6 +258,7 @@ public final class VanillaForms {
 
     private static void buttons(ServerPlayer sp, int id, String title, String text, List<FormNet.ChoiceData> choices) {
         closeChest(sp);
+        VanillaTalk.close(sp);
         List<DialogBody> body = new ArrayList<>();
         // 2026-12-22 말하는 사람 얼굴 (금테 판 + 머리) 왼쪽 · 대사 오른쪽, 제목은 이름판 (직함 회색 · 이름 금빛)
         ItemStack face = mmorpg.fabric.npc.Portraits.head(sp, title);
@@ -273,6 +294,7 @@ public final class VanillaForms {
 
     private static void modal(ServerPlayer sp, FormNet.ModalPayload m) {
         closeChest(sp);
+        VanillaTalk.close(sp);
         List<DialogBody> body = new ArrayList<>();
         List<Input> inputs = new ArrayList<>();
         int k = 0;

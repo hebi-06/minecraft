@@ -40,7 +40,9 @@ public final class VanillaGui {
      * 줄 글꼴 (갈무리9) 의 세로 자리 d: 제목 줄 0 · 줄 1 ~ 5 가운데 (35 · 53 · 71 · 89 · 107) · 스킬 쪽 직업 안내 (103) ·
      * 아래 판 줄 6 ~ 9 (138 · 156 · 174 · 196 — 스탯 트리 · 뽑기 쪽이 가방 자리를 씀) · 창 밑 (223 — "[ 힘 스탯 트리 ]")
      */
-    public static final int[] LINES = {0, 17, 35, 53, 71, 89, 103, 107, 138, 156, 174, 196, 223};
+    public static final int[] LINES = {0, 17, 35, 53, 71, 89, 103, 107, 138, 156, 174, 196, 223,
+            // 2026-12-23 NPC 대화창 (VanillaTalk — 12px 줄: 17 · 29 · 41 … 173)
+            29, 41, 65, 77, 101, 113, 125, 137, 149, 161, 173};
     /** 숫자 글꼴 (갈무리7) 의 세로 자리 d: 줄 1 ~ 5 가운데 (35 · 53 · 71 · 89 · 107 — 장비 강화 +N) · 스탯 값 (68) · 효과 (78) · 아래 판 (138 · 156 · 174 · 196) */
     public static final int[] NUM_LINES = {35, 53, 68, 71, 78, 89, 107, 138, 156, 174, 196};
     public static final Identifier SPACE = Mmorpg.rpg("gui_space");
@@ -57,7 +59,10 @@ public final class VanillaGui {
         /** 2026-11-08 꾸미기 전용 창 (VanillaCosmeticPage) */
         COSMETIC("menu_cosmetic"),
         /** 2026-12-21 세계 지도 (VanillaWorldMap — tools/vanilla_map.py, 2배 그림) */
-        MAP("map/map_bg");
+        MAP("map/map_bg"),
+        /** 2026-12-23 NPC 대화창 (VanillaTalk — tools/vanilla_gui.py talk_page): 얼굴 판 있음 (F) · 없음 (N) × 아래 단추 1 ~ 4 줄 */
+        TALK_F1("talk_f1"), TALK_F2("talk_f2"), TALK_F3("talk_f3"), TALK_F4("talk_f4"),
+        TALK_N1("talk_n1"), TALK_N2("talk_n2"), TALK_N3("talk_n3"), TALK_N4("talk_n4");
 
         public final String file;
 

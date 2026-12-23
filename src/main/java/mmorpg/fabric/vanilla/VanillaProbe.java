@@ -54,6 +54,8 @@ final class VanillaProbe {
 
     /** 2026-12-22 대화 넘김 시험: 마지막 쪽에서 고른 것 · 서버가 대화를 보낸 수 */
     private static int dialogSel = Integer.MIN_VALUE;
+    /** 2026-12-23 얼굴 없는 긴 대화창의 대답 */
+    private static int talkSel = Integer.MIN_VALUE;
     private static int dialogSent;
     private static int dialogWait;
 
@@ -512,35 +514,43 @@ final class VanillaProbe {
                         && Integer.valueOf(7).equals(m.get("num")) && Boolean.FALSE.equals(m.get("on")));
                 next(p, 300, 20);
             }
-            case 300 -> { // 2026-12-22 대화 넘김 (사용자 "퀘스트 다음장 넘길때 서버 대기 있는거 흐름 끊김"): 세 쪽 — 앞 두 쪽은 클라이언트가 바로 넘김
+            case 300 -> { // 2026-12-22 대화 넘김 → 2026-12-23 네모난 대화창 (VanillaTalk — 상자 창: 얼굴 판 · 대사 · 아래 단추, 한 장씩 바로 바뀜)
                 dialogSel = Integer.MIN_VALUE;
                 dialogSent = 0;
                 dialogWait = 0;
-                // 2026-12-22 이름이 메인 NPC (길드장 높새 — 스킨 nopsae) 면 대화창 왼쪽에 얼굴 · 제목은 이름판 (npc.Portraits)
-                mmorpg.fabric.ui.DialogForm.showPages(p, "길드장 높새", "§f첫째 쪽 — 다음을 누르면 바로 넘어감.|모험가 길드에 온 걸 환영한다. 오늘부터 너도 길드의 한 사람이다.||§f둘째 쪽||§f셋째 쪽 (마지막 — 고르기)", "", text -> {
+                // 이름이 메인 NPC (길드장 높새 — 스킨 nopsae) 면 왼쪽 위 네모 얼굴 판에 머리 · 제목 줄은 직함 회색 · 이름 금빛
+                mmorpg.fabric.ui.DialogForm.showPages(p, "길드장 높새", "§f모험가 길드에 온 걸 환영한다. 오늘부터 너도 길드의 한 사람이다. 길드의 일은 많지 않다 — "
+                        + "§e의뢰판§f을 보고, 할 수 있는 일을 골라, 끝까지 해내면 된다.|지난달에는 항구 창고에 쥐가 들끓었고, 그 전에는 §b서리풀 §f우물이 막혔지. "
+                        + "작은 일이라고 우습게 보지 마라. 작은 일을 끝까지 하는 사람에게 큰일이 온다.||§f둘째 쪽||§f셋째 쪽 (마지막 — 고르기)", "", text -> {
                     dialogSent++;
                     new mmorpg.fabric.ui.DialogForm("길드장 높새", text).choice("§a확인", mmorpg.fabric.ui.DialogForm.OK).show(p, sel -> dialogSel = sel);
                 });
                 next(p, 301, 20);
             }
             case 301 -> {
-                check("dialog chain sent once (all pages in one go)", dialogSent == 1);
-                say(p, "screen");
-                say(p, "shot 11b_dialog_p1");
-                say(p, "press 다음");
-                next(p, 302, 4);
+                VanillaTalk.TalkGui g = VanillaTalk.current(p);
+                check("talk window open with a face", g != null && g.hasFace());
+                log("talk p1 lines " + (g == null ? "-" : g.lines()) + " buttons " + (g == null ? "-" : g.buttons()));
+                check("talk text wraps beside and under the face", g != null && g.lines().size() >= 8);
+                say(p, "hover -1");
+                say(p, "shot 11b_talk_p1");
+                say(p, "slot " + VanillaMenu.idx(9, 3)); // 「다음」 (아래 단추 한 줄 — 핫바 자리)
+                next(p, 302, 8);
             }
             case 302 -> {
-                say(p, "screen");
-                say(p, "shot 11c_dialog_p2");
-                say(p, "press 다음");
-                next(p, 303, 4);
+                VanillaTalk.TalkGui g = VanillaTalk.current(p);
+                log("talk p2 lines " + (g == null ? "-" : g.lines()));
+                check("talk page 2 in the same window", g != null && g.lines().size() == 1 && g.lines().get(0).contains("둘째"));
+                say(p, "shot 11c_talk_p2");
+                say(p, "slot " + VanillaMenu.idx(9, 5));
+                next(p, 303, 8);
             }
             case 303 -> {
-                check("pages turned on the client (no answer yet)", dialogSel == Integer.MIN_VALUE);
-                say(p, "screen");
-                say(p, "shot 11d_dialog_p3");
-                say(p, "press 확인");
+                VanillaTalk.TalkGui g = VanillaTalk.current(p);
+                check("pages turned one by one (no answer yet)", dialogSel == Integer.MIN_VALUE && dialogSent == 1);
+                check("last page shows its choice", g != null && g.buttons().size() == 1 && g.buttons().get(0).contains("확인"));
+                say(p, "shot 11d_talk_p3");
+                say(p, "slot " + VanillaMenu.idx(9, 1));
                 next(p, 304, 10);
             }
             case 304 -> {
@@ -550,6 +560,7 @@ final class VanillaProbe {
                     return;
                 }
                 check("last page answers ok (" + dialogSel + ")", dialogSel == 0);
+                check("talk window closed after the last answer", VanillaTalk.current(p) == null);
                 // 2026-12-22 길 안내 막대 · 오른쪽 알림판 (메인 이야기 첫 단계를 받음)
                 check("main story quest accepted", mmorpg.fabric.quest.QuestTracker.probeStart(p));
                 next(p, 305, 50);
@@ -571,9 +582,13 @@ final class VanillaProbe {
                 next(p, 307, 20);
             }
             case 307 -> {
-                say(p, "screen");
+                // 일지 = 대화창 (선택지가 넷을 넘으면 셋씩 + 다른 선택지) — 첫 선택지 (서장) 를 누름
+                VanillaTalk.TalkGui g = VanillaTalk.current(p);
+                log("journal buttons " + (g == null ? "-" : g.buttons()));
+                say(p, "hover -1");
                 say(p, "shot 11f_journal");
-                say(p, "press 서장");
+                int rows = g == null ? 1 : Math.min(4, g.buttons().size());
+                say(p, "slot " + VanillaMenu.idx(10 - rows, 2));
                 next(p, 308, 20);
             }
             case 308 -> {
@@ -583,15 +598,55 @@ final class VanillaProbe {
             }
             case 309 -> {
                 mmorpg.fabric.ui.Forms.close(p); // 기다리던 일지 창을 치우고 대화창도 닫음
-                // 2026-12-22 얼굴 여럿 (사람 · 거북 시종 · 용왕 · 신) 을 한 사진에
-                check("face item for a story NPC", mmorpg.fabric.npc.Portraits.head(p, "길드장 높새") != null);
-                VanillaForms.probeFaces(p, java.util.List.of("쌀 상인 이네", "느릿", "용왕", "북쪽에서 온 소녀 시그"));
+                check("face item for a story NPC", mmorpg.fabric.npc.Portraits.face(p, "길드장 높새") != null);
+                // 2026-12-23 얼굴 없는 안내 대화창: 넘치는 글 (다음 ▼ — 응답 아님) · 선택지 여섯 (셋씩 + 다른 선택지 ▶) · Esc = 닫기 (-1)
+                talkSel = Integer.MIN_VALUE;
+                StringBuilder sb = new StringBuilder("§7항구 게시판에 붙은 안내문.§f\n");
+                for (int i = 1; i <= 9; i++) {
+                    sb.append("§e").append(i).append(".§f 배는 해가 뜰 때와 질 때 떠난다. 짐은 두 상자까지, 살아 있는 짐승은 우리에 넣어 싣는다. 뱃삯은 내릴 때 은화로 낸다.\n");
+                }
+                mmorpg.fabric.ui.DialogForm f = new mmorpg.fabric.ui.DialogForm("§6항구 안내", sb.toString());
+                for (String o : new String[] {"수확의 섬", "숲의 섬", "광산의 섬", "얼음 섬", "화산 섬", "돌아가기"}) f.choice("§f" + o, mmorpg.fabric.ui.DialogForm.NEXT);
+                f.show(p, sel -> talkSel = sel);
+                dialogWait = 0;
                 next(p, 310, 20);
             }
             case 310 -> {
-                say(p, "screen");
-                say(p, "shot 11h_face_test");
-                next(p, 311, 10);
+                VanillaTalk.TalkGui g = VanillaTalk.current(p);
+                check("long talk: no face, several sheets", g != null && !g.hasFace() && g.sheets() >= 2);
+                log("long talk sheets " + (g == null ? "-" : g.sheets()) + " lines " + (g == null ? "-" : g.lines()));
+                say(p, "hover -1");
+                say(p, "shot 11h_talk_long");
+                next(p, 319, 4);
+            }
+            case 319 -> { // 다음 ▼ 를 한 번씩 (마지막 장까지 — 응답 아님)
+                VanillaTalk.TalkGui g = VanillaTalk.current(p);
+                if (g != null && g.sheet() < g.sheets() - 1 && dialogWait++ < 40) {
+                    say(p, "slot " + VanillaMenu.idx(9, 4));
+                    next(p, 319, 6);
+                    return;
+                }
+                next(p, 316, 6);
+            }
+            case 316 -> {
+                VanillaTalk.TalkGui g = VanillaTalk.current(p);
+                check("long talk: last sheet with 3 choices + more", g != null && g.sheet() == g.sheets() - 1 && g.buttons().size() == 4
+                        && talkSel == Integer.MIN_VALUE);
+                log("long talk last buttons " + (g == null ? "-" : g.buttons()));
+                say(p, "shot 11h2_talk_choices");
+                say(p, "slot " + VanillaMenu.idx(9, 6)); // 다른 선택지 ▶
+                next(p, 317, 10);
+            }
+            case 317 -> {
+                VanillaTalk.TalkGui g = VanillaTalk.current(p);
+                check("long talk: second choice page", g != null && g.buttons().size() == 4 && g.buttons().get(0).contains("얼음"));
+                say(p, "shot 11h3_talk_more");
+                say(p, "close"); // Esc
+                next(p, 318, 10);
+            }
+            case 318 -> {
+                check("long talk: Esc answers -1 (" + talkSel + ")", talkSel == -1 && VanillaTalk.current(p) == null);
+                next(p, 311, 4);
             }
             case 311 -> {
                 VanillaForms.close(p);
@@ -2178,6 +2233,10 @@ final class VanillaProbe {
      * 2026-12-23 항구 뱃사공 (섬 맵 세계): 한마당 뱃사공 앞에 서서 (보는 쪽 = 뱃사공 머리) — 먼저 응답 없이 닫힌 창 (Forms 에 남은 것 — 대화창이 응답 없이 닫힌 경우와
      * 같음) 을 만들고 → 진짜 우클릭 → 세계 지도 쪽이 열림 → 농장 섬 칸을 누름 → 1초 뒤 농장 섬 항구에 내림.
      */
+    /** 항구 장면: 서장 첫 장면을 건너뛰었는지 · 기다린 횟수 */
+    private static boolean harborReady;
+    private static int harborWait;
+
     private static void harborScene(ServerPlayer p, int step, int phase) {
         ServerLevel level = p.level();
         if (p.isRemoved()) return;
@@ -2189,6 +2248,20 @@ final class VanillaProbe {
                     return;
                 }
                 run(level.getServer(), "tick rate 20");
+                // 2026-12-23 CI 51249929206: 처음 들어온 사람은 서장 첫 장면 (StoryFlow.startIfNew — 마을 200칸 안) 이 카메라를 가져가 우클릭이 허공 (MISS) →
+                // 이야기가 시작된 뒤 장면을 건너뛰고, 끝 대사 창이 뜰 틈을 두고 창을 치운 다음 항구로
+                if (!harborReady) {
+                    mmorpg.fabric.quest.Quest first = mmorpg.fabric.quest.Quests.getQuest(mmorpg.fabric.quest.StoryQuests.id("c0", 1));
+                    if (first != null && "available".equals(mmorpg.fabric.quest.Quests.statusOf(p, first)) && harborWait++ < 30) {
+                        Tasks.later(10, () -> harborScene(p, step, 0));
+                        return;
+                    }
+                    Cutscene.skip(p);
+                    harborReady = true;
+                    Tasks.later(60, () -> harborScene(p, step, 0));
+                    return;
+                }
+                Cutscene.skip(p);
                 mmorpg.fabric.ui.Forms.close(p);
                 mmorpg.core.field.Blueprint.Mark m = null;
                 for (mmorpg.core.field.Blueprint.Mark k : mmorpg.core.field.FieldBuild.build(mmorpg.fabric.field.FieldWorld.terrain()).marks()) {
@@ -2229,8 +2302,9 @@ final class VanillaProbe {
                         float pitch = (float) -Math.toDegrees(Math.atan2(v.y, Math.hypot(v.x, v.z)));
                         p.teleportTo(level, p.getX(), p.getY(), p.getZ(), java.util.Set.of(), yaw, pitch, true);
                     }
-                    // 응답 없이 닫힌 창 (예: 대화창이 다른 화면에 밀려 닫힘) — 서버는 아직 기다리는 중으로 앎
-                    new mmorpg.fabric.ui.DialogForm("시험", "응답 없이 닫힐 창").choice("§7닫기", mmorpg.fabric.ui.DialogForm.BYE).show(p, sel -> {});
+                    // 응답 없이 닫힌 창 (예: 바닐라 대화창이 다른 화면에 밀려 닫힘) — 서버는 아직 기다리는 중으로 앎. 2026-12-23 NPC 대화는 상자 창 (VanillaTalk — Esc 가
+                    // 닫기 응답) 이라 바닐라 대화창으로 남은 버튼 목록 (MenuForm) 으로 만듦
+                    new mmorpg.fabric.ui.MenuForm("시험", "응답 없이 닫힐 창").button("§7닫기").show(p, sel -> {});
                     Tasks.later(4, () -> {
                         if (!p.isRemoved()) p.connection.send(net.minecraft.network.protocol.common.ClientboundClearDialogPacket.INSTANCE);
                     });
@@ -2238,6 +2312,7 @@ final class VanillaProbe {
                 });
             }
             case 1 -> {
+                check("harbor: no cutscene / talk window before the click", !Cutscene.watching(p) && VanillaTalk.current(p) == null);
                 check("harbor: a stale form is still marked open before the click", mmorpg.fabric.ui.Forms.isOpen(p));
                 say(p, "hover -1");
                 say(p, "shot vharbor_1_ferry");

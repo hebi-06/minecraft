@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "rpg:item/portrait/eivind"
+  },
+  "oversized_in_gui": true
+}
