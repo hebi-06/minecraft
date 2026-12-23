@@ -119,7 +119,7 @@ public final class EnhanceWindow {
     /** 2026-12-23 보이는 공격력 (core Units ×250 — 단위가 없으면 소수 한 자리) */
     public static String attackShown(Weapon w, int n) {
         double a = attack(w, n);
-        return mmorpg.core.Units.text(a, Js.str(a));
+        return mmorpg.core.Units.text(a, Js.str(a), w.level()); // 2026-12-24 이 무기 레벨의 단위
     }
 
     /** 가방 (핫바부터) 의 RPG 무기 (최대 18개 — enhanceable) */

@@ -14,27 +14,83 @@ public final class Units {
 
     private static final Obj CFG = Rules.get().root().objOrNull("UNITS");
 
-    /** 보이는 숫자 = 속 값 × HP (대조 시험 · 규칙이 없으면 1) */
+    /** 보이는 숫자 = 속 값 × HP (대조 시험 · 규칙이 없으면 1) — 레벨 단위 (BY_LEVEL) 면 가장 높은 레벨 (TO) 의 배율 */
     public static final double HP = CFG == null ? 1 : Math.max(1, CFG.numOr("hp", 1));
+
+    /**
+     * 2026-12-24 레벨에 따라 커지는 단위 (사용자 "초반 체력하고 공격력이 너무 높음, 수치를 다시 내리는데 초반은 옛날만큼 후반은 크게 늘어나도 됨" · 카드
+     * "레벨 따라 커짐"): 배율 = HP^((L − FROM) / (TO − FROM)) — 1렙 ×1 · 10렙 ×2.3 · 20렙 ×5.9 · 30렙 ×15 · 40렙 ×38 · 50렙 ×98 · 60렙 ×250.
+     * 누구의 레벨인가: 내 체력 · 공격력 · 내가 받은 피해 · 회복은 내 레벨, 몬스터 · 보스 (소품) 의 체력 · 그것이 받은 피해는 그 몬스터 레벨, 무기 · 갑옷 · 룬 설명은
+     * 그 아이템 레벨 (룬은 가진 사람 레벨). 부르는 쪽이 {@link #at(int, java.util.function.Supplier)} 로 레벨을 정함 — 정하지 않았으면 TO
+     */
+    public static final boolean BY_LEVEL = CFG != null && CFG.truthy("byLevel");
+    public static final int FROM = CFG == null ? 1 : (int) CFG.numOr("fromLevel", 1);
+    public static final int TO = CFG == null ? 60 : (int) CFG.numOr("toLevel", 60);
+
+    /** 지금 숫자를 그리는 레벨 (at 안 — 없으면 TO) */
+    private static final ThreadLocal<int[]> LEVEL = new ThreadLocal<>();
 
     /** 단위를 쓰는지 (1 이 아님) */
     public static boolean on() {
         return HP != 1;
     }
 
-    /** 보이는 값 (속 값 × HP) */
+    /** 레벨 level 의 배율 (단위를 안 쓰면 1, 레벨 단위가 아니면 HP) */
+    public static double mult(int level) {
+        if (!on()) return 1;
+        if (!BY_LEVEL) return HP;
+        int l = Math.max(FROM, Math.min(TO, level));
+        return Math.pow(HP, (l - FROM) / (double) Math.max(1, TO - FROM));
+    }
+
+    /** 지금 배율 (at 으로 정한 레벨 — 없으면 TO) */
+    public static double mult() {
+        int[] l = LEVEL.get();
+        return mult(l == null ? TO : l[0]);
+    }
+
+    /** 지금 정한 레벨 (없으면 TO) */
+    public static int level() {
+        int[] l = LEVEL.get();
+        return l == null ? TO : l[0];
+    }
+
+    /** 레벨 level 로 숫자를 그림 (안에서 부르는 hp · round · text 가 이 레벨 — 겹쳐 부르면 안쪽이 이김) */
+    public static <T> T at(int level, java.util.function.Supplier<T> f) {
+        int[] prev = LEVEL.get();
+        LEVEL.set(new int[] {level});
+        try {
+            return f.get();
+        } finally {
+            if (prev == null) LEVEL.remove();
+            else LEVEL.set(prev);
+        }
+    }
+
+    /** 보이는 값 (속 값 × 지금 배율) */
     public static double hp(double v) {
-        return Double.isFinite(v) ? v * HP : v;
+        return Double.isFinite(v) ? v * mult() : v;
     }
 
     /** 보이는 정수 (반올림) */
     public static long round(double v) {
-        return Double.isFinite(v) ? Math.round(v * HP) : 0;
+        return Double.isFinite(v) ? Math.round(v * mult()) : 0;
     }
 
-    /** 보이는 글자 — 반올림 정수, 세 자리마다 쉼표 (13,300). 단위가 없으면 old (예전 글자) */
+    /**
+     * 보이는 글자 — 100 이상은 반올림 정수 · 세 자리마다 쉼표 (13,300), 100 아래는 소수 첫째 자리까지 (2.5 — 초반 작은 숫자는 옛 글자처럼). 단위가 없으면 old
+     */
     public static String text(double v, String old) {
-        return on() ? group(round(v)) : old;
+        if (!on()) return old;
+        double s = hp(v);
+        if (!Double.isFinite(s)) return old;
+        if (BY_LEVEL && Math.abs(s) < 100) return Js.str(Js.round(s * 10) / 10);
+        return group(Math.round(s));
+    }
+
+    /** 레벨 level 의 보이는 글자 */
+    public static String text(double v, String old, int level) {
+        return at(level, () -> text(v, old));
     }
 
     /** 보이는 글자 — 단위가 없으면 소수 첫째 자리까지 (Js.str — 53.2) */

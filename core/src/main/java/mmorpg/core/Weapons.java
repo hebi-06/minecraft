@@ -484,6 +484,11 @@ public final class Weapons {
 
     /** quality = 제작 품질 (2026-12-23 — null 이면 없음) */
     public static List<String> weaponTip(Weapon w, boolean dark, double enh, List<ArmorGear.Sub> subs, Double quality) {
+        // 2026-12-24 보이는 단위 = 이 무기 레벨 (Units — 1렙 무기는 옛 숫자, 60렙은 ×250)
+        return Units.at(w.level(), () -> weaponTip0(w, dark, enh, subs, quality));
+    }
+
+    private static List<String> weaponTip0(Weapon w, boolean dark, double enh, List<ArmorGear.Sub> subs, Double quality) {
         String L = dark ? "§8" : "§7";
         String V = dark ? "§0" : "§f";
         List<String> lines = new ArrayList<>();
@@ -515,6 +520,10 @@ public final class Weapons {
      * subs = 그 아이템의 부옵션 (null = 아직 굴리지 않은 견본 — "얻을 때 N개 굴림"). 예전 조합 무기는 달라지지 않음.
      */
     public static List<String> weaponInfo(Weapon w, boolean dark, double enh, List<ArmorGear.Sub> subs) {
+        return Units.at(w.level(), () -> weaponInfo0(w, dark, enh, subs));
+    }
+
+    private static List<String> weaponInfo0(Weapon w, boolean dark, double enh, List<ArmorGear.Sub> subs) {
         String L = dark ? "§8" : "§7";
         String V = dark ? "§0" : "§f";
         List<String> lines = new ArrayList<>();

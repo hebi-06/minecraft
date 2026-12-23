@@ -204,18 +204,22 @@ public final class VanillaMenu {
             });
             if (!ownWindow(page)) tabs(); // 뽑기 · 꾸미기 · 지도 · 아티팩트 판 · 창고는 전용 창 (위 탭 없음)
             if (showsBag()) mirrorBag();
-            switch (page) {
-                case HOME -> home(t);
-                case STATS -> VanillaStats.render(this, t);
-                case EQUIP -> VanillaEquip.render(this, t);
-                case SKILLS -> VanillaSkillBar.render(this, t);
-                case TREE -> VanillaTree.render(this, t);
-                case GACHA -> VanillaGacha.render(this, t);
-                case COSMETIC -> VanillaCosmeticPage.render(this, t);
-                case MAP -> VanillaWorldMap.render(this, t);
-                case RELIC -> VanillaRelicPage.render(this, t);
-                case STORAGE -> VanillaStoragePage.render(this, t);
-            }
+            // 2026-12-24 메뉴의 숫자 (체력 · 공격력 · 스탯 트리) = 이 사람 레벨의 보이는 단위 (core Units — 레벨 따라 커짐)
+            mmorpg.fabric.UnitLevels.at(sp, () -> {
+                switch (page) {
+                    case HOME -> home(t);
+                    case STATS -> VanillaStats.render(this, t);
+                    case EQUIP -> VanillaEquip.render(this, t);
+                    case SKILLS -> VanillaSkillBar.render(this, t);
+                    case TREE -> VanillaTree.render(this, t);
+                    case GACHA -> VanillaGacha.render(this, t);
+                    case COSMETIC -> VanillaCosmeticPage.render(this, t);
+                    case MAP -> VanillaWorldMap.render(this, t);
+                    case RELIC -> VanillaRelicPage.render(this, t);
+                    case STORAGE -> VanillaStoragePage.render(this, t);
+                }
+                return null;
+            });
             setTitle(t.build());
         }
 

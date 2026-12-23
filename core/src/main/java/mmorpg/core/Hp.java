@@ -29,7 +29,12 @@ public final class Hp {
     public static String hpNumber(boolean dead, double hp) {
         if (dead || !(hp > 0)) return "0";
         // 2026-12-23 보이는 단위 (Units — 카드 "내 체력까지 전부 ×250": 정수 · 쉼표, 살아 있으면 1 이상)
-        if (Units.on()) return Units.group(Math.max(1, Units.round(hp)));
+        if (Units.on()) {
+            // 2026-12-24 레벨 단위 (부르는 쪽이 Units.at 으로 그 사람 레벨): 100 아래는 소수 첫째 자리 (살아 있으면 0.1 이상)
+            double s = Units.hp(hp);
+            if (Units.BY_LEVEL && s < 100) return Js.str(Math.max(0.1, Js.round(s * 10) / 10));
+            return Units.group(Math.max(1, Math.round(s)));
+        }
         return Js.str(Math.max(0.1, Js.round(hp * 10) / 10));
     }
 

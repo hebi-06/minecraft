@@ -383,7 +383,7 @@ public final class ArmorGearTest {
         String sampleEmpty = String.join("\n", ArmorGear.lore(d, "hero", List.of(), 0, -1, false));
         check(!fixedEmpty.contains("부옵션") && !fixedEmpty.contains("굴림") && sampleEmpty.contains("얻을 때 3개 굴림"), "fixed empty subs\n" + fixedEmpty);
         String fixedMore = String.join("\n", ArmorGear.lore(d, "rare", List.of(new ArmorGear.Sub("boss", 30), new ArmorGear.Sub("critDmg", 50), new ArmorGear.Sub("hp", 7)), 0, -1, true));
-        check(fixedMore.contains("보스 피해 §f+30%") && fixedMore.contains("치명타 피해 §f+50%") && fixedMore.contains("체력 §f" + ArmorGear.fmt("hp", 7)), "fixed subs beyond the grade count\n" + fixedMore);
+        check(fixedMore.contains("보스 피해 §f+30%") && fixedMore.contains("치명타 피해 §f+50%") && fixedMore.contains("체력 §f" + Units.at(d.level(), () -> ArmorGear.fmt("hp", 7))), "fixed subs beyond the grade count\n" + fixedMore);
         // 고를 수 있는 옵션 종류 (stats) 에 부옵션 풀이 모두 있음 (이름이 있음)
         for (String k : ArmorGear.subKinds()) check(ArmorGear.statKinds().contains(k) && !ArmorGear.statName(k).equals(k), "stat kind has a name " + k);
         // 2026-12-04 사용자: 주옵션 머리 줄에 컨셉 없음 · 부옵션 머리 줄에 줄 수 없음 · "부위끼리 더해짐" 없음

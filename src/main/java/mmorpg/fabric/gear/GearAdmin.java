@@ -170,8 +170,8 @@ public final class GearAdmin {
         RequiredArgumentBuilder<CommandSourceStack, Integer> lineForSet = line();
         for (Kind k : kinds()) {
             for (String name : k.names()) {
-                addB.then(Commands.literal(name).then(value(k.key()).executes(c -> add(me(c), k.key(), fromShown(k.key(), v(c))))));
-                lineForSet.then(Commands.literal(name).then(value(k.key()).executes(c -> set(me(c), n(c), k.key(), fromShown(k.key(), v(c))))));
+                addB.then(Commands.literal(name).then(value(k.key()).executes(c -> add(me(c), k.key(), fromShown(me(c), k.key(), v(c))))));
+                lineForSet.then(Commands.literal(name).then(value(k.key()).executes(c -> set(me(c), n(c), k.key(), fromShown(me(c), k.key(), v(c))))));
             }
         }
         lineForSet.then(value(null).executes(c -> setValue(me(c), n(c), v(c))));
@@ -1030,17 +1030,21 @@ public final class GearAdmin {
         if (t == null) return 0;
         List<ArmorGear.Sub> subs = new ArrayList<>(t.subs());
         if (n < 1 || n > subs.size()) return noLine(sp, n, subs.size());
-        return set(sp, n, subs.get(n - 1).kind(), fromShown(subs.get(n - 1).kind(), value));
+        return set(sp, n, subs.get(n - 1).kind(), fromShown(sp, subs.get(n - 1).kind(), value));
     }
 
-    /** 2026-12-23 명령어에 친 값 (보이는 단위 — 공격력 · 체력 깡은 ×core Units.HP 로 보임) → 저장 값 */
-    static double fromShown(String kind, double v) {
-        return ArmorGear.hpUnit(kind) && mmorpg.core.Units.on() ? v / mmorpg.core.Units.HP : v;
+    /** 2026-12-23 명령어에 친 값 (보이는 단위 — 공격력 · 체력 깡은 core Units 로 보임 · 2026-12-24 든 장비 레벨의 단위) → 저장 값 */
+    static double fromShown(ServerPlayer sp, String kind, double v) {
+        if (!ArmorGear.hpUnit(kind) || !mmorpg.core.Units.on()) return v;
+        Target t = sp == null ? null : targetOf(sp.getMainHandItem());
+        return v / mmorpg.core.Units.mult(t == null ? mmorpg.core.Units.TO : t.level());
     }
 
-    /** 2026-12-23 저장 값 → 명령어 값 (보이는 단위) */
-    static double toShown(String kind, double v) {
-        return ArmorGear.hpUnit(kind) && mmorpg.core.Units.on() ? Math.round(v * mmorpg.core.Units.HP) : v;
+    /** 2026-12-23 저장 값 → 명령어 값 (보이는 단위 — 그 장비 레벨) */
+    static double toShown(Target t, String kind, double v) {
+        if (!ArmorGear.hpUnit(kind) || !mmorpg.core.Units.on()) return v;
+        double s = v * mmorpg.core.Units.mult(t == null ? mmorpg.core.Units.TO : t.level());
+        return s >= 100 ? Math.round(s) : Js.round(s * 10) / 10;
     }
 
     static int remove(ServerPlayer sp, int n) {
@@ -1115,8 +1119,8 @@ public final class GearAdmin {
             double[] r = t == null || k == null ? new double[] {0, 0} : t.range(k);
             if (r[1] > 0) {
                 // 2026-12-23 보이는 단위 (공격력 · 체력 깡 ×core Units.HP — 친 값도 이 단위)
-                String lo = Js.str(toShown(k, r[0]));
-                String hi = Js.str(toShown(k, r[1]));
+                String lo = Js.str(toShown(t, k, r[0]));
+                String hi = Js.str(toShown(t, k, r[1]));
                 b.suggest(hi, Component.literal("보통 최대 (" + lo + " ~ " + hi + ")"));
                 b.suggest(lo, Component.literal("보통 최소"));
             } else {

@@ -189,7 +189,8 @@ public final class RpgRuneSmithTests {
         if (numbers) {
             java.util.List<Display.TextDisplay> nums = h.getLevel().getEntitiesOfClass(Display.TextDisplay.class, d.getBoundingBox().inflate(2),
                     e -> e.entityTags().contains(mmorpg.fabric.DamageNumbers.TAG));
-            String big = mmorpg.core.Units.text(5000, "5000"); // 2026-12-23 보이는 숫자 × Units.HP (1,250,000)
+            // 2026-12-24 허수아비의 숫자 = 곁의 플레이어 레벨의 단위 (UnitLevels)
+            String big = mmorpg.fabric.UnitLevels.at(d, () -> mmorpg.fabric.DamageNumbers.number(5000));
             h.assertTrue(nums.stream().anyMatch(e -> e.getText().getString().contains(big)), "true damage number (not the 1024 cap): "
                     + nums.stream().map(e -> e.getText().getString()).toList());
             h.assertTrue(nums.stream().allMatch(e -> e.getY() < d.getY() + 2.0), "numbers at body height, under the label");
@@ -199,7 +200,9 @@ public final class RpgRuneSmithTests {
         h.assertTrue(hit(h, d, sp, 12.5F), "small hit lands");
         s = Dummy.dummySession(d);
         h.assertTrue(s.hits() == 2 && Math.abs(s.total() - 5012.5) < 1e-3 && s.max() == 5000, "two hits " + s.total());
-        h.assertTrue(labelText(d).contains(Dummy.dummyNum(5012.5)) && labelText(d).contains("2회") && labelText(d).contains(Dummy.dummyNum(5000)), "label: " + labelText(d));
+        String n5012 = mmorpg.fabric.UnitLevels.at(d, () -> Dummy.dummyNum(5012.5));
+        String n5000 = mmorpg.fabric.UnitLevels.at(d, () -> Dummy.dummyNum(5000));
+        h.assertTrue(labelText(d).contains(n5012) && labelText(d).contains("2회") && labelText(d).contains(n5000), "label: " + labelText(d));
         h.assertFalse(d.hurtServer(h.getLevel(), d.damageSources().fall(), 10F), "no fall damage");
         h.assertTrue(Dummy.dummySession(d).hits() == 2, "fall not recorded");
         // 2026-12-23 보이는 단위 (core Units ×250 — 정수 · 쉼표)

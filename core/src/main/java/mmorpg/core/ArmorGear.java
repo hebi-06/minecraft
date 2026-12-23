@@ -514,7 +514,7 @@ public final class ArmorGear {
 
     /** "+4.2%" · "+12" · "+1.5%p". 2026-12-23 공격력 (깡) · 체력 (깡) 은 보이는 단위 (Units ×250 — "공격력 +375") */
     public static String fmt(String kind, double v) {
-        if (Units.on() && hpUnit(kind)) return (v >= 0 ? "+" : "") + Units.group(Units.round(v));
+        if (Units.on() && hpUnit(kind)) return (v >= 0 ? "+" : "") + Units.text(v, Js.str(round1(v)));
         return (v >= 0 ? "+" : "") + Js.str(round1(v)) + unit(kind);
     }
 
@@ -650,6 +650,11 @@ public final class ArmorGear {
      * 견본 ("얻을 때 N개 굴림" — 상점 · 창작 탭)
      */
     public static List<String> lore(Def d, String grade, List<Sub> subs, int enh, int worn, boolean fixed) {
+        // 2026-12-24 보이는 단위 = 이 갑옷 레벨 (Units — 깡 공격력 · 깡 체력 부옵션)
+        return Units.at(d.level(), () -> lore0(d, grade, subs, enh, worn, fixed));
+    }
+
+    private static List<String> lore0(Def d, String grade, List<Sub> subs, int enh, int worn, boolean fixed) {
         List<String> out = new ArrayList<>();
         Concept c = concept(d.concept());
         Island i = island(d.island());

@@ -505,7 +505,7 @@ public final class ArmorPowers {
             double got = RpgHealth.healBy(sp, max * v("regen", "heal") * ember / 100);
             if (got > 0) {
                 fx(sp, "regen", 14, "block.amethyst_block.chime", 1.2);
-                if (sp.level() instanceof ServerLevel level) DamageNumbers.showAt(level, V.up(sp.position(), 2.3), "§d불씨! §a+" + DamageNumbers.number(got));
+                if (sp.level() instanceof ServerLevel level) DamageNumbers.showAt(level, V.up(sp.position(), 2.3), "§d불씨! §a+" + DamageNumbers.numberFor(sp, got));
             }
         }
     }

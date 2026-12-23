@@ -174,7 +174,7 @@ public final class Dummy {
     /** 1234.5 → "1,234.5" (100 이상은 정수 — dummyNum) */
     public static String dummyNum(double n) {
         // 2026-12-23 피해 = 보이는 단위 (core Units ×250 — 데미지 숫자 · 체력과 같은 단위)
-        if (mmorpg.core.Units.on()) return mmorpg.core.Units.group(mmorpg.core.Units.round(Math.max(0, n)));
+        if (mmorpg.core.Units.on()) return mmorpg.core.Units.text(Math.max(0, n), "0");
         double v = Math.max(0, n);
         String s = v >= 100 ? Js.str(Js.round(v)) : Js.toFixed(Js.round(v * 10) / 10, 1);
         int dot = s.indexOf('.');
@@ -301,7 +301,8 @@ public final class Dummy {
         s.total += d;
         s.hits += 1;
         s.max = Math.max(s.max, d);
-        setLabel(e, dummyLabel(s));
+        Session cur = s;
+        setLabel(e, mmorpg.fabric.UnitLevels.at(e, () -> dummyLabel(cur))); // 2026-12-24 재는 사람 (곁의 플레이어) 레벨의 단위
         if (anchorOf(e) == null) setAnchor(e, e.position());
     }
 

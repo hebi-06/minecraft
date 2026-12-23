@@ -1,5 +1,6 @@
 package mmorpg.fabric.rune;
 
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import mmorpg.core.RuneTip;
@@ -79,7 +80,12 @@ public final class RuneItem extends Item {
         } catch (RuntimeException e) {
             v = null;
         }
-        for (String line : RuneTip.lines(rune, Breakthrough.of(stack), v)) tooltip.accept(Component.literal(BedrockText.toJava(line)));
+        // 2026-12-24 룬의 피해 · 회복 숫자 = 보는 사람 레벨의 단위 (core Units)
+        RuneTip.Viewer vv = v;
+        ServerPlayer who = SENDING.get();
+        List<String> lines = who != null ? mmorpg.fabric.UnitLevels.at(who, () -> RuneTip.lines(rune, Breakthrough.of(stack), vv))
+                : RuneTip.lines(rune, Breakthrough.of(stack), vv);
+        for (String line : lines) tooltip.accept(Component.literal(BedrockText.toJava(line)));
         for (String line : RuneTrade.tipLines(stack)) tooltip.accept(Component.literal(BedrockText.toJava(line))); // 2026-12-23 남은 거래
     }
 

@@ -369,6 +369,10 @@ public final class WeaponConcepts {
 
     /** quality = 제작 품질 (0 ~ 1 — null 이면 품질이 없는 무기: 주옵션 그대로 · 품질 줄 없음) */
     public static List<String> lore(Weapon w, List<ArmorGear.Sub> subs, boolean dark, Double quality) {
+        return Units.at(w.level(), () -> lore0(w, subs, dark, quality));
+    }
+
+    private static List<String> lore0(Weapon w, List<ArmorGear.Sub> subs, boolean dark, Double quality) {
         List<String> out = new ArrayList<>();
         Concept c = of(w);
         if (c == null) return out;

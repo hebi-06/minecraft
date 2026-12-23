@@ -222,7 +222,7 @@ public final class DamageNumbers {
         Vec3 head = at != null ? at : victim.getEyePosition();
         RandomSource r = victim.getRandom();
         Vec3 pos = new Vec3(head.x + (r.nextDouble() - 0.5) * 0.7, head.y + 0.3 + lift, head.z + (r.nextDouble() - 0.5) * 0.7);
-        spawnText(level, pos, colored(mark, style.before + number(amount) + style.after, rgb, style.codes.contains("§l")), numScale(style.scale), POP);
+        spawnText(level, pos, colored(mark, style.before + numberFor(victim, amount) + style.after, rgb, style.codes.contains("§l")), numScale(style.scale), POP);
     }
 
     /**
@@ -285,11 +285,21 @@ public final class DamageNumbers {
         return ACTIVE.size();
     }
 
+    /** 2026-12-24 맞은 것 (몬스터 · 보스 · 플레이어) 의 레벨 단위로 (core Units — 1렙 몹은 옛 숫자, 60렙은 ×250) */
+    public static String numberFor(net.minecraft.world.entity.Entity victim, double amount) {
+        return mmorpg.fabric.UnitLevels.at(victim, () -> number(amount));
+    }
+
     /** 100 미만은 소수 첫째 자리까지 (스탯 1포인트 차이도 보이게), 100 이상은 정수 */
     public static String number(double amount) {
         double v = Math.max(0, amount);
         // 2026-12-23 보이는 단위 (core Units ×250 — 사용자 "공격력 53.2는 좀 아니라고 … 1XXXX" · 카드 "내 체력까지 전부 ×250"): 정수 · 쉼표
-        if (mmorpg.core.Units.on()) return mmorpg.core.Units.group(Math.max(v > 0 ? 1 : 0, mmorpg.core.Units.round(v)));
+        if (mmorpg.core.Units.on()) {
+            // 2026-12-24 레벨 단위 (맞은 것의 레벨 — numberFor): 100 아래는 소수 첫째 자리 (1렙 몹 "2.5")
+            double s = mmorpg.core.Units.hp(v);
+            if (mmorpg.core.Units.BY_LEVEL && s < 100) return Js.str(Math.max(v > 0 ? 0.1 : 0, Js.round(s * 10) / 10));
+            return mmorpg.core.Units.group(Math.max(v > 0 ? 1 : 0, Math.round(s)));
+        }
         return v >= 100 ? Js.str(Js.round(v)) : Js.str(Js.round(v * 10) / 10);
     }
 
@@ -434,7 +444,7 @@ public final class DamageNumbers {
         Vec3 head = at != null ? at : victim.getEyePosition();
         RandomSource r = victim.getRandom();
         Vec3 pos = new Vec3(head.x + (r.nextDouble() - 0.5) * 0.7, head.y + 0.3 + lift, head.z + (r.nextDouble() - 0.5) * 0.7);
-        spawnText(level, pos, gradient(mark, style.before + number(amount) + style.after, grad[0], grad[1], true), numScale(style.scale), POP);
+        spawnText(level, pos, gradient(mark, style.before + numberFor(victim, amount) + style.after, grad[0], grad[1], true), numScale(style.scale), POP);
     }
 
     /**
@@ -507,12 +517,12 @@ public final class DamageNumbers {
         Vec3 pos = new Vec3(head.x + (r.nextDouble() - 0.5) * 0.7, head.y + 0.3 + lift, head.z + (r.nextDouble() - 0.5) * 0.7);
         if (PIXEL_NUM) {
             // 도트 숫자: 서식 글자 (§ 색) 는 그대로, 굵게 (§l) 만 뺌 — 글꼴이 굵음
-            Component text = Component.literal(BedrockText.toJava(mark + style.format(number(amount)).replace("§l", "")))
+            Component text = Component.literal(BedrockText.toJava(mark + style.format(numberFor(victim, amount)).replace("§l", "")))
                     .withStyle(net.minecraft.network.chat.Style.EMPTY.withFont(NUM_FONT));
             spawnText(level, pos, text, numScale(style.scale), POP);
             return;
         }
-        spawn(level, pos, BedrockText.toJava(mark + style.format(number(amount))), style.scale);
+        spawn(level, pos, BedrockText.toJava(mark + style.format(numberFor(victim, amount))), style.scale);
     }
 
     /**

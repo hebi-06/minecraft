@@ -142,8 +142,8 @@ public final class RpgCommands {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         RpgData d = RpgData.of(sp);
         StatSheet s = StatSheet.of(sp);
-        Notify.say(sp, "최고 레벨 " + d.lvmax() + " · 남은 포인트 " + d.point() + " · 체력 " + Hp.hpNumber(sp.isDeadOrDying(), sp.getHealth())
-                + " / " + mmorpg.core.Units.text(sp.getMaxHealth(), Js.str(Js.round(sp.getMaxHealth() * 10) / 10.0))); // 2026-12-23 보이는 단위
+        Notify.say(sp, "최고 레벨 " + d.lvmax() + " · 남은 포인트 " + d.point() + " · 체력 " + mmorpg.fabric.UnitLevels.at(sp, () -> Hp.hpNumber(sp.isDeadOrDying(),
+                sp.getHealth()) + " / " + mmorpg.core.Units.text(sp.getMaxHealth(), Js.str(Js.round(sp.getMaxHealth() * 10) / 10.0)))); // 2026-12-24 이 사람 레벨의 단위
         for (String key : Stats.STAT_KEYS) sp.sendSystemMessage(Component.literal(BedrockText.toJava(" " + s.statLine(key, false))));
         Weapon w = StatSheet.referenceWeapon(sp.getMainHandItem(), sp.getOffhandItem(), sp.getInventory().getNonEquipmentItems(), s::usable);
         int enh = mmorpg.fabric.gear.WeaponEnhance.reference(sp.getMainHandItem(), sp.getInventory().getNonEquipmentItems(), w);

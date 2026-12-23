@@ -390,11 +390,13 @@ public abstract class BedrockMob extends PathfinderMob {
         String text = barName != null ? BedrockText.toJava(barName) : label;
         float hp = getHealth();
         float max = getMaxHealth();
-        String key = mmorpg.fabric.vanilla.VanillaBossBar.key(def.id(), text, label, hp, max);
+        // 2026-12-24 남은 체력 숫자 = 이 보스 레벨의 단위 (core Units — UnitLevels)
+        int lv = mmorpg.fabric.UnitLevels.of(this);
+        String key = mmorpg.core.Units.at(lv, () -> mmorpg.fabric.vanilla.VanillaBossBar.key(def.id(), text, label, hp, max));
         if (key.equals(barKey) || (!force && tickCount - barSentAt < 2 && tickCount >= barSentAt)) return;
         barKey = key;
         barSentAt = tickCount;
-        bossBar.setName(mmorpg.fabric.vanilla.VanillaBossBar.title(def.id(), text, label, hp, max));
+        bossBar.setName(mmorpg.core.Units.at(lv, () -> mmorpg.fabric.vanilla.VanillaBossBar.title(def.id(), text, label, hp, max)));
     }
 
     private void refreshRow(boolean force) {

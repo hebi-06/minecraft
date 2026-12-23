@@ -173,7 +173,7 @@ public final class Smith {
         // 2026-12-23 완드 · 홀 = 마력 +N (core MagicWeapons), 나머지는 보이는 단위 (core Units ×250)
         if (mmorpg.core.MagicWeapons.is(w)) return "마력 +" + mmorpg.core.MagicWeapons.weaponInt(w, enh) + " · 마법 (치명타 없음)";
         double raw = enh > 0 ? EnhanceWindow.attack(w, enh) : w.damage();
-        String atk = mmorpg.core.Units.text(raw, Js.str(raw));
+        String atk = mmorpg.core.Units.text(raw, Js.str(raw), w.level()); // 2026-12-24 이 무기 레벨의 단위
         if (w.type().equals("shield")) return "공격력 " + atk + " · 감소 " + Js.str(Js.round(w.passive() * 1000) / 10) + "%";
         // 2026-12-05 스탯 역할: 무기 치명 확률 없음 — 치명 배율 (확률은 민첩)
         if (mmorpg.core.StatRoles.enabled()) return "공격력 " + atk + " · 치명타 ×" + Js.str(w.critMult());

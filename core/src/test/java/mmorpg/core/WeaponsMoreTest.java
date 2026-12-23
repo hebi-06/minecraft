@@ -159,12 +159,12 @@ public final class WeaponsMoreTest {
             List<String> enhLore = Weapons.weaponInfo(hs, false, 7);
             double eff = Weapons.round1(hs.damage() * (1 + Enhance.enhanceBonus(7)));
             // 2026-12-23 보이는 단위 (Units ×250 — 사용자 "공격력 53.2는 좀 아니라고 … 그냥 1XXXX")
-            String plus = Units.text(eff - hs.damage(), Js.str(Weapons.round1(eff - hs.damage())));
-            check(enhLore.stream().anyMatch(l -> l.contains("공격력 §f" + Units.text(eff, Js.str(eff)))), "enhanced attack line " + enhLore);
+            String plus = Units.text(eff - hs.damage(), Js.str(Weapons.round1(eff - hs.damage())), hs.level()); // 2026-12-24 무기 레벨의 단위
+            check(enhLore.stream().anyMatch(l -> l.contains("공격력 §f" + Units.text(eff, Js.str(eff), hs.level()))), "enhanced attack line " + enhLore);
             check(enhLore.stream().anyMatch(l -> l.contains("강화 +7") && l.contains("공격력 +" + plus) && !l.contains("%")), "enhance line shows attack +" + plus + " " + enhLore);
             // 2026-11-08 (사용자 "무기 공격력만으로 표시 … %로 쎄지는게 아니라" · "깡딜로 하자"): 모든 무기가 "공격력", 스탯 줄은 1 포인트가 더하는 공격력 (강화 반영)
             double per7raw = hs.damage() * (1 + Enhance.enhanceBonus(7)) * hs.scaling().get(0).per(); // 2026-12-05 스탯 역할 2판: 힘 1.5%
-            String per7 = Units.text(per7raw, Js.str(Weapons.flatPer(per7raw)));
+            String per7 = Units.text(per7raw, Js.str(Weapons.flatPer(per7raw)), hs.level());
             check(enhLore.stream().anyMatch(l -> l.contains("힘 1당 공격력 §f+" + per7)) && enhLore.stream().noneMatch(l -> l.contains("1포인트당 피해")),
                     "stat line is flat attack per point +" + per7 + " " + enhLore);
             for (String t : List.of("bow", "dagger", "shield")) {

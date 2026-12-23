@@ -77,7 +77,7 @@ public final class RpgMobTests {
         String bar = surtr.bossBar().getName().getString();
         h.assertTrue(surtr.bossBar().getColor() == net.minecraft.world.BossEvent.BossBarColor.WHITE && surtr.bossRow() != null
                 && surtr.bossRow().getColor() == net.minecraft.world.BossEvent.BossBarColor.WHITE, "white (hidden) bars");
-        h.assertTrue(surtr.barText().equals("§f수르트") && bar.contains("수르트") && !bar.contains("[Lv.") && bar.contains(mmorpg.core.Units.text(12500, "12,500"))
+        h.assertTrue(surtr.barText().equals("§f수르트") && bar.contains("수르트") && !bar.contains("[Lv.") && bar.contains(mmorpg.core.Units.at(mmorpg.fabric.UnitLevels.of(surtr), () -> mmorpg.core.BossBarView.hp(mmorpg.core.Units.hp(12500))))
                 && bar.contains("×50")
                 && mmorpg.fabric.vanilla.VanillaBossBar.lines("rpg:boss_surtr") == 99, "bar text " + bar);
         h.assertTrue(surtr.bossRow().getName().getString().isEmpty() && surtr.barTime() < 0, "no timer row " + surtr.bossRow().getName().getString());

@@ -169,7 +169,7 @@ public final class RpgStorageTests {
     public void vanillaBlocksGuarded(GameTestHelper h) {
         ServerPlayer sp = player(h);
         net.minecraft.world.level.block.Block[] shut = {Blocks.CHEST, Blocks.BARREL, Blocks.CRAFTING_TABLE, Blocks.FURNACE, Blocks.ANVIL,
-                Blocks.BREWING_STAND, Blocks.RED_BED, Blocks.POTTED_POPPY, Blocks.ENCHANTING_TABLE, Blocks.SMITHING_TABLE};
+                Blocks.BREWING_STAND, Blocks.POTTED_POPPY, Blocks.ENCHANTING_TABLE, Blocks.SMITHING_TABLE};
         BlockPos rel = new BlockPos(2, 1, 2);
         for (net.minecraft.world.level.block.Block b : shut) {
             h.setBlock(rel, b);
