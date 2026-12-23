@@ -121,25 +121,21 @@ public final class ArmorPowers {
             shot.accept(sp, w);
             onBasic(sp);
         };
-        // 2026-12-23 「마력 해방」 · 「룬 공명」 = 가하는 피해 (평타 · 직업 스킬 · 룬 — 예전 룬 피해 %)
+        // 2026-12-23 「원소 폭주」 = 가하는 피해 (평타 · 직업 스킬 · 룬 — 마법 계열 10판: 「마력 해방」 은 마력 %, 「룬 공명」 은 룬 피해 % 로 · extras)
         java.util.function.ToDoubleFunction<ServerPlayer> dealt = RpgCombat.dealtMult;
         RpgCombat.dealtMult = sp -> dealt.applyAsDouble(sp) * dealtMult(sp);
     }
 
     /**
-     * 2026-12-23 가하는 피해 배율 (사용자 "마력 전용 갑옷이 ㅈ구대기임, 룬 스킬 피해 증가만 3개임 이거 좀 에바임 … 스킬 사용시 가하는 피해 증가 같은 다른 컨셉에 마력
-     * 갑옷을 늘릴에정"): 마력 「마력 해방」 스킬을 쓰면 secs 초 동안 + dealt × 부위, 룬 「룬 공명」 쌓일 때마다 + dealt × 부위 (예전 둘 다 룬 피해 %)
+     * 2026-12-23 가하는 피해 배율 (사용자 "마력 갑옷이 여러개의 바리애션이 있으면 겠다는건데 가하는 피해 증가, 룬 피해 증가, 마력 % 증가 이런식에 특수 효과가 여러개"
+     * · 고름 "마법 계열 다섯의 효과를 다르게"): 원소 「원소 폭주」 — 원소 반응을 일으키면 secs 초 동안 + dealt × 부위. (마력 「마력 해방」 = 마력 % · 룬 「룬 공명」 =
+     * 룬 피해 % 는 {@link #extras})
      */
     static double dealtMult(ServerPlayer sp) {
         P p = peek(sp);
         if (p == null || p.pieces.isEmpty()) return 1;
-        long t = now();
-        double add = 0;
-        int mana = p.pieces.getOrDefault("int", 0);
-        if (mana > 0 && t < p.runeUntil) add += v("int", "dealt") * mana;
-        int echo = p.pieces.getOrDefault("rune", 0);
-        if (echo > 0 && t < p.echoUntil && p.echoStacks > 0) add += v("rune", "dealt") * echo * p.echoStacks;
-        return 1 + add / 100;
+        int surge = p.pieces.getOrDefault("elem", 0);
+        return surge > 0 && now() < p.surgeUntil ? 1 + v("elem", "dealt") * surge / 100 : 1;
     }
 
     private static P of(ServerPlayer sp) {
@@ -202,15 +198,15 @@ public final class ArmorPowers {
         if (crit > 0 && t < p.critUntil) out.merge("crit", v("crit", "crit") * crit, Double::sum);
         int cd = p.pieces.getOrDefault("critDmg", 0);
         if (cd > 0 && t < p.critDmgUntil && p.critDmgStacks > 0) out.merge("critDmg", v("critDmg", "critDmg") * cd * p.critDmgStacks, Double::sum);
-        // 2026-12-23 「마력 해방」 은 가하는 피해로 ({@link #dealtMult})
-        // 2026-12-10 「잔상」 · 「룬 공명」 · 「원소 폭주」 · 「몰입」
+        // 2026-12-23 마법 계열 10판: 「마력 해방」 = 스킬을 쓰면 secs 초 동안 마력 % (matk × 부위)
+        int mana = p.pieces.getOrDefault("int", 0);
+        if (mana > 0 && t < p.runeUntil) out.merge("matk", v("int", "matk") * mana, Double::sum);
+        // 2026-12-10 「잔상」 · 「룬 공명」 · 「몰입」 (「원소 폭주」 는 2026-12-23 가하는 피해로 — {@link #dealtMult})
         int blur = p.pieces.getOrDefault("dodge", 0);
         if (blur > 0 && t < p.blurUntil) out.merge("crit", v("dodge", "crit") * blur, Double::sum);
-        // 2026-12-23 「룬 공명」 은 가하는 피해로 ({@link #dealtMult})
-        int surge = p.pieces.getOrDefault("elem", 0);
-        if (surge > 0 && t < p.surgeUntil) {
-            out.merge("atk", v("elem", "amp") * surge, Double::sum); // 2026-12-23 마력 직업은 마력 % 로 (StatTrees 힘 풀이 — 예전엔 둘 다 더함)
-        }
+        // 2026-12-23 마법 계열 10판: 「룬 공명」 = 스킬마다 룬 피해 % 쌓임 (rune × 부위 × 쌓인 수)
+        int echo = p.pieces.getOrDefault("rune", 0);
+        if (echo > 0 && t < p.echoUntil && p.echoStacks > 0) out.merge("rune", v("rune", "rune") * echo * p.echoStacks, Double::sum);
         int flow = p.pieces.getOrDefault("cdr", 0);
         if (flow > 0 && ratio(sp) >= v("cdr", "above") / 100) out.merge("cdr", v("cdr", "cdr") * flow, Double::sum);
         return out;

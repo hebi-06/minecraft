@@ -407,10 +407,21 @@ public final class ArmorGearTest {
         check(ArmorGear.concept("crit").set() == 17.7 && ArmorGear.ability("crit", "crit") == 3.5, "crit 17.7 (9판) · 3.5");
         check(ArmorGear.concept("critDmg").set() == 36.4 && ArmorGear.ability("critDmg", "critDmg") == 7, "critDmg 36.4 (9판) · 7");
         check(ArmorGear.concept("aspd").set() == 42 && ArmorGear.ability("aspd", "aspd") == 10, "aspd 42 · 10");
-        check(ArmorGear.concept("int").set() == 24 && ArmorGear.concept("int").stat().equals("matk") && ArmorGear.ability("int", "dealt") == 3 && ArmorGear.ability("int", "rune") == 0,
-                "int matk 24 · dealt 3 (9판)");
-        check(ArmorGear.abilityText("int", 4).contains("가하는 피해가 12% 오릅니다") && ArmorGear.abilityText("rune", 2).contains("가하는 피해가 2% 오르며"),
-                "int · rune ability = dealt " + ArmorGear.abilityText("int", 4) + " / " + ArmorGear.abilityText("rune", 2));
+        // 2026-12-23 마법 계열 10판 (사용자 "가하는 피해 증가, 룬 피해 증가, 마력 % 증가 이런식에 특수 효과가 여러개" · 고름 "마법 계열 다섯의 효과를 다르게"):
+        // 마력 「마력 해방」 마력 % 6 · 룬 「룬 공명」 룬 피해 2.5 (쌓임 3) · 원소 「원소 폭주」 가하는 피해 3 — 다섯이 모두 다른 것을 올림
+        check(ArmorGear.concept("int").set() == 24 && ArmorGear.concept("int").stat().equals("matk") && ArmorGear.ability("int", "matk") == 6 && ArmorGear.ability("int", "dealt") == 0,
+                "int matk 24 · special matk 6 (10판)");
+        check(ArmorGear.abilityText("int", 4).equals("스킬을 쓰면 6초 동안 마력이 24% 오릅니다.")
+                && ArmorGear.abilityText("rune", 2).equals("스킬을 쓸 때마다 6초 동안 룬 피해가 5% 오르며, 3번까지 쌓입니다.")
+                && ArmorGear.abilityText("elem", 4).equals("원소 반응을 일으키면 6초 동안 가하는 피해가 12% 오릅니다."),
+                "magic specials " + ArmorGear.abilityText("int", 4) + " / " + ArmorGear.abilityText("rune", 2) + " / " + ArmorGear.abilityText("elem", 4));
+        java.util.Set<String> magicSpecials = new java.util.HashSet<>();
+        for (String c : List.of("int", "cdr", "rune", "elem", "heal")) {
+            check("magic".equals(ArmorGear.concept(c).line()), c + " is in the magic line");
+            String t = ArmorGear.abilityText(c, 1);
+            magicSpecials.add(t.contains("마력이") ? "matk" : t.contains("룬 피해") ? "rune" : t.contains("가하는 피해") ? "dealt" : t.contains("재사용") ? "cdr" : t.contains("회복량") ? "heal" : t);
+        }
+        check(magicSpecials.equals(java.util.Set.of("matk", "rune", "dealt", "cdr", "heal")), "five different magic specials " + magicSpecials);
         check(ArmorGear.ability("drop", "chance") == 5 && ArmorGear.concept("atk").set() == 16 && ArmorGear.ability("atk", "atk") == 5 && ArmorGear.ability("atk", "hpCut") == 5,
                 "drop 5 · atk 16 (9판)");
         check(ArmorGear.abilitySteps("crit", -1, "§f").replaceAll("§.", "").contains("3.5/7/10.5/14%p"), "crit steps " + ArmorGear.abilitySteps("crit", -1, "§f").replaceAll("§.", ""));

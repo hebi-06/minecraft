@@ -467,6 +467,35 @@ public final class RpgGearTests {
     }
 
     /**
+     * 2026-12-23 마법 계열 10판 (사용자 "가하는 피해 증가, 룬 피해 증가, 마력 % 증가 이런식에 특수 효과가 여러개" · 고름 "마법 계열 다섯의 효과를 다르게"): 초월 네 부위 —
+     * 마력 (바다 섬 「심해 진주」) 「마력 해방」 = 스킬을 쓰면 마력 % · 룬 (마을 섬 「세계수 예언」) 「룬 공명」 = 스킬마다 룬 피해 % 쌓임 (3번까지) · 원소 (무스펠 섬
+     * 「태초의 불꽃」) 「원소 폭주」 = 원소 반응 뒤 가하는 피해 %
+     */
+    @GameTest(maxTicks = 40)
+    public void magicSpecials(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        sp.setExperienceLevels(60);
+        RpgPlayers.checkLevelUp(sp);
+        wearSet(h, sp, "tides", "int");
+        double m0 = mmorpg.fabric.stattree.StatTrees.bonus(sp, "matk");
+        mmorpg.fabric.rune.SkillBarNet.skillHook.accept(sp, "0");
+        double m1 = mmorpg.fabric.stattree.StatTrees.bonus(sp, "matk");
+        h.assertTrue(Math.abs(m1 - m0 - ArmorGear.ability("int", "matk") * 4) < 1e-9 && ArmorGear.ability("int", "matk") > 0, "마력 해방 matk +" + (m1 - m0));
+        wearSet(h, sp, "midgard", "rune");
+        double r0 = mmorpg.fabric.stattree.StatTrees.bonus(sp, "rune");
+        for (int i = 0; i < 4; i++) mmorpg.fabric.rune.SkillBarNet.skillHook.accept(sp, "1");
+        double r1 = mmorpg.fabric.stattree.StatTrees.bonus(sp, "rune");
+        h.assertTrue(Math.abs(r1 - r0 - ArmorGear.ability("rune", "rune") * 4 * 3) < 1e-9, "룬 공명 rune +" + (r1 - r0) + " (3 stacks at most)");
+        wearSet(h, sp, "muspel", "elem");
+        double d0 = mmorpg.fabric.RpgCombat.dealtMult.applyAsDouble(sp);
+        mmorpg.fabric.job.ElementSystem.reactHook.accept(sp);
+        double d1 = mmorpg.fabric.RpgCombat.dealtMult.applyAsDouble(sp);
+        h.assertTrue(Math.abs(d1 / d0 - (1 + ArmorGear.ability("elem", "dealt") * 4 / 100)) < 1e-9, "원소 폭주 dealt x" + d1 / d0);
+        wearNothing(sp);
+        done(h, sp);
+    }
+
+    /**
      * 2026-12-10 새 주옵션이 실제 피해 · 회복 길에서 걸림 (과녁 허스크): 사냥 = 플레이어가 준 피해 × (1 + %) (LivingEntityMixin — RpgCombat.pairMult), 흡혈 = 적을 맞히면 최대 체력의 % 를
      * 회복 (DamageNumbers.hitHook → ArmorPowers — 처음 맞힘은 한 주기 몫 · 체력이 50% 이상이라 「피의 갈증」 은 꺼짐), 가시 = 몬스터에게 맞으면 다음 틱에 최대 체력의 % 를 그 몬스터에게
      * (RpgHealth.takenHook → 가시 피해)
