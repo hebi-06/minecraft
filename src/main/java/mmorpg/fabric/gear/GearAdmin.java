@@ -971,8 +971,7 @@ public final class GearAdmin {
         if (done != null) Notify.say(sp, done);
         List<ArmorGear.Sub> subs = t.subs();
         boolean unrolled = t.isWeapon() && WeaponData.subsOrNull(t.stack()) == null;
-        sp.sendSystemMessage(Component.literal(BedrockText.toJava(Notify.PREFIX + "§b부옵션 §8— §f" + t.name() + " §8(" + (t.isWeapon() ? "무기" : "갑옷") + " · Lv."
-                + t.level() + ")")));
+        sp.sendSystemMessage(Component.literal(BedrockText.toJava(Notify.PREFIX + "§b부옵션 §8— §f" + t.name() + " §8(" + (t.isWeapon() ? "무기" : "갑옷") + ")")));
         if (subs.isEmpty()) {
             sp.sendSystemMessage(Component.literal(BedrockText.toJava(unrolled ? "§8  아직 굴리지 않음 — 얻을 때 굴림" : "§8  (없음)")));
         }
