@@ -60,7 +60,8 @@ final class WarlockSkills {
     /** 피의 왕관 (조각 물체 blood_crown — 쥔 곳 = 바닥 가운데 · 위 +Y · 앞 +Z · 지름 약 14px) */
     static final String CROWN = "blood_crown";
     static final double CROWN_D = 14.0;
-    /** 사슬 고리 (chain_link — 핏빛으로 물들임) */
+    /** 피의 사슬 고리 (blood_link — chain_link 와 같은 꼴 · 크기, 결정 · 빛) */
+    static final String LINK_MODEL = "rpg:vfx/blood_link";
     static final double LINK = 0.8;
 
     private static final Map<UUID, Wings> WINGS = new HashMap<>();
@@ -690,9 +691,10 @@ final class WarlockSkills {
         Vec3 c = center;
         int last = first + (pulses - 1) * every;
         JobFx14.pool(level0, V.up(c, 0.05), r, 0, 2, 0.5, false, Opt.of("alpha", 0.95), BLOOD, BLOOD_CORE);
+        // 2026-12-23 영상 (CI 51347118017): 웅덩이의 고동 장 (2 ~ 5) 은 분홍 · 흰빛 고리로 보였음 → 짙은 웅덩이 한 장 (1) 을 끝까지 · 겉빛도 핏빛
         RuneKit.later(8, () -> {
-            if (RuneKit.sameLife(sp, life)) JobFx14.pool(sp.level(), V.up(c, 0.05), r, 2, 4, (last - 8 + 12) / 20.0, true, Opt.of("alpha", 0.88, "fade", 0.08), BLOOD,
-                    BLOOD_CORE);
+            if (RuneKit.sameLife(sp, life)) JobFx14.pool(sp.level(), V.up(c, 0.05), r, 1, 1, (last - 8 + 12) / 20.0, true, Opt.of("alpha", 0.85, "fade", 0.08), BLOOD,
+                    BLOOD);
         });
         JobFx.line(level0, tip(sp), V.up(c, 0.3), BLOOD, BLOOD_CORE, 0.3, Opt.of("alpha", 0.8));
         SkillFx.play(level0, "block.chain.place", c, 0.6, 1.0);
@@ -756,8 +758,7 @@ final class WarlockSkills {
             for (int i = 0; i < DECO; i++) {
                 decoAng[i] = i * JobTraits14.TAU / DECO + Kit.rand() * 0.6;
                 decoBase[i] = ground(level, V.add(c, new Vec3(Math.cos(decoAng[i]), 0, Math.sin(decoAng[i])), r * (0.55 + Kit.rand() * 0.35)));
-                for (int q = 0; q < DECO_LINKS; q++) deco[i][q] = RuneProps.prop(fx, RuneProps.CHAIN_LINK, decoBase[i], RuneProps.MID, linkRot(V.UP, q), 0.02, BLOOD,
-                        BLOOD_CORE);
+                for (int q = 0; q < DECO_LINKS; q++) deco[i][q] = RuneProps.prop(fx, LINK_MODEL, decoBase[i], RuneProps.MID, linkRot(V.UP, q), 0.02, CRYS, CRYS_CORE);
             }
             fx.each(first - 2, end, 1, this::step);
             fx.on(end + 1, this::sink);
@@ -776,8 +777,7 @@ final class WarlockSkills {
                     double a = Kit.rand() * JobTraits14.TAU;
                     Vec3 anchor = ground(level, V.add(e.position(), new Vec3(Math.cos(a), 0, Math.sin(a)), 1.1 + Kit.bodyPad(e)));
                     Vfx.Prop[] links = new Vfx.Prop[BIND_LINKS];
-                    for (int i = 0; i < BIND_LINKS; i++) links[i] = RuneProps.prop(fx, RuneProps.CHAIN_LINK, anchor, RuneProps.MID, linkRot(V.UP, i), 0.02, BLOOD,
-                            BLOOD_CORE);
+                    for (int i = 0; i < BIND_LINKS; i++) links[i] = RuneProps.prop(fx, LINK_MODEL, anchor, RuneProps.MID, linkRot(V.UP, i), 0.02, CRYS, CRYS_CORE);
                     binds.add(new Bind(e, anchor, links));
                     JobFx14.geyser(level, anchor, 1.2, 0, 7, 0.35, Opt.empty(), BLOOD, BLOOD_CORE);
                 }

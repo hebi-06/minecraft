@@ -2836,6 +2836,18 @@ def blood_circle():
     return m
 
 
+def blood_link():
+    """2026-12-23 피의 사슬 고리 (워록 블러드 체인 — 사슬 고리 chain_link 와 같은 꼴 · 크기, CI 51347118017 영상: 강철 사슬은 물들일 수 없어 회색으로 보였음): 가운데
+    (8, 8, 8) · 긴 쪽 Y 9.6 · 너비 X 5 · 두께 Z 1.4 — 매끈한 피의 결정 테 넷 (빛 · 계열 색 물들임)"""
+    m = BModel("blood_link", "피의 사슬 고리 (2026-12-23 — 결정 테 넷, 계열 색은 서버가 물들임)", d=3.0)
+    blood_mats(m, animated=False)
+    m.box("crys2", (5.5, 4.0, 7.3), (6.9, 12.0, 8.7))
+    m.box("crys2", (9.1, 4.0, 7.3), (10.5, 12.0, 8.7))
+    m.box("crys2", (6.2, 3.2, 7.3), (9.8, 4.6, 8.7))
+    m.box("crys2", (6.2, 11.4, 7.3), (9.8, 12.8, 8.7))
+    return m
+
+
 BUILD = {"flat_cube": flat_cube, "fx_cube": fx_cube, "fx_bar": fx_bar, "phantom_sword": phantom_sword, "rock_spike": rock_spike, "ice_spike": ice_spike, "meteor": meteor, "cloud": cloud, "rune_sword": rune_sword, "rune_hammer": rune_hammer,
          "rune_arrow": rune_arrow, "sky_bow": sky_bow, "rune_scythe": rune_scythe, "boulder": boulder, "void_orb": void_orb,
          "ice_blade": ice_blade, "fist": fist, "guillotine": guillotine, "guillotine_blade": guillotine_blade, "halo": halo, "hex_panel": hex_panel, "thunder_spear": thunder_spear,
@@ -2843,7 +2855,7 @@ BUILD = {"flat_cube": flat_cube, "fx_cube": fx_cube, "fx_bar": fx_bar, "phantom_
          "spike_ball": spike_ball, "trap_jaw": trap_jaw, "trap_base": trap_base,
          "job_axe": job_axe, "frost_axe": frost_axe, "blood_heart": blood_heart, "gravestone": gravestone, "frost_spear": frost_spear,
          "blood_spear": blood_spear, "blood_sword": blood_sword, "blood_wing": blood_wing,
-         "blood_circle": blood_circle}
+         "blood_circle": blood_circle, "blood_link": blood_link}
 # 손바닥 · 파도 · 물기둥은 뺌: 사용자 "구지 마크 느낌살려서 각지게 할 필요가 없을거 같다 만년빙하처럼" — tools/vfx_shapes.py (기울인 조각 물체)
 # 그물은 예전 (tools/vfx_props.py — 꼰 줄 격자 덮개) 그대로: 판을 쌓은 모양은 쟁반처럼 보여 덮개 모양이 나지 않음 (2026-11-12 미리보기)
 # 핏빛 달 (moon) 은 뺌: 사용자 "적월 그냥 다시 2d로 바꾸고 초승달 떨어지는 연출을 없애자" — 적월 강림은 2D 달 (rpg:rfx_moon)
@@ -2985,7 +2997,7 @@ def load_current(name):
     return js["elements"], np.asarray(im.crop((0, 0, w, w)))
 
 
-TINTS = {"blood_circle": [(1.0, 0.18, 0.24)], "blood_wing": [(0.78, 0.04, 0.13), (1.0, 0.45, 0.42)], "blood_spear": [(0.85, 0.06, 0.16), (1.0, 0.5, 0.48)], "blood_sword": [(0.85, 0.06, 0.16), (1.0, 0.5, 0.48)], "flat_cube": [(1.0, 0.3, 0.22)], "fx_cube": [(1.0, 0.36, 0.12), (1.0, 0.95, 0.8)], "fx_bar": [(0.92, 0.12, 0.14)], "phantom_sword": [(0.9, 0.95, 1.0), (1.0, 0.3, 0.22)], "rock_spike": [(1.0, 0.62, 0.2)], "ice_spike": [(0.6, 0.85, 1.0)], "meteor": [(1, 1, 1)],
+TINTS = {"blood_link": [(0.85, 0.06, 0.16), (1.0, 0.5, 0.48)], "blood_circle": [(1.0, 0.18, 0.24)], "blood_wing": [(0.78, 0.04, 0.13), (1.0, 0.45, 0.42)], "blood_spear": [(0.85, 0.06, 0.16), (1.0, 0.5, 0.48)], "blood_sword": [(0.85, 0.06, 0.16), (1.0, 0.5, 0.48)], "flat_cube": [(1.0, 0.3, 0.22)], "fx_cube": [(1.0, 0.36, 0.12), (1.0, 0.95, 0.8)], "fx_bar": [(0.92, 0.12, 0.14)], "phantom_sword": [(0.9, 0.95, 1.0), (1.0, 0.3, 0.22)], "rock_spike": [(1.0, 0.62, 0.2)], "ice_spike": [(0.6, 0.85, 1.0)], "meteor": [(1, 1, 1)],
          "cloud": [(0.42, 0.36, 0.62), (0.78, 0.62, 1.0)], "rune_sword": [(0.45, 0.62, 1.0), (0.86, 0.92, 1.0)],
          "rune_hammer": [(1.0, 0.82, 0.3), (1.0, 0.95, 0.7)],
          "rune_arrow": [(0.66, 1.0, 0.28), (0.95, 1.0, 0.82)], "sky_bow": [(1.0, 0.86, 0.35), (1.0, 0.98, 0.8)], "rune_scythe": [(0.86, 0.06, 0.12), (1.0, 0.72, 0.68)],
