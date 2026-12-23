@@ -68,6 +68,8 @@ public final class VanillaHud {
      * 앞 숫자가 키 상자에 가려 "2" 로 보였음
      */
     static final int SEC_W = 7, SEC_ADV = 6;
+    /** 2026-12-24 큰 남은 초 (tools/vanilla_hud.py BIG_DIGITS — 테두리 포함 8 × 12, 테두리 1px 겹쳐 7 씩) */
+    static final int BIG_W = 8, BIG_ADV = 7;
     /** 숫자 글꼴 (작은 숫자판 — 칸 위 = 화면 아래 − 75 + d): 키 번호 (칸 위 − 2 = 73 − k), 줄마다 */
     static final int[] NUM_D = {73 - ROW_K[0], 73 - ROW_K[1]};
     /** 칸 크기 · 칸 사이 (칸 + 1) · 룬 칸 왼쪽 끝 (가운데 + RUNE_X) · 직업 칸 오른쪽 끝 (가운데 − JOB_RIGHT) */
@@ -112,6 +114,7 @@ public final class VanillaHud {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             STATES.remove(handler.player.getUUID());
             COOLDOWNS.remove(handler.player.getUUID());
+            READY.remove(handler.player.getUUID());
         });
     }
 
@@ -251,7 +254,7 @@ public final class VanillaHud {
             Identifier model = st.get(DataComponents.ITEM_MODEL);
             String icon = "rune:" + (model != null ? model.getPath() : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).getPath());
             int[] cd = cover(sp, r.id(), now);
-            out[i] = new Slot(icon, gradeColor(r.grade()), riding ? DIM : WHITE, cd[0], cd[1]);
+            out[i] = new Slot(icon, flash(sp, r.id(), cd, gradeColor(r.grade()), now), riding ? DIM : WHITE, cd[0], cd[1]);
         }
         return out;
     }
@@ -277,7 +280,8 @@ public final class VanillaHud {
                     continue;
                 }
                 int[] cd = cover(sp, mmorpg.fabric.job.CommonSkills.CD_PREFIX + id, now);
-                out[i] = new Slot("job:" + commonIcon(id), elementEdge(k.stat()), riding ? DIM : WHITE, cd[0], cd[1]);
+                int edge = flash(sp, mmorpg.fabric.job.CommonSkills.CD_PREFIX + id, cd, elementEdge(k.stat()), now);
+                out[i] = new Slot("job:" + commonIcon(id), edge, riding ? DIM : WHITE, cd[0], cd[1]);
                 continue;
             }
             JobSkills.Skill s = what.isEmpty() ? null : JobSkills.skill(sp, what.charAt(1) - '1');
@@ -293,7 +297,8 @@ public final class VanillaHud {
             String lock = s.lock(sp);
             boolean locked = lock != null && !lock.isEmpty();
             int[] cd = locked ? new int[]{0, 0} : cover(sp, JobSkills.CD_PREFIX + s.id(), now);
-            out[i] = new Slot("job:" + VanillaInput.iconId(s.id()), color, locked || riding ? DIM : WHITE, cd[0], cd[1]);
+            int edge = locked ? color : flash(sp, JobSkills.CD_PREFIX + s.id(), cd, color, now);
+            out[i] = new Slot("job:" + VanillaInput.iconId(s.id()), edge, locked || riding ? DIM : WHITE, cd[0], cd[1]);
         }
         return out;
     }
@@ -325,6 +330,29 @@ public final class VanillaHud {
         }
         int rows = (int) Math.max(1, Math.min(16, Math.ceil(16.0 * left / Math.max(1, c[1]))));
         return new int[]{rows, (int) Math.ceil(left / 20.0)};
+    }
+
+    /** 2026-12-24 다시 쓸 수 있게 된 틱 (사람 · 칸 이름 — 칸 테가 잠깐 밝게 빛남, READY_FLASH 틱) */
+    private static final Map<UUID, Map<String, Long>> READY = new ConcurrentHashMap<>();
+    static final int READY_FLASH = 12;
+    static final int READY_EDGE = 0xFFF1A8;
+
+    /** 재사용 대기가 끝난 칸이면 READY_FLASH 틱 동안 밝은 테 (아니면 edge 그대로) — cover 를 부른 뒤 */
+    static int flash(ServerPlayer sp, String name, int[] cd, int edge, long now) {
+        Map<String, Long> m = READY.computeIfAbsent(sp.getUUID(), k -> new ConcurrentHashMap<>());
+        if (cd[0] > 0) {
+            m.put(name, -1L); // 대기 중 (끝나면 빛남)
+            return edge;
+        }
+        Long at = m.get(name);
+        if (at == null) return edge;
+        if (at < 0) {
+            m.put(name, now);
+            at = now;
+        }
+        if (now - at < READY_FLASH) return ((now - at) / 3) % 2 == 0 ? READY_EDGE : 0xFFFFFF;
+        m.remove(name);
+        return edge;
     }
 
     /** 등급 색 (모드 SkillBarHud.gradeColor 와 같음) */
@@ -407,11 +435,18 @@ public final class VanillaHud {
         if (s.icon() != null) l.skill(f, x + 1, s.icon(), s.tint());
         if (s.cover() > 0) l.skill(f, x + 1, "cover_" + s.cover(), WHITE);
         l.skill(f, x, job ? "job_edge" : "skill_edge", s.edge());
-        if (s.secs() > 0) { // 남은 초: 아래쪽 가운데 테두리 숫자 (마지막 1초는 노랑 — 모드와 같음)
+        if (s.secs() > 0 && s.secs() <= 99) {
+            // 2026-12-24 큰 남은 초 (사용자 "직업 스킬 쿨타임 더 보기 편하게"): 칸 가운데 굵은 숫자 (secb — 8 × 12), 키 상자는 대기 동안 숨김 (가려지지 않게)
+            String t = String.valueOf(s.secs());
+            int sx = x + (SLOT - (BIG_ADV * (t.length() - 1) + BIG_W)) / 2;
+            int rgb = s.secs() <= 1 ? YELLOW : WHITE;
+            for (int i = 0; i < t.length(); i++) l.skill(f, sx + i * BIG_ADV, "secb_" + t.charAt(i), rgb);
+            return;
+        }
+        if (s.secs() > 0) { // 남은 초 (100초 넘게): 아래쪽 가운데 테두리 숫자 (분)
             String t = secsText(s.secs());
             int sx = x + (SLOT - (SEC_ADV * (t.length() - 1) + SEC_W)) / 2;
-            int rgb = s.secs() <= 1 ? YELLOW : WHITE;
-            for (int i = 0; i < t.length(); i++) l.skill(f, sx + i * SEC_ADV, "sec_" + t.charAt(i), rgb);
+            for (int i = 0; i < t.length(); i++) l.skill(f, sx + i * SEC_ADV, "sec_" + t.charAt(i), WHITE);
         }
         if (label.startsWith("key_")) { // 스킬 키: 키 그림 (마우스 · Q · 금빛 화살표 = Shift — tools/vanilla_hud.py)
             l.skill(f, x - 1, label, KEY_LABEL);

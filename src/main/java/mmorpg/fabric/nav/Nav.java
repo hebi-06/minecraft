@@ -147,6 +147,9 @@ public final class Nav {
         NavNet.NavPayload hud;
         long hudAt = -100000;
         boolean delivered;
+        /** 2026-12-24 다른 섬 알림: 목적지 (열쇠) 의 섬 묶음 · 이름 · 지금 섬 · 잰 틱 */
+        String islandKey, islandId, islandName, mine;
+        long mineAt;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -487,13 +490,17 @@ public final class Nav {
             if (d > dist - 1.5) break;
             Vec3 c = V.add(p, dir, d);
             double y = groundY(sp.level(), c, p.y) + 0.12;
-            Vec3 tip = new Vec3(c.x + dir.x * 0.26, y, c.z + dir.z * 0.26);
             double delay = i * WAVE_DELAY;
+            // 2026-12-24 더 진하게 (사용자 "바닥에 퀘스트 방향 알려주는 거 더 찐하게 잘보이게"): 큰 갈매기 꺾쇠 (0.29 → 0.42) · 굵게 (0.065 → 0.13) ·
+            // 흰 속심 · 오래 (0.6 → 0.9초) — 바닥 풀 · 눈 위에서도 보이게
+            Vec3 tip2 = new Vec3(c.x + dir.x * 0.38, y, c.z + dir.z * 0.38);
             for (int s : new int[] {-1, 1}) {
-                Vec3 end = new Vec3(c.x - dir.x * 0.22 + side.x * 0.32 * s, y, c.z - dir.z * 0.22 + side.z * 0.32 * s);
-                Vec3 mid = new Vec3((tip.x + end.x) / 2, y, (tip.z + end.z) / 2);
-                pfx(sp, "rpg:arrow_trail", mid, Opt.of("dir", V.unit(V.sub(end, tip)), "size", 0.29, "thick", 0.065, "life", delay + 0.6, "delay", delay, "color", color,
-                        "alpha", 0.9));
+                Vec3 end = new Vec3(c.x - dir.x * 0.32 + side.x * 0.46 * s, y, c.z - dir.z * 0.32 + side.z * 0.46 * s);
+                Vec3 mid = new Vec3((tip2.x + end.x) / 2, y, (tip2.z + end.z) / 2);
+                Vec3 along = V.unit(V.sub(end, tip2));
+                pfx(sp, "rpg:arrow_trail", mid, Opt.of("dir", along, "size", 0.42, "thick", 0.13, "life", delay + 0.9, "delay", delay, "color", color, "alpha", 1.0));
+                pfx(sp, "rpg:arrow_trail", new Vec3(mid.x, y + 0.02, mid.z), Opt.of("dir", along, "size", 0.36, "thick", 0.045, "life", delay + 0.8, "delay", delay,
+                        "color", WHITE, "alpha", 0.95));
             }
         }
     }
@@ -538,6 +545,29 @@ public final class Nav {
 
     private static double r1(double v) {
         return Math.round(v * 10) / 10.0;
+    }
+
+    /**
+     * 2026-12-24 목적지가 다른 섬이면 그 섬 이름 (같은 섬 · 섬 밖 · 필드가 아니면 null — 사용자 "오른쪽 UI에 퀘스트 다른 섬이면 다른 섬이라고 알려주기"):
+     * 목적지 섬은 목적지마다 한 번 (State.islandKey), 지금 섬은 4틱마다 IslandTravel.islandAt
+     */
+    static String otherIsland(ServerPlayer sp, State st, Target t) {
+        if (t == null || t.at() == null) return null;
+        String key = t.kind() + ":" + t.id() + "@" + Math.round(t.at().x) + "," + Math.round(t.at().z);
+        if (!key.equals(st.islandKey)) {
+            st.islandKey = key;
+            mmorpg.core.field.FieldPlan.Island is = mmorpg.fabric.field.IslandTravel.islandAt(sp.level(), t.at().x, t.at().z);
+            st.islandId = is == null ? null : mmorpg.fabric.field.IslandTravel.groupOf(is.id());
+            st.islandName = is == null ? null : is.name();
+        }
+        if (st.islandId == null) return null;
+        long now = sp.level().getGameTime();
+        if (now - st.mineAt >= 4 || st.mineAt == 0) {
+            st.mineAt = now;
+            mmorpg.core.field.FieldPlan.Island mine = mmorpg.fabric.field.IslandTravel.islandAt(sp.level(), sp.getX(), sp.getZ());
+            st.mine = mine == null ? null : mmorpg.fabric.field.IslandTravel.groupOf(mine.id());
+        }
+        return st.mine != null && !st.mine.equals(st.islandId) ? st.islandName : null;
     }
 
     /** 화면 칸 (보임) */
@@ -596,6 +626,7 @@ public final class Nav {
             else if (g.mob() != null || (g.mobs() != null && !g.mobs().isEmpty())) tail = " §7· 사냥터 없음";
         } else if (t.at() == null) tail = " §7· 위치 모름";
         else if (!dimOf(sp).equals(t.dim())) tail = " §7· " + DIM_NAMES.getOrDefault(str(t.dim()), "다른 차원") + "에 있음";
+        else if (otherIsland(sp, st, t) != null) tail = " §e· 다른 섬: §f" + otherIsland(sp, st, t) + " §7· 항구에서 배"; // 2026-12-24 (사용자 "다른 섬이면 다른 섬이라고")
         else if (t.missing()) tail = " §7· NPC가 없음";
         else {
             Vec3 l = sp.position();

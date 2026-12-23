@@ -40,6 +40,17 @@ public final class IslandTravel {
         return PART_OF.getOrDefault(island, island);
     }
 
+    /** 묶음 섬 id (바다 섬 셋 = tides — 길 안내의 "다른 섬") */
+    public static String groupOf(String island) {
+        return group(island);
+    }
+
+    /** 그 자리의 섬 (필드 밖 · 바다 · 다른 차원이면 null) */
+    public static FieldPlan.Island islandAt(net.minecraft.world.level.Level lv, double x, double z) {
+        if (!(lv instanceof ServerLevel level) || !FieldWorld.isField(level) || level != level.getServer().overworld()) return null;
+        return FieldWorld.terrain().sample((int) Math.floor(x), (int) Math.floor(z), new FieldTerrain.Column()).island;
+    }
+
     /** 지금 섬 (필드 밖 · 바다면 null) */
     static String islandOf(ServerPlayer sp) {
         if (!(sp.level() instanceof ServerLevel level) || !FieldWorld.isField(level) || level != level.getServer().overworld()) return null;

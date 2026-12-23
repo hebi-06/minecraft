@@ -192,6 +192,38 @@ SEC_DIGITS = {
 }
 SEC_OUTLINE = (14, 14, 22, 255)
 
+# 2026-12-24 큰 남은 초 (사용자 "직업 스킬 쿨타임 더 보기 편하게"): 칸 가운데 굵은 숫자 6 × 10 (테두리 1px → 8 × 12 — 칸 위 + BIG_TOP).
+# 재사용 대기 동안은 키 상자를 그리지 않고 (VanillaHud.slot) 숫자를 칸 가운데에 — 99초까지 (그 위는 작은 숫자)
+BIG_TOP = 3
+BIG_DIGITS = {
+    "0": [".####.", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."],
+    "1": ["..##..", ".###..", "####..", "..##..", "..##..", "..##..", "..##..", "..##..", "..##..", "######"],
+    "2": [".####.", "##..##", "....##", "....##", "...##.", "..##..", ".##...", "##....", "##....", "######"],
+    "3": [".####.", "##..##", "....##", "....##", "..###.", "....##", "....##", "....##", "##..##", ".####."],
+    "4": ["...##.", "..###.", ".####.", "##.##.", "##.##.", "######", "...##.", "...##.", "...##.", "...##."],
+    "5": ["######", "##....", "##....", "#####.", "....##", "....##", "....##", "....##", "##..##", ".####."],
+    "6": ["..###.", ".##...", "##....", "##....", "#####.", "##..##", "##..##", "##..##", "##..##", ".####."],
+    "7": ["######", "....##", "....##", "...##.", "...##.", "..##..", "..##..", "..##..", "..##..", "..##.."],
+    "8": [".####.", "##..##", "##..##", "##..##", ".####.", "##..##", "##..##", "##..##", "##..##", ".####."],
+    "9": [".####.", "##..##", "##..##", "##..##", "##..##", ".#####", "....##", "....##", "...##.", ".###.."],
+}
+
+
+def big_glyph(rows):
+    """큰 숫자 하나 (흰 몸 + 8 방향 어두운 테두리 1px) — 8 × 12"""
+    w, h = len(rows[0]) + 2, len(rows) + 2
+    g = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    body = {(x + 1, y + 1) for y, row in enumerate(rows) for x, c in enumerate(row) if c == "#"}
+    for (x, y) in body:
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                p = (x + dx, y + dy)
+                if p not in body:
+                    g.putpixel(p, SEC_OUTLINE)
+    for p in body:
+        g.putpixel(p, (255, 255, 255, 255))
+    return g
+
 
 def sec_glyph(rows):
     """숫자 하나 (흰 몸 + 8 방향 어두운 테두리 1px) — 7 × 9"""
@@ -275,7 +307,7 @@ def skill_sheets(chars, src):
         g = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
         for y in range(k):
             for x in range(16):
-                g.putpixel((x, y), (6, 6, 12, 165))
+                g.putpixel((x, y), (6, 6, 12, 190))  # 2026-12-24 165 → 190 (큰 숫자가 그림 위에서 읽히게)
         covers.append(g)
     cim, _ = sheet(covers, 16, 16, 16)
     cim.save(os.path.join(OUT, "hud_cover.png"))
@@ -313,6 +345,13 @@ def skill_sheets(chars, src):
     for r in range(rows):
         row = icon_chars[r * cols:(r + 1) * cols]
         icon_lines.append(row + "\u0000" * (cols - len(row)))
+    # 2026-12-24 큰 남은 초 (그림 뒤에 글자를 잡음 — 앞 글자 차례 그대로)
+    bigs = [big_glyph(rows_) for rows_ in BIG_DIGITS.values()]
+    bim, _ = sheet(bigs, 8, 12, len(bigs))
+    bim.save(os.path.join(OUT, "hud_secb.png"))
+    big_chars = chars.take(len(bigs))
+    for c, g, ch in zip(BIG_DIGITS, bigs, big_chars):
+        glyphs["secb_" + c] = [ch, advance(g)]
     fonts = {}
     for row, k in SKILL_ROWS.items():
         top, itop = k - 65, k - 1 - 65  # 칸 위 · 그림 위 (칸 안 1px)
@@ -322,6 +361,7 @@ def skill_sheets(chars, src):
         prov.append({"type": "bitmap", "file": f"{NS}:gui/hud/hud_cover.png", "height": 16, "ascent": itop, "chars": [cover_chars]})
         prov.append({"type": "bitmap", "file": f"{NS}:gui/hud/hud_sec.png", "height": 9, "ascent": top - SEC_TOP, "chars": [sec_chars]})
         prov.append({"type": "bitmap", "file": f"{NS}:gui/hud/hud_icons.png", "height": 16, "ascent": itop, "chars": icon_lines})
+        prov.append({"type": "bitmap", "file": f"{NS}:gui/hud/hud_secb.png", "height": 12, "ascent": top - BIG_TOP, "chars": [big_chars]})
         fonts["hud_" + row] = prov
     print("skill icons", len(cells), "sheet", iim.size)
     return fonts, glyphs

@@ -75,8 +75,8 @@ public final class VanillaSkillBar {
         List<String> own = owned(sp);
         for (int i = 0; i < own.size() && i < 9; i++) ownCell(g, i, own.get(i));
         g.set(KEY_ROW, 8, VanillaGui.blank("§b도움말", List.of(
-                "§f룬§7: 룬 칸을 누르고 → 다른 룬 칸 §f옮기기",
-                "§7가방의 룬을 누르고 → 룬 칸 §f올리기 §8· §7룬 칸 + §c↓ §f가방으로",
+                "§f룬§7: 가방의 룬을 §f좌클릭 = 넣기 §8(빈 칸 · 고른 칸) §8· §7룬 칸 §f우클릭 = §c빼기",
+                "§7룬 칸을 누르고 → 다른 룬 칸 §f옮기기 §8· §7칸이 차면 칸을 고른 뒤 가방 룬 §f바꾸기",
                 "",
                 "§f스킬 키§7: 아래 가진 스킬을 누르고 → 키 칸 §f끼우기",
                 "§7키 칸을 누르고 → 다른 키 칸 §f옮기기 §8· §7다시 누르거나 우클릭 §f빼기",
@@ -97,7 +97,7 @@ public final class VanillaSkillBar {
         GuiElement.ClickCallback cb = (ix, type, a, gg) -> clickBar(g, i, type);
         if (r == null) {
             g.set(RUNE_ROW, i, VanillaGui.blank("§8" + (i + 1) + "번 칸 §7(비어 있음)",
-                    List.of(pick != null ? "§e누르면 여기로" : "§7가방의 룬을 고른 뒤 누르면 올림")), cb);
+                    List.of(pick != null ? "§e누르면 여기로" : "§7가방의 룬을 좌클릭하면 빈 칸에 들어감")), cb);
             return;
         }
         net.minecraft.resources.Identifier model = st.get(DataComponents.ITEM_MODEL);
@@ -108,13 +108,24 @@ public final class VanillaSkillBar {
         List<String> lore = new ArrayList<>();
         lore.add("§7" + (i + 1) + "번 칸 §8· §7룬 모드 (F) 에서 숫자 " + (i + 1));
         if (left > 0) lore.add("§c재사용 대기 " + String.format(Locale.ROOT, "%.1f", left / 20.0) + "초");
-        lore.add(picked ? "§e골랐음 §7— 다른 칸을 누르면 옮김 · 빼기 단추" : pick != null ? "§e누르면 여기로 (서로 바꿈)" : "§a누르면 고름");
+        lore.add(picked ? "§e골랐음 §7— 다른 칸 · 가방 룬을 누르면 옮김 · 바꿈" : pick != null ? "§e누르면 여기로 (서로 바꿈)" : "§a누르면 고름 §8· §7우클릭 §c빼기");
         g.set(RUNE_ROW, i, VanillaGui.named(icon, (picked ? "§e▶ " : "") + r.gradeColor() + r.def().str("name"), lore), cb);
     }
 
     private static void clickBar(VanillaMenu.MenuGui g, int i, ClickType type) {
-        if (!type.isLeft) return;
         ServerPlayer sp = g.sp;
+        // 2026-12-24 우클릭 = 바로 빼기 (사용자 "룬도 아티팩트처럼 룬 창에서 우클릭으로 빼고 좌클릭으로 넣게")
+        if (type.isRight) {
+            if (!SkillBar.get(sp, i).isEmpty()) {
+                SkillBar.unequip(sp, i);
+                SkillFx.playFor(sp, "ui.button.click", 1.2, 0.3);
+            }
+            g.skillPick = null;
+            g.keyPick = null;
+            g.refresh();
+            return;
+        }
+        if (!type.isLeft) return;
         Pick pick = g.skillPick;
         g.keyPick = null;
         if (pick == null) {
@@ -129,7 +140,10 @@ public final class VanillaSkillBar {
         g.refresh();
     }
 
-    /** 가방 칸을 누름 (잠근 가방 — 아이템은 움직이지 않음): 룬이면 고르거나 고른 룬 칸에 올림 */
+    /**
+     * 가방 칸을 누름 (잠근 가방 — 아이템은 움직이지 않음). 2026-12-24 (사용자 "룬도 아티팩트처럼 … 좌클릭으로 넣게"): 고른 룬 칸이 있으면 그 칸에
+     * (있던 룬은 이 가방 칸으로), 없으면 첫 빈 칸에 바로 넣음. 칸이 다 찼으면 이 룬을 고름 (다음에 누른 룬 칸과 바꿈)
+     */
     static void inventoryClick(VanillaMenu.MenuGui g, int slot, ClickType type) {
         if (!type.isLeft) return;
         ServerPlayer sp = g.sp;
@@ -139,10 +153,25 @@ public final class VanillaSkillBar {
         if (pick != null && pick.bar()) {
             SkillBar.equip(sp, slot, pick.index()); // 고른 룬 칸에 이 룬을 (있던 룬은 이 가방 칸으로)
             g.skillPick = null;
+        } else if (pick != null && pick.index() == slot) {
+            g.skillPick = null;
         } else {
-            g.skillPick = pick != null && pick.index() == slot ? null : new Pick(false, slot);
+            int e = firstEmptyShown(sp);
+            if (e >= 0) {
+                if (SkillBar.equip(sp, slot, e) == null) SkillFx.playFor(sp, "ui.button.click", 1.6, 0.3);
+                g.skillPick = null;
+            } else {
+                g.skillPick = new Pick(false, slot);
+                mmorpg.fabric.Notify.notify(sp, "§7룬 칸이 다 찼습니다 §8— §f바꿀 룬 칸§7을 누르세요", 50);
+            }
         }
         g.refresh();
+    }
+
+    /** 보이는 룬 칸 (여덟) 중 첫 빈 칸 (없으면 -1) */
+    static int firstEmptyShown(ServerPlayer sp) {
+        for (int i = 0; i < SkillBar.SIZE && i < 8; i++) if (SkillBar.get(sp, i).isEmpty()) return i;
+        return -1;
     }
 
     // ------------------------------------------------------------ 스킬 키

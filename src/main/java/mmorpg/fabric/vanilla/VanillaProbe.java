@@ -65,6 +65,8 @@ final class VanillaProbe {
     private static int strBefore, pointBefore, bagRunes, bagSlot;
     private static net.minecraft.world.inventory.AbstractContainerMenu statsMenu;
     private static ItemStack movedRune = ItemStack.EMPTY;
+    /** 2026-12-24 가방 룬 좌클릭이 들어갈 첫 빈 룬 칸 */
+    private static int emptyCell = -1;
     /** 메뉴 시험: 뺐다 낄 투구 · 아티팩트 수 · 뽑기 전 룬 수 */
     private static ItemStack helmet = ItemStack.EMPTY;
     /** 장비 큐브 장면 동안 치워 둔 왼손 아이템 */
@@ -478,6 +480,7 @@ final class VanillaProbe {
                         && VanillaHud.secsText(100).equals("2m") && VanillaHud.secsText(5000).equals("9m"));
                 boolean digits = true;
                 for (char c : "0123456789m".toCharArray()) digits &= VanillaHud.hasSkillGlyph("sec_" + c);
+                for (char c : "0123456789".toCharArray()) digits &= VanillaHud.hasSkillGlyph("secb_" + c); // 2026-12-24 큰 남은 초
                 check("cooldown digit glyphs in skill fonts", digits);
                 // 2026-11-18 스킬 키 여섯의 키 그림 · 공용 스킬 그림 (tools/vanilla_hud.py · tools/common_skill_icons.py)
                 boolean keyGlyphs = true;
@@ -944,11 +947,18 @@ final class VanillaProbe {
                 for (int i = 0; i < net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE; i++) {
                     if (ItemStack.isSameItem(p.getInventory().getItem(i), movedRune)) bagSlot = i;
                 }
-                say(p, "slot " + VanillaMenu.invIndex(Math.max(0, bagSlot))); // 가방의 그 룬 고르기
+                emptyCell = VanillaSkillBar.firstEmptyShown(p);
+                say(p, "slot " + VanillaMenu.invIndex(Math.max(0, bagSlot))); // 2026-12-24 가방의 그 룬 좌클릭 = 첫 빈 칸에 바로 넣기
                 next(p, 41, 15);
             }
             case 41 -> {
-                say(p, "slot " + VanillaMenu.idx(VanillaSkillBar.RUNE_ROW, 0)); // 룬 칸 1 에 올리기
+                check("bag rune left-click equips to the first empty cell", bagSlot >= 0 && emptyCell >= 0
+                        && ItemStack.isSameItem(mmorpg.fabric.rune.SkillBar.get(p, emptyCell), movedRune));
+                if (emptyCell != 0) say(p, "slot " + VanillaMenu.idx(VanillaSkillBar.RUNE_ROW, emptyCell)); // 그 칸을 고르고
+                next(p, emptyCell != 0 ? 1043 : 42, 15);
+            }
+            case 1043 -> {
+                say(p, "slot " + VanillaMenu.idx(VanillaSkillBar.RUNE_ROW, 0)); // 룬 칸 1 로 옮기기
                 next(p, 42, 15);
             }
             case 42 -> {
