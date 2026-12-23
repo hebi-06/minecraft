@@ -456,7 +456,7 @@ public final class RpgJobAdvanceTests {
             home(h, sp);
             sp.setHealth(sp.getMaxHealth());
             h.assertTrue(JobSkills.press(sp, 0), "핏빛 대검 1 cast");
-            h.assertTrue(Math.abs(sp.getHealth() - sp.getMaxHealth() * (1 - cost)) < sp.getMaxHealth() * 0.01, "paid 4% hp: " + sp.getHealth() + " / " + sp.getMaxHealth());
+            h.assertTrue(Math.abs(sp.getHealth() - sp.getMaxHealth() * (1 - cost)) < sp.getMaxHealth() * 0.01, "paid 10% hp: " + sp.getHealth() + " / " + sp.getMaxHealth());
             h.assertTrue(JobRecast.pending(sp, "bloodknight_cleave") && JobSkills.cooldownLeft(sp, "bloodknight_cleave") == 0, "cleave recast window · no cooldown yet");
         }));
         steps.add(new RpgJobTests.Step(6, () -> {
@@ -531,6 +531,9 @@ public final class RpgJobAdvanceTests {
             sp.setHealth(sp.getMaxHealth());
             double before = RpgCombat.attackSpeed.applyAsDouble(sp);
             h.assertTrue(JobSkills.press(sp, 3), "광란 cast");
+            // 2026-12-23 광란은 지금 체력 50% 를 바침 (최대 체력 20% 바닥) — 공격 속도는 체력을 채운 뒤 잼 (피의 갈증의 낮은 체력 덤 빼고)
+            h.assertTrue(Math.abs(sp.getHealth() - sp.getMaxHealth() * 0.5) < sp.getMaxHealth() * 0.01, "광란 paid 50% hp: " + sp.getHealth() + " / " + sp.getMaxHealth());
+            sp.setHealth(sp.getMaxHealth());
             double after = RpgCombat.attackSpeed.applyAsDouble(sp);
             h.assertTrue(JobTraits.stanceOn(sp, "bloodknight_frenzy") && Math.abs(after / before - 1.6) < 1e-6, "광란 attack speed ×1.6: " + before + " → " + after);
         }));

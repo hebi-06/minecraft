@@ -34,7 +34,9 @@ import net.minecraft.world.phys.Vec3;
  * <li>소드마스터 「투지」: 쌓고 쓰는 것은 검사와 같음 (JobTraits — 최대 8). 투지 8 에서 피해 직업 스킬을 쓰면 그 스킬이 치명 (위력 × (1 + crit) · 치명
  * 숫자 — 나가면 투지 critUse 개). 용의 피 (태세 — 롤 마스터 이 R): 공격 속도 + haste · 이동 + move · 칼 평타가 투지 +2 · 투지 유지 · 받는 피해 −guard (Guards —
  * 스킬). 궁극기 스타폴 블레이드는 태세가 없음 (2026-11-05 다시 벼린 칼 — 벼린 칼 동안 사거리 · 피해 + 를 뺌)</li>
- * <li>블러드 나이트 「피의 갈증」: 피해 직업 스킬을 쓸 때 체력이 costMin 이상이면 최대 체력 × cost 를 바쳐 그 스킬 위력 × (1 + bonus), 직업 스킬
+ * <li>블러드 나이트 「피의 갈증」: 피해 직업 스킬을 쓸 때 최대 체력 × floor 위로 남은 체력이 있으면 지금 체력 × cost 를 바쳐 (바닥 아래로는 깎지 않음 —
+ * 2026-12-23 사용자 "애도 소모하는 hp 늘리자" · 고름 "프렌지 50% · 스킬마다 10%": 예전 최대 체력 4% · costMin 25%) 그 스킬 위력 × (1 + bonus), 광란은 지금 체력 ×
+ * 광란 cost (50%) 를 바침 (위력 덤 없음), 직업 스킬
  * 피해 × leech 흡혈, 체력이 적을수록 공격 속도 · 흡혈이 오름 (체력 thirstAt 에서 가장 셈 — 공격 속도 + thirstSpeed · 흡혈 × (1 + leechMax), 롤 올라프 · 브라이어
  * 패시브). 광란 (태세 — 롤 브라이어 W): 공격 속도 + haste · 흡혈 × leechMult · 둘레 autoRange 칸의 가장 가까운 적을 저절로 벰 (멈추지 않음)</li>
  * </ul>
@@ -126,7 +128,7 @@ public final class JobTraits5 {
         State st = of(sp);
         st.payNow = false;
         if (k == null || k.total() <= 0) return 1;
-        if (sp.getHealth() < sp.getMaxHealth() * trait(j, "costMin", 0.25) || !RpgHealth.isRpgMode(sp)) return 1;
+        if (!RpgHealth.isRpgMode(sp) || !(sp.getHealth() - RpgHealth.maxOf(sp) * trait(j, "floor", 0.2) > 0.05)) return 1;
         st.payNow = true;
         return 1 + trait(j, "bonus", 0.1);
     }
@@ -158,8 +160,8 @@ public final class JobTraits5 {
         if (BK.equals(j.id()) && st.payNow) {
             st.payNow = false;
             if (!ok) return null;
-            double paid = payBlood(sp, j, trait(j, "cost", 0.04));
-            return paid > 0 ? "§4피 −" + Math.round(trait(j, "cost", 0.04) * 100) + "% · 위력 +" + Math.round(trait(j, "bonus", 0.1) * 100) + "%" : null;
+            double paid = payBlood(sp, j, trait(j, "cost", 0.1));
+            return paid > 0 ? "§4피 −" + Math.round(trait(j, "cost", 0.1) * 100) + "% · 위력 +" + Math.round(trait(j, "bonus", 0.1) * 100) + "%" : null;
         }
         return null;
     }
@@ -175,15 +177,24 @@ public final class JobTraits5 {
         SkillFx.play(level, "block.bell.hit", sp.position(), 1.6, 0.6);
     }
 
-    /** 체력 frac (최대 체력의 몫) 을 바침 (1 아래로는 못 냄) — 핏방울이 몸에서 튐. 바친 양 (0 = 못 냄 · 크리에이티브) */
+    /**
+     * 체력을 바침 — 2026-12-23 지금 체력 × frac (워록 · 다크 나이트와 같은 규칙: 최대 체력 × floor 아래로는 깎지 않음 — 바닥이면 0 · 예전 최대 체력의 몫 · 1 아래로는
+     * 못 냄). 핏방울이 몸에서 튐 · 내 체력 숫자. 바친 양 (0 = 못 냄 · 크리에이티브)
+     */
     static double payBlood(ServerPlayer sp, Jobs.Job j, double frac) {
-        double paid = RpgHealth.payHp(sp, sp.getMaxHealth() * frac);
+        if (sp == null || !RpgHealth.isRpgMode(sp) || !(frac > 0) || sp.isDeadOrDying()) return 0;
+        double hp = sp.getHealth();
+        double room = hp - RpgHealth.maxOf(sp) * trait(j, "floor", 0.2);
+        double amount = Math.min(hp * Math.min(1, frac), room);
+        if (!(amount > 0.05)) return 0;
+        double paid = RpgHealth.payHp(sp, amount);
         if (paid > 0) {
             ServerLevel level = sp.level();
             Vec3 chest = V.up(sp.position(), 1.1);
-            SkillFx.sparks(level, chest, BLOOD_LIGHT, 10, 3.0);
-            blood(level, chest, 0.75, j, 0.35, JobFx.hide1p(sp));
+            SkillFx.sparks(level, chest, BLOOD_LIGHT, 10 + (int) Math.round(frac * 12), 3.0);
+            blood(level, chest, 0.75 + Math.min(0.5, frac), j, 0.35, JobFx.hide1p(sp));
             SkillFx.play(level, "entity.player.hurt_sweet_berry_bush", chest, 0.8, 0.6);
+            DamageNumbers.show(sp, paid, DamageNumbers.Style.PLAYER, "", 0);
         }
         return paid;
     }

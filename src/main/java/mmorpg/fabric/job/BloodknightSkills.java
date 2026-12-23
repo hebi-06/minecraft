@@ -380,6 +380,9 @@ final class BloodknightSkills {
      * 몸에서 터지는 피 · 발밑 핏빛 고리 · 붉은 눈빛
      */
     static boolean frenzy(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
+        // 2026-12-23 사용자 "그 평타 강화 하는 스킬에 공속 ㅈㄴ 빨라서 개쎼졌던걸로 알고 있었음 애도 소모하는 hp 늘리자" · 고름 "프렌지 50%": 지금 체력 50% 를 바침
+        // (최대 체력 20% 바닥 — 바닥이면 그대로 나감)
+        JobTraits5.payBlood(sp, j, k.num("cost", 0.5));
         int dur = JobUpgrades.ticks(sp, k, "dur", (int) k.num("dur", 160));
         JobTraits.startStance(sp, k, dur);
         ServerLevel level = sp.level();

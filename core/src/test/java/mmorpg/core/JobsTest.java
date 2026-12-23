@@ -553,9 +553,12 @@ public final class JobsTest {
         check(near(bm.num("drainAt", 0), bm.num("w", 0)) && near(bm.num("pillarAt", 0) + 1, bm.num("t", 0)), "블러드 문 w 10 · t 42");
         // 특성
         check(sm.trait().name().equals("투지") && sm.trait().max() == 8 && near(sm.trait().def().numOr("crit", 0), 0.3), "투지 최대 8 · 치명 +30%");
-        check(bk.trait().name().equals("피의 갈증") && bk.trait().max() == 5 && near(bk.trait().def().numOr("cost", 0), 0.04) && near(bk.trait().def().numOr("leech", 0), 0.05)
-                && near(bk.trait().def().numOr("thirstAt", 0), 0.3) && bk.trait().def().numOr("thirstSpeed", 0) > 0 && bk.trait().def().numOr("leechMax", 0) > 0,
-                "피의 갈증 체력 4% · 흡혈 5% · 체력 30% 에서 가장 목마름");
+        // 2026-12-23 사용자 "블러드 나이트도 … 애도 소모하는 hp 늘리자" · 고름 "프렌지 50% · 스킬마다 10%": 현재 체력 10% (예전 최대 체력 4%) · 바닥 20% · 프렌지 50%
+        check(bk.trait().name().equals("피의 갈증") && bk.trait().max() == 5 && near(bk.trait().def().numOr("cost", 0), 0.1) && near(bk.trait().def().numOr("floor", 0), 0.2)
+                && near(bk.trait().def().numOr("leech", 0), 0.05) && !bk.trait().def().has("costMin")
+                && near(bk.trait().def().numOr("thirstAt", 0), 0.3) && bk.trait().def().numOr("thirstSpeed", 0) > 0 && bk.trait().def().numOr("leechMax", 0) > 0
+                && near(bk.skill(3).num("cost", 0), 0.5) && bk.skill(3).id().equals("bloodknight_frenzy"),
+                "피의 갈증 현재 체력 10% · 바닥 20% · 프렌지 50% · 흡혈 5% · 체력 30% 에서 가장 목마름");
         check(Jobs.skillLine(sm.skill(0)).startsWith("라이트닝 드로우 · 4초 · 배율 ") && Jobs.skillLine(bk.skill(3)).equals("새비지 프렌지 · 32초"), "skill line " + Jobs.skillLine(sm.skill(0)) + " · " + Jobs.skillLine(bk.skill(3)));
         warriorAdvance(wa, wl, fr);
         spellbladeAdvance(Jobs.job("spellblade"), Jobs.job("arcaneblade"), Jobs.job("elementalblade"));
