@@ -187,13 +187,16 @@ public final class FieldSetup {
         Arena.saveAltars();
         // 사냥터 (땅 위 — 몬스터는 사람이 가까이 오면 채워짐)
         int zones = 0;
+        // 2026-12-24 사냥터 늘림 (사용자 "일반 몬스터 사냥터 늘리기" — field.json 44 → 70곳): 이미 준비한 섬에도 새 자리를 기록 (같은 자리 · 종류면 그대로)
+        int before = HuntZones.zoneList().size();
         for (FieldPlan.Site s : t.plan().sites("zone")) {
-            if (!todo.contains(islandOf(t, s.x(), s.z()))) continue;
             int x = (int) Math.floor(s.x());
             int z = (int) Math.floor(s.z());
             int y = t.surfaceAt(x, z) + 1;
-            if (HuntZones.addZoneAt(server, level, s.mob(), ZONE_COUNT, x, y, z) != null) zones++;
+            if (HuntZones.addZoneAt(server, level, s.mob(), ZONE_COUNT, x, y, z) != null && todo.contains(islandOf(t, s.x(), s.z()))) zones++;
         }
+        int addedZones = HuntZones.zoneList().size() - before;
+        if (addedZones > 0) Mmorpg.LOG.info("[field] {} hunt zones added (field.json)", addedZones);
         // NPC · 허수아비
         int npcs = 0;
         int dummies = 0;

@@ -169,6 +169,9 @@ public final class FieldTerrain {
                 case "town", "camp", "hamlet", "landmark" -> flat = s.r();
                 case "decor" -> flat = "grove".equals(s.build()) || "giant_fungus".equals(s.build()) ? 0 : s.r(); // 숲 · 큰 나무는 땅을 고르지 않음
                 case "tree" -> flat = Math.max(24, s.r() * 0.5);
+                // 2026-12-24 평지 사냥터 (사용자 "일반 몬스터 사냥터 늘리기 and 평지 사냥터로"): field.json 의 r (울타리 FieldHunt.A + 4 = 21) 이 있는 사냥터만
+                // 평평하게 — 강 · 논 · 다른 자리와 겹쳐 고를 수 없는 곳은 r 없음 (예전처럼 칸마다 제 땅 높이)
+                case "zone" -> flat = s.r();
                 case "boss" -> {
                     // 2026-12-19 지은 것 위의 자리 (y — 성벽 요새 테라스): 땅을 고르지 않음
                     if (s.y() > 0) continue;
@@ -183,7 +186,8 @@ public final class FieldTerrain {
             int y = (int) Math.round(Math.max(sea + 3, Math.min(sea + 60, rawHeight(s.x(), s.z()))));
             if (s.kind().equals("town")) y = sea + 9;
             if (s.kind().equals("tree")) y = treeInTown ? sea + 9 : sea + 12;
-            plots.add(new Plot(s.id(), s.kind(), s.x(), s.z(), flat, flat + Math.max(30, flat * 0.6), y));
+            double blend = s.kind().equals("zone") ? flat + 14 : flat + Math.max(30, flat * 0.6); // 2026-12-24 사냥터는 짧게 이음 (둘레 자리와 덜 겹치게)
+            plots.add(new Plot(s.id(), s.kind(), s.x(), s.z(), flat, blend, y));
         }
         // 다리: 두 섬 가운데를 잇는 줄에서 해안 → 해안, 다리 끝은 갑판 높이로 고름
         for (FieldPlan.Bridge b : plan.bridges) {

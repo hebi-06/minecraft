@@ -3880,16 +3880,16 @@
     "hudGap": 6,
     "sectorHold": 4,
     "goalEvery": 10,
-    "waveEvery": 40,
+    "waveEvery": 20,
     "beamEvery": 20,
     "beamRange": 96,
     "pingRange": 32,
     "arrive": 4,
     "wave": {
-      "from": 2.6,
-      "step": 1.7,
-      "count": 5,
-      "delay": 0.12
+      "from": 2.4,
+      "step": 1.6,
+      "count": 7,
+      "delay": 0.09
     },
     "bossHide": 46,
     "height": 6,
