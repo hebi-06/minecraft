@@ -60,6 +60,62 @@ public final class VanillaStats {
         });
         g.set(5, 4, VanillaGui.blank("§a스탯 트리", tip), tree);
         g.set(4, 4, VanillaGui.blank("§a스탯 트리", tip), tree);
+        resetButton(g, s);
+    }
+
+    /** 2026-12-24 스탯 초기화 값 (rules_more STAT_RESET — 레벨 × goldPerLevel, 올림 · min 이상) */
+    private static final Obj RESET = mmorpg.core.Rules.get().root().objOrNull("STAT_RESET");
+    /** 스탯 초기화를 한 번 누른 틱 (사람마다 — 이 안에 다시 누르면 초기화) */
+    private static final java.util.Map<java.util.UUID, Long> RESET_ARMED = new java.util.concurrent.ConcurrentHashMap<>();
+    static final int RESET_WINDOW = 100;
+
+    /** 스탯 초기화 골드 (레벨 lv) */
+    public static long resetCost(int lv) {
+        double per = RESET == null ? 0.2 : RESET.numOr("goldPerLevel", 0.2);
+        long min = RESET == null ? 1 : (long) RESET.numOr("min", 1);
+        return Math.max(min, (long) Math.ceil(Math.max(0, lv) * per - 1e-9));
+    }
+
+    /**
+     * 2026-12-24 스탯 초기화 (사용자 피드백 "스탯 초기화 넣기" · 카드 "골드를 냄"): 스탯 쪽 오른쪽 아래 칸 — 한 번 누르면 값 확인 (빨간 글), 5초 안에 다시 누르면 골드를
+     * 내고 찍은 스탯을 모두 포인트로 (RpgPlayers.reset). 찍은 것이 없으면 누를 일 없음
+     */
+    private static void resetButton(VanillaMenu.MenuGui g, StatSheet s) {
+        ServerPlayer sp = g.sp;
+        int spent = s.stat("str") + s.stat("dex") + s.stat("int") + s.stat("vit");
+        long cost = resetCost(sp.experienceLevel);
+        Long at = RESET_ARMED.get(sp.getUUID());
+        boolean armed = at != null && mmorpg.fabric.Tasks.now() - at <= RESET_WINDOW;
+        List<String> lore = new ArrayList<>();
+        lore.add("§7찍은 스탯 §f" + spent + "포인트§7를 모두 돌려받습니다");
+        lore.add("§7값 §6" + cost + " 골드 §8(레벨에 비례)");
+        lore.add("");
+        lore.add(spent <= 0 ? "§8찍은 스탯이 없습니다" : armed ? "§c§l한 번 더 누르면 초기화" : "§e누르면 확인");
+        GuiElement.ClickCallback cb = VanillaMenu.MenuGui.left(() -> {
+            if (spent <= 0) return;
+            Long a = RESET_ARMED.get(sp.getUUID());
+            if (a == null || mmorpg.fabric.Tasks.now() - a > RESET_WINDOW) {
+                RESET_ARMED.put(sp.getUUID(), mmorpg.fabric.Tasks.now());
+                g.refresh();
+                return;
+            }
+            RESET_ARMED.remove(sp.getUUID());
+            if (!mmorpg.fabric.economy.Wallet.pay(sp, mmorpg.core.Economy.Kind.GOLD, cost)) {
+                mmorpg.fabric.Notify.notify(sp, "§c골드가 모자랍니다 §7(" + cost + " 골드)", 60);
+                g.refresh();
+                return;
+            }
+            int n = mmorpg.fabric.RpgPlayers.reset(sp);
+            mmorpg.fabric.Notify.say(sp, "§e스탯을 초기화했습니다 §7— " + n + "포인트를 돌려받았습니다 (§6" + cost + " 골드§7)");
+            mmorpg.fabric.Notify.sound(sp, net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.6F, 0.8F);
+            g.refresh();
+        });
+        g.set(5, 8, VanillaGui.named(mmorpg.fabric.ui.UiIcons.of("reset"), armed ? "§c§l스탯 초기화?" : "§e스탯 초기화", lore), cb);
+    }
+
+    /** 시험용: 스탯 초기화 대기를 지움 */
+    public static void clearResetArm(ServerPlayer sp) {
+        RESET_ARMED.remove(sp.getUUID());
     }
 
     /**

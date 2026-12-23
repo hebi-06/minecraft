@@ -196,6 +196,21 @@ public final class RpgStorageTests {
         RpgGearTests.done(h, sp);
     }
 
+    /** 2026-12-24 스탯 초기화 값 (레벨 × 0.2 골드 · 올림 · 1 이상) · 되돌림 (찍은 스탯 → 포인트) */
+    @GameTest(maxTicks = 20)
+    public void statResetCostAndRefund(GameTestHelper h) {
+        h.assertTrue(mmorpg.fabric.vanilla.VanillaStats.resetCost(0) == 1 && mmorpg.fabric.vanilla.VanillaStats.resetCost(10) == 2
+                && mmorpg.fabric.vanilla.VanillaStats.resetCost(60) == 12, "costs " + mmorpg.fabric.vanilla.VanillaStats.resetCost(60));
+        ServerPlayer sp = player(h);
+        mmorpg.fabric.RpgPlayers.setStat(sp, "str", 7);
+        mmorpg.fabric.RpgPlayers.setStat(sp, "vit", 3);
+        int before = mmorpg.fabric.RpgData.of(sp).point();
+        int n = mmorpg.fabric.RpgPlayers.reset(sp);
+        mmorpg.fabric.RpgData d = mmorpg.fabric.RpgData.of(sp);
+        h.assertTrue(n == 10 && d.str() == 0 && d.vit() == 0 && d.point() == before + 10, "refund " + n + " points " + d.point());
+        RpgGearTests.done(h, sp);
+    }
+
     @GameTest(maxTicks = 20)
     public void storageCommands(GameTestHelper h) {
         ServerPlayer sp = player(h);

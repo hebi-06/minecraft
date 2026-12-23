@@ -1507,6 +1507,11 @@
     "fromLevel": 1,
     "toLevel": 60
   },
+  "STAT_RESET": {
+    "_comment": "2026-12-24 스탯 초기화 (사용자 피드백 '스탯 초기화 넣기' · 카드 '골드를 냄'): 값 = 레벨 × goldPerLevel (올림, min 이상) — 메뉴 스탯 쪽 오른쪽 아래 (fabric VanillaStats.resetButton)",
+    "goldPerLevel": 0.2,
+    "min": 1
+  },
   "BOSS_PARTY": {
     "_comment": "2026-12-24 파티별 보스 체력 (사용자 피드백 '파티별 보스 체력 개선' · 카드 '한 명마다 +100%'): 체력 = 혼자 기준 × (1 + perPlayer × (인원 − 1)), 월드 보스는 partySize 인원 기준 체력이라 (인원 몫) / (설정 인원 몫). 인원 = 결계가 닫힐 때 참가자 (fabric Bosses.partyHp)",
     "perPlayer": 1,
