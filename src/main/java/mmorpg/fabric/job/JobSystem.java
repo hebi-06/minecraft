@@ -227,6 +227,12 @@ public final class JobSystem {
 
     /** 직업 위력 P (지속 보정 전 — 유효 스탯 · 최고 레벨) */
     public static double power(ServerPlayer sp, Jobs.Job j) {
+        // 2026-12-24 직업 6 : 룬 4 (사용자 "룬을 비중을 내리고 직업 스킬의 비중을 늘리기" — core SkillShare.JOB). 회복 · 보호막은 최대 체력 비례라 그대로
+        return basePower(sp, j) * mmorpg.core.SkillShare.JOB;
+    }
+
+    /** 직업 몫 배율 없는 위력 (무기 특수 능력 — 직업 스킬이 아님) */
+    public static double basePower(ServerPlayer sp, Jobs.Job j) {
         // 2026-12-05 스탯 역할 2판 (core StatRoles): 직업 계수 스탯 (탱커 체력 · 힐러 · 마법 마력 · 나머지 힘 — 든 무기는 쓰지 않음)
         // 2026-12-23 완드 · 홀의 마력 (무기 주 능력치) 은 빼고 — 검 공격력이 직업 스킬에 안 들어가는 것과 같게 (RpgStats.skillStats)
         return Jobs.power(j, RpgStats.skillStats(sp), RpgCombat.weaponOf(sp.getMainHandItem()));

@@ -1507,6 +1507,11 @@
     "fromLevel": 1,
     "toLevel": 60
   },
+  "SKILL_SHARE": {
+    "_comment": "2026-12-24 직업 스킬 : 룬 몫 (사용자 '룬 너프' · '룬을 비중을 내리고 직업 스킬의 비중을 늘리기' · 카드 '직업 6 : 룬 4'): 직업 스킬 피해 × job · 룬 피해 × rune (회복 · 보호막 · 버프는 그대로). 측정 (CI 51441783514 RpgBalanceProbe — 20 ~ 60렙 합 직업 486.6 · 룬 613.7 /초) 에서 합은 같고 6 : 4 (core SkillShare)",
+    "job": 1.36,
+    "rune": 0.72
+  },
   "STAT_RESET": {
     "_comment": "2026-12-24 스탯 초기화 (사용자 피드백 '스탯 초기화 넣기' · 카드 '골드를 냄'): 값 = 레벨 × goldPerLevel (올림, min 이상) — 메뉴 스탯 쪽 오른쪽 아래 (fabric VanillaStats.resetButton)",
     "goldPerLevel": 0.2,

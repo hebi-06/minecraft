@@ -78,7 +78,7 @@ public final class RpgCommonSkillTests {
         Husk z = RpgElementTests.target(h, 0, 2, true);
         Husk far = RpgElementTests.target(h, 0, 6, true); // 3.5칸 밖
         StatTree.Skill k = StatTree.skill("cryo_pulse");
-        double want = RuneCast.power(sp, "int") * k.mult() * StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
+        double want = RuneCast.basePower(sp, "int") * k.mult() * StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
         int cd = (int) Math.round(k.cd() * 20 * StatTrees.cdMult(sp));
         List<RpgJobTests.Step> steps = new ArrayList<>();
         steps.add(new RpgJobTests.Step(1, () -> {

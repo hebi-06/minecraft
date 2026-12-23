@@ -101,7 +101,9 @@ public final class RpgVoidKnightTests {
         h.runAfterDelay(63, () -> {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 335000F && b.getHealth() == 335000F, "hp " + b.getHealth());
+            // 2026-12-24 파티 수 체력 (BOSS_PARTY — 공허의 기사는 4명 기준, 혼자면 1/4)
+            double hp = 335000 * Bosses.partyMult(Arena.BOSSES.obj(KEY), KEY, 1);
+            h.assertTrue(Math.abs(b.getMaxHealth() - hp) < 1 && Math.abs(b.getHealth() - hp) < 1, "hp " + b.getHealth() + " vs " + hp);
             h.assertTrue(enc.cast != null && "arrive".equals(enc.cast.id) && enc.immune, "arrives from the rift (immune)");
             // 제단 앞 (부른 사람 쪽으로 ALTAR_OFF 칸 — 가운데 제단 블록에 다리가 묻히지 않게)
             Vec3 front = new Vec3(c.x, c.y, c.z + BossVoidKnight.ALTAR_OFF);

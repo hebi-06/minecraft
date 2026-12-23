@@ -176,8 +176,10 @@ public final class RpgHelTests {
         h.runAfterDelay(63, () -> {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
-            float hp = (float) def().num("hp");
-            h.assertTrue(hp == 530000F && b.getMaxHealth() == hp && b.getHealth() == hp, "hp " + b.getHealth() + " / " + b.getMaxHealth() + " (rules " + hp + ")");
+            // 2026-12-24 파티 수 체력 (BOSS_PARTY — 헬은 6명 기준, 혼자면 1/6)
+            float hp = (float) (def().num("hp") * Bosses.partyMult(def(), KEY, 1));
+            h.assertTrue(def().num("hp") == 530000 && Math.abs(b.getMaxHealth() - hp) < 1 && Math.abs(b.getHealth() - hp) < 1,
+                    "hp " + b.getHealth() + " / " + b.getMaxHealth() + " (rules × party " + hp + ")");
             h.assertTrue(enc.cast != null && "arrive".equals(enc.cast.id) && enc.immune, "rises from the mist (immune)");
             // 제단 앞 (부른 사람 쪽으로 ALTAR_OFF 칸 — 가운데 제단 블록에 묻히지 않게)
             Vec3 front = new Vec3(c.x, c.y, c.z + BossHel.ALTAR_OFF);

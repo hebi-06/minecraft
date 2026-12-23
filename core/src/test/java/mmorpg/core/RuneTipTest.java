@@ -39,6 +39,11 @@ public final class RuneTipTest {
         return Stats.effectiveStats(b, Map.of(), 0);
     }
 
+    /** 2026-12-24 룬 피해 툴팁 숫자 (룬 몫 SkillShare.RUNE 곱함 — 직업 6 : 룬 4) */
+    private static String dm(double v) {
+        return RuneTip.fmt(v * SkillShare.RUNE);
+    }
+
     private static List<String> plain(List<String> lines) {
         List<String> out = new ArrayList<>();
         for (String l : lines) out.add(RuneTip.plain(l));
@@ -121,7 +126,7 @@ public final class RuneTipTest {
                     double P = Runes.runePower(even, fam) * treeMult * Runes.damageScale(r); // 0.49.0 유틸 값 · 시간 보정 (툴팁 숫자에 들어감)
                     double total = Runes.runeTotalMult(d);
                     if (!strike && !body && total > 0) {
-                        String want = "총 피해 " + RuneTip.fmt(P * RuneBreak.coef(lv) * total);
+                        String want = "총 피해 " + RuneTip.fmt(P * RuneBreak.coef(lv) * total * SkillShare.RUNE);
                         check(p.stream().anyMatch(l -> l.startsWith("⚔ " + want)), id + " total '" + want + "' in " + all);
                     }
                     // 0.49.0 피해 보정 줄: 유틸 값 (유틸이 있는 피해 룬 · 평타 강화) · 시간 보정 (선딜 · 지속 — 피해 룬만, 평타 강화 없음)
@@ -135,8 +140,8 @@ public final class RuneTipTest {
                     String ap = "+" + Js.str(Math.round((am - 1) * 100)) + "%";
                     boolean areaLine = am > 1 + 1e-9 && (all.contains(Runes.areaName(Runes.areaKind(r)) + " " + ap) || all.contains("범위 보정 " + ap));
                     check(areaLine == (am > 1 + 1e-9 && (strike || total > 0)), id + " area line " + Runes.areaKind(r) + " in " + all);
-                    if (strike && d.truthy("bonus")) check(all.contains("평타마다 +" + RuneTip.fmt(P * RuneBreak.coef(lv) * d.num("bonus"))), id + " strike bonus");
-                    if (body && total > 0) check(all.contains("쓸 때 충격파 " + RuneTip.fmt(P * RuneBreak.coef(lv) * total)), id + " body shockwave");
+                    if (strike && d.truthy("bonus")) check(all.contains("평타마다 +" + RuneTip.fmt(P * RuneBreak.coef(lv) * d.num("bonus") * SkillShare.RUNE)), id + " strike bonus");
+                    if (body && total > 0) check(all.contains("쓸 때 충격파 " + RuneTip.fmt(P * RuneBreak.coef(lv) * total * SkillShare.RUNE)), id + " body shockwave");
                     // 초월: 3 · 6돌 줄 (그 단계의 총 피해)
                     if (RuneBreak.tiered(r)) {
                         check(all.contains("초월 돌파 (3돌 · 6돌)"), id + " tier head");
@@ -145,7 +150,7 @@ public final class RuneTipTest {
                             String star = (lv >= t ? RuneBreak.STAR : RuneBreak.STAR_EMPTY) + t + "돌 ";
                             check(p.stream().anyMatch(l -> l.startsWith(star)), id + " tier " + t + " line");
                             if (!strike && !body && tt > 0) {
-                                String want = star + "총 피해 " + RuneTip.fmt(P * RuneBreak.coef(t) * tt);
+                                String want = star + "총 피해 " + RuneTip.fmt(P * RuneBreak.coef(t) * tt * SkillShare.RUNE);
                                 check(p.stream().anyMatch(l -> l.startsWith(want)), id + " tier total '" + want + "'");
                             }
                         }
@@ -163,10 +168,10 @@ public final class RuneTipTest {
         // 0.49.0 빙결 2초 −20% × 시간 보정 (선딜 0.85초 · 장판 · 4초 넘게 → 최대 ×1.3) → 2026-11-17 한정 룬끼리 밸런스: 유틸 값 × 36/32 (재사용 맞춤 — 22.5%),
         // 예산은 34 그대로 (사용자 "얼음 여왕의 분노는 신급 기술 … 살짝 더 좋게" — 32/36 맞춤을 되돌림)
         double gS = Runes.damageScale(rune("glacier", "transcend"));
-        check(near(gS, (1 - 0.2 * 36 / 32.0) * 1.3 * 0.95) && gl.contains("⚔ 총 피해 " + RuneTip.fmt(1428 * gS))
+        check(near(gS, (1 - 0.2 * 36 / 32.0) * 1.3 * 0.95) && gl.contains("⚔ 총 피해 " + dm(1428 * gS))
                 // 2026-12-23 보이는 단위 ×250 (숫자가 길어 나눔이 다음 줄로 갈 수 있음 — "+ " 로 이어짐)
-                && (gl.contains("  얼음 " + RuneTip.fmt(126 * gS) + " × 8번 + 빙하 붕괴 " + RuneTip.fmt(420 * gS))
-                        || gl.contains("  얼음 " + RuneTip.fmt(126 * gS) + " × 8번") && gl.contains("  + 빙하 붕괴 " + RuneTip.fmt(420 * gS)))
+                && (gl.contains("  얼음 " + dm(126 * gS) + " × 8번 + 빙하 붕괴 " + dm(420 * gS))
+                        || gl.contains("  얼음 " + dm(126 * gS) + " × 8번") && gl.contains("  + 빙하 붕괴 " + dm(420 * gS)))
                 && gl.contains("유틸 −23% · 시간 보정 +30% 포함")
                 && gl.contains("조준한 곳 반지름 6칸 얼음 필드 · 0.7초마다")
                 && gl.contains("필드 안 적마다 발밑에서 거대한 얼음이 솟음") && gl.contains("빙결: 같은 적 3번 → 2초") && gl.get(0).equals("재사용 32초 · 한정 · 원소 얼음 −5%")
@@ -174,16 +179,16 @@ public final class RuneTipTest {
         // 2026-11-18 보스 파쇄 (사용자 "파쇄 피해 넣기"): 빙결 차례 (8 ÷ 3 = 2번) 마다 34 × 0.225 ÷ 0.775 ÷ 2 — 보스에게 준 피해 = 가치 그대로
         double sh = Runes.bossShatter(rune("glacier", "transcend").def(), Runes.utilCost(rune("glacier", "transcend")));
         check(near(sh, 34 * 0.225 / 0.775 / 2) && Runes.bossShatterTurns(rune("glacier", "transcend").def()) == 2
-                && near((34 + sh * 2) * gS, 34 * 1.3 * 0.95) && gl.contains("파쇄: 보스는 얼지 않고 +" + RuneTip.fmt(42 * sh * gS) + " × 2번"), "glacier boss shatter: " + gl);
+                && near((34 + sh * 2) * gS, 34 * 1.3 * 0.95) && gl.contains("파쇄: 보스는 얼지 않고 +" + dm(42 * sh * gS) + " × 2번"), "glacier boss shatter: " + gl);
         check(Runes.bossShatterTurns(RuneBreak.def(rune("glacier", "transcend"), 6)) == 4
                 && near(Runes.bossShatter(RuneBreak.def(rune("glacier", "transcend"), 6), 0.225), 53 * 0.225 / 0.775 / 4)
                 && near(Runes.bossShatter(rune("endless", "transcend").def(), 0.225), 0), "shatter 6 turns · only glacier");
-        check(glj.contains("☆3돌 총 피해 " + RuneTip.fmt(42 * 1.3 * 42 * gS)) && glj.contains("얼음 필드 6 → 7칸") && glj.contains("거대한 얼음 8 → 10번")
-                && glj.contains("빙결 2 → 2.5초") && glj.contains("☆6돌 총 피해 " + RuneTip.fmt(42 * 1.6 * 53 * gS)) && glj.contains("빙결 2.5 → 3초"), "glacier tiers: " + glj);
+        check(glj.contains("☆3돌 총 피해 " + dm(42 * 1.3 * 42 * gS)) && glj.contains("얼음 필드 6 → 7칸") && glj.contains("거대한 얼음 8 → 10번")
+                && glj.contains("빙결 2 → 2.5초") && glj.contains("☆6돌 총 피해 " + dm(42 * 1.6 * 53 * gS)) && glj.contains("빙결 2.5 → 3초"), "glacier tiers: " + glj);
         String gl6 = joined(RuneTip.detail(rune("glacier", "transcend"), 6, v42("glacier"))).replace("\n  + ", " + "); // 2026-12-23 나뉜 줄을 이어 봄
         // 2026-11-29 6돌 둘째 타격 (again 0.5 — 빙하 붕괴 13 을 둘로: 첫째 13 ÷ 1.5 · 둘째 = 첫째 × 0.5 — 2026-12-20 무너지는 왕관 → 얼음 여왕의 창)
-        check(gl6.contains("⚔ 총 피해 " + RuneTip.fmt(42 * 1.6 * 53 * gS)) && gl6.contains("얼음 " + RuneTip.fmt(42 * 1.6 * 40.0 / 12 * gS) + " × 12번 + 빙하 붕괴 " + RuneTip.fmt(42 * 1.6 * 13 / 1.5 * gS))
-                && gl6.contains("얼음 여왕의 창 " + RuneTip.fmt(42 * 1.6 * 13 * 0.5 / 1.5 * gS))
+        check(gl6.contains("⚔ 총 피해 " + dm(42 * 1.6 * 53 * gS)) && gl6.contains("얼음 " + dm(42 * 1.6 * 40.0 / 12 * gS) + " × 12번 + 빙하 붕괴 " + dm(42 * 1.6 * 13 / 1.5 * gS))
+                && gl6.contains("얼음 여왕의 창 " + dm(42 * 1.6 * 13 * 0.5 / 1.5 * gS))
                 && gl6.contains("반지름 8칸 얼음 필드") && gl6.contains("같은 적 3번 → 3초"),
                 "glacier 6: " + gl6);
 
@@ -193,14 +198,14 @@ public final class RuneTipTest {
         List<String> hl = plain(RuneTip.detail(rune("helheim", "transcend"), 0, v42("helheim")));
         String hlj = String.join("\n", hl);
         double hS = Runes.damageScale(rune("helheim", "transcend"));
-        check(near(hS, 0.8 * 1.3 * 1.125) && hl.get(0).equals("재사용 36초 · 한정") && hl.contains("⚔ 총 피해 " + RuneTip.fmt(42 * 34 * hS))
-                && hlj.contains("망자의 손 " + RuneTip.fmt(105 * hS) + " × 8번") && hlj.contains("영혼의 폭풍 " + RuneTip.fmt(588 * hS))
+        check(near(hS, 0.8 * 1.3 * 1.125) && hl.get(0).equals("재사용 36초 · 한정") && hl.contains("⚔ 총 피해 " + dm(42 * 34 * hS))
+                && hlj.contains("망자의 손 " + dm(105 * hS) + " × 8번") && hlj.contains("영혼의 폭풍 " + dm(588 * hS))
                 && hlj.contains("유틸 −20%") && hlj.contains("조준한 곳 반지름 7칸 · 그 뒤에 헬헤임의 문이 솟아 열림") && hlj.contains("0.5초마다 망자의 손이 적을 붙잡아 문 앞으로 끌어감")
                 && hlj.contains("보스: 끌려가지 않는 대신 피해 +25%"), "helheim: " + hl);
-        check(hlj.contains("☆3돌 총 피해 " + RuneTip.fmt(42 * 1.3 * 42 * hS)) && hlj.contains("망자의 손 8 → 10번") && hlj.contains("☆6돌 총 피해 " + RuneTip.fmt(42 * 1.6 * 53 * hS))
+        check(hlj.contains("☆3돌 총 피해 " + dm(42 * 1.3 * 42 * hS)) && hlj.contains("망자의 손 8 → 10번") && hlj.contains("☆6돌 총 피해 " + dm(42 * 1.6 * 53 * hS))
                 && hlj.contains("망자의 손 범위 8 → 9칸"), "helheim tiers: " + hlj);
         String hl6 = joined(RuneTip.detail(rune("helheim", "transcend"), 6, v42("helheim")));
-        check(hl6.contains("⚔ 총 피해 " + RuneTip.fmt(42 * 1.6 * 53 * hS)) && hl6.contains("반지름 9칸") && hl6.contains("× 12번"), "helheim 6: " + hl6);
+        check(hl6.contains("⚔ 총 피해 " + dm(42 * 1.6 * 53 * hS)) && hl6.contains("반지름 9칸") && hl6.contains("× 12번"), "helheim 6: " + hl6);
 
         // 0.20.0 심연의 낙인 (적 약화 — 피해 없음): 적이 받는 피해 + · 주는 피해 − (스탯 합 125: 0돌 20% · 3돌 26% · 6돌 32%)
         // → 2026-11-18 사용자 "곱 유지 · 낙인 낮춤": 적이 받는 피해만 × 0.75 (15 · 19.5 · 24%)
@@ -234,25 +239,25 @@ public final class RuneTipTest {
         Runes.Rune meteor = rune("int", "transcend");
         String m0 = joined(RuneTip.detail(meteor, 0, vm));
         double mS = Runes.damageScale(meteor); // 0.49.0 띄움 −5% × 선딜 1.5초 +30% (한 방이라 지속 0)
-        check(near(mS, 0.95 * 1.3 * 0.95) && m0.contains("⚔ 총 피해 " + RuneTip.fmt(1344 * mS)) && m0.contains("유틸 −5% · 시간 보정 +30% 포함")
+        check(near(mS, 0.95 * 1.3 * 0.95) && m0.contains("⚔ 총 피해 " + dm(1344 * mS)) && m0.contains("유틸 −5% · 시간 보정 +30% 포함")
                 && m0.contains("불붙음 5초 · 띄움")
                 && m0.contains(StatRoles.runeLevel() ? "피해 = 레벨 비례 (스탯과 상관없음)" : "마력 계수 1.0 · 다른 스탯 0.85"), "meteor 0: " + m0);
         // 2026-11-17 초월 돌파 피해 줄 (3돌 ×1.22 · 6돌 ×1.56): 운석 3돌 33 (+ 불바다 2 × 3초) · 6돌 44 (+ 6)
-        check(m0.contains("☆3돌 총 피해 " + RuneTip.fmt(42 * 1.3 * 33 * mS)) && m0.contains("운석 범위 6 → 7.5칸") && m0.contains("떨어진 자리 3초 불바다 (1초마다 " + RuneTip.fmt(42 * 1.3 * 2 * mS) + ")"),
+        check(m0.contains("☆3돌 총 피해 " + dm(42 * 1.3 * 33 * mS)) && m0.contains("운석 범위 6 → 7.5칸") && m0.contains("떨어진 자리 3초 불바다 (1초마다 " + dm(42 * 1.3 * 2 * mS) + ")"),
                 "meteor tier 3 numbers: " + m0);
-        check(m0.contains("☆6돌 총 피해 " + RuneTip.fmt(42 * 1.6 * 44 * mS)) && !m0.contains("운석 피해") && !m0.contains("→ " + RuneTip.fmt(42 * 1.6 * 44 * mS)), "meteor tier 6 total (no mult line): " + m0);
+        check(m0.contains("☆6돌 총 피해 " + dm(42 * 1.6 * 44 * mS)) && !m0.contains("운석 피해") && !m0.contains("→ " + dm(42 * 1.6 * 44 * mS)), "meteor tier 6 total (no mult line): " + m0);
         String m6 = joined(RuneTip.detail(meteor, 6, vm));
-        check(m6.contains("⚔ 총 피해 " + RuneTip.fmt(42 * 1.6 * 44 * mS)) && m6.contains("돌파 ★★★★★★ 6/6 · 계수 ×1.6") && m6.contains("기절 1초"), "meteor 6: " + m6);
+        check(m6.contains("⚔ 총 피해 " + dm(42 * 1.6 * 44 * mS)) && m6.contains("돌파 ★★★★★★ 6/6 · 계수 ×1.6") && m6.contains("기절 1초"), "meteor 6: " + m6);
         // 천붕 6돌: 한 번 더 (2026-11-17 28% — 3돌부터 배율 39, 6돌 39 × 1.28 ≈ 50)
         String hf = joined(RuneTip.detail(rune("str", "transcend"), 6, new RuneTip.Viewer(stats(125, 0, 0, 0), 1, 250)));
-        check(hf.contains("◆ 검이 한 번 더 꽂힘 (겨눈 곳 · " + RuneTip.fmt(42 * 1.6 * 39 * 0.28 * Runes.damageScale(rune("str", "transcend"))) + ")"), "heavenFall echo: " + hf);
+        check(hf.contains("◆ 검이 한 번 더 꽂힘 (겨눈 곳 · " + dm(42 * 1.6 * 39 * 0.28 * Runes.damageScale(rune("str", "transcend"))) + ")"), "heavenFall echo: " + hf);
         // 0.17.0 무간참역 → 2026-11-17 도감 메모 ("모든 틱 데미지가 같은 데미지로 … 쿨타임 증가 40초 … 데미지 증가"): 베기 10 + 마무리 일섬 = 같은 배율 11번 (34 ÷ 11),
         // 재사용 40초 · 예산 × 40/36 (scale), 영역 줄, 6돌 기절
         List<String> en = plain(RuneTip.detail(rune("endless", "transcend"), 0, v42("endless")));
         double eS = Runes.damageScale(rune("endless", "transcend")); // 유틸 없음 × (선딜 0.8초 · 장판 · 4초 넘게 → 최대 ×1.3) × 40/36
         double eEach = 42 * 34 / 11.0;
         String enj = String.join("\n", en);
-        check(near(eS, 1.3 * 1.1111) && enj.contains("총 피해 " + RuneTip.fmt(eEach * 11 * eS)) && enj.contains("베기 " + RuneTip.fmt(eEach * eS) + " × 11번 · 마무리 일섬까지")
+        check(near(eS, 1.3 * 1.1111) && enj.contains("총 피해 " + dm(eEach * 11 * eS)) && enj.contains("베기 " + dm(eEach * eS) + " × 11번 · 마무리 일섬까지")
                 && en.contains("영역 반지름 8칸 · 0.5초마다 영역 안 모든 적")
                 && en.get(0).equals("재사용 40초 · 한정") && en.stream().anyMatch(l -> l.contains(StatRoles.runeLevel() ? "피해 = 레벨 비례 (스탯과 상관없음)" : "적용 = 네 스탯의 합 × 1.0")),
                 "endless: " + en);
@@ -261,17 +266,17 @@ public final class RuneTipTest {
         check(plain(RuneTip.detail(rune("yggdrasil", "transcend"), 0, v42("yggdrasil"))).get(0).startsWith("재사용 48초 · 한정"), "yggdrasil cd 48");
         check(plain(RuneTip.detail(rune("abyss", "transcend"), 0, v42("abyss"))).get(0).startsWith("재사용 42초 · 한정"), "abyss cd 42");
         String en6 = joined(RuneTip.detail(rune("endless", "transcend"), 6, v42("endless")));
-        check(en6.contains("총 피해 " + RuneTip.fmt(42 * 1.6 * 53 * eS)) && en6.contains("기절 1초") && en6.contains("영역 반지름 12칸") && !en6.contains("하늘 가르기"), "endless 6: " + en6);
+        check(en6.contains("총 피해 " + dm(42 * 1.6 * 53 * eS)) && en6.contains("기절 1초") && en6.contains("영역 반지름 12칸") && !en6.contains("하늘 가르기"), "endless 6: " + en6);
         // 0.18.0 대지 가르기: 대검 16 (먼저) + 여진 3 × 6 (P 42 → 672 + 126 × 6번), 균열 줄 (앞으로 14칸 · 폭 5칸), 6돌 20칸 · 폭 7칸 · 기절
         List<String> te = plain(RuneTip.detail(rune("terra", "transcend"), 0, v42("terra")));
         String tej = String.join("\n", te);
         // 2026-11-17 도감 메모 ("유틸 띄움 삭제 … 소량의 쿨타임 증가로 인한 데미지 증가"): 띄움 없음 · 재사용 40초 · 예산 × 40/36 (scale 1.1111)
         double tS = Runes.damageScale(rune("terra", "transcend")); // (선딜 1.2초 · 장판 → 최대 ×1.3) × 원소 바위 −5% × 40/36
-        check(near(tS, 1.3 * 0.95 * 1.1111) && tej.contains("⚔ 총 피해 " + RuneTip.fmt(1428 * tS)) && tej.contains("대검 " + RuneTip.fmt(672 * tS) + " + 여진 " + RuneTip.fmt(126 * tS) + " × 6번")
+        check(near(tS, 1.3 * 0.95 * 1.1111) && tej.contains("⚔ 총 피해 " + dm(1428 * tS)) && tej.contains("대검 " + dm(672 * tS) + " + 여진 " + dm(126 * tS) + " × 6번")
                 && te.contains("앞으로 14칸 균열 (폭 5칸) 안 모든 적")
                 && te.contains("대검이 내려친 뒤 0.5초마다 여진") && te.get(0).equals("재사용 40초 · 한정 · 원소 바위 −5%") && !tej.contains("띄움"), "terra: " + te);
         String te6 = joined(RuneTip.detail(rune("terra", "transcend"), 6, v42("terra")));
-        check(te6.contains("⚔ 총 피해 " + RuneTip.fmt(42 * 1.6 * 53 * tS)) && te6.contains("기절 1초") && te6.contains("앞으로 20칸 균열 (폭 7칸)") && !te6.contains("지맥 폭발"),
+        check(te6.contains("⚔ 총 피해 " + dm(42 * 1.6 * 53 * tS)) && te6.contains("기절 1초") && te6.contains("앞으로 20칸 균열 (폭 7칸)") && !te6.contains("지맥 폭발"),
                 "terra 6: " + te6);
         // 적월 강림 6돌: 나눔이 길면 다음 줄 (이어지는 줄은 "+ ")
         List<String> cm = plain(RuneTip.detail(rune("reaper", "transcend"), 6, new RuneTip.Viewer(stats(0, 84, 0, 41), 1, 131)));
@@ -298,8 +303,10 @@ public final class RuneTipTest {
         // 0.50.0 범위 보정: 평타에 덧붙임 = 단일 +15% (63.1 × 1.15 = 72.6) — 유틸과 한 줄
         // 2026-12-23 보이는 단위 ×250 (Units): 평타마다 72.6 × HP · 12번 합 871 × HP (반올림 1% 안)
         java.util.regex.Matcher bm = java.util.regex.Pattern.compile("⚔ 평타마다 \\+([0-9,.]+) \\(12번 합 \\+([0-9,.]+)\\)").matcher(bb);
-        boolean bbNums = bm.find() && Math.abs(Double.parseDouble(bm.group(1).replace(",", "")) - 72.6 * Units.HP) <= 72.6 * Units.HP * 0.01
-                && Math.abs(Double.parseDouble(bm.group(2).replace(",", "")) - 871 * Units.HP) <= 871 * Units.HP * 0.01;
+        // 2026-12-24 룬 몫 (SkillShare.RUNE) 곱함
+        double bb1 = 72.6 * Units.HP * SkillShare.RUNE, bb12 = 871 * Units.HP * SkillShare.RUNE;
+        boolean bbNums = bm.find() && Math.abs(Double.parseDouble(bm.group(1).replace(",", "")) - bb1) <= bb1 * 0.01
+                && Math.abs(Double.parseDouble(bm.group(2).replace(",", "")) - bb12) <= bb12 * 0.01;
         check(bbNums && bb.contains("유틸 −10% · 단일 +15% 포함") && bb.indexOf("유틸 −10%") > bb.indexOf("⚔ 평타마다")
                 && bb.contains(StatRoles.runeLevel() ? "피해 = 레벨 비례 (스탯과 상관없음)" : "적용 = 가장 높은 스탯 × 1.0"), "blood blade (0.49.0 평타 흡혈 −10% · 0.50.0 단일 +15%): " + bb);
         // 신체 강화 일반: 효과 한 줄 · 피해 없음 → 기준 줄은 내 스탯만
@@ -344,7 +351,7 @@ public final class RuneTipTest {
                     double total = Runes.runeTotalMult(RuneBreak.def(r, lv));
                     if (!strike && !body && total > 0) {
                         double P = Runes.runePower(even, fam) * treeMult * Runes.damageScale(r);
-                        check(all.contains("⚔ 총 피해 " + RuneTip.fmt(P * RuneBreak.coef(lv) * total)), id + " total " + all);
+                        check(all.contains("⚔ 총 피해 " + RuneTip.fmt(P * RuneBreak.coef(lv) * total * SkillShare.RUNE)), id + " total " + all);
                     }
                 }
             }

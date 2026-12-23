@@ -131,10 +131,10 @@ public final class RpgMonsterTests {
             h.assertTrue(f != null && f.player() == sp, "fight with the hitter");
             float before = sp.getHealth();
             h.runAfterDelay(2, () -> {
-                // 다친 이름표: 아래 줄 체력 막대 20칸 (17/19 → 초록 18 · 회색 2 — 2026-12-23 허수아비 체력 19)
-                String want = "§eLv.1 §f허수아비\n§a" + "|".repeat(18) + "§8||";
+                // 다친 이름표: 아래 줄 체력 막대 그림 (2026-12-24 rpg:nbar — 17/19 → 48칸 중 43칸 · 2026-12-23 허수아비 체력 19)
+                String want = "§eLv.1 §f허수아비\n" + Monsters.BAR_MARK + Math.round(17 / 19.0 * Monsters.NBAR_INNER);
                 h.assertTrue(want.equals(Monsters.labelOf(m)), "hurt label " + Monsters.labelOf(m));
-                h.assertTrue(label.getText().getString().equals(BedrockText.toJava(want)), "label entity updated " + label.getText().getString());
+                h.assertTrue(label.getText().getString().equals(Monsters.labelComponent(want).getString()), "label entity updated " + label.getText().getString());
                 h.assertTrue(m.getDisplayName().getString().equals(BedrockText.toJava("§eLv.1 §f허수아비")), "name stays the first line " + m.getDisplayName().getString());
             });
             h.runAfterDelay(20, () -> {
@@ -309,14 +309,15 @@ public final class RpgMonsterTests {
         h.assertTrue(RuneKit.isUndead(draugr) && !RuneKit.isUndead(nix), "draugr is undead (paladin rune 1.5x)");
         h.assertTrue(!draugr.getType().builtInRegistryHolder().is(EntityTypeTags.BURN_IN_DAYLIGHT), "draugr does not burn in daylight");
         h.assertTrue(Kit.hasFamily(nix, "rpg_monster") && Kit.hasFamily(nix, "nix") && !Kit.hasFamily(nix, "monster"), "families as entity tags");
-        // 체력 막대 20칸: 절반 넘게 초록, 1/4 넘게 노랑, 그 아래 빨강 (살아 있으면 최소 1칸)
+        // 2026-12-24 체력 막대 그림 (사용자 "바코드 모양이 싼티남" — rpg:nbar 48칸 한 글자): 채운 칸 = 비율 × 48 (살아 있으면 최소 1칸)
         Monsters.Kind sk = Monsters.kind("scarecrow");
         h.assertTrue(Monsters.monsterLabel(sk, 30, 30).equals("§eLv.1 §f허수아비"), "full hp: one line");
-        h.assertTrue(Monsters.monsterLabel(sk, 16, 30).endsWith("\n§a" + "|".repeat(11) + "§8" + "|".repeat(9)), "green " + Monsters.monsterLabel(sk, 16, 30));
-        h.assertTrue(Monsters.monsterLabel(sk, 10, 30).endsWith("\n§e" + "|".repeat(7) + "§8" + "|".repeat(13)), "yellow " + Monsters.monsterLabel(sk, 10, 30));
-        h.assertTrue(Monsters.monsterLabel(sk, 5, 30).endsWith("\n§c" + "|".repeat(3) + "§8" + "|".repeat(17)), "red " + Monsters.monsterLabel(sk, 5, 30));
-        h.assertTrue(Monsters.monsterLabel(sk, 0.1, 30).endsWith("\n§c|§8" + "|".repeat(19)) && Monsters.monsterLabel(sk, 0, 30).endsWith("\n§c§8" + "|".repeat(20)),
+        h.assertTrue(Monsters.barFill(Monsters.monsterLabel(sk, 16, 30)) == 26 && Monsters.barFill(Monsters.monsterLabel(sk, 10, 30)) == 16
+                && Monsters.barFill(Monsters.monsterLabel(sk, 5, 30)) == 8, "bar fill " + Monsters.monsterLabel(sk, 16, 30));
+        h.assertTrue(Monsters.barFill(Monsters.monsterLabel(sk, 0.1, 30)) == 1 && Monsters.barFill(Monsters.monsterLabel(sk, 0, 30)) == 0,
                 "min 1 bar while alive, 0 when dead");
+        String glyph = Monsters.labelComponent(Monsters.monsterLabel(sk, 16, 30)).getString();
+        h.assertTrue(glyph.endsWith("\n" + (char) ('\uE700' + 26)), "bar glyph " + glyph);
         near(h, Monsters.damageTextHeight(sk), Math.min(1.92 * 0.62, 0.92), 1e-6, "damage text height (scarecrow)");
         near(h, Monsters.damageTextHeight(Monsters.kind("troll")), 3.57 * 0.62, 1e-6, "damage text height (troll)");
         h.runAfterDelay(65, () -> {

@@ -165,7 +165,7 @@ public final class WeaponPowers {
                 hit.add(e);
             }
             Jobs.Job job = JobSystem.job(sp);
-            double power = job == null ? 0 : JobSystem.power(sp, job);
+            double power = job == null ? 0 : JobSystem.basePower(sp, job); // 2026-12-24 직업 몫 배율 없이 (무기 능력)
             bursting = true;
             try {
                 ElementSystem.with(element, power, true, () -> {

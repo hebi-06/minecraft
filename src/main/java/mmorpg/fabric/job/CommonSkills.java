@@ -224,7 +224,7 @@ public final class CommonSkills {
                 return false;
             }
         }
-        double P = RuneCast.power(sp, k.stat());
+        double P = RuneCast.basePower(sp, k.stat()); // 2026-12-24 룬 몫 배율 없이 (공통 스킬은 룬이 아님)
         Object prevEl = ElementSystem.enter(k.attack() ? k.element() : null, P, false);
         String prevLib = Tasks.lib(libName(k.stat()));
         int prevOwner = RuneKit.enter(sp);

@@ -134,6 +134,12 @@ public final class RuneCast {
 
     /** 룬 위력 P (runePower — 실제 스탯: 찍은 스탯 + 룬 버프) */
     public static double power(ServerPlayer sp, String family) {
+        // 2026-12-24 직업 6 : 룬 4 (사용자 "룬 너프" · "룬을 비중을 내리고 직업 스킬의 비중을 늘리기" — core SkillShare.RUNE, 툴팁 RuneTip 도 같은 배율)
+        return basePower(sp, family) * mmorpg.core.SkillShare.RUNE;
+    }
+
+    /** 룬 몫 배율 없는 위력 (공통 스킬 — 스탯 트리 스킬은 룬도 직업도 아님) */
+    public static double basePower(ServerPlayer sp, String family) {
         // 2026-12-05 스탯 역할 2판 (core StatRoles — 사용자 "룬 스킬에 마력계수 공격력 계수 다시 삭제하고 레벨비례 데미지로"): 레벨 비례 (무기는 쓰지 않음)
         return Runes.runePower(RpgStats.effective(sp), family, RpgCombat.weaponOf(sp.getMainHandItem()));
     }

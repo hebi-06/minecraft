@@ -226,7 +226,7 @@ public final class RuneTip {
     /** 피해: 단계 lv 의 위력 × mult (스탯을 모르면 "위력×mult") */
     private static String dmg(Ctx c, double mult, int lv) {
         if (Double.isNaN(c.pBase())) return "위력×" + Js.str(Math.round(mult * Runes.damageScale(c.r()) * 100) / 100.0);
-        return fmt(c.pBase() * RuneBreak.coef(lv) * mult);
+        return fmt(c.pBase() * RuneBreak.coef(lv) * mult * SkillShare.RUNE); // 2026-12-24 직업 6 : 룬 4 (룬 피해 × SkillShare.RUNE — 실제 피해와 같게)
     }
 
     private static String dmg(Ctx c, double mult) {
