@@ -143,7 +143,7 @@ public final class RpgMountTests {
         h.assertTrue(Mounts.summon(sp) && sp.getVehicle() instanceof RpgMount, "summoned");
         RpgMount m = (RpgMount) sp.getVehicle();
         RpgMount.DRIVE_FOR_TEST.add(sp.getUUID());
-        h.assertTrue(m.isLocalInstanceAuthoritative(), "server drives");
+        h.assertTrue(m.serverDriven(), "server drives");
         h.runAfterDelay(3, () -> {
             Vec3 start = m.position();
             RpgMount.onInput(sp, new Input(true, false, false, false, false, false, false));

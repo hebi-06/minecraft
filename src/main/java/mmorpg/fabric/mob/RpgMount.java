@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -63,7 +64,11 @@ public class RpgMount extends BedrockMob implements PlayerRideableJumping {
     @Override
     public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel) manager.tick(this);
+        if (level() instanceof ServerLevel) {
+            if (getControllingPassenger() instanceof Player p && driver(p) instanceof ServerPlayer d && !isRemoved()) driveOnServer(d);
+            else driveVx = driveVy = driveVz = 0;
+            manager.tick(this);
+        }
     }
 
     // ------------------------------------------------------------ 몰기 (말과 같음 — AbstractHorse)
@@ -136,11 +141,61 @@ public class RpgMount extends BedrockMob implements PlayerRideableJumping {
         return DRIVE_FOR_TEST.contains(sp.getUUID()) || mmorpg.fabric.vanilla.VanillaClients.isVanilla(sp) ? sp : null;
     }
 
-    /** 서버가 모는 사람이 탔으면 서버가 움직임 (그 밖은 바닐라대로 — 모드 클라이언트는 클라이언트가 몲) */
-    @Override
-    public boolean isLocalInstanceAuthoritative() {
-        if (!level().isClientSide() && getControllingPassenger() instanceof Player p && driver(p) != null) return true;
-        return super.isLocalInstanceAuthoritative();
+    /** 서버가 모는 사람이 탔는지 */
+    public boolean serverDriven() {
+        return !level().isClientSide() && getControllingPassenger() instanceof Player p && driver(p) != null;
+    }
+
+    /** 서버가 몰 때 빠르기: 이동 속도 값 × 이것 = 한 틱에 가는 칸 (말 이동 속도 0.3375 → 초당 약 14.5칸과 같은 자리) */
+    static final double DRIVE_SPEED = 2.15;
+    /** 서버가 몰 때의 속도 (바닐라는 플레이어가 탄 탈것의 속도를 서버에서 쓰지 않으므로 따로) */
+    private double driveVx;
+    private double driveVy;
+    private double driveVz;
+
+    /**
+     * 서버가 몰기 (틱 끝 — 바닐라는 플레이어가 탄 탈것을 클라이언트 몫으로 보아 서버에서 움직이지 않음): 앞뒤 · 옆 키 → 보는 쪽 (탄 사람이 보는 쪽 —
+     * tickRidden) 으로 가속 (반씩 다가감 — 부드럽게 서고 출발), 땅이면 모아 둔 뜀 (pendingJump), 공중이면 중력. 오르는 높이 · 막힘은 move 가 (걸어 오르는 높이)
+     */
+    private void driveOnServer(ServerPlayer driver) {
+        Input in = INPUTS.get(driver.getUUID());
+        float x = 0F;
+        float z = 0F;
+        if (in != null) {
+            x = ((in.left() ? 1F : 0F) - (in.right() ? 1F : 0F)) * 0.5F;
+            z = (in.forward() ? 1F : 0F) - (in.backward() ? 1F : 0F);
+            if (z < 0) z *= 0.25F;
+        }
+        double speed = getAttributeValue(Attributes.MOVEMENT_SPEED) * DRIVE_SPEED;
+        float yaw = getYRot() * Mth.DEG_TO_RAD;
+        double sin = Mth.sin(yaw);
+        double cos = Mth.cos(yaw);
+        double tx = (x * cos - z * sin) * speed;
+        double tz = (z * cos + x * sin) * speed;
+        driveVx = driveVx * 0.5 + tx * 0.5;
+        driveVz = driveVz * 0.5 + tz * 0.5;
+        if (Math.abs(driveVx) < 1e-3) driveVx = 0;
+        if (Math.abs(driveVz) < 1e-3) driveVz = 0;
+        if (onGround()) {
+            if (driveVy < 0) driveVy = 0;
+            if (pendingJump > 0) {
+                driveVy = getJumpPower(pendingJump);
+                if (z > 0) {
+                    driveVx += -0.4F * Mth.sin(yaw) * pendingJump;
+                    driveVz += 0.4F * Mth.cos(yaw) * pendingJump;
+                }
+                pendingJump = 0;
+            }
+        } else {
+            driveVy = (driveVy - 0.08) * 0.98;
+        }
+        if (driveVx == 0 && driveVz == 0 && driveVy == 0 && onGround()) return;
+        move(MoverType.SELF, new Vec3(driveVx, driveVy, driveVz));
+        if (verticalCollision && driveVy > 0) driveVy = 0;
+        if (horizontalCollision) {
+            driveVx *= 0.5;
+            driveVz *= 0.5;
+        }
     }
 
     /** 뜀 키: 땅에서 누르는 동안 모으고 (틱마다 10 — 0.5초면 100) 떼면 뜀 (모드 클라이언트의 뛰기 막대와 같은 세기 셈) */
