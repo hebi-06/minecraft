@@ -155,7 +155,7 @@ public final class RpgArtifactTests {
         h.assertFalse(ArtifactSystem.totals(sp).containsKey("critDmg"), "transcend bracelet at 45: no bonus " + ArtifactSystem.totals(sp));
         sp.setExperienceLevels(50);
         mmorpg.fabric.RpgPlayers.checkLevelUp(sp); // 레벨이 오르면 (RpgPlayers.update) 다시 셈
-        h.assertTrue(ArtifactSystem.totals(sp).getOrDefault("critDmg", 0.0) == 12, "50렙: bonus " + ArtifactSystem.totals(sp));
+        h.assertTrue(ArtifactSystem.totals(sp).getOrDefault("critDmg", 0.0) == 4, "50렙: bonus (2026-12-23 초월 팔찌 치명타 피해 4) " + ArtifactSystem.totals(sp));
         RpgGearTests.done(h, sp);
     }
 
@@ -195,7 +195,7 @@ public final class RpgArtifactTests {
             }
             int ring = ArtifactCraft.slotOf("ring", "common");
             Forms.answer(sp, ring, null);
-            h.assertTrue(chest(sp) != null && chest(sp).title().contains("장신구 만들기") && body(sp).contains("공격력 +1%"), "confirm: " + body(sp));
+            h.assertTrue(chest(sp) != null && chest(sp).title().contains("장신구 만들기") && body(sp).contains("공격력 · 마력 +1.5%"), "confirm (2026-12-23 반지 1.5 · 장비 이름) " + body(sp));
             Forms.answer(sp, 11, null);
             h.assertTrue(body(sp).contains("재료 부족") && body(sp).contains("실버 20") && body(sp).contains("멧돼지 엄니 6"), "lack: " + body(sp));
             Item tusk = Icon.itemById("rpg:loot_boar");

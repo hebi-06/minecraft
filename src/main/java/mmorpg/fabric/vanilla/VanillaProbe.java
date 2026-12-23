@@ -79,6 +79,9 @@ final class VanillaProbe {
     private static int artBefore, runesBefore;
     /** 2026-12-23 장비 칸 시험: 바꿔 낀 무기가 간 가방 칸 · 처음 낀 무기 */
     private static int swapAt = -1;
+    /** 2026-12-23 둘째 바꿀 칸 (같은 직업 무기) · 그 무기 ID */
+    private static int swapAt2 = -1;
+    private static String altId = "";
     private static ItemStack weaponBefore = ItemStack.EMPTY;
     /** 2026-12-23 운영자 장비 꺼내기 창 장면 전의 가방 (끝에 되돌림) · 든 칸 · 받은 레바테인 검 수 */
     private static ItemStack[] gearSnap = new ItemStack[0];
@@ -1046,39 +1049,67 @@ final class VanillaProbe {
                 next(p, 4801, 20);
             }
             case 4801 -> {
-                // 2026-12-23 장비 칸 (사용자 "무기도 방어구처럼 장착하는 형식으로"): 가방의 활을 메뉴에서 누르면 무기 칸 (핫바 9번) 에 끼고 칼은 그 가방 칸으로
-                RpgWeaponItem bow = null;
+                // 2026-12-23 장비 칸 (사용자 "무기도 방어구처럼 장착하는 형식으로"): 가방의 무기를 메뉴에서 누르면 무기 칸 (핫바 9번) 에 끼고 예전 무기는 그 가방 칸으로.
+                // 2026-12-23 직업 무기만 (사용자 "해당하는 직업이 아니면 해당 무기를 못 장착하고 … 해당하는 무기가 아닙니다"): 검사가 활을 누르면 거절 · 다른 칼은 낌
+                weaponBefore = p.getInventory().getItem(mmorpg.fabric.gear.Equipment.SLOT).copy();
+                mmorpg.core.Weapon held = mmorpg.fabric.RpgCombat.weaponOf(weaponBefore);
+                RpgWeaponItem bow = null, alt = null;
                 for (RpgWeaponItem w : RpgItems.WEAPONS) {
-                    if (!w.weapon().type().equals("bow") || !mmorpg.fabric.RpgCombat.levelLackOf(p, w.weapon()).isEmpty()) continue;
-                    if (bow == null || w.weapon().level() > bow.weapon().level()) bow = w;
+                    if (!mmorpg.fabric.RpgCombat.levelLackOf(p, w.weapon()).isEmpty()) continue;
+                    if (w.weapon().type().equals("bow") && (bow == null || w.weapon().level() > bow.weapon().level())) bow = w;
+                    if (held != null && w.weapon().type().equals(held.type()) && !w.weapon().id().equals(held.id())
+                            && (alt == null || w.weapon().level() > alt.weapon().level())) alt = w;
                 }
                 swapAt = -1;
-                for (int i = 9; i < 36 && swapAt < 0; i++) if (p.getInventory().getItem(i).isEmpty()) swapAt = i;
-                weaponBefore = p.getInventory().getItem(mmorpg.fabric.gear.Equipment.SLOT).copy();
+                swapAt2 = -1;
+                for (int i = 9; i < 36 && swapAt2 < 0; i++) {
+                    if (!p.getInventory().getItem(i).isEmpty()) continue;
+                    if (swapAt < 0) swapAt = i;
+                    else swapAt2 = i;
+                }
+                altId = alt == null ? "" : alt.weapon().id();
                 check("equip lock applies to the vanilla probe", mmorpg.fabric.gear.Equipment.locked(p) && !weaponBefore.isEmpty());
+                check("job weapon rule: " + (mmorpg.fabric.job.JobSystem.job(p) == null ? "-" : mmorpg.fabric.job.JobSystem.job(p).id()) + " may not use a bow · may use another " + (held == null ? "-" : held.type()),
+                        bow != null && !mmorpg.fabric.job.JobSystem.weaponAllowed(p, bow.weapon()) && alt != null && mmorpg.fabric.job.JobSystem.weaponAllowed(p, alt.weapon()));
                 if (bow != null && swapAt >= 0) p.getInventory().setItem(swapAt, new ItemStack(bow));
+                if (alt != null && swapAt2 >= 0) p.getInventory().setItem(swapAt2, new ItemStack(alt));
                 next(p, 4802, 12); // 메뉴의 가방 그림은 5틱마다 맞춤
             }
             case 4802 -> {
-                say(p, "slot " + VanillaMenu.invIndex(Math.max(9, swapAt)));
+                say(p, "slot " + VanillaMenu.invIndex(Math.max(9, swapAt))); // 활 → 거절
+                next(p, 48021, 15);
+            }
+            case 48021 -> {
+                net.minecraft.world.entity.player.Inventory inv = p.getInventory();
+                mmorpg.core.Weapon bowLeft = mmorpg.fabric.RpgCombat.weaponOf(inv.getItem(Math.max(9, swapAt)));
+                check("wrong job weapon refused (bow stays in the bag · weapon unchanged)", bowLeft != null && bowLeft.type().equals("bow")
+                        && ItemStack.isSameItemSameComponents(inv.getItem(mmorpg.fabric.gear.Equipment.SLOT), weaponBefore));
+                log("wrong weapon text: " + mmorpg.fabric.job.JobSystem.wrongWeaponText(p));
+                say(p, "shot 15e_equip_wrong_weapon");
+                next(p, 48022, 10);
+            }
+            case 48022 -> {
+                say(p, "slot " + VanillaMenu.invIndex(Math.max(9, swapAt2))); // 다른 칼 → 낌
                 next(p, 4803, 15);
             }
             case 4803 -> {
                 net.minecraft.world.entity.player.Inventory inv = p.getInventory();
                 mmorpg.core.Weapon now = mmorpg.fabric.RpgCombat.weaponOf(inv.getItem(mmorpg.fabric.gear.Equipment.SLOT));
-                check("weapon equipped from the menu (slot 9 = bow · old weapon to the bag · slot 9 held)", now != null && now.type().equals("bow") && swapAt >= 0
-                        && ItemStack.isSameItemSameComponents(inv.getItem(swapAt), weaponBefore) && inv.getSelectedSlot() == mmorpg.fabric.gear.Equipment.SLOT);
+                check("weapon equipped from the menu (slot 9 = the other job weapon · old weapon to the bag · slot 9 held)", now != null && now.id().equals(altId)
+                        && swapAt2 >= 0 && ItemStack.isSameItemSameComponents(inv.getItem(swapAt2), weaponBefore) && inv.getSelectedSlot() == mmorpg.fabric.gear.Equipment.SLOT);
                 mmorpg.fabric.CombatPowers.Sheet c = mmorpg.fabric.CombatPowers.of(p);
-                check("total spec follows the equipped bow", c.weapon() != null && c.weapon().type().equals("bow"));
+                check("total spec follows the equipped weapon", c.weapon() != null && c.weapon().id().equals(altId));
                 say(p, "shot 15e_equip_weapon_swap");
                 next(p, 4804, 20);
             }
             case 4804 -> {
-                say(p, "slot " + VanillaMenu.invIndex(Math.max(9, swapAt))); // 다시 칼로
+                say(p, "slot " + VanillaMenu.invIndex(Math.max(9, swapAt2))); // 다시 처음 무기로
                 next(p, 4805, 15);
             }
             case 4805 -> {
                 check("weapon swapped back", ItemStack.isSameItemSameComponents(p.getInventory().getItem(mmorpg.fabric.gear.Equipment.SLOT), weaponBefore));
+                if (swapAt >= 0) p.getInventory().setItem(swapAt, ItemStack.EMPTY);
+                if (swapAt2 >= 0) p.getInventory().setItem(swapAt2, ItemStack.EMPTY);
                 say(p, "close");
                 next(p, 4806, 15);
             }

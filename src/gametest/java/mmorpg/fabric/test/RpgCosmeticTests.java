@@ -130,14 +130,15 @@ public final class RpgCosmeticTests {
         int before = gold(sp);
         h.assertTrue(CosmeticDefs.get("angel_wings").price() > before, "wings cost more than left");
         h.assertTrue(Cosmetics.buy(sp, "angel_wings") != null && gold(sp) == before && !Cosmetics.owns(sp, "angel_wings"), "not enough money");
-        // 무기 스킨: 종류마다 하나 (다른 종류는 그대로)
+        // 무기 스킨: 2026-12-23 사용자 "스킨을 어떤 무기라도 하나를 끼우면 그 스킨이 모든 무기에 적용" — 하나만 (마지막에 낀 것이 모든 종류에)
         Cosmetics.give(sp, "sakura_sword");
         Cosmetics.give(sp, "frost_bow");
         h.assertTrue(Cosmetics.equip(sp, "sakura_sword") == null && Cosmetics.equip(sp, "frost_bow") == null, "equip skins");
         Look l = Cosmetics.look(sp);
-        h.assertTrue("sakura_sword".equals(l.weaponSkin("sword")) && "frost_bow".equals(l.weaponSkin("bow")) && l.weaponSkin("axe") == null, "per type " + l);
+        h.assertTrue("frost_bow".equals(l.weaponSkin("sword")) && "frost_bow".equals(l.weaponSkin("bow")) && "frost_bow".equals(l.weaponSkin("axe"))
+                && l.weapon().size() == 1, "one skin for every weapon " + l);
         h.assertTrue(Cosmetics.clear(sp, "weapon", "sword") == null && Cosmetics.look(sp).weaponSkin("sword") == null
-                && "frost_bow".equals(Cosmetics.look(sp).weaponSkin("bow")), "clear one weapon type");
+                && Cosmetics.look(sp).weaponSkin("bow") == null, "clear the weapon skin (every type)");
         Cosmetics.equip(sp, "sakura_sword");
         h.assertTrue(Cosmetics.clear(sp, "weapon", null) == null && Cosmetics.look(sp).weapon().isEmpty(), "clear weapon without type = all types");
         // 벗기 · 다시 입기
@@ -180,7 +181,8 @@ public final class RpgCosmeticTests {
         Look l = s.look();
         h.assertTrue("crown".equals(l.get("head")) && l.get("back") == null && l.get("aura") == null && l.get("title") == null && l.get("legs") == null,
                 "sanitized slots " + l);
-        h.assertTrue("sakura_sword".equals(l.weaponSkin("sword")) && l.weaponSkin("bow") == null, "sanitized weapon " + l);
+        h.assertTrue("sakura_sword".equals(l.weaponSkin("sword")) && "sakura_sword".equals(l.weaponSkin("bow")) && l.weapon().size() == 1,
+                "sanitized weapon (one entry — every type, 2026-12-23) " + l);
         Props.set(sp, Cosmetics.DATA, "not json");
         h.assertTrue(Cosmetics.state(sp).owned().isEmpty() && Cosmetics.look(sp).isEmpty(), "broken record = empty");
         // Look JSON 왕복
