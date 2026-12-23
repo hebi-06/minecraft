@@ -226,7 +226,7 @@ public final class StorageWindow {
         StorageData d = StorageData.of(sp);
         int p = page < 0 ? d.last() : page;
         if (p >= d.unlocked()) {
-            Notify.notify(sp, "§c" + Storage.label(p + 1) + "는 아직 잠겨 있습니다 §7(/창고 사기)", 60);
+            Notify.notify(sp, "§c" + Storage.label(p + 1) + "는 아직 잠겨 있습니다 §7(" + (StorageNet.canShow(sp) ? "/창고 사기" : "메뉴 → 창고에서 사기") + ")", 60);
             p = d.last();
         }
         d.last = p;
@@ -241,7 +241,7 @@ public final class StorageWindow {
         sp.awardStat(net.minecraft.stats.Stats.OPEN_ENDERCHEST);
         if (chest == null) EnderWindow.openFx(sp);
         else blockFx(chestLevel, chest);
-        if (!mod) Notify.say(sp, "§d엔더 창고 §f" + Storage.label(p + 1) + " §7— 다른 상자: /창고 번호 · 다음 상자 사기: /창고 사기");
+        if (!mod) Notify.say(sp, "§d엔더 창고 §f" + Storage.label(p + 1) + " §7— 다른 상자 · 상자 사기: §f메뉴 (Shift + F) → 창고");
         return true;
     }
 

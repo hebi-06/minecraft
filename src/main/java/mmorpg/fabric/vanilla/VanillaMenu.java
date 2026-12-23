@@ -38,7 +38,12 @@ import java.util.function.Consumer;
 public final class VanillaMenu {
     private VanillaMenu() {}
 
-    public enum Page { HOME, STATS, EQUIP, SKILLS, TREE, GACHA, COSMETIC, MAP }
+    public enum Page { HOME, STATS, EQUIP, SKILLS, TREE, GACHA, COSMETIC, MAP, RELIC, STORAGE }
+
+    /** 위 탭 없는 전용 창 (뽑기 · 꾸미기 · 지도 · 아티팩트 판 · 창고 고르기 — 줄 0 에 돌아가기 · 닫기) */
+    static boolean ownWindow(Page p) {
+        return p == Page.GACHA || p == Page.COSMETIC || p == Page.MAP || p == Page.RELIC || p == Page.STORAGE;
+    }
 
     /** 홈 타일 그림 (VanillaPack 이 rpg:vtile/&lt;이름&gt; 아이템 모델로 — 게임 아이템 그림, 칸 밖까지 1.5배) */
     public static final Map<String, String> TILES = new LinkedHashMap<>();
@@ -149,6 +154,11 @@ public final class VanillaMenu {
         int treeSel = -1;
         int treeTop = -1;
         long treeArm;
+        /** 아티팩트 판 쪽 (2026-12-23): 고른 칸 (-1 = 첫 빈 칸) */
+        int relicSel = -1;
+        /** 창고 고르기 쪽: 사려고 한 번 누른 상자 (0 = 없음) · 그때 (틱) */
+        int storeArm;
+        long storeArmAt;
         /** 가방 자리에 비춘 가방 (진짜 가방과 다르면 다시 비춤) */
         private final ItemStack[] mirrored = new ItemStack[36];
         private int ticks;
@@ -170,6 +180,7 @@ public final class VanillaMenu {
                 keyPick = null;
                 gachaConfirm = 0;
                 cosArm = null;
+                storeArm = 0;
                 SkillFx.playFor(sp, "ui.button.click", 1.7, 0.3);
             }
             page = p;
@@ -188,8 +199,10 @@ public final class VanillaMenu {
                 case GACHA -> gachaConfirm > 0 ? VanillaGui.Bg.GACHA_CONFIRM : VanillaGui.Bg.GACHA;
                 case COSMETIC -> VanillaGui.Bg.COSMETIC;
                 case MAP -> VanillaGui.Bg.MAP;
+                case RELIC -> VanillaGui.Bg.RELIC;
+                case STORAGE -> VanillaGui.Bg.STORAGE;
             });
-            if (page != Page.GACHA && page != Page.COSMETIC && page != Page.MAP) tabs(); // 뽑기 · 꾸미기 · 지도는 전용 창 (위 탭 없음)
+            if (!ownWindow(page)) tabs(); // 뽑기 · 꾸미기 · 지도 · 아티팩트 판 · 창고는 전용 창 (위 탭 없음)
             if (showsBag()) mirrorBag();
             switch (page) {
                 case HOME -> home(t);
@@ -200,6 +213,8 @@ public final class VanillaMenu {
                 case GACHA -> VanillaGacha.render(this, t);
                 case COSMETIC -> VanillaCosmeticPage.render(this, t);
                 case MAP -> VanillaWorldMap.render(this, t);
+                case RELIC -> VanillaRelicPage.render(this, t);
+                case STORAGE -> VanillaStoragePage.render(this, t);
             }
             setTitle(t.build());
         }
@@ -234,6 +249,7 @@ public final class VanillaMenu {
             switch (page) {
                 case SKILLS -> VanillaSkillBar.inventoryClick(this, slot, type);
                 case EQUIP -> VanillaEquip.inventoryClick(this, slot, type);
+                case RELIC -> VanillaRelicPage.inventoryClick(this, slot, type);
                 default -> {
                 }
             }
@@ -268,7 +284,7 @@ public final class VanillaMenu {
             Page[] pages = {Page.HOME, Page.STATS, Page.EQUIP, Page.SKILLS};
             for (int i = 0; i < 4; i++) {
                 Page p = pages[i];
-                boolean on = page == p || ((page == Page.GACHA || page == Page.COSMETIC) && p == Page.HOME) || (page == Page.TREE && p == Page.STATS);
+                boolean on = page == p || (ownWindow(page) && p == Page.HOME) || (page == Page.TREE && p == Page.STATS);
                 ItemStack icon = VanillaGui.blank((on ? "§6" : "§f") + tabs[i][0], List.of("§7" + tabs[i][1]));
                 GuiElement.ClickCallback cb = left(() -> show(p));
                 set(0, 2 * i, icon, cb);
@@ -291,14 +307,18 @@ public final class VanillaMenu {
             tile(5, 3, "gacha", "§d뽑기", "§7룬 뽑기 전용 창 (1회 · " + mmorpg.core.Gacha.multi() + "회)", () -> show(Page.GACHA));
 
             quick(0, "§e퀘스트", "§7받은 퀘스트 · 진행 · 이야기 일지", p -> RpgNet.statAction(p, "quest"));
-            quick(1, "§d창고", "§7엔더 창고 (큰 상자 5개)", p -> RpgNet.statAction(p, "ender"));
+            // 2026-12-23 사용자 "창고 늘리는것도 안되고 있고" — 모드 없는 클라이언트는 상자 고르기 · 사기를 명령어로만 했음 → 창고 고르기 창
+            set(5, 1, VanillaGui.blank("§d창고", List.of("§7엔더 창고 (큰 상자 " + mmorpg.core.Storage.chests() + "개)", "§7상자 고르기 · 다음 상자 사기", "", "§e눌러서 열기")),
+                    left(() -> show(Page.STORAGE)));
             // 2026-12-21 칸 3 = 세계 지도 (탈것 고르기는 탈것 단추 우클릭)
             set(5, 2, VanillaGui.blank("§6탈것", List.of("§7고른 탈것을 불러 탐 · 타고 있으면 돌려보냄", "", "§e좌클릭 §7부르기 · 돌려보내기", "§e우클릭 §7탈것 고르기")),
                     (slot, click, action, gui) -> closeThen(p -> RpgNet.statAction(p, click.isRight ? "mount_select" : "mount")));
             // 2026-12-22 사용자 "메뉴창에서 하는 TP는 해당 섬 위치 이동으로" — 섬 안 이동 (다른 섬은 항구의 뱃사공 · 세계 지도)
             set(5, 3, VanillaGui.blank("§b이동", List.of("§7이 섬 안 주요 장소로 바로 이동", "§7마을 · 항구 · 사냥터 · 보스 제단 · 지금 퀘스트", "§7다른 섬으로는 §b항구의 뱃사공", "", "§e눌러서 열기")),
                     left(() -> closeThen(mmorpg.fabric.field.IslandTravel::open)));
-            quick(4, "§6유물", "§7꽂은 유물 요약 (채팅)", mmorpg.fabric.relic.RelicSystem::open);
+            // 2026-12-23 사용자 "아티팩트도 바꾸는게 안되고 있음" — 예전엔 채팅 요약뿐 → 아티팩트 판 창 (꽂기 · 빼기 · 자리 바꾸기 · 스탯 줄)
+            set(5, 4, VanillaGui.blank("§6아티팩트 판", List.of("§73 × 3 판에 아티팩트 꽂기 · 빼기 · 자리 바꾸기", "§7칸마다 스탯 줄 고르기 · 켜진 패시브", "", "§e눌러서 열기")),
+                    left(() -> show(Page.RELIC)));
             set(5, 5, VanillaGui.blank("§a스탯 트리", List.of("§7스탯마다 열리는 칸 · 고를 갈래", "", "§e눌러서 열기")), left(() -> show(Page.TREE)));
             set(5, 6, VanillaGui.blank("§d꾸미기", List.of("§7무기 스킨 · 갑옷 숨기기 · 스킨 · 머리 · 등 장식 · 오라 · 칭호", "", "§e눌러서 열기")),
                     left(() -> show(Page.COSMETIC)));

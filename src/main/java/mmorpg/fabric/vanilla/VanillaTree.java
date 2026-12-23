@@ -408,21 +408,26 @@ public final class VanillaTree {
         select(g, tabs.get(Math.floorMod(at + d, tabs.size())));
     }
 
-    /** 합계 탭: 나무 판에 보너스 종류 여덟 (줄 1 · 3 의 칸 1 · 3 · 5 · 7 — 그림, 바로 아래 줄에 값 · 이름은 설명 상자) */
+    /**
+     * 합계 탭: 나무 판에 보너스 종류 (줄 1 · 3 — 그림, 바로 아래 줄에 값 · 이름은 설명 상자). 여덟까지는 칸 1 · 3 · 5 · 7, 아홉 ~ 열은 칸 0 · 2 · 4 · 6 · 8
+     * (2026-12-23 최대 체력 % 가 들어와 열 — 예전엔 여덟째 뒤 (재사용 대기) 가 잘렸음). 값 글자는 판 안으로 (양 끝 칸).
+     */
     private static void sum(VanillaMenu.MenuGui g, VanillaGui.Title t) {
         ServerPlayer sp = g.sp;
         Map<String, Double> all = StatTrees.totals(sp);
-        int k = 0;
-        for (Map.Entry<String, StatTree.Kind> e : StatTree.kinds().entrySet()) {
-            if (k >= 8) break;
-            int r = k < 4 ? 1 : 3, col = 1 + 2 * (k % 4);
+        List<Map.Entry<String, StatTree.Kind>> kinds = new java.util.ArrayList<>(StatTree.kinds().entrySet());
+        int per = kinds.size() > 8 ? 5 : 4;
+        for (int k = 0; k < Math.min(2 * per, kinds.size()); k++) {
+            Map.Entry<String, StatTree.Kind> e = kinds.get(k);
+            int r = k < per ? 1 : 3, col = per == 5 ? 2 * (k % 5) : 1 + 2 * (k % 4);
             double v = all.getOrDefault(e.getKey(), 0.0);
             boolean has = v != 0;
             String value = has ? StatTree.bonusText(e.getKey(), v).replace(e.getValue().name(), "").trim() : "0";
             g.set(r, col, VanillaGui.ui("kind_" + e.getKey() + (has ? "" : "_locked"), (has ? "§f" : "§8") + e.getValue().name() + " §f" + value,
                     List.of("§7" + e.getValue().desc())), null);
-            t.numCenter(VanillaGui.cellMid(col), VanillaGui.rowLine(r + 1), value, has ? VanillaGui.CREAM : VanillaGui.DIM);
-            k++;
+            int half = (VanillaGui.numWidth(value) - 1) / 2;
+            int cx = Math.max(10 + half, Math.min(166 - half, VanillaGui.cellMid(col)));
+            t.numCenter(cx, VanillaGui.rowLine(r + 1), value, has ? VanillaGui.CREAM : VanillaGui.DIM);
         }
     }
 

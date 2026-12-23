@@ -120,6 +120,13 @@ public final class HuntZones {
         Props.setWorld(server, W_ZONES, Json.stringify(out));
     }
 
+    /** 2026-12-23 세계를 다시 만들 때 (FieldRegen — 섬 자리를 옮김): 사냥터 기록을 모두 지움 (섬 준비가 새 자리에 다시 놓음) */
+    public static void clearAll(MinecraftServer s) {
+        Props.setWorld(s, W_ZONES, null);
+        zones = null;
+        DUE_AT.clear();
+    }
+
     /** 다시 읽게 (시험용) */
     public static void forgetZones() {
         zones = null;

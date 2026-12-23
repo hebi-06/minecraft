@@ -952,8 +952,10 @@ public final class RpgGearTests {
         mmorpg.fabric.gear.WeaponData.set(frost, List.of(new ArmorGear.Sub("critDmg", 2.0)));
         sp.setItemInHand(InteractionHand.MAIN_HAND, frost);
         ArmorSystem.armorTick(sp);
-        h.assertTrue(Math.abs(ArmorSystem.total(sp, "cdr") - 3.9) < 1e-6 && Math.abs(ArmorSystem.total(sp, "critDmg") - 2.0) < 1e-6, "frost sword: cooldown 3.9 · crit damage 2 "
-                + ArmorSystem.totals(sp));
+        // 2026-12-23 주옵션 × 1.2 (서리 4 → 4.8 · 30렙 배율) — 값은 규칙에서
+        double frostMain = mmorpg.core.WeaponConcepts.mainValue(mmorpg.core.WeaponConcepts.get("frost"), 30);
+        h.assertTrue(Math.abs(ArmorSystem.total(sp, "cdr") - frostMain) < 1e-6 && Math.abs(ArmorSystem.total(sp, "critDmg") - 2.0) < 1e-6, "frost sword: cooldown "
+                + frostMain + " · crit damage 2 " + ArmorSystem.totals(sp));
         // 요구 레벨이 모자란 무기 (레바테인 60렙) 는 더하지 않음
         ItemStack high = new ItemStack(RpgItems.byId("rpg:sword_laevateinn_l60"));
         mmorpg.fabric.gear.WeaponData.set(high, List.of());
@@ -965,12 +967,15 @@ public final class RpgGearTests {
         mmorpg.fabric.gear.WeaponData.set(lae, List.of());
         sp.setItemInHand(InteractionHand.MAIN_HAND, lae);
         ArmorSystem.armorTick(sp);
-        h.assertTrue(Math.abs(ArmorSystem.total(sp, "atk") - 14.0) < 1e-6 && ArmorSystem.total(sp, "matk") == 0, "laevateinn sword: attack 14% " + ArmorSystem.totals(sp));
+        double laeMain = mmorpg.core.WeaponConcepts.mainValue(mmorpg.core.WeaponConcepts.get("laevateinn"), 40);
+        h.assertTrue(laeMain > 14 && Math.abs(ArmorSystem.total(sp, "atk") - laeMain) < 1e-6 && ArmorSystem.total(sp, "matk") == 0, "laevateinn sword: attack "
+                + laeMain + "% " + ArmorSystem.totals(sp));
         ItemStack wand = new ItemStack(RpgItems.byId("rpg:wand_laevateinn_l40"));
         mmorpg.fabric.gear.WeaponData.set(wand, List.of());
         sp.setItemInHand(InteractionHand.MAIN_HAND, wand);
         ArmorSystem.armorTick(sp);
-        h.assertTrue(Math.abs(ArmorSystem.total(sp, "matk") - 14.0) < 1e-6 && ArmorSystem.total(sp, "atk") == 0, "laevateinn wand: magic 14% " + ArmorSystem.totals(sp));
+        h.assertTrue(Math.abs(ArmorSystem.total(sp, "matk") - laeMain) < 1e-6 && ArmorSystem.total(sp, "atk") == 0, "laevateinn wand: magic " + laeMain + "% "
+                + ArmorSystem.totals(sp));
         // 깡공 (강철 40렙): 주옵션 없음 · 기본 공격력은 예전 일반 40렙 칼 × 1.08, 예전 조합 무기는 아무것도 없음
         Weapon steel = Weapons.conceptWeapon("sword", "steel", 40);
         Weapon old = Weapons.weaponFrom("sword", 40, "common");

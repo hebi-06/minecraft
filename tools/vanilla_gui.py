@@ -1385,6 +1385,84 @@ def crystal(c, cx, base):
     c.rect(cx - 7, base + 3, cx + 7, base + 3, GOLD_DK)
 
 
+# ------------------------------------------------------------------ 2026-12-23 아티팩트 판 · 창고 고르기 (모드 없는 클라이언트 — VanillaRelicPage · VanillaStoragePage)
+#
+# 사용자 "창고 늘리는것도 안되고 있고 아티팩트도 바꾸는게 안되고 있음": 모드 없는 클라이언트는 아티팩트 판을 채팅 요약으로만 · 창고는 명령어 (/창고 사기 · 번호) 로만
+# 다뤄서 고칠 길이 없었음 → 메뉴 쪽 둘. 위 탭 없음 (뽑기 · 꾸미기처럼 전용 창) · 줄 0: 돌아가기 (0, 0) · 닫기 (0, 8).
+
+def page_head(c):
+    """전용 창 공통: 안쪽 판 · 돌아가기 · 닫기 단추"""
+    thin_frame(c, 3, 15, MW - 4, 126, PANEL_HI, edge=GOLD_LO, r=2, glow=(88, 70, 96, GLOW, 0.45))
+    button(c, cell_x(0) + 1, cell_y(0) + 1, cell_x(0) + 16, cell_y(0) + 16, tint=(120, 104, 70))
+    icon(c, art.QUICK["left"], cell_x(0) + 3, cell_y(0) + 3, CREAM)
+    button(c, cell_x(8) + 1, cell_y(0) + 1, cell_x(8) + 16, cell_y(0) + 16, tint=(150, 50, 50))
+    icon(c, art.QUICK["close"], cell_x(8) + 3, cell_y(0) + 3, GOLD_HI)
+
+
+def menu_relic():
+    """아티팩트 판: 가운데 3 × 3 (칸 3 ~ 5 · 줄 1 ~ 3 — 금 테 판 · 칸 받침 · 이웃 사이 점선), 왼쪽 스탯 줄 여덟 (칸 0 ~ 1 · 줄 1 ~ 4 — 고른 칸의 줄),
+    오른쪽 패시브 (칸 7 ~ 8 · 줄 1 ~ 4), 줄 5: 빼기 (3) · 합계 (4) · 도움말 (5). 아래 판: 진짜 가방 (아티팩트를 누르면 고른 칸에 꽂음 · 있던 것과 바꿈)"""
+    c = frame(None, inv=True, tabs=False)
+    page_head(c)
+    x0, y0, x1, y1 = cell_x(3) - 7, cell_y(1) - 7, cell_x(5) + 24, cell_y(3) + 24
+    gold_frame(c, x0, y0, x1, y1, (16, 16, 34))
+    glow(c, (x0 + x1) // 2, (y0 + y1) // 2, 36, (110, 80, 170), 0.55, box=(x0 + 2, y0 + 2, x1 - 2, y1 - 2))
+    magic_circle(c, (x0 + x1) / 2, (y0 + y1) / 2, 26, col=(150, 120, 210), mid=(110, 86, 170), lo=(70, 56, 120), hi=(210, 190, 255), a=0.35)
+    for r in range(1, 4):
+        for col in range(3, 5):
+            dotted_h(c, cell_x(col) + 18, cell_x(col + 1) - 1, mid_y(r), GOLD_LO)
+    for col in range(3, 6):
+        for r in range(1, 3):
+            dotted_v(c, mid_x(col), cell_y(r) + 18, cell_y(r + 1) - 1, GOLD_LO)
+    for r in range(1, 4):
+        for col in range(3, 6):
+            socket(c, col, r, color=GOLD_MID)
+    # 스탯 줄 (칸 0 ~ 1 · 줄 1 ~ 4) · 패시브 (칸 7 ~ 8 · 줄 1 ~ 4)
+    for (ca, cb) in ((0, 1), (7, 8)):
+        thin_frame(c, cell_x(ca) - 3, cell_y(1) - 3, cell_x(cb) + 20, cell_y(4) + 20, PANEL_LO, edge=GOLD_DK, r=2)
+        for r in range(1, 5):
+            for col in (ca, cb):
+                slot(c, col, r)
+    # 줄 5: 빼기 · 합계 · 도움말
+    for (col, key, tint) in ((3, "remove", (150, 60, 60)), (4, "sum", (60, 100, 150)), (5, "help", (90, 90, 120))):
+        button(c, cell_x(col) + 1, cell_y(5) + 1, cell_x(col) + 16, cell_y(5) + 16, tint=tint)
+        icon(c, art.QUICK[key], cell_x(col) + 3, cell_y(5) + 3, GOLD_HI)
+    return c.final()
+
+
+STORAGE_COLS = (0, 2, 4, 6, 8)   # 상자 다섯 (칸 c — 판은 그 칸 가운데로 너비 24, 줄 1 ~ 3)
+
+
+def chest_art(c, cx, cy):
+    """엔더 상자 그림 (가운데 cx · cy — 18 × 16): 검은 몸 · 초록 띠 · 금 자물쇠 · 초록 눈"""
+    for y in range(cy - 7, cy + 9):
+        for x in range(cx - 9, cx + 10):
+            edge = x in (cx - 9, cx + 9) or y in (cy - 7, cy + 8)
+            c.put(x, y, OUTLINE if edge else ((34, 40, 50) if y < cy - 2 else (24, 28, 36)))
+    c.rect(cx - 8, cy - 2, cx + 8, cy - 1, (20, 110, 96))
+    c.rect(cx - 2, cy - 3, cx + 2, cy + 2, GOLD_LO)
+    c.put(cx, cy - 1, (120, 255, 210))
+    glow(c, cx, cy, 14, (60, 200, 170), 0.3)
+
+
+def menu_storage():
+    """창고 고르기: 상자 다섯 (칸 STORAGE_COLS 가운데 · 줄 1 ~ 3 — 판 · 상자 그림 · 번호), 줄 4: 상태 글자 (Java), 줄 5: 도움말 (4).
+    상자를 누르면 그 상자 (열린 것) · 다음 상자는 사기 (값은 설명 상자)"""
+    c = frame(None, inv=True, tabs=False)
+    page_head(c)
+    f7 = font("Galmuri7.ttf", 8)
+    for i, c0 in enumerate(STORAGE_COLS):
+        cx = mid_x(c0)
+        xa, xb = cx - 12, cx + 12
+        thin_frame(c, xa, cell_y(1) + 1, xb, cell_y(3) + 16, (20, 22, 42), edge=GOLD_DK, r=3, glow=(cx, cell_y(2), 16, GLOW, 0.3))
+        chest_art(c, cx, cell_y(2) + 8)
+        tw = text_width(str(i + 1), f7)
+        label(c, cx - tw // 2, cell_y(1) + 4, str(i + 1), f7, CREAM)
+    button(c, cell_x(4) + 1, cell_y(5) + 1, cell_x(4) + 16, cell_y(5) + 16, tint=(90, 90, 120))
+    icon(c, art.QUICK["help"], cell_x(4) + 3, cell_y(5) + 3, GOLD_HI)
+    return c.final()
+
+
 # ------------------------------------------------------------------ 아이템 그림 · 설명 상자
 
 def tooltip_sprites():
@@ -1406,11 +1484,71 @@ def tooltip_sprites():
     return bg, fr
 
 
+def extra_kind_icons(base):
+    """2026-12-23 마력 (matk — 공격력 그림을 푸른 보라로) · 최대 체력 % (hpPct — 체력 그림 + 오른쪽 아래 작은 %): 스탯 트리 합계 · 아티팩트 판 스탯 줄"""
+    out = {}
+    atk = base.get("kind_atk")
+    if atk is not None:
+        im = atk.copy()
+        px = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                r, g, b, a = px[x, y]
+                if a == 0:
+                    continue
+                lum = (r * 3 + g * 6 + b) / 10
+                px[x, y] = (int(min(255, lum * 0.62 + 30)), int(min(255, lum * 0.66 + 34)), int(min(255, lum * 1.05 + 60)), a)
+        out["kind_matk"] = im
+    hp = base.get("kind_hp")
+    if hp is not None:
+        im = hp.copy()
+        pct = ["XX...X", "XX..X.", "...X..", "..X...", ".X..XX", "X...XX"]   # 6 × 6 % (오른쪽 아래 — 검은 테)
+        ox, oy = 9, 9
+        for y in range(-1, 7):
+            for x in range(-1, 7):
+                if 0 <= ox + x < 16 and 0 <= oy + y < 16:
+                    im.putpixel((ox + x, oy + y), (12, 10, 18, 255))
+        for y, row in enumerate(pct):
+            for x, ch in enumerate(row):
+                if ch == "X":
+                    im.putpixel((ox + x, oy + y), (255, 240, 200, 255))
+        out["kind_hppct"] = im
+    return out
+
+
+def lock_icon(buy):
+    """2026-12-23 창고 고르기의 잠긴 상자 덮개 (칸 아이템 rpg:vui/lock · lock_buy): 어두운 반투명 판 (밑 상자 그림이 흐리게) + 자물쇠.
+    buy = 다음에 살 상자 (금 자물쇠 · 반짝임), 아니면 회색 자물쇠"""
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            im.putpixel((x, y), (8, 8, 16, 150))
+    body, hi, lo = ((236, 186, 70), (255, 236, 150), (150, 100, 30)) if buy else ((128, 132, 150), (180, 184, 200), (70, 72, 88))
+    shackle = ["..XXXX..", ".X....X.", ".X....X.", ".X....X."]
+    for y, row in enumerate(shackle):
+        for x, ch in enumerate(row):
+            if ch == "X":
+                im.putpixel((4 + x, 2 + y), hi if y == 0 else body)
+    for y in range(6, 13):
+        for x in range(3, 13):
+            edge = x in (3, 12) or y in (6, 12)
+            im.putpixel((x, y), (20, 16, 10, 255) if edge else (hi if y == 7 else (lo if y == 11 else body)))
+    for (x, y) in ((7, 8), (8, 8), (7, 9), (8, 9), (7, 10)):
+        im.putpixel((x, y), (30, 22, 12, 255))
+    if buy:
+        for (x, y) in ((13, 2), (14, 1), (14, 3), (15, 2), (14, 2)):
+            im.putpixel((x, y), (255, 250, 210, 255))
+    return im
+
+
 def item_icons():
     """칸 아이템 그림 (rpg:vui/<이름>): 빈 그림 · 스탯 트리 보너스 종류 · 갈래 고르기 · 카드 뒷면 · 정보"""
     out = {"blank": Image.new("RGBA", (16, 16), (0, 0, 0, 0))}
     for k, im in art.kind_icons().items():
         out["kind_" + k.lower()] = im  # 리소스 경로는 소문자만 (critDmg → kind_critdmg)
+    out.update(extra_kind_icons(out))
+    out["lock"] = lock_icon(False)
+    out["lock_buy"] = lock_icon(True)
     out["fork"] = art.fork_icon()
     out["card_back"] = art.card_icon()
     pane = Image.new("RGBA", (16, 16), (0, 0, 0, 0))  # 2026-11-08 빈 자리 채움 (Slot.PANE): 어두운 남색 판 + 옅은 빗금 — 칸이 꺼진 듯
@@ -1510,7 +1648,7 @@ PAGES = [("menu_home", menu_home), ("menu_stats", menu_stats), ("menu_equip", me
         [("form_%d" % n, (lambda n=n: form_page(n))) for n in range(1, 7)] + \
         [("talk_f%d" % n, (lambda n=n: talk_page(True, n))) for n in range(1, 5)] + \
         [("talk_n%d" % n, (lambda n=n: talk_page(False, n))) for n in range(1, 5)] + \
-        [("quest_log", quest_page)]
+        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage)]
 
 
 def main():

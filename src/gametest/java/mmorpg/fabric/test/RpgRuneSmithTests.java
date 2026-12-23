@@ -189,7 +189,8 @@ public final class RpgRuneSmithTests {
         if (numbers) {
             java.util.List<Display.TextDisplay> nums = h.getLevel().getEntitiesOfClass(Display.TextDisplay.class, d.getBoundingBox().inflate(2),
                     e -> e.entityTags().contains(mmorpg.fabric.DamageNumbers.TAG));
-            h.assertTrue(nums.stream().anyMatch(e -> e.getText().getString().contains("5000")), "true damage number (not the 1024 cap): "
+            String big = mmorpg.core.Units.text(5000, "5000"); // 2026-12-23 보이는 숫자 × Units.HP (1,250,000)
+            h.assertTrue(nums.stream().anyMatch(e -> e.getText().getString().contains(big)), "true damage number (not the 1024 cap): "
                     + nums.stream().map(e -> e.getText().getString()).toList());
             h.assertTrue(nums.stream().allMatch(e -> e.getY() < d.getY() + 2.0), "numbers at body height, under the label");
         }

@@ -20,7 +20,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 
 /**
- * 2026-12-23 한마당을 다시 만듦 (시작 섬 전체가 마을 — core FieldCapital · 섬 반지름 357 → 186): 이미 만든 세계는 시작 섬의 청크가 옛 지형 · 옛 마을이라, 서버를 켤 때
+ * 2026-12-23 3판 (사용자 "섬 위치도 너무 직선으로 되어 있음 약간 퍼져 있어도 될듯" · 카드 "이대로 옮김" — field.json 섬 자리를 흩음): 모든 섬이 옮겨져 옛 청크가
+ * 맞지 않으므로 겉 세계의 지역 파일을 모두 지워 섬 모두를 새로 만듦 · 모든 섬의 준비 표시 · 제단 · 사냥터 · 세계수 기록 · 메인 NPC 기록을 지움 · 들어오는 사람은
+ * 모두 시작 자리로 (한 번). 레벨 · 아이템 · 퀘스트 (플레이어 속성) 는 그대로.
+ * <p>
+ * 2026-12-23 2판 — 한마당을 다시 만듦 (시작 섬 전체가 마을 — core FieldCapital · 섬 반지름 357 → 186): 이미 만든 세계는 시작 섬의 청크가 옛 지형 · 옛 마을이라, 서버를 켤 때
  * (세계를 불러오기 전 — SERVER_STARTING) 그 자리의 지역 파일 넷 (r.-1.-1 · r.-1.0 · r.0.-1 · r.0.0 — 섬 가운데 ±512, 다른 섬은 1,900칸 넘게 떨어짐) 을 지워
  * 새로 만들게 함 (region · entities · poi). 표시: 세계 폴더의 rpg_midgard_gen.txt = {@link #GEN} (새 세계도 처음 켤 때 적음 — 다시 지우지 않음).
  * 지운 판은 서버가 켜진 뒤 시작 섬 준비 표시 (rpg:field_ready_midgard) · 시작 자리 표시 · 시작 섬 메인 NPC 기록을 지워 NPC · 상인 · 뱃사공 · 허수아비를 새 자리에 다시
@@ -29,8 +33,8 @@ import net.minecraft.world.level.storage.LevelResource;
 public final class FieldRegen {
     private FieldRegen() {}
 
-    /** 시작 섬 판 (1 = 옛 마을 · 2 = 한마당 — 섬 전체가 마을) */
-    static final String GEN = "2";
+    /** 섬 맵 판 (1 = 옛 마을 · 2 = 한마당 — 섬 전체가 마을 · 3 = 섬 자리를 흩음 — 모든 섬을 다시 만듦) */
+    static final String GEN = "3";
     static final String MARK_FILE = "rpg_midgard_gen.txt";
     static final String PLAYER_KEY = "rpg:midgard_gen";
     static final String[] REGIONS = {"r.-1.-1.mca", "r.-1.0.mca", "r.0.-1.mca", "r.0.0.mca"};
@@ -64,15 +68,18 @@ public final class FieldRegen {
                 for (String sub : new String[] {"region", "entities", "poi"}) {
                     Path dir = dim.resolve(sub);
                     if (!Files.isDirectory(dir)) continue;
-                    for (String f : REGIONS) {
-                        if (Files.deleteIfExists(dir.resolve(f))) n++;
+                    // 3판: 섬 모두 (r.*.mca 모두) — 2판은 시작 섬 넷 (REGIONS)
+                    try (java.util.stream.Stream<Path> files = Files.list(dir)) {
+                        for (Path f : files.filter(q -> q.getFileName().toString().matches("r\\.-?\\d+\\.-?\\d+\\.mca")).toList()) {
+                            if (Files.deleteIfExists(f)) n++;
+                        }
                     }
                 }
             }
             Files.writeString(mark, GEN + "\n", StandardCharsets.UTF_8);
             deleted = n;
             regenerated = n > 0;
-            Mmorpg.LOG.info("[field] midgard regen ({} → {}): {} region files removed in {}", have.isEmpty() ? "none" : have, GEN, n, dim == null ? root : dim);
+            Mmorpg.LOG.info("[field] world regen ({} → {}): {} region files removed in {}", have.isEmpty() ? "none" : have, GEN, n, dim == null ? root : dim);
         } catch (IOException | RuntimeException e) {
             Mmorpg.LOG.warn("[field] midgard regen failed: {}", e.toString());
         }
@@ -127,16 +134,25 @@ public final class FieldRegen {
         return null;
     }
 
-    /** 서버가 켜진 뒤 (FieldWorld.onStarted — 섬 준비 전): 지웠으면 시작 섬 준비 · 시작 자리 · 메인 NPC 기록을 비움 */
+    /**
+     * 서버가 켜진 뒤 (FieldWorld.onStarted — 섬 준비 전): 지웠으면 모든 섬 준비 · 시작 자리 · 경계 · 이야기 사냥터 · 새 NPC 묶음 표시, 제단 · 사냥터 · 세계수 기록,
+     * 메인 NPC 기록을 비움 (섬 준비가 새 자리에 모두 다시 놓음)
+     */
     static void afterLoad(MinecraftServer server, ServerLevel level) {
         if (!regenerated) return;
         regenerated = false;
-        Props.setWorld(server, FieldSetup.READY_PREFIX + "midgard", null);
-        Props.setWorld(server, FieldWorld.SETUP_KEY, null);
         FieldTerrain t = FieldWorld.terrain();
+        for (mmorpg.core.field.FieldPlan.Island is : t.plan().islands) Props.setWorld(server, FieldSetup.READY_PREFIX + is.id(), null);
+        Props.setWorld(server, FieldWorld.SETUP_KEY, null);
+        Props.setWorld(server, FieldWorld.BORDER_KEY, null);
+        Props.setWorld(server, FieldSetup.STORY_ZONES_KEY, null);
+        for (String k : FieldSetup.NEW_NPCS.keySet()) Props.setWorld(server, k, null);
+        mmorpg.fabric.boss.Arena.clearAll(server);
+        mmorpg.fabric.mob.HuntZones.clearAll(server);
+        Props.setWorld(server, mmorpg.fabric.tree.TreeLog.LIST_KEY, null);
         int forgot = 0;
         for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
-            if (!m.id().startsWith("npc_") || !"midgard".equals(FieldSetup.islandOf(t, m.x(), m.z()))) continue;
+            if (!m.id().startsWith("npc_")) continue;
             int n;
             try {
                 n = Integer.parseInt(m.id().substring(4));
@@ -148,16 +164,15 @@ public final class FieldRegen {
             NpcData.forgetMainRecord(server, def.key());
             forgot++;
         }
-        Mmorpg.LOG.info("[field] midgard regen: island setup reset, {} main NPC records forgotten", forgot);
+        Mmorpg.LOG.info("[field] world regen: all islands reset (setup · altars · hunt zones · world trees), {} main NPC records forgotten", forgot);
     }
 
-    /** 다시 들어온 사람: 옛 섬 자리면 시작 자리로 (한 번) */
+    /** 다시 들어온 사람: 시작 자리로 (한 번 — 3판은 섬 모두가 옮겨져 어디에 있었든) */
     private static void onJoin(ServerPlayer sp) {
         if (sp == null || sp.isRemoved()) return;
         if (GEN.equals(Props.get(sp, PLAYER_KEY))) return;
         Props.set(sp, PLAYER_KEY, GEN);
         if (!(sp.level() instanceof ServerLevel level) || !FieldWorld.isField(level)) return;
-        if (Math.hypot(sp.getX(), sp.getZ()) > 470) return;
         BlockPos spawn = level.getRespawnData().pos();
         // 처음 들어온 사람 (시작 자리 곁) 은 그대로 — 서장 첫 장면
         if (Math.hypot(sp.getX() - spawn.getX(), sp.getZ() - spawn.getZ()) < 12) return;

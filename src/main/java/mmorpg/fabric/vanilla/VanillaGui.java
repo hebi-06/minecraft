@@ -75,7 +75,9 @@ public final class VanillaGui {
         TRAVEL_MIDGARD("travel/travel_midgard"), TRAVEL_HARVEST("travel/travel_harvest"), TRAVEL_SANDS("travel/travel_sands"),
         TRAVEL_TIDES("travel/travel_tides"), TRAVEL_THUNDER("travel/travel_thunder"), TRAVEL_FROST("travel/travel_frost"),
         TRAVEL_MUSPEL("travel/travel_muspel"), TRAVEL_RIFT("travel/travel_rift"), TRAVEL_SAGE("travel/travel_sage"),
-        TRAVEL_SHIELDWALL("travel/travel_shieldwall"), TRAVEL_SNOWCROWN("travel/travel_snowcrown"), TRAVEL_CAPE("travel/travel_cape");
+        TRAVEL_SHIELDWALL("travel/travel_shieldwall"), TRAVEL_SNOWCROWN("travel/travel_snowcrown"), TRAVEL_CAPE("travel/travel_cape"),
+        /** 2026-12-23 아티팩트 판 (VanillaRelicPage — 3 × 3 판 · 스탯 줄 · 패시브) · 창고 고르기 (VanillaStoragePage — 상자 다섯 · 사기) */
+        RELIC("menu_relic"), STORAGE("menu_storage");
 
         public final String file;
 

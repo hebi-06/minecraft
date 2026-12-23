@@ -201,6 +201,15 @@ public final class VanillaEquip {
             g.refresh();
             return;
         }
+        // 2026-12-23 판 아티팩트 (RelicItem): 빈 칸이 있으면 꽂고, 아티팩트 판 창으로 (판이 차 있으면 바꿀 칸을 고르게)
+        if (mmorpg.fabric.gear.RelicItem.of(it) != null) {
+            int empty = mmorpg.fabric.relic.RelicSystem.firstEmpty(sp);
+            if (empty >= 0) mmorpg.fabric.relic.RelicSystem.equip(sp, slot, empty);
+            else Notify.notify(sp, "§7판이 차 있습니다 — 바꿀 칸을 고르고 가방의 아티팩트를 누르세요", 60);
+            g.relicSel = empty;
+            g.show(VanillaMenu.Page.RELIC);
+            return;
+        }
         // 2026-12-23 장비 칸: 무기를 누르면 바꿔 낌 (있던 무기는 그 칸으로) · 9번 칸을 듦
         if (locked && RpgCombat.weaponOf(it) != null) {
             if (mmorpg.fabric.gear.Equipment.equip(sp, slot)) g.refresh();

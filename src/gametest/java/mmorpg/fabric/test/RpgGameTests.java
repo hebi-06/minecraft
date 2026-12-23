@@ -353,7 +353,9 @@ public final class RpgGameTests {
         sp.attack(z); // 완드로 몹을 치면 그 몹에게 시전
         near(h, z.getHealth(), 500, 0, "no instant damage (cast first)");
         // 2026-12-05 스탯 역할 (StatRoles): 완드 (마법) 평타 = × magicMult · 치명타 없음
-        double base = w.damage() * Combat.powerMultiplier(RpgData.of(sp).effective(), w, 0) * mmorpg.core.StatRoles.magicMult();
+        // 2026-12-23 완드 · 홀은 공격력 대신 마력 +N (MagicWeapons) — 찍은 마력 + 무기 마력으로 셈 (ArmorSystem 이 스탯 «int» 에 더함)
+        mmorpg.fabric.gear.ArmorSystem.armorTick(sp);
+        double base = w.damage() * Combat.powerMultiplier(Combat.withWeaponInt(RpgData.of(sp).effective(), w, 0), w, 0) * mmorpg.core.StatRoles.magicMult();
         h.succeedWhen(() -> {
             double dealt = 500 - z.getHealth();
             h.assertTrue(dealt > 0, "wand hit");
@@ -387,7 +389,9 @@ public final class RpgGameTests {
         List<Display.TextDisplay> nums = numbersNear(h, z.getEyePosition());
         h.assertTrue(nums.size() == 1, "one number, got " + nums.size());
         Display.TextDisplay e = nums.get(0);
-        h.assertTrue(textOf(e).contains("12.3"), "text 12.3: " + textOf(e));
+        // 2026-12-23 보이는 숫자 × Units.HP (250 — 12.34 → 3,085)
+        String want = mmorpg.core.Units.text(12.34, "12.3");
+        h.assertTrue(textOf(e).contains(want), "text " + want + ": " + textOf(e));
         double y0 = e.getY();
         h.runAfterDelay(5, () -> h.assertTrue(e.getY() > y0 + 0.3, "rises"));
         h.runAfterDelay(22, () -> {
@@ -405,7 +409,7 @@ public final class RpgGameTests {
         // 2026-12-05 스탯 역할 2판: 힘 1당 1.5% (공격력 계수)
         String strPct = "+" + mmorpg.core.Js.str(Math.round(10 * mmorpg.core.StatRoles.rate("str") * 1000) / 10.0) + "%";
         h.assertTrue(s.statLine("str", false).contains(strPct), s.statLine("str", false) + " (want " + strPct + ")");
-        h.assertTrue(s.effect("vit").contains(mmorpg.core.Js.str(Hp.maxHpOf(10, 5))), s.effect("vit"));
+        h.assertTrue(s.effect("vit").contains(mmorpg.core.Units.text(Hp.maxHpOf(10, 5), mmorpg.core.Js.str(Hp.maxHpOf(10, 5)))), s.effect("vit"));
         Weapon w = Weapons.weaponFrom("sword", 10, "rare");
         List<String> lines = s.weaponLines(w, false);
         h.assertTrue(lines.get(0).contains("기준 무기"), lines.get(0));

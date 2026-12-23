@@ -105,6 +105,12 @@ public final class Arena {
 
     // ------------------------------------------------------------ 제단 목록
 
+    /** 2026-12-23 세계를 다시 만들 때 (FieldRegen — 섬 자리를 옮김): 제단 기록을 모두 지움 (섬 준비가 새 자리에 다시 놓음) */
+    public static void clearAll(MinecraftServer s) {
+        Props.setWorld(s, KEY, null);
+        cache = null;
+    }
+
     /** 제단 목록 (세계에 저장 — 고친 뒤 saveAltars) */
     public static List<Altar> altars() {
         if (cache == null) {

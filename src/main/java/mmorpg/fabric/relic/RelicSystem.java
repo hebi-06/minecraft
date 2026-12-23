@@ -264,7 +264,7 @@ public final class RelicSystem {
         Relics.Relic a = RelicItem.of(it);
         if (a == null) return fail(sp, "§c아티팩트만 꽂을 수 있습니다");
         int to = cell < 0 ? firstEmpty(sp) : cell;
-        if (to < 0) return fail(sp, "§c판이 가득 찼습니다 §7(창에서 바꿀 칸에 끌어 놓으세요)");
+        if (to < 0) return fail(sp, "§c판이 가득 찼습니다 §7(" + (RelicNet.canSend(sp) ? "창에서 바꿀 칸에 끌어 놓으세요" : "메뉴 → 아티팩트 판에서 바꿀 칸을 고르고 누르세요") + ")");
         if (to >= SIZE) return fail(sp, "§c잘못된 칸입니다");
         double lv = RpgCombat.reqLevelOf(sp);
         if (!Relics.usable(a, lv)) return fail(sp, "§c" + a.coloredName() + " §c— " + a.level() + "렙부터 꽂을 수 있습니다 §7(지금 " + Js.str(Math.floor(lv)) + ")");
@@ -445,11 +445,15 @@ public final class RelicSystem {
         }
     }
 
-    /** 판 창 열기 (모드 클라이언트 — 아니면 채팅 요약) */
+    /** 판 창 열기 (모드 클라이언트 = 모드 창 · 모드 없는 클라이언트 = 메뉴의 아티팩트 판 (2026-12-23 — 예전엔 채팅 요약)) */
     public static void open(ServerPlayer sp) {
         if (RelicNet.canSend(sp)) {
             mmorpg.fabric.RpgNet.sync(sp, false);
             RelicNet.send(sp, true);
+            return;
+        }
+        if (mmorpg.fabric.vanilla.VanillaClients.isVanilla(sp)) {
+            mmorpg.fabric.vanilla.VanillaMenu.open(sp, mmorpg.fabric.vanilla.VanillaMenu.Page.RELIC);
             return;
         }
         chatSummary(sp);

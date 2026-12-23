@@ -71,21 +71,21 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             new Shot("fd_01_town_south", 0, 90, 214, 0, 85, 164),
             new Shot("fd_02_town_roofs", 67, 111, -7, 0, 75, 60),
             new Shot("fd_03_world_tree", 87, 114, -165, 0, 110, -215),
-            new Shot("fd_04_snowcrown", -2300, 96, -1900, -2400, 88, -2080),
-            new Shot("fd_05_shieldwall", -330, 95, 4470, -150, 72, 4470),
-            new Shot("fd_06_farm_woods", 2293, 96, -143, 2351, 76, -74),
-            new Shot("fd_07_dunes", 105, 99, 2302, 5, 80, 2302),
-            new Shot("fd_08_red_mesa", -1, 111, 2815, -1, 101, 2705),
-            new Shot("fd_09_fjords", -2914, 101, -108, -2804, 97, -108),
-            new Shot("fd_10_mire", -2624, 82, 350, -2673, 66, 301),
-            new Shot("fd_11_frost_peaks", -340, 145, -2544, -400, 140, -2648),
-            new Shot("fd_12_glacier", -140, 160, -2798, -140, 115, -2898),
-            new Shot("fd_13_void_rift", -39, 107, -4946, -39, 86, -5046),
-            new Shot("fd_14_helheim", 69, 107, -5423, 69, 83, -5523),
-            new Shot("fd_15_volcano", -143, 140, 6567, -243, 100, 6509),
-            new Shot("fd_16_muspel", -1, 100, 6492, -1, 77, 6592),
-            new Shot("fd_17_cape_pass", 0, 112, -2970, 0, 78, -3160),
-            new Shot("fd_18_cape_tip", 60, 114, -3220, 0, 80, -3420));
+            new Shot("fd_04_snowcrown", -1640, 96, -1060, -1740, 88, -1240),
+            new Shot("fd_05_shieldwall", 750, 95, 3330, 930, 72, 3330),
+            new Shot("fd_06_farm_woods", 1393, 96, -743, 1451, 76, -674),
+            new Shot("fd_07_dunes", -435, 99, 1462, -535, 80, 1462),
+            new Shot("fd_08_red_mesa", -541, 111, 1975, -541, 101, 1865),
+            new Shot("fd_09_fjords", -2554, 101, 72, -2444, 97, 72),
+            new Shot("fd_10_mire", -2264, 82, 530, -2313, 66, 481),
+            new Shot("fd_11_frost_peaks", 20, 145, -2114, -40, 140, -2218),
+            new Shot("fd_12_glacier", 220, 160, -2368, 220, 115, -2468),
+            new Shot("fd_13_void_rift", -1719, 107, -3826, -1719, 86, -3926),
+            new Shot("fd_14_helheim", -1611, 107, -4303, -1611, 83, -4403),
+            new Shot("fd_15_volcano", -1223, 140, 4287, -1323, 100, 4229),
+            new Shot("fd_16_muspel", -1081, 100, 4212, -1081, 77, 4312),
+            new Shot("fd_17_cape_pass", 360, 112, -2540, 360, 78, -2730),
+            new Shot("fd_18_cape_tip", 420, 114, -2790, 360, 80, -2990));
 
     /**
      * only=fieldb: 다시 지은 마을 (2026-11-07 — 사용자 "건물들이 촘촘히 있는 변화한 곳과 성당, 마탑, 여신상, 커다란 분수" ·
@@ -112,95 +112,95 @@ public final class RpgFieldGallery implements FabricClientGameTest {
      * 안쪽 면 · 성지 보루 (북쪽 · 방 안) · 족장의 천막 마을 (하늘 · 천막 · 술집 · 연병장) · 섬 남쪽 하늘에서
      */
     private static final List<Shot> SHOTS_F = List.of(
-            new Shot("ff_01_wall_sea", 70, 104, 4955, 10, 112, 4882),
-            new Shot("ff_02_wall_east", 236, 132, 4905, 60, 112, 4880),
-            new Shot("ff_03_gate_out", 0, 93, 4952, 0, 99, 4915),
-            new Shot("ff_04_tunnel", 0, 88, 4930, 0, 92, 4860),
-            new Shot("ff_05_terrace", -30, 142, 4838, 10, 124, 4890),
-            new Shot("ff_06_turret_seat", 0, 132, 4895, 0, 138, 4922),
-            new Shot("ff_07_wall_inner", 80, 100, 4770, 0, 108, 4840),
-            new Shot("ff_08_bastion_north", -112, 97, 4775, -112, 95, 4825),
-            new Shot("ff_09_bastion_room", -112, 112, 4812, -112, 86, 4838),
-            new Shot("ff_10_village_aerial", 0, 108, 4585, 0, 78, 4660),
-            new Shot("ff_11_chief_tent", 0, 94, 4650, 0, 96, 4678),
-            new Shot("ff_12_tavern", -1, 98, 4640, -26, 94, 4652),
-            new Shot("ff_15_tavern_hall", -37, 93, 4651, -18, 92, 4651),
-            new Shot("ff_13_drill_ground", 27, 98, 4625, 27, 91, 4643),
-            new Shot("ff_14_island_aerial", -70, 170, 4745, 0, 112, 4865));
+            new Shot("ff_01_wall_sea", 1150, 104, 3815, 1090, 112, 3742),
+            new Shot("ff_02_wall_east", 1316, 132, 3765, 1140, 112, 3740),
+            new Shot("ff_03_gate_out", 1080, 93, 3812, 1080, 99, 3775),
+            new Shot("ff_04_tunnel", 1080, 88, 3790, 1080, 92, 3720),
+            new Shot("ff_05_terrace", 1050, 142, 3698, 1090, 124, 3750),
+            new Shot("ff_06_turret_seat", 1080, 132, 3755, 1080, 138, 3782),
+            new Shot("ff_07_wall_inner", 1160, 100, 3630, 1080, 108, 3700),
+            new Shot("ff_08_bastion_north", 968, 97, 3635, 968, 95, 3685),
+            new Shot("ff_09_bastion_room", 968, 112, 3672, 968, 86, 3698),
+            new Shot("ff_10_village_aerial", 1080, 108, 3445, 1080, 78, 3520),
+            new Shot("ff_11_chief_tent", 1080, 94, 3510, 1080, 96, 3538),
+            new Shot("ff_12_tavern", 1079, 98, 3500, 1054, 94, 3512),
+            new Shot("ff_15_tavern_hall", 1043, 93, 3511, 1062, 92, 3511),
+            new Shot("ff_13_drill_ground", 1107, 98, 3485, 1107, 91, 3503),
+            new Shot("ff_14_island_aerial", 1010, 170, 3605, 1080, 112, 3725));
 
     /**
      * only=fieldk: 2026-12-19 균열 곶 (6장 — 사용자 "전초기지부터 다" · "길목 돌다리 앞 새 싸움터"): 전초기지 (위 · 북문 안 · 지휘 천막 · 북동 망루에서 북쪽 눈밭 — 6-2) ·
      * 길목 (위 · 싸움터에서 돌판 · 다리 · 옆에서 다리 · 바위섬 북쪽 절벽) · 옮긴 공허의 결투장
      */
     private static final List<Shot> SHOTS_K = List.of(
-            new Shot("fk_01_outpost_air", 0, 112, -3060, 0, 77, -3120),
-            new Shot("fk_02_outpost_north_gate", 0, 80, -3118, 0, 80, -3150),
-            new Shot("fk_03_command_tent", 2, 80, -3112, -10, 78, -3122),
-            new Shot("fk_04_watchtower_view", 12, 88, -3150, 0, 78, -3175),
-            new Shot("fk_05_pass_air", 0, 118, -3390, 0, 84, -3455),
-            new Shot("fk_06_pass_arena", 0, 88, -3422, 0, 86, -3470),
-            new Shot("fk_07_bridge_side", -26, 82, -3470, 0, 80, -3473),
-            new Shot("fk_08_stack_cliff", 0, 88, -3494, 0, 78, -3560),
-            new Shot("fk_09_knight_temple", 0, 96, -3290, 0, 84, -3330));
+            new Shot("fk_01_outpost_air", 360, 112, -2630, 360, 77, -2690),
+            new Shot("fk_02_outpost_north_gate", 360, 80, -2688, 360, 80, -2720),
+            new Shot("fk_03_command_tent", 362, 80, -2682, 350, 78, -2692),
+            new Shot("fk_04_watchtower_view", 372, 88, -2720, 360, 78, -2745),
+            new Shot("fk_05_pass_air", 360, 118, -2960, 360, 84, -3025),
+            new Shot("fk_06_pass_arena", 360, 88, -2992, 360, 86, -3040),
+            new Shot("fk_07_bridge_side", 334, 82, -3040, 360, 80, -3043),
+            new Shot("fk_08_stack_cliff", 360, 88, -3064, 360, 78, -3130),
+            new Shot("fk_09_knight_temple", 360, 96, -2860, 360, 84, -2900));
 
     /** only=fieldc: 거점 · 작은 마을 · 신전 · 세계수 (빈터 바이옴 — 나무 · 현무암 기둥에 묻히지 않는지) */
     private static final List<Shot> SHOTS_C = List.of(
             new Shot("fc_01_hamlet", 243, 89, -153, 255, 74, -120),
-            new Shot("fc_02_farm_camp", 2068, 82, 2, 2040, 72, 30),
-            new Shot("fc_03_desert_camp", 75, 88, 1990, 40, 74, 1990),
-            new Shot("fc_04_harbor", -1841, 83, 66, -1890, 70, 75),
-            new Shot("fc_05_lodge", 20, 86, -1930, 20, 75, -1970),
-            new Shot("fc_06_void_outpost", 0, 90, -3080, 0, 77, -3120),
-            new Shot("fc_07_ember_outpost", 0, 92, 6180, 0, 76, 6220),
-            new Shot("fc_08_scarecrow_temple", 2799, 86, 29, 2760, 80, -10),
-            new Shot("fc_09_surtr_arena", 0, 92, 6740, 0, 85, 6680),
-            new Shot("fc_10_nidhogg_arena", -360, 124, -2370, -420, 118, -2370),
+            new Shot("fc_02_farm_camp", 1168, 82, -598, 1140, 72, -570),
+            new Shot("fc_03_desert_camp", -465, 88, 1150, -500, 74, 1150),
+            new Shot("fc_04_harbor", -1481, 83, 246, -1530, 70, 255),
+            new Shot("fc_05_lodge", 380, 86, -1500, 380, 75, -1540),
+            new Shot("fc_06_void_outpost", 360, 90, -2650, 360, 77, -2690),
+            new Shot("fc_07_ember_outpost", -1080, 92, 3900, -1080, 76, 3940),
+            new Shot("fc_08_scarecrow_temple", 1899, 86, -571, 1860, 80, -610),
+            new Shot("fc_09_surtr_arena", -1080, 92, 4460, -1080, 85, 4400),
+            new Shot("fc_10_nidhogg_arena", 0, 124, -1940, -60, 118, -1940),
             new Shot("fc_11_world_tree_base", 25, 91, -172, 0, 90, -215),
-            new Shot("fc_12_snow_gate", -2400, 105, -2142, -2400, 94, -2170),
-            new Shot("fc_13_shield_gate", 0, 86, 4278, 0, 75, 4250),
-            new Shot("fc_14_rift_gate", 0, 94, -4762, 0, 83, -4790),
-            new Shot("fc_15_knight_temple", 0, 96, -3290, 0, 84, -3330),
+            new Shot("fc_12_snow_gate", -1740, 105, -1302, -1740, 94, -1330),
+            new Shot("fc_13_shield_gate", 1080, 86, 3138, 1080, 75, 3110),
+            new Shot("fc_14_rift_gate", -1680, 94, -3642, -1680, 83, -3670),
+            new Shot("fc_15_knight_temple", 360, 96, -2860, 360, 84, -2900),
             // 2026-11-28 나라 섬 둘: 이나에 마을 · 도리이 길 · 벼락받이 사당 · 계단식 논 / 큰 저울 · 서쪽 접시 · 무게 없는 곳
-            new Shot("fc_16_inae_village", 4800, 90, 398, 4800, 76, 345),
-            new Shot("fc_17_torii_path", 4830, 120, 80, 4795, 112, 30),
-            new Shot("fc_18_bolt_shrine", 4834, 132, 26, 4800, 128, -8),
-            new Shot("fc_19_terraces", 4700, 112, 160, 4760, 100, 80),
-            new Shot("fc_20_great_scale", 2600, 138, 2668, 2600, 152, 2600),
-            new Shot("fc_21_sage_pan", 2548, 116, 2630, 2520, 112, 2600),
-            new Shot("fc_22_weightless", 2740, 120, 2500, 2790, 125, 2450),
-            new Shot("fc_23_scale_deck", 2602, 169, 2604, 2540, 150, 2600));
+            new Shot("fc_16_inae_village", 2160, 90, 1838, 2160, 76, 1785),
+            new Shot("fc_17_torii_path", 2190, 120, 1520, 2155, 112, 1470),
+            new Shot("fc_18_bolt_shrine", 2194, 132, 1466, 2160, 128, 1432),
+            new Shot("fc_19_terraces", 2060, 112, 1600, 2120, 100, 1520),
+            new Shot("fc_20_great_scale", 3600, 138, -292, 3600, 152, -360),
+            new Shot("fc_21_sage_pan", 3548, 116, -330, 3520, 112, -360),
+            new Shot("fc_22_weightless", 3740, 120, -460, 3790, 125, -510),
+            new Shot("fc_23_scale_deck", 3602, 169, -356, 3540, 150, -360));
 
     /**
      * only=fieldr: 2026-11-28 공허 섬 시안 (사용자 "한 섬 시안 먼저") — 헬의 영역 (원 북쪽 · 위에서 · 어귀 · 걀라르 다리 · 흐베르겔미르 폭포 — 2026-12-03 궁전 · 헬그린드를 없앰) ·
      * 섬 꾸밈 (옛 마을 터 · 공허 버섯나무 · 수정 버섯 숲 · 감시 초소)
      */
     private static final List<Shot> SHOTS_R = List.of(
-            new Shot("fr_01_hel_north", 0, 90, -5566, 0, 92, -5615), // 2026-12-03 궁전을 없앤 원 북쪽 (거상 둘) — 전 fr_01_hel_hall
-            new Shot("fr_02_hel_aerial", 45, 130, -5530, 0, 92, -5610),
+            new Shot("fr_01_hel_north", -1680, 90, -4446, -1680, 92, -4495), // 2026-12-03 궁전을 없앤 원 북쪽 (거상 둘) — 전 fr_01_hel_hall
+            new Shot("fr_02_hel_aerial", -1635, 130, -4410, -1680, 92, -4490),
             // 2026-12-03 헬그린드를 없앤 영역 어귀 · 망자의 길 — 전 fr_03_helgrind. 눈은 섬 길 가운데 (x 6) 위 10칸: x 0 은 길에서 6칸이라
             // 다리 앞 비움을 뺀 뒤 창백한 숲 잎 무리 속이었음 (CI 47099263255)
-            new Shot("fr_03_hel_entrance", 6, 92, -5468, 0, 86, -5545),
-            new Shot("fr_04_gjallar", 48, 96, -5402, 9, 80, -5432),
-            new Shot("fr_05_hvergelmir", -80, 98, -5418, -128, 90, -5442),
-            new Shot("fr_06_ruins", -183, 93, -5083, -210, 81, -5110),
-            new Shot("fr_07_great_fungus", -30, 92, -4890, -80, 100, -4940),
-            new Shot("fr_08_grove", -250, 96, -4930, -285, 90, -4958),
-            new Shot("fr_09_outpost", 100, 93, -5012, 75, 82, -5040),
-            new Shot("fr_10_from_north", 0, 93, -5612, 0, 84, -5520), // 전 fr_10_from_throne (궁전 앞 자리)
-            new Shot("fr_11_hut", -120, 92, -4862, -140, 85, -4880),
-            new Shot("fr_12_stones", 190, 95, -5230, 170, 84, -5250),
+            new Shot("fr_03_hel_entrance", -1674, 92, -4348, -1680, 86, -4425),
+            new Shot("fr_04_gjallar", -1632, 96, -4282, -1671, 80, -4312),
+            new Shot("fr_05_hvergelmir", -1760, 98, -4298, -1808, 90, -4322),
+            new Shot("fr_06_ruins", -1863, 93, -3963, -1890, 81, -3990),
+            new Shot("fr_07_great_fungus", -1710, 92, -3770, -1760, 100, -3820),
+            new Shot("fr_08_grove", -1930, 96, -3810, -1965, 90, -3838),
+            new Shot("fr_09_outpost", -1580, 93, -3892, -1605, 82, -3920),
+            new Shot("fr_10_from_north", -1680, 93, -4492, -1680, 84, -4400), // 전 fr_10_from_throne (궁전 앞 자리)
+            new Shot("fr_11_hut", -1800, 92, -3742, -1820, 85, -3760),
+            new Shot("fr_12_stones", -1490, 95, -4110, -1510, 84, -4130),
             // 2026-11-29 "아직 너무 들판인거 같음 … 신전 같은거는 디테일을 좀 만 더": 궁전 정면 (탑 · 거상) · 헬헤임 창백한 숲 · 열주와 납골당 · 공허 들
-            new Shot("fr_13_colossi", 30, 91, -5576, -2, 93, -5607), // 2026-12-03 헬의 거상 둘 — 전 fr_13_hall_facade
-            new Shot("fr_14_pale_forest", -160, 102, -5430, -230, 86, -5490),
-            new Shot("fr_15_graves", -70, 98, -5515, -28, 85, -5562), // 2026-12-03 납골당을 뺀 무덤 들 (전 fr_15_crypts)
-            new Shot("fr_16_void_field", 170, 108, -4995, 90, 80, -5080),
+            new Shot("fr_13_colossi", -1650, 91, -4456, -1682, 93, -4487), // 2026-12-03 헬의 거상 둘 — 전 fr_13_hall_facade
+            new Shot("fr_14_pale_forest", -1840, 102, -4310, -1910, 86, -4370),
+            new Shot("fr_15_graves", -1750, 98, -4395, -1708, 85, -4442), // 2026-12-03 납골당을 뺀 무덤 들 (전 fr_15_crypts)
+            new Shot("fr_16_void_field", -1510, 108, -3875, -1590, 80, -3960),
             // 2026-12-03 사용자 "헬도 같이 하자": 원 담장을 뺀 원 가장자리 · 이음 바닥 · 흩뜨린 열주 (서쪽 · 동남쪽에서)
-            new Shot("fr_17_hel_edge_west", -62, 98, -5596, 4, 83, -5578),
-            new Shot("fr_18_hel_edge_southeast", 56, 97, -5540, -6, 83, -5584),
+            new Shot("fr_17_hel_edge_west", -1742, 98, -4476, -1676, 83, -4458),
+            new Shot("fr_18_hel_edge_southeast", -1624, 97, -4420, -1686, 83, -4464),
             // 2026-12-20 7장: 대균열 틈 (원 북쪽 · 거상 둘 사이 — 땅의 금 · 허공의 틈 · 붙잡는 망자의 손 · 틈 앞의 헬) · 걀라르 다리 양옆의 망자
-            new Shot("fr_19_rift", 0, 88, -5574, 0, 94, -5615),
-            new Shot("fr_20_rift_side", 24, 93, -5598, 0, 92, -5615),
-            new Shot("fr_21_bridge_dead", 9.5, 82, -5418, 9.5, 81.5, -5446));
+            new Shot("fr_19_rift", -1680, 88, -4454, -1680, 94, -4495),
+            new Shot("fr_20_rift_side", -1656, 93, -4478, -1680, 92, -4495),
+            new Shot("fr_21_bridge_dead", -1670.5, 82, -4298, -1670.5, 81.5, -4326));
 
     /**
      * only=fieldd: 2026-11-29 보스 영역 열 곳 (사용자 "이런 느낌으로 다른 섬도 하자") — 어귀 위 (자리표 view_보스) 에서 원 뒤 신전 (look_보스) 쪽.

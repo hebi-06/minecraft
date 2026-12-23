@@ -355,6 +355,10 @@ public final class Probe implements ClientModInitializer {
             // Shift + 좌클릭 (빠르게 옮기기 — 마우스로 누를 때와 같은 패킷)
             int n = Integer.parseInt(cmd.substring(10).trim());
             mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, n, 0, ContainerInput.QUICK_MOVE, mc.player);
+        } else if (cmd.startsWith("rslot ") && mc.player != null && mc.gameMode != null) {
+            // 2026-12-23 오른쪽 클릭 (아티팩트 판 — 빼기)
+            int n = Integer.parseInt(cmd.substring(6).trim());
+            mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, n, 1, ContainerInput.PICKUP, mc.player);
         } else if (cmd.startsWith("slot ") && mc.player != null && mc.gameMode != null) {
             // 상자 메뉴 칸을 왼쪽 클릭 (마우스로 누를 때와 같은 패킷)
             int n = Integer.parseInt(cmd.substring(5).trim());
