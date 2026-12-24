@@ -162,6 +162,9 @@ public final class BossJormungandr implements BossModule {
         public final List<Skin> skins = new ArrayList<>();
         public Bridge bridge;
         public final Map<UUID, Display.TextDisplay> labels = new HashMap<>();
+        /** 2026-12-24 마지막 나선 독비 (떨어진 자리 차례) · 마지막 보통 패턴 (같은 패턴이 잇따라 나오지 않게) */
+        public List<Vec3> lastSpiral;
+        public String lastPattern;
     }
 
     /** 독해 범람: 그 마리 · 시작 · 물결 · 끝 틱 */
@@ -1252,6 +1255,78 @@ public final class BossJormungandr implements BossModule {
         return false;
     }
 
+    // ------------------------------------------------------------ 2026-12-24 나선 독비 (사용자 "보스 패턴을 더 다양하게" · 요르문간드)
+
+    /** 나선 독비: 섬 위에 사람이 있을 때 (나선 시작 쪽 · 감는 쪽은 무작위) */
+    public static boolean spiral(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        double island = ArenaThemes.isleSize(u.enc.key).island();
+        boolean any = false;
+        for (ServerPlayer p : list) if (hdist(p.position(), u.center) <= island + 0.5) any = true;
+        if (!any) return false;
+        return spiralAt(u, random() * TAU, random() < 0.5 ? 1 : -1);
+    }
+
+    /**
+     * 나선 독비 한 번 (a0 = 나선이 시작하는 쪽 · sign = 감는 쪽 — 사진첩 · 시험도 씀): 머리를 들어 섬을 보고 독을 토함 (spew) — 섬 가장자리에서 가운데로 감기는 나선을 따라
+     * count 개의 초록 원 (먼저 떨어질 원부터 다 참) → gap 틱마다 하나씩 독 덩어리가 떨어짐 (원 안 피해 + 독). 떨어지는 차례를 보고 이미 떨어진 자리 · 나선 사이로
+     */
+    public static boolean spiralAt(Bosses.Unit u, double a0, int sign) {
+        Obj d = u.def.obj("spiral");
+        M m = mem(u);
+        int windup = (int) d.num("windup");
+        int count = (int) d.num("count");
+        int gap = (int) d.num("gap");
+        int fly = (int) d.num("fly");
+        double radius = d.num("radius");
+        double turns = d.num("turns");
+        double outer = ArenaThemes.isleSize(u.enc.key).island() - d.num("edge");
+        double inner = d.num("inner");
+        Vec3 c = u.center;
+        List<Vec3> spots = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            double k = count > 1 ? (double) i / (count - 1) : 0;
+            double r = outer + (inner - outer) * k;
+            double a = a0 + sign * turns * TAU * k;
+            spots.add(floorAt(u, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r));
+        }
+        m.lastSpiral = List.copyOf(spots);
+        u.faceTo = angOf(dirTo(pivotOf(u), c));
+        for (int i = 0; i < count; i++) disc(u.dim, spots.get(i), radius, windup + i * gap, VENOM);
+        u.api.anim(u, "spew");
+        sound(u, snd(u, "roar"), headAt(u), 0.8, 0.8);
+        sound(u, "mob.cat.hiss", headAt(u), 0.6, 1);
+        explain(u, "spiral", "§a[보스] 나선 독비: §f요르문간드가 머리를 들어 독을 토하면 섬 가장자리에서 가운데로 감기는 초록 원들 — 차례로 독 덩어리가 떨어집니다. "
+                + "이미 떨어진 자리나 나선 사이로");
+        Map<UUID, Long> hitAt = new HashMap<>();
+        List<Bosses.Step> steps = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            Vec3 s = spots.get(i);
+            int land = windup + i * gap;
+            steps.add(step(Math.max(0, land - fly), (x, n) -> {
+                Vec3 h = headAt(x);
+                BossKit.Arc arc = BossKit.lobArc(h, new Vec3(s.x, s.y + 0.3, s.z), fly / 20.0);
+                SkillFx.fx(x.dim, "rpg:glob", h, Opt.of("dir", arc.dir(), "speed", arc.speed(), "size", 1.5, "life", fly / 20.0, "color", VENOM, "alpha", 0.95));
+            }));
+            steps.add(step(land, (x, n) -> {
+                Obj D = x.def.obj("spiral");
+                long t = Tasks.now();
+                for (ServerPlayer p : targets(x)) {
+                    if (hdist(p.position(), s) > radius + 0.3 || Math.abs(p.getY() - s.y) > 3) continue;
+                    Long last = hitAt.get(p.getUUID());
+                    if (last != null && t - last < 10) continue;
+                    hitAt.put(p.getUUID(), t);
+                    bossHit(x, p, D.num("damage"), Opt.of("noSource", true, "cause", "projectile", "effect", BossKit.effect("poison", (int) D.num("poison"), 0)));
+                }
+                splash(x.dim, s, 2.6, VENOM, 0.6);
+                mist(x.dim, s, radius * 0.9, VENOM, 1.4);
+                SkillFx.fx(x.dim, "rpg:shock_ring", new Vec3(s.x, s.y + 0.1, s.z), Opt.of("dir", Vec3.ZERO, "size", radius, "life", 0.5, "color", VENOM, "alpha", 0.9));
+                play(x.dim, "random.splash", s, 1.1 + random() * 0.3, 0.7);
+            }));
+        }
+        u.api.cast(u, "spiral", windup + (count - 1) * gap + 16, steps);
+        return true;
+    }
+
     // ------------------------------------------------------------ 독 간헐천
 
     /** 독 간헐천: 그 마리 · 우물 (차례대로) · 우물마다 솟는 틱 · 솟았는지 · 막혔는지 */
@@ -1879,7 +1954,7 @@ public final class BossJormungandr implements BossModule {
         m.swim.pz = c.z;
         m.swim.ang = ang;
         m.next.put("bite", now + 30);
-        for (String k : List.of("dash", "tail", "flood", "venom", "geyser", "shed", "bridge")) m.next.put(k, now + (long) d.obj(k).num("first"));
+        for (String k : List.of("dash", "tail", "flood", "venom", "geyser", "shed", "bridge", "spiral")) m.next.put(k, now + (long) d.obj(k).num("first"));
         m.bigUntil = now + 100;
         enc.mem = m;
         for (Bosses.Unit u : enc.units) u.mem = m;
@@ -1915,6 +1990,7 @@ public final class BossJormungandr implements BossModule {
                     yield true;
                 }
                 case "geyser" -> geyser(u, now);
+                case "spiral" -> spiral(u, now, list);
                 case "shed" -> shed(u, now);
                 case "bridge" -> bridge(u, now, list);
                 default -> false;
@@ -1965,26 +2041,16 @@ public final class BossJormungandr implements BossModule {
                 return true;
             }
         }
-        // 2026-12-04 독 간헐천 (처음부터)
-        if (now >= m.next.get("geyser") && now >= m.bigUntil - 40) {
-            m.next.put("geyser", now + every(u, BossKit.pair(d.obj("geyser"), "every")));
-            if (geyser(u, now)) return true;
-        }
-        if (now >= m.next.get("dash")) {
-            boolean center = m.floodDash;
-            m.floodDash = false;
-            if (dash(u, now, list, center)) {
-                m.next.put("dash", now + every(u, BossKit.pair(d.obj("dash"), "every")));
+        // 2026-12-24 보통 패턴 (독 간헐천 · 독니 돌진 · 꼬리 휘감기 · 나선 독비 — 사용자 "보스 패턴을 더 다양하게"): 재사용 대기가 지난 것을 섞은 차례로,
+        // 지난 패턴은 맨 뒤로 (다른 것이 있으면 잇따라 나오지 않음). 간헐천은 큰 패턴이 끝나 가는 때부터
+        List<String> order = shuffle(PATTERNS);
+        if (m.lastPattern != null && order.remove(m.lastPattern)) order.add(m.lastPattern);
+        for (String id : order) {
+            if (now < m.next.getOrDefault(id, 0L) || (id.equals("geyser") && now < m.bigUntil - 40)) continue;
+            if (tryPattern(u, id, now, list)) {
+                m.lastPattern = id;
                 return true;
             }
-            m.next.put("dash", now + 20);
-        }
-        if (now >= m.next.get("tail")) {
-            if (tailLash(u, now, list)) {
-                m.next.put("tail", now + every(u, BossKit.pair(d.obj("tail"), "every")));
-                return true;
-            }
-            m.next.put("tail", now + 30);
         }
         // 평타: 목이 닿는 사람을 물어뜯음
         if (now >= m.next.get("bite") && bite(u, now, list)) {
@@ -1992,6 +2058,50 @@ public final class BossJormungandr implements BossModule {
             return true;
         }
         return false;
+    }
+
+    /** 보통 패턴 (섞은 차례로 해 봄 — 평타 앞) */
+    public static final List<String> PATTERNS = List.of("geyser", "dash", "tail", "spiral");
+
+    /** 보통 패턴 하나를 해 봄 (재사용 대기가 지났을 때 — 예전 차례의 규칙 그대로): 시작하면 다음 틱, 못 하면 조금 뒤 다시 */
+    static boolean tryPattern(Bosses.Unit u, String id, long now, List<ServerPlayer> list) {
+        M m = mem(u);
+        Obj d = u.def;
+        switch (id) {
+            case "geyser" -> {
+                m.next.put("geyser", now + every(u, BossKit.pair(d.obj("geyser"), "every")));
+                return geyser(u, now);
+            }
+            case "dash" -> {
+                boolean center = m.floodDash;
+                m.floodDash = false;
+                if (dash(u, now, list, center)) {
+                    m.next.put("dash", now + every(u, BossKit.pair(d.obj("dash"), "every")));
+                    return true;
+                }
+                m.next.put("dash", now + 20);
+                return false;
+            }
+            case "tail" -> {
+                if (tailLash(u, now, list)) {
+                    m.next.put("tail", now + every(u, BossKit.pair(d.obj("tail"), "every")));
+                    return true;
+                }
+                m.next.put("tail", now + 30);
+                return false;
+            }
+            case "spiral" -> {
+                if (spiral(u, now, list)) {
+                    m.next.put("spiral", now + every(u, BossKit.pair(d.obj("spiral"), "every")));
+                    return true;
+                }
+                m.next.put("spiral", now + 20);
+                return false;
+            }
+            default -> {
+                return false;
+            }
+        }
     }
 
     @Override

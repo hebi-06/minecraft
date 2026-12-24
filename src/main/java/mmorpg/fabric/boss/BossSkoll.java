@@ -46,6 +46,7 @@ import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -153,6 +154,9 @@ public final class BossSkoll implements BossModule {
         public final ArenaEdits edits = new ArenaEdits();
         public final Map<UUID, Display.TextDisplay> labels = new HashMap<>();
         public String sky;
+        /** 2026-12-24 마지막 해와 달의 교차 (해 시작 · 끝 · 달 시작 · 끝) · 마지막 보통 패턴 (같은 패턴이 잇따라 나오지 않게) */
+        public List<Vec3> lastCross;
+        public String lastPattern;
     }
 
     /** 몸: 자리 (x, z — 바닥 높이 + 뛰는 높이 h), 몸 방향 yaw (라디안), 패턴 중 돌아볼 쪽 want, 걸음 (지금 · 목표 · 보낸 값), 마지막으로 옮긴 모습 */
@@ -910,6 +914,111 @@ public final class BossSkoll implements BossModule {
             }
         }
         if (k % 8 == 0) play(u.dim, "mob.blaze.breathe", bodyOf(u), 0.6, 0.8);
+    }
+
+    // ------------------------------------------------------------ 2026-12-24 해와 달의 교차 (사용자 "보스 패턴을 더 다양하게" · 스콜과 하티)
+
+    /** 해와 달의 교차: 노릴 사람 (무작위 — 바닥) */
+    public static boolean cross(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        List<ServerPlayer> pool = level(u, list);
+        if (pool.isEmpty()) return false;
+        ServerPlayer t = shuffle(pool).get(0);
+        return crossAt(u, new Vec3(t.getX(), u.center.y, t.getZ()), random() * Math.PI);
+    }
+
+    /** 필드 원 (반지름 R) 을 at 을 지나 ang 방향으로 가로지르는 줄의 두 끝 (at 이 원 밖이면 null) */
+    static Vec3[] chord(Bosses.Unit u, Vec3 at, double ang, double R) {
+        Vec3 c = u.center;
+        double dx = Math.cos(ang);
+        double dz = Math.sin(ang);
+        double ox = at.x - c.x;
+        double oz = at.z - c.z;
+        double b = ox * dx + oz * dz;
+        double q = b * b - (ox * ox + oz * oz - R * R);
+        if (q <= 0) return null;
+        double s = Math.sqrt(q);
+        return new Vec3[] {new Vec3(at.x + dx * (-b - s), c.y, at.z + dz * (-b - s)), new Vec3(at.x + dx * (-b + s), c.y, at.z + dz * (-b + s))};
+    }
+
+    /**
+     * 해와 달의 교차 한 번 (at = 두 줄이 만나는 자리 · ang = 해의 줄 방향 — 사진첩 · 시험도 씀): 두 머리가 하늘로 울부짖음 (howl) — 그 사람 자리에서 X 로 엇갈리는 두 줄
+     * (주황 = 해, 파랑 = 달 — 필드 끝에서 끝까지) → windup 틱 뒤 해의 유성이 줄을 따라 달림 (speed 칸/틱 — 닿으면 피해 + 불), lag 틱 뒤 달의 유성 (피해 + 느림).
+     * 두 줄 밖으로 비키면 무사 (만나는 자리가 가장 위험)
+     */
+    public static boolean crossAt(Bosses.Unit u, Vec3 at, double ang) {
+        Obj d = u.def.obj("cross");
+        M m = mem(u);
+        double R = arenaRadius(u) - 1;
+        Vec3[] sun = chord(u, at, ang, R);
+        Vec3[] moon = chord(u, at, ang + Math.PI / 2 + (random() - 0.5) * 0.4, R);
+        if (sun == null || moon == null) return false;
+        // 해는 몸에서 가까운 끝부터 (몸 쪽에서 달려 나감), 달은 그 반대 쪽 끝부터
+        Vec3 b = bodyOf(u);
+        if (hdist(sun[1], b) < hdist(sun[0], b)) sun = new Vec3[] {sun[1], sun[0]};
+        if (hdist(moon[1], b) < hdist(moon[0], b)) moon = new Vec3[] {moon[0], moon[1]};
+        else moon = new Vec3[] {moon[1], moon[0]};
+        int windup = (int) d.num("windup");
+        int lag = (int) d.num("lag");
+        double speed = d.num("speed");
+        double half = d.num("width") / 2;
+        m.lastCross = List.of(sun[0], sun[1], moon[0], moon[1]);
+        m.body.want = angOf(dirTo(b, at));
+        lineMarks(u.dim, sun[0], sun[1], half * 2, windup + (int) Math.ceil(hdist(sun[0], sun[1]) / speed), SUN_MARK);
+        lineMarks(u.dim, moon[0], moon[1], half * 2, windup + lag + (int) Math.ceil(hdist(moon[0], moon[1]) / speed), NIGHT);
+        SkillFx.fx(u.dim, "rpg:skill_rune", new Vec3(at.x, at.y + 0.2, at.z), Opt.of("dir", new Vec3(0, 1, 0), "size", 2.4, "life", (windup + lag) / 20.0, "spin", 0.0,
+                "speed", 90.0, "grow", 0.0, "progress", 1.0, "color", DUSK, "alpha", 0.85));
+        u.api.anim(u, "howl", null, HOWL, null);
+        sound(u, snd(u, "howl"), headAt(u), 0.8, 1);
+        explain(u, "cross", "§d[보스] 해와 달의 교차: §f두 머리가 하늘로 울부짖으면 한 사람의 자리에서 X 로 엇갈리는 두 줄 (주황 = 해 · 파랑 = 달) — 줄을 따라 해와 달의 유성이 "
+                + "차례로 달립니다. 두 줄 밖으로");
+        List<Bosses.Step> steps = new ArrayList<>();
+        cometSteps(steps, sun, windup, speed, half, true);
+        cometSteps(steps, moon, windup + lag, speed, half, false);
+        int len = windup + lag + (int) Math.ceil(Math.max(hdist(sun[0], sun[1]), hdist(moon[0], moon[1])) / speed) + 10;
+        u.api.cast(u, "cross", len, steps);
+        return true;
+    }
+
+    /** 유성 하나가 a → b 를 달리는 단계들 (from 틱부터 한 틱에 speed 칸 — 지나간 마디 곁의 사람 한 번 피해) */
+    static void cometSteps(List<Bosses.Step> steps, Vec3[] ab, int from, double speed, double half, boolean sun) {
+        Vec3 a = ab[0];
+        Vec3 e = ab[1];
+        double L = hdist(a, e);
+        Vec3 dir = new Vec3((e.x - a.x) / L, 0, (e.z - a.z) / L);
+        int n = (int) Math.ceil(L / speed);
+        Set<UUID> hit = new HashSet<>();
+        steps.add(step(from, (x, t) -> {
+            SkillFx.fx(x.dim, "rpg:meteor", new Vec3(a.x, a.y + 1.2, a.z), Opt.of("dir", dir, "speed", speed * 20, "size", 2.4, "life", L / (speed * 20), "color",
+                    sun ? SUN : MOON, "alpha", 1.0));
+            play(x.dim, sun ? "mob.blaze.shoot" : "random.glass", a, 0.6, 1);
+        }));
+        for (int k = 0; k < n; k++) {
+            double s0 = k * speed;
+            double s1 = Math.min(L, s0 + speed);
+            int kk = k;
+            steps.add(step(from + 1 + k, (x, t) -> {
+                Obj d = x.def.obj("cross");
+                Vec3 p0 = new Vec3(a.x + dir.x * s0, a.y, a.z + dir.z * s0);
+                Vec3 p1 = new Vec3(a.x + dir.x * s1, a.y, a.z + dir.z * s1);
+                if (kk % 2 == 0) {
+                    SkillFx.fx(x.dim, "rpg:dust", new Vec3(p1.x, p1.y + 0.5, p1.z), Opt.of("size", 1.6, "life", 0.6, "color", sun ? EMBER : FROST, "alpha", 0.85));
+                    x.dim.sendParticles(sun ? ParticleTypes.FLAME : ParticleTypes.SNOWFLAKE, p1.x, p1.y + 0.8, p1.z, 6, 0.5, 0.4, 0.5, 0.03);
+                }
+                for (ServerPlayer p : targets(x)) {
+                    if (hit.contains(p.getUUID()) || Math.abs(p.getY() - a.y) > 3 || !nearSegment(p.position(), p0, p1, half + 0.3)) continue;
+                    hit.add(p.getUUID());
+                    if (sun) {
+                        if (bossHit(x, p, d.num("damage"), Opt.of("noSource", true))) burn(p, d.num("burn"));
+                    } else {
+                        bossHit(x, p, d.num("damage"), Opt.of("noSource", true, "effect", effect("slowness", (int) d.num("slow"), 1)));
+                    }
+                }
+            }));
+        }
+        steps.add(step(from + n, (x, t) -> {
+            SkillFx.fx(x.dim, "rpg:shock_ring", new Vec3(e.x, e.y + 0.1, e.z), Opt.of("dir", Vec3.ZERO, "size", 3.0, "life", 0.5, "color", sun ? SUN : MOON, "alpha", 0.9));
+            play(x.dim, sun ? "fire.ignite" : "random.glass", e, 0.8, 1);
+        }));
     }
 
     // ------------------------------------------------------------ 달빛 사냥 (밤 · 황혼)
@@ -2285,6 +2394,7 @@ public final class BossSkoll implements BossModule {
         m.next.put("wheel", now + (long) d.obj("wheel").num("first"));
         m.next.put("hunt", now + (long) d.obj("hunt").num("first"));
         m.next.put("dash", now + (long) d.obj("dash").num("first"));
+        m.next.put("cross", now + (long) d.obj("cross").num("first"));
         m.next.put("chains", now + (long) d.obj("chains").num("first"));
         // 2026-12-04 지난 싸움이 서버가 꺼질 때 남긴 것 (먹힌 원판 · 꺼진 선돌 눈 · 어두운 해 · 달) 을 설계대로
         if (enc.feat != null) {
@@ -2320,6 +2430,32 @@ public final class BossSkoll implements BossModule {
     }
 
     /** forceNext 의 패턴을 바로 (시작했으면 true) */
+    /** 보통 패턴 (섞은 차례로 해 봄 — 평타 앞) */
+    public static final List<String> PATTERNS = List.of("wheel", "hunt", "dash", "cross", "pounce");
+
+    /** 보통 패턴 하나를 해 봄 (재사용 대기가 지났을 때 — 예전 규칙 그대로: 바퀴는 해가 · 사냥은 달이 깨어 있을 때): 시작하면 다음 틱, 못 하면 20틱 뒤 다시 */
+    static boolean tryPattern(Bosses.Unit u, String id, long now, List<ServerPlayer> list) {
+        M m = mem(u);
+        Obj d = u.def;
+        String head = awake(u);
+        if ((id.equals("wheel") && head.equals("moon")) || (id.equals("hunt") && head.equals("sun"))) return false;
+        boolean ok = switch (id) {
+            case "wheel" -> wheel(u, now, list);
+            case "hunt" -> hunt(u, now, list);
+            case "dash" -> dash(u, now, list);
+            case "cross" -> cross(u, now, list);
+            case "pounce" -> pounce(u, now, list);
+            default -> false;
+        };
+        if (!ok) {
+            m.next.put(id, now + 20);
+            return false;
+        }
+        m.next.put(id, now + every(u, pair(d.obj(id), "every")));
+        if (id.equals("dash")) m.next.put("pounce", Math.max(m.next.getOrDefault("pounce", 0L), now + 200));
+        return true;
+    }
+
     static boolean forced(Bosses.Unit u, String id, long now, List<ServerPlayer> list) {
         M m = mem(u);
         switch (id) {
@@ -2342,6 +2478,8 @@ public final class BossSkoll implements BossModule {
                 return true;
             case "dash":
                 return dash(u, now, list);
+            case "cross":
+                return cross(u, now, list);
             case "chains":
                 return chains(u, now);
             case "eclipse":
@@ -2400,38 +2538,16 @@ public final class BossSkoll implements BossModule {
             }
             m.next.put("chains", now + 20);
         }
-        String head = awake(u);
-        // 4) 태양 바퀴 (낮 · 황혼) · 달빛 사냥 (밤 · 황혼)
-        if (!head.equals("moon") && now >= m.next.get("wheel")) {
-            if (wheel(u, now, list)) {
-                m.next.put("wheel", now + every(u, pair(d.obj("wheel"), "every")));
+        // 4) 보통 패턴 (2026-12-24 사용자 "보스 패턴을 더 다양하게"): 태양 바퀴 (낮 · 황혼) · 달빛 사냥 (밤 · 황혼) · 선돌 튕기기 질주 · 해와 달의 교차 · 도약 을
+        //    재사용 대기가 지난 것끼리 섞은 차례로, 지난 패턴은 맨 뒤로 (다른 것이 있으면 잇따라 나오지 않음)
+        List<String> order = shuffle(PATTERNS);
+        if (m.lastPattern != null && order.remove(m.lastPattern)) order.add(m.lastPattern);
+        for (String id : order) {
+            if (now < m.next.getOrDefault(id, NEVER)) continue;
+            if (tryPattern(u, id, now, list)) {
+                m.lastPattern = id;
                 return true;
             }
-            m.next.put("wheel", now + 20);
-        }
-        if (!head.equals("sun") && now >= m.next.get("hunt")) {
-            if (hunt(u, now, list)) {
-                m.next.put("hunt", now + every(u, pair(d.obj("hunt"), "every")));
-                return true;
-            }
-            m.next.put("hunt", now + 20);
-        }
-        // 2026-12-04 선돌 튕기기 질주
-        if (now >= m.next.getOrDefault("dash", NEVER)) {
-            if (dash(u, now, list)) {
-                m.next.put("dash", now + every(u, pair(d.obj("dash"), "every")));
-                m.next.put("pounce", Math.max(m.next.get("pounce"), now + 200));
-                return true;
-            }
-            m.next.put("dash", now + 20);
-        }
-        // 5) 도약
-        if (now >= m.next.get("pounce")) {
-            if (pounce(u, now, list)) {
-                m.next.put("pounce", now + every(u, pair(d.obj("pounce"), "every")));
-                return true;
-            }
-            m.next.put("pounce", now + 20);
         }
         // 6) 평타: 몸 앞의 가장 가까운 사람을 물어뜯음
         if (now >= m.next.get("bite") && bite(u, now, list)) {

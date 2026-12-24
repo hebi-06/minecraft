@@ -1465,6 +1465,10 @@ export const BOSSES = {
     // 2026-12-04 독 간헐천 (처음부터, 보통 패턴): 해자 속에서 몸을 조임 (lead 틱) → 섬 우물 넷에 차례로 (gap 틱마다) 거품 원 warn 틱 →
     //   독 물기둥: 반지름 radius 안 피해 damage (독니 돌진과 같음) + 띄움 lift + 독 poison 틱. 우물 둘레 돌판 (가운데에서 plateIn ~ plate 칸) 에 사람이 서 있으면 그 우물은 막힘
     geyser: { every: [480, 540], first: 180, lead: 20, warn: 20, gap: 12, radius: 4.0, plateIn: 1.5, plate: 3.5, damage: 96, lift: 1.0, poison: 80 },
+    // 2026-12-24 나선 독비 (사용자 "보스 패턴을 더 다양하게" · 카드 "보스마다 새 패턴"): 머리를 들어 독을 토함 (spew) — 섬 가장자리 (섬 반지름 - edge) 에서 가운데
+    //   (inner 칸) 로 turns 바퀴 감기는 나선 위 count 개의 원 (반지름 radius) → windup 틱부터 gap 틱마다 하나씩 독 덩어리가 떨어짐 (fly 틱 동안 날아옴):
+    //   원 안 피해 + 독 poison 틱 (사람마다 10틱에 한 번)
+    spiral: { every: [380, 440], first: 320, windup: 34, fly: 12, count: 16, gap: 3, turns: 1.5, edge: 2, inner: 3, radius: 3.2, damage: 70, poison: 60 },
     // 2026-12-04 허물 벗기 (체력 from 아래, 큰 패턴 — 그 뒤 every 틱마다, 허물이 남아 있으면 미룸): 몸을 비틀어 windup 틱에 허물 (체력 hp) 이 목뿌리 behind 칸 뒤 해자에 떠오름 →
     //   해자를 따라 틱마다 drift 칸 떠다니며 cloud 틱마다 독 구름 (반지름 cloudRadius · 피해 cloudDamage · 독 poison 틱).
     //   허물이 남아 있는 동안 요르문간드가 받는 피해 × (1 − reduce)
@@ -1517,6 +1521,10 @@ export const BOSSES = {
     gust: { every: [440, 520], first: 280, windup: 36, inner: 4.5, outer: 16, damage: 40, silence: 60, knock: 1.4 },
     // 뿌리의 올가미: 멀리(far 칸 밖) 있는 사람부터 count 명 발밑 원(radius) → windup 틱 뒤 뿌리가 솟음: 피해 + 속박 root 틱
     snare: { every: [320, 400], first: 200, windup: 28, count: 2, far: 8, radius: 2.2, damage: 50, root: 50 },
+    // 2026-12-24 독침 세례 (사용자 "보스 패턴을 더 다양하게" · 카드 "보스마다 새 패턴"): 가장 먼 사람에게 shots 번 (gap 틱마다) 목을 젖혀 독을 뱉음 (spit 동작) —
+    //   뱉기 시작할 때 그 사람 자리에 원 (반지름 radius) → lead 틱 뒤 입에서 독 덩어리 → fly 틱 뒤 떨어짐: 원 안 피해 + 시듦 wither 틱, 그 자리에 독 웅덩이 pool 틱
+    //   (안에 서 있으면 poolTick 틱마다 poolDamage)
+    spit: { every: [300, 360], first: 260, shots: 3, gap: 22, lead: 20, fly: 14, radius: 2.6, damage: 55, wither: 60, pool: 80, poolTick: 20, poolDamage: 20 },
     // 비상 (체력 at): rise 틱 동안 height 칸 날아오름 → 가운데 둘레 circle 칸 원을 한 틱에 speed 칸씩 돌며 독의 비 volleys 번 (gap 틱 간격, 사람마다 발밑 원 → windup 틱 뒤 떨어짐)
     //   → 사람이 가장 많이 모인 곳에 dive.radius 원 dive.windup 틱 → 급강하 (피해 + 띄움) → land 틱 동안 내려앉음 (날아 있는 동안 근접 공격은 닿지 않음)
     flight: {
@@ -1580,6 +1588,9 @@ export const BOSSES = {
     // 도약: 몸에서 min 칸 넘게·range 칸 안의 가장 먼 사람 발밑 원(radius) windup 틱 → time 틱 동안 포물선(높이 height)으로 뛰어듦 (keep 칸 안에 내려앉음)
     //   → 원 안: 피해 + 띄움 + 낮 = 불 burn 초 / 밤 = 느림 slow 틱
     pounce: { every: [240, 300], first: 160, min: 8, range: 22, radius: 3.4, windup: 22, time: 12, height: 4, damage: 80, lift: 0.6, burn: 3, slow: 40 },
+    // 2026-12-24 해와 달의 교차 (사용자 "보스 패턴을 더 다양하게" · 카드 "보스마다 새 패턴"): 두 머리가 울부짖음 (howl) — 한 사람 자리에서 X 로 엇갈리는 두 줄 (폭 width,
+    //   필드 끝에서 끝까지) → windup 틱 뒤 해의 유성 (한 틱에 speed 칸 — 피해 + 불 burn 초), lag 틱 뒤 달의 유성 (피해 + 느림 slow 틱)
+    cross: { every: [360, 420], first: 240, windup: 36, lag: 10, speed: 2.4, width: 3.0, damage: 70, burn: 3, slow: 40 },
     // 낮과 밤: every 틱마다 바뀜 (처음은 낮, first 틱 뒤 밤). 바뀔 때 howl 틱 울부짖음. 잠든 머리 쪽 옆구리(몸 방향에서 flank° 사이)에서 준 피해 +weak
     stance: { every: 600, first: 600, howl: 24, weak: 0.3, flank: [35, 145] },
     // 태양 바퀴 (낮·황혼): 몸 겉면 inner 칸 밖에서 range 칸까지 햇살 줄기 beams 개 (폭 width) windup 틱 예고 → time 틱 동안 sweep° 돎. 지나갈 때 피해 + 불 burn 초 (줄기마다 한 번)
@@ -1654,6 +1665,10 @@ export const BOSSES = {
     spikes: { every: [280, 340], first: 160, lines: 3, windup: 22, speed: 20, step: 1.5, width: 1.8, range: 22, damage: 62, root: 30 },
     // 고드름 비: 사람마다 발밑 원 + 무작위 자리 extra 개 (반지름 radius) windup 틱 → 고드름이 떨어짐: 피해 + 느림 slow 틱
     icicles: { every: [360, 420], first: 240, radius: 2.6, windup: 28, extra: 3, damage: 70, slow: 40 },
+    // 2026-12-24 거인의 도약 (사용자 "보스 패턴을 더 다양하게" · 카드 "보스마다 새 패턴"): min 칸 넘게 떨어진 가장 먼 사람 자리 (가장자리에서 edge 칸 안) 를 보고 포효 →
+    //   windup 틱 뒤 뛰어 air 틱 동안 포물선 (높이 height) → 내려앉음: 원 radius 안 피해 + 띄움 lift → ringDelay 틱 뒤 둘레 고리 ring 칸 (안 ~ 바깥) 에서 얼음 가시:
+    //   피해 ringDamage + 느림 slow 틱. 원과 고리 사이 틈이 무사
+    leap: { every: [300, 360], first: 280, min: 10, edge: 5, windup: 30, air: 22, height: 7, radius: 6, ring: [9, 13], ringDelay: 10, damage: 90, lift: 0.8, ringDamage: 60, slow: 40 },
     // 균열 → 무릎 꿇기: 몸 가까이(근접 보너스 거리)에서 준 피해만큼 금 (멀리서 준 피해는 × far). need 가 차면 time 틱 동안 무릎을 꿇음 (공격 없음, 받는 피해 +bonus "빈틈"),
     //   일어난 뒤 lock 틱 동안은 금이 가지 않음. 등장·숨결·뛰는 동안에도 금이 가지 않음
     // 2026-12-23 need 3000 → 1400: 체력을 다시 맞춘 만큼 (38000 → 17500 — 한 싸움의 무릎 꿇기 수가 예전과 같게)
@@ -1737,6 +1752,13 @@ export const BOSSES = {
     rings: { every: [440, 520], first: 480, plunge: 26, waves: 3, wavesBroken: 2, gap: 24, speed: 7, damage: 85, burn: 2 },
     // 발 구르기: 몸 가운데에서 radius 칸 안의 앞 front° 밖(옆·뒤)에 사람이 있으면 → 몸 둘레 원 windup 틱 → 피해 + 띄움 lift
     stomp: { every: [180, 220], first: 120, radius: 10.5, front: 110, windup: 40, damage: 100, lift: 0.7 },
+    // 2026-12-24 (사용자 "보스 패턴을 더 다양하게" · 카드 "보스마다 새 패턴" — 헬 · 수르트를 먼저)
+    // 무스펠의 균열: 발을 구르면 (stomp 동작 — windup 틱) 몸에서 lines 줄 (별 모양, 한 줄은 가장 가까운 사람 쪽) 의 균열 from ~ length 칸 · 폭 width →
+    //   발밑에서 바깥으로 한 틱에 speed 칸씩 용암이 솟음: 줄 위의 사람 피해 + 불 burn 초 (한 번)
+    fissure: { every: [340, 400], first: 300, windup: 40, lines: 6, from: 3, length: 40, width: 3.4, speed: 1.5, damage: 110, burn: 3 },
+    // 불꽃 회오리: 왼손의 불덩이를 던짐 (fireball 동작 — windup 틱) → 사람 수 + 1 (count 범위) 자리에서 spawn 틱 동안 일어나 time 틱 동안 가장 가까운 사람을 쫓음
+    //   (한 틱에 speed 칸 · 방향은 한 틱에 turn° 까지). 반지름 radius 안: 피해 + 불 (회오리마다 사람마다 cd 틱에 한 번). height = 다 자란 키
+    tornado: { every: [420, 500], first: 420, windup: 24, count: [2, 5], spawn: 30, time: 180, speed: 0.17, turn: 6, radius: 2.4, height: 9, cd: 20, damage: 70, burn: 3 },
     // 무스펠의 업화 (체력 at, 무력화): time 틱 동안 업화를 모음. 업화 막대 = 싸우는 사람 수(최소 min) × per 피해 (불꽃 왕관이 부서지면 × crownCut).
     //   그동안 erupt 틱마다 사람마다 곁에 용암 분출 (원 eruptRadius, eruptWindup 틱 → 피해 eruptDamage + 띄움).
     //   다 깎으면 쓰러짐 groggy 틱 (받는 피해 +bonus "빈틈", 불꽃 왕관의 핵) · 못 깎으면 업화 폭발: 모두 마법 피해 failDamage + 불 failBurn 초, 수르트 최대 체력 × heal 회복
@@ -1765,7 +1787,7 @@ export const BOSSES = {
       muspel_heart: [1, 2, 0.3], laevateinn_shard: [2, 3, 0.3],
     },
     // 도전 창에 보이는 규칙 (깨는 법)
-    notes: ["§e반격: §f칼이 금빛으로 번쩍이면 스킬·룬으로 때리기", "§6무력화: §f업화를 모을 때 업화 막대를 피해로 깎기", "§b구조물: §f라그나로크는 얼음 결정 뒤 · 사슬 기둥으로 칼을 붙잡기", "§c부위 파괴: §f레바테인 · 왼 건틀릿 · 불꽃 왕관"],
+    notes: ["§e반격: §f칼이 금빛으로 번쩍이면 스킬·룬으로 때리기", "§6무력화: §f업화를 모을 때 업화 막대를 피해로 깎기", "§b구조물: §f라그나로크는 얼음 결정 뒤 · 사슬 기둥으로 칼을 붙잡기", "§c부위 파괴: §f레바테인 · 왼 건틀릿 · 불꽃 왕관", "§6균열 · 회오리: §f별 모양 붉은 줄 사이로 · 쫓아오는 불꽃 회오리는 달려서 따돌리기"],
     sounds: { summon: "mob.wither.spawn", roar: "mob.enderdragon.growl", swing: "mace.smash_air", hit: "mace.heavy_smash_ground", step: "mob.ravager.step", fire: "mob.blaze.shoot", burn: "fire.fire", lava: "bucket.empty_lava", ignite: "fire.ignite", chain: "hit.chain", ice: "random.glass", melt: "random.fizz", counter: "random.anvil_land", parry: "block.bell.hit", shatter: "random.anvil_break", meteor: "mob.ghast.fireball", erupt: "random.explode", charge: "respawn_anchor.charge", thunder: "ambient.weather.thunder", death: "mob.wither.death" },
   },
 };

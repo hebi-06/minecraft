@@ -141,6 +141,9 @@ public final class BossVoidKnight implements BossModule {
         public Cross cross;
         public final Set<String> told = new HashSet<>();
         public long stepAt;
+        /** 2026-12-24 마지막 공허 연쇄 (나온 자리 차례) · 마지막 보통 패턴 (같은 패턴이 잇따라 나오지 않게) */
+        public List<Vec3> lastChain;
+        public String lastPattern;
     }
 
     /** 몸: 자리 (x, z — 바닥 높이 + 뛰는 높이 h), 몸 방향 yaw (라디안, +x 에서 +z 쪽으로), 패턴 중 돌아볼 쪽 want, 걸음 · 옆걸음 (지금 · 목표 · 보낸 값) */
@@ -944,6 +947,113 @@ public final class BossVoidKnight implements BossModule {
         return true;
     }
 
+    // ------------------------------------------------------------ 2026-12-24 패턴: 공허 연쇄 (사용자 "보스 패턴을 더 다양하게" · 공허의 기사)
+
+    /** 공허 연쇄: 여러 사람을 차례로 (count 명 — 각성 뒤 count2, 사람이 적으면 처음 사람부터 다시) — 먼 사람부터 */
+    public static boolean chain(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Obj d = u.def.obj("chain");
+        M m = mem(u);
+        List<ServerPlayer> pool = new ArrayList<>();
+        for (ServerPlayer p : list) if (Math.abs(p.getY() - u.center.y) < 4) pool.add(p);
+        if (pool.isEmpty()) return false;
+        Vec3 b = feetOf(u);
+        pool.sort((p, q) -> Double.compare(hdist(q.position(), b), hdist(p.position(), b)));
+        int n = (int) (m.phase2 ? d.num("count2") : d.num("count"));
+        List<ServerPlayer> order = new ArrayList<>();
+        for (int i = 0; i < n; i++) order.add(pool.get(i % pool.size()));
+        return chainOn(u, order);
+    }
+
+    /**
+     * 공허 연쇄 한 번 (order = 차례로 노릴 사람 — 사진첩 · 시험도 씀): 균열로 사라짐 (vanish) → 첫 사람 등 뒤에 균열 (보라 원) → 나와서 (appear) 가로로 벰 (blink_slash —
+     * 부채꼴) → 곧바로 다시 사라져 다음 사람 등 뒤로 … 끝에 제자리 (blink_rec). 숨은 동안 · 나오기 전은 짧음 (균열 걸음보다 빠른 연속)
+     */
+    public static boolean chainOn(Bosses.Unit u, List<ServerPlayer> order) {
+        Obj d = u.def.obj("chain");
+        M m = mem(u);
+        int vanish = (int) d.num("vanish");
+        int hidden = (int) d.num("hidden");
+        int wu = windup(u, d.num("windup"));
+        double reach = d.num("reach");
+        double cone = d.num("cone");
+        int hop = vanish + hidden + wu + 4;
+        List<ServerPlayer> ts = List.copyOf(order);
+        List<Vec3> spots = new ArrayList<>();
+        m.lastChain = spots;
+        m.body.want = null;
+        explain(u, "chain", "§5[보스] 공허 연쇄: §f공허 기사가 균열로 사라졌다 나타나기를 되풀이하며 여러 사람의 등 뒤를 차례로 벱니다 — 내 등 뒤에 균열 (보라 원) 이 열리면 비키세요");
+        List<Bosses.Step> steps = new ArrayList<>();
+        for (int k = 0; k < ts.size(); k++) {
+            ServerPlayer t = ts.get(k);
+            int h = k * hop;
+            int kk = k;
+            Vec3[] aim = new Vec3[1];
+            steps.add(step(h, (x, n) -> {
+                Vec3 from = feetOf(x);
+                x.api.anim(x, "vanish", null, ATK, "0");
+                rift(x.dim, new Vec3(from.x, from.y + 2.2, from.z), 2.0, (vanish + 6) / 20.0);
+                sound(x, snd(x, "vanish"), from, 0.7 + kk * 0.1, 1);
+            }));
+            steps.add(step(h + vanish, (x, n) -> {
+                M xm = mem(x);
+                xm.vanished = true;
+                x.immune = true;
+                if (ok(x.boss)) x.boss.setInvisible(true);
+                Vec3 s = behind(x, t, d.num("behind"));
+                spots.add(s);
+                rift(x.dim, new Vec3(s.x, s.y + 2.2, s.z), 2.0, (hidden + wu + 6) / 20.0);
+                disc(x.dim, s, reach, hidden + wu, MARK, Opt.of("fill", false, "alpha", 0.9));
+                SkillFx.fx(x.dim, "rpg:tele_fill", new Vec3(s.x, s.y + 0.08, s.z), Opt.of("dir", Vec3.ZERO, "size", 1.6, "life", (hidden + wu) / 20.0, "color", PINK, "alpha",
+                        0.6, "grow", 1.0));
+                x.dim.sendParticles(ParticleTypes.REVERSE_PORTAL, s.x, s.y + 2, s.z, 24, 0.4, 1.2, 0.4, 0.05);
+                sound(x, snd(x, "rift"), s, 0.8 + kk * 0.1, 1);
+                if (!t.isRemoved()) BossKit.hintFace(t, "§d§l등 뒤에 균열! §f비키세요", Opt.of("dist", 2.4, "up", 0.45));
+            }));
+            steps.add(step(h + vanish + hidden, (x, n) -> {
+                M xm = mem(x);
+                if (spots.size() <= kk) return;
+                Vec3 s = spots.get(kk);
+                Vec3 tp = t.isRemoved() ? feetOf(x) : t.position();
+                Vec3 dir = dirTo(s, tp);
+                aim[0] = dir;
+                xm.body.x = s.x;
+                xm.body.z = s.z;
+                xm.body.h = 0;
+                xm.body.yaw = angOf(dir);
+                xm.body.want = angOf(dir);
+                place(x);
+                xm.vanished = false;
+                x.immune = false;
+                if (ok(x.boss)) x.boss.setInvisible(false);
+                x.api.anim(x, "appear", null, ATK, "0");
+                fanMarks(x.dim, s, dir, reach, cone, wu, MARK);
+                SkillFx.burst(x.dim, new Vec3(s.x, s.y + 2.4, s.z), VIOLET, 2.4, 0.35);
+                sound(x, "entity.warden.attack_impact", s, 1.4, 0.6);
+            }));
+            steps.add(step(h + vanish + hidden + wu - LEAD, (x, n) -> x.api.anim(x, "blink_slash", null, ATK, "0")));
+            steps.add(step(h + vanish + hidden + wu, (x, n) -> {
+                if (spots.size() <= kk || aim[0] == null) return;
+                Vec3 s = spots.get(kk);
+                Vec3 dir = aim[0];
+                for (ServerPlayer p : targets(x)) {
+                    if (Math.abs(p.getY() - s.y) > 3.5 || !inFan(p.position(), s, dir, reach, cone, 0.5)) continue;
+                    double[] kn = knockIn(x, p, dir.x * 0.9, dir.z * 0.9);
+                    if (bossHit(x, p, d.num("damage"), Opt.of("knock", knock(kn[0], kn[1], 0.35), "directional", true))) {
+                        p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, (int) d.num("dark"), 0, false, true));
+                    }
+                }
+                Vec3 at = new Vec3(s.x + dir.x * reach * 0.5, s.y + 2.0, s.z + dir.z * reach * 0.5);
+                slash(x, at, dir, reach * 0.65, kk % 2 == 0 ? 45 : -45, kk % 2 == 1);
+                sound(x, snd(x, "swing"), s, 0.9 + kk * 0.1, 1);
+                sound(x, snd(x, "hit"), s, 1.1, 0.7);
+            }));
+        }
+        int end = (ts.size() - 1) * hop + vanish + hidden + wu;
+        steps.add(step(end + 8, (x, n) -> x.api.anim(x, "blink_rec", null, ATK, null)));
+        u.api.cast(u, "chain", end + 16, steps);
+        return true;
+    }
+
     // ------------------------------------------------------------ 패턴: 3연격
 
     public static boolean combo(Bosses.Unit u, long now, List<ServerPlayer> list) {
@@ -1283,7 +1393,7 @@ public final class BossVoidKnight implements BossModule {
     }
 
     /** 보통 패턴 (every 틱마다 — 거리에 맞춰 무게대로 고름) */
-    public static final List<String> PATTERNS = List.of("cleave", "thrust", "leap", "spin", "blink", "combo");
+    public static final List<String> PATTERNS = List.of("cleave", "thrust", "leap", "spin", "blink", "combo", "chain");
 
     static boolean ready(M m, String id, long now) {
         return now >= m.next.getOrDefault(id, 0L);
@@ -1298,6 +1408,7 @@ public final class BossVoidKnight implements BossModule {
             case "spin" -> spin(u, now, list);
             case "blink" -> blink(u, now, list);
             case "combo" -> combo(u, now, list);
+            case "chain" -> chain(u, now, list);
             case "cross" -> cross(u, now, list);
             case "awaken" -> {
                 awaken(u, now);
@@ -1309,7 +1420,10 @@ public final class BossVoidKnight implements BossModule {
             }
             default -> false;
         };
-        if (r && PATTERNS.contains(id)) after(u, id, now);
+        if (r && PATTERNS.contains(id)) {
+            after(u, id, now);
+            mem(u).lastPattern = id;
+        }
         return r;
     }
 
@@ -1351,6 +1465,13 @@ public final class BossVoidKnight implements BossModule {
         if (d >= u.def.obj("thrust").num("min") && d <= u.def.obj("thrust").num("max")) add.accept("thrust", 3.0);
         if (d >= u.def.obj("leap").num("min")) add.accept("leap", 2.5);
         add.accept("blink", 1.5);
+        add.accept("chain", 1.3);
+        // 2026-12-24 같은 패턴이 잇따라 나오지 않게 (사용자 "보스 패턴을 더 다양하게"): 다른 것이 있으면 지난 패턴은 뺌
+        int last = ids.indexOf(m.lastPattern);
+        if (last >= 0 && ids.size() > 1) {
+            ids.remove(last);
+            ws.remove(last);
+        }
         while (!ids.isEmpty()) {
             double sum = 0;
             for (double w : ws) sum += w;
@@ -1360,6 +1481,7 @@ public final class BossVoidKnight implements BossModule {
             String id = ids.get(i);
             if (forcedPattern(u, id, now, list)) {
                 after(u, id, now);
+                m.lastPattern = id;
                 return true;
             }
             ids.remove(i);
@@ -1377,6 +1499,7 @@ public final class BossVoidKnight implements BossModule {
             case "spin" -> spin(u, now, list);
             case "blink" -> blink(u, now, list);
             case "combo" -> combo(u, now, list);
+            case "chain" -> chain(u, now, list);
             default -> false;
         };
     }
@@ -1403,6 +1526,7 @@ public final class BossVoidKnight implements BossModule {
         m.collapseAt = m.limit;
         for (String id : List.of("cleave", "thrust", "leap", "spin", "combo")) m.next.put(id, now + ARRIVE + 20);
         m.next.put("blink", now + (long) d.obj("blink").num("first"));
+        m.next.put("chain", now + (long) d.obj("chain").num("first"));
         m.nextAttack = now + ARRIVE + 10;
         m.flipAt = now + 40;
         enc.mem = m;

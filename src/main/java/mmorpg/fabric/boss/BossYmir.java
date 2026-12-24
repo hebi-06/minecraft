@@ -40,6 +40,7 @@ import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
@@ -240,6 +241,9 @@ public final class BossYmir implements BossModule {
         public final Map<UUID, Long> high = new HashMap<>();
         public final Map<UUID, Long> highSince = new HashMap<>();
         public final Map<UUID, Long> warmTold = new HashMap<>();
+        /** 2026-12-24 마지막 거인의 도약 (내려앉은 자리) · 마지막 보통 패턴 (같은 패턴이 잇따라 나오지 않게) */
+        public Vec3 lastLeap;
+        public String lastPattern;
     }
 
     /** 이 싸움의 기억 (시작 전이면 null) */
@@ -852,6 +856,113 @@ public final class BossYmir implements BossModule {
                 }
             }
         }
+    }
+
+    // ------------------------------------------------------------ 2026-12-24 거인의 도약 (사용자 "보스 패턴을 더 다양하게" · 이미르)
+
+    /** 거인의 도약: min 칸 넘게 떨어진 사람 가운데 가장 먼 사람의 자리 (필드 가장자리에서 edge 칸 안으로) */
+    public static boolean giantLeap(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Obj d = u.def.obj("leap");
+        Vec3 b = bodyOf(u);
+        ServerPlayer far = null;
+        double best = d.num("min");
+        for (ServerPlayer p : list) {
+            if (!open(p) || !atFloor(u, p)) continue;
+            double r = hdist(p.position(), b);
+            if (r > best) {
+                best = r;
+                far = p;
+            }
+        }
+        if (far == null) return false;
+        Vec3 c = u.center;
+        double R = arenaRadius(u) - d.num("edge");
+        double rx = far.getX() - c.x;
+        double rz = far.getZ() - c.z;
+        double r = Math.hypot(rx, rz);
+        Vec3 to = r <= R ? floorAt(u, far.getX(), far.getZ()) : floorAt(u, c.x + rx / r * R, c.z + rz / r * R);
+        return giantLeapAt(u, to);
+    }
+
+    /**
+     * 거인의 도약 한 번 (to = 내려앉을 자리 — 사진첩 · 시험도 씀): 그 사람 쪽을 보고 포효 (roar) · 내려앉을 자리에 붉은 원 (반지름 radius) 과 둘레 얼음 고리 (ring 칸 —
+     * 파란 띠) → windup 틱 뒤 뛰어올라 air 틱 동안 포물선 → 내려앉음: 원 안 피해 + 띄움 → ringDelay 틱 뒤 둘레 띠에서 얼음 가시가 솟음 (피해 + 느림).
+     * 원 밖 · 띠 안쪽 틈 (radius ~ ring[0]) 이나 띠 밖이 무사
+     */
+    public static boolean giantLeapAt(Bosses.Unit u, Vec3 to) {
+        Obj d = u.def.obj("leap");
+        M m = mem(u);
+        int windup = (int) d.num("windup");
+        int air = (int) d.num("air");
+        int delay = (int) d.num("ringDelay");
+        double radius = d.num("radius");
+        double[] ring = BossKit.pair(d, "ring");
+        Vec3 land = floorAt(u, to.x, to.z);
+        m.lastLeap = land;
+        Vec3 from = bodyOf(u);
+        m.body.want = angOf(dirTo(from.x, from.z, land.x, land.z));
+        int total = windup + air;
+        disc(u.dim, land, radius, total, DEEP);
+        // 둘레 얼음 고리 (띠): 바깥 테 · 안쪽 테 + 띠 위 판
+        disc(u.dim, land, ring[1], total + delay, ICE, Opt.of("fill", false, "alpha", 0.9));
+        disc(u.dim, land, ring[0], total + delay, ICE, Opt.of("fill", false, "alpha", 0.9));
+        double mid = (ring[0] + ring[1]) / 2;
+        int pts = Math.max(12, (int) Math.ceil(TAU * mid / 1.6));
+        for (int i = 0; i < pts; i++) {
+            double a = i * TAU / pts;
+            SkillFx.fx(u.dim, "rpg:tele_fill", new Vec3(land.x + Math.cos(a) * mid, land.y + 0.07, land.z + Math.sin(a) * mid), Opt.of("dir", Vec3.ZERO, "size",
+                    ring[1] - ring[0], "life", (total + delay) / 20.0, "color", ICE, "alpha", 0.4, "grow", 1.0));
+        }
+        u.api.anim(u, "roar");
+        sound(u, snd(u, "roar"), headAt(u), 0.9, 1);
+        explain(u, "leap", "§b[보스] 거인의 도약: §f이미르가 먼 사람을 보고 포효하면 그 자리에 붉은 원과 둘레의 파란 고리 — 뛰어내려 원을 짓누르고 고리에서 얼음 가시가 솟습니다. "
+                + "원과 고리 사이 틈이나 고리 밖으로");
+        List<Bosses.Step> steps = new ArrayList<>();
+        // 발밑에 냉기가 모임
+        for (int k = 4; k < windup; k += 6) {
+            steps.add(step(k, (x, t) -> {
+                Vec3 b = bodyOf(x);
+                dust(x.dim, floorAt(x, b.x, b.z), 2.6, SNOW, 0.6);
+                x.dim.sendParticles(ParticleTypes.SNOWFLAKE, b.x, x.center.y + 0.6, b.z, 10, 1.6, 0.3, 1.6, 0.05);
+            }));
+        }
+        steps.add(step(windup, (x, t) -> {
+            hold(x, "leap");
+            jump(x, land, air, d.num("height"));
+        }));
+        steps.add(step(total, (x, t) -> {
+            release(x, "rest");
+            Obj D = x.def.obj("leap");
+            for (ServerPlayer p : targets(x)) {
+                if (!open(p) || Math.abs(p.getY() - land.y) > 3.5 || hdist(p.position(), land) > radius + 0.3) continue;
+                Vec3 away = dirTo(land.x, land.z, p.getX(), p.getZ());
+                bossHit(x, p, D.num("damage"), Opt.of("knock", knock(away.x * 0.8, away.z * 0.8, D.num("lift"))));
+            }
+            landFx(x, land, radius, FROST);
+            shatter(x.dim, land, radius * 0.6, FROST);
+            SkillFx.fx(x.dim, "rpg:shock_ring", new Vec3(land.x, land.y + 0.15, land.z), Opt.of("dir", Vec3.ZERO, "size", ring[1], "life", delay / 20.0 + 0.2, "color", ICE,
+                    "alpha", 0.9));
+            shakeNear(x, land, 30, 0.5, 0.8);
+        }));
+        steps.add(step(total + delay, (x, t) -> {
+            Obj D = x.def.obj("leap");
+            int n = Math.max(16, (int) Math.ceil(TAU * mid / 1.5));
+            for (int i = 0; i < n; i++) {
+                double a = i * TAU / n + random() * 0.08;
+                double rr = ring[0] + (ring[1] - ring[0]) * (0.25 + random() * 0.5);
+                Vec3 at = new Vec3(land.x + Math.cos(a) * rr, land.y, land.z + Math.sin(a) * rr);
+                SkillFx.fx(x.dim, "rpg:ice_spike", at, Opt.of("size", 1.7 + random() * 0.6, "life", 1.3, "spin", random() * 30 - 15, "color", ICE, "alpha", 1.0));
+            }
+            for (ServerPlayer p : targets(x)) {
+                double rr = hdist(p.position(), land);
+                if (!open(p) || Math.abs(p.getY() - land.y) > 3 || rr < ring[0] - 0.3 || rr > ring[1] + 0.3) continue;
+                bossHit(x, p, D.num("ringDamage"), Opt.of("noSource", true, "effect", effect("slowness", (int) D.num("slow"), 1)));
+            }
+            play(x.dim, "break.amethyst_block", land, 0.7, 1);
+            play(x.dim, snd(x, "ice"), land, 0.8, 1);
+        }));
+        u.api.cast(u, "leap", total + delay + 14, steps);
+        return true;
     }
 
     // ------------------------------------------------------------ 고드름 비
@@ -1526,6 +1637,7 @@ public final class BossYmir implements BossModule {
         m.next.put("stomp", now + (long) d.obj("stomp").num("first"));
         m.next.put("spikes", now + (long) d.obj("spikes").num("first"));
         m.next.put("icicles", now + (long) d.obj("icicles").num("first"));
+        m.next.put("leap", now + (long) d.obj("leap").num("first"));
         m.bigUntil = now + arrive + 100;
         m.body = new Body(c.x, c.z, -A.num("depth"), yaw);
         for (Vec3 f : enc.feat.fires()) m.fires.add(new Fire(new Vec3(f.x, f.y, f.z)));
@@ -1544,12 +1656,36 @@ public final class BossYmir implements BossModule {
     }
 
     /** 시험 · 사진첩의 forceNext: 그 패턴 (시작했으면 true) */
+    /** 보통 패턴 (섞은 차례로 해 봄 — 발 구르기 · 평타 앞) */
+    public static final List<String> PATTERNS = List.of("spikes", "icicles", "leap");
+
+    /** 보통 패턴 하나를 해 봄: 시작하면 다음 틱 · 다른 넓은 패턴을 조금 띄움 (서로 바로 이어지지 않게), 못 하면 20틱 뒤 다시 */
+    static boolean tryPattern(Bosses.Unit u, String id, long now, List<ServerPlayer> list) {
+        M m = mem(u);
+        Obj o = u.def.obj(id);
+        boolean ok = switch (id) {
+            case "spikes" -> spikes(u, now, list);
+            case "icicles" -> icicles(u, now, list);
+            case "leap" -> giantLeap(u, now, list);
+            default -> false;
+        };
+        if (!ok) {
+            m.next.put(id, now + 20);
+            return false;
+        }
+        m.next.put(id, now + every(u, BossKit.pair(o, "every")));
+        long gap = now + (long) o.num("windup") + 60;
+        for (String other : PATTERNS) if (!other.equals(id)) m.next.put(other, Math.max(m.next.getOrDefault(other, 0L), gap));
+        return true;
+    }
+
     private static boolean forced(Bosses.Unit u, String id, long now, List<ServerPlayer> list) {
         return switch (id) {
             case "slam" -> slam(u, now, list);
             case "stomp" -> stomp(u, now, list);
             case "spikes" -> spikes(u, now, list);
             case "icicles" -> icicles(u, now, list);
+            case "leap" -> giantLeap(u, now, list);
             case "breath", "breath2" -> {
                 breath(u, now, list, id.equals("breath2"));
                 yield true;
@@ -1590,24 +1726,15 @@ public final class BossYmir implements BossModule {
             startWinter(u, now);
             return true;
         }
-        // 3) 얼음 가시 · 고드름 비 (서로 바로 이어지지 않게)
-        Obj sp = d.obj("spikes");
-        Obj ic = d.obj("icicles");
-        if (now >= m.next.get("spikes")) {
-            if (spikes(u, now, list)) {
-                m.next.put("spikes", now + every(u, BossKit.pair(sp, "every")));
-                m.next.put("icicles", Math.max(m.next.get("icicles"), now + (long) sp.num("windup") + 60));
+        // 3) 얼음 가시 · 고드름 비 · 거인의 도약 (2026-12-24 사용자 "보스 패턴을 더 다양하게"): 재사용 대기가 지난 것을 섞은 차례로 — 지난 패턴은 맨 뒤로
+        List<String> order = BossKit.shuffle(PATTERNS);
+        if (m.lastPattern != null && order.remove(m.lastPattern)) order.add(m.lastPattern);
+        for (String id : order) {
+            if (now < m.next.getOrDefault(id, 0L)) continue;
+            if (tryPattern(u, id, now, list)) {
+                m.lastPattern = id;
                 return true;
             }
-            m.next.put("spikes", now + 20);
-        }
-        if (now >= m.next.get("icicles")) {
-            if (icicles(u, now, list)) {
-                m.next.put("icicles", now + every(u, BossKit.pair(ic, "every")));
-                m.next.put("spikes", Math.max(m.next.get("spikes"), now + (long) ic.num("windup") + 60));
-                return true;
-            }
-            m.next.put("icicles", now + 20);
         }
         // 4) 발 구르기 (옆 · 뒤에 붙은 사람)
         Obj st = d.obj("stomp");

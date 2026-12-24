@@ -40,6 +40,7 @@ import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Blocks;
@@ -128,6 +129,10 @@ public final class BossNidhogg implements BossModule {
         public final Set<Integer> broken = new HashSet<>();
         public long staggerUntil;
         public Inhale inhale;
+        /** 2026-12-24 독 웅덩이 · 마지막 독침 세례 (떨어진 자리 차례) · 마지막 보통 패턴 (같은 패턴이 잇따라 나오지 않게) */
+        public List<Pool> pools = new ArrayList<>();
+        public List<Vec3> lastSpit;
+        public String lastPattern;
     }
 
     /** 몸: 자리 (x, z — 바닥 높이 + 나는 높이 h), 몸 방향 yaw (라디안), 패턴 중 돌아볼 쪽 want, 걸음 · 날기 (지금 · 목표 · 보낸 값), 마지막으로 옮긴 모습 */
@@ -636,6 +641,117 @@ public final class BossNidhogg implements BossModule {
             if (Math.abs(p.getY() - u.center.y) > 4 || !inFan(p.position(), c.apex(), c.dir(), c.range(), c.cone(), 0.4)) continue;
             bossHit(u, p, d.num("damage"), Opt.of("directional", true, "effect", effect("wither", (int) d.num("wither"), 0)));
         }
+    }
+
+    // ------------------------------------------------------------ 2026-12-24 독침 세례 (사용자 "보스 패턴을 더 다양하게" · 니드호그)
+
+    /** 독 웅덩이 하나: 자리 (바닥) · 사라지는 틱 · 사람마다 마지막으로 맞힌 틱 */
+    public static final class Pool {
+        public final Vec3 at;
+        public final long until;
+        final Map<UUID, Long> hitAt = new HashMap<>();
+
+        Pool(Vec3 at, long until) {
+            this.at = at;
+            this.until = until;
+        }
+    }
+
+    /** 독침 세례: 가장 먼 사람 (바닥 · 필드 안) */
+    public static boolean spit(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Vec3 b = bodyOf(u);
+        ServerPlayer t = null;
+        double best = -1;
+        for (ServerPlayer p : list) {
+            if (Math.abs(p.getY() - u.center.y) > 4) continue;
+            double r = hdist(p.position(), b);
+            if (r > best) {
+                best = r;
+                t = p;
+            }
+        }
+        if (t == null) return false;
+        return spitAt(u, t);
+    }
+
+    /**
+     * 독침 세례 한 번 (target = 노리는 사람 — 사진첩 · 시험도 씀): shots 번 (gap 틱마다) 목을 젖혔다 독을 뱉음 (spit — 0.95초): 뱉기 시작할 때 그 사람의 자리에 보라 원 →
+     * lead 틱 뒤 입에서 독 덩어리 → fly 틱 뒤 떨어짐 (원 안 피해 + 시듦) · 그 자리에 독 웅덩이 (pool 틱 — 안에 서 있으면 poolTick 틱마다 작은 피해). 계속 움직이며 피하기
+     */
+    public static boolean spitAt(Bosses.Unit u, ServerPlayer target) {
+        Obj d = u.def.obj("spit");
+        M m = mem(u);
+        int shots = (int) d.num("shots");
+        int gap = (int) d.num("gap");
+        int lead = (int) d.num("lead");
+        int fly = (int) d.num("fly");
+        double radius = d.num("radius");
+        List<Vec3> spots = new ArrayList<>();
+        m.lastSpit = spots;
+        explain(u, "spit", "§5[보스] 독침 세례: §f니드호그가 목을 젖혀 한 사람에게 독을 여러 번 뱉습니다 — 뱉을 때마다 발밑에 보라 원, 떨어진 자리에는 독 웅덩이. 계속 움직이세요");
+        List<Bosses.Step> steps = new ArrayList<>();
+        for (int k = 0; k < shots; k++) {
+            int kk = k;
+            int t0 = k * gap;
+            steps.add(step(t0, (x, n) -> {
+                Vec3 at = new Vec3(target.getX(), groundUnder(target, x.center.y), target.getZ());
+                if (target.isRemoved() || !target.isAlive()) at = spots.isEmpty() ? bodyOf(x) : spots.get(spots.size() - 1);
+                spots.add(at);
+                mem(x).body.want = angOf(dirTo(bodyOf(x), at));
+                disc(x.dim, at, radius, lead + fly, PURPLE);
+                x.api.anim(x, "spit");
+                sound(x, "mob.cat.hiss", headAt(x), 0.5 + kk * 0.08, 0.8);
+            }));
+            steps.add(step(t0 + lead, (x, n) -> {
+                if (spots.size() <= kk) return;
+                Vec3 at = spots.get(kk);
+                Vec3 h = mouth(x);
+                BossKit.Arc arc = BossKit.lobArc(h, new Vec3(at.x, at.y + 0.3, at.z), fly / 20.0);
+                SkillFx.fx(x.dim, "rpg:glob", h, Opt.of("dir", arc.dir(), "speed", arc.speed(), "size", 1.6, "life", fly / 20.0, "color", PURPLE, "alpha", 0.95));
+                play(x.dim, "mob.llama.spit", h, 0.6, 1);
+            }));
+            steps.add(step(t0 + lead + fly, (x, n) -> {
+                if (spots.size() <= kk) return;
+                Vec3 at = spots.get(kk);
+                Obj D = x.def.obj("spit");
+                for (ServerPlayer p : targets(x)) {
+                    if (hdist(p.position(), at) > radius + 0.3 || Math.abs(p.getY() - at.y) > 3) continue;
+                    bossHit(x, p, D.num("damage"), Opt.of("noSource", true, "cause", "projectile", "effect", effect("wither", (int) D.num("wither"), 0)));
+                }
+                SkillFx.fx(x.dim, "rpg:shock_ring", new Vec3(at.x, at.y + 0.1, at.z), Opt.of("dir", Vec3.ZERO, "size", radius, "life", 0.5, "color", PURPLE, "alpha", 0.9));
+                dust(x.dim, at, 2.2, ROT, 0.8);
+                x.dim.sendParticles(ParticleTypes.SQUID_INK, at.x, at.y + 0.4, at.z, 10, 0.8, 0.2, 0.8, 0.02);
+                play(x.dim, "random.splash", at, 0.6, 0.8);
+                mem(x).pools.add(new Pool(at, Tasks.now() + (long) D.num("pool")));
+            }));
+        }
+        u.api.cast(u, "spit", (shots - 1) * gap + lead + fly + 10, steps);
+        return true;
+    }
+
+    /** 독 웅덩이: 보라 안개 · 안에 선 사람은 poolTick 틱마다 작은 피해 + 시듦 · 때가 되면 마름 */
+    static void poolTick(Bosses.Unit u, long now) {
+        M m = mem(u);
+        if (m.pools.isEmpty()) return;
+        Obj d = u.def.obj("spit");
+        double radius = d.num("radius") * 0.85;
+        List<Pool> keep = new ArrayList<>();
+        for (Pool P : m.pools) {
+            if (now >= P.until) continue;
+            keep.add(P);
+            if (now % 4 == 0) {
+                SkillFx.fx(u.dim, "rpg:tele_fill", new Vec3(P.at.x, P.at.y + 0.08, P.at.z), Opt.of("dir", Vec3.ZERO, "size", radius, "life", 0.25, "color", ROT, "alpha", 0.5));
+                u.dim.sendParticles(ParticleTypes.WITCH, P.at.x, P.at.y + 0.3, P.at.z, 3, radius * 0.5, 0.1, radius * 0.5, 0.01);
+            }
+            for (ServerPlayer p : targets(u)) {
+                if (hdist(p.position(), P.at) > radius + 0.2 || Math.abs(p.getY() - P.at.y) > 2) continue;
+                Long last = P.hitAt.get(p.getUUID());
+                if (last != null && now - last < (long) d.num("poolTick")) continue;
+                P.hitAt.put(p.getUUID(), now);
+                bossHit(u, p, d.num("poolDamage"), Opt.of("noSource", true, "cause", "magic", "effect", effect("wither", 40, 0)));
+            }
+        }
+        m.pools = keep;
     }
 
     // ------------------------------------------------------------ 날갯짓 폭풍 (도넛, 침묵)
@@ -1809,7 +1925,7 @@ public final class BossNidhogg implements BossModule {
         m.next.put("gust", now + (long) d.obj("gust").num("first"));
         m.next.put("snare", now + (long) d.obj("snare").num("first"));
         m.next.put("brand", now + (long) d.obj("brand").num("first"));
-        for (String k : List.of("rot", "gnaw", "inhale")) m.next.put(k, now + (long) d.obj(k).num("first"));
+        for (String k : List.of("rot", "gnaw", "inhale", "spit")) m.next.put(k, now + (long) d.obj(k).num("first"));
         m.bigUntil = now + 100;
         Body b = m.body;
         b.x = c.x;
@@ -1842,6 +1958,7 @@ public final class BossNidhogg implements BossModule {
             case "breath" -> breath(u, now, list);
             case "gust" -> gust(u, now, list);
             case "snare" -> snare(u, now, list);
+            case "spit" -> spit(u, now, list);
             case "flight" -> {
                 takeoff(u, now);
                 yield true;
@@ -1902,38 +2019,16 @@ public final class BossNidhogg implements BossModule {
                 }
             }
         }
-        // 2026-12-04 썩은 수액 (처음부터)
-        if (m.rot == null && now >= m.next.get("rot")) {
-            m.next.put("rot", now + every(u, pair(d.obj("rot"), "every")));
-            if (rot(u, now)) return true;
-        }
-        if (m.brand == null && now >= m.next.get("gust")) {
-            if (gust(u, now, list)) {
-                m.next.put("gust", now + every(u, pair(d.obj("gust"), "every")));
+        // 2026-12-24 보통 패턴 (썩은 수액 · 날갯짓 폭풍 · 독의 숨결 · 뿌리 올가미 · 꼬리 · 독침 세례 — 사용자 "보스 패턴을 더 다양하게"): 재사용 대기가 지난 것을
+        // 섞은 차례로, 지난 패턴은 맨 뒤로 (다른 것이 있으면 잇따라 나오지 않음)
+        List<String> order = shuffle(PATTERNS);
+        if (m.lastPattern != null && order.remove(m.lastPattern)) order.add(m.lastPattern);
+        for (String id : order) {
+            if (now < m.next.getOrDefault(id, 0L)) continue;
+            if (tryPattern(u, id, now, list)) {
+                m.lastPattern = id;
                 return true;
             }
-            m.next.put("gust", now + 20);
-        }
-        if (now >= m.next.get("breath")) {
-            if (breath(u, now, list)) {
-                m.next.put("breath", now + every(u, pair(d.obj("breath"), "every")));
-                return true;
-            }
-            m.next.put("breath", now + 20);
-        }
-        if (m.brand == null && now >= m.next.get("snare")) {
-            if (snare(u, now, list)) {
-                m.next.put("snare", now + every(u, pair(d.obj("snare"), "every")));
-                return true;
-            }
-            m.next.put("snare", now + 20);
-        }
-        if (now >= m.next.get("tail")) {
-            if (tailWhip(u, now, list)) {
-                m.next.put("tail", now + every(u, pair(d.obj("tail"), "every")));
-                return true;
-            }
-            m.next.put("tail", now + 10);
         }
         // 평타: 몸 앞의 가장 가까운 사람을 물어뜯음
         if (now >= m.next.get("bite") && bite(u, now, list)) {
@@ -1943,12 +2038,39 @@ public final class BossNidhogg implements BossModule {
         return false;
     }
 
+    /** 보통 패턴 (섞은 차례로 해 봄 — 평타 앞) */
+    public static final List<String> PATTERNS = List.of("rot", "gust", "breath", "snare", "tail", "spit");
+
+    /** 보통 패턴 하나를 해 봄 (재사용 대기가 지났을 때 — 예전 차례의 규칙 그대로): 시작하면 다음 틱, 못 하면 조금 뒤 다시 */
+    static boolean tryPattern(Bosses.Unit u, String id, long now, List<ServerPlayer> list) {
+        M m = mem(u);
+        Obj d = u.def;
+        if (id.equals("rot")) {
+            if (m.rot != null) return false;
+            m.next.put("rot", now + every(u, pair(d.obj("rot"), "every")));
+            return rot(u, now);
+        }
+        if ((id.equals("gust") || id.equals("snare")) && m.brand != null) return false;
+        boolean ok = switch (id) {
+            case "gust" -> gust(u, now, list);
+            case "breath" -> breath(u, now, list);
+            case "snare" -> snare(u, now, list);
+            case "tail" -> tailWhip(u, now, list);
+            case "spit" -> spit(u, now, list);
+            default -> false;
+        };
+        if (ok) m.next.put(id, now + every(u, pair(d.obj(id), "every")));
+        else m.next.put(id, now + (id.equals("tail") ? 10 : 20));
+        return ok;
+    }
+
     @Override
     public void tick(Bosses.Enc enc, long now, List<ServerPlayer> list) {
         Bosses.Unit u = enc;
         M m = mem(enc);
         if (!u.alive || !ok(u.boss) || m == null) return;
         flightTick(enc, now);
+        poolTick(enc, now);
         brandTick(enc, now);
         rootsTick(enc, now);
         highTick(enc, now);
@@ -1987,6 +2109,7 @@ public final class BossNidhogg implements BossModule {
         m.rot = null;
         m.gnaw = null;
         m.inhale = null;
+        m.pools = new ArrayList<>();
         m.edits.restore(enc.dim);
         m.broken.clear();
     }

@@ -5053,6 +5053,23 @@
         "lift": 1,
         "poison": 80
       },
+      "spiral": {
+        "every": [
+          380,
+          440
+        ],
+        "first": 320,
+        "windup": 34,
+        "fly": 12,
+        "count": 16,
+        "gap": 3,
+        "turns": 1.5,
+        "edge": 2,
+        "inner": 3,
+        "radius": 3.2,
+        "damage": 70,
+        "poison": 60
+      },
       "shed": {
         "from": 0.6,
         "every": [
@@ -5252,6 +5269,23 @@
         "radius": 2.2,
         "damage": 50,
         "root": 50
+      },
+      "spit": {
+        "every": [
+          300,
+          360
+        ],
+        "first": 260,
+        "shots": 3,
+        "gap": 22,
+        "lead": 20,
+        "fly": 14,
+        "radius": 2.6,
+        "damage": 55,
+        "wither": 60,
+        "pool": 80,
+        "poolTick": 20,
+        "poolDamage": 20
       },
       "flight": {
         "at": [
@@ -5486,6 +5520,20 @@
         "height": 4,
         "damage": 80,
         "lift": 0.6,
+        "burn": 3,
+        "slow": 40
+      },
+      "cross": {
+        "every": [
+          360,
+          420
+        ],
+        "first": 240,
+        "windup": 36,
+        "lag": 10,
+        "speed": 2.4,
+        "width": 3,
+        "damage": 70,
         "burn": 3,
         "slow": 40
       },
@@ -5788,6 +5836,28 @@
         "damage": 70,
         "slow": 40
       },
+      "leap": {
+        "every": [
+          300,
+          360
+        ],
+        "first": 280,
+        "min": 10,
+        "edge": 5,
+        "windup": 30,
+        "air": 22,
+        "height": 7,
+        "radius": 6,
+        "ring": [
+          9,
+          13
+        ],
+        "ringDelay": 10,
+        "damage": 90,
+        "lift": 0.8,
+        "ringDamage": 60,
+        "slow": 40
+      },
       "crack": {
         "need": 1400,
         "far": 0.25,
@@ -6060,6 +6130,42 @@
         "damage": 100,
         "lift": 0.7
       },
+      "fissure": {
+        "every": [
+          340,
+          400
+        ],
+        "first": 300,
+        "windup": 40,
+        "lines": 6,
+        "from": 3,
+        "length": 40,
+        "width": 3.4,
+        "speed": 1.5,
+        "damage": 110,
+        "burn": 3
+      },
+      "tornado": {
+        "every": [
+          420,
+          500
+        ],
+        "first": 420,
+        "windup": 24,
+        "count": [
+          2,
+          5
+        ],
+        "spawn": 30,
+        "time": 180,
+        "speed": 0.17,
+        "turn": 6,
+        "radius": 2.4,
+        "height": 9,
+        "cd": 20,
+        "damage": 70,
+        "burn": 3
+      },
       "inferno": {
         "at": [
           0.8,
@@ -6191,7 +6297,8 @@
         "§e반격: §f칼이 금빛으로 번쩍이면 스킬·룬으로 때리기",
         "§6무력화: §f업화를 모을 때 업화 막대를 피해로 깎기",
         "§b구조물: §f라그나로크는 얼음 결정 뒤 · 사슬 기둥으로 칼을 붙잡기",
-        "§c부위 파괴: §f레바테인 · 왼 건틀릿 · 불꽃 왕관"
+        "§c부위 파괴: §f레바테인 · 왼 건틀릿 · 불꽃 왕관",
+        "§6균열 · 회오리: §f별 모양 붉은 줄 사이로 · 쫓아오는 불꽃 회오리는 달려서 따돌리기"
       ],
       "sounds": {
         "summon": "mob.wither.spawn",

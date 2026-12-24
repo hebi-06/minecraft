@@ -147,6 +147,11 @@ public final class BossHel implements BossModule {
         public Vec3 lastGaze;
         public Vec3 lastBridge;
         public long soulAt;
+        /** 2026-12-24 마지막 사슬 (줄 방향들) · 장막 (가운데) · 지금 선 장막 벽 · 마지막 보통 패턴 (같은 패턴이 잇따라 나오지 않게) */
+        public List<Vec3> lastChain;
+        public Vec3 lastVeil;
+        public BossCurtain curtain;
+        public String lastPattern;
     }
 
     /** 몸: 자리 (x, z — 바닥), 몸 방향 yaw (라디안, +x 에서 +z 쪽으로), 패턴 중 돌아볼 쪽 want, 나아감 (지금 · 목표 · 보낸 값) */
@@ -852,6 +857,248 @@ public final class BossHel implements BossModule {
         return true;
     }
 
+    // ------------------------------------------------------------ 2026-12-24 패턴: 망자의 사슬 (사용자 "보스 패턴을 더 다양하게" · 헬)
+
+    /** 망자의 사슬: 먼 사람부터 count 명 쪽 (서로 25° 넘게 다른 쪽만) — 헬 둘레 원 (radius) 안에 붙은 사람은 줄 대신 원으로 */
+    public static boolean chain(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Obj d = u.def.obj("chain");
+        Vec3 b = feetOf(u);
+        List<ServerPlayer> pool = new ArrayList<>(targets(u));
+        pool.sort((p, q) -> Double.compare(hdist(q.position(), b), hdist(p.position(), b)));
+        List<Vec3> dirs = new ArrayList<>();
+        for (ServerPlayer p : pool) {
+            if (dirs.size() >= (int) d.num("count")) break;
+            double r = hdist(p.position(), b);
+            if (r < d.num("radius") + 1 || r > d.num("length") - 1) continue;
+            Vec3 dir = dirTo(b, p.position());
+            boolean near = false;
+            for (Vec3 o : dirs) if (o.x * dir.x + o.z * dir.z > Math.cos(25 * DEG)) near = true;
+            if (!near) dirs.add(dir);
+        }
+        if (dirs.isEmpty()) return false;
+        return chainAt(u, dirs);
+    }
+
+    /**
+     * 망자의 사슬 한 번 (dirs = 줄 방향 — 사진첩 · 시험도 씀): 검은 오른손을 앞으로 뻗음 (reach — 떨림) · 바닥에 줄 (영혼 빛) 과 헬 둘레 원 → 손끝에서 사슬이 줄을 따라 뻗어
+     * 줄 위의 사람을 묶고 (속박) 발밑으로 끌어당김 → 손을 거두며 (reach_rec) 원 안을 영혼 폭발로 침. 줄 밖으로 비키고 원에서 물러나면 무사
+     */
+    public static boolean chainAt(Bosses.Unit u, List<Vec3> dirs) {
+        Obj d = u.def.obj("chain");
+        M m = mem(u);
+        int wu = windup(u, d.num("windup"));
+        int pull = (int) d.num("pull");
+        double len = d.num("length");
+        double half = d.num("width") / 2;
+        double radius = d.num("radius");
+        Vec3 apex = feetOf(u);
+        List<Vec3> ds = List.copyOf(dirs);
+        m.lastChain = ds;
+        m.body.want = angOf(ds.get(0));
+        for (Vec3 dir : ds) {
+            lineMarks(u.dim, new Vec3(apex.x + dir.x * radius, apex.y, apex.z + dir.z * radius), new Vec3(apex.x + dir.x * len, apex.y, apex.z + dir.z * len), half * 2,
+                    wu, MARK);
+            // 줄 끝의 고리 (사슬이 닿는 끝)
+            RuneKit.rfx2(u.dim, "rays", new Vec3(apex.x + dir.x * len, apex.y + 0.3, apex.z + dir.z * len), Opt.of("size", 1.1, "life", wu / 20.0, "alpha", 0.8, "fade",
+                    0.3), SOUL, PALE, new int[] {0, 1}, 0.9);
+        }
+        disc(u.dim, apex, radius, wu + pull + 2, MARK);
+        u.api.anim(u, "reach", null, ATK, "0");
+        sound(u, snd(u, "chain"), apex, 0.6, 1.2);
+        sound(u, snd(u, "charge"), apex, 1.1, 0.6);
+        explain(u, "chain", "§b[보스] 망자의 사슬: §f헬이 검은 손을 앞으로 뻗으면 먼 사람 쪽으로 줄이 뜨고 헬 둘레에 원 — 사슬에 묶이면 발밑으로 끌려가 원 안에서 영혼 폭발. "
+                + "줄 밖으로 비키고 원에서 물러나세요");
+        Set<ServerPlayer> caught = new java.util.LinkedHashSet<>();
+        List<Bosses.Step> steps = new ArrayList<>();
+        // 손끝에 영혼이 모임 (떨림)
+        for (int k = 4; k < wu - 4; k += 6) {
+            steps.add(step(k, (x, n) -> {
+                Vec3 h = handOf(x);
+                x.dim.sendParticles(ParticleTypes.SCULK_SOUL, h.x, h.y, h.z, 2, 0.25, 0.25, 0.25, 0.01);
+                x.dim.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, h.x, h.y, h.z, 3, 0.2, 0.2, 0.2, 0.01);
+            }));
+        }
+        // 사슬이 뻗음 (세 틱에 걸쳐 끝까지) — 다 뻗은 틱에 줄 위의 사람을 묶음
+        for (int k = 0; k < 3; k++) {
+            double upTo = (k + 1) / 3.0;
+            int kk = k;
+            steps.add(step(wu - 2 + k, (x, n) -> {
+                Vec3 h = handOf(x);
+                for (Vec3 dir : ds) {
+                    Vec3 end = new Vec3(apex.x + dir.x * len * upTo, apex.y + 1.0, apex.z + dir.z * len * upTo);
+                    chainFx(x.dim, h, end, kk < 2 ? 0.15 : 0.35);
+                }
+                if (kk == 0) sound(x, snd(x, "chain"), apex, 0.9, 1.4);
+                if (kk < 2) return;
+                for (ServerPlayer p : targets(x)) {
+                    if (Math.abs(p.getY() - apex.y) > 3.5 || hdist(p.position(), apex) < radius) continue;
+                    for (Vec3 dir : ds) {
+                        Vec3 a = new Vec3(apex.x + dir.x * radius, apex.y, apex.z + dir.z * radius);
+                        Vec3 e = new Vec3(apex.x + dir.x * len, apex.y, apex.z + dir.z * len);
+                        if (!nearSegment(p.position(), a, e, half + 0.3)) continue;
+                        caught.add(p);
+                        Status.root(p, pull + 8, BossKit.rootLabel("망자의 사슬"));
+                        x.dim.sendParticles(ParticleTypes.SCULK_SOUL, p.getX(), p.getY() + 1, p.getZ(), 8, 0.4, 0.6, 0.4, 0.02);
+                        break;
+                    }
+                }
+            }));
+        }
+        // 끌어당김 (pull 틱) — 묶인 사람과 손을 잇는 사슬
+        for (int k = 1; k <= pull; k++) {
+            int kk = k;
+            steps.add(step(wu + k, (x, n) -> {
+                Vec3 h = handOf(x);
+                Vec3 to = new Vec3(apex.x + Math.cos(mem(x).body.yaw) * 1.4, apex.y, apex.z + Math.sin(mem(x).body.yaw) * 1.4);
+                for (ServerPlayer p : caught) {
+                    if (p.isRemoved() || !p.isAlive()) continue;
+                    double dx = to.x - p.getX();
+                    double dz = to.z - p.getZ();
+                    double L = Math.hypot(dx, dz);
+                    double sp = L < 1.0 ? 0 : Math.min(2.2, Math.max(0.6, L / Math.max(1, pull - kk + 1)));
+                    Kit.launch(p, L < 1e-6 ? 0 : dx / L * sp, 0.08, L < 1e-6 ? 0 : dz / L * sp);
+                    if (kk % 2 == 1) chainFx(x.dim, h, new Vec3(p.getX(), p.getY() + 1.0, p.getZ()), 0.12);
+                }
+                if (kk == 1 && !caught.isEmpty()) sound(x, snd(x, "chain"), apex, 0.5, 1.4);
+            }));
+        }
+        steps.add(step(wu + pull - 4, (x, n) -> x.api.anim(x, "reach_rec", null, ATK, null)));
+        steps.add(step(wu + pull + 2, (x, n) -> {
+            for (ServerPlayer p : targets(x)) {
+                if (Math.abs(p.getY() - apex.y) > 3.5 || hdist(p.position(), apex) > radius + 0.3) continue;
+                Vec3 away = dirTo(apex, p.position());
+                hit(x, p, d.num("damage"), away.x * 0.5, away.z * 0.5, 0.6);
+            }
+            for (int i = 0; i < 8; i++) {
+                double a = i * TAU / 8 + random() * 0.3;
+                deadHand(x, new Vec3(apex.x + Math.cos(a) * radius * 0.6, apex.y, apex.z + Math.sin(a) * radius * 0.6), 1.0);
+            }
+            RuneKit.novaRing(x.dim, apex, 0.8, radius * 0.9, SOUL, PALE, Opt.of("life", 0.6));
+            souls(x.dim, apex, radius * 0.5, 24);
+            sound(x, snd(x, "rise"), apex, 0.6, 1.2);
+            sound(x, snd(x, "heavy"), apex, 0.8, 1.0);
+            shakeNear(x, apex, 14, 0.4, 0.4);
+        }));
+        u.api.cast(u, "chain", wu + pull + 16, steps);
+        return true;
+    }
+
+    /** 뻗은 검은 오른손 끝 (reach 자세 — 몸 앞 · 오른쪽 · 어깨 높이) */
+    static Vec3 handOf(Bosses.Unit u) {
+        Body b = mem(u).body;
+        Vec3 f = dirOf(b.yaw);
+        Vec3 r = rightOf(b.yaw);
+        double h = bossSize(u.def).height();
+        return new Vec3(b.x + f.x * 2.2 + r.x * 0.6, u.center.y + h * 0.62, b.z + f.z * 2.2 + r.z * 0.6);
+    }
+
+    /** 영혼의 사슬 a → b (마디 1.6칸 남짓 — 영혼 빛 · 창백한 심) */
+    static void chainFx(ServerLevel level, Vec3 a, Vec3 b, double life) {
+        Vec3 dv = b.subtract(a);
+        double L = dv.length();
+        if (L < 0.2) return;
+        Vec3 dir = dv.scale(1 / L);
+        int n = Math.max(1, (int) Math.round(L / 1.6));
+        double seg = L / n;
+        for (int i = 0; i < n; i++) {
+            Vec3 mid = a.add(dir.scale(seg * (i + 0.5)));
+            RuneKit.rfx2(level, "chain", mid, Opt.of("dir", dir, "size", seg / 2 * 1.04, "life", life, "fade", 0.25, "alpha", 0.95), SOUL, PALE);
+        }
+    }
+
+    // ------------------------------------------------------------ 2026-12-24 패턴: 헬헤임의 장막
+
+    /**
+     * 헬헤임의 장막: 가운데 옆으로 떠 가서 두 팔을 활짝 (close_ready) — 필드 가장자리에 영혼의 장막 (빗금 벽) 이 솟고 가운데 원 (금빛, 반지름 safe) 밖이 망자의 안개로
+     * 차오름 · 카운트 → 두 팔을 모으며 (close) 장막이 time 틱 동안 가운데 원까지 조여 듦 — 장막이 지나간 사람은 피해. 원 안 (헬 곁) 으로 들어오면 무사
+     */
+    public static boolean veil(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        if (targets(u).isEmpty()) return false;
+        return veilAt(u, random() * TAU);
+    }
+
+    /** 헬헤임의 장막 한 번 (a = 헬이 서는 쪽 — 가운데에서 ALTAR_OFF 칸) */
+    public static boolean veilAt(Bosses.Unit u, double a) {
+        Obj d = u.def.obj("veil");
+        M m = mem(u);
+        int jump = (int) d.num("jump");
+        int wu = windup(u, d.num("windup"));
+        int time = (int) d.num("time");
+        double safe = d.num("safe");
+        // 장막은 결계 벽 (반지름 arena) 바로 안에서 솟음
+        double R = arenaRadius(u) - 0.5;
+        Vec3 c = floorAt(u, u.center.x, u.center.z);
+        Vec3 t = dirOf(a);
+        int total = jump + wu;
+        m.lastVeil = c;
+        m.body.want = angOf(t) + Math.PI;
+        startMove(u, new Vec3(c.x + t.x * ALTAR_OFF, c.y, c.z + t.z * ALTAR_OFF), jump);
+        u.api.anim(u, "close_ready", null, ATK, "0");
+        sound(u, snd(u, "veil"), c, 0.6, 1.4);
+        // 예고: 가운데 원 (금빛 테 · 둘레 빛기둥) 밖 필드 전체가 망자의 안개로 차오름
+        areaMarks(u, c, arenaRadius(u), total + time, DEATH, (x, z) -> Math.hypot(x, z) > safe + GRID * 0.35);
+        disc(u.dim, c, safe, total + time, GOLD, Opt.of("fill", false, "alpha", 0.95));
+        for (int i = 0; i < 10; i++) {
+            double b = i * TAU / 10;
+            RuneKit.rfx2(u.dim, "rays", new Vec3(c.x + Math.cos(b) * safe, c.y, c.z + Math.sin(b) * safe), Opt.of("size", 1.2, "life", (total + time) / 20.0, "alpha", 0.85,
+                    "fade", 0.3), GOLD, PALE, new int[] {0, 1}, 0.9);
+        }
+        BossCurtain wall = BossCurtain.raise(u.dim, c, R, d.num("height"), DEATH);
+        m.curtain = wall;
+        explain(u, "veil", "§b[보스] 헬헤임의 장막: §f헬이 가운데에서 두 팔을 활짝 펼치면 필드 가장자리에 장막이 솟습니다 — 장막이 조여 오기 전에 가운데 금빛 원 안 (헬 곁) 으로");
+        List<Bosses.Step> steps = new ArrayList<>();
+        for (int k = 3; k >= 1; k--) {
+            int kk = k;
+            steps.add(step(total - kk * 20, (x, n) -> {
+                for (ServerPlayer p : fighters(x)) showFaceText(p, "§b§l" + kk, Opt.of("dist", 2.4, "up", 0.45));
+                play(x.dim, snd(x, "tick"), c, 0.6 + (3 - kk) * 0.2, 1);
+            }));
+        }
+        steps.add(step(total - LEAD, (x, n) -> x.api.anim(x, "close", null, ATK, "0")));
+        steps.add(step(total, (x, n) -> {
+            wall.close(safe, time);
+            sound(x, snd(x, "veil"), c, 0.5, 1.6);
+            sound(x, snd(x, "wave"), c, 0.6, 1.2);
+        }));
+        Set<UUID> struck = new HashSet<>();
+        for (int k = 1; k <= time; k++) {
+            double front = R - (R - safe) * k / time;
+            int kk = k;
+            steps.add(step(total + k, (x, n) -> {
+                for (ServerPlayer p : targets(x)) {
+                    if (struck.contains(p.getUUID()) || hdist(p.position(), c) <= front + 0.2) continue;
+                    struck.add(p.getUUID());
+                    Vec3 in = dirTo(p.position(), c);
+                    hit(x, p, d.num("damage"), in.x * 0.5, in.z * 0.5, 0.5);
+                    souls(x.dim, p.position(), 0.6, 6);
+                }
+                // 장막 앞 (조여 드는 자리) 의 영혼 · 재
+                if (kk % 2 == 0) {
+                    int pts = Math.max(12, (int) (front * 1.2));
+                    for (int i = 0; i < pts; i++) {
+                        double b = i * TAU / pts + random() * 0.1;
+                        Vec3 at = new Vec3(c.x + Math.cos(b) * front, c.y, c.z + Math.sin(b) * front);
+                        x.dim.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.6 + random() * 2, at.z, 1, 0.1, 0.4, 0.1, 0.01);
+                        if (i % 3 == 0) x.dim.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y + 0.3, at.z, 1, 0.1, 0.1, 0.1, 0.01);
+                    }
+                }
+            }));
+        }
+        steps.add(step(total + time + 1, (x, n) -> {
+            RuneKit.novaRing(x.dim, c, safe, 1.5, SOUL, PALE, Opt.of("life", 0.6));
+            souls(x.dim, c, safe * 0.7, 20);
+            sound(x, snd(x, "heavy"), c, 0.7, 1.2);
+            shakeNear(x, c, R + 6, 0.4, 0.5);
+            wall.drop();
+        }));
+        steps.add(step(total + time + 6, (x, n) -> {
+            x.api.anim(x, "close_rec", null, ATK, null);
+            mem(x).curtain = null;
+        }));
+        u.api.cast(u, "veil", total + time + 16, steps);
+        return true;
+    }
+
     // ------------------------------------------------------------ 안개 걸음 (→ 죽음의 손톱)
 
     /** 대상 등 뒤 dist 칸 (보는 쪽의 반대 — 필드 안으로) */
@@ -1156,7 +1403,7 @@ public final class BossHel implements BossModule {
     }
 
     /** 보통 패턴 (every 틱마다 — 무게대로 고름) */
-    public static final List<String> PATTERNS = List.of("claw", "hands", "divide", "river", "gaze");
+    public static final List<String> PATTERNS = List.of("claw", "hands", "divide", "river", "gaze", "chain", "veil");
 
     static boolean ready(M m, String id, long now) {
         return now >= m.next.getOrDefault(id, 0L);
@@ -1170,6 +1417,8 @@ public final class BossHel implements BossModule {
             case "divide" -> divide(u, now, list);
             case "river" -> river(u, now, list);
             case "gaze" -> gaze(u, now, list);
+            case "chain" -> chain(u, now, list);
+            case "veil" -> veil(u, now, list);
             case "blink" -> blink(u, now, list);
             case "bridge" -> bridge(u, now, list);
             case "awaken" -> {
@@ -1182,7 +1431,10 @@ public final class BossHel implements BossModule {
             }
             default -> false;
         };
-        if (r && PATTERNS.contains(id)) after(u, id, now);
+        if (r && PATTERNS.contains(id)) {
+            after(u, id, now);
+            mem(u).lastPattern = id;
+        }
         return r;
     }
 
@@ -1227,6 +1479,14 @@ public final class BossHel implements BossModule {
         add.accept("divide", 1.6);
         add.accept("river", 2.0);
         add.accept("gaze", 2.0);
+        add.accept("chain", 2.0);
+        add.accept("veil", 1.4);
+        // 2026-12-24 같은 패턴이 잇따라 나오지 않게 (사용자 "보스 패턴을 더 다양하게"): 다른 것이 있으면 지난 패턴은 뺌
+        int last = ids.indexOf(m.lastPattern);
+        if (last >= 0 && ids.size() > 1) {
+            ids.remove(last);
+            ws.remove(last);
+        }
         while (!ids.isEmpty()) {
             double sum = 0;
             for (double w : ws) sum += w;
@@ -1236,6 +1496,7 @@ public final class BossHel implements BossModule {
             String id = ids.get(i);
             if (start(u, id, now, list)) {
                 after(u, id, now);
+                m.lastPattern = id;
                 return true;
             }
             ids.remove(i);
@@ -1252,6 +1513,8 @@ public final class BossHel implements BossModule {
             case "divide" -> divide(u, now, list);
             case "river" -> river(u, now, list);
             case "gaze" -> gaze(u, now, list);
+            case "chain" -> chain(u, now, list);
+            case "veil" -> veil(u, now, list);
             default -> false;
         };
     }
@@ -1276,7 +1539,7 @@ public final class BossHel implements BossModule {
         m.limit = now + (long) d.obj("enrage").num("limit");
         m.gateAt = m.limit;
         m.next.put("claw", now + ARRIVE + 20);
-        for (String id : List.of("hands", "divide", "river", "gaze")) m.next.put(id, now + (long) d.obj(id).num("first"));
+        for (String id : List.of("hands", "divide", "river", "gaze", "chain", "veil")) m.next.put(id, now + (long) d.obj(id).num("first"));
         m.blinkAt = now + (long) d.obj("blink").num("first");
         m.nextAttack = now + ARRIVE + 10;
         enc.mem = m;
@@ -1387,6 +1650,7 @@ public final class BossHel implements BossModule {
         M m = mem(enc);
         if (m == null) return;
         m.move = null;
+        dropCurtain(m);
         // 2026-12-20 7장 이야기 헬: 쓰러지지 않음 — 같은 자리의 헬 배우로 바꿔 「두 헬」 (보스 엔티티는 Bosses 가 조용히 치움)
         if (HelStory.on(enc)) {
             if (ok(enc.boss)) enc.boss.setInvisible(true);
@@ -1426,10 +1690,17 @@ public final class BossHel implements BossModule {
         if (m == null) return;
         if (ok(enc.boss)) enc.boss.setBarTime(-1, false);
         m.move = null;
+        dropCurtain(m);
         m.vanished = false;
         if (ok(enc.boss)) enc.boss.setInvisible(false);
         enc.immune = false;
         BossKit.clearBossFog(enc);
+    }
+
+    /** 서 있는 장막 벽을 내림 (싸움이 끝남 · 쓰러짐) */
+    static void dropCurtain(M m) {
+        if (m.curtain != null) m.curtain.drop();
+        m.curtain = null;
     }
 
     /** 헬헤임의 문까지 막대 (시험) */

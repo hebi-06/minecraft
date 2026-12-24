@@ -11,6 +11,7 @@ import static mmorpg.fabric.boss.BossKit.hdist;
 import static mmorpg.fabric.boss.BossKit.knock;
 import static mmorpg.fabric.boss.BossKit.lobArc;
 import static mmorpg.fabric.boss.BossKit.meleeTarget;
+import static mmorpg.fabric.boss.BossKit.nearSegment;
 import static mmorpg.fabric.boss.BossKit.okTarget;
 import static mmorpg.fabric.boss.BossKit.play;
 import static mmorpg.fabric.boss.BossKit.random;
@@ -42,6 +43,7 @@ import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -140,7 +142,7 @@ public final class BossSurtr implements BossModule {
     static final Vec3 UP = new Vec3(0, 1, 0);
     static final Vec3 Z_AXIS = new Vec3(0, 0, 1);
 
-    /** 시험 · 사진첩: 다음 pick 에서 이 패턴 (slam · sweep · thrust · fist · meteors · rings · stomp · inferno · ragnarok · enrage — 쓰면 비움) */
+    /** 시험 · 사진첩: 다음 pick 에서 이 패턴 (slam · sweep · thrust · fist · meteors · rings · stomp · fissure · tornado · inferno · ragnarok · enrage — 쓰면 비움) */
     public static String forceNext;
 
     @Override
@@ -379,6 +381,10 @@ public final class BossSurtr implements BossModule {
         public final List<Struct> crystals = new ArrayList<>();
         final Map<UUID, Long> high = new HashMap<>();
         final Map<UUID, Long> highSince = new HashMap<>();
+        /** 2026-12-24 불꽃 회오리 · 마지막 균열 (줄 방향들) · 마지막 보통 패턴 (같은 패턴이 잇따라 나오지 않게) */
+        public List<Tornado> tornados = new ArrayList<>();
+        public List<Vec3> lastFissure;
+        public String lastPattern;
     }
 
     /** 이 싸움의 기억 (시작 전이면 null — 시험 · 사진첩용, 애드온 stateOf) */
@@ -1567,6 +1573,278 @@ public final class BossSurtr implements BossModule {
         }
         SkillFx.fx(u.dim, "rpg:tele_wave", new Vec3(at.x, at.y + 0.2, at.z), Opt.of("dir", Vec3.ZERO, "speed", 30.0, "size", 1.0, "life", radius / 30, "color", FIRE, "alpha", 0.9));
         landFx(u, at, 6);
+    }
+
+    // ------------------------------------------------------------ 2026-12-24 무스펠의 균열 (사용자 "보스 패턴을 더 다양하게" · 수르트)
+
+    /** 무스펠의 균열: 한 줄이 가장 가까운 사람 쪽 (몸 앞이 아니어도 — 옆 · 뒤에 붙은 사람도 노림) */
+    public static boolean fissure(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Vec3 b = bfloor(u);
+        ServerPlayer t = null;
+        double best = Double.POSITIVE_INFINITY;
+        for (ServerPlayer p : list) {
+            if (!onFloor(u, p)) continue;
+            double r = hdist(p.position(), b);
+            if (r < best) {
+                best = r;
+                t = p;
+            }
+        }
+        if (t == null) return false;
+        return fissureAt(u, angOf(dirTo(b, t.position())));
+    }
+
+    /**
+     * 무스펠의 균열 한 번 (a0 = 첫 줄 방향 — 사진첩 · 시험도 씀): 발을 구르면 (stomp — 2.00초) 몸에서 lines 줄의 균열 (붉은 줄 · 별 모양) 이 뜨고 → 발밑에서 바깥으로
+     * speed 칸/틱으로 용암이 차례로 솟음 (줄 위 사람 피해 + 불). 줄 사이 틈에 서거나 솟기 전에 줄 밖으로
+     */
+    public static boolean fissureAt(Bosses.Unit u, double a0) {
+        Obj d = cfg(u, "fissure");
+        M m = mem(u);
+        int windup = (int) d.num("windup");
+        int lines = (int) d.num("lines");
+        double from = d.num("from");
+        double len = d.num("length");
+        double half = d.num("width") / 2;
+        double speed = d.num("speed");
+        int travel = (int) Math.ceil((len - from) / speed);
+        Vec3 c = bfloor(u);
+        List<Vec3> dirs = new ArrayList<>();
+        for (int i = 0; i < lines; i++) dirs.add(dirOf(a0 + i * TAU / lines));
+        m.lastFissure = List.copyOf(dirs);
+        m.body.want = null;
+        for (Vec3 dir : dirs) {
+            Rect R = new Rect(new Vec3(c.x + dir.x * from, c.y, c.z + dir.z * from), new Vec3(c.x + dir.x * len, c.y, c.z + dir.z * len), dir);
+            rectMarks(u, R, half * 2, windup + travel, RED);
+        }
+        u.api.anim(u, "stomp");
+        sound(u, snd(u, "charge"), headAt(u), 0.6, 1);
+        explain(u, "fissure", "§6[보스] 무스펠의 균열: §f수르트가 발을 구르면 몸에서 붉은 줄 여러 개가 별 모양으로 — 발밑에서 바깥으로 용암이 차례로 솟습니다. 줄 사이 틈으로");
+        Set<UUID> hit = new HashSet<>();
+        List<Bosses.Step> steps = new ArrayList<>();
+        // 발밑이 달아오름 (예고 동안)
+        for (int k = 6; k < windup; k += 8) {
+            steps.add(step(k, (x, n) -> {
+                for (Vec3 dir : dirs) scorch(x.dim, new Vec3(c.x + dir.x * (from + 1), c.y, c.z + dir.z * (from + 1)), 1.6);
+            }));
+        }
+        steps.add(step(windup, (x, n) -> {
+            landFx(x, c, 6);
+            play(x.dim, snd(x, "erupt"), c, 0.6, 1);
+        }));
+        for (int k = 0; k < travel; k++) {
+            double r0 = from + k * speed;
+            double r1 = Math.min(len, r0 + speed);
+            int kk = k;
+            steps.add(step(windup + 1 + k, (x, n) -> {
+                Obj D = cfg(x, "fissure");
+                for (Vec3 dir : dirs) {
+                    Vec3 a = new Vec3(c.x + dir.x * r0, c.y, c.z + dir.z * r0);
+                    Vec3 e = new Vec3(c.x + dir.x * r1, c.y, c.z + dir.z * r1);
+                    Vec3 mid = new Vec3((a.x + e.x) / 2, c.y, (a.z + e.z) / 2);
+                    // 솟는 용암 기둥 (두 틱에 한 번 크게) · 갈라진 땅 · 불똥
+                    flame(x.dim, mid, kk % 2 == 0 ? 3.2 : 2.2, 0.7, kk % 2 == 0 ? FIRE : LAVA);
+                    if (kk % 2 == 0) {
+                        SkillFx.fx(x.dim, "rpg:bash_burst", new Vec3(mid.x, mid.y + 0.8, mid.z), Opt.of("dir", Z_AXIS, "size", 2.2, "life", 0.4, "color", LAVA, "alpha",
+                                0.9));
+                        scorch(x.dim, mid, 3.0);
+                    }
+                    x.dim.sendParticles(ParticleTypes.LAVA, mid.x, mid.y + 0.4, mid.z, 2, 0.4, 0.2, 0.4, 0.1);
+                    for (ServerPlayer p : fighters(x)) {
+                        if (hit.contains(p.getUUID()) || !onFloor(x, p) || !nearSegment(p.position(), a, e, half + 0.3)) continue;
+                        hit.add(p.getUUID());
+                        double[] kk2 = keepIn(x, p, dir.x * 0.4, dir.z * 0.4);
+                        if (bossHit(x, p, D.num("damage"), Opt.of("knock", knock(kk2[0], kk2[1], 0.8)))) burn(p, D.num("burn"));
+                    }
+                }
+                if (kk % 4 == 0) play(x.dim, snd(x, "lava"), new Vec3(c.x + dirs.get(0).x * r1, c.y, c.z + dirs.get(0).z * r1), 0.7 + kk * 0.02, 1);
+            }));
+        }
+        u.api.cast(u, "fissure", windup + travel + 12 + GAP, steps);
+        return true;
+    }
+
+    // ------------------------------------------------------------ 2026-12-24 불꽃 회오리
+
+    /** 불꽃 회오리 하나: 자리 · 나아가는 쪽 (가로 단위) · 일어난 틱 · 움직이기 시작하는 틱 · 사라지는 틱 · 사람마다 마지막으로 맞힌 틱 */
+    public static final class Tornado {
+        public double x;
+        public double z;
+        double dx;
+        double dz;
+        public final long t0;
+        public final long moveAt;
+        public final long until;
+        final Map<UUID, Long> hitAt = new HashMap<>();
+
+        Tornado(double x, double z, double dx, double dz, long t0, long moveAt, long until) {
+            this.x = x;
+            this.z = z;
+            this.dx = dx;
+            this.dz = dz;
+            this.t0 = t0;
+            this.moveAt = moveAt;
+            this.until = until;
+        }
+    }
+
+    /** 불꽃 회오리: 싸우는 사람 수 + 1 개 (count 범위) — 사람에게서 떨어진 자리 (필드 안 무작위, 사람과 6칸 넘게) */
+    public static boolean tornado(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Obj d = cfg(u, "tornado");
+        List<ServerPlayer> people = new ArrayList<>();
+        for (ServerPlayer p : list) if (onFloor(u, p)) people.add(p);
+        if (people.isEmpty()) return false;
+        double[] cnt = BossKit.pair(d, "count");
+        int n = (int) Math.max(cnt[0], Math.min(cnt[1], people.size() + 1));
+        List<Vec3> spots = new ArrayList<>();
+        for (int tries = 0; tries < 60 && spots.size() < n; tries++) {
+            Vec3 s = randomSpot(u);
+            boolean ok = hdist(s, bfloor(u)) > 8;
+            for (ServerPlayer p : people) if (hdist(p.position(), s) < 6) ok = false;
+            for (Vec3 o : spots) if (hdist(o, s) < 6) ok = false;
+            if (ok) spots.add(s);
+        }
+        if (spots.isEmpty()) return false;
+        return tornadoAt(u, spots);
+    }
+
+    /**
+     * 불꽃 회오리 한 번 (spots = 일어날 자리 — 사진첩 · 시험도 씀): 왼손에 불덩이를 모아 던짐 (fireball — 1.20초) → 불덩이가 떨어진 자리 (붉은 원) 에서 spawn 틱 동안
+     * 불꽃 회오리가 일어남 → time 틱 동안 가장 가까운 사람을 천천히 쫓음 (speed 칸/틱 — 달리면 따돌림). 닿으면 피해 + 불 (회오리마다 사람마다 cd 틱에 한 번)
+     */
+    public static boolean tornadoAt(Bosses.Unit u, List<Vec3> spots) {
+        Obj d = cfg(u, "tornado");
+        M m = mem(u);
+        int windup = (int) d.num("windup");
+        int fly = 10;
+        int spawn = (int) d.num("spawn");
+        List<Vec3> at = List.copyOf(spots);
+        m.body.want = angOf(dirTo(bfloor(u), at.get(0)));
+        for (Vec3 s : at) disc(u.dim, s, d.num("radius") + 0.6, windup + fly + spawn, RED);
+        u.api.anim(u, "fireball");
+        sound(u, snd(u, "charge"), leftHandAt(u), 0.8, 1);
+        explain(u, "tornado", "§6[보스] 불꽃 회오리: §f수르트가 왼손의 불덩이를 던지면 떨어진 자리에서 불꽃 회오리가 일어 가장 가까운 사람을 천천히 쫓습니다 — 달려서 따돌리세요");
+        List<Bosses.Step> steps = new ArrayList<>();
+        // 왼손에 불이 모임
+        for (int k = 2; k < windup; k += 4) {
+            steps.add(step(k, (x, n) -> {
+                Vec3 h = leftHandAt(x);
+                x.dim.sendParticles(ParticleTypes.FLAME, h.x, h.y, h.z, 6, 0.5, 0.5, 0.5, 0.03);
+                SkillFx.fx(x.dim, "rpg:ember", h, Opt.of("size", 1.4, "life", 0.4, "speed", 1.0, "color", EMBER, "alpha", 0.9));
+            }));
+        }
+        steps.add(step(windup, (x, n) -> {
+            Vec3 h = leftHandAt(x);
+            for (Vec3 s : at) {
+                BossKit.Arc arc = BossKit.lobArc(h, new Vec3(s.x, s.y + 0.4, s.z), fly / 20.0);
+                SkillFx.fx(x.dim, "rpg:meteor", h, Opt.of("dir", arc.dir(), "speed", arc.speed(), "size", 2.0, "life", fly / 20.0, "color", WHITE, "alpha", 1.0));
+            }
+            play(x.dim, snd(x, "fire"), h, 0.7, 1);
+        }));
+        steps.add(step(windup + fly, (x, n) -> {
+            long t = Tasks.now();
+            Obj D = cfg(x, "tornado");
+            for (Vec3 s : at) {
+                blast(x.dim, s, 2.5, FIRE);
+                Vec3 to = dirTo(s, x.center);
+                mem(x).tornados.add(new Tornado(s.x, s.z, to.x, to.z, t, t + spawn, t + spawn + (long) D.num("time")));
+            }
+            play(x.dim, snd(x, "erupt"), at.get(0), 0.8, 1);
+        }));
+        u.api.cast(u, "tornado", windup + fly + 16 + GAP, steps);
+        return true;
+    }
+
+    /** 회오리마다: 일어남 (spawn) → 가장 가까운 사람 쪽으로 돌며 나아감 (한 틱에 turn° 까지) · 닿은 사람 피해 · 모습 (나선 불꽃 기둥) */
+    static void tornadoTick(Bosses.Unit u, long now) {
+        M m = mem(u);
+        if (m.tornados.isEmpty()) return;
+        Obj d = cfg(u, "tornado");
+        double speed = d.num("speed");
+        double radius = d.num("radius");
+        double turn = d.num("turn") * DEG;
+        double keep = arenaRadius(u) - 3;
+        List<ServerPlayer> people = new ArrayList<>();
+        for (ServerPlayer p : fighters(u)) if (onFloor(u, p)) people.add(p);
+        List<Tornado> keepList = new ArrayList<>();
+        for (Tornado T : m.tornados) {
+            if (now >= T.until) {
+                // 흩어짐
+                Vec3 at = floorAt(u, T.x, T.z);
+                dust(u.dim, at, 3, ASH, 0.8);
+                u.dim.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 2, at.z, 12, 0.8, 1.5, 0.8, 0.02);
+                continue;
+            }
+            keepList.add(T);
+            if (now >= T.moveAt) {
+                ServerPlayer near = null;
+                double best = Double.POSITIVE_INFINITY;
+                for (ServerPlayer p : people) {
+                    double r = Math.hypot(p.getX() - T.x, p.getZ() - T.z);
+                    if (r < best) {
+                        best = r;
+                        near = p;
+                    }
+                }
+                if (near != null) {
+                    double want = Math.atan2(near.getZ() - T.z, near.getX() - T.x);
+                    double cur = Math.atan2(T.dz, T.dx);
+                    double a = turnToward(cur, want, turn);
+                    T.dx = Math.cos(a);
+                    T.dz = Math.sin(a);
+                }
+                double nx = T.x + T.dx * speed;
+                double nz = T.z + T.dz * speed;
+                double r = Math.hypot(nx - u.center.x, nz - u.center.z);
+                if (r > keep) {
+                    nx = u.center.x + (nx - u.center.x) / r * keep;
+                    nz = u.center.z + (nz - u.center.z) / r * keep;
+                }
+                T.x = nx;
+                T.z = nz;
+                for (ServerPlayer p : people) {
+                    if (Math.hypot(p.getX() - T.x, p.getZ() - T.z) > radius + 0.3) continue;
+                    Long last = T.hitAt.get(p.getUUID());
+                    if (last != null && now - last < (long) d.num("cd")) continue;
+                    T.hitAt.put(p.getUUID(), now);
+                    Vec3 away = dirTo(floorAt(u, T.x, T.z), p.position());
+                    double[] kk = keepIn(u, p, away.x * 0.6, away.z * 0.6);
+                    if (bossHit(u, p, d.num("damage"), Opt.of("noSource", true, "knock", knock(kk[0], kk[1], 0.5)))) burn(p, d.num("burn"));
+                }
+            }
+            tornadoFx(u, T, now);
+        }
+        m.tornados = keepList;
+    }
+
+    /** 나선으로 감아 오르는 불꽃 기둥 (일어나는 동안 낮게 → 키 height 칸) · 발밑 불 · 재 */
+    static void tornadoFx(Bosses.Unit u, Tornado T, long now) {
+        Obj d = cfg(u, "tornado");
+        double H = d.num("height");
+        double grow = Math.min(1, (double) (now - T.t0) / Math.max(1, T.moveAt - T.t0));
+        double h = 1.5 + (H - 1.5) * grow;
+        double y0 = u.center.y;
+        if (now % 2 == 0) {
+            int rings = 7;
+            for (int i = 0; i < rings; i++) {
+                double f = (double) i / (rings - 1);
+                double y = y0 + f * h;
+                double r = 0.45 + f * 1.4 * grow;
+                for (int k = 0; k < 3; k++) {
+                    double a = now * 0.55 + i * 0.9 + k * TAU / 3;
+                    double px = T.x + Math.cos(a) * r;
+                    double pz = T.z + Math.sin(a) * r;
+                    u.dim.sendParticles(f < 0.5 ? ParticleTypes.FLAME : ParticleTypes.SMALL_FLAME, px, y, pz, 1, 0, 0.05, 0, 0.01);
+                }
+                if (i % 3 == 0) u.dim.sendParticles(ParticleTypes.LARGE_SMOKE, T.x, y + 0.5, T.z, 1, r * 0.6, 0.3, r * 0.6, 0.01);
+            }
+            u.dim.sendParticles(ParticleTypes.LAVA, T.x, y0 + 0.3, T.z, 1, 0.6, 0.1, 0.6, 0.05);
+        }
+        if (now % 6 == 0) {
+            flame(u.dim, floorAt(u, T.x, T.z), 2.0 + grow, 0.5, now % 12 == 0 ? FIRE : LAVA);
+            SkillFx.fx(u.dim, "rpg:ember", new Vec3(T.x, y0 + h * 0.5, T.z), Opt.of("size", 1.6, "life", 0.5, "speed", 2.0, "color", EMBER, "alpha", 0.85));
+        }
+        if (now % 20 == 0) play(u.dim, snd(u, "burn"), floorAt(u, T.x, T.z), 0.7, 0.8);
     }
 
     // ------------------------------------------------------------ 무스펠의 업화 (무력화)
@@ -2764,7 +3042,7 @@ public final class BossSurtr implements BossModule {
         long after = (long) (A.num("rise") + A.num("roar"));
         M m = new M();
         m.next.put("slam", now + after + 20);
-        for (String k : List.of("stomp", "fist", "sweep", "meteors", "thrust", "rings")) m.next.put(k, now + after + (long) d.obj(k).num("first"));
+        for (String k : List.of("stomp", "fist", "sweep", "meteors", "thrust", "rings", "fissure", "tornado")) m.next.put(k, now + after + (long) d.obj(k).num("first"));
         m.bigUntil = now + after + 160;
         if (fromSky(A)) {
             // 하늘에서 내려앉음: 처음 자리는 남쪽 하늘 (가운데를 봄)
@@ -2812,6 +3090,12 @@ public final class BossSurtr implements BossModule {
             }
             case "stomp" -> {
                 return stomp(u, now, list);
+            }
+            case "fissure" -> {
+                return fissure(u, now, list);
+            }
+            case "tornado" -> {
+                return tornado(u, now, list);
             }
             case "inferno" -> inferno(u, now, list);
             case "ragnarok" -> ragnarok(u, now, list, false);
@@ -2870,47 +3154,16 @@ public final class BossSurtr implements BossModule {
             enrage(u, now);
             return true;
         }
-        // 3) 불비 · 불의 고리 (넓은 공격, 서로 바로 이어지지 않게)
-        if (now >= m.next.get("meteors")) {
-            if (meteors(u, now, list)) {
-                m.next.put("meteors", now + every(u, d.obj("meteors"), "every"));
-                m.next.put("rings", Math.max(m.next.get("rings"), now + (long) d.obj("meteors").num("windup") + 80));
+        // 3) 보통 패턴 (2026-12-24 사용자 "보스 패턴을 더 다양하게"): 재사용 대기가 지난 것을 섞은 차례로 — 지난 패턴은 맨 뒤로 (다른 것이 있으면 잇따라 나오지 않음).
+        //    불비 ↔ 불의 고리 · 횡베기 ↔ 찌르기 는 예전처럼 서로 바로 이어지지 않게 (tryPattern)
+        List<String> order = BossKit.shuffle(PATTERNS);
+        if (m.lastPattern != null && order.remove(m.lastPattern)) order.add(m.lastPattern);
+        for (String id : order) {
+            if (now < m.next.getOrDefault(id, 0L)) continue;
+            if (tryPattern(u, id, now, list)) {
+                m.lastPattern = id;
                 return true;
             }
-            m.next.put("meteors", now + 20);
-        }
-        if (now >= m.next.get("rings")) {
-            if (rings(u, now, list)) {
-                m.next.put("rings", now + every(u, d.obj("rings"), "every"));
-                m.next.put("meteors", Math.max(m.next.get("meteors"), now + 120));
-                return true;
-            }
-            m.next.put("rings", now + 20);
-        }
-        // 4) 반격 패턴: 횡베기 · 찌르기 (서로 바로 이어지지 않게)
-        if (now >= m.next.get("sweep")) {
-            if (sweep(u, now, list)) {
-                m.next.put("sweep", now + every(u, d.obj("sweep"), "every"));
-                m.next.put("thrust", Math.max(m.next.get("thrust"), now + (long) d.obj("sweep").num("windup") + 60));
-                return true;
-            }
-            m.next.put("sweep", now + 20);
-        }
-        if (now >= m.next.get("thrust")) {
-            if (thrust(u, now, list)) {
-                m.next.put("thrust", now + every(u, d.obj("thrust"), "every"));
-                m.next.put("sweep", Math.max(m.next.get("sweep"), now + (long) d.obj("thrust").num("windup") + 60));
-                return true;
-            }
-            m.next.put("thrust", now + 20);
-        }
-        // 5) 불의 주먹 (왼 건틀릿이 온전할 때)
-        if (now >= m.next.get("fist")) {
-            if (fist(u, now, list)) {
-                m.next.put("fist", now + every(u, d.obj("fist"), "every"));
-                return true;
-            }
-            m.next.put("fist", now + 20);
         }
         // 6) 발 구르기 (옆 · 뒤에 붙은 사람)
         if (now >= m.next.get("stomp")) {
@@ -2929,6 +3182,39 @@ public final class BossSurtr implements BossModule {
         return false;
     }
 
+    /** 보통 패턴 (섞은 차례로 해 봄 — 발 구르기 · 평타 앞) */
+    public static final List<String> PATTERNS = List.of("meteors", "rings", "sweep", "thrust", "fist", "fissure", "tornado");
+
+    /** 보통 패턴 하나를 해 봄 (재사용 대기가 지났을 때): 시작하면 다음 틱 · 짝 패턴을 띄움, 못 하면 (대상 없음 · 부서진 부위) 20틱 뒤 다시 */
+    static boolean tryPattern(Bosses.Unit u, String id, long now, List<ServerPlayer> list) {
+        M m = mem(u);
+        Obj d = u.def;
+        boolean ok = switch (id) {
+            case "meteors" -> meteors(u, now, list);
+            case "rings" -> rings(u, now, list);
+            case "sweep" -> sweep(u, now, list);
+            case "thrust" -> thrust(u, now, list);
+            case "fist" -> fist(u, now, list);
+            case "fissure" -> fissure(u, now, list);
+            case "tornado" -> tornado(u, now, list);
+            default -> false;
+        };
+        if (!ok) {
+            m.next.put(id, now + 20);
+            return false;
+        }
+        m.next.put(id, now + every(u, d.obj(id), "every"));
+        switch (id) {
+            case "meteors" -> m.next.put("rings", Math.max(m.next.getOrDefault("rings", 0L), now + (long) d.obj("meteors").num("windup") + 80));
+            case "rings" -> m.next.put("meteors", Math.max(m.next.getOrDefault("meteors", 0L), now + 120));
+            case "sweep" -> m.next.put("thrust", Math.max(m.next.getOrDefault("thrust", 0L), now + (long) d.obj("sweep").num("windup") + 60));
+            case "thrust" -> m.next.put("sweep", Math.max(m.next.getOrDefault("sweep", 0L), now + (long) d.obj("thrust").num("windup") + 60));
+            default -> {
+            }
+        }
+        return true;
+    }
+
     @Override
     public void tick(Bosses.Enc enc, long now, List<ServerPlayer> list) {
         Bosses.Unit u = enc;
@@ -2940,6 +3226,7 @@ public final class BossSurtr implements BossModule {
         leapTick(u, now);
         trailTick(u, now);
         ringTick(u, now);
+        tornadoTick(u, now);
         infernoTick(u, now);
         ragTick(u, now);
         highTick(u, now);
@@ -2996,6 +3283,7 @@ public final class BossSurtr implements BossModule {
         m.ragnarok = null;
         m.trails = new ArrayList<>();
         m.rings = new ArrayList<>();
+        m.tornados = new ArrayList<>();
         m.counter = null;
         m.groggyUntil = 0;
         m.bindUntil = 0;

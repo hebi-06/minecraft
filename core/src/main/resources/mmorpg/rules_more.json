@@ -1049,6 +1049,8 @@
       "leap": {"every": 200, "windup": 20, "jump": 12, "height": 5, "min": 5, "max": 31.5, "radius": 4.2, "damage": 230, "open": 30},
       "spin": {"every": 220, "windup": 20, "radius": 6.4, "damage": 210, "open": 30},
       "blink": {"every": 280, "first": 300, "vanish": 7, "hidden": 14, "windup": 12, "behind": 2.4, "reach": 5.4, "cone": 110, "damage": 190, "dark": 40},
+      "_chain": "2026-12-24 공허 연쇄 (사용자 \"보스 패턴을 더 다양하게\" · 카드 \"보스마다 새 패턴\"): 균열 걸음을 count 명 (각성 뒤 count2) 에게 잇따라 — 사라짐 vanish · 숨음 hidden · 겨눔 windup 틱마다 한 사람 (먼 사람부터, 사람이 적으면 처음부터 다시). 부채꼴 reach · cone, 맞으면 어둠 dark 틱",
+      "chain": {"every": 520, "first": 560, "count": 2, "count2": 3, "vanish": 7, "hidden": 10, "windup": 12, "behind": 2.4, "reach": 5.4, "cone": 110, "damage": 170, "dark": 40},
       "combo": {"every": 180, "windup": [12, 10, 16], "reach": [4.8, 4.8, 6.4], "cone": [100, 100, 64], "step": 2.0, "damage": [120, 120, 240], "open": 30},
       "opening": {"bonus": 0.3},
       "phase2": {"at": 0.5, "roar": 50, "windup": 0.85, "cd": 0.8, "gap": [14, 24]},
@@ -1194,14 +1196,18 @@
       "divide": {"every": 400, "first": 420, "windup": 50, "damage": 1300},
       "river": {"every": 340, "first": 320, "windup": 44, "width": 7.0, "flow": 14, "damage": 1300},
       "gaze": {"every": 260, "first": 180, "windup": 40, "lock": 10, "length": 28, "width": 2.4, "damage": 1300},
+      "_chain": "2026-12-24 망자의 사슬 (사용자 \"보스 패턴을 더 다양하게\" · 카드 \"보스마다 새 패턴\" — 헬 · 수르트를 먼저): 먼 사람 count 명 쪽 줄 (길이 length · 폭 width) + 헬 둘레 원 (radius) → 줄 위의 사람을 묶어 pull 틱 동안 발밑으로 끌어당김 → 원 안을 침. 동작 reach (뻗은 검은 손) → reach_rec",
+      "chain": {"every": 300, "first": 260, "windup": 46, "count": 3, "length": 22, "width": 2.2, "radius": 4.5, "pull": 10, "damage": 1300},
+      "_veil": "2026-12-24 헬헤임의 장막: 가운데 옆으로 (jump 틱) · 두 팔을 활짝 (close_ready) → 결계 벽 안에 장막 (빗금 벽 · 높이 height) 이 솟고 가운데 원 (safe) 밖이 안개 → 두 팔을 모으며 (close) time 틱 동안 장막이 원까지 조여 듦 — 장막이 지나간 사람은 피해 (헬 곁으로 모이게 하는 유일한 패턴)",
+      "veil": {"every": 460, "first": 520, "jump": 16, "windup": 56, "time": 30, "safe": 6.5, "height": 6, "damage": 1300},
       "blink": {"every": [460, 580], "first": 400, "vanish": 10, "hidden": 16, "behind": 3.0},
       "phase2": {"at": 0.5, "roar": 50, "windup": 0.85, "cd": 0.8, "gap": [24, 38]},
       "bridge": {"first": 160, "every": [800, 1000], "jump": 16, "windup": 70, "width": 3.6, "damage": 1300},
       "enrage": {"limit": 12000, "warn": [6000, 2400, 1200, 600], "every": 100, "windup": 40},
       "far": {"name": "망자의 창", "look": "soul", "from": 12, "every": [260, 320], "first": 320, "count": 2, "windup": 40, "radius": 2.8, "damage": 1300},
       "loot": {"cubes": [10, 12], "emerald": [64, 80], "xp": 300, "ticket": [3, 3, 0.6], "ticketAdv": [1, 1, 0.4], "stone": [20, 24], "bright": [3, 3, 0.5], "scroll": [2, 2, 0.5], "ore": [9, 11], "hel_claw": [2, 3, 0.3], "dead_mist": [2, 3, 0.3]},
-      "sounds": {"summon": "entity.warden.emerge", "roar": "block.sculk_shrieker.shriek", "swing": "entity.player.attack.sweep", "hit": "entity.warden.attack_impact", "heavy": "item.mace.smash_ground_heavy", "charge": "block.respawn_anchor.charge", "hands": "entity.evoker.prepare_summon", "rise": "entity.evoker_fangs.attack", "river": "block.conduit.ambient", "wave": "entity.player.splash.high_speed", "gaze": "entity.elder_guardian.curse", "beam": "entity.warden.sonic_boom", "vanish": "entity.illusioner.mirror_move", "soul": "particle.soul_escape", "bridge": "block.beacon.power_select", "gate": "block.end_portal.spawn", "tick": "block.note_block.basedrum", "death": "entity.vex.death"},
-      "notes": ["§f· 모든 공격이 매우 아픈 대신 선딜레이가 깁니다 — §b바닥 예고§f를 보고 피하세요 (방패로 막을 수 없음)", "§f· 죽음의 손톱 (앞 부채꼴) · 망자의 손 (모두의 발밑 원) · 삶과 죽음의 경계 (필드의 검은 반쪽) · 굘 강의 물결 (가로지르는 띠) · 헬의 시선 (가장 먼 사람에게 긴 줄)", "§f· 가끔 안개로 사라졌다가 누군가의 뒤에서 나타나 손톱을 휘두름", "§f· 체력 50%: §3망자의 여왕§f — 선딜레이가 짧아지고 §e걀라르 다리§f (빛나는 다리 위만 안전)", "§4· 제한 시간 10분 §f— 넘기면 §4헬헤임의 문§f으로 필드 안 모두 즉사"]
+      "sounds": {"summon": "entity.warden.emerge", "roar": "block.sculk_shrieker.shriek", "swing": "entity.player.attack.sweep", "hit": "entity.warden.attack_impact", "heavy": "item.mace.smash_ground_heavy", "charge": "block.respawn_anchor.charge", "hands": "entity.evoker.prepare_summon", "rise": "entity.evoker_fangs.attack", "river": "block.conduit.ambient", "wave": "entity.player.splash.high_speed", "gaze": "entity.elder_guardian.curse", "beam": "entity.warden.sonic_boom", "vanish": "entity.illusioner.mirror_move", "soul": "particle.soul_escape", "bridge": "block.beacon.power_select", "gate": "block.end_portal.spawn", "tick": "block.note_block.basedrum", "death": "entity.vex.death", "chain": "hit.chain", "veil": "block.respawn_anchor.deplete"},
+      "notes": ["§f· 모든 공격이 매우 아픈 대신 선딜레이가 깁니다 — §b바닥 예고§f를 보고 피하세요 (방패로 막을 수 없음)", "§f· 죽음의 손톱 (앞 부채꼴) · 망자의 손 (모두의 발밑 원) · 삶과 죽음의 경계 (필드의 검은 반쪽) · 굘 강의 물결 (가로지르는 띠) · 헬의 시선 (가장 먼 사람에게 긴 줄)", "§f· 망자의 사슬 (먼 사람 쪽 줄 — 묶이면 발밑으로 끌려감 · 헬 둘레 원) · 헬헤임의 장막 (가장자리에서 조여 드는 벽 — 가운데 금빛 원 안으로)", "§f· 가끔 안개로 사라졌다가 누군가의 뒤에서 나타나 손톱을 휘두름", "§f· 체력 50%: §3망자의 여왕§f — 선딜레이가 짧아지고 §e걀라르 다리§f (빛나는 다리 위만 안전)", "§4· 제한 시간 10분 §f— 넘기면 §4헬헤임의 문§f으로 필드 안 모두 즉사"]
     },
     "surtr_wall": {
       "_comment": "2026-12-19 5장 5-8 「다시, 성벽 위에서」 (사용자 고름 \"성벽 위 새 싸움터\"): 무스펠헤임의 수르트와 같은 싸움 (extends surtr — 패턴 · 부위 · 전리품 그대로) 을 불 나라 섬 큰 문 요새 테라스에서. 신전 테마 fire_wall (테라스 바닥 그대로 · 가운데 내려앉은 자국 · 전사들의 사슬 기둥 넷 · 시그리드의 얼음 결정 여덟), 바다 건너 남쪽 하늘에서 내려앉음 (arrive.from sky), 밤 하늘. 이야기 잠금 (story — 5-8 을 받은 사람부터)",
@@ -1281,6 +1287,8 @@
       "divide": {"damage": 340},
       "river": {"damage": 340},
       "gaze": {"damage": 340},
+      "chain": {"damage": 340},
+      "veil": {"damage": 340},
       "bridge": {"damage": 340},
       "far": {"damage": 300},
       "loot": {"cubes": [4, 5], "emerald": [28, 36], "xp": 160, "ticket": [1, 1, 0.5], "ticketAdv": [1, 1, 0.15], "stone": [8, 10], "bright": [1, 1, 0.3], "scroll": [1, 1, 0.3], "ore": [3, 4], "hel_claw": [1, 1, 0.15], "dead_mist": [1, 1, 0.15]}
