@@ -71,7 +71,7 @@ public final class RpgSkollTests {
         h.runAfterDelay(63, () -> {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 15000F && b.getHealth() == 15000F, "hp " + b.getHealth());
+            h.assertTrue(b.getMaxHealth() == TestScale.hp(enc, 15000) && b.getHealth() == TestScale.hp(enc, 15000), "hp " + b.getHealth());
             h.assertTrue(BossKit.hdist(b.position(), stone) < 1e-6 && Math.abs(b.getY() - c.y - 5) < 1e-6, "howls on top of the farthest stone "
                     + b.position() + " vs " + stone);
             h.assertTrue(enc.cast != null && "arrive".equals(enc.cast.id), "arrive cast");

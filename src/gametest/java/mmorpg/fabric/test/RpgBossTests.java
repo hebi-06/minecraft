@@ -200,7 +200,7 @@ public final class RpgBossTests {
             BedrockMob b = enc.boss;
             h.assertTrue(Tasks.now() - t0 >= 60, "summon delay " + (Tasks.now() - t0));
             h.assertTrue(b != null && !b.isRemoved() && b.isAlive(), "boss spawned");
-            h.assertTrue(b.getMaxHealth() == 2500F && b.getHealth() == 2500F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
+            h.assertTrue(b.getMaxHealth() == TestScale.hp(enc, 2500) && b.getHealth() == TestScale.hp(enc, 2500), "hp " + b.getHealth() + "/" + b.getMaxHealth());
             h.assertTrue(Bosses.encounterOf(b) == enc && Bosses.unitOf(b) == enc && enc.units.size() == 1, "registered");
             h.assertTrue(b.getCustomName() != null && b.getCustomName().getString().contains("허수아비 킹"), "name " + b.getCustomName());
             h.assertTrue(b.entityTags().contains("rpg_boss") && Kit.hasFamily(b, "rpg_boss"), "family tag " + b.entityTags());

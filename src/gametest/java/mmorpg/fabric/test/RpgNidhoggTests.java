@@ -137,7 +137,7 @@ public final class RpgNidhoggTests {
         h.runAfterDelay(63, () -> {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 15000F && b.getHealth() == 15000F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
+            h.assertTrue(b.getMaxHealth() == TestScale.hp(enc, 15000) && b.getHealth() == TestScale.hp(enc, 15000), "hp " + b.getHealth() + "/" + b.getMaxHealth());
             BossNidhogg.M m = BossNidhogg.mem(enc);
             h.assertTrue(m != null && m.flight != null && "arrive".equals(m.flight.stage), "arriving from the sky");
             h.assertTrue(b.getY() - c.y > 9 && b.getY() - c.y < 14.01, "high in the sky " + (b.getY() - c.y));

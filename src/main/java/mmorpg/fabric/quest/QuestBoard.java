@@ -431,6 +431,13 @@ public final class QuestBoard {
         return SPOTS.get(island);
     }
 
+    /** 시험 · 사진첩: 그 섬 게시판의 이동 지점 자리 (없으면 null) */
+    public static BlockPos stonePosOf(String island) {
+        Board b = board(island);
+        FieldWaystones.Stone st = b == null ? null : stoneOf(b);
+        return st == null ? null : st.pos();
+    }
+
     public static int shownCount() {
         return SHOWN.size();
     }

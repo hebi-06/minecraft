@@ -151,7 +151,7 @@ public final class RpgKrakenTests {
             h.assertTrue("fight".equals(enc.state) && enc.units.size() == 1 && enc.units.get(0) == enc, "one stationary unit");
             BedrockMob b = enc.boss;
             Vec3 c = Arena.arenaCenter(a);
-            h.assertTrue(b.getMaxHealth() == 5800F && b.getHealth() == 5800F, "hp " + b.getHealth());
+            h.assertTrue(b.getMaxHealth() == TestScale.hp(enc, 5800) && b.getHealth() == TestScale.hp(enc, 5800), "hp " + b.getHealth());
             h.assertTrue(BossKit.hdist(b.position(), c) < 0.05 && near(b.getY(), a.y, 0.05), "at the center, feet on the floor " + b.position());
             h.assertTrue(b.isNoGravity() && b.noPhysics, "no gravity · no collision");
             // 깨운 사람 (남쪽 10칸) 쪽: 자바 각도 0 (남쪽)
@@ -227,7 +227,7 @@ public final class RpgKrakenTests {
                 Vec3 c = Arena.arenaCenter(a);
                 for (BossKraken.Add t : m.adds.list) {
                     Entity e = t.e;
-                    h.assertTrue(Kit.isType(e, BossKraken.TENTACLE) && e instanceof BedrockMob bm && bm.getHealth() == 145F && bm.getMaxHealth() == 145F, "tentacle hp 145");
+                    h.assertTrue(Kit.isType(e, BossKraken.TENTACLE) && e instanceof BedrockMob bm && bm.getHealth() == TestScale.hp(enc, 145) && bm.getMaxHealth() == TestScale.hp(enc, 145), "tentacle hp 145");
                     h.assertTrue(BossKit.hdist(e.position(), t.hole) < 0.05 && near(e.getY(), t.hole.y - 1, 0.05), "rises from its pool (one block down) " + e.position());
                     h.assertTrue(Math.abs(Mth.wrapDegrees(e.getYRot() - BossKit.yawTo(e.position(), new Vec3(c.x, e.getY(), c.z)))) < 1, "faces the kraken");
                     Bosses.PropInfo pi = Bosses.propInfoOf(e);

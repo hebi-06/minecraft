@@ -412,7 +412,7 @@ public final class RpgSurtrGallery implements FabricClientGameTest {
         String r = server.computeOnServer(s -> {
             Bosses.Enc e = enc();
             if (e == null || e.boss == null) return "no boss";
-            if (e.boss.getHealth() != 25000F || e.boss.getMaxHealth() != 25000F) return "hp " + e.boss.getHealth();
+            if (e.boss.getHealth() != TestScale.hp(e, 25000) || e.boss.getMaxHealth() != TestScale.hp(e, 25000)) return "hp " + e.boss.getHealth();
             return e.immune && e.cast != null && "arrive".equals(e.cast.id) ? "ok" : "not rising";
         });
         check("ok".equals(r), "surtr spawned with 25000 hp, rising (immune) (" + r + ")");

@@ -374,7 +374,7 @@ public final class RpgBossGallery implements FabricClientGameTest {
         String r = server.computeOnServer(s -> {
             Bosses.Enc e = enc();
             if (e == null || e.boss == null) return "no boss";
-            return e.boss.getHealth() == 2500F && e.boss.getMaxHealth() == 2500F ? "ok" : "hp " + e.boss.getHealth();
+            return e.boss.getHealth() == TestScale.hp(e, 2500) && e.boss.getMaxHealth() == TestScale.hp(e, 2500) ? "ok" : "hp " + e.boss.getHealth();
         });
         check("ok".equals(r), "boss appeared with 2500 hp (" + r + ")");
         int id = server.computeOnServer(s -> enc() != null && enc().boss != null ? enc().boss.getId() : -1);

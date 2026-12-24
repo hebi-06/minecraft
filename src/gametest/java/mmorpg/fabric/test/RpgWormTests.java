@@ -153,7 +153,7 @@ public final class RpgWormTests {
         h.runAfterDelay(64, () -> {
             h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 5800F && b.getHealth() == 5800F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
+            h.assertTrue(b.getMaxHealth() == TestScale.hp(enc, 5800) && b.getHealth() == TestScale.hp(enc, 5800), "hp " + b.getHealth() + "/" + b.getMaxHealth());
             h.assertTrue(Bosses.module(KEY) instanceof BossWorm && BossWorm.mem(enc) != null, "worm module started");
             Vec3 c = Arena.arenaCenter(a);
             h.assertTrue(BossWorm.mem(enc).hole == 0 && BossKit.hdist(enc.home, c) < 1e-6, "seated at the center hole " + enc.home);

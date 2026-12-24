@@ -695,6 +695,38 @@ final class VanillaProbe {
             }
             case 334 -> {
                 check("quest window closed with Esc", mmorpg.fabric.quest.QuestWindow.current(p) == null);
+                next(p, 336, 10);
+            }
+            case 336 -> { // 2026-12-24 의뢰 게시판 창 (사용자 "각 거점마다 게시판을 하나씩 … 반복퀘는 게시판에 2개씩만" — quest.BoardWindow)
+                mmorpg.fabric.quest.BoardWindow.open(p, mmorpg.fabric.quest.QuestBoard.board("harvest"), null);
+                next(p, 337, 20);
+            }
+            case 337 -> {
+                mmorpg.fabric.quest.BoardWindow.Gui g = mmorpg.fabric.quest.BoardWindow.current(p);
+                check("board window open (our UI)", g != null);
+                log("board notes " + (g == null ? "-" : g.shownIds()) + " selected " + (g == null ? "-" : g.selected()));
+                check("board window shows notes", g != null && !g.shownIds().isEmpty());
+                say(p, "hover -1");
+                say(p, "shot 11e5_board_window");
+                say(p, "hover " + VanillaMenu.idx(0, 1)); // 첫 종이의 그림 칸
+                next(p, 338, 8);
+            }
+            case 338 -> {
+                say(p, "shot 11e6_board_hover");
+                say(p, "hover -1");
+                say(p, "slot " + VanillaMenu.idx(9, 2)); // 받기
+                next(p, 339, 15);
+            }
+            case 339 -> {
+                mmorpg.fabric.quest.BoardWindow.Gui g = mmorpg.fabric.quest.BoardWindow.current(p);
+                mmorpg.fabric.quest.Quest q = g == null || g.selected() == null ? null : mmorpg.fabric.quest.Quests.getQuest(g.selected());
+                String st = q == null ? "-" : mmorpg.fabric.quest.Quests.statusOf(p, q);
+                check("board: accept from the window (" + st + ")", st.equals("active") || st.equals("ready"));
+                say(p, "hover -1");
+                say(p, "shot 11e7_board_accepted");
+                say(p, "close");
+                // 뒤 단계 (퀘스트 판 · 길 안내) 가 메인 이야기를 보게 받은 의뢰는 내려놓음
+                if (q != null) mmorpg.fabric.quest.Quests.abandon(p, q);
                 next(p, 306, 10);
             }
             case 306 -> {
@@ -2028,6 +2060,12 @@ final class VanillaProbe {
                     for (int f = before; f < FILM_RUNES.size(); f++) FILM_RUNES.set(f, FILM_RUNES.get(f) + ":fp");
                     continue;
                 }
+                if (k.equals("questboard")) {
+                    // 2026-12-24 의뢰 게시판 (섬 맵 세계 — 농장 섬 이동 지점 곁): 세계의 게시판 사진 → 진짜 우클릭 → 게시판 창 → 받기 (사진 vanilla_vboard_*)
+                    FILM_RUNES.add(k);
+                    FILM_FRAMES.add(0);
+                    continue;
+                }
                 if (k.equals("harbor")) {
                     // 2026-12-23 항구 뱃사공 시험 (사용자 "항구에서 npc한테 말을 걸어도 아무것도 안하고 그냥 가만히 있고 다른 섬으로 못 넘어감" — 섬 맵 세계):
                     // 진짜 우클릭 → 세계 지도 → 농장 섬 → 농장 섬 항구 (사진 vanilla_vharbor_*)
@@ -2310,6 +2348,10 @@ final class VanillaProbe {
             harborScene(p, step, 0);
             return;
         }
+        if (FILM_RUNES.get(i).equals("questboard")) {
+            boardScene(p, step, 0);
+            return;
+        }
         if (FILM_RUNES.get(i).startsWith("fp:")) {
             fpPilotFilm(p, step, FILM_RUNES.get(i).substring(3), FILM_FRAMES.get(Math.min(i, FILM_FRAMES.size() - 1)), y);
             return;
@@ -2557,6 +2599,100 @@ final class VanillaProbe {
      * 2026-12-23 항구 뱃사공 (섬 맵 세계): 한마당 뱃사공 앞에 서서 (보는 쪽 = 뱃사공 머리) — 먼저 응답 없이 닫힌 창 (Forms 에 남은 것 — 대화창이 응답 없이 닫힌 경우와
      * 같음) 을 만들고 → 진짜 우클릭 → 세계 지도 쪽이 열림 → 농장 섬 칸을 누름 → 1초 뒤 농장 섬 항구에 내림.
      */
+    /** 게시판 장면: 기다린 횟수 */
+    private static int boardWait;
+
+    /**
+     * 2026-12-24 의뢰 게시판 (섬 맵 세계): 농장 섬 이동 지점으로 옮겨 게시판이 서기를 기다림 → 게시판 앞에서 봄 (vboard_0_world) → 진짜 우클릭 (Polymer 누르는 상자 —
+     * 26.3 의 우클릭 메서드를 덮었는지 실제로 봄) → 게시판 창 (vboard_1_window) → 받기 (vboard_2_accepted)
+     */
+    private static void boardScene(ServerPlayer p, int step, int phase) {
+        ServerLevel level = p.level();
+        if (p.isRemoved()) return;
+        switch (phase) {
+            case 0 -> {
+                if (!mmorpg.fabric.field.FieldWorld.isField(level)) {
+                    check("board: field world", false);
+                    Tasks.later(2, () -> film(p, step + 1));
+                    return;
+                }
+                run(level.getServer(), "tick rate 20");
+                Cutscene.skip(p);
+                mmorpg.fabric.ui.Forms.close(p);
+                net.minecraft.core.BlockPos stone = mmorpg.fabric.quest.QuestBoard.stonePosOf("harvest");
+                check("board: farm waystone", stone != null);
+                if (stone == null) {
+                    Tasks.later(2, () -> film(p, step + 1));
+                    return;
+                }
+                p.teleportTo(level, stone.getX() + 0.5, stone.getY() + 1, stone.getZ() + 2.5, java.util.Set.of(), 0F, 0F, true);
+                boardWait = 0;
+                Tasks.later(60, () -> boardScene(p, step, 1));
+            }
+            case 1 -> {
+                mmorpg.fabric.quest.QuestBoard.Spot s = mmorpg.fabric.quest.QuestBoard.spotOf("harvest");
+                if (s == null && boardWait++ < 20) {
+                    Tasks.later(20, () -> boardScene(p, step, 1));
+                    return;
+                }
+                check("board: the farm board stands by the waystone", s != null && mmorpg.fabric.quest.QuestBoard.shownCount() > 0);
+                net.minecraft.core.BlockPos stone = mmorpg.fabric.quest.QuestBoard.stonePosOf("harvest");
+                if (s == null || stone == null) {
+                    Tasks.later(2, () -> film(p, step + 1));
+                    return;
+                }
+                // 게시판 앞 (이동 지점 쪽으로 3.2칸) 에 서서 게시판 가운데를 봄
+                Vec3 feet = s.feet();
+                Vec3 toStone = Vec3.atBottomCenterOf(stone).subtract(feet).multiply(1, 0, 1);
+                Vec3 dir = toStone.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : toStone.normalize();
+                Vec3 at = feet.add(dir.scale(3.2));
+                int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, net.minecraft.util.Mth.floor(at.x),
+                        net.minecraft.util.Mth.floor(at.z));
+                Vec3 stand = new Vec3(at.x, Math.max(gy, feet.y), at.z);
+                Vec3 look = feet.add(0, 1.4, 0).subtract(stand.add(0, p.getEyeHeight(), 0));
+                float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+                float pitch = (float) -Math.toDegrees(Math.atan2(look.y, Math.hypot(look.x, look.z)));
+                p.teleportTo(level, stand.x, stand.y, stand.z, java.util.Set.of(), yaw, pitch, true);
+                log("board spot " + feet + " stand " + stand + " yaw " + yaw + " pitch " + pitch);
+                Tasks.later(30, () -> {
+                    if (p.isRemoved()) return;
+                    say(p, "hover -1");
+                    say(p, "shot vboard_0_world");
+                    say(p, "rclick");
+                    Tasks.later(25, () -> boardScene(p, step, 2));
+                });
+            }
+            case 2 -> {
+                mmorpg.fabric.quest.BoardWindow.Gui g = mmorpg.fabric.quest.BoardWindow.current(p);
+                check("board: right-clicking the board opens the board window", g != null);
+                log("board window notes " + (g == null ? "-" : g.shownIds()));
+                if (g == null) {
+                    Tasks.later(10, () -> film(p, step + 1));
+                    return;
+                }
+                say(p, "hover -1");
+                say(p, "shot vboard_1_window");
+                say(p, "slot " + VanillaMenu.idx(9, 2)); // 받기
+                Tasks.later(20, () -> boardScene(p, step, 3));
+            }
+            case 3 -> {
+                mmorpg.fabric.quest.BoardWindow.Gui g = mmorpg.fabric.quest.BoardWindow.current(p);
+                mmorpg.fabric.quest.Quest q = g == null || g.selected() == null ? null : mmorpg.fabric.quest.Quests.getQuest(g.selected());
+                String st = q == null ? "-" : mmorpg.fabric.quest.Quests.statusOf(p, q);
+                check("board: accepted from the world board (" + st + ")", st.equals("active") || st.equals("ready"));
+                say(p, "hover -1");
+                say(p, "shot vboard_2_accepted");
+                say(p, "close");
+                Tasks.later(20, () -> {
+                    if (p.isRemoved()) return;
+                    say(p, "shot vboard_3_after");
+                    Tasks.later(10, () -> film(p, step + 1));
+                });
+            }
+            default -> Tasks.later(2, () -> film(p, step + 1));
+        }
+    }
+
     /** 항구 장면: 서장 첫 장면을 건너뛰었는지 · 기다린 횟수 · 이동 창으로 항구에 갔는지 */
     private static boolean harborReady, harborTravelled;
     private static int harborWait;

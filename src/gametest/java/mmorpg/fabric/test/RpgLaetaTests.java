@@ -73,7 +73,7 @@ public final class RpgLaetaTests {
         h.runAfterDelay(63, () -> {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 7600F && b.getHealth() == 7600F, "hp " + b.getHealth());
+            h.assertTrue(b.getMaxHealth() == TestScale.hp(enc, 7600) && b.getHealth() == TestScale.hp(enc, 7600), "hp " + b.getHealth());
             h.assertTrue(enc.cast != null && "arrive".equals(enc.cast.id) && enc.immune, "arrival scene (immune)");
             h.assertTrue(enc.meleeAt == Long.MAX_VALUE, "engine melee off");
             // 2026-12-19 3인칭 연출: 부른 사람이 등장 장면을 봄 (카메라 거치대 · 띠 · 자막)

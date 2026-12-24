@@ -86,7 +86,7 @@ public final class RpgJormungandrTests {
         h.runAfterDelay(64, () -> {
             h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 9000F && b.getHealth() == 9000F, "hp " + b.getHealth());
+            h.assertTrue(b.getMaxHealth() == TestScale.hp(enc, 9000) && b.getHealth() == TestScale.hp(enc, 9000), "hp " + b.getHealth());
             BossJormungandr.M m = BossJormungandr.mem(enc);
             h.assertTrue(m != null && enc.meleeAt >= FAR / 2, "module started, engine melee off");
             quiet(enc, 0);
@@ -362,7 +362,7 @@ public final class RpgJormungandrTests {
                 h.assertTrue(m.skins.size() == 1, "a skin " + m.skins.size());
                 BossJormungandr.Skin k = m.skins.get(0);
                 Entity e = k.e;
-                h.assertTrue(Kit.isType(e, BossJormungandr.SKIN) && enc.props.contains(e) && e instanceof BedrockMob bm && bm.getMaxHealth() == 245F, "hit prop (hp 245)");
+                h.assertTrue(Kit.isType(e, BossJormungandr.SKIN) && enc.props.contains(e) && e instanceof BedrockMob bm && bm.getMaxHealth() == TestScale.hp(enc, 245), "hit prop (hp 245)");
                 h.assertTrue(BossJormungandr.labelOf(enc, e) != null && BossJormungandr.labelOf(enc, e).getText().getString().contains("허물"), "label");
                 double r = BossKit.hdist(e.position(), Arena.arenaCenter(a));
                 h.assertTrue(Math.abs(r - enc.def.obj("swim").num("radius")) < 0.05, "floats on the moat circle " + r);

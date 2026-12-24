@@ -413,7 +413,7 @@ public final class RpgYmirGallery implements FabricClientGameTest {
             if (e == null || e.boss == null) return "no boss";
             BossYmir.M m = BossYmir.mem(e);
             if (m == null) return "no module memory";
-            if (e.boss.getHealth() != 17500F || e.boss.getMaxHealth() != 17500F) return "hp " + e.boss.getHealth();
+            if (e.boss.getHealth() != TestScale.hp(e, 17500) || e.boss.getMaxHealth() != TestScale.hp(e, 17500)) return "hp " + e.boss.getHealth();
             if (!e.immune || e.cast == null || !"arrive".equals(e.cast.id)) return "not arriving";
             return m.body.h < -8 ? "ok" : "h " + m.body.h;
         });

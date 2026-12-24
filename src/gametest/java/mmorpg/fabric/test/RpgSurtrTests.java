@@ -239,7 +239,7 @@ public final class RpgSurtrTests {
         h.runAfterDelay(62, () -> {
             h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 25000F && b.getHealth() == 25000F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
+            h.assertTrue(b.getMaxHealth() == TestScale.hp(enc, 25000) && b.getHealth() == TestScale.hp(enc, 25000), "hp " + b.getHealth() + "/" + b.getMaxHealth());
             // 2026-12-20 PC 모델: 몸 상자 3.1 × 10.3 × 배율 3.2 = 9.92 × 32.96 (예전 1 × 3.3 × 10 = 10 × 33 과 거의 같음)
             h.assertTrue(Math.abs(b.getBbWidth() - 9.92) < 1e-2 && Math.abs(b.getBbHeight() - 32.96) < 1e-2, "giant 9.92x32.96 " + b.getBbWidth() + "x" + b.getBbHeight());
             BossSurtr.M m = BossSurtr.mem(enc);
@@ -288,7 +288,7 @@ public final class RpgSurtrTests {
         h.runAfterDelay(62, () -> {
             h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(Kit.typeId(b).equals("rpg:boss_surtr") && b.getMaxHealth() == 25000F, "surtr entity · hp " + Kit.typeId(b) + " " + b.getMaxHealth());
+            h.assertTrue(Kit.typeId(b).equals("rpg:boss_surtr") && b.getMaxHealth() == TestScale.hp(enc, 25000), "surtr entity · hp " + Kit.typeId(b) + " " + b.getMaxHealth());
             BossSurtr.M m = BossSurtr.mem(enc);
             h.assertTrue(enc.immune && enc.cast != null && "arrive".equals(enc.cast.id), "falling, immune");
             double off = Math.hypot(m.body.x - enc.center.x, m.body.z - enc.center.z);

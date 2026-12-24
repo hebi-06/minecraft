@@ -74,7 +74,7 @@ public final class RpgFortiaTests {
         h.runAfterDelay(63, () -> {
             h.assertTrue("fight".equals(enc.state) && enc.boss != null, "fight " + enc.state);
             BedrockMob b = enc.boss;
-            h.assertTrue(b.getMaxHealth() == 21000F && b.getHealth() == 21000F, "hp " + b.getHealth());
+            h.assertTrue(b.getMaxHealth() == TestScale.hp(enc, 21000) && b.getHealth() == TestScale.hp(enc, 21000), "hp " + b.getHealth());
             h.assertTrue(enc.cast != null && "arrive".equals(enc.cast.id) && enc.immune, "arrival scene (immune)");
             h.assertTrue(enc.meleeAt == Long.MAX_VALUE, "engine melee off");
             Cutscene.Run run = Cutscene.runOf(p1);

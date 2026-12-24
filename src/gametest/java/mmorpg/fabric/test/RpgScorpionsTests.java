@@ -163,8 +163,8 @@ public final class RpgScorpionsTests {
             BedrockMob db = d.boss;
             BedrockMob rb = r.boss;
             h.assertTrue(db != null && rb != null && db.isAlive() && rb.isAlive(), "both spawned");
-            h.assertTrue(db.getMaxHealth() == 1600F && db.getHealth() == 1600F, "desert hp " + db.getHealth() + "/" + db.getMaxHealth());
-            h.assertTrue(rb.getMaxHealth() == 2400F && rb.getHealth() == 2400F, "rock hp " + rb.getHealth() + "/" + rb.getMaxHealth());
+            h.assertTrue(db.getMaxHealth() == TestScale.hp(enc, 1600) && db.getHealth() == TestScale.hp(enc, 1600), "desert hp " + db.getHealth() + "/" + db.getMaxHealth());
+            h.assertTrue(rb.getMaxHealth() == TestScale.hp(enc, 2400) && rb.getHealth() == TestScale.hp(enc, 2400), "rock hp " + rb.getHealth() + "/" + rb.getMaxHealth());
             h.assertTrue(Bosses.unitOf(db) == d && Bosses.unitOf(rb) == r && Bosses.encounterOf(db) == enc && Bosses.encounterOf(rb) == enc, "registered per unit");
             h.assertTrue(db.getCustomName() != null && db.getCustomName().getString().contains("거대 사막 전갈") && rb.getCustomName() != null
                     && rb.getCustomName().getString().contains("초거대 바위 전갈"), "names " + db.getCustomName() + " · " + rb.getCustomName());

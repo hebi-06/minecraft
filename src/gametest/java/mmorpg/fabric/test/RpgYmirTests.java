@@ -188,7 +188,7 @@ public final class RpgYmirTests {
             h.assertTrue("fight".equals(enc.state), "fight " + enc.state);
             BedrockMob b = enc.boss;
             h.assertTrue(b != null && Kit.isType(b, "rpg:boss_ymir"), "rpg:boss_ymir spawned");
-            h.assertTrue(b.getMaxHealth() == 17500F && b.getHealth() == 17500F, "hp " + b.getHealth() + "/" + b.getMaxHealth());
+            h.assertTrue(b.getMaxHealth() == TestScale.hp(enc, 17500) && b.getHealth() == TestScale.hp(enc, 17500), "hp " + b.getHealth() + "/" + b.getMaxHealth());
             BossYmir.M m = BossYmir.mem(enc);
             h.assertTrue(m != null && m.body != null, "module started");
             h.assertTrue(enc.immune && enc.cast != null && "arrive".equals(enc.cast.id) && enc.meleeAt == Long.MAX_VALUE, "rising: untouchable, no engine melee");
