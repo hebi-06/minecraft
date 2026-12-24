@@ -2753,11 +2753,11 @@ final class VanillaProbe {
             mmorpg.fabric.quest.BookScene b = book[0];
             check("job book: 2 left clicks go back (" + (b == null ? -1 : b.index()) + ")", b != null && b.index() == b.count() - 3);
         });
-        Tasks.later(tp, () -> say(p, "shift on"));
-        Tasks.later(tp + 4, () -> say(p, "shift off"));
+        Tasks.later(tp, () -> say(p, "now sneak on"));
+        Tasks.later(tp + 4, () -> say(p, "now sneak off"));
         Tasks.later(tp + 12, () -> check("job book asks before choosing", book[0] != null && book[0].asking()));
-        Tasks.later(tp + 44, () -> say(p, "shift on"));
-        Tasks.later(tp + 48, () -> say(p, "shift off"));
+        Tasks.later(tp + 44, () -> say(p, "now sneak on"));
+        Tasks.later(tp + 48, () -> say(p, "now sneak off"));
         Tasks.later(tp + 48 + 80, () -> {
             List<String> order = mmorpg.fabric.quest.JobBook.lastOrder;
             String want = order.size() >= 3 ? order.get(order.size() - 3) : "?";
@@ -2813,14 +2813,14 @@ final class VanillaProbe {
             check("chars: book opens (" + (b == null ? -1 : b.count()) + " spreads)", b != null && b.count() == 3 && b.index() == 0);
         });
         Tasks.later(20 + 60, () -> say(p0, "now use"));
-        Tasks.later(20 + 95, () -> say(p0, "shift on"));
-        Tasks.later(20 + 99, () -> say(p0, "shift off"));
+        Tasks.later(20 + 95, () -> say(p0, "now sneak on"));
+        Tasks.later(20 + 99, () -> say(p0, "now sneak off"));
         Tasks.later(20 + 106, () -> {
             mmorpg.fabric.quest.BookScene b = mmorpg.fabric.quest.BookScene.of(p0);
             check("chars: empty slot 2 asks before making a character", b != null && b.index() == 1 && b.asking());
         });
-        Tasks.later(20 + 125, () -> say(p0, "shift on"));
-        Tasks.later(20 + 129, () -> say(p0, "shift off"));
+        Tasks.later(20 + 125, () -> say(p0, "now sneak on"));
+        Tasks.later(20 + 129, () -> say(p0, "now sneak off"));
         Tasks.later(170, () -> run(server, "tick rate 20"));
         Tasks.later(420, () -> {
             ServerPlayer p2 = server.getPlayerList().getPlayer(id);
@@ -2841,8 +2841,8 @@ final class VanillaProbe {
             mmorpg.fabric.quest.BookScene b = mmorpg.fabric.character.Characters.openBook(p2);
             check("chars: book opens on character 2's page", b != null && b.index() == 1);
             Tasks.later(70, () -> say(p2, "now attack"));
-            Tasks.later(110, () -> say(p2, "shift on"));
-            Tasks.later(114, () -> say(p2, "shift off"));
+            Tasks.later(110, () -> say(p2, "now sneak on"));
+            Tasks.later(114, () -> say(p2, "now sneak off"));
             Tasks.later(400, () -> charsBack(server, id, p2, swaps0, step));
         });
     }
@@ -2869,10 +2869,10 @@ final class VanillaProbe {
         // 잠긴 3번 칸 (우클릭 둘) → Shift 두 번 (골드 50)
         Tasks.later(64, () -> say(p3, "now use"));
         Tasks.later(94, () -> say(p3, "now use"));
-        Tasks.later(124, () -> say(p3, "shift on"));
-        Tasks.later(128, () -> say(p3, "shift off"));
-        Tasks.later(150, () -> say(p3, "shift on"));
-        Tasks.later(154, () -> say(p3, "shift off"));
+        Tasks.later(124, () -> say(p3, "now sneak on"));
+        Tasks.later(128, () -> say(p3, "now sneak off"));
+        Tasks.later(150, () -> say(p3, "now sneak on"));
+        Tasks.later(154, () -> say(p3, "now sneak off"));
         Tasks.later(170, () -> {
             mmorpg.core.CharacterFiles.Account x = mmorpg.fabric.character.Characters.accountOf(p3);
             long g = mmorpg.fabric.economy.Wallet.get(p3, mmorpg.core.Economy.Kind.GOLD);
@@ -2882,16 +2882,16 @@ final class VanillaProbe {
         Tasks.later(196, () -> say(p3, "now attack"));
         Tasks.later(226, () -> say(p3, "now key q"));
         Tasks.later(246, () -> say(p3, "now key q"));
-        Tasks.later(266, () -> say(p3, "shift on"));
-        Tasks.later(270, () -> say(p3, "shift off"));
+        Tasks.later(266, () -> say(p3, "now sneak on"));
+        Tasks.later(270, () -> say(p3, "now sneak off"));
         Tasks.later(284, () -> {
             mmorpg.core.CharacterFiles.Account x = mmorpg.fabric.character.Characters.accountOf(p3);
             check("chars: character 2 deleted after two confirmations", x != null && !x.chars.containsKey(2) && x.current == 1);
         });
         // 1번으로 닫기 (좌클릭 → Shift — 묻지 않고 닫힘)
         Tasks.later(296, () -> say(p3, "now attack"));
-        Tasks.later(320, () -> say(p3, "shift on"));
-        Tasks.later(324, () -> say(p3, "shift off"));
+        Tasks.later(320, () -> say(p3, "now sneak on"));
+        Tasks.later(324, () -> say(p3, "now sneak off"));
         Tasks.later(350, () -> {
             check("chars: book closed on the current character (no swap)", !mmorpg.fabric.quest.BookScene.active(p3) && mmorpg.fabric.character.Characters.swaps == swaps0 + 2);
             run(server, "tick rate 20");

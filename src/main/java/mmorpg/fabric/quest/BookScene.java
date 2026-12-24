@@ -14,7 +14,6 @@ import mmorpg.fabric.vanilla.Cutscene;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -82,7 +81,8 @@ public final class BookScene {
     /** 한 장 넘기는 틱 · 겉장을 여는 틱 · 무대 수명 */
     static final int FLIP = 12, OPEN_AT = 30, LIFE = 20 * 60 * 60 * 6;
     static final String BOOK = Mmorpg.NS + ":theater/book/";
-    static final Brightness SHELF = new Brightness(8, 8), FLOOR = new Brightness(6, 6), TABLE = new Brightness(10, 10);
+    /** 서재는 어둡게 (사진처럼 — 책 · 아이콘이 밝게 보이게) */
+    static final Brightness SHELF = new Brightness(5, 5), FLOOR = new Brightness(4, 4), TABLE = new Brightness(8, 8);
 
     private static final Map<UUID, BookScene> ACTIVE = new HashMap<>();
     /** 시험: 지금까지 연 책 · 넘긴 장 */
@@ -398,10 +398,8 @@ public final class BookScene {
         icon = ic;
         bobAt = t + 12;
         bobUp = true;
-        Vec3 c = new Vec3(BX, ICON_Y + ICON_K * 0.5, ICON_Z);
-        int rgb = s.color();
-        stage.fx(new DustParticleOptions(rgb, 1.3F), c.x, c.y - 0.3, c.z, 18, 0.35, 0.35, 0.1, 0);
-        stage.fx(ParticleTypes.END_ROD, BX, BY + 0.2, ICON_Z, 12, 0.3, 0.15, 0.15, 0.06);
+        // 책에서 솟는 빛 조금 (아이콘을 가리지 않게 — CI 51596674912 영상: 가루가 아이콘을 덮었음)
+        stage.fx(ParticleTypes.END_ROD, BX, BY + 0.12, ICON_Z, 4, 0.25, 0.05, 0.1, 0.02);
         stage.sound("block.amethyst_block.chime", BX, BY + 0.5, BZ, 0.7, first ? 0.9 : 1.2);
         nameText = stage.textOf(Component.literal(s.name()).withColor(0xFFFFFF), BX, NAME_Y, NAME_Z, 0);
         nameText.scale(t + 2, 4, NAME_K, Ease.OUT);
@@ -499,9 +497,8 @@ public final class BookScene {
             Vec3 c = new Vec3(BX, ICON_Y + ICON_K * 0.5, ICON_Z);
             for (int k = 0; k < 5; k++) stage.on(t + k * 4, () -> burst(14));
             stage.on(t + 4, () -> {
-                stage.fx(ParticleTypes.TOTEM_OF_UNDYING, c.x, c.y, c.z, 70, 0.6, 0.6, 0.3, 0.5);
-                stage.fx(ParticleTypes.END_ROD, c.x, c.y, c.z, 34, 0.6, 0.6, 0.3, 0.12);
-                stage.fx(new DustParticleOptions(glow, 1.6F), c.x, c.y, c.z, 40, 0.7, 0.7, 0.3, 0);
+                stage.fx(ParticleTypes.TOTEM_OF_UNDYING, c.x, c.y, c.z - 0.3, 40, 0.5, 0.5, 0.2, 0.45);
+                stage.fx(ParticleTypes.END_ROD, c.x, c.y, c.z - 0.3, 10, 0.5, 0.5, 0.2, 0.08);
             });
             wait = 44;
         } else {
@@ -560,12 +557,6 @@ public final class BookScene {
         if (t % 5 == 0) {
             double topY = TABLE_Y;
             for (int side : new int[] {-1, 1}) stage.fx(ParticleTypes.SMALL_FLAME, BX + side * 1.5, topY + 0.52, BZ - 0.75, 1, 0.05, 0.01, 0.05, 0.002);
-        }
-        if (icon != null && t % 7 == 0) {
-            Spread s = spreads.get(index);
-            double x = BX + (Math.random() - 0.5) * ICON_K;
-            double y = ICON_Y + Math.random() * ICON_K;
-            stage.fx(new DustParticleOptions(s.color(), 0.7F), x, y, ICON_Z - 0.05, 1, 0.02, 0.02, 0.02, 0);
         }
     }
 
