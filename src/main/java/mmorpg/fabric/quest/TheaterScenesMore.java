@@ -311,7 +311,7 @@ final class TheaterScenesMore {
             st.sound("block.beacon.power_select", 0, 1, 1.8, 0.4, 1.6);
         });
         Prop mode = st.text("§6§l룬 모드", bar.cx(4), bar.y + 0.24, bar.z + 0.05, 0);
-        mode.show(60, 6, 0.7).hide(176, 4);
+        mode.show(70, 6, 0.7).hide(166, 4);
 
         // 1 → 불 룬 (불 숫자 · 치명타는 짙은 불색)
         key(st, "key_1", bar.cx(0), ky, kz, 2.4, 80, 90, 102);
@@ -357,7 +357,7 @@ final class TheaterScenesMore {
         for (int i = 0; i < normal.size(); i++) normal.get(i).scale(182 + i, 4, 16 * bar.u, Ease.BACK);
         bar.select(8, 180);
         Prop calm = st.text("§7일반 모드", bar.cx(4), bar.y + 0.24, bar.z + 0.05, 0);
-        calm.show(182, 6, 0.7).hide(204, 4);
+        calm.show(190, 6, 0.7).hide(212, 4);
 
         // 직업 스킬: 우클릭 (흰 숫자 · 치명타 노랑) · Q (휘돌기)
         double hy = 2.45;
@@ -590,7 +590,7 @@ final class TheaterScenesMore {
             st.sound("entity.experience_orb.pickup", 0, 2, -0.5, 0.6, 1.4);
         });
         pulse(nums.get(0), t2, 0.6);
-        over.add(label(st, "§a§l+1", plusS[0] + 12, plusS[1] - 10, t2, t2 + 18, 0.75));
+        over.add(label(st, "§a§l+1", plusS[0] + 13, plusS[1] + 8, t2, t2 + 18, 0.75));
         // Shift + 민첩 「+」 → 5점
         double[] plusD = slot(4, 3);
         double[] kw = px(plusD[0] + 34, plusD[1] + 20, 0.16);
@@ -604,7 +604,7 @@ final class TheaterScenesMore {
             st.sound("entity.player.levelup", 0, 2, -0.5, 0.5, 1.6);
         });
         pulse(nums.get(1), t3, 0.6);
-        over.add(label(st, "§a§l+5", plusD[0] + 12, plusD[1] - 10, t3, t3 + 20, 0.85));
+        over.add(label(st, "§a§l+5", plusD[0] + 13, plusD[1] + 8, t3, t3 + 20, 0.85));
         // 「스탯 트리」 (줄 5 · 칸 4) → 트리 쪽
         double[] tb = slot(5, 4);
         int t4 = press(st, cur, t3 + 22, 18, tb[0], tb[1]);
@@ -619,7 +619,7 @@ final class TheaterScenesMore {
             st.sound("block.beacon.power_select", 0, 2, -0.5, 0.6, 1.5);
             st.sound("entity.player.levelup", 0, 2, -0.5, 0.4, 1.2);
         });
-        label(st, "§a§l열림!", node[0] + 26, node[1] - 2, t5 + 2, t5 + 40, 0.85);
+        label(st, "§a§l열림!", node[0], node[1] - 13, t5 + 2, t5 + 40, 0.85);
         double[] next = slot(5, 2);
         glowAt(st, next[0], next[1], t5 + 14, 1.15);
         st.on(t5 + 14, () -> st.sound("block.note_block.chime", 0, 2, -0.5, 0.5, 1.5));
@@ -687,7 +687,7 @@ final class TheaterScenesMore {
         ng.hide(t2 + 8, 3);
         screen.move(t2 + 10, 8, 0, 1.4, bz + 0.15, Ease.IN).hide(t2 + 10, 8);
         // 목표: 허수아비 0 → 12 (오른쪽 위 퀘스트 판처럼)
-        Prop track = card(st, "§6의뢰 §f허수아비\n§e0 §7/ 12", 2.2, 2.4, 0.7);
+        Prop track = card(st, "§6의뢰 §f허수아비\n§e0 §7/ 12", 0.9, 2.75, 1.2);
         track.show(t2 + 16, 6, 0.7);
         double[][] dz = {{1.6, 0.1}, {1.7, 1.25}, {2.6, 0.65}};
         List<Prop[]> ds = new ArrayList<>();
@@ -1010,7 +1010,7 @@ final class TheaterScenesMore {
         st.on(up + 12, () -> st.sound("entity.ravager.roar", cx, 3, cz, 1.0, 0.8));
         // 체력 막대 · 남은 시간
         Prop hp = st.text(hpBar(100), cx, 5.5, bz, 0);
-        hp.show(up + 26, 6, 0.85);
+        hp.show(up + 26, 6, 1.0);
         Prop timer = st.text("§7남은 시간 §f5:00", cx, 6.05, bz, 0);
         timer.show(up + 28, 6, 0.65);
         for (int s = 1; s <= 7; s++) {
@@ -1021,7 +1021,7 @@ final class TheaterScenesMore {
         int f1 = 150;
         st.on(f1, () -> me.play("slash_h", 1F));
         st.on(f1 + 4, () -> st.sound("entity.player.attack.strong", cx, 2, bz, 0.8, 1.0));
-        dmg(st, "8,420", false, null, cx - 0.6, 3.1, bz + 0.9, f1 + 4);
+        dmg(st, "8,420", false, null, cx - 0.6, 3.1, bz + 1.5, f1 + 4);
         st.on(f1 + 4, () -> hp.text(hpBar(93)));
         st.on(f1 + 12, () -> ally.play("slash_v", 1F));
         st.on(f1 + 16, () -> {
@@ -1029,7 +1029,7 @@ final class TheaterScenesMore {
             st.sound("entity.player.attack.crit", cx, 2, bz, 0.8, 1.0);
             hp.text(hpBar(80));
         });
-        dmg(st, "21,560", true, null, cx + 0.5, 3.5, bz + 0.9, f1 + 16);
+        dmg(st, "21,560", true, null, cx + 0.5, 3.5, bz + 1.5, f1 + 16);
         st.on(f1 + 26, () -> me.play("rn_flame_slash", 1F));
         st.on(f1 + 33, () -> {
             st.fx(ParticleTypes.FLAME, cx, 1.9, bz + 0.5, 30, 0.6, 0.6, 0.4, 0.05);
@@ -1037,8 +1037,8 @@ final class TheaterScenesMore {
             st.sound("item.firecharge.use", cx, 2, bz, 0.8, 1.0);
             hp.text(hpBar(70));
         });
-        dmg(st, "15,300", false, "fire", cx - 0.4, 3.0, bz + 0.9, f1 + 33);
-        dmg(st, "38,900", true, "fire", cx + 0.15, 3.8, bz + 0.9, f1 + 39);
+        dmg(st, "15,300", false, "fire", cx - 0.4, 3.0, bz + 1.5, f1 + 33);
+        dmg(st, "38,900", true, "fire", cx + 0.15, 3.8, bz + 1.5, f1 + 39);
         st.on(f1 + 39, () -> hp.text(hpBar(52)));
         // 패턴: 빨간 바닥 → 피함 → 내려찍기
         int warn = 196;
@@ -1070,10 +1070,10 @@ final class TheaterScenesMore {
             st.sound("entity.player.attack.sweep", cx, 2, bz, 0.8, 1.0);
             hp.text(hpBar(30));
         });
-        dmg(st, "24,510", true, null, cx - 0.5, 3.4, bz + 0.9, f2 + 5);
+        dmg(st, "24,510", true, null, cx - 0.5, 3.4, bz + 1.5, f2 + 5);
         st.on(f2 + 10, () -> ally.play("thrust", 1F));
         st.on(f2 + 14, () -> hp.text(hpBar(22)));
-        dmg(st, "9,970", false, null, cx + 0.6, 3.0, bz + 0.9, f2 + 14);
+        dmg(st, "9,970", false, null, cx + 0.6, 3.0, bz + 1.5, f2 + 14);
         st.on(f2 + 20, () -> me.play("rn_thunder_slash", 1F));
         st.on(f2 + 28, () -> {
             st.fx(ParticleTypes.ELECTRIC_SPARK, cx, 2.2, bz + 0.5, 40, 0.7, 0.8, 0.5, 0.3);
@@ -1081,8 +1081,8 @@ final class TheaterScenesMore {
             st.sound("entity.lightning_bolt.thunder", cx, 3, bz, 0.25, 1.6);
             hp.text(hpBar(10));
         });
-        dmg(st, "19,880", false, "thunder", cx - 0.3, 3.1, bz + 0.9, f2 + 28);
-        dmg(st, "46,020", true, "thunder", cx + 0.2, 3.9, bz + 0.9, f2 + 34);
+        dmg(st, "19,880", false, "thunder", cx - 0.3, 3.1, bz + 1.5, f2 + 28);
+        dmg(st, "46,020", true, "thunder", cx + 0.2, 3.9, bz + 1.5, f2 + 34);
         int die = f2 + 40;
         st.on(die - 2, () -> hp.text(hpBar(0)));
         st.on(die, () -> {
@@ -1125,6 +1125,8 @@ final class TheaterScenesMore {
         }
         st.on(cd, () -> st.sound("block.note_block.chime", cx, 1.5, cz, 0.6, 0.9));
         RigActor other = st.actor(STRANGER, 6.2, 0, 3.2, yawTo(6.2, 3.2, 1.6, -0.1));
+        other.scaleTo(0.01F);
+        st.on(cd + 2, () -> other.scaleTo(1F));
         stroll(st, other, 6.2, 3.2, 1.6, -0.1, cd + 2, 26);
         Prop ok = st.text("§a§l도전 가능!", 1.6, 2.4, -0.1, 0);
         ok.show(cd + 28, 6, 0.8);
