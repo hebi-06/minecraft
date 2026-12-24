@@ -1660,7 +1660,9 @@ public final class Bosses {
     static List<ServerPlayer> targetable(Enc enc, List<ServerPlayer> list) {
         try {
             List<ServerPlayer> out = new ArrayList<>();
-            for (ServerPlayer p : list) if (enc.mod.targetable(enc, p)) out.add(p);
+            // 2026-12-24 (3) 장면 (입장 연출 · 튜토리얼 연출) 을 보는 사람은 걷지도 막지도 못함 → 패턴 · 평타가 노리지 않음 (제 등장이 있는 보스 — 이미르 · 수르트 — 는
+            // 입장 연출 동안 싸움이 이미 시작)
+            for (ServerPlayer p : list) if (!mmorpg.fabric.vanilla.Cutscene.watching(p) && enc.mod.targetable(enc, p)) out.add(p);
             return out;
         } catch (RuntimeException e) {
             LOG.warn("[mmorpg] boss targets", e);

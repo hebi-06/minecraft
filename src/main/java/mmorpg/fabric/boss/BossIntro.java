@@ -48,6 +48,11 @@ public final class BossIntro {
     /** 이 사람이 부르면 늘 연출 (시험 · 영상) */
     public static final Set<UUID> FORCE = ConcurrentHashMap.newKeySet();
 
+    /** 연출이 끝난 뒤 첫 평타까지 (틱 — 연출 동안 다가와 있던 보스가 끝나자마자 때리지 않게) */
+    static final int GRACE = 30;
+    /** 연출 동안 이 연출이 제자리에 묶은 마리 (끝나면 풂 — 원래 묶여 있던 것은 그대로) */
+    private static final Map<Bosses.Enc, List<Bosses.Unit>> HELD = new ConcurrentHashMap<>();
+
     /** 돌아가는 연출 (싸움마다) · 연출을 시작한 틱 */
     private static final Map<Bosses.Enc, Cutscene.Run> RUNS = new ConcurrentHashMap<>();
     private static final Map<Bosses.Enc, Long> SINCE = new ConcurrentHashMap<>();
@@ -88,6 +93,9 @@ public final class BossIntro {
         if (hold) {
             enc.state = "intro";
             enc.immune = true;
+            // 2026-12-24 (3) 사용자 "보스 들어갔을때 연츌 되는데 그때 보스가 움직이면서 플레이어 때림": 무적 · 패턴만 멈추고 몸은 행동 팩 목표 (가장 가까운 사람을 쫓기)
+            // 대로 움직여, 걷지 못하는 보는 사람에게 다가가 있다가 연출이 끝나자마자 때렸음 → 연출 동안 제자리 (이동 빠르기 0 · 쫓던 것 놓기)
+            freeze(enc);
         }
         played++;
         lastKey = enc.key;
@@ -129,13 +137,41 @@ public final class BossIntro {
     static void finish(Bosses.Enc enc) {
         RUNS.remove(enc);
         SINCE.remove(enc);
+        List<Bosses.Unit> held = HELD.remove(enc);
         if (Bosses.encounterAt(enc.a) != enc || !"intro".equals(enc.state)) return;
         enc.immune = false;
-        Bosses.startFight(enc, Tasks.now());
+        long now = Tasks.now();
+        if (held != null) for (Bosses.Unit u : held) Bosses.hold(u, false);
+        for (Bosses.Unit u : enc.units) u.meleeAt = Math.max(u.meleeAt, now + GRACE);
+        Bosses.startFight(enc, now);
+    }
+
+    /** 연출 동안 제자리: 이동 빠르기 0 (rpg:hold — 이미 묶인 마리는 그대로) · 쫓던 사람 · 길 놓기 */
+    static void freeze(Bosses.Enc enc) {
+        List<Bosses.Unit> held = new ArrayList<>();
+        for (Bosses.Unit u : enc.units) {
+            if (!Bosses.valid(u.boss)) continue;
+            if (!u.held) {
+                Bosses.hold(u, true);
+                held.add(u);
+            }
+            stopChase(u);
+        }
+        HELD.put(enc, held);
+    }
+
+    /** 쫓던 사람 · 길을 놓고 옆으로 밀리던 것을 멈춤 (행동 팩 목표가 다시 고르면 다음 틱에 또) */
+    static void stopChase(Bosses.Unit u) {
+        if (!Bosses.valid(u.boss)) return;
+        u.boss.setTarget(null);
+        u.boss.getNavigation().stop();
+        Vec3 v = u.boss.getDeltaMovement();
+        u.boss.setDeltaMovement(0, v.y, 0);
     }
 
     /** "intro" 상태의 싸움 틱 (Bosses.tick): 싸울 사람이 모두 나가면 끝, 연출 소식이 없으면 시간 넘김으로 시작 */
     static void tick(Bosses.Enc enc, long now) {
+        for (Bosses.Unit u : enc.units) stopChase(u);
         Long since = SINCE.get(enc);
         if (since == null || now - since > TIMEOUT) {
             Cutscene.Run r = RUNS.remove(enc);
@@ -153,6 +189,7 @@ public final class BossIntro {
     static void stop(Bosses.Enc enc) {
         Cutscene.Run r = RUNS.remove(enc);
         SINCE.remove(enc);
+        HELD.remove(enc);
         if (r != null && !r.ended()) Cutscene.stop(r, false);
     }
 

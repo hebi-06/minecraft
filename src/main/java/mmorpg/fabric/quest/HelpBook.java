@@ -251,7 +251,10 @@ public final class HelpBook {
                         if (!type.isLeft && !type.isRight) return;
                         close();
                         Tasks.later(2, () -> {
-                            if (!sp.isRemoved()) TheaterScenes.play(sp, scene, null);
+                            if (sp.isRemoved()) return;
+                            // 2026-12-24 (3) 장면을 보는 사람은 맞지 않음 — 싸우는 중에는 다시 보기 막음
+                            if (!TheaterScenes.calm(sp)) sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("§c싸우는 중에는 연출을 볼 수 없습니다"));
+                            else TheaterScenes.play(sp, scene, null);
                         });
                     };
                     ItemStack st = VanillaGui.named(mmorpg.fabric.ui.UiIcons.blank(), "§e▶ 연출로 보기", List.of("§7움직이는 장면으로 보여 줘요", "§8다시 볼 때는 Shift 로 건너뜀"));

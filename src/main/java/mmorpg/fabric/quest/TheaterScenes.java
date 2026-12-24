@@ -105,7 +105,8 @@ public final class TheaterScenes {
                 for (String[] k : all) {
                     root.then(net.minecraft.commands.Commands.literal(k[0]).executes(c -> {
                         ServerPlayer sp = c.getSource().getPlayerOrException();
-                        if (!play(sp, k[1], null)) sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("§c지금은 연출을 볼 수 없습니다 (다른 연출 · 창이 열려 있음)"));
+                        if (!calm(sp)) sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("§c싸우는 중에는 연출을 볼 수 없습니다"));
+                        else if (!play(sp, k[1], null)) sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("§c지금은 연출을 볼 수 없습니다 (다른 연출 · 창이 열려 있음)"));
                         return 1;
                     }));
                 }
@@ -186,11 +187,20 @@ public final class TheaterScenes {
         if (!firstThen(sp, id, next)) next.run();
     }
 
-    /** 저절로 틀어도 되는지: 진짜 접속 (시험 서버 · 가짜 플레이어 · 머리 없는 창 빼고) · 싸우는 중이 아님 (10초 안에 맞음 · 나를 노리는 몹) */
+    /** 저절로 틀어도 되는지: 진짜 접속 (시험 서버 · 가짜 플레이어 · 머리 없는 창 빼고) · 싸우는 중이 아님 ({@link #calm}) */
     static boolean auto(ServerPlayer sp) {
         if (TESTS || sp.isRemoved() || !sp.isAlive() || sp.isSpectator()) return false;
         if (mmorpg.fabric.ui.Forms.HEADLESS.contains(sp.getUUID()) || "test-mock-player".equals(sp.getName().getString())) return false;
+        return calm(sp);
+    }
+
+    /**
+     * 싸우는 중이 아님: 10초 안에 몹에게 맞지 않았고 · 보스 싸움에 들지 않았고 · 나를 노리는 몹이 없음. 2026-12-24 (3) 장면을 보는 사람은 맞지 않으므로
+     * (Cutscene — 사용자 "보스 … 연츌 되는데 … 플레이어 때림") 다시 보기 (/연출 · 그림 안내서) 도 싸우는 중에는 막음 (피하는 데 쓰지 않게)
+     */
+    public static boolean calm(ServerPlayer sp) {
         if (sp.getLastHurtByMob() != null && sp.tickCount - sp.getLastHurtByMobTimestamp() < 200) return false;
+        if (mmorpg.fabric.boss.Bosses.fightOf(sp.getUUID()) != null) return false;
         return sp.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, sp.getBoundingBox().inflate(16), m -> m.isAlive() && m.getTarget() == sp).isEmpty();
     }
 

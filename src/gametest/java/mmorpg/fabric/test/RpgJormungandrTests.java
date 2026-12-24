@@ -486,11 +486,17 @@ public final class RpgJormungandrTests {
             h.assertTrue(cards >= 11, "intro bosses with cards " + cards);
             float hp = enc.boss.getHealth();
             h.assertTrue(!RpgWormTests.hit(p1, enc.boss, 100F) || enc.boss.getHealth() >= hp, "no damage during the intro " + hp + " → " + enc.boss.getHealth());
+            // 2026-12-24 (3) 사용자 "보스 들어갔을때 연츌 되는데 그때 보스가 움직이면서 플레이어 때림": 연출 동안 보스는 제자리 (묶임 · 쫓는 사람 없음),
+            // 장면을 보는 사람은 맞지 않고 패턴 · 평타의 대상도 아님
+            h.assertTrue(enc.held, "boss held in place during the intro");
+            float php = p1.getHealth();
+            h.assertTrue(!mmorpg.fabric.boss.BossKit.bossHit(enc, p1, 50) && p1.getHealth() >= php, "a watching player takes no boss hit " + php + " → " + p1.getHealth());
             mmorpg.fabric.vanilla.Cutscene.skip(p1);
             h.runAfterDelay(6, () -> {
                 try {
                     h.assertTrue("fight".equals(enc.state) && !enc.immune && !mmorpg.fabric.vanilla.Cutscene.watching(p1) && mmorpg.fabric.boss.BossIntro.runOf(enc) == null,
                             "skipped → fight starts: " + enc.state + " immune " + enc.immune);
+                    h.assertTrue(!enc.held, "boss released when the fight starts");
                     LOG.info("[jorm-test] OK intro → skip → fight");
                 } finally {
                     mmorpg.fabric.boss.BossIntro.FORCE.remove(p1.getUUID());

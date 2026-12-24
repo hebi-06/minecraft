@@ -204,6 +204,10 @@ public final class Cutscene {
 
     static void init() {
         mmorpg.fabric.mob.BedrockMob.hideBarsFor = Cutscene::watching;
+        // 2026-12-24 (3) 사용자 "보스 들어갔을때 연츌 되는데 그때 보스가 움직이면서 플레이어 때림": 장면을 보는 사람은 걷지도 막지도 못하니 맞지 않음
+        // (보스 · 몬스터 · 떨어짐 모두 — 무적을 뚫는 피해 (공허 · /kill) 만 통과)
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !(entity instanceof ServerPlayer sp
+                && watching(sp) && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)));
         ServerTickEvents.END_SERVER_TICK.register(server -> tick());
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             Run r = WATCH.remove(handler.player.getUUID());
