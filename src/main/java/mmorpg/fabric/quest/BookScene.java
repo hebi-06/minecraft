@@ -77,7 +77,7 @@ public final class BookScene {
     /** 책 위 아이콘: 아래 끝 높이 · 크기 (한 칸 = 16 도트) · 둥둥 */
     static final double ICON_Y = BY + 0.42, ICON_Z = BZ - 0.18, ICON_K = 1.45, BOB = 0.05;
     /** 이름 · 작은 글 (카메라 앞 — 책 앞쪽 아래) */
-    static final double NAME_Y = BY + 0.06, NAME_Z = BZ + 1.05, NAME_K = 0.62, SUB_K = 0.36;
+    static final double NAME_Y = BY + 0.33, NAME_Z = BZ + 1.05, NAME_K = 0.62, SUB_K = 0.36, SUB_DY = 0.13;
     /** 한 장 넘기는 틱 · 겉장을 여는 틱 · 무대 수명 */
     static final int FLIP = 12, OPEN_AT = 30, LIFE = 20 * 60 * 60 * 6;
     static final String BOOK = Mmorpg.NS + ":theater/book/";
@@ -405,7 +405,7 @@ public final class BookScene {
         nameText.scale(t + 2, 4, NAME_K, Ease.OUT);
         String sub = s.sub();
         if (sub != null && !sub.isEmpty()) {
-            subText = stage.textOf(Component.literal(sub).withColor(0xBFB6A8), BX, NAME_Y - 0.17, NAME_Z, 0);
+            subText = stage.textOf(Component.literal(sub).withColor(0xBFB6A8), BX, NAME_Y - SUB_DY, NAME_Z, 0);
             subText.scale(t + 4, 4, SUB_K, Ease.OUT);
         } else subText = null;
         hint(null);

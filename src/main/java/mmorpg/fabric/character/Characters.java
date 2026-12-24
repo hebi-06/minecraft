@@ -309,7 +309,10 @@ public final class Characters {
         if (sp == null || sp.isRemoved()) return;
         UUID id = sp.getUUID();
         CharacterFiles.Account a = account(sp);
-        boolean swapped = SWAP_JOIN.remove(id);
+        // 바꾼 뒤 들어옴 표시는 잠시 남김 (MinecraftServer.execute 는 서버 스레드에서 바로 돌아 다른 JOIN 처리보다 먼저 지울 수 있었음 — CI 51599033240: 화면 시험이
+        // 처음부터 다시 시작됨)
+        boolean swapped = SWAP_JOIN.contains(id);
+        if (swapped) Tasks.later(20, () -> SWAP_JOIN.remove(id));
         if (swapped && a.current != 0) return;
         if (!loginBook(sp)) {
             if (a.current == 0) assign(sp, a, 1);
