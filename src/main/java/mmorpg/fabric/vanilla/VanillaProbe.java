@@ -1665,7 +1665,7 @@ final class VanillaProbe {
                 say(p, "cam first");
                 // 2026-12-21 세계 지도: 25렙 · 전투력 2,600 으로 봄 (한마당 · 농장 · 사막 · 번개 나라 · 바다 섬이 열리고 나머지는 검은 실루엣) → 열린 섬 설명 → 잠긴 섬의 조건
                 mmorpg.fabric.field.WorldMap.reset(p);
-                mmorpg.fabric.field.WorldMap.preview = new int[] {25, 2600};
+                mmorpg.fabric.field.WorldMap.preview = new int[] {25, mapPreviewCp()};
                 VanillaMenu.open(p, VanillaMenu.Page.MAP);
                 next(p, 4001, 15);
             }
@@ -2704,6 +2704,12 @@ final class VanillaProbe {
      * 2026-12-23 항구 뱃사공 (섬 맵 세계): 한마당 뱃사공 앞에 서서 (보는 쪽 = 뱃사공 머리) — 먼저 응답 없이 닫힌 창 (Forms 에 남은 것 — 대화창이 응답 없이 닫힌 경우와
      * 같음) 을 만들고 → 진짜 우클릭 → 세계 지도 쪽이 열림 → 농장 섬 칸을 누름 → 1초 뒤 농장 섬 항구에 내림.
      */
+    /** 2026-12-24 세계 지도 시험의 전투력 (레벨 계수 — 섬마다 필요한 전투력이 레벨 곡선을 따름: 바다 섬 (22렙) 이 열리는 만큼, 예전 값 2,600 보다 작지 않게) */
+    static int mapPreviewCp() {
+        mmorpg.fabric.field.WorldMap.Island tides = mmorpg.fabric.field.WorldMap.island("tides");
+        return (int) Math.max(2600, tides == null ? 0 : mmorpg.fabric.field.WorldMap.needCp(tides));
+    }
+
     /** 게시판 장면: 기다린 횟수 */
     private static int boardWait;
     /** 게시판 창 시험 앞의 레벨 (되돌림) */
@@ -2858,7 +2864,7 @@ final class VanillaProbe {
                 p.getAbilities().flying = false;
                 p.getAbilities().mayfly = false;
                 p.onUpdateAbilities();
-                mmorpg.fabric.field.WorldMap.preview = new int[] {25, 2600};
+                mmorpg.fabric.field.WorldMap.preview = new int[] {25, mapPreviewCp()};
                 Tasks.later(40, () -> {
                     if (p.isRemoved()) return;
                     harborFerry = null;

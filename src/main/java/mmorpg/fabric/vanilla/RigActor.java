@@ -126,7 +126,7 @@ public final class RigActor extends ElementHolder {
         hat = element(ItemDisplayContext.HEAD, look.glow());
         VanillaRig.Skin skin = given != null ? given : look.flat() != null ? glow(look.skin(), look.slim(), look.flat()) : skin(look.skin(), look.slim());
         VanillaRig.BoneDef[] defs = VanillaRig.bonesOf(slim ? "slim" : "wide");
-        if (defs != null && skin != null) for (int i = 0; i < VanillaRig.BONES; i++) bones[i].setItem(VanillaRig.stack(defs[i], skin));
+        if (defs != null && skin != null) for (int i = 0; i < VanillaRig.BONES; i++) bones[i].setItem(VanillaRig.boneItem(defs[i], i, skin, slim ? "slim" : "wide"));
         if (look.main() != null) main.setItem(item(look.main()));
         if (look.off() != null) off.setItem(item(look.off()));
         if (look.head() != null) hat.setItem(item(look.head()));

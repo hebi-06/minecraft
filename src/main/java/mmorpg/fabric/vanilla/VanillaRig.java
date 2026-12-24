@@ -1093,6 +1093,11 @@ public final class VanillaRig {
         return st;
     }
 
+    /** 2026-12-24 뼈 하나 (기본 스킨이면 클라이언트 그림을 가리키는 뼈 — 튜토리얼 연출의 "나" 배우 RigActor.spawnAs) */
+    static ItemStack boneItem(BoneDef d, int bone, Skin s, String variant) {
+        return s.vanilla() != null || s.argb() == null ? vanillaStack(variant, bone, s.vanilla() != null ? s.vanilla() : "steve") : stack(d, s);
+    }
+
     /** 바닐라 기본 스킨의 뼈 하나: rpg:vrig/def/&lt;형&gt;/&lt;뼈&gt; · custom_model_data 문자열 0 = 이름 (그림은 클라이언트의 minecraft:entity/player/…) */
     private static ItemStack vanillaStack(String variant, int bone, String name) {
         ItemStack st = new ItemStack(Items.PAPER);

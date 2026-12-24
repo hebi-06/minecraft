@@ -351,6 +351,12 @@ public final class Theater {
             return pos.jumps(t0, t1) || size.jumps(t0, t1) || rot.jumps(t0, t1);
         }
 
+        /** 처음 값을 바꾼 뒤 다시 보냄 */
+        void refresh() {
+            sentPos = null;
+            apply(stage.t, 0);
+        }
+
         private void apply(int t, int dur) {
             float[] p = pos.at(t);
             float[] s = size.at(t);
@@ -485,7 +491,13 @@ public final class Theater {
             e.setItemDisplayContext(ctx);
             e.setBrightness(Brightness.FULL_BRIGHT);
             float f = (float) k;
-            return add(e, x, y, z, new float[] {f, f, f}, false);
+            Prop p = add(e, x, y, z, new float[] {f, f, f}, false);
+            // 가방 칸 그림 (GUI) 은 표시 엔티티가 반 바퀴 돌려 그려 뒷면 (좌우가 뒤집힘 — CI 51526593891 영상: 타일 그림이 왼쪽으로) → 반 바퀴 더
+            if (ctx == ItemDisplayContext.GUI) {
+                p.rot.base[0] = 180F;
+                p.refresh();
+            }
+            return p;
         }
 
         public Prop item(String model, double x, double y, double z, double k) {

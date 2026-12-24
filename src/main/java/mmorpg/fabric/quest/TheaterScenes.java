@@ -467,15 +467,15 @@ public final class TheaterScenes {
         stat.show(230, 6, 0.75).move(246, 14, tx2[0], tx2[1] + 0.25, tx2[2], Ease.SMOOTH).hide(258, 4);
         cur.hide(240, 4);
         st.on(244, () -> {
-            bran.moveTo(st.at(-2.25, 0, 0.35), yawTo(-2.25, 0.35, 1.2, 5));
-            bran.play("st_offer", 1F);
+            bran.moveTo(st.at(-2.25, 0, 0.35), yawTo(-2.25, 0.35, 0.5, 5));
+            bran.play("st_salute", 1F);
         });
 
         shots.add(shot(st, v(0.9, 2.4, 6.2), v(0.3, 2.15, 4.6), v(0, 2.05, 0), v(0, 2.1, -0.3), 44));
         shots.add(shot(st, v(0.2, 2.15, 4.4), v(0, 2.0, 3.35), v(0, 2.3, -0.6), v(0, 1.95, -0.6), 56));
         shots.add(shot(st, v(-0.3, 1.85, 3.0), v(-0.45, 1.8, 2.7), v(-0.25, 1.85, -0.6), v(-0.4, 1.8, -0.6), 86));
         shots.add(shot(st, v(0.3, 1.85, 2.8), v(0.5, 1.9, 2.6), v(0.35, 1.85, -0.6), v(0.5, 1.9, -0.6), 54));
-        shots.add(shot(st, v(0.4, 2.1, 3.2), v(1.6, 2.5, 5.2), v(-0.6, 1.7, -0.4), v(-0.8, 1.7, -0.4), 50));
+        shots.add(shot(st, v(0.2, 2.1, 3.3), v(0.5, 2.4, 5.6), v(-0.6, 1.7, -0.4), v(-0.8, 1.7, -0.4), 50));
 
         lines.add(new Cutscene.Line(2, 42, null, "§b§l장비 입기\n§f갑옷 · 장신구"));
         lines.add(new Cutscene.Line(44, 100, "브란", "Shift + F 로 메뉴를 열고 「장비」"));
@@ -509,14 +509,17 @@ public final class TheaterScenes {
         shift.move(44, 10, -0.62, 3.78, -0.5, Ease.SMOOTH).scale(44, 10, 2.2, Ease.SMOOTH);
         f.move(44, 10, 0.5, 3.78, -0.5, Ease.SMOOTH).scale(44, 10, 2.2, Ease.SMOOTH);
         plus.move(44, 10, -0.06, 3.72, -0.45, Ease.SMOOTH).scale(44, 10, 1.0, Ease.SMOOTH);
+        shift.hide(100, 5);
+        f.hide(100, 5);
+        plus.hide(100, 5);
         Prop screen = st.panel("screen_home", 0, SCREEN_Y, SCREEN_Z, 0);
         screen.show(44, 8, SCREEN_K);
         st.on(44, () -> {
             st.sound("item.book.page_turn", 0, 2, -0.5, 0.8, 1.2);
             st.sound("ui.button.click", 0, 2, -0.5, 0.4, 1.0);
             if (guide != null) {
-                guide.moveTo(st.at(-2.25, 0, 0.35), yawTo(-2.25, 0.35, -0.6, -0.6));
-                guide.play("st_reach", 1F);
+                guide.moveTo(st.at(-2.25, 0, 0.35), yawTo(-2.25, 0.35, 0.2, -0.6));
+                guide.play("st_offer", 1F);
             }
         });
         return screen;
@@ -572,8 +575,7 @@ public final class TheaterScenes {
         }
         // 셋이 이어짐 → 1단계 (t = 224)
         int on = t;
-        double[] mid = slot(1, 4);
-        double[] lt = px(mid[0], mid[1] - 22, 0.14);
+        double[] lt = px(108, 112, 0.14);
         Prop step = st.text("§e§l1단계 켜짐!", lt[0], lt[1], lt[2], 0);
         step.show(on, 6, 0.85);
         pulse(step, on + 8, 0.85);
@@ -590,15 +592,15 @@ public final class TheaterScenes {
         pg.show(on + 8, 5, k);
         cur.hide(on + 4, 4);
         st.on(on + 30, () -> {
-            bran.moveTo(st.at(-2.25, 0, 0.35), yawTo(-2.25, 0.35, 1.2, 5));
-            bran.play("st_offer", 1F);
+            bran.moveTo(st.at(-2.25, 0, 0.35), yawTo(-2.25, 0.35, 0.5, 5));
+            bran.play("st_salute", 1F);
         });
 
         shots.add(shot(st, v(0.9, 2.4, 6.2), v(0.3, 2.15, 4.6), v(0, 2.05, 0), v(0, 2.1, -0.3), 44));
         shots.add(shot(st, v(0.2, 2.15, 4.4), v(0, 2.0, 3.35), v(0, 2.3, -0.6), v(0, 1.95, -0.6), 56));
         shots.add(shot(st, v(0, 1.9, 3.3), v(0, 1.85, 3.0), v(0, 1.85, -0.6), v(0, 1.8, -0.6), on - 100));
         shots.add(shot(st, v(0, 2.2, 2.8), v(0.15, 2.3, 2.6), v(0.05, 2.35, -0.6), v(0.15, 2.4, -0.6), 40));
-        shots.add(shot(st, v(0.4, 2.1, 3.2), v(1.6, 2.5, 5.2), v(-0.6, 1.8, -0.4), v(-0.8, 1.8, -0.4), 300 - on - 40));
+        shots.add(shot(st, v(0.2, 2.1, 3.3), v(0.5, 2.4, 5.6), v(-0.6, 1.8, -0.4), v(-0.8, 1.8, -0.4), 300 - on - 40));
 
         lines.add(new Cutscene.Line(2, 42, null, "§6§l아티팩트 판\n§f3 × 3 판에 꽂는 돌"));
         lines.add(new Cutscene.Line(44, 100, "브란", "Shift + F → 아래 줄 「아티팩트 판」"));
