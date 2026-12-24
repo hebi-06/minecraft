@@ -20,6 +20,17 @@ public final class RpgCharacterTests {
         return RpgEconomyTests.player(h);
     }
 
+    /** 2026-12-24 캐릭터 고르기 무대 (tools/char_lobby.py → mmorpg/lobby.json): 블록 이름 · 상태가 모두 26.3 에 있음 (이름이 바뀐 블록 — 사슬 · 풀) */
+    @GameTest(maxTicks = 20)
+    public void lobbyBlocks(GameTestHelper h) {
+        int[] st = mmorpg.fabric.quest.CharSelectScene.lobbyStats();
+        h.assertTrue(st[0] > 200, "lobby blocks " + st[0]);
+        h.assertTrue(st[1] == 0, "unknown lobby blocks " + st[1] + " " + mmorpg.fabric.quest.CharSelectScene.lobbyUnknown());
+        net.minecraft.world.level.block.state.BlockState stairs = mmorpg.fabric.quest.CharSelectScene.parseState("spruce_stairs[facing=west,half=bottom,shape=straight]");
+        h.assertTrue(stairs != null && stairs.toString().contains("facing=west"), "state properties " + stairs);
+        h.succeed();
+    }
+
     @GameTest(maxTicks = 20)
     public void runeKeys(GameTestHelper h) {
         ServerPlayer sp = player(h);

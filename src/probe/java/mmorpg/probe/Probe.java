@@ -164,6 +164,15 @@ public final class Probe implements ClientModInitializer {
                 mc.options.keyShift.setDown(cmd.endsWith("on"));
                 log("now " + cmd);
             }
+            // 2026-12-24 캐릭터 고르기: A · D (움직임 입력의 왼쪽 · 오른쪽)
+            case "left on", "left off" -> {
+                mc.options.keyLeft.setDown(cmd.endsWith("on"));
+                log("now " + cmd);
+            }
+            case "right on", "right off" -> {
+                mc.options.keyRight.setDown(cmd.endsWith("on"));
+                log("now " + cmd);
+            }
             case "shift2" -> {
                 shift2 = 0;
                 log("now shift2");

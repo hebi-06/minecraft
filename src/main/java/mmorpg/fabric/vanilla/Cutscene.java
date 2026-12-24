@@ -538,6 +538,16 @@ public final class Cutscene {
         return c.build();
     }
 
+    /**
+     * 2026-12-24 (2) 띠 없이 아래 한 줄 (서재의 책 안내 — 자막 자리: GUI 배율이 커도 화면 맨 아래에 붙음. 그냥 액션바 글은 배율 4 에서 화면 3/4 높이로 올라와 책 앞의 이름과
+     * 겹침)
+     */
+    public static Component bottomText(String text, int rgb) {
+        GachaCinematic.Cine c = new GachaCinematic.Cine();
+        if (text != null && !text.isEmpty()) c.text("cut_say", text, rgb, 0);
+        return c.build();
+    }
+
     /** 2026-12-24 서재의 책: 버리기 (Q) · 손 바꾸기 (F) 뒤 손 칸 그림을 다시 덮음 (클라이언트가 먼저 비운 칸) */
     public static void refreshHands(ServerPlayer sp) {
         if (sp != null && WATCH.containsKey(sp.getUUID()) && !sp.hasDisconnected()) hands(sp, true);

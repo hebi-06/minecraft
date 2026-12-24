@@ -1,0 +1,64 @@
+{
+  "textures": {
+    "page": "rpg:item/theater/book/page_r",
+    "back": "rpg:item/theater/book/page_l",
+    "edge": "rpg:item/theater/book/page_edge",
+    "particle": "rpg:item/theater/book/page_r"
+  },
+  "gui_light": "front",
+  "elements": [
+    {
+      "from": [
+        2.75,
+        8.02,
+        -1.8
+      ],
+      "to": [
+        8.0,
+        8.24,
+        17.8
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            5.333,
+            0,
+            10.667,
+            16
+          ],
+          "texture": "#page",
+          "rotation": 180
+        },
+        "down": {
+          "uv": [
+            10.667,
+            0,
+            5.333,
+            16
+          ],
+          "texture": "#back",
+          "rotation": 180
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#edge"
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#edge"
+        }
+      }
+    }
+  ]
+}

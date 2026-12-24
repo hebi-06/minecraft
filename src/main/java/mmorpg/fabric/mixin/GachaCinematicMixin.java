@@ -1,6 +1,7 @@
 package mmorpg.fabric.mixin;
 
 import mmorpg.fabric.quest.BookScene;
+import mmorpg.fabric.quest.CharSelectScene;
 import mmorpg.fabric.vanilla.GachaCinematic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundBlockChangedAckPacket;
@@ -33,27 +34,27 @@ public abstract class GachaCinematicMixin {
 
     @Inject(method = "handlePunch", at = @At(value = "INVOKE", target = SAME_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void mmorpg$cinePunch(ServerboundPunchPacket packet, CallbackInfo ci) {
-        if (BookScene.input(this.player, BookScene.Key.PREV) || GachaCinematic.input(this.player)) ci.cancel();
+        if (BookScene.input(this.player, BookScene.Key.PREV) || CharSelectScene.input(this.player, CharSelectScene.Key.PLAY) || GachaCinematic.input(this.player)) ci.cancel();
     }
 
     @Inject(method = "handleAttack", at = @At(value = "INVOKE", target = SAME_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void mmorpg$cineAttack(ServerboundAttackPacket packet, CallbackInfo ci) {
-        if (BookScene.input(this.player, BookScene.Key.PREV) || GachaCinematic.input(this.player)) ci.cancel();
+        if (BookScene.input(this.player, BookScene.Key.PREV) || CharSelectScene.input(this.player, CharSelectScene.Key.PLAY) || GachaCinematic.input(this.player)) ci.cancel();
     }
 
     @Inject(method = "handleInteract", at = @At(value = "INVOKE", target = SAME_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void mmorpg$cineInteract(ServerboundInteractPacket packet, CallbackInfo ci) {
-        if (BookScene.input(this.player, BookScene.Key.NEXT) || GachaCinematic.input(this.player)) ci.cancel();
+        if (BookScene.input(this.player, BookScene.Key.NEXT) || CharSelectScene.input(this.player, CharSelectScene.Key.OPTION) || GachaCinematic.input(this.player)) ci.cancel();
     }
 
     @Inject(method = "handleUseItem", at = @At(value = "INVOKE", target = SAME_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void mmorpg$cineUseItem(ServerboundUseItemPacket packet, CallbackInfo ci) {
-        if (BookScene.input(this.player, BookScene.Key.NEXT) || GachaCinematic.input(this.player)) ci.cancel();
+        if (BookScene.input(this.player, BookScene.Key.NEXT) || CharSelectScene.input(this.player, CharSelectScene.Key.OPTION) || GachaCinematic.input(this.player)) ci.cancel();
     }
 
     @Inject(method = "handleUseItemOn", at = @At(value = "INVOKE", target = SAME_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void mmorpg$cineUseItemOn(ServerboundUseItemOnPacket packet, CallbackInfo ci) {
-        if (!BookScene.input(this.player, BookScene.Key.NEXT) && !GachaCinematic.input(this.player)) return;
+        if (!BookScene.input(this.player, BookScene.Key.NEXT) && !CharSelectScene.input(this.player, CharSelectScene.Key.OPTION) && !GachaCinematic.input(this.player)) return;
         BlockPos pos = packet.hitResult().getBlockPos();
         resync(pos);
         resync(pos.relative(packet.hitResult().getDirection()));
@@ -64,8 +65,9 @@ public abstract class GachaCinematicMixin {
     @Inject(method = "handlePlayerAction", at = @At(value = "INVOKE", target = SAME_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void mmorpg$cineAction(ServerboundPlayerActionPacket packet, CallbackInfo ci) {
         boolean book = BookScene.active(this.player);
+        boolean chars = CharSelectScene.active(this.player);
         ServerboundPlayerActionPacket.Action a = packet.getAction();
-        if (!book && !GachaCinematic.active(this.player)) {
+        if (!book && !chars && !GachaCinematic.active(this.player)) {
             // 2026-12-24 연출을 보는 중의 버리기 · 손 바꾸기는 막음 (손 칸은 빈 그림 — 진짜 무기가 떨어지지 않게)
             if (mmorpg.fabric.vanilla.Cutscene.watching(this.player) && (a == ServerboundPlayerActionPacket.Action.DROP_ITEM
                     || a == ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS || a == ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND)) {
@@ -80,6 +82,16 @@ public abstract class GachaCinematicMixin {
                 case START_DESTROY_BLOCK -> BookScene.input(this.player, BookScene.Key.PREV);
                 case DROP_ITEM, DROP_ALL_ITEMS -> BookScene.input(this.player, BookScene.Key.Q);
                 case SWAP_ITEM_WITH_OFFHAND -> BookScene.input(this.player, BookScene.Key.F);
+                default -> {
+                }
+            }
+            mmorpg.fabric.vanilla.Cutscene.refreshHands(this.player);
+        } else if (chars) {
+            // 2026-12-24 캐릭터 고르기: 블록을 친 좌클릭 = 플레이 · Q · F (메뉴에서 연 것은 닫기)
+            switch (a) {
+                case START_DESTROY_BLOCK -> CharSelectScene.input(this.player, CharSelectScene.Key.PLAY);
+                case DROP_ITEM, DROP_ALL_ITEMS -> CharSelectScene.input(this.player, CharSelectScene.Key.Q);
+                case SWAP_ITEM_WITH_OFFHAND -> CharSelectScene.input(this.player, CharSelectScene.Key.F);
                 default -> {
                 }
             }

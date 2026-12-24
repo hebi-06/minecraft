@@ -5,14 +5,16 @@
 그림 (도트 — 바닐라처럼 칸마다 또렷하게):
 - page_l · page_r (16 × 22)   쪽 윗면: 종이 · 글자 줄
 - page_edge (16 × 16)           쪽 묶음 옆면: 종이 겹 줄
-- leather (16 × 16) · cover (16 × 22)   가죽 · 겉장 (금박 테 · 마름모)
+- leather (16 × 16) · cover (16 × 22)   가죽 · 겉장 (금박 테 · 마름모 — 왼쪽 반의 바깥 = 닫힌 책의 앞 겉장)
 - icon_<이름> (32 × 32)          책 위 아이콘: 직업 일곱 (검 · 도끼 · 지팡이 · 활 · 쌍단검 · 홀 · 방패) · plus (빈 칸) · lock (잠긴 칸) · novice (직업 없음)
 
 모델 (rpg:theater/book/<이름> — 모델 가운데 (8, 8, 8) = 책등의 쪽 윗면):
-- book_left · book_right   반쪽 (쪽 묶음 15 × 3 × 20 · 그 밑 가죽 16 × 1 × 22 · 책등 띠) — 책등을 축으로 조금 들어 V 꼴
-- book_sheet               넘기는 한 장 (양면 종이 — 오른쪽에 놓인 꼴, 책등 축으로 돌림)
-- book_cover               닫힌 책의 겉장 (오른쪽 위 — 열면 왼쪽으로 넘어감)
-- icon_<이름>              세운 판 (앞 · 뒤 같은 그림 — 16 × 16 = 크기 1 에서 한 칸, 아래 가운데가 자리)
+- book_left · book_right   반쪽 (쪽 묶음 15 × 3 × 20 · 그 밑 가죽 16 × 1 × 22 · 책등 띠) — 책등을 축으로 조금 들어 V 꼴.
+                           닫힌 책 = 왼쪽 반을 반 바퀴 (roll −180) 돌려 오른쪽 반 위에 덮음 (왼쪽 반 가죽 아래면 = 겉장 그림)
+- book_leaf_0 ~ 2          넘기는 한 장을 세 띠로 (책등 쪽부터 — 띠마다 안쪽 끝이 모델 가운데: 서버가 앞 띠 끝에 이어 붙이며 돌려 종이가 휨)
+
+2026-12-24 (2) 표시 엔티티는 아이템 모델을 위아래 축으로 반 바퀴 돌려 그림 (오른쪽 반이 화면 왼쪽 · 돌림이 아래로 — CI 51610094549 영상: 넘기는
+종이가 책상 밑으로 돌아 보이지 않았고 겉장이 책상을 뚫었음) → 책 모델은 미리 반 바퀴 돌려 씀 (spin) — 서버의 roll 이 그린 대로 (+ = 오른쪽 반이 들림)
 
 python3 tools/book_assets.py [--preview]
 """
@@ -538,39 +540,70 @@ def half(side):
         "faces": {k: face("leather", [0, 0, 16, 1] if k in ("north", "south", "east", "west") else [0, 0, 16, 16])
                   for k in ("up", "down", "north", "south", "east", "west")},
     }
+    if side == "l":
+        # 닫힌 책의 앞 겉장 (왼쪽 반이 반 바퀴 돌아 위로 — 가죽 아래면이 하늘을 봄)
+        cov["faces"]["down"] = face("cover", [0, 0, 16, 16])
     sx0, sx1 = (7.0, 8.0) if side == "l" else (8.0, 9.0)
     spine = {"from": [sx0, 3, -3], "to": [sx1, 5, 19], "shade": False,
              "faces": {k: face("leather", [0, 0, 16, 2]) for k in ("down", "north", "south", "west", "east")}}
     return {
         "textures": {"page": NS + ("page_l" if side == "l" else "page_r"), "edge": NS + "page_edge", "leather": NS + "leather",
-                     "particle": NS + "leather"},
+                     "cover": NS + "cover", "particle": NS + "leather"},
         "gui_light": "front",
         "elements": [cov, spine, pages],
     }
 
 
-def sheet():
-    """넘기는 한 장 (오른쪽에 놓인 꼴 — 책등 축으로 돌림): 양면 종이"""
+LEAVES = 3
+LEAF_X0, LEAF_X1 = 8.0, 22.7     # 한 장의 너비 (책등 → 바깥 끝 — 쪽 묶음 15 보다 조금 좁게)
+LEAF_Z0, LEAF_Z1 = -1.8, 17.8
+LEAF_Y0, LEAF_Y1 = 8.02, 8.24
+
+
+def leaf(i):
+    """넘기는 한 장의 i 번째 띠 (책등 쪽부터): 안쪽 끝이 모델 가운데 x = 8. 윗면 = 오른쪽 쪽 (page_r) 의 그 몫 · 아랫면 = 왼쪽 쪽 (page_l) 의 그 몫 (넘어가 왼쪽에
+    눕으면 위로 — 가로를 뒤집어 왼쪽 쪽과 같은 결)"""
+    w = (LEAF_X1 - LEAF_X0) / LEAVES
+    u0, u1 = 16.0 * i / LEAVES, 16.0 * (i + 1) / LEAVES
+    faces = {
+        "up": {"uv": [round(u0, 3), 0, round(u1, 3), 16], "texture": "#page"},
+        "down": {"uv": [round(16 - u0, 3), 0, round(16 - u1, 3), 16], "texture": "#back"},
+        "north": face("edge", [0, 0, 16, 1]),
+        "south": face("edge", [0, 0, 16, 1]),
+    }
+    if i == LEAVES - 1:
+        faces["east"] = face("edge", [0, 0, 16, 1])
+    # 띠 사이 틈이 보이지 않게 바깥쪽으로 조금 겹침 (다음 띠 안쪽 끝 밑으로)
+    over = 0.35 if i < LEAVES - 1 else 0.0
     return {
         "textures": {"page": NS + "page_r", "back": NS + "page_l", "edge": NS + "page_edge", "particle": NS + "page_r"},
         "gui_light": "front",
-        "elements": [{
-            "from": [8.1, 8.03, -1.8], "to": [22.8, 8.33, 17.8], "shade": False,
-            "faces": {"up": face("page", [0, 0, 16, 16]), "down": face("back", [16, 0, 0, 16]),
-                      "north": face("edge", [0, 0, 16, 1]), "south": face("edge", [0, 0, 16, 1]), "east": face("edge", [0, 0, 16, 1])},
-        }],
+        "elements": [{"from": [8.0, LEAF_Y0, LEAF_Z0], "to": [round(8.0 + w + over, 3), LEAF_Y1, LEAF_Z1], "shade": False, "faces": faces}],
     }
 
 
-def cover_model():
-    """닫힌 책의 겉장 (오른쪽 쪽 묶음 위)"""
-    side = {k: face("leather", [0, 0, 16, 1]) for k in ("north", "south", "east", "west")}
-    side.update({"up": face("cover", [0, 0, 16, 16]), "down": face("leather", [0, 0, 16, 16])})
-    return {
-        "textures": {"cover": NS + "cover", "leather": NS + "leather", "particle": NS + "leather"},
-        "gui_light": "front",
-        "elements": [{"from": [8.0, 8.02, -3], "to": [24.0, 9.02, 19], "shade": False, "faces": side}],
-    }
+SWAP = {"north": "south", "south": "north", "east": "west", "west": "east", "up": "up", "down": "down"}
+
+
+def spin(model):
+    """모델을 위아래 축 (8, *, 8) 으로 반 바퀴 돌림 — 표시 엔티티가 다시 반 바퀴 돌려 그리므로 보이는 것은 처음 그린 대로"""
+    out = dict(model)
+    els = []
+    for e in model["elements"]:
+        f, t = e["from"], e["to"]
+        ne = dict(e)
+        ne["from"] = [round(16 - t[0], 4), f[1], round(16 - t[2], 4)]
+        ne["to"] = [round(16 - f[0], 4), t[1], round(16 - f[2], 4)]
+        faces = {}
+        for k, v in e["faces"].items():
+            nv = dict(v)
+            if k in ("up", "down"):
+                nv["rotation"] = (v.get("rotation", 0) + 180) % 360
+            faces[SWAP[k]] = nv
+        ne["faces"] = faces
+        els.append(ne)
+    out["elements"] = els
+    return out
 
 
 def icon_model(name):
@@ -591,10 +624,15 @@ def main():
     save_tex("page_edge", page_edge())
     save_tex("leather", leather())
     save_tex("cover", cover())
-    write_model("book_left", half("l"))
-    write_model("book_right", half("r"))
-    write_model("book_sheet", sheet())
-    write_model("book_cover", cover_model())
+    write_model("book_left", spin(half("l")))
+    write_model("book_right", spin(half("r")))
+    for i in range(LEAVES):
+        write_model("book_leaf_%d" % i, spin(leaf(i)))
+    for old in ("book_sheet", "book_cover"):
+        for d in (MODELS, ITEMS):
+            f = os.path.join(d, old + ".json")
+            if os.path.exists(f):
+                os.remove(f)
     icons = {}
     for jid, fn in ICONS.items():
         icons[jid] = fn(job_color(jid, jd[jid])).render()
@@ -604,7 +642,7 @@ def main():
     for k, im in icons.items():
         save_tex("icon_" + k, im)
         write_model("icon_" + k, icon_model("icon_" + k))
-    print("book models 4 · icons", len(icons), "→", TEX)
+    print("book models", 2 + LEAVES, "· icons", len(icons), "→", TEX)
     if PREVIEW:
         cols = 5
         rows = (len(icons) + cols - 1) // cols

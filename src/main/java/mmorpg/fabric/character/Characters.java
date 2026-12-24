@@ -30,9 +30,9 @@ import mmorpg.fabric.Props;
 import mmorpg.fabric.RpgLeave;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.economy.Wallet;
-import mmorpg.fabric.quest.BookScene;
-import mmorpg.fabric.quest.BookScene.Key;
-import mmorpg.fabric.quest.BookScene.Spread;
+import mmorpg.fabric.quest.CharSelectScene;
+import mmorpg.fabric.quest.CharSelectScene.Kind;
+import mmorpg.fabric.quest.CharSelectScene.Slot;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -56,8 +56,9 @@ import net.minecraft.world.level.storage.LevelResource;
  * "치장(코스메틱)도, 골드도, 창고만, 친구 목록도" · 조작 "직업 선택과 같게" · 지우기 "두 번 확인" · 룬 "엔더상자에서 다른 캐릭터로 룬 스킬을 움기면 거래 횟수가 하나
  * 없어지게, 원래 캐릭터에서 꺼내면 거래 횟수 안늘어남 그리고 거래에서 하면 또 없어지게").
  * <ul>
- * <li>접속하면 서재의 책 ({@link BookScene} — 모험가의 서): 칸마다 캐릭터 (직업 아이콘 · 직업 · 레벨 · 이야기) · 빈 칸 (+) · 잠긴 칸 (자물쇠 — 골드). 좌 · 우클릭
- * 넘김 · Shift 고르기 (빈 칸 = 새 캐릭터 · 잠긴 칸 = 골드로 열기 — 둘 다 한 번 더) · Q 지우기 (Q 한 번 더 → Shift 로 정말). 메뉴의 레벨 줄 · /캐릭터 로도 엶</li>
+ * <li>접속하면 캐릭터 고르기 ({@link CharSelectScene} — 사용자가 보낸 사진 그대로: 마을 모퉁이 · 오른쪽에 내 캐릭터 · 왼쪽 흰 글 · 아래 ◀ [슬롯] ▶ · 플레이 /
+ * 옵션): A · D (휠) 로 슬롯 · 좌클릭 플레이 (캐릭터 = 들어가기 · 빈 칸 = 만들기 · 잠긴 칸 = 한 번 더 눌러 골드로 열기) · 우클릭 옵션 → 좌클릭 두 번 지우기. 메뉴의
+ * 레벨 줄 · /캐릭터 로도 엶 (F 닫기)</li>
  * <li>바꾸기: 같이 쓰는 것 (골드 · 창고 · 치장 · 친구 · 본 튜토리얼) 을 적어 두고 → 우리 나감 정리 ({@link RpgLeave#fire}) → 설정 단계로 되돌림 (Fabric
  * reconfigure — 바닐라가 몸을 세계에서 빼고 플레이어 파일을 저장) → 파일 바꾸기 ({@link CharacterFiles}) → 바닐라가 다시 들여보내며 바꾼 파일을 읽음 → 같이 쓰는 것을
  * 새 몸에 (INIT). 그동안 자원 팩은 다시 보내지 않음 (같은 팩 — 바닐라 클라이언트는 다시 받으면 다시 불러옴)</li>
@@ -68,13 +69,12 @@ public final class Characters {
     private Characters() {}
 
     static final String DIR = "rpg_characters";
-    /** 접속 뒤 책을 펴는 틱 (다른 접속 처리 — 세계 판 바뀜 옮기기 등 — 뒤) */
+    /** 접속 뒤 고르기 화면을 여는 틱 (다른 접속 처리 — 세계 판 바뀜 옮기기 등 — 뒤) */
     static final int LOGIN_DELAY = 30;
-    static final String HINT = "좌클릭 앞 · 우클릭 다음 · Shift 고르기 · Q 지우기";
 
     static final Map<UUID, Integer> CURRENT = new HashMap<>();
     static final Map<UUID, CharacterFiles.Account> ACCOUNTS = new HashMap<>();
-    /** 책으로 고르는 중 (서장 시작을 미룸) */
+    /** 고르는 중 (서장 시작을 미룸) */
     static final Set<UUID> CHOOSING = new HashSet<>();
     /** 바꾸는 중 (설정 단계 — 자원 팩을 다시 보내지 않음) → 시작 시각 */
     static final Map<UUID, Long> SWAPPING = new ConcurrentHashMap<>();
@@ -324,14 +324,14 @@ public final class Characters {
                 CHOOSING.remove(id);
                 return;
             }
-            if (openBook(sp) == null) {
+            if (openSelect(sp, true) == null) {
                 CHOOSING.remove(id);
                 if (a.current == 0) assign(sp, a, 1);
             }
         });
     }
 
-    /** 접속할 때 책을 펴는지: 진짜 접속 (시험 서버 · 가짜 · 머리 없는 창 · 화면 시험 클라이언트 빼고) */
+    /** 접속할 때 고르기 화면을 여는지: 진짜 접속 (시험 서버 · 가짜 · 머리 없는 창 · 화면 시험 클라이언트 빼고) */
     static boolean loginBook(ServerPlayer sp) {
         if (Boolean.getBoolean("mmorpg.probe")) return false;
         return mmorpg.fabric.quest.JobBook.usable(sp);
@@ -358,26 +358,47 @@ public final class Characters {
         Mmorpg.LOG.info("[characters] {} starts character {}", sp.getName().getString(), slot);
     }
 
-    // ------------------------------------------------------------ 책 (모험가의 서)
+    // ------------------------------------------------------------ 캐릭터 고르기 (마을 모퉁이)
 
-    /** 메뉴 · /캐릭터: 싸우는 중이 아니면 책을 폄 — 못 펴면 까닭 */
+    /** 메뉴 · /캐릭터: 싸우는 중이 아니면 고르기 화면을 엶 — 못 열면 까닭 */
     public static String openMenu(ServerPlayer sp) {
         if (!mmorpg.fabric.quest.TheaterScenes.calm(sp)) return "싸우는 중에는 캐릭터를 바꿀 수 없습니다";
-        if (mmorpg.fabric.quest.BookScene.active(sp)) return null;
-        return openBook(sp) == null ? "지금은 캐릭터 책을 펼 수 없습니다 (다른 연출 · 창이 열려 있음)" : null;
+        if (CharSelectScene.active(sp)) return null;
+        return openSelect(sp, false) == null ? "지금은 캐릭터 고르기를 열 수 없습니다 (다른 연출 · 창이 열려 있음)" : null;
     }
 
-    /** 모험가의 서를 폄 (지금 캐릭터 쪽에서) */
-    public static BookScene openBook(ServerPlayer sp) {
+    /** 캐릭터 고르기를 엶 (지금 캐릭터 슬롯에서 — 고르지 않은 새 몸이면 첫 빈 슬롯) · login = 접속 고르기 (F 닫기 없음) */
+    public static CharSelectScene openSelect(ServerPlayer sp, boolean login) {
         CharacterFiles.Account a = account(sp);
-        List<Spread> spreads = spreads(sp, a);
         int start = a.current >= 1 ? a.current - 1 : Math.max(0, a.firstEmpty() - 1);
         UUID id = sp.getUUID();
-        return BookScene.open(sp, spreads, start, HINT, (b, k) -> key(sp, b, k), () -> CHOOSING.remove(id));
+        return CharSelectScene.open(sp, slots(sp, a), start, countLine(a), login, new CharSelectScene.Actions() {
+            @Override
+            public void play(CharSelectScene c, Slot s) {
+                Characters.play(sp, c, s);
+            }
+
+            @Override
+            public void delete(CharSelectScene c, Slot s) {
+                Characters.delete(sp, c, account(sp), s.no());
+            }
+
+            @Override
+            public void back(CharSelectScene c) {
+                c.close(false, () -> CHOOSING.remove(id));
+            }
+        }, () -> CHOOSING.remove(id));
     }
 
-    static List<Spread> spreads(ServerPlayer sp, CharacterFiles.Account a) {
-        List<Spread> out = new ArrayList<>();
+    /** "캐릭터 슬롯: 1 / 2" (만든 캐릭터 · 연 슬롯) */
+    static String countLine(CharacterFiles.Account a) {
+        int made = 0;
+        for (int s = 1; s <= a.slots; s++) if (a.chars.containsKey(s) || s == a.current) made++;
+        return "캐릭터 슬롯: " + made + " / " + a.slots;
+    }
+
+    static List<Slot> slots(ServerPlayer sp, CharacterFiles.Account a) {
+        List<Slot> out = new ArrayList<>();
         for (int s = 1; s <= a.slots; s++) {
             CharacterFiles.Summary c = a.chars.get(s);
             boolean cur = s == a.current;
@@ -412,132 +433,88 @@ public final class Characters {
         return "novice";
     }
 
-    static Spread character(int slot, CharacterFiles.Summary c, boolean cur) {
+    /** 직업 무기 모델 (배우가 듦 — 직업 첫 무기 종류의 청강 20렙 모양, 없으면 검 · 직업 없음 = 맨손) */
+    static String weaponOf(String job) {
+        if (job == null || job.isEmpty()) return null;
+        Jobs.Job jj = Jobs.job(job);
+        String w = jj == null || jj.weapons().isEmpty() ? "sword" : jj.weapons().get(0);
+        for (String name : new String[] {w + "_bluesteel_l20", w + "_gold_l20", w + "_iron_l10", "sword_bluesteel_l20"}) {
+            if (Characters.class.getResource("/assets/" + Mmorpg.NS + "/items/" + name + ".json") != null) return Mmorpg.NS + ":" + name;
+        }
+        return null;
+    }
+
+    static Slot character(int slot, CharacterFiles.Summary c, boolean cur) {
         Jobs.Job job = c.job() == null || c.job().isEmpty() ? null : Jobs.job(c.job());
         String jobName = job == null ? "견습 모험가" : job.name();
-        int color = job == null ? 0xE8D3A0 : glow(job);
         String played = CharacterSlots.ago(c.played(), System.currentTimeMillis());
-        String sub = slot + "번 캐릭터" + (c.story().isEmpty() ? "" : " · " + c.story()) + "\n" + (cur ? "§6지금 캐릭터" : played.isEmpty() ? "" : "마지막 접속 " + played);
-        return spread(iconOf(c.job()), jobName + "  Lv." + c.level(), sub, color, "Shift 이 캐릭터로 · Q 지우기 · 좌클릭 · 우클릭 넘기기");
+        String detail = c.story().isEmpty() ? "" : c.story();
+        String when = cur ? "지금 캐릭터" : played.isEmpty() ? "" : "마지막 접속 " + played;
+        if (!when.isEmpty()) detail = detail.isEmpty() ? when : detail + " · " + when;
+        String line = cur ? "좌클릭하여 모험을 이어가세요." : "좌클릭하여 이 캐릭터로 접속하세요.";
+        return new Slot(slot, Kind.CHAR, "[ " + jobName + " · Lv." + c.level() + " ]", detail, line, iconOf(c.job()), weaponOf(c.job()), 0, cur);
     }
 
-    static Spread empty(int slot) {
-        return spread("plus", "빈 칸", slot + "번 칸 · 새 캐릭터를 만들 수 있어요", 0xF5D98E, "Shift 새 캐릭터 만들기 · 좌클릭 · 우클릭 넘기기");
+    static Slot empty(int slot) {
+        return new Slot(slot, Kind.EMPTY, "[ 신규 캐릭터 생성 ]", "", "좌클릭하여 캐릭터를 생성하세요.", "plus", null, 0, false);
     }
 
-    static Spread locked(int slot, long gold) {
+    static Slot locked(int slot, long gold) {
         long price = CharacterSlots.price(slot);
-        return spread("lock", "잠긴 칸", slot + "번 칸 · " + price + " 골드로 열기\n가진 골드 " + gold, 0xF2C85A, "Shift " + price + " 골드로 칸 열기 · 좌클릭 앞 쪽");
+        return new Slot(slot, Kind.LOCKED, "[ 잠긴 슬롯 ]", "가진 골드 " + gold, "좌클릭하여 " + price + " 골드로 슬롯을 여세요.", "lock", null, price, false);
     }
 
-    static Spread spread(String icon, String name, String sub, int color, String hint) {
-        return new Spread() {
-            @Override
-            public String icon() {
-                return icon;
-            }
-
-            @Override
-            public String name() {
-                return name;
-            }
-
-            @Override
-            public String sub() {
-                return sub;
-            }
-
-            @Override
-            public int color() {
-                return color;
-            }
-
-            @Override
-            public String hint() {
-                return hint;
-            }
-        };
-    }
-
-    static int glow(Jobs.Job j) {
-        double[][] c = j.color();
-        if (c == null || c.length == 0) return 0xF5D98E;
-        double[] a = c[0];
-        double[] b = c.length > 1 ? c[1] : c[0];
-        double[] pick = (b[0] + b[1] + b[2]) > (a[0] + a[1] + a[2]) ? b : a;
-        return ((int) Math.round(pick[0] * 255) << 16) | ((int) Math.round(pick[1] * 255) << 8) | (int) Math.round(pick[2] * 255);
-    }
-
-    /** 책의 Shift · Q */
-    static void key(ServerPlayer sp, BookScene b, Key k) {
+    /** 플레이 (좌클릭): 캐릭터 = 들어가기 · 빈 칸 = 만들기 · 잠긴 칸 = 열기 (확인을 마친 뒤) */
+    static void play(ServerPlayer sp, CharSelectScene c, Slot s) {
         CharacterFiles.Account a = account(sp);
-        int slot = b.index() + 1;
-        boolean lockedPage = slot > a.slots;
-        if (k == Key.PICK) {
-            if (lockedPage) {
-                long price = CharacterSlots.price(slot);
-                if (Wallet.total(sp, Economy.Kind.GOLD) < price) {
-                    b.hint("골드가 모자라요 — " + price + " 골드가 있어야 열 수 있어요");
+        UUID id = sp.getUUID();
+        int slot = s.no();
+        switch (s.kind()) {
+            case LOCKED -> buy(sp, c, slot);
+            case EMPTY -> {
+                if (a.current == 0) {
+                    c.close(true, () -> {
+                        assign(sp, a, slot);
+                        CHOOSING.remove(id);
+                        sp.sendSystemMessage(Component.literal("§6[캐릭터] §f" + slot + "번 슬롯에서 새 모험을 시작합니다"));
+                    });
+                } else c.close(true, () -> swap(sp, slot, CharacterFiles.SAVE));
+            }
+            case CHAR -> {
+                if (slot == a.current) {
+                    c.close(true, () -> {
+                        CHOOSING.remove(id);
+                        sp.sendSystemMessage(Component.literal("§6[캐릭터] §f" + slot + "번 캐릭터로 모험을 이어갑니다"));
+                    });
                     return;
                 }
-                b.ask(Key.PICK, slot + "번 칸을 " + price + " 골드로 열까요? — Shift 한 번 더 · 클릭: 그만두기", () -> buy(sp, b, slot));
-            } else if (a.chars.containsKey(slot) || slot == a.current) {
-                enter(sp, b, a, slot);
-            } else {
-                b.ask(Key.PICK, slot + "번 칸에 새 캐릭터를 만들까요? — Shift 한 번 더 · 클릭: 그만두기", () -> create(sp, b, a, slot));
+                String mode = a.current >= 1 ? CharacterFiles.SAVE : CharacterFiles.DISCARD;
+                c.close(true, () -> swap(sp, slot, mode));
             }
-        } else if (k == Key.Q) {
-            if (lockedPage || !(a.chars.containsKey(slot) || slot == a.current)) return;
-            b.ask(Key.Q, slot + "번 캐릭터를 지울까요? — Q 한 번 더 · 클릭: 그만두기",
-                    () -> b.ask(Key.PICK, "정말 지울까요? 되돌릴 수 없어요 — Shift 로 지우기 · 클릭: 그만두기", () -> delete(sp, b, a, slot)));
         }
     }
 
-    static void enter(ServerPlayer sp, BookScene b, CharacterFiles.Account a, int slot) {
-        UUID id = sp.getUUID();
-        if (slot == a.current) {
-            b.close(0, () -> {
-                CHOOSING.remove(id);
-                sp.sendSystemMessage(Component.literal("§6[캐릭터] §f" + slot + "번 캐릭터로 모험을 이어갑니다"));
-            });
-            return;
-        }
-        String mode = a.current >= 1 ? CharacterFiles.SAVE : CharacterFiles.DISCARD;
-        b.close(0, () -> swap(sp, slot, mode));
-    }
-
-    static void create(ServerPlayer sp, BookScene b, CharacterFiles.Account a, int slot) {
-        UUID id = sp.getUUID();
-        if (a.current == 0) {
-            b.close(0xF5D98E, () -> {
-                assign(sp, a, slot);
-                CHOOSING.remove(id);
-                sp.sendSystemMessage(Component.literal("§6[캐릭터] §f" + slot + "번 칸에서 새 모험을 시작합니다"));
-            });
-            return;
-        }
-        b.close(0xF5D98E, () -> swap(sp, slot, CharacterFiles.SAVE));
-    }
-
-    static void buy(ServerPlayer sp, BookScene b, int slot) {
+    static void buy(ServerPlayer sp, CharSelectScene c, int slot) {
         CharacterFiles.Account a = account(sp);
         long price = CharacterSlots.price(slot);
         if (slot != CharacterSlots.next(a.slots) || price < 0 || !Wallet.pay(sp, Economy.Kind.GOLD, price)) {
-            b.hint("골드가 모자라요");
+            c.reset(slots(sp, a), slot - 1, countLine(a));
+            c.notice("골드가 모자라요 — " + price + " 골드가 있어야 열 수 있어요");
             return;
         }
         a.slots = slot;
         save(sp.level().getServer(), sp.getUUID(), a);
-        mmorpg.fabric.skill.SkillFx.playFor(sp, "entity.player.levelup", 1.0, 1.2);
         Mmorpg.LOG.info("[characters] {} bought slot {} for {} gold", sp.getName().getString(), slot, price);
-        b.reset(spreads(sp, a), slot - 1);
+        c.celebrate(true);
+        c.reset(slots(sp, a), slot - 1, countLine(a));
     }
 
-    static void delete(ServerPlayer sp, BookScene b, CharacterFiles.Account a, int slot) {
+    static void delete(ServerPlayer sp, CharSelectScene c, CharacterFiles.Account a, int slot) {
         MinecraftServer s = sp.level().getServer();
+        c.vanish();
         if (slot == a.current) {
-            // 지금 캐릭터: 몸을 빼고 지운 뒤 고르지 않은 새 몸으로 (책이 다시 펼쳐짐)
-            b.close(0, () -> swap(sp, 0, CharacterFiles.DELETE));
+            // 지금 캐릭터: 몸을 빼고 지운 뒤 고르지 않은 새 몸으로 (고르기 화면이 다시 열림)
+            c.close(false, () -> swap(sp, 0, CharacterFiles.DELETE));
             return;
         }
         try {
@@ -546,8 +523,7 @@ public final class Characters {
         } catch (IOException | RuntimeException e) {
             Mmorpg.LOG.warn("[characters] delete {}", slot, e);
         }
-        mmorpg.fabric.skill.SkillFx.playFor(sp, "block.fire.extinguish", 0.8, 0.8);
-        b.reset(spreads(sp, a), slot - 1);
+        c.reset(slots(sp, a), slot - 1, countLine(a));
     }
 
     // ------------------------------------------------------------ 바꾸기

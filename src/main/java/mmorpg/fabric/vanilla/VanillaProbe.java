@@ -2809,18 +2809,17 @@ final class VanillaProbe {
             Tasks.later(3, () -> censusWatch("vanilla_scene_chars_a", 150));
         });
         Tasks.later(20, () -> {
-            mmorpg.fabric.quest.BookScene b = mmorpg.fabric.character.Characters.openBook(p0);
-            check("chars: book opens (" + (b == null ? -1 : b.count()) + " spreads)", b != null && b.count() == 3 && b.index() == 0);
+            mmorpg.fabric.quest.CharSelectScene c = mmorpg.fabric.character.Characters.openSelect(p0, false);
+            check("chars: select opens (" + (c == null ? -1 : c.count()) + " slots)", c != null && c.count() == 3 && c.index() == 0);
         });
-        Tasks.later(20 + 60, () -> say(p0, "now use"));
-        Tasks.later(20 + 95, () -> say(p0, "now sneak on"));
-        Tasks.later(20 + 99, () -> say(p0, "now sneak off"));
-        Tasks.later(20 + 106, () -> {
-            mmorpg.fabric.quest.BookScene b = mmorpg.fabric.quest.BookScene.of(p0);
-            check("chars: empty slot 2 asks before making a character", b != null && b.index() == 1 && b.asking());
+        // D (오른쪽) → 빈 2번 슬롯 → 좌클릭 (새 캐릭터 — 묻지 않고 바로)
+        Tasks.later(20 + 70, () -> say(p0, "now right on"));
+        Tasks.later(20 + 74, () -> say(p0, "now right off"));
+        Tasks.later(20 + 100, () -> {
+            mmorpg.fabric.quest.CharSelectScene c = mmorpg.fabric.quest.CharSelectScene.of(p0);
+            check("chars: D moves to empty slot 2", c != null && c.index() == 1 && c.slot().kind() == mmorpg.fabric.quest.CharSelectScene.Kind.EMPTY);
         });
-        Tasks.later(20 + 125, () -> say(p0, "now sneak on"));
-        Tasks.later(20 + 129, () -> say(p0, "now sneak off"));
+        Tasks.later(20 + 110, () -> say(p0, "now attack"));
         Tasks.later(170, () -> run(server, "tick rate 20"));
         Tasks.later(420, () -> {
             ServerPlayer p2 = server.getPlayerList().getPlayer(id);
@@ -2838,16 +2837,17 @@ final class VanillaProbe {
             check("chars: gold is shared (" + g + ")", g == 500);
             check("chars: tutorials seen stay seen", mmorpg.fabric.quest.TheaterScenes.seen(p2, mmorpg.fabric.quest.TheaterScenes.SMITH));
             log("chars: resource pack pushes kept from the client " + mmorpg.fabric.character.Characters.keptPacks);
-            mmorpg.fabric.quest.BookScene b = mmorpg.fabric.character.Characters.openBook(p2);
-            check("chars: book opens on character 2's page", b != null && b.index() == 1);
-            Tasks.later(70, () -> say(p2, "now attack"));
-            Tasks.later(110, () -> say(p2, "now sneak on"));
-            Tasks.later(114, () -> say(p2, "now sneak off"));
+            mmorpg.fabric.quest.CharSelectScene c = mmorpg.fabric.character.Characters.openSelect(p2, false);
+            check("chars: select opens on character 2", c != null && c.index() == 1);
+            // A (왼쪽) → 1번 캐릭터 → 좌클릭 (들어가기)
+            Tasks.later(70, () -> say(p2, "now left on"));
+            Tasks.later(74, () -> say(p2, "now left off"));
+            Tasks.later(100, () -> say(p2, "now attack"));
             Tasks.later(400, () -> charsBack(server, id, p2, swaps0, step));
         });
     }
 
-    /** 캐릭터 바꾸기 시험 뒤쪽: 1번으로 돌아옴 · 칸 사기 · 지우기 (영상 chars_b) */
+    /** 캐릭터 바꾸기 시험 뒤쪽: 1번으로 돌아옴 · 슬롯 사기 · 지우기 (영상 chars_b) */
     private static void charsBack(MinecraftServer server, UUID id, ServerPlayer p2, int swaps0, int step) {
         ServerPlayer p3 = server.getPlayerList().getPlayer(id);
         mmorpg.core.CharacterFiles.Account a = p3 == null ? null : mmorpg.fabric.character.Characters.accountOf(p3);
@@ -2860,43 +2860,52 @@ final class VanillaProbe {
         check("chars: gold still shared (" + mmorpg.fabric.economy.Wallet.get(p3, mmorpg.core.Economy.Kind.GOLD) + ")",
                 mmorpg.fabric.economy.Wallet.get(p3, mmorpg.core.Economy.Kind.GOLD) == 500);
         run(server, "tick rate " + JOB_FILM_RATE);
-        say(p3, "film vanilla_scene_chars_b 330");
-        Tasks.later(3, () -> censusWatch("vanilla_scene_chars_b", 330));
+        say(p3, "film vanilla_scene_chars_b 390");
+        Tasks.later(3, () -> censusWatch("vanilla_scene_chars_b", 390));
         Tasks.later(4, () -> {
-            mmorpg.fabric.quest.BookScene b = mmorpg.fabric.character.Characters.openBook(p3);
-            check("chars: book opens again (" + (b == null ? -1 : b.count()) + ")", b != null && b.count() == 3);
+            mmorpg.fabric.quest.CharSelectScene c = mmorpg.fabric.character.Characters.openSelect(p3, false);
+            check("chars: select opens again (" + (c == null ? -1 : c.count()) + ")", c != null && c.count() == 3);
         });
-        // 잠긴 3번 칸 (우클릭 둘) → Shift 두 번 (골드 50)
-        Tasks.later(64, () -> say(p3, "now use"));
-        Tasks.later(94, () -> say(p3, "now use"));
-        Tasks.later(124, () -> say(p3, "now sneak on"));
-        Tasks.later(128, () -> say(p3, "now sneak off"));
-        Tasks.later(150, () -> say(p3, "now sneak on"));
-        Tasks.later(154, () -> say(p3, "now sneak off"));
+        // D 둘 → 잠긴 3번 슬롯 → 좌클릭 (확인) → 좌클릭 (골드 50)
+        Tasks.later(64, () -> say(p3, "now right on"));
+        Tasks.later(68, () -> say(p3, "now right off"));
+        Tasks.later(94, () -> say(p3, "now right on"));
+        Tasks.later(98, () -> say(p3, "now right off"));
+        Tasks.later(124, () -> say(p3, "now attack"));
+        Tasks.later(140, () -> {
+            mmorpg.fabric.quest.CharSelectScene c = mmorpg.fabric.quest.CharSelectScene.of(p3);
+            check("chars: locked slot asks before paying", c != null && c.index() == 2 && c.asking());
+        });
+        Tasks.later(150, () -> say(p3, "now attack"));
         Tasks.later(170, () -> {
             mmorpg.core.CharacterFiles.Account x = mmorpg.fabric.character.Characters.accountOf(p3);
             long g = mmorpg.fabric.economy.Wallet.get(p3, mmorpg.core.Economy.Kind.GOLD);
             check("chars: slot 3 bought for 50 gold (slots " + (x == null ? -1 : x.slots) + " · gold " + g + ")", x != null && x.slots == 3 && g == 450);
         });
-        // 2번 캐릭터 지우기 (좌클릭 → Q → Q → Shift)
-        Tasks.later(196, () -> say(p3, "now attack"));
-        Tasks.later(226, () -> say(p3, "now key q"));
-        Tasks.later(246, () -> say(p3, "now key q"));
-        Tasks.later(266, () -> say(p3, "now sneak on"));
-        Tasks.later(270, () -> say(p3, "now sneak off"));
+        // A → 2번 캐릭터 → 우클릭 (옵션) → 좌클릭 → 좌클릭 (지우기)
+        Tasks.later(190, () -> say(p3, "now left on"));
+        Tasks.later(194, () -> say(p3, "now left off"));
+        Tasks.later(214, () -> say(p3, "now use"));
+        Tasks.later(238, () -> say(p3, "now attack"));
+        Tasks.later(252, () -> {
+            mmorpg.fabric.quest.CharSelectScene c = mmorpg.fabric.quest.CharSelectScene.of(p3);
+            check("chars: delete asks twice (" + (c == null ? "-" : c.mode()) + ")", c != null && "CONFIRM_DELETE".equals(c.mode()));
+        });
+        Tasks.later(262, () -> say(p3, "now attack"));
         Tasks.later(284, () -> {
             mmorpg.core.CharacterFiles.Account x = mmorpg.fabric.character.Characters.accountOf(p3);
             check("chars: character 2 deleted after two confirmations", x != null && !x.chars.containsKey(2) && x.current == 1);
         });
-        // 1번으로 닫기 (좌클릭 → Shift — 묻지 않고 닫힘)
-        Tasks.later(296, () -> say(p3, "now attack"));
-        Tasks.later(320, () -> say(p3, "now sneak on"));
-        Tasks.later(324, () -> say(p3, "now sneak off"));
-        Tasks.later(350, () -> {
-            check("chars: book closed on the current character (no swap)", !mmorpg.fabric.quest.BookScene.active(p3) && mmorpg.fabric.character.Characters.swaps == swaps0 + 2);
+        // A → 1번 (지금 캐릭터) → 좌클릭 (바꾸지 않고 닫힘)
+        Tasks.later(300, () -> say(p3, "now left on"));
+        Tasks.later(304, () -> say(p3, "now left off"));
+        Tasks.later(324, () -> say(p3, "now attack"));
+        Tasks.later(380, () -> {
+            check("chars: select closed on the current character (no swap)",
+                    !mmorpg.fabric.quest.CharSelectScene.active(p3) && mmorpg.fabric.character.Characters.swaps == swaps0 + 2);
             run(server, "tick rate 20");
         });
-        Tasks.later(420, () -> film(p3, step + 1));
+        Tasks.later(450, () -> film(p3, step + 1));
     }
 
     /** 항구 시험: 뱃사공 (찾은 것) · 그 앞에 선 자리 */

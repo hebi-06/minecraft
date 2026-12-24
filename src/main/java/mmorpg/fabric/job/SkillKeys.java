@@ -246,7 +246,7 @@ public final class SkillKeys {
      * 스킬로 먹혀 캐릭터 지우기가 안 됐음)
      */
     static boolean busy(ServerPlayer sp) {
-        return sp != null && (mmorpg.fabric.vanilla.Cutscene.watching(sp) || mmorpg.fabric.quest.BookScene.active(sp));
+        return sp != null && (mmorpg.fabric.vanilla.Cutscene.watching(sp) || mmorpg.fabric.quest.BookScene.active(sp) || mmorpg.fabric.quest.CharSelectScene.active(sp));
     }
 
     /** 우클릭 · Shift + 우클릭 (무기의 아이템 사용 — RpgWeaponItem.use, 주 손): 끼운 스킬이 있으면 true (누르고 있는 동안 다시 온 것은 쓰지 않음) */
