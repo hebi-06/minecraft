@@ -278,7 +278,7 @@ public final class CharSelectScene {
 
     private void build() {
         Stage st = stage;
-        for (Lobby.Block b : lobby.blocks) st.block(b.state(), b.x() + b.sx() / 2.0, b.y(), b.z() + b.sz() / 2.0, b.sx(), b.sy(), b.sz()).light(b.light());
+        for (Lobby.Cell b : lobby.blocks) st.block(b.state(), b.x() + b.sx() / 2.0, b.y(), b.z() + b.sz() / 2.0, b.sx(), b.sy(), b.sz()).light(b.light());
         double[] a = lobby.actor;
         float yaw = TheaterScenes.yawTo(a[0], a[2], lobby.eye[0], lobby.eye[2]);
         Slot s = slot();
@@ -684,19 +684,19 @@ public final class CharSelectScene {
 
     /** 마을 모퉁이 (블록 · 카메라 · 배우 자리) — 한 번 읽어 둠 */
     static final class Lobby {
-        record Block(int x, int y, int z, BlockState state, Brightness light, int sx, int sy, int sz) {}
+        record Cell(int x, int y, int z, BlockState state, Brightness light, int sx, int sy, int sz) {}
 
         final double[] eye;
         final double[] look;
         final double[] actor;
-        final List<Block> blocks;
+        final List<Cell> blocks;
         private static Lobby cached;
         private static boolean failed;
         /** 시험: 못 읽은 블록 상태 수 · 이름 */
         static int unknown;
         static final List<String> unknownNames = new ArrayList<>();
 
-        Lobby(double[] eye, double[] look, double[] actor, List<Block> blocks) {
+        Lobby(double[] eye, double[] look, double[] actor, List<Cell> blocks) {
             this.eye = eye;
             this.look = look;
             this.actor = actor;
@@ -708,7 +708,7 @@ public final class CharSelectScene {
             try (InputStream in = CharSelectScene.class.getResourceAsStream("/mmorpg/lobby.json")) {
                 if (in == null) throw new IllegalStateException("mmorpg/lobby.json missing");
                 JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-                List<Block> out = new ArrayList<>();
+                List<Cell> out = new ArrayList<>();
                 int bad = 0;
                 for (JsonElement e : o.getAsJsonArray("blocks")) {
                     JsonArray r = e.getAsJsonArray();
@@ -721,7 +721,7 @@ public final class CharSelectScene {
                     int sx = r.size() > 6 ? r.get(6).getAsInt() : 1;
                     int sy = r.size() > 7 ? r.get(7).getAsInt() : 1;
                     int sz = r.size() > 8 ? r.get(8).getAsInt() : 1;
-                    out.add(new Block(r.get(0).getAsInt(), r.get(1).getAsInt(), r.get(2).getAsInt(), st, new Brightness(r.get(4).getAsInt(), r.get(5).getAsInt()), sx, sy, sz));
+                    out.add(new Cell(r.get(0).getAsInt(), r.get(1).getAsInt(), r.get(2).getAsInt(), st, new Brightness(r.get(4).getAsInt(), r.get(5).getAsInt()), sx, sy, sz));
                 }
                 cached = new Lobby(vec(o.getAsJsonArray("eye")), vec(o.getAsJsonArray("look")), vec(o.getAsJsonArray("actor")), List.copyOf(out));
                 unknown = bad;
