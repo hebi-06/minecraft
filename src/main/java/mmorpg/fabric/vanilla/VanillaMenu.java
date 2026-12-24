@@ -159,8 +159,6 @@ public final class VanillaMenu {
         /** 창고 고르기 쪽: 사려고 한 번 누른 상자 (0 = 없음) · 그때 (틱) */
         int storeArm;
         long storeArmAt;
-        /** 2026-12-24 처음 안내: 빛낼 타일 (home — "" = 없음) */
-        String tileGlow = "";
         /** 가방 자리에 비춘 가방 (진짜 가방과 다르면 다시 비춤) */
         private final ItemStack[] mirrored = new ItemStack[36];
         private int ticks;
@@ -316,21 +314,24 @@ public final class VanillaMenu {
             mmorpg.core.Jobs.Job job = mmorpg.fabric.job.JobSystem.job(sp);
             String who = "§7Lv." + sp.experienceLevel + " · " + (job == null ? "직업 없음" : job.name());
 
-            // 2026-12-24 처음 안내 (quest.Guide): 누를 곳을 제목 줄 왼쪽에 · 장비 타일이 빛남
+            // 2026-12-24 처음 안내 (quest.Guide): 누를 곳을 제목 줄 왼쪽에
             String gf = mmorpg.fabric.quest.Guide.focus(sp);
             if (!gf.isEmpty()) t.text(10, 0, gf.equals("relic") ? "▶ 아래 줄 「아티팩트 판」" : "▶ 「장비」를 누르세요", VanillaGui.GOLD);
-            else {
-                // 2026-12-24 고른 방향 (시안 Final-Menu "Lv.23 레인저 45%"): 제목 줄 왼쪽에 레벨 · 직업 · 경험치
-                t.text(10, 0, "Lv." + sp.experienceLevel, VanillaGui.WHITE);
-                if (job != null) t.text(t.cursor() + 4, 0, job.name(), VanillaGui.GOLD);
-                t.text(t.cursor() + 4, 0, Math.round(Math.max(0, Math.min(1, sp.experienceProgress)) * 100) + "%", VanillaGui.GREEN);
-            }
-            tileGlow = gf.isEmpty() || gf.equals("relic") ? "" : "equip";
-            tile(0, 1, "equip", "§b장비", "§7갑옷 · 무기 · 아티팩트 끼고 빼기\n" + who, () -> show(Page.EQUIP));
-            tileGlow = "";
-            tile(5, 1, "skill", "§a스킬", "§7룬 칸 (F → 숫자) · 스킬 키 여섯 (직업 · 공용 스킬)", () -> show(Page.SKILLS));
-            tile(0, 3, "market", "§6장터", "§7다른 사람이 올린 물건을 사고 팖", () -> closeThen(p -> RpgNet.statAction(p, "market")));
-            tile(5, 3, "gacha", "§d뽑기", "§7룬 뽑기 전용 창 (1회 · " + mmorpg.core.Gacha.multi() + "회)", () -> show(Page.GACHA));
+            // 2026-12-24 (2) 고른 방향 (시안 Final-Menu — 사용자 "저거 창은 바꾼다고 했는데 옛날 창 그대로인데?"): 줄 1 = 레벨 (굵게) · 직업 · 경험치 막대 · %
+            double xp = Math.max(0, Math.min(1, sp.experienceProgress));
+            t.big(10, 34, "Lv." + sp.experienceLevel, VanillaGui.WHITE, true);
+            if (job != null) t.text(t.cursor() + 5, 35, VanillaGui.fit(job.name(), VanillaGui.XP_X - t.cursor() - 9), VanillaGui.GOLD);
+            t.glyph(VanillaGui.XP_X, -1, "xp" + Math.round(xp * VanillaGui.XP_STEPS), VanillaGui.GREEN);
+            t.num(VanillaGui.XP_X + VanillaGui.XP_W + 4, 35, Math.round(xp * 100) + "%", VanillaGui.GREEN);
+            String lvTip = "§7경험치 " + Math.round(xp * 100) + "% §8· 다음 레벨까지";
+            for (int c = 0; c < 9; c++) set(1, c, VanillaGui.blank("§fLv." + sp.experienceLevel + (job == null ? "" : " §6" + job.name()), List.of(lvTip)), null);
+            // 줄 2 ~ 4: 큰 타일 넷 (2칸 × 3줄 — 그림 · 이름은 바탕에)
+            tile(0, 2, "equip", "§b장비", "§7갑옷 · 무기 · 아티팩트 끼고 빼기\n" + who, () -> show(Page.EQUIP));
+            tile(2, 2, "skill", "§a스킬", "§7룬 칸 (F → 숫자) · 스킬 키 여섯 (직업 · 공용 스킬)", () -> show(Page.SKILLS));
+            tile(5, 2, "market", "§6장터", "§7다른 사람이 올린 물건을 사고 팖", () -> closeThen(p -> RpgNet.statAction(p, "market")));
+            tile(7, 2, "gacha", "§d뽑기", "§7룬 뽑기 전용 창 (1회 · " + mmorpg.core.Gacha.multi() + "회)", () -> show(Page.GACHA));
+            ItemStack mid = VanillaTalk.hidden(VanillaGui.blank(" ", List.of()));
+            for (int r = 2; r <= 4; r++) set(r, 4, mid, null);
 
             quick(0, "§e퀘스트", "§7받은 퀘스트 · 진행 · 이야기 일지", p -> RpgNet.statAction(p, "quest"));
             // 2026-12-23 사용자 "창고 늘리는것도 안되고 있고" — 모드 없는 클라이언트는 상자 고르기 · 사기를 명령어로만 했음 → 창고 고르기 창
@@ -360,18 +361,16 @@ public final class VanillaMenu {
                     left(() -> closeThen(p -> mmorpg.fabric.quest.HelpBook.open(p, null))));
         }
 
-        /** 타일 (칸 넷 × 줄 둘 — 왼쪽 위 칸에 큰 그림, 나머지는 같은 설명 · 같은 일). tip 은 줄바꿈 (\n) 으로 여러 줄 */
+        /**
+         * 타일 (2026-12-24 (2) 시안 — 칸 둘 × 줄 셋, 큰 그림 · 이름은 바탕 그림 menu_home: 모든 칸이 같은 설명 · 같은 일). tip 은 줄바꿈 (\n) 으로 여러 줄
+         */
         private void tile(int c0, int r0, String key, String name, String tip, Runnable run) {
             List<String> lore = new java.util.ArrayList<>(List.of(tip.split("\n")));
             lore.add("");
             lore.add("§e눌러서 열기");
             GuiElement.ClickCallback cb = left(run);
-            for (int r = r0; r < r0 + 2; r++) {
-                for (int c = c0; c < c0 + 4; c++) {
-                    ItemStack icon = r == r0 && c == c0 ? VanillaGui.icon(Mmorpg.rpg("vtile/" + key), name, lore) : VanillaGui.blank(name, lore);
-                    if (r == r0 && c == c0 && key.equals(tileGlow)) icon.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-                    set(r, c, icon, cb);
-                }
+            for (int r = r0; r < r0 + 3; r++) {
+                for (int c = c0; c < c0 + 2; c++) set(r, c, VanillaGui.blank(name, lore), cb);
             }
         }
 

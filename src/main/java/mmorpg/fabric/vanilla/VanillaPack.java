@@ -235,6 +235,8 @@ final class VanillaPack {
         x.add(bitmap("tree_tri", files, 4, 13 - VanillaGui.TRI_Y));
         x.add(bitmap("tree_thumb", files, files.getAsJsonObject("tree_thumb").get("h").getAsInt(), 13 - VanillaGui.THUMB_Y));
         if (files.has("tree_bar")) x.add(bitmap("tree_bar", files, files.getAsJsonObject("tree_bar").get("h").getAsInt(), 13 - VanillaGui.BAR_Y));
+        // 2026-12-24 (2) 메뉴 홈 경험치 막대 채움
+        if (files.has("tree_xp")) x.add(bitmap("tree_xp", files, files.getAsJsonObject("tree_xp").get("h").getAsInt(), 13 - VanillaGui.XP_Y));
         builder.addStringData("assets/" + Mmorpg.NS + "/font/gtx.json", gson.toJson(providers(x)));
     }
 

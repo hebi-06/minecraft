@@ -63,7 +63,7 @@ public final class TheaterScenes {
         return switch (id == null ? "" : id) {
             case SMITH -> 468;
             case EQUIP -> 290;
-            case RELIC -> 300;
+            case RELIC -> 344;
             case PEOPLE -> 260;
             default -> 0;
         };
@@ -410,12 +410,12 @@ public final class TheaterScenes {
         double k = SCREEN_K;
         // 키 (Shift + F) — 가운데에서 눌린 뒤 화면 위로 · 화면 (메뉴 → 장비)
         Prop screen = openMenu(st, bran);
-        homeTiles(st, 52, 96);
         // 화살표: 「장비」 칸 → 누름
         double[] c0 = tip(190, 200);
         Prop cur = st.panel("cursor", c0[0], c0[1], c0[2], 0);
         cur.show(58, 4, k);
-        double[] tile = {62, 66};
+        // 「장비」 타일 (칸 둘 × 줄 셋 — 2026-12-24 (2) 새 메뉴 홈: 줄 2 ~ 4 · 칸 0 ~ 1)
+        double[] tile = {45, 94};
         double[] c1 = tip(tile[0], tile[1]);
         cur.move(62, 26, c1[0], c1[1], c1[2], Ease.SMOOTH);
         click(st, cur, 92, tile[0], tile[1], k);
@@ -485,15 +485,6 @@ public final class TheaterScenes {
         return 290;
     }
 
-    /** 메뉴 홈 화면의 큰 타일 그림 넷 (장비 · 스킬 · 장터 · 뽑기 — 실제 창처럼) */
-    static void homeTiles(Stage st, int from, int until) {
-        String[][] tiles = {{"equip", "1", "0"}, {"skill", "1", "5"}, {"market", "3", "0"}, {"gacha", "3", "5"}};
-        for (String[] t : tiles) {
-            Prop p = icon(st, Mmorpg.NS + ":vtile/" + t[0], slot(Integer.parseInt(t[1]), Integer.parseInt(t[2])), 16 * P, from);
-            p.scale(until, 0, 0, Ease.LINEAR);
-        }
-    }
-
     /** 키 둘 (Shift + F) 이 가운데에 나와 눌리고 화면 위로 · 화면이 열림 (메뉴 홈) — 화면 소품 */
     static Prop openMenu(Stage st, RigActor guide) {
         Prop shift = st.panel("key_shift", -0.62, 2.05, 0.0, 0);
@@ -534,7 +525,6 @@ public final class TheaterScenes {
         double k = SCREEN_K;
         double m = 16 * P;
         Prop screen = openMenu(st, bran);
-        homeTiles(st, 52, 96);
         // 화살표: 아래 줄 「아티팩트 판」 (5, 4) → 누름 → 판 쪽
         double[] c0 = tip(190, 200);
         Prop cur = st.panel("cursor", c0[0], c0[1], c0[2], 0);
@@ -553,6 +543,12 @@ public final class TheaterScenes {
         List<Prop> stones = new ArrayList<>();
         for (int[] b : bag) stones.add(icon(st, stone, slot(b[0], b[1]), m, 96));
         icon(st, "rpg:relic_brisingamen_common", slot(6, 6), m, 96);
+        // 왼쪽: 고른 칸의 스탯 줄 여덟 (공격력 · 치명 · 치명 피해 · 룬 · 재사용 · 체력 % · 방어 · 속도 — 칸 (1 + k / 2, k % 2))
+        String[] lineIcons = {"kind_atk", "kind_crit", "kind_critdmg", "kind_rune", "kind_cdr", "kind_hppct", "kind_def", "kind_speed"};
+        for (int k2 = 0; k2 < lineIcons.length; k2++) icon(st, Mmorpg.NS + ":vui/" + lineIcons[k2], slot(1 + k2 / 2, k2 % 2), m, 96);
+        double[] l0 = px(slot(1, 0)[0], slot(1, 0)[1], 0.04);
+        Prop lineSel = st.panel("glow", l0[0], l0[1], SCREEN_Z + 0.04, 0);
+        lineSel.scale(96, 0, k, Ease.LINEAR);
         int t = 104;
         for (int i = 0; i < 3; i++) {
             double[] sl = slot(bag[i][0], bag[i][1]);
@@ -590,8 +586,37 @@ public final class TheaterScenes {
         passive.show(on + 6, 6, m);
         Prop pg = st.panel("glow", ps[0], ps[1], SCREEN_Z + 0.04, 0);
         pg.show(on + 8, 5, k);
-        cur.hide(on + 4, 4);
-        st.on(on + 30, () -> {
+        // 2026-12-24 (2) 사용자 "아티팩트 스탯 고르는것도 알려줘": 판의 칸을 누름 → 왼쪽에서 그 칸의 스탯 줄을 고름 (체력 %)
+        int pick = on + 26;
+        double[] cell2 = slot(1, 4);
+        double[] cc = tip(cell2[0] + 2, cell2[1] + 2);
+        cur.move(pick, 16, cc[0], cc[1], cc[2], Ease.SMOOTH);
+        click(st, cur, pick + 20, cell2[0] + 2, cell2[1] + 2, k);
+        double[] c2w = px(cell2[0], cell2[1], 0.04);
+        Prop cellSel = st.panel("glow", c2w[0], c2w[1], SCREEN_Z + 0.045, 0);
+        cellSel.show(pick + 22, 5, k);
+        pulse(cellSel, pick + 30, k);
+        st.on(pick + 22, () -> st.sound("block.amethyst_block.chime", c2w[0], c2w[1], 0, 0.6, 1.5));
+        double[] hp = slot(3, 1);
+        double[] ch = tip(hp[0] + 2, hp[1] + 2);
+        int pick2 = pick + 34;
+        cur.move(pick2, 18, ch[0], ch[1], ch[2], Ease.SMOOTH);
+        click(st, cur, pick2 + 22, hp[0] + 2, hp[1] + 2, k);
+        double[] hw = px(hp[0], hp[1], 0.04);
+        // 고른 줄 테가 체력 % 칸으로 옮겨 감 (예전 줄 → 새 줄)
+        lineSel.move(pick2 + 22, 4, hw[0], hw[1], SCREEN_Z + 0.04, Ease.OUT);
+        pulse(lineSel, pick2 + 26, k);
+        double[] sw = px(hp[0] + 40, hp[1] - 4, 0.14);
+        Prop statTxt = st.text("§a§l체력 % 줄", sw[0], sw[1], sw[2], 0);
+        statTxt.show(pick2 + 24, 6, 0.8);
+        st.on(pick2 + 22, () -> {
+            st.sound("entity.experience_orb.pickup", hw[0], hw[1], 0, 0.6, 1.3);
+            st.sound("block.note_block.chime", hw[0], hw[1], 0, 0.5, 1.6);
+        });
+        int end = pick2 + 60;
+        statTxt.hide(end - 10, 5);
+        cur.hide(end - 8, 4);
+        st.on(end - 30, () -> {
             bran.moveTo(st.at(-2.25, 0, 0.35), yawTo(-2.25, 0.35, 0.5, 5));
             bran.play("st_salute", 1F);
         });
@@ -599,15 +624,18 @@ public final class TheaterScenes {
         shots.add(shot(st, v(0.9, 2.4, 6.2), v(0.3, 2.15, 4.6), v(0, 2.05, 0), v(0, 2.1, -0.3), 44));
         shots.add(shot(st, v(0.2, 2.15, 4.4), v(0, 2.0, 3.35), v(0, 2.3, -0.6), v(0, 1.95, -0.6), 56));
         shots.add(shot(st, v(0, 1.9, 3.3), v(0, 1.85, 3.0), v(0, 1.85, -0.6), v(0, 1.8, -0.6), on - 100));
-        shots.add(shot(st, v(0, 2.2, 2.8), v(0.15, 2.3, 2.6), v(0.05, 2.35, -0.6), v(0.15, 2.4, -0.6), 40));
-        shots.add(shot(st, v(0.2, 2.1, 3.3), v(0.5, 2.4, 5.6), v(-0.6, 1.8, -0.4), v(-0.8, 1.8, -0.4), 300 - on - 40));
+        shots.add(shot(st, v(0, 2.2, 2.8), v(-0.3, 2.25, 2.6), v(0.05, 2.35, -0.6), v(-0.3, 2.3, -0.6), pick - on));
+        shots.add(shot(st, v(-0.3, 2.25, 2.6), v(-0.45, 2.2, 2.5), v(-0.3, 2.3, -0.6), v(-0.45, 2.25, -0.6), end - 30 - pick));
+        shots.add(shot(st, v(0.2, 2.1, 3.3), v(0.5, 2.4, 5.6), v(-0.6, 1.8, -0.4), v(-0.8, 1.8, -0.4), 30));
 
         lines.add(new Cutscene.Line(2, 42, null, "§6§l아티팩트 판\n§f3 × 3 판에 꽂는 돌"));
         lines.add(new Cutscene.Line(44, 100, "브란", "Shift + F → 아래 줄 「아티팩트 판」"));
         lines.add(new Cutscene.Line(102, on, "브란", "가방의 돌을 누르면 판에 꽂힌다"));
-        lines.add(new Cutscene.Line(on, on + 40, "브란", "같은 계열을 이으면 단계가 켜진다!"));
-        lines.add(new Cutscene.Line(on + 40, 300, "브란", "가로 · 세로로 이어 봐라"));
-        return 300;
+        lines.add(new Cutscene.Line(on, pick, "브란", "같은 계열을 이으면 단계가 켜진다!"));
+        lines.add(new Cutscene.Line(pick, pick2 + 20, "브란", "판의 칸을 누르고"));
+        lines.add(new Cutscene.Line(pick2 + 20, end - 30, "브란", "왼쪽에서 그 칸의 스탯 줄을 고른다"));
+        lines.add(new Cutscene.Line(end - 30, end, "브란", "칸마다 원하는 스탯 하나!"));
+        return end;
     }
 
     // ------------------------------------------------------------ 다른 사람과 (Shift + 우클릭)

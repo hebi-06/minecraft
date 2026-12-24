@@ -50,28 +50,30 @@ ICON_GLYPHS = {
     "": "power",   # 2026-11-08 총 전투력 (장비 쪽 제목 줄 — 엇갈린 칼 둘)
 }
 
-# ------------------------------------------------------------------ 색 (모드 창 rpgui 와 같은 계열 — 남색 판 · 금테 · 주황 보석)
-VOID = (10, 10, 18)          # 판 사이 틈
-PANEL = (28, 31, 56)         # 판
-PANEL_HI = (36, 40, 72)      # 내용 판 (위 탭과 이어짐)
-PANEL_LO = (21, 23, 42)      # 꺼진 탭 · 우묵한 곳
-GLOW = (60, 68, 122)         # 가운데 빛
-OUTLINE = (6, 6, 10)
-GOLD_HI = (250, 226, 156)
-GOLD = (214, 170, 80)
-GOLD_MID = (176, 134, 58)
-GOLD_LO = (120, 88, 34)
-GOLD_DK = (70, 52, 22)
-SLOT = (18, 19, 31)          # 칸 (rpgui slot.png)
-SLOT_DK = (6, 6, 10)
-SLOT_HI = (70, 66, 92)
-BTN = (28, 30, 48)           # 단추 (rpgui button.png)
-BTN_HI = (55, 57, 73)
+# ------------------------------------------------------------------ 색 (2026-12-24 고른 방향 — 시안 Final-Menu "어두운 판 + 그림 단추": 검은 테 · 금 줄 · 어두운 판 · 칸은 우묵하게)
+# (예전: 남색 판 · 두꺼운 금테 · 주황 보석 — 사용자 "저거 창은 바꾼다고 했는데 옛날 창 그대로인데?")
+VOID = (11, 13, 18)          # 판 사이 틈 · 검은 테 #0b0d12
+PANEL = (23, 27, 38)         # 판 #171b26
+PANEL_HI = (23, 27, 38)      # 내용 판 (판과 같음 — 시안은 판 위에 바로)
+PANEL_LO = (15, 18, 26)      # 우묵한 곳 #0f121a
+GLOW = (42, 48, 70)          # 가운데 빛 (약하게 #2a3046)
+OUTLINE = (11, 13, 18)
+GOLD_HI = (245, 217, 142)    # #f5d98e
+GOLD = (217, 178, 90)        # #d9b25a
+GOLD_MID = (176, 142, 70)
+GOLD_LO = (120, 92, 40)
+GOLD_DK = (72, 56, 26)
+SLOT = (35, 40, 56)          # 칸 #232838 (위 · 왼쪽 그늘 #141824 · 아래 · 오른쪽 빛 #343b52)
+SLOT_DK = (20, 24, 36)
+SLOT_HI = (52, 59, 82)
+BTN = (35, 40, 56)           # 단추 #232838 · 위 · 왼쪽 빛 #343b52
+BTN_HI = (52, 59, 82)
+BEVEL = (42, 48, 70)         # 판 안쪽 위 · 왼쪽 빛 #2a3046
 GEM = (226, 112, 60)
 GEM_HI = (255, 196, 128)
 CREAM = (240, 228, 200)
-MUTED = (150, 154, 190)
-DIM = (92, 96, 132)
+MUTED = (138, 147, 173)      # #8a93ad
+DIM = (88, 96, 122)
 WHITE = (255, 255, 255)
 
 MW, MH, MTOP = 176, 222, 14   # 9 × 6 상자 창 · 위 여유 (금 장식)
@@ -446,7 +448,17 @@ def sprite(path):
 # ------------------------------------------------------------------ 조각
 
 def gold_frame(c, x0, y0, x1, y1, fill, gems=True, r=2):
-    """금테 판 (모드 rpgui frame.png 처럼): 검은 테 · 금 띠 (위 · 왼쪽 밝게) · 안쪽 어두운 줄 · 판 + 모서리 보석"""
+    """2026-12-24 창 테 (시안 Final-Menu): 검은 테 1 · 금 줄 1 · 검은 줄 1 · 판 (안쪽 위 · 왼쪽 2칸 빛). 보석 · 둥근 모서리 없음"""
+    c.rect(x0, y0, x1, y1, OUTLINE)
+    c.rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, GOLD)
+    c.rect(x0 + 2, y0 + 2, x1 - 2, y1 - 2, OUTLINE)
+    c.rect(x0 + 3, y0 + 3, x1 - 3, y1 - 3, fill)
+    c.rect(x0 + 3, y0 + 3, x1 - 3, y0 + 4, BEVEL)
+    c.rect(x0 + 3, y0 + 3, x0 + 4, y1 - 3, BEVEL)
+
+
+def old_gold_frame(c, x0, y0, x1, y1, fill, gems=True, r=2):
+    """예전 금테 판 (모드 rpgui frame.png 처럼): 검은 테 · 금 띠 (위 · 왼쪽 밝게) · 안쪽 어두운 줄 · 판 + 모서리 보석"""
     w, h = x1 - x0 + 1, y1 - y0 + 1
     m0 = rounded(w, h, r)
     m1 = erode(m0)
@@ -493,7 +505,8 @@ def gem(c, x, y, big=False):
 
 
 def thin_frame(c, x0, y0, x1, y1, fill, edge=GOLD_LO, r=2, glow=None):
-    """얇은 금 줄 판 (안쪽 판 · 카드)"""
+    """얇은 줄 판 (안쪽 판 · 카드 — 2026-12-24 모서리 1칸만 둥글게)"""
+    r = min(r, 1)
     w, h = x1 - x0 + 1, y1 - y0 + 1
     m0 = rounded(w, h, r)
     m1 = erode(m0)
@@ -517,6 +530,7 @@ def slot(c, col, row):
 
 
 def slot_at(c, x, y):
+    """칸 (시안: #232838 · 위 · 왼쪽 그늘 · 아래 · 오른쪽 빛 — 우묵하게)"""
     c.rect(x, y, x + 17, y + 17, SLOT)
     c.rect(x, y, x + 17, y, SLOT_DK)
     c.rect(x, y, x, y + 17, SLOT_DK)
@@ -524,8 +538,31 @@ def slot_at(c, x, y):
     c.rect(x + 17, y + 1, x + 17, y + 17, SLOT_HI)
 
 
+def flat_button(c, x0, y0, x1, y1, kind=None):
+    """2026-12-24 시안 단추: 검은 테 1 · 안 (기본 #232838 · gold = 고른 것 · red = 닫기) · 위 · 왼쪽 1칸 빛"""
+    fill, hi = {None: (BTN, BTN_HI), "gold": (GOLD, GOLD_HI), "red": ((122, 42, 42), (168, 74, 74)),
+                "deep": (PANEL_LO, (35, 40, 56))}[kind]
+    c.rect(x0, y0, x1, y1, OUTLINE)
+    c.rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill)
+    c.rect(x0 + 1, y0 + 1, x1 - 1, y0 + 1, hi)
+    c.rect(x0 + 1, y0 + 1, x0 + 1, y1 - 1, hi)
+
+
 def button(c, x0, y0, x1, y1, tint=None, gold=True):
-    """단추 (rpgui button.png — 남색 + 금 테두리, 위 밝은 줄, 아래 그림자)"""
+    """단추 (2026-12-24 시안 — 검은 테 · 어두운 안 · 위 · 왼쪽 빛, 색이 있으면 그 색으로 물든 판)"""
+    if tint is None:
+        flat_button(c, x0, y0, x1, y1)
+        return
+    fill = tuple(int(BTN[i] * 0.45 + tint[i] * 0.55) for i in range(3))
+    hi = tuple(min(255, int(fill[i] * 1.35 + 14)) for i in range(3))
+    c.rect(x0, y0, x1, y1, OUTLINE)
+    c.rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill)
+    c.rect(x0 + 1, y0 + 1, x1 - 1, y0 + 1, hi)
+    c.rect(x0 + 1, y0 + 1, x0 + 1, y1 - 1, hi)
+
+
+def old_button(c, x0, y0, x1, y1, tint=None, gold=True):
+    """예전 단추 (rpgui button.png — 남색 + 금 테두리, 위 밝은 줄, 아래 그림자)"""
     fill = BTN if not tint else tuple(int(BTN[i] * 0.45 + tint[i] * 0.55) for i in range(3))
     hi = BTN_HI if not tint else tuple(min(255, int(fill[i] * 1.35 + 14)) for i in range(3))
     lo = tuple(int(fill[i] * 0.7) for i in range(3))
@@ -632,55 +669,92 @@ TABS = [("home", "홈"), ("stats", "스탯"), ("equip", "장비"), ("skills", "�
 
 
 def frame(active, inv=True, tb=35, merge=PANEL_HI, tabs=True):
-    """판 · 위 탭 넷 + 닫기 · 내용 판 · 가방 판 (모든 쪽 같음 — 켜진 탭만 다름). inv = False: 아래 판에 가방 칸을 그리지 않음 (그 쪽이 아래 판을 씀 —
-    스탯 트리, 2026-11-08 사용자 그림: 아래 판 = 방향 키 · 탭). tb = 탭 아래 끝 (스탯 트리는 31 — 나무 판이 위로 더 큼), merge = 켜진 탭이
-    이어지는 판 색. tabs = False: 위 탭 · 닫기 없음 (뽑기 전용 창 — 사용자 "위에 바 있는게 거슬림"). 탭은 그림만 (사용자 "글자를 최대한 줄여서" —
-    이름은 마우스를 올리면)"""
+    """판 · 위 탭 넷 + 닫기 · 가방 (모든 쪽 같음 — 켜진 탭만 다름). inv = False: 가방 칸을 그리지 않음 (그 쪽이 아래 판을 씀 — 스탯 트리).
+    tb = 탭 아래 끝 (스탯 트리는 31). tabs = False: 위 탭 · 닫기 없음 (뽑기 전용 창). 탭은 그림만 (이름은 마우스를 올리면).
+    2026-12-24 고른 방향 (시안 Final-Menu — 사용자 "저거 창은 바꾼다고 했는데 옛날 창 그대로인데?"): 한 창 (검은 테 · 금 줄 · 어두운 판) ·
+    탭 = 그림 단추 (고른 탭은 금빛 판에 어두운 그림) · 닫기 = 붉은 단추 · 가방 = 우묵한 판"""
     c = Canvas(w=MW + 2 * MENU_RIM, ox=MENU_RIM)
     c.rect(-MENU_RIM, 0, MW - 1 + MENU_RIM, VANILLA_H - 1, VOID)
-    # 위 판 (0 ~ 129 — 2026-12-24 양옆 MENU_RIM 만큼 넓게) · 내용 판 (탭 아래)
-    gold_frame(c, -MENU_RIM, 0, MW - 1 + MENU_RIM, 129, PANEL)
+    gold_frame(c, -MENU_RIM, 0, MW - 1 + MENU_RIM, VANILLA_H - 1, PANEL)
     if tabs:
-        thin_frame(c, 3, tb, MW - 4, 126, PANEL_HI, edge=GOLD_LO, r=2, glow=(88, 80, 90, GLOW, 0.55))
-        # 탭 (줄 0 · 칸 2i ~ 2i + 1) — 그림만 (가운데), 켜진 탭은 내용 판과 이어지고 밝게
-        lift = 35 - tb
         for i, (key, name) in enumerate(TABS):
             x0, x1 = cell_x(2 * i) + 1, cell_x(2 * i + 1) + 16
             on = key == active
-            ix = (x0 + x1 + 1) // 2 - 6
-            if on:
-                m = rounded(x1 - x0 + 1, tb - 15, 2)
-                m[-2:, :] = True
-                inner = erode(m)
-                inner[-2:, 1:-1] = True
-                c.mask(x0, 17, m, OUTLINE)
-                c.mask(x0, 17, inner, GOLD_MID)
-                inner2 = erode(inner)
-                inner2[-3:, 2:-2] = True
-                c.mask(x0, 17, inner2, PANEL_HI)
-                c.rect(x0 + 2, 18, x1 - 2, 18, GOLD_HI)
-                c.rect(x0 + 2, tb, x1 - 2, tb + 1, merge)
-                icon(c, art.TAB[key], ix, 21 - lift // 2, GOLD_HI)
-            else:
-                thin_frame(c, x0, 20, x1, tb, PANEL_LO, edge=GOLD_DK, r=2)
-                c.rect(x0, tb, x1, tb, GOLD_LO)
-                icon(c, art.TAB[key], ix, 22 - lift // 2, DIM)
-        # 닫기 (칸 8 · 줄 0)
-        button(c, cell_x(8) + 1, 19, cell_x(8) + 16, tb - 1, tint=(150, 50, 50))
-        icon(c, art.QUICK["close"], cell_x(8) + 3, 21 - (lift + 1) // 2, GOLD_HI)
-    # 가방 판 (131 ~ 220): 칸 · 핫바 칸 (사이 금 줄)
-    gold_frame(c, -MENU_RIM, 131, MW - 1 + MENU_RIM, VANILLA_H - 1, PANEL)
+            flat_button(c, x0, 18, x1, tb - 1, "gold" if on else None)
+            dicon(c, "tab_" + key, (x0 + x1 + 1) // 2 - 6, (18 + tb - 1) // 2 - 5, mono=PANEL if on else None)
+        flat_button(c, cell_x(8) + 1, 18, cell_x(8) + 16, tb - 1, "red")
+        dicon(c, "close", cell_x(8) + 3, (18 + tb - 1) // 2 - 5)
+    # 가방: 우묵한 판 (줄 6 ~ 9 — 핫바 앞 얇은 줄)
+    flat_button(c, 3, 133, MW - 4, VANILLA_H - 4, "deep")
     if inv:
         for row in range(6, 10):
             for col in range(9):
                 slot(c, col, row)
-        c.rect(8, 193, MW - 9, 193, GOLD_LO)
-        c.rect(8, 194, MW - 9, 194, GOLD_DK)
+        c.rect(8, 193, MW - 9, 193, SLOT_HI)
     ornament(c)
     return c
 
 
+# ------------------------------------------------------------------ 그림 (2026-12-24 시안 Final-Menu 의 그림 단추 — 12 × 12 칸, (x, y, 너비, 높이, 색))
+
+DICONS = {
+    "tab_home": [(5, 1, 2, 1, "#c8cede"), (4, 2, 4, 1, "#c8cede"), (3, 3, 6, 1, "#c8cede"), (2, 4, 8, 1, "#c8cede"), (1, 5, 10, 1, "#c8cede"),
+                 (2, 6, 8, 5, "#c8cede"), (5, 8, 2, 3, "#5a6280")],
+    "tab_stats": [(1, 7, 2, 4, "#e05a4a"), (4, 5, 2, 6, "#ffd34a"), (7, 3, 2, 8, "#5fc06a"), (10, 1, 2, 10, "#6fa8ff"), (0, 11, 12, 1, "#8a93ad")],
+    "tab_equip": [(2, 1, 3, 2, "#bfe6ee"), (7, 1, 3, 2, "#bfe6ee"), (1, 2, 10, 3, "#bfe6ee"), (2, 5, 8, 6, "#bfe6ee"), (5, 2, 2, 2, "#232838"),
+                  (2, 7, 8, 1, "#6fb3c0")],
+    "tab_skills": [(4, 1, 4, 10, "#f0a65e"), (2, 3, 8, 6, "#f0a65e"), (3, 2, 6, 8, "#f0a65e"), (4, 3, 4, 6, "#ffd9a8"), (5, 4, 2, 2, "#ffffff")],
+    "close": [(2, 2, 2, 2, "#ffffff"), (3, 3, 2, 2, "#ffffff"), (4, 4, 2, 2, "#ffffff"), (5, 5, 2, 2, "#ffffff"), (6, 6, 2, 2, "#ffffff"),
+              (7, 7, 2, 2, "#ffffff"), (8, 8, 2, 2, "#ffffff"), (8, 2, 2, 2, "#ffffff"), (7, 3, 2, 2, "#ffffff"), (6, 4, 2, 2, "#ffffff"),
+              (4, 6, 2, 2, "#ffffff"), (3, 7, 2, 2, "#ffffff"), (2, 8, 2, 2, "#ffffff")],
+    # 홈 타일 (2배로 — 24 × 24)
+    "t_equip": [(2, 1, 3, 2, "#bfe6ee"), (7, 1, 3, 2, "#bfe6ee"), (1, 2, 10, 3, "#bfe6ee"), (2, 5, 8, 6, "#bfe6ee"), (5, 2, 2, 2, "#232838"),
+                (2, 7, 8, 1, "#6fb3c0")],
+    "t_skill": [(4, 1, 4, 10, "#f0a65e"), (2, 3, 8, 6, "#f0a65e"), (3, 2, 6, 8, "#f0a65e"), (4, 3, 4, 6, "#ffd9a8"), (5, 4, 2, 2, "#ffffff")],
+    "t_market": [(5, 1, 2, 9, "#ffd34a"), (1, 2, 10, 1, "#ffd34a"), (1, 3, 1, 3, "#e8c27a"), (10, 3, 1, 3, "#e8c27a"), (0, 6, 3, 1, "#ffd34a"),
+                 (9, 6, 3, 1, "#ffd34a"), (3, 10, 6, 1, "#ffd34a")],
+    "t_gacha": [(5, 0, 2, 12, "#c6f0ff"), (4, 2, 4, 8, "#c6f0ff"), (3, 4, 6, 4, "#c6f0ff"), (5, 3, 1, 6, "#ffffff"), (6, 5, 2, 2, "#7fd0f0")],
+    # 빠른 단추 (줄 5)
+    "q_quest": [(2, 1, 8, 2, "#c9ae7d"), (3, 3, 6, 6, "#ead9b3"), (2, 9, 8, 2, "#c9ae7d"), (4, 4, 4, 1, "#7a5230"), (4, 6, 3, 1, "#7a5230")],
+    "q_storage": [(1, 3, 10, 7, "#a8743f"), (1, 3, 10, 1, "#c9945c"), (1, 6, 10, 1, "#5a3a1f"), (5, 5, 2, 3, "#ffd34a")],
+    "q_mount": [(2, 2, 2, 7, "#c8ccd8"), (8, 2, 2, 7, "#c8ccd8"), (3, 8, 6, 2, "#c8ccd8"), (2, 1, 2, 1, "#eef0f6"), (8, 1, 2, 1, "#eef0f6"),
+                (2, 4, 1, 1, "#5a6280"), (2, 6, 1, 1, "#5a6280"), (9, 4, 1, 1, "#5a6280"), (9, 6, 1, 1, "#5a6280")],
+    "q_map": [(1, 2, 10, 8, "#4f8fd0"), (2, 3, 4, 4, "#5fc06a"), (3, 7, 2, 2, "#5fc06a"), (7, 5, 3, 3, "#5fc06a"), (8, 6, 1, 1, "#e05a4a")],
+    "q_relic": [(1, 1, 10, 1, "#d9b25a"), (1, 10, 10, 1, "#d9b25a"), (1, 1, 1, 10, "#d9b25a"), (10, 1, 1, 10, "#d9b25a"),
+                (3, 3, 2, 2, "#9a6fd0"), (5, 3, 2, 2, "#ffd34a"), (7, 3, 2, 2, "#6fa8ff"), (3, 5, 2, 2, "#ffd34a"), (5, 5, 2, 2, "#6fa8ff"),
+                (7, 5, 2, 2, "#9a6fd0"), (3, 7, 2, 2, "#6fa8ff"), (5, 7, 2, 2, "#9a6fd0"), (7, 7, 2, 2, "#ffd34a")],
+    "q_tree": [(5, 7, 2, 4, "#a8743f"), (3, 1, 6, 1, "#5fc06a"), (2, 2, 8, 4, "#5fc06a"), (3, 6, 6, 1, "#5fc06a"), (3, 2, 2, 1, "#7fe09a"),
+               (7, 4, 1, 1, "#ffd34a"), (4, 4, 1, 1, "#ffd34a"), (3, 11, 6, 1, "#5a3a1f")],
+    "q_cosmetic": [(2, 2, 7, 1, "#c9945c"), (1, 3, 10, 6, "#c9945c"), (2, 9, 7, 1, "#c9945c"), (7, 6, 2, 2, "#232838"), (3, 4, 2, 2, "#e05a4a"),
+                   (6, 3, 2, 2, "#ffd34a"), (3, 7, 2, 1, "#6fa8ff"), (8, 4, 1, 1, "#5fc06a")],
+    "q_trash": [(4, 1, 4, 1, "#b8c0d4"), (1, 2, 10, 1, "#b8c0d4"), (2, 3, 8, 8, "#8a93ad"), (4, 5, 1, 4, "#5a6280"), (7, 5, 1, 4, "#5a6280")],
+    "q_help": [(2, 1, 8, 10, "#6fa8ff"), (3, 10, 7, 1, "#e6e9f2"), (2, 1, 1, 10, "#3f6fc0"), (5, 3, 2, 1, "#ffffff"), (7, 4, 1, 2, "#ffffff"),
+               (6, 6, 1, 1, "#ffffff"), (6, 8, 1, 1, "#ffffff")],
+}
+
+
+def hexc(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def dicon(c, name, x, y, scale=1, mono=None):
+    """그림 단추의 그림 (12 × 12 칸 — scale 배). mono = 한 색 (고른 금빛 탭의 어두운 그림)"""
+    for (rx, ry, rw, rh, col) in DICONS[name]:
+        if mono is None:
+            cc = hexc(col)
+        else:
+            # 고른 탭 (금빛 판): 그림은 어둡게 · 뚫린 곳은 판 색 · 문 같은 작은 곳은 밝은 금
+            cc = GOLD if col == "#232838" else GOLD_HI if col == "#5a6280" else mono
+        c.rect(x + rx * scale, y + ry * scale, x + (rx + rw) * scale - 1, y + (ry + rh) * scale - 1, cc)
+
+
 def ornament(c):
+    """2026-12-24 시안에는 위 장식이 없음 (예전: 금 날개 + 보석 — old_ornament)"""
+    return
+
+
+def old_ornament(c):
     """위 금 장식 (창 위 가운데 — 날개 + 보석)"""
     cx = MW // 2
     for dx in range(-30, 31):
@@ -726,40 +800,43 @@ def form_page(rows):
 
 # ------------------------------------------------------------------ 홈
 
-TILES = [  # (칸 c0, 줄 r0, 이름, 설명, 색)
-    (0, 1, "장비", "갑옷 · 무기", (64, 110, 170)),
-    (5, 1, "스킬", "룬 · 직업", (36, 140, 128)),
-    (0, 3, "장터", "사고 팔기", (196, 124, 40)),
-    (5, 3, "뽑기", "룬 뽑기", (128, 70, 186)),
+# 2026-12-24 고른 방향 (시안 Final-Menu): 줄 1 = 레벨 · 직업 · 경험치 막대 (글자 · 채움은 서버 — VanillaMenu) · 줄 2 ~ 4 = 큰 타일 넷 (2칸 × 3줄 —
+# 큰 그림 위 · 이름 아래 · 아래 색 띠) · 칸 4 = 가운데 장식 · 줄 5 = 빠른 단추 (그림만)
+TILES = [  # (칸 c0, 이름, 그림, 색 띠)
+    (0, "장비", "t_equip", (63, 127, 140)),
+    (2, "스킬", "t_skill", (224, 136, 58)),
+    (5, "장터", "t_market", (192, 90, 102)),
+    (7, "뽑기", "t_gacha", (154, 111, 208)),
 ]
 QUICK_ROW = ["quest", "storage", "mount", "map", "relic", "tree", "cosmetic", "trash", "help"]  # 2026-12-21 칸 3: 탈것 고르기 → 세계 지도
+# 경험치 막대 (줄 1 — 채움 글자 tree_xp 의 x · y · 너비 · 단계: VanillaGui.XP_X · XP_Y · XP_W · XP_STEPS 와 같게)
+XP_X, XP_Y, XP_W, XP_STEPS = 98, 41, 46, 20
 
 
 def menu_home():
     c = frame("home")
     fb = font("Galmuri11-Bold.ttf", 12)
-    f7 = font("Galmuri7.ttf", 8)
-    for (c0, r0, name, sub, accent) in TILES:
-        x0, y0 = cell_x(c0), cell_y(r0)
-        x1, y1 = cell_x(c0 + 3) + 17, cell_y(r0 + 1) + 17
-        thin_frame(c, x0, y0 + 1, x1, y1 - 1, (22, 24, 46), edge=GOLD_MID, r=3)
-        # 그림 자리 (왼쪽 30 × 30 — 색 판 + 빛)
-        wx0, wy0 = x0 + 3, y0 + 3
-        dark = tuple(int(v * 0.42) for v in accent)
-        thin_frame(c, wx0, wy0, wx0 + 29, wy0 + 29, dark, edge=tuple(int(v * 0.8) for v in accent), r=2,
-                   glow=(wx0 + 15, wy0 + 15, 16, accent, 0.9))
-        # 이름 (설명은 마우스를 올리면)
-        label(c, x0 + 37, y0 + 13, name, fb, CREAM)
-    # 가운데 세로 장식 (칸 4 · 줄 1 ~ 4)
+    # 줄 1: 경험치 막대 홈 (검은 판 · 테)
+    c.rect(XP_X - 2, XP_Y - 2, XP_X + XP_W + 1, XP_Y + 6, (52, 59, 82))
+    c.rect(XP_X - 1, XP_Y - 1, XP_X + XP_W, XP_Y + 5, VOID)
+    for (c0, name, ic, accent) in TILES:
+        x0, y0 = cell_x(c0) + 1, cell_y(2) + 1
+        x1, y1 = cell_x(c0 + 1) + 16, cell_y(4) + 16
+        flat_button(c, x0, y0, x1, y1)
+        c.rect(x0 + 1, y1 - 3, x1 - 1, y1 - 1, accent)
+        c.rect(x0 + 1, y1 - 3, x1 - 1, y1 - 3, tuple(min(255, int(v * 1.25)) for v in accent))
+        dicon(c, ic, (x0 + x1 + 1) // 2 - 12, y0 + 5, scale=2)
+        label(c, (x0 + x1 + 1) // 2, y0 + 41, name, fb, WHITE, center=True)
+    # 가운데 세로 장식 (칸 4 · 줄 2 ~ 4)
     xm = mid_x(4)
-    for y in range(cell_y(1) + 4, cell_y(5) - 4):
+    for y in range(cell_y(2) + 3, cell_y(5) - 3):
         c.put(xm, y, GOLD_DK if (y // 2) % 2 else GOLD_LO)
-    gem(c, xm - 2, mid_y(2) + 7, big=True)
-    # 빠른 단추 (줄 5 · 칸 0 ~ 8)
+    gem(c, xm - 2, mid_y(3) - 2, big=True)
+    # 빠른 단추 (줄 5 · 칸 0 ~ 8 — 그림만, 이름은 마우스를 올리면)
     for i, key in enumerate(QUICK_ROW):
         x, y = cell_x(i), cell_y(5)
-        button(c, x + 1, y + 1, x + 16, y + 16)
-        icon(c, art.QUICK[key], x + 3, y + 3, GOLD_HI)
+        flat_button(c, x + 1, y + 1, x + 16, y + 16)
+        dicon(c, "q_" + key, x + 3, y + 3)
     return c.final()
 
 
@@ -1235,6 +1312,22 @@ def adv(im, scale=1.0):
     return int(0.5 + w * scale) + 1
 
 
+def _xp_imgs():
+    """경험치 막대 채움 (0 ~ XP_STEPS 칸 — 흰색 위 밝게 · 아래 어둡게)"""
+    out = []
+    for k in range(XP_STEPS + 1):
+        im = Image.new("RGBA", (XP_W, 5), (0, 0, 0, 0))
+        n = round(XP_W * k / XP_STEPS)
+        for x in range(n):
+            for y in range(5):
+                v = 255 if y < 1 else (205 if y < 4 else 150)
+                im.putpixel((x, y), (v, v, v, 255))
+        if k == 0:
+            im.putpixel((0, 0), (0, 0, 0, 1))  # 빈 글자도 너비가 있게 (거의 투명)
+        out.append(im)
+    return out
+
+
 def tree_sheets(out_dir):
     """글자판 파일들 + tree_glyphs.json ({이름: [글자, 너비]} · 파일마다 글자 차례) — VanillaPack 이 글꼴 rpg:gt<줄> · rpg:gtx 로"""
     files = {
@@ -1250,6 +1343,8 @@ def tree_sheets(out_dir):
         "tree_bar": [("bar%d" % k, im) for k, im in enumerate(_bar_imgs())],
         # 2026-12-24 의뢰 게시판 종이 (52 × 52 — 줄 글꼴 rpg:gt<r>, 칸 틀 1px 바깥)
         "tree_note": note_glyphs(),
+        # 2026-12-24 (2) 메뉴 홈 경험치 막대 채움 (XP_W × 5 — 글꼴 rpg:gtx, y XP_Y · 초록으로 물들임)
+        "tree_xp": [("xp%d" % k, im) for k, im in enumerate(_xp_imgs())],
     }
     meta = {"glyphs": {}, "files": {}}
     code = 0xE200

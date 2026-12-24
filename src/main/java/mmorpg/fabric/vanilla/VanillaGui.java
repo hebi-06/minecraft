@@ -204,6 +204,8 @@ public final class VanillaGui {
     public static final int TRI_Y = 215, THUMB_Y = 38, THUMB_X = 168, THUMB_STEPS = 8;
     /** 뽑기 창의 천장 막대 채움 (rpg:gtx bar&lt;k&gt; — 왼쪽 x · 위 y · 칸 수) */
     public static final int BAR_X = 11, BAR_Y = 113, BAR_STEPS = 20;
+    /** 2026-12-24 (2) 메뉴 홈 줄 1 경험치 막대 채움 (글자 xp0 ~ xp20 — tools/vanilla_gui.py XP_X · XP_Y · XP_W · XP_STEPS 와 같게) */
+    public static final int XP_X = 98, XP_Y = 41, XP_W = 46, XP_STEPS = 20;
 
     /** 글자 (tree_glyphs.json — 이름 → 글자 · 너비) */
     private static Map<String, String[]> glyphs;
