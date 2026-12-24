@@ -140,6 +140,8 @@ public final class CharSelectScene {
     Prop box;
     Prop arrowL;
     Prop arrowR;
+    Prop keyA;
+    Prop keyD;
     String held;
     int lookAt;
 
@@ -306,6 +308,8 @@ public final class CharSelectScene {
         setText(arrowR, glyphs(ARROW_R, WHITE));
         Prop ka = text("", SX - ARROW_DX - KEY_DX, SY + KEY_DY, SZ, 0);
         Prop kd = text("", SX + ARROW_DX + KEY_DX, SY + KEY_DY, SZ, 0);
+        keyA = ka;
+        keyD = kd;
         setText(ka, glyphs(KEY_A, WHITE));
         setText(kd, glyphs(KEY_D, WHITE));
         int t0 = INTRO - 14;
@@ -592,7 +596,7 @@ public final class CharSelectScene {
             stage.on(stage.t() + 10, () -> sparkle(0xFFF2C0, 12));
             stage.sound("ui.toast.challenge_complete", a[0], 1.0, a[2], 0.6, 1.2);
             stage.sound("block.beacon.activate", a[0], 1.0, a[2], 0.8, 1.4);
-            for (Prop p : new Prop[] {title, detail, line, countText, play, option, back, box, arrowL, arrowR}) {
+            for (Prop p : new Prop[] {title, detail, line, countText, play, option, back, box, arrowL, arrowR, keyA, keyD}) {
                 if (p != null) p.hide(stage.t() + 1, 6);
             }
             wait = 34;
