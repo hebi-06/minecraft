@@ -241,8 +241,17 @@ public final class SkillKeys {
 
     // ------------------------------------------------------------ 패킷 (서버 스레드)
 
+    /**
+     * 2026-12-24 연출 · 서재의 책을 보는 중: 스킬 키를 쓰지 않음 (책의 Shift 두 번 확인 · Q 지우기가 스킬 ⇧⇧ · Q 로 나가지 않게 — CI 51604631588: 책에서 누른 Q 가 Q
+     * 스킬로 먹혀 캐릭터 지우기가 안 됐음)
+     */
+    static boolean busy(ServerPlayer sp) {
+        return sp != null && (mmorpg.fabric.vanilla.Cutscene.watching(sp) || mmorpg.fabric.quest.BookScene.active(sp));
+    }
+
     /** 우클릭 · Shift + 우클릭 (무기의 아이템 사용 — RpgWeaponItem.use, 주 손): 끼운 스킬이 있으면 true (누르고 있는 동안 다시 온 것은 쓰지 않음) */
     public static boolean onUse(ServerPlayer sp) {
+        if (busy(sp)) return false;
         if (mmorpg.fabric.social.PlayerMenu.justOpened(sp)) return true; // 2026-12-24 같은 Shift + 우클릭으로 플레이어 창을 열었음 (스킬은 쓰지 않음)
         Key k = sp.isShiftKeyDown() ? Key.SHIFT_RMB : Key.RMB;
         if (!has(sp, k)) return false;
@@ -267,7 +276,7 @@ public final class SkillKeys {
     }
 
     private static boolean shiftLeft(ServerPlayer sp) {
-        if (sp == null || !sp.isShiftKeyDown() || !has(sp, Key.SHIFT_LMB)) return false;
+        if (sp == null || busy(sp) || !sp.isShiftKeyDown() || !has(sp, Key.SHIFT_LMB)) return false;
         Input in = input(sp);
         long now = Tasks.now();
         in.shiftUsed = true;
@@ -279,11 +288,12 @@ public final class SkillKeys {
 
     /** 블록 캐기 시작: Shift + 좌클릭 스킬 키면 막음 (무기를 든 채 웅크려 누름 — 풀 · 꽃이 바로 부서지지 않게) */
     public static boolean blocksMining(ServerPlayer sp) {
-        return sp != null && sp.isShiftKeyDown() && has(sp, Key.SHIFT_LMB) && sp.getMainHandItem().getItem() instanceof RpgWeaponItem;
+        return sp != null && !busy(sp) && sp.isShiftKeyDown() && has(sp, Key.SHIFT_LMB) && sp.getMainHandItem().getItem() instanceof RpgWeaponItem;
     }
 
     /** 버리기 패킷 (Q · Ctrl + Q — 핫바): Q = 웅크리지 않은 Q, Shift + Q = 웅크린 Q · Ctrl + Q. 끼운 것이 있으면 버리지 않고 손 칸을 되돌림 — 막았으면 true */
     public static boolean onDrop(ServerPlayer sp, boolean all) {
+        if (busy(sp)) return false;
         Key k = sp.isShiftKeyDown() || all ? Key.SHIFT_Q : Key.Q;
         if (!has(sp, k)) return false;
         if (k == Key.SHIFT_Q) input(sp).shiftUsed = true;
@@ -302,6 +312,10 @@ public final class SkillKeys {
         boolean was = in.shift;
         in.shift = shift;
         if (!shift || was) return;
+        if (busy(sp)) {
+            in.shiftDownAt = -1000;
+            return;
+        }
         long now = Tasks.now();
         if (now - in.shiftDownAt <= DOUBLE_GAP && !in.shiftUsed) {
             in.shiftDownAt = -1000;

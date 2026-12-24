@@ -77,7 +77,8 @@ public final class BookScene {
     /** 책 위 아이콘: 아래 끝 높이 · 크기 (한 칸 = 16 도트) · 둥둥 */
     static final double ICON_Y = BY + 0.42, ICON_Z = BZ - 0.18, ICON_K = 1.45, BOB = 0.05;
     /** 이름 · 작은 글 (카메라 앞 — 책 앞쪽 아래) */
-    static final double NAME_Y = BY + 0.33, NAME_Z = BZ + 1.05, NAME_K = 0.62, SUB_K = 0.36, SUB_DY = 0.13;
+    /** 이름 · 작은 글 줄 (CI 51604631588: 두 줄 글은 위로 자라 이름과 겹쳤고 아래 줄은 액션바 안내와 겹쳤음 → 줄마다 하나씩 · 더 위로) */
+    static final double NAME_Y = BY + 0.48, NAME_Z = BZ + 1.05, NAME_K = 0.62, SUB_K = 0.36, SUB_DY = 0.11, SUB_GAP = 0.095;
     /** 한 장 넘기는 틱 · 겉장을 여는 틱 · 무대 수명 */
     static final int FLIP = 12, OPEN_AT = 30, LIFE = 20 * 60 * 60 * 6;
     static final String BOOK = Mmorpg.NS + ":theater/book/";
@@ -106,7 +107,7 @@ public final class BookScene {
     Prop right;
     Prop icon;
     Prop nameText;
-    Prop subText;
+    final List<Prop> subText = new ArrayList<>();
     int bobAt;
     boolean bobUp;
     Ask asking;
@@ -214,7 +215,7 @@ public final class BookScene {
     }
 
     static double[] look() {
-        return TheaterScenes.v(BX, BY + 0.62, BZ - 0.55);
+        return TheaterScenes.v(BX, BY + 0.45, BZ - 0.55);
     }
 
     /** 지금 펼친 쪽 */
@@ -398,16 +399,21 @@ public final class BookScene {
         icon = ic;
         bobAt = t + 12;
         bobUp = true;
-        // 책에서 솟는 빛 조금 (아이콘을 가리지 않게 — CI 51596674912 영상: 가루가 아이콘을 덮었음)
-        stage.fx(ParticleTypes.END_ROD, BX, BY + 0.12, ICON_Z, 4, 0.25, 0.05, 0.1, 0.02);
+        // 책에서 솟는 것은 책장 글자만 (아이콘을 가리지 않게 — CI 51596674912 영상: 가루가 아이콘을 덮었음 · 흰 빛 덩이가 카메라 가까이에서 컸음)
+        burst(8);
         stage.sound("block.amethyst_block.chime", BX, BY + 0.5, BZ, 0.7, first ? 0.9 : 1.2);
         nameText = stage.textOf(Component.literal(s.name()).withColor(0xFFFFFF), BX, NAME_Y, NAME_Z, 0);
         nameText.scale(t + 2, 4, NAME_K, Ease.OUT);
         String sub = s.sub();
         if (sub != null && !sub.isEmpty()) {
-            subText = stage.textOf(Component.literal(sub).withColor(0xBFB6A8), BX, NAME_Y - SUB_DY, NAME_Z, 0);
-            subText.scale(t + 4, 4, SUB_K, Ease.OUT);
-        } else subText = null;
+            String[] lines = sub.split("\n");
+            for (int i = 0; i < lines.length; i++) {
+                if (lines[i].isBlank()) continue;
+                Prop line = stage.textOf(Component.literal(lines[i]).withColor(0xC9C0B0), BX, NAME_Y - SUB_DY - i * SUB_GAP, NAME_Z, 0);
+                line.scale(t + 4 + i * 2, 4, SUB_K, Ease.OUT);
+                subText.add(line);
+            }
+        }
         hint(null);
     }
 
@@ -420,13 +426,14 @@ public final class BookScene {
             stage.on(t + 6, ic::remove);
             icon = null;
         }
-        for (Prop p : new Prop[] {nameText, subText}) {
-            if (p == null) continue;
+        List<Prop> texts = new ArrayList<>(subText);
+        if (nameText != null) texts.add(nameText);
+        for (Prop p : texts) {
             p.hide(t, 3);
             stage.on(t + 4, p::remove);
         }
         nameText = null;
-        subText = null;
+        subText.clear();
     }
 
     /** 아이콘 둥둥 (위아래 · 살짝 기울기) */
@@ -497,8 +504,8 @@ public final class BookScene {
             Vec3 c = new Vec3(BX, ICON_Y + ICON_K * 0.5, ICON_Z);
             for (int k = 0; k < 5; k++) stage.on(t + k * 4, () -> burst(14));
             stage.on(t + 4, () -> {
-                stage.fx(ParticleTypes.TOTEM_OF_UNDYING, c.x, c.y, c.z - 0.3, 40, 0.5, 0.5, 0.2, 0.45);
-                stage.fx(ParticleTypes.END_ROD, c.x, c.y, c.z - 0.3, 10, 0.5, 0.5, 0.2, 0.08);
+                stage.fx(new net.minecraft.core.particles.DustParticleOptions(glow, 1.0F), c.x, c.y, c.z - 0.3, 18, 0.45, 0.45, 0.15, 0);
+                stage.fx(ParticleTypes.END_ROD, c.x, c.y, c.z - 0.4, 8, 0.45, 0.45, 0.15, 0.06);
             });
             wait = 44;
         } else {

@@ -64,8 +64,16 @@ public abstract class GachaCinematicMixin {
     @Inject(method = "handlePlayerAction", at = @At(value = "INVOKE", target = SAME_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void mmorpg$cineAction(ServerboundPlayerActionPacket packet, CallbackInfo ci) {
         boolean book = BookScene.active(this.player);
-        if (!book && !GachaCinematic.active(this.player)) return;
         ServerboundPlayerActionPacket.Action a = packet.getAction();
+        if (!book && !GachaCinematic.active(this.player)) {
+            // 2026-12-24 연출을 보는 중의 버리기 · 손 바꾸기는 막음 (손 칸은 빈 그림 — 진짜 무기가 떨어지지 않게)
+            if (mmorpg.fabric.vanilla.Cutscene.watching(this.player) && (a == ServerboundPlayerActionPacket.Action.DROP_ITEM
+                    || a == ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS || a == ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND)) {
+                mmorpg.fabric.vanilla.Cutscene.refreshHands(this.player);
+                ci.cancel();
+            }
+            return;
+        }
         if (book) {
             // 2026-12-24 서재의 책: 블록을 친 좌클릭 = 앞 쪽 · Q = 책마다 (캐릭터 지우기) · F = 책마다 (덮기) — 손 칸은 다시 덮음
             switch (a) {
