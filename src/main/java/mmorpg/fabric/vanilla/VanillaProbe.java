@@ -2704,8 +2704,8 @@ final class VanillaProbe {
     }
 
     /**
-     * 2026-12-24 직업의 서 (scene:book_job — quest.JobBook · BookScene): 서재의 큰 책을 펴고 우클릭 일곱 번 (마지막 직업) → 끝에서 한 번 더 (툭) → 좌클릭 두 번 →
-     * Shift (도장 · 물음) → Shift 한 번 더 (고름 — 쪽이 빛남 · 책이 닫힘). 진짜 클라이언트 입력 (now use · now attack · shift on/off) 이 책으로 가는지 ·
+     * 2026-12-24 직업의 서 (scene:book_job — quest.JobBook · BookScene): 서재의 3D 책을 펴고 (책 위에 직업 아이콘) 우클릭 여섯 번 (마지막 직업) → 끝에서 한 번 더
+     * (툭) → 좌클릭 두 번 → Shift (아이콘이 빛남 · 물음) → Shift 한 번 더 (고름 — 책이 빛남 · 닫힘). 진짜 클라이언트 입력 (now use · now attack · shift on/off) 이 책으로 가는지 ·
      * 고른 직업이 그 쪽 직업인지 · 닫힌 뒤 무대가 치워졌는지. films/vanilla_scene_book_job
      */
     private static void bookJobFilm(ServerPlayer p, int step) {
@@ -2727,13 +2727,13 @@ final class VanillaProbe {
         });
         int t0 = 100 + 64;
         int gap = 40;
-        for (int i = 0; i < 7; i++) Tasks.later(t0 + i * gap, () -> say(p, "now use"));
-        int tEnd = t0 + 7 * gap;
+        for (int i = 0; i < 6; i++) Tasks.later(t0 + i * gap, () -> say(p, "now use"));
+        int tEnd = t0 + 6 * gap;
         Tasks.later(tEnd, () -> {
             mmorpg.fabric.quest.BookScene b = book[0];
-            check("job book: 7 right clicks reach the last job (" + (b == null ? -1 : b.index()) + ")", b != null && b.index() == b.count() - 1);
-            check("job book: pages turned with real right clicks", mmorpg.fabric.quest.BookScene.flips - flips0 >= 7);
-            check("job book: spirit of me on the book", RigActor.active() > actors0);
+            check("job book: 6 right clicks reach the last job (" + (b == null ? -1 : b.index()) + ")", b != null && b.index() == b.count() - 1);
+            check("job book: pages turned with real right clicks", mmorpg.fabric.quest.BookScene.flips - flips0 >= 6);
+            check("job book: no actors (icons only)", RigActor.active() <= actors0);
         });
         Tasks.later(tEnd + 6, () -> say(p, "now use"));
         Tasks.later(tEnd + 30, () -> say(p, "now attack"));
@@ -2750,7 +2750,7 @@ final class VanillaProbe {
         Tasks.later(tp + 48, () -> say(p, "shift off"));
         Tasks.later(tp + 48 + 80, () -> {
             List<String> order = mmorpg.fabric.quest.JobBook.lastOrder;
-            String want = order.size() >= 2 ? order.get(order.size() - 2 - 1) : "?";
+            String want = order.size() >= 3 ? order.get(order.size() - 3) : "?";
             check("job book chose the open page's job (" + chosen[0] + " · want " + want + ")", want.equals(chosen[0]));
             check("job book closed (camera back · stage gone)", !mmorpg.fabric.quest.BookScene.active(p) && !Cutscene.watching(p) && !mmorpg.fabric.quest.Theater.playing(p));
             check("job book: not 'later'", !later[0]);

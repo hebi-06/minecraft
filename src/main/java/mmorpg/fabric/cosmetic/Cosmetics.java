@@ -45,7 +45,7 @@ public final class Cosmetics {
     public static void init() {
         CosmeticNet.register();
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> join(handler.player, server));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> leave(handler.player, server));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> leave(handler.player, server));
         // 다시 살아나면 (죽어도 기록은 그대로) 모두에게 다시 — 클라이언트는 새 엔티티로 다시 그림
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> broadcast(newPlayer));
         RpgNet.onStatAction("cosmetic", sp -> sync(sp, "open"));

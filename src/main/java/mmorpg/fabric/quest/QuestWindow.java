@@ -57,7 +57,7 @@ public final class QuestWindow {
     }
 
     static void init() {
-        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> OPEN.remove(h.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((h, s) -> OPEN.remove(h.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> OPEN.clear());
     }
 

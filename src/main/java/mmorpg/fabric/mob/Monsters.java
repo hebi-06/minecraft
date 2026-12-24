@@ -1780,7 +1780,7 @@ public final class Monsters {
             }
         });
         ServerEntityEvents.ENTITY_LOAD.register(Monsters::onLoad);
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forgetMonsterFights(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> forgetMonsterFights(handler.player.getUUID()));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             long now = Tasks.now();
             if (now % 2 == 0) fightTick();

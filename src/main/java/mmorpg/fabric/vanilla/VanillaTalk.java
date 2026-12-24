@@ -77,7 +77,7 @@ public final class VanillaTalk {
     static final String ENDS = ".!?…~\"'」』)";
 
     static void init() {
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> OPEN.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> OPEN.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> OPEN.clear());
     }
 

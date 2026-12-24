@@ -103,7 +103,7 @@ public final class DragonForm {
             oc.accept(sp, r);
         };
         // 나감: 용을 지우고 이 변신이 건 투명을 지움 (손 숨김은 VanillaCosmetics 가 나갈 때 지움)
-        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> {
+        net.fabricmc.fabric.api.networking.v1.mmorpg.fabric.RpgLeave.register((h, s) -> {
             Form f = FORMS.remove(h.player.getUUID());
             if (f == null) return;
             f.d.discard();

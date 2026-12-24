@@ -101,7 +101,7 @@ public final class PartySystem {
         Contrib.init();
         PartyChat.init(); // 2026-12-03 파티 채팅 (/p · /ㅍ · /파티챗 — 켜면 그냥 치는 채팅도 파티원에게만)
         ServerPlayConnectionEvents.JOIN.register((handler, sender, s) -> onJoin(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> onLeave(handler.player, s));
+        mmorpg.fabric.RpgLeave.register((handler, s) -> onLeave(handler.player, s));
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             server = s;
             if (Tasks.now() % 10 == 0) tick(s);

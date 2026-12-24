@@ -134,7 +134,7 @@ public final class CommonSkills {
             LAST_DEALT.clear();
             STEEL.clear();
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> {
+        mmorpg.fabric.RpgLeave.register((h, server) -> {
             UUID id = h.player.getUUID();
             READY.remove(id);
             TOTAL.remove(id);

@@ -125,7 +125,7 @@ public final class HelpBook {
     private static final Map<UUID, Gui> OPEN = new ConcurrentHashMap<>();
 
     static void init() {
-        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> OPEN.remove(h.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((h, s) -> OPEN.remove(h.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> OPEN.clear());
         CommandRegistrationCallback.EVENT.register((d, access, env) -> {
             for (String name : List.of("안내서", "도움말", "guide")) {

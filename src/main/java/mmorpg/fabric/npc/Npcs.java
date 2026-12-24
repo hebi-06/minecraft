@@ -82,7 +82,7 @@ public final class Npcs {
             if (now % 20 == 5) QuestMarkers.tick(server, now); // 2026-12-22 머리 위 큰 "!" · "?" (그 사람에게만)
             lookTick(server);
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TOOL_TAP.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> TOOL_TAP.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             TOOL_TAP.clear();
             NEAR_SINCE.clear();

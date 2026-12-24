@@ -38,7 +38,7 @@ public final class Forms {
     public static void init() {
         FormNet.register();
         ServerPlayNetworking.registerGlobalReceiver(FormNet.ResponsePayload.TYPE, (payload, context) -> respond(context.player(), payload));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> forget(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             PENDING.clear();
             BUSY_UNTIL.clear();

@@ -146,7 +146,7 @@ public final class VanillaFirstPerson {
 
     /** VanillaSupport.init: 나가면 동작 이름을 지움 */
     static void init() {
-        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.player.getUUID()));
+        net.fabricmc.fabric.api.networking.v1.mmorpg.fabric.RpgLeave.register((handler, server) -> forget(handler.player.getUUID()));
         // 2026-12-22 단검을 쥔 팔 (FpArms): 단검을 들고 있는 동안 왼손 칸에 팔 아이템 — 4틱마다 맞춤 (손 칸을 바꿀 때는 onSlot 에서 바로)
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % 4 == 0) FpArms.tickHold(server);

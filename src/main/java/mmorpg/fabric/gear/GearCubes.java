@@ -94,7 +94,7 @@ public final class GearCubes {
 
     /** ArmorSystem.init */
     static void init() {
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> flush(handler.player));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> flush(handler.player));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) flush(p);
             OPENING.clear();

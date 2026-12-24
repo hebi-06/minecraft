@@ -144,7 +144,7 @@ public final class VanillaRig {
             skinOf(h.player);
             if ("1".equals(mmorpg.fabric.Props.get(h.player, SELF_KEY))) SELF.add(h.player.getUUID());
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> {
+        mmorpg.fabric.RpgLeave.register((h, s) -> {
             Rig r = RIGS.remove(h.player.getUUID());
             if (r != null) r.destroy();
             SKINS.remove(h.player.getUUID());

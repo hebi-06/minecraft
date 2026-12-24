@@ -727,7 +727,7 @@ public final class Nav {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (Tasks.now() % 2 == 0) navTick(server);
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forgetNav(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> forgetNav(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             STATES.clear();
             lastError = "";

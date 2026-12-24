@@ -144,7 +144,7 @@ public final class GearAdmin {
 
     public static void init() {
         CommandRegistrationCallback.EVENT.register((d, access, env) -> register(d));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> STATE.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> STATE.remove(handler.player.getUUID()));
     }
 
     static boolean op(CommandSourceStack s) {

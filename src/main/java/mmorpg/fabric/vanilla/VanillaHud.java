@@ -111,7 +111,7 @@ public final class VanillaHud {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) tick(sp);
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+        mmorpg.fabric.RpgLeave.register((handler, server) -> {
             STATES.remove(handler.player.getUUID());
             COOLDOWNS.remove(handler.player.getUUID());
             READY.remove(handler.player.getUUID());

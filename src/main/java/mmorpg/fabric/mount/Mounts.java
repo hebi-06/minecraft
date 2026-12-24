@@ -113,7 +113,7 @@ public final class Mounts {
         Loot.mounted = Riding::isMounted; // 탈것에 탄 동안 지속 피해로 잡아도 잡은 것이 아님
         ServerTickEvents.END_SERVER_TICK.register(Mounts::tick);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.player));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> forget(handler.player));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ACTIVE.clear();
             GONE_AT.clear();

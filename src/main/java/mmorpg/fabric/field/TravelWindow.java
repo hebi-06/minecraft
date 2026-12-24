@@ -53,7 +53,7 @@ public final class TravelWindow {
     static final double PIN_REACH = 30;
 
     static {
-        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> OPEN.remove(h.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((h, s) -> OPEN.remove(h.player.getUUID()));
     }
 
     private static synchronized Map<String, MapMeta> meta() {

@@ -59,7 +59,7 @@ public final class PartyChat {
 
     static void init() {
         ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> onChat(message.signedContent(), sender));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> {
+        mmorpg.fabric.RpgLeave.register((handler, s) -> {
             MODE.remove(handler.player.getUUID());
             LAST.remove(handler.player.getUUID());
         });

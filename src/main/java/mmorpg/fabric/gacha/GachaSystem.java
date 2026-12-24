@@ -121,7 +121,7 @@ public final class GachaSystem {
     public static void init() {
         GachaNet.register();
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> server.execute(() -> sync(handler.player, "", null)));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+        mmorpg.fabric.RpgLeave.register((handler, server) -> {
             Reveal r = REVEALS.remove(handler.player.getUUID());
             if (r != null) announce(handler.player, r, false);
             LAST_PULL.remove(handler.player.getUUID());

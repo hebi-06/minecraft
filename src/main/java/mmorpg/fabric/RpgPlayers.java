@@ -27,7 +27,7 @@ public final class RpgPlayers {
 
     static void init() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> onLeave(handler.player));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> onLeave(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             RpgHealth.onRespawn(newPlayer, alive, oldPlayer.getHealth());
             RpgNet.sync(newPlayer, false);

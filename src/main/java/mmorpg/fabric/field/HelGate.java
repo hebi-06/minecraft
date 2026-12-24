@@ -160,7 +160,7 @@ public final class HelGate {
         ServerTickEvents.END_SERVER_TICK.register(HelGate::tick);
         UseItemCallback.EVENT.register(HelGate::onUse);
         ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> refresh(h.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> leave(h.player));
+        mmorpg.fabric.RpgLeave.register((h, server) -> leave(h.player));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             for (Gate g : new ArrayList<>(GATES.values())) g.end();
             GATES.clear();

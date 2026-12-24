@@ -72,7 +72,7 @@ public final class WeaponPowers {
                 mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] weapon power", e);
             }
         };
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> STATE.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> STATE.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> STATE.clear());
     }
 

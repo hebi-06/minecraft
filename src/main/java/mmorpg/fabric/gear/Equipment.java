@@ -50,7 +50,7 @@ public final class Equipment {
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(Equipment::tick);
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> FORCE.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> FORCE.remove(handler.player.getUUID()));
     }
 
     /** 장비 칸 규칙을 받는 사람: 모드 없는 클라이언트 (또는 시험) · 생존 · 모험 */

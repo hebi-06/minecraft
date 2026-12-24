@@ -91,7 +91,7 @@ public final class ArtifactSystem {
             StatTrees.extraChanged(newPlayer); // 새 몸에 이동 속도 수정자 · 최대 체력
             ArtifactNet.send(newPlayer, false);
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TOTALS.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> TOTALS.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> TOTALS.clear());
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
     }

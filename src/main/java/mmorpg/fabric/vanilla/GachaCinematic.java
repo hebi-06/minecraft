@@ -126,7 +126,7 @@ public final class GachaCinematic {
 
     static void init() {
         ServerTickEvents.END_SERVER_TICK.register(GachaCinematic::tick);
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+        mmorpg.fabric.RpgLeave.register((handler, server) -> {
             RUNS.remove(handler.player.getUUID());
             VanillaGacha.forget(handler.player.getUUID());
         });

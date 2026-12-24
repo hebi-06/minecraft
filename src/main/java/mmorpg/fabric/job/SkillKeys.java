@@ -114,7 +114,7 @@ public final class SkillKeys {
 
     static void init() {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> INPUT.clear());
-        ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> {
+        mmorpg.fabric.RpgLeave.register((h, server) -> {
             INPUT.remove(h.player.getUUID());
             mmorpg.fabric.RpgCombat.forgetPunch(h.player.getUUID());
             mmorpg.fabric.mob.RpgMount.forget(h.player.getUUID());

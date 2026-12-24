@@ -35,15 +35,22 @@ public final class RuneTrade {
         return d == null ? new CompoundTag() : d.copyTag();
     }
 
-    /** 주인 (없으면 null) */
+    /** 주인 (없으면 null) — 2026-12-24 캐릭터마다 ({@link mmorpg.fabric.character.Characters#key}: 1번 캐릭터 = UUID · 그 뒤 = UUID#칸) */
     public static UUID owner(ItemStack st) {
-        String s = tag(st).getStringOr(OWNER, "");
-        if (s.isEmpty()) return null;
+        String s = ownerKey(st);
+        if (s == null) return null;
+        int hash = s.indexOf('#');
         try {
-            return UUID.fromString(s);
+            return UUID.fromString(hash < 0 ? s : s.substring(0, hash));
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    /** 주인 캐릭터 열쇠 (없으면 null) */
+    public static String ownerKey(ItemStack st) {
+        String s = tag(st).getStringOr(OWNER, "");
+        return s.isEmpty() ? null : s;
     }
 
     /** 남은 거래 (적힌 것이 없으면 {@link #DEFAULT}) */
@@ -55,8 +62,8 @@ public final class RuneTrade {
     public static void stamp(ItemStack st, ServerPlayer sp, int trades) {
         if (st == null || st.isEmpty() || sp == null) return;
         CompoundTag t = tag(st);
-        t.putString(OWNER, sp.getUUID().toString());
-        t.putString(NAME, sp.getName().getString());
+        t.putString(OWNER, mmorpg.fabric.character.Characters.key(sp));
+        t.putString(NAME, mmorpg.fabric.character.Characters.label(sp));
         t.putInt(TRADES, Math.max(0, trades));
         st.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
     }
@@ -74,17 +81,36 @@ public final class RuneTrade {
     public static String claim(ServerPlayer sp, ItemStack st) {
         Runes.Rune r = RuneItems.runeOf(st);
         if (r == null || sp == null) return null;
-        UUID o = owner(st);
+        String o = ownerKey(st);
         int t = trades(st);
         if (o == null) {
             stamp(st, sp, t);
             return null;
         }
-        if (o.equals(sp.getUUID())) return null;
+        if (o.equals(mmorpg.fabric.character.Characters.key(sp))) return null;
         String name = r.gradeColor() + r.def().str("name");
         if (t <= 0) return "§c" + name + " §7— " + ownerName(st) + "에게 귀속된 룬입니다 §8(남은 거래 0회)";
         stamp(st, sp, t - 1);
         Notify.notify(sp, "§d룬 거래 §7— " + name + " §7이제 내 룬 §8(남은 거래 " + (t - 1) + "회)", 70);
+        return null;
+    }
+
+    /**
+     * 2026-12-24 창고에서 꺼냄 (사용자 "엔더상자에서 다른 캐릭터로 룬 스킬을 움기면 거래 횟수가 하나 없어지게, 원래 캐릭터에서 꺼내면 거래 횟수 안늘어남 그리고 거래에서 하면 또
+     * 없어지게"): 같은 사람의 다른 캐릭터 룬이면 거래 1회를 쓰고 이 캐릭터의 것으로 (알림), 남은 거래가 없으면 막힘 (막힌 글 — 되면 null, st 를 바꿈). 주인이 없거나 이
+     * 캐릭터 · 다른 사람의 룬이면 그대로 (다른 사람의 룬은 스킬 칸에 올릴 때 — {@link #claim})
+     */
+    public static String claimFromStorage(ServerPlayer sp, ItemStack st) {
+        Runes.Rune r = RuneItems.runeOf(st);
+        if (r == null || sp == null) return null;
+        String o = ownerKey(st);
+        String me = mmorpg.fabric.character.Characters.key(sp);
+        if (o == null || o.equals(me) || !sp.getUUID().equals(owner(st))) return null;
+        int t = trades(st);
+        String name = r.gradeColor() + r.def().str("name");
+        if (t <= 0) return "§c" + name + " §7— " + ownerName(st) + "에게 귀속된 룬이라 다른 캐릭터로 옮길 수 없습니다 §8(남은 거래 0회)";
+        stamp(st, sp, t - 1);
+        Notify.notify(sp, "§d룬 거래 §7— 다른 캐릭터의 " + name + " §7을 꺼냄 · 이제 이 캐릭터의 룬 §8(남은 거래 " + (t - 1) + "회)", 80);
         return null;
     }
 

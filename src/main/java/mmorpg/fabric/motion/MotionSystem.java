@@ -44,7 +44,7 @@ public final class MotionSystem {
     public static void init() {
         MotionNet.register();
         SwingLook.init();
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> forget(handler.player.getUUID()));
     }
 
     public static void forget(UUID id) {

@@ -71,7 +71,7 @@ public final class QuestSystem {
             }
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Quests.stateOf(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+        mmorpg.fabric.RpgLeave.register((handler, server) -> {
             Quests.forgetQuestPlayer(handler.player.getUUID());
             Loot.forgetLoot(handler.player.getUUID());
         });

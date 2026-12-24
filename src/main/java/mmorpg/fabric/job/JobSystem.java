@@ -133,7 +133,7 @@ public final class JobSystem {
             dropHidden(handler.player);
             JobTraits.sendGauge(handler.player, true);
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+        mmorpg.fabric.RpgLeave.register((handler, server) -> {
             SENT.remove(handler.player.getUUID());
             JobTraits.forget(handler.player.getUUID());
             JobUpgrades.forget(handler.player.getUUID());

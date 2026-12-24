@@ -67,7 +67,7 @@ public final class FireShields {
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(FireShields::tick);
-        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> hide(h.getPlayer().getUUID()));
+        mmorpg.fabric.RpgLeave.register((h, s) -> hide(h.getPlayer().getUUID()));
     }
 
     /** 방패 i 의 가운데 (바다 쪽 한 겹 · 줄 1 높이) */

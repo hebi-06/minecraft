@@ -143,7 +143,7 @@ public final class VanillaCosmetics {
     static void init() {
         load();
         ServerPlayConnectionEvents.JOIN.register((h, s, server) -> changed(h.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> forget(h.player, server));
+        mmorpg.fabric.RpgLeave.register((h, server) -> forget(h.player, server));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> changed(newPlayer));
         ServerTickEvents.END_SERVER_TICK.register(VanillaCosmetics::tick);
     }

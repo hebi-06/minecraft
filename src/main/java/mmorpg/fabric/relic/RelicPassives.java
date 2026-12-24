@@ -138,7 +138,7 @@ public final class RelicPassives {
             necklace(sp);
         };
         ServerTickEvents.END_SERVER_TICK.register(RelicPassives::tick);
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+        mmorpg.fabric.RpgLeave.register((handler, server) -> {
             STATES.remove(handler.player.getUUID());
             HORN.remove(handler.player.getUUID());
         });

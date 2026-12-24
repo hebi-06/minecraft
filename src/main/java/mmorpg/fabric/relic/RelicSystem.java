@@ -125,7 +125,7 @@ public final class RelicSystem {
             StatTrees.extraChanged(newPlayer);
             RelicNet.send(newPlayer, false);
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> BOARDS.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> BOARDS.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> BOARDS.clear());
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
         RelicPassives.init();

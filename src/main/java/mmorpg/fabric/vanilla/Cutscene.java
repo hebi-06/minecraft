@@ -194,6 +194,13 @@ public final class Cutscene {
             return viewers.size();
         }
 
+        /**
+         * 2026-12-24 (2) 띠 없이 (서재의 책 — 사용자 "책은 3D로 아이콘은 그 위에 2D로": 사진처럼 장면만 · 위아래 검은 띠 · 보스 막대 없음). 아래 안내는 {@link #bar} 로 그냥 글
+         */
+        public void plain() {
+            if (band != null) band.removeAllPlayers();
+        }
+
         /** 2026-12-24 서재의 책 (quest.BookScene): 위 띠 글을 바꿈 (그 뒤 건너뛰기 안내로 되돌리지 않음) */
         public void band(Component name) {
             if (band != null && name != null) band.setName(name);
@@ -224,7 +231,7 @@ public final class Cutscene {
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !(entity instanceof ServerPlayer sp
                 && watching(sp) && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)));
         ServerTickEvents.END_SERVER_TICK.register(server -> tick());
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+        mmorpg.fabric.RpgLeave.register((handler, server) -> {
             Run r = WATCH.remove(handler.player.getUUID());
             if (r != null) {
                 r.viewers.remove(handler.player.getUUID());

@@ -1,0 +1,79 @@
+{
+  "textures": {
+    "cover": "rpg:item/theater/book/cover",
+    "leather": "rpg:item/theater/book/leather",
+    "particle": "rpg:item/theater/book/leather"
+  },
+  "gui_light": "front",
+  "elements": [
+    {
+      "from": [
+        8.0,
+        8.02,
+        -3
+      ],
+      "to": [
+        24.0,
+        9.02,
+        19
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#leather"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#leather"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#leather"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#leather"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#cover"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#leather"
+        }
+      }
+    }
+  ]
+}

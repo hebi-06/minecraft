@@ -159,7 +159,7 @@ public final class DuelSystem {
             ServerPlayer from = Duels.attackerOf(source);
             endDuel(dead.getUUID(), from != null && from.getUUID().equals(d.partner()) ? "defeat" : "fell", dead.getPlainTextName());
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> onLeave(handler.player));
+        mmorpg.fabric.RpgLeave.register((handler, s) -> onLeave(handler.player));
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             long now = Tasks.now();
             if (now % 10 == 0) tick(s);

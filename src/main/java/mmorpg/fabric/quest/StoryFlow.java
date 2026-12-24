@@ -60,7 +60,7 @@ public final class StoryFlow {
         MEMORY.put(StoryQuests.stepId("c3", 9), 4);
         MEMORY.put(StoryQuests.stepId("c4", 15), 5);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> JOINED.put(handler.player.getUUID(), Tasks.now()));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> JOINED.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> JOINED.remove(handler.player.getUUID()));
         ServerTickEvents.END_SERVER_TICK.register(StoryFlow::tick);
         // 목표를 채움 · 받음 · 끝냄 (앞의 훅을 이어 부름)
         BiConsumer<ServerPlayer, Quest> prevReady = Quests.onReady;

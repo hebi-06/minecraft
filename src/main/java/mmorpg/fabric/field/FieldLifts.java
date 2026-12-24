@@ -40,7 +40,7 @@ public final class FieldLifts {
 
     static void init() {
         ServerTickEvents.END_SERVER_TICK.register(FieldLifts::tick);
-        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> {
+        mmorpg.fabric.RpgLeave.register((h, s) -> {
             HOLD.remove(h.player.getUUID());
             ARRIVED.remove(h.player.getUUID());
         });

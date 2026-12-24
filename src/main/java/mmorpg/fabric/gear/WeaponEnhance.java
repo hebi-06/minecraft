@@ -45,7 +45,7 @@ public final class WeaponEnhance {
                 if (w != null) remember(sp, w.id(), of(sp.getMainHandItem()));
             }
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> RECENT.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> RECENT.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> RECENT.clear());
     }
 

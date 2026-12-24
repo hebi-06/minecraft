@@ -32,7 +32,7 @@ public final class FieldFog {
 
     static void init() {
         ServerTickEvents.END_SERVER_TICK.register(FieldFog::tick);
-        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> SAFE.remove(h.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((h, s) -> SAFE.remove(h.player.getUUID()));
     }
 
     private static void tick(MinecraftServer server) {

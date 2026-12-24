@@ -383,6 +383,11 @@ public final class QuestTalk {
         return out;
     }
 
+    /** 무기 종류 이름 ("sword" → "검") */
+    public static String weaponName(String wt) {
+        return wt == null ? "" : TYPES.obj(wt).strOr("name", wt);
+    }
+
     /** 직업의 무기 (첫 무기 종류 — 없으면 null) */
     public static String jobWeapon(mmorpg.core.Jobs.Job j) {
         return j == null || j.weapons().isEmpty() ? null : j.weapons().get(0);

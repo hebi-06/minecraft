@@ -71,7 +71,7 @@ public final class Trades {
     private static final Map<UUID, Object[]> PENDING = new ConcurrentHashMap<>();
 
     static void init() {
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+        mmorpg.fabric.RpgLeave.register((handler, server) -> {
             PENDING.remove(handler.player.getUUID());
             Session s = ACTIVE.get(handler.player.getUUID());
             if (s != null) cancel(s, handler.player.getUUID(), "§7" + Social.nameOf(handler.player) + " 님이 나가서 거래가 취소되었습니다.");

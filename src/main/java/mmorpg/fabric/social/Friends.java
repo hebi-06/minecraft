@@ -47,7 +47,7 @@ public final class Friends {
     static void init() {
         TYPE = AttachmentRegistry.create(Mmorpg.id("friends"), b -> b.persistent(Codec.STRING.listOf()).copyOnDeath().initializer(List::of));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Tasks.later(40, () -> joined(handler.player)));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> PENDING.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> PENDING.remove(handler.player.getUUID()));
     }
 
     // ------------------------------------------------------------ 목록

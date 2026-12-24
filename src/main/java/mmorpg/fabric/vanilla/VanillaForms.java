@@ -75,7 +75,7 @@ public final class VanillaForms {
 
     static void init() {
         VanillaTalk.init();
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+        mmorpg.fabric.RpgLeave.register((handler, server) -> {
             CHESTS.remove(handler.player.getUUID());
             DIALOGS.remove(handler.player.getUUID());
         });

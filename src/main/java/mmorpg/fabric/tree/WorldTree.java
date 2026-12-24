@@ -185,7 +185,7 @@ public final class WorldTree {
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(WorldTree::tick);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> stopped());
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ASKING.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> ASKING.remove(handler.player.getUUID()));
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
     }
 

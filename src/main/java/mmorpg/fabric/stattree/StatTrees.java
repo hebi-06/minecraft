@@ -77,7 +77,7 @@ public final class StatTrees {
 
     public static void init() {
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> refresh(newPlayer, false));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TOTALS.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> TOTALS.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> TOTALS.clear());
         RpgCombat.addCritBonusHook((sp, w, victim) -> critAdd(sp));
         RpgNet.beforeStatsOpen(sp -> sync(sp, ""));

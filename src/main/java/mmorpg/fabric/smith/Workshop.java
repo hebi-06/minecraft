@@ -160,7 +160,7 @@ public final class Workshop {
         if (inited) return;
         inited = true;
         SmithNet.register();
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SESSIONS.remove(handler.player.getUUID()));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> SESSIONS.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             SESSIONS.clear();
             NPC_WORK.clear();

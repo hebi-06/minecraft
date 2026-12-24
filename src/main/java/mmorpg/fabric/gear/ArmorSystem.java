@@ -85,7 +85,7 @@ public final class ArmorSystem {
             convertLegacy(sp, sp.getEnderChestInventory(), true);
             armorTick(sp);
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+        mmorpg.fabric.RpgLeave.register((handler, server) -> {
             STATE.remove(handler.player.getUUID());
             ArmorPowers.forget(handler.player.getUUID());
         });

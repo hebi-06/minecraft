@@ -75,7 +75,7 @@ public final class VanillaInput {
 
     static void init() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> guide(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> exit(handler.player, false));
+        mmorpg.fabric.RpgLeave.register((handler, server) -> exit(handler.player, false));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer sp) exit(sp, false);
         });

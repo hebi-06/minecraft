@@ -68,7 +68,7 @@ public final class Theater {
     public static int made;
 
     static void init() {
-        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> {
+        mmorpg.fabric.RpgLeave.register((h, s) -> {
             Stage st = STAGES.get(h.getPlayer().getUUID());
             if (st != null) st.end();
         });
