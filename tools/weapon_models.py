@@ -74,10 +74,15 @@ VANILLA_TILT = math.radians(-10.0)
 # BOW_3P_ROLL_DEG (팔 기울기를 뺀 플레이어 공간 — 첫 판 15° · 0° 는 가까운 사진기에서 위 끝이 얼굴 앞 · CI 51456173991), 시위가 뒤,
 # 3인칭 길이 BOW_3P_LEN 픽셀까지 (사람 키 32 — 그보다 길면 줄임, 손잡이 자리 그대로 — 28 은 1.64칸으로 아직 커서 위 끝이 얼굴 높이 · CI 51459633047).
 # 아래 두 축 = rx(+18°) @ (−sin 10°, −cos 30° cos 10°, −sin 30° cos 10°) · rx(+18°) @ (그에 수직인 뒤쪽) (오른팔 공간 — x 왼쪽 · y 아래 · z 뒤, 팔 회전 전)
+# 2026-12-24 (3) 사용자 "활 기울기는 3번째 사진이 마음에 듬" (미리보기 B vanilla — 표시 회전 [5.08, -0.87, 9.96]): 바닐라 활 (thirdperson -80, 260, -40) 이
+# 그림 (활대 = 왼쪽 아래 → 오른쪽 위 · 시위 = 오른쪽 아래) 을 드는 기울기 그대로 — 활대 축 = Q · Dv · (1, 1, 0)/√2 · 시위 = Q · Dv · (1, −1, 0)/√2,
+# 손잡이 (C0) 는 다른 무기와 같은 자리 (HoldTilt 의 축 하나 — 미리보기의 손 자리와 1 · 2 픽셀 차이), 길이 BOW_3P_LEN (바닐라 활 그림의 대각선 × 0.9 ≈ 20).
+# 30° · 10° (쉬는 궁수) 판은 BOW_3P_LEAN_DEG 로 남김
 BOW_3P_LEAN_DEG, BOW_3P_ROLL_DEG = 30.0, 10.0
-BOW_3P_UP = np.array([-0.17365, -0.65897, -0.73185])  # 활대 축 (모델 +y) — 예전 (0.015, -0.996, 0.088)
-BOW_3P_STRING = np.array([0.0, -0.74314, 0.66913])  # 시위 쪽 (모델 +z) — 예전 (-0.173, 0.085, 0.981)
-BOW_3P_LEN = 22.0
+BOW_3P_UP = np.array([0.17299, -0.08453, -0.98129])  # 활대 축 (모델 +y) — 쉬는 궁수 판 (-0.174, -0.659, -0.732)
+BOW_3P_STRING = np.array([0.01513, -0.99596, 0.08846])  # 시위 쪽 (모델 +z) — 쉬는 궁수 판 (0, -0.743, 0.669)
+BOW_3P_LEN = 20.0
+BOW_3P_GRIP = None  # 손잡이 자리를 바꿀 때 (아이템 자리 공간 · 칸 — JAVA_3P_OFFSET 뒤, None = 다른 무기와 같은 자리)
 # 1인칭 활 (2026-12-24 같은 사용자 말 — "1인칭은 활이랑 단검 빼고 만족"): 베드락 1인칭 자세에서 활대 축 둘레로 돌려 시위가 카메라 쪽 (뒤) 에서 바깥 (오른쪽) 으로
 # BOW_FP_OUT 도 (활이 화면 오른쪽에 있어 바로 뒤를 보면 활이 옆으로 서서 가늘게 보임 — 15° 바깥이면 굽은 활대가 보임). 예전: 시위가 왼쪽 (화면 가운데 쪽)
 BOW = ("bow_",)
@@ -306,6 +311,8 @@ def hand_pose(design, geo, fp_meta, k, C0, extent=None):
         # 바닐라 3인칭 (VANILLA_3P · BOW_3P_*): 손잡이를 축으로
         if design.startswith(BOW):
             R_arm = axes_rotation(BOW_3P_UP, BOW_3P_STRING)
+            if BOW_3P_GRIP is not None:
+                grip3 = JAVA_3P_OFFSET + BOW_3P_GRIP
             if extent and s_3p * extent > BOW_3P_LEN:
                 # 길이 상한: 손잡이 (C0) 를 축으로 줄임 — 빛 알갱이 자리 (sig3) 도 같이
                 f = BOW_3P_LEN / (s_3p * extent)
@@ -317,6 +324,8 @@ def hand_pose(design, geo, fp_meta, k, C0, extent=None):
         R_3p = Q.T @ R_arm
         t_3p = grip3 - JAVA_3P_OFFSET - R_3p @ (s_3p * (C0 / 16 - 0.5))
         R_rel = T3J @ Q @ R_3p  # 빛 알갱이 확인 (베드락 자리 = 자바 자리) 이 새 자세를 따르게
+        if design.startswith(BOW) and BOW_3P_GRIP is not None:
+            rel_t = 16 * (T3J @ (Q @ grip3))  # 활 손잡이 자리를 바꿨으면 (BOW_3P_GRIP) 빛 알갱이 자리가 따라가게
     # 동작 중 예전 3인칭 자세로 돌려 잡는 회전 (HoldTilt.java): 오른팔 공간 (Q) 에서 지금 → 예전, 손잡이 자리 (뒤로 잡는 단검은 바꾸지 않아 없음)
     hold = {"type": TYPE_OF_DESIGN.get(design.split("_")[0], design.split("_")[0]), "C": (Q @ R_3p_old) @ (Q @ R_3p).T,
             "grip": Q @ grip3, "changed": not np.allclose(R_3p_old, R_3p, atol=1e-9)}

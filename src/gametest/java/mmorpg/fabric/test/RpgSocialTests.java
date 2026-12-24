@@ -25,11 +25,12 @@ public final class RpgSocialTests {
         h.succeed();
     }
 
-    /** 2026-12-24 처음 안내: 세 걸음 · 걸음마다 연습용 아이템 (갑옷 · 반지 · 아티팩트) · 오른쪽 판 줄 */
+    /** 2026-12-24 처음 안내: 네 걸음 (갑옷 · 반지 · 아티팩트 — 연습용 아이템 · 2026-12-24 (2) 다른 사람과 = Shift + 우클릭 사람 창) · 오른쪽 판 줄 */
     @GameTest(maxTicks = 20)
     public void guideGivesPracticeItems(GameTestHelper h) {
         ServerPlayer sp = RpgEconomyTests.player(h);
-        h.assertTrue(mmorpg.fabric.quest.Guide.STEPS.size() == 3, "three steps");
+        h.assertTrue(mmorpg.fabric.quest.Guide.STEPS.size() == 4, "four steps");
+        h.assertTrue(mmorpg.fabric.quest.Guide.STEPS.get(3).id().equals("people"), "fourth step = people (Shift + right click)");
         String[] ids = {"armor", "accessory", "relic"};
         for (int n = 1; n <= 3; n++) {
             mmorpg.fabric.quest.Guide.testGo(sp, n);

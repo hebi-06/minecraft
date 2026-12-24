@@ -41,7 +41,16 @@ public final class Guide {
                     "장신구 스탯이 더해졌습니다 §7(장비 쪽 총 스펙)"),
             new Step("relic", "아티팩트 판", "Shift + F → 아티팩트 판", "가방의 아티팩트를 누르면 꽂음",
                     "§f아티팩트§7는 3 × 3 판에 꽂는 돌입니다. 같은 계열을 이어 꽂으면 §e단계§7가 켜져 더 강해집니다. §6아티팩트 판 §7→ 가방의 §f아티팩트§7를 누르세요.",
-                    "판에 꽂았습니다 §7— 같은 계열을 이으면 단계가 켜집니다"));
+                    "판에 꽂았습니다 §7— 같은 계열을 이으면 단계가 켜집니다"),
+            // 2026-12-24 (2) 사용자 "Shift + 우클릭 … 이것도 튜토리얼로 알려줘야 함": 다른 플레이어 창 (혼자면 PEOPLE_WAIT 틱 뒤 저절로 넘어감)
+            new Step("people", "다른 사람과", "다른 플레이어에게 Shift + 우클릭", "일반 모드에서 (룬 모드 아님)",
+                    "§f다른 플레이어§7를 §fShift + 우클릭§7하면 그 사람 창이 열립니다 — §f정보 · 친구 · 결투 · 파티 · 거래§7. §e일반 모드§7에서만 열립니다 "
+                            + "(F 로 바꾼 룬 모드에서는 스킬이 나갑니다).",
+                    "사람 창 — 친구 · 결투 · 파티 · 거래"));
+    /** 「다른 사람과」 걸음: 혼자면 이만큼 (틱) 뒤 저절로 끝 */
+    static final int PEOPLE_WAIT = 800;
+    /** 걸음을 시작한 틱 (사람마다 — 저장하지 않음) */
+    private static final java.util.Map<java.util.UUID, Long> STEP_AT = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 0 = 시작 안 함 · 1 ~ STEPS = 하는 중 (그 걸음) · DONE = 끝 */
     public static AttachmentType<Integer> TYPE;
@@ -116,11 +125,12 @@ public final class Guide {
         if (n > STEPS.size()) {
             sp.setAttached(TYPE, DONE);
             QuestTracker.update(sp);
-            Notify.title(sp, "§6§l튜토리얼 끝!", "§f장비 · 장신구 · 아티팩트 — 이제 들판으로", 5, 60, 20);
+            Notify.title(sp, "§6§l튜토리얼 끝!", "§f장비 · 장신구 · 아티팩트 · 사람 창 — 이제 들판으로", 5, 60, 20);
             Notify.say(sp, "§6[튜토리얼] §f끝! §7다시 보려면 §f/튜토리얼");
             return;
         }
         sp.setAttached(TYPE, n);
+        STEP_AT.put(sp.getUUID(), Tasks.now());
         Step s = STEPS.get(n - 1);
         if (give && !met(sp, s) && !hasItem(sp, s)) giveItem(sp, s);
         QuestTracker.update(sp);
@@ -135,6 +145,7 @@ public final class Guide {
             case "armor" -> mmorpg.fabric.gear.ArmorSystem.defense(sp) > 0;
             case "accessory" -> mmorpg.fabric.artifact.ArtifactSystem.worn(sp) > 0;
             case "relic" -> mmorpg.fabric.relic.RelicSystem.board(sp).filled() > 0;
+            case "people" -> sp.getTags().contains(mmorpg.fabric.social.PlayerMenu.SEEN_TAG) || Tasks.now() - STEP_AT.getOrDefault(sp.getUUID(), Tasks.now()) >= PEOPLE_WAIT;
             default -> true;
         };
     }

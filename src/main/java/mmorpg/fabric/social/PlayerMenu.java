@@ -21,11 +21,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * 2026-12-24 플레이어 창 (사용자 피드백 "쉬프트 우클릭으로 상대 플레이어 정보 보고 친추 및 pvp 신청 파티 신청 가능하게"): 다른 플레이어를 Shift + 우클릭하면
  * 그 사람의 레벨 · 직업 · 전투력과 단추 — 정보 자세히 · 친구 신청 (친구면 삭제) · 결투 신청 (하늘 결투장) · 파티 초대 · 거래 신청.
  * 싸우는 중 (방금 맞음 — {@link #QUIET} 틱) 이면 열지 않음 (Shift + 우클릭 스킬 키와 겹치지 않게). 연 틱에는 같은 누름의 아이템 사용 (스킬) 을 쓰지 않음.
+ * 2026-12-24 (2) 사용자 "상대방에게 쉬프트 우클릭임 전투모드에서 말고 일반 모드에서 그리고 이것도 튜토리얼로": 일반 모드에서만 (F 로 바꾼 룬 모드에서는 스킬),
+ * 연 적이 있으면 표 {@link #SEEN_TAG} (튜토리얼 「다른 사람과」 걸음 — quest.Guide).
  */
 public final class PlayerMenu {
     private PlayerMenu() {}
 
     static final int QUIET = 100;
+    /** 플레이어 창을 연 적이 있음 (엔티티 표 — 저장됨, 튜토리얼) */
+    public static final String SEEN_TAG = "rpg_people_seen";
     private static final Map<UUID, Long> OPENED = new ConcurrentHashMap<>();
 
     static void init() {
@@ -34,6 +38,8 @@ public final class PlayerMenu {
                 return InteractionResult.PASS;
             }
             if (!sp.isShiftKeyDown() || target == sp || sp.isSpectator() || target.isSpectator()) return InteractionResult.PASS;
+            // 일반 모드에서만 (룬 모드 = 전투 — Shift + 우클릭은 스킬 키)
+            if (mmorpg.fabric.vanilla.VanillaInput.mode(sp) != mmorpg.fabric.vanilla.VanillaInput.Mode.NORMAL) return InteractionResult.PASS;
             if (Tasks.now() - mmorpg.fabric.skill.Kit.lastHurtTick(sp, null) < QUIET) return InteractionResult.PASS;
             OPENED.put(sp.getUUID(), Tasks.now());
             open(sp, target);
@@ -49,6 +55,7 @@ public final class PlayerMenu {
 
     /** 그 사람 창 */
     public static void open(ServerPlayer sp, ServerPlayer target) {
+        sp.addTag(SEEN_TAG);
         String name = Social.nameOf(target);
         boolean friend = Friends.isFriend(sp, target.getUUID());
         mmorpg.core.Jobs.Job job = mmorpg.fabric.job.JobSystem.job(target);
