@@ -263,16 +263,32 @@ def plants():
                ((1, -1), "allium"), ((-2, -2), "dandelion"), ((4, 1), "poppy"), ((-1, 1), "red_tulip")]
     ax, az = int(math.floor(ACTOR[0])), int(math.floor(ACTOR[2]))
     keep = {(ax, az), (ax - 1, az), (ax, az - 1), (ax - 1, az - 1), (ax + 1, az), (ax, az + 1)}
+    project, _ = camera(70, 1920, 1080)
+
+    def behind_ui(x, z, h):
+        """글 · 단추 · 아래 슬롯 뒤 (화면에서 겹치는 풀 · 꽃은 뺌 — 붉은 꽃이 흰 글 뒤에서 글을 붉게 보이게 했음)"""
+        for yy in (0.1, h):
+            q = project((x + 0.5, yy, z + 0.5))
+            if q is None:
+                continue
+            if 230 <= q[0] <= 900 and 420 <= q[1] <= 740:
+                return True
+            if 1620 <= q[0] <= 1920 and 360 <= q[1] <= 580:
+                return True
+            if 760 <= q[0] <= 1160 and 930 <= q[1] <= 1080:
+                return True
+        return False
+
     for (x, z) in tall:
-        if (x, z) in keep or (x, 0, z) in B:
+        if (x, z) in keep or (x, 0, z) in B or behind_ui(x, z, 1.6):
             continue
         plant(x, z, "tall_grass")
     for (x, z) in grass:
-        if (x, z) in keep or (x, 0, z) in B:
+        if (x, z) in keep or (x, 0, z) in B or behind_ui(x, z, 0.6):
             continue
         plant(x, z, "short_grass" if (x + z) % 3 else "fern")
     for ((x, z), f) in flowers:
-        if (x, z) in keep or (x, 0, z) in B:
+        if (x, z) in keep or (x, 0, z) in B or behind_ui(x, z, 0.6):
             continue
         plant(x, z, f)
 
@@ -403,11 +419,13 @@ TRANSPARENT = ("leaves", "glass", "fence", "lantern", "chain", "grass", "fern", 
                "allium", "tulip", "trapdoor", "door", "potted")
 
 
-def camera(fov_deg, W, H):
+def camera(fov_deg, W, H, eye=None, look=None):
     import numpy as np
+    eye = eye or EYE
+    look = look or LOOK
     fov = math.radians(fov_deg)
-    ex, ey, ez = EYE
-    lx, ly, lz = LOOK
+    ex, ey, ez = eye
+    lx, ly, lz = look
     dx, dy, dz = lx - ex, ly - ey, lz - ez
     yaw = math.atan2(-dx, dz)
     pitch = -math.atan2(dy, math.hypot(dx, dz))
@@ -416,7 +434,7 @@ def camera(fov_deg, W, H):
     u = np.cross(r, f)
     t = math.tan(fov / 2)
     aspect = W / H
-    e = np.array(EYE)
+    e = np.array(eye)
 
     def project(p):
         v = np.array(p) - e
@@ -438,14 +456,18 @@ def box_quads(k):
     state, bl, sl, sx, sy, sz = B[k]
     name = state.split("[")[0]
     thin = name in THIN
-    hgt = 0.5 if ("slab" in name and "bottom" in state) else 1.0
+    y0, y1 = 0.0, 1.0
+    if "slab" in name:
+        y0, y1 = (0.5, 1.0) if "type=top" in state else (0.0, 0.5)
+    elif name in SHORT:
+        y1 = 0.6
     out = []
     for n, quad, shade in QUADS:
         pts = []
         for (qx, qy, qz) in quad:
             px = x + (0.35 + 0.3 * qx if thin else qx * sx)
             pz = z + (0.35 + 0.3 * qz if thin else qz * sz)
-            py = y + qy * sy * hgt
+            py = y + (y0 + (y1 - y0) * qy) * sy
             pts.append((px, py, pz))
         out.append((n, pts, shade))
     return out
@@ -482,10 +504,28 @@ def faces2d(k, project):
     return out
 
 
-def cull(fov_deg=100, W=480, H=270):
-    """카메라에서 (넓은 시야 — 시야를 넓게 한 사람도) 한 점이라도 보이는 블록만 남김 (덮인 블록 · 땅은 버림). 잎 · 유리 · 풀은 뒤를 가리지 않음"""
+INTRO_FROM = (EYE[0] - 0.9, EYE[1] + 0.55, EYE[2] + 1.6)
+INTRO_LOOK = (LOOK[0] - 0.4, LOOK[1] + 0.2, LOOK[2])
+
+
+def cull():
+    """카메라 (멈춘 자리 — 넓은 시야 · 다가오는 길) 에서 한 점이라도 보이는 블록만 남김 (덮인 블록 · 땅은 버림). 잎 · 유리 · 풀은 뒤를 가리지 않음"""
+    keep = set()
+    views = [(EYE, LOOK, 100)]
+    for k in (0.0, 0.35, 0.7):
+        e = tuple(INTRO_FROM[i] + (EYE[i] - INTRO_FROM[i]) * k for i in range(3))
+        l = tuple(INTRO_LOOK[i] + (LOOK[i] - INTRO_LOOK[i]) * k for i in range(3))
+        views.append((e, l, 90))
+    for e, l, fov in views:
+        keep |= visible(e, l, fov)
+    for k in list(B.keys()):
+        if k not in keep:
+            del B[k]
+
+
+def visible(eye, look, fov_deg, W=480, H=270):
     import numpy as np
-    project, _ = camera(fov_deg, W, H)
+    project, _ = camera(fov_deg, W, H, eye, look)
     zb = np.full((H, W), np.inf)
     cache = {}
     keep = set()
@@ -522,9 +562,7 @@ def cull(fov_deg=100, W=480, H=270):
                 break
         if vis:
             keep.add(k)
-    for k in list(B.keys()):
-        if k not in keep:
-            del B[k]
+    return keep
 
 
 # ------------------------------------------------------------------ 글꼴 (rpg:charsel — 아래 슬롯 상자 · 화살표 · 마우스 · 키)

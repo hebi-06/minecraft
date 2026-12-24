@@ -87,11 +87,12 @@ public final class CharSelectScene {
     /** 카메라가 다가오는 틱 · 무대 수명 */
     static final int INTRO = 44, LIFE = 20 * 60 * 60 * 6;
     /** 글 (무대 기준 — 카메라 (0, 1.3, 4.2) 에서 본 사진 자리: 왼쪽 30% · 높이 47 · 55 · 62%) */
-    static final double TX = -1.12, TZ = 1.8, TITLE_Y = 1.27, DETAIL_Y = 1.12, LINE_Y = 0.99, COUNT_Y = 0.76, TEXT_K = 0.62, DETAIL_K = 0.36;
-    /** 오른쪽 단추 (플레이 · 옵션 · 닫기) */
-    static final double BX = 2.34, BZ = 2.2, BTN_Y = 1.45, BTN_GAP = 0.12, BTN_K = 0.3;
-    /** 아래 슬롯 상자 · 화살표 · 키 (카메라 앞 가까이 — 화면 아래 가운데) */
-    static final double SX = 0.05, SY = 0.40, SZ = 3.0, BOX_K = 0.28, ARROW_DX = 0.17, ARROW_K = 0.3, KEY_DY = -0.075, KEY_K = 0.22;
+    static final double TX = -1.12, TZ = 1.8, TITLE_Y = 1.33, DETAIL_Y = 1.19, LINE_Y = 1.0, COUNT_Y = 0.78, TEXT_K = 0.74, DETAIL_K = 0.44;
+    /** 오른쪽 단추 (플레이 · 옵션 · 닫기 — CI 51623045577 영상: 글이 작고 바탕이 안 보였음 → 크게 · 진하게) */
+    static final double BX = 2.26, BZ = 2.2, BTN_Y = 1.47, BTN_GAP = 0.15, BTN_K = 0.42;
+    static final int BTN_BG = 0xB0181818;
+    /** 아래 슬롯 상자 · 화살표 · 키 (카메라 앞 가까이 — 화면 아래 가운데 · 키는 화살표 바깥 옆) */
+    static final double SX = 0.05, SY = 0.44, SZ = 3.0, BOX_K = 0.28, ARROW_DX = 0.17, ARROW_K = 0.3, KEY_DX = 0.085, KEY_DY = 0.008, KEY_K = 0.25;
     /** 자물쇠 그림 (잠긴 칸 — 배우 자리) */
     static final double LOCK_K = 1.1;
     static final FontDescription FONT = new FontDescription.Resource(Mmorpg.rpg("charsel"));
@@ -303,8 +304,8 @@ public final class CharSelectScene {
         arrowR = text("", SX + ARROW_DX, SY + 0.012, SZ, 0);
         setText(arrowL, glyphs(ARROW_L, WHITE));
         setText(arrowR, glyphs(ARROW_R, WHITE));
-        Prop ka = text("", SX - ARROW_DX, SY + KEY_DY, SZ, 0);
-        Prop kd = text("", SX + ARROW_DX, SY + KEY_DY, SZ, 0);
+        Prop ka = text("", SX - ARROW_DX - KEY_DX, SY + KEY_DY, SZ, 0);
+        Prop kd = text("", SX + ARROW_DX + KEY_DX, SY + KEY_DY, SZ, 0);
         setText(ka, glyphs(KEY_A, WHITE));
         setText(kd, glyphs(KEY_D, WHITE));
         int t0 = INTRO - 14;
@@ -332,7 +333,7 @@ public final class CharSelectScene {
     private Prop button(double y) {
         Prop p = stage.text("", BX, y, BZ, 0);
         if (p.e instanceof TextDisplayElement t) {
-            t.setBackground(0x70101010);
+            t.setBackground(BTN_BG);
             t.setShadow(false);
         }
         return p;
@@ -374,7 +375,7 @@ public final class CharSelectScene {
         if (s.kind() == Kind.LOCKED) {
             actor.scaleTo(0.01F);
             lock.scale(t, 8, LOCK_K, Ease.BACK);
-            if (!first) stage.fx(ParticleTypes.POOF, a[0], 1.0, a[2], 14, 0.3, 0.6, 0.3, 0.02);
+            if (!first) sparkle(0xF2C85A, 8);
         } else {
             lock.scale(t, 4, 0, Ease.IN);
             actor.scaleTo(1F);
@@ -382,13 +383,19 @@ public final class CharSelectScene {
                 held = s.weapon();
                 actor.holdMain(held);
             }
-            if (!first) {
-                stage.fx(ParticleTypes.POOF, a[0], 0.9, a[2], 10, 0.3, 0.5, 0.3, 0.02);
-                stage.fx(ParticleTypes.END_ROD, a[0], 1.0, a[2], 6, 0.35, 0.6, 0.35, 0.02);
-            }
+            if (!first) sparkle(0xFFE6A0, 10);
             if (s.kind() == Kind.CHAR) actor.play("st_salute", 1.1F);
         }
         buttons();
+    }
+
+    /**
+     * 배우 둘레 작은 빛 (금빛 가루 · 불꽃놀이 불티 — CI 51623045577 영상: 흰 연기 · 막대 빛은 카메라 가까이에서 큰 흰 덩이로 보였음)
+     */
+    private void sparkle(int rgb, int n) {
+        double[] a = lobby.actor;
+        stage.fx(new net.minecraft.core.particles.DustParticleOptions(rgb, 0.7F), a[0], 1.0, a[2], n, 0.22, 0.55, 0.22, 0);
+        stage.fx(ParticleTypes.FIREWORK, a[0], 1.1, a[2], Math.max(2, n / 3), 0.18, 0.45, 0.18, 0.01);
     }
 
     private static void setText(Prop p, Component c) {
@@ -557,19 +564,18 @@ public final class CharSelectScene {
     public void celebrate(boolean opened) {
         double[] a = lobby.actor;
         if (opened) {
-            stage.fx(ParticleTypes.TOTEM_OF_UNDYING, a[0], 1.0, a[2], 30, 0.3, 0.5, 0.3, 0.3);
+            stage.fx(ParticleTypes.TOTEM_OF_UNDYING, a[0], 1.0, a[2], 18, 0.25, 0.45, 0.25, 0.22);
             stage.sound("block.chain.break", a[0], 1.0, a[2], 1.0, 1.0);
-        } else {
-            stage.fx(ParticleTypes.END_ROD, a[0], 1.0, a[2], 18, 0.35, 0.7, 0.35, 0.05);
         }
+        sparkle(0xFFD45C, 16);
         stage.sound("entity.player.levelup", a[0], 1.0, a[2], 0.8, 1.2);
     }
 
     /** 지운 연출: 배우가 연기로 흩어짐 */
     public void vanish() {
         double[] a = lobby.actor;
-        stage.fx(ParticleTypes.LARGE_SMOKE, a[0], 1.0, a[2], 24, 0.3, 0.6, 0.3, 0.02);
-        stage.fx(ParticleTypes.POOF, a[0], 1.0, a[2], 20, 0.3, 0.6, 0.3, 0.05);
+        stage.fx(ParticleTypes.LARGE_SMOKE, a[0], 0.9, a[2], 10, 0.2, 0.5, 0.2, 0.01);
+        stage.fx(new net.minecraft.core.particles.DustParticleOptions(0x6A6470, 0.9F), a[0], 1.0, a[2], 20, 0.22, 0.6, 0.22, 0);
         stage.sound("block.fire.extinguish", a[0], 1.0, a[2], 0.8, 0.8);
     }
 
@@ -582,7 +588,8 @@ public final class CharSelectScene {
             Slot s = slot();
             actor.play(s.kind() == Kind.EMPTY ? "st_cheer" : "st_salute", 1.0F);
             double[] a = lobby.actor;
-            stage.fx(ParticleTypes.END_ROD, a[0], 1.0, a[2], 14, 0.35, 0.7, 0.35, 0.04);
+            sparkle(0xFFD45C, 18);
+            stage.on(stage.t() + 10, () -> sparkle(0xFFF2C0, 12));
             stage.sound("ui.toast.challenge_complete", a[0], 1.0, a[2], 0.6, 1.2);
             stage.sound("block.beacon.activate", a[0], 1.0, a[2], 0.8, 1.4);
             for (Prop p : new Prop[] {title, detail, line, countText, play, option, back, box, arrowL, arrowR}) {
