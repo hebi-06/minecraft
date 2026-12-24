@@ -308,19 +308,17 @@ public final class BoardWindow {
             if (q == null) return;
             String s = Quests.statusOf(sp, q);
             if (s.equals("available")) {
-                Quests.accept(sp, q);
+                QuestBoard.accept(sp, q);
                 render();
                 return;
             }
             if (s.equals("ready")) {
-                Quest.Reward r = QuestRewards.rewardFor(sp, q);
-                if (!Quests.finish(sp, q, r)) {
+                if (!QuestBoard.turnIn(sp, q)) {
                     Notify.notify(sp, "§c가져올 것이 모자랍니다 §8(" + Quests.objectiveOf(sp, q) + ")");
                     SkillFx.playFor(sp, "note.bass", 0.8, 0.8);
                     render();
                     return;
                 }
-                QuestBoard.startCooldown(sp, q);
                 // 한 번 의뢰는 게시판에서 사라짐 → 다음 종이를 고름
                 sel = q.repeat ? q.id : null;
                 Tasks.later(0, () -> {

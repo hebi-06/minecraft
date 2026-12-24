@@ -118,7 +118,8 @@ public final class RpgNationMonsterTests {
             h.assertTrue(GearItems.byId("rpg:loot_" + key) != null && Loot.dropItemIds().contains("rpg:loot_" + key), key + " loot item");
             h.assertTrue(Monsters.soundOf(k.windupSound()) != null && Monsters.soundOf(k.hitSound()) != null, key + " sounds " + k.windupSound() + " / " + k.hitSound());
             Quest rep = Quests.getQuest(SideQuests.repeatId(key));
-            h.assertTrue(rep != null && rep.repeat && rep.afterStep == 0 && rep.minLevel == (int) rq.obj(key).num("minLevel") && rep.target.equals("rpg:loot_" + key),
+            if (mmorpg.fabric.quest.QuestBoard.retiresInn()) h.assertTrue(rep == null, key + " inn repeat quest retired (게시판)"); // 2026-12-24
+            else h.assertTrue(rep != null && rep.repeat && rep.afterStep == 0 && rep.minLevel == (int) rq.obj(key).num("minLevel") && rep.target.equals("rpg:loot_" + key),
                     key + " repeat quest opens by level " + (rep == null ? null : rep.minLevel));
         }
         Monsters.Kind kappa = Monsters.kind("kappa");

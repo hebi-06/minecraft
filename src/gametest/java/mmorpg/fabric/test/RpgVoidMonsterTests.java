@@ -106,7 +106,8 @@ public final class RpgVoidMonsterTests {
             h.assertTrue(GearItems.byId("rpg:loot_" + key) != null && Loot.dropItemIds().contains("rpg:loot_" + key), key + " loot item");
             h.assertTrue(Monsters.soundOf(k.windupSound()) != null && Monsters.soundOf(k.hitSound()) != null, key + " sounds " + k.windupSound() + " / " + k.hitSound());
             Quest rep = Quests.getQuest(SideQuests.repeatId(key));
-            h.assertTrue(rep != null && rep.repeat && rep.afterStep == 0 && rep.minLevel == (int) rq.obj(key).num("minLevel") && rep.target.equals("rpg:loot_" + key),
+            if (mmorpg.fabric.quest.QuestBoard.retiresInn()) h.assertTrue(rep == null, key + " inn repeat quest retired (게시판)"); // 2026-12-24
+            else h.assertTrue(rep != null && rep.repeat && rep.afterStep == 0 && rep.minLevel == (int) rq.obj(key).num("minLevel") && rep.target.equals("rpg:loot_" + key),
                     key + " repeat quest opens by level " + (rep == null ? null : rep.minLevel));
         }
         h.assertTrue(Monsters.kind("void_leaper").traits().leap() != null && Monsters.kind("void_leaper").pack() != null
@@ -168,8 +169,10 @@ public final class RpgVoidMonsterTests {
     @GameTest(environment = "mmorpg:void_data", maxTicks = 40)
     public void voidRepeatQuestsByLevel(GameTestHelper h) {
         ServerPlayer sp = player(h, 1.5, 2, 1.5, 0);
-        Quest leaper = Quests.getQuest(SideQuests.repeatId("void_leaper"));
-        Quest behemoth = Quests.getQuest(SideQuests.repeatId("void_behemoth"));
+        // 2026-12-24 반복 의뢰는 섬 게시판으로 — 불 나라 게시판의 도약충 처치 · 공허 섬 어귀 게시판의 거수 처치 (QuestBoard)
+        boolean board = mmorpg.fabric.quest.QuestBoard.retiresInn();
+        Quest leaper = Quests.getQuest(board ? mmorpg.fabric.quest.QuestBoard.ID_PREFIX + "shieldwall_1" : SideQuests.repeatId("void_leaper"));
+        Quest behemoth = Quests.getQuest(board ? mmorpg.fabric.quest.QuestBoard.ID_PREFIX + "rift_1" : SideQuests.repeatId("void_behemoth"));
         sp.setExperienceLevels(leaper.minLevel - 1);
         h.assertTrue("level".equals(Quests.lockReason(sp, leaper)), "locked below level " + leaper.minLevel + ": " + Quests.lockReason(sp, leaper));
         sp.setExperienceLevels(leaper.minLevel);

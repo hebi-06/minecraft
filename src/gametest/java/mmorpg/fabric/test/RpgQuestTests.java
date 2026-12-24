@@ -15,10 +15,12 @@ import mmorpg.fabric.RpgItems;
 import mmorpg.fabric.RpgPlayers;
 import mmorpg.fabric.gear.GearItems;
 import mmorpg.fabric.npc.NpcData;
+import mmorpg.fabric.quest.BoardWindow;
 import mmorpg.fabric.quest.Loot;
 import mmorpg.fabric.quest.MainNpcs;
 import mmorpg.fabric.quest.MainQuests;
 import mmorpg.fabric.quest.Quest;
+import mmorpg.fabric.quest.QuestBoard;
 import mmorpg.fabric.quest.QuestRewards;
 import mmorpg.fabric.quest.QuestSystem;
 import mmorpg.fabric.quest.QuestTalk;
@@ -558,52 +560,84 @@ public final class RpgQuestTests {
                 "bandit step · ymir step");
         for (int n = 33; n <= 51; n++) h.assertTrue(MainQuests.mainNpcByNumber(n) != null, "main NPC " + n);
         Quest rep = Quests.getQuest(SideQuests.repeatId("scarecrow"));
-        h.assertTrue(rep != null && rep.requires.equals(StoryQuests.firstMobStep("scarecrow")), "scarecrow repeat after " + (rep == null ? null : rep.requires));
+        if (mmorpg.fabric.quest.QuestBoard.retiresInn()) h.assertTrue(rep == null, "inn repeat quests retired (게시판)"); // 2026-12-24
+        else h.assertTrue(rep != null && rep.requires.equals(StoryQuests.firstMobStep("scarecrow")), "scarecrow repeat after " + (rep == null ? null : rep.requires));
         h.succeed();
     }
 
-    /** 반복 의뢰: 메인 이야기 (2026-12-21 새 이야기) 에서 그 몬스터를 처음 잡는 단계를 끝내면 열림, 경험치 제한, 받자마자 보고 · 다시 받기 */
-    @GameTest(maxTicks = 40)
+    /**
+     * 2026-12-24 의뢰 게시판 (QuestBoard — 사용자 "반복퀘는 게시판에 2개씩만 … 나머지는 휘발성 … 반복퀘는 보상이 짜고 10분에 한번"): 게시판마다 반복 의뢰 둘,
+     * 반복 의뢰는 한 번 의뢰보다 짬 · 받기 → 전리품 → 보고 → 10분 기다림 · 경험치 제한 (그 몬스터 xpUntil), 한 번 의뢰는 끝내면 게시판에서 빠짐, 보스 의뢰는 골드 · 룬 뽑기권.
+     * (예전 여관 주인의 반복 의뢰는 거둠 — QuestBoard.retiresInn)
+     */
+    @GameTest(maxTicks = 60)
     public void repeatQuestUnlocks(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        Mannequin ingrid = mainNpc(h, SideQuests.REPEAT_GIVER, new Vec3(3.5, 2, 3.5));
-        Forms.HEADLESS.add(sp.getUUID());
         try {
-            Quest rep = Quests.getQuest(SideQuests.repeatId("scarecrow"));
-            String first = StoryQuests.firstMobStep("scarecrow");
-            h.assertTrue(rep != null && rep.requires.equals(first) && first.equals(StoryQuests.stepId("c1", 1)) && rep.repeat, "repeat def " + (rep == null ? null : rep.requires));
-            h.assertTrue(Quests.statusOf(sp, rep).equals("locked") && Quests.lockReason(sp, rep).equals("requires"), "locked before the story step");
-            // 1장 「마른 밭」 (허수아비 처치) 을 끝낸 저장 데이터
-            Props.set(sp, "rpg:qs", "{\"" + StoryMigrate.KEY + "\":{\"s\":\"d\",\"n\":0,\"c\":1},\"" + first + "\":{\"s\":\"d\",\"n\":0,\"c\":1}}");
-            Quests.forgetQuestPlayer(sp.getUUID());
-            h.assertTrue(Quests.statusOf(sp, rep).equals("available"), "unlocked " + Quests.lockReason(sp, rep));
-            h.assertTrue(status(sp, SideQuests.repeatId("gulon")).equals("locked"), "gulon still locked");
-            h.assertTrue("repeat".equals(Quests.questMark(sp, SideQuests.REPEAT_GIVER)), "repeat mark " + Quests.questMark(sp, SideQuests.REPEAT_GIVER));
+            h.assertTrue(QuestBoard.retiresInn() && Quests.getQuest(SideQuests.repeatId("scarecrow")) == null, "inn repeat quests retired");
+            QuestBoard.Board b = QuestBoard.board("harvest");
+            h.assertTrue(b != null && b.quests().size() == 6, "harvest board 6 quests " + (b == null ? null : b.quests()));
+            for (QuestBoard.Board x : QuestBoard.boards()) {
+                int reps = 0;
+                for (String id : x.quests()) {
+                    Quest q = Quests.getQuest(id);
+                    h.assertTrue(q != null && QuestBoard.isBoard(q) && QuestText.giverName(q).equals(x.name()), "board quest " + id);
+                    if (q.repeat) reps++;
+                }
+                h.assertTrue(reps == 2, x.island() + " two repeat quests " + reps);
+            }
+            Quest once = Quests.getQuest(QuestBoard.ID_PREFIX + "harvest_1");
+            Quest rep = Quests.getQuest(QuestBoard.ID_PREFIX + "harvest_5");
+            Quest boss = Quests.getQuest(QuestBoard.ID_PREFIX + "harvest_4");
+            h.assertTrue(once != null && once.type.equals("kill") && once.target.equals("rpg:scarecrow") && !once.repeat, "once: scarecrow kill");
+            h.assertTrue(rep != null && rep.type.equals("collect") && rep.target.equals("rpg:loot_scarecrow") && rep.repeat, "repeat: straw");
+            h.assertTrue(boss != null && boss.type.equals("boss") && boss.target.equals("scarecrow_king") && boss.reward.gold > 0 && !boss.reward.items.isEmpty(),
+                    "boss: gold · ticket");
+            h.assertTrue(rep.reward.xpPoints < once.reward.xpPoints && rep.reward.emerald < once.reward.emerald && once.reward.xpPoints < boss.reward.xpPoints,
+                    "repeat stingy " + rep.reward.xpPoints + " < " + once.reward.xpPoints + " < " + boss.reward.xpPoints);
+            sp.setExperienceLevels(1);
+            RpgPlayers.checkLevelUp(sp);
+            h.assertTrue(Quests.statusOf(sp, once).equals("available") && Quests.statusOf(sp, rep).equals("available"), "available at 1");
+            // 반복: 받기 → 전리품 → 보고 → 10분
+            h.assertTrue(QuestBoard.accept(sp, rep), "accept repeat");
+            Inv.give(sp, new ItemStack(GearItems.byId("rpg:loot_scarecrow"), rep.count));
+            h.assertTrue(Quests.statusOf(sp, rep).equals("ready"), "repeat ready " + Quests.statusOf(sp, rep));
+            int money = Inv.money(sp);
+            h.assertTrue(QuestBoard.turnIn(sp, rep), "turn in repeat");
+            h.assertTrue(RpgGearTests.countIn(sp, GearItems.byId("rpg:loot_scarecrow")) == 0 && Inv.money(sp) == money + rep.reward.emerald, "loot taken · silver");
+            long left = QuestBoard.cooldownLeftSec(sp, rep);
+            h.assertTrue(Quests.statusOf(sp, rep).equals("locked") && Quests.lockReason(sp, rep).equals("cooldown") && left > 590 && left <= 600, "10 min cooldown " + left);
+            QuestBoard.clearCooldowns(sp);
+            h.assertTrue(Quests.statusOf(sp, rep).equals("available"), "available again");
+            // 한 번: 끝내면 게시판에서 빠짐
+            h.assertTrue(QuestBoard.accept(sp, once), "accept once");
+            Quests.stateOf(sp).get(once.id).n = once.count;
+            Quests.saveState(sp);
+            h.assertTrue(Quests.statusOf(sp, once).equals("ready"), "once ready " + Quests.statusOf(sp, once));
+            h.assertTrue(QuestBoard.turnIn(sp, once) && Quests.statusOf(sp, once).equals("done") && !BoardWindow.visible(sp, b).contains(once), "once leaves the board");
+            h.assertTrue(BoardWindow.visible(sp, b).contains(rep), "repeat stays");
             // 경험치 제한: 최고 레벨이 xpUntil (8) 이상이면 경험치 없음
             sp.setExperienceLevels(10);
             RpgPlayers.checkLevelUp(sp);
             Quest.Reward rw = QuestRewards.rewardFor(sp, rep);
-            h.assertTrue(rw.xpPoints == 0 && rw.capped.equals("scarecrow") && Quests.rewardText(rep, rw).contains("경험치 없음"), Quests.rewardText(rep, rw));
-            // 전리품을 이미 모아 왔으면 받자마자 보고
-            Inv.give(sp, new ItemStack(GearItems.byId("rpg:loot_scarecrow"), rep.count));
-            int money = Inv.money(sp);
-            QuestTalk.talkLoop(sp, ingrid, null);
-            h.assertTrue(dialogText(sp).contains("몬스터 전리품을 가져오셨나요"), "ingrid greeting " + dialogText(sp));
-            pick(h, sp, "짚단 거두기");
-            nextPages(sp);
-            pick(h, sp, "수락하기");
-            pick(h, sp, "완료 보고");
-            nextPages(sp);
-            pick(h, sp, "확인");
-            h.assertTrue(choices(sp).stream().anyMatch(c -> c.contains("짚단 거두기")), "offered again " + choices(sp));
-            pick(h, sp, "대화 끝내기");
-            h.assertFalse(Forms.pending(sp), "closed");
-            h.assertTrue(RpgGearTests.countIn(sp, GearItems.byId("rpg:loot_scarecrow")) == 0, "loot taken");
-            h.assertTrue(Inv.money(sp) == money + rep.reward.emerald, "emerald " + Inv.money(sp));
-            h.assertTrue(Quests.statusOf(sp, rep).equals("available") && Quests.stateOf(sp).get(rep.id).c == 1, "repeatable");
+            h.assertTrue(rw.xpPoints == 0 && rw.capped.equals("scarecrow"), "xp capped " + rw.xpPoints);
+            // 세계의 게시판을 누르는 상자: Polymer 의 우클릭 메서드를 하나 이상 덮어야 열림 (26.3 판의 메서드 꼴을 기록에 남김)
+            java.util.List<String> sigs = new java.util.ArrayList<>();
+            boolean covered = false;
+            for (java.lang.reflect.Method m : eu.pb4.polymer.virtualentity.api.elements.VirtualElement.InteractionHandler.class.getMethods()) {
+                sigs.add(m.getName() + java.util.Arrays.toString(m.getParameterTypes()));
+                if (!m.getName().startsWith("interact")) continue;
+                try {
+                    covered |= QuestBoard.Click.class.getMethod(m.getName(), m.getParameterTypes()).getDeclaringClass() == QuestBoard.Click.class;
+                } catch (NoSuchMethodException e) {
+                    // 없는 꼴
+                }
+            }
+            mmorpg.fabric.Mmorpg.LOG.info("[test] InteractionHandler methods: {}", sigs);
+            h.assertTrue(covered, "board click covers a right-click method " + sigs);
+            mmorpg.fabric.Mmorpg.LOG.info("[test] quest board: {} boards · repeat cooldown {}s", QuestBoard.boards().size(), left);
         } finally {
-            Forms.HEADLESS.remove(sp.getUUID());
-            ingrid.discard();
+            QuestBoard.clearCooldowns(sp);
         }
         done(h, sp);
     }
@@ -1133,7 +1167,7 @@ public final class RpgQuestTests {
         h.assertTrue(!now.containsKey(c3) && Quests.nextMain(sp) != null && Quests.nextMain(sp).id.equals(c3), "next: chapter 3 " + Quests.nextMain(sp));
         h.assertTrue(status(sp, c3).equals("available"), "chapter 3 available " + status(sp, c3));
         h.assertTrue(Props.get(sp, "rpg:qs").contains(StoryMigrate.KEY), "migration saved");
-        h.assertTrue(status(sp, SideQuests.repeatId("worm_larva")).equals("available") && status(sp, SideQuests.repeatId("crab")).equals("locked"),
+        if (!mmorpg.fabric.quest.QuestBoard.retiresInn()) h.assertTrue(status(sp, SideQuests.repeatId("worm_larva")).equals("available") && status(sp, SideQuests.repeatId("crab")).equals("locked"),
                 "repeat quests by chapter " + status(sp, SideQuests.repeatId("worm_larva")) + " " + status(sp, SideQuests.repeatId("crab")));
         h.assertTrue(mmorpg.fabric.quest.Memories.of(sp) == 4 && mmorpg.fabric.quest.Memories.has(sp, 3) && !mmorpg.fabric.quest.Memories.has(sp, 4),
                 "memories " + mmorpg.fabric.quest.Memories.of(sp));

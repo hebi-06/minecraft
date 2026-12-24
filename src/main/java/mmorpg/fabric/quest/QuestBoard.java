@@ -84,14 +84,19 @@ public final class QuestBoard {
         return CFG != null && CFG.truthy("retireInn");
     }
 
+    static List<Obj> objs(Obj o, String key) {
+        List<Obj> l = o == null ? null : o.objsOrNull(key);
+        return l == null ? List.of() : l;
+    }
+
     public static List<Board> boards() {
         List<Board> b = boards;
         if (b != null) return b;
         List<Board> out = new ArrayList<>();
         if (CFG != null) {
-            for (Obj o : CFG.objs("boards")) {
+            for (Obj o : objs(CFG, "boards")) {
                 List<String> ids = new ArrayList<>();
-                for (Obj q : o.objs("quests")) ids.add(ID_PREFIX + q.str("id"));
+                for (Obj q : objs(o, "quests")) ids.add(ID_PREFIX + q.str("id"));
                 out.add(new Board(o.str("island"), o.str("stone"), o.str("name"), List.copyOf(ids)));
             }
         }
@@ -136,11 +141,11 @@ public final class QuestBoard {
         if (CFG == null) return out;
         Obj xp = CFG.obj("xp");
         Obj sv = CFG.obj("silver");
-        List<Obj> bs = CFG.objs("boards");
+        List<Obj> bs = objs(CFG, "boards");
         for (int bi = 0; bi < bs.size(); bi++) {
             Obj b = bs.get(bi);
             String island = b.str("island");
-            List<Obj> qs = b.objs("quests");
+            List<Obj> qs = objs(b, "quests");
             for (int i = 0; i < qs.size(); i++) {
                 Obj o = qs.get(i);
                 boolean repeat = "repeat".equals(o.str("kind"));
@@ -176,10 +181,9 @@ public final class QuestBoard {
                 double frac = repeat ? xp.numOr("repeat", 0.05) : boss ? xp.numOr(o.truthy("world") ? "world" : "boss", 1) : xp.numOr("kill", 0.35);
                 int s = (int) Math.max(1, Math.round(silver));
                 JsonObject reward = J.o("emerald", s, "xp", 0, "points", 0, "weapon", "", "item", JsonNull.INSTANCE, "items", items, "xpPoints", xpPoints(level, frac));
-                if (boss) {
-                    int gold = Economy.mainGold(s, true);
-                    if (gold > 0) reward.addProperty("gold", gold);
-                }
+                // 골드: 보스 = 메인 퀘스트 보스 단계와 같은 식, 반복 = 반복 의뢰와 같은 식 (실버 ÷ repeatGoldPer), 처치 = 메인 퀘스트 식
+                int gold = boss ? Economy.mainGold(s, true) : repeat ? Economy.repeatGold(s) : Economy.mainGold(s, false);
+                if (gold > 0) reward.addProperty("gold", gold);
                 J.put(q, "reward", reward, "minLevel", Math.max(1, level - (boss ? 5 : repeat ? 2 : 3)));
                 out.add(q);
             }
@@ -352,26 +356,74 @@ public final class QuestBoard {
             title.setShadow(true);
             title.setViewRange(0.6F);
             addElement(title);
-            InteractionElement hit = new InteractionElement(new VirtualElement.InteractionHandler() {
-                @Override
-                public void interact(ServerPlayer player, InteractionHand hand) {
-                    if (hand == InteractionHand.MAIN_HAND) open(player);
-                }
-
-                @Override
-                public void attack(ServerPlayer player) {
-                    open(player);
-                }
-            });
+            InteractionElement hit = new InteractionElement(new Click(this::open));
             hit.setSize(2.4F, 2.4F);
             addElement(hit);
         }
 
         void open(ServerPlayer player) {
+            // 한 번 누르면 우클릭 · 위치 우클릭이 같이 올 수 있어서 같은 틱 두 번은 한 번으로
+            long now = player.level().getGameTime();
+            Long last = LAST_OPEN.put(player.getUUID(), now);
+            if (last != null && now - last < 4) return;
             Tasks.later(0, () -> {
                 if (!player.isRemoved()) BoardWindow.open(player, board, null);
             });
         }
+
+    }
+
+    /**
+     * 게시판을 누르는 상자 (Polymer 의 InteractionHandler — 26.3 판의 우클릭 메서드 꼴을 여기서 볼 수 없어서 @Override 없이 여러 꼴을 둠:
+     * 있는 것만 불림 · 시험 RpgQuestTests.repeatQuestUnlocks 가 우클릭 메서드를 하나 이상 덮었는지 봄). 좌클릭 (attack) 도 열림
+     */
+    public static final class Click implements VirtualElement.InteractionHandler {
+        final java.util.function.Consumer<ServerPlayer> open;
+
+        public Click(java.util.function.Consumer<ServerPlayer> open) {
+            this.open = open;
+        }
+
+        public void interact(ServerPlayer player, InteractionHand hand) {
+            if (hand == InteractionHand.MAIN_HAND) open.accept(player);
+        }
+
+        public void interactAt(ServerPlayer player, InteractionHand hand, Vec3 pos) {
+            if (hand == InteractionHand.MAIN_HAND) open.accept(player);
+        }
+
+        public void interact(ServerPlayer player, InteractionHand hand, Vec3 pos) {
+            if (hand == InteractionHand.MAIN_HAND) open.accept(player);
+        }
+
+        @Override
+        public void attack(ServerPlayer player) {
+            open.accept(player);
+        }
+    }
+
+    private static final Map<java.util.UUID, Long> LAST_OPEN = new java.util.concurrent.ConcurrentHashMap<>();
+
+
+
+    /** 받기 (게시판 창 · 시험 — 받을 수 있을 때만) */
+    public static boolean accept(ServerPlayer sp, Quest q) {
+        if (sp == null || !isBoard(q) || !Quests.statusOf(sp, q).equals("available")) return false;
+        Quests.accept(sp, q);
+        return true;
+    }
+
+    /** 보고 (게시판 창 · 시험 — 목표를 채웠을 때만): 보상 · 반복 의뢰는 10분 기다림. 가져올 것이 모자라면 false */
+    public static boolean turnIn(ServerPlayer sp, Quest q) {
+        if (sp == null || !isBoard(q) || !Quests.statusOf(sp, q).equals("ready")) return false;
+        if (!Quests.finish(sp, q, QuestRewards.rewardFor(sp, q))) return false;
+        startCooldown(sp, q);
+        return true;
+    }
+
+    /** 시험: 반복 의뢰의 기다림을 지움 */
+    public static void clearCooldowns(ServerPlayer sp) {
+        Props.set(sp, CD_KEY, "{}");
     }
 
     /** 시험 · 사진첩: 게시판 자리 (아직 찾지 않았으면 null) · 세워진 게시판 수 */

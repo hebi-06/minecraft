@@ -116,7 +116,9 @@ public final class RpgMoreMonsterTests {
             Quest rep = Quests.getQuest(SideQuests.repeatId(key));
             // 2026-12-21 새 메인 이야기: 그 몬스터를 처음 잡거나 모으는 단계 뒤 (집게 게 · 그렌델은 이야기에 처치 단계가 없어 크라켄 · 약초 정원 뒤)
             String after = key.equals("crab") ? StoryQuests.stepId("c3", 4) : key.equals("grendel") ? StoryQuests.stepId("c3", 8) : StoryQuests.firstMobStep(key);
-            h.assertTrue(rep != null && rep.repeat && !after.isEmpty() && rep.requires.equals(after) && rep.target.equals("rpg:loot_" + key),
+            // 2026-12-24 반복 의뢰는 섬 게시판으로 (QuestBoard.retiresInn — 여관 주인의 몬스터마다 의뢰는 거둠)
+            if (mmorpg.fabric.quest.QuestBoard.retiresInn()) h.assertTrue(rep == null, key + " inn repeat quest retired (게시판)");
+            else h.assertTrue(rep != null && rep.repeat && !after.isEmpty() && rep.requires.equals(after) && rep.target.equals("rpg:loot_" + key),
                     key + " repeat quest after the story step " + after + " (" + (rep == null ? null : rep.requires) + ")");
         }
         h.assertTrue(perRegion.equals(Map.of("farm", 2, "desert", 2, "sea", 2, "north", 2)), "two per region " + perRegion);
