@@ -149,9 +149,19 @@ public final class Characters {
         return sp != null && SWAP_JOIN.contains(sp.getUUID());
     }
 
-    /** 계정 (시험) */
+    /** 시험: 지금 캐릭터 칸을 정함 (파일은 그대로) */
+    public static void testSlot(ServerPlayer sp, int slot) {
+        CURRENT.put(sp.getUUID(), slot);
+    }
+
+    /** 계정 (시험 — 읽은 것, 없으면 null) */
     public static CharacterFiles.Account accountOf(ServerPlayer sp) {
         return sp == null ? null : ACCOUNTS.get(sp.getUUID());
+    }
+
+    /** 계정 (없으면 읽거나 만듦) */
+    public static CharacterFiles.Account ensureAccount(ServerPlayer sp) {
+        return sp == null ? null : account(sp);
     }
 
     // ------------------------------------------------------------ 파일 자리

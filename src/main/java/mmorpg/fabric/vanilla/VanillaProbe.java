@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * CI 시험 (ci/vanilla_probe.sh 가 서버를 -Dmmorpg.probe=true 로 켤 때만): 모드 없는 클라이언트 "Probe" (바닐라 + 사진만 찍는 작은 모드 src/probe)
@@ -2617,6 +2618,10 @@ final class VanillaProbe {
             bookJobFilm(p, step);
             return;
         }
+        if (which.equals("chars")) {
+            charsFilm(p, step);
+            return;
+        }
         if (!mmorpg.fabric.field.FieldWorld.isField(level)) {
             check("film scene " + which + ": field world", false);
             Tasks.later(2, () -> film(p, step + 1));
@@ -2769,6 +2774,129 @@ final class VanillaProbe {
             Tasks.later(3, () -> censusWatch(name, frames));
             Tasks.later(frames + 80, () -> film(p, step + 1));
         });
+    }
+
+    /** 캐릭터 바꾸기 시험: 1번 캐릭터 표시 (가방 칸 20 의 이름 붙은 종이 · 태그) */
+    static final String CHAR_MARK = "char1 marker", CHAR_TAG = "rpg_char_probe_1";
+
+    /**
+     * 2026-12-24 캐릭터 여러 개 (scene:chars — character.Characters): 진짜 클라이언트로 끝까지. 1번 캐릭터 (레벨 7 · 표시 종이 · 태그 · 골드 500) 에서 모험가의 서를
+     * 펴고 (영상 chars_a) 우클릭 → 빈 2번 칸 → Shift 두 번 (새 캐릭터) → 설정 단계로 갔다 다시 들어옴 → 새 몸 (레벨 0 · 표시 없음 · 골드 500 그대로) → 책 → 좌클릭 →
+     * Shift (1번으로 — 묻지 않음) → 다시 1번 (레벨 7 · 표시 그대로) → 책 (영상 chars_b): 잠긴 3번 칸을 골드 50 으로 열기 · 2번 캐릭터 지우기 (Q · Q · Shift) · 1번으로
+     * 닫기. 클라이언트가 끊기지 않았는지 · 자원 팩을 다시 받지 않았는지 (keptPacks — 서버가 다시 보내려 했다면)
+     */
+    private static void charsFilm(ServerPlayer p0, int step) {
+        MinecraftServer server = p0.level().getServer();
+        UUID id = p0.getUUID();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p0);
+        mmorpg.fabric.ui.Forms.close(p0);
+        Cutscene.skip(p0);
+        mmorpg.fabric.RpgHealth.healFull(p0);
+        mmorpg.fabric.economy.Wallet.set(p0, mmorpg.core.Economy.Kind.GOLD, 500);
+        p0.setExperienceLevels(7);
+        net.minecraft.world.item.ItemStack mark = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER);
+        mark.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(CHAR_MARK));
+        p0.getInventory().setItem(20, mark);
+        p0.addTag(CHAR_TAG);
+        int swaps0 = mmorpg.fabric.character.Characters.swaps;
+        mmorpg.core.CharacterFiles.Account a0 = mmorpg.fabric.character.Characters.accountOf(p0);
+        log("chars: account " + (a0 == null ? "none" : "current " + a0.current + " slots " + a0.slots + " chars " + a0.chars.keySet()));
+        check("chars: probe is character 1", a0 != null && a0.current == 1);
+        Tasks.later(16, () -> {
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p0, "film vanilla_scene_chars_a 150");
+            Tasks.later(3, () -> censusWatch("vanilla_scene_chars_a", 150));
+        });
+        Tasks.later(20, () -> {
+            mmorpg.fabric.quest.BookScene b = mmorpg.fabric.character.Characters.openBook(p0);
+            check("chars: book opens (" + (b == null ? -1 : b.count()) + " spreads)", b != null && b.count() == 3 && b.index() == 0);
+        });
+        Tasks.later(20 + 60, () -> say(p0, "now use"));
+        Tasks.later(20 + 95, () -> say(p0, "shift on"));
+        Tasks.later(20 + 99, () -> say(p0, "shift off"));
+        Tasks.later(20 + 106, () -> {
+            mmorpg.fabric.quest.BookScene b = mmorpg.fabric.quest.BookScene.of(p0);
+            check("chars: empty slot 2 asks before making a character", b != null && b.index() == 1 && b.asking());
+        });
+        Tasks.later(20 + 125, () -> say(p0, "shift on"));
+        Tasks.later(20 + 129, () -> say(p0, "shift off"));
+        Tasks.later(170, () -> run(server, "tick rate 20"));
+        Tasks.later(420, () -> {
+            ServerPlayer p2 = server.getPlayerList().getPlayer(id);
+            mmorpg.core.CharacterFiles.Account a = p2 == null ? null : mmorpg.fabric.character.Characters.accountOf(p2);
+            check("chars: client came back after the swap (new body)", p2 != null && p2 != p0 && !p2.hasDisconnected());
+            check("chars: swapped once", mmorpg.fabric.character.Characters.swaps == swaps0 + 1);
+            if (p2 == null) {
+                Tasks.later(2, () -> log("chars: probe gone"));
+                return;
+            }
+            check("chars: now character 2 (" + (a == null ? "?" : a.current) + ")", a != null && a.current == 2);
+            check("chars: new character is fresh (level " + p2.experienceLevel + ")", p2.experienceLevel == 0 && !p2.entityTags().contains(CHAR_TAG));
+            check("chars: character 1's bag stays with character 1", !CHAR_MARK.equals(p2.getInventory().getItem(20).getHoverName().getString()));
+            long g = mmorpg.fabric.economy.Wallet.get(p2, mmorpg.core.Economy.Kind.GOLD);
+            check("chars: gold is shared (" + g + ")", g == 500);
+            check("chars: tutorials seen stay seen", mmorpg.fabric.quest.TheaterScenes.seen(p2, mmorpg.fabric.quest.TheaterScenes.SMITH));
+            log("chars: resource pack pushes kept from the client " + mmorpg.fabric.character.Characters.keptPacks);
+            mmorpg.fabric.quest.BookScene b = mmorpg.fabric.character.Characters.openBook(p2);
+            check("chars: book opens on character 2's page", b != null && b.index() == 1);
+            Tasks.later(70, () -> say(p2, "now attack"));
+            Tasks.later(110, () -> say(p2, "shift on"));
+            Tasks.later(114, () -> say(p2, "shift off"));
+            Tasks.later(400, () -> charsBack(server, id, p2, swaps0, step));
+        });
+    }
+
+    /** 캐릭터 바꾸기 시험 뒤쪽: 1번으로 돌아옴 · 칸 사기 · 지우기 (영상 chars_b) */
+    private static void charsBack(MinecraftServer server, UUID id, ServerPlayer p2, int swaps0, int step) {
+        ServerPlayer p3 = server.getPlayerList().getPlayer(id);
+        mmorpg.core.CharacterFiles.Account a = p3 == null ? null : mmorpg.fabric.character.Characters.accountOf(p3);
+        check("chars: back to character 1 (" + (a == null ? "?" : a.current) + ")", p3 != null && p3 != p2 && a != null && a.current == 1);
+        check("chars: swapped twice", mmorpg.fabric.character.Characters.swaps == swaps0 + 2);
+        if (p3 == null) return;
+        check("chars: character 1 kept level 7 (" + p3.experienceLevel + ")", p3.experienceLevel == 7);
+        check("chars: character 1 kept its bag", CHAR_MARK.equals(p3.getInventory().getItem(20).getHoverName().getString()));
+        check("chars: character 1 kept its tag", p3.entityTags().contains(CHAR_TAG));
+        check("chars: gold still shared (" + mmorpg.fabric.economy.Wallet.get(p3, mmorpg.core.Economy.Kind.GOLD) + ")",
+                mmorpg.fabric.economy.Wallet.get(p3, mmorpg.core.Economy.Kind.GOLD) == 500);
+        run(server, "tick rate " + JOB_FILM_RATE);
+        say(p3, "film vanilla_scene_chars_b 330");
+        Tasks.later(3, () -> censusWatch("vanilla_scene_chars_b", 330));
+        Tasks.later(4, () -> {
+            mmorpg.fabric.quest.BookScene b = mmorpg.fabric.character.Characters.openBook(p3);
+            check("chars: book opens again (" + (b == null ? -1 : b.count()) + ")", b != null && b.count() == 3);
+        });
+        // 잠긴 3번 칸 (우클릭 둘) → Shift 두 번 (골드 50)
+        Tasks.later(64, () -> say(p3, "now use"));
+        Tasks.later(94, () -> say(p3, "now use"));
+        Tasks.later(124, () -> say(p3, "shift on"));
+        Tasks.later(128, () -> say(p3, "shift off"));
+        Tasks.later(150, () -> say(p3, "shift on"));
+        Tasks.later(154, () -> say(p3, "shift off"));
+        Tasks.later(170, () -> {
+            mmorpg.core.CharacterFiles.Account x = mmorpg.fabric.character.Characters.accountOf(p3);
+            long g = mmorpg.fabric.economy.Wallet.get(p3, mmorpg.core.Economy.Kind.GOLD);
+            check("chars: slot 3 bought for 50 gold (slots " + (x == null ? -1 : x.slots) + " · gold " + g + ")", x != null && x.slots == 3 && g == 450);
+        });
+        // 2번 캐릭터 지우기 (좌클릭 → Q → Q → Shift)
+        Tasks.later(196, () -> say(p3, "now attack"));
+        Tasks.later(226, () -> say(p3, "now key q"));
+        Tasks.later(246, () -> say(p3, "now key q"));
+        Tasks.later(266, () -> say(p3, "shift on"));
+        Tasks.later(270, () -> say(p3, "shift off"));
+        Tasks.later(284, () -> {
+            mmorpg.core.CharacterFiles.Account x = mmorpg.fabric.character.Characters.accountOf(p3);
+            check("chars: character 2 deleted after two confirmations", x != null && !x.chars.containsKey(2) && x.current == 1);
+        });
+        // 1번으로 닫기 (좌클릭 → Shift — 묻지 않고 닫힘)
+        Tasks.later(296, () -> say(p3, "now attack"));
+        Tasks.later(320, () -> say(p3, "shift on"));
+        Tasks.later(324, () -> say(p3, "shift off"));
+        Tasks.later(350, () -> {
+            check("chars: book closed on the current character (no swap)", !mmorpg.fabric.quest.BookScene.active(p3) && mmorpg.fabric.character.Characters.swaps == swaps0 + 2);
+            run(server, "tick rate 20");
+        });
+        Tasks.later(420, () -> film(p3, step + 1));
     }
 
     /** 항구 시험: 뱃사공 (찾은 것) · 그 앞에 선 자리 */
