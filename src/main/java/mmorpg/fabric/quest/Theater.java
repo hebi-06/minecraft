@@ -117,6 +117,12 @@ public final class Theater {
         return new Vec3(x + 0.5, Math.floor(y), z + 0.5);
     }
 
+    /** 이름으로 찾은 블록 (26.3 에는 색 블록 필드가 없음 — Blocks.BLACK_CONCRETE 등), 없으면 fallback */
+    public static BlockState state(String id, net.minecraft.world.level.block.Block fallback) {
+        net.minecraft.world.level.block.Block b = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(id));
+        return (b == null || b == Blocks.AIR ? fallback : b).defaultBlockState();
+    }
+
     /** 아이템 모델 하나 (종이에 모델 — "rpg:theater/cursor" · "rpg:sword_gold_l10") */
     public static ItemStack model(String id) {
         ItemStack st = new ItemStack(Items.PAPER);
@@ -554,7 +560,7 @@ public final class Theater {
 
         /** 어두운 방: 검은 바닥 · 네 벽 · 천장 (그 사람에게만 — 하늘 · 땅이 보이지 않게) */
         public Stage room() {
-            BlockState dark = Blocks.BLACK_CONCRETE.defaultBlockState();
+            BlockState dark = state("black_concrete", Blocks.BLACKSTONE);
             float r = ROOM;
             float h = ROOM_H;
             block(dark, 0, -0.52, 0, 2 * r, 0.5, 2 * r);

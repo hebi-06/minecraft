@@ -31,7 +31,9 @@ public final class TheaterScenes {
 
     public static final String SMITH = "smith";
     public static final String EQUIP = "equip";
-    public static final List<String> ALL = List.of(SMITH, EQUIP);
+    public static final String RELIC = "relic";
+    public static final String PEOPLE = "people";
+    public static final List<String> ALL = List.of(SMITH, EQUIP, RELIC, PEOPLE);
     /** 본 장면 (엔티티 태그 — 저장됨) */
     static final String TAG = "rpg_seen_tut_";
     /** 무대가 스스로 치워지는 틱 (장면이 끝나면 먼저 치움) */
@@ -45,6 +47,7 @@ public final class TheaterScenes {
     static final String SKIN = "/assets/rpg/textures/entity/god/";
     static final RigActor.Look GUNNAR = new RigActor.Look(SKIN + "gunnar.png", false, null, "rpg:smith_hammer", null);
     static final RigActor.Look BRAN = new RigActor.Look(SKIN + "bran.png", false, null, null, null);
+    static final RigActor.Look FRIEND = new RigActor.Look(SKIN + "citizen_b.png", false, null, null, null);
 
     /** 장면 하나를 무대에 세우는 일 (컷 · 자막을 채우고 길이를 돌려줌) */
     interface Script {
@@ -60,6 +63,8 @@ public final class TheaterScenes {
         return switch (id == null ? "" : id) {
             case SMITH -> 468;
             case EQUIP -> 290;
+            case RELIC -> 300;
+            case PEOPLE -> 260;
             default -> 0;
         };
     }
@@ -69,10 +74,11 @@ public final class TheaterScenes {
         net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((d, access, env) -> {
             for (String name : List.of("연출", "tutorialscene")) {
                 var root = net.minecraft.commands.Commands.literal(name).executes(c -> {
-                    c.getSource().sendSystemMessage(net.minecraft.network.chat.Component.literal("§6[연출] §f/연출 대장간 §7· §f/연출 장비"));
+                    c.getSource().sendSystemMessage(net.minecraft.network.chat.Component.literal("§6[연출] §f/연출 대장간 §7· §f장비 §7· §f아티팩트 §7· §f사람"));
                     return 1;
                 });
-                for (String[] k : new String[][] {{"대장간", SMITH}, {"장비", EQUIP}, {SMITH, SMITH}, {EQUIP, EQUIP}}) {
+                for (String[] k : new String[][] {{"대장간", SMITH}, {"장비", EQUIP}, {"아티팩트", RELIC}, {"사람", PEOPLE}, {SMITH, SMITH}, {EQUIP, EQUIP}, {RELIC, RELIC},
+                        {PEOPLE, PEOPLE}}) {
                     root.then(net.minecraft.commands.Commands.literal(k[0]).executes(c -> {
                         ServerPlayer sp = c.getSource().getPlayerOrException();
                         if (!play(sp, k[1], null)) sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("§c지금은 연출을 볼 수 없습니다 (다른 연출 · 창이 열려 있음)"));
@@ -94,6 +100,8 @@ public final class TheaterScenes {
         Script sc = switch (id == null ? "" : id) {
             case SMITH -> TheaterScenes::smith;
             case EQUIP -> TheaterScenes::equip;
+            case RELIC -> TheaterScenes::relic;
+            case PEOPLE -> TheaterScenes::people;
             default -> null;
         };
         if (sc == null) return false;
@@ -400,29 +408,9 @@ public final class TheaterScenes {
         st.floor(Blocks.POLISHED_DEEPSLATE.defaultBlockState(), -4, 4, -3, 3, 2);
         RigActor bran = st.actor(BRAN, -2.25, 0, 0.35, yawTo(-2.25, 0.35, 0.5, 4));
         double k = SCREEN_K;
-        // 키 (Shift + F) — 가운데에서 눌린 뒤 화면 위로
-        Prop shift = st.panel("key_shift", -0.62, 2.05, 0.0, 0);
-        Prop f = st.panel("key_f", 0.62, 2.05, 0.0, 0);
-        Prop plus = st.text("§f§l+", 0.0, 1.98, 0.05, 0);
-        shift.show(8, 6, 3.6);
-        plus.show(12, 6, 1.6);
-        f.show(14, 6, 3.6);
-        shift.scale(28, 2, 3.0, Ease.OUT).scale(30, 4, 3.6, Ease.SMOOTH);
-        f.scale(36, 2, 3.0, Ease.OUT).scale(38, 4, 3.6, Ease.SMOOTH);
-        st.on(28, () -> st.sound("ui.button.click", -0.6, 2.0, 0, 0.6, 1.5));
-        st.on(36, () -> st.sound("ui.button.click", 0.6, 2.0, 0, 0.6, 1.5));
-        shift.move(44, 10, -0.62, 3.78, -0.5, Ease.SMOOTH).scale(44, 10, 2.2, Ease.SMOOTH);
-        f.move(44, 10, 0.5, 3.78, -0.5, Ease.SMOOTH).scale(44, 10, 2.2, Ease.SMOOTH);
-        plus.move(44, 10, -0.06, 3.72, -0.45, Ease.SMOOTH).scale(44, 10, 1.0, Ease.SMOOTH);
-        // 화면 (메뉴 → 장비)
-        Prop screen = st.panel("screen_home", 0, SCREEN_Y, SCREEN_Z, 0);
-        screen.show(44, 8, k);
-        st.on(44, () -> {
-            st.sound("item.book.page_turn", 0, 2, -0.5, 0.8, 1.2);
-            st.sound("ui.button.click", 0, 2, -0.5, 0.4, 1.0);
-            bran.moveTo(st.at(-2.25, 0, 0.35), yawTo(-2.25, 0.35, -0.6, -0.6));
-            bran.play("st_reach", 1F);
-        });
+        // 키 (Shift + F) — 가운데에서 눌린 뒤 화면 위로 · 화면 (메뉴 → 장비)
+        Prop screen = openMenu(st, bran);
+        homeTiles(st, 52, 96);
         // 화살표: 「장비」 칸 → 누름
         double[] c0 = tip(190, 200);
         Prop cur = st.panel("cursor", c0[0], c0[1], c0[2], 0);
@@ -495,6 +483,214 @@ public final class TheaterScenes {
         lines.add(new Cutscene.Line(186, 238, "브란", "반지 · 목걸이도 똑같이!"));
         lines.add(new Cutscene.Line(240, 290, "브란", "자, 직접 해 봐라!"));
         return 290;
+    }
+
+    /** 메뉴 홈 화면의 큰 타일 그림 넷 (장비 · 스킬 · 장터 · 뽑기 — 실제 창처럼) */
+    static void homeTiles(Stage st, int from, int until) {
+        String[][] tiles = {{"equip", "1", "0"}, {"skill", "1", "5"}, {"market", "3", "0"}, {"gacha", "3", "5"}};
+        for (String[] t : tiles) {
+            Prop p = icon(st, Mmorpg.NS + ":vtile/" + t[0], slot(Integer.parseInt(t[1]), Integer.parseInt(t[2])), 16 * P, from);
+            p.scale(until, 0, 0, Ease.LINEAR);
+        }
+    }
+
+    /** 키 둘 (Shift + F) 이 가운데에 나와 눌리고 화면 위로 · 화면이 열림 (메뉴 홈) — 화면 소품 */
+    static Prop openMenu(Stage st, RigActor guide) {
+        Prop shift = st.panel("key_shift", -0.62, 2.05, 0.0, 0);
+        Prop f = st.panel("key_f", 0.62, 2.05, 0.0, 0);
+        Prop plus = st.text("§f§l+", 0.0, 1.98, 0.05, 0);
+        shift.show(8, 6, 3.6);
+        plus.show(12, 6, 1.6);
+        f.show(14, 6, 3.6);
+        shift.scale(28, 2, 3.0, Ease.OUT).scale(30, 4, 3.6, Ease.SMOOTH);
+        f.scale(36, 2, 3.0, Ease.OUT).scale(38, 4, 3.6, Ease.SMOOTH);
+        st.on(28, () -> st.sound("ui.button.click", -0.6, 2.0, 0, 0.6, 1.5));
+        st.on(36, () -> st.sound("ui.button.click", 0.6, 2.0, 0, 0.6, 1.5));
+        shift.move(44, 10, -0.62, 3.78, -0.5, Ease.SMOOTH).scale(44, 10, 2.2, Ease.SMOOTH);
+        f.move(44, 10, 0.5, 3.78, -0.5, Ease.SMOOTH).scale(44, 10, 2.2, Ease.SMOOTH);
+        plus.move(44, 10, -0.06, 3.72, -0.45, Ease.SMOOTH).scale(44, 10, 1.0, Ease.SMOOTH);
+        Prop screen = st.panel("screen_home", 0, SCREEN_Y, SCREEN_Z, 0);
+        screen.show(44, 8, SCREEN_K);
+        st.on(44, () -> {
+            st.sound("item.book.page_turn", 0, 2, -0.5, 0.8, 1.2);
+            st.sound("ui.button.click", 0, 2, -0.5, 0.4, 1.0);
+            if (guide != null) {
+                guide.moveTo(st.at(-2.25, 0, 0.35), yawTo(-2.25, 0.35, -0.6, -0.6));
+                guide.play("st_reach", 1F);
+            }
+        });
+        return screen;
+    }
+
+    // ------------------------------------------------------------ 아티팩트 판 (큰 화면)
+
+    static int relic(Stage st, List<Cutscene.Shot> shots, List<Cutscene.Line> lines) {
+        st.room();
+        st.floor(Blocks.POLISHED_DEEPSLATE.defaultBlockState(), -4, 4, -3, 3, 2);
+        RigActor bran = st.actor(BRAN, -2.25, 0, 0.35, yawTo(-2.25, 0.35, 0.5, 4));
+        double k = SCREEN_K;
+        double m = 16 * P;
+        Prop screen = openMenu(st, bran);
+        homeTiles(st, 52, 96);
+        // 화살표: 아래 줄 「아티팩트 판」 (5, 4) → 누름 → 판 쪽
+        double[] c0 = tip(190, 200);
+        Prop cur = st.panel("cursor", c0[0], c0[1], c0[2], 0);
+        cur.show(58, 4, k);
+        double[] q = slot(5, 4);
+        double[] c1 = tip(q[0] + 2, q[1] + 2);
+        cur.move(62, 24, c1[0], c1[1], c1[2], Ease.SMOOTH);
+        click(st, cur, 90, q[0] + 2, q[1] + 2, k);
+        st.on(96, () -> {
+            screen.model(Mmorpg.NS + ":theater/screen_relic");
+            st.sound("item.book.page_turn", 0, 2, -0.5, 0.8, 1.0);
+        });
+        // 가방의 같은 계열 돌 셋 (+ 다른 것 하나)
+        String stone = "rpg:relic_draupnir_common";
+        int[][] bag = {{6, 1}, {6, 2}, {6, 3}};
+        List<Prop> stones = new ArrayList<>();
+        for (int[] b : bag) stones.add(icon(st, stone, slot(b[0], b[1]), m, 96));
+        icon(st, "rpg:relic_brisingamen_common", slot(6, 6), m, 96);
+        int t = 104;
+        for (int i = 0; i < 3; i++) {
+            double[] sl = slot(bag[i][0], bag[i][1]);
+            double[] ct = tip(sl[0] + 2, sl[1] + 2);
+            cur.move(t, 16, ct[0], ct[1], ct[2], Ease.SMOOTH);
+            Prop hv = st.panel("hover", px(sl[0], sl[1], 0.05)[0], px(sl[0], sl[1], 0.05)[1], px(sl[0], sl[1], 0.05)[2], 0);
+            hv.scale(t + 16, 0, k, Ease.LINEAR).scale(t + 24, 0, 0, Ease.LINEAR);
+            click(st, cur, t + 22, sl[0] + 2, sl[1] + 2, k);
+            double[] cell = slot(1, 3 + i);
+            double[] to = px(cell[0], cell[1], 0.03);
+            stones.get(i).toss(t + 24, 12, to[0], to[1], to[2], 0.25);
+            Prop g = st.panel("glow", to[0], to[1], SCREEN_Z + 0.04, 0);
+            g.show(t + 36, 5, k);
+            int tt = t + 36;
+            st.on(tt, () -> {
+                st.sound("block.amethyst_block.place", to[0], to[1], 0, 0.9, 1.1);
+                st.sound("entity.experience_orb.pickup", to[0], to[1], 0, 0.35, 1.2);
+            });
+            t += 40;
+        }
+        // 셋이 이어짐 → 1단계 (t = 224)
+        int on = t;
+        double[] mid = slot(1, 4);
+        double[] lt = px(mid[0], mid[1] - 22, 0.14);
+        Prop step = st.text("§e§l1단계 켜짐!", lt[0], lt[1], lt[2], 0);
+        step.show(on, 6, 0.85);
+        pulse(step, on + 8, 0.85);
+        st.on(on, () -> {
+            st.sound("entity.player.levelup", 0, 2.2, -0.5, 0.7, 1.3);
+            st.sound("block.beacon.power_select", 0, 2.2, -0.5, 0.5, 1.4);
+        });
+        for (int i = 0; i < 3; i++) stones.get(i).scale(on + i * 2, 3, m * 1.3, Ease.OUT).scale(on + i * 2 + 3, 4, m, Ease.SMOOTH);
+        // 오른쪽 패시브 칸에 그 계열 그림
+        double[] ps = px(slot(1, 7)[0], slot(1, 7)[1], 0.03);
+        Prop passive = st.item(Theater.model(stone), ItemDisplayContext.GUI, ps[0], ps[1], ps[2], 0);
+        passive.show(on + 6, 6, m);
+        Prop pg = st.panel("glow", ps[0], ps[1], SCREEN_Z + 0.04, 0);
+        pg.show(on + 8, 5, k);
+        cur.hide(on + 4, 4);
+        st.on(on + 30, () -> {
+            bran.moveTo(st.at(-2.25, 0, 0.35), yawTo(-2.25, 0.35, 1.2, 5));
+            bran.play("st_offer", 1F);
+        });
+
+        shots.add(shot(st, v(0.9, 2.4, 6.2), v(0.3, 2.15, 4.6), v(0, 2.05, 0), v(0, 2.1, -0.3), 44));
+        shots.add(shot(st, v(0.2, 2.15, 4.4), v(0, 2.0, 3.35), v(0, 2.3, -0.6), v(0, 1.95, -0.6), 56));
+        shots.add(shot(st, v(0, 1.9, 3.3), v(0, 1.85, 3.0), v(0, 1.85, -0.6), v(0, 1.8, -0.6), on - 100));
+        shots.add(shot(st, v(0, 2.2, 2.8), v(0.15, 2.3, 2.6), v(0.05, 2.35, -0.6), v(0.15, 2.4, -0.6), 40));
+        shots.add(shot(st, v(0.4, 2.1, 3.2), v(1.6, 2.5, 5.2), v(-0.6, 1.8, -0.4), v(-0.8, 1.8, -0.4), 300 - on - 40));
+
+        lines.add(new Cutscene.Line(2, 42, null, "§6§l아티팩트 판\n§f3 × 3 판에 꽂는 돌"));
+        lines.add(new Cutscene.Line(44, 100, "브란", "Shift + F → 아래 줄 「아티팩트 판」"));
+        lines.add(new Cutscene.Line(102, on, "브란", "가방의 돌을 누르면 판에 꽂힌다"));
+        lines.add(new Cutscene.Line(on, on + 40, "브란", "같은 계열을 이으면 단계가 켜진다!"));
+        lines.add(new Cutscene.Line(on + 40, 300, "브란", "가로 · 세로로 이어 봐라"));
+        return 300;
+    }
+
+    // ------------------------------------------------------------ 다른 사람과 (Shift + 우클릭)
+
+    static int people(Stage st, List<Cutscene.Shot> shots, List<Cutscene.Line> lines) {
+        st.room();
+        st.floor(Blocks.GRASS_BLOCK.defaultBlockState(), -4, 4, -3, 3, 2);
+        st.floor(Blocks.DIRT_PATH.defaultBlockState(), -4, 4, -1, 1, 2);
+        double mx = -1.25, fx = 1.25, z = 0.2;
+        RigActor me = st.me(null, mx, 0, z, -90F);
+        RigActor friend = st.actor(FRIEND, fx, 0, z, 90F);
+        // 키: Shift + 우클릭 (내 머리 위)
+        Prop shift = st.panel("key_shift", mx - 0.42, 2.55, z, 0);
+        Prop plus = st.text("§f§l+", mx + 0.12, 2.5, z + 0.05, 0);
+        Prop mouse = st.panel("mouse_r", mx + 0.55, 2.55, z, 0);
+        shift.show(40, 6, 2.6);
+        plus.show(44, 6, 1.3);
+        mouse.show(46, 6, 2.6);
+        shift.scale(60, 2, 2.2, Ease.OUT).scale(62, 4, 2.6, Ease.SMOOTH);
+        mouse.scale(66, 2, 2.2, Ease.OUT).scale(68, 4, 2.6, Ease.SMOOTH);
+        st.on(60, () -> st.sound("ui.button.click", mx, 2.5, z, 0.6, 1.4));
+        st.on(66, () -> {
+            st.sound("ui.button.click", mx, 2.5, z, 0.6, 1.6);
+            me.play("st_reach", 1F);
+        });
+        // 누른 사람 둘레 고리
+        Prop ring = st.panel("ring", fx, 1.2, z + 0.4, 0).billboard();
+        ring.scale(68, 0, 0.8, Ease.LINEAR).scale(68, 8, 3.4, Ease.OUT).scale(76, 0, 0, Ease.LINEAR);
+        shift.hide(96, 4);
+        plus.hide(96, 4);
+        mouse.hide(96, 4);
+        // 사람 창: 이름 판 · 그림 넷 (친구 · 파티 · 결투 · 거래)
+        Prop card = st.text("§f§l모험가 미르\n§7Lv.12 · 전사", fx, 2.7, z, 0);
+        if (card.e instanceof eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement td) td.setBackground(0xC0141824);
+        card.show(76, 6, 0.9);
+        String[][] icons = {{"person", "§b친구"}, {"shield_emblem", "§a파티"}, {"sword_emblem", "§c결투"}, {"price_tag", "§6거래"}};
+        List<Prop> ic = new ArrayList<>();
+        for (int i = 0; i < icons.length; i++) {
+            double ix = fx - 0.9 + i * 0.6;
+            Prop p = st.item(Mmorpg.NS + ":icon/" + icons[i][0], fx, 2.0, z + 0.3, 0).billboard();
+            p.show(84 + i * 6, 6, 0.45).move(84 + i * 6, 8, ix, 2.05, z + 0.3, Ease.OUT);
+            Prop label = st.text(icons[i][1], ix, 1.75, z + 0.3, 0);
+            label.show(88 + i * 6, 5, 0.8);
+            int ti = 84 + i * 6;
+            st.on(ti, () -> st.sound("entity.item.pickup", fx, 2, z, 0.5, 1.2 + Math.random() * 0.4));
+            ic.add(p);
+        }
+        // 하나씩 짚어 봄: 친구 (♥) · 파티 (둘이 빛남) · 거래 (물건이 오감)
+        pulse(ic.get(0), 130, 0.45);
+        st.on(130, () -> {
+            st.fx(ParticleTypes.HEART, 0, 2.2, z, 6, 0.6, 0.2, 0.2, 0);
+            st.sound("entity.experience_orb.pickup", 0, 2, z, 0.5, 1.4);
+        });
+        pulse(ic.get(1), 160, 0.45);
+        st.on(160, () -> {
+            me.outline(0x5FC06A);
+            friend.outline(0x5FC06A);
+            st.sound("block.note_block.chime", 0, 2, z, 0.7, 1.2);
+            st.fx(ParticleTypes.HAPPY_VILLAGER, 0, 1.2, z, 16, 1.4, 0.6, 0.3, 0);
+        });
+        pulse(ic.get(3), 190, 0.45);
+        Prop coin = st.item("rpg:gold_coin", mx + 0.3, 1.2, z, 0).billboard();
+        coin.show(192, 4, 0.4).toss(194, 14, fx - 0.3, 1.2, z, 0.5).scale(208, 3, 0, Ease.IN);
+        Prop blade = st.item("rpg:sword_gold_l10", fx - 0.3, 1.25, z, 0);
+        blade.show(196, 4, 0.6).toss(198, 14, mx + 0.3, 1.25, z, 0.6).scale(212, 3, 0, Ease.IN).spin(196, 12);
+        st.on(206, () -> st.sound("entity.experience_orb.pickup", fx, 1.2, z, 0.6, 1.1));
+        st.on(210, () -> st.sound("item.armor.equip_gold", mx, 1.2, z, 0.6, 1.2));
+        st.on(220, () -> {
+            me.play("st_cheer", 1F);
+            friend.play("st_salute", 1F);
+        });
+
+        shots.add(shot(st, v(0.6, 2.2, 6.0), v(0.2, 1.9, 4.6), v(0, 1.2, 0), v(0, 1.3, 0.1), 40));
+        shots.add(shot(st, v(-2.6, 2.0, 3.2), v(-2.2, 1.9, 2.9), v(-0.4, 1.9, 0.2), v(0.2, 1.8, 0.2), 36));
+        shots.add(shot(st, v(0.2, 2.1, 3.6), v(0.6, 2.2, 3.2), v(0.9, 2.1, 0.2), v(1.1, 2.1, 0.2), 54));
+        shots.add(shot(st, v(0.4, 1.9, 4.2), v(0.0, 1.8, 3.8), v(0.4, 1.8, 0.2), v(0, 1.6, 0.2), 90));
+        shots.add(shot(st, v(0.0, 1.9, 4.0), v(0.6, 2.4, 5.6), v(0, 1.4, 0.2), v(0, 1.5, 0.2), 40));
+
+        lines.add(new Cutscene.Line(2, 38, null, "§b§l다른 사람과\n§f친구 · 파티 · 결투 · 거래"));
+        lines.add(new Cutscene.Line(40, 76, "브란", "다른 사람을 Shift + 우클릭!"));
+        lines.add(new Cutscene.Line(76, 128, "브란", "그 사람 창이 열린다"));
+        lines.add(new Cutscene.Line(128, 186, "브란", "친구 · 파티를 맺고"));
+        lines.add(new Cutscene.Line(186, 222, "브란", "거래도 여기서"));
+        lines.add(new Cutscene.Line(222, 260, "브란", "룬 모드 (F) 가 아닐 때만 열린다"));
+        return 260;
     }
 
     /** 화면 칸의 아이템 그림 (가방 칸 그림처럼 — at 틱에 나타남) */

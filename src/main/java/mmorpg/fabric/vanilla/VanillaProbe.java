@@ -703,6 +703,9 @@ final class VanillaProbe {
                 next(p, 336, 10);
             }
             case 336 -> { // 2026-12-24 의뢰 게시판 창 (사용자 "각 거점마다 게시판을 하나씩 … 반복퀘는 게시판에 2개씩만" — quest.BoardWindow)
+                // 게시판 의뢰는 1렙부터 (사진첩 사람은 0렙 — CI 51518708303 「locked」) · 뒤에서 되돌림
+                boardLevel = p.experienceLevel;
+                if (p.experienceLevel < 1) p.setExperienceLevels(1);
                 mmorpg.fabric.quest.BoardWindow.open(p, mmorpg.fabric.quest.QuestBoard.board("harvest"), null);
                 next(p, 337, 20);
             }
@@ -732,6 +735,7 @@ final class VanillaProbe {
                 say(p, "close");
                 // 뒤 단계 (퀘스트 판 · 길 안내) 가 메인 이야기를 보게 받은 의뢰는 내려놓음
                 if (q != null) mmorpg.fabric.quest.Quests.abandon(p, q);
+                if (boardLevel >= 0 && p.experienceLevel != boardLevel) p.setExperienceLevels(boardLevel);
                 next(p, 340, 10);
             }
             case 340 -> { // 2026-12-24 그림 안내서 (사용자 "하나하나 자세히 그림 같은걸로 알려줘야" — quest.HelpBook)
@@ -2702,6 +2706,8 @@ final class VanillaProbe {
      */
     /** 게시판 장면: 기다린 횟수 */
     private static int boardWait;
+    /** 게시판 창 시험 앞의 레벨 (되돌림) */
+    private static int boardLevel = -1;
 
     /**
      * 2026-12-24 의뢰 게시판 (섬 맵 세계): 농장 섬 이동 지점으로 옮겨 게시판이 서기를 기다림 → 게시판 앞에서 봄 (vboard_0_world) → 진짜 우클릭 (Polymer 누르는 상자 —

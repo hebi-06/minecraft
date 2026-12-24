@@ -136,10 +136,16 @@ public final class Guide {
         if (give && !met(sp, s) && !hasItem(sp, s)) giveItem(sp, s);
         QuestTracker.update(sp);
         // 2026-12-24 (2) 사용자 "말로 하면 다 스킵을 때려서 … 애니메이션 같은 연출로": 장비 · 장신구는 먼저 연출 「장비 입기」 (처음엔 끝까지) → 그 뒤 안내
-        if (s.id().equals("armor") && !TheaterScenes.seen(sp, TheaterScenes.EQUIP)
-                && TheaterScenes.play(sp, TheaterScenes.EQUIP, () -> Tasks.later(10, () -> {
-                    if (!sp.isRemoved() && state(sp) == n) announce(sp, n, s);
-                }))) {
+        // 아티팩트 판 · 다른 사람과도 그 걸음의 연출 먼저
+        String scene = switch (s.id()) {
+            case "armor" -> TheaterScenes.EQUIP;
+            case "relic" -> TheaterScenes.RELIC;
+            case "people" -> TheaterScenes.PEOPLE;
+            default -> null;
+        };
+        if (scene != null && !TheaterScenes.seen(sp, scene) && TheaterScenes.play(sp, scene, () -> Tasks.later(10, () -> {
+            if (!sp.isRemoved() && state(sp) == n) announce(sp, n, s);
+        }))) {
             return;
         }
         announce(sp, n, s);
@@ -221,7 +227,8 @@ public final class Guide {
         if (server.getTickCount() % 20 != 3) return;
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             Step s = current(sp);
-            if (s == null || !met(sp, s)) continue;
+            // 2026-12-24 (2) 연출을 보는 동안은 넘어가지 않음 (그 걸음의 연출 — TheaterScenes)
+            if (s == null || mmorpg.fabric.vanilla.Cutscene.watching(sp) || !met(sp, s)) continue;
             int n = state(sp);
             sp.setAttached(TYPE, -n); // 넘어가는 중 (다시 세지 않게)
             Notify.title(sp, "§a§l✔ " + s.title(), "§f" + s.done(), 5, 50, 15);

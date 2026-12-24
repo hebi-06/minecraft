@@ -181,6 +181,8 @@ public final class HelpBook {
         return switch (page == null ? "" : page) {
             case "smith", "smith_more" -> TheaterScenes.SMITH;
             case "equip" -> TheaterScenes.EQUIP;
+            case "relic" -> TheaterScenes.RELIC;
+            case "people" -> TheaterScenes.PEOPLE;
             default -> null;
         };
     }
