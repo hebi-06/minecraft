@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundCooldownPacket;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
@@ -64,6 +65,8 @@ public final class VanillaInput {
         int from = -1;
         /** 9번으로 옮긴 것 (돌려놓을 때 아직 9번에 있는지) */
         Item moved = Items.AIR;
+        /** 2026-12-24 핫바 칸마다 보낸 남은 초 (0 = 숫자 없음) */
+        final int[] sec = new int[HOTBAR];
     }
 
     private static final Map<UUID, State> STATES = new ConcurrentHashMap<>();
@@ -231,6 +234,20 @@ public final class VanillaInput {
             }
             if (!RpgHealth.isRpgMode(sp) || sp.isSpectator()) exit(sp, true);
             else if (sp.containerMenu != sp.inventoryMenu) exit(sp, false); // 상자 · 상점 등 창이 열림 — 창은 진짜 칸을 보여 줌
+            else if (e.getValue().mode == Mode.RUNE && server.getTickCount() % 4 == 0) secondsTick(sp, e.getValue());
+        }
+    }
+
+    /** 2026-12-24 룬 모드: 남은 초가 바뀐 핫바 칸만 다시 보냄 */
+    private static void secondsTick(ServerPlayer sp, State st) {
+        int held = sp.getInventory().getSelectedSlot();
+        for (int i = 0; i < SkillBar.SIZE && i < HOTBAR; i++) {
+            if (i == held) continue;
+            ItemStack r = SkillBar.get(sp, i);
+            int sec = r.isEmpty() ? 0 : secondsShown(sp, r);
+            if (sec == st.sec[i]) continue;
+            ItemStack fake = fake(sp, i);
+            if (fake != null) sp.connection.send(new ClientboundSetPlayerInventoryPacket(i, fake));
         }
     }
 
@@ -242,11 +259,35 @@ public final class VanillaInput {
         if (st == null || st.mode == Mode.NORMAL || i < 0 || i >= HOTBAR) return null;
         if (i == sp.getInventory().getSelectedSlot()) return null;
         try {
-            return i < SkillBar.SIZE ? SkillBar.get(sp, i).copy() : ItemStack.EMPTY;
+            ItemStack out = i < SkillBar.SIZE ? SkillBar.get(sp, i).copy() : ItemStack.EMPTY;
+            // 2026-12-24 남은 초 (사용자 "인벤창에서도 숫자랑 쿨타임 표시해주기" → 카드 "룬 모드 핫바 칸"): 재사용 대기 동안 칸 오른쪽 아래에 남은 초 (아이템 수 —
+            // 2초부터, 덮개는 바닐라 쿨타임 그대로). 보여 주는 그림일 뿐 서버의 칸은 그대로
+            int sec = out.isEmpty() ? 0 : secondsShown(sp, out);
+            if (sec > 0) {
+                out.set(DataComponents.MAX_STACK_SIZE, 99);
+                out.setCount(sec);
+            }
+            st.sec[i] = sec;
+            return out;
         } catch (RuntimeException ex) {
             Mmorpg.LOG.warn("[vanilla] skill hotbar {}", i, ex);
             return ItemStack.EMPTY;
         }
+    }
+
+    /** 룬 모드 핫바 칸에 보일 남은 초 (2 ~ 99 — 1초 아래 · 대기 없음 = 0: 아이템 수 1 은 숫자가 보이지 않음) */
+    static int secondsShown(ServerPlayer sp, ItemStack rune) {
+        mmorpg.core.Runes.Rune r = mmorpg.fabric.rune.RuneItems.runeOf(rune);
+        if (r == null) return 0;
+        long left = VanillaHud.cooldownLeft(sp, r.id());
+        int sec = left <= 0 ? 0 : (int) Math.min(99, (left + 19) / 20);
+        return sec >= 2 ? sec : 0;
+    }
+
+    /** 시험: 핫바 칸 i 에 지금 보낸 남은 초 (룬 모드가 아니면 0) */
+    public static int shownSeconds(ServerPlayer sp, int i) {
+        State st = sp == null ? null : STATES.get(sp.getUUID());
+        return st == null || st.mode == Mode.NORMAL || i < 0 || i >= HOTBAR ? 0 : st.sec[i];
     }
 
     /** 직업 스킬 그림 이름 (리소스 팩 경로에 쓸 수 있게 — 소문자 · 영숫자 · _) */

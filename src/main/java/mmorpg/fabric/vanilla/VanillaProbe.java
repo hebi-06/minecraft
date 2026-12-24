@@ -397,6 +397,11 @@ final class VanillaProbe {
                 mmorpg.core.Runes.Rune r = mmorpg.fabric.rune.RuneItems.runeOf(mmorpg.fabric.rune.SkillBar.get(p, 0));
                 check("rune 1 cast (cooldown)", r != null && mmorpg.fabric.rune.RuneCast.cooldownLeft(p, r) > 0);
                 check("held slot still 9", p.getInventory().getSelectedSlot() == VanillaInput.ANCHOR);
+                // 2026-12-24 룬 모드 핫바 칸에 남은 초 (사용자 "인벤창에서도 숫자랑 쿨타임 표시해주기")
+                long cdl = r == null ? 0 : mmorpg.fabric.rune.RuneCast.cooldownLeft(p, r);
+                int shown = VanillaInput.shownSeconds(p, 0);
+                log("rune 1 hotbar seconds " + shown + " (cooldown " + cdl + " ticks)");
+                check("rune 1 hotbar shows the seconds left", cdl < 40 || shown >= 2);
                 say(p, "shot 06_cast");
                 next(p, 12, 30);
             }
