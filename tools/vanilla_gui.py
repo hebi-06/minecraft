@@ -810,12 +810,12 @@ TILES = [  # (칸 c0, 이름, 그림, 색 띠)
 ]
 QUICK_ROW = ["quest", "storage", "mount", "map", "relic", "tree", "cosmetic", "trash", "help"]  # 2026-12-21 칸 3: 탈것 고르기 → 세계 지도
 # 경험치 막대 (줄 1 — 채움 글자 tree_xp 의 x · y · 너비 · 단계: VanillaGui.XP_X · XP_Y · XP_W · XP_STEPS 와 같게)
-XP_X, XP_Y, XP_W, XP_STEPS = 98, 41, 46, 20
+XP_X, XP_Y, XP_W, XP_STEPS = 110, 41, 36, 20
 
 
 def menu_home():
     c = frame("home")
-    fb = font("Galmuri11-Bold.ttf", 12)
+    fl = font("Galmuri11.ttf", 12)
     # 줄 1: 경험치 막대 홈 (검은 판 · 테)
     c.rect(XP_X - 2, XP_Y - 2, XP_X + XP_W + 1, XP_Y + 6, (52, 59, 82))
     c.rect(XP_X - 1, XP_Y - 1, XP_X + XP_W, XP_Y + 5, VOID)
@@ -825,8 +825,11 @@ def menu_home():
         flat_button(c, x0, y0, x1, y1)
         c.rect(x0 + 1, y1 - 3, x1 - 1, y1 - 1, accent)
         c.rect(x0 + 1, y1 - 3, x1 - 1, y1 - 3, tuple(min(255, int(v * 1.25)) for v in accent))
-        dicon(c, ic, (x0 + x1 + 1) // 2 - 12, y0 + 4, scale=2)
-        label(c, (x0 + x1 + 1) // 2, y0 + 39, name, fb, WHITE, center=True)
+        # 그림 24 + 사이 5 + 이름 (갈무리11 보통 · 그림자 1) 을 색 띠 위 칸 가운데에 (사용자 "장비 스킬 같은 글자들 위치나 글자 크기 … 이상함")
+        dicon(c, ic, (x0 + x1 + 1) // 2 - 12, y0 + 5, scale=2)
+        cx = (x0 + x1 + 1) // 2
+        c.text(cx + 1, y0 + 34, name, fl, (8, 9, 14), center=True)
+        c.text(cx, y0 + 33, name, fl, WHITE, center=True)
     # 가운데 세로 장식 (칸 4 · 줄 2 ~ 4)
     xm = mid_x(4)
     for y in range(cell_y(2) + 3, cell_y(5) - 3):

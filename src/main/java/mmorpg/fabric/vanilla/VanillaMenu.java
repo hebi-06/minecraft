@@ -319,7 +319,7 @@ public final class VanillaMenu {
             if (!gf.isEmpty()) t.text(10, 0, gf.equals("relic") ? "▶ 아래 줄 「아티팩트 판」" : "▶ 「장비」를 누르세요", VanillaGui.GOLD);
             // 2026-12-24 (2) 고른 방향 (시안 Final-Menu — 사용자 "저거 창은 바꾼다고 했는데 옛날 창 그대로인데?"): 줄 1 = 레벨 (굵게) · 직업 · 경험치 막대 · %
             double xp = Math.max(0, Math.min(1, sp.experienceProgress));
-            t.big(10, 34, "Lv." + sp.experienceLevel, VanillaGui.WHITE, true);
+            t.big(10, 37, "Lv." + sp.experienceLevel, VanillaGui.WHITE, true);
             if (job != null) t.text(t.cursor() + 5, 35, VanillaGui.fit(job.name(), VanillaGui.XP_X - t.cursor() - 9), VanillaGui.GOLD);
             t.glyph(VanillaGui.XP_X, -1, "xp" + Math.round(xp * VanillaGui.XP_STEPS), VanillaGui.GREEN);
             t.num(VanillaGui.XP_X + VanillaGui.XP_W + 4, 35, Math.round(xp * 100) + "%", VanillaGui.GREEN);
