@@ -59,6 +59,7 @@ public final class Mmorpg implements ModInitializer {
         mmorpg.fabric.mount.Mounts.init(); // 탈것 부르기 · 고르기 · 탄 동안 막기 · /mount
         mmorpg.fabric.duel.DuelSystem.init(); // 결투 (/pvp · /결투 — 신청 · 수락 · 피해 감소 · 쓰러지지 않음 · 연출)
         mmorpg.fabric.social.Social.init(); // 2026-12-24 친구 (/친구) · 플레이어 창 (Shift + 우클릭) · 거래 (/거래)
+        mmorpg.fabric.character.Characters.init(); // 2026-12-24 캐릭터 여러 개 (접속하면 모험가의 서 · 2칸 + 골드 · 바꾸기 · 지우기 · 같이 쓰는 것)
         mmorpg.fabric.party.PartySystem.init(); // 2026-12-03 파티 (/파티 · /party — 초대 · 파티 창 · 회복 · 버프는 파티원에게만 (결투 다음 — RuneKit.canAssist 를 감쌈) · 보스 기여도)
         mmorpg.fabric.boss.Arena.init(); // 보스 제단 목록 · 필드
         mmorpg.fabric.boss.Ticking.init(); // 붙잡아 둘 땅 (큰 필드 · 세계수)

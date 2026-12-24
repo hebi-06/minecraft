@@ -109,7 +109,8 @@ public final class StoryFlow {
             try {
                 Memories.levelCheck(p);
                 Long joined = JOINED.get(p.getUUID());
-                if (joined != null && now - joined >= START_DELAY) {
+                // 2026-12-24 캐릭터 고르는 책 (character.Characters) 이 펼쳐진 동안은 기다림 — 고른 뒤 서장
+                if (joined != null && now - joined >= START_DELAY && !mmorpg.fabric.character.Characters.choosing(p)) {
                     JOINED.remove(p.getUUID());
                     startIfNew(p);
                 }

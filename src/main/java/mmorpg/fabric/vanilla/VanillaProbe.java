@@ -42,6 +42,11 @@ final class VanillaProbe {
             ServerPlayer p = handler.getPlayer();
             String name = p.getGameProfile().name();
             log("joined " + name + " modded=" + VanillaClients.isModded(p));
+            // 2026-12-24 캐릭터를 바꾼 뒤 다시 들어옴 (설정 단계 → 다시 놀이): 시험 차례를 처음부터 다시 하지 않음 (바꾸기 시험이 이어 감)
+            if (mmorpg.fabric.character.Characters.swapJoin(p)) {
+                log("rejoined after a character swap");
+                return;
+            }
             // 2026-12-24 (3) 처음 만난 기능 연출 (TheaterScenes.firstThen) 이 창을 여는 시험을 막지 않게 — 튜토리얼 영상은 film() 이 지우고 틂
             if (NAME.equals(name)) mmorpg.fabric.quest.TheaterScenes.seeAll(p);
             if (NAME.equals(name)) Tasks.later(160, () -> {

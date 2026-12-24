@@ -24,7 +24,9 @@
     "UpdateAttributesInvoker",
     "VanillaDialogMixin",
     "VanillaInputMixin",
-    "VanillaSendMixin"
+    "VanillaSendMixin",
+    "CharacterSendMixin",
+    "CharacterConfigMixin"
   ],
   "injectors": {
     "defaultRequire": 1

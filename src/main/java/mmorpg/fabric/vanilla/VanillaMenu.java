@@ -342,7 +342,12 @@ public final class VanillaMenu {
             t.glyph(VanillaGui.XP_X, -1, "xp" + Math.round(xp * VanillaGui.XP_STEPS), VanillaGui.GREEN);
             t.num(VanillaGui.XP_X + VanillaGui.XP_W + 4, 35, Math.round(xp * 100) + "%", VanillaGui.GREEN);
             String lvTip = "§7경험치 " + Math.round(xp * 100) + "% §8· 다음 레벨까지";
-            for (int c = 0; c < 9; c++) set(1, c, VanillaGui.blank("§fLv." + sp.experienceLevel + (job == null ? "" : " §6" + job.name()), List.of(lvTip)), null);
+            // 2026-12-24 캐릭터 여러 개 (character.Characters): 레벨 줄을 누르면 모험가의 서 (캐릭터 고르기 · 바꾸기)
+            for (int c = 0; c < 9; c++) set(1, c, VanillaGui.blank("§fLv." + sp.experienceLevel + (job == null ? "" : " §6" + job.name()),
+                    List.of(lvTip, "", "§e눌러서 캐릭터 고르기 · 바꾸기")), left(() -> closeThen(p -> {
+                        String why = mmorpg.fabric.character.Characters.openMenu(p);
+                        if (why != null) p.sendSystemMessage(net.minecraft.network.chat.Component.literal("§c" + why));
+                    })));
             // 줄 2 ~ 4: 큰 타일 넷 (2칸 × 3줄 — 그림 · 이름은 바탕에)
             tile(0, 2, "equip", "§b장비", "§7갑옷 · 무기 · 아티팩트 끼고 빼기\n" + who, () -> show(Page.EQUIP));
             tile(2, 2, "skill", "§a스킬", "§7룬 칸 (F → 숫자) · 스킬 키 여섯 (직업 · 공용 스킬)", () -> show(Page.SKILLS));

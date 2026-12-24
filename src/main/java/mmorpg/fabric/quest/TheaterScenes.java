@@ -49,7 +49,7 @@ public final class TheaterScenes {
     /** 시험 서버 (게임 시험 · 클라이언트 화면 시험) 에서는 처음 만난 기능에 저절로 틀지 않음 */
     static final boolean TESTS = System.getProperty("fabric-api.gametest") != null || System.getProperty("fabric.client.gametest") != null;
     /** 본 장면 (엔티티 태그 — 저장됨) */
-    static final String TAG = "rpg_seen_tut_";
+    public static final String TAG = "rpg_seen_tut_";
     /** 무대가 스스로 치워지는 틱 (장면이 끝나면 먼저 치움) */
     static final int LIFE = 1200;
     /** 시험: 튼 장면 수 · 마지막 장면 · 마지막 장면의 길이 · 처음이었는지 */
