@@ -1,0 +1,14 @@
+run: 51468821794  attempt: 1
+commit: 6eeab2166be27301ae0569587ec52aab88fb9fba
+versions: success
+core: success
+build: success
+prod: success
+gametest: success
+client g1 (kraken,mob9): success
+client g2 (motion): success
+client g3 (fx3d): success
+client g4 (voidknight): success
+client g5 (none): skipped
+vanilla-client: success
+client (all groups): success

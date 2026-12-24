@@ -1,0 +1,1 @@
+[00:09:46] [Test thread/INFO] (mmorpg-kraken-gallery) [kraken-gallery] done, 0 failed checks

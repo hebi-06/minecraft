@@ -1,0 +1,690 @@
+Downloading Minecraft server
+Installing Fabric Loader 0.19.5(26.3) on the server
+Downloading required files
+Downloading library org.ow2.asm:asm:9.10.1
+Downloading library org.ow2.asm:asm-analysis:9.10.1
+Downloading library org.ow2.asm:asm-commons:9.10.1
+Downloading library org.ow2.asm:asm-tree:9.10.1
+Downloading library org.ow2.asm:asm-util:9.10.1
+Downloading library net.fabricmc:sponge-mixin:0.17.4+mixin.0.8.7
+Downloading library net.fabricmc:fabric-loader:0.19.5
+Generating server launch JAR
+Unpacking 26.3/server-26.3.jar (versions:26.3) to versions/26.3/server-26.3.jar
+Unpacking at/yawk/lz4/lz4-java/1.10.1/lz4-java-1.10.1.jar (libraries:at.yawk.lz4:lz4-java:1.10.1) to libraries/at/yawk/lz4/lz4-java/1.10.1/lz4-java-1.10.1.jar
+Unpacking com/azure/azure-json/1.4.0/azure-json-1.4.0.jar (libraries:com.azure:azure-json:1.4.0) to libraries/com/azure/azure-json/1.4.0/azure-json-1.4.0.jar
+Unpacking com/github/oshi/oshi-core/6.9.0/oshi-core-6.9.0.jar (libraries:com.github.oshi:oshi-core:6.9.0) to libraries/com/github/oshi/oshi-core/6.9.0/oshi-core-6.9.0.jar
+Unpacking com/google/code/gson/gson/2.14.0/gson-2.14.0.jar (libraries:com.google.code.gson:gson:2.14.0) to libraries/com/google/code/gson/gson/2.14.0/gson-2.14.0.jar
+Unpacking com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar (libraries:com.google.guava:failureaccess:1.0.3) to libraries/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar
+Unpacking com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.jar (libraries:com.google.guava:guava:33.6.0-jre) to libraries/com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.jar
+Unpacking com/microsoft/azure/msal4j/1.24.1/msal4j-1.24.1.jar (libraries:com.microsoft.azure:msal4j:1.24.1) to libraries/com/microsoft/azure/msal4j/1.24.1/msal4j-1.24.1.jar
+Unpacking com/mojang/authlib/10.0.77/authlib-10.0.77.jar (libraries:com.mojang:authlib:10.0.77) to libraries/com/mojang/authlib/10.0.77/authlib-10.0.77.jar
+Unpacking com/mojang/brigadier/1.3.11/brigadier-1.3.11.jar (libraries:com.mojang:brigadier:1.3.11) to libraries/com/mojang/brigadier/1.3.11/brigadier-1.3.11.jar
+Unpacking com/mojang/datafixerupper/10.0.21/datafixerupper-10.0.21.jar (libraries:com.mojang:datafixerupper:10.0.21) to libraries/com/mojang/datafixerupper/10.0.21/datafixerupper-10.0.21.jar
+Unpacking com/mojang/jtracy/1.14.38/jtracy-1.14.38.jar (libraries:com.mojang:jtracy:1.14.38) to libraries/com/mojang/jtracy/1.14.38/jtracy-1.14.38.jar
+Unpacking com/mojang/logging/1.7.12/logging-1.7.12.jar (libraries:com.mojang:logging:1.7.12) to libraries/com/mojang/logging/1.7.12/logging-1.7.12.jar
+Unpacking commons-io/commons-io/2.20.0/commons-io-2.20.0.jar (libraries:commons-io:commons-io:2.20.0) to libraries/commons-io/commons-io/2.20.0/commons-io-2.20.0.jar
+Unpacking io/netty/netty-buffer/4.2.16.Final/netty-buffer-4.2.16.Final.jar (libraries:io.netty:netty-buffer:4.2.16.Final) to libraries/io/netty/netty-buffer/4.2.16.Final/netty-buffer-4.2.16.Final.jar
+Unpacking io/netty/netty-codec-base/4.2.16.Final/netty-codec-base-4.2.16.Final.jar (libraries:io.netty:netty-codec-base:4.2.16.Final) to libraries/io/netty/netty-codec-base/4.2.16.Final/netty-codec-base-4.2.16.Final.jar
+Unpacking io/netty/netty-codec-compression/4.2.16.Final/netty-codec-compression-4.2.16.Final.jar (libraries:io.netty:netty-codec-compression:4.2.16.Final) to libraries/io/netty/netty-codec-compression/4.2.16.Final/netty-codec-compression-4.2.16.Final.jar
+Unpacking io/netty/netty-codec-http/4.2.16.Final/netty-codec-http-4.2.16.Final.jar (libraries:io.netty:netty-codec-http:4.2.16.Final) to libraries/io/netty/netty-codec-http/4.2.16.Final/netty-codec-http-4.2.16.Final.jar
+Unpacking io/netty/netty-common/4.2.16.Final/netty-common-4.2.16.Final.jar (libraries:io.netty:netty-common:4.2.16.Final) to libraries/io/netty/netty-common/4.2.16.Final/netty-common-4.2.16.Final.jar
+Unpacking io/netty/netty-handler/4.2.16.Final/netty-handler-4.2.16.Final.jar (libraries:io.netty:netty-handler:4.2.16.Final) to libraries/io/netty/netty-handler/4.2.16.Final/netty-handler-4.2.16.Final.jar
+Unpacking io/netty/netty-resolver/4.2.16.Final/netty-resolver-4.2.16.Final.jar (libraries:io.netty:netty-resolver:4.2.16.Final) to libraries/io/netty/netty-resolver/4.2.16.Final/netty-resolver-4.2.16.Final.jar
+Unpacking io/netty/netty-transport/4.2.16.Final/netty-transport-4.2.16.Final.jar (libraries:io.netty:netty-transport:4.2.16.Final) to libraries/io/netty/netty-transport/4.2.16.Final/netty-transport-4.2.16.Final.jar
+Unpacking io/netty/netty-transport-classes-epoll/4.2.16.Final/netty-transport-classes-epoll-4.2.16.Final.jar (libraries:io.netty:netty-transport-classes-epoll:4.2.16.Final) to libraries/io/netty/netty-transport-classes-epoll/4.2.16.Final/netty-transport-classes-epoll-4.2.16.Final.jar
+Unpacking io/netty/netty-transport-classes-kqueue/4.2.16.Final/netty-transport-classes-kqueue-4.2.16.Final.jar (libraries:io.netty:netty-transport-classes-kqueue:4.2.16.Final) to libraries/io/netty/netty-transport-classes-kqueue/4.2.16.Final/netty-transport-classes-kqueue-4.2.16.Final.jar
+Unpacking io/netty/netty-transport-native-epoll/4.2.16.Final/netty-transport-native-epoll-4.2.16.Final-linux-x86_64.jar (libraries:io.netty:netty-transport-native-epoll:4.2.16.Final:linux-x86_64) to libraries/io/netty/netty-transport-native-epoll/4.2.16.Final/netty-transport-native-epoll-4.2.16.Final-linux-x86_64.jar
+Unpacking io/netty/netty-transport-native-epoll/4.2.16.Final/netty-transport-native-epoll-4.2.16.Final-linux-aarch_64.jar (libraries:io.netty:netty-transport-native-epoll:4.2.16.Final:linux-aarch_64) to libraries/io/netty/netty-transport-native-epoll/4.2.16.Final/netty-transport-native-epoll-4.2.16.Final-linux-aarch_64.jar
+Unpacking io/netty/netty-transport-native-kqueue/4.2.16.Final/netty-transport-native-kqueue-4.2.16.Final-osx-x86_64.jar (libraries:io.netty:netty-transport-native-kqueue:4.2.16.Final:osx-x86_64) to libraries/io/netty/netty-transport-native-kqueue/4.2.16.Final/netty-transport-native-kqueue-4.2.16.Final-osx-x86_64.jar
+Unpacking io/netty/netty-transport-native-kqueue/4.2.16.Final/netty-transport-native-kqueue-4.2.16.Final-osx-aarch_64.jar (libraries:io.netty:netty-transport-native-kqueue:4.2.16.Final:osx-aarch_64) to libraries/io/netty/netty-transport-native-kqueue/4.2.16.Final/netty-transport-native-kqueue-4.2.16.Final-osx-aarch_64.jar
+Unpacking io/netty/netty-transport-native-unix-common/4.2.16.Final/netty-transport-native-unix-common-4.2.16.Final.jar (libraries:io.netty:netty-transport-native-unix-common:4.2.16.Final) to libraries/io/netty/netty-transport-native-unix-common/4.2.16.Final/netty-transport-native-unix-common-4.2.16.Final.jar
+Unpacking it/unimi/dsi/fastutil/8.5.18/fastutil-8.5.18.jar (libraries:it.unimi.dsi:fastutil:8.5.18) to libraries/it/unimi/dsi/fastutil/8.5.18/fastutil-8.5.18.jar
+Unpacking net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar (libraries:net.java.dev.jna:jna:5.17.0) to libraries/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar
+Unpacking net/java/dev/jna/jna-platform/5.17.0/jna-platform-5.17.0.jar (libraries:net.java.dev.jna:jna-platform:5.17.0) to libraries/net/java/dev/jna/jna-platform/5.17.0/jna-platform-5.17.0.jar
+Unpacking net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar (libraries:net.sf.jopt-simple:jopt-simple:5.0.4) to libraries/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar
+Unpacking org/apache/commons/commons-lang3/3.20.0/commons-lang3-3.20.0.jar (libraries:org.apache.commons:commons-lang3:3.20.0) to libraries/org/apache/commons/commons-lang3/3.20.0/commons-lang3-3.20.0.jar
+Unpacking org/apache/logging/log4j/log4j-api/2.26.0/log4j-api-2.26.0.jar (libraries:org.apache.logging.log4j:log4j-api:2.26.0) to libraries/org/apache/logging/log4j/log4j-api/2.26.0/log4j-api-2.26.0.jar
+Unpacking org/apache/logging/log4j/log4j-core/2.26.0/log4j-core-2.26.0.jar (libraries:org.apache.logging.log4j:log4j-core:2.26.0) to libraries/org/apache/logging/log4j/log4j-core/2.26.0/log4j-core-2.26.0.jar
+Unpacking org/apache/logging/log4j/log4j-slf4j2-impl/2.26.0/log4j-slf4j2-impl-2.26.0.jar (libraries:org.apache.logging.log4j:log4j-slf4j2-impl:2.26.0) to libraries/org/apache/logging/log4j/log4j-slf4j2-impl/2.26.0/log4j-slf4j2-impl-2.26.0.jar
+Unpacking org/joml/joml/1.10.9/joml-1.10.9.jar (libraries:org.joml:joml:1.10.9) to libraries/org/joml/joml/1.10.9/joml-1.10.9.jar
+Unpacking org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar (libraries:org.jspecify:jspecify:1.0.0) to libraries/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar
+Unpacking org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar (libraries:org.slf4j:slf4j-api:2.0.17) to libraries/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar
+Starting net.fabricmc.loader.impl.game.minecraft.BundlerClassPathCapture
+[00:07:26] [main/INFO]: Loading Minecraft 26.3 with Fabric Loader 0.19.5
+[00:07:26] [main/INFO]: Mappings not present!
+[00:07:26] [main/INFO]: Loading 52 mods:
+	- fabric-api 0.162.0+26.3
+	   |-- fabric-advancement-api-v1 1.0.0+38c7a2d55d
+	   |-- fabric-api-base 2.0.6+fcdff87f5d
+	   |-- fabric-api-lookup-api-v1 2.0.24+3434d6d95d
+	   |-- fabric-biome-api-v1 20.1.0+c6aa69a85d
+	   |-- fabric-block-api-v1 3.1.0+0ae6f9115d
+	   |-- fabric-block-getter-api-v2 2.0.9+3434d6d95d
+	   |-- fabric-command-api-v2 3.1.2+fcdff87f5d
+	   |-- fabric-content-registries-v0 15.0.4+74ed1ea55d
+	   |-- fabric-convention-tags-v2 4.10.3+6b5b47fd5d
+	   |-- fabric-crash-report-info-v1 1.0.7+fcdff87f5d
+	   |-- fabric-creative-tab-api-v1 5.0.21+fcdff87f5d
+	   |-- fabric-data-attachment-api-v1 2.2.31+b9b88df45d
+	   |-- fabric-data-generation-api-v1 27.3.0+5be2453c5d
+	   |-- fabric-debug-api-v1 1.0.4+3434d6d95d
+	   |-- fabric-dimensions-v1 5.1.19+47f74c985d
+	   |-- fabric-entity-events-v1 6.0.4+3434d6d95d
+	   |-- fabric-events-interaction-v0 5.3.7+b9b88df45d
+	   |-- fabric-game-rule-api-v1 4.0.10+3434d6d95d
+	   |-- fabric-item-api-v1 14.7.0+cf6bc2db5d
+	   |-- fabric-lifecycle-events-v1 4.1.9+ffef5f675d
+	   |-- fabric-loot-api-v3 4.0.8+4068fd645d
+	   |-- fabric-menu-api-v1 2.0.28+ed66f0a35d
+	   |-- fabric-message-api-v1 7.0.10+3434d6d95d
+	   |-- fabric-networking-api-v1 6.3.9+b9b88df45d
+	   |-- fabric-object-builder-api-v1 24.1.10+3434d6d95d
+	   |-- fabric-particles-v1 5.0.25+3434d6d95d
+	   |-- fabric-permission-api-v1 1.0.8+fcdff87f5d
+	   |-- fabric-recipe-api-v1 10.0.9+b9b88df45d
+	   |-- fabric-registry-sync-v0 8.0.2+1ca9f6365d
+	   |-- fabric-rendering-fluids-v1 6.0.6+3434d6d95d
+	   |-- fabric-resource-conditions-api-v1 6.2.0+0d124ae85d
+	   |-- fabric-resource-loader-v0 3.3.26+4fc5413f5d
+	   |-- fabric-resource-loader-v1 3.0.4+ba0d6c0d5d
+	   |-- fabric-serialization-api-v1 2.0.7+74ed1ea55d
+	   |-- fabric-tag-api-v1 2.1.10+fcdff87f5d
+	   |-- fabric-transfer-api-v1 8.0.25+fcdff87f5d
+	   \-- fabric-transitive-access-wideners-v1 8.1.16+52268a0e5d
+	- fabricloader 0.19.5
+	   \-- mixinextras 0.5.5
+	- java 25
+	- minecraft 26.3
+	- mmorpg 0.51.5
+	   |-- polymer-autohost 0.18.7+26.3
+	   |-- polymer-blocks 0.18.7+26.3
+	   |-- polymer-core 0.18.7+26.3
+	   |    |-- polymer-networking 0.18.7+26.3
+	   |    |    \-- polymer-common 0.18.7+26.3
+	   |    \-- polymer-registry-sync-manipulator 0.18.7+26.3
+	   |-- polymer-resource-pack 0.18.7+26.3
+	   |    \-- polymer-common 0.18.7+26.3
+	   |-- polymer-virtual-entity 0.18.7+26.3
+	   |    \-- polymer-common 0.18.7+26.3
+	   \-- sgui 2.2.1+26.3
+[00:07:26] [main/INFO]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/tmp/vanilla-server/libraries/net/fabricmc/sponge-mixin/0.17.4+mixin.0.8.7/sponge-mixin-0.17.4+mixin.0.8.7.jar Service=Knot/Fabric Env=SERVER
+[00:07:27] [main/INFO]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.joml.MemUtil$MemUtilUnsafe (file:/tmp/vanilla-server/libraries/org/joml/joml/1.10.9/joml-1.10.9.jar)
+WARNING: Please consider reporting this to the maintainers of class org.joml.MemUtil$MemUtilUnsafe
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[00:07:32] [main/INFO]: [vfx] sprites 1897
+[00:07:33] [main/INFO]: [vfx] particle bridge: 338 defs, 244 with glyphs, 38 cards, 28 solid models
+[00:07:33] [main/INFO]: MMO RPG: rune effects 153
+[00:07:33] [main/INFO]: [vanilla] items 2735
+[00:07:33] [main/INFO]: [vanilla] blocks 16
+[00:07:33] [main/INFO]: [vanilla] entity types 86
+[00:07:33] [main/INFO]: [vanilla] mob models 85
+[00:07:33] [main/INFO]: [vanilla] server entries {block=16, creative_mode_tab=3, data_component_type=4, entity_type=86, item=2735, particle_type=2, worldgen/biome_source=1, worldgen/chunk_generator=1}
+[00:07:33] [main/INFO]: [vanilla] 리소스 팩 자동 전송 켬 (./config/polymer/auto-host.json)
+[00:07:33] [main/INFO]: [vanilla] cosmetics: head 7, rigs 7, weapon skins 62
+[00:07:33] [main/INFO]: [vanilla] rig variants [wide, slim] (vanilla default skins 18, ours true)
+[00:07:33] [main/INFO]: MMO RPG: weapons 275, rules /mmorpg/rules.json
+[00:07:34] [main/INFO]: Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
+[00:07:34] [Worker-Main-3/INFO]: No existing world data, creating new world
+[00:07:34] [Worker-Main-3/ERROR]: No key layers in MapLike[{}]
+[00:07:35] [Worker-Main-3/INFO]: Loaded 1866 advancements
+[00:07:35] [main/INFO]: Applied 0 biome modifications to 0 of 110 new biomes in 1.444 ms
+[00:07:35] [Server thread/INFO]: [field] world regen (none → 3): 0 region files removed in /tmp/vanilla-server/world
+[00:07:36] [Server thread/INFO]: [vanilla] polymer entity samples 161 (0 failed) 577 ms
+[00:07:36] [Server thread/INFO]: Starting minecraft server version 26.3
+[00:07:36] [Server thread/INFO]: Loading properties
+[00:07:36] [Server thread/INFO]: Default game type: SURVIVAL
+[00:07:36] [Server thread/INFO]: Generating keypair
+[00:07:36] [Server thread/INFO]: Starting Minecraft server on *:25565
+[00:07:36] [Server thread/WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[00:07:36] [Server thread/WARN]: The server will make no attempt to authenticate usernames. Beware.
+[00:07:36] [Server thread/WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[00:07:36] [Server thread/WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[00:07:36] [Server thread/INFO]: Preparing level "world"
+[00:07:36] [Server thread/INFO]: Selecting global world spawn...
+[00:07:36] [Server thread/INFO]: Loading 0 persistent chunks...
+[00:07:37] [Server thread/INFO]: Preparing spawn area: 100%
+[00:07:37] [Server thread/INFO]: Time elapsed: 338 ms
+[00:07:37] [Server thread/INFO]: Done (0.449s)! For help, type "help"
+[00:07:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[00:07:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[00:07:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[00:07:37] [IO-Worker-7/INFO]: System chat: [Polymer] Starting resource pack generation...
+[00:07:37] [Server thread/INFO]: System chat: Whitelist is already turned off
+[00:07:37] [IO-Worker-7/INFO]: [vanilla] job skill icons 181, ui icons 38
+[00:07:37] [IO-Worker-7/INFO]: [vanilla] gui backgrounds 60, line fonts 17 + 11, tiles 4, icons 22, big runes 188
+[00:07:37] [IO-Worker-7/INFO]: [vanilla] cosmetics: weapon items 780, helmet definitions 312, dim icons 93
+[00:07:39] [IO-Worker-7/INFO]: [vanilla] fp frames sample sword_hero_lv0 slam 6: {"type":"minecraft:model","model":"@M","transformation":[0.92651,0.06188,-0.37115,-0.26658,-0.14855,0.96641,-0.20971,1.34234,0.34571,0.24943,0.90458,0.10473,0,0,0,1]} = {"type":"minecraft:model","model":"@M","transformation":{"translation":[-0.2666,1.3423,0.1047],"left_rotation":[0.1178,-0.1839,-0.054,0.9744],"scale":[1,1,1],"right_rotation":[0,0,0,1]}}
+[00:07:39] [IO-Worker-7/INFO]: [vanilla] fp frames sample dagger_hero_lv0 dagger_x 3: {"type":"minecraft:model","model":"@M","transformation":[0.94947,0.27324,0.15444,1.16232,-0.27611,0.96112,-0.00292,0.22804,-0.14923,-0.03987,0.988,0.29794,0,0,0,1]} = {"type":"minecraft:model","model":"@M","transformation":{"translation":[1.1623,0.228,0.2979],"left_rotation":[-0.0094,0.0769,-0.1391,0.9872],"scale":[1,1,1],"right_rotation":[0,0,0,1]}}
+[00:07:39] [IO-Worker-7/INFO]: [vanilla] fp frames sample bow_hero_lv0 bow_basic 1: {"type":"minecraft:model","model":"@M","transformation":[0.99136,-0.09973,-0.08516,-0.24715,0.11419,0.97579,0.18656,-0.1145,0.06449,-0.19467,0.97875,0.16307,0,0,0,1]} = {"type":"minecraft:model","model":"@M","transformation":{"translation":[-0.2471,-0.1145,0.1631],"left_rotation":[-0.096,-0.0377,0.0538,0.9932],"scale":[1,1,1],"right_rotation":[0,0,0,1]}}
+[00:07:39] [IO-Worker-7/INFO]: [vanilla] fp frames sample shield_hero_lv0 bash 4: {"type":"minecraft:model","model":"@M","transformation":[1,0,0,-0.37553,0,1,0,0.16913,0,0,1,0.29341,0,0,0,1]} = {"type":"minecraft:model","model":"@M","transformation":{"translation":[-0.3755,0.1691,0.2934],"left_rotation":[0,0,0,1],"scale":[1,1,1],"right_rotation":[0,0,0,1]}}
+[00:07:39] [IO-Worker-7/INFO]: [vanilla] fp frames: definitions 343 · frames 764901 → leaves 517834 · 138 MB of JSON · 1558 ms · motions per type {axe=89, bow=87, dagger=94, greatsword=95, hammer=91, lance=90, scepter=88, scythe=94, shield=89, sword=115, wand=92}
+[00:07:40] [IO-Worker-7/INFO]: [vanilla] fp arms: definitions 1108 · arm frames 64640 · 202 MB of JSON · motions 182 · 715 ms · rest right arm {"translation":[1.1479,0.3762,-0.1825],"left_rotation":[0.6711,0.117,0.5656,0.4647],"scale":[1,1,1],"right_rotation":[0,0,0,1]} · dagger hold motions 94 frames 7112 rest {"translation":[1.3048,0.6226,-0.2602],"left_rotation":[-0.1601,0.7911,-0.1233,0.5774],"scale":[1,1.051,1],"right_rotation":[0,0,1,0]}
+[00:07:40] [IO-Worker-7/INFO]: [vanilla] self rig (first-person hidden): 378 definitions, 485 models, 363 textures in 702 ms
+[00:07:40] [IO-Worker-7/INFO]: [vanilla] rig default skins in atlas: 18
+[00:07:41] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 4504ms or 90 ticks behind
+[00:07:44] [Server thread/INFO]: System chat: [Polymer] Resource pack created successfully! You can find it in game folder as polymer/resource_pack.zip
+[00:08:14] [Netty Epoll IO #1/INFO]: [vanilla] Probe 는 모드 없는 클라이언트 — 바닐라 것으로 보냄
+[00:08:28] [Server thread/INFO]: Probe[/127.0.0.1:46254] logged in with entity id 1 at (5.5, -60.0, 2.5)
+[00:08:28] [Server thread/INFO]: [vanilla-probe] joined Probe modded=false
+[00:08:28] [Server thread/INFO]: System chat: Probe joined the game
+[00:08:28] [Server thread/INFO]: [mmorpg] boss sky: time packet ok 2 [(long, Map)] · sendLevelInfo ok
+[00:08:36] [Server thread/INFO]: System chat: Game rule advance_time is now set to false
+[00:08:36] [Server thread/INFO]: System chat: Game rule advance_weather is now set to false
+[00:08:36] [Server thread/INFO]: System chat: Game rule spawn_mobs is now set to false
+[00:08:36] [Server thread/INFO]: System chat: Killed 70 entities
+[00:08:36] [Server thread/INFO]: System chat: Set minecraft:overworld to time marker minecraft:noon
+[00:08:36] [Server thread/INFO]: System chat: Set the weather to clear
+[00:08:36] [Server thread/INFO]: System chat: Teleported Probe to 0.500000, -60.000000, 0.500000
+[00:08:36] [Server thread/INFO]: [vanilla-probe] gave 9 hotbar items, armor set midgard_basic
+[00:08:36] [Netty Epoll IO #1/INFO]: [vanilla] fp swing_animation component true none SwingAnimation[type=NONE, duration=6]  {"type":"none"} → ok using minecraft:attack_animation | minecraft:minimum_attack_charge minecraft:weapon minecraft:attack_animation minecraft:attack_range mmorpg:weapon_gear minecraft:piercing_weapon minecraft:kinetic_weapon minecraft:blocks_attacks minecraft:interact_animation
+[00:08:37] [Server thread/INFO]: [vanilla-probe] say shot 01_hand
+[00:08:39] [Server thread/INFO]: [vanilla-probe] say inv 02_inventory
+[00:08:41] [Server thread/INFO]: [mmorpg] boss sky: 17 time packets seen in 1200 ticks (1 players) · rewritten 0 · pushed 0
+[00:08:43] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn sword item
+[00:08:45] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_sword
+[00:08:47] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn scythe item
+[00:08:49] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_scythe
+[00:08:51] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn dagger item
+[00:08:53] [Server thread/INFO]: [vanilla-probe] fp hold: shown 1 played 0 model rpg:fparm/def/wide/dg/_rest · dagger motions 94 frames 7112
+[00:08:53] [Server thread/INFO]: [vanilla-probe] check ok: dagger hold arm shown
+[00:08:53] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_dagger
+[00:08:55] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn item axe_laevateinn_l40
+[00:08:57] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_axe
+[00:08:59] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn item scepter_laevateinn_l40
+[00:09:01] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_scepter
+[00:09:03] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn item wand_laevateinn_l40
+[00:09:05] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_wand
+[00:09:07] [Server thread/INFO]: [vanilla-probe] check ok: laevateinn bow item
+[00:09:09] [Server thread/INFO]: [vanilla-probe] say shot 02a_laevateinn_bow
+[00:09:10] [Server thread/INFO]: [vanilla-probe] say cam film -70 2.6 1.25 1.0 0 0
+[00:09:12] [Server thread/INFO]: [vanilla-probe] say shot 02e_third_sword
+[00:09:15] [Server thread/INFO]: [vanilla-probe] say shot 02e_third_bow
+[00:09:18] [Server thread/INFO]: [vanilla-probe] say shot 02e_third_dagger
+[00:09:20] [Server thread/INFO]: [vanilla-probe] say shot 02e_third_axe
+[00:09:23] [Server thread/INFO]: [vanilla-probe] say shot 02e_third_wand
+[00:09:23] [Server thread/INFO]: [vanilla-probe] say cam off
+[00:09:23] [Server thread/INFO]: [vanilla-probe] say cam first
+[00:09:25] [Server thread/INFO]: [vanilla-probe] check ok: placeholder sword item
+[00:09:25] [Server thread/INFO]: [vanilla-probe] fp frames: definitions 343 frames 764901 leaves 517834 json 138894906 · items with frames 780
+[00:09:25] [Server thread/INFO]: [vanilla-probe] check ok: fp design definitions built
+[00:09:26] [Server thread/INFO]: [vanilla-probe] check ok: fp own frames on placeholder weapon
+[00:09:27] [Server thread/INFO]: [vanilla-probe] say shot 02b_placeholder_fp_slam
+[00:09:29] [Server thread/INFO]: [vanilla-probe] check ok: fp arms play default skin
+[00:09:29] [Server thread/INFO]: [vanilla-probe] fp arms: model rpg:fparm/def/wide/rn_palm_blast · definitions 1108 frames 64640 json 202017210 · motions 182 (left arm 177 · main hand 11 [jb_executioner_raven, jb_guardian_throw, jb_guardian_throw_catch, jb_soulreaper_trespass, jb_thunderlord_step, rn_axe_boomerang, rn_chain_hook, rn_palm_blast, rn_shield_rush, rn_stone_ward, rn_thunder_spear])
+[00:09:29] [Server thread/INFO]: [vanilla-probe] say shot 02z_arms_default
+[00:09:31] [Server thread/INFO]: [vanilla-probe] check ok: fp arms restore the off hand default skin
+[00:09:31] [Server thread/INFO]: [vanilla-probe] check ok: fp arms play tinted
+[00:09:31] [Server thread/INFO]: [vanilla-probe] fp arms: model rpg:fparm/wide/rn_palm_blast
+[00:09:32] [Server thread/INFO]: [vanilla-probe] say shot 02z_arms_tinted
+[00:09:33] [Server thread/INFO]: [vanilla-probe] check ok: fp arms restore the off hand tinted
+[00:09:35] [Server thread/INFO]: [vanilla-probe] check ok: cube items for every island
+[00:09:35] [Server thread/INFO]: [vanilla-probe] check ok: graded cubes
+[00:09:35] [Server thread/INFO]: [vanilla-probe] say inv 02b_cubes
+[00:09:39] [Server thread/INFO]: System chat: Teleported Probe to 0.500000, -60.000000, 0.500000
+[00:09:40] [Server thread/INFO]: [vanilla-probe] check ok: cube opened (armor comes after the reveal)
+[00:09:40] [Server thread/INFO]: [vanilla-probe] check ok: one cube used
+[00:09:43] [Server thread/INFO]: [vanilla-probe] check ok: second cube opened
+[00:09:43] [Server thread/INFO]: [vanilla-probe] say shot 02c_cube_1
+[00:09:44] [Server thread/INFO]: [vanilla-probe] say shot 02c_cube_2
+[00:09:44] [Server thread/INFO]: [vanilla-probe] say shot 02c_cube_3
+[00:09:44] [Server thread/INFO]: [vanilla-probe] say shot 02c_cube_4
+[00:09:45] [Server thread/INFO]: [vanilla-probe] say shot 02d_cube_burst
+[00:09:47] [Server thread/INFO]: [vanilla-probe] check ok: two transcend armor pieces from two cubes
+[00:09:47] [Server thread/INFO]: System chat: Teleported Probe to 0.500000, -60.000000, 0.500000
+[00:09:50] [Server thread/INFO]: [vanilla-probe] say shot 03_world
+[00:09:52] [Server thread/INFO]: [vanilla-probe] say cam back
+[00:09:53] [Server thread/INFO]: [vanilla-probe] say shot 04_third
+[00:09:55] [Server thread/INFO]: [vanilla-probe] say cam first
+[00:09:55] [Server thread/INFO]: [vanilla-probe] skills: runes 4, max health 188.0, health 112.8
+[00:09:57] [Server thread/INFO]: [vanilla-probe] say key f
+[00:09:58] [Server thread/INFO]: [vanilla-probe] check ok: rune mode
+[00:09:58] [Server thread/INFO]: [vanilla-probe] check ok: held slot 9
+[00:09:58] [Server thread/INFO]: [vanilla-probe] check ok: equipped weapon in slot 9
+[00:09:58] [Server thread/INFO]: [vanilla-probe] say shot 05_rune_mode
+[00:09:59] [Server thread/INFO]: [vanilla-probe] say key 1
+[00:09:59] [Server thread/INFO]: [vanilla] rig skin Probe: default wide/ari
+[00:10:00] [Server thread/INFO]: [vanilla-probe] check ok: rune 1 cast (cooldown)
+[00:10:00] [Server thread/INFO]: [vanilla-probe] check ok: held slot still 9
+[00:10:00] [Server thread/INFO]: [vanilla-probe] say shot 06_cast
+[00:10:01] [Server thread/INFO]: [vanilla-probe] say key f
+[00:10:03] [Server thread/INFO]: [vanilla-probe] check ok: normal mode (F again)
+[00:10:03] [Server thread/INFO]: [vanilla-probe] check ok: still holding the weapon slot 9
+[00:10:03] [Server thread/INFO]: [vanilla-probe] check ok: weapon stays in slot 9
+[00:10:03] [Server thread/INFO]: [vanilla-probe] say shot 08_normal
+[00:10:04] [Server thread/INFO]: [vanilla-probe] say now use
+[00:10:04] [Server thread/INFO]: [vanilla] fp use packet 1 (in client cooldown window false)
+[00:10:05] [Server thread/INFO]: [vanilla-probe] check ok: right click = skill key rmb
+[00:10:05] [Server thread/INFO]: [vanilla-probe] check ok: rmb cast job skill 1 (swordsman_flurry locked)
+[00:10:05] [Server thread/INFO]: [vanilla-probe] say now key q
+[00:10:05] [Server thread/INFO]: [vanilla] fp drop key 1 (skill key, slot resent)
+[00:10:05] [Server thread/INFO]: [vanilla-probe] check ok: q = skill key q (weapon not dropped)
+[00:10:05] [Server thread/INFO]: [vanilla-probe] say now shift2
+[00:10:06] [Server thread/INFO]: [vanilla-probe] check ok: shift twice = skill key ss
+[00:10:06] [Server thread/INFO]: [vanilla-probe] say now sneak on
+[00:10:06] [Server thread/INFO]: [vanilla-probe] say now attack
+[00:10:07] [Server thread/INFO]: [vanilla-probe] check ok: shift + left click = skill key slmb
+[00:10:07] [Server thread/INFO]: [vanilla-probe] say now use
+[00:10:07] [Server thread/INFO]: [vanilla] fp use packet 2 (in client cooldown window false)
+[00:10:07] [Server thread/INFO]: [vanilla-probe] check ok: shift + right click = skill key srmb
+[00:10:07] [Server thread/INFO]: [vanilla-probe] say now key q
+[00:10:07] [Server thread/INFO]: [vanilla] fp drop key 2 (skill key, slot resent)
+[00:10:07] [Server thread/INFO]: [vanilla-probe] check ok: shift + q = skill key sq
+[00:10:07] [Server thread/INFO]: [vanilla-probe] check ok: six key presses
+[00:10:07] [Server thread/INFO]: [vanilla-probe] say now sneak off
+[00:10:07] [Server thread/INFO]: [vanilla-probe] say shot 07_skill_keys
+[00:10:09] [Server thread/INFO]: [vanilla-probe] check ok: hud active (vanilla · survival)
+[00:10:09] [Server thread/INFO]: [vanilla-probe] check ok: notify goes to hud message line
+[00:10:09] [Server thread/INFO]: [vanilla-probe] check ok: skill hud knows rune cooldown
+[00:10:09] [Server thread/INFO]: [vanilla-probe] check ok: cooldown seconds fit a slot
+[00:10:09] [Server thread/INFO]: [vanilla-probe] check ok: cooldown digit glyphs in skill fonts
+[00:10:09] [Server thread/INFO]: [vanilla-probe] check ok: skill key label glyphs
+[00:10:09] [Server thread/INFO]: [vanilla-probe] check ok: common skill icon glyphs
+[00:10:09] [Server thread/INFO]: [vanilla-probe] say shot 19_hud_msg
+[00:10:10] [Server thread/INFO]: [vanilla-probe] say shot 19b_hud_low
+[00:10:11] [Server thread/INFO]: [vanilla-probe] say shot 19c_hud_low_later
+[00:10:14] [Server thread/INFO]: [vanilla-probe] check ok: chest form opened as chest menu
+[00:10:14] [Server thread/INFO]: [vanilla-probe] say shot 09_chest
+[00:10:15] [Server thread/INFO]: [vanilla-probe] say close
+[00:10:16] [Server thread/INFO]: [vanilla-probe] check ok: chest closed answers -1
+[00:10:17] [Server thread/INFO]: [vanilla-probe] say shot 10_menu
+[00:10:18] [Server thread/INFO]: [vanilla-probe] say click 2 1
+[00:10:19] [Server thread/INFO]: [vanilla-probe] check ok: menu button answers 1
+[00:10:20] [Server thread/INFO]: [vanilla-probe] say shot 11_modal
+[00:10:21] [Server thread/INFO]: [vanilla-probe] say submit 3
+[00:10:22] [Server thread/INFO]: [vanilla-probe] check ok: modal values {name=abc, pick=2, num=7, on=false}
+[00:10:24] [Server thread/INFO]: [vanilla-probe] check ok: talk window open with a face
+[00:10:24] [Server thread/INFO]: [vanilla-probe] talk p1 lines [모험가 길드에 온 걸 환영한다. 오늘부터 너도 길드의 한, 사람이다. 길드의 일은 많지 않다 — 의뢰판을 보고, 할 수, 있는 일을 골라, 끝까지 해내면 된다., 지난달에는 항구 창고에 쥐가 들끓었고, 그 전에는 서리풀, 우물이 막혔지. 작은 일이라고 우습게 보지 마라. 작은, 일을 끝까지 하는 사람에게 큰일이 온다.] buttons [§f다음 §7▼]
+[00:10:24] [Server thread/INFO]: [vanilla-probe] check ok: talk text: two sheets, first ends a sentence
+[00:10:24] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:10:24] [Server thread/INFO]: [vanilla-probe] say shot 11b_talk_p1
+[00:10:24] [Server thread/INFO]: [vanilla-probe] say slot 84
+[00:10:24] [Server thread/INFO]: [vanilla-probe] check ok: talk sheet 2 of the same page (no answer)
+[00:10:24] [Server thread/INFO]: [vanilla-probe] say shot 11b2_talk_p1_sheet2
+[00:10:24] [Server thread/INFO]: [vanilla-probe] say slot 84
+[00:10:25] [Server thread/INFO]: [vanilla-probe] talk p2 lines [둘째 쪽]
+[00:10:25] [Server thread/INFO]: [vanilla-probe] check ok: talk page 2 in the same window
+[00:10:25] [Server thread/INFO]: [vanilla-probe] say shot 11c_talk_p2
+[00:10:25] [Server thread/INFO]: [vanilla-probe] say slot 86
+[00:10:25] [Server thread/INFO]: [vanilla-probe] check ok: pages turned one by one (no answer yet)
+[00:10:25] [Server thread/INFO]: [vanilla-probe] check ok: last page shows its choice
+[00:10:25] [Server thread/INFO]: [vanilla-probe] say shot 11d_talk_p3
+[00:10:25] [Server thread/INFO]: [vanilla-probe] say slot 82
+[00:10:26] [Server thread/INFO]: [vanilla-probe] check ok: last page answers ok (0)
+[00:10:26] [Server thread/INFO]: [vanilla-probe] check ok: talk window closed after the last answer
+[00:10:26] [Server thread/INFO]: [vanilla-probe] check ok: main story quest accepted
+[00:10:28] [Server thread/INFO]: [vanilla-probe] rig skin from a real profile: ok wide
+[00:10:28] [Server thread/INFO]: [vanilla-probe] check ok: rig skin: real profile skin fetched and read (ok wide)
+[00:10:28] [Server thread/INFO]: [vanilla-probe] guide hint null · board [메인 퀘스트 · 서장, 둥근 왕좌, 세계수 아래 둥근 왕좌의, 시민 회의]
+[00:10:28] [Server thread/INFO]: [vanilla-probe] check ok: quest board shown
+[00:10:28] [Server thread/INFO]: [vanilla-probe] say shot 11e_guide_bar_board
+[00:10:30] [Server thread/INFO]: [vanilla-probe] check ok: quest window open (our UI)
+[00:10:30] [Server thread/INFO]: [vanilla-probe] quest window titles [둥근 왕좌] selected mq_c0_01
+[00:10:30] [Server thread/INFO]: [vanilla-probe] check ok: quest window lists the main story quest
+[00:10:30] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:10:30] [Server thread/INFO]: [vanilla-probe] say shot 11e2_quest_window
+[00:10:30] [Server thread/INFO]: [vanilla-probe] say hover 13
+[00:10:30] [Server thread/INFO]: [vanilla-probe] say shot 11e3_quest_hover
+[00:10:30] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:10:30] [Server thread/INFO]: [vanilla-probe] say slot 88
+[00:10:31] [Server thread/INFO]: [vanilla-probe] check ok: quest window → story journal (talk window)
+[00:10:31] [Server thread/INFO]: [vanilla-probe] journal from quest window buttons [§e▶ §f§l서장 세계수 아래 §r§7(지금), §7◀ 퀘스트 목록]
+[00:10:31] [Server thread/INFO]: [vanilla-probe] say shot 11e4_quest_journal
+[00:10:31] [Server thread/INFO]: [vanilla-probe] say slot 84
+[00:10:32] [Server thread/INFO]: [vanilla-probe] check ok: journal back → quest window again
+[00:10:32] [Server thread/INFO]: [vanilla-probe] say close
+[00:10:32] [Server thread/INFO]: [vanilla-probe] check ok: quest window closed with Esc
+[00:10:34] [Server thread/INFO]: [vanilla-probe] journal buttons [§e▶ §f§l서장 세계수 아래 §r§7(지금)]
+[00:10:34] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:10:34] [Server thread/INFO]: [vanilla-probe] say shot 11f_journal
+[00:10:34] [Server thread/INFO]: [vanilla-probe] say slot 83
+[00:10:35] [Server thread/INFO]: [vanilla-probe] say screen
+[00:10:35] [Server thread/INFO]: [vanilla-probe] say shot 11g_journal_chapter
+[00:10:35] [Server thread/INFO]: [vanilla-probe] check ok: face item for a story NPC
+[00:10:36] [Server thread/INFO]: [vanilla-probe] check ok: long talk: no face, several sheets
+[00:10:36] [Server thread/INFO]: [vanilla-probe] long talk sheets 4 lines [항구 게시판에 붙은 안내문., 1. 배는 해가 뜰 때와 질 때 떠난다. 짐은 두 상자까지, 살아, 있는 짐승은 우리에 넣어 싣는다. 뱃삯은 내릴 때 은화로, 낸다., 2. 배는 해가 뜰 때와 질 때 떠난다. 짐은 두 상자까지,, 살아 있는 짐승은 우리에 넣어 싣는다. 뱃삯은 내릴 때, 은화로 낸다., 3. 배는 해가 뜰 때와 질 때 떠난다. 짐은 두 상자까지,, 살아 있는 짐승은 우리에 넣어 싣는다. 뱃삯은 내릴 때, 은화로 낸다.]
+[00:10:36] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:10:36] [Server thread/INFO]: [vanilla-probe] say shot 11h_talk_long
+[00:10:36] [Server thread/INFO]: [vanilla-probe] say slot 85
+[00:10:37] [Server thread/INFO]: [vanilla-probe] say slot 85
+[00:10:37] [Server thread/INFO]: [vanilla-probe] say slot 85
+[00:10:38] [Server thread/INFO]: [vanilla-probe] check ok: long talk: last sheet with 3 choices + more
+[00:10:38] [Server thread/INFO]: [vanilla-probe] long talk last buttons [§f수확의 섬, §f숲의 섬, §f광산의 섬, §7다른 선택지 ▶ §81/2]
+[00:10:38] [Server thread/INFO]: [vanilla-probe] say shot 11h2_talk_choices
+[00:10:38] [Server thread/INFO]: [vanilla-probe] say slot 87
+[00:10:38] [Server thread/INFO]: [vanilla-probe] check ok: long talk: second choice page
+[00:10:38] [Server thread/INFO]: [vanilla-probe] say shot 11h3_talk_more
+[00:10:38] [Server thread/INFO]: [vanilla-probe] say close
+[00:10:39] [Server thread/INFO]: [vanilla-probe] check ok: long talk: Esc answers -1 (-1)
+[00:10:40] [Server thread/INFO]: [vanilla-probe] quest panel [메인 퀘스트 · 서장, 둥근 왕좌, 세계수 아래 둥근 왕좌의, 시민 회의, ↗ 37m ▲8]
+[00:10:40] [Server thread/INFO]: [vanilla-probe] check ok: quest panel nav row
+[00:10:40] [Server thread/INFO]: [vanilla-probe] say shot 11i_quest_panel_nav
+[00:10:41] [Server thread/INFO]: [vanilla-probe] check ok: quest panel arrived row
+[00:10:41] [Server thread/INFO]: [vanilla-probe] say shot 11j_quest_panel_here
+[00:10:42] [Server thread/INFO]: Player Probe standing on air - force-sending blocks below
+[00:10:42] [Server thread/INFO]: [vanilla-probe] held sword rpg:sword_l60_transcend +7
+[00:10:42] [Server thread/INFO]: [vanilla-probe] say shift on
+[00:10:43] [Server thread/INFO]: [vanilla-probe] say key f
+[00:10:44] [Server thread/INFO]: [vanilla-probe] say shift off
+[00:10:44] [Server thread/INFO]: [vanilla-probe] check ok: shift+F opens menu home
+[00:10:44] [Server thread/INFO]: [vanilla-probe] check ok: still normal mode
+[00:10:44] [Server thread/INFO]: [vanilla-probe] say shot 12_menu_home
+[00:10:45] [Server thread/INFO]: [vanilla-probe] say slot 2
+[00:10:45] [Server thread/INFO]: [vanilla-probe] check ok: stats tab (same menu)
+[00:10:45] [Server thread/INFO]: [vanilla-probe] say hover 19
+[00:10:46] [Server thread/INFO]: [vanilla-probe] check ok: str tooltip shows attack +n, not damage % (힘 120|공격력 +20,621 (1당 +172)|공격력 계수 · 장착한 칼 기준|남은 포인트 195||좌클릭 +1 · Shift + 좌클릭 +5|)
+[00:10:46] [Server thread/INFO]: [vanilla-probe] say shot 13_stats
+[00:10:46] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:10:47] [Server thread/INFO]: [vanilla-probe] say slot 19
+[00:10:48] [Server thread/INFO]: [vanilla-probe] check ok: str +1 (left click)
+[00:10:48] [Server thread/INFO]: [vanilla-probe] say shiftslot 28
+[00:10:48] [Server thread/INFO]: [vanilla-probe] check ok: str +5 (shift left click)
+[00:10:48] [Server thread/INFO]: [vanilla-probe] check ok: menu still open (same menu)
+[00:10:48] [Server thread/INFO]: [vanilla-probe] say shot 13b_stats_after
+[00:10:49] [Server thread/INFO]: [vanilla-probe] say slot 49
+[00:10:50] [Server thread/INFO]: [vanilla-probe] check ok: stat tree page from stats button
+[00:10:50] [Server thread/INFO]: [vanilla-probe] check ok: stat tree view shows the first fork (top)
+[00:10:50] [Server thread/INFO]: [vanilla-probe] say shot 13c_tree
+[00:10:51] [Server thread/INFO]: [vanilla-probe] say slot 29
+[00:10:52] [Server thread/INFO]: [vanilla-probe] check ok: stat tree node selected (not picked yet)
+[00:10:52] [Server thread/INFO]: [vanilla-probe] say slot 29
+[00:10:52] [Server thread/INFO]: Player Probe standing on air - force-sending blocks below
+[00:10:53] [Server thread/INFO]: [vanilla-probe] check ok: stat tree fork picked (second click)
+[00:10:53] [Server thread/INFO]: [vanilla-probe] say shot 13d_tree_pick
+[00:10:53] [Server thread/INFO]: [vanilla-probe] say slot 67
+[00:10:54] [Server thread/INFO]: [vanilla-probe] check ok: stat tree scrolled down (D-pad)
+[00:10:54] [Server thread/INFO]: [vanilla-probe] say shot 13e_tree_down
+[00:10:55] [Server thread/INFO]: [vanilla-probe] say slot 87
+[00:10:56] [Server thread/INFO]: [vanilla-probe] check ok: stat tree sum tab
+[00:10:56] [Server thread/INFO]: [vanilla-probe] say shot 13f_tree_sum
+[00:10:57] [Server thread/INFO]: [vanilla-probe] say slot 6
+[00:10:57] [Server thread/INFO]: [vanilla-probe] check ok: skills tab
+[00:10:57] [Server thread/INFO]: [vanilla-probe] say shot 14_skills
+[00:10:58] [Server thread/INFO]: [vanilla-probe] say slot 9
+[00:10:59] [Server thread/INFO]: [vanilla-probe] say slot 14
+[00:11:00] [Server thread/INFO]: [vanilla-probe] check ok: rune moved 1 -> 6
+[00:11:00] [Server thread/INFO]: [vanilla-probe] say slot 14
+[00:11:01] [Server thread/INFO]: [vanilla-probe] say slot 17
+[00:11:01] [Server thread/INFO]: [vanilla-probe] check ok: rune removed to bag
+[00:11:01] [Server thread/INFO]: [vanilla-probe] say slot 56
+[00:11:02] [Server thread/INFO]: [vanilla-probe] check ok: bag rune left-click equips to the first empty cell
+[00:11:03] [Server thread/INFO]: [vanilla-probe] check ok: bag rune equipped to 1
+[00:11:03] [Server thread/INFO]: [vanilla-probe] say shot 14b_skills_after
+[00:11:03] [Server thread/INFO]: Player Probe standing on air - force-sending blocks below
+[00:11:04] [Server thread/INFO]: [vanilla-probe] say slot 45
+[00:11:04] [Server thread/INFO]: [vanilla-probe] say slot 29
+[00:11:05] [Server thread/INFO]: [vanilla-probe] check ok: menu binds job 1 to shift+left (moved from rmb)
+[00:11:05] [Server thread/INFO]: [vanilla-probe] say shot 14c_skill_keys
+[00:11:06] [Server thread/INFO]: [vanilla-probe] say slot 4
+[00:11:07] [Server thread/INFO]: [vanilla-probe] check ok: equip tab
+[00:11:07] [Server thread/INFO]: [vanilla-probe] check ok: wearing helmet
+[00:11:07] [Server thread/INFO]: [vanilla-probe] say shot 15_equip
+[00:11:08] [Server thread/INFO]: [vanilla-probe] say hover 45
+[00:11:08] [Server thread/INFO]: [vanilla-probe] check ok: total spec tooltip (총 스펙|전투력 40,294||공격력 39,067|치명타 확률 28.5%|치명타 피해 ×1.6|최대 체력 77,000|받는 피해 -6%|방어력 20|룬 피해 +8%||장착한 무기 +7 그람|입은 갑옷 · 낀 아티팩트 · 스탯 트리 포함 · 룬 버프 제외|)
+[00:11:08] [Server thread/INFO]: [vanilla-probe] check ok: combat power follows the equipped weapon, not the held slot (rpg:sword_l60_transcend 40294 / holding slot 3 40294)
+[00:11:08] [Server thread/INFO]: [vanilla-probe] check ok: combat power ignores rune buff (40294 / 40294)
+[00:11:08] [Server thread/INFO]: [vanilla-probe] combat power 40294 weapon rpg:sword_l60_transcend +7 spec Spec[attack=156.2690048, critChance=0.285, critMult=1.6, rune=8.0, cdr=0.0, maxHp=308.0, reduction=0.06000000000000005, armor=7.142857142857142, speed=0.0]
+[00:11:08] [Server thread/INFO]: [vanilla-probe] say shot 15c_equip_spec
+[00:11:09] [Server thread/INFO]: [vanilla-probe] say hover 48
+[00:11:09] [Server thread/INFO]: [vanilla-probe] say shot 15d_equip_weapon
+[00:11:10] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:11:10] [Server thread/INFO]: [vanilla-probe] check ok: quality stamped (73%)
+[00:11:11] [Server thread/INFO]: [vanilla-probe] say hover 80
+[00:11:12] [Server thread/INFO]: [vanilla-probe] say shot 15e_weapon_quality
+[00:11:12] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:11:12] [Server thread/INFO]: [vanilla-probe] check ok: fresh rune: 2 trades · owner
+[00:11:13] [Server thread/INFO]: [vanilla-probe] say hover 80
+[00:11:13] [Server thread/INFO]: [vanilla-probe] say shot 15f_rune_trade
+[00:11:14] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:11:14] [Server thread/INFO]: Player Probe standing on air - force-sending blocks below
+[00:11:14] [Server thread/INFO]: [vanilla-probe] say slot 9
+[00:11:15] [Server thread/INFO]: [vanilla-probe] check ok: helmet taken off to bag
+[00:11:15] [Server thread/INFO]: [vanilla-probe] say slot 56
+[00:11:16] [Server thread/INFO]: [vanilla-probe] check ok: helmet worn again from bag
+[00:11:16] [Server thread/INFO]: [vanilla-probe] say slot 67
+[00:11:17] [Server thread/INFO]: [vanilla-probe] check ok: artifact equipped from bag
+[00:11:17] [Server thread/INFO]: [vanilla-probe] say shot 15b_equip_after
+[00:11:18] [Server thread/INFO]: [vanilla-probe] check ok: equip lock applies to the vanilla probe
+[00:11:18] [Server thread/INFO]: [vanilla-probe] check ok: job weapon rule: swordsman may not use a bow · may use another sword
+[00:11:18] [Server thread/INFO]: [vanilla-probe] say slot 56
+[00:11:19] [Server thread/INFO]: [vanilla-probe] check ok: wrong job weapon refused (bow stays in the bag · weapon unchanged)
+[00:11:19] [Server thread/INFO]: [vanilla-probe] wrong weapon text: §c해당하는 무기가 아닙니다 §7(검사 — 칼)
+[00:11:19] [Server thread/INFO]: [vanilla-probe] say shot 15e_equip_wrong_weapon
+[00:11:19] [Server thread/INFO]: [vanilla-probe] say slot 57
+[00:11:20] [Server thread/INFO]: [vanilla-probe] check ok: weapon equipped from the menu (slot 9 = the other job weapon · old weapon to the bag · slot 9 held)
+[00:11:20] [Server thread/INFO]: [vanilla-probe] check ok: total spec follows the equipped weapon
+[00:11:20] [Server thread/INFO]: [vanilla-probe] say shot 15e_equip_weapon_swap
+[00:11:21] [Server thread/INFO]: [vanilla-probe] say slot 57
+[00:11:22] [Server thread/INFO]: [vanilla-probe] check ok: weapon swapped back
+[00:11:22] [Server thread/INFO]: [vanilla-probe] say close
+[00:11:23] [Server thread/INFO]: [vanilla-probe] say invopen
+[00:11:24] [Server thread/INFO]: [vanilla-probe] say slot 44
+[00:11:24] [Server thread/INFO]: [vanilla-probe] check ok: weapon slot locked in the inventory screen
+[00:11:24] [Server thread/INFO]: [vanilla-probe] say slot 5
+[00:11:25] [Server thread/INFO]: Player Probe standing on air - force-sending blocks below
+[00:11:25] [Server thread/INFO]: [vanilla-probe] check ok: armor slots locked in the inventory screen
+[00:11:25] [Server thread/INFO]: [vanilla-probe] say shot 15f_inv_locked
+[00:11:26] [Server thread/INFO]: [vanilla-probe] check ok: gear box opens from the command (6-row chest)
+[00:11:26] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:11:26] [Server thread/INFO]: [vanilla-probe] say shot 15g_gearbox_home
+[00:11:27] [Server thread/INFO]: [vanilla-probe] say slot 10
+[00:11:28] [Server thread/INFO]: [vanilla-probe] check ok: gear box: weapon concepts page
+[00:11:28] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:11:28] [Server thread/INFO]: [vanilla-probe] say shot 15h_gearbox_weapons
+[00:11:29] [Server thread/INFO]: [vanilla-probe] say slot 48
+[00:11:30] [Server thread/INFO]: [vanilla-probe] check ok: gear box: laevateinn page (level tabs · types at Lv.60)
+[00:11:30] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:11:30] [Server thread/INFO]: [vanilla-probe] say shot 15i_gearbox_concept
+[00:11:31] [Server thread/INFO]: [vanilla-probe] say slot 20
+[00:11:32] [Server thread/INFO]: [vanilla-probe] check ok: gear box: a click gives a rolled laevateinn sword · the box stays open
+[00:11:32] [Server thread/INFO]: [vanilla-probe] say slot 8
+[00:11:32] [Server thread/INFO]: [vanilla-probe] say slot 8
+[00:11:33] [Server thread/INFO]: [vanilla-probe] say slot 12
+[00:11:34] [Server thread/INFO]: [vanilla-probe] say slot 15
+[00:11:34] [Server thread/INFO]: [vanilla-probe] check ok: gear box: island page (grades × sets)
+[00:11:34] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:11:34] [Server thread/INFO]: [vanilla-probe] say shot 15j_gearbox_island
+[00:11:35] [Server thread/INFO]: [vanilla-probe] say slot 37
+[00:11:36] [Server thread/INFO]: [vanilla-probe] check ok: gear box: set page
+[00:11:36] [Server thread/INFO]: [vanilla-probe] say slot 23
+[00:11:37] [Server thread/INFO]: [vanilla-probe] check ok: gear box: whole transcend set (four pieces · four subs each)
+[00:11:37] [Server thread/INFO]: [vanilla-probe] say hover 20
+[00:11:37] [Server thread/INFO]: [vanilla-probe] say shot 15k_gearbox_set
+[00:11:38] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:11:38] [Server thread/INFO]: [vanilla-probe] say slot 8
+[00:11:39] [Server thread/INFO]: Player Probe standing on air - force-sending blocks below
+[00:11:39] [Server thread/INFO]: [vanilla-probe] say slot 8
+[00:11:39] [Server thread/INFO]: [vanilla-probe] say slot 8
+[00:11:40] [Server thread/INFO]: [vanilla-probe] say slot 14
+[00:11:41] [Server thread/INFO]: [vanilla-probe] check ok: gear box: rune page
+[00:11:41] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:11:41] [Server thread/INFO]: [vanilla-probe] say shot 15l_gearbox_runes
+[00:11:42] [Server thread/INFO]: [vanilla-probe] say slot 8
+[00:11:42] [Server thread/INFO]: [vanilla-probe] say slot 31
+[00:11:43] [Server thread/INFO]: [vanilla-probe] check ok: gear box: artifact page
+[00:11:43] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:11:43] [Server thread/INFO]: [vanilla-probe] say shot 15m_gearbox_artifacts
+[00:11:44] [Server thread/INFO]: [vanilla-probe] say slot 8
+[00:11:45] [Server thread/INFO]: [vanilla-probe] say slot 8
+[00:11:46] [Server thread/INFO]: [vanilla-probe] check ok: gear box: close button closes
+[00:11:46] [Server thread/INFO]: [vanilla-probe] check ok: subopt command on the held weapon (clear · add · set)
+[00:11:46] [Server thread/INFO]: [vanilla-probe] say shot 15n_subopt_chat
+[00:11:47] [Server thread/INFO]: [vanilla-probe] say invopen
+[00:11:48] [Server thread/INFO]: [vanilla-probe] say hover 36
+[00:11:48] [Server thread/INFO]: [vanilla-probe] say shot 15o_subopt_tooltip
+[00:11:49] [Server thread/INFO]: [vanilla-probe] say hover -1
+[00:11:49] [Server thread/INFO]: [vanilla-probe] say close
+[00:11:50] [Server thread/INFO]: [vanilla-probe] check ok: inventory restored after the gear box scene
+[00:11:51] [Server thread/INFO]: System chat: §6[RPG] §f§d새 한정 뽑기 §6§l불꽃의 축제§r§f 이(가) 열렸습니다! §7초월 픽업 §c선왕의 기록 §7· 영웅 픽업 §6타이탄 해머, 룬 재블린, 섀도 블리츠 §8(1.07 00:11 까지)
+[00:11:51] [Server thread/INFO]: [vanilla-probe] check ok: limited banner opened 
+[00:11:51] [Server thread/INFO]: [vanilla-probe] say slot 1
+[00:11:52] [Server thread/INFO]: [vanilla-probe] say slot 43
+[00:11:52] [Server thread/INFO]: [vanilla-probe] check ok: gacha page from home card
+[00:11:52] [Server thread/INFO]: [vanilla-probe] check ok: limited banner selected first (top of list)
+[00:11:52] [Server thread/INFO]: [vanilla-probe] say shot 16_gacha
+[00:11:53] [Server thread/INFO]: [vanilla-probe] say slot 17
+[00:11:54] [Server thread/INFO]: [vanilla-probe] check ok: normal banner from list
+[00:11:54] [Server thread/INFO]: [vanilla-probe] say shot 16a_gacha_normal
+[00:11:55] [Server thread/INFO]: [vanilla-probe] say slot 8
+[00:11:56] [Server thread/INFO]: [vanilla-probe] say slot 37
+[00:11:56] [Server thread/INFO]: [vanilla-probe] check ok: pull asks first (confirm 1)
+[00:11:56] [Server thread/INFO]: [vanilla-probe] say shot 16b_gacha_confirm
+[00:11:57] [Server thread/INFO]: [vanilla-probe] say slot 47
+[00:11:58] [Server thread/INFO]: [vanilla-probe] check ok: yes pulls 1 rune
+[00:11:58] [Server thread/INFO]: [vanilla-probe] check ok: cinematic plays (menu closed)
+[00:11:58] [Server thread/INFO]: [vanilla-probe] say shot 16c_cine_intro
+[00:11:59] [Server thread/INFO]: [vanilla-probe] check ok: cinematic sealed
+[00:11:59] [Server thread/INFO]: [vanilla-probe] say shot 16d_cine_sealed
+[00:12:00] [Server thread/INFO]: [vanilla-probe] say key f
+[00:12:00] [Server thread/INFO]: [vanilla-probe] check ok: left click opens (reveal)
+[00:12:00] [Server thread/INFO]: [vanilla-probe] say shot 16e_cine_reveal
+[00:12:01] [Server thread/INFO]: [vanilla-probe] say key f
+[00:12:02] [Server thread/INFO]: [vanilla-probe] check ok: after cinematic: gacha page again
+[00:12:02] [Server thread/INFO]: [vanilla-probe] say shot 16f_gacha_after
+[00:12:03] [Server thread/INFO]: [vanilla-probe] say slot 42
+[00:12:03] [Server thread/INFO]: [vanilla-probe] check ok: 10 pull asks first
+[00:12:03] [Server thread/INFO]: [vanilla-probe] say slot 47
+[00:12:06] [Server thread/INFO]: [vanilla-probe] check ok: gacha 10 pulls give runes
+[00:12:06] [Server thread/INFO]: [vanilla-probe] check ok: ten cinematic sealed
+[00:12:06] [Server thread/INFO]: [vanilla-probe] say shot 16g_cine_ten_sealed
+[00:12:06] [Server thread/INFO]: [vanilla-probe] say key f
+[00:12:07] [Server thread/INFO]: [vanilla-probe] say shot 16h_cine_ten_opening
+[00:12:09] [Server thread/INFO]: System chat: §6[RPG] §fProbe님이 §d불꽃의 축제§f에서 §6영웅 룬 섀도 블리츠 §e[픽업]§r§f, §c§l초월 룬 스카이폴§r§f을(를) 얻었습니다!
+[00:12:09] [Server thread/INFO]: [vanilla-probe] say shot 16i_cine_ten_result
+[00:12:09] [Server thread/INFO]: [vanilla-probe] say shift on
+[00:12:10] [Server thread/INFO]: [vanilla-probe] say shift off
+[00:12:11] [Server thread/INFO]: [vanilla-probe] say shift on
+[00:12:11] [Server thread/INFO]: [vanilla-probe] say shift off
+[00:12:12] [Server thread/INFO]: [vanilla-probe] check ok: shift skips/closes, gacha page again
+[00:12:12] [Server thread/INFO]: [vanilla-probe] say shot 16j_gacha_after_ten
+[00:12:13] [Server thread/INFO]: [vanilla-probe] check ok: gacha window has no top tabs
+[00:12:13] [Server thread/INFO]: [vanilla-probe] say slot 0
+[00:12:14] [Server thread/INFO]: [vanilla-probe] check ok: back button goes home
+[00:12:14] [Server thread/INFO]: [vanilla-probe] say slot 8
+[00:12:14] [Server thread/INFO]: [vanilla-probe] check ok: close button closes menu
+[00:12:15] [Server thread/INFO]: [vanilla-probe] check ok: ticket use opens gacha window (normal)
+[00:12:15] [Server thread/INFO]: [vanilla-probe] say shot 16k_gacha_ticket
+[00:12:16] [Server thread/INFO]: [vanilla-probe] say close
+[00:12:17] [Server thread/INFO]: [vanilla-probe] check ok: storage opens
+[00:12:17] [Server thread/INFO]: [vanilla-probe] check ok: storage menu with navy title
+[00:12:17] [Server thread/INFO]: [vanilla-probe] say shot 17_storage
+[00:12:18] [Server thread/INFO]: [vanilla-probe] say close
+[00:12:19] [Server thread/INFO]: [vanilla-probe] check ok: trash opens
+[00:12:20] [Server thread/INFO]: [vanilla-probe] check ok: trash menu with navy title
+[00:12:20] [Server thread/INFO]: [vanilla-probe] say shot 18_trash
+[00:12:20] [Server thread/INFO]: [vanilla-probe] say close
+[00:12:21] [Server thread/INFO]: System chat: Teleported Probe to 0.500000, -60.000000, 0.500000
+[00:12:21] [Server thread/INFO]: [vanilla-probe] say cam back
+[00:12:22] [Server thread/INFO]: [vanilla-probe] say shot 20a_self_no_armor
+[00:12:22] [Server thread/INFO]: [vanilla-probe] say cam first
+[00:12:23] [Server thread/INFO]: [vanilla-probe] check ok: map page opens
+[00:12:23] [Server thread/INFO]: [vanilla-probe] check ok: map glyphs
+[00:12:23] [Server thread/INFO]: [vanilla-probe] check ok: map: 25 → harvest · tides open, frost · rift locked
+[00:12:23] [Server thread/INFO]: [vanilla-probe] say shot 20m_map_start
+[00:12:23] [Server thread/INFO]: [vanilla-probe] say hover 41
+[00:12:23] [Server thread/INFO]: [vanilla-probe] check ok: harvest tip
+[00:12:23] [Server thread/INFO]: [vanilla-probe] say shot 20m_map_open
+[00:12:23] [Server thread/INFO]: [vanilla-probe] say hover 1
+[00:12:24] [Server thread/INFO]: [vanilla-probe] check ok: locked tip
+[00:12:24] [Server thread/INFO]: [vanilla-probe] say shot 20m_map_locked_tip
+[00:12:25] [Server thread/INFO]: [vanilla-probe] say slot 49
+[00:12:25] [Server thread/INFO]: [vanilla-probe] check ok: relic page from home button
+[00:12:25] [Server thread/INFO]: [vanilla-probe] check ok: relic board: str group of 3 lights tier 1
+[00:12:25] [Server thread/INFO]: [vanilla-probe] say hover 13
+[00:12:25] [Server thread/INFO]: [vanilla-probe] say shot 20r_relic_board
+[00:12:26] [Server thread/INFO]: [vanilla-probe] say slot 21
+[00:12:27] [Server thread/INFO]: [vanilla-probe] check ok: relic cell select
+[00:12:27] [Server thread/INFO]: [vanilla-probe] check ok: relic in bag
+[00:12:27] [Server thread/INFO]: [vanilla-probe] say slot 69
+[00:12:27] [Server thread/INFO]: [vanilla-probe] check ok: bag relic equips into selected cell
+[00:12:27] [Server thread/INFO]: [vanilla-probe] say slot 10
+[00:12:28] [Server thread/INFO]: [vanilla-probe] check ok: stat line chip sets selected cell line
+[00:12:28] [Server thread/INFO]: [vanilla-probe] say hover 21
+[00:12:28] [Server thread/INFO]: [vanilla-probe] say shot 20r_relic_equip
+[00:12:28] [Server thread/INFO]: [vanilla-probe] say shiftslot 32
+[00:12:29] [Server thread/INFO]: [vanilla-probe] check ok: shift click swaps cells
+[00:12:29] [Server thread/INFO]: [vanilla-probe] say rslot 32
+[00:12:29] [Server thread/INFO]: [vanilla-probe] check ok: right click unequips to bag
+[00:12:29] [Server thread/INFO]: [vanilla-probe] say hover 49
+[00:12:29] [Server thread/INFO]: [vanilla-probe] say shot 20r_relic_sum
+[00:12:30] [Server thread/INFO]: [vanilla-probe] say slot 0
+[00:12:31] [Server thread/INFO]: [vanilla-probe] check ok: relic back goes home
+[00:12:31] [Server thread/INFO]: [vanilla-probe] say slot 46
+[00:12:31] [Server thread/INFO]: [vanilla-probe] check ok: storage page from home button
+[00:12:31] [Server thread/INFO]: [vanilla-probe] say hover 20
+[00:12:31] [Server thread/INFO]: [vanilla-probe] say shot 20s_storage
+[00:12:32] [Server thread/INFO]: [vanilla-probe] say slot 20
+[00:12:32] [Server thread/INFO]: [vanilla-probe] check ok: storage first click arms
+[00:12:32] [Server thread/INFO]: [vanilla-probe] say slot 20
+[00:12:33] [Server thread/INFO]: [vanilla-probe] check ok: storage chest 2 bought
+[00:12:33] [Server thread/INFO]: [vanilla-probe] say shot 20s_storage_bought
+[00:12:34] [Server thread/INFO]: [vanilla-probe] say slot 11
+[00:12:34] [Server thread/INFO]: [vanilla-probe] check ok: storage chest 2 opens
+[00:12:34] [Server thread/INFO]: [vanilla-probe] say shot 20s_storage_chest2
+[00:12:36] [Server thread/INFO]: [vanilla-probe] check ok: cosmetic page opens
+[00:12:36] [Server thread/INFO]: [vanilla-probe] say hover 18
+[00:12:36] [Server thread/INFO]: [vanilla-probe] say shot 20_cosmetic
+[00:12:36] [Server thread/INFO]: [vanilla-probe] say slot 18
+[00:12:37] [Server thread/INFO]: [vanilla-probe] check ok: first click arms purchase
+[00:12:37] [Server thread/INFO]: [vanilla-probe] say slot 18
+[00:12:37] [Server thread/INFO]: [vanilla-probe] check ok: bought and wearing sword skin
+[00:12:37] [Server thread/INFO]: [vanilla-probe] say slot 12
+[00:12:38] [Server thread/INFO]: [vanilla-probe] check ok: cosmetic tab switches
+[00:12:38] [Server thread/INFO]: [vanilla-probe] say hover 18
+[00:12:38] [Server thread/INFO]: [vanilla-probe] say shot 20b_cosmetic_head
+[00:12:39] [Server thread/INFO]: [vanilla-probe] check ok: vanilla look cache follows equips
+[00:12:39] [Server thread/INFO]: [vanilla-probe] check ok: crown replaces helmet on head
+[00:12:39] [Server thread/INFO]: [vanilla-probe] check ok: armor hidden by default
+[00:12:39] [Server thread/INFO]: [vanilla-probe] check ok: no armor skin slots
+[00:12:39] [Server thread/INFO]: [vanilla-probe] holder title bones 2
+[00:12:39] [Server thread/INFO]: [vanilla-probe] check ok: title and wings ride the player
+[00:12:39] [Server thread/INFO]: [vanilla-probe] check ok: self motion view off by default
+[00:12:39] [Server thread/INFO]: [vanilla-probe] say slot 52
+[00:12:39] [Server thread/INFO]: [vanilla-probe] check ok: self motion view toggles on
+[00:12:39] [Server thread/INFO]: [vanilla-probe] say slot 51
+[00:12:40] [Server thread/INFO]: [vanilla-probe] check ok: preview mannequin stands
+[00:12:40] [Server thread/INFO]: [vanilla-probe] check ok: preview wears the look
+[00:12:40] [Server thread/INFO]: [vanilla-probe] check ok: equipment rewritten for viewers
+[00:12:40] [Server thread/INFO]: [vanilla-probe] rewrites 3 lastHead crown
+[00:12:40] [Server thread/INFO]: [vanilla-probe] mannequin 728 holder [729, 730, 731] watchers 1 passengers [] passenger attachment (0.0, 1.7999999523162842, 0.0) player attachment (0.0, 1.7999999523162842, 0.0)
+[00:12:40] [Server thread/INFO]: [vanilla-probe] say ents
+[00:12:40] [Server thread/INFO]: [vanilla-probe] say shot 21_preview_front
+[00:12:43] [Server thread/INFO]: [vanilla-probe] say shot 21b_preview_back
+[00:12:43] [Server thread/INFO]: [vanilla-probe] say cam back
+[00:12:44] [Server thread/INFO]: [vanilla-probe] say shot 21c_self_back
+[00:12:44] [Server thread/INFO]: [vanilla-probe] say cam first
+[00:12:45] [Server thread/INFO]: [vanilla-probe] say shot 21d_hand_skin
+[00:12:45] [Server thread/INFO]: [vanilla-probe] say cam back
+[00:12:46] [Server thread/INFO]: [vanilla] rig skin Probe: default wide/ari
+[00:12:46] [Server thread/INFO]: [vanilla-probe] check ok: rig on self with the crown
+[00:12:46] [Server thread/INFO]: [vanilla-probe] check ok: wings follow the rig torso
+[00:12:46] [Server thread/INFO]: [vanilla-probe] say ents
+[00:12:46] [Server thread/INFO]: [vanilla-probe] say shot 22_rig_self
+[00:12:47] [Server thread/INFO]: [vanilla-probe] say shot 22b_rig_self_later
+[00:12:47] [Server thread/INFO]: [vanilla-probe] check ok: self view mirror carries marked items
+[00:12:47] [Server thread/INFO]: [vanilla-probe] self rig definitions 378 models 485 textures 363 mirrors 1
+[00:12:47] [Server thread/INFO]: [vanilla-probe] say cam first
+[00:12:48] [Server thread/INFO]: [vanilla-probe] check ok: rig on self in first person
+[00:12:48] [Server thread/INFO]: [vanilla-probe] say shot 22c_rig_self_first
+[00:12:48] [Server thread/INFO]: [vanilla-probe] say shot 22d_rig_self_first_later
+[00:12:48] [Server thread/INFO]: [vanilla-probe] check ok: self view off removes the rig
+[00:12:49] [Server thread/INFO]: System chat: Teleported Probe to 0.500000, -60.000000, 0.500000
+[00:12:50] [Server thread/INFO]: [vanilla-probe] check ok: boss bar shown
+[00:12:50] [Server thread/INFO]: [vanilla-probe] boss bar §f허수아비 킹417,500×17417,500×17417,500×17417,500×17417,500×17
+[00:12:50] [Server thread/INFO]: [vanilla-probe] say shot 23a_bossbar
+[00:12:53] [Server thread/INFO]: [vanilla-probe] check ok: two boss bars
+[00:12:53] [Server thread/INFO]: [vanilla-probe] say shot 23b_bossbar_two
+[00:12:53] [Server thread/INFO]: [vanilla-probe] check ok: urgent timer row
+[00:12:53] [Server thread/INFO]: [vanilla-probe] say shot 23c_bossbar_last
+[00:12:55] [Server thread/INFO]: [vanilla-probe] say done
+[00:12:55] [Server thread/INFO]: [vanilla-probe] done
+[00:12:57] [Server thread/INFO]: Probe lost connection: Disconnected
+[00:12:57] [Server thread/INFO]: System chat: Probe left the game
+[00:12:58] [Server thread/INFO]: System chat: Stopping the server
+[00:12:59] [Server thread/INFO]: Stopping server
+[00:12:59] [Server thread/INFO]: Saving players
+[00:12:59] [Server thread/INFO]: Saving worlds
+[00:12:59] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[00:12:59] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[00:12:59] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
