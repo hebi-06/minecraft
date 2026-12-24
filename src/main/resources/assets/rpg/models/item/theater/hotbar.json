@@ -1,0 +1,42 @@
+{
+  "textures": {
+    "t": "rpg:item/theater/hotbar",
+    "particle": "rpg:item/theater/hotbar"
+  },
+  "gui_light": "front",
+  "elements": [
+    {
+      "from": [
+        2.3125,
+        7.3125,
+        7.97
+      ],
+      "to": [
+        13.6875,
+        8.6875,
+        8.03
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

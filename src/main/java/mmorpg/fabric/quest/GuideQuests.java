@@ -80,7 +80,9 @@ public final class GuideQuests {
     static void finished(ServerPlayer sp, Quest q) {
         // 2026-12-24 (2) 그림 안내서 대신 연출 (처음엔 끝까지) — 못 틀면 (다른 연출 중) 안내서
         if (q.id.equals(SMITHY)) whenFree(sp, 0, () -> {
-            if (!TheaterScenes.play(sp, TheaterScenes.SMITH, () -> smithyAfter(sp))) HelpBook.open(sp, "smith");
+            // 2026-12-24 (3) 그 사이 대장장이를 눌러 이미 봤으면 (TheaterScenes.firstThen) 다시 틀지 않음
+            if (TheaterScenes.seen(sp, TheaterScenes.SMITH)) smithyAfter(sp);
+            else if (!TheaterScenes.play(sp, TheaterScenes.SMITH, () -> smithyAfter(sp))) HelpBook.open(sp, "smith");
         });
         String king = StoryQuests.bossStep("scarecrow_king");
         if (!king.isEmpty() && q.id.equals(king)) whenFree(sp, 0, () -> startForge(sp));

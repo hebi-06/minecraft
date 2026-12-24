@@ -367,7 +367,8 @@ public final class QuestBoard {
             Long last = LAST_OPEN.put(player.getUUID(), now);
             if (last != null && now - last < 4) return;
             Tasks.later(0, () -> {
-                if (!player.isRemoved()) BoardWindow.open(player, board, null);
+                // 2026-12-24 (3) 처음 여는 게시판: 연출 「의뢰 게시판」 먼저 (TheaterScenes — 끝나면 창)
+                if (!player.isRemoved()) TheaterScenes.firstOr(player, TheaterScenes.BOARD, () -> BoardWindow.open(player, board, null));
             });
         }
 

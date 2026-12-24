@@ -1,0 +1,42 @@
+{
+  "textures": {
+    "t": "rpg:item/theater/slot_sel",
+    "particle": "rpg:item/theater/slot_sel"
+  },
+  "gui_light": "front",
+  "elements": [
+    {
+      "from": [
+        7.25,
+        7.25,
+        7.97
+      ],
+      "to": [
+        8.75,
+        8.75,
+        8.03
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

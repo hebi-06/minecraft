@@ -124,6 +124,13 @@ public final class BossFields {
             BossKit.notify(p, "§7" + def.str("name") + "에게 다시 도전하기까지 §f" + Bosses.fmtTime(left) + " §8(재사용 대기는 사람마다)", 60);
             return;
         }
+        // 2026-12-24 (3) 처음 오는 보스 제단: 연출 「보스 제단」 먼저 (quest.TheaterScenes — 처음엔 끝까지) → 끝난 뒤 아직 원 안이고 싸움이 없으면 도전 창
+        if (mmorpg.fabric.quest.TheaterScenes.firstThen(p, mmorpg.fabric.quest.TheaterScenes.BOSS, () -> {
+            asked.remove(p.getUUID());
+            if (Bosses.encounterAt(a) == null && insidePlayers(a).contains(p)) entered(p, a);
+        })) {
+            return;
+        }
         Bosses.challengeMenu(p, a, def).show(p, sel -> {
             if (sel != 0) {
                 BossKit.notify(p, "§7다시 도전하려면 원 밖으로 나갔다가 들어오세요", 60);

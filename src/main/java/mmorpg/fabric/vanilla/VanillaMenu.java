@@ -63,9 +63,24 @@ public final class VanillaMenu {
     /** 열린 메뉴 (사람마다 하나) */
     private static final Map<UUID, MenuGui> OPEN = new ConcurrentHashMap<>();
 
+    /** 2026-12-24 (3) 처음 여는 쪽의 튜토리얼 연출 (quest.TheaterScenes — 사용자 "ㅇㅇ 다른것도 같은 방식으로 하자"): 없으면 null */
+    static String sceneOf(Page p) {
+        return switch (p) {
+            case STATS, TREE -> mmorpg.fabric.quest.TheaterScenes.STATS;
+            case SKILLS -> mmorpg.fabric.quest.TheaterScenes.RUNES;
+            case GACHA, STORAGE -> mmorpg.fabric.quest.TheaterScenes.MARKET;
+            case EQUIP -> mmorpg.fabric.quest.TheaterScenes.EQUIP;
+            case RELIC -> mmorpg.fabric.quest.TheaterScenes.RELIC;
+            default -> null;
+        };
+    }
+
     /** 메뉴를 그 쪽으로 엶 (이미 열려 있으면 그 자리에서 쪽만 바꿈) */
     public static void open(ServerPlayer sp, Page page) {
         if (sp == null || sp.isRemoved()) return;
+        // 2026-12-24 (3) 처음 여는 기능이면 연출 먼저 (끝나면 그 쪽으로)
+        String scene = sceneOf(page);
+        if (scene != null && mmorpg.fabric.quest.TheaterScenes.firstThen(sp, scene, () -> open(sp, page))) return;
         MenuGui g = OPEN.get(sp.getUUID());
         if (g != null && g.isOpen()) {
             g.show(page);
@@ -175,6 +190,9 @@ public final class VanillaMenu {
         }
 
         void show(Page p) {
+            // 2026-12-24 (3) 처음 여는 기능 쪽: 연출 먼저 (메뉴를 닫고 — 끝나면 그 쪽으로 다시)
+            String scene = p != page ? sceneOf(p) : null;
+            if (scene != null && mmorpg.fabric.quest.TheaterScenes.firstThen(sp, scene, () -> VanillaMenu.open(sp, p))) return;
             if (p != page) {
                 skillPick = null;
                 keyPick = null;
@@ -328,7 +346,8 @@ public final class VanillaMenu {
             // 줄 2 ~ 4: 큰 타일 넷 (2칸 × 3줄 — 그림 · 이름은 바탕에)
             tile(0, 2, "equip", "§b장비", "§7갑옷 · 무기 · 아티팩트 끼고 빼기\n" + who, () -> show(Page.EQUIP));
             tile(2, 2, "skill", "§a스킬", "§7룬 칸 (F → 숫자) · 스킬 키 여섯 (직업 · 공용 스킬)", () -> show(Page.SKILLS));
-            tile(5, 2, "market", "§6장터", "§7다른 사람이 올린 물건을 사고 팖", () -> closeThen(p -> RpgNet.statAction(p, "market")));
+            tile(5, 2, "market", "§6장터", "§7다른 사람이 올린 물건을 사고 팖",
+                    () -> closeThen(p -> mmorpg.fabric.quest.TheaterScenes.firstOr(p, mmorpg.fabric.quest.TheaterScenes.MARKET, () -> RpgNet.statAction(p, "market"))));
             tile(7, 2, "gacha", "§d뽑기", "§7룬 뽑기 전용 창 (1회 · " + mmorpg.core.Gacha.multi() + "회)", () -> show(Page.GACHA));
             ItemStack mid = VanillaTalk.hidden(VanillaGui.blank(" ", List.of()));
             for (int r = 2; r <= 4; r++) set(r, 4, mid, null);

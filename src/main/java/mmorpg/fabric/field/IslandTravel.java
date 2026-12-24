@@ -64,6 +64,8 @@ public final class IslandTravel {
             Notify.notify(sp, "§b[이동] §7섬 위에서만 쓸 수 있습니다", 60);
             return;
         }
+        // 2026-12-24 (3) 처음 쓰는 이동: 연출 「이동」 먼저 (quest.TheaterScenes — 끝나면 이 창)
+        if (mmorpg.fabric.quest.TheaterScenes.firstThen(sp, mmorpg.fabric.quest.TheaterScenes.TRAVEL, () -> open(sp))) return;
         List<Dest> list = dests(sp, island);
         WorldMap.Island wi = WorldMap.island(island);
         String name = wi == null ? island : wi.name();

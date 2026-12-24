@@ -23,6 +23,8 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  * <li>{@link #SMITH} 「대장간」 — 군나르가 전리품 · 실버를 받아 망치질 → 무기가 솟아오름 (품질 %) → 내 손에 · 강화 +1 · 레벨 올리기 · 분해 (골드)</li>
  * <li>{@link #EQUIP} 「장비 입기」 — 큰 화면 (메뉴 창 그림) 에서 Shift + F → 「장비」 → 가방의 갑옷 · 반지를 누르면 그 칸으로 날아가 낌</li>
+ * <li>2026-12-24 (3) 사용자 "ㅇㅇ 다른것도 같은 방식으로 하자": 룬 · 룬술사 · 스탯 · 게시판 · 이동 · 보스 · 장터 ({@link TheaterScenesMore}) — 그 기능을 처음 만날 때
+ * ({@link #firstThen}: 메뉴 쪽 · 게시판 · 이동 지점 돌 · 뱃사공 · 룬술사 · 대장장이 · 보스 제단 원) 먼저 틂</li>
  * </ul>
  * 처음 볼 때는 끝까지 (건너뛸 수 없음 — Cutscene.Run#lockSkip), 다시 볼 때 (그림 안내서 · /연출) 는 Shift 로 건너뜀. 본 것은 엔티티 태그 {@link #TAG} + id.
  */
@@ -33,7 +35,19 @@ public final class TheaterScenes {
     public static final String EQUIP = "equip";
     public static final String RELIC = "relic";
     public static final String PEOPLE = "people";
-    public static final List<String> ALL = List.of(SMITH, EQUIP, RELIC, PEOPLE);
+    public static final String RUNES = "runes";
+    public static final String RUNESMITH = "runesmith";
+    public static final String STATS = "stats";
+    public static final String BOARD = "board";
+    public static final String TRAVEL = "travel";
+    public static final String BOSS = "boss";
+    public static final String MARKET = "market";
+    public static final List<String> ALL = List.of(SMITH, EQUIP, RELIC, PEOPLE, RUNES, RUNESMITH, STATS, BOARD, TRAVEL, BOSS, MARKET);
+    /** /연출 이름 (한글 · 영어 id) */
+    static final String[][] NAMES = {{"대장간", SMITH}, {"장비", EQUIP}, {"아티팩트", RELIC}, {"사람", PEOPLE}, {"룬", RUNES}, {"룬술사", RUNESMITH}, {"스탯", STATS},
+            {"게시판", BOARD}, {"이동", TRAVEL}, {"보스", BOSS}, {"장터", MARKET}};
+    /** 시험 서버 (게임 시험 · 클라이언트 화면 시험) 에서는 처음 만난 기능에 저절로 틀지 않음 */
+    static final boolean TESTS = System.getProperty("fabric-api.gametest") != null || System.getProperty("fabric.client.gametest") != null;
     /** 본 장면 (엔티티 태그 — 저장됨) */
     static final String TAG = "rpg_seen_tut_";
     /** 무대가 스스로 치워지는 틱 (장면이 끝나면 먼저 치움) */
@@ -65,6 +79,13 @@ public final class TheaterScenes {
             case EQUIP -> 290;
             case RELIC -> 344;
             case PEOPLE -> 260;
+            case RUNES -> 406;
+            case RUNESMITH -> 256;
+            case STATS -> 302;
+            case BOARD -> 350;
+            case TRAVEL -> 352;
+            case BOSS -> 386;
+            case MARKET -> 408;
             default -> 0;
         };
     }
@@ -74,11 +95,14 @@ public final class TheaterScenes {
         net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((d, access, env) -> {
             for (String name : List.of("연출", "tutorialscene")) {
                 var root = net.minecraft.commands.Commands.literal(name).executes(c -> {
-                    c.getSource().sendSystemMessage(net.minecraft.network.chat.Component.literal("§6[연출] §f/연출 대장간 §7· §f장비 §7· §f아티팩트 §7· §f사람"));
+                    StringBuilder b = new StringBuilder("§6[연출] §f/연출");
+                    for (int i = 0; i < NAMES.length; i++) b.append(i == 0 ? " §f" : " §7· §f").append(NAMES[i][0]);
+                    c.getSource().sendSystemMessage(net.minecraft.network.chat.Component.literal(b.toString()));
                     return 1;
                 });
-                for (String[] k : new String[][] {{"대장간", SMITH}, {"장비", EQUIP}, {"아티팩트", RELIC}, {"사람", PEOPLE}, {SMITH, SMITH}, {EQUIP, EQUIP}, {RELIC, RELIC},
-                        {PEOPLE, PEOPLE}}) {
+                List<String[]> all = new ArrayList<>(List.of(NAMES));
+                for (String id : ALL) all.add(new String[] {id, id});
+                for (String[] k : all) {
                     root.then(net.minecraft.commands.Commands.literal(k[0]).executes(c -> {
                         ServerPlayer sp = c.getSource().getPlayerOrException();
                         if (!play(sp, k[1], null)) sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("§c지금은 연출을 볼 수 없습니다 (다른 연출 · 창이 열려 있음)"));
@@ -102,6 +126,13 @@ public final class TheaterScenes {
             case EQUIP -> TheaterScenes::equip;
             case RELIC -> TheaterScenes::relic;
             case PEOPLE -> TheaterScenes::people;
+            case RUNES -> TheaterScenesMore::runes;
+            case RUNESMITH -> TheaterScenesMore::runesmith;
+            case STATS -> TheaterScenesMore::stats;
+            case BOARD -> TheaterScenesMore::board;
+            case TRAVEL -> TheaterScenesMore::travel;
+            case BOSS -> TheaterScenesMore::boss;
+            case MARKET -> TheaterScenesMore::market;
             default -> null;
         };
         if (sc == null) return false;
@@ -129,12 +160,43 @@ public final class TheaterScenes {
             return false;
         }
         if (first) run.lockSkip(total);
+        if (total != length(id)) Mmorpg.LOG.warn("[theater] {} built {} ticks but length() says {}", id, total, length(id));
         played++;
         last = id;
         lastTicks = total;
         lastLocked = first;
         Mmorpg.LOG.info("[theater] {} for {} · {} ticks · first {}", id, sp.getName().getString(), total, first);
         return true;
+    }
+
+    /**
+     * 2026-12-24 (3) 처음 만난 기능 (사용자 "ㅇㅇ 다른것도 같은 방식으로 하자"): 아직 안 본 장면이면 먼저 틀고 (처음엔 끝까지) 끝나면 then — 틀었으면 true.
+     * 이미 봤거나 · 싸우는 중 · 시험의 가짜 플레이어면 false (then 은 부르지 않음 — 부른 쪽이 그대로 이어 감). 다른 장면을 보는 중이면 true (그 창은 열지 않음 — 다시 누르면 됨)
+     */
+    public static boolean firstThen(ServerPlayer sp, String id, Runnable then) {
+        if (sp == null || !has(id) || seen(sp, id) || !auto(sp)) return false;
+        if (Cutscene.watching(sp) || Theater.playing(sp)) return true;
+        return play(sp, id, then == null ? null : () -> mmorpg.fabric.Tasks.later(4, () -> {
+            if (!sp.isRemoved() && sp.isAlive()) then.run();
+        }));
+    }
+
+    /** 같은 것 — 장면을 틀지 않으면 바로 next */
+    public static void firstOr(ServerPlayer sp, String id, Runnable next) {
+        if (!firstThen(sp, id, next)) next.run();
+    }
+
+    /** 저절로 틀어도 되는지: 진짜 접속 (시험 서버 · 가짜 플레이어 · 머리 없는 창 빼고) · 싸우는 중이 아님 (10초 안에 맞음 · 나를 노리는 몹) */
+    static boolean auto(ServerPlayer sp) {
+        if (TESTS || sp.isRemoved() || !sp.isAlive() || sp.isSpectator()) return false;
+        if (mmorpg.fabric.ui.Forms.HEADLESS.contains(sp.getUUID()) || "test-mock-player".equals(sp.getName().getString())) return false;
+        if (sp.getLastHurtByMob() != null && sp.tickCount - sp.getLastHurtByMobTimestamp() < 200) return false;
+        return sp.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, sp.getBoundingBox().inflate(16), m -> m.isAlive() && m.getTarget() == sp).isEmpty();
+    }
+
+    /** 시험 (사진첩 · 화면 시험): 모든 장면을 본 것으로 (창을 여는 시험이 장면에 막히지 않게) */
+    public static void seeAll(ServerPlayer sp) {
+        for (String id : ALL) sp.addTag(TAG + id);
     }
 
     // ------------------------------------------------------------ 도움

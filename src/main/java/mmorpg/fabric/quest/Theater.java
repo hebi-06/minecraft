@@ -529,6 +529,13 @@ public final class Theater {
             return p.billboard();
         }
 
+        /** 같은 것 — 글자 조각 (2026-12-24 (3) 피해 숫자: 게임과 같은 도트 숫자 글꼴 · 색) */
+        public Prop textOf(Component c, double x, double y, double z, double k) {
+            Prop p = text("", x, y, z, k);
+            if (p.e instanceof TextDisplayElement t) t.setText(c);
+            return p;
+        }
+
         /** 배우 (그 사람에게만) */
         public RigActor actor(RigActor.Look look, double x, double y, double z, float yaw) {
             RigActor a = RigActor.spawnFor(level, at(x, y, z), yaw, look, id);

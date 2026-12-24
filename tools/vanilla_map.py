@@ -32,11 +32,12 @@ MW, VH, MTOP = 176, 221, 14  # 창 너비 · 바닐라 상자 그림 높이 (0 ~
 BG_H = 236                   # 바탕 글자 높이 (VanillaGui.MENU_H)
 SEA = (4, 15, 171, 217)      # 바다 판 (창 좌표, 끝 포함)
 
-VOID = (10, 10, 18)
-PANEL = (28, 31, 56)
-OUTLINE = (6, 6, 10)
-GOLD_HI = (250, 226, 156)
-GOLD = (214, 170, 80)
+# 2026-12-24 고른 방향 (시안 Final-Menu — 메뉴 · 대화창과 같은 창: 검은 테 · 금 줄 · 어두운 판)
+VOID = (11, 13, 18)
+PANEL = (23, 27, 38)
+OUTLINE = (11, 13, 18)
+GOLD_HI = (245, 217, 142)
+GOLD = (217, 178, 90)
 GOLD_MID = (176, 134, 58)
 GOLD_LO = (120, 88, 34)
 GOLD_DK = (70, 52, 22)
@@ -150,21 +151,22 @@ def background():
     for y in range(VH):
         for x in range(MW):
             put(x, y, VOID)
-    rings(0, 0, MW - 1, VH - 1, [OUTLINE, GOLD_HI, GOLD, GOLD_MID, GOLD_DK, PANEL])
-    rings(SEA[0] - 2, SEA[1] - 2, SEA[2] + 2, SEA[3] + 2, [OUTLINE, GOLD_LO, OUTLINE], r=2)
-    # 위 금 장식 (메뉴와 같은 날개 + 보석)
+    rings(0, 0, MW - 1, VH - 1, [OUTLINE, GOLD, OUTLINE, PANEL], r=0)
+    for x in range(3, MW - 3):
+        for y in (3, 4):
+            put(x, y, (42, 48, 70))
+    for y in range(3, VH - 3):
+        for x in (3, 4):
+            put(x, y, (42, 48, 70))
+    rings(SEA[0] - 2, SEA[1] - 2, SEA[2] + 2, SEA[3] + 2, [OUTLINE, (52, 59, 82), OUTLINE], r=0)
+    # (예전: 위 금 장식 — 메뉴와 같은 날개 + 보석. 2026-12-24 시안에는 없음)
     cx = MW // 2
-    for dx in range(-30, 31):
+    for dx in ([] if True else range(-30, 31)):
         t = abs(dx) / 30
         hgt = int(round(4 * (1 - t) ** 0.7))
         for dy in range(hgt + 1):
             put(cx + dx, -1 - dy, GOLD_HI if dy == hgt else (GOLD if dy > hgt // 2 else GOLD_MID))
         put(cx + dx, -2 - hgt, OUTLINE)
-    for dx in range(-9, 10):
-        for dy in range(-9, 1):
-            d = abs(dx) + abs(dy + 5)
-            if d <= 5:
-                put(cx + dx, dy - 1, OUTLINE if d == 5 else (GEM_HI if dy < -5 and dx <= 0 else GEM if d > 2 else (255, 255, 255) if d == 0 else (255, 150, 90)))
     big = base.resize((W * S, H * S), Image.NEAREST)
 
     # 바다 (2배)

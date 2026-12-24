@@ -42,6 +42,8 @@ final class VanillaProbe {
             ServerPlayer p = handler.getPlayer();
             String name = p.getGameProfile().name();
             log("joined " + name + " modded=" + VanillaClients.isModded(p));
+            // 2026-12-24 (3) 처음 만난 기능 연출 (TheaterScenes.firstThen) 이 창을 여는 시험을 막지 않게 — 튜토리얼 영상은 film() 이 지우고 틂
+            if (NAME.equals(name)) mmorpg.fabric.quest.TheaterScenes.seeAll(p);
             if (NAME.equals(name)) Tasks.later(160, () -> {
                 String films = System.getProperty("mmorpg.probe.films", "");
                 if (!films.isEmpty() && !films.equals("false")) {

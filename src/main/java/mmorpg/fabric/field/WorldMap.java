@@ -335,6 +335,8 @@ public final class WorldMap {
 
     /** 지도 열기: 모드 없는 클라이언트 = 그림 지도, 모드 클라이언트 = 목록 */
     public static void open(ServerPlayer sp) {
+        // 2026-12-24 (3) 처음 쓰는 이동 (뱃사공 등): 연출 「이동」 먼저 (quest.TheaterScenes — 끝나면 지도)
+        if (mmorpg.fabric.quest.TheaterScenes.firstThen(sp, mmorpg.fabric.quest.TheaterScenes.TRAVEL, () -> open(sp))) return;
         check(sp);
         if (mmorpg.fabric.vanilla.VanillaClients.isVanilla(sp)) {
             mmorpg.fabric.vanilla.VanillaMenu.open(sp, mmorpg.fabric.vanilla.VanillaMenu.Page.MAP);

@@ -1,0 +1,42 @@
+{
+  "textures": {
+    "t": "rpg:item/theater/circle_boss",
+    "particle": "rpg:item/theater/circle_boss"
+  },
+  "gui_light": "front",
+  "elements": [
+    {
+      "from": [
+        6.0,
+        6.0,
+        7.97
+      ],
+      "to": [
+        10.0,
+        10.0,
+        8.03
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

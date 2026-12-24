@@ -129,6 +129,8 @@ public final class Smith {
      * 모드가 없거나 시험 · 사진첩이 legacy 로 고르면 예전 상자 창)
      */
     public static void smithLoop(ServerPlayer sp, net.minecraft.world.entity.Entity npc, String start, Runnable done) {
+        // 2026-12-24 (3) 처음 찾아온 대장간 (대장간 안내 퀘스트를 건너뛴 사람): 연출 「대장간」 먼저 (quest.TheaterScenes — 끝나면 이 창)
+        if (npc != null && mmorpg.fabric.quest.TheaterScenes.firstThen(sp, mmorpg.fabric.quest.TheaterScenes.SMITH, () -> smithLoop(sp, npc, start, done))) return;
         String st = start == null ? "smith" : start;
         if (SmithUi.usable(sp)) {
             SmithUi.open(sp, npc, st, done);
