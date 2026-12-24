@@ -31,6 +31,7 @@ public final class QuestSystem {
         GuideQuests.init(); // 2026-12-24 대장간 튜토리얼 퀘스트
         Theater.init(); // 2026-12-24 튜토리얼 연출 무대 (글 대신 보여 주는 장면 — TheaterScenes · /연출)
         TheaterScenes.init();
+        BookScene.init(); // 2026-12-24 서재의 큰 책 (직업의 서 · 모험가의 서 — 좌 · 우클릭 넘김 · Shift 고름)
         ServerLifecycleEvents.SERVER_STARTING.register(Quests::setServer);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             Quests.clear();

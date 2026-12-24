@@ -193,6 +193,21 @@ public final class Cutscene {
         public int watching() {
             return viewers.size();
         }
+
+        /** 2026-12-24 서재의 책 (quest.BookScene): 위 띠 글을 바꿈 (그 뒤 건너뛰기 안내로 되돌리지 않음) */
+        public void band(Component name) {
+            if (band != null && name != null) band.setName(name);
+        }
+
+        /** 2026-12-24 같은 것 — 아래 띠 (액션바) 글을 바꾸고 바로 보냄 (그 뒤 1초마다 다시 보냄) */
+        public void bar(Component text) {
+            if (text == null) return;
+            bar = text;
+            for (UUID id : viewers) {
+                ServerPlayer p = players.get(id);
+                if (p != null && !p.hasDisconnected()) p.connection.send(new ClientboundSetActionBarTextPacket(text));
+            }
+        }
     }
 
     private static final List<Run> RUNS = new ArrayList<>();
@@ -497,6 +512,28 @@ public final class Cutscene {
         band(c, "band_top");
         c.text("cut_tip", tip ? "Shift 건너뛰기" : "튜토리얼", HINT, TIP_X);
         return c.build();
+    }
+
+    /** 2026-12-24 서재의 책: 위 띠 (가운데 제목 — 금빛 · 오른쪽 안내) */
+    public static Component topBandText(String title, String tip) {
+        GachaCinematic.Cine c = new GachaCinematic.Cine();
+        band(c, "band_top");
+        if (title != null && !title.isEmpty()) c.text("cut_tip", title, NAME, 0);
+        if (tip != null && !tip.isEmpty()) c.text("cut_tip", tip, HINT, TIP_X);
+        return c.build();
+    }
+
+    /** 2026-12-24 같은 것 — 아래 띠 (가운데 한 줄 · 색) */
+    public static Component bottomBandText(String text, int rgb) {
+        GachaCinematic.Cine c = new GachaCinematic.Cine();
+        band(c, "band_bot");
+        if (text != null && !text.isEmpty()) c.text("cut_say", text, rgb, 0);
+        return c.build();
+    }
+
+    /** 2026-12-24 서재의 책: 버리기 (Q) · 손 바꾸기 (F) 뒤 손 칸 그림을 다시 덮음 (클라이언트가 먼저 비운 칸) */
+    public static void refreshHands(ServerPlayer sp) {
+        if (sp != null && WATCH.containsKey(sp.getUUID()) && !sp.hasDisconnected()) hands(sp, true);
     }
 
     /** 아래 띠 (액션바): 검은 띠 · 자막 (말하는 이 금빛 + 대사 — 한 줄 가운데). 제목 카드 줄이면 띠만 */

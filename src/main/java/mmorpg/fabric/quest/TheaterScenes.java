@@ -110,6 +110,15 @@ public final class TheaterScenes {
                         return 1;
                     }));
                 }
+                // 2026-12-24 서재의 큰 책 미리보기 (직업은 바뀌지 않음 — 고르면 알림만)
+                root.then(net.minecraft.commands.Commands.literal("직업의서").executes(c -> {
+                    ServerPlayer sp = c.getSource().getPlayerOrException();
+                    if (!calm(sp)) sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("§c싸우는 중에는 볼 수 없습니다"));
+                    else if (JobBook.openAt(sp, QuestTalk.pickableJobs(), 0, j -> sp.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                            "§6[직업의 서] §f미리보기 — §e" + j.name() + " §7(직업은 바뀌지 않아요)")), null) == null)
+                        sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("§c지금은 책을 펼 수 없습니다"));
+                    return 1;
+                }));
                 d.register(root);
             }
         });

@@ -325,6 +325,8 @@ public final class QuestTalk {
             return;
         }
         List<mmorpg.core.Jobs.Job> jobs = pickableJobs();
+        // 2026-12-24 서재의 큰 책 (사용자 "직업 선택은 해당 사진처럼 하고 싶음" — JobBook): 진짜 접속이면 책 · 시험 · 머리 없는 창은 아래 대화창
+        if (JobBook.usable(sp) && JobBook.open(sp, jobs, job -> picked(sp, name, q, job, then), () -> then.accept(false))) return;
         DialogForm form = new DialogForm(name, "§l어떤 직업의 길을 걷겠나?§r\n§7창을 닫으면 다음에 고릅니다");
         for (mmorpg.core.Jobs.Job j : jobs) {
             String wt = jobWeapon(j);
@@ -349,20 +351,26 @@ public final class QuestTalk {
                             choosePick(sp, name, q, guard + 1, then);
                             return;
                         }
-                        if (!status(sp, q).equals("available")) {
-                            then.accept(false);
-                            return;
-                        }
-                        Quest.Reward rw = q.reward.copy();
-                        if (wt != null) rw.weapon = wt + "_l0_common";
-                        int missing = QuestRewards.missingSlots(sp, q, rw, true);
-                        if (missing > 0) {
-                            fullBag(sp, name, missing, () -> then.accept(false));
-                            return;
-                        }
-                        chooseJob(sp, name, q, job, () -> then.accept(true));
+                        picked(sp, name, q, job, then);
                     });
         });
+    }
+
+    /** 직업을 골랐음 (책 · 대화창): 아직 받을 수 있는지 · 가방 칸 → 직업을 정함 */
+    private static void picked(ServerPlayer sp, String name, Quest q, mmorpg.core.Jobs.Job job, Consumer<Boolean> then) {
+        if (sp.isRemoved() || !status(sp, q).equals("available")) {
+            then.accept(false);
+            return;
+        }
+        String wt = jobWeapon(job);
+        Quest.Reward rw = q.reward.copy();
+        if (wt != null) rw.weapon = wt + "_l0_common";
+        int missing = QuestRewards.missingSlots(sp, q, rw, true);
+        if (missing > 0) {
+            fullBag(sp, name, missing, () -> then.accept(false));
+            return;
+        }
+        chooseJob(sp, name, q, job, () -> then.accept(true));
     }
 
     /** 고를 수 있는 직업 (직업 교관에 나오는 1차 직업 순서) */

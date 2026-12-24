@@ -2608,6 +2608,10 @@ final class VanillaProbe {
             tutFilm(p, step, which.substring(4));
             return;
         }
+        if (which.equals("book_job")) {
+            bookJobFilm(p, step);
+            return;
+        }
         if (!mmorpg.fabric.field.FieldWorld.isField(level)) {
             check("film scene " + which + ": field world", false);
             Tasks.later(2, () -> film(p, step + 1));
@@ -2696,6 +2700,69 @@ final class VanillaProbe {
             say(p, "film " + name + " " + frames);
             Tasks.later(3, () -> censusWatch(name, frames));
             Tasks.later(frames + 60, () -> film(p, step + 1));
+        });
+    }
+
+    /**
+     * 2026-12-24 직업의 서 (scene:book_job — quest.JobBook · BookScene): 서재의 큰 책을 펴고 우클릭 일곱 번 (마지막 직업) → 끝에서 한 번 더 (툭) → 좌클릭 두 번 →
+     * Shift (도장 · 물음) → Shift 한 번 더 (고름 — 쪽이 빛남 · 책이 닫힘). 진짜 클라이언트 입력 (now use · now attack · shift on/off) 이 책으로 가는지 ·
+     * 고른 직업이 그 쪽 직업인지 · 닫힌 뒤 무대가 치워졌는지. films/vanilla_scene_book_job
+     */
+    private static void bookJobFilm(ServerPlayer p, int step) {
+        MinecraftServer server = p.level().getServer();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        mmorpg.fabric.RpgHealth.healFull(p);
+        String[] chosen = {null};
+        boolean[] later = {false};
+        mmorpg.fabric.quest.BookScene[] book = {null};
+        int flips0 = mmorpg.fabric.quest.BookScene.flips;
+        int actors0 = RigActor.active();
+        Tasks.later(100, () -> {
+            if (p.isRemoved()) return;
+            book[0] = mmorpg.fabric.quest.JobBook.openAt(p, mmorpg.fabric.quest.QuestTalk.pickableJobs(), 0, j -> chosen[0] = j.id(), () -> later[0] = true);
+            check("job book opens", book[0] != null);
+        });
+        int t0 = 100 + 64;
+        int gap = 40;
+        for (int i = 0; i < 7; i++) Tasks.later(t0 + i * gap, () -> say(p, "now use"));
+        int tEnd = t0 + 7 * gap;
+        Tasks.later(tEnd, () -> {
+            mmorpg.fabric.quest.BookScene b = book[0];
+            check("job book: 7 right clicks reach the last job (" + (b == null ? -1 : b.index()) + ")", b != null && b.index() == b.count() - 1);
+            check("job book: pages turned with real right clicks", mmorpg.fabric.quest.BookScene.flips - flips0 >= 7);
+            check("job book: spirit of me on the book", RigActor.active() > actors0);
+        });
+        Tasks.later(tEnd + 6, () -> say(p, "now use"));
+        Tasks.later(tEnd + 30, () -> say(p, "now attack"));
+        Tasks.later(tEnd + 30 + gap, () -> say(p, "now attack"));
+        int tp = tEnd + 30 + 2 * gap + 10;
+        Tasks.later(tp - 2, () -> {
+            mmorpg.fabric.quest.BookScene b = book[0];
+            check("job book: 2 left clicks go back (" + (b == null ? -1 : b.index()) + ")", b != null && b.index() == b.count() - 3);
+        });
+        Tasks.later(tp, () -> say(p, "shift on"));
+        Tasks.later(tp + 4, () -> say(p, "shift off"));
+        Tasks.later(tp + 12, () -> check("job book asks before choosing", book[0] != null && book[0].asking()));
+        Tasks.later(tp + 44, () -> say(p, "shift on"));
+        Tasks.later(tp + 48, () -> say(p, "shift off"));
+        Tasks.later(tp + 48 + 80, () -> {
+            List<String> order = mmorpg.fabric.quest.JobBook.lastOrder;
+            String want = order.size() >= 2 ? order.get(order.size() - 2 - 1) : "?";
+            check("job book chose the open page's job (" + chosen[0] + " · want " + want + ")", want.equals(chosen[0]));
+            check("job book closed (camera back · stage gone)", !mmorpg.fabric.quest.BookScene.active(p) && !Cutscene.watching(p) && !mmorpg.fabric.quest.Theater.playing(p));
+            check("job book: not 'later'", !later[0]);
+        });
+        Tasks.later(80, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            int frames = Math.min(SCENE_FRAMES, tp + 48 + 70 - 80);
+            String name = "vanilla_scene_book_job";
+            say(p, "film " + name + " " + frames);
+            Tasks.later(3, () -> censusWatch(name, frames));
+            Tasks.later(frames + 80, () -> film(p, step + 1));
         });
     }
 
