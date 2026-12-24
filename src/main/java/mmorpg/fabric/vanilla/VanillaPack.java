@@ -227,6 +227,8 @@ final class VanillaPack {
             list.add(bitmap("tree_plate", files, 20, 13 - (top - 1)));
             // 2026-12-23 퀘스트 창 고른 줄 테 (칸 0 ~ 8 — 칸 틀 1px 바깥)
             if (files.has("tree_rowsel")) list.add(bitmap("tree_rowsel", files, 20, 13 - (top - 1)));
+            // 2026-12-24 의뢰 게시판 종이 (52 × 52 — 칸 틀 1px 바깥, quest.BoardWindow)
+            if (files.has("tree_note")) list.add(bitmap("tree_note", files, 52, 13 - (top - 1)));
             builder.addStringData("assets/" + Mmorpg.NS + "/font/gt" + r + ".json", gson.toJson(providers(list)));
         }
         com.google.gson.JsonArray x = new com.google.gson.JsonArray();

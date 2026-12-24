@@ -214,6 +214,11 @@ public final class Nav {
      */
     private static Spot npcSpot(String key, ServerPlayer sp) {
         MinecraftServer server = sp.level().getServer();
+        // 2026-12-24 의뢰 게시판 (quest.QuestBoard — 주는 이 board_<섬>): 게시판 앞 (아직 세우지 않았으면 그 섬 이동 지점)
+        if (key != null && key.startsWith(mmorpg.fabric.quest.QuestBoard.GIVER_PREFIX) && server != null) {
+            Vec3 at = mmorpg.fabric.quest.QuestBoard.navAt(key);
+            return at == null ? null : new Spot(mmorpg.fabric.npc.NpcData.dimId(server.overworld()), at, false);
+        }
         NpcData.Spot rec = server == null ? null : NpcData.pos(server, key);
         if (rec == null) return null;
         Entity e;
@@ -335,6 +340,7 @@ public final class Nav {
         if (g.npc() != null) {
             Spot spot = npcSpot(g.npc(), sp);
             String name = Quests.npcNameByKey(g.npc());
+            if (name == null || name.isEmpty()) name = mmorpg.fabric.quest.QuestBoard.nameOfGiver(g.npc());
             if (name == null || name.isEmpty()) name = MainQuests.mainNpcCall(g.npc());
             if (name == null || name.isEmpty()) name = "NPC";
             return new Target("npc", g.npc(), name, spot == null ? null : spot.dim(), spot == null ? null : spot.at(), ARRIVE, null, spot != null && spot.missing());

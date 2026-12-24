@@ -555,7 +555,8 @@ public final class SideQuests {
     public static List<JsonObject> buildSideQuests() {
         List<JsonObject> out = new ArrayList<>();
         List<String> order = R.strings("MONSTER_ORDER");
-        for (int i = 0; i < order.size(); i++) {
+        // 2026-12-24 반복 의뢰는 섬 게시판의 둘만 (사용자 "반복퀘는 게시판에 2개씩만" — QuestBoard.retiresInn): 여관 주인의 몬스터마다 반복 의뢰는 거둠
+        for (int i = 0; i < (QuestBoard.retiresInn() ? 0 : order.size()); i++) {
             String mob = order.get(i);
             Obj rq = REPEAT_QUESTS.objOrNull(mob);
             Obj d = MONSTER_DROPS.objOrNull(mob);
@@ -635,6 +636,8 @@ public final class SideQuests {
             }
             if (isStory(nat)) storyBefore = before;
         }
+        // 2026-12-24 의뢰 게시판 (섬마다 — 한 번 의뢰 · 반복 의뢰 둘)
+        out.addAll(QuestBoard.buildQuests());
         // 초월 보스 전설 퀘스트 (왕녀, 왕실 퀘스트 마지막 단계 뒤)
         for (int i = 0; i < TRANSCEND_LEGENDS.size(); i++) {
             TranscendLegend l = TRANSCEND_LEGENDS.get(i);

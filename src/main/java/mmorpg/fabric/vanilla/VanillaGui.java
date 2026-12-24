@@ -80,6 +80,8 @@ public final class VanillaGui {
         TRAVEL_SHIELDWALL("travel/travel_shieldwall"), TRAVEL_SNOWCROWN("travel/travel_snowcrown"), TRAVEL_CAPE("travel/travel_cape"),
         /** 2026-12-23 아티팩트 판 (VanillaRelicPage — 3 × 3 판 · 스탯 줄 · 패시브) · 창고 고르기 (VanillaStoragePage — 상자 다섯 · 사기) */
         RELIC("menu_relic"), STORAGE("menu_storage"),
+        /** 2026-12-24 의뢰 게시판 (quest.BoardWindow — 나무 테 · 코르크판 · 자세히 상자 · 단추 다섯) */
+        BOARD("quest_board"),
         /**
          * 2026-12-24 넓은 대화창 (VanillaTalk — 사용자 "퀘스트 대화 창(크기에 비해 폰트가 큼)"): 320 너비를 반씩 (a = 창 x −72 · b = 창 x 88 — tools/vanilla_gui.py
          * talk_page_wide). 얼굴 판 있음 (WF) · 없음 (WN) × 단추 1 ~ 4 줄

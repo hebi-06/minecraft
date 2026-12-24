@@ -1508,6 +1508,584 @@
     "rangedSlow": 1.6,
     "cpWeight": 0.5
   },
+  "QUEST_BOARD": {
+    "retireInn": true,
+    "_comment": "2026-12-24 의뢰 게시판 (사용자 \"서브 퀘스트 개념이라서 각 거점마다 게시판을 하나씩 … 반복퀘는 게시판에 2개씩만 주고 나머지는 휘발성 의뢰 … 반복퀘는 보상이 좀 짜야 함 … 경험치도 다른 퀘스트에 비해 적게 반복퀘는 10분에 한번씩\" · 카드 \"섬마다 마을에 하나\" · \"필요 경험치 ×3\"). 섬마다 이동 지점 곁에 게시판 (quest.QuestBoard). 한 번 의뢰 (once — 끝내면 게시판에서 사라짐) · 반복 의뢰 (repeat — 둘, 보고하고 cooldownSec 뒤 다시). 경험치 = 그 레벨 한 레벨에 드는 경험치 × xp (반복은 작게), 실버 = 그 몬스터 반복 의뢰 실버 × silver, 보스는 골드 · 룬 뽑기권",
+    "cooldownSec": 600,
+    "xp": {
+      "kill": 0.35,
+      "boss": 1.0,
+      "world": 1.5,
+      "repeat": 0.05
+    },
+    "silver": {
+      "kill": 3,
+      "boss": 10,
+      "repeat": 0.5
+    },
+    "boards": [
+      {
+        "island": "harvest",
+        "stone": "waystone_farm",
+        "name": "올라프의 농가 게시판",
+        "quests": [
+          {
+            "id": "harvest_1",
+            "kind": "once",
+            "type": "kill",
+            "target": "scarecrow",
+            "count": 12,
+            "title": "밭을 지키는 허수아비",
+            "text": "밤마다 허수아비가 일어나 밀밭을 짓밟아요. 쓰러뜨려 주세요."
+          },
+          {
+            "id": "harvest_2",
+            "kind": "once",
+            "type": "kill",
+            "target": "nisse",
+            "count": 12,
+            "title": "장난꾸러기 니세",
+            "text": "니세들이 창고 열쇠를 숨기고 다녀요. 혼 좀 내 주세요!"
+          },
+          {
+            "id": "harvest_3",
+            "kind": "once",
+            "type": "kill",
+            "target": "boar",
+            "count": 12,
+            "title": "광폭 멧돼지 몰이",
+            "text": "멧돼지가 울타리를 들이받아 다 부서졌어요."
+          },
+          {
+            "id": "harvest_4",
+            "kind": "once",
+            "type": "boss",
+            "target": "scarecrow_king",
+            "count": 1,
+            "title": "허수아비 킹을 쓰러뜨려라",
+            "text": "밀밭의 허수아비를 깨운 건 허수아비 킹이래요. 그걸 쓰러뜨리면 밭이 조용해질 거예요.",
+            "world": false
+          },
+          {
+            "id": "harvest_5",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "scarecrow",
+            "count": 6,
+            "title": "낡은 짚단 모으기",
+            "text": "낡은 짚단이 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          },
+          {
+            "id": "harvest_6",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "boar",
+            "count": 6,
+            "title": "멧돼지 엄니 모으기",
+            "text": "멧돼지 엄니가 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          }
+        ]
+      },
+      {
+        "island": "sands",
+        "stone": "waystone_desert",
+        "name": "오아시스 게시판",
+        "quests": [
+          {
+            "id": "sands_1",
+            "kind": "once",
+            "type": "kill",
+            "target": "gulon",
+            "count": 12,
+            "title": "굴론 쫓기",
+            "text": "오아시스 물가에 굴론이 몰려와 상인들이 겁을 먹었어요."
+          },
+          {
+            "id": "sands_2",
+            "kind": "once",
+            "type": "kill",
+            "target": "sand_scorpion",
+            "count": 12,
+            "title": "모래 속의 독침",
+            "text": "모래 전갈 때문에 낙타 길이 끊겼어요."
+          },
+          {
+            "id": "sands_3",
+            "kind": "once",
+            "type": "kill",
+            "target": "worm_larva",
+            "count": 15,
+            "title": "유충 솎아 내기",
+            "text": "웜 유충이 늘면 거대 웜이 깨어난대요. 미리 솎아 주세요."
+          },
+          {
+            "id": "sands_4",
+            "kind": "once",
+            "type": "boss",
+            "target": "scorpions",
+            "count": 1,
+            "title": "두 전갈을 쓰러뜨려라",
+            "text": "사막 전갈과 바위 전갈이 함께 둥지를 지키고 있어요.",
+            "world": false
+          },
+          {
+            "id": "sands_5",
+            "kind": "once",
+            "type": "boss",
+            "target": "great_worm",
+            "count": 1,
+            "title": "거대 웜을 쓰러뜨려라",
+            "text": "모래 밑에서 거대 웜이 깨어났어요. 오아시스가 삼켜지기 전에!",
+            "world": false
+          },
+          {
+            "id": "sands_6",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "gulon",
+            "count": 6,
+            "title": "굴론 털가죽 모으기",
+            "text": "굴론 털가죽이 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          },
+          {
+            "id": "sands_7",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "sand_scorpion",
+            "count": 6,
+            "title": "전갈 독침 모으기",
+            "text": "전갈 독침이 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          }
+        ]
+      },
+      {
+        "island": "tides",
+        "stone": "waystone_sea",
+        "name": "비요른의 항구 게시판",
+        "quests": [
+          {
+            "id": "tides_1",
+            "kind": "once",
+            "type": "kill",
+            "target": "skeljaskrimsli",
+            "count": 15,
+            "title": "껍질 괴물 퇴치",
+            "text": "해안의 껍질 괴물이 어부들 그물을 찢어 놔요."
+          },
+          {
+            "id": "tides_2",
+            "kind": "once",
+            "type": "kill",
+            "target": "crab",
+            "count": 15,
+            "title": "갯바위 정리",
+            "text": "집게 게가 갯바위를 막아 배를 댈 수가 없어요."
+          },
+          {
+            "id": "tides_3",
+            "kind": "once",
+            "type": "kill",
+            "target": "nix",
+            "count": 15,
+            "title": "물가의 노래",
+            "text": "닉스의 노래에 홀린 사람이 또 생겼어요. 물가를 조심하세요."
+          },
+          {
+            "id": "tides_4",
+            "kind": "once",
+            "type": "kill",
+            "target": "grendel",
+            "count": 15,
+            "title": "동굴의 그렌델",
+            "text": "바닷가 동굴에서 그렌델이 밤마다 기어 나와요."
+          },
+          {
+            "id": "tides_5",
+            "kind": "once",
+            "type": "boss",
+            "target": "kraken",
+            "count": 1,
+            "title": "크라켄을 쓰러뜨려라",
+            "text": "크라켄 때문에 배가 한 척도 못 나가요.",
+            "world": false
+          },
+          {
+            "id": "tides_6",
+            "kind": "once",
+            "type": "boss",
+            "target": "jormungandr",
+            "count": 1,
+            "title": "요르문간드를 쓰러뜨려라",
+            "text": "뱀의 섬의 큰 뱀이 바다를 독으로 물들여요.",
+            "world": false
+          },
+          {
+            "id": "tides_7",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "crab",
+            "count": 6,
+            "title": "게 집게발 모으기",
+            "text": "게 집게발이 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          },
+          {
+            "id": "tides_8",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "nix",
+            "count": 6,
+            "title": "닉스 비늘 모으기",
+            "text": "닉스 비늘이 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          }
+        ]
+      },
+      {
+        "island": "thunder",
+        "stone": "waystone_thunder",
+        "name": "이나에 마을 게시판",
+        "quests": [
+          {
+            "id": "thunder_1",
+            "kind": "once",
+            "type": "kill",
+            "target": "kappa",
+            "count": 15,
+            "title": "논두렁의 갓파",
+            "text": "갓파가 논물을 다 뒤집어 놨어요. 벼가 쓰러지겠어요."
+          },
+          {
+            "id": "thunder_2",
+            "kind": "once",
+            "type": "kill",
+            "target": "kamaitachi",
+            "count": 15,
+            "title": "바람 속의 낫",
+            "text": "숲길에서 옷이 찢긴 사람이 늘었어요. 가마이타치 짓이에요."
+          },
+          {
+            "id": "thunder_3",
+            "kind": "once",
+            "type": "kill",
+            "target": "raiju",
+            "count": 15,
+            "title": "벼락 짐승",
+            "text": "라이주가 지붕마다 벼락을 떨어뜨려요. 불나기 전에 막아 주세요."
+          },
+          {
+            "id": "thunder_4",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "kappa",
+            "count": 6,
+            "title": "갓파의 접시 모으기",
+            "text": "갓파의 접시가 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          },
+          {
+            "id": "thunder_5",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "raiju",
+            "count": 6,
+            "title": "벼락 털 모으기",
+            "text": "벼락 털이 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          }
+        ]
+      },
+      {
+        "island": "frost",
+        "stone": "waystone_north",
+        "name": "스카디의 사냥막 게시판",
+        "quests": [
+          {
+            "id": "frost_1",
+            "kind": "once",
+            "type": "kill",
+            "target": "draugr",
+            "count": 15,
+            "title": "무덤의 드라우그",
+            "text": "북쪽 무덤에서 죽은 전사들이 걸어 나왔어요."
+          },
+          {
+            "id": "frost_2",
+            "kind": "once",
+            "type": "kill",
+            "target": "frost_wolf",
+            "count": 15,
+            "title": "서리 늑대 무리",
+            "text": "사냥막 둘레에 서리 늑대 무리가 맴돌아요."
+          },
+          {
+            "id": "frost_3",
+            "kind": "once",
+            "type": "kill",
+            "target": "troll",
+            "count": 15,
+            "title": "산길의 트롤",
+            "text": "트롤이 산길 다리를 또 부쉈어요."
+          },
+          {
+            "id": "frost_4",
+            "kind": "once",
+            "type": "kill",
+            "target": "frost_giant",
+            "count": 15,
+            "title": "빙원의 거인",
+            "text": "서리 거인이 걸을 때마다 사냥막이 흔들려요."
+          },
+          {
+            "id": "frost_5",
+            "kind": "once",
+            "type": "boss",
+            "target": "nidhogg",
+            "count": 1,
+            "title": "니드호그를 쓰러뜨려라",
+            "text": "니드호그가 세계수의 뿌리를 갉아 먹고 있대요.",
+            "world": false
+          },
+          {
+            "id": "frost_6",
+            "kind": "once",
+            "type": "boss",
+            "target": "skoll_hati",
+            "count": 1,
+            "title": "스콜과 하티를 쓰러뜨려라",
+            "text": "해와 달을 쫓는 두 늑대가 하늘을 어지럽혀요.",
+            "world": false
+          },
+          {
+            "id": "frost_7",
+            "kind": "once",
+            "type": "boss",
+            "target": "ymir",
+            "count": 1,
+            "title": "이미르를 쓰러뜨려라",
+            "text": "빙원 깊은 곳에서 거인의 왕 이미르가 깨어났어요.",
+            "world": false
+          },
+          {
+            "id": "frost_8",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "frost_wolf",
+            "count": 6,
+            "title": "서리 늑대 가죽 모으기",
+            "text": "서리 늑대 가죽이 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          },
+          {
+            "id": "frost_9",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "troll",
+            "count": 6,
+            "title": "트롤 엄니 모으기",
+            "text": "트롤 엄니가 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          }
+        ]
+      },
+      {
+        "island": "shieldwall",
+        "stone": "waystone_fire",
+        "name": "족장의 천막 게시판",
+        "quests": [
+          {
+            "id": "shieldwall_1",
+            "kind": "once",
+            "type": "kill",
+            "target": "void_leaper",
+            "count": 12,
+            "title": "균열의 벌레 떼",
+            "text": "균열에서 도약충이 쏟아져 나와 천막을 덮쳐요."
+          },
+          {
+            "id": "shieldwall_2",
+            "kind": "once",
+            "type": "kill",
+            "target": "void_stalker",
+            "count": 12,
+            "title": "보이지 않는 칼",
+            "text": "보초가 또 등 뒤에서 베였어요. 공허 추적자예요."
+          },
+          {
+            "id": "shieldwall_3",
+            "kind": "once",
+            "type": "boss",
+            "target": "surtr",
+            "count": 1,
+            "title": "수르트를 쓰러뜨려라",
+            "text": "무스펠의 불의 거인 수르트가 방패 성벽을 노려요. 무스펠로 건너가 막아 주세요.",
+            "world": false
+          },
+          {
+            "id": "shieldwall_4",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "void_leaper",
+            "count": 6,
+            "title": "공허 독주머니 모으기",
+            "text": "공허 독주머니가 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          },
+          {
+            "id": "shieldwall_5",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "void_stalker",
+            "count": 6,
+            "title": "균열 칼날 모으기",
+            "text": "균열 칼날이 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          }
+        ]
+      },
+      {
+        "island": "cape",
+        "stone": "waystone_void",
+        "name": "균열 전초기지 게시판",
+        "quests": [
+          {
+            "id": "cape_1",
+            "kind": "once",
+            "type": "kill",
+            "target": "void_jelly",
+            "count": 8,
+            "title": "떠도는 해파리",
+            "text": "균열 위의 해파리가 터지면서 보초를 날려 버려요."
+          },
+          {
+            "id": "cape_2",
+            "kind": "once",
+            "type": "kill",
+            "target": "void_borer",
+            "count": 8,
+            "title": "땅속의 굴착자",
+            "text": "전초기지 바닥이 자꾸 꺼져요. 굴착자가 파고 있어요."
+          },
+          {
+            "id": "cape_3",
+            "kind": "once",
+            "type": "boss",
+            "target": "void_knight",
+            "count": 1,
+            "title": "공허의 기사를 쓰러뜨려라",
+            "text": "균열 길목을 막아선 공허의 기사, 아무도 지나가지 못했어요.",
+            "world": true
+          },
+          {
+            "id": "cape_4",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "void_jelly",
+            "count": 6,
+            "title": "공허 핵 모으기",
+            "text": "공허 핵이 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          },
+          {
+            "id": "cape_5",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "void_borer",
+            "count": 6,
+            "title": "굴착자의 턱 모으기",
+            "text": "굴착자의 턱이 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          }
+        ]
+      },
+      {
+        "island": "rift",
+        "stone": "waystone_rift",
+        "name": "공허 섬 어귀 게시판",
+        "quests": [
+          {
+            "id": "rift_1",
+            "kind": "once",
+            "type": "kill",
+            "target": "void_behemoth",
+            "count": 8,
+            "title": "거수 사냥",
+            "text": "공허 거수가 섬 어귀로 다가오고 있어요."
+          },
+          {
+            "id": "rift_2",
+            "kind": "once",
+            "type": "boss",
+            "target": "hel",
+            "count": 1,
+            "title": "헬을 쓰러뜨려라",
+            "text": "공허 섬의 신전에서 헬이 기다리고 있어요. 혼자서는 안 돼요, 동료를 모으세요.",
+            "world": true
+          },
+          {
+            "id": "rift_3",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "void_behemoth",
+            "count": 6,
+            "title": "공허 수정 모으기",
+            "text": "공허 수정이 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          },
+          {
+            "id": "rift_4",
+            "kind": "repeat",
+            "type": "kill",
+            "target": "void_behemoth",
+            "count": 6,
+            "title": "공허 거수 쫓아내기",
+            "text": "거수가 다시 어귀로 오고 있어요. 몇 마리만 쫓아내 주세요."
+          }
+        ]
+      },
+      {
+        "island": "sage",
+        "stone": "waystone_sage",
+        "name": "큰 저울 게시판",
+        "quests": [
+          {
+            "id": "sage_1",
+            "kind": "once",
+            "type": "kill",
+            "target": "float_ray",
+            "count": 8,
+            "title": "떠오르는 가오리",
+            "text": "부유 가오리 거품에 짐수레가 하늘로 떠올랐어요."
+          },
+          {
+            "id": "sage_2",
+            "kind": "once",
+            "type": "kill",
+            "target": "basilisk",
+            "count": 8,
+            "title": "굳히는 눈",
+            "text": "바실리스크 눈빛에 굳은 상인이 셋이나 돼요."
+          },
+          {
+            "id": "sage_3",
+            "kind": "once",
+            "type": "kill",
+            "target": "weight_golem",
+            "count": 8,
+            "title": "분동 골렘",
+            "text": "골렘이 큰 저울 추를 뺏어 가 저울이 기울었어요."
+          },
+          {
+            "id": "sage_4",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "float_ray",
+            "count": 6,
+            "title": "무게 없는 부레 모으기",
+            "text": "무게 없는 부레가 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          },
+          {
+            "id": "sage_5",
+            "kind": "repeat",
+            "type": "collect",
+            "target": "basilisk",
+            "count": 6,
+            "title": "바실리스크의 눈 모으기",
+            "text": "바실리스크의 눈이 늘 모자라요. 모아 오면 조금 쳐 드릴게요."
+          }
+        ]
+      }
+    ]
+  },
   "UNITS": {
     "_comment": "2026-12-23 보이는 숫자의 단위 → 2026-12-24 글자 모양만 (사용자 '레벨별 체력 계수를 늘리고 무기를 레벨이 오를수록 더 공격력을 주면 됨' — 속의 값이 커짐: LEVEL_SCALE). format = 100 이상은 반올림 정수 · 세 자리 쉼표, 100 아래는 소수 첫째 자리. 깡 공격력 · 깡 체력 (아이템 · 스탯 트리에 적힌 계수 전 값) 은 그 레벨의 계수를 곱해 보임 (core Units.flat)",
     "hp": 1,

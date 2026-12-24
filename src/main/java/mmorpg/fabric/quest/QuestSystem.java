@@ -24,6 +24,8 @@ public final class QuestSystem {
 
     public static void init() {
         QuestWindow.init(); // 2026-12-23 모드 없는 클라이언트의 퀘스트 창
+        BoardWindow.init(); // 2026-12-24 의뢰 게시판 창
+        QuestBoard.init(); // 2026-12-24 섬마다 의뢰 게시판 (이동 지점 곁)
         Guide.init(); // 2026-12-24 처음 안내 (직업을 고른 뒤 — 장비 · 장신구 · 아티팩트)
         ServerLifecycleEvents.SERVER_STARTING.register(Quests::setServer);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {

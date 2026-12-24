@@ -134,6 +134,7 @@ public final class QuestLog {
         String kind;
         if (q.main) kind = "§6메인 퀘스트" + (q.path.isEmpty() ? "" : " · " + MainQuests.MAIN_PATHS.get(q.path).name());
         else if (q.side.equals("repeat")) kind = "§b반복 의뢰 §7(보고하면 바로 다시 받을 수 있음)";
+        else if (QuestBoard.isBoard(q)) kind = q.repeat ? "§b게시판 반복 의뢰 §7(보고하고 10분 뒤 다시)" : "§a게시판 의뢰 §7(한 번)";
         else if (q.side.equals("royal")) kind = "§d왕실 퀘스트";
         else if (q.side.equals(SideQuests.NATION)) {
             SideQuests.Nation n = SideQuests.nationOfQuest(q.id);

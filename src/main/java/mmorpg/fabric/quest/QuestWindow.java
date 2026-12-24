@@ -362,6 +362,7 @@ public final class QuestWindow {
         private static String kindOf(Quest q) {
             if (q.main) return "§6메인" + (q.path.isEmpty() || MainQuests.MAIN_PATHS.get(q.path) == null ? "" : " · " + MainQuests.MAIN_PATHS.get(q.path).name());
             if (q.side.equals("repeat")) return "§b반복 의뢰";
+            if (QuestBoard.isBoard(q)) return q.repeat ? "§b게시판 반복 의뢰" : "§a게시판 의뢰";
             if (q.side.equals("royal")) return "§d왕실";
             if (q.side.equals(SideQuests.NATION)) {
                 SideQuests.Nation n = SideQuests.nationOfQuest(q.id);

@@ -555,6 +555,7 @@ public final class Quests {
         if (q.type.equals("choose") && !pathOf(sp).isEmpty()) return "path";
         if (!requiresMet(sp, q)) return "requires";
         if (q.minLevel > 0 && questLevel(sp) < q.minLevel) return "level";
+        if (QuestBoard.isBoard(q) && q.repeat && QuestBoard.cooldownLeftSec(sp, q) > 0) return "cooldown"; // 2026-12-24 게시판 반복 의뢰 (보고하고 10분)
         return "";
     }
 

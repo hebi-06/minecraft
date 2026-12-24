@@ -50,7 +50,7 @@ public final class QuestText {
     /** "[메인] " 폭 (이름 폭은 그대로 두고 앞에 붙임) — "[반복] " · "[왕실] " · "[전설] " 도 같은 폭 */
     static final int MAIN_TAG_WIDTH = 34;
     /** 반복 의뢰 · 왕실 · 전설 머리표 (선택지 · 목록 · 알림) */
-    static final Map<String, String> SIDE_TAG = Map.of("repeat", "§b[반복] ", "royal", "§d[왕실] ", "legend", "§c[전설] ", SideQuests.NATION, "§6[나라] ");
+    static final Map<String, String> SIDE_TAG = Map.of("repeat", "§b[반복] ", "royal", "§d[왕실] ", "legend", "§c[전설] ", SideQuests.NATION, "§6[나라] ", QuestBoard.SIDE, "§a[의뢰] ");
 
     /** 퀘스트 머리표 ("" = 만든 퀘스트) */
     public static String tagOf(Quest q) {
@@ -70,6 +70,8 @@ public final class QuestText {
 
     /** 주는 NPC 이름 (세운 NPC → 메인 NPC 이름 → "(NPC 없음)") */
     public static String giverName(Quest q) {
+        String b = QuestBoard.nameOfGiver(q.giver); // 2026-12-24 의뢰 게시판
+        if (!b.isEmpty()) return b;
         String n = npcName.apply(q.giver);
         if (n != null && !n.isEmpty()) return n;
         n = MainQuests.mainNpcCall(q.giver);
@@ -221,6 +223,7 @@ public final class QuestText {
             parts.add(!ch.isEmpty() ? "메인 이야기 · " + StoryQuests.chapterName(ch) : !q.path.isEmpty() ? "메인 퀘스트 · " + MainQuests.MAIN_PATHS.get(q.path).name() : "메인 퀘스트");
         }
         if (q.side.equals("repeat")) parts.add("반복 의뢰");
+        if (QuestBoard.isBoard(q)) parts.add(q.repeat ? "게시판 반복 의뢰 (보고하고 10분 뒤 다시)" : "게시판 의뢰 (한 번)");
         if (q.side.equals("royal")) parts.add("왕실 퀘스트 · 4장 「왕녀」 뒤");
         if (q.side.equals(SideQuests.NATION)) {
             SideQuests.Nation n = SideQuests.nationOfQuest(q.id);

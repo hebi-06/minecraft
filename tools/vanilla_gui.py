@@ -1242,6 +1242,8 @@ def tree_sheets(out_dir):
         "tree_tri": [("tri", _tri_img())],
         "tree_thumb": [("thumb%d" % k, im) for k, im in enumerate(_thumb_imgs())],
         "tree_bar": [("bar%d" % k, im) for k, im in enumerate(_bar_imgs())],
+        # 2026-12-24 의뢰 게시판 종이 (52 × 52 — 줄 글꼴 rpg:gt<r>, 칸 틀 1px 바깥)
+        "tree_note": note_glyphs(),
     }
     meta = {"glyphs": {}, "files": {}}
     code = 0xE200
@@ -1727,6 +1729,185 @@ def quest_page():
     return c.final()
 
 
+# ------------------------------------------------------------------ 의뢰 게시판 (2026-12-24)
+
+BOARD_BUTTONS = [(8, 24), (26, 42), (44, 112), (114, 148), (150, 167)]
+CORK = (54, 42, 33)
+CORK_HI = (66, 52, 40)
+CORK_LO = (42, 32, 25)
+WOOD = (112, 76, 45)
+WOOD_HI = (150, 106, 64)
+WOOD_LO = (66, 43, 24)
+
+
+def board_page():
+    """2026-12-24 의뢰 게시판 (quest.BoardWindow — 사용자 "계시판에서 의뢰를 받는거 처럼" · 시안 "어두운 판 + 그림 종이"): 위 판 = 나무 테 · 어두운 코르크판
+    (칸 0 ~ 8 · 줄 0 ~ 5 — 종이 여섯은 서버가 그림 글자 note 로 · 그림은 칸 아이템), 아래 = 자세히 상자 (네 줄) · 단추 다섯 (◀ ▶ · 받기 · 길 안내 · 닫기)"""
+    c = Canvas()
+    c.rect(0, 0, MW - 1, VANILLA_H - 1, VOID)
+    gold_frame(c, 0, 0, MW - 1, VANILLA_H - 1, PANEL)
+    # 나무 테 (3px — 위 · 왼쪽 밝게) + 코르크
+    x0, y0, x1, y1 = 3, 14, MW - 4, 127
+    c.box(x0, y0, x1, y1, WOOD, edge=OUTLINE, r=2, hi=WOOD_HI, lo=WOOD_LO)
+    for k in range(1, 4):
+        for x in range(x0 + k, x1 - k + 1):
+            c.put(x, y0 + k, WOOD_HI if k == 1 else WOOD)
+            c.put(x, y1 - k, WOOD_LO if k < 3 else WOOD)
+        for y in range(y0 + k, y1 - k + 1):
+            c.put(x0 + k, y, WOOD_HI if k == 1 else WOOD)
+            c.put(x1 - k, y, WOOD_LO if k < 3 else WOOD)
+    # 나뭇결 (테 위 · 아래 가는 줄)
+    for x in range(x0 + 4, x1 - 3, 7):
+        c.put(x, y0 + 1, WOOD)
+        c.put(x + 3, y1 - 1, (48, 31, 18))
+    ix0, iy0, ix1, iy1 = x0 + 4, y0 + 4, x1 - 4, y1 - 4
+    c.rect(ix0, iy0, ix1, iy1, CORK)
+    # 코르크 알갱이 (정해진 무늬 — 같은 그림이 나오게)
+    seed = 7
+    for y in range(iy0, iy1 + 1):
+        for x in range(ix0, ix1 + 1):
+            seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF
+            v = seed % 23
+            if v == 0:
+                c.put(x, y, CORK_HI)
+            elif v == 1:
+                c.put(x, y, CORK_LO)
+    # 안쪽 그림자 (위 · 왼쪽)
+    for x in range(ix0, ix1 + 1):
+        c.blend(x, iy0, (20, 14, 10), 0.6)
+        c.blend(x, iy0 + 1, (20, 14, 10), 0.25)
+    for y in range(iy0, iy1 + 1):
+        c.blend(ix0, y, (20, 14, 10), 0.5)
+    # 모서리 금 못
+    for (gx, gy) in [(x0 + 1, y0 + 1), (x1 - 3, y0 + 1), (x0 + 1, y1 - 3), (x1 - 3, y1 - 3)]:
+        gem(c, gx, gy)
+    # 자세히 상자
+    thin_frame(c, 3, 131, MW - 4, 192, (22, 24, 44), edge=GOLD_LO, r=2, glow=(88, 150, 100, GLOW, 0.25))
+    # 단추 (받기 단추는 금빛)
+    for i, (bx0, bx1) in enumerate(BOARD_BUTTONS):
+        button(c, bx0, 197, bx1, 212, tint=(170, 124, 44) if i == 2 else None)
+    ornament(c)
+    return c.final()
+
+
+NOTE_W = NOTE_H = 52
+
+
+def _note_paper():
+    """종이 (흰빛 — 서버가 물들임: 한 번 = 크림 · 보스 = 금 · 반복 = 연두 · 기다림 = 회색): 3 ~ 48 × 3 ~ 49, 오른쪽 위 접힌 귀 · 아래 그림자"""
+    im = Image.new("RGBA", (NOTE_W, NOTE_H), (0, 0, 0, 0))
+    x0, y0, x1, y1 = 3, 3, 48, 49
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if x - x0 + (y1 - y) < 3 and False:
+                continue
+            fold = (x1 - x) + (y - y0) < 6
+            if fold and (x1 - x) + (y - y0) >= 0:
+                if (x1 - x) + (y - y0) < 4:
+                    continue  # 접힌 귀 자리 (비움)
+                im.putpixel((x, y), (190, 190, 196, 255))
+                continue
+            edge = x in (x0, x1) or y in (y0, y1)
+            v = 236 if edge else 255 - (2 if (x * 7 + y * 3) % 11 == 0 else 0)
+            if y > y1 - 3:
+                v = 226
+            im.putpixel((x, y), (v, v, v, 255))
+    # 접힌 귀 (안쪽 면)
+    for k in range(4):
+        for j in range(4 - k):
+            im.putpixel((x1 - 3 + k + j, y0 + k), (210, 210, 216, 255))
+    # 그림자 (오른쪽 아래 1px — 종이 밖)
+    for y in range(y0 + 2, y1 + 2):
+        if y < NOTE_H:
+            im.putpixel((x1 + 1, y), (0, 0, 0, 0))
+    return im
+
+
+def _note_ring():
+    """고른 종이 테 (금 — 2px, 종이 1px 바깥)"""
+    im = Image.new("RGBA", (NOTE_W, NOTE_H), (0, 0, 0, 0))
+    x0, y0, x1, y1 = 1, 1, 50, 51
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            d = min(x - x0, x1 - x, y - y0, y1 - y)
+            if d < 2:
+                im.putpixel((x, y), (255, 255, 255, 255) if d == 0 else (200, 200, 210, 255))
+    for cx, cy in ((x0 + 1, y0 + 1), (x1 - 1, y0 + 1), (x0 + 1, y1 - 1), (x1 - 1, y1 - 1)):
+        for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+            if 0 <= cx + dx < NOTE_W and 0 <= cy + dy < NOTE_H:
+                im.putpixel((cx + dx, cy + dy), (255, 255, 255, 255))
+    return im
+
+
+def _note_mark(kind):
+    """종이 위 작은 표 (흰빛 — 서버가 물들임): pin = 왼쪽 위 압정 · seal = 오른쪽 아래 밀랍 봉인 · badge = 오른쪽 위 ↻ (반복) ·
+    lock = 오른쪽 아래 자물쇠 · done = 오른쪽 위 ✓ · bang = 오른쪽 위 ! (보고)"""
+    im = Image.new("RGBA", (NOTE_W, NOTE_H), (0, 0, 0, 0))
+    W, L, D = (255, 255, 255, 255), (214, 214, 222, 255), (150, 150, 160, 255)
+
+    def px(x, y, col):
+        if 0 <= x < NOTE_W and 0 <= y < NOTE_H:
+            im.putpixel((x, y), col)
+
+    if kind == "pin":
+        for dy in range(-3, 4):
+            for dx in range(-3, 4):
+                d = dx * dx + dy * dy
+                if d <= 9:
+                    px(8 + dx, 7 + dy, D if d > 6 else (W if dx + dy < 0 else L))
+        px(7, 6, W)
+        px(9, 11, D)
+        px(10, 12, D)
+    elif kind == "seal":
+        cx, cy = 41, 41
+        for dy in range(-6, 7):
+            for dx in range(-6, 7):
+                d = dx * dx + dy * dy
+                if d <= 36 and not (d > 30 and (dx + dy) % 3 == 0):
+                    px(cx + dx, cy + dy, D if d > 25 else (L if d > 9 else W))
+        for dx, dy in ((0, -2), (-2, 1), (2, 1), (0, 0), (-1, -1), (1, -1)):
+            px(cx + dx, cy + dy, D)
+    elif kind in ("badge", "done", "bang"):
+        cx, cy = 44, 8
+        for dy in range(-6, 7):
+            for dx in range(-6, 7):
+                d = dx * dx + dy * dy
+                if d <= 36:
+                    px(cx + dx, cy + dy, D if d > 28 else W)
+        ink = (90, 90, 100, 255)
+        if kind == "badge":
+            for (dx, dy) in ((-2, -3), (-1, -3), (0, -3), (1, -3), (2, -2), (3, -1), (3, 0), (2, 1), (-3, -1), (-3, 0), (-3, 1), (-2, 2), (-1, 3), (0, 3), (1, 3),
+                             (2, -4), (3, -3), (-2, 4), (-3, 3)):
+                px(cx + dx, cy + dy, ink)
+        elif kind == "done":
+            for (dx, dy) in ((-3, 0), (-2, 1), (-1, 2), (0, 1), (1, 0), (2, -1), (3, -2), (-3, 1), (-2, 2), (-1, 3), (0, 2), (1, 1), (2, 0), (3, -1)):
+                px(cx + dx, cy + dy, ink)
+        else:
+            for dy in range(-4, 2):
+                px(cx, cy + dy, ink)
+                px(cx + 1, cy + dy, ink)
+            px(cx, cy + 3, ink)
+            px(cx + 1, cy + 3, ink)
+    elif kind == "lock":
+        cx, cy = 41, 41
+        for dx in range(-4, 5):
+            for dy in range(0, 6):
+                px(cx + dx, cy + dy, W if dy < 5 else L)
+        for dy in range(-5, 1):
+            px(cx - 3, cy + dy, L)
+            px(cx + 3, cy + dy, L)
+        for dx in range(-2, 3):
+            px(cx + dx, cy - 5, L)
+        px(cx, cy + 2, D)
+        px(cx, cy + 3, D)
+    return im
+
+
+def note_glyphs():
+    return [("note", _note_paper()), ("note_sel", _note_ring()), ("note_pin", _note_mark("pin")), ("note_seal", _note_mark("seal")),
+            ("note_badge", _note_mark("badge")), ("note_lock", _note_mark("lock")), ("note_done", _note_mark("done")), ("note_bang", _note_mark("bang"))]
+
+
 # ------------------------------------------------------------------ 날개 판 (넓은 창)
 
 WING_W = 120
@@ -1756,7 +1937,7 @@ PAGES = [("menu_home", menu_home), ("menu_stats", menu_stats), ("menu_equip", me
         [("talk_n%d" % n, (lambda n=n: talk_page(False, n))) for n in range(1, 5)] + \
         [("talk_w%s%d_%s" % (fn, n, ab), (lambda n=n, f=(fn == "f"), k=k: talk_half(f, n, k))) for fn in ("f", "n") for n in range(1, 5)
          for k, ab in ((0, "a"), (1, "b"))] + \
-        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage)] + \
+        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage), ("quest_board", board_page)] + \
         [("wing_%d" % n, (lambda n=n: wing_page(n))) for n in range(1, 7)]
 
 
@@ -1774,6 +1955,12 @@ def main():
             json.dump({"chars": blines, "space": 4, "default": 12, "widths": bwidths}, open(os.path.join(OUT, name + ".json"), "w", encoding="utf-8"),
                       ensure_ascii=False, separators=(",", ":"))
             print("big", name, bsheet.size, len(bwidths))
+        return
+    if "--board" in sys.argv:
+        # 2026-12-24 의뢰 게시판 쪽 + 그림 글자판 (tree_*.png · tree_glyphs.json — 글꼴과 상관없음)
+        board_page().save(os.path.join(OUT, "quest_board.png"))
+        tree_sheets(OUT)
+        print("board page + tree sheets")
         return
     if "--only" in sys.argv:
         # 2026-11-18 쪽 바탕 하나만 다시 (글자판 · 아이콘 · 다른 쪽은 그대로 — 글꼴 판이 달라도 글자판이 바뀌지 않게)
@@ -1802,7 +1989,7 @@ def main():
     for name, fn in PAGES:
         fn().save(os.path.join(OUT, name + ".png"))
     keep = {n + ".png" for n, _ in PAGES} | {"text.png", "num.png", "talk_text.png", "talk_bold.png", "tree_cells.png", "tree_frames.png", "tree_plate.png",
-                                             "tree_rowsel.png", "tree_tri.png",
+                                             "tree_rowsel.png", "tree_tri.png", "tree_note.png",
                                              "tree_thumb.png", "tree_bar.png"}
     for f in os.listdir(OUT):
         if f.endswith(".png") and f not in keep:
