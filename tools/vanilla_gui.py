@@ -75,6 +75,9 @@ DIM = (92, 96, 132)
 WHITE = (255, 255, 255)
 
 MW, MH, MTOP = 176, 222, 14   # 9 × 6 상자 창 · 위 여유 (금 장식)
+# 2026-12-24 메뉴 (Shift + F) 의 넓은 테 (사용자 "shift +f 창 저렇게 만들라는거 아닌데 더 정신 없어서 졌음" · 카드 "창 테두리만 넓게"): 날개 대신 창 양옆으로
+# 판 · 금테만 이만큼 넓게 (그림 너비 MW + 2 × MENU_RIM — VanillaGui.MENU_RIM 과 같게)
+MENU_RIM = 20
 VANILLA_H = 221               # 바닐라 상자 그림 높이 (17 + 6 × 18 + 96) — 이 안은 모두 불투명
 
 
@@ -307,18 +310,21 @@ def erode(m):
 
 
 class Canvas:
-    def __init__(self, w=MW, h=MH, top=MTOP):
-        self.w, self.h, self.top = w, h, top
+    def __init__(self, w=MW, h=MH, top=MTOP, ox=0):
+        """ox = 창 왼쪽 (x 0) 이 그림의 몇 번째 칸인지 (2026-12-24 넓은 메뉴 테 — 창 밖 양옆 MENU_RIM 칸)"""
+        self.w, self.h, self.top, self.ox = w, h, top, ox
         self.img = Image.new("RGBA", (w, h + top), (0, 0, 0, 0))
         self.px = self.img.load()
 
     def put(self, x, y, col):
         yy = y + self.top
+        x = x + self.ox
         if 0 <= x < self.w and 0 <= yy < self.h + self.top:
             self.px[x, yy] = tuple(col[:3]) + ((col[3],) if len(col) > 3 else (255,))
 
     def blend(self, x, y, col, a):
         yy = y + self.top
+        x = x + self.ox
         if not (0 <= x < self.w and 0 <= yy < self.h + self.top):
             return
         r, g, b, al = self.px[x, yy]
@@ -396,7 +402,7 @@ class Canvas:
 
     def final(self, vh=VANILLA_H):
         """바닐라 상자 그림 자리 (0 ~ 175 × 0 ~ vh − 1 — 9 × 6 은 221) 가 빈 곳 없이 불투명한지 확인"""
-        a = np.array(self.img)[self.top:self.top + vh, :, 3]
+        a = np.array(self.img)[self.top:self.top + vh, self.ox:self.ox + MW, 3]
         if (a < 255).any():
             ys, xs = np.where(a < 255)
             raise SystemExit("바닐라 상자 그림이 비침: %d칸 (예: x %d y %d)" % (len(xs), xs[0], ys[0]))
@@ -630,10 +636,10 @@ def frame(active, inv=True, tb=35, merge=PANEL_HI, tabs=True):
     스탯 트리, 2026-11-08 사용자 그림: 아래 판 = 방향 키 · 탭). tb = 탭 아래 끝 (스탯 트리는 31 — 나무 판이 위로 더 큼), merge = 켜진 탭이
     이어지는 판 색. tabs = False: 위 탭 · 닫기 없음 (뽑기 전용 창 — 사용자 "위에 바 있는게 거슬림"). 탭은 그림만 (사용자 "글자를 최대한 줄여서" —
     이름은 마우스를 올리면)"""
-    c = Canvas()
-    c.rect(0, 0, MW - 1, VANILLA_H - 1, VOID)
-    # 위 판 (0 ~ 129) · 내용 판 (탭 아래)
-    gold_frame(c, 0, 0, MW - 1, 129, PANEL)
+    c = Canvas(w=MW + 2 * MENU_RIM, ox=MENU_RIM)
+    c.rect(-MENU_RIM, 0, MW - 1 + MENU_RIM, VANILLA_H - 1, VOID)
+    # 위 판 (0 ~ 129 — 2026-12-24 양옆 MENU_RIM 만큼 넓게) · 내용 판 (탭 아래)
+    gold_frame(c, -MENU_RIM, 0, MW - 1 + MENU_RIM, 129, PANEL)
     if tabs:
         thin_frame(c, 3, tb, MW - 4, 126, PANEL_HI, edge=GOLD_LO, r=2, glow=(88, 80, 90, GLOW, 0.55))
         # 탭 (줄 0 · 칸 2i ~ 2i + 1) — 그림만 (가운데), 켜진 탭은 내용 판과 이어지고 밝게
@@ -663,7 +669,7 @@ def frame(active, inv=True, tb=35, merge=PANEL_HI, tabs=True):
         button(c, cell_x(8) + 1, 19, cell_x(8) + 16, tb - 1, tint=(150, 50, 50))
         icon(c, art.QUICK["close"], cell_x(8) + 3, 21 - (lift + 1) // 2, GOLD_HI)
     # 가방 판 (131 ~ 220): 칸 · 핫바 칸 (사이 금 줄)
-    gold_frame(c, 0, 131, MW - 1, VANILLA_H - 1, PANEL)
+    gold_frame(c, -MENU_RIM, 131, MW - 1 + MENU_RIM, VANILLA_H - 1, PANEL)
     if inv:
         for row in range(6, 10):
             for col in range(9):
@@ -1740,53 +1746,76 @@ WOOD_HI = (150, 106, 64)
 WOOD_LO = (66, 43, 24)
 
 
-def board_page():
-    """2026-12-24 의뢰 게시판 (quest.BoardWindow — 사용자 "계시판에서 의뢰를 받는거 처럼" · 시안 "어두운 판 + 그림 종이"): 위 판 = 나무 테 · 어두운 코르크판
-    (칸 0 ~ 8 · 줄 0 ~ 5 — 종이 여섯은 서버가 그림 글자 note 로 · 그림은 칸 아이템), 아래 = 자세히 상자 (네 줄) · 단추 다섯 (◀ ▶ · 받기 · 길 안내 · 닫기)"""
-    c = Canvas()
-    c.rect(0, 0, MW - 1, VANILLA_H - 1, VOID)
-    gold_frame(c, 0, 0, MW - 1, VANILLA_H - 1, PANEL)
-    # 나무 테 (3px — 위 · 왼쪽 밝게) + 코르크
-    x0, y0, x1, y1 = 3, 14, MW - 4, 127
-    c.box(x0, y0, x1, y1, WOOD, edge=OUTLINE, r=2, hi=WOOD_HI, lo=WOOD_LO)
-    for k in range(1, 4):
+# 2026-12-24 고른 방향 (사용자 "색감은 어두운게 좋고 잘보이는거는 그림 많게" — 시안 Final-Board): 어두운 판 · 금 테 · 어두운 종이 카드
+DK_INK = (11, 13, 18)
+DK_PANEL = (23, 27, 38)
+DK_DEEP = (15, 18, 26)
+DK_CARD = (35, 40, 56)
+DK_CARD_HI = (52, 59, 82)
+DK_GOLD = (217, 178, 90)
+DK_GOLD_HI = (245, 217, 142)
+DK_GOLD_DK = (120, 92, 40)
+
+
+def dark_frame(c, x0, y0, x1, y1):
+    """어두운 판 틀: 검은 테 · 금 띠 2px (위 · 왼쪽 밝게) · 검은 줄 · 판"""
+    c.rect(x0, y0, x1, y1, DK_INK)
+    for k in (1, 2):
         for x in range(x0 + k, x1 - k + 1):
-            c.put(x, y0 + k, WOOD_HI if k == 1 else WOOD)
-            c.put(x, y1 - k, WOOD_LO if k < 3 else WOOD)
+            c.put(x, y0 + k, DK_GOLD_HI if k == 1 else DK_GOLD)
+            c.put(x, y1 - k, DK_GOLD_DK if k == 1 else DK_GOLD)
         for y in range(y0 + k, y1 - k + 1):
-            c.put(x0 + k, y, WOOD_HI if k == 1 else WOOD)
-            c.put(x1 - k, y, WOOD_LO if k < 3 else WOOD)
-    # 나뭇결 (테 위 · 아래 가는 줄)
-    for x in range(x0 + 4, x1 - 3, 7):
-        c.put(x, y0 + 1, WOOD)
-        c.put(x + 3, y1 - 1, (48, 31, 18))
-    ix0, iy0, ix1, iy1 = x0 + 4, y0 + 4, x1 - 4, y1 - 4
-    c.rect(ix0, iy0, ix1, iy1, CORK)
-    # 코르크 알갱이 (정해진 무늬 — 같은 그림이 나오게)
-    seed = 7
-    for y in range(iy0, iy1 + 1):
-        for x in range(ix0, ix1 + 1):
-            seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF
-            v = seed % 23
-            if v == 0:
-                c.put(x, y, CORK_HI)
-            elif v == 1:
-                c.put(x, y, CORK_LO)
-    # 안쪽 그림자 (위 · 왼쪽)
-    for x in range(ix0, ix1 + 1):
-        c.blend(x, iy0, (20, 14, 10), 0.6)
-        c.blend(x, iy0 + 1, (20, 14, 10), 0.25)
-    for y in range(iy0, iy1 + 1):
-        c.blend(ix0, y, (20, 14, 10), 0.5)
-    # 모서리 금 못
-    for (gx, gy) in [(x0 + 1, y0 + 1), (x1 - 3, y0 + 1), (x0 + 1, y1 - 3), (x1 - 3, y1 - 3)]:
-        gem(c, gx, gy)
+            c.put(x0 + k, y, DK_GOLD_HI if k == 1 else DK_GOLD)
+            c.put(x1 - k, y, DK_GOLD_DK if k == 1 else DK_GOLD)
+    c.rect(x0 + 3, y0 + 3, x1 - 3, y1 - 3, DK_INK)
+    c.rect(x0 + 4, y0 + 4, x1 - 4, y1 - 4, DK_PANEL)
+    for x in range(x0 + 4, x1 - 3):
+        c.put(x, y0 + 4, (42, 48, 70))
+    for y in range(y0 + 4, y1 - 3):
+        c.put(x0 + 4, y, (42, 48, 70))
+
+
+def dark_inset(c, x0, y0, x1, y1):
+    """우묵한 안쪽 판 (#0f121a — 위 · 왼쪽 그림자 줄)"""
+    c.rect(x0, y0, x1, y1, DK_INK)
+    c.rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, DK_DEEP)
+    for x in range(x0 + 1, x1):
+        c.put(x, y0 + 1, DK_CARD)
+    for y in range(y0 + 1, y1):
+        c.put(x0 + 1, y, DK_CARD)
+    for x in range(x0 + 2, x1):
+        c.put(x, y1 - 1, (26, 31, 44))
+
+
+def dark_button(c, x0, y0, x1, y1, kind=None):
+    fill, hi = {"gold": ((96, 76, 34), (150, 120, 58)), "red": ((122, 42, 42), (168, 74, 74))}.get(kind, (DK_CARD, DK_CARD_HI))
+    c.rect(x0, y0, x1, y1, DK_INK)
+    c.rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill)
+    for x in range(x0 + 1, x1):
+        c.put(x, y0 + 1, hi)
+    for y in range(y0 + 1, y1):
+        c.put(x0 + 1, y, hi)
+
+
+def board_page():
+    """2026-12-24 의뢰 게시판 (quest.BoardWindow — 사용자 "계시판에서 의뢰를 받는거 처럼"): 2판 — 고른 방향 (어두운 판 + 그림 종이, 시안 Final-Board):
+    어두운 판 · 금 테, 위 = 우묵한 게시판 (칸 0 ~ 8 · 줄 0 ~ 5 — 종이 여섯은 서버가 그림 글자 note · note_top 으로 · 그림은 칸 아이템),
+    아래 = 자세히 상자 (네 줄) · 단추 다섯 (◀ ▶ · 받기 (금) · 길 안내 · 닫기 (빨강))"""
+    c = Canvas()
+    c.rect(0, 0, MW - 1, VANILLA_H - 1, DK_INK)
+    dark_frame(c, 0, 0, MW - 1, VANILLA_H - 1)
+    # 제목 띠
+    c.rect(5, 5, MW - 6, 13, (29, 34, 48))
+    # 게시판 (우묵하게) — 종이 자리 아래 옅은 점 무늬
+    dark_inset(c, 5, 14, MW - 6, 127)
+    for y in range(17, 125, 6):
+        for x in range(9 + (y // 6) % 2 * 3, MW - 9, 6):
+            c.put(x, y, (21, 25, 36))
     # 자세히 상자
-    thin_frame(c, 3, 131, MW - 4, 192, (22, 24, 44), edge=GOLD_LO, r=2, glow=(88, 150, 100, GLOW, 0.25))
-    # 단추 (받기 단추는 금빛)
+    dark_inset(c, 5, 131, MW - 6, 192)
+    # 단추 (받기 단추는 금빛 · 닫기는 빨강)
     for i, (bx0, bx1) in enumerate(BOARD_BUTTONS):
-        button(c, bx0, 197, bx1, 212, tint=(170, 124, 44) if i == 2 else None)
-    ornament(c)
+        dark_button(c, bx0, 197, bx1, 212, kind="gold" if i == 2 else "red" if i == 4 else None)
     return c.final()
 
 
@@ -1794,32 +1823,28 @@ NOTE_W = NOTE_H = 52
 
 
 def _note_paper():
-    """종이 (흰빛 — 서버가 물들임: 한 번 = 크림 · 보스 = 금 · 반복 = 연두 · 기다림 = 회색): 3 ~ 48 × 3 ~ 49, 오른쪽 위 접힌 귀 · 아래 그림자"""
+    """종이 카드 (흰 몸 — 서버가 물들임: 한 번 = 어두운 남색 · 보스 = 금 · 반복 = 어두운 초록 · 기다림 · 잠김 = 회색): 4 ~ 47 × 4 ~ 47 · 검은 테 1px ·
+    오른쪽 아래 그림자 2px (시안 Final-Board — 6px 그림자를 작게)"""
     im = Image.new("RGBA", (NOTE_W, NOTE_H), (0, 0, 0, 0))
-    x0, y0, x1, y1 = 3, 3, 48, 49
+    x0, y0, x1, y1 = 4, 4, 47, 47
+    for y in range(y0 + 2, y1 + 3):
+        for x in range(x0 + 2, x1 + 3):
+            if x > x1 or y > y1:
+                im.putpixel((x, y), (0, 0, 0, 150))
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
-            if x - x0 + (y1 - y) < 3 and False:
-                continue
-            fold = (x1 - x) + (y - y0) < 6
-            if fold and (x1 - x) + (y - y0) >= 0:
-                if (x1 - x) + (y - y0) < 4:
-                    continue  # 접힌 귀 자리 (비움)
-                im.putpixel((x, y), (190, 190, 196, 255))
-                continue
             edge = x in (x0, x1) or y in (y0, y1)
-            v = 236 if edge else 255 - (2 if (x * 7 + y * 3) % 11 == 0 else 0)
-            if y > y1 - 3:
-                v = 226
-            im.putpixel((x, y), (v, v, v, 255))
-    # 접힌 귀 (안쪽 면)
-    for k in range(4):
-        for j in range(4 - k):
-            im.putpixel((x1 - 3 + k + j, y0 + k), (210, 210, 216, 255))
-    # 그림자 (오른쪽 아래 1px — 종이 밖)
-    for y in range(y0 + 2, y1 + 2):
-        if y < NOTE_H:
-            im.putpixel((x1 + 1, y), (0, 0, 0, 0))
+            im.putpixel((x, y), (0, 0, 0, 255) if edge else (255, 255, 255, 255))
+    # 안쪽 왼쪽 · 위 밝은 줄 (흰빛 — 물들면 밝은 테)
+    return im
+
+
+def _note_top():
+    """카드 위 띠 (흰빛 — 서버가 물들임: 금 · 초록 · 회색): 5 ~ 46 × 5 ~ 8"""
+    im = Image.new("RGBA", (NOTE_W, NOTE_H), (0, 0, 0, 0))
+    for y in range(5, 9):
+        for x in range(5, 47):
+            im.putpixel((x, y), (255, 255, 255, 255))
     return im
 
 
@@ -1905,7 +1930,8 @@ def _note_mark(kind):
 
 def note_glyphs():
     return [("note", _note_paper()), ("note_sel", _note_ring()), ("note_pin", _note_mark("pin")), ("note_seal", _note_mark("seal")),
-            ("note_badge", _note_mark("badge")), ("note_lock", _note_mark("lock")), ("note_done", _note_mark("done")), ("note_bang", _note_mark("bang"))]
+            ("note_badge", _note_mark("badge")), ("note_lock", _note_mark("lock")), ("note_done", _note_mark("done")), ("note_bang", _note_mark("bang")),
+            ("note_top", _note_top())]
 
 
 # ------------------------------------------------------------------ 날개 판 (넓은 창)

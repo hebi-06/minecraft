@@ -192,7 +192,7 @@ public final class VanillaMenu {
         /** 쪽을 다시 그림 (칸 · 제목) */
         void refresh() {
             for (int i = 0; i < ALL; i++) clearSlot(i);
-            VanillaGui.Title t = new VanillaGui.Title().background(switch (page) {
+            VanillaGui.Bg bg = switch (page) {
                 case HOME -> VanillaGui.Bg.HOME;
                 case STATS -> VanillaGui.Bg.STATS;
                 case EQUIP -> VanillaGui.Bg.EQUIP;
@@ -203,7 +203,10 @@ public final class VanillaMenu {
                 case MAP -> VanillaGui.Bg.MAP;
                 case RELIC -> VanillaGui.Bg.RELIC;
                 case STORAGE -> VanillaGui.Bg.STORAGE;
-            });
+            };
+            // 2026-12-24 넓은 테 (사용자 "창 테두리만 넓게" — 날개 대신): 지도 말고는 그림이 창 양옆으로 MENU_RIM 칸씩 넓음 (tools/vanilla_gui.py frame)
+            VanillaGui.Title t = page == Page.MAP ? new VanillaGui.Title().background(bg)
+                    : new VanillaGui.Title().background(bg, -VanillaGui.MENU_RIM, VanillaGui.BG_W + 2 * VanillaGui.MENU_RIM);
             if (!ownWindow(page)) tabs(); // 뽑기 · 꾸미기 · 지도 · 아티팩트 판 · 창고는 전용 창 (위 탭 없음)
             if (showsBag()) mirrorBag();
             // 2026-12-24 메뉴의 숫자 (체력 · 공격력 · 스탯 트리) = 이 사람 레벨의 보이는 단위 (core Units — 레벨 따라 커짐)
@@ -220,8 +223,7 @@ public final class VanillaMenu {
                     case RELIC -> VanillaRelicPage.render(this, t);
                     case STORAGE -> VanillaStoragePage.render(this, t);
                 }
-                // 2026-12-24 넓은 창: 위 탭 쪽 양옆 날개 (내 정보 · 조작 / 총 스펙 · 스탯 / 총 스펙 · 무기 / 스킬 키 · 룬 칸 — VanillaWings)
-                if (!ownWindow(page) && page != Page.TREE) VanillaWings.menu(this, t);
+                // 2026-12-24 (2) 날개는 뺌 (사용자 "shift +f 창 저렇게 만들라는거 아닌데 더 정신 없어서 졌음" · 카드 "창 테두리만 넓게")
                 return null;
             });
             // 2026-12-24 처음 안내 (quest.Guide): 그 걸음의 아이템이 가방에서 빛남 (장비 쪽 — 갑옷 · 장신구, 아티팩트 판 — 아티팩트)
@@ -317,6 +319,12 @@ public final class VanillaMenu {
             // 2026-12-24 처음 안내 (quest.Guide): 누를 곳을 제목 줄 왼쪽에 · 장비 타일이 빛남
             String gf = mmorpg.fabric.quest.Guide.focus(sp);
             if (!gf.isEmpty()) t.text(10, 0, gf.equals("relic") ? "▶ 아래 줄 「아티팩트 판」" : "▶ 「장비」를 누르세요", VanillaGui.GOLD);
+            else {
+                // 2026-12-24 고른 방향 (시안 Final-Menu "Lv.23 레인저 45%"): 제목 줄 왼쪽에 레벨 · 직업 · 경험치
+                t.text(10, 0, "Lv." + sp.experienceLevel, VanillaGui.WHITE);
+                if (job != null) t.text(t.cursor() + 4, 0, job.name(), VanillaGui.GOLD);
+                t.text(t.cursor() + 4, 0, Math.round(Math.max(0, Math.min(1, sp.experienceProgress)) * 100) + "%", VanillaGui.GREEN);
+            }
             tileGlow = gf.isEmpty() || gf.equals("relic") ? "" : "equip";
             tile(0, 1, "equip", "§b장비", "§7갑옷 · 무기 · 아티팩트 끼고 빼기\n" + who, () -> show(Page.EQUIP));
             tileGlow = "";

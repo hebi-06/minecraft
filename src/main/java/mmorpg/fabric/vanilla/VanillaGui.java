@@ -125,6 +125,8 @@ public final class VanillaGui {
 
     /** 바탕 그림 크기 · 위 여유 (그림 위가 창 위보다 MENU_TOP 위 — 탭 막대 걸이) */
     public static final int BG_W = 176;
+    /** 2026-12-24 메뉴 쪽 그림의 양옆 넓은 테 (tools/vanilla_gui.py MENU_RIM — 사용자 "창 테두리만 넓게") */
+    public static final int MENU_RIM = 20;
     public static final int MENU_H = 236;
     public static final int MENU_TOP = 14;
     /** 제목 글자가 시작하는 x (바닐라 titleLabelX) */

@@ -42,8 +42,14 @@ public final class BoardWindow {
     static final int BAR_D = 196;
     static final int X = 10, RIGHT = 166;
     /** 종이 색 (흰 그림을 물들임) */
-    static final int CREAM = 0xEDE1C4, GOLD = 0xE6BA5C, GREEN = 0xA9D08E, WAIT = 0x8A8C98, LOCKED = 0x6A6C78;
-    static final int INK = 0x3A2A1E, INK_LIGHT = 0x5E4A3A, PIN_RED = 0xD84A3C, PIN_BLUE = 0x4A86D8, SEAL = 0xB8302A, RING = 0xFFD34A, BANG = 0x46C864;
+    /**
+     * 2026-12-24 2판 — 고른 방향 (사용자 "색감은 어두운게 좋고" — 시안 Final-Board): 종이 카드 색 (한 번 · 보스 · 반복 · 기다림 · 잠김) · 위 띠 색 · 글자 색
+     */
+    static final int CARD = 0x2C3348, BOSS = 0xD9B25A, REPEAT = 0x22362A, WAIT = 0x1F2433, LOCKED = 0x1A1E2A;
+    static final int TOP_ONCE = 0xD9B25A, TOP_BOSS = 0xF5D98E, TOP_REPEAT = 0x5FC06A, TOP_WAIT = 0x34503A, TOP_LOCKED = 0x3A3F52;
+    static final int TEXT = 0xFFFFFF, TEXT_SUB = 0xB8C0D4, TEXT_DARK = 0x171B26, TEXT_DARK_SUB = 0x4A3A18, TEXT_LOCKED = 0x6A6C78;
+    static final int CREAM = 0xEDE1C4, GOLD = 0xE6BA5C, GREEN = 0xA9D08E;
+    static final int PIN_RED = 0xE05A4A, PIN_BLUE = 0x5FC06A, SEAL = 0xC0392B, RING = 0xFFD34A, BANG = 0x7FE09A;
     private static final Obj BOSS_MATERIALS = Rules.get().obj("BOSS_MATERIALS");
     private static final Obj MONSTER_DROPS = Rules.get().obj("MONSTER_DROPS");
 
@@ -203,29 +209,32 @@ public final class BoardWindow {
             boolean boss = q.type.equals("boss");
             boolean cooling = why.equals("cooldown");
             boolean locked = s.equals("locked");
-            int paper = locked ? (cooling ? WAIT : LOCKED) : boss ? GOLD : q.repeat ? GREEN : CREAM;
+            int paper = locked ? (cooling ? WAIT : LOCKED) : boss ? BOSS : q.repeat ? REPEAT : CARD;
+            int top = locked ? (cooling ? TOP_WAIT : TOP_LOCKED) : boss ? TOP_BOSS : q.repeat ? TOP_REPEAT : TOP_ONCE;
             if (selected) t.glyph(gx, row, "note_sel", RING);
             t.glyph(gx, row, "note", paper);
+            t.glyph(gx, row, "note_top", top);
             t.glyph(gx, row, "note_pin", q.repeat ? PIN_BLUE : PIN_RED);
             if (boss && !locked) t.glyph(gx, row, "note_seal", SEAL);
             if (s.equals("ready")) t.glyph(gx, row, "note_bang", BANG);
             else if (s.equals("active")) t.glyph(gx, row, "note_done", RING);
             else if (q.repeat && !locked) t.glyph(gx, row, "note_badge", PIN_BLUE);
-            if (locked) t.glyph(gx, row, "note_lock", 0xD8D8E0);
+            if (locked) t.glyph(gx, row, "note_lock", 0x8A93AD);
             // 두 줄: 대상 이름 · 수 / 상태
             String name = targetShort(q);
-            int ink = locked ? 0x2A2A32 : INK;
+            boolean onGold = boss && !locked;
+            int ink = locked ? TEXT_LOCKED : onGold ? TEXT_DARK : TEXT;
             String line1 = fit(name, 46);
             t.center(cx, VanillaGui.rowLine(row + 1), line1, ink);
             String line2;
-            int c2 = locked ? 0x2A2A32 : INK_LIGHT;
+            int c2 = locked ? TEXT_LOCKED : onGold ? TEXT_DARK_SUB : TEXT_SUB;
             if (s.equals("ready")) {
                 line2 = "보고!";
-                c2 = 0x1E7A36;
+                c2 = onGold ? 0x1E6A2E : 0x7FE09A;
             } else if (s.equals("active")) {
                 double n = Quests.progressOf(sp, q);
                 line2 = boss ? "진행 중" : Js.str(Math.min(n, q.count)) + "/" + q.count;
-                c2 = 0x7A5A12;
+                c2 = onGold ? 0x5A3A00 : 0xFFD34A;
             } else if (cooling) line2 = QuestBoard.clock(QuestBoard.cooldownLeftSec(sp, q));
             else if (why.equals("level")) line2 = "Lv." + q.minLevel;
             else if (locked) line2 = "잠김";
