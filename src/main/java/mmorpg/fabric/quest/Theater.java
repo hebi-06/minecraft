@@ -208,6 +208,13 @@ public final class Theater {
         int spinTo = Integer.MAX_VALUE;
         /** 블록 표시: 크기의 가운데로 돌림 (블록 모델은 0 ~ 1) */
         final boolean block;
+        /**
+         * 2026-12-24 (3) 카메라를 보는 소품 (글자 · 아이콘): 바닐라는 바라보기 회전 뒤에 변환을 곱해 자리 (translation) 까지 카메라 쪽으로 돌아감 (CI 51553401219 영상 — 핫바
+         * 위 숫자 · 글자 판이 카메라가 내려다볼수록 위로 밀림) → 자리는 엔티티 자리 (offset · 순간 이동 보간 SAMPLE 틱) 로
+         */
+        boolean bill;
+        /** 무대를 세울 때 카메라를 보게 된 소품: 첫 자리는 바로 (보간 없이 — 무대 가운데에서 날아오지 않게), 그 뒤 SAMPLE 틱 보간 */
+        boolean billSnap;
         int sentAt = Integer.MIN_VALUE;
         float[] sentPos;
         float[] sentSize;
@@ -306,6 +313,12 @@ public final class Theater {
         /** 카메라를 늘 봄 (아이콘 · 글자) */
         public Prop billboard() {
             e.setBillboardMode(Display.BillboardConstraints.CENTER);
+            if (!bill) {
+                bill = true;
+                billSnap = stage.t < 1;
+                e.setTeleportDuration(billSnap ? 0 : SAMPLE);
+                refresh();
+            }
             return this;
         }
 
@@ -374,6 +387,14 @@ public final class Theater {
                 Vector3f c = new Vector3f(-0.5F, 0F, -0.5F).mul(sc);
                 q.transform(c);
                 tr.add(c);
+            }
+            if (bill) {
+                if (billSnap && stage.t >= 1) {
+                    billSnap = false;
+                    e.setTeleportDuration(SAMPLE);
+                }
+                e.setOffset(new Vec3(p[0], p[1], p[2]));
+                tr.set(0, 0, 0);
             }
             e.setTranslation(tr);
             e.setScale(sc);

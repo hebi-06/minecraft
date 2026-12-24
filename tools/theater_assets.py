@@ -201,9 +201,9 @@ def shot(name, fix=None):
 
 
 def tree_fix(im):
-    """나무 쪽 사진: 가운데 마우스가 올라간 칸 (흰 빛) 을 바탕 그림으로 되돌림 (줄 3 · 칸 4)"""
+    """나무 쪽 사진: 가운데 마우스가 올라간 칸 (흰 빛) 을 바탕 그림으로 되돌림 (줄 5 · 칸 4 — 칸 왼쪽 위 = (28 + 18 칸, 32 + 18 줄))"""
     base = Image.open(os.path.join(GUI, "menu_tree.png")).convert("RGBA")
-    x, y = 20 + 8 + 18 * 4, 14 + 18 + 18 * 3
+    x, y = 20 + 8 + 18 * 4, 14 + 18 + 18 * 5
     im.paste(base.crop((x - 1, y - 1, x + 17, y + 17)), (x - 1, y - 1))
 
 

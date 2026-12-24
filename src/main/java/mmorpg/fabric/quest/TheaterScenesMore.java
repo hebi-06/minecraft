@@ -398,7 +398,7 @@ final class TheaterScenesMore {
         int sk = 316;
         bar.hideAll(sk - 6);
         for (Prop p : d2) p.hide(sk - 6, 5);
-        stroll(st, me, mx, mz, -2.5, 0.45, 296, 14);
+        stroll(st, me, mx, mz, -3.4, 0.2, 294, 16);
         Prop screen = st.panel("screen_skills", 0, SCREEN_Y, SCREEN_Z, 0);
         screen.show(sk, 8, SCREEN_K);
         st.on(sk, () -> st.sound("item.book.page_turn", 0, 2, -0.5, 0.8, 1.2));
@@ -433,7 +433,7 @@ final class TheaterScenesMore {
         shots.add(shot(st, v(-0.4, 2.1, 4.2), v(0.1, 1.9, 3.8), v(0.2, 1.4, 0.0), v(0.4, 1.3, 0.0), 270 - 198));
         shots.add(shot(st, v(-0.3, 2.2, 3.4), v(-0.5, 2.25, 3.2), v(-0.8, 2.15, 0.5), v(-0.8, 2.15, 0.5), 312 - 270));
         shots.add(shot(st, v(0.2, 2.15, 4.4), v(0.0, 2.0, 3.35), v(0.0, 2.3, -0.6), v(0.0, 1.95, -0.6), 342 - 312));
-        shots.add(shot(st, v(-0.3, 2.15, 2.9), v(-0.45, 2.2, 2.7), v(-0.35, 2.2, -0.6), v(-0.5, 2.25, -0.6), end - 342));
+        shots.add(shot(st, v(-0.3, 2.15, 2.6), v(-0.45, 2.2, 2.4), v(-0.35, 2.2, -0.6), v(-0.5, 2.25, -0.6), end - 342));
 
         lines.add(new Cutscene.Line(2, 44, null, "§b§l룬 · 직업 스킬\n§fF 한 번이면 룬 모드"));
         lines.add(new Cutscene.Line(44, 78, "브란", "F 를 누르면 핫바가 룬으로!"));
@@ -459,8 +459,8 @@ final class TheaterScenesMore {
         st.block(Blocks.AMETHYST_CLUSTER.defaultBlockState(), 1.9, 0, 0.6, 0.5, 0.5, 0.5);
         Prop circle = lay(st.panel("circle_rune", 0, 0.03, tz, 11.2));
         circle.spin(0, 0.6);
-        RigActor eivind = st.actor(EIVIND, 0.0, 0, -1.75, 0F);
-        double mx = -1.7, mz = 0.9;
+        RigActor eivind = st.actor(EIVIND, 1.0, 0, -1.3, yawTo(1.0, -1.3, -0.6, 0.7));
+        double mx = -1.4, mz = 0.6;
         RigActor me = st.me(null, mx, 0, mz, yawTo(mx, mz, 0, tz));
         // 룬 셋을 건넴
         st.on(40, () -> me.play("st_offer", 1F));
@@ -535,8 +535,8 @@ final class TheaterScenesMore {
         int end = 256;
 
         shots.add(shot(st, v(0.5, 2.4, 5.6), v(0.2, 2.0, 4.6), v(0, 1.2, tz), v(0, 1.25, tz), 40));
-        shots.add(shot(st, v(-2.8, 1.95, 2.8), v(-2.5, 1.9, 2.4), v(-0.4, 1.4, -0.4), v(-0.2, 1.45, -0.5), 72 - 40));
-        shots.add(shot(st, v(0.5, 1.95, 2.6), v(0.25, 1.8, 2.1), v(0, 1.5, tz), v(0, 1.45, tz), tk - 72));
+        shots.add(shot(st, v(-3.3, 2.4, 3.5), v(-3.0, 2.3, 3.1), v(-0.2, 1.4, -0.6), v(0.0, 1.45, -0.6), 72 - 40));
+        shots.add(shot(st, v(0.8, 2.1, 3.1), v(0.55, 1.95, 2.6), v(0.1, 1.45, tz), v(0.1, 1.45, tz), tk - 72));
         shots.add(shot(st, v(0.6, 1.9, 3.3), v(0.2, 1.9, 3.0), v(-0.7, 1.5, -0.1), v(-0.9, 1.45, 0.1), 200 - tk));
         shots.add(shot(st, v(0.0, 2.0, 3.6), v(0.4, 2.4, 5.4), v(-0.5, 1.6, 0.0), v(-0.3, 1.4, -0.3), end - 200));
 
@@ -654,7 +654,8 @@ final class TheaterScenesMore {
         st.floor(Blocks.DIRT_PATH.defaultBlockState(), -4, 4, -1, 1, 2);
         st.floor(Blocks.GRASS_BLOCK.defaultBlockState(), -4, 4, 1, 3, 2);
         double bz = -1.6;
-        Prop boardP = st.item(Theater.model("rpg:board/quest_board"), ItemDisplayContext.NONE, 0, 0.625, bz, 1.25);
+        // 아이템 표시는 모델을 반 바퀴 돌려 그림 → 쪽지가 붙은 앞면 (모델 남쪽) 이 카메라 쪽으로 오게 반 바퀴 더 (CI 51553401219: 뒷면이 보였음)
+        Prop boardP = yaw(st.item(Theater.model("rpg:board/quest_board"), ItemDisplayContext.NONE, 0, 0.625, bz, 1.25), 180);
         st.text("§6§l의뢰 게시판\n§7올라프의 농가", 0, 2.75, bz, 0.8);
         RigActor me = st.me(SWORD, -2.6, 0, 1.6, yawTo(-2.6, 1.6, -1.75, -0.4));
         stroll(st, me, -2.6, 1.6, -1.75, -0.4, 42, 18);
@@ -763,16 +764,18 @@ final class TheaterScenesMore {
     static int travel(Stage st, List<Cutscene.Shot> shots, List<Cutscene.Line> lines) {
         st.room();
         st.floor(Blocks.STONE_BRICKS.defaultBlockState(), -4, 0, -3, 3, 2);
-        st.floor(Blocks.SPRUCE_PLANKS.defaultBlockState(), 0, 4, 0, 3, 1);
-        st.block(Theater.state("blue_stained_glass", Blocks.GLASS), 2.0, -0.45, -1.5, 4.0, 0.3, 3.0);
-        st.block(Theater.state("blue_concrete", Blocks.LAPIS_BLOCK), 2.0, -0.5, -1.5, 4.0, 0.04, 3.0);
+        // 2026-12-24 (3) 자리 다시 (CI 51553401219: 화면을 볼 때 나 · 뱃사공이 카메라 바로 앞에 커다랗게) — 돌 · 부두의 사람은 화면 판 (z −0.6) 뒤쪽에
+        st.floor(Blocks.SPRUCE_PLANKS.defaultBlockState(), 0, 4, -1, 3, 1);
+        // 바다: 푸른 유리 판 (윗면 0.02 — 방의 검은 바닥 (윗면 −0.02) 이 비쳐 깊은 물빛)
+        st.block(Theater.state("blue_stained_glass", Blocks.GLASS), 2.0, -0.2, -2.0, 4.0, 0.22, 2.0);
         // 빛나는 돌 (이동 지점)
-        double lx = -2.2, lz = -1.0;
+        double lx = -2.4, lz = -1.6, sz = -0.75;
         st.block(Blocks.LODESTONE.defaultBlockState(), lx, 0, lz, 1, 1, 1);
         st.every(0, 330, 8, n -> st.fx(ParticleTypes.END_ROD, lx, 1.25, lz, 2, 0.25, 0.3, 0.25, 0.01));
         // 항구: 뱃사공 · 배 (블록 — 물 위)
-        RigActor ferry = st.actor(FERRY, 2.9, 0, 0.9, yawTo(2.9, 0.9, 1.5, 0.9));
-        double bx0 = 2.4, bz0 = -1.25;
+        double fx = 2.9, fz = -0.6;
+        RigActor ferry = st.actor(FERRY, fx, 0, fz, yawTo(fx, fz, 1.5, fz));
+        double bx0 = 2.4, bz0 = -2.0;
         Group boat = new Group();
         BlockState plank = Blocks.DARK_OAK_PLANKS.defaultBlockState();
         boat.block(st, plank, bx0, -0.12, bz0, 2.2, 0.22, 0.9, 0, 0, 0);
@@ -782,13 +785,13 @@ final class TheaterScenesMore {
         boat.block(st, plank, bx0 - 1.06, 0.1, bz0, 0.1, 0.3, 0.9, 0, 0, 0);
         boat.block(st, Blocks.OAK_FENCE.defaultBlockState(), bx0 + 0.2, 0.1, bz0, 1, 1.9, 1, 0, 0, 0);
         boat.block(st, Theater.state("white_wool", Blocks.BIRCH_PLANKS), bx0 + 0.3, 0.8, bz0, 0.05, 1.05, 0.8, 0, 0, 0);
-        double mx = -2.2, mz = 1.3;
+        double mx = lx, mz = 1.2;
         RigActor me = st.me(null, mx, 0, mz, 180F);
         // 돌 우클릭 → 섬 지도 · 핀
-        stroll(st, me, mx, mz, lx, 0.0, 40, 12);
-        key(st, "mouse_r", lx, 2.4, 0.1, 2.6, 56, 64, 78);
+        stroll(st, me, mx, mz, lx, sz, 40, 14);
+        key(st, "mouse_r", lx, 2.4, sz + 0.1, 2.6, 56, 64, 78);
         st.on(64, () -> {
-            st.walk(me, lx, 0, 0.0, yawTo(lx, 0.0, lx, lz));
+            st.walk(me, lx, 0, sz, yawTo(lx, sz, lx, lz));
             me.play("st_reach", 1F);
             st.fx(ParticleTypes.END_ROD, lx, 1.1, lz, 16, 0.3, 0.3, 0.3, 0.06);
             st.sound("block.amethyst_block.chime", lx, 1, lz, 0.9, 1.4);
@@ -815,35 +818,36 @@ final class TheaterScenesMore {
         hg.hide(gone, 4);
         for (Prop p : pinP) p.hide(gone, 4);
         // 1초 모아 → 슝 (항구 부두로)
-        st.every(gone, gone + 16, 2, n -> st.fx(ParticleTypes.PORTAL, lx, 1.0, 0.0, 12, 0.35, 0.6, 0.35, 0.4));
-        st.on(gone + 2, () -> st.sound("block.amethyst_block.resonate", lx, 1, 0, 0.8, 1.4));
+        st.every(gone, gone + 16, 2, n -> st.fx(ParticleTypes.PORTAL, lx, 1.0, sz, 12, 0.35, 0.6, 0.35, 0.4));
+        st.on(gone + 2, () -> st.sound("block.amethyst_block.resonate", lx, 1, sz, 0.8, 1.4));
         int jump = gone + 18;
-        double dx = 1.3, dzz = 1.45;
+        double dx = 1.2, dzz = 0.6;
         st.on(jump, () -> {
-            flash(st, lx, 1.0, 0.0);
-            st.sound("entity.enderman.teleport", lx, 1, 0, 0.8, 1.0);
-            st.walk(me, dx, 0, dzz, yawTo(dx, dzz, 2.9, 0.9));
+            flash(st, lx, 1.0, sz);
+            st.sound("entity.enderman.teleport", lx, 1, sz, 0.8, 1.0);
+            st.walk(me, dx, 0, dzz, yawTo(dx, dzz, fx, fz));
             flash(st, dx, 1.0, dzz);
             st.fx(ParticleTypes.REVERSE_PORTAL, dx, 1.0, dzz, 24, 0.3, 0.6, 0.3, 0.05);
         });
         // 메뉴 「이동」 도 같은 지도
-        Prop ks = st.panel("key_shift", lx - 0.15, 2.35, 0.1, 0);
-        Prop kf = st.panel("key_f", lx + 0.55, 2.35, 0.1, 0);
+        Prop ks = st.panel("key_shift", lx - 0.15, 2.35, lz + 0.4, 0);
+        Prop kf = st.panel("key_f", lx + 0.55, 2.35, lz + 0.4, 0);
         ks.show(jump + 6, 5, 2.2).hide(jump + 36, 4);
         kf.show(jump + 8, 5, 2.2).hide(jump + 36, 4);
-        Prop mv = st.text("§b→ 「이동」", lx + 0.2, 1.85, 0.1, 0);
+        Prop mv = st.text("§b→ 「이동」", lx + 0.2, 1.8, lz + 0.4, 0);
         mv.show(jump + 10, 5, 0.8).hide(jump + 36, 4);
         // 다른 섬: 항구 뱃사공 → 세계 지도
         int fy = jump + 40;
-        stroll(st, me, dx, dzz, 1.6, 0.95, fy, 8);
-        key(st, "mouse_r", 1.6, 2.4, 1.0, 2.6, fy + 10, fy + 18, fy + 32);
+        double px0 = 1.75;
+        stroll(st, me, dx, dzz, px0, fz, fy, 10);
+        key(st, "mouse_r", px0, 2.4, fz + 0.1, 2.6, fy + 10, fy + 18, fy + 32);
         st.on(fy + 18, () -> {
-            st.walk(me, 1.6, 0, 0.95, yawTo(1.6, 0.95, 2.9, 0.9));
+            st.walk(me, px0, 0, fz, yawTo(px0, fz, fx, fz));
             me.play("st_reach", 1F);
         });
         st.on(fy + 22, () -> {
             ferry.play("st_offer", 1F);
-            st.sound("block.bell.use", 2.9, 1.5, 0.9, 0.6, 1.2);
+            st.sound("block.bell.use", fx, 1.5, fz, 0.6, 1.2);
         });
         int mp = fy + 26;
         Prop map = st.panel("screen_map", 0, SCREEN_Y, SCREEN_Z, 0);
@@ -896,12 +900,12 @@ final class TheaterScenesMore {
         int end = go + dur + 10;
 
         shots.add(shot(st, v(0.0, 2.8, 6.8), v(-0.4, 2.4, 5.6), v(-0.2, 0.9, -0.5), v(-0.3, 0.9, -0.5), 40));
-        shots.add(shot(st, v(-1.0, 1.8, 3.2), v(-1.3, 1.75, 2.9), v(-2.1, 1.2, -0.6), v(-2.1, 1.25, -0.7), 70 - 40));
+        shots.add(shot(st, v(-1.1, 2.0, 2.6), v(-1.4, 1.95, 2.2), v(-2.4, 1.2, -1.1), v(-2.4, 1.25, -1.2), 70 - 40));
         shots.add(shot(st, v(0, 1.95, 3.35), v(0.1, 1.9, 3.1), v(0, 1.95, -0.6), v(0.1, 1.9, -0.6), gone - 70));
         shots.add(shot(st, v(-0.2, 2.3, 5.4), v(-0.2, 2.2, 5.0), v(-0.4, 1.2, -0.2), v(-0.3, 1.2, -0.2), fy - gone));
-        shots.add(shot(st, v(0.2, 1.9, 4.0), v(0.5, 1.85, 3.7), v(2.0, 1.3, 0.6), v(2.1, 1.3, 0.6), mp - fy));
+        shots.add(shot(st, v(0.4, 2.0, 3.2), v(0.7, 1.95, 2.9), v(2.2, 1.25, -0.6), v(2.3, 1.25, -0.6), mp - fy));
         shots.add(shot(st, v(0, 1.95, 3.35), v(0.15, 1.9, 3.1), v(0, 1.95, -0.6), v(0.2, 1.9, -0.6), sail + 4 - mp));
-        shots.add(shot(st, v(0.6, 2.3, 4.2), v(2.4, 2.4, 4.6), v(2.2, 0.8, -1.2), v(4.2, 0.9, -1.5), end - (sail + 4)));
+        shots.add(shot(st, v(0.8, 2.4, 3.4), v(2.6, 2.5, 3.6), v(2.2, 0.8, -2.0), v(4.4, 0.9, -2.3), end - (sail + 4)));
 
         lines.add(new Cutscene.Line(2, 40, null, "§b§l이동\n§f섬 안 · 다른 섬"));
         lines.add(new Cutscene.Line(40, 70, "브란", "빛나는 돌 = 이동 지점"));
@@ -1005,9 +1009,9 @@ final class TheaterScenesMore {
         st.every(up, up + 22, 3, i -> st.fx(ParticleTypes.LARGE_SMOKE, cx, 0.3, bz, 8, 0.9, 0.2, 0.9, 0.02));
         st.on(up + 12, () -> st.sound("entity.ravager.roar", cx, 3, cz, 1.0, 0.8));
         // 체력 막대 · 남은 시간
-        Prop hp = st.text(hpBar(100), cx, 5.75, bz, 0);
+        Prop hp = st.text(hpBar(100), cx, 5.5, bz, 0);
         hp.show(up + 26, 6, 0.85);
-        Prop timer = st.text("§7남은 시간 §f5:00", cx, 6.45, bz, 0);
+        Prop timer = st.text("§7남은 시간 §f5:00", cx, 6.05, bz, 0);
         timer.show(up + 28, 6, 0.65);
         for (int s = 1; s <= 7; s++) {
             String t = "§7남은 시간 §f4:" + (60 - s < 10 ? "0" : "") + (60 - s);
@@ -1131,8 +1135,8 @@ final class TheaterScenesMore {
         shots.add(shot(st, v(0, 4.4, 7.2), v(0, 3.6, 6.2), v(0, 0.6, -0.4), v(0, 0.7, -0.4), 40));
         shots.add(shot(st, v(-4.2, 2.3, 4.6), v(-3.4, 2.1, 4.0), v(-1.0, 1.0, 0.4), v(-0.6, 1.2, 0.0), rise - 40));
         shots.add(shot(st, v(0.6, 1.8, 5.6), v(0.3, 2.4, 5.0), v(0, 1.6, -0.6), v(0, 3.0, -0.6), f1 - 4 - rise));
-        shots.add(shot(st, v(-2.8, 2.6, 3.8), v(-2.2, 2.4, 3.4), v(0, 2.2, -0.4), v(-0.4, 1.8, -0.2), f2 - 2 - (f1 - 4)));
-        shots.add(shot(st, v(2.8, 2.4, 3.6), v(2.4, 2.3, 3.2), v(-0.2, 2.2, -0.4), v(-0.3, 2.0, -0.4), loot - 2 - (f2 - 2)));
+        shots.add(shot(st, v(-3.4, 3.0, 4.6), v(-2.8, 2.8, 4.2), v(0, 2.9, -0.4), v(-0.3, 2.6, -0.3), f2 - 2 - (f1 - 4)));
+        shots.add(shot(st, v(3.3, 2.9, 4.3), v(2.9, 2.7, 3.9), v(-0.2, 2.8, -0.4), v(-0.4, 2.5, -0.4), loot - 2 - (f2 - 2)));
         shots.add(shot(st, v(0, 2.6, 4.6), v(0, 2.2, 4.0), v(-0.4, 1.2, 0.4), v(-0.4, 1.1, 0.5), cd - 2 - (loot - 2)));
         shots.add(shot(st, v(0.6, 3.0, 6.0), v(1.0, 3.2, 6.6), v(0.2, 1.3, 0.4), v(0.4, 1.3, 0.2), end - (cd - 2)));
 
@@ -1201,16 +1205,17 @@ final class TheaterScenesMore {
         gacha.add(label(st, "§f×5", slot(4, 6)[0], slot(4, 6)[1] + 4, t2 + 4, 0, 0.6));
         int t3 = press(st, cur, t2 + 10, 18, 72, 112);
         double[] gc = px(108, 66, 0.1);
-        st.every(t3 + 2, t3 + 22, 3, i -> {
-            st.fx(ParticleTypes.END_ROD, gc[0], gc[1], gc[2] + 0.2, 4, 0.5, 0.4, 0.05, 0.04);
-            st.fx(new DustParticleOptions(0xB078FF, 1.2F), gc[0], gc[1], gc[2] + 0.2, 6, 0.6, 0.45, 0.05, 0);
+        st.every(t3 + 2, t3 + 22, 4, i -> {
+            st.fx(ParticleTypes.END_ROD, gc[0], gc[1], gc[2] + 0.2, 2, 0.45, 0.35, 0.03, 0.02);
+            st.fx(new DustParticleOptions(0xB078FF, 0.9F), gc[0], gc[1], gc[2] + 0.2, 4, 0.5, 0.4, 0.03, 0);
         });
         st.on(t3 + 4, () -> st.sound("block.end_portal_frame.fill", gc[0], gc[1], 0, 0.8, 0.9));
         Prop big = st.item(Theater.model("rpg:rune_tidalwave_hero"), ItemDisplayContext.GUI, gc[0], gc[1], gc[2] + 0.04, 0);
         big.show(t3 + 22, 8, 44 * P);
         pulse(big, t3 + 30, 44 * P);
         st.on(t3 + 22, () -> {
-            flash(st, gc[0], gc[1], gc[2] + 0.3);
+            st.fx(ParticleTypes.END_ROD, gc[0], gc[1], gc[2] + 0.3, 8, 0.3, 0.3, 0.05, 0.05);
+            st.fx(ParticleTypes.TOTEM_OF_UNDYING, gc[0], gc[1] - 0.4, gc[2] + 0.3, 8, 0.3, 0.1, 0.05, 0.2);
             st.sound("entity.player.levelup", gc[0], gc[1], 0, 0.8, 1.2);
             st.sound("block.amethyst_block.chime", gc[0], gc[1], 0, 0.8, 1.0);
         });
