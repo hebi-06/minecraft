@@ -1573,17 +1573,12 @@ def tooltip_sprites():
     바닐라는 이 그림을 글자 둘레 12px 바깥까지 늘려 그림 (여백 3 + 9) — 보이는 상자는 그림 안쪽 8px 부터 (글자 둘레 4px)"""
     bg = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
     fr = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    m = rounded(16, 16, 2)
-    edge = m & ~erode(m)
-    inner = erode(m) & ~erode(erode(m))
+    # 2026-12-24 시안 (Final-Menu 설명 상자): 검은 바탕 #0b0d12 · 금 줄 1 · 네모 모서리
     for y in range(16):
         for x in range(16):
-            if m[y, x]:
-                bg.putpixel((x + 8, y + 8), (16, 18, 34, 242))
-            if edge[y, x]:
-                fr.putpixel((x + 8, y + 8), GOLD_MID + (255,))
-            elif inner[y, x]:
-                fr.putpixel((x + 8, y + 8), (70, 52, 22, 255))
+            bg.putpixel((x + 8, y + 8), VOID + (245,))
+            if x in (0, 15) or y in (0, 15):
+                fr.putpixel((x + 8, y + 8), GOLD + (255,))
     return bg, fr
 
 
@@ -1723,6 +1718,11 @@ TW, TOX = 320, 72
 
 
 def ornament_at(c, cx):
+    """2026-12-24 시안에는 위 장식이 없음 (예전 금 날개 + 보석 — old_ornament_at)"""
+    return
+
+
+def old_ornament_at(c, cx):
     """위 금 장식을 x cx 가운데에"""
     for dx in range(-30, 31):
         t = abs(dx) / 30

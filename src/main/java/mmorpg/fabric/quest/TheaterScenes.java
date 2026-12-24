@@ -572,7 +572,8 @@ public final class TheaterScenes {
         }
         // 셋이 이어짐 → 1단계 (t = 224)
         int on = t;
-        double[] lt = px(108, 112, 0.14);
+        // 제목 줄 자리 (판 위 — 판의 칸을 가리지 않게)
+        double[] lt = px(108, 25, 0.14);
         Prop step = st.text("§e§l1단계 켜짐!", lt[0], lt[1], lt[2], 0);
         step.show(on, 6, 0.85);
         pulse(step, on + 8, 0.85);
