@@ -284,7 +284,7 @@ public final class RpgJormungandrTests {
                         "no boss materials");
                 h.assertTrue(p1.totalExperience - xp0 == 70, "xp " + (p1.totalExperience - xp0));
                 h.assertTrue(killed.contains(KEY), "kill hook");
-                h.assertTrue(a.cooldownUntil > System.currentTimeMillis() + 890_000, "cooldown 15 min");
+                h.assertTrue(mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key) > 890 && a.cooldownUntil == 0, "cooldown 15 min"); // 2026-12-24 재사용 대기는 사람마다
                 h.assertTrue(BossJormungandr.mem(enc).ring == null && enc.props.isEmpty(), "cleaned up");
                 LOG.info("[jorm-test] OK kill → emerald {} · bright {} · xp 70 · no boss materials · cooldown 15 min", em, bright);
             } finally {

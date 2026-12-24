@@ -356,7 +356,7 @@ public final class RpgNidhoggTests {
             h.assertTrue(RpgGearTests.bossGold(p1, KEY), "0.21.0 boss gold " + RpgGearTests.gold(p1) + " in " + java.util.Arrays.toString(mmorpg.core.Economy.bossGold(KEY)));
             h.assertTrue(branch >= 2 && branch <= 4 && rootN >= 2 && rootN <= 4, "boss materials " + branch + " / " + rootN);
             h.assertTrue(p1.totalExperience - xp0 == 90, "xp " + (p1.totalExperience - xp0));
-            h.assertTrue(a.cooldownUntil > System.currentTimeMillis() + 890_000, "cooldown 15 min");
+            h.assertTrue(mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key) > 890 && a.cooldownUntil == 0, "cooldown 15 min"); // 2026-12-24 재사용 대기는 사람마다
             LOG.info("[nidhogg-test] OK killed in flight → grounded, rewards (emerald {} · branch {} · root {} · xp 90) · cooldown", em, branch, rootN);
             finish(h, level, a, hold, p1);
         });

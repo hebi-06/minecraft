@@ -247,7 +247,8 @@ public final class WeaponConceptsTest {
             if (rc.str("grade").equals("noble")) oldNoble++;
         }
         // 예전 제작법 (영웅 8 · 초월 8 · 고귀 8) + 예전에 없던 종류를 채운 넷 (심해 활 · 방패, 세계수 검 · 방패 — WEAPON_CONCEPTS.craft 의 types) = 심해 · 세계수는 열 종류 모두
-        check(per.getOrDefault("abyss", 0) == oldHero + 2 && per.getOrDefault("worldtree", 0) == oldTranscend + 2 && per.getOrDefault("gold", 0) == oldNoble && oldHero == 8
+        // 2026-12-24 황금 10 · 20렙 제작 (예전 메인 퀘스트 보상 — 고귀 제작법이 없던 여섯 종류 × 둘)
+        check(per.getOrDefault("abyss", 0) == oldHero + 2 && per.getOrDefault("worldtree", 0) == oldTranscend + 2 && per.getOrDefault("gold", 0) == oldNoble + 12 && oldHero == 8
                 && oldTranscend == 8 && oldNoble == 8, "old recipes make abyss · worldtree · gold " + per);
         for (String t : WeaponConcepts.types(WeaponConcepts.get("abyss"))) {
             check(made.contains("rpg:" + t + "_abyss_l30") && made.contains("rpg:" + t + "_worldtree_l40"), "abyss · worldtree can be crafted as " + t);
@@ -260,7 +261,7 @@ public final class WeaponConceptsTest {
             check(shop == !per.containsKey(c.key()), c.key() + (shop ? " is sold (no recipe)" : " can be crafted"));
         }
         // 2026-12-11 얻을 곳이 없는 컨셉 무기가 없음: 상점 (상점 레벨의 일반 · 희귀 칸) · 제작 · 레벨 올리기로 닿지 않는 것은 예전 무기가 바뀐 것 · 퀘스트 보상뿐
-        // (황금 = 메인 퀘스트 보상 · 예전 고귀, 레바테인 40 · 45렙 = 예전 초월)
+        // (황금 0 · 5 · 15 = 예전 고귀, 레바테인 40 · 45렙 = 예전 초월 — 2026-12-24 황금 10 · 20 은 제작)
         Set<String> reach = new HashSet<>(made);
         for (String type : Weapons.allTypes()) {
             for (double shopLv : new double[] {0, 5, 10, 15, 20, 30, 40}) {
@@ -284,7 +285,7 @@ public final class WeaponConceptsTest {
             WeaponConcepts.Parsed pp = WeaponConcepts.parse(id);
             if (!reach.contains(id)) noSource.add(pp.concept() + "@" + pp.level());
         }
-        check(noSource.equals(Set.of("gold@0", "gold@5", "gold@10", "gold@15", "gold@20", "laevateinn@40", "laevateinn@45")),
+        check(noSource.equals(Set.of("gold@0", "gold@5", "gold@15", "laevateinn@40", "laevateinn@45")),
                 "only converted · quest weapons have no shop / craft / raise source " + noSource);
         check(WeaponConcepts.craftTarget("axe", "transcend", 40).id().equals("rpg:axe_worldtree_l40") && WeaponConcepts.craftTarget("sword", "hero", 30).id().equals(
                 "rpg:sword_abyss_l30") && WeaponConcepts.craftTarget("greatsword", "transcend", 40) == null

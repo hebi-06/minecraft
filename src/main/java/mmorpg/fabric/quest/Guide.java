@@ -126,7 +126,8 @@ public final class Guide {
             sp.setAttached(TYPE, DONE);
             QuestTracker.update(sp);
             Notify.title(sp, "§6§l튜토리얼 끝!", "§f장비 · 장신구 · 아티팩트 · 사람 창 — 이제 들판으로", 5, 60, 20);
-            Notify.say(sp, "§6[튜토리얼] §f끝! §7다시 보려면 §f/튜토리얼");
+            Notify.say(sp, "§6[튜토리얼] §f끝! §7다시 보려면 §f/튜토리얼 §7· 기능 그림 설명은 §f/안내서");
+            GuideQuests.afterTutorial(sp); // 2026-12-24 다음: 대장간 찾아가기
             return;
         }
         sp.setAttached(TYPE, n);
@@ -136,6 +137,14 @@ public final class Guide {
         QuestTracker.update(sp);
         Notify.title(sp, "§e튜토리얼 " + n + "/" + STEPS.size() + " · " + s.title(), "§f" + s.where() + " §7→ §f" + s.how(), 8, 90, 20);
         Notify.say(sp, "§6[튜토리얼 " + n + "/" + STEPS.size() + "] §e" + s.title() + " §8— " + s.talk());
+        // 2026-12-24 그림 안내서의 그 쪽 (누르면 열림)
+        String page = switch (s.id()) {
+            case "armor", "accessory" -> "equip";
+            case "relic" -> "relic";
+            case "people" -> "people";
+            default -> "";
+        };
+        if (!page.isEmpty()) sp.sendSystemMessage(HelpBook.link(page));
         Notify.sound(sp, SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8F, 1.2F);
     }
 

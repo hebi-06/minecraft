@@ -341,13 +341,15 @@ public final class VanillaMenu {
             set(5, 6, VanillaGui.blank("§d꾸미기", List.of("§7무기 스킨 · 갑옷 숨기기 · 스킨 · 머리 · 등 장식 · 오라 · 칭호", "", "§e눌러서 열기")),
                     left(() -> show(Page.COSMETIC)));
             quick(7, "§c쓰레기통", "§7넣고 닫으면 지워집니다", p -> RpgNet.statAction(p, "trash"));
-            set(5, 8, VanillaGui.blank("§b조작", List.of(
-                    "§fF §7스킬 모드: 일반 → 룬 → 직업 → 일반",
-                    "§7스킬 모드에서 §f숫자 키§7로 스킬",
-                    "§f우클릭 · Shift + 우클릭 §7무기 스킬",
-                    "§fShift + F §7이 메뉴",
-                    "§7왼손: 장비 쪽에서 가방 아이템 §f우클릭",
-                    "§fF5 §73인칭에서 내 모션: §f꾸미기 → 내 모션 보기 §8(1인칭 화면을 가려 기본은 꺼짐)")), null);
+            // 2026-12-24 그림 안내서 (사용자 "기능이 어떤 것이 있는지 모른다 … 하나하나 자세히 그림 같은걸로" — quest.HelpBook): 누르면 목록 쪽
+            set(5, 8, VanillaGui.blank("§b안내서 · 조작", List.of(
+                    "§e눌러서 그림 안내서 §7(기능마다 그림 설명)",
+                    "",
+                    "§fF §7룬 모드 — 숫자 키로 룬",
+                    "§f우클릭 · ⇧우클릭 · ⇧좌클릭 · ⇧⇧ · Q · ⇧Q §7직업 스킬 키",
+                    "§fShift + F §7이 메뉴 · §f다른 사람 Shift + 우클릭 §7사람 창",
+                    "§fF5 §73인칭에서 내 모션: §f꾸미기 → 내 모션 보기 §8(1인칭 화면을 가려 기본은 꺼짐)")),
+                    left(() -> closeThen(p -> mmorpg.fabric.quest.HelpBook.open(p, null))));
         }
 
         /** 타일 (칸 넷 × 줄 둘 — 왼쪽 위 칸에 큰 그림, 나머지는 같은 설명 · 같은 일). tip 은 줄바꿈 (\n) 으로 여러 줄 */

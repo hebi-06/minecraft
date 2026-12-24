@@ -566,6 +566,38 @@ public final class RpgQuestTests {
     }
 
     /**
+     * 2026-12-24 대장간 튜토리얼 (사용자 "초반에 금무기 주는거 이해가 안감 무기는 그냥 플레이어가 만들게 하셈 … 대장간 있는것도 알려줘"): 허수아비 킹 · 쌍둥이 전갈 단계의
+     * 황금 무기 보상을 뺌 · 「대장간 찾아가기」 (군나르와 이야기) · 「첫 무기 만들기」 (대장간에서 무기를 만들면 바로 끝 — 보상 · 뽑기권) · 그림 안내서 쪽 열둘
+     */
+    @GameTest(maxTicks = 60)
+    public void guideSmithyQuests(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        Forms.HEADLESS.add(sp.getUUID());
+        Quest king = Quests.getQuest(StoryQuests.bossStep("scarecrow_king"));
+        Quest twins = Quests.getQuest(StoryQuests.bossStep("scorpions"));
+        h.assertTrue(king != null && king.reward.weapon.isEmpty() && twins != null && twins.reward.weapon.isEmpty(),
+                "no gold weapon rewards " + (king == null ? null : king.reward.weapon) + " " + (twins == null ? null : twins.reward.weapon));
+        Quest a = Quests.getQuest(mmorpg.fabric.quest.GuideQuests.SMITHY);
+        Quest b = Quests.getQuest(mmorpg.fabric.quest.GuideQuests.FORGE);
+        h.assertTrue(a != null && a.type.equals("talk") && a.target.equals("main_9") && b != null && b.type.equals("scene") && b.count == 1, "guide quest defs");
+        h.assertTrue(QuestText.titleOf(a, "").contains("튜토리얼"), "tagged " + QuestText.titleOf(a, ""));
+        mmorpg.fabric.quest.GuideQuests.startForge(sp);
+        h.assertTrue(Quests.statusOf(sp, b).equals("active"), "forge accepted " + Quests.statusOf(sp, b));
+        int money = Inv.money(sp);
+        mmorpg.fabric.smith.Smith.onCrafted.accept(sp, ItemStack.EMPTY);
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(Quests.statusOf(sp, b).equals("done") && Inv.money(sp) == money + b.reward.emerald, "first weapon done · silver " + Quests.statusOf(sp, b));
+            // 그림 안내서: 목록의 쪽 열둘 = 쪽 정의 열둘 (바탕 그림 book/book_<쪽>)
+            h.assertTrue(mmorpg.fabric.quest.HelpBook.PAGES.size() == 12, "book pages " + mmorpg.fabric.quest.HelpBook.PAGES.size());
+            for (mmorpg.fabric.quest.HelpBook.Page p : mmorpg.fabric.quest.HelpBook.PAGES) {
+                h.assertTrue(p.bg().file.equals("book/book_" + p.id()) && !p.lines().isEmpty() && mmorpg.fabric.quest.HelpBook.page(p.id()) == p, "page " + p.id());
+            }
+            Forms.HEADLESS.remove(sp.getUUID());
+            done(h, sp);
+        });
+    }
+
+    /**
      * 2026-12-24 의뢰 게시판 (QuestBoard — 사용자 "반복퀘는 게시판에 2개씩만 … 나머지는 휘발성 … 반복퀘는 보상이 짜고 10분에 한번"): 게시판마다 반복 의뢰 둘,
      * 반복 의뢰는 한 번 의뢰보다 짬 · 받기 → 전리품 → 보고 → 10분 기다림 · 경험치 제한 (그 몬스터 xpUntil), 한 번 의뢰는 끝내면 게시판에서 빠짐, 보스 의뢰는 골드 · 룬 뽑기권.
      * (예전 여관 주인의 반복 의뢰는 거둠 — QuestBoard.retiresInn)
@@ -1019,7 +1051,7 @@ public final class RpgQuestTests {
         int boardN = 0;
         for (QuestBoard.Board b : QuestBoard.boards()) boardN += b.quests().size();
         long innN = Quests.sideQuests().stream().filter(q -> q.side.equals("repeat")).count();
-        h.assertTrue(boardN == 54 && innN == 0 && Quests.sideQuests().size() == 80 - 27 + 54,
+        h.assertTrue(boardN == 54 && innN == 0 && Quests.sideQuests().size() == 80 - 27 + 54 + 2, // + 대장간 튜토리얼 둘 (GuideQuests)
                 "side count (2026-12-19 번개 나라 10단계 · 5장 9단계 · 6장 6단계 · 2026-12-20 7장 7단계 · 게시판 54 · 여관 반복 0) " + Quests.sideQuests().size() + " board " + boardN + " inn " + innN);
         h.assertTrue(Quests.allQuests().get(0).id.equals(StoryQuests.stepId("c0", 1)), "order");
         // 9단계 새 몬스터도 레벨 순서로 추천 (2렙 → 니세 Lv.4, 37렙 → 서리 거인 Lv.39)

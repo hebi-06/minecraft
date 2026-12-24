@@ -27,6 +27,8 @@ public final class QuestSystem {
         BoardWindow.init(); // 2026-12-24 의뢰 게시판 창
         QuestBoard.init(); // 2026-12-24 섬마다 의뢰 게시판 (이동 지점 곁)
         Guide.init(); // 2026-12-24 처음 안내 (직업을 고른 뒤 — 장비 · 장신구 · 아티팩트)
+        HelpBook.init(); // 2026-12-24 그림 안내서 (/안내서 · 메뉴 「안내서」)
+        GuideQuests.init(); // 2026-12-24 대장간 튜토리얼 퀘스트
         ServerLifecycleEvents.SERVER_STARTING.register(Quests::setServer);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             Quests.clear();

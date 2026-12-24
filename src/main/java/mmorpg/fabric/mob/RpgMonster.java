@@ -100,6 +100,11 @@ public class RpgMonster extends BedrockMob {
 
     /** 2026-12-24 최대 체력을 규칙 값에 맞췄는지 (세계에 저장된 예전 몬스터 — 레벨 계수 전 체력) */
     private boolean hpChecked;
+    /**
+     * 이번에 새로 나온 몬스터 (Monsters.spawnAt — 체력이 이미 규칙 값): 첫 틱의 맞추기를 건너뜀. 나오자마자 체력을 바꾼 것 (시험 · 영상의 체력 1000 허수아비 ·
+     * 보스가 부른 졸개) 을 되돌리지 않게 — 맞추기는 세계에서 불러온 예전 몬스터만
+     */
+    public boolean freshSpawn;
 
     @Override
     public void tick() {
@@ -107,7 +112,7 @@ public class RpgMonster extends BedrockMob {
         if (level() instanceof ServerLevel) {
             if (!hpChecked) {
                 hpChecked = true;
-                syncMaxHp();
+                if (!freshSpawn) syncMaxHp();
             }
             Monsters.serverTick(this);
         }

@@ -228,7 +228,7 @@ public final class RpgLaetaTests {
         // 풍년가 (pick — 문턱 다음 틱) 시작 뒤 passed 까지: 기둥 오름 22 + 박 20 × 8 + 마지막 두 박 16 + 50 = 248 틱, 배우는 그 뒤 70틱 남음
         h.runAfterDelay(ARRIVED + roar + 285, () -> {
             h.assertTrue("dead".equals(enc.state) && Bosses.encounterAt(a) == null, "trial passed → fight over (" + enc.state + ")");
-            h.assertTrue(a.cooldownUntil > System.currentTimeMillis(), "cooldown");
+            h.assertTrue(mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key) > 0 && a.cooldownUntil == 0, "cooldown"); // 2026-12-24 재사용 대기는 사람마다
             h.assertTrue(actor[0] != null && actor[0].alive(), "she stays a moment to greet");
             LOG.info("[laeta-test] OK half → giant form, finale floor holds, finale → trial passed (cooldown, greeting actor)");
             RpgNidhoggTests.finish(h, level, a, hold, p1);

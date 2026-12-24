@@ -50,7 +50,8 @@ public final class QuestText {
     /** "[메인] " 폭 (이름 폭은 그대로 두고 앞에 붙임) — "[반복] " · "[왕실] " · "[전설] " 도 같은 폭 */
     static final int MAIN_TAG_WIDTH = 34;
     /** 반복 의뢰 · 왕실 · 전설 머리표 (선택지 · 목록 · 알림) */
-    static final Map<String, String> SIDE_TAG = Map.of("repeat", "§b[반복] ", "royal", "§d[왕실] ", "legend", "§c[전설] ", SideQuests.NATION, "§6[나라] ", QuestBoard.SIDE, "§a[의뢰] ");
+    static final Map<String, String> SIDE_TAG = Map.of("repeat", "§b[반복] ", "royal", "§d[왕실] ", "legend", "§c[전설] ", SideQuests.NATION, "§6[나라] ", QuestBoard.SIDE, "§a[의뢰] ",
+            GuideQuests.SIDE, "§e[튜토리얼] ");
 
     /** 퀘스트 머리표 ("" = 만든 퀘스트) */
     public static String tagOf(Quest q) {

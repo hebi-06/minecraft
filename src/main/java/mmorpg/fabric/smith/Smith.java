@@ -812,6 +812,9 @@ public final class Smith {
         return craft(sp, e, false);
     }
 
+    /** 2026-12-24 무기를 만든 뒤 (만든 사람 · 무기 — quest.GuideQuests 가 정함) */
+    public static java.util.function.BiConsumer<ServerPlayer, ItemStack> onCrafted = (sp, it) -> {};
+
     /** 같은 것 — quiet 면 눈앞 연출 · 알림 없이 (0.44.0 대장장이 전용 창) */
     public static String craft(ServerPlayer sp, Recipe e, boolean quiet) {
         List<String> lack = craftLack(sp, e);
@@ -825,6 +828,11 @@ public final class Smith {
         mmorpg.fabric.gear.WeaponData.setQuality(item, mmorpg.fabric.gear.ArmorSystem.rand.getAsDouble());
         Double q = mmorpg.fabric.gear.WeaponData.qualityOrNull(item);
         Inv.give(sp, item);
+        try {
+            onCrafted.accept(sp, item); // 2026-12-24 대장간 튜토리얼 「첫 무기 만들기」 (quest.GuideQuests)
+        } catch (RuntimeException ex) {
+            mmorpg.fabric.Mmorpg.LOG.warn("[smith] crafted hook", ex);
+        }
         String quality = q == null ? "" : " §7· 품질 " + (q >= 1 ? "§6" : q >= 0.8 ? "§e" : "§f") + Math.round(q * 100) + "%";
         if (!quiet) {
             forgeFx(sp, 0.9, 0.9, 1.2, 0.6, 8);

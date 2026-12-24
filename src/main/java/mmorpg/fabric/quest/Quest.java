@@ -546,7 +546,7 @@ public final class Quest {
             }
         }
         String side = str(q, "side", "");
-        if (!side.equals("repeat") && !side.equals("royal") && !side.equals("legend") && !side.equals(SideQuests.NATION) && !side.equals(QuestBoard.SIDE)) side = "";
+        if (!side.equals("repeat") && !side.equals("royal") && !side.equals("legend") && !side.equals(SideQuests.NATION) && !side.equals(QuestBoard.SIDE) && !side.equals(GuideQuests.SIDE)) side = "";
         // 2026-12-24 의뢰 게시판 (QuestBoard): 반복 의뢰는 정의의 repeat (보고하고 10분 뒤 다시 — Quests.lockReason "cooldown")
         n.repeat = (side.equals("repeat") || side.equals(QuestBoard.SIDE) && truthy(q.get("repeat"))) && (n.type.equals("kill") || n.type.equals("collect"));
         n.reward.xpPoints = clampInt(r == null ? null : r.get("xpPoints"), 100000);

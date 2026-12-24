@@ -270,7 +270,7 @@
       "hero": {"30": "abyss", "35": "abyss", "40": "abyss"},
       "transcend": {"40": "laevateinn", "45": "laevateinn", "50": "laevateinn", "55": "laevateinn", "60": "laevateinn"}
     },
-    "_craft": "제작법 (대장장이 — 주옵션 컨셉 · 별철 · 레바테인): 그 컨셉의 모든 종류가 같은 재료 (모양은 CRAFT_MORE 와 같음 — mat · count · also = 보스 재료, drops = 몬스터 전리품, emerald = 실버, ore = 별철 광석). 깡공 컨셉 (철 · 강철 · 화강암 · 푸른 강철) 은 무기 상점, 황금 10 · 20렙은 메인 퀘스트 보상. craftCells = 예전 제작법 (BOSS_CRAFT · CRAFT_MORE — 종류마다 재료가 다름) 이 만드는 컨셉: 적지 않은 칸은 cells 의 컨셉 (영웅 30 → 심해 · 고귀 10 · 20 → 황금), 초월 40렙 제작법 (니드호그 · 스콜과 하티 · 이미르 재료) 은 세계수 (영웅 40렙) 를 만듦 — 레바테인은 레바테인 조각으로만",
+    "_craft": "제작법 (대장장이 — 주옵션 컨셉 · 별철 · 레바테인): 그 컨셉의 모든 종류가 같은 재료 (모양은 CRAFT_MORE 와 같음 — mat · count · also = 보스 재료, drops = 몬스터 전리품, emerald = 실버, ore = 별철 광석). 깡공 컨셉 (철 · 강철 · 화강암 · 푸른 강철) 은 무기 상점, 황금 10 · 20렙도 제작 (2026-12-24 — 예전 메인 퀘스트 보상). craftCells = 예전 제작법 (BOSS_CRAFT · CRAFT_MORE — 종류마다 재료가 다름) 이 만드는 컨셉: 적지 않은 칸은 cells 의 컨셉 (영웅 30 → 심해 · 고귀 10 · 20 → 황금), 초월 40렙 제작법 (니드호그 · 스콜과 하티 · 이미르 재료) 은 세계수 (영웅 40렙) 를 만듦 — 레바테인은 레바테인 조각으로만",
     "craftCells": {"transcend": {"40": "worldtree"}},
     "craft": [
       {"concept": "trainee", "level": 0, "drops": [["scarecrow", 4]], "emerald": 4, "ore": 0},
@@ -294,6 +294,9 @@
       {"concept": "snowflake", "level": 35, "drops": [["troll", 12], ["frost_wolf", 8]], "emerald": 112, "ore": 0},
       {"concept": "flame", "level": 40, "drops": [["frost_giant", 12], ["troll", 8]], "emerald": 128, "ore": 0},
       {"concept": "void", "level": 50, "drops": [["void_stalker", 14], ["void_jelly", 10]], "emerald": 160, "ore": 0},
+      {"_gold": "2026-12-24 사용자 '초반에 금무기 주는거 이해가 안감 무기는 그냥 플레이어가 만들게 하셈': 황금 10 · 20렙 (고귀) 은 메인 퀘스트 보상에서 빼고 제작으로 (같은 레벨 희귀 제작의 1.5배쯤 — 창 · 낫 · 망치 · 홀은 예전 고귀 제작법 CRAFT_MORE 그대로라 나머지 여섯 종류만)",
+        "concept": "gold", "level": 10, "types": ["sword", "dagger", "axe", "shield", "bow", "wand"], "drops": [["scarecrow", 10], ["boar", 8], ["nisse", 8]], "emerald": 48, "ore": 0},
+      {"concept": "gold", "level": 20, "types": ["sword", "dagger", "axe", "shield", "bow", "wand"], "drops": [["sand_scorpion", 12], ["worm_larva", 10], ["gulon", 8]], "emerald": 96, "ore": 0},
       {"concept": "rune", "level": 30, "drops": [["draugr", 14], ["grendel", 10]], "emerald": 128, "ore": 0},
       {"concept": "starsteel", "level": 40, "drops": [["frost_giant", 14], ["troll", 10]], "emerald": 192, "ore": 3},
       {"_types": "types = 그 종류만 (예전 보스 무기 제작법에 없던 종류를 채움 — 심해 활 · 방패, 세계수 검 · 방패: 같은 보스 재료 · 같은 값)",

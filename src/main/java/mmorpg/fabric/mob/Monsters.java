@@ -1709,6 +1709,7 @@ public final class Monsters {
         if (type == null) return null;
         BedrockMob e = type.create(level, EntitySpawnReason.COMMAND);
         if (!(e instanceof RpgMonster m)) return null;
+        m.freshSpawn = true; // 2026-12-24 첫 틱의 체력 맞추기를 건너뜀 (RpgMonster.syncMaxHp — 불러온 예전 몬스터만)
         m.snapTo(at.x, at.y, at.z, yaw, 0F);
         m.setYHeadRot(yaw);
         m.setYBodyRot(yaw);

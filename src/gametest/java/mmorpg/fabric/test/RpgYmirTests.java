@@ -540,7 +540,7 @@ public final class RpgYmirTests {
                             // 다른 시험 (허수아비 킹) 의 처치도 같은 훅으로 올 수 있어 이미르 것만 셈
                             List<Object[]> ours = killed.stream().filter(k -> KEY.equals(k[0])).toList();
                             h.assertTrue(ours.size() == 1 && ((List<?>) ours.get(0)[1]).containsAll(List.of(p1, p2)), "kill hook (quests) " + ours.size());
-                            h.assertTrue(a.cooldownUntil > System.currentTimeMillis() + 1_190_000, "cooldown 20 min " + (a.cooldownUntil - System.currentTimeMillis()));
+                            h.assertTrue(mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key) > 1190 && a.cooldownUntil == 0, "cooldown 20 min " + mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key)); // 2026-12-24 재사용 대기는 사람마다
                             h.assertTrue(f1.lit && BossYmir.fireBlockLit(enc, f1), "every fire burns again after the fight");
                             h.assertTrue(m.fog.isEmpty() && !Bosses.hasBossFog(p1), "the fog is lifted");
                             h.assertTrue(BossYmir.iceOf(enc).isEmpty() && enc.props.isEmpty(), "props cleared");

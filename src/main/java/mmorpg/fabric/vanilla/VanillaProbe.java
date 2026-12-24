@@ -732,6 +732,49 @@ final class VanillaProbe {
                 say(p, "close");
                 // 뒤 단계 (퀘스트 판 · 길 안내) 가 메인 이야기를 보게 받은 의뢰는 내려놓음
                 if (q != null) mmorpg.fabric.quest.Quests.abandon(p, q);
+                next(p, 340, 10);
+            }
+            case 340 -> { // 2026-12-24 그림 안내서 (사용자 "하나하나 자세히 그림 같은걸로 알려줘야" — quest.HelpBook)
+                mmorpg.fabric.quest.HelpBook.open(p, null);
+                next(p, 341, 20);
+            }
+            case 341 -> {
+                mmorpg.fabric.quest.HelpBook.Gui g = mmorpg.fabric.quest.HelpBook.current(p);
+                check("help book open on the index", g != null && g.pageId().equals("index"));
+                say(p, "hover -1");
+                say(p, "shot 11e8_book_index");
+                say(p, "slot " + VanillaMenu.idx(0, 0)); // 대장간 칸
+                next(p, 342, 15);
+            }
+            case 342 -> {
+                mmorpg.fabric.quest.HelpBook.Gui g = mmorpg.fabric.quest.HelpBook.current(p);
+                check("help book: index tile → smith page", g != null && g.pageId().equals("smith"));
+                say(p, "hover -1");
+                say(p, "shot 11e9_book_smith");
+                say(p, "slot " + VanillaMenu.idx(9, 1)); // ▶
+                next(p, 343, 15);
+            }
+            case 343 -> {
+                mmorpg.fabric.quest.HelpBook.Gui g = mmorpg.fabric.quest.HelpBook.current(p);
+                check("help book: ▶ → smith_more page", g != null && g.pageId().equals("smith_more"));
+                say(p, "hover -1");
+                say(p, "shot 11e10_book_smith_more");
+                mmorpg.fabric.quest.HelpBook.open(p, "runes");
+                next(p, 344, 12);
+            }
+            case 344 -> {
+                say(p, "shot 11e11_book_runes");
+                mmorpg.fabric.quest.HelpBook.open(p, "board");
+                next(p, 345, 12);
+            }
+            case 345 -> {
+                say(p, "shot 11e12_book_board");
+                mmorpg.fabric.quest.HelpBook.open(p, "boss");
+                next(p, 346, 12);
+            }
+            case 346 -> {
+                say(p, "shot 11e13_book_boss");
+                say(p, "close");
                 next(p, 306, 10);
             }
             case 306 -> {

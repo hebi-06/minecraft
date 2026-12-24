@@ -575,7 +575,7 @@ public final class RpgVoidKnightTests {
             h.assertTrue(RpgGearTests.bossGold(p1, KEY), "boss gold " + RpgGearTests.gold(p1) + " in " + java.util.Arrays.toString(mmorpg.core.Economy.bossGold(KEY)));
             h.assertTrue(heart >= 2 && heart <= 4 && shard >= 2 && shard <= 4, "boss materials " + heart + " / " + shard);
             h.assertTrue(p1.totalExperience - xp0 == (int) L.num("xp"), "xp " + (p1.totalExperience - xp0));
-            h.assertTrue(a.cooldownUntil > System.currentTimeMillis() + 1_190_000, "cooldown 20 min");
+            h.assertTrue(mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key) > 1190 && a.cooldownUntil == 0, "cooldown 20 min"); // 2026-12-24 재사용 대기는 사람마다
             h.assertTrue(bar.getPlayers().isEmpty(), "collapse timer bar removed");
             LOG.info("[voidknight-test] OK kill → silver {} · void heart {} · rift shard {} · xp · 20 min cooldown · timer removed", em, heart, shard);
             RpgNidhoggTests.finish(h, level, a, hold, p1);

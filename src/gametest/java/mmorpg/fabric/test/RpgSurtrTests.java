@@ -761,7 +761,7 @@ public final class RpgSurtrTests {
                     for (Object[] k : killed) if (KEY.equals(k[0])) mine.add(k);
                     h.assertTrue(mine.size() == 1 && ((List<?>) mine.get(0)[1]).containsAll(List.of(p1, p2)), "kill hook (quests) surtr " + mine.size() + " of " + killed.size());
                     h.assertTrue("ready".equals(Quests.statusOf(p1, Quests.getQuest(legend))), "legend quest ready " + Quests.statusOf(p1, Quests.getQuest(legend)));
-                    h.assertTrue(a.cooldownUntil > System.currentTimeMillis() + 1_790_000, "cooldown 30 min " + (a.cooldownUntil - System.currentTimeMillis()));
+                    h.assertTrue(mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key) > 1790 && a.cooldownUntil == 0, "cooldown 30 min " + mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key)); // 2026-12-24 재사용 대기는 사람마다
                     LOG.info("[surtr-test] OK kill: board {} · note {} · emerald {} · adv ticket {} · heart {} · shard {} · hook · legend ready · 30 min", board, note, em, adv, heart, shard);
                   } finally {
                     Bosses.removeBossKillHook(hook);

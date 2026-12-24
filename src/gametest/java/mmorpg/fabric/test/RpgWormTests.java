@@ -405,7 +405,7 @@ public final class RpgWormTests {
                 h.assertTrue(fang >= 2 && fang <= 4 && heart >= 2 && heart <= 4, "boss materials fang " + fang + " heart " + heart);
                 h.assertTrue(p1.totalExperience - xp0 == 50, "xp " + (p1.totalExperience - xp0));
                 h.assertTrue(killed.contains(KEY), "kill hook");
-                h.assertTrue(a.cooldownUntil > System.currentTimeMillis() + 890_000, "cooldown 15 min");
+                h.assertTrue(mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key) > 890 && a.cooldownUntil == 0, "cooldown 15 min"); // 2026-12-24 재사용 대기는 사람마다
                 LOG.info("[worm-test] OK kill → emerald {} · fang {} · heart {} · xp 50 · cooldown 15 min", em, fang, heart);
             } finally {
                 Bosses.removeBossKillHook(hook);

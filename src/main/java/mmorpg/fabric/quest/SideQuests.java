@@ -640,6 +640,7 @@ public final class SideQuests {
         }
         // 2026-12-24 의뢰 게시판 (섬마다 — 한 번 의뢰 · 반복 의뢰 둘)
         out.addAll(QuestBoard.buildQuests());
+        out.addAll(GuideQuests.build()); // 2026-12-24 대장간 튜토리얼 (찾아가기 · 첫 무기)
         // 초월 보스 전설 퀘스트 (왕녀, 왕실 퀘스트 마지막 단계 뒤)
         for (int i = 0; i < TRANSCEND_LEGENDS.size(); i++) {
             TranscendLegend l = TRANSCEND_LEGENDS.get(i);

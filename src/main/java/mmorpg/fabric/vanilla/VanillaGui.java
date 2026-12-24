@@ -42,7 +42,9 @@ public final class VanillaGui {
      */
     public static final int[] LINES = {0, 17, 35, 53, 71, 89, 103, 107, 138, 156, 174, 196, 223,
             // 2026-12-23 퀘스트 창 자세히 상자 (줄 6 ~ 8 자리에 12px 네 줄)
-            137, 149, 161, 173};
+            137, 149, 161, 173,
+            // 2026-12-24 그림 안내서 설명 판 첫 줄 (quest.HelpBook — 다섯 줄 125 ~ 173)
+            125};
     /**
      * 2026-12-23 대화창 큰 글자 (갈무리11 — 사용자 "저러면 너무 가독성이 떨어지지 않나"): 글자 위 y (창 위 기준) 16px 줄 — 글꼴 rpg:gm&lt;y&gt; (talk_text.png) ·
      * 굵은 이름 rpg:gb&lt;y&gt; (talk_bold.png)
@@ -94,7 +96,15 @@ public final class VanillaGui {
          * 2026-12-24 넓은 창 날개 (VanillaWings — 사용자 "shift + F 로 들어가는 UI 가로로 늘리기" · "UI 크기 키우기 — 메뉴 · 상점"): 120 × 창 높이 (상자 창 줄
          * 1 ~ 6 — 메뉴는 6), 창 왼쪽 x −123 · 오른쪽 x 179 (tools/vanilla_gui.py wing_page)
          */
-        WING1("wing_1"), WING2("wing_2"), WING3("wing_3"), WING4("wing_4"), WING5("wing_5"), WING6("wing_6");
+        WING1("wing_1"), WING2("wing_2"), WING3("wing_3"), WING4("wing_4"), WING5("wing_5"), WING6("wing_6"),
+        /**
+         * 2026-12-24 그림 안내서 (quest.HelpBook — 사용자 "하나하나 자세히 그림 같은걸로 알려줘야": tools/guide_book.py): 목록 · 대장간 (제작 · 강화) · 룬술사 · 룬 ·
+         * 장비 · 아티팩트 · 스탯 · 게시판 · 이동 · 보스 · 사람 · 장터
+         */
+        BOOK_INDEX("book/book_index"), BOOK_SMITH("book/book_smith"), BOOK_SMITH_MORE("book/book_smith_more"), BOOK_RUNESMITH("book/book_runesmith"),
+        BOOK_RUNES("book/book_runes"), BOOK_EQUIP("book/book_equip"), BOOK_RELIC("book/book_relic"), BOOK_STATS("book/book_stats"),
+        BOOK_BOARD("book/book_board"), BOOK_TRAVEL("book/book_travel"), BOOK_BOSS("book/book_boss"), BOOK_PEOPLE("book/book_people"),
+        BOOK_MARKET("book/book_market");
 
         public final String file;
 

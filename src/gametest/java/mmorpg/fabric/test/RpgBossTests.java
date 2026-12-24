@@ -386,7 +386,7 @@ public final class RpgBossTests {
                 h.assertTrue(p1.totalExperience - xp0 == 20, "xp " + (p1.totalExperience - xp0));
                 h.assertTrue(RpgGearTests.silver(p2) >= 8, "p2 in the field is rewarded too");
                 h.assertTrue(killed.size() == 1 && KEY.equals(killed.get(0)[0]) && ((List<?>) killed.get(0)[1]).containsAll(List.of(p1, p2)), "kill hook (quests)");
-                h.assertTrue(a.cooldownUntil > System.currentTimeMillis() + 590_000, "cooldown 10 min " + (a.cooldownUntil - System.currentTimeMillis()));
+                h.assertTrue(mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key) > 590 && a.cooldownUntil == 0, "cooldown 10 min " + mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key)); // 2026-12-24 재사용 대기는 사람마다
                 Arena.onAltarUse.accept(p1, a);
                 h.assertTrue(Forms.last(p1) == null && Bosses.encounterAt(a) == null, "no challenge during the cooldown");
                 LOG.info("[boss-test] OK kill → rewards (emerald {} · ticket {} · stone {} · ore {} · xp 20) · kill hook · cooldown", em, tickets, stone, ore);

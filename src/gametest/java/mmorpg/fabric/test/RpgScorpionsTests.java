@@ -312,7 +312,7 @@ public final class RpgScorpionsTests {
                 int stone = RpgGearTests.countIn(p1, GearItems.byId("rpg:enhance_stone"));
                 h.assertTrue(stone >= 5 && stone <= 8, "enhance stones 5~8: " + stone);
                 h.assertTrue(killed.size() == 1 && KEY.equals(killed.get(0)[0]) && ((List<?>) killed.get(0)[1]).containsAll(List.of(p1, p2)), "kill hook once (quests)");
-                h.assertTrue(a.cooldownUntil > System.currentTimeMillis() + 890_000, "cooldown 15 min " + (a.cooldownUntil - System.currentTimeMillis()));
+                h.assertTrue(mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key) > 890 && a.cooldownUntil == 0, "cooldown 15 min " + mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key)); // 2026-12-24 재사용 대기는 사람마다
                 LOG.info("[scorpions-test] OK one falls → fight goes on, survivor enraged (x1.4 · x0.7 · pulled · fast · rpg:rage) → both down = rewards (emerald {}) · hook · 15 min", em);
             } finally {
                 Bosses.removeBossKillHook(hook);

@@ -683,7 +683,7 @@ public final class RpgHelTests {
             h.assertTrue(RpgGearTests.bossGold(p1, KEY), "boss gold " + RpgGearTests.gold(p1) + " in " + java.util.Arrays.toString(mmorpg.core.Economy.bossGold(KEY)));
             h.assertTrue(claw >= 2 && claw <= 4 && mist >= 2 && mist <= 4, "boss materials " + claw + " / " + mist);
             h.assertTrue(p1.totalExperience - xp0 == (int) L.num("xp"), "xp " + (p1.totalExperience - xp0));
-            h.assertTrue(a.cooldownUntil > System.currentTimeMillis() + 1_790_000, "cooldown 30 min");
+            h.assertTrue(mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key) > 1790 && a.cooldownUntil == 0, "cooldown 30 min"); // 2026-12-24 재사용 대기는 사람마다
             h.assertTrue(bar.getPlayers().isEmpty(), "gate timer bar removed");
             LOG.info("[hel-test] OK kill → silver {} · hel claw {} · dead mist {} · xp · 30 min cooldown · timer removed", em, claw, mist);
             RpgNidhoggTests.finish(h, level, a, hold, p1);
