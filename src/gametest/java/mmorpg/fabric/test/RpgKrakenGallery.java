@@ -803,7 +803,7 @@ public final class RpgKrakenGallery implements FabricClientGameTest {
         ctx.waitTicks(6);
         String r = server.computeOnServer(s -> {
             if (Bosses.encounterAt(altar) != null) return "still fighting";
-            if (altar.cooldownUntil <= System.currentTimeMillis() + 890_000) return "no 15 min cooldown";
+            if (mmorpg.fabric.boss.BossCooldowns.leftSec(player(s), altar.key) <= 890) return "no 15 min cooldown"; // 2026-12-24 사람마다
             int em = RpgGearTests.silver(player(s));
             int ink = RpgGearTests.countIn(player(s), GearItems.byId("rpg:kraken_ink"));
             int eye = RpgGearTests.countIn(player(s), GearItems.byId("rpg:kraken_eye"));

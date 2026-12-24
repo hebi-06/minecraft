@@ -249,7 +249,7 @@ public final class RpgFortiaTests {
         // 통과 장면 (58틱) 뒤
         h.runAfterDelay(ARRIVED + roar + 10 + ticks + 80, () -> {
             h.assertTrue("dead".equals(enc.state) && Bosses.encounterAt(a) == null, "trial passed → fight over (" + enc.state + ")");
-            h.assertTrue(a.cooldownUntil > System.currentTimeMillis(), "cooldown");
+            h.assertTrue(mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key) > 0 && a.cooldownUntil == 0, "cooldown (per player)"); // 2026-12-24 사람마다
             LOG.info("[fortia-test] OK 60% → Fortia, finale floor holds, held her side through the tide → trial passed (cooldown)");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });

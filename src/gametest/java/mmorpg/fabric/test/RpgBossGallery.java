@@ -769,7 +769,7 @@ public final class RpgBossGallery implements FabricClientGameTest {
         ctx.waitTicks(6);
         String r = server.computeOnServer(s -> {
             if (Bosses.encounterAt(altar) != null) return "still fighting";
-            if (altar.cooldownUntil <= System.currentTimeMillis()) return "no cooldown";
+            if (mmorpg.fabric.boss.BossCooldowns.leftSec(player(s), altar.key) <= 0) return "no cooldown"; // 2026-12-24 사람마다
             int em = RpgGearTests.silver(player(s));
             return em >= 8 ? "ok " + em : "emeralds " + em;
         });

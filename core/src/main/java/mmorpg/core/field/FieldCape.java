@@ -17,9 +17,11 @@ import java.util.List;
 public final class FieldCape {
     private FieldCape() {}
 
+    /** 2026-12-24 섬을 옮긴 칸 (FieldPlan.moved — 처음 설계 자리 곶 (0, −3200) 에서): 아래 좌표는 처음 자리 + 이만큼 */
+    static final int[] MOVED = FieldPlan.moved("cape");
     /** 길목 싸움터 가운데 · 반지름 · 바닥 블록 높이 */
-    public static final int PX = 0;
-    public static final int PZ = -3438;
+    public static final int PX = 0 + MOVED[0];
+    public static final int PZ = -3438 + MOVED[1];
     public static final int PR = 23;
     public static final int FLOOR = 84;
     /** 기사의 돌판 가운데 (다리머리 — 싸움터 북쪽 끝 안) */

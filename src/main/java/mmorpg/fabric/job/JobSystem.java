@@ -427,11 +427,11 @@ public final class JobSystem {
                 JobTraitsMore.chainCommit(sp, job, k, chain);
                 if (boost > 1) JobTraits3.castCommit(sp, job);
                 JobTraits4.castCommit(sp, job, k);
-                String chainText = chain > 0 ? " §e· 연쇄 ×" + chain + " +" + Math.round((JobTraitsMore.chainMult(job, chain) - 1) * 100) + "%" : "";
-                String boostText = boost > 1 ? " §6· 창끝 +" + Math.round((boost - 1) * 100) + "%" : "";
-                String faithText = faith > 1 ? " §e· 신앙 ×" + faithN + " +" + Math.round((faith - 1) * 100) + "%" : "";
-                String powerText = k.total() > 0 ? " §7(위력 " + Js.str(Math.round(P * 10) / 10.0) + chainText + boostText + faithText + "§7)" : "";
-                Notify.notify(sp, "§f" + job.display() + " §8· §b" + k.name() + (up > 0 ? " §6+" + up : "") + powerText + (note != null ? " §8· " + note : ""), 24);
+                // 2026-12-24 사용자 "직업 스킬 사용하면 체력 핫바 위에 () 치고 위력 몇이라고 써져 있는데 이거 없애" · "스킬 이름하고 쿨타임만 뜨게 하자":
+                // 직업 이름 · 위력 · 연쇄 · 창끝 · 신앙 · 덧붙는 말 없이 스킬 이름 (강화 단계) · 재사용 대기 (초)
+                int cdT = cooldownTicks(sp, k);
+                String cdText = cdT > 0 ? " §8· §7재사용 §f" + Js.str(Math.round(cdT / 2.0) / 10.0) + "초" : "";
+                Notify.notify(sp, "§b" + k.name() + (up > 0 ? " §6+" + up : "") + cdText, 24);
             }
             return ok;
         }

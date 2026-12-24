@@ -1015,7 +1015,12 @@ public final class RpgQuestTests {
         h.assertTrue(Loot.monsterXp(sp, "scarecrow") > 0 && !Loot.xpCapped(sp, "scarecrow"), "xp at level 0");
         // 들어 있는 퀘스트 수 · 순서 (2026-12-21 새 메인 이야기 서장 ~ 4장 60, 반복 25 (0.32.0 공허 5 · 2026-12-04 나라 섬 6 포함) · 왕실 7 · 전설 5 · 2026-11-28 나라 의뢰 18 (나라 둘 × 9))
         h.assertTrue(Quests.allQuests().stream().filter(q -> q.main).count() == 60, "main count " + Quests.allQuests().stream().filter(q -> q.main).count());
-        h.assertTrue(Quests.sideQuests().size() == 80, "side count (2026-12-19 번개 나라 10단계 · 5장 9단계 · 6장 6단계 · 2026-12-20 7장 7단계 · 2026-12-21 도적 반복 둘) " + Quests.sideQuests().size());
+        // 2026-12-24 의뢰 게시판 (QuestBoard — 섬 아홉 · 의뢰 54) 이 여관 주인의 반복 의뢰 (27) 를 대신함
+        int boardN = 0;
+        for (QuestBoard.Board b : QuestBoard.boards()) boardN += b.quests().size();
+        long innN = Quests.sideQuests().stream().filter(q -> q.side.equals("repeat")).count();
+        h.assertTrue(boardN == 54 && innN == 0 && Quests.sideQuests().size() == 80 - 27 + 54,
+                "side count (2026-12-19 번개 나라 10단계 · 5장 9단계 · 6장 6단계 · 2026-12-20 7장 7단계 · 게시판 54 · 여관 반복 0) " + Quests.sideQuests().size() + " board " + boardN + " inn " + innN);
         h.assertTrue(Quests.allQuests().get(0).id.equals(StoryQuests.stepId("c0", 1)), "order");
         // 9단계 새 몬스터도 레벨 순서로 추천 (2렙 → 니세 Lv.4, 37렙 → 서리 거인 Lv.39)
         h.assertTrue(Loot.huntKind(2).equals("nisse") && Loot.huntKind(37).equals("frost_giant"), "hunt kind (new monsters) " + Loot.huntKind(2) + " " + Loot.huntKind(37));
@@ -1034,19 +1039,20 @@ public final class RpgQuestTests {
     @GameTest(maxTicks = 20)
     public void levelingTripled(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        h.assertTrue(mmorpg.core.Leveling.needMult() == 3, "needMult " + mmorpg.core.Leveling.needMult());
-        for (int[] c : new int[][] {{0, 21}, {10, 81}, {11, 93}, {14, 133}, {15, 148}, {29, 728}, {30, 784}, {39, 1698}, {40, 1818}}) {
+        // 2026-12-24 사용자 "레벨업을 좀 더 힘들게" · 카드 "필요 경험치 ×3": needMult 3 → 9 (아래 수 × 3)
+        h.assertTrue(mmorpg.core.Leveling.needMult() == 9, "needMult " + mmorpg.core.Leveling.needMult());
+        for (int[] c : new int[][] {{0, 63}, {10, 243}, {11, 278}, {14, 399}, {15, 444}, {29, 2183}, {30, 2352}, {39, 5095}, {40, 5454}}) {
             sp.setExperienceLevels(c[0]);
             h.assertTrue(sp.getXpNeededForNextLevel() == c[1], "need at level " + c[0] + ": " + sp.getXpNeededForNextLevel() + " (want " + c[1] + ")");
         }
         sp.setExperienceLevels(0);
         sp.experienceProgress = 0F;
-        sp.giveExperiencePoints(20);
-        h.assertTrue(sp.experienceLevel == 0, "20 points: still level 0 (" + sp.experienceLevel + ")");
+        sp.giveExperiencePoints(62);
+        h.assertTrue(sp.experienceLevel == 0, "62 points: still level 0 (" + sp.experienceLevel + ")");
         sp.setExperienceLevels(0);
         sp.experienceProgress = 0F;
-        sp.giveExperiencePoints(21);
-        h.assertTrue(sp.experienceLevel == 1 && sp.experienceProgress < 0.01F, "21 points: level 1 (" + sp.experienceLevel + ", " + sp.experienceProgress + ")");
+        sp.giveExperiencePoints(63);
+        h.assertTrue(sp.experienceLevel == 1 && sp.experienceProgress < 0.01F, "63 points: level 1 (" + sp.experienceLevel + ", " + sp.experienceProgress + ")");
         // 퀘스트 레벨 보상 2 = 지금 레벨부터 바닐라 두 레벨의 경험치 (실제로는 2/3 레벨)
         h.assertTrue(mmorpg.core.Leveling.pointsForLevels(1, 2) == 9 + 11, "quest 2 levels at level 1 = " + mmorpg.core.Leveling.pointsForLevels(1, 2));
         done(h, sp);

@@ -399,7 +399,7 @@ public final class RpgKrakenTests {
                 h.assertTrue(em >= 16 && em <= 24, "silver 16~24: " + em);
                 h.assertTrue(RpgGearTests.bossGold(p1, KEY), "0.21.0 boss gold " + RpgGearTests.gold(p1) + " in " + java.util.Arrays.toString(mmorpg.core.Economy.bossGold(KEY)));
                 h.assertTrue(ink >= 2 && ink <= 4 && eye >= 2 && eye <= 4, "boss materials 2~3 (+25% one more): ink " + ink + " · eye " + eye);
-                h.assertTrue(a.cooldownUntil > System.currentTimeMillis() + 890_000, "cooldown 15 min");
+                h.assertTrue(mmorpg.fabric.boss.BossCooldowns.leftSec(p1, a.key) > 890 && a.cooldownUntil == 0, "cooldown 15 min (per player)"); // 2026-12-24 사람마다
                 for (Entity e : tents) h.assertTrue(e.isRemoved(), "tentacles cleared");
                 for (Display.TextDisplay td : labels) h.assertTrue(td.isRemoved(), "labels cleared");
                 LOG.info("[kraken-test] OK kill: emerald {} · ink {} · eye {} · 15 min · tentacles + labels cleared", em, ink, eye);

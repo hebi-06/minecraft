@@ -149,6 +149,16 @@ public final class FieldPlan {
         return byId.get(id);
     }
 
+    /**
+     * 2026-12-24 섬을 옮긴 칸 (field.json 의 자리 − shapeAt — 처음 설계 자리에서 지금 자리까지, 없으면 0 · 0): 처음 자리 좌표로 적은 랜드마크
+     * (불 나라 섬 방패 성벽 FieldFire · 균열 곶 길목 FieldCape) 가 섬을 따라가게. 2026-12-23 섬 배치를 넓힐 때 이것들이 따라가지 않아 5장 5-8 수르트가
+     * 테라스가 아닌 들판 위 허공에서 나왔음 (사용자 "성벽 위가 아니라 어디 들판 위에서 발판도 없이 소환")
+     */
+    public static int[] moved(String islandId) {
+        Island i = get().island(islandId);
+        return i == null ? new int[] {0, 0} : new int[] {-i.dx(), -i.dz()};
+    }
+
     /** 이 종류의 자리 모두 (적힌 차례) */
     public List<Site> sites(String kind) {
         List<Site> out = new ArrayList<>();

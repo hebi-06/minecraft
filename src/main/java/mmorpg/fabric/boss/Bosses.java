@@ -1490,6 +1490,15 @@ public final class Bosses {
             Part pt = e.getValue();
             if (now - Math.max(pt.last, pt.helped) <= BOSS.num("participantGrace") && canReward(pt.p) && allowed(enc, pt.p)) who.put(e.getKey(), pt.p);
         }
+        // 2026-12-24 재사용 대기는 사람마다 (BossCooldowns): 아직 기다리는 사람은 이 싸움의 보상 · 처치 셈 없음 (도운 것만)
+        for (java.util.Iterator<ServerPlayer> it = who.values().iterator(); it.hasNext();) {
+            ServerPlayer p = it.next();
+            double wait = BossCooldowns.leftSec(p, enc.a.key);
+            if (wait > 0) {
+                it.remove();
+                p.sendSystemMessage(Component.literal(BedrockText.toJava("§6[보스] §7재사용 대기 중이라 이번 보상은 없습니다 §8(" + fmtTime(wait) + " 남음)")));
+            }
+        }
         List<String> names = new ArrayList<>();
         for (ServerPlayer p : who.values()) names.add(p.getName().getString());
         Map<UUID, List<String>> bonus = partyBonus(enc, who);
@@ -1523,7 +1532,10 @@ public final class Bosses {
         String by = !names.isEmpty() ? String.join(", ", names) : lastHitter != null ? lastHitter.getName().getString() : "누군가";
         if (!story) server.getPlayerList().broadcastSystemMessage(Component.literal(BedrockText.toJava(trial ? "§6[시험] §e" + by + "§f님이 §6" + name + "§f에게 인정받았습니다!"
                 : "§6[보스] §e" + by + "§f님이 §6" + name + "§f을(를) 쓰러뜨렸습니다!")), false);
-        enc.a.cooldownUntil = System.currentTimeMillis() + (long) (enc.def.numOr("cooldown", 600) * 1000);
+        // 2026-12-24 재사용 대기는 보상을 받은 사람마다 (예전 제단 하나에 하나 — 한 사람이 잡으면 모두 기다렸음)
+        double cdSec = enc.def.numOr("cooldown", 600);
+        for (ServerPlayer p : who.values()) BossCooldowns.start(p, enc.a.key, cdSec);
+        enc.a.cooldownUntil = 0;
         Arena.saveAltars();
         // 연출: 큰 폭발 + 소리, 보스는 바닐라 죽음
         double[] col = rgb(enc.def, "color");
@@ -2092,16 +2104,23 @@ public final class Bosses {
                     : "§7보스 필드가 없어 도전할 수 없습니다 §8· §f운영자가 필드를 지어야 합니다", 60);
             return;
         }
-        double left = (a.cooldownUntil - System.currentTimeMillis()) / 1000.0;
+        double left = waitOf(player, a);
         if (left > 0) {
-            BossKit.notify(player, "§7" + def.str("name") + "이(가) 다시 나타나기까지 §f" + fmtTime(left), 60);
+            BossKit.notify(player, "§7" + def.str("name") + "에게 다시 도전하기까지 §f" + fmtTime(left) + " §8(재사용 대기는 사람마다)", 60);
             return;
         }
         challengeMenu(player, a, def).show(player, sel -> {
             if (sel != 0 || encs.containsKey(a) || !Arena.altars().contains(a) || !a.built) return;
-            if ((a.cooldownUntil - System.currentTimeMillis()) / 1000.0 > 0) return;
+            if (waitOf(player, a) > 0) return;
             summon(a, player);
         });
+    }
+
+    /** 2026-12-24 그 사람이 이 제단의 보스에 다시 도전하기까지 남은 초 (사람마다 — BossCooldowns · 예전에 저장된 제단 기다림도 끝날 때까지 봄) */
+    public static double waitOf(ServerPlayer p, Arena.Altar a) {
+        if (a == null) return 0;
+        double old = (a.cooldownUntil - System.currentTimeMillis()) / 1000.0;
+        return Math.max(Math.max(0, old), BossCooldowns.leftSec(p, a.key));
     }
 
     /** 2026-12-23 도전 창의 장비 큐브 줄 (" · §e장비 큐브 3~4개§7" — loot.cubes 가 없으면 "") */
@@ -2176,7 +2195,7 @@ public final class Bosses {
         String body = (transcend ? "§c§l[초월 보스]§r " : "") + "§f" + def.strOr("title", "") + " §7— §fLv." + Js.str(def.num("level")) + with + lock
                 + "\n§7권장: " + (transcend ? "초월 장비를 갖춘 4명 파티" : def.strOr("party", "3~4명 파티 (혼자서는 사실상 어려움)")) + partyLine + BossClock.menuLine(def) + rule + notes
                 + "\n\n§7보상: 실버 · §6골드§7 · 경험치 · 룬 뽑기권" + (transcend ? " · 고급 룬 뽑기권" : "") + " · 강화 재료" + cubeNote(loot) + matNote
-                + "\n§7잡힌 뒤 " + Js.str(Js.round(def.numOr("cooldown", 600) / 60)) + "분 동안 다시 나오지 않습니다";
+                + "\n§7잡은 사람은 " + Js.str(Js.round(def.numOr("cooldown", 600) / 60)) + "분 동안 다시 도전할 수 없습니다 §8(사람마다)";
         return new MenuForm("§l" + def.str("name") + "에게 도전", body).button("§4도전").button("취소");
     }
 
@@ -2184,7 +2203,7 @@ public final class Bosses {
     static void manageMenu(ServerPlayer player, Arena.Altar a) {
         Obj def = BOSSES.obj(a.key);
         Enc enc = encs.get(a);
-        long cd = (long) Math.max(0, Math.ceil((a.cooldownUntil - System.currentTimeMillis()) / 1000.0));
+        long cd = (long) Math.max(0, Math.ceil(waitOf(player, a)));
         new MenuForm("§l" + def.str("name") + " 제단 관리", "§7필드: " + (a.built ? "§a지어짐" : "§c없음") + " §8· §7재사용 대기: §f" + cd + "초" + (enc != null ? " §8· §c전투 중" : ""))
                 .button(a.built ? "필드 다시 짓기" : "필드 짓기")
                 .button("재사용 대기 없애기")
@@ -2195,7 +2214,8 @@ public final class Bosses {
                     else if (sel == 1) {
                         a.cooldownUntil = 0;
                         Arena.saveAltars();
-                        BossKit.notify(player, "§a재사용 대기를 없앴습니다", 40);
+                        BossCooldowns.clearOnline(player.level().getServer(), a.key);
+                        BossKit.notify(player, "§a재사용 대기를 없앴습니다 §7(접속한 모두)", 40);
                     } else if (sel == 2 && encs.get(a) != null) endEncounter(encs.get(a), "manual");
                 });
     }

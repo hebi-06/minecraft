@@ -119,9 +119,9 @@ public final class BossFields {
             Bosses.manageMenu(p, a);
             return;
         }
-        double left = (a.cooldownUntil - System.currentTimeMillis()) / 1000.0;
+        double left = Bosses.waitOf(p, a);
         if (left > 0) {
-            BossKit.notify(p, "§7" + def.str("name") + "이(가) 다시 나타나기까지 §f" + Bosses.fmtTime(left), 60);
+            BossKit.notify(p, "§7" + def.str("name") + "에게 다시 도전하기까지 §f" + Bosses.fmtTime(left) + " §8(재사용 대기는 사람마다)", 60);
             return;
         }
         Bosses.challengeMenu(p, a, def).show(p, sel -> {
@@ -136,7 +136,8 @@ public final class BossFields {
     /** 도전 (창의 "도전"): 원 안에서 · 싸움이 없고 · 재사용 대기가 아니고 · startRule 이 막지 않으면 소환 (결계가 닫히기 시작) */
     public static Bosses.Enc start(ServerPlayer by, Arena.Altar a) {
         if (Bosses.encounterAt(a) != null || !a.built || !Arena.altars().contains(a)) return null;
-        if ((a.cooldownUntil - System.currentTimeMillis()) / 1000.0 > 0) return null;
+        if (by != null && Bosses.waitOf(by, a) > 0) return null;
+        if (by == null && (a.cooldownUntil - System.currentTimeMillis()) / 1000.0 > 0) return null;
         List<ServerPlayer> in = insidePlayers(a);
         if (by != null && !in.contains(by)) {
             BossKit.notify(by, "§7원 안에서 도전해야 합니다", 60);

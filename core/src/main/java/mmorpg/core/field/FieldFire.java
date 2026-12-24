@@ -23,9 +23,11 @@ public final class FieldFire {
 
     // ------------------------------------------------------------------ 큰 성벽 · 요새 · 보루 자리
 
+    /** 2026-12-24 섬을 옮긴 칸 (FieldPlan.moved — 처음 설계 자리 섬 (0, 4500) 에서): 아래 좌표는 처음 자리 + 이만큼 */
+    static final int[] MOVED = FieldPlan.moved("shieldwall");
     /** 성벽 호의 가운데 · 안 반지름 · 두께 · 반 각 (남쪽 = +z 에서 동쪽 +) */
-    public static final double WX = 0;
-    public static final double WZ = 4380;
+    public static final double WX = 0 + MOVED[0];
+    public static final double WZ = 4380 + MOVED[1];
     public static final double RI = 490;
     public static final double T = 10;
     public static final double RO = RI + T;

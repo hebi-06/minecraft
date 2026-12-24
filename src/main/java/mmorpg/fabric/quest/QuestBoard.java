@@ -374,8 +374,8 @@ public final class QuestBoard {
     }
 
     /**
-     * 게시판을 누르는 상자 (Polymer 의 InteractionHandler — 26.3 판의 우클릭 메서드 꼴을 여기서 볼 수 없어서 @Override 없이 여러 꼴을 둠:
-     * 있는 것만 불림 · 시험 RpgQuestTests.repeatQuestUnlocks 가 우클릭 메서드를 하나 이상 덮었는지 봄). 좌클릭 (attack) 도 열림
+     * 게시판을 누르는 상자 (Polymer 0.18.7+26.3 의 InteractionHandler — 우클릭은 interact(사람, 손, 누른 자리, 웅크림) · 좌클릭 attack, CI 게임 시험 기록).
+     * 좌 · 우클릭 모두 열림
      */
     public static final class Click implements VirtualElement.InteractionHandler {
         final java.util.function.Consumer<ServerPlayer> open;
@@ -384,15 +384,8 @@ public final class QuestBoard {
             this.open = open;
         }
 
-        public void interact(ServerPlayer player, InteractionHand hand) {
-            if (hand == InteractionHand.MAIN_HAND) open.accept(player);
-        }
-
-        public void interactAt(ServerPlayer player, InteractionHand hand, Vec3 pos) {
-            if (hand == InteractionHand.MAIN_HAND) open.accept(player);
-        }
-
-        public void interact(ServerPlayer player, InteractionHand hand, Vec3 pos) {
+        @Override
+        public void interact(ServerPlayer player, InteractionHand hand, Vec3 pos, boolean sneaking) {
             if (hand == InteractionHand.MAIN_HAND) open.accept(player);
         }
 

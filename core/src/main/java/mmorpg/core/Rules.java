@@ -66,9 +66,17 @@ public final class Rules {
             if (set != null) merge(base, set);
             applyLook(base);
             resolveExtends(base);
-            applyLevelScale(base);
+            if (!levelScaleOff()) applyLevelScale(base);
         }
         return new Rules(base);
+    }
+
+    /**
+     * 2026-12-24 레벨 계수를 끄는지 (시스템 속성 mmorpg.levelScale=off — build.gradle 이 서버 게임 시험 (runGameTest) 에만 줌): 서버 게임 시험은 패턴 · 피해 ·
+     * 체력을 설계 숫자 (1렙 단위) 로 봄. 계수 자체는 core 시험 (LevelScale · Rules) 과 화면 시험 (배포와 같은 숫자) 이 봄
+     */
+    public static boolean levelScaleOff() {
+        return "off".equals(System.getProperty("mmorpg.levelScale"));
     }
 
     /**

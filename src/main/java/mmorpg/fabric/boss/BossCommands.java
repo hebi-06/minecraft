@@ -105,6 +105,7 @@ public final class BossCommands {
                 else {
                     a.cooldownUntil = 0;
                     Arena.saveAltars();
+                    BossCooldowns.clear(p, a.key);
                     Bosses.summon(a, p);
                 }
             }
@@ -116,7 +117,8 @@ public final class BossCommands {
             case "cooldown" -> {
                 a.cooldownUntil = 0;
                 Arena.saveAltars();
-                tell(p, "§6[보스] §f" + name + " 재사용 대기 없앰");
+                BossCooldowns.clearOnline(p.level().getServer(), a.key);
+                tell(p, "§6[보스] §f" + name + " 재사용 대기 없앰 §7(접속한 모두)");
             }
             default -> {
                 return false;

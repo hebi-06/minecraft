@@ -837,7 +837,7 @@ public final class RpgYmirGallery implements FabricClientGameTest {
         ctx.waitTicks(6);
         String r = server.computeOnServer(s -> {
             if (Bosses.encounterAt(altar) != null) return "still fighting";
-            if (altar.cooldownUntil <= System.currentTimeMillis() + 1_190_000) return "no 20 min cooldown";
+            if (mmorpg.fabric.boss.BossCooldowns.leftSec(player(s), altar.key) <= 1190) return "no 20 min cooldown"; // 2026-12-24 사람마다
             int heart = RpgGearTests.countIn(player(s), GearItems.byId("rpg:ymir_heart"));
             int bone = RpgGearTests.countIn(player(s), GearItems.byId("rpg:ymir_bone"));
             int em = RpgGearTests.silver(player(s));

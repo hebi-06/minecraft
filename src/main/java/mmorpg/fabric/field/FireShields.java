@@ -98,7 +98,9 @@ public final class FireShields {
         String s = Quests.statusOf(p, q);
         if (s.equals("done")) return FieldFire.brokenCount();
         if (!s.equals("active") && !s.equals("ready")) return 0;
-        return (int) Math.max(0, Math.min(FieldFire.brokenCount(), Math.floor(Quests.progressOf(p, q))));
+        // 2026-12-24 모으기 수가 늘어 (QuestPace — 칼날 12 → 25) 방패 열둘을 진행 비율대로 채움
+        int n = FieldFire.brokenCount();
+        return (int) Math.max(0, Math.min(n, Math.floor(Quests.progressOf(p, q) * n / Math.max(1, q.count))));
     }
 
     static void tick(MinecraftServer server) {

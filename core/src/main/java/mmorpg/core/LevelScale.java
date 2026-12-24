@@ -24,7 +24,7 @@ public final class LevelScale {
     public static final int FROM = CFG == null ? 1 : (int) CFG.numOr("fromLevel", 1);
     public static final int TO = CFG == null ? 60 : (int) CFG.numOr("toLevel", 60);
     /** 계수를 쓰는지 */
-    public static final boolean ON = TOP > 1;
+    public static final boolean ON = TOP > 1 && !Rules.levelScaleOff();
 
     /** 레벨 level 의 계수 (쓰지 않으면 1) */
     public static double of(double level) {

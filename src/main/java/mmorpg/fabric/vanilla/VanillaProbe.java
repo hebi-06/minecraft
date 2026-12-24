@@ -2907,6 +2907,7 @@ final class VanillaProbe {
             level.setBlock(pos, mmorpg.fabric.boss.AltarBlocks.block(key).defaultBlockState(), Block.UPDATE_ALL);
             mmorpg.fabric.boss.Arena.Altar al = mmorpg.fabric.boss.Arena.addAltar(key, mmorpg.fabric.npc.NpcData.dimId(level), pos);
             al.cooldownUntil = 0;
+            mmorpg.fabric.boss.BossCooldowns.clear(p, null); // 2026-12-24 재사용 대기는 사람마다
             boolean building = mmorpg.fabric.boss.ArenaBuild.buildArena(al, null);
             log("film boss " + key + " build " + building + (building ? "" : " — " + mmorpg.fabric.boss.ArenaBuild.buildProblem(al)));
             if (!building) {
@@ -2958,6 +2959,7 @@ final class VanillaProbe {
             al.field = true;
             al.built = true;
             al.cooldownUntil = 0;
+            mmorpg.fabric.boss.BossCooldowns.clear(p, null); // 2026-12-24 재사용 대기는 사람마다
             mmorpg.fabric.boss.Arena.Altar fal = al;
             Vec3 c = mmorpg.fabric.boss.Arena.arenaCenter(al);
             p.getAbilities().flying = false;
