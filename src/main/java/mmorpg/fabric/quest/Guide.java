@@ -145,7 +145,7 @@ public final class Guide {
             case "armor" -> mmorpg.fabric.gear.ArmorSystem.defense(sp) > 0;
             case "accessory" -> mmorpg.fabric.artifact.ArtifactSystem.worn(sp) > 0;
             case "relic" -> mmorpg.fabric.relic.RelicSystem.board(sp).filled() > 0;
-            case "people" -> sp.getTags().contains(mmorpg.fabric.social.PlayerMenu.SEEN_TAG) || Tasks.now() - STEP_AT.getOrDefault(sp.getUUID(), Tasks.now()) >= PEOPLE_WAIT;
+            case "people" -> sp.entityTags().contains(mmorpg.fabric.social.PlayerMenu.SEEN_TAG) || Tasks.now() - STEP_AT.getOrDefault(sp.getUUID(), Tasks.now()) >= PEOPLE_WAIT;
             default -> true;
         };
     }
