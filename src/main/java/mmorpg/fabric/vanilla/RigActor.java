@@ -78,6 +78,8 @@ public final class RigActor extends ElementHolder {
     private final ServerLevel level;
     private final Vec3 origin;
     private final boolean slim;
+    /** 2026-12-24 이 사람에게만 보임 (null 이면 모두) */
+    private final java.util.UUID only;
     private final ItemDisplayElement[] bones = new ItemDisplayElement[VanillaRig.BONES];
     private final ItemDisplayElement main;
     private final ItemDisplayElement off;
@@ -111,17 +113,18 @@ public final class RigActor extends ElementHolder {
     /** 몸통 틀 (배우 발 기준 — 블록, 등에 붙이는 소품이 따라감) */
     private Matrix4f bodyFrame = new Matrix4f();
 
-    private RigActor(ServerLevel level, Vec3 at, float yaw, Look look) {
+    private RigActor(ServerLevel level, Vec3 at, float yaw, Look look, VanillaRig.Skin given, java.util.UUID only) {
         this.level = level;
         this.origin = at;
         this.pos = at;
         this.yaw = yaw;
-        this.slim = look.slim();
+        this.only = only;
+        this.slim = given != null ? given.slim() : look.slim();
         for (int i = 0; i < VanillaRig.BONES; i++) bones[i] = element(ItemDisplayContext.NONE, look.glow());
         main = element(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, look.glow());
         off = element(ItemDisplayContext.THIRD_PERSON_LEFT_HAND, look.glow());
         hat = element(ItemDisplayContext.HEAD, look.glow());
-        VanillaRig.Skin skin = look.flat() != null ? glow(look.skin(), look.slim(), look.flat()) : skin(look.skin(), look.slim());
+        VanillaRig.Skin skin = given != null ? given : look.flat() != null ? glow(look.skin(), look.slim(), look.flat()) : skin(look.skin(), look.slim());
         VanillaRig.BoneDef[] defs = VanillaRig.bonesOf(slim ? "slim" : "wide");
         if (defs != null && skin != null) for (int i = 0; i < VanillaRig.BONES; i++) bones[i].setItem(VanillaRig.stack(defs[i], skin));
         if (look.main() != null) main.setItem(item(look.main()));
@@ -139,11 +142,33 @@ public final class RigActor extends ElementHolder {
 
     /** 배우 하나를 세움 (at = 발 · yaw = 몸 방향 도). 치울 때 {@link #remove} */
     public static RigActor spawn(ServerLevel level, Vec3 at, float yaw, Look look) {
-        RigActor a = new RigActor(level, at, yaw, look);
+        return spawnFor(level, at, yaw, look, null);
+    }
+
+    /** 2026-12-24 한 사람에게만 보이는 배우 (튜토리얼 연출 무대 — only = 보는 사람, null 이면 모두) */
+    public static RigActor spawnFor(ServerLevel level, Vec3 at, float yaw, Look look, java.util.UUID only) {
+        return attach(new RigActor(level, at, yaw, look, null, only), level, at);
+    }
+
+    /**
+     * 2026-12-24 그 사람의 스킨을 입은 배우 (튜토리얼 연출 무대의 "나" — 받는 중이면 기본 스킨) · main = 주 손 아이템 모델 (없으면 null) · only = 보는 사람
+     */
+    public static RigActor spawnAs(ServerLevel level, Vec3 at, float yaw, net.minecraft.server.level.ServerPlayer who, String main, java.util.UUID only) {
+        VanillaRig.Skin skin = VanillaRig.skinOf(who);
+        return attach(new RigActor(level, at, yaw, new Look(null, skin.slim(), null, main, null), skin, only), level, at);
+    }
+
+    private static RigActor attach(RigActor a, ServerLevel level, Vec3 at) {
         ChunkAttachment.ofTicking(a, level, at);
         ALL.add(a);
         made++;
         return a;
+    }
+
+    @Override
+    public boolean startWatching(net.minecraft.server.network.ServerGamePacketListenerImpl c) {
+        if (only != null && !only.equals(c.getPlayer().getUUID())) return false;
+        return super.startWatching(c);
     }
 
     /** 남은 배우 모두 치움 (서버가 멈출 때 · 시험) */

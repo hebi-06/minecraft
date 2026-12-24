@@ -29,6 +29,8 @@ public final class QuestSystem {
         Guide.init(); // 2026-12-24 처음 안내 (직업을 고른 뒤 — 장비 · 장신구 · 아티팩트)
         HelpBook.init(); // 2026-12-24 그림 안내서 (/안내서 · 메뉴 「안내서」)
         GuideQuests.init(); // 2026-12-24 대장간 튜토리얼 퀘스트
+        Theater.init(); // 2026-12-24 튜토리얼 연출 무대 (글 대신 보여 주는 장면 — TheaterScenes · /연출)
+        TheaterScenes.init();
         ServerLifecycleEvents.SERVER_STARTING.register(Quests::setServer);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             Quests.clear();

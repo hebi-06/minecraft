@@ -151,6 +151,11 @@ public final class Cutscene {
         int t;
         boolean ended;
         Line shown;
+        /**
+         * 2026-12-24 이 틱까지는 건너뛸 수 없음 (튜토리얼 연출 — 사용자 "사람들이 말로 하면 다 스킵을 때려서 … 애니메이션 같은 연출로": 처음 볼 때는 끝까지 ·
+         * 다시 볼 때는 바로 건너뛸 수 있음)
+         */
+        public int noSkipUntil;
 
         Run(ServerLevel level, List<Shot> shots, List<Line> lines, Runnable onEnd) {
             this.level = level;
@@ -165,6 +170,13 @@ public final class Cutscene {
         /** 장면이 시작된 뒤 틱 */
         public int t() {
             return t;
+        }
+
+        /** 2026-12-24 처음 ticks 틱 동안 건너뛸 수 없음 (위 띠 안내도 그동안 「튜토리얼」) */
+        public Run lockSkip(int ticks) {
+            noSkipUntil = Math.max(0, ticks);
+            if (band != null) band.setName(topBand(noSkipUntil <= t));
+            return this;
         }
 
         /** 장면 전체 틱 */
@@ -326,7 +338,7 @@ public final class Cutscene {
                 }
                 boolean sh = p.isShiftKeyDown();
                 boolean was = Boolean.TRUE.equals(r.shiftWas.put(id, sh));
-                if (sh && !was && r.t > 4) {
+                if (sh && !was && r.t > Math.max(4, r.noSkipUntil)) {
                     skipped++;
                     release(r, p);
                     SkillFx.playFor(p, "ui.button.click", 1.2, 0.5);
@@ -336,6 +348,7 @@ public final class Cutscene {
                 finish(r, true);
                 continue;
             }
+            if (r.noSkipUntil > 0 && r.t == r.noSkipUntil + 1 && r.band != null) r.band.setName(topBand(true));
             Vec3[] at = pose(r, r.t);
             if (r.cam != null && !r.cam.isRemoved()) place(r.cam, at[0], at[1]);
             // 카메라를 붙임 (거치대가 클라이언트에 생긴 뒤 — 처음 몇 틱 동안 되풀이)
@@ -471,9 +484,14 @@ public final class Cutscene {
 
     /** 위 띠 (보스 막대 이름): 검은 띠 · 건너뛰기 안내 */
     static Component topBand() {
+        return topBand(true);
+    }
+
+    /** 2026-12-24 같은 것 — tip false = 건너뛸 수 없는 동안 (튜토리얼 연출을 처음 볼 때 — 안내 대신 「튜토리얼」) */
+    static Component topBand(boolean tip) {
         GachaCinematic.Cine c = new GachaCinematic.Cine();
         band(c, "band_top");
-        c.text("cut_tip", "Shift 건너뛰기", HINT, TIP_X);
+        c.text("cut_tip", tip ? "Shift 건너뛰기" : "튜토리얼", HINT, TIP_X);
         return c.build();
     }
 

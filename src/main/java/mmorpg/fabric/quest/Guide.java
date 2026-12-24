@@ -135,6 +135,18 @@ public final class Guide {
         Step s = STEPS.get(n - 1);
         if (give && !met(sp, s) && !hasItem(sp, s)) giveItem(sp, s);
         QuestTracker.update(sp);
+        // 2026-12-24 (2) 사용자 "말로 하면 다 스킵을 때려서 … 애니메이션 같은 연출로": 장비 · 장신구는 먼저 연출 「장비 입기」 (처음엔 끝까지) → 그 뒤 안내
+        if (s.id().equals("armor") && !TheaterScenes.seen(sp, TheaterScenes.EQUIP)
+                && TheaterScenes.play(sp, TheaterScenes.EQUIP, () -> Tasks.later(10, () -> {
+                    if (!sp.isRemoved() && state(sp) == n) announce(sp, n, s);
+                }))) {
+            return;
+        }
+        announce(sp, n, s);
+    }
+
+    /** 걸음 안내 (큰 글자 · 채팅 · 그림 안내서 쪽 · 소리) */
+    private static void announce(ServerPlayer sp, int n, Step s) {
         Notify.title(sp, "§e튜토리얼 " + n + "/" + STEPS.size() + " · " + s.title(), "§f" + s.where() + " §7→ §f" + s.how(), 8, 90, 20);
         Notify.say(sp, "§6[튜토리얼 " + n + "/" + STEPS.size() + "] §e" + s.title() + " §8— " + s.talk());
         // 2026-12-24 그림 안내서의 그 쪽 (누르면 열림)

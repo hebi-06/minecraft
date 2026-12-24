@@ -67,7 +67,9 @@ public final class FieldSetup {
             java.util.Map.entry(14, "ragnar"), java.util.Map.entry(41, "ragnar"), java.util.Map.entry(15, "bjorn"), java.util.Map.entry(16, "skadi"),
             java.util.Map.entry(42, "vis"), java.util.Map.entry(20, "severin"), java.util.Map.entry(43, "severin"), java.util.Map.entry(45, "mare"),
             java.util.Map.entry(46, "nurit"), java.util.Map.entry(47, "yongwang"), java.util.Map.entry(49, "hallgrim"), java.util.Map.entry(50, "niva"),
-            java.util.Map.entry(8, "volva"));
+            java.util.Map.entry(8, "volva"),
+            // 2026-12-24 대장장이 군나르 (튜토리얼 연출 「대장간」의 배우와 같은 그림 — tools/story_skins.py gunnar)
+            java.util.Map.entry(9, "gunnar"));
     static final java.util.Set<String> STORY_SLIM = java.util.Set.of("ine", "lara", "hanui", "sig", "sigrid", "skadi", "mare", "niva", "volva");
     /** 2026-12-21 이야기 사냥터 (자리표 → 몬스터) · 한 번만 놓은 표시 */
     static final java.util.Map<String, String> STORY_ZONES = java.util.Map.of("story_bandit_den", "bandit", "story_smugglers", "bandit_desert");

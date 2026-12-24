@@ -26,6 +26,9 @@
 - niva      고물상 니바 (니바리아의 분신) — 백금빛 머리 · 얼음빛 눈 · 이마의 은 고글 · 기운 코발트 외투 · 주머니
 - volva     마탑의 예언자 볼바 (북쪽) — 잿빛 긴 머리 · 흐린 은빛 눈 · 짙은 쪽빛 두건 겉옷 (은빛 별 · 룬) · 호박 목걸이 · 가는 팔
 
+2026-12-24 (튜토리얼 연출 「대장간」 — 군나르가 망치질을 보여 줌 · 대화창 얼굴):
+- gunnar    대장장이 군나르 (한마당) — 짙은 적갈색 짧은 머리 · 땋은 큰 수염 · 그을린 얼굴 · 걷어 올린 소매 · 가죽 앞치마 · 두꺼운 가죽 장갑
+
 게임: textures/entity/god/<이름>.png (NPC 스킨 — FieldSetup.mainNpc · 연출 배우 RigActor).
 python3 tools/story_skins.py [--preview 그림.png]
 """
@@ -576,7 +579,35 @@ def volva():
     return f.save("volva")
 
 
-ALL = [nopsae, ine, lara, hanui, sig, clerk, father, bran, eivind, olaf, ragnar, bjorn, skadi, vis, severin, mare, nurit, yongwang, hallgrim, niva, volva]
+def gunnar():
+    f = Folk(False, 330)
+    f.face("#c08060", "#5a2a18", "#3a2a22", style="short", beard="#4a2414", brow="#3a1a0e", mouth="#7a4434")
+    # 땋은 수염 (가운데 두 줄이 아래로 길게 — 겉 겹) · 끝의 쇠고리
+    for y in (6, 7):
+        for x in (3, 4):
+            f.paint("head", "front", x, y, "#5a2c18", layer=1, noise=4)
+    f.paint("head", "front", 3, 7, "#9a9aa0", layer=1, noise=2)
+    f.paint("head", "front", 4, 7, "#9a9aa0", layer=1, noise=2)
+    # 그을음 (뺨 · 이마)
+    for (x, y) in ((1, 5), (6, 4), (2, 2)):
+        f.paint("head", "front", x, y, "#7a5a48", noise=3)
+    f.body("#6a2c22", "#3a3028", "#241c18", belt="#3a2416", sleeves="#6a2c22", hands="#3a2a22", apron="#7a5434")
+    # 걷어 올린 소매 (팔뚝 살색 — 위 넷은 옷)
+    for arm in ("rarm", "larm"):
+        f.part(arm, "#c08060", faces=("front", "back", "left", "right"), rows=range(5, 9))
+        f.part(arm, "#4a2018", faces=("front", "back", "left", "right"), rows=[4])
+    # 앞치마 끈 · 그을음 · 불똥 자국
+    for (part, face, x, y) in (("body", "front", 1, 3), ("body", "front", 6, 3), ("body", "back", 1, 4), ("body", "back", 6, 4)):
+        f.paint(part, face, x, y, "#4a3020", noise=2)
+    for (part, face, x, y) in (("body", "front", 5, 9), ("lleg", "front", 1, 5)):
+        f.paint(part, face, x, y, "#5a3e28", noise=3)
+    # 앞치마 주머니 (망치 고리)
+    for x in (2, 3, 4, 5):
+        f.paint("body", "front", x, 6, "#6a4628", noise=2)
+    return f.save("gunnar")
+
+
+ALL = [nopsae, ine, lara, hanui, sig, clerk, father, bran, eivind, olaf, ragnar, bjorn, skadi, vis, severin, mare, nurit, yongwang, hallgrim, niva, volva, gunnar]
 
 
 def main():

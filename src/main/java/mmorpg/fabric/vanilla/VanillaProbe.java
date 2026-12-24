@@ -2598,6 +2598,10 @@ final class VanillaProbe {
     private static void sceneFilm(ServerPlayer p, int step, String which) {
         ServerLevel level = p.level();
         MinecraftServer server = level.getServer();
+        if (which.startsWith("tut_")) {
+            tutFilm(p, step, which.substring(4));
+            return;
+        }
         if (!mmorpg.fabric.field.FieldWorld.isField(level)) {
             check("film scene " + which + ": field world", false);
             Tasks.later(2, () -> film(p, step + 1));
@@ -2637,6 +2641,55 @@ final class VanillaProbe {
                 // 남은 것 정리 (밤 하늘 · 안개는 연출이 걷음)
                 film(p, step + 1);
             });
+        });
+    }
+
+    /**
+     * 2026-12-24 튜토리얼 연출 (scene:tut_smith · scene:tut_equip — quest.TheaterScenes): 평평한 세계 그 자리에서 (무대는 머리 위 하늘 — 보는 사람에게만) 처음 보는
+     * 것처럼 (건너뛸 수 없음) 틀고 찍음: films/vanilla_scene_tut_<이름>. 가운데쯤 Shift 를 눌러도 건너뛰지 않는지 · 끝나면 무대 · 배우를 치웠는지
+     */
+    private static void tutFilm(ServerPlayer p, int step, String id) {
+        ServerLevel level = p.level();
+        MinecraftServer server = level.getServer();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        int len = mmorpg.fabric.quest.TheaterScenes.length(id);
+        if (len <= 0) {
+            check("tutorial scene " + id + " exists", false);
+            Tasks.later(2, () -> film(p, step + 1));
+            return;
+        }
+        mmorpg.fabric.RpgHealth.healFull(p);
+        int actors0 = RigActor.active();
+        Tasks.later(100, () -> {
+            if (p.isRemoved()) return;
+            int got = mmorpg.fabric.quest.TheaterScenes.film(p, id);
+            check("tutorial scene " + id + " plays (" + got + " ticks)", got == len);
+            check("tutorial scene " + id + " first view cannot be skipped", mmorpg.fabric.quest.TheaterScenes.lastLocked);
+            check("tutorial scene " + id + " stage has props", mmorpg.fabric.quest.TheaterScenes.props(p) > 20);
+            log("tutorial scene " + id + " stage at " + mmorpg.fabric.quest.TheaterScenes.origin(p) + " · feet " + p.position());
+        });
+        // 가운데쯤 건너뛰기를 눌러 봄 (처음 보는 것이라 그대로)
+        Tasks.later(100 + len / 2, () -> say(p, "shift on"));
+        Tasks.later(100 + len / 2 + 6, () -> {
+            say(p, "shift off");
+            check("tutorial scene " + id + " still playing after Shift", Cutscene.watching(p) && mmorpg.fabric.quest.Theater.playing(p));
+        });
+        Tasks.later(100 + len + 30, () -> {
+            check("tutorial scene " + id + " ended (stage gone)", !Cutscene.watching(p) && !mmorpg.fabric.quest.Theater.playing(p));
+            check("tutorial scene " + id + " actors removed", RigActor.active() <= actors0);
+            check("tutorial scene " + id + " marked seen", mmorpg.fabric.quest.TheaterScenes.seen(p, id));
+        });
+        Tasks.later(80, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            int frames = Math.min(SCENE_FRAMES, len + 40);
+            String name = "vanilla_scene_tut_" + id;
+            say(p, "film " + name + " " + frames);
+            Tasks.later(3, () -> censusWatch(name, frames));
+            Tasks.later(frames + 60, () -> film(p, step + 1));
         });
     }
 

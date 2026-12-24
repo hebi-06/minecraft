@@ -41,8 +41,8 @@ public final class GuideQuests {
                 "targetName", MainQuests.mainNpcCall(SMITH_NPC), "count", 1, "repeat", false, "requires", "", "minLevel", 0,
                 "offer", "한마당에는 대장간이 있다. 무기는 거기서 만든다.",
                 "progress", "한마당 대장간의 대장장이 §e군나르§f에게 가 보자. 길 안내를 따라가면 된다.",
-                "done", "어서 와라! 여기가 대장간이다.||몬스터 전리품하고 실버만 있으면 내가 무기를 만들어 주지. 퀘스트가 무기를 주는 일은 없어."
-                        + "||강화도, 레벨 올리기도, 안 쓰는 장비 분해도 다 여기서 한다.|처음이면 그림 안내서를 봐라. 하나하나 그려 놨다.",
+                // 2026-12-24 (2) 사용자 "말로 하면 다 스킵을 때려서 … 애니메이션 같은 연출로": 긴 대사 대신 한 줄 → 연출 「대장간」 (TheaterScenes)
+                "done", "어서 와라! 여기가 대장간이다. 어떻게 하는지 직접 보여 주지.",
                 "reward", J.o("emerald", 5, "xp", 0, "points", 0, "weapon", "", "item", JsonNull.INSTANCE, "items", List.of())));
         out.add(J.o("id", FORGE, "side", SIDE, "ord", 591, "giver", SMITH_NPC, "title", "첫 무기 만들기", "type", "scene", "target", "",
                 "targetName", "대장간에서 무기 하나 만들기", "count", 1, "repeat", false, "requires", "", "minLevel", 0,
@@ -78,9 +78,19 @@ public final class GuideQuests {
 
     /** 끝난 퀘스트: 서장 튜토리얼 · 허수아비 킹 · 대장간 찾아가기 */
     static void finished(ServerPlayer sp, Quest q) {
-        if (q.id.equals(SMITHY)) whenFree(sp, 0, () -> HelpBook.open(sp, "smith"));
+        // 2026-12-24 (2) 그림 안내서 대신 연출 (처음엔 끝까지) — 못 틀면 (다른 연출 중) 안내서
+        if (q.id.equals(SMITHY)) whenFree(sp, 0, () -> {
+            if (!TheaterScenes.play(sp, TheaterScenes.SMITH, () -> smithyAfter(sp))) HelpBook.open(sp, "smith");
+        });
         String king = StoryQuests.bossStep("scarecrow_king");
         if (!king.isEmpty() && q.id.equals(king)) whenFree(sp, 0, () -> startForge(sp));
+    }
+
+    /** 연출 「대장간」 뒤: 한 줄 안내 (다시 보기 · 그림 안내서) */
+    static void smithyAfter(ServerPlayer sp) {
+        if (sp.isRemoved()) return;
+        Notify.title(sp, "§6대장간", "§f군나르에게 말을 걸면 제작 · 강화 · 레벨 · 분해", 5, 60, 15);
+        sp.sendSystemMessage(Component.literal("§6[튜토리얼] §f다시 보기: §e/연출 대장간 §7· ").append(HelpBook.link("smith")));
     }
 
     /** 서장 튜토리얼이 끝남 (Guide) */
@@ -106,7 +116,6 @@ public final class GuideQuests {
         Notify.title(sp, "§e튜토리얼 · 첫 무기", "§f모은 전리품으로 대장간에서 무기를 만들어 보세요", 8, 90, 20);
         sp.sendSystemMessage(Component.literal("§6[튜토리얼] §f이제 무기를 직접 만들 차례예요. 전리품을 들고 §e군나르§f에게 → 「제작」. ")
                 .append(HelpBook.link("smith")));
-        HelpBook.open(sp, "smith");
     }
 
     /** 대장간에서 무기를 만듦 (Smith.craft) */

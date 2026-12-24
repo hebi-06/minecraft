@@ -1,0 +1,42 @@
+{
+  "textures": {
+    "t": "rpg:item/theater/screen_relic",
+    "particle": "rpg:item/theater/screen_relic"
+  },
+  "gui_light": "front",
+  "elements": [
+    {
+      "from": [
+        1.25,
+        0.625,
+        7.97
+      ],
+      "to": [
+        14.75,
+        15.375,
+        8.03
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

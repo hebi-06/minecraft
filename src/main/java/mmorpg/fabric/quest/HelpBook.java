@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import mmorpg.fabric.Tasks;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.ui.Forms;
 import mmorpg.fabric.vanilla.VanillaGui;
@@ -44,77 +45,77 @@ public final class HelpBook {
 
     public static final List<Page> PAGES = List.of(
             new Page("smith", "대장간 · 무기 만들기", VanillaGui.Bg.BOOK_SMITH, List.of(
-                    "§e①§f 한마당 대장간의 §e군나르§f에게 말 걸기",
-                    "§e②§f 「제작」 쪽에서 만들 무기 (레벨 · 종류) 고르기",
-                    "§e③§f 재료 = §a몬스터 전리품§f + §7실버 §f→ 만들기",
-                    "§7품질 0 ~ 100% 무작위 — 높을수록 주옵션이 커요",
-                    "§6무기는 퀘스트가 주지 않아요 — 직접 만들어요")),
+                    "§e1. §f대장간 §e군나르§f에게 말 걸기",
+                    "§e2. §f「제작」에서 무기 고르기",
+                    "§e3. §f§a전리품§f + §7실버 §f→ 만들기",
+                    "§7품질 0 ~ 100% (높을수록 셈)",
+                    "§6무기는 직접 만들어요")),
             new Page("smith_more", "대장간 · 강화 · 레벨 · 분해", VanillaGui.Bg.BOOK_SMITH_MORE, List.of(
-                    "§e①§f 강화 §6+1 ~ +10 §7— 강화석 · 실버로 더 세게",
-                    "§e②§f 레벨 올리기 §7— 영웅 30 → 40 · 초월 40 → 60",
-                    "§e③§f 장비 분해 §7— 안 쓰는 갑옷 · 큐브 → §6골드",
-                    "§7모두 대장장이 군나르의 창 — 위 칸으로 바꿔요",
+                    "§e1. §f강화 §6+1 ~ +10 §7(실버)",
+                    "§e2. §f레벨 올리기 §7(영웅 · 초월)",
+                    "§e3. §f분해 §7— 안 쓰는 것 → §6골드",
+                    "§7모두 군나르의 창에서",
                     "")),
             new Page("runesmith", "룬술사 · 룬 갈기", VanillaGui.Bg.BOOK_RUNESMITH, List.of(
-                    "§e①§f 룬술사 §d에이빈드 §7(한마당 · 밀밭 이동 공방)",
-                    "§e②§f 안 쓰는 룬을 갈면 §d룬 조각",
-                    "§e③§f 조각을 모아 §6룬 뽑기권 · 고급 뽑기권",
-                    "§7뽑기권은 Shift + F 메뉴 → 「뽑기」에서",
+                    "§e1. §f룬술사 §d에이빈드",
+                    "§e2. §f안 쓰는 룬 → §d룬 조각",
+                    "§e3. §f조각 → §6룬 뽑기권",
+                    "§7뽑기는 메뉴 → 「뽑기」",
                     "")),
             new Page("runes", "룬 · 직업 스킬", VanillaGui.Bg.BOOK_RUNES, List.of(
-                    "§fF §7= 룬 모드 — 숫자 §f1 ~ 8 §7로 룬 스킬",
-                    "§7재사용 대기 = 칸이 어두워지고 남은 초가 떠요",
-                    "§7직업 스킬 = §f우클릭 · ⇧우클릭 · ⇧좌클릭 · ⇧⇧ · Q · ⇧Q",
-                    "§7룬 · 스킬은 메뉴 → 「스킬」에서 칸에 끼워요",
+                    "§fF §7= 룬 모드 · §f1 ~ 8 §7룬 스킬",
+                    "§7쓰고 나면 칸에 남은 초",
+                    "§7직업 스킬 = §f우클릭 · Q §7등",
+                    "§7메뉴 → 「스킬」에서 끼워요",
                     "")),
             new Page("equip", "장비 · 장신구", VanillaGui.Bg.BOOK_EQUIP, List.of(
-                    "§fShift + F §7→ §b장비 §7— 가방의 것을 누르면 입어요",
-                    "§b갑옷 넷 §7= 방어력 · 체력 (상자 · 보스 · 큐브)",
-                    "§6장신구 §7(반지 · 목걸이 · 귀걸이 · 팔찌) = 스탯",
-                    "§7무기는 9번 칸 — 장비 칸의 무기를 들어요",
-                    "")),
+                    "§fShift + F §7→ §b장비",
+                    "§7가방의 것을 누르면 입어요",
+                    "§b갑옷 §7= 방어력 · 체력",
+                    "§6장신구 §7= 스탯 (반지 · 목걸이)",
+                    "§7무기는 9번 칸")),
             new Page("relic", "아티팩트 판", VanillaGui.Bg.BOOK_RELIC, List.of(
-                    "§fShift + F §7→ §6아티팩트 판 §7(3 × 3)",
-                    "§7가방의 아티팩트를 누르면 판에 꽂혀요",
-                    "§e같은 계열§7을 가로 · 세로로 이으면 §e단계§7가 켜져요",
-                    "§7칸마다 스탯 줄을 고르고, 켜진 패시브가 붙어요",
+                    "§fShift + F §7→ §6아티팩트 판",
+                    "§7가방의 돌을 누르면 꽂혀요",
+                    "§e같은 계열§7을 이으면 §e단계 켜짐",
+                    "§7칸마다 스탯 · 패시브",
                     "")),
             new Page("stats", "스탯 · 스탯 트리", VanillaGui.Bg.BOOK_STATS, List.of(
-                    "§c힘 §e민첩 §a체력 §b마력 §7— 레벨이 오르면 점이 생겨요",
-                    "§7메뉴 → 「스탯」에서 찍어요 (무기마다 쓰는 스탯)",
-                    "§a스탯 트리 §7— 스탯이 쌓이면 칸 · 갈래가 열려요",
-                    "§7잘못 찍었으면 스탯 쪽에서 초기화",
+                    "§c힘 §e민첩 §a체력 §b마력",
+                    "§7레벨이 오르면 점 → 「스탯」",
+                    "§a스탯 트리 §7— 쌓이면 열려요",
+                    "§7잘못 찍었으면 초기화",
                     "")),
             new Page("board", "의뢰 게시판", VanillaGui.Bg.BOOK_BOARD, List.of(
-                    "§7섬마다 마을 이동 지점 곁에 §a의뢰 게시판",
-                    "§6한 번 의뢰 §7— 그 섬 몬스터 · 보스 (끝내면 사라짐)",
-                    "§a반복 의뢰 §7둘 — 전리품 모으기 (10분마다 다시)",
-                    "§7레벨이 모자라면 게시판 의뢰로 채워요",
+                    "§7섬마다 마을의 §a의뢰 게시판",
+                    "§6한 번 의뢰 §7— 몬스터 · 보스",
+                    "§a반복 의뢰 §7— 10분마다",
+                    "§7레벨이 모자라면 게시판!",
                     "")),
             new Page("travel", "이동", VanillaGui.Bg.BOOK_TRAVEL, List.of(
-                    "§e①§f 이동 지점 §7— 섬마다 있는 빛나는 돌",
-                    "§e②§f 섬 안 이동 §7— 메뉴 → 「이동」 (마을 · 항구 · 사냥터)",
-                    "§e③§f 항구의 §b뱃사공 §7— 세계 지도로 다른 섬",
-                    "§7길 안내 화살표는 퀘스트 창에서 켜고 꺼요",
+                    "§e1. §f이동 지점 §7(빛나는 돌)",
+                    "§e2. §f메뉴 → 「이동」 §7섬 안",
+                    "§e3. §f항구 §b뱃사공 §7→ 다른 섬",
+                    "§7길 안내는 퀘스트 창에서",
                     "")),
             new Page("boss", "보스 제단", VanillaGui.Bg.BOOK_BOSS, List.of(
-                    "§7원 안에서 도전하면 §c결계§7가 닫혀요",
-                    "§7파티가 있으면 파티원 모두 원 안에서",
-                    "§6재사용 대기는 사람마다 §7— 잡은 사람만 기다려요",
-                    "§7기다리는 사람은 도와줘도 그 싸움 보상이 없어요",
+                    "§7원 안에서 도전 → §c결계",
+                    "§7파티는 모두 원 안에서",
+                    "§6재사용 대기는 사람마다",
+                    "§7대기 중엔 도와도 보상 없음",
                     "")),
             new Page("people", "사람과 함께", VanillaGui.Bg.BOOK_PEOPLE, List.of(
-                    "§7다른 플레이어를 §fShift + 우클릭 §7(일반 모드)",
-                    "§b친구 · §a파티 · §c결투 · §6거래 §7창이 열려요",
-                    "§7파티로 보스를 잡으면 기여도대로 덤",
-                    "§7/파티 · /친구 명령어도 있어요",
+                    "§7사람을 §fShift + 우클릭",
+                    "§b친구 · §a파티 · §c결투 · §6거래",
+                    "§7파티로 잡으면 덤 보상",
+                    "§7/파티 · /친구 도 있어요",
                     "")),
             new Page("market", "장터 · 뽑기 · 창고", VanillaGui.Bg.BOOK_MARKET, List.of(
-                    "§6장터 §7— 다른 사람이 올린 물건을 사고팔기",
-                    "§d뽑기 §7— 뽑기권으로 룬 뽑기",
-                    "§b창고 §7— 큰 상자 여러 개 (늘릴 수 있어요)",
-                    "§c쓰레기통 §7— 넣고 닫으면 지워져요",
-                    "§7모두 Shift + F 메뉴 홈에서")));
+                    "§6장터 §7— 사고팔기",
+                    "§d뽑기 §7— 뽑기권으로 룬",
+                    "§b창고 §7— 큰 상자 (늘림)",
+                    "§c쓰레기통 §7— 넣고 닫으면 삭제",
+                    "§7모두 메뉴 홈에서")));
 
     /** 목록 칸 차례 (tools/guide_book.py INDEX 와 같음) · 칸 (줄 0 · 2 · 4 × 칸 0 · 2 · 5 · 7 — 둘 × 둘) */
     static final List<String> INDEX = List.of("smith", "smith_more", "runesmith", "runes", "equip", "relic", "stats", "board", "travel", "boss", "people",
@@ -175,6 +176,15 @@ public final class HelpBook {
                 .withHoverEvent(new HoverEvent.ShowText(Component.literal("§f누르면 그림 안내서가 열려요"))));
     }
 
+    /** 쪽 → 연출 (TheaterScenes — 없으면 null) */
+    static String sceneOf(String page) {
+        return switch (page == null ? "" : page) {
+            case "smith", "smith_more" -> TheaterScenes.SMITH;
+            case "equip" -> TheaterScenes.EQUIP;
+            default -> null;
+        };
+    }
+
     public static final class Gui extends SimpleGui {
         final ServerPlayer sp;
         Page at;
@@ -220,13 +230,28 @@ public final class HelpBook {
                 VanillaTalk.smallText(t, X, LINE_D[3], "§7처음 튜토리얼은 §f/튜토리얼", VanillaGui.CREAM, RIGHT - X);
             } else {
                 int n = INDEX.indexOf(at.id());
+                String scene = sceneOf(at.id());
                 t.text(X, 0, at.title(), VanillaGui.GOLD);
-                t.right(RIGHT, 0, (n + 1) + "/" + INDEX.size(), VanillaGui.MUTED);
+                t.right(RIGHT, 0, scene != null ? "▶ 연출" : (n + 1) + "/" + INDEX.size(), scene != null ? VanillaGui.GOLD : VanillaGui.MUTED);
                 for (int i = 0; i < at.lines().size() && i < LINE_D.length; i++) {
                     VanillaTalk.smallText(t, X, LINE_D[i], at.lines().get(i), VanillaGui.CREAM, RIGHT - X);
                 }
-                // 그림 판 칸: 설명 상자 없는 빈 칸 (누르면 아무것도 안 함)
-                for (int i = 0; i < 54; i++) setSlot(i, new SimpleGuiElement(VanillaTalk.hidden(mmorpg.fabric.ui.UiIcons.blank()), (a, b, c, d) -> {}));
+                if (scene != null) {
+                    // 2026-12-24 (2) 그림 판을 누르면 연출 (TheaterScenes — 다시 볼 때는 Shift 로 건너뜀)
+                    GuiElement.ClickCallback play = (idx, type, action, g) -> {
+                        if (!type.isLeft && !type.isRight) return;
+                        close();
+                        Tasks.later(2, () -> {
+                            if (!sp.isRemoved()) TheaterScenes.play(sp, scene, null);
+                        });
+                    };
+                    ItemStack st = VanillaGui.named(mmorpg.fabric.ui.UiIcons.blank(), "§e▶ 연출로 보기", List.of("§7움직이는 장면으로 보여 줘요", "§8다시 볼 때는 Shift 로 건너뜀"));
+                    for (int i = 0; i < 45; i++) setSlot(i, new SimpleGuiElement(st, play));
+                    for (int i = 45; i < 54; i++) setSlot(i, new SimpleGuiElement(VanillaTalk.hidden(mmorpg.fabric.ui.UiIcons.blank()), (a, b, c, d) -> {}));
+                } else {
+                    // 그림 판 칸: 설명 상자 없는 빈 칸 (누르면 아무것도 안 함)
+                    for (int i = 0; i < 54; i++) setSlot(i, new SimpleGuiElement(VanillaTalk.hidden(mmorpg.fabric.ui.UiIcons.blank()), (a, b, c, d) -> {}));
+                }
             }
             boolean page = at != null;
             t.center(16, BAR_D, "◀", page ? VanillaGui.CREAM : VanillaGui.DIM);
