@@ -360,7 +360,8 @@ public final class TheaterScenes {
         });
 
         shots.add(shot(st, v(5.2, 3.1, 7.0), v(3.6, 2.4, 5.4), v(0.3, 1.0, -0.8), v(0.0, 1.05, -0.5), 50));
-        shots.add(shot(st, v(2.9, 2.0, 3.3), v(2.0, 1.8, 2.6), v(1.0, 1.35, 0.6), v(0.15, 1.4, 0.0), 70));
+        // (내 모습 배우 뒤 머리가 화면을 가리지 않게 — CI 51531309073 영상: 배우 옆을 지나 앞에서)
+        shots.add(shot(st, v(1.0, 2.2, 3.9), v(0.6, 1.95, 3.1), v(1.1, 1.3, 0.6), v(0.2, 1.4, 0.0), 70));
         shots.add(shot(st, v(0.9, 0.9, 2.3), v(0.3, 1.0, 2.1), v(-0.4, 1.3, 0.0), v(-0.25, 1.25, 0.0), 56));
         shots.add(shot(st, v(0.0, 1.75, 2.9), v(0.0, 2.05, 2.35), v(0, 1.55, 0), v(0, 1.95, 0), 68));
         shots.add(shot(st, v(-1.9, 2.0, 2.4), v(-1.4, 1.85, 2.9), v(1.4, 1.4, 1.0), v(2.1, 1.4, 1.3), 40));
@@ -668,16 +669,16 @@ public final class TheaterScenes {
         plus.hide(96, 4);
         mouse.hide(96, 4);
         // 사람 창: 이름 판 · 그림 넷 (친구 · 파티 · 결투 · 거래)
-        Prop card = st.text("§f§l모험가 미르\n§7Lv.12 · 전사", fx, 2.7, z, 0);
+        Prop card = st.text("§f§l모험가 미르\n§7Lv.12 · 전사", fx, 3.0, z, 0);
         if (card.e instanceof eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement td) td.setBackground(0xC0141824);
         card.show(76, 6, 0.9);
         String[][] icons = {{"person", "§b친구"}, {"shield_emblem", "§a파티"}, {"sword_emblem", "§c결투"}, {"price_tag", "§6거래"}};
         List<Prop> ic = new ArrayList<>();
         for (int i = 0; i < icons.length; i++) {
             double ix = fx - 0.9 + i * 0.6;
-            Prop p = st.item(Mmorpg.NS + ":icon/" + icons[i][0], fx, 2.0, z + 0.3, 0).billboard();
-            p.show(84 + i * 6, 6, 0.45).move(84 + i * 6, 8, ix, 2.05, z + 0.3, Ease.OUT);
-            Prop label = st.text(icons[i][1], ix, 1.75, z + 0.3, 0);
+            Prop p = st.item(Mmorpg.NS + ":icon/" + icons[i][0], fx, 2.3, z + 0.3, 0).billboard();
+            p.show(84 + i * 6, 6, 0.45).move(84 + i * 6, 8, ix, 2.4, z + 0.3, Ease.OUT);
+            Prop label = st.text(icons[i][1], ix, 2.12, z + 0.3, 0);
             label.show(88 + i * 6, 5, 0.8);
             int ti = 84 + i * 6;
             st.on(ti, () -> st.sound("entity.item.pickup", fx, 2, z, 0.5, 1.2 + Math.random() * 0.4));
