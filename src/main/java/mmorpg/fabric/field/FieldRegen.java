@@ -20,6 +20,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 
 /**
+ * 2026-12-24 4판 (플레이 피드백 "일반 몬스터 사냥터 늘리기 and 평지 사냥터로" · 카드 "세계 다시 만들기"): 늘린 사냥터 · 평지 사냥터 (field.json r 21) 는 새로 만드는
+ * 청크에만 생기므로 3판과 같이 섬 모두를 다시 만듦. 레벨 · 아이템 · 퀘스트는 그대로.
+ * <p>
  * 2026-12-23 3판 (사용자 "섬 위치도 너무 직선으로 되어 있음 약간 퍼져 있어도 될듯" · 카드 "이대로 옮김" — field.json 섬 자리를 흩음): 모든 섬이 옮겨져 옛 청크가
  * 맞지 않으므로 겉 세계의 지역 파일을 모두 지워 섬 모두를 새로 만듦 · 모든 섬의 준비 표시 · 제단 · 사냥터 · 세계수 기록 · 메인 NPC 기록을 지움 · 들어오는 사람은
  * 모두 시작 자리로 (한 번). 레벨 · 아이템 · 퀘스트 (플레이어 속성) 는 그대로.
@@ -33,8 +36,8 @@ import net.minecraft.world.level.storage.LevelResource;
 public final class FieldRegen {
     private FieldRegen() {}
 
-    /** 섬 맵 판 (1 = 옛 마을 · 2 = 한마당 — 섬 전체가 마을 · 3 = 섬 자리를 흩음 — 모든 섬을 다시 만듦) */
-    static final String GEN = "3";
+    /** 섬 맵 판 (1 = 옛 마을 · 2 = 한마당 — 섬 전체가 마을 · 3 = 섬 자리를 흩음 — 모든 섬을 다시 만듦 · 4 = 평지 사냥터 — 모든 섬을 다시 만듦) */
+    static final String GEN = "4";
     static final String MARK_FILE = "rpg_midgard_gen.txt";
     static final String PLAYER_KEY = "rpg:midgard_gen";
     static final String[] REGIONS = {"r.-1.-1.mca", "r.-1.0.mca", "r.0.-1.mca", "r.0.0.mca"};
@@ -68,7 +71,7 @@ public final class FieldRegen {
                 for (String sub : new String[] {"region", "entities", "poi"}) {
                     Path dir = dim.resolve(sub);
                     if (!Files.isDirectory(dir)) continue;
-                    // 3판: 섬 모두 (r.*.mca 모두) — 2판은 시작 섬 넷 (REGIONS)
+                    // 3 · 4판: 섬 모두 (r.*.mca 모두) — 2판은 시작 섬 넷 (REGIONS)
                     try (java.util.stream.Stream<Path> files = Files.list(dir)) {
                         for (Path f : files.filter(q -> q.getFileName().toString().matches("r\\.-?\\d+\\.-?\\d+\\.mca")).toList()) {
                             if (Files.deleteIfExists(f)) n++;
@@ -167,7 +170,7 @@ public final class FieldRegen {
         Mmorpg.LOG.info("[field] world regen: all islands reset (setup · altars · hunt zones · world trees), {} main NPC records forgotten", forgot);
     }
 
-    /** 다시 들어온 사람: 시작 자리로 (한 번 — 3판은 섬 모두가 옮겨져 어디에 있었든) */
+    /** 다시 들어온 사람: 시작 자리로 (한 번 — 3 · 4판은 섬 모두를 다시 만들어 어디에 있었든) */
     private static void onJoin(ServerPlayer sp) {
         if (sp == null || sp.isRemoved()) return;
         if (GEN.equals(Props.get(sp, PLAYER_KEY))) return;
