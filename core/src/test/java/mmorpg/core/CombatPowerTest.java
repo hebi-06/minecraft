@@ -43,7 +43,8 @@ public final class CombatPowerTest {
         double attack = w.damage() * Combat.powerMultiplier(Combat.withWeaponInt(s, w, enh), w, enh) * (StatRoles.isMagicBasic(w, null) ? StatRoles.magicMult() : 1);
         double vit = Stats.get(s, "vit");
         double red = w.type().equals("shield") ? Math.min(SHIELD.num("passiveCap"), w.passive() + vit * SHIELD.num("passivePerVit")) : 0;
-        return new CombatPower.Spec(attack, Combat.critChanceOf(w, s, 0), Combat.critMultOf(w, s, 0), 0, 0, Hp.maxHpOf(lv, vit), red, 0, 0);
+        // 2026-12-24 레벨별 체력 계수 (LevelScale — 서버 RpgHealth.maxHpOf 와 같게)
+        return new CombatPower.Spec(attack, Combat.critChanceOf(w, s, 0), Combat.critMultOf(w, s, 0), 0, 0, Hp.maxHpOf(lv, vit) * LevelScale.of(lv), red, 0, 0);
     }
 
     private static CombatPower.Spec with(CombatPower.Spec s, int field, double v) {
@@ -112,7 +113,8 @@ public final class CombatPowerTest {
         CombatPower.Spec late = new CombatPower.Spec(t.attack() * 1.3, Combat.critChanceOf(top, caps.getOrDefault("crit", 50.0) / 100), t.critMult() + 0.5, 20,
                 caps.getOrDefault("cdr", 40.0), t.maxHp() + 100, caps.getOrDefault("def", 40.0) / 100, 20, caps.getOrDefault("speed", 40.0));
         long end = CombatPower.of(late);
-        check(end >= 30000 && end <= 300000, "late cp " + end);
+        // 2026-12-24 레벨 계수: 공격 (무기 40렙 ×38) · 체력 (×250) 이 커져 끝은 수백만 ~ 천만대 (예전 3만 ~ 30만)
+        check(end >= 3_000_000 && end <= 30_000_000, "late cp " + end);
         System.out.println("  처음 " + early + " · 끝 " + end);
 
         // 2026-12-23 맨손 몫 (bareBase · armed — 사용자 "무기를 끼면 갑자기 전투력이 확 높아짐"): 무기 없이도 0 이 아니고, 무기를 끼면 무기만큼만 오름

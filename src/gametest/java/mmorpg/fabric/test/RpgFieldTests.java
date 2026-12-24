@@ -154,10 +154,12 @@ public final class RpgFieldTests {
         mmorpg.fabric.field.WorldMap.Island thunder = mmorpg.fabric.field.WorldMap.island("thunder");
         mmorpg.fabric.Props.set(sp, "rpg:cp_best", "1500");
         sp.experienceLevel = 20;
-        h.assertTrue(mmorpg.fabric.field.WorldMap.bestCp(sp) < thunder.cp() && mmorpg.fabric.field.WorldMap.check(sp) == 0
-                && !mmorpg.fabric.field.WorldMap.unlocked(sp, thunder), "level 20 · CP 1,500: thunder locked (needs " + thunder.cp() + ")");
-        mmorpg.fabric.Props.set(sp, "rpg:cp_best", String.valueOf(thunder.cp()));
-        h.assertTrue(mmorpg.fabric.field.WorldMap.check(sp) == 1 && mmorpg.fabric.field.WorldMap.unlocked(sp, thunder), "CP " + thunder.cp() + ": thunder open");
+        // 2026-12-24 드는 전투력 = 적은 값 × 섬 레벨의 계수 (WorldMap.needCp)
+        long thunderCp = mmorpg.fabric.field.WorldMap.needCp(thunder);
+        h.assertTrue(mmorpg.fabric.field.WorldMap.bestCp(sp) < thunderCp && mmorpg.fabric.field.WorldMap.check(sp) == 0
+                && !mmorpg.fabric.field.WorldMap.unlocked(sp, thunder), "level 20 · CP 1,500: thunder locked (needs " + thunderCp + ")");
+        mmorpg.fabric.Props.set(sp, "rpg:cp_best", String.valueOf(thunderCp));
+        h.assertTrue(mmorpg.fabric.field.WorldMap.check(sp) == 1 && mmorpg.fabric.field.WorldMap.unlocked(sp, thunder), "CP " + thunderCp + ": thunder open");
         h.assertTrue(mmorpg.fabric.field.WorldMap.island(desert.island()) != null && mmorpg.fabric.field.WorldMap.island("serpent").id().equals("tides"), "islands");
         // 안개: 마을 섬 가운데에서 동쪽으로 — push 밖 첫 칸 · back 밖 첫 칸
         double xPush = Double.NaN;

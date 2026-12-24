@@ -157,14 +157,14 @@ public final class StatRolesTest {
                 && sw.statText().equals("힘 (물리)"), "stat text with growth " + mg.statText() + " / " + wa.statText());
 
         // 직업 위력 P = 레벨 기본값 × (1 + 계수 스탯 × rate) — 다른 스탯 (민첩 포함) 은 위력에 안 셈
-        check(near(Jobs.power(sw, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)) && near(Jobs.power(sw, stats(0, 125, 125, 125)), 12), "swordsman str only");
-        check(near(Jobs.power(as, stats(105, 20, 0, 0)), 12 * (1 + 105 * 0.015)) && near(Jobs.power(as, stats(0, 125, 0, 0)), 12), "assassin: dex adds no power");
-        check(near(Jobs.power(gu, stats(0, 0, 0, 125)), 12 * (1 + 125 * 0.015)) && near(Jobs.power(gu, stats(125, 0, 0, 0)), 12), "guardian vit");
-        check(near(Jobs.power(dk, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)) && near(Jobs.power(dk, stats(0, 0, 0, 125)), 12), "darkknight (invert) str");
-        check(near(Jobs.power(pa, stats(0, 0, 0, 125)), 12 * (1 + 125 * 0.015)) && near(Jobs.power(ty, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)), "paladin vit · tyrant str");
-        check(near(Jobs.power(pr, stats(0, 0, 125, 0)), 42) && near(Jobs.power(wl, stats(0, 0, 125, 0)), 42)
-                && near(Jobs.power(wl, stats(125, 0, 0, 0)), 12), "priest int · warlock int (2026-12-23 마력 직업)");
-        check(near(Jobs.power(mg, stats(0, 0, 125, 0)), 42) && near(Jobs.power(sb, stats(0, 0, 125, 0)), 42), "mage · spellblade int 2%");
+        check(near(rawJob(sw, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)) && near(rawJob(sw, stats(0, 125, 125, 125)), 12), "swordsman str only");
+        check(near(rawJob(as, stats(105, 20, 0, 0)), 12 * (1 + 105 * 0.015)) && near(rawJob(as, stats(0, 125, 0, 0)), 12), "assassin: dex adds no power");
+        check(near(rawJob(gu, stats(0, 0, 0, 125)), 12 * (1 + 125 * 0.015)) && near(rawJob(gu, stats(125, 0, 0, 0)), 12), "guardian vit");
+        check(near(rawJob(dk, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)) && near(rawJob(dk, stats(0, 0, 0, 125)), 12), "darkknight (invert) str");
+        check(near(rawJob(pa, stats(0, 0, 0, 125)), 12 * (1 + 125 * 0.015)) && near(rawJob(ty, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)), "paladin vit · tyrant str");
+        check(near(rawJob(pr, stats(0, 0, 125, 0)), 42) && near(rawJob(wl, stats(0, 0, 125, 0)), 42)
+                && near(rawJob(wl, stats(125, 0, 0, 0)), 12), "priest int · warlock int (2026-12-23 마력 직업)");
+        check(near(rawJob(mg, stats(0, 0, 125, 0)), 42) && near(rawJob(sb, stats(0, 0, 125, 0)), 42), "mage · spellblade int 2%");
 
         // 평타의 스탯: 직업 무기면 직업 계수 스탯, 아니면 무기 종류의 스탯 (완드 · 홀 · 마검 마력, 방패 · 망치 체력, 나머지 힘)
         check(StatRoles.basicStat(shield, gu).equals("vit") && StatRoles.basicStat(shield, dk).equals("str") && StatRoles.basicStat(shield, null).equals("vit")
@@ -186,7 +186,7 @@ public final class StatRolesTest {
         check(near(Combat.statMultiplier(stats(89, 0, 0, 36), axe), 1 + 89 * 0.015), "axe without job = str (vit = max hp only)");
         // 홀 평타 1.5% (basicPer — 사제 · 세인트 마력, 워록 힘): 직업 스킬 · 룬은 그대로
         check(near(StatRoles.basicPer(scepter, "int"), 0.015) && near(Combat.statMultiplier(stats(0, 0, 125, 0), scepter, pr), 1 + 125 * 0.015)
-                && near(Combat.statMultiplier(stats(0, 0, 125, 0), scepter, wl), 1 + 125 * 0.015) && near(Jobs.power(pr, stats(0, 0, 125, 0)), 42), "scepter basic 1.5% · priest P 42");
+                && near(Combat.statMultiplier(stats(0, 0, 125, 0), scepter, wl), 1 + 125 * 0.015) && near(rawJob(pr, stats(0, 0, 125, 0)), 42), "scepter basic 1.5% · priest P 42");
         check(near(StatRoles.basicPer(hammer, "vit"), 0.005) && near(StatRoles.basicPer(sword, "str"), 0.015) && near(StatRoles.basicPer(wand, "int"), 0.02), "basic per point");
 
         // 치명 확률: 물리 평타 = add + 민첩, 마법 평타 (마력 계수 직업의 무기 · 직업 없이 든 완드 · 홀 · 마검) = 0
@@ -200,9 +200,9 @@ public final class StatRolesTest {
         int fams = 0;
         for (String fam : Runes.FAMILY_ORDER) {
             fams++;
-            check(near(Runes.runePower(stats(125, 0, 0, 0), fam), 42) && near(Runes.runePower(stats(0, 0, 125, 0), fam), 42)
-                    && near(Runes.runePower(stats(0, 0, 0, 0), fam), 42) && near(Runes.runePower(stats(31, 31, 31, 32), fam, sword), 42), fam + " rune power 42 at 40");
-            check(near(Runes.runePower(stats(30, 5, 0, 0, 10), fam), 6 * 1.7), fam + " rune power at 10");
+            check(near(rawRune(stats(125, 0, 0, 0), fam), 42) && near(rawRune(stats(0, 0, 125, 0), fam), 42)
+                    && near(rawRune(stats(0, 0, 0, 0), fam), 42) && near(rawRune(stats(31, 31, 31, 32), fam, sword), 42), fam + " rune power 42 at 40");
+            check(near(rawRune(stats(30, 5, 0, 0, 10), fam), 6 * 1.7), fam + " rune power at 10");
             check(near(Runes.supportScale(stats(0, 125, 0, 0), fam), 1 + 125 * 0.02 * 0.5) && near(Runes.supportScale(stats(0, 0, 0, 0), fam), 1 + 125 * 0.02 * 0.5),
                     fam + " support scale by level");
         }
@@ -257,5 +257,20 @@ public final class StatRolesTest {
         System.out.println("StatRolesTest: " + ok + " ok, " + BAD.size() + " bad");
         for (String b : BAD) System.out.println("  BAD " + b);
         if (!BAD.isEmpty()) System.exit(1);
+    }
+
+    /** 2026-12-24 레벨 계수 (LevelScale) 를 뺀 직업 위력 — 예전 기댓값 (40렙 12 × …) 과 견줌 */
+    private static double rawJob(Jobs.Job j, Map<String, Double> s) {
+        return Jobs.power(j, s) / LevelScale.of(s.getOrDefault("lvmax", 0.0));
+    }
+
+    /** 2026-12-24 레벨 계수를 뺀 룬 위력 */
+    private static double rawRune(Map<String, Double> s, String fam) {
+        return Runes.runePower(s, fam) / LevelScale.of(s.getOrDefault("lvmax", 0.0));
+    }
+
+    /** 2026-12-24 레벨 계수를 뺀 룬 위력 (무기 w) */
+    private static double rawRune(Map<String, Double> s, String fam, Weapon w) {
+        return Runes.runePower(s, fam, w) / LevelScale.of(s.getOrDefault("lvmax", 0.0));
     }
 }

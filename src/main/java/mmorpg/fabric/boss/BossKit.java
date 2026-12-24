@@ -305,12 +305,13 @@ public final class BossKit {
         if (src == null || src.isRemoved() || !okTarget(target) || !(amount > 0)) return false;
         markOwn(target, src);
         if (!o.truthy("directional")) RpgCombat.markNoBlock(target);
-        double dmg = amount * enc.dmgMult;
+        // 2026-12-24 레벨 계수 (core LevelScale): 설정의 피해 × 그 보스 레벨의 계수 (맞는 사람의 체력도 그 사람 레벨의 계수 — 같은 레벨이면 예전과 같은 몫)
+        double dmg = amount * enc.dmgMult * mmorpg.core.LevelScale.of(enc.def == null ? 1 : enc.def.numOr("level", 1));
         boolean ok;
         try {
             ServerLevel level = target.level();
             boolean none = o.truthy("noSource");
-            ok = target.hurtServer(level, source(level, none ? null : src, o.str("cause", none ? "fallingBlock" : "entityAttack")), (float) dmg);
+            ok = mmorpg.fabric.RpgHealth.scaled(() -> target.hurtServer(level, source(level, none ? null : src, o.str("cause", none ? "fallingBlock" : "entityAttack")), (float) dmg));
         } catch (RuntimeException e) {
             LOG.warn("[mmorpg] boss hit", e);
             ok = false;

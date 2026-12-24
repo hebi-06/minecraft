@@ -314,7 +314,9 @@ public final class WeaponsMoreTest {
                 Weapon w = Weapons.weaponFrom(type, lvs[i], "transcend");
                 check(w != null && !w.legacy() && w.level() == lvs[i], type + " transcend " + lvs[i]);
                 if (w == null || w40 == null) continue;
-                check(Math.abs(w.damage() - w40.damage() * base[i] / 12) <= 0.1 + 1e-9, type + " " + lvs[i] + " damage " + w.damage() + " (40렙 " + w40.damage() + ")");
+                // 2026-12-24 × 레벨 계수 (LevelScale — 그 무기 레벨)
+                double want = w40.damage() * base[i] / 12 * LevelScale.of(lvs[i]) / LevelScale.of(40);
+                check(Math.abs(w.damage() - want) <= 0.1 + want * 1e-3, type + " " + lvs[i] + " damage " + w.damage() + " (40렙 " + w40.damage() + " · 바람 " + want + ")");
                 check(w.critChance() == w40.critChance() && w.critMult() == w40.critMult() && w.passive() == w40.passive() && w.block() == w40.block(),
                         type + " " + lvs[i] + " crit · shield = 40렙");
                 double sum = 0;
@@ -346,8 +348,11 @@ public final class WeaponsMoreTest {
                 "hero 40 · common 40 stay");
         check(Weapons.parseWeapon("rpg:sword_l45_hero") == null || Weapons.parseWeapon("rpg:sword_l45_hero").legacy(), "hero 45 is not a weapon");
         // 룬 · 직업 스킬의 레벨 기본값은 40렙 값 (12) 에서 멈춤 — 올린 무기의 기본 피해 표 (LEVEL_DAMAGE 45 ~ 60) 를 쓰지 않음
-        check(Runes.runeLevelBase(40) == 12 && Runes.runeLevelBase(45) == 12 && Runes.runeLevelBase(60) == 12 && Runes.runeLevelBase(37.5) == 11.5,
-                "rune level base stops at 40 " + Runes.runeLevelBase(60));
+        check(Runes.runeLevelBaseRaw(40) == 12 && Runes.runeLevelBaseRaw(45) == 12 && Runes.runeLevelBaseRaw(60) == 12 && Runes.runeLevelBaseRaw(37.5) == 11.5,
+                "rune level base stops at 40 " + Runes.runeLevelBaseRaw(60));
+        // 2026-12-24 레벨 계수: 룬 · 직업 스킬의 레벨 기본값 = 그 값 × 내 레벨의 계수 (60렙 12 × 250)
+        check(Math.abs(Runes.runeLevelBase(60) - 12 * LevelScale.of(60)) < 1e-6 && Math.abs(Runes.runeLevelBase(1) - Runes.runeLevelBaseRaw(1)) < 1e-9,
+                "rune level base × level scale " + Runes.runeLevelBase(60));
         // 60렙 초월 칼 (힘 185) 의 평타 한 번 = 40렙 × 16 / 12
         Weapon s60 = Weapons.weaponFrom("sword", 60, "transcend");
         check(s60 != null && s60.reqs().size() == 1 && s60.reqs().get(0).value() == 160, "sword 60 reqs " + (s60 == null ? null : s60.reqs()));

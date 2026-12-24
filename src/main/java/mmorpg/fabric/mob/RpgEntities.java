@@ -37,7 +37,7 @@ public final class RpgEntities {
     private RpgEntities() {}
 
     /** 자바 최대 체력 상한 (베드락은 상한 없음). 0.35.0 헬 (1,400,000) 을 위해 100만 → 1000만 (float 체력 — 1000만에서도 1 단위가 정확함) */
-    public static final double MAX_HEALTH_CAP = 10_000_000;
+    public static final double MAX_HEALTH_CAP = 2_000_000_000; // 2026-12-24 레벨 계수 (헬 53만 × 207 × 파티 몫) — 예전 1,000만
 
     private static final Map<String, EntityType<? extends BedrockMob>> TYPES = new LinkedHashMap<>();
     private static final Map<String, Item> EGGS = new LinkedHashMap<>();
@@ -104,10 +104,23 @@ public final class RpgEntities {
      */
     public static final double SEAT_LIFT = 0.13;
 
+    /**
+     * 2026-12-24 처음 최대 체력: 몬스터는 규칙 MONSTERS 의 hp (레벨 계수 · 일반 몬스터 ×1.5 — core Rules 가 바꾼 값, 엔티티 정의와 예전 값이 같음),
+     * 그 밖은 엔티티 정의 그대로 (보스 · 소품은 Bosses 가 나올 때 맞춤)
+     */
+    static double healthOf(MobData.Def d) {
+        if (d.id() != null && d.id().startsWith("rpg:")) {
+            mmorpg.core.Obj mons = mmorpg.core.Rules.get().root().objOrNull("MONSTERS");
+            mmorpg.core.Obj m = mons == null ? null : mons.objOrNull(d.id().substring(4));
+            if (m != null && m.has("hp") && m.has("level")) return m.num("hp");
+        }
+        return d.health();
+    }
+
     /** 기본 속성 (최대 체력 · 이동 · 따라오는 거리 · 밀치기 저항 · 크기, 탈것은 뛰는 힘 · 걸어 오르는 높이) */
     static AttributeSupplier.Builder attributes(MobData.Def d) {
         AttributeSupplier.Builder b = Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, Math.min(MAX_HEALTH_CAP, Math.max(1, d.health())))
+                .add(Attributes.MAX_HEALTH, Math.min(MAX_HEALTH_CAP, Math.max(1, healthOf(d))))
                 .add(Attributes.MOVEMENT_SPEED, d.movement())
                 .add(Attributes.FOLLOW_RANGE, d.follow())
                 .add(Attributes.KNOCKBACK_RESISTANCE, d.knockback())

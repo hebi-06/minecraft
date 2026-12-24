@@ -1037,13 +1037,13 @@ public final class GearAdmin {
     static double fromShown(ServerPlayer sp, String kind, double v) {
         if (!ArmorGear.hpUnit(kind) || !mmorpg.core.Units.on()) return v;
         Target t = sp == null ? null : targetOf(sp.getMainHandItem());
-        return v / mmorpg.core.Units.mult(t == null ? mmorpg.core.Units.TO : t.level());
+        return v / mmorpg.core.LevelScale.of(t == null ? mmorpg.core.LevelScale.TO : t.level()); // 2026-12-24 레벨 계수 (그 장비 레벨 — Units.flat 과 같게)
     }
 
     /** 2026-12-23 저장 값 → 명령어 값 (보이는 단위 — 그 장비 레벨) */
     static double toShown(Target t, String kind, double v) {
         if (!ArmorGear.hpUnit(kind) || !mmorpg.core.Units.on()) return v;
-        double s = v * mmorpg.core.Units.mult(t == null ? mmorpg.core.Units.TO : t.level());
+        double s = v * mmorpg.core.LevelScale.of(t == null ? mmorpg.core.LevelScale.TO : t.level());
         return s >= 100 ? Math.round(s) : Js.round(s * 10) / 10;
     }
 

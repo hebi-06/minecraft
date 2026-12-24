@@ -303,9 +303,9 @@ public final class JobsTest {
         check(re.trait().max() == 10 && re.trait().def().num("kill") == 3 && near(re.trait().def().num("speedPer"), 0.01) && near(re.trait().def().num("leechPer"), 0.001),
                 "혼 10 · 처치 +3 · 이동 1% · 흡혈 0.1%");
         // 2026-12-05 스탯 역할 2판 (StatRoles): 물리 직업의 위력 = 힘 계수만 (1당 1.5% — 민첩은 치명타 · 위력에 안 셈)
-        check(near(Jobs.power(as, Map.of("str", 125.0, "lvmax", 40.0)), 12 * (1 + 125 * 0.015)) && near(Jobs.power(as, Map.of("dex", 125.0, "lvmax", 40.0)), 12)
-                && near(Jobs.power(la, Map.of("str", 89.0, "dex", 36.0, "lvmax", 40.0)), 12 * (1 + 89 * 0.015))
-                && near(Jobs.power(re, Map.of("str", 70.0, "dex", 55.0, "lvmax", 40.0)), 12 * (1 + 70 * 0.015)), "assassin · lancer · reaper P (힘 계수)");
+        check(near(rawPower(as, Map.of("str", 125.0, "lvmax", 40.0)), 12 * (1 + 125 * 0.015)) && near(rawPower(as, Map.of("dex", 125.0, "lvmax", 40.0)), 12)
+                && near(rawPower(la, Map.of("str", 89.0, "dex", 36.0, "lvmax", 40.0)), 12 * (1 + 89 * 0.015))
+                && near(rawPower(re, Map.of("str", 70.0, "dex", 55.0, "lvmax", 40.0)), 12 * (1 + 70 * 0.015)), "assassin · lancer · reaper P (힘 계수)");
         // 0.30.0 성기사 · 사제 · 수호기사: 부분 합 = 배율 합 (성기사 ×1.1 · 사제 ×0.6 · 수호기사 ×0.8)
         check(near(pa.skill(0).num("wave", 0) + pa.skill(0).num("bolt", 0), 5.5) && near(pa.skill(1).num("ram", 0), 3.3), "뇌격 강타 3 + 2.5 · 신념의 돌진 3.3");
         check(near(pa.skill(2).num("ring", 0) * pa.skill(2).def().list("radii").size(), 9.9), "뇌진 3.3 × 고리 3");
@@ -340,7 +340,7 @@ public final class JobsTest {
         // 2026-12-05 스탯 역할 2판: 탱커 (성기사 · 수호기사) = 체력 계수 1.5%, 힐러 (사제) = 마력 계수 2% — 반전 2차 (타이런트 · 다크 나이트 · 워록) 는 힘 계수
         Map<String, Double> pa40 = Map.of("vit", 89.0, "str", 36.0, "lvmax", 40.0), pr40 = Map.of("int", 89.0, "vit", 36.0, "lvmax", 40.0),
                 gu40 = Map.of("vit", 125.0, "lvmax", 40.0);
-        check(near(Jobs.power(pa, pa40), 12 * (1 + 89 * 0.015)) && near(Jobs.power(pr, pr40), 12 * (1 + 89 * 0.02)) && near(Jobs.power(gu, gu40), 12 * (1 + 125 * 0.015)),
+        check(near(rawPower(pa, pa40), 12 * (1 + 89 * 0.015)) && near(rawPower(pr, pr40), 12 * (1 + 89 * 0.02)) && near(rawPower(gu, gu40), 12 * (1 + 125 * 0.015)),
                 "paladin · priest · guardian P (체력 · 마력 계수)");
         check(StatRoles.coefStat(Jobs.job("darkknight")).equals("str") && StatRoles.coefStat(Jobs.job("yggwarden")).equals("vit")
                 && StatRoles.coefStat(Jobs.job("tyrant")).equals("str") && StatRoles.coefStat(Jobs.job("thunderlord")).equals("vit")
@@ -350,8 +350,8 @@ public final class JobsTest {
         check(wa.trait().max() == 100 && near(wa.trait().def().num("halfBonus"), 0.1) && near(wa.trait().def().num("fullBonus"), 0.2), "분노 0 ~ 100 · +10% · +20%");
         check(mg.trait().max() == 3 && near(mg.trait().def().num("perChain"), 0.12) && mg.trait().def().num("window") == 80, "주문 연쇄 3 · 12% · 4초");
         check(ar.trait().max() == 5 && ar.trait().def().num("life") == 160 && ar.trait().def().num("burstDelay") >= 10 && ar.trait().def().num("radius") == 2, "환영 화살 5 · 8초 · 0.5초 · 2칸");
-        check(near(Jobs.power(mg, Map.of("int", 125.0, "lvmax", 40.0)), 42) && near(Jobs.power(ar, Map.of("str", 125.0, "lvmax", 40.0)), 12 * (1 + 125 * 0.015))
-                && near(Jobs.power(mg, Map.of("str", 125.0, "lvmax", 40.0)), 12), "mage (마력 2%) · archer (힘 1.5%) P");
+        check(near(rawPower(mg, Map.of("int", 125.0, "lvmax", 40.0)), 42) && near(rawPower(ar, Map.of("str", 125.0, "lvmax", 40.0)), 12 * (1 + 125 * 0.015))
+                && near(rawPower(mg, Map.of("str", 125.0, "lvmax", 40.0)), 12), "mage (마력 2%) · archer (힘 1.5%) P");
 
         // 칸 해금 레벨: 10 · 15 · 20 · 30 · 40
         int[] unlock = {10, 15, 20, 30, 40};
@@ -363,10 +363,10 @@ public final class JobsTest {
         check(Jobs.changeLevel() == 10 && Jobs.changeSilver() == 300, "change level 10 · 300 silver");
 
         // 위력 P: 40렙 의도한 빌드 = 12 × 3.5 = 42 (모든 직업), 10렙 힘 30 = 6 × 1.6
-        check(near(Jobs.power(sw, Map.of("str", 125.0, "lvmax", 40.0)), 12 * (1 + 125 * 0.015)), "swordsman P (힘 1.5%)");
-        check(near(Jobs.power(sb, Map.of("int", 74.0, "str", 51.0, "lvmax", 40.0)), 12 * (1 + 74 * 0.02)), "spellblade (마력 직업) P = 마력만");
-        check(near(Jobs.power(Jobs.job("warrior"), Map.of("str", 89.0, "vit", 36.0, "lvmax", 40.0)), 12 * (1 + 89 * 0.015)), "warrior P (힘만 — 체력은 최대 체력)");
-        check(near(Jobs.power(sw, Map.of("str", 30.0, "dex", 99.0, "lvmax", 10.0)), 6 * (1 + 30 * 0.015)), "swordsman lv10 P (dex not counted)");
+        check(near(rawPower(sw, Map.of("str", 125.0, "lvmax", 40.0)), 12 * (1 + 125 * 0.015)), "swordsman P (힘 1.5%)");
+        check(near(rawPower(sb, Map.of("int", 74.0, "str", 51.0, "lvmax", 40.0)), 12 * (1 + 74 * 0.02)), "spellblade (마력 직업) P = 마력만");
+        check(near(rawPower(Jobs.job("warrior"), Map.of("str", 89.0, "vit", 36.0, "lvmax", 40.0)), 12 * (1 + 89 * 0.015)), "warrior P (힘만 — 체력은 최대 체력)");
+        check(near(rawPower(sw, Map.of("str", 30.0, "dex", 99.0, "lvmax", 10.0)), 6 * (1 + 30 * 0.015)), "swordsman lv10 P (dex not counted)");
         check(near(Jobs.applied(sb, Map.of("int", 74.0, "str", 51.0, "dex", 10.0)), 125), "applied = int + str");
 
         // 지속 보정 (룬과 같은 단계): 연참 t 12 → +5% · 라그나로크 t 50 → +10% · 룬 검무 장판 → +10% · 나머지 한방
@@ -1395,5 +1395,10 @@ public final class JobsTest {
         check(bolts != null && bolts.contains("단일 +15%"), "별빛 마탄 note " + bolts);
         String claw = Jobs.scaleNote(la.skill(4));
         check(claw != null && claw.contains("좁은 범위 +8%") && claw.contains("시간 +17%"), "흐레스벨그의 발톱 note " + claw);
+    }
+
+    /** 2026-12-24 레벨 계수 (LevelScale) 를 뺀 위력 — 예전 기댓값 (40렙 12 × …) 과 견줌 */
+    private static double rawPower(Jobs.Job j, java.util.Map<String, Double> s) {
+        return Jobs.power(j, s) / LevelScale.of(s.getOrDefault("lvmax", 0.0));
     }
 }

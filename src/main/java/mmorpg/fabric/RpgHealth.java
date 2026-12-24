@@ -307,7 +307,8 @@ public final class RpgHealth {
     /** 최대 체력 (hp.js maxHpOf): 기본 + 최고 레벨 보너스 + 실제 체력 스탯 + 스탯 트리 (7단계) */
     public static double maxHpOf(ServerPlayer sp) {
         RpgData d = RpgData.of(sp);
-        double base = Hp.maxHpOf(d.lvmax(), Stats.get(RpgStats.effective(sp), "vit")) + mmorpg.fabric.stattree.StatTrees.hpAdd(sp);
+        // 2026-12-24 레벨별 체력 계수 (LevelScale — 사용자 "레벨별 체력 계수를 늘리고"): (기본 + 레벨 + 체력 스탯 + 깡 체력) × 최고 레벨의 계수
+        double base = (Hp.maxHpOf(d.lvmax(), Stats.get(RpgStats.effective(sp), "vit")) + mmorpg.fabric.stattree.StatTrees.hpAdd(sp)) * mmorpg.core.LevelScale.of(d.lvmax());
         // 2026-12-04 갑옷 체력 % (부옵션) · 초월 광전 (체력 −%). 2026-12-23 아티팩트 · 장신구 체력 % (스탯 트리 hpPct — 사용자 "아티팩트는 체력 깡스탯을 %로 수정")
         double treePct = 1 + mmorpg.fabric.stattree.StatTrees.bonus(sp, "hpPct") / 100;
         return base * Math.max(0.05, maxHpMult.applyAsDouble(sp) * treePct);
@@ -370,6 +371,26 @@ public final class RpgHealth {
         if (!dead) sp.setHealth((float) hp);
     }
 
+    /** 2026-12-24 이미 레벨 계수를 곱한 피해를 넣는 중 (BossKit.bossHit — 원인 엔티티가 없는 보스 피해도) */
+    private static final ThreadLocal<int[]> SCALED_DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+
+    /** f 안에서 넣는 피해는 레벨 계수를 이미 곱한 것 (원인 없는 피해로 다시 곱하지 않음) */
+    public static boolean scaled(java.util.function.BooleanSupplier f) {
+        int[] d = SCALED_DEPTH.get();
+        d[0]++;
+        try {
+            return f.getAsBoolean();
+        } finally {
+            d[0]--;
+        }
+    }
+
+    /** 레벨 계수를 이미 곱한 피해의 원인인지 (플레이어 · RPG 몹 — 몬스터 · 보스 · 소품 · 소환물, 쏜 것은 쏜 이) */
+    static boolean rpgSource(DamageSource source) {
+        net.minecraft.world.entity.Entity a = source == null ? null : source.getEntity();
+        return a instanceof net.minecraft.world.entity.player.Player || a instanceof mmorpg.fabric.mob.BedrockMob;
+    }
+
     /** 바닐라 회복량 → RPG 회복량 (hp.js onPlayerHealBefore). LivingEntity#heal 처음 */
     public static float scaleHeal(ServerPlayer sp, float amount) {
         if (!isRpgMode(sp) || !(amount > 0)) return amount;
@@ -385,6 +406,9 @@ public final class RpgHealth {
         if (!isRpgMode(sp)) return newHealth;
         double raw = health - newHealth;
         if (!(raw > 0)) return newHealth;
+        // 2026-12-24 레벨 계수 (core LevelScale): 원인 없는 피해 (떨어짐 · 불 · 용암 · 물 · 독 · 시듦 · 폭발 · 바닐라 몹 …) = 바닐라 값 × 내 최고 레벨의 계수
+        // (예전처럼 체력의 같은 몫). 플레이어 · RPG 몹 (몬스터 · 보스 · 소품 · 소환물) 의 피해와 보스 피해 (BossKit.bossHit — scaled) 는 이미 계수를 곱함
+        if (mmorpg.core.LevelScale.ON && SCALED_DEPTH.get()[0] == 0 && !rpgSource(source)) raw *= mmorpg.core.LevelScale.of(RpgData.of(sp).lvmax());
         double shield = RpgCombat.shieldReduction(sp, source);
         boolean blocked = RpgCombat.lastBlocked; // 0.30.0 이번 감소가 웅크려 막은 것인지 (수호기사 「반격」)
         Guards.Guard g = Guards.of(sp);

@@ -186,7 +186,7 @@ public final class StatTreeTest {
         check(StatTree.resetCost(0) == 0 && StatTree.resetCost(2) == 2 * StatTree.perPick() && StatTree.perPick() == 12, "reset cost");
         check(StatTree.bonusText("atk", 2).equals("공격력 +2%"), StatTree.bonusText("atk", 2));
         check(StatTree.bonusText("def", 4).equals("받는 피해 -4%"), StatTree.bonusText("def", 4));
-        check(StatTree.bonusText("hp", 10).equals("최대 체력 +" + Units.text(10, "10")), StatTree.bonusText("hp", 10)); // 2026-12-23 보이는 단위 (2,500)
+        check(StatTree.bonusText("hp", 10).equals("최대 체력 +" + Units.flatText(10, "10")), StatTree.bonusText("hp", 10)); // 2026-12-24 깡 체력 × 레벨 계수 (정하지 않으면 60렙 — 2,500)
         check(StatTree.bonusText("crit", 1).equals("치명타 확률 +1%p"), StatTree.bonusText("crit", 1));
         check(StatTree.bonusText("cdr", 4.5).equals("재사용 대기 -4.5%"), StatTree.bonusText("cdr", 4.5));
         check(StatTree.bonusText(Map.of("critDmg", 10.0)).equals("치명타 피해 +10%"), "critDmg text");

@@ -110,13 +110,13 @@ public final class LimitedRunesTest {
             for (String f : fams) {
                 Runes.Applied a = Runes.runeStat(s, f);
                 near(a.value(), 125, f + " applied " + java.util.Arrays.toString(st));
-                near(Runes.runePower(s, f), 12 * (1 + 125 * 0.02), f + " P " + java.util.Arrays.toString(st)); // 2026-12-05 스탯 역할 2판: 레벨 비례 (40렙 = 42)
+                near(Runes.runePower(s, f), 12 * (1 + 125 * 0.02) * LevelScale.of(40), f + " P " + java.util.Arrays.toString(st)); // 2026-12-05 스탯 역할 2판: 레벨 비례 (40렙 = 42) · 2026-12-24 × 레벨 계수
                 check(!a.off(), f + " never the off-stat");
                 check(Runes.runeStatLabel(a).equals("총 스탯 125"), f + " label " + Runes.runeStatLabel(a));
             }
         }
-        near(Runes.runePower(stats(0, 0, 0, 125), "int"), 42, "pure mage meteor P 42 (same)");
-        near(Runes.runePower(stats(42, 42, 41, 0), "int"), StatRoles.runeLevel() ? 42 : 12 * (1 + 42 * 0.85 * 0.02), "balanced build meteor P (스탯 역할 2판: 레벨 비례 42)");
+        near(Runes.runePower(stats(0, 0, 0, 125), "int"), 42 * LevelScale.of(40), "pure mage meteor P 42 (same)");
+        near(Runes.runePower(stats(42, 42, 41, 0), "int"), (StatRoles.runeLevel() ? 42 : 12 * (1 + 42 * 0.85 * 0.02)) * LevelScale.of(40), "balanced build meteor P (스탯 역할 2판: 레벨 비례 42)");
         near(Runes.runeStat(stats(150, 150, 150, 150), "endless").value(), 600, "600 = all four");
         check(Runes.runeStatLabel(Runes.runeStat(stats(10, 5, 20, 90), "int")).equals("마력 90 × 1"), "other labels unchanged " + Runes.runeStatLabel(Runes.runeStat(stats(10, 5, 20, 90), "int")));
 

@@ -41,7 +41,7 @@ public final class RuneTipTest {
 
     /** 2026-12-24 룬 피해 툴팁 숫자 (룬 몫 SkillShare.RUNE 곱함 — 직업 6 : 룬 4) */
     private static String dm(double v) {
-        return RuneTip.fmt(v * SkillShare.RUNE);
+        return RuneTip.fmt(v * SkillShare.RUNE * LevelScale.of(40)); // 2026-12-24 보는 사람 40렙 — P 42 × 레벨 계수 (LevelScale)
     }
 
     private static List<String> plain(List<String> lines) {
@@ -304,7 +304,7 @@ public final class RuneTipTest {
         // 2026-12-23 보이는 단위 ×250 (Units): 평타마다 72.6 × HP · 12번 합 871 × HP (반올림 1% 안)
         java.util.regex.Matcher bm = java.util.regex.Pattern.compile("⚔ 평타마다 \\+([0-9,.]+) \\(12번 합 \\+([0-9,.]+)\\)").matcher(bb);
         // 2026-12-24 룬 몫 (SkillShare.RUNE) 곱함
-        double bb1 = 72.6 * Units.HP * SkillShare.RUNE, bb12 = 871 * Units.HP * SkillShare.RUNE;
+        double bb1 = 72.6 * LevelScale.of(40) * SkillShare.RUNE, bb12 = 871 * LevelScale.of(40) * SkillShare.RUNE; // 2026-12-24 레벨 계수 (보는 사람 40렙)
         boolean bbNums = bm.find() && Math.abs(Double.parseDouble(bm.group(1).replace(",", "")) - bb1) <= bb1 * 0.01
                 && Math.abs(Double.parseDouble(bm.group(2).replace(",", "")) - bb12) <= bb12 * 0.01;
         check(bbNums && bb.contains("유틸 −10% · 단일 +15% 포함") && bb.indexOf("유틸 −10%") > bb.indexOf("⚔ 평타마다")

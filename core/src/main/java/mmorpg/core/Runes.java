@@ -146,8 +146,16 @@ public final class Runes {
 
     // ------------------------------------------------------------------ power
 
-    /** runes.js runeLevelBase: LEVEL_DAMAGE at the highest XP level, linear between table levels. */
+    /**
+     * runes.js runeLevelBase: LEVEL_DAMAGE at the highest XP level, linear between table levels. 2026-12-24 × 레벨 계수 ({@link LevelScale} — 그 레벨:
+     * 룬 · 직업 스킬 · 아티팩트 · 전투력의 맨손 몫이 내 최고 레벨을 따름)
+     */
     public static double runeLevelBase(double level) {
+        return runeLevelBaseRaw(level) * LevelScale.of(level);
+    }
+
+    /** 레벨 계수 없는 레벨 기본값 (runes.js runeLevelBase 그대로) */
+    public static double runeLevelBaseRaw(double level) {
         double[] keys = LEVEL_KEYS;
         double lv = Math.max(0, Double.isNaN(level) ? 0 : level);
         if (lv <= keys[0]) return levelDamage(keys[0]);

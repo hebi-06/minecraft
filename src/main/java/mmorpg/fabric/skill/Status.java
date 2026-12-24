@@ -139,7 +139,7 @@ public final class Status {
             net.minecraft.server.level.ServerLevel level = sp.level();
             net.minecraft.world.damagesource.DamageSource src = attacker != null && !attacker.isRemoved()
                     ? level.damageSources().indirectMagic(attacker, attacker) : level.damageSources().magic();
-            sp.hurtServer(level, src, 100000F);
+            sp.hurtServer(level, src, 1.0e9F); // 2026-12-24 레벨 계수 (60렙 체력 수만 · 감소 뒤에도 넘게 — 예전 100000)
             if (!sp.isRemoved() && sp.isAlive() && !sp.isDeadOrDying() && totems(sp) >= totems) sp.kill(level);
         } finally {
             mmorpg.fabric.RpgHealth.undying = undying;

@@ -66,8 +66,84 @@ public final class Rules {
             if (set != null) merge(base, set);
             applyLook(base);
             resolveExtends(base);
+            applyLevelScale(base);
         }
         return new Rules(base);
+    }
+
+    /**
+     * 2026-12-24 레벨 계수 ({@link LevelScale} — rules_more {@code LEVEL_SCALE}): 몬스터 · 보스의 속 값을 그 레벨의 계수만큼 (갈래 뒤 — 갈래도 제 레벨로).
+     * 몬스터: hp × 계수 × monsterHp · 어디 있든 attack × 계수 × monsterAttack. 보스: 어디 있든 "hp" · "…Hp" (마리 · 소품 · 부하) 와 bossHpPaths
+     * (부위 체력 · 깨는 데 드는 피해 — 바탕 키 또는 갈래의 바탕 키로) × 계수. 보스 공격은 서버 BossKit.bossHit 이 곱함 (설정 값은 그대로)
+     */
+    @SuppressWarnings("unchecked")
+    static void applyLevelScale(Map<String, Object> base) {
+        if (!(base.get("LEVEL_SCALE") instanceof Map<?, ?> raw)) return;
+        Map<String, Object> cfg = (Map<String, Object>) raw;
+        double top = num(cfg.get("top"), 1);
+        if (!(top > 1)) return;
+        double from = num(cfg.get("fromLevel"), 1);
+        double to = num(cfg.get("toLevel"), 60);
+        java.util.function.DoubleUnaryOperator g = lv -> {
+            double l = Math.max(from, Math.min(to, lv));
+            return Math.pow(top, (l - from) / Math.max(1, to - from));
+        };
+        double mHp = num(cfg.get("monsterHp"), 1);
+        double mAtk = num(cfg.get("monsterAttack"), 1);
+        if (base.get("MONSTERS") instanceof Map<?, ?> mons) {
+            Map<String, Object> out = new LinkedHashMap<>((Map<String, Object>) mons);
+            for (Map.Entry<String, Object> e : out.entrySet()) {
+                if (!(e.getValue() instanceof Map<?, ?> m) || !(m.get("level") instanceof Number lv)) continue;
+                Map<String, Object> d = (Map<String, Object>) deepCopy(m);
+                double k = g.applyAsDouble(lv.doubleValue());
+                if (d.get("hp") instanceof Number hp) d.put("hp", round1(hp.doubleValue() * k * mHp));
+                scaleKeys(d, key -> key.equals("attack"), k * mAtk);
+                e.setValue(d);
+            }
+            base.put("MONSTERS", out);
+        }
+        List<String> paths = new ArrayList<>();
+        if (cfg.get("bossHpPaths") instanceof List<?> l) for (Object o : l) paths.add(String.valueOf(o));
+        if (base.get("BOSSES") instanceof Map<?, ?> bosses) {
+            Map<String, Object> out = new LinkedHashMap<>((Map<String, Object>) bosses);
+            for (Map.Entry<String, Object> e : out.entrySet()) {
+                if (!(e.getValue() instanceof Map<?, ?> b) || !(b.get("level") instanceof Number lv)) continue;
+                Map<String, Object> d = (Map<String, Object>) deepCopy(b);
+                double k = g.applyAsDouble(lv.doubleValue());
+                scaleKeys(d, key -> key.equals("hp") || key.endsWith("Hp"), k);
+                String variant = d.get("variantOf") instanceof String s ? s : null;
+                for (String p : paths) {
+                    String[] parts = p.split("\\.");
+                    if (parts.length < 2 || !(parts[0].equals(e.getKey()) || parts[0].equals(variant))) continue;
+                    Map<String, Object> at = d;
+                    for (int i = 1; i < parts.length - 1 && at != null; i++) at = at.get(parts[i]) instanceof Map<?, ?> n ? (Map<String, Object>) n : null;
+                    if (at != null && at.get(parts[parts.length - 1]) instanceof Number v) at.put(parts[parts.length - 1], round1(v.doubleValue() * k));
+                }
+                e.setValue(d);
+            }
+            base.put("BOSSES", out);
+        }
+    }
+
+    /** 표 안 (목록 속까지) 의 이름이 맞는 숫자 · 숫자 목록을 k 배 (소수 첫째 자리) */
+    @SuppressWarnings("unchecked")
+    private static void scaleKeys(Map<String, Object> m, java.util.function.Predicate<String> key, double k) {
+        for (Map.Entry<String, Object> e : m.entrySet()) {
+            Object v = e.getValue();
+            if (key.test(e.getKey()) && v instanceof Number n) e.setValue(round1(n.doubleValue() * k));
+            else if (v instanceof Map<?, ?> sub) scaleKeys((Map<String, Object>) sub, key, k);
+            else if (v instanceof List<?> l) {
+                for (Object x : l) if (x instanceof Map<?, ?> sub) scaleKeys((Map<String, Object>) sub, key, k);
+            }
+        }
+    }
+
+    private static double num(Object o, double def) {
+        return o instanceof Number n ? n.doubleValue() : def;
+    }
+
+    private static double round1(double v) {
+        return Math.round(v * 10) / 10.0;
     }
 
     /** A JSON object resource (null if missing). */

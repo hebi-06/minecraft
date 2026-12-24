@@ -98,10 +98,29 @@ public class RpgMonster extends BedrockMob {
         return !level().isClientSide() && holdUntil > 0 && mmorpg.fabric.Tasks.now() < holdUntil;
     }
 
+    /** 2026-12-24 최대 체력을 규칙 값에 맞췄는지 (세계에 저장된 예전 몬스터 — 레벨 계수 전 체력) */
+    private boolean hpChecked;
+
     @Override
     public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel) Monsters.serverTick(this);
+        if (level() instanceof ServerLevel) {
+            if (!hpChecked) {
+                hpChecked = true;
+                syncMaxHp();
+            }
+            Monsters.serverTick(this);
+        }
+    }
+
+    /** 최대 체력 = 규칙 MONSTERS 의 hp (RpgEntities.healthOf — 다르면 지금 체력 비율을 지키며 바꿈) */
+    void syncMaxHp() {
+        net.minecraft.world.entity.ai.attributes.AttributeInstance a = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        Monsters.Kind k = Monsters.kindOf(this);
+        if (a == null || k == null || !(k.hp() > 0) || Math.abs(a.getBaseValue() - k.hp()) < 0.05) return;
+        double ratio = getMaxHealth() > 0 ? getHealth() / getMaxHealth() : 1;
+        a.setBaseValue(Math.min(RpgEntities.MAX_HEALTH_CAP, k.hp()));
+        if (isAlive()) setHealth((float) Math.max(1, Math.min(1, ratio) * getMaxHealth()));
     }
 
     /** 애드온의 nameTag (여러 줄): 첫 줄은 이름 (사망 메시지), 전체는 머리 위 이름표 */

@@ -43,9 +43,9 @@ public final class MagicWeapons {
     /** 그 레벨 · 종류의 일반 무기 공격력 (강화 · 깡공 없이) */
     static double commonAttack(Weapon w) {
         String lv = Js.str(w.level());
-        double d = LEVEL_DAMAGE.has(lv) ? LEVEL_DAMAGE.num(lv) : Runes.runeLevelBase(w.level());
+        double d = LEVEL_DAMAGE.has(lv) ? LEVEL_DAMAGE.num(lv) : Runes.runeLevelBaseRaw(w.level());
         double t = StatRoles.typeDamage(w.type(), w.typeDef() == null ? 1 : w.typeDef().numOr("damage", 1));
-        return d * t;
+        return d * t * LevelScale.of(w.level()); // 2026-12-24 레벨 계수 (무기 레벨 — 공격력과 같게: 무기 마력 N 은 그대로)
     }
 
     /** 마력 1 의 마법 평타 피해 (스탯 트리 · 공격력 % · 성장 곡선 전) */

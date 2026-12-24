@@ -17,6 +17,7 @@ public final class UnitLevels {
     /** 엔티티 e 의 레벨 (모르면 fallback) */
     public static int of(Entity e, int fallback) {
         if (e == null) return fallback;
+        if (e instanceof ServerPlayer sp) return Math.max(0, mmorpg.fabric.RpgData.of(sp).lvmax()); // 2026-12-24 최고 레벨 (레벨 계수 — 체력 · 깡 스탯)
         if (e instanceof Player p) return Math.max(0, p.experienceLevel);
         mmorpg.fabric.mob.Monsters.Kind k = mmorpg.fabric.mob.Monsters.kindOf(e);
         if (k != null) return k.level();
@@ -41,6 +42,6 @@ public final class UnitLevels {
 
     /** 플레이어 sp 의 레벨 단위로 f */
     public static <T> T at(ServerPlayer sp, Supplier<T> f) {
-        return Units.at(sp == null ? Units.TO : Math.max(0, sp.experienceLevel), f);
+        return Units.at(sp == null ? Units.TO : Math.max(0, mmorpg.fabric.RpgData.of(sp).lvmax()), f);
     }
 }

@@ -100,7 +100,8 @@ public final class MonstersMoreTest {
         Map<String, Object> base = resource(Rules.RESOURCE);
         @SuppressWarnings("unchecked")
         Map<String, Object> baseMons = (Map<String, Object>) base.get("MONSTERS");
-        for (String k : OLD) check(Json.stringify(baseMons.get(k)).equals(Json.stringify(mons.get(k))), "old " + k + " unchanged");
+        // 2026-12-24 레벨 계수 (LevelScale · Rules.applyLevelScale): 체력 × 계수 × 1.5 · 공격 × 계수 × 1.3 — 그 밖은 그대로
+        for (String k : OLD) check(Json.stringify(scaledMonster(baseMons.get(k))).equals(Json.stringify(mons.get(k))), "old " + k + " unchanged (레벨 계수 뒤)");
         // 새 몬스터: 지역 · 특성
         for (Map.Entry<String, List<String>> e : NEW.entrySet()) {
             for (String k : e.getValue()) check(e.getKey().equals(mons.obj(k).str("region")), k + " region " + e.getKey());
@@ -124,12 +125,13 @@ public final class MonstersMoreTest {
             Obj m = mons.obj(k);
             check(m.num("level") == voidLv[i] && m.truthy("void"), k + " level " + voidLv[i] + " · void");
             // 2026-12-23 체력 다시 맞추기 (사용자 '보통' — 정예 10초: 그 레벨 지속 딜 (CI 딜 측정) × 10초 × 0.85)
-            check(m.num("hp") >= 2000 && m.num("hp") <= 6000 && m.num("hp") > prevHp, k + " hp 2,000 ~ 6,000 rising " + m.num("hp"));
-            prevHp = m.num("hp");
+            double hp0 = designHp(m); // 2026-12-24 레벨 계수 전 (설정 값)
+            check(hp0 >= 2000 && hp0 <= 6000 && hp0 > prevHp, k + " hp 2,000 ~ 6,000 rising " + hp0);
+            prevHp = hp0;
             Obj q = rep.obj(k);
             double eff = m.num("xp") + q.num("xp") / (q.num("count") * 2);
             double kills = Leveling.need((int) m.num("level")) / eff;
-            check(kills >= 40 && kills <= 55, k + " kills per level " + kills);
+            check(kills >= 120 && kills <= 165, k + " kills per level " + kills); // 2026-12-24 필요 경험치 ×3 (예전 40 ~ 55)
             check(q.num("minLevel") > 0 && q.num("minLevel") <= m.num("level"), k + " repeat minLevel " + q.numOr("minLevel", 0));
             check(drops.obj(k).num("price") > drops.obj("frost_giant").num("price"), k + " drop price above frost giant");
         }
@@ -158,10 +160,10 @@ public final class MonstersMoreTest {
         for (String k : NEW.get("sage")) {
             Obj m = mons.obj(k);
             check(m.num("level") >= 55 && m.num("level") <= 58 && !m.truthy("void"), k + " sage level 55 ~ 58 " + m.num("level"));
-            check(m.num("hp") >= 2000 && m.num("hp") <= 6000, k + " hp 2,000 ~ 6,000 " + m.num("hp"));
+            check(designHp(m) >= 2000 && designHp(m) <= 6000, k + " hp 2,000 ~ 6,000 " + designHp(m));
             Obj q = rep.obj(k);
             double kills = Leveling.need((int) m.num("level")) / (m.num("xp") + q.num("xp") / (q.num("count") * 2));
-            check(kills >= 40 && kills <= 55, k + " kills per level " + kills);
+            check(kills >= 120 && kills <= 165, k + " kills per level " + kills); // 2026-12-24 필요 경험치 ×3
             check(q.num("minLevel") > 0 && q.num("minLevel") <= m.num("level"), k + " repeat minLevel");
         }
         Obj kappa = mons.obj("kappa");
@@ -207,20 +209,20 @@ public final class MonstersMoreTest {
         // 레벨업 곡선
         check(Leveling.baseNeed(0) == 7 && Leveling.baseNeed(14) == 35 && Leveling.baseNeed(15) == 37 && Leveling.baseNeed(29) == 107
                 && Leveling.baseNeed(30) == 112 && Leveling.baseNeed(39) == 193, "vanilla curve");
-        check(Math.abs(Leveling.needMult() - 3) < 1e-9, "needMult 3");
+        check(Math.abs(Leveling.needMult() - 9) < 1e-9, "needMult 9 (2026-12-24 ×3 — 예전 3)");
         // 0.24.1 갈수록 더 (ramp): 10렙까지 바닐라 × 3 그대로, 그 뒤 한 레벨마다 커져 40렙에서 × 3 (= 바닐라 × 9), 그 뒤로도 같은 기울기
         check(Leveling.ramp(0) == 1 && Leveling.ramp(10) == 1 && Math.abs(Leveling.ramp(25) - 2) < 1e-9 && Math.abs(Leveling.ramp(40) - 3) < 1e-9
                 && Math.abs(Leveling.ramp(55) - 4) < 1e-9, "ramp 1 · 1 · 2 · 3 · 4 at 0 · 10 · 25 · 40 · 55");
-        check(Leveling.need(0) == 21 && Leveling.need(9) == 75 && Leveling.need(10) == 81, "need up to level 10 = vanilla × 3 " + Leveling.need(0) + " " + Leveling.need(10));
-        check(Leveling.need(11) == 93 && Leveling.need(20) == 310 && Leveling.need(30) == 784 && Leveling.need(39) == 1698 && Leveling.need(40) == 1818
-                && Leveling.need(45) == 2470, "need with ramp " + Leveling.need(11) + " " + Leveling.need(20) + " " + Leveling.need(30) + " " + Leveling.need(39)
+        check(Leveling.need(0) == 63 && Leveling.need(9) == 225 && Leveling.need(10) == 243, "need up to level 10 = vanilla × 9 " + Leveling.need(0) + " " + Leveling.need(10));
+        check(Leveling.need(11) == 278 && Leveling.need(20) == 930 && Leveling.need(30) == 2352 && Leveling.need(39) == 5095 && Leveling.need(40) == 5454
+                && Leveling.need(45) == 7410, "need with ramp " + Leveling.need(11) + " " + Leveling.need(20) + " " + Leveling.need(30) + " " + Leveling.need(39)
                         + " " + Leveling.need(40) + " " + Leveling.need(45));
         for (int lv = 10; lv < 60; lv++) check(Leveling.need(lv + 1) > Leveling.need(lv), "need grows at " + lv);
         // 0.24.2 최고 레벨 60
         check(Leveling.maxLevel() == 60 && Leveling.atMax(60) && Leveling.atMax(61) && !Leveling.atMax(59), "max level 60 " + Leveling.maxLevel());
         check(Leveling.pointsForLevels(0, 3) == 7 + 9 + 11, "quest 3 levels at 0 = 27 " + Leveling.pointsForLevels(0, 3));
         check(Leveling.pointsForLevels(30, 1) == 112 && Leveling.pointsForLevels(5, 0) == 0, "quest levels → points (vanilla — ramp 없음)");
-        check(Leveling.total(1) == 21 && Leveling.total(11) == 561 && Leveling.total(40) == 19317, "total to 11 = 561 (그대로) · to 40 = 19,317 (예전 8,760) "
+        check(Leveling.total(1) == 63 && Leveling.total(11) == 1683 && Leveling.total(40) == 57956, "total to 11 = 1,683 · to 40 = 57,956 (2026-12-24 ×3 — 예전 561 · 19,317) "
                 + Leveling.total(11) + " " + Leveling.total(40));
         // merge
         Map<String, Object> a = new LinkedHashMap<>();
@@ -267,5 +269,24 @@ public final class MonstersMoreTest {
         System.out.println("MonstersMoreTest: " + ok + " ok, " + BAD.size() + " failed");
         for (String b : BAD) System.out.println("  FAIL " + b);
         if (!BAD.isEmpty()) System.exit(1);
+    }
+
+    /** 2026-12-24 레벨 계수 전 체력 (설정 값 — 계수 × 일반 몬스터 ×1.5 로 나눔) */
+    static double designHp(Obj m) {
+        Obj ls = Rules.get().root().objOrNull("LEVEL_SCALE");
+        double mult = ls == null ? 1 : ls.numOr("monsterHp", 1);
+        return Math.round(m.num("hp") / (LevelScale.of(m.num("level")) * mult));
+    }
+
+    /** 2026-12-24 애드온 몬스터 설정에 레벨 계수를 곱한 모습 (Rules.applyLevelScale 과 같게 — 체력 · 공격) */
+    @SuppressWarnings("unchecked")
+    static Object scaledMonster(Object raw) {
+        if (!(raw instanceof Map<?, ?> m0) || !(m0.get("level") instanceof Number lv)) return raw;
+        Map<String, Object> m = new LinkedHashMap<>((Map<String, Object>) m0);
+        Obj ls = Rules.get().root().objOrNull("LEVEL_SCALE");
+        double k = LevelScale.of(lv.doubleValue());
+        if (ls != null && m.get("hp") instanceof Number hp) m.put("hp", Math.round(hp.doubleValue() * k * ls.numOr("monsterHp", 1) * 10) / 10.0);
+        if (ls != null && m.get("attack") instanceof Number at) m.put("attack", Math.round(at.doubleValue() * k * ls.numOr("monsterAttack", 1) * 10) / 10.0);
+        return m;
     }
 }

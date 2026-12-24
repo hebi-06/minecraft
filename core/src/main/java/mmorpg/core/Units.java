@@ -24,6 +24,12 @@ public final class Units {
      * 그 아이템 레벨 (룬은 가진 사람 레벨). 부르는 쪽이 {@link #at(int, java.util.function.Supplier)} 로 레벨을 정함 — 정하지 않았으면 TO
      */
     public static final boolean BY_LEVEL = CFG != null && CFG.truthy("byLevel");
+    /**
+     * 2026-12-24 글자 모양만 (UNITS.format — 사용자 "레벨별 체력 계수를 늘리고 무기를 레벨이 오를수록 더 공격력을" → 속의 값이 커짐: {@link LevelScale}):
+     * 배율 없이 100 이상은 반올림 정수 · 세 자리 쉼표, 100 아래는 소수 첫째 자리. 깡 공격력 · 깡 체력 (아이템 · 스탯 트리에 적힌 레벨 계수 전 값) 만
+     * {@link #flat} 으로 그 레벨의 계수를 곱해 보임
+     */
+    public static final boolean FORMAT = CFG != null && CFG.truthy("format");
     public static final int FROM = CFG == null ? 1 : (int) CFG.numOr("fromLevel", 1);
     public static final int TO = CFG == null ? 60 : (int) CFG.numOr("toLevel", 60);
 
@@ -32,7 +38,17 @@ public final class Units {
 
     /** 단위를 쓰는지 (1 이 아님) */
     public static boolean on() {
-        return HP != 1;
+        return HP != 1 || FORMAT;
+    }
+
+    /** 2026-12-24 깡 공격력 · 깡 체력의 보이는 값 (적힌 값 × 지금 정한 레벨의 계수 — {@link LevelScale}, 정하지 않았으면 to 레벨) */
+    public static double flat(double v) {
+        return Double.isFinite(v) ? v * LevelScale.of(level()) : v;
+    }
+
+    /** 깡 공격력 · 깡 체력의 보이는 글자 ({@link #flat} 을 {@link #text(double, String)} 로) */
+    public static String flatText(double v, String old) {
+        return text(flat(v), old);
     }
 
     /** 레벨 level 의 배율 (단위를 안 쓰면 1, 레벨 단위가 아니면 HP) */
@@ -49,11 +65,14 @@ public final class Units {
         return mult(l == null ? TO : l[0]);
     }
 
-    /** 지금 정한 레벨 (없으면 TO) */
+    /** 지금 정한 레벨 (없으면 {@link #viewer} — 기본 TO) */
     public static int level() {
         int[] l = LEVEL.get();
-        return l == null ? TO : l[0];
+        return l == null ? viewer.getAsInt() : l[0];
     }
+
+    /** 2026-12-24 정하지 않았을 때의 레벨 (모드 클라이언트 = 내 최고 레벨 — 서버는 부르는 쪽이 at 으로) */
+    public static volatile java.util.function.IntSupplier viewer = () -> TO;
 
     /** 레벨 level 로 숫자를 그림 (안에서 부르는 hp · round · text 가 이 레벨 — 겹쳐 부르면 안쪽이 이김) */
     public static <T> T at(int level, java.util.function.Supplier<T> f) {
@@ -84,7 +103,7 @@ public final class Units {
         if (!on()) return old;
         double s = hp(v);
         if (!Double.isFinite(s)) return old;
-        if (BY_LEVEL && Math.abs(s) < 100) return Js.str(Js.round(s * 10) / 10);
+        if ((BY_LEVEL || FORMAT) && Math.abs(s) < 100) return Js.str(Js.round(s * 10) / 10);
         return group(Math.round(s));
     }
 

@@ -32,7 +32,7 @@ public final class Hp {
         if (Units.on()) {
             // 2026-12-24 레벨 단위 (부르는 쪽이 Units.at 으로 그 사람 레벨): 100 아래는 소수 첫째 자리 (살아 있으면 0.1 이상)
             double s = Units.hp(hp);
-            if (Units.BY_LEVEL && s < 100) return Js.str(Math.max(0.1, Js.round(s * 10) / 10));
+            if ((Units.BY_LEVEL || Units.FORMAT) && s < 100) return Js.str(Math.max(0.1, Js.round(s * 10) / 10));
             return Units.group(Math.max(1, Math.round(s)));
         }
         return Js.str(Math.max(0.1, Js.round(hp * 10) / 10));

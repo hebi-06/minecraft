@@ -323,7 +323,8 @@ public final class Weapons {
         List<Obj> skills = legacy || Rules.hasMore() ? null : g.id().equals("transcend") ? Skills.weaponSkills(type) : null;
         if (skills != null) skills = List.copyOf(skills);
         // 2026-12-05 스탯 역할 4판: 근접 딜러 무기의 피해 계수 = 칼과 같음 (StatRoles.typeDamage)
-        double damage = round1(LEVEL_DAMAGE.num(Js.str(level)) * StatRoles.typeDamage(type, t.num("damage")) * g.mult());
+        // 2026-12-24 레벨 계수 (LevelScale — 카드 "무기 레벨 따라"): × 그 무기 레벨의 계수 (1렙 ×1 → 60렙 ×250)
+        double damage = round1(LEVEL_DAMAGE.num(Js.str(level)) * StatRoles.typeDamage(type, t.num("damage")) * g.mult() * LevelScale.of(level));
         // 치명타는 무기 종류 · 레벨 · 등급으로만 (스탯은 치명타를 올리지 않음)
         double critLv = Math.min(level, CRIT_LEVEL);
         // 2026-12-05 스탯 역할 (StatRoles): 무기의 치명타 확률 없음 (확률은 민첩 — 배율은 그대로)

@@ -111,9 +111,14 @@ public final class WorldMap {
         return out;
     }
 
+    /** 2026-12-24 섬에 드는 전투력 = 적은 값 × 그 섬 레벨의 계수 (core LevelScale — 전투력의 공격 · 체력이 레벨 계수만큼 커짐) */
+    public static long needCp(Island i) {
+        return Math.round(i.cp() * mmorpg.core.LevelScale.of(i.level()));
+    }
+
     /** 조건을 채웠는지 (레벨 · 가장 높았던 전투력) */
     public static boolean meets(ServerPlayer sp, Island i, long best) {
-        return i.level() <= 0 || level(sp) >= i.level() && best >= i.cp();
+        return i.level() <= 0 || level(sp) >= i.level() && best >= needCp(i);
     }
 
     /** 섬 열림에 쓰는 레벨 (지금까지 가장 높았던 레벨 — 퀘스트와 같음) */
@@ -173,7 +178,7 @@ public final class WorldMap {
         int lv = level(sp);
         List<String> out = new ArrayList<>();
         out.add((lv >= i.level() ? "§a" : "§c") + "레벨 " + i.level() + " §8(지금 " + lv + ")");
-        out.add((best >= i.cp() ? "§a" : "§c") + "전투력 " + String.format(java.util.Locale.ROOT, "%,d", i.cp())
+        out.add((best >= needCp(i) ? "§a" : "§c") + "전투력 " + String.format(java.util.Locale.ROOT, "%,d", needCp(i))
                 + " §8(최고 " + String.format(java.util.Locale.ROOT, "%,d", best) + ")");
         return out;
     }
@@ -349,7 +354,7 @@ public final class WorldMap {
             for (int s = 0; s < (open ? i.stones().size() : 1); s++) {
                 String stone = FieldWaystones.NAMES.getOrDefault(i.stones().get(s), i.name());
                 form.button(open ? "§1" + i.name() + (i.stones().size() > 1 ? " §8· " + stone : "")
-                        : "§8??? §7· 레벨 " + i.level() + " · 전투력 " + String.format(java.util.Locale.ROOT, "%,d", i.cp()));
+                        : "§8??? §7· 레벨 " + i.level() + " · 전투력 " + String.format(java.util.Locale.ROOT, "%,d", needCp(i)));
                 rows.add(new String[]{i.id(), String.valueOf(s)});
             }
         }

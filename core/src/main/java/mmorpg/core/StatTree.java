@@ -284,8 +284,8 @@ public final class StatTree {
     public static String bonusText(String kind, double value) {
         Kind k = kind(kind);
         if (k == null) return kind + " " + num(value);
-        // 2026-12-23 깡 최대 체력은 보이는 단위로 (Units — 48 → 12,000 · 단위가 없으면 예전 그대로)
-        String n = "hp".equals(k.key()) ? Units.text(value, num(value)) : num(value);
+        // 2026-12-24 깡 최대 체력 = 적힌 값 × 레벨 계수 (Units.flat — 부르는 쪽이 정한 레벨 · 없으면 60렙, 계수가 없으면 예전 그대로)
+        String n = "hp".equals(k.key()) ? Units.flatText(value, num(value)) : num(value);
         return k.name() + " " + (k.neg() ? "-" : "+") + n + k.unit();
     }
 
@@ -293,7 +293,7 @@ public final class StatTree {
     public static String gearBonusText(String kind, double value) {
         Kind k = kind(kind);
         if (k == null || k.gearName().equals(k.name())) return bonusText(kind, value);
-        String n = "hp".equals(k.key()) ? Units.text(value, num(value)) : num(value);
+        String n = "hp".equals(k.key()) ? Units.flatText(value, num(value)) : num(value);
         return k.gearName() + " " + (k.neg() ? "-" : "+") + n + k.unit();
     }
 

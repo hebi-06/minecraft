@@ -49,6 +49,8 @@ public final class MmorpgClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // 2026-12-24 레벨 계수 (core LevelScale): 이 클라이언트가 그리는 깡 체력 · 깡 공격력은 내 최고 레벨의 계수로
+        mmorpg.core.Units.viewer = () -> Math.max(1, ClientRpgState.lvmax());
         // 2026-11-07 1번: 이 클라이언트에 모드가 있다고 서버에 알림 (설정 단계 채널 — 서버가 아이템 · 엔티티를 그대로 보냄)
         net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking.registerGlobalReceiver(
                 mmorpg.fabric.vanilla.VanillaClients.HelloPayload.TYPE, (payload, context) -> {});

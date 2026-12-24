@@ -460,8 +460,9 @@ public final class ArmorGearTest {
             check(ArmorGear.mainValue(c, 0, "common", "boots", 0) >= 0.1, c + " L0 common boots main " + ArmorGear.mainValue(c, 0, "common", "boots", 0));
         }
         // 2026-12-23 체력 · 공격력 깡 = 보이는 단위 (Units ×250 — "+3,000"), 나머지는 그대로
-        check(ArmorGear.fmt("hp", 12).equals(Units.on() ? "+" + Units.group(Units.round(12)) : "+12") && ArmorGear.fmt("crit", 1.5).equals("+1.5%p")
-                && ArmorGear.fmt("atkFlat", 1.5).equals(Units.on() ? "+" + Units.group(Units.round(1.5)) : "+1.5") && ArmorGear.fmt("def", 4).equals("+4"),
+        // 2026-12-24 깡 = 적힌 값 × 레벨 계수 (Units.flat — 정하지 않으면 60렙 ×250)
+        check(ArmorGear.fmt("hp", 12).equals(Units.on() ? "+" + Units.flatText(12, "12") : "+12") && ArmorGear.fmt("crit", 1.5).equals("+1.5%p")
+                && ArmorGear.fmt("atkFlat", 1.5).equals(Units.on() ? "+" + Units.flatText(1.5, "1.5") : "+1.5") && ArmorGear.fmt("def", 4).equals("+4"),
                 "fmt " + ArmorGear.fmt("hp", 12) + " " + ArmorGear.fmt("crit", 1.5) + " " + ArmorGear.fmt("atkFlat", 1.5));
 
         // 2026-12-11 깡 컨셉 「무쇠」 (사용자 "주옵션없고 깡공만 높은 무기나 방어구도 있으면 좋을듯"): 주옵션 · 특수 능력 없음 — 그 부위의 기본 방어력 × (1 + 30% × 등급 배율 × 강화)

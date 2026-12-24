@@ -115,7 +115,8 @@ public final class ArmorSystem {
         java.util.function.ToDoubleFunction<ServerPlayer> hp = RpgHealth.maxHpMult;
         RpgHealth.maxHpMult = sp -> hp.applyAsDouble(sp) * (1 + total(sp, "hpPct") / 100) * (1 - ArmorPowers.hpCut(sp) / 100);
         java.util.function.ToDoubleFunction<ServerPlayer> flat = RpgCombat.flatAtk;
-        RpgCombat.flatAtk = sp -> flat.applyAsDouble(sp) + total(sp, "atkFlat");
+        // 2026-12-24 깡 공격력 = 적힌 값 × 내 최고 레벨의 계수 (LevelScale — 무기 공격력과 같은 크기)
+        RpgCombat.flatAtk = sp -> flat.applyAsDouble(sp) + total(sp, "atkFlat") * mmorpg.core.LevelScale.of(mmorpg.fabric.RpgData.of(sp).lvmax());
         java.util.function.ToDoubleFunction<ServerPlayer> as = RpgCombat.attackSpeed;
         RpgCombat.attackSpeed = sp -> as.applyAsDouble(sp) * (1 + (total(sp, "aspd") + ArmorPowers.aspd(sp)) / 100);
         java.util.function.ToDoubleFunction<ServerPlayer> drop = Loot.dropMult;

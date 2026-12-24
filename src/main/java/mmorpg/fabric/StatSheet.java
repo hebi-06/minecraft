@@ -197,7 +197,13 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
     /** 최대 체력 (실제 체력 스탯 + 스탯 트리) */
     public double maxHp() {
         // 2026-12-23 아티팩트 · 장신구 체력 % (스탯 트리 hpPct — RpgHealth.maxHpOf 와 같게)
-        return (Hp.maxHpOf(lvmax(), Stats.get(eff, "vit")) + tree("hp")) * (1 + tree("hpPct") / 100);
+        // 2026-12-24 레벨별 체력 계수 (LevelScale — RpgHealth.maxHpOf 와 같게)
+        return (Hp.maxHpOf(lvmax(), Stats.get(eff, "vit")) + tree("hp")) * hpScale() * (1 + tree("hpPct") / 100);
+    }
+
+    /** 2026-12-24 최고 레벨의 체력 계수 (LevelScale) */
+    double hpScale() {
+        return mmorpg.core.LevelScale.of(lvmax());
     }
 
     /** 갑옷 · 버프 보너스 글자 (없으면 "") */
@@ -222,7 +228,7 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
                     + "§7 (물리 · 확률 최대 " + num(StatRoles.critMax() * 100) + "%)";
         }
         if (key.equals("vit")) {
-            String hp = "§7최대 체력 §f" + hp(maxHp()) + "§7 (1당 +" + hp(CONFIG.num("HP_PER_VIT")) + " · 레벨 보너스 +" + hp(Hp.levelHpOf(lvmax())) + ")";
+            String hp = "§7최대 체력 §f" + hp(maxHp()) + "§7 (1당 +" + hp(CONFIG.num("HP_PER_VIT") * hpScale()) + " · 레벨 보너스 +" + hp(Hp.levelHpOf(lvmax()) * hpScale()) + ")";
             return ROLES && key.equals(coefKey()) ? hp + " §7· 체력 계수 §f+" + bonusPct(key, Stats.get(eff, key)) + "%" : hp;
         }
         if (ROLES) return "§7" + info.str("weapons") + " §f+" + bonusPct(key, Stats.get(eff, key)) + "%§7 (1당 " + bonusPct(key, 1) + "%)" + coefMark(key);
@@ -246,7 +252,7 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         String L = dark ? "§8" : "§7";
         String V = dark ? "§0" : "§f";
         String head = (dark ? info.str("dark") : info.str("color")) + info.str("name") + " " + stat(key) + plusText(key, dark);
-        if (key.equals("vit")) return head + L + " · 최대 체력 " + V + hp(maxHp()) + L + " (1당 +" + hp(CONFIG.num("HP_PER_VIT")) + ")";
+        if (key.equals("vit")) return head + L + " · 최대 체력 " + V + hp(maxHp()) + L + " (1당 +" + hp(CONFIG.num("HP_PER_VIT") * hpScale()) + ")";
         if (ROLES && key.equals(StatRoles.critStat()))
             return head + L + " · 치명 " + V + "+" + num(StatRoles.critOf(eff) * 100) + "%"
                     + (StatRoles.critDmgPer() > 0 ? L + " · 치명 피해 " + V + "+" + num(StatRoles.critDmgOf(eff) * 100) + "%" : "") + L
@@ -261,8 +267,8 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         lore.add(statLine(key, false));
         if (key.equals("vit")) {
             String extra = vitBonusText();
-            lore.add("§71포인트: 최대 체력 +" + hp(CONFIG.num("HP_PER_VIT")) + (extra.isEmpty() ? "" : " · " + extra));
-            lore.add("§7레벨 보너스 +" + hp(Hp.levelHpOf(lvmax())) + " (레벨당 +" + hp(CONFIG.num("HP_PER_LEVEL")) + ")");
+            lore.add("§71포인트: 최대 체력 +" + hp(CONFIG.num("HP_PER_VIT") * hpScale()) + (extra.isEmpty() ? "" : " · " + extra));
+            lore.add("§7레벨 보너스 +" + hp(Hp.levelHpOf(lvmax()) * hpScale()) + " (레벨당 +" + hp(CONFIG.num("HP_PER_LEVEL") * hpScale()) + ")");
             if (tree("hp") > 0) lore.add("§7스탯 트리 최대 체력 +" + hp(tree("hp")));
             if (tree("hpPct") > 0) lore.add("§7아티팩트 · 장신구 최대 체력 +" + num(tree("hpPct")) + "%"); // 2026-12-23 체력 %
         } else if (ROLES && key.equals(StatRoles.critStat())) {
@@ -389,7 +395,7 @@ public record StatSheet(Map<String, Double> base, Map<String, Double> eff, doubl
         }
         for (int i = 1; i < w.scaling().size(); i++) {
             Weapons.Scaling b = w.scaling().get(i);
-            String hp = b.stat().equals("vit") ? L + " · 최대 체력 " + V + "+" + hp(CONFIG.num("HP_PER_VIT")) : "";
+            String hp = b.stat().equals("vit") ? L + " · 최대 체력 " + V + "+" + hp(CONFIG.num("HP_PER_VIT") * hpScale()) : "";
             lines.add(L + Stats.info(b.stat()).str("name") + " 1당 피해 " + V + "+" + dmg(base0 * b.per() * atk * critAvg) + hp);
         }
         if (!ROLES && magicSword(w)) {

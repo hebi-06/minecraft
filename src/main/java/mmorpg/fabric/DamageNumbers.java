@@ -297,7 +297,7 @@ public final class DamageNumbers {
         if (mmorpg.core.Units.on()) {
             // 2026-12-24 레벨 단위 (맞은 것의 레벨 — numberFor): 100 아래는 소수 첫째 자리 (1렙 몹 "2.5")
             double s = mmorpg.core.Units.hp(v);
-            if (mmorpg.core.Units.BY_LEVEL && s < 100) return Js.str(Math.max(v > 0 ? 0.1 : 0, Js.round(s * 10) / 10));
+            if ((mmorpg.core.Units.BY_LEVEL || mmorpg.core.Units.FORMAT) && s < 100) return Js.str(Math.max(v > 0 ? 0.1 : 0, Js.round(s * 10) / 10));
             return mmorpg.core.Units.group(Math.max(v > 0 ? 1 : 0, Math.round(s)));
         }
         return v >= 100 ? Js.str(Js.round(v)) : Js.str(Js.round(v * 10) / 10);

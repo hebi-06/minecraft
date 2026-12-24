@@ -590,6 +590,7 @@ public final class Bosses {
             byEntity.put(e.getUUID(), enc);
             unitById.put(e.getUUID(), u);
             owned.add(e.getUUID());
+            levelHp(u, e);
             try {
                 e.setNameTag(bossLabel(enc.def.num("level"), titleOf(u), u.def.str("name"))); // 보스 막대 이름과 같은 글
                 // 여러 마리면 가운데 (서로) 를 보고 나옴
@@ -1015,7 +1016,30 @@ public final class Bosses {
         enc.props.add(e);
         byEntity.put(e.getUUID(), enc);
         owned.add(e.getUUID());
-        if (hp > 0) propInfo.put(e.getUUID(), new PropInfo(hp, textHeight));
+        if (hp > 0) {
+            propInfo.put(e.getUUID(), new PropInfo(hp, textHeight));
+            // 2026-12-24 레벨 계수: 소품의 체력 = 설정 hp (core Rules 가 보스 레벨의 계수를 곱한 값 — 엔티티 정의는 예전 값)
+            if (e instanceof LivingEntity le) {
+                net.minecraft.world.entity.ai.attributes.AttributeInstance a = le.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                if (a != null && Math.abs(a.getBaseValue() - hp) > 0.05) {
+                    a.setBaseValue(Math.max(1, Math.min(RpgEntities.MAX_HEALTH_CAP, hp)));
+                    le.setHealth((float) le.getMaxHealth());
+                }
+            }
+        }
+    }
+
+    /**
+     * 2026-12-24 레벨 계수 (core LevelScale): 나온 마리의 최대 체력 = 설정 hp (마리의 hp · 없으면 싸움의 hp — core Rules 가 그 레벨의 계수를 곱한 값).
+     * 설정에 없으면 엔티티 정의의 체력 × 그 레벨의 계수 (인원 몫 partyHp 는 싸움을 시작할 때 이 위에)
+     */
+    static void levelHp(Unit u, LivingEntity e) {
+        net.minecraft.world.entity.ai.attributes.AttributeInstance a = e.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (a == null || !mmorpg.core.LevelScale.ON) return;
+        double hp = u.def.numOr("hp", u.enc.def.numOr("hp", 0));
+        double max = hp > 0 ? hp : a.getBaseValue() * mmorpg.core.LevelScale.of(u.def.numOr("level", 1));
+        a.setBaseValue(Math.max(1, Math.min(RpgEntities.MAX_HEALTH_CAP, max)));
+        e.setHealth((float) e.getMaxHealth());
     }
 
     public static void addProp(Enc enc, Entity e) {
