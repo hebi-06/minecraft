@@ -601,12 +601,12 @@ public final class RpgKrakenGallery implements FabricClientGameTest {
             return Tasks.now();
         });
         int windup = (int) Arena.BOSSES.obj(KEY).obj("tide").num("windup");
-        sky(ctx, server, 12, 19, 13, -6, 0, 0);
+        sky(ctx, server, 18, 26, 19, -9, 0, 0);
         waitUntil(ctx, server, t0 + 80);
         shot(ctx, "kr_tide_warn");
         survival(server);
-        // 북서쪽이 아닌 남서쪽 기둥 (가운데에서 서쪽 7 · 남쪽 7) 의 동쪽 3칸 = 그림자
-        chase(ctx, server, -4, 7, -14, 2, 7, 6);
+        // 북서쪽이 아닌 남서쪽 기둥 (가운데에서 서쪽 11 · 남쪽 11 — 2026-12-24 필드 1.5배, 예전 7) 의 동쪽 3칸 = 그림자
+        chase(ctx, server, -8, 11, -18, 2, 11, 6);
         server.runCommand("title @a clear");
         waitUntil(ctx, server, t0 + windup - 38);
         shot(ctx, "kr_tide_count");
@@ -614,12 +614,18 @@ public final class RpgKrakenGallery implements FabricClientGameTest {
         shot(ctx, "kr_tide_wave");
         waitUntil(ctx, server, t0 + windup + 40);
         shot(ctx, "kr_tide_safe");
-        String r = server.computeOnServer(s -> {
-            ServerPlayer p = player(s);
-            BossKraken.Tide T = BossKraken.mem(enc()).tide;
-            boolean passed = T == null || T.hit.contains(p.getUUID());
-            return p.isAlive() && !p.isDeadOrDying() && passed ? "ok" : "alive " + p.isAlive() + " passed " + passed;
-        });
+        // 2026-12-24 필드 1.5배 (서쪽 끝 20 → 30): 물결이 사람 자리를 지나는 틱이 늦어짐 → 지날 때까지 틱마다 봄
+        String r = "";
+        for (int i = 0; i < 60; i++) {
+            r = server.computeOnServer(s -> {
+                ServerPlayer p = player(s);
+                BossKraken.Tide T = BossKraken.mem(enc()).tide;
+                boolean passed = T == null || T.hit.contains(p.getUUID());
+                return p.isAlive() && !p.isDeadOrDying() && passed ? "ok" : "alive " + p.isAlive() + " passed " + passed;
+            });
+            if ("ok".equals(r) || r.startsWith("alive false")) break;
+            ctx.waitTick();
+        }
         check("ok".equals(r), "behind the pillar: the wave passes, the player survives (" + r + ")");
         waitUntil(ctx, server, t0 + windup + 95);
         inPlace(server, "after the tide");
@@ -630,8 +636,8 @@ public final class RpgKrakenGallery implements FabricClientGameTest {
         refresh(server);
         camera(ctx, CameraType.THIRD_PERSON_BACK);
         camDist(ctx, server, 6);
-        // 남동쪽 기둥 (가운데에서 동쪽 7 · 남쪽 7, 3×3 높이 6) 의 바깥 모서리 위
-        look(ctx, server, cx + 8, ALTAR_Y + 6, cz + 8, cx, ALTAR_Y + 2, cz);
+        // 남동쪽 기둥 (가운데에서 동쪽 11 · 남쪽 11 — 필드 1.5배, 3×3 높이 6) 의 바깥 모서리 위
+        look(ctx, server, cx + 12, ALTAR_Y + 6, cz + 12, cx, ALTAR_Y + 2, cz);
         long[] at = {-1};
         for (int i = 0; i < 40 && at[0] < 0; i++) {
             ctx.waitTick();
@@ -654,7 +660,9 @@ public final class RpgKrakenGallery implements FabricClientGameTest {
         server.runOnServer(s -> Bosses.farThrow(enc(), enc(), Tasks.now(), List.of(player(s))));
         ctx.waitTicks(16);
         shot(ctx, "kr_far");
-        ctx.waitTicks(14);
+        ctx.waitTicks(12);
+        // 떨어질 때까지 (windup 30틱 — 떨어지는 틱과 보는 틱이 같을 수 있음)
+        for (int i = 0; i < 20 && !server.computeOnServer(s -> enc().farShots.isEmpty()); i++) ctx.waitTick();
         check(server.computeOnServer(s -> enc().farShots.isEmpty() && player(s).hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)), "ink bomb landed (blindness)");
         server.runCommand("effect clear @a minecraft:blindness");
         ctx.waitTicks(1);

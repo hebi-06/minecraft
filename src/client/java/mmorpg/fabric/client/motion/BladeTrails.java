@@ -1014,8 +1014,23 @@ public final class BladeTrails {
         if (spec == null) return;
         WeaponBlades.Blade b = spec.blade();
         float s = arm == HumanoidArm.LEFT ? -1 : 1;
-        Vector3f g = ps.last().pose().transformPosition(s * b.gripX(), b.gripY(), b.gripZ(), new Vector3f());
-        Vector3f t = ps.last().pose().transformPosition(s * b.tipX(), b.tipY(), b.tipZ(), new Vector3f());
+        Vector3f gp = new Vector3f(s * b.gripX(), b.gripY(), b.gripZ());
+        Vector3f tp = new Vector3f(s * b.tipX(), b.tipY(), b.tipZ());
+        // 2026-12-24 무기 점 (WeaponBlades — 3인칭은 동작 중 자세 = 예전 자세) 과 pose (MotionRender.hand 가 HoldTilt 로 쉬는 자세 → 예전 자세로 돌린 것이 들어 있음):
+        // 그린 무기 = pose × 쉬는 자세 모델 = (돌림 전 pose) × 예전 자세라, 예전 자세의 점은 그 돌림을 한 번 되돌려 적음 (안 그러면 두 번 돌아 칼 끝이 1.07칸 — CI 51464206630)
+        boolean right = arm == HumanoidArm.RIGHT;
+        Pose p = MotionRender.of(state);
+        net.minecraft.world.item.ItemStack st = right ? state.rightHandItemStack : state.leftHandItemStack;
+        String type = st != null && st.getItem() instanceof RpgWeaponItem wi && wi.weapon() != null ? wi.weapon().type() : null;
+        if (p != null && p.w > 0 && p.has(right ? Pose.RA : Pose.LA) && mmorpg.fabric.motion.HoldTilt.of(type) != null) {
+            org.joml.Quaternionf inv = mmorpg.fabric.motion.HoldTilt.turn(type, right, p.w, new org.joml.Quaternionf()).conjugate();
+            Vector3f grip = new Vector3f(right ? mmorpg.fabric.motion.HoldTilt.GRIP.x : -mmorpg.fabric.motion.HoldTilt.GRIP.x, mmorpg.fabric.motion.HoldTilt.GRIP.y,
+                    mmorpg.fabric.motion.HoldTilt.GRIP.z);
+            gp.sub(grip).rotate(inv).add(grip);
+            tp.sub(grip).rotate(inv).add(grip);
+        }
+        Vector3f g = ps.last().pose().transformPosition(gp, new Vector3f());
+        Vector3f t = ps.last().pose().transformPosition(tp, new Vector3f());
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         captured = new double[] {cam.x + g.x, cam.y + g.y, cam.z + g.z, cam.x + t.x, cam.y + t.y, cam.z + t.z};
     }

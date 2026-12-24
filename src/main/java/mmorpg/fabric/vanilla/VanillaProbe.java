@@ -60,6 +60,8 @@ final class VanillaProbe {
     private static int talkSel = Integer.MIN_VALUE;
     private static int dialogSent;
     private static int dialogWait;
+    /** 대화창 장 넘김을 기다린 수 (사진 뒤 누름 — 늦게 올 수 있음) */
+    private static int talkWait;
 
     /** 4b 시험: 스탯 창 투자 전 값 · 옮긴 룬 · 가방의 룬 수 */
     private static int strBefore, pointBefore, bagRunes, bagSlot;
@@ -605,6 +607,12 @@ final class VanillaProbe {
             }
             case 320 -> {
                 VanillaTalk.TalkGui g = VanillaTalk.current(p);
+                // 클라이언트는 사진을 찍은 뒤에 누름 — 장이 바뀔 때까지 조금 기다림 (CI 51464206630: 8틱 안에 안 바뀌었음, 다음 확인은 통과)
+                if ((g == null || g.sheet() != 1) && talkWait++ < 12) {
+                    next(p, 320, 5);
+                    return;
+                }
+                talkWait = 0;
                 check("talk sheet 2 of the same page (no answer)", g != null && g.sheet() == 1 && dialogSent == 0);
                 say(p, "shot 11b2_talk_p1_sheet2");
                 say(p, "slot " + VanillaMenu.idx(9, 3)); // 「다음」 (DialogForm 의 선택지 — 다음 쪽)
