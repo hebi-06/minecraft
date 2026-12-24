@@ -825,8 +825,8 @@ def menu_home():
         flat_button(c, x0, y0, x1, y1)
         c.rect(x0 + 1, y1 - 3, x1 - 1, y1 - 1, accent)
         c.rect(x0 + 1, y1 - 3, x1 - 1, y1 - 3, tuple(min(255, int(v * 1.25)) for v in accent))
-        dicon(c, ic, (x0 + x1 + 1) // 2 - 12, y0 + 5, scale=2)
-        label(c, (x0 + x1 + 1) // 2, y0 + 41, name, fb, WHITE, center=True)
+        dicon(c, ic, (x0 + x1 + 1) // 2 - 12, y0 + 4, scale=2)
+        label(c, (x0 + x1 + 1) // 2, y0 + 39, name, fb, WHITE, center=True)
     # 가운데 세로 장식 (칸 4 · 줄 2 ~ 4)
     xm = mid_x(4)
     for y in range(cell_y(2) + 3, cell_y(5) - 3):
