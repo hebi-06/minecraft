@@ -317,10 +317,10 @@ public final class BookScene {
         st.block(Theater.state("polished_deepslate", Blocks.STONE), BX, 0, BZ - 0.1, 1.1, 0.14, 0.9);
         st.block(log, BX, 0.14, BZ - 0.1, 0.34, BY - 0.42, 0.34);
         slab(oak, 0, -0.24, 0, 2 * PW + 0.34, 0.09, PH + 0.34);
-        slab(Theater.state("gold_block", Blocks.YELLOW_WOOL), 0, -0.25, PH / 2 + 0.17, 2 * PW + 0.36, 0.1, 0.03);
+        slab(Theater.state("gold_block", Blocks.GOLD_BLOCK), 0, -0.25, PH / 2 + 0.17, 2 * PW + 0.36, 0.1, 0.03);
         // 책: 가죽 뒤 겉장 (왼 · 오른) · 책등 · 쪽 묶음
-        BlockState leather = Theater.state("brown_terracotta", Blocks.BROWN_WOOL);
-        BlockState paper = Theater.state("bone_block", Blocks.WHITE_WOOL);
+        BlockState leather = Theater.state("brown_terracotta", Blocks.OAK_PLANKS);
+        BlockState paper = Theater.state("bone_block", Blocks.BONE_BLOCK);
         slab(leather, PW / 2 + 0.02, -0.15, 0, PW + 0.06, 0.035, PH + 0.06);
         leftCover = slab(leather, -PW / 2 - 0.02, -0.15, 0, PW + 0.06, 0.035, PH + 0.06);
         slab(leather, 0, -0.16, 0, 0.09, 0.12, PH + 0.06);

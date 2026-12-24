@@ -78,6 +78,8 @@ java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.RuneLoadoutTe
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.EconomyTest
 # 0.22.0 엔더 창고 (상자 5개 · 기본 1개 · 54칸 · 2번 실버 · 3번부터 골드 · 차례로)
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.StorageTest
+# 2026-12-24 캐릭터 여러 개 (CHARACTERS — 처음 2칸 · 최대 5칸 · 3번부터 골드, 파일 바꾸기 · 새 캐릭터 · 지우기 · 도중에 멈춘 뒤 이어서)
+java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.CharactersTest
 # 0.27.0 직업 (jobs.json: 직업 11 · 칸 다섯 · 세기 = 검사 틀 × 직업 세기 · 해금 레벨 · 위력 P · 지속 보정 · 마검사 마력 검술 · 마검 힘 계수 1%)
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.JobsTest
 # 0.37.0 아티팩트 (rules_more.json ARTIFACTS: 종류 넷 · 등급 다섯 · 칸 다섯 · 옵션 · 착용 레벨 · 합 · 상한 · 제작 비용)
