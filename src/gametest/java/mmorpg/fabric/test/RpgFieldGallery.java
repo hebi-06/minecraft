@@ -350,7 +350,9 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             out.add(new Shot(cmp[1], s.x() + r * 0.7, g + r * 0.75, s.z() + r * 1.25, s.x(), g + 4, s.z()));
             if (cmp[0].equals("farm_camp")) out.add(new Shot("ft_07_farm_street", s.x() + 2, g + 2.6, s.z() + 36, s.x() + 2, g + 7, s.z() + 80));
         }
-        for (String z : new String[] {"z_nisse_a", "z_sand_scorpion_a"}) {
+        // 2026-12-25 평지 사냥터 (사용자 "맵은 말한대로 몬스터가 평지에 나오게 했나?"): 강 · 논 · 농가 곁에서 마른 평지로 옮긴 일곱 + 예전 둘
+        for (String z : new String[] {"z_nisse_a", "z_sand_scorpion_a", "z_scarecrow_a", "z_scarecrow_b", "z_nisse_b", "z_boar_a", "z_boar_b", "z_raiju_t1",
+                "z_raiju_t2", "z_troll_b"}) {
             FieldPlan.Site s = plan.site(z);
             if (s == null) continue;
             double g = t.surfaceAt((int) Math.floor(s.x()), (int) Math.floor(s.z()));
