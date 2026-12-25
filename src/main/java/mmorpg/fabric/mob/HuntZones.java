@@ -64,7 +64,7 @@ public final class HuntZones {
     /** 2026-12-25 둘레의 두 번째 사람부터 한 사람마다 더 채우는 수 · 더하는 사람 수 끝 · 사람이 줄어든 뒤 넘치는 몬스터를 두는 틱 */
     public static final int PER_PLAYER = 3, EXTRA_PLAYERS = 3;
     static final long KEEP_PEAK = 1200;
-    /** 마릿수가 많은 사냥터가 퍼지는 반지름 끝 (섬 맵 사냥터 울타리 17칸 안 — 몬스터는 제 자리에서 homeRadius 만큼 돌아다님, 울타리가 막음) */
+    /** 마릿수가 많은 사냥터가 퍼지는 반지름 끝 (섬 맵 사냥터 울타리 17칸 안 — 몬스터는 사냥터 가운데 둘레 homeOf 칸 안에서 돌아다님) */
     static final double SPREAD_MAX = 11;
 
     /** 사냥터 하나 (huntzone.js Zone): 번호 (z1 …), 몬스터 키, 수, 차원, 가운데 블록 자리 */
@@ -215,11 +215,33 @@ public final class HuntZones {
         return z.center();
     }
 
-    /** 한 마리 부름 (자리 · 태그 · 이름표, 연기 + 소리). 못 불렀으면 null */
+    /**
+     * 사냥터 몬스터가 돌아다니는 반지름 (가운데에서 — 퍼지는 반지름 + 2, 적어도 몬스터 기본 homeRadius). 2026-12-25 10마리로 늘며 퍼지는 반지름이 6 → 10.8 이
+     * 되자 제 자리 둘레 10칸 (minecraft:home) 을 돌아다니는 몬스터가 가운데에서 20칸까지 가 울타리 (17칸) 문으로 나감 → 집을 사냥터 가운데로 (10마리 = 13칸)
+     */
+    public static int homeOf(Zone z) {
+        return (int) Math.ceil(Math.max(Monsters.MONSTER.num("homeRadius"), spread(z.count()) + 2));
+    }
+
+    private static void homeTo(RpgMonster m, Zone z) {
+        m.setHomeTo(new BlockPos(z.x(), z.y(), z.z()), homeOf(z));
+    }
+
+    /** 태그로 찾은 사냥터 (없으면 null) */
+    private static Zone zoneOf(Entity e) {
+        for (String t : e.entityTags()) {
+            if (!t.startsWith(Monsters.ZONE_TAG)) continue;
+            for (Zone z : load()) if (z.tag().equals(t)) return z;
+        }
+        return null;
+    }
+
+    /** 한 마리 부름 (자리 · 태그 · 이름표, 연기 + 소리 · 집 = 사냥터 가운데). 못 불렀으면 null */
     static RpgMonster spawnOne(ServerLevel level, Zone z) {
         Vec3 at = spotIn(level, z);
         RpgMonster m = Monsters.spawnAt(level, z.kind(), at, (float) (Kit.rand() * 360 - 180));
         if (m == null) return null;
+        homeTo(m, z);
         m.addTag(z.tag());
         Monsters.Kind k = Monsters.kindOf(m);
         if (k != null && k.traits().isVoid()) return m; // 0.32.0 공허 몬스터는 균열이 열리며 나타남 (Monsters.spawnAt)
@@ -454,7 +476,12 @@ public final class HuntZones {
     private static void onLoad(Entity e, ServerLevel level) {
         if (!(e instanceof RpgMonster)) return;
         if (server == null) server = level.getServer();
-        if (!stale(e)) return;
+        if (!stale(e)) {
+            // 다시 불러온 사냥터 몬스터: 집을 사냥터 가운데로 (저장된 집이 없거나 예전 것이어도)
+            Zone z = zoneOf(e);
+            if (z != null) homeTo((RpgMonster) e, z);
+            return;
+        }
         Tasks.later(1, () -> {
             if (!e.isRemoved()) e.discard();
         });

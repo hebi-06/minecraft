@@ -565,7 +565,8 @@ public final class RpgMonsterTests {
         h.assertTrue(HuntZones.wantOf(z, 9) == 19, "cap " + HuntZones.wantOf(z, 9));
         h.assertTrue(Math.abs(HuntZones.spread(10) - 10.8) < 1e-9 && HuntZones.spread(2) == 6 && HuntZones.spread(30) == 11, "spread " + HuntZones.spread(10));
         h.assertTrue(HuntZones.respawn == 40, "respawn " + HuntZones.respawn);
-        ok("hunt zone crowd: 10 · +3 per extra player (19) · spread 10.8 · respawn 40");
+        h.assertTrue(HuntZones.homeOf(z) == 13 && HuntZones.homeOf(new HuntZones.Zone("small", "gulon", 2, "minecraft:overworld", 0, 64, 0)) == 10, "home " + HuntZones.homeOf(z));
+        ok("hunt zone crowd: 10 · +3 per extra player (19) · spread 10.8 · respawn 40 · home 13 around the center");
         h.succeed();
     }
 
@@ -626,6 +627,12 @@ public final class RpgMonsterTests {
                     h.assertTrue(saved instanceof List<?> l && l.stream().anyMatch(o -> o instanceof java.util.Map<?, ?> m && z.id().equals(m.get("id"))
                             && Double.valueOf(2).equals(((Number) m.get("count")).doubleValue())), "saved JSON " + saved);
                     h.assertTrue(mmorpg.fabric.nav.Nav.zones.get().stream().anyMatch(n -> n.id().equals(z.id())), "nav zone hook");
+                    // 2026-12-25 집 = 사냥터 가운데 (울타리 문으로 나가지 않게 — HuntZones.homeOf)
+                    for (Entity e : members(level, z)) {
+                        RpgMonster rm = (RpgMonster) e;
+                        h.assertTrue(rm.hasHome() && rm.getHomePosition().equals(c) && rm.getHomeRadius() == HuntZones.homeOf(z), "home at the zone center " + rm.getHomePosition()
+                                + " r " + rm.getHomeRadius());
+                    }
                     for (Entity e : members(level, z)) ((RpgMonster) e).setNoAi(true);
                     members(level, z).get(0).discard(); // 하나 잡힘
                     phase[0] = 1;

@@ -19,6 +19,7 @@ import mmorpg.fabric.field.FieldPieces;
 import mmorpg.fabric.field.FieldWorld;
 import mmorpg.fabric.field.HelGate;
 import mmorpg.fabric.mob.HuntZones;
+import mmorpg.fabric.mob.RpgMonster;
 import mmorpg.fabric.npc.NpcData;
 import mmorpg.fabric.quest.MainQuests;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -40,6 +41,7 @@ import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
+import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -426,7 +428,12 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 if (g8) gateShots(ctx, server, world, sampler);
                 if (f9) for (Shot s : SHOTS_F) shot(ctx, server, world, s, sampler);
                 if (k10) for (Shot s : SHOTS_K) shot(ctx, server, world, s, sampler);
-                if (t11) for (Shot s : townShots()) shot(ctx, server, world, s, sampler);
+                if (t11) {
+                    for (Shot s : townShots()) {
+                        shot(ctx, server, world, s, sampler);
+                        huntCheck(server, s);
+                    }
+                }
             } finally {
                 sampler.stop();
             }
@@ -661,6 +668,38 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         });
         LOG.info("[field-gallery] shot {} in {} s{} · server {} tps · {} entities · {}", s.name(), String.format(Locale.ROOT, "%.0f", sec),
                 all ? "" : " (chunks not all rendered)", String.format(Locale.ROOT, "%.1f", (k1 - k0) / sec), entities, sampler.report());
+    }
+
+    private static final String HUNT_SHOT = "ft_09_hunt_";
+
+    /** 2026-12-25 사용자 "몬스터 더 늘려봐": 사냥터 사진을 찍은 때 다 찼는지 · 몬스터가 울타리 안에 있는지 (관전자는 사람 수에 안 듦 → 기본 수) */
+    private void huntCheck(TestServerContext server, Shot s) {
+        if (!s.name().startsWith(HUNT_SHOT)) return;
+        int[] c = server.computeOnServer(sv -> zoneCount(sv, s.tx(), s.tz()));
+        String id = s.name().substring(HUNT_SHOT.length());
+        if (c == null) check(false, "hunt zone " + id + " found");
+        else check(c[0] >= c[2] && c[1] >= c[2] - 1, "hunt zone " + id + " full: " + c[0] + "/" + c[2] + " alive · " + c[1] + " inside the fence");
+    }
+
+    /** 가장 가까운 사냥터 (가운데 4칸 안): 살아 있는 몬스터 · 울타리 (17칸) 안 · 사냥터 수. 없으면 null */
+    private static int[] zoneCount(MinecraftServer sv, double x, double z) {
+        ServerLevel level = sv.overworld();
+        HuntZones.Zone best = null;
+        double bd = 4;
+        for (HuntZones.Zone zn : HuntZones.zoneList()) {
+            double d = Math.hypot(zn.x() + 0.5 - x, zn.z() + 0.5 - z);
+            if (d < bd) {
+                bd = d;
+                best = zn;
+            }
+        }
+        if (best == null) return null;
+        HuntZones.Zone zn = best;
+        double cx = zn.x() + 0.5;
+        double cz = zn.z() + 0.5;
+        int inside = level.getEntitiesOfClass(RpgMonster.class, new AABB(cx - 18, zn.y() - 12, cz - 18, cx + 18, zn.y() + 12, cz + 18),
+                m -> m.isAlive() && m.entityTags().contains(zn.tag()) && Math.hypot(m.getX() - cx, m.getZ() - cz) <= 17).size();
+        return new int[] {HuntZones.aliveIn(level, zn), inside, zn.count()};
     }
 
     /**
