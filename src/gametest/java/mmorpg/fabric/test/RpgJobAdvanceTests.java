@@ -3361,9 +3361,8 @@ public final class RpgJobAdvanceTests {
             RpgCombat.forceCrit = false;
             JobTraits15.testClear(sp);
             for (int i = 0; i < 2; i++) {
-                mob[i] = mortal(h, i == 0 ? -1.0 : 1.0, 2.0, 1024F);
-                mob[i].getAttribute(Attributes.MAX_HEALTH).setBaseValue(1.0e7);
-                mob[i].setHealth(5.0e6F);
+                mob[i] = mortal(h, i == 0 ? -1.0 : 1.0, 2.0, 1024F); // 체력 1024 의 50% (float 칸이 고움 — 1천만이면 0.5 칸이라 평타 몇 점이 뭉개짐)
+                mob[i].setHealth(512F);
             }
             RpgJobTests.clearStrays(h, mob[0], mob[1]);
             JobTraits15.setBrands(sp, mob[0], 5);
