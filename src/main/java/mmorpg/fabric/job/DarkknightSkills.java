@@ -262,6 +262,7 @@ final class DarkknightSkills {
         double free = want > 0.3 ? Kit.reachFlat(level0, c0, dir, want) : 0;
         List<Kit.Spot> spots = free > 0.3 ? Kit.dashSpots(level0, c0, dir, free) : List.of();
         Vec3 stop = spots.isEmpty() ? c0 : spots.get(spots.size() - 1).p();
+        mmorpg.fabric.Mmorpg.LOG.info("[dk-march] c0={} target={} want={} free={} spots={} stop={}", c0, e == null ? null : e.position(), want, free, spots.size(), stop);
         Vec3 f = dir;
         LivingEntity target = e;
         RpgCombat.setSteadfast(sp, slamAt + 3);
@@ -320,6 +321,7 @@ final class DarkknightSkills {
             Vec3 ff = Kit.facingOf(sp);
             LivingEntity x = target != null && target.isAlive() && !target.isRemoved() && target.distanceTo(sp) <= 3.4 + Kit.bodyPad(target) ? target
                     : firstFront(sp, 2.8, 100);
+            mmorpg.fabric.Mmorpg.LOG.info("[dk-march] slam at={} target={} dist={} x={}", c, target == null ? null : target.position(), target == null ? -1 : target.distanceTo(sp), x);
             Vec3 g = x != null ? ground(lv, x.position(), x.getY()) : groundAhead(sp, c, ff, 1.3);
             JobFx.slash(sp, j, 2.0, 0.15, 2.1, 95.0, 0.22);
             JobFx.smash(lv, V.up(g, 0.05), 1.8, j, 0.5, Opt.empty());

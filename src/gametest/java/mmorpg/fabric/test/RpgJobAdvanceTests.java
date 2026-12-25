@@ -3422,9 +3422,9 @@ public final class RpgJobAdvanceTests {
         }));
         steps.add(new RpgJobTests.Step(10, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(1), 2.4);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "데스 마치 " + TestDummies.dealt(z.get(0)) + " vs " + want);
             h.assertTrue(sp.getZ() - mark[1] > 2.0 && sp.distanceTo(z.get(0)) < 2.6 && sp.getZ() < z.get(0).getZ(), "marched up to it: " + (sp.getZ() - mark[1]) + " · "
-                    + sp.distanceTo(z.get(0)));
+                    + sp.distanceTo(z.get(0)) + " · me " + sp.position() + " · it " + z.get(0).position());
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "데스 마치 " + TestDummies.dealt(z.get(0)) + " vs " + want);
             h.assertTrue(z.get(0).hasEffect(MobEffects.SLOWNESS) && sp.getHealth() >= mark[0] - 1e-3 && JobTraits15.brands(sp, z.get(0)) == 1, "rooted · no HP paid · brand 1");
         }));
         // 헬 그립: 앞 4칸 (겨눔 — 가운데) · 왼쪽 앞 (가운데에서 1.8칸) · 왼쪽 멀리 (4.3칸 — 둘레 5칸 안 · 가운데 3칸 (+ 몸 여유) 밖) 과녁 — 지금 체력 15% → 6 · 16 · 26 에
