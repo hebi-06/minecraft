@@ -83,12 +83,29 @@ public final class RpgEndgameBalanceProbe {
         int runeCasts;
         int basics;
         int nextBasic = 1;
+        boolean free;
         String error;
     }
 
+    /** 몹 무적 시간 없이 재는 사람 (Kit.freeHits — 「무적 없음」 잼) */
+    static final java.util.Set<java.util.UUID> FREE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     @GameTest(environment = ENV, maxTicks = 4000)
     public void endgame(GameTestHelper h) {
+        run(h, false);
+    }
+
+    /** 같은 잼을 스킬 · 룬 · 원거리 평타도 몹 무적 시간 없이 (근접 평타는 원래 없음) — 근접 평타가 다시 건 무적 시간에 스킬이 차이만 들어가는 몫 */
+    @GameTest(environment = ENV_FREE, maxTicks = 4000)
+    public void endgameFree(GameTestHelper h) {
+        run(h, true);
+    }
+
+    static final String ENV_FREE = "mmorpg:balance_end_free";
+
+    static void run(GameTestHelper h, boolean free) {
         TestDummies.install();
+        mmorpg.fabric.skill.Kit.freeHits = p -> FREE.contains(p.getUUID());
         List<Lane> lanes = new ArrayList<>();
         List<String> bad = new ArrayList<>();
         int[] t = {0};
@@ -98,14 +115,17 @@ public final class RpgEndgameBalanceProbe {
                 List<Object[]> todo = new ArrayList<>();
                 for (String j : PHYS) {
                     todo.add(new Object[] {j, CRIT_DMG});
-                    todo.add(new Object[] {j, CRIT});
+                    if (!free) todo.add(new Object[] {j, CRIT}); // 치명 세팅은 파괴 세팅보다 늘 약함 (CI 51775026501 — 1.5배 차이) → 무적 없음 잼은 파괴만
                 }
                 for (String j : MAGIC) todo.add(new Object[] {j, MAGIC_B});
                 for (int i = 0; i < todo.size(); i++) {
                     String job = (String) todo.get(i)[0];
                     Build b = (Build) todo.get(i)[1];
                     try {
-                        lanes.add(setup(h, i, job, b));
+                        Lane l = setup(h, i, job, b);
+                        l.free = free;
+                        if (free) FREE.add(l.sp.getUUID());
+                        lanes.add(l);
                     } catch (RuntimeException e) {
                         LOG.warn("[balance-end] setup {} {} failed", job, b.key(), e);
                         bad.add(job + "/" + b.key() + " setup " + e);
@@ -236,8 +256,8 @@ public final class RpgEndgameBalanceProbe {
         double crit = magicBasic ? 0 : RpgCombat.critChanceOf(sp, l.w, l.z);
         double critMult = magicBasic ? 1 : RpgCombat.critMultOf(sp, l.w);
         Map<String, Double> gear = ArmorSystem.totals(sp);
-        LOG.info("[balance-end] lv={} job={} build={} weapon={} stats={}/{}/{}/{} crit={} critMult={} skillCrit={} atk={} matk={} basicDps={} jobDps={} runeDps={} total={} basics={} casts={} runeCasts={} maxHp={} growth={} error={}",
-                LV, l.job, l.build.key(), l.w.id(), l.pts[0], l.pts[1], l.pts[2], l.pts[3], r1(crit * 100), r2(critMult), r2(RpgCombat.skillCritExpected(sp)),
+        LOG.info("[balance-end] lv={} job={} build={}{} weapon={} stats={}/{}/{}/{} crit={} critMult={} skillCrit={} atk={} matk={} basicDps={} jobDps={} runeDps={} total={} basics={} casts={} runeCasts={} maxHp={} growth={} error={}",
+                LV, l.job, l.build.key(), l.free ? "/무적없음" : "", l.w.id(), l.pts[0], l.pts[1], l.pts[2], l.pts[3], r1(crit * 100), r2(critMult), r2(RpgCombat.skillCritExpected(sp)),
                 r1(gear.getOrDefault("atk", 0.0)), r1(gear.getOrDefault("matk", 0.0)), r1(other), r1(job), r1(rune), r1(all), l.basics, java.util.Arrays.toString(l.casts),
                 l.runeCasts, r1(sp.getMaxHealth()), RpgJobBalanceProbe.r3(StatRoles.growth(j, LV)), l.error == null ? "-" : l.error);
         return all > 0 ? null : l.job + "/" + l.build.key() + " no damage";
@@ -250,6 +270,7 @@ public final class RpgEndgameBalanceProbe {
             LOG.warn("[balance-end] cleanup {}", l.job, e);
         }
         TestSetup.SKILL_CRIT_ON.remove(l.sp.getUUID());
+        FREE.remove(l.sp.getUUID());
         l.z.discard();
         h.getLevel().getServer().getPlayerList().remove(l.sp);
         for (int x = -8; x < 16; x++) for (int z = -8; z < 16; z++) h.setBlock(l.floor.offset(x, 0, z), Blocks.AIR);

@@ -639,6 +639,12 @@ public final class Kit {
         };
     }
 
+    /**
+     * 2026-12-25 스킬 · 룬 피해도 평타처럼 몹 무적 시간 (10틱 — 안의 두 번째 피해는 차이만) 없이 넣는 사람 (기본 = 아무도 아님 · 시험이 켬 — RpgEndgameBalanceProbe:
+     * 근접 평타가 무적 시간을 다시 걸어 스킬 타격이 차이만 들어가는 몫을 잼). 원거리 평타 (RpgCombat.rangedHit) 도 같음
+     */
+    public static java.util.function.Predicate<ServerPlayer> freeHits = p -> false;
+
     /** "대상|공격자" → 스킬 · 룬 피해가 실제로 들어간 틱 */
     private static final Map<String, Long> SKILL_LANDED = new HashMap<>();
     /** 엔티티 → 마지막으로 피해를 받은 틱 (누가 때렸든) */
@@ -708,6 +714,7 @@ public final class Kit {
             else RpgCombat.jobMark(target, sp, crit, st, grad);
         } else RpgCombat.skillMark(target, sp, crit, st);
         Vec3 v = target.getDeltaMovement();
+        if (freeHits.test(sp)) target.damageCooldownTime = 0; // 2026-12-25 몹 무적 시간 없이 (잼 — 평타처럼 매번 온전한 피해)
         boolean hurt = target.hurtServer(tl, source(sp, cause), (float) amount);
         if (!hurt) {
             RpgCombat.dropMark(target, sp);

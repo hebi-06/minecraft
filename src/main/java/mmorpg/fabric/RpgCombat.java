@@ -989,6 +989,7 @@ public final class RpgCombat {
         if (bonus != null) dmg += bonus.add();
         mark(target, sp, crit, w, false, bonus);
         DamageSource src = w.type().equals("bow") ? sp.damageSources().playerAttack(sp) : sp.damageSources().indirectMagic(sp, sp);
+        if (mmorpg.fabric.skill.Kit.freeHits.test(sp)) target.damageCooldownTime = 0; // 2026-12-25 잼 (Kit.freeHits)
         boolean hurt = target.level() instanceof ServerLevel tl && target.hurtServer(tl, src, (float) dmg);
         if (!hurt) {
             MARKS.remove(key(target, sp));
