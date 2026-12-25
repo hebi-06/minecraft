@@ -3612,7 +3612,7 @@ final class VanillaProbe {
             java.util.Map.entry("saint", "24 22 60 24a3 104"),
             java.util.Map.entry("warlock", "110 26 30a3 126 60"), // 2026-12-23 리메이크: 생귄 레인 (10초 중 앞 5초) · 크로스 · 블러드 윙 (태세 — 끝에 평타) · 체인 (120 까지) · 창세록 (왕관 → 24 터짐)
             java.util.Map.entry("yggwarden", "26 22 52 34 186"), // 2026-11-28 이그드라실 워든 (피닉스 가드 자리 — 포트리스 8초 · 무너짐 170 까지)
-            java.util.Map.entry("darkknight", "28 22 50 30a3 70")); // 2026-12-25 일식 기사 (불꽃 물결 15 · 내려찍기 8 · 짓뭉갬 38 · 터짐 46)
+            java.util.Map.entry("darkknight", "28 22 52 30a3 74")); // 2026-12-26 명계불 집행관 (혼불 16 · 내려찍기 8 · 처형 38 · 단두대 46 → 기사가 흩어짐 66)
     /** 2026-11-28 피에로 펑! 영상의 장 수 (맞음 → 30틱 투명 → 짠 → 남은 색종이) */
     static final int POP_FRAMES = 64;
     /** 다시 쓰는 스킬 (RpgJobGallery.AGAIN — JobRecast): 쓴 뒤 이 틱들에 같은 칸을 다시 누름 */
@@ -3621,7 +3621,7 @@ final class VanillaProbe {
             java.util.Map.entry("trickster_swap", new int[] {12}), java.util.Map.entry("trickster_dash", new int[] {16}),
             java.util.Map.entry("stormlancer_drive", new int[] {12}), java.util.Map.entry("stormlancer_rend", new int[] {20}),
             java.util.Map.entry("dragoon_jump", new int[] {16}), java.util.Map.entry("executioner_ult", new int[] {36}),
-            java.util.Map.entry("darkknight_crunch", new int[] {12}), java.util.Map.entry("executioner_headhunt", new int[] {14}),
+            java.util.Map.entry("executioner_headhunt", new int[] {14}),
             java.util.Map.entry("frostraider_throw", new int[] {14}), java.util.Map.entry("elementalblade_flare", new int[] {12}));
     /** 과녁 자리 (RpgJobGallery.TARGETS — 앞 과녁 · 무리 · 양옆): 집 (0.5, 0.5) 에서 남쪽 (+z) 을 봄 */
     private static final double[][] JOB_TARGETS = {{0.5, 3.2}, {-1.2, 4.5}, {2.2, 4.5}, {0.5, 6.0}, {-3.0, 2.5}, {4.0, 2.5}};
@@ -3734,10 +3734,10 @@ final class VanillaProbe {
             case "necromancer_yard" -> new double[] {9.0, 3.4, 1.4, 0.6};
             // 2026-11-13 3D 왕의 손 · 심연의 아가리 · 금서
             case "tyrant_grip" -> new double[] {8.5, 3.2, 2.0, 0.6};
-            case "darkknight_feast" -> new double[] {8.0, 3.0, 1.6, 0.6};
+            case "darkknight_feast" -> new double[] {9.5, 3.4, 2.4, 0.5}; // 2026-12-26 헬 그립: 거대한 손 (높이 6칸 · 앞 4칸) · 뛰어올라 내려찍음
             case "mage_ult" -> new double[] {12.0, 3.6, 4.0, 0.4};
             case "elementalblade_surge" -> new double[] {8.5, 3.0, 1.4, 0.5};
-            case "darkknight_ult" -> new double[] {9.5, 3.0, 3.4, 0.5};
+            case "darkknight_ult" -> new double[] {13.0, 3.8, 4.6, 0.4}; // 2026-12-26 라스트 벨: 등 뒤 오른쪽의 거대한 망자 기사 (키 8칸 남짓) · 앞 처형대
             case "darkknight_lunge", "yggwarden_ram" -> new double[] {7.0, 2.6, 1.3, 0.7};
             // 2026-11-28 이그드라실 워든: 세계수 뿌리 요새 (뿌리 키 6칸 남짓 · 둘레 7칸) · 가시덩굴 고리 (둘레 5칸) — 멀리 · 위를 봄
             case "yggwarden_ult" -> new double[] {13.0, 4.2, 4.6, 0.4};
@@ -4524,9 +4524,14 @@ final class VanillaProbe {
             }
             if (job.equals("yggwarden")) mmorpg.fabric.job.JobTraits4.setCounter(sp, mmorpg.fabric.job.JobTraits4.counterCap(sp, j) * 0.6);
             else {
-                // 2026-12-25 일식 기사: 체력을 바치는 스킬이라 영상마다 가득 채움 · 어깨의 검은 태양이 보이게 일식 60 (이클립스 폴는 100 — 모두 써서 더 셈)
+                // 2026-12-26 명계불 집행관: 체력을 바치는 스킬이라 영상마다 가득 채움 · 과녁마다 낙인 2 (머리 위 청백 해골). 라스트 벨은 앞 과녁 체력 20% · 낙인 3
+                // (단두대에 처형 — 큰 숫자 · 하늘에서 꽂히는 줄 · 해골 비명)
                 sp.setHealth(sp.getMaxHealth());
-                mmorpg.fabric.job.JobTraits15.setEclipse(sp, id.equals("darkknight_ult") ? 100 : 60);
+                for (var e : foes) if (e.isAlive()) mmorpg.fabric.job.JobTraits15.setBrands(sp, e, 2);
+                if (id.equals("darkknight_ult") && front != null) {
+                    front.setHealth(front.getMaxHealth() * 0.2F);
+                    mmorpg.fabric.job.JobTraits15.setBrands(sp, front, 3);
+                }
             }
         }
     }

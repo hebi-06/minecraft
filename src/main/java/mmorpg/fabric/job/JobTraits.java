@@ -524,7 +524,7 @@ public final class JobTraits {
                 JobTraits12.tick(sp, j, now); // 0.51.0 엑시큐셔너 선고 · 처형할 수 있는 적 해골 · 처형 뒤 이동 속도
                 JobTraits13.tick(sp, j, now); // 0.51.0 썬더헤드 먹구름 · 타이런트 강탈이 사라짐 · 콜로서스 왕관
                 JobTraits14.tick(sp, j, now); // 2026-12-23 워록 게이지 (잃은 체력) · 피의 창세록 기운
-                JobTraits15.tick(sp, j, now); // 0.51.0 다크 나이트 굶주림이 줄어듦 · 가득 찬 방패의 핏빛 숨
+                JobTraits15.tick(sp, j, now); // 2026-12-26 다크 나이트 낙인 (적 머리 위 청백 해골 · 끝난 낙인 지움) · 피의 대가 기운
             }
             if (st == null || j == null) continue;
             // 태세가 끝남
@@ -537,7 +537,7 @@ public final class JobTraits {
                 JobTraits4.stanceEnded(sp, ended); // 0.30.0 철옹성 → 이동 수정치를 뗌
                 JobTraits13.stanceEnded(sp, ended); // 0.51.0 콜로서스 → 몸 크기를 강탈 몫만
                 JobTraits14.stanceEnded(sp, ended); // 0.51.0 소울본드 → 리본을 끊음
-                JobTraits15.stanceEnded(sp, ended); // 0.51.0 이그니션 → 날개가 깃털로 흩어짐 · 언홀리 프렌지 → 아가리가 다묾
+                JobTraits15.stanceEnded(sp, ended); // 바크 아머 → 껍질이 떨어짐 · 2026-12-26 헬하임 아머 → 명계불이 혼으로 흩어짐
                 JobFx3d.drop(sp, ended, 0.25); // 0.47.0 태세의 입체 물체 (도는 검 · 앞의 창 · 방패)
             }
             // 검세: decay 틱 동안 못 맞히면 하나씩 사라짐 (명경지수 동안은 그대로)
@@ -596,7 +596,7 @@ public final class JobTraits {
         } else if (JobTraits14.stanceFx(sp, j, st.stance)) {
             // 0.51.0 소울본드 (리본 · 연꽃) — JobTraits14 가 그림 · 2026-12-23 블러드 윙 (날개는 WarlockSkills 가 그림)
         } else if (JobTraits15.stanceFx(sp, j, st.stance)) {
-            // 0.51.0 이그니션 (등의 푸른 불꽃 날개) · 언홀리 프렌지 (방패의 아가리 · 핏빛 숨) — JobTraits15 가 그림
+            // 바크 아머 (이끼 · 꽃잎) · 2026-12-26 헬하임 아머 (망치 · 갑옷 틈의 명계불) — JobTraits15 가 그림
         } else if (st.stance.equals("archer_focus")) {
             // 2026-11-14 스톰 아이 (와일드 헌트 대신): 활을 든 손 앞 번개 구슬 · 활에 감기는 작은 번개 (머리 위 먹구름은 StormEye)
             Vec3 hb = V.add(RuneKit.bowHand(sp), sp.getViewVector(1F), 0.35);
@@ -636,7 +636,7 @@ public final class JobTraits {
         else if (j.id().equals(JobTraits12.EX)) value = JobTraits12.gaugeValue(sp, j); // 0.51.0 엑시큐셔너 = 마지막으로 친 적의 잃은 체력
         else if (j.id().equals(JobTraits13.TY)) value = JobTraits13.gaugeValue(sp, j); // 0.51.0 타이런트 = 빼앗은 힘
         else if (j.id().equals(JobTraits14.WK)) value = JobTraits14.gaugeValue(sp, j); // 2026-12-23 워록 = 잃은 체력 % (피의 대가)
-        else if (j.id().equals(JobTraits15.DK)) value = JobTraits15.gaugeValue(sp, j); // 0.51.0 다크 나이트 = 굶주림
+        else if (j.id().equals(JobTraits15.DK)) value = JobTraits15.gaugeValue(sp, j); // 2026-12-26 다크 나이트 = 마지막으로 낙인을 새긴 적의 낙인 (최대 3)
         else if (markJob(j)) { // 마검사 · 0.51.0 룬 스미스 = 그 적의 각인
             if (st != null && st.target != null) {
                 Entity e = sp.level().getEntity(st.target);

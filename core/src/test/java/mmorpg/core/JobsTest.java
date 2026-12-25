@@ -627,54 +627,57 @@ public final class JobsTest {
         Jobs.Skill dc = dk.skill(0), dl = dk.skill(1), df = dk.skill(2), dz = dk.skill(3), du = dk.skill(4);
         check(near(yg.num("grasp", 0), 4) && near(yr.num("ram", 0), 2.4) && near(yt.num("rise", 0) + yt.num("tear", 0), 7.2)
                 && near(yu.num("rise", 0) + yu.num("fall", 0), 32), "yggwarden totals 4 · 2.4 · 7.2 (4.8 + 2.4) · 32 (8 + 24)");
-        // 2026-12-25 다크 나이트 일식 기사 (사용자 "디크나이트 스킬셋 바꿀거임" · 카드 일식 기사)
-        check(near(dc.num("smash", 0) + dc.num("flame", 0), 4) && near(dl.num("slam", 0), 2.4) && near(df.num("pull", 0) * df.num("pulls", 0) + df.num("crush", 0), 7.2)
-                && near(du.num("fall", 0) + du.num("nova", 0), 32), "darkknight totals 4 (1.6 + 2.4) · 2.4 · 7.2 (0.8 × 3 + 4.8) · 32 (8 + 24)");
+        // 2026-12-26 다크 나이트 명계불 집행관 (사용자 "다크나이트 먼가 스킬셋이 너무 촌티나는데 재 설계하자" · 카드 명계불 집행관)
+        check(near(dc.num("smash", 0) + dc.num("wisp", 0) * dc.num("wisps", 0), 4) && near(dl.num("slam", 0), 2.4)
+                && near(df.num("grab", 0) * df.num("grabs", 0) + df.num("crush", 0), 7.2) && near(du.num("toll", 0) * du.num("tolls", 0) + du.num("chop", 0), 32),
+                "darkknight totals 4 (1.6 + 0.8 × 3) · 2.4 · 7.2 (0.8 × 3 + 4.8) · 32 (2 × 3 + 26)");
         // 4번 칸: 바크 아머 · 언홀리 프렌지 강화 태세 (피해 칸 몫 아님)
         check(!Jobs.stanceBudget(yb) && yb.total() == 0 && near(yb.num("dur", 0), 160) && near(yb.cd(), 32) && near(yb.num("cut", 0), 0.25)
                 && near(yb.num("thorn", 0), 0.4) && near(yb.num("every", 0), 10) && near(yb.num("sap", 0), 2) && Jobs.upKey(yb, "dur") != null
                 && !Jobs.stanceBudget(dz) && dz.total() == 0 && near(dz.num("dur", 0), 200) && near(dz.cd(), 34.5),
-                "바크 아머 8초 (쿨 32초 = 월드 트리 포트리스 60 ÷ 2 + 2 · −25% · 가시 × 0.4 · 수액 두 배) · 블랙 선 10초 태세 (쿨 34.5초 = 토탈 이클립스 65 ÷ 2 + 2)");
+                "바크 아머 8초 (쿨 32초 = 월드 트리 포트리스 60 ÷ 2 + 2 · −25% · 가시 × 0.4 · 수액 두 배) · 헬하임 아머 10초 태세 (쿨 34.5초 = 라스트 벨 65 ÷ 2 + 2)");
         // 초당 피해: 이그드라실 워든 = 1차 × 1.2 · 다크 나이트 = 수호기사 × 1.6 (2026-11-28 피의 대가 — claude/job-trait-balance.md). 2026-12-25 1차가 팔라딘이 되어
         // dps 1.6 × 수호기사 ÷ 팔라딘 = 1.14 (직업 스킬 피해 그대로 — 팔라딘 새 스킬셋 2.751)
         check(near(Jobs.advanceDps(yw), 1.2) && near(Jobs.advanceDps(dk), 1.14) && near(dps(yw) / dps(gu), 1.2, 0.005) && near(dps(dk) / dps(gu), 1.6, 0.005)
                 && near(dps(dk) / dps(Jobs.job("paladin")), 1.14, 0.005), "yggwarden × 1.2 · darkknight = guardian × 1.6");
-        // 같은 적을 여러 번 치는 것은 10틱 넘게 (쏜 바인드 솟음 → 조임 · 포트리스 솟음 → 가라앉음 · 크러시 내려찍기 → 불꽃 물결 · 웰 끌어당김 셋 → 짓뭉갬 · 이클립스 닿음 → 터짐)
+        // 같은 적을 여러 번 치는 것은 10틱 넘게 (쏜 바인드 솟음 → 조임 · 포트리스 솟음 → 가라앉음 · 크래시 내려찍기 → 혼불 · 그립 움켜쥠 셋 → 처형 · 종 셋 → 단두대)
         check(yt.num("tearAt", 0) - yt.num("riseAt", 0) >= 10 && yu.num("fallAt", 0) - yu.num("riseAt", 0) >= 10
-                && dc.num("flameAt", 0) - dc.num("smashAt", 0) >= 10 && df.num("every", 0) >= 10
-                && df.num("crushAt", 0) - df.num("pullAt", 0) - (df.num("pulls", 0) - 1) * df.num("every", 0) >= 10 && du.num("novaAt", 0) - du.num("fallAt", 0) >= 10,
-                "guardian advanced i-frame spacing");
+                && dc.num("wispAt", 0) - dc.num("smashAt", 0) >= 10 && df.num("every", 0) >= 10
+                && df.num("crushAt", 0) - df.num("grabAt", 0) - (df.num("grabs", 0) - 1) * df.num("every", 0) >= 10 && du.num("every", 0) >= 10
+                && du.num("chopAt", 0) - du.num("tollAt", 0) - (du.num("tolls", 0) - 1) * du.num("every", 0) >= 10, "guardian advanced i-frame spacing");
         // 마지막 피해 틱 = t · 첫 피해 = w (RpgJobTimingTests 와 같은 값 — 오크 램은 2.5칸 앞 과녁에 2틱쯤 닿음 · 크런치는 12틱에 다시 누름)
         check(near(yg.num("graspAt", 0), yg.num("t", 0)) && near(yg.num("graspAt", 0), yg.num("w", 0)) && yg.num("slamAt", 0) < yg.num("graspAt", 0)
                 && near(yr.num("t", 0), 4) && near(yr.num("w", 0), 4) && near(yt.num("tearAt", 0), yt.num("t", 0)) && near(yt.num("riseAt", 0), yt.num("w", 0))
                 && near(yu.num("fallAt", 0), yu.num("t", 0)) && near(yu.num("riseAt", 0), yu.num("w", 0)) && near(yu.num("fallAt", 0) - yu.num("riseAt", 0), yu.num("dur", 0)),
                 "yggwarden t 8 · 4 · 36 · 170 (w 8 · 4 · 10 · 10 — 요새 8초)");
-        check(near(dc.num("smashAt", 0), dc.num("w", 0)) && near(dc.num("flameAt", 0), dc.num("t", 0)) && near(dl.num("slamAt", 0), dl.num("t", 0))
-                && near(dl.num("slamAt", 0), dl.num("w", 0)) && near(df.num("crushAt", 0), df.num("t", 0)) && near(df.num("pullAt", 0), df.num("w", 0))
-                && near(du.num("novaAt", 0), du.num("t", 0)) && near(du.num("fallAt", 0), du.num("w", 0)), "darkknight t 15 · 8 · 38 · 46 (w 4 · 8 · 6 · 30)");
+        check(near(dc.num("smashAt", 0), dc.num("w", 0)) && near(dc.num("wispAt", 0), dc.num("t", 0)) && dc.num("wispFrom", 0) > dc.num("smashAt", 0)
+                && near(dl.num("slamAt", 0), dl.num("t", 0)) && near(dl.num("slamAt", 0), dl.num("w", 0)) && dl.num("dashAt", 0) + dl.num("steps", 0) < dl.num("slamAt", 0)
+                && near(df.num("crushAt", 0), df.num("t", 0)) && near(df.num("grabAt", 0), df.num("w", 0)) && df.num("leapAt", 0) + 6 <= df.num("crushAt", 0)
+                && near(du.num("chopAt", 0), du.num("t", 0)) && near(du.num("tollAt", 0), du.num("w", 0)), "darkknight t 16 · 8 · 38 · 46 (w 4 · 8 · 6 · 10)");
         // 특성: 이그드라실 워든 = 수호기사의 반격 (쌓임 그대로) + 뿌리 내림 (막을 때 밀려나지 않음 · 막은 피해 25% → 가장 위험한 아군 회복), 다크 나이트 = 탐식
         for (String key : new String[] {"rate", "cap"}) check(near(yw.trait().def().numOr(key, -1), gu.trait().def().numOr(key, -2)), "반격 " + key + " = 1차");
         check(yw.trait().name().equals("뿌리 내림") && yw.trait().max() == gu.trait().max() && near(yw.trait().def().numOr("sap", 0), 0.25)
                 && near(yw.trait().def().numOr("sapRadius", 0), 8), "뿌리 내림 (반격 + 수액 25% · 8칸)");
-        check(dk.trait().name().equals("일식") && dk.trait().max() == 100 && near(dk.trait().def().numOr("per", 0), 2) && near(dk.trait().def().numOr("keep", 0), 160)
-                && near(dk.trait().def().numOr("decay", 0), 5) && near(dk.trait().def().numOr("dmg", 0), 0.001) && near(dz.num("flame", 0), 0.8) && near(dz.num("steal", 0), 0.12)
-                && near(dz.num("cost", 0), 0.5) && near(dc.num("cost", 0), 0.1) && near(df.num("cost", 0), 0.15) && near(du.num("gaugeAmp", 0), 0.3)
-                && near(dk.trait().def().numOr("floor", 0), 0.2) && near(dk.trait().def().numOr("price", 0), 0.2) && near(dk.trait().def().numOr("priceCap", 0), 0.75),
-                "일식 (바친 체력 % × 2 · 8초 뒤 5 씩 · 1당 +0.1%) · 체력 소모 (지금 체력 — 2026-12-23 사용자 \"다크나이트도 체력 소모 비율을 이정도로 맞춰야 함\") "
-                        + "블랙 선 50% · 크러시 10% · 웰 15% · 바닥 20% · 검은 불꽃 × 0.8 · 흡혈 12% · 이클립스 +30% · 피의 대가 0.2 (잃은 체력 75% 까지 — 2026-12-19 7판, 전 0.4 · 90%)");
+        check(dk.trait().name().equals("낙인") && dk.trait().max() == 3 && near(dk.trait().def().numOr("keep", 0), 160) && near(dk.trait().def().numOr("paid", 0), 2)
+                && near(dk.trait().def().numOr("exec", 0), 0.08) && near(dz.num("flame", 0), 0.8) && near(dz.num("steal", 0), 0.12) && near(dz.num("brand", 0), 1)
+                && near(dz.num("cost", 0), 0.5) && near(dc.num("cost", 0), 0.1) && near(df.num("cost", 0), 0.15) && near(du.num("execute", 0), 0.1)
+                && near(du.num("executePer", 0), 0.05) && near(dk.trait().def().numOr("floor", 0), 0.2) && near(dk.trait().def().numOr("price", 0), 0.2)
+                && near(dk.trait().def().numOr("priceCap", 0), 0.75) && dk.trait().desc().contains("+0.08%") && dk.trait().desc().contains("처형"),
+                "낙인 (최대 3 · 8초 · 바친 스킬 +2 · 하나당 잃은 체력 1%마다 +0.08%) · 체력 소모 (지금 체력 — 2026-12-23 사용자 \"다크나이트도 체력 소모 비율을 이정도로 맞춰야 함\") "
+                        + "헬하임 아머 50% · 크래시 10% · 그립 15% · 바닥 20% · 명계불 × 0.8 · 흡혈 12% · 라스트 벨 처형 10% + 낙인 하나당 5% · 피의 대가 0.2 (잃은 체력 75% 까지 — 2026-12-19 7판, 전 0.4 · 90%)");
         // 유틸 · 범위 · 선딜
         check("narrow".equals(Jobs.areaKind(yg)) && "narrow".equals(Jobs.areaKind(yr)) && Jobs.areaKind(yt) == null && Jobs.areaKind(yu) == null
                 && Jobs.utils(yg).equals(List.of("pull", "taunt")) && Jobs.utils(yr).equals(List.of("blink", "knock"))
                 && Jobs.utils(yt).equals(List.of("root", "taunt")) && Jobs.utils(yu).equals(List.of("allyGuard", "healAlly", "knock")), "yggwarden utils · area");
         check("narrow".equals(Jobs.areaKind(dc)) && "single".equals(Jobs.areaKind(dl)) && Jobs.areaKind(df) == null && Jobs.areaKind(du) == null
-                && Jobs.utils(dc).isEmpty() && Jobs.utils(dl).equals(List.of("blink", "stun05")) && Jobs.utils(df).equals(List.of("pull"))
+                && Jobs.utils(dc).isEmpty() && Jobs.utils(dl).equals(List.of("blink", "root")) && Jobs.utils(df).equals(List.of("pull", "leap"))
                 && Jobs.utils(du).equals(List.of("pull", "stun1")), "darkknight utils · area");
         check(Jobs.windupTicks(yg) == 8 && Jobs.windupTicks(yr) == 0 && Jobs.windupTicks(yt) == 10 && Jobs.windupTicks(yu) == 10 && Jobs.windupTicks(dc) == 0
-                && Jobs.windupTicks(dl) == 8 && Jobs.windupTicks(df) == 6 && Jobs.windupTicks(du) == 30, "windups 8 · 0 (4틱은 선딜 아님) · 10 · 10 / 0 · 8 · 6 · 30");
-        check(Jobs.skillLine(yg).startsWith("루트 그래스프 · 6초 · 배율 ") && Jobs.skillLine(yb).equals("바크 아머 · 32초") && Jobs.skillLine(dz).equals("블랙 선 · 34.5초"),
+                && Jobs.windupTicks(dl) == 8 && Jobs.windupTicks(df) == 6 && Jobs.windupTicks(du) == 10, "windups 8 · 0 (4틱은 선딜 아님) · 10 · 10 / 0 · 8 · 6 · 10");
+        check(Jobs.skillLine(yg).startsWith("루트 그래스프 · 6초 · 배율 ") && Jobs.skillLine(yb).equals("바크 아머 · 32초") && Jobs.skillLine(dz).equals("헬하임 아머 · 34.5초"),
                 "guardian advanced skill line " + Jobs.skillLine(yb) + " · " + Jobs.skillLine(dz));
-        check(yw.color()[0][1] > 0.8 && yw.color()[0][0] < 0.5 && yw.color()[1][0] > 0.95 && dk.color()[0][0] > 0.85 && dk.color()[0][1] < 0.2 && dk.color()[1][0] < 0.3,
-                "colors: yggwarden moss · blossom / darkknight crimson · black");
+        check(yw.color()[0][1] > 0.8 && yw.color()[0][0] < 0.5 && yw.color()[1][0] > 0.95 && dk.color()[0][2] > 0.95 && dk.color()[0][0] < 0.6 && dk.color()[1][2] < 0.2,
+                "colors: yggwarden moss · blossom / darkknight ghostflame · navy");
         for (Jobs.Skill k : yw.skills()) check(!k.desc().contains("롤:"), "no LoL name in desc " + k.id());
         for (Jobs.Skill k : dk.skills()) check(!k.desc().contains("롤:"), "no LoL name in desc " + k.id());
     }

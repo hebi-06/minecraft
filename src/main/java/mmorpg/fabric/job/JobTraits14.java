@@ -418,27 +418,32 @@ public final class JobTraits14 {
      * 심장 고동 (붉은 고리 · 낮은 고동 소리). 주인 1인칭에는 손 둘레의 붉은 불티만
      */
     static void bloodAura(ServerPlayer sp, Jobs.Job j, long now) {
+        bloodAura(sp, j, now, BLOOD, BLOOD_CORE);
+    }
+
+    /** 같은 것 — 빛 · 심지 색을 정함 (2026-12-26 다크 나이트: 창백한 청백 명계불 — 잃을수록 짙게 피어오름) */
+    static void bloodAura(ServerPlayer sp, Jobs.Job j, long now, double[] glow, double[] core) {
         if (now % 8 != 0 || sp.isSpectator() || trait(j, "price", 0) <= 0 || !RpgHealth.isRpgMode(sp)) return;
         double lost = lostFrac(sp);
         if (lost < 0.4) return;
         double k = Math.min(1, (lost - 0.4) / 0.5);
         ServerLevel level = sp.level();
         Vec3 c = chest(sp);
-        JobFx.smoke(level, V.up(sp.position(), 0.8), 0.6 + 0.5 * k, BLOOD, BLOOD_CORE, 0.6, JobFx.hide1p(sp).with("dir", V.UP, "speed", 0.5, "alpha", 0.3 + 0.4 * k, "vel",
+        JobFx.smoke(level, V.up(sp.position(), 0.8), 0.6 + 0.5 * k, glow, core, 0.6, JobFx.hide1p(sp).with("dir", V.UP, "speed", 0.5, "alpha", 0.3 + 0.4 * k, "vel",
                 RuneKit.bodyVel(sp)));
         int n = 1 + (int) Math.round(3 * k);
         for (int i = 0; i < n; i++) {
             double a = Kit.rand() * TAU;
             Vec3 at = V.up(V.add(sp.position(), new Vec3(Math.cos(a), 0, Math.sin(a)), 0.45), 0.3 + Kit.rand() * 1.4);
-            SkillFx.fx(level, "rpg:arrow_spark", at, Opt.of("dir", V.UP, "speed", 0.8, "size", 0.12, "grow", 0.5, "life", 0.45, "color", i % 2 == 0 ? BLOOD : BLOOD_CORE,
+            SkillFx.fx(level, "rpg:arrow_spark", at, Opt.of("dir", V.UP, "speed", 0.8, "size", 0.12, "grow", 0.5, "life", 0.45, "color", i % 2 == 0 ? glow : core,
                     "alpha", 0.95));
         }
         RuneKit.Hand h = RuneKit.handOf(sp);
         SkillFx.fx(level, "rpg:arrow_spark", V.up(h.hand(), 0.1), JobFx.only1p(sp).with("dir", V.UP, "speed", 0.6, "size", 0.08, "grow", 0.4, "life", 0.35, "color",
-                BLOOD_CORE, "alpha", 0.9));
+                core, "alpha", 0.9));
         if (lost >= 0.75 && now % 40 == 0) {
-            SkillFx.shock(level, c, BLOOD_CORE, 0.9, 0.35);
-            JobFx.burst(level, c, 0.6, BLOOD, BLOOD_CORE, 0.25, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
+            SkillFx.shock(level, c, core, 0.9, 0.35);
+            JobFx.burst(level, c, 0.6, glow, core, 0.25, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
             SkillFx.play(level, "entity.warden.heartbeat", sp.position(), 1.0, 0.7);
         }
     }
@@ -455,6 +460,11 @@ public final class JobTraits14 {
      * floor 아래로는 깎지 않음 (바닥이면 0 · 스킬은 그대로 나감). 가슴에서 피가 터지고 내 체력 숫자. 깎은 양
      */
     static double payBlood(ServerPlayer sp, Jobs.Job j, double frac) {
+        return payBlood(sp, j, frac, BLOOD, BLOOD_CORE, "entity.player.hurt_sweet_berry_bush");
+    }
+
+    /** 같은 것 — 가슴에서 터지는 빛 · 심지 색 · 소리를 정함 (2026-12-26 다크 나이트: 피 대신 창백한 명계불이 터짐 · 혼이 빠지는 소리) */
+    static double payBlood(ServerPlayer sp, Jobs.Job j, double frac, double[] glow, double[] core, String sound) {
         if (sp == null || !RpgHealth.isRpgMode(sp) || !(frac > 0) || sp.isDeadOrDying()) return 0;
         double hp = sp.getHealth();
         double room = hp - RpgHealth.maxOf(sp) * floorOf(j);
@@ -464,9 +474,9 @@ public final class JobTraits14 {
         if (got > 0) {
             ServerLevel level = sp.level();
             Vec3 c = chest(sp);
-            JobFx.burst(level, c, 0.5 + Math.min(0.6, frac), BLOOD, BLOOD_CORE, 0.25, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
-            SkillFx.sparks(level, c, BLOOD_CORE, 6 + (int) Math.round(frac * 12), 3.0);
-            SkillFx.play(level, "entity.player.hurt_sweet_berry_bush", sp.position(), 0.7, 0.6);
+            JobFx.burst(level, c, 0.5 + Math.min(0.6, frac), glow, core, 0.25, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
+            SkillFx.sparks(level, c, core, 6 + (int) Math.round(frac * 12), 3.0);
+            SkillFx.play(level, sound, sp.position(), 0.7, 0.6);
             DamageNumbers.show(sp, got, DamageNumbers.Style.PLAYER, "", 0);
         }
         return got;

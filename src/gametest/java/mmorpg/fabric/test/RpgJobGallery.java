@@ -418,12 +418,14 @@ public final class RpgJobGallery implements FabricClientGameTest {
     };
     // 2026-12-25 다크 나이트 일식 기사: 이클립스 크러시 (내려찍기 4 · 불꽃 물결 15) · 섀도 스텝 (녹음 0 · 등 뒤 2 · 내려찍기 8) · 그래비티 웰 (6 · 16 · 26 · 짓뭉갬 38) ·
     // 블랙 선 (머리 위 검은 태양) · 이클립스 폴 (나타남 10 · 내려옴 · 닿음 30 · 터짐 46)
+    /** 2026-12-26 명계불 집행관: 고스트플레임 크래시 (내려찍기 4 · 혼불 16) · 데스 마치 (손 · 질주 2 ~ 6 · 내려찍기 8) · 헬 그립 (움켜쥠 6 · 16 · 26 · 뛰어오름 28 · 처형
+     * 38) · 헬하임 아머 · 라스트 벨 (기사가 솟음 ~ 16 · 종 10 · 20 · 30 · 단두대 46 · 흩어짐 66) */
     private static final Case[] CASES_DK = {
-        new Case(0, new int[] {2, 4, 6, 12, 15, 18}, new int[] {4, 15}, 28, false),
-        new Case(1, new int[] {1, 2, 4, 6, 8, 11}, new int[] {2, 8}, 22, false),
-        new Case(2, new int[] {2, 6, 10, 16, 26, 34, 38, 41}, new int[] {6, 26, 38}, 50, false),
+        new Case(0, new int[] {2, 4, 6, 10, 14, 16, 19}, new int[] {4, 16}, 28, false),
+        new Case(1, new int[] {1, 2, 4, 6, 8, 11}, new int[] {4, 8}, 22, false),
+        new Case(2, new int[] {2, 6, 10, 16, 26, 30, 34, 38, 41}, new int[] {6, 26, 38}, 52, false),
         new Case(3, new int[] {2, 5, 9, 16}, new int[] {9, 16}, 30, true),
-        new Case(4, new int[] {4, 10, 16, 22, 28, 30, 34, 40, 46, 49, 54}, new int[] {12, 30, 46}, 70, false),
+        new Case(4, new int[] {4, 10, 16, 20, 30, 40, 46, 49, 54, 62}, new int[] {16, 30, 46}, 74, false),
     };
 
     private final List<String> failures = new ArrayList<>();
@@ -793,9 +795,17 @@ public final class RpgJobGallery implements FabricClientGameTest {
             }
             if (job.equals("yggwarden")) JobTraits4.setCounter(sp, JobTraits4.counterCap(sp, Jobs.job("yggwarden")) * 0.6);
             else {
-                // 2026-12-25 일식 기사: 체력을 바치는 스킬이라 스킬마다 가득 채움 · 일식 60 (어깨의 검은 태양) — 이클립스 폴는 100 (모두 써서 더 셈)
+                // 2026-12-26 명계불 집행관: 체력을 바치는 스킬이라 스킬마다 가득 채움 · 과녁마다 낙인 2 (머리 위 청백 해골) — 라스트 벨은 앞 과녁이 체력 20% 의
+                // 쓰러지는 몹 · 낙인 3 (단두대에 처형)
                 sp.setHealth(sp.getMaxHealth());
-                mmorpg.fabric.job.JobTraits15.setEclipse(sp, id.equals("darkknight_ult") ? 100 : 60);
+                brandHusks(sp, 2);
+                if (id.equals("darkknight_ult")) {
+                    for (Husk x : sp.level().getEntitiesOfClass(Husk.class, new AABB(0.5, -60, 3.2, 0.5, -60, 3.2).inflate(0.8), x -> true)) {
+                        x.removeTag(TestDummies.TAG);
+                        x.setHealth(x.getMaxHealth() * 0.2F);
+                        mmorpg.fabric.job.JobTraits15.setBrands(sp, x, 3);
+                    }
+                }
             }
         }
     }
@@ -932,8 +942,8 @@ public final class RpgJobGallery implements FabricClientGameTest {
                             JobTraits4.setCounter(sp, JobTraits4.counterCap(sp, Jobs.job("yggwarden")) * 0.6);
                             filmAlly(sp);
                         });
-                        case "darkknight" -> newJob(ctx, server, conn, job, "rpg:hammer_l40_hero", 100, sp -> { // 2026-12-25 일식 (100 — 망치: 팔라딘의 반전)
-                            mmorpg.fabric.job.JobTraits15.setEclipse(sp, 60);
+                        case "darkknight" -> newJob(ctx, server, conn, job, "rpg:hammer_l40_hero", 3, sp -> { // 2026-12-26 낙인 (3 — 망치: 팔라딘의 반전)
+                            brandHusks(sp, 2);
                             filmAlly(sp);
                         });
                         default -> newJob(ctx, server, conn, job, "rpg:shield_l40_hero", 100,
@@ -985,7 +995,8 @@ public final class RpgJobGallery implements FabricClientGameTest {
             case "giantslayer_sweep" -> new double[] {9.5, 3.4, 1.8, 0.5}; // 타이탄 스윕: 둘레 5칸 휩쓸기
             case "giantslayer_leap" -> new double[] {8.5, 3.2, 2.2, 0.5}; // 퀘이크 리프: 높이 뛰어 내려앉는 충격파
             case "giantslayer_heart" -> new double[] {8.5, 3.0, 2.6, 0.5}; // 자이언트 하트: 머리 위로 솟는 최대 크기 도끼
-            case "darkknight_ult" -> new double[] {9.5, 3.0, 3.4, 0.5};
+            case "darkknight_ult" -> new double[] {13.0, 3.8, 4.6, 0.4}; // 2026-12-26 라스트 벨: 등 뒤 오른쪽의 거대한 망자 기사 (키 8칸 남짓) · 앞 처형대
+            case "darkknight_feast" -> new double[] {9.5, 3.4, 2.4, 0.5}; // 헬 그립: 거대한 손 (높이 6칸 · 앞 4칸) · 뛰어올라 내려찍음
             case "yggwarden_ram", "darkknight_lunge" -> new double[] {7.0, 2.6, 1.3, 0.7};
             default -> null;
         };
@@ -1212,6 +1223,13 @@ public final class RpgJobGallery implements FabricClientGameTest {
     }
 
     /** 0.30.0 성기사: 과녁 허스크마다 심판 n — 가까운 것이 게이지 대상 (마지막에 찍음) */
+    /** 2026-12-26 다크 나이트: 과녁마다 낙인 n (먼 것부터 — 게이지 = 마지막에 새긴 가까운 과녁) */
+    private static void brandHusks(ServerPlayer sp, int n) {
+        List<Husk> list = sp.level().getEntitiesOfClass(Husk.class, new AABB(0.5, -60, 4, 0.5, -60, 4).inflate(30), h -> true);
+        list.sort(java.util.Comparator.comparingDouble(h -> -h.distanceToSqr(sp)));
+        for (Husk h : list) mmorpg.fabric.job.JobTraits15.setBrands(sp, h, n);
+    }
+
     private static void judgeHusks(ServerPlayer sp, int n) {
         List<Husk> list = sp.level().getEntitiesOfClass(Husk.class, new AABB(0.5, -60, 4, 0.5, -60, 4).inflate(30), h -> true);
         if (list.isEmpty()) {

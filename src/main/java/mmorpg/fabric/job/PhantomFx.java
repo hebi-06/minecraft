@@ -160,7 +160,7 @@ final class PhantomFx {
             case "priest", "saint" -> HOLY; // 2026-11-16 사제 라인 (tools/jobvfx/holy.py)
             case "warlock" -> HEX; // 2026-11-16 (tools/jobvfx/hex.py)
             case "guardian" -> WARD; // 2026-11-16 수호기사 (tools/jobvfx/ward.py)
-            case "darkknight" -> MAW; // 2026-11-16 다크 나이트 (tools/jobvfx/maw.py)
+            case "darkknight" -> SOULREAP; // 2026-12-26 다크 나이트 명계불 집행관 — 창백한 청백 혼불 (tools/jobvfx 소울 리퍼 묶음 · 예전 아가리 MAW)
             case "paladin", "thunderlord" -> THUNDER; // 2026-11-16 성기사 라인 (tools/jobvfx/thunder.py)
             case "tyrant" -> TYRANT;
             case "reaper" -> REAP; // 2026-11-16 사신 라인 (tools/jobvfx/reap.py)
@@ -2557,11 +2557,11 @@ final class PhantomFx {
             m.put(JobTraits14.WGOLD_CORE, HEX);
             m.put(JobTraits14.EMBER, HEX);
             m.put(JobTraits14.EMBER_CORE, HEX);
-            // 2026-11-16 다크 나이트: 공허 · 피 · 진홍 → 아가리
-            m.put(JobTraits15.VOID, MAW);
-            m.put(JobTraits15.BLOOD, MAW);
-            m.put(JobTraits15.CRIMSON, MAW);
-            m.put(JobTraits15.CRIMSON_CORE, MAW);
+            // 2026-12-26 다크 나이트 명계불: 청백 혼불 · 흰빛 · 남빛 · 뼈빛 → 소울 리퍼 묶음
+            m.put(JobTraits15.GHOST, SOULREAP);
+            m.put(JobTraits15.GHOST_CORE, SOULREAP);
+            m.put(JobTraits15.DEEP, SOULREAP);
+            m.put(JobTraits15.BONE, SOULREAP);
             // 2026-11-16 성기사 · 썬더로드 (금빛 · 하늘빛 · 먹구름 · 새벽빛 · 돌) → 뇌광, 타이런트 (보랏빛 · 핏빛) → 폭군
             for (double[] c : new double[][] {JobTraits13.GOLD, JobTraits13.GOLD_CORE, JobTraits13.SKY, JobTraits13.SKY_CORE, JobTraits13.CLOUD, JobTraits13.CLOUD_CORE,
                     JobTraits13.DAWN, JobTraits13.DAWN_CORE, JobTraits13.STONE, JobTraits13.STONE_CORE, PaladinSkills.CLOUD, PaladinSkills.CLOUD_CORE})
