@@ -255,14 +255,13 @@ final class DarkknightSkills {
         Vec3 dir = Kit.facingOf(sp);
         double want = k.num("fallback", 6);
         if (e != null) {
-            Vec3 to = V.flat(V.sub(e.position(), c0));
-            if (V.len(to) > 0.1) dir = V.unit(to);
-            want = Math.max(0, V.len(to) - 1.3 - Kit.bodyPad(e));
+            double dist = V.hdist(e.position(), c0); // V.flat 은 단위 방향 — 거리는 따로
+            if (dist > 0.1) dir = V.flat(V.sub(e.position(), c0));
+            want = Math.max(0, dist - 1.3 - Kit.bodyPad(e));
         }
         double free = want > 0.3 ? Kit.reachFlat(level0, c0, dir, want) : 0;
         List<Kit.Spot> spots = free > 0.3 ? Kit.dashSpots(level0, c0, dir, free) : List.of();
         Vec3 stop = spots.isEmpty() ? c0 : spots.get(spots.size() - 1).p();
-        mmorpg.fabric.Mmorpg.LOG.info("[dk-march] c0={} target={} want={} free={} spots={} stop={}", c0, e == null ? null : e.position(), want, free, spots.size(), stop);
         Vec3 f = dir;
         LivingEntity target = e;
         RpgCombat.setSteadfast(sp, slamAt + 3);
@@ -321,7 +320,6 @@ final class DarkknightSkills {
             Vec3 ff = Kit.facingOf(sp);
             LivingEntity x = target != null && target.isAlive() && !target.isRemoved() && target.distanceTo(sp) <= 3.4 + Kit.bodyPad(target) ? target
                     : firstFront(sp, 2.8, 100);
-            mmorpg.fabric.Mmorpg.LOG.info("[dk-march] slam at={} target={} dist={} x={}", c, target == null ? null : target.position(), target == null ? -1 : target.distanceTo(sp), x);
             Vec3 g = x != null ? ground(lv, x.position(), x.getY()) : groundAhead(sp, c, ff, 1.3);
             JobFx.slash(sp, j, 2.0, 0.15, 2.1, 95.0, 0.22);
             JobFx.smash(lv, V.up(g, 0.05), 1.8, j, 0.5, Opt.empty());
@@ -419,8 +417,7 @@ final class DarkknightSkills {
         RuneKit.later(leapAt, () -> {
             if (!RuneKit.sameLife(sp, life) || Status.isRooted(sp) || Kit.ridingAny(sp)) return;
             Vec3 at = sp.position();
-            Vec3 toMe = V.flat(V.sub(at, center));
-            Vec3 land = V.len(toMe) > 1.2 ? ground(sp.level(), V.add(center, V.unit(toMe), 0.9), center.y) : at;
+            Vec3 land = V.hdist(at, center) > 1.2 ? ground(sp.level(), V.add(center, V.flat(V.sub(at, center)), 0.9), center.y) : at; // V.flat = 단위 방향
             RpgCombat.setSteadfast(sp, crushAt - leapAt + 4);
             JobMove.run(sp, JobMove.hop(0, crushAt - leapAt, p -> land, 2.2));
             ghostFlame(sp.level(), at, 0.34, 0.5, j, Opt.empty());
