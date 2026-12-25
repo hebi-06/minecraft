@@ -3221,180 +3221,167 @@ FIRE_C = (84, 172, 255)
 FIRE_LO = (22, 66, 176)
 
 
-# ------------------------------------------------------------ 다크 나이트 (빛: 핏빛 → 검정 — 검붉은 밤 바탕 · 아가리의 핏빛 목구멍) — 2026-11-06 (다시 — 타락한 흑기사)
+# ------------------------------------------------------------ 다크 나이트 — 2026-12-26 명계불 집행관 (빛: 창백한 청백 명계불 → 짙은 남빛 — 검은 쇠 · 뼈빛)
+# 사용자 "다크나이트 먼가 스킬셋이 너무 촌티나는데 재 설계하자" (12-25 일식 기사의 검은 태양 · 핏빛 대신): 명계불 망치 · 땅을 타는 혼불 · 망자의 손 · 해골 ·
+# 처형 표식 · 명계의 종 · 거대한 망자 기사
 
-DK_NIGHT = (14, 2, 6)
-DK_RED_HI = (255, 130, 130)
-DK_RED = (226, 34, 56)
-DK_RED_LO = (96, 6, 20)
-DK_IRON_HI = (120, 96, 110)
-DK_IRON = (46, 34, 42)
-DK_IRON_LO = (12, 8, 12)
-FANG = (250, 236, 226)
+DK_NIGHT = (2, 6, 14)
+DK_IRON_HI = (128, 140, 162)
+DK_IRON = (52, 58, 72)
+DK_IRON_LO = (12, 14, 22)
+DK_BONE = (232, 228, 214)
+DK_BONE_LO = (138, 132, 116)
 
 
 def darkknight_back(A, B):
-    return backdrop(mix(A, DK_NIGHT, 0.9), mix(A, (90, 10, 24), 0.55))
+    return backdrop(mix(B, DK_NIGHT, 0.78), mix(B, (26, 64, 112), 0.45))
 
 
-def maw_shield(cx, cy, w, h, gap, eyes=True):
-    """굶주린 방패의 아가리: 연 방패를 가로로 벌린 틈 (gap) · 그 속 핏빛 목구멍 · 위아래 송곳니 · 비스듬한 붉은 눈 · 테. 바깥 마스크와 층들"""
-    from job_skill_icons_four import kite
-    outer, inner = kite(cx, cy, w, h), kite(cx, cy, w, h, 0.0, 0.84)
-    my = cy + h * 0.02
-    band = mask()
-    poly(band, [(cx - w, my - gap / 2), (cx + w, my - gap / 2), (cx + w, my + gap / 2), (cx - w, my + gap / 2)])
-    body = ImageChops.subtract(outer, band)
-    rim = ImageChops.subtract(ImageChops.subtract(outer, inner), band)
-    throat = mask()
-    d = ImageDraw.Draw(throat)
-    d.ellipse([P(cx - w * 0.36, my - gap / 2 - 0.6), P(cx + w * 0.36, my + gap / 2 + 0.6)], fill=255)
-    throat = ImageChops.multiply(throat, outer)
-    fangs = mask()
-    n = 5
-    for i in range(n):
-        x = cx - w * 0.3 + i * (w * 0.6) / (n - 1)
-        big = i in (0, n - 1)
-        L = (gap * 0.55 + 1.2) if big else (gap * 0.32 + 0.6)
-        poly(fangs, [(x - 0.75, my - gap / 2), (x, my - gap / 2 + L), (x + 0.75, my - gap / 2)])
-        poly(fangs, [(x - 0.75, my + gap / 2), (x, my + gap / 2 - L * 0.85), (x + 0.75, my + gap / 2)])
-    fangs = ImageChops.multiply(fangs, throat)
-    eye = mask()
-    if eyes:
-        for s in (-1, 1):
-            ex, ey = cx + s * w * 0.19, cy - h * 0.22
-            # 비스듬한 성난 눈 (안쪽 끝이 아래로)
-            poly(eye, [(ex - s * w * 0.13, ey - 1.4), (ex + s * w * 0.12, ey + 0.2), (ex + s * w * 0.02, ey + 1.2), (ex - s * w * 0.12, ey + 0.2)])
-    layers = [layer(body, (86, 74, 82), (28, 20, 26), (138, 122, 132), None, axis=(0.5, 1)), layer(throat, DK_RED, DK_RED_LO, DK_RED_HI, None),
-              layer(fangs, FANG, mix(FANG, (120, 90, 80), 0.4)), layer(rim, (128, 36, 48), (42, 10, 16), (206, 84, 94), None), layer(eye, (255, 226, 210), DK_RED)]
-    return outer, layers, throat, eye
+def ghost_layer(m, A, B):
+    """명계불 (속은 흰빛 → 바깥 창백한 청백)"""
+    return layer(m, WHITE, A, WHITE, mix(A, B, 0.45), axis=(0, -1))
 
 
-def dk_hammer(cx, cy, ang, head_w=11.0, head_h=6.0, handle=12.0, shaft=1.7):
-    """2026-12-25 다크 나이트 망치 (팔라딘 망치 꼴 — 검은 쇠 머리 · 핏빛 띠 · 검은 자루): 층들 · 머리 마스크"""
+def dk_hammer(cx, cy, ang, A, B, head_w=11.0, head_h=6.0, handle=12.0, shaft=1.7):
+    """다크 나이트 망치 (팔라딘 망치 꼴 — 검은 쇠 머리 · 청백 명계불 띠 · 뼈빛 자루): 층들 · 머리 마스크"""
     from job_skill_icons_four import hammer
     sh, hd, band = hammer(cx, cy, ang, head_w, head_h, handle, shaft)
-    return [layer(sh, (92, 62, 76), (36, 20, 28), (140, 104, 120), None), layer(hd, (176, 150, 164), (72, 52, 64), (226, 204, 214), DK_IRON_LO, axis=(0.6, 0.8)),
-            layer(band, DK_RED_HI, DK_RED)], hd
+    return [layer(sh, DK_BONE, DK_BONE_LO, WHITE, None), layer(hd, (92, 100, 120), (26, 30, 42), (176, 186, 206), DK_IRON_LO, axis=(0.6, 0.8)),
+            layer(band, WHITE, A)], hd
 
 
-def black_sun(cx, cy, r, spikes=12, long_=1.0, seed=0):
-    """검은 태양: 검은 원 · 가는 핏빛 테 · 둘레의 코로나 가시 (길고 짧게 번갈아) — (몸, 테, 코로나)"""
-    body = mask()
-    disc(body, cx, cy, r)
-    rim = mask()
-    ring(rim, cx, cy, r + 0.35, 0.9)
-    corona = mask()
-    for i in range(spikes):
-        a = math.radians(seed + i * 360.0 / spikes)
-        L = r * (0.9 if i % 2 == 0 else 0.5) * long_
-        w = 0.5 + r * 0.06
-        ux, uy = math.cos(a), math.sin(a)
-        px, py = -uy, ux
-        poly(corona, [(cx + ux * r * 0.95 + px * w, cy + uy * r * 0.95 + py * w), (cx + ux * (r + L), cy + uy * (r + L)),
-                      (cx + ux * r * 0.95 - px * w, cy + uy * r * 0.95 - py * w)])
-    return body, rim, corona
-
-
-def black_sun_layers(cx, cy, r, spikes=12, long_=1.0, seed=0):
-    body, rim, corona = black_sun(cx, cy, r, spikes, long_, seed)
-    return [layer(corona, DK_RED_HI, DK_RED, None, DK_RED_LO), layer(body, (34, 14, 22), (6, 2, 6), (70, 30, 44), None, axis=(0.3, 1)), layer(rim, DK_RED_HI, DK_RED)], \
-        lighter(corona, rim)
-
-
-def dark_flames(xs, base, k=1.0, tilt=0.0):
-    """검은 불꽃 무더기 (꽃잎 꼴 불길 — 바깥은 검붉게)"""
+def claw_hand(cx, base, h, w, lean=0.0, curl=0.35, fingers=3):
+    """망자의 손 (땅 base 에서 솟은 뼈 손 — 손목 · 손바닥 · 펼친 손가락 fingers 개 · 끝이 안으로 굽음): 작은 그림에서도 손으로 읽히게 굵고 단순하게"""
     m = mask()
-    for x, L in xs:
-        petal(m, x, base, L * k, 3.4 * k, -90 + (x - 16.0) * 1.2 + tilt)
+    th = max(1.0, w * 0.22)
+    py = base - h * 0.45
+    px = cx + lean * 0.4
+    line(m, [(cx, base), (px, py)], th * 1.25)
+    disc(m, px, py, th * 1.1)
+    for i in range(fingers):
+        u = (i / (fingers - 1) - 0.5) if fingers > 1 else 0.0
+        a = math.radians(-90 + u * 70 + lean * 6)
+        L = h * (0.5 - abs(u) * 0.12)
+        mx, my = px + math.cos(a) * L * 0.6, py + math.sin(a) * L * 0.6
+        b2 = math.radians(-90 + u * 70 * (1 - curl * 1.6) + lean * 6)
+        tx, ty = mx + math.cos(b2) * L * 0.45, my + math.sin(b2) * L * 0.45
+        line(m, [(px, py), (mx, my), (tx, ty)], th)
     return m
 
 
+def gap_eyes(cx, cy, w):
+    """투구의 눈 틈 (가로 틈 · 가운데 세로 틈 — T 자)"""
+    m = mask()
+    line(m, [(cx - w / 2, cy), (cx + w / 2, cy)], 1.2)
+    line(m, [(cx, cy), (cx, cy + w * 0.5)], 1.1)
+    return m
+
+
+def comet(m, x, y, r, ang):
+    """땅을 타는 혼불 (머리 x, y · ang 쪽으로 꼬리 — 화면 도)"""
+    return drop(m, x, y, r, ang)
+
+
 def darkknight_crunch(A, B):
-    # 2026-12-25 이클립스 크러시: 검은 불꽃을 두르고 올려친 망치 (머리가 오른쪽 위) · 앞으로 번지는 검은 불길 부채꼴 · 땅을 내려찍은 검붉은 금 · 망치 끝의 작은 검은 해
-    fan = mask()
-    for k_ in range(5):
-        a = math.radians(-30 + k_ * 15)
-        petal(fan, 6.0, 26.0, 18.0 - abs(k_ - 2) * 2.0, 4.2, math.degrees(a) - 8)
+    # 고스트플레임 크래시: 땅에 내리꽂은 망치 (머리가 아래 · 자루가 오른쪽 위) · 그 뒤로 크게 치솟는 명계불 · 내려찍은 자리의 청백 금 · 땅을 타고 오른쪽으로 달려 나가는
+    # 혼불 셋 (꼬리가 뒤로)
+    flames = lighter(_soul(11.0, 26.0, 9.0, 23.0, 1.0), _soul(4.5, 27.0, 5.5, 14.0, -1.4), _soul(17.5, 27.0, 5.0, 12.0, 1.6))
+    ham, hd = dk_hammer(11.0, 22.0, -58, A, B, head_w=12.0, head_h=7.0, handle=12.5, shaft=2.0)
     crack = mask()
-    line(crack, [(1.5, 28.5), (5.0, 27.5), (8.0, 29.5), (11.5, 28.0), (15.0, 29.6)], 0.9)
-    ham, hd = dk_hammer(22.0, 9.0, 125, head_w=12.0, head_h=6.8, handle=12.0, shaft=1.9)
-    arc = mask()
-    crescent(arc, 14.0, 20.0, 12.5, 3.0, 255, 345)
-    flame = dark_flames([(20.0, 7.0), (23.0, 9.0), (26.0, 7.5)], 9.5, 0.8)
-    sun, sun_glow = black_sun_layers(28.0, 4.0, 2.4, 8, 0.8)
-    subject = stack(layer(fan, DK_RED, (48, 4, 14), DK_RED_HI, None, axis=(1, 0)), layer(crack, DK_RED_HI, DK_RED), layer(arc, DK_RED_HI, DK_RED, None, DK_RED_LO),
-                    layer(flame, (60, 16, 28), (16, 4, 8), DK_RED_HI, None, axis=(0, -1)), *ham, *sun)
-    return finish(subject, [glow(fan, A, 1.8, 0.8), glow(arc, A, 1.6, 0.9), glow(sun_glow, A, 1.4, 1.0)], darkknight_back(A, B))
+    line(crack, [(0.5, 28.5), (4.5, 27.4), (8.0, 29.4), (12.0, 27.6), (16.0, 29.0)], 1.0)
+    line(crack, [(8.0, 29.4), (7.2, 31.6)], 0.8)
+    wisps = mask()
+    for x, y, r in ((21.0, 28.6, 1.9), (25.5, 26.8, 1.7), (29.5, 29.0, 1.6)):
+        comet(wisps, x, y, r, 190)
+    trail = wind_lines([[(16.5, 29.6), (19.0, 29.2)], [(21.5, 27.4), (23.6, 27.0)], [(25.8, 29.8), (27.8, 29.5)]], 0.8)
+    subject = stack(ghost_layer(flames, A, B), *ham, layer(crack, WHITE, A), layer(trail, A, mix(A, B, 0.5)), ghost_layer(wisps, A, B))
+    return finish(subject, [glow(flames, A, 2.6, 1.0), glow(crack, A, 1.4, 1.0), glow(wisps, A, 1.8, 1.0)], darkknight_back(A, B))
 
 
 def darkknight_lunge(A, B):
-    # 2026-12-25 섀도 스텝: 왼쪽에서 녹아 사라지는 그림자 (연기 · 흩어지는 조각) · 땅을 지나는 검붉은 그림자 줄 · 오른쪽 과녁 등 뒤에서 솟아 내려찍는 망치 · 작은 검은 해 번쩍
-    from job_skill_icons_four import person
-    ghost = person(6.0, 27.0, 14.0)
-    bits = mask()
-    for x, y, r in ((9.5, 9.0, 1.0), (11.5, 6.5, 0.8), (3.0, 8.0, 0.9), (12.5, 11.5, 0.7), (1.8, 13.0, 0.7)):
-        disc(bits, x, y, r)
+    # 데스 마치: 왼쪽 아래에서 오른쪽 위로 멀어지는 청백 길 · 길 양옆으로 줄지어 솟은 망자의 손 (가까울수록 큼) · 길 끝에서 내려찍는 망치 (번쩍) · 내달린 자국
     path = mask()
-    line(path, [(7.0, 28.5), (13.0, 29.2), (19.0, 28.8), (24.0, 29.3)], 1.3)
-    tgt = mask()
-    ring(tgt, 20.5, 21.5, 4.2, 1.1)
-    ham, hd = dk_hammer(23.0, 12.0, -60, head_w=11.0, head_h=6.2, handle=10.5, shaft=1.8)
-    sun, sun_glow = black_sun_layers(20.5, 21.5, 2.8, 8, 1.0, 20)
-    cuts = mask()
-    for y in (14.5, 18.5, 22.5):
-        line(cuts, [(0.0, y), (12.0, y - 2.0)], 0.9)
-    ghost = ImageChops.subtract(ghost, cuts)
-    subject = stack(layer(ghost, (170, 60, 92), (44, 8, 22), DK_RED_HI, None, axis=(0, -1)), layer(bits, DK_RED_HI, DK_RED), layer(path, DK_RED_HI, DK_RED, None, DK_RED_LO),
-                    layer(tgt, DK_RED_HI, DK_RED), *sun, *ham)
-    return finish(subject, [glow(ghost, A, 1.6, 0.7), glow(path, A, 1.4, 0.8), glow(sun_glow, A, 1.6, 1.0)], darkknight_back(A, B))
+    poly(path, [(0.5, 31.5), (7.0, 31.5), (26.0, 13.0), (23.5, 12.0)])
+    hands = lighter(claw_hand(2.5, 27.0, 12.0, 6.0, -0.6), claw_hand(12.0, 30.5, 11.0, 5.5, 0.6), claw_hand(10.5, 20.0, 8.5, 4.5, -0.5),
+                    claw_hand(19.5, 21.5, 8.0, 4.4, 0.5), claw_hand(17.5, 13.5, 6.0, 3.6, -0.4))
+    ham, hd = dk_hammer(25.0, 9.5, -125, A, B, head_w=10.0, head_h=6.0, handle=8.0, shaft=1.7)
+    hit = mask()
+    star(hit, 25.5, 13.0, 4.4, 0.2, 10)
+    trail = wind_lines([[(3.0, 17.0), (10.5, 10.0)], [(7.5, 22.5), (14.5, 16.0)]], 0.8)
+    subject = stack(layer(path, WHITE, A, None, None, axis=(1, -1)), layer(trail, A, mix(A, B, 0.5)), layer(hands, DK_BONE, DK_BONE_LO, WHITE, None), layer(hit, WHITE, A),
+                    *ham)
+    return finish(subject, [glow(path, A, 1.8, 1.0), glow(hit, A, 1.8, 1.0), glow(hands, A, 1.2, 0.7)], darkknight_back(A, B))
 
 
 def darkknight_feast(A, B):
-    # 2026-12-25 그래비티 웰: 땅의 검붉은 소용돌이 (가운데로 말려 드는 팔 넷) · 그 위에 떠 도는 작은 검은 태양 · 바깥에서 빨려 드는 핏빛 혼
-    floor_ = mask()
-    d = ImageDraw.Draw(floor_)
-    d.ellipse([P(1.5, 19.0), P(30.5, 30.0)], fill=255)
-    swirl = mask()
-    for k_ in range(3):
-        pts = []
-        for i in range(30):
-            t_ = i / 29
-            a = math.radians(k_ * 120 + t_ * 240)
-            rr = 14.0 * (1 - t_) + 1.5
-            pts.append((16.0 + math.cos(a) * rr, 24.5 + math.sin(a) * rr * 0.36))
-        line(swirl, pts, 1.0 + 0.4 * (1 - 0))
-    sun, sun_glow = black_sun_layers(16.0, 12.0, 5.0, 12, 0.9, 8)
-    souls = mask()
-    for x, y, r in ((4.0, 7.0, 1.2), (28.0, 6.0, 1.1), (3.0, 16.0, 1.0), (29.0, 16.5, 1.0)):
-        drop(souls, x, y, r, ang=math.degrees(math.atan2(12.0 - y, 16.0 - x)) + 180)
-    subject = stack(layer(floor_, (40, 8, 16), (14, 2, 6)), layer(swirl, DK_RED_HI, DK_RED, None, DK_RED_LO), layer(souls, DK_RED_HI, DK_RED), *sun)
-    return finish(subject, [glow(swirl, A, 1.8, 0.9), glow(sun_glow, A, 2.0, 1.0), glow(souls, A, 1.2, 0.9)], darkknight_back(A, B))
+    # 헬 그립: 갈라진 땅 (청백 금 · 처형 표식) 에서 솟은 거대한 망자의 손 (손가락 넷 · 엄지가 움켜쥐듯 굽음) · 손목을 감는 명계불 · 양옆에서 끌려오는 사슬
+    ground = mask()
+    poly(ground, [(0.5, 27.0), (31.5, 27.0), (31.5, 31.5), (0.5, 31.5)])
+    crack = mask()
+    line(crack, [(1.0, 28.6), (6.0, 27.8), (11.0, 29.4), (21.0, 29.4), (26.0, 27.8), (31.0, 28.6)], 0.9)
+    xm = mask()
+    line(xm, [(8.0, 31.5), (24.0, 27.4)], 1.2)
+    line(xm, [(8.0, 27.4), (24.0, 31.5)], 1.2)
+    hand = mask()
+    line(hand, [(16.0, 28.5), (16.0, 17.0)], 4.4)
+    poly(hand, [(11.0, 19.0), (21.0, 19.0), (22.0, 13.5), (10.0, 13.5)])
+    for x0, x1, x2, y1, y2 in ((10.8, 7.6, 10.0, 7.0, 3.0), (14.2, 13.0, 15.5, 4.5, 1.5), (17.8, 19.0, 17.5, 4.5, 1.5), (21.2, 24.4, 22.5, 7.0, 3.0)):
+        line(hand, [(x0, 13.8), (x1, y1), (x2, y2)], 2.0)
+        disc(hand, x1, y1, 1.3)
+    line(hand, [(10.5, 18.0), (6.0, 14.5), (7.5, 11.0)], 2.0)
+    flames = lighter(_soul(9.5, 28.5, 5.0, 12.0, -1.4), _soul(22.5, 28.5, 5.0, 12.0, 1.4))
+    chains = mask()
+    for i in range(4):
+        ring(chains, 1.6 + i * 2.2, 16.0 + i * 1.0, 1.0, 0.7)
+        ring(chains, 30.4 - i * 2.2, 16.0 + i * 1.0, 1.0, 0.7)
+    subject = stack(layer(ground, mix(B, (24, 30, 44), 0.5), mix(B, (0, 0, 0), 0.6)), layer(xm, WHITE, A), layer(crack, WHITE, A), layer(chains, DK_IRON_HI, DK_IRON, WHITE, None),
+                    ghost_layer(flames, A, B), layer(hand, DK_BONE, DK_BONE_LO, WHITE, None))
+    return finish(subject, [glow(hand, A, 2.2, 0.8), glow(flames, A, 2.2, 1.0), glow(xm, A, 1.4, 1.0)], darkknight_back(A, B))
 
 
 def darkknight_frenzy(A, B):
-    # 2026-12-25 블랙 선: 치켜든 망치 (머리가 위) 위에 떠오른 검은 태양 (핏빛 코로나) · 망치를 감는 검은 불꽃 · 떨어지는 핏빛 불티
-    sun, sun_glow = black_sun_layers(16.0, 8.5, 6.0, 14, 1.0, 0)
-    ham, hd = dk_hammer(16.0, 19.5, 90, head_w=11.5, head_h=6.2, handle=9.0, shaft=1.9)
-    flames = dark_flames([(11.0, 8.0), (14.0, 10.0), (18.0, 10.0), (21.0, 8.0)], 22.0, 0.9)
-    embers = mask()
-    for x, y in ((6.0, 18.0), (26.0, 17.0), (8.5, 24.0), (24.0, 25.5), (4.0, 27.0), (28.0, 28.0)):
-        disc(embers, x, y, 0.8)
-    subject = stack(layer(flames, (64, 18, 30), (16, 4, 8), DK_RED_HI, None, axis=(0, -1)), *ham, *sun, layer(embers, DK_RED_HI, DK_RED))
-    return finish(subject, [glow(sun_glow, A, 2.4, 1.0), glow(flames, A, 1.8, 0.8), glow(embers, A, 1.0, 0.9)], darkknight_back(A, B))
+    # 헬하임 아머: 검은 쇠 투구 (뼈빛 볏 · T 자 눈 틈에서 빛이 샘) 와 가슴 갑옷 (뼈빛 갈비 테 · 가운데 명계불 룬) · 투구 위로 왕관처럼 타오르는 명계불 · 두 어깨 틈에서
+    # 솟는 불길
+    crown = lighter(_soul(10.0, 12.5, 5.0, 11.5, -1.6), _soul(16.0, 10.5, 6.0, 10.5, 0.0), _soul(22.0, 12.5, 5.0, 11.5, 1.6))
+    side = lighter(_soul(4.5, 26.0, 4.6, 12.0, -1.6), _soul(27.5, 26.0, 4.6, 12.0, 1.6))
+    chest = mask()
+    poly(chest, [(4.0, 24.5), (28.0, 24.5), (25.5, 31.8), (6.5, 31.8)])
+    ribs = mask()
+    for y in (27.0, 29.6):
+        line(ribs, [(7.0, y), (13.5, y - 0.6)], 0.9)
+        line(ribs, [(18.5, y - 0.6), (25.0, y)], 0.9)
+    rune = mask()
+    line(rune, [(16.0, 25.4), (16.0, 31.5)], 1.1)
+    line(rune, [(16.0, 27.6), (13.8, 25.8)], 0.8)
+    line(rune, [(16.0, 27.6), (18.2, 25.8)], 0.8)
+    helm = mask()
+    poly(helm, [(10.0, 12.0), (11.5, 9.0), (16.0, 7.5), (20.5, 9.0), (22.0, 12.0), (22.0, 22.0), (19.0, 25.0), (13.0, 25.0), (10.0, 22.0)])
+    crest = mask()
+    line(crest, [(16.0, 7.5), (16.0, 14.0)], 1.0)
+    eyes = gap_eyes(16.0, 16.0, 9.0)
+    subject = stack(ghost_layer(crown, A, B), ghost_layer(side, A, B), layer(chest, DK_IRON, DK_IRON_LO, DK_IRON_HI, None), layer(ribs, DK_BONE, DK_BONE_LO),
+                    layer(rune, WHITE, A), layer(helm, DK_IRON, DK_IRON_LO, DK_IRON_HI, None, axis=(0.3, 1)), layer(crest, DK_BONE, DK_BONE_LO), layer(eyes, WHITE, A))
+    return finish(subject, [glow(crown, A, 2.6, 1.0), glow(eyes, A, 1.6, 1.0), glow(side, A, 2.0, 1.0), glow(rune, A, 1.2, 1.0)], darkknight_back(A, B))
 
 
 def darkknight_ult(A, B):
-    # 2026-12-25 이클립스 폴: 하늘을 덮으며 내려앉는 거대한 검은 태양 (긴 핏빛 코로나) · 그 밑 땅의 검붉은 금 · 땅에 닿는 자리의 번쩍 · 둘레에 솟는 검은 불기둥
-    sun, sun_glow = black_sun_layers(16.0, 12.0, 9.0, 16, 0.75, 11)
-    crack = mask()
-    line(crack, [(1.0, 29.0), (5.5, 27.6), (9.5, 29.4), (16.0, 27.8), (22.5, 29.4), (26.5, 27.6), (31.0, 29.0)], 1.0)
-    line(crack, [(16.0, 27.8), (15.2, 31.0)], 0.7)
-    flames = dark_flames([(3.5, 7.0), (28.5, 7.0)], 28.5, 1.0)
-    hit = mask()
-    star(hit, 16.0, 26.0, 6.0, 0.14, 0)
-    subject = stack(layer(flames, (64, 18, 30), (16, 4, 8), DK_RED_HI, None, axis=(0, -1)), layer(crack, DK_RED_HI, DK_RED), layer(hit, WHITE, DK_RED), *sun)
-    return finish(subject, [glow(sun_glow, A, 2.6, 1.0), glow(crack, A, 1.4, 0.9), glow(hit, A, 1.8, 1.0)], darkknight_back(A, B))
+    # 라스트 벨: 뒤에서 솟은 거대한 망자 기사 (검은 쇠 투구 · 넓은 어깨 · 빛나는 T 자 눈 틈 — 창백한 빛 테) 가 치켜든 망치 · 그 앞에 울리는 명계의 종 (뼈빛 · 울림 고리) ·
+    # 땅의 처형 표식
+    from job_skill_icons_four import bell_mask
+    giant = mask()
+    poly(giant, [(9.0, 9.0), (11.0, 4.0), (16.0, 2.0), (21.0, 4.0), (23.0, 9.0), (23.0, 13.5), (30.5, 16.5), (31.5, 24.0), (0.5, 24.0), (1.5, 16.5), (9.0, 13.5)])
+    eyes = gap_eyes(16.0, 8.2, 9.0)
+    ham, hd = dk_hammer(27.5, 3.5, 118, A, B, head_w=8.0, head_h=5.0, handle=8.0, shaft=1.4)
+    body, lip, clap = bell_mask(16.0, 14.0, 13.0, 12.0)
+    rings = mask()
+    crescent(rings, 16.0, 24.5, 12.0, 1.3, 195, 345)
+    xm = mask()
+    line(xm, [(6.0, 31.5), (26.0, 28.0)], 1.2)
+    line(xm, [(6.0, 28.0), (26.0, 31.5)], 1.2)
+    subject = stack(layer(giant, mix(B, DK_IRON, 0.85), mix(B, (0, 0, 0), 0.2), mix(DK_IRON_HI, A, 0.5), None, axis=(0, -1)), layer(eyes, WHITE, WHITE), *ham,
+                    layer(rings, WHITE, A), layer(xm, WHITE, A), layer(body, DK_BONE, DK_BONE_LO, WHITE, DK_IRON_LO, axis=(0.4, 1)), layer(lip, A, mix(A, B, 0.4)),
+                    layer(clap, WHITE, A))
+    return finish(subject, [glow(giant, A, 2.2, 0.9), glow(eyes, WHITE, 1.4, 1.0), glow(rings, A, 1.6, 1.0), glow(xm, A, 1.4, 1.0)], darkknight_back(A, B))
 
 
 ICONS = {

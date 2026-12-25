@@ -148,7 +148,8 @@ def disguise_skins():
     d = os.path.join(RPG, "textures", "entity", "god")
     os.makedirs(d, exist_ok=True)
     import ch6_skins
-    fns = [("tia", god_skins.tia), ("gardun", god_skins.gardun), ("light_body", god_skins.light_body)] + list(ch6_skins.SKINS.items())
+    import job_skins  # 2026-12-26 직업 스킬 배우 (다크 나이트 라스트 벨의 거대한 망자 기사)
+    fns = [("tia", god_skins.tia), ("gardun", god_skins.gardun), ("light_body", god_skins.light_body)] + list(ch6_skins.SKINS.items()) + list(job_skins.SKINS.items())
     for name, fn in fns:
         skin, _ = fn()
         skin.save(os.path.join(d, name + ".png"))
