@@ -128,9 +128,10 @@ public final class StatRolesTest {
         check(near(StatRoles.growth(ar, 60), 1.14) && near(StatRoles.growth(mg, 20), 0.87) && near(StatRoles.growth(mg, 60), 1.39)
                 && near(StatRoles.growth(Jobs.job("necromancer"), 50), (1.01 + 1.39) / 2) && near(StatRoles.growth(Jobs.job("giantslayer"), 40), 0.95)
                 && near(StatRoles.growth(Jobs.job("frostraider"), 60), 0.95), "archer · mage growth (2nd = 1st line)");
-        // 10판 (2026-12-25 사용자 "치명세팅으로 맞춰 초월 방어구 초월 무기 기준으로" — 60렙 초월 장비 잼): 워록 ×0.78 · 다크 나이트 ×1.5 · 아크메이지 제 표 ×0.83
+        // 10판 (2026-12-25 사용자 "치명세팅으로 맞춰 초월 방어구 초월 무기 기준으로" — 60렙 초월 장비 잼): 워록 ×0.78 · 다크 나이트 ×1.5 · 아크메이지 제 표 ×0.83.
+        // 2026-12-25 다크 나이트 일식 기사 (망치 평타 — 힘 1.5%): 50렙 1.42 · 60렙 1.38 (워록의 0.95)
         check(near(StatRoles.growth(wl, 50), 0.87) && near(StatRoles.growth(wl, 60), 0.88) && near(StatRoles.growth(wl, 55), (0.87 + 0.88) / 2) && near(StatRoles.growth(wl, 40), 0.87)
-                && near(StatRoles.growth(dk, 50), 1.89) && near(StatRoles.growth(dk, 60), 2.04) && near(StatRoles.growth(dk, 99), 2.04)
+                && near(StatRoles.growth(dk, 50), 1.42) && near(StatRoles.growth(dk, 60), 1.38) && near(StatRoles.growth(dk, 99), 1.38)
                 && near(StatRoles.growth(Jobs.job("arcmage"), 50), 1.0) && near(StatRoles.growth(Jobs.job("arcmage"), 60), 1.15), "warlock · darkknight · arcmage growth (10판 — own table)");
         // 6판은 올리기만 함: 전사 줄은 어느 레벨에서도 5판 (0.97 · 0.86 · 0.80) 아래가 아님 (워록은 10판에서 내림 — 초월 장비 잼)
         for (int lv = 1; lv <= 60; lv++) {
@@ -143,7 +144,7 @@ public final class StatRolesTest {
         Jobs.Job pal = Jobs.job("paladin");
         check(near(StatRoles.growth(pal, 10), 0.85) && near(StatRoles.growth(pal, 25), 0.9) && near(StatRoles.growth(pal, 40), 1.04) && near(StatRoles.growth(pal, 50), 1.07)
                 && near(StatRoles.growth(pal, 60), 1.1) && near(StatRoles.growth(Jobs.job("thunderlord"), 60), 0.93) && near(StatRoles.growth(Jobs.job("thunderlord"), 50), 1.0)
-                && near(StatRoles.growth(Jobs.job("tyrant"), 60), 1.1) && near(StatRoles.growth(dk, 60), 2.04) && "후반 지향".equals(StatRoles.growthText(pal)), "paladin · thunderlord growth");
+                && near(StatRoles.growth(Jobs.job("tyrant"), 60), 1.1) && near(StatRoles.growth(dk, 60), 1.38) && "후반 지향".equals(StatRoles.growthText(pal)), "paladin · thunderlord growth");
         for (Jobs.Job j : every) {
             String line = j.advanced() ? j.base() : j.id();
             if (List.of("warlock", "darkknight", "swordmaster", "pierrot", "arcmage", "thunderlord").contains(j.id())) {

@@ -22,6 +22,11 @@ public final class Tasks {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> TASKS.clear());
     }
 
+    /** 2026-12-25 기다리는 일 수 (게임 시험 메모리 기록 — MemLog) */
+    public static int pending() {
+        return TASKS.size();
+    }
+
     /** 지금 틱 (서버가 켜진 뒤 센 틱 — 쿨타임 · 표시 기록에 씀) */
     public static long now() {
         return now;

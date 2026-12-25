@@ -737,6 +737,11 @@ public final class Kit {
     /** "플레이어|적" → 이 플레이어의 타격이 그 적에게 다음으로 들어갈 수 있는 틱 */
     private static final Map<String, Long> NEXT_FREE = new HashMap<>();
 
+    /** 2026-12-25 잡아 둔 타격 칸 수 (게임 시험 메모리 기록 — MemLog) */
+    public static int reservedHits() {
+        return NEXT_FREE.size();
+    }
+
     /**
      * 몹 무적 시간 (10틱) 을 피해 넣을 틱을 잡아 둠: want, 그 적이 마지막으로 피해를 받은 틱 + 10, 이 플레이어가 그 적에게 먼저 잡아 둔 타격 + 10 중 늦은 것
      */

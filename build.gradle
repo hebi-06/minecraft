@@ -113,6 +113,7 @@ loom.runs.configureEach {
 // (계수는 core 시험과 화면 시험 — 배포와 같은 숫자 — 이 봄)
 loom.runs.matching { it.name == 'gameTest' }.configureEach {
     vmArg "-Dmmorpg.levelScale=off"
+    vmArg "-Dmmorpg.memlog=true" // 2026-12-25 30초마다 힙 · 기다리는 일 · 효과 수 (MemLog — 시험 서버 힙 4GB 가 찼던 까닭 찾기)
 }
 
 tasks.register('gametestJar', Jar) {

@@ -35,6 +35,7 @@ public final class Mmorpg implements ModInitializer {
         mmorpg.fabric.ui.Forms.init(); // 서버 창 (상자 창 · 대화창 · 버튼 목록 · 입력창)
         mmorpg.fabric.ui.EnderWindow.init(); // 스탯 창 아랫줄 엔더 상자 (어디서나 내 엔더 상자)
         Tasks.init();
+        MemLog.init(); // 2026-12-25 게임 시험 서버의 메모리 기록 (-Dmmorpg.memlog)
         Notify.init();
         RpgStats.init();
         RpgHealth.init();
