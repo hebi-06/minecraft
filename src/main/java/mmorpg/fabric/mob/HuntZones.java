@@ -409,9 +409,9 @@ public final class HuntZones {
         return z.spread() > 0 ? z.spread() : spread(z.count());
     }
 
-    /** 사람이 오면 깨는 거리 (부락은 담 밖에서부터 차 있게 — 퍼지는 반지름 + 40) */
+    /** 사람이 오면 깨는 거리 (부락은 담 밖 · 언덕 위에서 보아도 차 있게 — 퍼지는 반지름 + 56 = 80, CI 51717937121: + 40 (64) 은 담 밖 위 64.05칸의 사진 자리를 못 깨움) */
     static double activeOf(Zone z) {
-        return Math.max(ACTIVE, spreadOf(z) + 40);
+        return Math.max(ACTIVE, spreadOf(z) + 56);
     }
 
     /**

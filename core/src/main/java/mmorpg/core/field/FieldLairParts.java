@@ -527,7 +527,14 @@ final class FieldLairParts {
             for (int x = -2; x <= 2; x++) {
                 for (int z = -2; z <= 2; z++) {
                     if (Math.hypot(x + (h(seed, y) - 0.5) * 0.6, z) > w + 0.2) continue;
-                    b.set(x, y, z, "minecraft:sandstone|minecraft:smooth_sandstone|minecraft:cut_sandstone|minecraft:sandstone");
+                    String band = switch (Math.floorMod(y + seed, 5)) {
+                        case 0 -> "minecraft:orange_terracotta";
+                        case 1 -> "minecraft:sandstone|minecraft:smooth_sandstone";
+                        case 2 -> "minecraft:terracotta";
+                        case 3 -> "minecraft:white_terracotta";
+                        default -> "minecraft:brown_terracotta|minecraft:terracotta";
+                    };
+                    b.set(x, y, z, band);
                 }
             }
         }
@@ -682,7 +689,7 @@ final class FieldLairParts {
         b.set(0, 1, 0, "minecraft:dead_brain_coral_block|minecraft:dead_tube_coral_block");
         b.set(1, 1, 0, "minecraft:dead_horn_coral_block|minecraft:dead_bubble_coral_block");
         b.set(0, 2, 0, "minecraft:dead_fire_coral_block|minecraft:dead_brain_coral_block");
-        b.set(0, 1, 1, "minecraft:dead_tube_coral_fan");
+        b.set(0, 1, 1, "minecraft:dead_tube_coral_fan[waterlogged=false]");
     }
 
     /** 그을린 나무 (라이주): 벗긴 짙은 참나무 줄기 · 부러진 가지 · 바닥 현무암 */

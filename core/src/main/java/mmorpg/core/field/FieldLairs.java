@@ -69,7 +69,8 @@ final class FieldLairs {
             "minecraft:coarse_dirt|minecraft:rooted_dirt|minecraft:dirt|minecraft:coarse_dirt", "minecraft:lantern", "yellow", "minecraft:dark_oak_stairs",
             "minecraft:moss_block");
     static final Mat DESERT = new Mat("minecraft:stripped_acacia_log", "minecraft:smooth_sandstone", "minecraft:sandstone_stairs", "minecraft:sandstone_slab",
-            "minecraft:acacia_fence", "minecraft:sandstone|minecraft:smooth_sandstone|minecraft:cut_sandstone|minecraft:sandstone", "minecraft:sandstone_wall", "orange",
+            "minecraft:acacia_fence", "minecraft:terracotta|minecraft:orange_terracotta|minecraft:sandstone|minecraft:brown_terracotta|minecraft:smooth_sandstone",
+            "minecraft:sandstone_wall", "orange",
             "minecraft:smooth_sandstone|minecraft:sand", "minecraft:smooth_sandstone|minecraft:sand|minecraft:gravel|minecraft:sand",
             "minecraft:sand|minecraft:coarse_dirt|minecraft:gravel|minecraft:sand", "minecraft:lantern", "orange", "minecraft:sandstone_stairs", "minecraft:sand");
     static final Mat SEA = new Mat("minecraft:stripped_spruce_log", "minecraft:spruce_planks", "minecraft:spruce_stairs", "minecraft:spruce_slab", "minecraft:spruce_fence",
@@ -693,7 +694,7 @@ final class FieldLairs {
                     int k2 = (int) Math.floor((ang + Math.PI) * A / 1.5);
                     double c1 = FieldBurg.h(k2, 3, 9716);
                     int h = c1 < 0.12 ? 1 : 1 + (int) Math.floor(FieldBurg.h(k2, 4, 9717) * 5);
-                    out.set(gy, "minecraft:cobbled_deepslate|minecraft:deepslate_tiles");
+                    out.set(gy, FieldBurg.pick("minecraft:cobbled_deepslate|minecraft:deepslate_tiles", x, gy, z));
                     for (int y = gy + 1; y <= gy + h; y++) out.set(y, FieldBurg.h(x * 3 + y, z, 9718) < 0.3 ? "minecraft:crying_obsidian" : "minecraft:obsidian");
                     if (h >= 3 && c1 < 0.6) out.set(gy + h + 1, "minecraft:amethyst_cluster[facing=up]");
                 }
@@ -705,7 +706,7 @@ final class FieldLairs {
                         out.set(gy + 2, m.fence());
                         if (sh < 0.25) out.set(gy + 3, "minecraft:jack_o_lantern[facing=" + FieldBurg.cardinal(-Math.cos(ang), -Math.sin(ang)) + "]");
                     } else {
-                        out.set(gy + 1, "minecraft:oak_leaves[persistent=true]|minecraft:azalea_leaves[persistent=true]|minecraft:oak_leaves[persistent=true]");
+                        out.set(gy + 1, FieldBurg.pick("minecraft:oak_leaves[persistent=true]|minecraft:azalea_leaves[persistent=true]|minecraft:oak_leaves[persistent=true]", x, gy, z));
                         if (sh < 0.6) out.set(gy + 2, "minecraft:oak_leaves[persistent=true]");
                     }
                 }
@@ -726,7 +727,7 @@ final class FieldLairs {
                     if (sh2 < 0.08) break;
                     int h = 1 + (int) Math.floor(sh * 3.6);
                     for (int y = gy + 1; y <= gy + h; y++) out.set(y, m.stripped());
-                    if (sh2 < 0.3) out.set(gy + 1, "minecraft:dead_brain_coral_block|minecraft:dead_tube_coral_block|minecraft:dead_horn_coral_block");
+                    if (sh2 < 0.3) out.set(gy + 1, FieldBurg.pick("minecraft:dead_brain_coral_block|minecraft:dead_tube_coral_block|minecraft:dead_horn_coral_block", x, gy, z));
                 }
                 default -> out.set(gy + 1, m.fence());
             }
