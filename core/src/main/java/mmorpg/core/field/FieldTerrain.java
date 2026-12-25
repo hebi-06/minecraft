@@ -65,6 +65,8 @@ public final class FieldTerrain {
     public static final int ROAD_EDGE = 8;
     public static final int RIVER = 16;
 
+    /** 2026-12-25 사냥터 둘레 빈터 (울타리 반지름 A 밖으로 — 나무가 나지 않는 바이옴) */
+    public static final int ZONE_CLEAR = 12;
     /** 빈터를 두는 자리 종류 */
     static final java.util.Set<String> CLEARED = java.util.Set.of("camp", "hamlet", "boss", "landmark", "decor");
     /** 바이옴 → 같은 지역의 빈터 바이옴 (tools/field_biomes.py CLEAR — 하늘 · 안개 · 색은 같고 나무 · 큰 장식만 없음) */
@@ -272,9 +274,11 @@ public final class FieldTerrain {
         pois = List.copyOf(FieldIsles.choose(this));
         double[][] pc = new double[pois.size()][];
         for (int i = 0; i < pc.length; i++) pc[i] = new double[] {pois.get(i).x() + 0.5, pois.get(i).z() + 0.5, FieldIsles.clearRadius(pois.get(i).kind())};
-        // 2026-12-22 사냥터 울타리 안도 빈터 (FieldHunt — 나무가 울타리 안에 나지 않게)
+        // 2026-12-22 사냥터 울타리 안도 빈터 (FieldHunt — 나무가 울타리 안에 나지 않게). 2026-12-25 (사용자 "트롤 사냥터에 나무 없애고"): A + 3 (20) 이면 바이옴이
+        // 4칸 칸 (quart) 으로 정해져 나무 바이옴이 가운데 17칸까지 와서 울타리 위 · 안에 가문비가 섰음 (CI 51690410704 사진) → A + 12 (29 — 나무 바이옴 칸이 26칸 밖,
+        // 잎이 퍼져도 울타리 밖)
         List<double[]> pcl = new ArrayList<>(java.util.Arrays.asList(pc));
-        for (FieldPlan.Site s : plan.sites("zone")) pcl.add(new double[] {s.x() + 0.5, s.z() + 0.5, FieldHunt.A + 3});
+        for (FieldPlan.Site s : plan.sites("zone")) pcl.add(new double[] {s.x() + 0.5, s.z() + 0.5, FieldHunt.A + ZONE_CLEAR});
         poiClear = pcl.toArray(new double[0][]);
     }
 

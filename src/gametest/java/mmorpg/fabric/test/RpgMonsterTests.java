@@ -553,6 +553,22 @@ public final class RpgMonsterTests {
 
     // ------------------------------------------------------------ 사냥터 · /mob
 
+    /**
+     * 2026-12-25 사용자 "몬스터 더 늘려봐 사람들 몹 가지고 싸움": 섬 맵 사냥터 10마리 · 둘레의 두 번째 사람부터 한 사람마다 3마리 더 (네 사람 19마리까지) · 많을수록 넓게
+     * 퍼짐 (10마리 = 10.8칸 — 울타리 17칸 안) · 모자란 것의 1/3 씩 다시 나옴
+     */
+    @GameTest(environment = "mmorpg:monster", maxTicks = 20)
+    public void huntZoneCrowd(GameTestHelper h) {
+        HuntZones.Zone z = new HuntZones.Zone("crowd", "troll", 10, "minecraft:overworld", 0, 64, 0);
+        h.assertTrue(HuntZones.wantOf(z, 0) == 10 && HuntZones.wantOf(z, 1) == 10, "one player " + HuntZones.wantOf(z, 1));
+        h.assertTrue(HuntZones.wantOf(z, 2) == 13 && HuntZones.wantOf(z, 3) == 16 && HuntZones.wantOf(z, 4) == 19, "more players " + HuntZones.wantOf(z, 4));
+        h.assertTrue(HuntZones.wantOf(z, 9) == 19, "cap " + HuntZones.wantOf(z, 9));
+        h.assertTrue(Math.abs(HuntZones.spread(10) - 10.8) < 1e-9 && HuntZones.spread(2) == 6 && HuntZones.spread(30) == 11, "spread " + HuntZones.spread(10));
+        h.assertTrue(HuntZones.respawn == 40, "respawn " + HuntZones.respawn);
+        ok("hunt zone crowd: 10 · +3 per extra player (19) · spread 10.8 · respawn 40");
+        h.succeed();
+    }
+
     private static final int ZX = 70_000;
     private static final int ZY = 150;
     private static final int ZZ = 70_000;

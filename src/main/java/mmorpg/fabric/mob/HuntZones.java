@@ -37,8 +37,10 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  * <li>/mobzone 종류 [수]: 내 발밑을 가운데로 사냥터를 만들고 바로 그 수만큼 부름 (수 1~maxCount, 기본 defaultCount, 넓이를 초록 반짝이 고리로).
  * /mobzone: 목록 · /mobzone clear: 16칸 안의 가장 가까운 사냥터와 그 몬스터를 치움 (명령어는 {@link MonsterCommands})</li>
- * <li>1초마다: 가운데에서 active 칸 안에 플레이어가 있고, 몬스터가 돌아다니는 넓이 (radius + 몬스터 homeRadius) 가 다 불러와진 사냥터만 셈
- * (불러오지 않은 곳의 몬스터를 못 세서 더 부르지 않게). 모자라면 respawn 틱 뒤에 한 마리 (가운데에서 radius 칸 안의 설 수 있는 자리, 연기 + 소리).
+ * <li>1초마다: 가운데에서 active 칸 안에 플레이어가 있고, 몬스터가 돌아다니는 넓이 (퍼지는 반지름 + 몬스터 homeRadius) 가 다 불러와진 사냥터만 셈
+ * (불러오지 않은 곳의 몬스터를 못 세서 더 부르지 않게). 모자라면 respawn 틱 뒤에 몇 마리 (가운데에서 퍼지는 반지름 안의 설 수 있는 자리, 연기 + 소리).
+ * 2026-12-25 (사용자 "몬스터 더 늘려봐 사람들 몹 가지고 싸움"): 채울 수 = 정한 수 + 둘레 (active 칸) 의 두 번째 사람부터 한 사람마다 {@link #PER_PLAYER}
+ * (세 사람까지 더) · 사람이 줄어도 1분 동안은 남은 몬스터를 치우지 않음 (눈앞에서 사라지지 않게) · 마릿수가 많은 사냥터는 더 넓게 퍼져 나옴 ({@link #spread}).
  * 쫓아 나간 몬스터도 그 사냥터의 수로 셈 (태그 rpg_zone_&lt;번호&gt;)</li>
  * <li>그래도 넘치면 (멀리 끌려가 남았던 몬스터가 다시 불러와짐 등) 싸우지 않는 것 중 가운데에서 먼 것부터 치움. 지운 사냥터의 몬스터가 나중에 불러와지면 치움.
  * /mob clear 는 사냥터 몬스터를 남김</li>
@@ -59,6 +61,11 @@ public final class HuntZones {
     static final int MAX_ZONES = (int) HUNT_ZONE.num("maxZones");
     /** 모자란 것을 안 뒤 한 마리를 부르기까지 (틱 — 시험이 줄일 수 있음) */
     public static int respawn = (int) HUNT_ZONE.num("respawn");
+    /** 2026-12-25 둘레의 두 번째 사람부터 한 사람마다 더 채우는 수 · 더하는 사람 수 끝 · 사람이 줄어든 뒤 넘치는 몬스터를 두는 틱 */
+    public static final int PER_PLAYER = 3, EXTRA_PLAYERS = 3;
+    static final long KEEP_PEAK = 1200;
+    /** 마릿수가 많은 사냥터가 퍼지는 반지름 끝 (섬 맵 사냥터 울타리 17칸 안 — 몬스터는 제 자리에서 homeRadius 만큼 돌아다님, 울타리가 막음) */
+    static final double SPREAD_MAX = 11;
 
     /** 사냥터 하나 (huntzone.js Zone): 번호 (z1 …), 몬스터 키, 수, 차원, 가운데 블록 자리 */
     public record Zone(String id, String kind, int count, String dim, int x, int y, int z) {
@@ -125,6 +132,7 @@ public final class HuntZones {
         Props.setWorld(s, W_ZONES, null);
         zones = null;
         DUE_AT.clear();
+        PEAK.clear();
     }
 
     /** 다시 읽게 (시험용) */
@@ -132,6 +140,7 @@ public final class HuntZones {
         zones = null;
         DUE_AT.clear();
         ACTIVE_AT.clear();
+        PEAK.clear();
     }
 
     /** 사냥터 목록 (복사본) */
@@ -162,7 +171,7 @@ public final class HuntZones {
 
     /** 몬스터가 돌아다니는 넓이 (가운데 + 네 모서리) 가 다 불러와졌는지 (시험도 씀 — 다 불러와질 때까지 채우지 않음) */
     public static boolean areaLoaded(ServerLevel level, Zone z) {
-        double r = RADIUS + Monsters.MONSTER.num("homeRadius");
+        double r = spread(z.count()) + Monsters.MONSTER.num("homeRadius");
         Vec3 c = z.center();
         for (double[] d : new double[][] {{0, 0}, {-r, -r}, {r, -r}, {-r, r}, {r, r}}) {
             if (!entitiesLoaded(level, c.x + d[0], c.y, c.z + d[1])) return false;
@@ -170,9 +179,9 @@ public final class HuntZones {
         return true;
     }
 
-    /** 넘치는 몬스터를 치움: 싸우지 않는 것 중 가운데에서 먼 것부터. 치운 수 */
-    static int trimExtra(Zone z, List<Entity> members) {
-        int extra = members.size() - z.count();
+    /** 넘치는 몬스터를 치움 (keep 마리까지): 싸우지 않는 것 중 가운데에서 먼 것부터. 치운 수 */
+    static int trimExtra(Zone z, List<Entity> members, int keep) {
+        int extra = members.size() - keep;
         if (extra <= 0) return 0;
         Vec3 c = z.center();
         List<Entity> idle = new ArrayList<>();
@@ -188,9 +197,10 @@ public final class HuntZones {
 
     /** 설 수 있는 자리 (발 · 머리가 비고 밑이 단단함 — 불러온 칸만). 못 찾으면 가운데 */
     static Vec3 spotIn(ServerLevel level, Zone z) {
+        double spread = spread(z.count());
         for (int tries = 0; tries < 10; tries++) {
             double a = Kit.rand() * Math.PI * 2;
-            double r = Math.sqrt(Kit.rand()) * RADIUS;
+            double r = Math.sqrt(Kit.rand()) * spread;
             // 사냥터 가운데 (블록 가운데) 에서 r 안 → 고른 블록의 가운데는 반지름 + 0.71 안
             int x = (int) Math.floor(z.x() + 0.5 + Math.cos(a) * r);
             int zz = (int) Math.floor(z.z() + 0.5 + Math.sin(a) * r);
@@ -336,10 +346,23 @@ public final class HuntZones {
     /** 사냥터 번호 → 마지막으로 사람이 가까이 있던 틱 */
     private static final Map<String, Long> ACTIVE_AT = new HashMap<>();
 
-    /** 한 번에 부르는 수: 모자란 것이 절반 이상이면 둘 */
+    /** 한 번에 부르는 수 (2026-12-25): 모자란 것의 1/3 (1 ~ 4) — 여럿이 잡아도 금방 다시 참 */
     static int burst(int missing, int count) {
-        return missing * 2 >= count && missing >= 2 ? 2 : 1;
+        return Math.max(1, Math.min(4, (missing + 2) / 3));
     }
+
+    /** 퍼지는 반지름: 정한 수 4 까지 radius (6) · 그 뒤 한 마리마다 0.8칸 더 (10마리 = 10.8) · SPREAD_MAX 까지 */
+    public static double spread(int count) {
+        return Math.max(RADIUS, Math.min(SPREAD_MAX, RADIUS + Math.max(0, count - DEFAULT_COUNT) * 0.8));
+    }
+
+    /** 채울 수: 정한 수 + 둘레의 두 번째 사람부터 한 사람마다 PER_PLAYER (EXTRA_PLAYERS 사람까지) */
+    public static int wantOf(Zone z, int players) {
+        return z.count() + PER_PLAYER * Math.max(0, Math.min(EXTRA_PLAYERS, players - 1));
+    }
+
+    /** 사냥터 번호 → [가장 많이 채운 수, 그때 틱] (사람이 줄어도 KEEP_PEAK 틱 동안은 그만큼 둠) */
+    private static final Map<String, long[]> PEAK = new HashMap<>();
 
     /** 사람이 가까운 사냥터를 채움 (huntzone.js zoneTick) */
     public static void zoneTick(MinecraftServer s) {
@@ -349,23 +372,30 @@ public final class HuntZones {
             ServerLevel level = NpcData.levelOf(s, z.dim());
             if (level == null) continue;
             Vec3 c = z.center();
+            int players = 0;
             boolean near = false;
             for (ServerPlayer p : level.players()) {
-                if (p.position().distanceTo(c) <= ACTIVE) {
-                    near = true;
-                    break;
-                }
+                if (p.position().distanceTo(c) > ACTIVE) continue;
+                near = true;
+                if (p.isAlive() && !p.isSpectator() && !p.isCreative()) players++;
             }
             if (!near || !areaLoaded(level, z)) continue;
             Long seen = ACTIVE_AT.put(z.id(), now);
             boolean woke = seen == null || now - seen > WAKE_AFTER;
+            int want = wantOf(z, players);
+            long[] peak = PEAK.get(z.id());
+            if (peak == null || want >= peak[0] || now - peak[1] > KEEP_PEAK) {
+                peak = new long[] {want, now};
+                PEAK.put(z.id(), peak);
+            }
             List<Entity> members = membersOf(level, z);
-            if (members.size() >= z.count()) {
-                trimExtra(z, members);
+            if (members.size() >= want) {
+                // 넘침: 사람이 줄어든 지 KEEP_PEAK 틱이 지나면 (그 전엔 가장 많이 채운 수까지 둠) — 싸우지 않는 것 중 먼 것부터
+                trimExtra(z, members, (int) Math.max(want, peak[0]));
                 DUE_AT.remove(z.id());
                 continue;
             }
-            int missing = z.count() - members.size();
+            int missing = want - members.size();
             if (woke) {
                 // 막 온 사냥터: 모자란 만큼 한 번에
                 for (int i = 0; i < missing; i++) {
@@ -385,7 +415,7 @@ public final class HuntZones {
                 continue;
             }
             if (now < due) continue;
-            int n = burst(missing, z.count());
+            int n = burst(missing, want);
             for (int i = 0; i < n; i++) {
                 try {
                     if (spawnOne(level, z) == null) break;

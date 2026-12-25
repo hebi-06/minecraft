@@ -86,7 +86,8 @@ public final class FieldIsles {
         List<double[]> keep = new ArrayList<>();
         for (FieldPlan.Site s : t.plan().sites) {
             if (s.kind().equals("boss")) keep.add(new double[] {s.x(), s.z(), FieldDomains.keepRadius(s)});
-            else if (s.kind().equals("zone")) keep.add(new double[] {s.x(), s.z(), FieldHunt.A + 4}); // 2026-12-22 사냥터 울타리
+            // 2026-12-22 사냥터 울타리 · 2026-12-25 (사용자 "트롤 사냥터에 나무 없애고") A + 4 → 빈터 바이옴과 같은 A + 12 (숲 나무가 21칸에 서면 잎이 울타리에 닿았음)
+            else if (s.kind().equals("zone")) keep.add(new double[] {s.x(), s.z(), FieldHunt.A + FieldTerrain.ZONE_CLEAR});
             else if (s.r() > 0) keep.add(new double[] {s.x(), s.z(), s.r() + 8});
         }
         for (FieldTerrain.Crossing c : t.crossings()) keep.add(new double[] {c.x(), c.z(), c.half() + 8});
