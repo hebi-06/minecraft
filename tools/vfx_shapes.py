@@ -707,8 +707,34 @@ def black_sun():
     return sh
 
 
+def black_sun_lite():
+    """2026-12-25 가벼운 검은 태양 (나를 따라 도는 블랙 선 · 그래비티 웰의 작은 해 — 자주 옮기므로 조각을 줄임): 검은 몸 (엇갈린 정육면체 셋) · 코로나 결정 여덟
+    (긴 것 · 짧은 것 번갈아) · 빛 결정 하나 = 열두 조각. 크기는 black_sun 과 같음 (코로나 끝까지 지름 약 30px)"""
+    sh = Shape("black_sun_lite", (0, 0, 0), "가벼운 검은 태양 (2026-12-25 — 따라 도는 해 · 조각 열둘)")
+    I = q_from_basis(np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]))
+    c45, s45 = math.cos(math.pi / 4), math.sin(math.pi / 4)
+    qx = q_from_basis(np.array([1.0, 0, 0]), np.array([0, c45, s45]), np.array([0, -s45, c45]))
+    qz = q_from_basis(np.array([c45, s45, 0]), np.array([-s45, c45, 0]), np.array([0, 0, 1.0]))
+    qy = q_from_basis(np.array([c45, 0, -s45]), np.array([0, 1.0, 0]), np.array([s45, 0, c45]))
+    for q in (qx, qy, qz):
+        sh.box("voidcore", (0, 0, 0), q, (11.5, 11.5, 11.5))
+    n = 8
+    golden = math.pi * (3 - math.sqrt(5))
+    for k in range(n):
+        y = 1 - 2 * (k + 0.5) / n
+        rr = math.sqrt(max(0.0, 1 - y * y))
+        th = golden * k
+        d = np.array([math.cos(th) * rr, y, math.sin(th) * rr])
+        tall = k % 2 == 0
+        L, W = (13.0, 3.2) if tall else (9.0, 2.4)
+        sh.tip("crowncrys", d * 4.8, d, L, W, spin=math.degrees(th), bury=0.15)
+    d = np.array([0.0, 1.0, 0.0])
+    sh.tip("crownglow", d * 5.4, d, 5.0, 1.8, spin=0.0, bury=0.2)
+    return sh
+
+
 BUILD = {"wave": wave, "water_column": water_column, "palm": palm, "angel_wing": angel_wing, "water_lance": water_lance, "blood_crown": blood_crown,
-         "holy_cross": holy_cross, "black_sun": black_sun}
+         "holy_cross": holy_cross, "black_sun": black_sun, "black_sun_lite": black_sun_lite}
 
 
 # ------------------------------------------------------------------ 미리보기 (광선 추적 — 조각마다 아핀 변환)
@@ -818,11 +844,12 @@ def render(shape, texs, tints, view, W=380, H=380, ss=2, bg=(92, 98, 112), half=
 
 
 TINTS = {"palm": [(1.0, 0.78, 0.3), (1.0, 0.95, 0.75)], "angel_wing": [(1.0, 0.9, 0.62), (1.0, 1.0, 1.0)], "blood_crown": [(0.72, 0.03, 0.12), (1.0, 0.42, 0.4)],
-         "holy_cross": [(1.0, 0.8, 0.26), (0.62, 0.9, 1.0)], "black_sun": [(0.9, 0.12, 0.2), (1.0, 0.6, 0.55)]}
+         "holy_cross": [(1.0, 0.8, 0.26), (0.62, 0.9, 1.0)], "black_sun": [(0.9, 0.12, 0.2), (1.0, 0.6, 0.55)],
+         "black_sun_lite": [(0.9, 0.12, 0.2), (1.0, 0.6, 0.55)]}
 VIEWS = {"wave": [(0.6, 0.45, -1.0), (1.0, 0.15, 0.05), (-0.5, 0.35, 1.0)], "water_column": [(1.0, 0.35, -0.7), (0.2, 1.0, -0.2), (-0.8, 0.1, 0.6)],
          "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0), (1.0, 0.25, 0.1)], "angel_wing": [(1.0, 0.1, 0.0), (1.0, 0.3, 0.6), (-1.0, 0.2, 0.3)], "blood_crown": [(0.3, 0.35, 1.0), (1.0, 0.15, 0.2), (0.4, 1.0, 0.6)],
          "water_lance": [(1.0, 0.2, 0.0), (1.0, 0.6, 0.6), (0.2, -0.3, 1.0)], "holy_cross": [(0.15, 0.3, 1.0), (1.0, 0.2, 0.6), (-0.6, 0.5, -0.8)],
-         "black_sun": [(0.3, 0.3, 1.0), (1.0, 0.6, 0.2), (0.0, 1.0, 0.3)]}
+         "black_sun": [(0.3, 0.3, 1.0), (1.0, 0.6, 0.2), (0.0, 1.0, 0.3)], "black_sun_lite": [(0.3, 0.3, 1.0), (1.0, 0.6, 0.2), (0.0, 1.0, 0.3)]}
 
 
 def textures_frame0():

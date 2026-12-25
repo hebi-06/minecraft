@@ -374,7 +374,6 @@ final class PaladinSkills {
                     Vec3 a = ground(level, V.add(g, d, ss * seg), g.y);
                     Vec3 b = ground(level, V.add(g, d, Math.min(arm, (ss + 1) * seg)), g.y);
                     JobFx.wheel(level, V.up(a, 0.06), V.up(b, 0.06), j, 1.2, Opt.of("alpha", 1.0));
-                    JobFx.dash(level, V.up(a, 0.15), V.up(b, 0.15), j, 0.35, Opt.of("alpha", 0.9));
                     if (ss % 2 == 1) RuneKit.glowCrack(level, b, 0.9, JobKit.glow(j), JobKit.core(j), Opt.of("life", (rise - ss) / 20.0 + 0.6, "v", (double) (ss % 2)));
                     if (RuneKit.fxQuota("palCrossArc", 8)) JobFx.arc(level, V.up(a, 0.25), V.up(b, 0.35), JobKit.glow(j), JobKit.core(j), 0.2, Opt.empty());
                 }
@@ -409,7 +408,6 @@ final class PaladinSkills {
                     SkillFx.fx(level, "rpg:arrow_spark", V.up(p, 0.2), Opt.of("dir", V.UP, "speed", 6.0, "size", 0.22, "grow", 0.4, "life", 0.5, "color", glow, "alpha",
                             0.95));
                     SkillFx.sparks(level, V.up(p, 0.5), core, 5, 4);
-                    JobFx.volt(level, V.up(p, 0.08), 0.9, j, 0.35, Opt.empty());
                 });
             }
             RuneKit.godRays(sp, level, g, arm * 0.55, 1, glow, core, Opt.of("f", d, "arc", new double[] {0, 0}, "h", 9.0, "life", 0.7, "alpha", 0.8, "skipNear", true));
@@ -498,18 +496,18 @@ final class PaladinSkills {
         SkillFx.play(level0, "block.beacon.activate", c0, 0.8, 0.8);
         SkillFx.play(level0, "entity.lightning_bolt.thunder", center, 0.6, 0.5);
         // 먹구름: 십자가 위 11 ~ 13칸에 짙은 구름이 모이고 그 속에서 번개가 번쩍임
-        for (int t = 0; t < blastAt; t += 4) {
+        for (int t = 0; t < blastAt; t += 6) {
             int tt = t;
             RuneKit.later(t, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 ServerLevel lv = sp.level();
                 double spread = 7 - Math.min(1, tt / (double) pourAt) * 3.5;
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < 2; i++) {
                     double a = Kit.rand() * Math.PI * 2;
                     Vec3 p = V.up(V.add(center, new Vec3(Math.cos(a), 0, Math.sin(a)), spread * Math.sqrt(Kit.rand())), 11.5 + Kit.rand() * 1.5);
-                    JobFx.smoke(lv, p, 2.4 + Kit.rand(), CLOUD, CLOUD_CORE, 1.0, Opt.of("alpha", 0.85, "fade", 0.5));
+                    JobFx.smoke(lv, p, 2.8 + Kit.rand(), CLOUD, CLOUD_CORE, 1.2, Opt.of("alpha", 0.85, "fade", 0.5));
                 }
-                if (tt % 8 == 4) {
+                if (tt % 12 == 6) {
                     double a = Kit.rand() * Math.PI * 2;
                     Vec3 p = V.up(V.add(center, new Vec3(Math.cos(a), 0, Math.sin(a)), Kit.rand() * spread), 8.0);
                     JobFx.thunder(lv, p, 4.5, j, 0.2, Opt.of("alpha", 0.8));
@@ -680,14 +678,14 @@ final class PaladinSkills {
             SkillFx.play(lv, "block.beacon.power_select", at, 0.6, 1.0);
             SkillFx.play(lv, "block.amethyst_cluster.place", at, 0.5, 1.0);
             // 선 뒤 천천히 일렁임 (빛 알갱이가 십자가를 따라 오름) — 터질 때까지
-            fx.each(fx.age() + 14, Math.max(fx.age() + 14, endAt), 6, t -> {
+            fx.each(fx.age() + 14, Math.max(fx.age() + 14, endAt), 10, t -> {
                 if (done || g == null) return;
                 if (!RuneKit.sameLife(sp, life)) {
                     end(false);
                     return;
                 }
                 double sway = 2.5 * Math.sin(t * 0.08);
-                g.to(V.up(at, -0.15), rot(sway), cs * grow, 6);
+                g.to(V.up(at, -0.15), rot(sway), cs * grow, 10);
                 Vec3 p = V.up(at, height() * (0.2 + Kit.rand() * 0.7));
                 SkillFx.fx(lv, "rpg:arrow_spark", p, Opt.of("dir", V.UP, "speed", 1.2, "size", 0.16, "grow", 0.6, "life", 0.7, "color", CROSS_SKY, "alpha", 0.9));
             });

@@ -35,6 +35,8 @@ final class DarkknightSkills {
     static final double[] CRIMSON_CORE = JobTraits15.CRIMSON_CORE;
     /** 검은 태양 (조각 물체 — 가운데 쥠 · 코로나 끝까지 지름 약 30px) 의 코로나 결정 · 빛 끝 */
     static final String SUN = "black_sun";
+    /** 자주 옮기는 해 (블랙 선 · 그래비티 웰 — 조각 열둘: 틱마다 옮기는 조각 · 패킷을 줄임) */
+    static final String SUN_LITE = "black_sun_lite";
     static final double SUN_PX = 30;
     static final double[] SUN_GLOW = {0.95, 0.14, 0.2};
     static final double[] SUN_CORE = {1.0, 0.5, 0.36};
@@ -403,16 +405,17 @@ final class DarkknightSkills {
             this.at = V.up(center, 2.0);
             this.cs = RuneProps.scaleFor(1.6, SUN_PX);
             this.fx = RuneProps.fx(sp.level(), at, end + 20);
-            this.g = RuneProps.shape(fx, SUN, at, spin(seed, 0, 6), cs * 0.1, SUN_GLOW, SUN_CORE);
+            this.g = RuneProps.shape(fx, SUN_LITE, at, spin(seed, 0, 6), cs * 0.1, SUN_GLOW, SUN_CORE);
             fx.on(1, () -> g.to(at, spin(seed, 6, 6), cs, 6));
-            fx.each(8, end, 2, t -> {
+            // 4틱마다 (보간 4틱 — 조각 열둘을 틱마다 옮기면 패킷이 많음)
+            fx.each(8, end, 4, t -> {
                 if (done) return;
                 if (!RuneKit.sameLife(sp, life)) {
                     end(false);
                     return;
                 }
-                g.to(V.up(at, 0.08 * Math.sin(t * 0.2)), spin(seed, t, 6), cs * grow, 2);
-                if (t % 4 == 0) JobFx.smoke(sp.level(), at, 0.7, VOID, BLOOD, 0.5, Opt.of("alpha", 0.45, "dir", V.UP, "speed", 0.3));
+                g.to(V.up(at, 0.08 * Math.sin(t * 0.2)), spin(seed, t + 4, 6), cs * grow, 4);
+                if (t % 8 == 0) JobFx.smoke(sp.level(), at, 0.7, VOID, BLOOD, 0.5, Opt.of("alpha", 0.45, "dir", V.UP, "speed", 0.3));
             });
         }
 
@@ -493,8 +496,9 @@ final class DarkknightSkills {
             int owner = sp.getId();
             this.fx = Vfx.at(sp.level(), top(), dur + 40, p -> !(p.getId() == owner && !PBridge.thirdPersonOf(p)));
             RuneKit.Hand h = RuneKit.handOf(sp);
-            this.g = RuneProps.shape(fx, SUN, V.up(h.hand(), 0.3), spin(seed, 0, 4), cs * 0.15, SUN_GLOW, SUN_CORE);
-            fx.each(1, dur + 30, 1, t -> {
+            this.g = RuneProps.shape(fx, SUN_LITE, V.up(h.hand(), 0.3), spin(seed, 0, 4), cs * 0.15, SUN_GLOW, SUN_CORE);
+            // 2틱마다 따라감 (보간 2틱 — 틱마다면 조각마다 패킷이 열 초 내내)
+            fx.each(2, dur + 30, 2, t -> {
                 if (done) return;
                 if (!RuneKit.sameLife(sp, life) || t > 8 && !JobTraits.stanceOn(sp, JobTraits15.FRENZY)) {
                     end(t > 8);
@@ -503,7 +507,7 @@ final class DarkknightSkills {
                 double u = Math.min(1, t / 8.0);
                 Vec3 hand = V.up(RuneKit.handOf(sp).hand(), 0.3);
                 Vec3 p = u < 1 ? V.lerp(hand, top(), 1 - (1 - u) * (1 - u)) : V.up(top(), 0.06 * Math.sin(t * 0.12));
-                g.to(p, spin(seed, t, 4), cs * (0.15 + 0.85 * u), 1);
+                g.to(p, spin(seed, t, 4), cs * (0.15 + 0.85 * u), 2);
                 if (t % 8 == 0 && u >= 1) {
                     ServerLevel lv = sp.level();
                     JobFx.cells(lv, "jeclipse", JobFx.ECLIPSE, 4, 4, p, 0.45, 8, true, Opt.of("size", 0.62, "vel", RuneKit.bodyVel(sp), "solo", 95.0, "owner", (double) sp
@@ -711,31 +715,45 @@ final class DarkknightSkills {
             this.g = RuneProps.shape(fx, SUN, high, spin(seed, 0, 2), cs * 0.1, SUN_GLOW, SUN_CORE);
             fx.on(1, () -> g.to(high, spin(seed, 10, 2), cs, 10));
             Vec3 low = V.up(center, 2.6);
-            fx.each(11, novaAt + 2, 1, t -> {
+            // 내려옴 (천천히 → 빠르게 — 세 마디 보간: 조각 서른둘을 틱마다 옮기지 않게): 10 → 20 (12%) · 20 → 26 (51%) · 26 → fallAt (땅 위 2.6칸)
+            int f0 = 10, f1 = 10 + (fallAt - 10) / 2, f2 = 10 + (fallAt - 10) * 4 / 5;
+            Vec3 m1 = V.lerp(high, low, 0.125);
+            Vec3 m2 = V.lerp(high, low, 0.512);
+            fx.on(f0 + 1, () -> {
+                if (!done) g.to(m1, spin(seed, f1, 3), cs, f1 - f0);
+            });
+            fx.on(f1, () -> {
+                if (!done) g.to(m2, spin(seed, f2, 5), cs, f2 - f1);
+            });
+            fx.on(f2, () -> {
+                if (!done) g.to(low, spin(seed, fallAt, 8), cs, fallAt - f2);
+            });
+            fx.each(11, fallAt, 3, t -> {
                 if (done) return;
                 if (!RuneKit.sameLife(sp, life)) {
                     end(false);
                     return;
                 }
+                double u = (t - 10) / (double) Math.max(1, fallAt - 10);
+                now = V.lerp(high, low, u * u * u);
                 ServerLevel lv = sp.level();
-                if (t <= fallAt) {
-                    double u = (t - 10) / (double) Math.max(1, fallAt - 10);
-                    double e = u * u * u; // 천천히 → 빠르게
-                    now = V.lerp(high, low, e);
-                    g.to(now, spin(seed, t, 2 + 6 * e), cs, 1);
-                    if (t % 3 == 0) {
-                        JobFx.smoke(lv, now, 2.2, VOID, BLOOD, 0.6, Opt.of("alpha", 0.5, "dir", V.UP, "speed", 0.4));
-                        SkillFx.fx(lv, "rpg:arrow_spark", V.add(now, new Vec3(Kit.rand() - 0.5, -1.0, Kit.rand() - 0.5), 2), Opt.of("dir", V.DOWN, "speed", 3.0, "size",
-                                0.2, "grow", 0.5, "life", 0.6, "color", BLOOD, "alpha", 0.95));
-                    }
-                } else {
-                    double u = (t - fallAt) / (double) Math.max(1, novaAt - fallAt);
-                    grow = 1 + 0.45 * u;
-                    Vec3 shake = new Vec3((Kit.rand() - 0.5) * 0.12 * u, (Kit.rand() - 0.5) * 0.12 * u, (Kit.rand() - 0.5) * 0.12 * u);
-                    now = V.add(low, shake);
-                    g.to(now, spin(seed, t, 8 + 10 * u), cs * grow, 1);
-                    if (t % 4 == 0) JobFx.smoke(lv, now, 2.6, VOID, BLOOD, 0.5, Opt.of("alpha", 0.55, "dir", V.UP, "speed", 0.6));
+                JobFx.smoke(lv, now, 2.2, VOID, BLOOD, 0.6, Opt.of("alpha", 0.5, "dir", V.UP, "speed", 0.4));
+                SkillFx.fx(lv, "rpg:arrow_spark", V.add(now, new Vec3(Kit.rand() - 0.5, -1.0, Kit.rand() - 0.5), 2), Opt.of("dir", V.DOWN, "speed", 3.0, "size", 0.2,
+                        "grow", 0.5, "life", 0.6, "color", BLOOD, "alpha", 0.95));
+            });
+            // 부풀며 떪 (2틱마다)
+            fx.each(fallAt + 1, novaAt + 2, 2, t -> {
+                if (done) return;
+                if (!RuneKit.sameLife(sp, life)) {
+                    end(false);
+                    return;
                 }
+                double u = (t - fallAt) / (double) Math.max(1, novaAt - fallAt);
+                grow = 1 + 0.45 * u;
+                Vec3 shake = new Vec3((Kit.rand() - 0.5) * 0.12 * u, (Kit.rand() - 0.5) * 0.12 * u, (Kit.rand() - 0.5) * 0.12 * u);
+                now = V.add(low, shake);
+                g.to(now, spin(seed, t, 8 + 10 * u), cs * grow, 2);
+                if (t % 4 == 0) JobFx.smoke(sp.level(), now, 2.6, VOID, BLOOD, 0.5, Opt.of("alpha", 0.55, "dir", V.UP, "speed", 0.6));
             });
         }
 
