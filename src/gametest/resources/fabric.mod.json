@@ -70,7 +70,8 @@
       "mmorpg.fabric.test.RpgWorkshopUiTests",
       "mmorpg.fabric.test.RpgGodNpcTests",
       "mmorpg.fabric.test.RpgBalanceProbe",
-      "mmorpg.fabric.test.RpgJobBalanceProbe"
+      "mmorpg.fabric.test.RpgJobBalanceProbe",
+      "mmorpg.fabric.test.RpgEndgameBalanceProbe"
     ],
     "fabric-client-gametest": [
       "mmorpg.fabric.test.RpgClientGameTest",
