@@ -232,23 +232,24 @@ final class PaladinSkills {
                     stop = best != null && best.s() > sPrev + 0.05 ? best.p() : prev;
                 }
                 if (stop != prev && !Kit.moveTo(sp, stop)) stop = prev;
+                Vec3 at = stop;
                 // 번개가 된 몸: 굵은 번개 줄기 · 지나간 땅의 천둥 바퀴 자국 · 몸빛
-                JobFx.arc(d, V.up(prev, 1.0), V.up(stop, 1.0), JobKit.glow(j), JobKit.core(j), 0.3, JobFx.hide1p(sp));
-                JobFx.dash(d, V.up(prev, 0.9), V.up(stop, 0.9), j, 0.3, JobFx.hide1p(sp));
-                JobFx.wheel(d, V.up(prev, 0.06), V.up(stop, 0.06), j, 0.9, Opt.empty());
+                JobFx.arc(d, V.up(prev, 1.0), V.up(at, 1.0), JobKit.glow(j), JobKit.core(j), 0.3, JobFx.hide1p(sp));
+                JobFx.dash(d, V.up(prev, 0.9), V.up(at, 0.9), j, 0.3, JobFx.hide1p(sp));
+                JobFx.wheel(d, V.up(prev, 0.06), V.up(at, 0.06), j, 0.9, Opt.empty());
                 JobFx.speed(sp, j, 0.2, 0.9);
-                SkillFx.sparks(d, V.up(stop, 0.6), JobKit.glow(j), 4, 3);
+                SkillFx.sparks(d, V.up(at, 0.6), JobKit.glow(j), 4, 3);
                 // 지나간 길 위의 적: 감전 (pass)
-                Vec3 mid = V.lerp(prev, stop, 0.5);
-                double seg = V.hdist(prev, stop);
+                Vec3 mid = V.lerp(prev, at, 0.5);
+                double seg = V.hdist(prev, at);
                 for (LivingEntity e : Kit.around(sp, mid, seg / 2 + width + 1.0, 2.5)) {
-                    if (passed.contains(e) || segDist(e.position(), prev, stop) > width / 2 + 0.6 + Kit.bodyPad(e)) continue;
+                    if (passed.contains(e) || segDist(e.position(), prev, at) > width / 2 + 0.6 + Kit.bodyPad(e)) continue;
                     passed.add(e);
                     JobKit.strike(sp, e, j, P, k.num("pass", 1.3), true, false, life, 0, x -> {
                         JobTraits4.judge(sp, e, j, judge);
                         if (e.level() instanceof ServerLevel el && RuneKit.fxQuota("palRushHit", 6)) {
                             JobFx.hit(e, j, 0.9);
-                            JobFx.arc(el, V.up(stop, 1.0), Kit.bodyPoint(e), JobKit.glow(j), JobKit.core(j), 0.25, Opt.empty());
+                            JobFx.arc(el, V.up(at, 1.0), Kit.bodyPoint(e), JobKit.glow(j), JobKit.core(j), 0.25, Opt.empty());
                         }
                     });
                 }
