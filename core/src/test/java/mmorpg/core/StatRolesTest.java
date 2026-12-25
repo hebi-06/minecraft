@@ -126,20 +126,22 @@ public final class StatRolesTest {
         check(near(StatRoles.growth(wa, 20), 0.97) && near(StatRoles.growth(wa, 40), 0.95) && near(StatRoles.growth(wa, 60), 0.95)
                 && near(StatRoles.growth(wa, 30), 0.96) && near(StatRoles.growth(wa, 1), 0.97) && near(StatRoles.growth(wa, 99), 0.95), "warrior growth (6판)");
         check(near(StatRoles.growth(ar, 60), 1.14) && near(StatRoles.growth(mg, 20), 0.87) && near(StatRoles.growth(mg, 60), 1.39)
-                && near(StatRoles.growth(Jobs.job("arcmage"), 50), (1.01 + 1.39) / 2) && near(StatRoles.growth(Jobs.job("giantslayer"), 40), 0.95)
+                && near(StatRoles.growth(Jobs.job("necromancer"), 50), (1.01 + 1.39) / 2) && near(StatRoles.growth(Jobs.job("giantslayer"), 40), 0.95)
                 && near(StatRoles.growth(Jobs.job("frostraider"), 60), 0.95), "archer · mage growth (2nd = 1st line)");
-        check(near(StatRoles.growth(wl, 50), 1.11) && near(StatRoles.growth(wl, 60), 1.13) && near(StatRoles.growth(wl, 55), (1.11 + 1.13) / 2) && near(StatRoles.growth(wl, 40), 1.11)
-                && near(StatRoles.growth(dk, 50), 1.26) && near(StatRoles.growth(dk, 60), 1.36) && near(StatRoles.growth(dk, 99), 1.36), "warlock · darkknight growth (6판 — own table)");
-        // 6판은 올리기만 함: 전사 줄은 어느 레벨에서도 5판 (0.97 · 0.86 · 0.80) 아래가 아니고, 피를 쓰는 두 직업은 1 위
+        // 10판 (2026-12-25 사용자 "치명세팅으로 맞춰 초월 방어구 초월 무기 기준으로" — 60렙 초월 장비 잼): 워록 ×0.78 · 다크 나이트 ×1.5 · 아크메이지 제 표 ×0.83
+        check(near(StatRoles.growth(wl, 50), 0.87) && near(StatRoles.growth(wl, 60), 0.88) && near(StatRoles.growth(wl, 55), (0.87 + 0.88) / 2) && near(StatRoles.growth(wl, 40), 0.87)
+                && near(StatRoles.growth(dk, 50), 1.89) && near(StatRoles.growth(dk, 60), 2.04) && near(StatRoles.growth(dk, 99), 2.04)
+                && near(StatRoles.growth(Jobs.job("arcmage"), 50), 1.0) && near(StatRoles.growth(Jobs.job("arcmage"), 60), 1.15), "warlock · darkknight · arcmage growth (10판 — own table)");
+        // 6판은 올리기만 함: 전사 줄은 어느 레벨에서도 5판 (0.97 · 0.86 · 0.80) 아래가 아님 (워록은 10판에서 내림 — 초월 장비 잼)
         for (int lv = 1; lv <= 60; lv++) {
             double old5 = lv <= 20 ? 0.97 : lv <= 40 ? 0.97 + (0.86 - 0.97) * (lv - 20) / 20.0 : 0.86 + (0.8 - 0.86) * (lv - 40) / 20.0;
-            check(StatRoles.growth(wa, lv) >= old5 - 1e-9 && StatRoles.growth(wl, lv) > 1 && StatRoles.growth(dk, lv) > 1, "6판 never lowers (lv " + lv + ")");
+            check(StatRoles.growth(wa, lv) >= old5 - 1e-9 && StatRoles.growth(dk, lv) > 1, "6판 never lowers (lv " + lv + ")");
         }
         check(near(StatRoles.growth(pr, 60), 1) && near(StatRoles.growth(Jobs.job("saint"), 60), 1) && near(StatRoles.growth(gu, 60), 1)
                 && near(StatRoles.growth(Jobs.job("yggwarden"), 60), 1), "priest · guardian lines keep no growth (6판 — only the two reversed jobs)");
         for (Jobs.Job j : every) {
             String line = j.advanced() ? j.base() : j.id();
-            if (List.of("warlock", "darkknight", "swordmaster", "pierrot").contains(j.id())) {
+            if (List.of("warlock", "darkknight", "swordmaster", "pierrot", "arcmage").contains(j.id())) {
                 check(StatRoles.growthText(j) == null, j.id() + " growth has no text (6판 · 8판)");
                 continue;
             }

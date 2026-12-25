@@ -44,7 +44,7 @@ import org.slf4j.LoggerFactory;
  * 재사용 · 룬 피해 · 평타 피해</li>
  * </ul>
  * 스탯은 {@link RpgJobBalanceProbe#B} 의 60렙 분배 (민첩 80 = 치명 24%), 스탯 트리 · 기억 다섯, 룬 넷 = 힘 · 민첩 계열 영웅 · 고귀 (치명이 터지는 계열 — 모두 같음).
- * 직업 스킬 · 룬 · 평타 치명은 실제로 굴림 (갑옷 능력 「처형」 · 「매의 눈」 · 「마력 해방」 이 함께 돎) — 그래서 180초. 자리 · 받은 피해 나누기는 RpgJobBalanceProbe 와 같음.
+ * 직업 스킬 · 룬 · 평타 치명은 실제로 굴림 (갑옷 능력 「처형」 · 「매의 눈」 · 「마력 해방」 이 함께 돎) — 그래서 300초. 자리 · 받은 피해 나누기는 RpgJobBalanceProbe 와 같음.
  * 한 줄씩 남김 ([balance-end] …).
  */
 public final class RpgEndgameBalanceProbe {
@@ -52,9 +52,9 @@ public final class RpgEndgameBalanceProbe {
     static final String ENV = "mmorpg:balance_end";
 
     static final int LV = 60;
-    static final int FULL = 3600; // 180초 — 치명을 실제로 굴리므로 길게 (궁극기 세 번)
+    static final int FULL = 6000; // 300초 — 치명을 실제로 굴리므로 길게 (180초 두 번이 물리 직업마다 ±5 ~ 10% 흔들림 · 궁극기 다섯 번)
     static final int GAP = 48;
-    static final int COLS = 6;
+    static final int COLS = 5;
     static final int SKY = 40;
     static final double ROLL = 0.5;
 
@@ -83,29 +83,16 @@ public final class RpgEndgameBalanceProbe {
         int runeCasts;
         int basics;
         int nextBasic = 1;
-        boolean free;
         String error;
     }
 
-    /** 몹 무적 시간 없이 재는 사람 (Kit.freeHits — 「무적 없음」 잼) */
-    static final java.util.Set<java.util.UUID> FREE = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    @GameTest(environment = ENV, maxTicks = 4000)
+    @GameTest(environment = ENV, maxTicks = 6300)
     public void endgame(GameTestHelper h) {
-        run(h, false);
+        run(h);
     }
 
-    /** 같은 잼을 스킬 · 룬 · 원거리 평타도 몹 무적 시간 없이 (근접 평타는 원래 없음) — 근접 평타가 다시 건 무적 시간에 스킬이 차이만 들어가는 몫 */
-    @GameTest(environment = ENV_FREE, maxTicks = 4000)
-    public void endgameFree(GameTestHelper h) {
-        run(h, true);
-    }
-
-    static final String ENV_FREE = "mmorpg:balance_end_free";
-
-    static void run(GameTestHelper h, boolean free) {
+    static void run(GameTestHelper h) {
         TestDummies.install();
-        mmorpg.fabric.skill.Kit.freeHits = p -> FREE.contains(p.getUUID());
         List<Lane> lanes = new ArrayList<>();
         List<String> bad = new ArrayList<>();
         int[] t = {0};
@@ -113,19 +100,14 @@ public final class RpgEndgameBalanceProbe {
             int k = t[0]++;
             if (k == 0) {
                 List<Object[]> todo = new ArrayList<>();
-                for (String j : PHYS) {
-                    todo.add(new Object[] {j, CRIT_DMG});
-                    if (!free) todo.add(new Object[] {j, CRIT}); // 치명 세팅은 파괴 세팅보다 늘 약함 (CI 51775026501 — 1.5배 차이) → 무적 없음 잼은 파괴만
-                }
+                // 치명 세팅 (CRIT) 은 파괴 세팅보다 늘 약해 (CI 51775026501 · 51776465727 — 모든 물리 직업 0.6 ~ 0.7배) 파괴만 잼
+                for (String j : PHYS) todo.add(new Object[] {j, CRIT_DMG});
                 for (String j : MAGIC) todo.add(new Object[] {j, MAGIC_B});
                 for (int i = 0; i < todo.size(); i++) {
                     String job = (String) todo.get(i)[0];
                     Build b = (Build) todo.get(i)[1];
                     try {
-                        Lane l = setup(h, i, job, b);
-                        l.free = free;
-                        if (free) FREE.add(l.sp.getUUID());
-                        lanes.add(l);
+                        lanes.add(setup(h, i, job, b));
                     } catch (RuntimeException e) {
                         LOG.warn("[balance-end] setup {} {} failed", job, b.key(), e);
                         bad.add(job + "/" + b.key() + " setup " + e);
@@ -256,8 +238,8 @@ public final class RpgEndgameBalanceProbe {
         double crit = magicBasic ? 0 : RpgCombat.critChanceOf(sp, l.w, l.z);
         double critMult = magicBasic ? 1 : RpgCombat.critMultOf(sp, l.w);
         Map<String, Double> gear = ArmorSystem.totals(sp);
-        LOG.info("[balance-end] lv={} job={} build={}{} weapon={} stats={}/{}/{}/{} crit={} critMult={} skillCrit={} atk={} matk={} basicDps={} jobDps={} runeDps={} total={} basics={} casts={} runeCasts={} maxHp={} growth={} error={}",
-                LV, l.job, l.build.key(), l.free ? "/무적없음" : "", l.w.id(), l.pts[0], l.pts[1], l.pts[2], l.pts[3], r1(crit * 100), r2(critMult), r2(RpgCombat.skillCritExpected(sp)),
+        LOG.info("[balance-end] lv={} job={} build={} weapon={} stats={}/{}/{}/{} crit={} critMult={} skillCrit={} atk={} matk={} basicDps={} jobDps={} runeDps={} total={} basics={} casts={} runeCasts={} maxHp={} growth={} error={}",
+                LV, l.job, l.build.key(), l.w.id(), l.pts[0], l.pts[1], l.pts[2], l.pts[3], r1(crit * 100), r2(critMult), r2(RpgCombat.skillCritExpected(sp)),
                 r1(gear.getOrDefault("atk", 0.0)), r1(gear.getOrDefault("matk", 0.0)), r1(other), r1(job), r1(rune), r1(all), l.basics, java.util.Arrays.toString(l.casts),
                 l.runeCasts, r1(sp.getMaxHealth()), RpgJobBalanceProbe.r3(StatRoles.growth(j, LV)), l.error == null ? "-" : l.error);
         return all > 0 ? null : l.job + "/" + l.build.key() + " no damage";
@@ -270,7 +252,6 @@ public final class RpgEndgameBalanceProbe {
             LOG.warn("[balance-end] cleanup {}", l.job, e);
         }
         TestSetup.SKILL_CRIT_ON.remove(l.sp.getUUID());
-        FREE.remove(l.sp.getUUID());
         l.z.discard();
         h.getLevel().getServer().getPlayerList().remove(l.sp);
         for (int x = -8; x < 16; x++) for (int z = -8; z < 16; z++) h.setBlock(l.floor.offset(x, 0, z), Blocks.AIR);
