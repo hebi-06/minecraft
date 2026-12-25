@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
  * 대신 그만큼의 공격력 증가"): 컨셉마다 하나 (core.ArmorGear.abilityText — 값은 rules ARMOR_GEAR.concepts.*.ability), 부위마다 — 같은 능력의 초월 부위끼리 더해짐 (n 부위 = × n).
  * <ul>
  *   <li>공격력 「광전」: 늘 — 최대 체력 −hpCut × n %, 공격력 +atk × n %</li>
- *   <li>치명타 「매의 눈」: 피해를 주면 secs 초 동안 치명타 확률 +crit × n %p (다시 맞히면 시간이 새로)</li>
+ *   <li>치명타 「매의 눈」: 피해를 주면 secs 초 동안 치명타 확률 +crit × n %p · 치명타 피해 +critDmg × n % (2026-12-25 상향 — 다시 맞히면 시간이 새로)</li>
  *   <li>파괴 「처형」: 치명타를 맞히면 secs 초 동안 치명타 피해 +critDmg × n % (stacks 번까지 — 맞힐 때마다 시간이 새로)</li>
  *   <li>생명 「재생」: every 초마다 최대 체력 heal × n % 회복 (다쳤을 때)</li>
  *   <li>수호 「철벽」: 피해를 입으면 secs 초 동안 받는 피해 −cut × n % (stacks 번까지)</li>
@@ -195,7 +195,10 @@ public final class ArmorPowers {
         int atk = p.pieces.getOrDefault("atk", 0);
         if (atk > 0) out.merge("atk", v("atk", "atk") * atk, Double::sum);
         int crit = p.pieces.getOrDefault("crit", 0);
-        if (crit > 0 && t < p.critUntil) out.merge("crit", v("crit", "crit") * crit, Double::sum);
+        if (crit > 0 && t < p.critUntil) {
+            out.merge("crit", v("crit", "crit") * crit, Double::sum);
+            out.merge("critDmg", v("crit", "critDmg") * crit, Double::sum); // 2026-12-25 상향 — 치명 피해도 (규칙에 없으면 0)
+        }
         int cd = p.pieces.getOrDefault("critDmg", 0);
         if (cd > 0 && t < p.critDmgUntil && p.critDmgStacks > 0) out.merge("critDmg", v("critDmg", "critDmg") * cd * p.critDmgStacks, Double::sum);
         // 2026-12-23 마법 계열 10판: 「마력 해방」 = 스킬을 쓰면 secs 초 동안 마력 % (matk × 부위)

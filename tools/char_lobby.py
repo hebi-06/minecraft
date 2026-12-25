@@ -575,7 +575,7 @@ GLYPHS = [
     ("\ue000", "mouse_l", 9, 8), ("\ue001", "mouse_r", 9, 8), ("\ue002", "key_a", 9, 8), ("\ue003", "key_d", 9, 8), ("\ue004", "key_f", 9, 8),
     ("\ue005", "box_plus", 16, 14), ("\ue006", "arrow_l", 9, 8), ("\ue007", "arrow_r", 9, 8), ("\ue008", "box_lock", 16, 14),
 ]
-BOX_JOBS = ["swordsman", "warrior", "mage", "archer", "assassin", "priest", "guardian", "novice"]
+BOX_JOBS = ["swordsman", "warrior", "mage", "archer", "assassin", "priest", "paladin", "novice"]  # 2026-12-25 수호기사 → 팔라딘 (CharSelectScene.BOX_JOBS)
 for i, j in enumerate(BOX_JOBS):
     GLYPHS.append((chr(0xE010 + i), "box_" + j, 16, 14))
 

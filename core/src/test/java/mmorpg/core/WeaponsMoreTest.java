@@ -77,7 +77,7 @@ public final class WeaponsMoreTest {
                 new String[] {"황금 성광홀", "에이르의 홀", "다그의 태양홀", "성스러운 홀"});
         Map<String, String[]> basics = Map.of("lance", new String[] {"철 장창", "푸른 강철창"}, "scythe", new String[] {"철 전투낫", "청강 전투낫"}, "hammer",
                 new String[] {"철 전투망치", "푸른 강철 망치"}, "scepter", new String[] {"견습 사제의 홀", "청수정 성홀"});
-        Map<String, String[]> stats = Map.of("lance", new String[] {"str", "dex"}, "scythe", new String[] {"dex", "int"}, "hammer", new String[] {"vit", "str"},
+        Map<String, String[]> stats = Map.of("lance", new String[] {"str", "dex"}, "scythe", new String[] {"dex", "int"}, "hammer", new String[] {"str", "vit"},
                 "scepter", new String[] {"int", "vit"});
         Weapon gram = Weapons.weaponFrom("sword", 40, "transcend");
         for (String type : MORE) {
@@ -127,7 +127,7 @@ public final class WeaponsMoreTest {
                 String ws = StatRoles.weaponStat(type);
                 check(t40.scaling().size() == 1 && t40.scaling().get(0).stat().equals(ws), type + " scaling stat " + t40.scaling());
                 near(t40.scaling().get(0).per(), StatRoles.typePer(type, t40.typeDef(), ws), 1e-12, type + " per point");
-                near(t40.scaling().get(0).per(), type.equals("scepter") ? 0.015 : type.equals("hammer") ? 0.005 : StatRoles.rate(ws), 1e-12, type + " per point value");
+                near(t40.scaling().get(0).per(), type.equals("scepter") ? 0.015 : StatRoles.rate(ws), 1e-12, type + " per point value");
             } else {
                 check(t40.scaling().size() == 2 && t40.scaling().get(0).stat().equals(st[0]) && t40.scaling().get(1).stat().equals(st[1]), type + " scaling stats");
                 for (Weapons.Scaling sc : t40.scaling()) {
@@ -199,7 +199,8 @@ public final class WeaponsMoreTest {
             near(lance / sword, lanceW.damage() / gram.damage(), 1e-9, "lance avg vs sword = base damage ratio (same crit)");
         } else check(Math.abs(lance / sword - 1) <= 0.08, "lance avg vs sword " + lance / sword);
         check(Math.abs(scythe / dagger - 1) <= 0.08, "scythe avg vs dagger " + scythe / dagger);
-        check(hammer > shield && hammer < axe, "hammer between shield and axe " + shield + " < " + hammer + " < " + axe);
+        // 2026-12-25 팔라딘 (브루저 — 사용자 "전사랑 비슷한 포지션"): 망치는 도끼처럼 힘 무기 (힘 2 : 체력 1 · 피해 1.25) — 평균 평타가 도끼와 같음
+        check(hammer > shield && Math.abs(hammer / axe - 1) < 1e-9, "hammer = axe (above shield) " + shield + " < " + hammer + " = " + axe);
         check(scepter >= 0.7 * wand && scepter < wand, "scepter vs wand " + scepter / wand);
 
         // 제작: 새 무기마다 고귀 10 · 20, 영웅 30, 초월 40 한 줄씩

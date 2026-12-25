@@ -29,9 +29,9 @@ public final class ArmorMoreTest {
     }
 
     private static final List<String> MORE = List.of("intstr", "strdex", "dexint", "vitstr", "intvit");
-    /** 두 스탯 무기 → 갑옷 */
+    /** 두 스탯 무기 → 갑옷 (2026-12-25 망치는 도끼처럼 힘 2 : 체력 1 — 팔라딘 브루저 · 체력 2 : 힘 1 갑옷 vitstr 에 맞는 무기는 없음) */
     private static final Map<String, String> WEAPON_ARMOR = Map.of("axe", "strvit", "greatsword", "intstr", "lance", "strdex", "scythe", "dexint",
-            "hammer", "vitstr", "scepter", "intvit");
+            "hammer", "strvit", "scepter", "intvit");
 
     public static void main(String[] argv) {
         Rules R = Rules.get();
@@ -71,7 +71,7 @@ public final class ArmorMoreTest {
         for (Map.Entry<String, String> e : WEAPON_ARMOR.entrySet()) {
             String wt = e.getKey();
             String at = e.getValue();
-            check(Armor.weaponsFor(at).equals(List.of(wt)), "weaponsFor " + at + " " + Armor.weaponsFor(at));
+            check(Armor.weaponsFor(at).equals(at.equals("strvit") ? List.of("axe", "hammer") : List.of(wt)), "weaponsFor " + at + " " + Armor.weaponsFor(at));
             for (String g : List.of("common", "transcend")) {
                 for (double lv : gl.numbersOrNull(g)) {
                     Armor.Piece a = Armor.armorFrom(at, lv, g, "chest");
@@ -87,6 +87,7 @@ public final class ArmorMoreTest {
                 }
             }
         }
+        check(Armor.weaponsFor("vitstr").isEmpty(), "vitstr → none (2026-12-25 망치 = 힘 무기) " + Armor.weaponsFor("vitstr"));
         // 한 스탯 갑옷은 그대로
         check(Armor.weaponsFor("str").equals(List.of("sword")), "str → sword " + Armor.weaponsFor("str"));
         check(Armor.weaponsFor("dex").equals(List.of("dagger", "bow")), "dex → dagger · bow " + Armor.weaponsFor("dex"));

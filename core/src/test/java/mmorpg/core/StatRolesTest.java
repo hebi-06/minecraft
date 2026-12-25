@@ -101,8 +101,8 @@ public final class StatRolesTest {
         check(Weapons.reqLine(sword, false).equals("요구 레벨 §f40") && Weapons.reqLine(sword, true).equals("요구 레벨 §040"), "smith requirement line = level");
 
         // 직업 계수 스탯: 탱커 = 체력, 힐러 · 마법 = 마력, 나머지 = 힘 (반전 2차 딜러 — 다크 나이트 · 타이런트 — 도 힘). 2026-12-23 워록 = 마력 (사용자 "워록을 마력기반
-        // 직업으로 변경하고 치명타가 안터지게")
-        Set<String> vit = Set.of("guardian", "yggwarden", "paladin", "thunderlord");
+        // 직업으로 변경하고 치명타가 안터지게"). 2026-12-25 팔라딘 · 썬더로드 = 힘 (탱커 성기사 → 브루저 — 사용자 "전사랑 비슷한 포지션")
+        Set<String> vit = Set.of("guardian", "yggwarden");
         Set<String> in = Set.of("mage", "arcmage", "necromancer", "priest", "saint", "spellblade", "arcaneblade", "elementalblade", "warlock");
         List<Jobs.Job> every = new ArrayList<>(Jobs.all());
         every.addAll(Jobs.allAdvanced());
@@ -164,18 +164,20 @@ public final class StatRolesTest {
         check(near(rawJob(as, stats(105, 20, 0, 0)), 12 * (1 + 105 * 0.015)) && near(rawJob(as, stats(0, 125, 0, 0)), 12), "assassin: dex adds no power");
         check(near(rawJob(gu, stats(0, 0, 0, 125)), 12 * (1 + 125 * 0.015)) && near(rawJob(gu, stats(125, 0, 0, 0)), 12), "guardian vit");
         check(near(rawJob(dk, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)) && near(rawJob(dk, stats(0, 0, 0, 125)), 12), "darkknight (invert) str");
-        check(near(rawJob(pa, stats(0, 0, 0, 125)), 12 * (1 + 125 * 0.015)) && near(rawJob(ty, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)), "paladin vit · tyrant str");
+        check(near(rawJob(pa, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)) && near(rawJob(pa, stats(0, 0, 0, 125)), 12)
+                && near(rawJob(ty, stats(125, 0, 0, 0)), 12 * (1 + 125 * 0.015)), "paladin str (2026-12-25 브루저) · tyrant str");
         check(near(rawJob(pr, stats(0, 0, 125, 0)), 42) && near(rawJob(wl, stats(0, 0, 125, 0)), 42)
                 && near(rawJob(wl, stats(125, 0, 0, 0)), 12), "priest int · warlock int (2026-12-23 마력 직업)");
         check(near(rawJob(mg, stats(0, 0, 125, 0)), 42) && near(rawJob(sb, stats(0, 0, 125, 0)), 42), "mage · spellblade int 2%");
 
-        // 평타의 스탯: 직업 무기면 직업 계수 스탯, 아니면 무기 종류의 스탯 (완드 · 홀 · 마검 마력, 방패 · 망치 체력, 나머지 힘)
+        // 평타의 스탯: 직업 무기면 직업 계수 스탯, 아니면 무기 종류의 스탯 (완드 · 홀 · 마검 마력, 방패 체력, 나머지 힘 — 2026-12-25 망치는 힘)
         check(StatRoles.basicStat(shield, gu).equals("vit") && StatRoles.basicStat(shield, dk).equals("str") && StatRoles.basicStat(shield, null).equals("vit")
                 && StatRoles.basicStat(shield, sw).equals("vit"), "shield basic stat");
         check(StatRoles.basicStat(scepter, pr).equals("int") && StatRoles.basicStat(scepter, wl).equals("int") && StatRoles.basicStat(scepter, null).equals("int"), "scepter basic stat");
         check(StatRoles.basicStat(sword, sb).equals("int") && StatRoles.basicStat(sword, sw).equals("str") && StatRoles.basicStat(sword, null).equals("str")
                 && StatRoles.basicStat(sword, mg).equals("str"), "sword basic stat");
-        check(StatRoles.basicStat(hammer, pa).equals("vit") && StatRoles.basicStat(hammer, ty).equals("str") && StatRoles.basicStat(wand, sw).equals("int"), "hammer · wand");
+        check(StatRoles.basicStat(hammer, pa).equals("str") && StatRoles.basicStat(hammer, ty).equals("str") && StatRoles.basicStat(hammer, null).equals("str")
+                && StatRoles.basicStat(wand, sw).equals("int"), "hammer · wand");
         // 배율: 1포인트당 = 무기 종류의 perPoint (방패 · 망치 0.5% — 예전 체력 계수 그대로) 또는 계수 (힘 · 체력 1.5%, 마력 2%)
         double sh = shield.typeDef().num("perPoint");
         check(near(sh, 0.005) && near(Combat.statMultiplier(stats(0, 0, 0, 125), shield, gu), 1 + 125 * sh)
@@ -190,7 +192,9 @@ public final class StatRolesTest {
         // 홀 평타 1.5% (basicPer — 사제 · 세인트 마력, 워록 힘): 직업 스킬 · 룬은 그대로
         check(near(StatRoles.basicPer(scepter, "int"), 0.015) && near(Combat.statMultiplier(stats(0, 0, 125, 0), scepter, pr), 1 + 125 * 0.015)
                 && near(Combat.statMultiplier(stats(0, 0, 125, 0), scepter, wl), 1 + 125 * 0.015) && near(rawJob(pr, stats(0, 0, 125, 0)), 42), "scepter basic 1.5% · priest P 42");
-        check(near(StatRoles.basicPer(hammer, "vit"), 0.005) && near(StatRoles.basicPer(sword, "str"), 0.015) && near(StatRoles.basicPer(wand, "int"), 0.02), "basic per point");
+        check(near(StatRoles.basicPer(hammer, "str"), 0.015) && near(StatRoles.basicPer(sword, "str"), 0.015) && near(StatRoles.basicPer(wand, "int"), 0.02)
+                && near(Combat.statMultiplier(stats(89, 0, 0, 36), hammer, pa), 1 + 89 * 0.015) && near(Combat.statMultiplier(stats(89, 0, 0, 36), axe, Jobs.job("warrior")),
+                        Combat.statMultiplier(stats(89, 0, 0, 36), hammer, pa)), "basic per point (2026-12-25 팔라딘 망치 = 전사 도끼)");
 
         // 치명 확률: 물리 평타 = add + 민첩, 마법 평타 (마력 계수 직업의 무기 · 직업 없이 든 완드 · 홀 · 마검) = 0
         check(near(Combat.critChanceOf(dagger, stats(105, 20, 0, 0), 0.05, as), 0.05 + StatRoles.critOfDex(20)), "dagger crit = tree + dex");

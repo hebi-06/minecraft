@@ -133,25 +133,29 @@ public final class JobsTest {
 
     public static void main(String[] args) {
         // 모양: 직업 11 (설계 문서 순서) · 무기 11종이 하나씩 (마검사는 칼 · 마검)
-        List<String> ids = List.of("swordsman", "warrior", "spellblade", "mage", "archer", "assassin", "lancer", "reaper", "paladin", "priest", "guardian");
-        List<String> names = List.of("검사", "전사", "마검사", "매지션", "팬텀 아처", "암살자", "창술사", "사신", "성기사", "사제", "수호기사");
+        // 2026-12-25 팔라딘 (성기사를 브루저로 — 사용자 "전사랑 비슷한 포지션") 은 전사 다음
+        List<String> ids = List.of("swordsman", "warrior", "paladin", "spellblade", "mage", "archer", "assassin", "lancer", "reaper", "priest", "guardian");
+        List<String> names = List.of("검사", "전사", "팔라딘", "마검사", "매지션", "팬텀 아처", "암살자", "창술사", "사신", "사제", "수호기사");
         check(Jobs.order().equals(ids), "order " + Jobs.order());
         for (int i = 0; i < ids.size(); i++) check(Jobs.job(ids.get(i)).name().equals(names.get(i)), "name " + ids.get(i));
         // 2026-11-14 숨긴 직업 (jobs.json hidden — 사용자 "직업을 줄이자" · "궁수, 스나이퍼, 배틀아처, 워로드, 피닉스 가드를 없애라고" · "둘 다 숨김"):
         // 1차 숨김이면 2차까지 · 2차만 숨김 (워로드 · 피닉스 가드) — 데이터는 그대로 (order · all · job)
         // 2026-11-15 궁수는 팬텀 아처로 리메이크해 다시 보임 — 옛 2차 (스나이퍼 · 배틀 아처) 만 숨김
-        check(Jobs.visibleOrder().equals(List.of("swordsman", "warrior", "mage", "archer", "assassin", "priest", "guardian")), "visible order " + Jobs.visibleOrder());
-        for (String id : List.of("spellblade", "lancer", "reaper", "paladin", "arcaneblade", "elementalblade", "stormlancer", "dragoon", "soulreaper",
-                "executioner", "thunderlord", "tyrant")) check(Jobs.hidden(id) && Jobs.job(id) != null, "hidden " + id);
+        // 2026-12-25 수호기사 (2차 이그드라실 워든까지) · 타이런트 숨김 → 팔라딘 · 썬더로드 · 다크 나이트 (팔라딘의 반전) 보임
+        check(Jobs.visibleOrder().equals(List.of("swordsman", "warrior", "paladin", "mage", "archer", "assassin", "priest")), "visible order " + Jobs.visibleOrder());
+        for (String id : List.of("spellblade", "lancer", "reaper", "guardian", "arcaneblade", "elementalblade", "stormlancer", "dragoon", "soulreaper",
+                "executioner", "yggwarden", "tyrant")) check(Jobs.hidden(id) && Jobs.job(id) != null, "hidden " + id);
         // 2026-11-28 워로드 · 피닉스 가드 자리에 새 각성 (사용자 "전사 각성과 수호기사 각성을 추가할거임") — 옛 둘은 지움
         check(Jobs.job("warlord") == null && Jobs.job("phoenix") == null && !Jobs.hiddenIds().contains("warlord") && !Jobs.hiddenIds().contains("phoenix"), "warlord · phoenix gone");
         for (String id : List.of("swordsman", "swordmaster", "bloodknight", "warrior", "giantslayer", "frostraider", "mage", "arcmage", "necromancer", "assassin",
-                "trickster", "pierrot", "priest", "saint", "warlock", "guardian", "yggwarden", "darkknight", "archer", "arsenalking", "bladeranger"))
+                "trickster", "pierrot", "priest", "saint", "warlock", "paladin", "thunderlord", "darkknight", "archer", "arsenalking", "bladeranger"))
             check(!Jobs.hidden(id), "shown " + id);
         check(!Jobs.hidden("") && !Jobs.hidden(null) && !Jobs.hidden("nope"), "hidden(unknown) false");
         check(Jobs.visibleAdvance("warrior", "awaken") == Jobs.job("giantslayer") && Jobs.visibleAdvance("warrior", "invert") == Jobs.job("frostraider")
                 && Jobs.visibleAdvancedOf("warrior").equals(List.of(Jobs.job("giantslayer"), Jobs.job("frostraider"))) && Jobs.visibleAdvancedOf("archer").size() == 2
-                && Jobs.visibleAdvancedOf("guardian").equals(List.of(Jobs.job("yggwarden"), Jobs.job("darkknight"))) && Jobs.visibleAdvancedOf("swordsman").size() == 2,
+                && Jobs.visibleAdvancedOf("paladin").equals(List.of(Jobs.job("thunderlord"), Jobs.job("darkknight"))) && Jobs.visibleAdvancedOf("swordsman").size() == 2
+                && Jobs.visibleAdvance("paladin", "invert") == Jobs.job("darkknight") && Jobs.visibleAdvancedOf("guardian").isEmpty()
+                && Jobs.job("tyrant").base().equals("paladin") && Jobs.job("darkknight").base().equals("paladin"),
                 "visible advanced");
         Set<String> firstWeapons = new HashSet<>();
         for (Jobs.Job j : Jobs.all()) {
@@ -337,13 +341,15 @@ public final class JobsTest {
         check(gu.trait().max() == 100 && near(gu.trait().def().num("rate"), 0.3) && near(gu.trait().def().num("cap"), 0.5), "반격 30% · 최대 체력 50% 까지");
         check(near(gu.skill(1).num("share", 0), 0.4) && near(gu.skill(1).num("cut", 0), 0.3) && near(gu.skill(4).num("guard", 0), 0.35)
                 && near(gu.skill(3).num("front", 0), 1) && near(gu.skill(3).num("side", 0), 0.6), "수호 돌입 40% (−30%) · 성채 −35% · 철옹성 100% · 60%");
-        // 2026-12-05 스탯 역할 2판: 탱커 (성기사 · 수호기사) = 체력 계수 1.5%, 힐러 (사제) = 마력 계수 2% — 반전 2차 (타이런트 · 다크 나이트 · 워록) 는 힘 계수
-        Map<String, Double> pa40 = Map.of("vit", 89.0, "str", 36.0, "lvmax", 40.0), pr40 = Map.of("int", 89.0, "vit", 36.0, "lvmax", 40.0),
+        // 2026-12-05 스탯 역할 2판: 탱커 (수호기사) = 체력 계수 1.5%, 힐러 (사제) = 마력 계수 2% — 반전 2차 (타이런트 · 다크 나이트 · 워록) 는 힘 계수.
+        // 2026-12-25 팔라딘 (브루저) · 썬더로드는 힘 계수 (전사와 같음)
+        Map<String, Double> pa40 = Map.of("str", 89.0, "vit", 36.0, "lvmax", 40.0), pr40 = Map.of("int", 89.0, "vit", 36.0, "lvmax", 40.0),
                 gu40 = Map.of("vit", 125.0, "lvmax", 40.0);
-        check(near(rawPower(pa, pa40), 12 * (1 + 89 * 0.015)) && near(rawPower(pr, pr40), 12 * (1 + 89 * 0.02)) && near(rawPower(gu, gu40), 12 * (1 + 125 * 0.015)),
-                "paladin · priest · guardian P (체력 · 마력 계수)");
+        check(near(rawPower(pa, pa40), 12 * (1 + 89 * 0.015)) && near(rawPower(pa, Map.of("vit", 89.0, "lvmax", 40.0)), 12) && near(rawPower(pr, pr40), 12 * (1 + 89 * 0.02))
+                && near(rawPower(gu, gu40), 12 * (1 + 125 * 0.015)), "paladin (힘) · priest (마력) · guardian (체력) P");
         check(StatRoles.coefStat(Jobs.job("darkknight")).equals("str") && StatRoles.coefStat(Jobs.job("yggwarden")).equals("vit")
-                && StatRoles.coefStat(Jobs.job("tyrant")).equals("str") && StatRoles.coefStat(Jobs.job("thunderlord")).equals("vit")
+                && StatRoles.coefStat(Jobs.job("tyrant")).equals("str") && StatRoles.coefStat(Jobs.job("thunderlord")).equals("str")
+                && StatRoles.coefStat(Jobs.job("paladin")).equals("str")
                 && StatRoles.coefStat(Jobs.job("warlock")).equals("int") && StatRoles.coefStat(Jobs.job("saint")).equals("int"),
                 "invert 2nd jobs → 힘 계수 (2026-12-23 워록은 마력 — 사용자 \"워록을 마력기반 직업으로 변경하고 치명타가 안터지게\")");
         // 특성 수치
@@ -443,7 +449,7 @@ public final class JobsTest {
      * 기준의 0.6 ~ 1.4 배 — 기준 쿨 (slotCd) · 재사용 비례 (피해 스킬 = 쿨 ÷ 기준) 가 맞는지
      */
     static boolean paceOk(Jobs.Skill k, double base) {
-        boolean cd = k.slot() == 1 ? k.cd() == base : k.slot() == 3 ? near(k.cd(), stanceCd(k, base)) : k.cd() >= base * 0.6 - 1e-9 && k.cd() <= base * 1.4 + 1e-9;
+        boolean cd = k.slot() == 1 ? k.cd() == base : k.slot() == 3 ? stanceOk(k, base) : k.cd() >= base * 0.6 - 1e-9 && k.cd() <= base * 1.4 + 1e-9;
         double pace = k.total() > 0 ? k.cd() / base : 1;
         return cd && near(Jobs.baseCd(k), base) && near(Jobs.paceMult(k), pace);
     }
@@ -456,6 +462,13 @@ public final class JobsTest {
         Jobs.Job j = Jobs.jobOf(k);
         if (j == null || Jobs.hidden(j.id())) return base;
         return j.skill(4).cd() / 2 + (k.total() > 0 ? 0 : 2);
+    }
+
+    /** 2026-12-25 보였다가 숨긴 직업 (수호기사 · 이그드라실 워든 — 팔라딘으로 바꿈) 은 보일 때의 쿨 (궁극기 ÷ 2 + 2초) 도 됨 */
+    static boolean stanceOk(Jobs.Skill k, double base) {
+        Jobs.Job j = Jobs.jobOf(k);
+        if (near(k.cd(), stanceCd(k, base))) return true;
+        return j != null && Jobs.hidden(j.id()) && near(k.cd(), j.skill(4).cd() / 2 + (k.total() > 0 ? 0 : 2));
     }
 
     /**
@@ -476,7 +489,8 @@ public final class JobsTest {
         check(Jobs.advancedOf("swordsman").equals(List.of(sm, bk)) && Jobs.advancedOf("warrior").equals(List.of(wl, fr)) && Jobs.advancedOf("spellblade").size() == 2
                 && Jobs.advancedOf("mage").size() == 2 && Jobs.advancedOf("archer").size() == 2 && Jobs.advancedOf("assassin").size() == 2
                 && Jobs.advancedOf("lancer").size() == 2 && Jobs.advancedOf("reaper").size() == 2 && Jobs.advancedOf("paladin").size() == 2
-                && Jobs.advancedOf("priest").size() == 2 && Jobs.advancedOf("guardian").size() == 2 && Jobs.advancedOf("nope").isEmpty(), "advancedOf (각성 · 반전 순서 — 열한 직업 모두)");
+                && Jobs.advancedOf("priest").size() == 2 && Jobs.advancedOf("guardian").size() == 1 && Jobs.advancedOf("nope").isEmpty(),
+                "advancedOf (각성 · 반전 순서 — 2026-12-25 다크 나이트가 팔라딘으로 옮겨 수호기사는 각성 하나)");
         check(Jobs.advance("warrior", "awaken") == wl && Jobs.advance("warrior", "invert") == fr && Jobs.baseOf(wl) == wa && Jobs.baseOf(fr) == wa, "warrior advance");
         check(wl.display().equals("자이언트 슬레이어") && fr.display().equals("프로스트 레이더") && "awaken".equals(wl.path()) && "invert".equals(fr.path()),
                 "warrior display");
@@ -501,7 +515,10 @@ public final class JobsTest {
         double[] cds = {6, 12, 15, 30, 60};
         for (Jobs.Job a : Jobs.allAdvanced()) {
             Jobs.Job b = Jobs.baseOf(a);
-            check(b != null && a.weapons().equals(b.weapons()) && a.stats().equals(b.stats()) && near(a.scale(), b.scale()), a.id() + " inherits weapons · stats · scale");
+            // 2026-12-25 다크 나이트는 수호기사에서 팔라딘으로 옮겨 온 반전 — 무기 (방패) · 크기는 수호기사 때 그대로
+            boolean moved = a.id().equals("darkknight");
+            check(b != null && (moved ? a.weapons().equals(List.of("shield")) && near(a.scale(), 0.8) : a.weapons().equals(b.weapons()) && near(a.scale(), b.scale()))
+                    && a.stats().equals(b.stats()), a.id() + " inherits weapons · stats · scale");
             check(a.skills().size() == Jobs.SLOTS && a.trait() != null && !a.trait().desc().isEmpty() && a.ready() && a.display().equals(a.name()), a.id()
                     + " five skills · trait · job name only (no epithet)");
             check(a.color().length == 2 && a.color()[0].length == 3, a.id() + " two colors");
@@ -517,7 +534,7 @@ public final class JobsTest {
                 // 4번 칸 (태세) 은 강화 스킬 · 태세 칸 몫 피해 스킬 (budget stance) 이 섞임 — 0.51.0 사용자 "딜링기도 괜찮고 버프기도 괜찮고"
                 // 2026-11-06 워록은 역할이 바뀐 반전 (힐러 → 원거리 딜러 — 재설계안 2판 기준 5: 새 역할의 목표) 이라 사제의 회복 · 보호막 칸에도 피해
                 check((k.total() > 0) == (b.skill(i).total() > 0) || i == 3 || a.id().equals("warlock"), a.id() + " slot " + i + " same role (damage · stance)");
-                check(Jobs.upKeys(k).size() == Jobs.upKeys(b.skill(i)).size() || i == 3, a.id() + " slot " + i + " up keys");
+                check(Jobs.upKeys(k).size() == Jobs.upKeys(b.skill(i)).size() || i == 3 || moved, a.id() + " slot " + i + " up keys");
             }
             double r = dps(a) / dps(b);
             check(near(r, Jobs.advanceDps(a), 0.005), a.id() + " dps ×" + r + " (1차 × " + Jobs.advanceDps(a) + " — 피에로 · 엑시큐셔너 1.0)");
@@ -580,8 +597,9 @@ public final class JobsTest {
     static void guardianAdvance(Jobs.Job gu, Jobs.Job yw, Jobs.Job dk) {
         check(yw != null && dk != null, "guardian advanced jobs");
         if (yw == null || dk == null) return;
-        check(Jobs.advance("guardian", "awaken") == yw && Jobs.advance("guardian", "invert") == dk && Jobs.baseOf(yw) == gu && Jobs.baseOf(dk) == gu
-                && Jobs.advancedOf("guardian").equals(List.of(yw, dk)), "guardian advance");
+        // 2026-12-25 수호기사를 숨기고 다크 나이트를 팔라딘의 반전으로 (사용자 카드 "각성 썬더로드 · 반전 다크 나이트")
+        check(Jobs.advance("guardian", "awaken") == yw && Jobs.advance("guardian", "invert") == null && Jobs.baseOf(yw) == gu && Jobs.baseOf(dk) == Jobs.job("paladin")
+                && Jobs.advancedOf("guardian").equals(List.of(yw)), "guardian advance");
         check(yw.display().equals("이그드라실 워든") && dk.display().equals("다크 나이트") && Jobs.find("이그드라실 워든") == yw && Jobs.find("다크 나이트") == dk
                 && Jobs.find("darkknight") == dk && Jobs.find("yggwarden") == yw && Jobs.find("피닉스 가드") == null && Jobs.find("센티널") == null
                 && Jobs.find("어벤저") == null && Jobs.find("sentinel") == null && Jobs.find("avenger") == null, "guardian display · find");
@@ -603,9 +621,10 @@ public final class JobsTest {
                 && near(yb.num("thorn", 0), 0.4) && near(yb.num("every", 0), 10) && near(yb.num("sap", 0), 2) && Jobs.upKey(yb, "dur") != null
                 && !Jobs.stanceBudget(dz) && dz.total() == 0 && near(dz.num("dur", 0), 180),
                 "바크 아머 8초 (쿨 32초 = 월드 트리 포트리스 60 ÷ 2 + 2 · −25% · 가시 × 0.4 · 수액 두 배) · 언홀리 프렌지 9초 태세 (2026-11-17 쿨 34.5초)");
-        // 초당 피해: 이그드라실 워든 = 1차 × 1.2 · 다크 나이트 = 1차 × 1.6 (2026-11-28 피의 대가 — claude/job-trait-balance.md)
-        check(near(Jobs.advanceDps(yw), 1.2) && near(Jobs.advanceDps(dk), 1.6) && near(dps(yw) / dps(gu), 1.2, 0.005) && near(dps(dk) / dps(gu), 1.6, 0.005),
-                "yggwarden × 1.2 · darkknight × 1.6");
+        // 초당 피해: 이그드라실 워든 = 1차 × 1.2 · 다크 나이트 = 수호기사 × 1.6 (2026-11-28 피의 대가 — claude/job-trait-balance.md). 2026-12-25 1차가 팔라딘이 되어
+        // dps 1.6 × 수호기사 ÷ 팔라딘 = 1.146 (직업 스킬 피해 그대로)
+        check(near(Jobs.advanceDps(yw), 1.2) && near(Jobs.advanceDps(dk), 1.146) && near(dps(yw) / dps(gu), 1.2, 0.005) && near(dps(dk) / dps(gu), 1.6, 0.005)
+                && near(dps(dk) / dps(Jobs.job("paladin")), 1.146, 0.005), "yggwarden × 1.2 · darkknight = guardian × 1.6");
         // 같은 적을 여러 번 치는 것은 10틱 넘게 (쏜 바인드 솟음 → 조임 · 포트리스 솟음 → 가라앉음 · 크런치 물기 → 찢기 (다시 누름 gap) · 피스트 감기 → 물기 · 메이 삼킴 → 터뜨림)
         check(yt.num("tearAt", 0) - yt.num("riseAt", 0) >= 10 && yu.num("fallAt", 0) - yu.num("riseAt", 0) >= 10
                 && dc.num("gap", 0) + dc.num("tearAt", 0) - dc.num("biteAt", 0) >= 10 && df.num("biteAt", 0) - df.num("pullAt", 0) >= 10
@@ -654,8 +673,9 @@ public final class JobsTest {
     static void paladinAdvance(Jobs.Job pa, Jobs.Job tl, Jobs.Job ty) {
         check(tl != null && ty != null, "paladin advanced jobs");
         if (tl == null || ty == null) return;
-        check(Jobs.advance("paladin", "awaken") == tl && Jobs.advance("paladin", "invert") == ty && Jobs.baseOf(tl) == pa && Jobs.baseOf(ty) == pa
-                && Jobs.advancedOf("paladin").equals(List.of(tl, ty)), "paladin advance");
+        // 2026-12-25 반전은 다크 나이트 (수호기사에서 옮겨 옴 — 보이는 쪽), 타이런트는 숨긴 채 팔라딘 줄에 남음
+        check(Jobs.advance("paladin", "awaken") == tl && Jobs.advance("paladin", "invert") == Jobs.job("darkknight") && Jobs.baseOf(tl) == pa && Jobs.baseOf(ty) == pa
+                && Jobs.advancedOf("paladin").equals(List.of(tl, Jobs.job("darkknight"))) && Jobs.hidden("tyrant"), "paladin advance");
         check(tl.display().equals("썬더로드") && ty.display().equals("타이런트") && Jobs.find("썬더로드") == tl && Jobs.find("스루드") == null
                 && Jobs.find("타이런트") == ty && Jobs.find("트림") == null && Jobs.find("tyrant") == ty, "paladin display · find");
         List<String> tlIds = new ArrayList<>();

@@ -98,7 +98,7 @@ public final class CharSelectScene {
     static final FontDescription FONT = new FontDescription.Resource(Mmorpg.rpg("charsel"));
     static final String MOUSE_L = "\ue000", MOUSE_R = "\ue001", KEY_A = "\ue002", KEY_D = "\ue003", KEY_F = "\ue004", BOX_PLUS = "\ue005",
             ARROW_L = "\ue006", ARROW_R = "\ue007", BOX_LOCK = "\ue008";
-    static final List<String> BOX_JOBS = List.of("swordsman", "warrior", "mage", "archer", "assassin", "priest", "guardian", "novice");
+    static final List<String> BOX_JOBS = List.of("swordsman", "warrior", "mage", "archer", "assassin", "priest", "paladin", "novice"); // 2026-12-25 수호기사 칸 → 팔라딘 (tools/char_lobby.py BOX_JOBS 와 같은 차례)
     static final int WHITE = 0xFFFFFF, GREY = 0xC8C2B6, GOLD = 0xFFD45C, RED = 0xFF8A70, DIM = 0x9A968E;
 
     private static final Map<UUID, CharSelectScene> ACTIVE = new HashMap<>();

@@ -350,6 +350,30 @@ def icon_shield(gem):
     return ic
 
 
+def icon_hammer(gem):
+    """2026-12-25 팔라딘 (망치 — 금 테를 두른 굵은 강철 머리 · 가운데 벼락 보석)"""
+    ic = Icon()
+    a = (4.5, 29.5)
+    d = (0.7071, -0.7071)  # 손잡이 → 머리
+    p = (0.7071, 0.7071)  # 머리 한쪽 (아래 · 오른쪽)
+    q = (-0.7071, -0.7071)  # 머리 다른 쪽 (위 · 왼쪽)
+    H = (18.6, 15.4)
+    ic.bar(a, off(H, d, 6.6), 2.8, WOOD)
+    ic.bar(off(a, d, 3.6), off(a, d, 9.0), 3.2, GRIP)
+    ic.bar(off(a, d, -0.8), off(a, d, 2.4), 3.8, GOLD)
+    ic.bar(off(H, d, 5.0), off(H, d, 8.2), 2.6, GOLD, 1.0)
+    head = [off(off(H, d, -5.4), q, 9.4), off(off(H, d, 5.4), q, 9.4), off(off(H, d, 5.4), p, 9.4), off(off(H, d, -5.4), p, 9.4)]
+    ic.poly(head, STEEL)
+    for s_ in (q, p):
+        ic.bar(off(off(H, d, -5.9), s_, 7.6), off(off(H, d, 5.9), s_, 7.6), 2.4, GOLD)
+    ic.poly([off(H, q, 4.2), off(H, d, 2.9), off(H, p, 4.2), off(H, d, -2.9)], ramp(gem))
+    ic.pix(int(H[0] - 1), int(H[1] - 1), (255, 255, 255))
+    ic.pix(int(H[0]), int(H[1] - 1), glint(gem))
+    ic.spark(29, 4, glint(gem))
+    ic.spark(7, 7)
+    return ic
+
+
 def icon_plus():
     ic = Icon()
     ic.circle(16, 16, 12.5, [hexc("10162a"), hexc("1d2744"), hexc("2c3a62"), hexc("3c4c7c")])
@@ -391,6 +415,7 @@ ICONS = {
     "assassin": icon_daggers,
     "priest": icon_scepter,
     "guardian": icon_shield,
+    "paladin": icon_hammer,
 }
 
 
@@ -398,7 +423,7 @@ def job_color(jid, j):
     c = j.get("color") or [[0.9, 0.8, 0.5]]
     a = tuple(int(round(v * 255)) for v in c[0])
     b = tuple(int(round(v * 255)) for v in (c[1] if len(c) > 1 else c[0]))
-    pick = {"swordsman": b, "warrior": b, "mage": a, "archer": a, "assassin": a, "priest": b, "guardian": a}.get(jid, b)
+    pick = {"swordsman": b, "warrior": b, "mage": a, "archer": a, "assassin": a, "priest": b, "guardian": a, "paladin": b}.get(jid, b)
     if sum(pick) > 600:
         pick = mix(pick, (60, 80, 120), 0.25)
     return pick

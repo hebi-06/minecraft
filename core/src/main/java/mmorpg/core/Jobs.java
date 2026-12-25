@@ -246,8 +246,14 @@ public final class Jobs {
     /** 1차 직업 baseId 의 길 path (awaken · invert) 2차 직업 (없으면 null) */
     public static Job advance(String baseId, String path) {
         if (baseId == null || path == null) return null;
-        for (Job a : DATA.advance().jobs().values()) if (a.base().equals(baseId) && a.path().equals(path)) return a;
-        return null;
+        // 2026-12-25 한 1차의 같은 길이 둘이면 (팔라딘 반전: 숨긴 타이런트 · 수호기사에서 옮겨 온 다크 나이트) 보이는 쪽 — 다 숨겼으면 앞의 것
+        Job first = null;
+        for (Job a : DATA.advance().jobs().values()) {
+            if (!a.base().equals(baseId) || !a.path().equals(path)) continue;
+            if (!hidden(a.id())) return a;
+            if (first == null) first = a;
+        }
+        return first;
     }
 
     /** 이 직업의 1차 직업 (1차면 그대로 · 없으면 null) */

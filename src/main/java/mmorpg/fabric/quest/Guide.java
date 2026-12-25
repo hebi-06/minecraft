@@ -201,7 +201,7 @@ public final class Guide {
                 case "armor" -> {
                     mmorpg.core.Jobs.Job job = mmorpg.fabric.job.JobSystem.job(sp);
                     String jid = job == null ? "" : job.id();
-                    String concept = job != null && mmorpg.core.StatRoles.isMagicJob(job) ? "int" : List.of("guardian", "paladin").contains(jid) ? "hp" : "atk";
+                    String concept = job != null && mmorpg.core.StatRoles.isMagicJob(job) ? "int" : List.of("guardian", "yggwarden").contains(jid) ? "hp" : "atk"; // 2026-12-25 팔라딘은 브루저 (공격)
                     mmorpg.core.ArmorGear.Def d = mmorpg.core.ArmorGear.def("midgard", concept, "chest");
                     if (d == null && !mmorpg.core.ArmorGear.all().isEmpty()) d = mmorpg.core.ArmorGear.all().get(0);
                     if (d == null) return;

@@ -280,8 +280,9 @@ public final class RpgJobAdvanceTests {
             Forms.answer(sp, 11, null);
             h.assertTrue("pierrot".equals(JobSystem.jobOf(sp)) && Wallet.get(sp, Economy.Kind.SILVER) == 0
                     && JobSystem.job(sp).display().equals("피에로"), "pierrot free from the first job: " + JobSystem.jobOf(sp));
-            // 2026-11-14 창술사 · 사신 · 성기사는 숨김 — 카드 없음
-            for (String hid : List.of("lancer", "reaper", "paladin")) h.assertTrue(JobTrainer.slotOf(hid) == -1, hid + " hidden: no card");
+            // 2026-11-14 창술사 · 사신은 숨김 — 카드 없음 (2026-12-25 수호기사도 숨김 · 팔라딘이 보임)
+            for (String hid : List.of("lancer", "reaper", "guardian")) h.assertTrue(JobTrainer.slotOf(hid) == -1, hid + " hidden: no card");
+            h.assertTrue(JobTrainer.slotOf("paladin") >= 0, "paladin card");
             // 2026-11-06 사제의 2차 전직 (세인트 · 워록) — 다른 1차 직업 (300) 으로 바꾼 뒤 처음이라 무료
             Wallet.set(sp, Economy.Kind.SILVER, 300);
             JobTrainer.open(sp, () -> done[0]++);
@@ -300,22 +301,21 @@ public final class RpgJobAdvanceTests {
             Forms.answer(sp, 11, null);
             h.assertTrue("saint".equals(JobSystem.jobOf(sp)) && Wallet.get(sp, Economy.Kind.SILVER) == 0
                     && JobSystem.job(sp).display().equals("세인트"), "saint free from the first job: " + JobSystem.jobOf(sp));
-            // 2026-11-06 수호기사의 2차 전직 (피닉스 가드 · 다크 나이트 — 열한 직업 모두 2차가 열림) — 다른 1차 직업 (300) 으로 바꾼 뒤 처음이라 무료
+            // 2026-12-25 팔라딘의 2차 전직 (각성 썬더로드 · 반전 다크 나이트 — 수호기사에서 옮겨 옴) — 다른 1차 직업 (300) 으로 바꾼 뒤 처음이라 무료
             Wallet.set(sp, Economy.Kind.SILVER, 300);
             JobTrainer.open(sp, () -> done[0]++);
-            Forms.answer(sp, JobTrainer.slotOf("guardian"), null);
+            Forms.answer(sp, JobTrainer.slotOf("paladin"), null);
             Forms.answer(sp, 11, null);
-            h.assertTrue("guardian".equals(JobSystem.jobOf(sp)), "changed to guardian: " + JobSystem.jobOf(sp));
+            h.assertTrue("paladin".equals(JobSystem.jobOf(sp)), "changed to paladin: " + JobSystem.jobOf(sp));
             JobTrainer.open(sp, () -> done[0]++);
             FormNet.ChestPayload gu = chest(sp);
-            h.assertTrue(gu != null && gu.slots().get(JobTrainer.ADV_SLOT).kind() != 3, "guardian: 2차 전직 open");
+            h.assertTrue(gu != null && gu.slots().get(JobTrainer.ADV_SLOT).kind() != 3, "paladin: 2차 전직 open");
             Forms.answer(sp, JobTrainer.ADV_SLOT, null);
             FormNet.ChestPayload guadv = chest(sp);
-            // 2026-11-28 수호기사 각성 이그드라실 워든 (피닉스 가드 자리 — 숨기지 않음)
-            h.assertTrue(guadv != null && guadv.slots().get(JobTrainer.AWAKEN_SLOT).name().contains("이그드라실 워든")
-                    && guadv.slots().get(JobTrainer.INVERT_SLOT).name().contains("다크 나이트"), "guardian advance cards (yggwarden · darkknight)");
+            h.assertTrue(guadv != null && guadv.slots().get(JobTrainer.AWAKEN_SLOT).name().contains("썬더로드")
+                    && guadv.slots().get(JobTrainer.INVERT_SLOT).name().contains("다크 나이트"), "paladin advance cards (thunderlord · darkknight)");
             Forms.answer(sp, JobTrainer.INVERT_SLOT, null);
-            h.assertTrue(chest(sp) != null && chest(sp).title().contains("2차 전직 확인"), "guardian advance confirm");
+            h.assertTrue(chest(sp) != null && chest(sp).title().contains("2차 전직 확인"), "paladin advance confirm");
             Forms.answer(sp, 11, null);
             h.assertTrue("darkknight".equals(JobSystem.jobOf(sp)) && Wallet.get(sp, Economy.Kind.SILVER) == 0
                     && JobSystem.job(sp).display().equals("다크 나이트"), "darkknight free from the first job: " + JobSystem.jobOf(sp));

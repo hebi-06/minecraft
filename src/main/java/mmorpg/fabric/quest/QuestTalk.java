@@ -393,11 +393,11 @@ public final class QuestTalk {
         return j == null || j.weapons().isEmpty() ? null : j.weapons().get(0);
     }
 
-    /** 직업 무기 → 무기의 길 (길 여섯에 없는 무기는 가까운 길 — 홀 = 완드 · 나머지 = 칼) */
+    /** 직업 무기 → 무기의 길 (길 여섯에 없는 무기는 가까운 길 — 홀 = 완드 · 2026-12-25 망치 (팔라딘 — 전사 같은 브루저) = 도끼 · 나머지 = 칼) */
     public static String pathForJob(mmorpg.core.Jobs.Job j) {
         String wt = jobWeapon(j);
         if (wt != null && MainQuests.isPath(wt)) return wt;
-        return "scepter".equals(wt) ? "wand" : "sword";
+        return "scepter".equals(wt) ? "wand" : "hammer".equals(wt) ? "axe" : "sword";
     }
 
     /** 고르는 창의 직업 그림 (직업 궁극기 그림) */

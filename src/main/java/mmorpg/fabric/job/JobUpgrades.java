@@ -145,6 +145,27 @@ public final class JobUpgrades {
         JobSystem.refresh(sp, true);
     }
 
+    /**
+     * 2026-12-25 1차를 바꾼 줄 (수호기사 → 팔라딘 · 다크 나이트의 1차가 팔라딘으로 — 2차 스킬의 강화 기록은 같은 칸의 1차 스킬 id): from 의 칸마다 단계를 to 의 같은
+     * 칸으로 (높은 쪽 — 여러 번 불러도 같음). 옮긴 칸 수
+     */
+    public static int carry(ServerPlayer sp, String fromBase, String toBase) {
+        Jobs.Job a = Jobs.job(fromBase), b = Jobs.job(toBase);
+        if (sp == null || a == null || b == null) return 0;
+        Map<String, Integer> m = levels(sp);
+        int n = 0;
+        for (int i = 0; i < Jobs.SLOTS; i++) {
+            Jobs.Skill x = a.skill(i), y = b.skill(i);
+            if (x == null || y == null) continue;
+            int lv = m.getOrDefault(x.id(), 0);
+            if (lv <= m.getOrDefault(y.id(), 0)) continue;
+            set(sp, y.id(), lv);
+            m = levels(sp);
+            n++;
+        }
+        return n;
+    }
+
     /** 그 직업 다섯 스킬의 단계 합 (0 ~ 25) */
     public static int total(ServerPlayer sp, Jobs.Job j) {
         if (j == null) return 0;

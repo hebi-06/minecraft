@@ -410,11 +410,13 @@ public final class Characters {
         return out;
     }
 
-    static final List<String> ICONS = List.of("swordsman", "warrior", "mage", "archer", "assassin", "priest", "guardian");
+    /** 2026-12-25 수호기사 → 팔라딘 (숨긴 수호기사 · 이그드라실 워든 캐릭터는 들어가기 전에도 팔라딘 · 썬더로드로 보임 — JobSystem.replacement) */
+    static final List<String> ICONS = List.of("swordsman", "warrior", "mage", "archer", "assassin", "priest", "paladin");
 
     /** 직업 아이콘 이름 (2차 직업은 바탕 직업 · 직업 없음 = novice) */
     static String iconOf(String job) {
         if (job == null || job.isEmpty()) return "novice";
+        job = mmorpg.fabric.job.JobSystem.replacement(job);
         String j = job;
         for (int i = 0; i < 4 && !ICONS.contains(j); i++) {
             Jobs.Job jj = Jobs.job(j);
@@ -445,14 +447,15 @@ public final class Characters {
     }
 
     static Slot character(int slot, CharacterFiles.Summary c, boolean cur) {
-        Jobs.Job job = c.job() == null || c.job().isEmpty() ? null : Jobs.job(c.job());
+        String jid = c.job() == null || c.job().isEmpty() ? null : mmorpg.fabric.job.JobSystem.replacement(c.job());
+        Jobs.Job job = jid == null ? null : Jobs.job(jid);
         String jobName = job == null ? "견습 모험가" : job.name();
         String played = CharacterSlots.ago(c.played(), System.currentTimeMillis());
         String detail = c.story().isEmpty() ? "" : c.story();
         String when = cur ? "지금 캐릭터" : played.isEmpty() ? "" : "마지막 접속 " + played;
         if (!when.isEmpty()) detail = detail.isEmpty() ? when : detail + " · " + when;
         String line = cur ? "좌클릭하여 모험을 이어가세요." : "좌클릭하여 이 캐릭터로 접속하세요.";
-        return new Slot(slot, Kind.CHAR, "[ " + jobName + " · Lv." + c.level() + " ]", detail, line, iconOf(c.job()), weaponOf(c.job()), 0, cur);
+        return new Slot(slot, Kind.CHAR, "[ " + jobName + " · Lv." + c.level() + " ]", detail, line, iconOf(jid), weaponOf(jid), 0, cur);
     }
 
     static Slot empty(int slot) {

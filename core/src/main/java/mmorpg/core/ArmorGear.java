@@ -538,7 +538,9 @@ public final class ArmorGear {
         // 2026-12-04 사용자 "특수능력 설명에서 한번 더에서 끝내지 말고 문장을 끝내": 모두 끝난 문장 (…니다.)
         return switch (concept) {
             case "atk" -> "최대 체력이 " + v.apply("hpCut") + "% 줄어드는 대신 공격력이 " + v.apply("atk") + "% 오릅니다.";
-            case "crit" -> "피해를 주면 " + f.apply("secs") + "초 동안 치명타 확률이 " + v.apply("crit") + "%p 오릅니다.";
+            case "crit" -> a.numOr("critDmg", 0) > 0
+                    ? "피해를 주면 " + f.apply("secs") + "초 동안 치명타 확률이 " + v.apply("crit") + "%p, 치명타 피해가 " + v.apply("critDmg") + "% 오릅니다."
+                    : "피해를 주면 " + f.apply("secs") + "초 동안 치명타 확률이 " + v.apply("crit") + "%p 오릅니다.";
             case "critDmg" -> "치명타를 맞히면 " + f.apply("secs") + "초 동안 치명타 피해가 " + v.apply("critDmg") + "% 오르며, " + f.apply("stacks") + "번까지 쌓입니다.";
             case "hp" -> f.apply("every") + "초마다 최대 체력의 " + v.apply("heal") + "%를 회복합니다.";
             case "def" -> "피해를 입으면 " + f.apply("secs") + "초 동안 받는 피해가 " + v.apply("cut") + "% 줄며, " + f.apply("stacks") + "번까지 쌓입니다.";
@@ -592,7 +594,9 @@ public final class ArmorGear {
             case "atk" -> a.numOr("hpCut", 0) == a.numOr("atk", 0)
                     ? "최대 체력이 " + st.apply("hpCut") + "% 줄고, 그만큼 공격력이 오릅니다."
                     : "최대 체력이 " + st.apply("hpCut") + "% 줄어드는 대신 공격력이 " + st.apply("atk") + "% 오릅니다.";
-            case "crit" -> "피해를 주면 " + f.apply("secs") + "초 동안 치명타 확률이 " + st.apply("crit") + "%p 오릅니다.";
+            case "crit" -> a.numOr("critDmg", 0) > 0
+                    ? "피해를 주면 " + f.apply("secs") + "초 동안 치명타 확률이 " + st.apply("crit") + "%p, 치명타 피해가 " + st.apply("critDmg") + "% 오릅니다."
+                    : "피해를 주면 " + f.apply("secs") + "초 동안 치명타 확률이 " + st.apply("crit") + "%p 오릅니다.";
             case "critDmg" -> "치명타를 맞히면 " + f.apply("secs") + "초 동안 치명타 피해가 " + st.apply("critDmg") + "% 오르며, " + f.apply("stacks") + "번까지 쌓입니다.";
             case "hp" -> f.apply("every") + "초마다 최대 체력의 " + st.apply("heal") + "%를 회복합니다.";
             case "def" -> "피해를 입으면 " + f.apply("secs") + "초 동안 받는 피해가 " + st.apply("cut") + "% 줄며, " + f.apply("stacks") + "번까지 쌓입니다.";

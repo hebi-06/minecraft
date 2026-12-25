@@ -2681,7 +2681,7 @@
    "spirit.transcend": "spiritking.transcend",
    "vit.transcend": "immortaloath.transcend"
   },
-  "_pairs": "2026-11-17 룬 → 같은 쿨의 어울리는 직업 스킬 id (사용자 \"검사면 검사랑 어울리는 룬 스킬이 있으면 해당하는 두 스킬에 쿨이 같게\" — 등급 범위 안의 스킬만 · 직업 스킬 하나에 룬 하나) — 게임에는 안 보임 (룬에 직업 글자 없음), RuneScaleTest 가 쿨이 같은지 봄",
+  "_pairs": "2026-11-17 룬 → 같은 쿨의 어울리는 직업 스킬 id (사용자 \"검사면 검사랑 어울리는 룬 스킬이 있으면 해당하는 두 스킬에 쿨이 같게\" — 등급 범위 안의 스킬만 · 직업 스킬 하나에 룬 하나) — 게임에는 안 보임 (룬에 직업 글자 없음), RuneScaleTest 가 쿨이 같은지 봄 · 2026-12-25 수호기사를 숨겨 (팔라딘으로 바꿈) 램파트 ↔ 가디언 스로우 · 타이드 래시 ↔ 루트 그래스프 · 바스티온 ↔ 불워크 짝을 뺌 (룬 쿨은 그대로)",
   "pairs": {
    "earthbreaker": [
     "warrior_crush"
@@ -2698,17 +2698,11 @@
    "salamander": [
     "necromancer_call"
    ],
-   "rampart": [
-    "guardian_throw"
-   ],
    "crosscut": [
     "assassin_bloom"
    ],
    "lifebolt": [
     "priest_heal"
-   ],
-   "tidelash": [
-    "yggwarden_grasp"
    ],
    "solarwave": [
     "swordmaster_echo"
@@ -2769,9 +2763,6 @@
    ],
    "gnome": [
     "necromancer_blight"
-   ],
-   "bastion": [
-    "guardian_bulwark"
    ],
    "mortalstrike": [
     "swordmaster_blood"

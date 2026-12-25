@@ -97,7 +97,7 @@ public final class RuneScaleTest {
                 n++;
             }
         }
-        check(n == 40, "40 rune ↔ job skill pairs (2026-12-23 워록 리메이크 — 파이어 스톰 ↔ 블러드 노바 · 발키리 송 ↔ 애시본 짝 없어짐 · 2026-11-28 근접 딜 다섯 · 지원 넷 더함 — 에덴 블룸은 짝 없음 · 2026-12-03 스톰 클라우드 ↔ 셀레스티얼 오빗 · 타이드 래시 ↔ 루트 그래스프 · 팰컨 다이브 ↔ 애로우 레인 · 크레센트 글레이브 ↔ 문라이트 서클 · 스카이 보우 ↔ 킹스 저지먼트 · 볼더 토스 ↔ 타이탄 스윕) " + n);
+        check(n == 37, "37 rune ↔ job skill pairs (2026-12-25 수호기사 숨김 — 램파트 · 타이드 래시 · 바스티온 짝 없어짐 · 2026-12-23 워록 리메이크 — 파이어 스톰 ↔ 블러드 노바 · 발키리 송 ↔ 애시본 짝 없어짐 · 2026-11-28 근접 딜 다섯 · 지원 넷 더함 — 에덴 블룸은 짝 없음 · 2026-12-03 스톰 클라우드 ↔ 셀레스티얼 오빗 · 타이드 래시 ↔ 루트 그래스프 · 팰컨 다이브 ↔ 애로우 레인 · 크레센트 글레이브 ↔ 문라이트 서클 · 스카이 보우 ↔ 킹스 저지먼트 · 볼더 토스 ↔ 타이탄 스윕) " + n);
         // 2026-11-17 등급 안 밸런스 (사용자 "각 등급끼리만 봤을때 밸런스"): 램파트는 막는 선딜 (선딜 보정 없음) · 루나 엑시큐션은 달빛 폭발이 둘레도 쳐 좁은 범위
         check(Rules.get().obj("RUNE_SET").obj("spread").obj("rampart.common").truthy("guard") && Runes.windupBonus(rune("rampart", "common")) == 0, "rampart guard");
         check("narrow".equals(Runes.areaKind(rune("lunaexec", "transcend"))), "lunaexec narrow (splash)");

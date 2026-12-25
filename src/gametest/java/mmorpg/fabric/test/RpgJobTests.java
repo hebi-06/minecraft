@@ -304,19 +304,73 @@ public final class RpgJobTests {
         try {
             JobSystem.testSetRaw(sp, "warlord");
             h.assertTrue(JobSystem.dropHidden(sp) && "warrior".equals(JobSystem.jobOf(sp)), "removed warlord → warrior: " + JobSystem.jobOf(sp));
+            // 2026-12-25 피닉스 가드 → 수호기사 → 팔라딘 (수호기사를 숨기고 팔라딘으로 바꿈)
             JobSystem.testSetRaw(sp, "phoenix");
-            h.assertTrue(JobSystem.dropHidden(sp) && "guardian".equals(JobSystem.jobOf(sp)), "removed phoenix → guardian: " + JobSystem.jobOf(sp));
+            h.assertTrue(JobSystem.dropHidden(sp) && "paladin".equals(JobSystem.jobOf(sp)), "removed phoenix → guardian → paladin: " + JobSystem.jobOf(sp));
             JobSystem.testSetRaw(sp, "nope_job");
             h.assertTrue(JobSystem.dropHidden(sp) && JobSystem.jobOf(sp).isEmpty(), "unknown job → no job: " + JobSystem.jobOf(sp));
             for (String id : List.of("lancer", "dragoon")) {
                 JobSystem.setJob(sp, id);
                 h.assertTrue(JobSystem.dropHidden(sp) && JobSystem.jobOf(sp).isEmpty(), id + " → no job: " + JobSystem.jobOf(sp));
             }
-            for (String id : List.of("bloodknight", "giantslayer", "yggwarden")) {
+            for (String id : List.of("bloodknight", "giantslayer", "paladin", "thunderlord", "darkknight")) {
                 JobSystem.setJob(sp, id);
                 h.assertTrue(!JobSystem.dropHidden(sp) && id.equals(JobSystem.jobOf(sp)), "shown job stays " + id);
             }
         } finally {
+            cleanup(sp);
+        }
+        RpgGearTests.done(h, sp);
+    }
+
+    /**
+     * 2026-12-25 수호기사 → 팔라딘 (사용자 "수호기사 없애고 팔라딘이라는 직업 넣을건데" · 카드 "팔라딘으로 자동 변경"): 들어올 때 (JobSystem.dropHidden) 직업이 바뀌고 찍은 스탯을
+     * 돌려받고 가방 · 엔더 상자의 방패가 같은 컨셉 · 레벨의 망치로 (부옵션 그대로) · 직업 스킬 강화 단계를 이어받음 (carryUpgrades). 이그드라실 워든 → 썬더로드, 다크
+     * 나이트는 그대로 (1차 = 팔라딘 — 강화 기록만 이어받음). 캐릭터 고르기 글 · 아이콘도 새 직업 (JobSystem.replacement)
+     */
+    @GameTest(environment = ENV, maxTicks = 20)
+    public void guardianBecomesPaladin(GameTestHelper h) {
+        ServerPlayer sp = jobPlayer(h, "guardian", Map.of("vit", 60, "str", 10), 50);
+        try {
+            int before = RpgData.of(sp).point();
+            Weapon shield = Weapons.conceptWeapon("shield", "laevateinn", 60);
+            h.assertTrue(shield != null && RpgItems.byId(shield.id()) != null, "laevateinn shield exists");
+            ItemStack st = new ItemStack(RpgItems.byId(shield.id()));
+            mmorpg.fabric.gear.WeaponData.set(st, List.of(new mmorpg.core.ArmorGear.Sub("crit", 6.0), new mmorpg.core.ArmorGear.Sub("critDmg", 5.0)));
+            sp.getInventory().setItem(8, st);
+            sp.getEnderChestInventory().setItem(0, new ItemStack(RpgItems.byId(Weapons.conceptWeapon("shield", "bluesteel", 20).id())));
+            sp.getInventory().setItem(3, new ItemStack(RpgItems.byId(Weapons.conceptWeapon("sword", "laevateinn", 60).id())));
+            JobUpgrades.set(sp, "guardian_bash", 3);
+            JobUpgrades.set(sp, "guardian_ult", 2);
+            h.assertTrue(JobSystem.dropHidden(sp) && "paladin".equals(JobSystem.jobOf(sp)), "guardian → paladin: " + JobSystem.jobOf(sp));
+            JobSystem.carryUpgrades(sp);
+            RpgData d = RpgData.of(sp);
+            h.assertTrue(d.vit() == 0 && d.str() == 0 && d.point() == before + 70, "stats refunded: vit " + d.vit() + " str " + d.str() + " points " + before + " → " + d.point());
+            ItemStack now = sp.getInventory().getItem(8);
+            h.assertTrue(now.getItem() instanceof mmorpg.fabric.RpgWeaponItem w && w.weapon().id().equals(Weapons.conceptWeapon("hammer", "laevateinn", 60).id())
+                    && mmorpg.fabric.gear.WeaponData.subs(now).size() == 2, "shield → laevateinn hammer 60 (subs kept): " + now);
+            ItemStack ender = sp.getEnderChestInventory().getItem(0);
+            h.assertTrue(ender.getItem() instanceof mmorpg.fabric.RpgWeaponItem w2 && w2.weapon().type().equals("hammer") && "bluesteel".equals(w2.weapon().concept()),
+                    "ender chest shield → bluesteel hammer: " + ender);
+            ItemStack sword = sp.getInventory().getItem(3);
+            h.assertTrue(sword.getItem() instanceof mmorpg.fabric.RpgWeaponItem w3 && w3.weapon().type().equals("sword"), "other weapons stay: " + sword);
+            h.assertTrue(JobUpgrades.level(sp, "paladin_smite") == 3 && JobUpgrades.level(sp, "paladin_ult") == 2 && JobUpgrades.level(sp, "darkknight_crunch") == 3,
+                    "upgrades carried: smite " + JobUpgrades.level(sp, "paladin_smite") + " ult " + JobUpgrades.level(sp, "paladin_ult"));
+            h.assertTrue(JobSystem.carryUpgrades(sp) == 0 && JobUpgrades.level(sp, "paladin_smite") == 3, "carry again: same");
+            // 이그드라실 워든 → 썬더로드 · 다크 나이트는 그대로 · 캐릭터 고르기
+            JobSystem.setJob(sp, "yggwarden");
+            h.assertTrue(JobSystem.dropHidden(sp) && "thunderlord".equals(JobSystem.jobOf(sp)), "yggwarden → thunderlord: " + JobSystem.jobOf(sp));
+            JobSystem.setJob(sp, "darkknight");
+            h.assertTrue(!JobSystem.dropHidden(sp) && "darkknight".equals(JobSystem.jobOf(sp)) && Jobs.baseOf(JobSystem.job(sp)) == Jobs.job("paladin"), "darkknight stays (base paladin)");
+            h.assertTrue("paladin".equals(JobSystem.replacement("guardian")) && "thunderlord".equals(JobSystem.replacement("yggwarden"))
+                    && "paladin".equals(JobSystem.replacement("phoenix")) && "warrior".equals(JobSystem.replacement("warlord")) && "darkknight".equals(JobSystem.replacement("darkknight"))
+                    && "nope".equals(JobSystem.replacement("nope")) && JobSystem.replacement("").isEmpty(), "replacement ids");
+        } finally {
+            JobUpgrades.set(sp, "paladin_smite", 0);
+            JobUpgrades.set(sp, "paladin_ult", 0);
+            JobUpgrades.set(sp, "guardian_bash", 0);
+            JobUpgrades.set(sp, "guardian_ult", 0);
+            sp.getEnderChestInventory().setItem(0, ItemStack.EMPTY);
             cleanup(sp);
         }
         RpgGearTests.done(h, sp);

@@ -137,7 +137,7 @@
   },
   {
    "type": "bitmap",
-   "file": "rpg:font/charsel/box_guardian.png",
+   "file": "rpg:font/charsel/box_paladin.png",
    "height": 16,
    "ascent": 14,
    "chars": [

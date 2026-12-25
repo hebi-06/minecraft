@@ -131,6 +131,7 @@ public final class JobSystem {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             SENT.remove(handler.player.getUUID());
             dropHidden(handler.player);
+            carryUpgrades(handler.player);
             JobTraits.sendGauge(handler.player, true);
         });
         mmorpg.fabric.RpgLeave.register((handler, server) -> {
@@ -166,8 +167,24 @@ public final class JobSystem {
         return sp == null ? null : Jobs.job(jobOf(sp));
     }
 
-    /** 2026-11-28 지운 2차 직업 → 1차 직업 (들어올 때 dropHidden 이 되돌림) */
+    /** 2026-11-28 지운 2차 직업 → 1차 직업 (들어올 때 dropHidden 이 되돌림) — 2026-12-25 피닉스 가드는 수호기사를 거쳐 팔라딘으로 ({@link #REPLACED}) */
     private static final Map<String, String> REMOVED = Map.of("warlord", "warrior", "phoenix", "guardian");
+
+    /**
+     * 2026-12-25 숨긴 직업 → 바꿀 직업 (사용자 "수호기사 없애고 팔라딘이라는 직업 넣을건데" · 카드 "팔라딘으로 자동 변경"): 수호기사 → 팔라딘 · 이그드라실 워든 → 썬더로드 (같은
+     * 길의 각성). 들어올 때 {@link #dropHidden} 이 바꾸고 스탯을 돌려주며 ({@link mmorpg.fabric.RpgPlayers#reset}) 가방 · 엔더 상자의 방패를 같은 컨셉 · 레벨의 망치로
+     * ({@link mmorpg.fabric.gear.WeaponConvert#retype} — 같이 쓰는 창고는 다른 캐릭터 몫이라 그대로). 다크 나이트는 팔라딘의 반전 2차로 그대로 (방패)
+     */
+    private static final Map<String, String> REPLACED = Map.of("guardian", "paladin", "yggwarden", "thunderlord");
+
+    /** 숨긴 직업이 바뀔 직업 (없으면 id 그대로 — 캐릭터 고르기 화면이 들어가기 전에도 새 직업으로 보여 줌) */
+    public static String replacement(String id) {
+        if (id == null || id.isEmpty()) return id;
+        String cur = Jobs.job(id) == null && REMOVED.containsKey(id) ? REMOVED.get(id) : id;
+        String to = REPLACED.get(cur);
+        if (to != null && Jobs.job(to) != null && !Jobs.hidden(to)) cur = to;
+        return Jobs.job(cur) == null ? id : cur;
+    }
 
     /** 시험: 저장된 직업 id 를 그대로 씀 (지운 직업이 남은 사람 — dropHidden) */
     public static void testSetRaw(ServerPlayer sp, String id) {
@@ -185,18 +202,45 @@ public final class JobSystem {
             String base = REMOVED.get(raw);
             Jobs.Job b = base == null ? null : Jobs.job(base);
             setJob(sp, b == null ? null : b.id());
-            Notify.say(sp, "§7예전 직업이 없어져 " + (b != null ? "1차 직업 " + b.name() + " (으)로 되돌렸습니다 — 직업 교관에서 새 2차 직업을 고를 수 있습니다."
-                    : "직업을 비웠습니다 — 직업 교관에서 다시 고르세요 (무료)."));
-            return true;
+            if (b == null || !REPLACED.containsKey(b.id())) {
+                Notify.say(sp, "§7예전 직업이 없어져 " + (b != null ? "1차 직업 " + b.name() + " (으)로 되돌렸습니다 — 직업 교관에서 새 2차 직업을 고를 수 있습니다."
+                        : "직업을 비웠습니다 — 직업 교관에서 다시 고르세요 (무료)."));
+                return true;
+            }
+            // 2026-12-25 피닉스 가드 → 수호기사 → 아래에서 팔라딘 (스탯 · 방패까지)
         }
         Jobs.Job had = job(sp);
         if (had == null || !Jobs.hidden(had.id())) return false;
+        String to = REPLACED.get(had.id());
+        Jobs.Job now = to == null ? null : Jobs.job(to);
+        if (now != null && !Jobs.hidden(now.id())) {
+            // 2026-12-25 수호기사 → 팔라딘 (이그드라실 워든 → 썬더로드): 직업을 바꾸고 스탯을 돌려주고 방패를 망치로
+            setJob(sp, now.id());
+            int points = mmorpg.fabric.RpgPlayers.reset(sp);
+            int hammers = mmorpg.fabric.gear.WeaponConvert.retype(sp, "shield", "hammer");
+            Notify.say(sp, "§6[직업] §f" + had.display() + " 이(가) §e" + now.display() + " §f(으)로 바뀌었습니다. §7전사처럼 망치로 싸우는 근접 브루저입니다.");
+            Notify.say(sp, "§7찍은 스탯 " + points + "포인트를 돌려받았습니다 (무료) — 힘 위주로 다시 찍으세요."
+                    + (hammers > 0 ? " 방패 " + hammers + "개는 같은 컨셉 · 레벨의 망치로 바뀌었습니다 (부옵션 · 강화 그대로)." : ""));
+            return true;
+        }
         Jobs.Job base = Jobs.baseOf(had);
         boolean keepBase = had.advanced() && base != null && !Jobs.hidden(base.id());
         setJob(sp, keepBase ? base.id() : null);
         Notify.say(sp, "§7" + had.display() + " 은(는) 준비 중이라 " + (keepBase ? "1차 직업 " + base.name() + " (으)로 되돌렸습니다."
                 : "직업을 비웠습니다 — 직업 교관에서 다시 고르세요 (무료)."));
         return true;
+    }
+
+    /**
+     * 2026-12-25 수호기사 줄의 직업 스킬 강화 단계 → 팔라딘 줄 (다크 나이트의 1차가 팔라딘이 되어 2차 스킬의 기록 칸이 팔라딘 스킬 id 로 바뀜 · 수호기사에서 바뀐 사람):
+     * 팔라딘 줄 (팔라딘 · 썬더로드 · 다크 나이트) 인 사람만, 높은 쪽 (여러 번 들어와도 같음). 옮긴 칸 수
+     */
+    public static int carryUpgrades(ServerPlayer sp) {
+        Jobs.Job b = Jobs.baseOf(job(sp));
+        if (b == null || !"paladin".equals(b.id())) return 0;
+        int n = JobUpgrades.carry(sp, "guardian", "paladin");
+        if (n > 0) Notify.say(sp, "§7직업 스킬 강화 " + n + "칸을 수호기사 기록에서 이어받았습니다.");
+        return n;
     }
 
     /** 직업을 바꿈 (null · 빈 id = 없앰): 자원 · 태세 · 각인 · 직업 스킬 재사용 대기를 지우고 칸을 다시 보냄. 값 · 연출은 JobTrainer */

@@ -58,8 +58,11 @@ public final class RpgEndgameBalanceProbe {
     static final int SKY = 40;
     static final double ROLL = 0.5;
 
-    static final List<String> PHYS = List.of("swordsman", "warrior", "archer", "assassin", "guardian", "swordmaster", "bloodknight", "giantslayer", "frostraider",
-            "arsenalking", "bladeranger", "trickster", "pierrot", "yggwarden", "darkknight");
+    // 2026-12-25 수호기사 · 이그드라실 워든 → 팔라딘 · 썬더로드 (브루저 — 전사와 같게 맞춤)
+    static final List<String> PHYS = List.of("swordsman", "warrior", "paladin", "archer", "assassin", "swordmaster", "bloodknight", "giantslayer", "frostraider",
+            "arsenalking", "bladeranger", "trickster", "pierrot", "thunderlord", "darkknight");
+    /** 2026-12-25 「매의 눈」 상향 (치명 피해 +15% × 부위) 을 재는 치명 세팅 — 1차 물리 다섯 */
+    static final List<String> CRIT_JOBS = List.of("swordsman", "warrior", "paladin", "archer", "assassin");
     static final List<String> MAGIC = List.of("mage", "priest", "arcmage", "necromancer", "saint", "warlock");
 
     /** 세팅: 갑옷 섬 · 컨셉 · 부위 부옵 · 무기 부옵 */
@@ -100,8 +103,9 @@ public final class RpgEndgameBalanceProbe {
             int k = t[0]++;
             if (k == 0) {
                 List<Object[]> todo = new ArrayList<>();
-                // 치명 세팅 (CRIT) 은 파괴 세팅보다 늘 약해 (CI 51775026501 · 51776465727 — 모든 물리 직업 0.6 ~ 0.7배) 파괴만 잼
+                // 치명 세팅 (CRIT) 은 파괴 세팅보다 늘 약했음 (CI 51775026501 · 51776465727 — 모든 물리 직업 0.6 ~ 0.7배) → 2026-12-25 「매의 눈」 상향 뒤 1차 다섯만 다시 잼
                 for (String j : PHYS) todo.add(new Object[] {j, CRIT_DMG});
+                for (String j : CRIT_JOBS) todo.add(new Object[] {j, CRIT});
                 for (String j : MAGIC) todo.add(new Object[] {j, MAGIC_B});
                 for (int i = 0; i < todo.size(); i++) {
                     String job = (String) todo.get(i)[0];

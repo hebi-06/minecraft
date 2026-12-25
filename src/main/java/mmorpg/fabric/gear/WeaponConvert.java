@@ -87,6 +87,38 @@ public final class WeaponConvert {
         return n;
     }
 
+    /**
+     * 2026-12-25 직업이 바뀐 사람 (수호기사 → 팔라딘 — JobSystem.dropHidden): from 종류의 무기를 같은 컨셉 · 레벨의 to 종류로 (예전 조합 무기는 먼저 컨셉 무기로 ·
+     * 구성 요소 — 부옵션 · 강화 · 분해 골드 표시 — 그대로). 가방 · 엔더 상자만 (창고는 캐릭터끼리 같이 써서 다른 캐릭터의 방패일 수 있음). 바뀐 수
+     */
+    public static int retype(ServerPlayer sp, String from, String to) {
+        return retypeAll(sp.getInventory(), from, to) + retypeAll(sp.getEnderChestInventory(), from, to);
+    }
+
+    static int retypeAll(Container c, String from, String to) {
+        int n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) {
+            ItemStack now = retype(c.getItem(i), from, to);
+            if (now == null) continue;
+            c.setItem(i, now);
+            n++;
+        }
+        return n;
+    }
+
+    /** 무기 하나를 다른 종류로 (같은 컨셉 · 레벨 — 없으면 그 등급 · 레벨 칸의 기본 컨셉) — 바뀔 것이 없으면 null */
+    public static ItemStack retype(ItemStack s, String from, String to) {
+        if (s == null || s.isEmpty() || !(s.getItem() instanceof RpgWeaponItem item) || !from.equals(item.weapon().type())) return null;
+        ItemStack src = s;
+        ItemStack conv = convert(s);
+        if (conv != null) src = conv;
+        Weapon w = ((RpgWeaponItem) src.getItem()).weapon();
+        Weapon t = w.concept() != null ? Weapons.conceptWeapon(to, w.concept(), w.level()) : null;
+        if (t == null) t = Weapons.current(to, w.level(), w.grade().id());
+        if (t == null || RpgItems.byId(t.id()) == null) return null;
+        return src.transmuteCopy(RpgItems.byId(t.id()), src.getCount());
+    }
+
     /** 칸마다 바꿈 — 바뀐 수 */
     public static int convertAll(ServerPlayer sp, Container c) {
         int n = 0;
