@@ -3588,7 +3588,7 @@ final class VanillaProbe {
             java.util.Map.entry("assassin", "20 50 50 24a4 58"),
             java.util.Map.entry("lancer", "20 22 24 30a3 66"),
             java.util.Map.entry("reaper", "22 34 16 24a3 90"),
-            java.util.Map.entry("paladin", "20 18 30 24a3 90"),
+            java.util.Map.entry("paladin", "34 28 34 30a3 86"), // 2026-12-25 새 스킬셋 (썬더 콤보 셋째 25 · 러시 내려찍기 14 · 솟구침 18 · 십자가 터짐 62)
             java.util.Map.entry("priest", "14 16 76 24 60"),
             java.util.Map.entry("guardian", "14 16 30 24a3 180"),
             java.util.Map.entry("swordmaster", "28 26 36 26a3 52"),
@@ -3612,7 +3612,7 @@ final class VanillaProbe {
             java.util.Map.entry("saint", "24 22 60 24a3 104"),
             java.util.Map.entry("warlock", "110 26 30a3 126 60"), // 2026-12-23 리메이크: 생귄 레인 (10초 중 앞 5초) · 크로스 · 블러드 윙 (태세 — 끝에 평타) · 체인 (120 까지) · 창세록 (왕관 → 24 터짐)
             java.util.Map.entry("yggwarden", "26 22 52 34 186"), // 2026-11-28 이그드라실 워든 (피닉스 가드 자리 — 포트리스 8초 · 무너짐 170 까지)
-            java.util.Map.entry("darkknight", "30 26 30 22a3 70"));
+            java.util.Map.entry("darkknight", "28 22 50 30a3 70")); // 2026-12-25 일식 기사 (불꽃 물결 15 · 내려찍기 8 · 짓뭉갬 38 · 터짐 46)
     /** 2026-11-28 피에로 펑! 영상의 장 수 (맞음 → 30틱 투명 → 짠 → 남은 색종이) */
     static final int POP_FRAMES = 64;
     /** 다시 쓰는 스킬 (RpgJobGallery.AGAIN — JobRecast): 쓴 뒤 이 틱들에 같은 칸을 다시 누름 */
@@ -4523,7 +4523,11 @@ final class VanillaProbe {
                 moveFoe(sp, foes, new Vec3(4.0, y, 2.5), new Vec3(-4.2, y, 5.4));
             }
             if (job.equals("yggwarden")) mmorpg.fabric.job.JobTraits4.setCounter(sp, mmorpg.fabric.job.JobTraits4.counterCap(sp, j) * 0.6);
-            else mmorpg.fabric.job.JobTraits15.setHunger(sp, id.equals("darkknight_lunge") ? 100 : 40);
+            else {
+                // 2026-12-25 일식 기사: 체력을 바치는 스킬이라 영상마다 가득 채움 · 어깨의 검은 태양이 보이게 일식 60 (이클립스 폴는 100 — 모두 써서 더 셈)
+                sp.setHealth(sp.getMaxHealth());
+                mmorpg.fabric.job.JobTraits15.setEclipse(sp, id.equals("darkknight_ult") ? 100 : 60);
+            }
         }
     }
 

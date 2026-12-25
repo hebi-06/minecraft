@@ -152,7 +152,8 @@ public final class ElementsTest {
         Jobs.Job gs = Jobs.job("giantslayer");
         for (Jobs.Skill k : gs.skills()) check(Jobs.element(k) == null, "giantslayer 무속성 " + k.id());
         Jobs.Job pa = Jobs.job("paladin");
-        check("thunder".equals(Jobs.element(pa.skill(0))) && Jobs.element(pa.skill(1)) == null, "paladin smite thunder · holy charge 무속성");
+        // 2026-12-25 팔라딘 새 스킬셋 (성뢰 심판관): 다섯 모두 번개 (크루세이드 — 망치 평타의 벼락이 전기를 묻힘)
+        for (Jobs.Skill k : pa.skills()) check("thunder".equals(Jobs.element(k)), "paladin thunder " + k.id());
         check(Jobs.element(Jobs.job("swordsman").skill(0)) == null && Jobs.element(Jobs.job("warrior").skill(4)) == null, "검사 · 전사 무속성");
 
         System.out.println("ElementsTest: " + ok + " ok, " + BAD.size() + " failed (runes " + elemental + "/" + runes + " · job skills " + elemSkills + "/" + skills + ")");

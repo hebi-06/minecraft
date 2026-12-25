@@ -136,12 +136,14 @@ public final class RpgJobGallery implements FabricClientGameTest {
     };
 
     /** 0.30.0 성기사 · 사제 · 수호기사 */
+    // 2026-12-25 팔라딘 새 스킬셋: 썬더 콤보 (3 · 14 · 25) · 라이트닝 러시 (돌진 0 ~ 3 · 내려찍기 14) · 썬더 크로스 (찍기 6 · 균열 · 솟구침 18) · 크루세이드 ·
+    // 성뢰의 십자가 (꽂기 8 · 십자가 솟음 10 ~ 22 · 번개 22 · 32 · 42 · 52 · 터짐 62)
     private static final Case[] CASES_PA = {
-        new Case(0, new int[] {2, 6, 11, 14}, new int[] {3, 12}, 20, false),
-        new Case(1, new int[] {1, 3, 6, 12}, new int[] {3, 8}, 18, false),
-        new Case(2, new int[] {2, 12, 22, 26}, new int[] {2, 22}, 30, false),
-        new Case(3, new int[] {4, 16}, new int[] {6, 16}, 24, true),
-        new Case(4, new int[] {6, 14, 19, 21, 34, 48, 52, 70}, new int[] {14, 21, 48, 70}, 90, false),
+        new Case(0, new int[] {3, 6, 14, 17, 25, 28}, new int[] {4, 15, 26}, 34, false),
+        new Case(1, new int[] {1, 2, 4, 10, 14, 17}, new int[] {2, 14}, 28, false),
+        new Case(2, new int[] {4, 6, 9, 13, 18, 21}, new int[] {6, 18}, 34, false),
+        new Case(3, new int[] {4, 6, 16}, new int[] {6, 16}, 30, true),
+        new Case(4, new int[] {8, 14, 22, 24, 32, 42, 52, 62, 66}, new int[] {16, 24, 52, 63}, 86, false),
     };
     private static final Case[] CASES_PR = {
         new Case(0, new int[] {2, 8}, new int[] {3, 8}, 14, false),
@@ -184,7 +186,7 @@ public final class RpgJobGallery implements FabricClientGameTest {
             java.util.Map.entry("trickster_swap", new int[] {12}), java.util.Map.entry("trickster_dash", new int[] {16}), // 2026-11-06 트릭스터 2판: 섀도 스와프 자리 바꿈 · 미라주 대시 돌아옴
             java.util.Map.entry("stormlancer_drive", new int[] {12}), java.util.Map.entry("stormlancer_rend", new int[] {20}),
             java.util.Map.entry("dragoon_jump", new int[] {16}), // 2026-11-06 창술사 2차: 돌아서며 바람 창 · 뽑아 찢음 · 내리꽂음
-            java.util.Map.entry("executioner_ult", new int[] {36}), java.util.Map.entry("darkknight_crunch", new int[] {12}), // 2026-11-06 엑시큐셔너: 앞 과녁을 처형 → 길로틴 오브 헤븐 다시 (2026-11-07 3판) · 다크 나이트: 크게 물어 찢음
+            java.util.Map.entry("executioner_ult", new int[] {36}), // 2026-11-06 엑시큐셔너: 앞 과녁을 처형 → 길로틴 오브 헤븐 다시 (2026-11-07 3판) · 2026-12-25 다크 나이트 크러시는 다시 누르지 않음 (일식 기사)
             java.util.Map.entry("executioner_headhunt", new int[] {14}), // 2026-11-07 엑시큐셔너 3판: 헤드헌트 되돌려 X
             java.util.Map.entry("frostraider_throw", new int[] {14}), // 2026-11-07 프로스트 레이더: 박힌 도끼를 되부름
             java.util.Map.entry("elementalblade_flare", new int[] {12})); // 2026-11-07 엘리멘탈 블레이드: 불꽃 회오리
@@ -414,12 +416,14 @@ public final class RpgJobGallery implements FabricClientGameTest {
         new Case(3, new int[] {4, 8, 12, 18, 22}, new int[] {8, 18}, 30, true),
         new Case(4, new int[] {4, 10, 14, 20, 40, 80, 120, 160, 170, 174}, new int[] {14, 80, 171}, 186, false),
     };
+    // 2026-12-25 다크 나이트 일식 기사: 이클립스 크러시 (내려찍기 4 · 불꽃 물결 15) · 섀도 스텝 (녹음 0 · 등 뒤 2 · 내려찍기 8) · 그래비티 웰 (6 · 16 · 26 · 짓뭉갬 38) ·
+    // 블랙 선 (머리 위 검은 태양) · 이클립스 폴 (나타남 10 · 내려옴 · 닿음 30 · 터짐 46)
     private static final Case[] CASES_DK = {
-        new Case(0, new int[] {2, 4, 6, 10, 13, 15, 17, 22}, new int[] {4, 15}, 30, false),
-        new Case(1, new int[] {1, 3, 5, 8, 10, 12, 15, 20}, new int[] {5, 9, 14}, 26, false),
-        new Case(2, new int[] {2, 4, 6, 8, 11, 14, 16, 18, 22}, new int[] {7, 16}, 30, false),
-        new Case(3, new int[] {4, 8, 12, 16}, new int[] {8, 14}, 22, true),
-        new Case(4, new int[] {4, 10, 14, 20, 24, 26, 28, 34, 40, 44, 46, 50, 56}, new int[] {12, 26, 36, 45}, 70, false),
+        new Case(0, new int[] {2, 4, 6, 12, 15, 18}, new int[] {4, 15}, 28, false),
+        new Case(1, new int[] {1, 2, 4, 6, 8, 11}, new int[] {2, 8}, 22, false),
+        new Case(2, new int[] {2, 6, 10, 16, 26, 34, 38, 41}, new int[] {6, 26, 38}, 50, false),
+        new Case(3, new int[] {2, 5, 9, 16}, new int[] {9, 16}, 30, true),
+        new Case(4, new int[] {4, 10, 16, 22, 28, 30, 34, 40, 46, 49, 54}, new int[] {12, 30, 46}, 70, false),
     };
 
     private final List<String> failures = new ArrayList<>();
@@ -788,7 +792,11 @@ public final class RpgJobGallery implements FabricClientGameTest {
                 moveHusk(sp, new Vec3(4.0, -60, 2.5), new Vec3(-4.2, -60, 5.4));
             }
             if (job.equals("yggwarden")) JobTraits4.setCounter(sp, JobTraits4.counterCap(sp, Jobs.job("yggwarden")) * 0.6);
-            else mmorpg.fabric.job.JobTraits15.setHunger(sp, id.equals("darkknight_lunge") ? 100 : 40);
+            else {
+                // 2026-12-25 일식 기사: 체력을 바치는 스킬이라 스킬마다 가득 채움 · 일식 60 (어깨의 검은 태양) — 이클립스 폴는 100 (모두 써서 더 셈)
+                sp.setHealth(sp.getMaxHealth());
+                mmorpg.fabric.job.JobTraits15.setEclipse(sp, id.equals("darkknight_ult") ? 100 : 60);
+            }
         }
     }
 
@@ -924,8 +932,8 @@ public final class RpgJobGallery implements FabricClientGameTest {
                             JobTraits4.setCounter(sp, JobTraits4.counterCap(sp, Jobs.job("yggwarden")) * 0.6);
                             filmAlly(sp);
                         });
-                        case "darkknight" -> newJob(ctx, server, conn, job, "rpg:shield_l40_hero", 100, sp -> { // 2026-11-06 굶주림 (100)
-                            mmorpg.fabric.job.JobTraits15.setHunger(sp, 40);
+                        case "darkknight" -> newJob(ctx, server, conn, job, "rpg:hammer_l40_hero", 100, sp -> { // 2026-12-25 일식 (100 — 망치: 팔라딘의 반전)
+                            mmorpg.fabric.job.JobTraits15.setEclipse(sp, 60);
                             filmAlly(sp);
                         });
                         default -> newJob(ctx, server, conn, job, "rpg:shield_l40_hero", 100,

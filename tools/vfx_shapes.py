@@ -321,6 +321,25 @@ def tex_crownglow(seed=55):
     return gen
 
 
+def tex_voidcore(seed=61):
+    """2026-12-25 검은 태양의 몸 (다크 나이트 일식 기사 — 그래비티 웰 · 블랙 선 · 토탈 이클립스): 거의 검은 바탕 · 가장자리로 갈수록 짙은 핏빛이 비침 · 안을 천천히 도는
+    옅은 소용돌이 (프레임마다 — 빛을 빨아들이는 느낌)"""
+    BASE, EDGE, SWIRL = C("#030104"), C("#520818"), C("#160410")
+
+    def gen(frame):
+        ys, xs = np.mgrid[0:TEX, 0:TEX]
+        c = (TEX - 1) / 2
+        r = np.maximum(np.abs(xs - c), np.abs(ys - c)) / c
+        ang = np.arctan2(ys - c, xs - c)
+        sw = 0.5 + 0.5 * np.sin(ang * 3 + r * 6.0 - frame * 2 * math.pi / FRAMES)
+        t = np.clip(r, 0, 1) ** 7
+        img = BASE * (1 - t[..., None]) + EDGE * t[..., None]
+        img = img + SWIRL * (0.35 * sw * (1 - t))[..., None]
+        a = np.ones((TEX, TEX))
+        return np.concatenate([np.clip(img, 0, 1), a[..., None]], -1)
+    return gen
+
+
 # 이름: (그림, 물들임 번호 또는 None, 빛)
 SHARDS = {
     "water": (tex_water("#1E62C8", "#5DB4FA", 0.8, s_alpha=0.45, n_streak=3, seed=11, flat=True), None, True),
@@ -336,6 +355,8 @@ SHARDS = {
     "crowncrys": (tex_crowncrys(51), 0, True),
     "crownband": (tex_crownband(53), None, True),
     "crownglow": (tex_crownglow(55), 1, True),
+    # 2026-12-25 다크 나이트 일식 기사 — 검은 태양의 몸
+    "voidcore": (tex_voidcore(61), None, True),
 }
 
 
@@ -628,7 +649,66 @@ def blood_crown():
     return sh
 
 
-BUILD = {"wave": wave, "water_column": water_column, "palm": palm, "angel_wing": angel_wing, "water_lance": water_lance, "blood_crown": blood_crown}
+def holy_cross():
+    """2026-12-25 성뢰의 십자가 (팔라딘 궁극기 — 사용자 카드 "망치를 꽂으면 땅에서 거대한 빛의 십자가가 솟고, 하늘의 번개가 십자가로 쏟아져 폭발"): 쥔 곳 = 밑동 가운데 (0, 0, 0)
+    · 위 = +Y · 앞 = +Z. 금빛 결정 기둥 (세로 64 · 가로 34 — 라틴 십자) · 안을 흐르는 하늘빛 속빛 (번개가 쏟아지면 밝아짐 — 서버가 물들임을 바꿈) · 네 끝의 금 테 ·
+    가운데를 두른 원 고리 (열둘) · 앞뒤 빛 보석. 결정은 계열 색 (금빛), 빛은 속빛 (하늘빛)"""
+    sh = Shape("holy_cross", (0, 0, 0), "성뢰의 십자가 (2026-12-25 — 금빛 결정 십자 · 하늘빛 속빛 · 원 고리 · 빛 보석)")
+    I = q_from_basis(np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]))
+    CY = 46.0
+    sh.box("crowncrys", (0, 32, 0), I, (8, 64, 6))
+    sh.box("crowncrys", (0, CY, 0), I, (34, 8, 6))
+    sh.box("crownglow", (0, 32, 0), I, (3.0, 61, 7))
+    sh.box("crownglow", (0, CY, 0), I, (31, 3.0, 7))
+    sh.box("crowncrys", (0, 64.5, 0), I, (11, 3, 8.4))
+    sh.box("crowncrys", (17.5, CY, 0), I, (3, 11, 8.4))
+    sh.box("crowncrys", (-17.5, CY, 0), I, (3, 11, 8.4))
+    R, N = 11.5, 12
+    seg = 2 * R * math.tan(math.pi / N) * 1.1
+    for k in range(N):
+        ph = 2 * math.pi * (k + 0.5) / N
+        out = np.array([math.cos(ph), math.sin(ph), 0.0])
+        tan = np.array([-math.sin(ph), math.cos(ph), 0.0])
+        q = q_from_basis(tan, out, np.array([0, 0, 1.0]))
+        sh.box("crowncrys", out * R + np.array([0, CY, 0]), q, (seg, 2.2, 4.6))
+    for z in (1.0, -1.0):
+        f = np.array([0.0, 0.0, z])
+        sh.tip("crownglow", np.array([0, CY, 3.2 * z]), f, 5.0, 5.0, spin=45, bury=0.3)
+    return sh
+
+
+def black_sun():
+    """2026-12-25 검은 태양 (다크 나이트 일식 기사 — 그래비티 웰 · 블랙 선 · 토탈 이클립스): 쥔 곳 = 가운데 (0, 0, 0). 검은 몸 (엇갈린 정육면체 셋 — 둥근 덩이) · 사방으로
+    뻗는 핏빛 코로나 결정 열여덟 (긴 것 · 짧은 것 번갈아) · 그 사이 짧은 빛 결정 열. 지름 약 12px (코로나 끝까지 약 30px). 코로나는 계열 색, 빛은 속빛"""
+    sh = Shape("black_sun", (0, 0, 0), "검은 태양 (2026-12-25 — 검은 몸 · 핏빛 코로나 · 빛 결정)")
+    I = q_from_basis(np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]))
+    c45, s45 = math.cos(math.pi / 4), math.sin(math.pi / 4)
+    qy = q_from_basis(np.array([c45, 0, -s45]), np.array([0, 1.0, 0]), np.array([s45, 0, c45]))
+    qx = q_from_basis(np.array([1.0, 0, 0]), np.array([0, c45, s45]), np.array([0, -s45, c45]))
+    qz = q_from_basis(np.array([c45, s45, 0]), np.array([-s45, c45, 0]), np.array([0, 0, 1.0]))
+    for q in (I, qy, qx, qz):
+        sh.box("voidcore", (0, 0, 0), q, (11.5, 11.5, 11.5))
+    n = 18
+    golden = math.pi * (3 - math.sqrt(5))
+    for k in range(n):
+        y = 1 - 2 * (k + 0.5) / n
+        rr = math.sqrt(max(0.0, 1 - y * y))
+        th = golden * k
+        d = np.array([math.cos(th) * rr, y, math.sin(th) * rr])
+        tall = k % 2 == 0
+        L, W = (13.0, 3.0) if tall else (8.0, 2.2)
+        sh.tip("crowncrys", d * 4.8, d, L, W, spin=math.degrees(th), bury=0.15)
+    for k in range(10):
+        y = 1 - 2 * (k + 0.5) / 10
+        rr = math.sqrt(max(0.0, 1 - y * y))
+        th = golden * k + 1.1
+        d = np.array([math.cos(th) * rr, y, math.sin(th) * rr])
+        sh.tip("crownglow", d * 5.4, d, 5.0, 1.8, spin=math.degrees(th), bury=0.2)
+    return sh
+
+
+BUILD = {"wave": wave, "water_column": water_column, "palm": palm, "angel_wing": angel_wing, "water_lance": water_lance, "blood_crown": blood_crown,
+         "holy_cross": holy_cross, "black_sun": black_sun}
 
 
 # ------------------------------------------------------------------ 미리보기 (광선 추적 — 조각마다 아핀 변환)
@@ -737,10 +817,12 @@ def render(shape, texs, tints, view, W=380, H=380, ss=2, bg=(92, 98, 112), half=
     return im.resize((W, H), Image.LANCZOS) if ss > 1 else im
 
 
-TINTS = {"palm": [(1.0, 0.78, 0.3), (1.0, 0.95, 0.75)], "angel_wing": [(1.0, 0.9, 0.62), (1.0, 1.0, 1.0)], "blood_crown": [(0.72, 0.03, 0.12), (1.0, 0.42, 0.4)]}
+TINTS = {"palm": [(1.0, 0.78, 0.3), (1.0, 0.95, 0.75)], "angel_wing": [(1.0, 0.9, 0.62), (1.0, 1.0, 1.0)], "blood_crown": [(0.72, 0.03, 0.12), (1.0, 0.42, 0.4)],
+         "holy_cross": [(1.0, 0.8, 0.26), (0.62, 0.9, 1.0)], "black_sun": [(0.9, 0.12, 0.2), (1.0, 0.6, 0.55)]}
 VIEWS = {"wave": [(0.6, 0.45, -1.0), (1.0, 0.15, 0.05), (-0.5, 0.35, 1.0)], "water_column": [(1.0, 0.35, -0.7), (0.2, 1.0, -0.2), (-0.8, 0.1, 0.6)],
          "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0), (1.0, 0.25, 0.1)], "angel_wing": [(1.0, 0.1, 0.0), (1.0, 0.3, 0.6), (-1.0, 0.2, 0.3)], "blood_crown": [(0.3, 0.35, 1.0), (1.0, 0.15, 0.2), (0.4, 1.0, 0.6)],
-         "water_lance": [(1.0, 0.2, 0.0), (1.0, 0.6, 0.6), (0.2, -0.3, 1.0)]}
+         "water_lance": [(1.0, 0.2, 0.0), (1.0, 0.6, 0.6), (0.2, -0.3, 1.0)], "holy_cross": [(0.15, 0.3, 1.0), (1.0, 0.2, 0.6), (-0.6, 0.5, -0.8)],
+         "black_sun": [(0.3, 0.3, 1.0), (1.0, 0.6, 0.2), (0.0, 1.0, 0.3)]}
 
 
 def textures_frame0():

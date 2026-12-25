@@ -32,10 +32,11 @@ import net.minecraft.world.phys.Vec3;
  * 일부가 아군 회복"): 수호기사와 같이 막은 피해 → 반격 게이지 (JobTraits4) + 막을 때 발밑에 뿌리가 내려 밀려나지 않음 (RpgCombat.setSteadfast) · 막은 피해 × sap 이
  * 수액이 되어 둘레 sapRadius 칸에서 체력 비율이 가장 낮은 아군 (나 포함) 을 회복 (RpgHealth.blockHook). 바크 아머 (태세): 받는 피해 − cut (RpgHealth.sourceReduce) ·
  * 밀려나지 않음 · 맞거나 막을 때마다 (every 틱에 한 번) 껍질에서 가시가 돋아 둘레 radius 칸 적에게 위력 × thorn (반격 게이지는 쓰지 않음) · 수액 × sap</li>
- * <li>다크 나이트 「탐식」 (1차와 거꾸로 — 막아 지키던 방패가 굶주린 아가리가 되어 적을 먹어 치움): 직업 스킬로 물어뜯을 때마다 적 하나당 굶주림 + bite (방패 평타 + basic ·
- * 최대 100 · keep 틱 동안 물지 못하면 1초에 decay 씩 줄어듦) → 가득이면 다음에 무는 적을 통째로 삼킴 (그 적 최대 체력 × devour (위력 × devourCap 까지) 를 고정 피해로 더함
- * — {@link #devourTake} · 내 최대 체력 × heal 회복 · 굶주림 0). 언홀리 프렌지 (태세): 방패 평타가 물어뜯기 (평타 + 위력 × bite — RpgCombat.addWeaponBonusHook) · 공격
- * 속도 + speed (RpgCombat.attackSpeed) · 굶주림 × hunger. 게이지 = 굶주림</li>
+ * <li>2026-12-25 다크 나이트 「일식」 (팔라딘의 반전 — 사용자 "디크나이트 스킬셋 바꿀거임" · 카드 일식 기사 · 망치 · 체력 소모 남김. 예전 「탐식」 대신): 체력을 바칠
+ * 때마다 (JobTraits14.payBlood — DarkknightSkills.pay) 바친 체력 ÷ 최대 체력 × 100 × per 만큼 일식이 참 (최대 100 · keep 틱 동안 바치지 않으면 1초에 decay 씩 줄어듦)
+ * → 일식 1당 주는 피해 + dmg (RpgCombat.dealtMult — 평타 · 직업 스킬 · 룬) · 어깨 위 검은 태양 (일식이 클수록 큼). 이클립스 폴가 일식을 모두 씀 ({@link #takeEclipse}).
+ * 블랙 선 (태세): 머리 위 검은 태양 (조각 물체 black_sun) · 망치 평타에 검은 불꽃 (평타 + 위력 × flame — RpgCombat.addWeaponBonusHook) · 준 피해 × steal 흡혈
+ * (DamageNumbers.hitHook) · 밀려나지 않음. 게이지 = 일식</li>
  * </ul>
  */
 public final class JobTraits15 {
@@ -66,11 +67,11 @@ public final class JobTraits15 {
         double sapGiven;
         final Map<UUID, Long> sapFx = new HashMap<>();
         long rootFx = -9999;
-        /** 다크 나이트: 굶주림 (0 ~ 100) · 마지막으로 문 틱 · 마지막으로 줄어든 틱 · 시험 — 삼킨 수 */
-        double hunger;
-        long lastBite = -9999;
+        /** 다크 나이트: 일식 (0 ~ 100) · 마지막으로 체력을 바친 틱 · 마지막으로 줄어든 틱 · 블랙 선의 머리 위 검은 태양 */
+        double eclipse;
+        long lastPay = -9999;
         long lastDecay = -9999;
-        int devoured;
+        DarkknightSkills.Sun sun;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -91,11 +92,18 @@ public final class JobTraits15 {
             th.taken(p, src, a);
             onTaken(p, src, a);
         };
-        // 다크 나이트: 방패 평타 (굶주림 · 프렌지 물어뜯기) · 프렌지 공격 속도
+        // 2026-12-25 다크 나이트: 블랙 선 망치 평타 (검은 불꽃) · 흡혈 · 일식 (주는 피해 +)
         RpgCombat.addWeaponBonusHook(JobTraits15::frenzyBonus);
         RpgCombat.addWeaponHitHook(JobTraits15::onWeaponHit);
         java.util.function.ToDoubleFunction<ServerPlayer> as = RpgCombat.attackSpeed;
         RpgCombat.attackSpeed = p -> as.applyAsDouble(p) * frenzySpeed(p);
+        java.util.function.ToDoubleFunction<ServerPlayer> dm = RpgCombat.dealtMult;
+        RpgCombat.dealtMult = p -> dm.applyAsDouble(p) * eclipseMult(p);
+        DamageNumbers.HitHook hit = DamageNumbers.hitHook;
+        DamageNumbers.hitHook = (a, v, d, c) -> {
+            hit.hit(a, v, d, c);
+            sunSteal(a, v, d);
+        };
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> STATES.clear());
     }
 
@@ -113,22 +121,28 @@ public final class JobTraits15 {
     }
 
     static void reset(ServerPlayer sp) {
-        STATES.remove(sp.getUUID());
+        State st = STATES.remove(sp.getUUID());
+        if (st != null && st.sun != null) st.sun.end(false);
     }
 
     static void forget(UUID id) {
-        STATES.remove(id);
+        State st = STATES.remove(id);
+        if (st != null && st.sun != null) st.sun.end(false);
     }
 
-    /** 죽음 · 차원 이동: 굶주림이 사라짐 */
+    /** 죽음 · 차원 이동: 일식이 사라짐 · 머리 위 검은 태양을 거둠 */
     static void lifeEnded(UUID id) {
         State st = STATES.get(id);
-        if (st != null) st.hunger = 0;
+        if (st == null) return;
+        st.eclipse = 0;
+        if (st.sun != null) st.sun.end(false);
+        st.sun = null;
     }
 
-    /** 영상 · 시험: 남은 굶주림 · 불꽃 틱을 지움 (스킬마다 따로 보이게) */
+    /** 영상 · 시험: 남은 일식 · 검은 태양을 지움 (스킬마다 따로 보이게) */
     public static void testClear(ServerPlayer p) {
-        STATES.remove(p.getUUID());
+        State st = STATES.remove(p.getUUID());
+        if (st != null && st.sun != null) st.sun.end(false);
     }
 
     static Vec3 chest(Entity p) {
@@ -304,103 +318,85 @@ public final class JobTraits15 {
         }
     }
 
-    // ------------------------------------------------------------ 다크 나이트 — 탐식
+    // ------------------------------------------------------------ 다크 나이트 — 일식
 
-    /** 굶주림 (시험) */
-    public static double hunger(ServerPlayer sp) {
+    /** 일식 (시험) */
+    public static double eclipse(ServerPlayer sp) {
         State st = STATES.get(sp.getUUID());
-        return st == null ? 0 : st.hunger;
+        return st == null ? 0 : st.eclipse;
     }
 
-    /** 시험용: 굶주림을 정함 */
-    public static void setHunger(ServerPlayer sp, double v) {
+    /** 시험 · 영상용: 일식을 정함 */
+    public static void setEclipse(ServerPlayer sp, double v) {
         State st = of(sp);
-        st.hunger = Math.max(0, Math.min(100, v));
-        st.lastBite = Tasks.now();
+        st.eclipse = Math.max(0, Math.min(100, v));
+        st.lastPay = Tasks.now();
         JobTraits.sendGauge(sp, false);
     }
 
-    /** 시험: 통째로 삼킨 수 */
-    public static int devoured(ServerPlayer sp) {
-        State st = STATES.get(sp.getUUID());
-        return st == null ? 0 : st.devoured;
-    }
-
-    private static double hungerMax(Jobs.Job j) {
+    private static double eclipseMax(Jobs.Job j) {
         return j == null || j.trait() == null || j.trait().max() <= 0 ? 100 : j.trait().max();
     }
 
-    /** 물어뜯음 (직업 스킬의 물기가 들어감 — 적 하나): 굶주림 + bite (프렌지면 × hunger) — 가득 차면 눈이 붉게 · 으르렁 */
-    static void bite(ServerPlayer sp, Jobs.Job j, double amount) {
-        if (j == null || !DK.equals(j.id()) || !(amount > 0)) return;
-        State st = of(sp);
-        double before = st.hunger;
-        double mult = 1;
-        if (JobTraits.stanceOn(sp, FRENZY)) {
-            Jobs.Skill k = j.skill(FRENZY);
-            mult = k == null ? 2 : k.num("hunger", 2);
-        }
-        double max = hungerMax(j);
-        st.hunger = Math.min(max, st.hunger + amount * mult);
-        st.lastBite = Tasks.now();
-        if (before < max && st.hunger >= max - 1e-6) {
-            ServerLevel level = sp.level();
-            RuneKit.Hand h = RuneKit.handOf(sp);
-            JobFx15.dmaw(level, V.up(V.add(h.hand(), h.f(), 0.45), 0.2), 0.42, 5, 3, 0.45, false, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)), VOID, BLOOD);
-            JobFx.eyeRing(sp, j, 2.4, 0.9, 0.4);
-            SkillFx.play(level, "entity.wolf.growl", sp.position(), 0.5, 1.0);
-            SkillFx.play(level, "entity.warden.heartbeat", sp.position(), 1.0, 1.0);
-            JobSystem.note(sp, "§4탐식 §7— 굶주림이 가득 참 (다음에 무는 적을 통째로 삼킴)");
-        }
-        JobTraits.sendGauge(sp, false);
-    }
-
-    /** 스킬의 물기 한 번 (그 적 e — 피해가 들어간 뒤): 굶주림 + trait bite */
-    static void bitSkill(ServerPlayer sp, Jobs.Job j) {
-        bite(sp, j, trait(j, "bite", 12));
-    }
-
     /**
-     * 통째로 삼킴 (스킬의 물기가 나가기 전): 굶주림이 가득이면 굶주림 0 · 그 적 e 에 더할 고정 피해 (최대 체력 × devour — 위력 × devourCap 까지) — 아니면 0. 들어가면
-     * {@link #devoured} (회복 · 그림)
+     * 체력을 바침 (DarkknightSkills.pay — 바친 체력 paid): 일식 + paid ÷ 최대 체력 × 100 × per (최대 max). 50 · 100 을 처음 넘으면 어깨의 검은 태양이 번쩍 · 소리
      */
-    static double devourTake(ServerPlayer sp, Jobs.Job j, LivingEntity e, double P) {
-        if (j == null || !DK.equals(j.id()) || e == null) return 0;
-        State st = STATES.get(sp.getUUID());
-        if (st == null || st.hunger < hungerMax(j) - 1e-6) return 0;
-        st.hunger = 0;
-        JobTraits.sendGauge(sp, false);
-        return Math.min(e.getMaxHealth() * trait(j, "devour", 0.08), P * trait(j, "devourCap", 6));
-    }
-
-    /** 삼킴이 들어감: 내 최대 체력 × heal 회복 · 그 적을 덮치는 큰 아가리 · 핏빛 · 글자 */
-    static void devoured(ServerPlayer sp, Jobs.Job j, LivingEntity e, double flat) {
+    static void eclipseGain(ServerPlayer sp, Jobs.Job j, double paid) {
+        if (j == null || !DK.equals(j.id()) || !(paid > 0)) return;
+        double max = RpgHealth.maxOf(sp);
+        if (!(max > 0)) return;
         State st = of(sp);
-        st.devoured++;
-        double healed = JobTraits4.heal(sp, RpgHealth.maxOf(sp) * trait(j, "heal", 0.06));
-        if (e.level() instanceof ServerLevel el) {
-            Vec3 b = Kit.bodyPoint(e);
-            double pad = Kit.bodyPad(e);
-            JobFx15.dmaw(el, V.add(b, V.flat(V.sub(sp.position(), e.position())), 0.25), 1.25 + pad * 0.6, 2, 4, 0.5, false, Opt.of("vel", RuneKit.entVel(e), "alpha",
-                    1.0), VOID, BLOOD);
-            JobFx.burst(el, b, 1.6 + pad * 0.5, CRIMSON, CRIMSON_CORE, 0.35, Opt.empty());
-            SkillFx.sparks(el, b, BLOOD, 16, 5);
-            SkillFx.play(el, "entity.ravager.attack", b, 0.6, 1.0);
-            SkillFx.play(el, "entity.generic.eat", b, 0.5, 1.0);
+        double before = st.eclipse;
+        double cap = eclipseMax(j);
+        st.eclipse = Math.min(cap, st.eclipse + paid / max * 100 * trait(j, "per", 2));
+        st.lastPay = Tasks.now();
+        boolean full = before < cap - 1e-6 && st.eclipse >= cap - 1e-6;
+        if (full || before < cap / 2 && st.eclipse >= cap / 2) {
+            ServerLevel level = sp.level();
+            Vec3 at = shoulder(sp);
+            JobFx.eclipse(level, at, full ? 0.5 : 0.36, CRIMSON, CRIMSON_CORE, 0.6, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
+            SkillFx.sparks(level, at, BLOOD, full ? 12 : 6, 3);
+            SkillFx.play(level, "block.respawn_anchor.charge", sp.position(), full ? 0.6 : 0.8, 0.6);
+            if (full) {
+                JobFx.eyeRing(sp, j, 2.4, 0.9, 0.4);
+                SkillFx.play(level, "entity.warden.heartbeat", sp.position(), 0.8, 1.0);
+                JobSystem.note(sp, "§4일식 §7— 가득 참 (주는 피해 +" + Math.round(trait(j, "dmg", 0.001) * cap * 100) + "%)");
+            }
         }
-        ServerLevel level = sp.level();
-        JobFx.burst(level, chest(sp), 1.0, CRIMSON, CRIMSON_CORE, 0.3, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
-        SkillFx.sparks(level, chest(sp), CRIMSON_CORE, 8, 2.5);
-        JobSystem.note(sp, "§4탐식 §7— 통째로 삼킴 +" + Math.round(flat) + (healed >= 0.5 ? " · 회복 " + Math.round(healed) : "") + JobTraits14.priceNote(sp));
+        JobTraits.sendGauge(sp, false);
     }
 
-    /** 언홀리 프렌지: 방패 평타가 물어뜯기 (평타 + 위력 × bite) */
+    /** 이클립스 폴: 일식을 모두 씀 (쓴 양 — 0 ~ 100) */
+    static double takeEclipse(ServerPlayer sp) {
+        State st = STATES.get(sp.getUUID());
+        if (st == null) return 0;
+        double v = st.eclipse;
+        st.eclipse = 0;
+        JobTraits.sendGauge(sp, false);
+        return v;
+    }
+
+    /** RpgCombat.dealtMult: 다크 나이트 일식 1당 + dmg */
+    private static double eclipseMult(ServerPlayer p) {
+        State st = STATES.get(p.getUUID());
+        if (st == null || !(st.eclipse > 0)) return 1;
+        Jobs.Job j = jobIf(p, DK);
+        return j == null ? 1 : 1 + trait(j, "dmg", 0.001) * st.eclipse;
+    }
+
+    /** 어깨 위 (검은 태양이 뜨는 자리 — 오른쪽 어깨 위) */
+    static Vec3 shoulder(ServerPlayer sp) {
+        Vec3 f = Kit.facingOf(sp);
+        return V.up(V.add(V.add(sp.position(), V.rightOf(f), 0.55), f, -0.15), sp.getBbHeight() * 0.95 + 0.35);
+    }
+
+    /** 블랙 선: 망치 평타에 검은 불꽃 (평타 + 위력 × flame) */
     private static RpgCombat.Bonus frenzyBonus(ServerPlayer sp, LivingEntity victim, Weapon w) {
-        if (w == null || victim == null || !"shield".equals(w.type()) || !JobTraits.stanceOn(sp, FRENZY)) return null;
+        if (w == null || victim == null || !"hammer".equals(w.type()) || !JobTraits.stanceOn(sp, FRENZY)) return null;
         Jobs.Job j = jobIf(sp, DK);
         Jobs.Skill k = j == null ? null : j.skill(FRENZY);
         if (k == null) return null;
-        double add = JobSystem.power(sp, j) * k.num("bite", 0.5) * mmorpg.fabric.stattree.StatTrees.atkMult(sp);
+        double add = JobSystem.power(sp, j) * k.num("flame", 0.8) * mmorpg.fabric.stattree.StatTrees.atkMult(sp);
         return new RpgCombat.Bonus(add, "", KEY_FRENZY, DamageNumbers.Style.JOB, null, JobKit.grad(j));
     }
 
@@ -408,51 +404,79 @@ public final class JobTraits15 {
         if (!JobTraits.stanceOn(p, FRENZY)) return 1;
         Jobs.Job j = jobIf(p, DK);
         Jobs.Skill k = j == null ? null : j.skill(FRENZY);
-        return k == null ? 1 : 1 + k.num("speed", 0.2);
+        return k == null ? 1 : 1 + k.num("speed", 0);
     }
 
-    /** 무기로 맞힘: 다크 나이트 방패 평타 — 굶주림 + basic (프렌지면 물어뜯는 작은 아가리 · 핏빛) */
+    /** DamageNumbers.hitHook: 블랙 선 동안 들어간 피해 × steal 회복 (나에게) */
+    private static void sunSteal(Entity a, LivingEntity v, double dealt) {
+        if (!(a instanceof ServerPlayer sp) || v == null || v == sp || !(dealt > 0) || v instanceof net.minecraft.world.entity.player.Player
+                || !JobTraits.stanceOn(sp, FRENZY)) return;
+        Jobs.Job j = jobIf(sp, DK);
+        Jobs.Skill k = j == null ? null : j.skill(FRENZY);
+        double amount = k == null ? 0 : dealt * k.num("steal", 0);
+        if (!(amount > 0) || sp.getHealth() >= sp.getMaxHealth()) return;
+        int prev = Tasks.actor(-1);
+        try {
+            JobTraits4.heal(sp, amount);
+        } finally {
+            Tasks.actor(prev);
+        }
+        if (RuneKit.fxQuota("dkSteal", 4) && v.level() instanceof ServerLevel level) {
+            JobFx.soulFly(level, Kit.bodyPoint(v), chest(sp), 9 + Kit.rand() * 3, 0.16, CRIMSON, CRIMSON_CORE, Opt.empty());
+        }
+    }
+
+    /** 무기로 맞힘: 블랙 선 동안 망치 평타 — 맞은 적에 검은 불꽃이 터짐 (불길 · 작은 검은 해 · 불티) */
     private static void onWeaponHit(ServerPlayer sp, LivingEntity victim, Weapon w, RpgCombat.WeaponBonus bonus) {
-        if (w == null || victim == null || !"shield".equals(w.type()) || !Combat.isMeleeWeapon(w)) return;
+        if (w == null || victim == null || !"hammer".equals(w.type()) || !Combat.isMeleeWeapon(w)) return;
         Jobs.Job j = jobIf(sp, DK);
         if (j == null) return;
-        bite(sp, j, trait(j, "basic", 4));
-        boolean frenzy = false;
-        if (bonus != null) for (RpgCombat.Bonus b : bonus.parts()) if (KEY_FRENZY.equals(b.key())) frenzy = true;
-        if (!frenzy || !(victim.level() instanceof ServerLevel el)) return;
-        Vec3 b = Kit.bodyPoint(victim);
+        boolean flame = false;
+        if (bonus != null) for (RpgCombat.Bonus b : bonus.parts()) if (KEY_FRENZY.equals(b.key())) flame = true;
+        if (!flame || !(victim.level() instanceof ServerLevel el)) return;
+        Vec3 g = victim.position();
         double pad = Kit.bodyPad(victim);
-        JobFx15.dmaw(el, V.add(b, V.flat(V.sub(sp.position(), victim.position())), 0.2), 0.6 + pad * 0.3, 2, 3, 0.3, false, Opt.of("vel", RuneKit.entVel(victim)), VOID,
-                BLOOD);
-        SkillFx.sparks(el, b, BLOOD, 6, 3);
-        if (RuneKit.fxQuota("jobFrenzy" + sp.getId(), 1)) SkillFx.play(el, "entity.wolf.growl", b, 1.4, 0.45);
+        Opt o = Opt.of("vel", RuneKit.entVel(victim), "alpha", 0.95);
+        JobFx.flame(el, g, 0.55 + pad * 0.3, 0.45, o, VOID, BLOOD);
+        JobFx.eclipse(el, Kit.bodyPoint(victim), 0.35 + pad * 0.2, CRIMSON, CRIMSON_CORE, 0.35, o);
+        SkillFx.sparks(el, Kit.bodyPoint(victim), BLOOD, 6, 3);
+        if (RuneKit.fxQuota("dkSunHit" + sp.getId(), 1)) SkillFx.play(el, "entity.blaze.shoot", g, 0.55, 0.5);
     }
 
     // ------------------------------------------------------------ 틱 · 태세 연출 · 게이지
 
-    /** 사람마다 (JobTraits 가 4틱마다): 굶주림이 줄어듦 · 가득 찬 방패의 핏빛 숨 */
+    /** 사람마다 (JobTraits 가 4틱마다): 일식이 줄어듦 · 어깨 위 검은 태양 (일식이 클수록 큼) */
     static void tick(ServerPlayer sp, Jobs.Job j, long now) {
         if (!j.id().equals(DK)) return;
         JobTraits14.bloodAura(sp, j, now); // 2026-11-28 피의 대가 — 잃은 체력 40% 부터 핏빛 기운
         State st = STATES.get(sp.getUUID());
         if (st == null) return;
         int keep = (int) trait(j, "keep", 160);
-        if (st.hunger > 0 && now - st.lastBite >= keep && now - st.lastDecay >= 20) {
-            st.hunger = Math.max(0, st.hunger - trait(j, "decay", 10));
+        if (st.eclipse > 0 && now - st.lastPay >= keep && now - st.lastDecay >= 20) {
+            st.eclipse = Math.max(0, st.eclipse - trait(j, "decay", 5));
             st.lastDecay = now;
             JobTraits.sendGauge(sp, false);
         }
-        if (st.hunger >= hungerMax(j) - 1e-6 && now % 12 == 0 && !sp.isSpectator()) {
-            // 가득 찬 굶주림: 방패의 아가리에서 새는 핏빛 숨 · 붉은 불티
+        // 어깨 위 검은 태양 (일식 20 부터 — 8틱마다 다시 그림, 주인마다 하나) · 가득이면 핏빛 불티
+        if (st.eclipse >= 20 && now % 8 == 0 && !sp.isSpectator() && (st.sun == null || st.sun.done)) {
             ServerLevel level = sp.level();
-            RuneKit.Hand h = RuneKit.handOf(sp);
-            Vec3 at = V.up(V.add(h.hand(), h.f(), 0.4), 0.2);
-            JobFx.smoke(level, at, 0.35, VOID, BLOOD, 0.6, JobFx.hide1p(sp).with("dir", V.UP, "speed", 0.6, "alpha", 0.6));
-            SkillFx.fx(level, "rpg:arrow_spark", at, Opt.of("dir", V.UP, "speed", 1.2, "size", 0.12, "grow", 0.8, "life", 0.4, "color", BLOOD, "alpha", 0.95));
+            double u = st.eclipse / eclipseMax(j);
+            Vec3 at = shoulder(sp);
+            JobFx.cells(level, "jeclipse", JobFx.ECLIPSE, 4, 4, at, 0.5, 8, true, JobFx.hide1p(sp).with("size", 0.18 + 0.22 * u, "vel", RuneKit.bodyVel(sp), "solo",
+                    94.0, "fade", 0.05, "phase", (now * 8 / 20.0) % 4), CRIMSON, CRIMSON_CORE);
+            if (u >= 0.999) SkillFx.fx(level, "rpg:arrow_spark", at, Opt.of("dir", V.UP, "speed", 1.0, "size", 0.12, "grow", 0.8, "life", 0.4, "color", BLOOD, "alpha",
+                    0.95));
         }
     }
 
-    /** 태세 연출 (JobTraits.stanceFx — 8틱마다): 바크 아머 (떨어지는 이끼 · 꽃잎) · 언홀리 프렌지 (방패의 아가리 · 붉은 눈 · 핏빛 숨) */
+    /** 블랙 선의 머리 위 검은 태양 (DarkknightSkills.Sun — 하나만) */
+    static void setSun(ServerPlayer sp, DarkknightSkills.Sun sun) {
+        State st = of(sp);
+        if (st.sun != null && st.sun != sun) st.sun.end(false);
+        st.sun = sun;
+    }
+
+    /** 태세 연출 (JobTraits.stanceFx — 8틱마다): 바크 아머 (떨어지는 이끼 · 꽃잎) · 블랙 선 (망치의 검은 불꽃 · 몸의 검붉은 연기) */
     static boolean stanceFx(ServerPlayer sp, Jobs.Job j, String stance) {
         ServerLevel level = sp.level();
         if (stance.equals(BARK_SKILL)) {
@@ -463,18 +487,16 @@ public final class JobTraits15 {
         }
         if (stance.equals(FRENZY)) {
             RuneKit.Hand h = RuneKit.handOf(sp);
-            Vec3 at = V.up(V.add(h.hand(), h.f(), 0.45), 0.2);
-            JobFx15.dmaw(level, at, 0.4, 1, 2, 0.5, true, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp), "solo", 93.0, "fade", 0.05, "fps", 6.0, "phase", (Tasks
-                    .now() * 6 / 20.0) % 2), VOID, BLOOD);
-            JobFx.smoke(level, V.up(sp.position(), 1.0), 0.7, VOID, BLOOD, 0.7, JobFx.hide1p(sp).with("dir", V.UP, "speed", 0.5, "alpha", 0.45));
-            SkillFx.fx(level, "rpg:arrow_spark", V.up(sp.position(), 0.4 + Kit.rand() * 1.2), Opt.of("dir", V.UP, "speed", 1.2, "size", 0.13, "grow", 0.8, "life", 0.4,
-                    "color", BLOOD, "alpha", 0.95));
+            Vec3 head = V.up(V.add(h.hand(), h.f(), 0.35), 0.3);
+            JobFx.flame(level, head, 0.24, 0.45, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp), "alpha", 0.95), VOID, BLOOD);
+            JobFx.smoke(level, V.up(sp.position(), 0.9), 0.7, VOID, BLOOD, 0.7, JobFx.hide1p(sp).with("dir", V.UP, "speed", 0.5, "alpha", 0.45));
+            SkillFx.fx(level, "rpg:arrow_spark", head, Opt.of("dir", V.UP, "speed", 1.3, "size", 0.12, "grow", 0.8, "life", 0.35, "color", BLOOD, "alpha", 0.95));
             return true;
         }
         return false;
     }
 
-    /** 태세가 끝남 (JobTraits): 바크 아머 → 껍질이 벗겨져 떨어짐, 언홀리 프렌지 → 아가리가 다물며 연기 */
+    /** 태세가 끝남 (JobTraits): 바크 아머 → 껍질이 벗겨져 떨어짐, 블랙 선 → 머리 위 검은 태양이 터지며 사라짐 */
     static void stanceEnded(ServerPlayer sp, String id) {
         ServerLevel level = sp.level();
         if (id.equals(BARK_SKILL)) {
@@ -484,23 +506,17 @@ public final class JobTraits15 {
             PhantomFx.rocks(level, V.up(sp.position(), 0.8), 5, 3.0, 0.14);
             SkillFx.play(level, "block.wood.break", sp.position(), 0.8, 0.8);
         } else if (id.equals(FRENZY)) {
-            RuneKit.Hand h = RuneKit.handOf(sp);
-            JobFx15.dmaw(level, V.up(V.add(h.hand(), h.f(), 0.45), 0.2), 0.4, 7, 1, 0.4, false, JobFx.hide1p(sp).with("solo", 93.0), VOID, BLOOD);
-            SkillFx.play(level, "entity.wolf.whine", sp.position(), 0.6, 0.5);
+            State st = STATES.get(sp.getUUID());
+            if (st != null && st.sun != null) st.sun.end(true);
+            if (st != null) st.sun = null;
+            SkillFx.play(level, "block.respawn_anchor.deplete", sp.position(), 0.7, 0.6);
         }
     }
 
-    /** 게이지 값: 다크 나이트 굶주림 (0 ~ 100) */
+    /** 게이지 값: 다크 나이트 일식 (0 ~ 100) */
     static int gaugeValue(ServerPlayer sp, Jobs.Job j) {
         State st = STATES.get(sp.getUUID());
         if (st == null) return 0;
-        return (int) Math.round(Math.max(0, Math.min(hungerMax(j), st.hunger)));
-    }
-
-    /** 이 사람이 다크 나이트이며 굶주림이 가득인지 (스킬 연출) */
-    static boolean full(ServerPlayer sp) {
-        Jobs.Job j = jobIf(sp, DK);
-        State st = STATES.get(sp.getUUID());
-        return j != null && st != null && st.hunger >= hungerMax(j) - 1e-6;
+        return (int) Math.round(Math.max(0, Math.min(eclipseMax(j), st.eclipse)));
     }
 }

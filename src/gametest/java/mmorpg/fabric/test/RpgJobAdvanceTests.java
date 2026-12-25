@@ -3339,128 +3339,119 @@ public final class RpgJobAdvanceTests {
     }
 
     /**
-     * 다크 나이트: 크런치 (4 에 1.6 · 굶주림 12 → 11 에 다시 누름 → 14 에 찢기 2.4 · 굶주림 24) · 헝거 런지 (굶주림 가득 → 겨눈 과녁에 뛰어들어 8 에 2.4 + 통째로 삼킴
-     * (최대 체력 8% — 위력 × 6 까지) · 회복 6% · 기절 · 굶주림 0 + 12) · 피스트 (6 에 둘레 6칸 2.4 — 물기가 아님 → 16 에 방패 앞 3칸 4.8 · 문 적마다 굶주림) · 언홀리
-     * 프렌지 (공격 속도 × 1.2 · 방패 평타 + 위력 × 0.5 · 굶주림 4 × 2) · 어비설 메이 (겨눈 과녁 둘레 4칸 — 26 에 8 · 기절 → 44 에 24 · 굶주림)
+     * 2026-12-25 다크 나이트 일식 기사 (사용자 "디크나이트 스킬셋 바꿀거임" · 카드 일식 기사 · 망치 · 체력 소모 남김): 이클립스 크러시 (지금 체력 10% → 일식 20 · 4 에 1.6 →
+     * 15 에 불꽃 물결 2.4) · 섀도 스텝 (겨눈 과녁 등 뒤로 → 8 에 2.4 · 기절) · 그래비티 웰 (15% → 일식 30 · 6 · 16 · 26 에 0.8 → 38 에 가운데 3칸 4.8) · 블랙 선 (50% →
+     * 일식 가득 · 망치 평타 + 위력 × 0.8 · 흡혈 12%) · 이클립스 폴 (일식 50 을 써서 × 1.15 · 30 에 가운데 4칸 8 · 기절 → 46 에 둘레 7칸 24)
      */
-    @GameTest(environment = ENV_DK, maxTicks = 500)
+    @GameTest(environment = ENV_DK, maxTicks = 520)
     public void darkknightSkills(GameTestHelper h) {
         floor(h);
         ServerPlayer sp = RpgJobTests.jobPlayer(h, "darkknight", Map.of("vit", 70, "str", 20), 50);
-        Weapon w = Weapons.weaponFrom("shield", 0, "common");
+        Weapon w = Weapons.weaponFrom("hammer", 0, "common");
         RpgJobTests.hold(sp, w);
         Jobs.Job j = Jobs.job("darkknight");
         List<Husk> z = new ArrayList<>();
         double[] mark = {0, 0, 0};
         List<RpgJobTests.Step> steps = new ArrayList<>();
-        // 크런치: 2.5칸 앞 과녁 — 4 에 1.6 (굶주림 12) → 11 에 다시 누름 → 14 에 물어 찢음 2.4 (굶주림 24)
+        // 이클립스 크러시: 2.5칸 앞 과녁 — 지금 체력 10% (일식 + 20) → 4 에 내려찍기 1.6 → 15 에 불꽃 물결 2.4
         steps.add(new RpgJobTests.Step(1, () -> {
             home(h, sp);
             RpgCombat.forceCrit = false;
-            JobTraits15.setHunger(sp, 0);
+            JobTraits15.testClear(sp);
             z.add(dummy(h, 0, 2.5));
             RpgJobTests.clearStrays(h, z.get(0));
             sp.setHealth(sp.getMaxHealth());
             mark[0] = sp.getHealth();
-            h.assertTrue(JobSkills.press(sp, 0), "크런치 cast");
-            h.assertTrue(JobRecast.pending(sp, "darkknight_crunch"), "crunch: recast window open");
-            // 2026-12-23 체력 소모 (사용자 "다크나이트도 체력 소모 비율을 이정도로 맞춰야 함"): 처음 누를 때 지금 체력 10%
-            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.1, 0.05), "crunch feeds 10% of my HP: " + (mark[0] - sp.getHealth()));
+            h.assertTrue(JobSkills.press(sp, 0), "이클립스 크러시 cast");
+            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.1, 0.05), "crush feeds 10% of my HP: " + (mark[0] - sp.getHealth()));
+            h.assertTrue(RpgJobTests.close(JobTraits15.eclipse(sp), 20, 0.05), "paid 10% → eclipse 20: " + JobTraits15.eclipse(sp));
         }));
         steps.add(new RpgJobTests.Step(6, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(0), 1.6);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "크런치 물기 " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(RpgJobTests.close(JobTraits15.hunger(sp), 12, 1e-9), "hunger +12: " + JobTraits15.hunger(sp));
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "이클립스 크러시 내려찍기 " + TestDummies.dealt(z.get(0)) + " vs " + want);
             h.assertTrue(RpgJobTests.ruleNumber(h, z.get(0), j), "darkknight rule-colored number");
         }));
-        steps.add(new RpgJobTests.Step(5, () -> h.assertTrue(JobSkills.press(sp, 0), "크런치 recast (11)")));
-        steps.add(new RpgJobTests.Step(5, () -> {
+        steps.add(new RpgJobTests.Step(11, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(0), 4.0);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "크런치 (1.6 + 찢기 2.4) " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(RpgJobTests.close(JobTraits15.hunger(sp), 24, 1e-9) && !JobRecast.pending(sp, "darkknight_crunch"), "hunger 24 · window closed: "
-                    + JobTraits15.hunger(sp));
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "이클립스 크러시 (1.6 + 불꽃 2.4) " + TestDummies.dealt(z.get(0)) + " vs " + want);
         }));
-        // 헝거 런지: 굶주림 가득 · 체력 50% · 6칸 앞 과녁 (겨눔) — 뛰어들어 8 에 2.4 + 통째로 삼킴 · 회복 6% · 기절 → 굶주림 0 + 12
+        // 섀도 스텝: 3.5칸 앞 과녁 (겨눔) — 2 에 그 등 뒤로 → 8 에 내려찍기 2.4 · 기절 (체력은 바치지 않음)
         steps.add(new RpgJobTests.Step(4, () -> {
             for (Husk x : z) x.discard();
             z.clear();
             home(h, sp);
-            z.add(dummy(h, 0, 6.0));
+            z.add(dummy(h, 0, 3.5));
             RpgJobTests.clearStrays(h, z.get(0));
             JobTraits15.testClear(sp);
-            JobTraits15.setHunger(sp, 100);
-            sp.setHealth(sp.getMaxHealth() * 0.5F);
+            sp.setHealth(sp.getMaxHealth());
             mark[0] = sp.getHealth();
-            h.assertTrue(JobSkills.press(sp, 1), "헝거 런지 cast");
+            h.assertTrue(JobSkills.press(sp, 1), "섀도 스텝 cast");
         }));
         steps.add(new RpgJobTests.Step(10, () -> {
-            Jobs.Skill k = j.skill(1);
-            double P = JobSystem.power(sp, j) * Jobs.damageScale(k);
-            double flat = Math.min(z.get(0).getMaxHealth() * 0.08, P * 6);
-            double want = RpgJobTests.expected(sp, j, k, 2.4) / JobTraits14.bloodPrice(sp) * (1 + j.trait().def().numOr("price", 0) * 0.5) + flat; // 피의 대가: 맞을 때 체력 50% (회복은 뒤)
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "헝거 런지 2.4 + 통째로 삼킴 " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(JobTraits15.devoured(sp) == 1 && RpgJobTests.close(JobTraits15.hunger(sp), 12, 1e-9), "devoured once · hunger 0 + 12: " + JobTraits15.hunger(sp));
-            h.assertTrue(RpgJobTests.close(sp.getHealth() - mark[0], RpgHealth.maxOf(sp) * 0.06, 0.05), "devour heals 6%: " + (sp.getHealth() - mark[0]));
-            h.assertTrue(sp.distanceTo(z.get(0)) < 2.6 && z.get(0).hasEffect(MobEffects.SLOWNESS), "lunged to it · stunned: " + sp.distanceTo(z.get(0)));
+            double want = RpgJobTests.expected(sp, j, j.skill(1), 2.4);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "섀도 스텝 " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(sp.getZ() > z.get(0).getZ() + 0.5 && sp.distanceTo(z.get(0)) < 2.6, "behind it: " + (sp.getZ() - z.get(0).getZ()) + " · " + sp.distanceTo(z.get(0)));
+            h.assertTrue(z.get(0).hasEffect(MobEffects.SLOWNESS) && sp.getHealth() >= mark[0] - 1e-3, "stunned · no HP paid");
         }));
-        // 피스트: 앞 2.5칸 · 왼쪽 앞 · 왼쪽 멀리 과녁 (밀 수 없음 · 둘레 6칸 안 · 물어뜯는 곳에서 3칸 밖) — 6 에 셋 다 2.4 (물기가 아님) → 16 에 방패 앞 3칸 안 둘 4.8
-        // (굶주림 + 24). 시험 자리는 x 8 · z 8 칸부터 벽 (CI 42231783040: 오른쪽 (4, 2) 과녁이 벽 속에서 숨막힘 피해 1 만 받았음)
+        // 그래비티 웰: 앞 2.5칸 (겨눔 — 가운데) · 왼쪽 앞 (가운데에서 1.8칸) · 왼쪽 멀리 (4.3칸 — 둘레 6칸 안 · 가운데 3칸 (+ 몸 여유 0.8) 밖) 과녁 — 지금 체력 15% (일식 + 30) →
+        // 6 · 16 · 26 에 셋 다 0.8 → 38 에 가까운 둘 4.8 (큰 숫자). 시험 자리는 x 8 · z 8 칸부터 벽
         steps.add(new RpgJobTests.Step(4, () -> {
             for (Husk x : z) x.discard();
             z.clear();
             home(h, sp);
             z.add(dummy(h, 0, 2.5));
             z.add(dummy(h, -1.5, 3.5));
-            z.add(dummy(h, -3.0, 4.8));
+            z.add(dummy(h, -3.5, 5.0));
             RpgJobTests.clearStrays(h, z.get(0), z.get(1), z.get(2));
-            JobTraits15.setHunger(sp, 0);
+            JobTraits15.testClear(sp);
+            sp.setHealth(sp.getMaxHealth());
             mark[0] = sp.getHealth();
-            h.assertTrue(JobSkills.press(sp, 2), "피스트 cast");
-            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.15, 0.05), "feast feeds 15% of my HP: " + (mark[0] - sp.getHealth()));
+            h.assertTrue(JobSkills.press(sp, 2), "그래비티 웰 cast");
+            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.15, 0.05), "well feeds 15% of my HP: " + (mark[0] - sp.getHealth()));
+            h.assertTrue(RpgJobTests.close(JobTraits15.eclipse(sp), 30, 0.05), "paid 15% → eclipse 30: " + JobTraits15.eclipse(sp));
         }));
-        steps.add(new RpgJobTests.Step(8, () -> {
+        steps.add(new RpgJobTests.Step(28, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(2), 2.4);
-            for (Husk x : z) h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "피스트 검은 혀 " + TestDummies.dealt(x) + " vs " + want);
-            h.assertTrue(JobTraits15.hunger(sp) == 0, "the tongues are not bites: " + JobTraits15.hunger(sp));
+            for (Husk x : z) h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "그래비티 웰 끌어당김 0.8 × 3 " + TestDummies.dealt(x) + " vs " + want);
         }));
-        steps.add(new RpgJobTests.Step(10, () -> {
+        steps.add(new RpgJobTests.Step(12, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(2), 7.2);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want) && RpgJobTests.near(TestDummies.dealt(z.get(1)), want), "피스트 (2.4 + 물기 4.8) "
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want) && RpgJobTests.near(TestDummies.dealt(z.get(1)), want), "그래비티 웰 (2.4 + 짓뭉갬 4.8) "
                     + TestDummies.dealt(z.get(0)) + " / " + TestDummies.dealt(z.get(1)) + " vs " + want);
             double far = RpgJobTests.expected(sp, j, j.skill(2), 2.4);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(2)), far), "the far one is not bitten " + TestDummies.dealt(z.get(2)));
-            h.assertTrue(RpgJobTests.close(JobTraits15.hunger(sp), 24, 1e-9), "two bitten → hunger 24: " + JobTraits15.hunger(sp));
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(2)), far), "the far one is not crushed " + TestDummies.dealt(z.get(2)));
         }));
-        // 언홀리 프렌지: 2026-12-23 지금 체력 50% 를 먹여 깨움 (최대 체력 20% 바닥) → 태세 — 공격 속도 × 1.3 → 방패 평타 = 평타 + 위력 × 0.8 · 굶주림 4 × 3
+        // 블랙 선: 지금 체력 50% (최대 체력 20% 바닥) → 일식 가득 · 태세 — 망치 평타 = 평타 + 위력 × 0.8 (검은 불꽃) · 준 피해 12% 흡혈 · 공격 속도 그대로
         steps.add(new RpgJobTests.Step(4, () -> {
             for (Husk x : z) x.discard();
             z.clear();
             home(h, sp);
             z.add(dummy(h, 0, 2.0));
             RpgJobTests.clearStrays(h, z.get(0));
-            JobTraits15.setHunger(sp, 0);
+            JobTraits15.testClear(sp);
             mark[1] = RpgCombat.attackSpeed.applyAsDouble(sp);
             sp.setHealth(sp.getMaxHealth());
             mark[0] = sp.getHealth();
-            h.assertTrue(JobSkills.press(sp, 3), "언홀리 프렌지 cast");
-            h.assertTrue(JobTraits.stanceOn(sp, "darkknight_frenzy"), "frenzy: stance");
-            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.5, 0.05), "frenzy feeds 50% of my HP: " + (mark[0] - sp.getHealth()));
-            double after = RpgCombat.attackSpeed.applyAsDouble(sp);
-            h.assertTrue(Math.abs(after / mark[1] - 1.3) < 1e-6, "frenzy attack speed ×1.3: " + mark[1] + " → " + after);
+            h.assertTrue(JobSkills.press(sp, 3), "블랙 선 cast");
+            h.assertTrue(JobTraits.stanceOn(sp, "darkknight_frenzy") && RpgCombat.isSteadfast(sp), "black sun: stance · steadfast");
+            h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.5, 0.05), "black sun feeds 50% of my HP: " + (mark[0] - sp.getHealth()));
+            h.assertTrue(RpgJobTests.close(JobTraits15.eclipse(sp), 100, 1e-6), "paid 50% → eclipse full: " + JobTraits15.eclipse(sp));
+            h.assertTrue(Math.abs(RpgCombat.attackSpeed.applyAsDouble(sp) / mark[1] - 1) < 1e-6, "attack speed unchanged");
         }));
         steps.add(new RpgJobTests.Step(4, () -> {
             RpgCombat.forceCrit = false;
             mark[2] = TestDummies.dealt(z.get(0));
+            mark[0] = sp.getHealth();
+            double want = RpgJobTests.basic(sp, w) + raw(sp, j, 0.8);
             sp.attack(z.get(0));
             double got = TestDummies.dealt(z.get(0)) - mark[2];
-            double want = RpgJobTests.basic(sp, w) + raw(sp, j, 0.8);
-            h.assertTrue(RpgJobTests.near(got, want), "frenzy bite: basic + power × 0.8 " + got + " vs " + want);
-            h.assertTrue(RpgJobTests.close(JobTraits15.hunger(sp), 12, 1e-9), "frenzy basic hunger 4 × 3: " + JobTraits15.hunger(sp));
-            // 프렌지에 낸 피 50% 만큼 (2026-12-19 7판 price 0.2 → 50% 를 잃으면 ×1.1)
+            h.assertTrue(RpgJobTests.near(got, want), "black flame: basic + power × 0.8 " + got + " vs " + want);
+            h.assertTrue(sp.getHealth() - mark[0] >= got * 0.12 - 1e-3, "lifesteal 12%: " + (sp.getHealth() - mark[0]) + " of " + got);
+            // 일식 100 = 주는 피해 +10% · 블랙 선에 낸 피 50% 만큼 피의 대가 (2026-12-19 7판 price 0.2 → 50% 를 잃으면 ×1.1)
             h.assertTrue(JobTraits14.bloodPrice(sp) > 1 + j.trait().def().numOr("price", 0) * 0.1, "the paid blood raises the price: " + JobTraits14.bloodPrice(sp));
         }));
-        // 어비설 메이: 3칸 앞 과녁 (겨눔 — 가운데) · 그 왼쪽 앞 과녁 (둘레 4칸 안) · 왼쪽 뒤 멀리 과녁 (가운데에서 5.7칸 — 혀가 닿는 6칸 안 · 터뜨림 4.5칸 (+ 0.5) 밖, 밀 수
-        // 없어 끌려오지 못함 · 벽 안) → 26 에 8 · 기절 → 44 에 24
+        // 이클립스 폴: 3칸 앞 과녁 (겨눔 — 가운데) · 그 왼쪽 앞 (가운데 4칸 안) · 왼쪽 뒤 멀리 (가운데에서 5.7칸 — 둘레 7칸 안 · 가운데 4칸 (+ 0.5) 밖) — 일식 50 을 모두 써서
+        // × 1.15 → 30 에 가까운 둘 8 · 기절 → 46 에 셋 다 24
         steps.add(new RpgJobTests.Step(4, () -> {
             JobSystem.setJob(sp, "darkknight");
             for (Husk x : z) x.discard();
@@ -3470,23 +3461,28 @@ public final class RpgJobAdvanceTests {
             z.add(dummy(h, -2.0, 3.5));
             z.add(dummy(h, -4.0, -1.0));
             RpgJobTests.clearStrays(h, z.get(0), z.get(1), z.get(2));
-            JobTraits15.setHunger(sp, 0);
+            JobTraits15.testClear(sp);
+            JobTraits15.setEclipse(sp, 50);
+            sp.setHealth(sp.getMaxHealth());
             JobSkills.resetCooldowns(sp);
-            h.assertTrue(JobSkills.press(sp, 4), "어비설 메이 cast");
+            h.assertTrue(JobSkills.press(sp, 4), "이클립스 폴 cast");
+            h.assertTrue(JobTraits15.eclipse(sp) == 0, "the eclipse is spent: " + JobTraits15.eclipse(sp));
         }));
-        steps.add(new RpgJobTests.Step(24, () -> h.assertTrue(TestDummies.dealt(z.get(0)) == 0, "nothing before the maw rises (26)")));
+        steps.add(new RpgJobTests.Step(28, () -> h.assertTrue(TestDummies.dealt(z.get(0)) == 0, "nothing before the sun lands (30)")));
         steps.add(new RpgJobTests.Step(4, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(4), 8);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want) && RpgJobTests.near(TestDummies.dealt(z.get(1)), want), "어비설 메이 삼킴 "
+            double amp = 1 + j.skill(4).num("gaugeAmp", 0) * 0.5;
+            double want = RpgJobTests.expected(sp, j, j.skill(4), 8) * amp;
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want) && RpgJobTests.near(TestDummies.dealt(z.get(1)), want), "이클립스 폴 닿음 (× 1.15) "
                     + TestDummies.dealt(z.get(0)) + " / " + TestDummies.dealt(z.get(1)) + " vs " + want);
-            h.assertTrue(TestDummies.dealt(z.get(2)) == 0 && z.get(0).hasEffect(MobEffects.SLOWNESS), "outside the core not swallowed · the swallowed are stunned");
+            h.assertTrue(TestDummies.dealt(z.get(2)) == 0 && z.get(0).hasEffect(MobEffects.SLOWNESS), "outside the core untouched · the landed-on are stunned");
         }));
         steps.add(new RpgJobTests.Step(18, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(4), 32);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want) && RpgJobTests.near(TestDummies.dealt(z.get(1)), want), "어비설 메이 (8 + 터뜨림 24) "
+            double amp = 1 + j.skill(4).num("gaugeAmp", 0) * 0.5;
+            double want = RpgJobTests.expected(sp, j, j.skill(4), 32) * amp;
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want) && RpgJobTests.near(TestDummies.dealt(z.get(1)), want), "이클립스 폴 (8 + 터짐 24) "
                     + TestDummies.dealt(z.get(0)) + " / " + TestDummies.dealt(z.get(1)) + " vs " + want);
-            h.assertTrue(TestDummies.dealt(z.get(2)) == 0, "the far one untouched");
-            h.assertTrue(RpgJobTests.close(JobTraits15.hunger(sp), 48, 1e-9), "four bites → hunger 48: " + JobTraits15.hunger(sp));
+            double far = RpgJobTests.expected(sp, j, j.skill(4), 24) * amp;
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(2)), far), "the far one burns in the nova " + TestDummies.dealt(z.get(2)) + " vs " + far);
         }));
         RpgJobTests.chain(h, steps, 0, () -> {
             RpgCombat.forceCrit = null;

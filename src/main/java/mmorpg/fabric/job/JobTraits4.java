@@ -55,6 +55,9 @@ public final class JobTraits4 {
         // 성기사
         /** 게이지: 마지막으로 심판을 찍은 적 */
         UUID target;
+        /** 2026-12-25 팔라딘 「심판의 힘」: 다음 공격 직업 스킬 피해 + (이 틱까지) · 얻은 틱 (그 틱에 나간 스킬은 쓰지 않음) */
+        long empowerUntil = -1;
+        long empowerSet = -1;
         // 사제
         int faith;
         /** 받은 성흔 회복 (숫자는 모아서 1초에 한 번) */
@@ -94,8 +97,18 @@ public final class JobTraits4 {
     /** 철옹성 이동 − (MOVEMENT_SPEED) */
     private static final Identifier BULWARK_SLOW = Mmorpg.id("job_bulwark_slow");
 
+    /** 2026-12-25 팔라딘 크루세이드 (태세 id — 예전 수호의 맹세 자리) · 평타에 더한 벼락 몫의 구분 */
+    static final String CRUSADE = "paladin_oath";
+    static final String KEY_CRUSADE = "job_crusade";
+
     static void init() {
         RpgCombat.addWeaponHitHook(JobTraits4::onWeaponHit);
+        RpgCombat.addScaledBonusHook(JobTraits4::crusadeBonus); // 2026-12-25 크루세이드: 망치 평타에 하늘의 벼락 (평타 × bolt)
+        DamageNumbers.HitHook hit = DamageNumbers.hitHook;
+        DamageNumbers.hitHook = (a, v, d, c) -> {
+            hit.hit(a, v, d, c);
+            crusadeSteal(a, v, d);
+        };
         java.util.function.ToDoubleFunction<LivingEntity> tm = RpgCombat.takenMult;
         RpgCombat.takenMult = e -> tm.applyAsDouble(e) * judgedMult(e);
         java.util.function.ToDoubleBiFunction<ServerPlayer, DamageSource> sr = RpgHealth.sourceReduce;
@@ -306,9 +319,16 @@ public final class JobTraits4 {
         }
     }
 
-    /** 심판의 벼락: 일반 적은 stun 틱 기절 (머리 위 별) · 보스는 bossFor 틱 받는 피해 + bossTaken */
+    /**
+     * 심판의 벼락: 일반 적은 stun 틱 기절 (머리 위 별) · 보스는 bossFor 틱 받는 피해 + bossTaken (썬더로드). 2026-12-25 팔라딘 (브루저 — 스킬셋 다시): 낙뢰 피해 (위력 ×
+     * bolt · 마법) · 보스 아닌 적 stun 틱 기절 · 나는 「심판의 힘」 (empowerFor 틱 안의 다음 공격 직업 스킬 피해 + empower)
+     */
     private static void verdict(ServerPlayer sp, LivingEntity e, Jobs.Job j) {
         if (!(e.level() instanceof ServerLevel level)) return;
+        if ("paladin".equals(j.id())) {
+            paladinVerdict(sp, e, j, level);
+            return;
+        }
         Vec3 g = e.position();
         JobFx.thunder(level, g, 9 + e.getBbHeight(), j, 0.45, Opt.empty());
         JobFx.volt(level, V.up(g, 0.08), 1.2 + Kit.bodyPad(e), j, 0.45, Opt.empty());
@@ -325,6 +345,81 @@ public final class JobTraits4 {
             JobFx.stunStars(e, j, t);
         }
         if (JobTraits13.TL.equals(j.id())) JobTraits13.thunderVerdict(sp, e, j); // 0.51.0 썬더로드: 갈라지는 벼락 · 아군 보호막
+    }
+
+    /**
+     * 2026-12-25 팔라딘의 심판: 다 찬 심판 (머리 위 번개 다섯 · 소리) · 기절 → 낙뢰 (위력 × bolt · 마법 — 방금 맞은 적의 무적 시간이 끝나면, 큰 벼락 · 번개 고리 · 터짐) ·
+     * 「심판의 힘」 (손의 금빛 · 소리 · 글자)
+     */
+    private static void paladinVerdict(ServerPlayer sp, LivingEntity e, Jobs.Job j, ServerLevel level) {
+        int max = j.trait() == null ? 5 : Math.max(1, j.trait().max());
+        judgeFx(level, sp, e, j, max, true);
+        SkillFx.play(level, "block.beacon.power_select", Kit.bodyPoint(e), 1.8, 0.6);
+        stun(e, j, (int) trait(j, "stun", 10));
+        JobKit.strike(sp, e, j, JobSystem.power(sp, j), trait(j, "bolt", 1.0), true, false, RuneKit.lifeToken(sp), 0, d -> {
+            if (!(e.level() instanceof ServerLevel el)) return;
+            Vec3 g = e.position();
+            Opt o = Opt.of("vel", RuneKit.entVel(e));
+            JobFx.thunder(el, g, 11 + e.getBbHeight(), j, 0.5, o);
+            JobFx.thunder(el, V.add(g, new Vec3(0.3, 0, -0.2), 1), 9 + e.getBbHeight(), j, 0.35, o.with("alpha", 0.8));
+            JobFx.volt(el, V.up(g, 0.08), 1.6 + Kit.bodyPad(e), j, 0.5, o);
+            JobFx.burst(el, Kit.bodyPoint(e), 1.1 + Kit.bodyPad(e) * 0.5, j, 0.35, o);
+            RuneKit.novaRing(el, g, 0.6, 2.4, JobKit.glow(j), JobKit.core(j), Opt.of("life", 0.4));
+            SkillFx.sparks(el, Kit.bodyPoint(e), JobKit.glow(j), 14, 6);
+            SkillFx.play(el, "entity.lightning_bolt.impact", g, 1.1, 0.9);
+            SkillFx.play(el, "item.trident.thunder", g, 1.3, 0.45);
+        });
+        State st = of(sp);
+        boolean fresh = st.empowerUntil < Tasks.now();
+        st.empowerUntil = Tasks.now() + (long) trait(j, "empowerFor", 160);
+        st.empowerSet = Tasks.now();
+        if (fresh) {
+            RuneKit.Hand h = RuneKit.handOf(sp);
+            JobFx.burst(sp.level(), V.up(h.hand(), 0.2), 0.5, j, 0.25, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
+            JobFx.eyeRing(sp, j, 2.4, 0.7, 0.35);
+            SkillFx.play(sp.level(), "block.amethyst_block.chime", sp.position(), 1.5, 0.7);
+            JobSystem.note(sp, "§e심판의 힘 §7— 다음 공격 스킬 +" + Math.round(trait(j, "empower", 0.2) * 100) + "%");
+        }
+    }
+
+    /** 「심판의 힘」 이 남았는지 (시험) */
+    public static boolean empowered(ServerPlayer sp) {
+        State st = STATES.get(sp.getUUID());
+        return st != null && st.empowerUntil >= Tasks.now();
+    }
+
+    /** 이번 직업 스킬에 쓸 수 있는 「심판의 힘」 (얻은 그 틱에 나간 스킬은 빼고) */
+    private static boolean empowerReady(ServerPlayer sp) {
+        State st = STATES.get(sp.getUUID());
+        return st != null && st.empowerUntil >= Tasks.now() && st.empowerSet < Tasks.now();
+    }
+
+    /** 크루세이드 동안 망치 평타에 더함: 하늘의 벼락 (평타 × bolt) */
+    private static RpgCombat.Bonus crusadeBonus(ServerPlayer sp, LivingEntity victim, Weapon w, double dmg) {
+        if (w == null || !"hammer".equals(w.type()) || !(dmg > 0) || !JobTraits.stanceOn(sp, CRUSADE)) return null;
+        Jobs.Job j = jobIf(sp, "paladin");
+        Jobs.Skill k = j == null ? null : j.skill(CRUSADE);
+        if (k == null || !k.def().has("bolt")) return null;
+        return new RpgCombat.Bonus(dmg * k.num("bolt", 0.5), "", KEY_CRUSADE, DamageNumbers.Style.JOB, null, JobKit.grad(j));
+    }
+
+    /** DamageNumbers.hitHook: 크루세이드 동안 들어간 피해 × steal 회복 (나에게) */
+    private static void crusadeSteal(Entity a, LivingEntity v, double dealt) {
+        if (!(a instanceof ServerPlayer sp) || v == null || v == sp || !(dealt > 0) || v instanceof net.minecraft.world.entity.player.Player
+                || !JobTraits.stanceOn(sp, CRUSADE)) return;
+        Jobs.Job j = jobIf(sp, "paladin");
+        Jobs.Skill k = j == null ? null : j.skill(CRUSADE);
+        double amount = k == null ? 0 : dealt * k.num("steal", 0);
+        if (!(amount > 0) || sp.getHealth() >= sp.getMaxHealth()) return;
+        int prev = Tasks.actor(-1);
+        try {
+            heal(sp, amount);
+        } finally {
+            Tasks.actor(prev);
+        }
+        if (RuneKit.fxQuota("paladinSteal", 4) && v.level() instanceof ServerLevel level) {
+            JobFx.soulFly(level, Kit.bodyPoint(v), V.up(sp.position(), 1.1), 9 + Kit.rand() * 3, 0.16, JobKit.glow(j), JobKit.core(j), Opt.empty());
+        }
     }
 
     /** 기절 (스킬 — 보스 제외): ticks 동안 + 머리 위 별 */
@@ -350,7 +445,8 @@ public final class JobTraits4 {
             double r = trait(j, "auraRadius", 6);
             if (o.distanceToSqr(p) > r * r || !holdsHammer(o)) continue;
             Jobs.Skill oath = skill(j, "paladin_oath");
-            double a = JobTraits.stanceOn(o, "paladin_oath") && oath != null ? oath.num("aura", 0.15) : trait(j, "aura", 0.05);
+            // 2026-12-25 팔라딘 (브루저) 은 오라 없음 (trait aura 0 · 크루세이드에 aura 없음) — 썬더로드는 제 특성 값
+            double a = JobTraits.stanceOn(o, "paladin_oath") && oath != null && oath.def().has("aura") ? oath.num("aura", 0.15) : trait(j, "aura", 0.05);
             best = Math.max(best, a);
         }
         return best;
@@ -410,6 +506,7 @@ public final class JobTraits4 {
 
     /** 이번 시전의 위력 배율 (JobSystem): 사제 줄기의 공격 직업 스킬 (배율 합 &gt; 0) 이면 1 + per × 신앙 */
     static double castMult(ServerPlayer sp, Jobs.Job j, Jobs.Skill k) {
+        if (j != null && "paladin".equals(j.id()) && k != null && k.total() > 0) return empowerReady(sp) ? 1 + trait(j, "empower", 0.2) : 1; // 2026-12-25 「심판의 힘」
         if (!priestLine(j) || k == null || !(k.total() > 0)) return 1;
         State st = STATES.get(sp.getUUID());
         return st == null || st.faith <= 0 ? 1 : 1 + trait(j, "per", 0.1) * st.faith;
@@ -417,6 +514,16 @@ public final class JobTraits4 {
 
     /** 직업 스킬이 나감 (JobSystem): 사제 — 공격 스킬은 신앙을 모두 씀, 회복 · 보호막 스킬은 +1 (손에 작은 십자) */
     static void castCommit(ServerPlayer sp, Jobs.Job j, Jobs.Skill k) {
+        if (j != null && "paladin".equals(j.id()) && k != null && k.total() > 0) {
+            // 2026-12-25 「심판의 힘」 을 씀 (공격 직업 스킬이 나감)
+            State st = STATES.get(sp.getUUID());
+            if (empowerReady(sp)) {
+                st.empowerUntil = -1;
+                RuneKit.Hand h = RuneKit.handOf(sp);
+                SkillFx.sparks(sp.level(), V.up(h.hand(), 0.2), JobKit.core(j), 10, 4);
+            }
+            return;
+        }
         if (!priestLine(j) || k == null) return;
         State st = of(sp);
         if (k.total() > 0) st.faith = 0;
@@ -669,12 +776,36 @@ public final class JobTraits4 {
     private static void onWeaponHit(ServerPlayer sp, LivingEntity victim, Weapon w, RpgCombat.WeaponBonus bonus) {
         if (w == null || victim == null || !"hammer".equals(w.type())) return;
         Jobs.Job j = paladinIf(sp); // 0.51.0 썬더로드도
-        if (j != null) judge(sp, victim, j, 1);
+        if (j == null) return;
+        judge(sp, victim, j, 1);
+        // 2026-12-25 크루세이드: 하늘에서 그 적에게 벼락 (평타 × bolt 는 crusadeBonus) · 심판 + judge 더
+        if (!"paladin".equals(j.id()) || !JobTraits.stanceOn(sp, CRUSADE) || !(victim.level() instanceof ServerLevel level)) return;
+        Jobs.Skill k = skill(j, CRUSADE);
+        if (k == null || !k.def().has("bolt")) return;
+        if (victim.isAlive() && !victim.isRemoved()) judge(sp, victim, j, (int) k.num("judge", 1));
+        ElementSystem.apply(sp, victim, Jobs.element(k), JobSystem.power(sp, j), true, false);
+        Vec3 g = victim.position();
+        JobFx.thunder(level, g, 8 + victim.getBbHeight(), j, 0.32, Opt.of("vel", RuneKit.entVel(victim)));
+        JobFx.volt(level, V.up(g, 0.08), 0.9 + Kit.bodyPad(victim) * 0.5, j, 0.3, Opt.of("vel", RuneKit.entVel(victim)));
+        SkillFx.sparks(level, Kit.bodyPoint(victim), JobKit.core(j), 6, 4);
+        if (RuneKit.fxQuota("palCrusade" + sp.getId(), 1)) SkillFx.play(level, "entity.lightning_bolt.impact", g, 1.5, 0.4);
     }
 
     /** 사람마다 (JobTraits 가 4틱마다): 수호의 맹세 회복 (1초마다) */
     static void tick(ServerPlayer sp, Jobs.Job j, long now) {
-        if (j.id().equals("paladin") && now % 20 == 0 && JobTraits.stanceOn(sp, "paladin_oath")) oathRegen(sp, j);
+        if (j.id().equals("paladin") && now % 20 == 0 && JobTraits.stanceOn(sp, "paladin_oath")) {
+            Jobs.Skill k = skill(j, "paladin_oath");
+            if (k != null && k.def().has("regen")) oathRegen(sp, j);
+        }
+        // 2026-12-25 「심판의 힘」: 손에 이는 금빛 (8틱마다)
+        if (j.id().equals("paladin") && now % 8 == 0) {
+            State st = STATES.get(sp.getUUID());
+            if (st != null && st.empowerUntil >= now && !sp.isSpectator()) {
+                RuneKit.Hand h = RuneKit.handOf(sp);
+                SkillFx.fx(sp.level(), "rpg:arrow_spark", V.up(h.hand(), 0.15), Opt.of("dir", V.UP, "speed", 1.4, "size", 0.14, "grow", 0.6, "life", 0.4, "color",
+                        JobKit.core(j), "alpha", 0.95));
+            }
+        }
     }
 
     /** 서버 틱마다 (JobTraits): 머리 위 심판 · 성흔 다시 그림 (16틱마다), 수호 돌입 사슬 (4틱마다), 성흔 회복 숫자 (1초마다), 끝난 것 지움 */
@@ -765,13 +896,16 @@ public final class JobTraits4 {
     static boolean stanceFx(ServerPlayer sp, Jobs.Job j, String stance) {
         ServerLevel level = sp.level();
         if (stance.equals("paladin_oath")) {
-            // 등 뒤 빛의 날개 (주인마다 하나 — 다시 그릴 때 앞 그림을 바꿈) · 몸의 금빛 (JobTraits aura) · 3초마다 발밑 오라 범위
+            // 2026-12-25 크루세이드: 등 뒤 빛의 날개 (주인마다 하나 — 다시 그릴 때 앞 그림을 바꿈) · 몸의 금빛 (JobTraits aura) · 망치에 감기는 번개 · 2초마다 발밑 번개 고리
             JobFx.wing(level, wingAt(sp), Kit.facingOf(sp), 1.5, j, 0.6, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp), "alpha", 0.7, "coreAlpha", 0.8, "solo",
                     3.0, "phase", (double) ((Tasks.now() / 4) % JobFx.WING)));
-            if (Tasks.now() % 48 == 0) {
-                Jobs.Skill k = skill(j, "paladin_oath");
-                JobFx.ring(level, V.up(sp.position(), 0.06), k == null ? 6 : k.num("radius", 6), j, false, 0.6, Opt.of("alpha", 0.5, "vel", RuneKit.bodyVel(sp)));
-            }
+            RuneKit.Hand h = RuneKit.handOf(sp);
+            Vec3 head = V.up(V.add(h.hand(), h.f(), 0.35), 0.35);
+            JobFx.arc(level, V.add(head, new Vec3((Kit.rand() - 0.5) * 0.6, 0.5, (Kit.rand() - 0.5) * 0.6), 1), head, JobKit.glow(j), JobKit.core(j), 0.2, JobFx.hide1p(sp)
+                    .with("vel", RuneKit.bodyVel(sp)));
+            SkillFx.fx(level, "rpg:arrow_spark", head, Opt.of("dir", V.UP, "speed", 1.5, "size", 0.13, "grow", 0.6, "life", 0.35, "color", JobKit.core(j), "alpha",
+                    0.95));
+            if (Tasks.now() % 40 == 0) JobFx.volt(level, V.up(sp.position(), 0.08), 1.6, j, 0.4, Opt.of("vel", RuneKit.bodyVel(sp), "alpha", 0.8));
             return true;
         }
         if (stance.equals("guardian_bulwark")) {

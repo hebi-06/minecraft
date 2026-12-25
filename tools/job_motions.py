@@ -95,10 +95,13 @@ AIR = {
     "jb_reaper_ult": [(2, 14, "float")],
     "jb_reaper_ult_drain": [(0, 10, "float")],
     "jb_reaper_ult_close": [(0, 2, "float")],
-    "jb_paladin_smite": [(1, 5, "tuck"), (6, 9, "land")],
-    "jb_paladin_quake": [(2, 8, "hop"), (12, 18, "hop")],
-    "jb_paladin_ult": [(3, 18, "tuck")],
-    "jb_paladin_ult_smash": [(0, 3, "tuck")],
+    # 2026-12-25 팔라딘 새 스킬셋: 썬더 콤보 (걸어 나가며 세 번 — 걸음 다리를 끔) · 라이트닝 러시 (4 ~ 13 뛰어올랐다 내려찍음) · 썬더 크로스 (0 ~ 6 제자리 뜀) ·
+    # 성뢰의 십자가 (땅에 선 채 — 무릎 꿇음)
+    "jb_paladin_smite": [],
+    "jb_paladin_charge": [(5, 12, "tuck")],
+    "jb_paladin_charge_slam": [(0, 3, "tuck"), (4, 7, "land")],
+    "jb_paladin_quake": [(0, 5, "hop"), (6, 9, "land")],
+    "jb_paladin_ult": [],
     "jb_priest_ult": [(3, 18, "float")],
     "jb_priest_ult_toll": [(0, 16, "float")],
     "jb_guardian_bash": [],
@@ -141,7 +144,9 @@ AIR = {
     # 소울본드 · 에버블룸의 긴 동작은 걸으며 쓰므로 걸음 다리를 둠. 2026-12-23 워록 리메이크: 크로스 · 윙 · 체인 · 창세록은 softLegs 끔, 생귄 레인은 움직이며 씀
     # 0.51.0 다크 나이트 (2026-11-06 다시 — 타락한 흑기사): 헝거 런지 (짐승처럼 엎드려 내달림 — 제 다리) 는 걸음 다리를 끔. 배시 · 무릎 꿇음 · 내디딤 · 웅크림
     # (job_motions_n 의 softLegs) 도 걸음 다리를 끔 (2026-11-28 피닉스 가드 윙 커버는 지움)
-    "jb_darkknight_lunge": [],
+    # 2026-12-25 일식 기사: 섀도 스텝 (0 ~ 2 웅크려 가라앉음 — 제 다리 · 2 ~ 7 등 뒤에서 뛰어오름) · 이클립스 폴 내리꽂음 (웅크림 — 제 다리)
+    "jb_darkknight_lunge": [(3, 7, "tuck")],
+    "jb_darkknight_ult_slam": [],
     # 2026-11-28 자이언트 슬레이어 · 이그드라실 워든 (job_motions_o): 퀘이크 리프 (1.6 ~ 12 뛰어올라 떨어짐 — 제 다리) · 오크 램 (0 ~ 3 방패를 앞세워 내달림 — 제
     # 다리) 은 걸음 다리를 끔. 나머지 내디딤 · 웅크림 · 무릎 꿇음도 softLegs 끔 — 월드 트리 포트리스의 버팀 (34 틱) 은 걸으며 쓸 수 있게 걸음 다리를 둠
     "jb_giantslayer_leap": [],

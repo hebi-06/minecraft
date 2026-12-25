@@ -176,8 +176,9 @@ public final class StatRolesTest {
         check(near(rawJob(mg, stats(0, 0, 125, 0)), 42) && near(rawJob(sb, stats(0, 0, 125, 0)), 42), "mage · spellblade int 2%");
 
         // 평타의 스탯: 직업 무기면 직업 계수 스탯, 아니면 무기 종류의 스탯 (완드 · 홀 · 마검 마력, 방패 체력, 나머지 힘 — 2026-12-25 망치는 힘)
-        check(StatRoles.basicStat(shield, gu).equals("vit") && StatRoles.basicStat(shield, dk).equals("str") && StatRoles.basicStat(shield, null).equals("vit")
-                && StatRoles.basicStat(shield, sw).equals("vit"), "shield basic stat");
+        // 2026-12-25 다크 나이트는 망치 (팔라딘의 반전 — 사용자 카드 "망치"): 방패는 직업 무기가 아니라 무기 종류의 체력
+        check(StatRoles.basicStat(shield, gu).equals("vit") && StatRoles.basicStat(shield, dk).equals("vit") && StatRoles.basicStat(hammer, dk).equals("str")
+                && StatRoles.basicStat(shield, null).equals("vit") && StatRoles.basicStat(shield, sw).equals("vit"), "shield basic stat");
         check(StatRoles.basicStat(scepter, pr).equals("int") && StatRoles.basicStat(scepter, wl).equals("int") && StatRoles.basicStat(scepter, null).equals("int"), "scepter basic stat");
         check(StatRoles.basicStat(sword, sb).equals("int") && StatRoles.basicStat(sword, sw).equals("str") && StatRoles.basicStat(sword, null).equals("str")
                 && StatRoles.basicStat(sword, mg).equals("str"), "sword basic stat");
@@ -186,8 +187,8 @@ public final class StatRolesTest {
         // 배율: 1포인트당 = 무기 종류의 perPoint (방패 · 망치 0.5% — 예전 체력 계수 그대로) 또는 계수 (힘 · 체력 1.5%, 마력 2%)
         double sh = shield.typeDef().num("perPoint");
         check(near(sh, 0.005) && near(Combat.statMultiplier(stats(0, 0, 0, 125), shield, gu), 1 + 125 * sh)
-                && near(Combat.statMultiplier(stats(125, 0, 0, 0), shield, dk), 1 + 125 * sh) && near(Combat.statMultiplier(stats(0, 0, 0, 125), shield, dk), 1),
-                "shield: guardian vit · darkknight str × 0.5%");
+                && near(Combat.statMultiplier(stats(125, 0, 0, 0), hammer, dk), 1 + 125 * 0.015) && near(Combat.statMultiplier(stats(0, 0, 0, 125), hammer, dk), 1),
+                "shield: guardian vit × 0.5% · darkknight hammer str 1.5%");
         check(near(Combat.statMultiplier(stats(0, 0, 125, 0), sword, sb), 3.5) && near(Combat.statMultiplier(stats(125, 0, 0, 0), sword, sb), 1)
                 && near(Combat.statMultiplier(stats(125, 0, 0, 0), sword, sw), 1 + 125 * 0.015), "sword: spellblade int 2% · swordsman str 1.5%");
         check(near(Combat.statMultiplier(stats(105, 20, 0, 0), dagger, as), 1 + 105 * 0.015) && near(Combat.statMultiplier(stats(0, 125, 0, 0), dagger, as), 1),

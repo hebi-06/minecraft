@@ -209,83 +209,103 @@ def paladin_back(A, B):
     return backdrop(mix(B, (4, 8, 26), 0.86), mix(B, (40, 56, 120), 0.5))
 
 
+def swing_arc(cx, cy, r, w, a0, a1):
+    """휘두른 자국 (초승달 — 끝이 가늘어짐)"""
+    m = mask()
+    crescent(m, cx, cy, r, w, a0, a1)
+    return m
+
+
+def ground_ellipse(cx, cy, rx, ry):
+    m = mask()
+    d = ImageDraw.Draw(m)
+    d.ellipse([P(cx - rx, cy - ry), P(cx + rx, cy + ry)], fill=255)
+    return m
+
+
 def paladin_smite(A, B):
-    # 내려친 망치 (머리가 아래왼쪽) · 위오른쪽에서 맞은 자리로 떨어지는 벼락 · 땅의 번쩍 · 부채꼴 충격 줄
-    ham, hd = hammer_layers(A, B, 10.5, 21.0, -45, head_w=12.0, head_h=7.0, handle=12.5, shaft=1.8)
-    bl = bolt_mask(27.0, 0.5, 15.5, 25.0, 1.6, 5, 2.4)
+    # 2026-12-25 썬더 콤보: 망치 3연타 — 내려찍은 자국 (왼쪽) · 옆으로 휘두른 자국 (가운데) · 올려친 망치 (머리가 오른쪽 위) 와 크게 솟는 자국, 맞힌 자리마다 작은 벼락 셋
+    a1 = swing_arc(9.0, 12.0, 8.0, 2.0, 200, 290)
+    a2 = swing_arc(16.0, 17.0, 11.0, 2.4, 120, 200)
+    a3 = swing_arc(15.0, 21.0, 12.5, 3.2, 255, 345)
+    ham, hd = hammer_layers(A, B, 23.5, 7.5, 125, head_w=11.0, head_h=6.5, handle=11.0, shaft=1.7)
+    bolts = lighter(bolt_mask(4.0, 22.0, 6.0, 29.5, 1.1, 3, 1.0, 1), bolt_mask(13.5, 24.0, 12.0, 30.5, 1.1, 3, 1.0, 2),
+                    bolt_mask(28.5, 13.0, 30.0, 20.5, 1.1, 3, 1.0, 1))
     hit = mask()
-    star(hit, 14.0, 27.0, 6.0, 0.15, 0)
-    fan = mask()
-    for a in (-160, -125, -55, -20):
-        r = math.radians(a)
-        line(fan, [(14.0 + math.cos(r) * 7.0, 28.0 + math.sin(r) * 2.2), (14.0 + math.cos(r) * 12.5, 28.0 + math.sin(r) * 3.6)], 0.9)
-    ground = mask()
-    poly(ground, [(1.0, 28.6), (31.0, 28.6), (31.0, 29.8), (1.0, 29.8)])
-    subject = stack(layer(ground, mix(A, (60, 50, 30), 0.6), mix(A, DARK, 0.6)), layer(fan, mix(A, WHITE, 0.4), A), layer(bl, WHITE, mix(B, WHITE, 0.4)), *ham,
-                    layer(hit, WHITE, A))
-    return finish(subject, [glow(bl, B, 1.8, 1.0), glow(hit, A, 2.0, 1.0)], paladin_back(A, B))
+    star(hit, 27.5, 4.5, 4.2, 0.16, 0)
+    nums = mask()
+    for k, (x, y) in enumerate(((3.0, 4.0), (6.0, 4.0), (9.0, 4.0))):
+        disc(nums, x, y, 0.9 + k * 0.25)
+    subject = stack(layer(a1, mix(A, WHITE, 0.55), mix(A, B, 0.4)), layer(a2, mix(A, WHITE, 0.45), A), layer(a3, WHITE, mix(A, WHITE, 0.3), axis=(1, -1)),
+                    layer(bolts, WHITE, mix(B, WHITE, 0.4)), *ham, layer(hit, WHITE, A), layer(nums, WHITE, A))
+    return finish(subject, [glow(a3, A, 1.8, 0.9), glow(bolts, B, 1.4, 1.0), glow(hit, A, 1.8, 1.0)], paladin_back(A, B))
 
 
 def paladin_charge(A, B):
-    # 오른쪽으로 내닫는 연 방패 · 뒤의 금빛 빠른 줄 · 방패 앞 부딪힘 번쩍 · 둘레의 작은 방패 빛 둘
-    lines = mask()
-    for y, x0, x1 in ((9.0, 1.0, 9.0), (15.5, 2.0, 10.5), (22.0, 1.0, 9.0), (27.5, 3.0, 8.5)):
-        line(lines, [(x0, y), (x1, y)], 1.0)
-    ks, outer = kite_layers(A, B, 18.0, 16.5, 13.0, 19.0, 8)
+    # 2026-12-25 라이트닝 러시: 왼쪽에서 내달린 굵은 번개 줄기 (몸이 번개) · 줄기 둘레 잔 번개 · 오른쪽에서 뛰어올라 내려찍는 망치 (머리가 아래) · 땅의 번쩍 · 땅을 긁은 천둥 자국
+    streak = bolt_mask(1.0, 13.0, 19.0, 15.5, 2.2, 6, 1.8, 1)
+    fine = lighter(bolt_mask(2.0, 9.0, 15.0, 11.5, 0.8, 5, 1.2, 2), bolt_mask(3.0, 19.0, 16.0, 18.0, 0.8, 5, 1.2, 1))
+    scorch = mask()
+    line(scorch, [(1.5, 28.0), (18.0, 28.2)], 1.2)
+    line(scorch, [(3.0, 30.0), (16.0, 30.2)], 0.8)
+    ham, hd = hammer_layers(A, B, 24.0, 20.0, -80, head_w=10.5, head_h=6.0, handle=11.0, shaft=1.7)
     hit = mask()
-    star(hit, 28.0, 15.0, 5.0, 0.16, 0)
-    small = mask()
-    for x, y, r in ((6.0, 4.0, 1.8), (27.5, 27.5, 1.8), (28.5, 5.0, 1.3)):
-        star(small, x, y, r)
-    subject = stack(layer(lines, mix(A, WHITE, 0.5), A, None, None, axis=(1, 0)), layer(small, WHITE, A), *ks, layer(hit, WHITE, A))
-    return finish(subject, [glow(outer, A, 1.8, 0.9), glow(hit, A, 1.8, 1.0)], paladin_back(A, B))
+    star(hit, 24.5, 27.0, 6.0, 0.14, 0)
+    subject = stack(layer(scorch, mix(B, WHITE, 0.3), B), layer(fine, WHITE, B), layer(streak, WHITE, mix(B, WHITE, 0.35), axis=(1, 0)), layer(hit, WHITE, A), *ham)
+    return finish(subject, [glow(streak, B, 2.0, 1.0), glow(fine, B, 1.2, 0.8), glow(hit, A, 2.0, 1.0)], paladin_back(A, B))
 
 
 def paladin_quake(A, B):
-    # 땅을 내려친 망치 (머리가 아래 가운데) · 퍼지는 번개 고리 셋 (타원) · 고리 위 작은 벼락
-    rings_ = mask()
-    for rx, ry, w in ((7.5, 2.6, 1.0), (11.5, 3.8, 1.0), (15.0, 5.0, 1.0)):
-        d = ImageDraw.Draw(rings_)
-        d.ellipse([P(16 - rx, 26 - ry), P(16 + rx, 26 + ry)], outline=255, width=int(w * SS))
-    sparks = mask()
-    for x, y in ((4.0, 24.5), (28.0, 25.0), (9.0, 29.5), (24.0, 29.6)):
-        line(sparks, bolt_pts(x, y - 4.0, x, y, 3, 0.9), 0.8)
-    ham, hd = hammer_layers(A, B, 16.0, 21.0, -90, head_w=12.0, head_h=6.5, handle=13.0)
+    # 2026-12-25 썬더 크로스: 땅 (비스듬히 본 타원) 을 찍은 망치 (머리가 아래 가운데) · 땅을 십자로 가르는 번개 균열 넷 (앞뒤는 짧게 — 원근) · 갈래 끝에서 솟는 성뢰
+    ground = ground_ellipse(16.0, 24.0, 14.5, 5.5)
+    cracks = lighter(bolt_mask(16.0, 24.0, 2.0, 24.0, 1.5, 5, 0.9, 1), bolt_mask(16.0, 24.0, 30.0, 24.0, 1.5, 5, 0.9, 2),
+                     bolt_mask(16.0, 24.0, 16.0, 18.8, 1.3, 3, 0.7, 1), bolt_mask(16.0, 24.0, 16.0, 30.5, 1.5, 3, 0.8, 2))
+    rise = lighter(bolt_mask(3.0, 23.5, 4.0, 8.0, 1.2, 4, 1.2, 1), bolt_mask(29.0, 23.5, 28.0, 8.0, 1.2, 4, 1.2, 2),
+                   bolt_mask(16.0, 18.5, 15.0, 3.0, 1.0, 4, 1.0, 1))
+    ham, hd = hammer_layers(A, B, 16.0, 19.5, -90, head_w=10.0, head_h=5.5, handle=9.5, shaft=1.6)
     hit = mask()
-    star(hit, 16.0, 25.5, 4.5, 0.18, 0)
-    subject = stack(layer(rings_, mix(B, WHITE, 0.35), B), layer(sparks, WHITE, B), *ham, layer(hit, WHITE, A))
-    return finish(subject, [glow(rings_, B, 1.6, 1.0), glow(sparks, B, 1.0, 0.8)], paladin_back(A, B))
+    star(hit, 16.0, 24.0, 4.5, 0.18, 45)
+    subject = stack(layer(ground, mix(B, (20, 26, 60), 0.75), mix(B, DARK, 0.8)), layer(cracks, WHITE, mix(B, WHITE, 0.35)), layer(rise, WHITE, mix(A, WHITE, 0.3)),
+                    *ham, layer(hit, WHITE, A))
+    return finish(subject, [glow(cracks, B, 1.8, 1.0), glow(rise, A, 1.6, 0.9), glow(hit, A, 1.6, 1.0)], paladin_back(A, B))
 
 
 def paladin_oath(A, B):
-    # 펼친 빛의 날개 · 가운데 작은 연 방패 · 위의 빛살
-    rays = mask()
-    for a in range(-140, -30, 36):
-        r = math.radians(a)
-        poly(rays, [(16.0, 13.0), (16.0 + math.cos(r - 0.06) * 15, 13.0 + math.sin(r - 0.06) * 15), (16.0 + math.cos(r + 0.06) * 15, 13.0 + math.sin(r + 0.06) * 15)])
-    wings = lighter(wing(14.5, 19.0, -1, 14.0), wing(17.5, 19.0, 1, 14.0))
-    feathers = lighter(wing_lines(14.5, 19.0, -1, 14.0), wing_lines(17.5, 19.0, 1, 14.0))
-    ks, outer = kite_layers(A, B, 16.0, 19.0, 9.0, 12.5)
-    subject = stack(layer(rays, mix(A, WHITE, 0.35), A), layer(wings, WHITE, mix(A, WHITE, 0.45), WHITE, mix(A, DARK, 0.3), axis=(0, 1)),
-                    layer(feathers, mix(A, DARK, 0.15), mix(A, DARK, 0.3)), *ks)
-    return finish(subject, [glow(wings, A, 1.8, 0.9), glow(rays, A, 1.2, 0.6)], paladin_back(A, B))
+    # 2026-12-25 크루세이드: 등 뒤 빛의 날개 · 높이 치켜든 망치 (머리가 위) · 하늘에서 망치로 떨어지는 성뢰 · 머리의 번쩍 · 아래의 금빛 기운
+    wings = lighter(wing(14.0, 21.0, -1, 13.0), wing(18.0, 21.0, 1, 13.0))
+    feathers = lighter(wing_lines(14.0, 21.0, -1, 13.0), wing_lines(18.0, 21.0, 1, 13.0))
+    ham, hd = hammer_layers(A, B, 16.0, 10.5, 90, head_w=11.0, head_h=6.0, handle=14.0, shaft=1.8)
+    bl = bolt_mask(16.5, 0.0, 16.0, 7.0, 1.6, 3, 1.4, 1)
+    side = lighter(bolt_mask(10.5, 10.0, 6.0, 4.0, 0.8, 3, 0.8, 1), bolt_mask(21.5, 10.0, 26.0, 4.0, 0.8, 3, 0.8, 2))
+    hit = mask()
+    star(hit, 16.0, 7.5, 4.5, 0.16, 0)
+    subject = stack(layer(wings, WHITE, mix(A, WHITE, 0.45), WHITE, mix(A, DARK, 0.3), axis=(0, 1)), layer(feathers, mix(A, DARK, 0.15), mix(A, DARK, 0.3)),
+                    *ham, layer(side, WHITE, B), layer(bl, WHITE, mix(B, WHITE, 0.4)), layer(hit, WHITE, A))
+    return finish(subject, [glow(wings, A, 1.8, 0.85), glow(bl, B, 1.6, 1.0), glow(hit, A, 1.8, 1.0)], paladin_back(A, B))
 
 
 def paladin_ult(A, B):
-    # 위의 먹구름 · 내려오는 번개 대망치 (머리가 아래) · 양옆 벼락 · 땅의 큰 번쩍
+    # 2026-12-25 성뢰의 십자가: 땅에서 솟은 거대한 빛의 십자가 (금빛 결정 · 하늘빛 속 · 가운데 고리) · 먹구름에서 십자가로 쏟아지는 번개 셋 · 밑동의 번쩍 · 땅의 금
     cloud = mask()
-    for x, y, r in ((5.0, 4.0, 4.5), (11.0, 3.0, 5.0), (18.0, 3.5, 5.2), (25.0, 3.2, 4.8), (29.5, 5.0, 3.6)):
+    for x, y, r in ((3.0, 2.0, 4.0), (9.0, 1.0, 4.6), (16.0, 0.5, 4.8), (23.0, 1.0, 4.6), (29.0, 2.0, 4.0)):
         disc(cloud, x, y, r)
-    b1 = bolt_mask(5.0, 7.0, 3.0, 26.0, 1.2, 5, 1.6, 2)
-    b2 = bolt_mask(27.0, 7.0, 29.0, 26.0, 1.2, 5, 1.6, 1)
-    ham, hd = hammer_layers(A, B, 16.0, 21.0, -90, head_w=14.0, head_h=7.0, handle=11.0, shaft=1.8)
-    edge = mask()
-    line(edge, bolt_pts(10.0, 19.5, 22.0, 22.5, 4, 1.0), 0.8)
-    hit = mask()
-    star(hit, 16.0, 27.5, 7.5, 0.13, 0)
-    subject = stack(layer(cloud, CLOUD, CLOUD_LO, mix(CLOUD, WHITE, 0.3), None), layer(lighter(b1, b2), WHITE, mix(B, WHITE, 0.4)), layer(hit, WHITE, A), *ham,
-                    layer(edge, WHITE, B))
-    return finish(subject, [glow(lighter(b1, b2), B, 1.6, 1.0), glow(hd, B, 2.2, 1.0), glow(hit, A, 2.0, 1.0)], paladin_back(A, B))
+    body = mask()
+    poly(body, [(14.0, 7.0), (18.0, 7.0), (18.0, 12.0), (24.0, 12.0), (24.0, 15.5), (18.0, 15.5), (18.0, 27.0), (14.0, 27.0), (14.0, 15.5), (8.0, 15.5),
+                (8.0, 12.0), (14.0, 12.0)])
+    core = mask()
+    line(core, [(16.0, 8.5), (16.0, 25.5)], 1.0)
+    line(core, [(9.5, 13.75), (22.5, 13.75)], 1.0)
+    halo = mask()
+    ring(halo, 16.0, 13.75, 5.2, 0.9)
+    bolts = lighter(bolt_mask(6.0, 4.0, 14.0, 9.0, 1.0, 3, 1.0, 1), bolt_mask(26.0, 4.0, 18.0, 9.0, 1.0, 3, 1.0, 2), bolt_mask(16.0, 3.0, 16.0, 7.0, 1.2, 2, 0.6, 1))
+    base = mask()
+    star(base, 16.0, 27.5, 7.0, 0.13, 0)
+    crack = mask()
+    line(crack, [(2.0, 29.5), (8.0, 28.4), (12.0, 29.6), (16.0, 28.5), (20.0, 29.6), (24.0, 28.4), (30.0, 29.5)], 0.9)
+    subject = stack(layer(cloud, CLOUD, CLOUD_LO, mix(CLOUD, WHITE, 0.3), None), layer(crack, mix(A, WHITE, 0.3), A), layer(halo, mix(B, WHITE, 0.4), B),
+                    layer(body, mix(A, WHITE, 0.5), mix(A, (150, 100, 30), 0.3), WHITE, mix(A, DARK, 0.4), axis=(0.4, 1)), layer(core, WHITE, mix(B, WHITE, 0.5)),
+                    layer(bolts, WHITE, mix(B, WHITE, 0.4)), layer(base, WHITE, A))
+    return finish(subject, [glow(body, A, 2.2, 1.0), glow(halo, B, 1.4, 0.9), glow(bolts, B, 1.4, 1.0), glow(base, A, 1.8, 1.0)], paladin_back(A, B))
 
 
 # ------------------------------------------------------------ 사제 (빛: 옅은 금빛 → 초록)

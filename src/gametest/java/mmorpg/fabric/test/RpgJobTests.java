@@ -362,6 +362,16 @@ public final class RpgJobTests {
             h.assertTrue(JobSystem.dropHidden(sp) && "thunderlord".equals(JobSystem.jobOf(sp)), "yggwarden → thunderlord: " + JobSystem.jobOf(sp));
             JobSystem.setJob(sp, "darkknight");
             h.assertTrue(!JobSystem.dropHidden(sp) && "darkknight".equals(JobSystem.jobOf(sp)) && Jobs.baseOf(JobSystem.job(sp)) == Jobs.job("paladin"), "darkknight stays (base paladin)");
+            // 2026-12-25 일식 기사: 다크 나이트의 방패는 한 번 망치로 (들어올 때)
+            mmorpg.fabric.Props.set(sp, "rpg_dk_hammer", null);
+            sp.getInventory().setItem(7, new ItemStack(RpgItems.byId(Weapons.conceptWeapon("shield", "bluesteel", 20).id())));
+            h.assertTrue(JobSystem.darkknightHammers(sp) == 1 && sp.getInventory().getItem(7).getItem() instanceof mmorpg.fabric.RpgWeaponItem w4
+                    && w4.weapon().type().equals("hammer"), "darkknight shield → hammer: " + sp.getInventory().getItem(7));
+            sp.getInventory().setItem(7, new ItemStack(RpgItems.byId(Weapons.conceptWeapon("shield", "bluesteel", 20).id())));
+            h.assertTrue(JobSystem.darkknightHammers(sp) == 0 && sp.getInventory().getItem(7).getItem() instanceof mmorpg.fabric.RpgWeaponItem w5
+                    && w5.weapon().type().equals("shield"), "only once");
+            sp.getInventory().setItem(7, ItemStack.EMPTY);
+            mmorpg.fabric.Props.set(sp, "rpg_dk_hammer", null);
             h.assertTrue("paladin".equals(JobSystem.replacement("guardian")) && "thunderlord".equals(JobSystem.replacement("yggwarden"))
                     && "paladin".equals(JobSystem.replacement("phoenix")) && "warrior".equals(JobSystem.replacement("warlord")) && "darkknight".equals(JobSystem.replacement("darkknight"))
                     && "nope".equals(JobSystem.replacement("nope")) && JobSystem.replacement("").isEmpty(), "replacement ids");
@@ -1274,10 +1284,11 @@ public final class RpgJobTests {
     // ------------------------------------------------------------ 0.30.0 성기사
 
     /**
-     * 성기사: 심판 (망치 평타 +1 · 다섯이면 벼락 — 기절 뒤 0) · 수호 오라 (망치를 든 성기사 둘레 6칸 −5%) → 뇌격 강타 (3 + 2.5 · 심판 +2) · 신념의 돌진 (3.3 · 기절
-     * · 둘레 아군 보호막 8%) · 뇌진 (3.3 × 3 · 심판 +3) · 수호의 맹세 (오라 −15% · 1초마다 1% 회복) · 천뢰의 대망치 (10 + 10 + 24)
+     * 2026-12-25 팔라딘 (성뢰 심판관 — 사용자 "팔라딘 게존 스킬셋도 비꿀거임"): 심판 (망치 평타 +1 · 다섯이면 낙뢰 — 위력 × 1 · 기절 · 「심판의 힘」 · 0) · 오라 없음 →
+     * 썬더 콤보 (1.5 + 1.5 + 2.5 · 심판의 힘 +20% 를 씀 · 심판 +3) · 라이트닝 러시 (5칸 앞 과녁 — 부딪힘 1.3 → 14 에 내려찍기 2.0) · 썬더 크로스 (찍기 3.3 → 균열의
+     * 성뢰 6.6 · 심판 +2) · 크루세이드 (망치 평타 + 벼락 50% · 심판 +2 · 흡혈) · 성뢰의 십자가 (4 × 4 → 62 에 터짐 28 · 기절)
      */
-    @GameTest(environment = ENV_PA, maxTicks = 420)
+    @GameTest(environment = ENV_PA, maxTicks = 460)
     public void paladinSkills(GameTestHelper h) {
         floor(h);
         ServerPlayer sp = jobPlayer(h, "paladin", Map.of("vit", 50, "str", 20), 40);
@@ -1286,91 +1297,116 @@ public final class RpgJobTests {
         Jobs.Job j = Jobs.job("paladin");
         List<Husk> z = new ArrayList<>(List.of(dummy(h, 2)));
         List<Step> steps = new ArrayList<>();
-        ServerPlayer[] ally = {null};
         double[] mark = {0, 0};
         steps.add(new Step(1, () -> {
             home(h, sp);
             RpgCombat.forceCrit = false;
             sp.attack(z.get(0));
             h.assertTrue(JobTraits4.judges(sp, z.get(0)) == 1, "hammer hit → 1 judgement: " + JobTraits4.judges(sp, z.get(0)));
+            h.assertTrue(JobTraits4.auraFor(sp) == 0, "2026-12-25 no aura (brawler)");
             JobTraits4.setJudges(sp, z.get(0), 4);
         }));
         steps.add(new Step(14, () -> {
+            mark[0] = TestDummies.dealt(z.get(0));
             sp.attack(z.get(0));
             h.assertTrue(JobTraits4.judges(sp, z.get(0)) == 0 && z.get(0).hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS),
                     "5th judgement → verdict (stunned), back to 0: " + JobTraits4.judges(sp, z.get(0)));
-            RpgCombat.forceCrit = null;
-            // 수호 오라: 둘레 6칸 아군 (나 포함) −5%, 11칸 밖 · 망치가 아니면 없음
-            ally[0] = allyAt(h, sp, 0, 4);
-            h.assertTrue(close(JobTraits4.auraFor(sp), 0.05, 1e-9) && close(JobTraits4.auraFor(ally[0]), 0.05, 1e-9), "aura 5%: " + JobTraits4.auraFor(ally[0]));
-            h.assertTrue(close(RpgHealth.sourceReduce.applyAsDouble(ally[0], ally[0].damageSources().mobAttack(z.get(0))), 0.05, 1e-9), "aura reduces damage taken");
-            moveAlly(ally[0], sp, 0, 11);
-            h.assertTrue(JobTraits4.auraFor(ally[0]) == 0, "11 blocks away: no aura");
-            hold(sp, Weapons.weaponFrom("sword", 0, "common"));
-            h.assertTrue(JobTraits4.auraFor(sp) == 0, "no hammer: no aura");
-            hold(sp, w);
-            z.get(0).discard();
-            z.set(0, dummy(h, 2.5));
-            h.assertTrue(JobSkills.press(sp, 0), "뇌격 강타 cast");
+            h.assertTrue(JobTraits4.empowered(sp), "verdict → 심판의 힘");
+            mark[1] = TestDummies.dealt(z.get(0));
         }));
-        // 뇌격 강타: 충격파 3 → 10틱 뒤 벼락 2.5 · 심판 +2
-        steps.add(new Step(16, () -> {
-            double want = expected(sp, j, j.skill(0), 5.5);
-            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "뇌격 강타 " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(JobTraits4.judges(sp, z.get(0)) == 2, "smite → 2 judgements: " + JobTraits4.judges(sp, z.get(0)));
+        // 낙뢰: 방금 맞은 적의 무적 시간이 끝나면 위력 × 1 (마법)
+        steps.add(new Step(12, () -> {
+            double bolt = TestDummies.dealt(z.get(0)) - mark[1];
+            double want = raw(sp, j, 1.0);
+            h.assertTrue(near(bolt, want), "verdict bolt power × 1: " + bolt + " vs " + want);
+            RpgCombat.forceCrit = null;
+            z.get(0).discard();
+            home(h, sp);
+            z.set(0, dummy(h, 2.5));
+            h.assertTrue(JobSkills.press(sp, 0), "썬더 콤보 cast");
+            h.assertTrue(!JobTraits4.empowered(sp), "썬더 콤보 used 심판의 힘");
+        }));
+        // 썬더 콤보: 3 · 14 · 25 에 1.5 · 1.5 · 2.5 (× 심판의 힘 1.2) · 맞을 때마다 심판 +1
+        steps.add(new Step(27, () -> {
+            double want = expected(sp, j, j.skill(0), 5.5) * (1 + j.trait().def().num("empower"));
+            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "썬더 콤보 (+20%) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(JobTraits4.judges(sp, z.get(0)) == 3, "combo → 3 judgements: " + JobTraits4.judges(sp, z.get(0)));
             h.assertTrue(ruleNumber(h, z.get(0), j), "rule-colored job number (white · yellow · element)");
             z.get(0).discard();
             home(h, sp);
             z.set(0, dummy(h, 5));
-            moveAlly(ally[0], sp, 2, 3);
             mark[0] = sp.position().z;
-            h.assertTrue(JobSkills.press(sp, 1), "신념의 돌진 cast");
+            h.assertTrue(JobSkills.press(sp, 1), "라이트닝 러시 cast");
         }));
-        // 신념의 돌진: 부딪힘 3.3 · 기절 (0.5초 — 끝나기 전에 봄) · 나와 둘레 아군 보호막 (최대 체력 8%)
-        steps.add(new Step(7, () -> {
+        // 라이트닝 러시: 내달려 부딪힘 1.3 → 14 에 뛰어올라 내려찍기 2.0
+        steps.add(new Step(5, () -> {
+            double want = expected(sp, j, j.skill(1), 1.3);
+            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "라이트닝 러시 부딪힘 " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(sp.position().z - mark[0] > 1.5, "rushed ahead: " + (sp.position().z - mark[0]));
+        }));
+        steps.add(new Step(12, () -> {
             double want = expected(sp, j, j.skill(1), 3.3);
-            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "신념의 돌진 " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(sp.position().z - mark[0] > 1.5, "charged ahead: " + (sp.position().z - mark[0]));
-            h.assertTrue(z.get(0).hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "ram stuns");
-            h.assertTrue(close(RpgHealth.shieldOf(sp), RpgHealth.maxOf(sp) * 0.08, 1e-6) && close(RpgHealth.shieldOf(ally[0]), RpgHealth.maxOf(ally[0]) * 0.08, 1e-6),
-                    "shield 8% on me and the ally: " + RpgHealth.shieldOf(sp) + " / " + RpgHealth.shieldOf(ally[0]));
+            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "라이트닝 러시 (1.3 + 2.0) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(JobTraits4.judges(sp, z.get(0)) == 2, "rush → 2 judgements: " + JobTraits4.judges(sp, z.get(0)));
+            z.get(0).discard();
+            home(h, sp);
+            z.set(0, dummy(h, 2.5));
+            h.assertTrue(JobSkills.press(sp, 2), "썬더 크로스 cast");
+        }));
+        // 썬더 크로스: 6 에 찍기 3.3 → 18 에 균열의 성뢰 6.6 (지속 보정 short) · 맞을 때마다 심판 +1
+        steps.add(new Step(10, () -> {
+            double want = expected(sp, j, j.skill(2), 3.3);
+            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "썬더 크로스 찍기 " + TestDummies.dealt(z.get(0)) + " vs " + want);
+        }));
+        steps.add(new Step(11, () -> {
+            double want = expected(sp, j, j.skill(2), 9.9);
+            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "썬더 크로스 (3.3 + 6.6) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(JobTraits4.judges(sp, z.get(0)) == 2, "cross → 2 judgements: " + JobTraits4.judges(sp, z.get(0)));
             z.get(0).discard();
             home(h, sp);
             z.set(0, dummy(h, 2));
-            h.assertTrue(JobSkills.press(sp, 2), "뇌진 cast");
+            h.assertTrue(JobSkills.press(sp, 3), "크루세이드 cast");
+            h.assertTrue(JobTraits.stanceOn(sp, "paladin_oath") && RpgCombat.isSteadfast(sp), "crusade: stance · steadfast");
         }));
-        // 뇌진: 3.3 × 3 (지속 보정 short) · 맞을 때마다 심판 +1
-        steps.add(new Step(26, () -> {
-            double want = expected(sp, j, j.skill(2), 9.9);
-            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "뇌진 " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(JobTraits4.judges(sp, z.get(0)) == 3, "quake → 3 judgements: " + JobTraits4.judges(sp, z.get(0)));
+        // 크루세이드: 망치 평타 = 평타 + 그 평타의 50% (하늘의 벼락) · 심판 +2 · 준 피해 10% 흡혈
+        steps.add(new Step(4, () -> {
+            RpgCombat.forceCrit = false;
             sp.setHealth(sp.getMaxHealth() * 0.5F);
             mark[1] = sp.getHealth();
-            h.assertTrue(JobSkills.press(sp, 3), "수호의 맹세 cast");
-            h.assertTrue(JobTraits.stanceOn(sp, "paladin_oath") && close(JobTraits4.auraFor(sp), 0.15, 1e-9) && RpgCombat.isSteadfast(sp), "oath: aura 15%, steadfast");
-        }));
-        // 수호의 맹세: 1초마다 최대 체력 1% (자연 회복이 더해질 수 있어 그 이상)
-        steps.add(new Step(25, () -> {
-            double got = sp.getHealth() - mark[1];
-            h.assertTrue(got >= RpgHealth.maxOf(sp) * 0.01 - 1e-3, "oath regen ≥ 1%: " + got);
+            double want = basic(sp, w) * (1 + j.skill(3).num("bolt", 0));
+            sp.attack(z.get(0));
+            double got = TestDummies.dealt(z.get(0));
+            h.assertTrue(near(got, want), "crusade basic + bolt 50%: " + got + " vs " + want);
+            h.assertTrue(JobTraits4.judges(sp, z.get(0)) == 2, "crusade basic → 2 judgements: " + JobTraits4.judges(sp, z.get(0)));
+            h.assertTrue(sp.getHealth() - mark[1] >= got * 0.1 - 1e-3, "crusade lifesteal 10%: " + (sp.getHealth() - mark[1]) + " of " + got);
+            RpgCombat.forceCrit = null;
             JobSystem.setJob(sp, "paladin");
             z.get(0).discard();
             home(h, sp);
             z.set(0, dummy(h, 3));
-            h.assertTrue(JobSkills.press(sp, 4), "천뢰의 대망치 cast");
+            JobSkills.resetCooldowns(sp);
+            h.assertTrue(JobSkills.press(sp, 4), "성뢰의 십자가 cast");
         }));
-        // 천뢰의 대망치: 10 + 10 + 24 (지속 보정 long — 앞 3칸 가운데 둘레 8칸) · 마지막에 기절
-        steps.add(new Step(60, () -> {
+        // 성뢰의 십자가: 22 · 32 · 42 · 52 에 4 (지속 보정 long — 앞 3칸 둘레 8칸) → 62 에 터짐 28 · 기절
+        steps.add(new Step(54, () -> {
+            double want = expected(sp, j, j.skill(4), 16);
+            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "성뢰의 십자가 번개 4 × 4 " + TestDummies.dealt(z.get(0)) + " vs " + want);
+        }));
+        steps.add(new Step(10, () -> {
             double want = expected(sp, j, j.skill(4), 44);
-            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "천뢰의 대망치 " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(z.get(0).hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "last strike stuns");
+            h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "성뢰의 십자가 (16 + 28) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(z.get(0).hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "the blast stuns");
         }));
         chain(h, steps, 0, () -> {
             cleanup(sp);
             for (Husk x : z) x.discard();
-            bye(h, ally[0]);
             RpgGearTests.done(h, sp);
         });
+    }
+
+    /** 위력 P × 배율 × 스탯 트리 공격력 × 가하는 피해 (직업 스킬 배율 없이 — 특성 피해) */
+    static double raw(ServerPlayer sp, Jobs.Job j, double mult) {
+        return JobSystem.power(sp, j) * mult * StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
     }
 
     // ------------------------------------------------------------ 0.30.0 사제

@@ -1,29 +1,30 @@
 package mmorpg.fabric.job;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
 import mmorpg.core.Jobs;
 import mmorpg.fabric.Notify;
 import mmorpg.fabric.RpgCombat;
 import mmorpg.fabric.rune.RuneKit;
-import mmorpg.fabric.rune.RuneMob;
+import mmorpg.fabric.rune.RuneProps;
 import mmorpg.fabric.rune.Ult;
 import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
 import mmorpg.fabric.skill.V;
+import mmorpg.fabric.vfx.PBridge;
+import mmorpg.fabric.vfx.Vfx;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 
 /**
- * 2026-11-06 수호기사 반전 다크 나이트 (다시 — 사용자 "레인보우 컨셉이 개짜치고 반전도 이렇다할 멋이 없음 … 나는 멋이 제일 중요함" → 고른 것: 타락한 흑기사, jobs.json advance
- * darkknight — 검붉은 핏빛 · 심연, 특성 「탐식」 — JobTraits15): 1차의 막고 지키는 방패가 굶주린 저주의 아가리가 되어 적을 물어뜯고 통째로 삼키는 근접 딜러 — 크런치 · 헝거
- * 런지 · 피스트 · 언홀리 프렌지 · 어비설 메이. 물기가 들어갈 때마다 굶주림 (JobTraits15.bitSkill) · 가득이면 그 물기가 적을 통째로 삼킴 (JobTraits15.devourTake — 고정
- * 피해 JobKit.strikeFlat). 몸 쓰는 직업이라 제 몸 · 방패 동작만 (방패의 아가리 · 검은 혀 · 땅의 아가리는 그림). 화면은 흔들지 않음.
+ * 2026-12-25 다크 나이트 — 일식 기사 (사용자 "디크나이트 스킬셋 바꿀거임" · 카드 일식 기사 · 망치 · 체력 소모 남김, jobs.json advance darkknight — 팔라딘의 반전:
+ * 성뢰의 빛을 삼키는 검은 태양, 특성 「일식」 JobTraits15): 이클립스 크러시 · 섀도 스텝 · 그래비티 웰 · 블랙 선 · 이클립스 폴. 스킬 id 는 예전 그대로 (강화 · 그림 ·
+ * 동작 열쇠 — crunch = 이클립스 크러시 · lunge = 섀도 스텝 · feast = 그래비티 웰 · frenzy = 블랙 선 · ult = 이클립스 폴).
+ * 체력을 바치면 ({@link #pay} — JobTraits14.payBlood · 바닥 20%) 일식이 참. 연출 = 2D 그림 (검은 불꽃 · 검은 해 · 불길 부채꼴 · 별의 소용돌이 · 그림자 기둥) + 조각 물체
+ * (검은 태양 black_sun — tools/vfx_shapes.py). 화면은 흔들지 않음.
  */
 final class DarkknightSkills {
     private DarkknightSkills() {}
@@ -32,10 +33,13 @@ final class DarkknightSkills {
     static final double[] BLOOD = JobTraits15.BLOOD;
     static final double[] CRIMSON = JobTraits15.CRIMSON;
     static final double[] CRIMSON_CORE = JobTraits15.CRIMSON_CORE;
-    /** 헝거 런지 앞의 아가리 · 피스트 · 메이의 검은 혀 · 메이 (solo — 주인마다 하나씩 다시 그림) */
-    static final double MAW_SOLO = 100.0;
-    static final double TONGUE_SOLO = 101.0;
-    static final double ABYSS_SOLO = 110.0;
+    /** 검은 태양 (조각 물체 — 가운데 쥠 · 코로나 끝까지 지름 약 30px) 의 코로나 결정 · 빛 끝 */
+    static final String SUN = "black_sun";
+    static final double SUN_PX = 30;
+    static final double[] SUN_GLOW = {0.95, 0.14, 0.2};
+    static final double[] SUN_CORE = {1.0, 0.5, 0.36};
+    static final double[] SUN_WHITE = {1.0, 0.86, 0.8};
+    private static final double[] DUST = {0.36, 0.3, 0.32};
 
     static void register() {
         JobSystem.register("darkknight_crunch", DarkknightSkills::crunch);
@@ -45,15 +49,20 @@ final class DarkknightSkills {
         JobSystem.register("darkknight_ult", DarkknightSkills::ult);
     }
 
-    /** 방패 앞 (가슴 높이 · 앞 ahead 칸) */
-    private static Vec3 shieldFront(ServerPlayer sp, double ahead) {
-        return V.up(V.add(sp.position(), Kit.facingOf(sp), ahead), 1.1);
+    /** 체력을 바침 (지금 체력 × frac — 최대 체력 floor 아래로는 안 깎임): 바친 만큼 일식이 참. 바친 체력 */
+    static double pay(ServerPlayer sp, Jobs.Job j, double frac) {
+        double got = JobTraits14.payBlood(sp, j, frac);
+        JobTraits15.eclipseGain(sp, j, got);
+        return got;
     }
 
-    /** 1인칭 눈앞 아래 (내민 방패의 아가리 — 화면 아래 가운데) */
-    private static Vec3 eyeLow(ServerPlayer sp, double ahead, double down) {
-        Vec3 look = sp.getViewVector(1F);
-        return V.add(V.add(sp.getEyePosition(), look, ahead), JobFx.screenUp(look), -down);
+    private static Vec3 ground(ServerLevel level, Vec3 p, double y) {
+        return new Vec3(p.x, RuneKit.groundAt(level, p, y), p.z);
+    }
+
+    /** 발 앞 ahead 칸의 땅 */
+    private static Vec3 groundAhead(ServerPlayer sp, Vec3 from, Vec3 f, double ahead) {
+        return ground(sp.level(), V.add(from, f, ahead), from.y);
     }
 
     /** 가장 가까운 적 (range 칸 — 없으면 null) */
@@ -71,108 +80,119 @@ final class DarkknightSkills {
         return best;
     }
 
-    /** 앞 reach 칸 · arc° 의 가장 가까운 적 (없으면 null) */
-    private static LivingEntity nearestFront(ServerPlayer sp, double reach, double arc) {
-        List<LivingEntity> cone = RuneKit.coneTargets(sp, reach, arc, 4);
-        return cone.isEmpty() ? null : cone.get(0);
+    /** 겨눈 땅 (겨눈 적의 발밑 — range 칸, 없으면 앞 ahead 칸) */
+    private static Vec3 aimedGround(ServerPlayer sp, double range, double ahead) {
+        LivingEntity e = Kit.pickTarget(sp, range, 20);
+        Vec3 c = sp.position();
+        if (e != null && V.hdist(e.position(), c) <= range + 1) return ground(sp.level(), e.position(), e.getY());
+        return groundAhead(sp, c, Kit.facingOf(sp), ahead);
     }
 
-    /** 물기 한 번 (그 적 e — mult 배율): 굶주림이 가득이면 통째로 삼킴 (고정 피해) · 들어가면 굶주림 + then */
-    static void bite(ServerPlayer sp, LivingEntity e, Jobs.Job j, double P, double mult, boolean big, String life, int delay, Runnable then) {
-        double flat = JobTraits15.devourTake(sp, j, e, P);
-        JobKit.strikeFlat(sp, e, j, P, mult, flat, false, big || flat > 0, life, delay, d -> {
-            if (flat > 0) JobTraits15.devoured(sp, j, e, flat);
-            JobTraits15.bitSkill(sp, j);
-            if (then != null) then.run();
-        });
+    /** 검은 불꽃 한 무더기 (서 있는 불길 · 검붉은 연기 · 불티): 아래 끝 at · 높이 약 size × 2.4 칸 */
+    static void blackFlame(ServerLevel level, Vec3 at, double size, double life, Opt o) {
+        JobFx.flame(level, at, size, life, o.with("alpha", o.num("alpha", 0.95)), VOID, BLOOD);
+        if (RuneKit.fxQuota("dkFlameSmoke", 10)) JobFx.smoke(level, V.up(at, size * 1.6), size * 0.9, VOID, BLOOD, life + 0.2, Opt.of("dir", V.UP, "speed", 0.6, "alpha",
+                0.5));
+        SkillFx.sparks(level, V.up(at, size), BLOOD, 3, 2.5);
     }
 
-    /** 문 자리의 핏빛 (그 적 — 물려 찢긴 핏방울 · 붉은 터짐) */
-    private static void bloodFx(LivingEntity e, double scale) {
+    /** 맞은 적의 검은 불꽃 (불길 · 불티 · 적을 따라감) */
+    private static void burnFx(LivingEntity e, double scale) {
         if (!(e.level() instanceof ServerLevel el)) return;
-        Vec3 b = Kit.bodyPoint(e);
-        double pad = Kit.bodyPad(e);
-        JobFx.burst(el, b, (0.9 + pad * 0.4) * scale, CRIMSON, CRIMSON_CORE, 0.28, Opt.of("vel", RuneKit.entVel(e)));
-        SkillFx.sparks(el, b, BLOOD, (int) (8 * scale), 3.5 * scale);
+        Opt o = Opt.of("vel", RuneKit.entVel(e), "alpha", 0.95);
+        JobFx.flame(el, e.position(), (0.45 + Kit.bodyPad(e) * 0.3) * scale, 0.45, o, VOID, BLOOD);
+        SkillFx.sparks(el, Kit.bodyPoint(e), BLOOD, (int) Math.round(6 * scale), 3);
     }
 
-    /** 적을 to 쪽으로 끌어당김 (밀 수 있는 적만 · 한 번에 많아야 step 칸 · 막히면 그대로) — 다 오면 true */
-    static boolean dragToward(LivingEntity e, Vec3 to, double step) {
-        if (!JobKit.pushable(e) || e.isRemoved() || !e.isAlive()) return true;
-        Vec3 p = e.position();
-        Vec3 d = new Vec3(to.x - p.x, 0, to.z - p.z);
-        double l = V.len(d);
-        if (l < 0.2) return true;
-        Kit.moveTo(e, V.add(p, V.scale(d, 1 / l), Math.min(step, l)));
-        e.resetFallDistance();
-        return l <= step;
+    /** 검은 태양 회전 (조금씩 굴러감 — 씨앗 · 나이) */
+    private static Quaternionf spin(long seed, double t, double rate) {
+        return RuneProps.tumble(seed, t, rate);
     }
 
-    // ------------------------------------------------------------ 크런치
+    // ------------------------------------------------------------ 이클립스 크러시
 
     /**
-     * 크런치 (롤 렝가 Q · 초가스 R): 방패를 앞으로 내밀면 방패의 아가리가 벌어져 biteAt 틱에 앞 reach 칸 (arc°) 의 적 하나를 물어뜯음 (bite) → window 틱 안에 다시 누르면
-     * (gap 틱 뒤부터 — JobRecast) 한 걸음 내디디며 더 크게 벌려 tearAt 틱에 물어 찢고 내 쪽으로 끌어옴 (tear · pull 칸)
+     * 이클립스 크러시: 지금 체력 cost 를 바쳐 망치에 검은 불꽃이 붙고 → smashAt 틱에 앞 reach 칸 (arc°) 을 내려찍음 (smash) → 되받아 올려치며 flameAt 틱에 검은 불꽃 물결이
+     * 앞 flameReach 칸 (flameArc°) 으로 번짐 (flame · 마법). 그림: 망치의 검은 불길 · 내려찍기 (베기 · 땅의 검붉은 금) · 올려치기 (베기) · 땅을 핥는 불길 부채꼴 · 불기둥
      */
     static boolean crunch(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
-        int stage = Math.min(1, JobRecast.stage(sp, k.id()));
-        // 2026-12-23 체력 소모 (사용자 "다크나이트도 체력 소모 비율을 이정도로 맞춰야 함" · 카드 "다른 스킬에도 체력 소모"): 처음 누를 때 지금 체력 cost (최대 체력 20% 바닥)
-        if (stage == 0) JobTraits14.payBlood(sp, j, k.num("cost", 0.1));
-        if (stage == 0) JobRecast.open(sp, k, 1, (int) k.num("window", 50), (int) k.num("gap", 11), null);
-        else {
-            JobRecast.close(sp, k.id());
-            JobRecast.motion(sp, k.id() + ":2");
-        }
-        ServerLevel level0 = sp.level();
+        pay(sp, j, k.num("cost", 0.1));
         String life = RuneKit.lifeToken(sp);
-        double reach = k.num("reach", 3.5) + (stage == 1 ? 0.8 : 0);
-        double arc = k.num("arc", 70);
-        int at = Math.max(2, (int) (stage == 0 ? k.num("biteAt", 4) : k.num("tearAt", 3)));
-        double size = stage == 0 ? 0.85 : 1.2; // 2026-11-06 영상 검토: 0.7 · 1.0 은 몸에 가려 작게 보였음
-        // 벌어짐: 내민 방패의 아가리 (3인칭 방패 앞 · 1인칭 화면 아래)
-        JobFx15.dmaw(level0, shieldFront(sp, 1.0), size, 0, 3, at / 20.0 + 0.02, false, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp), "solo", MAW_SOLO), VOID,
-                BLOOD);
-        JobFx15.dmaw(level0, eyeLow(sp, 1.5, 0.3), size * 0.6, 0, 3, at / 20.0 + 0.02, false, JobFx.only1p(sp).with("vel", RuneKit.bodyVel(sp), "alpha", 0.9), VOID,
-                BLOOD);
-        if (stage == 1) JobMove.run(sp, JobMove.to(0, at, JobMove.ahead(sp, 0.8, 0), JobMove.OUT));
-        SkillFx.play(level0, "entity.wolf.growl", sp.position(), stage == 0 ? 0.8 : 0.6, 0.8);
-        RuneKit.later(at, () -> {
+        ServerLevel level0 = sp.level();
+        int smashAt = Math.max(2, (int) k.num("smashAt", 4));
+        int flameAt = Math.max(smashAt + 10, (int) k.num("flameAt", 15));
+        RuneKit.Hand h = RuneKit.handOf(sp);
+        JobFx.flame(level0, V.up(h.hand(), 0.1), 0.3, (flameAt + 2) / 20.0, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp), "alpha", 0.95), VOID, BLOOD);
+        SkillFx.play(level0, "item.firecharge.use", sp.position(), 0.6, 0.7);
+        RuneKit.later(Math.max(0, smashAt - 2), () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            Vec3 f = Kit.facingOf(sp);
+            JobFx.maulSwing(sp.level(), V.up(groundAhead(sp, sp.position(), f, 1.6), 0.05), 1.9, j, 0.3, JobFx.hide1p(sp));
+        });
+        RuneKit.later(smashAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             ServerLevel lv = sp.level();
             Vec3 c = sp.position();
             Vec3 f = Kit.facingOf(sp);
-            LivingEntity e = nearestFront(sp, reach, arc);
-            // 콱 다묾: 방패 앞 (적이 있으면 그 적) 의 아가리가 다물며 번쩍 → 찢음은 핏빛이 튐
-            Vec3 snapAt = e != null ? V.add(Kit.bodyPoint(e), V.flat(V.sub(c, e.position())), 0.3) : shieldFront(sp, 1.3);
-            JobFx15.dmaw(lv, snapAt, size + (e != null ? Kit.bodyPad(e) * 0.3 : 0), 3, stage == 0 ? 1 : 2, stage == 0 ? 0.16 : 0.3, false, Opt.of("solo", MAW_SOLO,
-                    "owner", (double) sp.getId(), "vel", e != null ? RuneKit.entVel(e) : V.ZERO, "alpha", 1.0), VOID, BLOOD);
-            JobFx.slash(sp, j, 1.5, 0.15, stage == 0 ? 1.6 : 2.2, stage == 0 ? 10.0 : 190.0, 0.2);
-            if (stage == 1) JobFx15.fury(lv, V.up(V.add(c, f, 0.4), 0.06), f, reach, 0, 5, 0.45, Opt.of("alpha", 0.95), VOID, BLOOD);
-            SkillFx.play(lv, "entity.ravager.attack", c, stage == 0 ? 1.2 : 0.9, 0.8);
-            SkillFx.play(lv, "entity.player.attack.knockback", c, 0.8, 0.6);
-            if (e == null) return;
-            if (stage == 0) {
-                bite(sp, e, j, P, k.num("bite", 1.6), false, life, 0, () -> {
-                    JobImpact.hit(sp, e, j, 1.3);
-                    bloodFx(e, 1.0);
-                });
-            } else {
-                bite(sp, e, j, P, k.num("tear", 2.4), false, life, 0, () -> {
-                    JobImpact.hit(sp, e, j, 1.7);
-                    bloodFx(e, 1.5);
-                    if (JobKit.pushable(e)) RuneKit.knock(e, V.scale(f, -1), k.num("pull", 0.9), 0.15);
+            Vec3 g = groundAhead(sp, c, f, 1.6);
+            JobFx.slash(sp, j, 2.2, 0.1, 2.0, 95.0, 0.22);
+            JobFx.smash(lv, V.up(g, 0.05), 1.5, j, 0.45, Opt.empty());
+            RuneKit.glowCrack(lv, g, 1.3, VOID, BLOOD, Opt.of("life", 1.2));
+            blackFlame(lv, g, 0.5, 0.5, Opt.empty());
+            SkillFx.sparks(lv, V.up(g, 0.2), DUST, 6, 3);
+            SkillFx.play(lv, "mace.heavy_smash_ground", g, 0.9, 0.9);
+            int[] cnt = {0};
+            for (LivingEntity e : RuneKit.coneTargets(sp, k.num("reach", 3.5), k.num("arc", 100), 10)) {
+                JobKit.strike(sp, e, j, P, k.num("smash", 1.6), false, false, life, 0, d -> {
+                    if (cnt[0]++ >= 6) return;
+                    JobImpact.hit(sp, e, j, 1.2);
+                    burnFx(e, 0.8);
                 });
             }
         });
-        if (stage == 0) JobSystem.note(sp, "§4다시 누르면 물어 찢음 §7(" + Math.round(k.num("window", 50) / 20.0 * 10) / 10.0 + "초)");
+        // 되받아 올려침 (3틱 앞 — 아래에서 위로 베기 · 바람 소리)
+        RuneKit.later(flameAt - 3, () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            JobFx.slash(sp, j, 2.0, 0.05, 2.3, 275.0, 0.24);
+            SkillFx.play(sp.level(), "entity.player.attack.sweep", sp.position(), 0.6, 0.8);
+        });
+        RuneKit.later(flameAt, () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            ServerLevel lv = sp.level();
+            Vec3 c = sp.position();
+            Vec3 f = Kit.facingOf(sp);
+            double reach = k.num("flameReach", 5.5);
+            double arc = k.num("flameArc", 80);
+            // 땅을 핥으며 앞으로 번지는 검은 불길 부채꼴 + 부채 안 불기둥 (가까운 것부터 1틱씩)
+            JobFx15.furyWide(lv, V.up(V.add(c, f, 0.5), 0.06), f, reach, arc + 40, 0, 8, 0.75, Opt.of("alpha", 1.0), VOID, BLOOD);
+            for (int i = 0; i < 6; i++) {
+                double s = 1.8 + (reach - 1.8) * (i / 5.0);
+                double side = (i % 2 == 0 ? -1 : 1) * arc * 0.3 * Kit.rand();
+                Vec3 p = ground(lv, V.add(c, V.turnY(f, side), s), c.y);
+                int at = i / 2;
+                RuneKit.later(at, () -> blackFlame(lv, p, 0.45 + 0.08 * (s / reach), 0.55, Opt.empty()));
+            }
+            JobFx.eclipse(lv, V.up(V.add(c, f, 1.2), 1.2), 0.45, CRIMSON, CRIMSON_CORE, 0.35, JobFx.hide1p(sp));
+            SkillFx.play(lv, "entity.blaze.shoot", c, 0.5, 0.9);
+            SkillFx.play(lv, "item.firecharge.use", c, 0.7, 0.8);
+            int[] cnt = {0};
+            for (LivingEntity e : RuneKit.coneTargets(sp, reach, arc, 10)) {
+                JobKit.strike(sp, e, j, P, k.num("flame", 2.4), true, false, life, 0, d -> {
+                    if (cnt[0]++ >= 6) return;
+                    JobImpact.hit(sp, e, j, 1.4);
+                    burnFx(e, 1.2);
+                    if (JobKit.pushable(e)) RuneKit.knock(e, f, 0.3, 0.2);
+                });
+            }
+        });
         return true;
     }
 
-    // ------------------------------------------------------------ 헝거 런지
+    // ------------------------------------------------------------ 섀도 스텝
 
     /**
-     * 헝거 런지 (롤 워윅 R): 아가리를 앞세워 겨눈 적 (range 칸 — 없으면 가장 가까운 적 · 앞 fallback 칸) 에게 뛰어들어 biteAt 틱에 물고 (bite · stun 틱 기절) drag 칸을
-     * dragTicks 틱 동안 끌고 감. 묶였거나 타고 있으면 쓰지 않음
+     * 섀도 스텝: 그림자로 녹아 사라졌다가 (2틱) 겨눈 적 (range 칸 — 없으면 가장 가까운 적 · 앞 fallback 칸) 의 등 뒤 behind 칸에서 그림자 기둥과 함께 솟아 그 적을 보고 →
+     * 뛰어올라 slamAt 틱에 망치를 내려찍음 (slam · stun 틱 기절, 보스 제외). 묶였거나 타고 있으면 쓰지 않음
      */
     static boolean lunge(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         if (Status.isRooted(sp) || Kit.ridingAny(sp)) {
@@ -181,414 +201,572 @@ final class DarkknightSkills {
         }
         ServerLevel level0 = sp.level();
         String life = RuneKit.lifeToken(sp);
-        int biteAt = Math.max(4, (int) k.num("biteAt", 8));
+        int slamAt = Math.max(6, (int) k.num("slamAt", 8));
+        int sink = 2;
         double range = k.num("range", 10);
         LivingEntity e = Kit.pickTarget(sp, range, 20);
         if (e == null) e = nearest(sp, k.num("fallback", 6) + 2);
         Vec3 c0 = sp.position();
         Vec3 f = Kit.facingOf(sp);
         Vec3 land;
-        Vec3 dir;
         if (e != null) {
-            Vec3 back = V.flat(V.sub(c0, e.position()));
-            Vec3 u = V.len(back) > 0.1 ? back : V.scale(f, -1);
-            dir = V.scale(V.unit(u), -1);
-            Vec3 s = JobTraits12.beyond(sp, e.position(), u, 0.9 + Kit.bodyPad(e));
+            Vec3 to = V.flat(V.sub(e.position(), c0));
+            Vec3 u = V.len(to) > 0.1 ? V.unit(to) : f;
+            Vec3 s = JobTraits12.beyond(sp, e.position(), u, k.num("behind", 1.4) + Kit.bodyPad(e));
+            if (s == null) s = JobTraits12.beyond(sp, e.position(), V.scale(u, -1), 1.0 + Kit.bodyPad(e)); // 등 뒤가 막히면 앞
             land = s != null ? s : c0;
         } else {
-            dir = f;
             double can = RuneKit.dashDistance(sp, f, k.num("fallback", 6), 0.3, 1.5);
             land = V.add(c0, f, can);
         }
         LivingEntity target = e;
         Vec3 to = land;
-        RpgCombat.setSteadfast(sp, biteAt + 3);
-        boolean moves = V.hdist(to, c0) > 0.4;
-        if (moves) JobMove.run(sp, JobMove.hold(0, 1), JobMove.to(1, biteAt, JobMove.at(to), JobMove.IN));
-        if (target != null) JobFx.target(level0, RuneKit.overHead(target, 0.6), 0.45 + Kit.bodyPad(target) * 0.2, j, V.scale(dir, -1), 0, biteAt / 20.0 + 0.1, Opt.of(
-                "vel", RuneKit.entVel(target)));
-        JobFx.smoke(level0, V.up(c0, 0.6), 1.0, VOID, BLOOD, 0.6, Opt.of("alpha", 0.6, "dir", V.UP, "speed", 0.5));
-        SkillFx.play(level0, "entity.wolf.growl", c0, 0.6, 1.0);
-        SkillFx.play(level0, "entity.ravager.step", c0, 0.7, 0.8);
-        // 뛰어듦: 앞세운 아가리 (매 틱 다시 그림 — 벌어짐) · 지나간 자리의 검붉은 줄 · 연기 (2틱마다). 몸을 따라감: JobMove 는 자리를 옮겨 놓아 몸의 속도가 0 — 뛰어드는
-        // 길 (1 → biteAt 틱 · 빨라짐 IN) 에서 다음 틱까지 옮길 만큼을 속도로, 벌어짐은 이어지게 (phase)
-        Vec3[] last = {c0};
-        int span = Math.max(1, biteAt - 1);
-        for (int t = 1; t < biteAt; t++) {
+        RpgCombat.setSteadfast(sp, slamAt + 3);
+        Kit.noFall(sp, slamAt + 30);
+        if (target != null) JobFx.target(level0, RuneKit.overHead(target, 0.6), 0.45 + Kit.bodyPad(target) * 0.2, j, V.scale(f, -1), 0, slamAt / 20.0 + 0.1, Opt.of("vel",
+                RuneKit.entVel(target)));
+        // 녹아 사라짐: 발밑에서 솟는 검붉은 연기 · 그림자 기둥 (내려앉음) · 작은 검은 해
+        JobFx.smoke(level0, V.up(c0, 0.6), 1.2, VOID, BLOOD, 0.6, Opt.of("alpha", 0.75, "dir", V.UP, "speed", 0.6));
+        JobFx15.cinder(level0, c0, 2.4, 5, 3, 0.3, false, Opt.of("alpha", 0.9), VOID, BLOOD);
+        JobFx.eclipse(level0, V.up(c0, 1.1), 0.5, CRIMSON, CRIMSON_CORE, 0.3, JobFx.hide1p(sp));
+        SkillFx.play(level0, "entity.illusioner.mirror_move", c0, 0.6, 0.9);
+        SkillFx.play(level0, "block.respawn_anchor.deplete", c0, 1.2, 0.5);
+        RuneKit.later(sink, () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            ServerLevel lv = sp.level();
+            Vec3 from = sp.position();
+            Vec3 face = target != null && target.isAlive() ? V.flat(V.sub(target.position(), to)) : f;
+            if (V.len(face) < 0.1) face = f;
+            Vec3 fu = V.unit(face);
+            float yaw = (float) Math.toDegrees(Math.atan2(-fu.x, fu.z));
+            boolean moved = V.hdist(to, from) <= 0.3 || Kit.moveTo(sp, to, yaw, sp.getXRot());
+            Vec3 at = moved ? to : from;
+            // 지나간 그림자 줄 · 솟는 그림자 기둥 (불씨 기둥 — 검붉은) · 연기
+            JobFx.line(lv, V.up(from, 0.9), V.up(at, 0.9), CRIMSON, CRIMSON_CORE, 0.3, Opt.of("alpha", 0.8));
+            JobFx15.cinder(lv, at, 2.6, 0, 3, 0.25, false, Opt.of("alpha", 0.95), VOID, BLOOD);
+            JobFx.smoke(lv, V.up(at, 0.5), 1.1, VOID, BLOOD, 0.6, Opt.of("alpha", 0.7, "dir", V.UP, "speed", 0.8));
+            SkillFx.sparks(lv, V.up(at, 0.8), BLOOD, 8, 3);
+            SkillFx.play(lv, "entity.illusioner.mirror_move", at, 0.5, 1.0);
+            JobMove.run(sp, JobMove.hop(0, Math.max(2, slamAt - sink - 1), p -> p, k.num("hop", 1.0)));
+        });
+        RuneKit.later(Math.max(sink + 1, slamAt - 2), () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            Vec3 ff = Kit.facingOf(sp);
+            JobFx.maulSwing(sp.level(), V.up(groundAhead(sp, sp.position(), ff, 1.3), 0.05), 1.9, j, 0.3, JobFx.hide1p(sp));
+        });
+        RuneKit.later(slamAt, () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            ServerLevel lv = sp.level();
+            Vec3 c = sp.position();
+            Vec3 ff = Kit.facingOf(sp);
+            LivingEntity x = target != null && target.isAlive() && !target.isRemoved() && target.distanceTo(sp) <= 3.4 + Kit.bodyPad(target) ? target
+                    : firstFront(sp, 2.8, 100);
+            Vec3 g = x != null ? ground(lv, x.position(), x.getY()) : groundAhead(sp, c, ff, 1.3);
+            JobFx.slash(sp, j, 2.0, 0.15, 2.1, 95.0, 0.22);
+            JobFx.smash(lv, V.up(g, 0.05), 1.8, j, 0.5, Opt.empty());
+            RuneKit.glowCrack(lv, g, 1.6, VOID, BLOOD, Opt.of("life", 1.4));
+            JobFx.eclipse(lv, V.up(g, 1.0), 0.75, CRIMSON, CRIMSON_CORE, 0.45, Opt.empty());
+            RuneKit.novaRing(lv, g, 0.6, 2.2, CRIMSON, CRIMSON_CORE, Opt.of("life", 0.4));
+            PhantomFx.rocks(lv, V.up(g, 0.3), 5, 4.0, 0.16);
+            SkillFx.sparks(lv, V.up(g, 0.4), BLOOD, 12, 5);
+            SkillFx.play(lv, "mace.heavy_smash_ground", g, 0.8, 1.0);
+            SkillFx.play(lv, "entity.warden.attack_impact", g, 0.8, 0.8);
+            if (x == null) return;
+            JobKit.strike(sp, x, j, P, k.num("slam", 2.4), false, false, life, 0, d -> {
+                JobImpact.hit(sp, x, j, 1.6);
+                burnFx(x, 1.1);
+                JobTraits4.stun(x, j, JobUpgrades.ticks(sp, k, "stun", (int) k.num("stun", 10)));
+            });
+        });
+        return true;
+    }
+
+    /** 앞 reach 칸 · arc° 의 가장 가까운 적 (없으면 null) */
+    private static LivingEntity firstFront(ServerPlayer sp, double reach, double arc) {
+        var cone = RuneKit.coneTargets(sp, reach, arc, 4);
+        return cone.isEmpty() ? null : cone.get(0);
+    }
+
+    // ------------------------------------------------------------ 그래비티 웰
+
+    /**
+     * 그래비티 웰: 지금 체력 cost 를 바쳐 망치로 땅을 짓누르면 겨눈 곳 (range 칸 — 없으면 앞 ahead 칸) 에 중력장이 열림 (작은 검은 태양이 떠 돎 · 땅의 검붉은 소용돌이) →
+     * pullAt 틱부터 every 틱마다 pulls 번 둘레 radius 칸 적을 가운데로 끌어당기며 짓누름 (pull · 마법) → crushAt 틱에 검은 태양이 내려앉아 둘레 core 칸을 짓뭉갬 (crush ·
+     * 큰 숫자)
+     */
+    static boolean feast(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
+        pay(sp, j, k.num("cost", 0.15));
+        String life = RuneKit.lifeToken(sp);
+        ServerLevel level0 = sp.level();
+        Vec3 c0 = sp.position();
+        Vec3 f0 = Kit.facingOf(sp);
+        Vec3 center = aimedGround(sp, k.num("range", 8), k.num("ahead", 4));
+        int pullAt = Math.max(2, (int) k.num("pullAt", 6));
+        int every = Math.max(10, (int) k.num("every", 10));
+        int pulls = Math.max(1, (int) k.num("pulls", 3));
+        int crushAt = Math.max(pullAt + every * (pulls - 1) + 10, (int) k.num("crushAt", 38));
+        double r = k.num("radius", 6);
+        RpgCombat.setSteadfast(sp, 8);
+        // 짓누름: 내 앞 땅의 망치 · 겨눈 곳까지 땅을 가르는 검붉은 줄
+        Vec3 g0 = groundAhead(sp, c0, f0, 1.2);
+        JobFx.smash(level0, V.up(g0, 0.05), 1.3, j, 0.45, Opt.empty());
+        RuneKit.glowCrack(level0, g0, 1.1, VOID, BLOOD, Opt.of("life", 1.0));
+        JobFx.line(level0, V.up(g0, 0.1), V.up(center, 0.1), CRIMSON, CRIMSON_CORE, 0.35, Opt.of("alpha", 0.85));
+        SkillFx.play(level0, "mace.heavy_smash_ground", g0, 0.7, 0.8);
+        SkillFx.play(level0, "block.respawn_anchor.charge", center, 0.5, 0.9);
+        // 땅의 중력장: 별의 소용돌이 (펼쳐짐 → 이어 돎 → crushAt − 4 부터 조여 듦) · 검붉은 금
+        JobFx.galaxy(level0, center, r, 0, 2, 0.3, false, Opt.of("alpha", 0.95), VOID, BLOOD);
+        RuneKit.later(5, () -> {
+            if (RuneKit.sameLife(sp, life)) JobFx.galaxy(sp.level(), center, r, 2, 4, (crushAt - 9) / 20.0, true, Opt.of("alpha", 0.95, "spinRate", -90.0), VOID, BLOOD);
+        });
+        RuneKit.later(crushAt - 4, () -> {
+            if (RuneKit.sameLife(sp, life)) JobFx.galaxy(sp.level(), center, r, 6, 2, 0.25, false, Opt.of("alpha", 1.0), VOID, BLOOD);
+        });
+        RuneKit.glowCrack(level0, center, r * 0.55, VOID, BLOOD, Opt.of("life", crushAt / 20.0 + 0.3, "v", 1.0));
+        // 떠 도는 작은 검은 태양 (2칸 위 — 지름 1.6칸): 커지며 나타남 → 끌어당길 때마다 움찔 커짐 → crushAt 에 내려앉아 부서짐
+        WellSun sun = new WellSun(sp, life, center, crushAt);
+        for (int i = 0; i < pulls; i++) {
+            int ii = i;
+            RuneKit.later(pullAt + every * i, () -> {
+                if (RuneKit.sameLife(sp, life)) wellPull(sp, j, k, P, center, r, ii, sun, life);
+            });
+        }
+        RuneKit.later(crushAt, () -> {
+            if (RuneKit.sameLife(sp, life)) wellCrush(sp, j, k, P, center, sun, life);
+            else sun.end(false);
+        });
+        return true;
+    }
+
+    /** 끌어당김 한 번: 바깥에서 가운데로 조여 드는 고리 · 적에서 태양으로 빨려 드는 검붉은 혼, 둘레 r 칸 적을 끌어당기며 짓누름 (pull · 마법) */
+    private static void wellPull(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P, Vec3 center, double r, int i, WellSun sun, String life) {
+        ServerLevel level = sp.level();
+        JobFx.ring(level, V.up(center, 0.08), r, j, true, 0.45, Opt.of("alpha", 0.85));
+        RuneKit.novaRing(level, center, r, -0.7, VOID, BLOOD, Opt.of("life", 0.4, "alpha", 0.8));
+        sun.pulse(i);
+        SkillFx.play(level, "entity.warden.heartbeat", center, 0.7 + i * 0.1, 1.0);
+        SkillFx.play(level, "block.respawn_anchor.charge", center, 0.6 + i * 0.1, 0.5);
+        int[] cnt = {0};
+        for (LivingEntity e : Kit.around(sp, center, r, 3)) {
+            if (JobKit.pushable(e) && V.hdist(e.position(), center) > 1.0) JobKit.reel(sp, e, () -> center, 1.6, 5, 0.9, life);
+            JobKit.strike(sp, e, j, P, k.num("pull", 0.8), true, false, life, 0, d -> {
+                if (cnt[0]++ >= 6 || !(e.level() instanceof ServerLevel el)) return;
+                JobFx.soulFly(el, Kit.bodyPoint(e), sun.pos(), 10, 0.16, CRIMSON, CRIMSON_CORE, Opt.empty());
+                SkillFx.sparks(el, Kit.bodyPoint(e), BLOOD, 4, 2);
+            });
+        }
+    }
+
+    /** 짓뭉갬: 검은 태양이 내려앉아 부서짐 (검은 해 번쩍 · 망치 자국 · 검붉은 금 · 충격 고리 · 돌 조각 · 불기둥), 둘레 core 칸 (crush · 큰 숫자) */
+    private static void wellCrush(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P, Vec3 center, WellSun sun, String life) {
+        ServerLevel level = sp.level();
+        double core = k.num("core", 3);
+        sun.end(true);
+        JobFx.eclipse(level, V.up(center, 1.0), 1.4, CRIMSON, CRIMSON_CORE, 0.55, Opt.empty());
+        JobFx.smash(level, V.up(center, 0.05), core, j, 0.55, Opt.empty());
+        RuneKit.glowCrack(level, center, core, VOID, BLOOD, Opt.of("life", 1.6));
+        RuneKit.novaRing(level, center, 0.8, core / 0.8 - 1, CRIMSON, CRIMSON_CORE, Opt.of("life", 0.45));
+        PhantomFx.rocks(level, V.up(center, 0.3), 10, 5.0, 0.2);
+        for (int i = 0; i < 6; i++) {
+            double a = Math.PI * 2 * i / 6 + Kit.rand() * 0.4;
+            Vec3 p = ground(level, V.add(center, new Vec3(Math.cos(a), 0, Math.sin(a)), core * 0.7), center.y);
+            blackFlame(level, p, 0.5, 0.6, Opt.empty());
+        }
+        SkillFx.sparks(level, V.up(center, 0.6), BLOOD, 18, 6);
+        SkillFx.play(level, "mace.heavy_smash_ground", center, 0.6, 1.0);
+        SkillFx.play(level, "entity.generic.explode", center, 0.6, 0.8);
+        int[] cnt = {0};
+        for (LivingEntity e : Kit.around(sp, center, core, 3)) {
+            JobKit.strike(sp, e, j, P, k.num("crush", 4.8), false, true, life, 0, d -> {
+                if (cnt[0]++ >= 6) return;
+                JobImpact.hit(sp, e, j, 1.7);
+                burnFx(e, 1.3);
+            });
+        }
+    }
+
+    /** 그래비티 웰의 작은 검은 태양 (2칸 위에 떠 돎 — 지름 1.6칸) */
+    static final class WellSun {
+        final ServerPlayer sp;
+        final String life;
+        final Vec3 at;
+        final Vfx.Fx fx;
+        final Vfx.Group g;
+        final double cs;
+        final long seed = (long) (Math.random() * 1e9);
+        double grow = 1;
+        boolean done;
+
+        WellSun(ServerPlayer sp, String life, Vec3 center, int end) {
+            this.sp = sp;
+            this.life = life;
+            this.at = V.up(center, 2.0);
+            this.cs = RuneProps.scaleFor(1.6, SUN_PX);
+            this.fx = RuneProps.fx(sp.level(), at, end + 20);
+            this.g = RuneProps.shape(fx, SUN, at, spin(seed, 0, 6), cs * 0.1, SUN_GLOW, SUN_CORE);
+            fx.on(1, () -> g.to(at, spin(seed, 6, 6), cs, 6));
+            fx.each(8, end, 2, t -> {
+                if (done) return;
+                if (!RuneKit.sameLife(sp, life)) {
+                    end(false);
+                    return;
+                }
+                g.to(V.up(at, 0.08 * Math.sin(t * 0.2)), spin(seed, t, 6), cs * grow, 2);
+                if (t % 4 == 0) JobFx.smoke(sp.level(), at, 0.7, VOID, BLOOD, 0.5, Opt.of("alpha", 0.45, "dir", V.UP, "speed", 0.3));
+            });
+        }
+
+        Vec3 pos() {
+            return at;
+        }
+
+        /** 끌어당길 때 (i 번째): 움찔 커졌다 돌아옴 · 조금씩 커짐 */
+        void pulse(int i) {
+            if (done) return;
+            grow = 1 + 0.12 * (i + 1);
+            g.to(at, null, cs * (grow + 0.2), 2);
+            SkillFx.sparks(sp.level(), at, BLOOD, 8, 3);
+        }
+
+        /** 내려앉아 부서짐 (crush) 또는 조용히 지움 */
+        void end(boolean crush) {
+            if (done) return;
+            done = true;
+            if (crush) {
+                Vec3 down = V.up(at, -1.6);
+                g.tint(SUN_GLOW, SUN_WHITE);
+                g.to(down, null, cs * grow * 1.4, 2);
+                fx.on(fx.age() + 2, () -> g.to(down, null, cs * 0.05, 5));
+                fx.on(fx.age() + 8, g::remove);
+            } else {
+                g.to(at, null, cs * 0.05, 5);
+                fx.on(fx.age() + 6, g::remove);
+            }
+            fx.on(fx.age() + 10, fx::end);
+        }
+    }
+
+    // ------------------------------------------------------------ 블랙 선
+
+    /**
+     * 블랙 선: dur 틱 태세 — 지금 체력 cost 를 바쳐 (바닥 20%) 망치를 치켜들면 머리 위에 검은 태양이 떠오름 (조각 물체 — 나를 따라감 · 1인칭에서는 숨김). 망치 평타에 검은 불꽃
+     * (평타 + 위력 × flame — JobTraits15) · 준 피해 × steal 흡혈 · 밀려나지 않음
+     */
+    static boolean frenzy(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
+        int dur = JobUpgrades.ticks(sp, k, "dur", 200); // 0.31.0 강화: 지속
+        pay(sp, j, k.num("cost", 0.5));
+        JobTraits.startStance(sp, k, dur);
+        RpgCombat.setSteadfast(sp, dur);
+        ServerLevel level = sp.level();
+        Vec3 c = sp.position();
+        String life = RuneKit.lifeToken(sp);
+        RuneKit.Hand h = RuneKit.handOf(sp);
+        JobFx.flame(level, V.up(h.hand(), 0.1), 0.4, 0.6, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)), VOID, BLOOD);
+        JobFx.smoke(level, V.up(c, 0.4), 1.6, VOID, BLOOD, 0.9, Opt.of("alpha", 0.6, "dir", V.UP, "speed", 0.7));
+        RuneKit.novaRing(level, c, 0.6, 3.5, CRIMSON, CRIMSON_CORE, Opt.of("life", 0.5));
+        JobFx.eyeRing(sp, j, 2.4, 1.0, 0.5);
+        RuneKit.selfCue(sp, CRIMSON, CRIMSON_CORE, false);
+        JobTraits15.setSun(sp, new Sun(sp, life, dur));
+        SkillFx.play(level, "block.respawn_anchor.set_spawn", c, 0.6, 0.8);
+        SkillFx.play(level, "entity.warden.sonic_charge", c, 1.2, 0.5);
+        return true;
+    }
+
+    /**
+     * 블랙 선의 머리 위 검은 태양 (지름 1.2칸): 망치에서 솟아 (8틱) 머리 위 1.5칸에 떠 나를 따라 돎 (1틱마다) · 일렁이는 코로나 (2D 검은 해 — 3인칭) · 떨어지는 핏빛 불티 →
+     * 태세가 끝나면 (JobTraits15.stanceEnded) 터지며 사라짐. 쓴 사람의 1인칭에서는 숨김 (화면 위를 가리지 않게)
+     */
+    static final class Sun {
+        static final double HIGH = 1.5;
+        final ServerPlayer sp;
+        final String life;
+        final Vfx.Fx fx;
+        final Vfx.Group g;
+        final double cs;
+        final long seed = (long) (Math.random() * 1e9);
+        boolean done;
+
+        Sun(ServerPlayer sp, String life, int dur) {
+            this.sp = sp;
+            this.life = life;
+            this.cs = RuneProps.scaleFor(1.2, SUN_PX);
+            int owner = sp.getId();
+            this.fx = Vfx.at(sp.level(), top(), dur + 40, p -> !(p.getId() == owner && !PBridge.thirdPersonOf(p)));
+            RuneKit.Hand h = RuneKit.handOf(sp);
+            this.g = RuneProps.shape(fx, SUN, V.up(h.hand(), 0.3), spin(seed, 0, 4), cs * 0.15, SUN_GLOW, SUN_CORE);
+            fx.each(1, dur + 30, 1, t -> {
+                if (done) return;
+                if (!RuneKit.sameLife(sp, life) || t > 8 && !JobTraits.stanceOn(sp, JobTraits15.FRENZY)) {
+                    end(t > 8);
+                    return;
+                }
+                double u = Math.min(1, t / 8.0);
+                Vec3 hand = V.up(RuneKit.handOf(sp).hand(), 0.3);
+                Vec3 p = u < 1 ? V.lerp(hand, top(), 1 - (1 - u) * (1 - u)) : V.up(top(), 0.06 * Math.sin(t * 0.12));
+                g.to(p, spin(seed, t, 4), cs * (0.15 + 0.85 * u), 1);
+                if (t % 8 == 0 && u >= 1) {
+                    ServerLevel lv = sp.level();
+                    JobFx.cells(lv, "jeclipse", JobFx.ECLIPSE, 4, 4, p, 0.45, 8, true, Opt.of("size", 0.62, "vel", RuneKit.bodyVel(sp), "solo", 95.0, "owner", (double) sp
+                            .getId(), "view", 1.0, "fade", 0.05, "phase", (t * 8 / 20.0) % 4), CRIMSON, CRIMSON_CORE);
+                    SkillFx.fx(lv, "rpg:arrow_spark", V.up(p, -0.4), Opt.of("dir", V.DOWN, "speed", 1.2, "size", 0.12, "grow", 0.6, "life", 0.45, "color", BLOOD,
+                            "alpha", 0.95));
+                }
+            });
+        }
+
+        private Vec3 top() {
+            return V.up(sp.position(), sp.getBbHeight() + HIGH);
+        }
+
+        /** 터지며 사라짐 (burst) 또는 조용히 지움 */
+        void end(boolean burst) {
+            if (done) return;
+            done = true;
+            Vec3 at = g.pos();
+            if (burst) {
+                ServerLevel lv = sp.level();
+                g.tint(SUN_GLOW, SUN_WHITE);
+                g.to(at, null, cs * 1.5, 3);
+                fx.on(fx.age() + 3, () -> g.to(at, null, cs * 0.05, 5));
+                JobFx.eclipse(lv, at, 0.8, CRIMSON, CRIMSON_CORE, 0.4, Opt.empty());
+                SkillFx.sparks(lv, at, BLOOD, 14, 4);
+                fx.on(fx.age() + 9, g::remove);
+            } else {
+                g.to(at, null, cs * 0.05, 4);
+                fx.on(fx.age() + 5, g::remove);
+            }
+            fx.on(fx.age() + 11, fx::end);
+        }
+    }
+
+    // ------------------------------------------------------------ 이클립스 폴
+
+    /**
+     * 이클립스 폴: 일식을 모두 써서 (위력 × (1 + gaugeAmp × 일식 ÷ 100)) 망치를 하늘로 치켜들면 해가 가려지고 하늘이 검게 물듦 (rpg:ult_eclipse) → 겨눈 곳 (range 칸 —
+     * 없으면 앞 ahead 칸) 하늘 높이에서 거대한 검은 태양 (조각 물체 — 지름 5칸) 이 나타나 내려오며 둘레 pullRadius 칸 적을 끌어당김 → fallAt 틱에 땅에 닿아 둘레 core 칸
+     * (fall · stun 틱 기절, 보스 제외) → 부풀어 오르며 둘레에 검은 불기둥이 솟고 → novaAt 틱에 검은 불꽃이 터져 둘레 radius 칸 (nova · 큰 숫자)
+     */
+    static boolean ult(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
+        String life = RuneKit.lifeToken(sp);
+        ServerLevel level0 = sp.level();
+        Vec3 c0 = sp.position();
+        double gauge = JobTraits15.takeEclipse(sp);
+        double amp = 1 + k.num("gaugeAmp", 0.3) * gauge / 100;
+        double PP = P * amp;
+        Vec3 center = aimedGround(sp, k.num("range", 12), k.num("ahead", 5));
+        int fallAt = Math.max(16, (int) k.num("fallAt", 30));
+        int novaAt = Math.max(fallAt + 10, (int) k.num("novaAt", 46));
+        double radius = k.num("radius", 7);
+        Ult.sky(level0, c0, "rpg:ult_eclipse", novaAt + 30);
+        RpgCombat.setSteadfast(sp, novaAt + 4);
+        JobFx.eyeRing(sp, j, 2.4, 1.1, 0.5);
+        JobFx.aura(sp, CRIMSON, CRIMSON_CORE, 3.0, 0.9, 0.9);
+        SkillFx.play(level0, "block.beacon.deactivate", c0, 0.5, 1.0);
+        SkillFx.play(level0, "entity.warden.sonic_charge", c0, 0.7, 0.7);
+        // 치켜든 망치 끝에서 하늘로 오르는 검붉은 혼 (일식이 있으면 어깨의 검은 해도 하늘로)
+        RuneKit.Hand h = RuneKit.handOf(sp);
+        Vec3 sky = V.up(center, 15);
+        for (int i = 0; i < 3 + (int) Math.round(gauge / 25); i++) {
+            int ii = i;
+            RuneKit.later(i * 2, () -> {
+                if (RuneKit.sameLife(sp, life)) JobFx.soulFly(sp.level(), ii == 0 && gauge > 0 ? JobTraits15.shoulder(sp) : V.up(RuneKit.handOf(sp).hand(), 0.6), sky, 18,
+                        0.22, CRIMSON, CRIMSON_CORE, Opt.empty());
+            });
+        }
+        JobFx.flame(level0, V.up(h.hand(), 0.2), 0.45, 0.8, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)), VOID, BLOOD);
+        if (gauge > 0) JobSystem.note(sp, "§4일식 " + Math.round(gauge) + " §7— 이클립스 폴 +" + Math.round((amp - 1) * 100) + "%");
+        BigSun sun = new BigSun(sp, life, center, fallAt, novaAt);
+        // 땅: 커지는 그림자 (검붉은 고리) · 내려오는 동안 끌어당김 (6틱마다)
+        for (int t = 4; t < fallAt; t += 6) {
             int tt = t;
             RuneKit.later(t, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 ServerLevel lv = sp.level();
-                Vec3 p = sp.position();
-                Vec3 vel = moves ? V.scale(V.sub(to, c0), 20 * (JobMove.ease(tt / (double) span, JobMove.IN) - JobMove.ease((tt - 1) / (double) span, JobMove.IN)))
-                        : V.ZERO;
-                JobFx15.dmaw(lv, shieldFront(sp, 1.1), 0.9, 1, 2, 0.12, true, Opt.of("solo", MAW_SOLO, "owner", (double) sp.getId(), "vel", vel, "fade", 0.0, "fps",
-                        12.0, "phase", (tt * 12 / 20.0) % 2, "view", 1.0), VOID, BLOOD);
-                if (tt % 2 == 0) return;
-                if (V.hdist(p, last[0]) > 0.3) {
-                    JobFx.line(lv, V.up(last[0], 0.9), V.up(p, 0.9), CRIMSON, CRIMSON_CORE, 0.3, Opt.of("alpha", 0.9));
-                    JobFx.smoke(lv, V.up(last[0], 0.8), 0.7, VOID, BLOOD, 0.5, Opt.of("alpha", 0.5));
+                double u = tt / (double) fallAt;
+                JobFx.halo(lv, V.up(center, 0.06), radius * (0.4 + 0.6 * u), CRIMSON, CRIMSON_CORE, 0.45, Opt.of("alpha", 0.6 + 0.3 * u));
+                if (tt >= 10) {
+                    for (LivingEntity e : Kit.around(sp, center, k.num("pullRadius", 9), 4)) {
+                        if (JobKit.pushable(e) && V.hdist(e.position(), center) > 2.0) JobKit.reel(sp, e, () -> center, 1.2, 5, 1.8, life);
+                    }
                 }
-                last[0] = p;
+                if (tt % 12 == 10) SkillFx.play(lv, "entity.warden.heartbeat", center, 0.6, 1.0);
             });
         }
-        JobFx.speed(sp, j, biteAt / 20.0, 0.6);
-        RuneKit.later(biteAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            ServerLevel lv = sp.level();
-            Vec3 c = sp.position();
-            LivingEntity x = target != null && target.isAlive() && !target.isRemoved() && target.distanceTo(sp) <= 3.2 + Kit.bodyPad(target) ? target
-                    : nearestFront(sp, 2.6, 90);
-            Vec3 snapAt = x != null ? V.add(Kit.bodyPoint(x), V.flat(V.sub(c, x.position())), 0.3) : shieldFront(sp, 1.3);
-            // 콱 묾: 그 적을 덮친 아가리 · 눈앞 큰 베기 · 핏빛
-            JobFx15.dmaw(lv, snapAt, 1.0 + (x != null ? Kit.bodyPad(x) * 0.3 : 0), 3, 2, 0.3, false, Opt.of("solo", MAW_SOLO, "owner", (double) sp.getId(), "vel",
-                    x != null ? RuneKit.entVel(x) : V.ZERO, "alpha", 1.0), VOID, BLOOD);
-            JobFx.slash(sp, j, 1.5, 0.2, 2.0, 200.0, 0.22);
-            SkillFx.play(lv, "entity.ravager.attack", c, 1.0, 0.9);
-            SkillFx.play(lv, "entity.wolf.growl", c, 0.7, 0.7);
-            if (x == null) return;
-            Vec3 d = V.flat(dir);
-            bite(sp, x, j, P, k.num("bite", 2.4), false, life, 0, () -> {
-                JobImpact.hit(sp, x, j, 1.6);
-                bloodFx(x, 1.3);
-                JobTraits4.stun(x, j, (int) k.num("stun", 10));
-            });
-            // 끌고 감: 문 채 drag 칸 (나도 따라감 — 밀 수 있는 적만)
-            if (!JobKit.pushable(x)) return;
-            int n = Math.max(1, (int) k.num("dragTicks", 6));
-            double step = k.num("drag", 2.5) / n;
-            Vec3 me = V.add(c, d, k.num("drag", 2.5) * 0.9);
-            JobMove.run(sp, JobMove.to(0, n, JobMove.at(me), JobMove.OUT));
-            for (int i = 1; i <= n; i++) {
-                RuneKit.later(i, () -> {
-                    if (!RuneKit.sameLife(sp, life) || x.isRemoved() || !x.isAlive()) return;
-                    Kit.moveTo(x, V.add(x.position(), d, step));
-                    x.resetFallDistance();
-                    if (x.level() instanceof ServerLevel el) SkillFx.sparks(el, V.up(x.position(), 0.2), BLOOD, 2, 1.5);
-                });
-            }
+        JobKit.motionLater(sp, "darkknight_ult:slam", fallAt - 6, life);
+        RuneKit.later(fallAt, () -> {
+            if (RuneKit.sameLife(sp, life)) eclipseFall(sp, j, k, PP, center, sun, life);
         });
-        return true;
-    }
-
-    // ------------------------------------------------------------ 피스트
-
-    /** 2026-11-13 3D 심연의 아가리 (tools/job_mobs_art.py job_maw — 저주받은 방패의 얼굴 · 뿔 · 붉은 눈 · 송곳니 · 빛나는 목구멍) · 땅에서 솟는 아가리 크기 (core 4칸) */
-    private static final String MAW = "rpg:job_maw";
-    private static final double PIT_SCALE = 3.4;
-
-    /**
-     * 피스트 (롤 탐 켄치 · 블리츠크랭크 Q): 방패를 앞에 박으면 pullAt 틱에 아가리에서 검은 혀 (많아야 count) 가 둘레 radius 칸 적에게 뻗어 감아 (pull) 방패 앞으로 끌어옴 →
-     * biteAt 틱 거대하게 벌어진 아가리가 둘레 biteRadius 칸을 한꺼번에 물어뜯음 (bite · 문 적마다 굶주림)
-     */
-    static boolean feast(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
-        ServerLevel level0 = sp.level();
-        String life = RuneKit.lifeToken(sp);
-        JobTraits14.payBlood(sp, j, k.num("cost", 0.15)); // 2026-12-23 지금 체력 cost (최대 체력 20% 바닥)
-        int pullAt = Math.max(2, (int) k.num("pullAt", 6));
-        int biteAt = Math.max(pullAt + 10, (int) k.num("biteAt", 16));
-        double r = k.num("radius", 6);
-        RpgCombat.setSteadfast(sp, biteAt + 3);
-        JobMove.run(sp, JobMove.hold(0, biteAt + 2));
-        Vec3 c0 = sp.position();
-        Vec3 f0 = Kit.facingOf(sp);
-        Vec3 mouth = V.up(V.add(c0, f0, 1.4), 1.0);
-        Vec3 spot = V.add(c0, f0, 1.9);
-        // 박음: 방패의 아가리가 벌어짐 · 발밑 검붉은 금
-        // (수명은 물어뜯는 아가리가 나온 뒤까지 — solo 가 바꿔 그림. 2026-11-06 영상 검토: biteAt − 2 까지면 그 사이 한두 틱 아가리가 비었음)
-        // 2026-11-13 3D 방패 아가리 (직업 도감 메모 "방패 아가리 3d로" — 2D 아가리 그림 대신): 방패 앞에서 커지며 나타나 벌어짐 → 혀가 끌어오는 동안 벌린 채 →
-        // biteAt − 4 에 앞으로 나가며 거대해져 크게 벌림 → biteAt 에 콱 다묾 · 짓씹다 흩어짐
-        RuneMob maw = RuneMob.spawn(MAW, level0, V.up(mouth, -1.15), f0, biteAt + 30, 0.9, true);
-        if (maw != null) {
-            maw.hold("summon");
-            RuneKit.later(4, () -> {
-                if (maw.alive()) maw.hold("open");
-            });
-        } else JobFx15.dmaw(level0, mouth, 1.1, 0, 3, (biteAt + 2) / 20.0, false, Opt.of("solo", MAW_SOLO, "owner", (double) sp.getId(), "fade", 0.0), VOID, BLOOD);
-        RuneKit.later(biteAt - 4, () -> {
-            if (maw == null || !maw.alive() || !RuneKit.sameLife(sp, life)) return;
-            Vec3 f = Kit.facingOf(sp);
-            maw.hold("wide");
-            maw.size(1.75);
-            maw.moveTo(V.up(V.add(sp.position(), f, 1.9), -0.15), 4, 0, RuneMob.OUT, false);
-        });
-        RuneKit.glowCrack(level0, V.up(V.add(c0, f0, 1.2), 0.04), 1.8, CRIMSON, CRIMSON_CORE, Opt.of("life", biteAt / 20.0 + 0.3));
-        SkillFx.play(level0, "entity.warden.sniff", c0, 0.8, 1.0);
-        SkillFx.play(level0, "item.shield.block", c0, 0.5, 0.8);
-        List<LivingEntity> caught = new ArrayList<>();
-        RuneKit.later(pullAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            ServerLevel lv = sp.level();
-            Vec3 c = sp.position();
-            List<LivingEntity> all = new ArrayList<>();
-            for (LivingEntity e : Kit.around(sp, c, r, 4)) if (e.isAlive() && !e.isRemoved()) all.add(e);
-            all.sort(Comparator.comparingDouble(e -> e.distanceToSqr(sp)));
-            int n = Math.min(all.size(), (int) k.num("count", 6));
-            for (int i = 0; i < n; i++) caught.add(all.get(i));
-            SkillFx.play(lv, "entity.warden.tendril_clicks", c, 0.7, 1.0);
-            SkillFx.play(lv, "item.trident.throw", c, 0.5, 1.0);
-            for (LivingEntity e : caught) {
-                JobKit.strike(sp, e, j, P, k.num("pull", 2.4), false, false, life, 0, d -> {
-                    JobImpact.hit(sp, e, j, 1.1);
-                    bloodFx(e, 0.7);
-                });
-            }
-            if (caught.isEmpty()) {
-                // 빈 혀: 앞으로 뻗었다가 돌아옴
-                for (int i = -1; i <= 1; i++) {
-                    Vec3 d = V.unit(V.add(f0, V.scale(V.rightOf(f0), i * 0.45)));
-                    JobFx15.tendril(lv, mouth, V.add(mouth, d, r * 0.8), 0, 4, 0.35, true, Opt.of("alpha", 0.95), VOID, BLOOD);
-                }
-            }
-        });
-        // 감아 끌어옴: 2틱마다 혀를 다시 그림 (방패 → 그 적) · 적을 방패 앞으로
-        for (int t = pullAt; t < biteAt; t += 2) {
+        // 부풀어 오름: 둘레에 솟는 검은 불기둥 · 검붉은 금이 번짐
+        for (int t = fallAt + 3; t < novaAt; t += 3) {
+            int tt = t;
             RuneKit.later(t, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 ServerLevel lv = sp.level();
-                for (int i = 0; i < caught.size(); i++) {
-                    LivingEntity e = caught.get(i);
-                    if (e.isRemoved() || !e.isAlive() || e.level() != lv) continue;
-                    dragToward(e, spot, 1.1);
-                    JobFx15.tendril(lv, mouth, Kit.bodyPoint(e), 0, 4, 0.14, true, Opt.of("solo", TONGUE_SOLO + i, "owner", (double) sp.getId(), "fade", 0.0, "fps",
-                            14.0, "alpha", 0.95), VOID, BLOOD);
+                double u = (tt - fallAt) / (double) (novaAt - fallAt);
+                for (int i = 0; i < 2; i++) {
+                    double a = Kit.rand() * Math.PI * 2;
+                    double d = radius * (0.35 + 0.6 * Math.sqrt(Kit.rand()));
+                    blackFlame(lv, ground(lv, V.add(center, new Vec3(Math.cos(a), 0, Math.sin(a)), d), center.y), 0.5 + 0.4 * u, 0.6, Opt.empty());
                 }
+                if (tt % 6 == 0) RuneKit.glowCrack(lv, center, radius * (0.5 + 0.4 * u), VOID, BLOOD, Opt.of("life", 0.8, "v", (double) (tt / 6 % 2)));
             });
         }
-        JobKit.motionLater(sp, "darkknight_feast:bite", biteAt - 3, life);
-        RuneKit.later(biteAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            ServerLevel lv = sp.level();
-            Vec3 c = sp.position();
-            Vec3 f = Kit.facingOf(sp);
-            Vec3 center = V.add(c, f, 1.9);
-            // 한꺼번에 물어뜯음: 거대하게 벌어졌다 다무는 아가리 (3D — 콱 다묾 · 짓씹음 · 흩어짐) → 삼킴 · 검붉은 부채 · 핏빛
-            if (maw != null && maw.alive()) {
-                maw.hold("snap");
-                RuneKit.later(3, () -> {
-                    if (maw.alive()) maw.anim("chew");
-                });
-                RuneKit.later(12, () -> maw.leave("vanish", 7));
-            } else JobFx15.dmaw(lv, V.up(center, 1.2), 2.1, 2, 4, 0.5, false, Opt.of("solo", MAW_SOLO, "owner", (double) sp.getId(), "alpha", 1.0), VOID, BLOOD);
-            JobFx15.fury(lv, V.up(V.add(c, f, 0.4), 0.06), f, 3.4, 0, 6, 0.5, Opt.of("alpha", 0.95), VOID, BLOOD);
-            JobFx.burst(lv, V.up(center, 1.0), 2.2, CRIMSON, CRIMSON_CORE, 0.35, Opt.empty());
-            SkillFx.sparks(lv, V.up(center, 1.0), BLOOD, 20, 6);
-            JobFx.slash(sp, j, 1.6, 0.0, 2.6, 90.0, 0.24);
-            SkillFx.play(lv, "entity.ravager.attack", center, 0.7, 1.0);
-            SkillFx.play(lv, "entity.warden.attack_impact", center, 0.8, 1.0);
-            SkillFx.play(lv, "entity.generic.eat", center, 0.6, 1.0);
-            for (LivingEntity e : Kit.around(sp, center, k.num("biteRadius", 3), 3)) {
-                if (!e.isAlive() || e.isRemoved()) continue;
-                bite(sp, e, j, P, k.num("bite", 4.8), false, life, 0, () -> {
-                    JobImpact.hit(sp, e, j, 1.6);
-                    bloodFx(e, 1.3);
-                });
-            }
+        JobKit.motionLater(sp, "darkknight_ult:nova", novaAt - 4, life);
+        RuneKit.later(novaAt, () -> {
+            if (RuneKit.sameLife(sp, life)) eclipseNova(sp, j, k, PP, center, radius, sun, life);
+            else sun.end(false);
         });
         return true;
     }
 
-    // ------------------------------------------------------------ 언홀리 프렌지
-
-    /**
-     * 언홀리 프렌지 (롤 워윅 Q · 렝가): dur 틱 태세 (강화 지속) — 방패의 눈이 붉게 뜨고 아가리가 열린 채 (JobTraits15.stanceFx): 방패 평타가 물어뜯기 (평타 + 위력 × bite
-     * · 굶주림 × hunger) · 공격 속도 + speed (JobTraits15)
-     */
-    static boolean frenzy(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
-        int dur = (int) JobUpgrades.num(sp, k, "dur", 160);
-        // 2026-11-28 피의 대가 (사용자 "다크 나이트도 비슷한 이유로 버프"): 아가리에 내 피를 먹여 깨움. 2026-12-23 지금 체력 cost (50% — 최대 체력 20% 아래로는 안 깎임,
-        // 워록과 같은 규칙 JobTraits14.payBlood · 사용자 "다크나이트 그만 올려" → 피해는 그대로)
-        double paid = JobTraits14.payBlood(sp, j, k.num("cost", 0.5));
-        JobTraits.startStance(sp, k, dur);
+    /** 땅에 닿음: 망치 자국 · 검붉은 금 · 충격 고리 · 돌 조각 · 검은 해 번쩍, 둘레 core 칸 (fall · 기절) */
+    private static void eclipseFall(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P, Vec3 center, BigSun sun, String life) {
         ServerLevel level = sp.level();
-        Vec3 c = sp.position();
-        if (paid > 0) {
-            // 가슴에서 터진 피가 방패의 아가리로 빨려 듦
-            RuneKit.Hand hh = RuneKit.handOf(sp);
-            Vec3 chest = V.up(c, 1.1);
-            Vec3 maw = V.up(V.add(hh.hand(), hh.f(), 0.5), 0.25);
-            JobFx.burst(level, chest, 0.8, JobTraits15.CRIMSON, JobTraits15.CRIMSON_CORE, 0.3, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
-            for (int i = 0; i < 6; i++) {
-                Vec3 from = V.add(chest, new Vec3(Kit.rand() - 0.5, Kit.rand() - 0.5, Kit.rand() - 0.5), 0.6);
-                SkillFx.fx(level, "rpg:arrow_spark", from, Opt.of("dir", V.unit(V.sub(maw, from)), "speed", 3.0, "size", 0.14, "grow", 0.6, "life", 0.3, "color",
-                        JobTraits15.BLOOD, "alpha", 0.95));
-            }
-            SkillFx.play(level, "entity.warden.heartbeat", c, 0.9, 1.0);
-        }
-        Vec3 g = ThunderlordSkills.ground(level, c);
-        RuneKit.Hand h = RuneKit.handOf(sp);
-        // 깨어남: 방패의 아가리가 포효 (고리) · 발밑에서 솟는 검붉은 불 · 붉은 금 · 연기
-        JobFx15.dmaw(level, V.up(V.add(h.hand(), h.f(), 0.5), 0.25), 0.55, 6, 1, 0.45, false, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp), "solo", 93.0), VOID,
-                BLOOD);
-        JobFx15.cinder(level, g, 3.0, 0, 3, 0.5, false, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)), VOID, BLOOD);
-        RuneKit.glowCrack(level, V.up(g, 0.04), 2.2, CRIMSON, CRIMSON_CORE, Opt.of("life", 1.0));
-        RuneKit.novaRing(level, c, 0.6, 3.0, CRIMSON, CRIMSON_CORE, Opt.of("life", 0.4));
-        JobFx.smoke(level, V.up(c, 1.2), 1.3, VOID, BLOOD, 0.9, JobFx.hide1p(sp).with("dir", V.UP, "speed", 0.7, "alpha", 0.55));
-        JobFx.aura(sp, j, 2.8, 1.0, 0.9);
-        JobFx.eyeRing(sp, j, 2.4, 1.0, 0.45);
-        SkillFx.play(level, "entity.ravager.roar", c, 0.8, 0.9);
-        SkillFx.play(level, "entity.wolf.growl", c, 0.6, 1.0);
-        JobTraits.sendGauge(sp, false);
-        Notify.notify(sp, "§4§l" + k.name() + " §7— " + (paid > 0 ? "피 " + Math.round(paid) + " 을 먹임 · " : "") + "방패 평타가 물어뜯기 (+위력 × "
-                + k.num("bite", 0.5) + ") · 공격 속도 +" + Math.round(k.num("speed", 0.2) * 100) + "% · 굶주림 × " + Math.round(k.num("hunger", 2)) + " · " + dur / 20
-                + "초" + JobTraits14.priceNote(sp), 40);
-        return true;
-    }
-
-    // ------------------------------------------------------------ 어비설 메이
-
-    /**
-     * 어비설 메이 (롤 탐 켄치 R · 초가스 R): 심연의 하늘 (rpg:ult_abyss) 아래 방패를 땅에 박으면 (plantAt 틱) 가운데 (겨눈 적 — range 칸, 없으면 앞 ahead 칸) 둘레 radius
-     * 칸 땅이 검붉게 갈라지고 검은 혀가 적을 가운데로 끌어당김 → swallowAt 틱 땅에서 거대한 아가리가 솟아 둘레 core 칸을 통째로 삼킴 (swallow · stun 틱 기절) → 짓씹다가
-     * crushAt 틱 물어 터뜨림 (crush · 큰 숫자 · 밀쳐냄)
-     */
-    static boolean ult(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
-        ServerLevel level0 = sp.level();
-        String life = RuneKit.lifeToken(sp);
-        int plantAt = Math.max(4, (int) k.num("plantAt", 10));
-        int swallowAt = Math.max(plantAt + 8, (int) k.num("swallowAt", 26));
-        int crushAt = Math.max(swallowAt + 10, (int) k.num("crushAt", 44));
-        double r = k.num("radius", 6);
         double core = k.num("core", 4);
-        Vec3 c0 = sp.position();
-        Vec3 f0 = Kit.facingOf(sp);
-        Ult.sky(level0, c0, "rpg:ult_abyss", crushAt + 30);
-        RpgCombat.setSteadfast(sp, crushAt + 4);
-        JobMove.run(sp, JobMove.hold(0, crushAt + 4));
-        LivingEntity aimed = Kit.pickTarget(sp, k.num("range", 10), 22);
-        Vec3 center0 = aimed != null ? aimed.position() : V.add(c0, f0, RuneKit.dashDistance(sp, f0, k.num("ahead", 3.5), 0.3, 1.5));
-        Vec3 center = ThunderlordSkills.ground(level0, center0);
-        // 치켜듦: 방패로 빨려 드는 검붉은 연기 · 가운데 땅의 붉은 과녁
-        JobFx.charge(sp, j, new Vec3(0.0, 2.6, 0.2), plantAt, 0.9);
-        JobFx.smoke(level0, V.up(c0, 1.6), 1.4, VOID, BLOOD, plantAt / 20.0 + 0.3, JobFx.hide1p(sp).with("dir", V.UP, "speed", 0.6, "alpha", 0.6));
-        JobFx15.halo(level0, V.up(center, 0.06), core, plantAt / 20.0 + 0.2, Opt.of("alpha", 0.8, "fade", 0.1), VOID, BLOOD);
-        SkillFx.play(level0, "entity.warden.roar", c0, 0.5, 0.8);
-        SkillFx.play(level0, "entity.wither.ambient", c0, 0.5, 0.6);
-        List<LivingEntity> held = new ArrayList<>();
-        RuneKit.later(plantAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            ServerLevel lv = sp.level();
-            Vec3 c = sp.position();
-            // 박음: 방패가 땅을 침 → 가운데 둘레 땅이 검붉게 갈라짐 · 둘레의 검붉은 불기둥 · 깨어나는 아가리 (금)
-            JobFx.smash(lv, V.up(V.add(c, Kit.facingOf(sp), 0.8), 0.05), 1.6, j, 0.45, Opt.empty());
-            RuneKit.glowCrack(lv, V.up(center, 0.04), r, CRIMSON, CRIMSON_CORE, Opt.of("life", (crushAt - plantAt) / 20.0 + 0.5));
-            JobFx15.halo(lv, V.up(center, 0.06), r, (crushAt - plantAt) / 20.0 + 0.3, Opt.of("alpha", 0.9, "fade", 0.1), VOID, BLOOD);
-            JobFx15.abyss(lv, center, core, 0, 1, (swallowAt - 6 - plantAt) / 20.0, false, Opt.of("solo", ABYSS_SOLO, "owner", (double) sp.getId(), "fade", 0.0), VOID,
-                    BLOOD);
-            for (int i = 0; i < 8; i++) {
-                double a = i * Math.PI / 4 + Math.PI / 8;
-                Vec3 p = ThunderlordSkills.ground(lv, V.add(center, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.92));
-                JobFx15.cinder(lv, p, 2.6, 0, 2, 0.12, false, Opt.of("alpha", 0.95), VOID, BLOOD);
-                RuneKit.later(2, () -> JobFx15.cinder(lv, p, 2.6, 2, 4, (crushAt - plantAt - 2) / 20.0, true, Opt.of("alpha", 0.9, "fade", 0.05), VOID, BLOOD));
-            }
-            SkillFx.play(lv, "item.mace.smash_ground_heavy", c, 0.8, 0.7);
-            SkillFx.play(lv, "entity.warden.emerge", center, 0.9, 1.0);
-            for (LivingEntity e : Kit.around(sp, center, r, 4)) if (e.isAlive() && !e.isRemoved()) held.add(e);
-        });
-        // 끌어당김: 가운데에서 둘레 적에게 검은 혀 (2틱마다 다시 그림) · 적을 가운데로
-        for (int t = plantAt + 1; t < swallowAt; t += 2) {
-            RuneKit.later(t, () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
-                ServerLevel lv = sp.level();
-                Vec3 root = V.up(center, 0.3);
-                for (int i = 0; i < held.size() && i < 8; i++) {
-                    LivingEntity e = held.get(i);
-                    if (e.isRemoved() || !e.isAlive() || e.level() != lv) continue;
-                    dragToward(e, center, 0.45);
-                    if (V.hdist(e.position(), center) > 0.8) JobFx15.tendril(lv, root, Kit.bodyPoint(e), 0, 4, 0.14, true, Opt.of("solo", TONGUE_SOLO + i, "owner",
-                            (double) sp.getId(), "fade", 0.0, "fps", 14.0, "alpha", 0.95), VOID, BLOOD);
+        sun.land();
+        JobFx.smash(level, V.up(center, 0.05), core, j, 0.6, Opt.empty());
+        RuneKit.glowCrack(level, center, core, VOID, BLOOD, Opt.of("life", 2.0));
+        RuneKit.novaRing(level, center, 1.0, core / 1.0 - 1, CRIMSON, CRIMSON_CORE, Opt.of("life", 0.5));
+        PhantomFx.rocks(level, V.up(center, 0.3), 12, 5.5, 0.22);
+        SkillFx.sparks(level, V.up(center, 0.5), BLOOD, 20, 6);
+        SkillFx.play(level, "mace.heavy_smash_ground", center, 0.5, 1.0);
+        SkillFx.play(level, "entity.generic.explode", center, 0.5, 0.9);
+        int stun = JobUpgrades.ticks(sp, k, "stun", (int) k.num("stun", 20));
+        int[] cnt = {0};
+        for (LivingEntity e : Kit.around(sp, center, core, 4)) {
+            JobKit.strike(sp, e, j, P, k.num("fall", 8), false, false, life, 0, d -> {
+                JobTraits4.stun(e, j, stun);
+                if (cnt[0]++ < 6) {
+                    JobImpact.hit(sp, e, j, 1.6);
+                    burnFx(e, 1.2);
                 }
             });
         }
-        // 2026-11-13 3D 심연의 아가리 (직업 도감 메모 "아가리 3d로" — 2D 아가리 그림 대신): swallowAt − 8 에 가운데 땅속에서 하늘을 보며 솟아 크게 벌림 (8틱) →
-        // swallowAt 콱 다묾 → 짓씹음 → crushAt 에 물어 터뜨리며 가라앉음
-        RuneMob[] pit = {null};
-        RuneKit.later(swallowAt - 8, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            Vec3 face = V.flat(V.sub(sp.position(), center));
-            pit[0] = RuneMob.spawn(MAW, sp.level(), center, face, crushAt - swallowAt + 40, PIT_SCALE * Math.max(0.6, core / 4.0), true);
-            if (pit[0] != null) pit[0].hold("pit_rise");
-        });
-        // 턱 끝이 땅을 뚫음 (솟기 직전)
-        RuneKit.later(swallowAt - 6, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            ServerLevel lv = sp.level();
-            if (pit[0] == null || !pit[0].alive()) JobFx15.abyss(lv, center, core, 1, 2, 0.3, false, Opt.of("solo", ABYSS_SOLO, "owner", (double) sp.getId(), "fade", 0.0),
-                    VOID, BLOOD);
-            SkillFx.play(lv, "block.sculk_shrieker.shriek", center, 0.6, 0.7);
-            SkillFx.sparks(lv, V.up(center, 0.3), BLOOD, 16, 6);
-        });
-        RuneKit.later(swallowAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            ServerLevel lv = sp.level();
-            // 삼킴: 콱 다무는 아가리 (번쩍) → 짓씹음 (이어 돌림 — 3D 아가리)
-            if (pit[0] != null && pit[0].alive()) {
-                pit[0].hold("pit_snap");
-                RuneKit.later(3, () -> {
-                    if (pit[0].alive()) pit[0].anim("pit_chew");
-                });
-            } else {
-                JobFx15.abyss(lv, center, core, 3, 1, 0.15, false, Opt.of("solo", ABYSS_SOLO, "owner", (double) sp.getId(), "fade", 0.0, "alpha", 1.0), VOID, BLOOD);
-                RuneKit.later(3, () -> JobFx15.abyss(lv, center, core, 4, 2, (crushAt - swallowAt - 3) / 20.0, true, Opt.of("solo", ABYSS_SOLO, "owner",
-                        (double) sp.getId(), "fade", 0.0, "fps", 6.0), VOID, BLOOD));
-            }
-            JobFx.burst(lv, V.up(center, 2.0), 3.0, CRIMSON, CRIMSON_CORE, 0.35, Opt.empty());
-            SkillFx.sparks(lv, V.up(center, 1.5), BLOOD, 24, 7);
-            Ult.flash(lv, center, CRIMSON, Opt.of("radius", 6.0, "time", new double[] {0.02, 0.05, 0.3}), sp);
-            SkillFx.play(lv, "entity.ravager.attack", center, 0.5, 1.0);
-            SkillFx.play(lv, "entity.warden.attack_impact", center, 0.6, 1.0);
-            for (LivingEntity e : Kit.around(sp, center, core, 4)) {
-                if (!e.isAlive() || e.isRemoved()) continue;
-                bite(sp, e, j, P, k.num("swallow", 8), false, life, 0, () -> {
-                    JobImpact.hit(sp, e, j, 1.6);
-                    JobTraits4.stun(e, j, (int) k.num("stun", 20));
-                    bloodFx(e, 1.2);
-                });
-            }
-        });
-        // 짓씹음: 씹는 소리 · 이음매의 핏빛
-        for (int t = swallowAt + 5; t < crushAt; t += 6) {
-            RuneKit.later(t, () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
-                ServerLevel lv = sp.level();
-                SkillFx.play(lv, "entity.generic.eat", center, 0.4, 0.9);
-                SkillFx.sparks(lv, V.up(center, 2.0), BLOOD, 8, 3);
-                for (LivingEntity e : Kit.around(sp, center, core, 4)) if (e.isAlive() && !e.isRemoved()) dragToward(e, center, 0.35);
+    }
+
+    /** 검은 불꽃이 터짐: 검은 태양이 부풀어 터짐 · 큰 검은 해 · 불길 부채꼴 넷 · 충격 고리 둘 · 화면 번쩍 (검붉은) · 빛기둥, 둘레 radius 칸 (nova · 큰 숫자) */
+    private static void eclipseNova(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P, Vec3 center, double radius, BigSun sun, String life) {
+        ServerLevel level = sp.level();
+        Vec3 mid = sun.pos();
+        sun.end(true);
+        JobFx.eclipse(level, mid, 3.2, CRIMSON, CRIMSON_CORE, 0.9, Opt.empty());
+        JobFx.burst(level, mid, 3.0, CRIMSON, CRIMSON_CORE, 0.45, Opt.empty());
+        for (int i = 0; i < 4; i++) {
+            Vec3 d = new Vec3(Math.cos(Math.PI / 2 * i + 0.4), 0, Math.sin(Math.PI / 2 * i + 0.4));
+            JobFx15.fury(level, V.up(center, 0.08), d, radius, 0, 8, 0.8, Opt.of("alpha", 1.0), VOID, BLOOD);
+        }
+        RuneKit.novaRing(level, center, 1.2, radius / 1.2 - 1, CRIMSON, CRIMSON_CORE, Opt.of("life", 0.55));
+        RuneKit.novaRing(level, mid, 1.0, 3.5, CRIMSON, CRIMSON_CORE, Opt.of("life", 0.5, "dir", V.unit(V.flat(V.sub(sp.position(), center)))));
+        Ult.flash(level, center, CRIMSON, Opt.of("time", new double[] {0.03, 0.05, 0.4}), sp);
+        RuneKit.godRays(sp, level, center, radius * 0.6, 8, CRIMSON, CRIMSON_CORE, Opt.of("h", 12.0, "life", 0.9, "alpha", 0.8, "skipNear", true));
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI * 2 * i / 8;
+            blackFlame(level, ground(level, V.add(center, new Vec3(Math.cos(a), 0, Math.sin(a)), radius * 0.75), center.y), 0.8, 0.8, Opt.empty());
+        }
+        PhantomFx.rocks(level, V.up(center, 0.4), 16, 6.5, 0.24);
+        JobFx.smoke(level, V.up(center, 1.0), 3.0, VOID, BLOOD, 1.2, Opt.of("alpha", 0.6, "dir", V.UP, "speed", 0.8));
+        SkillFx.sparks(level, mid, BLOOD, 30, 8);
+        SkillFx.play(level, "entity.generic.explode", center, 0.6, 1.0);
+        SkillFx.play(level, "entity.warden.sonic_boom", center, 0.7, 0.8);
+        SkillFx.play(level, "block.respawn_anchor.deplete", center, 0.5, 1.0);
+        int[] cnt = {0};
+        for (LivingEntity e : Kit.around(sp, center, radius, 4)) {
+            JobKit.strike(sp, e, j, P, k.num("nova", 24), true, true, life, 0, d -> {
+                if (JobKit.pushable(e)) RuneKit.knock(e, V.sub(e.position(), center), 0.5, 0.4);
+                if (cnt[0]++ < 6) {
+                    JobImpact.hit(sp, e, j, 2.0);
+                    burnFx(e, 1.5);
+                }
             });
         }
-        JobKit.motionLater(sp, "darkknight_ult:crush", crushAt - 4, life);
-        RuneKit.later(crushAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            ServerLevel lv = sp.level();
-            // 물어 터뜨림: 아가리가 터지며 빛살 · 조각 → 연기 속에 가라앉음 (3D 아가리가 부풀어 가라앉음) · 둘레 기둥이 무너짐 · 충격 고리
-            if (pit[0] != null && pit[0].alive()) pit[0].leave("pit_sink", 10);
-            JobFx15.abyss(lv, center, core, 6, 1, 0.3, false, Opt.of("solo", ABYSS_SOLO, "owner", (double) sp.getId(), "fade", 0.0, "alpha", 1.0), VOID, BLOOD);
-            RuneKit.later(6, () -> JobFx15.abyss(lv, center, core, 7, 1, 0.7, false, Opt.of("solo", ABYSS_SOLO, "owner", (double) sp.getId(), "fade", 0.4), VOID,
-                    BLOOD));
-            for (int i = 0; i < 8; i++) {
-                double a = i * Math.PI / 4 + Math.PI / 8;
-                Vec3 p = ThunderlordSkills.ground(lv, V.add(center, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.92));
-                JobFx15.cinder(lv, p, 3.0, 6, 2, 0.5, false, Opt.of("alpha", 0.95), VOID, BLOOD);
+    }
+
+    /**
+     * 이클립스 폴의 거대한 검은 태양 (지름 5칸): 하늘 높이 (15칸) 에서 커지며 나타나 (10틱) → fallAt 까지 내려와 땅 위 2.6칸에 닿음 (빨라짐) → 부풀며 떪 → novaAt 에 터짐
+     */
+    static final class BigSun {
+        final ServerPlayer sp;
+        final String life;
+        final Vec3 center;
+        final Vfx.Fx fx;
+        final Vfx.Group g;
+        final double cs;
+        final int fallAt;
+        final int novaAt;
+        final long seed = (long) (Math.random() * 1e9);
+        Vec3 now;
+        double grow = 1;
+        boolean done;
+
+        BigSun(ServerPlayer sp, String life, Vec3 center, int fallAt, int novaAt) {
+            this.sp = sp;
+            this.life = life;
+            this.center = center;
+            this.fallAt = fallAt;
+            this.novaAt = novaAt;
+            this.cs = RuneProps.scaleFor(5.0, SUN_PX);
+            Vec3 high = V.up(center, 15);
+            this.now = high;
+            this.fx = RuneProps.fx(sp.level(), center, novaAt + 30);
+            this.g = RuneProps.shape(fx, SUN, high, spin(seed, 0, 2), cs * 0.1, SUN_GLOW, SUN_CORE);
+            fx.on(1, () -> g.to(high, spin(seed, 10, 2), cs, 10));
+            Vec3 low = V.up(center, 2.6);
+            fx.each(11, novaAt + 2, 1, t -> {
+                if (done) return;
+                if (!RuneKit.sameLife(sp, life)) {
+                    end(false);
+                    return;
+                }
+                ServerLevel lv = sp.level();
+                if (t <= fallAt) {
+                    double u = (t - 10) / (double) Math.max(1, fallAt - 10);
+                    double e = u * u * u; // 천천히 → 빠르게
+                    now = V.lerp(high, low, e);
+                    g.to(now, spin(seed, t, 2 + 6 * e), cs, 1);
+                    if (t % 3 == 0) {
+                        JobFx.smoke(lv, now, 2.2, VOID, BLOOD, 0.6, Opt.of("alpha", 0.5, "dir", V.UP, "speed", 0.4));
+                        SkillFx.fx(lv, "rpg:arrow_spark", V.add(now, new Vec3(Kit.rand() - 0.5, -1.0, Kit.rand() - 0.5), 2), Opt.of("dir", V.DOWN, "speed", 3.0, "size",
+                                0.2, "grow", 0.5, "life", 0.6, "color", BLOOD, "alpha", 0.95));
+                    }
+                } else {
+                    double u = (t - fallAt) / (double) Math.max(1, novaAt - fallAt);
+                    grow = 1 + 0.45 * u;
+                    Vec3 shake = new Vec3((Kit.rand() - 0.5) * 0.12 * u, (Kit.rand() - 0.5) * 0.12 * u, (Kit.rand() - 0.5) * 0.12 * u);
+                    now = V.add(low, shake);
+                    g.to(now, spin(seed, t, 8 + 10 * u), cs * grow, 1);
+                    if (t % 4 == 0) JobFx.smoke(lv, now, 2.6, VOID, BLOOD, 0.5, Opt.of("alpha", 0.55, "dir", V.UP, "speed", 0.6));
+                }
+            });
+        }
+
+        Vec3 pos() {
+            return now;
+        }
+
+        /** 땅에 닿음: 붉게 달아오름 */
+        void land() {
+            if (done) return;
+            g.tint(SUN_GLOW, SUN_WHITE);
+            fx.on(fx.age() + 4, () -> {
+                if (!done) g.tint(SUN_GLOW, SUN_CORE);
+            });
+        }
+
+        /** 터짐 (크게 부풀며 사라짐) 또는 조용히 지움 */
+        void end(boolean burst) {
+            if (done) return;
+            done = true;
+            Vec3 at = now;
+            if (burst) {
+                g.tint(SUN_WHITE, SUN_WHITE);
+                g.to(at, null, cs * grow * 1.5, 3);
+                fx.on(fx.age() + 3, () -> g.to(at, null, cs * 0.05, 6));
+                fx.on(fx.age() + 10, g::remove);
+            } else {
+                g.to(at, null, cs * 0.05, 6);
+                fx.on(fx.age() + 7, g::remove);
             }
-            RuneKit.novaRing(lv, center, 1.0, r * 1.5 - 1, CRIMSON, CRIMSON_CORE, Opt.of("life", 0.5));
-            RuneKit.later(2, () -> RuneKit.novaRing(lv, center, 0.8, r * 1.2 / 0.8 - 1, VOID, BLOOD, Opt.of("life", 0.45)));
-            JobFx.burst(lv, V.up(center, 1.6), 3.6, CRIMSON, CRIMSON_CORE, 0.45, Opt.empty());
-            JobFx.smoke(lv, V.up(center, 1.0), r * 0.7, VOID, BLOOD, 1.3, Opt.of("alpha", 0.6, "dir", V.UP, "speed", 0.7));
-            JobFx.radialWaves(sp, j, center, 8, 1.0, r + 1.5, 0.9, 1.5, 0.3, 15);
-            SkillFx.sparks(lv, V.up(center, 1.0), BLOOD, 30, 9);
-            Ult.flash(lv, center, CRIMSON, Opt.of("radius", 8.0, "time", new double[] {0.02, 0.07, 0.45}), sp);
-            SkillFx.play(lv, "entity.generic.explode", center, 0.7, 1.0);
-            SkillFx.play(lv, "entity.ravager.roar", center, 0.6, 1.0);
-            SkillFx.play(lv, "entity.warden.sonic_boom", center, 1.4, 0.4);
-            for (LivingEntity e : Kit.around(sp, center, core + 0.5, 4)) {
-                if (!e.isAlive() || e.isRemoved()) continue;
-                bite(sp, e, j, P, k.num("crush", 24), true, life, 0, () -> {
-                    JobImpact.hit(sp, e, j, 2.6);
-                    bloodFx(e, 1.8);
-                    if (JobKit.pushable(e)) RuneKit.knock(e, V.flat(V.sub(e.position(), center)), 1.0, 0.45);
-                });
-            }
-        });
-        return true;
+            fx.on(fx.age() + 12, fx::end);
+        }
     }
 }

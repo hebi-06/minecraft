@@ -132,6 +132,7 @@ public final class JobSystem {
             SENT.remove(handler.player.getUUID());
             dropHidden(handler.player);
             carryUpgrades(handler.player);
+            darkknightHammers(handler.player);
             JobTraits.sendGauge(handler.player, true);
         });
         mmorpg.fabric.RpgLeave.register((handler, server) -> {
@@ -173,7 +174,8 @@ public final class JobSystem {
     /**
      * 2026-12-25 숨긴 직업 → 바꿀 직업 (사용자 "수호기사 없애고 팔라딘이라는 직업 넣을건데" · 카드 "팔라딘으로 자동 변경"): 수호기사 → 팔라딘 · 이그드라실 워든 → 썬더로드 (같은
      * 길의 각성). 들어올 때 {@link #dropHidden} 이 바꾸고 스탯을 돌려주며 ({@link mmorpg.fabric.RpgPlayers#reset}) 가방 · 엔더 상자의 방패를 같은 컨셉 · 레벨의 망치로
-     * ({@link mmorpg.fabric.gear.WeaponConvert#retype} — 같이 쓰는 창고는 다른 캐릭터 몫이라 그대로). 다크 나이트는 팔라딘의 반전 2차로 그대로 (방패)
+     * ({@link mmorpg.fabric.gear.WeaponConvert#retype} — 같이 쓰는 창고는 다른 캐릭터 몫이라 그대로). 다크 나이트는 팔라딘의 반전 2차로 그대로 (2026-12-25 일식 기사 —
+     * 망치: {@link #darkknightHammers})
      */
     private static final Map<String, String> REPLACED = Map.of("guardian", "paladin", "yggwarden", "thunderlord");
 
@@ -240,6 +242,23 @@ public final class JobSystem {
         if (b == null || !"paladin".equals(b.id())) return 0;
         int n = JobUpgrades.carry(sp, "guardian", "paladin");
         if (n > 0) Notify.say(sp, "§7직업 스킬 강화 " + n + "칸을 수호기사 기록에서 이어받았습니다.");
+        return n;
+    }
+
+    /** 2026-12-25 다크 나이트가 망치를 쓰게 됨 (일식 기사 — 사용자 카드 "망치"): 한 번 바꿨는지 */
+    static final String DK_HAMMER = "rpg_dk_hammer";
+
+    /**
+     * 2026-12-25 다크 나이트 (일식 기사 — 무기가 방패에서 망치로): 들어올 때 한 번, 가방 · 엔더 상자의 방패를 같은 컨셉 · 레벨의 망치로 (부옵션 · 강화 그대로 — 같이 쓰는 창고는
+     * 다른 캐릭터 몫이라 그대로). 바꾼 수 (이미 바꿨거나 다크 나이트가 아니면 0)
+     */
+    public static int darkknightHammers(ServerPlayer sp) {
+        Jobs.Job j = job(sp);
+        if (j == null || !"darkknight".equals(j.id()) || "1".equals(Props.get(sp, DK_HAMMER))) return 0;
+        Props.set(sp, DK_HAMMER, "1");
+        int n = mmorpg.fabric.gear.WeaponConvert.retype(sp, "shield", "hammer");
+        Notify.say(sp, "§6[직업] §f다크 나이트가 §e일식 기사§f로 바뀌었습니다 — 망치를 들고 체력을 바쳐 검은 태양을 키웁니다."
+                + (n > 0 ? " §7방패 " + n + "개는 같은 컨셉 · 레벨의 망치로 바뀌었습니다 (부옵션 · 강화 그대로)." : ""));
         return n;
     }
 
