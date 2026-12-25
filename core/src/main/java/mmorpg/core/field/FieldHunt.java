@@ -10,14 +10,14 @@ import java.util.Set;
  * 자리마다 반지름 A 의 둥근 사냥터 — 울타리 (섬마다 나무 · 사암 · 가문비 · 심층암 …, 4칸마다 기둥 · 둘에 하나 등) · 길이 들어오는 곳마다 입구 (높은 기둥 둘 · 등 ·
  * 깃발) · 안쪽 둘레 흙길 · 입구에서 가운데로 가는 길 · 울타리 곁 소품 (건초 · 항아리 · 통 · 화로 …). 칸마다 제 땅 높이에 놓음 — 2026-12-24 field.json 에 r 이
  * 있는 사냥터는 땅을 평평하게 고름 (FieldTerrain 자리 — 사용자 "평지 사냥터로").
- * 빈터 (나무가 나지 않음) 는 FieldTerrain 이 zone 자리 둘레 A + ZONE_CLEAR (2026-12-25 3 → 12) 칸을 볼거리 빈터처럼 다룸 · 섬 꾸밈 (FieldIsles — 숲 나무 · 바위) 도
+ * 빈터 (나무가 나지 않음) 는 FieldTerrain 이 zone 자리 둘레 A + ZONE_CLEAR (2026-12-25 3 → 12 → 부락 35칸과 10) 칸을 볼거리 빈터처럼 다룸 · 섬 꾸밈 (FieldIsles — 숲 나무 · 바위) 도
  * 같은 칸을 비킴.
  */
 final class FieldHunt {
     private FieldHunt() {}
 
-    /** 사냥터 반지름 (울타리 줄) */
-    static final int A = 17;
+    /** 사냥터 반지름 (울타리 · 담 줄 — 2026-12-25 부락으로 17 → 35 (사용자 "35칸으로"), FieldLairs · field.json r 39) */
+    static final int A = 35;
 
     /** 차림: 기둥 · 울타리 · 바닥 (| 섞음) · 등 · 깃발 · 소품 종류 */
     record Style(String post, String fence, String floor, String lamp, String banner, String prop) {}
@@ -53,6 +53,16 @@ final class FieldHunt {
             int cz = (int) Math.round(s.z());
             double toIsland = Math.atan2(is.z() - cz, is.x() - cx);
             double[] gates = FieldBurg.gates(t, cx, cz, A, toIsland);
+            // 2026-12-25 몬스터마다 그 무리의 터 (부락 · 보금자리 — FieldLairs)
+            if (FieldLairs.lair(s.mob() == null ? "" : s.mob(), is.terrain()) != null) {
+                List<Blueprint> lbps = new ArrayList<>();
+                FieldLairs.build(t, s, is, cx, cz, gates, toIsland, out, lbps);
+                for (Blueprint b : lbps) {
+                    out.add(b.piece("hunt_" + s.id()));
+                    marks.addAll(b.marks());
+                }
+                continue;
+            }
             // 입구 기둥 (성문 각 ± 3칸) — 칸 자리 · 깃발
             Set<Long> tall = new HashSet<>();
             List<Blueprint> bps = new ArrayList<>();

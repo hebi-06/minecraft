@@ -76,9 +76,12 @@ public final class FieldSetup {
     static final String STORY_ZONES_KEY = "rpg:field_zones_story";
     /**
      * 사냥터마다 몬스터 수 (2026-12-22 사용자 "몬스터 스폰이 너무 느림" — 4 → 6 · 2026-12-25 "몬스터 더 늘려봐 사람들 몹 가지고 싸움" — 6 → 10, 둘레에 사람이 더 있으면
-     * 한 사람마다 더 — HuntZones.wantOf). 이미 준비한 세계도 run 이 늘림
+     * 한 사람마다 더 — HuntZones.wantOf · 같은 날 사냥터가 35칸 부락이 되며 (FieldLairs) → 14, 광장 · 길 · 집 사이에 퍼짐 — HuntZones.VILLAGE_SPREAD).
+     * 이미 준비한 세계도 run 이 늘림
      */
-    static final int ZONE_COUNT = 10;
+    static final int ZONE_COUNT = 14;
+    /** 이야기 사냥터 (부락이 아닌 이야기 자리 — 좁음) 의 몬스터 수 */
+    static final int STORY_ZONE_COUNT = 11;
 
     /**
      * 섬 맵 신전 자리의 제단 = 보스 필드 (2026-11-28 — 전에 준비한 세계도: 제단 블록 확인에서 빠지고, 싸움 원에 들어가면 도전 창). 이미 놓인 제단 블록은
@@ -123,7 +126,7 @@ public final class FieldSetup {
         for (HuntZones.Want w : want) fieldSpots.add(new int[] {w.x(), w.z()});
         List<int[]> storySpots = new ArrayList<>();
         for (Blueprint.Mark m : FieldBuild.build(t).marks()) if (STORY_ZONES.containsKey(m.id())) storySpots.add(new int[] {(int) Math.floor(m.x()), (int) Math.floor(m.z())});
-        int raised = HuntZones.raiseCounts(server, level, fieldSpots, ZONE_COUNT) + HuntZones.raiseCounts(server, level, storySpots, ZONE_COUNT + 1);
+        int raised = HuntZones.raiseCounts(server, level, fieldSpots, ZONE_COUNT, HuntZones.VILLAGE_SPREAD) + HuntZones.raiseCounts(server, level, storySpots, STORY_ZONE_COUNT);
         if (raised > 0) Mmorpg.LOG.info("[field] {} hunt zones raised to {} monsters", raised, ZONE_COUNT);
         Set<String> todo = new HashSet<>();
         for (FieldPlan.Island is : t.plan().islands) if (!ready(server, is.id())) todo.add(is.id());
@@ -170,7 +173,7 @@ public final class FieldSetup {
             for (Blueprint.Mark m : FieldBuild.build(t).marks()) {
                 String mob = STORY_ZONES.get(m.id());
                 if (mob == null) continue;
-                if (HuntZones.addZoneAt(server, level, mob, ZONE_COUNT + 1, (int) Math.floor(m.x()), (int) Math.floor(m.y()), (int) Math.floor(m.z())) != null) z++;
+                if (HuntZones.addZoneAt(server, level, mob, STORY_ZONE_COUNT, (int) Math.floor(m.x()), (int) Math.floor(m.y()), (int) Math.floor(m.z())) != null) z++;
             }
             Props.setWorld(server, STORY_ZONES_KEY, "1");
             Mmorpg.LOG.info("[field] {} story hunt zones", z);
@@ -198,7 +201,7 @@ public final class FieldSetup {
             int x = (int) Math.floor(s.x());
             int z = (int) Math.floor(s.z());
             int y = t.surfaceAt(x, z) + 1;
-            if (HuntZones.addZoneAt(server, level, s.mob(), ZONE_COUNT, x, y, z) != null && todo.contains(islandOf(t, s.x(), s.z()))) zones++;
+            if (HuntZones.addZoneAt(server, level, s.mob(), ZONE_COUNT, x, y, z, HuntZones.VILLAGE_SPREAD) != null && todo.contains(islandOf(t, s.x(), s.z()))) zones++;
         }
         int addedZones = HuntZones.zoneList().size() - before;
         if (addedZones > 0) Mmorpg.LOG.info("[field] {} hunt zones added (field.json)", addedZones);

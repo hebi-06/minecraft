@@ -352,15 +352,7 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             out.add(new Shot(cmp[1], s.x() + r * 0.7, g + r * 0.75, s.z() + r * 1.25, s.x(), g + 4, s.z()));
             if (cmp[0].equals("farm_camp")) out.add(new Shot("ft_07_farm_street", s.x() + 2, g + 2.6, s.z() + 36, s.x() + 2, g + 7, s.z() + 80));
         }
-        // 2026-12-25 평지 사냥터 (사용자 "맵은 말한대로 몬스터가 평지에 나오게 했나?"): 강 · 논 · 농가 곁에서 마른 평지로 옮긴 일곱 + 예전 둘 · 트롤 사냥터 셋
-        // (사용자 "트롤 사냥터에 나무 없애고 몬스터 더 늘려봐") — 카메라는 빈터 (29칸) 안 위에서 (숲 나무에 가리지 않게)
-        for (String z : new String[] {"z_nisse_a", "z_sand_scorpion_a", "z_scarecrow_a", "z_scarecrow_b", "z_nisse_b", "z_boar_a", "z_boar_b", "z_raiju_t1",
-                "z_raiju_t2", "z_troll_a", "z_troll_b", "z_troll_c"}) {
-            FieldPlan.Site s = plan.site(z);
-            if (s == null) continue;
-            double g = t.surfaceAt((int) Math.floor(s.x()), (int) Math.floor(s.z()));
-            out.add(new Shot("ft_09_hunt_" + z, s.x() + 14, g + 16, s.z() + 19, s.x(), g + 1, s.z()));
-        }
+        // 사냥터 사진은 only=fieldh (부락 — huntShots)
         return out;
     }
 
@@ -387,7 +379,8 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         boolean f9 = RpgProdSmoke.only("fieldf");
         boolean k10 = RpgProdSmoke.only("fieldk");
         boolean t11 = RpgProdSmoke.only("fieldt");
-        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4 && !d5 && !i6 && !o7 && !g8 && !f9 && !k10 && !t11) return;
+        boolean h12 = RpgProdSmoke.only("fieldh");
+        if (RpgProdSmoke.active() || !a && !b2 && !c3 && !r4 && !d5 && !i6 && !o7 && !g8 && !f9 && !k10 && !t11 && !h12) return;
         ctx.getInput().resizeWindow(1280, 720);
         try (TestSingleplayerContext world = ctx.worldBuilder()
                 .setUseConsistentSettings(false)
@@ -428,8 +421,9 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 if (g8) gateShots(ctx, server, world, sampler);
                 if (f9) for (Shot s : SHOTS_F) shot(ctx, server, world, s, sampler);
                 if (k10) for (Shot s : SHOTS_K) shot(ctx, server, world, s, sampler);
-                if (t11) {
-                    for (Shot s : townShots()) {
+                if (t11) for (Shot s : townShots()) shot(ctx, server, world, s, sampler);
+                if (h12) {
+                    for (Shot s : huntShots()) {
                         shot(ctx, server, world, s, sampler);
                         huntCheck(server, s);
                     }
@@ -670,7 +664,23 @@ public final class RpgFieldGallery implements FabricClientGameTest {
                 all ? "" : " (chunks not all rendered)", String.format(Locale.ROOT, "%.1f", (k1 - k0) / sec), entities, sampler.report());
     }
 
-    private static final String HUNT_SHOT = "ft_09_hunt_";
+    private static final String HUNT_SHOT = "fh_";
+
+    /**
+     * only=fieldh: 2026-12-25 사냥터 = 부락 (사용자 "사냥터도 더 크게 오크 부락 같은걸로 만들어서 사냥터라는걸 알게 해" · "35칸으로") — 몬스터마다 첫 사냥터 하나 (25곳),
+     * 담 밖 남동쪽 위에서 부락 전체 (fh_&lt;몬스터&gt;) · 찍은 뒤 몬스터가 다 찼는지 · 담 (35칸) 안에 있는지
+     */
+    private static List<Shot> huntShots() {
+        FieldTerrain t = FieldWorld.terrain();
+        List<Shot> out = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (FieldPlan.Site s : t.plan().sites("zone")) {
+            if (s.mob() == null || !seen.add(s.mob())) continue;
+            double g = t.surfaceAt((int) Math.floor(s.x()), (int) Math.floor(s.z()));
+            out.add(new Shot(HUNT_SHOT + s.mob(), s.x() + 34, g + 34, s.z() + 44, s.x(), g + 2, s.z() + 2));
+        }
+        return out;
+    }
 
     /** 2026-12-25 사용자 "몬스터 더 늘려봐": 사냥터 사진을 찍은 때 다 찼는지 · 몬스터가 울타리 안에 있는지 (관전자는 사람 수에 안 듦 → 기본 수) */
     private void huntCheck(TestServerContext server, Shot s) {
@@ -678,10 +688,10 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         int[] c = server.computeOnServer(sv -> zoneCount(sv, s.tx(), s.tz()));
         String id = s.name().substring(HUNT_SHOT.length());
         if (c == null) check(false, "hunt zone " + id + " found");
-        else check(c[0] >= c[2] && c[1] >= c[2] - 1, "hunt zone " + id + " full: " + c[0] + "/" + c[2] + " alive · " + c[1] + " inside the fence");
+        else check(c[0] >= c[2] && c[1] >= c[2] - 1, "hunt zone " + id + " full: " + c[0] + "/" + c[2] + " alive · " + c[1] + " inside the wall");
     }
 
-    /** 가장 가까운 사냥터 (가운데 4칸 안): 살아 있는 몬스터 · 울타리 (17칸) 안 · 사냥터 수. 없으면 null */
+    /** 가장 가까운 사냥터 (가운데 4칸 안): 살아 있는 몬스터 · 담 (35칸) 안 · 사냥터 수. 없으면 null */
     private static int[] zoneCount(MinecraftServer sv, double x, double z) {
         ServerLevel level = sv.overworld();
         HuntZones.Zone best = null;
@@ -697,8 +707,8 @@ public final class RpgFieldGallery implements FabricClientGameTest {
         HuntZones.Zone zn = best;
         double cx = zn.x() + 0.5;
         double cz = zn.z() + 0.5;
-        int inside = level.getEntitiesOfClass(RpgMonster.class, new AABB(cx - 18, zn.y() - 12, cz - 18, cx + 18, zn.y() + 12, cz + 18),
-                m -> m.isAlive() && m.entityTags().contains(zn.tag()) && Math.hypot(m.getX() - cx, m.getZ() - cz) <= 17).size();
+        int inside = level.getEntitiesOfClass(RpgMonster.class, new AABB(cx - 36, zn.y() - 12, cz - 36, cx + 36, zn.y() + 12, cz + 36),
+                m -> m.isAlive() && m.entityTags().contains(zn.tag()) && Math.hypot(m.getX() - cx, m.getZ() - cz) <= 34).size();
         return new int[] {HuntZones.aliveIn(level, zn), inside, zn.count()};
     }
 

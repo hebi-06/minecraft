@@ -93,7 +93,7 @@
       "well": {"range": 10, "every": 160, "prep": 26, "radius": 7, "pull": 0.34, "slam": 4, "mult": 1.5, "heavy": [3, 2]},
       "trait": "무게 더하기: 10칸 안이면 두 추를 들어 올려 둘레 7칸을 끌어당긴 뒤 (1.3초) 내려찍음 (둘레 4칸 1.5배 · 무거워짐 구속 III 3초), 앞 내려찍기는 둘레 3칸 충격파 (절반)", "sounds": {"windup": "entity.iron_golem.attack", "hit": "item.mace.smash_ground_heavy"}}
   },
-  "HUNT_ZONE": {"_comment": "2026-11-07 섬 맵: 사냥터 32 → 64곳 (섬 맵이 지역 몬스터마다 두 곳씩 미리 둠 — 관리자가 더 둘 자리). 2026-12-22 사용자 \"몬스터 스폰이 너무 느림\": 다시 나오는 틱 200 → 60 (3초 · 모자란 것이 절반 이상이면 둘씩 — 사람이 막 온 사냥터는 한 번에 다 채움)", "maxZones": 128, "respawn": 40, "_maxZones": "2026-12-24 사냥터 늘림 (field.json 44 → 70곳 + 이야기 사냥터): 64 → 128", "_respawn": "2026-12-25 사용자 \"몬스터 더 늘려봐 사람들 몹 가지고 싸움\": 60 → 40 (2초 · 모자란 것의 1/3 씩 — HuntZones.burst)"},
+  "HUNT_ZONE": {"_comment": "2026-11-07 섬 맵: 사냥터 32 → 64곳 (섬 맵이 지역 몬스터마다 두 곳씩 미리 둠 — 관리자가 더 둘 자리). 2026-12-22 사용자 \"몬스터 스폰이 너무 느림\": 다시 나오는 틱 200 → 60 (3초 · 모자란 것이 절반 이상이면 둘씩 — 사람이 막 온 사냥터는 한 번에 다 채움)", "maxZones": 128, "maxCount": 20, "_maxCount": "2026-12-25 사냥터 10마리 (사람이 더 있으면 +3씩) 가 예전 끝 8 에 막혀 8마리였음 → 20 (/mobzone 도 1 ~ 20)", "respawn": 40, "_maxZones": "2026-12-24 사냥터 늘림 (field.json 44 → 70곳 + 이야기 사냥터): 64 → 128", "_respawn": "2026-12-25 사용자 \"몬스터 더 늘려봐 사람들 몹 가지고 싸움\": 60 → 40 (2초 · 모자란 것의 1/3 씩 — HuntZones.burst)"},
   "MONSTER_DROPS": {
     "nisse": {"item": "rpg:loot_nisse", "icon": "textures/items/rpg/loot/nisse", "name": "니세의 빨간 모자", "color": "§c", "chance": 0.5, "price": 1, "desc": "장난꾸러기 농장 요정의 작은 털모자", "rgb": [0.95, 0.3, 0.25]},
     "boar": {"item": "rpg:loot_boar", "icon": "textures/items/rpg/loot/boar", "name": "멧돼지 엄니", "color": "§6", "chance": 0.5, "price": 1, "desc": "흙을 파헤치던 휘어진 엄니", "rgb": [0.96, 0.86, 0.66]},

@@ -66,7 +66,8 @@ public final class FieldTerrain {
     public static final int RIVER = 16;
 
     /** 2026-12-25 사냥터 둘레 빈터 (울타리 반지름 A 밖으로 — 나무가 나지 않는 바이옴) */
-    public static final int ZONE_CLEAR = 12;
+    // 2026-12-25 사용자 "35칸으로" (사냥터 = 부락, 담 FieldHunt.A 35): 12 → 10 (빈터 45칸 — 나무 생물군계 칸 (4칸 결) 이 3칸 안쪽까지 · 가문비 가지 3칸이어도 담 · 망루에 닿지 않음)
+    public static final int ZONE_CLEAR = 10;
     /** 빈터를 두는 자리 종류 */
     static final java.util.Set<String> CLEARED = java.util.Set.of("camp", "hamlet", "boss", "landmark", "decor");
     /** 바이옴 → 같은 지역의 빈터 바이옴 (tools/field_biomes.py CLEAR — 하늘 · 안개 · 색은 같고 나무 · 큰 장식만 없음) */
@@ -174,6 +175,8 @@ public final class FieldTerrain {
                 // 2026-12-24 평지 사냥터 (사용자 "일반 몬스터 사냥터 늘리기 and 평지 사냥터로"): field.json 의 r (울타리 FieldHunt.A + 4 = 21) 이 있는 사냥터만
                 // 평평하게 — r 이 없으면 예전처럼 칸마다 제 땅 높이. 2026-12-25 (사용자 "맵은 말한대로 몬스터가 평지에 나오게 했나?"): 강 · 논 · 농가와 겹쳐 r 을 빼 두었던
                 // 일곱 (농장 섬 허수아비 둘 · 니세 · 멧돼지 둘, 번개 나라 라이주 둘 — 높이 차 최대 18 · 물에 잠긴 칸) 을 12 ~ 56칸 옆 마른 땅으로 옮겨 모두 r 21
+                // 2026-12-25 사용자 "사냥터도 더 크게 오크 부락 같은걸로" · "35칸으로": 부락 (담 FieldHunt.A 35) → r 39 · 70곳을 새 크기에 맞는 마른 평지로 옮김 (43곳 —
+                // 강 둑 · 논 · 다른 자리의 이음과 떨어지게, core FieldTest 통과)
                 case "zone" -> flat = s.r();
                 case "boss" -> {
                     // 2026-12-19 지은 것 위의 자리 (y — 성벽 요새 테라스): 땅을 고르지 않음

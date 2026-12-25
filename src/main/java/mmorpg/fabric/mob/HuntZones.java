@@ -57,6 +57,11 @@ public final class HuntZones {
     static final double RADIUS = HUNT_ZONE.num("radius");
     static final double ACTIVE = HUNT_ZONE.num("active");
     static final int MAX_COUNT = (int) HUNT_ZONE.num("maxCount");
+
+    /** 사냥터 하나의 몬스터 수 끝 (/mobzone · 섬 맵 사냥터 — 시험이 봄) */
+    public static int maxCount() {
+        return MAX_COUNT;
+    }
     static final int DEFAULT_COUNT = (int) HUNT_ZONE.num("defaultCount");
     static final int MAX_ZONES = (int) HUNT_ZONE.num("maxZones");
     /** 모자란 것을 안 뒤 한 마리를 부르기까지 (틱 — 시험이 줄일 수 있음) */
@@ -64,11 +69,23 @@ public final class HuntZones {
     /** 2026-12-25 둘레의 두 번째 사람부터 한 사람마다 더 채우는 수 · 더하는 사람 수 끝 · 사람이 줄어든 뒤 넘치는 몬스터를 두는 틱 */
     public static final int PER_PLAYER = 3, EXTRA_PLAYERS = 3;
     static final long KEEP_PEAK = 1200;
-    /** 마릿수가 많은 사냥터가 퍼지는 반지름 끝 (섬 맵 사냥터 울타리 17칸 안 — 몬스터는 사냥터 가운데 둘레 homeOf 칸 안에서 돌아다님) */
+    /** 마릿수가 많은 사냥터가 퍼지는 반지름 끝 (스스로 만든 사냥터 — 몬스터는 사냥터 가운데 둘레 homeOf 칸 안에서 돌아다님) */
     static final double SPREAD_MAX = 11;
+    /**
+     * 2026-12-25 섬 맵 사냥터 = 부락 (사용자 "사냥터도 더 크게 오크 부락 같은걸로" · "35칸으로" — core FieldLairs, 담 35칸): 몬스터가 나오는 반지름 (광장 16 · 집 사이 ·
+     * 길) — 돌아다니는 반지름은 + 2 (26칸 · 담 안)
+     */
+    public static final int VILLAGE_SPREAD = 24;
 
-    /** 사냥터 하나 (huntzone.js Zone): 번호 (z1 …), 몬스터 키, 수, 차원, 가운데 블록 자리 */
-    public record Zone(String id, String kind, int count, String dim, int x, int y, int z) {
+    /**
+     * 사냥터 하나 (huntzone.js Zone): 번호 (z1 …), 몬스터 키, 수, 차원, 가운데 블록 자리 · 2026-12-25 퍼지는 반지름 (spread — 0 이면 수에서, 섬 맵 부락은
+     * {@link #VILLAGE_SPREAD} — 광장 · 길 · 집 사이 중 하늘이 보이는 땅에서만 나옴)
+     */
+    public record Zone(String id, String kind, int count, String dim, int x, int y, int z, int spread) {
+        public Zone(String id, String kind, int count, String dim, int x, int y, int z) {
+            this(id, kind, count, dim, x, y, z, 0);
+        }
+
         public String tag() {
             return Monsters.ZONE_TAG + id;
         }
@@ -98,8 +115,9 @@ public final class HuntZones {
                         if (!(m.get("x") instanceof Number x) || !(m.get("y") instanceof Number y) || !(m.get("z") instanceof Number z)) continue;
                         if (!Double.isFinite(x.doubleValue()) || !Double.isFinite(y.doubleValue()) || !Double.isFinite(z.doubleValue())) continue;
                         int count = m.get("count") instanceof Number c ? c.intValue() : DEFAULT_COUNT;
+                        int spread = m.get("spread") instanceof Number sp ? sp.intValue() : 0;
                         list.add(new Zone(String.valueOf(m.get("id")), kind, count, String.valueOf(m.get("dim")), (int) Math.floor(x.doubleValue()),
-                                (int) Math.floor(y.doubleValue()), (int) Math.floor(z.doubleValue())));
+                                (int) Math.floor(y.doubleValue()), (int) Math.floor(z.doubleValue()), spread));
                     }
                 }
             } catch (RuntimeException e) {
@@ -122,6 +140,7 @@ public final class HuntZones {
             m.put("x", z.x());
             m.put("y", z.y());
             m.put("z", z.z());
+            if (z.spread() > 0) m.put("spread", z.spread());
             out.add(m);
         }
         Props.setWorld(server, W_ZONES, Json.stringify(out));
@@ -171,7 +190,7 @@ public final class HuntZones {
 
     /** 몬스터가 돌아다니는 넓이 (가운데 + 네 모서리) 가 다 불러와졌는지 (시험도 씀 — 다 불러와질 때까지 채우지 않음) */
     public static boolean areaLoaded(ServerLevel level, Zone z) {
-        double r = spread(z.count()) + Monsters.MONSTER.num("homeRadius");
+        double r = spreadOf(z) + Monsters.MONSTER.num("homeRadius");
         Vec3 c = z.center();
         for (double[] d : new double[][] {{0, 0}, {-r, -r}, {r, -r}, {-r, r}, {r, r}}) {
             if (!entitiesLoaded(level, c.x + d[0], c.y, c.z + d[1])) return false;
@@ -197,7 +216,8 @@ public final class HuntZones {
 
     /** 설 수 있는 자리 (발 · 머리가 비고 밑이 단단함 — 불러온 칸만). 못 찾으면 가운데 */
     static Vec3 spotIn(ServerLevel level, Zone z) {
-        double spread = spread(z.count());
+        double spread = spreadOf(z);
+        if (z.spread() > 0) return villageSpot(level, z, spread);
         for (int tries = 0; tries < 10; tries++) {
             double a = Kit.rand() * Math.PI * 2;
             double r = Math.sqrt(Kit.rand()) * spread;
@@ -220,7 +240,7 @@ public final class HuntZones {
      * 되자 제 자리 둘레 10칸 (minecraft:home) 을 돌아다니는 몬스터가 가운데에서 20칸까지 가 울타리 (17칸) 문으로 나감 → 집을 사냥터 가운데로 (10마리 = 13칸)
      */
     public static int homeOf(Zone z) {
-        return (int) Math.ceil(Math.max(Monsters.MONSTER.num("homeRadius"), spread(z.count()) + 2));
+        return (int) Math.ceil(Math.max(Monsters.MONSTER.num("homeRadius"), spreadOf(z) + 2));
     }
 
     private static void homeTo(RpgMonster m, Zone z) {
@@ -239,6 +259,7 @@ public final class HuntZones {
     /** 한 마리 부름 (자리 · 태그 · 이름표, 연기 + 소리 · 집 = 사냥터 가운데). 못 불렀으면 null */
     static RpgMonster spawnOne(ServerLevel level, Zone z) {
         Vec3 at = spotIn(level, z);
+        if (at == null) return null;
         RpgMonster m = Monsters.spawnAt(level, z.kind(), at, (float) (Kit.rand() * 360 - 180));
         if (m == null) return null;
         homeTo(m, z);
@@ -287,6 +308,11 @@ public final class HuntZones {
      * 모르는 종류 · 가득 찼으면 null
      */
     public static Zone addZoneAt(MinecraftServer s, ServerLevel level, String kind, int count, int x, int y, int z) {
+        return addZoneAt(s, level, kind, count, x, y, z, 0);
+    }
+
+    /** 사냥터 만들기 — 퍼지는 반지름 spread (0 이면 수에서 · 섬 맵 부락 VILLAGE_SPREAD) */
+    public static Zone addZoneAt(MinecraftServer s, ServerLevel level, String kind, int count, int x, int y, int z, int spread) {
         if (server == null) server = s;
         Monsters.Kind k = Monsters.kind(kind);
         if (k == null) return null;
@@ -296,7 +322,7 @@ public final class HuntZones {
         if (list.size() >= MAX_ZONES) return null;
         int seq = (int) Props.worldNum(server, W_SEQ, 0) + 1;
         Props.setWorld(server, W_SEQ, String.valueOf(seq));
-        Zone zone = new Zone("z" + seq, k.key(), Math.max(1, Math.min(MAX_COUNT, count)), dim, x, y, z);
+        Zone zone = new Zone("z" + seq, k.key(), Math.max(1, Math.min(MAX_COUNT, count)), dim, x, y, z, Math.max(0, spread));
         list.add(zone);
         save();
         return zone;
@@ -378,6 +404,39 @@ public final class HuntZones {
         return Math.max(RADIUS, Math.min(SPREAD_MAX, RADIUS + Math.max(0, count - DEFAULT_COUNT) * 0.8));
     }
 
+    /** 그 사냥터의 퍼지는 반지름 (부락은 정한 값 — 아니면 수에서) */
+    public static double spreadOf(Zone z) {
+        return z.spread() > 0 ? z.spread() : spread(z.count());
+    }
+
+    /** 사람이 오면 깨는 거리 (부락은 담 밖에서부터 차 있게 — 퍼지는 반지름 + 40) */
+    static double activeOf(Zone z) {
+        return Math.max(ACTIVE, spreadOf(z) + 40);
+    }
+
+    /**
+     * 부락 자리 (2026-12-25): 반지름 spread 안 · 그 칸의 가장 높은 막는 블록이 땅 (하늘이 보임 — 움막 · 천막 · 지붕 · 나무 밑 · 소품 위가 아님) · 발 · 머리
+     * 비었음 · 높이가 사냥터 땅 ± 1. 16번 못 찾으면 null (다음에 다시)
+     */
+    static Vec3 villageSpot(ServerLevel level, Zone z, double spread) {
+        for (int tries = 0; tries < 16; tries++) {
+            double a = Kit.rand() * Math.PI * 2;
+            double r = Math.sqrt(Kit.rand()) * spread;
+            int x = (int) Math.floor(z.x() + 0.5 + Math.cos(a) * r);
+            int zz = (int) Math.floor(z.z() + 0.5 + Math.sin(a) * r);
+            if (!level.hasChunkAt(new BlockPos(x, z.y(), zz))) continue;
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, zz);
+            if (Math.abs(y - z.y()) > 1) continue;
+            BlockState feet = level.getBlockState(new BlockPos(x, y, zz));
+            BlockState head = level.getBlockState(new BlockPos(x, y + 1, zz));
+            BlockState below = level.getBlockState(new BlockPos(x, y - 1, zz));
+            if (!feet.isAir() && !feet.canBeReplaced()) continue;
+            if (!head.isAir() || below.isAir() || below.getBlock() instanceof LiquidBlock) continue;
+            return new Vec3(x + 0.5, y, zz + 0.5);
+        }
+        return null;
+    }
+
     /** 채울 수: 정한 수 + 둘레의 두 번째 사람부터 한 사람마다 PER_PLAYER (EXTRA_PLAYERS 사람까지) */
     public static int wantOf(Zone z, int players) {
         return z.count() + PER_PLAYER * Math.max(0, Math.min(EXTRA_PLAYERS, players - 1));
@@ -397,7 +456,7 @@ public final class HuntZones {
             int players = 0;
             boolean near = false;
             for (ServerPlayer p : level.players()) {
-                if (p.position().distanceTo(c) > ACTIVE) continue;
+                if (p.position().distanceTo(c) > activeOf(z)) continue;
                 near = true;
                 if (p.isAlive() && !p.isSpectator() && !p.isCreative()) players++;
             }
@@ -454,16 +513,21 @@ public final class HuntZones {
      * 2026-12-22 섬 맵 사냥터의 수 (FieldSetup.ZONE_COUNT 4 → 6): 그 자리 (x, z) 의 사냥터가 count 보다 적으면 늘림 (이미 준비한 세계도). 늘린 사냥터 수
      */
     public static int raiseCounts(MinecraftServer s, ServerLevel level, List<int[]> spots, int count) {
+        return raiseCounts(s, level, spots, count, -1);
+    }
+
+    /** 자리 (x, z) 가 같은 사냥터의 수를 count 까지 올림 · spread ≥ 0 이면 퍼지는 반지름도 그 값으로 (2026-12-25 부락). 바꾼 수 */
+    public static int raiseCounts(MinecraftServer s, ServerLevel level, List<int[]> spots, int count, int spread) {
         if (server == null) server = s;
         String dim = NpcData.dimId(level);
         List<Zone> list = load();
         int n = 0;
         for (int i = 0; i < list.size(); i++) {
             Zone z = list.get(i);
-            if (!z.dim().equals(dim) || z.count() >= count) continue;
+            if (!z.dim().equals(dim) || (z.count() >= count && (spread < 0 || z.spread() == spread))) continue;
             for (int[] p : spots) {
                 if (p[0] != z.x() || p[1] != z.z()) continue;
-                list.set(i, new Zone(z.id(), z.kind(), count, z.dim(), z.x(), z.y(), z.z()));
+                list.set(i, new Zone(z.id(), z.kind(), Math.max(count, z.count()), z.dim(), z.x(), z.y(), z.z(), spread < 0 ? z.spread() : spread));
                 n++;
                 break;
             }
@@ -516,7 +580,7 @@ public final class HuntZones {
                 if (w.x() != z.x() || w.z() != z.z()) continue;
                 Monsters.Kind k = Monsters.kind(w.kind());
                 if (k != null && !k.key().equals(z.kind())) {
-                    list.set(i, new Zone(z.id(), k.key(), z.count(), z.dim(), z.x(), z.y(), z.z()));
+                    list.set(i, new Zone(z.id(), k.key(), z.count(), z.dim(), z.x(), z.y(), z.z(), z.spread()));
                     DUE_AT.remove(z.id());
                     n++;
                 }

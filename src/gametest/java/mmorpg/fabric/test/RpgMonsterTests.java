@@ -554,19 +554,23 @@ public final class RpgMonsterTests {
     // ------------------------------------------------------------ 사냥터 · /mob
 
     /**
-     * 2026-12-25 사용자 "몬스터 더 늘려봐 사람들 몹 가지고 싸움": 섬 맵 사냥터 10마리 · 둘레의 두 번째 사람부터 한 사람마다 3마리 더 (네 사람 19마리까지) · 많을수록 넓게
-     * 퍼짐 (10마리 = 10.8칸 — 울타리 17칸 안) · 모자란 것의 1/3 씩 다시 나옴
+     * 2026-12-25 사용자 "몬스터 더 늘려봐 사람들 몹 가지고 싸움" · "35칸으로" (사냥터 = 부락): 섬 맵 사냥터 14마리 · 둘레의 두 번째 사람부터 한 사람마다 3마리 더 (네
+     * 사람 23마리까지) · 부락은 24칸 안 (광장 · 길 · 집 사이) 에서 나와 26칸 안을 돌아다님 · 모자란 것의 1/3 씩 다시 나옴 · 스스로 만든 사냥터는 예전처럼 수에서
      */
     @GameTest(environment = "mmorpg:monster", maxTicks = 20)
     public void huntZoneCrowd(GameTestHelper h) {
-        HuntZones.Zone z = new HuntZones.Zone("crowd", "troll", 10, "minecraft:overworld", 0, 64, 0);
-        h.assertTrue(HuntZones.wantOf(z, 0) == 10 && HuntZones.wantOf(z, 1) == 10, "one player " + HuntZones.wantOf(z, 1));
-        h.assertTrue(HuntZones.wantOf(z, 2) == 13 && HuntZones.wantOf(z, 3) == 16 && HuntZones.wantOf(z, 4) == 19, "more players " + HuntZones.wantOf(z, 4));
-        h.assertTrue(HuntZones.wantOf(z, 9) == 19, "cap " + HuntZones.wantOf(z, 9));
-        h.assertTrue(Math.abs(HuntZones.spread(10) - 10.8) < 1e-9 && HuntZones.spread(2) == 6 && HuntZones.spread(30) == 11, "spread " + HuntZones.spread(10));
+        HuntZones.Zone z = new HuntZones.Zone("crowd", "troll", 14, "minecraft:overworld", 0, 64, 0, HuntZones.VILLAGE_SPREAD);
+        h.assertTrue(HuntZones.wantOf(z, 0) == 14 && HuntZones.wantOf(z, 1) == 14, "one player " + HuntZones.wantOf(z, 1));
+        h.assertTrue(HuntZones.wantOf(z, 2) == 17 && HuntZones.wantOf(z, 3) == 20 && HuntZones.wantOf(z, 4) == 23, "more players " + HuntZones.wantOf(z, 4));
+        h.assertTrue(HuntZones.wantOf(z, 9) == 23, "cap " + HuntZones.wantOf(z, 9));
+        h.assertTrue(HuntZones.spreadOf(z) == 24 && HuntZones.homeOf(z) == 26, "village spread " + HuntZones.spreadOf(z) + " home " + HuntZones.homeOf(z));
+        HuntZones.Zone own = new HuntZones.Zone("own", "gulon", 10, "minecraft:overworld", 0, 64, 0);
+        h.assertTrue(Math.abs(HuntZones.spreadOf(own) - 10.8) < 1e-9 && HuntZones.spread(2) == 6 && HuntZones.spread(30) == 11, "spread " + HuntZones.spreadOf(own));
+        h.assertTrue(HuntZones.homeOf(own) == 13 && HuntZones.homeOf(new HuntZones.Zone("small", "gulon", 2, "minecraft:overworld", 0, 64, 0)) == 10, "home " + HuntZones.homeOf(own));
         h.assertTrue(HuntZones.respawn == 40, "respawn " + HuntZones.respawn);
-        h.assertTrue(HuntZones.homeOf(z) == 13 && HuntZones.homeOf(new HuntZones.Zone("small", "gulon", 2, "minecraft:overworld", 0, 64, 0)) == 10, "home " + HuntZones.homeOf(z));
-        ok("hunt zone crowd: 10 · +3 per extra player (19) · spread 10.8 · respawn 40 · home 13 around the center");
+        // 섬 맵 사냥터 (14 · 이야기 11) 가 끝에 막히지 않게 (CI 51706528432 사진첩: 예전 끝 8 에 막혀 8/8)
+        h.assertTrue(HuntZones.maxCount() >= 14, "max count " + HuntZones.maxCount());
+        ok("hunt zone crowd: village 14 · +3 per extra player (23) · spread 24 · home 26 · own zones from count");
         h.succeed();
     }
 
