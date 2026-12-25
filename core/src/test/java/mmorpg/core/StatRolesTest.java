@@ -129,22 +129,23 @@ public final class StatRolesTest {
                 && near(StatRoles.growth(Jobs.job("necromancer"), 50), (1.01 + 1.39) / 2) && near(StatRoles.growth(Jobs.job("giantslayer"), 40), 0.95)
                 && near(StatRoles.growth(Jobs.job("frostraider"), 60), 0.95), "archer · mage growth (2nd = 1st line)");
         // 10판 (2026-12-25 사용자 "치명세팅으로 맞춰 초월 방어구 초월 무기 기준으로" — 60렙 초월 장비 잼): 워록 ×0.78 · 다크 나이트 ×1.5 · 아크메이지 제 표 ×0.83.
-        // 2026-12-25 다크 나이트 일식 기사 (망치 평타 — 힘 1.5%): 50렙 1.42 · 60렙 1.38 (워록의 0.95)
+        // 2026-12-25 다크 나이트 일식 기사 (망치 평타 — 힘 1.5% · 모든 피해가 치명을 받음): 50렙 0.98 · 60렙 0.95 (초월 잼 워록의 0.95)
         check(near(StatRoles.growth(wl, 50), 0.87) && near(StatRoles.growth(wl, 60), 0.88) && near(StatRoles.growth(wl, 55), (0.87 + 0.88) / 2) && near(StatRoles.growth(wl, 40), 0.87)
-                && near(StatRoles.growth(dk, 50), 1.42) && near(StatRoles.growth(dk, 60), 1.38) && near(StatRoles.growth(dk, 99), 1.38)
+                && near(StatRoles.growth(dk, 50), 0.98) && near(StatRoles.growth(dk, 60), 0.95) && near(StatRoles.growth(dk, 99), 0.95)
                 && near(StatRoles.growth(Jobs.job("arcmage"), 50), 1.0) && near(StatRoles.growth(Jobs.job("arcmage"), 60), 1.15), "warlock · darkknight · arcmage growth (10판 — own table)");
         // 6판은 올리기만 함: 전사 줄은 어느 레벨에서도 5판 (0.97 · 0.86 · 0.80) 아래가 아님 (워록은 10판에서 내림 — 초월 장비 잼)
         for (int lv = 1; lv <= 60; lv++) {
             double old5 = lv <= 20 ? 0.97 : lv <= 40 ? 0.97 + (0.86 - 0.97) * (lv - 20) / 20.0 : 0.86 + (0.8 - 0.86) * (lv - 40) / 20.0;
-            check(StatRoles.growth(wa, lv) >= old5 - 1e-9 && StatRoles.growth(dk, lv) > 1, "6판 never lowers (lv " + lv + ")");
+            // 2026-12-25 다크 나이트는 망치 (일식 기사) 라 6판의 "1 넘게" 는 뺌 (방패 평타 · 고정 물기로 처지던 몫이 없어짐)
+            check(StatRoles.growth(wa, lv) >= old5 - 1e-9, "6판 never lowers (lv " + lv + ")");
         }
         check(near(StatRoles.growth(pr, 60), 1) && near(StatRoles.growth(Jobs.job("saint"), 60), 1) && near(StatRoles.growth(gu, 60), 1)
                 && near(StatRoles.growth(Jobs.job("yggwarden"), 60), 1), "priest · guardian lines keep no growth (6판 — only the two reversed jobs)");
-        // 2026-12-25 팔라딘 (브루저 — 전사와 같게): 제 표 (20렙 0.85 → 60렙 1.10 · 후반 지향) · 썬더로드는 제 표 (60렙 0.93 — 팔라딘 표를 물려받지 않음) · 타이런트 (숨김) 는 팔라딘 표
+        // 2026-12-25 팔라딘 (브루저 — 전사와 같게): 제 표 (20렙 0.85 → 40렙 1.04 → 60렙 0.99 · 후반 지향 — 새 스킬셋 초월 잼 전사의 1.09 → 0.98) · 썬더로드는 제 표 (60렙 0.93 — 팔라딘 표를 물려받지 않음) · 타이런트 (숨김) 는 팔라딘 표
         Jobs.Job pal = Jobs.job("paladin");
-        check(near(StatRoles.growth(pal, 10), 0.85) && near(StatRoles.growth(pal, 25), 0.9) && near(StatRoles.growth(pal, 40), 1.04) && near(StatRoles.growth(pal, 50), 1.07)
-                && near(StatRoles.growth(pal, 60), 1.1) && near(StatRoles.growth(Jobs.job("thunderlord"), 60), 0.93) && near(StatRoles.growth(Jobs.job("thunderlord"), 50), 1.0)
-                && near(StatRoles.growth(Jobs.job("tyrant"), 60), 1.1) && near(StatRoles.growth(dk, 60), 1.38) && "후반 지향".equals(StatRoles.growthText(pal)), "paladin · thunderlord growth");
+        check(near(StatRoles.growth(pal, 10), 0.85) && near(StatRoles.growth(pal, 25), 0.9) && near(StatRoles.growth(pal, 40), 1.04) && near(StatRoles.growth(pal, 50), 1.015)
+                && near(StatRoles.growth(pal, 60), 0.99) && near(StatRoles.growth(Jobs.job("thunderlord"), 60), 0.93) && near(StatRoles.growth(Jobs.job("thunderlord"), 50), 1.0)
+                && near(StatRoles.growth(Jobs.job("tyrant"), 60), 0.99) && near(StatRoles.growth(dk, 60), 0.95) && "후반 지향".equals(StatRoles.growthText(pal)), "paladin · thunderlord growth");
         for (Jobs.Job j : every) {
             String line = j.advanced() ? j.base() : j.id();
             if (List.of("warlock", "darkknight", "swordmaster", "pierrot", "arcmage", "thunderlord").contains(j.id())) {
