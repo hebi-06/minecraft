@@ -128,6 +128,11 @@ public final class RpgHelTests {
      * dump 에 몰아줌
      */
     private static ServerPlayer level58(GameTestHelper h, String weapon, String armor, String dump) {
+        return level58(h, weapon, armor, dump, null);
+    }
+
+    /** need = 먼저 찍을 스탯 (null 이면 무기의 요구 스탯 — 나머지는 dump 에) */
+    private static ServerPlayer level58(GameTestHelper h, String weapon, String armor, String dump, Map<String, Integer> first) {
         ServerPlayer sp = RpgGearTests.player(h);
         sp.setExperienceLevels(58);
         RpgPlayers.checkLevelUp(sp);
@@ -135,7 +140,8 @@ public final class RpgHelTests {
         ItemStack held = new ItemStack(RpgItems.byId(weapon));
         Weapon w = RpgCombat.weaponOf(held);
         Map<String, Integer> need = new HashMap<>();
-        for (Weapons.Req q : w.reqs()) need.merge(q.stat(), (int) Math.ceil(q.value()), Math::max);
+        if (first != null) need.putAll(first);
+        else for (Weapons.Req q : w.reqs()) need.merge(q.stat(), (int) Math.ceil(q.value()), Math::max);
         // 2026-12-04 갑옷 개편: 예전 공허의 갑옷 (종류 armor) 의 컨셉 (힘 → 공격력 · 체력 → 생명 · 체력+힘 → 수호) 인 50렙 섬 갑옷 한 벌 (ARMOR_GRADE — 요구는 레벨만).
         // 2026-12-10 세트마다 등급이 정해졌지만 이 기준 세팅은 수치를 그대로 두려고 그 컨셉의 무스펠 섬 (50렙) 아이템을 ARMOR_GRADE 로 직접 만듦 (보스 수치 기준 — 등급 배율 · 방어 200)
         List<ItemStack> worn = new ArrayList<>();
@@ -592,7 +598,10 @@ public final class RpgHelTests {
         String[] hold = new String[1];
         Arena.Altar a = field(level, 11, hold);
         ServerPlayer tank = level58(h, "rpg:shield_l55_transcend", "vit", "vit");
-        ServerPlayer hammer = level58(h, "rpg:hammer_l55_transcend", "vitstr", "vit");
+        // 2026-12-25 망치가 도끼 같은 힘 무기 (팔라딘 브루저) 가 되어 — 예전 체력 탱커 분배 그대로 (힘 = 요구의 작은 몫 · 나머지 체력 — 서버는 요구 스탯을 보지 않음)
+        int small = Integer.MAX_VALUE;
+        for (Weapons.Req q : Weapons.parseWeapon("rpg:hammer_l55_transcend").reqs()) small = Math.min(small, (int) Math.ceil(q.value()));
+        ServerPlayer hammer = level58(h, "rpg:hammer_l55_transcend", "vitstr", "vit", Map.of("str", small));
         ServerPlayer sword = level58(h, "rpg:sword_l55_transcend", "str", "str");
         RpgNidhoggTests.put(tank, a, -1.5, 4);
         RpgNidhoggTests.put(hammer, a, 0, 4.5);
