@@ -139,9 +139,9 @@ public final class StatRolesTest {
         }
         check(near(StatRoles.growth(pr, 60), 1) && near(StatRoles.growth(Jobs.job("saint"), 60), 1) && near(StatRoles.growth(gu, 60), 1)
                 && near(StatRoles.growth(Jobs.job("yggwarden"), 60), 1), "priest · guardian lines keep no growth (6판 — only the two reversed jobs)");
-        // 2026-12-25 팔라딘 (브루저 — 전사와 같게): 제 표 (20렙 0.92 → 60렙 1.10 · 후반 지향) · 썬더로드는 제 표 (60렙 0.93 — 팔라딘 표를 물려받지 않음) · 타이런트 (숨김) 는 팔라딘 표
+        // 2026-12-25 팔라딘 (브루저 — 전사와 같게): 제 표 (20렙 0.85 → 60렙 1.10 · 후반 지향) · 썬더로드는 제 표 (60렙 0.93 — 팔라딘 표를 물려받지 않음) · 타이런트 (숨김) 는 팔라딘 표
         Jobs.Job pal = Jobs.job("paladin");
-        check(near(StatRoles.growth(pal, 10), 0.92) && near(StatRoles.growth(pal, 25), 0.935) && near(StatRoles.growth(pal, 40), 1.04) && near(StatRoles.growth(pal, 50), 1.07)
+        check(near(StatRoles.growth(pal, 10), 0.85) && near(StatRoles.growth(pal, 25), 0.9) && near(StatRoles.growth(pal, 40), 1.04) && near(StatRoles.growth(pal, 50), 1.07)
                 && near(StatRoles.growth(pal, 60), 1.1) && near(StatRoles.growth(Jobs.job("thunderlord"), 60), 0.93) && near(StatRoles.growth(Jobs.job("thunderlord"), 50), 1.0)
                 && near(StatRoles.growth(Jobs.job("tyrant"), 60), 1.1) && near(StatRoles.growth(dk, 60), 2.04) && "후반 지향".equals(StatRoles.growthText(pal)), "paladin · thunderlord growth");
         for (Jobs.Job j : every) {
