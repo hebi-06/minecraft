@@ -150,9 +150,9 @@ public final class StatRolesTest {
         }
         check(StatRoles.growth(null, 40) == 1, "no job → 1");
         // 8판 (2026-12-23 사용자 딜량표 "피에로 소드마스터 3등까지는 올리기"): 2차 직업 표 — 소드마스터 × 1.2 · 피에로 × 1.3 (같은 줄 다른 2차는 그대로)
-        // 10판 (2026-12-25 초월 치명 세팅 잼): 소드마스터 1.2 → 1.16 (2차 딜러 평균의 +13% → +9%)
+        // 10판 (2026-12-25 초월 치명 세팅 잼): 소드마스터 1.2 → 1.16 · 피에로 1.3 → 1.27 (2차 딜러 평균의 +13 · +11% → +9 · +8%)
         check(near(StatRoles.growth(Jobs.job("swordmaster"), 30), 1.16) && near(StatRoles.growth(Jobs.job("swordmaster"), 60), 1.16)
-                && near(StatRoles.growth(Jobs.job("pierrot"), 45), 1.3) && near(StatRoles.growth(Jobs.job("bloodknight"), 60), 1)
+                && near(StatRoles.growth(Jobs.job("pierrot"), 45), 1.27) && near(StatRoles.growth(Jobs.job("bloodknight"), 60), 1)
                 && near(StatRoles.growth(Jobs.job("trickster"), 60), 1), "swordmaster · pierrot growth (8판)");
         check("후반 지향".equals(StatRoles.growthText(mg)) && "후반 지향".equals(StatRoles.growthText(ar)) && StatRoles.growthText(wa) == null
                 && StatRoles.growthText(Jobs.job("giantslayer")) == null && "후반 지향".equals(StatRoles.growthText(Jobs.job("necromancer"))), "growth text");
