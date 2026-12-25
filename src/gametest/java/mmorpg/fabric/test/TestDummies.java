@@ -22,6 +22,9 @@ final class TestDummies {
     private static final Map<UUID, Double> BY = new ConcurrentHashMap<>();
     /** 2026-12-24 룬이 준 피해만 (Tasks.rune — 룬을 쓰는 동안 · 뒤에 나가는 타격도) — 직업 : 룬 몫 재기 (RpgBalanceProbe) */
     private static final Map<UUID, Double> RUNE = new ConcurrentHashMap<>();
+    /** 2026-12-25 때린 사람마다 (과녁|때린 이 — 여러 직업을 한 번에 재는 RpgJobBalanceProbe: 다른 자리의 범위 · 소환이 섞이지 않게) */
+    private static final Map<String, Double> FROM = new ConcurrentHashMap<>();
+    private static final Map<String, Double> RUNE_FROM = new ConcurrentHashMap<>();
     private static boolean installed;
 
     /** 서버 스레드에서 한 번 (여러 번 불러도 됨) */
@@ -33,6 +36,11 @@ final class TestDummies {
             DEALT.merge(e.getUUID(), (double) taken, Double::sum);
             if (source.getEntity() != null) BY.merge(e.getUUID(), (double) taken, Double::sum);
             if (mmorpg.fabric.Tasks.rune() != null) RUNE.merge(e.getUUID(), (double) taken, Double::sum);
+            if (source.getEntity() != null) {
+                String key = e.getUUID() + "|" + source.getEntity().getUUID();
+                FROM.merge(key, (double) taken, Double::sum);
+                if (mmorpg.fabric.Tasks.rune() != null) RUNE_FROM.merge(key, (double) taken, Double::sum);
+            }
             e.setHealth(e.getMaxHealth());
         });
         ServerLivingEntityEvents.ALLOW_DEATH.register((e, source, amount) -> {
@@ -70,9 +78,21 @@ final class TestDummies {
         return RUNE.getOrDefault(e.getUUID(), 0.0);
     }
 
+    /** 이 과녁이 attacker 에게 받은 합 */
+    static double dealtFrom(LivingEntity e, net.minecraft.world.entity.Entity attacker) {
+        return FROM.getOrDefault(e.getUUID() + "|" + attacker.getUUID(), 0.0);
+    }
+
+    /** 이 과녁이 attacker 의 룬에게 받은 합 */
+    static double dealtByRuneFrom(LivingEntity e, net.minecraft.world.entity.Entity attacker) {
+        return RUNE_FROM.getOrDefault(e.getUUID() + "|" + attacker.getUUID(), 0.0);
+    }
+
     static void reset() {
         DEALT.clear();
         BY.clear();
         RUNE.clear();
+        FROM.clear();
+        RUNE_FROM.clear();
     }
 }
