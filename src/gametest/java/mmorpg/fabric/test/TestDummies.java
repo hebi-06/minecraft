@@ -25,6 +25,8 @@ final class TestDummies {
     /** 2026-12-25 때린 사람마다 (과녁|때린 이 — 여러 직업을 한 번에 재는 RpgJobBalanceProbe: 다른 자리의 범위 · 소환이 섞이지 않게) */
     private static final Map<String, Double> FROM = new ConcurrentHashMap<>();
     private static final Map<String, Double> RUNE_FROM = new ConcurrentHashMap<>();
+    /** 직업 스킬 (Tasks.paint — 직업 스킬 · 태세 연출 동안, 룬이 아닌 것) */
+    private static final Map<String, Double> JOB_FROM = new ConcurrentHashMap<>();
     private static boolean installed;
 
     /** 서버 스레드에서 한 번 (여러 번 불러도 됨) */
@@ -40,6 +42,7 @@ final class TestDummies {
                 String key = e.getUUID() + "|" + source.getEntity().getUUID();
                 FROM.merge(key, (double) taken, Double::sum);
                 if (mmorpg.fabric.Tasks.rune() != null) RUNE_FROM.merge(key, (double) taken, Double::sum);
+                else if (mmorpg.fabric.Tasks.paint() != null) JOB_FROM.merge(key, (double) taken, Double::sum);
             }
             e.setHealth(e.getMaxHealth());
         });
@@ -88,11 +91,17 @@ final class TestDummies {
         return RUNE_FROM.getOrDefault(e.getUUID() + "|" + attacker.getUUID(), 0.0);
     }
 
+    /** 이 과녁이 attacker 의 직업 스킬 (Tasks.paint) 에게 받은 합 */
+    static double dealtByJobFrom(LivingEntity e, net.minecraft.world.entity.Entity attacker) {
+        return JOB_FROM.getOrDefault(e.getUUID() + "|" + attacker.getUUID(), 0.0);
+    }
+
     static void reset() {
         DEALT.clear();
         BY.clear();
         RUNE.clear();
         FROM.clear();
         RUNE_FROM.clear();
+        JOB_FROM.clear();
     }
 }

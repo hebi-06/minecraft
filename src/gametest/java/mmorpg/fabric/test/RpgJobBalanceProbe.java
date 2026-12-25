@@ -39,8 +39,9 @@ import org.slf4j.LoggerFactory;
  * 룬 넷 (모두 같은 넷 — 룬은 레벨 비례라 직업과 상관없음).
  * <p>
  * 직업마다 자리를 48칸씩 떼어 (5 × 5 — 아군 버프 · 범위 · 겨눔 32칸이 닿지 않게) 하늘에 바닥을 깔고 동시에 60초: 직업 스킬 · 룬을 쓸 수 있을 때마다 누름 (봇 — 체력은 1초마다
- * 가득). 직업 스킬 · 룬 치명은 끈 채 재고 (같은 수가 나오게) 직업 스킬은 치명 기대 배율 (RpgCombat.skillCritExpected — 물리 직업만) 을 곱함. 평타는
- * {@link RpgBalanceProbe} 와 같이 한 번의 기대 피해 × 1초의 평타 수 (근접 평타 사이 · 활 · 완드 재사용). 받은 피해는 그 사람이 때린 것만 (TestDummies.dealtFrom).
+ * 가득) + 평타도 실제로 (근접 = 평타 사이마다 sp.attack · 활 · 완드 = 쏠 수 있을 때마다 — 표식 · 투지 · 다음 평타 강화 · 몹 무적 시간이 함께 돎).
+ * 직업 스킬 · 룬 치명은 끈 채 재고 (같은 수가 나오게) 직업 스킬은 치명 기대 배율 (RpgCombat.skillCritExpected — 물리 직업만) 을 곱함 (평타 치명은 실제로 굴림).
+ * 받은 피해는 그 사람이 때린 것만 (TestDummies.dealtFrom) — 룬 (Tasks.rune) · 직업 스킬 (Tasks.paint) · 나머지 (평타 · 평타에 붙는 것). 계산한 평타 (basicCalc) 도 함께 적음.
  * 한 줄씩 남김 ([balance-job] …) — 시험은 모든 직업이 피해를 냈는지만 봄.
  */
 public final class RpgJobBalanceProbe {
@@ -97,6 +98,8 @@ public final class RpgJobBalanceProbe {
         double critSkill = 1;
         int[] casts = new int[5];
         int runeCasts;
+        int basics;
+        int nextBasic = 1;
         String error;
     }
 
@@ -241,6 +244,14 @@ public final class RpgJobBalanceProbe {
             for (Runes.Rune r : runes(l.lv)) {
                 if (RuneCast.cooldownLeft(sp, r) <= 0 && RuneCast.castRune(sp, r, false)) l.runeCasts++;
             }
+            // 평타도 실제로 (표식 · 투지 · 다음 평타 강화 · 무적 시간이 함께 돎): 근접 = 평타 사이마다 (지금 공속 — 태세 · 버프 포함), 활 · 완드 = 쏠 수 있을 때마다
+            if (Weapons.isRangedType(l.w.type())) {
+                RpgCombat.fireRanged(sp, sp.getMainHandItem(), l.w, l.z); // 재사용 대기는 fireRanged 가 지킴
+            } else if (k >= l.nextBasic) {
+                sp.attack(l.z);
+                l.basics++;
+                l.nextBasic = k + mmorpg.core.Motions.attackInterval(RpgCombat.attackSpeed.applyAsDouble(sp));
+            }
         } catch (RuntimeException e) {
             l.error = String.valueOf(e);
             LOG.warn("[balance-job] {} lv {} tick {}", l.job, l.lv, k, e);
@@ -268,14 +279,15 @@ public final class RpgJobBalanceProbe {
         double secs = FULL / 20.0;
         double all = TestDummies.dealtFrom(l.z, sp) / secs;
         double rune = TestDummies.dealtByRuneFrom(l.z, sp) / secs;
-        double jobRaw = Math.max(0, all - rune);
+        double jobRaw = TestDummies.dealtByJobFrom(l.z, sp) / secs;
+        double other = Math.max(0, all - rune - jobRaw); // 평타 (실제) · 평타에 붙는 특성 · 장비 능력
         double job = jobRaw * l.critSkill;
-        double total = basicDps + job + rune;
-        LOG.info("[balance-job] lv={} job={} weapon={} armor={} stats={}/{}/{}/{} hit={} crit={} critMult={} hitAvg={} speed={} interval={} basicDps={} jobDps={} jobRaw={} critSkill={} runeDps={} total={} casts={} runeCasts={} maxHp={} growth={} error={}",
+        double total = other + job + rune;
+        LOG.info("[balance-job] lv={} job={} weapon={} armor={} stats={}/{}/{}/{} hit={} crit={} critMult={} hitAvg={} speed={} interval={} basicCalc={} basicDps={} basics={} jobDps={} jobRaw={} critSkill={} runeDps={} total={} casts={} runeCasts={} maxHp={} growth={} error={}",
                 l.lv, l.job, w.id(), l.armor, l.pts[0], l.pts[1], l.pts[2], l.pts[3], r1(hit), r1(crit * 100), r1(critMult), r1(hitAvg), r1(speed), interval, r1(basicDps),
-                r1(job), r1(jobRaw), r3(l.critSkill), r1(rune), r1(total), java.util.Arrays.toString(l.casts), l.runeCasts, r1(sp.getMaxHealth()), r3(StatRoles.growth(j, l.lv)),
-                l.error == null ? "-" : l.error);
-        return basicDps > 0 && jobRaw > 0 ? null : l.job + "@" + l.lv + " basic " + r1(basicDps) + " job " + r1(jobRaw) + " casts " + java.util.Arrays.toString(l.casts);
+                r1(other), l.basics, r1(job), r1(jobRaw), r3(l.critSkill), r1(rune), r1(total), java.util.Arrays.toString(l.casts), l.runeCasts, r1(sp.getMaxHealth()),
+                r3(StatRoles.growth(j, l.lv)), l.error == null ? "-" : l.error);
+        return total > 0 && other > 0 ? null : l.job + "@" + l.lv + " basic " + r1(other) + " job " + r1(jobRaw) + " casts " + java.util.Arrays.toString(l.casts);
     }
 
     static void cleanup(GameTestHelper h, Lane l) {
