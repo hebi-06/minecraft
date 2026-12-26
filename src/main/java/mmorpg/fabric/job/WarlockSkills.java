@@ -102,12 +102,15 @@ final class WarlockSkills {
         return RuneKit.sameLife(sp, life) && !sp.isRemoved() && !sp.isDeadOrDying();
     }
 
-    /** 피를 빨아들임: 나에게 amount 회복 (파티 회복 기여로 세지 않음) · 적의 몸에서 가슴으로 핏방울 */
-    private static void drink(ServerPlayer sp, LivingEntity e, double amount) {
-        if (!(amount > 0) || sp.isDeadOrDying()) return;
+    /**
+     * 피를 빨아들임: 나에게 raw (준 피해 × drain) 흡혈 — 2026-12-26 직업 흡혈 한 길 (JobLeech — 1초에 최대 체력 3% 까지 · 모든 직업 흡혈 합, 파티 회복 기여로 세지
+     * 않음) · 적의 몸에서 가슴으로 핏방울
+     */
+    private static void drink(ServerPlayer sp, LivingEntity e, double raw) {
+        if (!(raw > 0) || sp.isDeadOrDying()) return;
         int prev = Tasks.actor(-1);
         try {
-            JobTraits4.heal(sp, amount);
+            JobLeech.heal(sp, raw, JobLeech.cap(), "warlock_chain", true);
         } finally {
             Tasks.actor(prev);
         }
@@ -699,7 +702,7 @@ final class WarlockSkills {
     /**
      * 블러드 체인 (사용자 "HP를 소모하여 바닥에 피의 사슬을 무수히 만들어 상대방의 HP를 흡수한다"): 지금 체력 cost (창세록 × costUp) 를 바쳐 겨눈 곳 (range 칸 — 적 ·
      * 조준한 땅, 없으면 앞 fallback 칸) 바닥에 핏물 웅덩이 · 피의 사슬이 솟음 → first 틱부터 every 틱마다 pulses 번 둘레 radius 칸 적을 사슬로 묶어 pulse (마법) · 둔화
-     * · 들어간 피해 × drain 을 빨아들여 회복. 피의 창세록 동안은 사슬이 두 배 (pulse × 2 — 숫자 둘) · 범위 × ultRadius
+     * · 들어간 피해 × drain 을 빨아들여 회복 (2026-12-26 JobLeech — 1초에 최대 체력 3% 까지). 피의 창세록 동안은 사슬이 두 배 (pulse × 2 — 숫자 둘) · 범위 × ultRadius
      */
     static boolean chain(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         ServerLevel level0 = sp.level();
@@ -712,7 +715,7 @@ final class WarlockSkills {
         int first = Math.max(2, (int) k.num("first", 10));
         int every = Math.max(10, (int) k.num("every", 10));
         double pulse = k.num("pulse", 0.6);
-        double drain = k.num("drain", 0.3);
+        double drain = k.num("drain", 0.05);
         int slow = Math.max(0, (int) k.num("slow", 1));
         Vec3 c0 = sp.position();
         Vec3 center = null;
@@ -886,7 +889,8 @@ final class WarlockSkills {
     /**
      * 피의 창세록 (사용자 "이름: 개벽의 계시록 내용: 모든 피해 흡혈이 생기며 모든 스킬들이 강화된다" → "개벽의 계시록을 피의 창세록으로 수정하고 쓸떄에는 사진과 같은 머리 위
      * 왕관 같은게 나와서 씌어졌으면 좋겠음"): 핏빛 하늘 · 둘레의 피가 머리 위 높이 모여 피의 왕관이 맺힘 → 돌며 내려와 burstAt − 4 에 머리에 씌워짐 → burstAt 발밑의 피가
-     * 솟구쳐 터짐 (둘레 radius 칸 burst — 큰 숫자) → dur 틱 동안 왕관을 쓴 채 모든 피해 steal 흡혈 · 모든 스킬 강화 (JobTraits14.revelOn — 체력 소모 × costUp)
+     * 솟구쳐 터짐 (둘레 radius 칸 burst — 큰 숫자) → dur 틱 동안 왕관을 쓴 채 모든 피해 steal 흡혈 (1초에 최대 체력 3% 까지 — JobLeech) · 모든 스킬 강화
+     * (JobTraits14.revelOn — 체력 소모 × costUp)
      */
     static boolean ult(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         ServerLevel level0 = sp.level();
@@ -929,8 +933,8 @@ final class WarlockSkills {
             ServerLevel lv = sp.level();
             Vec3 c = sp.position();
             JobTraits14.revelStart(sp, dur);
-            JobSystem.note(sp, "§4§l" + k.name() + " §7— " + Math.round(dur / 20.0) + "초 · 모든 피해 흡혈 " + Math.round(k.num("steal", 0.1) * 100)
-                    + "% · 스킬 강화 (체력 소모 ×" + k.num("costUp", 1.5) + ")");
+            JobSystem.note(sp, "§4§l" + k.name() + " §7— " + Math.round(dur / 20.0) + "초 · 모든 피해 흡혈 " + Math.round(k.num("steal", 0.05) * 100)
+                    + "% (1초에 최대 체력 " + JobLeech.pct(JobLeech.cap()) + "% 까지) · 스킬 강화 (체력 소모 ×" + k.num("costUp", 1.5) + ")");
             JobFx14.pool(lv, V.up(c, 0.06), r, 6, 2, 0.6, false, Opt.of("alpha", 0.9), BLOOD, BLOOD_CORE);
             RuneKit.novaRing(lv, c, 0.8, r * 1.6 / 0.8 - 1, BLOOD, BLOOD_CORE, Opt.of("life", 0.55));
             JobFx14.pool(lv, V.up(c, 0.05), r * 1.3, 0, 2, 0.6, false, Opt.of("alpha", 0.9), BLOOD, BLOOD_CORE); // 2026-12-23 충격파 고리 (사제 칠한 빛 — 분홍 · 금빛) 대신 핏물

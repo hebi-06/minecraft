@@ -1368,17 +1368,20 @@ public final class RpgJobTests {
             h.assertTrue(JobSkills.press(sp, 3), "크루세이드 cast");
             h.assertTrue(JobTraits.stanceOn(sp, "paladin_oath") && RpgCombat.isSteadfast(sp), "crusade: stance · steadfast");
         }));
-        // 크루세이드: 망치 평타 = 평타 + 그 평타의 50% (하늘의 벼락) · 심판 +2 · 준 피해 10% 흡혈
+        // 크루세이드: 망치 평타 = 평타 + 그 평타의 50% (하늘의 벼락) · 심판 +2 · 준 피해 5% 흡혈 (2026-12-26 — 1초에 최대 체력 3% 까지 · 전 10%)
         steps.add(new Step(4, () -> {
             RpgCombat.forceCrit = false;
             sp.setHealth(sp.getMaxHealth() * 0.5F);
             mark[1] = sp.getHealth();
+            mmorpg.fabric.job.JobLeech.testClear(sp);
             double want = basic(sp, w) * (1 + j.skill(3).num("bolt", 0));
             sp.attack(z.get(0));
             double got = TestDummies.dealt(z.get(0));
             h.assertTrue(near(got, want), "crusade basic + bolt 50%: " + got + " vs " + want);
             h.assertTrue(JobTraits4.judges(sp, z.get(0)) == 2, "crusade basic → 2 judgements: " + JobTraits4.judges(sp, z.get(0)));
-            h.assertTrue(sp.getHealth() - mark[1] >= got * 0.1 - 1e-3, "crusade lifesteal 10%: " + (sp.getHealth() - mark[1]) + " of " + got);
+            double leech = Math.min(got * j.skill(3).num("steal", 0), RpgHealth.maxOf(sp) * mmorpg.fabric.job.JobLeech.cap());
+            h.assertTrue(Math.abs(j.skill(3).num("steal", 0) - 0.05) < 1e-9 && Math.abs(sp.getHealth() - mark[1] - leech) < 0.02 + leech * 0.01,
+                    "crusade lifesteal 5% (cap 3%/s): " + (sp.getHealth() - mark[1]) + " vs " + leech + " of " + got);
             RpgCombat.forceCrit = null;
             JobSystem.setJob(sp, "paladin");
             z.get(0).discard();
@@ -1481,15 +1484,16 @@ public final class RpgJobTests {
             // 2026-11-17 힐러의 받는 피해 증가: 성흔이 찍힌 적은 받는 피해 +10%
             h.assertTrue(Math.abs(mmorpg.fabric.rune.RuneMarks.vulnMult(z.get(0)) - 1.05) < 1e-9, "stigma: taken +5% " + mmorpg.fabric.rune.RuneMarks.vulnMult(z.get(0)));
         }));
-        // 성흔 찍힌 적을 홀 평타로: 홀 흡혈 (준 피해 5% · 최대 체력 1% 까지) + 성흔 4%
+        // 성흔 찍힌 적을 홀 평타로: 홀 흡혈 (준 피해 5% · 최대 체력 1% 까지) + 성흔 4% (2026-12-26 1초에 최대 체력 3% 까지 — JobLeech)
         steps.add(new Step(4, () -> {
             RpgCombat.forceCrit = false;
             sp.setHealth(sp.getMaxHealth() * 0.5F);
             mark[1] = sp.getHealth();
             mark[2] = TestDummies.dealt(z.get(0));
+            mmorpg.fabric.job.JobLeech.testClear(sp);
             sp.attack(z.get(0));
             double dealt = TestDummies.dealt(z.get(0)) - mark[2];
-            double want = Math.min(dealt * 0.05, RpgHealth.maxOf(sp) * 0.01) + dealt * 0.04;
+            double want = Math.min(dealt * 0.05, RpgHealth.maxOf(sp) * 0.01) + Math.min(dealt * 0.04, RpgHealth.maxOf(sp) * mmorpg.fabric.job.JobLeech.cap());
             double got = sp.getHealth() - mark[1];
             h.assertTrue(dealt > 0 && close(got, want, 0.02), "stigma + lifesteal heal " + got + " vs " + want + " (dealt " + dealt + ")");
         }));

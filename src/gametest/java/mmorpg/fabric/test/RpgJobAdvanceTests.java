@@ -2765,7 +2765,8 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(JobTraits13.power(sp) == 3, "shackle steals 1: " + JobTraits13.power(sp));
             z.get(0).discard();
             z.clear();
-            // 킹스 그립: 4칸 앞 (밀 수 있는) 과녁을 움켜쥐어 들어 올림 (6) → 10 · 20 · 30 쥐어짬 1.65 (힘 +1씩 · 준 피해의 30% 회복) → 40 내 앞 땅에 내리꽂음 4.95
+            // 킹스 그립: 4칸 앞 (밀 수 있는) 과녁을 움켜쥐어 들어 올림 (6) → 10 · 20 · 30 쥐어짬 1.65 (힘 +1씩 · 준 피해의 5% 회복 — 1초에 최대 체력 3% 까지) → 40 내 앞
+            // 땅에 내리꽂음 4.95
             home(h, sp);
             Husk loose = dummy(h, 0, 4.0);
             loose.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
@@ -3011,7 +3012,7 @@ public final class RpgJobAdvanceTests {
     /**
      * 워록 (2026-12-23 리메이크 — 사용자 "진짜 하이리턴 하이 리스크로 할거고 본인 체력만 갈가 먹어"): 체력 소모 = 지금 체력의 몫 (최대 체력 20% 바닥 — 바닥이면 소모 없이
      * 나감) · 크림슨 크로스 (15% → 10 에 4 × 2) · 블러드 윙 (50% · 태세 — 가하는 피해 × 1.6) · 「피의 갈망」 (체력 10% 미만에 스킬 → 최대 체력 15% 회복 · 35초) ·
-     * 블러드 체인 (25% → 10 ~ 120 0.6 × 12 · 둔화 · 준 피해 30% 흡혈) · 생귄 레인 (소모 없음 → 10 ~ 200 0.5 × 2 씩 20번) · 피의 창세록 (24 에 24 → 흡혈 10% ·
+     * 블러드 체인 (25% → 10 ~ 120 0.6 × 12 · 둔화 · 준 피해 5% 흡혈 — 1초에 최대 체력 3% 까지) · 생귄 레인 (소모 없음 → 10 ~ 200 0.5 × 2 씩 20번) · 피의 창세록 (24 에 24 → 흡혈 5% ·
      * 소모 × 1.5 · 크로스 두 번 교차 · 레인 지금 체력 10%) · 피의 대가 (잃은 체력 1%당 +0.2% · 최대 +15%)
      */
     @GameTest(environment = ENV_WK, maxTicks = 900)
@@ -3088,7 +3089,7 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(JobSkills.press(sp, 1), "cross at 8% again");
             h.assertTrue(RpgJobTests.close(sp.getHealth(), m * 0.08, m * 0.005), "the heal is on its cooldown: " + sp.getHealth() / m);
         }));
-        // 블러드 체인: 지금 체력 25% → 4칸 앞 과녁 둘레 6칸 바닥 → 10 ~ 120 0.6 × 12 · 둔화 · 준 피해 30% 흡혈
+        // 블러드 체인: 지금 체력 25% → 4칸 앞 과녁 둘레 6칸 바닥 → 10 ~ 120 0.6 × 12 · 둔화 · 준 피해 5% 흡혈 (1초에 최대 체력 3% 까지)
         steps.add(new RpgJobTests.Step(14, () -> {
             home(h, sp);
             z.add(dummy(h, 0, 4.0));
@@ -3127,7 +3128,7 @@ public final class RpgJobAdvanceTests {
         steps.add(new RpgJobTests.Step(192, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(0), 20.0);
             h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "생귄 레인 (0.5 × 40) " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            // 피의 창세록: 소모 없음 → 24 에 둘레 7칸 24 → 15초 동안 흡혈 10% · 체력 소모 × 1.5
+            // 피의 창세록: 소모 없음 → 24 에 둘레 7칸 24 → 15초 동안 흡혈 5% (1초에 최대 체력 3% 까지 — 2026-12-26) · 체력 소모 × 1.5
             home(h, sp);
             for (Husk x : z) x.discard();
             z.clear();
@@ -3141,7 +3142,7 @@ public final class RpgJobAdvanceTests {
             double want = RpgJobTests.expected(sp, j, j.skill(4), 24.0);
             h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "피의 창세록 (24) " + TestDummies.dealt(z.get(0)) + " vs " + want);
             h.assertTrue(JobTraits14.revelOn(sp), "the revelation is on (crown worn)");
-            // 창세록 동안: 크로스 소모 × 1.5 (22.5%) · 되돌아오며 한 번 더 교차 (4 × 4 — 10 · 20) · 들어간 피해 10% 흡혈
+            // 창세록 동안: 크로스 소모 × 1.5 (22.5%) · 되돌아오며 한 번 더 교차 (4 × 4 — 10 · 20) · 들어간 피해 5% 흡혈
             for (Husk x : z) x.discard();
             z.clear();
             z.add(dummy(h, 0, 4.0));
@@ -3341,7 +3342,7 @@ public final class RpgJobAdvanceTests {
     /**
      * 2026-12-26 다크 나이트 명계불 집행관 (사용자 "다크나이트 먼가 스킬셋이 너무 촌티나는데 재 설계하자" · 카드 명계불 집행관 — 망치 · 체력 소모 그대로): 고스트플레임 크래시
      * (지금 체력 10% → 4 에 앞 1.6 · 낙인 +2 → 16 에 땅을 타는 혼불 셋이 가까운 적에게 0.8 씩) · 데스 마치 (겨눈 과녁 앞까지 내달림 → 8 에 2.4 · 묶음 · 낙인 +1) · 헬 그립
-     * (15% → 6 · 16 · 26 에 둘레 5칸 0.8 → 28 에 뛰어올라 38 에 가운데 3칸 4.8) · 헬하임 아머 (50% → 망치 평타 + 위력 × 0.8 · 흡혈 12% · 낙인 +1) · 라스트 벨 (10 · 20 ·
+     * (15% → 6 · 16 · 26 에 둘레 5칸 0.8 → 28 에 뛰어올라 38 에 가운데 3칸 4.8) · 헬하임 아머 (50% → 망치 평타 + 위력 × 0.8 · 흡혈 5% (1초 최대 체력 3%) · 낙인 +1) · 라스트 벨 (10 · 20 ·
      * 30 에 둘레 9칸 2 → 46 에 처형대 둘레 4.5칸 26 · 기절 → 체력 10% + 낙인 하나당 5% 아래면 처형). 특성 낙인: 낙인 하나당 그 적이 잃은 체력 1% 마다 받는 피해 +0.08%
      */
     @GameTest(environment = ENV_DK, maxTicks = 560)
@@ -3458,7 +3459,8 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(2)), far), "the far one is not crushed " + TestDummies.dealt(z.get(2)));
             h.assertTrue(sp.distanceTo(z.get(0)) < 2.2, "leapt onto the grip: " + sp.distanceTo(z.get(0)));
         }));
-        // 헬하임 아머: 지금 체력 50% (최대 체력 20% 바닥) → 태세 — 망치 평타 = 평타 + 위력 × 0.8 (명계불) · 준 피해 12% 흡혈 · 낙인 +1 · 공격 속도 그대로
+        // 헬하임 아머: 지금 체력 50% (최대 체력 20% 바닥) → 태세 — 망치 평타 = 평타 + 위력 × 0.8 (명계불) · 준 피해 5% 흡혈 (2026-12-26 — 1초에 최대 체력 3% 까지 · 전 12%)
+        // · 낙인 +1 · 공격 속도 그대로
         steps.add(new RpgJobTests.Step(4, () -> {
             for (Husk x : z) x.discard();
             z.clear();
@@ -3478,11 +3480,16 @@ public final class RpgJobAdvanceTests {
             RpgCombat.forceCrit = false;
             mark[2] = TestDummies.dealt(z.get(0));
             mark[0] = sp.getHealth();
+            mmorpg.fabric.job.JobLeech.testClear(sp);
             double want = RpgJobTests.basic(sp, w) + raw(sp, j, 0.8);
             sp.attack(z.get(0));
             double got = TestDummies.dealt(z.get(0)) - mark[2];
             h.assertTrue(RpgJobTests.near(got, want), "ghostflame: basic + power × 0.8 " + got + " vs " + want);
-            h.assertTrue(sp.getHealth() - mark[0] >= got * 0.12 - 1e-3, "lifesteal 12%: " + (sp.getHealth() - mark[0]) + " of " + got);
+            // 2026-12-26 직업 흡혈 한 길: 준 피해 × 5% · 1초에 최대 체력 3% 까지 (JobLeech)
+            double steal = j.skill(3).num("steal", 0);
+            double leech = Math.min(got * steal, mmorpg.fabric.RpgHealth.maxOf(sp) * mmorpg.fabric.job.JobLeech.cap());
+            h.assertTrue(Math.abs(steal - 0.05) < 1e-9 && Math.abs(sp.getHealth() - mark[0] - leech) < 0.02 + leech * 0.01,
+                    "lifesteal 5% (cap 3%/s): " + (sp.getHealth() - mark[0]) + " vs " + leech + " of " + got);
             h.assertTrue(JobTraits15.brands(sp, z.get(0)) == 1, "an armored basic brands 1: " + JobTraits15.brands(sp, z.get(0)));
             // 헬하임 아머에 낸 피 50% 만큼 피의 대가 (2026-12-19 7판 price 0.2 → 50% 를 잃으면 ×1.1)
             h.assertTrue(JobTraits14.bloodPrice(sp) > 1 + j.trait().def().numOr("price", 0) * 0.1, "the paid blood raises the price: " + JobTraits14.bloodPrice(sp));

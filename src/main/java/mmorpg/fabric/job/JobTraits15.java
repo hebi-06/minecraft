@@ -456,13 +456,15 @@ public final class JobTraits15 {
         Jobs.Job j = jobIf(sp, DK);
         Jobs.Skill k = j == null ? null : j.skill(FRENZY);
         double amount = k == null ? 0 : dealt * k.num("steal", 0);
-        if (!(amount > 0) || sp.getHealth() >= sp.getMaxHealth()) return;
+        if (!(amount > 0)) return;
+        boolean full = sp.getHealth() >= sp.getMaxHealth(); // 가득이면 칸을 쓰지 않음 (JobLeech — 잼 기록은 함)
         int prev = Tasks.actor(-1);
         try {
-            JobTraits4.heal(sp, amount);
+            JobLeech.heal(sp, amount, JobLeech.cap(), "darkknight_armor", true); // 2026-12-26 12% → 5% · 1초에 최대 체력 3% 까지 (모든 직업 흡혈 합)
         } finally {
             Tasks.actor(prev);
         }
+        if (full) return;
         if (RuneKit.fxQuota("dkSteal", 4) && v.level() instanceof ServerLevel level) {
             JobFx.soulFly(level, Kit.bodyPoint(v), chest(sp), 9 + Kit.rand() * 3, 0.16, j, Opt.empty());
         }

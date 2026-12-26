@@ -40,7 +40,7 @@ fi
 grep -h "\[rune-timing\]" ci-out/gametest.txt 2>/dev/null > "$OUT/rune-timing.txt" || true
 grep -h "\[job-timing\]" ci-out/gametest.txt 2>/dev/null > "$OUT/job-timing.txt" || true
 # 2026-12-25 밸런스 잼 (RpgBalanceProbe [balance] · RpgJobBalanceProbe [balance-job] — 게임 시험 로그 가운데가 잘리므로 따로)
-grep -h -E "\[balance(-job|-end)?\]" ci-out/gametest.txt 2>/dev/null > "$OUT/balance.txt" || true
+grep -h -E "\[balance(-job|-end|-steal)?\]" ci-out/gametest.txt 2>/dev/null > "$OUT/balance.txt" || true  # 2026-12-26 [balance-steal] 직업 흡혈
 # 게임 시험마다 남기는 확인 줄 ([xxx-test] OK …) — 가운데가 잘려도 어느 시험이 지나갔는지 보이게
 grep -h -o -E "\[[a-z0-9-]+-test\] (OK|FAIL).*" ci-out/gametest.txt 2>/dev/null > "$OUT/gametest-checks.txt" || true
 # 오류 줄만 모아서 (컴파일 오류 · 실패한 시험 · 예외)

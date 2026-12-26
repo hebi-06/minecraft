@@ -517,19 +517,24 @@ public final class JobTraits14 {
         return 1 + (revelOn(p) ? k.num("ultAmp", 1.0) : k.num("amp", 0.6));
     }
 
-    /** DamageNumbers.hitHook: 피의 창세록 동안 들어간 피해 × steal 만큼 회복 (나에게 — 파티 회복 기여로 세지 않음) */
+    /**
+     * DamageNumbers.hitHook: 피의 창세록 동안 들어간 피해 × steal 흡혈 (나에게 — 파티 회복 기여로 세지 않음). 2026-12-26 사용자 "모피흡 비중을 낮춰" · "특히 워록":
+     * 10% → 5% · 1초에 최대 체력 3% 까지 (JobLeech — 모든 직업 흡혈 합, 블러드 체인과 같은 칸)
+     */
     private static void revelSteal(net.minecraft.world.entity.Entity a, LivingEntity v, double dealt) {
         if (!(a instanceof ServerPlayer sp) || v == null || v == sp || !(dealt > 0) || v instanceof Player || !revelOn(sp)) return;
         Jobs.Job j = jobIf(sp, WK);
         Jobs.Skill u = j == null ? null : j.skill(REVEL);
-        double amount = dealt * (u == null ? 0.1 : u.num("steal", 0.1));
-        if (!(amount > 0) || sp.getHealth() >= sp.getMaxHealth()) return;
+        double amount = dealt * (u == null ? 0.05 : u.num("steal", 0.05));
+        if (!(amount > 0)) return;
+        boolean full = sp.getHealth() >= sp.getMaxHealth(); // 가득이면 칸을 쓰지 않음 (JobLeech — 잼 기록은 함)
         int prev = Tasks.actor(-1);
         try {
-            JobTraits4.heal(sp, amount);
+            JobLeech.heal(sp, amount, JobLeech.cap(), "warlock_ult", true);
         } finally {
             Tasks.actor(prev);
         }
+        if (full) return;
         if (RuneKit.fxQuota("warlockSteal", 6) && v.level() instanceof ServerLevel level) {
             Vec3 b = Kit.bodyPoint(v);
             JobFx.soulFly(level, b, chest(sp), 9 + Kit.rand() * 3, 0.18, BLOOD, BLOOD_CORE, Opt.empty());

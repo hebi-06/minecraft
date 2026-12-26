@@ -348,8 +348,9 @@ public final class JobsTest {
         check(pa.trait().max() == 5 && pa.trait().def().num("judgeFor") == 200 && pa.trait().def().num("stun") == 10 && near(pa.trait().def().num("bolt"), 1.0)
                 && near(pa.trait().def().num("empower"), 0.2) && pa.trait().def().num("empowerFor") == 160 && near(pa.trait().def().numOr("aura", 0), 0)
                 && !pa.trait().def().has("bossTaken"), "심판 5 · 10초 · 낙뢰 × 1 · 기절 0.5초 · 심판의 힘 +20% (8초) · 오라 없음");
-        check(near(pa.skill(3).num("bolt", 0), 0.5) && near(pa.skill(3).num("steal", 0), 0.1) && pa.skill(3).num("judge", 0) == 1 && pa.skill(3).num("dur", 0) == 200
-                && !pa.skill(3).def().has("aura") && !pa.skill(3).def().has("regen"), "크루세이드 벼락 50% · 흡혈 10% · 심판 +1 · 10초");
+        // 2026-12-26 사용자 "모피흡 비중을 맞추자" · "낮춰": 흡혈 10% → 5% (1초에 최대 체력 3% 까지 — JOB_LEECH, jobLeech 에서)
+        check(near(pa.skill(3).num("bolt", 0), 0.5) && near(pa.skill(3).num("steal", 0), 0.05) && pa.skill(3).num("judge", 0) == 1 && pa.skill(3).num("dur", 0) == 200
+                && !pa.skill(3).def().has("aura") && !pa.skill(3).def().has("regen"), "크루세이드 벼락 50% · 흡혈 5% · 심판 +1 · 10초");
         check(pr.trait().max() == 5 && near(pr.trait().def().num("per"), 0.1) && pr.trait().def().num("overflowRadius") == 4, "신앙 5 · +10% · 넘친 흡혈 4칸");
         check(gu.trait().max() == 100 && near(gu.trait().def().num("rate"), 0.3) && near(gu.trait().def().num("cap"), 0.5), "반격 30% · 최대 체력 50% 까지");
         check(near(gu.skill(1).num("share", 0), 0.4) && near(gu.skill(1).num("cut", 0), 0.3) && near(gu.skill(4).num("guard", 0), 0.35)
@@ -430,10 +431,48 @@ public final class JobsTest {
 
         upgrade();
         advance();
+        jobLeech();
 
         System.out.println("JobsTest: " + ok + " ok, " + BAD.size() + " failed");
         for (String b : BAD) System.out.println("  FAIL " + b);
         if (!BAD.isEmpty()) System.exit(1);
+    }
+
+    /**
+     * 2026-12-26 직업 흡혈 한 길 (사용자 "일반 모피흡 있는 애들 모피흡 비중을 맞추자 이거 너무 피흡이 잘됨 특히 워록" · "모피흡 비중을 낮춰" — rules_more JOB_LEECH ·
+     * fabric JobLeech): 준 피해에 비례하는 직업 흡혈은 모두 같은 비율 (5%) · 1초에 최대 체력 3% 까지 (모든 직업 흡혈 합), 늘 켜진 특성 흡혈은 제 상한 (블러드 나이트 1% ·
+     * 사신 줄기 혼 하나당 0.1%). 설명 글에 상한이 있음
+     */
+    static void jobLeech() {
+        double cap = Rules.get().obj("JOB_LEECH").num("cap");
+        check(near(cap, 0.03), "JOB_LEECH cap 3% " + cap);
+        String capText = "1초에 최대 체력 3% 까지";
+        Jobs.Skill crusade = Jobs.job("paladin").skill(3), chain = Jobs.job("warlock").skill(3), revel = Jobs.job("warlock").skill(4);
+        Jobs.Skill armor = Jobs.job("darkknight").skill(3), grip = Jobs.job("tyrant").skill(2), stigma = Jobs.job("priest").skill(3);
+        check(crusade.id().equals("paladin_oath") && chain.id().equals("warlock_chain") && revel.id().equals("warlock_ult") && armor.id().equals("darkknight_frenzy")
+                && grip.id().equals("tyrant_grip") && stigma.id().equals("priest_stigma"), "lifesteal skills");
+        // 모든 피해 흡혈 · 빨아들임은 같은 비율 (맞춤 — 룬 버서커 · 홀 평타 흡혈의 5% 와 같음)
+        double[] rates = {crusade.num("steal", 0), chain.num("drain", 0), revel.num("steal", 0), armor.num("steal", 0), grip.num("leech", 0)};
+        for (double r : rates) check(near(r, 0.05), "job lifesteal rate 5% " + java.util.Arrays.toString(rates));
+        for (Jobs.Skill k : List.of(crusade, chain, revel, armor, grip, stigma)) check(k.desc().contains(capText) && !k.desc().contains("10% 흡혈")
+                && !k.desc().contains("12% 흡혈") && !k.desc().contains("30%"), k.id() + " desc names the cap: " + k.desc());
+        for (Jobs.Skill k : List.of(crusade, chain, revel, armor, grip)) check(k.desc().contains("5% 흡혈") || k.desc().contains("5% 를 빨아들여") || k.desc().contains("5% 회복"),
+                k.id() + " desc names 5%: " + k.desc());
+        check(near(stigma.num("rate", 0), 0.04) && stigma.desc().contains("준 피해의 4% 회복"), "stigma 4% (ally — the cap is the ally's)");
+        // 늘 켜진 특성 흡혈: 블러드 나이트 1% (피의 갈증 · 광란 배수를 같이 받음) · 사신 줄기 혼 하나당 0.1% (흡혈 비율과 같은 수)
+        Jobs.Job bk = Jobs.job("bloodknight");
+        check(near(bk.trait().def().numOr("leechCap", 0), 0.01) && bk.trait().desc().contains("직업 스킬 피해의 5% 흡혈 (1초에 최대 체력 1% 까지)")
+                && bk.trait().def().numOr("leechCap", 0) < cap, "bloodknight 5% · 1%/s: " + bk.trait().desc());
+        for (String id : List.of("reaper", "soulreaper")) {
+            Jobs.Job r = Jobs.job(id);
+            check(near(r.trait().def().numOr("leechCapPer", 0), r.trait().def().numOr("leechPer", -1)) && r.trait().desc().contains("1초에 최대 체력 0.1% 까지"),
+                    id + " soul leech cap 0.1% per soul");
+        }
+        // 그 밖의 흡혈 키가 남아 있지 않음 (새 흡혈 스킬은 JobLeech 를 거치고 여기에 더함)
+        for (Jobs.Job j : Jobs.all()) for (Jobs.Skill k : j.skills()) {
+            boolean listed = k == crusade || k == chain || k == revel || k == armor || k == grip;
+            if (!listed && k.def().has("steal") && !j.id().equals("tyrant")) check(false, "unlisted steal key " + k.id());
+        }
     }
 
     /**
@@ -585,10 +624,10 @@ public final class JobsTest {
         check(sm.trait().name().equals("투지") && sm.trait().max() == 8 && near(sm.trait().def().numOr("crit", 0), 0.3), "투지 최대 8 · 치명 +30%");
         // 2026-12-23 사용자 "블러드 나이트도 … 애도 소모하는 hp 늘리자" · 고름 "프렌지 50% · 스킬마다 10%": 현재 체력 10% (예전 최대 체력 4%) · 바닥 20% · 프렌지 50%
         check(bk.trait().name().equals("피의 갈증") && bk.trait().max() == 5 && near(bk.trait().def().numOr("cost", 0), 0.1) && near(bk.trait().def().numOr("floor", 0), 0.2)
-                && near(bk.trait().def().numOr("leech", 0), 0.05) && !bk.trait().def().has("costMin")
+                && near(bk.trait().def().numOr("leech", 0), 0.05) && near(bk.trait().def().numOr("leechCap", 0), 0.01) && !bk.trait().def().has("costMin")
                 && near(bk.trait().def().numOr("thirstAt", 0), 0.3) && bk.trait().def().numOr("thirstSpeed", 0) > 0 && bk.trait().def().numOr("leechMax", 0) > 0
                 && near(bk.skill(3).num("cost", 0), 0.5) && bk.skill(3).id().equals("bloodknight_frenzy"),
-                "피의 갈증 현재 체력 10% · 바닥 20% · 프렌지 50% · 흡혈 5% · 체력 30% 에서 가장 목마름");
+                "피의 갈증 현재 체력 10% · 바닥 20% · 프렌지 50% · 흡혈 5% (1초에 최대 체력 1% 까지 — 2026-12-26) · 체력 30% 에서 가장 목마름");
         check(Jobs.skillLine(sm.skill(0)).startsWith("라이트닝 드로우 · 4초 · 배율 ") && Jobs.skillLine(bk.skill(3)).equals("새비지 프렌지 · 32초"), "skill line " + Jobs.skillLine(sm.skill(0)) + " · " + Jobs.skillLine(bk.skill(3)));
         warriorAdvance(wa, wl, fr);
         spellbladeAdvance(Jobs.job("spellblade"), Jobs.job("arcaneblade"), Jobs.job("elementalblade"));
@@ -659,12 +698,12 @@ public final class JobsTest {
         check(yw.trait().name().equals("뿌리 내림") && yw.trait().max() == gu.trait().max() && near(yw.trait().def().numOr("sap", 0), 0.25)
                 && near(yw.trait().def().numOr("sapRadius", 0), 8), "뿌리 내림 (반격 + 수액 25% · 8칸)");
         check(dk.trait().name().equals("낙인") && dk.trait().max() == 3 && near(dk.trait().def().numOr("keep", 0), 160) && near(dk.trait().def().numOr("paid", 0), 2)
-                && near(dk.trait().def().numOr("exec", 0), 0.08) && near(dz.num("flame", 0), 0.8) && near(dz.num("steal", 0), 0.12) && near(dz.num("brand", 0), 1)
+                && near(dk.trait().def().numOr("exec", 0), 0.08) && near(dz.num("flame", 0), 0.8) && near(dz.num("steal", 0), 0.05) && near(dz.num("brand", 0), 1)
                 && near(dz.num("cost", 0), 0.5) && near(dc.num("cost", 0), 0.1) && near(df.num("cost", 0), 0.15) && near(du.num("execute", 0), 0.1)
                 && near(du.num("executePer", 0), 0.05) && near(dk.trait().def().numOr("floor", 0), 0.2) && near(dk.trait().def().numOr("price", 0), 0.2)
                 && near(dk.trait().def().numOr("priceCap", 0), 0.75) && dk.trait().desc().contains("+0.08%") && dk.trait().desc().contains("처형"),
                 "낙인 (최대 3 · 8초 · 바친 스킬 +2 · 하나당 잃은 체력 1%마다 +0.08%) · 체력 소모 (지금 체력 — 2026-12-23 사용자 \"다크나이트도 체력 소모 비율을 이정도로 맞춰야 함\") "
-                        + "헬하임 아머 50% · 크래시 10% · 그립 15% · 바닥 20% · 명계불 × 0.8 · 흡혈 12% · 라스트 벨 처형 10% + 낙인 하나당 5% · 피의 대가 0.2 (잃은 체력 75% 까지 — 2026-12-19 7판, 전 0.4 · 90%)");
+                        + "헬하임 아머 50% · 크래시 10% · 그립 15% · 바닥 20% · 명계불 × 0.8 · 흡혈 5% (2026-12-26 — 전 12%) · 라스트 벨 처형 10% + 낙인 하나당 5% · 피의 대가 0.2 (잃은 체력 75% 까지 — 2026-12-19 7판, 전 0.4 · 90%)");
         // 유틸 · 범위 · 선딜
         check("narrow".equals(Jobs.areaKind(yg)) && "narrow".equals(Jobs.areaKind(yr)) && Jobs.areaKind(yt) == null && Jobs.areaKind(yu) == null
                 && Jobs.utils(yg).equals(List.of("pull", "taunt")) && Jobs.utils(yr).equals(List.of("blink", "knock"))
@@ -781,9 +820,9 @@ public final class JobsTest {
                 && near(wh.total(), 7.2) && near(wu.num("burst", 0), wu.total()) && near(wu.total(), 24), "warlock totals 20 (0.5 × 40 — 창세록 60발) · 8 (4 × 2) · 0 · 7.2 · 24");
         // 체력 소모 (지금 체력의 몫 — 최대 체력 20% 바닥): 크로스 15% · 날개 50% · 사슬 25% · 레인은 창세록 동안만 10% · 창세록 동안 × 1.5 (사용자 "비용을 더 크게")
         check(!wr.def().has("cost") && near(wr.num("ultCost", 0), 0.1) && near(wc.num("cost", 0), 0.15) && near(ww.num("cost", 0), 0.5) && near(wh.num("cost", 0), 0.25)
-                && near(wu.num("costUp", 0), 1.5) && near(wu.num("steal", 0), 0.1) && near(wu.num("dur", 0), 300) && near(ww.num("dur", 0), 240)
-                && near(ww.num("amp", 0), 0.6) && near(ww.num("ultAmp", 0), 1.0) && near(wh.num("ultRadius", 0), 1.35) && near(wh.num("drain", 0), 0.3)
-                && wu.name().equals("피의 창세록"), "warlock costs 0 (창세록 10%) · 15% · 50% · 25% · × 1.5 · 흡혈 10% 15초 · 날개 12초 +60% (창세록 +100%)");
+                && near(wu.num("costUp", 0), 1.5) && near(wu.num("steal", 0), 0.05) && near(wu.num("dur", 0), 300) && near(ww.num("dur", 0), 240)
+                && near(ww.num("amp", 0), 0.6) && near(ww.num("ultAmp", 0), 1.0) && near(wh.num("ultRadius", 0), 1.35) && near(wh.num("drain", 0), 0.05)
+                && wu.name().equals("피의 창세록"), "warlock costs 0 (창세록 10%) · 15% · 50% · 25% · × 1.5 · 흡혈 5% 15초 (2026-12-26 — 전 10% · 사슬 30%) · 날개 12초 +60% (창세록 +100%)");
         check(near(wr.cd(), 12) && near(wc.cd(), 12) && near(ww.cd(), 30) && near(wh.cd(), wu.cd() / 2) && near(wu.cd(), 70) && !Jobs.stanceBudget(ww),
                 "warlock cd 12 · 12 · 30 · 35 (= 70 ÷ 2) · 70");
         // 초당 피해: 세인트 = 1차 × 1.2 · 워록 = 1차 × 5.8 (2026-12-23 리메이크 — 마력 직업 · 다크 나이트보다 조금 세게: 사용자 "워록이 좀 더 쎄게")

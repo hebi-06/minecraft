@@ -37,7 +37,8 @@ import net.minecraft.world.phys.Vec3;
  * <li>블러드 나이트 「피의 갈증」: 피해 직업 스킬을 쓸 때 최대 체력 × floor 위로 남은 체력이 있으면 지금 체력 × cost 를 바쳐 (바닥 아래로는 깎지 않음 —
  * 2026-12-23 사용자 "애도 소모하는 hp 늘리자" · 고름 "프렌지 50% · 스킬마다 10%": 예전 최대 체력 4% · costMin 25%) 그 스킬 위력 × (1 + bonus), 광란은 지금 체력 ×
  * 광란 cost (50%) 를 바침 (위력 덤 없음), 직업 스킬
- * 피해 × leech 흡혈, 체력이 적을수록 공격 속도 · 흡혈이 오름 (체력 thirstAt 에서 가장 셈 — 공격 속도 + thirstSpeed · 흡혈 × (1 + leechMax), 롤 올라프 · 브라이어
+ * 피해 × leech 흡혈 (2026-12-26 1초에 최대 체력 leechCap 까지 — JobLeech, 배수도 같이), 체력이 적을수록 공격 속도 · 흡혈이 오름 (체력 thirstAt 에서 가장 셈 — 공격 속도 +
+ * thirstSpeed · 흡혈 × (1 + leechMax), 롤 올라프 · 브라이어
  * 패시브). 광란 (태세 — 롤 브라이어 W): 공격 속도 + haste · 흡혈 × leechMult · 둘레 autoRange 칸의 가장 가까운 적을 저절로 벰 (멈추지 않음)</li>
  * </ul>
  */
@@ -246,10 +247,15 @@ public final class JobTraits5 {
 
     // ------------------------------------------------------------ 직업 스킬 피해가 들어간 뒤 (JobKit.hit)
 
-    /** 블러드 나이트: 흡혈 (피해 × leech × 피의 갈증 · 광란) */
+    /**
+     * 블러드 나이트: 흡혈 (직업 스킬 피해 × leech × 피의 갈증 · 광란). 2026-12-26 사용자 "모피흡 비중을 맞추자" · "낮춰": 1초에 최대 체력 leechCap (1%) × 같은 배수까지
+     * (JobLeech — 모든 직업 흡혈 합 · 늘 켜진 특성이라 창 · 태세의 흡혈 (3%) 보다 낮은 상한, 체력 30% · 광란에서 두 배씩)
+     */
     static void afterJobHit(ServerPlayer sp, LivingEntity e, Jobs.Job j, double dealt) {
         if (j == null || !BK.equals(j.id()) || !(dealt > 0)) return;
-        leech(sp, j, dealt * trait(j, "leech", 0.05) * leechMult(sp, j));
+        double m = leechMult(sp, j);
+        double got = JobLeech.heal(sp, dealt * trait(j, "leech", 0.05) * m, trait(j, "leechCap", 0.01) * m, "bloodknight", false);
+        if (got > 0) of(sp).leechAcc += got;
     }
 
     /** 체력을 amount 회복 (숫자는 모아서 1초에 한 번) — 실제로 오른 양 */

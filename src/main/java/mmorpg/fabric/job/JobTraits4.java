@@ -403,20 +403,25 @@ public final class JobTraits4 {
         return new RpgCombat.Bonus(dmg * k.num("bolt", 0.5), "", KEY_CRUSADE, DamageNumbers.Style.JOB, null, JobKit.grad(j));
     }
 
-    /** DamageNumbers.hitHook: 크루세이드 동안 들어간 피해 × steal 회복 (나에게) */
+    /**
+     * DamageNumbers.hitHook: 크루세이드 동안 들어간 피해 × steal 흡혈 (나에게). 2026-12-26 사용자 "모피흡 비중을 맞추자" · "낮춰": 10% → 5% · 1초에 최대 체력 3% 까지
+     * (JobLeech — 모든 직업 흡혈 합)
+     */
     private static void crusadeSteal(Entity a, LivingEntity v, double dealt) {
         if (!(a instanceof ServerPlayer sp) || v == null || v == sp || !(dealt > 0) || v instanceof net.minecraft.world.entity.player.Player
                 || !JobTraits.stanceOn(sp, CRUSADE)) return;
         Jobs.Job j = jobIf(sp, "paladin");
         Jobs.Skill k = j == null ? null : j.skill(CRUSADE);
         double amount = k == null ? 0 : dealt * k.num("steal", 0);
-        if (!(amount > 0) || sp.getHealth() >= sp.getMaxHealth()) return;
+        if (!(amount > 0)) return;
+        boolean full = sp.getHealth() >= sp.getMaxHealth(); // 가득이면 칸을 쓰지 않음 (JobLeech — 잼 기록은 함)
         int prev = Tasks.actor(-1);
         try {
-            heal(sp, amount);
+            JobLeech.heal(sp, amount, JobLeech.cap(), "paladin_crusade", true);
         } finally {
             Tasks.actor(prev);
         }
+        if (full) return;
         if (RuneKit.fxQuota("paladinSteal", 4) && v.level() instanceof ServerLevel level) {
             JobFx.soulFly(level, Kit.bodyPoint(v), V.up(sp.position(), 1.1), 9 + Kit.rand() * 3, 0.16, JobKit.glow(j), JobKit.core(j), Opt.empty());
         }
@@ -576,7 +581,10 @@ public final class JobTraits4 {
         return s != null && s.until() > Tasks.now();
     }
 
-    /** 성흔 회복 (DamageNumbers.dealtHook): 성흔 찍힌 적을 때린 아군 — 숫자는 모아서 1초에 한 번 */
+    /**
+     * 성흔 회복 (DamageNumbers.dealtHook): 성흔 찍힌 적을 때린 아군 — 준 피해 × rate (2026-12-26 1초에 최대 체력 3% 까지 — JobLeech, 그 아군의 직업 흡혈과 같은 칸) ·
+     * 숫자는 모아서 1초에 한 번
+     */
     private static void stigmaHeal(ServerPlayer attacker, LivingEntity victim, double dealt) {
         if (STIGMA.isEmpty() || victim == null || !(dealt > 0)) return;
         Stigma s = STIGMA.get(victim.getUUID());
@@ -588,7 +596,7 @@ public final class JobTraits4 {
         ServerPlayer priest = RuneKit.player(attacker.level(), s.priest());
         if (priest != null && !ally(priest, attacker)) return;
         if (!attacker.isAlive() || attacker.isDeadOrDying()) return;
-        double got = RpgHealth.healBy(attacker, dealt * s.rate());
+        double got = JobLeech.heal(attacker, dealt * s.rate(), JobLeech.cap(), "priest_stigma", false);
         if (got > 0) of(attacker).stigmaAcc += got;
     }
 

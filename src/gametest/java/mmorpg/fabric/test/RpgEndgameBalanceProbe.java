@@ -102,6 +102,7 @@ public final class RpgEndgameBalanceProbe {
         h.onEachTick(() -> {
             int k = t[0]++;
             if (k == 0) {
+                mmorpg.fabric.job.JobLeech.track(true); // 2026-12-26 직업 흡혈 (출처마다 상한 전 · 뒤 — [balance-steal])
                 List<Object[]> todo = new ArrayList<>();
                 // 치명 세팅 (CRIT) 은 파괴 세팅보다 늘 약했음 (CI 51775026501 · 51776465727 — 모든 물리 직업 0.6 ~ 0.7배) → 2026-12-25 「매의 눈」 상향 뒤 1차 다섯만 다시 잼
                 for (String j : PHYS) todo.add(new Object[] {j, CRIT_DMG});
@@ -130,6 +131,7 @@ public final class RpgEndgameBalanceProbe {
                     cleanup(h, l);
                 }
                 lanes.clear();
+                mmorpg.fabric.job.JobLeech.track(false);
                 if (bad.isEmpty()) h.succeed();
                 else h.fail("endgame balance: " + bad);
             }
@@ -246,7 +248,24 @@ public final class RpgEndgameBalanceProbe {
                 LV, l.job, l.build.key(), l.w.id(), l.pts[0], l.pts[1], l.pts[2], l.pts[3], r1(crit * 100), r2(critMult), r2(RpgCombat.skillCritExpected(sp)),
                 r1(gear.getOrDefault("atk", 0.0)), r1(gear.getOrDefault("matk", 0.0)), r1(other), r1(job), r1(rune), r1(all), l.basics, java.util.Arrays.toString(l.casts),
                 l.runeCasts, r1(sp.getMaxHealth()), RpgJobBalanceProbe.r3(StatRoles.growth(j, LV)), l.error == null ? "-" : l.error);
+        steal(l, secs);
         return all > 0 ? null : l.job + "/" + l.build.key() + " no damage";
+    }
+
+    /**
+     * 2026-12-26 직업 흡혈 (사용자 "모피흡 비중을 맞추자" · "낮춰" — JobLeech): 출처마다 준 피해 × 비율 (상한 전) · 1초 상한 뒤 (체력이 가득이어도 들어갔을 양 — 이 잼은 1초마다
+     * 체력을 채움) · 켜진 1초 칸 수. 최대 체력 대비 % — 켜진 동안 (1초 칸마다) · 300초 평균. 예전 비율 (상한 없음) 은 상한 전 × 예전 ÷ 지금 비율
+     */
+    static void steal(Lane l, double secs) {
+        Map<String, double[]> st = mmorpg.fabric.job.JobLeech.stats(l.sp.getUUID());
+        double max = Math.max(1e-6, l.sp.getMaxHealth());
+        for (Map.Entry<String, double[]> e : st.entrySet()) {
+            double[] v = e.getValue();
+            double on = Math.max(1, v[3]);
+            LOG.info("[balance-steal] job={} build={} src={} raw={} capped={} got={} onSecs={} rawPerOnSec%={} cappedPerOnSec%={} avgRaw%={} avgCapped%={} maxHp={}", l.job,
+                    l.build.key(), e.getKey(), r1(v[0]), r1(v[1]), r1(v[2]), (int) v[3], r2(v[0] / on / max * 100), r2(v[1] / on / max * 100), r2(v[0] / secs / max * 100),
+                    r2(v[1] / secs / max * 100), r1(max));
+        }
     }
 
     static void cleanup(GameTestHelper h, Lane l) {

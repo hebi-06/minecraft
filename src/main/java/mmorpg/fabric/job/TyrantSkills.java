@@ -294,8 +294,8 @@ final class TyrantSkills {
                 SkillFx.play(lv, "entity.warden.heartbeat", b, 0.9, 0.9);
                 JobKit.strike(sp, e, j, P, k.num("squeeze", 1.65), true, false, life, 0, d -> {
                     JobTraits13.steal(sp, e, j, (int) k.num("steal", 1));
-                    double healed = RpgHealth.healBy(sp, d * k.num("leech", 0.3));
-                    if (healed >= 0.05) DamageNumbers.show(sp, healed, DamageNumbers.Style.HEAL, "", 0);
+                    // 2026-12-26 직업 흡혈 한 길 — 준 피해 × leech (30% → 5%) · 1초에 최대 체력 3% 까지 (JobLeech — 모든 직업 흡혈 합)
+                    JobLeech.heal(sp, d * k.num("leech", 0.05), JobLeech.cap(), "tyrant_grip", true);
                     JobImpact.fx(sp, e, j, 1.0);
                 });
             });

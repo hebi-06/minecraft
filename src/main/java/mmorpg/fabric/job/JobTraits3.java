@@ -615,13 +615,17 @@ public final class JobTraits3 {
         return n;
     }
 
-    /** 흡혈 (DamageNumbers.dealtHook): 사신이 준 피해 × 혼 × leechPer — 숫자는 모아서 (1초에 한 번) */
+    /**
+     * 흡혈 (DamageNumbers.dealtHook): 사신이 준 피해 × 혼 × leechPer — 숫자는 모아서 (1초에 한 번). 2026-12-26 직업 흡혈 한 길 (사용자 "모피흡 비중을 맞추자" · "낮춰"):
+     * 1초에 최대 체력 × 혼 × leechCapPer (0.1% — 혼 열이면 1%) 까지 (JobLeech — 모든 직업 흡혈 합, 바운티풀 하베스트는 상한도 × leech)
+     */
     private static void leech(ServerPlayer sp, LivingEntity victim, double dealt) {
         State st = STATES.get(sp.getUUID());
         if (st == null || st.souls <= 0 || !(dealt > 0)) return;
         Jobs.Job j = reaperIf(sp);
         if (j == null || !sp.isAlive() || sp.getHealth() <= 0) return;
-        double got = RpgHealth.healBy(sp, dealt * st.souls * trait(j, "leechPer", 0.001) * JobTraits12.leechMult(sp)); // 0.51.0 바운티풀 하베스트 동안 × leech
+        double m = st.souls * JobTraits12.leechMult(sp); // 0.51.0 바운티풀 하베스트 동안 × leech
+        double got = JobLeech.heal(sp, dealt * trait(j, "leechPer", 0.001) * m, trait(j, "leechCapPer", 0.001) * m, "reaper", false);
         if (got > 0) st.leechAcc += got;
     }
 

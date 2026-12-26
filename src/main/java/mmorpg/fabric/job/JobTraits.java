@@ -162,6 +162,7 @@ public final class JobTraits {
         JobTraits13.forget(id);
         JobTraits14.forget(id);
         JobTraits15.forget(id);
+        JobLeech.forget(id); // 2026-12-26 직업 흡혈 1초 칸
         String p = id + "|";
         MARKS.keySet().removeIf(k -> k.startsWith(p));
     }
