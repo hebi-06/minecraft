@@ -1913,20 +1913,36 @@ public final class BossHelMore {
         G.eyes.on(18, () -> idleEyes(G));
         double[] blink = pair(d, "blink");
         G.nextBlink = Tasks.now() + 80 + rnd((int) blink[0], (int) blink[1]);
-        // 지켜보는 망자 (담장 너머 둑 — 성문 · 뼈 첨탑 사이)
+        // 지켜보는 망자 (신전 담장 위 — 성문 · 뼈 첨탑 사이, 담장이 없으면 둑 위)
         int n = (int) d.num("crowd");
         double[] offs = {11, 38, 52, 79};
         for (int k = 0; k < 4 && G.crowd.size() < n; k++) {
             for (double o : offs) {
                 if (G.crowd.size() >= n) break;
-                double a = Math.toRadians(k * 90 + o);
-                Vec3 at = new Vec3(c.x + Math.cos(a) * (R + 1.7), c.y, c.z + Math.sin(a) * (R + 1.7));
-                BlockPos bp = BlockPos.containing(at);
-                if (!enc.dim.getBlockState(bp).isAir() || !enc.dim.getBlockState(bp.above()).isAir()) continue;
+                Vec3 at = crowdSpot(enc.dim, c, R, Math.toRadians(k * 90 + o));
+                if (at == null) continue;
                 float yaw = RuneMob.yawOf(BossHel.dirTo(at, c));
                 G.crowd.add(RigActor.spawn(enc.dim, at, yaw, CROWD_LOOK));
             }
         }
+    }
+
+    /**
+     * 지켜보는 망자가 설 곳 (a 쪽): 담장 고리 (반지름 R + 0.5 바로 밖 — 2026-12-26 CI 영상: 둑 R + 1.7 은 담장 칸이라 아무도 서지 못했음) 의 막힌 칸 위 (위 두 칸이 빔),
+     * 담장이 없으면 (시험의 돌 바닥) 둑 R + 1.7 의 빈 칸. 둘 다 없으면 null
+     */
+    static Vec3 crowdSpot(ServerLevel level, Vec3 c, double R, double a) {
+        double cos = Math.cos(a);
+        double sin = Math.sin(a);
+        for (double r = R + 0.55; r <= R + 2.6; r += 0.25) {
+            BlockPos bp = BlockPos.containing(c.x + cos * r, c.y, c.z + sin * r);
+            if (level.getBlockState(bp).isAir()) continue;
+            if (level.getBlockState(bp.above()).isAir() && level.getBlockState(bp.above(2)).isAir()) return new Vec3(bp.getX() + 0.5, bp.getY() + 1.0, bp.getZ() + 0.5);
+            return null;
+        }
+        Vec3 q = new Vec3(c.x + cos * (R + 1.7), c.y, c.z + sin * (R + 1.7));
+        BlockPos bp = BlockPos.containing(q);
+        return level.getBlockState(bp).isAir() && level.getBlockState(bp.above()).isAir() ? q : null;
     }
 
     static void idleEyes(Stage G) {

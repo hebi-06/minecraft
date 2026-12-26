@@ -150,8 +150,10 @@ public final class BossHel implements BossModule {
         /** 2026-12-24 마지막 사슬 (줄 방향들) · 장막 (가운데) · 지금 선 장막 벽 · 마지막 보통 패턴 (같은 패턴이 잇따라 나오지 않게) */
         public List<Vec3> lastChain;
         public Vec3 lastVeil;
-        /** 2026-12-26 영상 (Bosses.filmDemo): 남은 패턴 차례 (DEMO — 한 번씩) */
+        /** 2026-12-26 영상 (Bosses.filmDemo): 남은 패턴 차례 (DEMO — 한 번씩) · 찍는 사람이 설 곳 (패턴마다 되돌림 — 헬헤임의 문에 끌려가 카메라 밖으로 나갔음) */
         public java.util.ArrayDeque<String> demo;
+        public Vec3 filmHome;
+        public float filmYaw;
         public BossCurtain curtain;
         public String lastPattern;
         /** 2026-12-26 덧붙인 패턴 · 연계 · 싸움터 (BossHelMore) */
@@ -1568,6 +1570,14 @@ public final class BossHel implements BossModule {
      */
     static boolean demoPick(Bosses.Unit u, M m, long now, List<ServerPlayer> list) {
         if (now < m.nextAttack || u.cast != null) return false;
+        // 찍는 사람을 제자리로 (헬헤임의 문 · 사슬에 끌려가도 카메라 앞 — 거대한 환영 · 문이 사람 반대쪽 = 카메라 앞에 섬)
+        if (m.filmHome != null) {
+            for (ServerPlayer p : fighters(u)) {
+                if (hdist(p.position(), m.filmHome) < 1.5) continue;
+                p.teleportTo((ServerLevel) p.level(), m.filmHome.x, m.filmHome.y, m.filmHome.z, java.util.Set.of(), m.filmYaw, 0F, true);
+                Kit.launch(p, 0, 0, 0);
+            }
+        }
         String id = m.demo.poll();
         boolean ok = forced(u, id, now, list);
         if (!ok && id.equals("chain")) {
@@ -1648,7 +1658,13 @@ public final class BossHel implements BossModule {
         // 2026-12-20 7장 이야기 헬: 「망자의 여왕」 (체력 · 무적 · 싸움 시계를 연출 뒤로 — 위 등장 틀을 갈음)
         if (HelStory.on(enc)) HelStory.arrive(enc, m, now);
         // 2026-12-26 영상: 패턴을 차례로 한 번씩 (DEMO · 덧붙임 영상은 DEMO_MORE)
-        else if (Bosses.filmDemo) m.demo = new java.util.ArrayDeque<>(demoMore ? DEMO_MORE : DEMO);
+        else if (Bosses.filmDemo) {
+            m.demo = new java.util.ArrayDeque<>(demoMore ? DEMO_MORE : DEMO);
+            if (enc.starter != null && !enc.starter.isRemoved()) {
+                m.filmHome = enc.starter.position();
+                m.filmYaw = enc.starter.getYRot();
+            }
+        }
         // 2026-12-26 싸움터 (하늘의 두 눈 · 지켜보는 망자 — 이야기 헬은 연출이 따로)
         if (!HelStory.on(enc)) BossHelMore.stageStart(enc, new Vec3(-toward.x, 0, -toward.z));
         timerTick(enc, now);
