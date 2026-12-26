@@ -135,7 +135,8 @@ public final class RpgVoidKnightTests {
         Arena.Altar a = field(level, 1, hold);
         ServerPlayer p1 = RpgGearTests.player(h);
         RpgNidhoggTests.tough(p1, 4);
-        RpgNidhoggTests.put(p1, a, 0, 14);
+        // 2026-12-26 멀다고 보는 거리 drive.far 7.5 → 10.1 (근접 범위 × 1.35) — 12틱 달린 뒤에도 아직 멀게 20칸에서 시작
+        RpgNidhoggTests.put(p1, a, 0, 20);
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);
         double[] d0 = new double[1];
@@ -144,7 +145,7 @@ public final class RpgVoidKnightTests {
         h.runAfterDelay(ARRIVED, () -> {
             freeze(enc, false);
             BossVoidKnight.setBody(enc, c.x, c.z, SOUTH);
-            RpgNidhoggTests.put(p1, a, 0, 14);
+            RpgNidhoggTests.put(p1, a, 0, 20);
             d0[0] = BossKit.hdist(enc.boss.position(), p1.position());
         });
         h.runAfterDelay(ARRIVED + 12, () -> {
@@ -413,7 +414,7 @@ public final class RpgVoidKnightTests {
         Arena.Altar a = field(level, 6, hold);
         ServerPlayer p1 = fighter(h, 900);
         ServerPlayer p2 = fighter(h, 900);
-        RpgNidhoggTests.put(p1, a, 0, 3);
+        RpgNidhoggTests.put(p1, a, 0, 5); // 2026-12-26 drive.near 2.8 → 3.8: 3칸이면 기사가 뒤로 뛰느라 (움직이는 동안 패턴을 고르지 않음) 포효가 늦었음
         RpgNidhoggTests.put(p2, a, 0, 12);
         mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
