@@ -108,42 +108,91 @@ public final class MoreKraken implements BossMore.Add {
         return new Quaternionf().rotateX((float) (Math.PI / 2));
     }
 
-    /** 영상: 찍는 사람을 ticks 틱 동안 to 로 걸려 옮김 (틱마다 조금씩) */
+    /**
+     * 영상: 찍는 사람을 ticks 틱 동안 to 로 걸려 옮김 (틱마다 조금씩) — 2026-12-26 보스 쪽을 보게 돌리고 (고개는 보스 몸 가운데 높이로), 닿는 곳은 발 · 머리 · 뒤의 카메라
+     * 자리가 막히지 않은 곳으로 (CI 51925231082 · 51932894793 크라켄 영상: 기둥 옆 · 속에서 화면이 검었음)
+     */
     static void glide(Bosses.Unit u, BossMore.State s, ServerPlayer p, Vec3 to0, int ticks) {
         if (s.filmHome == null || p == null) return;
-        // 2026-12-26 닿는 곳이 기둥 · 담장 속이면 둘레의 빈 곳으로 (CI 51925231082 크라켄 영상: 기둥 속에서 화면이 검었음)
-        Vec3 to = clearSpot(u.dim, to0);
+        Vec3 look = lookAt(u);
+        Vec3 to = clearSpot(u.dim, to0, look);
         Vec3 from = p.position();
         int n = Math.max(1, ticks);
+        float yaw0 = p.getYRot();
+        float pitch0 = p.getXRot();
+        float[] want = faceTo(to, look, u);
+        float dyaw = net.minecraft.util.Mth.wrapDegrees(want[0] - yaw0);
         for (int i = 1; i <= n; i++) {
             double t = i / (double) n;
             double e = t * t * (3 - 2 * t);
             Vec3 q = new Vec3(from.x + (to.x - from.x) * e, from.y, from.z + (to.z - from.z) * e);
+            float yaw = (float) (yaw0 + dyaw * e);
+            float pitch = (float) (pitch0 + (want[1] - pitch0) * e);
             BossMore.later(u, i, (x, now) -> {
-                if (!p.isRemoved()) p.teleportTo(p.level(), q.x, q.y, q.z, java.util.Set.of(), p.getYRot(), p.getXRot(), true);
+                if (!p.isRemoved()) p.teleportTo(p.level(), q.x, q.y, q.z, java.util.Set.of(), yaw, pitch, true);
             });
         }
     }
 
-    /** 사람이 설 수 있는 곳 (발 · 머리 칸이 막히지 않음) — 막혔으면 둘레 (1 ~ 5칸, 12 쪽) 에서 가장 가까운 빈 곳, 없으면 그대로 */
-    static Vec3 clearSpot(net.minecraft.server.level.ServerLevel level, Vec3 to) {
-        if (open(level, to)) return to;
-        for (int r = 1; r <= 5; r++) {
-            for (int i = 0; i < 12; i++) {
-                double a = i * Math.PI / 6;
+    /** 영상 카메라가 볼 곳: 보스 몸 (없으면 필드 가운데) */
+    static Vec3 lookAt(Bosses.Unit u) {
+        if (u.enc.boss != null && !u.enc.boss.isRemoved()) return u.enc.boss.position();
+        return u.enc.center;
+    }
+
+    /** at 에서 look 쪽을 보는 몸 방향 · 고개 (보스 키의 절반 높이를 봄 — −28° ~ 8°) */
+    static float[] faceTo(Vec3 at, Vec3 look, Bosses.Unit u) {
+        double dx = look.x - at.x;
+        double dz = look.z - at.z;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        double h = BossKit.bossSize(u.def).height();
+        double dist = Math.max(1, Math.hypot(dx, dz));
+        double rise = look.y + h * 0.5 - (at.y + 1.6);
+        float pitch = (float) Math.max(-28, Math.min(8, -Math.toDegrees(Math.atan2(rise, dist))));
+        return new float[] {yaw, pitch};
+    }
+
+    /** 사람이 설 수 있고 (발 · 머리 칸) 뒤 카메라 자리 (look 반대쪽 4.5칸 · 조금 위) 까지 막히지 않은 곳 — 막혔으면 둘레 (1 ~ 6칸, 16 쪽) 에서 가장 가까운 곳, 없으면 서 있을 수만 있는 곳 */
+    static Vec3 clearSpot(net.minecraft.server.level.ServerLevel level, Vec3 to, Vec3 look) {
+        if (open(level, to) && camOpen(level, to, look)) return to;
+        Vec3 stand = null;
+        for (int r = 1; r <= 6; r++) {
+            for (int i = 0; i < 16; i++) {
+                double a = i * Math.PI / 8;
                 Vec3 q = new Vec3(to.x + Math.cos(a) * r, to.y, to.z + Math.sin(a) * r);
-                if (open(level, q)) return q;
+                if (!open(level, q)) continue;
+                if (camOpen(level, q, look)) return q;
+                if (stand == null) stand = q;
             }
         }
-        return to;
+        return stand != null ? stand : to;
     }
 
     static boolean open(net.minecraft.server.level.ServerLevel level, Vec3 at) {
         for (double dy : new double[] {0.1, 1.0, 1.7}) {
-            net.minecraft.core.BlockPos bp = net.minecraft.core.BlockPos.containing(at.x, at.y + dy, at.z);
-            if (!level.getBlockState(bp).getCollisionShape(level, bp).isEmpty()) return false;
+            if (solid(level, at.x, at.y + dy, at.z)) return false;
         }
         return true;
+    }
+
+    /** 3인칭 카메라 자리 (at 에서 look 반대쪽으로 4.5칸 · 눈 높이 + 0.6) 까지 줄을 따라 막힌 칸이 없는지 */
+    static boolean camOpen(net.minecraft.server.level.ServerLevel level, Vec3 at, Vec3 look) {
+        double dx = at.x - look.x;
+        double dz = at.z - look.z;
+        double L = Math.hypot(dx, dz);
+        if (L < 1e-6) return true;
+        dx /= L;
+        dz /= L;
+        for (double k = 0.5; k <= 4.6; k += 0.5) {
+            double y = at.y + 1.6 + 0.6 * (k / 4.5);
+            if (solid(level, at.x + dx * k, y, at.z + dz * k)) return false;
+        }
+        return true;
+    }
+
+    static boolean solid(net.minecraft.server.level.ServerLevel level, double x, double y, double z) {
+        net.minecraft.core.BlockPos bp = net.minecraft.core.BlockPos.containing(x, y, z);
+        return !level.getBlockState(bp).getCollisionShape(level, bp).isEmpty();
     }
 
     // ------------------------------------------------------------ 여덟 팔의 포옹
