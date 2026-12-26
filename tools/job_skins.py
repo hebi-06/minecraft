@@ -2,8 +2,8 @@
 """직업 스킬 배우의 스킨 (2026-12-26 — 사용자 "다크나이트 먼가 스킬셋이 너무 촌티나는데 재 설계하자" · 카드 명계불 집행관): 64 × 64 플레이어 스킨 (god_npc_kit.Skin).
 
 - dead_knight  라스트 벨의 거대한 망자 기사 (DarkknightSkills.DeadKnight — 뼈 몸 배우 RigActor · 늘 밝게 · 청백 테두리 빛): 검은 쇠 판금 (검푸른 #161A24 ·
-               밝은 테 #39425A) · 뼈빛 갈비 · 볏 · 어깨 테 (#E2DDCC) · 투구의 T 자 눈 틈과 가슴의 헬 룬 · 팔꿈치 · 무릎 틈에서 새는 창백한 명계불 (#A8E2FF) ·
-               허리 아래 짙은 남빛 겉옷 자락. 넓은 팔
+               밝은 테 #39425A) · 뼈빛 갈비 · 볏 · 등뼈 · 어깨 테 (#E2DDCC) · 투구의 T 자 눈 틈과 가슴의 헬 룬 · 등 판 틈 · 팔꿈치 · 무릎 틈에서 새는 창백한
+               명계불 (#A8E2FF — 기사는 쓴 사람의 등 뒤에서 앞을 보므로 등에도) · 허리 아래 짙은 남빛 겉옷 자락. 넓은 팔
 
 게임: god_bosses.disguise_skins → textures/entity/god/<이름>.png.
   python3 tools/job_skins.py              # 씀
@@ -42,7 +42,7 @@ def dead_knight():
     ], P)
     for f in ('left', 'right'):
         s.grid('head', f, ['aAAAAAAa', 'AaAAAAaA', 'bBBBBBBb', 'AAkAkAAA', 'AaAAAAaA', 'AxAkAxAA', 'AaAAAAaA', 'kAAaAAAk'], P)
-    s.grid('head', 'back', ['aAAbBAAa', 'AaAbBAaA', 'bBBBBBBb', 'AAAbbAAA', 'AaAbbAaA', 'AAAbbAAA', 'AaAAAAaA', 'kAAaaAAk'], P)
+    s.grid('head', 'back', ['aAAbBAAa', 'AaAbBAaA', 'bBBBBBBb', 'AAAbbAAA', 'AaAbbAaA', 'AvAbbAvA', 'AaAAAAaA', 'kvVaaVvk'], P)
     s.grid('head', 'top', ['aAAbBAAa', 'AaAbBAaA', 'AAAbBAAA', 'AaAbBAaA', 'AAAbBAAA', 'AaAbBAaA', 'AAAbBAAA', 'aAAbBAAa'], P)
     s.fill('head', 'bottom', P['k'])
     # 겉 겹: 볏이 투구 밖으로 솟음 · 눈 틈의 빛이 번짐
@@ -65,7 +65,8 @@ def dead_knight():
         'nNnNnNnN',
         'NnNnNnNn',
     ], P)
-    s.grid('body', 'back', ['xaAAAAax', 'AaABBAaA', 'AAAbbAAA', 'AaABBAaA', 'AAAbbAAA', 'AaABBAaA', 'AAAbbAAA', 'AaABBAaA', 'oBBBBBBo', 'NnNnNnNn',
+    # 등 (뒤에서 보는 일이 많음 — 라스트 벨의 기사는 쓴 사람의 등 뒤에서 앞을 봄): 뼈 등뼈 · 양옆 판 틈에서 새는 명계불 · 등의 헬 룬
+    s.grid('body', 'back', ['xaAAAAax', 'AaABBAaA', 'vAAbbAAv', 'VaABBAaV', 'AAvbbvAA', 'AaVBBVaA', 'AAAbbAAA', 'kvVBBVvk', 'oBBBBBBo', 'NnNvVnNn',
                             'nNnNnNnN', 'NnNnNnNn'], P)
     for f in ('left', 'right'):
         s.grid('body', f, ['xaAx', 'AaAA', 'AAaA', 'AaAA', 'kvVk', 'AAaA', 'AaAA', 'AAaA', 'oBBo', 'NnNn', 'nNnN', 'NnNn'], P)
@@ -75,7 +76,7 @@ def dead_knight():
     for arm in ('rarm', 'larm'):
         s.fill_part(arm, P['A'])
         for f in SIDES:
-            s.grid(arm, f, ['BBBB', 'xAAx', 'AaaA', 'bBBb', 'AaAA', 'kvVk' if f == 'front' else 'kAAk', 'AaAA', 'aAAa', 'xAAx', 'BbbB', 'AaaA', 'kAAk'], P)
+            s.grid(arm, f, ['BBBB', 'xAAx', 'AaaA', 'bBBb', 'AaAA', 'kvVk', 'AaAA', 'aAAa', 'xAAx', 'BbbB', 'AaaA', 'kAAk'], P)
         s.grid(arm, 'top', ['xBBx', 'BbbB', 'BbbB', 'xBBx'], P)
         s.fill(arm, 'bottom', P['k'])
         # 겉 겹: 어깨 갑이 두툼하게
@@ -86,7 +87,7 @@ def dead_knight():
     for leg in ('rleg', 'lleg'):
         s.fill_part(leg, P['A'])
         for f in SIDES:
-            s.grid(leg, f, ['NnNn', 'nNnN', 'AaAA', 'aAAa', 'xAAx', 'kVvk' if f == 'front' else 'kAAk', 'BbbB', 'AaAA', 'aAAa', 'AAaA', 'xAAx', 'kkkk'], P)
+            s.grid(leg, f, ['NnNn', 'nNnN', 'AaAA', 'aAAa', 'xAAx', 'kVvk', 'BbbB', 'AaAA', 'aAAa', 'AAaA', 'xAAx', 'kkkk'], P)
         s.grid(leg, 'top', ['NnNn', 'nNnN', 'NnNn', 'nNnN'], P)
         s.fill(leg, 'bottom', P['k'])
     return s, None

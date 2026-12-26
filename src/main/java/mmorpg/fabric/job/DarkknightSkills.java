@@ -3,7 +3,6 @@ package mmorpg.fabric.job;
 import java.util.ArrayList;
 import java.util.List;
 import mmorpg.core.Jobs;
-import mmorpg.core.Weapon;
 import mmorpg.fabric.Notify;
 import mmorpg.fabric.RpgCombat;
 import mmorpg.fabric.rune.RuneKit;
@@ -14,13 +13,10 @@ import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.Status;
 import mmorpg.fabric.skill.V;
 import mmorpg.fabric.vanilla.RigActor;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -41,8 +37,8 @@ final class DarkknightSkills {
     /** 거대한 망자 기사 (라스트 벨 — 뼈 몸 배우): 스킨 (검은 쇠 갑옷 · 혼불 눈 틈) · 몸 둘레 빛 */
     static final String KNIGHT_SKIN = "/assets/rpg/textures/entity/god/dead_knight.png";
     static final int KNIGHT_OUTLINE = 0x8FD2FF;
-    /** 망치를 들지 않았을 때 거대한 기사가 드는 망치 */
-    static final String HAMMER_FALLBACK = "rpg:hammer_l40_hero";
+    /** 거대한 기사가 드는 망치 (창백한 얼음빛 머리 · 쇠 자루 — 명계불 빛깔에 맞춤. 쓴 사람의 망치는 나무 · 붉은 빛 등 기사와 어울리지 않아 늘 이것 — CI 51869996312 영상) */
+    static final String KNIGHT_HAMMER = "rpg:hammer_frost_l30";
 
     static void register() {
         JobSystem.register("darkknight_crunch", DarkknightSkills::crunch);
@@ -387,7 +383,7 @@ final class DarkknightSkills {
         SkillFx.play(level0, "block.soul_soil.break", center, 0.5, 1.0);
         // 거대한 손 (가운데 — 솟아 움켜쥐고 처형 때 가라앉음) · 둘레의 작은 손 여섯
         RuneKit.later(2, () -> {
-            if (RuneKit.sameLife(sp, life)) JobFx.hand(sp.level(), center, 1.5, j, (crushAt - 2 + 4) / 20.0, Opt.empty());
+            if (RuneKit.sameLife(sp, life)) JobFx.hand(sp.level(), center, 1.8, j, (crushAt - 2 + 4) / 20.0, Opt.empty()); // 높이 약 7칸
         });
         for (int i = 0; i < 6; i++) {
             double a = Math.PI * 2 * i / 6 + 0.3;
@@ -649,14 +645,6 @@ final class DarkknightSkills {
         }
     }
 
-    /** 이 사람이 든 망치의 아이템 모델 (거대한 기사가 같은 망치를 듦 — 망치가 아니면 기본 망치) */
-    private static String hammerModel(ServerPlayer sp) {
-        ItemStack st = sp.getMainHandItem();
-        Weapon w = RpgCombat.weaponOf(st);
-        Identifier id = st.isEmpty() ? null : st.get(DataComponents.ITEM_MODEL);
-        return id != null && w != null && "hammer".equals(w.type()) ? id.toString() : HAMMER_FALLBACK;
-    }
-
     /**
      * 라스트 벨의 거대한 망자 기사 (뼈 몸 배우 RigActor — 검은 쇠 갑옷 · 혼불 눈 틈 · 몸 둘레 청백 빛, 3D 라 어느 쪽에서 봐도 보임): 쓴 사람의 등 뒤 오른쪽 땅에서
      * 명계불 기둥과 함께 솟아 (scale 배까지 커짐) 처형대를 보고 망치를 치켜듦 (다크 나이트 라스트 벨 동작) → chopAt 5틱 전에 내리치는 동작 → 내리친 채 잠깐 →
@@ -682,7 +670,7 @@ final class DarkknightSkills {
             Vec3 d = V.flat(V.sub(zone, at));
             if (V.len(d) < 0.1) d = f0;
             float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
-            this.actor = RigActor.spawn(level, at, yaw, new RigActor.Look(KNIGHT_SKIN, false, null, hammerModel(sp), null).bright()).outline(KNIGHT_OUTLINE);
+            this.actor = RigActor.spawn(level, at, yaw, new RigActor.Look(KNIGHT_SKIN, false, null, KNIGHT_HAMMER, null).bright()).outline(KNIGHT_OUTLINE);
             actor.scaleTo(0.6F);
             actor.play("jb_darkknight_ult", 1F);
             // 솟음: 발밑의 명계불 기둥 · 갈라지는 땅 · 혼 → 2틱마다 커짐 (16틱에 scale 배)
