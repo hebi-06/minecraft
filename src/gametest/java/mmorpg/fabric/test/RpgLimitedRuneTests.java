@@ -778,7 +778,7 @@ public final class RpgLimitedRuneTests {
         arr.add(net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.encodeStart(ops, endless).getOrThrow());
         mmorpg.fabric.rune.SkillBar.Data back = mmorpg.fabric.rune.SkillBar.Data.CODEC.parse(ops, arr).getOrThrow();
         Runes.Rune kept = mmorpg.fabric.rune.RuneItems.runeOf(back.slots().get(1));
-        h.assertTrue(back.slots().size() == mmorpg.fabric.rune.SkillBar.SIZE && back.slots().get(0).isEmpty() && kept != null && "endless".equals(kept.family()),
+        h.assertTrue(back.slots().size() == mmorpg.fabric.rune.SkillBar.STORE && back.slots().get(0).isEmpty() && kept != null && "endless".equals(kept.family()),
                 "old skill bar: removed rune slot empty, others kept " + back.slots());
         h.succeed();
     }

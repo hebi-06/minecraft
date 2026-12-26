@@ -30,7 +30,7 @@ public final class RuneLoadoutTest {
     private RuneLoadoutTest() {}
 
     static final Set<String> GUARD = Set.of("undying", "heal", "lifesteal", "reduce", "shield", "allyGuard");
-    static final int SLOTS = 8;
+    static final int SLOTS = 6; // 2026-12-26 룬 칸 8 → 6 (SkillBar.SIZE)
     static int ok;
     static final List<String> BAD = new ArrayList<>();
 

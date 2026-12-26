@@ -30,22 +30,27 @@ import net.minecraft.world.item.ItemStack;
 public final class SkillBar {
     private SkillBar() {}
 
-    /** 칸 수 (암살자 콤보 5단 + 다른 룬 3) */
-    public static final int SIZE = 8;
+    /** 칸 수 — 2026-12-26 8 → 6 (사용자 "룬 사용 착용 갯수를 8개에서 6개로 줄여") */
+    public static final int SIZE = 6;
+    /**
+     * 저장하는 칸 수 (예전 8칸 그대로) — SIZE 를 넘는 칸 (예전 7 · 8번) 에 남은 룬은 쓰지 않고, 접속할 때 · 그 뒤 10초마다 가방 (가득이면 창고) 으로 돌려줌
+     * ({@link #returnExtra}). 돌려주기 전까지는 저장에 남아 사라지지 않음
+     */
+    public static final int STORE = 8;
     /** 돌파 (Breakthrough.Held) 에서 스킬 칸을 나타내는 칸 번호의 시작 (가방 0 ~ 35 · 왼손 40 과 겹치지 않게) */
     public static final int SLOT_BASE = 100;
 
     /**
-     * 저장하는 칸들 (늘 SIZE 개 — 빈 칸은 EMPTY). 2026-11-11 칸마다 따로 읽음 (orElse) — 지운 룬 (만상귀일 · 칠성 강림 · 천공의 눈) 처럼
+     * 저장하는 칸들 (늘 STORE 개 — 빈 칸은 EMPTY · 쓰는 칸은 앞의 SIZE 개). 2026-11-11 칸마다 따로 읽음 (orElse) — 지운 룬 (만상귀일 · 칠성 강림 · 천공의 눈) 처럼
      * 이제 없는 아이템이 한 칸에 있어도 그 칸만 비고 나머지 칸은 그대로.
      */
     public record Data(List<ItemStack> slots) {
         public static final Codec<Data> CODEC = ItemStack.OPTIONAL_CODEC.orElse(ItemStack.EMPTY).listOf().xmap(Data::of, Data::slots);
 
-        /** SIZE 칸으로 맞춤 (모자라면 빈 칸, 넘치면 버림) — 복사본 */
+        /** STORE 칸으로 맞춤 (모자라면 빈 칸, 넘치면 버림) — 복사본 */
         static Data of(List<ItemStack> list) {
-            List<ItemStack> out = new ArrayList<>(SIZE);
-            for (int i = 0; i < SIZE; i++) {
+            List<ItemStack> out = new ArrayList<>(STORE);
+            for (int i = 0; i < STORE; i++) {
                 ItemStack s = i < list.size() ? list.get(i) : ItemStack.EMPTY;
                 out.add(s == null || s.isEmpty() ? ItemStack.EMPTY : s.copy());
             }
@@ -67,7 +72,15 @@ public final class SkillBar {
                 .initializer(Data::empty));
         SkillBarNet.register();
         mmorpg.fabric.job.JobSkills.init(); // 0.26.0 직업 스킬 칸 5 (Shift + 룬 칸 1 ~ 5 의 키)
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> SkillBarNet.sendBar(handler.player));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            returnExtra(handler.player);
+            SkillBarNet.sendBar(handler.player);
+        });
+        // 2026-12-26 6칸: 예전 7 · 8번 칸의 룬을 가방이 차서 못 돌려줬으면 10초마다 다시
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTickCount() % 200 != 0) return;
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) if (hasExtra(p)) returnExtra(p);
+        });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> SkillBarNet.sendBar(newPlayer));
     }
 
@@ -75,12 +88,67 @@ public final class SkillBar {
         return sp.getAttachedOrCreate(TYPE);
     }
 
-    /** 칸들 (늘 SIZE 개 — 고치지 말 것) */
+    /** 쓰는 칸들 (늘 SIZE 개 — 고치지 말 것) */
     public static List<ItemStack> slots(ServerPlayer sp) {
-        return data(sp).slots();
+        return data(sp).slots().subList(0, SIZE);
     }
 
-    /** 칸 i 의 아이템 (빈 칸 · 없는 칸이면 EMPTY — 고치지 말 것) */
+    /** 예전 7 · 8번 칸 (SIZE ~ STORE − 1) 에 룬이 남았는지 */
+    public static boolean hasExtra(ServerPlayer sp) {
+        List<ItemStack> all = data(sp).slots();
+        for (int i = SIZE; i < all.size(); i++) if (!all.get(i).isEmpty()) return true;
+        return false;
+    }
+
+    /**
+     * 2026-12-26 룬 칸 8 → 6: 예전 7 · 8번 칸에 남은 룬을 가방 (9 ~ 35 → 핫바) 으로, 가방이 가득이면 창고의 빈 칸으로 돌려줌. 둘 다 가득이면 칸에 남겨 두고
+     * 한 번 알림 (10초마다 다시 — init). 돌려준 수
+     */
+    public static int returnExtra(ServerPlayer sp) {
+        if (sp == null || sp.isRemoved()) return 0;
+        List<ItemStack> list = new ArrayList<>(data(sp).slots());
+        int back = 0;
+        int left = 0;
+        for (int i = SIZE; i < list.size(); i++) {
+            ItemStack s = list.get(i);
+            if (s.isEmpty()) continue;
+            if (addToBag(sp, s.copy()) || addToStorage(sp, s.copy())) {
+                list.set(i, ItemStack.EMPTY);
+                back++;
+            } else {
+                left++;
+            }
+        }
+        if (back > 0) {
+            sp.setAttached(TYPE, Data.of(list));
+            Notify.notify(sp, "§d룬 칸이 6칸으로 줄었습니다 §7— 예전 7 · 8번 칸의 룬 " + back + "개를 가방 · 창고로 돌려줬습니다", 80);
+        }
+        if (left > 0 && back == 0 && EXTRA_TOLD.add(sp.getUUID())) {
+            Notify.notify(sp, "§c가방 · 창고가 가득 차 예전 7 · 8번 칸의 룬 " + left + "개를 아직 못 돌려줬습니다 §7(빈 칸이 생기면 돌려줌)", 100);
+        }
+        if (left == 0) EXTRA_TOLD.remove(sp.getUUID());
+        return back;
+    }
+
+    /** 가방이 가득이라 못 돌려준다고 알린 사람 (같은 알림을 10초마다 되풀이하지 않게 — 서버를 다시 켜면 한 번 더) */
+    static final java.util.Set<java.util.UUID> EXTRA_TOLD = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** 창고 (열린 쪽) 의 첫 빈 칸에 넣음. 넣었으면 true */
+    static boolean addToStorage(ServerPlayer sp, ItemStack stack) {
+        mmorpg.fabric.storage.StorageData d = mmorpg.fabric.storage.StorageData.of(sp);
+        if (d == null) return false;
+        for (int p = 0; p < d.unlocked(); p++) {
+            net.minecraft.core.NonNullList<ItemStack> page = d.page(p);
+            for (int i = 0; i < page.size(); i++) {
+                if (!page.get(i).isEmpty()) continue;
+                page.set(i, stack);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 칸 i 의 아이템 (빈 칸 · 없는 칸 (SIZE 밖) 이면 EMPTY — 고치지 말 것) */
     public static ItemStack get(ServerPlayer sp, int i) {
         return i < 0 || i >= SIZE ? ItemStack.EMPTY : data(sp).slots().get(i);
     }

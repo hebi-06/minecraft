@@ -533,10 +533,36 @@ public final class Quest {
         return n;
     }
 
+    /**
+     * 2026-12-26 실버 단위의 레벨 (SilverScale): 필요 레벨 · 경험치 몬스터 (xpMob) · 처치 목표 몬스터 (rpg:키) · 보스 목표의 레벨 가운데 가장 높은 것
+     */
+    static double silverLevel(JsonObject q) {
+        double lv = Math.max(0, clampInt(q.get("minLevel"), 10000));
+        mmorpg.core.Obj root = mmorpg.core.Rules.get().root();
+        mmorpg.core.Obj mons = root.objOrNull("MONSTERS");
+        mmorpg.core.Obj bosses = root.objOrNull("BOSSES");
+        String mob = str(q, "xpMob", "");
+        String target = str(q, "target", "");
+        String type = str(q, "type", "");
+        for (String key : new String[] {mob, target.startsWith("rpg:") ? target.substring(4) : ""}) {
+            mmorpg.core.Obj m = key.isEmpty() || mons == null ? null : mons.objOrNull(key);
+            if (m != null) lv = Math.max(lv, m.numOr("level", 0));
+        }
+        if (type.equals("boss") && bosses != null) {
+            mmorpg.core.Obj b = bosses.objOrNull(target);
+            if (b != null) lv = Math.max(lv, b.numOr("level", 0));
+        }
+        return lv;
+    }
+
     /** 애드온에 들어 있는 퀘스트 (메인 · 반복 의뢰 · 왕실 · 전설) 다듬기 (quest.js normalizeBuiltin) */
     public static Quest normalizeBuiltin(JsonObject q) {
         Quest n = normalizeQuest(q, true);
         JsonObject r = objOf(q.get("reward"));
+        // 2026-12-26 실버 단위 (core SilverScale): 들어 있는 퀘스트의 실버 보상 × 그 퀘스트 레벨의 배율 (6400 상한 없이 — 골드는 정의 쪽이 곱하기 전 실버로 셈:
+        // withGold · Economy.mainGold · QuestBoard)
+        double rawSilver = r == null ? Double.NaN : jsNumber(r.get("emerald"));
+        if (mmorpg.core.SilverScale.ON && rawSilver > 0) n.reward.emerald = (int) Math.min(Integer.MAX_VALUE, mmorpg.core.SilverScale.amount(rawSilver, silverLevel(q)));
         JsonElement itemsRaw = r == null ? null : r.get("items");
         if (itemsRaw != null && itemsRaw.isJsonArray()) {
             for (JsonElement e : itemsRaw.getAsJsonArray()) {

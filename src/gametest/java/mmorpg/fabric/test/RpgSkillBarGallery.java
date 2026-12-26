@@ -304,7 +304,7 @@ public final class RpgSkillBarGallery implements FabricClientGameTest {
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
             RuneCast.resetCooldowns(sp);
-            SkillBar.unequip(sp, 7);
+            SkillBar.unequip(sp, 5); // 2026-12-26 6칸 — 마지막 칸을 비움
             sp.getInventory().setItem(3, Breakthrough.stack("dex", "rare", 0));
         });
         Runes.Rune held = Runes.parseRune(Runes.runeId("dex", "rare"));

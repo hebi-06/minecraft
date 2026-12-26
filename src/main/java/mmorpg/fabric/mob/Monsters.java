@@ -1502,7 +1502,9 @@ public final class Monsters {
         int n = Math.max(min, Math.min(max, min + (int) Math.floor(Loot.rand.getAsDouble() * (max - min + 1))));
         if (n <= 0) return;
         n = silverCount(n, killer);
-        ItemStack coins = new ItemStack(mmorpg.fabric.economy.EconomyItems.SILVER_COIN, n);
+        // 2026-12-26 실버 단위 (SilverScale — 한 마리에 수천 실버): 은화 묶음은 보이는 것만 (64개까지), 지갑에는 모두
+        final int total = n;
+        ItemStack coins = new ItemStack(mmorpg.fabric.economy.EconomyItems.SILVER_COIN, Math.min(64, n));
         if (killer == null) {
             m.spawnAtLocation(level, coins);
             return;
@@ -1510,8 +1512,8 @@ public final class Monsters {
         // 2026-12-04 사용자 "드랍템이 플레이어 몸으로 들어가게": 은화가 튀어 올랐다가 잡은 사람에게 빨려 들어 지갑으로 (+N 실버)
         Vec3 from = V.up(m.position(), Math.max(0.5, m.getBbHeight() * 0.5));
         Loot.absorb(killer, level, from, coins, got -> {
-            mmorpg.fabric.economy.Wallet.give(killer, mmorpg.core.Economy.Kind.SILVER, got.getCount());
-            if (killer.level() instanceof ServerLevel kl) DamageNumbers.showAt(kl, V.up(killer.position(), 2.1), "§f+" + got.getCount() + " 실버");
+            mmorpg.fabric.economy.Wallet.give(killer, mmorpg.core.Economy.Kind.SILVER, total);
+            if (killer.level() instanceof ServerLevel kl) DamageNumbers.showAt(kl, V.up(killer.position(), 2.1), "§f+" + String.format(java.util.Locale.ROOT, "%,d", total) + " 실버");
         });
     }
 

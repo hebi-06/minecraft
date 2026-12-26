@@ -396,8 +396,9 @@ public final class MainQuests {
         int emerald = big ? 128 : 64;
         int ore = big ? 4 : 2;
         if (craft == null) return new BossReward(rewardOf(emerald, big ? 3 : 2, 0, "", "ore", ore, "ticket", ticket), "");
-        return new BossReward(rewardOf((int) craft.num("emerald"), big ? 3 : 2, 0, "", craft.str("mat"), (int) Math.floor(craft.num("count") / 2), "ore",
-                (int) craft.num("ore"), "ticket", ticket), craft.str("mat"));
+        // 2026-12-26 실버 단위: 제작법의 곱하기 전 값 (emeraldBase · countBase — Rules.applySilverScale), 실버는 보상을 다듬을 때 단계 레벨로 곱함
+        return new BossReward(rewardOf((int) craft.numOr("emeraldBase", craft.num("emerald")), big ? 3 : 2, 0, "", craft.str("mat"),
+                (int) Math.floor(craft.numOr("countBase", craft.num("count")) / 2), "ore", (int) craft.num("ore"), "ticket", ticket), craft.str("mat"));
     }
 
     /** 단계 ID: "mq_&lt;길&gt;_sNN" (9단계 46단계 — 예전 31단계 "mq_&lt;길&gt;_rNN" · 18단계 "mq_&lt;길&gt;_NN" 과 겹치지 않게) */

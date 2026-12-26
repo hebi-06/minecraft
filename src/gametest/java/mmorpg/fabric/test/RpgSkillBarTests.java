@@ -67,16 +67,18 @@ public final class RpgSkillBarTests {
         h.assertTrue(dup != null && dup.contains("3번") && bar(sp, 3).equals("-") && inv(sp, 6).equals(id("str", "common", 1)), "same rune only once: " + dup);
         // 같은 칸에는 다른 단계의 같은 룬으로 바꿔 끼울 수 있음
         h.assertTrue(SkillBar.equip(sp, 6, 2) == null && bar(sp, 2).equals(id("str", "common", 1)) && inv(sp, 6).equals(id("str", "common", 0)), "re-level swap");
-        h.assertTrue(SkillBar.move(sp, 0, 7) == null && bar(sp, 7).equals(id("int", "rare", 2)) && bar(sp, 0).equals("-"), "move 0 → 7");
-        h.assertTrue(SkillBar.move(sp, 2, 7) == null && bar(sp, 2).equals(id("int", "rare", 2)) && bar(sp, 7).equals(id("str", "common", 1)), "swap 2 ↔ 7");
+        h.assertTrue(SkillBar.move(sp, 0, 5) == null && bar(sp, 5).equals(id("int", "rare", 2)) && bar(sp, 0).equals("-"), "move 0 → 5");
+        h.assertTrue(SkillBar.move(sp, 2, 5) == null && bar(sp, 2).equals(id("int", "rare", 2)) && bar(sp, 5).equals(id("str", "common", 1)), "swap 2 ↔ 5");
         h.assertTrue(SkillBar.indexOf(sp, Runes.runeId("int", "rare")) == 2 && SkillBar.firstEmpty(sp) == 0, "index / first empty");
         // 빼기: 가방 (9 ~ 35) 의 첫 빈 칸으로 (핫바가 비어 있어도)
-        h.assertTrue(SkillBar.unequip(sp, 7) == null && bar(sp, 7).equals("-") && inv(sp, 9).equals(id("str", "common", 1)), "unequip to bag 9: " + inv(sp, 9));
-        h.assertTrue(SkillBar.unequip(sp, 7) == null, "empty slot: nothing");
+        h.assertTrue(SkillBar.unequip(sp, 5) == null && bar(sp, 5).equals("-") && inv(sp, 9).equals(id("str", "common", 1)), "unequip to bag 9: " + inv(sp, 9));
+        h.assertTrue(SkillBar.unequip(sp, 5) == null, "empty slot: nothing");
         // 가방이 가득 차면 빼지 못함 (칸에 그대로)
         for (int i = 0; i < 36; i++) if (sp.getInventory().getItem(i).isEmpty()) sp.getInventory().setItem(i, new ItemStack(Items.STONE));
         h.assertTrue(SkillBar.unequip(sp, 2) != null && bar(sp, 2).equals(id("int", "rare", 2)), "full bag: kept");
         h.assertTrue(SkillBar.equip(sp, 99, 0) != null && SkillBar.equip(sp, 3, 8) != null && SkillBar.move(sp, -1, 2) != null, "bad slots");
+        // 2026-12-26 6칸: 예전 7 · 8번 칸 (6 · 7) 은 없는 칸
+        h.assertTrue(SkillBar.SIZE == 6 && SkillBar.equip(sp, 3, 6) != null && SkillBar.move(sp, 0, 7) != null && SkillBar.unequip(sp, 6) != null, "slots 7 · 8 gone");
         RpgGearTests.done(h, sp);
     }
 
@@ -115,7 +117,7 @@ public final class RpgSkillBarTests {
                 h.assertTrue(sp.getMainHandItem().is(Items.IRON_SWORD), "weapon stays in hand");
                 h.assertFalse(SkillBar.cast(sp, 0), "blocked by cooldown");
                 h.assertFalse(SkillBar.cast(sp, 5), "empty slot");
-                h.assertFalse(SkillBar.cast(sp, 9), "no such slot");
+                h.assertFalse(SkillBar.cast(sp, 9) || SkillBar.cast(sp, 6), "no such slot (6칸)");
                 RuneCast.resetCooldowns(sp);
                 h.assertTrue(SkillBar.cast(sp, 0), "after reset");
                 RuneCast.resetCooldowns(sp);
@@ -124,22 +126,58 @@ public final class RpgSkillBarTests {
         });
     }
 
-    /** 저장: 코덱으로 쓰고 다시 읽어도 칸 · 돌파 단계 그대로 (8칸 — 모자라면 빈 칸), 죽어도 남음 (copyOnDeath) */
+    /** 저장: 코덱으로 쓰고 다시 읽어도 칸 · 돌파 단계 그대로 (저장은 예전 8칸 그대로 — 모자라면 빈 칸 · 쓰는 칸은 앞의 6), 죽어도 남음 (copyOnDeath) */
     @GameTest(environment = ENV, maxTicks = 20)
     public void savedAndKeptOnDeath(GameTestHelper h) {
         ServerPlayer sp = RpgGearTests.player(h);
         SkillBar.set(sp, 1, Breakthrough.stack("int", "transcend", 4));
-        SkillBar.set(sp, 6, Breakthrough.stack("assassin", "rare", 0));
+        SkillBar.set(sp, 5, Breakthrough.stack("assassin", "rare", 0));
         RegistryOps<com.google.gson.JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, h.getLevel().registryAccess());
         com.google.gson.JsonElement json = SkillBar.Data.CODEC.encodeStart(ops, new SkillBar.Data(SkillBar.slots(sp))).getOrThrow();
         SkillBar.Data back = SkillBar.Data.CODEC.parse(ops, json).getOrThrow();
-        h.assertTrue(back.slots().size() == SkillBar.SIZE, "8 slots: " + back.slots().size());
-        h.assertTrue(describe(back.slots().get(1)).equals(id("int", "transcend", 4)) && describe(back.slots().get(6)).equals(id("assassin", "rare", 0))
+        h.assertTrue(back.slots().size() == SkillBar.STORE && SkillBar.slots(sp).size() == SkillBar.SIZE, "8 stored · 6 used: " + back.slots().size());
+        h.assertTrue(describe(back.slots().get(1)).equals(id("int", "transcend", 4)) && describe(back.slots().get(5)).equals(id("assassin", "rare", 0))
                 && back.slots().get(0).isEmpty(), "loaded: " + json);
         com.google.gson.JsonElement shortList = SkillBar.Data.CODEC.encodeStart(ops, new SkillBar.Data(List.of(Breakthrough.stack("vit", "hero", 1)))).getOrThrow();
         SkillBar.Data padded = SkillBar.Data.CODEC.parse(ops, shortList).getOrThrow();
-        h.assertTrue(padded.slots().size() == SkillBar.SIZE && describe(padded.slots().get(0)).equals(id("vit", "hero", 1)), "padded to 8");
+        h.assertTrue(padded.slots().size() == SkillBar.STORE && describe(padded.slots().get(0)).equals(id("vit", "hero", 1)), "padded to 8");
         h.assertTrue(SkillBar.TYPE.copyOnDeath() && SkillBar.TYPE.isPersistent(), "kept on death · saved");
+        RpgGearTests.done(h, sp);
+    }
+
+    /**
+     * 2026-12-26 룬 칸 8 → 6 (사용자 "룬 사용 착용 갯수를 8개에서 6개로 줄여"): 예전 저장의 7 · 8번 칸 룬은 쓰지 않고 가방으로 (가방이 가득이면 창고, 둘 다 가득이면
+     * 칸에 남겨 두었다가 빈 칸이 생기면) — 사라지지 않음
+     */
+    @GameTest(environment = ENV, maxTicks = 20)
+    public void oldSlotsSevenEightReturned(GameTestHelper h) {
+        ServerPlayer sp = RpgGearTests.player(h);
+        for (int i = 0; i < 36; i++) sp.getInventory().setItem(i, ItemStack.EMPTY);
+        RegistryOps<com.google.gson.JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, h.getLevel().registryAccess());
+        List<ItemStack> old = new java.util.ArrayList<>();
+        for (int i = 0; i < 8; i++) old.add(ItemStack.EMPTY);
+        old.set(0, Breakthrough.stack("str", "common", 0));
+        old.set(6, Breakthrough.stack("int", "rare", 2));
+        old.set(7, Breakthrough.stack("dex", "hero", 1));
+        // 예전 8칸 저장을 그대로 읽음 (codec)
+        com.google.gson.JsonElement json = SkillBar.Data.CODEC.encodeStart(ops, new SkillBar.Data(old)).getOrThrow();
+        sp.setAttached(SkillBar.TYPE, SkillBar.Data.CODEC.parse(ops, json).getOrThrow());
+        h.assertTrue(SkillBar.hasExtra(sp) && SkillBar.slots(sp).size() == 6 && SkillBar.get(sp, 6).isEmpty(), "old slots kept but unused");
+        h.assertFalse(SkillBar.cast(sp, 6) || SkillBar.cast(sp, 7), "old slots can't be cast");
+        // 가방이 가득 · 창고도 가득 (열린 상자 0 이 아니면 모두 채움): 남겨 둠
+        for (int i = 0; i < 36; i++) sp.getInventory().setItem(i, new ItemStack(Items.STONE));
+        mmorpg.fabric.storage.StorageData st = mmorpg.fabric.storage.StorageData.of(sp);
+        for (int p = 0; p < st.unlocked(); p++) for (int i = 0; i < st.page(p).size(); i++) st.page(p).set(i, new ItemStack(Items.STONE));
+        h.assertTrue(SkillBar.returnExtra(sp) == 0 && SkillBar.hasExtra(sp), "all full: kept");
+        // 창고에 한 칸 (열린 상자가 있으면) · 가방에 한 칸: 둘 다 돌려줌
+        sp.getInventory().setItem(20, ItemStack.EMPTY);
+        boolean storage = st.unlocked() > 0;
+        if (storage) st.page(0).set(3, ItemStack.EMPTY);
+        int back = SkillBar.returnExtra(sp);
+        h.assertTrue(back == (storage ? 2 : 1), "returned " + back + " (storage " + storage + ")");
+        h.assertTrue(describe(sp.getInventory().getItem(20)).equals(id("int", "rare", 2)), "bag got slot 7 rune: " + inv(sp, 20));
+        if (storage) h.assertTrue(describe(st.page(0).get(3)).equals(id("dex", "hero", 1)) && !SkillBar.hasExtra(sp), "storage got slot 8 rune");
+        h.assertTrue(bar(sp, 0).equals(id("str", "common", 0)), "slot 1 untouched");
         RpgGearTests.done(h, sp);
     }
 

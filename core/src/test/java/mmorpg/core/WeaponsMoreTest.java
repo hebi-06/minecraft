@@ -226,9 +226,10 @@ public final class WeaponsMoreTest {
         }
         check(more == 16, "16 new recipes, got " + more);
         check(perGrade.get("noble") == 8 && perGrade.get("hero") == 8 && perGrade.get("transcend") == 9, "per page ≤ 9: " + perGrade);
-        check(Crafting.craftUseLines("boss", "worm_fang").contains("§r§f심해 창 §7영웅 8"), "worm fang lore " + Crafting.craftUseLines("boss", "worm_fang"));
-        check(Crafting.craftUseLines("boss", "worm_fang").contains("§r§f세계수 창 §7영웅 4"), "worm fang transcend lore " + Crafting.craftUseLines("boss", "worm_fang"));
-        check(Crafting.craftUseLines("drop", "boar").contains("§r§f황금 창 §7고귀 6"), "boar noble lore " + Crafting.craftUseLines("drop", "boar"));
+        // 2026-12-26 제작 재료 × craftMats (SilverScale — 8 → 16)
+        check(Crafting.craftUseLines("boss", "worm_fang").contains("§r§f심해 창 §7영웅 " + SilverScale.mats(8)), "worm fang lore " + Crafting.craftUseLines("boss", "worm_fang"));
+        check(Crafting.craftUseLines("boss", "worm_fang").contains("§r§f세계수 창 §7영웅 " + SilverScale.mats(4)), "worm fang transcend lore " + Crafting.craftUseLines("boss", "worm_fang"));
+        check(Crafting.craftUseLines("drop", "boar").contains("§r§f황금 창 §7고귀 " + SilverScale.mats(6)), "boar noble lore " + Crafting.craftUseLines("drop", "boar"));
 
         // 스탯 창 글자
         // 2026-12-05 스탯 역할: 힘 = 물리 · 마력 = 마법 (민첩은 치명타 — 요구하는 무기 단검 · 활 · 창 · 낫)

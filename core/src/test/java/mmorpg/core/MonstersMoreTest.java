@@ -287,6 +287,12 @@ public final class MonstersMoreTest {
         double k = LevelScale.of(lv.doubleValue());
         if (ls != null && m.get("hp") instanceof Number hp) m.put("hp", Math.round(hp.doubleValue() * k * ls.numOr("monsterHp", 1) * 10) / 10.0);
         if (ls != null && m.get("attack") instanceof Number at) m.put("attack", Math.round(at.doubleValue() * k * ls.numOr("monsterAttack", 1) * 10) / 10.0);
+        // 2026-12-26 실버 단위 (SilverScale · Rules.applySilverScale): 떨어뜨리는 실버 [확률, 최소, 최대] 의 최소 · 최대 × 그 레벨 배율
+        if (SilverScale.ON && m.get("emerald") instanceof List<?> em && em.size() >= 3) {
+            List<Object> ne = new java.util.ArrayList<>((List<Object>) em);
+            for (int i = 1; i <= 2; i++) if (ne.get(i) instanceof Number n) ne.set(i, (double) SilverScale.round(n.doubleValue() * SilverScale.of(lv.doubleValue())));
+            m.put("emerald", ne);
+        }
         return m;
     }
 }

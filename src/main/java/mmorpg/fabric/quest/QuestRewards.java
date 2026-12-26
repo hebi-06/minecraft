@@ -81,7 +81,8 @@ public final class QuestRewards {
         String weaponType = jw != null ? jw : type;
         if (!r.weapon.isEmpty() && r.weapon.matches("^l\\d+_.*")) r.weapon = weaponType + "_" + r.weapon;
         if (!r.bossMat.isEmpty()) {
-            Quest.Reward b = Quest.normalizeBuiltin(J.o("id", "", "type", "boss", "reward", MainQuests.bossReward(type, r.bossMat).reward())).reward;
+            // 2026-12-26 실버 단위: 그 단계의 레벨 배율로 (SilverScale — Quest.normalizeBuiltin)
+            Quest.Reward b = Quest.normalizeBuiltin(J.o("id", "", "type", "boss", "minLevel", q.minLevel, "reward", MainQuests.bossReward(type, r.bossMat).reward())).reward;
             r.emerald += b.emerald;
             r.xp += b.xp;
             r.items.addAll(b.items);

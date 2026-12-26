@@ -259,6 +259,8 @@ public final class MoreKraken implements BossMore.Add {
         // 팔 0 = 사람들 쪽 · 처음 안전한 자리는 그 옆 (움직여야 함) → 물결마다 한 칸씩 (2페이즈는 flip 번째 물결에서 반대로)
         Vec3 cen = BossMore.centroid(fighters(u), c);
         double a0 = hdist(cen, c) < 1.5 ? random() * TAU : angOf(dirTo(c, cen));
+        // 영상: 찍는 사람 쪽에 팔이 솟지 않게 팔 사이로 (뒤 카메라가 솟는 촉수 속에 들어가 화면이 검었음 — CI 51932894793 · 51936753521)
+        if (s.filmHome != null) a0 += TAU / 16;
         Embrace E = new Embrace(waves, d.num("inner"), R, a0);
         int dir = random() < 0.5 ? 1 : -1;
         E.gaps[0] = Math.floorMod(dir, 8);
@@ -366,9 +368,9 @@ public final class MoreKraken implements BossMore.Add {
         }
         play(dim, "item.trident.riptide_1", c, 0.55 + i * 0.04, 1.3);
         if (i == 0) play(dim, "mob.elderguardian.curse", c, 0.8, 1.0);
-        // 영상: 찍는 사람이 안전한 자리로
+        // 영상: 찍는 사람이 안전한 자리로 — 안쪽 가까이 (가운데였으면 뒤 카메라가 가장자리의 들린 촉수 곁 · 속이었음)
         if (s.filmHome != null) {
-            double r = (E.inner + R) / 2;
+            double r = E.inner + 2.5;
             Vec3 to = new Vec3(c.x + Math.cos(ga) * r, c.y, c.z + Math.sin(ga) * r);
             for (ServerPlayer p : fighters(u.enc)) glide(u, s, p, to, Math.max(6, windup - 8));
         }

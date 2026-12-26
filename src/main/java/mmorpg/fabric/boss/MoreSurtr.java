@@ -353,14 +353,15 @@ public final class MoreSurtr implements BossMore.Add {
         }
         sound(u, snd(u, "charge"), BossSurtr.headAt(u), 0.6, 1.6);
         sound(u, snd(u, ci == 0 ? "roar" : "ignite"), BossSurtr.headAt(u), 0.7, 1.4);
-        // 영상: 찍는 사람을 남는 쪽 가운데로 (휩쓸 쪽 가운데의 맞은편) — 30칸 밖에서 (가까우면 거인의 다리만 보였음 — CI 51932894793)
+        // 영상: 찍는 사람을 남는 쪽 가운데로 (휩쓸 쪽 가운데의 맞은편) — 30칸 밖에서 (가까우면 거인의 다리만 보였음 — CI 51932894793).
+        // 한 번에 옮김 (걸려 옮기면 거인의 몸을 지나가다 다리 곁에 남았음 — CI 51936753521)
         if (s.filmHome != null) {
             double safeA = K.face + Math.PI;
             for (ServerPlayer p : fighters(u.enc)) {
                 double r = 30;
                 Vec3 to = add(Pf, dirOf(safeA), r);
                 if (hdist(to, c) > R - 3) to = add(c, BossMore.dirTo(c, to), R - 3);
-                MoreKraken.glide(u, s, p, to, Math.max(10, (int) (K.fallAt - K.t0) - 16));
+                MoreKraken.glide(u, s, p, to, 1);
             }
         }
     }

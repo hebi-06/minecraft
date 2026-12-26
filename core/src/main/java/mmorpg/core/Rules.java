@@ -66,7 +66,10 @@ public final class Rules {
             if (set != null) merge(base, set);
             applyLook(base);
             resolveExtends(base);
-            if (!levelScaleOff()) applyLevelScale(base);
+            if (!levelScaleOff()) {
+                applyLevelScale(base);
+                applySilverScale(base); // 2026-12-26 실버 단위 (SilverScale)
+            }
         }
         return new Rules(base);
     }
@@ -130,6 +133,150 @@ public final class Rules {
                 e.setValue(d);
             }
             base.put("BOSSES", out);
+        }
+    }
+
+    /**
+     * 2026-12-26 실버 단위 ({@link SilverScale} — rules_more {@code SILVER_SCALE}): 실버 값을 그 레벨의 배율만큼 (둥글게 — 1,000 부터 유효 숫자 셋).
+     * 몬스터 실버 (emerald [확률, 최소, 최대] — 몬스터 레벨) · 전리품 파는 값 (MONSTER_DROPS price — 그 몬스터 레벨) · 보스 실버 (loot.emerald — 보스 레벨) ·
+     * 상점 기본 값 (SHOP.basePrice — 그 레벨 칸). 장비 제작 (WEAPON_CONCEPTS.craft · BOSS_CRAFT · CRAFT_MORE — 제작법 레벨, ARTIFACTS.cost — 등급의 착용 레벨):
+     * 실버 × 배율 × craftSilver · 재료 (count · also · drops · ore · items) × craftMats (올림). 제작법에는 곱하기 전 값을 emeraldBase · countBase 로 남김
+     * (메인 이야기 보스 단계 보상 — MainQuests.bossReward)
+     */
+    @SuppressWarnings("unchecked")
+    static void applySilverScale(Map<String, Object> base) {
+        if (!(base.get("SILVER_SCALE") instanceof Map<?, ?> raw)) return;
+        Map<String, Object> cfg = (Map<String, Object>) raw;
+        double[][] pts = SilverCurve.points(cfg.get("points"));
+        if (pts.length == 0) return;
+        double cs = Math.max(0, num(cfg.get("craftSilver"), 1));
+        double cm = Math.max(0, num(cfg.get("craftMats"), 1));
+        java.util.function.DoubleUnaryOperator k = lv -> SilverCurve.curve(pts, lv);
+        java.util.function.DoubleUnaryOperator mats = n -> n <= 0 ? n : Math.ceil(n * cm - 1e-9);
+        Map<String, Double> monLv = new java.util.HashMap<>();
+        if (base.get("MONSTERS") instanceof Map<?, ?> mons) {
+            Map<String, Object> out = new LinkedHashMap<>((Map<String, Object>) mons);
+            for (Map.Entry<String, Object> e : out.entrySet()) {
+                if (!(e.getValue() instanceof Map<?, ?> m) || !(m.get("level") instanceof Number lv)) continue;
+                monLv.put(e.getKey(), lv.doubleValue());
+                if (!(m.get("emerald") instanceof List<?> em) || em.size() < 3) continue;
+                Map<String, Object> d = new LinkedHashMap<>((Map<String, Object>) m);
+                List<Object> ne = new ArrayList<>((List<Object>) em);
+                double f = k.applyAsDouble(lv.doubleValue());
+                for (int i = 1; i <= 2; i++) if (ne.get(i) instanceof Number n) ne.set(i, (double) SilverCurve.round(n.doubleValue() * f));
+                d.put("emerald", ne);
+                e.setValue(d);
+            }
+            base.put("MONSTERS", out);
+        }
+        if (base.get("MONSTER_DROPS") instanceof Map<?, ?> drops) {
+            Map<String, Object> out = new LinkedHashMap<>((Map<String, Object>) drops);
+            for (Map.Entry<String, Object> e : out.entrySet()) {
+                Double lv = monLv.get(e.getKey());
+                if (lv == null || !(e.getValue() instanceof Map<?, ?> m) || !(m.get("price") instanceof Number pr)) continue;
+                Map<String, Object> d = new LinkedHashMap<>((Map<String, Object>) m);
+                d.put("price", (double) SilverCurve.round(pr.doubleValue() * k.applyAsDouble(lv)));
+                e.setValue(d);
+            }
+            base.put("MONSTER_DROPS", out);
+        }
+        if (base.get("BOSSES") instanceof Map<?, ?> bosses) {
+            Map<String, Object> out = new LinkedHashMap<>((Map<String, Object>) bosses);
+            for (Map.Entry<String, Object> e : out.entrySet()) {
+                if (!(e.getValue() instanceof Map<?, ?> b) || !(b.get("level") instanceof Number lv) || !(b.get("loot") instanceof Map<?, ?> loot)
+                        || !(loot.get("emerald") instanceof List<?> em)) continue;
+                Map<String, Object> d = new LinkedHashMap<>((Map<String, Object>) b);
+                Map<String, Object> nl = new LinkedHashMap<>((Map<String, Object>) loot);
+                List<Object> ne = new ArrayList<>((List<Object>) em);
+                double f = k.applyAsDouble(lv.doubleValue());
+                for (int i = 0; i < ne.size(); i++) if (ne.get(i) instanceof Number n) ne.set(i, (double) SilverCurve.round(n.doubleValue() * f));
+                nl.put("emerald", ne);
+                d.put("loot", nl);
+                e.setValue(d);
+            }
+            base.put("BOSSES", out);
+        }
+        if (base.get("SHOP") instanceof Map<?, ?> shop && shop.get("basePrice") instanceof Map<?, ?> bp) {
+            Map<String, Object> ns = new LinkedHashMap<>((Map<String, Object>) shop);
+            Map<String, Object> nb = new LinkedHashMap<>((Map<String, Object>) bp);
+            for (Map.Entry<String, Object> e : nb.entrySet()) {
+                if (!(e.getValue() instanceof Number v)) continue;
+                double lv;
+                try {
+                    lv = Double.parseDouble(e.getKey());
+                } catch (NumberFormatException ex) {
+                    continue;
+                }
+                e.setValue((double) SilverCurve.round(v.doubleValue() * k.applyAsDouble(lv)));
+            }
+            ns.put("basePrice", nb);
+            base.put("SHOP", ns);
+        }
+        java.util.function.Function<Object, Object> craft = o -> {
+            if (!(o instanceof Map<?, ?> m)) return o;
+            Map<String, Object> d = new LinkedHashMap<>((Map<String, Object>) m);
+            double lv = num(d.get("level"), 0);
+            if (d.get("emerald") instanceof Number em) {
+                d.put("emeraldBase", em.doubleValue());
+                d.put("emerald", (double) SilverCurve.round(em.doubleValue() * k.applyAsDouble(lv) * cs));
+            }
+            if (d.get("count") instanceof Number c) {
+                d.put("countBase", c.doubleValue());
+                d.put("count", mats.applyAsDouble(c.doubleValue()));
+            }
+            if (d.get("ore") instanceof Number ore) d.put("ore", mats.applyAsDouble(ore.doubleValue()));
+            for (String key : new String[] {"also", "drops"}) {
+                if (!(d.get(key) instanceof List<?> l)) continue;
+                List<Object> nl = new ArrayList<>();
+                for (Object x : l) {
+                    if (x instanceof List<?> pair && pair.size() >= 2 && pair.get(1) instanceof Number n) {
+                        List<Object> np = new ArrayList<>((List<Object>) pair);
+                        np.set(1, mats.applyAsDouble(n.doubleValue()));
+                        nl.add(np);
+                    } else {
+                        nl.add(x);
+                    }
+                }
+                d.put(key, nl);
+            }
+            return d;
+        };
+        java.util.function.BiFunction<Map<String, Object>, String, Void> craftList = (owner, key) -> {
+            if (owner != null && owner.get(key) instanceof List<?> l) {
+                List<Object> nl = new ArrayList<>();
+                for (Object o : l) nl.add(craft.apply(o));
+                owner.put(key, nl);
+            }
+            return null;
+        };
+        craftList.apply(base, "BOSS_CRAFT");
+        craftList.apply(base, "CRAFT_MORE");
+        if (base.get("WEAPON_CONCEPTS") instanceof Map<?, ?> wc) {
+            Map<String, Object> nw = new LinkedHashMap<>((Map<String, Object>) wc);
+            craftList.apply(nw, "craft");
+            base.put("WEAPON_CONCEPTS", nw);
+        }
+        if (base.get("ARTIFACTS") instanceof Map<?, ?> art && art.get("cost") instanceof Map<?, ?> cost) {
+            Map<String, Object> na = new LinkedHashMap<>((Map<String, Object>) art);
+            Map<String, Object> nc = new LinkedHashMap<>((Map<String, Object>) cost);
+            Map<?, ?> grades = art.get("grades") instanceof Map<?, ?> g ? g : Map.of();
+            for (Map.Entry<String, Object> e : nc.entrySet()) {
+                if (!(e.getValue() instanceof Map<?, ?> c)) continue;
+                Map<String, Object> d = new LinkedHashMap<>((Map<String, Object>) c);
+                double lv = grades.get(e.getKey()) instanceof Map<?, ?> gm ? num(gm.get("level"), 0) : 0;
+                if (d.get("silver") instanceof Number sv) d.put("silver", (double) SilverCurve.round(sv.doubleValue() * k.applyAsDouble(lv) * cs));
+                if (d.get("items") instanceof Map<?, ?> items) {
+                    Map<String, Object> ni = new LinkedHashMap<>();
+                    for (Map.Entry<?, ?> it : items.entrySet()) {
+                        Object v = it.getValue();
+                        ni.put(String.valueOf(it.getKey()), v instanceof Number n ? (Object) mats.applyAsDouble(n.doubleValue()) : v);
+                    }
+                    d.put("items", ni);
+                }
+                e.setValue(d);
+            }
+            na.put("cost", nc);
+            base.put("ARTIFACTS", na);
         }
     }
 

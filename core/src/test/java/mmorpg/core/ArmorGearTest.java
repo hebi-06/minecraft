@@ -338,7 +338,10 @@ public final class ArmorGearTest {
                 prev = v;
             }
         }
-        check(ArmorGear.shopPrice(40, "chest") == 15 && ArmorGear.shopSetPrice(40) == (int) Math.floor((10 + 15 + 13 + 8) * 0.9) && ArmorGear.shopPrice(8, "chest") == 2,
+        // 2026-12-26 실버 단위 (SilverScale): 40렙 상점 기본 값 32 × 230 = 7,360 → 부위 × 0.3 · 0.45 · 0.4 · 0.25 (올림), 20렙 아래는 그대로
+        double shopBase40 = SilverScale.round(32 * SilverScale.of(40));
+        int shopH = (int) Math.ceil(shopBase40 * 0.3 - 1e-9), shopC = (int) Math.ceil(shopBase40 * 0.45 - 1e-9), shopL = (int) Math.ceil(shopBase40 * 0.4 - 1e-9), shopF = (int) Math.ceil(shopBase40 * 0.25 - 1e-9);
+        check(ArmorGear.shopPrice(40, "chest") == shopC && ArmorGear.shopSetPrice(40) == (int) Math.floor((shopH + shopC + shopL + shopF) * 0.9) && ArmorGear.shopPrice(8, "chest") == 2,
                 "shop prices " + ArmorGear.shopPrice(40, "chest") + " " + ArmorGear.shopSetPrice(40) + " " + ArmorGear.shopPrice(8, "chest"));
 
         // 예전 갑옷 · 글자

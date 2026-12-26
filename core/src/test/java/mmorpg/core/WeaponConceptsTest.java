@@ -225,7 +225,7 @@ public final class WeaponConceptsTest {
         check(dark.contains("§r§8주옵션: §0재사용 대기 감소 +4.7%") && !dark.contains("§e") && !dark.contains("§f"), "dark lore " + dark);
         check(String.join("\n", Weapons.weaponInfo(Weapons.weaponFrom("sword", 30, "rare"))).contains("주옵션") == false, "old weapon lore has no concept lines");
         check(Weapons.shopPrice(Weapons.conceptWeapon("sword", "steel", 30)) == Weapons.shopPrice(Weapons.weaponFrom("sword", 30, "common"))
-                && Weapons.shopPrice(Weapons.conceptWeapon("sword", "granite", 55)) == 44, "shop prices " + Weapons.shopPrice(Weapons.conceptWeapon("sword", "granite", 55)));
+                && Weapons.shopPrice(Weapons.conceptWeapon("sword", "granite", 55)) == SilverScale.round(44 * SilverScale.of(55)), "shop prices (2026-12-26 실버 단위) " + Weapons.shopPrice(Weapons.conceptWeapon("sword", "granite", 55)));
         check(WeaponConcepts.special(lae) != null && WeaponConcepts.special(WeaponConcepts.get("frost")) == null && WeaponConcepts.special(lae, "stacks", 0) == 5, "special ability rules");
 
         // 제작법 (컨셉 무기 하나마다 하나)
@@ -290,11 +290,11 @@ public final class WeaponConceptsTest {
         check(WeaponConcepts.craftTarget("axe", "transcend", 40).id().equals("rpg:axe_worldtree_l40") && WeaponConcepts.craftTarget("sword", "hero", 30).id().equals(
                 "rpg:sword_abyss_l30") && WeaponConcepts.craftTarget("greatsword", "transcend", 40) == null
                 && WeaponConcepts.craftTarget("lance", "noble", 20).id().equals("rpg:lance_gold_l20"), "old recipe targets");
-        check(Crafting.craftUseLines("boss", "laevateinn_shard").equals(List.of("§r§f레바테인 무기 §7초월 10")), "shard use line " + Crafting.craftUseLines("boss", "laevateinn_shard"));
+        check(Crafting.craftUseLines("boss", "laevateinn_shard").equals(List.of("§r§f레바테인 무기 §7초월 " + SilverScale.mats(10))), "shard use line " + Crafting.craftUseLines("boss", "laevateinn_shard"));
         List<String> wolf = Crafting.craftUseLines("drop", "frost_wolf");
-        check(wolf.contains("§r§f서리 무기 §7희귀 12") && wolf.contains("§r§f늑대뼈 무기 §7일반 8") && wolf.stream().anyMatch(l -> l.contains("세계수")), "frost wolf loot uses " + wolf);
+        check(wolf.contains("§r§f서리 무기 §7희귀 " + SilverScale.mats(12)) && wolf.contains("§r§f늑대뼈 무기 §7일반 " + SilverScale.mats(8)) && wolf.stream().anyMatch(l -> l.contains("세계수")), "frost wolf loot uses " + wolf);
         List<String> ink = Crafting.craftUseLines("boss", "kraken_ink");
-        check(ink.contains("§r§f심해 단검 §7영웅 8") && ink.stream().noneMatch(l -> l.contains("무기 §7")), "kraken ink uses (per weapon) " + ink);
+        check(ink.contains("§r§f심해 단검 §7영웅 " + SilverScale.mats(8)) && ink.stream().noneMatch(l -> l.contains("무기 §7")), "kraken ink uses (per weapon) " + ink);
 
         // 특수 능력 글은 여러 줄 (한 줄 너비 24 — 설명 창이 화면을 넘지 않게) · 끊어도 글자는 그대로
         List<String> laeLore = WeaponConcepts.lore(Weapons.conceptWeapon("sword", "laevateinn", 40), List.of(), false);

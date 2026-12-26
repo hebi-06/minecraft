@@ -110,10 +110,13 @@ public final class ArtifactsTest {
 
         // 비용 (등급마다 · 모든 종류 같음)
         Artifacts.Cost common = Artifacts.cost("common");
-        check(common.silver() == 20 && common.gold() == 0 && common.items().equals(Map.of("rpg:loot_boar", 6, "rpg:loot_gulon", 6)), "common cost " + common);
+        // 2026-12-26 장비 제작 재료 × 2 · 실버 × 2 × 착용 레벨 배율 (SilverScale — 골드는 그대로)
+        check(common.silver() == SilverScale.round(20 * SilverScale.of(10) * SilverScale.craftSilver()) && common.gold() == 0
+                && common.items().equals(Map.of("rpg:loot_boar", SilverScale.mats(6), "rpg:loot_gulon", SilverScale.mats(6))), "common cost " + common);
         Artifacts.Cost tr = Artifacts.cost("transcend");
-        check(tr.silver() == 0 && tr.gold() == 6 && tr.items().get("rpg:muspel_heart") == 1 && tr.items().get("rpg:laevateinn_shard") == 2, "transcend cost " + tr);
-        check(Artifacts.cost("hero").items().get("rpg:ymir_bone") == 1 && Artifacts.cost("hero").gold() == 3, "hero cost");
+        check(tr.silver() == 0 && tr.gold() == 6 && tr.items().get("rpg:muspel_heart") == SilverScale.mats(1) && tr.items().get("rpg:laevateinn_shard") == SilverScale.mats(2),
+                "transcend cost " + tr);
+        check(Artifacts.cost("hero").items().get("rpg:ymir_bone") == SilverScale.mats(1) && Artifacts.cost("hero").gold() == 3, "hero cost");
         for (Grade g : r.grades()) {
             Artifacts.Cost k = Artifacts.cost(g.id());
             check(k != null && !k.items().isEmpty() && (k.silver() > 0 || k.gold() > 0), "cost " + g.id());
