@@ -7,6 +7,7 @@
 - star (64 · 4): 반짝이는 별 (흰 — 물들임: 전갈자리) · sun (128 · 2): 이글거리는 해 (흰 — 물들임) · vulture (64 · 4): 아래에서 본 나는 독수리 ·
   drop (48 × 64 · 2): 머리 위 독 방울 표식 (흰 — 물들임: 사막 노랑 · 바위 붉음)
 - ship (96 × 72 · 2): 폭풍 너머 유령선 (미리 칠함) · bubble (32 · 2): 공기 방울 (흰 — 물들임) · sea (128 · 2): 차오른 바다의 물낯 (흰 — 물들임, 필드에 눕힘)
+- noise (64 × 32 · 3): 웜이 듣는 사람 머리 위 소리 표식 ((( • )) — 흰, 물들임)
 
   cd tools && python3 -m jobvfx.bossmore --preview 폴더
 """
@@ -334,13 +335,36 @@ def sea_frames():
     return out
 
 
+# ------------------------------------------------------------------ 거대 웜 (심층의 신전): 소리 표식
+
+def noise_frames():
+    """소리 표식 (흰 — 물들임: 웜이 듣는 사람 머리 위): 가운데 점 · 양쪽으로 퍼지는 소리 물결 셋 ((( • ))) · 3 칸 (물결이 바깥으로)"""
+    out = []
+    W, H = 64, 32
+    y, x = np.mgrid[0:H, 0:W].astype(float)
+    cx, cy = (W - 1) / 2, (H - 1) / 2
+    r = np.hypot(x - cx, y - cy)
+    th = np.abs(np.arctan2(y - cy, np.abs(x - cx)))
+    for f in range(3):
+        a = (r <= 3.2).astype(float)
+        for k in range(3):
+            rr = 8 + k * 7 + f * 2.3
+            arc = (np.abs(r - rr) < 1.4) & (th < 0.75)
+            a = np.maximum(a, arc * (1.0 - 0.25 * k - 0.1 * f))
+        a = np.round(np.clip(a, 0, 1) * 4) / 4
+        img = np.stack([np.ones_like(a), np.ones_like(a), np.ones_like(a), a], -1)
+        out.append(Image.fromarray((img * 255 + 0.5).astype(np.uint8), "RGBA"))
+    return out
+
+
 # ------------------------------------------------------------------ 목록
 
 FRAMES = {"moon": lambda: [moon_frame()], "crow": crow_frames, "crowsit": crowsit_frames, "star": star_frames, "sun": sun_frames, "vulture": vulture_frames,
-          "drop": drop_frames, "ship": ship_frames, "bubble": bubble_frames, "sea": sea_frames}
+          "drop": drop_frames, "ship": ship_frames, "bubble": bubble_frames, "sea": sea_frames,
+          "noise": noise_frames}
 # 이름 → 미리 칠한 그림인지 (False = 흰 그림 · 서버가 물들임)
 COLORED = {"moon": False, "crow": True, "crowsit": True, "star": False, "sun": False, "vulture": True, "drop": False, "ship": True, "bubble": False,
-           "sea": False}
+           "sea": False, "noise": False}
 
 
 def sprites():

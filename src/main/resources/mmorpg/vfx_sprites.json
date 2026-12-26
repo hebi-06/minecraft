@@ -17832,6 +17832,12 @@
    "frames": 2,
    "aspect": 1.0,
    "colored": false
+  },
+  "bm_noise": {
+   "chars": "󲔍󲔎󲔏",
+   "frames": 3,
+   "aspect": 2.0,
+   "colored": false
   }
  }
 }

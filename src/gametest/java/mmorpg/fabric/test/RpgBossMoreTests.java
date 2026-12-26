@@ -11,10 +11,12 @@ import mmorpg.fabric.boss.BossKraken;
 import mmorpg.fabric.boss.BossRain;
 import mmorpg.fabric.boss.BossScarecrow;
 import mmorpg.fabric.boss.BossScorpions;
+import mmorpg.fabric.boss.BossWorm;
 import mmorpg.fabric.boss.Bosses;
 import mmorpg.fabric.boss.MoreKraken;
 import mmorpg.fabric.boss.MoreScarecrow;
 import mmorpg.fabric.boss.MoreScorpions;
+import mmorpg.fabric.boss.MoreWorm;
 import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -457,6 +459,168 @@ public class RpgBossMoreTests {
         h.runAfterDelay(150, () -> {
             h.assertTrue(BossMore.state(enc).phase2 && MoreKraken.storm(enc), "big storm at half hp");
             LOG.info("[more-test] OK kraken stage: storm for fighters · ghost ship · big storm at half hp");
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    // ------------------------------------------------------------ 거대 웜
+
+    static void quietWorm(Bosses.Enc enc) {
+        BossWorm.M m = BossWorm.mem(enc);
+        if (m != null) {
+            m.next.replaceAll((k, v) -> FAR);
+            m.tremorDone.add(0.7);
+            m.tremorDone.add(0.45);
+            m.tremorDone.add(0.2);
+        }
+        enc.farAt = FAR;
+        enc.meleeAt = FAR;
+        enc.cast = null;
+        BossMore.hush(enc);
+    }
+
+    /** 지하 질주: 길 위에 선 사람은 맞고 · 길 · 굴에서 먼 사람은 무사 · 마지막 굴 둘레는 솟구침에 맞음 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 420)
+    public void wormRunPath(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "great_worm", 8, 29, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        ServerPlayer p3 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3);
+        RpgNidhoggTests.put(p1, a, 0, 12);
+        RpgNidhoggTests.put(p2, a, 0, -12);
+        RpgNidhoggTests.put(p3, a, 12, 0);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("great_worm").obj("run");
+        Vec3 c = Arena.arenaCenter(a);
+        float[] hp = new float[3];
+        long[] at = new long[3];
+        h.runAfterDelay(70, () -> {
+            quietWorm(enc);
+            long t0 = Tasks.now();
+            int dur = BossMore.force(enc, "run");
+            h.assertTrue(dur > 0, "run starts (" + dur + ")");
+            List<double[]> legs = MoreWorm.legs(enc);
+            h.assertTrue(legs.size() == (int) d.num("segs"), "legs " + legs.size());
+            double[] L0 = legs.get(0);
+            Vec3 mid = new Vec3((L0[0] + L0[2]) / 2, c.y, (L0[1] + L0[3]) / 2);
+            Vec3 burst = MoreWorm.burstSpot(enc);
+            Vec3 safe = null;
+            for (int gx = -22; gx <= 22 && safe == null; gx += 2) {
+                for (int gz = -22; gz <= 22 && safe == null; gz += 2) {
+                    Vec3 q = new Vec3(c.x + gx, c.y, c.z + gz);
+                    if (Math.hypot(gx, gz) > 22 || Math.hypot(q.x - mid.x, q.z - mid.z) < 6 || Math.hypot(q.x - burst.x, q.z - burst.z) < d.num("burst") + 4) continue;
+                    boolean ok = true;
+                    for (double[] L : legs) {
+                        if (mmorpg.fabric.boss.BossKit.nearSegment(q, new Vec3(L[0], c.y, L[1]), new Vec3(L[2], c.y, L[3]), d.num("width") + 3)) ok = false;
+                    }
+                    if (ok) safe = q;
+                }
+            }
+            h.assertTrue(safe != null, "a spot away from the run exists");
+            hp[0] = ready(p1, a, mid.x - c.x, mid.z - c.z);
+            hp[1] = ready(p2, a, safe.x - c.x, safe.z - c.z);
+            RpgNidhoggTests.put(p3, a, safe.x - c.x + 1.0, safe.z - c.z);
+            at[0] = (long) L0[5] - t0;
+            at[1] = MoreWorm.burstAt(enc) - t0;
+            at[2] = (long) legs.get(legs.size() - 1)[5] - t0;
+            // 길 0 이 끝난 뒤 · 마지막 굴 솟구침 뒤를 잼
+            h.runAfterDelay((int) at[0] + 2, () -> {
+                RpgMonsterTests.near(h, hp[0] - p1.getHealth(), RpgMonsterTests.scaled(h, d.num("damage")), 1e-3, "the head runs over the one on the path");
+                h.assertTrue(p2.getHealth() == hp[1], "away from the run: safe (" + (hp[1] - p2.getHealth()) + ")");
+            });
+            h.runAfterDelay((int) at[2] + 1, () -> hp[2] = ready(p3, a, burst.x - c.x + 2.0, burst.z - c.z));
+            h.runAfterDelay((int) at[1] + 9, () -> {
+                RpgMonsterTests.near(h, hp[2] - p3.getHealth(), RpgMonsterTests.scaled(h, d.num("burstDamage")), 1e-3, "the worm bursts out of the last hole");
+                h.assertTrue(p2.getHealth() == hp[1], "away from the run: still safe");
+                LOG.info("[more-test] OK worm run: path {} · burst {} · away safe", d.num("damage"), d.num("burstDamage"));
+                RpgNidhoggTests.finish(h, level, a, hold, p1, p2, p3);
+            });
+        });
+    }
+
+    /** 소리 돌: 돌 곁에 서면 돌이 울려 웜이 돌로 (표식이 풀리고 어지러워함 · 무적이 풀림) · 못 울리면 표식이 붙은 사람 발밑에서 솟구침 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 460)
+    public void wormStonesLure(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "great_worm", 9, 29, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        RpgNidhoggTests.put(p1, a, 0, 12);
+        RpgNidhoggTests.put(p2, a, 0, -12);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("great_worm").obj("stones");
+        Vec3 c = Arena.arenaCenter(a);
+        int sink = (int) d.num("sink");
+        int charge = (int) d.num("charge");
+        int lure = (int) d.num("lure");
+        int daze = (int) d.num("daze");
+        int gap = (int) d.num("gap");
+        int time = (int) d.num("time");
+        float[] hp = new float[2];
+        ServerPlayer[] prey = new ServerPlayer[1];
+        Vec3[] stone = new Vec3[1];
+        h.runAfterDelay(70, () -> {
+            quietWorm(enc);
+            hp[0] = ready(p1, a, 0, 12);
+            hp[1] = ready(p2, a, 0, -12);
+            int dur = BossMore.force(enc, "stones");
+            h.assertTrue(dur > 0, "stones start (" + dur + ")");
+        });
+        int r0 = sink + 16;
+        h.runAfterDelay(70 + r0 + 2, () -> {
+            h.assertTrue(MoreWorm.prey(enc) != null, "the worm hunts someone");
+            List<Vec3> st = MoreWorm.stoneSpots(enc);
+            h.assertTrue(st.size() == (int) d.num("stones"), "sound stones " + st.size());
+            stone[0] = st.get(0);
+            RpgNidhoggTests.put(p2, a, stone[0].x - c.x, stone[0].z - c.z);
+        });
+        h.runAfterDelay(70 + r0 + 2 + charge + 3, () -> {
+            h.assertTrue(MoreWorm.lures(enc) == 1 && MoreWorm.prey(enc) == null, "standing by the stone rings it: the worm is lured (" + MoreWorm.lures(enc) + ")");
+            Vec3 away = new Vec3(stone[0].x + (c.x - stone[0].x) * 0.5, c.y, stone[0].z + (c.z - stone[0].z) * 0.5);
+            hp[1] = ready(p2, a, away.x - c.x, away.z - c.z);
+        });
+        int strike = r0 + 2 + charge + lure + 8;
+        h.runAfterDelay(70 + strike + 4, () -> {
+            h.assertTrue(p2.getHealth() == hp[1], "stepped away from the rung stone: safe (" + (hp[1] - p2.getHealth()) + ")");
+            h.assertTrue(!enc.immune, "the dazed worm can be hit");
+        });
+        int r1 = strike + 40 + daze + gap + 4;
+        h.runAfterDelay(70 + r1, () -> {
+            prey[0] = MoreWorm.prey(enc);
+            h.assertTrue(prey[0] != null, "second hunt");
+            hp[0] = prey[0].getHealth();
+        });
+        h.runAfterDelay(70 + r1 + time + 8, () -> {
+            h.assertTrue(MoreWorm.preyHits(enc) >= 1, "unlured: the worm bursts under the hunted one");
+            RpgMonsterTests.near(h, hp[0] - prey[0].getHealth(), RpgMonsterTests.scaled(h, d.num("preyDamage")), 1e-3, "the hunted one is hit");
+            LOG.info("[more-test] OK worm sound stones: rung stone lures the worm (dazed) · unlured bursts under the hunted ({})", d.num("preyDamage"));
+            RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+        });
+    }
+
+    /** 싸움터: 흙먼지 하늘 · 먼 땅의 거대한 웜 → 체력 절반 아래 2단계 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 260)
+    public void wormStageFar(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "great_worm", 10, 29, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 12);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(70, () -> {
+            quietWorm(enc);
+            h.assertTrue(mmorpg.fabric.boss.BossSky.showing(p1), "dusty sky for the fighter");
+            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
+        });
+        h.runAfterDelay(200, () -> {
+            h.assertTrue(MoreWorm.bigStage(enc), "stage 2 at half hp");
+            h.assertTrue(MoreWorm.farWorms(enc) >= 1, "giant worms breach far away (" + MoreWorm.farWorms(enc) + ")");
+            LOG.info("[more-test] OK worm stage: dusty sky · far worms breach · stage 2 at half hp");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }

@@ -526,6 +526,16 @@
    "loop": null,
    "from": "new"
   },
+  "breach": {
+   "length": 2.6,
+   "loop": null,
+   "from": "new"
+  },
+  "daze": {
+   "length": 2.4,
+   "loop": true,
+   "from": "new"
+  },
   "hurt": {
    "length": null,
    "loop": true,

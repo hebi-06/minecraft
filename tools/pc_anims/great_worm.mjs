@@ -206,6 +206,28 @@ export default function (K, mob) {
   }), petals([[0, 0], [0.6, 70, 'out'], [0.9, 62, 'io'], [1.1, 70, 'io'], [1.3, 62, 'io'], [1.5, 70, 'io'], [1.7, 62, 'io'], [1.9, 70, 'io'], [2.3, 64, 'lin'], [3.0, 0, 'io']]),
     rubbleHop(0.4, 2.5)));
 
+  // ── 2026-12-26 솟구쳐 오름 (2.6초 — 0.30초에 땅을 뚫고 높이 솟음, 사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" · 지하 질주의 끝) ──
+  // 깊은 땅속 → 0.3초 곧게 서서 굴 위로 높이 튀어 오름 (턱 넷을 활짝) → 0.55 내려앉으며 머리를 하늘로 → 1.7 까지 몸을 떨며 울부짖음 → 2.6 제자리
+  out.breach = act2(K, 2.6, merge(wormTrack(2.6, t => {
+    if (t <= 0.3) return { Phi: UPRIGHT, y: DEEP + (36 - DEEP) * outE(t / 0.3), tipL: 0 };
+    if (t <= 0.55) return { Phi: lerpA(UPRIGHT, RO_UP, io((t - 0.3) / 0.25)), y: 36 - 26 * io((t - 0.3) / 0.25) };
+    if (t <= 1.7) {
+      const sh = Math.sin((t - 0.55) * Math.PI * 11) * Math.min(1, (t - 0.55) / 0.15, (1.7 - t) / 0.2);
+      return { Phi: RO_UP.map((p, k) => p + (k >= 9 ? Math.sin((t - 0.55) * 5) * 4 : 0)), y: 10, Lat: SEGS.map((_, k) => sh * (k > 4 ? (k - 4) * 0.7 : 0)) };
+    }
+    return { Phi: lerpA(RO_UP, REST, io((t - 1.7) / 0.9)), y: 10 * (1 - io((t - 1.7) / 0.9)) };
+  }), petals([[0, 40], [0.25, 72, 'out'], [0.55, 64, 'io'], [0.8, 72, 'io'], [1.05, 62, 'io'], [1.3, 72, 'io'], [1.7, 66, 'lin'], [2.6, 0, 'io']]),
+    rubbleHop(0.3, 2.5)));
+
+  // ── 2026-12-26 어지러움 (반복 2.4초 — 소리 돌에 꾀여 돌을 들이받은 뒤): 머리를 땅 쪽으로 늘어뜨리고 몸이 옆으로 비틀비틀 · 턱이 힘없이 벌어짐 ──
+  {
+    const DROOP2 = [-2, -3, -2, 2, 9, 20, 34, 52, 72, 94, 116, 138];
+    out.daze = { ...act2(K, 2.4, merge(wormTrack(2.4, t => {
+      const w = Math.sin(t / 2.4 * Math.PI * 2), w2 = Math.sin(t / 2.4 * Math.PI * 4);
+      return { Phi: DROOP2.map((p, k) => p + (k >= 7 ? w2 * (k - 6) * 1.6 : 0)), Lat: SEGS.map((_, k) => w * (k >= 3 ? (k - 2) * 1.8 : 0.5)), yaw: w * 6 };
+    }), petals([[0, 16], [0.6, 22, 'io'], [1.2, 12, 'io'], [1.8, 22, 'io'], [2.4, 16, 'io']]))), loop: true };
+  }
+
   // ── 맞음 (늘 켜 둠): 머리 · 위 마디가 살짝 움찔 (q.hurt_time) ──
   const F = 'math.pow(q.hurt_time / 10, 2)';
   out.hurt = { loop: true, bones: { seg9: { rotation: [`-${F} * 4`, 0, 0] }, head: { rotation: [`-${F} * 8`, 0, `${F} * 3`] } } };

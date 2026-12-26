@@ -5082,6 +5082,78 @@
         "swing": "mob.warden.attack",
         "hit": "mob.ravager.bite",
         "death": "mob.warden.death"
+      },
+      "more": {
+        "run": {
+          "every": [
+            800,
+            920
+          ],
+          "first": 480,
+          "sink": 20,
+          "segs": 3,
+          "segs2": 4,
+          "speed": 1.3,
+          "speed2": 1.55,
+          "windup": 24,
+          "width": 2.4,
+          "damage": 26,
+          "lift": 0.75,
+          "edge": 3,
+          "after": 16,
+          "afterDamage": 18,
+          "burst": 8,
+          "burst2": 10,
+          "burstDamage": 40,
+          "burstLift": 1.1
+        },
+        "stones": {
+          "every": [
+            860,
+            980
+          ],
+          "first": 300,
+          "sink": 20,
+          "stones": 4,
+          "stones2": 3,
+          "ring": 0.62,
+          "rounds": 2,
+          "rounds2": 3,
+          "time": 110,
+          "time2": 90,
+          "pad": 1.9,
+          "charge": 20,
+          "lure": 22,
+          "blast": 3.4,
+          "blastDamage": 30,
+          "prey": 3.2,
+          "preyDamage": 60,
+          "preyLift": 1.2,
+          "daze": 70,
+          "gap": 24
+        },
+        "stage": {
+          "phase": 0.5,
+          "sky": 12400,
+          "sky2": 13300,
+          "far": [
+            18,
+            34
+          ],
+          "wormEvery": [
+            240,
+            360
+          ],
+          "wormEvery2": [
+            140,
+            220
+          ],
+          "wormScale": [
+            3.5,
+            5.5
+          ],
+          "rocks2": 30
+        }
       }
     },
     "jormungandr": {

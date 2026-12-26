@@ -1467,6 +1467,22 @@ export const BOSSES = {
       worm_fang: [2, 3, 0.25], worm_heart: [2, 3, 0.25],
     },
     sounds: { summon: "mob.warden.emerge", roar: "mob.warden.roar", swing: "mob.warden.attack", hit: "mob.ravager.bite", death: "mob.warden.death" },
+    // 2026-12-26 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — boss.BossMore · MoreWorm):
+    // - 지하 질주 (run — 필드를 덮는 큰 광역기): 땅속으로 (sink 틱) → 곧은 길 segs 개 (2페이즈 segs2) 를 speed 칸/틱 (speed2) 으로 달림. 길마다 windup 틱 먼저 주황 줄 (폭 width × 2) —
+    //   머리가 지나가는 자리 width 칸 안 damage + 띄움 lift (옆으로 밀림). 마지막 길은 사람들 가까운 굴로 → 8틱 뒤 하늘 높이 솟구침 (새 동작 breach): burst 칸 (burst2) 안
+    //   burstDamage + 띄움 burstLift. 2페이즈: 지나간 줄이 after 틱 뒤 한 번 더 터짐 (줄 width × 0.8 안 afterDamage). 길 끝은 담장에서 edge 칸 안
+    // - 소리 돌 (stones — 규칙 있는 기믹): 땅속으로 → 소리 돌 stones 개 (2페이즈 stones2 · 가운데에서 ring × 반지름). 한 사람씩 rounds 번 (rounds2) 사냥: 머리 위 소리 표식 ·
+    //   time 틱 (time2) 뒤 그 사람 발밑에서 솟구침 (prey 칸 안 preyDamage + 띄움 preyLift). 돌 pad 칸 안에 charge 틱 서 있으면 돌이 울려 웜을 꾀어냄 → lure 틱 뒤 돌을
+    //   들이받음 (blast 칸 안 blastDamage) → daze 틱 어지러움 (새 동작 daze — 무적이 풀려 공격 기회) → 다음 사냥 (gap 틱 뒤)
+    // - 싸움터 (stage): 흙먼지 노을 (sky — 2페이즈 sky2) · 필드 밖 far 칸 먼 땅에서 거대한 웜 (유충 소품 × wormScale) 이 wormEvery 틱마다 솟았다 들어감.
+    //   체력 phase 아래: 더 어두운 하늘 · 웜 둘씩 · 더 잦게 (wormEvery2) · 담장 둘레에 바위가 rocks2 틱마다 떨어짐
+    more: {
+      run: { every: [800, 920], first: 480, sink: 20, segs: 3, segs2: 4, speed: 1.3, speed2: 1.55, windup: 24, width: 2.4, damage: 26, lift: 0.75, edge: 3,
+        after: 16, afterDamage: 18, burst: 8, burst2: 10, burstDamage: 40, burstLift: 1.1 },
+      stones: { every: [860, 980], first: 300, sink: 20, stones: 4, stones2: 3, ring: 0.62, rounds: 2, rounds2: 3, time: 110, time2: 90, pad: 1.9, charge: 20,
+        lure: 22, blast: 3.4, blastDamage: 30, prey: 3.2, preyDamage: 60, preyLift: 1.2, daze: 70, gap: 24 },
+      stage: { phase: 0.5, sky: 12400, sky2: 13300, far: [18, 34], wormEvery: [240, 360], wormEvery2: [140, 220], wormScale: [3.5, 5.5], rocks2: 30 },
+    },
   },
   // 요르문간드 (v2.2.0, Lv.32): 뱀의 섬 (가운데 섬 + 둘레 독의 해자 + 바깥 둑) 의 해자를 헤엄쳐 돎. 맞는 곳은 머리 (몸통·꼬리는 모습)
   // - 독니 돌진: 섬을 가로지르는 길을 예고 → 그 길로 돌진 (피해 + 침묵)

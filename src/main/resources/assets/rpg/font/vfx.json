@@ -17751,6 +17751,15 @@
    "chars": [
     "󲔋󲔌"
    ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_noise.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲔍󲔎󲔏"
+   ]
   }
  ]
 }

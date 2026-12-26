@@ -225,8 +225,8 @@ public final class MoreScorpions implements BossMore.Add {
                 play(dim, "block.amethyst_block.resonate", at, 1.2 + ii * 0.05, 0.8);
             });
         }
-        // 별 사이 줄 (하늘)
-        fx.on(age0 + show, () -> {
+        // 별 사이 줄 (하늘) — 예고 · 떨어짐 · 맞음은 엔진 틱으로 (효과는 보는 사람이 없으면 흐르지 않음 — CI 51921165857 시험: 별이 떨어지지 않음)
+        BossMore.later(u, show, (x, nn) -> {
             double life = (windup + 6) / 20.0;
             for (int[] l : sky.lines()) {
                 Vec3 a = up(sky.stars().get(l[0]), h);
@@ -239,15 +239,15 @@ public final class MoreScorpions implements BossMore.Add {
             play(dim, "block.beacon.activate", u.enc.center, 1.6, 1.2);
         });
         // 별이 떨어짐 (하늘 → 땅)
-        fx.on(age0 + show + windup - 4, () -> {
+        BossMore.later(u, show + windup - 4, (x, nn) -> {
             for (int i = 0; i < n; i++) {
                 Vec3 g = sky.stars().get(i);
                 SkillFx.beam(dim, up(g, h), up(g, 0.2), STAR, Opt.of("half", 0.5, "thick", 0.3, "life", 0.3, "alpha", 0.95));
             }
         });
-        fx.on(age0 + show + windup, () -> {
+        BossMore.later(u, show + windup, (x, nn) -> {
             for (Vfx.Sprite sp : sprites) sp.fade(fx.age(), 6);
-            strike(u, s, sky, d);
+            strike(x, s, sky, d);
         });
     }
 
