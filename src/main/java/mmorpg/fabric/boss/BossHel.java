@@ -150,6 +150,8 @@ public final class BossHel implements BossModule {
         /** 2026-12-24 마지막 사슬 (줄 방향들) · 장막 (가운데) · 지금 선 장막 벽 · 마지막 보통 패턴 (같은 패턴이 잇따라 나오지 않게) */
         public List<Vec3> lastChain;
         public Vec3 lastVeil;
+        /** 2026-12-26 영상 (Bosses.filmDemo): 남은 패턴 차례 (DEMO — 한 번씩) */
+        public java.util.ArrayDeque<String> demo;
         public BossCurtain curtain;
         public String lastPattern;
     }
@@ -1405,6 +1407,12 @@ public final class BossHel implements BossModule {
     /** 보통 패턴 (every 틱마다 — 무게대로 고름) */
     public static final List<String> PATTERNS = List.of("claw", "hands", "divide", "river", "gaze", "chain", "veil");
 
+    /**
+     * 2026-12-26 영상 차례 (Bosses.filmDemo — 사용자 "보스들 새로운 패턴 만들라고 한거 넣엇음? 특히 헬이 너무 단순하다고 했었잖아"): 보통 패턴 일곱 (2026-12-24 망자의 사슬 ·
+     * 헬헤임의 장막 포함) · 안개 걸음 · 각성 · 걀라르 다리를 한 번씩
+     */
+    public static final List<String> DEMO = List.of("claw", "hands", "divide", "river", "gaze", "chain", "veil", "blink", "awaken", "bridge");
+
     static boolean ready(M m, String id, long now) {
         return now >= m.next.getOrDefault(id, 0L);
     }
@@ -1447,6 +1455,7 @@ public final class BossHel implements BossModule {
             forceNext = null;
             return forced(u, f, now, list);
         }
+        if (m.demo != null && !m.demo.isEmpty() && Bosses.filmDemo) return demoPick(u, m, now, list);
         if (m.awakenPending && !m.phase2) {
             awaken(u, now);
             return true;
@@ -1504,6 +1513,27 @@ public final class BossHel implements BossModule {
         }
         m.nextAttack = now + 6;
         return false;
+    }
+
+    /**
+     * 영상 차례 (DEMO) 의 다음 패턴: 다음 공격 틱이 되면 하나 — 망자의 사슬은 사람이 원 (radius) 안이면 그 사람 쪽 줄 하나로. 패턴 사이는 gap × 재사용 배율 (영상은 0.4).
+     * 서버 기록 [vanilla-probe] hel demo &lt;패턴&gt; &lt;시작했는지&gt; tick &lt;틱&gt; (영상 자막 자리)
+     */
+    static boolean demoPick(Bosses.Unit u, M m, long now, List<ServerPlayer> list) {
+        if (now < m.nextAttack || u.cast != null) return false;
+        String id = m.demo.poll();
+        boolean ok = forced(u, id, now, list);
+        if (!ok && id.equals("chain")) {
+            ServerPlayer t = nearest(u, targets(u), 999);
+            if (t != null && hdist(t.position(), feetOf(u)) > 0.5) ok = chainAt(u, List.of(dirTo(feetOf(u), t.position())));
+        }
+        mmorpg.fabric.Mmorpg.LOG.info("[vanilla-probe] hel demo {} {} tick {}", id, ok, now);
+        double[] gap = pair(m.phase2 ? u.def.obj("phase2") : u.def, "gap");
+        m.nextAttack = (u.cast != null ? u.cast.until : now) + Math.max(6, Math.round(rnd((int) gap[0], (int) gap[1]) * u.cdMult));
+        // 차례 동안은 안개 걸음 · 걀라르 다리가 저절로 끼지 않게
+        m.blinkAt = NEVER;
+        m.bridgeAt = NEVER;
+        return ok;
     }
 
     static boolean start(Bosses.Unit u, String id, long now, List<ServerPlayer> list) {
@@ -1564,6 +1594,8 @@ public final class BossHel implements BossModule {
         }));
         // 2026-12-20 7장 이야기 헬: 「망자의 여왕」 (체력 · 무적 · 싸움 시계를 연출 뒤로 — 위 등장 틀을 갈음)
         if (HelStory.on(enc)) HelStory.arrive(enc, m, now);
+        // 2026-12-26 영상: 패턴을 차례로 한 번씩 (DEMO)
+        else if (Bosses.filmDemo) m.demo = new java.util.ArrayDeque<>(DEMO);
         timerTick(enc, now);
     }
 

@@ -2207,7 +2207,7 @@ final class VanillaProbe {
                     // 2026-12-19 신의 시험 (BOSSES.<키>.trial): 싸움 전체 (1페이즈 · 거대한 형상 · 큰 북 · 풍년가 · 통과) 를 한 편에 — 더 길게
                     mmorpg.core.Obj bdef = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key);
                     FILM_FRAMES.add(mmorpg.fabric.boss.Bosses.isTrial(bdef) ? TRIAL_FRAMES : key.equals("surtr_wall") ? WALL_FRAMES
-                            : key.equals("void_knight_pass") ? KNIGHT_FRAMES : key.equals("hel_story") ? HEL_STORY_FRAMES : BOSS_FRAMES);
+                            : key.equals("void_knight_pass") ? KNIGHT_FRAMES : key.equals("hel_story") ? HEL_STORY_FRAMES : key.equals("hel") ? HEL_DEMO_FRAMES : BOSS_FRAMES);
                     continue;
                 }
                 if (k.startsWith("runeboss:")) {
@@ -2599,6 +2599,8 @@ final class VanillaProbe {
 
     /** 2026-11-17 보스 영상의 장 수 (부름 60틱 · 등장 · 싸움 — 패턴 사이를 줄여 여럿이 나오게) */
     static final int BOSS_FRAMES = 420;
+    /** 2026-12-26 헬 영상: 패턴 열 가지를 차례로 (BossHel.DEMO — 등장 · 입장 연출 뒤 약 45초) */
+    static final int HEL_DEMO_FRAMES = 1300;
     /** 2026-12-19 신의 시험 영상 (등장 · 1페이즈 패턴 다섯 · 2페이즈 · 큰 북 · 풍년가 · 통과 인사) */
     static final int TRIAL_FRAMES = 1150;
     /** 2026-12-19 5장 자리 연출 영상의 장 수 (가장 긴 「2차 전직의 큰 기억」 + 뒤의 검은 틈 + 앞뒤) */
@@ -3368,6 +3370,7 @@ final class VanillaProbe {
             check("film boss summon " + key, enc != null);
             run(server, "tick rate " + JOB_FILM_RATE);
             say(p, "film " + name + " " + frames);
+            log("film start tick " + Tasks.now() + " " + name); // 2026-12-26 영상 자막 자리 (보스 기록의 틱 − 이 틱 = 장)
             Tasks.later(3, () -> censusWatch(name, frames));
             // 등장이 끝난 뒤 패턴 사이를 줄임 (영상 안에 여럿)
             Tasks.later(90, () -> {

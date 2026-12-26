@@ -436,6 +436,96 @@ public final class RpgHelTests {
         });
     }
 
+    /**
+     * 2026-12-24 망자의 사슬 (사용자 "보스 패턴을 더 다양하게"): 남쪽 줄 → 줄 위의 사람은 사슬에 묶여 (속박) 헬 쪽으로 끌려감 · 줄 밖은 묶이지 않음 → 헬 둘레 원 (radius) 안을
+     * 영혼 폭발 1,300 (끌려온 사람 · 원 안에 있던 사람), 원 밖은 무사. 시험 플레이어는 속도로 움직이지 않아 끌려감은 속도 방향으로 보고 자리를 옮겨 줌
+     */
+    @GameTest(environment = "mmorpg:hel", maxTicks = 400)
+    public void helDeadChain(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 13, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        ServerPlayer p3 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 10);
+        RpgNidhoggTests.put(p2, a, 7, 10);
+        RpgNidhoggTests.put(p3, a, 2, 1);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        Obj d = def().obj("chain");
+        int wu = (int) d.num("windup");
+        int pull = (int) d.num("pull");
+        float[] hp = new float[3];
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc, true);
+            BossHel.setBody(enc, c.x, c.z, SOUTH);
+            hp[0] = ready(p1, a, 0, 10);
+            hp[1] = ready(p2, a, 7, 10);
+            hp[2] = ready(p3, a, 2, 1);
+            unpause(enc);
+            h.assertTrue(BossHel.chainAt(enc, List.of(new Vec3(0, 0, 1))), "dead chain starts (south line)");
+            h.assertTrue(BossHel.mem(enc).lastChain != null && BossHel.mem(enc).lastChain.size() == 1, "one line");
+        });
+        h.runAfterDelay(ARRIVED + wu - 3, () -> h.assertTrue(!mmorpg.fabric.skill.Status.isRooted(p1) && p1.getHealth() == hp[0], "nothing before the chain reaches"));
+        h.runAfterDelay(ARRIVED + wu + 2, () -> {
+            h.assertTrue(mmorpg.fabric.skill.Status.isRooted(p1), "the one on the line is chained (rooted)");
+            h.assertTrue(!mmorpg.fabric.skill.Status.isRooted(p2) && !mmorpg.fabric.skill.Status.isRooted(p3), "off the line · inside the circle: not chained");
+            h.assertTrue(p1.getDeltaMovement().z < -0.1, "dragged toward Hel: " + p1.getDeltaMovement());
+        });
+        // 끌려와 발밑 원 안으로 (진짜 클라이언트는 속도로 옴)
+        h.runAfterDelay(ARRIVED + wu + 4, () -> RpgNidhoggTests.put(p1, a, 0, 2));
+        h.runAfterDelay(ARRIVED + wu + pull + 4, () -> {
+            near(h, hp[0] - p1.getHealth(), scaled(h, d.num("damage")), 1e-3, "the chained one blows up at Hel's feet");
+            near(h, hp[2] - p3.getHealth(), scaled(h, d.num("damage")), 1e-3, "inside the circle is struck");
+            h.assertTrue(p2.getHealth() == hp[1], "off the line · out of the circle: safe");
+            LOG.info("[hel-test] OK dead chain: the line chains · drags · the circle blasts {} · off the line safe", d.num("damage"));
+            RpgNidhoggTests.finish(h, level, a, hold, p1, p2, p3);
+        });
+    }
+
+    /**
+     * 2026-12-24 헬헤임의 장막: 헬이 가운데 옆으로 → 필드 가장자리 장막 (BossCurtain) → 카운트 뒤 time 틱 동안 가운데 금빛 원 (safe) 까지 조여 듦 — 장막이 지나간 사람은 1,300
+     * (한 번), 원 안은 무사 · 끝나면 장막이 내려감
+     */
+    @GameTest(environment = "mmorpg:hel", maxTicks = 500)
+    public void helVeilCloses(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 14, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 15);
+        RpgNidhoggTests.put(p2, a, 0, -3);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        Obj d = def().obj("veil");
+        int total = (int) d.num("jump") + (int) d.num("windup");
+        int time = (int) d.num("time");
+        float[] hp = new float[2];
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc, true);
+            BossHel.setBody(enc, c.x, c.z - 6, SOUTH);
+            hp[0] = ready(p1, a, 0, 15);
+            hp[1] = ready(p2, a, 0, -3);
+            unpause(enc);
+            h.assertTrue(BossHel.veilAt(enc, 0.0), "veil starts");
+        });
+        h.runAfterDelay(ARRIVED + 10, () -> h.assertTrue(BossHel.mem(enc).curtain != null && BossHel.mem(enc).lastVeil != null, "the curtain rises at the edge"));
+        h.runAfterDelay(ARRIVED + total - 1, () -> h.assertTrue(p1.getHealth() == hp[0], "not hit before the curtain closes in"));
+        h.runAfterDelay(ARRIVED + total + time + 3, () -> {
+            near(h, hp[0] - p1.getHealth(), scaled(h, d.num("damage")), 1e-3, "the closing curtain passes over the one outside (once)");
+            h.assertTrue(p2.getHealth() == hp[1], "inside the golden circle: safe");
+        });
+        h.runAfterDelay(ARRIVED + total + time + 10, () -> {
+            h.assertTrue(BossHel.mem(enc).curtain == null, "the curtain drops");
+            LOG.info("[hel-test] OK veil: the curtain closes {} ticks to the golden circle {} · {} once outside · inside safe", time, d.num("safe"), d.num("damage"));
+            RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+        });
+    }
+
     /** 안개 걸음: 사라짐 (안 보임 · 무적) → 대상 (가장 가까운 사람이 아닌 쪽) 의 등 뒤 3칸 → 죽음의 손톱 1,300 */
     @GameTest(environment = "mmorpg:hel", maxTicks = 500)
     public void helMistStep(GameTestHelper h) {
