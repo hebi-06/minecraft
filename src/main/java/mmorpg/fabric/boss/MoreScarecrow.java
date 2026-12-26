@@ -222,7 +222,7 @@ public final class MoreScarecrow implements BossMore.Add {
     static final double BLADE_OFF = 0.35;
 
     /** 자바 가로 각도 (도) → 바라보는 쪽의 애드온 각 (라디안 — BossKit.yawOfAng 의 반대) */
-    static double angOfYaw(float yaw) {
+    static double angOfYaw(double yaw) {
         double r = Math.toRadians(yaw);
         return Math.atan2(Math.cos(r), -Math.sin(r));
     }

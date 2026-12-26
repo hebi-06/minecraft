@@ -3350,9 +3350,13 @@ final class VanillaProbe {
         // 2026-12-23 필드 넓히기 뒤: 카메라 (사람 뒤 11칸) 가 결계 벽 (반지름 R) 안에 오게 R × 0.55 → 0.4
         double dz = trial ? Math.min(7, R * 0.35) : Math.min(14, R * 0.4);
         // 2026-12-19 포르티아: 사람 크기 신은 카메라를 더 가깝고 낮게 (멀면 화면에서 작음)
-        double camDist = trial ? 7.5 : 11.0;
-        double camLook = trial ? 4.0 : 4.0;
-        double camUp = trial ? 4.6 : 6.5;
+        // 2026-12-26 아주 큰 보스 (수르트 키 약 33칸): 카메라를 높이 · 조금 멀리 · 몸 가운데를 보게 (CI 51941232250 수르트 영상이 거의 다리만 보였음)
+        mmorpg.core.Obj bdef = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key);
+        double bh = bdef != null && bdef.listOrNull("box") != null ? mmorpg.fabric.boss.BossKit.bossSize(bdef).height() : 0;
+        double big = !trial && bh > 16 ? bh - 16 : 0;
+        double camDist = trial ? 7.5 : big > 0 ? Math.min(R * 0.45, 11.0 + big * 0.4) : 11.0;
+        double camLook = 4.0 + big * 0.45;
+        double camUp = trial ? 4.6 : 6.5 + big * 0.65;
         p.getAbilities().flying = false;
         p.getAbilities().mayfly = false;
         p.onUpdateAbilities();
