@@ -266,11 +266,13 @@ public final class RpgArtifactGallery implements FabricClientGameTest {
     private void craft(ClientGameTestContext ctx, TestServerContext server, TestServerConnection conn) {
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
-            Wallet.set(sp, Economy.Kind.SILVER, 120);
+            // 2026-12-26 실버 단위 · 재료 × 2 (SilverScale): 희귀 반지 비용을 설정에서 읽어 꼭 맞게 줌 (예전: 실버 120 · 게 10 · 유충 8 고정 — 재료가 모자랐음)
+            Artifacts.Cost rc = Artifacts.cost("rare");
+            Wallet.set(sp, Economy.Kind.SILVER, Math.max(120, rc.silver() + 40));
             Wallet.set(sp, Economy.Kind.GOLD, 4);
-            sp.getInventory().setItem(30, new ItemStack(Icon.itemById("rpg:loot_crab"), 10));
-            sp.getInventory().setItem(31, new ItemStack(Icon.itemById("rpg:loot_worm_larva"), 8));
-            sp.getInventory().setItem(32, new ItemStack(Icon.itemById("rpg:loot_troll"), 5));
+            int slot = 30;
+            for (java.util.Map.Entry<String, Integer> e : rc.items().entrySet()) sp.getInventory().setItem(slot++, new ItemStack(Icon.itemById(e.getKey()), Math.min(64, e.getValue())));
+            sp.getInventory().setItem(slot, new ItemStack(Icon.itemById("rpg:loot_troll"), 5));
             Forms.close(sp);
             Smith.openCraftPage(sp, Smith.artifactPageIndex());
         });
