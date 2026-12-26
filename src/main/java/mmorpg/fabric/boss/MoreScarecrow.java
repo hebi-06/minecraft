@@ -230,10 +230,15 @@ public final class MoreScarecrow implements BossMore.Add {
     /** 바퀴 i 의 예고: 바깥 고리 (날 — 붉게 채움) · 안쪽 (자루 — 옅게) · 바깥 테 */
     static void spinMarks(ServerLevel dim, Spin S, int i, int ticks) {
         double R = S.outer[Math.min(S.outer.length - 1, i)];
-        BossMore.ringMarks(dim, S.c, S.inner, R, ticks, BLOOD);
-        BossKit.disc(dim, S.c, S.inner, ticks, EMBER, Opt.of("alpha", 0.5));
-        BossKit.disc(dim, S.c, R + 0.15, ticks, RED, Opt.of("fill", false, "alpha", 0.95));
+        // 밀밭 위로 띄움 (CI 51949660782 영상: 땅 높이 예고가 다 자란 밀에 가려 길에서만 보였음)
+        Vec3 c = up(S.c, MARK_LIFT);
+        BossMore.ringMarks(dim, c, S.inner, R, ticks, BLOOD);
+        BossKit.disc(dim, c, S.inner, ticks, EMBER, Opt.of("alpha", 0.5));
+        BossMore.boldRing(dim, c, R + 0.15, ticks, RED, 0.95);
     }
+
+    /** 회전 베기 예고 높이 (다 자란 밀 위) */
+    static final double MARK_LIFT = 0.9;
 
     static void spinStart(Bosses.Unit u, Spin S, int i, long now) {
         S.pass = i;
