@@ -51,7 +51,8 @@ public final class BossSky {
     /** 어두워질 때 앞으로 흐르는 가장 긴 몫 (아침 4000 부터는 해가 지며) · 밝아질 때 (3/4 하루까지) */
     static final long FORWARD_START = 14000L, FORWARD_END = 18000L;
 
-    private record Want(long target, long until, long start) {}
+    /** from = 흐름을 시작할 하루 시각 (−1 = 진짜 시각에서 — 2026-12-26 싸우는 중 목표가 바뀌면 지난 목표에서: CI 51916792768 영상 — 핏빛 달로 바뀔 때 낮이 3초 비침) */
+    private record Want(long target, long until, long start, long from) {}
 
     private record Release(long target, long start) {}
 
@@ -116,12 +117,13 @@ public final class BossSky {
         UUID id = p.getUUID();
         Want before = WANT.get(id);
         if (before != null && before.target() == dayTime) {
-            WANT.put(id, new Want(dayTime, now + KEEP, before.start()));
+            WANT.put(id, new Want(dayTime, now + KEEP, before.start(), before.from()));
             return true;
         }
-        // 새로 (밝아지던 중이면 거기서 다시 어두워짐 — 흐름은 진짜 시각에서 셈)
+        // 싸우는 중 목표가 바뀜 (보이던 하늘이 있음) → 지난 목표에서 새 목표로 흐름. 새로 (밝아지던 중이면 거기서 다시 어두워짐) → 진짜 시각에서 셈
+        long from = before != null && before.until() >= now ? Math.floorMod(before.target(), DAY) : -1;
         RELEASE.remove(id);
-        WANT.put(id, new Want(dayTime, now + KEEP, now));
+        WANT.put(id, new Want(dayTime, now + KEEP, now, from));
         send(p);
         return true;
     }
@@ -393,13 +395,16 @@ public final class BossSky {
         boolean frozen = false;
         long day0 = Math.floorMod(cur, DAY);
         if (w != null) {
-            // 앞으로 (해가 짐 — 노을에서 천천히) — 너무 멀면 (밤에 싸우기 시작 등) 뒤로 조금
-            long go = ahead > FORWARD_START ? ahead - DAY : ahead;
+            // 앞으로 (해가 짐 — 노을에서 천천히) — 너무 멀면 (밤에 싸우기 시작 등) 뒤로 조금. 목표가 바뀌었으면 지난 목표 (from) 에서
+            long base = w.from() >= 0 ? w.from() : day0;
+            long off = Math.floorMod(base - day0, DAY);
+            long ahead2 = Math.floorMod(target - base, DAY);
+            long go = ahead2 > FORWARD_START ? ahead2 - DAY : ahead2;
             double k = (now - w.start()) / (double) START;
-            double at = along(day0, go, ease(k));
-            shown = cur + at;
+            double at = along(base, go, ease(k));
+            shown = cur + off + at;
             frozen = k >= 1;
-            speed = frozen ? 0 : rate + (along(day0, go, ease(k + 1.0 / START)) - at);
+            speed = frozen ? 0 : rate + (along(base, go, ease(k + 1.0 / START)) - at);
         } else {
             // 앞으로 (날이 밝음 — 해 뜰 녘에서 천천히) — 거의 하루를 돌아야 하면 뒤로
             long back = ahead == 0 ? 0 : DAY - ahead;

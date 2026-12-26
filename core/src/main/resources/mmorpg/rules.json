@@ -4367,6 +4367,50 @@
         "cd": 0.7,
         "move": 1.25
       },
+      "more": {
+        "stars": {
+          "every": [
+            760,
+            880
+          ],
+          "first": 520,
+          "dusk": 30,
+          "show": 24,
+          "windup": 40,
+          "gap": 50,
+          "height": 22,
+          "scale": 0.86,
+          "radius": 3,
+          "width": 1.8,
+          "damage": 22,
+          "poison": 60
+        },
+        "venoms": {
+          "every": [
+            620,
+            720
+          ],
+          "first": 300,
+          "spray": 12,
+          "fly": 10,
+          "time": 130,
+          "time2": 100,
+          "pair": 2.6,
+          "near": 2.4,
+          "blast": 3.6,
+          "damage": 20,
+          "poison": 60
+        },
+        "stage": {
+          "phase": 0.5,
+          "sunDist": 54,
+          "sunHeight": 34,
+          "sunSize": 16,
+          "vultures": 6,
+          "ring": 16,
+          "birdHeight": 18
+        }
+      },
       "loot": {
         "cubes": [
           3,
@@ -4723,6 +4767,69 @@
         "swing": "mob.squid.ambient",
         "hit": "mob.guardian.hit",
         "death": "mob.elderguardian.death"
+      },
+      "more": {
+        "embrace": {
+          "every": [
+            780,
+            900
+          ],
+          "first": 520,
+          "scale": 2.7,
+          "base": 2.2,
+          "inner": 5,
+          "waves": 5,
+          "waves2": 6,
+          "flip": 3,
+          "windup": 26,
+          "windup2": 22,
+          "period": 34,
+          "period2": 28,
+          "lead": 44,
+          "damage": 30,
+          "slow": 30,
+          "knock": 0.6
+        },
+        "deluge": {
+          "every": [
+            880,
+            1000
+          ],
+          "first": 300,
+          "rise": 50,
+          "drain": 40,
+          "level": 3.4,
+          "time": 200,
+          "time2": 240,
+          "breath": 70,
+          "breath2": 58,
+          "drown": 14,
+          "drownEvery": 10,
+          "pad": 1.7,
+          "respawn": 30,
+          "respawn2": 40,
+          "life": 140,
+          "spread": 9
+        },
+        "stage": {
+          "phase": 0.5,
+          "sky": 13600,
+          "rain": 1,
+          "thunder": 0.6,
+          "thunder2": 1,
+          "bolt": [
+            70,
+            130
+          ],
+          "bolt2": [
+            36,
+            70
+          ],
+          "shipDist": 74,
+          "shipDist2": 52,
+          "shipHeight": 5,
+          "shipSize": 26
+        }
       }
     },
     "great_worm": {

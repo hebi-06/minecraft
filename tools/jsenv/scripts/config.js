@@ -1316,6 +1316,20 @@ export const BOSSES = {
     ],
     symbiosis: { distance: 7, cut: 0.6 },
     enrage: { damage: 1.4, cd: 0.7, move: 1.25 },
+    // 2026-12-26 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — boss.MoreScorpions · BossMore):
+    // - 전갈자리 별비 (stars — 큰 광역기): 두 전갈이 집게 · 꼬리를 하늘로 (skyward) → 밤이 내림 (dusk 틱) → 하늘에 전갈자리 별 열넷이 하나씩 (show 틱 · 높이 height) ·
+    //   줄로 이어지고 땅에 비침 (필드 반지름 × scale — 별 = 원 radius · 별 사이 = 줄 폭 width) → windup 틱 뒤 별이 떨어짐: 피해 damage + 독 poison 틱.
+    //   돌아간 · 뒤집힌 별자리가 gap 틱마다 둘 (2페이즈 셋)
+    // - 두 독의 중화 (venoms — 규칙 있는 기믹): 두 전갈이 독을 뿌림 (spray 틱 · fly 틱 날아감) → 사람마다 노란 독 (사막) · 붉은 독 (바위) 을 번갈아 (한 마리가 쓰러졌으면
+    //   남은 마리가 풀 수 있는 색만). 다른 색끼리 pair 칸 안에 붙거나 다른 색 전갈 몸 곁 (near 칸) 에 가면 풀림. time 틱 (2페이즈 time2) 이 지나면 터짐 —
+    //   blast 칸 안 모두 damage + 독 poison (같은 색끼리 붙어 있으면 둘 다 터져 두 번 맞음)
+    // - 싸움터 (stage): 이글거리는 해 (sunDist · sunHeight · sunSize) · 하늘을 도는 독수리 (vultures · ring · birdHeight) · 가장자리 모래 회오리.
+    //   체력 phase 아래 (두 마리 평균): 붉은 해 · 모래 바람 · 독수리가 낮게
+    more: {
+      stars: { every: [760, 880], first: 520, dusk: 30, show: 24, windup: 40, gap: 50, height: 22, scale: 0.86, radius: 3.0, width: 1.8, damage: 22, poison: 60 },
+      venoms: { every: [620, 720], first: 300, spray: 12, fly: 10, time: 130, time2: 100, pair: 2.6, near: 2.4, blast: 3.6, damage: 20, poison: 60 },
+      stage: { phase: 0.5, sunDist: 54, sunHeight: 34, sunSize: 16, vultures: 6, ring: 16, birdHeight: 18 },
+    },
     loot: {
       // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
       cubes: [3, 4],
@@ -1380,6 +1394,23 @@ export const BOSSES = {
       kraken_ink: [2, 3, 0.25], kraken_eye: [2, 3, 0.25],
     },
     sounds: { summon: "mob.elderguardian.curse", roar: "mob.elderguardian.idle", swing: "mob.squid.ambient", hit: "mob.guardian.hit", death: "mob.elderguardian.death" },
+    // 2026-12-26 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — boss.BossMore · MoreKraken):
+    // - 여덟 팔의 포옹 (embrace — 필드를 덮는 큰 광역기): 크라켄이 팔을 활짝 폄 (새 동작 embrace) → 필드 가장자리 여덟 곳에서 거대한 촉수 (크기 scale 배) 가 솟음 →
+    //   물결 waves 번 (2페이즈 waves2): 들린 촉수 하나만 남기고 일곱이 가운데 쪽으로 내려침 (새 소품 동작 smash) — 들린 촉수 쪽 부채꼴 (45°, 가운데에서 inner 칸 밖) 만 안전.
+    //   들린 자리는 물결마다 한 칸씩 돎 (2페이즈는 flip 번째 물결에서 반대로). 예고 windup 틱 (2페이즈 windup2) · 물결 사이 period 틱 (period2) · 피해 damage + 느려짐 slow
+    // - 숨 참기 (deluge — 규칙 있는 기믹): 크라켄이 바다를 부름 (새 동작 deluge) → rise 틱 동안 물이 머리 위 (level 칸) 까지 차오름 → time 틱 (2페이즈 time2) 동안 물속:
+    //   숨 breath 틱 (2페이즈 breath2 — 화면의 공기 방울) 이 줄고, 다 떨어지면 drownEvery 틱마다 drown 피해. 공기 방울 기둥 (사람 수 + 1, 2페이즈는 사람 수 — 적어도 2)
+    //   pad 칸 안에 들어가면 숨이 가득 차고 그 기둥은 터짐 → respawn 틱 뒤 다른 곳 (spread 칸 넘게 떨어진 곳) 에 새 기둥. 쓰지 않은 기둥도 life 틱 뒤 옮겨감
+    // - 싸움터 (stage): 폭풍 (싸우는 사람에게만 — 비 · 천둥 하늘 · 해 질 녘 sky), 필드 밖에 번개 (bolt 틱마다), 수평선의 유령선 (shipDist · shipSize).
+    //   체력 phase 아래: 큰 폭풍 (번개 bolt2) · 유령선이 다가옴 (shipDist2) · 물보라
+    more: {
+      embrace: { every: [780, 900], first: 520, scale: 2.7, base: 2.2, inner: 5.0, waves: 5, waves2: 6, flip: 3, windup: 26, windup2: 22, period: 34, period2: 28,
+        lead: 44, damage: 30, slow: 30, knock: 0.6 },
+      deluge: { every: [880, 1000], first: 300, rise: 50, drain: 40, level: 3.4, time: 200, time2: 240, breath: 70, breath2: 58, drown: 14, drownEvery: 10,
+        pad: 1.7, respawn: 30, respawn2: 40, life: 140, spread: 9 },
+      stage: { phase: 0.5, sky: 13600, rain: 1.0, thunder: 0.6, thunder2: 1.0, bolt: [70, 130], bolt2: [36, 70], shipDist: 74, shipDist2: 52, shipHeight: 5,
+        shipSize: 26 },
+    },
   },
   // 거대 웜 (v2.1.0, Lv.25): 심층의 신전의 굴(가운데 + 대각선 넷)에 박혀 있고, 땅속으로 굴을 옮겨 다님 (땅속에 있는 동안 무적)
   // - 바닥이 3×3칸 체크무늬 (어두운 칸·밝은 칸): 대지 분출이 한쪽 칸씩 번갈아 솟음

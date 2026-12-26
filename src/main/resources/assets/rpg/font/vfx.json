@@ -17724,6 +17724,33 @@
    "chars": [
     "󲔅󲔆"
    ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_ship.png",
+   "height": 56,
+   "ascent": 26,
+   "chars": [
+    "󲔇󲔈"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_bubble.png",
+   "height": 56,
+   "ascent": 26,
+   "chars": [
+    "󲔉󲔊"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_sea.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲔋󲔌"
+   ]
   }
  ]
 }

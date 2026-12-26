@@ -6,6 +6,7 @@
 - crowsit (64 · 2): 머리 위 · 토템 위에 앉은 까마귀 (앞모습 — 0 고개 · 1 날개를 반쯤 펴고 깍)
 - star (64 · 4): 반짝이는 별 (흰 — 물들임: 전갈자리) · sun (128 · 2): 이글거리는 해 (흰 — 물들임) · vulture (64 · 4): 아래에서 본 나는 독수리 ·
   drop (48 × 64 · 2): 머리 위 독 방울 표식 (흰 — 물들임: 사막 노랑 · 바위 붉음)
+- ship (96 × 72 · 2): 폭풍 너머 유령선 (미리 칠함) · bubble (32 · 2): 공기 방울 (흰 — 물들임) · sea (128 · 2): 차오른 바다의 물낯 (흰 — 물들임, 필드에 눕힘)
 
   cd tools && python3 -m jobvfx.bossmore --preview 폴더
 """
@@ -223,12 +224,123 @@ def drop_frames():
     return out
 
 
+# ------------------------------------------------------------------ 크라켄 (가라앉은 신전): 유령선 · 공기 방울 · 차오른 바다
+
+GH_HULL = (26, 34, 40)
+GH_RIM = (120, 230, 190)
+GH_SAIL = (176, 214, 200)
+GH_LAMP = (190, 255, 150)
+
+
+def ship_frames():
+    """유령선 (옆모습 — 폭풍 너머 수평선): 검푸른 배 몸 · 연둣빛 테 · 찢긴 돛 셋 (반투명) · 돛대 · 초록 등불 · 물안개. 2 칸 (돛 펄럭 · 등불 깜빡)"""
+    out = []
+    W, H = 96, 72
+    for f in range(2):
+        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        wl = 56  # 물 높이
+        # 배 몸 (뱃머리 왼쪽 · 높은 고물 오른쪽)
+        hull = [(6, wl - 13), (14, wl - 10), (64, wl - 11), (72, wl - 21), (90, wl - 23), (90, wl - 13), (84, wl - 1), (22, wl + 1), (10, wl - 6)]
+        d.polygon(hull, fill=GH_HULL + (240,))
+        d.line(hull + [hull[0]], fill=GH_RIM + (255,))
+        # 뱃전 무늬 · 포문 (등불빛) · 고물 창
+        d.line([(14, wl - 7), (84, wl - 9)], fill=(60, 110, 100, 255))
+        for k, x in enumerate(range(22, 70, 8)):
+            on = (k + f) % 3 != 0
+            d.rectangle([x, wl - 5, x + 2, wl - 3], fill=(GH_LAMP + (255,)) if on else (70, 120, 90, 255))
+        for k, x in enumerate((76, 80, 84)):
+            d.rectangle([x, wl - 18, x + 2, wl - 15], fill=GH_LAMP + (255,) if (k + f) % 2 == 0 else (90, 150, 110, 255))
+        # 돛대 셋 · 활대
+        masts = [(30, 12), (52, 6), (72, 16)]
+        for mx, top in masts:
+            d.line([(mx, wl - 8), (mx, top)], fill=(40, 52, 58, 255), width=2)
+            d.line([(mx, top), (mx, top - 2)], fill=GH_RIM + (255,))
+        # 찢긴 돛 (펄럭 — 칸마다 아래 끝이 흔들림)
+        for i, (mx, top) in enumerate(masts):
+            w = 9 if i != 1 else 11
+            h = (wl - 14 - top) * 0.8
+            sway = (2 if (f + i) % 2 else -1)
+            pts = [(mx - w, top + 3), (mx + w, top + 3), (mx + w + sway, top + 3 + h * 0.55), (mx + w - 2 + sway, top + 3 + h),
+                   (mx + 3 + sway, top + 3 + h - 4), (mx + sway, top + 3 + h), (mx - 4 + sway, top + 3 + h - 3), (mx - w + sway, top + 3 + h * 0.8)]
+            d.polygon(pts, fill=GH_SAIL + (150,))
+            d.line(pts + [pts[0]], fill=GH_RIM + (200,))
+            # 찢긴 구멍
+            d.ellipse([mx - 3, top + 3 + h * 0.35, mx + 1, top + 3 + h * 0.35 + 3], fill=(0, 0, 0, 0))
+            d.line([(mx - w, top + 3), (mx + w, top + 3)], fill=(40, 52, 58, 255), width=2)
+        # 뱃머리 기움 돛대 · 깃발
+        d.line([(12, wl - 8), (2, wl - 16)], fill=(40, 52, 58, 255), width=2)
+        flag = [(52, 6), (60 + (1 if f else 0), 4), (58, 8), (62 - (1 if f else 0), 10), (52, 10)]
+        d.polygon(flag, fill=GH_RIM + (200,))
+        # 고물 등불 (빛무리)
+        lx, ly = 88, wl - 26
+        glow = 3 if f == 0 else 4
+        d.ellipse([lx - glow - 2, ly - glow - 2, lx + glow + 2, ly + glow + 2], fill=GH_LAMP + (70,))
+        d.ellipse([lx - 1, ly - 1, lx + 1, ly + 1], fill=(240, 255, 220, 255))
+        # 물안개 (물 높이 둘레)
+        for k in range(14):
+            x0 = 2 + k * 7 + (f * 3)
+            d.ellipse([x0, wl - 3, x0 + 12, wl + 4], fill=(150, 210, 190, 46))
+        out.append(im)
+    return out
+
+
+def bubble_frames():
+    """공기 방울 (흰 — 물들임): 테 · 빛점 · 옅은 속 · 2 칸 (출렁 — 납작)"""
+    out = []
+    n = 32
+    y, x = np.mgrid[0:n, 0:n].astype(float)
+    cx = cy = (n - 1) / 2
+    for f in range(2):
+        sx, sy = (1.0, 1.0) if f == 0 else (1.08, 0.92)
+        r = np.hypot((x - cx) / sx, (y - cy) / sy)
+        R = 12.5
+        rim = ((r > R - 2.2) & (r <= R)).astype(float) * 0.95
+        body = (r <= R - 2.2).astype(float) * 0.22
+        hl = (np.hypot(x - cx + 4.5, y - cy + 4.5) < 2.6).astype(float)
+        hl2 = (np.hypot(x - cx + 1.5, y - cy + 6.8) < 1.2).astype(float) * 0.9
+        a = np.clip(np.maximum.reduce([rim, body, hl, hl2]), 0, 1)
+        a = np.round(a * 5) / 5
+        img = np.stack([np.ones_like(a), np.ones_like(a), np.ones_like(a), a], -1)
+        out.append(Image.fromarray((img * 255 + 0.5).astype(np.uint8), "RGBA"))
+    return out
+
+
+def sea_frames():
+    """차오른 바다의 물낯 (흰 — 물들임: 서버가 바닷빛으로 · 필드에 눕힘 — 위 · 아래에서 봄): 둥근 판 (속 옅게 · 일렁이는 빛 무늬) · 가장자리 물거품 테 · 2 칸"""
+    out = []
+    n = 128
+    y, x = np.mgrid[0:n, 0:n].astype(float)
+    cx = cy = (n - 1) / 2
+    r = np.hypot(x - cx, y - cy)
+    R = 62.0
+    th = np.arctan2(y - cy, x - cx)
+    for f in range(2):
+        ph = f * math.pi
+        # 빛 무늬 (물결 셋이 겹친 그물 — 밝은 줄)
+        w1 = np.sin(x * 0.21 + y * 0.07 + ph) + np.sin(x * -0.09 + y * 0.23 + ph * 0.7) + np.sin((x + y) * 0.13 - ph * 1.3)
+        caustic = np.clip((np.abs(w1) < 0.42).astype(float), 0, 1)
+        a = np.where(r <= R, 0.5 + 0.22 * caustic, 0)
+        v = np.where(r <= R, 0.72 + 0.28 * caustic, 1.0)
+        # 가장자리 물거품 테 (흔들리는 테)
+        edge = R - 3 + 1.2 * np.sin(th * 9 + ph)
+        foam = (r > edge) & (r <= R)
+        a = np.where(foam, 0.92, a)
+        v = np.where(foam, 1.0, v)
+        a = np.round(a * 6) / 6
+        v = np.round(v * 6) / 6
+        img = np.stack([v, v, v, a], -1)
+        out.append(Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA"))
+    return out
+
+
 # ------------------------------------------------------------------ 목록
 
 FRAMES = {"moon": lambda: [moon_frame()], "crow": crow_frames, "crowsit": crowsit_frames, "star": star_frames, "sun": sun_frames, "vulture": vulture_frames,
-          "drop": drop_frames}
+          "drop": drop_frames, "ship": ship_frames, "bubble": bubble_frames, "sea": sea_frames}
 # 이름 → 미리 칠한 그림인지 (False = 흰 그림 · 서버가 물들임)
-COLORED = {"moon": False, "crow": True, "crowsit": True, "star": False, "sun": False, "vulture": True, "drop": False}
+COLORED = {"moon": False, "crow": True, "crowsit": True, "star": False, "sun": False, "vulture": True, "drop": False, "ship": True, "bubble": False,
+           "sea": False}
 
 
 def sprites():

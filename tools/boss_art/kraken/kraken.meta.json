@@ -1792,6 +1792,16 @@
    "loop": null,
    "from": "new"
   },
+  "embrace": {
+   "length": 2.6,
+   "loop": null,
+   "from": "new"
+  },
+  "deluge": {
+   "length": 2,
+   "loop": true,
+   "from": "new"
+  },
   "stagger": {
    "length": 6,
    "loop": null,

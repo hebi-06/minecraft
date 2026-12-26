@@ -151,6 +151,43 @@ export default function (K, mob) {
     out.spin = act2(K, 6.5, B);
   }
 
+  // ── 2026-12-26 여덟 팔의 포옹 (2.6초 — 사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘") ─────────
+  // 0~0.5 몸을 높이 들며 촉수 여덟을 활짝 펼침 (뿌리가 바깥으로 · 끝이 들림 — 필드 가장자리에 솟는 거대한 촉수를 부름) → 0.5~1.8 펼친 채 일렁임 →
+  // 1.8~2.2 촉수를 안으로 감아 끌어안음 (끝이 몸 쪽으로 말림) → 2.6 제자리
+  {
+    const SPREAD = n => ({ h: RISE[n].h + (n <= 2 ? 18 : 10), E: RISE[n].E.map((e, k) => e + k * 0.8), Lt: RISE[n].Lt.map((l, k) => l - k * 2.5) });
+    const HUG = n => ({ h: REST[n].h - (n <= 2 ? 16 : 8), E: RISE[n].E.map((e, k) => e - k * 1.5), Lt: REST[n].Lt.map((l, k) => l + k * 6) });
+    const shape = n => (t, side) => {
+      if (t <= 0.5) return mixShape(REST[n], SPREAD(n), io(t / 0.5));
+      if (t <= 1.8) { const S = SPREAD(n), w = Math.sin((t - 0.5) * 7 + n * 1.3 + (side === 'right' ? 0 : 1.7)); return { ...S, E: S.E.map((e, k) => e + w * k * 0.6), Lt: S.Lt.map((l, k) => l + w * k * 0.4) }; }
+      if (t <= 2.2) return mixShape(SPREAD(n), HUG(n), hitE((t - 1.8) / 0.4));
+      return mixShape(HUG(n), REST[n], io((t - 2.2) / 0.4));
+    };
+    const B = {
+      body: { r: [[0, Z], [0.5, [-10, 0, 0], 'io'], [1.8, [-8, 0, 0], 'lin'], [2.2, [8, 0, 0], 'hit'], [2.6, Z, 'io']],
+        p: [[0, Z], [0.5, [0, 8, 0], 'io'], [1.8, [0, 7, 0], 'lin'], [2.2, [0, -2, -3], 'hit'], [2.6, Z, 'io']] },
+      mantle: { r: [[0, Z], [0.5, [-12, 0, 0], 'io'], [1.8, [-10, 0, 0], 'lin'], [2.2, [10, 0, 0], 'out'], [2.6, Z, 'io']] },
+      beak: { r: [[0, Z], [0.5, [30, 0, 0], 'io'], [1.8, [28, 0, 0], 'lin'], [2.2, [-2, 0, 0], 'hit'], [2.6, Z, 'io']] },
+    };
+    for (let n = 1; n <= 4; n++) Object.assign(B, armTrack(n, 2.6, shape(n)));
+    out.embrace = act2(K, 2.6, B);
+  }
+
+  // ── 2026-12-26 숨 참기 (반복 2.0초): 몸을 세우고 외투막을 부풀려 촉수를 모두 하늘로 들어 물결치듯 휘저음 (바다를 부름) · 부리를 벌림 ─────────
+  {
+    const shape = n => (t, side) => {
+      const S = RISE[n], w = Math.sin(t * Math.PI + n * 0.9 + (side === 'right' ? 0 : 1.2));
+      return { h: S.h + w * 6, E: S.E.map((e, k) => e + 6 + w * k * 0.9), Lt: S.Lt.map((l, k) => l + w * k * 0.8) };
+    };
+    const B = {
+      body: { r: [[0, [-8, 0, 0]], [1.0, [-6, 0, 2], 'io'], [2.0, [-8, 0, 0], 'io']], p: [[0, [0, 6, 0]], [1.0, [0, 7, 0], 'io'], [2.0, [0, 6, 0], 'io']] },
+      mantle: { r: [[0, [-14, 0, 0]], [1.0, [-10, 0, 3], 'io'], [2.0, [-14, 0, 0], 'io']] },
+      beak: { r: [[0, [26, 0, 0]], [1.0, [32, 0, 0], 'io'], [2.0, [26, 0, 0], 'io']] },
+    };
+    for (let n = 1; n <= 4; n++) Object.assign(B, armTrack(n, 2.0, shape(n)));
+    out.deluge = { ...act2(K, 2.0, B), loop: true };
+  }
+
   // ── 그로기 (6.0초): 몸이 앞으로 주저앉고 외투막이 처짐 · 눈꺼풀이 반쯤 감김 · 부리가 벌어진 채 · 솟은 촉수가 늘어짐 → 비틀비틀 → 5.2~6.0 추스름 ──
   {
     const wob = (a, ph = 0) => [[0, Z], [0.5, [a[0], 0, a[2]], 'out'], ...[1.4, 2.3, 3.2, 4.1, 5.0].map((t, i) => [t, [a[0] - (i % 2) * 1.5, 0, (i % 2 ? 1 : -1) * a[2] * (ph ? -1 : 1)], 'io']), [5.3, [a[0], 0, 0], 'io'], [6.0, Z, 'io']];
@@ -282,6 +319,10 @@ export function props(K, mob) {
     { spin: { r: [[0, Z], [1.0, [0, -40, 0], 'io'], [1.2, [0, -45, 0], 'io']] } })), loop: 'hold_on_last_frame' };
   anims.whip = K.act(0.6, track(0.6, t => ({ E: t < 0.12 ? lerp(BACK, LOW, hitE(t / 0.12)) : t < 0.42 ? LOW : lerp(LOW, PE, io((t - 0.42) / 0.18)) }),
     { spin: { r: [[0, [0, -45, 0]], [0.12, [0, 0, 0], 'hit'], [0.42, [0, 360, 0], 'lin'], [0.6, [0, 360, 0], 'lin']] } }));
+  // 2026-12-26 내려치기 (1.3초, 0.70초 타격 — 여덟 팔의 포옹: 필드 가장자리의 거대한 촉수가 가운데 쪽으로 쓰러지듯 내려침): 뒤로 젖혀 감아올림 → 앞 (크라켄 쪽)
+  //   으로 땅에 누움 → 누운 채 꿈틀 → 1.3 다시 섬
+  anims.smash = K.act(1.3, track(1.3, t => ({ E: t < 0.4 ? lerp(PE, BACK, io(t / 0.4)) : t < 0.7 ? lerp(BACK, DOWN, hitE((t - 0.4) / 0.3)) : t < 1.0
+      ? DOWN.map((e, k) => e + Math.sin(t * 30 + k) * (k * 0.4)) : lerp(DOWN, PE, io((t - 1.0) / 0.3)) })));
   anims.sink = { ...K.act(0.9, track(0.9, t => ({ E: lerp(PE, CURL, io(t / 0.7)) }), { root: { p: [[0, Z], [0.15, [0, 4, 0], 'io'], [0.9, [0, -120, 0], 'in']] } })), loop: 'hold_on_last_frame' };
   anims.die = { ...K.act(1.0, track(1.0, t => ({ E: t < 0.45 ? PE.map((e, k) => e + Math.sin(t * 40 + k) * (4 + k)) : lerp(PE, DOWN, io((t - 0.45) / 0.55)), L: Array.from({ length: 12 }, (_, k) => (t > 0.45 ? io((t - 0.45) / 0.55) : 0) * k * 3) })),
     { spin: { r: [[0, Z], [0.45, [0, 10, 0], 'io'], [1.0, [0, 25, 0], 'io']] } }), loop: 'hold_on_last_frame' };

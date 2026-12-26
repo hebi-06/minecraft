@@ -17810,6 +17810,28 @@
     0.015625,
     0.015625
    ]
+  },
+  "bm_ship": {
+   "chars": "󲔇󲔈",
+   "frames": 2,
+   "aspect": 1.3333,
+   "colored": true,
+   "crop": [
+    0.0,
+    0.048611
+   ]
+  },
+  "bm_bubble": {
+   "chars": "󲔉󲔊",
+   "frames": 2,
+   "aspect": 1.0,
+   "colored": false
+  },
+  "bm_sea": {
+   "chars": "󲔋󲔌",
+   "frames": 2,
+   "aspect": 1.0,
+   "colored": false
   }
  }
 }
