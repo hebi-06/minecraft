@@ -567,7 +567,8 @@ public final class RpgMonsterTests {
         HuntZones.Zone own = new HuntZones.Zone("own", "gulon", 10, "minecraft:overworld", 0, 64, 0);
         h.assertTrue(Math.abs(HuntZones.spreadOf(own) - 10.8) < 1e-9 && HuntZones.spread(2) == 6 && HuntZones.spread(30) == 11, "spread " + HuntZones.spreadOf(own));
         h.assertTrue(HuntZones.homeOf(own) == 13 && HuntZones.homeOf(new HuntZones.Zone("small", "gulon", 2, "minecraft:overworld", 0, 64, 0)) == 10, "home " + HuntZones.homeOf(own));
-        h.assertTrue(HuntZones.respawn == 40, "respawn " + HuntZones.respawn);
+        // 규칙의 값 (HuntZones.respawn 은 같은 때 도는 사냥터 시험이 잠깐 20 으로 바꿈 — CI 51869996312 에서 그 사이에 읽혀 깨짐)
+        h.assertTrue((int) mmorpg.core.Rules.get().obj("HUNT_ZONE").num("respawn") == 40, "respawn " + mmorpg.core.Rules.get().obj("HUNT_ZONE").num("respawn"));
         // 섬 맵 사냥터 (14 · 이야기 11) 가 끝에 막히지 않게 (CI 51706528432 사진첩: 예전 끝 8 에 막혀 8/8)
         h.assertTrue(HuntZones.maxCount() >= 14, "max count " + HuntZones.maxCount());
         ok("hunt zone crowd: village 14 · +3 per extra player (23) · spread 24 · home 26 · own zones from count");
