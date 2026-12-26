@@ -656,8 +656,113 @@ def holy_cross():
     return sh
 
 
+def _rot_y(deg):
+    a = math.radians(deg)
+    return np.array([0, math.sin(a / 2), 0, math.cos(a / 2)])
+
+
+def _rot_z(deg):
+    a = math.radians(deg)
+    return np.array([0, 0, math.sin(a / 2), math.cos(a / 2)])
+
+
+def _bar(sh, m, a, b, w, d=None):
+    """a → b 를 잇는 곧은 막대 (가로 w · 깊이 d — 막대 축 = 조각 y)"""
+    a = np.asarray(a, float)
+    b = np.asarray(b, float)
+    v = b - a
+    L = float(np.linalg.norm(v))
+    q = frame_along(v / L, [0, 0, 1.0] if abs(v[2]) < 0.9 * L else [1.0, 0, 0])
+    sh.box(m, (a + b) / 2, q, (w, L, d if d is not None else w))
+
+
+def hel_scale_post():
+    """2026-12-26 헬 「망자의 저울」 (사용자 카드 "머리 위에 산 자·죽은 자 표식 … 내 표식 쪽에 서야 함" · "신박한 컨셉") 의 기둥: 쥔 곳 = 밑동 가운데 땅 (0, 0, 0)
+    · 위 = +Y · 앞 = +Z. 금빛 결정 (계열 색) 받침 두 단 · 곧은 기둥 (앞뒤로 속빛 줄) · 고리 둘 · 꼭대기 해골 장식 (눈 = 속빛) · 헬의 뿔 둘 · 작은 관.
+    저울대 고리 (pivot) = (0, 164, 0) — 서버가 저울대 (hel_scale_beam) 를 거기에"""
+    sh = Shape("hel_scale_post", (0, 0, 0), "망자의 저울 기둥 (2026-12-26 — 금빛 결정 · 속빛 줄 · 해골 장식 · 뿔)")
+    I = q_from_basis(np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]))
+    sh.box("crowncrys", (0, 4, 0), _rot_y(45), (44, 8, 44))
+    sh.box("crowncrys", (0, 12, 0), I, (32, 8, 32))
+    sh.box("crownglow", (0, 8.5, 0), _rot_y(45), (40, 1.4, 40))
+    sh.box("crowncrys", (0, 90, 0), I, (9, 152, 9))
+    sh.box("crownglow", (0, 90, 0), I, (3.2, 148, 10))
+    for y in (46, 104, 150):
+        sh.box("crowncrys", (0, y, 0), _rot_y(45), (15, 4, 15))
+    # 꼭대기 해골 · 눈 · 뿔 · 관
+    sh.box("crowncrys", (0, 172, 0), I, (18, 14, 16))
+    sh.box("crowncrys", (0, 165.5, 1.5), I, (12, 3, 13))
+    for x in (-4.6, 4.6):
+        sh.box("crownglow", (x, 174, 8.3), I, (4.2, 3.4, 0.9))
+    for sx in (-1.0, 1.0):
+        sh.tip("crowncrys", np.array([sx * 7.5, 176.0, 0.0]), np.array([sx * 0.75, 1.0, -0.12]), 22, 5.4, spin=45, bury=0.15)
+    for (x, L) in ((0.0, 13.0), (-5.0, 9.0), (5.0, 9.0)):
+        sh.tip("crownglow", np.array([x, 179.0, 0.0]), np.array([0.0, 1.0, 0.0]), L, 3.6, spin=45, bury=0.2)
+    return sh
+
+
+def hel_scale_beam():
+    """저울대: 쥔 곳 = 가운데 고리 (0, 0, 0) · 저울대 = X (길이 208 — 13칸) · 앞 = +Z. 금빛 결정 대 · 속빛 줄 · 가운데 마름모 · 위로 솟은 속빛 결정 ·
+    양 끝 갈고리 (접시를 다는 곳 (±104, −8, 0)) · 끝 결정 · 가운데에서 양 끝으로 휜 장식 대"""
+    sh = Shape("hel_scale_beam", (0, 0, 0), "망자의 저울대 (2026-12-26 — 금빛 결정 · 속빛 줄 · 갈고리)")
+    I = q_from_basis(np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]))
+    sh.box("crowncrys", (0, 0, 0), I, (208, 6, 6))
+    sh.box("crownglow", (0, 0, 0), I, (200, 2, 6.8))
+    sh.box("crowncrys", (0, 0, 0), _rot_z(45), (13, 13, 8.4))
+    sh.box("crownglow", (0, 0, 0), _rot_z(45), (6, 6, 9.2))
+    sh.tip("crownglow", np.array([0, 6.0, 0]), np.array([0, 1.0, 0]), 18, 6, spin=45, bury=0.25)
+    for sx in (-1.0, 1.0):
+        sh.box("crowncrys", (sx * 104, -4.5, 0), I, (6, 12, 6))
+        sh.tip("crownglow", np.array([sx * 106.0, 0, 0]), np.array([sx, 0.0, 0.0]), 12, 5, spin=45, bury=0.2)
+        _bar(sh, "crowncrys", (sx * 8, 3, 0), (sx * 56, 13, 0), 2.6)
+        _bar(sh, "crowncrys", (sx * 56, 13, 0), (sx * 98, 3, 0), 2.6)
+    return sh
+
+
+def hel_scale_pan():
+    """저울 접시: 쥔 곳 = 매단 고리 (0, 0, 0) · 접시는 52 아래. 사슬 셋 (가는 금 막대) · 테 (열두 조각) · 바닥 (팔각) · 속빛 고임 (산 자 = 보랏빛 · 죽은 자 = 얼음빛 —
+    서버가 물들임) · 밑 결정"""
+    sh = Shape("hel_scale_pan", (0, 0, 0), "망자의 저울 접시 (2026-12-26 — 사슬 · 금 테 · 속빛 고임)")
+    I = q_from_basis(np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]))
+    R, Y = 32.0, -52.0
+    for deg in (90, 210, 330):
+        a = math.radians(deg)
+        _bar(sh, "crowncrys", (0, -1, 0), (math.cos(a) * (R - 2), Y + 2, math.sin(a) * (R - 2)), 1.7)
+    N = 12
+    seg = 2 * R * math.tan(math.pi / N) * 1.08
+    for k in range(N):
+        ph = 2 * math.pi * (k + 0.5) / N
+        out = np.array([math.cos(ph), 0.0, math.sin(ph)])
+        tan = np.array([-math.sin(ph), 0.0, math.cos(ph)])
+        q = q_from_basis(tan, np.array([0, 1.0, 0]), np.cross(tan, np.array([0, 1.0, 0])))
+        sh.box("crowncrys", out * R + np.array([0, Y, 0]), q, (seg, 4.5, 4.0))
+    sh.box("crowncrys", (0, Y - 3, 0), _rot_y(22.5), (50, 3, 50))
+    sh.box("crowncrys", (0, Y - 3, 0), _rot_y(67.5), (50, 3, 50))
+    sh.box("crownglow", (0, Y - 0.8, 0), I, (44, 1.2, 44))
+    sh.box("crownglow", (0, Y - 0.8, 0), _rot_y(45), (44, 1.2, 44))
+    sh.tip("crowncrys", np.array([0, Y - 4, 0]), np.array([0, -1.0, 0]), 12, 9, spin=45, bury=0.2)
+    sh.box("crowncrys", (0, 1, 0), _rot_y(45), (5, 5, 5))
+    return sh
+
+
+def hel_spear():
+    """2026-12-26 헬 「망자의 창 비」: 하늘에서 쏟아져 땅에 꽂히는 망자의 창 (꽂힌 창은 헬의 시선을 막음). 쥔 곳 = 창끝 (0, 0, 0) · 창대 = +Y (길이 100 — 약 6칸).
+    뼈 · 얼음빛 결정 창날 (계열 색) · 미늘 둘 · 목 · 창대 (속빛 줄 — 혼빛) · 꼭지"""
+    sh = Shape("hel_spear", (0, 0, 0), "망자의 창 (2026-12-26 — 뼈 · 얼음 창날 · 혼빛 창대)")
+    I = q_from_basis(np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]))
+    sh.tip("crowncrys", np.array([0, 30.0, 0]), np.array([0, -1.0, 0]), 30, 9.5, spin=45, bury=0.0)
+    for sx in (-1.0, 1.0):
+        sh.tip("crowncrys", np.array([sx * 3.6, 21.0, 0]), np.array([sx * 0.55, 1.0, 0.0]), 10, 3.2, spin=45, bury=0.1)
+    sh.box("crowncrys", (0, 31.5, 0), _rot_y(45), (6.5, 4.5, 6.5))
+    sh.box("crowncrys", (0, 63, 0), I, (3.6, 62, 3.6))
+    sh.box("crownglow", (0, 62, 0), I, (1.5, 58, 4.0))
+    sh.box("crowncrys", (0, 76, 0), _rot_y(45), (5.5, 3, 5.5))
+    sh.tip("crowncrys", np.array([0, 93.0, 0]), np.array([0, 1.0, 0]), 9, 4.4, spin=45, bury=0.2)
+    return sh
+
+
 BUILD = {"wave": wave, "water_column": water_column, "palm": palm, "angel_wing": angel_wing, "water_lance": water_lance, "blood_crown": blood_crown,
-         "holy_cross": holy_cross}
+         "holy_cross": holy_cross, "hel_scale_post": hel_scale_post, "hel_scale_beam": hel_scale_beam, "hel_scale_pan": hel_scale_pan, "hel_spear": hel_spear}
 
 
 # ------------------------------------------------------------------ 미리보기 (광선 추적 — 조각마다 아핀 변환)
@@ -767,10 +872,13 @@ def render(shape, texs, tints, view, W=380, H=380, ss=2, bg=(92, 98, 112), half=
 
 
 TINTS = {"palm": [(1.0, 0.78, 0.3), (1.0, 0.95, 0.75)], "angel_wing": [(1.0, 0.9, 0.62), (1.0, 1.0, 1.0)], "blood_crown": [(0.72, 0.03, 0.12), (1.0, 0.42, 0.4)],
-         "holy_cross": [(1.0, 0.8, 0.26), (0.62, 0.9, 1.0)]}
+         "holy_cross": [(1.0, 0.8, 0.26), (0.62, 0.9, 1.0)], "hel_scale_post": [(1.0, 0.82, 0.34), (0.5, 0.9, 1.0)],
+         "hel_scale_beam": [(1.0, 0.82, 0.34), (1.0, 0.95, 0.7)], "hel_scale_pan": [(1.0, 0.82, 0.34), (0.74, 0.42, 1.0)], "hel_spear": [(0.84, 0.92, 1.0), (0.36, 0.9, 1.0)]}
 VIEWS = {"wave": [(0.6, 0.45, -1.0), (1.0, 0.15, 0.05), (-0.5, 0.35, 1.0)], "water_column": [(1.0, 0.35, -0.7), (0.2, 1.0, -0.2), (-0.8, 0.1, 0.6)],
          "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0), (1.0, 0.25, 0.1)], "angel_wing": [(1.0, 0.1, 0.0), (1.0, 0.3, 0.6), (-1.0, 0.2, 0.3)], "blood_crown": [(0.3, 0.35, 1.0), (1.0, 0.15, 0.2), (0.4, 1.0, 0.6)],
-         "water_lance": [(1.0, 0.2, 0.0), (1.0, 0.6, 0.6), (0.2, -0.3, 1.0)], "holy_cross": [(0.15, 0.3, 1.0), (1.0, 0.2, 0.6), (-0.6, 0.5, -0.8)]}
+         "water_lance": [(1.0, 0.2, 0.0), (1.0, 0.6, 0.6), (0.2, -0.3, 1.0)], "holy_cross": [(0.15, 0.3, 1.0), (1.0, 0.2, 0.6), (-0.6, 0.5, -0.8)],
+         "hel_scale_post": [(0.2, 0.25, 1.0), (1.0, 0.2, 0.3)], "hel_scale_beam": [(0.1, 0.3, 1.0), (0.3, 1.0, 0.2)], "hel_scale_pan": [(0.3, 0.5, 1.0), (0.2, 1.0, 0.3)],
+         "hel_spear": [(1.0, 0.2, 0.3), (0.3, 0.2, 1.0)]}
 
 
 def textures_frame0():

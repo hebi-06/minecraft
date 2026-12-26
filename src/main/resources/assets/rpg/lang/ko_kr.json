@@ -255,5 +255,6 @@
   "entity.rpg.story_hel_phantom": "헬의 환영",
   "block.rpg.altar_hel_story": "헬 제단 (이야기)",
   "entity.rpg.bandit": "굶은 도적",
-  "entity.rpg.bandit_desert": "모래 도적"
+  "entity.rpg.bandit_desert": "모래 도적",
+  "entity.rpg.prop_hel_dead": "헬헤임의 망자"
 }

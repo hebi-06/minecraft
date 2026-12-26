@@ -91,6 +91,12 @@ PROPS = {
     "rpg:prop_worm_larva": {"name": "웜 유충", "base": "rpg:prop_straw_cage", "scale": 1.2, "box": [0.9, 1.5], "health": 150,
                             "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"],
                             "model_of": "rpg:worm_larva", "march": "walk", "animate": ["idle", "march"]},
+    # 2026-12-26 헬 「망자의 행렬」: 필드 가장자리 성문에서 헬에게 걸어오는 헬헤임의 망자 (드라우그 모델 · 넋빛 텍스처 tools/hel_dead_tex.py · 걷기를 시간으로) —
+    # 맞는 소품 (길잡이 · 따르는 망자 — 체력은 rules_more BOSSES.hel.march 가 정함, 길잡이는 서버가 더 크게)
+    "rpg:prop_hel_dead": {"name": "헬헤임의 망자", "base": "rpg:prop_straw_cage", "scale": 1.1, "box": [0.8, 2.3], "health": 300,
+                          "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"],
+                          "model_of": "rpg:draugr", "march": "walk", "animate": ["idle", "march"],
+                          "textures": {"default": "textures/entity/rpg/bosses/hel_dead"}},
     # 요르문간드 「세계를 감는 고리」: PC 몸 마디 36 (지금 고리와 같은 뼈대 · constrict — 반지름 rpg:radius)
     "rpg:prop_jorm_ring": {"name": "요르문간드의 고리", "base": "rpg:prop_jorm_ring", "scale": 1, "box": [0.1, 0.1], "health": 20,
                            "art": "jorm_ring", "animate": ["constrict"], "render": "controller.render.rpg_boss"},
@@ -360,6 +366,13 @@ def install_prop(pid, cfg, ents, rend, check):
             rend["animations"][march] = march_of(rend["animations"][amap[cfg["march"]]])
             amap["march"] = march
         look = {"materials": dict(src["materials"]), "textures": dict(src["textures"]), "geometry": dict(src["geometry"])}
+        # 2026-12-26 같은 모델에 다른 텍스처 (헬헤임의 망자 — 드라우그 모델): 빛나는 겹 (_emissive) 이 있으면 emissive 목록에도
+        if cfg.get("textures"):
+            look["textures"] = dict(cfg["textures"])
+            emissive = rend.setdefault("emissive", [])
+            for t in cfg["textures"].values():
+                if os.path.exists(os.path.join(MM, t + "_emissive.png")) and t not in emissive:
+                    emissive.append(t)
     miss = [a for a in [*cfg["animate"], *cfg.get("need", [])] if a not in amap]
     if miss:
         raise SystemExit(f"{pid}: 늘 트는 · 모듈이 부르는 동작이 없음 {miss}")

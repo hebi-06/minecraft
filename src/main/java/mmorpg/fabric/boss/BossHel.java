@@ -154,6 +154,8 @@ public final class BossHel implements BossModule {
         public java.util.ArrayDeque<String> demo;
         public BossCurtain curtain;
         public String lastPattern;
+        /** 2026-12-26 덧붙인 패턴 · 연계 · 싸움터 (BossHelMore) */
+        public final BossHelMore.State more = new BossHelMore.State();
     }
 
     /** 몸: 자리 (x, z — 바닥), 몸 방향 yaw (라디안, +x 에서 +z 쪽으로), 패턴 중 돌아볼 쪽 want, 나아감 (지금 · 목표 · 보낸 값) */
@@ -822,24 +824,32 @@ public final class BossHel implements BossModule {
         u.api.anim(u, "gaze_ready", null, ATK, "0");
         sound(u, snd(u, "gaze"), from, 0.8, 1);
         explain(u, "gaze", "§b[보스] 헬의 시선: §f헬이 몸을 숙이고 검은 눈으로 가장 먼 사람을 따라가며 노립니다 (줄) — 줄이 멈추면 곧 광선, 옆으로 비키세요");
+        // 2026-12-26 하늘의 두 눈이 함께 노려봄
+        BossHelMore.glare(u, wu + 18);
         List<Bosses.Step> steps = new ArrayList<>();
         for (int k = 0; k < wu - lock; k += 2) {
             int kk = k;
             steps.add(step(kk, (x, n) -> {
                 if (!target.isRemoved()) aim[0] = dirTo(from, target.position());
                 mem(x).body.want = angOf(aim[0]);
-                lineMarks(x.dim, from, new Vec3(from.x + aim[0].x * len, from.y, from.z + aim[0].z * len), width * 0.6, 3, MARK);
+                // 2026-12-26 꽂힌 망자의 창이 시선을 막음 (줄이 창에서 끊김)
+                double L = BossHelMore.coverLen(x, from, aim[0], len, width, false);
+                lineMarks(x.dim, from, new Vec3(from.x + aim[0].x * L, from.y, from.z + aim[0].z * L), width * 0.6, 3, MARK);
             }));
         }
         steps.add(step(wu - lock, (x, n) -> {
             mem(x).lastGaze = aim[0];
-            lineMarks(x.dim, from, new Vec3(from.x + aim[0].x * len, from.y, from.z + aim[0].z * len), width, lock, PALE);
+            double L = BossHelMore.coverLen(x, from, aim[0], len, width, false);
+            lineMarks(x.dim, from, new Vec3(from.x + aim[0].x * L, from.y, from.z + aim[0].z * L), width, lock, PALE);
             play(x.dim, "block.beacon.activate", from, 1.6, 0.6);
         }));
         steps.add(step(wu - LEAD, (x, n) -> x.api.anim(x, "gaze", null, ATK, "0")));
         steps.add(step(wu, (x, n) -> {
             Vec3 dir = aim[0];
-            Vec3 end = new Vec3(from.x + dir.x * len, from.y, from.z + dir.z * len);
+            // 2026-12-26 꽂힌 창 (BossHelMore 망자의 창 비) 이 있으면 그 창까지만 — 창은 부서짐
+            double L = BossHelMore.coverLen(x, from, dir, len, width, true);
+            Vec3 end = new Vec3(from.x + dir.x * L, from.y, from.z + dir.z * L);
+            BossHelMore.eyeFlash(x, 1.2);
             for (ServerPlayer p : targets(x)) {
                 if (Math.abs(p.getY() - from.y) > 3.5 || !nearSegment(p.position(), from, end, width / 2 + 0.3)) continue;
                 Vec3 side = rightOf(angOf(dir));
@@ -850,7 +860,7 @@ public final class BossHel implements BossModule {
             SkillFx.beam(x.dim, head, new Vec3(end.x, end.y + 1.0, end.z), SOUL, Opt.of("half", 0.9, "thick", 0.5, "life", 0.5, "alpha", 0.95));
             SkillFx.beam(x.dim, new Vec3(from.x, from.y + 0.15, from.z), new Vec3(end.x, end.y + 0.15, end.z), PALE, Opt.of("half", 0.35, "thick", 0.2, "life", 1.0,
                     "alpha", 0.9, "fade", 0.5));
-            for (double s = 2; s <= len; s += 3) souls(x.dim, new Vec3(from.x + dir.x * s, from.y, from.z + dir.z * s), 0.5, 3);
+            for (double s = 2; s <= L; s += 3) souls(x.dim, new Vec3(from.x + dir.x * s, from.y, from.z + dir.z * s), 0.5, 3);
             sound(x, snd(x, "beam"), from, 0.9, 1.2);
             shakeNear(x, end, 10, 0.3, 0.3);
         }));
@@ -1047,6 +1057,8 @@ public final class BossHel implements BossModule {
         }
         BossCurtain wall = BossCurtain.raise(u.dim, c, R, d.num("height"), DEATH);
         m.curtain = wall;
+        // 2026-12-26 더 또렷하게 (영상에서 장막이 옅었음): 안쪽 검보라 겹 · 장막 앞의 3D 망자의 손 · 지켜보는 망자가 손을 뻗음
+        BossHelMore.veilExtra(u, c, R, safe, total, time, d.num("height"));
         explain(u, "veil", "§b[보스] 헬헤임의 장막: §f헬이 가운데에서 두 팔을 활짝 펼치면 필드 가장자리에 장막이 솟습니다 — 장막이 조여 오기 전에 가운데 금빛 원 안 (헬 곁) 으로");
         List<Bosses.Step> steps = new ArrayList<>();
         for (int k = 3; k >= 1; k--) {
@@ -1198,6 +1210,10 @@ public final class BossHel implements BossModule {
             x.immune = false;
             x.cdMult = x.def.obj("phase2").num("cd");
             xm.bridgeAt = Tasks.now() + (long) x.def.obj("bridge").num("first");
+            // 2026-12-26 죽음의 춤 (2페이즈만) · 싸움터 (무릎 꿇는 망자 · 노려보는 두 눈 · 얼음 금)
+            Obj dance = x.def.objOrNull("dance");
+            if (dance != null && !HelStory.on(x)) xm.next.put("dance", Tasks.now() + (long) dance.numOr("first", 120));
+            BossHelMore.awaken(x);
             bodyTick(x);
         }));
     }
@@ -1405,13 +1421,26 @@ public final class BossHel implements BossModule {
     }
 
     /** 보통 패턴 (every 틱마다 — 무게대로 고름) */
-    public static final List<String> PATTERNS = List.of("claw", "hands", "divide", "river", "gaze", "chain", "veil");
+    public static final List<String> PATTERNS = List.of("claw", "hands", "divide", "river", "gaze", "chain", "veil", "scales", "spears", "door", "march", "giant", "dance",
+            "combo");
+    /** 2026-12-26 덧붙인 패턴 (BossHelMore — 이야기 헬은 쓰지 않음) */
+    public static final List<String> MORE = List.of("scales", "spears", "door", "march", "giant", "dance", "combo");
 
     /**
      * 2026-12-26 영상 차례 (Bosses.filmDemo — 사용자 "보스들 새로운 패턴 만들라고 한거 넣엇음? 특히 헬이 너무 단순하다고 했었잖아"): 보통 패턴 일곱 (2026-12-24 망자의 사슬 ·
      * 헬헤임의 장막 포함) · 안개 걸음 · 각성 · 걀라르 다리를 한 번씩
      */
     public static final List<String> DEMO = List.of("claw", "hands", "divide", "river", "gaze", "chain", "veil", "blink", "awaken", "bridge");
+
+    /**
+     * 2026-12-26 덧붙임 영상 차례 (boss:hel:more — 사용자 "너무 밋밋한데 더 추가하자" → 새 패턴 · 연계 · 싸움터): 창 비 → 저울 → 행렬 → 헬헤임의 문 → 거대한 환영 →
+     * 연계 둘 → 각성 (얼음 금 · 무릎 꿇는 망자) → 2페이즈 저울 (두 번) → 죽음의 춤 → 2페이즈 연계 셋
+     */
+    public static final List<String> DEMO_MORE = List.of("spears", "scales", "march", "door", "giant", "c:chainClaw", "c:riverHands", "awaken", "scales", "dance",
+            "c:veilHands", "c:blinkChain", "c:divideSpears");
+
+    /** 영상: 덧붙임 차례 (DEMO_MORE) 를 쓸지 (VanillaProbe boss:hel:more) */
+    public static boolean demoMore;
 
     static boolean ready(M m, String id, long now) {
         return now >= m.next.getOrDefault(id, 0L);
@@ -1427,6 +1456,7 @@ public final class BossHel implements BossModule {
             case "gaze" -> gaze(u, now, list);
             case "chain" -> chain(u, now, list);
             case "veil" -> veil(u, now, list);
+            case "scales", "spears", "door", "march", "giant", "dance", "combo" -> BossHelMore.start(u, id, now, list);
             case "blink" -> blink(u, now, list);
             case "bridge" -> bridge(u, now, list);
             case "awaken" -> {
@@ -1437,7 +1467,7 @@ public final class BossHel implements BossModule {
                 gate(u, now);
                 yield true;
             }
-            default -> false;
+            default -> id.startsWith("c:") && BossHelMore.start(u, id, now, list);
         };
         if (r && PATTERNS.contains(id)) {
             after(u, id, now);
@@ -1454,6 +1484,13 @@ public final class BossHel implements BossModule {
         if (f != null) {
             forceNext = null;
             return forced(u, f, now, list);
+        }
+        // 2026-12-26 연계: 앞 패턴 (사슬 · 안개 걸음) 이 끝나면 바로 다음 (손톱 · 사슬) — 영상 차례보다 먼저
+        if (m.more.queued != null) {
+            if (now < m.more.queuedAt) return false;
+            String q = m.more.queued;
+            m.more.queued = null;
+            if (BossHelMore.startQueued(u, q, now, list)) return true;
         }
         if (m.demo != null && !m.demo.isEmpty() && Bosses.filmDemo) return demoPick(u, m, now, list);
         if (m.awakenPending && !m.phase2) {
@@ -1490,6 +1527,16 @@ public final class BossHel implements BossModule {
         add.accept("gaze", 2.0);
         add.accept("chain", 2.0);
         add.accept("veil", 1.4);
+        // 2026-12-26 덧붙인 패턴 · 연계 (필드 헬만 — 7장 이야기 헬은 예전 그대로)
+        if (!HelStory.on(u)) {
+            if (BossHelMore.free(u, "scales")) add.accept("scales", m.phase2 ? 1.5 : 1.3);
+            add.accept("spears", 1.6);
+            if (BossHelMore.free(u, "door")) add.accept("door", m.phase2 ? 1.2 : 1.0);
+            if (BossHelMore.free(u, "march")) add.accept("march", m.phase2 ? 1.0 : 0.9);
+            if (BossHelMore.free(u, "giant")) add.accept("giant", m.phase2 ? 1.2 : 0.8);
+            if (m.phase2) add.accept("dance", 2.2);
+            add.accept("combo", m.phase2 ? 2.4 : 1.0);
+        }
         // 2026-12-24 같은 패턴이 잇따라 나오지 않게 (사용자 "보스 패턴을 더 다양하게"): 다른 것이 있으면 지난 패턴은 뺌
         int last = ids.indexOf(m.lastPattern);
         if (last >= 0 && ids.size() > 1) {
@@ -1545,6 +1592,7 @@ public final class BossHel implements BossModule {
             case "gaze" -> gaze(u, now, list);
             case "chain" -> chain(u, now, list);
             case "veil" -> veil(u, now, list);
+            case "scales", "spears", "door", "march", "giant", "dance", "combo" -> BossHelMore.start(u, id, now, list);
             default -> false;
         };
     }
@@ -1570,6 +1618,11 @@ public final class BossHel implements BossModule {
         m.gateAt = m.limit;
         m.next.put("claw", now + ARRIVE + 20);
         for (String id : List.of("hands", "divide", "river", "gaze", "chain", "veil")) m.next.put(id, now + (long) d.obj(id).num("first"));
+        // 2026-12-26 덧붙인 패턴 (죽음의 춤은 각성 때 다시 정함)
+        for (String id : MORE) {
+            Obj o = d.objOrNull(id);
+            m.next.put(id, o == null ? NEVER : now + (long) o.numOr("first", 600));
+        }
         m.blinkAt = now + (long) d.obj("blink").num("first");
         m.nextAttack = now + ARRIVE + 10;
         enc.mem = m;
@@ -1594,8 +1647,10 @@ public final class BossHel implements BossModule {
         }));
         // 2026-12-20 7장 이야기 헬: 「망자의 여왕」 (체력 · 무적 · 싸움 시계를 연출 뒤로 — 위 등장 틀을 갈음)
         if (HelStory.on(enc)) HelStory.arrive(enc, m, now);
-        // 2026-12-26 영상: 패턴을 차례로 한 번씩 (DEMO)
-        else if (Bosses.filmDemo) m.demo = new java.util.ArrayDeque<>(DEMO);
+        // 2026-12-26 영상: 패턴을 차례로 한 번씩 (DEMO · 덧붙임 영상은 DEMO_MORE)
+        else if (Bosses.filmDemo) m.demo = new java.util.ArrayDeque<>(demoMore ? DEMO_MORE : DEMO);
+        // 2026-12-26 싸움터 (하늘의 두 눈 · 지켜보는 망자 — 이야기 헬은 연출이 따로)
+        if (!HelStory.on(enc)) BossHelMore.stageStart(enc, new Vec3(-toward.x, 0, -toward.z));
         timerTick(enc, now);
     }
 
@@ -1606,6 +1661,7 @@ public final class BossHel implements BossModule {
         if (!u.alive || !ok(u.boss) || m == null) return;
         enrageTick(u, now);
         if (!enc.alive || Bosses.encounterAt(enc.a) != enc) return;
+        BossHelMore.tick(u, now);
         moveTick(u, now);
         if (m.move == null) {
             if (u.cast != null || m.vanished) standTick(u);
@@ -1683,6 +1739,7 @@ public final class BossHel implements BossModule {
         if (m == null) return;
         m.move = null;
         dropCurtain(m);
+        BossHelMore.cleanup(enc);
         // 2026-12-20 7장 이야기 헬: 쓰러지지 않음 — 같은 자리의 헬 배우로 바꿔 「두 헬」 (보스 엔티티는 Bosses 가 조용히 치움)
         if (HelStory.on(enc)) {
             if (ok(enc.boss)) enc.boss.setInvisible(true);
@@ -1723,6 +1780,7 @@ public final class BossHel implements BossModule {
         if (ok(enc.boss)) enc.boss.setBarTime(-1, false);
         m.move = null;
         dropCurtain(m);
+        BossHelMore.cleanup(enc);
         m.vanished = false;
         if (ok(enc.boss)) enc.boss.setInvisible(false);
         enc.immune = false;
@@ -1733,6 +1791,20 @@ public final class BossHel implements BossModule {
     static void dropCurtain(M m) {
         if (m.curtain != null) m.curtain.drop();
         m.curtain = null;
+        if (m.more.curtain2 != null) m.more.curtain2.drop();
+        m.more.curtain2 = null;
+    }
+
+    /** 2026-12-26 맞는 소품 (망자의 행렬 — 길잡이 이름표의 체력 막대) */
+    @Override
+    public void propHit(Bosses.Enc enc, Entity prop, ServerPlayer p, double amount, double left) {
+        BossHelMore.propHit(enc, prop, left);
+    }
+
+    /** 2026-12-26 망자가 쓰러짐 (길잡이면 그 행렬이 흩어짐) */
+    @Override
+    public void propDied(Bosses.Enc enc, Entity prop, ServerPlayer p) {
+        BossHelMore.propDied(enc, prop, p);
     }
 
     /** 헬헤임의 문까지 막대 (시험) */

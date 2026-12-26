@@ -526,6 +526,409 @@ public final class RpgHelTests {
         });
     }
 
+    // ------------------------------------------------------------ 2026-12-26 덧붙인 패턴 (BossHelMore — 사용자 "너무 밋밋한데 더 추가하자")
+
+    /** 덧붙인 기억 */
+    private static mmorpg.fabric.boss.BossHelMore.State more(Bosses.Enc enc) {
+        return BossHel.mem(enc).more;
+    }
+
+    /**
+     * 망자의 저울: 산 자 쪽 = +x · 표식 (시험이 정함) — 산 자 접시의 죽은 자 (틀림) = 1,300 · 원 밖 = 1,300 · 같은 접시의 맞는 사람 = 1,300 × crush · 다른 표식이 없는
+     * 접시의 맞는 사람 = 무사 → 저울이 가라앉음
+     */
+    @GameTest(environment = "mmorpg:hel", maxTicks = 500)
+    public void helScalesJudge(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 15, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        ServerPlayer p3 = fighter(h);
+        ServerPlayer p4 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 6, 0);
+        RpgNidhoggTests.put(p2, a, 6, 3);
+        RpgNidhoggTests.put(p3, a, 0, 17);
+        RpgNidhoggTests.put(p4, a, -6, 0);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3, p4);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        Obj d = def().obj("scales");
+        int jump = (int) d.num("jump");
+        int wu = (int) d.num("windup");
+        float[] hp = new float[4];
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc, true);
+            BossHel.setBody(enc, c.x, c.z - 3, SOUTH);
+            hp[0] = ready(p1, a, 6, 0);
+            hp[1] = ready(p2, a, 6, 3);
+            hp[2] = ready(p3, a, 0, 17);
+            hp[3] = ready(p4, a, -6, 0);
+            unpause(enc);
+            h.assertTrue(mmorpg.fabric.boss.BossHelMore.scalesAt(enc, 0.0), "scales starts (life side = +x)");
+            h.assertTrue(more(enc).scales != null, "the scale rises");
+        });
+        h.runAfterDelay(ARRIVED + jump + 2, () -> {
+            mmorpg.fabric.boss.BossHelMore.Scales G = more(enc).scales;
+            h.assertTrue(G != null && G.marks.size() == 4, "everyone gets a mark: " + (G == null ? null : G.marks.size()));
+            G.marks.put(p1.getUUID(), true);
+            G.marks.put(p2.getUUID(), false);
+            G.marks.put(p3.getUUID(), true);
+            G.marks.put(p4.getUUID(), false);
+        });
+        h.runAfterDelay(ARRIVED + jump + wu - 4, () -> h.assertTrue(p1.getHealth() == hp[0] && p2.getHealth() == hp[1] && p3.getHealth() == hp[2]
+                && p4.getHealth() == hp[3], "nothing before the pans fall"));
+        h.runAfterDelay(ARRIVED + jump + wu + 3, () -> {
+            double full = scaled(h, d.num("damage"));
+            near(h, hp[1] - p2.getHealth(), full, 1e-3, "death mark on the life pan");
+            near(h, hp[2] - p3.getHealth(), full, 1e-3, "outside the golden ring");
+            near(h, hp[0] - p1.getHealth(), scaled(h, d.num("damage") * d.num("crush")), 1e-3, "right pan shared with an intruder (crush)");
+            h.assertTrue(p4.getHealth() == hp[3], "right pan without intruders: safe");
+        });
+        h.runAfterDelay(ARRIVED + jump + wu + 36, () -> {
+            h.assertTrue(more(enc).scales == null, "the scale sinks away");
+            LOG.info("[hel-test] OK scales: wrong pan · outside {} · shared pan × {} · clean pan safe → sinks", d.num("damage"), d.num("crush"));
+            RpgNidhoggTests.finish(h, level, a, hold, p1, p2, p3, p4);
+        });
+    }
+
+    /** 망자의 창 비: 첫 차례는 모두의 자리 (원 — 서 있으면 1,300) → 둘째 · 셋째 차례 → 꽂힌 창이 남음 */
+    @GameTest(environment = "mmorpg:hel", maxTicks = 400)
+    public void helSpearsRain(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 16, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 9);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        Obj d = def().obj("spears");
+        int fall = (int) d.num("fall");
+        int gap = (int) d.num("gap");
+        float[] hp = new float[1];
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc, true);
+            BossHel.setBody(enc, c.x, c.z, SOUTH);
+            hp[0] = ready(p1, a, 0, 9);
+            unpause(enc);
+            h.assertTrue(mmorpg.fabric.boss.BossHelMore.spearsAt(enc, false), "spear rain starts");
+        });
+        h.runAfterDelay(ARRIVED + fall - 3, () -> h.assertTrue(p1.getHealth() == hp[0], "not hit before the spear lands"));
+        h.runAfterDelay(ARRIVED + fall + 2, () -> {
+            near(h, hp[0] - p1.getHealth(), scaled(h, d.num("damage")), 1e-3, "the spear lands where you stood");
+            hp[0] = ready(p1, a, 0, 9);
+        });
+        h.runAfterDelay(ARRIVED + 2 * gap + fall + 3, () -> {
+            long planted = more(enc).spears.stream().filter(sp -> sp.landed && !sp.broken).count();
+            h.assertTrue(planted >= 1 + d.num("ringCount"), "spears stay planted: " + planted);
+            LOG.info("[hel-test] OK spear rain: your spot {} · {} planted spears stay", d.num("damage"), planted);
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    /** 꽂힌 창이 헬의 시선을 막음: 창 뒤 (먼 사람) 는 무사 · 창 앞 줄 위는 1,300 · 막은 창은 부서짐 */
+    @GameTest(environment = "mmorpg:hel", maxTicks = 300)
+    public void helSpearCover(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 17, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 9);
+        RpgNidhoggTests.put(p2, a, 0, 4);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        Obj d = def().obj("gaze");
+        int wu = (int) d.num("windup");
+        float[] hp = new float[2];
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc, true);
+            BossHel.setBody(enc, c.x, c.z, SOUTH);
+            hp[0] = ready(p1, a, 0, 9);
+            hp[1] = ready(p2, a, 0, 4);
+            unpause(enc);
+            mmorpg.fabric.boss.BossHelMore.plantSpear(enc, new Vec3(c.x, c.y, c.z + 6.5));
+            h.assertTrue(BossHel.gazeAt(enc, p1), "gaze at the far one");
+        });
+        h.runAfterDelay(ARRIVED + wu + 2, () -> {
+            h.assertTrue(p1.getHealth() == hp[0], "behind the planted spear: safe");
+            near(h, hp[1] - p2.getHealth(), scaled(h, d.num("damage")), 1e-3, "in front of the spear on the line");
+            h.assertTrue(more(enc).spears.isEmpty(), "the spear that blocked the gaze breaks");
+            LOG.info("[hel-test] OK spear cover: the planted spear blocks the gaze (behind safe · in front {}) · breaks", d.num("damage"));
+            RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+        });
+    }
+
+    /** 헬헤임의 문: 열리면 문 쪽으로 끌림 (속도) · 문지방 = 1,300 한 번 · 두 사람이 봉인 둘을 밟으면 일찍 닫힘 → 헬이 멈춤 */
+    @GameTest(environment = "mmorpg:hel", maxTicks = 400)
+    public void helDoorSeal(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 18, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        ServerPlayer p3 = fighter(h);
+        ServerPlayer p4 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 8);
+        RpgNidhoggTests.put(p2, a, 0, 18.5);
+        RpgNidhoggTests.put(p3, a, 5.8, 14.5);
+        RpgNidhoggTests.put(p4, a, -5.8, 14.5);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3, p4);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        Obj d = def().obj("door");
+        int open0 = (int) d.num("rise") + (int) d.num("open");
+        int need = (int) d.num("sealNeed");
+        float[] hp = new float[4];
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc, true);
+            BossHel.setBody(enc, c.x, c.z - 4, SOUTH);
+            hp[0] = ready(p1, a, 0, 8);
+            hp[1] = ready(p2, a, 0, 18.5);
+            hp[2] = ready(p3, a, 5.8, 14.5);
+            hp[3] = ready(p4, a, -5.8, 14.5);
+            unpause(enc);
+            h.assertTrue(mmorpg.fabric.boss.BossHelMore.doorAt(enc, new Vec3(0, 0, 1)), "the gate of Helheim rises (south edge)");
+        });
+        h.runAfterDelay(ARRIVED + open0 - 2, () -> h.assertTrue(p2.getHealth() == hp[1], "nothing before the doors open"));
+        h.runAfterDelay(ARRIVED + open0 + 1, () -> {
+            h.assertTrue(p1.getDeltaMovement().z > 0.05, "pulled toward the gate: " + p1.getDeltaMovement());
+            near(h, hp[1] - p2.getHealth(), scaled(h, d.num("damage")), 1e-3, "the threshold drags you in");
+        });
+        h.runAfterDelay(ARRIVED + open0 + 6, () -> near(h, hp[1] - p2.getHealth(), scaled(h, d.num("damage")), 1e-3, "only once"));
+        h.runAfterDelay(ARRIVED + open0 + need + 3, () -> {
+            mmorpg.fabric.boss.BossHelMore.Door D = more(enc).door;
+            h.assertTrue(D != null && D.sealedShut, "two seals held together close the gate early");
+            h.assertTrue(enc.staggerUntil > Tasks.now(), "Hel is stunned");
+            LOG.info("[hel-test] OK gate of Helheim: pull · threshold {} once · two seals {} ticks → shut · Hel stunned", d.num("damage"), need);
+            RpgNidhoggTests.finish(h, level, a, hold, p1, p2, p3, p4);
+        });
+    }
+
+    /** 망자의 행렬: 성문에서 등불을 든 길잡이 → 헬 쪽으로 걸음 → 닿으면 헬이 최대 체력 × guideHeal 회복 */
+    @GameTest(environment = "mmorpg:hel", maxTicks = 500)
+    public void helMarchHeals(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 19, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, -12);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        Obj d = def().obj("march");
+        int open = (int) d.num("open");
+        double travel = (R + 0.8 - 14 - d.num("reach")) / d.num("speed");
+        float[] start = new float[1];
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc, true);
+            BossHel.setBody(enc, c.x + 14, c.z, 0);
+            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.5F);
+            start[0] = enc.boss.getHealth();
+            unpause(enc);
+            h.assertTrue(mmorpg.fabric.boss.BossHelMore.marchAt(enc, 1), "the procession starts (east gate)");
+        });
+        h.runAfterDelay(ARRIVED + open + 14, () -> Bosses.cast(enc, "pause", 100000));
+        h.runAfterDelay(ARRIVED + open + 3, () -> {
+            List<mmorpg.fabric.boss.BossHelMore.Column> cols = more(enc).columns;
+            h.assertTrue(cols.size() == 1 && cols.get(0).walkers.size() == 1 && cols.get(0).walkers.get(0).guide, "the lantern guide comes out first");
+            h.assertTrue(Bosses.propInfoOf(cols.get(0).walkers.get(0).e) != null, "the guide can be hit (prop with hp)");
+        });
+        h.runAfterDelay(ARRIVED + open + (int) Math.ceil(travel) + 10, () -> {
+            double gain = enc.boss.getHealth() - start[0];
+            h.assertTrue(gain >= enc.boss.getMaxHealth() * d.num("guideHeal") - 1, "the guide reached Hel and healed her: +" + gain);
+            LOG.info("[hel-test] OK procession: the guide walks to Hel and heals {} of max", d.num("guideHeal"));
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    /** 망자의 행렬: 길잡이를 쓰러뜨리면 그 성문이 닫히고 따르던 망자가 흩어짐 */
+    @GameTest(environment = "mmorpg:hel", maxTicks = 400)
+    public void helMarchGuideDown(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 20, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, -12);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        Obj d = def().obj("march");
+        int open = (int) d.num("open");
+        int spawn = (int) d.num("spawn");
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc, true);
+            BossHel.setBody(enc, c.x, c.z, 0);
+            unpause(enc);
+            h.assertTrue(mmorpg.fabric.boss.BossHelMore.marchAt(enc, 1), "the procession starts");
+        });
+        h.runAfterDelay(ARRIVED + open + 14, () -> Bosses.cast(enc, "pause", 100000));
+        h.runAfterDelay(ARRIVED + open + spawn + 4, () -> {
+            mmorpg.fabric.boss.BossHelMore.Column col = more(enc).columns.get(0);
+            h.assertTrue(col.walkers.size() == 2, "guide + one follower: " + col.walkers.size());
+            enc.mod.propDied(enc, col.walkers.get(0).e, p1);
+            h.assertTrue(col.guideDown && col.closed, "the gate closes when the guide falls");
+        });
+        h.runAfterDelay(ARRIVED + open + spawn + 20, () -> {
+            List<mmorpg.fabric.boss.BossHelMore.Column> cols = more(enc).columns;
+            boolean left = false;
+            for (mmorpg.fabric.boss.BossHelMore.Column col : cols) for (mmorpg.fabric.boss.BossHelMore.Walker w : col.walkers) if (!w.gone) left = true;
+            h.assertTrue(!left, "the followers scatter");
+        });
+        h.runAfterDelay(ARRIVED + open + spawn * 3 + 10, () -> {
+            h.assertTrue(more(enc).columns.isEmpty(), "no more walkers from that gate");
+            LOG.info("[hel-test] OK procession: the guide falls → the gate closes · followers scatter");
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    /** 거대한 헬의 환영: 선율 (홀수 줄 → 짝수 줄) — 첫 음은 홀수 줄만 · 둘째 음은 짝수 줄만 (줄 너비 2R/lanes) */
+    @GameTest(environment = "mmorpg:hel", maxTicks = 400)
+    public void helGiantLanes(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 21, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        Obj d = def().obj("giant");
+        int lanes = (int) d.num("lanes");
+        double w = 2 * (R - 0.3) / lanes;
+        // 환영 = 북쪽 (−z) · 줄 = 남북 · 옆 = −x: i 줄 가운데 x = −(i − (lanes − 1) / 2) × w
+        double x1 = -(1 - (lanes - 1) / 2.0) * w;
+        double x2 = -(2 - (lanes - 1) / 2.0) * w;
+        RpgNidhoggTests.put(p1, a, x1, 0);
+        RpgNidhoggTests.put(p2, a, x2, 0);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        int beats = 4;
+        int tPerf = (int) d.num("rise") + 4 + beats * (int) d.num("preview") + 6 + 22;
+        int slam0 = tPerf + (int) d.num("lead");
+        int slam1 = slam0 + (int) d.num("beat");
+        float[] hp = new float[2];
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc, true);
+            BossHel.setBody(enc, c.x, c.z - 4, SOUTH);
+            hp[0] = ready(p1, a, x1, 0);
+            hp[1] = ready(p2, a, x2, 0);
+            unpause(enc);
+            h.assertTrue(mmorpg.fabric.boss.BossHelMore.giantAt(enc, new Vec3(0, 0, -1), 3), "the giant apparition rises (north)");
+        });
+        h.runAfterDelay(ARRIVED + 4, () -> h.assertTrue(more(enc).giant != null, "giant state"));
+        h.runAfterDelay(ARRIVED + slam0 - 2, () -> h.assertTrue(p1.getHealth() == hp[0] && p2.getHealth() == hp[1], "the melody is only a song (no hit)"));
+        h.runAfterDelay(ARRIVED + slam0 + 2, () -> {
+            near(h, hp[0] - p1.getHealth(), scaled(h, d.num("damage")), 1e-3, "first note: odd lane 1 is struck");
+            h.assertTrue(p2.getHealth() == hp[1], "first note: even lane 2 safe");
+            hp[0] = ready(p1, a, x1, 0);
+            hp[1] = ready(p2, a, x2, 0);
+        });
+        h.runAfterDelay(ARRIVED + slam1 + 2, () -> {
+            near(h, hp[1] - p2.getHealth(), scaled(h, d.num("damage")), 1e-3, "second note: even lane 2 is struck");
+            h.assertTrue(p1.getHealth() == hp[0], "second note: odd lane 1 safe");
+            LOG.info("[hel-test] OK giant apparition: the song first → odd lanes · even lanes in turn ({} lanes of {})", lanes, String.format(Locale.ROOT, "%.2f", w));
+            RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+        });
+    }
+
+    /** 죽음의 춤: 등 뒤 손톱 셋 (잔상이 하나씩 남음) → 마지막에 잔상 · 발밑 손이 함께 (한 사람은 한 번만) → 잔상이 흩어짐 */
+    @GameTest(environment = "mmorpg:hel", maxTicks = 400)
+    public void helDanceEchoes(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 22, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 6);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        Obj d = def().obj("dance");
+        int vanish = (int) d.num("vanish");
+        int wu = (int) d.num("windup");
+        int gap = (int) d.num("gap");
+        int count = (int) d.num("count");
+        int tF = vanish + count * (wu + gap) + 2;
+        int echo = (int) d.num("echo");
+        double full = scaled(h, d.num("damage"));
+        float[] hp = new float[1];
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc, true);
+            BossHel.setBody(enc, c.x, c.z - 6, SOUTH);
+            hp[0] = ready(p1, a, 0, 6);
+            unpause(enc);
+            h.assertTrue(mmorpg.fabric.boss.BossHelMore.danceAt(enc, List.of(p1)), "dance of death starts");
+        });
+        for (int i = 0; i < count; i++) {
+            int ii = i;
+            int at = vanish + i * (wu + gap) + wu;
+            h.runAfterDelay(ARRIVED + at + 1, () -> {
+                near(h, hp[0] - p1.getHealth(), full, 1e-3, "claw " + (ii + 1) + " from behind");
+                h.assertTrue(more(enc).echoes.size() == ii + 1, "an echo stays where she clawed: " + more(enc).echoes.size());
+                hp[0] = ready(p1, a, 0, 6);
+            });
+        }
+        h.runAfterDelay(ARRIVED + tF + echo + 1, () -> near(h, hp[0] - p1.getHealth(), full, 1e-3, "echoes + dead hands together (once)"));
+        h.runAfterDelay(ARRIVED + tF + echo + 8, () -> {
+            h.assertTrue(more(enc).echoes.isEmpty(), "the echoes scatter");
+            LOG.info("[hel-test] OK dance of death: {} claws from behind leave echoes → echoes + hands strike once {}", count, d.num("damage"));
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    /** 연계 사슬 → 손톱: 사슬이 끝나면 (틀이 비면) 바로 죽음의 손톱 */
+    @GameTest(environment = "mmorpg:hel", maxTicks = 400)
+    public void helComboChainClaw(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 23, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 12);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Vec3 c = Arena.arenaCenter(a);
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc, false);
+            BossHel.setBody(enc, c.x, c.z, SOUTH);
+            ready(p1, a, 0, 12);
+            h.assertTrue(mmorpg.fabric.boss.BossHelMore.comboAt(enc, "chainClaw", Tasks.now(), BossHel.targets(enc)), "combo chain → claw starts");
+            h.assertTrue("claw".equals(more(enc).queued), "claw is queued after the chain");
+        });
+        String[] seen = new String[1];
+        for (int t = 2; t < 200; t += 2) {
+            h.runAfterDelay(ARRIVED + t, () -> {
+                if (enc.cast != null && "claw".equals(enc.cast.id)) seen[0] = "claw";
+            });
+        }
+        h.runAfterDelay(ARRIVED + 202, () -> {
+            h.assertTrue("claw".equals(seen[0]) && more(enc).queued == null, "the claw followed the chain right away");
+            LOG.info("[hel-test] OK combo: chain → claw");
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    /** 싸움터: 시작하면 하늘의 두 눈 · 지켜보는 망자 → 각성하면 얼음 금이 번짐 → 싸움이 끝나면 블록이 되돌아가고 모두 치움 */
+    @GameTest(environment = "mmorpg:hel", maxTicks = 400)
+    public void helStageVeins(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 24, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 8);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        int roar = (int) def().obj("phase2").num("roar");
+        h.runAfterDelay(ARRIVED, () -> {
+            freeze(enc, true);
+            mmorpg.fabric.boss.BossHelMore.Stage G = more(enc).stage;
+            h.assertTrue(G != null && G.eyesUp(), "the two eyes in the sky");
+            h.assertTrue(G.crowd.size() >= 8, "the dead watch from the bank: " + G.crowd.size());
+            unpause(enc);
+            BossHel.awaken(enc, Tasks.now());
+        });
+        h.runAfterDelay(ARRIVED + roar + 30, () -> {
+            h.assertTrue(more(enc).edits.changed.size() >= 16, "ice veins spread across the yard: " + more(enc).edits.changed.size());
+            Bosses.endEncounter(enc, "manual");
+            h.assertTrue(more(enc).edits.changed.isEmpty() && more(enc).stage == null, "blocks restored · stage cleared");
+            LOG.info("[hel-test] OK stage: eyes · watching dead · ice veins at the queen → restored at the end");
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
     /** 안개 걸음: 사라짐 (안 보임 · 무적) → 대상 (가장 가까운 사람이 아닌 쪽) 의 등 뒤 3칸 → 죽음의 손톱 1,300 */
     @GameTest(environment = "mmorpg:hel", maxTicks = 500)
     public void helMistStep(GameTestHelper h) {

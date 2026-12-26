@@ -2207,7 +2207,8 @@ final class VanillaProbe {
                     // 2026-12-19 신의 시험 (BOSSES.<키>.trial): 싸움 전체 (1페이즈 · 거대한 형상 · 큰 북 · 풍년가 · 통과) 를 한 편에 — 더 길게
                     mmorpg.core.Obj bdef = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key);
                     FILM_FRAMES.add(mmorpg.fabric.boss.Bosses.isTrial(bdef) ? TRIAL_FRAMES : key.equals("surtr_wall") ? WALL_FRAMES
-                            : key.equals("void_knight_pass") ? KNIGHT_FRAMES : key.equals("hel_story") ? HEL_STORY_FRAMES : key.equals("hel") ? HEL_DEMO_FRAMES : BOSS_FRAMES);
+                            : key.equals("void_knight_pass") ? KNIGHT_FRAMES : key.equals("hel_story") ? HEL_STORY_FRAMES : key.equals("hel") ? HEL_DEMO_FRAMES
+                            : key.equals("hel:more") ? HEL_MORE_FRAMES : BOSS_FRAMES);
                     continue;
                 }
                 if (k.startsWith("runeboss:")) {
@@ -2601,6 +2602,8 @@ final class VanillaProbe {
     static final int BOSS_FRAMES = 420;
     /** 2026-12-26 헬 영상: 패턴 열 가지를 차례로 (BossHel.DEMO — 등장 · 입장 연출 뒤 약 45초) */
     static final int HEL_DEMO_FRAMES = 1300;
+    /** 2026-12-26 헬 덧붙임 영상 (boss:hel:more — BossHel.DEMO_MORE: 새 패턴 · 연계 · 싸움터, 각성 뒤 2페이즈까지) */
+    static final int HEL_MORE_FRAMES = 2400;
     /** 2026-12-19 신의 시험 영상 (등장 · 1페이즈 패턴 다섯 · 2페이즈 · 큰 북 · 풍년가 · 통과 인사) */
     static final int TRIAL_FRAMES = 1150;
     /** 2026-12-19 5장 자리 연출 영상의 장 수 (가장 긴 「2차 전직의 큰 기억」 + 뒤의 검은 틈 + 앞뒤) */
@@ -3199,6 +3202,9 @@ final class VanillaProbe {
         String[] a = entry.split(":");
         String key = a[1];
         boolean old = a.length > 2 && a[2].equals("old");
+        // 2026-12-26 boss:hel:more — 헬 덧붙임 차례 (BossHel.DEMO_MORE) · 영상 이름 vanilla_boss_hel_more
+        boolean more = a.length > 2 && a[2].equals("more");
+        mmorpg.fabric.boss.BossHel.demoMore = more;
         if (mmorpg.fabric.boss.Bosses.module(key) == null || mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key) == null) {
             check("film boss " + entry, false);
             Tasks.later(2, () -> film(p, step + 1));
@@ -3235,7 +3241,7 @@ final class VanillaProbe {
                 stoneField(level, pos, mmorpg.fabric.boss.Arena.arenaSize(al).radius());
                 al.built = true;
             }
-            bossWait(p, step, key, old, frames, al, 0);
+            bossWait(p, step, key, old ? "_old" : more ? "_more" : "", frames, al, 0);
         });
     }
 
@@ -3325,10 +3331,10 @@ final class VanillaProbe {
     }
 
     /** 신전을 다 지을 때까지 (최대 2분) 기다린 뒤 부름 */
-    private static void bossWait(ServerPlayer p, int step, String key, boolean old, int frames, mmorpg.fabric.boss.Arena.Altar al, int waited) {
+    private static void bossWait(ServerPlayer p, int step, String key, String suffix, int frames, mmorpg.fabric.boss.Arena.Altar al, int waited) {
         if (p.isRemoved()) return;
         if ((mmorpg.fabric.boss.ArenaBuild.isBuilding(al) || !al.built) && waited < 2400) {
-            Tasks.later(20, () -> bossWait(p, step, key, old, frames, al, waited + 20));
+            Tasks.later(20, () -> bossWait(p, step, key, suffix, frames, al, waited + 20));
             return;
         }
         ServerLevel level = p.level();
@@ -3349,7 +3355,7 @@ final class VanillaProbe {
         p.onUpdateAbilities();
         mmorpg.fabric.RpgHealth.healFull(p);
         run(server, String.format(java.util.Locale.ROOT, "tp %s %.2f %d %.2f 180 8", NAME, c.x, al.y, c.z + dz));
-        String name = "vanilla_boss_" + key + (old ? "_old" : "");
+        String name = "vanilla_boss_" + key + suffix;
         mmorpg.fabric.vfx.PBridge.thirdPerson(p, true);
         if (!VanillaRig.selfView(p)) VanillaRig.selfView(p, true);
         Tasks.later(10, () -> {
@@ -3380,6 +3386,7 @@ final class VanillaProbe {
             });
             Tasks.later(frames + 20, () -> {
                 mmorpg.fabric.boss.Bosses.filmDemo = false;
+                mmorpg.fabric.boss.BossHel.demoMore = false;
                 mmorpg.fabric.boss.BossIntro.FORCE.remove(p.getUUID());
                 if (enc != null && mmorpg.fabric.boss.Bosses.encounterAt(al) == enc) mmorpg.fabric.boss.Bosses.endEncounter(enc, "manual");
                 mmorpg.fabric.boss.Arena.removeAltar(al);
