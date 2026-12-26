@@ -9,6 +9,7 @@
 - ship (96 × 72 · 2): 폭풍 너머 유령선 (미리 칠함) · bubble (32 · 2): 공기 방울 (흰 — 물들임) · sea (128 · 2): 차오른 바다의 물낯 (흰 — 물들임, 필드에 눕힘)
 - noise (64 × 32 · 3): 웜이 듣는 사람 머리 위 소리 표식 ((( • )) — 흰, 물들임)
 - coil (128 × 72 · 2): 수평선 바다에서 솟은 세계뱀의 똬리 (미리 칠함 — 요르문간드 빛깔 · 빛나는 청록 볏)
+- rose (48 · 4): 니드호그의 썩은 꽃 (미리 칠함 — 봉오리 · 반쯤 · 활짝 · 터짐) · wing (128 × 96 · 2): 위에서 본 날개 그림자 (흰 — 물들임, 땅에 눕힘)
 
   cd tools && python3 -m jobvfx.bossmore --preview 폴더
 """
@@ -413,14 +414,95 @@ def coil_frames():
     return out
 
 
+# ------------------------------------------------------------------ 니드호그 (세계수의 뿌리 방): 썩은 꽃 · 날개 그림자
+
+ROT_PETAL = (92, 34, 96)
+ROT_PETAL2 = (132, 52, 120)
+ROT_RIM = (190, 110, 200)
+ROT_CORE = (176, 255, 90)
+ROT_STEM = (60, 70, 40)
+
+
+def rose_frames():
+    """썩은 꽃 (미리 칠함 — 땅에서 솟아 피었다 터짐): 0 봉오리 (검보랏빛 · 초록 줄기) · 1 반쯤 핌 · 2 활짝 (꽃잎 여섯 · 빛나는 초록 속) · 3 터짐 (꽃잎이 흩어지고 포자 구름)"""
+    out = []
+    W = H = 48
+    cx, cy = 24, 26
+    for f in range(4):
+        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        if f < 3:
+            d.line([(cx, H - 2), (cx, cy + 4)], fill=ROT_STEM + (255,), width=3)
+            d.polygon([(cx, H - 10), (cx - 8, H - 16), (cx - 2, H - 8)], fill=ROT_STEM + (255,))
+            d.polygon([(cx, H - 13), (cx + 8, H - 19), (cx + 2, H - 11)], fill=ROT_STEM + (255,))
+        if f == 0:
+            d.ellipse([cx - 6, cy - 10, cx + 6, cy + 6], fill=ROT_PETAL + (255,), outline=ROT_RIM + (255,))
+            d.line([(cx, cy - 9), (cx, cy + 4)], fill=ROT_PETAL2 + (255,))
+            d.point((cx, cy - 4), fill=ROT_CORE + (255,))
+        elif f in (1, 2):
+            n = 6
+            rr = 9 if f == 1 else 15
+            pw = 5 if f == 1 else 7
+            for k in range(n):
+                a = k / n * math.tau - math.pi / 2 + (0.25 if f == 2 else 0)
+                tip = (cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.8)
+                l = (cx + math.cos(a - 0.5) * pw, cy + math.sin(a - 0.5) * pw * 0.8)
+                r = (cx + math.cos(a + 0.5) * pw, cy + math.sin(a + 0.5) * pw * 0.8)
+                d.polygon([l, tip, r, (cx, cy)], fill=(ROT_PETAL if k % 2 else ROT_PETAL2) + (255,), outline=ROT_RIM + (255,))
+            cr = 3 if f == 1 else 5
+            d.ellipse([cx - cr - 2, cy - cr - 2, cx + cr + 2, cy + cr + 2], fill=ROT_CORE + (110,))
+            d.ellipse([cx - cr, cy - cr, cx + cr, cy + cr], fill=ROT_CORE + (255,))
+            d.point((cx - 1, cy - 1), fill=(240, 255, 210, 255))
+        else:
+            for k in range(14):
+                a = k / 14 * math.tau
+                rr = 8 + (k % 4) * 4
+                x, y = cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.8
+                d.ellipse([x - 4, y - 3, x + 4, y + 3], fill=(150, 220, 80, 120))
+            for k in range(6):
+                a = k / 6 * math.tau + 0.4
+                rr = 16
+                x, y = cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.8
+                d.polygon([(x - 2, y), (x, y - 3), (x + 2, y), (x, y + 2)], fill=ROT_PETAL2 + (255,))
+            d.ellipse([cx - 7, cy - 6, cx + 7, cy + 6], fill=ROT_CORE + (160,))
+        out.append(im)
+    return out
+
+
+def wing_frames():
+    """니드호그의 날개 그림자 (흰 — 물들임: 서버가 검보랏빛 · 땅에 눕힘): 위에서 본 날개를 편 용 — 몸 · 목 · 머리 (앞 = 위) · 꼬리 · 날개 둘 (뼈 사이 막이 패임) · 2 칸 (날개 끝이 오르내림)"""
+    out = []
+    W, H = 128, 96
+    for f in range(2):
+        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        cx = W // 2
+        sw = 0 if f == 0 else 4
+        # 몸 · 목 · 머리 (위가 앞)
+        d.ellipse([cx - 7, 34, cx + 7, 62], fill=(255, 255, 255, 255))
+        d.polygon([(cx - 4, 36), (cx + 4, 36), (cx + 3, 16), (cx - 3, 16)], fill=(255, 255, 255, 255))
+        d.polygon([(cx - 5, 18), (cx + 5, 18), (cx + 3, 6), (cx, 2), (cx - 3, 6)], fill=(255, 255, 255, 255))
+        # 꼬리
+        d.polygon([(cx - 4, 60), (cx + 4, 60), (cx + 2, 80), (cx + 5, 90), (cx, 94), (cx - 5, 90), (cx - 2, 80)], fill=(255, 255, 255, 255))
+        # 날개 둘 (뼈 넷 · 막이 패인 뒷가장자리)
+        for sx in (-1, 1):
+            sh = (cx + sx * 6, 38)
+            tip = (cx + sx * 62, 22 + sw)
+            pts = [sh, (cx + sx * 20, 24), (cx + sx * 40, 18 + sw // 2), tip]
+            pts += [(cx + sx * 56, 40 + sw), (cx + sx * 48, 36 + sw), (cx + sx * 42, 52 + sw), (cx + sx * 34, 44), (cx + sx * 26, 58), (cx + sx * 18, 48), (cx + sx * 10, 58)]
+            d.polygon(pts, fill=(255, 255, 255, 255))
+        out.append(im)
+    return out
+
+
 # ------------------------------------------------------------------ 목록
 
 FRAMES = {"moon": lambda: [moon_frame()], "crow": crow_frames, "crowsit": crowsit_frames, "star": star_frames, "sun": sun_frames, "vulture": vulture_frames,
           "drop": drop_frames, "ship": ship_frames, "bubble": bubble_frames, "sea": sea_frames,
-          "noise": noise_frames, "coil": coil_frames}
+          "noise": noise_frames, "coil": coil_frames, "rose": rose_frames, "wing": wing_frames}
 # 이름 → 미리 칠한 그림인지 (False = 흰 그림 · 서버가 물들임)
 COLORED = {"moon": False, "crow": True, "crowsit": True, "star": False, "sun": False, "vulture": True, "drop": False, "ship": True, "bubble": False,
-           "sea": False, "noise": False, "coil": True}
+           "sea": False, "noise": False, "coil": True, "rose": True, "wing": False}
 
 
 def sprites():

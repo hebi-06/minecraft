@@ -695,6 +695,16 @@
    "length": 4,
    "loop": null,
    "from": "new"
+  },
+  "bloom": {
+   "length": 2.4,
+   "loop": null,
+   "from": "new"
+  },
+  "screech": {
+   "length": 1.6,
+   "loop": null,
+   "from": "new"
   }
  }
 }

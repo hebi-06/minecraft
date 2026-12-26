@@ -9,6 +9,7 @@ import mmorpg.fabric.boss.Arena;
 import mmorpg.fabric.boss.BossMore;
 import mmorpg.fabric.boss.BossJormungandr;
 import mmorpg.fabric.boss.BossKraken;
+import mmorpg.fabric.boss.BossNidhogg;
 import mmorpg.fabric.boss.BossRain;
 import mmorpg.fabric.boss.BossScarecrow;
 import mmorpg.fabric.boss.BossScorpions;
@@ -16,6 +17,7 @@ import mmorpg.fabric.boss.BossWorm;
 import mmorpg.fabric.boss.Bosses;
 import mmorpg.fabric.boss.MoreJormungandr;
 import mmorpg.fabric.boss.MoreKraken;
+import mmorpg.fabric.boss.MoreNidhogg;
 import mmorpg.fabric.boss.MoreScarecrow;
 import mmorpg.fabric.boss.MoreScorpions;
 import mmorpg.fabric.boss.MoreWorm;
@@ -761,6 +763,129 @@ public class RpgBossMoreTests {
         h.runAfterDelay(160, () -> {
             h.assertTrue(MoreJormungandr.bigStage(enc), "stage 2 at half hp");
             LOG.info("[more-test] OK jormungandr stage: coils on the horizon · sunset · stage 2 at half hp");
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    // ------------------------------------------------------------ 니드호그
+
+    static void quietNidhogg(Bosses.Enc enc) {
+        BossNidhogg.M m = BossNidhogg.mem(enc);
+        if (m != null) {
+            m.next.replaceAll((k, v) -> FAR);
+            m.flightDone.add(0.75);
+            m.flightDone.add(0.4);
+        }
+        enc.farAt = FAR;
+        enc.meleeAt = FAR;
+        enc.cast = null;
+        BossMore.hush(enc);
+    }
+
+    /** 부패의 꽃: 고리가 터질 때 그 고리에 선 사람은 맞고 · 니드호그 밑 (가운데 start 칸 안) 은 무사 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 320)
+    public void nidhoggBloomWave(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "nidhogg", 14, 33, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        RpgNidhoggTests.put(p1, a, 0, 10);
+        RpgNidhoggTests.put(p2, a, 0, -10);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("nidhogg").obj("bloom");
+        Vec3 c = Arena.arenaCenter(a);
+        float[] hp = new float[2];
+        h.runAfterDelay(110, () -> {
+            quietNidhogg(enc);
+            long t0 = Tasks.now();
+            int dur = BossMore.force(enc, "bloom");
+            h.assertTrue(dur > 0, "bloom starts (" + dur + ")");
+            List<double[]> rings = MoreNidhogg.rings(enc);
+            h.assertTrue(rings.size() >= 5, "rings out to the edge (" + rings.size() + ")");
+            Vec3 bc = MoreNidhogg.bloomCenter(enc);
+            double[] g = rings.get(2);
+            double mid = (g[0] + g[1]) / 2;
+            hp[0] = ready(p1, a, bc.x - c.x + mid, bc.z - c.z);
+            hp[1] = ready(p2, a, bc.x - c.x - d.num("start") * 0.4, bc.z - c.z);
+            h.runAfterDelay((int) ((long) g[2] - t0) - 2, () -> h.assertTrue(p1.getHealth() == hp[0], "not yet: the ring has not burst"));
+            h.runAfterDelay((int) ((long) g[2] - t0) + 2, () -> {
+                RpgMonsterTests.near(h, hp[0] - p1.getHealth(), RpgMonsterTests.scaled(h, d.num("damage")), 1e-3, "the rotten flowers burst on the ring");
+                h.assertTrue(p2.getHealth() == hp[1], "under the dragon (inside the first ring): safe (" + (hp[1] - p2.getHealth()) + ")");
+                LOG.info("[more-test] OK nidhogg bloom: ring bursts outward ({}) · under the dragon safe", d.num("damage"));
+                RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+            });
+        });
+    }
+
+    /** 날개 그림자: 그림자 밑을 따라간 사람은 무사 · 밖은 독비에 맞음 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 360)
+    public void nidhoggShadowSafe(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "nidhogg", 15, 33, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        RpgNidhoggTests.put(p1, a, 0, 10);
+        RpgNidhoggTests.put(p2, a, 0, 20);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("nidhogg").obj("shadow");
+        Vec3 c = Arena.arenaCenter(a);
+        float[] hp = new float[2];
+        boolean[] follow = {false};
+        h.onEachTick(() -> {
+            if (!follow[0]) return;
+            Vec3 sh = MoreNidhogg.shade(enc);
+            if (sh != null) RpgNidhoggTests.put(p1, a, sh.x - c.x, sh.z - c.z);
+        });
+        long[] fly = new long[2];
+        h.runAfterDelay(110, () -> {
+            quietNidhogg(enc);
+            long t0 = Tasks.now();
+            hp[0] = ready(p1, a, 0, 10);
+            hp[1] = ready(p2, a, 0, 20);
+            int dur = BossMore.force(enc, "shadow");
+            h.assertTrue(dur > 0, "shadow starts (" + dur + ")");
+            long[] f = MoreNidhogg.flying(enc);
+            fly[0] = f[0] - t0;
+            fly[1] = f[1] - t0;
+            h.runAfterDelay((int) fly[0] + 1, () -> {
+                h.assertTrue(MoreNidhogg.shade(enc) != null, "the wing shadow is on the ground");
+                follow[0] = true;
+            });
+            h.runAfterDelay((int) fly[1] - 2, () -> {
+                follow[0] = false;
+                h.assertTrue(MoreNidhogg.safe(enc) > 0 && MoreNidhogg.rained(enc) > 0, "safe under the shadow · rained outside (" + MoreNidhogg.safe(enc) + " / "
+                        + MoreNidhogg.rained(enc) + ")");
+                h.assertTrue(p1.getHealth() == hp[0], "following the shadow: safe (" + (hp[0] - p1.getHealth()) + ")");
+                h.assertTrue(hp[1] - p2.getHealth() >= RpgMonsterTests.scaled(h, d.num("damage")) - 1e-3, "outside the shadow: rained on (" + (hp[1] - p2.getHealth()) + ")");
+                LOG.info("[more-test] OK nidhogg wing shadow: under the shadow safe · outside rained ({} each)", d.num("damage"));
+                RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+            });
+        });
+    }
+
+    /** 싸움터: 담장 둘레 썩은 꽃 → 체력 절반 아래 꽃이 늘어남 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 220)
+    public void nidhoggStageFlowers(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "nidhogg", 16, 33, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 10);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj st = more("nidhogg").obj("stage");
+        h.runAfterDelay(80, () -> {
+            quietNidhogg(enc);
+            h.assertTrue(MoreNidhogg.flowers(enc) == (int) st.num("flowers"), "rotten flowers by the wall (" + MoreNidhogg.flowers(enc) + ")");
+            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
+        });
+        h.runAfterDelay(160, () -> {
+            h.assertTrue(MoreNidhogg.bigStage(enc), "stage 2 at half hp");
+            h.assertTrue(MoreNidhogg.flowers(enc) == (int) (st.num("flowers") + st.num("flowers2")), "more flowers (" + MoreNidhogg.flowers(enc) + ")");
+            LOG.info("[more-test] OK nidhogg stage: rotten flowers · more at half hp");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }

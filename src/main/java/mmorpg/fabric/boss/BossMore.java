@@ -53,6 +53,7 @@ public final class BossMore {
         reg(new MoreKraken());
         reg(new MoreWorm());
         reg(new MoreJormungandr());
+        reg(new MoreNidhogg());
     }
 
     static void reg(Add a) {

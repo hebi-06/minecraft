@@ -17769,6 +17769,24 @@
    "chars": [
     "󲔐󲔑"
    ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_rose.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󲔒󲔓󲔔󲔕"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_wing.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲔖󲔗"
+   ]
   }
  ]
 }

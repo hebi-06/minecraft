@@ -5746,6 +5746,51 @@
         "swing": "mob.enderdragon.flap",
         "hit": "mob.ravager.bite",
         "death": "mob.enderdragon.death"
+      },
+      "more": {
+        "bloom": {
+          "every": [
+            780,
+            900
+          ],
+          "first": 480,
+          "hit": 28,
+          "start": 3,
+          "band": 4,
+          "gap": 10,
+          "gap2": 8,
+          "warn": 22,
+          "damage": 28,
+          "poison": 60,
+          "flower": 4.5
+        },
+        "shadow": {
+          "every": [
+            900,
+            1020
+          ],
+          "first": 300,
+          "rise": 30,
+          "height": 11,
+          "time": 170,
+          "time2": 150,
+          "speed": 0.26,
+          "speed2": 0.32,
+          "shadow": 5.5,
+          "shadow2": 4.6,
+          "rainEvery": 10,
+          "damage": 14,
+          "poison": 40,
+          "land": 24,
+          "path": 0.5
+        },
+        "stage": {
+          "phase": 0.5,
+          "sky": 14200,
+          "sky2": 16500,
+          "flowers": 10,
+          "flowers2": 22
+        }
       }
     },
     "skoll_hati": {

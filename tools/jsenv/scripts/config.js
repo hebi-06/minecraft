@@ -1639,6 +1639,18 @@ export const BOSSES = {
       ygg_branch: [2, 3, 0.25], ygg_root: [2, 3, 0.25],
     },
     sounds: { summon: "mob.enderdragon.growl", roar: "mob.enderdragon.growl", swing: "mob.enderdragon.flap", hit: "mob.ravager.bite", death: "mob.enderdragon.death" },
+    // 2026-12-26 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — boss.BossMore · MoreNidhogg):
+    // - 부패의 꽃 (bloom — 필드를 덮는 큰 광역기): 새 동작 bloom (hit 틱에 머리를 땅에) → 니드호그에서 start 칸부터 band 칸 너비 고리마다 gap 틱 간격으로 바깥으로 —
+    //   고리마다 warn 틱 먼저 썩은 꽃 (flower 칸마다 한 송이) 이 피었다가 터짐 (고리 안 damage + 독 poison). 2페이즈: 바깥 끝에서 안쪽으로 gap2 틱 간격 물결 하나 더
+    // - 날개 그림자 (shadow — 규칙 있는 기믹): 날아오름 (rise 틱 — 높이 height) → time 틱 (2페이즈 time2) 동안 필드 위 8자 길 (반지름 × path) 을 speed 칸/틱 (speed2) 으로 남.
+    //   그동안 필드 전체에 독비: rainEvery 틱마다 날개 그림자 (반지름 shadow — 2페이즈 shadow2) 밖의 사람 damage + 독 poison → 내려앉음 (land 틱)
+    // - 싸움터 (stage): 해 질 녘 (sky — 2페이즈 sky2) · 담장 둘레 썩은 꽃 flowers 송이 (2페이즈 flowers2 더 — 가끔 터짐) · 떠도는 재
+    more: {
+      bloom: { every: [780, 900], first: 480, hit: 28, start: 3, band: 4, gap: 10, gap2: 8, warn: 22, damage: 28, poison: 60, flower: 4.5 },
+      shadow: { every: [900, 1020], first: 300, rise: 30, height: 11, time: 170, time2: 150, speed: 0.26, speed2: 0.32, shadow: 5.5, shadow2: 4.6, rainEvery: 10,
+        damage: 14, poison: 40, land: 24, path: 0.5 },
+      stage: { phase: 0.5, sky: 14200, sky2: 16500, flowers: 10, flowers2: 22 },
+    },
   },
   // 스콜과 하티 (v2.4.0, Lv.38): 해를 쫓는 검은 늑대 스콜과 달을 쫓는 흰 늑대 하티가 한 몸인 머리 둘 늑대. 스크립트가 걷고 뛰어오르게 함 (drive)
   // - 낮과 밤: 낮에는 스콜(검은 머리, 몸 왼쪽)이, 밤에는 하티(흰 머리, 몸 오른쪽)가 깨어 싸움 (stance.every 틱마다 바뀜).

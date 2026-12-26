@@ -17848,6 +17848,22 @@
     0.006076,
     -0.0
    ]
+  },
+  "bm_rose": {
+   "chars": "󲔒󲔓󲔔󲔕",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    -0.054688,
+    -0.03125
+   ]
+  },
+  "bm_wing": {
+   "chars": "󲔖󲔗",
+   "frames": 2,
+   "aspect": 1.3333,
+   "colored": false
   }
  }
 }
