@@ -289,7 +289,8 @@ public final class MoreYmir implements BossMore.Add {
         // 얼음물: 빠진 사람은 다치고 느려짐
         if (now % 10 == 0) {
             for (ServerPlayer p : fighters(enc)) {
-                if (p.getY() > c.y - 0.3) continue;
+                // 바닥 높이보다 위 (뛰어 건너는 중) 는 빼고 — 물에 잠긴 칸 위 바닥 높이도 빠진 것 (CI 51925231082: 시험의 사람은 가라앉지 않아 맞지 않았음)
+                if (p.getY() > c.y + 0.6) continue;
                 long k = col((int) Math.floor(p.getX()), (int) Math.floor(p.getZ()));
                 boolean in = false;
                 for (Piece P : B.pieces) if (P.sunk && P.cols.contains(k)) in = true;

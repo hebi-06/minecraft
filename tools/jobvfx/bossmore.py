@@ -11,6 +11,8 @@
 - coil (128 × 72 · 2): 수평선 바다에서 솟은 세계뱀의 똬리 (미리 칠함 — 요르문간드 빛깔 · 빛나는 청록 볏)
 - rose (48 · 4): 니드호그의 썩은 꽃 (미리 칠함 — 봉오리 · 반쯤 · 활짝 · 터짐) · wing (128 × 96 · 2): 위에서 본 날개 그림자 (흰 — 물들임, 땅에 눕힘)
 - giant (64 × 96 · 2): 눈보라 너머 서리 거인의 그림자 (흰 — 물들임 · 아래로 옅어짐)
+- rift (64 × 128 · 2): 하늘의 공허 균열 (미리 칠함) · voidmark (48 · 2): 공허의 발자국 표식 — 검은 눈 · 보랏빛 테 · 분홍 눈동자 (미리 칠함)
+- ember (64 · 4): 수르트의 불씨 표식 (미리 칠함 — 달아오른 숯 · 불꽃 혀 · 불똥) · firegiant (64 × 96 · 2): 아지랑이 너머 불의 거인 그림자 (흰 — 물들임 · 하늘로 든 불꽃 칼)
 
   cd tools && python3 -m jobvfx.bossmore --preview 폴더
 """
@@ -535,15 +537,184 @@ def giant_frames():
     return out
 
 
+# ------------------------------------------------------------------ 수르트 (무스펠헤임): 불씨 · 불의 거인
+
+def ember_frames():
+    """불씨 표식 (미리 칠함 — 불씨를 받은 사람 머리 위): 달아오른 숯 덩이 (흰 노랑 속 → 주황 → 붉은 테 · 검은 딱지 무늬) · 위로 일렁이는 불꽃 혀 셋 ·
+    솟는 불똥 · 옅은 빛무리. 4 칸 (불꽃 높이 · 불똥이 오름)"""
+    out = []
+    n = 32
+    for f in range(4):
+        im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+        px = im.load()
+        cx, cy = 15.5, 20.0
+        for y in range(n):
+            for x in range(n):
+                r = math.hypot(x - cx, (y - cy) * 1.08)
+                if r <= 6.6:
+                    k = r / 6.6
+                    if k < 0.35:
+                        c = (255, 250, 214)
+                    elif k < 0.6:
+                        c = (255, 214, 92)
+                    elif k < 0.82:
+                        c = (255, 140, 34)
+                    else:
+                        c = (214, 58, 18)
+                    # 검은 딱지 (숯 무늬)
+                    if 0.45 < k < 0.95 and ((x * 7 + y * 3 + f) % 11 == 0 or (x * 5 + y * 9) % 13 == 0):
+                        c = (70, 22, 12)
+                    px[x, y] = c + (255,)
+                elif r <= 9.5:
+                    a = int(round((1 - (r - 6.6) / 2.9) * 0.45 * 5)) / 5
+                    if a > 0:
+                        px[x, y] = (255, 120, 30, int(a * 255))
+        d = ImageDraw.Draw(im)
+        # 불꽃 혀 셋 (가운데 · 양옆) — 칸마다 높이가 다름
+        hs = [(11, 8, 9, 7), (8, 11, 6, 9), (9, 7, 10, 8), (12, 9, 8, 10)][f]
+        for (bx, h, w) in ((15.5, hs[0], 5), (11.5, hs[1] - 3, 3), (19.5, hs[2] - 3, 3)):
+            top = cy - 5 - h
+            sway = (1 if f % 2 else -1) * (1 if bx != 15.5 else 0.5)
+            d.polygon([(bx - w / 2 - 0.5, cy - 3), (bx + w / 2 + 0.5, cy - 3), (bx + sway, top)], fill=(255, 120, 26, 255))
+            d.polygon([(bx - w / 4, cy - 3), (bx + w / 4, cy - 3), (bx + sway * 0.6, top + h * 0.45)], fill=(255, 212, 80, 255))
+            d.point((bx + sway, top), fill=(214, 50, 16, 255))
+        # 불똥 (위로 오름)
+        for i, (sx, sy) in enumerate(((9, 12), (22, 10), (14, 6), (19, 3))):
+            yy = int((sy - f * 2) % 14)
+            d.point((sx + (i % 2), yy), fill=(255, 230, 140, 255) if i % 2 else (255, 160, 60, 255))
+        out.append(_up(im, 2))
+    return out
+
+
+def firegiant_frames():
+    """무스펠헤임 불의 거인의 그림자 (흰 — 물들임: 서버가 불빛 · 반투명): 넓은 어깨 · 굽은 뿔 · 머리의 불꽃 관 · 오른손에 하늘로 든 불꽃 칼 · 다리 둘 ·
+    아래로 갈수록 아지랑이에 옅어짐. 2 칸 (불꽃 관 · 칼 불꽃이 일렁임)"""
+    out = []
+    W, H = 64, 96
+    for f in range(2):
+        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        c = (255, 255, 255, 255)
+        cx = 36
+        # 다리
+        d.polygon([(cx - 12, 70), (cx - 3, 70), (cx - 5, 95), (cx - 15, 95)], fill=c)
+        d.polygon([(cx + 3, 70), (cx + 12, 70), (cx + 15, 95), (cx + 5, 95)], fill=c)
+        # 몸 · 어깨
+        d.polygon([(cx - 17, 40), (cx + 17, 40), (cx + 13, 72), (cx - 13, 72)], fill=c)
+        # 왼팔 (그림 오른쪽 — 늘어뜨림)
+        d.polygon([(cx + 17, 41), (cx + 24, 44), (cx + 25, 66), (cx + 19, 68), (cx + 15, 48)], fill=c)
+        # 오른팔 (그림 왼쪽 — 하늘로 든 칼)
+        d.polygon([(cx - 17, 41), (cx - 24, 40), (cx - 27, 24), (cx - 21, 22), (cx - 15, 36)], fill=c)
+        # 칼 (손에서 하늘로 — 손잡이 · 가로막이 · 긴 날 · 날을 따라 불꽃)
+        d.line([(cx - 30, 23), (cx - 18, 20)], fill=c, width=2)
+        d.polygon([(cx - 26, 21), (cx - 22, 20), (cx - 31, 2), (cx - 34, 3)], fill=c)
+        for i, (fx, fy) in enumerate(((cx - 33, 5), (cx - 31, 10), (cx - 29, 14), (cx - 27, 18))):
+            dx = 3 if (i + f) % 2 else -2
+            d.polygon([(fx, fy), (fx + 2, fy + 1), (fx + dx - 3, fy - 4)], fill=c)
+        # 머리 · 뿔 · 불꽃 관
+        d.ellipse([cx - 8, 24, cx + 8, 42], fill=c)
+        d.polygon([(cx - 7, 28), (cx - 15, 22), (cx - 16, 14), (cx - 11, 24)], fill=c)
+        d.polygon([(cx + 7, 28), (cx + 15, 22), (cx + 16, 14), (cx + 11, 24)], fill=c)
+        for i, x in enumerate(range(cx - 6, cx + 7, 3)):
+            h = (5, 8, 6, 9, 5)[(i + f) % 5]
+            d.polygon([(x - 1, 25), (x + 2, 25), (x + (1 if f else 0), 25 - h)], fill=c)
+        # 눈 (짙게)
+        for ex in (cx - 4, cx + 3):
+            d.rectangle([ex, 31, ex + 1, 32], fill=(235, 235, 235, 255) if f else (255, 255, 255, 255))
+        a = np.asarray(im).astype(float)
+        y = np.arange(H)[:, None]
+        fade = np.clip(1.15 - (y / H) ** 2 * 0.9, 0.25, 1.0)
+        a[..., 3] = a[..., 3] * fade
+        a[..., 3] = np.round(a[..., 3] / 255 * 5) / 5 * 255
+        out.append(Image.fromarray(a.astype(np.uint8), "RGBA"))
+    return out
+
+
+# ------------------------------------------------------------------ 공허의 기사: 하늘의 균열 · 공허의 눈 표식
+
+VO_CORE = (8, 4, 16)
+VO_RIM = (150, 70, 230)
+VO_HOT = (236, 150, 255)
+
+
+def rift_frames():
+    """하늘의 공허 균열 (미리 칠함 — 수평선 위에 세로로 찢어진 틈): 검은 속 (별빛 점) · 보랏빛 테 · 끝의 분홍 빛 · 둘레 옅은 빛무리 · 2 칸 (테가 일렁임 · 별빛 깜빡)"""
+    out = []
+    W, H = 32, 64
+    for f in range(2):
+        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        px = im.load()
+        cx = 15.5
+        for y in range(H):
+            t = (y - 2) / (H - 5)
+            if t < 0 or t > 1:
+                continue
+            # 가운데가 넓은 찢어진 틈 (조금 휨)
+            half = 7.5 * math.sin(math.pi * t) ** 0.8 + 0.6
+            bend = math.sin(t * 5.0 + f * 0.6) * 1.6
+            for x in range(W):
+                d = abs(x - (cx + bend)) - half
+                if d <= -1.6:
+                    c = VO_CORE
+                    if (x * 13 + y * 7 + f * 5) % 37 == 0:
+                        c = (220, 200, 255)
+                    px[x, y] = c + (255,)
+                elif d <= 0:
+                    px[x, y] = (VO_HOT if (t < 0.12 or t > 0.88 or (y + f) % 6 == 0) else VO_RIM) + (255,)
+                elif d <= 3.2:
+                    a = int(round((1 - d / 3.2) * 0.5 * 5)) / 5
+                    if a > 0:
+                        px[x, y] = VO_RIM + (int(a * 255),)
+        out.append(_up(im, 2))
+    return out
+
+
+def voidmark_frames():
+    """공허의 눈 표식 (미리 칠함 — 발자국이 공허로 무너지는 사람 머리 위): 검은 아몬드 눈 · 보랏빛 테 · 분홍 눈동자 · 위아래 작은 균열 가시 · 2 칸 (눈동자가 커졌다 작아짐)"""
+    out = []
+    n = 24
+    for f in range(2):
+        im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+        px = im.load()
+        cx, cy = 11.5, 11.5
+        for y in range(n):
+            for x in range(n):
+                # 아몬드 (두 원의 겹침)
+                u = (x - cx) / 10.5
+                v = (y - cy) / 6.0
+                k = u * u + v * v * (1 + u * u * 1.6)
+                if k <= 1.0:
+                    r = math.hypot(x - cx, y - cy)
+                    pr = 2.6 if f else 3.4
+                    if r <= pr:
+                        c = (255, 214, 255) if r <= pr * 0.45 else VO_HOT
+                    elif k > 0.72:
+                        c = VO_RIM
+                    else:
+                        c = VO_CORE
+                    px[x, y] = c + (255,)
+                elif k <= 1.5:
+                    a = int(round((1 - (k - 1) / 0.5) * 0.5 * 5)) / 5
+                    if a > 0:
+                        px[x, y] = VO_RIM + (int(a * 255),)
+        d = ImageDraw.Draw(im)
+        for (a0, a1) in (((11, 4), (12, 0)), ((12, 19), (11, 23))):
+            d.line([a0, a1], fill=VO_HOT + (255,))
+        out.append(_up(im, 2))
+    return out
+
+
 # ------------------------------------------------------------------ 목록
 
 FRAMES = {"moon": lambda: [moon_frame()], "crow": crow_frames, "crowsit": crowsit_frames, "star": star_frames, "sun": sun_frames, "vulture": vulture_frames,
           "drop": drop_frames, "ship": ship_frames, "bubble": bubble_frames, "sea": sea_frames,
           "noise": noise_frames, "coil": coil_frames, "rose": rose_frames, "wing": wing_frames,
-          "giant": giant_frames}
+          "giant": giant_frames, "ember": ember_frames, "firegiant": firegiant_frames,
+          "rift": rift_frames, "voidmark": voidmark_frames}
 # 이름 → 미리 칠한 그림인지 (False = 흰 그림 · 서버가 물들임)
 COLORED = {"moon": False, "crow": True, "crowsit": True, "star": False, "sun": False, "vulture": True, "drop": False, "ship": True, "bubble": False,
-           "sea": False, "noise": False, "coil": True, "rose": True, "wing": False, "giant": False}
+           "sea": False, "noise": False, "coil": True, "rose": True, "wing": False, "giant": False, "ember": True, "firegiant": False,
+           "rift": True, "voidmark": True}
 
 
 def sprites():

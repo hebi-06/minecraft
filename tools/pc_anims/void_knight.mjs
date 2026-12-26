@@ -203,5 +203,14 @@ export default function anims(K, mob) {
   const kneel = retime(vc, [[0, 1.4, 3.40, 4.20]], 1.4);
   out.die = holdExtend(kneel, 0.8, { head: [34, 0, 6], chest: [10, 0, 0] }, { loop: 'hold_on_last_frame' });
 
+  // ── 2026-12-26 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — boss.MoreVoidKnight) ──
+  // 차원 붕괴 (rend — 2.3초, 끝 자세 유지): 칼을 세워 모음 (캔버스 voidcut 0 ~ 3.45 를 1.3초로) → 무릎 꿇고 땅에 꽂음 (3.45 ~ 3.70 을 0.25초 — 1.55초에 꽂힘)
+  //   → 꽂은 채 버팀 (3.70 ~ 4.60) · rend_rec (voidcut 5.10 ~ 5.8 — 칼을 뽑고 일어남)
+  out.rend = retime(vc, [[0, 1.3, 0, 3.45], [1.3, 1.55, 3.45, 3.70], [1.55, 2.3, 3.70, 4.60]], 2.3, { loop: 'hold_on_last_frame' });
+  out.rend_rec = cut(vc, 5.10, 5.8, false);
+  // 공허의 발자국 (brand — 1.8초): 두 팔을 벌려 포효하듯 (캔버스 roar 0.3 ~ 1.5 를 0.9초로) → 왼손을 뻗어 표식을 날림 (shard 1.2 ~ 1.6 을 0.4초 — 1.2초에 날림)
+  //   → 돌아옴 (shard 1.6 ~ 2.1)
+  out.brand = chain(retime(c.roar, [[0, 0.9, 0.3, 1.5]], 0.9), retime(c.shard, [[0, 0.4, 1.2, 1.6], [0.4, 0.9, 1.6, 2.1]], 0.9), 0.2);
+
   return out;
 }

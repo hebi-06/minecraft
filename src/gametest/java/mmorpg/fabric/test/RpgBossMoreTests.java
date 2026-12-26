@@ -13,6 +13,8 @@ import mmorpg.fabric.boss.BossNidhogg;
 import mmorpg.fabric.boss.BossRain;
 import mmorpg.fabric.boss.BossScarecrow;
 import mmorpg.fabric.boss.BossSkoll;
+import mmorpg.fabric.boss.BossSurtr;
+import mmorpg.fabric.boss.BossVoidKnight;
 import mmorpg.fabric.boss.BossScorpions;
 import mmorpg.fabric.boss.BossWorm;
 import mmorpg.fabric.boss.BossYmir;
@@ -23,6 +25,8 @@ import mmorpg.fabric.boss.MoreNidhogg;
 import mmorpg.fabric.boss.MoreScarecrow;
 import mmorpg.fabric.boss.MoreScorpions;
 import mmorpg.fabric.boss.MoreSkoll;
+import mmorpg.fabric.boss.MoreSurtr;
+import mmorpg.fabric.boss.MoreVoidKnight;
 import mmorpg.fabric.boss.MoreWorm;
 import mmorpg.fabric.boss.MoreYmir;
 import net.minecraft.core.BlockPos;
@@ -749,8 +753,8 @@ public class RpgBossMoreTests {
         });
     }
 
-    /** 싸움터: 수평선의 똬리 → 체력 절반 아래 2단계 */
-    @GameTest(environment = "mmorpg:boss", maxTicks = 220)
+    /** 싸움터: 수평선의 똬리 → 체력 절반 아래 2단계 (입장 연출이 끝나야 싸움이 시작되므로 똬리가 솟을 때를 기다림 — CI 51925231082: 80틱엔 아직) */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 420)
     public void jormStageCoils(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         String[] hold = new String[1];
@@ -758,13 +762,17 @@ public class RpgBossMoreTests {
         ServerPlayer p1 = fighter(h);
         RpgNidhoggTests.put(p1, a, 0, 6);
         Bosses.Enc enc = Bosses.summon(a, p1);
-        h.runAfterDelay(80, () -> {
+        boolean[] seen = {false, false};
+        h.onEachTick(() -> {
+            if (seen[0] || MoreJormungandr.coilsUp(enc) < 1) return;
+            seen[0] = true;
+            seen[1] = mmorpg.fabric.boss.BossSky.showing(p1);
             quietJorm(enc);
-            h.assertTrue(MoreJormungandr.coilsUp(enc) >= 1, "serpent coils rise on the horizon (" + MoreJormungandr.coilsUp(enc) + ")");
-            h.assertTrue(mmorpg.fabric.boss.BossSky.showing(p1), "sunset sky for the fighter");
             enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
         });
-        h.runAfterDelay(160, () -> {
+        h.runAfterDelay(360, () -> {
+            h.assertTrue(seen[0], "serpent coils rise on the horizon (" + MoreJormungandr.coilsUp(enc) + ")");
+            h.assertTrue(seen[1], "sunset sky for the fighter");
             h.assertTrue(MoreJormungandr.bigStage(enc), "stage 2 at half hp");
             LOG.info("[more-test] OK jormungandr stage: coils on the horizon · sunset · stage 2 at half hp");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
@@ -1139,6 +1147,334 @@ public class RpgBossMoreTests {
             h.assertTrue(MoreYmir.bigStage(enc), "stage 2 at half hp");
             h.assertTrue(MoreYmir.giants(enc) == (int) (st.num("giants") + st.num("giants2")), "more giants (" + MoreYmir.giants(enc) + ")");
             LOG.info("[more-test] OK ymir stage: frost giants · more at half hp");
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    // ------------------------------------------------------------ 수르트
+
+    /** 수르트가 스스로 패턴 · 덧붙임을 고르지 않게 (등장도 건너뜀) */
+    static void quietSurtr(Bosses.Enc enc) {
+        BossSurtr.skipArrive(enc);
+        BossSurtr.M m = BossSurtr.mem(enc);
+        if (m != null) {
+            m.next.replaceAll((k, v) -> FAR);
+            m.bigUntil = FAR;
+        }
+        enc.farAt = FAR;
+        enc.meleeAt = FAR;
+        enc.cast = null;
+        BossMore.hush(enc);
+    }
+
+    /** 세계를 가르는 칼: 첫 칼은 앞 반쪽 (앞에 선 사람 맞음 · 뒤는 무사) → 몸을 돌린 둘째 칼은 남은 반쪽 (뒤 맞음 · 앞은 무사) */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 380)
+    public void surtrCleaveHalves(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "surtr", 23, 30, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        RpgNidhoggTests.put(p1, a, 0, 14);
+        RpgNidhoggTests.put(p2, a, 0, -14);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("surtr").obj("cleave");
+        Vec3 c = Arena.arenaCenter(a);
+        float[] hp = new float[2];
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(BossMore.state(enc) != null && BossSurtr.mem(enc) != null, "the fight has started");
+            quietSurtr(enc);
+            // 남쪽 (+z) 을 봄 → 첫 칼은 서쪽 (오른쪽) 에서 남쪽을 지나 동쪽으로
+            BossSurtr.setBody(enc, c.x, c.z, Math.PI / 2);
+            long t0 = Tasks.now();
+            int dur = BossMore.force(enc, "cleave");
+            h.assertTrue(dur > 0, "the world-splitting blade starts (" + dur + ")");
+            List<double[]> cs = MoreSurtr.cuts(enc);
+            h.assertTrue(cs.size() == 2, "two cuts (" + cs.size() + ")");
+            h.assertTrue(MoreSurtr.bladeLen(enc) > mmorpg.fabric.boss.Arena.arenaSize(a).radius(), "the blade reaches the field's edge (" + MoreSurtr.bladeLen(enc) + ")");
+            hp[0] = ready(p1, a, 0, 14);
+            hp[1] = ready(p2, a, 0, -14);
+            long end0 = (long) cs.get(0)[5] - t0;
+            long end1 = (long) cs.get(1)[5] - t0;
+            h.runAfterDelay((int) end0 + 2, () -> {
+                h.assertTrue(hp[0] - p1.getHealth() >= RpgMonsterTests.scaled(h, d.num("damage")) - 1e-3, "the front half is swept by the first cut (" + (hp[0] - p1.getHealth()) + ")");
+                h.assertTrue(p2.getHealth() == hp[1], "the back half is safe from the first cut (" + (hp[1] - p2.getHealth()) + ")");
+                p1.clearFire();
+                p2.clearFire();
+                hp[0] = ready(p1, a, 0, 14);
+                hp[1] = ready(p2, a, 0, -14);
+            });
+            h.runAfterDelay((int) end1 + 2, () -> {
+                h.assertTrue(p1.getHealth() == hp[0], "the front (already swept) is safe from the second cut (" + (hp[0] - p1.getHealth()) + ")");
+                h.assertTrue(hp[1] - p2.getHealth() >= RpgMonsterTests.scaled(h, d.num("damage")) - 1e-3, "the back half is swept by the second cut (" + (hp[1] - p2.getHealth()) + ")");
+                h.assertTrue(MoreSurtr.cleaveHits(enc) == 2, "one hit per cut (" + MoreSurtr.cleaveHits(enc) + ")");
+                LOG.info("[more-test] OK surtr cleave: front half then back half ({} each) · the other half safe", d.num("damage"));
+                RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+            });
+        });
+    }
+
+    /** 불씨 돌리기: 먼 두 사람이 불씨를 받음 → 얼음 조각에 닿으면 꺼짐 · 다른 사람에게 닿으면 옮겨붙음 (더 뜨거워짐) → 끄지 못한 불씨는 둘레를 태움 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 460)
+    public void surtrKindleRelay(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "surtr", 24, 30, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        ServerPlayer p3 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3);
+        RpgNidhoggTests.put(p1, a, 0, 26);
+        RpgNidhoggTests.put(p2, a, 22, 0);
+        RpgNidhoggTests.put(p3, a, -8, 0);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("surtr").obj("kindle");
+        Vec3 c = Arena.arenaCenter(a);
+        float[] hp = new float[3];
+        long[] until = new long[1];
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(BossMore.state(enc) != null && BossSurtr.mem(enc) != null, "the fight has started");
+            quietSurtr(enc);
+            BossSurtr.setBody(enc, c.x, c.z, 0);
+            RpgNidhoggTests.put(p1, a, 0, 26);
+            RpgNidhoggTests.put(p2, a, 22, 0);
+            RpgNidhoggTests.put(p3, a, -8, 0);
+            int dur = BossMore.force(enc, "kindle");
+            h.assertTrue(dur > 0, "kindle starts (" + dur + ")");
+            int land = (int) (d.num("hit") + d.num("fly"));
+            h.runAfterDelay(land + 2, () -> {
+                List<ServerPlayer> cs = MoreSurtr.carriers(enc);
+                h.assertTrue(cs.size() == 2 && cs.contains(p1) && cs.contains(p2), "the two far ones get embers (" + cs.size() + ")");
+                List<double[]> sh = MoreSurtr.shards(enc);
+                h.assertTrue(sh.size() == 3, "ice shards: embers + 1 (" + sh.size() + ")");
+                // p1 → 얼음 조각 (꺼짐) · p2 → p3 에게 닿음 (옮겨붙음)
+                double[] s0 = sh.get(0);
+                hp[0] = ready(p1, a, s0[0] - c.x, s0[1] - c.z);
+                hp[2] = ready(p3, a, -8, 0);
+                hp[1] = ready(p2, a, -7, 0);
+                until[0] = MoreSurtr.emberUntil(enc, p2);
+            });
+            h.runAfterDelay(land + 6, () -> {
+                int[] k = MoreSurtr.kindleCounts(enc);
+                h.assertTrue(k[0] == 1 && !MoreSurtr.carriers(enc).contains(p1), "the ice shard douses p1's ember (" + k[0] + ")");
+                h.assertTrue(MoreSurtr.shards(enc).get(0)[2] == 1, "that shard melts");
+                h.assertTrue(k[1] == 1 && MoreSurtr.carriers(enc).contains(p3) && !MoreSurtr.carriers(enc).contains(p2), "the ember passes to p3 (" + k[1] + ")");
+                long u3 = MoreSurtr.emberUntil(enc, p3);
+                h.assertTrue(u3 == Math.max(Tasks.now() + (long) d.num("minLeft") - 5, until[0] - (long) d.num("pass")) || u3 == until[0] - (long) d.num("pass"),
+                        "it burns hotter (" + (until[0] - u3) + " ticks sooner)");
+                // p3 은 얼음 조각 · 다른 사람에게서 떨어진 곳에서 터지게
+                Vec3 spot = null;
+                for (int i = 0; i < 24 && spot == null; i++) {
+                    double ang = i * Math.PI / 12;
+                    Vec3 q = new Vec3(c.x + Math.cos(ang) * 12, c.y, c.z + Math.sin(ang) * 12);
+                    boolean ok = true;
+                    for (double[] s1 : MoreSurtr.shards(enc)) if (Math.hypot(q.x - s1[0], q.z - s1[1]) < 6) ok = false;
+                    if (ok) spot = q;
+                }
+                h.assertTrue(spot != null, "a spot away from the ice");
+                hp[2] = ready(p3, a, spot.x - c.x, spot.z - c.z);
+                hp[1] = ready(p2, a, -(spot.x - c.x), -(spot.z - c.z));
+                hp[0] = ready(p1, a, 0, 26);
+                long left = u3 - Tasks.now();
+                h.runAfterDelay((int) left + 2, () -> {
+                    int[] k2 = MoreSurtr.kindleCounts(enc);
+                    h.assertTrue(k2[2] == 1, "the last ember bursts (" + k2[2] + ")");
+                    h.assertTrue(hp[2] - p3.getHealth() >= RpgMonsterTests.scaled(h, d.num("damage")) - 1e-3, "its holder is burnt (" + (hp[2] - p3.getHealth()) + ")");
+                    h.assertTrue(p2.getHealth() == hp[1] && p1.getHealth() == hp[0], "the others far away are safe");
+                    LOG.info("[more-test] OK surtr kindle: ice douses · touching passes (hotter) · held ember bursts {}", d.num("damage"));
+                    RpgNidhoggTests.finish(h, level, a, hold, p1, p2, p3);
+                });
+            });
+        });
+    }
+
+    /** 싸움터: 아지랑이 너머 불의 거인 · 노을 → 체력 절반 아래 거인이 더 · 메테오 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 320)
+    public void surtrStageGiants(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "surtr", 25, 30, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 16);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj st = more("surtr").obj("stage");
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(BossMore.state(enc) != null, "the fight has started");
+            quietSurtr(enc);
+            h.assertTrue(MoreSurtr.giants(enc) == (int) st.num("giants"), "fire giants beyond the haze (" + MoreSurtr.giants(enc) + ")");
+            h.assertTrue(mmorpg.fabric.boss.BossSky.showing(p1), "sunset sky for the fighter");
+            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
+        });
+        h.runAfterDelay(240, () -> {
+            h.assertTrue(MoreSurtr.bigStage(enc), "stage 2 at half hp");
+            h.assertTrue(MoreSurtr.giants(enc) == (int) (st.num("giants") + st.num("giants2")), "more giants (" + MoreSurtr.giants(enc) + ")");
+            h.assertTrue(MoreSurtr.meteors(enc) >= 1, "meteors fall beyond the wall (" + MoreSurtr.meteors(enc) + ")");
+            LOG.info("[more-test] OK surtr stage: fire giants · sunset · more giants and meteors at half hp");
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    // ------------------------------------------------------------ 공허의 기사
+
+    static void quietVoid(Bosses.Enc enc) {
+        BossVoidKnight.M m = BossVoidKnight.mem(enc);
+        if (m != null) {
+            m.next.replaceAll((k, v) -> FAR);
+            m.nextAttack = FAR;
+            m.crossAt = FAR;
+            m.move = null;
+        }
+        enc.farAt = FAR;
+        enc.meleeAt = FAR;
+        enc.cast = null;
+        BossMore.hush(enc);
+    }
+
+    /** 차원 붕괴: 바깥 고리부터 공허로 — 고리에 남은 사람은 다치고 섬으로 튕겨 나옴 · 섬은 무사 · 끝나면 바닥이 다시 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 420)
+    public void voidCollapseRings(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "void_knight", 26, 36, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        ServerPlayer p3 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3);
+        RpgNidhoggTests.put(p1, a, 3, 0);
+        RpgNidhoggTests.put(p2, a, 0, 21.5);
+        RpgNidhoggTests.put(p3, a, -30, 0);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("void_knight").obj("void");
+        Vec3 c = Arena.arenaCenter(a);
+        float[] hp = new float[3];
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(BossMore.state(enc) != null && BossVoidKnight.mem(enc) != null, "the fight has started");
+            quietVoid(enc);
+            long t0 = Tasks.now();
+            int dur = BossMore.force(enc, "collapse");
+            h.assertTrue(dur > 0, "dimension collapse starts (" + dur + ")");
+            List<double[]> rs = MoreVoidKnight.rings(enc);
+            h.assertTrue(rs.size() >= 6, "rings from the edge to the island (" + rs.size() + ")");
+            double keep = MoreVoidKnight.keep(enc, 0);
+            double[] r3 = null;
+            double[] r2 = null;
+            double[] lastBack = null;
+            for (double[] g : rs) {
+                if (30 >= g[1] && 30 < g[2] + 0.6) r3 = g;
+                if (21.5 >= g[1] && 21.5 < g[2]) r2 = g;
+                if (lastBack == null || g[5] > lastBack[5]) lastBack = g;
+            }
+            h.assertTrue(r3 != null && r2 != null && r3[4] < r2[4], "the outer ring falls before the inner one");
+            hp[0] = ready(p1, a, 3, 0);
+            hp[1] = ready(p2, a, 0, 21.5);
+            hp[2] = ready(p3, a, -30, 0);
+            double[] g3 = r3;
+            double[] g2 = r2;
+            h.runAfterDelay((int) ((long) g3[4] - t0) + 4, () -> {
+                h.assertTrue(hp[2] - p3.getHealth() >= RpgMonsterTests.scaled(h, d.num("damage")) - 1e-3, "the outer one falls into the void (" + (hp[2] - p3.getHealth()) + ")");
+                h.assertTrue(Math.hypot(p3.getX() - c.x, p3.getZ() - c.z) <= keep + 0.2, "thrown onto the island (" + Math.hypot(p3.getX() - c.x, p3.getZ() - c.z) + ")");
+                h.assertTrue(p2.getHealth() == hp[1], "the inner ring has not fallen yet");
+            });
+            h.runAfterDelay((int) ((long) g2[4] - t0) + 4, () -> {
+                h.assertTrue(hp[1] - p2.getHealth() >= RpgMonsterTests.scaled(h, d.num("damage")) - 1e-3, "then the inner ring (" + (hp[1] - p2.getHealth()) + ")");
+            });
+            double[] lb = lastBack;
+            h.runAfterDelay((int) ((long) lb[5] - t0) + 3, () -> {
+                h.assertTrue(p1.getHealth() == hp[0], "the island is safe (" + (hp[0] - p1.getHealth()) + ")");
+                BlockPos q = BlockPos.containing(c.x - 30, c.y - 1, c.z);
+                h.assertTrue(!level.getBlockState(q).isAir(), "the floor is back");
+                h.assertTrue(MoreVoidKnight.falls(enc) == rs.size(), "every ring fell (" + MoreVoidKnight.falls(enc) + ")");
+                LOG.info("[more-test] OK void knight collapse: rings fall from the edge ({} each) · island safe · floor comes back", d.num("damage"));
+                RpgNidhoggTests.finish(h, level, a, hold, p1, p2, p3);
+            });
+        });
+    }
+
+    /** 공허의 발자국: 먼 사람에게 표식 → 지나간 길이 공허로 (다른 사람이 밟으면 다치고 튕겨 나옴) · 멈추면 자기도 빠짐 · 시간이 지나면 다시 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 460)
+    public void voidFootprints(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "void_knight", 27, 36, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        RpgNidhoggTests.put(p1, a, -10, 16);
+        RpgNidhoggTests.put(p2, a, 3, 0);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("void_knight").obj("footprints");
+        Obj dv = more("void_knight").obj("void");
+        Vec3 c = Arena.arenaCenter(a);
+        float[] hp = new float[2];
+        boolean[] walk = {false};
+        double[] along = {0};
+        h.onEachTick(() -> {
+            if (!walk[0]) return;
+            along[0] += 0.25;
+            RpgNidhoggTests.put(p1, a, -10 + along[0], 16);
+        });
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(BossMore.state(enc) != null && BossVoidKnight.mem(enc) != null, "the fight has started");
+            quietVoid(enc);
+            BossVoidKnight.setBody(enc, c.x, c.z, 0);
+            hp[0] = ready(p1, a, -10, 16);
+            hp[1] = ready(p2, a, 3, 0);
+            int dur = BossMore.force(enc, "footprints");
+            h.assertTrue(dur > 0, "void footprints start (" + dur + ")");
+            int land = (int) (d.num("launch") + d.num("fly"));
+            int delay = (int) d.num("delay");
+            h.runAfterDelay(land + 2, () -> {
+                List<ServerPlayer> bs = MoreVoidKnight.branded(enc);
+                h.assertTrue(bs.size() == 1 && bs.contains(p1), "the far one gets the eye (" + bs.size() + ")");
+                walk[0] = true;
+            });
+            h.runAfterDelay(land + 2 + 40, () -> {
+                walk[0] = false;
+                h.assertTrue(MoreVoidKnight.pending(enc) >= 10 && MoreVoidKnight.holes(enc) >= 1, "the walked path crumbles (" + MoreVoidKnight.pending(enc) + " · " + MoreVoidKnight.holes(enc) + ")");
+                h.assertTrue(p1.getHealth() == hp[0], "walking on: the trail falls behind (" + (hp[0] - p1.getHealth()) + ")");
+                hp[1] = ready(p2, a, -9.5, 16);
+            });
+            h.runAfterDelay(land + 2 + 44, () -> {
+                h.assertTrue(hp[1] - p2.getHealth() >= RpgMonsterTests.scaled(h, dv.num("damage")) - 1e-3, "stepping on the trail: into the void (" + (hp[1] - p2.getHealth()) + ")");
+                h.assertTrue(p2.getY() >= c.y - 0.2, "thrown back onto solid floor");
+                hp[0] = p1.getHealth();
+            });
+            h.runAfterDelay(land + 2 + 40 + delay + 6, () -> {
+                h.assertTrue(hp[0] - p1.getHealth() >= RpgMonsterTests.scaled(h, dv.num("damage")) - 1e-3, "standing still: the branded one falls too (" + (hp[0] - p1.getHealth()) + ")");
+            });
+            h.runAfterDelay(land + 2 + delay + (int) d.num("hold") + 30, () -> {
+                BlockPos q = BlockPos.containing(c.x - 9.5, c.y - 1, c.z + 16);
+                h.assertTrue(!level.getBlockState(q).isAir(), "the trail comes back");
+                LOG.info("[more-test] OK void knight footprints: branded path crumbles · others thrown out ({}) · standing still falls · floor comes back", dv.num("damage"));
+                RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+            });
+        });
+    }
+
+    /** 싸움터: 하늘의 균열 · 떠도는 조각 → 체력 절반 아래 더 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 320)
+    public void voidStageRifts(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "void_knight", 28, 36, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 14);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj st = more("void_knight").obj("stage");
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(BossMore.state(enc) != null, "the fight has started");
+            quietVoid(enc);
+            h.assertTrue(MoreVoidKnight.rifts(enc) == (int) st.num("rifts") && MoreVoidKnight.debris(enc) == (int) st.num("debris"),
+                    "void rifts in the sky · floating debris (" + MoreVoidKnight.rifts(enc) + " · " + MoreVoidKnight.debris(enc) + ")");
+            h.assertTrue(mmorpg.fabric.boss.BossSky.showing(p1), "night sky for the fighter");
+            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
+        });
+        h.runAfterDelay(200, () -> {
+            h.assertTrue(MoreVoidKnight.bigStage(enc), "stage 2 at half hp");
+            h.assertTrue(MoreVoidKnight.rifts(enc) == (int) (st.num("rifts") + st.num("rifts2")), "more rifts (" + MoreVoidKnight.rifts(enc) + ")");
+            h.assertTrue(MoreVoidKnight.debris(enc) == (int) (st.num("debris") + st.num("debris2")), "more debris (" + MoreVoidKnight.debris(enc) + ")");
+            LOG.info("[more-test] OK void knight stage: rifts · debris · night → more at half hp");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }

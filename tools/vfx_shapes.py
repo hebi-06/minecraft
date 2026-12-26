@@ -781,8 +781,34 @@ def sc_reaper():
     return sh
 
 
+def su_blade():
+    """2026-12-26 수르트 「세계를 가르는 칼」 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들"): 하늘까지 커진 레바테인 —
+    쥔 곳 = 손잡이 끝 (0, 0, 0) · 날 = +X (손잡이 0 ~ 40 · 날 밑 40 ~ 400 — 서버가 크기를 키움) · 앞 (휘두르는 쪽) = +Z.
+    검은 날 몸 (계열 색 — 서버: 불빛) · 가운데 붉은 속빛 줄 · 두 날의 빛 테 · 끝으로 좁아지는 날 · 가로막이 · 손잡이 · 날을 따라 뒤로 흩날리는 불꽃 혀"""
+    sh = Shape("su_blade", (0, 0, 0), "커진 레바테인 (2026-12-26 — 검은 날 · 붉은 속빛 · 빛 테 · 가로막이 · 불꽃 혀)")
+    I = q_from_basis(np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]))
+    # 손잡이 · 가로막이
+    sh.box("crowncrys", (20, 0, 0), I, (40, 5, 5))
+    sh.box("crowncrys", (42, 0, 0), I, (6, 9, 34))
+    sh.box("crownglow", (42, 0, 0), I, (3, 4, 30))
+    # 날 (끝으로 좁아짐 — 넷으로 나눔)
+    for (x0, x1, w) in ((46, 150, 26), (150, 250, 22), (250, 340, 17), (340, 396, 11)):
+        sh.box("crowncrys", ((x0 + x1) / 2, 0, 0), I, (x1 - x0 + 1, 4.2, w))
+        sh.box("crownglow", ((x0 + x1) / 2, 0.6, 0), I, (x1 - x0 + 1, 2.0, w * 0.28))
+        sh.box("crownglow", ((x0 + x1) / 2, 0, w / 2), I, (x1 - x0 + 1, 2.4, 1.6))
+        sh.box("crownglow", ((x0 + x1) / 2, 0, -w / 2), I, (x1 - x0 + 1, 2.4, 1.6))
+    _bar(sh, "crowncrys", (396, 0, 0), (414, 0, 0), 6, 4.2)
+    _bar(sh, "crownglow", (396, 0.6, 0), (416, 0.6, 0), 2.4, 2.4)
+    # 불꽃 혀 (뒤 −Z 로 흩날림)
+    for k, x in enumerate(range(70, 390, 40)):
+        L = 22 + (k % 3) * 8
+        _bar(sh, "crownglow", (x, 0, -6), (x - 10, 0, -6 - L), 5 - (k % 2), 2.6)
+    return sh
+
+
 BUILD = {"wave": wave, "water_column": water_column, "palm": palm, "angel_wing": angel_wing, "water_lance": water_lance, "blood_crown": blood_crown,
-         "holy_cross": holy_cross, "hel_scale_post": hel_scale_post, "hel_scale_beam": hel_scale_beam, "hel_scale_pan": hel_scale_pan, "hel_spear": hel_spear, "sc_reaper": sc_reaper}
+         "holy_cross": holy_cross, "hel_scale_post": hel_scale_post, "hel_scale_beam": hel_scale_beam, "hel_scale_pan": hel_scale_pan, "hel_spear": hel_spear, "sc_reaper": sc_reaper,
+         "su_blade": su_blade}
 
 
 # ------------------------------------------------------------------ 미리보기 (광선 추적 — 조각마다 아핀 변환)
@@ -894,12 +920,13 @@ def render(shape, texs, tints, view, W=380, H=380, ss=2, bg=(92, 98, 112), half=
 TINTS = {"palm": [(1.0, 0.78, 0.3), (1.0, 0.95, 0.75)], "angel_wing": [(1.0, 0.9, 0.62), (1.0, 1.0, 1.0)], "blood_crown": [(0.72, 0.03, 0.12), (1.0, 0.42, 0.4)],
          "holy_cross": [(1.0, 0.8, 0.26), (0.62, 0.9, 1.0)], "hel_scale_post": [(1.0, 0.82, 0.34), (0.5, 0.9, 1.0)],
          "hel_scale_beam": [(1.0, 0.82, 0.34), (1.0, 0.95, 0.7)], "hel_scale_pan": [(1.0, 0.82, 0.34), (0.74, 0.42, 1.0)], "hel_spear": [(0.84, 0.92, 1.0), (0.36, 0.9, 1.0)],
-         "sc_reaper": [(1.0, 0.5, 0.12), (1.0, 0.9, 0.5)]}
+         "sc_reaper": [(1.0, 0.5, 0.12), (1.0, 0.9, 0.5)], "su_blade": [(0.22, 0.1, 0.08), (1.0, 0.36, 0.06)]}
 VIEWS = {"wave": [(0.6, 0.45, -1.0), (1.0, 0.15, 0.05), (-0.5, 0.35, 1.0)], "water_column": [(1.0, 0.35, -0.7), (0.2, 1.0, -0.2), (-0.8, 0.1, 0.6)],
          "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0), (1.0, 0.25, 0.1)], "angel_wing": [(1.0, 0.1, 0.0), (1.0, 0.3, 0.6), (-1.0, 0.2, 0.3)], "blood_crown": [(0.3, 0.35, 1.0), (1.0, 0.15, 0.2), (0.4, 1.0, 0.6)],
          "water_lance": [(1.0, 0.2, 0.0), (1.0, 0.6, 0.6), (0.2, -0.3, 1.0)], "holy_cross": [(0.15, 0.3, 1.0), (1.0, 0.2, 0.6), (-0.6, 0.5, -0.8)],
          "hel_scale_post": [(0.2, 0.25, 1.0), (1.0, 0.2, 0.3)], "hel_scale_beam": [(0.1, 0.3, 1.0), (0.3, 1.0, 0.2)], "hel_scale_pan": [(0.3, 0.5, 1.0), (0.2, 1.0, 0.3)],
-         "hel_spear": [(1.0, 0.2, 0.3), (0.3, 0.2, 1.0)], "sc_reaper": [(0.0, 1.0, 0.05), (0.3, 0.4, 1.0)]}
+         "hel_spear": [(1.0, 0.2, 0.3), (0.3, 0.2, 1.0)], "sc_reaper": [(0.0, 1.0, 0.05), (0.3, 0.4, 1.0)],
+         "su_blade": [(0.0, 1.0, 0.05), (0.3, 0.4, 1.0)]}
 
 
 def textures_frame0():

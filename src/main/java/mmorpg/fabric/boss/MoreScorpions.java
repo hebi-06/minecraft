@@ -271,13 +271,24 @@ public final class MoreScorpions implements BossMore.Add {
         }
         play(dim, "random.explode", u.enc.center, 1.4, 1.0);
         play(dim, "block.amethyst_block.break", u.enc.center, 0.8, 1.6);
+        // 때리는 마리: 살아 있는 전갈 (싸움 자체 — 시험 force 가 넘긴 enc — 로는 맞지 않음: CI 51925231082 별 시험 0 피해)
+        Bosses.Unit from = hitter(u.enc, u);
         for (ServerPlayer p : fighters(u.enc)) {
             boolean in = false;
             for (Vec3 g : sky.stars()) if (hdist(p.position(), g) <= radius) in = true;
             if (!in) for (int[] l : sky.lines()) if (BossKit.nearSegment(p.position(), sky.stars().get(l[0]), sky.stars().get(l[1]), width / 2 + 0.3)) in = true;
             if (!in) continue;
-            if (BossKit.bossHit(u, p, d.num("damage"))) BossKit.addEffect(p, "poison", (int) d.num("poison"), 0, true);
+            if (BossKit.bossHit(from, p, d.num("damage"))) BossKit.addEffect(p, "poison", (int) d.num("poison"), 0, true);
         }
+    }
+
+    /** 피해를 주는 마리: u 가 살아 있는 전갈이면 u, 아니면 사막 전갈 → 첫 마리 */
+    static Bosses.Unit hitter(Bosses.Enc enc, Bosses.Unit u) {
+        if (u != enc && u.alive && enc.units.contains(u)) return u;
+        Bosses.Unit d = BossScorpions.desert(enc);
+        if (d != null && d.alive) return d;
+        for (Bosses.Unit x : enc.units) if (x.alive) return x;
+        return enc.units.isEmpty() ? u : enc.units.get(0);
     }
 
     // ------------------------------------------------------------ 두 독의 중화
@@ -445,7 +456,7 @@ public final class MoreScorpions implements BossMore.Add {
         dim.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 1, at.z, 1, 0, 0, 0, 0);
         dim.sendParticles(mk.sand ? ParticleTypes.WAX_ON : ParticleTypes.LAVA, at.x, at.y + 1, at.z, 40, R * 0.4, 0.6, R * 0.4, 0.1);
         SkillFx.fx(dim, "rpg:shock_ring", up(at, 0.1), Opt.of("dir", Vec3.ZERO, "size", R, "life", 0.45, "color", mk.sand ? SANDV : ROCKV, "alpha", 0.95));
-        Bosses.Unit from = BossScorpions.desert(enc) != null && BossScorpions.desert(enc).alive ? BossScorpions.desert(enc) : enc.units.get(0);
+        Bosses.Unit from = hitter(enc, enc);
         for (ServerPlayer p : fighters(enc)) {
             if (hdist(p.position(), at) > R || Math.abs(p.getY() - at.y) > 3) continue;
             if (BossKit.bossHit(from, p, d.num("damage"))) BossKit.addEffect(p, "poison", (int) d.num("poison"), 0, true);

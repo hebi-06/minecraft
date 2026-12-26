@@ -544,6 +544,16 @@
    "length": null,
    "loop": true,
    "from": "new"
+  },
+  "cleave": {
+   "length": 6,
+   "loop": null,
+   "from": "new"
+  },
+  "kindle": {
+   "length": 2.4,
+   "loop": null,
+   "from": "new"
   }
  }
 }

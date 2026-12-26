@@ -17796,6 +17796,42 @@
    "chars": [
     "󲔘󲔙"
    ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_ember.png",
+   "height": 60,
+   "ascent": 28,
+   "chars": [
+    "󲔚󲔛󲔜󲔝"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_firegiant.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲔞󲔟"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_rift.png",
+   "height": 62,
+   "ascent": 29,
+   "chars": [
+    "󲔠󲔡"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_voidmark.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲔢󲔣"
+   ]
   }
  ]
 }

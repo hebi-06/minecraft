@@ -1405,7 +1405,7 @@ export const BOSSES = {
     //   체력 phase 아래: 큰 폭풍 (번개 bolt2) · 유령선이 다가옴 (shipDist2) · 물보라
     more: {
       embrace: { every: [780, 900], first: 520, scale: 2.7, base: 2.2, inner: 5.0, waves: 5, waves2: 6, flip: 3, windup: 26, windup2: 22, period: 34, period2: 28,
-        lead: 44, damage: 30, slow: 30, knock: 0.6 },
+        lead: 44, damage: 36, slow: 30, knock: 0.6 },
       deluge: { every: [880, 1000], first: 300, rise: 50, drain: 40, level: 3.4, time: 200, time2: 240, breath: 70, breath2: 58, drown: 14, drownEvery: 10,
         pad: 1.7, respawn: 30, respawn2: 40, life: 140, spread: 9 },
       stage: { phase: 0.5, sky: 13600, rain: 1.0, thunder: 0.6, thunder2: 1.0, bolt: [70, 130], bolt2: [36, 70], shipDist: 74, shipDist2: 52, shipHeight: 5,
@@ -1477,10 +1477,10 @@ export const BOSSES = {
     // - 싸움터 (stage): 흙먼지 노을 (sky — 2페이즈 sky2) · 필드 밖 far 칸 먼 땅에서 거대한 웜 (유충 소품 × wormScale) 이 wormEvery 틱마다 솟았다 들어감.
     //   체력 phase 아래: 더 어두운 하늘 · 웜 둘씩 · 더 잦게 (wormEvery2) · 담장 둘레에 바위가 rocks2 틱마다 떨어짐
     more: {
-      run: { every: [800, 920], first: 480, sink: 20, segs: 3, segs2: 4, speed: 1.3, speed2: 1.55, windup: 24, width: 2.4, damage: 26, lift: 0.75, edge: 3,
-        after: 16, afterDamage: 18, burst: 8, burst2: 10, burstDamage: 40, burstLift: 1.1 },
+      run: { every: [800, 920], first: 480, sink: 20, segs: 3, segs2: 4, speed: 1.3, speed2: 1.55, windup: 24, width: 2.4, damage: 38, lift: 0.75, edge: 3,
+        after: 16, afterDamage: 24, burst: 8, burst2: 10, burstDamage: 48, burstLift: 1.1 },
       stones: { every: [860, 980], first: 300, sink: 20, stones: 4, stones2: 3, ring: 0.62, rounds: 2, rounds2: 3, time: 110, time2: 90, pad: 1.9, charge: 20,
-        lure: 22, blast: 3.4, blastDamage: 30, prey: 3.2, preyDamage: 60, preyLift: 1.2, daze: 70, gap: 24 },
+        lure: 22, blast: 3.4, blastDamage: 40, prey: 3.2, preyDamage: 60, preyLift: 1.2, daze: 70, gap: 24 },
       stage: { phase: 0.5, sky: 12400, sky2: 13300, far: [18, 34], wormEvery: [240, 360], wormEvery2: [140, 220], wormScale: [3.5, 5.5], rocks2: 30 },
     },
   },
@@ -1562,9 +1562,9 @@ export const BOSSES = {
     // - 싸움터 (stage): 해 질 녘 (sky — 2페이즈 sky2) · 수평선 coilDist 칸 바다에서 솟았다 잠기는 세계뱀의 똬리 coils 개 (크기 coilSize · 높이 coilY) · 해자 위 독 안개.
     //   체력 phase 아래: 더 어두운 하늘 · 똬리가 크게 다가옴 (coilDist2 · coilSize2) · 독비
     more: {
-      fall: { every: [820, 940], first: 520, windup: 45, windup2: 34, speed: 3.0, width: 8, damage: 36, knock: 0.8, silence: 40, pool: 80, poolEvery: 10,
-        poolDamage: 8, poison: 40, swim: 50 },
-      chains: { every: [700, 820], first: 300, spit: 22, time: 150, time2: 120, snap: 15, snap2: 18, tick: 6, cross: 14, burst: 40, burstR: 3.2, poison: 60, tug2: 0.22 },
+      fall: { every: [820, 940], first: 520, windup: 45, windup2: 34, speed: 3.0, width: 8, damage: 60, knock: 0.8, silence: 40, pool: 80, poolEvery: 10,
+        poolDamage: 12, poison: 40, swim: 50 },
+      chains: { every: [700, 820], first: 300, spit: 22, time: 150, time2: 120, snap: 15, snap2: 18, tick: 9, cross: 22, burst: 60, burstR: 3.2, poison: 60, tug2: 0.22 },
       stage: { phase: 0.5, sky: 13200, sky2: 14600, coils: 5, coilDist: 58, coilDist2: 46, coilSize: 26, coilSize2: 32, coilY: -1.5 },
     },
   },
@@ -1646,9 +1646,9 @@ export const BOSSES = {
     //   그동안 필드 전체에 독비: rainEvery 틱마다 날개 그림자 (반지름 shadow — 2페이즈 shadow2) 밖의 사람 damage + 독 poison → 내려앉음 (land 틱)
     // - 싸움터 (stage): 해 질 녘 (sky — 2페이즈 sky2) · 담장 둘레 썩은 꽃 flowers 송이 (2페이즈 flowers2 더 — 가끔 터짐) · 떠도는 재
     more: {
-      bloom: { every: [780, 900], first: 480, hit: 28, start: 3, band: 4, gap: 10, gap2: 8, warn: 22, damage: 28, poison: 60, flower: 4.5 },
+      bloom: { every: [780, 900], first: 480, hit: 28, start: 3, band: 4, gap: 10, gap2: 8, warn: 22, damage: 48, poison: 60, flower: 4.5 },
       shadow: { every: [900, 1020], first: 300, rise: 30, height: 11, time: 170, time2: 150, speed: 0.26, speed2: 0.32, shadow: 5.5, shadow2: 4.6, rainEvery: 10,
-        damage: 14, poison: 40, land: 24, path: 0.5 },
+        damage: 20, poison: 40, land: 24, path: 0.5 },
       stage: { phase: 0.5, sky: 14200, sky2: 16500, flowers: 10, flowers2: 22 },
     },
   },
@@ -1731,9 +1731,9 @@ export const BOSSES = {
     // - 싸움터 (stage): 하늘의 낮 (day) · 밤 (night) · 황혼 (dusk) 이 깨어난 머리대로 · 밤엔 별똥별 · 낮엔 햇살 알갱이. 체력 phase 아래: 별똥별 비 · 노을빛 알갱이
     more: {
       orbit: { every: [820, 940], first: 520, rise: 30, time: 200, time2: 220, edge: 3, inner: 5, spin: 0.016, height: 3.2, sunSize: 7, moonSize: 6.5, orbR: 4.0,
-        damage: 24, trail: 110, trailR: 2.0, trailDamage: 8, warn: 30, blast: 9, blastDamage: 40 },
+        damage: 36, trail: 110, trailR: 2.0, trailDamage: 12, warn: 30, blast: 9, blastDamage: 60 },
       clock: { every: [760, 880], first: 300, rounds: 3, rounds2: 4, show: 18, windup: 40, windup2: 32, gap: 16, skyDist: 40, skyHeight: 26, sunSize: 13, moonSize: 11,
-        damage: 32, slow: 40 },
+        damage: 56, slow: 40 },
       stage: { phase: 0.5, day: 6000, night: 18000, dusk: 12800 },
     },
   },
@@ -1804,8 +1804,8 @@ export const BOSSES = {
     //   마지막 구름 windup 틱 뒤 n 번째 고리 밖 모두 얼음 가시 (damage + 빙결 freeze 틱). 다음 세기는 between 틱 뒤
     // - 싸움터 (stage): 차가운 해 질 녘 (sky — 2페이즈 sky2 밤) · 눈 · 눈보라 너머 서리 거인 giants 명 (필드 밖 giantFar 칸 · 크기 giantSize). 2페이즈: giants2 명 더 · 눈이 거세짐
     more: {
-      break: { every: [860, 980], first: 520, hit: 30, warn: 24, rings: [10, 20], sectors: 12, step: 8, step2: 9, hold: 48, depth: 2, damage: 18 },
-      count: { every: [760, 880], first: 300, rings: 4, rings2: 5, lead: 24, gap: 16, windup: 30, between: 30, damage: 36, freeze: 30 },
+      break: { every: [860, 980], first: 520, hit: 30, warn: 24, rings: [10, 20], sectors: 12, step: 8, step2: 9, hold: 48, depth: 2, damage: 26 },
+      count: { every: [760, 880], first: 300, rings: 4, rings2: 5, lead: 24, gap: 16, windup: 30, between: 30, damage: 64, freeze: 30 },
       stage: { phase: 0.5, sky: 13000, sky2: 17000, giants: 3, giants2: 3, giantFar: 18, giantSize: 22 },
     },
   },
@@ -1905,6 +1905,23 @@ export const BOSSES = {
     // 도전 창에 보이는 규칙 (깨는 법)
     notes: ["§e반격: §f칼이 금빛으로 번쩍이면 스킬·룬으로 때리기", "§6무력화: §f업화를 모을 때 업화 막대를 피해로 깎기", "§b구조물: §f라그나로크는 얼음 결정 뒤 · 사슬 기둥으로 칼을 붙잡기", "§c부위 파괴: §f레바테인 · 왼 건틀릿 · 불꽃 왕관", "§6균열 · 회오리: §f별 모양 붉은 줄 사이로 · 쫓아오는 불꽃 회오리는 달려서 따돌리기"],
     sounds: { summon: "mob.wither.spawn", roar: "mob.enderdragon.growl", swing: "mace.smash_air", hit: "mace.heavy_smash_ground", step: "mob.ravager.step", fire: "mob.blaze.shoot", burn: "fire.fire", lava: "bucket.empty_lava", ignite: "fire.ignite", chain: "hit.chain", ice: "random.glass", melt: "random.fizz", counter: "random.anvil_land", parry: "block.bell.hit", shatter: "random.anvil_break", meteor: "mob.ghast.fireball", erupt: "random.explode", charge: "respawn_anchor.charge", thunder: "ambient.weather.thunder", death: "mob.wither.death" },
+    // 2026-12-26 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — boss.BossMore · MoreSurtr):
+    // - 세계를 가르는 칼 (cleave — 필드를 덮는 큰 광역기): 새 동작 cleave — 칼을 하늘로 들면 커진 칼 (su_blade, 몸에서 필드 끝까지) 이 자라남 → lead 틱 뒤 오른쪽으로
+    //   쓰러짐 (fall 틱) → sweep 틱 (2페이즈 sweep2) 동안 몸을 축으로 span° (2페이즈 span2) 를 휩씀 (칼 높이 height · 앞 날 tilt° 아래로). 지나간 사람 damage + 불 burn 초 +
+    //   도는 쪽으로 knock · lift. 칼질 cuts 번 (2페이즈 cuts2) — 다음 칼은 몸을 돌려 앞 칼의 끝 줄에서 이어서 (between 틱 뒤): 반쪽 → 남은 반쪽, 2페이즈 세 쪽 → 그 옆 세 쪽
+    // - 불씨 돌리기 (kindle — 규칙 있는 기믹): 새 동작 kindle (hit 틱에 불어 날림) → fly 틱 뒤 몸에서 먼 사람 (싸우는 사람 절반, 2페이즈 +1) 머리 위에 불씨.
+    //   time 틱 (2페이즈 time2) 뒤 터짐 (둘레 boom 칸 모두 damage + 불 burn 초). 얼음 조각 (불씨 수 + spare, 2페이즈 불씨 수만큼 — 받을 사람에게서 far 칸 넘게) 에 douse 칸 안으로
+    //   닿으면 꺼짐 (조각은 녹고 respawn 틱 뒤 다른 곳에 — 2페이즈 respawn2 = 0 다시 솟지 않음). 다른 사람에게 touch 칸 안으로 닿으면 옮겨붙음 (남은 때 −pass 틱, minLeft 틱 밑으로는
+    //   줄지 않음 · 옮긴 사람은 3초 동안 다시 받지 않음)
+    // - 싸움터 (stage): 노을 (sky — 2페이즈 sky2) · 떠오르는 불티 · 아지랑이 너머 불의 거인 giants 명 (필드 밖 giantFar 칸 · 크기 giantSize). 2페이즈: 더 가까이 giants2 명 더 ·
+    //   담장 밖에 메테오 (meteor 틱마다)
+    more: {
+      cleave: { every: [880, 1000], first: 480, lead: 56, fall: 8, sweep: 24, sweep2: 30, span: 180, span2: 270, cuts: 2, cuts2: 2, between: 6, height: 2.0, tilt: 28,
+        damage: 120, burn: 4, knock: 1.1, lift: 0.35 },
+      kindle: { every: [820, 940], first: 300, hit: 29, fly: 16, time: 220, time2: 180, pass: 30, minLeft: 40, touch: 1.7, douse: 2.4, boom: 5, damage: 105, burn: 4,
+        spare: 1, respawn: 100, respawn2: 0, far: 14 },
+      stage: { phase: 0.5, sky: 12600, sky2: 13300, giants: 3, giants2: 3, giantFar: 20, giantFar2: 10, giantSize: 30, giantSize2: 34, meteor: [30, 50] },
+    },
   },
 };
 // 2026-12-23 필드 넓히기 (사용자 "맵에서 보스 사정거리 표시되던데 그거 더 넓혀줘 너무 좁아서 4명들어가면 무빙하기 힘들거 같음" · 카드 "1.5배"):

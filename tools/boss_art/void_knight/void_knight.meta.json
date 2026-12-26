@@ -622,6 +622,21 @@
    "loop": "hold_on_last_frame",
    "from": "new"
   },
+  "rend": {
+   "length": 2.3,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "rend_rec": {
+   "length": 0.7,
+   "loop": null,
+   "from": "new"
+  },
+  "brand": {
+   "length": 1.8,
+   "loop": null,
+   "from": "new"
+  },
   "backstep": {
    "length": 0.8,
    "loop": null,
