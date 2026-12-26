@@ -398,10 +398,11 @@ public final class Ch8Scenes {
         Vec3 head = c.add(0, 23.8, 0);
         Vec3 helFace = helAt.add(0, HelActors.HEAD, 0);
         List<Cutscene.Shot> shots = List.of(
-                new Cutscene.Shot(land.add(3, 2.6, 5), land.add(2, 3.2, 2), c.add(0, 4, 0), c.add(0, 6, 0), 90),
+                new Cutscene.Shot(land.add(2.6, 2.4, 3.0), land.add(1.8, 3.0, 1.0), c.add(0, 4, 0), c.add(0, 6, 0), 90), // 빛 문 (4칸 뒤) 앞에서 — 예전엔 문 안에서 시작
                 new Cutscene.Shot(c.add(38, 34, 30), c.add(26, 38, 12), c, c.add(0, 2, -4), 100),
                 new Cutscene.Shot(c.add(0, 9, 34), c.add(0, 12, 26), c.add(0, 18, 0), c.add(0, 13, 0), 110),
-                new Cutscene.Shot(c.add(5, 22, 15), c.add(4, 23, 12), head, head.add(0, -0.6, 0), 80),
+                // 인사 (300 ~): 숙이는 머리를 따라 내려다봄 — 끝 자세의 얼굴은 발에서 앞 약 6칸 · 높이 약 19.5칸 (가까우면 어깨만 보였음)
+                new Cutscene.Shot(c.add(6, 22, 20), c.add(5, 21, 17), head, c.add(0, 19.5, 6), 80),
                 new Cutscene.Shot(helFace.add(1.6, -0.3, -2.6), helFace.add(1.3, -0.2, -2.2), helFace, helFace.add(0, 0, -1), 60),
                 new Cutscene.Shot(c.add(-10, 6, 30), c.add(-6, 7, 27), c.add(0, 8, 0), c.add(0, 6, 0), CURTAIN - 440));
         List<Cutscene.Line> lines = List.of(
@@ -740,7 +741,7 @@ public final class Ch8Scenes {
                     if (p.isRemoved()) return;
                     if (faces) {
                         Vec3 c = Arena.arenaCenter(a);
-                        BossKit.teleport(p, c.add(0, 0.1, 7), c.add(0, 1.6, 16));
+                        BossKit.teleport(p, c.add(0, 0.1, 11), c.add(0, 1.6, 0)); // 무대 가장자리 안쪽에서 가운데를 봄 (얼굴들이 앞으로 걸어감)
                         startFaces(p, a, true);
                         // 진짜를 침 (걸어오는 동안 가운데쯤)
                         Tasks.later(50 + FACES_TIME * 2 / 3, () -> {

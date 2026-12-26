@@ -40,7 +40,8 @@ final class RuneTrick {
     static final double[] CORE = {1.0, 0.9, 0.97};
     static final double[] VIOLET = {0.58, 0.28, 1.0};
     static final double[] RED = {0.86, 0.1, 0.2};
-    static final DustParticleOptions CURTAIN = new DustParticleOptions(0xC8102E, 1.6F);
+    static final DustParticleOptions CURTAIN = new DustParticleOptions(0xB00D28, 1.25F);
+    static final DustParticleOptions FRINGE = new DustParticleOptions(0xFFD36B, 1.1F);
     static final DustParticleOptions PINK_DUST = new DustParticleOptions(0xFF5CC8, 1.3F);
     /** 가면 수 · 높이 (칸) */
     static final int MASKS = 4;
@@ -81,14 +82,20 @@ final class RuneTrick {
         VfxKit.ring(fx, c, R, PINK, 0, crushAt);
         SkillFx.play(level, "entity.illusioner.prepare_mirror", c, 0.9, 1.0);
         SkillFx.play(level, "block.wool.place", c, 0.6, 1.0);
-        for (int t = 0; t < crushAt; t += 3) {
+        // 거짓의 막 (2026-12-27): 둘레에 세로 주름 (막의 골) — 막이 바닥에서 솟아 6칸까지 (예전엔 높이를 무작위로 흩뿌려 영상에서 붉은 점이 화면 곳곳에 튀었음 —
+        // CI 51981964027). 골 24 개 · 안 · 밖 번갈아 (주름) · 0.7칸 간격 세로 줄 · 위 끝은 금빛 술
+        for (int t = 0; t < crushAt; t += 4) {
             int tt = t;
             RuneKit.later(tt, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
-                double h = Math.min(6.0, 1.0 + tt * 0.35);
-                for (int i = 0; i < 28; i++) {
-                    double a = Math.PI * 2 * i / 28;
-                    level.sendParticles(CURTAIN, c.x + Math.cos(a) * (R + 0.6), c.y + Kit.rand() * h, c.z + Math.sin(a) * (R + 0.6), 1, 0.05, 0.25, 0.05, 0);
+                double h = Math.min(6.0, 0.8 + tt * 0.3);
+                for (int i = 0; i < 24; i++) {
+                    double a = Math.PI * 2 * i / 24;
+                    double rr = R + (i % 2 == 0 ? 0.45 : 0.85);
+                    double x = c.x + Math.cos(a) * rr;
+                    double z = c.z + Math.sin(a) * rr;
+                    for (double y = 0.2; y <= h; y += 0.7) level.sendParticles(CURTAIN, x, c.y + y, z, 1, 0, 0, 0, 0);
+                    if (i % 2 == 0) level.sendParticles(FRINGE, x, c.y + h + 0.15, z, 1, 0, 0, 0, 0);
                 }
             });
         }
@@ -147,7 +154,7 @@ final class RuneTrick {
         BedrockMob[] giant = new BedrockMob[1];
         if (fin) {
             Vec3 away = V.len(toMe) > 1e-3 ? V.unit(toMe) : new Vec3(0, 0, 1);
-            Vec3 behind = V.add(c, away, -(R + 4.5));
+            Vec3 behind = V.add(c, away, -(R + 9.0)); // 2026-12-27 더 뒤로 (키 약 28칸 — 가까우면 다리만 보였음)
             float yaw = (float) Math.toDegrees(Math.atan2(-away.x, away.z));
             RuneKit.later(Math.max(1, charge - 12), () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
