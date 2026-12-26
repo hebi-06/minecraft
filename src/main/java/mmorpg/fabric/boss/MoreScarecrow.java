@@ -44,7 +44,6 @@ import org.joml.Quaternionf;
  * 바퀴씩 (바퀴마다 반대로). 낮은 낫 (주황 · 땅 위) 은 뛰어 피하고 높은 낫 (보랏빛 · 머리 높이) 은 웅크려 피함 (뛰면 맞음). 2페이즈는 둘이 맞은편에서 함께 도는 바퀴가 섞임</li>
  * <li>까마귀 배달 (post — 규칙 있는 기믹): 왕이 하늘로 팔을 뻗어 까마귀를 부름 (새 동작 call) → 모두의 머리 위에 까마귀 (토템 수까지) → 시간 안에 허수아비 토템 곁에 가면
  * 까마귀가 토템으로 옮겨 앉음 (토템 하나에 하나) · 앉은 토템은 잠시 뒤 불탐 (곁에서 비켜야 함). 못 넘기면 머리 위에서 터져 곁의 사람도 다침</li>
- * <li>싸움터 (stage): 노을 하늘 · 부른 사람 맞은편에 떠오른 큰 수확의 달과 둘레를 도는 까마귀 떼 · 기둥 위에 앉은 까마귀. 체력 절반 아래: 핏빛 달 · 밤 · 까마귀 떼가 늘고 불씨가 날림</li>
  * </ul>
  */
 public final class MoreScarecrow implements BossMore.Add {
@@ -86,11 +85,6 @@ public final class MoreScarecrow implements BossMore.Add {
         return n;
     }
 
-    /** 싸움터의 달 (있으면 그 색 — 없으면 null) */
-    public static double[] moon(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g && g.moon != null ? g.color.clone() : null;
-    }
-
     @Override
     public String key() {
         return BossScarecrow.KEY;
@@ -125,7 +119,6 @@ public final class MoreScarecrow implements BossMore.Add {
     public void tick(Bosses.Enc enc, BossMore.State s, long now) {
         if (s.data instanceof Whirl w) whirlTick(enc, s, w, now);
         else if (s.data instanceof Post p) postTick(enc, s, p, now);
-        if (s.stage instanceof Stage g) stageTick(enc, s, g, now);
     }
 
     @Override
@@ -214,7 +207,6 @@ public final class MoreScarecrow implements BossMore.Add {
             x.api.anim(x, "roar");
             sound(x, snd(x, "roar"), c, 0.7, 1.4);
             play(x.dim, "mob.evocation_illager.prepare_attack", c, 0.7, 1.2);
-            if (x.enc.more != null && x.enc.more.stage instanceof Stage g) g.flare = n + 30;
             x.dim.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y + 1.5, c.z, 30, 1.2, 1.0, 1.2, 0.02);
         }));
         steps.add(step(jump, (x, n) -> {
@@ -642,126 +634,6 @@ public final class MoreScarecrow implements BossMore.Add {
             if (hdist(p.position(), at) > R || Math.abs(p.getY() - at.y) > 3) continue;
             Vec3 o = dirTo(at, p.position());
             if (BossMore.hit(enc, p, d.num("blastDamage"), o.x * 0.6, o.z * 0.6, 0.3)) BossKit.addEffect(p, "blindness", (int) d.num("blind"), 0, true);
-        }
-    }
-
-    // ------------------------------------------------------------ 싸움터
-
-    static final class Stage {
-        Vfx.Fx fx;
-        Vfx.Sprite moon;
-        Vec3 moonAt;
-        double moonSize;
-        final List<Vfx.Sprite> flock = new ArrayList<>();
-        final List<double[]> orbit = new ArrayList<>();
-        final List<Vfx.Sprite> perched = new ArrayList<>();
-        double[] color = HARVEST.clone();
-        long bloodFrom = -1;
-        long flare = -1;
-        Vec3 east;
-        Vec3 side;
-    }
-
-    @Override
-    public void stageStart(Bosses.Enc enc, BossMore.State s) {
-        Obj d = s.cfg.objOrNull("stage");
-        if (d == null) return;
-        Stage G = new Stage();
-        s.stage = G;
-        Vec3 c = enc.center;
-        // 부른 사람 맞은편 하늘 (처음 바라보는 쪽 — 왕 뒤로 떠오른 보름달)
-        Vec3 toward = enc.starter != null && !enc.starter.isRemoved() ? dirTo(enc.starter.position(), c) : new Vec3(0, 0, -1);
-        if (enc.starter != null && hdist(enc.starter.position(), c) < 2) toward = new Vec3(0, 0, -1);
-        G.east = toward;
-        G.side = new Vec3(-toward.z, 0, toward.x);
-        G.moonAt = new Vec3(c.x + toward.x * d.num("moonDist"), c.y + d.num("moonHeight"), c.z + toward.z * d.num("moonDist"));
-        G.moonSize = d.num("moonSize");
-        G.fx = BossMore.fx(s, c, 20 * 60 * 30);
-        G.moon = G.fx.sprite("bm_moon", G.moonAt).size(G.moonSize).color(HARVEST);
-        addCrows(G, (int) d.num("crows"));
-        // 기둥 위에 앉은 까마귀
-        List<Vec3> posts = enc.feat.posts();
-        int n = Math.min(posts.size(), (int) d.num("perched"));
-        for (int i = 0; i < n; i++) {
-            Vec3 p = posts.get(i * posts.size() / Math.max(1, n));
-            Vfx.Sprite sp = G.fx.sprite("bm_crowsit", new Vec3(p.x, c.y + 4.55, p.z)).size(1.2).frame(0);
-            G.perched.add(sp);
-        }
-    }
-
-    static void addCrows(Stage G, int n) {
-        while (G.flock.size() < n) {
-            int k = G.flock.size();
-            double ph = random() * TAU;
-            double r = G.moonSize * (0.5 + random() * 0.45);
-            double sp = (random() < 0.5 ? -1 : 1) * (0.022 + random() * 0.02);
-            double tilt = (random() - 0.5) * 0.6;
-            G.orbit.add(new double[] {ph, r, sp, tilt});
-            G.flock.add(G.fx.sprite("bm_crow", G.moonAt).size(1.4 + random() * 0.8).play(G.fx.age() + k, 0, 6, 2, true));
-        }
-    }
-
-    @Override
-    public void stagePhase(Bosses.Enc enc, BossMore.State s) {
-        if (!(s.stage instanceof Stage G)) return;
-        Obj d = s.cfg.objOrNull("stage");
-        G.bloodFrom = mmorpg.fabric.Tasks.now();
-        addCrows(G, d == null ? 16 : (int) d.num("crows2"));
-        play(enc.dim, "mob.wither.spawn", enc.center, 1.6, 0.5);
-        play(enc.dim, "mob.parrot.idle", enc.center, 0.4, 1.6);
-        Mmorpg.LOG.info("[boss-more] scarecrow blood moon");
-    }
-
-    static void stageTick(Bosses.Enc enc, BossMore.State s, Stage G, long now) {
-        Obj d = s.cfg.objOrNull("stage");
-        if (d == null) return;
-        // 하늘 (싸움터 둘레 사람에게만)
-        if (now % 10 == 0) {
-            long sky = (long) d.num(s.phase2 ? "sky2" : "sky");
-            for (ServerPlayer p : BossKit.audience(enc)) BossSky.show(p, sky);
-        }
-        // 달빛: 핏빛으로 바뀜 (60틱) · 대수확 때 번쩍
-        if (G.bloodFrom >= 0) {
-            double t = Math.min(1, (now - G.bloodFrom) / 60.0);
-            G.color = Vfx.mix(HARVEST, BLOOD, t);
-            if (now % 2 == 0 && t < 1.01) G.moon.color(G.color);
-        }
-        if (G.flare >= 0) {
-            double k = Math.max(0, (G.flare - now) / 30.0);
-            G.moon.size(G.moonSize * (1 + 0.12 * k));
-            if (now >= G.flare) G.flare = -1;
-        }
-        // 까마귀 떼: 달 둘레를 돎 (2틱마다)
-        if (now % 2 == 0) {
-            Vec3 toArena = dirTo(G.moonAt, enc.center);
-            Vec3 right = new Vec3(-toArena.z, 0, toArena.x);
-            for (int i = 0; i < G.flock.size(); i++) {
-                double[] o = G.orbit.get(i);
-                o[0] += o[2] * 2;
-                double x = Math.cos(o[0]) * o[1];
-                double y = Math.sin(o[0]) * o[1] * 0.55 + o[3] * o[1];
-                Vec3 at = new Vec3(G.moonAt.x + right.x * x + toArena.x * 3, G.moonAt.y + y, G.moonAt.z + right.z * x + toArena.z * 3);
-                G.flock.get(i).to(at, 0, 2);
-            }
-        }
-        // 앉은 까마귀가 가끔 깍
-        if (now % 23 == 0 && !G.perched.isEmpty()) {
-            Vfx.Sprite sp = G.perched.get((int) (random() * G.perched.size()));
-            sp.frame(1);
-            G.fx.on(G.fx.age() + 12, () -> sp.frame(0));
-            if (random() < 0.4) play(enc.dim, "mob.parrot.idle", sp.pos(), 0.6, 0.6);
-        }
-        // 2페이즈: 필드 가장자리에서 불씨가 날림
-        if (s.phase2 && now % 3 == 0) {
-            double R = arenaR(enc);
-            for (int k = 0; k < 3; k++) {
-                double a = random() * TAU;
-                double r = R * (0.6 + random() * 0.4);
-                enc.dim.sendParticles(random() < 0.5 ? ParticleTypes.FLAME : ParticleTypes.SMALL_FLAME, enc.center.x + Math.cos(a) * r, enc.center.y + 0.3,
-                        enc.center.z + Math.sin(a) * r, 1, 0.2, 0.6, 0.2, 0.02);
-                enc.dim.sendParticles(ParticleTypes.ASH, enc.center.x + Math.cos(a) * r * 0.7, enc.center.y + 4 + random() * 4, enc.center.z + Math.sin(a) * r * 0.7, 2,
-                        2, 1, 2, 0.01);
-            }
         }
     }
 }

@@ -826,8 +826,6 @@ public final class BossHel implements BossModule {
         u.api.anim(u, "gaze_ready", null, ATK, "0");
         sound(u, snd(u, "gaze"), from, 0.8, 1);
         explain(u, "gaze", "§b[보스] 헬의 시선: §f헬이 몸을 숙이고 검은 눈으로 가장 먼 사람을 따라가며 노립니다 (줄) — 줄이 멈추면 곧 광선, 옆으로 비키세요");
-        // 2026-12-26 하늘의 두 눈이 함께 노려봄
-        BossHelMore.glare(u, wu + 18);
         List<Bosses.Step> steps = new ArrayList<>();
         for (int k = 0; k < wu - lock; k += 2) {
             int kk = k;
@@ -851,7 +849,6 @@ public final class BossHel implements BossModule {
             // 2026-12-26 꽂힌 창 (BossHelMore 망자의 창 비) 이 있으면 그 창까지만 — 창은 부서짐
             double L = BossHelMore.coverLen(x, from, dir, len, width, true);
             Vec3 end = new Vec3(from.x + dir.x * L, from.y, from.z + dir.z * L);
-            BossHelMore.eyeFlash(x, 1.2);
             for (ServerPlayer p : targets(x)) {
                 if (Math.abs(p.getY() - from.y) > 3.5 || !nearSegment(p.position(), from, end, width / 2 + 0.3)) continue;
                 Vec3 side = rightOf(angOf(dir));
@@ -1215,7 +1212,6 @@ public final class BossHel implements BossModule {
             // 2026-12-26 죽음의 춤 (2페이즈만) · 싸움터 (무릎 꿇는 망자 · 노려보는 두 눈 · 얼음 금)
             Obj dance = x.def.objOrNull("dance");
             if (dance != null && !HelStory.on(x)) xm.next.put("dance", Tasks.now() + (long) dance.numOr("first", 120));
-            BossHelMore.awaken(x);
             bodyTick(x);
         }));
     }
@@ -1665,8 +1661,6 @@ public final class BossHel implements BossModule {
                 m.filmYaw = enc.starter.getYRot();
             }
         }
-        // 2026-12-26 싸움터 (하늘의 두 눈 · 지켜보는 망자 — 이야기 헬은 연출이 따로)
-        if (!HelStory.on(enc)) BossHelMore.stageStart(enc, new Vec3(-toward.x, 0, -toward.z));
         timerTick(enc, now);
     }
 

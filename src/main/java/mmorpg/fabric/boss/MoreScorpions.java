@@ -33,7 +33,6 @@ import net.minecraft.world.phys.Vec3;
  * 같은 모양이 땅에 비쳐 (별 = 원 · 별 사이 = 줄) 별이 떨어짐. 돌아간 · 뒤집힌 별자리가 잇따라 (2페이즈는 셋)</li>
  * <li>두 독의 중화 (venoms — 규칙 있는 기믹): 두 전갈이 독을 뿌림 (새 동작 spray) → 사람마다 사막의 노란 독 · 바위의 붉은 독. 다른 색끼리 붙거나 (곁 pair 칸) 다른 색 전갈
  * 곁에 가면 풀림 · 시간이 다 되면 터짐 (곁의 사람도 — 같은 색끼리 붙어 있으면 둘 다 터짐)</li>
- * <li>싸움터 (stage): 이글거리는 해 · 하늘을 도는 독수리 · 가장자리의 모래 회오리. 체력 절반 아래: 붉은 해 · 모래 바람</li>
  * </ul>
  */
 public final class MoreScorpions implements BossMore.Add {
@@ -89,7 +88,6 @@ public final class MoreScorpions implements BossMore.Add {
     @Override
     public void tick(Bosses.Enc enc, BossMore.State s, long now) {
         if (s.data instanceof Venoms v) venomTick(enc, s, v, now);
-        if (s.stage instanceof Stage g) stageTick(enc, s, g, now);
     }
 
     @Override
@@ -148,11 +146,6 @@ public final class MoreScorpions implements BossMore.Add {
         return n;
     }
 
-    /** 싸움터의 해가 있는지 */
-    public static boolean sun(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g && g.sun != null;
-    }
-
     static Sky constellation(Vec3 c, double scale, double rot, boolean mirror) {
         List<Vec3> out = new ArrayList<>();
         double cs = Math.cos(rot);
@@ -185,8 +178,6 @@ public final class MoreScorpions implements BossMore.Add {
         sound(u, snd(u, "roar"), c, 1.3, 1.2);
         play(enc.dim, "mob.spider.say", c, 0.5, 1.4);
         BossMore.explain(u, "stars", "§e[보스] 전갈자리 별비: §f하늘의 전갈자리가 땅에 비칩니다 — §e별 자리 (원)§f과 §e별 사이 줄§f에 별이 떨어져요. 별자리가 돌아가며 잇따라 내려옵니다");
-        // 밤이 내림 (싸움터 둘레 사람에게만 — 별이 보이게)
-        if (s.stage instanceof Stage g) g.nightUntil = now + total;
         double rot0 = random() * TAU;
         int dusk = (int) d.num("dusk");
         StarRain rain = new StarRain();
@@ -460,93 +451,6 @@ public final class MoreScorpions implements BossMore.Add {
         for (ServerPlayer p : fighters(enc)) {
             if (hdist(p.position(), at) > R || Math.abs(p.getY() - at.y) > 3) continue;
             if (BossKit.bossHit(from, p, d.num("damage"))) BossKit.addEffect(p, "poison", (int) d.num("poison"), 0, true);
-        }
-    }
-
-    // ------------------------------------------------------------ 싸움터
-
-    static final class Stage {
-        Vfx.Fx fx;
-        Vfx.Sprite sun;
-        Vec3 sunAt;
-        double sunSize;
-        final List<Vfx.Sprite> birds = new ArrayList<>();
-        final List<double[]> orbit = new ArrayList<>();
-        long nightUntil;
-        long redFrom = -1;
-        /** 2026-12-26 밤 동안 해를 숨김 (CI 51925231082 영상: 별비 밤하늘에 해가 떠 있었음) */
-        boolean sunHidden;
-    }
-
-    @Override
-    public void stageStart(Bosses.Enc enc, BossMore.State s) {
-        Obj d = s.cfg.objOrNull("stage");
-        if (d == null) return;
-        Stage G = new Stage();
-        s.stage = G;
-        Vec3 c = enc.center;
-        Vec3 toward = enc.starter != null && !enc.starter.isRemoved() && hdist(enc.starter.position(), c) > 2 ? dirTo(enc.starter.position(), c) : new Vec3(0, 0, -1);
-        G.sunAt = new Vec3(c.x + toward.x * d.num("sunDist"), c.y + d.num("sunHeight"), c.z + toward.z * d.num("sunDist"));
-        G.sunSize = d.num("sunSize");
-        G.fx = BossMore.fx(s, c, 20 * 60 * 30);
-        G.sun = G.fx.sprite("bm_sun", G.sunAt).size(G.sunSize).color(SUN).play(0, 0, 2, 10, true);
-        int n = (int) d.num("vultures");
-        for (int i = 0; i < n; i++) {
-            double ph = i * TAU / n + random() * 0.5;
-            double r = d.num("ring") * (0.7 + random() * 0.5);
-            double h = d.num("birdHeight") + random() * 5;
-            double sp = (0.012 + random() * 0.008) * (i % 2 == 0 ? 1 : -1);
-            G.orbit.add(new double[] {ph, r, h, sp});
-            G.birds.add(G.fx.sprite("bm_vulture", up(c, h)).size(2.0 + random() * 0.8).play(i, 0, 4, 4, true));
-        }
-    }
-
-    @Override
-    public void stagePhase(Bosses.Enc enc, BossMore.State s) {
-        if (!(s.stage instanceof Stage G)) return;
-        G.redFrom = mmorpg.fabric.Tasks.now();
-        play(enc.dim, "mob.ravager.roar", enc.center, 1.2, 0.8);
-    }
-
-    static void stageTick(Bosses.Enc enc, BossMore.State s, Stage G, long now) {
-        Obj d = s.cfg.objOrNull("stage");
-        if (d == null) return;
-        Vec3 c = enc.center;
-        // 전갈자리 동안 밤
-        if (now < G.nightUntil && now % 10 == 0) for (ServerPlayer p : BossKit.audience(enc)) BossSky.show(p, 18000);
-        boolean night = now < G.nightUntil;
-        if (night != G.sunHidden && G.sun != null) {
-            G.sunHidden = night;
-            G.sun.alpha(night ? 0.0 : 1.0);
-        }
-        if (G.redFrom >= 0 && now - G.redFrom <= 60 && now % 2 == 0) G.sun.color(Vfx.mix(SUN, SUN2, (now - G.redFrom) / 60.0));
-        // 독수리
-        if (now % 2 == 0) {
-            for (int i = 0; i < G.birds.size(); i++) {
-                double[] o = G.orbit.get(i);
-                o[0] += o[3] * 2;
-                double h = o[2] - (s.phase2 ? 5 : 0);
-                G.birds.get(i).to(new Vec3(c.x + Math.cos(o[0]) * o[1], c.y + h, c.z + Math.sin(o[0]) * o[1]), 0, 2);
-            }
-        }
-        double R = arenaR(enc);
-        // 가장자리 모래 회오리 (가끔)
-        if (now % 40 == 0) {
-            double a = random() * TAU;
-            Vec3 at = add(c, dirOf(a), R * (0.75 + random() * 0.2));
-            for (int k = 0; k < 18; k++) {
-                double h = k * 0.35;
-                double aa = k * 0.9;
-                enc.dim.sendParticles(ParticleTypes.POOF, at.x + Math.cos(aa) * (0.3 + h * 0.15), at.y + h, at.z + Math.sin(aa) * (0.3 + h * 0.15), 1, 0.05, 0.05, 0.05, 0.01);
-            }
-        }
-        // 2페이즈: 모래 바람 (가로로 흐르는 모래)
-        if (s.phase2 && now % 2 == 0) {
-            for (int k = 0; k < 4; k++) {
-                double x = (random() * 2 - 1) * R;
-                double z = (random() * 2 - 1) * R;
-                enc.dim.sendParticles(ParticleTypes.WHITE_ASH, c.x + x, c.y + 0.5 + random() * 3, c.z + z, 0, 1.0, 0.0, 0.2, 0.4);
-            }
         }
     }
 }

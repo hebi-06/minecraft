@@ -41,8 +41,6 @@ import org.joml.Quaternionf;
  * 둘레 boom 칸 모두 피해 + 불). 필드 곳곳에 솟은 니플헤임의 얼음 조각에 닿으면 꺼짐 (조각은 한 번 쓰면 녹음 — respawn 틱 뒤 다른 곳에). 불씨를 지닌 사람이 다른 사람에게
  * 닿으면 옮겨붙음 (조금 더 뜨거워짐 — 남은 때 −pass 틱 · 옮긴 사람은 잠시 다시 받지 않음) → 얼음 조각에 더 가까운 동료에게 넘겨 주는 이어달리기.
  * 2페이즈: 불씨 하나 더 · 얼음 조각이 불씨 수만큼만 · 다시 솟지 않음 · 더 짧음</li>
- * <li>싸움터 (stage): 노을 하늘 · 싸우는 사람 둘레에 떠오르는 불티 · 아지랑이 너머 무스펠헤임 불의 거인들 (bm_firegiant). 체력 절반 아래: 더 어두운 하늘 · 거인이 더 ·
- * 담장 밖에 떨어지는 메테오</li>
  * </ul>
  */
 public final class MoreSurtr implements BossMore.Add {
@@ -94,28 +92,9 @@ public final class MoreSurtr implements BossMore.Add {
     }
 
     @Override
-    public void stageStart(Bosses.Enc enc, BossMore.State s) {
-        Stage g = new Stage();
-        s.stage = g;
-        g.fx = BossMore.fx(s, enc.center, 20 * 60 * 15);
-        giants(enc, s, g, (int) s.d("stage").num("giants"), false);
-    }
-
-    @Override
-    public void stagePhase(Bosses.Enc enc, BossMore.State s) {
-        if (s.stage instanceof Stage g) {
-            g.big = true;
-            giants(enc, s, g, (int) s.d("stage").num("giants2"), true);
-            g.nextMeteor = Tasks.now() + 20;
-            sound(enc, snd(enc, "roar"), enc.center, 0.5, 1.6);
-        }
-    }
-
-    @Override
     public void tick(Bosses.Enc enc, BossMore.State s, long now) {
         if (s.data instanceof Cleave C) cleaveTick(enc, s, C, now);
         if (s.data instanceof Kindle K) kindleTick(enc, s, K, now);
-        if (s.stage instanceof Stage g) stageTick(enc, s, g, now);
     }
 
     @Override
@@ -494,6 +473,7 @@ public final class MoreSurtr implements BossMore.Add {
         int booms;
         int boomHits;
         long endAt;
+        long doneAt = -1;
 
         Kindle(Vfx.Fx fx) {
             this.fx = fx;
@@ -731,9 +711,13 @@ public final class MoreSurtr implements BossMore.Add {
                 dim.sendParticles(ParticleTypes.SNOWFLAKE, S.at.x, S.at.y + 1.6, S.at.z, 6, 0.6, 0.8, 0.6, 0.02);
             }
         }
+        // 다 끝나면 1초 뒤 비움 (시험 · 녹는 모습 — CI 51930218161: 터진 그 틱에 비워 시험이 세지 못했음)
         if (!live && K.flying <= 0 && (now >= K.endAt || allDone(K))) {
-            for (Shard S : K.shards) if (!S.melted) melt(u, S, false);
-            s.data = null;
+            if (K.doneAt < 0) K.doneAt = now;
+            if (now >= K.doneAt + 20 || now >= K.endAt) {
+                for (Shard S : K.shards) if (!S.melted) melt(u, S, false);
+                s.data = null;
+            }
         }
     }
 
@@ -820,77 +804,6 @@ public final class MoreSurtr implements BossMore.Add {
         }
     }
 
-    // ------------------------------------------------------------ 싸움터: 노을 · 불티 · 불의 거인들
-
-    static final class Stage {
-        Vfx.Fx fx;
-        final List<Vfx.Sprite> giants = new ArrayList<>();
-        boolean big;
-        long nextMeteor;
-        int meteors;
-    }
-
-    static void giants(Bosses.Enc enc, BossMore.State s, Stage g, int n, boolean near) {
-        Obj d = s.d("stage");
-        Vec3 c = enc.center;
-        double R = arenaR(enc);
-        for (int i = 0; i < n; i++) {
-            double a = random() * TAU;
-            double dist = R + d.num(near ? "giantFar2" : "giantFar") + random() * 10;
-            double size = d.num(near ? "giantSize2" : "giantSize") * (0.85 + random() * 0.3);
-            Vec3 at = new Vec3(c.x + Math.cos(a) * dist, c.y + size * 0.42, c.z + Math.sin(a) * dist);
-            Vfx.Sprite sp = g.fx.sprite("bm_firegiant", at).size(size).color(GIANT).alpha(0.0).vertical().play(g.fx.age(), 0, 2, 12, true);
-            int delay = (int) (random() * 50);
-            g.fx.on(g.fx.age() + delay, () -> sp.alpha(0.42));
-            g.giants.add(sp);
-        }
-    }
-
-    static void stageTick(Bosses.Enc enc, BossMore.State s, Stage g, long now) {
-        Obj d = s.d("stage");
-        ServerLevel dim = enc.dim;
-        Vec3 c = enc.center;
-        if (now % 10 == 0) {
-            long sky = (long) d.num(g.big ? "sky2" : "sky");
-            for (ServerPlayer p : fighters(enc)) BossSky.show(p, sky);
-        }
-        // 떠오르는 불티 (싸우는 사람 둘레)
-        if (now % (g.big ? 3 : 5) == 0) {
-            for (ServerPlayer p : fighters(enc)) {
-                double x = p.getX() + (random() - 0.5) * 16;
-                double z = p.getZ() + (random() - 0.5) * 16;
-                dim.sendParticles(ParticleTypes.SMALL_FLAME, x, c.y + 0.4 + random() * 2, z, 2, 0.6, 0.3, 0.6, 0.02);
-                if (random() < 0.35) SkillFx.fx(dim, "rpg:ember", new Vec3(x, c.y + 0.3, z), Opt.of("size", 1.2, "life", 1.4, "speed", 1.6, "color", EMBER, "alpha", 0.85));
-            }
-        }
-        // 거인이 가끔 숨 (짙어졌다 옅어짐)
-        if (now % 40 == 0 && !g.giants.isEmpty()) {
-            Vfx.Sprite sp = g.giants.get((int) (random() * g.giants.size()));
-            sp.alpha(0.62);
-            g.fx.on(g.fx.age() + 20, () -> sp.alpha(0.42));
-        }
-        // 2단계: 담장 밖에 떨어지는 메테오
-        if (g.big && now >= g.nextMeteor) {
-            List<Double> gap = d.numbersOrNull("meteor");
-            g.nextMeteor = now + (long) (gap.get(0) + random() * (gap.get(1) - gap.get(0)));
-            double R = arenaR(enc);
-            double a = random() * TAU;
-            double r = R + 8 + random() * 24;
-            Vec3 hitAt = new Vec3(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r);
-            Vec3 out = dirOf(a);
-            Vec3 from = new Vec3(hitAt.x + out.x * 16, c.y + 48, hitAt.z + out.z * 16);
-            Vec3 v = hitAt.subtract(from);
-            double L = v.length();
-            int t = 18;
-            SkillFx.fx(dim, "rpg:meteor", from, Opt.of("dir", v.scale(1 / L), "speed", L / (t / 20.0), "size", 4.0, "life", t / 20.0, "color", new double[] {1, 1, 1}, "alpha",
-                    1.0));
-            g.meteors++;
-            BossMore.later(enc, t, (x, nn) -> {
-                BossSurtr.blast(dim, hitAt, 6, FIRE);
-                play(dim, snd(enc, "erupt"), hitAt, 0.6, 0.5);
-            });
-        }
-    }
 
     // ------------------------------------------------------------ 시험
 
@@ -937,17 +850,5 @@ public final class MoreSurtr implements BossMore.Add {
 
     public static int[] kindleCounts(Bosses.Enc enc) {
         return enc.more != null && enc.more.data instanceof Kindle K ? new int[] {K.doused, K.passes, K.booms, K.boomHits} : new int[] {0, 0, 0, 0};
-    }
-
-    public static int giants(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g ? g.giants.size() : 0;
-    }
-
-    public static boolean bigStage(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g && g.big;
-    }
-
-    public static int meteors(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g ? g.meteors : 0;
     }
 }

@@ -42,7 +42,6 @@ import org.joml.Quaternionf;
  * 차례로 가라앉음 (금 → 물에 잠김 — 진짜 블록: 얼음물에 빠지면 다치고 느려짐) → 잠시 뒤 다시 얼어붙음 (안에 있던 사람은 위로). 2페이즈: 맞은편에서도 함께</li>
  * <li>발 구르기 세기 (count — 규칙 있는 기믹): 필드에 가운데부터 고리 넷 (2페이즈 다섯) → 이미르가 발을 n 번 구름 (새 동작 stamp) → 가운데에서 n 번째 고리만 안전,
  * 나머지 고리에 얼음 가시가 솟음 (피해 + 빙결). 숫자는 보이지 않음 — 발소리 · 충격을 세어야 함. 2페이즈: 두 번 잇따라</li>
- * <li>싸움터 (stage): 차가운 해 질 녘 · 싸우는 사람 둘레 눈 · 눈보라 너머 서리 거인들의 그림자. 체력 절반 아래: 밤 · 더 많은 거인 · 눈이 거세짐</li>
  * </ul>
  */
 public final class MoreYmir implements BossMore.Add {
@@ -83,26 +82,8 @@ public final class MoreYmir implements BossMore.Add {
     }
 
     @Override
-    public void stageStart(Bosses.Enc enc, BossMore.State s) {
-        Stage g = new Stage();
-        s.stage = g;
-        g.fx = BossMore.fx(s, enc.center, 20 * 60 * 15);
-        giants(enc, s, g, (int) s.d("stage").num("giants"));
-    }
-
-    @Override
-    public void stagePhase(Bosses.Enc enc, BossMore.State s) {
-        if (s.stage instanceof Stage g) {
-            g.big = true;
-            giants(enc, s, g, (int) s.d("stage").num("giants2"));
-            sound(enc, snd(enc, "roar"), enc.center, 0.5, 1.6);
-        }
-    }
-
-    @Override
     public void tick(Bosses.Enc enc, BossMore.State s, long now) {
         if (s.data instanceof Break B) breakTick(enc, s, B, now);
-        if (s.stage instanceof Stage g) stageTick(enc, s, g, now);
     }
 
     @Override
@@ -485,52 +466,6 @@ public final class MoreYmir implements BossMore.Add {
         }
     }
 
-    // ------------------------------------------------------------ 싸움터: 눈 · 눈보라 너머의 거인들
-
-    static final class Stage {
-        Vfx.Fx fx;
-        final List<Vfx.Sprite> giants = new ArrayList<>();
-        boolean big;
-    }
-
-    static void giants(Bosses.Enc enc, BossMore.State s, Stage g, int n) {
-        Obj d = s.d("stage");
-        Vec3 c = enc.center;
-        double R = arenaR(enc);
-        for (int i = 0; i < n; i++) {
-            double a = random() * TAU;
-            double dist = R + d.num("giantFar") + random() * 10;
-            double size = d.num("giantSize") * (0.8 + random() * 0.4);
-            Vec3 at = new Vec3(c.x + Math.cos(a) * dist, c.y + size * 0.42, c.z + Math.sin(a) * dist);
-            Vfx.Sprite sp = g.fx.sprite("bm_giant", at).size(size).color(new double[] {0.75, 0.86, 1.0}).alpha(0.0).vertical().play(g.fx.age(), 0, 2, 30, true);
-            sp.alpha(0.0);
-            int delay = (int) (random() * 60);
-            g.fx.on(g.fx.age() + delay, () -> sp.alpha(0.42));
-            g.giants.add(sp);
-        }
-    }
-
-    static void stageTick(Bosses.Enc enc, BossMore.State s, Stage g, long now) {
-        Obj d = s.d("stage");
-        ServerLevel dim = enc.dim;
-        if (now % 10 == 0) {
-            long sky = (long) d.num(g.big ? "sky2" : "sky");
-            for (ServerPlayer p : fighters(enc)) BossSky.show(p, sky);
-        }
-        if (now % (g.big ? 3 : 6) == 0) {
-            for (ServerPlayer p : fighters(enc)) {
-                SkillFx.fx(dim, "rpg:snowfall", new Vec3(p.getX() + (random() - 0.5) * 10, p.getY() + 6, p.getZ() + (random() - 0.5) * 10), Opt.of("size", 1.0, "life", 1.6,
-                        "color", BossYmir.SNOW, "alpha", 0.9));
-                dim.sendParticles(ParticleTypes.SNOWFLAKE, p.getX(), p.getY() + 4, p.getZ(), g.big ? 14 : 6, 7, 2, 7, 0.01);
-            }
-        }
-        // 거인이 가끔 숨 (눈빛이 짙어졌다 옅어짐)
-        if (now % 40 == 0 && !g.giants.isEmpty()) {
-            Vfx.Sprite sp = g.giants.get((int) (random() * g.giants.size()));
-            sp.alpha(0.6);
-            g.fx.on(g.fx.age() + 20, () -> sp.alpha(0.42));
-        }
-    }
 
     // ------------------------------------------------------------ 시험
 
@@ -571,13 +506,5 @@ public final class MoreYmir implements BossMore.Add {
 
     public static int countSafe(Bosses.Enc enc) {
         return enc.more != null && enc.more.data instanceof Count C ? C.safe : 0;
-    }
-
-    public static int giants(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g ? g.giants.size() : 0;
-    }
-
-    public static boolean bigStage(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g && g.big;
     }
 }

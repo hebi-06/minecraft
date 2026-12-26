@@ -2604,8 +2604,8 @@ final class VanillaProbe {
     static final int HEL_DEMO_FRAMES = 1300;
     /** 2026-12-26 헬 덧붙임 영상 (boss:hel:more — BossHel.DEMO_MORE: 새 패턴 · 연계 · 싸움터, 각성 뒤 2페이즈까지) */
     static final int HEL_MORE_FRAMES = 2400;
-    /** 2026-12-26 다른 필드 보스 덧붙임 영상 (boss:<키>:more — BossMore: 광역 기믹 둘 · 싸움터 2단계 · 한 번 더) */
-    static final int MORE_FRAMES = 1900;
+    /** 2026-12-26 다른 필드 보스 덧붙임 영상 (boss:<키>:more — BossMore: 광역 기믹 둘 · 2단계 · 한 번 더 — 공허의 기사 2단계 붕괴가 길어 110초) */
+    static final int MORE_FRAMES = 2200;
     /** 2026-12-19 신의 시험 영상 (등장 · 1페이즈 패턴 다섯 · 2페이즈 · 큰 북 · 풍년가 · 통과 인사) */
     static final int TRIAL_FRAMES = 1150;
     /** 2026-12-19 5장 자리 연출 영상의 장 수 (가장 긴 「2차 전직의 큰 기억」 + 뒤의 검은 틈 + 앞뒤) */

@@ -10,7 +10,6 @@ import mmorpg.fabric.boss.BossMore;
 import mmorpg.fabric.boss.BossJormungandr;
 import mmorpg.fabric.boss.BossKraken;
 import mmorpg.fabric.boss.BossNidhogg;
-import mmorpg.fabric.boss.BossRain;
 import mmorpg.fabric.boss.BossScarecrow;
 import mmorpg.fabric.boss.BossSkoll;
 import mmorpg.fabric.boss.BossSurtr;
@@ -213,30 +212,6 @@ public class RpgBossMoreTests {
         });
     }
 
-    /** 싸움터: 수확의 달 (주황) → 체력 절반 아래 핏빛 달 */
-    @GameTest(environment = "mmorpg:boss", maxTicks = 220)
-    public void scarecrowStageMoon(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        String[] hold = new String[1];
-        Arena.Altar a = field(level, "scarecrow_king", 2, 24, hold);
-        ServerPlayer p1 = fighter(h);
-        RpgNidhoggTests.put(p1, a, 0, 9);
-        Bosses.Enc enc = Bosses.summon(a, p1);
-        h.runAfterDelay(70, () -> {
-            quietScarecrow(enc);
-            double[] m = MoreScarecrow.moon(enc);
-            h.assertTrue(m != null && m[0] > 0.9 && m[1] > 0.5, "harvest moon (orange) " + (m == null ? null : java.util.Arrays.toString(m)));
-            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
-        });
-        h.runAfterDelay(150, () -> {
-            double[] m = MoreScarecrow.moon(enc);
-            h.assertTrue(BossMore.state(enc).phase2, "stage phase 2 at half hp");
-            h.assertTrue(m != null && m[1] < 0.2, "blood moon " + (m == null ? null : java.util.Arrays.toString(m)));
-            LOG.info("[more-test] OK scarecrow stage: harvest moon → blood moon at half hp");
-            RpgNidhoggTests.finish(h, level, a, hold, p1);
-        });
-    }
-
     // ------------------------------------------------------------ 전갈 둘
 
     static void quietScorpions(Bosses.Enc enc) {
@@ -258,7 +233,7 @@ public class RpgBossMoreTests {
         }
     }
 
-    /** 전갈자리 별비: 별 (안타레스) 위에 선 사람은 맞고 · 별 · 줄에서 먼 사람은 무사 · 해가 떠 있음 */
+    /** 전갈자리 별비: 별 (안타레스) 위에 선 사람은 맞고 · 별 · 줄에서 먼 사람은 무사 */
     @GameTest(environment = "mmorpg:boss", maxTicks = 320)
     public void scorpionStarsStrike(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -275,7 +250,6 @@ public class RpgBossMoreTests {
         float[] hp = new float[2];
         Vec3 c = Arena.arenaCenter(a);
         h.runAfterDelay(70, () -> {
-            h.assertTrue(MoreScorpions.sun(enc), "desert sun in the sky");
             quietScorpions(enc);
             int dur = BossMore.force(enc, "stars");
             h.assertTrue(dur > 0, "star rain starts");
@@ -302,7 +276,7 @@ public class RpgBossMoreTests {
         h.runAfterDelay(70 + at + 3, () -> {
             RpgMonsterTests.near(h, hp[0] - p1.getHealth(), RpgMonsterTests.scaled(h, d.num("damage")), 1e-3, "the star falls on the one at Antares");
             h.assertTrue(p2.getHealth() == hp[1], "clear of stars and lines: safe (" + (hp[1] - p2.getHealth()) + ")");
-            LOG.info("[more-test] OK scorpions star rain: on a star {} · clear spot safe · sun up", d.num("damage"));
+            LOG.info("[more-test] OK scorpions star rain: on a star {} · clear spot safe", d.num("damage"));
             RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
         });
     }
@@ -452,29 +426,6 @@ public class RpgBossMoreTests {
         });
     }
 
-    /** 싸움터: 폭풍 (싸우는 사람에게 비) · 유령선 → 체력 절반 아래 큰 폭풍 */
-    @GameTest(environment = "mmorpg:boss", maxTicks = 220)
-    public void krakenStageStorm(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        String[] hold = new String[1];
-        Arena.Altar a = field(level, "kraken", 7, 30, hold);
-        ServerPlayer p1 = fighter(h);
-        RpgNidhoggTests.put(p1, a, 0, 12);
-        Bosses.Enc enc = Bosses.summon(a, p1);
-        h.runAfterDelay(70, () -> {
-            quietKraken(enc);
-            h.assertTrue(MoreKraken.ship(enc), "ghost ship on the horizon");
-            h.assertTrue(MoreKraken.rained(enc) == 1 && BossRain.showing(p1), "rain only for the fighter (" + MoreKraken.rained(enc) + ")");
-            h.assertTrue(!MoreKraken.storm(enc), "not the big storm yet");
-            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
-        });
-        h.runAfterDelay(150, () -> {
-            h.assertTrue(BossMore.state(enc).phase2 && MoreKraken.storm(enc), "big storm at half hp");
-            LOG.info("[more-test] OK kraken stage: storm for fighters · ghost ship · big storm at half hp");
-            RpgNidhoggTests.finish(h, level, a, hold, p1);
-        });
-    }
-
     // ------------------------------------------------------------ 거대 웜
 
     static void quietWorm(Bosses.Enc enc) {
@@ -615,28 +566,6 @@ public class RpgBossMoreTests {
         });
     }
 
-    /** 싸움터: 흙먼지 하늘 · 먼 땅의 거대한 웜 → 체력 절반 아래 2단계 */
-    @GameTest(environment = "mmorpg:boss", maxTicks = 260)
-    public void wormStageFar(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        String[] hold = new String[1];
-        Arena.Altar a = field(level, "great_worm", 10, 29, hold);
-        ServerPlayer p1 = fighter(h);
-        RpgNidhoggTests.put(p1, a, 0, 12);
-        Bosses.Enc enc = Bosses.summon(a, p1);
-        h.runAfterDelay(70, () -> {
-            quietWorm(enc);
-            h.assertTrue(mmorpg.fabric.boss.BossSky.showing(p1), "dusty sky for the fighter");
-            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
-        });
-        h.runAfterDelay(200, () -> {
-            h.assertTrue(MoreWorm.bigStage(enc), "stage 2 at half hp");
-            h.assertTrue(MoreWorm.farWorms(enc) >= 1, "giant worms breach far away (" + MoreWorm.farWorms(enc) + ")");
-            LOG.info("[more-test] OK worm stage: dusty sky · far worms breach · stage 2 at half hp");
-            RpgNidhoggTests.finish(h, level, a, hold, p1);
-        });
-    }
-
     // ------------------------------------------------------------ 요르문간드
 
     static void quietJorm(Bosses.Enc enc) {
@@ -753,32 +682,6 @@ public class RpgBossMoreTests {
         });
     }
 
-    /** 싸움터: 수평선의 똬리 → 체력 절반 아래 2단계 (입장 연출이 끝나야 싸움이 시작되므로 똬리가 솟을 때를 기다림 — CI 51925231082: 80틱엔 아직) */
-    @GameTest(environment = "mmorpg:boss", maxTicks = 420)
-    public void jormStageCoils(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        String[] hold = new String[1];
-        Arena.Altar a = field(level, "jormungandr", 13, 30, hold);
-        ServerPlayer p1 = fighter(h);
-        RpgNidhoggTests.put(p1, a, 0, 6);
-        Bosses.Enc enc = Bosses.summon(a, p1);
-        boolean[] seen = {false, false};
-        h.onEachTick(() -> {
-            if (seen[0] || MoreJormungandr.coilsUp(enc) < 1) return;
-            seen[0] = true;
-            seen[1] = mmorpg.fabric.boss.BossSky.showing(p1);
-            quietJorm(enc);
-            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
-        });
-        h.runAfterDelay(360, () -> {
-            h.assertTrue(seen[0], "serpent coils rise on the horizon (" + MoreJormungandr.coilsUp(enc) + ")");
-            h.assertTrue(seen[1], "sunset sky for the fighter");
-            h.assertTrue(MoreJormungandr.bigStage(enc), "stage 2 at half hp");
-            LOG.info("[more-test] OK jormungandr stage: coils on the horizon · sunset · stage 2 at half hp");
-            RpgNidhoggTests.finish(h, level, a, hold, p1);
-        });
-    }
-
     // ------------------------------------------------------------ 니드호그
 
     static void quietNidhogg(Bosses.Enc enc) {
@@ -879,29 +782,6 @@ public class RpgBossMoreTests {
         });
     }
 
-    /** 싸움터: 담장 둘레 썩은 꽃 → 체력 절반 아래 꽃이 늘어남 */
-    @GameTest(environment = "mmorpg:boss", maxTicks = 220)
-    public void nidhoggStageFlowers(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        String[] hold = new String[1];
-        Arena.Altar a = field(level, "nidhogg", 16, 33, hold);
-        ServerPlayer p1 = fighter(h);
-        RpgNidhoggTests.put(p1, a, 0, 10);
-        Bosses.Enc enc = Bosses.summon(a, p1);
-        Obj st = more("nidhogg").obj("stage");
-        h.runAfterDelay(80, () -> {
-            quietNidhogg(enc);
-            h.assertTrue(MoreNidhogg.flowers(enc) == (int) st.num("flowers"), "rotten flowers by the wall (" + MoreNidhogg.flowers(enc) + ")");
-            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
-        });
-        h.runAfterDelay(160, () -> {
-            h.assertTrue(MoreNidhogg.bigStage(enc), "stage 2 at half hp");
-            h.assertTrue(MoreNidhogg.flowers(enc) == (int) (st.num("flowers") + st.num("flowers2")), "more flowers (" + MoreNidhogg.flowers(enc) + ")");
-            LOG.info("[more-test] OK nidhogg stage: rotten flowers · more at half hp");
-            RpgNidhoggTests.finish(h, level, a, hold, p1);
-        });
-    }
-
     // ------------------------------------------------------------ 스콜과 하티
 
     static void quietSkoll(Bosses.Enc enc) {
@@ -990,27 +870,6 @@ public class RpgBossMoreTests {
                 LOG.info("[more-test] OK skoll sky clock: {} round · safe side · other side {}", r[0] > 0 ? "sun" : "moon", d.num("damage"));
                 RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
             });
-        });
-    }
-
-    /** 싸움터: 깨어난 머리대로의 하늘 → 체력 절반 아래 2단계 */
-    @GameTest(environment = "mmorpg:boss", maxTicks = 220)
-    public void skollStageSky(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        String[] hold = new String[1];
-        Arena.Altar a = field(level, "skoll_hati", 19, 33, hold);
-        ServerPlayer p1 = fighter(h);
-        RpgNidhoggTests.put(p1, a, 0, 10);
-        Bosses.Enc enc = Bosses.summon(a, p1);
-        h.runAfterDelay(80, () -> {
-            quietSkoll(enc);
-            h.assertTrue(MoreSkoll.skyShown(enc) != null && mmorpg.fabric.boss.BossSky.showing(p1), "the sky follows the awake head (" + MoreSkoll.skyShown(enc) + ")");
-            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
-        });
-        h.runAfterDelay(160, () -> {
-            h.assertTrue(MoreSkoll.bigStage(enc), "stage 2 at half hp");
-            LOG.info("[more-test] OK skoll stage: day / night sky · stage 2 at half hp");
-            RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }
 
@@ -1125,29 +984,6 @@ public class RpgBossMoreTests {
                 LOG.info("[more-test] OK ymir stomp count: {} stomps · ring {} safe · others {}", n, n, d.num("damage"));
                 RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
             });
-        });
-    }
-
-    /** 싸움터: 눈보라 너머 서리 거인 → 체력 절반 아래 더 많이 */
-    @GameTest(environment = "mmorpg:boss", maxTicks = 320)
-    public void ymirStageGiants(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        String[] hold = new String[1];
-        Arena.Altar a = field(level, "ymir", 22, 36, hold);
-        ServerPlayer p1 = fighter(h);
-        RpgNidhoggTests.put(p1, a, 0, 14);
-        Bosses.Enc enc = Bosses.summon(a, p1);
-        Obj st = more("ymir").obj("stage");
-        h.runAfterDelay(160, () -> {
-            quietYmir(enc);
-            h.assertTrue(MoreYmir.giants(enc) == (int) st.num("giants"), "frost giants beyond the blizzard (" + MoreYmir.giants(enc) + ")");
-            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
-        });
-        h.runAfterDelay(250, () -> {
-            h.assertTrue(MoreYmir.bigStage(enc), "stage 2 at half hp");
-            h.assertTrue(MoreYmir.giants(enc) == (int) (st.num("giants") + st.num("giants2")), "more giants (" + MoreYmir.giants(enc) + ")");
-            LOG.info("[more-test] OK ymir stage: frost giants · more at half hp");
-            RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }
 
@@ -1289,32 +1125,6 @@ public class RpgBossMoreTests {
         });
     }
 
-    /** 싸움터: 아지랑이 너머 불의 거인 · 노을 → 체력 절반 아래 거인이 더 · 메테오 */
-    @GameTest(environment = "mmorpg:boss", maxTicks = 320)
-    public void surtrStageGiants(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        String[] hold = new String[1];
-        Arena.Altar a = field(level, "surtr", 25, 30, hold);
-        ServerPlayer p1 = fighter(h);
-        RpgNidhoggTests.put(p1, a, 0, 16);
-        Bosses.Enc enc = Bosses.summon(a, p1);
-        Obj st = more("surtr").obj("stage");
-        h.runAfterDelay(80, () -> {
-            h.assertTrue(BossMore.state(enc) != null, "the fight has started");
-            quietSurtr(enc);
-            h.assertTrue(MoreSurtr.giants(enc) == (int) st.num("giants"), "fire giants beyond the haze (" + MoreSurtr.giants(enc) + ")");
-            h.assertTrue(mmorpg.fabric.boss.BossSky.showing(p1), "sunset sky for the fighter");
-            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
-        });
-        h.runAfterDelay(240, () -> {
-            h.assertTrue(MoreSurtr.bigStage(enc), "stage 2 at half hp");
-            h.assertTrue(MoreSurtr.giants(enc) == (int) (st.num("giants") + st.num("giants2")), "more giants (" + MoreSurtr.giants(enc) + ")");
-            h.assertTrue(MoreSurtr.meteors(enc) >= 1, "meteors fall beyond the wall (" + MoreSurtr.meteors(enc) + ")");
-            LOG.info("[more-test] OK surtr stage: fire giants · sunset · more giants and meteors at half hp");
-            RpgNidhoggTests.finish(h, level, a, hold, p1);
-        });
-    }
-
     // ------------------------------------------------------------ 공허의 기사
 
     static void quietVoid(Bosses.Enc enc) {
@@ -1452,30 +1262,4 @@ public class RpgBossMoreTests {
         });
     }
 
-    /** 싸움터: 하늘의 균열 · 떠도는 조각 → 체력 절반 아래 더 */
-    @GameTest(environment = "mmorpg:boss", maxTicks = 320)
-    public void voidStageRifts(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        String[] hold = new String[1];
-        Arena.Altar a = field(level, "void_knight", 28, 36, hold);
-        ServerPlayer p1 = fighter(h);
-        RpgNidhoggTests.put(p1, a, 0, 14);
-        Bosses.Enc enc = Bosses.summon(a, p1);
-        Obj st = more("void_knight").obj("stage");
-        h.runAfterDelay(80, () -> {
-            h.assertTrue(BossMore.state(enc) != null, "the fight has started");
-            quietVoid(enc);
-            h.assertTrue(MoreVoidKnight.rifts(enc) == (int) st.num("rifts") && MoreVoidKnight.debris(enc) == (int) st.num("debris"),
-                    "void rifts in the sky · floating debris (" + MoreVoidKnight.rifts(enc) + " · " + MoreVoidKnight.debris(enc) + ")");
-            h.assertTrue(mmorpg.fabric.boss.BossSky.showing(p1), "night sky for the fighter");
-            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
-        });
-        h.runAfterDelay(200, () -> {
-            h.assertTrue(MoreVoidKnight.bigStage(enc), "stage 2 at half hp");
-            h.assertTrue(MoreVoidKnight.rifts(enc) == (int) (st.num("rifts") + st.num("rifts2")), "more rifts (" + MoreVoidKnight.rifts(enc) + ")");
-            h.assertTrue(MoreVoidKnight.debris(enc) == (int) (st.num("debris") + st.num("debris2")), "more debris (" + MoreVoidKnight.debris(enc) + ")");
-            LOG.info("[more-test] OK void knight stage: rifts · debris · night → more at half hp");
-            RpgNidhoggTests.finish(h, level, a, hold, p1);
-        });
-    }
 }

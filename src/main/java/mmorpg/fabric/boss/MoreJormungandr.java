@@ -42,7 +42,6 @@ import net.minecraft.world.phys.Vec3;
  * 섬 위로 쓰러짐 (새 동작 fall — 머리가 띠를 따라 빠르게 · 지나간 자리 맞음 + 침묵) → 띠에 독 웅덩이가 남음. 2페이즈: 해자로 돌아가 한 번 더 (다른 띠)</li>
  * <li>독니의 사슬 (chains — 규칙 있는 기믹): 독을 토해 (spew) 두 사람씩 독 사슬로 묶음 (홀수면 남은 한 사람은 요르문간드의 머리와). 사슬은 snap 칸 넘게 떨어지면 끊어짐 —
  * 묶인 동안 조금씩 독 피해 · 사슬을 가로지르는 다른 사람도 다침 · 시간이 다 되면 두 끝이 터짐. 2페이즈: 더 멀리 떨어져야 끊어지고 사슬이 서로를 끌어당김</li>
- * <li>싸움터 (stage): 해 질 녘 · 수평선 바다에서 솟았다 잠기는 세계뱀의 똬리 (bm_coil) · 해자 위 독 안개. 체력 절반 아래: 더 어두운 하늘 · 똬리가 크게 다가옴 · 독비</li>
  * </ul>
  */
 public final class MoreJormungandr implements BossMore.Add {
@@ -84,28 +83,9 @@ public final class MoreJormungandr implements BossMore.Add {
     }
 
     @Override
-    public void stageStart(Bosses.Enc enc, BossMore.State s) {
-        Stage g = new Stage();
-        s.stage = g;
-        g.fx = BossMore.fx(s, enc.center, 20 * 60 * 15);
-        double a0 = random() * TAU;
-        int n = (int) s.d("stage").num("coils");
-        for (int i = 0; i < n; i++) g.coils.add(new Coil(a0 + i * TAU / n + (random() - 0.5) * 0.4, Tasks.now() + 20 + i * 45L));
-    }
-
-    @Override
-    public void stagePhase(Bosses.Enc enc, BossMore.State s) {
-        if (s.stage instanceof Stage g) {
-            g.big = true;
-            sound(enc, snd(enc, "roar"), enc.center, 0.6, 1.5);
-        }
-    }
-
-    @Override
     public void tick(Bosses.Enc enc, BossMore.State s, long now) {
         if (s.data instanceof Fall F) fallTick(enc, s, F, now);
         if (s.data instanceof Chains C) chainTick(enc, s, C, now);
-        if (s.stage instanceof Stage g) stageTick(enc, s, g, now);
     }
 
     @Override
@@ -526,73 +506,6 @@ public final class MoreJormungandr implements BossMore.Add {
         }
     }
 
-    // ------------------------------------------------------------ 싸움터: 수평선의 똬리 · 독 안개 · 독비
-
-    static final class Coil {
-        double ang;
-        long next;
-        Vfx.Sprite sp;
-        long sinkAt;
-
-        Coil(double ang, long next) {
-            this.ang = ang;
-            this.next = next;
-        }
-    }
-
-    static final class Stage {
-        Vfx.Fx fx;
-        final List<Coil> coils = new ArrayList<>();
-        boolean big;
-    }
-
-    static void stageTick(Bosses.Enc enc, BossMore.State s, Stage g, long now) {
-        Obj d = s.d("stage");
-        ServerLevel dim = enc.dim;
-        Vec3 c = enc.center;
-        if (now % 10 == 0) {
-            long sky = (long) d.num(g.big ? "sky2" : "sky");
-            for (ServerPlayer p : fighters(enc)) BossSky.show(p, sky);
-        }
-        double dist = d.num(g.big ? "coilDist2" : "coilDist");
-        double size = d.num(g.big ? "coilSize2" : "coilSize");
-        double y0 = c.y + d.num("coilY");
-        for (Coil k : g.coils) {
-            if (k.sp == null && now >= k.next) {
-                // 솟음: 바다 밑에서 올라옴 (60틱) → 머묾 → 잠김
-                Vec3 at = new Vec3(c.x + Math.cos(k.ang) * dist, y0 - size * 0.6, c.z + Math.sin(k.ang) * dist);
-                k.sp = g.fx.sprite("bm_coil", at).size(size).alpha(0.95).play(g.fx.age(), 0, 2, 10, true);
-                k.sp.to(new Vec3(at.x, y0 + size * 0.16, at.z), 0, 58);
-                k.sinkAt = now + 58 + 90 + (long) (random() * 80);
-                dim.sendParticles(ParticleTypes.SPLASH, at.x, y0, at.z, 30, size * 0.3, 0.5, size * 0.3, 0.2);
-            } else if (k.sp != null && now == k.sinkAt) {
-                Vfx.Sprite sp = k.sp;
-                sp.to(new Vec3(sp.pos().x, y0 - size * 0.7, sp.pos().z), 0, 58);
-                g.fx.on(g.fx.age() + 58, sp::remove);
-                k.sp = null;
-                k.ang += (random() - 0.5) * 1.2;
-                k.next = now + 70 + (long) (random() * 120);
-            }
-        }
-        // 해자 위 독 안개
-        if (now % 8 == 0) {
-            double a = random() * TAU;
-            double r = arenaR(enc) * (0.78 + random() * 0.14);
-            BossJormungandr.mist(dim, BossJormungandr.floorAt(enc, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r), 2.4, VENOM, 1.2);
-        }
-        // 2페이즈: 독비 (싸우는 사람 둘레)
-        if (g.big && now % 3 == 0) {
-            for (ServerPlayer p : fighters(enc)) {
-                Vec3 top = new Vec3(p.getX() + (random() - 0.5) * 14, p.getY() + 9, p.getZ() + (random() - 0.5) * 14);
-                Vfx.Sprite dr = g.fx.sprite("bm_drop", top).size(0.32).color(VENOM).alpha(0.85);
-                dr.to(new Vec3(top.x, c.y + 0.2, top.z), 0, 14);
-                g.fx.on(g.fx.age() + 14, () -> {
-                    dr.remove();
-                    dim.sendParticles(ParticleTypes.ITEM_SLIME, top.x, c.y + 0.2, top.z, 2, 0.1, 0.02, 0.1, 0.02);
-                });
-            }
-        }
-    }
 
     // ------------------------------------------------------------ 시험
 
@@ -630,16 +543,5 @@ public final class MoreJormungandr implements BossMore.Add {
 
     public static long chainUntil(Bosses.Enc enc) {
         return enc.more != null && enc.more.data instanceof Chains C ? C.until : -1;
-    }
-
-    /** 싸움터: 솟은 똬리 수 · 2단계인지 */
-    public static int coilsUp(Bosses.Enc enc) {
-        int n = 0;
-        if (enc.more != null && enc.more.stage instanceof Stage g) for (Coil k : g.coils) if (k.sp != null) n++;
-        return n;
-    }
-
-    public static boolean bigStage(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g && g.big;
     }
 }

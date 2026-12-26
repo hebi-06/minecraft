@@ -1251,14 +1251,11 @@ export const BOSSES = {
     // - 까마귀 배달 (post — 규칙 있는 기믹): 왕이 까마귀를 부름 (call 틱) → 모두의 머리에 까마귀 (토템 수까지) → time 틱 (2페이즈 time2) 안에 허수아비 토템 곁
     //   (reach 칸) 에 가면 까마귀가 토템으로 옮겨 앉음 (토템 하나에 하나). 앉은 토템은 fuse 틱 뒤 불탐 (반지름 burn · burnTime 틱 동안 10틱마다 burnDamage + 불) —
     //   다른 사람도 피해야 함. 못 넘기면 까마귀가 터짐 (곁 blast 칸 모두 blastDamage + 실명 blind 틱)
-    // - 싸움터 (stage): 노을 하늘 (sky) · 부른 사람 맞은편 하늘에 떠오른 큰 수확의 달 (moonDist · moonHeight · moonSize) 과 그 둘레를 도는 까마귀 떼 (crows) · 울타리에 앉은 까마귀.
-    //   체력 phase 아래: 핏빛 달 · 밤 하늘 (sky2) · 까마귀 떼 crows2 · 불씨
     more: {
       whirl: { every: [760, 880], first: 620, jump: 12, windup: 30, lead: 14, periods: [60, 50, 42], periods2: [54, 46, 40, 34], gap: 14, low: 0.9,
         high: [1.45, 2.4], damage: 22, slow: 30, knock: 0.5 },
       post: { every: [640, 760], first: 360, call: 30, time: 170, time2: 130, reach: 2.8, fuse: 34, burn: 4.2, burnTime: 60, burnDamage: 12, fire: 3,
         blast: 4.6, blastDamage: 26, blind: 40 },
-      stage: { phase: 0.5, sky: 12900, sky2: 17200, moonDist: 52, moonHeight: 24, moonSize: 18, crows: 9, crows2: 16, perched: 8 },
     },
     loot: {
       // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
@@ -1323,12 +1320,9 @@ export const BOSSES = {
     // - 두 독의 중화 (venoms — 규칙 있는 기믹): 두 전갈이 독을 뿌림 (spray 틱 · fly 틱 날아감) → 사람마다 노란 독 (사막) · 붉은 독 (바위) 을 번갈아 (한 마리가 쓰러졌으면
     //   남은 마리가 풀 수 있는 색만). 다른 색끼리 pair 칸 안에 붙거나 다른 색 전갈 몸 곁 (near 칸) 에 가면 풀림. time 틱 (2페이즈 time2) 이 지나면 터짐 —
     //   blast 칸 안 모두 damage + 독 poison (같은 색끼리 붙어 있으면 둘 다 터져 두 번 맞음)
-    // - 싸움터 (stage): 이글거리는 해 (sunDist · sunHeight · sunSize) · 하늘을 도는 독수리 (vultures · ring · birdHeight) · 가장자리 모래 회오리.
-    //   체력 phase 아래 (두 마리 평균): 붉은 해 · 모래 바람 · 독수리가 낮게
     more: {
       stars: { every: [760, 880], first: 520, dusk: 30, show: 24, windup: 40, gap: 50, height: 22, scale: 0.86, radius: 3.0, width: 1.8, damage: 22, poison: 60 },
       venoms: { every: [620, 720], first: 300, spray: 12, fly: 10, time: 130, time2: 100, pair: 2.6, near: 2.4, blast: 3.6, damage: 20, poison: 60 },
-      stage: { phase: 0.5, sunDist: 54, sunHeight: 34, sunSize: 16, vultures: 6, ring: 16, birdHeight: 18 },
     },
     loot: {
       // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
@@ -1401,15 +1395,11 @@ export const BOSSES = {
     // - 숨 참기 (deluge — 규칙 있는 기믹): 크라켄이 바다를 부름 (새 동작 deluge) → rise 틱 동안 물이 머리 위 (level 칸) 까지 차오름 → time 틱 (2페이즈 time2) 동안 물속:
     //   숨 breath 틱 (2페이즈 breath2 — 화면의 공기 방울) 이 줄고, 다 떨어지면 drownEvery 틱마다 drown 피해. 공기 방울 기둥 (사람 수 + 1, 2페이즈는 사람 수 — 적어도 2)
     //   pad 칸 안에 들어가면 숨이 가득 차고 그 기둥은 터짐 → respawn 틱 뒤 다른 곳 (spread 칸 넘게 떨어진 곳) 에 새 기둥. 쓰지 않은 기둥도 life 틱 뒤 옮겨감
-    // - 싸움터 (stage): 폭풍 (싸우는 사람에게만 — 비 · 천둥 하늘 · 해 질 녘 sky), 필드 밖에 번개 (bolt 틱마다), 수평선의 유령선 (shipDist · shipSize).
-    //   체력 phase 아래: 큰 폭풍 (번개 bolt2) · 유령선이 다가옴 (shipDist2) · 물보라
     more: {
       embrace: { every: [780, 900], first: 520, scale: 2.7, base: 2.2, inner: 5.0, waves: 5, waves2: 6, flip: 3, windup: 26, windup2: 22, period: 34, period2: 28,
         lead: 44, damage: 36, slow: 30, knock: 0.6 },
       deluge: { every: [880, 1000], first: 300, rise: 50, drain: 40, level: 3.4, time: 200, time2: 240, breath: 70, breath2: 58, drown: 14, drownEvery: 10,
         pad: 1.7, respawn: 30, respawn2: 40, life: 140, spread: 9 },
-      stage: { phase: 0.5, sky: 13600, rain: 1.0, thunder: 0.6, thunder2: 1.0, bolt: [70, 130], bolt2: [36, 70], shipDist: 74, shipDist2: 52, shipHeight: 5,
-        shipSize: 26 },
     },
   },
   // 거대 웜 (v2.1.0, Lv.25): 심층의 신전의 굴(가운데 + 대각선 넷)에 박혀 있고, 땅속으로 굴을 옮겨 다님 (땅속에 있는 동안 무적)
@@ -1474,14 +1464,11 @@ export const BOSSES = {
     // - 소리 돌 (stones — 규칙 있는 기믹): 땅속으로 → 소리 돌 stones 개 (2페이즈 stones2 · 가운데에서 ring × 반지름). 한 사람씩 rounds 번 (rounds2) 사냥: 머리 위 소리 표식 ·
     //   time 틱 (time2) 뒤 그 사람 발밑에서 솟구침 (prey 칸 안 preyDamage + 띄움 preyLift). 돌 pad 칸 안에 charge 틱 서 있으면 돌이 울려 웜을 꾀어냄 → lure 틱 뒤 돌을
     //   들이받음 (blast 칸 안 blastDamage) → daze 틱 어지러움 (새 동작 daze — 무적이 풀려 공격 기회) → 다음 사냥 (gap 틱 뒤)
-    // - 싸움터 (stage): 흙먼지 노을 (sky — 2페이즈 sky2) · 필드 밖 far 칸 먼 땅에서 거대한 웜 (유충 소품 × wormScale) 이 wormEvery 틱마다 솟았다 들어감.
-    //   체력 phase 아래: 더 어두운 하늘 · 웜 둘씩 · 더 잦게 (wormEvery2) · 담장 둘레에 바위가 rocks2 틱마다 떨어짐
     more: {
       run: { every: [800, 920], first: 480, sink: 20, segs: 3, segs2: 4, speed: 1.3, speed2: 1.55, windup: 24, width: 2.4, damage: 38, lift: 0.75, edge: 3,
         after: 16, afterDamage: 24, burst: 8, burst2: 10, burstDamage: 48, burstLift: 1.1 },
       stones: { every: [860, 980], first: 300, sink: 20, stones: 4, stones2: 3, ring: 0.62, rounds: 2, rounds2: 3, time: 110, time2: 90, pad: 1.9, charge: 20,
         lure: 22, blast: 3.4, blastDamage: 40, prey: 3.2, preyDamage: 60, preyLift: 1.2, daze: 70, gap: 24 },
-      stage: { phase: 0.5, sky: 12400, sky2: 13300, far: [18, 34], wormEvery: [240, 360], wormEvery2: [140, 220], wormScale: [3.5, 5.5], rocks2: 30 },
     },
   },
   // 요르문간드 (v2.2.0, Lv.32): 뱀의 섬 (가운데 섬 + 둘레 독의 해자 + 바깥 둑) 의 해자를 헤엄쳐 돎. 맞는 곳은 머리 (몸통·꼬리는 모습)
@@ -1559,13 +1546,10 @@ export const BOSSES = {
     // - 독니의 사슬 (chains — 규칙 있는 기믹): 독을 토함 (spew, spit 틱) → 둘레 각으로 맞은편 사람끼리 독 사슬 (홀수면 남은 한 사람은 머리와). snap 칸 (2페이즈 snap2) 넘게
     //   떨어지면 끊어짐. 묶인 동안 1초마다 tick 피해 · 사슬을 가로지르는 다른 사람 cross 피해 + 독 · time 틱 (time2) 이 지나면 두 끝이 터짐 (burstR 칸 안 burst + 독 poison).
     //   2페이즈: 사슬이 0.5초마다 서로를 tug2 만큼 끌어당김
-    // - 싸움터 (stage): 해 질 녘 (sky — 2페이즈 sky2) · 수평선 coilDist 칸 바다에서 솟았다 잠기는 세계뱀의 똬리 coils 개 (크기 coilSize · 높이 coilY) · 해자 위 독 안개.
-    //   체력 phase 아래: 더 어두운 하늘 · 똬리가 크게 다가옴 (coilDist2 · coilSize2) · 독비
     more: {
       fall: { every: [820, 940], first: 520, windup: 45, windup2: 34, speed: 3.0, width: 8, damage: 60, knock: 0.8, silence: 40, pool: 80, poolEvery: 10,
         poolDamage: 12, poison: 40, swim: 50 },
       chains: { every: [700, 820], first: 300, spit: 22, time: 150, time2: 120, snap: 15, snap2: 18, tick: 9, cross: 22, burst: 60, burstR: 3.2, poison: 60, tug2: 0.22 },
-      stage: { phase: 0.5, sky: 13200, sky2: 14600, coils: 5, coilDist: 58, coilDist2: 46, coilSize: 26, coilSize2: 32, coilY: -1.5 },
     },
   },
   // 니드호그 (v2.3.0, Lv.38): 세계수의 뿌리 방에서 뿌리를 갉는 흑룡. 스크립트가 걷고 날게 함 (drive: 모듈이 매 틱 옮김, 몸 전체가 돎)
@@ -1644,12 +1628,10 @@ export const BOSSES = {
     //   고리마다 warn 틱 먼저 썩은 꽃 (flower 칸마다 한 송이) 이 피었다가 터짐 (고리 안 damage + 독 poison). 2페이즈: 바깥 끝에서 안쪽으로 gap2 틱 간격 물결 하나 더
     // - 날개 그림자 (shadow — 규칙 있는 기믹): 날아오름 (rise 틱 — 높이 height) → time 틱 (2페이즈 time2) 동안 필드 위 8자 길 (반지름 × path) 을 speed 칸/틱 (speed2) 으로 남.
     //   그동안 필드 전체에 독비: rainEvery 틱마다 날개 그림자 (반지름 shadow — 2페이즈 shadow2) 밖의 사람 damage + 독 poison → 내려앉음 (land 틱)
-    // - 싸움터 (stage): 해 질 녘 (sky — 2페이즈 sky2) · 담장 둘레 썩은 꽃 flowers 송이 (2페이즈 flowers2 더 — 가끔 터짐) · 떠도는 재
     more: {
       bloom: { every: [780, 900], first: 480, hit: 28, start: 3, band: 4, gap: 10, gap2: 8, warn: 22, damage: 48, poison: 60, flower: 4.5 },
       shadow: { every: [900, 1020], first: 300, rise: 30, height: 11, time: 170, time2: 150, speed: 0.26, speed2: 0.32, shadow: 5.5, shadow2: 4.6, rainEvery: 10,
         damage: 20, poison: 40, land: 24, path: 0.5 },
-      stage: { phase: 0.5, sky: 14200, sky2: 16500, flowers: 10, flowers2: 22 },
     },
   },
   // 스콜과 하티 (v2.4.0, Lv.38): 해를 쫓는 검은 늑대 스콜과 달을 쫓는 흰 늑대 하티가 한 몸인 머리 둘 늑대. 스크립트가 걷고 뛰어오르게 함 (drive)
@@ -1728,13 +1710,11 @@ export const BOSSES = {
     //   지나간 자리 (3틱마다) 에 trail 틱 남는 불 · 서리 자국 (trailR 칸 — 10틱마다 trailDamage). 끝나기 warn 틱 전 가운데 예고 → 가운데로 모여 일식 폭발 (blast 칸 안 blastDamage)
     // - 하늘의 시계 (clock — 규칙 있는 기믹): 새 동작 skygaze → rounds 번 (2페이즈 rounds2): 하늘 (skyDist 칸 · 높이 skyHeight) 에 해 또는 달이 뜸 → show + windup 틱
     //   (2페이즈 windup2) 뒤 맞음: 해가 떴으면 해 반대쪽 (그늘) · 달이 떴으면 달 쪽 (2페이즈는 해 · 달이 함께 뜨기도 — 해 쪽이면서 달 반대쪽만 안전). 피해 damage + 느림 slow
-    // - 싸움터 (stage): 하늘의 낮 (day) · 밤 (night) · 황혼 (dusk) 이 깨어난 머리대로 · 밤엔 별똥별 · 낮엔 햇살 알갱이. 체력 phase 아래: 별똥별 비 · 노을빛 알갱이
     more: {
       orbit: { every: [820, 940], first: 520, rise: 30, time: 200, time2: 220, edge: 3, inner: 5, spin: 0.016, height: 3.2, sunSize: 7, moonSize: 6.5, orbR: 4.0,
         damage: 36, trail: 110, trailR: 2.0, trailDamage: 12, warn: 30, blast: 9, blastDamage: 60 },
       clock: { every: [760, 880], first: 300, rounds: 3, rounds2: 4, show: 18, windup: 40, windup2: 32, gap: 16, skyDist: 40, skyHeight: 26, sunSize: 13, moonSize: 11,
         damage: 56, slow: 40 },
-      stage: { phase: 0.5, day: 6000, night: 18000, dusk: 12800 },
     },
   },
   // 이미르 (v2.5.0, Lv.40, 마지막 보스): 태초의 서리 거인. 얼음 몽둥이를 든 거인 (크기 ×4, 키 약 9칸). 스크립트가 걷게 함 (drive)
@@ -1802,11 +1782,9 @@ export const BOSSES = {
     //   얼음물에 빠진 사람 10틱마다 damage + 느림
     // - 발 구르기 세기 (count — 규칙 있는 기믹): 가운데부터 고리 rings 개 (2페이즈 rings2 · 두 번 잇따라) → lead 틱 뒤 이미르가 발을 n 번 구름 (새 동작 stamp, gap 틱마다) →
     //   마지막 구름 windup 틱 뒤 n 번째 고리 밖 모두 얼음 가시 (damage + 빙결 freeze 틱). 다음 세기는 between 틱 뒤
-    // - 싸움터 (stage): 차가운 해 질 녘 (sky — 2페이즈 sky2 밤) · 눈 · 눈보라 너머 서리 거인 giants 명 (필드 밖 giantFar 칸 · 크기 giantSize). 2페이즈: giants2 명 더 · 눈이 거세짐
     more: {
       break: { every: [860, 980], first: 520, hit: 30, warn: 24, rings: [10, 20], sectors: 12, step: 8, step2: 9, hold: 48, depth: 2, damage: 26 },
       count: { every: [760, 880], first: 300, rings: 4, rings2: 5, lead: 24, gap: 16, windup: 30, between: 30, damage: 64, freeze: 30 },
-      stage: { phase: 0.5, sky: 13000, sky2: 17000, giants: 3, giants2: 3, giantFar: 18, giantSize: 22 },
     },
   },
   // ===================================================================
@@ -1913,14 +1891,11 @@ export const BOSSES = {
     //   time 틱 (2페이즈 time2) 뒤 터짐 (둘레 boom 칸 모두 damage + 불 burn 초). 얼음 조각 (불씨 수 + spare, 2페이즈 불씨 수만큼 — 받을 사람에게서 far 칸 넘게) 에 douse 칸 안으로
     //   닿으면 꺼짐 (조각은 녹고 respawn 틱 뒤 다른 곳에 — 2페이즈 respawn2 = 0 다시 솟지 않음). 다른 사람에게 touch 칸 안으로 닿으면 옮겨붙음 (남은 때 −pass 틱, minLeft 틱 밑으로는
     //   줄지 않음 · 옮긴 사람은 3초 동안 다시 받지 않음)
-    // - 싸움터 (stage): 노을 (sky — 2페이즈 sky2) · 떠오르는 불티 · 아지랑이 너머 불의 거인 giants 명 (필드 밖 giantFar 칸 · 크기 giantSize). 2페이즈: 더 가까이 giants2 명 더 ·
-    //   담장 밖에 메테오 (meteor 틱마다)
     more: {
       cleave: { every: [880, 1000], first: 480, lead: 56, fall: 8, sweep: 24, sweep2: 30, span: 180, span2: 270, cuts: 2, cuts2: 2, between: 6, height: 2.0, tilt: 28,
         damage: 120, burn: 4, knock: 1.1, lift: 0.35 },
       kindle: { every: [820, 940], first: 300, hit: 29, fly: 16, time: 220, time2: 180, pass: 30, minLeft: 40, touch: 1.7, douse: 2.4, boom: 5, damage: 105, burn: 4,
         spare: 1, respawn: 100, respawn2: 0, far: 14 },
-      stage: { phase: 0.5, sky: 12600, sky2: 13300, giants: 3, giants2: 3, giantFar: 20, giantFar2: 10, giantSize: 30, giantSize2: 34, meteor: [30, 50] },
     },
   },
 };

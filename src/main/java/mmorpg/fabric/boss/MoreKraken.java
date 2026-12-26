@@ -51,8 +51,6 @@ import org.joml.Quaternionf;
  * 옆 칸으로 돎 (2페이즈는 도중에 반대로)</li>
  * <li>숨 참기 (deluge — 규칙 있는 기믹): 크라켄이 바다를 부름 (새 동작 deluge) → 물이 머리 위까지 차오름 (물낯 그림 — 위 · 아래 두 장) → 물속에서는 숨 (화면의 바닐라
  * 공기 방울) 이 줄고 다 떨어지면 피해. 공기 방울 기둥에 들어가면 숨이 가득 차고 그 기둥은 터짐 (기둥 하나에 한 사람) → 다른 곳에 새 기둥</li>
- * <li>싸움터 (stage): 폭풍 — 싸우는 사람에게만 비 · 천둥 하늘 ({@link BossRain}) · 해 질 녘 ({@link BossSky}) · 필드 밖의 번개 · 수평선의 유령선 · 가장자리 물보라.
- * 체력 절반 아래: 큰 폭풍 (천둥 · 번개가 잦아짐 · 담장에도) · 유령선이 다가옴</li>
  * </ul>
  */
 public final class MoreKraken implements BossMore.Add {
@@ -96,29 +94,14 @@ public final class MoreKraken implements BossMore.Add {
     }
 
     @Override
-    public void stageStart(Bosses.Enc enc, BossMore.State s) {
-        stageBegin(enc, s);
-    }
-
-    @Override
-    public void stagePhase(Bosses.Enc enc, BossMore.State s) {
-        if (s.stage instanceof Stage g) stageBig(enc, s, g);
-    }
-
-    @Override
     public void tick(Bosses.Enc enc, BossMore.State s, long now) {
         if (s.data instanceof Deluge D) delugeTick(enc, s, D, now);
-        if (s.stage instanceof Stage g) stageTick(enc, s, g, now);
     }
 
     @Override
     public void end(Bosses.Enc enc, BossMore.State s) {
         if (s.data instanceof Deluge D) breatheAll(D);
         s.data = null;
-        if (s.stage instanceof Stage g) {
-            for (ServerPlayer p : new ArrayList<>(g.rained)) BossRain.release(p);
-            g.rained.clear();
-        }
     }
 
     static Quaternionf faceDown() {
@@ -619,133 +602,11 @@ public final class MoreKraken implements BossMore.Add {
         }
     }
 
-    // ------------------------------------------------------------ 싸움터: 폭풍 · 번개 · 유령선
-
-    static final class Stage {
-        Vfx.Fx fx;
-        Vfx.Sprite ship;
-        double shipAng;
-        double shipDist;
-        double shipTarget;
-        long nextBolt;
-        double rain;
-        double thunder;
-        boolean big;
-        final Set<ServerPlayer> rained = new HashSet<>();
-    }
-
-    static void stageBegin(Bosses.Enc enc, BossMore.State s) {
-        Obj d = s.d("stage");
-        Vec3 c = enc.center;
-        Stage g = new Stage();
-        s.stage = g;
-        g.fx = BossMore.fx(s, c, 20 * 60 * 15);
-        g.thunder = d.num("thunder");
-        g.shipDist = d.num("shipDist");
-        g.shipTarget = g.shipDist;
-        Vec3 from = enc.starter != null && !enc.starter.isRemoved() ? enc.starter.position() : add(c, dirOf(random() * TAU), 10);
-        g.shipAng = angOf(dirTo(from, c));
-        g.ship = g.fx.sprite("bm_ship", shipAt(c, g, d)).size(d.num("shipSize")).alpha(0.86).play(g.fx.age(), 0, 2, 14, true);
-        g.nextBolt = Tasks.now() + 40;
-    }
-
-    static Vec3 shipAt(Vec3 c, Stage g, Obj d) {
-        return new Vec3(c.x + Math.cos(g.shipAng) * g.shipDist, c.y + d.num("shipHeight"), c.z + Math.sin(g.shipAng) * g.shipDist);
-    }
-
-    static void stageBig(Bosses.Enc enc, BossMore.State s, Stage g) {
-        Obj d = s.d("stage");
-        g.big = true;
-        g.thunder = d.num("thunder2");
-        g.shipTarget = d.num("shipDist2");
-        Vec3 c = enc.center;
-        double R = arenaR(enc);
-        for (int k = 0; k < 3; k++) bolt(enc.dim, add(c, dirOf(random() * TAU), R + 1.5));
-        sound(enc, snd(enc, "roar"), c, 0.5, 1.6);
-        play(enc.dim, "ambient.weather.thunder", c, 0.8, 1.6);
-    }
 
     /** 번개 엔티티 종류 · 보이기만 하게 하는 메서드 (26.3 — 이름이 바뀌었으면 번개 없이: 피해 · 불이 나는 번개는 띄우지 않음) */
     private static EntityType<?> boltType;
     private static java.lang.reflect.Method visualOnly;
     private static boolean boltTried;
-
-    /** 보이기만 하는 번개 (불 · 피해 없음) */
-    static void bolt(ServerLevel dim, Vec3 at) {
-        if (!boltTried) {
-            boltTried = true;
-            try {
-                boltType = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("lightning_bolt"));
-                Entity probe = boltType == null ? null : boltType.create(dim, EntitySpawnReason.COMMAND);
-                if (probe != null) {
-                    visualOnly = probe.getClass().getMethod("setVisualOnly", boolean.class);
-                    probe.discard();
-                }
-            } catch (ReflectiveOperationException | RuntimeException ex) {
-                visualOnly = null;
-            }
-            if (visualOnly == null) mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] kraken storm: no visual-only lightning — storm without bolts");
-        }
-        if (boltType == null || visualOnly == null) return;
-        Entity b = boltType.create(dim, EntitySpawnReason.COMMAND);
-        if (b == null) return;
-        try {
-            visualOnly.invoke(b, true);
-        } catch (ReflectiveOperationException | RuntimeException ex) {
-            b.discard();
-            return;
-        }
-        b.snapTo(at.x, at.y, at.z, 0F, 0F);
-        dim.addFreshEntity(b);
-    }
-
-    static void stageTick(Bosses.Enc enc, BossMore.State s, Stage g, long now) {
-        Obj d = s.d("stage");
-        ServerLevel dim = enc.dim;
-        Vec3 c = enc.center;
-        double R = arenaR(enc);
-        List<ServerPlayer> ps = fighters(enc);
-        if (now % 10 == 0) {
-            g.rain = Math.min(d.num("rain"), g.rain + 0.06);
-            long sky = (long) d.num("sky");
-            for (ServerPlayer p : ps) {
-                BossSky.show(p, sky);
-                BossRain.show(p, g.rain, Math.min(g.thunder, g.rain));
-                g.rained.add(p);
-            }
-            for (java.util.Iterator<ServerPlayer> it = g.rained.iterator(); it.hasNext();) {
-                ServerPlayer p = it.next();
-                if (!ps.contains(p)) {
-                    BossRain.release(p);
-                    it.remove();
-                }
-            }
-        }
-        // 번개: 필드 밖 (큰 폭풍이면 담장 위에도)
-        if (now >= g.nextBolt) {
-            List<Double> range = d.numbersOrNull(g.big ? "bolt2" : "bolt");
-            double lo = range != null && !range.isEmpty() ? range.get(0) : 80;
-            double hi = range != null && range.size() > 1 ? range.get(1) : lo;
-            g.nextBolt = now + (long) (lo + random() * (hi - lo));
-            double r = g.big && random() < 0.35 ? R + 1.5 : R + 8 + random() * 30;
-            bolt(dim, add(c, dirOf(random() * TAU), r));
-        }
-        // 유령선: 수평선을 천천히 돎 (큰 폭풍이면 다가옴)
-        if (now % 20 == 0 && g.ship != null) {
-            g.shipAng += 0.03;
-            g.shipDist += Math.max(-1.2, Math.min(1.2, g.shipTarget - g.shipDist));
-            g.ship.to(shipAt(c, g, d), 0, 20);
-            if (g.big && now % 60 == 0) {
-                Vec3 q = shipAt(c, g, d);
-                dim.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, q.x, q.y + 2, q.z, 16, 6, 2, 1.5, 0.01);
-            }
-        }
-        // 가장자리 물보라
-        if (now % (g.big ? 6 : 12) == 0) {
-            double a = random() * TAU;
-            BossKraken.splash(dim, BossMore.floor(enc, c.x + Math.cos(a) * (R - 0.8), c.z + Math.sin(a) * (R - 0.8)), g.big ? 2.4 : 1.6);
-        }
-    }
 
     // ------------------------------------------------------------ 시험
 
@@ -781,18 +642,5 @@ public final class MoreKraken implements BossMore.Add {
 
     public static int used(Bosses.Enc enc) {
         return enc.more != null && enc.more.data instanceof Deluge D ? D.usedCount : 0;
-    }
-
-    /** 싸움터: 유령선 · 비를 보낸 사람 수 · 큰 폭풍 */
-    public static boolean ship(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g && g.ship != null && !g.ship.gone();
-    }
-
-    public static int rained(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g ? g.rained.size() : 0;
-    }
-
-    public static boolean storm(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g && g.big;
     }
 }

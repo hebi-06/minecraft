@@ -46,7 +46,6 @@ import org.joml.Quaternionf;
  * 흙 · 바위 덩이가 튀어 오름) → 마지막 길은 사람들 가까운 굴로 → 굴에서 하늘 높이 솟구침 (새 동작 breach — 큰 원). 2페이즈: 길이 하나 더 · 지나간 줄이 한 번 더 터짐</li>
  * <li>소리 돌 (stones — 규칙 있는 기믹): 웜이 땅속에서 소리로 사냥 (한 사람씩 — 머리 위 소리 표식 · 세는 숫자). 필드의 소리 돌 곁에 1초 서 있으면 돌이 울려 웜을
  * 꾀어냄 → 웜이 돌로 솟구쳐 들이받고 어지러워함 (새 동작 daze — 공격 기회, 돌 둘레는 맞음). 못 울리면 표식이 붙은 사람 발밑에서 솟구침</li>
- * <li>싸움터 (stage): 흙먼지 노을 · 필드 밖 먼 땅에서 솟았다 들어가는 거대한 웜들 (웜 유충 소품을 크게). 체력 절반 아래: 더 어두운 하늘 · 웜이 잦아짐 · 바위가 떨어짐</li>
  * </ul>
  */
 public final class MoreWorm implements BossMore.Add {
@@ -88,27 +87,9 @@ public final class MoreWorm implements BossMore.Add {
     }
 
     @Override
-    public void stageStart(Bosses.Enc enc, BossMore.State s) {
-        Stage g = new Stage();
-        s.stage = g;
-        g.fx = BossMore.fx(s, enc.center, 20 * 60 * 15);
-        g.nextWorm = Tasks.now() + 80;
-    }
-
-    @Override
-    public void stagePhase(Bosses.Enc enc, BossMore.State s) {
-        if (s.stage instanceof Stage g) {
-            g.big = true;
-            g.nextWorm = Math.min(g.nextWorm, Tasks.now() + 20);
-            sound(enc, snd(enc, "roar"), enc.center, 0.6, 1.4);
-        }
-    }
-
-    @Override
     public void tick(Bosses.Enc enc, BossMore.State s, long now) {
         if (s.data instanceof Run r) runTick(enc, s, r, now);
         if (s.data instanceof Hunt h) huntTick(enc, s, h, now);
-        if (s.stage instanceof Stage g) stageTick(enc, s, g, now);
     }
 
     @Override
@@ -664,101 +645,6 @@ public final class MoreWorm implements BossMore.Add {
         });
     }
 
-    // ------------------------------------------------------------ 싸움터: 먼 땅의 웜들 · 떨어지는 바위
-
-    static final class Stage {
-        Vfx.Fx fx;
-        long nextWorm;
-        boolean big;
-        int worms;
-    }
-
-    static void stageTick(Bosses.Enc enc, BossMore.State s, Stage g, long now) {
-        Obj d = s.d("stage");
-        ServerLevel dim = enc.dim;
-        Vec3 c = enc.center;
-        double R = arenaR(enc);
-        if (now % 10 == 0) {
-            long sky = (long) d.num(g.big ? "sky2" : "sky");
-            for (ServerPlayer p : fighters(enc)) BossSky.show(p, sky);
-        }
-        // 떠도는 흙먼지
-        if (now % 4 == 0) {
-            for (ServerPlayer p : fighters(enc)) dim.sendParticles(ParticleTypes.WHITE_ASH, p.getX(), p.getY() + 3, p.getZ(), g.big ? 10 : 5, 8, 3, 8, 0.01);
-        }
-        // 먼 땅에서 솟았다 들어가는 거대한 웜
-        if (now >= g.nextWorm) {
-            List<Double> ev = d.numbersOrNull(g.big ? "wormEvery2" : "wormEvery");
-            double lo = ev != null && !ev.isEmpty() ? ev.get(0) : 300;
-            double hi = ev != null && ev.size() > 1 ? ev.get(1) : lo;
-            g.nextWorm = now + (long) (lo + random() * (hi - lo));
-            List<Double> far = d.numbersOrNull("far");
-            double f0 = far != null && !far.isEmpty() ? far.get(0) : 18;
-            double f1 = far != null && far.size() > 1 ? far.get(1) : f0;
-            List<Double> sc = d.numbersOrNull("wormScale");
-            double s0 = sc != null && !sc.isEmpty() ? sc.get(0) : 4;
-            double s1 = sc != null && sc.size() > 1 ? sc.get(1) : s0;
-            int n = g.big ? 2 : 1;
-            for (int i = 0; i < n; i++) {
-                double a = random() * TAU;
-                Vec3 at = new Vec3(c.x + Math.cos(a) * (R + f0 + random() * (f1 - f0)), c.y - 1.5, c.z + Math.sin(a) * (R + f0 + random() * (f1 - f0)));
-                farWorm(enc, s, g, at, s0 + random() * (s1 - s0), i * 20);
-            }
-        }
-        // 2페이즈: 담장 둘레에 바위가 떨어짐 (보이기만)
-        if (g.big && now % (long) d.num("rocks2") == 0) {
-            double a = random() * TAU;
-            Vec3 q = new Vec3(c.x + Math.cos(a) * (R + 1 + random() * 6), c.y, c.z + Math.sin(a) * (R + 1 + random() * 6));
-            Vfx.Prop p = g.fx.prop("rpg:vfx/boulder", up(q, 24), x -> x.to(up(q, 24), new Quaternionf().rotateY((float) (random() * TAU)), 1.6, 0));
-            p.to(up(q, 0.3), new Quaternionf().rotateXYZ((float) random() * 4, (float) random() * 4, 0), 1.6, 14);
-            g.fx.on(g.fx.age() + 14, () -> {
-                BossWorm.dust(dim, q, 2.4, BossWorm.EARTH, 0.8);
-                play(dim, "dig.stone", q, 0.5, 1.2);
-            });
-            g.fx.on(g.fx.age() + 40, () -> p.to(up(q, -1.5), null, 1.0, 10));
-            g.fx.on(g.fx.age() + 50, p::remove);
-        }
-    }
-
-    /** 먼 땅의 거대한 웜 (웜 유충 소품 × 크기 — 맞지 않음): 솟음 → 울부짖음 → 들어감 */
-    static void farWorm(Bosses.Enc enc, BossMore.State s, Stage g, Vec3 at, double scale, int delay) {
-        Bosses.Unit u = enc.units.isEmpty() ? enc : enc.units.get(0);
-        BossMore.later(u, Math.max(0, delay), (x, n) -> {
-            EntityType<? extends BedrockMob> type = RpgEntities.type(BossWorm.LARVA);
-            if (type == null) return;
-            BedrockMob e = type.create(x.dim, EntitySpawnReason.COMMAND);
-            if (e == null) return;
-            float yaw = BossKit.yawTo(at, x.enc.center);
-            e.snapTo(at.x, at.y, at.z, yaw, 0F);
-            e.setYHeadRot(yaw);
-            e.setYBodyRot(yaw);
-            AttributeInstance a = e.getAttribute(Attributes.SCALE);
-            if (a != null) a.setBaseValue(scale);
-            e.addTag("rpg_gone");
-            e.setNoGravity(true);
-            e.setSilent(true);
-            if (!x.dim.addFreshEntity(e)) return;
-            e.refreshDimensions();
-            x.api.addProp(x.enc, e, 0, 0);
-            s.props.add(e);
-            g.worms++;
-            e.playAnimation("animation.rpg.monster.worm_larva.emerge");
-            x.dim.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 1.5, at.z, 20, 2.5, 0.6, 2.5, 0.05);
-            play(x.dim, "mob.warden.emerge", at, 0.5, 2.0);
-            BossMore.later(x, 50, (y, k) -> {
-                if (!e.isRemoved()) e.playAnimation("animation.rpg.monster.worm_larva.attack");
-                play(y.dim, "mob.warden.roar", at, 0.5, 1.6);
-            });
-            BossMore.later(x, 90, (y, k) -> {
-                if (!e.isRemoved()) e.playAnimation("animation.rpg.monster.worm_larva.buried", null, "0");
-                y.dim.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 1.5, at.z, 16, 2.5, 0.6, 2.5, 0.04);
-            });
-            BossMore.later(x, 130, (y, k) -> {
-                s.props.remove(e);
-                Bosses.dropProp(y.enc, e);
-            });
-        });
-    }
 
     // ------------------------------------------------------------ 시험
 
@@ -790,15 +676,6 @@ public final class MoreWorm implements BossMore.Add {
 
     public static int lures(Bosses.Enc enc) {
         return enc.more != null && enc.more.data instanceof Hunt H ? H.lures : 0;
-    }
-
-    /** 싸움터: 먼 땅에서 솟은 웜 수 · 2페이즈인지 */
-    public static int farWorms(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g ? g.worms : 0;
-    }
-
-    public static boolean bigStage(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g && g.big;
     }
 
     public static int preyHits(Bosses.Enc enc) {

@@ -31,7 +31,6 @@ import net.minecraft.world.phys.Vec3;
  * (고리 하나씩 — 물결처럼 번짐). 터진 고리 안쪽으로 따라 들어가면 안전. 2페이즈: 바깥 끝에서 다시 안쪽으로 번지는 물결 하나 더</li>
  * <li>날개 그림자 (shadow — 규칙 있는 기믹): 날아올라 (takeoff · 새 동작 screech) 필드 위를 8자로 천천히 남 → 그동안 필드 전체에 독비, 날아가는 니드호그의 날개 그림자
  * (땅에 비친 검보랏빛 그림자) 밑만 안전 → 내려앉음. 2페이즈: 더 빠르게 · 그림자가 좁음</li>
- * <li>싸움터 (stage): 해 질 녘 · 담장 둘레에 썩은 꽃이 피어 있음 · 떠도는 재. 체력 절반 아래: 밤 · 꽃이 늘어나 가끔 터짐 (포자)</li>
  * </ul>
  */
 public final class MoreNidhogg implements BossMore.Add {
@@ -72,26 +71,8 @@ public final class MoreNidhogg implements BossMore.Add {
     }
 
     @Override
-    public void stageStart(Bosses.Enc enc, BossMore.State s) {
-        Stage g = new Stage();
-        s.stage = g;
-        g.fx = BossMore.fx(s, enc.center, 20 * 60 * 15);
-        plant(enc, g, (int) s.d("stage").num("flowers"));
-    }
-
-    @Override
-    public void stagePhase(Bosses.Enc enc, BossMore.State s) {
-        if (s.stage instanceof Stage g) {
-            g.big = true;
-            plant(enc, g, (int) s.d("stage").num("flowers2"));
-            sound(enc, snd(enc, "roar"), enc.center, 0.6, 1.4);
-        }
-    }
-
-    @Override
     public void tick(Bosses.Enc enc, BossMore.State s, long now) {
         if (s.data instanceof Shadow S) shadowTick(enc, s, S, now);
-        if (s.stage instanceof Stage g) stageTick(enc, s, g, now);
     }
 
     @Override
@@ -424,56 +405,6 @@ public final class MoreNidhogg implements BossMore.Add {
 
     static final double[] SAFE_EDGE = {0.75, 0.45, 0.95};
 
-    // ------------------------------------------------------------ 싸움터: 썩은 꽃 · 재
-
-    static final class Stage {
-        Vfx.Fx fx;
-        final List<Vfx.Sprite> flowers = new ArrayList<>();
-        final List<Vec3> spots = new ArrayList<>();
-        boolean big;
-    }
-
-    /** 담장 둘레에 썩은 꽃 n 송이 (피어 있음) */
-    static void plant(Bosses.Enc enc, Stage g, int n) {
-        Vec3 c = enc.center;
-        double R = arenaR(enc);
-        for (int i = 0; i < n; i++) {
-            double a = random() * TAU;
-            double r = R - 1.2 - random() * 2.5;
-            Vec3 at = new Vec3(c.x + Math.cos(a) * r, c.y + 0.55, c.z + Math.sin(a) * r);
-            Vfx.Sprite sp = g.fx.sprite("bm_rose", at).size(1.0 + random() * 0.6).frame(0).vertical();
-            int delay = 10 + (int) (random() * 40);
-            g.fx.on(g.fx.age() + delay, () -> sp.frame(1));
-            g.fx.on(g.fx.age() + delay + 12, () -> sp.frame(2));
-            g.flowers.add(sp);
-            g.spots.add(at);
-        }
-    }
-
-    static void stageTick(Bosses.Enc enc, BossMore.State s, Stage g, long now) {
-        Obj d = s.d("stage");
-        ServerLevel dim = enc.dim;
-        if (now % 10 == 0) {
-            long sky = (long) d.num(g.big ? "sky2" : "sky");
-            for (ServerPlayer p : fighters(enc)) BossSky.show(p, sky);
-        }
-        if (now % 5 == 0) {
-            for (ServerPlayer p : fighters(enc)) dim.sendParticles(ParticleTypes.ASH, p.getX(), p.getY() + 3, p.getZ(), g.big ? 12 : 6, 8, 3, 8, 0.01);
-        }
-        // 꽃 둘레 포자 · 2페이즈: 가끔 터짐 (그림만)
-        if (now % 14 == 0 && !g.spots.isEmpty()) {
-            int i = (int) (random() * g.spots.size());
-            Vec3 at = g.spots.get(i);
-            dim.sendParticles(ParticleTypes.SNEEZE, at.x, at.y + 0.4, at.z, g.big ? 6 : 2, 0.3, 0.3, 0.3, 0.02);
-            if (g.big) {
-                Vfx.Sprite sp = g.flowers.get(i);
-                sp.frame(3);
-                g.fx.on(g.fx.age() + 8, () -> sp.frame(1));
-                g.fx.on(g.fx.age() + 20, () -> sp.frame(2));
-                play(dim, "random.fizz", at, 1.4, 0.4);
-            }
-        }
-    }
 
     // ------------------------------------------------------------ 시험
 
@@ -507,13 +438,5 @@ public final class MoreNidhogg implements BossMore.Add {
 
     public static long[] flying(Bosses.Enc enc) {
         return enc.more != null && enc.more.data instanceof Shadow S ? new long[] {S.riseEnd, S.flyEnd} : null;
-    }
-
-    public static boolean bigStage(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g && g.big;
-    }
-
-    public static int flowers(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g ? g.flowers.size() : 0;
     }
 }

@@ -36,7 +36,6 @@ import net.minecraft.world.phys.Vec3;
  * (닿으면 불 · 얼음, 지나간 자리에 불 · 서리 자국이 한동안 남음) → 끝에 가운데에서 부딪쳐 일식 폭발. 2페이즈: 해 둘 · 달 둘</li>
  * <li>하늘의 시계 (clock — 규칙 있는 기믹): 두 머리가 하늘을 올려다봄 (새 동작 skygaze) → 하늘에 해 또는 달이 뜸. 해가 뜬 쪽 (빛) 은 안전 · 반대쪽 그늘은 하티의 냉기,
  * 달이 뜬 쪽은 달빛이 떨어짐 (반대쪽이 안전). 땅에는 가르는 줄만 (어느 쪽인지는 하늘을 봐야 함). 2페이즈: 해와 달이 함께 뜨기도 함 (해 쪽 · 달 반대쪽이 겹친 곳만)</li>
- * <li>싸움터 (stage): 낮 · 밤이 하늘에도 (싸우는 사람에게만 — 낮 정오 · 밤 한밤 · 황혼 노을) · 밤엔 별똥별 · 낮엔 햇살 알갱이. 체력 절반 아래: 별똥별 비 · 노을빛 알갱이</li>
  * </ul>
  */
 public final class MoreSkoll implements BossMore.Add {
@@ -79,22 +78,8 @@ public final class MoreSkoll implements BossMore.Add {
     }
 
     @Override
-    public void stageStart(Bosses.Enc enc, BossMore.State s) {
-        Stage g = new Stage();
-        s.stage = g;
-        g.fx = BossMore.fx(s, enc.center, 20 * 60 * 15);
-        g.nextStar = Tasks.now() + 60;
-    }
-
-    @Override
-    public void stagePhase(Bosses.Enc enc, BossMore.State s) {
-        if (s.stage instanceof Stage g) g.big = true;
-    }
-
-    @Override
     public void tick(Bosses.Enc enc, BossMore.State s, long now) {
         if (s.data instanceof Orbit O) orbitTick(enc, s, O, now);
-        if (s.stage instanceof Stage g) stageTick(enc, s, g, now);
     }
 
     @Override
@@ -416,58 +401,6 @@ public final class MoreSkoll implements BossMore.Add {
         }
     }
 
-    // ------------------------------------------------------------ 싸움터: 낮 · 밤 하늘 · 별똥별 · 햇살
-
-    static final class Stage {
-        Vfx.Fx fx;
-        long nextStar;
-        boolean big;
-        String shown;
-    }
-
-    static void stageTick(Bosses.Enc enc, BossMore.State s, Stage g, long now) {
-        Obj d = s.d("stage");
-        ServerLevel dim = enc.dim;
-        Vec3 c = enc.center;
-        String awake = BossSkoll.awake(enc);
-        if (now % 10 == 0) {
-            long sky = (long) d.num(awake.equals("sun") ? "day" : awake.equals("moon") ? "night" : "dusk");
-            for (ServerPlayer p : fighters(enc)) BossSky.show(p, sky);
-            g.shown = awake;
-        }
-        // 낮: 떠오르는 햇살 알갱이 · 밤 (황혼): 별똥별
-        if (awake.equals("sun")) {
-            if (now % 6 == 0) {
-                for (ServerPlayer p : fighters(enc)) {
-                    SkillFx.fx(dim, "rpg:ember", new Vec3(p.getX() + (random() - 0.5) * 12, c.y + 0.3, p.getZ() + (random() - 0.5) * 12), Opt.of("dir", new Vec3(0, 1, 0), "speed",
-                            1.0 + random(), "size", 0.5, "life", 1.6, "color", g.big ? EMBER : SUN, "alpha", 0.9));
-                }
-            }
-        } else if (now >= g.nextStar) {
-            g.nextStar = now + (long) (g.big ? 14 + random() * 20 : 40 + random() * 50);
-            shootingStar(dim, g, c, arenaR(enc));
-        }
-    }
-
-    /** 별똥별: 하늘 높이 한쪽에서 비스듬히 떨어지며 꼬리 (작은 별들) */
-    static void shootingStar(ServerLevel dim, Stage g, Vec3 c, double R) {
-        double a = random() * TAU;
-        double dist = R + 10 + random() * 30;
-        Vec3 from = new Vec3(c.x + Math.cos(a) * dist, c.y + 34 + random() * 10, c.z + Math.sin(a) * dist);
-        Vec3 dir = dirOf(a + Math.PI / 2 + (random() - 0.5) * 0.8);
-        Vec3 to = new Vec3(from.x + dir.x * 26, from.y - 12, from.z + dir.z * 26);
-        Vfx.Sprite head = g.fx.sprite("bm_star", from).size(2.6).color(new double[] {1.0, 0.95, 0.8}).play(g.fx.age(), 0, 4, 2, true);
-        head.to(to, 0, 16);
-        g.fx.on(g.fx.age() + 16, head::remove);
-        for (int k = 1; k <= 4; k++) {
-            int kk = k;
-            g.fx.on(g.fx.age() + k * 2, () -> {
-                Vfx.Sprite t = g.fx.sprite("bm_star", from).size(2.0 - kk * 0.35).color(new double[] {0.8, 0.9, 1.0}).alpha(0.75);
-                t.to(to, 0, 16);
-                g.fx.on(g.fx.age() + 16, t::remove);
-            });
-        }
-    }
 
     // ------------------------------------------------------------ 시험
 
@@ -501,13 +434,5 @@ public final class MoreSkoll implements BossMore.Add {
 
     public static int clockSafe(Bosses.Enc enc) {
         return enc.more != null && enc.more.data instanceof Clock C ? C.safe : 0;
-    }
-
-    public static boolean bigStage(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g && g.big;
-    }
-
-    public static String skyShown(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g ? g.shown : null;
     }
 }

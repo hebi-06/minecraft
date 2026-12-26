@@ -30,8 +30,9 @@ import org.joml.Quaternionf;
 
 /**
  * 2026-12-26 필드 보스 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" → 카드: 필드 보스 열 모두 · 보스마다 2개씩 ·
- * 필드를 덮는 큰 광역기 + 헬처럼 규칙 있는 기믹 · 보스마다 새 모션 · 싸움터 연출도). 보스마다 {@link Add} 하나 (More*.java) — 큰 광역기 · 규칙 있는 기믹 · 싸움터.
- * 수치는 규칙 BOSSES.&lt;키&gt;.more.&lt;이름&gt; (every · first · from) 과 more.stage.
+ * 필드를 덮는 큰 광역기 + 헬처럼 규칙 있는 기믹 · 보스마다 새 모션 · 싸움터 연출도). 보스마다 {@link Add} 하나 (More*.java) — 큰 광역기 · 규칙 있는 기믹.
+ * 수치는 규칙 BOSSES.&lt;키&gt;.more.&lt;이름&gt; (every · first · from) · 2단계 문턱 more.phase (기본 0.5).
+ * 2026-12-26 싸움터 배경 (하늘 · 먼 그림자 · 유령선 · 똬리 · 균열 …) 은 모두 뺌 (사용자 "배경은 다 지우자 너무 짜친다") — 기믹이 쓰는 그림 (하늘의 별자리 · 해 · 달 …) 만 남음.
  * <p>
  * 엔진 ({@link Bosses}) 이 모듈 훅 곁에서 부름: {@link #start} (싸움 시작 뒤) · {@link #tick} (모듈 틱 뒤) · {@link #pick} (모듈 pick 앞 — 그 마리에게 틀이 없을 때) ·
  * {@link #end} (쓰러질 때 · 치울 때) · {@link #propHit} / {@link #propDied} (덧붙임이 세운 맞는 소품). 헬은 BossHelMore 가 따로 맡음 (여기에 없음).
@@ -76,7 +77,7 @@ public final class BossMore {
         /** 기믹 이름 (규칙 more.&lt;이름&gt;) — 고르는 차례 */
         List<String> ids();
 
-        /** 영상 차례 (기믹 이름 · "stage2" = 싸움터 2단계) */
+        /** 영상 차례 (기믹 이름 · "stage2" = 2단계로) */
         default List<String> demo() {
             List<String> out = new ArrayList<>(ids());
             out.add("stage2");
@@ -102,13 +103,7 @@ public final class BossMore {
         /** 시작: 걸리는 틱 (0 = 시작하지 않음 — 조금 뒤 다시) */
         int start(Bosses.Unit u, String id, State s, long now, List<ServerPlayer> list);
 
-        /** 싸움터 (싸움 시작) */
-        default void stageStart(Bosses.Enc enc, State s) {}
-
-        /** 싸움터 2단계 (체력 절반 아래 처음 · 영상의 stage2) */
-        default void stagePhase(Bosses.Enc enc, State s) {}
-
-        /** 매 틱 (진행 중인 기믹 · 싸움터) */
+        /** 매 틱 (진행 중인 기믹) */
         default void tick(Bosses.Enc enc, State s, long now) {}
 
         /** 끝 (쓰러짐 · 치움 — 한 번만 부름) */
@@ -148,8 +143,7 @@ public final class BossMore {
         /** 영상: 찍는 사람이 설 곳 (기믹마다 되돌림 — 끌려가거나 밀려 카메라 밖으로 나가지 않게) */
         public Vec3 filmHome;
         public float filmYaw;
-        /** 보스마다 (싸움터 · 진행 중인 기믹) */
-        public Object stage;
+        /** 보스마다 진행 중인 기믹 */
         public Object data;
 
         State(Add add, Bosses.Enc enc, Obj cfg, long now) {
@@ -218,11 +212,6 @@ public final class BossMore {
                 s.filmYaw = enc.starter.getYRot();
             }
         }
-        try {
-            a.stageStart(enc, s);
-        } catch (RuntimeException e) {
-            Mmorpg.LOG.warn("[mmorpg] boss more stage " + enc.key, e);
-        }
     }
 
     /** 매 틱 (모듈 틱 뒤) */
@@ -248,8 +237,7 @@ public final class BossMore {
                 if (s.ended) return;
             }
         }
-        Obj stage = s.cfg.objOrNull("stage");
-        if (!s.phase2 && s.demo == null && encRatio(enc) <= (stage == null ? 0.5 : stage.numOr("phase", 0.5))) phase(enc, s);
+        if (!s.phase2 && s.demo == null && encRatio(enc) <= s.cfg.numOr("phase", 0.5)) phase(enc, s);
         try {
             s.add.tick(enc, s, now);
         } catch (RuntimeException e) {
@@ -266,13 +254,7 @@ public final class BossMore {
     }
 
     static void phase(Bosses.Enc enc, State s) {
-        if (s.phase2) return;
         s.phase2 = true;
-        try {
-            s.add.stagePhase(enc, s);
-        } catch (RuntimeException e) {
-            Mmorpg.LOG.warn("[mmorpg] boss more phase " + enc.key, e);
-        }
     }
 
     /** 기믹 고르기 (모듈 pick 앞 — 그 마리에게 틀이 없을 때): 시작했으면 true */

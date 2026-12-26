@@ -45,7 +45,6 @@ import org.joml.Quaternionf;
  * 2페이즈: 다시 이어진 뒤 칼을 다시 꽂아 이번엔 가운데부터 바깥으로 무너짐 — 담장 둘레 띠만 남음</li>
  * <li>공허의 발자국 (footprints — 규칙 있는 기믹): 두 팔을 벌렸다 왼손을 뻗어 (새 동작 brand) 몇 사람에게 공허의 눈 표식 (bm_voidmark) → 표식이 있는 동안 그 사람이 밟은 칸이
  * 잠시 뒤 공허로 무너짐 (hold 틱 뒤 다시) — 멈추거나 되돌아가면 자기 구멍에 빠짐 · 다른 사람은 그 길을 피해야 함. 2페이즈: 모두에게 · 더 빨리 무너짐</li>
- * <li>싸움터 (stage): 밤하늘 · 수평선 위 하늘의 공허 균열 (bm_rift) · 필드 둘레에 떠도는 바닥 조각 · 싸우는 사람 둘레 공허 알갱이. 체력 절반 아래: 한밤 · 균열 · 조각이 더</li>
  * </ul>
  */
 public final class MoreVoidKnight implements BossMore.Add {
@@ -91,31 +90,9 @@ public final class MoreVoidKnight implements BossMore.Add {
     }
 
     @Override
-    public void stageStart(Bosses.Enc enc, BossMore.State s) {
-        Stage g = new Stage();
-        s.stage = g;
-        g.fx = BossMore.fx(s, enc.center, 20 * 60 * 15);
-        Obj d = s.d("stage");
-        rifts(enc, s, g, (int) d.num("rifts"));
-        debris(enc, s, g, (int) d.num("debris"));
-    }
-
-    @Override
-    public void stagePhase(Bosses.Enc enc, BossMore.State s) {
-        if (s.stage instanceof Stage g) {
-            g.big = true;
-            Obj d = s.d("stage");
-            rifts(enc, s, g, (int) d.num("rifts2"));
-            debris(enc, s, g, (int) d.num("debris2"));
-            sound(enc, snd(enc, "rift"), enc.center, 0.5, 1.6);
-        }
-    }
-
-    @Override
     public void tick(Bosses.Enc enc, BossMore.State s, long now) {
         if (s.data instanceof Collapse C) collapseTick(enc, s, C, now);
         if (s.data instanceof Steps P) stepsTick(enc, s, P, now);
-        if (s.stage instanceof Stage g) stageTick(enc, s, g, now);
     }
 
     @Override
@@ -743,90 +720,6 @@ public final class MoreVoidKnight implements BossMore.Add {
         return new Vec3(px + 0.5, c.y + 0.05, pz + 0.5);
     }
 
-    // ------------------------------------------------------------ 싸움터: 밤 · 하늘의 균열 · 떠도는 조각
-
-    static final class Floater {
-        Vfx.Prop prop;
-        Vec3 base;
-        double phase;
-        double spin;
-        Quaternionf rot = new Quaternionf();
-    }
-
-    static final class Stage {
-        Vfx.Fx fx;
-        final List<Vfx.Sprite> rifts = new ArrayList<>();
-        final List<Floater> debris = new ArrayList<>();
-        boolean big;
-    }
-
-    static void rifts(Bosses.Enc enc, BossMore.State s, Stage g, int n) {
-        Obj d = s.d("stage");
-        Vec3 c = enc.center;
-        double R = arenaR(enc);
-        for (int i = 0; i < n; i++) {
-            double a = random() * TAU;
-            double dist = R + d.num("riftFar") + random() * 14;
-            double size = d.num("riftSize") * (0.75 + random() * 0.5);
-            Vec3 at = new Vec3(c.x + Math.cos(a) * dist, c.y + d.num("riftHeight") + random() * 10, c.z + Math.sin(a) * dist);
-            Vfx.Sprite sp = g.fx.sprite("bm_rift", at).size(size).alpha(0.0).vertical().play(g.fx.age(), 0, 2, 14, true);
-            int delay = (int) (random() * 40);
-            g.fx.on(g.fx.age() + delay, () -> sp.alpha(0.85));
-            g.rifts.add(sp);
-        }
-    }
-
-    static void debris(Bosses.Enc enc, BossMore.State s, Stage g, int n) {
-        Obj d = s.d("stage");
-        Vec3 c = enc.center;
-        double R = arenaR(enc);
-        for (int i = 0; i < n; i++) {
-            Floater f = new Floater();
-            double a = random() * TAU;
-            double dist = R + 4 + random() * d.num("debrisFar");
-            f.base = new Vec3(c.x + Math.cos(a) * dist, c.y + 3 + random() * d.num("debrisHeight"), c.z + Math.sin(a) * dist);
-            f.phase = random() * TAU;
-            f.spin = (random() - 0.5) * 0.6;
-            f.rot = new Quaternionf().rotateY((float) (random() * TAU)).rotateX((float) (random() * 0.8));
-            double size = 1.2 + random() * 2.6;
-            Quaternionf r0 = new Quaternionf(f.rot);
-            Vec3 b0 = f.base;
-            f.prop = g.fx.prop(DEBRIS[(int) (random() * DEBRIS.length)], b0, x -> x.to(b0, r0, size, 0));
-            g.debris.add(f);
-        }
-    }
-
-    static void stageTick(Bosses.Enc enc, BossMore.State s, Stage g, long now) {
-        Obj d = s.d("stage");
-        ServerLevel dim = enc.dim;
-        if (now % 10 == 0) {
-            long sky = (long) d.num(g.big ? "sky2" : "sky");
-            for (ServerPlayer p : fighters(enc)) BossSky.show(p, sky);
-        }
-        // 떠도는 조각: 40틱마다 천천히 오르내리며 돎
-        if (now % 40 == 0) {
-            for (Floater f : g.debris) {
-                f.phase += 0.9;
-                f.rot = new Quaternionf(f.rot).rotateY((float) (f.spin * (g.big ? 1.6 : 1.0))).rotateX((float) (f.spin * 0.4));
-                Vec3 at = new Vec3(f.base.x, f.base.y + Math.sin(f.phase) * 1.2, f.base.z);
-                f.prop.to(at, f.rot, -1, 40);
-            }
-        }
-        // 공허 알갱이 (싸우는 사람 둘레)
-        if (now % (g.big ? 3 : 5) == 0) {
-            for (ServerPlayer p : fighters(enc)) {
-                double x = p.getX() + (random() - 0.5) * 14;
-                double z = p.getZ() + (random() - 0.5) * 14;
-                dim.sendParticles(ParticleTypes.REVERSE_PORTAL, x, enc.center.y + 0.3 + random() * 2, z, 2, 0.5, 0.3, 0.5, 0.02);
-            }
-        }
-        // 균열이 가끔 일렁임
-        if (now % 50 == 0 && !g.rifts.isEmpty()) {
-            Vfx.Sprite sp = g.rifts.get((int) (random() * g.rifts.size()));
-            sp.alpha(1.0);
-            g.fx.on(g.fx.age() + 16, () -> sp.alpha(0.85));
-        }
-    }
 
     // ------------------------------------------------------------ 시험
 
@@ -870,17 +763,5 @@ public final class MoreVoidKnight implements BossMore.Add {
 
     public static int holes(Bosses.Enc enc) {
         return enc.more != null && enc.more.data instanceof Steps P ? P.holes.size() : 0;
-    }
-
-    public static int rifts(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g ? g.rifts.size() : 0;
-    }
-
-    public static int debris(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g ? g.debris.size() : 0;
-    }
-
-    public static boolean bigStage(Bosses.Enc enc) {
-        return enc.more != null && enc.more.stage instanceof Stage g && g.big;
     }
 }

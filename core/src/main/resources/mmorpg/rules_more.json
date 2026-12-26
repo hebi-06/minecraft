@@ -1064,12 +1064,11 @@
       "cross": {"first": 160, "every": [800, 1000], "jump": 12, "windup": 60, "count": 4, "dist": 18.75, "safe": 2.8, "damage": 520, "open": 50},
       "enrage": {"limit": 12000, "warn": [6000, 2400, 1200, 600], "every": 100, "windup": 40},
       "far": {"name": "균열 파편", "look": "spike", "from": 18, "every": [240, 300], "first": 300, "count": 2, "windup": 30, "radius": 2.6, "damage": 110},
-      "_more": "2026-12-26 덧붙임 (사용자 \"다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘\" — boss.BossMore · MoreVoidKnight). collapse (차원 붕괴 — 필드를 덮는 큰 광역기): vanish 틱 사라짐 · hidden 틱 뒤 가운데에 나타남 → 9틱 뒤 새 동작 rend (plant 틱에 칼이 꽂힘) → warn 틱 예고 뒤 바깥 고리 (폭 band 칸) 부터 step 틱마다 공허로 (진짜 블록 — 위 두 층 비움 · 셋째 층 검은 바닥) → 가운데 섬 반지름 keep (2페이즈 keep2) 만 남음 → hold 틱 뒤 안쪽부터 reform 틱마다 다시 이어짐. 2페이즈: 다시 꽂아 이번엔 가운데부터 바깥으로 (warn2 · step2) — 담장 둘레 rim 칸 띠만 남음. footprints (공허의 발자국 — 규칙 있는 기믹): 새 동작 brand (launch 틱에 날림) → fly 틱 뒤 먼 사람 절반 (2페이즈 모두) 머리 위 눈 표식 time 틱 (time2) — 그 사람이 밟은 칸 (+ 모양) 이 delay 틱 (delay2) 뒤 공허로 · hold 틱 뒤 다시. void: 공허에 빠지면 damage + 어둠 dark 틱 · 성한 바닥으로 튕겨 나옴 (cd 틱에 한 번). stage (싸움터): 밤 sky (2페이즈 sky2 한밤) · 하늘의 공허 균열 rifts (+rifts2 — 필드 밖 riftFar 칸 · 높이 riftHeight · 크기 riftSize) · 떠도는 바닥 조각 debris (+debris2 — 필드 밖 debrisFar 칸 안 · 높이 debrisHeight 안)",
+      "_more": "2026-12-26 덧붙임 (사용자 \"다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘\" — boss.BossMore · MoreVoidKnight). collapse (차원 붕괴 — 필드를 덮는 큰 광역기): vanish 틱 사라짐 · hidden 틱 뒤 가운데에 나타남 → 9틱 뒤 새 동작 rend (plant 틱에 칼이 꽂힘) → warn 틱 예고 뒤 바깥 고리 (폭 band 칸) 부터 step 틱마다 공허로 (진짜 블록 — 위 두 층 비움 · 셋째 층 검은 바닥) → 가운데 섬 반지름 keep (2페이즈 keep2) 만 남음 → hold 틱 뒤 안쪽부터 reform 틱마다 다시 이어짐. 2페이즈: 다시 꽂아 이번엔 가운데부터 바깥으로 (warn2 · step2) — 담장 둘레 rim 칸 띠만 남음. footprints (공허의 발자국 — 규칙 있는 기믹): 새 동작 brand (launch 틱에 날림) → fly 틱 뒤 먼 사람 절반 (2페이즈 모두) 머리 위 눈 표식 time 틱 (time2) — 그 사람이 밟은 칸 (+ 모양) 이 delay 틱 (delay2) 뒤 공허로 · hold 틱 뒤 다시. void: 공허에 빠지면 damage + 어둠 dark 틱 · 성한 바닥으로 튕겨 나옴 (cd 틱에 한 번). 싸움터 배경은 뺌 (사용자 \"배경은 다 지우자 너무 짜친다\").",
       "more": {
         "collapse": {"every": [900, 1040], "first": 600, "vanish": 7, "hidden": 10, "plant": 31, "warn": 24, "warn2": 40, "band": 3.0, "step": 6, "step2": 8, "keep": 7, "keep2": 5.5, "rim": 6, "hold": 50, "reform": 3},
         "footprints": {"every": [760, 880], "first": 360, "launch": 24, "fly": 10, "time": 140, "time2": 120, "delay": 16, "delay2": 11, "hold": 100},
-        "void": {"damage": 150, "dark": 40, "cd": 10},
-        "stage": {"phase": 0.5, "sky": 14500, "sky2": 18000, "rifts": 3, "rifts2": 3, "riftFar": 26, "riftHeight": 26, "riftSize": 26, "debris": 10, "debris2": 8, "debrisFar": 22, "debrisHeight": 16}
+        "void": {"damage": 150, "dark": 40, "cd": 10}
       },
       "loot": {"cubes": [8, 10], "emerald": [56, 72], "xp": 260, "ticket": [3, 3, 0.5], "ticketAdv": [1, 1, 0.3], "stone": [18, 22], "bright": [2, 3, 0.5], "scroll": [1, 2, 0.6], "ore": [8, 10], "void_heart": [2, 3, 0.3], "rift_shard": [2, 3, 0.3]},
       "sounds": {"summon": "block.respawn_anchor.charge", "roar": "mob.warden.roar", "swing": "entity.player.attack.sweep", "hit": "mob.warden.attack", "heavy": "item.mace.smash_ground_heavy", "step": "entity.iron_golem.step", "vanish": "entity.enderman.teleport", "rift": "block.end_portal_frame.fill", "dash": "item.trident.riptide_1", "open": "random.anvil_land", "awaken": "mob.enderdragon.growl", "cross": "mob.warden.sonic_boom", "collapse": "mob.wither.spawn", "tick": "block.note_block.basedrum", "death": "mob.warden.death"},
@@ -1228,7 +1227,6 @@
       "_combo": "패턴 연계 · 겹쳐 쓰기 (카드 \"2~3개를 이어 쓰거나 동시에\"): 사슬 → 손톱 · 굘 강 + 망자의 손 (1페이즈부터), 2페이즈는 + 장막 + 작은 망자의 손 (handsSmall) · 안개 걸음 → 사슬 · 경계 + 창 비 (밝은 반쪽에). 같은 연계는 잇따라 나오지 않음",
       "combo": {"every": 520, "first": 900, "handsRadius": 2.6, "handsSmall": 1.8},
       "_stage": "싸움터 연출 (카드 \"하늘에 헬의 두 눈, 얼어붙는 바닥, 지켜보는 망자들\"): 신전 너머 하늘에 헬의 두 눈 (eyesDist 칸 · 높이 eyesHeight · 크기 eyesSize — 가끔 깜빡임 (blink 틱), 시선 · 2페이즈에 노려봄) · 담장 너머 둑에 지켜보는 망자 crowd 명 (가까운 사람을 고개로 따라 봄 — 망자의 여왕에 무릎 꿇음, 장막에 손을 뻗음) · 2페이즈에 바깥 마당으로 얼음 금 여덟 갈래가 번짐 (싸움이 끝나면 되돌림)",
-      "stage": {"crowd": 16, "eyesDist": 34, "eyesHeight": 20, "eyesSize": 10, "blink": [160, 280]},
       "blink": {"every": [460, 580], "first": 400, "vanish": 10, "hidden": 16, "behind": 3.0},
       "phase2": {"at": 0.5, "roar": 50, "windup": 0.85, "cd": 0.8, "gap": [24, 38]},
       "bridge": {"first": 160, "every": [800, 1000], "jump": 16, "windup": 70, "width": 3.6, "damage": 1300},

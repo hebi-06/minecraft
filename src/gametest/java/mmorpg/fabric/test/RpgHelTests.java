@@ -902,33 +902,6 @@ public final class RpgHelTests {
         });
     }
 
-    /** 싸움터: 시작하면 하늘의 두 눈 · 지켜보는 망자 → 각성하면 얼음 금이 번짐 → 싸움이 끝나면 블록이 되돌아가고 모두 치움 */
-    @GameTest(environment = "mmorpg:hel", maxTicks = 400)
-    public void helStageVeins(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        String[] hold = new String[1];
-        Arena.Altar a = field(level, 24, hold);
-        ServerPlayer p1 = fighter(h);
-        RpgNidhoggTests.put(p1, a, 0, 8);
-        Bosses.Enc enc = Bosses.summon(a, p1);
-        int roar = (int) def().obj("phase2").num("roar");
-        h.runAfterDelay(ARRIVED, () -> {
-            freeze(enc, true);
-            mmorpg.fabric.boss.BossHelMore.Stage G = more(enc).stage;
-            h.assertTrue(G != null && G.eyesUp(), "the two eyes in the sky");
-            h.assertTrue(G.crowd.size() >= 8, "the dead watch from the bank: " + G.crowd.size());
-            unpause(enc);
-            BossHel.awaken(enc, Tasks.now());
-        });
-        h.runAfterDelay(ARRIVED + roar + 30, () -> {
-            h.assertTrue(more(enc).edits.changed.size() >= 16, "ice veins spread across the yard: " + more(enc).edits.changed.size());
-            Bosses.endEncounter(enc, "manual");
-            h.assertTrue(more(enc).edits.changed.isEmpty() && more(enc).stage == null, "blocks restored · stage cleared");
-            LOG.info("[hel-test] OK stage: eyes · watching dead · ice veins at the queen → restored at the end");
-            RpgNidhoggTests.finish(h, level, a, hold, p1);
-        });
-    }
-
     /** 안개 걸음: 사라짐 (안 보임 · 무적) → 대상 (가장 가까운 사람이 아닌 쪽) 의 등 뒤 3칸 → 죽음의 손톱 1,300 */
     @GameTest(environment = "mmorpg:hel", maxTicks = 500)
     public void helMistStep(GameTestHelper h) {

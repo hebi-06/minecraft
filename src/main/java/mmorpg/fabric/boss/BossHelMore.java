@@ -39,7 +39,6 @@ import mmorpg.fabric.rune.RuneProps;
 import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
-import mmorpg.fabric.vanilla.RigActor;
 import mmorpg.fabric.vfx.Vfx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -60,7 +59,7 @@ import org.joml.Vector3f;
 /**
  * 2026-12-26 헬 덧붙임 (사용자 "보스들 새로운 패턴 만들라고 한거 넣엇음? 특히 헬이 너무 단순하다고 했었잖아" → 카드 넷 모두 + "망자의 저울같이 신박한 컨셉이면 좋겠음" →
  * 영상을 보고 "너무 밋밋한데 더 추가하자" → 카드 "새 패턴 더 추가 · 패턴 연계 · 겹쳐 쓰기 · 싸움터 연출" — 수치는 rules_more BOSSES.hel 의 scales · dance · giant · march ·
- * door · spears · combo · stage). 모듈은 {@link BossHel} 그대로 — 고르기 · 기억 (BossHel.M.more) · 틱 · 끝을 이 클래스로 넘김.
+ * door · spears · combo). 모듈은 {@link BossHel} 그대로 — 고르기 · 기억 (BossHel.M.more) · 틱 · 끝을 이 클래스로 넘김.
  * <ul>
  * <li>망자의 저울 (scales): 가운데 제단에서 금빛 저울이 솟고 금빛 원 안이 두 접시 (산 자 = 보랏빛 · 죽은 자 = 얼음빛 반쪽) · 모두의 머리 위 표식 — 저울대가 지금 무게대로 기욺
  * (제 표식이 아닌 접시에 선 사람이 있는 쪽이 내려감). 두 접시가 내리침: 원 밖 · 다른 접시 = 피해, 다른 표식이 선 접시의 맞는 사람도 crush 몫. 2페이즈는 90° 돌아 한 번 더</li>
@@ -71,7 +70,7 @@ import org.joml.Vector3f;
  * <li>헬헤임의 문 (door): 필드 가장자리에 헬헤임의 문 — 열리면 문 쪽으로 끌려감 · 문지방은 피해 · 끝에 문짝이 쾅. 금빛 봉인 둘을 함께 밟으면 일찍 닫힘 (헬이 멈춤)</li>
  * <li>망자의 창 비 (spears): 하늘에서 망자의 창 세 차례 (모두의 자리 → 가운데 둘레 → 흩어짐) · 꽂힌 창은 남음 → 헬의 시선 — 꽂힌 창이 시선을 막고 부서짐</li>
  * <li>연계 · 겹쳐 쓰기 (combo): 사슬 → 손톱 · 굘 강 + 망자의 손 · (2페이즈) 장막 + 작은 망자의 손 · 안개 걸음 → 사슬 · 경계 + 창 비</li>
- * <li>싸움터 (stage): 하늘의 헬의 두 눈 · 담장 너머 지켜보는 망자 · 2페이즈 얼음 금 · 장막의 3D 망자의 손 (예전 장막이 영상에서 옅었음)</li>
+ * <li>장막의 3D 망자의 손 (예전 장막이 영상에서 옅었음). 2026-12-26 싸움터 배경 (하늘의 두 눈 · 담장 너머 지켜보는 망자 · 얼음 금) 은 뺌 (사용자 "배경은 다 지우자 너무 짜친다")</li>
  * </ul>
  * 화면은 흔들지 않음 (사용자 "화면 흔들림은 넣지마 멀미나"). 패턴 안내 글자는 BossKit.hint* 로만 (BOSS_HINTS), 카운트는 숫자만.
  */
@@ -114,15 +113,9 @@ public final class BossHelMore {
     /** 창: 모델 길이 100 px · 크기 · 땅에 묻히는 칸 */
     static final double SPEAR_SCALE = 0.85;
     static final double SPEAR_BURY = 1.2;
-    /** 2D 그림판 (묶음 el_hel — 한정 룬 헬헤임의 문과 같은 그림: 하늘의 두 눈 · 섬광) */
-    static final String EYE_DEAD = "el_hel_eyed";
-    static final String EYE_LIVE = "el_hel_eyel";
-    static final String FLASH = "el_hel_flash";
     /** 망자의 행렬 (헬헤임의 망자 — tools/pc_bosses.py · tools/hel_dead_tex.py) */
     public static final String DEAD = "rpg:prop_hel_dead";
     static final String LABEL_TAG = "rpg_hel_dead_label";
-    /** 지켜보는 망자 (6장 망자 사자 스킨 — 넋빛) */
-    static final RigActor.Look CROWD_LOOK = new RigActor.Look("/assets/rpg/textures/entity/god/messenger.png", false, null, null, null).light(0x8ED6FF);
     /** 마지막 선율의 음 (줄마다 — 오음 음계) */
     static final double[] NOTE = {0.5, 0.56, 0.63, 0.75, 0.84, 1.0, 1.12, 1.26, 1.5, 1.68};
 
@@ -142,7 +135,6 @@ public final class BossHelMore {
         public Giant giant;
         public final List<Spear> spears = new ArrayList<>();
         public final List<RuneMob> echoes = new ArrayList<>();
-        public Stage stage;
         public BossCurtain curtain2;
         final List<Vfx.Fx> fxs = new ArrayList<>();
         /** 이어 쓸 패턴 (연계 — 지금 틀이 끝나면 바로) */
@@ -252,7 +244,6 @@ public final class BossHelMore {
                 s.echoes.removeIf(e -> !e.alive());
                 for (RuneMob e : s.echoes) BossHel.souls(u.dim, up(e.pos(), 1.2), 0.5, 2);
             }
-            if (s.stage != null) stageTick(u, s.stage, now);
         } catch (RuntimeException e) {
             Mmorpg.LOG.warn("[mmorpg] hel more tick", e);
         }
@@ -282,8 +273,6 @@ public final class BossHelMore {
         s.curtain2 = null;
         for (Vfx.Fx f : s.fxs) f.end();
         s.fxs.clear();
-        if (s.stage != null) stageEnd(s.stage);
-        s.stage = null;
         s.edits.restore(enc.dim);
         s.queued = null;
     }
@@ -1865,231 +1854,5 @@ public final class BossHelMore {
             fx.on(total + time + 2, () -> p.to(add(at1, axis, -3.4), null, sc * 0.7, 7));
             fx.on(total + time + 10, p::remove);
         }
-        if (S.stage != null) for (RigActor a : S.stage.crowd) a.play("st_reach", 0.7F);
-    }
-
-    // ------------------------------------------------------------ 싸움터 (하늘의 두 눈 · 지켜보는 망자 · 얼음 금)
-
-    public static final class Stage {
-        Vfx.Fx eyes;
-        Vfx.Sprite l;
-        Vfx.Sprite r;
-        Vec3 atL;
-        Vec3 atR;
-        double h;
-        public final List<RigActor> crowd = new ArrayList<>();
-        long nextBlink;
-        long glareUntil;
-        boolean glaring;
-        boolean queen;
-        long veinT0 = -1;
-        int veinStep;
-
-        /** 눈이 떠 있는지 (시험) */
-        public boolean eyesUp() {
-            return l != null && !l.gone();
-        }
-    }
-
-    /** 싸움 시작 (이야기 헬은 없음): toward = 부른 사람에게서 가운데 쪽 (그 너머 하늘에 두 눈) */
-    static void stageStart(Bosses.Enc enc, Vec3 toward) {
-        State S = st(enc);
-        if (S == null) return;
-        Obj d = enc.def.objOrNull("stage");
-        if (d == null) return;
-        Stage G = new Stage();
-        S.stage = G;
-        Vec3 c = enc.center;
-        double R = BossHel.arenaRadius(enc);
-        // 두 눈 (보는 사람의 왼쪽 = 헬의 오른쪽 = 죽은 쪽 얼음빛 · 오른쪽 = 산 쪽 보랏빛)
-        Vec3 mid = new Vec3(c.x + toward.x * d.num("eyesDist"), c.y + d.num("eyesHeight"), c.z + toward.z * d.num("eyesDist"));
-        Vec3 right = new Vec3(-toward.z, 0, toward.x);
-        G.h = d.num("eyesSize");
-        int life = (int) (enc.def.obj("enrage").num("limit") + 8000);
-        G.eyes = Vfx.at(enc.dim, mid, life);
-        G.atL = add(mid, right, -G.h * 1.1);
-        G.atR = add(mid, right, G.h * 1.1);
-        G.l = G.eyes.sprite(EYE_DEAD, G.atL).frame(0).size(G.h);
-        G.r = G.eyes.sprite(EYE_LIVE, G.atR).frame(0).size(G.h);
-        for (Vfx.Sprite e : List.of(G.l, G.r)) e.play(2, 0, 4, 4, false);
-        G.eyes.on(18, () -> idleEyes(G));
-        double[] blink = pair(d, "blink");
-        G.nextBlink = Tasks.now() + 80 + rnd((int) blink[0], (int) blink[1]);
-        // 지켜보는 망자 (신전 담장 위 — 성문 · 뼈 첨탑 사이, 담장이 없으면 둑 위)
-        int n = (int) d.num("crowd");
-        double[] offs = {11, 38, 52, 79};
-        for (int k = 0; k < 4 && G.crowd.size() < n; k++) {
-            for (double o : offs) {
-                if (G.crowd.size() >= n) break;
-                Vec3 at = crowdSpot(enc.dim, c, R, Math.toRadians(k * 90 + o));
-                if (at == null) continue;
-                float yaw = RuneMob.yawOf(BossHel.dirTo(at, c));
-                G.crowd.add(RigActor.spawn(enc.dim, at, yaw, CROWD_LOOK));
-            }
-        }
-        Mmorpg.LOG.info("[hel] stage eyes at {} · crowd {}", mid, G.crowd.size());
-    }
-
-    /**
-     * 지켜보는 망자가 설 곳 (a 쪽): 담장 고리 (반지름 R + 0.5 바로 밖 — 2026-12-26 CI 영상: 둑 R + 1.7 은 담장 칸이라 아무도 서지 못했음) 의 막힌 칸 위 (위 두 칸이 빔),
-     * 담장이 없으면 (시험의 돌 바닥) 둑 R + 1.7 의 빈 칸. 둘 다 없으면 null
-     */
-    static Vec3 crowdSpot(ServerLevel level, Vec3 c, double R, double a) {
-        double cos = Math.cos(a);
-        double sin = Math.sin(a);
-        for (double r = R + 0.55; r <= R + 2.6; r += 0.25) {
-            BlockPos bp = BlockPos.containing(c.x + cos * r, c.y, c.z + sin * r);
-            if (level.getBlockState(bp).isAir()) continue;
-            if (level.getBlockState(bp.above()).isAir() && level.getBlockState(bp.above(2)).isAir()) return new Vec3(bp.getX() + 0.5, bp.getY() + 1.0, bp.getZ() + 0.5);
-            return null;
-        }
-        Vec3 q = new Vec3(c.x + cos * (R + 1.7), c.y, c.z + sin * (R + 1.7));
-        BlockPos bp = BlockPos.containing(q);
-        return level.getBlockState(bp).isAir() && level.getBlockState(bp.above()).isAir() ? q : null;
-    }
-
-    static void idleEyes(Stage G) {
-        if (G.eyes == null || G.l == null) return;
-        int a = G.eyes.age();
-        if (G.queen || G.glaring) {
-            for (Vfx.Sprite e : List.of(G.l, G.r)) e.play(a, 4, 2, 4, true);
-        } else {
-            for (Vfx.Sprite e : List.of(G.l, G.r)) e.play(a, 3, 2, 8, true);
-        }
-    }
-
-    /** 두 눈이 노려봄 (헬의 시선 동안) */
-    static void glare(Bosses.Unit u, int ticks) {
-        State S = st(u);
-        if (S == null || S.stage == null || S.stage.eyes == null) return;
-        Stage G = S.stage;
-        G.glaring = true;
-        G.glareUntil = Tasks.now() + ticks;
-        idleEyes(G);
-    }
-
-    /** 두 눈에 번쩍 */
-    static void eyeFlash(Bosses.Unit u, double k) {
-        State S = st(u);
-        if (S == null || S.stage == null || S.stage.eyes == null) return;
-        Stage G = S.stage;
-        int a = G.eyes.age();
-        for (Vec3 at : List.of(G.atL, G.atR)) G.eyes.sprite(FLASH, at).size(G.h * k).play(a, 0, 8, 1, false).until(a + 10);
-    }
-
-    /** 각성 「망자의 여왕」: 지켜보는 망자가 무릎 꿇음 · 두 눈이 노려봄 · 바깥 마당으로 얼음 금 */
-    static void awaken(Bosses.Unit u) {
-        State S = st(u);
-        if (S == null || S.stage == null) return;
-        Stage G = S.stage;
-        G.queen = true;
-        idleEyes(G);
-        eyeFlash(u, 1.6);
-        for (RigActor a : G.crowd) a.play("st_kneel", 0.35F);
-        G.veinT0 = Tasks.now();
-        G.veinStep = 0;
-    }
-
-    /** 매 틱: 깜빡임 · 노려봄 끝 · 망자의 고개 · 눈의 혼불 · 얼음 금 */
-    static void stageTick(Bosses.Unit u, Stage G, long now) {
-        Obj d = u.def.obj("stage");
-        if (G.glaring && now >= G.glareUntil) {
-            G.glaring = false;
-            idleEyes(G);
-        }
-        if (!G.glaring && !G.queen && now >= G.nextBlink && G.eyes != null && G.l != null && !G.l.gone()) {
-            double[] blink = pair(d, "blink");
-            G.nextBlink = now + rnd((int) blink[0], (int) blink[1]);
-            int a = G.eyes.age();
-            int[] fr = {2, 1, 0, 0, 1, 2};
-            for (int i = 0; i < fr.length; i++) {
-                int f = fr[i];
-                for (Vfx.Sprite e : List.of(G.l, G.r)) e.play(a + i * 2, f, 1, 1, true);
-            }
-            G.eyes.on(a + fr.length * 2, () -> idleEyes(G));
-        }
-        if (now % 4 == 1 && !G.crowd.isEmpty()) {
-            List<ServerPlayer> ps = fighters(u);
-            for (RigActor a : G.crowd) {
-                if (!a.alive()) continue;
-                Vec3 head = up(a.position(), 1.62);
-                ServerPlayer best = null;
-                double bd = 40 * 40;
-                for (ServerPlayer p : ps) {
-                    double dd = p.distanceToSqr(head);
-                    if (dd < bd) {
-                        bd = dd;
-                        best = p;
-                    }
-                }
-                if (best == null) {
-                    a.look(0F, 0F);
-                    continue;
-                }
-                Vec3 to = best.getEyePosition().subtract(head);
-                float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
-                float rel = net.minecraft.util.Mth.wrapDegrees(yaw - a.yaw());
-                float pitch = (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z)));
-                a.look(Math.max(-70F, Math.min(70F, rel)), Math.max(-30F, Math.min(30F, pitch)));
-            }
-        }
-        if (now % 20 == 7) {
-            for (RigActor a : G.crowd) {
-                if (!a.alive()) continue;
-                Vec3 h = up(a.position(), 1.6);
-                u.dim.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, h.x, h.y, h.z, 1, 0.08, 0.05, 0.08, 0.0);
-            }
-        }
-        if (G.veinT0 >= 0) veinTick(u, G, now);
-    }
-
-    /** 2페이즈 얼음 금: 굘 강 바깥에서 담장까지 여덟 갈래 (성문 · 다리 사이) — 2틱에 한 칸씩 · 밑은 청빙 (세 칸마다 바다 랜턴) */
-    static void veinTick(Bosses.Unit u, Stage G, long now) {
-        double r0 = ArenaThemes.HEL_RIVER + 1.6;
-        double r1 = BossHel.arenaRadius(u) - 1.6;
-        if ((now - G.veinT0) % 2 != 0) return;
-        double r = r0 + G.veinStep;
-        if (r > r1) {
-            G.veinT0 = -1;
-            return;
-        }
-        State S = st(u);
-        Vec3 c = u.center;
-        int fy = (int) Math.floor(c.y) - 1;
-        BlockState glass = ArenaBlocks.state("minecraft:light_blue_stained_glass", null);
-        BlockState ice = Blocks.BLUE_ICE.defaultBlockState();
-        BlockState lamp = Blocks.SEA_LANTERN.defaultBlockState();
-        for (int k = 0; k < 8; k++) {
-            double a = Math.toRadians(22.5 + 45 * k) + Math.sin(r * 0.55 + k * 1.7) * 0.07;
-            double x = c.x + Math.cos(a) * r;
-            double z = c.z + Math.sin(a) * r;
-            BlockPos top = new BlockPos((int) Math.floor(x), fy, (int) Math.floor(z));
-            S.edits.set(u.dim, top, glass);
-            S.edits.set(u.dim, top.below(), G.veinStep % 3 == 0 ? lamp : ice);
-            if (G.veinStep % 2 == 1) {
-                BlockPos side = top.offset(Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? 0 : 1, 0, Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? 1 : 0);
-                S.edits.set(u.dim, side, glass);
-                S.edits.set(u.dim, side.below(), ice);
-            }
-            u.dim.sendParticles(ParticleTypes.SNOWFLAKE, x, c.y + 0.3, z, 4, 0.3, 0.2, 0.3, 0.02);
-            if (G.veinStep % 3 == 0) u.dim.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, c.y + 0.2, z, 1, 0.2, 0.05, 0.2, 0.01);
-        }
-        if (G.veinStep % 4 == 0) play(u.dim, "block.glass.place", c, 0.6 + G.veinStep * 0.03, 1.2);
-        G.veinStep++;
-    }
-
-    static void stageEnd(Stage G) {
-        for (RigActor a : G.crowd) a.remove();
-        G.crowd.clear();
-        if (G.eyes != null && G.l != null && !G.l.gone()) {
-            int a = G.eyes.age();
-            int[] fr = {2, 1, 0};
-            for (int i = 0; i < fr.length; i++) {
-                int f = fr[i];
-                for (Vfx.Sprite e : List.of(G.l, G.r)) e.play(a + i * 3, f, 1, 1, true);
-            }
-            Vfx.Fx fx = G.eyes;
-            fx.on(a + 12, fx::end);
-        } else if (G.eyes != null) G.eyes.end();
     }
 }
