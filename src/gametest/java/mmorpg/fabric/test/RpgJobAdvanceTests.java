@@ -3443,9 +3443,11 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(JobSkills.press(sp, 2), "헬 그립 cast");
             h.assertTrue(RpgJobTests.close(mark[0] - sp.getHealth(), mark[0] * 0.15, 0.05), "grip feeds 15% of my HP: " + (mark[0] - sp.getHealth()));
         }));
-        steps.add(new RpgJobTests.Step(28, () -> {
+        // 움켜쥠은 10틱 사이 (무적 시간과 같음) 라 무적 시간이 한 틱 늦게 풀리면 한 틱씩 밀림 (6 · 17 · 28) — 30 에 셈
+        steps.add(new RpgJobTests.Step(30, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(2), 2.4);
-            for (Husk x : z) h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "헬 그립 움켜쥠 0.8 × 3 " + TestDummies.dealt(x) + " vs " + want);
+            for (Husk x : z) h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "헬 그립 움켜쥠 0.8 × 3 " + TestDummies.dealt(z.get(0)) + " / "
+                    + TestDummies.dealt(z.get(1)) + " / " + TestDummies.dealt(z.get(2)) + " vs " + want);
             for (Husk x : z) h.assertTrue(JobTraits15.brands(sp, x) == 3, "grabbed → brands 3: " + JobTraits15.brands(sp, x));
         }));
         steps.add(new RpgJobTests.Step(12, () -> {
@@ -3508,7 +3510,7 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(JobSkills.press(sp, 4), "라스트 벨 cast");
         }));
         steps.add(new RpgJobTests.Step(8, () -> h.assertTrue(TestDummies.dealt(z.get(0)) == 0, "nothing before the first toll (10)")));
-        steps.add(new RpgJobTests.Step(24, () -> {
+        steps.add(new RpgJobTests.Step(26, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(4), 6);
             for (Husk x : z) h.assertTrue(RpgJobTests.near(TestDummies.dealt(x), want), "라스트 벨 종 2 × 3 " + TestDummies.dealt(x) + " vs " + want);
             h.assertTrue(JobTraits15.brands(sp, mob[0]) == 3 && mob[0].isAlive(), "three tolls → brands 3: " + JobTraits15.brands(sp, mob[0]));
