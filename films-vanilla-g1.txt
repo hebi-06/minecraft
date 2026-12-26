@@ -1,0 +1,3 @@
+film vanilla_scene_ch8_curtain: 770 frames, 769 ticks, gaps [1]
+film vanilla_scene_ch8_faces: 520 frames, 519 ticks, gaps [1]
+films: 2 made
