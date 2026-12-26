@@ -474,6 +474,8 @@ public final class MoreScorpions implements BossMore.Add {
         final List<double[]> orbit = new ArrayList<>();
         long nightUntil;
         long redFrom = -1;
+        /** 2026-12-26 밤 동안 해를 숨김 (CI 51925231082 영상: 별비 밤하늘에 해가 떠 있었음) */
+        boolean sunHidden;
     }
 
     @Override
@@ -512,6 +514,11 @@ public final class MoreScorpions implements BossMore.Add {
         Vec3 c = enc.center;
         // 전갈자리 동안 밤
         if (now < G.nightUntil && now % 10 == 0) for (ServerPlayer p : BossKit.audience(enc)) BossSky.show(p, 18000);
+        boolean night = now < G.nightUntil;
+        if (night != G.sunHidden && G.sun != null) {
+            G.sunHidden = night;
+            G.sun.alpha(night ? 0.0 : 1.0);
+        }
         if (G.redFrom >= 0 && now - G.redFrom <= 60 && now % 2 == 0) G.sun.color(Vfx.mix(SUN, SUN2, (now - G.redFrom) / 60.0));
         // 독수리
         if (now % 2 == 0) {

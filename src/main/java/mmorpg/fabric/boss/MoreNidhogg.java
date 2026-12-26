@@ -181,6 +181,10 @@ public final class MoreNidhogg implements BossMore.Add {
                 });
             }
         }
+        // 2026-12-26 끝나면 비움 (CI 51925231082 영상: 비우지 않아 다음 기믹이 시작되지 않았음)
+        BossMore.later(u, total, (x, nn) -> {
+            if (s.data == B) s.data = null;
+        });
         return total;
     }
 

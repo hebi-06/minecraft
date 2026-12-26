@@ -126,8 +126,10 @@ public final class MoreKraken implements BossMore.Add {
     }
 
     /** 영상: 찍는 사람을 ticks 틱 동안 to 로 걸려 옮김 (틱마다 조금씩) */
-    static void glide(Bosses.Unit u, BossMore.State s, ServerPlayer p, Vec3 to, int ticks) {
+    static void glide(Bosses.Unit u, BossMore.State s, ServerPlayer p, Vec3 to0, int ticks) {
         if (s.filmHome == null || p == null) return;
+        // 2026-12-26 닿는 곳이 기둥 · 담장 속이면 둘레의 빈 곳으로 (CI 51925231082 크라켄 영상: 기둥 속에서 화면이 검었음)
+        Vec3 to = clearSpot(u.dim, to0);
         Vec3 from = p.position();
         int n = Math.max(1, ticks);
         for (int i = 1; i <= n; i++) {
@@ -138,6 +140,27 @@ public final class MoreKraken implements BossMore.Add {
                 if (!p.isRemoved()) p.teleportTo(p.level(), q.x, q.y, q.z, java.util.Set.of(), p.getYRot(), p.getXRot(), true);
             });
         }
+    }
+
+    /** 사람이 설 수 있는 곳 (발 · 머리 칸이 막히지 않음) — 막혔으면 둘레 (1 ~ 5칸, 12 쪽) 에서 가장 가까운 빈 곳, 없으면 그대로 */
+    static Vec3 clearSpot(net.minecraft.server.level.ServerLevel level, Vec3 to) {
+        if (open(level, to)) return to;
+        for (int r = 1; r <= 5; r++) {
+            for (int i = 0; i < 12; i++) {
+                double a = i * Math.PI / 6;
+                Vec3 q = new Vec3(to.x + Math.cos(a) * r, to.y, to.z + Math.sin(a) * r);
+                if (open(level, q)) return q;
+            }
+        }
+        return to;
+    }
+
+    static boolean open(net.minecraft.server.level.ServerLevel level, Vec3 at) {
+        for (double dy : new double[] {0.1, 1.0, 1.7}) {
+            net.minecraft.core.BlockPos bp = net.minecraft.core.BlockPos.containing(at.x, at.y + dy, at.z);
+            if (!level.getBlockState(bp).getCollisionShape(level, bp).isEmpty()) return false;
+        }
+        return true;
     }
 
     // ------------------------------------------------------------ 여덟 팔의 포옹

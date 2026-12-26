@@ -252,6 +252,13 @@ public final class MoreYmir implements BossMore.Add {
             play(x.dim, "mace.heavy_smash_ground", g, 0.5, 2.0);
             play(x.dim, "random.glass", c, 0.5, 1.6);
         });
+        // 2026-12-26 끝나면 비움 (CI 51925231082 영상: 비우지 않아 다음 기믹이 시작되지 않았음) — 빙하 붕괴는 조각이 다 다시 얼어야 (end 가 남은 조각을 되돌림)
+        BossMore.later(u, total, (x, nn) -> {
+            if (s.data == B) {
+                for (Piece P : B.pieces) if (P.sunk) refreeze(x.enc, s, B, P, false);
+                s.data = null;
+            }
+        });
         return total;
     }
 
@@ -428,6 +435,10 @@ public final class MoreYmir implements BossMore.Add {
                 });
             }
         }
+        // 2026-12-26 끝나면 비움 (CI 51925231082 영상: 비우지 않아 다음 기믹이 시작되지 않았음)
+        BossMore.later(u, total, (x, nn) -> {
+            if (s.data == C) s.data = null;
+        });
         return total;
     }
 

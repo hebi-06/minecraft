@@ -170,6 +170,10 @@ public final class MoreSkoll implements BossMore.Add {
             u.dim.sendParticles(o.sun ? ParticleTypes.FLAME : ParticleTypes.SNOWFLAKE, g.x, g.y + 1, g.z, 40, 2.0, 1.0, 2.0, 0.1);
             disc(u.dim, g, d.num("orbR"), rise, o.sun ? EMBER : FROST);
         }
+        // 2026-12-26 끝나면 비움 (CI 51925231082 영상: 비우지 않아 다음 기믹이 시작되지 않았음)
+        BossMore.later(u, total, (x, nn) -> {
+            if (s.data == O) s.data = null;
+        });
         return total;
     }
 
