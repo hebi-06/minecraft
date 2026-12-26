@@ -559,6 +559,16 @@
    "length": 11.2,
    "loop": null,
    "from": "new"
+  },
+  "orbit": {
+   "length": 2.4,
+   "loop": null,
+   "from": "new"
+  },
+  "skygaze": {
+   "length": 2,
+   "loop": true,
+   "from": "new"
   }
  }
 }

@@ -12,6 +12,7 @@ import mmorpg.fabric.boss.BossKraken;
 import mmorpg.fabric.boss.BossNidhogg;
 import mmorpg.fabric.boss.BossRain;
 import mmorpg.fabric.boss.BossScarecrow;
+import mmorpg.fabric.boss.BossSkoll;
 import mmorpg.fabric.boss.BossScorpions;
 import mmorpg.fabric.boss.BossWorm;
 import mmorpg.fabric.boss.Bosses;
@@ -20,6 +21,7 @@ import mmorpg.fabric.boss.MoreKraken;
 import mmorpg.fabric.boss.MoreNidhogg;
 import mmorpg.fabric.boss.MoreScarecrow;
 import mmorpg.fabric.boss.MoreScorpions;
+import mmorpg.fabric.boss.MoreSkoll;
 import mmorpg.fabric.boss.MoreWorm;
 import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -886,6 +888,118 @@ public class RpgBossMoreTests {
             h.assertTrue(MoreNidhogg.bigStage(enc), "stage 2 at half hp");
             h.assertTrue(MoreNidhogg.flowers(enc) == (int) (st.num("flowers") + st.num("flowers2")), "more flowers (" + MoreNidhogg.flowers(enc) + ")");
             LOG.info("[more-test] OK nidhogg stage: rotten flowers · more at half hp");
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    // ------------------------------------------------------------ 스콜과 하티
+
+    static void quietSkoll(Bosses.Enc enc) {
+        BossSkoll.M m = BossSkoll.mem(enc);
+        if (m != null) {
+            m.next.replaceAll((k, v) -> FAR);
+            m.judgeDone.add(0.7);
+            m.judgeDone.add(0.25);
+            m.stance.next = FAR;
+        }
+        enc.farAt = FAR;
+        enc.meleeAt = FAR;
+        enc.cast = null;
+        BossMore.hush(enc);
+    }
+
+    /** 해와 달의 궤도: 해 · 달에 닿으면 다침 · 멀리는 무사 · 끝에 가운데 일식 폭발 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 360)
+    public void skollOrbitContact(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "skoll_hati", 17, 33, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        RpgNidhoggTests.put(p1, a, 0, 10);
+        RpgNidhoggTests.put(p2, a, 0, -10);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("skoll_hati").obj("orbit");
+        Vec3 c = Arena.arenaCenter(a);
+        int rise = (int) d.num("rise");
+        int time = (int) d.num("time");
+        float[] hp = new float[2];
+        h.runAfterDelay(70, () -> {
+            quietSkoll(enc);
+            hp[1] = ready(p2, a, 0, -10);
+            int dur = BossMore.force(enc, "orbit");
+            h.assertTrue(dur > 0, "orbit starts (" + dur + ")");
+        });
+        h.runAfterDelay(70 + rise + 30, () -> {
+            List<Vec3> orbs = MoreSkoll.orbs(enc);
+            h.assertTrue(orbs.size() == 2, "a sun and a moon (" + orbs.size() + ")");
+            Vec3 o = orbs.get(0);
+            hp[0] = ready(p1, a, o.x - c.x, o.z - c.z);
+        });
+        h.runAfterDelay(70 + rise + 33, () -> {
+            h.assertTrue(MoreSkoll.contacts(enc) >= 1, "touched by the orb");
+            h.assertTrue(hp[0] - p1.getHealth() >= RpgMonsterTests.scaled(h, d.num("damage")) - 1e-3, "the orb hurts (" + (hp[0] - p1.getHealth()) + ")");
+            h.assertTrue(p2.getHealth() == hp[1], "far from the orbs: safe (" + (hp[1] - p2.getHealth()) + ")");
+            RpgNidhoggTests.put(p1, a, 0, 30);
+        });
+        h.runAfterDelay(70 + rise + time - 4, () -> hp[1] = ready(p2, a, 0.5, 0));
+        h.runAfterDelay(70 + rise + time + 13, () -> {
+            h.assertTrue(hp[1] - p2.getHealth() >= RpgMonsterTests.scaled(h, d.num("blastDamage")) - 1e-3, "the eclipse blast at the middle (" + (hp[1] - p2.getHealth()) + ")");
+            LOG.info("[more-test] OK skoll orbit: orb contact {} · far safe · eclipse blast {}", d.num("damage"), d.num("blastDamage"));
+            RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+        });
+    }
+
+    /** 하늘의 시계: 해가 뜬 쪽 (또는 달 반대쪽) 은 무사 · 반대쪽은 맞음 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 300)
+    public void skollClockSides(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "skoll_hati", 18, 33, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        RpgNidhoggTests.put(p1, a, 0, 10);
+        RpgNidhoggTests.put(p2, a, 0, -10);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("skoll_hati").obj("clock");
+        float[] hp = new float[2];
+        h.runAfterDelay(70, () -> {
+            quietSkoll(enc);
+            long t0 = Tasks.now();
+            int dur = BossMore.force(enc, "clock");
+            h.assertTrue(dur > 0, "clock starts (" + dur + ")");
+            double[] r = MoreSkoll.rounds(enc).get(0);
+            double safe = r[0] > 0 ? r[2] : r[3] + Math.PI;
+            hp[0] = ready(p1, a, Math.cos(safe) * 10, Math.sin(safe) * 10);
+            hp[1] = ready(p2, a, -Math.cos(safe) * 10, -Math.sin(safe) * 10);
+            h.runAfterDelay((int) ((long) r[4] - t0) + 2, () -> {
+                h.assertTrue(p1.getHealth() == hp[0], (r[0] > 0 ? "on the sun's side" : "away from the moon") + ": safe (" + (hp[0] - p1.getHealth()) + ")");
+                RpgMonsterTests.near(h, hp[1] - p2.getHealth(), RpgMonsterTests.scaled(h, d.num("damage")), 1e-3, "the other side is struck");
+                LOG.info("[more-test] OK skoll sky clock: {} round · safe side · other side {}", r[0] > 0 ? "sun" : "moon", d.num("damage"));
+                RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+            });
+        });
+    }
+
+    /** 싸움터: 깨어난 머리대로의 하늘 → 체력 절반 아래 2단계 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 220)
+    public void skollStageSky(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "skoll_hati", 19, 33, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 10);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(80, () -> {
+            quietSkoll(enc);
+            h.assertTrue(MoreSkoll.skyShown(enc) != null && mmorpg.fabric.boss.BossSky.showing(p1), "the sky follows the awake head (" + MoreSkoll.skyShown(enc) + ")");
+            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
+        });
+        h.runAfterDelay(160, () -> {
+            h.assertTrue(MoreSkoll.bigStage(enc), "stage 2 at half hp");
+            LOG.info("[more-test] OK skoll stage: day / night sky · stage 2 at half hp");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }

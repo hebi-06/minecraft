@@ -6079,6 +6079,57 @@
         "step": "mob.wolf.step",
         "pant": "mob.wolf.big.panting",
         "death": "mob.wolf.big.death"
+      },
+      "more": {
+        "orbit": {
+          "every": [
+            820,
+            940
+          ],
+          "first": 520,
+          "rise": 30,
+          "time": 200,
+          "time2": 220,
+          "edge": 3,
+          "inner": 5,
+          "spin": 0.016,
+          "height": 3.2,
+          "sunSize": 7,
+          "moonSize": 6.5,
+          "orbR": 4,
+          "damage": 24,
+          "trail": 110,
+          "trailR": 2,
+          "trailDamage": 8,
+          "warn": 30,
+          "blast": 9,
+          "blastDamage": 40
+        },
+        "clock": {
+          "every": [
+            760,
+            880
+          ],
+          "first": 300,
+          "rounds": 3,
+          "rounds2": 4,
+          "show": 18,
+          "windup": 40,
+          "windup2": 32,
+          "gap": 16,
+          "skyDist": 40,
+          "skyHeight": 26,
+          "sunSize": 13,
+          "moonSize": 11,
+          "damage": 32,
+          "slow": 40
+        },
+        "stage": {
+          "phase": 0.5,
+          "day": 6000,
+          "night": 18000,
+          "dusk": 12800
+        }
       }
     },
     "ymir": {

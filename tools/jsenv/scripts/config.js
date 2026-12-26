@@ -1722,6 +1722,20 @@ export const BOSSES = {
       skoll_fang: [2, 3, 0.25], hati_mane: [2, 3, 0.25],
     },
     sounds: { summon: "mob.wolf.big.growl", roar: "mob.wolf.big.growl", howl: "mob.wolf.big.whine", swing: "mob.wolf.big.bark", hit: "mob.ravager.bite", step: "mob.wolf.step", pant: "mob.wolf.big.panting", death: "mob.wolf.big.death" },
+    // 2026-12-26 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — boss.BossMore · MoreSkoll):
+    // - 해와 달의 궤도 (orbit — 필드를 덮는 큰 광역기): 새 동작 orbit → 가장자리 (담장에서 edge 칸) 에 해 · 달이 rise 틱 동안 솟아 (높이 height · 크기 sunSize · moonSize)
+    //   time 틱 (2페이즈 time2 — 해 둘 · 달 둘) 동안 spin 라디안/틱으로 같은 쪽으로 돌며 가운데 inner 칸까지 좁혀 옴. 닿으면 (orbR 칸) damage + 불 · 느림 (20틱에 한 번),
+    //   지나간 자리 (3틱마다) 에 trail 틱 남는 불 · 서리 자국 (trailR 칸 — 10틱마다 trailDamage). 끝나기 warn 틱 전 가운데 예고 → 가운데로 모여 일식 폭발 (blast 칸 안 blastDamage)
+    // - 하늘의 시계 (clock — 규칙 있는 기믹): 새 동작 skygaze → rounds 번 (2페이즈 rounds2): 하늘 (skyDist 칸 · 높이 skyHeight) 에 해 또는 달이 뜸 → show + windup 틱
+    //   (2페이즈 windup2) 뒤 맞음: 해가 떴으면 해 반대쪽 (그늘) · 달이 떴으면 달 쪽 (2페이즈는 해 · 달이 함께 뜨기도 — 해 쪽이면서 달 반대쪽만 안전). 피해 damage + 느림 slow
+    // - 싸움터 (stage): 하늘의 낮 (day) · 밤 (night) · 황혼 (dusk) 이 깨어난 머리대로 · 밤엔 별똥별 · 낮엔 햇살 알갱이. 체력 phase 아래: 별똥별 비 · 노을빛 알갱이
+    more: {
+      orbit: { every: [820, 940], first: 520, rise: 30, time: 200, time2: 220, edge: 3, inner: 5, spin: 0.016, height: 3.2, sunSize: 7, moonSize: 6.5, orbR: 4.0,
+        damage: 24, trail: 110, trailR: 2.0, trailDamage: 8, warn: 30, blast: 9, blastDamage: 40 },
+      clock: { every: [760, 880], first: 300, rounds: 3, rounds2: 4, show: 18, windup: 40, windup2: 32, gap: 16, skyDist: 40, skyHeight: 26, sunSize: 13, moonSize: 11,
+        damage: 32, slow: 40 },
+      stage: { phase: 0.5, day: 6000, night: 18000, dusk: 12800 },
+    },
   },
   // 이미르 (v2.5.0, Lv.40, 마지막 보스): 태초의 서리 거인. 얼음 몽둥이를 든 거인 (크기 ×4, 키 약 9칸). 스크립트가 걷게 함 (drive)
   // - 등장: 가운데 얼어붙은 호수 밑에서 얼음을 깨고 솟아오름

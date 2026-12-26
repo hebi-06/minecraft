@@ -36,6 +36,24 @@ if [ -d ci-out/films ]; then
   mkdir -p "$OUT/films"
   cp ci-out/films/* "$OUT/films/" 2>/dev/null || true
 fi
+# 2026-12-26 큰 영상 (GitHub 한 파일 100 MB 한도 — CI 51921165857: 크라켄 영상 158 MB 로 ci-logs 가 통째로 안 올라감): 90 MB 넘으면 1280 폭 · crf 30 으로 다시 담고,
+#   그래도 크면 그 영상만 빼고 올림
+for f in "$OUT"/films/*.mp4; do
+  [ -f "$f" ] || continue
+  sz=$(stat -c %s "$f")
+  [ "$sz" -le 94371840 ] && continue
+  command -v ffmpeg > /dev/null || { sudo apt-get update -qq > /dev/null 2>&1; sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1; } || true
+  if command -v ffmpeg > /dev/null; then
+    ffmpeg -v error -y -i "$f" -vf "scale=1280:-2" -c:v libx264 -preset veryfast -crf 30 -pix_fmt yuv420p -an "$f.small.mp4" && mv "$f.small.mp4" "$f"
+  fi
+  sz=$(stat -c %s "$f")
+  if [ "$sz" -gt 99614720 ]; then
+    echo "film too big after re-encode: $f ($sz bytes) — left out"
+    rm -f "$f"
+  else
+    echo "film re-encoded: $f ($sz bytes)"
+  fi
+done
 # 0.26.0 룬 지속 시간 재기 (RpgRuneTimingTests — 게임 시험 로그가 길어 가운데가 잘리므로 따로)
 grep -h "\[rune-timing\]" ci-out/gametest.txt 2>/dev/null > "$OUT/rune-timing.txt" || true
 grep -h "\[job-timing\]" ci-out/gametest.txt 2>/dev/null > "$OUT/job-timing.txt" || true

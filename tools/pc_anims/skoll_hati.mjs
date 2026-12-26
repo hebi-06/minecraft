@@ -252,5 +252,29 @@ export default function (K, mob) {
     });
   }
 
+  // ── 2026-12-26 해와 달의 궤도 (orbit — 2.4초, 사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘"): 몸을 낮추고 두 머리가 엇갈려 하늘로 —
+  //   0.6초 스콜 (왼쪽) 이 해를 부르듯 높이 울부짖고 → 1.2초 하티 (오른쪽) 가 달을 부름 → 1.8초 둘이 함께 → 2.4초 돌아옴 ──
+  {
+    const UPN = [-34, -6, 0], UPH = [-36, 0, 0], UPJ = [34, 0, 0];
+    const body = { r: [[0, Z], [0.5, [-6, 0, -3], 'io'], [1.1, [-6, 0, 3], 'io'], [1.8, [-8, 0, 0], 'io'], [2.4, Z, 'io']],
+      p: [[0, Z], [0.5, [0, -3, 0], 'io'], [1.8, [0, -2, 0], 'lin'], [2.4, Z, 'io']] };
+    raw.orbit = withLegs(2.4, body, {
+      leftNeck: { r: flip([[0, Z], [0.6, UPN, 'out'], [1.2, [-20, -4, 0], 'io'], [1.8, UPN, 'io'], [2.4, Z, 'io']]) },
+      leftHead: { r: [[0, Z], [0.6, UPH, 'out'], [1.2, [-20, 0, 0], 'io'], [1.8, UPH, 'io'], [2.4, Z, 'io']] },
+      leftJaw: { r: [[0, Z], [0.6, UPJ, 'out'], [1.2, [12, 0, 0], 'io'], [1.8, UPJ, 'io'], [2.4, Z, 'io']] },
+      rightNeck: { r: [[0, Z], [0.6, [-8, 4, 0], 'io'], [1.2, UPN, 'out'], [1.8, UPN, 'io'], [2.4, Z, 'io']] },
+      rightHead: { r: [[0, Z], [0.6, [-6, 0, 0], 'io'], [1.2, UPH, 'out'], [1.8, UPH, 'io'], [2.4, Z, 'io']] },
+      rightJaw: { r: [[0, Z], [0.6, [8, 0, 0], 'io'], [1.2, UPJ, 'out'], [1.8, UPJ, 'io'], [2.4, Z, 'io']] },
+      ...tails([[0, Z], [0.6, [26, 0, 0], 'io'], [1.8, [24, 0, 0], 'lin'], [2.4, Z, 'io']], 0.05),
+    });
+  }
+
+  // ── 2026-12-26 하늘 보기 (skygaze — 반복 2.0초, 하늘의 시계): 두 머리를 들어 하늘을 올려다보며 천천히 고개를 돌림 (해 · 달을 좇는 눈) ──
+  raw.skygaze = { loop: true, animation_length: 2.0, bones: {
+    rightNeck: { rotation: [`-24 + math.sin(${T} * 90) * 2`, `math.sin(${T} * 60) * 8`, 0] }, leftNeck: { rotation: [`-24 + math.sin(${T} * 90 + 60) * 2`, `-math.sin(${T} * 60 + 40) * 8`, 0] },
+    rightHead: { rotation: [-26, `math.sin(${T} * 60) * 6`, 0] }, leftHead: { rotation: [-26, `-math.sin(${T} * 60 + 40) * 6`, 0] },
+    rightJaw: { rotation: [`6 + math.sin(${T} * 180) * 2`, 0, 0] }, leftJaw: { rotation: [`6 + math.sin(${T} * 180 + 90) * 2`, 0, 0] },
+  } };
+
   return raw;
 }
