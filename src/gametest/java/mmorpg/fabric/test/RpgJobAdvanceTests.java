@@ -3427,15 +3427,15 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "데스 마치 " + TestDummies.dealt(z.get(0)) + " vs " + want);
             h.assertTrue(z.get(0).hasEffect(MobEffects.SLOWNESS) && sp.getHealth() >= mark[0] - 1e-3 && JobTraits15.brands(sp, z.get(0)) == 1, "rooted · no HP paid · brand 1");
         }));
-        // 헬 그립: 앞 4칸 (겨눔 — 가운데) · 왼쪽 앞 (가운데에서 1.8칸) · 왼쪽 멀리 (4.3칸 — 둘레 5칸 안 · 가운데 3칸 (+ 몸 여유) 밖) 과녁 — 지금 체력 15% → 6 · 16 · 26 에
-        // 셋 다 0.8 → 28 에 뛰어올라 38 에 가까운 둘 4.8 (큰 숫자)
+        // 헬 그립: 앞 3칸 (겨눔 — 가운데) · 왼쪽 앞 (가운데에서 1.8칸) · 왼쪽 멀리 (4.7칸 — 둘레 5칸 안 · 가운데 3칸 (+ 몸 여유) 밖) 과녁 — 지금 체력 15% → 6 · 16 · 26 에
+        // 셋 다 0.8 → 28 에 뛰어올라 38 에 가까운 둘 4.8 (큰 숫자). 시험 자리는 x 8 · z 8 칸부터 벽 (z 8 에 세운 과녁은 벽 속 — 숨막힘 무적 시간에 움켜쥠 하나가 막힘)
         steps.add(new RpgJobTests.Step(4, () -> {
             for (Husk x : z) x.discard();
             z.clear();
             home(h, sp);
-            z.add(dummy(h, 0, 4.0));
-            z.add(dummy(h, -1.5, 5.0));
-            z.add(dummy(h, -3.5, 6.5));
+            z.add(dummy(h, 0, 3.0));
+            z.add(dummy(h, -1.5, 4.0));
+            z.add(dummy(h, -4.0, 5.5));
             RpgJobTests.clearStrays(h, z.get(0), z.get(1), z.get(2));
             JobTraits15.testClear(sp);
             sp.setHealth(sp.getMaxHealth());
