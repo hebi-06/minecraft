@@ -641,6 +641,15 @@ public final class MoreSurtr implements BossMore.Add {
         K.embers.add(E);
         u.dim.sendParticles(ParticleTypes.LAVA, p.getX(), p.getY() + 1.6, p.getZ(), 8, 0.3, 0.3, 0.3, 0.1);
         play(u.dim, "item.firecharge.use", p.position(), 1.0, 0.9);
+        // 영상: 첫 단계에선 가까운 얼음 조각으로 걸어가 끔 (2단계는 그대로 — 터지는 모습)
+        if (s.filmHome != null && !s.phase2) {
+            Shard best = null;
+            for (Shard S : K.shards) if (!S.melted && S.at != null && (best == null || hdist(S.at, p.position()) < hdist(best.at, p.position()))) best = S;
+            if (best != null) {
+                Vec3 to = add(best.at, BossMore.dirTo(best.at, p.position()), 1.2);
+                BossMore.later(u, 20, (x, nn) -> MoreKraken.glide(x, s, p, to, 70));
+            }
+        }
     }
 
     static void dropMark(Ember E) {

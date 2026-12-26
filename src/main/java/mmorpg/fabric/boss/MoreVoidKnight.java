@@ -608,6 +608,17 @@ public final class MoreVoidKnight implements BossMore.Add {
                 P.brands.add(B);
                 x.dim.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 1.4, p.getZ(), 16, 0.3, 0.5, 0.3, 0.06);
                 play(x.dim, "entity.enderman.stare", p.position(), 1.6, 0.5);
+                // 영상: 표식이 있는 동안 둘레를 크게 돌며 걸음 (지나간 길이 뒤에서 무너짐)
+                if (s.filmHome != null) {
+                    Vec3 c = x.enc.center;
+                    double r = Math.max(10, Math.min(20, hdist(p.position(), c)));
+                    double a0 = Math.atan2(p.getZ() - c.z, p.getX() - c.x);
+                    for (int i = 0; i * 10 < time; i++) {
+                        double a = a0 + (i + 1) * 0.16;
+                        Vec3 to = add(c, dirOf(a), r);
+                        BossMore.later(x, i * 10, (y, nn2) -> MoreKraken.glide(y, s, p, to, 10));
+                    }
+                }
             });
         }
     }
