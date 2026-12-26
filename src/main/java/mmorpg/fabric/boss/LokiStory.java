@@ -333,8 +333,10 @@ public final class LokiStory {
             if (enc.alive && "fight".equals(enc.state)) Bosses.unitDied(enc, enc, last);
         });
         // 카메라
-        Vec3 head = L.add(0, H * 0.55, 0);
         Vec3 helFace = meet.add(0, HelActors.HEAD, 0);
+        // 인사 (bow) 끝 자세의 얼굴: 키 비례 (모델 키 약 28칸 · 상자 22.4칸 기준 앞 6.5 · 높이 19)
+        double kH = H / 22.4;
+        Vec3 bowFace = L.add(toHel.scale(6.5 * kH)).add(0, 19 * kH, 0);
         List<Cutscene.Shot> shots = List.of(
                 // 1 고개를 숙인 로키 · 조명이 꺼지는 무대 (멀리 · 객석 쪽에서)
                 new Cutscene.Shot(c.add(toHel.scale(20)).add(side.scale(6)).add(0, 6, 0), c.add(toHel.scale(17)).add(side.scale(5)).add(0, 7, 0), L.add(0, H * 0.4, 0),
@@ -342,20 +344,22 @@ public final class LokiStory {
                 // 2 헬이 걸어감 (헬 뒤를 따라)
                 new Cutscene.Shot(helStart.add(toHel.scale(4)).add(side.scale(1.4)).add(0, 3.0, 0), meet.add(toHel.scale(5)).add(side.scale(1.4)).add(0, 3.6, 0),
                         L.add(0, H * 0.3, 0), L.add(0, H * 0.4, 0), 110),
-                // 3 손을 뻗는 헬 · 숙인 로키의 얼굴 (둘을 한 화면에 — 옆)
-                new Cutscene.Shot(meet.add(side.scale(9)).add(toHel.scale(-1)).add(0, 5, 0), meet.add(side.scale(8)).add(toHel.scale(-1.5)).add(0, 6, 0), meet.add(toHel.scale(-2)).add(0, 4, 0),
-                        L.add(0, H * 0.45, 0), 110),
-                // 4 로키의 얼굴 가까이 — "…헬."
-                new Cutscene.Shot(head.add(toHel.scale(8)).add(side.scale(2)), head.add(toHel.scale(7)).add(side.scale(1.6)), head.add(0, 2, 0), head.add(0, 1.6, 0), 90),
+                // 3 손을 뻗는 헬 · 숙인 로키 (둘을 한 화면에 — 멀리 옆에서: 로키 키 약 28칸 — 가까우면 팔만 보였음, CI 51975211486)
+                new Cutscene.Shot(L.add(toHel.scale(8)).add(side.scale(22)).add(0, 8, 0), L.add(toHel.scale(7)).add(side.scale(20)).add(0, 9, 0), L.add(toHel.scale(4.5)).add(0, 8, 0),
+                        L.add(toHel.scale(4.5)).add(0, 10, 0), 110),
+                // 4 숙인 로키의 얼굴 (헬 쪽 아래에서 올려다봄) — "…헬.": 인사 끝 자세 (몸 10° · 가슴 46°) 의 얼굴은 발에서 앞으로 약 6.5칸 · 높이 약 19칸.
+                // 예전 카메라 (높이 H × 0.55 · 앞 8칸) 는 숙인 몸 안에 들어가 화면이 까맸음
+                new Cutscene.Shot(bowFace.add(toHel.scale(10)).add(side.scale(3.4)).add(0, -5.5, 0), bowFace.add(toHel.scale(8.6)).add(side.scale(2.6)).add(0, -4.6, 0), bowFace,
+                        bowFace.add(0, -0.4, 0), 90),
                 // 5 흩어지는 로키 · 마지막 빛 아래 헬 (멀리 · 느리게)
                 new Cutscene.Shot(meet.add(toHel.scale(12)).add(side.scale(-4)).add(0, 4, 0), meet.add(toHel.scale(14)).add(side.scale(-5)).add(0, 6, 0), L.add(0, H * 0.4, 0),
                         meet.add(0, 3, 0), 80),
                 // 6 무대 바닥의 룬돌
                 new Cutscene.Shot(L.add(toHel.scale(5)).add(side.scale(1.2)).add(0, 1.6, 0), L.add(toHel.scale(4.4)).add(side.scale(1.0)).add(0, 1.3, 0), L.add(toHel.scale(2.5)).add(0, 0.6, 0),
                         L.add(toHel.scale(2.5)).add(0, 0.6, 0), 60),
-                // 7 헬의 옆얼굴
-                new Cutscene.Shot(helFace.add(side.scale(2.6)).add(toHel.scale(1.0)).add(0, -0.3, 0), helFace.add(side.scale(2.3)).add(toHel.scale(0.8)).add(0, -0.2, 0), helFace, helFace,
-                        FINALE - 520));
+                // 7 헬의 옆얼굴 (조금 앞 — 로키가 있던 쪽에서: 예전엔 등 뒤 3/4 라 뒷머리만 보였음)
+                new Cutscene.Shot(helFace.add(side.scale(3.6)).add(toHel.scale(-1.6)).add(0, -0.2, 0), helFace.add(side.scale(3.1)).add(toHel.scale(-1.3)).add(0, -0.1, 0),
+                        helFace.add(0, -0.3, 0), helFace.add(0, -0.2, 0), FINALE - 520));
         List<Cutscene.Line> lines = List.of(
                 new Cutscene.Line(300, 372, "로키", "…헬."),
                 new Cutscene.Line(540, FINALE - 6, "헬", "…마지막까지 남은 게, 내 이름이었군."));

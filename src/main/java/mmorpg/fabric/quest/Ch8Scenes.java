@@ -409,6 +409,7 @@ public final class Ch8Scenes {
                 new Cutscene.Line(306, 378, "로키", "\"30년 만에 북쪽이구나.\" §7(하랄의 목소리)"),
                 new Cutscene.Line(384, 438, "헬", "…아버지."),
                 new Cutscene.Line(450, CURTAIN - 6, "로키", "\"이번엔 끝까지 갈 거야.\" §7(시그리드의 목소리)"));
+        if (Cutscene.watching(p)) Cutscene.skip(p); // 2026-12-27 앞 장면 (들어올 때 소개 등) 이 남아 있으면 이 장면이 통째로 빠졌음 (CI 51975211486)
         Cutscene.playWithSelf(level, List.of(p), shots, lines, () -> {
             r.scene = false;
             if (count && !p.isRemoved()) p.addTag(SEEN_CURTAIN);
@@ -436,6 +437,11 @@ public final class Ch8Scenes {
         if (r.game == null) {
             if (now < r.again) return;
             Vec3 c = Arena.arenaCenter(r.a);
+            // 2026-12-27 사람이 무대 위 (얼굴들이 걸어오는 고리 안쪽) 에 올라와야 시작 — 도착 마루는 무대 가운데에서 42칸 뒤라 첫 물결을 보지도 못하고 놓쳤음
+            if (Math.hypot(p.getX() - c.x, p.getZ() - c.z) > FACES_RING + 4) {
+                if (now % 40 == 0) Notify.bar(p, "§d무대 위로 올라가자 §8· §7얼굴들이 무대 가장자리에서 걸어온다");
+                return;
+            }
             r.game = LokiFaces.start(p.level(), c, FACES_RING, FACES_TIME, null, null);
             BossKit.play(p.level(), "entity.illusioner.prepare_mirror", c, 0.8, 1.2);
             return;
@@ -628,7 +634,13 @@ public final class Ch8Scenes {
             int tt = t;
             Tasks.later(t, () -> {
                 int n = Math.min(eyes.size(), 1 + (tt - 220) / 6);
-                for (int i = 0; i < n; i++) eye(p, eyes.get(i), p.getEyePosition());
+                Vec3 cam = Cutscene.camOf(p);
+                Vec3 look = cam != null ? cam : p.getEyePosition();
+                for (int i = 0; i < n; i++) {
+                    int born = 220 + i * 6;
+                    double open = Math.min(1.0, (tt - born) / 12.0); // 눈을 뜸 (12틱 — 가는 줄에서 둥글게)
+                    eye(p, eyes.get(i), look, 1.0 + (i % 3) * 0.35, open);
+                }
             });
         }
         for (int t = 220; t < 360; t += 24) {
@@ -649,6 +661,7 @@ public final class Ch8Scenes {
         List<Cutscene.Line> lines = List.of(
                 new Cutscene.Line(120, 214, "헬", "가라. 네가 갈 곳은 아직 많다."),
                 new Cutscene.Line(470, WATCHERS - 4, null, "§68장 끝\n§7아버지"));
+        if (Cutscene.watching(p)) Cutscene.skip(p);
         Cutscene.playWithSelf(level, List.of(p), shots, lines, () -> {
             for (mmorpg.fabric.vanilla.RigActor a : actors) a.remove();
             if (hel != null && hel.alive()) hel.discard();
@@ -657,21 +670,44 @@ public final class Ch8Scenes {
         });
     }
 
-    /** 보는 이들의 눈 하나 (그 사람에게만): 흰 빛 테 · 가운데 검은 눈동자 (보는 사람 쪽) */
-    static void eye(ServerPlayer p, Vec3 at, Vec3 look) {
+    static final DustParticleOptions EYE_RIM = new DustParticleOptions(0xF4F0FF, 2.6F);
+    static final DustParticleOptions EYE_IRIS = new DustParticleOptions(0xB46BFF, 2.2F);
+    static final DustParticleOptions EYE_PUPIL = new DustParticleOptions(0x0A0410, 4.0F);
+
+    /**
+     * 보는 이들의 눈 하나 (그 사람에게만 · 카메라 쪽을 봄): 2026-12-27 크게 (가로 반지름 3.2 × scale) — 빛나는 흰 테 (아몬드 모양 위아래 곡선) · 보랏빛 홍채 고리 ·
+     * 검은 눈동자. open 0 → 1 = 가는 줄에서 눈을 뜸. (예전 1.4 × 0.7 가루 테는 20 ~ 40칸 밖에서 점처럼 보였음)
+     */
+    static void eye(ServerPlayer p, Vec3 at, Vec3 look, double scale, double open) {
         ServerLevel level = p.level();
         Vec3 d = look.subtract(at).normalize();
-        Vec3 right = new Vec3(-d.z, 0, d.x).normalize();
+        Vec3 right = new Vec3(-d.z, 0, d.x);
+        if (right.lengthSqr() < 1e-6) right = new Vec3(1, 0, 0);
+        right = right.normalize();
         Vec3 upv = right.cross(d).normalize();
-        DustParticleOptions white = new DustParticleOptions(0xF4F0FF, 1.5F);
-        DustParticleOptions dark = new DustParticleOptions(0x120818, 2.4F);
-        for (int i = 0; i < 10; i++) {
-            double a = Math.PI * 2 * i / 10;
-            Vec3 q = at.add(right.scale(Math.cos(a) * 1.4)).add(upv.scale(Math.sin(a) * 0.7));
-            level.sendParticles(p, white, true, false, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+        double rx = 3.2 * scale;
+        double ry = 1.5 * scale * Math.max(0.08, open);
+        // 테: 위 · 아래 곡선 (아몬드 — 양 끝이 뾰족)
+        int n = 26;
+        for (int i = 0; i <= n; i++) {
+            double x = -1 + 2.0 * i / n;
+            double y = (1 - x * x) * ry;
+            for (int sgn = -1; sgn <= 1; sgn += 2) {
+                Vec3 q = at.add(right.scale(x * rx)).add(upv.scale(sgn * y));
+                level.sendParticles(p, EYE_RIM, true, false, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+            }
         }
-        Vec3 pupil = at.add(d.scale(0.2));
-        level.sendParticles(p, dark, true, false, pupil.x, pupil.y, pupil.z, 2, 0.05, 0.05, 0.05, 0);
+        if (open < 0.35) return;
+        // 홍채 고리 · 눈동자 (카메라 쪽으로 조금 앞)
+        double ir = Math.min(ry * 0.85, 1.05 * scale);
+        Vec3 c = at.add(d.scale(0.15));
+        for (int i = 0; i < 14; i++) {
+            double a = Math.PI * 2 * i / 14;
+            Vec3 q = c.add(right.scale(Math.cos(a) * ir)).add(upv.scale(Math.sin(a) * ir));
+            level.sendParticles(p, EYE_IRIS, true, false, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+        }
+        Vec3 pupil = at.add(d.scale(0.3));
+        level.sendParticles(p, EYE_PUPIL, true, false, pupil.x, pupil.y, pupil.z, 4, ir * 0.18, ir * 0.18, ir * 0.18, 0);
     }
 
     static void watchersEnd(ServerPlayer p) {
@@ -696,12 +732,15 @@ public final class Ch8Scenes {
                 if (st.isEmpty()) return 0;
                 Arena.Altar a = st.get(0);
                 FILMING.add(id);
+                if (Cutscene.watching(p)) Cutscene.skip(p);
                 LokiStage.travel(p, a);
                 boolean faces = which.equals("ch8_faces");
                 int len = faces ? 100 + 50 + FACES_TIME + 200 : 100 + CURTAIN + 200;
                 Tasks.later(100, () -> {
                     if (p.isRemoved()) return;
                     if (faces) {
+                        Vec3 c = Arena.arenaCenter(a);
+                        BossKit.teleport(p, c.add(0, 0.1, 7), c.add(0, 1.6, 16));
                         startFaces(p, a, true);
                         // 진짜를 침 (걸어오는 동안 가운데쯤)
                         Tasks.later(50 + FACES_TIME * 2 / 3, () -> {
@@ -720,6 +759,7 @@ public final class Ch8Scenes {
             case "ch8_watchers" -> {
                 Vec3 h = HelRift.helAt();
                 if (h == null) return 0;
+                if (Cutscene.watching(p)) Cutscene.skip(p);
                 BossKit.teleport(p, h.add(0, 0, 8), h.add(0, 2, 0));
                 Tasks.later(100, () -> {
                     if (!p.isRemoved()) watchersScene(p);

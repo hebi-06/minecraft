@@ -1003,7 +1003,9 @@ public final class BossLoki implements BossModule {
         m.spot = sp;
         u.api.anim(u, "laugh", null, ATK, "0");
         sound(u, snd(u, "dark"), u.center, 0.6, 1.5);
-        for (ServerPlayer p : fighters(u)) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, time + 30, 0, false, false));
+        // 2026-12-27 어둠 효과 (DARKNESS) 는 뺌 — CI 51975211486 영상에서 화면 전체가 4초 동안 까맣게 되어 조명 원이 보이지 않았음.
+        // 대신 무대 위에 먹빛 연기가 깔리고 조명 원만 밝게 (아래 spotTick)
+        u.dim.sendParticles(ParticleTypes.SQUID_INK, u.center.x, u.center.y + 1.2, u.center.z, 160, arenaRadius(u) * 0.45, 0.6, arenaRadius(u) * 0.45, 0.02);
         // 조명 등 (원 위 높이 14 — 빛나는 블록 표시)
         for (Vec3 c : sp.circles) {
             Display.BlockDisplay lamp = FxDisplays.block(u.dim, up(c, 14), Blocks.SHROOMLIGHT.defaultBlockState(),
@@ -1697,6 +1699,11 @@ public final class BossLoki implements BossModule {
             return true;
         }
         if (m.phase2 && !m.facesDone && u.def.objOrNull("faces") != null && u.api.ratio(u) <= u.def.obj("faces").num("at")) return faces(u, now);
+        // 2026-12-27 가면극 · 막간극 · 아는 얼굴 뒤 무대 가장자리에 남았으면 먼저 가운데로 (깨진 가면 · 얼굴 놀이 다음)
+        if (homeAway(u)) {
+            home(u, now, list);
+            return true;
+        }
         if (m.demo != null) return demoPick(u, m, now, list);
         if (coopPick(u, now)) return true;
         if (now < m.nextAttack) return false;
@@ -1743,6 +1750,36 @@ public final class BossLoki implements BossModule {
         }
         m.nextAttack = now + 6;
         return false;
+    }
+
+    /** 무대 가운데에서 4칸 넘게 떨어져 있음 (가면극 · 막간극 · 아는 얼굴 뒤 — 그 자리에 남아 있음) */
+    static boolean homeAway(Bosses.Unit u) {
+        Body b = mem(u).body;
+        return b != null && Math.hypot(b.x - u.center.x, b.z - u.center.z) > 4.0;
+    }
+
+    /**
+     * 2026-12-27 가운데로 돌아옴 (피해 없음 · 22틱): 그 자리에서 분홍 틈으로 사라지고 무대 가운데 (조명 · 샹들리에 · 무대 함정의 기준) 에서 가장 가까운 사람을
+     * 보며 나타남. 무대 기믹이 모두 가운데를 기준으로 하고, 보스가 무대 가장자리에 남으면 화면 (영상 카메라 · 사람) 밖으로 벗어나 패턴이 잘 안 보였음
+     */
+    static void home(Bosses.Unit u, long now, List<ServerPlayer> list) {
+        Vec3 from = feetOf(u);
+        u.api.anim(u, "vanish", null, ATK, "0");
+        rift(u.dim, up(from, 3), 3.0, 0.6);
+        u.dim.sendParticles(ParticleTypes.REVERSE_PORTAL, from.x, from.y + 6, from.z, 80, 1.6, 5, 1.6, 0.12);
+        sound(u, "entity.illusioner.mirror_move", from, 0.9, 1.1);
+        u.api.cast(u, "home", 22, step(10, (x, n) -> {
+            ServerPlayer t = nearest(x, targets(x), 999);
+            Vec3 c = x.center;
+            double yaw = t != null ? angOf(dirTo(c, t.position())) : mem(x).body.yaw;
+            setBody(x, c.x, c.z, yaw);
+            x.api.anim(x, "appear", null, ATK, "0");
+            rift(x.dim, up(c, 3), 3.4, 0.7);
+            x.dim.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 4, c.z, 40, 1.4, 3, 1.4, 0.05);
+            sound(x, "entity.illusioner.prepare_mirror", c, 0.9, 1.2);
+        }), step(21, (x, n) -> {
+            if (ok(x.boss)) x.boss.stopAnimation(ATK);
+        }));
     }
 
     // ------------------------------------------------------------ 모듈
