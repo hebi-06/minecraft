@@ -13,6 +13,7 @@
     "LivingEntityAccessor",
     "LivingEntityMixin",
     "MannequinAccessor",
+    "PacketEncoderMixin",
     "PlayerMixin",
     "RangedAttributeAccessor",
     "ServerExplosionMixin",

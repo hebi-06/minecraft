@@ -68,6 +68,7 @@
       "mmorpg.fabric.test.RpgSmithUiTests",
       "mmorpg.fabric.test.RpgWorkshopUiTests",
       "mmorpg.fabric.test.RpgGodNpcTests",
+      "mmorpg.fabric.test.RpgNetTests",
       "mmorpg.fabric.test.RpgBalanceProbe"
     ],
     "fabric-client-gametest": [

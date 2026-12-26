@@ -80,6 +80,7 @@ public final class VanillaNav {
             double right = dx * -Math.cos(yaw) + dz * -Math.sin(yaw);
             double rel = Math.atan2(right, ahead);
             int k = (int) Math.floorMod(Math.round(rel / (Math.PI / 4)), 8);
+            if (mmorpg.fabric.NetMeter.saver()) d = d >= 100 ? Math.round(d / 10) * 10 : d >= 30 ? Math.round(d / 5) * 5 : d; // 2026-12-26 걸을 때 1m 마다 판을 통째로 다시 보내지 않게
             String dist = d >= 1000 ? String.format(java.util.Locale.ROOT, "%.1fkm", d / 1000) : Math.round(d) + "m";
             double dy = hud.y() - p.y;
             String height = Math.abs(dy) >= 6 && d < 160 ? (dy > 0 ? "▲" : "▼") + Math.round(Math.abs(dy)) : "";

@@ -259,6 +259,10 @@ public final class VanillaModels {
         private final boolean[] shown;
         private String variant = "";
         private int age;
+        /** 2026-12-26 뼈마다 마지막으로 보낸 자세 (눈에 안 띄는 차이는 보내지 않음 — NetMeter.saver) */
+        private final Matrix4f[] last;
+        /** 이보다 작은 차이는 보내지 않음 (자리 0.003칸 · 돌림 약 0.2°) — 쌓여서 넘으면 보냄 */
+        private static final float STILL = 0.003F;
         private int every = 2;
         private float hitW = -1;
         private float hitH = -1;
@@ -274,6 +278,7 @@ public final class VanillaModels {
             bones = new ItemDisplayElement[n];
             glows = new ItemDisplayElement[n];
             shown = new boolean[n];
+            last = new Matrix4f[n];
             // 2026-12-24 거르지 않음 (크기 0 = 늘 그림 — 사용자 "가끔 보스가 보임 평소에는 안보임"): 뼈 표시는 몸 꼭대기 (탄 자리) 에 붙고 바닐라의 거르는 상자는
             // 그 자리에서 위로만 [꼭대기, 꼭대기 + 키] 라 몸 (꼭대기 아래로 그림) 을 덮지 못함 — 머리 위가 화면 밖이면 (곁에서 몸통을 보거나 발밑 몹을 내려다볼 때)
             // 보스 · 몹이 통째로 사라졌음. 이야기 배우 (아래) 와 같게 모든 몹을
@@ -364,12 +369,9 @@ public final class VanillaModels {
             age++;
             resizeHit();
             int rate = rate();
-            if (rate != every) {
-                every = rate;
-                for (ItemDisplayElement e : bones) if (e != null) e.setInterpolationDuration(rate);
-                for (ItemDisplayElement e : glows) if (e != null) e.setInterpolationDuration(rate);
-            }
-            if (age % every != 0 && age > 1) return;
+            every = rate; // 보간 길이는 자세를 보낼 때 뼈마다 (pose — 안 움직이는 뼈까지 보내지 않게)
+            // 몹마다 어긋난 틱에 (2026-12-26 — 한 무리가 같은 틱에 몰려 나가지 않게)
+            if ((age + (mmorpg.fabric.NetMeter.saver() ? mob.getId() : 0)) % every != 0 && age > 1) return;
             pose();
         }
 
@@ -381,6 +383,11 @@ public final class VanillaModels {
                 best = Math.min(best, p.distanceToSqr(mob));
             }
             if (quick && best < 32 * 32) return 1;
+            // 2026-12-26 (밖에서 들어온 사람이 끊김 — 뼈마다 패킷 하나라 사냥터에서 초당 수천 개): 싸우는 몹 (동작 · 맞음 · 쓰러짐) 은 32칸까지 그대로 2틱,
+            // 그냥 서 있거나 걷는 몹은 멀수록 성기게 (사이는 클라이언트가 이어 그림)
+            if (mmorpg.fabric.NetMeter.saver() && mob.hurtTime <= 0 && mob.deathTime <= 0 && mob.syncedAnims().isEmpty()) {
+                return best < 10 * 10 ? 2 : best < 20 * 20 ? 3 : best < 32 * 32 ? 4 : best < 48 * 48 ? 6 : 10;
+            }
             return best < 32 * 32 ? 2 : best < 64 * 64 ? 4 : 8;
         }
 
@@ -489,6 +496,10 @@ public final class VanillaModels {
                 // 뒤로 돌아 그려짐 (2026-11-12 사용자 "드라우그 저렇게 안생기지 않았나" — 얼굴이 뒤통수에 · 방패 · 도끼 · 망토가 뒤집혀 있었음)
                 Matrix4f d = new Matrix4f(world[i]).scale(1F / kk).translate(-(c[0] - 8F) / 16F, -(c[1] - 8F) / 16F, -(c[2] - 8F) / 16F)
                         .rotateY(ITEM_FLIP);
+                if (last[i] != null && mmorpg.fabric.NetMeter.saver() && last[i].equals(d, STILL)) continue;
+                last[i] = d;
+                bones[i].setInterpolationDuration(every);
+                if (glows[i] != null) glows[i].setInterpolationDuration(every);
                 bones[i].setTransformation(d);
                 bones[i].startInterpolationIfDirty();
                 if (glows[i] != null) {

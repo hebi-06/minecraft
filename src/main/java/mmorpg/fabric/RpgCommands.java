@@ -40,7 +40,8 @@ public final class RpgCommands {
             "§f/weapon sword 10 rare §7- 무기 받기 (관리자) — 종류 sword·dagger·axe·shield·bow·wand·greatsword·lance·scythe·hammer·scepter, 등급 common·rare·noble·hero·transcend",
             "§f/points 5 §7- 스탯 포인트 (관리자), §f/heal §7- 체력 회복 (관리자)",
             "§f/rpg reset §7- 스탯 초기화 (관리자), §f/rpg set str 20 §7- 스탯 값 정하기 (관리자 · 시험용), §f/rpg book §7- 스탯 책",
-            "§f/rpg memory free §7- 기억 없이 직업 스킬 (관리자 · 서버 전체), §f/rpg memory story §7- 다시 이야기대로, §f/rpg memory 5 [플레이어] §7- 기억 수 정하기");
+            "§f/rpg memory free §7- 기억 없이 직업 스킬 (관리자 · 서버 전체), §f/rpg memory story §7- 다시 이야기대로, §f/rpg memory 5 [플레이어] §7- 기억 수 정하기",
+            "§f/rpg net §7- 끊길 때 10초 동안 통신 · 서버 틱 재기 (관리자)");
 
     private static final SuggestionProvider<CommandSourceStack> STATS =
             (c, b) -> SharedSuggestionProvider.suggest(Stats.STAT_KEYS, b);
@@ -68,6 +69,12 @@ public final class RpgCommands {
                 .then(admin("heal").executes(c -> heal(c)))
                 .then(admin("reset").executes(c -> reset(c)))
                 .then(admin("book").executes(c -> book(c)))
+                // 2026-12-26 통신 재기 (NetMeter — 끊김 원인 찾기)
+                .then(admin("net")
+                        .executes(c -> net(c))
+                        .then(Commands.literal("save")
+                                .then(Commands.literal("on").executes(c -> netSave(c, true)))
+                                .then(Commands.literal("off").executes(c -> netSave(c, false)))))
                 // 2026-12-22 사용자 "명령어에 기억 안찾아도 스킬 나가게 하는 것도 넣어줘"
                 .then(admin("memory")
                         .executes(c -> memoryInfo(c))
@@ -102,6 +109,19 @@ public final class RpgCommands {
                 .then(Commands.argument("level", IntegerArgumentType.integer(0, 100))
                         .then(Commands.argument("grade", StringArgumentType.word()).suggests(GRADES)
                                 .executes(c -> weapon(c))));
+    }
+
+    private static int net(CommandContext<CommandSourceStack> c) {
+        CommandSourceStack src = c.getSource();
+        boolean ok = NetMeter.start(NetMeter.SPAN, s -> src.sendSystemMessage(Component.literal(s)));
+        src.sendSystemMessage(Component.literal(ok ? "§6[통신] §f10초 동안 재는 중 — 평소처럼 움직이세요" : "§6[통신] §c이미 재는 중입니다"));
+        return ok ? 1 : 0;
+    }
+
+    private static int netSave(CommandContext<CommandSourceStack> c, boolean on) {
+        NetMeter.saver(on);
+        c.getSource().sendSystemMessage(Component.literal("§6[통신] §f아끼기 " + (on ? "§a켬" : "§c끔 §7(예전처럼 보냄 — 서버를 다시 켜면 켜짐)")));
+        return 1;
     }
 
     private static int memoryInfo(CommandContext<CommandSourceStack> c) {

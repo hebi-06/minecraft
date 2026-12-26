@@ -28,6 +28,9 @@ public abstract class VanillaSendMixin {
 
     @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lio/netty/channel/ChannelFutureListener;)V", at = @At("TAIL"))
     private void mmorpg$vanillaAfter(Packet<?> packet, ChannelFutureListener listener, CallbackInfo ci) {
-        if ((Object) this instanceof ServerGamePacketListenerImpl game) VanillaPackets.after(game.player, packet);
+        if ((Object) this instanceof ServerGamePacketListenerImpl game) {
+            mmorpg.fabric.NetMeter.sent(game.player, packet);
+            VanillaPackets.after(game.player, packet);
+        }
     }
 }
