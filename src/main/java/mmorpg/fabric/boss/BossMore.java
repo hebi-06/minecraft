@@ -55,6 +55,7 @@ public final class BossMore {
         reg(new MoreJormungandr());
         reg(new MoreNidhogg());
         reg(new MoreSkoll());
+        reg(new MoreYmir());
     }
 
     static void reg(Add a) {

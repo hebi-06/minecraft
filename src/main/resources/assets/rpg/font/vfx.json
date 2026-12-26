@@ -17787,6 +17787,15 @@
    "chars": [
     "󲔖󲔗"
    ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_giant.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲔘󲔙"
+   ]
   }
  ]
 }

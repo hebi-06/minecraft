@@ -6351,6 +6351,51 @@
         "fire": "fire.ignite",
         "snuff": "extinguish.candle",
         "death": "mob.irongolem.death"
+      },
+      "more": {
+        "break": {
+          "every": [
+            860,
+            980
+          ],
+          "first": 520,
+          "hit": 30,
+          "warn": 24,
+          "rings": [
+            10,
+            20
+          ],
+          "sectors": 12,
+          "step": 8,
+          "step2": 9,
+          "hold": 48,
+          "depth": 2,
+          "damage": 18
+        },
+        "count": {
+          "every": [
+            760,
+            880
+          ],
+          "first": 300,
+          "rings": 4,
+          "rings2": 5,
+          "lead": 24,
+          "gap": 16,
+          "windup": 30,
+          "between": 30,
+          "damage": 36,
+          "freeze": 30
+        },
+        "stage": {
+          "phase": 0.5,
+          "sky": 13000,
+          "sky2": 17000,
+          "giants": 3,
+          "giants2": 3,
+          "giantFar": 18,
+          "giantSize": 22
+        }
       }
     },
     "surtr": {

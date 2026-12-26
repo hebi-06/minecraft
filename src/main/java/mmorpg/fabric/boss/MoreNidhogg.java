@@ -339,12 +339,12 @@ public final class MoreNidhogg implements BossMore.Add {
         }
         if (now < S.flyEnd) {
             double t = now - S.riseEnd;
-            double[] p = pathAt(S, c, t);
-            double[] q = pathAt(S, c, t + 1);
-            b.x = p[0];
-            b.z = p[1];
+            double[] pa = pathAt(S, c, t);
+            double[] pb = pathAt(S, c, t + 1);
+            b.x = pa[0];
+            b.z = pa[1];
             b.h = H + Math.sin(t * 0.08) * 0.6;
-            b.yaw = BossNidhogg.turnToward(b.yaw, Math.atan2(q[1] - p[1], q[0] - p[0]), 10 * Math.PI / 180);
+            b.yaw = BossNidhogg.turnToward(b.yaw, Math.atan2(pb[1] - pa[1], pb[0] - pa[0]), 10 * Math.PI / 180);
             BossNidhogg.place(u);
             S.sx = b.x;
             S.sz = b.z;

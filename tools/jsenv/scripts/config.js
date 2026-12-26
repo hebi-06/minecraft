@@ -1796,6 +1796,18 @@ export const BOSSES = {
       ymir_heart: [2, 3, 0.25], ymir_bone: [2, 3, 0.25],
     },
     sounds: { summon: "mob.warden.roar", roar: "mob.warden.roar", swing: "mace.smash_air", hit: "mace.heavy_smash_ground", step: "mob.warden.step", ice: "random.glass", inhale: "mob.breeze.inhale", exhale: "mob.warden.sonic_boom", fire: "fire.ignite", snuff: "extinguish.candle", death: "mob.irongolem.death" },
+    // 2026-12-26 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — boss.BossMore · MoreYmir):
+    // - 빙하 붕괴 (break — 필드를 덮는 큰 광역기): 새 동작 shatter (hit 틱에 내리찍음) → 빙원이 고리 (경계 rings 칸) × sectors 부채꼴 조각으로 갈라짐 → 사람들 쪽 세 칸 앞부터
+    //   둘레를 따라 step 틱 (2페이즈 step2 · 맞은편도 함께) 마다 한 부채꼴씩: warn 틱 금 → 바닥 depth 칸이 얼음물로 (진짜 블록) → hold 틱 뒤 다시 얼어붙음 (안의 사람은 위로).
+    //   얼음물에 빠진 사람 10틱마다 damage + 느림
+    // - 발 구르기 세기 (count — 규칙 있는 기믹): 가운데부터 고리 rings 개 (2페이즈 rings2 · 두 번 잇따라) → lead 틱 뒤 이미르가 발을 n 번 구름 (새 동작 stamp, gap 틱마다) →
+    //   마지막 구름 windup 틱 뒤 n 번째 고리 밖 모두 얼음 가시 (damage + 빙결 freeze 틱). 다음 세기는 between 틱 뒤
+    // - 싸움터 (stage): 차가운 해 질 녘 (sky — 2페이즈 sky2 밤) · 눈 · 눈보라 너머 서리 거인 giants 명 (필드 밖 giantFar 칸 · 크기 giantSize). 2페이즈: giants2 명 더 · 눈이 거세짐
+    more: {
+      break: { every: [860, 980], first: 520, hit: 30, warn: 24, rings: [10, 20], sectors: 12, step: 8, step2: 9, hold: 48, depth: 2, damage: 18 },
+      count: { every: [760, 880], first: 300, rings: 4, rings2: 5, lead: 24, gap: 16, windup: 30, between: 30, damage: 36, freeze: 30 },
+      stage: { phase: 0.5, sky: 13000, sky2: 17000, giants: 3, giants2: 3, giantFar: 18, giantSize: 22 },
+    },
   },
   // ===================================================================
   //  초월 보스 (v2.12.0~, TRANSCEND_ORDER): 메인 이야기 밖, 전설 퀘스트로 도전 (왕녀 시그리드: 40렙 + 왕실 퀘스트 완료). tier "transcend"

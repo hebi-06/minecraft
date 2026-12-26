@@ -15,6 +15,7 @@ import mmorpg.fabric.boss.BossScarecrow;
 import mmorpg.fabric.boss.BossSkoll;
 import mmorpg.fabric.boss.BossScorpions;
 import mmorpg.fabric.boss.BossWorm;
+import mmorpg.fabric.boss.BossYmir;
 import mmorpg.fabric.boss.Bosses;
 import mmorpg.fabric.boss.MoreJormungandr;
 import mmorpg.fabric.boss.MoreKraken;
@@ -23,6 +24,7 @@ import mmorpg.fabric.boss.MoreScarecrow;
 import mmorpg.fabric.boss.MoreScorpions;
 import mmorpg.fabric.boss.MoreSkoll;
 import mmorpg.fabric.boss.MoreWorm;
+import mmorpg.fabric.boss.MoreYmir;
 import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -1000,6 +1002,143 @@ public class RpgBossMoreTests {
         h.runAfterDelay(160, () -> {
             h.assertTrue(MoreSkoll.bigStage(enc), "stage 2 at half hp");
             LOG.info("[more-test] OK skoll stage: day / night sky · stage 2 at half hp");
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    // ------------------------------------------------------------ 이미르
+
+    static void quietYmir(Bosses.Enc enc) {
+        BossYmir.M m = BossYmir.mem(enc);
+        if (m != null) {
+            m.next.replaceAll((k, v) -> FAR);
+            m.breathDone.add(0.65);
+            m.breathDone.add(0.3);
+        }
+        enc.farAt = FAR;
+        enc.meleeAt = FAR;
+        enc.cast = null;
+        BossMore.hush(enc);
+    }
+
+    /** 시험 필드 바닥을 두 겹으로 (빙하 붕괴는 밑이 빈 바닥을 물로 바꾸지 않음 — 물이 새지 않게) */
+    static void thicken(ServerLevel level, Arena.Altar a, int radius) {
+        net.minecraft.world.level.block.state.BlockState stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        BlockPos p = a.pos();
+        for (int dx = -(radius + 6); dx <= radius + 6; dx++) {
+            for (int dz = -(radius + 6); dz <= radius + 6; dz++) {
+                for (int dy = 2; dy <= 3; dy++) level.setBlock(new BlockPos(p.getX() + dx, p.getY() - dy, p.getZ() + dz), stone, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /** 빙하 붕괴: 가라앉은 조각 위의 사람은 얼음물에 빠져 다침 · 나중 조각은 아직 무사 · 다시 얼면 위로 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 420)
+    public void ymirBreakSink(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "ymir", 20, 36, hold);
+        thicken(level, a, 36);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        RpgNidhoggTests.put(p1, a, 0, 14);
+        RpgNidhoggTests.put(p2, a, 0, -14);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("ymir").obj("break");
+        Vec3 c = Arena.arenaCenter(a);
+        float[] hp = new float[2];
+        double[][] pick = new double[2][];
+        h.runAfterDelay(160, () -> {
+            quietYmir(enc);
+            long t0 = Tasks.now();
+            int dur = BossMore.force(enc, "break");
+            h.assertTrue(dur > 0, "glacier break starts (" + dur + ")");
+            List<double[]> ps = MoreYmir.pieces(enc);
+            h.assertTrue(ps.size() >= 12, "the ice splits into pieces (" + ps.size() + ")");
+            double[] first = null;
+            double[] late = null;
+            for (double[] q : ps) {
+                if (q[0] == 1 && q[6] >= 6 && (first == null || q[2] < first[2])) first = q;
+            }
+            for (double[] q : ps) if (q[0] == 1 && q[6] >= 6 && q[2] > first[2] + 50 && (late == null || q[2] > late[2])) late = q;
+            h.assertTrue(first != null && late != null, "a first and a late piece");
+            pick[0] = first;
+            pick[1] = late;
+            hp[0] = ready(p1, a, first[4] - c.x, first[5] - c.z);
+            hp[1] = ready(p2, a, late[4] - c.x, late[5] - c.z);
+            h.runAfterDelay((int) ((long) first[2] - t0) + 14, () -> {
+                h.assertTrue(MoreYmir.sinks(enc) >= 1, "pieces sink");
+                h.assertTrue(MoreYmir.dunked(enc) >= 1 && hp[0] - p1.getHealth() >= RpgMonsterTests.scaled(h, d.num("damage")) - 1e-3,
+                        "in the icy water: hurt (" + (hp[0] - p1.getHealth()) + ", dunked " + MoreYmir.dunked(enc) + ")");
+                h.assertTrue(p2.getHealth() == hp[1], "the late piece has not sunk yet: safe (" + (hp[1] - p2.getHealth()) + ")");
+            });
+            h.runAfterDelay((int) ((long) first[3] - t0) + 2, () -> {
+                h.assertTrue(p1.getY() >= c.y - 0.15, "refrozen: lifted onto the ice (" + (p1.getY() - c.y) + ")");
+                BlockPos q = BlockPos.containing(pick[0][4], c.y - 1, pick[0][5]);
+                h.assertTrue(level.getBlockState(q).getFluidState().isEmpty(), "the floor is solid again");
+                LOG.info("[more-test] OK ymir glacier break: icy water {} · late piece safe · refreeze lifts", d.num("damage"));
+                RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+            });
+        });
+    }
+
+    /** 발 구르기 세기: 구른 수번째 고리는 무사 · 다른 고리는 얼음 가시 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 380)
+    public void ymirCountRing(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "ymir", 21, 36, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2);
+        RpgNidhoggTests.put(p1, a, 0, 14);
+        RpgNidhoggTests.put(p2, a, 0, -14);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("ymir").obj("count");
+        int rings = (int) d.num("rings");
+        float[] hp = new float[2];
+        h.runAfterDelay(160, () -> {
+            quietYmir(enc);
+            long t0 = Tasks.now();
+            int dur = BossMore.force(enc, "count");
+            h.assertTrue(dur > 0, "stomp count starts (" + dur + ")");
+            int n = MoreYmir.stomps(enc).get(0);
+            double R = mmorpg.fabric.boss.Arena.arenaSize(a).radius() - 1;
+            double safe = R * (n - 0.5) / rings;
+            int other = n == 1 ? 2 : 1;
+            double bad = R * (other - 0.5) / rings;
+            hp[0] = ready(p1, a, safe, 0);
+            hp[1] = ready(p2, a, -bad, 0);
+            long at = MoreYmir.countHitAt(enc).get(0) - t0;
+            h.runAfterDelay((int) at + 2, () -> {
+                h.assertTrue(p1.getHealth() == hp[0], "in ring " + n + " (the stomp count): safe (" + (hp[0] - p1.getHealth()) + ")");
+                RpgMonsterTests.near(h, hp[1] - p2.getHealth(), RpgMonsterTests.scaled(h, d.num("damage")), 1e-3, "the other rings get ice spikes");
+                LOG.info("[more-test] OK ymir stomp count: {} stomps · ring {} safe · others {}", n, n, d.num("damage"));
+                RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
+            });
+        });
+    }
+
+    /** 싸움터: 눈보라 너머 서리 거인 → 체력 절반 아래 더 많이 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 320)
+    public void ymirStageGiants(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "ymir", 22, 36, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 14);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj st = more("ymir").obj("stage");
+        h.runAfterDelay(160, () -> {
+            quietYmir(enc);
+            h.assertTrue(MoreYmir.giants(enc) == (int) st.num("giants"), "frost giants beyond the blizzard (" + MoreYmir.giants(enc) + ")");
+            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
+        });
+        h.runAfterDelay(250, () -> {
+            h.assertTrue(MoreYmir.bigStage(enc), "stage 2 at half hp");
+            h.assertTrue(MoreYmir.giants(enc) == (int) (st.num("giants") + st.num("giants2")), "more giants (" + MoreYmir.giants(enc) + ")");
+            LOG.info("[more-test] OK ymir stage: frost giants · more at half hp");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }

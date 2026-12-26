@@ -10,6 +10,7 @@
 - noise (64 × 32 · 3): 웜이 듣는 사람 머리 위 소리 표식 ((( • )) — 흰, 물들임)
 - coil (128 × 72 · 2): 수평선 바다에서 솟은 세계뱀의 똬리 (미리 칠함 — 요르문간드 빛깔 · 빛나는 청록 볏)
 - rose (48 · 4): 니드호그의 썩은 꽃 (미리 칠함 — 봉오리 · 반쯤 · 활짝 · 터짐) · wing (128 × 96 · 2): 위에서 본 날개 그림자 (흰 — 물들임, 땅에 눕힘)
+- giant (64 × 96 · 2): 눈보라 너머 서리 거인의 그림자 (흰 — 물들임 · 아래로 옅어짐)
 
   cd tools && python3 -m jobvfx.bossmore --preview 폴더
 """
@@ -495,14 +496,54 @@ def wing_frames():
     return out
 
 
+# ------------------------------------------------------------------ 이미르 (태초의 빙원): 눈보라 너머의 서리 거인
+
+def giant_frames():
+    """눈보라 너머 서리 거인의 그림자 (흰 — 물들임: 서버가 옅은 얼음빛 · 반투명): 넓은 어깨 · 뿔 투구 · 오른손에 늘어뜨린 몽둥이 · 다리 둘 · 아래로 갈수록 눈안개에 옅어짐.
+    2 칸 (숨 — 어깨가 살짝 오르내림 · 눈 빛)"""
+    out = []
+    W, H = 64, 96
+    for f in range(2):
+        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        up = 1 if f else 0
+        c = (255, 255, 255, 255)
+        cx = 32
+        # 다리
+        d.polygon([(cx - 12, 60), (cx - 3, 60), (cx - 4, 94), (cx - 14, 94)], fill=c)
+        d.polygon([(cx + 3, 60), (cx + 12, 60), (cx + 14, 94), (cx + 4, 94)], fill=c)
+        # 몸 · 어깨
+        d.polygon([(cx - 18, 26 - up), (cx + 18, 26 - up), (cx + 14, 62), (cx - 14, 62)], fill=c)
+        # 팔 (오른팔 = 그림 왼쪽 · 몽둥이)
+        d.polygon([(cx - 18, 27 - up), (cx - 25, 30 - up), (cx - 27, 58), (cx - 21, 60), (cx - 16, 34)], fill=c)
+        d.polygon([(cx + 18, 27 - up), (cx + 25, 30 - up), (cx + 26, 56), (cx + 20, 58), (cx + 16, 34)], fill=c)
+        d.polygon([(cx - 27, 56), (cx - 21, 56), (cx - 18, 90), (cx - 30, 92)], fill=c)
+        # 머리 · 뿔 투구
+        d.ellipse([cx - 8, 10 - up, cx + 8, 28 - up], fill=c)
+        d.polygon([(cx - 8, 14 - up), (cx - 16, 4 - up), (cx - 12, 14 - up)], fill=c)
+        d.polygon([(cx + 8, 14 - up), (cx + 16, 4 - up), (cx + 12, 14 - up)], fill=c)
+        # 눈 (빛 — 조금 더 짙게: 물들이면 밝게 보임)
+        for ex in (cx - 4, cx + 3):
+            d.rectangle([ex, 18 - up, ex + 1, 19 - up], fill=(255, 255, 255, 255) if f else (235, 235, 235, 255))
+        a = np.asarray(im).astype(float)
+        # 아래로 갈수록 눈안개 (투명해짐)
+        y = np.arange(H)[:, None]
+        fade = np.clip(1.15 - (y / H) ** 2 * 0.9, 0.25, 1.0)
+        a[..., 3] = a[..., 3] * fade
+        a[..., 3] = np.round(a[..., 3] / 255 * 5) / 5 * 255
+        out.append(Image.fromarray(a.astype(np.uint8), "RGBA"))
+    return out
+
+
 # ------------------------------------------------------------------ 목록
 
 FRAMES = {"moon": lambda: [moon_frame()], "crow": crow_frames, "crowsit": crowsit_frames, "star": star_frames, "sun": sun_frames, "vulture": vulture_frames,
           "drop": drop_frames, "ship": ship_frames, "bubble": bubble_frames, "sea": sea_frames,
-          "noise": noise_frames, "coil": coil_frames, "rose": rose_frames, "wing": wing_frames}
+          "noise": noise_frames, "coil": coil_frames, "rose": rose_frames, "wing": wing_frames,
+          "giant": giant_frames}
 # 이름 → 미리 칠한 그림인지 (False = 흰 그림 · 서버가 물들임)
 COLORED = {"moon": False, "crow": True, "crowsit": True, "star": False, "sun": False, "vulture": True, "drop": False, "ship": True, "bubble": False,
-           "sea": False, "noise": False, "coil": True, "rose": True, "wing": False}
+           "sea": False, "noise": False, "coil": True, "rose": True, "wing": False, "giant": False}
 
 
 def sprites():
