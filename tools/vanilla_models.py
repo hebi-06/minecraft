@@ -256,6 +256,7 @@ def main():
     manifest = {"models": {}, "textures": {}}
     n_models = n_bones = n_glow = n_cubes = 0
     used_tex = set()
+    skip_glow = set()
     for gid, geo in sorted(models.items()):
         texs = tex_of.get(gid)
         if not texs:
@@ -266,7 +267,14 @@ def main():
         bones_out = {}
         names = set()
         glow_imgs = {}
+        # 2026-12-26 vanilla_glow_base (pc_bosses vglow_base — 이미르): 다른 텍스처 (균열 셋) 도 기본 텍스처의 빛 겹을 씀 — 아이템 그림 모음 (8192 × 4096) 에
+        # 상태마다 빛 텍스처를 넣지 않음 (모드 클라이언트는 상태 빛 텍스처를 그대로 씀)
+        glow_base = bool(desc.get("vanilla_glow_base"))
+        if glow_base:
+            skip_glow.update(texs[1:])
         for t in texs:
+            if glow_base and t != texs[0]:
+                continue
             gp = os.path.join(TEX_SRC, t + "_emissive.png")
             if t in emissive and os.path.exists(gp):
                 glow_imgs[t] = Image.open(gp)
@@ -348,7 +356,7 @@ def main():
         os.makedirs(OUT_TEX, exist_ok=True)
         shutil.copy(src, os.path.join(OUT_TEX, ts + ".png"))
         gp = os.path.join(TEX_SRC, t + "_emissive.png")
-        if t in emissive and os.path.exists(gp):
+        if t in emissive and os.path.exists(gp) and t not in skip_glow:
             shutil.copy(gp, os.path.join(OUT_TEX, ts + "_emissive.png"))
 
     if not args.check:

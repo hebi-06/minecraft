@@ -240,6 +240,8 @@ def install(key, cfg, rules, ents, rend, check):
         geo["description"]["vanilla_fold"] = dict(cfg["vfold"])
     if cfg.get("vglow_min"):
         geo["description"]["vanilla_glow_min"] = cfg["vglow_min"]
+    if cfg.get("vglow_base"):
+        geo["description"]["vanilla_glow_base"] = True
     src = load(os.path.join(d, f"{key}.animation.json"))["animations"]
     pre_src = f"animation.rpg.{key}."
     pre = f"animation.rpg.boss.{key}."
