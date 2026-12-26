@@ -37,7 +37,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
@@ -179,7 +179,6 @@ public final class MoreKraken implements BossMore.Add {
         AttributeInstance a = e.getAttribute(Attributes.SCALE);
         if (a != null) a.setBaseValue(scale);
         e.addTag("rpg_gone");
-        e.setInvulnerable(true);
         e.setNoGravity(true);
         e.setSilent(true);
         if (!u.dim.addFreshEntity(e)) return null;
@@ -643,11 +642,36 @@ public final class MoreKraken implements BossMore.Add {
         play(enc.dim, "ambient.weather.thunder", c, 0.8, 1.6);
     }
 
+    /** 번개 엔티티 종류 · 보이기만 하게 하는 메서드 (26.3 — 이름이 바뀌었으면 번개 없이: 피해 · 불이 나는 번개는 띄우지 않음) */
+    private static EntityType<?> boltType;
+    private static java.lang.reflect.Method visualOnly;
+    private static boolean boltTried;
+
     /** 보이기만 하는 번개 (불 · 피해 없음) */
     static void bolt(ServerLevel dim, Vec3 at) {
-        LightningBolt b = EntityType.LIGHTNING_BOLT.create(dim, EntitySpawnReason.COMMAND);
+        if (!boltTried) {
+            boltTried = true;
+            try {
+                boltType = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("lightning_bolt"));
+                Entity probe = boltType == null ? null : boltType.create(dim, EntitySpawnReason.COMMAND);
+                if (probe != null) {
+                    visualOnly = probe.getClass().getMethod("setVisualOnly", boolean.class);
+                    probe.discard();
+                }
+            } catch (ReflectiveOperationException | RuntimeException ex) {
+                visualOnly = null;
+            }
+            if (visualOnly == null) mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] kraken storm: no visual-only lightning — storm without bolts");
+        }
+        if (boltType == null || visualOnly == null) return;
+        Entity b = boltType.create(dim, EntitySpawnReason.COMMAND);
         if (b == null) return;
-        b.setVisualOnly(true);
+        try {
+            visualOnly.invoke(b, true);
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            b.discard();
+            return;
+        }
         b.snapTo(at.x, at.y, at.z, 0F, 0F);
         dim.addFreshEntity(b);
     }
