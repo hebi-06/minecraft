@@ -240,12 +240,20 @@ public final class BossMore {
             }
         }
         Obj stage = s.cfg.objOrNull("stage");
-        if (!s.phase2 && s.demo == null && Bosses.ratio(enc) <= (stage == null ? 0.5 : stage.numOr("phase", 0.5))) phase(enc, s);
+        if (!s.phase2 && s.demo == null && encRatio(enc) <= (stage == null ? 0.5 : stage.numOr("phase", 0.5))) phase(enc, s);
         try {
             s.add.tick(enc, s, now);
         } catch (RuntimeException e) {
             Mmorpg.LOG.warn("[mmorpg] boss more tick " + enc.key, e);
         }
+    }
+
+    /** 싸움의 남은 체력 비율 (여러 마리면 마리들의 평균 — 쓰러진 마리는 0) */
+    static double encRatio(Bosses.Enc enc) {
+        if (enc.units.size() <= 1 || enc.units.contains(enc)) return Bosses.ratio(enc);
+        double sum = 0;
+        for (Bosses.Unit u : enc.units) sum += Bosses.ratio(u);
+        return sum / enc.units.size();
     }
 
     static void phase(Bosses.Enc enc, State s) {

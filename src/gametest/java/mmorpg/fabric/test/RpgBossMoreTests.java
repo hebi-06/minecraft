@@ -11,7 +11,7 @@ import mmorpg.fabric.boss.BossScarecrow;
 import mmorpg.fabric.boss.Bosses;
 import mmorpg.fabric.boss.MoreScarecrow;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

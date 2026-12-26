@@ -510,6 +510,16 @@
    "loop": null,
    "from": "new"
   },
+  "skyward": {
+   "length": 1,
+   "loop": true,
+   "from": "new"
+  },
+  "spray": {
+   "length": 1.3,
+   "loop": null,
+   "from": "new"
+  },
   "hurt": {
    "length": null,
    "loop": true,

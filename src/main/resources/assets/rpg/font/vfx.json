@@ -17688,6 +17688,42 @@
    "chars": [
     "󲓹󲓺"
    ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_star.png",
+   "height": 50,
+   "ascent": 23,
+   "chars": [
+    "󲓻󲓼󲓽󲓾"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_sun.png",
+   "height": 59,
+   "ascent": 27,
+   "chars": [
+    "󲓿󲔀"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_vulture.png",
+   "height": 42,
+   "ascent": 19,
+   "chars": [
+    "󲔁󲔂󲔃󲔄"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_drop.png",
+   "height": 54,
+   "ascent": 25,
+   "chars": [
+    "󲔅󲔆"
+   ]
   }
  ]
 }

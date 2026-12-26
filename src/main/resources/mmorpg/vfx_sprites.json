@@ -17774,6 +17774,42 @@
     0.015625,
     -0.078125
    ]
+  },
+  "bm_star": {
+   "chars": "󲓻󲓼󲓽󲓾",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": false
+  },
+  "bm_sun": {
+   "chars": "󲓿󲔀",
+   "frames": 2,
+   "aspect": 1.0,
+   "colored": false,
+   "crop": [
+    0.0,
+    0.007812
+   ]
+  },
+  "bm_vulture": {
+   "chars": "󲔁󲔂󲔃󲔄",
+   "frames": 4,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.0,
+    -0.046875
+   ]
+  },
+  "bm_drop": {
+   "chars": "󲔅󲔆",
+   "frames": 2,
+   "aspect": 0.75,
+   "colored": false,
+   "crop": [
+    0.015625,
+    0.015625
+   ]
   }
  }
 }
