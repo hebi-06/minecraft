@@ -731,6 +731,7 @@ public final class BossHelMore {
                 clawHit(x, a, dir, reach, cone, dmg);
                 // 잔상: 손톱을 든 채 멈춘 헬 (영혼 빛 안개)
                 RuneMob g = HelActors.hel(x.dim, false, a, dir, tF + echo + 40 - (tA + wu));
+                Mmorpg.LOG.info("[hel] dance echo {} {} at {}", ii, g != null, a);
                 if (g != null) {
                     HelActors.hold(g, "claw_ready");
                     ghosts[ii] = g;
@@ -923,6 +924,7 @@ public final class BossHelMore {
         // 거대한 헬 (영혼 안개 속에서 솟음)
         Vec3 gAt = add(c, away, R + d.num("back"));
         RuneMob actor = HelActors.hel(u.dim, false, up(gAt, -0.6), f, total + 40);
+        Mmorpg.LOG.info("[hel] giant actor {} at {}", actor != null, gAt);
         if (actor != null) {
             actor.size(actor.scale() * d.num("scale"));
             HelActors.anim(actor, "spawn");
@@ -1925,6 +1927,7 @@ public final class BossHelMore {
                 G.crowd.add(RigActor.spawn(enc.dim, at, yaw, CROWD_LOOK));
             }
         }
+        Mmorpg.LOG.info("[hel] stage eyes at {} · crowd {}", mid, G.crowd.size());
     }
 
     /**

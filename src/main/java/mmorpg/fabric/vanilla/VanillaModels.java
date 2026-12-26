@@ -302,6 +302,10 @@ public final class VanillaModels {
             if (mmorpg.fabric.mob.TyrfingWarrior.STORY_MOBS.contains(typeId)) {
                 for (ItemDisplayElement e : bones) if (e != null) e.setDisplaySize(0F, 0F);
                 for (ItemDisplayElement e : glows) if (e != null) e.setDisplaySize(0F, 0F);
+                // 2026-12-26 멀리서도 그림 (표시 엔티티는 기본 64칸까지만): 거대한 헬의 환영 (필드 밖 R + 7 · 키 16칸) 이 반대편 가장자리 · 영상 카메라 (가운데에서 25칸) 에서
+                // 68칸 너머라 통째로 보이지 않았음 (CI 51902221462). 배우는 몇 안 되어 192칸까지
+                for (ItemDisplayElement e : bones) if (e != null) e.setViewRange(3F);
+                for (ItemDisplayElement e : glows) if (e != null) e.setViewRange(3F);
             }
             if (hit != null) {
                 resizeHit();
