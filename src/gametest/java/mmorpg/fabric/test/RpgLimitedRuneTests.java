@@ -617,15 +617,15 @@ public final class RpgLimitedRuneTests {
     }
 
     /**
-     * 2026-12-27 속이는 자의 기록 (0돌 — 8장 「아버지」 의 룬돌 · 주간 레이드 로키 20%): 과녁 하나에 거울 가면의 손톱 2.5 × 8 (16틱부터 9틱마다 — 가면이 차례로) +
-     * 깨지는 가면 14 (93틱) = 34 × P, 타격 9
+     * 2026-12-27 속이는 자의 기록 (0돌 — 8장 「아버지」 의 룬돌 · 주간 레이드 로키 20%): 과녁 하나에 거울 가면의 손톱 2.5 × 8 (16틱부터 10틱마다 — 가면이 차례로, 무적 시간 10틱과 같게 해 밀리지 않음) +
+     * 깨지는 가면 14 (100틱) = 34 × P, 타격 9
      */
     @GameTest(environment = "mmorpg:lr_trick", maxTicks = 200)
     public void trickRecord(GameTestHelper h) {
         cast(h, "trick", 0, EVEN, 2.5 * 8 + 14, 9, 140, false);
     }
 
-    /** 속이는 자의 기록 6돌: 손톱 2.75 × 12 + 깨지는 가면 20 = 53 × P (129틱), 타격 13 · 로키의 인사 (피해 없음) */
+    /** 속이는 자의 기록 6돌: 손톱 2.75 × 12 + 깨지는 가면 20 = 53 × P (140틱), 타격 13 · 로키의 인사 (피해 없음) */
     @GameTest(environment = "mmorpg:lr_trick6", maxTicks = 260)
     public void trickRecordSixStars(GameTestHelper h) {
         cast(h, "trick", 6, EVEN, 2.75 * 12 + 20, 13, 190, false);

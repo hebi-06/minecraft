@@ -179,7 +179,9 @@ public final class RpgNationMonsterTests {
         for (SideQuests.Nation n : SideQuests.NATIONS) {
             // 2026-12-19 6장 (균열 곶): 공허 해파리 · 공허 굴착자
             List<String> want = n.id().equals("thunder") ? NATION.subList(0, 3) : n.id().equals("ch5") ? List.of("void_leaper", "void_stalker")
-                    : n.id().equals("ch6") ? List.of("void_jelly", "void_borer") : NATION.subList(3, 6);
+                    : n.id().equals("ch6") ? List.of("void_jelly", "void_borer")
+                    // 2026-12-26 8장 (공허 속 무대 앞 · 대균열): 공허의 거수
+                    : n.id().equals("ch8") ? List.of("void_behemoth") : NATION.subList(3, 6);
             for (SideQuests.NationStep st : n.steps()) {
                 if (st.goal().equals("kill") || st.goal().equals("collect")) h.assertTrue(want.contains(st.what()), n.id() + " step " + st.title() + " → " + st.what());
             }
