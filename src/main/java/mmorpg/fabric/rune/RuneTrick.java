@@ -157,7 +157,7 @@ final class RuneTrick {
                     giant[0] = null;
                 }
                 if (giant[0] == null) return;
-                giant[0].setInvulnerable(true);
+                giant[0].setNoAi(true);
                 giant[0].playAnimation("animation.rpg.prop.loki_mirror.appear", "rpg_atk", "0");
                 level.sendParticles(ParticleTypes.REVERSE_PORTAL, behind.x, behind.y + 10, behind.z, 120, 3, 8, 3, 0.2);
                 SkillFx.play(level, "entity.illusioner.cast_spell", behind, 0.6, 1.2);

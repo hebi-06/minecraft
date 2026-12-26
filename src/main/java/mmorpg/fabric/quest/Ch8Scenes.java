@@ -340,7 +340,7 @@ public final class Ch8Scenes {
         }
         BedrockMob L = loki;
         if (L != null) {
-            L.setInvulnerable(true);
+            L.setNoAi(true);
             L.setInvisible(true);
             BossKit.teleport(L, c.add(0, lokiY, 0), c.add(0, lokiY, 10));
         }
@@ -486,7 +486,7 @@ public final class Ch8Scenes {
         RuneKit.rfx2(level, "rift", at.add(0, 3, 0), Opt.of("dir", new Vec3(0, 1, 0), "size", 3.0, "life", 1.0, "grow", 0.5, "alpha", 0.95, "fade", 0.35), PINK, LIGHT);
         BossKit.play(level, "block.glass.break", at, 0.7, 1.0);
         if (L != null) {
-            L.setInvulnerable(true);
+            L.setNoAi(true);
             L.playAnimation(anim + "appear", "rpg_atk", "0");
             Vec3 face = p.position();
             for (int t = 20; t <= 80; t += 2) {

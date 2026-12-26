@@ -1273,7 +1273,7 @@ public final class BossLoki implements BossModule {
             Vec3 at = c.add(side.scale(k * R / 2.0));
             float yaw = (float) Math.atan2(side.z, side.x);
             org.joml.Quaternionf rot = new org.joml.Quaternionf().rotateY(-yaw);
-            Display.BlockDisplay d = FxDisplays.block(u.dim, at, Blocks.RED_WOOL.defaultBlockState(), FxDisplays.of(Vec3.ZERO, rot, R / 2.0 + 0.2, I.num("wall") + 4, 0.3),
+            Display.BlockDisplay d = FxDisplays.block(u.dim, at, mmorpg.fabric.quest.Theater.state("red_wool", Blocks.NETHER_WART_BLOCK), FxDisplays.of(Vec3.ZERO, rot, R / 2.0 + 0.2, I.num("wall") + 4, 0.3),
                     life, FxDisplays.light(10, 15));
             if (d != null) it.curtain.add(d);
         }
