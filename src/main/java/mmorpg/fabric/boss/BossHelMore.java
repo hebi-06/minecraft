@@ -2037,7 +2037,7 @@ public final class BossHelMore {
         State S = st(u);
         Vec3 c = u.center;
         int fy = (int) Math.floor(c.y) - 1;
-        BlockState glass = Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
+        BlockState glass = ArenaBlocks.state("minecraft:light_blue_stained_glass", null);
         BlockState ice = Blocks.BLUE_ICE.defaultBlockState();
         BlockState lamp = Blocks.SEA_LANTERN.defaultBlockState();
         for (int k = 0; k < 8; k++) {
