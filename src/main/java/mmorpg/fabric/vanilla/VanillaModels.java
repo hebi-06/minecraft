@@ -233,6 +233,12 @@ public final class VanillaModels {
         return h != null && h.contains(viewer.getUUID());
     }
 
+    /** 시험 (RpgNetTests): 가짜 플레이어는 청크를 받지 않아 몹과 짝을 맺지 않음 → 뼈를 보기 시작하게. 보기 시작했는지 */
+    public static boolean watch(Entity mob, ServerPlayer sp) {
+        MobModel m = MODELS.get(mob);
+        return m != null && (m.getWatchingPlayers().contains(sp.connection) || m.startWatching(sp.connection));
+    }
+
     static void attach(BedrockMob mob) {
         if (MODELS.containsKey(mob)) return;
         Look look = LOOKS.get(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString());

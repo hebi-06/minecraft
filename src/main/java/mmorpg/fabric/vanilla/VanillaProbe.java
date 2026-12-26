@@ -1903,6 +1903,29 @@ final class VanillaProbe {
             }
             case 5106 -> {
                 clearBarMobs();
+                next(p, 5801, 15);
+            }
+            case 5801 -> { // 2026-12-26 통신: 사냥터 한 무리 (14마리 · 5 ~ 31칸) 곁에서 예전처럼 / 아껴서 — 진짜 연결의 초당 KB ([net] 줄)
+                run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 15");
+                for (int i = 0; i < 14; i++) {
+                    net.minecraft.world.entity.Entity m = Monsters.spawnAt(level, i % 2 == 0 ? "draugr" : "boar", new Vec3(-4 + (i % 5) * 2.0, y, 5.5 + i * 2.0), 180F);
+                    if (m instanceof net.minecraft.world.entity.Mob mob) mob.setNoAi(true);
+                    if (m != null) SPAWNED.add(m);
+                }
+                next(p, 5802, 60);
+            }
+            case 5802 -> {
+                mmorpg.fabric.NetMeter.saver(false);
+                mmorpg.fabric.NetMeter.start(200, l -> {});
+                next(p, 5803, 220);
+            }
+            case 5803 -> {
+                mmorpg.fabric.NetMeter.saver(true);
+                mmorpg.fabric.NetMeter.start(200, l -> {});
+                next(p, 5804, 220);
+            }
+            case 5804 -> {
+                say(p, "shot 24_hunt_saver");
                 next(p, 57, 15);
             }
             default -> {

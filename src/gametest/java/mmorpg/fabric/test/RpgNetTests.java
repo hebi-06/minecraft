@@ -28,6 +28,7 @@ public final class RpgNetTests {
         for (int i = 0; i < 14; i++) mobs.add(RpgMonsterTests.monster(h, kinds[i % 2], 1.5 + (i % 3) * 2, 2, 5.5 + i * 2, false));
         long[] n = new long[2];
         h.runAfterDelay(40, () -> {
+            for (RpgMonster m : mobs) h.assertTrue(mmorpg.fabric.vanilla.VanillaModels.watch(m, sp), "watching " + m);
             NetMeter.saver(false);
             NetMeter.start(100000, s -> {});
         });
