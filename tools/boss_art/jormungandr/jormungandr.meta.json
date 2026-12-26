@@ -589,6 +589,16 @@
    "length": 5.3,
    "loop": null,
    "from": "new"
+  },
+  "tower": {
+   "length": 2.4,
+   "loop": "hold_on_last_frame",
+   "from": "new"
+  },
+  "fall": {
+   "length": 1.8,
+   "loop": null,
+   "from": "new"
   }
  }
 }

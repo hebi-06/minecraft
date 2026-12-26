@@ -17838,6 +17838,16 @@
    "frames": 3,
    "aspect": 2.0,
    "colored": false
+  },
+  "bm_coil": {
+   "chars": "󲔐󲔑",
+   "frames": 2,
+   "aspect": 1.7778,
+   "colored": true,
+   "crop": [
+    0.006076,
+    -0.0
+   ]
   }
  }
 }

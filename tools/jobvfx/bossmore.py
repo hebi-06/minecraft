@@ -8,6 +8,7 @@
   drop (48 × 64 · 2): 머리 위 독 방울 표식 (흰 — 물들임: 사막 노랑 · 바위 붉음)
 - ship (96 × 72 · 2): 폭풍 너머 유령선 (미리 칠함) · bubble (32 · 2): 공기 방울 (흰 — 물들임) · sea (128 · 2): 차오른 바다의 물낯 (흰 — 물들임, 필드에 눕힘)
 - noise (64 × 32 · 3): 웜이 듣는 사람 머리 위 소리 표식 ((( • )) — 흰, 물들임)
+- coil (128 × 72 · 2): 수평선 바다에서 솟은 세계뱀의 똬리 (미리 칠함 — 요르문간드 빛깔 · 빛나는 청록 볏)
 
   cd tools && python3 -m jobvfx.bossmore --preview 폴더
 """
@@ -357,14 +358,69 @@ def noise_frames():
     return out
 
 
+# ------------------------------------------------------------------ 요르문간드 (뱀의 섬): 수평선의 똬리
+
+def coil_frames():
+    """수평선 바다에서 솟은 세계뱀의 똬리 (미리 칠함 — 요르문간드 모델과 같은 빛깔): 반원 아치 몸 (검푸른 비늘 · 비늘 줄 · 안쪽 모래빛 배) · 바깥 등의 빛나는 청록 볏 가시 ·
+    양옆 발광점 · 물에 잠긴 밑동의 물거품. 2 칸 (볏 빛이 흐름)"""
+    out = []
+    W, H = 128, 72
+    y, x = np.mgrid[0:H, 0:W].astype(float)
+    cx, cy = (W - 1) / 2, 66.0
+    r = np.hypot(x - cx, y - cy)
+    th = np.arctan2(cy - y, x - cx)  # 0 = 오른쪽 · π/2 = 위
+    R1, R0 = 50.0, 33.0
+    body = (r <= R1) & (r >= R0) & (y <= cy)
+    for f in range(2):
+        img = np.zeros((H, W, 4))
+        t = (r - R0) / (R1 - R0)  # 0 = 안 (배) · 1 = 바깥 (등)
+        base = np.array([0.12, 0.36, 0.36])
+        scale_row = (np.floor(th / 0.11) + np.floor(t * 5)) % 2
+        col = base[None, None, :] * (0.8 + 0.25 * scale_row[..., None]) * (0.75 + 0.35 * t[..., None])
+        belly = t < 0.22
+        col = np.where(belly[..., None], np.array([0.78, 0.66, 0.42])[None, None, :] * (0.85 + 0.15 * scale_row[..., None]), col)
+        rim = (np.abs(r - R1) < 1.2) | (np.abs(r - R0) < 1.0)
+        col = np.where(rim[..., None], col * 0.55, col)
+        # 발광점 (등 쪽 줄)
+        dots = (np.abs(t - 0.62) < 0.07) & ((np.floor(th / 0.16) % 3) == f % 3)
+        col = np.where(dots[..., None], np.array([0.6, 1.0, 0.95])[None, None, :], col)
+        img[..., :3] = np.where(body[..., None], col, 0)
+        img[..., 3] = body * 1.0
+        # 볏 가시 (바깥 등 — 빛나는 청록)
+        for k in range(15):
+            a = 0.12 + k * (math.pi - 0.24) / 14
+            ln = 7 + 3 * ((k + f) % 2)
+            for j in range(int(ln)):
+                rr = R1 + j
+                xx = int(round(cx + math.cos(a + 0.05 * j / ln) * rr))
+                yy = int(round(cy - math.sin(a + 0.05 * j / ln) * rr))
+                if 0 <= xx < W and 0 <= yy < H:
+                    w = 1 if j > ln * 0.5 else 2
+                    for dx in range(-w + 1, w):
+                        if 0 <= xx + dx < W:
+                            g = 0.75 + 0.25 * (j / ln)
+                            img[yy, xx + dx, :3] = [0.45 * g, 1.0 * g, 0.95 * g] if (k + f) % 3 else [0.8, 1.0, 1.0]
+                            img[yy, xx + dx, 3] = 1.0
+        # 물에 잠긴 밑동의 물거품
+        for k in range(30):
+            fx0 = 6 + k * 4 + (f * 2)
+            fy0 = H - 8 + (k % 3)
+            yy0, xx0 = np.ogrid[0:H, 0:W]
+            m = ((xx0 - fx0) ** 2 / 9.0 + (yy0 - fy0) ** 2 / 4.0) <= 1
+            img[m] = [0.85, 0.97, 0.95, 0.85]
+        img = np.round(img * 8) / 8
+        out.append(Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA"))
+    return out
+
+
 # ------------------------------------------------------------------ 목록
 
 FRAMES = {"moon": lambda: [moon_frame()], "crow": crow_frames, "crowsit": crowsit_frames, "star": star_frames, "sun": sun_frames, "vulture": vulture_frames,
           "drop": drop_frames, "ship": ship_frames, "bubble": bubble_frames, "sea": sea_frames,
-          "noise": noise_frames}
+          "noise": noise_frames, "coil": coil_frames}
 # 이름 → 미리 칠한 그림인지 (False = 흰 그림 · 서버가 물들임)
 COLORED = {"moon": False, "crow": True, "crowsit": True, "star": False, "sun": False, "vulture": True, "drop": False, "ship": True, "bubble": False,
-           "sea": False, "noise": False}
+           "sea": False, "noise": False, "coil": True}
 
 
 def sprites():

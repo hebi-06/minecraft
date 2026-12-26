@@ -5412,6 +5412,56 @@
         "swing": "mob.cat.hiss",
         "hit": "mob.ravager.bite",
         "death": "mob.enderdragon.death"
+      },
+      "more": {
+        "fall": {
+          "every": [
+            820,
+            940
+          ],
+          "first": 520,
+          "windup": 45,
+          "windup2": 34,
+          "speed": 3,
+          "width": 8,
+          "damage": 36,
+          "knock": 0.8,
+          "silence": 40,
+          "pool": 80,
+          "poolEvery": 10,
+          "poolDamage": 8,
+          "poison": 40,
+          "swim": 50
+        },
+        "chains": {
+          "every": [
+            700,
+            820
+          ],
+          "first": 300,
+          "spit": 22,
+          "time": 150,
+          "time2": 120,
+          "snap": 15,
+          "snap2": 18,
+          "tick": 6,
+          "cross": 14,
+          "burst": 40,
+          "burstR": 3.2,
+          "poison": 60,
+          "tug2": 0.22
+        },
+        "stage": {
+          "phase": 0.5,
+          "sky": 13200,
+          "sky2": 14600,
+          "coils": 5,
+          "coilDist": 58,
+          "coilDist2": 46,
+          "coilSize": 26,
+          "coilSize2": 32,
+          "coilY": -1.5
+        }
       }
     },
     "nidhogg": {

@@ -1552,6 +1552,21 @@ export const BOSSES = {
       stone: [8, 12], bright: [1, 1, 0.4], scroll: [0, 1, 0.3], ore: [3, 5],
     },
     sounds: { summon: "mob.elderguardian.curse", roar: "mob.enderdragon.growl", swing: "mob.cat.hiss", hit: "mob.ravager.bite", death: "mob.enderdragon.death" },
+    // 2026-12-26 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — boss.BossMore · MoreJormungandr):
+    // - 세계뱀의 낙하 (fall — 필드를 덮는 큰 광역기): 해자에서 몸을 높이 세움 (새 동작 tower) → windup 틱 (2페이즈 둘째는 windup2) 동안 섬을 가로지르는 붉은 띠 (폭 width) →
+    //   쓰러짐 (새 동작 fall — 머리가 띠를 따라 speed 칸/틱): 지나간 자리 damage + 옆으로 knock + 침묵 silence → 띠에 독 웅덩이 pool 틱 (poolEvery 틱마다 poolDamage + 독 poison).
+    //   2페이즈: 해자로 돌아가 swim 틱 헤엄친 뒤 한 번 더 (섬 가운데에서 비켜난 띠)
+    // - 독니의 사슬 (chains — 규칙 있는 기믹): 독을 토함 (spew, spit 틱) → 둘레 각으로 맞은편 사람끼리 독 사슬 (홀수면 남은 한 사람은 머리와). snap 칸 (2페이즈 snap2) 넘게
+    //   떨어지면 끊어짐. 묶인 동안 1초마다 tick 피해 · 사슬을 가로지르는 다른 사람 cross 피해 + 독 · time 틱 (time2) 이 지나면 두 끝이 터짐 (burstR 칸 안 burst + 독 poison).
+    //   2페이즈: 사슬이 0.5초마다 서로를 tug2 만큼 끌어당김
+    // - 싸움터 (stage): 해 질 녘 (sky — 2페이즈 sky2) · 수평선 coilDist 칸 바다에서 솟았다 잠기는 세계뱀의 똬리 coils 개 (크기 coilSize · 높이 coilY) · 해자 위 독 안개.
+    //   체력 phase 아래: 더 어두운 하늘 · 똬리가 크게 다가옴 (coilDist2 · coilSize2) · 독비
+    more: {
+      fall: { every: [820, 940], first: 520, windup: 45, windup2: 34, speed: 3.0, width: 8, damage: 36, knock: 0.8, silence: 40, pool: 80, poolEvery: 10,
+        poolDamage: 8, poison: 40, swim: 50 },
+      chains: { every: [700, 820], first: 300, spit: 22, time: 150, time2: 120, snap: 15, snap2: 18, tick: 6, cross: 14, burst: 40, burstR: 3.2, poison: 60, tug2: 0.22 },
+      stage: { phase: 0.5, sky: 13200, sky2: 14600, coils: 5, coilDist: 58, coilDist2: 46, coilSize: 26, coilSize2: 32, coilY: -1.5 },
+    },
   },
   // 니드호그 (v2.3.0, Lv.38): 세계수의 뿌리 방에서 뿌리를 갉는 흑룡. 스크립트가 걷고 날게 함 (drive: 모듈이 매 틱 옮김, 몸 전체가 돎)
   // - 물어뜯기 (평타, 머리 앞) · 꼬리 후려치기 (등 뒤에 사람이 있을 때)

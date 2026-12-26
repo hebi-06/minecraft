@@ -7,12 +7,14 @@ import mmorpg.fabric.RpgPlayers;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.boss.Arena;
 import mmorpg.fabric.boss.BossMore;
+import mmorpg.fabric.boss.BossJormungandr;
 import mmorpg.fabric.boss.BossKraken;
 import mmorpg.fabric.boss.BossRain;
 import mmorpg.fabric.boss.BossScarecrow;
 import mmorpg.fabric.boss.BossScorpions;
 import mmorpg.fabric.boss.BossWorm;
 import mmorpg.fabric.boss.Bosses;
+import mmorpg.fabric.boss.MoreJormungandr;
 import mmorpg.fabric.boss.MoreKraken;
 import mmorpg.fabric.boss.MoreScarecrow;
 import mmorpg.fabric.boss.MoreScorpions;
@@ -621,6 +623,144 @@ public class RpgBossMoreTests {
             h.assertTrue(MoreWorm.bigStage(enc), "stage 2 at half hp");
             h.assertTrue(MoreWorm.farWorms(enc) >= 1, "giant worms breach far away (" + MoreWorm.farWorms(enc) + ")");
             LOG.info("[more-test] OK worm stage: dusty sky · far worms breach · stage 2 at half hp");
+            RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    // ------------------------------------------------------------ 요르문간드
+
+    static void quietJorm(Bosses.Enc enc) {
+        BossJormungandr.M m = BossJormungandr.mem(enc);
+        if (m != null) {
+            m.next.replaceAll((k, v) -> FAR);
+            m.ringDone.add(0.5);
+            m.ringDone.add(0.2);
+        }
+        enc.farAt = FAR;
+        enc.meleeAt = FAR;
+        enc.cast = null;
+        BossMore.hush(enc);
+    }
+
+    /** 세계뱀의 낙하: 띠 위에 선 사람은 맞고 · 띠 밖은 무사 · 띠에 남은 독 웅덩이는 다치게 함 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 300)
+    public void jormFallLane(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "jormungandr", 11, 30, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        ServerPlayer p3 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3);
+        RpgNidhoggTests.put(p1, a, 0, 6);
+        RpgNidhoggTests.put(p2, a, 0, -6);
+        RpgNidhoggTests.put(p3, a, 6, 0);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("jormungandr").obj("fall");
+        Vec3 c = Arena.arenaCenter(a);
+        float[] hp = new float[3];
+        h.runAfterDelay(70, () -> {
+            quietJorm(enc);
+            long t0 = Tasks.now();
+            int dur = BossMore.force(enc, "fall");
+            h.assertTrue(dur > 0, "fall starts (" + dur + ")");
+            List<double[]> lanes = MoreJormungandr.lanes(enc);
+            h.assertTrue(lanes.size() == 1, "one lane (" + lanes.size() + ")");
+            double[] L = lanes.get(0);
+            double len = Math.hypot(L[2] - L[0], L[3] - L[1]);
+            double ux = (L[2] - L[0]) / len;
+            double uz = (L[3] - L[1]) / len;
+            Vec3 mid = new Vec3(L[0] + ux * len * 0.5, c.y, L[1] + uz * len * 0.5);
+            double off = d.num("width") / 2 + 4.5;
+            hp[0] = ready(p1, a, mid.x - c.x, mid.z - c.z);
+            hp[1] = ready(p2, a, mid.x - c.x - uz * off, mid.z - c.z + ux * off);
+            RpgNidhoggTests.put(p3, a, mid.x - c.x + uz * off, mid.z - c.z - ux * off);
+            long end = MoreJormungandr.fallEnd(enc) - t0;
+            h.runAfterDelay((int) end - 1, () -> {
+                RpgMonsterTests.near(h, hp[0] - p1.getHealth(), RpgMonsterTests.scaled(h, d.num("damage")), 1e-3, "the falling serpent hits the one on the lane");
+                h.assertTrue(p2.getHealth() == hp[1], "off the lane: safe (" + (hp[1] - p2.getHealth()) + ")");
+            });
+            h.runAfterDelay((int) end + 1, () -> hp[2] = ready(p3, a, mid.x - c.x + ux * 3, mid.z - c.z + uz * 3));
+            h.runAfterDelay((int) end + 13, () -> {
+                h.assertTrue(hp[2] - p3.getHealth() >= RpgMonsterTests.scaled(h, d.num("poolDamage")) - 1e-3, "the venom pool on the lane hurts (" + (hp[2] - p3.getHealth()) + ")");
+                h.assertTrue(p2.getHealth() == hp[1], "off the lane: still safe");
+                LOG.info("[more-test] OK jormungandr fall: lane {} · off the lane safe · venom pool", d.num("damage"));
+                RpgNidhoggTests.finish(h, level, a, hold, p1, p2, p3);
+            });
+        });
+    }
+
+    /** 독니의 사슬: 멀리 떨어지면 끊어짐 · 사슬을 가로지르면 다침 · 끊지 못한 사슬은 두 끝이 터짐 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 320)
+    public void jormChainsSnap(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "jormungandr", 12, 30, hold);
+        ServerPlayer p1 = fighter(h);
+        ServerPlayer p2 = fighter(h);
+        ServerPlayer p3 = fighter(h);
+        ServerPlayer p4 = fighter(h);
+        mmorpg.fabric.party.Parties.testParty(p1, p2, p3, p4);
+        RpgNidhoggTests.put(p1, a, 5, 0);
+        RpgNidhoggTests.put(p2, a, 0, 5);
+        RpgNidhoggTests.put(p3, a, -5, 0);
+        RpgNidhoggTests.put(p4, a, 0, -5);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        Obj d = more("jormungandr").obj("chains");
+        int spit = (int) d.num("spit");
+        int time = (int) d.num("time");
+        float[] hp = new float[4];
+        h.runAfterDelay(70, () -> {
+            quietJorm(enc);
+            hp[0] = ready(p1, a, 5, 0);
+            hp[1] = ready(p2, a, 0, 5);
+            hp[2] = ready(p3, a, -5, 0);
+            hp[3] = ready(p4, a, 0, -5);
+            int dur = BossMore.force(enc, "chains");
+            h.assertTrue(dur > 0, "chains start (" + dur + ")");
+        });
+        h.runAfterDelay(70 + spit + 2, () -> {
+            h.assertTrue(MoreJormungandr.links(enc) == 2, "two chains for four (" + MoreJormungandr.links(enc) + ")");
+            // p1 · p3 (맞은편끼리) 는 멀리 떨어짐 — p2 · p4 는 그대로
+            RpgNidhoggTests.put(p1, a, 11, 0);
+            RpgNidhoggTests.put(p3, a, -11, 0);
+        });
+        h.runAfterDelay(70 + spit + 6, () -> {
+            h.assertTrue(MoreJormungandr.breaks(enc) == 1, "far apart: the chain snaps (" + MoreJormungandr.breaks(enc) + ")");
+            hp[0] = ready(p1, a, 0.3, 0);
+        });
+        h.runAfterDelay(70 + spit + 10, () -> h.assertTrue(hp[0] - p1.getHealth() >= RpgMonsterTests.scaled(h, d.num("cross")) - 1e-3,
+                "crossing another chain hurts (" + (hp[0] - p1.getHealth()) + ")"));
+        h.runAfterDelay(70 + spit + 12, () -> {
+            RpgNidhoggTests.put(p1, a, 12, 12);
+            hp[1] = p2.getHealth();
+        });
+        h.runAfterDelay(70 + spit + time + 3, () -> {
+            h.assertTrue(MoreJormungandr.bursts(enc) == 1, "the unbroken chain bursts (" + MoreJormungandr.bursts(enc) + ")");
+            h.assertTrue(hp[1] - p2.getHealth() >= RpgMonsterTests.scaled(h, d.num("burst")) - 1e-3, "its ends are hit (" + (hp[1] - p2.getHealth()) + ")");
+            LOG.info("[more-test] OK jormungandr chains: far apart snaps · crossing hurts · unbroken bursts {}", d.num("burst"));
+            RpgNidhoggTests.finish(h, level, a, hold, p1, p2, p3, p4);
+        });
+    }
+
+    /** 싸움터: 수평선의 똬리 → 체력 절반 아래 2단계 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 220)
+    public void jormStageCoils(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, "jormungandr", 13, 30, hold);
+        ServerPlayer p1 = fighter(h);
+        RpgNidhoggTests.put(p1, a, 0, 6);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.runAfterDelay(80, () -> {
+            quietJorm(enc);
+            h.assertTrue(MoreJormungandr.coilsUp(enc) >= 1, "serpent coils rise on the horizon (" + MoreJormungandr.coilsUp(enc) + ")");
+            h.assertTrue(mmorpg.fabric.boss.BossSky.showing(p1), "sunset sky for the fighter");
+            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.45F);
+        });
+        h.runAfterDelay(160, () -> {
+            h.assertTrue(MoreJormungandr.bigStage(enc), "stage 2 at half hp");
+            LOG.info("[more-test] OK jormungandr stage: coils on the horizon · sunset · stage 2 at half hp");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }
