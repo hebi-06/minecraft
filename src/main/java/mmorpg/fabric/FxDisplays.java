@@ -79,6 +79,34 @@ public final class FxDisplays {
         return add(level, d, at, t, life, light) ? d : null;
     }
 
+    /**
+     * 2026-12-27 글자 하나 (로키 칼날 카드 · 협동 기믹의 수 표시): at = 글자 가운데 아래 · 변환 t (크기) · background = ARGB 바탕 (0 = 없음) ·
+     * bb = 돌아보기 (CENTER = 늘 보는 사람 쪽 · VERTICAL = 세로축만) · seeThrough = 블록 · 몸에 가리지 않음. 밝기는 늘 최대. 옮길 때는 {@link #glide}
+     */
+    public static Display.TextDisplay text(ServerLevel level, Vec3 at, net.minecraft.network.chat.Component msg, Transformation t, int life, int background,
+            Display.BillboardConstraints bb, boolean seeThrough) {
+        if (ACTIVE.size() >= MAX) return null;
+        Display.TextDisplay d = EntityTypes.TEXT_DISPLAY.create(level, EntitySpawnReason.TRIGGERED);
+        if (d == null) return null;
+        d.setText(msg);
+        d.setBillboardConstraints(bb);
+        d.setBackgroundColor(background);
+        d.setFlags((byte) (seeThrough ? Display.TextDisplay.FLAG_SEE_THROUGH : 0));
+        return add(level, d, at, t, life, Brightness.FULL_BRIGHT) ? d : null;
+    }
+
+    /** 글자 바꾸기 */
+    public static void retext(Display.TextDisplay d, net.minecraft.network.chat.Component msg) {
+        if (d != null && !d.isRemoved()) d.setText(msg);
+    }
+
+    /** 자리 옮기기 (ticks 틱 동안 클라이언트 보간 — 매 틱 옮기면 1) */
+    public static void glide(Display d, Vec3 to, int ticks) {
+        if (d == null || d.isRemoved()) return;
+        d.setPosRotInterpolationDuration(Math.max(0, ticks));
+        d.setPos(to.x, to.y, to.z);
+    }
+
     private static boolean add(ServerLevel level, Display d, Vec3 at, Transformation t, int life, Brightness light) {
         d.setTransformation(t);
         if (light != null) d.setBrightnessOverride(light);

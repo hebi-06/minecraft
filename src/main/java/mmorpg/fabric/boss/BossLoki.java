@@ -98,9 +98,18 @@ public final class BossLoki implements BossModule {
     static final DustParticleOptions BLUE_DUST = new DustParticleOptions(0x5294FF, 1.5F);
     static final DustParticleOptions WHITE_DUST = new DustParticleOptions(0xFFFFFF, 1.5F);
     static final DustParticleOptions GOLD_DUST = new DustParticleOptions(0xFFD66B, 1.3F);
+    /** 짝 가면 (멀리서도 보이게 크게) */
+    static final DustParticleOptions MASK_RED = new DustParticleOptions(0xFF3344, 2.3F);
+    static final DustParticleOptions MASK_BLUE = new DustParticleOptions(0x4F8CFF, 2.3F);
+    static final DustParticleOptions MASK_WHITE = new DustParticleOptions(0xFFFFFF, 2.0F);
 
-    /** 시험 · 영상: 다음 pick 에서 이 패턴 (claw · tongue · stage · prophecy · masque · serpent · helgate · faces · spot · masks · chandelier · interlude · awaken · curtain) */
+    /**
+     * 시험 · 영상: 다음 pick 에서 이 패턴 (claw · tongue · stage · prophecy · masque · serpent · helgate · faces · spot · masks · chandelier · interlude · awaken · curtain ·
+     * 3판 cards · sleipnir · naglfar · saw · mistletoe · bowl · net · ragnarok)
+     */
     public static String forceNext;
+    /** 영상 boss:loki:more (2 · 3페이즈 차례 DEMO_MORE) — VanillaProbe 가 세움 */
+    public static volatile boolean demoMore;
 
     private final String key;
 
@@ -164,6 +173,8 @@ public final class BossLoki implements BossModule {
         public boolean ending;
         /** 영상 (Bosses.filmDemo): 남은 패턴 차례 */
         public java.util.ArrayDeque<String> demo;
+        /** 2026-12-27 3판: 새 패턴 · 새 협동 · 3페이즈 ({@link LokiActs}) */
+        public final LokiActs.S acts = new LokiActs.S();
     }
 
     /** 몸: 바닥 자리 (x, z) · 방향 yaw (라디안 — +x 에서 +z 쪽) · 돌아볼 쪽 want · 떠서 다가옴 무게 */
@@ -195,12 +206,16 @@ public final class BossLoki implements BossModule {
         public final List<Vec3> circles = new ArrayList<>();
         public long until;
         public final List<Display.BlockDisplay> lamps = new ArrayList<>();
+        /** 원마다 위의 자리 표시 (○ 빈 · ● 한 명 · ✖ 둘 이상) */
+        public final List<Display.TextDisplay> marks = new ArrayList<>();
     }
 
     /** 짝 가면: 사람 → 색 (0 붉은 · 1 푸른 · 2 흰) · 끝 틱 */
     public static final class Masks {
         public final Map<UUID, Integer> color = new HashMap<>();
         public long until;
+        /** 머리 위 큰 가면 표시 (◆ — 색) */
+        public final Map<UUID, Display.TextDisplay> tags = new HashMap<>();
     }
 
     /** 떨어지는 샹들리에: 자리 · 끝 틱 · 그림 */
@@ -209,6 +224,8 @@ public final class BossLoki implements BossModule {
         public long t0;
         public long until;
         public final List<Display.BlockDisplay> parts = new ArrayList<>();
+        /** 원 위의 인원 점 (● 안에 선 사람 · ○ 모자란 자리) */
+        public Display.TextDisplay pips;
     }
 
     /** 막간극: 끝 틱 · 무대 뒤로 간 사람 · 줄 · 막 그림 · 가르는 줄 (z 방향 — 무대 가운데를 지나는 동서 줄의 북쪽이 뒤) */
@@ -219,6 +236,8 @@ public final class BossLoki implements BossModule {
         public final List<Display.BlockDisplay> curtain = new ArrayList<>();
         public Vec3 axis;
         public Vec3 normal;
+        /** 막 위의 남은 줄 수 (✂ n) */
+        public Display.TextDisplay count;
     }
 
     public static M mem(Bosses.Unit u) {
@@ -714,12 +733,14 @@ public final class BossLoki implements BossModule {
     /** 진짜를 보는 눈: 그 사람 머리 위에 분홍 눈 (모두에게 보임 — 누가 보는지 알게) */
     static void seerMark(Bosses.Unit u, ServerPlayer seer, int ticks) {
         UUID id = seer.getUUID();
-        for (int t = 0; t < ticks; t += 4) {
+        // 2026-12-27 머리 위 큰 눈 (◉ — 모두에게 보임: 누가 보는지 알게) · 보는 사람에게만 진짜 쪽 분홍 빛줄기 (masqueTick · LokiFaces)
+        Display.TextDisplay eye = LokiActs.label(u.dim, seer.position().add(0, 3.0, 0), "§d§l◉", 3.6, ticks + 10);
+        for (int t = 0; t < ticks; t += 2) {
             Tasks.later(t, () -> {
                 ServerPlayer p = u.dim.getServer().getPlayerList().getPlayer(id);
                 if (p == null || p.isRemoved()) return;
-                u.dim.sendParticles(PINK_DUST, p.getX(), p.getY() + 2.6, p.getZ(), 3, 0.18, 0.05, 0.18, 0);
-                u.dim.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 2.7, p.getZ(), 1, 0.05, 0.05, 0.05, 0);
+                FxDisplays.glide(eye, p.position().add(0, 3.0, 0), 1);
+                u.dim.sendParticles(PINK_DUST, p.getX(), p.getY() + 2.6, p.getZ(), 2, 0.18, 0.05, 0.18, 0);
             });
         }
         BossKit.hintFace(seer, "§d§l진짜를 보는 눈 §f— 진짜의 발밑에 갈고리 그림자", Opt.of("dist", 2.4, "up", 0.45));
@@ -735,6 +756,7 @@ public final class BossLoki implements BossModule {
             for (ServerPlayer p : BossKit.audience(u)) {
                 boolean sees = q.seers == null || q.seers.contains(p.getUUID());
                 Vec3 at = feetOf(u);
+                if (sees && q.seers != null) LokiActs.dustLineFor(p, p.getEyePosition().add(0, -0.4, 0), up(at, 6), PINK_DUST, 1.3);
                 if (sees) {
                     for (int i = 0; i < 4; i++) {
                         double s = (i - 1.5) * 1.0;
@@ -993,6 +1015,8 @@ public final class BossLoki implements BossModule {
         int n = Math.max(1, alive.size());
         int time = (int) S.num("time");
         double ring = arenaRadius(u) * S.num("ring");
+        // 3페이즈 (불타는 무대): 원이 불 밖에 놓이지 않게
+        ring = Math.min(ring, LokiActs.safeRadius(u) - S.num("radius") - 1.5);
         double a0 = random() * TAU;
         Spot sp = new Spot();
         sp.until = now + time;
@@ -1006,11 +1030,24 @@ public final class BossLoki implements BossModule {
         // 2026-12-27 어둠 효과 (DARKNESS) 는 뺌 — CI 51975211486 영상에서 화면 전체가 4초 동안 까맣게 되어 조명 원이 보이지 않았음.
         // 대신 무대 위에 먹빛 연기가 깔리고 조명 원만 밝게 (아래 spotTick)
         u.dim.sendParticles(ParticleTypes.SQUID_INK, u.center.x, u.center.y + 1.2, u.center.z, 160, arenaRadius(u) * 0.45, 0.6, arenaRadius(u) * 0.45, 0.02);
-        // 조명 등 (원 위 높이 14 — 빛나는 블록 표시)
+        // 조명 등 (원 위 높이 lamp — 빛나는 블록 표시) · 2026-12-27 빛 원뿔 (흰 유리 넷을 아래로 넓게 — 멀리서도 원이 어디인지) · 원 위 자리 표시
+        double lampH = S.numOr("lamp", 14);
+        double cr = S.num("radius");
+        net.minecraft.world.level.block.state.BlockState glass = mmorpg.fabric.quest.Theater.state("white_stained_glass", Blocks.GLASS);
         for (Vec3 c : sp.circles) {
-            Display.BlockDisplay lamp = FxDisplays.block(u.dim, up(c, 14), Blocks.SHROOMLIGHT.defaultBlockState(),
-                    FxDisplays.of(new Vec3(-0.6, -0.6, -0.6), new org.joml.Quaternionf(), 1.2), time + 30, FxDisplays.light(15, 15));
+            Display.BlockDisplay lamp = FxDisplays.block(u.dim, up(c, lampH), Blocks.SHROOMLIGHT.defaultBlockState(),
+                    FxDisplays.of(new Vec3(-0.8, -0.8, -0.8), new org.joml.Quaternionf(), 1.6), time + 30, FxDisplays.light(15, 15));
             if (lamp != null) sp.lamps.add(lamp);
+            for (int i = 0; i < 4; i++) {
+                double y0 = lampH * (1 - (i + 1) / 4.0);
+                double hgt = lampH / 4.0 - 0.05;
+                double w = 0.9 + (cr * 2 - 0.9) * ((i + 0.6) / 4.0);
+                Display.BlockDisplay cone = FxDisplays.block(u.dim, up(c, y0), glass, FxDisplays.of(new Vec3(-w / 2, 0, -w / 2), new org.joml.Quaternionf(), w, hgt, w),
+                        time + 30, FxDisplays.light(15, 15));
+                if (cone != null) sp.lamps.add(cone);
+            }
+            Display.TextDisplay mark = LokiActs.label(u.dim, up(c, 4.6), "§6§l○", 4.5, time + 30);
+            if (mark != null) sp.marks.add(mark);
         }
         explain(u, "spot", "§6[레이드] 무대 조명: §f무대가 어두워지고 조명 원이 사람 수만큼 켜집니다 — 한 원에 한 명씩. 빈 원이 있으면 모두 크게 맞고, 한 원에 둘이 서면 과부하");
         return true;
@@ -1024,10 +1061,17 @@ public final class BossLoki implements BossModule {
         double r = S.num("radius");
         long left = sp.until - now;
         if (now % 4 == 0) {
-            for (Vec3 c : sp.circles) {
-                SkillFx.fx(u.dim, "rpg:tele_fill", up(c, 0.07), Opt.of("dir", Vec3.ZERO, "size", r, "life", 0.25, "color", GOLD, "alpha", 0.55, "grow", 1.0));
-                BossMore.boldRing(u.dim, c, r, 5, GOLD, 1.0);
-                for (double y = 0.5; y < 14; y += 1.5) u.dim.sendParticles(ParticleTypes.END_ROD, c.x, c.y + y, c.z, 1, r * 0.25, 0.3, r * 0.25, 0.0);
+            List<ServerPlayer> ts0 = targets(u);
+            for (int i = 0; i < sp.circles.size(); i++) {
+                Vec3 c = sp.circles.get(i);
+                int in = 0;
+                for (ServerPlayer p : ts0) if (hdist(p.position(), c) <= r + 0.25) in++;
+                // 자리 표시: 빈 원 금빛 ○ · 한 명 흰 ● · 둘 이상 붉은 ✖ (바닥 판도 같은 색)
+                double[] col = in == 0 ? GOLD : in == 1 ? WHITE : RED;
+                SkillFx.fx(u.dim, "rpg:tele_fill", up(c, 0.07), Opt.of("dir", Vec3.ZERO, "size", r, "life", 0.25, "color", col, "alpha", in == 1 ? 0.75 : 0.55, "grow", 1.0));
+                BossMore.boldRing(u.dim, c, r, 5, col, 1.0);
+                if (i < sp.marks.size()) FxDisplays.retext(sp.marks.get(i), net.minecraft.network.chat.Component.literal(in == 0 ? "§6§l○" : in == 1 ? "§f§l●" : "§c§l✖"));
+                for (double y = 0.5; y < S.numOr("lamp", 14); y += 1.5) u.dim.sendParticles(ParticleTypes.END_ROD, c.x, c.y + y, c.z, 1, r * 0.25, 0.3, r * 0.25, 0.0);
             }
         }
         if (left > 0 && left <= 100 && left % 20 == 0) {
@@ -1037,6 +1081,7 @@ public final class BossLoki implements BossModule {
         if (left > 0) return;
         m.spot = null;
         for (Display.BlockDisplay d : sp.lamps) FxDisplays.remove(d);
+        for (Display.TextDisplay d : sp.marks) FxDisplays.remove(d);
         List<ServerPlayer> ts = targets(u);
         int empty = 0;
         Set<UUID> over = new HashSet<>();
@@ -1088,7 +1133,7 @@ public final class BossLoki implements BossModule {
         Obj K = coop(u, "masks");
         M m = mem(u);
         List<ServerPlayer> ts = targets(u);
-        if (K == null || m.masks != null || ts.size() < 2) return false;
+        if (K == null || m.masks != null || ts.size() < LokiActs.minPlayers()) return false;
         List<ServerPlayer> order = new ArrayList<>(ts);
         Collections.shuffle(order);
         Masks mk = new Masks();
@@ -1096,6 +1141,14 @@ public final class BossLoki implements BossModule {
         for (int i = 0; i < order.size(); i++) {
             int col = i < (order.size() / 2) * 2 ? (i / 2) % 2 : 2;
             mk.color.put(order.get(i).getUUID(), col);
+        }
+        // 2026-12-27 머리 위 큰 가면 표시 (◆ 붉은 · 푸른 · 흰) — 사람을 따라다님
+        for (Map.Entry<UUID, Integer> e : mk.color.entrySet()) {
+            ServerPlayer p = u.dim.getServer().getPlayerList().getPlayer(e.getKey());
+            if (p == null) continue;
+            String glyph = e.getValue() == 0 ? "§c§l◆" : e.getValue() == 1 ? "§9§l◆" : "§f§l◆";
+            Display.TextDisplay tag = LokiActs.label(u.dim, p.position().add(0, 2.9, 0), glyph, 3.4, (int) K.num("time") + 20);
+            if (tag != null) mk.tags.put(e.getKey(), tag);
         }
         m.masks = mk;
         u.api.anim(u, "masque", null, ATK, "0");
@@ -1111,14 +1164,28 @@ public final class BossLoki implements BossModule {
         Obj K = coop(u, "masks");
         Map<UUID, ServerPlayer> who = new HashMap<>();
         for (ServerPlayer p : targets(u)) who.put(p.getUUID(), p);
+        for (Map.Entry<UUID, Display.TextDisplay> e : mk.tags.entrySet()) {
+            ServerPlayer p = who.get(e.getKey());
+            if (p != null) FxDisplays.glide(e.getValue(), p.position().add(0, 2.9, 0), 1);
+        }
         if (now % 3 == 0) {
             for (Map.Entry<UUID, Integer> e : mk.color.entrySet()) {
                 ServerPlayer p = who.get(e.getKey());
                 if (p == null) continue;
-                DustParticleOptions dust = e.getValue() == 0 ? RED_DUST : e.getValue() == 1 ? BLUE_DUST : WHITE_DUST;
-                for (int i = 0; i < 6; i++) {
-                    double a = TAU * i / 6 + now * 0.2;
-                    u.dim.sendParticles(dust, p.getX() + Math.cos(a) * 0.45, p.getY() + 2.45, p.getZ() + Math.sin(a) * 0.45, 1, 0, 0, 0, 0);
+                DustParticleOptions dust = e.getValue() == 0 ? MASK_RED : e.getValue() == 1 ? MASK_BLUE : MASK_WHITE;
+                // 발밑 색 고리 · 머리 위 색 기둥
+                LokiActs.dustRing(u.dim, p.position(), 1.3, 0.12, dust, 14, now * 0.2);
+                for (double y = 2.2; y < 4.4; y += 0.45) u.dim.sendParticles(dust, p.getX(), p.getY() + y, p.getZ(), 1, 0, 0, 0, 0);
+                if (e.getValue() == 2) {
+                    // 흰 가면: 둘레 far 칸 고리 (아무도 들어오면 안 되는 곳)
+                    LokiActs.dustRing(u.dim, p.position(), K.num("far"), 0.15, MASK_WHITE, 40, now * 0.05);
+                    continue;
+                }
+                // 짝 줄 (같은 색끼리 — 가슴 높이)
+                for (Map.Entry<UUID, Integer> f : mk.color.entrySet()) {
+                    if (!f.getValue().equals(e.getValue()) || f.getKey().compareTo(e.getKey()) <= 0) continue;
+                    ServerPlayer q = who.get(f.getKey());
+                    if (q != null) LokiActs.dustLine(u.dim, p.position().add(0, 1.3, 0), q.position().add(0, 1.3, 0), dust, 0.7);
                 }
             }
         }
@@ -1126,6 +1193,7 @@ public final class BossLoki implements BossModule {
         if (left > 0 && left <= 100 && left % 20 == 0) title(u, "§d§l" + (left / 20), "");
         if (left > 0) return;
         m.masks = null;
+        for (Display.TextDisplay d : mk.tags.values()) FxDisplays.remove(d);
         double near = K.num("near");
         double far = K.num("far");
         Set<UUID> hit = new HashSet<>();
@@ -1173,29 +1241,40 @@ public final class BossLoki implements BossModule {
         ch.until = now + (long) C.num("time");
         double drop = C.num("drop");
         int time = (int) C.num("time");
-        // 그림: 사슬 기둥 + 금 고리 (블록 표시 여덟) + 촛불 — drop 칸 위에서 time 틱 동안 내려옴 (빠르게 — 끝 무렵 떨어짐)
+        // 그림 (2026-12-27 크게 — 무대 반지름 36): 금 고리 열둘 (반지름 원의 0.8 배) + 촛불 + 가운데 몸 + 위로 늘어진 사슬 넷 — drop 칸 위에서 time 틱 동안 내려옴
+        // (빠르게 — 끝 무렵 떨어짐)
         Vec3 top = up(ch.at, drop);
+        double cr = C.num("radius") * 0.8;
         List<Object[]> made = new ArrayList<>();
-        for (int i = 0; i < 8; i++) {
-            double a = TAU * i / 8;
-            Vec3 off = new Vec3(Math.cos(a) * 2.2 - 0.35, -0.35, Math.sin(a) * 2.2 - 0.35);
-            made.add(new Object[] {Blocks.GOLD_BLOCK, off, 0.7, 14});
-            made.add(new Object[] {Blocks.SHROOMLIGHT, off.add(0.17, 0.7, 0.17), 0.36, 15});
+        for (int i = 0; i < 12; i++) {
+            double a = TAU * i / 12;
+            Vec3 off = new Vec3(Math.cos(a) * cr - 0.5, -0.5, Math.sin(a) * cr - 0.5);
+            made.add(new Object[] {Blocks.GOLD_BLOCK, off, 1.0, 14});
+            made.add(new Object[] {Blocks.SHROOMLIGHT, off.add(0.25, 1.0, 0.25), 0.5, 15});
         }
-        made.add(new Object[] {Blocks.GOLD_BLOCK, new Vec3(-0.6, -0.6, -0.6), 1.2, 14});
+        made.add(new Object[] {Blocks.GOLD_BLOCK, new Vec3(-1.0, -1.0, -1.0), 2.0, 14});
+        made.add(new Object[] {Blocks.SHROOMLIGHT, new Vec3(-0.6, -2.2, -0.6), 1.2, 15});
+        for (int i = 0; i < 4; i++) {
+            double a = TAU * i / 4 + TAU / 8;
+            made.add(new Object[] {Blocks.IRON_CHAIN, new Vec3(Math.cos(a) * cr * 0.6 - 0.5, 0.6, Math.sin(a) * cr * 0.6 - 0.5), 1.0, 10});
+        }
+        for (int k = 1; k <= 8; k++) made.add(new Object[] {Blocks.IRON_CHAIN, new Vec3(-0.5, 0.6 + k * 2.0, -0.5), 1.0, 10});
         for (Object[] mk : made) {
             net.minecraft.world.level.block.Block blk = (net.minecraft.world.level.block.Block) mk[0];
             Vec3 off = (Vec3) mk[1];
             double sc = (Double) mk[2];
             int lit = (Integer) mk[3];
-            Display.BlockDisplay part = FxDisplays.block(u.dim, top, blk.defaultBlockState(), FxDisplays.of(off, new org.joml.Quaternionf(), sc), time + 10, FxDisplays.light(lit, 15));
+            Display.BlockDisplay part = FxDisplays.block(u.dim, top, blk.defaultBlockState(), FxDisplays.of(off, new org.joml.Quaternionf(), sc, blk == Blocks.IRON_CHAIN && off.y > 1 ? 2.0 : sc, sc),
+                    time + 10, FxDisplays.light(lit, 15));
             if (part == null) continue;
             ch.parts.add(part);
             // 끝 무렵 빠르게 떨어지게: 처음 3/4 동안 조금 · 마지막 1/4 동안 끝까지
             int slow = time * 3 / 4;
-            FxDisplays.move(part, FxDisplays.of(off.add(0, -drop * 0.25, 0), new org.joml.Quaternionf(), sc), slow);
-            Tasks.later(slow, () -> FxDisplays.move(part, FxDisplays.of(off.add(0, -drop + 0.4, 0), new org.joml.Quaternionf(), sc), time - slow));
+            double sy = blk == Blocks.IRON_CHAIN && off.y > 1 ? 2.0 : sc;
+            FxDisplays.move(part, FxDisplays.of(off.add(0, -drop * 0.25, 0), new org.joml.Quaternionf(), sc, sy, sc), slow);
+            Tasks.later(slow, () -> FxDisplays.move(part, FxDisplays.of(off.add(0, -drop + 1.0, 0), new org.joml.Quaternionf(), sc, sy, sc), time - slow));
         }
+        ch.pips = LokiActs.label(u.dim, up(ch.at, 4.0), pips(0, Math.max(1, ts.size() - 1)), 3.2, time + 10);
         m.chand = ch;
         play(u.dim, "block.chain.place", top, 0.6, 1.2);
         explain(u, "chandelier", "§6[레이드] 떨어지는 샹들리에: §f붉은 원에 거대한 샹들리에가 떨어집니다 — 여럿이 원 안에서 함께 받아야 버팁니다 (인원 − 1 명 이상)");
@@ -1209,14 +1288,23 @@ public final class BossLoki implements BossModule {
         Obj C = coop(u, "chandelier");
         double r = C.num("radius");
         if (now % 4 == 0) {
+            double prog = Math.min(1, (now - ch.t0) / (double) Math.max(1, ch.until - ch.t0));
             SkillFx.fx(u.dim, "rpg:tele_fill", up(ch.at, 0.07), Opt.of("dir", Vec3.ZERO, "size", r, "life", 0.25, "color", RED, "alpha", 0.45, "grow", 1.0));
+            // 커지는 그림자 (떨어질수록 짙고 넓게)
+            SkillFx.fx(u.dim, "rpg:tele_fill", up(ch.at, 0.09), Opt.of("dir", Vec3.ZERO, "size", Math.max(0.6, r * prog), "life", 0.25, "color", DEEP, "alpha", 0.5 + 0.4 * prog,
+                    "grow", 1.0));
             BossMore.boldRing(u.dim, ch.at, r, 5, RED, 1.0);
+            List<ServerPlayer> ts0 = targets(u);
+            int in0 = 0;
+            for (ServerPlayer p : ts0) if (hdist(p.position(), ch.at) <= r + 0.3) in0++;
+            FxDisplays.retext(ch.pips, net.minecraft.network.chat.Component.literal(pips(in0, Math.max(1, ts0.size() - 1))));
         }
         long left = ch.until - now;
         if (left > 0 && left <= 100 && left % 20 == 0) title(u, "§c§l" + (left / 20), "");
         if (left > 0) return;
         m.chand = null;
         for (Display.BlockDisplay d : ch.parts) FxDisplays.remove(d);
+        FxDisplays.remove(ch.pips);
         List<ServerPlayer> ts = targets(u);
         List<ServerPlayer> in = new ArrayList<>();
         for (ServerPlayer p : ts) if (hdist(p.position(), ch.at) <= r + 0.3) in.add(p);
@@ -1234,6 +1322,14 @@ public final class BossLoki implements BossModule {
         play(u.dim, "block.anvil.land", ch.at, 0.6, 1.2);
         play(u.dim, "block.glass.break", ch.at, 0.7, 1.2);
         play(u.dim, "block.bell.use", ch.at, 0.5, 1);
+    }
+
+    /** 인원 점: 안에 선 사람 ● (금빛 — 필요한 만큼) · 모자란 자리 ○ (회색) · 넘친 사람은 금빛 ● 를 더 */
+    static String pips(int in, int need) {
+        StringBuilder b = new StringBuilder();
+        int k = Math.max(need, in);
+        for (int i = 0; i < k; i++) b.append(i < in ? "§6§l●" : "§7§l○");
+        return b.toString();
     }
 
     // ------------------------------------------------------------ 협동: 막간극 (레이드 50% · 한 번)
@@ -1278,7 +1374,12 @@ public final class BossLoki implements BossModule {
             Display.BlockDisplay d = FxDisplays.block(u.dim, at, mmorpg.fabric.quest.Theater.state("red_wool", Blocks.NETHER_WART_BLOCK), FxDisplays.of(Vec3.ZERO, rot, R / 2.0 + 0.2, I.num("wall") + 4, 0.3),
                     life, FxDisplays.light(10, 15));
             if (d != null) it.curtain.add(d);
+            // 막 위 금빛 술 (막의 끝선)
+            Display.BlockDisplay fr = FxDisplays.block(u.dim, at.add(0, I.num("wall") + 4, 0), Blocks.GOLD_BLOCK.defaultBlockState(), FxDisplays.of(Vec3.ZERO, rot, R / 2.0 + 0.2, 0.5, 0.4),
+                    life, FxDisplays.light(14, 15));
+            if (fr != null) it.curtain.add(fr);
         }
+        it.count = LokiActs.label(u.dim, up(c, I.num("wall") + 7), "§d✂ §f" + (int) I.num("strings"), 4.2, life);
         // 꼭두각시 줄 (뒤쪽 · 맞는 소품)
         int n = (int) I.num("strings");
         double hp = Math.max(1, u.boss.getMaxHealth() * I.num("stringHp"));
@@ -1309,11 +1410,13 @@ public final class BossLoki implements BossModule {
         if (it == null) return;
         Obj I = coop(u, "interlude");
         // 줄 그림: 하늘 높이까지 늘어진 분홍 실
-        if (now % 3 == 0) {
+        if (now % 2 == 0) {
             for (BedrockMob e : it.strings) {
                 if (!ok(e)) continue;
                 Vec3 at = e.position();
-                for (double y = 0.5; y < 18; y += 1.2) u.dim.sendParticles(PINK_DUST, at.x, at.y + y, at.z, 1, 0.05, 0.2, 0.05, 0);
+                // 하늘까지 늘어진 굵은 분홍 실 (막 너머에서도 보이게 높이 30) · 밑동의 빛
+                for (double y = 0.5; y < 30; y += 0.9) u.dim.sendParticles(LokiActs.MAG_DUST, at.x, at.y + y, at.z, 1, 0.03, 0.1, 0.03, 0);
+                SkillFx.fx(u.dim, "rpg:tele_disc", up(at, 0.08), Opt.of("dir", Vec3.ZERO, "size", 2.2, "life", 0.2, "color", PINK, "alpha", 0.9));
             }
         }
         // 막을 넘으려는 사람은 제 쪽으로 밀어냄
@@ -1329,10 +1432,12 @@ public final class BossLoki implements BossModule {
             if (ok(e) && (pi == null || !pi.dead)) alive++;
         }
         long left = it.until - now;
+        if (now % 5 == 0) FxDisplays.retext(it.count, net.minecraft.network.chat.Component.literal("§d✂ §f" + alive + " §7· §f" + ((left + 19) / 20)));
         if (left > 0 && left <= 100 && left % 20 == 0) title(u, "§d§l" + (left / 20), "");
         if (alive > 0 && left > 0) return;
         m.inter = null;
         for (Display.BlockDisplay d : it.curtain) FxDisplays.remove(d);
+        FxDisplays.remove(it.count);
         for (BedrockMob e : it.strings) {
             u.api.dropProp(u.enc, e);
             if (ok(e)) e.discard();
@@ -1384,8 +1489,8 @@ public final class BossLoki implements BossModule {
         u.cdMult = P.num("cd");
         m.next.put("serpent", t + (long) u.def.obj("serpent").num("first"));
         m.next.put("helgate", t + (long) u.def.obj("helgate").num("first"));
-        Obj K = coop(u, "masks");
-        if (K != null) m.coopNext.put("masks", t + (long) K.num("first"));
+        Obj ng = u.def.objOrNull("naglfar");
+        if (ng != null) m.next.put("naglfar", t + (long) ng.numOr("first", 300));
         m.nextAttack = t + 20;
     }
 
@@ -1502,15 +1607,20 @@ public final class BossLoki implements BossModule {
         }
         if (m.spot != null) {
             for (Display.BlockDisplay d : m.spot.lamps) FxDisplays.remove(d);
+            for (Display.TextDisplay d : m.spot.marks) FxDisplays.remove(d);
             m.spot = null;
         }
+        if (m.masks != null) for (Display.TextDisplay d : m.masks.tags.values()) FxDisplays.remove(d);
         m.masks = null;
         if (m.chand != null) {
             for (Display.BlockDisplay d : m.chand.parts) FxDisplays.remove(d);
+            FxDisplays.remove(m.chand.pips);
             m.chand = null;
         }
+        LokiActs.clear(u);
         if (m.inter != null) {
             for (Display.BlockDisplay d : m.inter.curtain) FxDisplays.remove(d);
+            FxDisplays.remove(m.inter.count);
             for (BedrockMob e : m.inter.strings) {
                 u.api.dropProp(u.enc, e);
                 if (ok(e)) e.discard();
@@ -1530,19 +1640,27 @@ public final class BossLoki implements BossModule {
         M m = mem(u);
         Obj d = u.def.obj(id);
         m.next.put(id, now + (long) Js.round(d.num("every") * u.cdMult));
-        double[] gap = pair(m.phase2 ? u.def.obj("phase2") : u.def, "gap");
+        double[] gap = pair(m.acts.phase3 ? u.def.obj("phase3") : m.phase2 ? u.def.obj("phase2") : u.def, "gap");
         long end = u.cast != null ? u.cast.until : now;
+        // 새 패턴 (카드 · 말 · 배) 은 손짓만 틀 — 3페이즈 전에는 그 패턴이 끝난 뒤 쉬는 틈 (겹치지 않게)
+        if (LokiActs.EVENTS.contains(id) && !m.acts.phase3) end = Math.max(end, m.acts.eventUntil);
         m.nextAttack = end + rnd((int) gap[0], (int) gap[1]);
     }
 
-    public static final List<String> PATTERNS = List.of("claw", "tongue", "stage", "prophecy", "masque", "serpent", "helgate");
+    public static final List<String> PATTERNS = List.of("claw", "tongue", "stage", "prophecy", "masque", "serpent", "helgate", "cards", "sleipnir", "naglfar");
 
     /**
      * 영상 차례 (Bosses.filmDemo — VanillaProbe boss:loki): 1페이즈 다섯 · 협동 둘 (무대 조명 · 샹들리에) · 막간극 (줄은 저절로 끊김) → 깨진 가면 → 큰 뱀 · 틈을 여는 헬 ·
      * 아는 얼굴들 (진짜를 저절로 찾음) · 마무리 둘. 서버 기록 [vanilla-probe] loki demo &lt;패턴&gt; &lt;시작했는지&gt; tick &lt;틱&gt;
      */
-    public static final List<String> DEMO = List.of("claw", "tongue", "stage", "prophecy", "masque", "spot", "chandelier", "interlude", "serpent", "helgate", "faces",
-            "prophecy", "claw");
+    public static final List<String> DEMO = List.of("claw", "cards", "spot", "stage", "sleipnir", "saw", "prophecy", "chandelier", "tongue", "mistletoe", "masque",
+            "claw");
+    /**
+     * 2026-12-27 영상 boss:loki:more (체력 52% 에서 시작): 막간극 → 깨진 가면 → 나글파르 · 짝 가면 · 큰 뱀 · 시긴의 그릇 · 틈을 여는 헬 · 그물 · 아는 얼굴들 →
+     * 라그나로크 (3페이즈 — 불타는 무대) → 돌아오는 나글파르 · 카드 · 말 (겹침). 찍는 사람이 하나뿐이라 동료 몫 (상자 · 매듭 · 겨우살이) 은 저절로
+     */
+    public static final List<String> DEMO_MORE = List.of("interlude", "naglfar", "masks", "serpent", "bowl", "helgate", "net", "faces", "ragnarok", "naglfar", "cards",
+            "sleipnir");
 
     static boolean demoPick(Bosses.Unit u, M m, long now, List<ServerPlayer> list) {
         if (now < m.nextAttack || u.cast != null) return false;
@@ -1581,6 +1699,10 @@ public final class BossLoki implements BossModule {
                 if (mm != null && mm.faces != null) facesEnd(u, mm.faces.real());
             });
         }
+        // 2026-12-27 찍는 사람이 하나뿐: 동료 몫 (상자 부수기 · 겨우살이로 치기 · 매듭 끊기) 을 저절로
+        if (ok && id.equals("saw")) LokiActs.demoSaw(u);
+        if (ok && id.equals("mistletoe")) LokiActs.demoMist(u);
+        if (ok && id.equals("net")) LokiActs.demoNet(u);
         m.nextAttack = (u.cast != null ? u.cast.until : now) + 34;
         return ok;
     }
@@ -1625,6 +1747,9 @@ public final class BossLoki implements BossModule {
             case "masque" -> masque(u, now, list);
             case "serpent" -> serpent(u, now, list);
             case "helgate" -> helgate(u, now, list);
+            case "cards" -> LokiActs.cards(u, now, list);
+            case "sleipnir" -> LokiActs.sleipnir(u, now, list);
+            case "naglfar" -> LokiActs.naglfar(u, now, list);
             default -> false;
         };
     }
@@ -1649,6 +1774,11 @@ public final class BossLoki implements BossModule {
                 curtain(u, now);
                 yield true;
             }
+            case "saw", "mistletoe", "bowl", "net" -> LokiActs.startCoop(u, id, now);
+            case "ragnarok" -> {
+                LokiActs.ragnarok(u, now);
+                yield true;
+            }
             default -> run(u, id, now, list);
         };
         if (r && PATTERNS.contains(id)) {
@@ -1658,25 +1788,9 @@ public final class BossLoki implements BossModule {
         return r;
     }
 
-    /** 협동 기믹 차례 (레이드 — 셋 중 하나만 한 번에) */
+    /** 협동 기믹 차례 (레이드 — 2026-12-27 3판: 일곱을 돌아가며 한 번에 하나 · {@link LokiActs#coopPick}) */
     static boolean coopPick(Bosses.Unit u, long now) {
-        M m = mem(u);
-        if (!m.raid || m.spot != null || m.masks != null || m.chand != null) return false;
-        for (String id : List.of("spot", "chandelier", "masks")) {
-            Obj c = coop(u, id);
-            if (c == null) continue;
-            if (id.equals("masks") && !m.phase2) continue;
-            long at = m.coopNext.getOrDefault(id, NEVER);
-            if (now < at) continue;
-            boolean ok = switch (id) {
-                case "spot" -> spot(u, now);
-                case "chandelier" -> chandelier(u, now);
-                default -> masks(u, now);
-            };
-            m.coopNext.put(id, now + (long) Js.round(c.num("every") * (m.phase2 ? u.cdMult : 1)));
-            if (ok) return true;
-        }
-        return false;
+        return LokiActs.coopPick(u, now);
     }
 
     @Override
@@ -1696,6 +1810,10 @@ public final class BossLoki implements BossModule {
             }
             if (LokiStory.on(u)) return LokiStory.halfway(u, now);
             awaken(u, now);
+            return true;
+        }
+        if (m.acts.phase3Pending) {
+            LokiActs.ragnarok(u, now);
             return true;
         }
         if (m.phase2 && !m.facesDone && u.def.objOrNull("faces") != null && u.api.ratio(u) <= u.def.obj("faces").num("at")) return faces(u, now);
@@ -1724,9 +1842,14 @@ public final class BossLoki implements BossModule {
         add.accept("stage", 1.6);
         add.accept("prophecy", 1.4);
         add.accept("masque", 1.0);
+        // 2026-12-27 3판 새 패턴 (이벤트 — 3페이즈 전에는 하나씩)
+        boolean eventFree = m.acts.phase3 || now >= m.acts.eventUntil;
+        if (eventFree && u.def.objOrNull("cards") != null) add.accept("cards", 1.6);
+        if (eventFree && u.def.objOrNull("sleipnir") != null) add.accept("sleipnir", 1.3);
         if (m.phase2) {
             if (d <= u.def.obj("serpent").num("reach") + 3) add.accept("serpent", 2.4);
             add.accept("helgate", 1.4);
+            if (eventFree && u.def.objOrNull("naglfar") != null) add.accept("naglfar", 1.2);
         }
         int last = ids.indexOf(m.lastPattern);
         if (last >= 0 && ids.size() > 1) {
@@ -1743,6 +1866,7 @@ public final class BossLoki implements BossModule {
             if (run(u, id, now, list)) {
                 after(u, id, now);
                 m.lastPattern = id;
+                doubleCast(u, m, id, now, list);
                 return true;
             }
             ids.remove(i);
@@ -1750,6 +1874,31 @@ public final class BossLoki implements BossModule {
         }
         m.nextAttack = now + 6;
         return false;
+    }
+
+    /** 3페이즈 겹치기 (phase3.double 확률): 큰 패턴을 쓴 김에 이벤트 패턴 (카드 · 말 · 배) 하나를 함께 — 이미 진행 중이면 없음 */
+    static void doubleCast(Bosses.Unit u, M m, String first, long now, List<ServerPlayer> list) {
+        if (!m.acts.phase3 || LokiActs.EVENTS.contains(first) || now < m.acts.eventUntil) return;
+        Obj P = u.def.objOrNull("phase3");
+        if (P == null || random() >= P.numOr("double", 0)) return;
+        List<String> ev = new ArrayList<>(LokiActs.EVENTS);
+        Collections.shuffle(ev);
+        for (String id : ev) {
+            if (u.def.objOrNull(id) == null || !ready(m, id, now)) continue;
+            Bosses.Cast keep = u.cast;
+            u.cast = null;
+            LokiActs.quiet = true;
+            boolean ok;
+            try {
+                ok = run(u, id, now, list);
+            } finally {
+                LokiActs.quiet = false;
+                u.cast = keep;
+            }
+            if (!ok) continue;
+            m.next.put(id, now + (long) Js.round(u.def.obj(id).num("every") * u.cdMult));
+            return;
+        }
     }
 
     /** 무대 가운데에서 4칸 넘게 떨어져 있음 (가면극 · 막간극 · 아는 얼굴 뒤 — 그 자리에 남아 있음) */
@@ -1805,21 +1954,18 @@ public final class BossLoki implements BossModule {
             if (o != null) m.next.put(id, now + ARRIVE + (long) o.numOr("first", 40));
         }
         m.nextAttack = now + ARRIVE + 20;
-        Obj co = d.objOrNull("coop");
-        if (co != null) {
-            for (String id : List.of("spot", "chandelier")) {
-                Obj o = co.objOrNull(id);
-                if (o != null) m.coopNext.put(id, now + ARRIVE + (long) o.num("first"));
-            }
-        }
         enc.mem = m;
         for (Bosses.Unit u : enc.units) u.mem = m;
         enc.meleeAt = NEVER;
         place(enc);
         bodyTick(enc);
         // 이야기 갈래: 헬 · 체력
+        LokiActs.start(enc, m, now);
         if (LokiStory.on(enc)) LokiStory.start(enc, m, now);
-        else if (Bosses.filmDemo) m.demo = new java.util.ArrayDeque<>(DEMO);
+        else if (Bosses.filmDemo) {
+            m.demo = new java.util.ArrayDeque<>(demoMore ? DEMO_MORE : DEMO);
+            if (demoMore && ok(enc.boss)) enc.boss.setHealth(enc.boss.getMaxHealth() * 0.52F);
+        }
         // 등장: 균열에서 솟아 두 팔을 펼침 (무적)
         enc.immune = true;
         enc.api.anim(enc, "spawn", null, ATK, "0");
@@ -1849,6 +1995,7 @@ public final class BossLoki implements BossModule {
         masksTick(u, now);
         chandelierTick(u, now);
         interludeTick(u, now);
+        LokiActs.tick(u, now);
         if (LokiStory.on(u)) LokiStory.tick(enc, m, now);
         if (u.cast != null || rooted(m) || now < m.staggerUntil) standTick(u);
         else {
@@ -1886,6 +2033,8 @@ public final class BossLoki implements BossModule {
             masqueEnd(u, true);
             BossKit.hintFace(p, "§d§l진짜를 찾았습니다!", Opt.of("dist", 2.2, "up", 0.4));
         }
+        Bosses.Hurt mist = LokiActs.hurt(u, p, amount);
+        if (mist != null) return mist;
         double a = amount;
         String mark = null;
         if (now < m.staggerUntil && m.bonus > 0) {
@@ -1902,7 +2051,11 @@ public final class BossLoki implements BossModule {
     @Override
     public void afterHurt(Bosses.Unit u, ServerPlayer p, double amount, double left) {
         M m = mem(u);
-        if (m == null || m.phase2 || m.awakenPending) return;
+        if (m == null) return;
+        // 2026-12-27 3페이즈 라그나로크 (레이드 — 2페이즈 뒤 체력 phase3.at)
+        Obj P3 = u.def.objOrNull("phase3");
+        if (m.raid && m.phase2 && P3 != null && !m.acts.phase3 && !m.acts.phase3Pending && u.api.ratio(u) <= P3.num("at")) m.acts.phase3Pending = true;
+        if (m.phase2 || m.awakenPending) return;
         if (u.api.ratio(u) <= u.def.obj("phase2").num("at")) m.awakenPending = true;
     }
 
@@ -1911,6 +2064,7 @@ public final class BossLoki implements BossModule {
     public void propHit(Bosses.Enc enc, Entity prop, ServerPlayer p, double amount, double left) {
         M m = mem(enc);
         if (m == null || p == null) return;
+        if (LokiActs.propHit(enc, prop, p, amount)) return;
         if (m.masque != null) {
             for (BedrockMob e : new ArrayList<>(m.masque.fakes)) {
                 if (e != prop) continue;

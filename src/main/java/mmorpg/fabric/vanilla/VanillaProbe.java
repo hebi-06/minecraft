@@ -2208,7 +2208,8 @@ final class VanillaProbe {
                     mmorpg.core.Obj bdef = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key);
                     FILM_FRAMES.add(mmorpg.fabric.boss.Bosses.isTrial(bdef) ? TRIAL_FRAMES : key.equals("surtr_wall") ? WALL_FRAMES
                             : key.equals("void_knight_pass") ? KNIGHT_FRAMES : key.equals("hel_story") ? HEL_STORY_FRAMES : key.equals("hel") ? HEL_DEMO_FRAMES
-                            : key.equals("hel:more") ? HEL_MORE_FRAMES : key.endsWith(":more") ? MORE_FRAMES : key.equals("loki") ? LOKI_FRAMES
+                            : key.equals("hel:more") ? HEL_MORE_FRAMES : key.equals("loki:more") ? LOKI_MORE_FRAMES : key.endsWith(":more") ? MORE_FRAMES
+                            : key.equals("loki") ? LOKI_FRAMES
                             : key.equals("loki_story") ? LOKI_STORY_FRAMES : BOSS_FRAMES);
                     continue;
                 }
@@ -2608,7 +2609,9 @@ final class VanillaProbe {
     /** 2026-12-26 다른 필드 보스 덧붙임 영상 (boss:<키>:more — BossMore: 광역 기믹 둘 · 2단계 · 한 번 더 — 공허의 기사 2단계 붕괴가 길어 110초) */
     static final int MORE_FRAMES = 2200;
     /** 2026-12-27 로키 레이드 영상 (BossLoki.DEMO — 1페이즈 · 협동 · 막간극 · 깨진 가면 · 2페이즈 · 아는 얼굴들) · 이야기 로키 (「멈칫」 · 「…헬.」 까지) */
-    static final int LOKI_FRAMES = 2400;
+    static final int LOKI_FRAMES = 2600;
+    /** 2026-12-27 로키 3판 boss:loki:more (막간극 → 깨진 가면 → 새 패턴 · 협동 → 라그나로크 — BossLoki.DEMO_MORE) */
+    static final int LOKI_MORE_FRAMES = 2800;
     static final int LOKI_STORY_FRAMES = 2000;
     /** 이야기 로키 영상: 체력 절반으로 (「멈칫」) · 쓰러뜨림 (「…헬.」) 틱 (부른 뒤) */
     static final int LOKI_HALF_AT = 520;
@@ -3215,7 +3218,8 @@ final class VanillaProbe {
         // 2026-12-26 boss:hel:more — 헬 덧붙임 차례 (BossHel.DEMO_MORE) · 영상 이름 vanilla_boss_hel_more
         boolean more = a.length > 2 && a[2].equals("more");
         mmorpg.fabric.boss.BossHel.demoMore = more;
-        mmorpg.fabric.boss.BossMore.demo = more && !key.equals("hel") ? key : null; // 2026-12-26 다른 보스 덧붙임 차례
+        mmorpg.fabric.boss.BossMore.demo = more && !key.equals("hel") && !key.equals("loki") ? key : null; // 2026-12-26 다른 보스 덧붙임 차례
+        mmorpg.fabric.boss.BossLoki.demoMore = more && key.equals("loki"); // 2026-12-27 로키 3판 2 · 3페이즈 차례 (BossLoki.DEMO_MORE)
         if (mmorpg.fabric.boss.Bosses.module(key) == null || mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key) == null) {
             check("film boss " + entry, false);
             Tasks.later(2, () -> film(p, step + 1));

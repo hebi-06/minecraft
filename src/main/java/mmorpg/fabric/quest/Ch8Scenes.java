@@ -65,7 +65,7 @@ public final class Ch8Scenes {
     /** 아는 얼굴들: 걸어오는 틱 · 다시 걸어오기까지 */
     static final int FACES_TIME = 220;
     static final int FACES_AGAIN = 60;
-    static final double FACES_RING = 15;
+    static final double FACES_RING = 22; // 2026-12-27 무대 반지름 36 (예전 22 무대는 15)
     static final DustParticleOptions THREAD = new DustParticleOptions(0xFF5CC8, 0.8F);
     static final double[] PINK = {1.0, 0.36, 0.78};
     static final double[] LIGHT = {1.0, 0.88, 0.97};
@@ -256,7 +256,8 @@ public final class Ch8Scenes {
         Vec3 c = Arena.arenaCenter(r.a);
         Vec3 away = flat(c.subtract(p.position()));
         double ang = Math.atan2(away.z, away.x) + (BossKit.random() - 0.5) * 1.8;
-        Vec3 at = new Vec3(c.x + Math.cos(ang) * 10, c.y, c.z + Math.sin(ang) * 10);
+        double rr = Arena.arenaSize(r.a).radius() * 0.4;
+        Vec3 at = new Vec3(c.x + Math.cos(ang) * rr, c.y, c.z + Math.sin(ang) * rr);
         RpgMonster m = Monsters.spawnAt(level, MOB, at, yawOf(flat(p.position().subtract(at))));
         if (m == null) return null;
         r.mobs.add(m.getUUID());
@@ -394,17 +395,18 @@ public final class Ch8Scenes {
         Tasks.later(516, () -> {
             if (L != null && !L.isRemoved()) L.discard();
         });
-        // 카메라
+        // 카메라 (무대 반지름 SR 에 맞춤 — 2026-12-27 무대 22 → 36)
+        final double SR = Arena.arenaSize(r.a).radius();
         Vec3 head = c.add(0, 23.8, 0);
         Vec3 helFace = helAt.add(0, HelActors.HEAD, 0);
         List<Cutscene.Shot> shots = List.of(
                 new Cutscene.Shot(land.add(2.6, 2.4, 3.0), land.add(1.8, 3.0, 1.0), c.add(0, 4, 0), c.add(0, 6, 0), 90), // 빛 문 (4칸 뒤) 앞에서 — 예전엔 문 안에서 시작
-                new Cutscene.Shot(c.add(38, 34, 30), c.add(26, 38, 12), c, c.add(0, 2, -4), 100),
-                new Cutscene.Shot(c.add(0, 9, 34), c.add(0, 12, 26), c.add(0, 18, 0), c.add(0, 13, 0), 110),
+                new Cutscene.Shot(c.add(SR * 1.7, SR * 1.5, SR * 1.35), c.add(SR * 1.2, SR * 1.7, SR * 0.55), c, c.add(0, 2, -4), 100),
+                new Cutscene.Shot(c.add(0, 9, SR + 12), c.add(0, 12, SR + 4), c.add(0, 18, 0), c.add(0, 13, 0), 110),
                 // 인사 (300 ~): 숙이는 머리를 따라 내려다봄 — 끝 자세의 얼굴은 발에서 앞 약 6칸 · 높이 약 19.5칸 (가까우면 어깨만 보였음)
                 new Cutscene.Shot(c.add(6, 22, 20), c.add(5, 21, 17), head, c.add(0, 19.5, 6), 80),
                 new Cutscene.Shot(helFace.add(1.6, -0.3, -2.6), helFace.add(1.3, -0.2, -2.2), helFace, helFace.add(0, 0, -1), 60),
-                new Cutscene.Shot(c.add(-10, 6, 30), c.add(-6, 7, 27), c.add(0, 8, 0), c.add(0, 6, 0), CURTAIN - 440));
+                new Cutscene.Shot(c.add(-10, 6, SR + 8), c.add(-6, 7, SR + 5), c.add(0, 8, 0), c.add(0, 6, 0), CURTAIN - 440));
         List<Cutscene.Line> lines = List.of(
                 new Cutscene.Line(226, 290, null, "§d로키\n§7거짓과 변신의 신"),
                 new Cutscene.Line(306, 378, "로키", "\"30년 만에 북쪽이구나.\" §7(하랄의 목소리)"),
@@ -741,7 +743,7 @@ public final class Ch8Scenes {
                     if (p.isRemoved()) return;
                     if (faces) {
                         Vec3 c = Arena.arenaCenter(a);
-                        BossKit.teleport(p, c.add(0, 0.1, 11), c.add(0, 1.6, 0)); // 무대 가장자리 안쪽에서 가운데를 봄 (얼굴들이 앞으로 걸어감)
+                        BossKit.teleport(p, c.add(0, 0.1, FACES_RING - 4), c.add(0, 1.6, 0)); // 얼굴들이 걸어오는 고리 안쪽에서 가운데를 봄 (얼굴들이 앞으로 걸어감)
                         startFaces(p, a, true);
                         // 진짜를 침 (걸어오는 동안 가운데쯤)
                         Tasks.later(50 + FACES_TIME * 2 / 3, () -> {

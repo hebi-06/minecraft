@@ -13,6 +13,7 @@ import mmorpg.fabric.boss.ArenaThemes;
 import mmorpg.fabric.boss.BossCooldowns;
 import mmorpg.fabric.boss.BossLoki;
 import mmorpg.fabric.boss.Bosses;
+import mmorpg.fabric.boss.LokiActs;
 import mmorpg.fabric.boss.LokiFaces;
 import mmorpg.fabric.boss.RaidWeekly;
 import mmorpg.fabric.party.Parties;
@@ -60,6 +61,7 @@ public final class RpgLokiTests {
         m.next.replaceAll((k, v) -> FAR);
         for (String id : BossLoki.PATTERNS) m.next.put(id, FAR);
         m.coopNext.replaceAll((k, v) -> FAR);
+        m.acts.coopNext = FAR;
         m.nextAttack = FAR;
         enc.farAt = FAR;
     }
@@ -208,6 +210,162 @@ public final class RpgLokiTests {
             h.assertTrue(m.phase2 && enc.cast != null && "awaken".equals(enc.cast.id) && enc.cdMult < 1, "broken mask: phase 2 " + (enc.cast == null ? null : enc.cast.id));
             LOG.info("[loki-test] OK arrive · prophecy · masque (3 mirrors · seer) · spotlight · interlude → awaken");
             RpgNidhoggTests.finish(h, level, a, hold, p1);
+        });
+    }
+
+    /**
+     * 2026-12-27 3판 새 패턴 · 새 협동 · 3페이즈 (사용자 "더 어렵고 더 많은 패턴"): 칼날 카드 (펼침 → 날아감 → 뒤집혀 터짐) · 겨우살이 (든 사람만 × 2, 나머지 무적 · 맞히면
+     * 넘어감) · 상자 톱질 (갇힌 사람의 공격은 안 통함 · 동료가 부수면 풀림) · 그물 (걸린 사람만 묶임 · 밖의 사람이 매듭을 끊음) · 시긴의 그릇 · 슬레이프니르 · 나글파르 ·
+     * 라그나로크 (체력 20% → 무대가 불타 좁아짐) · 협동 돌림 (하나씩)
+     */
+    @GameTest(environment = "mmorpg:loki", maxTicks = 1200)
+    public void lokiNewPatterns(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String[] hold = new String[1];
+        Arena.Altar a = field(level, 1, hold);
+        ServerPlayer p1 = player(h);
+        ServerPlayer p2 = player(h);
+        RpgNidhoggTests.put(p1, a, 0, 12);
+        RpgNidhoggTests.put(p2, a, 5, 12);
+        Bosses.Enc enc = Bosses.summon(a, p1);
+        h.assertTrue(enc != null, "summoned");
+        int t0 = 60 + BossLoki.ARRIVE + 6;
+        Obj def = Arena.BOSSES.obj(KEY);
+        h.assertTrue(def.obj("arena").num("radius") == 36 && def.objOrNull("phase3") != null && def.obj("coop").objOrNull("saw") != null, "3rd edition rules (stage 36 · phase 3 · new co-op)");
+        // 1) 칼날 카드
+        h.runAfterDelay(t0, () -> {
+            freeze(enc);
+            BossLoki.forceNext = "cards";
+        });
+        h.runAfterDelay(t0 + 3, () -> {
+            LokiActs.S s = BossLoki.mem(enc).acts;
+            h.assertTrue(s.cards.size() >= 3 && enc.cast != null && "cards".equals(enc.cast.id) && s.eventUntil > Tasks.now(), "cards fanned " + s.cards.size());
+        });
+        int cardsEnd = t0 + 3 + 26 + 14 + 26 + 6;
+        h.runAfterDelay(cardsEnd, () -> {
+            LokiActs.S s = BossLoki.mem(enc).acts;
+            h.assertTrue(s.cards.isEmpty(), "cards flew · flipped · burst " + s.cards.size());
+            enc.cast = null;
+            freeze(enc);
+            BossLoki.forceNext = "mistletoe";
+        });
+        // 2) 겨우살이
+        h.runAfterDelay(cardsEnd + 3, () -> {
+            LokiActs.S s = BossLoki.mem(enc).acts;
+            h.assertTrue(s.mist != null && s.mist.need >= 4, "mistletoe on " + (s.mist == null ? null : s.mist.need));
+            java.util.UUID holder = s.mist.holder;
+            ServerPlayer hp = holder.equals(p1.getUUID()) ? p1 : p2;
+            ServerPlayer other = hp == p1 ? p2 : p1;
+            Bosses.Hurt no = LokiActs.hurt(enc, other, 100);
+            h.assertTrue(no != null && no.amount() == 0, "non-holder: immune");
+            Bosses.Hurt yes = LokiActs.hurt(enc, hp, 100);
+            h.assertTrue(yes != null && Math.abs(yes.amount() - 200) < 1e-6 && s.mist.hits == 1 && s.mist.holder.equals(other.getUUID()), "holder × 2 · passes on");
+            s.mist.until = Tasks.now() + 1;
+        });
+        // 3) 상자 톱질
+        h.runAfterDelay(cardsEnd + 10, () -> {
+            LokiActs.S s = BossLoki.mem(enc).acts;
+            h.assertTrue(s.mist == null, "mistletoe over");
+            enc.cast = null;
+            enc.boss.setHealth(enc.boss.getMaxHealth());
+            BossLoki.mem(enc).staggerUntil = 0;
+            freeze(enc);
+            BossLoki.forceNext = "saw";
+        });
+        h.runAfterDelay(cardsEnd + 13, () -> {
+            LokiActs.S s = BossLoki.mem(enc).acts;
+            h.assertTrue(s.boxes.size() == 1 && s.boxes.get(0).prop != null && s.boxes.get(0).prop.isAlive(), "one box (two fighters) " + s.boxes.size());
+            LokiActs.Box b = s.boxes.get(0);
+            ServerPlayer in = b.who.equals(p1.getUUID()) ? p1 : p2;
+            ServerPlayer out = in == p1 ? p2 : p1;
+            h.assertTrue(mmorpg.fabric.skill.Status.isRooted(in), "trapped one is rooted");
+            double hp0 = b.hp;
+            LokiActs.propHit(enc, b.prop, in, 5000);
+            h.assertTrue(b.hp == hp0, "trapped one cannot break the box");
+            LokiActs.propHit(enc, b.prop, out, 100);
+            h.assertTrue(b.hp < hp0, "friend breaks the box");
+            LokiActs.propHit(enc, b.prop, out, b.hp + 10);
+        });
+        h.runAfterDelay(cardsEnd + 16, () -> {
+            LokiActs.S s = BossLoki.mem(enc).acts;
+            h.assertTrue(s.boxes.isEmpty() && s.sawFreed == 1 && !mmorpg.fabric.skill.Status.isRooted(p1) && !mmorpg.fabric.skill.Status.isRooted(p2), "box broken → freed");
+            enc.cast = null;
+            BossLoki.mem(enc).staggerUntil = 0;
+            freeze(enc);
+            RpgNidhoggTests.put(p1, a, 0, 12);
+            RpgNidhoggTests.put(p2, a, 0, -14);
+            BossLoki.forceNext = "net";
+        });
+        // 4) 그물 (한 사람만 걸림 — 밖의 사람이 매듭을 끊음)
+        int netLand = cardsEnd + 19 + 40;
+        h.runAfterDelay(netLand, () -> {
+            LokiActs.S s = BossLoki.mem(enc).acts;
+            h.assertTrue(s.net != null && s.net.caught.size() == 1 && s.net.knots.size() == 3, "net: one caught · three knots " + (s.net == null ? null : s.net.caught.size()));
+            java.util.UUID caught = s.net.caught.iterator().next();
+            ServerPlayer in = caught.equals(p1.getUUID()) ? p1 : p2;
+            ServerPlayer out = in == p1 ? p2 : p1;
+            var k0 = s.net.knots.get(0);
+            LokiActs.propHit(enc, k0, in, 1e9);
+            h.assertTrue(k0.isAlive(), "caught one cannot cut");
+            for (var k : new java.util.ArrayList<>(s.net.knots)) LokiActs.propHit(enc, k, out, 1e9);
+            h.assertTrue(s.netCut == 3, "three knots cut " + s.netCut);
+        });
+        h.runAfterDelay(netLand + 3, () -> {
+            LokiActs.S s = BossLoki.mem(enc).acts;
+            h.assertTrue(s.net == null && !mmorpg.fabric.skill.Status.isRooted(p1) && !mmorpg.fabric.skill.Status.isRooted(p2), "net falls apart → free");
+            enc.cast = null;
+            BossLoki.mem(enc).staggerUntil = 0;
+            freeze(enc);
+            BossLoki.forceNext = "bowl";
+        });
+        // 5) 시긴의 그릇 · 슬레이프니르 · 나글파르
+        h.runAfterDelay(netLand + 6, () -> {
+            LokiActs.S s = BossLoki.mem(enc).acts;
+            h.assertTrue(s.bowl != null && s.bowl.holder != null, "bowl handed out");
+            s.bowl.until = Tasks.now();
+            enc.cast = null;
+            freeze(enc);
+            BossLoki.forceNext = "sleipnir";
+        });
+        h.runAfterDelay(netLand + 9, () -> {
+            h.assertTrue(enc.cast != null && "sleipnir".equals(enc.cast.id) && BossLoki.mem(enc).acts.eventUntil > Tasks.now(), "sleipnir summoned");
+            enc.cast = null;
+            freeze(enc);
+            BossLoki.forceNext = "naglfar";
+        });
+        h.runAfterDelay(netLand + 12, () -> {
+            h.assertTrue(enc.cast != null && "naglfar".equals(enc.cast.id), "naglfar called");
+            enc.cast = null;
+            freeze(enc);
+        });
+        // 6) 3페이즈 라그나로크 (2페이즈 뒤 체력 20%)
+        int p3 = netLand + 140;
+        h.runAfterDelay(p3, () -> {
+            BossLoki.M m = BossLoki.mem(enc);
+            h.assertTrue(m.acts.bowl == null, "bowl over");
+            enc.cast = null;
+            m.staggerUntil = 0;
+            BossLoki.phase2Now(enc, Tasks.now());
+            freeze(enc);
+            enc.boss.setHealth(enc.boss.getMaxHealth() * 0.19F);
+            ((BossLoki) Bosses.module(KEY)).afterHurt(enc, p1, 1, enc.boss.getHealth());
+            h.assertTrue(m.acts.phase3Pending, "20% → ragnarok pending");
+        });
+        h.runAfterDelay(p3 + 4, () -> {
+            h.assertTrue(enc.cast != null && "ragnarok".equals(enc.cast.id) && BossLoki.mem(enc).acts.phase3, "ragnarok " + (enc.cast == null ? null : enc.cast.id));
+        });
+        h.runAfterDelay(p3 + 4 + 90 + 60, () -> {
+            BossLoki.M m = BossLoki.mem(enc);
+            double R = def.obj("arena").num("radius");
+            h.assertTrue(m.acts.safeR > 0 && m.acts.safeR < R && enc.cdMult <= 0.66, "burning stage shrinks " + m.acts.safeR);
+            // 협동 돌림: 하나씩
+            m.acts.coopNext = Tasks.now();
+            m.acts.bag.clear();
+            m.staggerUntil = 0;
+            boolean started = LokiActs.coopPick(enc, Tasks.now());
+            h.assertTrue(started && LokiActs.coopActive(enc) && !LokiActs.coopPick(enc, Tasks.now()), "co-op rotation: one at a time (" + m.acts.last + ")");
+            LOG.info("[loki-test] OK new patterns (cards · mistletoe · saw · net · bowl · sleipnir · naglfar) · ragnarok · co-op rotation ({})", m.acts.last);
+            RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
         });
     }
 

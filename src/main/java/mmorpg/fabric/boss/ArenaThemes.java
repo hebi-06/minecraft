@@ -2836,10 +2836,10 @@ public final class ArenaThemes {
     /** 객석 줄 수 (객석 첫 줄 R+4 · 두 칸마다 한 칸씩 높아짐) */
     static final int STAGE_TIERS = 6;
 
-    /** 무대 아치 안쪽 꼭대기 높이 (|dx| ≤ 15 — 타원: 가운데 30 · 양끝 18) */
-    static int stageArchTop(int dx) {
-        double k = Math.min(1, Math.abs(dx) / 15.5);
-        return 14 + (int) Math.floor(16 * StrictMath.sqrt(1 - k * k));
+    /** 무대 아치 안쪽 꼭대기 높이 (|dx| ≤ ai — 타원: 가운데 at · 양끝 ae). 반지름 22 무대는 ai 15 · at 30 · ae 14 */
+    static int stageArchTop(int dx, int ai, int at, int ae) {
+        double k = Math.min(1, Math.abs(dx) / (ai + 0.5));
+        return ae + (int) Math.floor((at - ae) * StrictMath.sqrt(1 - k * k));
     }
 
     /**
@@ -2850,13 +2850,24 @@ public final class ArenaThemes {
      * <li>떠 있는 기초: 무대 밑이 원뿔처럼 좁아짐 (가운데 16칸 아래까지 — 흑암 · 흑요석 · 우는 흑요석 · 자수정 결)</li>
      * <li>남쪽 빈 객석 (각도 42 ~ 138 · 반지름 R+4 ~ R+16): 여섯 줄 — 진홍 나무 계단 의자 · 줄마다 한 칸 높아짐 · 가운데 통로 (계단) · 뒤 난간 · 등불</li>
      * <li>객석 뒤 도착 마루 (dz R+16 ~ R+25 · 높이 5): 도착 자리 (0, 5, R+20) · 돌아가는 빛 문 (0, 5, R+24 — 우는 흑요석 · 금빛 들보, 빛은 boss.LokiStage)</li>
-     * <li>북쪽 큰 아치 (dz −R−3 ~ −R−5 · 높이 34): 흑암 벽돌 기둥 · 금 테 · 꼭대기 반쪽 가면 문양 · 양옆으로 걷힌 붉은 막 · 위 주름 막</li>
-     * <li>네 귀퉁이 조명탑 (반지름 R+8): 기둥 끝 진주빛 렌즈 · 버섯불</li>
+     * <li>북쪽 큰 아치 (dz −R−3 ~ −R−5 · 안쪽 반너비 R × 0.62 · 꼭대기 R × 1.22 + 4 — 반지름 36 은 반너비 22 · 높이 48): 흑암 벽돌 기둥 · 금 테 · 꼭대기 반쪽 가면 문양 ·
+     *     양옆으로 걷힌 붉은 막 · 위 주름 막</li>
+     * <li>네 귀퉁이 조명탑 (반지름 R+8 · 높이 15 + (R − 22) × 0.6): 기둥 끝 진주빛 렌즈 · 버섯불</li>
      * </ul>
      */
     private static Plan voidStage(Ctx a) {
         final int R = a.R;
         final int H = a.H;
+        // 2026-12-27 3판 (사용자 "무대가 더 커야 할거 같은데 로키 크기에 비해 너무 작은거 아니야?" — 반지름 22 → 36): 아치 · 막 · 바닥 고리 · 조명탑 · 기초를 반지름에 맞춰 늘림
+        // (반지름 22 에서는 예전과 같은 값). 아치 안쪽 반너비 AI · 꼭대기 AT (가운데) · AE (양끝) — 로키 (키 약 28칸) 가 아치 밑에 서도 머리 위가 남게
+        final int AI = Math.max(15, (int) Math.round(R * 0.62));
+        final int AT = Math.max(30, (int) Math.round(R * 1.22));
+        final int AE = Math.max(14, (int) Math.round(R * 0.6));
+        final int AP = AI + 4;
+        final int CW = Math.max(6, (int) Math.round(AI * 0.4));
+        final int TH = 15 + Math.max(0, (int) Math.round((R - 22) * 0.6));
+        final int DEEP = Math.max(14, (int) Math.round(R * 0.64));
+        final double K = R / 22.0;
         final int RIM = R + 2;
         final int A0 = R + 4;
         final int A1 = A0 + 2 * STAGE_TIERS;
@@ -2879,7 +2890,7 @@ public final class ArenaThemes {
             if (r <= R) return new int[] {STAGE, -1};
             if (r <= RIM) return new int[] {RIMC, -1};
             for (Spot t : towers) if (Math.abs(dx - t.dx) <= 2 && Math.abs(dz - t.dz) <= 2) return new int[] {PAD, -1};
-            if (dz <= -(RIM - 1) && dz >= ARCH_Z - 2 && Math.abs(dx) <= 20) return new int[] {BACK, -1};
+            if (dz <= -(RIM - 1) && dz >= ARCH_Z - 2 && Math.abs(dx) <= AP + 1) return new int[] {BACK, -1};
             if (dz >= LAND_Z0 && dz <= LAND_Z1 && Math.abs(dx) <= LAND_HALF) return new int[] {LAND, LAND_Y};
             boolean arc = dz > 0 && deg >= SEAT_LO && deg <= SEAT_HI;
             if (arc && r < A0) return new int[] {PIT, -1};
@@ -2895,7 +2906,7 @@ public final class ArenaThemes {
         // 밑 (기초의 끝 dy): 무대 = 원뿔 · 그 밖 = 들쭉날쭉한 세 ~ 여섯 칸
         java.util.function.BiFunction<Integer, Integer, Integer> bottom = (dx, dz) -> {
             double r = hypot(dx, dz);
-            if (r <= RIM) return -2 - (int) Math.round(14 * StrictMath.pow(Math.max(0, 1 - r / (RIM + 0.5)), 0.75));
+            if (r <= RIM) return -2 - (int) Math.round(DEEP * StrictMath.pow(Math.max(0, 1 - r / (RIM + 0.5)), 0.75));
             double h = hash(a, dx, dz, 7);
             return -3 - (h < 0.3 ? 1 : 0) - (h < 0.12 ? 2 : 0);
         };
@@ -2909,19 +2920,23 @@ public final class ArenaThemes {
         };
         // 무대 바닥 (dy −1)
         Painter stageTop = (dx, dz, r, deg) -> {
-            if (r <= 1.5) return p("minecraft:chiseled_polished_blackstone");
-            if (r <= 3.5) return p("minecraft:polished_blackstone");
-            if (r <= 4.5) return p("minecraft:amethyst_block");
+            if (r <= 1.5 * K) return p("minecraft:chiseled_polished_blackstone");
+            if (r <= 3.5 * K) return p("minecraft:polished_blackstone");
+            if (r <= 4.5 * K) return p("minecraft:amethyst_block");
             if (r > R - 1) return p("minecraft:gilded_blackstone");
-            if (r > 9.5 && r <= 10.5) {
+            if (r > 9.5 * K && r <= 9.5 * K + 1) {
                 double m = deg % 30;
                 return p(Math.min(m, 30 - m) * Math.PI / 180 * r <= 0.6 ? "minecraft:pearlescent_froglight" : "minecraft:crying_obsidian");
             }
-            if (r > 15.5 && r <= 16.5) {
+            if (r > 15.5 * K && r <= 15.5 * K + 1) {
                 double m = deg % 22.5;
                 return p(Math.min(m, 22.5 - m) * Math.PI / 180 * r <= 0.6 ? "minecraft:pearlescent_froglight" : "minecraft:purpur_block");
             }
-            if (r > 4.5 && r < 15.5) {
+            if (R >= 30 && r > R - 4.5 && r <= R - 3.5) { // 큰 무대: 가장자리 안쪽 금빛 고리 (가는 줄 · 12° 마다 진주빛)
+                double m = deg % 12;
+                return p(Math.min(m, 12 - m) * Math.PI / 180 * r <= 0.6 ? "minecraft:pearlescent_froglight" : "minecraft:gilded_blackstone");
+            }
+            if (r > 4.5 * K && r < 15.5 * K) {
                 double m = deg % 45;
                 if (Math.min(m, 45 - m) * Math.PI / 180 * r <= 0.5) return p("minecraft:polished_blackstone_bricks");
             }
@@ -2983,7 +2998,7 @@ public final class ArenaThemes {
         Paint air = p("minecraft:air");
         for (int dy = 0; dy <= H; dy++) clear.add(new Layer(dy, (dx, dz, r, deg) -> r <= R + 1 ? air : null));
         List<Layer> base = new ArrayList<>();
-        for (int dy = -18; dy <= -2; dy++) base.add(new Layer(dy, layer.apply(dy)));
+        for (int dy = -(DEEP + 4); dy <= -2; dy++) base.add(new Layer(dy, layer.apply(dy)));
         List<Layer> floor = List.of(new Layer(-1, layer.apply(-1)));
         List<Layer> seats = new ArrayList<>();
         for (int dy = 0; dy <= LAND_Y + 1; dy++) seats.add(new Layer(dy, layer.apply(dy)));
@@ -3000,15 +3015,15 @@ public final class ArenaThemes {
         // 아치 · 막 · 가면 문양 · 조명탑 · 빛 문
         List<Put> show = new ArrayList<>();
         for (int dz = ARCH_Z - 1; dz <= ARCH_Z + 1; dz++) {
-            for (int dx = -19; dx <= 19; dx++) {
-                boolean pillar = Math.abs(dx) >= 16;
-                int open = pillar ? -1 : stageArchTop(dx);
-                for (int dy = 0; dy <= 33; dy++) {
+            for (int dx = -AP; dx <= AP; dx++) {
+                boolean pillar = Math.abs(dx) >= AI + 1;
+                int open = pillar ? -1 : stageArchTop(dx, AI, AT, AE);
+                for (int dy = 0; dy <= AT + 3; dy++) {
                     if (!pillar && dy <= open) continue;
                     String b = "minecraft:polished_blackstone_bricks";
                     if (pillar) {
                         if (dy % 6 == 5) b = "minecraft:gilded_blackstone";
-                        if (Math.abs(dx) == 16 && dz == ARCH_Z + 1) b = dy % 4 == 2 ? "minecraft:gold_block" : "minecraft:chiseled_polished_blackstone";
+                        if (Math.abs(dx) == AI + 1 && dz == ARCH_Z + 1) b = dy % 4 == 2 ? "minecraft:gold_block" : "minecraft:chiseled_polished_blackstone";
                     } else if (dy == open + 1) {
                         b = "minecraft:gold_block";
                     } else if (dy == open + 2 && dz == ARCH_Z + 1) {
@@ -3019,7 +3034,9 @@ public final class ArenaThemes {
             }
         }
         for (int dz = ARCH_Z - 2; dz <= ARCH_Z + 2; dz++) {
-            for (int dx = -20; dx <= 20; dx++) show.add(put(dx, 34, dz, Math.abs(dx) == 20 || Math.abs(dz - ARCH_Z) == 2 ? "minecraft:gilded_blackstone" : "minecraft:chiseled_polished_blackstone"));
+            for (int dx = -(AP + 1); dx <= AP + 1; dx++) {
+                show.add(put(dx, AT + 4, dz, Math.abs(dx) == AP + 1 || Math.abs(dz - ARCH_Z) == 2 ? "minecraft:gilded_blackstone" : "minecraft:chiseled_polished_blackstone"));
+            }
         }
         // 반쪽 가면 문양 (꼭대기 가운데 · 무대 쪽 면): 왼쪽 흰 석영 · 오른쪽 우는 흑요석 · 눈 = 진주빛 개구리불 · 가운데 금 이음
         String[] mask = {"..XXX..", ".XXXXX.", "XEXXXEX", "XXXXXXX", ".XX.XX."};
@@ -3029,25 +3046,26 @@ public final class ArenaThemes {
                 if (ch == '.') continue;
                 int dx = col - 3;
                 String b = ch == 'E' ? "minecraft:pearlescent_froglight" : dx == 0 ? "minecraft:gold_block" : dx < 0 ? "minecraft:quartz_block" : "minecraft:crying_obsidian";
-                show.add(put(dx, 39 - row, ARCH_Z + 1, b));
+                show.add(put(dx, AT + 9 - row, ARCH_Z + 1, b));
             }
         }
         // 붉은 막: 아치 안쪽 앞 (무대 쪽 한 칸) — 양옆으로 걷어 묶음 (바깥 쪽이 바닥까지 · 안쪽은 높이 묶임) · 위 주름 막 (금 술)
         int cz = ARCH_Z + 2;
         for (int side : new int[] {-1, 1}) {
-            for (int i = 0; i <= 6; i++) {
-                int dx = side * (15 - i);
-                int lo = (int) Math.round(i * 16 / 6.0);
-                for (int dy = lo; dy <= stageArchTop(dx); dy++) show.add(put(dx, dy, cz, "minecraft:red_wool"));
+            for (int i = 0; i <= CW; i++) {
+                int dx = side * (AI - i);
+                int lo = (int) Math.round(i * (AT - AE) / (double) CW);
+                for (int dy = lo; dy <= stageArchTop(dx, AI, AT, AE); dy++) show.add(put(dx, dy, cz, "minecraft:red_wool"));
             }
-            show.add(put(side * 15, 8, cz, "minecraft:gold_block"));
-            show.add(put(side * 14, 8, cz, "minecraft:gold_block"));
+            int tie = (int) Math.round(AE * 0.57);
+            show.add(put(side * AI, tie, cz, "minecraft:gold_block"));
+            show.add(put(side * (AI - 1), tie, cz, "minecraft:gold_block"));
         }
-        for (int dx = -15; dx <= 15; dx++) {
-            int top = stageArchTop(dx);
-            int deep = 2 + (Math.floorMod(dx, 5) == 2 ? 1 : 0);
+        for (int dx = -AI; dx <= AI; dx++) {
+            int top = stageArchTop(dx, AI, AT, AE);
+            int deep = 2 + (Math.floorMod(dx, 5) == 2 ? 1 : 0) + (R >= 30 ? 1 : 0);
             for (int dy = top - deep; dy <= top; dy++) {
-                if (Math.abs(dx) >= 9 && dy >= (int) Math.round((15 - Math.abs(dx)) * 16 / 6.0)) continue; // 걷힌 막과 겹침
+                if (Math.abs(dx) >= AI - CW && dy >= (int) Math.round((AI - Math.abs(dx)) * (AT - AE) / (double) CW)) continue; // 걷힌 막과 겹침
                 show.add(put(dx, dy, cz, dy == top - deep && Math.floorMod(dx, 3) == 0 ? "minecraft:gold_block" : "minecraft:red_wool"));
             }
         }
@@ -3057,16 +3075,16 @@ public final class ArenaThemes {
             int fz = (int) Math.signum(-t.dz);
             for (int ox = -1; ox <= 1; ox++) {
                 for (int oz = -1; oz <= 1; oz++) {
-                    for (int dy = 0; dy <= 15; dy++) {
+                    for (int dy = 0; dy <= TH; dy++) {
                         boolean corner = ox != 0 && oz != 0;
                         show.add(put(t.dx + ox, dy, t.dz + oz, corner && dy % 5 == 4 ? "minecraft:gilded_blackstone" : "minecraft:polished_blackstone_bricks"));
                     }
                     boolean lens = (ox == fx && oz == 0) || (oz == fz && ox == 0);
-                    show.add(put(t.dx + ox, 16, t.dz + oz, lens ? "minecraft:pearlescent_froglight" : "minecraft:polished_blackstone"));
-                    show.add(put(t.dx + ox, 17, t.dz + oz, lens ? "minecraft:pearlescent_froglight" : "minecraft:chiseled_polished_blackstone"));
+                    show.add(put(t.dx + ox, TH + 1, t.dz + oz, lens ? "minecraft:pearlescent_froglight" : "minecraft:polished_blackstone"));
+                    show.add(put(t.dx + ox, TH + 2, t.dz + oz, lens ? "minecraft:pearlescent_froglight" : "minecraft:chiseled_polished_blackstone"));
                 }
             }
-            show.add(put(t.dx, 18, t.dz, "minecraft:shroomlight"));
+            show.add(put(t.dx, TH + 3, t.dz, "minecraft:shroomlight"));
         }
         // 빛 문: 기둥 둘 (우는 흑요석 · 자수정) · 금빛 들보 — 안은 비움 (빛은 boss.LokiStage)
         for (int sx : new int[] {-3, 3}) {
