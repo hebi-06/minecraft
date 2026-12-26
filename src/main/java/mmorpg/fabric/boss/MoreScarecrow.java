@@ -183,11 +183,11 @@ public final class MoreScarecrow implements BossMore.Add {
         play(enc.dim, "entity.player.attack.sweep", c, 0.6, 0.6);
         play(enc.dim, "item.trident.riptide_1", c, 0.5, 0.7);
         spinMarks(enc.dim, S, 0, wu + spinT);
-        // 영상: 찍는 사람을 고리 밖 앞쪽으로 (회전이 다 보이게)
+        // 영상: 찍는 사람을 고리 밖으로 (회전이 다 보이게) — 2026-12-26 보스에서 처음 자리 (filmHome — 영상 카메라가 그 뒤에 걸려 있음) 쪽 · 필드 안
+        // (보스가 보는 쪽으로 보냈더니 CI 51958603770 첫 회전에서 3초 넘게 화면이 검었음 — 필드 밖으로 나가 카메라가 땅속)
         ServerPlayer fp = enc.starter;
         if (s.filmHome != null && fp != null && !fp.isRemoved()) {
-            Vec3 f = dirOf(angOfYaw(S.yaw0));
-            MoreKraken.glide(u, s, fp, add(c, f, outs[outs.length - 1] + 6), 10);
+            MoreKraken.glide(u, s, fp, filmSpot(u, s, c, outs[outs.length - 1] + 4, S.yaw0), 10);
         }
         List<Bosses.Step> steps = new ArrayList<>();
         // 젖히는 동안: 날 끝 불씨 · 낫 소리 (점점 빨리)
@@ -216,6 +216,19 @@ public final class MoreScarecrow implements BossMore.Add {
         }));
         api.cast(enc, "more_whirl", (int) end, steps);
         return (int) end;
+    }
+
+    /** 영상: 회전이 다 보이는 자리 — 보스에서 처음 자리 (filmHome) 쪽으로 far 칸 (처음 자리가 더 멀면 그 거리), 필드 안 (결계 반지름 − 3칸) */
+    static Vec3 filmSpot(Bosses.Unit u, BossMore.State s, Vec3 c, double far, double yaw0) {
+        Vec3 home = new Vec3(s.filmHome.x, c.y, s.filmHome.z);
+        double hd = hdist(home, c);
+        Vec3 d = hd > 1.0 ? dirTo(c, home) : dirOf(angOfYaw(yaw0));
+        Vec3 to = add(c, d, Math.max(hd, far));
+        Vec3 m = u.enc.center;
+        double lim = arenaR(u) - 3;
+        double r = hdist(to, m);
+        if (r > lim && r > 1e-6) to = add(m, dirTo(m, to), lim);
+        return new Vec3(to.x, s.filmHome.y, to.z);
     }
 
     /** spin 동작에서 뻗은 낫 날이 몸 방향보다 오른쪽으로 놓인 각 (라디안) */
