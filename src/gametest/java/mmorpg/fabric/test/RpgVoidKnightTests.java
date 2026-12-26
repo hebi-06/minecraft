@@ -154,7 +154,8 @@ public final class RpgVoidKnightTests {
             m.flipAt = FAR; // 도는 쪽을 바꾸지 않게 (돈 각도를 재려고)
             h.assertTrue(m.dashing && enc.boss.prop("rpg:gait") > 0.5, "dash look (gait " + enc.boss.prop("rpg:gait") + ")");
             Vec3 b = enc.boss.position();
-            p1.snapTo(b.x, a.y, b.z + 4.6, 0F, 0F);
+            // 2026-12-26 맴도는 거리 (drive.orbit — 근접 범위 × 1.35 와 함께 4.6 → 6.2)
+            p1.snapTo(b.x, a.y, b.z + def().obj("drive").num("orbit"), 0F, 0F);
         });
         h.runAfterDelay(ARRIVED + 30, () -> {
             Vec3 b = enc.boss.position();
@@ -166,7 +167,8 @@ public final class RpgVoidKnightTests {
             double d = BossKit.hdist(b, p1.position());
             double a1 = Math.atan2(b.z - p1.getZ(), b.x - p1.getX());
             double turned = Math.abs(Math.atan2(Math.sin(a1 - ang[0]), Math.cos(a1 - ang[0])));
-            h.assertTrue(d > 2.6 && d < 6.8, "keeps its distance while circling " + d);
+            double orbit = def().obj("drive").num("orbit");
+            h.assertTrue(d > orbit - 2.0 && d < orbit + 2.2, "keeps its distance while circling " + d + " (orbit " + orbit + ")");
             h.assertTrue(turned > Math.toRadians(10), "circles around the player " + Math.toDegrees(turned) + "°");
             h.assertTrue(strafe[0] > 0.3, "strafe look " + strafe[0]);
             BossVoidKnight.mem(enc).backAt = 0;
@@ -176,7 +178,7 @@ public final class RpgVoidKnightTests {
             double d = BossKit.hdist(enc.boss.position(), p1.position());
             h.assertTrue(d > 3.2, "hops back when crowded " + d);
             h.assertTrue(BossVoidKnight.mem(enc).backAt > Tasks.now(), "backstep cooldown");
-            LOG.info("[voidknight-test] OK dash (far) → circle at ~4.6 (strafe) → backstep (crowded)");
+            LOG.info("[voidknight-test] OK dash (far) → circle at ~{} (strafe) → backstep (crowded)", def().obj("drive").num("orbit"));
             RpgNidhoggTests.finish(h, level, a, hold, p1);
         });
     }
@@ -297,7 +299,7 @@ public final class RpgVoidKnightTests {
         ServerPlayer p1 = fighter(h, 900);
         ServerPlayer p2 = fighter(h, 900);
         RpgNidhoggTests.put(p1, a, 0, 3);
-        RpgNidhoggTests.put(p2, a, 0, -8.6);
+        RpgNidhoggTests.put(p2, a, 0, -11.6);
         mmorpg.fabric.party.Parties.testParty(p1, p2); // 2026-12-03 도전한 파티만 — 시험의 여럿을 한 파티로
         Bosses.Enc enc = Bosses.summon(a, p1);
         Vec3 c = Arena.arenaCenter(a);

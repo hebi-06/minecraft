@@ -152,6 +152,45 @@ export default function anims(K, mob) {
   // 맞음: 가슴 · 고개가 살짝 젖혀짐 (q.hurt_time — 늘 켜 둠)
   const F = 'math.pow(q.hurt_time / 10, 2)';
   out.hurt = { loop: true, bones: { chest: { rotation: [`-${F} * 4`, 0, 0] }, head: { rotation: [`-${F} * 7`, 0, `${F} * 4`] } } };
+  // 2026-12-26 수확의 회전 베기 (사용자 "허수아비 버스는 레이저 쏘던디 그거 말고 낫 들고 … 한바퀴 돌게" — MoreScarecrow whirl): 낫 베기 (attack) 의 자세를 이어 붙임 —
+  //   0 → 1.3초 낫을 오른쪽 뒤로 젖히고 웅크림 (attack 0.6초 자세 + 더 낮게 · 더 비틀어) · 1.6초까지 버팀 → 1.65초 낫을 오른 앞으로 뻗음 (attack 0.72초 — 휘두르는 가운데)
+  //   · 2.0초까지 그대로 (서버가 몸을 0.4초에 한 바퀴 돌림) → 2.2초 따라 휘두름 (attack 1.05초) → 2.6초 돌아옴.
+  //   spin2 (2페이즈 두 바퀴 — 3.5초): 첫 바퀴 뒤 0.5초 동안 다시 젖혔다가 (2.25 · 2.5초) 2.55 ~ 2.9초 한 바퀴 더 → 3.1초 따라감 → 3.5초
+  {
+    const atk = mob.anims.attack;
+    const poseOf = (t, add = {}) => {
+      const o = {};
+      for (const [bn, ch] of Object.entries(atk.bones)) {
+        const tab = k => (ch[k] && typeof ch[k] === 'object' && !Array.isArray(ch[k]) ? sample(ch[k], t) : null);
+        o[bn] = { r: tab('rotation'), p: tab('position') };
+      }
+      for (const [bn, a] of Object.entries(add)) {
+        o[bn] = o[bn] || {};
+        for (const k of ['r', 'p']) if (a[k]) o[bn][k] = (o[bn][k] || [0, 0, 0]).map((v, i) => v + a[k][i]);
+      }
+      return o;
+    };
+    const build = (len, keys) => {
+      const names = new Set();
+      keys.forEach(([, P]) => P && Object.keys(P).forEach(n => names.add(n)));
+      const bones = {};
+      for (const n of names) for (const k of ['r', 'p']) {
+        const ks = keys.map(([t, P, e], i) => (i ? [t, (P && P[n] && P[n][k]) || [0, 0, 0], e || 'io'] : [t, (P && P[n] && P[n][k]) || [0, 0, 0]]));
+        if (ks.every(([, v]) => v.every(x => Math.abs(x) < 1e-6))) continue;
+        bones[n] = bones[n] || {};
+        bones[n][k] = ks;
+      }
+      return act2(K, len, bones);
+    };
+    const COCK = poseOf(0.6, { body: { p: [0, -3, 0] }, chest: { r: [6, 12, 0] }, head: { r: [-4, -8, 0] } });
+    const COCK2 = poseOf(0.62, { body: { p: [0, -3.5, 0] }, chest: { r: [7, 15, 0] }, head: { r: [-5, -10, 0] } });
+    const EXT = poseOf(0.72, { body: { p: [0, -1.5, 0] }, chest: { r: [3, 0, 0] }, cape: { r: [26, 0, -12] }, cape2: { r: [16, 0, 0] } });
+    const FOL = poseOf(1.05);
+    out.spin = build(2.6, [[0, null], [1.3, COCK, 'io'], [1.6, COCK2, 'lin'], [1.65, EXT, 'snap'], [2.0, EXT, 'lin'], [2.2, FOL, 'out'], [2.6, null, 'io']]);
+    out.spin2 = build(3.5, [[0, null], [1.3, COCK, 'io'], [1.6, COCK2, 'lin'], [1.65, EXT, 'snap'], [2.0, EXT, 'lin'], [2.25, COCK, 'io'], [2.5, COCK2, 'lin'],
+      [2.55, EXT, 'snap'], [2.9, EXT, 'lin'], [3.1, FOL, 'out'], [3.5, null, 'io']]);
+  }
+
   return out;
 }
 

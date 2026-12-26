@@ -146,7 +146,7 @@ public final class RpgSkillBarGallery implements FabricClientGameTest {
         });
         LOG.info("[skillbar-gallery] default keys: {}", r[0]);
         check(r[1].isEmpty(), "skill keys do not share a default key with any other mapping (" + r[1] + ")");
-        check(r[2].equals("R Z V B Y H N M"), "slot key labels '" + r[2] + "'");
+        check(r[2].equals("R Z V B Y H"), "slot key labels (2026-12-26 6칸) '" + r[2] + "'");
     }
 
     // ------------------------------------------------------------ 빈 칸 HUD

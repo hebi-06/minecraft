@@ -27,7 +27,6 @@ import java.util.Set;
 import java.util.UUID;
 import mmorpg.core.Obj;
 import mmorpg.fabric.Mmorpg;
-import mmorpg.fabric.rune.RuneProps;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.vfx.Vfx;
@@ -35,13 +34,12 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Quaternionf;
 
 /**
  * 2026-12-26 허수아비 킹 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — {@link BossMore}, 수치는 BOSSES.scarecrow_king.more).
  * <ul>
- * <li>달밤의 대수확 (whirl — 필드를 덮는 큰 광역기): 가운데 제단으로 뛰어 낫을 몸 오른쪽으로 뻗고 돎 (새 동작 reap_low · reap_high) — 필드 끝까지 닿는 달빛 낫 (3D) 이 한
- * 바퀴씩 (바퀴마다 반대로). 낮은 낫 (주황 · 땅 위) 은 뛰어 피하고 높은 낫 (보랏빛 · 머리 높이) 은 웅크려 피함 (뛰면 맞음). 2페이즈는 둘이 맞은편에서 함께 도는 바퀴가 섞임</li>
+ * <li>수확의 회전 베기 (whirl — 2026-12-26 사용자 "레이저 쏘던디 그거 말고 낫 들고 … 한바퀴 돌게"): 그 자리에서 낫을 오른쪽 뒤로 젖히고 웅크렸다가 (새 동작 spin · 2페이즈 spin2)
+ * 낫을 뻗은 채 몸을 한 바퀴 — 붉은 바깥 고리 (날) 는 큰 피해 · 안쪽 (자루) 은 덜. 2페이즈는 곧바로 더 넓게 한 바퀴 더</li>
  * <li>까마귀 배달 (post — 규칙 있는 기믹): 왕이 하늘로 팔을 뻗어 까마귀를 부름 (새 동작 call) → 모두의 머리 위에 까마귀 (토템 수까지) → 시간 안에 허수아비 토템 곁에 가면
  * 까마귀가 토템으로 옮겨 앉음 (토템 하나에 하나) · 앉은 토템은 잠시 뒤 불탐 (곁에서 비켜야 함). 못 넘기면 머리 위에서 터져 곁의 사람도 다침</li>
  * </ul>
@@ -55,18 +53,13 @@ public final class MoreScarecrow implements BossMore.Add {
     static final double[] RED = {1.0, 0.2, 0.1};
     static final double[] HARVEST = {1.0, 0.6, 0.22};
     static final double[] BLOOD = {0.92, 0.12, 0.07};
-    /** 낫 높이 (발 높이 위): 낮은 낫 · 높은 낫 */
-    static final double LOW_Y = 0.45;
-    static final double HIGH_Y = 1.95;
-    /** 달빛 낫 모델 길이 (sc_reaper — 날 끝 392 px ≈ 24.5칸) */
-    static final double BLADE_LEN = 24.5;
 
     // ------------------------------------------------------------ 시험
 
     /** 진행 중인 기믹 (whirl · post · 없으면 null) */
     public static String running(Bosses.Enc enc) {
         Object d = enc.more == null ? null : enc.more.data;
-        return d instanceof Whirl ? "whirl" : d instanceof Post ? "post" : null;
+        return d instanceof Spin ? "whirl" : d instanceof Post ? "post" : null;
     }
 
     /** 까마귀를 받은 토템 수 */
@@ -117,262 +110,216 @@ public final class MoreScarecrow implements BossMore.Add {
 
     @Override
     public void tick(Bosses.Enc enc, BossMore.State s, long now) {
-        if (s.data instanceof Whirl w) whirlTick(enc, s, w, now);
+        if (s.data instanceof Spin w) whirlTick(enc, s, w, now);
         else if (s.data instanceof Post p) postTick(enc, s, p, now);
     }
 
     @Override
     public void end(Bosses.Enc enc, BossMore.State s) {
-        if (s.data instanceof Whirl w) whirlStop(enc, w);
+        if (s.data instanceof Spin w) whirlStop(enc, w);
         s.data = null;
     }
 
-    // ------------------------------------------------------------ 달밤의 대수확
+    // ------------------------------------------------------------ 수확의 회전 베기
 
-    /** 도는 달빛 낫 하나: 높은 낫인지 · 각도 (바퀴 각에 더함) · 3D 모양 */
-    static final class Blade {
-        final boolean high;
-        final double off;
-        Vfx.Group g;
-
-        Blade(boolean high, double off) {
-            this.high = high;
-            this.off = off;
-        }
-    }
-
-    static final class Whirl {
-        final Vfx.Fx fx;
+    /** 회전 베기 하나 (바퀴들): 가운데 (왕의 발) · 안 반지름 (자루) · 바퀴마다 바깥 반지름 · 지금 바퀴 · 날의 각 */
+    static final class Spin {
         final Vec3 c;
-        final double R;
-        final List<String> passes;
-        final int[] periods;
-        final int lead;
-        final int gap;
-        final long t0;
-        final List<Blade> blades = new ArrayList<>();
-        /** 몸가짐 기록 (틱마다 한 칸 밀림 — 1 = 그 틱에 떴음 · 웅크림) */
-        final Map<UUID, Integer> air = new HashMap<>();
-        final Map<UUID, Integer> crouch = new HashMap<>();
-        final Set<String> hit = new HashSet<>();
+        final double inner;
+        final double[] outer;
+        final int spinT;
+        /** 도는 쪽 (각이 줄어드는 쪽 = 왼쪽으로 · 위에서 보아 반시계 — 오른쪽에 뻗은 낫이 앞으로 나감, 낫 베기 평타와 같은 쪽) */
+        final int dir = -1;
+        final Set<UUID> hit = new HashSet<>();
         int pass = -1;
-        long sweepFrom;
-        long sweepTo;
-        int dir = 1;
+        long spinFrom = Long.MAX_VALUE;
+        long spinTo = Long.MAX_VALUE;
         double ang;
+        double yaw0;
         boolean noAi;
 
-        Whirl(Vfx.Fx fx, Vec3 c, double R, List<String> passes, int[] periods, int lead, int gap, long t0) {
-            this.fx = fx;
+        Spin(Vec3 c, double inner, double[] outer, int spinT) {
             this.c = c;
-            this.R = R;
-            this.passes = passes;
-            this.periods = periods;
-            this.lead = lead;
-            this.gap = gap;
-            this.t0 = t0;
+            this.inner = inner;
+            this.outer = outer;
+            this.spinT = spinT;
+        }
+
+        double R() {
+            return outer[Math.max(0, Math.min(outer.length - 1, pass))];
         }
     }
 
+    /**
+     * 2026-12-26 수확의 회전 베기 (사용자 "허수아비 버스는 레이저 쏘던디 그거 말고 낫 들고 … 한바퀴 돌게" — 필드를 도는 달빛 낫 대신 왕이 제 낫을 휘둘러 한 바퀴):
+     * 그 자리에서 낫을 오른쪽 뒤로 젖히고 웅크림 (windup — 발밑에 둥근 예고: 붉은 바깥 고리 = 날 · 옅은 안쪽 = 자루) → 낫을 뻗은 채 몸을 한 바퀴 (spin 틱에 360°)
+     * — 날이 지나간 바깥 고리 안 사람은 큰 피해 · 느려짐 · 바깥으로 밀림, 안쪽 (자루) 은 innerDamage 배만. 2페이즈는 곧바로 한 바퀴 더 (바깥 반지름 + grow)
+     */
     int whirl(Bosses.Unit u, BossMore.State s, long now) {
         Bosses.Enc enc = u.enc;
-        if (enc.boss == null) return 0;
+        if (enc.boss == null || enc.boss.isRemoved()) return 0;
         Obj d = s.d("whirl");
-        double R = arenaR(u);
-        Vec3 c = enc.center;
-        List<String> passes = s.phase2 ? List.of("low", "high", "both", "low") : List.of("low", "high", "low");
-        List<Double> ps = d.numbersOrNull(s.phase2 ? "periods2" : "periods");
-        int[] per = new int[passes.size()];
-        for (int i = 0; i < per.length; i++) per[i] = (int) Math.round(ps.get(Math.min(i, ps.size() - 1)) * Math.max(0.6, Math.min(1, u.cdMult + 0.6)));
-        int jump = (int) d.num("jump");
         int wu = (int) d.num("windup");
-        int lead = (int) d.num("lead");
+        int spinT = (int) d.num("spin");
         int gap = (int) d.num("gap");
-        int total = jump + wu;
-        for (int p : per) total += lead + p + gap;
-        total += 16;
-        Vfx.Fx fx = BossMore.fx(s, c, total + 40);
-        Whirl W = new Whirl(fx, c, R, passes, per, lead, gap, now + jump + wu);
-        // 사람들 쪽에서 60° 앞 (첫 바퀴가 다가오는 것이 보이게 — 첫 바퀴는 + 쪽으로 돎)
-        W.ang = angOf(BossMore.awayFromParty(u)) + Math.PI - Math.PI / 3;
-        s.data = W;
+        double inner = d.num("inner");
+        double outer = d.num("outer");
+        double[] outs = s.phase2 ? new double[] {outer, outer + d.num("grow")} : new double[] {outer};
+        Vec3 bp = enc.boss.position();
+        Vec3 c = new Vec3(bp.x, enc.center.y, bp.z);
+        Spin S = new Spin(c, inner, outs, spinT);
+        S.yaw0 = enc.boss.getYRot();
+        s.data = S;
         BossScarecrow.M m = BossScarecrow.mem(u);
+        int total = wu + outs.length * spinT + (outs.length - 1) * gap + 14;
         if (m != null && m.reapAt != null) m.reapAt = Math.max(m.reapAt, now + total + 60);
         Bosses.Api api = enc.api;
         api.hold(enc, true);
-        BossMore.explain(u, "whirl", "§6[보스] 달밤의 대수확: §f필드를 도는 달빛 낫 — §6낮은 주황 낫§f은 뛰어 넘고 §5높은 보랏빛 낫§f은 웅크려 피하세요 (높은 낫에 뛰면 맞음)");
+        enc.boss.setNoAi(true);
+        S.noAi = true;
+        api.anim(enc, outs.length > 1 ? "spin2" : "spin");
+        BossMore.explain(u, "whirl", "§6[보스] 수확의 회전 베기: §f허수아비 킹이 낫을 뒤로 젖히면 한 바퀴 휘돌립니다 — §c붉은 바깥 고리 (날)§f 가 가장 아프고 §e안쪽 (자루)§f 은 덜 아픕니다. 고리 밖으로 물러나세요"
+                + (s.phase2 ? " §7(2페이즈: 곧바로 더 넓게 한 바퀴 더)" : ""));
+        play(enc.dim, "entity.player.attack.sweep", c, 0.6, 0.6);
+        play(enc.dim, "item.trident.riptide_1", c, 0.5, 0.7);
+        spinMarks(enc.dim, S, 0, wu + spinT);
+        // 영상: 찍는 사람을 고리 밖 앞쪽으로 (회전이 다 보이게)
+        ServerPlayer fp = enc.starter;
+        if (s.filmHome != null && fp != null && !fp.isRemoved()) {
+            Vec3 f = dirOf(angOfYaw(S.yaw0));
+            MoreKraken.glide(u, s, fp, add(c, f, outs[outs.length - 1] + 6), 10);
+        }
         List<Bosses.Step> steps = new ArrayList<>();
-        steps.add(step(0, (x, n) -> {
-            BossKit.teleport(x.enc.boss, new Vec3(c.x, c.y + 1, c.z), add(c, dirOf(W.ang + Math.PI / 2), 3));
-            x.api.anim(x, "roar");
-            sound(x, snd(x, "roar"), c, 0.7, 1.4);
-            play(x.dim, "mob.evocation_illager.prepare_attack", c, 0.7, 1.2);
-            x.dim.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y + 1.5, c.z, 30, 1.2, 1.0, 1.2, 0.02);
-        }));
-        steps.add(step(jump, (x, n) -> {
-            x.api.anim(x, passes.get(0).equals("high") ? "reap_high" : "reap_low");
-            x.enc.boss.setNoAi(true);
-            W.noAi = true;
-            // 필드 둘레 고리가 달빛으로 빛남
-            disc(x.dim, c, R, wu, HARVEST, Opt.of("fill", false, "alpha", 0.7));
-            play(x.dim, "entity.player.attack.sweep", c, 0.5, 1.4);
-        }));
-        long at = jump + wu;
-        for (int i = 0; i < passes.size(); i++) {
-            int ii = i;
-            String kind = passes.get(i);
-            int p = per[i];
-            steps.add(step(at, (x, n) -> passLead(x, W, ii, kind, n)));
-            steps.add(step(at + lead, (x, n) -> {
-                W.sweepFrom = n;
-                W.sweepTo = n + p;
-                play(x.dim, "item.trident.riptide_1", c, kind.equals("high") ? 1.3 : 0.7, 1.4);
+        // 젖히는 동안: 날 끝 불씨 · 낫 소리 (점점 빨리)
+        for (int t = 6; t < wu; t += Math.max(3, 9 - t / 5)) {
+            int tt = t;
+            steps.add(step(t, (x, n) -> {
+                if (x.enc.boss == null || x.enc.boss.isRemoved()) return;
+                Vec3 b = x.enc.boss.position();
+                x.dim.sendParticles(ParticleTypes.FLAME, b.x, b.y + 1.2, b.z, 6, 1.2, 0.6, 1.2, 0.01);
+                if (tt > wu - 12) play(x.dim, "block.grindstone.use", b, 0.4, 1.6);
             }));
-            steps.add(step(at + lead + p, (x, n) -> passEnd(x, W)));
-            if (i + 1 < passes.size()) {
-                String nextKind = passes.get(i + 1);
-                steps.add(step(at + lead + p + gap / 2, (x, n) -> x.api.anim(x, nextKind.equals("high") ? "reap_high" : "reap_low")));
-            }
-            at += lead + p + gap;
         }
-        steps.add(step(at, (x, n) -> {
-            whirlStop(x.enc, W);
-            x.api.anim(x, "roar");
-            sound(x, snd(x, "roar"), c, 0.9, 1.2);
-        }));
-        steps.add(step(at + 14, (x, n) -> {
+        long at = wu;
+        for (int i = 0; i < outs.length; i++) {
+            int ii = i;
+            steps.add(step(at, (x, n) -> spinStart(x, S, ii, n)));
+            steps.add(step(at + spinT, (x, n) -> spinEnd(x, S)));
+            if (i + 1 < outs.length) steps.add(step(at + spinT, (x, n) -> spinMarks(x.dim, S, ii + 1, gap + spinT)));
+            at += spinT + gap;
+        }
+        long end = at - gap + 14;
+        steps.add(step(end - 1, (x, n) -> {
+            whirlStop(x.enc, S);
             x.api.hold(x, false);
-            if (x.enc.more != null && x.enc.more.data == W) x.enc.more.data = null;
+            if (x.enc.more != null && x.enc.more.data == S) x.enc.more.data = null;
         }));
-        api.cast(enc, "more_whirl", (int) at + 16, steps);
-        return (int) at + 16;
+        api.cast(enc, "more_whirl", (int) end, steps);
+        return (int) end;
     }
 
-    /** 바퀴 i 의 낫이 시작 각에 솟아 빛남 (lead 틱) */
-    static void passLead(Bosses.Unit u, Whirl W, int i, String kind, long now) {
-        for (Blade b : W.blades) if (b.g != null) b.g.remove();
-        W.blades.clear();
-        W.pass = i;
-        W.dir = i % 2 == 0 ? 1 : -1;
-        W.hit.clear();
-        W.sweepFrom = Long.MAX_VALUE;
-        W.sweepTo = Long.MAX_VALUE;
-        if (kind.equals("both")) {
-            W.blades.add(new Blade(false, 0));
-            W.blades.add(new Blade(true, Math.PI));
-        } else W.blades.add(new Blade(kind.equals("high"), 0));
-        double scale = (W.R + 0.6) / BLADE_LEN;
-        for (Blade b : W.blades) {
-            Vec3 at = up(W.c, b.high ? HIGH_Y : LOW_Y);
-            b.g = RuneProps.shape(W.fx, "sc_reaper", at, rot(W.ang + b.off, W.dir), scale * 0.15, b.high ? CROW : FIRE, b.high ? PALE : EMBER);
-            b.g.size(scale, Math.max(1, W.lead - 4));
-            // 시작 자리 줄 (예고 — 바닥) · 바깥 끝 불빛
-            Vec3 tip = add(W.c, dirOf(W.ang + b.off), W.R);
-            BossKit.lineMarks(u.dim, add(W.c, dirOf(W.ang + b.off), 2.0), tip, 1.4, W.lead + 4, b.high ? CROW : FIRE);
-            u.dim.sendParticles(b.high ? ParticleTypes.WITCH : ParticleTypes.FLAME, tip.x, tip.y + (b.high ? HIGH_Y : LOW_Y), tip.z, 12, 0.4, 0.3, 0.4, 0.02);
+    /** spin 동작에서 뻗은 낫 날이 몸 방향보다 오른쪽으로 놓인 각 (라디안) */
+    static final double BLADE_OFF = 0.35;
+
+    /** 자바 가로 각도 (도) → 바라보는 쪽의 애드온 각 (라디안 — BossKit.yawOfAng 의 반대) */
+    static double angOfYaw(float yaw) {
+        double r = Math.toRadians(yaw);
+        return Math.atan2(Math.cos(r), -Math.sin(r));
+    }
+
+    /** 바퀴 i 의 예고: 바깥 고리 (날 — 붉게 채움) · 안쪽 (자루 — 옅게) · 바깥 테 */
+    static void spinMarks(ServerLevel dim, Spin S, int i, int ticks) {
+        double R = S.outer[Math.min(S.outer.length - 1, i)];
+        BossMore.ringMarks(dim, S.c, S.inner, R, ticks, BLOOD);
+        BossKit.disc(dim, S.c, S.inner, ticks, EMBER, Opt.of("alpha", 0.5));
+        BossKit.disc(dim, S.c, R + 0.15, ticks, RED, Opt.of("fill", false, "alpha", 0.95));
+    }
+
+    static void spinStart(Bosses.Unit u, Spin S, int i, long now) {
+        S.pass = i;
+        S.hit.clear();
+        S.spinFrom = now;
+        S.spinTo = now + S.spinT;
+        // 날은 몸 오른 앞에서 시작 (spin 동작의 뻗은 낫 — 낫 베기 0.72초 자세: 날이 몸 방향보다 약 20° 오른쪽. 각은 +x 에서 +z 쪽 = 위에서 보아 시계 방향이라 오른쪽 = +)
+        S.ang = angOfYaw(u.enc.boss != null ? u.enc.boss.getYRot() : S.yaw0) + BLADE_OFF;
+        play(u.dim, "item.trident.riptide_3", S.c, 0.9, 1.3);
+        play(u.dim, "entity.player.attack.sweep", S.c, 1.0, 0.5);
+    }
+
+    static void spinEnd(Bosses.Unit u, Spin S) {
+        S.spinFrom = Long.MAX_VALUE;
+        S.spinTo = Long.MAX_VALUE;
+        double R = S.R();
+        // 다 돈 자리: 불붙은 고리 · 땅 금 · 짚 부스러기
+        SkillFx.fx(u.dim, "rpg:shock_ring", up(S.c, 0.15), Opt.of("dir", Vec3.ZERO, "size", R, "life", 0.55, "color", FIRE, "alpha", 0.95));
+        SkillFx.fx(u.dim, "rpg:shock_ring", up(S.c, 0.25), Opt.of("dir", Vec3.ZERO, "size", R * 0.6, "life", 0.4, "color", EMBER, "alpha", 0.8));
+        for (int k = 0; k < 10; k++) {
+            double a = TAU * k / 10 + random() * 0.3;
+            SkillFx.fx(u.dim, "rpg:ground_crack", up(add(S.c, dirOf(a), S.inner + random() * (R - S.inner)), 0.06), Opt.of("dir", Vec3.ZERO, "size", 1.6 + random() * 1.4, "life",
+                    1.4, "spin", random() * 360, "color", FIRE, "alpha", 0.85));
         }
-        play(u.dim, "block.bell.hit", W.c, kind.equals("high") ? 1.4 : 0.8, 1.2);
+        u.dim.sendParticles(ParticleTypes.LAVA, S.c.x, S.c.y + 0.5, S.c.z, 16, R * 0.4, 0.2, R * 0.4, 0.1);
+        play(u.dim, "entity.generic.explode", S.c, 0.5, 1.4);
     }
 
-    static void passEnd(Bosses.Unit u, Whirl W) {
-        W.sweepFrom = Long.MAX_VALUE;
-        W.sweepTo = Long.MAX_VALUE;
-        for (Blade b : W.blades) if (b.g != null) b.g.size(0.02, Math.max(1, W.gap - 2));
-    }
-
-    /** 모델 +X = 각 a 쪽 · 도는 쪽 (dir) 이 모델 +Z (반대로 돌면 x 축으로 뒤집음 — 갈고리가 늘 앞) */
-    static Quaternionf rot(double a, int dir) {
-        Vec3 x = dirOf(a);
-        Vec3 z = x.cross(UP).normalize();
-        return dir > 0 ? Vfx.basis(x, UP, z) : Vfx.basis(x, UP.scale(-1), z.scale(-1));
-    }
-
-    static void whirlTick(Bosses.Enc enc, BossMore.State s, Whirl W, long now) {
-        // 몸가짐 기록
-        double floorY = W.c.y;
-        List<ServerPlayer> ps = fighters(enc);
-        for (ServerPlayer p : ps) {
-            UUID id = p.getUUID();
-            W.air.merge(id, BossMore.airborne(p, floorY) ? 1 : 0, (o, v) -> ((o << 1) | v) & 0xF);
-            W.crouch.merge(id, p.isShiftKeyDown() ? 1 : 0, (o, v) -> ((o << 1) | v) & 0xF);
-        }
-        if (now < W.sweepFrom || now > W.sweepTo) return;
+    static void whirlTick(Bosses.Enc enc, BossMore.State s, Spin S, long now) {
+        if (now < S.spinFrom || now >= S.spinTo) return;
         Obj d = s.d("whirl");
-        int period = W.periods[Math.max(0, W.pass)];
-        double step = W.dir * TAU / period;
-        double prev = W.ang;
-        W.ang += step;
-        double scale = (W.R + 0.6) / BLADE_LEN;
-        for (Blade b : W.blades) {
-            if (b.g == null) continue;
-            b.g.to(up(W.c, b.high ? HIGH_Y : LOW_Y), rot(W.ang + b.off, W.dir), scale, 1);
-        }
-        // 왕이 낫 쪽 (몸 오른쪽) 을 따라 돎
+        double step = S.dir * TAU / S.spinT;
+        double a0 = S.ang;
+        S.ang += step;
+        double R = S.R();
+        ServerLevel dim = enc.dim;
+        // 왕이 뻗은 낫을 따라 돎: 몸 방향 = 날 각 - BLADE_OFF
         if (enc.boss != null && !enc.boss.isRemoved()) {
-            Vec3 bd = dirOf(W.ang);
-            float yaw = BossKit.yawOfAng(Math.atan2(-bd.x, bd.z));
+            float yaw = BossKit.yawOfAng(S.ang - BLADE_OFF);
             enc.boss.setYRot(yaw);
             enc.boss.setYHeadRot(yaw);
             enc.boss.setYBodyRot(yaw);
         }
-        ServerLevel dim = enc.dim;
+        // 날 자국: 큰 초승달 참격 둘 (날 끝 · 가운데) · 날을 따라 불씨 · 휩쓸림
+        double mid = (S.inner + R) / 2;
+        for (double k : new double[] {0.35, 0.75}) {
+            double a = a0 + step * k;
+            Vec3 tan = dirOf(a + S.dir * Math.PI / 2);
+            SkillFx.arc(dim, up(add(S.c, dirOf(a), mid + (R - mid) * 0.35), 1.0), tan, Opt.of("shape", "heavy", "size", R * 0.62, "life", 0.32, "speed", 0.0, "spin", 0.0,
+                    "color", FIRE, "aura", EMBER));
+        }
+        for (int k = 0; k < 6; k++) {
+            double r = S.inner * 0.5 + random() * (R - S.inner * 0.5);
+            double a = a0 + step * random();
+            dim.sendParticles(ParticleTypes.FLAME, S.c.x + Math.cos(a) * r, S.c.y + 0.5 + random() * 0.8, S.c.z + Math.sin(a) * r, 1, 0.05, 0.05, 0.05, 0.02);
+        }
+        Vec3 tip = add(S.c, dirOf(a0 + step), R - 0.8);
+        dim.sendParticles(ParticleTypes.SWEEP_ATTACK, tip.x, tip.y + 0.9, tip.z, 1, 0, 0, 0, 0);
         double dmg = d.num("damage");
-        for (int bi = 0; bi < W.blades.size(); bi++) {
-            Blade b = W.blades.get(bi);
-            double a0 = prev + b.off;
-            // 날을 따라 불씨 · 보랏빛 (가로 휩쓸림)
-            for (int k = 0; k < 5; k++) {
-                double r = 2.5 + random() * (W.R - 2.0);
-                double a = a0 + step * random();
-                double y = floorY + (b.high ? HIGH_Y : LOW_Y);
-                dim.sendParticles(b.high ? ParticleTypes.WITCH : ParticleTypes.FLAME, W.c.x + Math.cos(a) * r, y, W.c.z + Math.sin(a) * r, 1, 0.1, 0.08, 0.1, 0.01);
-            }
-            if (now % 3 == 0) {
-                Vec3 tip = add(W.c, dirOf(a0 + step), W.R - 1);
-                dim.sendParticles(ParticleTypes.SWEEP_ATTACK, tip.x, floorY + (b.high ? HIGH_Y : LOW_Y), tip.z, 1, 0, 0, 0, 0);
-            }
-            for (ServerPlayer p : ps) {
-                double dx = p.getX() - W.c.x;
-                double dz = p.getZ() - W.c.z;
-                double r = Math.hypot(dx, dz);
-                if (r > W.R + 1.5) continue;
-                double rel = wrapPi((Math.atan2(dz, dx) - a0) * W.dir);
-                // 영상: 낮은 낫이 닿기 조금 전에 찍는 사람이 뜀 (넘는 모습)
-                if (s.filmHome != null && !b.high && p.onGround() && rel > Math.abs(step) * 2 && rel < Math.abs(step) * 4.5) mmorpg.fabric.skill.Kit.launch(p, 0, 0.46, 0);
-                // 낫이 이번 틱에 그 사람의 각을 지났는지 (몸 가까이 1.6칸 안은 늘 — 가운데 왕 곁도 피할 곳이 아님)
-                boolean crossed = r < 1.6 || (rel >= 0 && rel <= Math.abs(step) + 1e-9);
-                if (!crossed) continue;
-                String key = p.getUUID() + "/" + bi;
-                if (W.hit.contains(key)) continue;
-                int air = W.air.getOrDefault(p.getUUID(), 0);
-                int cr = W.crouch.getOrDefault(p.getUUID(), 0);
-                boolean safe = b.high ? (cr & 0b11) != 0 && (air & 0b1) == 0 : (air & 0b111) != 0;
-                W.hit.add(key);
-                if (safe) {
-                    dim.sendParticles(ParticleTypes.ENCHANTED_HIT, p.getX(), p.getY() + 1, p.getZ(), 6, 0.3, 0.4, 0.3, 0.1);
-                    continue;
-                }
-                Vec3 out = dirTo(W.c, p.position());
-                Vec3 side = dirOf(Math.atan2(dz, dx) + W.dir * Math.PI / 2);
-                double kk = d.num("knock");
-                if (BossMore.hit(enc, p, dmg, side.x * kk + out.x * 0.2, side.z * kk + out.z * 0.2, b.high ? 0.1 : 0.35)) {
-                    BossKit.addEffect(p, "slowness", (int) d.num("slow"), 1, true);
-                    dim.sendParticles(b.high ? ParticleTypes.WITCH : ParticleTypes.LAVA, p.getX(), p.getY() + (b.high ? 1.6 : 0.4), p.getZ(), 10, 0.3, 0.2, 0.3,
-                            0.02);
-                    play(dim, "entity.player.attack.sweep", p.position(), 0.8, 1.0);
-                }
+        double innerK = d.num("innerDamage");
+        for (ServerPlayer p : fighters(enc)) {
+            if (S.hit.contains(p.getUUID())) continue;
+            double dx = p.getX() - S.c.x;
+            double dz = p.getZ() - S.c.z;
+            double r = Math.hypot(dx, dz);
+            if (r > R + 0.5) continue;
+            double rel = wrapPi((Math.atan2(dz, dx) - a0) * S.dir);
+            boolean crossed = r < 1.2 || (rel >= -1e-9 && rel <= Math.abs(step) + 1e-9);
+            if (!crossed) continue;
+            S.hit.add(p.getUUID());
+            boolean blade = r >= S.inner;
+            Vec3 out = r < 1e-3 ? dirOf(a0) : dirTo(S.c, p.position());
+            double kk = d.num("knock") * (blade ? 1 : 0.4);
+            if (BossMore.hit(enc, p, blade ? dmg : dmg * innerK, out.x * kk, out.z * kk, blade ? 0.35 : 0.15)) {
+                if (blade) BossKit.addEffect(p, "slowness", (int) d.num("slow"), 1, true);
+                dim.sendParticles(blade ? ParticleTypes.LAVA : ParticleTypes.CRIT, p.getX(), p.getY() + 1, p.getZ(), blade ? 10 : 6, 0.3, 0.3, 0.3, 0.05);
+                play(dim, blade ? "entity.player.attack.crit" : "entity.player.attack.weak", p.position(), 0.9, blade ? 0.8 : 1.2);
             }
         }
     }
 
-    static void whirlStop(Bosses.Enc enc, Whirl W) {
-        for (Blade b : W.blades) if (b.g != null) b.g.remove();
-        W.blades.clear();
-        W.sweepFrom = Long.MAX_VALUE;
-        W.sweepTo = Long.MAX_VALUE;
-        if (W.noAi && enc.boss != null && !enc.boss.isRemoved()) enc.boss.setNoAi(false);
-        W.noAi = false;
-        W.fx.end();
+    static void whirlStop(Bosses.Enc enc, Spin S) {
+        S.spinFrom = Long.MAX_VALUE;
+        S.spinTo = Long.MAX_VALUE;
+        if (S.noAi && enc.boss != null && !enc.boss.isRemoved()) enc.boss.setNoAi(false);
+        S.noAi = false;
     }
 
     // ------------------------------------------------------------ 까마귀 배달

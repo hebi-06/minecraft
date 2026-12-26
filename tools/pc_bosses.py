@@ -74,6 +74,13 @@ PC = {
               "animate": ["idle", {"stride": "q.property('rpg:gait')"}, {"blaze": "q.property('rpg:heat')"}, "hurt"],
               "textures": ["blade", "fist", "both"],
               "need": ["bound", "channel", "collapse", "leap", "ragnarok", "release", "roar_hold", "recoil", "slam", "emerge", "unbind", "rise", "rest"]},
+    # 2026-12-26 이미르: 예전 애드온 모델 (뼈 7 · 128 텍스처) → 캔버스 PC 모델 시안 C 「태초의 서리 거인」 (사용자 "이미르 저거 옛날 모델링 아닌가? 다시 세련되게" ·
+    #   "C로 하는데 도끼를 정상적인 플레이처럼 들게"). 배율 1.4 (BOSS_LOOK — 몸 상자 × 배율은 예전과 같음). 동작 이름 · 타격 시각은 모듈 그대로 (캔버스 b-ymir-anim.js).
+    #   균열 텍스처 crack1 ~ 3 (렌더 컨트롤러 rpg_boss_ymir 그대로 — 다리 얼음에 금, tools/pc_anims/ymir.mjs variants). 유지 동작 · MoreYmir 의 동작은 need 로
+    "ymir": {"java": "BossYmir.java",
+             "animate": ["idle", {"stride": "q.property('rpg:gait')"}, "hurt"],
+             "textures": ["crack1", "crack2", "crack3"],
+             "need": ["emerge", "roar_hold", "leap", "inhale", "exhale", "kneel", "rise", "rest", "shatter", "stamp", "roar", "slam"]},
 }
 
 SNAP_PX = 0.75

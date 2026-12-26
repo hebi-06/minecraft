@@ -406,8 +406,21 @@ public final class MoreVoidKnight implements BossMore.Add {
                     random() * 360, "color", DEEP, "alpha", 0.9));
         }
         int life = (int) Math.max(20, w.rings.get(w.rings.size() - 1).backAt - Tasks.now());
-        BossKit.disc(dim, c, w.keep, life, SAFE, Opt.of("fill", false, "alpha", 0.95));
-        if (!w.out) BossKit.disc(dim, c, arenaR(u) - 1, life, SAFE, Opt.of("fill", false, "alpha", 0.7));
+        // 2026-12-26 남는 곳을 더 잘 보이게 (사용자 "공허붕괴 같은것도 노란색선이 잘안보인다는 피드백"): 금빛 테를 굵게 (어두운 바탕 · 겹친 테 셋) ·
+        // 남는 곳을 옅은 금빛으로 채움 · 테를 따라 빛기둥 (약 6칸마다)
+        BossMore.boldRing(dim, c, w.keep, life, SAFE, 1.0);
+        if (w.out) {
+            SkillFx.fx(dim, "rpg:tele_fill", up(c, 0.08), Opt.of("dir", Vec3.ZERO, "size", w.keep, "life", life / 20.0, "color", SAFE, "alpha", 0.24, "grow", 1.0));
+        } else {
+            BossMore.boldRing(dim, c, arenaR(u) - 1, life, SAFE, 0.85);
+            BossMore.bandFill(dim, c, w.keep, arenaR(u) - 1, life, SAFE, 0.22);
+        }
+        int pillars = Math.max(6, (int) Math.round(TAU * w.keep / 6));
+        for (int i = 0; i < pillars; i++) {
+            double a = TAU * i / pillars;
+            mmorpg.fabric.rune.RuneKit.rfx2(dim, "rays", add(c, dirOf(a), w.keep), Opt.of("size", 1.3, "life", Math.min(6.0, life / 20.0), "alpha", 0.85, "fade", 0.3), SAFE,
+                    LIGHT, new int[] {0, 1}, 0.9);
+        }
         sound(u, snd(u, "heavy"), c, 0.7, 1.4);
         sound(u, snd(u, "cross"), c, 1.4, 0.6);
     }
@@ -417,7 +430,9 @@ public final class MoreVoidKnight implements BossMore.Add {
         ServerLevel dim = u.dim;
         Vec3 c = u.enc.center;
         int life = (int) (g.fallAt - g.warnAt) + 2;
-        BossKit.disc(dim, c, w.out ? g.r0 : g.r1, life, MARK, Opt.of("fill", false, "alpha", 0.95));
+        // 2026-12-26 무너질 띠를 채우고 (보라) 남는 곳 쪽 테를 굵게 — 테 하나만 그렸을 때 잘 안 보였음
+        BossMore.bandFill(dim, c, g.r0, g.r1, life, MARK, 0.5);
+        BossMore.boldRing(dim, c, w.out ? g.r0 : g.r1, life, MARK, 1.0);
         int n = Math.min(18, Math.max(4, g.cells.size() / 18));
         for (int i = 0; i < n && !g.cells.isEmpty(); i++) {
             BlockPos q = g.cells.get((int) (random() * g.cells.size()));

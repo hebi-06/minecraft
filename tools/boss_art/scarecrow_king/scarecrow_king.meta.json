@@ -468,6 +468,16 @@
    "loop": true,
    "from": "new"
   },
+  "spin": {
+   "length": 2.6,
+   "loop": null,
+   "from": "new"
+  },
+  "spin2": {
+   "length": 3.5,
+   "loop": null,
+   "from": "new"
+  },
   "slash": {
    "length": 1.8,
    "loop": null,

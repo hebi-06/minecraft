@@ -571,7 +571,7 @@ public final class BossVoidKnight implements BossModule {
         Wave w = new Wave(from, dir, Tasks.now(), W.num("speed"), W.num("range"), W.num("width"), W.num("damage"));
         m.waves.add(w);
         double life = w.range / (w.speed * 20);
-        SkillFx.arc(u.dim, new Vec3(from.x, from.y + 1.1, from.z), dir, Opt.of("shape", "heavy", "flip", random() < 0.5, "size", 1.9, "life", life, "speed", w.speed * 20,
+        SkillFx.arc(u.dim, new Vec3(from.x, from.y + 1.1, from.z), dir, Opt.of("shape", "heavy", "flip", random() < 0.5, "size", w.width * 1.2, "life", life, "speed", w.speed * 20,
                 "spin", 90.0, "color", VIOLET, "aura", PINK));
         play(u.dim, "entity.breeze.wind_burst", from, 0.6, 0.7);
     }
@@ -780,10 +780,10 @@ public final class BossVoidKnight implements BossModule {
             sound(x, snd(x, "heavy"), spot, 0.7, 1);
             if (mem(x).phase2) {
                 // 바깥 고리: inner ~ outer 칸 (안쪽은 안전) — ringDelay 틱 뒤 터짐
-                disc(x.dim, spot, R.num("outer"), ringDelay, PINK, Opt.of("fill", false, "alpha", 0.95));
-                disc(x.dim, spot, R.num("inner"), ringDelay, SAFE, Opt.of("fill", false, "alpha", 0.95));
-                SkillFx.fx(x.dim, "rpg:tele_fill", new Vec3(spot.x, spot.y + 0.08, spot.z), Opt.of("dir", Vec3.ZERO, "size", R.num("outer"), "life", ringDelay / 20.0, "color", PINK,
-                        "alpha", 0.35, "grow", 1.0));
+                // 2026-12-26 띠만 채움 (예전: 원 전체를 분홍으로 채워 안전한 안쪽도 칠해졌음) · 안쪽 금빛 테를 굵게
+                BossMore.bandFill(x.dim, spot, R.num("inner"), R.num("outer"), ringDelay, PINK, 0.45);
+                BossMore.boldRing(x.dim, spot, R.num("outer"), ringDelay, PINK, 0.95);
+                BossMore.boldRing(x.dim, spot, R.num("inner"), ringDelay, SAFE, 1.0);
             }
             open(x, open);
         }));
@@ -1083,7 +1083,8 @@ public final class BossVoidKnight implements BossModule {
         // 휘두르는 동작은 피해보다 LEAD 틱 먼저, 셋째 자세 (머리 위로) 는 둘째 휘두름이 끝난 뒤 (같은 틱에 틀면 둘째 동작이 보이지 않음)
         u.api.cast(u, "combo", w0 + w1 + w2 + open + 14, step(w0 - LEAD, (x, n) -> x.api.anim(x, "combo1", null, ATK, "0")), step(w0, (x, n) -> {
             hitFan(x, pos[0], dir[0], reach.get(0), cone.get(0), dmg.get(0), 0.6, 0.3);
-            slash(x, new Vec3(pos[0].x + dir[0].x * 2.4, pos[0].y + 2.2, pos[0].z + dir[0].z * 2.4), dir[0], 3.2, 35, false);
+            // 2026-12-26 참격 크기는 판정 반지름을 따름 (사용자 "보스들 평타를 보스 크기에 맞게" — 예전 고정 3.2)
+            slash(x, new Vec3(pos[0].x + dir[0].x * reach.get(0) * 0.5, pos[0].y + 2.2, pos[0].z + dir[0].z * reach.get(0) * 0.5), dir[0], reach.get(0) * 0.68, 35, false);
             sound(x, snd(x, "swing"), pos[0], 0.9, 1);
             double s1 = stepOf(pos[0], t, stepLen);
             pos[1] = keepIn(x, pos[0].x + dir[0].x * s1, pos[0].z + dir[0].z * s1);
@@ -1093,7 +1094,7 @@ public final class BossVoidKnight implements BossModule {
             fanMarks(x.dim, pos[1], dir[1], reach.get(1), cone.get(1), w1, MARK);
         }), step(w0 + w1 - LEAD, (x, n) -> x.api.anim(x, "combo2", null, ATK, "0")), step(w0 + w1, (x, n) -> {
             hitFan(x, pos[1], dir[1], reach.get(1), cone.get(1), dmg.get(1), 0.6, 0.3);
-            slash(x, new Vec3(pos[1].x + dir[1].x * 2.4, pos[1].y + 2.2, pos[1].z + dir[1].z * 2.4), dir[1], 3.2, -35, true);
+            slash(x, new Vec3(pos[1].x + dir[1].x * reach.get(1) * 0.5, pos[1].y + 2.2, pos[1].z + dir[1].z * reach.get(1) * 0.5), dir[1], reach.get(1) * 0.68, -35, true);
             sound(x, snd(x, "swing"), pos[1], 1.0, 1);
             double s2 = stepOf(pos[1], t, stepLen);
             pos[2] = keepIn(x, pos[1].x + dir[1].x * s2, pos[1].z + dir[1].z * s2);

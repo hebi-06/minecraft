@@ -521,6 +521,38 @@ public final class BossMore {
     }
 
     /** 넓은 자리 예고: 가운데 c 에서 반지름 R 안의 격자 칸 (가운데 기준) 가운데 keep 인 곳 */
+    /**
+     * 2026-12-26 굵은 원 테 (사용자 "공허붕괴 같은것도 노란색선이 잘안보인다는 피드백 있었잖아 그런거 해결해"): 어두운 바탕 테 둘 (안 · 밖) 사이에
+     * 색 테 셋 (r - 0.3 · r · r + 0.3) — 밝은 바닥 · 어두운 바닥 어디서든 한 칸 가까운 굵은 선으로 보임
+     */
+    static void boldRing(ServerLevel dim, Vec3 c, double r, int ticks, double[] color, double alpha) {
+        double life = Math.max(0.1, ticks / 20.0);
+        for (double dr : new double[] {-0.65, 0.65}) {
+            mmorpg.fabric.skill.SkillFx.fx(dim, "rpg:tele_disc", new Vec3(c.x, c.y + 0.05, c.z), Opt.of("dir", Vec3.ZERO, "size", Math.max(0.3, r + dr), "life", life, "color",
+                    BossKit.DARK, "alpha", 0.6));
+        }
+        for (double dr : new double[] {-0.3, 0, 0.3}) {
+            mmorpg.fabric.skill.SkillFx.fx(dim, "rpg:tele_disc", new Vec3(c.x, c.y + 0.065, c.z), Opt.of("dir", Vec3.ZERO, "size", Math.max(0.3, r + dr), "life", life, "color",
+                    color, "alpha", alpha));
+        }
+    }
+
+    /** 고리 띠 채우기 (r0 ~ r1): 띠 폭에 맞춘 판 (넓은 띠는 큰 판 — 판 수를 줄임) */
+    static void bandFill(ServerLevel dim, Vec3 c, double r0, double r1, int ticks, double[] color, double alpha) {
+        double life = Math.max(0.1, ticks / 20.0);
+        double w = Math.max(0.6, r1 - r0);
+        double step = Math.max(1.6, Math.min(3.2, w / 2));
+        for (double r = r0 + step / 2; r < r1 + step * 0.25; r += step) {
+            double rr = Math.min(r, r1 - step * 0.4);
+            int n = Math.max(6, (int) Math.ceil(TAU * rr / step));
+            for (int i = 0; i < n; i++) {
+                double a = TAU * (i + 0.5 * ((int) (r / step) & 1)) / n;
+                mmorpg.fabric.skill.SkillFx.fx(dim, "rpg:tele_fill", new Vec3(c.x + Math.cos(a) * rr, c.y + 0.07, c.z + Math.sin(a) * rr), Opt.of("dir", Vec3.ZERO, "size",
+                        step * 0.95, "life", life, "color", color, "alpha", alpha, "grow", 1.0));
+            }
+        }
+    }
+
     static void areaMarks(ServerLevel dim, Vec3 c, double R, double grid, int ticks, double[] color, double alpha,
             java.util.function.BiPredicate<Double, Double> keep) {
         double life = Math.max(0.1, ticks / 20.0);

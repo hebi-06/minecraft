@@ -4055,29 +4055,16 @@
             880
           ],
           "first": 620,
-          "jump": 12,
-          "windup": 30,
-          "lead": 14,
-          "periods": [
-            60,
-            50,
-            42
-          ],
-          "periods2": [
-            54,
-            46,
-            40,
-            34
-          ],
-          "gap": 14,
-          "low": 0.9,
-          "high": [
-            1.45,
-            2.4
-          ],
-          "damage": 22,
-          "slow": 30,
-          "knock": 0.5
+          "windup": 32,
+          "spin": 8,
+          "gap": 10,
+          "inner": 3.2,
+          "outer": 8.6,
+          "grow": 1.8,
+          "damage": 26,
+          "innerDamage": 0.35,
+          "slow": 40,
+          "knock": 1.1
         },
         "post": {
           "every": [
@@ -4459,7 +4446,7 @@
         "turn": 16
       },
       "melee": {
-        "reach": 3.4,
+        "reach": 5.6,
         "cone": 100,
         "windup": 18,
         "every": 40,
@@ -4821,7 +4808,7 @@
         "turn": 14
       },
       "melee": {
-        "reach": 3.6,
+        "reach": 5,
         "cone": 110,
         "windup": 20,
         "every": 44,
@@ -5138,7 +5125,7 @@
         "sink": 0.9
       },
       "melee": {
-        "reach": 2.6,
+        "reach": 3.6,
         "cone": 70,
         "windup": 18,
         "every": 40,
@@ -5429,7 +5416,7 @@
         "headY": 6.8
       },
       "melee": {
-        "reach": 5.2,
+        "reach": 6.5,
         "cone": 70,
         "windup": 16,
         "every": 44,
@@ -5754,7 +5741,7 @@
         "paw": 2.4
       },
       "melee": {
-        "reach": 4.6,
+        "reach": 5.4,
         "cone": 80,
         "windup": 14,
         "every": 44,

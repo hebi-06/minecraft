@@ -1245,15 +1245,15 @@ export const BOSSES = {
     // 원거리 견제 (v2.3.0, 모든 보스 공통 규칙은 아래 FAR 설명): 불붙은 짚단 → 불 burn 초
     far: { name: "불붙은 짚단", look: "fire", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 11, burn: 2 },
     // 2026-12-26 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — boss.MoreScarecrow · BossMore):
-    // - 달밤의 대수확 (whirl — 큰 광역기): 가운데로 뛰어 낫을 몸 오른쪽으로 뻗고 (windup 틱) 필드 끝까지 닿는 달빛 낫이 돎 (한 바퀴 periods 틱, 바퀴마다 반대로 ·
-    //   lead 틱 먼저 빛남 · 사이 gap 틱). 낮은 낫 (low — 주황, 땅 위) = 뛰어서 피함 · 높은 낫 (high — 보랏빛, 머리 높이) = 웅크려 피함 (뛰면 맞음) ·
-    //   both (2페이즈) = 낮은 낫과 높은 낫이 맞은편에서 함께. 맞으면 피해 damage + 느림 slow 틱 (바퀴마다 한 번)
+    // - 수확의 회전 베기 (whirl — 큰 광역기, 2026-12-26 「달밤의 대수확」 (필드를 도는 달빛 낫 — 레이저 같았음) 을 바꿈): 아래 whirl 설명
     // - 까마귀 배달 (post — 규칙 있는 기믹): 왕이 까마귀를 부름 (call 틱) → 모두의 머리에 까마귀 (토템 수까지) → time 틱 (2페이즈 time2) 안에 허수아비 토템 곁
     //   (reach 칸) 에 가면 까마귀가 토템으로 옮겨 앉음 (토템 하나에 하나). 앉은 토템은 fuse 틱 뒤 불탐 (반지름 burn · burnTime 틱 동안 10틱마다 burnDamage + 불) —
     //   다른 사람도 피해야 함. 못 넘기면 까마귀가 터짐 (곁 blast 칸 모두 blastDamage + 실명 blind 틱)
     more: {
-      whirl: { every: [760, 880], first: 620, jump: 12, windup: 30, lead: 14, periods: [60, 50, 42], periods2: [54, 46, 40, 34], gap: 14, low: 0.9,
-        high: [1.45, 2.4], damage: 22, slow: 30, knock: 0.5 },
+      // 2026-12-26 수확의 회전 베기 (사용자 "허수아비 버스는 레이저 쏘던디 그거 말고 낫 들고 … 한바퀴 돌게" — 필드를 도는 달빛 낫 대신 왕이 제 낫으로 한 바퀴):
+      //   그 자리에서 낫을 젖힘 windup 틱 → spin 틱에 한 바퀴. 안쪽 inner 칸 (자루) = 피해 × innerDamage · 바깥 outer 칸까지 (날) = 피해 · 느려짐 slow 틱 · 밀림 knock.
+      //   2페이즈는 gap 틱 뒤 outer + grow 로 한 바퀴 더
+      whirl: { every: [760, 880], first: 620, windup: 32, spin: 8, gap: 10, inner: 3.2, outer: 8.6, grow: 1.8, damage: 26, innerDamage: 0.35, slow: 40, knock: 1.1 },
       post: { every: [640, 760], first: 360, call: 30, time: 170, time2: 130, reach: 2.8, fuse: 34, burn: 4.2, burnTime: 60, burnDamage: 12, fire: 3,
         blast: 4.6, blastDamage: 26, blind: 40 },
     },
@@ -1344,7 +1344,8 @@ export const BOSSES = {
     // 움직이지 않음: 발 높이 = 바닥 + y (촉수가 바닥에 닿음, 가운데 제단 블록은 몸 아래), 몸 돌리기 한 틱에 turn 도까지
     stationary: { y: 0, turn: 16 },
     // 평타: 물어뜯기 (앞 100°, 대상 쪽으로 몸을 돌림)
-    melee: { reach: 3.4, cone: 100, windup: 18, every: 40, damage: 34, anim: "bite" },
+    // 2026-12-26 평타를 몸 크기에 맞게 (사용자 "보스들 평타를 보스 크기에 맞게" — 카드: 판정 범위 + 이펙트): reach 3.4 → 5.6 (모델 앞 촉수 약 12칸)
+    melee: { reach: 5.6, cone: 100, windup: 18, every: 40, damage: 34, anim: "bite" },
     // 촉수 내려치기: count 명 (체력 low 아래 countLow 명) 쪽으로 차례로 (gap 틱 간격) 몸을 돌려 앞 두 촉수를 내려침 (부채꼴 radius·cone) → 피해 + 휘감김 (속박 root 틱)
     //   한 번의 내려치기에서 한 사람은 한 번만 맞음 (휘감긴 채 다음 촉수를 또 맞지 않게), 끝나면 1초 동안 물어뜯기 없음
     slam: { every: [200, 260], first: 100, count: 2, countLow: 3, low: 0.5, windup: 36, gap: 30, radius: 12, cone: 56, damage: 50, root: 20 },
@@ -1416,7 +1417,8 @@ export const BOSSES = {
     // 움직이지 않음 (굴에 박힘): 발 높이 = 바닥 + y, 몸 돌리기 한 틱에 turn 도까지
     stationary: { y: 0, turn: 14 },
     // 평타: 머리 내려찍기 (앞 110°)
-    melee: { reach: 3.6, cone: 110, windup: 20, every: 44, damage: 36, anim: "slam" },
+    // 2026-12-26 평타를 몸 크기에 맞게: reach 3.6 → 5.0 (키 약 15칸 머리 내려찍기)
+    melee: { reach: 5.0, cone: 110, windup: 20, every: 44, damage: 36, anim: "slam" },
     // 몸통 휘두르기: 한 사람 쪽으로 몸을 돌려 windup 틱 예고 → 앞 angle° (반지름 radius) 를 time 틱에 걸쳐 머리로 쓸어 버림 (머리가 지나가는 자리부터 맞음). 등 뒤 360-angle° 는 안전
     sweep: { every: [240, 300], first: 160, radius: 8, angle: 270, windup: 30, time: 12, damage: 50 },
     // 굴 이동: 땅속으로 (sink 틱, 무적) → 둘레 near 칸 안에 사람이 가장 많은 다른 굴 둘레 radius 칸에 windup 틱 예고 → 튀어나옴 (피해 + 띄움)
@@ -1493,7 +1495,8 @@ export const BOSSES = {
     //   2026-12-04 PC 모델: 목뿌리 = 머리 3.5칸 뒤, 굽힘 기준 마디 0.875칸 (20px × 0.7) — 꼬리 마디마다 길이에 맞춰 굽힘 (tools/pc_anims/jormungandr.mjs BEND)
     swim: { radius: 15.75, speed: 0.18, turn: 12, flip: 0.3, seg: 0.875, neck: 3.5, length: 19.95, sink: 0.9 },
     // 평타: 물어뜯기. 목이 닿는 사람(목뿌리에서 목 + 머리 반폭 + reach 칸) 쪽으로 목을 돌려 목뿌리에서 앞 cone° 부채꼴
-    melee: { reach: 2.6, cone: 70, windup: 18, every: 40, damage: 64, anim: "bite" },
+    // 2026-12-26 평타를 몸 크기에 맞게: reach 2.6 → 3.6
+    melee: { reach: 3.6, cone: 70, windup: 18, every: 40, damage: 64, anim: "bite" },
     // 독니 돌진: 섬 위(해자 가운데보다 안쪽)의 한 명 쪽으로 목을 돌려, 반대편 해자(가운데 원보다 endIn 칸 안)까지 길(폭 width)을 windup 틱 예고 →
     //   한 틱에 speed 칸씩 돌진. 머리가 지나가는 자리의 사람: 피해 + 침묵 silence 틱 + 옆으로 밀림 knock. 머리 앞 near 칸 안의 사람은 노리지 않음
     dash: { every: [240, 300], first: 120, windup: 32, width: 3.2, speed: 1.0, near: 4, endIn: 1.5, damage: 96, silence: 60, knock: 1.0 },
@@ -1573,7 +1576,8 @@ export const BOSSES = {
     //   2026-12-04 headY = 머리 높이 (연출 · 던지는 곳 — PC 모델)
     drive: { walk: 0.13, turn: 8, near: 5.5, keep: 12, head: 6.9, headY: 6.8 },
     // 평타: 물어뜯기. 몸 앞 cone° 안, 몸 가운데에서 몸 반폭 + reach 칸
-    melee: { reach: 5.2, cone: 70, windup: 16, every: 44, damage: 75, anim: "bite" },
+    // 2026-12-26 평타를 몸 크기에 맞게: reach 5.2 → 6.5
+    melee: { reach: 6.5, cone: 70, windup: 16, every: 44, damage: 75, anim: "bite" },
     // 꼬리 후려치기: 등 뒤 cone° 안, reach 칸 안에 사람이 있으면. 옆·바깥으로 밀림
     tail: { every: [140, 180], first: 100, windup: 18, reach: 9.5, cone: 130, damage: 60, knock: 1.2 },
     // 독의 숨결: 대상 쪽을 가운데로 sweep° 를 time 틱 동안 쓸어 감 (머리 앞에서 range 칸, 폭 cone°). tick 틱마다 불길 안의 사람: 피해 + 시듦 wither 틱
@@ -1656,7 +1660,8 @@ export const BOSSES = {
     drive: { walk: 0.2, turn: 6, near: 5.5, keep: 12.5, leap: 17, head: 4.7, side: 1.5, headY: 4.2, paw: 2.4 },
     // 평타: 물어뜯기 (몸 앞 cone°, 몸 가운데에서 반폭 + reach 칸). 낮(스콜) = 불 burn 초, 밤(하티) = 느림 slow 틱.
     //   동작은 무는 머리대로 bite_sun (스콜)·bite_moon (하티) — anim 은 엔진 평타의 기본 동작 (이 보스는 모듈이 물어뜯음)
-    melee: { reach: 4.6, cone: 80, windup: 14, every: 44, damage: 75, burn: 2, slow: 40, anim: "bite_sun" },
+    // 2026-12-26 평타를 몸 크기에 맞게: reach 4.6 → 5.4
+    melee: { reach: 5.4, cone: 80, windup: 14, every: 44, damage: 75, burn: 2, slow: 40, anim: "bite_sun" },
     // 도약: 몸에서 min 칸 넘게·range 칸 안의 가장 먼 사람 발밑 원(radius) windup 틱 → time 틱 동안 포물선(높이 height)으로 뛰어듦 (keep 칸 안에 내려앉음)
     //   → 원 안: 피해 + 띄움 + 낮 = 불 burn 초 / 밤 = 느림 slow 틱
     pounce: { every: [240, 300], first: 160, min: 8, range: 22, radius: 3.4, windup: 22, time: 12, height: 4, damage: 80, lift: 0.6, burn: 3, slow: 40 },

@@ -396,11 +396,15 @@ public final class BossYmir implements BossModule {
         return new Vec3(b.x - r.x * arm, u.center.y + b.h + 6, b.z - r.z * arm);
     }
 
-    /** 머리 (입 높이) */
+    /** 얼음 다리 (금이 가는 무릎 · 정강이 갑주) 자리: 몸 가운데에서 옆으로 · 높이 (2026-12-26 새 모델 — 다리 x ±11.5px · 무릎 30px × 배율 1.4) */
+    static final double KNEE_X = 1.0;
+    static final double KNEE_Y = 2.2;
+
+    /** 머리 (입 높이 — 2026-12-26 새 모델 시안 C: 콧수염 밑 약 9.4칸 · 얼굴 앞 1.2칸, 예전 7.6 · 0.6) */
     public static Vec3 headAt(Bosses.Unit u) {
         Body b = mem(u).body;
         Vec3 f = dirOf(b.yaw);
-        return new Vec3(b.x + f.x * 0.6, u.center.y + b.h + 7.6, b.z + f.z * 0.6);
+        return new Vec3(b.x + f.x * 1.2, u.center.y + b.h + 9.4, b.z + f.z * 1.2);
     }
 
     /** 몸 상태대로 엔티티를 옮김 (그대로면 보내지 않음: 서 있을 때 매 틱 옮기지 않게) */
@@ -1056,7 +1060,7 @@ public final class BossYmir implements BossModule {
             K.stage = stage;
             Vec3 b = bodyOf(u);
             Vec3 r = rightOf(m.body.yaw);
-            for (int s : new int[] {1, -1}) shatter(u.dim, new Vec3(b.x + r.x * s * 0.75, u.center.y + 1.2, b.z + r.z * s * 0.75), 1.2, ICE);
+            for (int s : new int[] {1, -1}) shatter(u.dim, new Vec3(b.x + r.x * s * KNEE_X, u.center.y + KNEE_Y, b.z + r.z * s * KNEE_X), 1.2, ICE);
             play(u.dim, snd(u, "ice"), b, 0.7, 1);
             faceAll(u, "§b§l" + stage + "/3", Opt.of("dist", 2.4, "up", 0.6), targets(u));
         }
@@ -1079,7 +1083,7 @@ public final class BossYmir implements BossModule {
         Vec3 b = bodyOf(u);
         Vec3 r = rightOf(m.body.yaw);
         for (int s : new int[] {1, -1}) {
-            Vec3 k = new Vec3(b.x + r.x * s * 0.75, u.center.y + 1.2, b.z + r.z * s * 0.75);
+            Vec3 k = new Vec3(b.x + r.x * s * KNEE_X, u.center.y + KNEE_Y, b.z + r.z * s * KNEE_X);
             shatter(u.dim, k, 2.4, ICE);
             SkillFx.fx(u.dim, "rpg:bash_burst", new Vec3(k.x, k.y + 0.8, k.z), Opt.of("dir", new Vec3(0, 0, 1), "size", 2.6, "life", 0.5, "color", FROST, "alpha", 0.95));
         }

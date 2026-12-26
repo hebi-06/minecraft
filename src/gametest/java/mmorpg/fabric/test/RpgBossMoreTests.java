@@ -87,9 +87,9 @@ public class RpgBossMoreTests {
         BossMore.hush(enc);
     }
 
-    /** 달밤의 대수확: 낮은 낫 = 땅에 선 사람 맞음 · 뛴 사람 무사 → 높은 낫 = 웅크린 사람 무사 · 선 사람 맞음 */
-    @GameTest(environment = "mmorpg:boss", maxTicks = 360)
-    public void scarecrowWhirlJumpCrouch(GameTestHelper h) {
+    /** 수확의 회전 베기: 젖히는 동안은 아무도 안 맞음 → 한 바퀴 — 날 고리 = 큰 피해 · 안쪽 (자루) = 피해 × innerDamage · 고리 밖 = 무사 */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 300)
+    public void scarecrowWhirlSpin(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         String[] hold = new String[1];
         Arena.Altar a = field(level, "scarecrow_king", 0, 24, hold);
@@ -102,56 +102,34 @@ public class RpgBossMoreTests {
         RpgNidhoggTests.put(p3, a, -9, 2);
         Bosses.Enc enc = Bosses.summon(a, p1);
         Obj d = more("scarecrow_king").obj("whirl");
-        int jump = (int) d.num("jump");
         int wu = (int) d.num("windup");
-        int lead = (int) d.num("lead");
-        int gap = (int) d.num("gap");
-        List<Double> per = d.numbersOrNull("periods");
-        int p0 = (int) Math.round(per.get(0));
-        int pp1 = (int) Math.round(per.get(1));
-        long[] t0 = new long[1];
+        int spinT = (int) d.num("spin");
+        double inner = d.num("inner");
+        double outer = d.num("outer");
         float[] hp = new float[3];
-        boolean[] jumping = {false};
-        boolean[] crouching = {false};
-        double floorY = a.y;
-        h.onEachTick(() -> {
-            // p2 은 낮은 낫 동안 떠 있음 (뜀) · p3 은 높은 낫 동안 웅크림
-            if (jumping[0]) {
-                p2.setPos(p2.getX(), floorY + 1.0, p2.getZ());
-                p2.setOnGround(false);
-            }
-            p3.setShiftKeyDown(crouching[0]);
-        });
+        // 2026-12-26 수확의 회전 베기 (레이저 같던 달빛 낫 대신 왕이 제 낫으로 한 바퀴): 왕 둘레 — p1 은 날 고리 (안 반지름과 바깥 사이) · p2 는 안쪽 (자루) · p3 은 고리 밖
         h.runAfterDelay(70, () -> {
             h.assertTrue(BossMore.state(enc) != null, "add-on state started");
             quietScarecrow(enc);
-            hp[0] = ready(p1, a, 0, 9);
-            hp[1] = ready(p2, a, 7, -6);
-            hp[2] = ready(p3, a, -9, 2);
+            Vec3 c = Arena.arenaCenter(a);
+            double bx = enc.boss.getX() - c.x;
+            double bz = enc.boss.getZ() - c.z;
+            double mid = (inner + outer) / 2;
+            hp[0] = ready(p1, a, bx + mid, bz);
+            hp[1] = ready(p2, a, bx - inner * 0.45, bz + inner * 0.2);
+            hp[2] = ready(p3, a, bx, bz - (outer + 3));
             enc.cast = null;
-            t0[0] = Tasks.now();
             int dur = BossMore.force(enc, "whirl");
             h.assertTrue(dur > 0 && "whirl".equals(MoreScarecrow.running(enc)), "whirl starts (" + dur + ")");
-            jumping[0] = true;
         });
-        int lowEnd = jump + wu + lead + p0 + 2;
-        h.runAfterDelay(70 + lowEnd, () -> {
-            RpgMonsterTests.near(h, hp[0] - p1.getHealth(), RpgMonsterTests.scaled(h, d.num("damage")), 1e-3, "low scythe hits the one on the ground");
-            h.assertTrue(p2.getHealth() == hp[1], "jumping over the low scythe: safe (" + (hp[1] - p2.getHealth()) + ")");
-            h.assertTrue(p3.getHealth() < hp[2], "the low scythe also hits the third (on the ground)");
-            jumping[0] = false;
-            RpgNidhoggTests.put(p2, a, 7, -6);
-            hp[0] = ready(p1, a, 0, 9);
-            hp[1] = ready(p2, a, 7, -6);
-            hp[2] = ready(p3, a, -9, 2);
-            crouching[0] = true;
+        h.runAfterDelay(70 + wu - 2, () -> {
+            h.assertTrue(p1.getHealth() == hp[0] && p2.getHealth() == hp[1], "nothing hits during the wind-up");
         });
-        int highEnd = lowEnd + gap + lead + pp1;
-        h.runAfterDelay(70 + highEnd, () -> {
-            h.assertTrue(p3.getHealth() == hp[2], "crouching under the high scythe: safe (" + (hp[2] - p3.getHealth()) + ")");
-            RpgMonsterTests.near(h, hp[1] - p2.getHealth(), RpgMonsterTests.scaled(h, d.num("damage")), 1e-3, "the high scythe hits the one standing");
-            crouching[0] = false;
-            LOG.info("[more-test] OK scarecrow whirl: low = jump · high = crouch ({} each pass)", d.num("damage"));
+        h.runAfterDelay(70 + wu + spinT + 3, () -> {
+            RpgMonsterTests.near(h, hp[0] - p1.getHealth(), RpgMonsterTests.scaled(h, d.num("damage")), 1e-3, "the blade ring takes the full hit");
+            RpgMonsterTests.near(h, hp[1] - p2.getHealth(), RpgMonsterTests.scaled(h, d.num("damage") * d.num("innerDamage")), 1e-3, "inside the handle: smaller hit");
+            h.assertTrue(p3.getHealth() == hp[2], "outside the ring: safe (" + (hp[2] - p3.getHealth()) + ")");
+            LOG.info("[more-test] OK scarecrow whirl (spin): blade {} · handle {} · outside 0", d.num("damage"), d.num("damage") * d.num("innerDamage"));
             RpgNidhoggTests.finish(h, level, a, hold, p1, p2, p3);
         });
     }

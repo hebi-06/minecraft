@@ -1721,8 +1721,19 @@ public final class Bosses {
                 bossHit(e, p, damage, Opt.of("knock", knock(dir.x * 1.2, dir.z * 1.2, 0.35), "directional", true));
             }
             sound(e, snd(e, "hit"), apex, 0.9, 1);
+            // 2026-12-26 평타 이펙트를 부채꼴 크기에 맞게 (사용자 "보스들 평타를 보스 크기에 맞게" — 카드: 판정 범위 + 이펙트): 큰 참격 (반지름 × 0.95 — 예전 × 0.6) +
+            // 겹친 둘째 참격 · 부채꼴 끝 땅에 충격 고리와 금 (반지름에 맞춤) · 먼지
+            double[] col = rgb(e.def, "color");
             SkillFx.fx(e.dim, "rpg:slash_heavy_r_glow", new Vec3(apex.x + dir.x * radius * 0.5, apex.y + 1.2, apex.z + dir.z * radius * 0.5),
-                    Opt.of("dir", dir, "speed", 0.0, "spin", 0.0, "size", radius * 0.6, "life", 0.25, "color", rgb(e.def, "color"), "alpha", 0.95));
+                    Opt.of("dir", dir, "speed", 0.0, "spin", 0.0, "size", radius * 0.95, "life", 0.3, "color", col, "alpha", 0.95));
+            SkillFx.fx(e.dim, "rpg:slash_heavy_r_glow", new Vec3(apex.x + dir.x * radius * 0.42, apex.y + 0.8, apex.z + dir.z * radius * 0.42),
+                    Opt.of("dir", dir, "speed", 0.0, "spin", 180.0, "size", radius * 0.7, "life", 0.22, "color", col, "alpha", 0.7));
+            Vec3 tip = new Vec3(apex.x + dir.x * radius * 0.72, apex.y + 0.06, apex.z + dir.z * radius * 0.72);
+            SkillFx.fx(e.dim, "rpg:shock_ring", new Vec3(tip.x, tip.y + 0.06, tip.z), Opt.of("dir", Vec3.ZERO, "size", Math.max(1.6, radius * 0.38), "life", 0.45, "color", col,
+                    "alpha", 0.9));
+            SkillFx.fx(e.dim, "rpg:ground_crack", tip, Opt.of("dir", Vec3.ZERO, "spin", Math.toDegrees(Math.atan2(dir.z, dir.x)), "size", Math.max(2.0, radius * 0.6), "life",
+                    1.0, "color", col, "alpha", 0.85));
+            e.dim.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, tip.x, tip.y + 0.3, tip.z, (int) Math.min(30, 6 + radius * 2), radius * 0.2, 0.15, radius * 0.2, 0.03);
         }), step(windup + 5, (e, t) -> hold(e, false)));
         return true;
     }
