@@ -18,12 +18,13 @@ import net.minecraft.server.level.ServerPlayer;
  * <p>까닭: 60렙 초월 장비의 초당 피해가 최대 체력의 11 ~ 15배 (RpgEndgameBalanceProbe — 최대 체력 150 · 초당 1,700 ~ 2,250) 라 % 만으로는 1% 흡혈도 초당 체력
  * 10% 넘게 차오름 (워록 피의 창세록 10% → 창세록 동안 초당 최대 체력의 몇 배). 룬 버서커 광폭화 (준 피해 5% · 1초 최대 체력 몇 % 까지 — RuneAxe.rageLeech) 와 같은 방식.
  * <ul>
- * <li>상한 = rules_more {@code JOB_LEECH.cap} (모든 직업 흡혈 — 1초에 최대 체력 3%) × 부르는 쪽의 배수 (늘 켜진 특성 흡혈은 제 상한 — 블러드 나이트 · 사신 줄기
- * {@code trait.leechCap} 에 피의 갈증 · 광란 · 하베스트 배수).</li>
+ * <li>상한 = rules_more {@code JOB_LEECH.cap} (모든 직업 흡혈 — 1초에 최대 체력 3%), 늘 켜진 특성 흡혈은 제 상한 (블러드 나이트 {@code trait.leechCap} 2% ·
+ * 사신 줄기 {@code trait.leechCapPer} 혼 하나당 0.1% — 피의 갈증 · 광란 · 하베스트 배수를 같이 받음).</li>
  * <li>체력이 가득이면 칸을 쓰지 않음 (나중에 체력을 내면 그 칸에서 다시 흡혈). 칸은 정한 양 (회복 배율 전) 으로 셈 — 룬 버서커와 같음.</li>
  * <li>숫자: {@code number} 면 회복마다 (초록 + 숫자), 아니면 부르는 쪽이 모아서.</li>
  * </ul>
- * 룬 (버서커 — 제 칸) · 홀 평타 흡혈 (한 번 휘두를 때 최대 체력 1% 까지 — WeaponTraits) · 갑옷 흡혈 (최대 체력 % — ArmorPowers) 은 따로.
+ * 홀 평타 흡혈 (사제 · 세인트 — 한 번 휘두를 때 최대 체력 1% 까지, WeaponTraits · 워록은 없음) 도 같은 칸 (흡혈 모두 합 3%). 룬 (버서커 — 제 칸) · 갑옷 흡혈 (최대 체력
+ * % — ArmorPowers) 은 따로.
  */
 public final class JobLeech {
     private JobLeech() {}
@@ -68,7 +69,15 @@ public final class JobLeech {
      * @param number 회복마다 숫자 (아니면 부르는 쪽이 모음)
      */
     public static double heal(ServerPlayer sp, double raw, double capFrac, String src, boolean number) {
-        if (sp == null || !(raw > 0) || !(capFrac > 0) || sp.isDeadOrDying()) return 0;
+        return healParts(sp, raw, capFrac, src, number)[0];
+    }
+
+    /**
+     * {@link #heal} 과 같고 [실제로 오른 양, 칸이 허락한 양] — 체력이 가득이면 칸을 쓰지 않아 허락한 양 = raw (홀 평타 흡혈: 허락한 양 − 오른 양 = 체력이 가득이라 못 받은
+     * 몫만 넘침 — 사제 「신앙」, 칸에 막힌 몫은 넘치지 않음)
+     */
+    public static double[] healParts(ServerPlayer sp, double raw, double capFrac, String src, boolean number) {
+        if (sp == null || !(raw > 0) || !(capFrac > 0) || sp.isDeadOrDying()) return new double[] {0, 0};
         long now = Tasks.now();
         Win w = WINS.computeIfAbsent(sp.getUUID(), k -> new Win());
         if (now - w.start >= WINDOW || now < w.start) {
@@ -79,15 +88,20 @@ public final class JobLeech {
         double capAmt = RpgHealth.maxOf(sp) * capFrac;
         double pot = Math.min(raw, Math.max(0, capAmt - w.pot));
         w.pot += pot;
-        double want = Math.min(raw, Math.max(0, capAmt - w.used));
         double got = 0;
-        if (want > 0 && sp.getHealth() < sp.getMaxHealth()) {
-            w.used += want;
-            got = RpgHealth.healBy(sp, want);
-            if (number && got >= 0.05) DamageNumbers.show(sp, got, DamageNumbers.Style.HEAL, "", 0);
+        double allowed;
+        if (sp.getHealth() >= sp.getMaxHealth()) {
+            allowed = raw;
+        } else {
+            allowed = Math.min(raw, Math.max(0, capAmt - w.used));
+            if (allowed > 0) {
+                w.used += allowed;
+                got = RpgHealth.healBy(sp, allowed);
+                if (number && got >= 0.05) DamageNumbers.show(sp, got, DamageNumbers.Style.HEAL, "", 0);
+            }
         }
         if (track) record(sp, src, raw, pot, got, w.start);
-        return got;
+        return new double[] {got, allowed};
     }
 
     private static void record(ServerPlayer sp, String src, double raw, double pot, double got, long win) {

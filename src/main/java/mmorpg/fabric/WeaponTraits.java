@@ -190,18 +190,31 @@ public final class WeaponTraits {
     /** 0.30.0 홀 흡혈이 넘침 (체력이 가득이라 다 못 받은 몫 — 사제 「신앙」: 둘레의 다친 아군에게): (홀을 든 사람, 넘친 양) */
     public static java.util.function.BiConsumer<ServerPlayer, Double> stealOverflow = (sp, extra) -> {};
 
-    /** 성스러운 홀: 준 피해의 rate (한 번 휘두를 때 최대 체력 × cap 까지 — 0.39.0 범위로 여럿을 맞혀도 합해서) — 실제로 회복한 양 */
+    /**
+     * 2026-12-26 홀 흡혈 배수 (1 = 그대로 · 0 = 없음 — JobTraits14: 워록은 0, 사용자 "… 너무 피흡이 잘됨 특히 워록" — 워록의 흡혈은 블러드 체인 · 피의 창세록만. 남겨 두면
+     * 60렙 초월 잼에서 휘두를 때마다 최대 체력 1% · 평균 초당 1.25% 로 두 스킬의 흡혈 (평균 초당 1%) 보다 컸음)
+     */
+    public static java.util.function.ToDoubleFunction<ServerPlayer> stealScale = sp -> 1;
+
+    /**
+     * 성스러운 홀: 준 피해의 rate (한 번 휘두를 때 최대 체력 × cap 까지 — 0.39.0 범위로 여럿을 맞혀도 합해서) — 실제로 회복한 양. 2026-12-26 직업 흡혈과 같은 1초 칸
+     * (JobLeech — 사용자 "일반 모피흡 있는 애들 모피흡 비중을 맞추자 … 특히 워록": 흡혈 모두 합해 1초에 최대 체력 3% 까지). 넘침 (사제 「신앙」) 은 체력이 가득이라 못 받은
+     * 몫만 — 칸에 막힌 몫은 넘치지 않음
+     */
     static double lifesteal(ServerPlayer sp, double dealt, Obj steal) {
         if (!sp.isAlive() || sp.getHealth() <= 0) return 0;
+        double scale = stealScale.applyAsDouble(sp);
+        if (!(scale > 0)) return 0;
         double room = RpgHealth.maxOf(sp) * steal.num("cap") - SwingArea.healed(sp);
-        double want = Math.min(dealt * steal.num("rate"), Math.max(0, room));
+        double want = Math.min(dealt * steal.num("rate") * scale, Math.max(0, room));
         if (!(want > 0)) return 0;
         SwingArea.addHealed(sp, want);
-        double healed = RpgHealth.healBy(sp, want);
+        double[] parts = mmorpg.fabric.job.JobLeech.healParts(sp, want, mmorpg.fabric.job.JobLeech.cap(), "scepter", false);
+        double healed = parts[0];
         if (healed >= 0.05) DamageNumbers.show(sp, healed, DamageNumbers.Style.HEAL, "", 0);
-        if (want - healed >= 0.05) {
+        if (parts[1] - healed >= 0.05) {
             try {
-                stealOverflow.accept(sp, want - healed);
+                stealOverflow.accept(sp, parts[1] - healed);
             } catch (RuntimeException e) {
                 Mmorpg.LOG.warn("[mmorpg] steal overflow", e);
             }

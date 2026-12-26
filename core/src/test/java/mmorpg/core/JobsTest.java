@@ -459,10 +459,14 @@ public final class JobsTest {
         for (Jobs.Skill k : List.of(crusade, chain, revel, armor, grip)) check(k.desc().contains("5% 흡혈") || k.desc().contains("5% 를 빨아들여") || k.desc().contains("5% 회복"),
                 k.id() + " desc names 5%: " + k.desc());
         check(near(stigma.num("rate", 0), 0.04) && stigma.desc().contains("준 피해의 4% 회복"), "stigma 4% (ally — the cap is the ally's)");
-        // 늘 켜진 특성 흡혈: 블러드 나이트 1% (피의 갈증 · 광란 배수를 같이 받음) · 사신 줄기 혼 하나당 0.1% (흡혈 비율과 같은 수)
+        // 늘 켜진 특성 흡혈: 블러드 나이트 2% (직업 스킬이 맞는 초에만 — 피의 갈증 · 광란 배수를 같이 받음) · 사신 줄기 혼 하나당 0.1% (흡혈 비율과 같은 수)
         Jobs.Job bk = Jobs.job("bloodknight");
-        check(near(bk.trait().def().numOr("leechCap", 0), 0.01) && bk.trait().desc().contains("직업 스킬 피해의 5% 흡혈 (1초에 최대 체력 1% 까지)")
-                && bk.trait().def().numOr("leechCap", 0) < cap, "bloodknight 5% · 1%/s: " + bk.trait().desc());
+        check(near(bk.trait().def().numOr("leechCap", 0), 0.02) && bk.trait().desc().contains("직업 스킬 피해의 5% 흡혈 (1초에 최대 체력 2% 까지)")
+                && bk.trait().def().numOr("leechCap", 0) < cap, "bloodknight 5% · 2%/s: " + bk.trait().desc());
+        // 워록: 홀 평타 흡혈 없음 (흡혈은 블러드 체인 · 피의 창세록만 — 2026-12-26 "특히 워록")
+        Jobs.Job wk = Jobs.job("warlock");
+        check(wk.trait().def().numOr("scepterSteal", 1) == 0 && wk.trait().desc().contains("홀 평타 흡혈 없음"), "warlock: no scepter lifesteal");
+        check(Jobs.job("priest").trait().def().numOr("scepterSteal", 1) == 1 && Jobs.job("saint").trait().def().numOr("scepterSteal", 1) == 1, "priest · saint keep it");
         for (String id : List.of("reaper", "soulreaper")) {
             Jobs.Job r = Jobs.job(id);
             check(near(r.trait().def().numOr("leechCapPer", 0), r.trait().def().numOr("leechPer", -1)) && r.trait().desc().contains("1초에 최대 체력 0.1% 까지"),
@@ -624,10 +628,10 @@ public final class JobsTest {
         check(sm.trait().name().equals("투지") && sm.trait().max() == 8 && near(sm.trait().def().numOr("crit", 0), 0.3), "투지 최대 8 · 치명 +30%");
         // 2026-12-23 사용자 "블러드 나이트도 … 애도 소모하는 hp 늘리자" · 고름 "프렌지 50% · 스킬마다 10%": 현재 체력 10% (예전 최대 체력 4%) · 바닥 20% · 프렌지 50%
         check(bk.trait().name().equals("피의 갈증") && bk.trait().max() == 5 && near(bk.trait().def().numOr("cost", 0), 0.1) && near(bk.trait().def().numOr("floor", 0), 0.2)
-                && near(bk.trait().def().numOr("leech", 0), 0.05) && near(bk.trait().def().numOr("leechCap", 0), 0.01) && !bk.trait().def().has("costMin")
+                && near(bk.trait().def().numOr("leech", 0), 0.05) && near(bk.trait().def().numOr("leechCap", 0), 0.02) && !bk.trait().def().has("costMin")
                 && near(bk.trait().def().numOr("thirstAt", 0), 0.3) && bk.trait().def().numOr("thirstSpeed", 0) > 0 && bk.trait().def().numOr("leechMax", 0) > 0
                 && near(bk.skill(3).num("cost", 0), 0.5) && bk.skill(3).id().equals("bloodknight_frenzy"),
-                "피의 갈증 현재 체력 10% · 바닥 20% · 프렌지 50% · 흡혈 5% (1초에 최대 체력 1% 까지 — 2026-12-26) · 체력 30% 에서 가장 목마름");
+                "피의 갈증 현재 체력 10% · 바닥 20% · 프렌지 50% · 흡혈 5% (1초에 최대 체력 2% 까지 — 2026-12-26) · 체력 30% 에서 가장 목마름");
         check(Jobs.skillLine(sm.skill(0)).startsWith("라이트닝 드로우 · 4초 · 배율 ") && Jobs.skillLine(bk.skill(3)).equals("새비지 프렌지 · 32초"), "skill line " + Jobs.skillLine(sm.skill(0)) + " · " + Jobs.skillLine(bk.skill(3)));
         warriorAdvance(wa, wl, fr);
         spellbladeAdvance(Jobs.job("spellblade"), Jobs.job("arcaneblade"), Jobs.job("elementalblade"));

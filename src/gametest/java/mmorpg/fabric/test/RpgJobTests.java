@@ -1484,7 +1484,7 @@ public final class RpgJobTests {
             // 2026-11-17 힐러의 받는 피해 증가: 성흔이 찍힌 적은 받는 피해 +10%
             h.assertTrue(Math.abs(mmorpg.fabric.rune.RuneMarks.vulnMult(z.get(0)) - 1.05) < 1e-9, "stigma: taken +5% " + mmorpg.fabric.rune.RuneMarks.vulnMult(z.get(0)));
         }));
-        // 성흔 찍힌 적을 홀 평타로: 홀 흡혈 (준 피해 5% · 최대 체력 1% 까지) + 성흔 4% (2026-12-26 1초에 최대 체력 3% 까지 — JobLeech)
+        // 성흔 찍힌 적을 홀 평타로: 홀 흡혈 (준 피해 5% · 최대 체력 1% 까지) + 성흔 4% (2026-12-26 합해서 1초에 최대 체력 3% 까지 — JobLeech)
         steps.add(new Step(4, () -> {
             RpgCombat.forceCrit = false;
             sp.setHealth(sp.getMaxHealth() * 0.5F);
@@ -1493,7 +1493,8 @@ public final class RpgJobTests {
             mmorpg.fabric.job.JobLeech.testClear(sp);
             sp.attack(z.get(0));
             double dealt = TestDummies.dealt(z.get(0)) - mark[2];
-            double want = Math.min(dealt * 0.05, RpgHealth.maxOf(sp) * 0.01) + Math.min(dealt * 0.04, RpgHealth.maxOf(sp) * mmorpg.fabric.job.JobLeech.cap());
+            // 홀 흡혈 · 성흔은 같은 1초 칸 (JobLeech — 합해서 최대 체력 3% 까지, 어느 쪽이 먼저든 같음)
+            double want = Math.min(Math.min(dealt * 0.05, RpgHealth.maxOf(sp) * 0.01) + dealt * 0.04, RpgHealth.maxOf(sp) * mmorpg.fabric.job.JobLeech.cap());
             double got = sp.getHealth() - mark[1];
             h.assertTrue(dealt > 0 && close(got, want, 0.02), "stigma + lifesteal heal " + got + " vs " + want + " (dealt " + dealt + ")");
         }));

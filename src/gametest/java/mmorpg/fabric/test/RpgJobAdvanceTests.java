@@ -2776,6 +2776,7 @@ public final class RpgJobAdvanceTests {
             sp.setHealth(sp.getMaxHealth() * 0.5F);
             mark[0] = loose.getY();
             mark[1] = sp.getHealth();
+            mmorpg.fabric.job.JobLeech.testClear(sp);
             h.assertTrue(JobSkills.press(sp, 2), "킹스 그립 cast");
         }));
         steps.add(new RpgJobTests.Step(16, () -> {
@@ -2789,7 +2790,10 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(JobTraits13.power(sp) == 3, "three squeezes steal 3: " + JobTraits13.power(sp));
             h.assertTrue(z.get(0).getY() - mark[0] < 0.3 && sp.position().distanceTo(z.get(0).position()) < 3.2, "slammed down in front of me: "
                     + (z.get(0).getY() - mark[0]) + " · " + sp.position().distanceTo(z.get(0).position()));
-            h.assertTrue(sp.getHealth() - mark[1] >= sq * 0.3 - 0.05, "squeezes heal 30%: " + (sp.getHealth() - mark[1]) + " vs " + sq * 0.3);
+            // 2026-12-26 직업 흡혈 한 길: 쥐어짬마다 준 피해 × 5% · 1초 칸마다 최대 체력 3% 까지 (10 · 20 은 한 칸, 30 은 다음 칸 — 두 칸)
+            double cap = mmorpg.fabric.RpgHealth.maxOf(sp) * mmorpg.fabric.job.JobLeech.cap(), healed = sp.getHealth() - mark[1];
+            h.assertTrue(Math.abs(j.skill(2).num("leech", 0) - 0.05) < 1e-9 && healed > 0 && healed <= sq * 0.05 + 0.05 && healed <= 2 * cap + 0.05
+                    && healed >= Math.min(sq * 0.05, cap) - 0.05, "squeezes heal 5% (cap 3%/s): " + healed + " vs " + sq * 0.05 + " (cap " + cap + ")");
             z.get(0).discard();
             z.clear();
             // 콜로서스: 10초 태세 — 몸 +30% · 받는 피해 −10% (힘 몫에 더함) · 빼앗는 힘 두 배 · 밀려나지 않음 · 손이 닿는 거리 +1

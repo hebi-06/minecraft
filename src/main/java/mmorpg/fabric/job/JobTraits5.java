@@ -248,13 +248,13 @@ public final class JobTraits5 {
     // ------------------------------------------------------------ 직업 스킬 피해가 들어간 뒤 (JobKit.hit)
 
     /**
-     * 블러드 나이트: 흡혈 (직업 스킬 피해 × leech × 피의 갈증 · 광란). 2026-12-26 사용자 "모피흡 비중을 맞추자" · "낮춰": 1초에 최대 체력 leechCap (1%) × 같은 배수까지
-     * (JobLeech — 모든 직업 흡혈 합 · 늘 켜진 특성이라 창 · 태세의 흡혈 (3%) 보다 낮은 상한, 체력 30% · 광란에서 두 배씩)
+     * 블러드 나이트: 흡혈 (직업 스킬 피해 × leech × 피의 갈증 · 광란). 2026-12-26 사용자 "모피흡 비중을 맞추자" · "낮춰": 1초에 최대 체력 leechCap (2%) × 같은 배수까지
+     * (JobLeech — 모든 직업 흡혈 합 · 직업 스킬이 맞는 초에만이라 창 · 태세의 흡혈 (3%) 과 싸움 평균이 같게, 체력 30% · 광란에서 두 배씩)
      */
     static void afterJobHit(ServerPlayer sp, LivingEntity e, Jobs.Job j, double dealt) {
         if (j == null || !BK.equals(j.id()) || !(dealt > 0)) return;
         double m = leechMult(sp, j);
-        double got = JobLeech.heal(sp, dealt * trait(j, "leech", 0.05) * m, trait(j, "leechCap", 0.01) * m, "bloodknight", false);
+        double got = JobLeech.heal(sp, dealt * trait(j, "leech", 0.05) * m, trait(j, "leechCap", 0.02) * m, "bloodknight", false);
         if (got > 0) of(sp).leechAcc += got;
     }
 

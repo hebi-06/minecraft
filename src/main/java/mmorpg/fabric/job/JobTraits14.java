@@ -135,6 +135,12 @@ public final class JobTraits14 {
         // 2026-11-28 피의 대가 (워록 · 다크 나이트): 잃은 체력만큼 주는 피해 + · 2026-12-23 워록 블러드 윙 (가하는 피해 + amp)
         java.util.function.ToDoubleFunction<ServerPlayer> dm = mmorpg.fabric.RpgCombat.dealtMult;
         mmorpg.fabric.RpgCombat.dealtMult = p -> dm.applyAsDouble(p) * bloodPrice(p) * wingsMult(p);
+        // 2026-12-26 워록은 홀 평타 흡혈 없음 (trait scepterSteal 0 — 흡혈은 블러드 체인 · 피의 창세록만, 사용자 "… 특히 워록")
+        java.util.function.ToDoubleFunction<ServerPlayer> ss = mmorpg.fabric.WeaponTraits.stealScale;
+        mmorpg.fabric.WeaponTraits.stealScale = p -> {
+            Jobs.Job j = jobIf(p, WK);
+            return j == null ? ss.applyAsDouble(p) : trait(j, "scepterSteal", 1);
+        };
         // 2026-12-23 피의 창세록: 모든 피해 흡혈 (평타 · 직업 스킬 · 룬 — 들어간 피해 × steal)
         DamageNumbers.HitHook hit = DamageNumbers.hitHook;
         DamageNumbers.hitHook = (a, v, d, c) -> {
