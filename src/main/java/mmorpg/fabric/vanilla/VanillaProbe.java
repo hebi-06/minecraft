@@ -3362,16 +3362,14 @@ final class VanillaProbe {
         mmorpg.core.Obj bdef = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key);
         double bh = bdef != null && bdef.listOrNull("box") != null ? mmorpg.fabric.boss.BossKit.bossSize(bdef).height() : 0;
         double big = !trial && bh > 16 ? bh - 16 : 0;
-        double camDist = trial ? 7.5 : big > 0 ? Math.min(R * 0.45, 11.0 + big * 0.4) : 11.0;
-        double camLook = 4.0 + big * 0.45;
-        double camUp = trial ? 4.6 : 6.5 + big * 0.65;
+        double camDist0 = trial ? 7.5 : big > 0 ? Math.min(R * 0.45, 11.0 + big * 0.4) : 11.0;
+        double camLook0 = 4.0 + big * 0.45;
+        double camUp0 = trial ? 4.6 : 6.5 + big * 0.65;
         // 2026-12-27 보스별 영상 카메라 덮어쓰기 (BOSSES.키.filmCam {dist · up · look}): 로키 (모델 키 약 28칸 — 상자 22칸보다 큼) 영상이 허리 아래만 보였음 (CI 51975211486)
         mmorpg.core.Obj fcam = bdef == null ? null : bdef.objOrNull("filmCam");
-        if (fcam != null) {
-            camDist = Math.min(camDist, fcam.numOr("dist", camDist));
-            camUp = fcam.numOr("up", camUp);
-            camLook = fcam.numOr("look", camLook);
-        }
+        double camDist = fcam != null ? Math.min(camDist0, fcam.numOr("dist", camDist0)) : camDist0;
+        double camUp = fcam != null ? fcam.numOr("up", camUp0) : camUp0;
+        double camLook = fcam != null ? fcam.numOr("look", camLook0) : camLook0;
         p.getAbilities().flying = false;
         p.getAbilities().mayfly = false;
         p.onUpdateAbilities();
