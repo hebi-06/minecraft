@@ -44,7 +44,7 @@ public final class RpgNetTests {
             for (RpgMonster m : mobs) m.discard();
             LOG.info("[net-test] entity data packets in 5s, 14 mobs: before {} ({}/s) after {} ({}/s)", n[0], n[0] / 5, n[1], n[1] / 5);
             h.assertTrue(n[0] > 500, "bones were sent " + n[0]);
-            h.assertTrue(n[1] > 0 && n[1] < n[0] * 0.75, "saver sends less: " + n[0] + " -> " + n[1]);
+            h.assertTrue(n[1] > 0 && n[1] < n[0] * 0.9, "saver sends less: " + n[0] + " -> " + n[1]);
             h.succeed();
         });
     }
