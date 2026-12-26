@@ -302,8 +302,9 @@ public final class VanillaModels {
             if (mmorpg.fabric.mob.TyrfingWarrior.STORY_MOBS.contains(typeId)) {
                 for (ItemDisplayElement e : bones) if (e != null) e.setDisplaySize(0F, 0F);
                 for (ItemDisplayElement e : glows) if (e != null) e.setDisplaySize(0F, 0F);
-                // 2026-12-26 멀리서도 그림 (표시 엔티티는 기본 64칸까지만): 거대한 헬의 환영 (필드 밖 R + 7 · 키 16칸) 이 반대편 가장자리 · 영상 카메라 (가운데에서 25칸) 에서
-                // 68칸 너머라 통째로 보이지 않았음 (CI 51902221462). 배우는 몇 안 되어 192칸까지
+                // 2026-12-26 멀리서도 그림 (표시 엔티티는 기본 64칸까지만): 거대한 헬의 환영 (필드 밖 R + 7 · 키 약 16칸) 은 반대편 가장자리에서 55칸 남짓 —
+                // 3인칭 카메라 · 필드 밖에서 보는 사람에게도 끊기지 않게. 배우는 몇 안 되어 192칸까지
+                // (CI 51902221462 영상에서 환영이 안 보인 것은 이것이 아니라 헬헤임의 문에 끌려간 찍는 사람 반대쪽 = 카메라 뒤에 섰기 때문 — BossHel.demoPick 이 제자리로 되돌림)
                 for (ItemDisplayElement e : bones) if (e != null) e.setViewRange(3F);
                 for (ItemDisplayElement e : glows) if (e != null) e.setViewRange(3F);
             }
