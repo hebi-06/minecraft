@@ -617,6 +617,21 @@ public final class RpgLimitedRuneTests {
     }
 
     /**
+     * 2026-12-27 속이는 자의 기록 (0돌 — 8장 「아버지」 의 룬돌 · 주간 레이드 로키 20%): 과녁 하나에 거울 가면의 손톱 2.5 × 8 (16틱부터 9틱마다 — 가면이 차례로) +
+     * 깨지는 가면 14 (93틱) = 34 × P, 타격 9
+     */
+    @GameTest(environment = "mmorpg:lr_trick", maxTicks = 200)
+    public void trickRecord(GameTestHelper h) {
+        cast(h, "trick", 0, EVEN, 2.5 * 8 + 14, 9, 140, false);
+    }
+
+    /** 속이는 자의 기록 6돌: 손톱 2.75 × 12 + 깨지는 가면 20 = 53 × P (129틱), 타격 13 · 로키의 인사 (피해 없음) */
+    @GameTest(environment = "mmorpg:lr_trick6", maxTicks = 260)
+    public void trickRecordSixStars(GameTestHelper h) {
+        cast(h, "trick", 6, EVEN, 2.75 * 12 + 20, 13, 190, false);
+    }
+
+    /**
      * 헬헤임의 문 끌어감 · 붙잡음 (0돌): 조준한 과녁 (2.5칸 앞) 은 첫 손 (27틱) 에 묶이고 (구속 XI) 문 쪽 (뒤 — 남쪽 +z) 으로 끌려감, 다음 손까지 계속 묶임 · 더
      * 끌려가 문지방 앞 (0.6칸 안) 에 붙잡힘 · 시전 기록 끌려간 적 1 · 손이 떠 있음 (3D 물체). 범위 밖 (가운데에서 12.5칸) 과녁은 맞지도 끌리지도 않음. 문이 닫히는
      * 물결 (112틱) 뒤 묶음이 풀림

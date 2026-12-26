@@ -59,16 +59,16 @@ public final class LimitedRunesTest {
     public static void main(String[] argv) {
         check(Rules.hasMore(), "overlay present");
         List<String> lim = Runes.LIMITED_ORDER;
-        check(lim.equals(List.of("endless", "terra", "yggdrasil", "abyss", "glacier", "helheim", "oath")), "limited order " + lim); // 2026-11-28 헬헤임의 문 · 2026-12-19 선왕의 기록 (6장)
+        check(lim.equals(List.of("endless", "terra", "yggdrasil", "abyss", "glacier", "helheim", "oath", "trick")), "limited order " + lim); // 2026-11-28 헬헤임의 문 · 2026-12-19 선왕의 기록 (6장) · 2026-12-27 속이는 자의 기록 (8장 · 로키 레이드)
         for (String gone : List.of("arcana", "dipper", "skyeye")) {
             check(Runes.parseRune(Runes.runeId(gone, "transcend")) == null && !Runes.ALL_FAMILIES.contains(gone), gone + " removed (2026-11-11)");
         }
         check(Runes.FAMILY_ORDER.size() == 59, "draw families 59 (2026-11-17 새 룬 — 옛 계열 스물셋 숨김 · 2026-11-28 근접 딜 · 지원 다섯씩 · 2026-12-03 번개 다섯 · 물 넷 · 쏘고 던지는 다섯 · 힘 · 체력 · 지원 다섯) "
                 + Runes.FAMILY_ORDER.size());
         for (String f : lim) check(!Runes.FAMILY_ORDER.contains(f), f + " not in the draw families");
-        check(Runes.ALL_FAMILIES.size() == 89 && Runes.ALL_FAMILIES.subList(82, 89).equals(lim), "all families (2026-11-28 근접 딜 · 지원 다섯씩 · 헬헤임 · 2026-12-03 번개 다섯 · 물 넷 · 쏘고 던지는 다섯 · 힘 · 체력 · 지원 다섯 더함) "
+        check(Runes.ALL_FAMILIES.size() == 90 && Runes.ALL_FAMILIES.subList(82, 90).equals(lim), "all families (2026-11-28 근접 딜 · 지원 다섯씩 · 헬헤임 · 2026-12-03 번개 다섯 · 물 넷 · 쏘고 던지는 다섯 · 힘 · 체력 · 지원 다섯 더함) "
                 + Runes.ALL_FAMILIES);
-        check(Runes.ACTIVE_FAMILIES.size() == 66 && Runes.ACTIVE_FAMILIES.subList(59, 66).equals(lim), "active families " + Runes.ACTIVE_FAMILIES);
+        check(Runes.ACTIVE_FAMILIES.size() == 67 && Runes.ACTIVE_FAMILIES.subList(59, 67).equals(lim), "active families " + Runes.ACTIVE_FAMILIES);
         check(!Runes.limited("int") && Runes.limited("endless"), "limited()");
 
         // 초월 하나씩 · 이름 · 함수 · 배율 합 34 · 재사용 대기 (36초, 2026-11-11 만년빙하 32초 — 룬의 cd)

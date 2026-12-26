@@ -159,12 +159,14 @@ public final class ArenaBuild {
         }
         ServerLevel level = Arena.levelOf(a);
         if (level == null) return false;
-        List<ArenaThemes.StageOps> stages = ArenaThemes.planOps(a.x, a.y, a.z, Arena.arenaSize(a).radius(), plan);
+        // 2026-12-27 원 밖까지 짓는 신전 (arena.margin — 로키의 공허 속 마술 무대: 객석 · 막 · 떠 있는 기초): 칠하는 너비 · 붙잡는 땅을 margin 만큼 넓힘
+        int margin = Arena.margin(a);
+        List<ArenaThemes.StageOps> stages = ArenaThemes.planOps(a.x, a.y, a.z, Arena.arenaSize(a).radius() + margin, plan);
         Job job = new Job(level, stages, player);
         // v2.12.0 큰 필드 (arena.tick, 수르트 반지름 44): 짓는 동안 붙잡고 다 불러와질 때까지 (최대 TICK_WAIT 틱) 기다림
         Obj ar = Arena.BOSSES.obj(a.key).obj("arena");
         if (ar.truthy("tick")) {
-            job.area = Ticking.holdArea(level, Arena.arenaCenter(a), Arena.arenaSize(a).radius() + 4, "b");
+            job.area = Ticking.holdArea(level, Arena.arenaCenter(a), Arena.arenaSize(a).radius() + 4 + margin, "b");
             job.wait = job.area != null ? TICK_WAIT : 0;
         }
         JOBS.put(a, job);
@@ -184,7 +186,7 @@ public final class ArenaBuild {
             // 붙잡은 땅이 다 불러와질 때까지 (시간이 다 되면 불러온 만큼으로 지음)
             if (job.wait > 0) {
                 job.wait--;
-                if (!Ticking.areaLoaded(job.level, Arena.arenaCenter(a), Arena.arenaSize(a).radius() + 4)) continue;
+                if (!Ticking.areaLoaded(job.level, Arena.arenaCenter(a), Arena.arenaSize(a).radius() + 4 + Arena.margin(a))) continue;
                 job.wait = 0;
             }
             if (job.si >= job.stages.size()) {

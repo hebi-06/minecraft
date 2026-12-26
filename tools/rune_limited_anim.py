@@ -15,6 +15,8 @@ assets/rpg/textures/item/rune/rune_<계열>_transcend.png 를 32 × 32 프레임
 - 만년빙하 (glacier): 눈꽃 둘이 돌며 반짝 · 가운데 결정 모서리를 따라 흰 빛이 오르고 끝에서 반짝 · 결정들 위로 빛 띠가 지나감 · 눈이 내림
 - 헬헤임의 문 (helheim): 문 안 검보랏빛 안개가 일렁임 · 왼쪽 (얼음빛) · 오른쪽 (보랏빛) 눈이 번갈아 빛남 · 가운데 금을 따라 금빛이 내려옴
 - 선왕의 기록 (oath): 칼의 빛 홈을 따라 빛이 내려옴 · 꽂힌 자리 얼음 고리에서 물결이 퍼짐 · 금관 끝 반짝
+- 속이는 자의 기록 (trick): 분홍 두 눈이 번갈아 깜빡이며 빛남 · 가운데 금을 따라 금빛이 내려옴 · 찢어진 웃음이 한 번 번쩍 · 꼭두각시 실을 타고 분홍 빛이 내려옴 ·
+  갈고리 손톱 끝 반짝
 """
 import json
 import math
@@ -378,8 +380,44 @@ def frames_oath():
     return out
 
 
+def frames_trick():
+    layers = R.trick_layers()
+    cvs = [covs(l[0]) for l in layers]
+    thread, left, right, seam, eye_l, eye_r, grin, claw = range(8)
+    out = []
+    for i in range(N):
+        t = i / N
+        img = STONE.copy()
+        for l, cv in zip(layers, cvs):
+            img = comp(img, cv, *l[1:])
+        # 꼭두각시 실을 타고 내려오는 분홍 빛 (0.02 ~ 0.3)
+        f = (t - 0.02) / 0.28
+        if 0 <= f <= 1:
+            img = add_glow(img, along((16.0, 0.6), (16.0, 6.6), f, 0.2) * cvs[thread][1] * 1.4, (255, 120, 220))
+        # 두 눈이 번갈아 빛남 (왼쪽 0.3 · 오른쪽 0.55)
+        for cv, at in ((cvs[eye_l], 0.3), (cvs[eye_r], 0.55)):
+            k = bump(t, at, 0.12)
+            if k > 0:
+                img = add_glow(img, cv[2] * (1 - cv[1]) * k * 1.8, (255, 90, 210))
+                img = lighten(img, cv[0] * k * 0.5)
+        # 가운데 금을 따라 금빛이 내려옴 (0.36 ~ 0.62)
+        f = (t - 0.36) / 0.26
+        if 0 <= f <= 1:
+            img = lighten(img, along((16.0, 7.0), (16.0, 24.2), f, 0.16) * cvs[seam][1] * 0.95, (255, 236, 170))
+        # 찢어진 웃음이 한 번 번쩍 (0.66)
+        k = bump(t, 0.66, 0.07)
+        if k > 0:
+            img = add_glow(img, cvs[grin][2] * (1 - cvs[grin][1]) * k * 1.6, (255, 80, 200))
+        # 갈고리 손톱 끝 반짝 (0.84)
+        k = bump(t, 0.84, 0.06)
+        if k > 0:
+            img = add_glow(img, cross(25.6, 6.4, 2.4, k), (255, 236, 180))
+        out.append(common(img, t))
+    return out
+
+
 FRAMES = {"endless": frames_endless, "terra": frames_terra, "yggdrasil": frames_yggdrasil, "abyss": frames_abyss, "glacier": frames_glacier,
-          "helheim": frames_helheim, "oath": frames_oath}
+          "helheim": frames_helheim, "oath": frames_oath, "trick": frames_trick}
 
 STONE = None
 

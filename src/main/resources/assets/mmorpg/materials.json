@@ -243,5 +243,15 @@
     "name": "§c모래 도적의 붉은 베일§r§7 (전리품)",
     "glint": false,
     "stack": 64
+  },
+  "rpg:loki_mask": {
+    "name": "§d깨진 가면 조각§r§7 (보스 재료)",
+    "glint": true,
+    "stack": 64
+  },
+  "rpg:puppet_thread": {
+    "name": "§d꼭두각시 줄§r§7 (보스 재료)",
+    "glint": true,
+    "stack": 64
   }
 }

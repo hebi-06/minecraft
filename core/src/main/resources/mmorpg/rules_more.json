@@ -19,13 +19,11 @@
     "boar": {"name": "광폭 멧돼지", "region": "farm", "level": 7, "hp": 31, "attack": 5, "every": 30, "windup": 9, "reach": 1.6, "lungeEvery": 70, "speed": 0.27, "chase": 1.4, "knockResist": 0.5, "xp": 3, "xpUntil": 14, "emerald": [0.3, 1, 1], "scale": 1.15, "box": [1, 1], "color": [0.66, 0.44, 0.28],
       "charge": {"range": 10, "prep": 14, "speed": 0.95, "dash": 14, "width": 1.1, "knock": 0.85, "lift": 0.35, "mult": 1.4},
       "trait": "돌진: 앞발로 땅을 긁다 길게 달려와 들이받음 (피해 1.4배 · 밀쳐냄)", "sounds": {"windup": "mob.hoglin.angry", "hit": "mob.hoglin.attack"}},
-    "bandit": {"name": "굶은 도적", "region": "farm", "level": 6, "hp": 26, "attack": 5, "every": 26, "windup": 8, "reach": 1.6, "lungeEvery": 50, "speed": 0.3, "chase": 1.45, "knockResist": 0.2, "xp": 3, "xpUntil": 12, "emerald": [0.3, 1, 1], "scale": 0.95, "box": [0.6, 1.9], "color": [0.42, 0.4, 0.26],
-      "trait": "짧은 칼을 놓지 않는 굶은 도적: 빠르게 다가와 찌름 (2026-12-21 1장 「밀 수레 도적」)", "sounds": {"windup": "entity.pillager.ambient", "hit": "entity.player.attack.knockback"}},
+    "bandit": {"name": "굶은 도적", "region": "farm", "level": 6, "hp": 26, "attack": 5, "every": 26, "windup": 8, "reach": 1.6, "lungeEvery": 50, "speed": 0.3, "chase": 1.45, "knockResist": 0.2, "xp": 3, "xpUntil": 12, "emerald": [0.3, 1, 1], "scale": 0.95, "box": [0.6, 1.9], "color": [0.42, 0.4, 0.26], "trait": "짧은 칼을 놓지 않는 굶은 도적: 빠르게 다가와 찌름 (2026-12-21 1장 「밀 수레 도적」)", "sounds": {"windup": "entity.pillager.ambient", "hit": "entity.player.attack.knockback"}},
     "sand_scorpion": {"name": "모래 전갈", "region": "desert", "level": 12, "hp": 44, "attack": 7, "every": 26, "windup": 9, "reach": 2, "lungeEvery": 50, "speed": 0.27, "chase": 1.35, "knockResist": 0.3, "xp": 4, "xpUntil": 19, "emerald": [0.35, 1, 2], "scale": 1.1, "box": [1.1, 0.75], "color": [0.93, 0.74, 0.38],
       "onHit": {"effect": "poison", "seconds": 4, "amplifier": 0},
       "trait": "꼬리 독침: 맞으면 독 4초", "sounds": {"windup": "entity.spider.ambient", "hit": "entity.bee.sting"}},
-    "bandit_desert": {"name": "모래 도적", "region": "desert", "level": 12, "hp": 44, "attack": 7, "every": 28, "windup": 9, "reach": 1.9, "lungeEvery": 55, "speed": 0.29, "chase": 1.4, "knockResist": 0.3, "xp": 4, "xpUntil": 19, "emerald": [0.35, 1, 2], "scale": 1.0, "box": [0.6, 1.95], "color": [0.8, 0.66, 0.42],
-      "trait": "곡도를 든 밀수꾼 패거리: 크게 베어 앞을 휩쓺 (2026-12-21 2장 「털린 상자」)", "sounds": {"windup": "entity.vindicator.ambient", "hit": "entity.player.attack.sweep"}},
+    "bandit_desert": {"name": "모래 도적", "region": "desert", "level": 12, "hp": 44, "attack": 7, "every": 28, "windup": 9, "reach": 1.9, "lungeEvery": 55, "speed": 0.29, "chase": 1.4, "knockResist": 0.3, "xp": 4, "xpUntil": 19, "emerald": [0.35, 1, 2], "scale": 1.0, "box": [0.6, 1.95], "color": [0.8, 0.66, 0.42], "trait": "곡도를 든 밀수꾼 패거리: 크게 베어 앞을 휩쓺 (2026-12-21 2장 「털린 상자」)", "sounds": {"windup": "entity.vindicator.ambient", "hit": "entity.player.attack.sweep"}},
     "crab": {"name": "집게 게", "region": "sea", "level": 18, "hp": 43, "attack": 12, "every": 30, "windup": 10, "reach": 1.7, "lungeEvery": 56, "speed": 0.24, "chase": 1.3, "knockResist": 0.7, "xp": 6, "xpUntil": 25, "emerald": [0.35, 1, 2], "scale": 1.2, "box": [1.3, 0.85], "color": [0.95, 0.42, 0.28], "shell": 0.25,
       "onHit": {"effect": "slowness", "seconds": 1.5, "amplifier": 3},
       "trait": "단단한 등딱지: 받는 피해 -25%, 집게로 붙잡음 (맞으면 구속 IV 1.5초)", "sounds": {"windup": "entity.armadillo.brush", "hit": "entity.armadillo.scute_drop"}},
@@ -520,10 +518,13 @@
         "mult": 2.5, "hits": 8, "crush": 14, "radius": 6, "range": 20, "charge": 18, "gap": 10, "finish": 14, "knock": 0.5, "slowTicks": 24,
         "multName": "결계의 맥동 ", "crushName": "맹세의 파편",
         "flow": ["조준한 곳 반지름 {radius}칸 · 하늘에서 선왕의 얼음 칼이 내리꽂힘", "둘레의 얼음 칼 결계가 {t:gap}마다 맥동해 안의 적을 벰", "마지막에 칼들이 부서지며 맹세의 파편이 휩쓺"]}
+    },
+    "trick": {
+      "transcend": {"fn": "trickRecord", "cd": 36, "_doc": "2026-12-27 8장 「…헬.」 보상 룬돌 · 주간 레이드 로키 (사용자 카드 \"한정 룬 「속이는 자의 기록」\"): 한정 여덟째. 조준한 곳에 거짓의 막 — 둘레에 거울 가면 넷 (로키의 공허 손 환영) 이 gap 틱마다 차례로 X 자로 할큄 (hits 번 — 끌어당김 · 둔화) → 가면들이 깨지며 공허 파편 (crush). 예산 34 (재사용 36초 · 한정 기본). 6돌 연출 「로키의 인사」 (피해 없음). 8-6 퀘스트 보상 · 레이드 처치 20%.", "name": "속이는 자의 기록", "desc": "거짓의 막을 펼쳐 거울 가면들이 적을 할큄", "use": "원거리 광역 · 거울 가면 연타 · 끌어당김 · 둔화 · 공허 파편", "mult": 2.5, "hits": 8, "crush": 14, "radius": 6.5, "range": 20, "charge": 16, "gap": 9, "finish": 14, "pull": 0.25, "slowTicks": 24, "multName": "거울 가면의 손톱 ", "crushName": "깨지는 가면", "flow": ["조준한 곳 {radius}칸 · 거짓의 막과 거울 가면 넷", "가면들이 {t:gap}마다 차례로 할퀴어 가운데로 끌어당김", "마지막에 가면들이 깨지며 공허 파편"]}
     }
   },
   "RUNE_FAMILY_ORDER": ["str", "dex", "vit", "int", "axe", "bow", "holy", "storm", "assassin", "blade", "spellblade", "element", "spirit", "gravity", "reaper", "tide", "golem", "monk", "hunter", "volcano", "gladiator", "body", "strike"],
-  "RUNE_LIMITED_ORDER": ["endless", "terra", "yggdrasil", "abyss", "glacier", "helheim", "oath"],
+  "RUNE_LIMITED_ORDER": ["endless", "terra", "yggdrasil", "abyss", "glacier", "helheim", "oath", "trick"],
   "_RUNE_HIDDEN": "2026-11-14 숨긴 룬 계열 (사용자 \"룬도 줄이자 힘 민첩 체력 마력 도끼 궁수 암살자 검사 정령사 한정 룬들 빼고 나머지 다 없애고 퀄을 높이자\" · 처리는 \"둘 다 숨김\" — \"직업하고 룬은 나중에 퀄이 높아지고 안정화 되면 추가할 거임\"): 정의 · 코드 · 아이템 · 시험은 그대로 두고 뽑기 계열 (Runes.FAMILY_ORDER — RUNE_FAMILY_ORDER 에서 뺌) · 한정 뽑기 픽업 · 창작 탭 · 영상 셈에서만 빠짐 (Runes.HIDDEN · ACTIVE_FAMILIES). 이미 가진 룬은 그대로 쓸 수 있음",
   "RUNE_HIDDEN": ["holy", "storm", "spellblade", "element", "gravity", "reaper", "tide", "golem", "monk", "hunter", "volcano", "gladiator", "body", "strike"],
   "RUNE_FAMILIES": {
@@ -542,11 +543,12 @@
     "abyss": {"stat": "int", "name": "심연", "coef": {"str": 1, "dex": 1, "vit": 1, "int": 1}, "sum": true, "limited": true},
     "glacier": {"stat": "int", "name": "빙하", "coef": {"str": 1, "dex": 1, "vit": 1, "int": 1}, "sum": true, "limited": true},
     "helheim": {"stat": "int", "name": "헬헤임", "coef": {"str": 1, "dex": 1, "vit": 1, "int": 1}, "sum": true, "limited": true},
-    "oath": {"stat": "int", "name": "선왕", "coef": {"str": 1, "dex": 1, "vit": 1, "int": 1}, "sum": true, "limited": true}
+    "oath": {"stat": "int", "name": "선왕", "coef": {"str": 1, "dex": 1, "vit": 1, "int": 1}, "sum": true, "limited": true},
+    "trick": {"stat": "dex", "name": "속이는 자", "coef": {"str": 1, "dex": 1, "vit": 1, "int": 1}, "sum": true, "limited": true}
   },
   "RUNE": {
     "_comment": "0.12.6: 사신 계열 색 (핏빛 · 연분홍 심지) · 뽑기권 설명 (계열 17개) · 0.16.0 한정 계열 색 (만상 진줏빛 · 칠성 별빛 · 천공 해빛 · 0.17.0 무간 먹빛 보라 · 0.18.0 대지 호박빛 · 0.19.0 세계수 비췻빛 · 금빛 심지 · 0.20.0 심연 핏빛 보라 · 분홍 심지 · 0.24.0 빙하 얼음빛 · 흰 심지 · 2026-11-28 헬헤임 보랏빛 · 옅은 얼음빛 심지 — 헬의 산 쪽 보라 · 죽은 쪽 얼음빛)",
-    "color": {"str": [[1, 0.42, 0.18], [1, 0.86, 0.62]], "dex": [[0.35, 1, 0.55], [0.9, 1, 0.92]], "vit": [[1, 0.42, 0.68], [1, 0.9, 0.95]], "int": [[0.45, 0.62, 1], [0.86, 0.92, 1]], "axe": [[0.95, 0.2, 0.14], [1, 0.78, 0.62]], "bow": [[0.66, 1, 0.28], [0.95, 1, 0.82]], "holy": [[1, 0.82, 0.32], [1, 0.98, 0.86]], "storm": [[0.62, 0.48, 1], [0.9, 0.92, 1]], "assassin": [[0.84, 0.18, 0.96], [1, 0.84, 1]], "blade": [[0.3, 0.92, 0.92], [0.9, 1, 1]], "spellblade": [[0.5, 0.3, 1], [0.55, 1, 1]], "element": [[1, 0.58, 0.22], [1, 0.95, 0.82]], "spirit": [[0.42, 1, 0.76], [0.92, 1, 0.97]], "gravity": [[0.6, 0.24, 0.9], [1, 0.86, 0.98]], "body": [[1, 0.66, 0.2], [1, 0.96, 0.82]], "strike": [[0.78, 0.86, 1], [1, 1, 1]], "reaper": [[0.86, 0.06, 0.12], [1, 0.72, 0.68]], "endless": [[0.74, 0.04, 0.1], [1, 0.84, 0.84]], "terra": [[0.86, 0.52, 0.2], [1, 0.86, 0.58]], "yggdrasil": [[0.36, 0.86, 0.46], [1, 0.93, 0.62]], "abyss": [[0.62, 0.1, 0.42], [1, 0.62, 0.86]], "glacier": [[0.45, 0.82, 1], [0.92, 0.98, 1]], "helheim": [[0.6, 0.4, 1], [0.84, 0.96, 1]], "oath": [[0.5, 0.84, 1], [1, 0.93, 0.66]], "tide": [[0.12, 0.52, 1], [0.72, 0.98, 1]], "golem": [[0.32, 0.92, 0.7], [0.88, 1, 0.94]], "monk": [[1, 0.7, 0.18], [1, 0.97, 0.82]], "hunter": [[0.6, 0.86, 0.3], [0.97, 1, 0.8]], "volcano": [[1, 0.3, 0.04], [1, 0.86, 0.42]], "gladiator": [[0.66, 0.76, 0.9], [1, 0.95, 0.85]]},
+    "color": {"str": [[1, 0.42, 0.18], [1, 0.86, 0.62]], "dex": [[0.35, 1, 0.55], [0.9, 1, 0.92]], "vit": [[1, 0.42, 0.68], [1, 0.9, 0.95]], "int": [[0.45, 0.62, 1], [0.86, 0.92, 1]], "axe": [[0.95, 0.2, 0.14], [1, 0.78, 0.62]], "bow": [[0.66, 1, 0.28], [0.95, 1, 0.82]], "holy": [[1, 0.82, 0.32], [1, 0.98, 0.86]], "storm": [[0.62, 0.48, 1], [0.9, 0.92, 1]], "assassin": [[0.84, 0.18, 0.96], [1, 0.84, 1]], "blade": [[0.3, 0.92, 0.92], [0.9, 1, 1]], "spellblade": [[0.5, 0.3, 1], [0.55, 1, 1]], "element": [[1, 0.58, 0.22], [1, 0.95, 0.82]], "spirit": [[0.42, 1, 0.76], [0.92, 1, 0.97]], "gravity": [[0.6, 0.24, 0.9], [1, 0.86, 0.98]], "body": [[1, 0.66, 0.2], [1, 0.96, 0.82]], "strike": [[0.78, 0.86, 1], [1, 1, 1]], "reaper": [[0.86, 0.06, 0.12], [1, 0.72, 0.68]], "endless": [[0.74, 0.04, 0.1], [1, 0.84, 0.84]], "terra": [[0.86, 0.52, 0.2], [1, 0.86, 0.58]], "yggdrasil": [[0.36, 0.86, 0.46], [1, 0.93, 0.62]], "abyss": [[0.62, 0.1, 0.42], [1, 0.62, 0.86]], "glacier": [[0.45, 0.82, 1], [0.92, 0.98, 1]], "helheim": [[0.6, 0.4, 1], [0.84, 0.96, 1]], "oath": [[0.5, 0.84, 1], [1, 0.93, 0.66]], "tide": [[0.12, 0.52, 1], [0.72, 0.98, 1]], "golem": [[0.32, 0.92, 0.7], [0.88, 1, 0.94]], "monk": [[1, 0.7, 0.18], [1, 0.97, 0.82]], "hunter": [[0.6, 0.86, 0.3], [0.97, 1, 0.8]], "volcano": [[1, 0.3, 0.04], [1, 0.86, 0.42]], "gladiator": [[0.66, 0.76, 0.9], [1, 0.95, 0.85]], "trick": [[1, 0.36, 0.78], [0.62, 0.3, 1]]},
     "ticketLore": ["§r§7보스·퀘스트·룬술사에게서 얻음", "§r§7들고 누르면 룬 하나를 뽑습니다", "§r§7일반 50% · 희귀 28% · 고귀 14%", "§r§7영웅 6.5% · 초월 1.5%", "§r§7계열 9개 중 하나 (같은 확률)"]
   },
   "RUNE_SPREAD": {
@@ -711,7 +713,8 @@
       "terra.transcend": {"t": 90, "w": 24, "zone": true, "elem": "rock"},
       "glacier.transcend": {"t": 128, "w": 17, "zone": true, "u": ["stun2"], "elem": "ice"},
       "helheim.transcend": {"t": 112, "w": 27, "zone": true, "u": ["pull", "root"]},
-      "oath.transcend": {"t": 102, "w": 18, "zone": true, "u": ["knock", "slow"], "elem": "ice"}
+      "oath.transcend": {"t": 102, "w": 18, "zone": true, "u": ["knock", "slow"], "elem": "ice"},
+      "trick.transcend": {"t": 102, "w": 18, "zone": true, "u": ["pull", "slow"]}
     }
   },
   "ELEMENTS": {
@@ -750,7 +753,8 @@
     "warChains": {"fog": "rpg:ult_arena", "flash": [1, 0.93, 0.76]},
     "endlessSlash": {"fog": "rpg:ult_bloodvoid", "flash": [1, 0.76, 0.76]},
     "helheimGate": {"fog": "rpg:ult_helheim", "flash": [0.8, 0.88, 1]},
-    "oathRecord": {"fog": "rpg:ult_glacier", "flash": [0.9, 0.96, 1]}
+    "oathRecord": {"fog": "rpg:ult_glacier", "flash": [0.9, 0.96, 1]},
+    "trickRecord": {"fog": "rpg:ult_mirror", "flash": [1, 0.72, 0.92]}
   },
   "ULT_FOGS_MORE": {
     "_comment": "0.24.0: 자바 전용 하늘빛 (ULT_FX.fogs 에 없는 이름 — Ult 가 여기서도 찾음, [가까운 칸, 먼 칸, 색]): 만년빙하 필드 rpg:ult_glacier (짙은 사파이어 — 옅은 얼음빛 하늘에서는 투명한 얼음이 묻혀 어둡게), 6돌 빙하의 왕관 rpg:ult_polar (극야 — 오로라 장막이 보이게 짙은 남청), 0.25.2 무간참역 rpg:ult_bloodvoid (검붉은 — 블랙홀의 공허와 같은 거리) · 6돌 하늘 가르기 뒤 rpg:ult_bloodsplit (짙은 진홍 — 밝은 진홍 rpg:ult_crimson 은 낮에 화면이 분홍빛으로 들뜸), 0.51.0 아케인 블레이드 월드 클리버 rpg:ult_arcane (짙은 남보라 밤 — 보라 · 청록 마력 대검과 검기가 보이게) · 2026-11-07 엘리멘탈 블레이드 엘리멘탈 칼라미티 rpg:ult_elements (짙은 남색 밤 — 불 · 물 · 전기 · 얼음 · 바위 다섯 칼 빛과 백금빛 대검이 모두 보이게: 소드 콜러 칼날 감옥의 rpg:ult_prison 대신), 0.51.0 네크로맨서 나글파르의 출항 rpg:ult_naglfar (짙은 녹색 안개 — 녹색 혼불 · 뼈색 배가 보이게), 2026-11-07 3판 스나이퍼 사일런트 아울 rpg:ult_owl (달 없는 밤의 짙은 남색 — 연두 부엉이 정령 · 금빛 과녁이 보이게: 데드아이의 rpg:ult_deadeye 대신) · 배틀 아처 퀴버 스톰 rpg:ult_tempest (짙은 폭풍 남청 — 하늘빛 화살 물결 · 번개 노랑 불티가 보이게), 2026-11-07 3판 트릭스터 미러 월드 rpg:ult_mirror (짙은 보랏빛 거울 하늘 — 청록 테 거울 · 연분홍 빛줄기 · 환영이 보이게: 2판 와일드파이어 피스트의 rpg:ult_wildfire 대신) · 피에로 그랜드 피날레 rpg:ult_circus (서커스 천막 밤의 짙은 남보라 — 빨강 · 금빛 상자 · 여러 빛 불꽃놀이 · 조명이 보이게 — 블레이드 댄서 rpg:ult_alfheim 대신), 2026-11-07 3판 정령 궁수 (궁수 1차) 스피릿 스탬피드 rpg:ult_spirit (정령 숲의 짙은 초록 밤 — 연두 사슴 정령 왕 · 늑대 무리 · 금빛 뿔 · 정령 꽃이 보이게: 헤븐 피어서의 rpg:ult_dawn 대신), 2026-11-07 3판 프로스트 레이더 핌불윈터 rpg:ult_fimbul (얼어붙은 극야의 짙은 남청 — 얼음빛 빙하 도끼 · 흰 눈보라 · 얼음 결정이 보이게: 글래디에이터 홀름강의 rpg:ult_holmgang 대신), 2026-11-07 3판 소드마스터 엑스칼리버 rpg:ult_excalibur (새벽 전의 짙은 남빛 — 금빛 빛의 대검 · 검격이 보이게: 스타폴 블레이드의 rpg:ult_starfall 대신) · 블러드 나이트 블러드 문 rpg:ult_bloodmoon (짙은 핏빛 밤 — 붉은 달 · 핏빛 검기가 보이게), 2026-11-06 창술사 2차 스톰 랜서 아이 오브 더 스톰 rpg:ult_gale (짙은 옥빛 폭풍 — 옥빛 바람 · 흰 소용돌이가 보이게) · 드라군 드래곤폴 rpg:ult_wyrm (짙은 잿빛 숯불 밤 — 붉은 용 · 주홍 불길 · 노란 불 심지가 보이게: 사용자 \"드라군 빨간 레드 드레곤 느낌에 화염 이펙트\"), 2026-11-06 사신 2차 소울 리퍼 페일 하베스트 rpg:ult_souls (짙은 남청 밤 — 하늘빛 영혼 · 거대한 망령 사신이 보이게) · 엑시큐셔너 비포 선셋 rpg:ult_sunset (해 질 녘 뒤의 짙은 자줏빛 — 금빛 X 자 표식 · 참격이 보이게: 밝은 주황 노을에서는 금빛이 묻힘), 2026-11-06 성기사 2차 썬더로드 던브레이커 rpg:ult_daybreak (rpg:ult_dawn 은 1차 궁수 하늘 활의 연둣빛 하늘이라 따로 · 사슬을 거는 동안은 rpg:ult_storm — 망치를 꽂는 순간 새벽 직전의 짙은 장밋빛으로: 금빛 빛살 · 잿빛 돌 · 금 사이의 금빛이 보이게) · 타이런트 스톨른 썬더 rpg:ult_usurp (빼앗긴 하늘 — 짙은 남보라: 보랏빛 번개 · 핏빛 기운이 보이게), 2026-11-06 사제 2차 세인트 에버블룸 rpg:ult_spring (꽃이 피는 봄밤 — 짙은 보랏빛 남색: 금빛 연꽃 · 꽃잎빛 꽃 · 새잎 초록 나비가 보이게) · 워록 블러드 뱅큇 rpg:ult_feast (피의 잔치 — 검붉은 자줏빛 밤: 진홍 웅덩이 · 핏물 기둥 · 금빛 심지가 보이게), 2026-11-06 수호기사 2차 (다시 — 사용자 \"레인보우 개짜침\") 피닉스 가드 피닉스 디센트 rpg:ult_phoenix (불사조의 밤 — 짙은 남청: 창염 불기둥 · 푸른 불사조 · 흰 심지가 보이게) · 다크 나이트 어비설 메이 rpg:ult_abyss (심연 — 검붉은 어둠: 검은 아가리 · 진홍 눈빛 · 갈라진 땅의 붉은 빛이 보이게), 2026-11-28 한정 룬 헬헤임의 문 rpg:ult_helheim (헬헤임의 짙은 보랏빛 밤 — 하늘의 두 눈 (보라 · 얼음빛) · 뼈 · 금빛 문 · 얼음빛 망자의 손이 보이게) · 6돌 영혼의 대폭풍 동안 rpg:ult_helstorm (차가운 남빛 — 얼음빛 · 보랏빛 혼의 회오리가 보이게, 2026-11-29 망자의 창 rpg:ult_helspear → 망자의 군세 rpg:ult_helhorde 에서 바뀜), 2026-12-26 다크 나이트 (명계불 집행관) 라스트 벨 rpg:ult_bell (명계의 밤 — 짙은 남빛 어둠: 창백한 청백 명계불 · 거대한 망자 기사의 혼불 눈 · 뼈빛이 보이게, 12-25 일식 기사 rpg:ult_eclipse 대신)",
@@ -1005,7 +1009,7 @@
     "marketMax": 10,
     "marketMinPrice": 1,
     "marketMaxPrice": 1000000,
-    "bossGold": {"scarecrow_king": [1, 2], "scorpions": [2, 3], "kraken": [2, 3], "great_worm": [2, 3], "laeta": [3, 3], "jormungandr": [3, 4], "nidhogg": [4, 5], "skoll_hati": [4, 5], "ymir": [5, 6], "fortia": [5, 7], "surtr": [6, 8], "void_knight": [8, 10], "hel": [10, 12]},
+    "bossGold": {"scarecrow_king": [1, 2], "scorpions": [2, 3], "kraken": [2, 3], "great_worm": [2, 3], "laeta": [3, 3], "jormungandr": [3, 4], "nidhogg": [4, 5], "skoll_hati": [4, 5], "ymir": [5, 6], "fortia": [5, 7], "surtr": [6, 8], "void_knight": [8, 10], "hel": [10, 12], "loki": [16, 20], "loki_story": [6, 8]},
     "repeatGoldPer": 40,
     "mainGoldPer": 50,
     "bossStepGold": 2,
@@ -1013,10 +1017,10 @@
     "emeraldExchange": true,
     "dropReturn": true
   },
-  "ALL_BOSS_ORDER": ["scarecrow_king", "scorpions", "kraken", "great_worm", "laeta", "jormungandr", "nidhogg", "skoll_hati", "ymir", "fortia", "surtr", "void_knight", "hel"],
+  "ALL_BOSS_ORDER": ["scarecrow_king", "scorpions", "kraken", "great_worm", "laeta", "jormungandr", "nidhogg", "skoll_hati", "ymir", "fortia", "surtr", "void_knight", "hel", "loki"],
   "_GOD_BOSS_ORDER": "2026-12-19 신의 시험 (사용자 \"스토리에 속성 신이랑 싸우는 갓도 넣고 싶음 스토리 보스로 번개랑 불만 플레이어랑 싸우게 하고 싶은네\" · 고른 것 \"시험 맞짱\" · \"사람 크기 + 거대한 형상\"): 원소신이 성지에서 힘의 일부로 겨루는 스토리 보스 — 쓰러뜨리는 것이 아니라 인정받음 (BOSSES.<키>.trial). 운영 안내 글 (MainNpcs) 은 공허 보스 줄 대신 제 줄에. claude/god-bosses.md",
   "GOD_BOSS_ORDER": ["laeta", "fortia"],
-  "BOSS_MATERIAL_ORDER": ["kraken_ink", "kraken_eye", "worm_fang", "worm_heart", "ygg_branch", "ygg_root", "skoll_fang", "hati_mane", "ymir_heart", "ymir_bone", "muspel_heart", "laevateinn_shard", "void_heart", "rift_shard", "hel_claw", "dead_mist"],
+  "BOSS_MATERIAL_ORDER": ["kraken_ink", "kraken_eye", "worm_fang", "worm_heart", "ygg_branch", "ygg_root", "skoll_fang", "hati_mane", "ymir_heart", "ymir_bone", "muspel_heart", "laevateinn_shard", "void_heart", "rift_shard", "hel_claw", "dead_mist", "loki_mask", "puppet_thread"],
   "BOSS_MATERIALS": {
     "_comment": "0.33.0 공허 기사 재료 (사용자 \"이번엔 보스 재료만\" — 제작 · 직업 스킬 강화에는 아직 쓰지 않음: 공허 레이드까지 들어간 뒤 한 번에, 0.31.0 · 0.32.0 과 같은 방침)",
     "void_heart": {"item": "rpg:void_heart", "name": "공허의 심장", "color": "§5", "boss": "void_knight", "icon": "textures/items/rpg/void_heart", "lore": ["§r§7공허 기사가 주는 보스 재료", "§r§7갑옷 속에서 아직도 뛰는 보랏빛 심장", "§r§8초월 무기 55렙 올리기 재료 §7(대장장이)"]},
@@ -1025,7 +1029,23 @@
     "dead_mist": {"item": "rpg:dead_mist", "name": "망자의 안개", "color": "§b", "boss": "hel", "icon": "textures/items/rpg/dead_mist", "lore": ["§r§7헬이 주는 보스 재료", "§r§7헬헤임의 차가운 안개를 담은 병 — 속에서 얼굴이 맴돎", "§r§8초월 무기 60렙 올리기 재료 §7(대장장이)"]},
     "_muspel": "0.37.0 수르트 재료 (전에는 '초월 장비 재료 (준비 중)' — future): 초월 아티팩트 재료 (ARTIFACTS.cost.transcend). 쓰는 곳 줄은 GearItems.bossLore 가 붙임",
     "muspel_heart": {"item": "rpg:muspel_heart", "name": "무스펠의 불꽃 심장", "color": "§c", "boss": "surtr", "tier": "transcend", "icon": "textures/items/rpg/muspel_heart", "lore": ["§r§7수르트가 주는 초월 보스 재료", "§r§7꺼지지 않는 거인의 불꽃 심장"]},
-    "laevateinn_shard": {"item": "rpg:laevateinn_shard", "name": "레바테인 조각", "color": "§6", "boss": "surtr", "tier": "transcend", "icon": "textures/items/rpg/laevateinn_shard", "lore": ["§r§7수르트가 주는 초월 보스 재료", "§r§7불꽃 검 레바테인의 부서진 조각"]}
+    "laevateinn_shard": {"item": "rpg:laevateinn_shard", "name": "레바테인 조각", "color": "§6", "boss": "surtr", "tier": "transcend", "icon": "textures/items/rpg/laevateinn_shard", "lore": ["§r§7수르트가 주는 초월 보스 재료", "§r§7불꽃 검 레바테인의 부서진 조각"]},
+    "loki_mask": {
+      "item": "rpg:loki_mask",
+      "name": "깨진 가면 조각",
+      "color": "§d",
+      "boss": "loki",
+      "icon": "textures/items/rpg/loki_mask",
+      "lore": ["§r§7로키가 주는 보스 재료 §8(주간 레이드)", "§r§7웃음과 분노가 반씩 새겨진 가면의 조각", "§r§8쓰는 곳은 준비 중"]
+    },
+    "puppet_thread": {
+      "item": "rpg:puppet_thread",
+      "name": "꼭두각시 줄",
+      "color": "§d",
+      "boss": "loki",
+      "icon": "textures/items/rpg/puppet_thread",
+      "lore": ["§r§7로키가 주는 보스 재료 §8(주간 레이드)", "§r§7무대 위 모두를 움직이던 분홍 빛 실", "§r§8쓰는 곳은 준비 중"]
+    }
   },
   "BOSSES": {
     "_comment": "0.33.0 공허 기사 (BossVoidKnight · 신전 테마 void — tools/void_knight.py 가 엔티티 · 동작 · 제단 · 재료 그림을 만듦). 사용자: \"한 방 한 방이 센 대신 선딜레이가 있어 피해야 하는 보스, 가만히 있지 않고 돌아다니며 날쌤 · 55렙 · 혼자 15분 · 파티 3~5분 · 10분 안에 못 잡으면 무조건 즉사 (솔로 · 화력 부족은 못 잡게)\". 체력 450,000 = 55렙 지속 피해 828/초 (0.32.0 모델 659/초 × 스탯 1.257) × 붙어 때리는 시간 60% (움직이는 보스 · 피하는 시간) → 혼자 약 15분 · 근접 딜러 직업 (×1.2) 혼자 약 12.6분 · 3명 5분 · 4명 3.8분 · 4명 근접 딜러 3.1분. drive (칸/틱 · 도): turn 몸 돌리기, keep 가운데에서 이만큼 안, near 이만큼 붙으면 뒤로 뜀 (back 칸 · backTicks 틱 · backEvery 틱마다), far 이만큼 멀면 달려듦 (dash), orbit 대상 둘레를 도는 거리 · strafe 옆걸음, flip 도는 쪽을 바꾸는 틱, fast 2페이즈 빠르기 배율. gap 공격 사이 틱 (그동안 움직임). 패턴: every 다시 쓰는 틱, windup 선딜레이 틱 (2페이즈 × phase2.windup), open 빈틈 틱 (받는 피해 + opening.bonus). cross 공허 참 (2페이즈): count 안전 원 · dist 가운데에서 · safe 반지름. enrage: limit 틱 (10분) 지나면 공허 붕괴 (필드 안 모두 즉사 — every 틱마다 되풀이), warn 남은 틱 알림 2026-12-23 체력 다시 맞추기 (사용자 '보통' — 월드 보스 5분 (파티) · 그 레벨에 맞는 장비): 335,000 = 55렙 지속 딜 467/초 (CI 딜 측정 — 평타 × 0.8 + 직업 스킬 · 룬 60초 평균) × 붙어 치는 시간 0.6 × 4명 × 300초 (예전 450,000 은 지금 딜로 4명 6.7분).",
@@ -1325,6 +1345,67 @@
       "bridge": {"damage": 340},
       "far": {"damage": 300},
       "loot": {"cubes": [4, 5], "emerald": [28, 36], "xp": 160, "ticket": [1, 1, 0.5], "ticketAdv": [1, 1, 0.15], "stone": [8, 10], "bright": [1, 1, 0.3], "scroll": [1, 1, 0.3], "ore": [3, 4], "hel_claw": [1, 1, 0.15], "dead_mist": [1, 1, 0.15]}
+    },
+    "loki": {
+      "_comment": "2026-12-27 주간 레이드 「거짓의 무대」 (사용자 \"로키를 넣자 스토리도 넣고\" · \"로키는 초월보스도 아니고 필드보스도 아닌 주에 한번씩만 돌수 있는 레이드 보스로 … 혼자서 절대 못깨고 같이 해야 깰수 있고 그만큼 보상이 좋음 대신 주에 한번씩만 잡을수 있음\" · \"여러 사람이 들어가는 만큼 더 어렵게 협동해야하는 기믹\" — claude/loki-raid.md): 공허에 잠식된 거짓과 변신의 신 (캔버스 PC 모델 b-loki.js — 배율 3.2 · 키 약 28칸). 엔드 차원 공허 속 마술 무대 (신전 테마 void_stage · fabric boss.LokiStage — 대균열 틈이 문). 파티 3명 이상 · 주 1회 보상 (RAID · fabric boss.RaidWeekly). 패턴 시각은 캔버스 동작 그대로 (hit = 동작 안의 타격 틱 · length = 동작 길이), 2페이즈 (깨진 가면) 는 재사용 · 쉬는 틈을 줄이고 패턴을 더함. 협동 기믹 coop 은 레이드에만 (이야기 loki_story 는 null). 피해는 헬과 같은 결 (보통 500 ~ 800 · 속으면 1,400 · 협동 실패 1,600)",
+      "name": "로키",
+      "title": "거짓과 변신의 신",
+      "tier": "raid",
+      "level": 60,
+      "hp": 1700000,
+      "scale": 3.2,
+      "box": [1.0, 7.0],
+      "textHeight": 23.5,
+      "speed": 0,
+      "cooldown": 1,
+      "board": true,
+      "recommend": "3~4명 (파티)",
+      "party": "파티 3~4명 (혼자 · 둘은 도전할 수 없음) · 주 1회 보상",
+      "color": [1.0, 0.36, 0.78],
+      "arrive": {"ticks": 72},
+      "stationary": {"y": 0},
+      "arena": {"theme": "void_stage", "radius": 22, "height": 40, "tick": true, "margin": 18},
+      "drive": {"turn": 7, "keep": 15.5, "glide": 0.06, "near": 7.0, "far": 12.0},
+      "gap": [30, 44],
+      "claw": {"every": 160, "reach": 10.5, "cone": 115, "hit": 32, "hit2": 46, "length": 64, "damage": 650},
+      "tongue": {"every": 240, "first": 160, "hit": 36, "length": 60, "reach": 14, "width": 3.2, "damage": 700, "pool": 120, "poolTick": 10, "poolDamage": 110},
+      "stage": {"every": 320, "first": 260, "hit": 40, "length": 64, "count": 3, "delay": 16, "radius": 2.6, "damage": 800},
+      "prophecy": {"every": 440, "first": 420, "reveal": 35, "hit": 58, "length": 68, "radius": 7.0, "damage": 1400},
+      "masque": {"every": 960, "first": 720, "split": 32, "length": 52, "time": 140, "ring": 10, "stagger": 100, "bonus": 0.3, "wrong": 1400, "orbs": 900, "orbRadius": 3.0, "orbWindup": 30},
+      "far": {"name": "속임수 구슬", "look": "spike", "from": 12, "every": [240, 300], "first": 300, "count": 2, "windup": 40, "radius": 2.6, "damage": 700},
+      "phase2": {"at": 0.5, "cd": 0.8, "gap": [22, 34], "awaken": 84},
+      "serpent": {"every": 360, "first": 160, "hit": 40, "pullAt": 44, "length": 76, "reach": 16, "width": 3.4, "damage": 800, "pull": 9},
+      "helgate": {"every": 620, "first": 320, "summon": 36, "count": 3, "windup": 28, "gap": 22, "radius": 3.0, "damage": 900},
+      "faces": {"at": 0.25, "time": 180, "ring": 18, "stagger": 100, "bonus": 0.3, "fail": 1400},
+      "enrage": {"limit": 14400, "warn": [7200, 2400, 1200, 600], "every": 100, "windup": 70},
+      "coop": {"spot": {"every": 1500, "first": 900, "time": 100, "ring": 0.62, "radius": 2.2, "fail": 1600, "heal": 0.03, "over": 1000, "stagger": 120, "bonus": 0.3}, "masks": {"every": 1700, "first": 360, "time": 130, "near": 3.0, "far": 6.0, "damage": 1400}, "chandelier": {"every": 1260, "first": 600, "time": 100, "radius": 4.0, "damage": 2400, "empty": 1000, "drop": 26}, "interlude": {"time": 500, "strings": 3, "stringHp": 0.01, "shield": 0.7, "shieldTicks": 400, "heal": 0.05, "stagger": 160, "bonus": 0.5, "wall": 6}},
+      "sounds": {"summon": "block.end_portal.spawn", "roar": "entity.ender_dragon.growl", "swing": "entity.player.attack.sweep", "hit": "entity.warden.attack_impact", "heavy": "item.mace.smash_ground_heavy", "laugh": "entity.witch.celebrate", "hush": "entity.illusioner.prepare_blindness", "vanish": "entity.illusioner.mirror_move", "appear": "entity.illusioner.cast_spell", "mask": "block.glass.break", "snake": "entity.ravager.roar", "light": "block.beacon.activate", "dark": "block.beacon.deactivate", "curtain": "block.wool.place", "tick": "block.note_block.basedrum", "death": "entity.illusioner.death"},
+      "loot": {"cubes": [14, 16], "emerald": [150, 200], "xp": 400, "ticket": [4, 4, 0.6], "ticketAdv": [2, 2, 0.4], "stone": [24, 28], "bright": [4, 4, 0.5], "scroll": [3, 3, 0.5], "ore": [11, 13], "loki_mask": [3, 4, 0.3], "puppet_thread": [3, 4, 0.3]}
+    },
+    "loki_story": {
+      "_comment": "2026-12-27 8장 8-5 「아버지」 (claude/quest-story-ch8.md — 사용자 카드 \"이야기 싸움 + 반복 레이드\"): 레이드 로키와 같은 패턴 (extends loki) 을 혼자서도 깰 수 있게 약하게 · 협동 기믹 · 아는 얼굴들 없이. 헬이 곁에서 망자의 손으로 붙잡음 (hel) · 헬 쪽을 향한 큰 공격은 멈칫 · 체력 절반 「멈칫」 연출 · 쓰러지면 「…헬.」 연출 (storyEnd — fabric boss.LokiStory). 8-5 를 진행 중인 사람이 무대에서 도전하면 이 갈래 (Bosses.variant — quest.Ch8Scenes).",
+      "extends": "loki",
+      "title": "아버지",
+      "tier": "story",
+      "story": true,
+      "storyEnd": true,
+      "hp": 64000,
+      "party": "1~4명 (혼자서도 — 이야기 싸움 · 헬이 곁에서 함께)",
+      "recommend": "1~4명",
+      "cooldown": 60,
+      "coop": null,
+      "faces": null,
+      "claw": {"damage": 340},
+      "tongue": {"damage": 340, "poolDamage": 60},
+      "stage": {"damage": 340},
+      "prophecy": {"damage": 520},
+      "masque": {"wrong": 520, "orbs": 340},
+      "far": {"damage": 300},
+      "serpent": {"damage": 360},
+      "helgate": {"damage": 360},
+      "enrage": {"limit": 24000},
+      "hel": {"every": 340, "first": 200, "hold": 100, "bonus": 0.2, "hesitate": 60},
+      "loot": {"cubes": [5, 6], "emerald": [40, 50], "xp": 200, "ticket": [1, 1, 0.5], "ticketAdv": [1, 1, 0.2], "stone": [8, 10], "bright": [1, 1, 0.3], "scroll": [1, 1, 0.3], "ore": [3, 4], "loki_mask": [1, 1, 0.2], "puppet_thread": [1, 1, 0.2]}
     }
   },
   "BOSS": {
@@ -1499,7 +1580,9 @@
         "ymir": [["noble", 1], ["hero", 0.4]],
         "surtr": [["hero", 1], ["transcend", 0.25]],
         "void_knight": [["hero", 1], ["transcend", 0.5]],
-        "hel": [["transcend", 1], ["transcend", 0.3]]
+        "hel": [["transcend", 1], ["transcend", 0.3]],
+        "loki": [["transcend", 1], ["transcend", 0.6], ["transcend", 0.3]],
+        "loki_story": [["transcend", 1]]
       }
     }
   },
@@ -2167,7 +2250,18 @@
     "_comment": "2026-12-24 파티별 보스 체력 (사용자 피드백 '파티별 보스 체력 개선' · 카드 '한 명마다 +100%'): 체력 = 혼자 기준 × (1 + perPlayer × (인원 − 1)), 월드 보스는 partySize 인원 기준 체력이라 (인원 몫) / (설정 인원 몫). 인원 = 결계가 닫힐 때 참가자 (fabric Bosses.partyHp)",
     "perPlayer": 1,
     "maxPlayers": 8,
-    "partySize": {"void_knight": 4, "hel": 6}
+    "partySize": {"void_knight": 4, "hel": 6, "loki": 4}
+  },
+  "RAID": {
+    "_comment": "2026-12-27 주간 레이드 (fabric boss.RaidWeekly — 사용자 \"주에 한번씩만 잡을수 있음\" · \"혼자서 절대 못깨고\"): bosses 의 보스는 도전할 때 파티 minPlayers 명 이상이 싸움 원 안에 있어야 하고 (도전한 사람은 이번 주 보상이 남아 있어야), 처치해 보상을 받으면 다음 초기화 (reset — 요일 · 시 · 시간대) 까지 그 사람의 보상이 잠김 (BossCooldowns — 잠긴 사람도 도울 수는 있음 · 보상 없음). 처치한 사람마다 runeChance 확률로 한정 룬 rune. 무대 (stages — 엔드 차원 dim 의 제단 자리 · fabric boss.LokiStage), entry = 무대 가운데에서 객석 뒤 도착 자리 · 돌아가는 빛 문까지 (남쪽 칸).",
+    "bosses": ["loki"],
+    "minPlayers": 3,
+    "reset": {"day": "MONDAY", "hour": 6, "zone": "Asia/Seoul"},
+    "runeChance": 0.2,
+    "rune": "rpg:rune_trick_transcend",
+    "dim": "minecraft:the_end",
+    "stages": [[0, 120, 720], [624, 120, -360], [-624, 120, -360]],
+    "entry": {"back": 42, "exit": 46, "y": 5}
   },
   "MAGIC_WEAPON": {
     "_comment": "2026-12-23 완드 · 홀 = 마력 +N (사용자 '완드에 공격력 말고 마력 깡스탯으로 바꾸자 홀도 똑같이 하고' · 카드 '마력 스탯에 더함'): core MagicWeapons. 마법 평타 = 마력 합 × (그 레벨 일반 무기 공격력 × 1포인트당 %), N = 공격력 배율 × (1/p + 기준 마력) − 기준 마력, 기준 마력 = 무기 레벨 × refPerLevel (60렙 스탯 180 — 예전 피해와 같은 자리)",
@@ -2439,7 +2533,8 @@
       "rune:tidalWave": "rn_tidal_wave", "rune:tideLance": "rn_tide_lance", "rune:titanSmash": "rn_titan_smash",
       "rune:triElement": "rn_blade_triple", "rune:tripleCut": "rn_blade_triple", "rune:undyingPact": "rn_undying_pact",
       "rune:warChains": "rn_war_chains", "rune:warChains:slam": "rn_war_chains_slam", "rune:warGod": "rn_war_god",
-      "rune:whirlwind": "rn_whirlwind", "rune:wolfPack": "rn_wolf_pack", "rune:worldTreeGrace": "rn_world_tree"
+      "rune:whirlwind": "rn_whirlwind", "rune:wolfPack": "rn_wolf_pack", "rune:worldTreeGrace": "rn_world_tree",
+      "rune:trickRecord": "rn_glacier_field"
     },
     "runeMotions": [
       "rn_heaven_fist", "rn_colossus", "rn_fissure", "rn_spellblade_release", "rn_element_release", "rn_crimson_moon",

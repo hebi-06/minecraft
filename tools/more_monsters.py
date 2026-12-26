@@ -264,6 +264,10 @@ def main():
     import hel  # noqa: E402
 
     hel.main()
+    # 2026-12-27 주간 레이드 보스 로키 (행동 엔티티 · 재료 그림 — 모델은 아래 pc_bosses 가 캔버스 PC 모델로)
+    import loki  # noqa: E402
+
+    loki.main()
     # 2026-12-04 일반 보스 PC 모델 (디자인 캔버스 — tools/boss_art · tools/pc_anims)
     import pc_bosses  # noqa: E402
 

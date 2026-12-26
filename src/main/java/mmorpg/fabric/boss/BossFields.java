@@ -121,7 +121,8 @@ public final class BossFields {
         }
         double left = Bosses.waitOf(p, a);
         if (left > 0) {
-            BossKit.notify(p, "§7" + def.str("name") + "에게 다시 도전하기까지 §f" + Bosses.fmtTime(left) + " §8(재사용 대기는 사람마다)", 60);
+            String raid = RaidWeekly.lockedText(def, left);
+            BossKit.notify(p, raid != null ? raid : "§7" + def.str("name") + "에게 다시 도전하기까지 §f" + Bosses.fmtTime(left) + " §8(재사용 대기는 사람마다)", raid != null ? 100 : 60);
             return;
         }
         // 2026-12-24 (3) 처음 오는 보스 제단: 연출 「보스 제단」 먼저 (quest.TheaterScenes — 처음엔 끝까지) → 끝난 뒤 아직 원 안이고 싸움이 없으면 도전 창
@@ -150,7 +151,9 @@ public final class BossFields {
             BossKit.notify(by, "§7원 안에서 도전해야 합니다", 60);
             return null;
         }
-        String why = startRule.apply(by, in);
+        // 2026-12-27 주간 레이드 (RaidWeekly): 파티 minPlayers 명 이상 · 레이드를 연 사람
+        String why = RaidWeekly.check(by, a, in);
+        if (why == null) why = startRule.apply(by, in);
         if (why != null) {
             if (by != null) BossKit.notify(by, why, 80);
             return null;

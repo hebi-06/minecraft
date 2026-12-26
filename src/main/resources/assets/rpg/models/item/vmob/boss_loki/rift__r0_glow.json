@@ -1,0 +1,1 @@
+{"textures":{"0":"rpg:item/vmob/bosses_loki_emissive","particle":"rpg:item/vmob/bosses_loki_emissive"},"elements":[{"from":[6.38,7.83,-7.02],"to":[9.62,8.17,23.02],"faces":{"up":{"uv":[1.0625,8.5,0.9375,6.625],"texture":"#0"}},"light_emission":15}]}

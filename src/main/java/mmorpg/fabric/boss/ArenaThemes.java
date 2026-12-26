@@ -2831,6 +2831,258 @@ public final class ArenaThemes {
         return new Plan(stages, f);
     }
 
+    // ------------------------------------------------------------ 로키: 공허 속 마술 무대
+
+    /** 객석 줄 수 (객석 첫 줄 R+4 · 두 칸마다 한 칸씩 높아짐) */
+    static final int STAGE_TIERS = 6;
+
+    /** 무대 아치 안쪽 꼭대기 높이 (|dx| ≤ 15 — 타원: 가운데 30 · 양끝 18) */
+    static int stageArchTop(int dx) {
+        double k = Math.min(1, Math.abs(dx) / 15.5);
+        return 14 + (int) Math.floor(16 * StrictMath.sqrt(1 - k * k));
+    }
+
+    /**
+     * 2026-12-27 로키 (주간 레이드 · 8장 「아버지」 — 사용자 카드 "공허 속 마술 무대"): 엔드 차원 빈 공허에 떠 있는 둥근 극장 (원 밖까지 — arena.margin 18).
+     * <ul>
+     * <li>무대 (반지름 R): 검은 참나무 판 (세 줄마다 벗긴 결) · 가운데 흑암 · 자수정 테 · 여덟 줄 빛살 · 우는 흑요석 고리 (진주빛 개구리불 열둘) · 퍼퍼 고리 (개구리불 열여섯) ·
+     *     금빛 흑암 테 (싸움 원의 끝). 그 밖 두 칸은 흑암 벽돌 테 — 객석 쪽은 버섯불 각광 (발밑 조명)</li>
+     * <li>떠 있는 기초: 무대 밑이 원뿔처럼 좁아짐 (가운데 16칸 아래까지 — 흑암 · 흑요석 · 우는 흑요석 · 자수정 결)</li>
+     * <li>남쪽 빈 객석 (각도 42 ~ 138 · 반지름 R+4 ~ R+16): 여섯 줄 — 진홍 나무 계단 의자 · 줄마다 한 칸 높아짐 · 가운데 통로 (계단) · 뒤 난간 · 등불</li>
+     * <li>객석 뒤 도착 마루 (dz R+16 ~ R+25 · 높이 5): 도착 자리 (0, 5, R+20) · 돌아가는 빛 문 (0, 5, R+24 — 우는 흑요석 · 금빛 들보, 빛은 boss.LokiStage)</li>
+     * <li>북쪽 큰 아치 (dz −R−3 ~ −R−5 · 높이 34): 흑암 벽돌 기둥 · 금 테 · 꼭대기 반쪽 가면 문양 · 양옆으로 걷힌 붉은 막 · 위 주름 막</li>
+     * <li>네 귀퉁이 조명탑 (반지름 R+8): 기둥 끝 진주빛 렌즈 · 버섯불</li>
+     * </ul>
+     */
+    private static Plan voidStage(Ctx a) {
+        final int R = a.R;
+        final int H = a.H;
+        final int RIM = R + 2;
+        final int A0 = R + 4;
+        final int A1 = A0 + 2 * STAGE_TIERS;
+        final double SEAT_LO = 42;
+        final double SEAT_HI = 138;
+        final int LAND_Z0 = A1;
+        final int LAND_Z1 = A1 + 9;
+        final int LAND_HALF = 6;
+        final int LAND_Y = STAGE_TIERS - 2;
+        final int GATE_Z = A1 + 8;
+        final int ARCH_Z = -(R + 4);
+        final double[] TOWER_DEG = {28, 152, 212, 328};
+        List<Spot> towers = new ArrayList<>();
+        for (double d : TOWER_DEG) towers.add(polar(R + 8, d));
+        // 칸의 쓰임 · 꼭대기 블록 높이 (dy — 그 위에 서면 dy + 1) · 밑 (기초의 끝)
+        final int NONE = 0, STAGE = 1, RIMC = 2, BACK = 3, PIT = 4, SEAT = 5, LAND = 6, RAIL = 7, PAD = 8;
+        java.util.function.BiFunction<Integer, Integer, int[]> kind = (dx, dz) -> {
+            double r = hypot(dx, dz);
+            double deg = DEG(dx, dz);
+            if (r <= R) return new int[] {STAGE, -1};
+            if (r <= RIM) return new int[] {RIMC, -1};
+            for (Spot t : towers) if (Math.abs(dx - t.dx) <= 2 && Math.abs(dz - t.dz) <= 2) return new int[] {PAD, -1};
+            if (dz <= -(RIM - 1) && dz >= ARCH_Z - 2 && Math.abs(dx) <= 20) return new int[] {BACK, -1};
+            if (dz >= LAND_Z0 && dz <= LAND_Z1 && Math.abs(dx) <= LAND_HALF) return new int[] {LAND, LAND_Y};
+            boolean arc = dz > 0 && deg >= SEAT_LO && deg <= SEAT_HI;
+            if (arc && r < A0) return new int[] {PIT, -1};
+            if (arc && r < A1) {
+                int k = (int) Math.floor((r - A0) / 2);
+                boolean inner = (r - A0) - 2 * k < 1;
+                boolean aisle = Math.abs(dx) <= 1;
+                return new int[] {SEAT, aisle && inner ? k - 2 : k - 1, k, inner ? 1 : 0, aisle ? 1 : 0};
+            }
+            if (arc && r < A1 + 1) return new int[] {RAIL, LAND_Y};
+            return new int[] {NONE, 0};
+        };
+        // 밑 (기초의 끝 dy): 무대 = 원뿔 · 그 밖 = 들쭉날쭉한 세 ~ 여섯 칸
+        java.util.function.BiFunction<Integer, Integer, Integer> bottom = (dx, dz) -> {
+            double r = hypot(dx, dz);
+            if (r <= RIM) return -2 - (int) Math.round(14 * StrictMath.pow(Math.max(0, 1 - r / (RIM + 0.5)), 0.75));
+            double h = hash(a, dx, dz, 7);
+            return -3 - (h < 0.3 ? 1 : 0) - (h < 0.12 ? 2 : 0);
+        };
+        // 기초의 돌 (안쪽 결)
+        java.util.function.BiFunction<Integer, Integer, Paint> rock = (dx, dz) -> {
+            double h = hash(a, dx, dz, 5);
+            if (h < 0.07) return p("minecraft:crying_obsidian");
+            if (h < 0.15) return p("minecraft:obsidian");
+            if (h < 0.19) return p("minecraft:amethyst_block");
+            return p(h < 0.6 ? "minecraft:blackstone" : "minecraft:polished_blackstone");
+        };
+        // 무대 바닥 (dy −1)
+        Painter stageTop = (dx, dz, r, deg) -> {
+            if (r <= 1.5) return p("minecraft:chiseled_polished_blackstone");
+            if (r <= 3.5) return p("minecraft:polished_blackstone");
+            if (r <= 4.5) return p("minecraft:amethyst_block");
+            if (r > R - 1) return p("minecraft:gilded_blackstone");
+            if (r > 9.5 && r <= 10.5) {
+                double m = deg % 30;
+                return p(Math.min(m, 30 - m) * Math.PI / 180 * r <= 0.6 ? "minecraft:pearlescent_froglight" : "minecraft:crying_obsidian");
+            }
+            if (r > 15.5 && r <= 16.5) {
+                double m = deg % 22.5;
+                return p(Math.min(m, 22.5 - m) * Math.PI / 180 * r <= 0.6 ? "minecraft:pearlescent_froglight" : "minecraft:purpur_block");
+            }
+            if (r > 4.5 && r < 15.5) {
+                double m = deg % 45;
+                if (Math.min(m, 45 - m) * Math.PI / 180 * r <= 0.5) return p("minecraft:polished_blackstone_bricks");
+            }
+            return p(Math.floorMod(dz, 3) == 0 ? "minecraft:stripped_dark_oak_wood" : "minecraft:dark_oak_planks");
+        };
+        // 한 칸 (dx, dy, dz) 의 블록 (층 칠하기 — 장식 · 아치는 놓을 블록)
+        java.util.function.Function<Integer, Painter> layer = dy -> (dx, dz, r, deg) -> {
+            int[] k = kind.apply(dx, dz);
+            if (k[0] == NONE) return null;
+            int top = k[1];
+            int bot = bottom.apply(dx, dz);
+            if (dy < bot) return null;
+            if (k[0] == SEAT) {
+                int tier = k[2];
+                boolean inner = k[3] == 1;
+                boolean aisle = k[4] == 1;
+                if (dy < top) return rock.apply(dx, dz);
+                if (dy == top) return p("minecraft:polished_blackstone_bricks");
+                if (aisle && inner && dy == top + 1) { // 통로 계단 (한 줄 오를 때마다 반 칸씩)
+                    return p("minecraft:polished_blackstone_brick_stairs", st("facing", "south", "half", "bottom"));
+                }
+                if (!aisle && inner && dy == tier) {
+                    double c = StrictMath.cos(deg * Math.PI / 180);
+                    double sn = StrictMath.sin(deg * Math.PI / 180);
+                    String face = Math.abs(c) > Math.abs(sn) ? (c > 0 ? "east" : "west") : "south";
+                    return p("minecraft:crimson_stairs", st("facing", face, "half", "bottom"));
+                }
+                return null;
+            }
+            if (dy < top) return rock.apply(dx, dz);
+            if (dy == top) {
+                return switch (k[0]) {
+                    case STAGE -> stageTop.paint(dx, dz, r, deg);
+                    case RIMC -> {
+                        boolean front = dz > 0 && deg >= SEAT_LO - 8 && deg <= SEAT_HI + 8;
+                        double m = (deg + 22.5) % 45;
+                        boolean lamp = front ? r > R + 1 && Math.floorMod(dx + dz, 2) == 0 : r > R + 1 && Math.min(m, 45 - m) * Math.PI / 180 * r <= 0.7;
+                        yield p(lamp ? "minecraft:shroomlight" : "minecraft:polished_blackstone_bricks");
+                    }
+                    case LAND -> {
+                        if (Math.abs(dx) <= 1 && Math.abs(dz - GATE_Z) <= 1) yield p("minecraft:pearlescent_froglight");
+                        yield p(Math.abs(dx) == LAND_HALF || dz == LAND_Z1 ? "minecraft:gilded_blackstone" : "minecraft:polished_blackstone_bricks");
+                    }
+                    case PIT -> p("minecraft:polished_blackstone");
+                    default -> p("minecraft:polished_blackstone_bricks");
+                };
+            }
+            // 난간 (도착 마루 둘레 · 객석 뒤 — 빛 문 · 객석 쪽 빼고)
+            if (dy == top + 1) {
+                if (k[0] == RAIL) return p("minecraft:polished_blackstone_brick_wall");
+                if (k[0] == LAND && (Math.abs(dx) == LAND_HALF || dz == LAND_Z1) && !(Math.abs(dx) <= 3 && dz == LAND_Z1)) {
+                    return p("minecraft:polished_blackstone_brick_wall");
+                }
+            }
+            return null;
+        };
+        // 땅 고르기: 싸움 원 위 (남은 것 · 놓은 블록)
+        List<Layer> clear = new ArrayList<>();
+        Paint air = p("minecraft:air");
+        for (int dy = 0; dy <= H; dy++) clear.add(new Layer(dy, (dx, dz, r, deg) -> r <= R + 1 ? air : null));
+        List<Layer> base = new ArrayList<>();
+        for (int dy = -18; dy <= -2; dy++) base.add(new Layer(dy, layer.apply(dy)));
+        List<Layer> floor = List.of(new Layer(-1, layer.apply(-1)));
+        List<Layer> seats = new ArrayList<>();
+        for (int dy = 0; dy <= LAND_Y + 1; dy++) seats.add(new Layer(dy, layer.apply(dy)));
+        // 객석 등불: 난간 위 (12° 마다) · 도착 마루 네 귀퉁이
+        List<Put> lamps = new ArrayList<>();
+        Set<Long> lit = new HashSet<>();
+        for (double deg = SEAT_LO + 4; deg <= SEAT_HI - 4; deg += 12) {
+            Spot q = polar(A1 + 0.5, deg);
+            int[] k = kind.apply(q.dx, q.dz);
+            if (k[0] != RAIL || !lit.add(cellKey(q.dx, q.dz))) continue;
+            lamps.add(put(q.dx, LAND_Y + 2, q.dz, "minecraft:lantern"));
+        }
+        for (int sx : new int[] {-LAND_HALF, LAND_HALF}) lamps.add(put(sx, LAND_Y + 2, LAND_Z1, "minecraft:lantern"));
+        // 아치 · 막 · 가면 문양 · 조명탑 · 빛 문
+        List<Put> show = new ArrayList<>();
+        for (int dz = ARCH_Z - 1; dz <= ARCH_Z + 1; dz++) {
+            for (int dx = -19; dx <= 19; dx++) {
+                boolean pillar = Math.abs(dx) >= 16;
+                int open = pillar ? -1 : stageArchTop(dx);
+                for (int dy = 0; dy <= 33; dy++) {
+                    if (!pillar && dy <= open) continue;
+                    String b = "minecraft:polished_blackstone_bricks";
+                    if (pillar) {
+                        if (dy % 6 == 5) b = "minecraft:gilded_blackstone";
+                        if (Math.abs(dx) == 16 && dz == ARCH_Z + 1) b = dy % 4 == 2 ? "minecraft:gold_block" : "minecraft:chiseled_polished_blackstone";
+                    } else if (dy == open + 1) {
+                        b = "minecraft:gold_block";
+                    } else if (dy == open + 2 && dz == ARCH_Z + 1) {
+                        b = "minecraft:crying_obsidian";
+                    }
+                    show.add(put(dx, dy, dz, b));
+                }
+            }
+        }
+        for (int dz = ARCH_Z - 2; dz <= ARCH_Z + 2; dz++) {
+            for (int dx = -20; dx <= 20; dx++) show.add(put(dx, 34, dz, Math.abs(dx) == 20 || Math.abs(dz - ARCH_Z) == 2 ? "minecraft:gilded_blackstone" : "minecraft:chiseled_polished_blackstone"));
+        }
+        // 반쪽 가면 문양 (꼭대기 가운데 · 무대 쪽 면): 왼쪽 흰 석영 · 오른쪽 우는 흑요석 · 눈 = 진주빛 개구리불 · 가운데 금 이음
+        String[] mask = {"..XXX..", ".XXXXX.", "XEXXXEX", "XXXXXXX", ".XX.XX."};
+        for (int row = 0; row < mask.length; row++) {
+            for (int col = 0; col < 7; col++) {
+                char ch = mask[row].charAt(col);
+                if (ch == '.') continue;
+                int dx = col - 3;
+                String b = ch == 'E' ? "minecraft:pearlescent_froglight" : dx == 0 ? "minecraft:gold_block" : dx < 0 ? "minecraft:quartz_block" : "minecraft:crying_obsidian";
+                show.add(put(dx, 39 - row, ARCH_Z + 1, b));
+            }
+        }
+        // 붉은 막: 아치 안쪽 앞 (무대 쪽 한 칸) — 양옆으로 걷어 묶음 (바깥 쪽이 바닥까지 · 안쪽은 높이 묶임) · 위 주름 막 (금 술)
+        int cz = ARCH_Z + 2;
+        for (int side : new int[] {-1, 1}) {
+            for (int i = 0; i <= 6; i++) {
+                int dx = side * (15 - i);
+                int lo = (int) Math.round(i * 16 / 6.0);
+                for (int dy = lo; dy <= stageArchTop(dx); dy++) show.add(put(dx, dy, cz, "minecraft:red_wool"));
+            }
+            show.add(put(side * 15, 8, cz, "minecraft:gold_block"));
+            show.add(put(side * 14, 8, cz, "minecraft:gold_block"));
+        }
+        for (int dx = -15; dx <= 15; dx++) {
+            int top = stageArchTop(dx);
+            int deep = 2 + (Math.floorMod(dx, 5) == 2 ? 1 : 0);
+            for (int dy = top - deep; dy <= top; dy++) {
+                if (Math.abs(dx) >= 9 && dy >= (int) Math.round((15 - Math.abs(dx)) * 16 / 6.0)) continue; // 걷힌 막과 겹침
+                show.add(put(dx, dy, cz, dy == top - deep && Math.floorMod(dx, 3) == 0 ? "minecraft:gold_block" : "minecraft:red_wool"));
+            }
+        }
+        // 조명탑: 3×3 기둥 (0 ~ 15) · 머리 (16 ~ 17 — 가운데를 보는 쪽에 진주빛 렌즈) · 꼭대기 버섯불
+        for (Spot t : towers) {
+            int fx = (int) Math.signum(-t.dx);
+            int fz = (int) Math.signum(-t.dz);
+            for (int ox = -1; ox <= 1; ox++) {
+                for (int oz = -1; oz <= 1; oz++) {
+                    for (int dy = 0; dy <= 15; dy++) {
+                        boolean corner = ox != 0 && oz != 0;
+                        show.add(put(t.dx + ox, dy, t.dz + oz, corner && dy % 5 == 4 ? "minecraft:gilded_blackstone" : "minecraft:polished_blackstone_bricks"));
+                    }
+                    boolean lens = (ox == fx && oz == 0) || (oz == fz && ox == 0);
+                    show.add(put(t.dx + ox, 16, t.dz + oz, lens ? "minecraft:pearlescent_froglight" : "minecraft:polished_blackstone"));
+                    show.add(put(t.dx + ox, 17, t.dz + oz, lens ? "minecraft:pearlescent_froglight" : "minecraft:chiseled_polished_blackstone"));
+                }
+            }
+            show.add(put(t.dx, 18, t.dz, "minecraft:shroomlight"));
+        }
+        // 빛 문: 기둥 둘 (우는 흑요석 · 자수정) · 금빛 들보 — 안은 비움 (빛은 boss.LokiStage)
+        for (int sx : new int[] {-3, 3}) {
+            for (int dy = LAND_Y + 1; dy <= LAND_Y + 6; dy++) show.add(put(sx, dy, GATE_Z, dy % 2 == 0 ? "minecraft:amethyst_block" : "minecraft:crying_obsidian"));
+        }
+        for (int dx = -3; dx <= 3; dx++) show.add(put(dx, LAND_Y + 7, GATE_Z, Math.abs(dx) == 0 ? "minecraft:gold_block" : "minecraft:polished_blackstone_bricks"));
+        List<Stage> stages = List.of(
+                new Stage("땅 고르기", clear, List.of(), "dig.stone"),
+                new Stage("떠 있는 기초", base, List.of(), "dig.deepslate"),
+                new Stage("무대", floor, List.of(), "block.amethyst_block.break"),
+                new Stage("객석", seats, lamps, "block.lantern.place"),
+                new Stage("막 · 조명", List.of(), show, "block.wool.place"));
+        Feat f = new Feat(List.of(), List.of(), List.of(new Spot(0, RIM)), towers, List.of(), List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+        return new Plan(stages, f);
+    }
+
     // ------------------------------------------------------------ 설계 고르기 · 작업 목록
 
     /** 테마 이름 (설정 BOSSES.<키>.arena.theme) → 설계 */
@@ -2851,6 +3103,7 @@ public final class ArenaThemes {
             case "helheim" -> helheim(a);
             case "inae" -> inae(a);
             case "fortia" -> fortia(a);
+            case "void_stage" -> voidStage(a);
             default -> null;
         };
     }

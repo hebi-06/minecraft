@@ -81,6 +81,10 @@ PC = {
              "animate": ["idle", {"stride": "q.property('rpg:gait')"}, "hurt"],
              "textures": ["crack1", "crack2", "crack3"],
              "need": ["emerge", "roar_hold", "leap", "inhale", "exhale", "kneel", "rise", "rest", "shatter", "stamp", "roar", "slam"]},
+    # 2026-12-27 로키 (주간 레이드 · 8장 「아버지」 — 캔버스 b-loki.js · tools/pc_anims/loki): 떠서 다가옴 (모듈이 옮김 — walk = rpg:gait 무게) ·
+    #   깨진 가면 2페이즈 idle2 (rpg:phase). 맞을 때 동작 (hurt) 은 없음 — 번쩍임만. 동작 이름 · 타격 시각은 BossLoki 와 같음
+    "loki": {"java": "BossLoki.java",
+             "animate": [{"idle": "1 - q.property('rpg:phase')"}, {"idle2": "q.property('rpg:phase')"}, {"walk": "q.property('rpg:gait')"}]},
 }
 
 SNAP_PX = 0.75
@@ -130,6 +134,16 @@ PROPS = {
     # 2026-12-21 허수아비 킹 「호박 폭탄」: 예전 애드온 호박 → 큰 호박 (왕의 호박 머리 · 심지) 모델을 작게 (몸 상자 · 체력은 예전 그대로)
     "rpg:prop_pumpkin_bomb": {"name": "호박 폭탄", "base": "rpg:prop_pumpkin_bomb", "scale": 0.45, "box": [0.8, 0.8], "health": 20,
                               "model_of": "rpg:prop_great_pumpkin", "animate": ["pulse"]},
+    # 2026-12-27 로키 「가면 무도회」의 가짜 셋: 좌우가 뒤집힌 거울 모습 (가면이 오른쪽 · 공허 팔이 왼쪽 — tools/boss_art/loki_mirror) · 맞으면 때린 사람이 맞음 (모듈)
+    "rpg:prop_loki_mirror": {"name": "로키 — 거울 분신", "base": "rpg:prop_straw_cage", "scale": 3.2, "box": [1.0, 7.0], "health": 100000,
+                             "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"],
+                             "art": "loki_mirror", "animate": ["idle"], "need": ["masque", "orb", "vanish", "appear", "laugh"]},
+    # 로키 「아는 얼굴들」: 걸어오는 얼굴 (배우 — 하랄 · 시그리드 · 하늬 · 헬) 의 맞는 칸 (보이지 않음 — 모듈이 몸을 따라 옮김)
+    "rpg:prop_loki_face": {"name": "아는 얼굴", "base": "rpg:prop_straw_cage", "scale": 1, "box": [0.9, 2.0], "health": 1000,
+                           "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"], "model_of": "rpg:prop_label", "animate": []},
+    # 로키 「막간극」 (레이드): 무대 뒤의 꼭두각시 줄 (맞는 소품 — 보이지 않음, 분홍 실은 모듈의 알갱이 · 체력 = coop.interlude.stringHp × 보스 최대 체력)
+    "rpg:prop_loki_string": {"name": "꼭두각시 줄", "base": "rpg:prop_straw_cage", "scale": 1, "box": [1.4, 7.0], "health": 1000,
+                             "drop": ["minecraft:behavior.look_at_player", "minecraft:custom_hit_test"], "model_of": "rpg:prop_label", "animate": []},
 }
 
 

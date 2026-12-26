@@ -2208,7 +2208,8 @@ final class VanillaProbe {
                     mmorpg.core.Obj bdef = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key);
                     FILM_FRAMES.add(mmorpg.fabric.boss.Bosses.isTrial(bdef) ? TRIAL_FRAMES : key.equals("surtr_wall") ? WALL_FRAMES
                             : key.equals("void_knight_pass") ? KNIGHT_FRAMES : key.equals("hel_story") ? HEL_STORY_FRAMES : key.equals("hel") ? HEL_DEMO_FRAMES
-                            : key.equals("hel:more") ? HEL_MORE_FRAMES : key.endsWith(":more") ? MORE_FRAMES : BOSS_FRAMES);
+                            : key.equals("hel:more") ? HEL_MORE_FRAMES : key.endsWith(":more") ? MORE_FRAMES : key.equals("loki") ? LOKI_FRAMES
+                            : key.equals("loki_story") ? LOKI_STORY_FRAMES : BOSS_FRAMES);
                     continue;
                 }
                 if (k.startsWith("runeboss:")) {
@@ -2606,6 +2607,12 @@ final class VanillaProbe {
     static final int HEL_MORE_FRAMES = 2400;
     /** 2026-12-26 다른 필드 보스 덧붙임 영상 (boss:<키>:more — BossMore: 광역 기믹 둘 · 2단계 · 한 번 더 — 공허의 기사 2단계 붕괴가 길어 110초) */
     static final int MORE_FRAMES = 2200;
+    /** 2026-12-27 로키 레이드 영상 (BossLoki.DEMO — 1페이즈 · 협동 · 막간극 · 깨진 가면 · 2페이즈 · 아는 얼굴들) · 이야기 로키 (「멈칫」 · 「…헬.」 까지) */
+    static final int LOKI_FRAMES = 2400;
+    static final int LOKI_STORY_FRAMES = 2000;
+    /** 이야기 로키 영상: 체력 절반으로 (「멈칫」) · 쓰러뜨림 (「…헬.」) 틱 (부른 뒤) */
+    static final int LOKI_HALF_AT = 520;
+    static final int LOKI_KILL_AT = 1180;
     /** 2026-12-19 신의 시험 영상 (등장 · 1페이즈 패턴 다섯 · 2페이즈 · 큰 북 · 풍년가 · 통과 인사) */
     static final int TRIAL_FRAMES = 1150;
     /** 2026-12-19 5장 자리 연출 영상의 장 수 (가장 긴 「2차 전직의 큰 기억」 + 뒤의 검은 틈 + 앞뒤) */
@@ -2641,7 +2648,8 @@ final class VanillaProbe {
         p.getAbilities().flying = true;
         p.onUpdateAbilities();
         // 먼저 그 자리 둘레 땅을 불러옴 (섬 맵 청크가 생김) · 2026-12-19 6장 (ch6_phantom · ch6_messenger — Ch6Scenes)
-        int len = which.startsWith("ch7_") ? mmorpg.fabric.quest.Ch7Scenes.film(p, which)
+        // 2026-12-27 8장 (ch8_curtain · ch8_faces — 엔드의 무대 · ch8_watchers — 틈 앞)
+        int len = which.startsWith("ch8_") ? mmorpg.fabric.quest.Ch8Scenes.film(p, which) : which.startsWith("ch7_") ? mmorpg.fabric.quest.Ch7Scenes.film(p, which)
                 : which.startsWith("ch6_") ? mmorpg.fabric.quest.Ch6Scenes.film(p, which) : mmorpg.fabric.quest.Ch5Scenes.film(p, which);
         if (len <= 0) {
             check("film scene " + which, false);
@@ -3384,6 +3392,21 @@ final class VanillaProbe {
             run(server, "tick rate " + JOB_FILM_RATE);
             say(p, "film " + name + " " + frames);
             log("film start tick " + Tasks.now() + " " + name); // 2026-12-26 영상 자막 자리 (보스 기록의 틱 − 이 틱 = 장)
+            // 2026-12-27 이야기 로키: 체력 절반 → 「멈칫」 · 쓰러질 피해 → 「…헬.」 (헬이 곁에서 · 처치로 끝)
+            if (key.equals("loki_story") && enc != null) {
+                Tasks.later(LOKI_HALF_AT, () -> {
+                    if (enc.boss == null || !enc.boss.isAlive()) return;
+                    enc.boss.setHealth(enc.boss.getMaxHealth() * 0.52F);
+                    enc.boss.hurtServer(level, p.damageSources().playerAttack(p), enc.boss.getMaxHealth() * 0.04F);
+                    log("film loki_story half · halves " + mmorpg.fabric.boss.LokiStory.halves);
+                });
+                Tasks.later(LOKI_KILL_AT, () -> {
+                    if (enc.boss == null || !enc.boss.isAlive()) return;
+                    enc.boss.setHealth(enc.boss.getMaxHealth() * 0.02F);
+                    enc.boss.hurtServer(level, p.damageSources().playerAttack(p), enc.boss.getMaxHealth() * 0.1F);
+                    log("film loki_story finale · finales " + mmorpg.fabric.boss.LokiStory.finales);
+                });
+            }
             Tasks.later(3, () -> censusWatch(name, frames));
             // 등장이 끝난 뒤 패턴 사이를 줄임 (영상 안에 여럿)
             Tasks.later(90, () -> {

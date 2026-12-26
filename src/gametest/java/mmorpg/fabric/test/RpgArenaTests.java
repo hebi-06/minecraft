@@ -137,7 +137,8 @@ public final class RpgArenaTests {
     public void altarBlocksRegistered(GameTestHelper h) {
         // 2026-12-19 15종 (신의 시험 이나에 · 포르티아 · 5장 성벽 위의 수르트 · 6장 길목의 공허 기사) — 보스 설정 수와 같음
         // 2026-12-20 16종 (+ 7장 이야기 헬 hel_story — 그림은 헬 제단과 같음)
-        h.assertTrue(AltarBlocks.blocks().size() == 16 && AltarBlocks.blocks().size() == Arena.BOSSES.keys().size(), "16 altars " + AltarBlocks.blocks().keySet());
+        // 2026-12-27 18종 (+ 주간 레이드 로키 · 8장 이야기 로키 loki_story — 그림은 공허 기사 제단과 같음)
+        h.assertTrue(AltarBlocks.blocks().size() == 18 && AltarBlocks.blocks().size() == Arena.BOSSES.keys().size(), "18 altars " + AltarBlocks.blocks().keySet());
         for (String key : Arena.BOSSES.keys()) {
             AltarBlocks.AltarBlock b = AltarBlocks.block(key);
             h.assertTrue(b != null, "altar block " + key);

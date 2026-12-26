@@ -460,9 +460,33 @@ def oath_layers():
             (crown, (255, 238, 160), (220, 176, 70), (80, 50, 10))]
 
 
+def trick_layers():
+    """2026-12-27 속이는 자의 기록 (8장 「아버지」 · 주간 레이드 로키): 반쪽 가면 (왼쪽 흰 가면 · 오른쪽 공허의 검보라) · 분홍 눈 둘 · 가운데 금빛 금 ·
+    찢어진 웃음 · 오른쪽 위 갈고리 손톱 · 위로 늘어진 꼭두각시 실"""
+    def face(g):
+        return lambda x, y: ((x - 16.0) / (7.2 + g)) ** 2 + ((y - 15.6) / (8.8 + g)) ** 2 <= 1
+    left = lambda g: (lambda x, y: face(g)(x, y) and x <= 16.0 + g * 0.3)
+    right = lambda g: (lambda x, y: face(g)(x, y) and x >= 16.0 - g * 0.3)
+    eye_l = lambda g: (lambda x, y: ((x - 12.8) / (1.8 + g * 0.5)) ** 2 + ((y - 13.6) / (1.0 + g * 0.5)) ** 2 <= 1)
+    eye_r = lambda g: (lambda x, y: ((x - 19.2) / (1.8 + g * 0.5)) ** 2 + ((y - 13.6) / (1.0 + g * 0.5)) ** 2 <= 1)
+    seam = lambda g: union(seg(16.0, 7.0, 15.2, 10.4, 0.35 + g * 0.35), seg(15.2, 10.4, 16.8, 14.4, 0.35 + g * 0.35), seg(16.8, 14.4, 15.6, 18.6, 0.35 + g * 0.35),
+                           seg(15.6, 18.6, 16.2, 24.2, 0.35 + g * 0.35))
+    grin = lambda g: union(seg(16.8, 19.8, 19.6, 19.2, 0.45 + g * 0.4), seg(19.6, 19.2, 21.8, 17.2, 0.45 + g * 0.4))
+    claw = lambda g: union(arc_band(24.4, 9.6, 3.6, 200, 20, 1.4, 0.4, g * 0.6), arc_band(26.2, 13.4, 2.6, 220, 30, 1.1, 0.3, g * 0.6))
+    thread = lambda g: union(seg(16.0, 0.6, 16.0, 6.6, 0.28 + g * 0.3), seg(10.4, 1.0, 12.2, 7.6, 0.24 + g * 0.3))
+    return [(thread, (255, 200, 236), (255, 92, 200), (90, 10, 70)),
+            (left, (246, 242, 252), (200, 190, 220), (40, 20, 60)),
+            (right, (70, 30, 110), (44, 16, 74), (16, 4, 30)),
+            (seam, (255, 230, 150), (210, 160, 60), (70, 40, 10)),
+            (eye_l, (255, 210, 240), (255, 92, 200), (110, 10, 80)),
+            (eye_r, (255, 190, 236), (255, 70, 190), (110, 10, 80)),
+            (grin, (255, 170, 226), (240, 60, 170), (90, 10, 60)),
+            (claw, (255, 236, 160), (230, 170, 70), (80, 40, 10))]
+
+
 # 2026-11-11 만상 · 칠성 · 천공 (arcana · dipper · skyeye) 을 뺌 — 그 문양 함수 (arcana_layers · dipper_layers · skyeye_layers) 는 남겨 둠 (쓰지 않음)
 LIMITED_GLYPHS = {"endless": endless_layers, "terra": terra_layers, "yggdrasil": yggdrasil_layers, "abyss": abyss_layers, "glacier": glacier_layers,
-                  "helheim": helheim_layers, "oath": oath_layers}
+                  "helheim": helheim_layers, "oath": oath_layers, "trick": trick_layers}
 
 
 # ------------------------------------------------------------ 0.25.0 두 스탯 계열 여섯 (층 문양 — 다섯 등급 같은 문양)

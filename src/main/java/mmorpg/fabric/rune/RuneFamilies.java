@@ -31,6 +31,7 @@ final class RuneFamilies {
         RuneGlacier.register(); // 0.24.0: 한정 초월 룬 만년빙하 (얼음 필드 · 빙결)
         RuneHelheim.register(); // 2026-11-28: 한정 초월 룬 헬헤임의 문 (망자의 손 · 끌어감 · 영혼의 폭풍 — 2026-11-29)
         RuneOath.register(); // 2026-12-19: 한정 초월 룬 선왕의 기록 (6장 「맹세」 — 얼음 칼 결계 · 맥동 · 맹세의 파편)
+        RuneTrick.register(); // 2026-12-27: 한정 초월 룬 속이는 자의 기록 (8장 「아버지」 · 주간 레이드 로키 — 거짓의 막 · 거울 가면의 손톱 · 깨지는 가면)
         // 0.25.0: 두 스탯 계열 여섯 (마력+체력 해류 · 체력+마력 골렘 · 민첩+힘 무투 · 민첩+체력 사냥꾼 · 힘+마력 화산 · 체력+민첩 투사)
         RuneTide.register();
         RuneGolem.register();

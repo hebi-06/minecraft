@@ -167,6 +167,8 @@ public final class ArenaBlocks {
             case "wall_connection_type_north" -> with(s, id, "north", wallSide(v), true);
             case "wall_post_bit" -> with(s, id, "up", sv, true);
             case "growth" -> with(s, id, "age", sv, true); // 2026-12-04 밀 (허수아비 킹 밀 이랑)
+            // 2026-12-27 자바 상태 이름 그대로 (로키의 마술 무대 — 객석 계단 · 반 블록 · 막대 축 · 벽 등)
+            case "facing", "half", "type", "axis", "shape", "face", "attachment", "rotation" -> with(s, id, k, sv, true);
             default -> {
                 problem("unknown Bedrock state " + k + "=" + sv + " on " + id);
                 yield s;

@@ -288,14 +288,14 @@ public final class RuneScaleTest {
         check(!capped.isEmpty(), "grade cap bites somewhere (노움 · 블레이드 헤일 …)");
         // 2026-11-28 다섯째: 그랜드 크로스 (초월 근접 — 상한 없이 112%) 가 한정 기준 94.4% 로
         check(capped.contains("grandcross.transcend"), "grand cross capped at the limited per-second (94.4%)");
-        check(runes == 181, "181 runes (옛 120 — 숨김 · 2026-11-17 새 룬 30 · 2026-11-28 근접 딜 5 · 지원 5 · 한정 헬헤임의 문 1 · 2026-12-03 번개 5 · 물 4 · 쏘고 던지는 5 · 힘 · 체력 · 지원 5 · 2026-12-19 한정 선왕의 기록 1) " + runes);
+        check(runes == 182, "182 runes (옛 120 — 숨김 · 2026-11-17 새 룬 30 · 2026-11-28 근접 딜 5 · 지원 5 · 한정 헬헤임의 문 1 · 2026-12-03 번개 5 · 물 4 · 쏘고 던지는 5 · 힘 · 체력 · 지원 5 · 2026-12-19 한정 선왕의 기록 1 · 2026-12-27 한정 속이는 자의 기록 1) " + runes);
         check(sets == 59, "59 set runes " + sets);
         pairs();
         supportStack();
         // 2026-12-03 새 룬 19 의 1묶음 번개 다섯 (일반 · 희귀 · 영웅 하나 · 고귀 둘) · 2묶음 물 넷 (일반 · 희귀 · 고귀 · 영웅 하나) — 등급마다 룬 수가 다름
         java.util.Map<String, Integer> per = java.util.Map.of("common", 11, "rare", 13, "noble", 15, "hero", 11, "transcend", 9); // 2026-12-03 3묶음 쏘고 던지는 다섯 (일반 · 고귀 · 초월 하나 · 희귀 둘) · 4묶음 힘 · 체력 · 지원 다섯 (희귀 · 영웅 하나 · 고귀 셋)
         for (String g : Runes.GRADE_ORDER) check(Runes.familiesOf(g).size() == per.get(g), g + ": " + per.get(g) + " runes " + Runes.familiesOf(g));
-        check(ruled == 101, "101 runes under the rule (2026-11-28 헬헤임의 문 · 2026-12-19 선왕의 기록) " + ruled);
+        check(ruled == 102, "102 runes under the rule (2026-11-28 헬헤임의 문 · 2026-12-19 선왕의 기록 · 2026-12-27 속이는 자의 기록) " + ruled);
         check(leaps == 6, "6 leap runes " + leaps);
         check(singles == 10 && narrows == 35, "area kinds 10 single · 35 narrow: " + singles + " · " + narrows);
         Obj area = Rules.get().obj("RUNE_SPREAD").obj("area");

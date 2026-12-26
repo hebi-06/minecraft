@@ -202,6 +202,12 @@ public final class Arena {
         return new Size((int) ar.num("radius"), (int) ar.num("height"));
     }
 
+    /** 2026-12-27 원 밖까지 지은 신전의 너비 (arena.margin — 없으면 0): 짓기 · 보호 · 싸움 동안 붙잡는 땅을 이만큼 넓힘 */
+    public static int margin(Altar a) {
+        Obj ar = BOSSES.obj(a.key).objOrNull("arena");
+        return ar == null ? 0 : (int) ar.numOr("margin", 0);
+    }
+
     /** 가운데 (제단 블록 위 가운데) */
     public static Vec3 arenaCenter(Altar a) {
         return new Vec3(a.x + 0.5, a.y, a.z + 0.5);
@@ -221,9 +227,9 @@ public final class Arena {
         double x = pos.getX() + 0.5;
         double z = pos.getZ() + 0.5;
         for (Altar a : altars()) {
-            if (!a.built || !a.dim.equals(dim) || pos.getY() < a.y - 4) continue;
+            if (!a.built || !a.dim.equals(dim) || pos.getY() < a.y - 4 - (margin(a) > 0 ? 20 : 0)) continue; // 떠 있는 무대의 기초 (아래로 원뿔) 까지
             Vec3 c = arenaCenter(a);
-            if (Math.hypot(x - c.x, z - c.z) <= arenaSize(a).radius() + 2.1) return a;
+            if (Math.hypot(x - c.x, z - c.z) <= arenaSize(a).radius() + 2.1 + margin(a)) return a;
         }
         return null;
     }

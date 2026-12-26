@@ -567,7 +567,7 @@ public final class QuestTalk {
             }
             default -> {
                 // 2026-11-28 나라 섬의 NPC: 나라 의뢰를 끝까지 마쳤으면 끝낸 뒤 인사, 아니면 평소 인사
-                SideQuests.Nation nat = SideQuests.nationOfNpc(key);
+                SideQuests.Nation nat = SideQuests.nationOfNpc(key, sp);
                 if (nat == null) return "";
                 String[] g = nat.greet().get(key);
                 Quest last = Quests.getQuest(SideQuests.nationId(nat.id(), nat.steps().size()));

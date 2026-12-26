@@ -941,15 +941,73 @@ public final class RpgQuestTests {
         RpgGearTests.done(h, sp);
     }
 
+    /**
+     * 2026-12-27 8장 「아버지」 (사용자 "우리 헬까지만 넣었으니깐 로키를 넣자 스토리도 넣고"): 1단계는 7장 끝 (30년 만의 인사) 뒤 · 58렙 · 헬 (틈 앞) · 거수 처치 · 공허 수정 ·
+     * 이야기 자리 목표 둘 (막이 오른다 · 아는 얼굴들) · 5단계 = 이야기 로키 (loki_story — 무대 원의 갈래: 8-5 를 진행 중일 때만) · 보상 한정 룬 · 6단계 = 끝 (헬 → 하랄).
+     * 무대 원 (loki) 의 도전 창은 8-3 · 8-4 를 진행 중이면 뜨지 않음 · 주간 레이드는 8장을 마친 사람만
+     */
+    @GameTest(maxTicks = 40)
+    public void ch8StoryGate(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        Quest q1 = Quests.getQuest(SideQuests.nationId("ch8", 1));
+        h.assertTrue(q1 != null && q1.requires.equals(SideQuests.nationId("ch7", 7)) && q1.minLevel == 58 && q1.giver.equals("main_32") && q1.type.equals("kill"),
+                "8-1 after 30년 만의 인사 · 58 · Hel · kill");
+        h.assertTrue(status(sp, q1.id).equals("locked"), "fresh player: locked (" + status(sp, q1.id) + ")");
+        Quest q2 = Quests.getQuest(SideQuests.nationId("ch8", 2));
+        h.assertTrue(q2 != null && q2.type.equals("collect") && q2.target.equals("rpg:loot_void_behemoth"), "8-2 collect void crystals " + (q2 == null ? null : q2.target));
+        for (int s : new int[] {3, 4}) {
+            Quest q = Quests.getQuest(SideQuests.nationId("ch8", s));
+            h.assertTrue(q != null && q.type.equals("scene") && q.count >= 1, "8-" + s + " scene goal");
+        }
+        Quest q5 = Quests.getQuest(SideQuests.nationId("ch8", 5));
+        h.assertTrue(q5 != null && q5.type.equals("boss") && q5.target.equals("loki_story") && q5.minLevel == 60, "8-5 boss loki_story");
+        boolean rune = false;
+        for (Quest.RewardItem it : q5.reward.items) if ("rpg:rune_trick_transcend".equals(it.id)) rune = true;
+        h.assertTrue(rune, "8-5 reward: 속이는 자의 기록");
+        Quest q6 = Quests.getQuest(SideQuests.nationId("ch8", 6));
+        h.assertTrue(q6 != null && q6.finale && q6.giver.equals("main_32") && q6.target.equals("main_31"), "8-6 보는 이들: Hel → Haral");
+        mmorpg.core.Obj ls = mmorpg.fabric.boss.Arena.BOSSES.objOrNull("loki_story");
+        h.assertTrue(ls != null && mmorpg.fabric.boss.Bosses.isStoryEnd(ls) && ls.num("hp") < 100000 && ls.objOrNull("coop") == null && ls.objOrNull("faces") == null
+                && mmorpg.fabric.boss.Bosses.module("loki_story") != null, "loki_story weaker · no co-op · storyEnd");
+        // 갈래: 8-5 를 진행 중일 때만 이야기 로키
+        mmorpg.fabric.boss.Arena.Altar stage = new mmorpg.fabric.boss.Arena.Altar("loki", "minecraft:the_end", 0, 120, 720, true, 0);
+        h.assertTrue(mmorpg.fabric.boss.Bosses.keyFor(sp, stage).equals("loki"), "variant: raid loki before 8-5");
+        Quests.stateOf(sp).put(q5.id, new Quest.Entry("a", 0, 0));
+        h.assertTrue(mmorpg.fabric.boss.Bosses.keyFor(sp, stage).equals("loki_story"), "variant: loki_story while 8-5");
+        // 주간 레이드 잠금이 8-5 이야기 싸움을 막지 않음 (재사용 대기 키가 갈래 키)
+        mmorpg.fabric.boss.BossCooldowns.start(sp, "loki", 3600);
+        h.assertTrue(mmorpg.fabric.boss.Bosses.waitOf(sp, stage) == 0, "weekly raid lock does not block the story fight " + mmorpg.fabric.boss.Bosses.waitOf(sp, stage));
+        Quests.stateOf(sp).remove(q5.id);
+        h.assertTrue(mmorpg.fabric.boss.Bosses.waitOf(sp, stage) > 3000, "raid lock blocks the raid " + mmorpg.fabric.boss.Bosses.waitOf(sp, stage));
+        mmorpg.fabric.boss.BossCooldowns.clear(sp, null);
+        // 8-3 진행 중: 무대 원의 도전 창 없음 (꼭두각시 물결이 그 자리에서) · 틈에 들어갈 수 있음
+        Quest q3 = Quests.getQuest(SideQuests.nationId("ch8", 3));
+        h.assertTrue(!mmorpg.fabric.boss.BossFields.sealed.test(sp, stage) && !mmorpg.fabric.boss.LokiStage.canEnter.test(sp), "before 8-3: open circle · rift closed");
+        Quests.stateOf(sp).put(q3.id, new Quest.Entry("a", 0, 0));
+        h.assertTrue(mmorpg.fabric.boss.BossFields.sealed.test(sp, stage) && mmorpg.fabric.boss.LokiStage.canEnter.test(sp), "8-3: stage circle sealed · rift open");
+        Quests.stateOf(sp).remove(q3.id);
+        // 주간 레이드는 8장 끝 뒤
+        h.assertTrue(!mmorpg.fabric.boss.RaidWeekly.unlocked.test(sp, stage), "raid locked before chapter 8 ends");
+        for (int n = 30; n <= 32; n++) h.assertTrue(MainQuests.mainNpcByNumber(n) != null, "main NPC " + n);
+        // 같은 NPC 의 인사: 8장을 시작하면 8장 인사
+        h.assertTrue(SideQuests.nationOfNpc("main_32", sp).id().equals("ch7"), "Hel greets with chapter 7 lines before chapter 8");
+        Quests.stateOf(sp).put(q1.id, new Quest.Entry("a", 0, 0));
+        h.assertTrue(SideQuests.nationOfNpc("main_32", sp).id().equals("ch8"), "Hel greets with chapter 8 lines after 8-1");
+        Quests.stateOf(sp).remove(q1.id);
+        org.slf4j.LoggerFactory.getLogger("mmorpg-quest-test").info("[quest-test] OK ch8: after 30년 만의 인사 · scene goals · loki_story variant · raid lock separate · sealed stage");
+        RpgGearTests.done(h, sp);
+    }
+
     @GameTest(maxTicks = 60)
     public void nationQuests(GameTestHelper h) {
         ServerPlayer sp = player(h);
         long count = Quests.sideQuests().stream().filter(q -> q.side.equals(SideQuests.NATION)).count();
         // 2026-12-19 번개 나라 10단계 「벼락맞이」 (신의 시험 이나에) — 번개 10 + 바위 9 + 5장 9 + 6장 6 (메인 이야기 — 같은 틀 · 6장 첫 단계는 5장 끝 뒤)
-        // 2026-12-20 + 7장 7 (첫 단계는 6장 끝 뒤)
-        h.assertTrue(count == 41 && SideQuests.NATIONS.size() == 5, "nation quests " + count);
+        // 2026-12-20 + 7장 7 (첫 단계는 6장 끝 뒤) · 2026-12-27 + 8장 6 (첫 단계는 7장 끝 뒤)
+        h.assertTrue(count == 47 && SideQuests.NATIONS.size() == 6, "nation quests " + count);
         for (SideQuests.Nation n : SideQuests.NATIONS) {
-            String prev = n.id().equals("ch5") ? StoryQuests.finalId() : n.id().equals("ch6") ? SideQuests.nationId("ch5", 9) : n.id().equals("ch7") ? SideQuests.nationId("ch6", 6) : "";
+            String prev = n.id().equals("ch5") ? StoryQuests.finalId() : n.id().equals("ch6") ? SideQuests.nationId("ch5", 9) : n.id().equals("ch7") ? SideQuests.nationId("ch6", 6)
+                    : n.id().equals("ch8") ? SideQuests.nationId("ch7", 7) : "";
             int lv = 0;
             int finales = 0;
             for (int i = 1; i <= n.steps().size(); i++) {
@@ -1051,8 +1109,9 @@ public final class RpgQuestTests {
         int boardN = 0;
         for (QuestBoard.Board b : QuestBoard.boards()) boardN += b.quests().size();
         long innN = Quests.sideQuests().stream().filter(q -> q.side.equals("repeat")).count();
-        h.assertTrue(boardN == 54 && innN == 0 && Quests.sideQuests().size() == 80 - 27 + 54 + 2, // + 대장간 튜토리얼 둘 (GuideQuests)
-                "side count (2026-12-19 번개 나라 10단계 · 5장 9단계 · 6장 6단계 · 2026-12-20 7장 7단계 · 게시판 54 · 여관 반복 0) " + Quests.sideQuests().size() + " board " + boardN + " inn " + innN);
+        h.assertTrue(boardN == 54 && innN == 0 && Quests.sideQuests().size() == 80 - 27 + 54 + 2 + 6, // + 대장간 튜토리얼 둘 (GuideQuests) · 2026-12-27 8장 6단계
+                "side count (2026-12-19 번개 나라 10단계 · 5장 9단계 · 6장 6단계 · 2026-12-20 7장 7단계 · 2026-12-27 8장 6단계 · 게시판 54 · 여관 반복 0) " + Quests.sideQuests().size()
+                        + " board " + boardN + " inn " + innN);
         h.assertTrue(Quests.allQuests().get(0).id.equals(StoryQuests.stepId("c0", 1)), "order");
         // 9단계 새 몬스터도 레벨 순서로 추천 (2렙 → 니세 Lv.4, 37렙 → 서리 거인 Lv.39)
         h.assertTrue(Loot.huntKind(2).equals("nisse") && Loot.huntKind(37).equals("frost_giant"), "hunt kind (new monsters) " + Loot.huntKind(2) + " " + Loot.huntKind(37));

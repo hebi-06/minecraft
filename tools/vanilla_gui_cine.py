@@ -518,7 +518,7 @@ CARD_LAYOUT = {  # 줄 수 → 가는 선 가운데 · Lv 위 · 판 아래 · �
     1: {"div": 14, "lv": 20, "bottom": 40, "emblem": 0},
     2: {"div": 42, "lv": 48, "bottom": 68, "emblem": 14},
 }
-WORLD_TAG, FIELD_TAG = "월드 보스", "필드 보스"
+WORLD_TAG, FIELD_TAG, RAID_TAG = "월드 보스", "필드 보스", "주간 레이드"
 
 
 def card_font(fname, size):
@@ -808,7 +808,7 @@ def card_sheets(f):
             ep, pe = card_small_img([(title, mixc(rgb, (255, 255, 255), 0.6))], reg, 1)
             f.card("bcard_e_" + key, [("bc_epi_" + key, ep)], sub, CARD_EPI_TOP - pe, pe)
         lv = "Lv.%d" % int(d.get("level", 1))
-        tag = WORLD_TAG if d.get("world") else FIELD_TAG
+        tag = RAID_TAG if d.get("tier") == "raid" else WORLD_TAG if d.get("world") else FIELD_TAG  # 2026-12-27 주간 레이드 (로키)
         lvi, pl = card_small_img([(lv, (255, 212, 92)), ("·", (150, 150, 170)), (tag, (200, 200, 216))], small)
         f.card("bcard_l_" + key, [("bc_lv_" + key, lvi)], sub, lay["lv"] - pl, pl)
         cards[key] = {"layout": L, "nameW": nm.width - 2 * pn, "name": d["name"], "title": title, "level": int(d.get("level", 1)),

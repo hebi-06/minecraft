@@ -123,7 +123,9 @@ public final class Bosses {
             new BossHel(),
             new BossHel("hel_story"), // 2026-12-20 7장 7-4 「예언의 마지막 줄」 (같은 싸움 · 약하게 · 2페이즈에서 「두 헬」 — HelStory)
             new BossLaeta(),
-            new BossFortia());
+            new BossFortia(),
+            new BossLoki(), // 2026-12-27 주간 레이드 로키 (파티 3명 이상 · 주 1회 — RaidWeekly · 공허 속 마술 무대 LokiStage)
+            new BossLoki("loki_story")); // 8장 8-5 「아버지」 (같은 싸움 · 약하게 · 헬과 함께 — LokiStory)
 
     /**
      * 2026-12-19 보스 영상 (VanillaProbe boss:&lt;키&gt;): 지원하는 모듈 (신의 시험 BossLaeta) 은 한 편에 싸움 전체가 들어가게 패턴 · 페이즈를 차례로 보여줌 (체력을
@@ -487,7 +489,7 @@ public final class Bosses {
         } else enc.units = List.of(enc);
         // v2.12.0 큰 필드 (arena.tick): 싸우는 동안 필드를 붙잡음 (사람이 한쪽 끝에 있어도 보스 · 블록이 멈추지 않게, 끝나면 놓음)
         Obj ar = def.obj("arena");
-        if (ar.truthy("tick")) enc.area = Ticking.holdArea(dim, center, ar.num("radius") + 4, "f");
+        if (ar.truthy("tick")) enc.area = Ticking.holdArea(dim, center, ar.num("radius") + 4 + ar.numOr("margin", 0), "f");
         encs.put(a, enc);
         // 2026-12-23 입장 연출이 있으면 이름 큰 글자는 연출의 제목 카드로 (같은 이름이 두 번 뜨지 않게)
         if (!BossIntro.enabled(enc)) title(enc, "§6§l" + def.str("name"), "§7" + def.strOr("title", "") + " §8· §fLv." + Js.str(def.num("level")) + " §8· §7권장 " + def.strOr("recommend", "3~4명"));
@@ -1508,9 +1510,10 @@ public final class Bosses {
             if (now - Math.max(pt.last, pt.helped) <= BOSS.num("participantGrace") && canReward(pt.p) && allowed(enc, pt.p)) who.put(e.getKey(), pt.p);
         }
         // 2026-12-24 재사용 대기는 사람마다 (BossCooldowns): 아직 기다리는 사람은 이 싸움의 보상 · 처치 셈 없음 (도운 것만)
+        String cdKey = cdKeyOf(enc);
         for (java.util.Iterator<ServerPlayer> it = who.values().iterator(); it.hasNext();) {
             ServerPlayer p = it.next();
-            double wait = BossCooldowns.leftSec(p, enc.a.key);
+            double wait = BossCooldowns.leftSec(p, cdKey);
             if (wait > 0) {
                 it.remove();
                 p.sendSystemMessage(Component.literal(BedrockText.toJava("§6[보스] §7재사용 대기 중이라 이번 보상은 없습니다 §8(" + fmtTime(wait) + " 남음)")));
@@ -1550,8 +1553,9 @@ public final class Bosses {
         if (!story) server.getPlayerList().broadcastSystemMessage(Component.literal(BedrockText.toJava(trial ? "§6[시험] §e" + by + "§f님이 §6" + name + "§f에게 인정받았습니다!"
                 : "§6[보스] §e" + by + "§f님이 §6" + name + "§f을(를) 쓰러뜨렸습니다!")), false);
         // 2026-12-24 재사용 대기는 보상을 받은 사람마다 (예전 제단 하나에 하나 — 한 사람이 잡으면 모두 기다렸음)
-        double cdSec = enc.def.numOr("cooldown", 600);
-        for (ServerPlayer p : who.values()) BossCooldowns.start(p, enc.a.key, cdSec);
+        // 2026-12-27 주간 레이드 (RaidWeekly): 다음 초기화까지
+        double cdSec = RaidWeekly.isRaid(enc.def) ? RaidWeekly.lockSeconds() : enc.def.numOr("cooldown", 600);
+        for (ServerPlayer p : who.values()) BossCooldowns.start(p, cdKey, cdSec);
         enc.a.cooldownUntil = 0;
         Arena.saveAltars();
         // 연출: 큰 폭발 + 소리, 보스는 바닐라 죽음
@@ -2156,7 +2160,21 @@ public final class Bosses {
     public static double waitOf(ServerPlayer p, Arena.Altar a) {
         if (a == null) return 0;
         double old = (a.cooldownUntil - System.currentTimeMillis()) / 1000.0;
-        return Math.max(Math.max(0, old), BossCooldowns.leftSec(p, a.key));
+        return Math.max(Math.max(0, old), BossCooldowns.leftSec(p, cdKey(keyFor(p, a), a)));
+    }
+
+    /**
+     * 2026-12-27 재사용 대기의 키: 제단 키 — 이야기 갈래 (설정 story — 7장 hel_story · 8장 loki_story 처럼 같은 제단의 갈래) 는 갈래 키 (주간 레이드 로키의 잠금이
+     * 8장 이야기 싸움을 막지 않게 · 이야기 싸움의 1분 대기가 레이드를 막지 않게)
+     */
+    static String cdKey(String bossKey, Arena.Altar a) {
+        if (a == null) return bossKey;
+        Obj d = bossKey == null ? null : BOSSES.objOrNull(bossKey);
+        return d != null && !bossKey.equals(a.key) && d.truthy("story") ? bossKey : a.key;
+    }
+
+    static String cdKeyOf(Enc enc) {
+        return cdKey(enc.key, enc.a);
     }
 
     /** 2026-12-23 도전 창의 장비 큐브 줄 (" · §e장비 큐브 3~4개§7" — loot.cubes 가 없으면 "") */
@@ -2231,7 +2249,8 @@ public final class Bosses {
         String body = (transcend ? "§c§l[초월 보스]§r " : "") + "§f" + def.strOr("title", "") + " §7— §fLv." + Js.str(def.num("level")) + with + lock
                 + "\n§7권장: " + (transcend ? "초월 장비를 갖춘 4명 파티" : def.strOr("party", "3~4명 파티 (혼자서는 사실상 어려움)")) + partyLine + BossClock.menuLine(def) + rule + notes
                 + "\n\n§7보상: 실버 · §6골드§7 · 경험치 · 룬 뽑기권" + (transcend ? " · 고급 룬 뽑기권" : "") + " · 강화 재료" + cubeNote(loot) + matNote
-                + "\n§7잡은 사람은 " + Js.str(Js.round(def.numOr("cooldown", 600) / 60)) + "분 동안 다시 도전할 수 없습니다 §8(사람마다)";
+                + (RaidWeekly.isRaid(def) ? RaidWeekly.menuLine(def)
+                        : "\n§7잡은 사람은 " + Js.str(Js.round(def.numOr("cooldown", 600) / 60)) + "분 동안 다시 도전할 수 없습니다 §8(사람마다)");
         return new MenuForm("§l" + def.str("name") + "에게 도전", body).button("§4도전").button("취소");
     }
 

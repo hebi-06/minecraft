@@ -318,7 +318,10 @@ public final class VanillaModels {
         static final Map<String, net.minecraft.util.Brightness> STORY_LIGHT = Map.of(
                 "rpg:story_hel", new net.minecraft.util.Brightness(10, 15),
                 "rpg:story_hel_phantom", new net.minecraft.util.Brightness(7, 15),
-                "rpg:story_dead_hand", new net.minecraft.util.Brightness(8, 15));
+                "rpg:story_dead_hand", new net.minecraft.util.Brightness(8, 15),
+                // 2026-12-27 로키 (공허 속 마술 무대 — 엔드: 하늘 빛이 없어 조명 블록 곁만 밝음) · 가면 무도회의 거울 분신
+                "rpg:boss_loki", new net.minecraft.util.Brightness(9, 15),
+                "rpg:prop_loki_mirror", new net.minecraft.util.Brightness(9, 15));
 
         private ItemDisplayElement element(ItemStack stack, float w, float h) {
             ItemDisplayElement e = new ItemDisplayElement(stack);

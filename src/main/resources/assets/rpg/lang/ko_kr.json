@@ -256,5 +256,11 @@
   "block.rpg.altar_hel_story": "헬 제단 (이야기)",
   "entity.rpg.bandit": "굶은 도적",
   "entity.rpg.bandit_desert": "모래 도적",
-  "entity.rpg.prop_hel_dead": "헬헤임의 망자"
+  "entity.rpg.prop_hel_dead": "헬헤임의 망자",
+  "entity.rpg.boss_loki": "로키",
+  "entity.rpg.prop_loki_mirror": "로키 — 거울 분신",
+  "entity.rpg.prop_loki_face": "아는 얼굴",
+  "entity.rpg.prop_loki_string": "꼭두각시 줄",
+  "block.rpg.altar_loki": "로키 제단 (주간 레이드)",
+  "block.rpg.altar_loki_story": "로키 제단 (이야기)"
 }

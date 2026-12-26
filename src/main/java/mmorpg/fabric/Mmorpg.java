@@ -69,6 +69,8 @@ public final class Mmorpg implements ModInitializer {
         mmorpg.fabric.field.FieldWorld.init(); // 2026-11-07 섬 맵 (월드 유형 mmorpg:field — 지형 생성기 · 섬 바이옴 · 세계 경계 · 시작 자리; 2026-11-28 다리 없음 — 이동 지점 돌 · 바다 끝 안개)
         mmorpg.fabric.boss.ArenaGuard.init(); // 제단 블록 9종 · 보스 필드 짓기 · 필드 보호
         mmorpg.fabric.boss.Bosses.init(); // 보스 엔진 (제단 누르기 · 소환 · 싸움 · 보상) · 보스 모듈 · /boss
+        mmorpg.fabric.boss.RaidWeekly.init(); // 2026-12-27 주간 레이드 (파티 3명 이상 · 주 1회 보상 · 한정 룬)
+        mmorpg.fabric.boss.LokiStage.init(); // 2026-12-27 로키의 공허 속 마술 무대 (엔드 · 대균열 틈으로 들어감 · 빛 문으로 돌아옴)
         mmorpg.fabric.smith.Smith.init();
         mmorpg.fabric.rune.RuneSmith.init();
         mmorpg.fabric.quest.QuestSystem.init();
