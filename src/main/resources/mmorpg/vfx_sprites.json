@@ -17748,6 +17748,32 @@
    "frames": 330,
    "aspect": 1.0,
    "colored": true
+  },
+  "bm_moon": {
+   "chars": "󲓲",
+   "frames": 1,
+   "aspect": 1.0,
+   "colored": false
+  },
+  "bm_crow": {
+   "chars": "󲓳󲓴󲓵󲓶󲓷󲓸",
+   "frames": 6,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.046875,
+    0.0625
+   ]
+  },
+  "bm_crowsit": {
+   "chars": "󲓹󲓺",
+   "frames": 2,
+   "aspect": 1.0,
+   "colored": true,
+   "crop": [
+    0.015625,
+    -0.078125
+   ]
   }
  }
 }

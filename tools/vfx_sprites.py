@@ -265,6 +265,10 @@ SPRITES += _jobvfx_icons.sprites()
 from jobvfx import runesign as _jobvfx_runesign  # noqa: E402
 
 SPRITES += _jobvfx_runesign.sprites()
+# 2026-12-26 필드 보스 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — 싸움터 연출): 달 · 까마귀 … (tools/jobvfx/bossmore.py — 처음부터 도트)
+from jobvfx import bossmore as _jobvfx_bossmore  # noqa: E402
+
+SPRITES += _jobvfx_bossmore.sprites()
 
 
 # 2026-11-16 빈 가장자리 자르기 (사용자 "8gb 지원할거고 옛그림이 있으면 그냥 참고만 하게 따로 치우고 용량 확보하자"): 글꼴 그림판은 접속할 때 통째로 풀려 메모리에

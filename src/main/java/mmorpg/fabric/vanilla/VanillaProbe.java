@@ -2208,7 +2208,7 @@ final class VanillaProbe {
                     mmorpg.core.Obj bdef = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key);
                     FILM_FRAMES.add(mmorpg.fabric.boss.Bosses.isTrial(bdef) ? TRIAL_FRAMES : key.equals("surtr_wall") ? WALL_FRAMES
                             : key.equals("void_knight_pass") ? KNIGHT_FRAMES : key.equals("hel_story") ? HEL_STORY_FRAMES : key.equals("hel") ? HEL_DEMO_FRAMES
-                            : key.equals("hel:more") ? HEL_MORE_FRAMES : BOSS_FRAMES);
+                            : key.equals("hel:more") ? HEL_MORE_FRAMES : key.endsWith(":more") ? MORE_FRAMES : BOSS_FRAMES);
                     continue;
                 }
                 if (k.startsWith("runeboss:")) {
@@ -2604,6 +2604,8 @@ final class VanillaProbe {
     static final int HEL_DEMO_FRAMES = 1300;
     /** 2026-12-26 헬 덧붙임 영상 (boss:hel:more — BossHel.DEMO_MORE: 새 패턴 · 연계 · 싸움터, 각성 뒤 2페이즈까지) */
     static final int HEL_MORE_FRAMES = 2400;
+    /** 2026-12-26 다른 필드 보스 덧붙임 영상 (boss:<키>:more — BossMore: 광역 기믹 둘 · 싸움터 2단계 · 한 번 더) */
+    static final int MORE_FRAMES = 1900;
     /** 2026-12-19 신의 시험 영상 (등장 · 1페이즈 패턴 다섯 · 2페이즈 · 큰 북 · 풍년가 · 통과 인사) */
     static final int TRIAL_FRAMES = 1150;
     /** 2026-12-19 5장 자리 연출 영상의 장 수 (가장 긴 「2차 전직의 큰 기억」 + 뒤의 검은 틈 + 앞뒤) */
@@ -3205,6 +3207,7 @@ final class VanillaProbe {
         // 2026-12-26 boss:hel:more — 헬 덧붙임 차례 (BossHel.DEMO_MORE) · 영상 이름 vanilla_boss_hel_more
         boolean more = a.length > 2 && a[2].equals("more");
         mmorpg.fabric.boss.BossHel.demoMore = more;
+        mmorpg.fabric.boss.BossMore.demo = more && !key.equals("hel") ? key : null; // 2026-12-26 다른 보스 덧붙임 차례
         if (mmorpg.fabric.boss.Bosses.module(key) == null || mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key) == null) {
             check("film boss " + entry, false);
             Tasks.later(2, () -> film(p, step + 1));
@@ -3387,6 +3390,7 @@ final class VanillaProbe {
             Tasks.later(frames + 20, () -> {
                 mmorpg.fabric.boss.Bosses.filmDemo = false;
                 mmorpg.fabric.boss.BossHel.demoMore = false;
+                mmorpg.fabric.boss.BossMore.demo = null;
                 mmorpg.fabric.boss.BossIntro.FORCE.remove(p.getUUID());
                 if (enc != null && mmorpg.fabric.boss.Bosses.encounterAt(al) == enc) mmorpg.fabric.boss.Bosses.endEncounter(enc, "manual");
                 mmorpg.fabric.boss.Arena.removeAltar(al);

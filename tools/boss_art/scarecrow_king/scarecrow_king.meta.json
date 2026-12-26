@@ -443,6 +443,21 @@
    "loop": null,
    "from": "new"
   },
+  "reap_low": {
+   "length": 1,
+   "loop": true,
+   "from": "new"
+  },
+  "reap_high": {
+   "length": 1,
+   "loop": true,
+   "from": "new"
+  },
+  "call": {
+   "length": 1.4,
+   "loop": null,
+   "from": "new"
+  },
   "no_crow": {
    "length": null,
    "loop": true,

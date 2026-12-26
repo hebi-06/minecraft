@@ -17661,6 +17661,33 @@
     "󲓨󲓩󲓪󲓫󲓬󲓭󲓮󲓯",
     "󲓰󲓱\u0000\u0000\u0000\u0000\u0000\u0000"
    ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_moon.png",
+   "height": 64,
+   "ascent": 30,
+   "chars": [
+    "󲓲"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_crow.png",
+   "height": 52,
+   "ascent": 24,
+   "chars": [
+    "󲓳󲓴󲓵󲓶󲓷󲓸"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpg:font/vfx/bm_crowsit.png",
+   "height": 54,
+   "ascent": 25,
+   "chars": [
+    "󲓹󲓺"
+   ]
   }
  ]
 }

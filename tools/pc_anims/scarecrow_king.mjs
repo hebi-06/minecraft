@@ -1,7 +1,7 @@
 // 허수아비 킹 PC 모델 새 동작 (2026-12-04). 캔버스 동작: idle · walk · attack (낫 베기 0.8초 타격) · harvest (수확의 낫 5.0초) · cast (시전 0.9초) · roar (등장 · 웃음) · stagger (반복).
 // 모듈 (BossScarecrow) 이 부르는 이름: slash (엔진 평타 — attack 별칭) · raise (수확의 낫 — harvest 별칭) · cast · point · vanish · appear · stagger · tell,
 // 새 패턴: smite (불붙은 밀밭 — 땅 내려찍기 0.8초) · kick (굴러오는 큰 호박 — 0.55초) · roar (허수아비 군대), 분신: no_crow (까마귀 숨김).
-import { act2, retime, stretchLoop, flutter } from './kit.mjs';
+import { act2, retime, stretchLoop, flutter, sample } from './kit.mjs';
 
 export const ALIAS = { slash: 'attack', raise: 'harvest' };
 // 캔버스의 stagger (2.0초 반복) 를 5.0초 한 번 동작으로 바꿈 (진짜를 찾았을 때 100틱)
@@ -96,6 +96,55 @@ export default function anims(K, mob) {
     lantern: { r: K.late([[0, Z], [0.3, [-10, 0, 4], 'io'], [0.55, [22, 0, -8], 'out'], [0.9, [-8, 0, 3], 'io'], [1.2, Z, 'io']], 0.06) },
     crowHead: { r: [[0, Z], [0.5, [-20, 10, 0], 'io'], [0.8, [-30, -10, 0], 'io'], [1.2, Z, 'io']] },
     ...wings([[0, 0], [0.5, 50, 'out'], ...flutter(0.5, 0.9, 75, 25), [1.2, 0, 'io']]),
+  });
+
+  // 2026-12-26 달밤의 대수확 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘"): 가운데에서 낫을 몸 오른쪽으로 뻗고 도는 자세 (반복 — 서버가 몸을 돌림).
+  //   낮은 낫 reap_low = 낫 베기 0.6초 자세 (날이 땅 위 약 1칸 · 몸 오른쪽 가로) · 높은 낫 reap_high = 그 자세에서 몸을 세우고 팔 · 낫을 어깨 높이로.
+  //   1.0초마다 가볍게 들썩 · 망토가 바깥으로 날림 · 까마귀가 날개를 폄
+  const freeze = (src, t, len, add = {}) => {
+    const bones = {};
+    for (const [bn, ch] of Object.entries(src.bones)) {
+      const nb = {};
+      for (const [c, k] of [['rotation', 'r'], ['position', 'p']]) {
+        const tab = ch[c];
+        if (!tab || typeof tab !== 'object' || Array.isArray(tab)) continue;
+        const v = sample(tab, t), d = (add[bn] && add[bn][k]) || [0, 0, 0];
+        nb[c] = v.map((x, i) => Math.round((x + d[i]) * 1000) / 1000);
+      }
+      if (Object.keys(nb).length) bones[bn] = nb;
+    }
+    for (const [bn, a] of Object.entries(add)) {
+      if (bones[bn]) continue;
+      bones[bn] = { ...(a.r ? { rotation: a.r } : {}), ...(a.p ? { position: a.p } : {}) };
+    }
+    // 들썩 (몸) · 망토 (바깥으로) · 까마귀 날개
+    const b0 = bones.body?.position || [0, 0, 0];
+    bones.body = { ...(bones.body || {}), position: { '0.00': b0, [(len / 2).toFixed(2)]: [b0[0], b0[1] - 0.6, b0[2]], [len.toFixed(2)]: b0 } };
+    const c0 = bones.cape?.rotation || [0, 0, 0];
+    bones.cape = { ...(bones.cape || {}), rotation: { '0.00': [c0[0] + 22, c0[1], c0[2] - 10], [(len / 2).toFixed(2)]: [c0[0] + 30, c0[1], c0[2] - 14], [len.toFixed(2)]: [c0[0] + 22, c0[1], c0[2] - 10] } };
+    const w = wings([[0, 55], ...flutter(0, len, 75, 35, len / 4)]);
+    for (const [bn, ch] of Object.entries(w)) bones[bn] = { rotation: Object.fromEntries(Object.entries(K.at ? (() => { const o = {}; for (let i = 0; i <= Math.round(len / 0.05); i++) { const tt = Math.min(len, i * 0.05); o[tt.toFixed(2)] = K.at(ch.r, tt).map(v => Math.round(v * 1000) / 1000); } return o; })() : {})) };
+    return { animation_length: len, loop: true, override_previous_animation: true, bones };
+  };
+  out.reap_low = freeze(mob.anims.attack, 0.6, 1.0);
+  out.reap_high = freeze(mob.anims.attack, 0.6, 1.0, {
+    body: { p: [0, 3.5, 0] },
+    chest: { r: [-14, 0, 0] },
+    rightArm: { r: [0, 0, 0] },
+    scythe: { r: [0, 0, 0] },
+  });
+
+  // 2026-12-26 까마귀 배달 (1.4초 — 0.7초에 까마귀 떼가 내리꽂힘): 왼팔을 하늘로 쳐들고 손가락을 펴 까마귀를 부름 · 고개를 젖힘 · 어깨 까마귀가 울며 퍼덕 → 팔을 휘둘러 가리킴
+  out.call = act2(K, 1.4, {
+    chest: { r: [[0, Z], [0.35, [-10, 0, 0], 'io'], [0.7, [6, 4, 0], 'hit'], [1.0, [4, 2, 0], 'lin'], [1.4, Z, 'io']] },
+    head: { r: [[0, Z], [0.35, [-30, 0, 4], 'io'], [0.7, [6, -6, 0], 'hit'], [1.0, [4, -4, 0], 'lin'], [1.4, Z, 'io']] },
+    leftArm: { r: [[0, Z], [0.35, [-168, 0, 12], 'io'], [0.55, [-172, 0, 8], 'lin'], [0.7, [-84, 0, 36], 'hit'], [1.0, [-80, 0, 34], 'lin'], [1.4, Z, 'io']] },
+    leftForearm: { r: [[0, Z], [0.35, [0, 0, -10], 'io'], [0.7, [0, 0, -24], 'hit'], [1.4, Z, 'io']] },
+    leftHand: { r: [[0, Z], [0.35, [0, 0, -30], 'io'], [0.7, [0, 0, 4], 'hit'], [1.4, Z, 'io']] },
+    cape: { r: K.late([[0, Z], [0.4, [14, 0, 0], 'io'], [0.8, [24, 0, 0], 'out'], [1.4, Z, 'io']], 0.08) },
+    crow: { p: [[0, Z], [0.2, [0, 3, 0], 'out'], [0.7, [0, 4, 1], 'io'], [1.4, Z, 'io']], r: [[0, Z], [0.2, [-14, 0, 0], 'out'], [1.4, Z, 'io']] },
+    crowHead: { r: [[0, Z], [0.15, [-50, 0, 0], 'out'], [0.4, [-30, 12, 0], 'io'], [0.7, [-48, -8, 0], 'io'], [1.4, Z, 'io']] },
+    ...wings([[0, 0], [0.12, 80, 'out'], ...flutter(0.12, 1.1, 90, 30), [1.4, 0, 'io']]),
   });
 
   // 분신: 까마귀가 없음 (진짜 왕의 표시)

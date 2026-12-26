@@ -761,8 +761,28 @@ def hel_spear():
     return sh
 
 
+def sc_reaper():
+    """2026-12-26 허수아비 킹 「달밤의 대수확」 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들"): 필드를 한 바퀴 도는 달빛 낫 —
+    쥔 곳 = 돌아가는 가운데 (0, 0, 0) · 날 = +X (24 ~ 392 — 24.5칸) · 앞 (도는 쪽) = +Z. 긴 날 (계열 색) · 속빛 줄 · 앞 날 끝 · 끝의 초승달 갈고리 · 뒤로 끌리는 잔상 둘"""
+    sh = Shape("sc_reaper", (0, 0, 0), "달빛 낫 (2026-12-26 — 긴 날 · 속빛 · 초승달 갈고리 · 잔상)")
+    I = q_from_basis(np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]))
+    sh.box("crowncrys", (208, 0, 0), I, (368, 11, 3))
+    sh.box("crownglow", (208, 0.8, 0), I, (364, 3.4, 4.2))
+    sh.box("crownglow", (210, -3.8, 2.2), I, (356, 2.0, 1.8))
+    # 끝의 초승달 갈고리 (앞 +Z 로 휨 — 약 4칸)
+    pts = [(386, 0, 0), (404, 0, 16), (408, 0, 36), (398, 0, 56), (378, 0, 68)]
+    for (a, b, w) in zip(pts, pts[1:], (13, 11, 9, 7)):
+        _bar(sh, "crowncrys", a, b, w, 3.4)
+    for (a, b) in zip(pts[:4], pts[1:5]):
+        _bar(sh, "crownglow", a, b, 3.0, 4.4)
+    # 잔상 (뒤 −Z)
+    sh.box("crowncrys", (206, 0, -6), I, (340, 5, 1.4))
+    sh.box("crowncrys", (196, 0, -12), I, (300, 3, 1.2))
+    return sh
+
+
 BUILD = {"wave": wave, "water_column": water_column, "palm": palm, "angel_wing": angel_wing, "water_lance": water_lance, "blood_crown": blood_crown,
-         "holy_cross": holy_cross, "hel_scale_post": hel_scale_post, "hel_scale_beam": hel_scale_beam, "hel_scale_pan": hel_scale_pan, "hel_spear": hel_spear}
+         "holy_cross": holy_cross, "hel_scale_post": hel_scale_post, "hel_scale_beam": hel_scale_beam, "hel_scale_pan": hel_scale_pan, "hel_spear": hel_spear, "sc_reaper": sc_reaper}
 
 
 # ------------------------------------------------------------------ 미리보기 (광선 추적 — 조각마다 아핀 변환)
@@ -873,12 +893,13 @@ def render(shape, texs, tints, view, W=380, H=380, ss=2, bg=(92, 98, 112), half=
 
 TINTS = {"palm": [(1.0, 0.78, 0.3), (1.0, 0.95, 0.75)], "angel_wing": [(1.0, 0.9, 0.62), (1.0, 1.0, 1.0)], "blood_crown": [(0.72, 0.03, 0.12), (1.0, 0.42, 0.4)],
          "holy_cross": [(1.0, 0.8, 0.26), (0.62, 0.9, 1.0)], "hel_scale_post": [(1.0, 0.82, 0.34), (0.5, 0.9, 1.0)],
-         "hel_scale_beam": [(1.0, 0.82, 0.34), (1.0, 0.95, 0.7)], "hel_scale_pan": [(1.0, 0.82, 0.34), (0.74, 0.42, 1.0)], "hel_spear": [(0.84, 0.92, 1.0), (0.36, 0.9, 1.0)]}
+         "hel_scale_beam": [(1.0, 0.82, 0.34), (1.0, 0.95, 0.7)], "hel_scale_pan": [(1.0, 0.82, 0.34), (0.74, 0.42, 1.0)], "hel_spear": [(0.84, 0.92, 1.0), (0.36, 0.9, 1.0)],
+         "sc_reaper": [(1.0, 0.5, 0.12), (1.0, 0.9, 0.5)]}
 VIEWS = {"wave": [(0.6, 0.45, -1.0), (1.0, 0.15, 0.05), (-0.5, 0.35, 1.0)], "water_column": [(1.0, 0.35, -0.7), (0.2, 1.0, -0.2), (-0.8, 0.1, 0.6)],
          "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0), (1.0, 0.25, 0.1)], "angel_wing": [(1.0, 0.1, 0.0), (1.0, 0.3, 0.6), (-1.0, 0.2, 0.3)], "blood_crown": [(0.3, 0.35, 1.0), (1.0, 0.15, 0.2), (0.4, 1.0, 0.6)],
          "water_lance": [(1.0, 0.2, 0.0), (1.0, 0.6, 0.6), (0.2, -0.3, 1.0)], "holy_cross": [(0.15, 0.3, 1.0), (1.0, 0.2, 0.6), (-0.6, 0.5, -0.8)],
          "hel_scale_post": [(0.2, 0.25, 1.0), (1.0, 0.2, 0.3)], "hel_scale_beam": [(0.1, 0.3, 1.0), (0.3, 1.0, 0.2)], "hel_scale_pan": [(0.3, 0.5, 1.0), (0.2, 1.0, 0.3)],
-         "hel_spear": [(1.0, 0.2, 0.3), (0.3, 0.2, 1.0)]}
+         "hel_spear": [(1.0, 0.2, 0.3), (0.3, 0.2, 1.0)], "sc_reaper": [(0.0, 1.0, 0.05), (0.3, 0.4, 1.0)]}
 
 
 def textures_frame0():

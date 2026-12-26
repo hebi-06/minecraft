@@ -4048,6 +4048,68 @@
         "damage": 11,
         "burn": 2
       },
+      "more": {
+        "whirl": {
+          "every": [
+            760,
+            880
+          ],
+          "first": 620,
+          "jump": 12,
+          "windup": 30,
+          "lead": 14,
+          "periods": [
+            60,
+            50,
+            42
+          ],
+          "periods2": [
+            54,
+            46,
+            40,
+            34
+          ],
+          "gap": 14,
+          "low": 0.9,
+          "high": [
+            1.45,
+            2.4
+          ],
+          "damage": 22,
+          "slow": 30,
+          "knock": 0.5
+        },
+        "post": {
+          "every": [
+            640,
+            760
+          ],
+          "first": 360,
+          "call": 30,
+          "time": 170,
+          "time2": 130,
+          "reach": 2.8,
+          "fuse": 34,
+          "burn": 4.2,
+          "burnTime": 60,
+          "burnDamage": 12,
+          "fire": 3,
+          "blast": 4.6,
+          "blastDamage": 26,
+          "blind": 40
+        },
+        "stage": {
+          "phase": 0.5,
+          "sky": 12900,
+          "sky2": 17200,
+          "moonDist": 52,
+          "moonHeight": 24,
+          "moonSize": 18,
+          "crows": 9,
+          "crows2": 16,
+          "perched": 8
+        }
+      },
       "loot": {
         "cubes": [
           3,

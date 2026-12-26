@@ -292,6 +292,8 @@ public final class Bosses {
         public long timeoutAt;
         /** 2026-12-24 파티별 체력 (partyHp): 셈한 인원 (0 = 아직) */
         public int partyN;
+        /** 2026-12-26 덧붙인 광역 기믹 · 싸움터 (BossMore — 없는 보스는 null) */
+        public BossMore.State more;
     }
 
     /** 날아가는 원거리 견제: 던진 마리 · 떨어질 자리 · 떨어지는 틱 · 모양 */
@@ -664,6 +666,11 @@ public final class Bosses {
         } catch (RuntimeException err) {
             LOG.warn("[mmorpg] boss start", err);
         }
+        try {
+            BossMore.start(enc); // 2026-12-26 덧붙인 광역 기믹 · 싸움터
+        } catch (RuntimeException err) {
+            LOG.warn("[mmorpg] boss more start", err);
+        }
         // 모듈이 싸움의 기억 (mem) 을 새로 만들면 마리들도 같은 것을 봄
         for (Unit u : enc.units) u.mem = enc.mem;
         BossClock.start(enc, now);
@@ -932,13 +939,13 @@ public final class Bosses {
         feedback(h.target, h.p, amount, h.mark, h.close ? CLOSE_MARK : "");
         if (left <= 0) h.info.dead = true;
         try {
-            enc.mod.propHit(enc, h.target, h.p, amount, left);
+            if (!BossMore.propHit(enc, h.target, h.p, amount, left)) enc.mod.propHit(enc, h.target, h.p, amount, left);
         } catch (RuntimeException e) {
             LOG.warn("[mmorpg] boss prop", e);
         }
         if (left > 0) return;
         try {
-            enc.mod.propDied(enc, h.target, h.p);
+            if (!BossMore.propDied(enc, h.target, h.p)) enc.mod.propDied(enc, h.target, h.p);
         } catch (RuntimeException e) {
             LOG.warn("[mmorpg] boss prop died", e);
         }
@@ -953,7 +960,7 @@ public final class Bosses {
                 return;
             }
             try {
-                enc.mod.propHit(enc, h.target, h.p, h.amount, Double.NaN);
+                if (!BossMore.propHit(enc, h.target, h.p, h.amount, Double.NaN)) enc.mod.propHit(enc, h.target, h.p, h.amount, Double.NaN);
             } catch (RuntimeException e) {
                 LOG.warn("[mmorpg] boss prop", e);
             }
@@ -1083,6 +1090,11 @@ public final class Bosses {
             enc.mod.end(enc);
         } catch (RuntimeException e) {
             LOG.warn("[mmorpg] boss end", e);
+        }
+        try {
+            BossMore.end(enc);
+        } catch (RuntimeException e) {
+            LOG.warn("[mmorpg] boss more end", e);
         }
         for (Entity e : new ArrayList<>(enc.props)) dropProp(enc, e);
         for (Unit u : enc.units) {
@@ -1306,6 +1318,11 @@ public final class Bosses {
             enc.mod.dying(enc);
         } catch (RuntimeException e) {
             LOG.warn("[mmorpg] boss dying", e);
+        }
+        try {
+            BossMore.end(enc); // 2026-12-26 덧붙인 기믹 · 싸움터를 바로 거둠 (쓰러진 뒤 표식이 터지지 않게)
+        } catch (RuntimeException e) {
+            LOG.warn("[mmorpg] boss more end", e);
         }
         try {
             celebrate(enc, lastHitter, valid(b) ? b.position() : enc.center);
@@ -1748,6 +1765,11 @@ public final class Bosses {
         } catch (RuntimeException e) {
             LOG.warn("[mmorpg] boss tick", e);
         }
+        try {
+            BossMore.tick(enc, now, list);
+        } catch (RuntimeException e) {
+            LOG.warn("[mmorpg] boss more tick", e);
+        }
         if (!live(enc)) return;
         // 2026-12-22 제한 시간 (일반 5분 · 월드 보스 10분 — 넘기면 필드 안 모두 즉사)
         try {
@@ -2012,7 +2034,8 @@ public final class Bosses {
         if (now < u.staggerUntil || list.isEmpty()) return;
         boolean started = false;
         try {
-            started = enc.mod.pick(u, now, list);
+            // 2026-12-26 덧붙인 광역 기믹이 먼저 (때가 된 것이 있으면)
+            started = BossMore.pick(u, now, list) || enc.mod.pick(u, now, list);
         } catch (RuntimeException e) {
             LOG.warn("[mmorpg] boss pick", e);
         }

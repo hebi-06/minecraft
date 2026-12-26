@@ -1244,6 +1244,22 @@ export const BOSSES = {
     army: { from: 0.5, every: 1200, count: 3, windup: 30, speed: 0.06, hp: 33, reach: 2.6, damage: 28 },
     // 원거리 견제 (v2.3.0, 모든 보스 공통 규칙은 아래 FAR 설명): 불붙은 짚단 → 불 burn 초
     far: { name: "불붙은 짚단", look: "fire", from: 10, every: [240, 300], first: 200, count: 2, windup: 30, radius: 2.4, damage: 11, burn: 2 },
+    // 2026-12-26 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — boss.MoreScarecrow · BossMore):
+    // - 달밤의 대수확 (whirl — 큰 광역기): 가운데로 뛰어 낫을 몸 오른쪽으로 뻗고 (windup 틱) 필드 끝까지 닿는 달빛 낫이 돎 (한 바퀴 periods 틱, 바퀴마다 반대로 ·
+    //   lead 틱 먼저 빛남 · 사이 gap 틱). 낮은 낫 (low — 주황, 땅 위) = 뛰어서 피함 · 높은 낫 (high — 보랏빛, 머리 높이) = 웅크려 피함 (뛰면 맞음) ·
+    //   both (2페이즈) = 낮은 낫과 높은 낫이 맞은편에서 함께. 맞으면 피해 damage + 느림 slow 틱 (바퀴마다 한 번)
+    // - 까마귀 배달 (post — 규칙 있는 기믹): 왕이 까마귀를 부름 (call 틱) → 모두의 머리에 까마귀 (토템 수까지) → time 틱 (2페이즈 time2) 안에 허수아비 토템 곁
+    //   (reach 칸) 에 가면 까마귀가 토템으로 옮겨 앉음 (토템 하나에 하나). 앉은 토템은 fuse 틱 뒤 불탐 (반지름 burn · burnTime 틱 동안 10틱마다 burnDamage + 불) —
+    //   다른 사람도 피해야 함. 못 넘기면 까마귀가 터짐 (곁 blast 칸 모두 blastDamage + 실명 blind 틱)
+    // - 싸움터 (stage): 노을 하늘 (sky) · 부른 사람 맞은편 하늘에 떠오른 큰 수확의 달 (moonDist · moonHeight · moonSize) 과 그 둘레를 도는 까마귀 떼 (crows) · 울타리에 앉은 까마귀.
+    //   체력 phase 아래: 핏빛 달 · 밤 하늘 (sky2) · 까마귀 떼 crows2 · 불씨
+    more: {
+      whirl: { every: [760, 880], first: 620, jump: 12, windup: 30, lead: 14, periods: [60, 50, 42], periods2: [54, 46, 40, 34], gap: 14, low: 0.9,
+        high: [1.45, 2.4], damage: 22, slow: 30, knock: 0.5 },
+      post: { every: [640, 760], first: 360, call: 30, time: 170, time2: 130, reach: 2.8, fuse: 34, burn: 4.2, burnTime: 60, burnDamage: 12, fire: 3,
+        blast: 4.6, blastDamage: 26, blind: 40 },
+      stage: { phase: 0.5, sky: 12900, sky2: 17200, moonDist: 52, moonHeight: 24, moonSize: 18, crows: 9, crows2: 16, perched: 8 },
+    },
     loot: {
       // 2026-12-23 장비 큐브 (사용자 "보스는 상자를 많이 줌 %는 똑같이" — 한 개마다 몬스터 드랍과 같은 등급 확률)
       cubes: [3, 4],
