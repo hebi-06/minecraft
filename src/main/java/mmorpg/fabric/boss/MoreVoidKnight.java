@@ -145,11 +145,15 @@ public final class MoreVoidKnight implements BossMore.Add {
     }
 
     /** 칸 하나를 공허로: 위 두 층 비움 · 셋째 층 검은 바닥 (되돌릴 칸 목록에 더함) */
+    static BlockState voidFloor;
+
     static void sinkCell(ServerLevel dim, BossMore.State s, BlockPos top, List<BlockPos> undo) {
         BlockState air = Blocks.AIR.defaultBlockState();
+        // 26.3 에는 색 블록 필드가 없음 (Blocks.BLACK_CONCRETE — CI 51929740403) → 이름으로
+        if (voidFloor == null) voidFloor = mmorpg.fabric.quest.Theater.state("black_concrete", Blocks.BLACKSTONE);
         s.edits.set(dim, top, air);
         s.edits.set(dim, top.below(), air);
-        s.edits.set(dim, top.below(2), Blocks.BLACK_CONCRETE.defaultBlockState());
+        s.edits.set(dim, top.below(2), voidFloor);
         undo.add(top);
         undo.add(top.below());
         undo.add(top.below(2));
