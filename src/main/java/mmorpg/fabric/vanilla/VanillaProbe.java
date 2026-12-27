@@ -2651,8 +2651,8 @@ final class VanillaProbe {
             leisureFilm(p, step);
             return;
         }
-        if (which.equals("tutorial_nav")) {
-            tutorialNavFilm(p, step);
+        if (which.equals("tutorial_path")) {
+            tutorialPathFilm(p, step);
             return;
         }
         if (!mmorpg.fabric.field.FieldWorld.isField(level)) {
@@ -2699,48 +2699,37 @@ final class VanillaProbe {
     }
 
     /**
-     * 2026-12-28 튜토리얼 퀘스트의 낚시 · 채집 걸음 (scene:tutorial_nav — films/vanilla_scene_tutorial_nav): 오른쪽 판 「튜토리얼 9/10 · 낚시」 → 「10/10 · 채집」 +
-     * 가장 가까운 채집 지점 쪽 화살표 · 거리 (몸을 돌리면 화살표가 따라 돎). 알림 · 아이템 · 연출 없이 걸음 번호만 바꿨다가 끝에 되돌림
+     * 2026-12-28 튜토리얼 마지막 걸음 「길라잡이」 (scene:tutorial_path — films/vanilla_scene_tutorial_path · 사용자 "길라잡이가 있다는 정도만 하는 퀘스트로 넣어"):
+     * 걸음 안내 (큰 글자 · 채팅 · 오른쪽 판) → 메뉴 홈 (제목 줄 「▶ 가운데 이정표」 · 이정표 고리) → 길라잡이 창을 열면 해냄 (✔). 끝나기 전에 걸음을 되돌려
+     * 튜토리얼 끝 · 대장간 퀘스트가 이어지지 않게
      */
-    private static void tutorialNavFilm(ServerPlayer p, int step) {
+    private static void tutorialPathFilm(ServerPlayer p, int step) {
         ServerLevel level = p.level();
         MinecraftServer server = level.getServer();
         run(server, "tick rate 20");
         mmorpg.fabric.rune.RuneKit.filmReset(p);
         mmorpg.fabric.ui.Forms.close(p);
         Cutscene.skip(p);
-        mmorpg.fabric.leisure.LeisureData.reset(p);
-        mmorpg.fabric.quest.Pathfinder.reset(p);
-        int was = mmorpg.fabric.quest.Guide.testState(p, 9);
-        // 빛나는 채집 지점: 앞 14칸 · 오른쪽 6칸
-        double yaw0 = Math.toRadians(p.getYRot());
-        double fx = -Math.sin(yaw0), fz = Math.cos(yaw0);
-        BlockPos at = BlockPos.containing(p.getX() + fx * 14 - fz * 6, p.getY(), p.getZ() + fz * 14 + fx * 6);
-        mmorpg.fabric.leisure.Gathering.testSpot(level, at, "midgard_leaf", true);
-        float startYaw = p.getYRot();
-        int frames = 220;
+        p.removeTag(mmorpg.fabric.quest.Pathfinder.OPENED_TAG);
+        int was = mmorpg.fabric.quest.Guide.testState(p, 4);
+        int frames = 200;
         int f0 = 40;
         Tasks.later(f0 - 4, () -> {
             if (p.isRemoved()) return;
             run(server, "tick rate " + JOB_FILM_RATE);
-            say(p, "film vanilla_scene_tutorial_nav " + frames);
-            Tasks.later(3, () -> censusWatch("vanilla_scene_tutorial_nav", frames));
+            say(p, "film vanilla_scene_tutorial_path " + frames);
+            Tasks.later(3, () -> censusWatch("vanilla_scene_tutorial_path", frames));
         });
-        Tasks.later(f0 + 20, () -> check("tutorial: fishing step on the panel", "fish".equals(mmorpg.fabric.quest.Guide.focus(p))));
-        Tasks.later(f0 + 60, () -> {
-            mmorpg.fabric.quest.Guide.testState(p, 10);
+        Tasks.later(f0, () -> mmorpg.fabric.quest.Guide.testGo(p, 5));
+        Tasks.later(f0 + 20, () -> check("tutorial: last step = pathfinder", "pathfinder".equals(mmorpg.fabric.quest.Guide.focus(p))));
+        Tasks.later(f0 + 70, () -> VanillaMenu.open(p, VanillaMenu.Page.HOME));
+        Tasks.later(f0 + 120, () -> VanillaMenu.open(p, VanillaMenu.Page.PATH));
+        Tasks.later(f0 + 146, () -> {
+            check("tutorial: opening the guide marks it", p.entityTags().contains(mmorpg.fabric.quest.Pathfinder.OPENED_TAG));
+            check("tutorial: pathfinder step done", mmorpg.fabric.quest.Guide.testState(p, was) == -5);
             mmorpg.fabric.quest.QuestTracker.update(p);
         });
-        Tasks.later(f0 + 70, () -> check("tutorial: gather step points to the nearest node", mmorpg.fabric.quest.Guide.navTarget(p) != null));
-        // 몸을 60도씩 돌림 — 판의 화살표가 따라 돎 (판은 1초마다)
-        for (int i = 0; i < 6; i++) {
-            float yaw = startYaw + 60F * (i + 1);
-            Tasks.later(f0 + 84 + i * 22, () -> p.teleportTo(level, p.getX(), p.getY(), p.getZ(), java.util.Set.of(), yaw, 12F, true));
-        }
-        Tasks.later(f0 + frames, () -> {
-            mmorpg.fabric.quest.Guide.testState(p, was);
-            mmorpg.fabric.quest.QuestTracker.update(p);
-        });
+        Tasks.later(f0 + 175, p::closeContainer);
         Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
     }
 

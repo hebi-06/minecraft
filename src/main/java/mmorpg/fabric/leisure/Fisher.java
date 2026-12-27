@@ -67,37 +67,6 @@ public final class Fisher {
         }
     }
 
-    /** 2026-12-28 튜토리얼 「낚시」 길 안내 — 항구마다 어부 자리 (세계 좌표 · 처음 부를 때 셈) */
-    private static volatile List<Vec3> spots;
-
-    /** 이 사람에게 가장 가까운 항구의 어부 자리 (필드 세계 밖이면 null) */
-    public static Vec3 nearestSpot(ServerPlayer sp) {
-        if (!(sp.level() instanceof ServerLevel level) || !FieldWorld.isField(level) || level != level.getServer().overworld()) return null;
-        List<Vec3> all = spots;
-        if (all == null) {
-            List<Vec3> out = new java.util.ArrayList<>();
-            try {
-                for (FieldHarbor.Harbor h : FieldHarbor.harbors(FieldWorld.terrain())) {
-                    Blueprint.Mark m = mark(h);
-                    out.add(new Vec3(m.x(), m.y(), m.z()));
-                }
-            } catch (RuntimeException e) {
-                Mmorpg.LOG.warn("[leisure] fisher spots", e);
-            }
-            spots = all = List.copyOf(out);
-        }
-        Vec3 best = null;
-        double bd = Double.MAX_VALUE;
-        for (Vec3 v : all) {
-            double d = Math.hypot(v.x - sp.getX(), v.z - sp.getZ());
-            if (d < bd) {
-                bd = d;
-                best = v;
-            }
-        }
-        return best;
-    }
-
     /** 이 항구의 어부 자리표 (세계 좌표) */
     static Blueprint.Mark mark(FieldHarbor.Harbor h) {
         Blueprint b = new Blueprint(h.x(), h.deck(), h.z(), h.facing());

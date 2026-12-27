@@ -350,13 +350,11 @@ public final class VanillaMenu {
 
             // 2026-12-24 처음 안내 (quest.Guide): 누를 곳을 제목 줄 왼쪽에
             String gf = mmorpg.fabric.quest.Guide.focus(sp);
-            // 2026-12-28 튜토리얼 걸음이 늘어 걸음마다 (예전에는 「다른 사람과」 에도 「장비」 가 떴음)
+            // 2026-12-28 걸음마다 (예전에는 「다른 사람과」 에도 「장비」 가 떴음 · 마지막 걸음 「길라잡이」 는 가운데 이정표)
             String gHint = switch (gf) {
                 case "armor", "accessory" -> "▶ 「장비」를 누르세요";
                 case "relic" -> "▶ 아래 줄 「아티팩트 판」";
-                case "mount" -> "▶ 아래 줄 「탈것」";
-                case "cosmetic" -> "▶ 아래 줄 「꾸미기」";
-                case "gacha" -> "▶ 「뽑기」를 누르세요";
+                case "pathfinder" -> "▶ 가운데 이정표 「길라잡이」";
                 default -> "";
             };
             if (!gHint.isEmpty()) t.text(10, 0, gHint, VanillaGui.GOLD);
@@ -388,7 +386,8 @@ public final class VanillaMenu {
                     : List.of("§7지금: §f" + pst.name() + " §8(" + (mmorpg.fabric.quest.Pathfinder.currentIndex(sp) + 1) + "/" + mmorpg.core.Pathfinder.size() + ")",
                             "§8" + pst.where(), pReady ? "§e보상을 받을 수 있어요!" : "§7보상: §f" + mmorpg.core.Pathfinder.rewardText(pst), "", "§e눌러서 열기")),
                     left(() -> show(Page.PATH)));
-            if (pReady) t.glyph(VanillaGui.cellX(4), 2, "ring", 0xFFE070);
+            // 2026-12-28 튜토리얼 걸음 「길라잡이」 동안에도 고리 (누를 곳)
+            if (pReady || "pathfinder".equals(mmorpg.fabric.quest.Guide.focus(sp))) t.glyph(VanillaGui.cellX(4), 2, "ring", 0xFFE070);
             // 2026-12-27 가운데 = 도감 (낚시 · 채집 · 표류물 · 요리 — 사용자 "낚시랑 채집 컨텐츠 만들고 싶음 도감 컨텐츠도")
             int dexClaim = mmorpg.fabric.leisure.LeisureDex.claimable(sp).size();
             set(3, 4, VanillaGui.blank("§b도감", List.of("§7물고기 · 채집물 · 표류물 · 요리 모음", "§7모은 수 보상 (칭호 · 영구 스탯 · 골드)",

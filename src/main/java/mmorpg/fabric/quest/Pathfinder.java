@@ -51,6 +51,8 @@ public final class Pathfinder {
 
     /** {"did":[…], "claimed":[…]} */
     public static AttachmentType<String> TYPE;
+    /** 2026-12-28 길라잡이 창을 한 번이라도 열어 봄 (튜토리얼 마지막 걸음 「길라잡이」 — quest.Guide · VanillaPathPage 가 붙임) */
+    public static final String OPENED_TAG = "rpg_pathfinder_opened";
 
     static final class State {
         final Set<String> did = new LinkedHashSet<>();

@@ -27,6 +27,8 @@ final class VanillaPathPage {
 
     static void render(VanillaMenu.MenuGui g, VanillaGui.Title t) {
         ServerPlayer sp = g.sp;
+        // 2026-12-28 튜토리얼 걸음 「길라잡이」 (창을 열어 보면 끝 — quest.Guide)
+        if (!sp.entityTags().contains(mmorpg.fabric.quest.Pathfinder.OPENED_TAG)) sp.addTag(mmorpg.fabric.quest.Pathfinder.OPENED_TAG);
         List<Pathfinder.Step> steps = Pathfinder.steps();
         int cur = mmorpg.fabric.quest.Pathfinder.currentIndex(sp);
         int pages = (steps.size() + ROWS - 1) / ROWS;
