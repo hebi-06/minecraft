@@ -122,6 +122,8 @@ public final class VanillaCosmetics {
     /** 엔티티 UUID → 모습 (플레이어 · 미리보기 마네킹) — 서버 스레드에서만 고침 (패킷을 만드는 스레드는 읽기만) */
     private static final Map<UUID, Look> LOOKS = new ConcurrentHashMap<>();
     private static final Map<UUID, CosmeticHolder> HOLDERS = new HashMap<>();
+    /** 2026-12-27 그 사람 화면의 등 장식 사본 (표시한 그림 · 태운 표시 — CosmeticHolder self) */
+    private static final Map<UUID, CosmeticHolder> SELF_HOLDERS = new HashMap<>();
     /** 미리보기 마네킹 → (주인, 끝나는 틱) */
     private static final Map<UUID, Preview> PREVIEWS = new LinkedHashMap<>();
     /** 다른 창을 닫으면 가방을 다시 보낼 사람 (투구 · 무기 그림이 바뀜) */
@@ -201,6 +203,18 @@ public final class VanillaCosmetics {
         return s;
     }
 
+    /** 2026-12-27 등 장식 뼈 · 빛 겹 아이템 모델 모두 (rpg:vcos/&lt;장식&gt;/&lt;뼈&gt; — SelfRig 가 내 화면용 사본을 만듦) */
+    static java.util.Collection<Identifier> backItems() {
+        Set<Identifier> out = new java.util.LinkedHashSet<>();
+        for (Rig r : RIGS.values()) {
+            for (Bone b : r.bones()) {
+                if (b.item() != null) out.add(b.item());
+                if (b.glow() != null) out.add(b.glow());
+            }
+        }
+        return out;
+    }
+
     /** 머리 장식 아이템 모델 모두 (rpg:vcos/&lt;모델&gt; — SelfRig 가 내 화면용 사본을 만듦) */
     static java.util.Collection<Identifier> headItems() {
         return List.copyOf(HEAD.values());
@@ -238,6 +252,8 @@ public final class VanillaCosmetics {
         LOOKS.remove(sp.getUUID());
         CosmeticHolder h = HOLDERS.remove(sp.getUUID());
         if (h != null) h.destroy();
+        CosmeticHolder mine = SELF_HOLDERS.remove(sp.getUUID());
+        if (mine != null) mine.destroy();
         PENDING.remove(sp.getUUID());
         HANDS_HIDDEN.remove(sp.getUUID());
         OWN_HIDDEN.remove(sp.getUUID());
@@ -329,10 +345,19 @@ public final class VanillaCosmetics {
         Look look = lookOf(e);
         CosmeticHolder old = HOLDERS.remove(e.getUUID());
         if (old != null) old.destroy();
+        CosmeticHolder oldMine = SELF_HOLDERS.remove(e.getUUID());
+        if (oldMine != null) oldMine.destroy();
         if (CosmeticHolder.wanted(look)) {
-            CosmeticHolder h = new CosmeticHolder(e, look);
+            CosmeticHolder h = new CosmeticHolder(e, look, false);
             HOLDERS.put(e.getUUID(), h);
             EntityAttachment.ofTicking(h, e);
+        }
+        // 2026-12-27 내 등 장식 (사용자 "꾸미기 날개 … 3인칭으로 봤을때 안 보임 — 다른 사람은 보이는데 본인이 안 보임"): 그 사람 (모드 없는 클라이언트) 화면에 태운 사본
+        if (e instanceof ServerPlayer sp && VanillaClients.isVanilla(sp) && CosmeticHolder.wantedSelf(look)) {
+            CosmeticHolder mine = new CosmeticHolder(e, look, true);
+            SELF_HOLDERS.put(e.getUUID(), mine);
+            EntityAttachment.ofTicking(mine, e);
+            mine.startWatching(sp.connection);
         }
         if (e.level() instanceof ServerLevel level) {
             List<Pair<EquipmentSlot, ItemStack>> all = new ArrayList<>();
@@ -698,6 +723,13 @@ public final class VanillaCosmetics {
         return (h.title != null ? "title " : "") + "bones " + h.parts.size();
     }
 
+    /** 2026-12-27 시험용: 내 화면의 등 장식 사본 (뼈 수 · 보는 사람 · 태운 번호 — 없으면 "-") */
+    static String selfHolderInfo(Entity e) {
+        CosmeticHolder h = SELF_HOLDERS.get(e.getUUID());
+        return h == null ? "-" : "bones " + h.parts.size() + " watchers " + h.getWatchingPlayers().size() + " passengers " + h.getAttachedPassengerEntityIds()
+                + " revealed " + h.revealed;
+    }
+
     /** 시험용: 태운 표시 엔티티 번호들 · 보는 사람 수 (클라이언트 기록 "ent …" 과 맞춰 봄) */
     static String holderIds(Entity e) {
         CosmeticHolder h = HOLDERS.get(e.getUUID());
@@ -715,15 +747,28 @@ public final class VanillaCosmetics {
     /** 뼈 하나의 표시 엔티티 (그림 · 빛 겹) */
     record Part(Rig rig, int index, ItemDisplayElement base, ItemDisplayElement glow) {}
 
+    /**
+     * 칭호 · 등 장식을 따라가게 하는 표시 엔티티 (다른 사람에게 — 서버는 1 · 3인칭을 모르고 Polymer 도 자기 자신에게는 붙이지 않음).
+     * <p>2026-12-27 self = 그 사람 화면의 등 장식 사본 (사용자 "꾸미기 날개나 워록 날개 왕관이 3인칭으로 봤을때 안 보임 — 다른 사람은 보이는데 본인이 안 보임"): 같은 뼈를
+     * 표시한 그림 (SelfRig — 리소스 팩 셰이더가 카메라 3.2칸 안의 칸을 버림: 1인칭은 숨고 3인칭 · 연출 카메라는 보임) 으로, 그 사람에게만. 그 사람 화면의 몸에 딱 붙게
+     * 태운 표시 (passenger — 자리를 보내 따라가면 내 화면에서는 한 핑만큼 뒤처짐) 라 변환에서 탄 자리 (사람 키) 를 뺌. 내 화면에 뼈 몸이 보일 때 (내 모션 보기 · 연출) 만
+     * 뼈 몸의 몸통을 따라가고, 아니면 바닐라 몸 (몸 방향 · 웅크림). 칭호는 없음 (바닐라도 내 이름표는 그리지 않음)
+     */
     static final class CosmeticHolder extends ElementHolder {
         final LivingEntity entity;
         final Look look;
+        /** 2026-12-27 그 사람 화면의 사본 (표시한 그림 · 태운 표시 · 그 사람에게만) */
+        final boolean self;
         TextDisplayElement title;
         final List<Part> parts = new ArrayList<>();
         private boolean shown = true;
         private boolean discrete;
         private int age;
         private int every = 2;
+        /** 사본: 태우는 패킷을 보낼 차례 (보기 시작한 뒤 1 · 2틱 — 3틱에 보이게, -1 = 끝남) · 보이게 됨 · 사는 곳 (차원이 바뀌면 다시 보냄) */
+        private int mountWait = -1;
+        boolean revealed;
+        private net.minecraft.world.level.Level lastLevel;
 
         static boolean wanted(Look look) {
             CosmeticDefs.Def t = look.def("title");
@@ -731,11 +776,21 @@ public final class VanillaCosmetics {
             return (t != null && t.title() != null) || (back != null && back.model() != null && RIGS.containsKey(back.model()));
         }
 
-        CosmeticHolder(LivingEntity entity, Look look) {
+        /** 2026-12-27 내 화면 사본이 필요한지: 등 장식 뼈에 표시한 그림이 하나라도 있음 (팩에 사본이 없으면 만들지 않음) */
+        static boolean wantedSelf(Look look) {
+            CosmeticDefs.Def back = look.def("back");
+            Rig rig = back == null || back.model() == null ? null : RIGS.get(back.model());
+            if (rig == null) return false;
+            for (Bone b : rig.bones()) if (SelfRig.has(b.item())) return true;
+            return false;
+        }
+
+        CosmeticHolder(LivingEntity entity, Look look, boolean self) {
             this.entity = entity;
             this.look = look;
+            this.self = self;
             CosmeticDefs.Def t = look.def("title");
-            if (t != null && t.title() != null) {
+            if (!self && t != null && t.title() != null) {
                 title = new TextDisplayElement(Component.literal(BedrockText.toJava(t.title())));
                 title.setBillboardMode(Display.BillboardConstraints.CENTER);
                 title.setBackground(0x40000000);
@@ -754,13 +809,29 @@ public final class VanillaCosmetics {
             for (int i = 0; i < rig.bones().size(); i++) {
                 Bone b = rig.bones().get(i);
                 if (b.item() == null) continue;
-                parts.add(new Part(rig, i, element(stack(b.item())), b.glow() == null ? null : element(stack(b.glow()))));
+                // 사본: 표시한 그림이 없는 뼈는 그 사람 화면에 넣지 않음 (1인칭 카메라를 덮을 수 있음)
+                if (self && !SelfRig.has(b.item())) continue;
+                ItemDisplayElement glow = b.glow() == null || (self && !SelfRig.has(b.glow())) ? null : element(art(b.glow()));
+                parts.add(new Part(rig, i, element(art(b.item())), glow));
             }
+        }
+
+        /** 뼈 그림 (사본이면 표시한 그림) */
+        private ItemStack art(Identifier model) {
+            return self ? SelfRig.mark(stack(model)) : stack(model);
         }
 
         private ItemDisplayElement element(ItemStack stack) {
             ItemDisplayElement e = new ItemDisplayElement(stack);
             e.setInterpolationDuration(every);
+            if (self) {
+                // 태운 표시 (VanillaRig.Mirror 와 같음): 크기 0 = 가려짐 판정 없음 · 태운 뒤에 보이게 (태우는 패킷 전에는 발 높이에 그려짐)
+                e.setDisplaySize(0F, 0F);
+                e.setViewRange(0F);
+                e.ignorePositionUpdates();
+                addPassengerElement(e);
+                return e;
+            }
             e.setDisplaySize(2F, 2F);
             e.setTeleportDuration(FOLLOW);
             addElement(e);
@@ -769,12 +840,48 @@ public final class VanillaCosmetics {
 
         @Override
         public boolean startWatching(ServerGamePacketListenerImpl player) {
+            if (self) {
+                ServerPlayer p = player.getPlayer();
+                if (p != entity || !VanillaClients.isVanilla(p)) return false;
+                if (!super.startWatching(player)) return false;
+                mountWait = 0;
+                return true;
+            }
             if (VanillaClients.isModded(player.getPlayer())) return false;
             return super.startWatching(player);
         }
 
+        /** 사본: 태우는 패킷 (붙은 홀더의 표시 번호가 실림 — 보기 시작한 뒤 1 · 2틱, 처음 패킷이 듣지 않을 때가 있음: VanillaRig.sendMount) · 3틱에 보이게 */
+        private void selfMount() {
+            ServerPlayer owner = (ServerPlayer) entity;
+            if (lastLevel != null && owner.level() != lastLevel && getWatchingPlayers().contains(owner.connection)) {
+                // 차원이 바뀜: 클라이언트가 세계를 새로 받아 사본이 사라짐 → 다시 띄우고 태움
+                for (Part p : parts) {
+                    p.base().setViewRange(0F);
+                    if (p.glow() != null) p.glow().setViewRange(0F);
+                }
+                revealed = false;
+                stopWatching(owner.connection);
+                startWatching(owner.connection);
+            }
+            lastLevel = owner.level();
+            if (mountWait < 0) return;
+            mountWait++;
+            if (mountWait <= 2) {
+                if (!owner.isRemoved()) owner.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPassengersPacket(owner));
+                return;
+            }
+            mountWait = -1;
+            revealed = true;
+            for (Part p : parts) {
+                p.base().setViewRange(1F);
+                if (p.glow() != null) p.glow().setViewRange(1F);
+            }
+        }
+
         @Override
         protected void onTick() {
+            if (self) selfMount();
             if (getWatchingPlayers().isEmpty()) return;
             age++;
             int rate = rate();
@@ -791,6 +898,7 @@ public final class VanillaCosmetics {
 
         private int rate() {
             if (VanillaRig.active(entity)) return 1; // 뼈 몸이 움직이는 동안은 틱마다 (뼈 몸과 같게)
+            if (self) return 2; // 그 사람 화면 (거리 0)
             double best = Double.MAX_VALUE;
             for (ServerGamePacketListenerImpl c : getWatchingPlayers()) best = Math.min(best, c.getPlayer().distanceToSqr(entity));
             return best < 24 * 24 ? 2 : best < 48 * 48 ? 4 : 8;
@@ -809,8 +917,8 @@ public final class VanillaCosmetics {
                 shown = show;
                 for (Part p : parts) {
                     Bone b = p.rig().bones().get(p.index());
-                    p.base().setItem(show ? stack(b.item()) : ItemStack.EMPTY);
-                    if (p.glow() != null) p.glow().setItem(show ? stack(b.glow()) : ItemStack.EMPTY);
+                    p.base().setItem(show ? art(b.item()) : ItemStack.EMPTY);
+                    if (p.glow() != null) p.glow().setItem(show ? art(b.glow()) : ItemStack.EMPTY);
                 }
                 if (title != null) title.setText(show ? Component.literal(BedrockText.toJava(look.def("title").title())) : Component.empty());
             }
@@ -840,9 +948,15 @@ public final class VanillaCosmetics {
             head.rotateY((float) -Math.toRadians(Mth.wrapDegrees(entity.getYHeadRot() - entity.yBodyRot)))
                     .rotateX((float) -Math.toRadians(entity.getXRot()));
             // 2026-11-13 뼈 몸 (VanillaRig — 싸우는 동안 모션): 등 장식 · 머리 뼈 장식은 뼈 몸의 몸통 · 머리를 따라감 (회전 베기 · 기울기)
-            Matrix4f[] rf = s == 1F ? VanillaRig.frames(entity) : null;
-            Matrix4f bodyF = rf != null ? rf[0] : body;
-            Matrix4f headF = rf != null ? rf[1] : head;
+            // 2026-12-27 사본: 그 사람 화면에 뼈 몸이 보일 때만 (내 모션 보기 · 연출 — 아니면 그 사람은 바닐라 몸을 봄)
+            boolean rigShown = !self || (entity instanceof ServerPlayer owner && VanillaRig.ownRigShown(owner));
+            Matrix4f[] rf = s == 1F && rigShown ? VanillaRig.frames(entity) : null;
+            Matrix4f bodyR = rf != null ? rf[0] : body;
+            Matrix4f headR = rf != null ? rf[1] : head;
+            // 태운 표시 (사본): 엔티티 자리가 사람 키 (탄 자리 — 웅크리면 1.5) 라 발 기준 틀에서 그만큼 내림
+            Matrix4f lift = self ? new Matrix4f().translation(0, -entity.getBbHeight(), 0) : null;
+            Matrix4f bodyF = lift != null ? new Matrix4f(lift).mul(bodyR) : bodyR;
+            Matrix4f headF = lift != null ? new Matrix4f(lift).mul(headR) : headR;
             double speed = Math.max(0, Math.min(1, entity.walkAnimation.speed()));
             float ageTicks = entity.tickCount;
             Map<Rig, Matrix4f[]> worlds = new HashMap<>();

@@ -176,14 +176,55 @@ public final class Vfx {
      * (주인이 1인칭이면 숨김)
      */
     public static Fx at(ServerLevel level, Vec3 at, int life, Predicate<ServerPlayer> viewers) {
+        return make(level, at, life, viewers, null);
+    }
+
+    private static Fx make(ServerLevel level, Vec3 at, int life, Predicate<ServerPlayer> viewers, ServerPlayer wornBy) {
         Fx fx = new Fx(level, at, life);
         fx.viewers = viewers;
+        if (wornBy != null) {
+            fx.wornBy = wornBy;
+            fx.self = new SelfCopy(wornBy);
+        }
         if (ACTIVE.size() >= MAX_FX) ACTIVE.get(0).end();
         ACTIVE.add(fx);
         ChunkAttachment.ofTicking(fx, level, at);
+        if (fx.self != null) fx.self.attach();
         fxMade++;
         return fx;
     }
+
+    /**
+     * 2026-12-27 쓴 사람 몸에 붙는 효과 (등 뒤 날개 · 머리 위 왕관 — 사용자 "꾸미기 날개나 워록 날개 왕관이 3인칭으로 봤을때 안 보임 · 다른 사람은 보이는데 본인이 안
+     * 보임"): 서버는 모드 없는 클라이언트의 시점을 몰라 늘 1인칭으로 여겨, 눈이 날개 상자 안이면 눈 거름이 날개를 거두고 왕관은 주인에게 아예 보내지 않았음. 이제 주인이 모드
+     * 없는 클라이언트면 소품 · 조각 물체마다 주인에게만 사본 ({@link SelfCopy} — 표시한 그림: 리소스 팩 셰이더가 카메라 3.2칸 안의 칸을 버려 1인칭은 숨고 3인칭 · 연출
+     * 카메라는 보임 · 주인에게 태워 그 사람 화면의 몸에 딱 붙음) 을 보내고 원본은 주인에게 보내지 않음. 다른 사람에게는 그대로. 모드 클라이언트 (시점을 앎) 는 예전처럼 —
+     * hideFirst 면 1인칭인 주인에게 효과 전체를 보내지 않음 (조각 물체는 눈 거름이 없어서), 아니면 눈 거름. 소품 · 조각 물체의 자리는 몸 기준점 ({@link Fx#ref} — 없으면
+     * 주인 발) 에서 잼
+     */
+    public static Fx worn(ServerLevel level, Vec3 at, int life, ServerPlayer owner, boolean hideFirst) {
+        if (owner == null) return at(level, at, life);
+        if (mmorpg.fabric.vanilla.VanillaClients.isVanilla(owner)) return make(level, at, life, null, owner);
+        int id = owner.getId();
+        return make(level, at, life, hideFirst ? p -> !(p.getId() == id && !PBridge.thirdPersonOf(p)) : null, null);
+    }
+
+    /** 2026-12-27 몸에 붙는 효과의 모델 (팩을 만들 때 SelfRig 가 표시한 사본을 만듦 — 워록 피의 날개 · 피의 왕관 조각): 아이템 정의 id */
+    public static java.util.Set<String> wornModels() {
+        java.util.Set<String> out = new java.util.TreeSet<>(WORN_ITEMS);
+        for (String sh : WORN_SHAPES) {
+            try {
+                for (ShapePart p : shape(sh).parts()) out.add(p.model());
+            } catch (RuntimeException e) {
+                Mmorpg.LOG.warn("[vfx] worn shape {}: {}", sh, e.toString());
+            }
+        }
+        return out;
+    }
+
+    /** 몸에 붙는 효과의 소품 (아이템 정의) · 조각 물체 (vfx_shapes.json) — {@link #worn} 으로 띄우는 것은 여기 있어야 주인에게 사본이 감 */
+    static final List<String> WORN_ITEMS = List.of("rpg:vfx/blood_wing");
+    static final List<String> WORN_SHAPES = List.of("blood_crown");
 
     /** 0 ~ 1 색 → RGB 정수 */
     public static int rgb(double[] c) {
@@ -235,6 +276,10 @@ public final class Vfx {
         final List<Sprite> sprites = new ArrayList<>();
         /** 이 사람에게는 보이지 않음 (예: 쓴 사람의 눈앞을 덮는 그림 — null 이면 모두) */
         Predicate<ServerPlayer> viewers;
+        /** 2026-12-27 몸에 붙은 효과 ({@link Vfx#worn}): 주인 (모드 없는 클라이언트) · 주인 화면의 사본 (태운 표시) · 이 틱의 몸 기준점 ({@link #ref}) */
+        ServerPlayer wornBy;
+        SelfCopy self;
+        Vec3 ref;
 
         private record Job(int from, int to, int step, IntConsumer fn) {}
 
@@ -354,11 +399,32 @@ public final class Vfx {
             return this;
         }
 
+        /**
+         * 2026-12-27 몸에 붙은 효과 ({@link Vfx#worn}) 의 몸 기준점: 이 틱에 소품 · 조각 물체를 옮길 때 자리를 잰 몸의 점 (보통 주인 발 — 앞질러 옮기면 앞지른 점). 주인 사본은
+         * 이 점에서 떨어진 만큼을 그 사람 화면의 몸에 붙여 그림 (앞지름 없이). 틱이 끝나면 지움 (없으면 주인 발)
+         */
+        public Fx ref(Vec3 body) {
+            this.ref = body;
+            return this;
+        }
+
+        /** 주인 사본이 있는 효과의 주인 엔티티 번호 (없으면 -1) */
+        int selfId() {
+            return self != null ? wornBy.getId() : -1;
+        }
+
+        /** 주인 사본의 자리 (탄 자리 기준 — 세상 자리 at 에서 몸 기준점과 사람 키를 뺌) */
+        Vector3f selfOffset(Vec3 at) {
+            Vec3 r = ref != null ? ref : wornBy.position();
+            return new Vector3f((float) (at.x - r.x), (float) (at.y - r.y - wornBy.getBbHeight()), (float) (at.z - r.z));
+        }
+
         public void end() {
             if (ended) return;
             ended = true;
             ACTIVE.remove(this);
             destroy();
+            if (self != null) self.destroy();
         }
 
         @Override
@@ -376,12 +442,14 @@ public final class Vfx {
          */
         private void eyeCull() {
             if (viewers instanceof FirstPerson) return;
+            int mine = selfId();
             for (ServerPlayer p : level.players()) {
                 Vec3 eye = p.getEyePosition();
                 boolean fp = eye.distanceToSqr(origin) < 48 * 48 && !PBridge.thirdPersonOf(p);
                 Vec3 look = fp ? p.getViewVector(1F) : null;
                 for (Prop pr : props) {
                     if (pr.removed) continue;
+                    if (p.getId() == mine) continue; // 2026-12-27 주인에게는 원본을 보내지 않음 (사본은 셰이더가 1인칭에서 버림)
                     boolean was = pr.eyeOff.contains(p.getId());
                     boolean in = fp && (pr.contains(eye, EYE_MARGIN) || pr.coverage(eye, look) >= (was ? 0.55 : 0.7));
                     if (in != was) eyeShow(pr.e, pr.eyeOff, p, !in);
@@ -458,6 +526,7 @@ public final class Vfx {
             jobs.removeIf(j -> j.to < t);
             for (Sprite s : sprites) s.tick(t);
             age++;
+            ref = null;
         }
     }
 
@@ -480,6 +549,8 @@ public final class Vfx {
         final String model;
         /** 2026-11-17 1인칭 눈 거름으로 이 소품을 거둔 사람 (id — Fx.eyeCull) */
         final java.util.Set<Integer> eyeOff = new java.util.HashSet<>();
+        /** 2026-12-27 주인 화면의 사본 (몸에 붙은 효과 — {@link Vfx#worn}, 표시한 그림이 없으면 null) */
+        final ItemDisplayElement me;
 
         Prop(Fx fx, String itemModel, Vec3 at) {
             this.fx = fx;
@@ -487,7 +558,10 @@ public final class Vfx {
             ItemStack stack = new ItemStack(Items.PAPER);
             stack.set(DataComponents.ITEM_MODEL, Identifier.parse(itemModel));
             this.e = new ItemDisplayElement(stack);
-            e.setVisibilityPredicate(pl -> !eyeOff.contains(pl.getId()));
+            int mine = fx.selfId();
+            if (mine < 0) e.setVisibilityPredicate(pl -> !eyeOff.contains(pl.getId()));
+            else e.setVisibilityPredicate(pl -> pl.getId() != mine && !eyeOff.contains(pl.getId()));
+            this.me = fx.self != null ? fx.self.copy(stack) : null;
             e.setItemDisplayContext(ItemDisplayContext.NONE);
             e.setViewRange(1.5F);
             e.setShadowRadius(0F);
@@ -503,6 +577,7 @@ public final class Vfx {
             if (shown) return;
             shown = true;
             fx.addElement(e);
+            if (me != null) fx.self.show(me);
         }
 
         /**
@@ -515,6 +590,7 @@ public final class Vfx {
             ItemStack stack = e.getItem().copy();
             stack.set(DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(List.of(), List.of(), List.of(), c));
             e.setItem(stack);
+            if (me != null) me.setItem(mmorpg.fabric.vanilla.SelfRig.mark(stack));
             return this;
         }
 
@@ -528,11 +604,13 @@ public final class Vfx {
         /** 늘 밝게 (밤 · 그늘에서도 — 빛나는 날) */
         public Prop bright() {
             e.setBrightness(Brightness.FULL_BRIGHT);
+            if (me != null) me.setBrightness(Brightness.FULL_BRIGHT);
             return this;
         }
 
         public Prop light(int block, int sky) {
             e.setBrightness(new Brightness(block, sky));
+            if (me != null) me.setBrightness(new Brightness(block, sky));
             return this;
         }
 
@@ -574,8 +652,10 @@ public final class Vfx {
                     if (r != null) rot = new Quaternionf(r);
                     if (s > 0) scale = (float) s;
                     e.setInterpolationDuration(ticks);
+                    if (me != null) me.setInterpolationDuration(ticks);
                     apply();
                     e.startInterpolationIfDirty();
+                    if (me != null) me.startInterpolationIfDirty();
                 }
                 return this;
             }
@@ -587,8 +667,10 @@ public final class Vfx {
             if (r != null) rot = new Quaternionf(r);
             if (s > 0) scale = (float) s;
             e.setInterpolationDuration(Math.max(0, ticks));
+            if (me != null) me.setInterpolationDuration(Math.max(0, ticks));
             apply();
             e.startInterpolationIfDirty();
+            if (me != null) me.startInterpolationIfDirty();
             fx.eyeCheck();
             return this;
         }
@@ -611,8 +693,10 @@ public final class Vfx {
             if (removed) return this;
             scale3 = new Vector3f((float) sx, (float) sy, (float) sz);
             e.setInterpolationDuration(Math.max(0, ticks));
+            if (me != null) me.setInterpolationDuration(Math.max(0, ticks));
             apply();
             e.startInterpolationIfDirty();
+            if (me != null) me.startInterpolationIfDirty();
             return this;
         }
 
@@ -625,12 +709,20 @@ public final class Vfx {
             e.setLeftRotation(rot);
             e.setScale(sc);
             e.setRightRotation(ITEM_Y_FLIP ? new Quaternionf().rotateY((float) Math.PI) : new Quaternionf());
+            if (me != null) {
+                // 주인 사본 (탄 표시): 엔티티 자리가 그 사람 화면의 몸 (탄 자리) — 세상 자리 대신 몸 기준점에서 떨어진 만큼을 변환에 더함
+                me.setTranslation(new Vector3f(tr).add(fx.selfOffset(pos)));
+                me.setLeftRotation(new Quaternionf(rot));
+                me.setScale(new Vector3f(sc));
+                me.setRightRotation(ITEM_Y_FLIP ? new Quaternionf().rotateY((float) Math.PI) : new Quaternionf());
+            }
         }
 
         public void remove() {
             if (removed) return;
             removed = true;
             fx.removeElement(e);
+            if (me != null) fx.self.removeElement(me);
         }
 
         /**
@@ -897,6 +989,8 @@ public final class Vfx {
         final Fx fx;
         final ShapeDef def;
         final List<ItemDisplayElement> els = new ArrayList<>();
+        /** 2026-12-27 주인 화면의 사본 (몸에 붙은 효과 — {@link Vfx#worn}): 조각마다 (표시한 그림이 없으면 그 칸 null) · 몸에 붙은 효과가 아니면 빈 목록 */
+        final List<ItemDisplayElement> mes = new ArrayList<>();
         Vec3 pos;
         Quaternionf rot = new Quaternionf();
         float scale = 1F;
@@ -907,10 +1001,15 @@ public final class Vfx {
             this.fx = fx;
             this.def = def;
             this.pos = at;
+            int mine = fx.selfId();
             for (ShapePart p : def.parts()) {
                 ItemStack stack = new ItemStack(Items.PAPER);
                 stack.set(DataComponents.ITEM_MODEL, Identifier.parse(p.model()));
                 ItemDisplayElement e = new ItemDisplayElement(stack);
+                if (mine >= 0) {
+                    e.setVisibilityPredicate(pl -> pl.getId() != mine);
+                    mes.add(fx.self.copy(stack));
+                }
                 e.setItemDisplayContext(ItemDisplayContext.NONE);
                 e.setViewRange(1.5F);
                 e.setShadowRadius(0F);
@@ -925,22 +1024,27 @@ public final class Vfx {
             if (shown || removed) return;
             shown = true;
             for (ItemDisplayElement e : els) fx.addElement(e);
+            for (ItemDisplayElement m : mes) if (m != null) fx.self.show(m);
         }
 
         /** 물들임 (기운 조각 — 0 = 빛, 1 = 속빛) */
         public Group tint(double[]... colors) {
             List<Integer> c = new ArrayList<>();
             for (double[] col : colors) c.add(rgb(col));
-            for (ItemDisplayElement e : els) {
+            for (int i = 0; i < els.size(); i++) {
+                ItemDisplayElement e = els.get(i);
                 ItemStack stack = e.getItem().copy();
                 stack.set(DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(List.of(), List.of(), List.of(), c));
                 e.setItem(stack);
+                ItemDisplayElement m = mes.isEmpty() ? null : mes.get(i);
+                if (m != null) m.setItem(mmorpg.fabric.vanilla.SelfRig.mark(stack));
             }
             return this;
         }
 
         public Group bright() {
             for (ItemDisplayElement e : els) e.setBrightness(Brightness.FULL_BRIGHT);
+            for (ItemDisplayElement m : mes) if (m != null) m.setBrightness(Brightness.FULL_BRIGHT);
             return this;
         }
 
@@ -977,8 +1081,10 @@ public final class Vfx {
             if (r != null) rot = new Quaternionf(r);
             if (s > 0) scale = (float) s;
             for (ItemDisplayElement e : els) e.setInterpolationDuration(t);
+            for (ItemDisplayElement m : mes) if (m != null) m.setInterpolationDuration(t);
             apply();
             for (ItemDisplayElement e : els) e.startInterpolationIfDirty();
+            for (ItemDisplayElement m : mes) if (m != null) m.startInterpolationIfDirty();
             return this;
         }
 
@@ -996,15 +1102,28 @@ public final class Vfx {
 
         private void apply() {
             Quaternionf flip = ITEM_Y_FLIP ? new Quaternionf().rotateY((float) Math.PI) : new Quaternionf();
+            Vector3f mineOff = mes.isEmpty() ? null : fx.selfOffset(pos);
             for (int i = 0; i < els.size(); i++) {
                 ShapePart p = def.parts().get(i);
                 ItemDisplayElement e = els.get(i);
                 Vector3f o = new Vector3f(p.c()).sub(def.grip()).div(16F).mul(scale);
-                e.setTranslation(rot.transform(o, new Vector3f()));
-                e.setLeftRotation(new Quaternionf(rot).mul(p.q()));
+                Vector3f tr = rot.transform(o, new Vector3f());
+                Quaternionf left = new Quaternionf(rot).mul(p.q());
                 Vector3f sz = p.tip() ? new Vector3f(p.s().x / 2F / WIDE, p.s().y / DIAG, p.s().z / 2F / WIDE) : new Vector3f(p.s());
-                e.setScale(sz.div(16F).mul(scale));
-                e.setRightRotation(p.tip() ? new Quaternionf(TIP_UP).mul(flip) : new Quaternionf(flip));
+                sz.div(16F).mul(scale);
+                Quaternionf right = p.tip() ? new Quaternionf(TIP_UP).mul(flip) : new Quaternionf(flip);
+                e.setTranslation(tr);
+                e.setLeftRotation(left);
+                e.setScale(sz);
+                e.setRightRotation(right);
+                ItemDisplayElement m = mes.isEmpty() ? null : mes.get(i);
+                if (m != null) {
+                    // 주인 사본 (탄 표시): 몸 기준점에서 떨어진 만큼을 더함 (Prop.apply 와 같음)
+                    m.setTranslation(new Vector3f(tr).add(mineOff));
+                    m.setLeftRotation(new Quaternionf(left));
+                    m.setScale(new Vector3f(sz));
+                    m.setRightRotation(new Quaternionf(right));
+                }
             }
         }
 
@@ -1012,8 +1131,76 @@ public final class Vfx {
             if (removed) return;
             removed = true;
             if (shown) for (ItemDisplayElement e : els) fx.removeElement(e);
+            if (shown) for (ItemDisplayElement m : mes) if (m != null) fx.self.removeElement(m);
         }
     }
+
+    // ------------------------------------------------------------ 2026-12-27 몸에 붙은 효과의 주인 사본
+
+    /**
+     * 몸에 붙은 효과 ({@link Vfx#worn}) 의 주인 화면 사본: 소품 · 조각마다 표시한 그림 (SelfRig — 리소스 팩 셰이더가 카메라 3.2칸 안의 칸을 버림: 1인칭은 숨고 3인칭 · 연출
+     * 카메라는 보임) 을 주인에게 태운 표시 (passenger — VanillaRig.Mirror 와 같음: 세상 자리로 옮기는 원본은 주인 화면에서 한 핑만큼 몸 뒤로 처지지만, 태운 표시는 그 사람
+     * 화면의 몸을 따라감) 로. 자리 · 회전 · 크기는 원본과 같은 때에 변환으로 (몸 기준점에서 떨어진 만큼 — Fx.selfOffset). 주인 연결에만 보냄. 새 사본은 태우는 패킷 (1 · 2틱
+     * 뒤) 을 받은 뒤 3틱에 보이게 (태우기 전에는 주인 발에 그려짐)
+     */
+    static final class SelfCopy extends ElementHolder {
+        final ServerPlayer owner;
+        private final List<ItemDisplayElement> waiting = new ArrayList<>();
+        private int wait;
+
+        SelfCopy(ServerPlayer owner) {
+            this.owner = owner;
+        }
+
+        /** 원본 그림 (아이템 모델 종이) 의 사본 — 아직 띄우지 않음 ({@link #show}). 이 모델의 표시한 그림이 팩에 없으면 null */
+        ItemDisplayElement copy(ItemStack original) {
+            Identifier model = original.get(DataComponents.ITEM_MODEL);
+            if (!mmorpg.fabric.vanilla.SelfRig.has(model)) return null;
+            ItemDisplayElement e = new ItemDisplayElement(mmorpg.fabric.vanilla.SelfRig.mark(original));
+            e.setItemDisplayContext(ItemDisplayContext.NONE);
+            e.setDisplaySize(0F, 0F); // 가려짐 판정 없음 (표시 엔티티 자리 = 머리 위)
+            e.setShadowRadius(0F);
+            e.setViewRange(0F);
+            e.ignorePositionUpdates();
+            return e;
+        }
+
+        void show(ItemDisplayElement e) {
+            addPassengerElement(e);
+            waiting.add(e);
+            wait = 0;
+        }
+
+        /** 주인에게 붙이고 주인에게 보냄 (Polymer 는 엔티티를 보는 사람에게만 붙임 — 자기 자신은 그 목록에 없음) */
+        void attach() {
+            eu.pb4.polymer.virtualentity.api.attachment.EntityAttachment.ofTicking(this, owner);
+            startWatching(owner.connection);
+        }
+
+        @Override
+        public boolean startWatching(net.minecraft.server.network.ServerGamePacketListenerImpl c) {
+            if (c.getPlayer() != owner) return false;
+            return super.startWatching(c);
+        }
+
+        @Override
+        protected void onTick() {
+            if (waiting.isEmpty()) return;
+            wait++;
+            if (wait <= 2) {
+                if (!owner.isRemoved() && getWatchingPlayers().contains(owner.connection)) {
+                    owner.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPassengersPacket(owner));
+                }
+                return;
+            }
+            for (ItemDisplayElement e : waiting) e.setViewRange(1.5F);
+            waiting.clear();
+            copiesShown++;
+        }
+    }
+
+    /** 시험: 주인 사본을 보이게 한 번 수 */
+    public static int copiesShown;
 
     // ------------------------------------------------------------ 2D 그림
 

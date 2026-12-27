@@ -1903,6 +1903,13 @@ final class VanillaProbe {
                 next(p, 180, 15);
             }
             case 180 -> {
+                // 2026-12-27 사용자 "꾸미기 날개 … 3인칭으로 봤을때 안 보임 — 다른 사람은 보이는데 본인이 안 보임": 내 화면에도 등 장식 사본 (표시한 그림 · 태운 표시) —
+                // 3인칭 사진에 내 천사 날개가 보여야 함 (1인칭은 셰이더가 버림)
+                String mine = VanillaCosmetics.selfHolderInfo(p);
+                log("own back copy " + mine);
+                check("own wings ride me as a marked copy", mine.startsWith("bones ") && !mine.startsWith("bones 0") && mine.contains("watchers 1")
+                        && mine.contains("revealed true"));
+                say(p, "ents");
                 say(p, "shot 21c_self_back");
                 say(p, "cam first");
                 next(p, 181, 15);

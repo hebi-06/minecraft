@@ -252,6 +252,15 @@ public final class VanillaRig {
         return SELF.contains(sp.getUUID());
     }
 
+    /**
+     * 2026-12-27 그 사람 화면에 뼈 몸이 보이는지 (내 모션 보기 · 연출 — 그 밖에는 그 사람이 바닐라 몸을 봄): 내 등 장식 사본 (VanillaCosmetics.CosmeticHolder self)
+     * 이 뼈 몸의 몸통을 따라갈지
+     */
+    static boolean ownRigShown(ServerPlayer sp) {
+        Rig r = RIGS.get(sp.getUUID());
+        return r != null && r.revealed && (CINEMA.contains(sp.getUUID()) || SELF.contains(sp.getUUID()));
+    }
+
     /** 뼈 몸을 쓸 수 있는 몸 상태 (누움 · 헤엄 · 겉날개 · 탄 것 · 관전 · 변신 아님) */
     private static boolean usable(ServerPlayer sp) {
         return sp.isAlive() && !sp.isSpectator() && !sp.isSleeping() && !sp.isSwimming() && !sp.isFallFlying() && !sp.isPassenger()

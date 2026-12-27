@@ -192,6 +192,38 @@ public final class RpgCosmeticTests {
         RpgGearTests.done(h, sp);
     }
 
+    /**
+     * 2026-12-27 내 화면 사본의 표시 (사용자 "꾸미기 날개나 워록 날개 왕관이 3인칭으로 봤을때 안 보임 — 다른 사람은 보이는데 본인이 안 보임"): SelfRig.markPixel 이 보이는
+     * 칸마다 item.fsh 의 rpgSelfNear 표시를 닮 (불투명 → 알파 254 · 반투명 → 알파 아래 세 비트 001 · RGB 아래 세 비트 011 · 100 · 101) · 색 · 알파는 4 안으로만 바뀜 ·
+     * 투명한 칸은 그대로. 몸에 붙는 스킬 효과의 모델 목록 (피의 날개 · 피의 왕관 조각 — 팩에 사본을 만듦)
+     */
+    @GameTest(environment = ENV, maxTicks = 20)
+    public void selfMarks(GameTestHelper h) {
+        int[] alphas = {1, 2, 4, 5, 9, 60, 128, 200, 249, 250, 251, 252, 253, 254, 255};
+        int[] chans = {0, 1, 3, 4, 7, 8, 100, 127, 128, 200, 251, 252, 253, 254, 255};
+        for (int a : alphas) {
+            for (int r : chans) {
+                for (int g : chans) {
+                    int b = (r * 7 + g) & 255;
+                    int c = a << 24 | r << 16 | g << 8 | b;
+                    int m = mmorpg.fabric.vanilla.SelfRig.markPixel(c);
+                    int ma = m >>> 24;
+                    int mr = m >> 16 & 255;
+                    int mg = m >> 8 & 255;
+                    int mb = m & 255;
+                    boolean alphaMark = ma == 254 || (ma < 254 && (ma & 7) == 1);
+                    h.assertTrue(alphaMark && (mr & 7) == 3 && (mg & 7) == 4 && (mb & 7) == 5, "marked " + Integer.toHexString(c) + " -> " + Integer.toHexString(m));
+                    h.assertTrue(ma > 0 && Math.abs(ma - a) <= 4 && Math.abs(mr - r) <= 4 && Math.abs(mg - g) <= 4 && Math.abs(mb - b) <= 4,
+                            "close " + Integer.toHexString(c) + " -> " + Integer.toHexString(m));
+                }
+            }
+        }
+        h.assertTrue(mmorpg.fabric.vanilla.SelfRig.markPixel(0x00123456) == 0x00123456, "transparent texel untouched");
+        Set<String> worn = mmorpg.fabric.vfx.Vfx.wornModels();
+        h.assertTrue(worn.contains("rpg:vfx/blood_wing") && worn.stream().anyMatch(x -> x.startsWith("rpg:vfx/shard_crown")), "worn models " + worn);
+        h.succeed();
+    }
+
     @GameTest(environment = ENV, maxTicks = 20)
     public void adminAndHooks(GameTestHelper h) {
         ServerPlayer sp = player(h, 0);

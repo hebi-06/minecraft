@@ -26,8 +26,12 @@ import net.minecraft.world.item.ItemStack;
  * 불투명한 칸의 알파 254 · RGB 아래 세 비트 101 (색은 2% 안으로만 바뀜). 리소스 팩 셰이더 (shaders/core/item.fsh) 가 카메라 3.2칸 안의 표시한 칸을 버림 —
  * 1인칭은 몸이 카메라를 둘러싸 사라지고, 3인칭 (카메라가 약 4칸 뒤) 은 그대로 보임. 다른 사람이 보는 뼈 몸 · 다른 모든 아이템은 그림 그대로.
  * <p>팩을 만들 때 (VanillaPack) 정의 · 모델 · 그림 사본을 rpg:self/… · rpg:item/self/… 로 만들고, 서버는 내 화면의 아이템 모델만 그 정의로 바꿈 ({@link #mark}).
+ * <p>2026-12-27 (사용자 "꾸미기 날개나 워록 날개 왕관이 3인칭으로 봤을때 안 보임 — 다른 사람은 보이는데 본인이 안 보임"): 내 등 장식 (VanillaCosmetics — 그 사람에게
+ * 태운 사본) · 몸에 붙는 스킬 효과 (Vfx.worn — 워록 피의 날개 · 피의 왕관) 도 같은 사본. 반투명한 칸 (빛나는 날개 · 왕관 결정) 도 표시하고, 표시를 섞은 비트로 바꿈
+ * (RGB 아래 세 비트 011 · 100 · 101 — 예전 101 · 101 · 101 은 잿빛 팔레트에 흔해 우리 그림 1,880칸 · 반투명 9만 칸이 우연히 맞았음 → 섞은 비트는 221 · 202칸):
+ * 불투명한 칸은 알파 254, 반투명한 칸 (알파 1 ~ 253) 은 알파 아래 세 비트 001 (색 · 알파는 4 안으로만 바뀜)
  */
-final class SelfRig {
+public final class SelfRig {
     private SelfRig() {}
 
     /** 아이템 모델 (정의) → 내 화면용 정의 */
@@ -39,7 +43,7 @@ final class SelfRig {
     static int textures;
 
     /** 내 화면용 아이템 (표시한 그림의 정의 — 없으면 그대로) */
-    static ItemStack mark(ItemStack st) {
+    public static ItemStack mark(ItemStack st) {
         if (st == null || st.isEmpty()) return st;
         Identifier m = st.get(DataComponents.ITEM_MODEL);
         Identifier s = m == null ? null : SELF.get(m);
@@ -50,8 +54,8 @@ final class SelfRig {
     }
 
     /** 이 아이템 모델에 내 화면용 정의가 있는지 */
-    static boolean has(Identifier itemModel) {
-        return SELF.containsKey(itemModel);
+    public static boolean has(Identifier itemModel) {
+        return itemModel != null && SELF.containsKey(itemModel);
     }
 
     // ------------------------------------------------------------ 팩
@@ -99,6 +103,13 @@ final class SelfRig {
         }
         // 머리 장식 (rpg:vcos/<모델>)
         for (Identifier h : VanillaCosmetics.headItems()) if (Mmorpg.NS.equals(h.getNamespace())) definition(job, h.getPath());
+        // 2026-12-27 등 장식의 뼈 · 빛 겹 (rpg:vcos/<장식>/<뼈> — 내 화면에 태운 사본, VanillaCosmetics.CosmeticHolder self)
+        for (Identifier b : VanillaCosmetics.backItems()) if (Mmorpg.NS.equals(b.getNamespace())) definition(job, b.getPath());
+        // 2026-12-27 몸에 붙는 스킬 효과 (Vfx.worn — 워록 피의 날개 · 피의 왕관 조각)
+        for (String m : mmorpg.fabric.vfx.Vfx.wornModels()) {
+            Identifier id = Identifier.tryParse(m);
+            if (id != null && Mmorpg.NS.equals(id.getNamespace())) definition(job, id.getPath());
+        }
         Mmorpg.LOG.info("[vanilla] self rig (first-person hidden): {} definitions, {} models, {} textures in {} ms", definitions, models, textures,
                 (System.nanoTime() - t0) / 1_000_000);
     }
@@ -172,7 +183,10 @@ final class SelfRig {
         return selfId;
     }
 
-    /** 그림 rpg:&lt;p&gt; 의 표시한 사본 rpg:item/self/&lt;p 의 item/ 뒤&gt; (불투명 칸 알파 254 · RGB 아래 세 비트 101) — 우리 그림이 아니면 null */
+    /**
+     * 그림 rpg:&lt;p&gt; 의 표시한 사본 rpg:item/self/&lt;p 의 item/ 뒤&gt; — 보이는 칸마다 RGB 아래 세 비트 011 · 100 · 101, 알파는 불투명이면 254 · 반투명이면 아래 세
+     * 비트 001 ({@link #markPixel} — item.fsh 의 rpgSelfNear 와 같은 표시). 우리 그림이 아니면 null
+     */
     private static String markTexture(Job job, String texId) {
         Identifier id = Identifier.tryParse(texId.contains(":") ? texId : "minecraft:" + texId);
         if (id == null || !Mmorpg.NS.equals(id.getNamespace())) return null;
@@ -186,16 +200,7 @@ final class SelfRig {
             if (img == null) return null;
             BufferedImage m = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_ARGB);
             for (int y = 0; y < img.getHeight(); y++) {
-                for (int x = 0; x < img.getWidth(); x++) {
-                    int c = img.getRGB(x, y);
-                    if ((c >>> 24) == 255) {
-                        int r = (c >> 16) & 0xF8 | 5;
-                        int g = (c >> 8) & 0xF8 | 5;
-                        int b = c & 0xF8 | 5;
-                        c = 254 << 24 | r << 16 | g << 8 | b;
-                    }
-                    m.setRGB(x, y, c);
-                }
+                for (int x = 0; x < img.getWidth(); x++) m.setRGB(x, y, markPixel(img.getRGB(x, y)));
             }
             ByteArrayOutputStream bo = new ByteArrayOutputStream();
             ImageIO.write(m, "png", bo);
@@ -209,5 +214,27 @@ final class SelfRig {
         job.textures.add(out);
         textures++;
         return out;
+    }
+
+    /**
+     * 2026-12-27 칸 하나의 표시 (ARGB): 보이는 칸 (알파 1 이상) 의 RGB 아래 세 비트를 011 · 100 · 101 로 (가장 가까운 값 — 4 안), 알파는 252 이상이면 254 (불투명 표시),
+     * 그 밖은 아래 세 비트 001 인 가장 가까운 값 (1 ~ 249). 투명한 칸 (알파 0) 은 그대로. item.fsh 의 rpgSelfNear 와 같은 표시
+     */
+    public static int markPixel(int c) {
+        int a = c >>> 24;
+        if (a == 0) return c;
+        int na = a >= 252 ? 254 : Math.min(249, Math.round((a - 1) / 8F) * 8 + 1);
+        int r = nearLow((c >> 16) & 255, 3);
+        int g = nearLow((c >> 8) & 255, 4);
+        int b = nearLow(c & 255, 5);
+        return na << 24 | r << 16 | g << 8 | b;
+    }
+
+    /** 0 ~ 255 의 v 에 가장 가까운, 아래 세 비트가 low 인 값 */
+    static int nearLow(int v, int low) {
+        int best = (v & 0xF8) | low;
+        if (best - 8 >= 0 && Math.abs(best - 8 - v) < Math.abs(best - v)) best -= 8;
+        else if (best + 8 <= 255 && Math.abs(best + 8 - v) < Math.abs(best - v)) best += 8;
+        return best;
     }
 }

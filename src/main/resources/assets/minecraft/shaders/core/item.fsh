@@ -25,19 +25,22 @@ layout(location = 4) in vec4 overlayColor;
 #endif
 layout(location = 5) in vec2 texCoord0;
 // RPG BEGIN self rig (2026-12-23, user: "in first person I can see Steve doing the motion")
-// The server cannot know whether a vanilla client is in first or third person. The player's own motion body
-// (bone items, weapon, prop and hat riding the player - "my motion view") is sent only to that player, drawn
-// with marked copies of its textures: every opaque texel has alpha 254 and the low three bits of red, green
-// and blue set to 101. Marked texels are dropped within RPG_SELF_NEAR blocks of the camera: in first person
-// the body sits around the camera and disappears, in third person the camera is about four blocks away and
-// the body is drawn. Unmarked art keeps every texel (antialiased art often has alpha 254, so the colour bits
-// are part of the mark).
+// The server cannot know whether a vanilla client is in first or third person. Things sent only to their owner
+// (the motion body riding the player - "my motion view", the player's own back decoration, wings and crown
+// worn by a skill) are drawn with marked copies of their textures. Marked texels are dropped within
+// RPG_SELF_NEAR blocks of the camera: in first person they sit around the camera and disappear, in third person
+// the camera is about four blocks away and they are drawn. Unmarked art keeps every texel.
+// 2026-12-27 (user: "my own wings and crown are not visible in third person"): translucent texels are marked
+// too (glowing wings, crown crystals), and the mark moved to mixed colour bits because plain 101 in every
+// channel was common in grey palettes. Mark: the low three bits of red, green and blue are 011, 100, 101, and
+// alpha is 254 (opaque texels) or has the low three bits 001 (translucent texels, alpha below 254).
 layout(location = 7) in float rpgCamDist;
 #define RPG_SELF_NEAR 3.2
 bool rpgSelfNear(vec4 c) {
     if (rpgCamDist >= RPG_SELF_NEAR) return false;
     ivec4 v = ivec4(round(c * 255.0));
-    return v.a == 254 && (v.r & 7) == 5 && (v.g & 7) == 5 && (v.b & 7) == 5;
+    bool alphaMark = v.a == 254 || (v.a < 254 && (v.a & 7) == 1);
+    return alphaMark && (v.r & 7) == 3 && (v.g & 7) == 4 && (v.b & 7) == 5;
 }
 // RPG END
 #ifdef GLINT

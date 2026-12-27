@@ -15,7 +15,6 @@ import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.Opt;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.V;
-import mmorpg.fabric.vfx.PBridge;
 import mmorpg.fabric.vfx.Vfx;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -610,7 +609,9 @@ final class WarlockSkills {
 
     /**
      * 등 뒤 3D 피의 날개 한 쌍 (LightWings 와 같은 셈 — ArrowFx.wingPose): 접힌 채 날개 뿌리 (어깨 뒤 1.36칸) 에서 솟아 open 틱에 펼쳐짐 → 틱마다 몸을 따라옴 (앞질러
-     * 옮김) · 28틱마다 천천히 날갯짓 · 피의 창세록 동안 1.2배 → 끝나거나 죽으면 위로 접히며 작아져 핏방울로 흩어짐
+     * 옮김) · 28틱마다 천천히 날갯짓 · 피의 창세록 동안 1.2배 → 끝나거나 죽으면 위로 접히며 작아져 핏방울로 흩어짐.
+     * 2026-12-27 몸에 붙은 효과 (Vfx.worn — 사용자 "워록 날개 왕관이 3인칭으로 봤을때 안 보임 · 다른 사람은 보이는데 본인이 안 보임"): 눈이 날개 상자 안이라 눈 거름이 쓴
+     * 사람에게서 날개를 늘 거뒀음 → 쓴 사람에게는 표시한 사본 (1인칭은 셰이더가 숨기고 3인칭은 보임 · 그 사람 화면의 몸에 태움). 몸 기준점 = 앞지른 점 (사본은 앞지르지 않음)
      */
     static final class Wings {
         final ServerPlayer sp;
@@ -627,7 +628,7 @@ final class WarlockSkills {
             this.sp = sp;
             this.life = life;
             this.total = total;
-            this.fx = RuneProps.fx(sp.level(), sp.position(), total + 30);
+            this.fx = Vfx.worn(sp.level(), sp.position(), total + 30, sp, false);
             this.ws = RuneProps.scaleFor(2.4, WING_SPAN);
             Vec3 c0 = sp.position();
             Vec3 f0 = Kit.facingOf(sp);
@@ -661,6 +662,7 @@ final class WarlockSkills {
                 fold(cc, f, t);
                 return;
             }
+            fx.ref(cc);
             double k = RuneSwords.ease(Math.min(1, t / (double) open), "out");
             double ph = 2 * Math.PI * (t % 28) / 28.0;
             double flap = -40 * (1 - k) + (10 - 16 * Math.cos(ph)) * k;
@@ -676,6 +678,7 @@ final class WarlockSkills {
             done = true;
             if (WINGS.get(sp.getUUID()) == this) WINGS.remove(sp.getUUID());
             ServerLevel lv = fx.level();
+            fx.ref(cc);
             for (int i = 0; i < 2; i++) {
                 ArrowFx.WingPose p = pose(cc, f, i, 70, 55);
                 w[i].to(V.up(p.at(), 0.4), p.rot(), ws * 0.1, 6);
@@ -1020,7 +1023,10 @@ final class WarlockSkills {
             if (t % 3 == 0) JobFx.soulFly(sp.level(), V.up(head(sp), HIGH * (1 - e) + 0.6), V.up(head(sp), HIGH * (1 - e)), 6, 0.18, BLOOD, BLOOD_CORE, Opt.empty());
         }
 
-        /** 씌워짐: 내려오던 왕관을 지우고 쓴 사람의 1인칭에 보이지 않는 왕관으로 바꿈 (같은 곳 · 같은 크기) */
+        /**
+         * 씌워짐: 내려오던 왕관을 지우고 쓴 사람의 1인칭에 보이지 않는 왕관으로 바꿈 (같은 곳 · 같은 크기). 2026-12-27 쓴 사람이 모드 없는 클라이언트면 표시한 사본 (Vfx.worn —
+         * 1인칭은 셰이더가 숨기고 3인칭은 보임: 사용자 "워록 … 왕관이 3인칭으로 봤을때 안 보임") — 예전에는 그 사람에게 아예 보내지 않았음
+         */
         private void wear() {
             if (done) return;
             g1.remove();
@@ -1028,9 +1034,8 @@ final class WarlockSkills {
                 done = true;
                 return;
             }
-            int owner = sp.getId();
             int left = Math.max(1, end - land);
-            fx2 = Vfx.at(sp.level(), head(sp), left + 20, p -> !(p.getId() == owner && !PBridge.thirdPersonOf(p)));
+            fx2 = Vfx.worn(sp.level(), head(sp), left + 20, sp, true);
             g2 = RuneProps.shape(fx2, CROWN, head(sp), rot(sp, 0, 8), cs, CRYS, CRYS_CORE);
             fx2.each(1, left + 2, 1, t -> {
                 if (done) return;
