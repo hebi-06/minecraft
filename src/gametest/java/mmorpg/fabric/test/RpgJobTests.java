@@ -262,7 +262,9 @@ public final class RpgJobTests {
             h.assertTrue(near(RpgCombat.powerOf(sp, sword), phys) && near(RpgCombat.powerOf(sp, tyr), magic),
                     "no job: sword = str " + RpgCombat.powerOf(sp, sword) + " vs " + phys + " · tyrfing = int " + RpgCombat.powerOf(sp, tyr) + " vs " + magic);
             JobSystem.setJob(sp, "swordsman");
-            h.assertTrue(near(RpgCombat.powerOf(sp, sword), phys), "swordsman: sword = str " + RpgCombat.powerOf(sp, sword));
+            // 2026-12-27 1차 레벨대 맞춤 (StatRoles.levelFix — 검사 40렙 ×1.06) 이 가하는 피해 배율에 들어감
+            double physJob = phys / dealt * RpgCombat.dealtMult.applyAsDouble(sp);
+            h.assertTrue(near(RpgCombat.powerOf(sp, sword), physJob), "swordsman: sword = str " + RpgCombat.powerOf(sp, sword) + " vs " + physJob);
             JobSystem.setJob(sp, "spellblade");
             h.assertTrue(near(RpgCombat.powerOf(sp, sword), magic) && near(RpgCombat.powerOf(sp, tyr), magic),
                     "spellblade: sword · tyrfing = int (magic) " + RpgCombat.powerOf(sp, sword) + " / " + RpgCombat.powerOf(sp, tyr) + " vs " + magic);
