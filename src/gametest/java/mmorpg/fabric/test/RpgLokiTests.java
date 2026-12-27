@@ -228,6 +228,8 @@ public final class RpgLokiTests {
         ServerPlayer p2 = player(h);
         RpgNidhoggTests.put(p1, a, 0, 12);
         RpgNidhoggTests.put(p2, a, 5, 12);
+        // 보스는 도전한 파티만 노림 (Bosses.allowed = 부른 사람의 파티) — 둘을 한 파티로 (아니면 협동 기믹이 사람 수 하나로 셈 · CI 52035879230)
+        Parties.testParty(p1, p2);
         Bosses.Enc enc = Bosses.summon(a, p1);
         h.assertTrue(enc != null, "summoned");
         int t0 = 60 + BossLoki.ARRIVE + 6;
@@ -366,6 +368,8 @@ public final class RpgLokiTests {
             boolean started = LokiActs.coopPick(enc, Tasks.now());
             h.assertTrue(started && LokiActs.coopActive(enc) && !LokiActs.coopPick(enc, Tasks.now()), "co-op rotation: one at a time (" + m.acts.last + ")");
             LOG.info("[loki-test] OK new patterns (cards · mistletoe · saw · net · bowl · sleipnir · naglfar) · ragnarok · co-op rotation ({})", m.acts.last);
+            Parties.testLeave(p1);
+            Parties.testLeave(p2);
             RpgNidhoggTests.finish(h, level, a, hold, p1, p2);
         });
     }

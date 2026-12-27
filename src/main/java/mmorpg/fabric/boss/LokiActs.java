@@ -962,7 +962,7 @@ public final class LokiActs {
         mi.holder = first.getUUID();
         mi.held.add(mi.holder);
         Vec3 f = feetOf(u);
-        mi.count = label(u.dim, up(f, heightOf(u) * 0.6), "§a✦ §f0 §7/ §f" + mi.need, 5.0, (int) K.num("time") + 30);
+        mi.count = label(u.dim, up(f, heightOf(u) * 0.6), "§a✦ §f0 §7/ §f" + mi.need, 6.5, (int) K.num("time") + 30);
         a.mist = mi;
         u.api.anim(u, "orb", null, ATK, "0");
         sound(u, "block.beacon.power_select", f, 1.2, 1.4);
@@ -1490,6 +1490,8 @@ public final class LokiActs {
     }
 
     static final int WALL_N = 32;
+    /** 불꽃 벽 높이 (첫 판 2.6 은 멀리서 바닥 선처럼 보였음 — CI 52031896872) */
+    static final double WALL_H = 4.6;
 
     /** 불꽃 벽 한 판 (가운데에서 각도 a · 반지름 r 의 둘레에 접한 판 — 너비 w · 높이 h · 두께 th) */
     static Transformation wallPanel(double a, double r, double w, double h, double th, double y0) {
@@ -1508,7 +1510,7 @@ public final class LokiActs {
             int life = 20 * 60 * 15;
             for (int i = 0; i < WALL_N; i++) {
                 double ang = TAU * i / WALL_N;
-                Display.BlockDisplay g = FxDisplays.block(u.dim, u.center, glass, wallPanel(ang, r, w, 2.6, 0.14, 0.3), life, FxDisplays.light(15, 15));
+                Display.BlockDisplay g = FxDisplays.block(u.dim, u.center, glass, wallPanel(ang, r, w, WALL_H, 0.14, 0.3), life, FxDisplays.light(15, 15));
                 Display.BlockDisplay b = FxDisplays.block(u.dim, u.center, base, wallPanel(ang, r, w, 0.3, 0.5, 0), life, FxDisplays.light(15, 15));
                 a.wall.add(g);
                 a.wall.add(b);
@@ -1518,7 +1520,7 @@ public final class LokiActs {
         for (int i = 0; i < a.wall.size(); i++) {
             double ang = TAU * (i / 2) / WALL_N;
             boolean glassPart = i % 2 == 0;
-            FxDisplays.move(a.wall.get(i), glassPart ? wallPanel(ang, r, w, 2.6, 0.14, 0.3) : wallPanel(ang, r, w, 0.3, 0.5, 0), ticks);
+            FxDisplays.move(a.wall.get(i), glassPart ? wallPanel(ang, r, w, WALL_H, 0.14, 0.3) : wallPanel(ang, r, w, 0.3, 0.5, 0), ticks);
         }
     }
 
@@ -1533,7 +1535,7 @@ public final class LokiActs {
         Vec3 c = u.center;
         if (a.wall.isEmpty() || now % 10 == 0) wallTo(u, a, a.safeR, 10);
         if (now % 4 == 0) {
-            for (int i = 0; i < 18; i++) {
+            for (int i = 0; i < 36; i++) {
                 double ang = random() * TAU;
                 double rr = a.safeR + random() * (R - a.safeR + 0.5);
                 double x = c.x + Math.cos(ang) * rr;
@@ -1542,8 +1544,8 @@ public final class LokiActs {
             }
             for (int i = 0; i < 24; i++) {
                 double ang = TAU * i / 24 + now * 0.01;
-                u.dim.sendParticles(FIRE_DUST, c.x + Math.cos(ang) * a.safeR, c.y + 3.1, c.z + Math.sin(ang) * a.safeR, 1, 0, 0.3, 0, 0);
-                if (i % 3 == 0) u.dim.sendParticles(ParticleTypes.FLAME, c.x + Math.cos(ang) * a.safeR, c.y + 2.9, c.z + Math.sin(ang) * a.safeR, 1, 0.2, 0.2, 0.2, 0.01);
+                u.dim.sendParticles(FIRE_DUST, c.x + Math.cos(ang) * a.safeR, c.y + WALL_H + 0.6, c.z + Math.sin(ang) * a.safeR, 1, 0, 0.3, 0, 0);
+                u.dim.sendParticles(ParticleTypes.FLAME, c.x + Math.cos(ang) * a.safeR, c.y + WALL_H + 0.3, c.z + Math.sin(ang) * a.safeR, 2, 0.3, 0.3, 0.3, 0.01);
             }
         }
         if (now % (long) B.num("every") == 0) {

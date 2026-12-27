@@ -1035,7 +1035,6 @@ public final class BossLoki implements BossModule {
         // 조명 등 (원 위 높이 lamp — 빛나는 블록 표시) · 2026-12-27 빛 원뿔 (흰 유리 넷을 아래로 넓게 — 멀리서도 원이 어디인지) · 원 위 자리 표시
         double lampH = S.numOr("lamp", 14);
         double cr = S.num("radius");
-        net.minecraft.world.level.block.state.BlockState glass = mmorpg.fabric.quest.Theater.state("white_stained_glass", Blocks.GLASS);
         net.minecraft.world.level.block.state.BlockState housing = mmorpg.fabric.quest.Theater.state("black_concrete", Blocks.BLACKSTONE);
         net.minecraft.world.level.block.state.BlockState lens = mmorpg.fabric.quest.Theater.state("pearlescent_froglight", Blocks.SHROOMLIGHT);
         int life = time + 30;
@@ -1046,13 +1045,21 @@ public final class BossLoki implements BossModule {
             ds.add(FxDisplays.block(u.dim, up(c, lampH), lens, FxDisplays.of(new Vec3(-1.15, 0.0, -1.15), new org.joml.Quaternionf(), 2.3, 0.25, 2.3), life, FxDisplays.light(15, 15)));
             ds.add(FxDisplays.block(u.dim, up(c, lampH + 1.9), Blocks.IRON_CHAIN.defaultBlockState(), FxDisplays.of(new Vec3(-0.5, 0, -0.5), new org.joml.Quaternionf(), 1, 12, 1), life,
                     FxDisplays.light(8, 8)));
-            // 빛 원뿔: 얇은 층 열둘이 아래로 갈수록 넓어짐 (렌즈 폭 → 원 지름) — 층이 촘촘해 계단이 아니라 빛기둥처럼
-            int layers = 12;
-            for (int i = 0; i < layers; i++) {
-                double y0 = lampH * (1 - (i + 1.0) / layers);
-                double hgt = lampH / layers - 0.04;
-                double w = 2.0 + (cr * 2 - 2.0) * ((i + 0.5) / layers);
-                ds.add(FxDisplays.block(u.dim, up(c, y0), glass, FxDisplays.of(new Vec3(-w / 2, 0, -w / 2), new org.joml.Quaternionf(), w, hgt, w), life, FxDisplays.light(15, 15)));
+            // 빛 원뿔: 렌즈 가장자리에서 원 둘레로 내려오는 빛살 열여섯 (가는 흰 막대 — 유리 층을 쌓으면 테두리 때문에 유리 탑처럼 보였음 · CI 52031896872)
+            net.minecraft.world.level.block.state.BlockState ray = mmorpg.fabric.quest.Theater.state("white_concrete", Blocks.QUARTZ_BLOCK);
+            int rays = 16;
+            double t = 0.11;
+            for (int i = 0; i < rays; i++) {
+                double a = TAU * i / rays;
+                Vec3 top = new Vec3(Math.cos(a) * 1.05, lampH, Math.sin(a) * 1.05);
+                Vec3 bot = new Vec3(Math.cos(a) * (cr - 0.1), 0.05, Math.sin(a) * (cr - 0.1));
+                Vec3 v = bot.subtract(top);
+                double L = v.length();
+                org.joml.Quaternionf q = new org.joml.Quaternionf().rotationTo(0F, 1F, 0F, (float) (v.x / L), (float) (v.y / L), (float) (v.z / L));
+                org.joml.Vector3f corner = new org.joml.Vector3f((float) (t / 2), 0F, (float) (t / 2));
+                q.transform(corner);
+                ds.add(FxDisplays.block(u.dim, c, ray, FxDisplays.of(new Vec3(top.x - corner.x(), top.y - corner.y(), top.z - corner.z()), q, t, L, t), life,
+                        FxDisplays.light(15, 15)));
             }
             for (Display.BlockDisplay d : ds) if (d != null) sp.lamps.add(d);
             Display.TextDisplay mark = LokiActs.label(u.dim, up(c, 4.6), "§6§l○", 4.5, time + 30);
