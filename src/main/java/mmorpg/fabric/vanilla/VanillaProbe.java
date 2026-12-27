@@ -3789,6 +3789,11 @@ final class VanillaProbe {
             case "elementalblade_surge" -> new double[] {8.5, 3.0, 1.4, 0.5};
             case "darkknight_ult" -> new double[] {13.0, 3.8, 4.6, 0.4}; // 2026-12-26 라스트 벨: 등 뒤 오른쪽의 거대한 망자 기사 (키 8칸 남짓) · 앞 처형대
             case "darkknight_lunge", "yggwarden_ram" -> new double[] {7.0, 2.6, 1.3, 0.7};
+            // 2026-12-27 아크엔젤 디센트: 앞 13칸의 빛의 대천사 (키 약 10칸 — CI 52058953516 영상: 머리 · 고리가 화면 위로 잘림) — 멀리서 올려다봄 · 엘리시움 블룸: 둘레 12칸
+            // 땅의 연꽃 · 앞 하늘의 꽃봉오리 — 위에서 넓게 · 디바인 서클 · 로즈 가든 (둘레 6칸 원) — 위에서
+            case "priest_ult" -> new double[] {15.0, 4.2, 5.6, 0.35};
+            case "saint_ult" -> new double[] {12.0, 4.8, 2.4, 0.4};
+            case "priest_hymn", "saint_wing" -> new double[] {10.0, 4.0, 1.8, 0.5};
             // 2026-11-28 이그드라실 워든: 세계수 뿌리 요새 (뿌리 키 6칸 남짓 · 둘레 7칸) · 가시덩굴 고리 (둘레 5칸) — 멀리 · 위를 봄
             case "yggwarden_ult" -> new double[] {13.0, 4.2, 4.6, 0.4};
             case "yggwarden_thorns" -> new double[] {9.5, 3.4, 1.8, 0.5};

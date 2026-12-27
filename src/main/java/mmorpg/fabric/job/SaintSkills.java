@@ -419,6 +419,12 @@ final class SaintSkills {
                 JobFx14.lotus(lv, V.up(ground, 0.06), r, 3, 3, rest, true, Opt.of("alpha", 0.9, "fade", 0.12, "spin", tt * 1.5), PETAL, PETAL_CORE);
                 JobFx14.bloom(lv, budAt, 1.8 + tt * 0.002, 0, 2, rest, true, JobFx.hide1p(sp).with("fps", 4.0, "fade", 0.12, "spin", 0.0), PETAL, PETAL_CORE);
                 JobFx14.bloom(lv, bud1p, 0.36, 0, 2, rest, true, JobFx.only1p(sp).with("fps", 4.0, "fade", 0.12, "spin", 0.0), PETAL, PETAL_CORE);
+                // 정원의 꽃 여섯 (둘레 r × 0.5 · 눈높이 — 활짝 핀 채 빛살): 땅의 큰 연꽃은 1인칭 발밑이라 보이지 않으니 (PhantomFx 눈앞 거름) 둘레의 꽃이 정원을 보여 줌
+                for (int q = 0; q < 6; q++) {
+                    double a = q * JobTraits14.TAU / 6 + 0.5;
+                    Vec3 fp = V.up(V.add(ground, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.5), 1.3 + (q % 2) * 0.5);
+                    JobFx14.bloom(lv, fp, 0.95, tt < 12 ? 2 : 4, tt < 12 ? 4 : 2, rest, tt >= 12, Opt.of("fps", 6.0, "fade", 0.12, "alpha", 0.95), PETAL, PETAL_CORE);
+                }
             });
         }
         RuneKit.godRays(sp, level0, ground, 2.5, 5, GOLD, GOLD_CORE, Opt.of("h", 11.0, "life", 1.0, "alpha", 0.6, "skipNear", true));

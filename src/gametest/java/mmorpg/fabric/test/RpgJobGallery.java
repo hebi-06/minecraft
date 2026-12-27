@@ -1002,6 +1002,9 @@ public final class RpgJobGallery implements FabricClientGameTest {
             case "darkknight_ult" -> new double[] {13.0, 3.8, 4.6, 0.4}; // 2026-12-26 라스트 벨: 등 뒤 오른쪽의 거대한 망자 기사 (키 8칸 남짓) · 앞 처형대
             case "darkknight_feast" -> new double[] {9.5, 3.4, 2.4, 0.5}; // 헬 그립: 거대한 손 (높이 6칸 · 앞 4칸) · 뛰어올라 내려찍음
             case "yggwarden_ram", "darkknight_lunge" -> new double[] {7.0, 2.6, 1.3, 0.7};
+            case "priest_ult" -> new double[] {15.0, 4.2, 5.6, 0.35}; // 2026-12-27 아크엔젤 디센트: 앞 13칸의 빛의 대천사 (키 약 10칸) · 원 10칸 빛의 창 비 — 멀리서 올려다봄
+            case "saint_ult" -> new double[] {12.0, 4.8, 2.4, 0.4}; // 엘리시움 블룸: 둘레 12칸 땅의 연꽃 · 앞 하늘의 꽃봉오리 · 꽃잎 비 — 위에서 넓게
+            case "priest_hymn", "saint_wing" -> new double[] {10.0, 4.0, 1.8, 0.5}; // 디바인 서클 · 로즈 가든: 둘레 6칸 원 — 위에서
             default -> null;
         };
     }
