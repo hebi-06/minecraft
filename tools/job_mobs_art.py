@@ -1461,11 +1461,15 @@ def job_angel():
     head.box([3.4, 32, -3.2], [1, 10, 5], hair.with_(seed=1732))
     head.box([-4.1, 41.5, -4.3], [8, 1, 1], trim.with_(seed=1733))
     head.box([-0.5, 41.5, -4.7], [1, 1, 1], light.with_(seed=1734))
-    # 큰 빛의 고리 (여덟 마디 — 반지름 6 · 뒤로 조금 기울어 돎)
-    halo = m.bone("halo", [0, 48, 1.5], "head", [-14, 0, 0])
+    # 큰 빛의 고리 — 2026-12-27 3판: 머리 뒤에 세운 금빛 후광 (앞에서 보면 둥근 고리 — 눕힌 고리는 눈높이에서 가는 회색 막대로 보였음, CI 52065459979).
+    # halo = 세움 (X −90) · haloSpin = 고리 면 안에서 돎 (idle) · 마디 여덟 (반지름 6 ~ 8) + 안쪽 흰빛 고리 여덟 (반지름 5)
+    halo_m = Mat((255, 214, 104), "metal", noise=2, edge=1.0, glow=1.0, seed=1739, accent=(255, 240, 180))
+    m.bone("halo", [0, 40, 6.5], "head", [-90, 0, 0])
+    m.bone("haloSpin", [0, 40, 6.5], "halo")
     for i in range(8):
-        seg = m.bone(f"halo{i}", [0, 48, 1.5], "halo", [0, i * 45, 0])
-        seg.box([-2.5, 47.5, 6.5], [5, 1, 2], light.with_(seed=1740 + i))
+        seg = m.bone(f"halo{i}", [0, 40, 6.5], "haloSpin", [0, i * 45, 0])
+        seg.box([-3, 39.5, 12.5], [6, 1, 2], halo_m.with_(seed=1740 + i))
+        seg.box([-2, 39.5, 11.5], [4, 1, 1], light.with_(seed=1748 + i))
     # 팔: 소매 (금 테) · 아래팔 · 늘어진 소매 · 손
     for side, sx in (("R", -1), ("L", 1)):
         ax = -9 if sx < 0 else 6
@@ -1554,7 +1558,7 @@ def job_angel_anims():
     idle = {"root": {"position": [0, f"{bob} * 1.0", 0]},
             "body": {"rotation": [f"math.sin({LT} * 70) * 1.5", 0, f"math.sin({LT} * 55) * 1.2"]},
             "head": {"rotation": [f"math.sin({LT} * 60) * 2", f"math.sin({LT} * 40) * 4", 0]},
-            "halo": {"rotation": [0, f"{LT} * 60", 0]}}
+            "haloSpin": {"rotation": [0, f"{LT} * 40", 0]}}
     idle.update(_ag_flap(7, 110))
     return {
         "idle": {"loop": True, "bones": idle},

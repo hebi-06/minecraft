@@ -89,6 +89,9 @@ final class SaintSkills {
                 int fly = Math.max(2, at[bb] - launch + 2);
                 double speed = len / (fly / 20.0);
                 petalCrescent(level, from, f, width, speed, fly, bb == 0 ? 14 : -14);
+                // 2026-12-27 더 화려하게: 휘두른 자리에 꽃이 터지고 · 같은 띠를 조금 뒤에 한 겹 더 (잔상)
+                JobFx14.bloom(level, V.add(from, f, 0.4), 0.7, 4, 4, 0.3, false, JobFx.hide1p(sp).with("alpha", 0.9), PETAL, PETAL_CORE);
+                RuneKit.later(2, () -> petalCrescent(level, from, f, width * 0.8, speed, fly, bb == 0 ? 10 : -10));
                 JobFx.line(level, from, V.add(from, f, len), PETAL, PETAL_CORE, fly / 20.0 + 0.15, Opt.empty());
                 SkillFx.play(level, "entity.player.attack.sweep", from, 1.5 + bb * 0.15, 0.7);
                 SkillFx.play(level, "block.cherry_leaves.break", from, 1.3, 0.6);
@@ -100,8 +103,9 @@ final class SaintSkills {
                             cast.landed(bb, mult, e);
                             if (e.level() instanceof ServerLevel el && RuneKit.fxQuota("saintBladeHit", 6)) {
                                 Vec3 p = Kit.bodyPoint(e);
-                                JobFx14.bloom(el, p, 0.55 + Kit.bodyPad(e) * 0.3, 4, 4, 0.35, false, Opt.of("vel", RuneKit.entVel(e)), PETAL, PETAL_CORE);
-                                for (int q = 0; q < 4; q++) JobTraits14.petal(el, p, V.unit(new Vec3(Kit.rand() - 0.5, 0.5, Kit.rand() - 0.5)), 3.0, 0.14, 0.45, Opt.empty());
+                                JobFx14.bloom(el, p, 0.75 + Kit.bodyPad(e) * 0.3, 4, 4, 0.4, false, Opt.of("vel", RuneKit.entVel(e)), PETAL, PETAL_CORE);
+                                JobFx.burst(el, p, 0.8 + Kit.bodyPad(e) * 0.3, PETAL, PETAL_CORE, 0.3, Opt.of("vel", RuneKit.entVel(e)));
+                                for (int q = 0; q < 6; q++) JobTraits14.petal(el, p, V.unit(new Vec3(Kit.rand() - 0.5, 0.5, Kit.rand() - 0.5)), 3.0, 0.14, 0.45, Opt.empty());
                             }
                         });
                     }
@@ -118,18 +122,18 @@ final class SaintSkills {
     static void petalCrescent(ServerLevel level, Vec3 from, Vec3 f, double width, double speed, int ticks, double tilt) {
         Vec3 right = V.rightOf(f);
         double life = ticks / 20.0;
-        int n = 9;
+        int n = 13;
         for (int i = 0; i < n; i++) {
             double u = i / (double) (n - 1) * 2 - 1;
             double side = u * width / 2;
             double bulge = (1 - u * u) * width * 0.28;
             double up = Math.tan(Math.toRadians(tilt)) * side;
             Vec3 p = V.up(V.add(V.add(from, right, side), f, bulge), up);
-            double size = 0.3 - Math.abs(u) * 0.1;
+            double size = 0.36 - Math.abs(u) * 0.12;
             blossom(level, p, size, life, Opt.of("dir", f, "speed", speed, "spinRate", 600.0 * (i % 2 == 0 ? 1 : -1)));
         }
-        for (int q = 0; q < 6; q++) {
-            int at = (int) Math.round(ticks * (q + 1) / 7.0);
+        for (int q = 0; q < 10; q++) {
+            int at = (int) Math.round(ticks * (q + 1) / 11.0);
             double side = (Kit.rand() - 0.5) * width;
             Vec3 p = V.add(V.add(from, f, speed * at / 20.0), right, side);
             Vec3 back = V.unit(V.add(V.scale(f, -0.6), new Vec3((Kit.rand() - 0.5) * 0.8, 0.5 + Kit.rand() * 0.4, (Kit.rand() - 0.5) * 0.8)));
@@ -202,7 +206,8 @@ final class SaintSkills {
             ServerLevel lv = sp.level();
             Vec3 at = sp.position();
             JobFx14.bloom(lv, chest(sp), 1.1, 2, 4, 0.45, false, JobFx.hide1p(sp).with("alpha", 0.9, "vel", RuneKit.bodyVel(sp)), PETAL, PETAL_CORE);
-            JobFx14.lotus(lv, V.up(at, 0.06), radius * 0.8, 0, 6, 0.6, false, Opt.of("alpha", 0.9, "vel", RuneKit.bodyVel(sp)), PETAL, PETAL_CORE);
+            JobFx14.lotus(lv, V.up(at, 0.06), radius * 1.1, 0, 6, 0.6, false, Opt.of("alpha", 0.9, "vel", RuneKit.bodyVel(sp)), PETAL, PETAL_CORE);
+            RuneKit.novaRing(lv, at, 0.5, radius * 1.1 / 0.5, PETAL, PETAL_CORE, Opt.of("life", 0.35));
             JobFx.eyeRing(sp, j, 2.4, 0.7, 0.35);
             for (ServerPlayer o : JobTraits4.allies(sp, at, radius)) {
                 double max = RpgHealth.maxOf(o);
@@ -227,6 +232,12 @@ final class SaintSkills {
         JobFx14.bloom(level, V.up(g, 0.9), 1.2, 2, 6, 0.55, false, Opt.of("alpha", 0.95), PETAL, PETAL_CORE);
         JobFx14.lotus(level, V.up(g, 0.06), r, 4, 4, 0.5, false, Opt.of("alpha", 0.85), PETAL, PETAL_CORE);
         RuneKit.novaRing(level, g, 0.6, r / 0.6 - 1, PETAL, PETAL_CORE, Opt.of("life", 0.4));
+        // 2026-12-27 더 화려하게: 둘레에 장미 다섯이 피고 · 꽃빛이 솟음
+        for (int i = 0; i < 5; i++) {
+            double a = i * JobTraits14.TAU / 5 + Kit.rand() * 0.4;
+            rose(level, V.up(PriestLine.ground(level, V.add(g, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.7)), 0.45), 0.5, 0.7, Opt.empty());
+        }
+        JobFx.beam(level, V.up(g, 0.1), V.up(g, 5), PETAL, PETAL_CORE, 1.4, 0.4, Opt.of("alpha", 0.8));
         for (int i = 0; i < 12; i++) {
             double a = i * JobTraits14.TAU / 12 + Kit.rand() * 0.3;
             Vec3 d = V.unit(new Vec3(Math.cos(a), 0.25 + Kit.rand() * 0.4, Math.sin(a)));
@@ -264,7 +275,17 @@ final class SaintSkills {
             double a = i * JobTraits14.TAU / 10;
             Vec3 p = V.up(PriestLine.ground(level0, V.add(c, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.95)), 0.5);
             int at = i;
-            RuneKit.later(at, () -> rose(level0, p, 0.45, 1.2, Opt.empty()));
+            RuneKit.later(at, () -> rose(level0, p, 0.7, 1.6, Opt.empty()));
+        }
+        // 2026-12-27 더 화려하게 (사용자 "전체적으로 덜 화려함"): 정원 끝까지 퍼지는 꽃잎 고리 · 가운데 솟는 꽃빛 기둥 · 꽃잎 소용돌이
+        RuneKit.novaRing(level0, c, 0.6, r / 0.6, PETAL, PETAL_CORE, Opt.of("life", 0.5));
+        JobFx.beam(level0, V.up(c, 0.1), V.up(c, 7.5), PETAL, PETAL_CORE, 1.8, 0.55, Opt.of("alpha", 0.85));
+        JobFx14.bloom(level0, V.up(c, 1.4), 1.6, 2, 6, 0.7, false, Opt.of("alpha", 0.95), PETAL, PETAL_CORE);
+        for (int i = 0; i < 14; i++) {
+            double a = i * JobTraits14.TAU / 14;
+            Vec3 p = V.up(V.add(c, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.35), 0.3);
+            Vec3 d = V.unit(new Vec3(-Math.sin(a) * 0.8, 1.0, Math.cos(a) * 0.8));
+            JobTraits14.petal(level0, p, d, 3.5 + Kit.rand() * 1.5, 0.2, 0.9, Opt.empty());
         }
         for (int t2 = 0; t2 < bloomAt; t2 += 20) {
             int tt = t2;
@@ -299,6 +320,18 @@ final class SaintSkills {
                     Vec3 tan = V.unit(new Vec3(-Math.sin(a), 0.3, Math.cos(a)));
                     JobTraits14.petal(level, p, tan, 3.0, 0.2, 0.6, Opt.empty());
                 }
+                // 2026-12-27 정원 곳곳에 장미가 피어나고 · 가장자리에서 꽃잎이 솟음
+                for (int q = 0; q < 4; q++) {
+                    double a = Kit.rand() * JobTraits14.TAU;
+                    Vec3 p = V.up(PriestLine.ground(level, V.add(c, new Vec3(Math.cos(a), 0, Math.sin(a)), r * (0.25 + 0.65 * Kit.rand()))), 0.45);
+                    rose(level, p, 0.5 + Kit.rand() * 0.15, 0.8, Opt.empty());
+                }
+                for (int q = 0; q < 6; q++) {
+                    double a = q * JobTraits14.TAU / 6 + ii * 0.5;
+                    Vec3 p = V.up(V.add(c, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.95), 0.2);
+                    JobTraits14.petal(level, p, V.unit(new Vec3(-Math.cos(a) * 0.25, 1.0, -Math.sin(a) * 0.25)), 3.0 + Kit.rand() * 1.5, 0.18, 0.7, Opt.empty());
+                }
+                if (ii % 2 == 0) RuneKit.novaRing(level, c, r * 0.3, r * 0.7 / (r * 0.3), PETAL, PETAL_CORE, Opt.of("life", 0.4, "alpha", 0.55));
                 SkillFx.play(level, "block.sweet_berry_bush.place", c, 0.8 + ii * 0.05, 0.8);
             });
         }
@@ -308,6 +341,10 @@ final class SaintSkills {
             JobFx14.lotus(level, V.up(c, 0.08), r, 4, 4, 0.7, false, Opt.of("alpha", 0.95), PETAL, PETAL_CORE);
             JobFx14.bloom(level, V.up(c, 1.6), 2.4, 2, 6, 0.9, false, Opt.of("alpha", 0.95), PETAL, PETAL_CORE);
             RuneKit.novaRing(level, c, 0.8, r / 0.8 - 1, PETAL, PETAL_CORE, Opt.of("life", 0.5));
+            // 2026-12-27 활짝: 하늘로 치솟는 꽃빛 기둥 · 한 박자 뒤 더 크게 퍼지는 고리
+            JobFx.beam(level, V.up(c, 0.1), V.up(c, 11), PETAL, PETAL_CORE, 2.8, 0.7, Opt.of("alpha", 0.9));
+            JobFx.burst(level, V.up(c, 1.2), 2.2, PETAL, PETAL_CORE, 0.5, Opt.empty());
+            RuneKit.later(5, () -> RuneKit.novaRing(level, c, 1.0, r * 1.3 - 1, PETAL, PETAL_CORE, Opt.of("life", 0.55, "alpha", 0.8)));
             for (int i = 0; i < 12; i++) {
                 double a = i * JobTraits14.TAU / 12;
                 Vec3 p = V.up(PriestLine.ground(level, V.add(c, new Vec3(Math.cos(a), 0, Math.sin(a)), r * (0.3 + 0.6 * Kit.rand()))), 0.6);
@@ -368,13 +405,23 @@ final class SaintSkills {
             Vec3 to = PriestLine.flyAt(sp, i, mmorpg.fabric.Tasks.now() + 6);
             JobFx14.flyTo(level, V.up(c, 0.2), to, 6, 0.32, 0.4, Opt.of("alpha", 0.95), GOLD, GOLD_CORE);
         }
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 16; i++) {
             Vec3 d = V.unit(new Vec3(Kit.rand() - 0.5, 0.3 + Kit.rand() * 0.6, Kit.rand() - 0.5));
             JobFx14.fly(level, V.add(c, d, 0.4), 0.2, 0, 6, 0.8 + Kit.rand() * 0.3, true, Opt.of("dir", d, "speed", 2.0 + Kit.rand() * 1.5, "alpha", 0.85), i % 2 == 0 ? GOLD
                     : PETAL, i % 2 == 0 ? GOLD_CORE : PETAL_CORE);
         }
-        JobFx14.lotus(level, V.up(sp.position(), 0.06), 1.8, 0, 6, 0.7, false, Opt.of("alpha", 0.9), PETAL, PETAL_CORE);
+        JobFx14.lotus(level, V.up(sp.position(), 0.06), 2.6, 0, 6, 0.8, false, Opt.of("alpha", 0.9), PETAL, PETAL_CORE);
         JobFx.aura(sp, GOLD, GOLD_CORE, 2.4, 0.7, 0.7);
+        // 2026-12-27 더 화려하게: 몸 둘레로 꽃잎 소용돌이가 솟고 · 금빛 고리가 퍼짐
+        Vec3 g0 = sp.position();
+        for (int i = 0; i < 12; i++) {
+            double a = i * JobTraits14.TAU / 12;
+            int at = i / 3;
+            Vec3 p = V.up(V.add(g0, new Vec3(Math.cos(a), 0, Math.sin(a)), 1.2), 0.2 + i * 0.12);
+            Vec3 d = V.unit(new Vec3(-Math.sin(a), 0.9, Math.cos(a)));
+            RuneKit.later(at, () -> JobTraits14.petal(level, p, d, 3.0, 0.18, 0.8, Opt.empty()));
+        }
+        RuneKit.novaRing(level, g0, 0.5, 6, GOLD, GOLD_CORE, Opt.of("life", 0.4, "alpha", 0.8));
         SkillFx.play(level, "block.amethyst_block.resonate", sp.position(), 1.6, 0.8);
         SkillFx.play(level, "entity.allay.ambient_with_item", sp.position(), 1.4, 0.6);
         return true;
