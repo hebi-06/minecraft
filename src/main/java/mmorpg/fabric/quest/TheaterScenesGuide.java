@@ -657,10 +657,11 @@ final class TheaterScenesGuide {
             sk.scale(h[0], 2, 2.4 * 0.82, Ease.OUT).scale(h[1], 3, 2.4, Ease.SMOOTH);
         }
         sk.hide(g1, 4);
-        Prop how = st.text("§fShift §7= 초록 칸 → §8· §7떼면 ←", gx, gy + 0.95, gz, 0);
-        how.show(g0 + 6, 6, 0.6).hide(g0 + 70, 4);
-        Prop how2 = st.text("§a물고기를 칸 안에 §7— 아래 막대가 차오름", gx, gy + 0.95, gz, 0);
-        how2.show(g0 + 74, 6, 0.6).hide(g1, 4);
+        // 게이지 판이 커서 (카메라가 멂) 설명 글자도 크게 — 0.6 은 영상에서 거의 안 읽힘
+        Prop how = st.text("§fShift §7= 초록 칸 → §8· §7떼면 ←", gx, gy + 1.0, gz, 0);
+        how.show(g0 + 6, 6, 1.15).hide(g0 + 70, 4);
+        Prop how2 = st.text("§a물고기를 칸 안에 §7— 아래 막대가 차오름", gx, gy + 1.0, gz, 0);
+        how2.show(g0 + 74, 6, 1.15).hide(g1, 4);
         st.every(g0, g1, 6, i -> {
             st.fx(ParticleTypes.SPLASH, bx, 0.05, bz, 4, 0.2, 0.05, 0.2, 0.08);
             if (i % 12 == 0) st.sound("entity.fishing_bobber.retrieve", bx, 0.5, bz, 0.4, 1.1);
@@ -727,7 +728,7 @@ final class TheaterScenesGuide {
             st.fx(ParticleTypes.WAX_ON, ax, 0.8, az, 1, 0.4, 0.4, 0.3, 0.02);
             st.fx(ParticleTypes.END_ROD, bx, 0.9, bz, 1, 0.4, 0.4, 0.3, 0.01);
         });
-        RigActor me = st.me(SWORD, -2.8, 0, 0.6, yawTo(-2.8, 0.6, ax, az));
+        RigActor me = st.me(null, -2.8, 0, 0.6, yawTo(-2.8, 0.6, ax, az)); // 빈 손으로 캠 (칼로 찌르는 것처럼 안 보이게)
         stroll(st, me, -2.8, 0.6, ax - 0.9, az + 0.4, 30, 22);
         face(st, me, ax - 0.9, az + 0.4, ax, az, 54);
         // 우클릭 꾹 → 막대
@@ -793,8 +794,9 @@ final class TheaterScenesGuide {
         }
         Prop plus3 = st.text("§e§l+3", bx - 0.9, 2.2, bz + 0.4, 0);
         plus3.show(q1 + 16, 4, 0.9).hide(q1 + 40, 4);
-        Prop info = card(st, "§7지점은 사람마다 따로 §8· §7캔 지점은 잠시 뒤 다시\n§7섬마다 다른 채집물 §8· §7낮 · 밤에만 피는 것도", 0.8, 2.5, 0.6);
-        info.show(q1 + 20, 6, 0.5).hide(240, 4);
+        // 세 번째 장면 카메라 (0.8, 1.8, 3.0 → 빛나는 지점) 의 오른쪽 위 — 화면 안에 다 들어옴 (+3 글자와 안 겹침)
+        Prop info = card(st, "§7지점은 사람마다 따로 §8· §7캔 지점은 잠시 뒤 다시\n§7섬마다 다른 채집물 §8· §7낮 · 밤에만 피는 것도", 3.15, 2.45, 0.6);
+        info.show(q1 + 20, 6, 0.45).hide(240, 4);
         // 도감
         Prop screen = st.panel("screen_dex", 0, SCREEN_Y, SCREEN_Z, 0);
         screen.show(242, 8, SCREEN_K);

@@ -2769,10 +2769,18 @@ final class VanillaProbe {
             check("leisure: gauge starts", gg != null);
             if (gg != null) zone[0] = gg.zonePos;
         });
+        // 영상 찍는 동안 클라이언트는 줄 서는 명령을 미룸 — 바로 되는 "now sneak …" (진짜 Shift 키 입력 → VanillaInputMixin → Fishing.onInput)
         int[][] shift = {{172, 190}, {200, 222}, {232, 246}, {256, 270}, {280, 292}};
         for (int[] sh : shift) {
-            Tasks.later(f0 + sh[0], () -> say(p, "shift on"));
-            Tasks.later(f0 + sh[1], () -> say(p, "shift off"));
+            Tasks.later(f0 + sh[0], () -> say(p, "now sneak on"));
+            Tasks.later(f0 + sh[1], () -> say(p, "now sneak off"));
+        }
+        // 영상: 물고기가 도망가 끝나지 않게 채움을 0.3 아래로는 안 떨어뜨림 (낚는 순간까지 보이게 — 칸 움직임은 진짜 입력 그대로)
+        for (int t = f0 + 166; t < f0 + 300; t++) {
+            Tasks.later(t, () -> {
+                mmorpg.core.Leisure.Gauge gg = mmorpg.fabric.leisure.Fishing.gauge(p);
+                if (gg != null && gg.progress < 0.3) gg.progress = 0.3;
+            });
         }
         Tasks.later(f0 + 189, () -> {
             mmorpg.core.Leisure.Gauge gg = mmorpg.fabric.leisure.Fishing.gauge(p);
