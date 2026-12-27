@@ -102,7 +102,7 @@ public final class RaidWeekly {
         if (!isRaid(def)) return "";
         int need = (int) raid().numOr("minPlayers", 3);
         return "\n§d§l[주간 레이드]§r §f파티 " + need + "~" + Parties.max() + "명만 도전 §7(혼자 · 둘은 불가) §8· §f주 1회 보상 §7(" + resetText() + " 초기화)"
-                + "\n§7협동 기믹: 무대 조명 · 짝 가면 · 떨어지는 샹들리에 · 막간극 — 함께 움직여야 버팁니다"
+                + "\n§7협동 기믹: 무대 조명 · 샹들리에 · 상자 톱질 · 겨우살이 · 짝 가면 · 시긴의 그릇 · 그물 · 막간극 — 함께 움직여야 버팁니다"
                 + "\n§7보상을 받은 주에는 다른 파티를 도울 수만 있습니다 §8(보상 없음) §8· §d한정 룬 「속이는 자의 기록」 " + Math.round(raid().numOr("runeChance", 0.2) * 100) + "%";
     }
 

@@ -120,6 +120,8 @@ public final class LokiActs {
         public boolean phase3Pending;
         public long burnT0 = NEVER;
         public double safeR;
+        /** 불타는 무대의 불꽃 벽 (안전한 원 둘레 — 주황 유리 판 · 마그마 밑단, 원이 줄면 함께 안으로) */
+        final List<Display.BlockDisplay> wall = new ArrayList<>();
         /** 협동 돌림: 남은 차례 · 다음 협동 틱 · 지난 틱에 협동이 있었는지 */
         public final List<String> bag = new ArrayList<>();
         public String last;
@@ -336,7 +338,17 @@ public final class LokiActs {
         String face;
     }
 
-    static final String[] SUITS = {"§0♠", "§c♥", "§c♦", "§0♣"};
+    static final String[] SUITS = {"♠", "♥", "♦", "♣"};
+    static final String[] RANKS = {"A", "K", "Q", "J", "7"};
+    /** 카드 앞면 (두 줄 — 위 숫자 · 아래 무늬: 트럼프 카드 비율) · 뒷면 (보라 무늬 — 같은 크기) */
+    static final double CARD_SCALE = 13;
+    static final String CARD_BACK = "§5 ✦ \n§d ✦ ";
+
+    static String cardFace(int i) {
+        String suit = SUITS[i % SUITS.length];
+        String col = suit.equals("♥") || suit.equals("♦") ? "§c" : "§0";
+        return col + " " + RANKS[i % RANKS.length] + " \n" + col + " " + suit + " ";
+    }
 
     public static boolean cards(Bosses.Unit u, long now, List<ServerPlayer> list) {
         Obj d = u.def.objOrNull("cards");
@@ -376,10 +388,10 @@ public final class LokiActs {
             k.landAt = now + thr + fly;
             k.flipAt = k.landAt + flip;
             k.pos = new Vec3(from.x, c.y + 1.4, from.z);
-            k.face = SUITS[i % SUITS.length];
+            k.face = cardFace(i);
             // 부채처럼 로키 손 높이에서 펼쳐졌다가 (처음 8틱) 바닥 줄 위로 내려옴
-            Vec3 fan = new Vec3(f.x + dir.x * 5, c.y + heightOf(u) * 0.45, f.z + dir.z * 5);
-            k.e = FxDisplays.text(u.dim, fan, Component.literal(k.face), FxDisplays.of(Vec3.ZERO, new Quaternionf(), 12), thr + fly + flip + 20, 0xF7F2EAE0,
+            Vec3 fan = new Vec3(f.x + dir.x * 6, c.y + heightOf(u) * 0.32, f.z + dir.z * 6);
+            k.e = FxDisplays.text(u.dim, fan, Component.literal(k.face), FxDisplays.of(Vec3.ZERO, new Quaternionf(), CARD_SCALE), thr + fly + flip + 20, 0xF7F2EAE0,
                     Display.BillboardConstraints.VERTICAL, false);
             Card kk = k;
             Tasks.later(8, () -> FxDisplays.glide(kk.e, kk.pos, Math.max(1, thr - 10)));
@@ -431,7 +443,7 @@ public final class LokiActs {
             if (now >= k.flipAt && !k.flipped) {
                 k.flipped = true;
                 // 뒤집힘: 뒷면 (보라 무늬) 으로 바뀌며 십자로 터짐
-                FxDisplays.retext(k.e, Component.literal("§5✦"));
+                FxDisplays.retext(k.e, Component.literal(CARD_BACK));
                 Vec3 g = new Vec3(k.pos.x, u.center.y, k.pos.z);
                 Vec3 side = new Vec3(-k.dir.z, 0, k.dir.x);
                 Vec3[][] armsAt = {{g.add(k.dir.scale(-arm)), g.add(k.dir.scale(arm))}, {g.add(side.scale(-arm)), g.add(side.scale(arm))}};
@@ -508,7 +520,8 @@ public final class LokiActs {
                 Vec3 from = ends[0];
                 Vec3 to = ends[1];
                 lineMarks(u.dim, from, to, d.num("width"), tele, MARK);
-                rift(u.dim, up(from, 3.5), 3.6, (tele + 8) / 20.0);
+                double hk = d.numOr("scale", 2.1);
+                rift(u.dim, up(from, 3.0 * hk), 2.9 * hk, (tele + 8) / 20.0);
                 play(u.dim, "entity.horse.breathe", from, 0.5, 1.4);
                 Tasks.later(tele, () -> {
                     if (live(u, m)) gallop(u, m, from, to, run, d);
@@ -524,10 +537,12 @@ public final class LokiActs {
     static void gallop(Bosses.Unit u, M m, Vec3 from, Vec3 to, int run, Obj d) {
         Vec3 dir = dirTo(from, to);
         double w = d.num("width");
-        Group g = group(u.dim, from, angOf(dir), 1.25, horseParts(), run + 8);
+        double hk = d.numOr("scale", 2.1);
+        Group g = group(u.dim, from, angOf(dir), hk, horseParts(), run + 8);
         Set<UUID> hit = new HashSet<>();
-        play(u.dim, "entity.horse.gallop", from, 0.6, 1.6);
-        rift(u.dim, up(to, 3.5), 3.6, (run + 10) / 20.0);
+        play(u.dim, "entity.horse.gallop", from, 0.8, 1.2);
+        play(u.dim, "entity.horse.angry", from, 0.7, 0.9);
+        rift(u.dim, up(to, 3.0 * hk), 2.9 * hk, (run + 10) / 20.0);
         Vec3[] last = {from};
         for (int t = 1; t <= run; t++) {
             int tt = t;
@@ -539,9 +554,9 @@ public final class LokiActs {
                 double s = tt / (double) run;
                 Vec3 at = new Vec3(from.x + (to.x - from.x) * s, from.y, from.z + (to.z - from.z) * s);
                 glide(g, at, 1);
-                Vec3 head = at.add(dir.scale(4.5));
+                Vec3 head = at.add(dir.scale(4.6 * hk));
                 for (ServerPlayer p : targets(u)) {
-                    if (hit.contains(p.getUUID()) || !BossKit.nearSegment(p.position(), last[0].subtract(dir.scale(3)), head, w / 2 + 0.3)) continue;
+                    if (hit.contains(p.getUUID()) || !BossKit.nearSegment(p.position(), last[0].subtract(dir.scale(2.8 * hk)), head, w / 2 + 0.3)) continue;
                     if (bossHit(u, p, d.num("damage"), Opt.of("noSource", true))) {
                         hit.add(p.getUUID());
                         double k = d.num("knock");
@@ -550,9 +565,9 @@ public final class LokiActs {
                 }
                 last[0] = at;
                 // 발굽 불꽃 · 유령 잔상
-                u.dim.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y + 0.3, at.z, 8, 1.4, 0.1, 1.0, 0.02);
-                u.dim.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 3, at.z, 10, 2.0, 1.5, 0.8, 0.05);
-                u.dim.sendParticles(MAG_DUST, at.x - dir.x * 3.5, at.y + 3.4, at.z - dir.z * 3.5, 4, 0.3, 0.6, 0.3, 0);
+                u.dim.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y + 0.3, at.z, 12, 1.2 * hk, 0.1, 0.8 * hk, 0.02);
+                u.dim.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 3 * hk, at.z, 14, 1.6 * hk, 1.2 * hk, 0.7 * hk, 0.05);
+                u.dim.sendParticles(MAG_DUST, at.x - dir.x * 3.0 * hk, at.y + 3.0 * hk, at.z - dir.z * 3.0 * hk, 6, 0.4, 0.8, 0.4, 0);
                 if (tt % 3 == 0) play(u.dim, "entity.horse.step_wood", at, 0.6, 1.4);
                 if (tt == run) remove(g);
             });
@@ -601,16 +616,17 @@ public final class LokiActs {
         double ang = random() * TAU;
         double side = random() < 0.5 ? 1 : -1;
         int wu = (int) d.num("windup");
+        int sweep = (int) d.num("sweep");
         pass(u, m, ang, side, wu);
+        // 3페이즈: 배가 지나가자마자 돌아옴 (반대쪽 띠가 안전 — 짧은 예고 동안 무대를 가로질러야 함 · 예고가 겹치지 않게 첫 배가 다 지나간 뒤)
+        int wu2 = (int) d.numOr("windup2", 50);
         if (a.phase3) {
-            // 3페이즈: 돌아오는 배 (반대쪽 띠가 안전 — 무대를 가로질러야 함)
-            int again = wu + (int) d.num("sweep") + 26;
-            Tasks.later(again - wu, () -> {
-                if (live(u, m)) pass(u, m, ang + Math.PI, side, wu);
+            Tasks.later(wu + sweep, () -> {
+                if (live(u, m)) pass(u, m, ang + Math.PI, side, wu2);
             });
         }
         u.api.cast(u, "naglfar", (int) d.num("length"));
-        a.eventUntil = now + wu + (long) d.num("sweep") + (a.phase3 ? wu + (long) d.num("sweep") + 30 : 6);
+        a.eventUntil = now + wu + sweep + (a.phase3 ? wu2 + sweep : 0) + 6;
         return true;
     }
 
@@ -626,44 +642,50 @@ public final class LokiActs {
         Vec3 N = dirOf(ang + Math.PI / 2).scale(side);
         double safeW = 2 * R * d.num("safe");
         double border = R - safeW;
-        // 예고: 위험한 띠 (분홍 — 3.6칸 줄을 3.4칸마다) · 안전한 띠 (금빛 — 성기게)
+        int sweep = (int) d.num("sweep");
+        // 배 크기 (몸 틀 길이 약 34 × k) · 용골 높이
+        double k = d.numOr("scale", 1.45);
+        // 예고: 위험한 띠 (분홍 — 3.6칸 줄을 3.4칸마다) · 안전한 띠 (금빛 — 성기게). 배가 다 지나갈 때까지 남음 (어디가 안전한지 계속 보이게)
+        int show = wu + sweep;
         for (double s = -R + 1.5; s <= border - 0.5; s += 3.4) {
             double half = Math.sqrt(Math.max(0, R * R - s * s)) - 0.6;
             if (half < 1) continue;
             Vec3 mid = c.add(N.scale(s));
-            lineMarks(u.dim, mid.add(D.scale(-half)), mid.add(D.scale(half)), 3.6, wu, MARK);
+            lineMarks(u.dim, mid.add(D.scale(-half)), mid.add(D.scale(half)), 3.6, show, MARK);
         }
         for (double s = border + 1.6; s < R - 0.8; s += 4.2) {
             double half = Math.sqrt(Math.max(0, R * R - s * s)) - 0.6;
             if (half < 1) continue;
             Vec3 mid = c.add(N.scale(s));
-            lineMarks(u.dim, mid.add(D.scale(-half)), mid.add(D.scale(half)), 2.4, wu, GOLD);
+            lineMarks(u.dim, mid.add(D.scale(-half)), mid.add(D.scale(half)), 2.4, show, GOLD);
         }
         double halfB = Math.sqrt(Math.max(0, R * R - border * border));
         Vec3 bm = c.add(N.scale(border));
-        lineMarks(u.dim, bm.add(D.scale(-halfB)), bm.add(D.scale(halfB)), 1.0, wu, GOLD);
-        // 배: 위험한 띠 가운데 위 하늘 (용골 높이 +9) — 무대 밖 틈에서 나와 반대쪽 틈으로
+        lineMarks(u.dim, bm.add(D.scale(-halfB)), bm.add(D.scale(halfB)), 1.0, show, GOLD);
+        // 배: 위험한 띠 가운데 위 하늘 (용골 높이 height) — 무대 밖 틈에서 나와 반대쪽 틈으로
         double sMid = (-R + border) / 2;
-        double y0 = c.y + 9;
-        Vec3 start = c.add(N.scale(sMid)).add(D.scale(-(R + 22)));
-        Vec3 end = c.add(N.scale(sMid)).add(D.scale(R + 22));
+        double y0 = c.y + d.numOr("height", 11);
+        double out = R + 22 * k;
+        Vec3 start = c.add(N.scale(sMid)).add(D.scale(-out));
+        Vec3 end = c.add(N.scale(sMid)).add(D.scale(out));
         start = new Vec3(start.x, y0, start.z);
         end = new Vec3(end.x, y0, end.z);
         Vec3 startF = start;
         Vec3 endF = end;
-        int sweep = (int) d.num("sweep");
-        rift(u.dim, startF.add(D.scale(6)).add(0, 6, 0), 9.0, (wu + 10) / 20.0);
+        double emerge = 8 * k;
+        rift(u.dim, startF.add(D.scale(6 * k)).add(0, 6 * k, 0), 9.0 * k, (wu + 10) / 20.0);
         Tasks.later(Math.max(1, wu - 24), () -> {
             if (!live(u, m)) return;
-            Group g = group(u.dim, startF, ang, 1.0, shipParts(), 24 + sweep + 12);
-            play(u.dim, "entity.elder_guardian.ambient", startF, 0.5, 1.6);
-            // 틈에서 천천히 나옴 (24틱 동안 8칸)
+            Group g = group(u.dim, startF, ang, k, shipParts(), 24 + sweep + 12);
+            play(u.dim, "entity.elder_guardian.ambient", startF, 0.6, 1.2);
+            play(u.dim, "block.bell.resonate", startF, 0.8, 0.6);
+            // 틈에서 천천히 나옴 (24틱 동안 8 × k 칸)
             for (int t = 1; t <= 24; t++) {
                 int tt = t;
-                Tasks.later(t, () -> glide(g, startF.add(D.scale(8.0 * tt / 24)), 1));
+                Tasks.later(t, () -> glide(g, startF.add(D.scale(emerge * tt / 24)), 1));
             }
             Set<UUID> hit = new HashSet<>();
-            Vec3 from2 = startF.add(D.scale(8));
+            Vec3 from2 = startF.add(D.scale(emerge));
             int nails = (int) d.num("nails");
             for (int t = 1; t <= sweep; t++) {
                 int tt = t;
@@ -681,14 +703,14 @@ public final class LokiActs {
                         if (hit.contains(p.getUUID())) continue;
                         double ps = (p.getX() - c.x) * N.x + (p.getZ() - c.z) * N.z;
                         double pa = (p.getX() - c.x) * D.x + (p.getZ() - c.z) * D.z;
-                        if (ps > border + 0.3 || Math.abs(pa - along) > 15) continue;
+                        if (ps > border + 0.3 || Math.abs(pa - along) > 16 * k) continue;
                         if (bossHit(u, p, d.num("damage"), Opt.of("noSource", true, "knock", knock(D.x * 0.6, D.z * 0.6, 0.5)))) hit.add(p.getUUID());
                     }
                     // 쏟아지는 못 (위험한 띠 안 — 배 곁)
                     int per = Math.max(1, nails / Math.max(1, sweep / 2));
                     if (tt % 2 == 0) {
                         for (int i = 0; i < per; i++) {
-                            double sa = along + (random() - 0.5) * 22;
+                            double sa = along + (random() - 0.5) * 24 * k;
                             double ss = -R + random() * (border + R);
                             double half = Math.sqrt(Math.max(0, R * R - ss * ss));
                             if (Math.abs(sa) > half) continue;
@@ -699,8 +721,9 @@ public final class LokiActs {
                         }
                         play(u.dim, "block.anvil.land", at.add(0, -8, 0), 1.6, 0.6);
                     }
-                    u.dim.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 16, 12, 1.2, 3.5, 0.02);
-                    u.dim.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 6, at.z, 12, 8, 5, 4, 0.05);
+                    u.dim.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 18, 12 * k, 1.2, 3.5 * k, 0.02);
+                    u.dim.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 6 * k, at.z, 14, 8 * k, 5 * k, 4 * k, 0.05);
+                    if (tt % 10 == 0) play(u.dim, "entity.elder_guardian.ambient", at, 0.5, 1.4);
                     if (tt == sweep) remove(g);
                 });
             }
@@ -726,8 +749,10 @@ public final class LokiActs {
         boolean done;
     }
 
-    static final double BOX_W = 2.0;
-    static final double BOX_H = 3.0;
+    static final double BOX_W = 2.4;
+    static final double BOX_H = 3.4;
+    /** 톱 원판 지름 */
+    static final double SAW_D = 4.8;
 
     /** 마술 상자 (몸 틀: 가운데 아래가 0) — 검은 참나무 틀 · 보랏빛 유리 판 · 금 모서리 · 앞 분홍 별 */
     static List<Part> boxParts() {
@@ -760,14 +785,14 @@ public final class LokiActs {
         BlockState iron = st(Blocks.IRON_BLOCK);
         BlockState gold = st(Blocks.GOLD_BLOCK);
         List<Part> ps = new ArrayList<>();
-        double S = 3.4;
+        double S = SAW_D;
         for (int i = 0; i < 8; i++) {
             Quaternionf q = rz(spin + i * Math.PI / 16);
             Vector3f o = new Vector3f((float) (-S / 2), (float) (-S / 2), -0.04F);
             q.transform(o);
             ps.add(new Part(iron, new Vec3(o.x(), o.y(), o.z()), new Vec3(S, S, 0.08), q, 12));
         }
-        ps.add(part(gold, -0.35, -0.35, -0.12, 0.7, 0.7, 0.24, null, 15));
+        ps.add(part(gold, -0.45, -0.45, -0.14, 0.9, 0.9, 0.28, null, 15));
         return ps;
     }
 
@@ -804,8 +829,8 @@ public final class LokiActs {
                 b.prop = null;
             }
             if (b.prop != null) u.api.addProp(u.enc, b.prop);
-            b.bar = label(u.dim, up(b.at, BOX_H + 0.7), bar(1, 10, "§d", "§8"), 1.6, time + 40);
-            b.count = label(u.dim, up(b.at, BOX_H + 1.6), "§f" + (time / 20), 2.6, time + 40);
+            b.bar = label(u.dim, up(b.at, BOX_H + 0.8), bar(1, 10, "§d", "§8"), 3.0, time + 40);
+            b.count = label(u.dim, up(b.at, BOX_H + 2.0), "§f" + (time / 20), 4.0, time + 40);
             u.dim.sendParticles(ParticleTypes.REVERSE_PORTAL, b.at.x, b.at.y + 1.5, b.at.z, 40, 0.8, 1.2, 0.8, 0.1);
             a.boxes.add(b);
         }
@@ -815,7 +840,7 @@ public final class LokiActs {
     /** 톱의 가운데 자리: 상자 위 drop 칸에서 상자 가운데 (높이 BOX_H × 0.5) 까지 — 갈수록 빨라짐 */
     static Vec3 sawTop(Box b, double frac) {
         double drop = 14;
-        double y = BOX_H * 0.5 + 1.7 + drop * (1 - frac * frac);
+        double y = BOX_H * 0.5 + SAW_D * 0.5 + drop * (1 - frac * frac);
         return new Vec3(b.at.x, b.at.y + y, b.at.z);
     }
 
@@ -838,13 +863,16 @@ public final class LokiActs {
             }
             if (b.saw != null) glide(b.saw, c, 1);
             if (frac > 0.6) u.dim.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y - 1.6, c.z, 4, 0.8, 0.1, 0.2, 0.05);
+            ServerPlayer p = player(u, b.who);
             if (now % 5 == 0) {
                 FxDisplays.retext(b.bar, Component.literal(bar(b.hp / b.hpMax, 10, "§d", "§8")));
                 long left = Math.max(0, b.until - now);
                 FxDisplays.retext(b.count, Component.literal((left <= 60 ? "§c§l" : "§f") + ((left + 19) / 20)));
                 if (left <= 60 && now % 10 == 0) play(u.dim, "block.grindstone.use", c, 1.4, 0.7);
             }
-            ServerPlayer p = player(u, b.who);
+            // 갇힌 사람은 머리 위 수를 못 봄 — 1초마다 눈앞에 남은 초 (수만)
+            long leftT = b.until - now;
+            if (p != null && leftT > 0 && leftT % 20 == 0) BossKit.showFaceText(p, (leftT <= 60 ? "§c§l" : "§f§l") + (leftT / 20), Opt.of("dist", 2.6, "side", 0.0, "up", 0.5));
             if (p != null && hdist(p.position(), b.at) > 0.8) BossKit.teleport(p, new Vec3(b.at.x, b.at.y + 0.05, b.at.z));
             if (b.hp <= 0) {
                 sawEnd(u, b, true);
@@ -934,12 +962,13 @@ public final class LokiActs {
         mi.holder = first.getUUID();
         mi.held.add(mi.holder);
         Vec3 f = feetOf(u);
-        mi.count = label(u.dim, up(f, heightOf(u) + 2.5), "§a✦ §f0 §7/ §f" + mi.need, 3.2, (int) K.num("time") + 30);
+        mi.count = label(u.dim, up(f, heightOf(u) * 0.6), "§a✦ §f0 §7/ §f" + mi.need, 5.0, (int) K.num("time") + 30);
         a.mist = mi;
         u.api.anim(u, "orb", null, ATK, "0");
         sound(u, "block.beacon.power_select", f, 1.2, 1.4);
         play(u.dim, "entity.arrow.shoot", f, 0.8, 1.2);
         dart(u, up(f, heightOf(u) * 0.6), first);
+        BossKit.showFaceText(first, "§a§l✦ §f0 §7/ §f" + mi.need, Opt.of("dist", 2.6, "side", 0.0, "up", 0.4));
         return true;
     }
 
@@ -986,7 +1015,7 @@ public final class LokiActs {
             }
         }
         if (now % 6 == 0) SkillFx.fx(u.dim, "rpg:tele_disc", up(f, 0.08), Opt.of("dir", Vec3.ZERO, "size", 4.5, "life", 0.35, "color", GOLD, "alpha", 0.85));
-        FxDisplays.glide(mi.count, up(f, h + 2.5), 1);
+        FxDisplays.glide(mi.count, up(f, h * 0.6), 1);
         if (mi.hits >= mi.need) {
             mistEnd(u, true);
             return;
@@ -1004,6 +1033,8 @@ public final class LokiActs {
         mi.held.remove(mi.holder);
         mi.held.add(mi.holder);
         dart(u, f0, to);
+        // 받은 사람 눈앞에 수 (내가 들었다는 것 — 설명 없이 수만)
+        BossKit.showFaceText(to, "§a§l✦ §f" + mi.hits + " §7/ §f" + mi.need, Opt.of("dist", 2.6, "side", 0.0, "up", 0.4));
     }
 
     static ServerPlayer nextHolder(Bosses.Unit u, Mist mi) {
@@ -1071,9 +1102,10 @@ public final class LokiActs {
         ServerPlayer h = ts.get(rnd(0, ts.size() - 1));
         b.holder = h.getUUID();
         int life = (int) K.num("time") + 60;
-        b.cup = FxDisplays.block(u.dim, h.position().add(0, 2.5, 0), st(Blocks.CAULDRON), FxDisplays.of(new Vec3(-0.45, 0, -0.45), new Quaternionf(), 0.9), life,
+        b.cup = FxDisplays.block(u.dim, h.position().add(0, 2.4, 0), st(Blocks.CAULDRON), FxDisplays.of(new Vec3(-0.75, 0, -0.75), new Quaternionf(), 1.5), life,
                 FxDisplays.light(15, 15));
-        b.count = label(u.dim, h.position().add(0, 3.7, 0), "§a0 §7/ §a" + (int) K.num("cap"), 2.0, life);
+        b.count = label(u.dim, h.position().add(0, 4.4, 0), "§a0 §7/ §a" + (int) K.num("cap"), 3.4, life);
+        BossKit.showFaceText(h, "§a§l⚗ §f0 §7/ §f" + (int) K.num("cap"), Opt.of("dist", 2.6, "side", 0.0, "up", 0.4));
         a.bowl = b;
         u.api.anim(u, "summon", null, ATK, "0");
         sound(u, snd(u, "snake"), u.center, 1.4, 1.0);
@@ -1099,8 +1131,8 @@ public final class LokiActs {
             b.holder = h.getUUID();
         }
         if (h != null) {
-            FxDisplays.glide(b.cup, h.position().add(0, 2.5, 0), 1);
-            FxDisplays.glide(b.count, h.position().add(0, 3.7, 0), 1);
+            FxDisplays.glide(b.cup, h.position().add(0, 2.4, 0), 1);
+            FxDisplays.glide(b.count, h.position().add(0, 4.4, 0), 1);
             if (now % 3 == 0) dustRing(u.dim, h.position(), catchR, 0.12, b.fill >= cap ? VENOM_DUST : GOLD_DUST, 20, now * 0.1);
         }
         Vec3 sky = up(u.center, 26);
@@ -1131,6 +1163,7 @@ public final class LokiActs {
                 u.dim.sendParticles(VENOM_DUST, h.getX(), h.getY() + 2.9, h.getZ(), 14, 0.3, 0.2, 0.3, 0);
                 play(u.dim, "item.bucket.fill", h.position(), 1.2, 1.0);
                 FxDisplays.retext(b.count, Component.literal((b.fill >= cap ? "§c§l" : "§a") + b.fill + " §7/ §a" + cap));
+                BossKit.showFaceText(h, (b.fill >= cap ? "§c§l⚗ " : "§a§l⚗ §f") + b.fill + " §7/ §f" + cap, Opt.of("dist", 2.6, "side", 0.0, "up", 0.4));
                 if (b.fill >= cap) b.emptyAt = now + (long) K.num("empty");
                 continue;
             }
@@ -1179,6 +1212,7 @@ public final class LokiActs {
                     if (nx != null) {
                         b.holder = nx.getUUID();
                         dustLine(u.dim, at.add(0, 2.6, 0), nx.position().add(0, 2.6, 0), GOLD_DUST, 0.8);
+                        BossKit.showFaceText(nx, "§a§l⚗ §f0 §7/ §f" + cap, Opt.of("dist", 2.6, "side", 0.0, "up", 0.4));
                     }
                     FxDisplays.retext(b.count, Component.literal("§a0 §7/ §a" + cap));
                 }
@@ -1387,6 +1421,17 @@ public final class LokiActs {
         title(u, "§4§l라그나로크", "");
         u.cdMult = P.num("cd");
         double R = arenaRadius(u);
+        // 하늘에서 불덩이가 무대 위로 쏟아짐 (연출 — 피해 없음) · 가장자리에 불기둥 · 가운데에서 불꽃 물결
+        int meteors = (int) P.numOr("meteors", 16);
+        for (int i = 0; i < meteors; i++) {
+            int at = 6 + i * Math.max(1, (len - 30) / Math.max(1, meteors));
+            Tasks.later(at, () -> {
+                if (!live(u, m)) return;
+                double ang = random() * TAU;
+                double rr = R * (0.3 + random() * 0.62);
+                meteor(u, new Vec3(u.center.x + Math.cos(ang) * rr, u.center.y, u.center.z + Math.sin(ang) * rr));
+            });
+        }
         u.api.cast(u, "ragnarok", len, Bosses.step(20, (x, n2) -> {
             Vec3 c = x.center;
             for (int i = 0; i < 40; i++) {
@@ -1395,6 +1440,20 @@ public final class LokiActs {
                 x.dim.sendParticles(ParticleTypes.FLAME, c.x + Math.cos(ang) * rr, c.y + 12 + random() * 10, c.z + Math.sin(ang) * rr, 4, 0.3, 2, 0.3, 0.02);
             }
             nova(x.dim, c, R, FIRE, LIGHT, 1.2);
+            SkillFx.fx(x.dim, "rpg:tele_wave", new Vec3(c.x, c.y + 0.2, c.z), Opt.of("dir", Vec3.ZERO, "speed", 22.0, "size", 1.2, "life", R / 22, "color", FIRE, "alpha", 0.95));
+            for (int i = 0; i < 10; i++) {
+                double ang = TAU * i / 10;
+                Vec3 q = new Vec3(c.x + Math.cos(ang) * (R - 1), c.y, c.z + Math.sin(ang) * (R - 1));
+                for (double y = 0; y < 16; y += 0.8) {
+                    x.dim.sendParticles(ParticleTypes.FLAME, q.x, q.y + y, q.z, 3, 0.35, 0.2, 0.35, 0.01);
+                    if (((int) (y * 10)) % 32 == 0) x.dim.sendParticles(ParticleTypes.LAVA, q.x, q.y + y, q.z, 1, 0.3, 0.2, 0.3, 0);
+                }
+            }
+            play(x.dim, "entity.blaze.shoot", c, 1.6, 0.5);
+        }), Bosses.step(48, (x, n2) -> {
+            Vec3 c = x.center;
+            SkillFx.fx(x.dim, "rpg:tele_wave", new Vec3(c.x, c.y + 0.2, c.z), Opt.of("dir", Vec3.ZERO, "speed", 26.0, "size", 1.4, "life", R / 26, "color", FIRE, "alpha", 0.95));
+            play(x.dim, "entity.generic.explode", c, 0.8, 0.6);
         }), Bosses.step(len - 2, (x, n2) -> {
             x.immune = false;
             if (ok(x.boss)) x.boss.stopAnimation(ATK);
@@ -1404,7 +1463,66 @@ public final class LokiActs {
         }));
     }
 
-    /** 불타는 무대: 안전한 원이 burn.ticks 동안 R → R × burn.to 로 줄어듦 — 밖은 매 burn.every 틱 피해 · 둘레에 불꽃 테 */
+    /** 라그나로크의 불덩이 하나 (하늘 32칸에서 14틱 — 떨어질 자리에 붉은 원) · 땅에 닿으면 터짐 */
+    static void meteor(Bosses.Unit u, Vec3 at) {
+        int fall = 14;
+        double k = 1.6 + random() * 1.0;
+        SkillFx.fx(u.dim, "rpg:tele_fill", up(at, 0.07), Opt.of("dir", Vec3.ZERO, "size", k + 1.2, "life", fall / 20.0, "color", FIRE, "alpha", 0.6, "grow", 1.0));
+        Display.BlockDisplay d = FxDisplays.block(u.dim, at, st("magma_block", Blocks.NETHERRACK), FxDisplays.of(new Vec3(-k / 2, 32, -k / 2), rx(random() * 2), k), fall + 4,
+                FxDisplays.light(15, 15));
+        Tasks.later(1, () -> FxDisplays.move(d, FxDisplays.of(new Vec3(-k / 2, 0, -k / 2), rx(random() * 2), k), fall - 1));
+        for (int t = 2; t < fall; t += 3) {
+            int tt = t;
+            Tasks.later(t, () -> {
+                double y = 32 * (1 - tt / (double) fall);
+                u.dim.sendParticles(ParticleTypes.FLAME, at.x, at.y + y + k / 2, at.z, 10, 0.4, 0.8, 0.4, 0.02);
+                u.dim.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + y + k, at.z, 4, 0.3, 0.6, 0.3, 0.01);
+            });
+        }
+        Tasks.later(fall, () -> {
+            FxDisplays.remove(d);
+            u.dim.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.6, at.z, 2, 0.6, 0.3, 0.6, 0);
+            u.dim.sendParticles(ParticleTypes.FLAME, at.x, at.y + 0.6, at.z, 40, k * 0.6, 0.5, k * 0.6, 0.08);
+            u.dim.sendParticles(ParticleTypes.LAVA, at.x, at.y + 0.6, at.z, 10, 0.6, 0.3, 0.6, 0);
+            u.dim.sendParticles(FIRE_DUST, at.x, at.y + 0.4, at.z, 24, k * 0.7, 0.2, k * 0.7, 0);
+            play(u.dim, "entity.generic.explode", at, 0.7, 0.8 + random() * 0.3);
+        });
+    }
+
+    static final int WALL_N = 32;
+
+    /** 불꽃 벽 한 판 (가운데에서 각도 a · 반지름 r 의 둘레에 접한 판 — 너비 w · 높이 h · 두께 th) */
+    static Transformation wallPanel(double a, double r, double w, double h, double th, double y0) {
+        Quaternionf q = new Quaternionf().rotateY((float) -(a + Math.PI / 2));
+        Vector3f local = new Vector3f((float) (w / 2), 0F, (float) (th / 2));
+        q.transform(local);
+        return FxDisplays.of(new Vec3(Math.cos(a) * r - local.x(), y0, Math.sin(a) * r - local.z()), q, w, h, th);
+    }
+
+    /** 불꽃 벽을 안전한 원 (반지름 r) 에 맞춤 (처음이면 만듦) — ticks 틱 동안 옮김 */
+    static void wallTo(Bosses.Unit u, S a, double r, int ticks) {
+        double w = TAU * r / WALL_N + 0.35;
+        if (a.wall.isEmpty()) {
+            BlockState glass = st("orange_stained_glass", Blocks.GLASS);
+            BlockState base = st("magma_block", Blocks.NETHERRACK);
+            int life = 20 * 60 * 15;
+            for (int i = 0; i < WALL_N; i++) {
+                double ang = TAU * i / WALL_N;
+                Display.BlockDisplay g = FxDisplays.block(u.dim, u.center, glass, wallPanel(ang, r, w, 2.6, 0.14, 0.3), life, FxDisplays.light(15, 15));
+                Display.BlockDisplay b = FxDisplays.block(u.dim, u.center, base, wallPanel(ang, r, w, 0.3, 0.5, 0), life, FxDisplays.light(15, 15));
+                a.wall.add(g);
+                a.wall.add(b);
+            }
+            return;
+        }
+        for (int i = 0; i < a.wall.size(); i++) {
+            double ang = TAU * (i / 2) / WALL_N;
+            boolean glassPart = i % 2 == 0;
+            FxDisplays.move(a.wall.get(i), glassPart ? wallPanel(ang, r, w, 2.6, 0.14, 0.3) : wallPanel(ang, r, w, 0.3, 0.5, 0), ticks);
+        }
+    }
+
+    /** 불타는 무대: 안전한 원이 burn.ticks 동안 R → R × burn.to 로 줄어듦 — 밖은 매 burn.every 틱 피해 · 둘레에 불꽃 벽 (원과 함께 안으로) */
     static void burnTick(Bosses.Unit u, long now) {
         S a = of(u);
         if (!a.phase3 || a.burnT0 == NEVER) return;
@@ -1413,8 +1531,8 @@ public final class LokiActs {
         double t = Math.min(1, (now - a.burnT0) / Math.max(1, B.num("ticks")));
         a.safeR = R * (1 - (1 - B.num("to")) * t);
         Vec3 c = u.center;
+        if (a.wall.isEmpty() || now % 10 == 0) wallTo(u, a, a.safeR, 10);
         if (now % 4 == 0) {
-            BossMore.boldRing(u.dim, c, a.safeR, 5, FIRE, 1.0);
             for (int i = 0; i < 18; i++) {
                 double ang = random() * TAU;
                 double rr = a.safeR + random() * (R - a.safeR + 0.5);
@@ -1424,7 +1542,8 @@ public final class LokiActs {
             }
             for (int i = 0; i < 24; i++) {
                 double ang = TAU * i / 24 + now * 0.01;
-                u.dim.sendParticles(FIRE_DUST, c.x + Math.cos(ang) * a.safeR, c.y + 0.6, c.z + Math.sin(ang) * a.safeR, 1, 0, 0.3, 0, 0);
+                u.dim.sendParticles(FIRE_DUST, c.x + Math.cos(ang) * a.safeR, c.y + 3.1, c.z + Math.sin(ang) * a.safeR, 1, 0, 0.3, 0, 0);
+                if (i % 3 == 0) u.dim.sendParticles(ParticleTypes.FLAME, c.x + Math.cos(ang) * a.safeR, c.y + 2.9, c.z + Math.sin(ang) * a.safeR, 1, 0.2, 0.2, 0.2, 0.01);
             }
         }
         if (now % (long) B.num("every") == 0) {
@@ -1586,6 +1705,12 @@ public final class LokiActs {
                 FxDisplays.remove(art);
                 u.api.dropProp(u.enc, knot);
                 if (!knot.isRemoved()) knot.discard();
+                int leftK = 0;
+                for (BedrockMob e : n.knots) if (ok(e)) leftK++;
+                for (UUID id : n.caught) {
+                    ServerPlayer cp = player(u, id);
+                    if (cp != null) BossKit.showFaceText(cp, "§d§l✂ §f" + leftK, Opt.of("dist", 2.6, "side", 0.0, "up", 0.4));
+                }
             }
             return true;
         }
@@ -1657,6 +1782,8 @@ public final class LokiActs {
     public static void clear(Bosses.Unit u) {
         S a = of(u);
         if (a == null) return;
+        for (Display.BlockDisplay d : a.wall) FxDisplays.remove(d);
+        a.wall.clear();
         for (Card k : a.cards) FxDisplays.remove(k.e);
         a.cards.clear();
         for (Box b : a.boxes) {

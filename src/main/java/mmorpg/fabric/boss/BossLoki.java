@@ -173,6 +173,8 @@ public final class BossLoki implements BossModule {
         public boolean ending;
         /** 영상 (Bosses.filmDemo): 남은 패턴 차례 */
         public java.util.ArrayDeque<String> demo;
+        /** 영상: 찍는 사람의 처음 자리 (카메라가 고정이라 멀리 가면 다음 차례 전에 되돌림) */
+        public Vec3 filmHome;
         /** 2026-12-27 3판: 새 패턴 · 새 협동 · 3페이즈 ({@link LokiActs}) */
         public final LokiActs.S acts = new LokiActs.S();
     }
@@ -1034,18 +1036,25 @@ public final class BossLoki implements BossModule {
         double lampH = S.numOr("lamp", 14);
         double cr = S.num("radius");
         net.minecraft.world.level.block.state.BlockState glass = mmorpg.fabric.quest.Theater.state("white_stained_glass", Blocks.GLASS);
+        net.minecraft.world.level.block.state.BlockState housing = mmorpg.fabric.quest.Theater.state("black_concrete", Blocks.BLACKSTONE);
+        net.minecraft.world.level.block.state.BlockState lens = mmorpg.fabric.quest.Theater.state("pearlescent_froglight", Blocks.SHROOMLIGHT);
+        int life = time + 30;
         for (Vec3 c : sp.circles) {
-            Display.BlockDisplay lamp = FxDisplays.block(u.dim, up(c, lampH), Blocks.SHROOMLIGHT.defaultBlockState(),
-                    FxDisplays.of(new Vec3(-0.8, -0.8, -0.8), new org.joml.Quaternionf(), 1.6), time + 30, FxDisplays.light(15, 15));
-            if (lamp != null) sp.lamps.add(lamp);
-            for (int i = 0; i < 4; i++) {
-                double y0 = lampH * (1 - (i + 1) / 4.0);
-                double hgt = lampH / 4.0 - 0.05;
-                double w = 0.9 + (cr * 2 - 0.9) * ((i + 0.6) / 4.0);
-                Display.BlockDisplay cone = FxDisplays.block(u.dim, up(c, y0), glass, FxDisplays.of(new Vec3(-w / 2, 0, -w / 2), new org.joml.Quaternionf(), w, hgt, w),
-                        time + 30, FxDisplays.light(15, 15));
-                if (cone != null) sp.lamps.add(cone);
+            // 2026-12-27 3판 2: 무대 조명 등 (검은 갓 · 아래로 빛나는 렌즈 · 위로 매단 사슬) — 앞 판의 등 하나는 멀리서 병마개처럼 보였음
+            java.util.List<Display.BlockDisplay> ds = new ArrayList<>();
+            ds.add(FxDisplays.block(u.dim, up(c, lampH), housing, FxDisplays.of(new Vec3(-1.3, 0.2, -1.3), new org.joml.Quaternionf(), 2.6, 1.7, 2.6), life, FxDisplays.light(4, 4)));
+            ds.add(FxDisplays.block(u.dim, up(c, lampH), lens, FxDisplays.of(new Vec3(-1.15, 0.0, -1.15), new org.joml.Quaternionf(), 2.3, 0.25, 2.3), life, FxDisplays.light(15, 15)));
+            ds.add(FxDisplays.block(u.dim, up(c, lampH + 1.9), Blocks.IRON_CHAIN.defaultBlockState(), FxDisplays.of(new Vec3(-0.5, 0, -0.5), new org.joml.Quaternionf(), 1, 12, 1), life,
+                    FxDisplays.light(8, 8)));
+            // 빛 원뿔: 얇은 층 열둘이 아래로 갈수록 넓어짐 (렌즈 폭 → 원 지름) — 층이 촘촘해 계단이 아니라 빛기둥처럼
+            int layers = 12;
+            for (int i = 0; i < layers; i++) {
+                double y0 = lampH * (1 - (i + 1.0) / layers);
+                double hgt = lampH / layers - 0.04;
+                double w = 2.0 + (cr * 2 - 2.0) * ((i + 0.5) / layers);
+                ds.add(FxDisplays.block(u.dim, up(c, y0), glass, FxDisplays.of(new Vec3(-w / 2, 0, -w / 2), new org.joml.Quaternionf(), w, hgt, w), life, FxDisplays.light(15, 15)));
             }
+            for (Display.BlockDisplay d : ds) if (d != null) sp.lamps.add(d);
             Display.TextDisplay mark = LokiActs.label(u.dim, up(c, 4.6), "§6§l○", 4.5, time + 30);
             if (mark != null) sp.marks.add(mark);
         }
@@ -1147,7 +1156,7 @@ public final class BossLoki implements BossModule {
             ServerPlayer p = u.dim.getServer().getPlayerList().getPlayer(e.getKey());
             if (p == null) continue;
             String glyph = e.getValue() == 0 ? "§c§l◆" : e.getValue() == 1 ? "§9§l◆" : "§f§l◆";
-            Display.TextDisplay tag = LokiActs.label(u.dim, p.position().add(0, 2.9, 0), glyph, 3.4, (int) K.num("time") + 20);
+            Display.TextDisplay tag = LokiActs.label(u.dim, p.position().add(0, 3.0, 0), glyph, 4.6, (int) K.num("time") + 20);
             if (tag != null) mk.tags.put(e.getKey(), tag);
         }
         m.masks = mk;
@@ -1274,7 +1283,7 @@ public final class BossLoki implements BossModule {
             FxDisplays.move(part, FxDisplays.of(off.add(0, -drop * 0.25, 0), new org.joml.Quaternionf(), sc, sy, sc), slow);
             Tasks.later(slow, () -> FxDisplays.move(part, FxDisplays.of(off.add(0, -drop + 1.0, 0), new org.joml.Quaternionf(), sc, sy, sc), time - slow));
         }
-        ch.pips = LokiActs.label(u.dim, up(ch.at, 4.0), pips(0, Math.max(1, ts.size() - 1)), 3.2, time + 10);
+        ch.pips = LokiActs.label(u.dim, up(ch.at, 4.0), pips(0, Math.max(1, ts.size() - 1)), 4.4, time + 10);
         m.chand = ch;
         play(u.dim, "block.chain.place", top, 0.6, 1.2);
         explain(u, "chandelier", "§6[레이드] 떨어지는 샹들리에: §f붉은 원에 거대한 샹들리에가 떨어집니다 — 여럿이 원 안에서 함께 받아야 버팁니다 (인원 − 1 명 이상)");
@@ -1664,6 +1673,15 @@ public final class BossLoki implements BossModule {
 
     static boolean demoPick(Bosses.Unit u, M m, long now, List<ServerPlayer> list) {
         if (now < m.nextAttack || u.cast != null) return false;
+        // 2026-12-27 3판 2: 찍는 사람이 조명 원 · 막 뒤 · 말에 밀림으로 멀리 가면 (고정) 카메라 밖 — 협동이 없을 때 처음 자리로 되돌림
+        if (m.filmHome == null) {
+            List<ServerPlayer> ts0 = targets(u);
+            if (!ts0.isEmpty()) m.filmHome = ts0.get(0).position();
+        } else if (!LokiActs.coopActive(u)) {
+            for (ServerPlayer p : targets(u)) {
+                if (hdist(p.position(), m.filmHome) > 6 && !Status.isRooted(p)) BossKit.teleport(p, m.filmHome, feetOf(u));
+            }
+        }
         String id = m.demo.poll();
         if (id == null) {
             m.demo = null;
