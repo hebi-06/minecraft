@@ -2,7 +2,8 @@
 """화면 시험 (클라이언트 사진첩) 을 몇 묶음으로 나눠 동시에 돌릴지 — GitHub Actions 의 matrix (build.yml 의 client 일) 로.
 
 인자: CI 수동 실행의 only 입력
-  비움          → 기본 묶음 모두 (아래 DEFAULT — 한 묶음이 20분 안쪽이 되게)
+  비움          → 모드 없는 클라이언트 접속 시험만 (van — 2026-12-28 사용자 "모드 클라이언트는 하지 말라고 하지 않았나": main 배포는 서버 게임 시험 +
+                  모드 없는 클라이언트로 판정, 모드 클라이언트 사진첩 (아래 DEFAULT) 은 only 로 고를 때만)
   none          → 사진첩 없이 (client 일 건너뜀)
   a,b;c,d       → 세미콜론으로 묶음, 쉼표로 묶음 안의 사진첩 키 (prod 를 넣으면 그 묶음에서 배포 환경 클라이언트도,
                   vanilla 를 넣으면 모드 없는 클라이언트 접속 시험도 — ci/vanilla_probe.sh, 2026-11-07 1번)
@@ -16,7 +17,7 @@
 import json
 import sys
 
-# (이름, 사진첩 키, 배포 환경 클라이언트도) — 걸린 시간 (2026-10 CI): rune 8분 · arena 7분 · 보스 사진첩은 하나에 4~7분 (공개 저장소 러너: rune 묶음 18분 · hero 2분)
+# 모드 클라이언트 사진첩 묶음 (2026-12-28 부터 기본에서 뺌 — 손으로 only 에 키를 줄 때만 씀) (이름, 사진첩 키, 배포 환경 클라이언트도) — 걸린 시간 (2026-10 CI): rune 8분 · arena 7분 · 보스 사진첩은 하나에 4~7분 (공개 저장소 러너: rune 묶음 18분 · hero 2분)
 # 묶음을 더하면 build.yml 의 publish 일에도 그 이름의 로그 캐시를 되살리는 줄 (actions/cache/restore — ci-<run>-client-<이름>-) 을 더해야 ci-logs 에 올라감
 DEFAULT = [
     ("ui", "client,weapon,particle,skill,gear,form,nav,mob", True),
@@ -39,8 +40,7 @@ VANILLA = ("van", "none")
 def groups(only):
     only = (only or "").strip()
     if not only:
-        return [{"name": n, "only": o, "prod": p, "vanilla": False} for n, o, p in DEFAULT] + [
-            {"name": VANILLA[0], "only": VANILLA[1], "prod": False, "vanilla": True}]
+        return [{"name": VANILLA[0], "only": VANILLA[1], "prod": False, "vanilla": True}]
     if only.lower() == "none":
         return []
     out = []

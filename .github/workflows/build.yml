@@ -15,7 +15,7 @@ on:
         type: boolean
         default: true
       only:
-        description: '화면 시험 중 이것만 (vanilla = 모드 없는 클라이언트 접속 시험 · 쉼표: client weapon particle skill rune gear form nav mob arena boss monster tree scorpions kraken worm jorm nidhogg skoll ymir surtr mount pvp stattree runebreak mob9 hero skillbar weapons12 cosmetic gacha job prod — 세미콜론으로 동시에 돌 묶음, 비우면 모두, none 이면 사진첩 없이)'
+        description: '화면 시험 중 이것만 (vanilla = 모드 없는 클라이언트 접속 시험 · 쉼표: client weapon particle skill rune gear form nav mob arena boss monster tree scorpions kraken worm jorm nidhogg skoll ymir surtr mount pvp stattree runebreak mob9 hero skillbar weapons12 cosmetic gacha job prod — 세미콜론으로 동시에 돌 묶음, 비우면 모드 없는 클라이언트 접속 시험만 (2026-12-28 — 모드 클라이언트 사진첩은 키를 줄 때만), none 이면 사진첩 없이)'
         type: string
         default: ''
       release:
