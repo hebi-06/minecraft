@@ -257,7 +257,7 @@ public final class VanillaMenu {
             });
             // 2026-12-24 처음 안내 (quest.Guide): 그 걸음의 아이템이 가방에서 빛남 (장비 쪽 — 갑옷 · 장신구, 아티팩트 판 — 아티팩트)
             String gf = mmorpg.fabric.quest.Guide.focus(sp);
-            if (!gf.isEmpty() && showsBag() && ((page == Page.EQUIP && !gf.equals("relic")) || (page == Page.RELIC && gf.equals("relic")))) {
+            if (!gf.isEmpty() && showsBag() && ((page == Page.EQUIP && (gf.equals("armor") || gf.equals("accessory"))) || (page == Page.RELIC && gf.equals("relic")))) {
                 for (int s = 0; s < 36; s++) if (mmorpg.fabric.quest.Guide.matches(gf, sp.getInventory().getItem(s))) markBag(s);
             }
             setTitle(t.build());
@@ -350,7 +350,16 @@ public final class VanillaMenu {
 
             // 2026-12-24 처음 안내 (quest.Guide): 누를 곳을 제목 줄 왼쪽에
             String gf = mmorpg.fabric.quest.Guide.focus(sp);
-            if (!gf.isEmpty()) t.text(10, 0, gf.equals("relic") ? "▶ 아래 줄 「아티팩트 판」" : "▶ 「장비」를 누르세요", VanillaGui.GOLD);
+            // 2026-12-28 튜토리얼 걸음이 늘어 걸음마다 (예전에는 「다른 사람과」 에도 「장비」 가 떴음)
+            String gHint = switch (gf) {
+                case "armor", "accessory" -> "▶ 「장비」를 누르세요";
+                case "relic" -> "▶ 아래 줄 「아티팩트 판」";
+                case "mount" -> "▶ 아래 줄 「탈것」";
+                case "cosmetic" -> "▶ 아래 줄 「꾸미기」";
+                case "gacha" -> "▶ 「뽑기」를 누르세요";
+                default -> "";
+            };
+            if (!gHint.isEmpty()) t.text(10, 0, gHint, VanillaGui.GOLD);
             // 2026-12-24 (2) 고른 방향 (시안 Final-Menu — 사용자 "저거 창은 바꾼다고 했는데 옛날 창 그대로인데?"): 줄 1 = 레벨 (굵게) · 직업 · 경험치 막대 · %
             double xp = Math.max(0, Math.min(1, sp.experienceProgress));
             t.big(10, 37, "Lv." + sp.experienceLevel, VanillaGui.WHITE, true);

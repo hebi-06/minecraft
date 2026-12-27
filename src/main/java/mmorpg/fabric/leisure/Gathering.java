@@ -495,6 +495,22 @@ public final class Gathering {
         return best == null ? null : new int[] {best.x, best.y, best.z, best.index};
     }
 
+    /** 2026-12-28 튜토리얼 「채집」 길 안내: 이 사람에게 지금 보이는 (안 캔 · 때가 맞는) 가장 가까운 지점 (없으면 null) */
+    public static Vec3 nearestFor(ServerPlayer sp) {
+        if (!(sp.level() instanceof ServerLevel level) || level != level.getServer().overworld()) return null;
+        Spot best = null;
+        double bd = Double.MAX_VALUE;
+        for (Spot s : SPOTS) {
+            if (!visibleTo(sp, s, level)) continue;
+            double d = Math.hypot(sp.getX() - s.x, sp.getZ() - s.z);
+            if (d < bd) {
+                bd = d;
+                best = s;
+            }
+        }
+        return best == null ? null : new Vec3(best.x + 0.5, best.y, best.z + 0.5);
+    }
+
     /** 시험 · 사진: 이 자리에 지점 하나 (채집물 id) — 지점 번호 */
     public static int testSpot(ServerLevel level, BlockPos at, String gatherId, boolean glow) {
         Leisure.Gather g = Leisure.gatherById(gatherId);

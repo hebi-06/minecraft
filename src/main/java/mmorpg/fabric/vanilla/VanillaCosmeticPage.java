@@ -103,12 +103,21 @@ final class VanillaCosmeticPage {
         // 2026-11-13 내 모션 보기 (VanillaRig — 싸우는 동안 뼈 몸 모션을 내 화면 (3인칭) 에도, 저장됨 · 기본 끔): 켜면 금 ring
         boolean self = VanillaRig.selfView(sp);
         if (self) t.glyph(VanillaGui.cellX(7), 5, "ring", WORN);
-        g.set(5, 7, VanillaGui.blank((self ? "§a" : "§f") + "내 모션 보기", List.of(
+        // 2026-12-28 튜토리얼 「꾸미기 · 3인칭 모습」 걸음: 아직 꺼져 있으면 단추가 빛남 (누를 곳)
+        boolean tutor = !self && "cosmetic".equals(mmorpg.fabric.quest.Guide.focus(sp));
+        List<String> selfLore = new java.util.ArrayList<>(List.of(
                 "§7싸우는 동안의 몸 동작 (평타 · 스킬 · 룬) 을",
                 "§7내 화면 (3인칭 F5) 에도 그림",
                 "§8다른 사람에게는 켜고 끄는 것과 상관없이 보임",
                 "",
-                self ? "§a켜짐 §7— 누르면 끄기" : "§7꺼짐 §e— 누르면 켜기")), VanillaMenu.MenuGui.left(() -> {
+                self ? "§a켜짐 §7— 누르면 끄기" : "§7꺼짐 §e— 누르면 켜기"));
+        if (tutor) selfLore.add("§6▶ 튜토리얼: 켜고 F5 로 내 모습 보기");
+        net.minecraft.world.item.ItemStack selfBtn = VanillaGui.blank((self ? "§a" : "§f") + "내 모션 보기", selfLore);
+        if (tutor) {
+            selfBtn.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            t.glyph(VanillaGui.cellX(7), 5, "ring", ARMED); // 켜진 금 고리와 다른 주황
+        }
+        g.set(5, 7, selfBtn, VanillaMenu.MenuGui.left(() -> {
                     VanillaRig.selfView(sp, !VanillaRig.selfView(sp));
                     SkillFx.playFor(sp, "ui.button.click", 1.6, 0.3);
                     g.refresh();

@@ -543,7 +543,8 @@ final class TheaterScenesGuide {
         int top = flip + 9 * 7 + 12 + 9;
         Prop tr = st.text("§c§l초월!", 1.44, 3.2, 0.3, 0);
         tr.show(top + 4, 5, 1.0);
-        Prop pity = card(st, "§6천장 23 / 80 §7— 초월이 안 나와도 쌓인다\n§8뽑기권: 룬술사 조각 · 퀘스트 · 길라잡이 · 도감", 0, 0.7, 0.8);
+        // 천장 수는 진짜 규칙 (gacha.json pity.hard — 90) 에서 (예전 글은 80 이라 틀렸음)
+        Prop pity = card(st, "§6천장 23 / " + mmorpg.core.Gacha.defaultPity().hard() + " §7— 초월이 안 나와도 쌓인다\n§8뽑기권: 룬술사 조각 · 퀘스트 · 길라잡이 · 도감", 0, 0.7, 0.8);
         pity.show(top + 14, 6, 0.5);
         st.on(top + 16, () -> bran.play("st_cheer", 1F));
         int end = GACHA_LEN;

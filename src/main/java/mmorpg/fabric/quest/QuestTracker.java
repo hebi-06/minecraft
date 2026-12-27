@@ -196,6 +196,13 @@ public final class QuestTracker {
             gr.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.TITLE, VanillaQuestPanel.fit(guide.get(0), tw)));
             gr.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.OBJ, VanillaQuestPanel.fit(guide.get(1), aw)));
             gr.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.OBJ2, VanillaQuestPanel.fit(guide.get(2), aw)));
+            // 2026-12-28 튜토리얼 낚시 · 채집: 가장 가까운 항구 어부 · 채집 지점 쪽 화살표 · 거리 (퀘스트 길 안내 줄과 같은 그림)
+            net.minecraft.world.phys.Vec3 to = Guide.navTarget(sp);
+            if (to != null) {
+                double d = Math.hypot(to.x - sp.getX(), to.z - sp.getZ());
+                if (d < 4) gr.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.HERE, "도착"));
+                else gr.add(new VanillaQuestPanel.Row(VanillaQuestPanel.Kind.NAV, Guide.distText(d), Guide.dirTo(sp, to), 0, ""));
+            }
             if (top != null) {
                 gr.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.GAP, ""));
                 gr.add(new VanillaQuestPanel.Row(VanillaQuestPanel.Kind.OTHER, VanillaQuestPanel.fit(BedrockText.toJava(top.title), VanillaQuestPanel.otherWidth()), 0, 0, ""));

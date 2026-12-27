@@ -109,6 +109,35 @@ public final class RpgLeisureTests {
         });
     }
 
+    /** 2026-12-28 튜토리얼 「채집」 걸음: 판의 길 안내 화살표가 가장 가까운 (보이는) 채집 지점을 가리킴 · 「낚시」 걸음은 필드 세계 밖이면 화살표 없음 */
+    @GameTest(environment = ENV, maxTicks = 20)
+    public void tutorialGatherPoints(GameTestHelper h) {
+        ServerPlayer sp = RpgGearTests.player(h);
+        LeisureData.reset(sp);
+        Pathfinder.reset(sp);
+        BlockPos at = h.absolutePos(new BlockPos(3, 2, 3));
+        int idx = Gathering.testSpot(h.getLevel(), at, "midgard_leaf", false);
+        h.assertTrue(Gathering.testVisible(sp, idx), "node visible");
+        int was = mmorpg.fabric.quest.Guide.testState(sp, 10);
+        h.assertTrue("gather".equals(mmorpg.fabric.quest.Guide.focus(sp)), "step 10 = gather " + mmorpg.fabric.quest.Guide.focus(sp));
+        net.minecraft.world.phys.Vec3 to = mmorpg.fabric.quest.Guide.navTarget(sp);
+        // 채집 지점은 필드 (기본 세계) 에만 — 시험 세계가 기본 세계일 때만 화살표를 봄
+        if (h.getLevel() == h.getLevel().getServer().overworld()) {
+            h.assertTrue(to != null, "gather step has a nav target");
+            double mine = Math.hypot(at.getX() + 0.5 - sp.getX(), at.getZ() + 0.5 - sp.getZ());
+            h.assertTrue(Math.hypot(to.x - sp.getX(), to.z - sp.getZ()) <= mine + 1e-6, "points to the nearest visible node");
+            int dir = mmorpg.fabric.quest.Guide.dirTo(sp, to);
+            h.assertTrue(dir >= 0 && dir < 8, "arrow 0..7 " + dir);
+        }
+        mmorpg.fabric.Mmorpg.LOG.info("[tutorial] gather nav {} (overworld {})", to, h.getLevel() == h.getLevel().getServer().overworld());
+        mmorpg.fabric.quest.Guide.testState(sp, 9);
+        h.assertTrue("fish".equals(mmorpg.fabric.quest.Guide.focus(sp)), "step 9 = fish");
+        mmorpg.fabric.leisure.Fisher.nearestSpot(sp); // 필드 밖에서도 터지지 않음 (없으면 null)
+        mmorpg.fabric.quest.Guide.testState(sp, was);
+        h.getLevel().getServer().getPlayerList().remove(sp);
+        h.succeed();
+    }
+
     @GameTest(environment = ENV, maxTicks = 40)
     public void pathfinderSteps(GameTestHelper h) {
         ServerPlayer sp = RpgGearTests.player(h);
