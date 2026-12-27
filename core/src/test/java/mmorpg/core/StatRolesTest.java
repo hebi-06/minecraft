@@ -132,10 +132,10 @@ public final class StatRolesTest {
         // 2026-12-25 다크 나이트 일식 기사 (망치 평타 — 힘 1.5% · 모든 피해가 치명을 받음): 50렙 0.98 · 60렙 0.95 (초월 잼 워록의 0.95). 2026-12-26 명계불 집행관 (일식의
         // 주는 피해 +10% 가 빠지고 낙인 — 과녁 체력이 가득한 잼에는 들지 않음): 50렙 0.94 · 60렙 0.91 (초월 잼 워록의 0.85 — 보스 싸움의 낙인 셋 평균 +12% 로 0.95)
         // 12판 (2026-12-27 사용자 "블러드 나이트 … 소드 마스터 보다 5% 정도 더 쎼게 · 다크나이트도 썬더로드보다 5%정도 더 쎼게 · 워록이 한 5% 더 쎼게" — 워록은 아크메이지와):
-        // 워록 0.78 · 0.895 · 다크 나이트 1.22 · 1.1 · 블러드 나이트 새 표 1.14 · 1.11 · 사제 60렙 1.02 · 세인트 0.97 (평균이 올라 0.80 · 0.94 에 다시 맞춤)
+        // 워록 0.78 · 0.895 · 다크 나이트 1.22 · 1.14 · 블러드 나이트 새 표 1.14 · 1.13 · 사제 60렙 1.03 · 세인트 0.97 (평균이 올라 0.80 · 0.94 에 다시 맞춤)
         check(near(StatRoles.growth(wl, 50), 0.78) && near(StatRoles.growth(wl, 60), 0.895) && near(StatRoles.growth(wl, 55), (0.78 + 0.895) / 2) && near(StatRoles.growth(wl, 40), 0.78)
-                && near(StatRoles.growth(dk, 50), 1.22) && near(StatRoles.growth(dk, 60), 1.1) && near(StatRoles.growth(dk, 99), 1.1)
-                && near(StatRoles.growth(Jobs.job("bloodknight"), 50), 1.14) && near(StatRoles.growth(Jobs.job("bloodknight"), 60), 1.11)
+                && near(StatRoles.growth(dk, 50), 1.22) && near(StatRoles.growth(dk, 60), 1.14) && near(StatRoles.growth(dk, 99), 1.14)
+                && near(StatRoles.growth(Jobs.job("bloodknight"), 50), 1.14) && near(StatRoles.growth(Jobs.job("bloodknight"), 60), 1.13)
                 && near(StatRoles.growth(Jobs.job("swordsman"), 60), 1)
                 && near(StatRoles.growth(Jobs.job("arcmage"), 50), 1.0) && near(StatRoles.growth(Jobs.job("arcmage"), 60), 1.15), "warlock · darkknight · arcmage growth (10판 — own table)");
         // 6판은 올리기만 함: 전사 줄은 어느 레벨에서도 5판 (0.97 · 0.86 · 0.80) 아래가 아님 (워록은 10판에서 내림 — 초월 장비 잼)
@@ -144,14 +144,14 @@ public final class StatRolesTest {
             // 2026-12-25 다크 나이트는 망치 (일식 기사) 라 6판의 "1 넘게" 는 뺌 (방패 평타 · 고정 물기로 처지던 몫이 없어짐)
             check(StatRoles.growth(wa, lv) >= old5 - 1e-9, "6판 never lowers (lv " + lv + ")");
         }
-        check(near(StatRoles.growth(pr, 60), 1.02) && near(StatRoles.growth(pr, 50), 1) && near(StatRoles.growth(pr, 10), 1) && near(StatRoles.growth(Jobs.job("saint"), 60), 0.97)
+        check(near(StatRoles.growth(pr, 60), 1.03) && near(StatRoles.growth(pr, 50), 1) && near(StatRoles.growth(pr, 10), 1) && near(StatRoles.growth(Jobs.job("saint"), 60), 0.97)
                 && near(StatRoles.growth(Jobs.job("saint"), 50), 0.97) && near(StatRoles.growth(gu, 60), 1) && near(StatRoles.growth(Jobs.job("yggwarden"), 60), 1),
-                "priest 60 × 1.02 · saint × 0.97 (12판 — healers back to 0.80 · 0.94 of the raised dealer average) · guardian line keeps no growth");
+                "priest 60 × 1.03 · saint × 0.97 (12판 — healers back to 0.80 · 0.94 of the raised dealer average) · guardian line keeps no growth");
         // 2026-12-25 팔라딘 (브루저 — 전사와 같게): 제 표 (20렙 0.85 → 40렙 1.04 → 60렙 0.99 · 후반 지향 — 새 스킬셋 초월 잼 전사의 1.09 → 0.98) · 썬더로드는 제 표 (60렙 0.93 — 팔라딘 표를 물려받지 않음) · 타이런트 (숨김) 는 팔라딘 표
         Jobs.Job pal = Jobs.job("paladin");
         check(near(StatRoles.growth(pal, 10), 0.85) && near(StatRoles.growth(pal, 25), 0.9) && near(StatRoles.growth(pal, 40), 1.04) && near(StatRoles.growth(pal, 50), 1.015)
                 && near(StatRoles.growth(pal, 60), 0.99) && near(StatRoles.growth(Jobs.job("thunderlord"), 60), 0.93) && near(StatRoles.growth(Jobs.job("thunderlord"), 50), 1.0)
-                && near(StatRoles.growth(Jobs.job("tyrant"), 60), 0.99) && near(StatRoles.growth(dk, 60), 1.1) && "후반 지향".equals(StatRoles.growthText(pal)), "paladin · thunderlord growth");
+                && near(StatRoles.growth(Jobs.job("tyrant"), 60), 0.99) && near(StatRoles.growth(dk, 60), 1.14) && "후반 지향".equals(StatRoles.growthText(pal)), "paladin · thunderlord growth");
         for (Jobs.Job j : every) {
             String line = j.advanced() ? j.base() : j.id();
             if (List.of("warlock", "darkknight", "swordmaster", "pierrot", "arcmage", "thunderlord", "bloodknight", "saint", "priest").contains(j.id())) {
@@ -165,7 +165,7 @@ public final class StatRolesTest {
         // 8판 (2026-12-23 사용자 딜량표 "피에로 소드마스터 3등까지는 올리기"): 2차 직업 표 — 소드마스터 × 1.2 · 피에로 × 1.3 (같은 줄 다른 2차는 그대로)
         // 10판 (2026-12-25 초월 치명 세팅 잼): 소드마스터 1.2 → 1.16 · 피에로 1.3 → 1.27 (2차 딜러 평균의 +13 · +11% → +9 · +8%)
         check(near(StatRoles.growth(Jobs.job("swordmaster"), 30), 1.16) && near(StatRoles.growth(Jobs.job("swordmaster"), 60), 1.16)
-                && near(StatRoles.growth(Jobs.job("pierrot"), 45), 1.27) && near(StatRoles.growth(Jobs.job("bloodknight"), 60), 1.11)
+                && near(StatRoles.growth(Jobs.job("pierrot"), 45), 1.27) && near(StatRoles.growth(Jobs.job("bloodknight"), 60), 1.13)
                 && near(StatRoles.growth(Jobs.job("trickster"), 60), 1), "swordmaster · pierrot growth (8판 — 블러드 나이트는 12판 제 표)");
         check("후반 지향".equals(StatRoles.growthText(mg)) && "후반 지향".equals(StatRoles.growthText(ar)) && StatRoles.growthText(wa) == null
                 && StatRoles.growthText(Jobs.job("giantslayer")) == null && "후반 지향".equals(StatRoles.growthText(Jobs.job("necromancer"))), "growth text");
