@@ -564,6 +564,12 @@ public final class JobTrainer {
         if (RpgCombat.reqLevelOf(sp) < Jobs.advanceLevel()) return "§4" + Jobs.advanceLevel() + "렙부터 2차 전직을 할 수 있습니다 §8(지금 " + (int) RpgCombat.reqLevelOf(sp)
                 + "렙).§r";
         if (now.id().equals(a.id())) return "§8이미 " + a.display() + " 입니다.§r";
+        // 2026-12-27 사용자 "2차 전직 퀘스트에 직업 스킬 레벨 다 만렙 찍게": 처음 2차 전직은 1차 직업 스킬 다섯 모두 +5 (각성 ↔ 반전 바꾸기는 그대로 — 기록이 이어짐)
+        if (!now.advanced()) {
+            int maxed = JobUpgrades.maxedCount(sp, now);
+            if (maxed < now.skills().size()) return "§4직업 스킬 다섯을 모두 +" + Jobs.upMax() + " 로 강화해야 2차 전직을 할 수 있습니다 §8(지금 " + maxed + "/"
+                    + now.skills().size() + " — 이 창 오른쪽 위 「직업 스킬 강화」).§r";
+        }
         return null;
     }
 

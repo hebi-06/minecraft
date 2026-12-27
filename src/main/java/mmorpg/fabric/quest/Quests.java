@@ -501,9 +501,12 @@ public final class Quests {
                 return questLevel(sp);
             }
             case "advance" -> {
-                // 2026-12-19 5장 5-7: 2차 전직 (각성 · 반전) 을 했는지
+                // 2026-12-19 5장 5-7: 2차 전직 (각성 · 반전) 을 했는지. 2026-12-27 (사용자 "2차 전직 퀘스트에 직업 스킬 레벨 다 만렙 찍게"): 목표 = 직업 스킬 +5
+                // 다섯 칸 + 2차 전직 (count 6) — 2차 전직을 했으면 다 채움 (예전에 한 사람 · 기록이 이어짐), 아니면 +5 인 칸 수 (전직이 마지막 하나)
                 mmorpg.core.Jobs.Job j = mmorpg.fabric.job.JobSystem.job(sp);
-                return j != null && j.advanced() ? 1 : 0;
+                if (j == null) return 0;
+                if (j.advanced()) return q.count;
+                return Math.min(q.count - 1, mmorpg.fabric.job.JobUpgrades.maxedCount(sp, j));
             }
             case "job" -> {
                 // 2026-12-21 1장 「첫 기억」: 직업이 있는지

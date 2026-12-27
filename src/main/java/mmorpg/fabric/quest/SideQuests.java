@@ -304,8 +304,8 @@ public final class SideQuests {
                             "균열 칼날 {n}이다. 공허 추적자가 떨어뜨린다. 무너진 줄은 큰 문 동쪽 바깥 면이다.",
                             "방패 한 장. 이름 하나.|또 하나. …또 하나.||…제법이다. 무너진 줄이 다시 찼다.||티아가 성지에서 기다린다. 몸이 커졌으면 가 봐라."),
                     ns(50, "main_24", "advance", "", 1, 60, new Object[] {"ticket_adv", 1}, "꺼지지 않는 불씨",
-                            "(성지의 화로에서 불씨를 맨손으로 집어 건넨다)|가져가. 어차피 내 거 아냐. 30년 동안 맡아만 뒀어.||…누구 거냐고? 괜찮아.|괜찮다니까.||(불씨가 손에서 빛 조각으로 바뀐다. 성지에 교관이 와 있다)|교관: \"두 번째 전직 의식을 불 앞에서 하게 될 줄은. 어울리긴 하군.\"",
-                            "성지 북쪽 굴 안의 직업 교관에게 두 번째 전직을 해. 각성 · 반전 둘 다 열려 있어.",
+                            "(성지의 화로에서 불씨를 맨손으로 집어 건넨다)|가져가. 어차피 내 거 아냐. 30년 동안 맡아만 뒀어.||…누구 거냐고? 괜찮아.|괜찮다니까.||(불씨가 손에서 빛 조각으로 바뀐다. 성지에 교관이 와 있다)|교관: \"두 번째 전직 의식을 불 앞에서 하게 될 줄은. 어울리긴 하군.\"||교관: \"단, 지금 가진 기술 다섯을 끝까지 벼려 와라. 덜 벼린 칼에는 불씨가 붙지 않는다.\"",
+                            "성지 북쪽 굴 안의 직업 교관 — 직업 스킬 다섯을 모두 +5 로 강화하고 (재료: 필드 전리품 · 이미르 · 니드호그 · 스콜과 하티) 두 번째 전직을 해. 각성 · 반전 둘 다 열려 있어.",
                             "(하늘을 올려다본다. 웃음기가 없다)|…역시 내 거 아니었네."),
                     ns(50, "main_23", "boss", "surtr_wall", 0, 96, new Object[] {"ticket_adv", 1, "bright", 1}, "다시, 성벽 위에서",
                             "(성벽 위, 전사들 앞)|거인이 온다. 오늘은 크게 돌 일이 없다. 전진만 한다.|전사들: \"전진만 한다!\"||테라스에 사슬 기둥 넷을 세웠다. 놈의 칼이 지나가면 붙잡을 거다.|"
@@ -677,7 +677,8 @@ public final class SideQuests {
                         "offer", st.offer(), "progress", st.progress(), "done", st.done(), "count", 1, "target", "", "targetName", "", "reward", reward, "repeat", false,
                         "requires", before, "minLevel", st.lv(), "finale", st.finale());
                 switch (st.goal()) {
-                    case "advance" -> J.put(q, "type", "advance", "target", "", "targetName", "2차 전직", "count", 1);
+                    // 2026-12-27 직업 스킬 +5 다섯 칸 + 2차 전직 (Quests.progressOf — 사용자 "2차 전직 퀘스트에 직업 스킬 레벨 다 만렙 찍게")
+                    case "advance" -> J.put(q, "type", "advance", "target", "", "targetName", "2차 전직", "count", mmorpg.core.Jobs.SLOTS + 1);
                     case "scene" -> J.put(q, "type", "scene", "target", "", "targetName", st.what(), "count", Math.max(1, st.count()));
                     case "talk" -> J.put(q, "type", "talk", "target", st.what(), "targetName", MainQuests.mainNpcCall(st.what()));
                     // 2026-12-24 처치 · 모으기 수 × STORY_PACE (QuestPace)

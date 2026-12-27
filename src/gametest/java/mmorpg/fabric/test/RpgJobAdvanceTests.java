@@ -169,6 +169,11 @@ public final class RpgJobAdvanceTests {
         return Forms.last(sp) instanceof FormNet.ChestPayload c ? c : null;
     }
 
+    /** 2026-12-27 처음 2차 전직은 1차 직업 스킬 다섯 모두 +5 (JobTrainer.advanceBlock) — 시험은 그 직업의 강화를 채움 */
+    static void maxUp(ServerPlayer sp, String job) {
+        for (Jobs.Skill k : Jobs.job(job).skills()) JobUpgrades.set(sp, k.id(), Jobs.upMax());
+    }
+
     // ------------------------------------------------------------ 2차 전직 창
 
     @GameTest(environment = ENV_ADV, maxTicks = 20)
@@ -192,12 +197,17 @@ public final class RpgJobAdvanceTests {
             sp.setExperienceLevels(50);
             RpgPlayers.update(sp, RpgData.of(sp).withLvmax(50));
             JobUpgrades.set(sp, "swordsman_moon", 2); // 셋째 칸 (원월참) → 2차의 셋째 칸 (블레이드 에코 · 피의 사슬)
+            // 2026-12-27 직업 스킬 다섯 모두 +5 가 아니면 막힘 (지금 0/5) → 다섯을 채우면 됨
+            Forms.answer(sp, JobTrainer.AWAKEN_SLOT, null);
+            h.assertTrue(chest(sp) != null && chest(sp).body().contains("+5") && chest(sp).body().contains("0/5") && "swordsman".equals(JobSystem.jobOf(sp)),
+                    "skills not +5: blocked " + (chest(sp) == null ? "" : chest(sp).body()));
+            maxUp(sp, "swordsman");
             Forms.answer(sp, JobTrainer.AWAKEN_SLOT, null);
             h.assertTrue(chest(sp) != null && chest(sp).title().contains("2차 전직 확인"), "advance confirm");
             Forms.answer(sp, 11, null);
             h.assertTrue("swordmaster".equals(JobSystem.jobOf(sp)) && Wallet.get(sp, Economy.Kind.SILVER) == 0 && done[0] == 1, "awaken free: " + JobSystem.jobOf(sp));
             h.assertTrue(JobTrainer.optionText(sp).contains("소드마스터") && JobSystem.job(sp).display().equals("소드마스터"), "display 이명(직업명)");
-            h.assertTrue(JobUpgrades.level(sp, "swordmaster_echo") == 2, "upgrade carries to the same slot: " + JobUpgrades.level(sp, "swordmaster_echo"));
+            h.assertTrue(JobUpgrades.level(sp, "swordmaster_echo") == 5, "upgrade carries to the same slot: " + JobUpgrades.level(sp, "swordmaster_echo"));
             // 1차 카드 (검사) → 같은 계열 안내
             JobTrainer.open(sp, () -> done[0]++);
             Forms.answer(sp, JobTrainer.slotOf("swordsman"), null);
@@ -213,7 +223,7 @@ public final class RpgJobAdvanceTests {
             Forms.answer(sp, 11, null);
             h.assertTrue("bloodknight".equals(JobSystem.jobOf(sp)) && Wallet.get(sp, Economy.Kind.SILVER) == 50, "switched to invert for 600: " + JobSystem.jobOf(sp) + " · "
                     + Wallet.get(sp, Economy.Kind.SILVER));
-            h.assertTrue(JobUpgrades.level(sp, "bloodknight_chains") == 2, "upgrade carries (invert)");
+            h.assertTrue(JobUpgrades.level(sp, "bloodknight_chains") == 5, "upgrade carries (invert)");
             // 같은 2차 직업 → 안내
             JobTrainer.open(sp, () -> done[0]++);
             Forms.answer(sp, JobTrainer.ADV_SLOT, null);
@@ -226,6 +236,7 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(chest(sp) != null && chest(sp).body().contains("풀립니다"), "change confirm warns the second job is cleared");
             Forms.answer(sp, 11, null);
             h.assertTrue("warrior".equals(JobSystem.jobOf(sp)) && Wallet.get(sp, Economy.Kind.SILVER) == 0, "changed first job → second job cleared: " + JobSystem.jobOf(sp));
+            maxUp(sp, "warrior");
             // 0.51.0 전사의 2차 전직 (워로드 · 2026-11-07 재설계안 3판 프로스트 레이더) — 1차 직업에서 처음이라 무료
             JobTrainer.open(sp, () -> done[0]++);
             FormNet.ChestPayload wa = chest(sp);
@@ -248,6 +259,7 @@ public final class RpgJobAdvanceTests {
             Forms.answer(sp, JobTrainer.slotOf("mage"), null);
             Forms.answer(sp, 11, null);
             h.assertTrue("mage".equals(JobSystem.jobOf(sp)), "changed to mage: " + JobSystem.jobOf(sp));
+            maxUp(sp, "mage");
             JobTrainer.open(sp, () -> done[0]++);
             FormNet.ChestPayload mg = chest(sp);
             h.assertTrue(mg != null && mg.slots().get(JobTrainer.ADV_SLOT).kind() != 3, "mage: 2차 전직 open");
@@ -268,6 +280,7 @@ public final class RpgJobAdvanceTests {
             Forms.answer(sp, JobTrainer.slotOf("assassin"), null);
             Forms.answer(sp, 11, null);
             h.assertTrue("assassin".equals(JobSystem.jobOf(sp)), "changed to assassin: " + JobSystem.jobOf(sp));
+            maxUp(sp, "assassin");
             JobTrainer.open(sp, () -> done[0]++);
             FormNet.ChestPayload as = chest(sp);
             h.assertTrue(as != null && as.slots().get(JobTrainer.ADV_SLOT).kind() != 3, "assassin: 2차 전직 open");
@@ -289,6 +302,7 @@ public final class RpgJobAdvanceTests {
             Forms.answer(sp, JobTrainer.slotOf("priest"), null);
             Forms.answer(sp, 11, null);
             h.assertTrue("priest".equals(JobSystem.jobOf(sp)), "changed to priest: " + JobSystem.jobOf(sp));
+            maxUp(sp, "priest");
             JobTrainer.open(sp, () -> done[0]++);
             FormNet.ChestPayload pr = chest(sp);
             h.assertTrue(pr != null && pr.slots().get(JobTrainer.ADV_SLOT).kind() != 3, "priest: 2차 전직 open");
@@ -307,6 +321,7 @@ public final class RpgJobAdvanceTests {
             Forms.answer(sp, JobTrainer.slotOf("paladin"), null);
             Forms.answer(sp, 11, null);
             h.assertTrue("paladin".equals(JobSystem.jobOf(sp)), "changed to paladin: " + JobSystem.jobOf(sp));
+            maxUp(sp, "paladin");
             JobTrainer.open(sp, () -> done[0]++);
             FormNet.ChestPayload gu = chest(sp);
             h.assertTrue(gu != null && gu.slots().get(JobTrainer.ADV_SLOT).kind() != 3, "paladin: 2차 전직 open");
@@ -321,7 +336,7 @@ public final class RpgJobAdvanceTests {
                     && JobSystem.job(sp).display().equals("다크 나이트"), "darkknight free from the first job: " + JobSystem.jobOf(sp));
             Forms.answer(sp, -1, null);
         } finally {
-            JobUpgrades.set(sp, "swordsman_moon", 0);
+            for (String j : List.of("swordsman", "warrior", "mage", "assassin", "priest", "paladin")) for (Jobs.Skill k : Jobs.job(j).skills()) JobUpgrades.set(sp, k.id(), 0);
             RpgJobTests.cleanup(sp);
         }
         RpgGearTests.done(h, sp);

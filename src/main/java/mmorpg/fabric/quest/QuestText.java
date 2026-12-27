@@ -165,7 +165,7 @@ public final class QuestText {
                 yield "보스 " + t + (lv != null && lv != 0 ? "(Lv." + Js.str(lv) + ")" : "") + " 처치" + prog;
             }
             case "trial" -> trialText(q, null);
-            case "advance" -> "2차 전직 하기 (각성 · 반전)" + prog;
+            case "advance" -> "직업 스킬 다섯 모두 +5 · 2차 전직 (각성 · 반전)" + prog; // 2026-12-27 강화 다섯 + 전직 (count 6)
             case "runes" -> "룬 " + q.count + "개를 스킬 칸에 끼우기" + prog;
             case "job" -> "첫 기억 되찾기";
             case "scene" -> t + (q.count > 1 ? prog : "");

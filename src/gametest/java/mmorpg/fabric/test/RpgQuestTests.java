@@ -1019,7 +1019,7 @@ public final class RpgQuestTests {
                     case "talk" -> h.assertTrue(MainQuests.mainNpcByKey(q.target) != null && !q.target.equals(q.giver), "talk target " + q.target);
                     case "kill", "collect" -> h.assertTrue(!q.targetName.isEmpty() && q.count > 0, q.id + " target " + q.target + " " + q.targetName);
                     case "boss" -> h.assertTrue(!q.targetName.equals(q.target), q.id + " boss " + q.target);
-                    case "advance" -> h.assertTrue(SideQuests.isStory(n) && q.count == 1, q.id + " advance (5-7)");
+                    case "advance" -> h.assertTrue(SideQuests.isStory(n) && q.count == 6, q.id + " advance (5-7 — 직업 스킬 +5 다섯 + 2차 전직)");
                     case "scene" -> h.assertTrue(SideQuests.isStory(n) && q.count >= 1 && !q.targetName.isEmpty(), q.id + " scene (6-2 · 6-3 · 7-1 · 7-2 · 7-3 · 7-6)");
                     default -> h.fail(q.id + " type " + q.type);
                 }

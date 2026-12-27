@@ -37,7 +37,7 @@ public final class JobsTest {
     }
 
     /**
-     * 0.31.0 직업 스킬 강화: 5단계 · 단계마다 계수 +10% (5단계 ×1.5 = 룬 5돌), 필요 레벨 44 · 48 · 52 · 56 · 60, 값 (골드 · 필드 드랍 · 4 · 5단계 보스 재료 —
+     * 0.31.0 직업 스킬 강화: 5단계 · 단계마다 계수 +10% (5단계 ×1.5 = 룬 5돌), 필요 레벨 42 · 44 · 46 · 48 · 50 (2026-12-27 — 예전 44 ~ 60), 값 (골드 · 필드 드랍 · 4 · 5단계 보스 재료 —
      * 모두 있는 아이템), 스킬마다 up 키 (스킬 정의에 있는 값 · 피해 없는 스킬은 창벽 말고 모두 up 키), 곱한 값 · bonus · 글자, 노가다 어림 (스킬 하나 골드 130 · 필드
      * 처치 880)
      */
@@ -47,7 +47,7 @@ public final class JobsTest {
         for (int i = 0; i <= 5; i++) check(near(Jobs.upMult(i), mult[i]), "upMult " + i + " = " + Jobs.upMult(i));
         check(near(Jobs.upMult(-2), 1) && near(Jobs.upMult(9), 1.5) && Jobs.upClamp(7) == 5, "upMult clamps");
         check(near(Jobs.upMult(5), RuneBreak.coef(5)), "5단계 = 룬 5돌 계수 " + RuneBreak.coef(5));
-        int[] levels = {44, 48, 52, 56, 60};
+        int[] levels = {42, 44, 46, 48, 50}; // 2026-12-27 2차 전직 (50렙) 전에 +5 (사용자 "2차 전직 퀘스트에 직업 스킬 레벨 다 만렙")
         int[] gold = {5, 10, 20, 35, 60};
         int goldSum = 0;
         int dropSum = 0;
@@ -74,9 +74,10 @@ public final class JobsTest {
             check(hasBoss == (to >= 4), "boss materials only at 4 · 5 (step " + to + ")");
         }
         check(Jobs.upStep(0) == null && Jobs.upStep(6) == null && Jobs.upLevel(6) == Integer.MAX_VALUE, "no step 0 · 6");
-        // 노가다 어림 (스킬 하나 0 → 5): 골드 130 · 필드 전리품 440 (50% — 처치 880) · 이미르 재료 4 + 4 · 수르트 재료 3 + 6
+        // 노가다 어림 (스킬 하나 0 → 5): 골드 130 · 필드 전리품 440 (50% — 처치 880) · 이미르 재료 4 + 4 · 니드호그 3 · 스콜과 하티 3 (2026-12-27 수르트 재료 대신 — 2차 전직 전)
         check(goldSum == 130 && dropSum == 440, "grind per skill: gold " + goldSum + " · drops " + dropSum);
-        check(bossNeed.equals(Map.of("rpg:ymir_heart", 4, "rpg:ymir_bone", 4, "rpg:muspel_heart", 3, "rpg:laevateinn_shard", 6)), "boss materials " + bossNeed);
+        check(bossNeed.equals(Map.of("rpg:ymir_heart", 4, "rpg:ymir_bone", 4, "rpg:ygg_root", 3, "rpg:hati_mane", 3)), "boss materials " + bossNeed);
+        check(Jobs.upLevel(Jobs.upMax()) <= Jobs.advanceLevel(), "+5 before the 2nd advance (lv " + Jobs.upLevel(Jobs.upMax()) + " ≤ " + Jobs.advanceLevel() + ")");
 
         // 스킬마다 up 키: 스킬 정의에 있는 값, 피해 없는 스킬 (total 0) 은 창벽 (찌르기가 위력 P) 말고 모두 up 키가 있음
         int withUp = 0;

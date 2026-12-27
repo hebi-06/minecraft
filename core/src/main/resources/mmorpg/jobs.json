@@ -11,13 +11,14 @@
     "_doc": "0.31.0 직업 스킬 강화 (사용자 \"npc 한테 가서 일부 드랍 템과 골드를 주면 스킬 계수를 올려주는 것 — 계수는 한 5돌 정도 딜\" · \"완전 노가다 해야 업그레이드 되게\" → 고른 것: 스킬마다 따로 · 필드 드랍 + 보스 재료 · 단계마다 레벨 · 피해 · 회복 · 보호막 모두): 스킬마다 0 ~ max 단계, 단계마다 계수 +per (룬 돌파 1돌과 같음 — 5단계 ×1.5 = 룬 5돌). 계수 = 1 + per × 단계 — 직업 스킬 피해 (위력 P — 모든 타격) 에 곱하고, 스킬의 up 키 (회복 · 보호막 · 평타 강화 값 · 지속 — 스킬마다 jobs[].skills[].up: key · 이름 · fmt (pct 백분율 · pctp 퍼센트포인트 · x 배 · sec 틱 → 초) · bonus 면 1 을 넘는 몫만) 에도 곱함. 단계 n 으로 올리려면 최고 레벨 levels[n-1] 이상 + steps[n-1] 의 골드 (지갑 먼저, 모자라면 가방의 금화) · 아이템 (가방 — [아이템 id, 수]). 직업 교관 (NPC 역할 job) 의 '직업 스킬 강화' 창 · /job up (관리자). 기록은 스킬 id 마다 (직업을 바꿔도 남음). 노가다 어림 (스킬 하나 0 → 5): 골드 130 · 필드 처치 약 880 (전리품 50%) · 이미르 약 7번 · 수르트 약 8번 — 직업 하나 (다섯 스킬) 골드 650 · 필드 처치 약 4,400 · 보스 처치 약 110",
     "max": 5,
     "per": 0.1,
-    "levels": [44, 48, 52, 56, 60],
+    "levels": [42, 44, 46, 48, 50],
+    "_levels": "2026-12-27 사용자 \"2차 전직 퀘스트에 직업 스킬 레벨 다 만렙 찍게 하는것도 넣어\": 2차 전직 (50렙 — 5장 「꺼지지 않는 불씨」) 전에 다섯 칸 모두 +5 가 되게 44 · 48 · 52 · 56 · 60 → 42 · 44 · 46 · 48 · 50, 5단계 재료를 2차 전직 뒤에 잡는 수르트 (무스펠의 불꽃 심장 3 · 레바테인 조각 6) 대신 그 전의 니드호그 (타락한 세계수 뿌리 3) · 스콜과 하티 (하티의 달빛 갈기 3). 2차 직업 스킬은 같은 칸의 1차 기록을 이어 받음 (Jobs.upId)",
     "steps": [
       {"gold": 5, "items": [["rpg:loot_draugr", 30], ["rpg:loot_frost_wolf", 30]]},
       {"gold": 10, "items": [["rpg:loot_frost_wolf", 40], ["rpg:loot_troll", 40]]},
       {"gold": 20, "items": [["rpg:loot_troll", 50], ["rpg:loot_frost_giant", 50]]},
       {"gold": 35, "items": [["rpg:loot_frost_giant", 80], ["rpg:ymir_heart", 4], ["rpg:ymir_bone", 4]]},
-      {"gold": 60, "items": [["rpg:loot_frost_giant", 120], ["rpg:muspel_heart", 3], ["rpg:laevateinn_shard", 6]]}
+      {"gold": 60, "items": [["rpg:loot_frost_giant", 120], ["rpg:ygg_root", 3], ["rpg:hati_mane", 3]]}
     ]
   },
   "order": ["swordsman", "warrior", "paladin", "spellblade", "mage", "archer", "assassin", "lancer", "reaper", "priest", "guardian"],

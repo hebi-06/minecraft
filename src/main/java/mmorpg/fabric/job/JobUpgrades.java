@@ -55,7 +55,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 0.31.0 직업 스킬 강화 (사용자 "npc 한테 가서 일부 드랍 템과 골드를 주면 스킬 계수를 올려주는 것 — 계수는 한 5돌 정도 딜" · "완전 노가다 해야 업그레이드
- * 되게" → 고른 것: 스킬마다 따로 · 필드 드랍 + 보스 재료 · 단계마다 레벨 (44 ~ 60) · 피해 · 회복 · 보호막 모두).
+ * 되게" → 고른 것: 스킬마다 따로 · 필드 드랍 + 보스 재료 · 단계마다 레벨 (42 ~ 50 — 2026-12-27 2차 전직 전에 +5, 예전 44 ~ 60) · 피해 · 회복 · 보호막 모두).
  * <ul>
  * <li>기록: 스킬마다 0 ~ 5단계 (Props "rpg:job_up" — "스킬 id:단계" 를 쉼표로, 직업을 바꿔도 남음)</li>
  * <li>계수 = 1 + 0.1 × 단계 (core Jobs.upMult — 5단계 ×1.5 = 룬 5돌): 시전 위력 P 에 곱함 (JobSystem — 모든 타격), 스킬의 up 키 값 (회복 · 보호막 ·
@@ -126,6 +126,14 @@ public final class JobUpgrades {
         if (skillId == null || skillId.isEmpty()) return 0;
         Integer n = levels(sp).get(Jobs.upId(skillId));
         return n == null ? 0 : n;
+    }
+
+    /** 2026-12-27 직업 j 의 스킬 가운데 최대 강화 (+5) 인 칸 수 (2차 전직 조건 — JobTrainer.advanceBlock · 5장 「꺼지지 않는 불씨」 진행도) */
+    public static int maxedCount(ServerPlayer sp, Jobs.Job j) {
+        if (sp == null || j == null) return 0;
+        int n = 0;
+        for (Jobs.Skill k : j.skills()) if (level(sp, k.id()) >= Jobs.upMax()) n++;
+        return n;
     }
 
     /** 단계를 정함 (0 = 지움 · 5 를 넘으면 5) — 칸을 다시 보냄 */

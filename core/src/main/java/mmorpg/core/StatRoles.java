@@ -180,10 +180,26 @@ public final class StatRoles {
      * 기준 레벨 사이는 곧은 선, 밖은 끝 값. 표에 없으면 1. 2026-12-18 6판: 2차 직업 id 의 표가 있으면 그것 (그 2차만 — 워록 · 다크 나이트: 1차 사제 · 수호기사 줄은 그대로)
      */
     public static double growth(Jobs.Job j, double lv) {
+        return baseGrowth(j, lv) * levelFix(j, lv);
+    }
+
+    /** 성장 곡선 (growth 표만 — 1차 레벨대 맞춤 {@link #levelFix} 빼고). 말 ({@link #growthText}) · 예전 판의 값은 이것 */
+    public static double baseGrowth(Jobs.Job j, double lv) {
         Obj c = cfg();
         Obj g = c == null || j == null ? null : c.objOrNull("growth");
         Obj a = g == null ? null : j.advanced() && g.objOrNull(j.id()) != null ? g.objOrNull(j.id()) : g.objOrNull(j.advanced() ? j.base() : j.id());
         return curve(a, lv);
+    }
+
+    /**
+     * 2026-12-27 1차 직업 레벨대 맞춤 (levelFix — 사용자 "60레벨 기준으로 하면 안되지 초반에 쓰다가 버리는 애들인데 50레벨 되면 다 넘어가는데 다 비슷하게"): 1차 직업
+     * id → {레벨: 배율} (성장 곡선에 곱함 · 2차 직업은 1 · 표 끝 50렙 = 1 이라 50렙부터는 그대로). 레벨 잼 (RpgJobBalanceProbe 10 · 20 · 30 · 40렙) 에서 1차 딜러
+     * 여섯이 같게 · 사제 (힐러) 는 그 0.8
+     */
+    public static double levelFix(Jobs.Job j, double lv) {
+        Obj c = cfg();
+        Obj f = c == null || j == null || j.advanced() ? null : c.objOrNull("levelFix");
+        return curve(f == null ? null : f.objOrNull(j.id()), lv);
     }
 
     /** 표 {레벨: 배율} 의 lv 값 — 기준 레벨 사이는 곧은 선, 밖은 끝 값. 표가 없으면 1 */

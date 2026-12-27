@@ -30,9 +30,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 0.31.0 직업 스킬 강화 사진첩 (화면 시험, only=jobup — 실제 마우스): 56렙 검사 (연참 +3 · 섬보 +1 · 명경지수 +5 · 천검난무 +4) 로
+ * 0.31.0 직업 스킬 강화 사진첩 (화면 시험, only=jobup — 실제 마우스): 48렙 검사 (연참 +3 · 섬보 +1 · 명경지수 +5 · 천검난무 +4) 로
  * <ul>
- * <li>강화 창 — 스킬 다섯 (단계 숫자) · 칸 설명 (다음 단계 · ✔ ✘ — 연참은 이미르 뼈 모자람, 천검난무는 60렙 모자람, 명경지수는 최대)</li>
+ * <li>강화 창 — 스킬 다섯 (단계 숫자) · 칸 설명 (다음 단계 · ✔ ✘ — 연참은 이미르 뼈 모자람, 천검난무는 50렙 모자람 (2026-12-27 강화 레벨 42 ~ 50), 명경지수는 최대)</li>
  * <li>확인 창 (섬보 +1 → +2 — 필요한 것 칸 · 스킬) → 강화 연출 1인칭 (재료 빛이 모임 → 터짐 · 화면 가운데 아이콘 · 별) → 창이 다시 열림</li>
  * <li>3인칭 연출 (연참 +3 → +4), +5 (천검난무 — MAX · 금빛 빛살), HUD 칸 배지 · 스킬 칸 창 설명</li>
  * </ul>
@@ -56,7 +56,7 @@ public final class RpgJobUpGallery implements FabricClientGameTest {
             server.runCommand("time set 6000");
             server.runCommand("weather clear");
             server.runCommand("gamerule doMobSpawning false");
-            server.runCommand("xp set @a 56 levels");
+            server.runCommand("xp set @a 48 levels");
             // 2026-12-21 직업 스킬 칸 = 레벨 + 기억 (새 메인 이야기): 시험 사람은 기억 다섯 (알림 없이)
             server.runOnServer(s -> {
                 net.minecraft.server.level.ServerPlayer mp = s.getPlayerList().getPlayers().get(0);
@@ -72,14 +72,14 @@ public final class RpgJobUpGallery implements FabricClientGameTest {
             for (String s : List.of("str", "int", "vit", "dex")) server.runCommand("execute as @a run rpg set " + s + " 150");
             server.runCommand("item replace entity @a hotbar.0 with rpg:sword_l40_hero");
             String[][] bag = {{"rpg:loot_frost_giant", "64"}, {"rpg:loot_frost_giant", "64"}, {"rpg:loot_frost_giant", "64"}, {"rpg:loot_troll", "64"},
-                {"rpg:loot_frost_wolf", "64"}, {"rpg:loot_draugr", "64"}, {"rpg:ymir_heart", "8"}, {"rpg:ymir_bone", "2"}, {"rpg:muspel_heart", "3"},
-                {"rpg:laevateinn_shard", "6"}, {"rpg:loot_frost_giant", "64"}};
+                {"rpg:loot_frost_wolf", "64"}, {"rpg:loot_draugr", "64"}, {"rpg:ymir_heart", "8"}, {"rpg:ymir_bone", "2"}, {"rpg:ygg_root", "3"},
+                {"rpg:hati_mane", "3"}, {"rpg:loot_frost_giant", "64"}};
             for (int i = 0; i < bag.length; i++) server.runCommand("item replace entity @a inventory." + i + " with " + bag[i][0] + " " + bag[i][1]);
             ctx.getInput().pressKey(options -> options.keyHotbarSlots[0]);
             server.runCommand("tp @a 0.5 -60 0.5 0 10");
             server.runOnServer(s -> {
                 ServerPlayer sp = player(s);
-                RpgPlayers.update(sp, RpgData.of(sp).withLvmax(56));
+                RpgPlayers.update(sp, RpgData.of(sp).withLvmax(48));
                 JobSystem.setJob(sp, "swordsman");
                 JobUpgrades.set(sp, "swordsman_flurry", 3);
                 JobUpgrades.set(sp, "swordsman_flash", 1);
@@ -166,7 +166,7 @@ public final class RpgJobUpGallery implements FabricClientGameTest {
         check(server.computeOnServer(s -> JobUpgrades.level(player(s), "swordsman_flurry") == 4), "flurry +4");
     }
 
-    // ------------------------------------------------------------ +5 (천검난무 — 60렙)
+    // ------------------------------------------------------------ +5 (천검난무 — 50렙 · 2026-12-27)
 
     private void max(ClientGameTestContext ctx, TestServerContext server, TestServerConnection conn) {
         server.runCommand("xp set @a 60 levels");

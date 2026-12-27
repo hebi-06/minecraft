@@ -1758,11 +1758,11 @@ public final class RpgJobTests {
     /**
      * 0.31.0 강화 흐름 (창 — Forms.HEADLESS): 교관 창의 강화 단추 → 강화 창 (스킬 다섯) → 확인 창 (43렙 — 강화 칸 흐림 · 까닭) → 재료가 모자라면 안 됨 →
      * 다 맞추면 모이는 동안 창 없이 묶임 (단계 그대로) → GATHER 틱에 골드 5 · 드라우그 30 · 늑대 30 을 꼭 그만큼 받고 +1 · 화면 연출 · 칸 배지 →
-     * SHOW 틱 뒤 창이 다시 열림 (결과 문구) → +2 는 48렙부터 · 5단계 막힘 · 직업을 바꿔도 남음
+     * SHOW 틱 뒤 창이 다시 열림 (결과 문구) → +2 는 44렙부터 · 5단계 막힘 · 직업을 바꿔도 남음 (2026-12-27 강화 레벨 42 · 44 · 46 · 48 · 50)
      */
     @GameTest(environment = ENV_UP, maxTicks = 160)
     public void upgradeFlow(GameTestHelper h) {
-        ServerPlayer sp = jobPlayer(h, "swordsman", Map.of("str", 50), 43);
+        ServerPlayer sp = jobPlayer(h, "swordsman", Map.of("str", 50), 41);
         Forms.HEADLESS.add(sp.getUUID());
         Jobs.Job j = Jobs.job("swordsman");
         Jobs.Skill flurry = j.skill(0);
@@ -1779,16 +1779,16 @@ public final class RpgJobTests {
         FormNet.ChestPayload list = Forms.last(sp) instanceof FormNet.ChestPayload c ? c : null;
         h.assertTrue(list != null && list.title().contains("직업 스킬 강화") && list.slots().size() == 27, "upgrade window");
         for (int i = 0; i < 5; i++) h.assertTrue(list.slots().get(11 + i).name().contains(j.skill(i).name()), "skill slot " + i);
-        // 43렙: 확인 창의 강화 칸 흐림 · 본문에 44렙
+        // 41렙: 확인 창의 강화 칸 흐림 · 본문에 42렙
         Forms.answer(sp, 11, null);
         FormNet.ChestPayload conf = (FormNet.ChestPayload) Forms.last(sp);
-        h.assertTrue(conf.title().contains("스킬 강화 확인") && conf.slots().get(10).kind() == 3, "confirm: OK dim below level 44");
-        h.assertTrue(conf.body().contains("44렙"), "body tells the level: " + conf.body());
+        h.assertTrue(conf.title().contains("스킬 강화 확인") && conf.slots().get(10).kind() == 3, "confirm: OK dim below level 42");
+        h.assertTrue(conf.body().contains("42렙"), "body tells the level: " + conf.body());
         Forms.answer(sp, 16, null);
         h.assertTrue(Forms.last(sp) instanceof FormNet.ChestPayload c2 && c2.title().contains("직업 스킬 강화"), "cancel → upgrade window");
-        // 44렙 · 골드 7 · 드라우그 30 · 늑대 29 → 늑대가 모자람 (아무것도 쓰지 않음)
-        sp.setExperienceLevels(44);
-        RpgPlayers.update(sp, RpgData.of(sp).withLvmax(44));
+        // 42렙 · 골드 7 · 드라우그 30 · 늑대 29 → 늑대가 모자람 (아무것도 쓰지 않음)
+        sp.setExperienceLevels(42);
+        RpgPlayers.update(sp, RpgData.of(sp).withLvmax(42));
         Wallet.set(sp, Economy.Kind.GOLD, 7);
         sp.getInventory().add(new ItemStack(draugr, 30));
         sp.getInventory().add(new ItemStack(wolf, 29));
@@ -1820,8 +1820,8 @@ public final class RpgJobTests {
             FormNet.ChestPayload back = Forms.last(sp) instanceof FormNet.ChestPayload c4 ? c4 : null;
             h.assertTrue(back != null && back.body().contains("강화: ") && back.slots().get(11).name().contains("+1"), "window back with the result: "
                     + (back == null ? "none" : back.body()));
-            // +2 는 48렙부터
-            h.assertTrue(JobUpgrades.why(JobUpgrades.need(sp, flurry)).contains("48렙"), "+2 needs 48: " + JobUpgrades.why(JobUpgrades.need(sp, flurry)));
+            // +2 는 44렙부터
+            h.assertTrue(JobUpgrades.why(JobUpgrades.need(sp, flurry)).contains("44렙"), "+2 needs 44: " + JobUpgrades.why(JobUpgrades.need(sp, flurry)));
             // 5단계 막힘 · 창에서 누르면 안내
             JobUpgrades.set(sp, flurry.id(), 5);
             h.assertTrue(JobUpgrades.need(sp, flurry).max() && JobUpgrades.why(JobUpgrades.need(sp, flurry)).contains("최대"), "+5 is the max");
