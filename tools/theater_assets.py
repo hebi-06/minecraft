@@ -275,7 +275,8 @@ def save_anim(name, frames, frametime, interpolate=True):
         strip.paste(f, (0, i * h))
     save(name, strip)
     with open(os.path.join(TEX, name + ".png.mcmeta"), "w", encoding="utf-8") as f:
-        json.dump({"animation": {"frametime": frametime, "interpolate": interpolate}}, f)
+        # 장면이 정사각형이 아니면 width · height 를 꼭 적음 (없으면 장면 = 그림 너비의 정사각형으로 보고 못 읽어 보라 · 검정 칸 — CI 52122485869 영상)
+        json.dump({"animation": {"frametime": frametime, "interpolate": interpolate, "width": w, "height": h}}, f)
         f.write("\n")
     # save() 는 모델을 쌓은 그림 크기로 씀 — 한 장면 크기로 다시
     hw, hh = w / 32, h / 32
