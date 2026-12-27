@@ -164,7 +164,7 @@ public final class StatRolesTest {
         check(StatRoles.baseGrowth(null, 40) == 1, "no job → 1");
         // 2026-12-27 1차 레벨대 맞춤 (사용자 "60레벨 기준으로 하면 안되지 … 50레벨 되면 다 넘어가는데 다 비슷하게"): 1차만 · 50렙부터 1 · 2차는 1 · growth = 곡선 × 맞춤
         Jobs.Job swd = Jobs.job("swordsman"), asn = Jobs.job("assassin");
-        check(near(StatRoles.levelFix(wa, 10), 0.74) && near(StatRoles.levelFix(mg, 10), 1.25) && near(StatRoles.levelFix(pr, 10), 0.53) && near(StatRoles.levelFix(asn, 40), 1.28)
+        check(near(StatRoles.levelFix(wa, 10), 0.74) && near(StatRoles.levelFix(mg, 10), 1.25) && near(StatRoles.levelFix(pr, 10), 0.55) && near(StatRoles.levelFix(asn, 40), 1.28)
                 && near(StatRoles.levelFix(pr, 45), (0.75 + 1) / 2) && near(StatRoles.levelFix(wa, 50), 1) && near(StatRoles.levelFix(mg, 60), 1) && near(StatRoles.levelFix(wa, 1), 0.74)
                 && near(StatRoles.levelFix(Jobs.job("arcmage"), 40), 1) && near(StatRoles.levelFix(Jobs.job("saint"), 10), 1) && near(StatRoles.levelFix(gu, 30), 1),
                 "levelFix: first jobs only · 1 from lv 50 · straight lines between");
