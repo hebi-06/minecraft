@@ -39,7 +39,8 @@ GOLD = (217, 178, 90, 255)
 GOLD_HI = (245, 217, 142, 255)
 CLEAR = (0, 0, 0, 0)
 
-SCREENS = ["home", "equip", "relic", "stats", "gacha", "storage", "skills"]
+SCREENS = ["home", "equip", "relic", "stats", "gacha", "storage", "skills", "cosmetic", "dex", "path"]
+FISH = os.path.join(GUI, "fish")  # 2026-12-27 낚시 게이지 · 채집 막대 그림 (tools/fish_hud.py)
 SHOTS = os.path.join(ROOT, "tools", "theater_shots")  # 게임 화면에서 잘라 GUI 1배로 줄인 창 (board · tree — CI 사진, 2026-12-24)
 
 
@@ -233,6 +234,38 @@ def travel_screen():
     return Image.open(os.path.join(GUI, "travel", "travel_midgard.png")).convert("RGBA")
 
 
+def fish_pieces(out):
+    """2026-12-27 낚시 · 채집 튜토리얼 (TheaterScenesGuide): 게이지 판 · 초록 칸 · 물고기 · 입질 「!」 · 채움 틀 · 채움 (0 ~ 10 — 왼쪽부터, 판과 같은 너비) · 채집 막대"""
+    def load(n):
+        return Image.open(os.path.join(FISH, n + ".png")).convert("RGBA")
+
+    out["fish_track"] = save("fish_track", load("track"))
+    out["fish_fish"] = save("fish_fish", load("fish"))
+    out["fish_bite"] = save("fish_bite", load("bite"))
+    out["fish_prog"] = save("fish_prog", load("prog_frame"))
+    out["gbar_frame"] = save("gbar_frame", load("gbar_frame"))
+    # 초록 칸 (게이지 안 — 높이 10, 너비 44: 밝은 테 · 가운데 빛)
+    z = Image.new("RGBA", (44, 10), CLEAR)
+    d = ImageDraw.Draw(z)
+    d.rectangle((0, 0, 43, 9), fill=(70, 200, 110, 210))
+    d.rectangle((0, 0, 43, 0), fill=(170, 255, 190, 255))
+    d.rectangle((0, 9, 43, 9), fill=(40, 140, 70, 255))
+    d.rectangle((0, 0, 0, 9), fill=(170, 255, 190, 255))
+    d.rectangle((43, 0, 43, 9), fill=(170, 255, 190, 255))
+    out["fish_zone"] = save("fish_zone", z)
+    for k in range(11):
+        f = Image.new("RGBA", (184, 7), CLEAR)
+        w = round(178 * k / 10)
+        if w > 0:
+            ImageDraw.Draw(f).rectangle((3, 2, 3 + w - 1, 4), fill=(110, 230, 120, 255))
+        out["fish_fill_%d" % k] = save("fish_fill_%d" % k, f)
+        g = Image.new("RGBA", (124, 9), CLEAR)
+        w = round(118 * k / 10)
+        if w > 0:
+            ImageDraw.Draw(g).rectangle((3, 2, 3 + w - 1, 6), fill=(150, 230, 110, 255))
+        out["gbar_fill_%d" % k] = save("gbar_fill_%d" % k, g)
+
+
 def main():
     out = {}
     for s in SCREENS:
@@ -258,6 +291,8 @@ def main():
     out["key_shift"] = save("key_shift", key("Shift", 42))
     out["key_f"] = save("key_f", key("F", 18))
     out["mouse_r"] = save("mouse_r", mouse_r())
+    out["key_f5"] = save("key_f5", key("F5", 24))
+    fish_pieces(out)
     for k, v in out.items():
         print(k, v)
 

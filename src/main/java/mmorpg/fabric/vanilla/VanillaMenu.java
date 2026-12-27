@@ -67,8 +67,10 @@ public final class VanillaMenu {
     static String sceneOf(Page p) {
         return switch (p) {
             case STATS, TREE -> mmorpg.fabric.quest.TheaterScenes.STATS;
-            case SKILLS -> mmorpg.fabric.quest.TheaterScenes.RUNES;
-            case GACHA, STORAGE -> mmorpg.fabric.quest.TheaterScenes.MARKET;
+            case SKILLS -> mmorpg.fabric.quest.TheaterScenes.SOCKET; // 2026-12-27 룬 끼우기 (예전 「룬 · 직업 스킬」 은 길라잡이 · 안내서)
+            case GACHA -> mmorpg.fabric.quest.TheaterScenes.GACHA; // 2026-12-27 룬 뽑기 (사용자 "룬 뽑기도 넣어")
+            case COSMETIC -> mmorpg.fabric.quest.TheaterScenes.COSMETIC; // 2026-12-27 꾸미기 · 3인칭 모습
+            case STORAGE -> mmorpg.fabric.quest.TheaterScenes.MARKET;
             case EQUIP -> mmorpg.fabric.quest.TheaterScenes.EQUIP;
             case RELIC -> mmorpg.fabric.quest.TheaterScenes.RELIC;
             default -> null;
@@ -390,7 +392,8 @@ public final class VanillaMenu {
                     left(() -> show(Page.STORAGE)));
             // 2026-12-21 칸 3 = 세계 지도 (탈것 고르기는 탈것 단추 우클릭)
             set(5, 2, VanillaGui.blank("§6탈것", List.of("§7고른 탈것을 불러 탐 · 타고 있으면 돌려보냄", "", "§e좌클릭 §7부르기 · 돌려보내기", "§e우클릭 §7탈것 고르기")),
-                    (slot, click, action, gui) -> closeThen(p -> RpgNet.statAction(p, click.isRight ? "mount_select" : "mount")));
+                    (slot, click, action, gui) -> closeThen(p -> mmorpg.fabric.quest.TheaterScenes.firstOr(p, mmorpg.fabric.quest.TheaterScenes.MOUNT,
+                            () -> RpgNet.statAction(p, click.isRight ? "mount_select" : "mount"))));
             // 2026-12-22 사용자 "메뉴창에서 하는 TP는 해당 섬 위치 이동으로" — 섬 안 이동 (다른 섬은 항구의 뱃사공 · 세계 지도)
             set(5, 3, VanillaGui.blank("§b이동", List.of("§7이 섬 안 주요 장소로 바로 이동", "§7마을 · 항구 · 사냥터 · 보스 제단 · 지금 퀘스트", "§7다른 섬으로는 §b항구의 뱃사공", "", "§e눌러서 열기")),
                     left(() -> closeThen(mmorpg.fabric.field.IslandTravel::open)));

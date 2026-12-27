@@ -184,7 +184,7 @@ public final class HelpBook {
             case "relic" -> TheaterScenes.RELIC;
             case "people" -> TheaterScenes.PEOPLE;
             case "runes" -> TheaterScenes.RUNES;
-            case "runesmith" -> TheaterScenes.RUNESMITH;
+            case "runesmith" -> TheaterScenes.GRIND;
             case "stats" -> TheaterScenes.STATS;
             case "board" -> TheaterScenes.BOARD;
             case "travel" -> TheaterScenes.TRAVEL;

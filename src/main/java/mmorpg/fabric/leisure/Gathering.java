@@ -402,7 +402,7 @@ public final class Gathering {
             int done = (int) (now - w.start);
             Vec3 c = s.feet().add(0, 0.6, 0);
             if (done % 5 == 0) {
-                sp.swing(InteractionHand.MAIN_HAND, true);
+                sp.swing(InteractionHand.MAIN_HAND);
                 level.sendParticles(new DustParticleOptions(rgbOf(s.item), 0.8F), c.x, c.y, c.z, 3, 0.3, 0.3, 0.3, 0.02);
                 if (done % 10 == 0) SkillFx.play(level, sound(s.item.kind()), c, 1.0 + done * 0.01, 0.5);
             }

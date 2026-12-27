@@ -351,6 +351,8 @@ public final class SkillKeys {
         if (sp == null) return;
         mountCalls++;
         if (sp.isSpectator() || !sp.isAlive() || !mmorpg.fabric.RpgHealth.isRpgMode(sp)) return;
+        // 2026-12-27 처음이면 탈것 튜토리얼 연출 먼저 (끝나면 탐)
+        if (!sp.isPassenger() && mmorpg.fabric.quest.TheaterScenes.firstThen(sp, mmorpg.fabric.quest.TheaterScenes.MOUNT, () -> mmorpg.fabric.mount.Mounts.summon(sp))) return;
         mmorpg.fabric.mount.Mounts.toggle(sp);
     }
 

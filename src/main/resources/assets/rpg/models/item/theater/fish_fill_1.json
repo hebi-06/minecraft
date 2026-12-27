@@ -1,0 +1,42 @@
+{
+  "textures": {
+    "t": "rpg:item/theater/fish_fill_1",
+    "particle": "rpg:item/theater/fish_fill_1"
+  },
+  "gui_light": "front",
+  "elements": [
+    {
+      "from": [
+        2.25,
+        7.7812,
+        7.97
+      ],
+      "to": [
+        13.75,
+        8.2188,
+        8.03
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

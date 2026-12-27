@@ -50,10 +50,12 @@ public final class TheaterScenes {
     public static final String GACHA = "gacha";
     public static final String FISHING = "fishing";
     public static final String GATHER = "gather";
-    public static final List<String> ALL = List.of(SMITH, EQUIP, RELIC, PEOPLE, RUNES, RUNESMITH, STATS, BOARD, TRAVEL, BOSS, MARKET);
+    public static final List<String> ALL = List.of(SMITH, EQUIP, RELIC, PEOPLE, RUNES, RUNESMITH, STATS, BOARD, TRAVEL, BOSS, MARKET, MOUNT, COSMETIC, GRIND, SOCKET,
+            GACHA, FISHING, GATHER);
     /** /연출 이름 (한글 · 영어 id) */
     static final String[][] NAMES = {{"대장간", SMITH}, {"장비", EQUIP}, {"아티팩트", RELIC}, {"사람", PEOPLE}, {"룬", RUNES}, {"룬술사", RUNESMITH}, {"스탯", STATS},
-            {"게시판", BOARD}, {"이동", TRAVEL}, {"보스", BOSS}, {"장터", MARKET}};
+            {"게시판", BOARD}, {"이동", TRAVEL}, {"보스", BOSS}, {"장터", MARKET}, {"탈것", MOUNT}, {"꾸미기", COSMETIC}, {"룬갈기", GRIND}, {"룬끼우기", SOCKET},
+            {"룬뽑기", GACHA}, {"낚시", FISHING}, {"채집", GATHER}};
     /** 시험 서버 (게임 시험 · 클라이언트 화면 시험) 에서는 처음 만난 기능에 저절로 틀지 않음 */
     static final boolean TESTS = System.getProperty("fabric-api.gametest") != null || System.getProperty("fabric.client.gametest") != null;
     /** 본 장면 (엔티티 태그 — 저장됨) */
@@ -94,6 +96,13 @@ public final class TheaterScenes {
             case TRAVEL -> 352;
             case BOSS -> 386;
             case MARKET -> 408;
+            case MOUNT -> TheaterScenesGuide.MOUNT_LEN;
+            case COSMETIC -> TheaterScenesGuide.COSMETIC_LEN;
+            case GRIND -> TheaterScenesGuide.GRIND_LEN;
+            case SOCKET -> TheaterScenesGuide.SOCKET_LEN;
+            case GACHA -> TheaterScenesGuide.GACHA_LEN;
+            case FISHING -> TheaterScenesGuide.FISHING_LEN;
+            case GATHER -> TheaterScenesGuide.GATHER_LEN;
             default -> 0;
         };
     }
@@ -151,6 +160,13 @@ public final class TheaterScenes {
             case TRAVEL -> TheaterScenesMore::travel;
             case BOSS -> TheaterScenesMore::boss;
             case MARKET -> TheaterScenesMore::market;
+            case MOUNT -> TheaterScenesGuide::mount;
+            case COSMETIC -> TheaterScenesGuide::cosmetic;
+            case GRIND -> TheaterScenesGuide::grind;
+            case SOCKET -> TheaterScenesGuide::socket;
+            case GACHA -> TheaterScenesGuide::gacha;
+            case FISHING -> TheaterScenesGuide::fishing;
+            case GATHER -> TheaterScenesGuide::gather;
             default -> null;
         };
         if (sc == null) return false;

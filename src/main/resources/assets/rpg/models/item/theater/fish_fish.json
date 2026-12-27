@@ -1,0 +1,42 @@
+{
+  "textures": {
+    "t": "rpg:item/theater/fish_fish",
+    "particle": "rpg:item/theater/fish_fish"
+  },
+  "gui_light": "front",
+  "elements": [
+    {
+      "from": [
+        7.5938,
+        7.6562,
+        7.97
+      ],
+      "to": [
+        8.4062,
+        8.3438,
+        8.03
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

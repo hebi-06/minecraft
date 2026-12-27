@@ -686,7 +686,7 @@ public final class RuneSmith {
      */
     public static void runesmithLoop(ServerPlayer sp, net.minecraft.world.entity.Entity npc, String start, Runnable done) {
         // 2026-12-24 (3) 처음 찾아온 룬술사: 연출 「룬술사」 먼저 (quest.TheaterScenes — 끝나면 이 창)
-        if (npc != null && mmorpg.fabric.quest.TheaterScenes.firstThen(sp, mmorpg.fabric.quest.TheaterScenes.RUNESMITH, () -> runesmithLoop(sp, npc, start, done))) return;
+        if (npc != null && mmorpg.fabric.quest.TheaterScenes.firstThen(sp, mmorpg.fabric.quest.TheaterScenes.GRIND, () -> runesmithLoop(sp, npc, start, done))) return;
         String st = start == null ? "grind" : start;
         if (RuneSmithUi.usable(sp)) {
             RuneSmithUi.open(sp, npc, st, done);

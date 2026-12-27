@@ -51,6 +51,7 @@
       "mmorpg.fabric.test.RpgSkillBarTests",
       "mmorpg.fabric.test.RpgWeaponsMoreTests",
       "mmorpg.fabric.test.RpgCosmeticTests",
+      "mmorpg.fabric.test.RpgLeisureTests",
       "mmorpg.fabric.test.RpgGachaTests",
       "mmorpg.fabric.test.RpgLimitedRuneTests",
       "mmorpg.fabric.test.RpgSupportRuneTests",
