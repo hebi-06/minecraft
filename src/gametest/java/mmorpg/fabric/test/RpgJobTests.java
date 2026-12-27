@@ -1545,6 +1545,9 @@ public final class RpgJobTests {
             home(h, sp);
             z.set(0, dummy(h, 3));
             JobTraits4.setFaith(sp, 0);
+            // 앞 단계 (축복 스마이트) 의 축복 5초를 걷음 (CI 52058953516: 창 비 첫 세 번만 +5% — 2008.4 vs 1985.1)
+            mmorpg.fabric.job.PriestLine.testUnbless(sp);
+            mmorpg.fabric.job.PriestLine.testUnbless(ally[0]);
             moveAlly(ally[0], sp, 2, 1);
             ally[0].setHealth(ally[0].getMaxHealth() * 0.5F);
             mark[0] = ally[0].getHealth();

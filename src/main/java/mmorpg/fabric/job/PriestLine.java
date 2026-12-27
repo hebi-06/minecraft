@@ -611,6 +611,11 @@ public final class PriestLine {
         return blessMult(p) > 1;
     }
 
+    /** 시험용: 축복을 걷음 (앞 단계의 축복 5초가 다음 스킬의 첫 타들에만 +5% 로 남지 않게) */
+    public static void testUnbless(ServerPlayer p) {
+        if (p != null) BLESS.remove(p.getUUID());
+    }
+
     private static double blessMult(ServerPlayer p) {
         if (p == null || BLESS.isEmpty()) return 1;
         double[] b = BLESS.get(p.getUUID());
