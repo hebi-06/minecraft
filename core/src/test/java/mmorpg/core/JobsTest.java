@@ -862,12 +862,12 @@ public final class JobsTest {
                 && wu.name().equals("피의 창세록"), "warlock costs 0 (창세록 10%) · 15% · 50% · 25% · × 1.5 · 흡혈 5% 15초 (2026-12-26 — 전 10% · 사슬 30%) · 날개 12초 +60% (창세록 +100%)");
         check(near(wr.cd(), 12) && near(wc.cd(), 12) && near(ww.cd(), 30) && near(wh.cd(), wu.cd() / 2) && near(wu.cd(), 70) && !Jobs.stanceBudget(ww),
                 "warlock cd 12 · 12 · 30 · 35 (= 70 ÷ 2) · 70");
-        // 초당 피해 (직업 스킬 — dps() 는 dpsAdj 를 뺀 값): 2026-12-27 세인트 = 사제 칸 틀 × 3.19 (초월 잼 — 3.0 에서 0.918 · 3.15 에서 0.932 → 목표 0.94) · 워록 = 2.42 (사제 칸 틀이 0.851 → 2.039 로 커져
+        // 초당 피해 (직업 스킬 — dps() 는 dpsAdj 를 뺀 값): 2026-12-27 세인트 = 사제 칸 틀 × 2.55 (컨셉 맞바꿈 뒤 초월 잼 — 3.19 에서 1.019 → 목표 0.94) · 사제 dpsAdj 2.18 (2.36 에서 0.820 → 0.80) · 워록 = 2.42 (사제 칸 틀이 0.851 → 2.039 로 커져
         // 5.8 × 0.851 ÷ 2.039 — 워록의 직업 스킬 초당 피해 그대로) (2026-12-23 리메이크 — 마력 직업 · 다크 나이트보다 조금 세게: 사용자 "워록이 좀 더 쎄게")
-        check(near(Jobs.advanceDps(sa), 3.19) && near(Jobs.advanceDps(wk), 3.169) && near(dps(sa) / dps(pr), 3.19, 0.005) && near(dps(wk) / dps(pr), 3.169, 0.005)
-                && near(Jobs.dpsAdj(pr), 2.36) && wk.trait().def().num("basic") == 0
+        check(near(Jobs.advanceDps(sa), 2.55) && near(Jobs.advanceDps(wk), 3.169) && near(dps(sa) / dps(pr), 2.55, 0.005) && near(dps(wk) / dps(pr), 3.169, 0.005)
+                && near(Jobs.dpsAdj(pr), 2.18) && wk.trait().def().num("basic") == 0
                 && near(wk.trait().def().numOr("price", 0), 0.2) && near(wk.trait().def().numOr("priceCap", 0), 0.75),
-                "saint × 3.19 · priest dpsAdj 2.36 (초월 잼 — 사제 0.80 · 세인트 0.94) · warlock × 3.169 (예전 5.8 × 0.851 ÷ 2.039 = 2.42 에 레인 28 — 다른 스킬 그대로 · 평타 없음) · 피의 대가 0.2 (75% 까지 — 2026-12-19 7판)");
+                "saint × 2.55 · priest dpsAdj 2.18 (초월 잼 — 사제 0.80 · 세인트 0.94) · warlock × 3.169 (예전 5.8 × 0.851 ÷ 2.039 = 2.42 에 레인 28 — 다른 스킬 그대로 · 평타 없음) · 피의 대가 0.2 (75% 까지 — 2026-12-19 7판)");
         // 7판: 두 직업의 피의 대가는 같은 값이고 최대 +15% (설명 글도 같은 수)
         check(near(wk.trait().def().numOr("price", 0) * wk.trait().def().numOr("priceCap", 0), 0.15)
                 && wk.trait().desc().contains("+0.2%") && wk.trait().desc().contains("최대 +15%")
