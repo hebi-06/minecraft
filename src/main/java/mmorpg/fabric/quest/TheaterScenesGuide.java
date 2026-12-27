@@ -684,16 +684,16 @@ final class TheaterScenesGuide {
             st.sound("entity.player.levelup", 0.9, 1.75, 1.6, 0.8, 1.4);
         });
         Prop name = card(st, "§9§l참돔 §f42.3cm\n§e✦ 새 도감!", 0.9, 2.5, 1.6);
-        name.show(c + 16, 5, 0.55).hide(c + 40, 4);
+        name.show(c + 16, 5, 0.85).hide(c + 40, 4); // 카메라가 멀어 0.55 는 작았음
         catchP.move(c + 34, 6, mx, 1.0, mz, Ease.IN).hide(c + 40, 2);
         // 어부 (낚싯대 · 팔기 · 요리)
         int fz = c + 42;
         RigActor fisher = st.actor(FISHER, -3.2, 0, -0.6, yawTo(-3.2, -0.6, 0, 3));
         st.on(fz, () -> fisher.play("st_offer", 1F));
         Prop fc = card(st, "§b어부 §7— §f낚싯대 · 팔기 · 요리 · 로키의 그물\n§8항구마다 뱃사공 곁", -3.0, 2.45, -0.2);
-        fc.show(fz + 2, 6, 0.5).hide(fz + 38, 4);
+        fc.show(fz + 2, 6, 0.7).hide(fz + 38, 4);
         Prop legend = card(st, "§6폭포 밑 웅덩이에는 전설이…\n§8낚시 숙련 Lv.20", 1.6, 2.2, 0.4);
-        legend.show(fz + 42, 6, 0.55);
+        legend.show(fz + 42, 6, 0.8);
         st.every(fz + 42, FISHING_LEN, 4, i -> st.fx(new DustParticleOptions(0xFFD24A, 0.9F), 3.4, 0.1, -0.8, 3, 0.4, 0.05, 0.4, 0));
         int end = FISHING_LEN;
 
