@@ -1907,6 +1907,7 @@ final class VanillaProbe {
                 // 3인칭 사진에 내 천사 날개가 보여야 함 (1인칭은 셰이더가 버림)
                 String mine = VanillaCosmetics.selfHolderInfo(p);
                 log("own back copy " + mine);
+                log(String.format("yaw %.1f server body %.1f sim body %.1f", p.getYRot(), p.yBodyRot, VanillaCosmetics.bodyYawOf(p)));
                 check("own wings ride me as a marked copy", mine.startsWith("bones ") && !mine.startsWith("bones 0") && mine.contains("watchers 1")
                         && mine.contains("revealed true"));
                 say(p, "ents");

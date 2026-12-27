@@ -436,6 +436,8 @@ public final class Probe implements ClientModInitializer {
             int n = Integer.parseInt(cmd.substring(4).trim());
             if (n >= 1 && n <= 9) mc.player.getInventory().setSelectedSlot(n - 1);
         } else if (cmd.equals("ents") && mc.level != null && mc.player != null) {
+            // 2026-12-27 내 몸 방향 (서버가 셈한 몸 방향과 견줌 — 내 등 장식 사본이 따라감)
+            log(String.format("self yaw %.1f body %.1f head %.1f", mc.player.getYRot(), mc.player.yBodyRot, mc.player.getYHeadRot()));
             // 둘레 10칸 엔티티: 번호 · 종류 · 자리 · 탄 것 (꾸미기 표시 엔티티가 사람에게 탔는지)
             for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
                 if (e.distanceTo(mc.player) > 10) continue;

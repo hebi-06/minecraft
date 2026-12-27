@@ -124,6 +124,58 @@ public final class VanillaCosmetics {
     private static final Map<UUID, CosmeticHolder> HOLDERS = new HashMap<>();
     /** 2026-12-27 그 사람 화면의 등 장식 사본 (표시한 그림 · 태운 표시 — CosmeticHolder self) */
     private static final Map<UUID, CosmeticHolder> SELF_HOLDERS = new HashMap<>();
+    /** 2026-12-27 사람마다 클라이언트가 그리는 몸 방향 · 걸음 ({@link Body}) */
+    private static final Map<UUID, Body> BODIES = new HashMap<>();
+
+    /**
+     * 2026-12-27 사람의 몸 방향 · 걸음 — 클라이언트의 LivingEntity.tick · tickHeadTurn 과 같은 셈을 서버 틱마다 (등 장식이 따라감): 서버의 yBodyRot · walkAnimation 은
+     * 사람에게 맞지 않음 (서버는 연결 틱에서 지난 자리를 지금 자리로 맞춘 뒤 몸을 셈 → 움직이는 쪽으로 돌지 않고 고개에서 50° 안에만 끌려감 — 첫 3인칭 사진 CI 52085837183
+     * 에서 내 날개가 몸과 비스듬히 돌아 있었음). 움직이면 움직이는 쪽 (뒤로 걸으면 그 반대) · 휘두르면 고개 쪽으로 틱마다 0.3 · 고개에서 50° 넘게 벌어지지 않음. 클라이언트처럼
+     * 접속 · 되살아남 · 차원 바뀜 (클라이언트가 사람을 새로 만듦) 에서 0 부터, 순간이동 (틱에 2칸 넘게) 은 움직임으로 치지 않음 — 서 있는 동안의 몸 (고개와 50° 안의 어디) 까지
+     * 클라이언트와 같게
+     */
+    static final class Body {
+        float yaw;
+        float walk;
+        double x = Double.NaN;
+        double z;
+        net.minecraft.world.level.Level level;
+    }
+
+    /** 한 틱 (VanillaCosmetics.tick — 모든 사람) */
+    static void stepBody(ServerPlayer sp) {
+        Body b = BODIES.computeIfAbsent(sp.getUUID(), k -> new Body());
+        if (b.level != sp.level()) {
+            b.level = sp.level();
+            b.yaw = 0F;
+            b.x = Double.NaN;
+        }
+        double dx = Double.isNaN(b.x) ? 0 : sp.getX() - b.x;
+        double dz = Double.isNaN(b.x) ? 0 : sp.getZ() - b.z;
+        b.x = sp.getX();
+        b.z = sp.getZ();
+        double moved = Math.sqrt(dx * dx + dz * dz);
+        if (moved > 2.0) moved = 0; // 순간이동 (클라이언트는 지난 자리도 옮겨 몸을 돌리지 않음)
+        b.walk += ((float) Math.min(1.0, moved * 4.0) - b.walk) * 0.4F;
+        float look = sp.getYRot();
+        float target = b.yaw;
+        if (moved > 0.05) {
+            target = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            if (Math.abs(Mth.wrapDegrees(target - look)) > 95F) target += 180F; // 뒤로 걸으면 몸은 앞
+        }
+        if (sp.getAttackAnim(0F) > 0F) target = look; // 휘두르면 고개 쪽
+        b.yaw += Mth.wrapDegrees(target - b.yaw) * 0.3F;
+        float gap = Mth.wrapDegrees(look - b.yaw);
+        if (gap > 50F) b.yaw += gap - 50F;
+        else if (gap < -50F) b.yaw += gap + 50F;
+        b.yaw = Mth.wrapDegrees(b.yaw);
+    }
+
+    /** 시험용: 이 사람의 몸 방향 (없으면 NaN) */
+    static float bodyYawOf(Entity e) {
+        Body b = BODIES.get(e.getUUID());
+        return b == null ? Float.NaN : b.yaw;
+    }
     /** 미리보기 마네킹 → (주인, 끝나는 틱) */
     private static final Map<UUID, Preview> PREVIEWS = new LinkedHashMap<>();
     /** 다른 창을 닫으면 가방을 다시 보낼 사람 (투구 · 무기 그림이 바뀜) */
@@ -144,9 +196,15 @@ public final class VanillaCosmetics {
 
     static void init() {
         load();
-        ServerPlayConnectionEvents.JOIN.register((h, s, server) -> changed(h.player));
+        ServerPlayConnectionEvents.JOIN.register((h, s, server) -> {
+            BODIES.remove(h.player.getUUID()); // 클라이언트의 새 사람은 몸 방향 0 부터
+            changed(h.player);
+        });
         mmorpg.fabric.RpgLeave.register((h, server) -> forget(h.player, server));
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> changed(newPlayer));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            BODIES.remove(newPlayer.getUUID());
+            changed(newPlayer);
+        });
         ServerTickEvents.END_SERVER_TICK.register(VanillaCosmetics::tick);
     }
 
@@ -254,6 +312,7 @@ public final class VanillaCosmetics {
         if (h != null) h.destroy();
         CosmeticHolder mine = SELF_HOLDERS.remove(sp.getUUID());
         if (mine != null) mine.destroy();
+        BODIES.remove(sp.getUUID());
         PENDING.remove(sp.getUUID());
         HANDS_HIDDEN.remove(sp.getUUID());
         OWN_HIDDEN.remove(sp.getUUID());
@@ -632,7 +691,10 @@ public final class VanillaCosmetics {
             m.setYBodyRot(yaw);
         }
         for (ServerLevel level : server.getAllLevels()) {
-            for (ServerPlayer sp : level.players()) particles(level, sp, now);
+            for (ServerPlayer sp : level.players()) {
+                stepBody(sp);
+                particles(level, sp, now);
+            }
             for (Preview p : PREVIEWS.values()) if (p.body().level() == level) particles(level, p.body(), now);
         }
     }
@@ -922,6 +984,7 @@ public final class VanillaCosmetics {
                 }
                 if (title != null) title.setText(show ? Component.literal(BedrockText.toJava(look.def("title").title())) : Component.empty());
             }
+            Body bd = entity instanceof ServerPlayer ? BODIES.get(entity.getUUID()) : null;
             if (!show) return;
             boolean crouch = entity.isCrouching();
             float h = entity.getDimensions(entity.getPose()).height();
@@ -937,15 +1000,17 @@ public final class VanillaCosmetics {
             if (parts.isEmpty()) return;
             float s = entity.getScale();
             // LivingEntityRenderer 와 같은 차례 (j 공간): 발 · 웅크림 내림 · 몸 방향 · 사람 크기 0.9375 · 모델 위 1.501
+            // 2026-12-27 사람은 클라이언트와 같은 셈의 몸 방향 (Body — 서버의 yBodyRot 은 사람에게 맞지 않음), 마네킹은 그 엔티티의 값
+            float yawBody = bd != null ? bd.yaw : entity instanceof ServerPlayer ? entity.getYRot() : entity.yBodyRot;
             Matrix4f root = new Matrix4f().translation(0, crouch ? -2F / 16F * s : 0F, 0)
-                    .rotateY((float) Math.toRadians(180F - entity.yBodyRot))
+                    .rotateY((float) Math.toRadians(180F - yawBody))
                     .scale(0.9375F * s)
                     .translate(0, 1.501F, 0);
             Matrix4f body = new Matrix4f(root);
             if (crouch) body.translate(0, -3.2F / 16F, 0).rotateX(-0.5F);
             Matrix4f head = new Matrix4f(root);
             if (crouch) head.translate(0, -4.2F / 16F, 0);
-            head.rotateY((float) -Math.toRadians(Mth.wrapDegrees(entity.getYHeadRot() - entity.yBodyRot)))
+            head.rotateY((float) -Math.toRadians(Mth.wrapDegrees(entity.getYHeadRot() - yawBody)))
                     .rotateX((float) -Math.toRadians(entity.getXRot()));
             // 2026-11-13 뼈 몸 (VanillaRig — 싸우는 동안 모션): 등 장식 · 머리 뼈 장식은 뼈 몸의 몸통 · 머리를 따라감 (회전 베기 · 기울기)
             // 2026-12-27 사본: 그 사람 화면에 뼈 몸이 보일 때만 (내 모션 보기 · 연출 — 아니면 그 사람은 바닐라 몸을 봄)
@@ -957,7 +1022,7 @@ public final class VanillaCosmetics {
             Matrix4f lift = self ? new Matrix4f().translation(0, -entity.getBbHeight(), 0) : null;
             Matrix4f bodyF = lift != null ? new Matrix4f(lift).mul(bodyR) : bodyR;
             Matrix4f headF = lift != null ? new Matrix4f(lift).mul(headR) : headR;
-            double speed = Math.max(0, Math.min(1, entity.walkAnimation.speed()));
+            double speed = bd != null ? bd.walk : Math.max(0, Math.min(1, entity.walkAnimation.speed()));
             float ageTicks = entity.tickCount;
             Map<Rig, Matrix4f[]> worlds = new HashMap<>();
             for (Part p : parts) {
