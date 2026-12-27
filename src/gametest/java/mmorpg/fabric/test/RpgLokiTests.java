@@ -218,7 +218,8 @@ public final class RpgLokiTests {
      * 넘어감) · 상자 톱질 (갇힌 사람의 공격은 안 통함 · 동료가 부수면 풀림) · 그물 (걸린 사람만 묶임 · 밖의 사람이 매듭을 끊음) · 시긴의 그릇 · 슬레이프니르 · 나글파르 ·
      * 라그나로크 (체력 20% → 무대가 불타 좁아짐) · 협동 돌림 (하나씩)
      */
-    @GameTest(environment = "mmorpg:loki", maxTicks = 1200)
+    // 환경을 따로 (mmorpg:loki_more): 같은 환경의 시험은 함께 돌아 BossLoki.forceNext (정적) 를 lokiFightGimmicks 와 서로 빼앗았음 (CI 52031896872)
+    @GameTest(environment = "mmorpg:loki_more", maxTicks = 1200)
     public void lokiNewPatterns(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         String[] hold = new String[1];
