@@ -11,6 +11,7 @@
 - circle_rune · circle_boss   바닥 마법진 (룬술사 · 보스 제단)
 - screen_board · screen_tree   게임 화면 사진 (tools/theater_shots — CI 사진을 GUI 1배로), screen_travel (섬 안 이동 창 바탕),
   screen_map (세계 지도 — 2배 그림: 열린 섬 다섯은 색 · 나머지는 실루엣)
+- water_sea     낚시 무대의 물 (움직이는 판 96 × 128 × 8 장면 · .mcmeta — 바닥에 눕혀 6 × 8 칸)
 
 모델: 모두 판 하나 (앞 · 뒤 같은 그림 — 어느 쪽을 보아도 바로 보임, 그늘 없음). 그림 1칸 = 모델 1/16 (= 크기 1 에서 1/256 칸) 이라
 같은 크기 값이면 화면 위에 놓은 화살표 · 테가 화면 그림과 같은 칸 크기 (Theater.PX).
@@ -266,6 +267,78 @@ def fish_pieces(out):
         out["gbar_fill_%d" % k] = save("gbar_fill_%d" % k, g)
 
 
+def save_anim(name, frames, frametime, interpolate=True):
+    """움직이는 판 (장면을 세로로 쌓은 그림 + .mcmeta) — 모델 크기는 한 장면 크기로"""
+    w, h = frames[0].size
+    strip = Image.new("RGBA", (w, h * len(frames)), CLEAR)
+    for i, f in enumerate(frames):
+        strip.paste(f, (0, i * h))
+    save(name, strip)
+    with open(os.path.join(TEX, name + ".png.mcmeta"), "w", encoding="utf-8") as f:
+        json.dump({"animation": {"frametime": frametime, "interpolate": interpolate}}, f)
+        f.write("\n")
+    # save() 는 모델을 쌓은 그림 크기로 씀 — 한 장면 크기로 다시
+    hw, hh = w / 32, h / 32
+    mp = os.path.join(MODELS, name + ".json")
+    with open(mp, encoding="utf-8") as f:
+        model = json.load(f)
+    model["elements"][0]["from"] = [round(8 - hw, 4), round(8 - hh, 4), 7.97]
+    model["elements"][0]["to"] = [round(8 + hw, 4), round(8 + hh, 4), 8.03]
+    with open(mp, "w", encoding="utf-8") as f:
+        json.dump(model, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return (w, h)
+
+
+def water_sea(n=8, w=96, h=128):
+    """2026-12-27 낚시 무대의 물 (바닥에 눕힌 판 — 6 × 8 칸): 깊은 물빛 · 흔들리는 물결 줄 · 반짝임 · 가장자리 물거품.
+    블록 표시는 물을 그리지 않고, 색유리는 칸마다 테두리가 보여 바닥 타일처럼 보였음. 장면 8 장이 한 바퀴 (물결 위상 2π)."""
+    import math
+    import random
+    rnd = random.Random(2712)
+    sparks = [(rnd.randrange(5, w - 5), rnd.randrange(5, h - 5), rnd.randrange(n)) for _ in range(40)]
+    deep, mid, light, hi = (20, 60, 118), (32, 86, 152), (70, 136, 202), (150, 204, 240)
+    foam, foam_lo = (226, 242, 252), (112, 172, 218)
+    bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+    def hsh(x, y, k):
+        v = (x * 73856093) ^ (y * 19349663) ^ (k * 83492791)
+        return ((v ^ (v >> 13)) * 1274126177 & 0xFFFFFFFF) / 0xFFFFFFFF
+
+    frames = []
+    for fi in range(n):
+        ph = 2 * math.pi * fi / n
+        im = Image.new("RGBA", (w, h))
+        px = im.load()
+        for y in range(h):
+            for x in range(w):
+                edge = min(x, y, w - 1 - x, h - 1 - y)
+                # 얕은 곳 (가장자리 7칸) 에서 깊은 곳으로 — 점점 (도트 섞기)
+                t = min(1.0, edge / 7.0)
+                c = deep if t * 16 > bayer[y % 4][x % 4] + 0.5 else mid
+                # 물결 줄: 가로로 흐르며 구불구불 (두 갈래 — 하나는 반대로)
+                a = math.sin(0.52 * y + 1.5 * math.sin(0.13 * x + ph) + ph)
+                b = math.sin(0.31 * y - 1.1 * math.sin(0.09 * x - ph + 0.7) - ph + 2.1)
+                if a > 0.93:
+                    c = hi if hsh(x, y, 3) > 0.6 else light
+                elif b > 0.95:
+                    c = light if hsh(x, y, 5) > 0.35 else c
+                if edge <= 1 and hsh(x, y, fi // 2) > 0.3:
+                    c = foam
+                elif edge == 2 and hsh(x, y, fi // 2 + 9) > 0.55:
+                    c = foam_lo
+                px[x, y] = c + (255,)
+        for sx, sy, k in sparks:
+            d = (fi - k) % n
+            if d == 0:
+                for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+                    px[sx + dx, sy + dy] = (255, 255, 255, 255) if (dx, dy) == (0, 0) else hi + (255,)
+            elif d == 1:
+                px[sx, sy] = hi + (255,)
+        frames.append(im)
+    return frames
+
+
 def main():
     out = {}
     for s in SCREENS:
@@ -293,6 +366,7 @@ def main():
     out["mouse_r"] = save("mouse_r", mouse_r())
     out["key_f5"] = save("key_f5", key("F5", 24))
     fish_pieces(out)
+    out["water_sea"] = save_anim("water_sea", water_sea(), 3)
     for k, v in out.items():
         print(k, v)
 

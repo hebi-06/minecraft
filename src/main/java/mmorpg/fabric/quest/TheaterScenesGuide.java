@@ -566,14 +566,13 @@ final class TheaterScenesGuide {
     static int fishing(Stage st, List<Cutscene.Shot> shots, List<Cutscene.Line> lines) {
         st.room();
         st.floor(Blocks.MOSS_BLOCK.defaultBlockState(), -6, 0, -3, 4, 2);
-        // 물 (반투명 파란 판 — 블록 표시는 물을 그리지 않음). 윗면 0.02 — 방의 검은 바닥 (윗면 −0.02) 보다 낮으면 가려져 안 보였음 (CI 52110808162 영상).
-        // 검은 바닥이 비쳐 깊은 물빛 (이동 장면의 바다와 같음)
-        BlockState water = st("light_blue_stained_glass", Blocks.GLASS);
-        for (int x = 0; x < 6; x += 2) for (int z = -3; z < 4; z += 2) st.block(water, x + 1, -0.2, z + 1, 2, 0.22, 2);
+        // 물: 물결이 흐르는 도트 판 (water_sea — 96 × 128 · 8 장면 움직임) 을 바닥에 눕힘 = 6 × 8 칸 (x 0 ~ 6 · z −3 ~ 5).
+        // 블록 표시는 물을 그리지 않고, 색유리는 칸마다 테두리가 보여 바닥 타일 같았음 · 방의 검은 바닥 (윗면 −0.02) 보다 높게 (0.02)
+        lay(st.panel("water_sea", 3, 0.02, 1, 6.0 / 96 / Theater.PX));
         double mx = -0.5, mz = 0.4;
         RigActor me = st.me("rpg:leisure/rod_wood", mx, 0, mz, yawTo(mx, mz, 4, mz));
         // 던짐 → 찌
-        double bx = 2.7, bz = mz, by = -0.02;
+        double bx = 2.7, bz = mz, by = 0.01; // 물 판 (윗면 0.05) 위로 붉은 몸이 조금 보이게
         st.on(40, () -> me.play("cast", 1F));
         Prop bobT = st.block(st("white_concrete", Blocks.QUARTZ_BLOCK), mx + 0.9, 1.7, mz, 0.12, 0.08, 0.12);
         Prop bobB = st.block(st("red_concrete", Blocks.RED_NETHER_BRICKS), mx + 0.9, 1.62, mz, 0.12, 0.08, 0.12);
@@ -581,7 +580,7 @@ final class TheaterScenesGuide {
         bobB.scale(0, 0, 0, Ease.LINEAR).scale(44, 2, 1, Ease.LINEAR).toss(44, 14, bx, by, bz, 1.2);
         st.on(44, () -> st.sound("entity.fishing_bobber.throw", mx, 1.5, mz, 0.8, 1.0));
         st.on(58, () -> {
-            st.fx(ParticleTypes.SPLASH, bx, 0.05, bz, 14, 0.2, 0.05, 0.2, 0.1);
+            st.fx(ParticleTypes.SPLASH, bx, 0.08, bz, 14, 0.2, 0.05, 0.2, 0.1);
             st.sound("entity.fishing_bobber.splash", bx, 0.2, bz, 0.6, 1.2);
             me.play("st_fish", 1F);
         });
@@ -590,14 +589,14 @@ final class TheaterScenesGuide {
         // 물고기가 다가오는 물결 → 입질
         st.every(70, 108, 3, i -> {
             double f = (i - 70) / 38.0;
-            st.fx(ParticleTypes.FISHING, bx + 2.2 * (1 - f), 0.02, bz - 1.2 * (1 - f), 2, 0.05, 0, 0.05, 0);
+            st.fx(ParticleTypes.FISHING, bx + 2.2 * (1 - f), 0.08, bz - 1.2 * (1 - f), 2, 0.05, 0, 0.05, 0);
         });
         int bite = 110;
         bobT.move(bite, 2, bx, by - 0.04, bz, Ease.IN).move(bite + 4, 3, bx, by + 0.06, bz, Ease.OUT);
         bobB.move(bite, 2, bx, by - 0.12, bz, Ease.IN).move(bite + 4, 3, bx, by - 0.02, bz, Ease.OUT);
         st.on(bite, () -> {
-            st.fx(ParticleTypes.SPLASH, bx, 0.05, bz, 12, 0.25, 0.05, 0.25, 0.15);
-            st.fx(ParticleTypes.BUBBLE_POP, bx, 0.05, bz, 6, 0.2, 0.05, 0.2, 0.02);
+            st.fx(ParticleTypes.SPLASH, bx, 0.08, bz, 12, 0.25, 0.05, 0.25, 0.15);
+            st.fx(ParticleTypes.BUBBLE_POP, bx, 0.08, bz, 6, 0.2, 0.05, 0.2, 0.02);
             st.sound("block.note_block.bell", bx, 1, bz, 0.9, 1.7);
         });
         Prop ex = st.panel("fish_bite", bx, 0.9, bz, 0);
@@ -663,7 +662,7 @@ final class TheaterScenesGuide {
         Prop how2 = st.text("§a물고기를 칸 안에 §7— 아래 막대가 차오름", gx, gy + 1.0, gz, 0);
         how2.show(g0 + 74, 6, 1.15).hide(g1, 4);
         st.every(g0, g1, 6, i -> {
-            st.fx(ParticleTypes.SPLASH, bx, 0.05, bz, 4, 0.2, 0.05, 0.2, 0.08);
+            st.fx(ParticleTypes.SPLASH, bx, 0.08, bz, 4, 0.2, 0.05, 0.2, 0.08);
             if (i % 12 == 0) st.sound("entity.fishing_bobber.retrieve", bx, 0.5, bz, 0.4, 1.1);
         });
         for (Prop p : List.of(track, zone, fish, frame, fill)) p.hide(g1 + 2, 4);

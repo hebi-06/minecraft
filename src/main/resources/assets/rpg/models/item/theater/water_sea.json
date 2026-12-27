@@ -1,0 +1,42 @@
+{
+  "textures": {
+    "t": "rpg:item/theater/water_sea",
+    "particle": "rpg:item/theater/water_sea"
+  },
+  "gui_light": "front",
+  "elements": [
+    {
+      "from": [
+        5.0,
+        4.0,
+        7.97
+      ],
+      "to": [
+        11.0,
+        12.0,
+        8.03
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}
