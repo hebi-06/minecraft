@@ -35,7 +35,7 @@ m = Motion("saint_accord", 20, "페탈 블레이드 — 홀을 오른쪽에서 �
 strike(m, "slash_h", 1.0, 4.0)
 strike(m, "skill_slash", 10.5, 14.0)
 keyp(m, 19.4, READY_SA, "inout")
-use_skill(m, "saint_accord")
+use_skill(m, "priest_heal")  # 2026-12-27 꽃 스킬은 1차 사제 (꽃의 성녀) 칸으로
 
 # 페탈 베일 (효과: 0 ~ 3 홀 끝에서 꽃잎이 흘러 겨눈 아군 (없으면 나) 에게 → 4 꽃잎 보호막 · 빨라짐)
 VEIL_WIND = P(body=[4, -34, 0], head=[-6, 26], ra=arm([-0.65, 0.1, 0.6], 30, [-0.7, 0.55, 0.3]), la=arm([-0.55, -0.55, -0.2], 15), rl=[10, 0, 6], ll=[-14, 0, -6],
@@ -63,7 +63,7 @@ fpl(m, 5.0, FP_PALM, "out3")
 fpl(m, 9.0, FP_PALM)
 fpl(m, 12.6, FP_LOW)
 m.set(softLegs=False)
-use_skill(m, "saint_veil")
+use_skill(m, "priest_step")  # 2026-12-27 꽃 스킬은 1차 사제 (꽃의 성녀) 칸으로
 
 # 글리머윙 (효과: 0 홀 끝에서 나비가 날아오름 → 8 · 16 · 24 · 32 · 40 · 48 적과 아군을 번갈아 — 적은 8 · 24 · 40 에 맞음)
 WING_RELEASE = P(body=[-6, -6, 0], head=[-16, 4], ra=arm([0.3, 0.75, 0.6], 8, [0.2, 0.95, 0.25]), la=arm([-0.35, 0.45, 0.82], 10), rl=[-2, 0, 5], ll=[4, 0, -5],
@@ -94,7 +94,7 @@ fpl(m, 14.4, FP_LOW)
 fpl(m, 16.0, FP_PALM, "out3")
 fpl(m, 19.4, FP_LOW)
 impacts(m, 8.0, 24.0)
-use_skill(m, "saint_wing")
+use_skill(m, "priest_hymn")  # 2026-12-27 꽃 스킬은 1차 사제 (꽃의 성녀) 칸으로
 
 # 소울본드 (태세 — 효과: 0 겨눈 아군과 빛의 리본으로 이어짐 · 둘의 발밑 · 머리 위 연꽃)
 BOND_REACH = P(body=[8, 16, 0], head=[-6, -12], ra=arm([0.5, 0.35, 0.2], 30, [0.25, 0.95, 0.1]), la=arm([-0.08, 0.15, 1], 0, [0, 0.3, 1]), rl=[12, 0, 4],
@@ -120,7 +120,7 @@ fpl(m, 4.4, FP_JAB)
 fpl(m, 7.0, FPL_HEART, "inout")
 fpl(m, 16.0, FPL_HEART)
 fpl(m, 20.4, FP_LOW)
-use_skill(m, "saint_bond")
+use_skill(m, "priest_stigma")  # 2026-12-27 꽃 스킬은 1차 사제 (꽃의 성녀) 칸으로
 
 # 에버블룸 (효과: 0 발밑 둘레에 거대한 연꽃이 펼쳐짐 · 앞 하늘에 꽃봉오리가 떠오름 → 20 · 40 · 60 꽃잎 폭풍 → 76 :bloom → 80 꽃이 활짝)
 ULT_TOUCH = P(body=[34, 0, 0], head=[-20, 0], ra=arm([0.18, -0.6, 0.78], 8, [0.1, -0.85, 0.5]), la=arm([-0.55, -0.7, 0.45], 10), rl=[-34, 0, 8], ll=[-40, 0, -8],
@@ -161,7 +161,7 @@ fpl(m, 5.4, FP_LOW)
 fpl(m, 10.0, FP_PALM_UP, "inout")
 fpl(m, 78.0, FP_PALM_UP)
 impacts(m, 20.0, 40.0, 60.0)
-use_skill(m, "saint_ult")
+use_skill(m, "priest_ult")  # 2026-12-27 꽃 스킬은 1차 사제 (꽃의 성녀) 칸으로
 
 # 에버블룸 :bloom (76 — 꽃이 활짝 피는 80 = 이 동작의 4): 받들던 두 손을 가슴으로 모아 웅크렸다가, 꽃이 필 때 두 팔을 위로 활짝 펼치며 몸을 젖히고, 천천히 내림
 BLOOM_GATHER = P(body=[12, 0, 0], head=[8, 0], ra=bent([0.15, -0.5, 0.75], 110, (-0.3, 1, 0.15)), la=L(A_CHEST), rl=[-8, 0, 6], ll=[-8, 0, -6], rk=26, lk=26,
@@ -191,7 +191,7 @@ fpl(m, 14.4, FP_PUSH_OUT, "inout")
 fpl(m, 18.4, FP_LOW)
 m.set(softLegs=False)
 impacts(m, 4.0)
-use_skill(m, "saint_ult:bloom")
+use_skill(m, "priest_ult:bloom")  # 2026-12-27 1차 사제 (꽃의 성녀) 궁극기 끝
 
 
 # ------------------------------------------------------------ 워록 (홀 — 핏빛) · 2026-12-23 리메이크 (뱀파이어 — 제 피로 창 · 검 · 날개 · 사슬 · 왕관을 빚음)

@@ -3639,7 +3639,7 @@ final class VanillaProbe {
             java.util.Map.entry("lancer", "20 22 24 30a3 66"),
             java.util.Map.entry("reaper", "22 34 16 24a3 90"),
             java.util.Map.entry("paladin", "34 28 34 30a3 86"), // 2026-12-25 새 스킬셋 (썬더 콤보 셋째 25 · 러시 내려찍기 14 · 솟구침 18 · 십자가 터짐 62)
-            java.util.Map.entry("priest", "26 18 100 24a8 124"), // 2026-12-27 배틀 힐러 (스마이트 터짐 16 · 차지 6 · 서클 기둥 90 · 프레이어 빛의 창 셋 · 대천사 폭발 106 → 흩어짐)
+            java.util.Map.entry("priest", "24 20 100 24a12 114"), // 2026-12-27 꽃의 성녀 (칼날 14 · 블링크 10 · 정원이 핌 90 · 나비 · 꽃씨 개화 102 — 같은 날 세인트에서 옮김)
             java.util.Map.entry("guardian", "14 16 30 24a3 180"),
             java.util.Map.entry("swordmaster", "28 26 36 26a3 52"),
             java.util.Map.entry("bloodknight", "42 18 46 26a3 52"),
@@ -3659,7 +3659,7 @@ final class VanillaProbe {
             java.util.Map.entry("executioner", "30 24 34 26a3 80"),
             java.util.Map.entry("thunderlord", "28 24 40 24a3 66"),
             java.util.Map.entry("tyrant", "22 24 54 24a3 62"),
-            java.util.Map.entry("saint", "24 20 100 24a12 114"), // 2026-12-27 꽃의 성녀 (칼날 14 · 블링크 10 · 정원이 핌 90 · 나비 · 꽃씨 개화 102)
+            java.util.Map.entry("saint", "26 18 100 24a8 124"), // 2026-12-27 빛의 성녀 (스마이트 터짐 16 · 차지 6 · 서클 기둥 90 · 프레이어 빛의 창 셋 · 대천사 폭발 106 → 흩어짐 — 같은 날 사제에서 옮김)
             java.util.Map.entry("warlock", "110 26 30a3 126 60"), // 2026-12-23 리메이크: 생귄 레인 (10초 중 앞 5초) · 크로스 · 블러드 윙 (태세 — 끝에 평타) · 체인 (120 까지) · 창세록 (왕관 → 24 터짐)
             java.util.Map.entry("yggwarden", "26 22 52 34 186"), // 2026-11-28 이그드라실 워든 (피닉스 가드 자리 — 포트리스 8초 · 무너짐 170 까지)
             java.util.Map.entry("darkknight", "28 22 52 30a3 74")); // 2026-12-26 명계불 집행관 (혼불 16 · 내려찍기 8 · 처형 38 · 단두대 46 → 기사가 흩어짐 66)
@@ -3791,8 +3791,8 @@ final class VanillaProbe {
             case "darkknight_lunge", "yggwarden_ram" -> new double[] {7.0, 2.6, 1.3, 0.7};
             // 2026-12-27 아크엔젤 디센트: 앞 13칸의 빛의 대천사 (키 약 10칸 — CI 52058953516 영상: 머리 · 고리가 화면 위로 잘림) — 멀리서 올려다봄 · 엘리시움 블룸: 둘레 12칸
             // 땅의 연꽃 · 앞 하늘의 꽃봉오리 — 위에서 넓게 · 디바인 서클 · 로즈 가든 (둘레 6칸 원) — 위에서
-            case "priest_ult" -> new double[] {15.0, 4.2, 5.6, 0.35};
-            case "saint_ult" -> new double[] {12.0, 4.8, 2.4, 0.4};
+            case "saint_ult" -> new double[] {15.0, 4.2, 5.6, 0.35}; // 2026-12-27 대천사는 2차 세인트 (빛의 성녀)
+            case "priest_ult" -> new double[] {12.0, 4.8, 2.4, 0.4}; // 엘리시움 블룸은 1차 사제 (꽃의 성녀)
             case "priest_hymn", "saint_wing" -> new double[] {10.0, 4.0, 1.8, 0.5};
             // 2026-11-28 이그드라실 워든: 세계수 뿌리 요새 (뿌리 키 6칸 남짓 · 둘레 7칸) · 가시덩굴 고리 (둘레 5칸) — 멀리 · 위를 봄
             case "yggwarden_ult" -> new double[] {13.0, 4.2, 4.6, 0.4};

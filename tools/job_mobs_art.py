@@ -1407,85 +1407,123 @@ AG_WINGS = (("U", 33.5, 32, 36.0, 20.0), ("M", 31.0, 38, 6.0, 12.0), ("D", 28.5,
 
 
 def job_angel():
+    """2026-12-27 2판 (사용자 "대천사 모양" 이 아쉬움 · "전체적으로 덜 화려함"): 날개마다 위팔 · 아래팔 (꺾임) · 금빛 앞 테 (빛남) · 덮깃 · 들쭉날쭉한 칼깃 줄 (금빛 깃
+    끝) · 부채꼴 끝깃 넷 (흰 깃 · 빛 줄 · 금 끝), 세 겹으로 퍼지는 옷자락 · 앞뒤 드리운 천 · 금 테 가슴판 (빛 십자 · 보석) · 겹 어깨 갑주 (작은 날개 장식) · 허리까지
+    내려오는 금발 · 앞머리 · 금 이마띠 (보석) · 큰 빛의 고리 · 늘어진 소매 · 긴 빛의 창 (코등이 · 곁날 · 넓은 빛 창날 · 끈)"""
     m = Model("job_angel", tex_w=128)
-    robe = Mat(AG_ROBE, "knit", noise=3, edge=0.95, glow=0.15, seed=1701, accent=(230, 224, 206))
-    robe2 = Mat(AG_ROBE2, "knit", noise=3, edge=0.93, glow=0.1, seed=1702, accent=(214, 208, 190))
-    gold = Mat(AG_GOLD, "metal", noise=4, edge=0.92, glow=0.5, seed=1703, accent=AG_GOLD_DK)
-    gold_dk = Mat(AG_GOLD_DK, "metal", noise=4, edge=0.9, seed=1704, accent=(140, 98, 34))
-    skin = Mat(AG_SKIN, "flat", noise=2, edge=0.96, glow=0.2, seed=1705)
-    hair = Mat(AG_HAIR, "knit", noise=6, edge=0.85, glow=0.25, seed=1706, accent=(236, 200, 120))
-    light = Mat(AG_LIGHT, "flat", noise=2, edge=1.0, glow=1.0, seed=1707)
-    feather = Mat(AG_FEATHER, "scales", noise=5, edge=0.86, glow=0.2, seed=1708, accent=(222, 218, 204))
-    feather2 = Mat(AG_FEATHER2, "scales", noise=5, edge=0.84, glow=0.15, seed=1709, accent=(206, 200, 186))
+    robe = Mat(AG_ROBE, "knit", noise=3, edge=0.95, glow=0.18, seed=1701, accent=(230, 224, 206))
+    robe2 = Mat(AG_ROBE2, "knit", noise=3, edge=0.93, glow=0.12, seed=1702, accent=(214, 208, 190))
+    gold = Mat(AG_GOLD, "metal", noise=4, edge=0.9, glow=0.55, seed=1703, accent=AG_GOLD_DK, seam=(255, 246, 206), seam_glow=0.9, seam_band=3)
+    gold_dk = Mat(AG_GOLD_DK, "metal", noise=4, edge=0.9, glow=0.2, seed=1704, accent=(140, 98, 34))
+    trim = Mat(AG_GOLD, "metal", noise=3, edge=1.0, glow=0.9, seed=1705, accent=(255, 236, 160))
+    skin = Mat(AG_SKIN, "flat", noise=2, edge=0.96, glow=0.25, seed=1706)
+    hair = Mat(AG_HAIR, "bristle", noise=3, edge=0.9, glow=0.4, seed=1707, accent=(246, 220, 150))
+    light = Mat(AG_LIGHT, "flat", noise=2, edge=1.0, glow=1.0, seed=1708)
+    feather = Mat(AG_FEATHER, "bristle", noise=2, edge=0.92, glow=0.38, seed=1709, accent=(240, 236, 226), rim=(255, 234, 160), rim_glow=0.85)
+    covert = Mat(AG_FEATHER2, "scales", noise=2, edge=0.9, glow=0.32, seed=1710, accent=(226, 222, 210), rim=(255, 240, 190), rim_glow=0.6)
     eyes = [("north", 1, 3, AG_EYE, 1.0), ("north", 2, 3, AG_LIGHT, 1.0), ("north", 4, 3, AG_LIGHT, 1.0), ("north", 5, 3, AG_EYE, 1.0),
             ("north", 3, 5, (226, 188, 170))]
-    cross = [("north", 4, 1, AG_LIGHT, 1.0), ("north", 3, 2, AG_LIGHT, 1.0), ("north", 4, 2, AG_LIGHT, 1.0), ("north", 5, 2, AG_LIGHT, 1.0),
-             ("north", 4, 3, AG_LIGHT, 1.0), ("north", 4, 4, AG_LIGHT, 1.0)]
+    cross = [("north", x, y, AG_LIGHT, 1.0) for x, y in ((4, 1), (5, 1), (4, 2), (5, 2), (2, 3), (3, 3), (4, 3), (5, 3), (6, 3), (7, 3), (4, 4), (5, 4), (4, 5), (5, 5),
+                                                         (4, 6), (5, 6))]
 
     root = m.bone("root", [0, 0, 0])
     body = m.bone("body", [0, 22, 0], "root")
-    # 옷자락 (아래가 넓음 — 발 대신 빛) · 금 테 · 앞섶의 금 줄
-    body.box([-6, 0, -3], [12, 2, 6], light)
-    body.box([-7, 2, -4], [14, 10, 8], robe)
-    body.box([-7, 2, -4], [14, 1, 8], gold.with_(seed=1710), inflate=0.15)
-    body.box([-6, 12, -3.5], [12, 10, 7], robe2)
-    body.box([-1, 2, -4.4], [2, 20, 1], gold.with_(seed=1711))
-    # 가슴 · 금빛 가슴판 (빛 십자) · 허리띠 · 어깨 갑주
-    body.box([-5, 22, -3], [10, 12, 6], robe.with_(seed=1712))
-    body.box([-4.5, 26, -3.6], [9, 7, 1], gold.with_(seed=1713), decals=cross)
-    body.box([-5.5, 22, -3.5], [11, 2, 7], gold.with_(seed=1714))
-    body.box([-8, 31, -3], [3, 3, 6], gold.with_(seed=1715), inflate=0.1)
-    body.box([5, 31, -3], [3, 3, 6], gold.with_(seed=1716), inflate=0.1)
-    # 머리: 얼굴 (금빛 눈) · 긴 금발 (뒤로 늘어짐) · 금 이마띠
+    # 옷자락 세 겹 (아래로 넓게 퍼짐 — 발 대신 빛) · 금 테 · 앞 · 뒤 드리운 천 (금 가장자리)
+    body.box([-7, 0, -4], [14, 2, 8], light)
+    body.box([-8, 2, -5], [16, 8, 10], robe)
+    body.box([-8, 2, -5], [16, 1, 10], trim, inflate=0.15)
+    body.box([-7, 10, -4], [14, 8, 8], robe2)
+    body.box([-7, 10, -4], [14, 1, 8], gold.with_(seed=1711), inflate=0.1)
+    body.box([-6, 18, -3.5], [12, 4, 7], robe)
+    body.box([-2, 3, -5.6], [4, 19, 1], robe2.with_(seed=1712))
+    body.box([-3, 3, -5.7], [1, 19, 1], trim.with_(seed=1713))
+    body.box([2, 3, -5.7], [1, 19, 1], trim.with_(seed=1714))
+    body.box([-3, 3, 4.6], [6, 18, 1], robe2.with_(seed=1715))
+    # 가슴 · 금빛 가슴판 (빛 십자) · 보석 · 허리띠 · 깃 · 겹 어깨 갑주 (작은 날개 장식)
+    body.box([-5, 22, -3], [10, 11, 6], robe.with_(seed=1716))
+    body.box([-5, 25, -3.8], [10, 8, 1], gold.with_(seed=1717), decals=cross)
+    body.box([-0.5, 33, -4.0], [1, 1, 1], light.with_(seed=1718))
+    body.box([-5.5, 22, -3.6], [11, 2, 7], gold.with_(seed=1719))
+    body.box([-4, 32, -3.4], [8, 1, 7], trim.with_(seed=1720))
+    for sx in (-1, 1):
+        x = 5 if sx > 0 else -9
+        body.box([x, 30, -3.5], [4, 3, 7], gold.with_(seed=1721 + sx), inflate=0.1)
+        body.box([x + (0.5 if sx > 0 else -0.5), 28.5, -3], [4, 2, 6], gold_dk.with_(seed=1723 + sx))
+        body.box([9 if sx > 0 else -10, 31, -1], [1, 4, 2], trim.with_(seed=1725 + sx))
+    # 머리: 얼굴 (금빛 눈) · 앞머리 · 허리까지 내려오는 금발 · 옆머리 · 금 이마띠 (보석)
     head = m.bone("head", [0, 34, 0], "body")
-    head.box([-1.5, 34, -1.5], [3, 1, 3], skin.with_(seed=1717))
-    head.box([-3.5, 35, -3.5], [7, 7, 7], skin.with_(seed=1718), decals=eyes)
-    head.box([-4, 41, -3.9], [8, 2, 8], hair)
-    head.box([-4, 33, 1.5], [8, 9, 3], hair.with_(seed=1719))
-    head.box([-4.2, 35, -3.2], [1, 6, 5], hair.with_(seed=1720))
-    head.box([3.2, 35, -3.2], [1, 6, 5], hair.with_(seed=1721))
-    head.box([-4, 40, -4.2], [8, 1, 1], gold.with_(seed=1722, glow=0.8))
-    # 빛의 고리 (여덟 마디 — 뒤로 조금 기울어 돎)
-    halo = m.bone("halo", [0, 46, 1], "head", [-14, 0, 0])
+    head.box([-1.5, 34, -1.5], [3, 1, 3], skin.with_(seed=1727))
+    head.box([-3.5, 35, -3.5], [7, 7, 7], skin.with_(seed=1728), decals=eyes)
+    head.box([-4, 42, -3.9], [8, 1, 8], hair)
+    head.box([-3.6, 40, -3.9], [7, 2, 1], hair.with_(seed=1729))
+    head.box([-4, 24, 1.6], [8, 18, 3], hair.with_(seed=1730))
+    head.box([-4.4, 32, -3.2], [1, 10, 5], hair.with_(seed=1731))
+    head.box([3.4, 32, -3.2], [1, 10, 5], hair.with_(seed=1732))
+    head.box([-4.1, 41.5, -4.3], [8, 1, 1], trim.with_(seed=1733))
+    head.box([-0.5, 41.5, -4.7], [1, 1, 1], light.with_(seed=1734))
+    # 큰 빛의 고리 (여덟 마디 — 반지름 6 · 뒤로 조금 기울어 돎)
+    halo = m.bone("halo", [0, 48, 1.5], "head", [-14, 0, 0])
     for i in range(8):
-        seg = m.bone(f"halo{i}", [0, 46, 1], "halo", [0, i * 45, 0])
-        seg.box([-2, 45.5, 5.0], [4, 1, 1], light.with_(seed=1730 + i))
-    # 팔: 넓은 소매 (금 테) · 아래팔 · 손
+        seg = m.bone(f"halo{i}", [0, 48, 1.5], "halo", [0, i * 45, 0])
+        seg.box([-2.5, 47.5, 6.5], [5, 1, 2], light.with_(seed=1740 + i))
+    # 팔: 소매 (금 테) · 아래팔 · 늘어진 소매 · 손
     for side, sx in (("R", -1), ("L", 1)):
         ax = -9 if sx < 0 else 6
         arm = m.bone("arm" + side, [6.5 * sx, 32, 0], "body")
-        arm.box([ax, 22, -2], [3, 10, 4], robe2.with_(seed=1740 + sx))
-        arm.box([ax, 22, -2], [3, 1, 4], gold.with_(seed=1742 + sx), inflate=0.12)
+        arm.box([ax, 22, -2], [3, 10, 4], robe2.with_(seed=1750 + sx))
+        arm.box([ax, 22, -2], [3, 1, 4], trim.with_(seed=1752 + sx), inflate=0.12)
         fa = m.bone("forearm" + side, [7.5 * sx, 23, 0], "arm" + side)
         fx = -8.5 if sx < 0 else 6.5
-        fa.box([fx, 15, -1.5], [2, 8, 3], robe.with_(seed=1744 + sx))
-        fa.box([fx, 13, -1.5], [2, 2, 3], skin.with_(seed=1746 + sx))
-    # 빛의 창 (오른손 — 자루는 손을 지나 위아래로): 금 자루 · 금 고리 · 빛나는 잎 창날 · 창끝 · 밑동
+        fa.box([fx, 15, -1.5], [2, 8, 3], robe.with_(seed=1754 + sx))
+        fa.box([fx - 0.5, 13.5, -2.5], [3, 6, 5], robe2.with_(seed=1756 + sx))
+        fa.box([fx - 0.5, 13.5, -2.5], [3, 1, 5], trim.with_(seed=1758 + sx), inflate=0.1)
+        fa.box([fx, 12, -1.5], [2, 2, 3], skin.with_(seed=1760 + sx))
+    # 빛의 창 (오른손 — 자루는 손을 지나 위아래로): 금 자루 · 금 고리 · 코등이 (빛남) · 곁날 둘 · 넓은 빛 창날 · 창끝 · 끈 · 밑동
     sp = m.bone("spear", [-7.5, 14, 0], "forearmR")
-    sp.box([-8, -10, -0.5], [1, 55, 1], gold_dk)
-    for y in (4, 20, 36):
-        sp.box([-8.5, y, -1], [2, 1, 2], gold.with_(seed=1750 + y))
-    sp.box([-10, 45, -1.5], [5, 1, 3], gold.with_(seed=1755))
-    sp.box([-9, 46, -1], [3, 7, 2], light.with_(seed=1756))
-    sp.box([-8.5, 53, -0.5], [2, 3, 1], light.with_(seed=1757))
-    sp.box([-8.5, -12, -1], [2, 2, 2], gold.with_(seed=1758))
-    # 날개 여섯 (등 — 쌍마다 뿌리 · 길이 · 펼친 각): 속 깃 (짧고 넓음) · 가운데 깃 · 끝 깃 셋 (부채꼴 — 금빛 끝)
+    sp.box([-8, -12, -0.5], [1, 60, 1], gold_dk)
+    for y in (2, 18, 34):
+        sp.box([-8.5, y, -1], [2, 1, 2], gold.with_(seed=1770 + y))
+    sp.box([-8.5, -14, -1], [2, 2, 2], gold.with_(seed=1774))
+    sp.box([-11, 47, -1.5], [7, 1, 3], trim.with_(seed=1775))
+    sp.box([-11, 48, -0.5], [1, 3, 1], trim.with_(seed=1776))
+    sp.box([-5, 48, -0.5], [1, 3, 1], trim.with_(seed=1777))
+    sp.box([-9.5, 48, -1], [4, 9, 2], light.with_(seed=1778))
+    sp.box([-8.5, 57, -0.5], [2, 4, 1], light.with_(seed=1779))
+    sp.box([-7.6, 41, -0.2], [1, 6, 1], gold.with_(seed=1780, glow=0.45))
+    # 날개 여섯 (등 — 쌍마다 뿌리 · 길이 · 펼친 각): 위팔 (금빛 앞 테 · 덮깃 · 들쭉날쭉한 칼깃 줄 — 금 끝) → 꺾인 아래팔 (앞 테 · 덮깃) → 부채꼴 끝깃 넷
+    bends = {"U": 14.0, "M": 8.0, "D": -6.0}
     for name, ry, ln, up, back in AG_WINGS:
+        L1, L2 = int(ln * 0.45), int(ln * 0.25)
         for side, sx in (("R", -1), ("L", 1)):
             # 베드락 뼈 회전은 X 가 거울 (Z 양수 = +X 쪽 끝이 내려감 — 불사조 summon 과 같음): 위로 펴는 각은 −up × sx
             w = m.bone(f"wing{name}{side}", [2 * sx, ry, 3], "body", [0, back * sx, -up * sx])
-            x0 = 2 if sx > 0 else -2 - ln
-            w.box([x0 if sx > 0 else -2 - int(ln * 0.5), ry - 4, 3], [int(ln * 0.5), 8, 1], feather2.with_(seed=1760 + int(ry) + sx))
-            w.box([2 + int(ln * 0.3) if sx > 0 else -2 - int(ln * 0.3) - int(ln * 0.45), ry - 5, 3.3], [int(ln * 0.45), 9, 1],
-                  feather.with_(seed=1770 + int(ry) + sx))
-            for q in range(4):
-                px0 = 2 + ln * 0.5
-                fb = m.bone(f"wing{name}{side}f{q}", [px0 * sx, ry, 3.6], f"wing{name}{side}", [0, 0, (4 + q * 12) * sx])
-                flen = int(ln * 0.62) - q * 3
+            x0 = 2 if sx > 0 else -2 - L1
+            sd = 1800 + int(ry) * 3 + sx
+            w.box([x0, ry - 1, 2.6], [L1, 3, 2], covert.with_(seed=sd))
+            w.box([x0, ry + 2, 2.8], [L1, 1, 1], trim.with_(seed=sd + 1))
+            w.box([x0, ry - 5, 3.2], [L1, 4, 1], covert.with_(seed=sd + 2))
+            n = max(2, L1 // 3)
+            for j in range(n):
+                xs = x0 + j * 3 if sx > 0 else x0 + L1 - (j + 1) * 3
+                fl = 6 + (j * 5) % 4 + j // 2 + (2 if name == "M" else 0)
+                w.box([xs, ry - 5 - fl, 3.4], [3, fl, 1], feather.with_(seed=sd + 10 + j))
+                w.box([xs, ry - 5 - fl, 3.35], [3, 1, 1], trim.with_(seed=sd + 30 + j))
+            ex = (2 + L1) * sx
+            e = m.bone(f"wing{name}{side}e", [ex, ry, 3], f"wing{name}{side}", [0, 0, -bends[name] * sx])
+            xe0 = 2 + L1 if sx > 0 else -2 - L1 - L2
+            e.box([xe0, ry - 1, 2.6], [L2, 2, 2], covert.with_(seed=sd + 50))
+            e.box([xe0, ry + 1, 2.8], [L2, 1, 1], trim.with_(seed=sd + 51))
+            e.box([xe0, ry - 4, 3.2], [L2, 3, 1], covert.with_(seed=sd + 52))
+            px0 = 2 + L1 + L2
+            for q, ang in enumerate((7.0, -3.0, -12.0, -21.0)):
+                fb = m.bone(f"wing{name}{side}f{q}", [px0 * sx, ry, 3.6], f"wing{name}{side}e", [0, 0, -ang * sx])
+                flen = int(ln * 0.6) - q * 2
                 xs = px0 if sx > 0 else -px0 - flen
-                fb.box([xs, ry - 1.5, 3.6], [flen, 3, 1], (feather if q % 2 == 0 else feather2).with_(seed=1780 + q + int(ry) + sx))
+                fb.box([xs, ry - 1.5, 3.6], [flen, 3, 1], feather.with_(seed=sd + 60 + q))
+                xr = px0 if sx > 0 else -px0 - (flen - 3)
+                fb.box([xr, ry + 1.5, 3.55], [flen - 3, 1, 1], light.with_(seed=sd + 70 + q, glow=0.6))
                 xt = px0 + flen - 3 if sx > 0 else -px0 - flen
-                fb.box([xt, ry - 1.5, 3.55], [3, 3, 1], gold.with_(seed=1790 + q + int(ry) + sx, glow=0.85))
+                fb.box([xt, ry - 1.5, 3.55], [3, 3, 1], trim.with_(seed=sd + 80 + q))
     return m
 
 

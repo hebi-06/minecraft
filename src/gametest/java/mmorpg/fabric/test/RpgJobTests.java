@@ -1412,21 +1412,23 @@ public final class RpgJobTests {
         return JobSystem.power(sp, j) * mult * StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
     }
 
-    // ------------------------------------------------------------ 2026-12-27 사제 (배틀 힐러)
+    // ------------------------------------------------------------ 2026-12-27 세인트 — 빛의 성녀 (배틀 힐러 · 같은 날 1차 사제에서 옮김)
 
     /**
-     * 2026-12-27 사제 배틀 힐러 (사용자 "세인트랑 사제 1차 리메이크" · "사제랑 각성 둘다 마력챔 … 평타는 중거리"): 홀 평타 = 빛 탄 (같은 틱에는 근접 피해 없음 · 1틱 뒤 쏨 →
+     * 2026-12-27 빛의 성녀 — 2차 세인트 배틀 힐러 (사용자 "세인트랑 사제 1차 리메이크" · "사제랑 각성 둘다 마력챔 … 평타는 중거리" · "1차를 꽃의 성녀로 하고 2차를
+     * 빛의 성녀로"): 홀 평타 = 빛 탄 (같은 틱에는 근접 피해 없음 · 1틱 뒤 쏨 →
      * 닿으면 평타 한 번 · 은총 1% · 홀 흡혈 없음) · 홀리 스마이트 (1.2 + 2.8 · 은총 6% · 신앙 +1) · 세라핌 차지 (7칸 · 지나간 아군 · 나 보호막 12% · 길 위 적 2.4) ·
      * 디바인 서클 (0.6 × 8 + 2.4 · 원 안 아군 1.5% × 8) · 축복 (신앙 5 → 아군 모두 · 주는 피해 +5%) · 배틀 프레이어 (빛의 창 셋 · 평타 +40% · 세 번째마다 빛 기둥 100%)
      * · 아크엔젤 디센트 (쓰러지지 않음 · 정화 · 2.5 × 8 + 12 · 아군 25%) · 워록은 홀 평타 없음
      */
-    @GameTest(environment = ENV_PR, maxTicks = 620)
-    public void priestSkills(GameTestHelper h) {
+    @GameTest(environment = ENV_PR, maxTicks = 700)
+    public void saintLightSkills(GameTestHelper h) {
         floor(h);
-        ServerPlayer sp = jobPlayer(h, "priest", Map.of("int", 50, "vit", 20), 40);
+        ServerPlayer sp = jobPlayer(h, "saint", Map.of("int", 50, "vit", 20), 50);
         Weapon w = Weapons.weaponFrom("scepter", 0, "common");
         hold(sp, w);
-        Jobs.Job j = Jobs.job("priest");
+        Jobs.Job j = Jobs.job("saint");
+        mmorpg.fabric.job.PriestLine.holdBlooms(sp, true); // 성흔은 끝에서 따로 (다섯이 모여도 이 동안은 터지지 않음 — 스킬 피해 셈에 섞이지 않게)
         List<Husk> z = new ArrayList<>();
         List<Step> steps = new ArrayList<>();
         ServerPlayer[] ally = {null};
@@ -1441,7 +1443,7 @@ public final class RpgJobTests {
             mark[0] = ally[0].getHealth();
             sp.setHealth(sp.getMaxHealth() * 0.8F); // 가장 다친 이 = 아군 (CI 52057917000: 둘 다 50% 면 은총이 나에게 갔음)
             mark[1] = sp.getHealth();
-            h.assertTrue(RpgCombat.basicKindOf(sp, w) == RpgCombat.BASIC_CAST, "priest scepter basic = cast");
+            h.assertTrue(RpgCombat.basicKindOf(sp, w) == RpgCombat.BASIC_CAST, "saint scepter basic = cast");
             // 홀의 무기 마력 (마법 평타에만 — 장비를 다시 셀 때 들어감): 처음 틱에는 아직 없음 (CI 52055367621 — 빛 탄이 무기 마력 없이 3.3 vs 7.722)
             mmorpg.fabric.gear.ArmorSystem.refresh(sp);
             sp.attack(z.get(0));
@@ -1520,14 +1522,14 @@ public final class RpgJobTests {
             z.set(0, dummy(h, 3));
             JobSkills.resetCooldowns(sp);
             h.assertTrue(JobSkills.press(sp, 3), "배틀 프레이어 cast");
-            h.assertTrue(JobTraits.stanceOn(sp, "priest_stigma"), "prayer stance");
+            h.assertTrue(JobTraits.stanceOn(sp, "saint_bond"), "prayer stance");
             RpgCombat.forceCrit = false;
             sp.attack(z.get(0));
         }));
         steps.add(new Step(10, () -> {
             double bm = RpgCombat.basicMult.applyAsDouble(sp, w);
             double one = basic(sp, w) * bm;
-            double boost = j.skill("priest_stigma").num("boost", 0); // 2026-12-27 잼: +40%
+            double boost = j.skill("saint_bond").num("boost", 0); // 2026-12-27 잼: +40%
             h.assertTrue(bm >= 1 + boost - 1e-9 && near(TestDummies.dealt(z.get(0)), one), "prayer spear = basic × " + (1 + boost) + " " + TestDummies.dealt(z.get(0)) + " vs " + one + " (×" + bm + ")");
             mark[2] = TestDummies.dealt(z.get(0));
             sp.attack(z.get(0));
@@ -1536,7 +1538,7 @@ public final class RpgJobTests {
         // 세 번째 평타: 맞은 적에게 작은 빛 기둥 (평타의 100% — 3틱 뒤 · 몹 무적 시간이 끝날 때까지 미뤄짐)
         steps.add(new Step(22, () -> {
             double one = basic(sp, w) * RpgCombat.basicMult.applyAsDouble(sp, w);
-            double want = one * 3 + one * j.skill("priest_stigma").num("pillar", 1); // 2026-12-27 잼: 기둥 100%
+            double want = one * 3 + one * j.skill("saint_bond").num("pillar", 1); // 2026-12-27 잼: 기둥 100%
             h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "three spears + pillar " + TestDummies.dealt(z.get(0)) + " vs " + want);
             RpgCombat.forceCrit = null;
             JobTraits.testEndStance(sp);
@@ -1568,6 +1570,23 @@ public final class RpgJobTests {
             double want = expected(sp, j, j.skill(4), 32);
             h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "아크엔젤 디센트 " + TestDummies.dealt(z.get(0)) + " vs " + want);
             h.assertTrue(ally[0].getHealth() - mark[0] >= RpgHealth.maxOf(ally[0]) * 0.25 - 0.01, "descent heals ≥ 25%: " + (ally[0].getHealth() - mark[0]));
+            // 성흔: 빛 탄 다섯 → 다섯째 낙인에 하늘에서 빛의 창 (위력 × 1.5 · 둘레 10칸 아군 3%)
+            z.get(0).discard();
+            home(h, sp);
+            z.set(0, dummy(h, 3));
+            mmorpg.fabric.job.PriestLine.holdBlooms(sp, false);
+            ally[0].setHealth(ally[0].getMaxHealth() * 0.5F);
+            mark[0] = ally[0].getHealth();
+            mark[1] = TestDummies.dealt(z.get(0));
+            sp.attack(z.get(0));
+        }));
+        for (int i = 0; i < 4; i++) steps.add(new Step(3, () -> sp.attack(z.get(0))));
+        steps.add(new Step(10, () -> {
+            double want = basic(sp, w) * RpgCombat.basicMult.applyAsDouble(sp, w) * 5 + raw(sp, j, 1.5);
+            h.assertTrue(near(TestDummies.dealt(z.get(0)) - mark[1], want), "stigma: five bolts + light spear (power × 1.5) " + (TestDummies.dealt(z.get(0)) - mark[1]) + " vs "
+                    + want);
+            h.assertTrue(mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)) == 0, "stigma reset after the spear");
+            h.assertTrue(ally[0].getHealth() - mark[0] >= RpgHealth.maxOf(ally[0]) * 0.03 - 0.02, "stigma heals allies 3%: " + (ally[0].getHealth() - mark[0]));
             // 워록: 홀 평타 없음 (같은 과녁 — 5틱 뒤에도 0)
             z.get(0).discard();
             home(h, sp);
@@ -1578,7 +1597,7 @@ public final class RpgJobTests {
         }));
         steps.add(new Step(6, () -> {
             h.assertTrue(TestDummies.dealt(z.get(0)) == 0, "warlock: no scepter basic " + TestDummies.dealt(z.get(0)));
-            JobSystem.setJob(sp, "priest");
+            JobSystem.setJob(sp, "saint");
         }));
         chain(h, steps, 0, () -> {
             RpgCombat.forceCrit = null;
@@ -1872,9 +1891,9 @@ public final class RpgJobTests {
         JobUpgrades.set(sp, "priest_stigma", 5);
         JobUpgrades.set(sp, "priest_heal", 5);
         home(h, sp);
-        h.assertTrue(JobSkills.press(sp, 3), "배틀 프레이어 +5 cast");
-        h.assertTrue(JobTraits.stanceOn(sp, "priest_stigma") && JobTraits.stanceTotal(sp) == 315, "prayer +5 lasts 315 ticks: " + JobTraits.stanceTotal(sp));
-        h.assertTrue(close(JobUpgrades.num(sp, Jobs.job("priest").skill("priest_heal"), "grace", 0.06), 0.09, 1e-9), "smite +5 grace 9%");
+        h.assertTrue(JobSkills.press(sp, 3), "버터플라이 댄스 +5 cast");
+        h.assertTrue(JobTraits.stanceOn(sp, "priest_stigma") && JobTraits.stanceTotal(sp) == 315, "dance +5 lasts 315 ticks: " + JobTraits.stanceTotal(sp));
+        h.assertTrue(close(JobUpgrades.num(sp, Jobs.job("priest").skill("priest_heal"), "grace", 0.06), 0.09, 1e-9), "petal blade +5 grace 9%");
         JobTraits.testEndStance(sp);
         // 성기사: 수호의 맹세 +5 → 태세 300틱 (0.51.0 매지션 마나 오버로드가 피해 스킬 (프리즘 레이) 이 되어 성기사로)
         JobSystem.setJob(sp, "paladin");

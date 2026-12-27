@@ -51,8 +51,9 @@ public final class PriestLine {
     static final String SA = JobTraits14.SA;
     static final String WK = JobTraits14.WK;
     /** 배틀 프레이어 (태세 — 예전 성흔 자리) · 버터플라이 댄스 (태세 — 예전 소울본드 자리) */
-    static final String PRAYER = "priest_stigma";
-    static final String DANCE = JobTraits14.BOND;
+    /** 2026-12-27 배틀 프레이어 = 2차 세인트 (빛의 성녀) 의 넷째 칸 · 버터플라이 댄스 = 1차 사제 (꽃의 성녀) 의 넷째 칸 (사용자 "1차를 꽃의 성녀로 하고 2차를 빛의 성녀로") */
+    static final String PRAYER = "saint_bond";
+    static final String DANCE = "priest_stigma";
 
     /** 성광 (금빛 · 새벽빛 — 성광 묶음 HOLY), 꽃잎 (꽃잎 묶음 PETALS), 잎빛 */
     static final double[] GOLD = PriestSkills.GOLD;
@@ -174,6 +175,16 @@ public final class PriestLine {
         return j != null && (PR.equals(j.id()) || SA.equals(j.id()));
     }
 
+    /** 2026-12-27 꽃의 성녀 = 1차 사제 (벚꽃 탄 · 나비 은총 · 꽃씨 · 버터플라이 댄스) */
+    static boolean flower(Jobs.Job j) {
+        return j != null && PR.equals(j.id());
+    }
+
+    /** 2026-12-27 빛의 성녀 = 2차 세인트 (빛 탄 · 빛 은총 · 성흔 · 배틀 프레이어) */
+    static boolean light(Jobs.Job j) {
+        return j != null && SA.equals(j.id());
+    }
+
     static double trait(Jobs.Job j, String key, double fallback) {
         return j == null || j.trait() == null ? fallback : j.trait().def().numOr(key, fallback);
     }
@@ -241,7 +252,7 @@ public final class PriestLine {
             Jobs.Job jj = JobSystem.job(sp);
             Weapon held = RpgCombat.weaponOf(sp.getMainHandItem());
             if (!line(jj) || held == null || !held.id().equals(p.w.id())) return;
-            if (PR.equals(jj.id()) && JobTraits.stanceOn(sp, PRAYER)) prayerVolley(sp, jj, held, p.primary, life);
+            if (light(jj) && JobTraits.stanceOn(sp, PRAYER)) prayerVolley(sp, jj, held, p.primary, life);
             else bolt(sp, jj, held, p.primary, life);
         });
         return true;
@@ -274,7 +285,7 @@ public final class PriestLine {
         }
         double dist = V.len(V.sub(to, from));
         int ticks = Math.max(1, (int) Math.round(dist / BOLT_SPEED * 20));
-        boolean saint = SA.equals(j.id());
+        boolean saint = flower(j); // 꽃의 성녀 — 벚꽃 탄
         if (saint) petalBolt(level, from, to, ticks);
         else {
             JobFx.bolt(level, from, to, j, BOLT_SPEED, 0.3, Opt.of("alpha", 0.95));
@@ -405,7 +416,7 @@ public final class PriestLine {
     private static double prayerMult(ServerPlayer sp, Weapon w) {
         if (sp == null || w == null || !"scepter".equals(w.type()) || !JobTraits.stanceOn(sp, PRAYER)) return 1;
         Jobs.Job j = JobSystem.job(sp);
-        Jobs.Skill k = j == null || !PR.equals(j.id()) ? null : j.skill(PRAYER);
+        Jobs.Skill k = j == null || !light(j) ? null : j.skill(PRAYER);
         return k == null ? 1 : 1 + k.num("boost", 0.6);
     }
 
@@ -419,14 +430,12 @@ public final class PriestLine {
         long now = Tasks.now();
         if (now >= st.graceReady) {
             st.graceReady = now + Math.max(1, (int) trait(j, "graceCd", 10));
-            Jobs.Skill pk = PR.equals(j.id()) && JobTraits.stanceOn(sp, PRAYER) ? j.skill(PRAYER) : null;
+            Jobs.Skill pk = light(j) && JobTraits.stanceOn(sp, PRAYER) ? j.skill(PRAYER) : null;
             double g = pk != null ? pk.num("graceBasic", 0.02) : trait(j, "graceBasic", 0.01);
             grace(sp, j, g, Kit.bodyPoint(victim), null);
         }
-        if (SA.equals(j.id())) {
-            seed(sp, j, victim, 1, true);
-            butterfly(sp, j, victim);
-        }
+        seed(sp, j, victim, 1, true); // 꽃씨 (꽃의 성녀) · 성흔 (빛의 성녀)
+        if (flower(j)) butterfly(sp, j, victim);
     }
 
     // ------------------------------------------------------------ 직업 스킬 시전 (PriestSkills · SaintSkills)
@@ -465,9 +474,9 @@ public final class PriestLine {
                 faithGiven = true;
                 addFaith(sp, j, 1);
             }
-            if (SA.equals(j.id()) && e != null) {
-                seed(sp, j, e, 1);
-                butterfly(sp, j, e);
+            if (e != null) {
+                seed(sp, j, e, 1); // 꽃씨 (꽃의 성녀) · 성흔 (빛의 성녀)
+                if (flower(j)) butterfly(sp, j, e);
             }
         }
     }
@@ -556,7 +565,7 @@ public final class PriestLine {
             double d = V.len(V.sub(dest, from));
             ticks = Math.max(1, (int) Math.round(d / GRACE_SPEED * 20));
             if (RuneKit.fxQuota("priestGraceFly" + sp.getId(), 3)) {
-                boolean saint = SA.equals(j.id());
+                boolean saint = flower(j); // 꽃의 성녀 — 나비 은총
                 if (saint) JobFx14.flyTo(level, from, dest, ticks, 0.2, 0.5, Opt.of("alpha", 0.9), GOLD, JobTraits14.GOLD_CORE);
                 else JobFx.bolt(level, from, dest, GOLD, DAWN, GRACE_SPEED, 0.2, Opt.of("alpha", 0.85));
             }
@@ -583,7 +592,7 @@ public final class PriestLine {
                 double max = RpgHealth.maxOf(to);
                 double added = RpgHealth.addShield(to, over, (int) trait(j, "overFor", 80), max * trait(j, "overCap", 0.15));
                 if (added > 0.05 && RuneKit.fxQuota("priestOver" + to.getId(), 1) && to.level() instanceof ServerLevel level) {
-                    boolean saint = SA.equals(j.id());
+                    boolean saint = flower(j);
                     if (saint) JobFx14.lotus(level, V.up(to.position(), 0.08), 0.8, 2, 4, 0.5, false, Opt.of("alpha", 0.85, "vel", RuneKit.bodyVel(to)), PETAL, PETAL_CORE);
                     JobFx.aegis(level, V.up(to.position(), 1.1), 0.4, j, 0, 0.4, (to == sp ? JobFx.hide1p(sp) : Opt.empty()).with("vel", RuneKit.bodyVel(to), "alpha", 0.8));
                 }
@@ -641,7 +650,7 @@ public final class PriestLine {
 
     /** 같은 것 — later = 피는 것을 1틱 뒤로 (평타 맞힘 훅 — 피해를 처리하는 도중에 또 피해를 넣지 않게) */
     static void seed(ServerPlayer sp, Jobs.Job j, LivingEntity e, int add, boolean later) {
-        if (!SA.equals(j.id()) || e == null || !e.isAlive() || e.isRemoved()) return;
+        if (!line(j) || e == null || !e.isAlive() || e.isRemoved()) return;
         int max = Math.max(1, (int) trait(j, "seedMax", 5));
         long now = Tasks.now();
         Seed s = SEEDS.computeIfAbsent(seedKey(sp, e), k -> new Seed(sp.getUUID(), e));
@@ -650,8 +659,16 @@ public final class PriestLine {
         s.n = Math.min(max, s.n + add);
         s.until = now + (long) trait(j, "seedFor", 160);
         if (s.n > before && e.level() instanceof ServerLevel level && RuneKit.fxQuota("saintSeedPop", 6)) {
-            JobFx14.bloom(level, budAt(sp, e, s.n - 1, s.n), 0.2, 0, 2, 0.35, false, Opt.of("vel", RuneKit.entVel(e)), PETAL, PETAL_CORE);
-            SkillFx.play(level, "block.azalea_leaves.place", e.position(), 1.6 + s.n * 0.08, 0.35);
+            if (flower(j)) {
+                JobFx14.bloom(level, budAt(sp, e, s.n - 1, s.n), 0.2, 0, 2, 0.35, false, Opt.of("vel", RuneKit.entVel(e)), PETAL, PETAL_CORE);
+                SkillFx.play(level, "block.azalea_leaves.place", e.position(), 1.6 + s.n * 0.08, 0.35);
+            } else {
+                // 성흔: 빛의 낙인이 하나 더 새겨짐 — 작은 금빛 십자가 번쩍 · 빛 조각
+                Vec3 at = budAt(sp, e, s.n - 1, s.n);
+                JobFx.healCross(level, at, 0.2, GOLD, DAWN, 0.35, Opt.of("vel", RuneKit.entVel(e)));
+                JobFx.burst(level, at, 0.22, GOLD, DAWN, 0.2, Opt.of("vel", RuneKit.entVel(e)));
+                SkillFx.play(level, "block.amethyst_block.chime", e.position(), 1.5 + s.n * 0.08, 0.4);
+            }
         }
         if (s.n >= max && !HOLD.contains(sp.getUUID())) {
             int n = s.n;
@@ -687,7 +704,8 @@ public final class PriestLine {
         double P = JobSystem.power(sp, j);
         if (Kit.canHit(sp, e)) e.damageCooldownTime = 0;
         double dealt = JobKit.hit(sp, e, j, P, trait(j, "bloom", 1.5) * scale, true, big);
-        if (dealt > 0 && e.level() instanceof ServerLevel el) {
+        if (dealt > 0 && light(j) && e.level() instanceof ServerLevel el) stigmaBurst(el, j, e);
+        else if (dealt > 0 && e.level() instanceof ServerLevel el) {
             Vec3 b = Kit.bodyPoint(e);
             double pad = Kit.bodyPad(e);
             JobFx14.bloom(el, b, 0.9 + pad * 0.4, 2, 6, 0.6, false, Opt.of("vel", RuneKit.entVel(e)), PETAL, PETAL_CORE);
@@ -704,9 +722,34 @@ public final class PriestLine {
         double heal = trait(j, "bloomHeal", 0.03) * scale;
         for (ServerPlayer o : JobTraits4.allies(sp, sp.position(), trait(j, "bloomRange", 10))) {
             healOver(sp, j, o, RpgHealth.maxOf(o) * heal);
-            if (RuneKit.fxQuota("saintBloomHeal", 6)) JobFx14.bloom(o.level(), V.up(o.position(), o.getBbHeight() + 0.55), 0.3, 2, 5, 0.5, false, (o == sp ? JobFx.hide1p(sp)
-                    : Opt.empty()).with("vel", RuneKit.bodyVel(o)), PETAL, PETAL_CORE);
+            if (!RuneKit.fxQuota("saintBloomHeal", 6)) continue;
+            Opt who = (o == sp ? JobFx.hide1p(sp) : Opt.empty()).with("vel", RuneKit.bodyVel(o));
+            if (light(j)) JobFx.healCross(o.level(), V.up(o.position(), o.getBbHeight() + 0.55), 0.3, GOLD, DAWN, 0.5, who);
+            else JobFx14.bloom(o.level(), V.up(o.position(), o.getBbHeight() + 0.55), 0.3, 2, 5, 0.5, false, who, PETAL, PETAL_CORE);
         }
+    }
+
+    /**
+     * 2026-12-27 성흔이 터짐 (빛의 성녀 — 낙인 다섯): 하늘에서 3D 빛의 창이 적에게 내리꽂힘 (2틱 — 피해는 꽂히는 틱에 bloom 이 넣음) → 금빛 빛기둥 · 터짐 · 땅의 빛
+     * 고리 · 십자 빛살 · 깃털
+     */
+    static void stigmaBurst(ServerLevel level, Jobs.Job j, LivingEntity e) {
+        Vec3 g = V.up(e.position(), 0.15);
+        Vec3 b = Kit.bodyPoint(e);
+        double pad = Kit.bodyPad(e);
+        Vec3 vel = RuneKit.entVel(e);
+        lightSpear(level, V.up(b, 7.0 + pad), V.up(g, 0.1), 2, 3.4 + pad * 0.6, 8);
+        JobFx.beam(level, V.up(g, 9), V.up(g, 0.1), GOLD, DAWN, 2.2 + pad, 0.45, Opt.of("alpha", 0.95));
+        RuneKit.later(2, () -> {
+            if (!(e.level() instanceof ServerLevel el)) return;
+            Vec3 bb = Kit.bodyPoint(e);
+            JobFx.burst(el, bb, 1.1 + pad * 0.4, GOLD, DAWN, 0.45, Opt.of("vel", vel));
+            JobFx.healCross(el, V.up(bb, 0.4), 0.75 + pad * 0.3, GOLD, DAWN, 0.5, Opt.of("vel", vel, "alpha", 0.95));
+            JobFx.ring(el, V.up(e.position(), 0.08), 1.6 + pad, j, false, 0.5, Opt.of("alpha", 0.9));
+            JobFx.feathers(el, V.up(bb, 0.3), 8, 0.9 + pad * 0.3, 0.32, GOLD, DAWN, 1.2, Opt.empty());
+            SkillFx.play(el, "item.trident.hit", bb, 0.9, 0.9);
+            SkillFx.play(el, "block.amethyst_block.resonate", bb, 1.6, 0.6);
+        });
     }
 
     /** 꽃봉오리 i 번째 (n 개 중) 자리: 머리 위 · 세인트가 보는 쪽에서 가로로 (다섯이 넘으면 줄을 바꿈 — 최대 다섯) */
@@ -738,7 +781,7 @@ public final class PriestLine {
 
     /** 맞은 적 e 에게 쉬는 나비 하나가 날아가 한 번 더 침 (평타 × ratio · 꽃씨 +1) → 가장 다친 아군에게 날아가 회복 → back 틱 뒤 다시 맴돎 */
     static void butterfly(ServerPlayer sp, Jobs.Job j, LivingEntity e) {
-        if (!SA.equals(j.id()) || !JobTraits.stanceOn(sp, DANCE) || e == null || !e.isAlive() || e.isRemoved()) return;
+        if (!flower(j) || !JobTraits.stanceOn(sp, DANCE) || e == null || !e.isAlive() || e.isRemoved()) return;
         Jobs.Skill k = j.skill(DANCE);
         if (k == null) return;
         State st = of(sp);
@@ -867,9 +910,16 @@ public final class PriestLine {
                 if (!(s.e.level() instanceof ServerLevel level) || !RuneKit.fxQuota("saintBuds", 16)) continue;
                 ServerPlayer sp = RuneKit.player(level, s.saint);
                 if (sp == null) continue;
+                boolean lit = light(JobSystem.job(sp));
                 for (int i = 0; i < s.n; i++) {
-                    JobFx14.bloom(level, budAt(sp, s.e, i, s.n), 0.17 + (s.n >= 4 ? 0.03 : 0), s.n >= 4 ? 1 : 0, 1, 0.55, false, Opt.of("vel", RuneKit.entVel(s.e), "fade",
-                            0.3, "alpha", 0.95), PETAL, PETAL_CORE);
+                    if (lit) {
+                        // 성흔 (빛의 성녀): 머리 위 금빛 낙인 (작은 빛의 십자) — 넷부터 크고 밝게
+                        JobFx.healCross(level, budAt(sp, s.e, i, s.n), 0.15 + (s.n >= 4 ? 0.04 : 0), GOLD, DAWN, 0.55, Opt.of("vel", RuneKit.entVel(s.e), "fade", 0.3,
+                                "alpha", s.n >= 4 ? 1.0 : 0.85));
+                    } else {
+                        JobFx14.bloom(level, budAt(sp, s.e, i, s.n), 0.17 + (s.n >= 4 ? 0.03 : 0), s.n >= 4 ? 1 : 0, 1, 0.55, false, Opt.of("vel", RuneKit.entVel(s.e), "fade",
+                                0.3, "alpha", 0.95), PETAL, PETAL_CORE);
+                    }
                 }
             }
         }

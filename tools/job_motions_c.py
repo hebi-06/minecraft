@@ -124,7 +124,7 @@ fpw(m, 16.0, FPW_FWD, "out3")
 fpw(m, 21.0, FPW_LOW)
 fpl(m, 3.5, FP_RAISE, "out3")
 fpl(m, 14.0, FP_LOW)
-use_skill(m, "priest_heal")
+use_skill(m, "saint_accord")  # 2026-12-27 빛 스킬은 2차 세인트 (빛의 성녀) 칸으로
 
 # 2026-12-27 세라핌 차지 (효과: 0 ~ 6 날개 여섯을 펴고 누르는 쪽 7칸을 날아감 → 6 지나간 길이 터짐) — 예전 빛의 걸음의 미끄러짐 그대로
 GLIDE = P(body=[8, 0, 0], head=[-4, 0], ra=arm([0.2, 0.3, 0.92], 30, [0, 1, 0.3]), la=arm([-0.55, -0.6, 0.2], 10), rl=[-12, 0, 0], ll=[16, 0, 0], rk=8, lk=14,
@@ -135,7 +135,7 @@ keyp(m, 4, P(GLIDE, rl=[14, 0, 0], ll=[-12, 0, 0], rk=14, lk=8))
 keyp(m, 6.5, P(body=[2, 0, 0], ra=arm([0.2, 0.2, 0.95], 30, [0, 1, 0.2]), la=L(A_HIP)))
 fpw(m, 0.5, dict(p=(-0.3, 0.25, -0.1), blade=(0, 1, 0.3)), "out3")
 fpw(m, 6.5, FPW_LOW)
-use_skill(m, "priest_step")
+use_skill(m, "saint_veil")  # 2026-12-27 빛 스킬은 2차 세인트 (빛의 성녀) 칸으로
 
 # 2026-12-27 디바인 서클 (효과: 0 ~ 10 겨눈 곳에 금빛 법진 → 10 ~ 80 하늘에서 빛의 창 (0.5초마다) → 90 법진이 빛 기둥으로 솟구침)
 CIRCLE_DRAW = P(body=[16, -6, 0], head=[10, 0], ra=arm([0.12, -0.4, 0.9], 8, [0.05, -0.35, 0.93]), la=L(A_SPREAD_DOWN), **LEGS_WIDE)  # 홀 끝을 앞 땅에 댐
@@ -159,7 +159,7 @@ fpw(m, 90.0, FPW_SKY)
 fpw(m, 93.0, FPW_LOW)
 fpl(m, 14.0, FP_RAISE, "out3")
 fpl(m, 92.0, FP_LOW)
-use_skill(m, "priest_hymn")
+use_skill(m, "saint_wing")  # 2026-12-27 빛 스킬은 2차 세인트 (빛의 성녀) 칸으로
 
 # 2026-12-27 배틀 프레이어 (태세 — 효과: 0 하늘의 빛이 내려와 홀 머리에 모임 · 머리 위 빛의 고리 · 등 뒤 작은 빛 날개 둘)
 PRAY_STAND = P(body=[4, 0, 0], head=[16, 0], ra=bent([0.22, -0.6, 0.7], 118, (-0.75, 0.9, 0.2)), la=L(A_PRAY), rl=[0, 0, 3], ll=[0, 0, -3])  # 선 채 두 손을 모음
@@ -177,7 +177,7 @@ fpl(m, 3.0, nudge(FP_PALM, (0.12, -0.2, 0.15), (10, 30, 0)), "out3")
 fpl(m, 10.0, nudge(FP_PALM, (0.12, -0.2, 0.15), (10, 30, 0)))
 fpl(m, 14.0, FP_RAISE, "out3")
 fpl(m, 20.0, FP_LOW)
-use_skill(m, "priest_stigma")
+use_skill(m, "saint_bond")  # 2026-12-27 빛 스킬은 2차 세인트 (빛의 성녀) 칸으로
 
 # 2026-12-27 아크엔젤 디센트 (효과: 0 ~ 18 대천사가 내려옴 → 24 ~ 94 창 비 → 106 창을 내리꽂아 폭발 — 서버가 4틱 전에 :toll) — 예전 새벽의 종의 기도 · 내리침 그대로
 PRAY = P(body=[2, 0, 0], head=[-22, 0], ra=bent([0.22, -0.6, 0.7], 118, (-0.75, 0.9, 0.2)), la=L(A_PRAY), **LEGS_KNEEL)  # 무릎 꿇고 두 손을 모음 (홀을 세워 쥠)
@@ -189,14 +189,14 @@ fpw(m, 3, dict(p=(-0.42, 0.0, 0.1), blade=(-0.05, 1, 0.15)), "out3")
 fpw(m, 16, dict(p=(-0.42, 0.02, 0.1), blade=(-0.05, 1, 0.15)))
 fpl(m, 3, nudge(FP_PALM, (0.12, -0.2, 0.15), (10, 30, 0)), "out3")
 fpl(m, 16, nudge(FP_PALM, (0.12, -0.2, 0.15), (10, 30, 0)))
-use_skill(m, "priest_ult")
+use_skill(m, "saint_ult")  # 2026-12-27 빛 스킬은 2차 세인트 (빛의 성녀) 칸으로
 m = Motion("priest_ult_toll", 16, "아크엔젤 디센트 끝 — 일어서며 홀을 높이 들었다가 대천사가 창을 내리꽂을 때 함께 내리침", fade=(0.03, 0.08))
 keyp(m, 1.2, P(body=[-8, 6, 0], head=[-24, 0], ra=arm([0.2, 0.92, 0.2], 30, [0, 1, -0.2]), la=L(A_RAISE), **LEGS_WIDE), "out3")
 strike(m, "smite", 2.2, 4.0)
 keyp(m, 10, P(body=[12, -6, 0], head=[-10, 0], ra=arm([0.05, -0.2, 0.98], 10, [0, -0.2, 1]), la=L(A_SPREAD_DOWN), **LEGS_WIDE))
 fpw(m, 1.2, FPW_SKY, "out3")
 fpw(m, 10, FPW_FWD)
-use_skill(m, "priest_ult:toll")
+use_skill(m, "saint_ult:toll")  # 2026-12-27 2차 세인트 (빛의 성녀) 궁극기 끝
 
 # ------------------------------------------------------------ 수호기사 (방패 — 오른손에 방패 · 평타 bash)
 

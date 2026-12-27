@@ -540,6 +540,10 @@ def main():
     # 2026-11-28 전사 각성 자이언트 슬레이어 · 수호기사 각성 이그드라실 워든 (tools/job_skill_icons_awaken.py — 워로드 · 피닉스 가드 대신)
     import job_skill_icons_awaken
     ICONS.update(job_skill_icons_awaken.ICONS)
+    # 2026-12-27 사제 (꽃의 성녀) ↔ 세인트 (빛의 성녀) 맞바꿈 (사용자 "1차를 꽃의 성녀로 하고 2차를 빛의 성녀로" — 카드 '통째로 맞바꿈'): 스킬 id 는 칸 그대로라
+    # 칸마다 그림을 맞바꿈 (꽃 그림 → priest_* · 빛 그림 → saint_*, 바탕 빛은 jobs.json 의 새 직업 색)
+    for a, b in (("priest_heal", "saint_accord"), ("priest_step", "saint_veil"), ("priest_hymn", "saint_wing"), ("priest_stigma", "saint_bond"), ("priest_ult", "saint_ult")):
+        ICONS[a], ICONS[b] = ICONS[b], ICONS[a]
     slot_sprites()
     cols = job_colors()
     os.makedirs(OUT, exist_ok=True)

@@ -17,8 +17,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 2026-12-27 세인트 배틀 힐러 — 꽃의 성녀 (jobs.json advance saint, 특성 「신앙」 + 꽃씨 — PriestLine): 페탈 블레이드 · 블로섬 블링크 · 로즈 가든 · 버터플라이 댄스 ·
- * 엘리시움 블룸. 직업 스킬 · 홀 평타가 맞힌 적에 꽃씨 (다섯이면 피며 터짐 — 아군 회복), 맞을 때마다 은총. 피해 = 위력 P × 배율 (마법).
+ * 2026-12-27 꽃의 성녀 — 1차 사제 배틀 힐러 (jobs.json priest, 특성 「신앙」 + 꽃씨 — PriestLine. 같은 날 2차 세인트에서 옮김 — 사용자 "1차를 꽃의 성녀로 하고 2차를
+ * 빛의 성녀로"): 페탈 블레이드 · 블로섬 블링크 · 로즈 가든 · 버터플라이 댄스 · 엘리시움 블룸. 직업 스킬 · 홀 평타가 맞힌 적에 꽃씨 (다섯이면 피며 터짐 — 아군 회복), 맞을 때마다 은총. 피해 = 위력 P × 배율 (마법).
  * 연출 = 꽃잎 묶음 (분홍 벚꽃 · 꽃잎 · 연꽃 · 일섬) · 성광 (금빛 나비 · 빛살) · 이끼 덩굴 (세계수 묶음).
  */
 final class SaintSkills {
@@ -34,12 +34,16 @@ final class SaintSkills {
     static final double[] VINE = JobTraits15.MOSS;
     static final double[] VINE_CORE = JobTraits15.BLOSSOM;
 
+    /**
+     * 2026-12-27 꽃 스킬 다섯은 1차 사제 (꽃의 성녀) 의 칸 (사용자 "컨셉을 1차를 꽃의 성녀로 하고 2차를 빛의 성녀로" — 카드 '통째로 맞바꿈'): 스킬 id 는 칸 그대로라
+     * 사제의 priest_* id 에 이음 (2차 세인트의 빛 스킬은 PriestSkills)
+     */
     static void register() {
-        JobSystem.register("saint_accord", SaintSkills::blade);
-        JobSystem.register("saint_veil", SaintSkills::blink);
-        JobSystem.register("saint_wing", SaintSkills::garden);
-        JobSystem.register("saint_bond", SaintSkills::dance);
-        JobSystem.register("saint_ult", SaintSkills::ult);
+        JobSystem.register("priest_heal", SaintSkills::blade);
+        JobSystem.register("priest_step", SaintSkills::blink);
+        JobSystem.register("priest_hymn", SaintSkills::garden);
+        JobSystem.register("priest_stigma", SaintSkills::dance);
+        JobSystem.register("priest_ult", SaintSkills::ult);
     }
 
     static Vec3 chest(ServerPlayer p) {
@@ -461,7 +465,7 @@ final class SaintSkills {
                 }
             });
         }
-        JobKit.motionLater(sp, "saint_ult:bloom", finalAt - 4, life);
+        JobKit.motionLater(sp, "priest_ult:bloom", finalAt - 4, life);
         RuneKit.later(finalAt, () -> {
             PriestLine.holdBlooms(sp, false);
             if (!RuneKit.sameLife(sp, life)) return;

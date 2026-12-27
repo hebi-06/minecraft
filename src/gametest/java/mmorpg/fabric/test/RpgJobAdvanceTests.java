@@ -2893,17 +2893,17 @@ public final class RpgJobAdvanceTests {
     }
 
     /**
-     * 2026-12-27 세인트 배틀 힐러 — 꽃의 성녀 (사용자 "세인트랑 사제 1차 리메이크"): 홀 평타 = 꽃잎 탄 (평타 한 번 · 꽃씨 +1 · 은총 1%) · 페탈 블레이드 (2 × 2 · 꽃씨 +2 ·
+     * 2026-12-27 꽃의 성녀 — 1차 사제 배틀 힐러 (사용자 "세인트랑 사제 1차 리메이크" · 같은 날 "1차를 꽃의 성녀로 하고 2차를 빛의 성녀로" — 세인트에서 옮김): 홀 평타 = 꽃잎 탄 (평타 한 번 · 꽃씨 +1 · 은총 1%) · 페탈 블레이드 (2 × 2 · 꽃씨 +2 ·
      * 은총 6% · 신앙 +1) · 블로섬 블링크 (7칸 · 떠난 자리 1.2 · 닿은 자리 아군 보호막 12%) · 꽃씨 다섯 → 개화 (위력 × 1.5 · 아군 3%) · 로즈 가든 (0.9 × 8 · 둔화 ·
      * 끝에 남은 꽃씨 하나당 0.6) · 버터플라이 댄스 (맞으면 나비가 한 번 더 — 평타 50% · 꽃씨 +1) · 엘리시움 블룸 (정화 · 쓰러지지 않음 · 2.5 × 8 → 꽃씨 다섯 2.4 × 5 · 25%)
      */
     @GameTest(environment = ENV_ST, maxTicks = 700)
-    public void saintSkills(GameTestHelper h) {
+    public void priestFlowerSkills(GameTestHelper h) {
         floor(h);
-        ServerPlayer sp = RpgJobTests.jobPlayer(h, "saint", Map.of("int", 50, "vit", 20), 50);
+        ServerPlayer sp = RpgJobTests.jobPlayer(h, "priest", Map.of("int", 50, "vit", 20), 40);
         Weapon w = Weapons.weaponFrom("scepter", 0, "common");
         RpgJobTests.hold(sp, w);
-        Jobs.Job j = Jobs.job("saint");
+        Jobs.Job j = Jobs.job("priest");
         List<Husk> z = new ArrayList<>();
         ServerPlayer[] ally = {null};
         double[] mark = {0, 0, 0};
@@ -2935,7 +2935,7 @@ public final class RpgJobAdvanceTests {
         steps.add(new RpgJobTests.Step(24, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(0), 4.0);
             h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)) - mark[1], want), "페탈 블레이드 " + (TestDummies.dealt(z.get(0)) - mark[1]) + " vs " + want);
-            h.assertTrue(RpgJobTests.ruleNumber(h, z.get(0), j), "saint rule-colored number");
+            h.assertTrue(RpgJobTests.ruleNumber(h, z.get(0), j), "priest rule-colored number");
             h.assertTrue(mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)) == 3, "seeds 3: " + mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)));
             h.assertTrue(RpgJobTests.close(ally[0].getHealth() - mark[0], RpgHealth.maxOf(ally[0]) * 0.06, 0.03), "blade grace 6%: " + (ally[0].getHealth() - mark[0]));
             h.assertTrue(JobTraits4.faith(sp) == 1, "faith 1: " + JobTraits4.faith(sp));
@@ -2986,7 +2986,7 @@ public final class RpgJobAdvanceTests {
             z.set(0, dummy(h, 0, 3));
             JobSkills.resetCooldowns(sp);
             h.assertTrue(JobSkills.press(sp, 3), "버터플라이 댄스 cast");
-            h.assertTrue(JobTraits.stanceOn(sp, "saint_bond") && mmorpg.fabric.job.PriestLine.restingFlies(sp) == 3, "dance: three butterflies rest");
+            h.assertTrue(JobTraits.stanceOn(sp, "priest_stigma") && mmorpg.fabric.job.PriestLine.restingFlies(sp) == 3, "dance: three butterflies rest");
             sp.attack(z.get(0));
         }));
         steps.add(new RpgJobTests.Step(24, () -> {

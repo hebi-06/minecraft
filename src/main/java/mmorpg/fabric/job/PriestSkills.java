@@ -22,8 +22,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 2026-12-27 사제 배틀 힐러 (jobs.json priest — 금빛 · 회복의 연둣빛, 특성 「신앙」 · 은총 · 축복 — PriestLine): 홀리 스마이트 · 세라핌 차지 · 디바인 서클 · 배틀 프레이어 ·
- * 아크엔젤 디센트. 다섯 스킬 모두 적을 침 — 피해가 들어가면 은총 (가장 다친 아군에게 빛이 날아가 회복 — 배율에 비례) · 신앙 +1. 피해 = 위력 P × 배율 (마법).
+ * 2026-12-27 빛의 성녀 — 2차 세인트 배틀 힐러 (jobs.json advance saint — 금빛 · 흰빛, 특성 「신앙」 · 은총 · 축복 + 성흔 — PriestLine. 같은 날 1차 사제에서 옮김 —
+ * 사용자 "1차를 꽃의 성녀로 하고 2차를 빛의 성녀로"): 홀리 스마이트 · 세라핌 차지 · 디바인 서클 · 배틀 프레이어 · 아크엔젤 디센트. 다섯 스킬 모두 적을 침 — 피해가 들어가면 은총 (가장 다친 아군에게 빛이 날아가 회복 — 배율에 비례) · 신앙 +1. 피해 = 위력 P × 배율 (마법).
  * 연출 = 성광 묶음 (금빛 굵은 광선 · 빛기둥 · 빛 고리 · 회복 십자 · 깃털) · 3D 빛의 창 (PriestLine.lightSpear) · 날개 여섯 (LightWings) · 대천사 (rpg:job_angel).
  */
 final class PriestSkills {
@@ -38,12 +38,16 @@ final class PriestSkills {
     /** 대천사가 창을 내리꽂는 동작 (slam) 이 땅에 닿는 틱 */
     static final int ANGEL_SLAM_AT = 10;
 
+    /**
+     * 2026-12-27 빛 스킬 다섯은 2차 세인트 (빛의 성녀) 의 칸 (사용자 "컨셉을 1차를 꽃의 성녀로 하고 2차를 빛의 성녀로" — 카드 '통째로 맞바꿈'): 스킬 id 는 칸 그대로라
+     * 세인트의 saint_* id 에 이음 (1차 사제의 꽃 스킬은 SaintSkills)
+     */
     static void register() {
-        JobSystem.register("priest_heal", PriestSkills::smite);
-        JobSystem.register("priest_step", PriestSkills::seraph);
-        JobSystem.register("priest_hymn", PriestSkills::circle);
-        JobSystem.register("priest_stigma", PriestSkills::prayer);
-        JobSystem.register("priest_ult", PriestSkills::ult);
+        JobSystem.register("saint_accord", PriestSkills::smite);
+        JobSystem.register("saint_veil", PriestSkills::seraph);
+        JobSystem.register("saint_wing", PriestSkills::circle);
+        JobSystem.register("saint_bond", PriestSkills::prayer);
+        JobSystem.register("saint_ult", PriestSkills::ult);
     }
 
     private static Vec3 tip(ServerPlayer sp) {
@@ -82,6 +86,12 @@ final class PriestSkills {
         JobFx.healCross(level0, V.up(spot0, 11), 0.7, GOLD, DAWN, pillarAt / 20.0 + 0.15, Opt.of("alpha", 0.95));
         SkillFx.play(level0, "block.beacon.activate", sp.position(), 1.8, 0.45);
         SkillFx.play(level0, "block.amethyst_block.resonate", sp.position(), 1.5, 0.6);
+        // 2026-12-27 더 화려하게 (사용자 "전체적으로 덜 화려함"): 기둥과 함께 하늘에서 3D 빛의 창이 내리꽂힘 (3틱 — 기둥 틱에 꽂힘)
+        RuneKit.later(Math.max(0, pillarAt - 3), () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            Vec3 g = PriestLine.ground(sp.level(), live(sp, target) ? target.position() : spot0);
+            PriestLine.lightSpear(sp.level(), V.up(g, 12), V.up(g, 0.15), 3, 4.2, burstAt - pillarAt + 2);
+        });
         RuneKit.later(pillarAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             ServerLevel level = sp.level();
@@ -113,6 +123,9 @@ final class PriestSkills {
             RuneKit.zonePulse(level, V.up(g, 0.1), GOLD, radius, 0.5);
             JobFx.sparks(level, V.up(g, 1.0), j, 14, 7);
             JobFx.healCross(level, V.up(g, 2.4), 0.75, GOLD, DAWN, 0.6, Opt.empty());
+            RuneKit.novaRing(level, V.up(g, 0.1), 0.6, radius / 0.6 + 1, GOLD, DAWN, Opt.of("life", 0.45));
+            RuneKit.godRays(sp, level, g, radius, 6, GOLD, DAWN, Opt.of("h", 10.0, "life", 0.8, "alpha", 0.75, "skipNear", true));
+            JobFx.feathers(level, V.up(g, 1.4), 10, 1.4, 0.32, GOLD, DAWN, 1.3, Opt.empty());
             SkillFx.play(level, "block.respawn_anchor.deplete", g, 1.4, 0.8);
             SkillFx.play(level, "block.amethyst_block.break", g, 1.2, 0.9);
             SkillFx.play(level, "entity.generic.explode", g, 1.8, 0.3);
@@ -199,6 +212,10 @@ final class PriestSkills {
             JobFx.line(d, a, b, GOLD, DAWN, 0.5, Opt.empty());
             for (int i = 0; i < 3; i++) JobFx.burst(d, V.lerp(a, b, 0.2 + i * 0.3), 0.8, GOLD, DAWN, 0.35, Opt.empty());
             JobFx.eyeRing(sp, j, 2.4, 0.8, 0.35);
+            // 2026-12-27 더 화려하게: 지나간 길에서 빛의 깃털이 흩날리고 닿은 자리에 빛 고리 · 기둥
+            JobFx.feathers(d, V.lerp(a, b, 0.5), 12, Math.max(1.0, L * 0.4), 0.3, GOLD, DAWN, 1.2, Opt.empty());
+            RuneKit.novaRing(d, V.up(end, 0.1), 0.5, 4, GOLD, DAWN, Opt.of("life", 0.4));
+            PriestLine.beamDown(d, end, 8, 1.0, 0.35);
             SkillFx.play(d, "entity.firework_rocket.blast", b, 1.6, 0.5);
             SkillFx.play(d, "block.amethyst_block.break", a, 1.4, 0.6);
             for (Kit.LineHit lh : Kit.lineHits(sp, a, u, L, width * 0.6)) {
@@ -257,7 +274,8 @@ final class PriestSkills {
                     Vec3 b = Kit.bodyPoint(e);
                     PriestLine.lightSpear(level, V.add(b, new Vec3((Kit.rand() - 0.5) * 1.2, 9, (Kit.rand() - 0.5) * 1.2)), b, 5, 2.0, 3);
                 }
-                for (int q = 0; q < 2; q++) {
+                // 2026-12-27 더 화려하게: 원 안 땅에 꽂히는 창 둘 → 넷 (적이 없어도 창 비가 보이게)
+                for (int q = 0; q < 4; q++) {
                     double a = Kit.rand() * JobTraits14.TAU;
                     Vec3 g = PriestLine.ground(level, V.add(c, new Vec3(Math.cos(a), 0, Math.sin(a)), Kit.rand() * r * 0.9));
                     PriestLine.lightSpear(level, V.add(g, new Vec3((Kit.rand() - 0.5) * 1.5, 9, (Kit.rand() - 0.5) * 1.5)), V.up(g, 0.1), 5, 1.8, 4);
@@ -290,6 +308,14 @@ final class PriestSkills {
             JobFx.burst(level, V.up(c, 1.0), 2.6, GOLD, DAWN, 0.5, Opt.empty());
             JobFx.ring(level, V.up(c, 0.08), r, j, false, 0.6, Opt.empty());
             JobFx14.lotus(level, V.up(c, 0.1), r * 0.7, 5, 3, 0.6, false, Opt.of("alpha", 0.9), GOLD, DAWN);
+            // 2026-12-27 더 화려하게: 솟는 빛과 함께 원 둘레에서 빛의 창 여덟이 하늘로 솟구침 · 퍼지는 빛 고리 · 깃털
+            for (int q = 0; q < 8; q++) {
+                double a = q * JobTraits14.TAU / 8;
+                Vec3 g = PriestLine.ground(level, V.add(c, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.85));
+                PriestLine.lightSpear(level, V.up(g, 0.2), V.up(g, 11), 6, 2.4, 2);
+            }
+            RuneKit.novaRing(level, V.up(c, 0.12), 0.8, r / 0.8, GOLD, DAWN, Opt.of("life", 0.6));
+            JobFx.feathers(level, V.up(c, 2.0), 14, r * 0.5, 0.36, GOLD, DAWN, 1.5, Opt.empty());
             SkillFx.play(level, "block.respawn_anchor.deplete", c, 1.0, 0.9);
             SkillFx.play(level, "entity.generic.explode", c, 1.5, 0.45);
             SkillFx.play(level, "block.beacon.power_select", c, 1.6, 0.8);
@@ -377,6 +403,13 @@ final class PriestSkills {
         });
         RuneKit.later(18, () -> {
             if (angel != null && angel.alive()) angel.hold("raise");
+            // 2026-12-27 더 화려하게: 대천사가 내려앉는 순간 — 몸에서 큰 빛이 터지고 발밑에서 빛 고리가 퍼지며 깃털이 흩날림
+            if (!RuneKit.sameLife(sp, life)) return;
+            ServerLevel level = sp.level();
+            JobFx.burst(level, V.up(angelAt, ANGEL_SCALE * 1.7), 4.2, GOLD, DAWN, 0.6, Opt.empty());
+            RuneKit.novaRing(level, V.up(PriestLine.ground(level, angelAt), 0.1), 1.0, 9, GOLD, DAWN, Opt.of("life", 0.7));
+            JobFx.feathers(level, V.up(angelAt, ANGEL_SCALE * 2.2), 16, ANGEL_SCALE * 1.4, 0.4, GOLD, DAWN, 2.0, Opt.empty());
+            SkillFx.play(level, "block.beacon.power_select", angelAt, 0.8, 1.0);
         });
         Vec3 tipAt = V.add(V.up(angelAt, ANGEL_SCALE * 3.3), f, -0.4);
         for (int i = 0; i < volleys; i++) {
@@ -386,6 +419,8 @@ final class PriestSkills {
                 if (!RuneKit.sameLife(sp, life)) return;
                 ServerLevel level = sp.level();
                 RuneKit.skyFlare(level, tipAt, 1.4, GOLD, DAWN, Opt.of("life", 0.45));
+                // 2026-12-27 더 화려하게: 창끝에서 원 가운데로 내리쏘는 빛줄기 (대천사가 창 비를 부르는 모습)
+                JobFx.beam(level, tipAt, V.up(spot, 0.3), GOLD, DAWN, 3.0, 0.3, Opt.of("alpha", 0.7));
                 int shown = 0;
                 for (LivingEntity e : Kit.around(sp, spot, r, 5)) {
                     if (shown++ >= 8) break;
@@ -415,8 +450,8 @@ final class PriestSkills {
                 SkillFx.play(level, "item.trident.hit", spot, 1.0 + ii * 0.05, 0.7);
             });
         }
-        // 대천사가 창을 내리꽂을 때 사제도 일어서며 홀을 내리침 (priest_ult_toll — 16틱 · 내리치는 순간이 4틱 뒤)
-        JobKit.motionLater(sp, "priest_ult:toll", finalAt - 4, life);
+        // 대천사가 창을 내리꽂을 때 세인트도 일어서며 홀을 내리침 (동작 jb_priest_ult_toll — 16틱 · 내리치는 순간이 4틱 뒤)
+        JobKit.motionLater(sp, "saint_ult:toll", finalAt - 4, life);
         RuneKit.later(finalAt - ANGEL_SLAM_AT, () -> {
             if (angel != null && angel.alive()) angel.anim("slam");
             SkillFx.play(sp.level(), "entity.allay.item_taken", spot, 0.7, 0.9);
@@ -432,6 +467,17 @@ final class PriestSkills {
             JobFx.ring(level, V.up(spot, 0.08), r, j, false, 0.7, Opt.empty());
             JobFx.ring(level, V.up(spot, 0.1), r * 0.6, j, true, 0.6, Opt.empty());
             RuneKit.zonePulse(level, V.up(spot, 0.12), GOLD, r, 0.7);
+            // 2026-12-27 더 화려하게: 두 겹 충격 고리 · 원 둘레에서 솟구치는 빛의 창 열둘 · 깃털 폭풍
+            RuneKit.novaRing(level, V.up(spot, 0.12), 1.0, r, GOLD, DAWN, Opt.of("life", 0.7));
+            for (int q = 0; q < 12; q++) {
+                double a = q * JobTraits14.TAU / 12;
+                Vec3 g = PriestLine.ground(level, V.add(spot, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.8));
+                PriestLine.lightSpear(level, V.up(g, 0.2), V.up(g, 13), 7, 3.0, 2);
+            }
+            JobFx.feathers(level, V.up(spot, 3.0), 24, r * 0.6, 0.42, GOLD, DAWN, 2.0, Opt.empty());
+            RuneKit.later(5, () -> {
+                if (RuneKit.sameLife(sp, life)) RuneKit.novaRing(sp.level(), V.up(spot, 0.14), 1.0, r * 1.3, GOLD, DAWN, Opt.of("life", 0.6));
+            });
             SkillFx.play(level, "entity.generic.explode", spot, 1.2, 0.8);
             SkillFx.play(level, "block.respawn_anchor.deplete", spot, 0.8, 1.0);
             SkillFx.play(level, "block.bell.use", spot, 0.6, 1.0);

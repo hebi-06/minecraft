@@ -157,7 +157,8 @@ final class PhantomFx {
             case "frostraider" -> FROST;
             case "spellblade", "arcaneblade" -> RUNE; // 2026-11-16 마검사 라인 (tools/jobvfx/rune.py)
             case "elementalblade" -> elementLib(j.color()[0]); // 2026-11-16 원소마다 물들인 직업 (ElementalbladeSkills.tint) 은 그 원소의 묶음
-            case "priest", "saint" -> HOLY; // 2026-11-16 사제 라인 (tools/jobvfx/holy.py)
+            case "saint" -> HOLY; // 2026-11-16 사제 라인 (tools/jobvfx/holy.py) — 2026-12-27 세인트 = 빛의 성녀
+            case "priest" -> PETALS; // 2026-12-27 사제 = 꽃의 성녀 (사용자 "1차를 꽃의 성녀로 하고 2차를 빛의 성녀로" — 직업 색 그림 · 맞은 자리 · 불티를 꽃잎 묶음으로)
             case "warlock" -> HEX; // 2026-11-16 (tools/jobvfx/hex.py)
             case "guardian" -> WARD; // 2026-11-16 수호기사 (tools/jobvfx/ward.py)
             case "darkknight" -> SOULREAP; // 2026-12-26 다크 나이트 명계불 집행관 — 창백한 청백 혼불 (tools/jobvfx 소울 리퍼 묶음 · 예전 아가리 MAW)

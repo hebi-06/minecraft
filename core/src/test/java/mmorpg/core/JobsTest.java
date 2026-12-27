@@ -117,7 +117,7 @@ public final class JobsTest {
         Jobs.Skill veil = Jobs.job("assassin").skill("assassin_veil");
         check(near(Jobs.upValue(veil, "first", 2.5, 5), 3.25) && near(Jobs.upValue(veil, "first", 2.5, 1), 2.65), "veil first: bonus only (1 + 1.5 × m)");
         Jobs.Skill heal = Jobs.job("priest").skill("priest_heal");
-        check(near(Jobs.upValue(heal, "grace", 0.06, 3), 0.078), "priest smite grace +30% (2026-12-27 홀리 스마이트 — 은총 회복)");
+        check(near(Jobs.upValue(heal, "grace", 0.06, 3), 0.078), "priest petal blade grace +30% (2026-12-27 페탈 블레이드 — 은총 회복 · 꽃의 성녀가 1차)");
         Jobs.Skill oath = Jobs.job("paladin").skill("paladin_oath");
         check(near(Jobs.upValue(oath, "dur", 200, 5), 300) && near(Jobs.upValue(oath, "aura", 0.15, 5), 0.15), "oath duration ×1.5 · aura unchanged");
 
@@ -126,8 +126,10 @@ public final class JobsTest {
         check(Jobs.upLines(mirror, 0, 1).equals(List.of("두 번째 베기 35% → 38.5%")), "mirror lines " + Jobs.upLines(mirror, 0, 1));
         check(Jobs.upLines(veil, 0, 1).equals(List.of("첫 공격 ×2.5 → ×2.65")), "veil lines " + Jobs.upLines(veil, 0, 1));
         check(Jobs.upLines(oath, 0, 1).equals(List.of("지속 10초 → 11초")), "oath lines " + Jobs.upLines(oath, 0, 1));
-        check(Jobs.upLines(Jobs.job("priest").skill("priest_hymn"), 0, 1).equals(List.of("위력 ×1 → ×1.1", "원 안 회복 (0.5초마다) 1.5% → 1.65%")),
-                "circle lines " + Jobs.upLines(Jobs.job("priest").skill("priest_hymn"), 0, 1));
+        check(Jobs.upLines(Jobs.job("priest").skill("priest_hymn"), 0, 1).equals(List.of("위력 ×1 → ×1.1", "정원 안 회복 (0.5초마다) 1.5% → 1.65%")),
+                "garden lines " + Jobs.upLines(Jobs.job("priest").skill("priest_hymn"), 0, 1));
+        check(Jobs.upLines(Jobs.job("saint").skill("saint_wing"), 0, 1).equals(List.of("위력 ×1 → ×1.1", "원 안 회복 (0.5초마다) 1.5% → 1.65%")),
+                "circle lines " + Jobs.upLines(Jobs.job("saint").skill("saint_wing"), 0, 1));
         check(Jobs.upLines(Jobs.job("lancer").skill("lancer_wall"), 0, 1).equals(List.of("위력 ×1 → ×1.1")), "wall lines (power only)");
         check(Jobs.upNow(mirror, 2).equals(List.of("두 번째 베기 42%")) && Jobs.upNow(sw.skill(4), 5).equals(List.of("위력 ×1.5")), "now lines");
         check(Jobs.upStars(3).equals("★★★☆☆") && Jobs.upStars(0).equals("☆☆☆☆☆") && Jobs.upStars(9).equals("★★★★★"), "stars");
@@ -318,16 +320,18 @@ public final class JobsTest {
                 "썬더 콤보 1.5 + 1.5 + 2.5 · 라이트닝 러시 1.3 + 2.0");
         check(near(pa.skill(2).num("slam", 0) + pa.skill(2).num("rise", 0), 9.9), "썬더 크로스 3.3 + 6.6");
         check(near(pa.skill(4).num("pour", 0) * pa.skill(4).num("pours", 0) + pa.skill(4).num("blast", 0), 44), "성뢰의 십자가 4 × 4 + 28");
-        // 2026-12-27 사제 배틀 힐러 (사용자 카드 '배틀 힐러' · '스킬 열 개 모두 새로' · "사제랑 각성 둘다 마력챔 … 평타는 중거리"): 다섯 칸 모두 피해 (배틀 프레이어는 태세) —
-        // 홀리 스마이트 1.2 + 2.8 · 세라핌 차지 2.4 · 디바인 서클 0.6 × 8 + 2.4 · 아크엔젤 디센트 2.5 × 8 + 12 (= 칸 틀 × 0.8)
-        Jobs.Skill ps = pr.skill(0), pch = pr.skill(1), pcl = pr.skill(2), ppr = pr.skill(3), pul = pr.skill(4);
+        // 2026-12-27 빛의 성녀 (사용자 카드 '배틀 힐러' · '스킬 열 개 모두 새로' · "사제랑 각성 둘다 마력챔 … 평타는 중거리" · "1차를 꽃의 성녀로 하고 2차를 빛의 성녀로"):
+        // 2차 세인트의 칸 — 다섯 칸 모두 피해 (배틀 프레이어는 태세) — 홀리 스마이트 1.2 + 2.8 · 세라핌 차지 2.4 · 디바인 서클 0.6 × 8 + 2.4 · 아크엔젤 디센트 2.5 × 8 + 12
+        // (= 사제 칸 틀 × 0.8 — 1차 꽃의 성녀와 같은 값)
+        Jobs.Job lightJob = Jobs.job("saint");
+        Jobs.Skill ps = lightJob.skill(0), pch = lightJob.skill(1), pcl = lightJob.skill(2), ppr = lightJob.skill(3), pul = lightJob.skill(4);
         check(near(pr.scale(), 0.8) && near(ps.num("pillar", 0) + ps.num("burst", 0), ps.total()) && near(ps.total(), 4) && near(pch.total(), 2.4)
                 && near(pcl.num("spear", 0) * pcl.num("spears", 0) + pcl.num("final", 0), pcl.total()) && near(pcl.total(), 7.2) && ppr.total() == 0
                 && near(pul.num("spear", 0) * pul.num("volleys", 0) + pul.num("final", 0), pul.total()) && near(pul.total(), 32),
-                "priest totals 4 (1.2 + 2.8) · 2.4 · 7.2 (0.6 × 8 + 2.4) · 태세 · 32 (2.5 × 8 + 12)");
+                "saint (light) totals 4 (1.2 + 2.8) · 2.4 · 7.2 (0.6 × 8 + 2.4) · 태세 · 32 (2.5 × 8 + 12)");
         // 은총 (배율 1당 1.5%): 홀리 스마이트 6% (강화 키) · 디바인 서클 원 안 0.5초마다 1.5% · 아크엔젤 디센트 모두 25% · 4초 쓰러지지 않음
-        check(near(ps.num("grace", 0), ps.total() * pr.trait().def().num("grace")) && near(pcl.num("zoneHeal", 0), 0.015) && near(pul.num("heal", 0), 0.25)
-                && pul.num("undying", 0) == 80 && near(pch.num("shield", 0), 0.12) && ppr.num("dur", 0) == 210 && near(ppr.num("boost", 0), 0.4) && near(ppr.num("pillar", 0), 1.0), "priest heals · shields · prayer (2026-12-27 잼: 프레이어 +40% · 기둥 100%)");
+        check(near(ps.num("grace", 0), ps.total() * lightJob.trait().def().num("grace")) && near(pcl.num("zoneHeal", 0), 0.015) && near(pul.num("heal", 0), 0.25)
+                && pul.num("undying", 0) == 80 && near(pch.num("shield", 0), 0.12) && ppr.num("dur", 0) == 210 && near(ppr.num("boost", 0), 0.4) && near(ppr.num("pillar", 0), 1.0), "saint (light) heals · shields · prayer (2026-12-27 잼: 프레이어 +40% · 기둥 100%)");
         check(near(gu.skill(0).num("mult", 0), 4) && near(gu.skill(1).num("hit", 0), 2.4) && near(gu.skill(2).num("hit", 0), 7.2) && near(gu.skill(4).num("final", 0), 32),
                 "방패 치기 4 · 수호 돌입 2.4 · 방패 투척 7.2 (적마다 한 번) · 성채 32");
         // 같은 적을 여러 번 치는 것은 10틱 넘게 (콤보 세 번 · 돌진 → 내려찍기 · 찍기 → 솟구침 · 쏟아짐 → 터짐 · 성가 · 종은 10틱 넘게)
@@ -837,13 +841,14 @@ public final class JobsTest {
         check(saIds.equals(List.of("saint_accord", "saint_veil", "saint_wing", "saint_bond", "saint_ult"))
                 && wkIds.equals(List.of("warlock_rain", "warlock_cross", "warlock_wings", "warlock_chain", "warlock_ult")), "priest advanced skill ids");
         for (int i : new int[] {0, 1, 2, 4}) check(near(sa.skill(i).total(), pr.skill(i).total()), "saint totals slot " + i);
-        Jobs.Skill ac = sa.skill(0), sv = sa.skill(1), sw = sa.skill(2), sb = sa.skill(3), su = sa.skill(4);
+        Jobs.Skill ac = pr.skill(0), sv = pr.skill(1), sw = pr.skill(2), sb = pr.skill(3), su = pr.skill(4); // 2026-12-27 꽃 스킬 = 1차 사제 칸 (꽃의 성녀)
         Jobs.Skill wr = wk.skill(0), wc = wk.skill(1), ww = wk.skill(2), wh = wk.skill(3), wu = wk.skill(4);
-        // 2026-12-27 세인트 배틀 힐러 (꽃의 성녀): 페탈 블레이드 2 × 2 · 블로섬 블링크 1.2 × 2 · 로즈 가든 0.9 × 8 · 버터플라이 댄스 (태세) · 엘리시움 블룸 2.5 × 8 + 꽃씨 2.4 × 5
-        int seedMax = sa.trait().def().has("seedMax") ? (int) sa.trait().def().num("seedMax") : 0;
+        // 2026-12-27 꽃의 성녀 (1차 사제 — 같은 날 세인트에서 옮김): 페탈 블레이드 2 × 2 · 블로섬 블링크 1.2 × 2 · 로즈 가든 0.9 × 8 · 버터플라이 댄스 (태세) · 엘리시움 블룸
+        // 2.5 × 8 + 꽃씨 2.4 × 5
+        int seedMax = pr.trait().def().has("seedMax") ? (int) pr.trait().def().num("seedMax") : 0;
         check(near(ac.num("blade", 0) * ac.num("blades", 0), ac.total()) && near(sv.num("burst", 0) * 2, sv.total()) && near(sw.num("thorn", 0) * sw.num("thorns", 0), sw.total())
                 && sb.total() == 0 && seedMax == 5 && near(su.num("petal", 0) * su.num("volleys", 0) + su.num("per", 0) * seedMax, su.total()),
-                "saint totals 4 (2 × 2) · 2.4 (1.2 × 2) · 7.2 (0.9 × 8) · 태세 · 32 (2.5 × 8 + 2.4 × 5)");
+                "priest (flower) totals 4 (2 × 2) · 2.4 (1.2 × 2) · 7.2 (0.9 × 8) · 태세 · 32 (2.5 × 8 + 2.4 × 5)");
         // 2026-12-23 워록 리메이크 (사용자 "진짜 하이리턴 하이 리스크로 할거고 본인 체력만 갈가 먹어" · 차례 "스킬 1이 스킬 3으로 · 스킬 3을 스킬2로"): 부분 합 = 배율 합 —
         // 생귄 레인 0.5 × 40발 (창세록 60발) · 크림슨 크로스 4 × 2 · 블러드 윙 태세 (피해 없음) · 블러드 체인 0.6 × 12 · 피의 창세록 24
         check(near(wr.num("spear", 0) * wr.num("spears", 0), wr.total()) && near(wr.total(), 28) && near(wr.num("spears", 0) / wr.num("pair", 0) * wr.num("ultPair", 0), 60)
@@ -876,32 +881,35 @@ public final class JobsTest {
         // 마지막 피해 틱 = t · 첫 피해 = w (RpgJobTimingTests 와 같은 값)
         check(near(bladeAt.get(1), ac.num("t", 0)) && near(bladeAt.get(0), ac.num("w", 0)) && near(sv.num("burstAt", 0), sv.num("t", 0)) && near(sw.num("bloomAt", 0), sw.num("t", 0))
                 && near(sw.num("first", 0), sw.num("w", 0)) && near(su.num("finalAt", 0), su.num("t", 0)) && near(su.num("first", 0), su.num("w", 0)),
-                "saint t 14 · 10 · 90 · 102 (w 4 · 0 · 10 · 20)");
+                "priest (flower) t 14 · 10 · 90 · 102 (w 4 · 0 · 10 · 20)");
         check(near(wr.num("first", 0) + (wr.num("spears", 0) / wr.num("pair", 0) - 1) * wr.num("every", 0), wr.num("t", 0)) && near(wr.num("first", 0), wr.num("w", 0))
                 && near(wc.num("crossAt", 0), wc.num("t", 0)) && near(wc.num("crossAt", 0), wc.num("w", 0))
                 && near(wh.num("first", 0) + (wh.num("pulses", 0) - 1) * wh.num("every", 0), wh.num("t", 0)) && near(wh.num("first", 0), wh.num("w", 0))
                 && near(wu.num("burstAt", 0), wu.num("t", 0)) && near(wu.num("burstAt", 0), wu.num("w", 0)), "warlock t 200 · 10 · 120 · 24 (w 10 · 10 · 10 · 24)");
-        // 특성: 세인트 = 사제의 신앙 · 은총 (같은 값) + 꽃씨 (다섯 · 8초 · 개화 위력 × 1.5 · 아군 3%), 워록 = 피의 갈망 (2026-12-23)
+        // 특성: 세인트 = 사제의 신앙 · 은총 (같은 값) + 성흔 (꽃씨와 같은 키 · 값 — 다섯 · 8초 · 빛의 창 위력 × 1.5 · 아군 3%), 사제 = 신앙 + 꽃씨, 워록 = 피의 갈망 (2026-12-23)
         for (String key : new String[] {"grace", "graceBasic", "graceCd", "graceRange", "overCap", "overFor", "bless", "blessFor", "blessRange", "bolt", "scepterSteal"})
             check(near(sa.trait().def().numOr(key, -1), pr.trait().def().numOr(key, -2)), "신앙 " + key + " = 1차");
-        check(sa.trait().name().equals(pr.trait().name()) && sa.trait().max() == pr.trait().max() && sa.trait().def().num("seedFor") == 160
-                && near(sa.trait().def().num("bloom"), 1.5) && near(sa.trait().def().num("bloomHeal"), 0.03) && sa.trait().def().num("bloomRange") == 10
-                && sa.role().startsWith("배틀 힐러"), "신앙 + 꽃씨 (다섯 · 8초 · 개화 × 1.5 · 아군 3%)");
+        for (Jobs.Job lj : new Jobs.Job[] {pr, sa})
+            check(lj.trait().def().num("seedMax") == 5 && lj.trait().def().num("seedFor") == 160 && near(lj.trait().def().num("bloom"), 1.5)
+                    && near(lj.trait().def().num("bloomHeal"), 0.03) && lj.trait().def().num("bloomRange") == 10 && lj.role().startsWith("배틀 힐러"),
+                    lj.id() + " 신앙 + 꽃씨 · 성흔 (다섯 · 8초 · × 1.5 · 아군 3%)");
+        check(sa.trait().name().equals(pr.trait().name()) && sa.trait().max() == pr.trait().max() && pr.line().contains("꽃의 성녀") && sa.line().contains("빛의 성녀")
+                && pr.trait().desc().contains("꽃씨") && sa.trait().desc().contains("성흔"), "꽃의 성녀 (1차) · 빛의 성녀 (2차) — 특성 꽃씨 · 성흔");
         check(wk.trait().name().equals("피의 갈망") && wk.trait().max() == 100 && near(wk.trait().def().numOr("floor", 0), 0.2) && near(wk.trait().def().numOr("low", 0), 0.1)
                 && near(wk.trait().def().numOr("heal", 0), 0.15) && near(wk.trait().def().numOr("healCd", 0), 35) && !wk.trait().def().has("take"),
                 "피의 갈망 바닥 20% · 10% 아래에서 스킬을 쓰면 15% 회복 (35초) · 아군 체력은 쓰지 않음");
         // 유틸 · 범위 · 선딜
         // 2026-11-17 글리머윙 빛가루 (받는 피해 +10% 5초 — 힐러)
         check("narrow".equals(Jobs.areaKind(ac)) && "narrow".equals(Jobs.areaKind(sv)) && Jobs.areaKind(sw) == null && Jobs.areaKind(su) == null && Jobs.utils(ac).isEmpty()
-                && Jobs.utils(sv).equals(List.of("blink", "shield")) && Jobs.utils(sw).equals(List.of("healAlly", "slow")) && Jobs.utils(su).equals(Jobs.utils(pr.skill(4)))
-                && Jobs.utils(pr.skill(1)).equals(List.of("blink", "shield")) && Jobs.utils(pr.skill(2)).equals(List.of("healAlly")) && Jobs.utils(pr.skill(0)).isEmpty()
-                && "narrow".equals(Jobs.areaKind(pr.skill(0))) && "narrow".equals(Jobs.areaKind(pr.skill(1))) && Jobs.areaKind(pr.skill(2)) == null, "priest · saint utils · area");
+                && Jobs.utils(sv).equals(List.of("blink", "shield")) && Jobs.utils(sw).equals(List.of("healAlly", "slow")) && Jobs.utils(su).equals(Jobs.utils(sa.skill(4)))
+                && Jobs.utils(sa.skill(1)).equals(List.of("blink", "shield")) && Jobs.utils(sa.skill(2)).equals(List.of("healAlly")) && Jobs.utils(sa.skill(0)).isEmpty()
+                && "narrow".equals(Jobs.areaKind(sa.skill(0))) && "narrow".equals(Jobs.areaKind(sa.skill(1))) && Jobs.areaKind(sa.skill(2)) == null, "priest · saint utils · area");
         check("single".equals(Jobs.areaKind(wr)) && "narrow".equals(Jobs.areaKind(wc)) && Jobs.areaKind(wh) == null && Jobs.areaKind(wu) == null && Jobs.utils(wr).isEmpty()
                 && Jobs.utils(wc).isEmpty() && Jobs.utils(wh).equals(List.of("slow", "lifesteal")) && Jobs.utils(wu).equals(List.of("lifesteal")) && !wu.def().has("vuln"),
                 "warlock utils · area");
-        check(Jobs.windupTicks(ac) == 0 && Jobs.windupTicks(sw) == 10 && Jobs.windupTicks(su) == 20 && Jobs.windupTicks(pr.skill(0)) == 6 && Jobs.windupTicks(pr.skill(2)) == 10
-                && Jobs.windupTicks(pr.skill(4)) == 24 && Jobs.windupTicks(wr) == 10 && Jobs.windupTicks(wc) == 10 && Jobs.windupTicks(wh) == 10
-                && Jobs.windupTicks(wu) == 24, "windups saint 0 · 10 · 20 / priest 6 · 10 · 24 / warlock 10 · 10 · 10 · 24");
+        check(Jobs.windupTicks(ac) == 0 && Jobs.windupTicks(sw) == 10 && Jobs.windupTicks(su) == 20 && Jobs.windupTicks(sa.skill(0)) == 6 && Jobs.windupTicks(sa.skill(2)) == 10
+                && Jobs.windupTicks(sa.skill(4)) == 24 && Jobs.windupTicks(wr) == 10 && Jobs.windupTicks(wc) == 10 && Jobs.windupTicks(wh) == 10
+                && Jobs.windupTicks(wu) == 24, "windups priest (flower) 0 · 10 · 20 / saint (light) 6 · 10 · 24 / warlock 10 · 10 · 10 · 24");
         check(Jobs.skillLine(sw).startsWith("로즈 가든 · 15초 · 배율 ") && Jobs.skillLine(sb).equals("버터플라이 댄스 · 32초") && Jobs.skillLine(ww).equals("블러드 윙 · 30초"),
                 "priest advanced skill line " + Jobs.skillLine(sw) + " · " + Jobs.skillLine(sb));
         check(sa.color()[0][0] > 0.95 && sa.color()[0][1] > 0.85 && sa.color()[1][1] > 0.95 && wk.color()[0][0] > 0.8 && wk.color()[0][1] < 0.2 && wk.color()[1][1] > 0.7,
@@ -1499,11 +1507,13 @@ public final class JobsTest {
         // 직업 맞춤: 2026-12-27 사제 배틀 힐러 — 칸 틀 × dpsAdj 2.5 ÷ (유틸 · 시간 뺀 합)
         double prNorm = Math.round(Jobs.jobNorm(pr) * 100) / 100.0;
         check(prNorm > 2.5 && prNorm < 3.5, "priest norm " + Jobs.jobNorm(pr));
-        String note = Jobs.scaleNote(pr.skill(2));
+        String note = Jobs.scaleNote(Jobs.job("saint").skill(2)); // 2026-12-27 디바인 서클은 2차 세인트 (빛의 성녀) 칸
         check(note != null && note.contains("유틸 −20%") && note.contains("시간 +") && note.contains("직업 맞춤 ×"), "디바인 서클 note " + note);
+        String gnote = Jobs.scaleNote(pr.skill(2)); // 로즈 가든 (1차 사제 — 꽃의 성녀): 회복 · 둔화 −25%
+        check(gnote != null && gnote.contains("유틸 −25%") && gnote.contains("직업 맞춤 ×"), "로즈 가든 note " + gnote);
         check(Jobs.skillLine(sw.skill(0)).startsWith("트리니티 엣지 · 5초 · 배율 "), "skill line " + Jobs.skillLine(sw.skill(0)));
         check(sw.trait().name().equals("투지") && Jobs.job("reaper").trait().name().equals("영혼"), "trait names 투지 · 영혼");
-        check(near(Jobs.utilCost(pr.skill(0)), 0) && Jobs.damageScale(pr.skill(0)) > 1, "홀리 스마이트 (유틸 없음) scale > 1");
+        check(near(Jobs.utilCost(pr.skill(0)), 0) && Jobs.damageScale(pr.skill(0)) > 1, "페탈 블레이드 (유틸 없음) scale > 1");
         check(Jobs.utilName("stun07").equals("기절 0.7초") && near(utils.obj("undying").num("cost"), 0.2), "job utils in the table");
         check(sb.skill(2).name().equals("블레이드 왈츠") && near(Jobs.utilCost(sb.skill(2)), 0.10), "푸타르크 검무 룬 결계 10%");
         // 0.50.0 범위 보정 (단일 +15% · 좁은 범위 +8% — 직업 맞춤 밖): 단일 셋 (별빛 마탄 · 질풍 연사 · 검은 장미) · 좁은 범위 18 · 나머지 그대로
