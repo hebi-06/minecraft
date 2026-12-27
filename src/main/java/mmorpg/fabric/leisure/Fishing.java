@@ -448,7 +448,13 @@ public final class Fishing {
         String tail = (fresh ? " §e✦ 새 도감!" : record ? " §6▲ 신기록!" : "") + (perfect ? " §d완벽!" : "");
         Notify.say(sp, "§b[낚시] §f" + (s.drift != null ? "건졌다! " : "낚았다! ") + name + (size > 0 ? " §7" + LeisureItem.num(size) + "cm" : "") + tail);
         int lv1 = d.fishLevel();
-        if (lv1 > lv0) LeisureDex.levelUp(sp, "낚시", lv1);
+        // 숙련 오름 제목은 낚은 물고기 보여 주기 (눈앞 가운데 — 54틱) 가 끝난 뒤 (같은 자리에 겹쳐 물고기가 가려졌음)
+        if (lv1 > lv0) {
+            int wait = CatchReveal.LEAP + CatchReveal.HOLD + CatchReveal.SUCK + 4;
+            Tasks.later(wait, () -> {
+                if (!sp.isRemoved() && sp.connection != null) LeisureDex.levelUp(sp, "낚시", lv1);
+            });
+        }
         if (legend && s.fish.id().equals("legend_andvari")) {
             Notify.say(sp, "§6안드바리 §7— §f\"내 금은 가져가도… 반지만은 안 된다!\"");
         }
