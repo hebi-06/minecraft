@@ -358,7 +358,7 @@
     "bashBlockLockTicks": 10
   },
   "BOW": {
-    "range": 24,
+    "range": 13,
     "cooldownTicks": 20,
     "arrowSpeed": 60,
     "aimAssist": 12,
@@ -391,7 +391,7 @@
     ]
   },
   "WAND": {
-    "range": 20,
+    "range": 13,
     "aimAssist": 12,
     "castTicks": 10,
     "cooldownTicks": 20,

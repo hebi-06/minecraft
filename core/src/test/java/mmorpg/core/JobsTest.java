@@ -1053,10 +1053,10 @@ public final class JobsTest {
         check(near(tm.num("reflect", 0), 0.5) && Jobs.upKey(tm, "reflect") != null && tm.num("spinAt", 0) >= 2 && near(tm.num("dur", 0), 160), "팬텀 왈츠 50% · 8초");
         check(near(tp.num("passAt", 0) + 6, tp.num("xAt", 0)) && tp.num("passAt", 0) > tp.num("first", 0) + (tp.num("packets", 0) - 1) * tp.num("every", 0)
                 && near(tu.num("mirrors", 0), 12) && tu.num("ring", 0) > 3, "트윈 리플렉션 28 엇갈림 → 34 X · 미러 월드 거울 12");
-        // 초당 피해 (직업 스킬): 2026-12-27 트릭스터 = 1차 × 1.6 (표식 가득 기준 — 터뜨림이 대부분), 피에로 = 1차 × 2.1 (단검 평타 ×0.6 으로 뺀 몫을 스킬 · 소환물로)
-        // (2026-11-28 피에로 탱커 → 소환수 딜러 1.2 — 전에는 직업의 dps 1.0)
-        check(near(Jobs.advanceDps(tr), 1.6) && near(Jobs.advanceDps(pr), 2.1) && near(Jobs.advanceDps(as), 1) && near(Jobs.advanceDps(), 1.2), "advance dps: trickster 1.6 · pierrot 2.1");
-        check(near(dps(pr) / dps(as), 2.1, 0.005) && near(dps(tr) / dps(as), 1.6, 0.005), "pierrot ×2.1 · trickster ×1.6");
+        // 초당 피해 (직업 스킬): 2026-12-27 트릭스터 = 1차 × 1.75 (표식 가득 기준 — 터뜨림이 대부분), 피에로 = 1차 × 1.5 (단검 평타 ×0.6 으로 뺀 몫을 스킬 · 소환물로 —
+        // 초월 잼에서 몹 무적 시간에 깎이던 스킬 피해가 늘어 2.1 은 1.26) (2026-11-28 피에로 탱커 → 소환수 딜러 1.2 — 전에는 직업의 dps 1.0)
+        check(near(Jobs.advanceDps(tr), 1.75) && near(Jobs.advanceDps(pr), 1.5) && near(Jobs.advanceDps(as), 1) && near(Jobs.advanceDps(), 1.2), "advance dps: trickster 1.75 · pierrot 1.5");
+        check(near(dps(pr) / dps(as), 1.5, 0.005) && near(dps(tr) / dps(as), 1.75, 0.005), "pierrot ×1.5 · trickster ×1.75");
         // 같은 적을 여러 번 치는 것은 10틱 넘게 (다시 누르는 찌르기는 지나간 환영의 벰 뒤 10틱 — 서버가 미룸 · 칼 · 불꽃놀이 · 꿰뚫기는 10틱마다)
         check(ts.num("gap", 0) + ts.num("stabAt", 0) >= ts.num("cutAt", 0) && ts.num("t", 0) - ts.num("cutAt", 0) >= 10 && tp.num("every", 0) >= 10
                 && tp.num("xAt", 0) - tp.num("first", 0) - (tp.num("packets", 0) - 1) * tp.num("every", 0) >= 10 && tu.num("first", 0) - tu.num("slashAt", 0) >= 10

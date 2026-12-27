@@ -64,6 +64,11 @@ public final class RpgEndgameBalanceProbe {
     /** 2026-12-25 「매의 눈」 상향 (치명 피해 +15% × 부위) 을 재는 치명 세팅 — 1차 물리 다섯 */
     static final List<String> CRIT_JOBS = List.of("swordsman", "warrior", "paladin", "archer", "assassin");
     static final List<String> MAGIC = List.of("mage", "priest", "arcmage", "necromancer", "saint", "warlock");
+    /**
+     * 2026-12-27 고점 · 저점 (사용자 "트릭스터는 고점을 보고 피에로는 저점이 높은 형태로"): 같은 직업을 과녁이 늘 등을 보이는 자리 (back — 늘 등 뒤에서 침) · 늘
+     * 나를 보는 자리 (front — 늘 앞에서 침) 로 한 번씩 더 (보통 줄은 과녁이 처음 방향 그대로 — 순간 이동 스킬 뒤에는 앞뒤가 섞임)
+     */
+    static final List<String> POSED = List.of("trickster", "pierrot");
 
     /** 세팅: 갑옷 섬 · 컨셉 · 부위 부옵 · 무기 부옵 */
     record Build(String key, String island, String concept, List<String> armorSubs, List<String> weaponSubs) {}
@@ -75,6 +80,8 @@ public final class RpgEndgameBalanceProbe {
     static final class Lane {
         String job;
         Build build;
+        /** 2026-12-27 과녁 방향 ("" = 처음 그대로 · back = 늘 등을 보임 · front = 늘 나를 봄) */
+        String pose = "";
         ServerPlayer sp;
         Husk z;
         Weapon w;
@@ -108,11 +115,14 @@ public final class RpgEndgameBalanceProbe {
                 for (String j : PHYS) todo.add(new Object[] {j, CRIT_DMG});
                 for (String j : CRIT_JOBS) todo.add(new Object[] {j, CRIT});
                 for (String j : MAGIC) todo.add(new Object[] {j, MAGIC_B});
+                for (String j : POSED) for (String pose : List.of("back", "front")) todo.add(new Object[] {j, CRIT_DMG, pose});
                 for (int i = 0; i < todo.size(); i++) {
                     String job = (String) todo.get(i)[0];
                     Build b = (Build) todo.get(i)[1];
                     try {
-                        lanes.add(setup(h, i, job, b));
+                        Lane l = setup(h, i, job, b);
+                        if (todo.get(i).length > 2) l.pose = (String) todo.get(i)[2];
+                        lanes.add(l);
                     } catch (RuntimeException e) {
                         LOG.warn("[balance-end] setup {} {} failed", job, b.key(), e);
                         bad.add(job + "/" + b.key() + " setup " + e);
@@ -210,6 +220,7 @@ public final class RpgEndgameBalanceProbe {
                 sp.setDeltaMovement(Vec3.ZERO);
             }
             RpgBalanceProbe.face(sp, l.z);
+            if (!l.pose.isEmpty()) turn(l);
             if (k % 20 == 0) mmorpg.fabric.RpgHealth.healFull(sp);
             for (int i = 0; i < 5; i++) {
                 var s = JobSystem.job(sp) == null ? null : JobSystem.job(sp).skill(i);
@@ -232,6 +243,25 @@ public final class RpgEndgameBalanceProbe {
         }
     }
 
+    /** 과녁을 돌림 (back = 나에게서 먼 쪽을 봄 — 나는 늘 등 뒤 · front = 나를 봄) */
+    static void turn(Lane l) {
+        double dx = l.z.getX() - l.sp.getX(), dz = l.z.getZ() - l.sp.getZ();
+        if (Math.hypot(dx, dz) < 1e-3) return;
+        if (l.pose.equals("front")) {
+            dx = -dx;
+            dz = -dz;
+        }
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz)); // 바라보는 쪽 (−sin 각, cos 각) = (dx, dz)
+        l.z.setYRot(yaw);
+        l.z.setYBodyRot(yaw);
+        l.z.setYHeadRot(yaw);
+    }
+
+    /** 줄 이름 (job · 방향을 바꾼 줄은 job_back · job_front) */
+    static String label(Lane l) {
+        return l.pose.isEmpty() ? l.job : l.job + "_" + l.pose;
+    }
+
     static String report(Lane l) {
         ServerPlayer sp = l.sp;
         Jobs.Job j = Jobs.job(l.job);
@@ -245,11 +275,11 @@ public final class RpgEndgameBalanceProbe {
         double critMult = magicBasic ? 1 : RpgCombat.critMultOf(sp, l.w);
         Map<String, Double> gear = ArmorSystem.totals(sp);
         LOG.info("[balance-end] lv={} job={} build={} weapon={} stats={}/{}/{}/{} crit={} critMult={} skillCrit={} atk={} matk={} basicDps={} jobDps={} runeDps={} total={} basics={} casts={} runeCasts={} maxHp={} growth={} error={}",
-                LV, l.job, l.build.key(), l.w.id(), l.pts[0], l.pts[1], l.pts[2], l.pts[3], r1(crit * 100), r2(critMult), r2(RpgCombat.skillCritExpected(sp)),
+                LV, label(l), l.build.key(), l.w.id(), l.pts[0], l.pts[1], l.pts[2], l.pts[3], r1(crit * 100), r2(critMult), r2(RpgCombat.skillCritExpected(sp)),
                 r1(gear.getOrDefault("atk", 0.0)), r1(gear.getOrDefault("matk", 0.0)), r1(other), r1(job), r1(rune), r1(all), l.basics, java.util.Arrays.toString(l.casts),
                 l.runeCasts, r1(sp.getMaxHealth()), RpgJobBalanceProbe.r3(StatRoles.growth(j, LV)), l.error == null ? "-" : l.error);
         steal(l, secs);
-        return all > 0 ? null : l.job + "/" + l.build.key() + " no damage";
+        return all > 0 ? null : label(l) + "/" + l.build.key() + " no damage";
     }
 
     /**
