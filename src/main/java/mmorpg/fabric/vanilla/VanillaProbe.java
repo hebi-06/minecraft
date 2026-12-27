@@ -2647,6 +2647,10 @@ final class VanillaProbe {
             charsFilm(p, step);
             return;
         }
+        if (which.equals("leisure")) {
+            leisureFilm(p, step);
+            return;
+        }
         if (!mmorpg.fabric.field.FieldWorld.isField(level)) {
             check("film scene " + which + ": field world", false);
             Tasks.later(2, () -> film(p, step + 1));
@@ -2688,6 +2692,132 @@ final class VanillaProbe {
                 film(p, step + 1);
             });
         });
+    }
+
+    /**
+     * 2026-12-27 낚시 · 채집 · 도감 · 길라잡이 (scene:leisure — films/vanilla_scene_leisure): 메뉴 홈 (가운데 길라잡이 · 도감 단추) → 길라잡이 창 → 도감 (물고기 ·
+     * 보상 탭) → 낚싯대를 들고 눈앞 찌로 게이지 (진짜 Shift 입력 — 누르면 초록 칸이 오른쪽으로 가는지) → 낚음 (튀어 오름 · 도감) → 빛나는 채집 지점을 누르고 있어 캠 →
+     * 어부 대화창 (얼굴). 모드 없는 클라이언트 화면 그대로 찍음
+     */
+    private static void leisureFilm(ServerPlayer p, int step) {
+        ServerLevel level = p.level();
+        MinecraftServer server = level.getServer();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        mmorpg.fabric.RpgHealth.healFull(p);
+        // 도감 · 길라잡이 몇 개 (창이 비지 않게)
+        mmorpg.fabric.leisure.LeisureData.reset(p);
+        mmorpg.fabric.leisure.LeisureData d = mmorpg.fabric.leisure.LeisureData.of(p);
+        int k = 0;
+        for (mmorpg.core.Leisure.Fish f : mmorpg.core.Leisure.fish()) {
+            if (f.region().equals("midgard") || (f.region().equals("tides") && k++ < 4)) d.record(f.id(), 1, (f.minSize() + f.maxSize()) / 2);
+        }
+        for (mmorpg.core.Leisure.Gather g : mmorpg.core.Leisure.gather()) if (g.region().equals("midgard")) d.record(g.id(), 2, 0);
+        d.fishXp = 180;
+        d.save(p);
+        mmorpg.fabric.quest.Pathfinder.reset(p);
+        for (String id : List.of("menu", "equip", "weapon", "job", "mount")) mmorpg.fabric.quest.Pathfinder.mark(p, id);
+        mmorpg.fabric.quest.Pathfinder.claim(p);
+        mmorpg.fabric.quest.Pathfinder.claim(p);
+        int frames = 520;
+        int f0 = 80;
+        Tasks.later(f0 - 4, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film vanilla_scene_leisure " + frames);
+            Tasks.later(3, () -> censusWatch("vanilla_scene_leisure", frames));
+        });
+        Tasks.later(f0, () -> VanillaMenu.open(p, VanillaMenu.Page.HOME));
+        Tasks.later(f0 + 40, () -> {
+            VanillaMenu.open(p, VanillaMenu.Page.PATH);
+            VanillaMenu.MenuGui g = VanillaMenu.current(p);
+            check("leisure: guide page opens", g != null && g.page == VanillaMenu.Page.PATH);
+        });
+        Tasks.later(f0 + 90, () -> {
+            VanillaMenu.open(p, VanillaMenu.Page.DEX);
+            VanillaMenu.MenuGui g = VanillaMenu.current(p);
+            check("leisure: dex page opens", g != null && g.page == VanillaMenu.Page.DEX);
+        });
+        Tasks.later(f0 + 130, () -> {
+            VanillaMenu.MenuGui g = VanillaMenu.current(p);
+            if (g != null) {
+                g.dexTab = "reward";
+                g.refresh();
+            }
+        });
+        // 낚시: 낚싯대 · 눈앞 찌 · 게이지
+        double[] zone = {-1, -1};
+        Tasks.later(f0 + 165, () -> {
+            p.closeContainer();
+            p.teleportTo(level, p.getX(), p.getY(), p.getZ(), java.util.Set.of(), p.getYRot(), 18F, true);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, mmorpg.fabric.leisure.LeisureItems.rod(1));
+            net.minecraft.world.entity.projectile.FishingHook hook = net.minecraft.world.entity.EntityType.FISHING_BOBBER.create(level,
+                    net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            if (hook == null) {
+                check("leisure: fishing hook", false);
+                return;
+            }
+            net.minecraft.world.phys.Vec3 look = p.getLookAngle();
+            net.minecraft.world.phys.Vec3 at = p.position().add(look.x * 3.5, 0.1, look.z * 3.5);
+            hook.snapTo(at.x, at.y, at.z, 0F, 0F);
+            hook.setOwner(p);
+            p.fishing = hook;
+            level.addFreshEntity(hook);
+            mmorpg.core.Leisure.Gauge gg = mmorpg.fabric.leisure.Fishing.testStart(p, hook, "tides_ran_ray");
+            check("leisure: gauge starts", gg != null);
+            if (gg != null) zone[0] = gg.zonePos;
+        });
+        int[][] shift = {{172, 190}, {200, 222}, {232, 246}, {256, 270}, {280, 292}};
+        for (int[] sh : shift) {
+            Tasks.later(f0 + sh[0], () -> say(p, "shift on"));
+            Tasks.later(f0 + sh[1], () -> say(p, "shift off"));
+        }
+        Tasks.later(f0 + 189, () -> {
+            mmorpg.core.Leisure.Gauge gg = mmorpg.fabric.leisure.Fishing.gauge(p);
+            if (gg != null) zone[1] = gg.zonePos;
+            check("leisure: holding Shift pushes the zone right (" + zone[0] + " → " + zone[1] + ")", zone[1] > zone[0]);
+        });
+        Tasks.later(f0 + 300, () -> {
+            mmorpg.fabric.leisure.Fishing.testEnd(p, true);
+            check("leisure: caught fish recorded", mmorpg.fabric.leisure.LeisureData.of(p).has("tides_ran_ray"));
+        });
+        // 채집: 빛나는 지점 (눈앞 2칸) 을 누르고 있음
+        int[] node = {-1};
+        Tasks.later(f0 + 362, () -> {
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            p.teleportTo(level, p.getX(), p.getY(), p.getZ(), java.util.Set.of(), p.getYRot(), 30F, true);
+            net.minecraft.world.phys.Vec3 look = p.getLookAngle();
+            BlockPos at = BlockPos.containing(p.getX() + look.x * 2.2, p.getY(), p.getZ() + look.z * 2.2);
+            node[0] = mmorpg.fabric.leisure.Gathering.testSpot(level, at, "midgard_dew_mushroom", true);
+        });
+        for (int t = f0 + 368; t < f0 + 420; t++) {
+            Tasks.later(t, () -> {
+                if (node[0] >= 0 && mmorpg.fabric.leisure.Gathering.testVisible(p, node[0])) mmorpg.fabric.leisure.Gathering.testPress(p, node[0]);
+            });
+        }
+        Tasks.later(f0 + 425, () -> check("leisure: gathered (dex)", mmorpg.fabric.leisure.LeisureData.of(p).has("midgard_dew_mushroom")));
+        // 어부 대화창 (얼굴)
+        Tasks.later(f0 + 432, () -> {
+            p.teleportTo(level, p.getX(), p.getY(), p.getZ(), java.util.Set.of(), p.getYRot(), 0F, true);
+            net.minecraft.world.phys.Vec3 look = p.getLookAngle();
+            net.minecraft.world.phys.Vec3 at = p.position().add(look.x * 2.5, 0, look.z * 2.5);
+            net.minecraft.world.entity.decoration.Mannequin npc = mmorpg.fabric.npc.NpcData.spawnAt(level, at, p.getEyePosition());
+            mmorpg.fabric.npc.NpcData.setKey(npc, mmorpg.fabric.leisure.Fisher.KEY + "probe");
+            mmorpg.fabric.npc.NpcData.setName(npc, "어부");
+            mmorpg.fabric.npc.NpcData.refresh(npc, 0);
+            mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/fisher", false);
+            Tasks.later(10, () -> {
+                mmorpg.fabric.leisure.Fisher.talk(p, npc);
+                check("leisure: fisher dialog opens", mmorpg.fabric.ui.Forms.isOpen(p));
+            });
+            Tasks.later(frames - 432 + 20, () -> {
+                mmorpg.fabric.ui.Forms.close(p);
+                npc.discard();
+            });
+        });
+        Tasks.later(f0 + frames + 40, () -> film(p, step + 1));
     }
 
     /**
