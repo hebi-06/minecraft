@@ -194,7 +194,7 @@ public final class RpgCosmeticTests {
 
     /**
      * 2026-12-27 내 화면 사본의 표시 (사용자 "꾸미기 날개나 워록 날개 왕관이 3인칭으로 봤을때 안 보임 — 다른 사람은 보이는데 본인이 안 보임"): SelfRig.markPixel 이 보이는
-     * 칸마다 item.fsh 의 rpgSelfNear 표시를 닮 (불투명 → 알파 254 · 반투명 → 알파 아래 세 비트 001 · RGB 아래 세 비트 011 · 100 · 101) · 색 · 알파는 4 안으로만 바뀜 ·
+     * 칸마다 item.fsh 의 rpgSelfNear 표시를 닮 (불투명 → 알파 254 · 반투명 → 알파 아래 세 비트 001 · RGB 아래 세 비트 011 · 100 · 101) · 색은 5 · 알파는 4 안으로만 바뀜 ·
      * 투명한 칸은 그대로. 몸에 붙는 스킬 효과의 모델 목록 (피의 날개 · 피의 왕관 조각 — 팩에 사본을 만듦)
      */
     @GameTest(environment = ENV, maxTicks = 20)
@@ -213,7 +213,8 @@ public final class RpgCosmeticTests {
                     int mb = m & 255;
                     boolean alphaMark = ma == 254 || (ma < 254 && (ma & 7) == 1);
                     h.assertTrue(alphaMark && (mr & 7) == 3 && (mg & 7) == 4 && (mb & 7) == 5, "marked " + Integer.toHexString(c) + " -> " + Integer.toHexString(m));
-                    h.assertTrue(ma > 0 && Math.abs(ma - a) <= 4 && Math.abs(mr - r) <= 4 && Math.abs(mg - g) <= 4 && Math.abs(mb - b) <= 4,
+                    // 가장 가까운 값 — 끝 (0 · 255 곁) 에서만 5 (예: 파랑 0 → 5)
+                    h.assertTrue(ma > 0 && Math.abs(ma - a) <= 4 && Math.abs(mr - r) <= 5 && Math.abs(mg - g) <= 5 && Math.abs(mb - b) <= 5,
                             "close " + Integer.toHexString(c) + " -> " + Integer.toHexString(m));
                 }
             }
