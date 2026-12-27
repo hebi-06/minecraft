@@ -72,7 +72,8 @@ final class VanillaPathPage {
         boolean now = i == cur;
         boolean ready = now && did;
         int rgb = claimed ? 0x8CF096 : now ? (ready ? 0xFFE070 : VanillaGui.WHITE) : did ? 0xB8C0D8 : VanillaGui.DIM;
-        String label = (i + 1) + ". " + s.name();
+        // 단계 번호는 칸 0 그림의 숫자로 (이름 줄 자리를 아낌 — "2. 장비 착용 해보기" · "12. 의뢰 하나 끝내기" 가 「…」 로 잘렸음)
+        String label = s.name();
         t.text(VanillaGui.cellX(1) + 3, line(r), VanillaGui.fit(label, 5 * 18 - 6), rgb);
         // 설명 (칸 1 ~ 5 모두 같은 설명)
         List<String> lore = new ArrayList<>();
@@ -82,13 +83,13 @@ final class VanillaPathPage {
         lore.add("§7보상 §f" + Pathfinder.rewardText(s));
         lore.add("");
         lore.add(claimed ? "§a받음" : ready ? "§e받을 수 있음 — 오른쪽 선물을 누르세요" : now ? "§f지금 할 일" : did ? "§8해냄 — 앞 단계를 먼저 받으세요" : "§8앞 단계를 마치면 열림");
-        ItemStack info = VanillaGui.blank((claimed ? "§a" : now ? "§e" : "§7") + s.name(), lore);
+        ItemStack info = VanillaGui.blank((claimed ? "§a" : now ? "§e" : "§7") + (i + 1) + ". " + s.name(), lore);
         for (int c = 1; c <= 5; c++) g.set(r, c, info, null);
         // 칸 0: 상태
         ItemStack st = claimed ? VanillaGui.ui("icon_check", "§a받음", List.of()) : ready ? VanillaGui.ui("gift", "§e받을 수 있음", List.of())
                 : now ? VanillaGui.ui("icon_point", "§f지금 할 일", List.of("§7" + s.where())) : VanillaGui.ui("lock", "§8잠김", List.of("§8앞 단계를 마치면 열림"));
         if (ready) st.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-        g.set(r, 0, st, null);
+        g.set(r, 0, count(st, i + 1), null);
         if (now) t.glyph(VanillaGui.cellX(0), r, "ring", ready ? 0xFFE070 : 0xFFFFFF);
         // 칸 6 ~ 7: 보상 그림 (큰 것 먼저 — 둘)
         List<ItemStack> rw = rewards(s);
