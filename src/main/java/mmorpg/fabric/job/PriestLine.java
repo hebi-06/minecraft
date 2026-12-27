@@ -537,7 +537,8 @@ public final class PriestLine {
         double ratio = Double.MAX_VALUE;
         for (ServerPlayer o : JobTraits4.allies(sp, c, r)) {
             if (!RpgHealth.isRpgMode(o) || o.isDeadOrDying()) continue;
-            double q = o.getHealth() / Math.max(1e-6, o.getMaxHealth());
+            // 같은 비율이면 나보다 아군 먼저 (나는 비율에 0.1% 를 더해 견줌 — 힐러가 같은 처지의 아군을 두고 자신을 고치지 않게)
+            double q = o.getHealth() / Math.max(1e-6, o.getMaxHealth()) + (o == sp ? 0.001 : 0);
             if (q < ratio - 1e-9) {
                 ratio = q;
                 best = o;
@@ -873,7 +874,7 @@ public final class PriestLine {
     // ------------------------------------------------------------ 3D 빛의 창
 
     /**
-     * 3D 빛의 창 (얼음 여왕의 창 꼴 — 금빛 날 · 흰 홈) 하나: 촉이 from 에서 to 로 ticks 틱 (곧게) → 촉이 조금 박힌 채 hold 틱 → 작아지며 사라짐. len = 창 길이 (칸)
+     * 3D 빛의 창 (rpg:vfx/light_spear — 얼음 여왕의 창 꼴 · 금빛 대 · 금빛 날 · 흰 홈) 하나: 촉이 from 에서 to 로 ticks 틱 (곧게) → 촉이 조금 박힌 채 hold 틱 → 작아지며 사라짐. len = 창 길이 (칸)
      */
     static void lightSpear(ServerLevel level, Vec3 from, Vec3 to, int ticks, double len, int hold) {
         Vec3 d = V.sub(to, from);
@@ -889,7 +890,8 @@ public final class PriestLine {
         Quaternionf rot = RuneProps.along(u, side);
         Vec3 g0 = V.add(from, u, -tipOff);
         Vec3 g1 = V.add(to, u, -tipOff * 0.82);
-        Vfx.Prop p = RuneProps.prop(fx, RuneProps.FROST_SPEAR, g0, RuneProps.FROST_SPEAR_GRIP, rot, sc, SPEAR_BLADE, SPEAR_GROOVE);
+        // 2026-12-27 금빛 빛의 창 (CI 52055367621 영상: 얼음 여왕의 창은 물들이지 않는 대 · 고리가 얼음빛이라 하늘빛 강철 창으로 보였음)
+        Vfx.Prop p = RuneProps.prop(fx, RuneProps.LIGHT_SPEAR, g0, RuneProps.FROST_SPEAR_GRIP, rot, sc, SPEAR_BLADE, SPEAR_GROOVE);
         fx.on(1, () -> p.to(g1, null, sc, Math.max(1, n - 1)));
         fx.on(n + hold, () -> p.to(V.add(g1, u, -0.3), null, sc * 0.12, 6));
         fx.on(n + hold + 6, p::remove);

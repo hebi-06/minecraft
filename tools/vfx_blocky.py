@@ -223,10 +223,15 @@ def magma(pal, hot, cell=18.0):
     return paint
 
 
-def ice(alpha=0.8, light=False, cell=46.0):
-    """얼음 (사진의 결정처럼): 하늘빛 얼룩 · 흰 금 (사선) · 위 · 왼쪽 모서리 밝게, 아래 · 오른쪽 어둡게 · 반짝임 (맥동)"""
-    base = [C("#6E9BE0"), C("#86B2EE"), C("#A3C8F6")] if not light else [C("#9CC4F5"), C("#B8D8FB"), C("#D4EAFF")]
-    W_, HI, SH = C("#F2FAFF"), C("#D6ECFF"), C("#4F7FCB")
+def ice(alpha=0.8, light=False, cell=46.0, holy=False):
+    """얼음 (사진의 결정처럼): 하늘빛 얼룩 · 흰 금 (사선) · 위 · 왼쪽 모서리 밝게, 아래 · 오른쪽 어둡게 · 반짝임 (맥동).
+    holy = 2026-12-27 빛의 창 (사제 디바인 서클 · 아크엔젤 디센트): 같은 결정 무늬를 금빛 · 상아빛으로"""
+    if holy:
+        base = [C("#F0BE52"), C("#F6D27A"), C("#FBE4A6")] if not light else [C("#FBE09A"), C("#FDEDC0"), C("#FFF7E0")]
+        W_, HI, SH = C("#FFFFFF"), C("#FFF4D2"), C("#C48A28")
+    else:
+        base = [C("#6E9BE0"), C("#86B2EE"), C("#A3C8F6")] if not light else [C("#9CC4F5"), C("#B8D8FB"), C("#D4EAFF")]
+        W_, HI, SH = C("#F2FAFF"), C("#D6ECFF"), C("#4F7FCB")
 
     def paint(w, h, face, rng, frame):
         cid, edge, n = voronoi(w, h, cell, rng)
@@ -2218,13 +2223,28 @@ def frost_spear():
     긴 결정 촉 — 넓은 날 (YZ 면: 끝에서 22.5° 로 벌어져 곧게 내려오다 45° 로 깃에 모임) 과 좁은 날 (XY 면), 날 = 판 하나에 날 꼴로 그린 빛 날
     (계열 색 물들임 0 · 밖은 투명) + 돌린 흰 날 · 가운데 룬 홈 (물들임 1).
     촉 끝 y 31.6 · 꼬리 끝 y −15.5 (길이 47.1 — 모델 한계 −16 ~ 32 안), 넓은 날 면의 법선 = X"""
-    m = BModel("frost_spear", "얼음 여왕의 창 (2026-12-20 — 얼음 대 · 은 고리 · 얼음 미늘 · 긴 결정 촉 · 룬 홈, 계열 색은 서버가 물들임)", d=2.0)
-    m.mat("ice", Mat(ice(0.8), glow=True, animated=True))
-    m.mat("core", Mat(ice(0.94, light=True, cell=30.0), glow=True, animated=True))
+    return _spear_shape(BModel("frost_spear", "얼음 여왕의 창 (2026-12-20 — 얼음 대 · 은 고리 · 얼음 미늘 · 긴 결정 촉 · 룬 홈, 계열 색은 서버가 물들임)", d=2.0), False)
+
+
+def light_spear():
+    """2026-12-27 빛의 창 (사제 디바인 서클 · 아크엔젤 디센트 — CI 52055367621 영상: 얼음 여왕의 창에 금빛을 물들여도 물들이지 않는 대 · 고리 · 손잡이 · 미늘이
+    얼음빛 그대로라 하늘빛 강철 창으로 보였음): 얼음 여왕의 창과 같은 꼴 — 빛나는 금빛 결정 대 · 상아빛 속대 · 금 고리 넷 · 상아 손잡이 · 금빛 미늘,
+    날 (물들임 0) · 룬 홈 (물들임 1) 은 그대로 (서버가 금빛 · 흰빛으로)"""
+    return _spear_shape(BModel("light_spear", "빛의 창 (2026-12-27 — 금빛 결정 대 · 금 고리 · 상아 손잡이 · 금빛 미늘 · 긴 빛 촉 · 룬 홈, 계열 색은 서버가 물들임)", d=2.0), True)
+
+
+def _spear_shape(m, holy):
+    """얼음 여왕의 창 꼴 (촉 +Y · 촉 끝 y 31.95 · 꼬리 끝 y −15.5) — holy = 빛의 창 재질"""
+    m.mat("ice", Mat(ice(0.8, holy=holy), glow=True, animated=True))
+    m.mat("core", Mat(ice(0.94, light=True, cell=30.0, holy=holy), glow=True, animated=True))
     m.mat("edge2", Mat(edge_light(0.95), glow=True))
     m.mat("channel", Mat(rune_channel(), tint=1, glow=True, animated=True))
-    m.mat("silver", Mat(bevel("#B7CFEA", "#EAF6FF", "#7E9CC4", speck=0.1)))
-    m.mat("frost", Mat(bevel("#8FB4DA", "#C8E2F8", "#5E84B0", speck=0.12)))
+    if holy:
+        m.mat("silver", Mat(bevel("#E6B54A", "#FFE9A2", "#A8721C", speck=0.1), glow=True))
+        m.mat("frost", Mat(bevel("#F1E2C0", "#FFFAEA", "#C7AE82", speck=0.12), glow=True))
+    else:
+        m.mat("silver", Mat(bevel("#B7CFEA", "#EAF6FF", "#7E9CC4", speck=0.1)))
+        m.mat("frost", Mat(bevel("#8FB4DA", "#C8E2F8", "#5E84B0", speck=0.12)))
     TIP, BASE = 31.6, 18.3
     S22, C22, T22 = math.sin(math.radians(22.5)), math.cos(math.radians(22.5)), math.tan(math.radians(22.5))
 
@@ -2854,7 +2874,7 @@ BUILD = {"flat_cube": flat_cube, "fx_cube": fx_cube, "fx_bar": fx_bar, "phantom_
          "shuriken": shuriken, "smoke_bomb": smoke_bomb, "tower_shield": tower_shield, "grapple_hook": grapple_hook, "chain_link": chain_link,
          "spike_ball": spike_ball, "trap_jaw": trap_jaw, "trap_base": trap_base,
          "job_axe": job_axe, "frost_axe": frost_axe, "blood_heart": blood_heart, "gravestone": gravestone, "frost_spear": frost_spear,
-         "blood_spear": blood_spear, "blood_sword": blood_sword, "blood_wing": blood_wing,
+         "light_spear": light_spear, "blood_spear": blood_spear, "blood_sword": blood_sword, "blood_wing": blood_wing,
          "blood_circle": blood_circle, "blood_link": blood_link}
 # 손바닥 · 파도 · 물기둥은 뺌: 사용자 "구지 마크 느낌살려서 각지게 할 필요가 없을거 같다 만년빙하처럼" — tools/vfx_shapes.py (기울인 조각 물체)
 # 그물은 예전 (tools/vfx_props.py — 꼰 줄 격자 덮개) 그대로: 판을 쌓은 모양은 쟁반처럼 보여 덮개 모양이 나지 않음 (2026-11-12 미리보기)
@@ -3005,9 +3025,9 @@ TINTS = {"blood_link": [(0.85, 0.06, 0.16), (1.0, 0.5, 0.48)], "blood_circle": [
          "net": [(0.5, 1.0, 0.5)], "guillotine": [(1.0, 0.62, 0.3), (0.78, 0.45, 1.0)], "guillotine_blade": [(1.0, 0.78, 0.4), (0.78, 0.45, 1.0)],
          "halo": [(1.0, 0.86, 0.45), (1.0, 1.0, 0.9)], "hex_panel": [(1.0, 0.78, 0.35), (1.0, 0.95, 0.8)],
          "thunder_spear": [(0.62, 0.42, 1.0), (0.85, 0.95, 1.0)], "job_axe": [(1.0, 0.45, 0.25), (1.0, 0.85, 0.7)],
-         "frost_axe": [(0.6, 0.9, 1.0), (0.94, 0.99, 1.0)], "frost_spear": [(0.55, 0.85, 1.0), (0.86, 0.95, 1.0)], "blood_heart": [(0.95, 0.12, 0.18), (1.0, 0.75, 0.45)], "gravestone": [(0.36, 1.0, 0.5)]}
+         "frost_axe": [(0.6, 0.9, 1.0), (0.94, 0.99, 1.0)], "frost_spear": [(0.55, 0.85, 1.0), (0.86, 0.95, 1.0)], "light_spear": [(1.0, 0.86, 0.46), (1.0, 0.98, 0.86)], "blood_heart": [(0.95, 0.12, 0.18), (1.0, 0.75, 0.45)], "gravestone": [(0.36, 1.0, 0.5)]}
 VIEWS = [(1.0, 0.45, -0.7), (-0.6, 0.25, -1.0)]
-VIEWS_OF = {"blood_circle": [(0.0001, 0.0, 1.0), (0.6, 0.3, 0.8)], "blood_wing": [(1.0, 0.15, 0.0001), (-1.0, 0.15, 0.0001), (0.6, 0.3, 0.8)], "blood_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "blood_sword": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "gravestone": [(0.0001, 0.2, -1.0), (0.8, 0.45, -0.8)], "blood_heart": [(0.0001, 0.15, -1.0), (0.8, 0.4, -0.8)], "job_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "trap_jaw": [(0.0, 1.0, 0.25), (1.0, 0.5, 0.6)], "trap_base": [(0.0, 1.0, 0.3), (1.0, 0.4, 0.6)], "tower_shield": [(0.4, 0.3, 1.0), (1.0, 0.3, 0.3)], "shuriken": [(0.0, 1.0, 0.0001), (1.0, 0.35, -0.6)], "thunder_spear": [(1.0, 0.2, 0.0), (0.6, 0.3, -1.0)], "halo": [(1.0, 0.45, -0.7), (0.0, 1.0, 0.01)], "hex_panel": [(0.0, 0.1, -1.0), (1.0, 0.3, -0.6)], "fist": [(0.35, -0.35, -1.0), (0.6, 0.3, 1.0)], "wave": [(0.6, 0.35, -1.0), (1.0, 0.12, 0.0)], "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0)]}
+VIEWS_OF = {"blood_circle": [(0.0001, 0.0, 1.0), (0.6, 0.3, 0.8)], "blood_wing": [(1.0, 0.15, 0.0001), (-1.0, 0.15, 0.0001), (0.6, 0.3, 0.8)], "blood_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "blood_sword": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "gravestone": [(0.0001, 0.2, -1.0), (0.8, 0.45, -0.8)], "blood_heart": [(0.0001, 0.15, -1.0), (0.8, 0.4, -0.8)], "job_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_axe": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "frost_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "light_spear": [(1.0, 0.2, 0.0001), (0.7, 0.35, -0.8)], "trap_jaw": [(0.0, 1.0, 0.25), (1.0, 0.5, 0.6)], "trap_base": [(0.0, 1.0, 0.3), (1.0, 0.4, 0.6)], "tower_shield": [(0.4, 0.3, 1.0), (1.0, 0.3, 0.3)], "shuriken": [(0.0, 1.0, 0.0001), (1.0, 0.35, -0.6)], "thunder_spear": [(1.0, 0.2, 0.0), (0.6, 0.3, -1.0)], "halo": [(1.0, 0.45, -0.7), (0.0, 1.0, 0.01)], "hex_panel": [(0.0, 0.1, -1.0), (1.0, 0.3, -0.6)], "fist": [(0.35, -0.35, -1.0), (0.6, 0.3, 1.0)], "wave": [(0.6, 0.35, -1.0), (1.0, 0.12, 0.0)], "palm": [(0.25, 0.25, -1.0), (0.3, 0.2, 1.0)]}
 
 
 def main():

@@ -1439,7 +1439,7 @@ public final class RpgJobTests {
             ally[0] = allyAt(h, sp, 2, 0);
             ally[0].setHealth(ally[0].getMaxHealth() * 0.5F);
             mark[0] = ally[0].getHealth();
-            sp.setHealth(sp.getMaxHealth() * 0.5F);
+            sp.setHealth(sp.getMaxHealth() * 0.8F); // 가장 다친 이 = 아군 (CI 52057917000: 둘 다 50% 면 은총이 나에게 갔음)
             mark[1] = sp.getHealth();
             h.assertTrue(RpgCombat.basicKindOf(sp, w) == RpgCombat.BASIC_CAST, "priest scepter basic = cast");
             // 홀의 무기 마력 (마법 평타에만 — 장비를 다시 셀 때 들어감): 처음 틱에는 아직 없음 (CI 52055367621 — 빛 탄이 무기 마력 없이 3.3 vs 7.722)

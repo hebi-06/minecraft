@@ -86,6 +86,8 @@ public final class RuneProps {
     public static final String FROST_SPEAR = "rpg:vfx/frost_spear";
     public static final double FROST_SPEAR_LEN = 47.45;
     public static final double[] FROST_SPEAR_GRIP = {8, 2.4, 8};
+    /** 2026-12-27 빛의 창 (tools/vfx_blocky.py light_spear — 얼음 여왕의 창과 같은 꼴 · 길이 · 쥔 곳: 금빛 결정 대 · 금 고리 · 상아 손잡이, 물들임 빛 날 · 룬 홈) */
+    public static final String LIGHT_SPEAR = "rpg:vfx/light_spear";
     /** 2026-11-13 머리 위 빛 고리 (tools/vfx_blocky.py halo — 가운데 (8, 8, 8) · 지름 약 19.6, 물들임 빛 · 속빛) */
     public static final String HALO = "rpg:vfx/halo";
     public static final double HALO_D = 19.6;

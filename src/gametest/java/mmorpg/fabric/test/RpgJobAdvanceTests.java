@@ -2939,7 +2939,10 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)) == 3, "seeds 3: " + mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)));
             h.assertTrue(RpgJobTests.close(ally[0].getHealth() - mark[0], RpgHealth.maxOf(ally[0]) * 0.06, 0.03), "blade grace 6%: " + (ally[0].getHealth() - mark[0]));
             h.assertTrue(JobTraits4.faith(sp) == 1, "faith 1: " + JobTraits4.faith(sp));
-            // 블로섬 블링크: 앞으로 7칸 — 떠난 자리 꽃 (과녁 3칸 — 1.2 · 꽃씨 +1) · 닿은 자리 둘레 3칸 아군 보호막 12%
+            // 블로섬 블링크: 앞으로 7칸 — 떠난 자리 꽃 (과녁 — 1.2 · 꽃씨 +1) · 닿은 자리 둘레 3칸 아군 보호막 12%. 과녁은 떠난 자리 옆 2칸으로 옮김 (CI 52057917000: 앞 3칸
+            // 과녁은 닿은 자리 꽃에도 맞아 꽃씨 다섯 → 개화까지 — 1.2 + 1.2 + 개화)
+            Vec3 aside = h.absoluteVec(new Vec3(2.5, 2, 1.5));
+            z.get(0).snapTo(aside.x, aside.y, aside.z, 0F, 0F);
             mark[1] = TestDummies.dealt(z.get(0));
             RpgJobTests.moveAlly(ally[0], sp, 1, 7);
             mark[2] = sp.position().z;

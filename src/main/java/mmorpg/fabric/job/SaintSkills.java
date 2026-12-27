@@ -404,21 +404,23 @@ final class SaintSkills {
             JobTraits14.bloomFor(o, undying);
         }
         JobFx14.lotus(level0, V.up(ground, 0.06), r, 0, 3, 0.45, false, Opt.of("alpha", 0.95), PETAL, PETAL_CORE);
-        RuneKit.later(9, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            JobFx14.lotus(sp.level(), V.up(ground, 0.06), r, 3, 3, (finalAt - 9 + 5) / 20.0, true, Opt.of("alpha", 0.9, "fade", 0.06), PETAL, PETAL_CORE);
-        });
         Vec3 budAt = V.up(V.add(ground, f, 2.5), 3.6);
         Vec3 look = sp.getViewVector(1F);
         Vec3 bud1p = V.add(V.add(sp.getEyePosition(), look, 2.0), JobFx.screenUp(look), 0.85);
         JobFx14.bloom(level0, V.up(budAt, -1.0), 1.8, 0, 2, 0.5, false, JobFx.hide1p(sp).with("dir", V.UP, "speed", 2.0), PETAL, PETAL_CORE);
-        RuneKit.later(10, () -> {
-            if (!RuneKit.sameLife(sp, life)) return;
-            ServerLevel lv = sp.level();
-            double rest = (finalAt - 10 + 1) / 20.0;
-            JobFx14.bloom(lv, budAt, 1.8, 0, 2, rest, true, JobFx.hide1p(sp).with("fps", 4.0, "fade", 0.04), PETAL, PETAL_CORE);
-            JobFx14.bloom(lv, bud1p, 0.36, 0, 2, rest, true, JobFx.only1p(sp).with("fps", 4.0, "fade", 0.04), PETAL, PETAL_CORE);
-        });
+        // 땅의 연꽃 · 하늘의 꽃봉오리: 20틱마다 다시 그림 (1.15초 — 겹쳐 이어짐). 2026-12-27 CI 52055367621 영상: 한 번에 5초짜리로 그리면 꽃잎 비 (그림이 보는 사람마다
+        // 하나씩) 가 이펙트 상한 (Vfx.MAX_FX — 오래된 것부터 지움) 을 채워 처음 그린 연꽃 · 꽃봉오리가 먼저 지워져 보이지 않았음
+        for (int t = 9; t < finalAt - 2; t += 20) {
+            int tt = t;
+            RuneKit.later(t, () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                ServerLevel lv = sp.level();
+                double rest = Math.min(1.15, (finalAt - tt + 2) / 20.0);
+                JobFx14.lotus(lv, V.up(ground, 0.06), r, 3, 3, rest, true, Opt.of("alpha", 0.9, "fade", 0.12, "spin", tt * 1.5), PETAL, PETAL_CORE);
+                JobFx14.bloom(lv, budAt, 1.8 + tt * 0.002, 0, 2, rest, true, JobFx.hide1p(sp).with("fps", 4.0, "fade", 0.12, "spin", 0.0), PETAL, PETAL_CORE);
+                JobFx14.bloom(lv, bud1p, 0.36, 0, 2, rest, true, JobFx.only1p(sp).with("fps", 4.0, "fade", 0.12, "spin", 0.0), PETAL, PETAL_CORE);
+            });
+        }
         RuneKit.godRays(sp, level0, ground, 2.5, 5, GOLD, GOLD_CORE, Opt.of("h", 11.0, "life", 1.0, "alpha", 0.6, "skipNear", true));
         JobFx.aura(sp, j, 3.0, 1.0, 1.0);
         JobFx.eyeRing(sp, j, 2.4, 1.1, 0.5);
@@ -430,12 +432,13 @@ final class SaintSkills {
                 if (!RuneKit.sameLife(sp, life)) return;
                 ServerLevel lv = sp.level();
                 double turn = ii % 2 == 0 ? 1 : -1;
-                for (int q = 0; q < 26; q++) {
-                    double a = q * JobTraits14.TAU / 26 + ii * 0.4;
+                // 꽃잎 비 (2026-12-27 26 → 14 · 조금 크게 — 그림이 보는 사람마다 하나씩이라 이펙트 상한을 덜 씀)
+                for (int q = 0; q < 14; q++) {
+                    double a = q * JobTraits14.TAU / 14 + ii * 0.4;
                     double rr = r * (0.3 + 0.65 * ((q % 3) / 2.0));
                     Vec3 p = V.up(V.add(ground, new Vec3(Math.cos(a), 0, Math.sin(a)), rr), 2.5 + (q % 4) * 0.7);
                     Vec3 d = V.unit(new Vec3(-Math.sin(a) * turn * 0.6, -1, Math.cos(a) * turn * 0.6));
-                    JobTraits14.petal(lv, p, d, 4.5 + (q % 3), 0.3, 0.7, Opt.empty());
+                    JobTraits14.petal(lv, p, d, 4.5 + (q % 3), 0.38, 0.7, Opt.empty());
                 }
                 JobFx14.bloom(lv, budAt, 1.95, 1, 1, 0.3, false, JobFx.hide1p(sp).with("alpha", 0.9), PETAL, PETAL_CORE);
                 SkillFx.play(lv, "block.cherry_leaves.break", ground, 0.9 + ii * 0.03, 0.8);
@@ -445,7 +448,7 @@ final class SaintSkills {
                         cast.landed(ii, petal, e);
                         if (e.level() instanceof ServerLevel el && RuneKit.fxQuota("saintUltHit", 6)) {
                             JobFx14.bloom(el, Kit.bodyPoint(e), 0.75 + Kit.bodyPad(e) * 0.35, 5, 3, 0.4, false, Opt.of("vel", RuneKit.entVel(e)), PETAL, PETAL_CORE);
-                            for (int q = 0; q < 4; q++) JobTraits14.petal(el, Kit.bodyPoint(e), V.unit(new Vec3(Kit.rand() - 0.5, Kit.rand() * 0.6, Kit.rand() - 0.5)), 4.0, 0.22,
+                            for (int q = 0; q < 2; q++) JobTraits14.petal(el, Kit.bodyPoint(e), V.unit(new Vec3(Kit.rand() - 0.5, Kit.rand() * 0.6, Kit.rand() - 0.5)), 4.0, 0.24,
                                     0.5, Opt.empty());
                         }
                     });

@@ -34,7 +34,7 @@ final class PriestSkills {
     static final double[] DAWN = {1, 0.97, 0.86};
     /** 아크엔젤 디센트의 빛의 대천사 (tools/job_mobs_art.py job_angel — 동작 descend · raise · slam · vanish) · 크기 (모델 키 3칸 × 3.5 ≈ 10.5칸) */
     static final String ANGEL = "rpg:job_angel";
-    static final double ANGEL_SCALE = 3.5;
+    static final double ANGEL_SCALE = 3.2;
     /** 대천사가 창을 내리꽂는 동작 (slam) 이 땅에 닿는 틱 */
     static final int ANGEL_SLAM_AT = 10;
 
@@ -326,7 +326,7 @@ final class PriestSkills {
     // ------------------------------------------------------------ 아크엔젤 디센트
 
     /**
-     * 아크엔젤 디센트: 하늘이 열리며 (rpg:ult_heaven) 날개 여섯의 거대한 빛의 대천사 (rpg:job_angel × ANGEL_SCALE — 키 약 10칸) 가 앞 8칸 하늘에서 내려와 나를 봄 →
+     * 아크엔젤 디센트: 하늘이 열리며 (rpg:ult_heaven) 날개 여섯의 거대한 빛의 대천사 (rpg:job_angel × ANGEL_SCALE — 키 약 10칸) 가 앞 13칸 하늘에서 내려와 나를 봄 →
      * 둘레 radius 칸 아군 (나 포함) undying 틱 쓰러지지 않음 · 나쁜 효과 제거 → 대천사가 창을 치켜들어 first 틱부터 every 틱마다 volleys 번 빛의 창 비 (둘레 radius 칸 적
      * spear) → finalAt 틱에 창을 내리꽂아 큰 빛 폭발 (final · 큰 숫자) · 아군 모두 최대 체력 × heal 회복 → 대천사가 빛 깃털로 흩어짐
      */
@@ -349,8 +349,9 @@ final class PriestSkills {
         JobFx.eyeRing(sp, j, 2.4, 1.1, 0.5);
         SkillFx.play(level0, "block.beacon.activate", c0, 1.0, 0.9);
         SkillFx.play(level0, "entity.allay.ambient_without_item", c0, 0.8, 0.8);
-        // 대천사: 앞 8칸 땅 위 1칸 (나를 봄) — 하늘 14칸 위에서 내려옴 (18틱)
-        Vec3 angelAt = V.up(PaladinSkills.groundAhead(sp, c0, f, 8.0), 1.0);
+        // 대천사: 앞 13칸 땅 위 1칸 (나를 봄 · 원 끝) — 하늘 14칸 위에서 내려옴 (18틱). 2026-12-27 CI 52055367621 영상: 앞 8칸 · ×3.5 는 머리 · 고리 · 위 날개가
+        // 화면 위로 잘림 (눈높이에서 세로 시야 ±35° — 키 약 10칸이 다 보이려면 13칸쯤 떨어져야 함)
+        Vec3 angelAt = V.up(PaladinSkills.groundAhead(sp, c0, f, 13.0), 1.0);
         Vec3 face = V.scale(f, -1);
         RuneMob angel = RuneMob.spawn(ANGEL, level0, V.up(angelAt, 14), face, finalAt + 40, ANGEL_SCALE, true);
         if (angel != null) {
