@@ -496,6 +496,15 @@ public final class Jobs {
         return sum;
     }
 
+    /**
+     * 2026-12-27 게임에 보이는 스킬 설명 (직업의 서 · 툴팁): 설명 끝에 붙은 기획 메모 (" 롤: 제드 W" · " 롤에 없는 장치" — 만들 때 참고한 다른 게임의 이름) 를 뗌
+     * (사용자 지침: 게임 안에 다른 게임 이름을 넣지 않음). jobs.json 의 글은 그대로 (기획 기록)
+     */
+    public static String playDesc(String desc) {
+        if (desc == null) return "";
+        return desc.replaceFirst("\\s+롤(:|에 없는).*$", "").stripTrailing();
+    }
+
     /** 2026-11-17 칸의 기준 재사용 대기 (jobs.json slotCd — 칸 밖이면 그 스킬의 쿨) */
     public static double baseCd(Skill k) {
         if (k == null) return 0;
@@ -830,7 +839,7 @@ public final class Jobs {
         if (ss != null) {
             for (int i = 0; i < ss.size(); i++) {
                 Obj k = ss.get(i);
-                Skill sk = new Skill(i, k.strOr("id", ""), k.str("name"), k.num("cd"), k.numOr("total", 0), k.strOr("desc", ""), k);
+                Skill sk = new Skill(i, k.strOr("id", ""), k.str("name"), k.num("cd"), k.numOr("total", 0), playDesc(k.strOr("desc", "")), k);
                 skills.add(sk);
                 List<Obj> up = k.objsOrNull("up");
                 if (up != null && !sk.id().isEmpty()) {

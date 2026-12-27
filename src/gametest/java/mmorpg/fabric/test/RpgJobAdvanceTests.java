@@ -1511,18 +1511,36 @@ public final class RpgJobAdvanceTests {
         List<RpgJobTests.Step> steps = new ArrayList<>();
         double[] mark = {0, 0};
         Husk[] victim = {null};
-        // 표식: 단검 평타 +1 (최대 7 — 1차는 5)
+        // 표식 (2026-12-27 4판): 단검 평타 +1 · 등 뒤에서 +2 (최대 15 — 1차는 5) · 표식 하나당 단검 평타 +1% (이번 평타가 더하기 전의 수)
         steps.add(new RpgJobTests.Step(1, () -> {
-            home(h, sp);
+            // 앞에서 (과녁은 남쪽을 봄 — 그 남쪽 2칸에서 북쪽을 보고 침): +1 · 표식 0 이라 평타 그대로
+            Vec3 front = h.absoluteVec(new Vec3(4.5, 2, 1.5 + 4.0));
+            sp.snapTo(front.x, front.y, front.z, 180F, 0F);
+            sp.setYHeadRot(180F);
+            sp.setDeltaMovement(Vec3.ZERO);
             RpgJobTests.clearStrays(h, z.get(0));
             RpgCombat.forceCrit = false;
-            JobTraits3.setMarks(sp, z.get(0), 6);
+            h.assertTrue(!JobTraits3.behind(sp, z.get(0), 120), "in front of the target");
+            double base = RpgJobTests.basic(sp, w);
             sp.attack(z.get(0));
-            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 7, "trickster marks 6 → 7: " + JobTraits3.marks(sp, z.get(0)));
+            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 1, "front dagger hit → 1 mark: " + JobTraits3.marks(sp, z.get(0)));
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), base), "no marks → plain basic " + TestDummies.dealt(z.get(0)) + " vs " + base);
+            mark[0] = TestDummies.dealt(z.get(0));
+        }));
+        steps.add(new RpgJobTests.Step(12, () -> {
+            // 등 뒤에서 (과녁 북쪽 — 시험 자리): 표식 12 → 14 · 평타 × 1.12
+            home(h, sp);
+            h.assertTrue(JobTraits3.behind(sp, z.get(0), 120), "behind the target");
+            JobTraits3.setMarks(sp, z.get(0), 12);
+            double base = RpgJobTests.basic(sp, w);
+            sp.attack(z.get(0));
+            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 14, "back dagger hit → marks 12 → 14: " + JobTraits3.marks(sp, z.get(0)));
+            double got = TestDummies.dealt(z.get(0)) - mark[0];
+            h.assertTrue(RpgJobTests.near(got, base * 1.12), "12 marks → basic +12% " + got + " vs " + base * 1.12);
         }));
         steps.add(new RpgJobTests.Step(12, () -> {
             sp.attack(z.get(0));
-            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 7, "marks capped at 7: " + JobTraits3.marks(sp, z.get(0)));
+            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 15, "marks capped at 15: " + JobTraits3.marks(sp, z.get(0)));
             // 표식 옮겨감: 표식 5 인 몹을 단검 평타로 쓰러뜨리면 (쓰러뜨린 평타도 표식 +1 — 맞힘 훅이 쓰러짐보다 먼저) 둘레 6칸의 가장 가까운 과녁에게 6
             z.get(0).discard();
             home(h, sp);
@@ -1536,20 +1554,21 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(victim[0].isRemoved() || !victim[0].isAlive(), "marked mob fell");
         }));
         steps.add(new RpgJobTests.Step(8, () -> {
-            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 6, "marks shifted to the nearest (5 + the killing blow): " + JobTraits3.marks(sp, z.get(0)));
-            // 섀도 스와프: 표식 6 → 던진 환영이 4틱에 과녁을 꿰뚫음 0.35 (표식 7) → 다시 누르면 과녁 등 뒤의 환영과 자리를 바꿔 찌름 0.2 + 0.6 × 7 (= 4.75 · 표식 0) · 과녁을 봄
+            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 7, "marks shifted to the nearest (5 + the killing blow from behind +2): " + JobTraits3.marks(sp, z.get(0)));
+            // 섀도 스와프: 표식 14 → 던진 환영이 4틱에 과녁을 꿰뚫음 0.35 (표식 15 — 가득) → 다시 누르면 과녁 등 뒤의 환영과 자리를 바꿔 찌름 (0.2 + 0.6 × 15) × 1.2
+            // (= 11.39 · 표식 0) · 과녁을 봄
             z.get(0).discard();
             home(h, sp);
             z.set(0, dummy(h, 0, 2.5));
             RpgJobTests.clearStrays(h, z.get(0));
-            JobTraits3.setMarks(sp, z.get(0), 6);
+            JobTraits3.setMarks(sp, z.get(0), 14);
             h.assertTrue(JobSkills.press(sp, 0), "섀도 스와프 cast");
             h.assertTrue(JobRecast.pending(sp, "trickster_swap") && JobSkills.cooldownLeft(sp, "trickster_swap") == 0, "swap recast window · no cooldown yet");
         }));
         steps.add(new RpgJobTests.Step(6, () -> {
             double cut = RpgJobTests.expected(sp, j, j.skill(0), 0.35);
             h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), cut), "섀도 스와프 (환영이 꿰뚫음) " + TestDummies.dealt(z.get(0)) + " vs " + cut);
-            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 7, "swap cut marks +1: " + JobTraits3.marks(sp, z.get(0)));
+            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 15, "swap cut marks +1 (full 15): " + JobTraits3.marks(sp, z.get(0)));
             h.assertTrue(RpgJobTests.ruleNumber(h, z.get(0), j), "trickster rule-colored number");
             h.assertTrue(sp.position().z < z.get(0).getZ(), "still in front before the recast");
         }));
@@ -1559,8 +1578,8 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(!JobRecast.pending(sp, "trickster_swap") && JobSkills.cooldownLeft(sp, "trickster_swap") > 0, "swap done → cooldown");
         }));
         steps.add(new RpgJobTests.Step(6, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(0), 4.75);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "섀도 스와프 (찌름 — 표식 7) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            double want = RpgJobTests.expected(sp, j, j.skill(0), 11.39);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "섀도 스와프 (찌름 — 표식 15 가득 × 1.2) " + TestDummies.dealt(z.get(0)) + " vs " + want);
             h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 0, "the stab takes the marks");
             h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(sp.getYRot() - 180F)) < 45F, "faces the target from behind: " + sp.getYRot());
             // 미라주 대시: 앞 6칸으로 뛰어듦 (지나간 과녁 표식 +1) → 4틱 내려서며 둘레 2.5칸 2.85 (표식 +1) → 다시 누르면 처음 자리로 (시험 자리 둘레 barrier 벽 안 —
@@ -1611,18 +1630,18 @@ public final class RpgJobAdvanceTests {
             double base = RpgJobTests.basic(sp, w);
             sp.attack(z.get(0));
             h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), base * 1.5), "waltz basic + phantom 50% " + TestDummies.dealt(z.get(0)) + " vs " + base * 1.5);
-            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 2, "waltz basic marks +2: " + JobTraits3.marks(sp, z.get(0)));
+            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 3, "waltz basic marks +3 (어느 쪽이든 등 뒤 +2 · 환영 +1): " + JobTraits3.marks(sp, z.get(0)));
         }));
         steps.add(new RpgJobTests.Step(8, () -> {
-            // 미러 월드 (3판 — 와일드파이어 피스트와 같은 매커니즘): 표식 3 → 과녁 앞으로 순간 이동해 2틱 벰 6 → 12 · 22 · 32 · 42틱 거울에서 나온 환영 1.5 × 4 (표식 +1씩 → 7)
-            // → 그동안 평타 한 번 (거울 세계가 쌓음)
-            // → 62틱 터짐 12 + 2 × 7 (= 38) + 쌓인 피해 × 0.15 (숫자 따로 — 10틱 뒤)
+            // 미러 월드 (3판 — 와일드파이어 피스트와 같은 매커니즘): 표식 11 → 과녁 앞으로 순간 이동해 2틱 벰 6 → 12 · 22 · 32 · 42틱 거울에서 나온 환영 1.5 × 4 (표식 +1씩
+            // → 15 가득) → 그동안 평타 한 번 (거울 세계가 쌓음)
+            // → 62틱 터짐 (12 + 2 × 15) × 1.2 (= 62.4) + 쌓인 피해 × 0.15 (숫자 따로 — 10틱 뒤)
             JobTraits.testEndStance(sp);
             z.get(0).discard();
             home(h, sp);
             z.set(0, dummy(h, 0, 3.0));
             RpgJobTests.clearStrays(h, z.get(0));
-            JobTraits3.setMarks(sp, z.get(0), 3);
+            JobTraits3.setMarks(sp, z.get(0), 11);
             JobSkills.resetCooldowns(sp);
             mark[0] = sp.position().z;
             h.assertTrue(JobSkills.press(sp, 4), "미러 월드 cast");
@@ -1637,7 +1656,7 @@ public final class RpgJobAdvanceTests {
         steps.add(new RpgJobTests.Step(42, () -> {
             double want = RpgJobTests.expected(sp, j, j.skill(4), 12);
             h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "거울 환영 넷 (6 + 1.5 × 4) " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 7, "mirror clones fill marks 7: " + JobTraits3.marks(sp, z.get(0)));
+            h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 15, "mirror clones fill marks 15: " + JobTraits3.marks(sp, z.get(0)));
             h.assertTrue(JobTraits10.mirrorStored(z.get(0)) == 0, "the clones are not stored: " + JobTraits10.mirrorStored(z.get(0)));
         }));
         steps.add(new RpgJobTests.Step(9, () -> {
@@ -1650,8 +1669,8 @@ public final class RpgJobAdvanceTests {
         }));
         steps.add(new RpgJobTests.Step(25, () -> {
             double extra = mark[1] * 0.15 * StatTrees.atkMult(sp) * RpgCombat.dealtMult.applyAsDouble(sp);
-            double want = RpgJobTests.expected(sp, j, j.skill(4), 38) + mark[1] + extra;
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "미러 월드 (38 + 평타 + 쌓인 × 0.15) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            double want = RpgJobTests.expected(sp, j, j.skill(4), 62.4) + mark[1] + extra;
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "미러 월드 (62.4 — 가득 + 평타 + 쌓인 × 0.15) " + TestDummies.dealt(z.get(0)) + " vs " + want);
             h.assertTrue(JobTraits3.marks(sp, z.get(0)) == 0, "the burst takes the marks");
             h.assertTrue(JobTraits10.mirrorStored(z.get(0)) == -1, "mirror world gone");
         }));
@@ -1687,6 +1706,17 @@ public final class RpgJobAdvanceTests {
         double[] mark = {0, 0};
         RpgMonster[] mob = {null};
         int[] pops0 = {0};
+        // 2026-12-27 쇼타임 (스킬 딜러): 피에로의 단검 평타 ×0.6 — 뺀 몫은 직업 스킬 · 소환물 (jobs.json dps 2.1)
+        steps.add(new RpgJobTests.Step(1, () -> {
+            home(h, sp);
+            Husk t = dummy(h, 0, 2.0);
+            RpgJobTests.clearStrays(h, z.get(0), t);
+            RpgCombat.forceCrit = false;
+            double base = RpgJobTests.basic(sp, w) * 0.6;
+            sp.attack(t);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(t), base), "pierrot dagger basic ×0.6 " + TestDummies.dealt(t) + " vs " + base);
+            t.discard();
+        }));
         // 핸드스프링: 앞 5칸 재주넘기 → 8틱 내려서며 둘레 3칸 2.85 · 맞은 몬스터 도발 (허수아비가 나를 노림). 2026-11-28 받는 피해 −30% 대신 쇼타임의 펑!
         steps.add(new RpgJobTests.Step(1, () -> {
             home(h, sp);

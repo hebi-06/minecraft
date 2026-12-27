@@ -104,7 +104,7 @@ final class TricksterSkills {
     private static void heldFlowers(ServerLevel level, ServerPlayer sp, LivingEntity e, int n, Jobs.Job j, double life) {
         Vec3 over = RuneKit.overHead(e, 0.5);
         Vec3 right = V.rightOf(V.flat(V.sub(over, sp.getEyePosition())));
-        for (int i = 0; i < n; i++) JobFx.blossom(level, V.add(over, right, (i - (n - 1) / 2.0) * 0.32), 0.15, j, life, Opt.of("vel", RuneKit.entVel(e), "fade", 0.2,
+        for (int i = 0; i < n; i++) JobFx.blossom(level, JobTraits3.flowerAt(over, right, i, n), 0.15, j, life, Opt.of("vel", RuneKit.entVel(e), "fade", 0.2,
                 "alpha", 0.9));
     }
 
@@ -112,7 +112,38 @@ final class TricksterSkills {
     private static void flowersBurst(ServerLevel level, ServerPlayer sp, LivingEntity e, int n, Jobs.Job j) {
         Vec3 over = RuneKit.overHead(e, 0.5);
         Vec3 right = V.rightOf(V.flat(V.sub(over, sp.getEyePosition())));
-        for (int i = 0; i < n; i++) JobFx.petals(level, V.add(over, right, (i - (n - 1) / 2.0) * 0.32), 4, 2.8, 0.13, j, 0.7, Opt.empty());
+        for (int i = 0; i < n; i++) JobFx.petals(level, JobTraits3.flowerAt(over, right, i, n), n > 7 ? 3 : 4, 2.8, 0.13, j, 0.7, Opt.empty());
+    }
+
+    /** 2026-12-27 표식 가득 (15) 터뜨림 배율 (trait.full — 가득이 아니면 1) */
+    static double fullMult(Jobs.Job j, int nMarks, int max) {
+        return nMarks >= max && j.trait() != null ? j.trait().def().numOr("full", 1) : 1;
+    }
+
+    /** 2026-12-27 터뜨린 숫자 줄 사이 틱: 표식이 많으면 (여덟 넘게) 1틱마다 — 열여섯 줄이 0.8초에 쏟아짐 */
+    static int lineGap(int lines) {
+        return lines > 8 ? 1 : 2;
+    }
+
+    /**
+     * 2026-12-27 가득 (15) 터뜨림의 덤 그림: 적 둘레에 꽃잎 회오리가 크게 한 번 돌고 머리 위에서 큰 장미 셋이 차례로 핌 (0 · 3 · 6틱) — 직업 빛 터짐 + 청록 환영 빛 터짐
+     */
+    static void fullBloom(ServerLevel level, LivingEntity e, Jobs.Job j, String life, ServerPlayer sp) {
+        Vec3 b = Kit.bodyPoint(e);
+        double pad = Kit.bodyPad(e);
+        JobFx.petals(level, b, 24, 5.5, 0.16, j, 1.0, Opt.of("vel", RuneKit.entVel(e)));
+        JobFx.burst(level, b, 2.6 + pad * 0.6, j, 0.5, Opt.empty());
+        JobFx.burst(level, b, 1.9 + pad * 0.4, ILLUSION, ILLUSION_CORE, 0.4, Opt.empty());
+        SkillFx.play(level, "block.amethyst_cluster.break", b, 0.7, 1.0);
+        for (int i = 0; i < 3; i++) {
+            int ii = i;
+            RuneKit.later(i * 3, () -> {
+                if (!RuneKit.sameLife(sp, life) || !(e.level() instanceof ServerLevel lv)) return;
+                Vec3 at = V.up(RuneKit.overHead(e, 0.5), 0.2 + ii * 0.3);
+                JobFx.rose(lv, at, 0.6 + ii * 0.25 + pad * 0.3, j, 0.55, Opt.of("vel", RuneKit.entVel(e)));
+                SkillFx.play(lv, "block.amethyst_block.chime", at, 1.2 + ii * 0.15, 0.8);
+            });
+        }
     }
 
     /** 적의 등 뒤 (온 쪽의 반대 — 1.3칸 + 몸) 에 설 자리: 막혔으면 ±35° · ±70° (없으면 null) */
@@ -266,10 +297,10 @@ final class TricksterSkills {
             faceTo(sp, e);
             int nMarks = JobTraits3.takeMarks(sp, e);
             boolean full = nMarks >= max;
-            double mult = k.num("base", 0.2) + k.num("per", 0.6) * nMarks;
+            double mult = (k.num("base", 0.2) + k.num("per", 0.6) * nMarks) * fullMult(j, nMarks, max); // 2026-12-27 가득 (15) 이면 × 1.2
             int lines = 1 + nMarks;
-            heldFlowers(lv, sp, e, nMarks, j, 0.15 + lines * 0.1);
-            JobKit.strikeSplit(sp, e, j, P, mult, lines, 2, false, full, life, 0, null);
+            heldFlowers(lv, sp, e, nMarks, j, 0.15 + lines * 0.05 * lineGap(lines));
+            JobKit.strikeSplit(sp, e, j, P, mult, lines, lineGap(lines), false, full, life, 0, null);
             Vec3 b = Kit.bodyPoint(e);
             // 거대한 X 검기 (두 획) · 큰 베기 · 찌르기 번쩍 · 꽃이 터짐
             JobFx.bigWave(lv, sp, V.add(b, Kit.facingOf(sp), -0.3), Kit.facingOf(sp), 0, 1.5 + 0.08 * nMarks, 45, 0.45, j, Opt.empty());
@@ -283,8 +314,9 @@ final class TricksterSkills {
             if (full) {
                 JobFx.burst(lv, b, 1.5 + Kit.bodyPad(e) * 0.5, j, 0.35, Opt.empty());
                 SkillFx.play(lv, "block.amethyst_block.chime", b, 0.8, 1.0);
+                if (max >= 10) fullBloom(lv, e, j, life, sp); // 2026-12-27 표식 열다섯 가득
             }
-            JobSystem.note(sp, "§d표식 " + nMarks + " §7→ " + lines + "연격" + (full ? " §d(가득)" : ""));
+            JobSystem.note(sp, "§d표식 " + nMarks + " §7→ " + lines + "연격" + (full ? " §d(가득 ×" + Js.str(fullMult(j, nMarks, max)) + ")" : ""));
         });
         return true;
     }
@@ -813,9 +845,11 @@ final class TricksterSkills {
             }
             int nMarks = JobTraits3.takeMarks(sp, e);
             double stored = JobTraits10.takeMirror(sp, e);
-            double mult = k.num("base", 12) + k.num("per", 2) * nMarks;
+            int maxMarks = j.trait() == null ? 7 : Math.max(1, j.trait().max());
+            double mult = (k.num("base", 12) + k.num("per", 2) * nMarks) * fullMult(j, nMarks, maxMarks); // 2026-12-27 가득 (15) 이면 × 1.2
             double extra = stored * k.num("store", 0.15);
-            JobKit.strikeSplit(sp, e, j, P, mult, 1 + nMarks, 2, false, true, life, 0, null);
+            JobKit.strikeSplit(sp, e, j, P, mult, 1 + nMarks, lineGap(1 + nMarks), false, true, life, 0, null);
+            if (nMarks >= maxMarks && maxMarks >= 10) fullBloom(lv, e, j, life, sp);
             if (extra > 0) {
                 // 쌓인 피해의 몫: 위력과 상관없는 고정 피해 (숫자 따로 — 직업 색)
                 JobKit.strike(sp, e, j, extra, 1.0, true, true, life, 0, null);
@@ -828,7 +862,8 @@ final class TricksterSkills {
             JobFx.petals(lv, b, 14, 4.5, 0.15, j, 0.9, Opt.empty());
             SkillFx.play(lv, "entity.generic.explode", b, 1.3, 0.8);
             SkillFx.play(lv, "block.glass.break", b, 0.6, 1.0);
-            JobSystem.note(sp, "§d표식 " + nMarks + " §7· 거울 세계 " + Math.round(stored) + " → +" + Math.round(extra));
+            JobSystem.note(sp, "§d표식 " + nMarks + (nMarks >= maxMarks ? " (가득 ×" + Js.str(fullMult(j, nMarks, maxMarks)) + ")" : "") + " §7· 거울 세계 "
+                    + Math.round(stored) + " → +" + Math.round(extra));
         });
         return true;
     }

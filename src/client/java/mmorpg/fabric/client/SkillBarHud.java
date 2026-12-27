@@ -361,7 +361,7 @@ public final class SkillBarHud {
         String job = ClientJobBar.jobId();
         // 0.28.0 자원이 큰 직업 (전사 분노 0 ~ 100) 은 막대, 나머지는 보석 (검세 · 각인 = 마름모, 매지션 연쇄 = 고리, 궁수 호흡 = 과녁,
         // 0.29.0 암살자 표식 = 꽃, 창술사 창끝 = 창날, 사신 혼 = 혼불)
-        boolean bar = max > 10;
+        boolean bar = max > 10 && !job.equals("trickster"); // 2026-12-27 트릭스터 표식 15 는 꽃 열다섯 그대로 (막대 대신 — 표식이 이 직업의 얼굴)
         int gw = max <= 0 ? 0 : bar ? RAGE_W : max * PIP - 1;
         int total = gradientWidth(font, name) + (max > 0 ? 4 + gw : 0);
         int x0 = total > w ? Math.max(2, x + w - total) : x;
@@ -405,7 +405,7 @@ public final class SkillBarHud {
                             g.fill(bx + 2, by + 2, bx + 3, by + 3, i < v ? 0xFFFFFFFF : dim);
                         }
                         case "assassin", "trickster" -> {
-                            // 꽃 (5 × 5): 둥근 어두운 바탕 · 찬 것은 꽃잎 여덟 점 (첫째 빛) + 가운데 흰 점 (0.51.0 트릭스터도 — 최대 7)
+                            // 꽃 (5 × 5): 둥근 어두운 바탕 · 찬 것은 꽃잎 여덟 점 (첫째 빛) + 가운데 흰 점 (0.51.0 트릭스터도 — 2026-12-27 최대 15)
                             g.fill(bx + 1, by, bx + 4, by + 5, 0xC0000000);
                             g.fill(bx, by + 1, bx + 5, by + 4, 0xC0000000);
                             if (i < v) {

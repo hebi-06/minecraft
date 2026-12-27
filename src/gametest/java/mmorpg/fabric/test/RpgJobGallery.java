@@ -291,11 +291,11 @@ public final class RpgJobGallery implements FabricClientGameTest {
      * 20 · 40 · 60 뿅망치) · 그랜드 피날레 (4 거대한 상자 넷 → 10 열림 · 10 ~ 80 불꽃놀이 → 90 대폭죽)
      */
     private static final Case[] CASES_TR = {
-        new Case(0, new int[] {2, 4, 8, 12, 14, 18}, new int[] {4, 14}, 28, false),
+        new Case(0, new int[] {2, 4, 8, 12, 14, 18, 24, 30}, new int[] {4, 14, 24}, 40, false), // 2026-12-27 표식 15 — 숫자 열여섯 줄 · 가득 장미
         new Case(1, new int[] {1, 3, 5, 10, 16, 18}, new int[] {4, 16}, 26, false),
         new Case(2, new int[] {2, 4, 14, 24, 28, 32, 34, 38}, new int[] {4, 24, 34}, 46, false),
         new Case(3, new int[] {4, 16}, new int[] {6}, 24, true, false, 8),
-        new Case(4, new int[] {2, 6, 12, 22, 32, 42, 56, 62, 66}, new int[] {12, 42, 62}, 76, false),
+        new Case(4, new int[] {2, 6, 12, 22, 32, 42, 56, 62, 66, 72, 80}, new int[] {12, 42, 62, 72}, 90, false),
     };
     private static final Case[] CASES_PI = {
         new Case(0, new int[] {2, 4, 6, 8, 10, 20, 30, 50}, new int[] {6, 10, 30}, 58, false),
@@ -738,9 +738,9 @@ public final class RpgJobGallery implements FabricClientGameTest {
             mmorpg.fabric.job.NecroCrew.testRaise(sp, new Vec3(-1.5, -60, -1.0));
             mmorpg.fabric.job.NecroCrew.testRaise(sp, new Vec3(2.5, -60, -1.0));
         }
-        // 2026-11-06 트릭스터 2판: 섀도 스와프는 표식 6 (꿰뚫어 7 — 가득 찬 터뜨림) · 미러 월드 (3판) 는 표식 3 (거울 환영 넷이 7 까지)
-        if (id.equals("trickster_swap")) markHusks(sp, 6);
-        if (id.equals("trickster_ult")) markHusks(sp, 3);
+        // 2026-11-06 트릭스터 2판: 섀도 스와프는 표식 14 (꿰뚫어 15 — 가득 찬 터뜨림 × 1.2 · 2026-12-27 4판 최대 15) · 미러 월드 (3판) 는 표식 11 (거울 환영 넷이 15 까지)
+        if (id.equals("trickster_swap")) markHusks(sp, 14);
+        if (id.equals("trickster_ult")) markHusks(sp, 11);
         // 2026-11-06 스톰 랜서: 창끝 바람 3 (게이지 — 다음 끝자락 평타가 바람 4 → 질풍 창)
         if (job.equals("stormlancer")) mmorpg.fabric.job.JobTraits11.setWind(sp, 3);
         // 2026-11-06 소울 리퍼: 영혼 6 (리핑 크레센트는 14 — 첫 바퀴에 영혼 해방 · 망령 여섯), 엑시큐셔너: 체인 오브 저지먼트 · 길로틴 오브 헤븐 (2026-11-07 3판) 은
@@ -925,7 +925,7 @@ public final class RpgJobGallery implements FabricClientGameTest {
                         case "arcmage" -> newJob(ctx, server, conn, job, "rpg:wand_l40_hero", 5, sp -> JobTraitsMore.setChain(sp, 2));
                         case "necromancer" -> newJob(ctx, server, conn, job, "rpg:wand_l40_hero", 4, sp -> {});
                         case "arsenalking", "bladeranger" -> newJob(ctx, server, conn, job, "rpg:bow_l40_hero", 4, sp -> {});
-                        case "trickster" -> newJob(ctx, server, conn, job, "rpg:dagger_l40_hero", 7, sp -> markHusks(sp, 4));
+                        case "trickster" -> newJob(ctx, server, conn, job, "rpg:dagger_l40_hero", 15, sp -> markHusks(sp, 10)); // 2026-12-27 표식 15 (꽃 세 줄)
                         case "pierrot" -> newJob(ctx, server, conn, job, "rpg:dagger_l40_hero", 4, sp -> {}); // 2026-11-06 쇼타임 게이지 = 소환물 수 (넷까지)
                         case "stormlancer" -> newJob(ctx, server, conn, job, "rpg:lance_l40_hero", 4, sp -> mmorpg.fabric.job.JobTraits11.setWind(sp, 3)); // 2026-11-06 창끝 바람 (넷까지)
                         case "dragoon" -> newJob(ctx, server, conn, job, "rpg:lance_l40_hero", 6, sp -> {}); // 2026-11-06 비상 게이지 = 발밑 땅에서의 높이 (여섯까지)

@@ -3651,7 +3651,7 @@ final class VanillaProbe {
             java.util.Map.entry("necromancer", "36 80 56 124 90"),
             java.util.Map.entry("arsenalking", "22 30 66 40 104"), // 2026-11-15 궁수 2차 (옛 스나이퍼 · 배틀 아처 대신)
             java.util.Map.entry("bladeranger", "20 30 40 40 104"), // 2026-11-16 라이징 엣지 (30 내리꽂음) · 블레이드 이클립스 (88 거대한 X)
-            java.util.Map.entry("trickster", "28 26 46 24a8 76"),
+            java.util.Map.entry("trickster", "40 26 46 24a8 90"), // 2026-12-27 표식 15 — 터뜨린 숫자 열여섯 줄 · 가득 장미 셋까지
             java.util.Map.entry("pierrot", "58 22 34 70 100"),
             java.util.Map.entry("stormlancer", "36 28 48 34 86"),
             java.util.Map.entry("dragoon", "40 48 46 42 82"), // 2026-11-13 변신: 사람으로 돌아오는 것까지 (끝 + DragonForm.LINGER)
@@ -4557,8 +4557,9 @@ final class VanillaProbe {
             mmorpg.fabric.job.NecroCrew.testRaise(sp, new Vec3(-1.5, y, -1.0));
             mmorpg.fabric.job.NecroCrew.testRaise(sp, new Vec3(2.5, y, -1.0));
         }
-        if (id.equals("trickster_swap")) for (var e : byFar(sp, foes)) mmorpg.fabric.job.JobTraits3.setMarks(sp, e, 6);
-        if (id.equals("trickster_ult")) for (var e : byFar(sp, foes)) mmorpg.fabric.job.JobTraits3.setMarks(sp, e, 3);
+        // 2026-12-27 트릭스터 4판 (표식 15): 섀도 스와프는 14 (꿰뚫어 15 — 가득 터뜨림 × 1.2) · 미러 월드는 11 (거울 환영 넷이 15 까지)
+        if (id.equals("trickster_swap")) for (var e : byFar(sp, foes)) mmorpg.fabric.job.JobTraits3.setMarks(sp, e, 14);
+        if (id.equals("trickster_ult")) for (var e : byFar(sp, foes)) mmorpg.fabric.job.JobTraits3.setMarks(sp, e, 11);
         if (job.equals("stormlancer")) mmorpg.fabric.job.JobTraits11.setWind(sp, 3);
         if (job.equals("soulreaper")) mmorpg.fabric.job.JobTraits3.setSouls(sp, id.equals("soulreaper_crescent") ? 14 : 6);
         if (job.equals("tyrant")) mmorpg.fabric.job.JobTraits13.setPower(sp, 4);

@@ -266,32 +266,61 @@ public final class JobTraits3 {
 
     /** 표식 하나 더 (최대 trait.max · markFor 틱) — 머리 위에 꽃이 하나 더 핌 */
     static void mark(ServerPlayer sp, LivingEntity e, Jobs.Job j) {
-        if (e == null || e.isRemoved()) return;
+        mark(sp, e, j, 1);
+    }
+
+    /** 표식 add 개 더 (2026-12-27 트릭스터 등 뒤 평타 +2 — 최대 trait.max · markFor 틱): 머리 위에 꽃이 그만큼 더 핌 · 가득 차는 순간 맑은 소리 */
+    static void mark(ServerPlayer sp, LivingEntity e, Jobs.Job j, int add) {
+        if (e == null || e.isRemoved() || add <= 0) return;
         long now = Tasks.now();
         long[] m = MARKS.computeIfAbsent(key(sp, e), k -> new long[2]);
         if (m[1] < now) m[0] = 0;
         int max = j.trait() == null ? 5 : Math.max(1, j.trait().max());
-        m[0] = Math.min(max, m[0] + 1);
+        long was = m[0];
+        m[0] = Math.min(max, m[0] + add);
         m[1] = now + (long) trait(j, "markFor", 200);
         MARKED.put(e.getUUID(), e);
         of(sp).target = e.getUUID();
         if (e.level() instanceof ServerLevel level && RuneKit.fxQuota("jobAsMark", 6)) {
-            markFx(level, sp, e, j, (int) m[0], true);
-            if (m[0] == max) SkillFx.play(level, "block.amethyst_block.chime", Kit.bodyPoint(e), 1.7, 0.6);
+            markFx(level, sp, e, j, (int) m[0], (int) Math.max(1, m[0] - was), max);
+            if (m[0] == max && was < max) {
+                SkillFx.play(level, "block.amethyst_block.chime", Kit.bodyPoint(e), 1.7, 0.6);
+                if (max >= 10) fullFx(level, e, j); // 2026-12-27 트릭스터: 열다섯이 가득 참 — 꽃 세 줄이 한 번 환히 핌
+            }
         }
         JobTraits.sendGauge(sp, false);
     }
 
-    /** 머리 위 꽃 n 송이 (한 줄 — 새로 핀 것 (fresh) 은 크게 피어남) */
-    private static void markFx(ServerLevel level, ServerPlayer sp, LivingEntity e, Jobs.Job j, int n, boolean fresh) {
+    /**
+     * 머리 위 꽃 i 번째 자리 (n 송이 — 2026-12-27 트릭스터 표식 15: 다섯 송이씩 줄 (아래 줄부터 위로 쌓임), 다섯 넘게면 줄마다 가운데 맞춤 · 한 줄이면 예전처럼 0.32
+     * 간격): over = 머리 위 · right = 보는 사람의 오른쪽
+     */
+    static Vec3 flowerAt(Vec3 over, Vec3 right, int i, int n) {
+        if (n <= 7) return V.add(over, right, (i - (n - 1) / 2.0) * 0.32);
+        int row = i / 5;
+        int inRow = Math.min(5, n - row * 5);
+        return V.up(V.add(over, right, (i % 5 - (inRow - 1) / 2.0) * 0.3), row * 0.27);
+    }
+
+    /** 머리 위 꽃 n 송이 (다섯 송이씩 줄 — 새로 핀 것 (fresh — 마지막 fresh 송이) 은 크게 피어남 · 가득이면 꽃이 조금 크고 환함) */
+    private static void markFx(ServerLevel level, ServerPlayer sp, LivingEntity e, Jobs.Job j, int n, int fresh, int max) {
         Vec3 over = RuneKit.overHead(e, 0.5);
         Vec3 right = V.rightOf(V.flat(V.sub(over, sp.getEyePosition())));
+        boolean full = max >= 10 && n >= max;
         for (int i = 0; i < n; i++) {
-            Vec3 at = V.add(over, right, (i - (n - 1) / 2.0) * 0.32);
-            boolean last = fresh && i == n - 1;
-            JobFx.blossom(level, at, last ? 0.2 : 0.15, j, fresh ? 0.9 : 0.85, Opt.of("vel", RuneKit.entVel(e), "grow", last ? -0.25 : 0.0, "fade", 0.35, "alpha",
-                    last ? 1.0 : 0.85));
+            Vec3 at = flowerAt(over, right, i, n);
+            boolean last = fresh > 0 && i >= n - fresh;
+            JobFx.blossom(level, at, last ? 0.2 : full ? 0.17 : 0.15, j, fresh > 0 ? 0.9 : 0.85, Opt.of("vel", RuneKit.entVel(e), "grow", last ? -0.25 : 0.0, "fade", 0.35,
+                    "alpha", last || full ? 1.0 : 0.85));
         }
+    }
+
+    /** 표식이 가득 참 (트릭스터 15): 꽃 세 줄 둘레로 꽃잎이 한 번 퍼지고 머리 위에 작은 장미가 핌 */
+    private static void fullFx(ServerLevel level, LivingEntity e, Jobs.Job j) {
+        Vec3 over = V.up(RuneKit.overHead(e, 0.5), 0.27);
+        JobFx.petals(level, over, 10, 2.2, 0.13, j, 0.6, Opt.of("vel", RuneKit.entVel(e)));
+        JobFx.rose(level, V.up(over, 0.45), 0.45, j, 0.5, Opt.of("vel", RuneKit.entVel(e)));
+        SkillFx.play(level, "block.amethyst_cluster.hit", over, 1.4, 0.7);
     }
 
     /** 표식을 모두 떼어 냄 (낙화) — 뗀 수 */
@@ -321,7 +350,8 @@ public final class JobTraits3 {
             ServerPlayer sp = RuneKit.player(level, uuidOr(en.getKey().substring(0, bar)));
             if (sp == null) continue;
             Jobs.Job oj = lineJob(sp); // 0.51.0 트릭스터의 꽃은 트릭스터 빛
-            markFx(level, sp, e, oj != null ? oj : as, (int) en.getValue()[0], false);
+            Jobs.Job fj = oj != null ? oj : as;
+            markFx(level, sp, e, fj, (int) en.getValue()[0], 0, fj.trait() == null ? 5 : fj.trait().max());
         }
     }
 
@@ -485,7 +515,8 @@ public final class JobTraits3 {
         if (w == null) return 1;
         Jobs.Job j = JobSystem.job(sp);
         if (j == null) return 1;
-        if (assassinLine(j)) return veilBasic(sp, w);
+        if (assassinLine(j)) return veilBasic(sp, w) * markBasic(sp, w, victim, j);
+        if (j.id().equals(JobTraits10.PR) && "dagger".equals(w.type())) return trait(j, "basic", 1); // 2026-12-27 피에로 = 스킬 딜러 (단검 평타 ×0.6)
         if (lancerLine(j) && "lance".equals(w.type()) && victim != null && edgeHit(sp, victim, trait(j, "edge", 1.0))) {
             State st = of(sp);
             st.edgeTick = Tasks.now();
@@ -493,6 +524,15 @@ public final class JobTraits3 {
             return 1 + trait(j, "edgeBonus", 0.15);
         }
         return 1;
+    }
+
+    /**
+     * 2026-12-27 트릭스터 「표식」: 그 적에 쌓인 표식 하나당 단검 평타 피해 + perBasic (이번 평타가 표식을 더하기 전의 수 — 가득 15 면 +15%). 1차 암살자는 없음 (1)
+     */
+    private static double markBasic(ServerPlayer sp, Weapon w, LivingEntity victim, Jobs.Job j) {
+        double per = trait(j, "perBasic", 0);
+        if (per <= 0 || victim == null || w == null || !"dagger".equals(w.type())) return 1;
+        return 1 + per * marks(sp, victim);
     }
 
     /** 다음 직업 스킬의 기세가 남았는지 */
@@ -691,7 +731,7 @@ public final class JobTraits3 {
             SkillFx.play(level, "block.cherry_leaves.break", from, 1.3, 0.8);
             RuneKit.later(6, () -> {
                 if (target.isRemoved() || !target.isAlive() || !(target.level() instanceof ServerLevel lv)) return;
-                markFx(lv, sp, target, j, marks(sp, target), true);
+                markFx(lv, sp, target, j, marks(sp, target), Math.min(moved, marks(sp, target)), j.trait() == null ? 7 : j.trait().max());
                 SkillFx.play(lv, "block.amethyst_block.chime", Kit.bodyPoint(target), 1.4, 0.7);
             });
             JobTraits.sendGauge(sp, false);
@@ -723,8 +763,9 @@ public final class JobTraits3 {
         switch (j.id()) {
             case "assassin", TR -> {
                 if (!"dagger".equals(w.type())) return;
-                mark(sp, victim, j);
-                if ((behind(sp, victim, trait(j, "backArc", 120)) || JobTraits10.anySide(sp)) && RuneKit.fxQuota("jobBackstab", 4)) {
+                boolean back = behind(sp, victim, trait(j, "backArc", 120)) || JobTraits10.anySide(sp);
+                mark(sp, victim, j, back ? (int) trait(j, "backMarks", 1) : 1); // 2026-12-27 트릭스터: 등 뒤 (팬텀 왈츠면 어느 쪽이든) 평타는 표식 +2
+                if (back && RuneKit.fxQuota("jobBackstab", 4)) {
                     JobFx.cross(level, Kit.bodyPoint(victim), 0.7 + Kit.bodyPad(victim) * 0.4, j, 0.28, Opt.empty());
                     SkillFx.play(level, "entity.player.attack.crit", Kit.bodyPoint(victim), 1.5, 0.6);
                 }

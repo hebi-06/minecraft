@@ -596,6 +596,12 @@ public final class JobsTest {
             check(near(r, Jobs.advanceDps(a), 0.005), a.id() + " dps ×" + r + " (1차 × " + Jobs.advanceDps(a) + " — 피에로 · 엑시큐셔너 1.0)");
         }
         check(Jobs.upId("swordsman_flurry").equals("swordsman_flurry") && Jobs.upId(null) == null, "upId keeps first-job ids");
+        // 2026-12-27 게임에 보이는 설명 (직업의 서) 에 다른 게임 이름이 없음 — 설명 끝의 기획 메모 ("롤: …" · "롤에 없는 장치") 는 Jobs.playDesc 가 뗌
+        List<Jobs.Job> every = new ArrayList<>(Jobs.all());
+        every.addAll(Jobs.allAdvanced());
+        for (Jobs.Job j : every) for (Jobs.Skill k : j.skills()) check(!k.desc().contains("롤:") && !k.desc().contains("롤에 없는") && !k.desc().isBlank(), "no design note in desc " + k.id());
+        check(Jobs.playDesc("벰 (2.85). 롤: 르블랑 W").equals("벰 (2.85).") && Jobs.playDesc("회복. 롤에 없는 장치").equals("회복.")
+                && Jobs.playDesc("트롤 부락: 벰").equals("트롤 부락: 벰") && Jobs.playDesc(null).isEmpty(), "playDesc");
         // 0.51.0 재설계안 2판 (claude/job-advance-redo.md) — 부분 합 = 배율 합: 칼집 섬광 · 받아넘기기는 한 번에 넣고 숫자만 여러 줄, 불의 울타리 가로지르기 다섯,
         // 스타폴 블레이드 혜성 여섯 + 마지막 낙하 / 핏빛 대검 세 번, 피의 사슬 박음 + 끌어당김, 블러드 문 빨아들임 + 초승달 검기 + 피의 기둥
         // (사용자 "검사 궁 2개 다른걸로 바꾸자 멋이 안난다")
@@ -1028,13 +1034,17 @@ public final class JobsTest {
         for (Jobs.Skill k : pr.skills()) prIds.add(k.id());
         check(trIds.equals(List.of("trickster_swap", "trickster_dash", "trickster_twin", "trickster_waltz", "trickster_ult"))
                 && prIds.equals(List.of("pierrot_box", "pierrot_spring", "pierrot_balloon", "pierrot_doll", "pierrot_ult")), "assassin advanced skill ids (2판 · 트릭스터 3판)");
-        for (int i : new int[] {0, 1, 2, 4}) check(near(tr.skill(i).total(), as.skill(i).total()) && near(pr.skill(i).total(), as.skill(i).total()), "assassin totals slot " + i);
+        // 2026-12-27 트릭스터 4판 (평타 기반 · 고점): 터뜨리는 두 스킬 (섀도 스와프 · 미러 월드) 의 배율 합 = 표식 15 (가득 — × full) 기준, 나머지 칸 · 피에로는 암살자와 같음
+        for (int i : new int[] {1, 2}) check(near(tr.skill(i).total(), as.skill(i).total()), "trickster totals slot " + i);
+        for (int i : new int[] {0, 1, 2, 4}) check(near(pr.skill(i).total(), as.skill(i).total()), "pierrot totals slot " + i);
         int max = tr.trait().max();
+        double full = tr.trait().def().numOr("full", 1);
         Jobs.Skill ts = tr.skill(0), td = tr.skill(1), tp = tr.skill(2), tm = tr.skill(3), tu = tr.skill(4);
         Jobs.Skill pb = pr.skill(0), ps = pr.skill(1), pl = pr.skill(2), pd = pr.skill(3), pu = pr.skill(4);
-        check(max == 7 && near(ts.num("cut", 0) + ts.num("base", 0) + ts.num("per", 0) * max, 4.75) && near(td.total(), 2.85)
-                && near(tp.num("packet", 0) * tp.num("packets", 0) + tp.num("x", 0), 8.55)
-                && near(tu.num("slash", 0) + tu.num("flame", 0) * tu.num("flames", 0) + tu.num("base", 0) + tu.num("per", 0) * max, 38), "trickster totals 4.75 · 2.85 · 8.55 · 38 (표식 7)");
+        check(max == 15 && near(full, 1.2) && near(ts.num("cut", 0) + (ts.num("base", 0) + ts.num("per", 0) * max) * full, ts.total()) && near(ts.total(), 11.39)
+                && near(td.total(), 2.85) && near(tp.num("packet", 0) * tp.num("packets", 0) + tp.num("x", 0), 8.55)
+                && near(tu.num("slash", 0) + tu.num("flame", 0) * tu.num("flames", 0) + (tu.num("base", 0) + tu.num("per", 0) * max) * full, tu.total())
+                && near(tu.total(), 62.4), "trickster totals 11.39 · 2.85 · 8.55 · 62.4 (표식 15 가득 × 1.2)");
         check(near(pb.num("knife", 0) * pb.num("knives", 0), 4.75) && near(ps.total(), 2.85) && near(pl.num("tangle", 0) + pl.num("pop", 0), 8.55)
                 && near(pu.num("rocket", 0) * pu.num("volleys", 0) + pu.num("finale", 0), 38), "pierrot totals 4.75 · 2.85 · 8.55 · 38");
         // 할루시네이트 = 태세 칸 몫 (30초 12 × 암살자 세기 0.95) · 직업 맞춤에서 뺌, 팬텀 왈츠 = 강화 (배율 합 없음 — 환영 베기 평타의 50% · 강화 키 reflect)
@@ -1043,9 +1053,10 @@ public final class JobsTest {
         check(near(tm.num("reflect", 0), 0.5) && Jobs.upKey(tm, "reflect") != null && tm.num("spinAt", 0) >= 2 && near(tm.num("dur", 0), 160), "팬텀 왈츠 50% · 8초");
         check(near(tp.num("passAt", 0) + 6, tp.num("xAt", 0)) && tp.num("passAt", 0) > tp.num("first", 0) + (tp.num("packets", 0) - 1) * tp.num("every", 0)
                 && near(tu.num("mirrors", 0), 12) && tu.num("ring", 0) > 3, "트윈 리플렉션 28 엇갈림 → 34 X · 미러 월드 거울 12");
-        // 초당 피해: 트릭스터 · 피에로 = 1차 × 1.2 (2026-11-28 피에로 탱커 → 소환수 딜러 — 전에는 직업의 dps 1.0)
-        check(near(Jobs.advanceDps(tr), 1.2) && near(Jobs.advanceDps(pr), 1.2) && near(Jobs.advanceDps(as), 1) && near(Jobs.advanceDps(), 1.2), "advance dps 1.2 · pierrot 1.2");
-        check(near(dps(pr) / dps(as), 1.2, 0.005) && near(dps(tr) / dps(as), 1.2, 0.005), "pierrot · trickster ×1.2");
+        // 초당 피해 (직업 스킬): 2026-12-27 트릭스터 = 1차 × 1.6 (표식 가득 기준 — 터뜨림이 대부분), 피에로 = 1차 × 2.1 (단검 평타 ×0.6 으로 뺀 몫을 스킬 · 소환물로)
+        // (2026-11-28 피에로 탱커 → 소환수 딜러 1.2 — 전에는 직업의 dps 1.0)
+        check(near(Jobs.advanceDps(tr), 1.6) && near(Jobs.advanceDps(pr), 2.1) && near(Jobs.advanceDps(as), 1) && near(Jobs.advanceDps(), 1.2), "advance dps: trickster 1.6 · pierrot 2.1");
+        check(near(dps(pr) / dps(as), 2.1, 0.005) && near(dps(tr) / dps(as), 1.6, 0.005), "pierrot ×2.1 · trickster ×1.6");
         // 같은 적을 여러 번 치는 것은 10틱 넘게 (다시 누르는 찌르기는 지나간 환영의 벰 뒤 10틱 — 서버가 미룸 · 칼 · 불꽃놀이 · 꿰뚫기는 10틱마다)
         check(ts.num("gap", 0) + ts.num("stabAt", 0) >= ts.num("cutAt", 0) && ts.num("t", 0) - ts.num("cutAt", 0) >= 10 && tp.num("every", 0) >= 10
                 && tp.num("xAt", 0) - tp.num("first", 0) - (tp.num("packets", 0) - 1) * tp.num("every", 0) >= 10 && tu.num("first", 0) - tu.num("slashAt", 0) >= 10
@@ -1060,15 +1071,19 @@ public final class JobsTest {
                 && near(pl.num("tangleAt", 0), pl.num("w", 0)) && near(pd.num("first", 0) + (pd.num("swings", 0) - 1) * pd.num("every", 0), pd.num("t", 0))
                 && near(pd.num("first", 0), pd.num("w", 0)) && near(pu.num("finaleAt", 0), pu.num("t", 0)) && near(pu.num("first", 0), pu.num("w", 0)),
                 "pierrot t 50 · 8 · 24 · 200 · 90 (w 10 · 8 · 14 · 20 · 10)");
-        // 특성: 트릭스터 = 암살자의 표식 (같은 등 뒤 +25%p · 10초) 최대 7 + 옮겨감 (5 이상 · 6칸), 피에로 = 쇼타임 (소환물 넷까지 셈 · 끌어들임 6칸 · 나눠 받음 20% · 12칸 ·
-        // 부서지면 색종이 폭죽 둘레 3칸 위력 × 0.8 · 0.5초 기절)
+        // 특성: 트릭스터 = 암살자의 표식 (같은 등 뒤 +25%p · 10초) 최대 15 · 등 뒤 평타 +2 · 표식 하나당 단검 평타 +1% · 가득 터뜨림 ×1.2 + 옮겨감 (5 이상 · 6칸),
+        // 피에로 = 쇼타임 (소환물 넷까지 셈 · 끌어들임 6칸 · 부서지면 색종이 폭죽 둘레 3칸 위력 × 0.8 · 0.5초 기절 · 단검 평타 ×0.6 — 스킬 딜러). 1차 암살자는 그대로 (최대 5 · +1)
         check(tr.trait().name().equals(as.trait().name()) && near(tr.trait().def().numOr("back", 0), as.trait().def().numOr("back", -1))
                 && near(tr.trait().def().numOr("markFor", 0), as.trait().def().numOr("markFor", -1)) && near(tr.trait().def().numOr("shift", 0), 5)
-                && near(tr.trait().def().numOr("shiftRange", 0), 6), "표식 7 · 옮겨감");
+                && near(tr.trait().def().numOr("shiftRange", 0), 6) && near(tr.trait().def().numOr("backMarks", 0), 2) && near(tr.trait().def().numOr("perBasic", 0), 0.01)
+                && !as.trait().def().has("backMarks") && !as.trait().def().has("perBasic") && !as.trait().def().has("full") && as.trait().max() == 5
+                && tr.trait().desc().contains("최대 15") && tr.trait().desc().contains("+2") && tr.line().contains("열다섯"), "표식 15 · 등 뒤 +2 · 평타 +1% · 가득 ×1.2 · 옮겨감");
         check(pr.trait().name().equals("쇼타임") && pr.trait().max() == 4 && near(pr.trait().def().numOr("lure", 0), 6) && !pr.trait().def().has("share")
                 && near(pr.trait().def().numOr("popCd", 0), 240) && near(pr.trait().def().numOr("popFor", 0), 30) && near(pr.trait().def().numOr("burst", 0), 0.8)
-                && near(pr.trait().def().numOr("burstRadius", 0), 3) && near(pr.trait().def().numOr("stun", 0), 10) && pr.role().startsWith("근접 딜러"),
-                "쇼타임 6칸 · 펑! 12초에 한 번 1.5초 (나눠 받기 없음) · 폭죽 0.8 · 딜러");
+                && near(pr.trait().def().numOr("burstRadius", 0), 3) && near(pr.trait().def().numOr("stun", 0), 10) && near(pr.trait().def().numOr("basic", 0), 0.6)
+                && pr.role().startsWith("스킬 딜러") && pr.trait().desc().contains("−40%"), "쇼타임 6칸 · 펑! 12초에 한 번 1.5초 (나눠 받기 없음) · 폭죽 0.8 · 평타 ×0.6 · 스킬 딜러");
+        for (Jobs.Skill k : tr.skills()) check(!k.desc().contains("롤"), "no LoL name in desc " + k.id());
+        for (Jobs.Skill k : pr.skills()) check(!k.desc().contains("롤"), "no LoL name in desc " + k.id());
         // 소환물 체력 (내 최대 체력의 몫): 상자 35% · 인형 80% · 피날레 상자 40%, 상자는 둘까지
         check(near(pb.num("hp", 0), 0.35) && near(pd.num("hp", 0), 0.8) && near(pu.num("hp", 0), 0.4) && near(pb.num("boxes", 0), 2) && near(pu.num("boxes", 0), 4),
                 "summon hp 35% · 80% · 40%");
