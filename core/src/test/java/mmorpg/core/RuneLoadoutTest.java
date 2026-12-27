@@ -222,7 +222,10 @@ public final class RuneLoadoutTest {
             JV v = jobs.get(id);
             // 2026-12-23 치명 너프 9판 (민첩 치명 최대 24% · 배율 1.5 — 치명은 장비 몫): 이 표는 장비 없이라 검사의 치명 기대가 줄어 힐러 몫이 오름 (0.85 → 0.88) —
             // 장비 치명 (중종결 기대 ×1.6 ~ 1.8) 을 넣으면 0.55 근처
-            if (v != null) check(v.total() / sw <= 0.9, id + " with damage runes ×" + v.total() / sw + " of swordsman");
+            // 2026-12-27 사제 · 세인트 배틀 힐러 리메이크 (사용자 카드 '배틀 힐러'): 다섯 스킬 모두 피해 — 초월 장비 잼 목표 사제 0.78 · 세인트 0.85 (2차 딜러 평균 = 1)
+            // 는 장비 없는 이 표 (치명 장비 없음 — 마력 직업이 높게 나옴) 에서 검사의 약 1.25 · 1.35 배. 탱커 (수호기사) 는 그대로 0.9
+            double cap = id.equals("guardian") ? 0.9 : id.equals("priest") ? 1.35 : 1.45;
+            if (v != null) check(v.total() / sw <= cap, id + " with damage runes ×" + v.total() / sw + " of swordsman (≤ " + cap + ")");
         }
         System.out.println("RuneLoadoutTest: " + ok + " ok, " + BAD.size() + " failed");
         for (String b : BAD) System.out.println("  FAIL " + b);
