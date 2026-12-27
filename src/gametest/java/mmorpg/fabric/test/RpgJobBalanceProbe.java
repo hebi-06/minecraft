@@ -288,7 +288,9 @@ public final class RpgJobBalanceProbe {
                 l.lv, l.job, w.id(), l.armor, l.pts[0], l.pts[1], l.pts[2], l.pts[3], r1(hit), r1(crit * 100), r1(critMult), r1(hitAvg), r1(speed), interval, r1(basicDps),
                 r1(other), l.basics, r1(job), r1(jobRaw), r3(l.critSkill), r1(rune), r1(total), java.util.Arrays.toString(l.casts), l.runeCasts, r1(sp.getMaxHealth()),
                 r3(StatRoles.growth(j, l.lv)), l.error == null ? "-" : l.error);
-        return total > 0 && other > 0 ? null : l.job + "@" + l.lv + " basic " + r1(other) + " job " + r1(jobRaw) + " casts " + java.util.Arrays.toString(l.casts);
+        // 2026-12-27 워록은 홀 평타가 없음 (사용자 "워록 평타는 없애고 스킬 1 … 평타 대용으로" — job.PriestLine BASIC_NONE): 평타 피해 0 이 맞음
+        boolean noBasic = RpgCombat.basicKindOf(sp, w) == RpgCombat.BASIC_NONE;
+        return total > 0 && (other > 0 || noBasic) ? null : l.job + "@" + l.lv + " basic " + r1(other) + " job " + r1(jobRaw) + " casts " + java.util.Arrays.toString(l.casts);
     }
 
     static void cleanup(GameTestHelper h, Lane l) {

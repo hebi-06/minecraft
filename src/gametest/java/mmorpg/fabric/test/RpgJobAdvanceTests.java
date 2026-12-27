@@ -2917,6 +2917,8 @@ public final class RpgJobAdvanceTests {
             ally[0].setHealth(ally[0].getMaxHealth() * 0.5F);
             mark[0] = ally[0].getHealth();
             JobTraits4.setFaith(sp, 0);
+            // 홀의 무기 마력 (마법 평타에만 — 장비를 다시 셀 때 들어감): 처음 틱에는 아직 없음 (CI 52055367621 — 꽃잎 탄이 무기 마력 없이 3.3 vs 7.722)
+            mmorpg.fabric.gear.ArmorSystem.refresh(sp);
             sp.attack(z.get(0));
         }));
         steps.add(new RpgJobTests.Step(8, () -> {

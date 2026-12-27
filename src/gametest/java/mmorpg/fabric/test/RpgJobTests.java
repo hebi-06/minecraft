@@ -1417,7 +1417,7 @@ public final class RpgJobTests {
     /**
      * 2026-12-27 사제 배틀 힐러 (사용자 "세인트랑 사제 1차 리메이크" · "사제랑 각성 둘다 마력챔 … 평타는 중거리"): 홀 평타 = 빛 탄 (같은 틱에는 근접 피해 없음 · 1틱 뒤 쏨 →
      * 닿으면 평타 한 번 · 은총 1% · 홀 흡혈 없음) · 홀리 스마이트 (1.2 + 2.8 · 은총 6% · 신앙 +1) · 세라핌 차지 (7칸 · 지나간 아군 · 나 보호막 12% · 길 위 적 2.4) ·
-     * 디바인 서클 (0.6 × 8 + 2.4 · 원 안 아군 1.5% × 8) · 축복 (신앙 5 → 아군 모두 · 주는 피해 +5%) · 배틀 프레이어 (빛의 창 셋 · 평타 +60% · 세 번째마다 빛 기둥 150%)
+     * 디바인 서클 (0.6 × 8 + 2.4 · 원 안 아군 1.5% × 8) · 축복 (신앙 5 → 아군 모두 · 주는 피해 +5%) · 배틀 프레이어 (빛의 창 셋 · 평타 +40% · 세 번째마다 빛 기둥 100%)
      * · 아크엔젤 디센트 (쓰러지지 않음 · 정화 · 2.5 × 8 + 12 · 아군 25%) · 워록은 홀 평타 없음
      */
     @GameTest(environment = ENV_PR, maxTicks = 620)
@@ -1442,6 +1442,8 @@ public final class RpgJobTests {
             sp.setHealth(sp.getMaxHealth() * 0.5F);
             mark[1] = sp.getHealth();
             h.assertTrue(RpgCombat.basicKindOf(sp, w) == RpgCombat.BASIC_CAST, "priest scepter basic = cast");
+            // 홀의 무기 마력 (마법 평타에만 — 장비를 다시 셀 때 들어감): 처음 틱에는 아직 없음 (CI 52055367621 — 빛 탄이 무기 마력 없이 3.3 vs 7.722)
+            mmorpg.fabric.gear.ArmorSystem.refresh(sp);
             sp.attack(z.get(0));
             h.assertTrue(TestDummies.dealt(z.get(0)) == 0, "no melee hit on the attack tick: " + TestDummies.dealt(z.get(0)));
         }));
@@ -1525,15 +1527,16 @@ public final class RpgJobTests {
         steps.add(new Step(10, () -> {
             double bm = RpgCombat.basicMult.applyAsDouble(sp, w);
             double one = basic(sp, w) * bm;
-            h.assertTrue(bm >= 1.6 - 1e-9 && near(TestDummies.dealt(z.get(0)), one), "prayer spear = basic × 1.6 " + TestDummies.dealt(z.get(0)) + " vs " + one + " (×" + bm + ")");
+            double boost = j.skill("priest_stigma").num("boost", 0); // 2026-12-27 잼: +40%
+            h.assertTrue(bm >= 1 + boost - 1e-9 && near(TestDummies.dealt(z.get(0)), one), "prayer spear = basic × " + (1 + boost) + " " + TestDummies.dealt(z.get(0)) + " vs " + one + " (×" + bm + ")");
             mark[2] = TestDummies.dealt(z.get(0));
             sp.attack(z.get(0));
         }));
         steps.add(new Step(12, () -> sp.attack(z.get(0))));
-        // 세 번째 평타: 맞은 적에게 작은 빛 기둥 (평타의 150% — 3틱 뒤 · 몹 무적 시간이 끝날 때까지 미뤄짐)
+        // 세 번째 평타: 맞은 적에게 작은 빛 기둥 (평타의 100% — 3틱 뒤 · 몹 무적 시간이 끝날 때까지 미뤄짐)
         steps.add(new Step(22, () -> {
             double one = basic(sp, w) * RpgCombat.basicMult.applyAsDouble(sp, w);
-            double want = one * 3 + one * 1.5;
+            double want = one * 3 + one * j.skill("priest_stigma").num("pillar", 1); // 2026-12-27 잼: 기둥 100%
             h.assertTrue(near(TestDummies.dealt(z.get(0)), want), "three spears + pillar " + TestDummies.dealt(z.get(0)) + " vs " + want);
             RpgCombat.forceCrit = null;
             JobTraits.testEndStance(sp);

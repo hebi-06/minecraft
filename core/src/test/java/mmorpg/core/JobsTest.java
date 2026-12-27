@@ -327,7 +327,7 @@ public final class JobsTest {
                 "priest totals 4 (1.2 + 2.8) · 2.4 · 7.2 (0.6 × 8 + 2.4) · 태세 · 32 (2.5 × 8 + 12)");
         // 은총 (배율 1당 1.5%): 홀리 스마이트 6% (강화 키) · 디바인 서클 원 안 0.5초마다 1.5% · 아크엔젤 디센트 모두 25% · 4초 쓰러지지 않음
         check(near(ps.num("grace", 0), ps.total() * pr.trait().def().num("grace")) && near(pcl.num("zoneHeal", 0), 0.015) && near(pul.num("heal", 0), 0.25)
-                && pul.num("undying", 0) == 80 && near(pch.num("shield", 0), 0.12) && ppr.num("dur", 0) == 210 && near(ppr.num("boost", 0), 0.6), "priest heals · shields · prayer");
+                && pul.num("undying", 0) == 80 && near(pch.num("shield", 0), 0.12) && ppr.num("dur", 0) == 210 && near(ppr.num("boost", 0), 0.4) && near(ppr.num("pillar", 0), 1.0), "priest heals · shields · prayer (2026-12-27 잼: 프레이어 +40% · 기둥 100%)");
         check(near(gu.skill(0).num("mult", 0), 4) && near(gu.skill(1).num("hit", 0), 2.4) && near(gu.skill(2).num("hit", 0), 7.2) && near(gu.skill(4).num("final", 0), 32),
                 "방패 치기 4 · 수호 돌입 2.4 · 방패 투척 7.2 (적마다 한 번) · 성채 32");
         // 같은 적을 여러 번 치는 것은 10틱 넘게 (콤보 세 번 · 돌진 → 내려찍기 · 찍기 → 솟구침 · 쏟아짐 → 터짐 · 성가 · 종은 10틱 넘게)
@@ -857,12 +857,12 @@ public final class JobsTest {
                 && wu.name().equals("피의 창세록"), "warlock costs 0 (창세록 10%) · 15% · 50% · 25% · × 1.5 · 흡혈 5% 15초 (2026-12-26 — 전 10% · 사슬 30%) · 날개 12초 +60% (창세록 +100%)");
         check(near(wr.cd(), 12) && near(wc.cd(), 12) && near(ww.cd(), 30) && near(wh.cd(), wu.cd() / 2) && near(wu.cd(), 70) && !Jobs.stanceBudget(ww),
                 "warlock cd 12 · 12 · 30 · 35 (= 70 ÷ 2) · 70");
-        // 초당 피해 (직업 스킬 — dps() 는 dpsAdj 를 뺀 값): 2026-12-27 세인트 = 사제 칸 틀 × 1.2 × 사제 dpsAdj 2.5 = 3.0 · 워록 = 2.42 (사제 칸 틀이 0.851 → 2.039 로 커져
+        // 초당 피해 (직업 스킬 — dps() 는 dpsAdj 를 뺀 값): 2026-12-27 세인트 = 사제 칸 틀 × 3.15 (초월 잼 — 3.0 에서 0.918 → 목표 0.94) · 워록 = 2.42 (사제 칸 틀이 0.851 → 2.039 로 커져
         // 5.8 × 0.851 ÷ 2.039 — 워록의 직업 스킬 초당 피해 그대로) (2026-12-23 리메이크 — 마력 직업 · 다크 나이트보다 조금 세게: 사용자 "워록이 좀 더 쎄게")
-        check(near(Jobs.advanceDps(sa), 3.0) && near(Jobs.advanceDps(wk), 3.169) && near(dps(sa) / dps(pr), 3.0, 0.005) && near(dps(wk) / dps(pr), 3.169, 0.005)
-                && near(Jobs.advanceDps(sa) / Jobs.dpsAdj(pr), 1.2) && wk.trait().def().num("basic") == 0
+        check(near(Jobs.advanceDps(sa), 3.15) && near(Jobs.advanceDps(wk), 3.169) && near(dps(sa) / dps(pr), 3.15, 0.005) && near(dps(wk) / dps(pr), 3.169, 0.005)
+                && near(Jobs.dpsAdj(pr), 2.22) && wk.trait().def().num("basic") == 0
                 && near(wk.trait().def().numOr("price", 0), 0.2) && near(wk.trait().def().numOr("priceCap", 0), 0.75),
-                "saint × 3.0 (= 1.2 × 사제 2.5) · warlock × 3.169 (예전 5.8 × 0.851 ÷ 2.039 = 2.42 에 레인 28 — 다른 스킬 그대로 · 평타 없음) · 피의 대가 0.2 (75% 까지 — 2026-12-19 7판)");
+                "saint × 3.15 · priest dpsAdj 2.22 (초월 잼 — 사제 0.80 · 세인트 0.94) · warlock × 3.169 (예전 5.8 × 0.851 ÷ 2.039 = 2.42 에 레인 28 — 다른 스킬 그대로 · 평타 없음) · 피의 대가 0.2 (75% 까지 — 2026-12-19 7판)");
         // 7판: 두 직업의 피의 대가는 같은 값이고 최대 +15% (설명 글도 같은 수)
         check(near(wk.trait().def().numOr("price", 0) * wk.trait().def().numOr("priceCap", 0), 0.15)
                 && wk.trait().desc().contains("+0.2%") && wk.trait().desc().contains("최대 +15%")
