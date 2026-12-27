@@ -315,51 +315,65 @@ def priest_back(A, B):
 
 
 def priest_heal(A, B):
-    # 아래에서 펼친 손 · 그 위에 빛나는 십자 · 반짝임
-    hand = mask()
-    poly(hand, [(9.0, 31.0), (8.5, 24.0), (10.0, 21.5), (21.0, 21.5), (23.5, 24.0), (23.0, 31.0)])
-    for x, top in ((10.8, 15.5), (14.2, 14.2), (17.6, 14.6), (21.0, 16.4)):
-        line(hand, [(x, 22.5), (x, top)], 2.4)
-    line(hand, [(22.5, 26.0), (26.5, 22.0)], 2.4)
-    cr = cross(16.0, 8.0, 5.0, 3.0)
+    # 2026-12-27 홀리 스마이트: 하늘에서 내리꽂히는 굵은 빛기둥 (위가 넓은 빛) · 땅에 닿은 자리의 터짐 (빛 조각 · 땅의 고리) · 반짝임
+    pillar = mask()
+    poly(pillar, [(12.6, 0.0), (19.4, 0.0), (18.0, 24.0), (14.0, 24.0)])
+    core = mask()
+    poly(core, [(14.8, 0.0), (17.2, 0.0), (16.7, 24.0), (15.3, 24.0)])
+    ground = mask()
+    d = ImageDraw.Draw(ground)
+    d.ellipse([P(4.0, 23.0), P(28.0, 30.0)], outline=255, width=int(1.3 * SS))
+    burst = mask()
+    star(burst, 16.0, 25.0, 7.0, 0.16, 0)
+    shards = mask()
+    for x0, y0, x1, y1 in ((10.0, 22.0, 5.5, 17.5), (22.0, 22.0, 26.5, 17.5), (8.5, 26.0, 3.0, 25.0), (23.5, 26.0, 29.0, 25.0)):
+        line(shards, [(x0, y0), (x1, y1)], 1.2)
     sp = mask()
-    for x, y, r in ((6.0, 6.0, 1.8), (26.5, 9.5, 1.6), (25.0, 3.0, 1.2), (5.0, 14.0, 1.2)):
+    for x, y, r in ((5.0, 6.0, 1.6), (27.0, 8.0, 1.4), (24.0, 3.0, 1.1)):
         star(sp, x, y, r)
-    subject = stack(layer(hand, mix(A, WHITE, 0.35), mix(A, (190, 150, 110), 0.5), WHITE, mix(A, DARK, 0.45)), layer(cr, WHITE, mix(B, WHITE, 0.25)),
-                    layer(sp, WHITE, A))
-    return finish(subject, [glow(cr, B, 2.2, 1.0), glow(sp, A, 1.0, 0.8)], priest_back(A, B))
+    subject = stack(layer(ground, mix(B, WHITE, 0.3), B), layer(pillar, mix(A, WHITE, 0.45), A, WHITE, mix(A, DARK, 0.3), axis=(0.0, 1.0)),
+                    layer(core, WHITE, mix(A, WHITE, 0.6)), layer(shards, WHITE, A), layer(burst, WHITE, mix(A, WHITE, 0.3)), layer(sp, WHITE, A))
+    return finish(subject, [glow(pillar, A, 2.6, 1.0), glow(burst, A, 2.0, 1.0), glow(ground, B, 1.2, 0.7)], priest_back(A, B))
 
 
 def priest_step(A, B):
-    # 위오른쪽으로 미끄러지는 빛의 꺾쇠 셋 (뒤로 갈수록 흐림) · 끝의 작은 방패 빛 · 반짝임
-    chev = []
-    for k, (x, y) in enumerate(((7.0, 25.0), (13.5, 18.5), (20.0, 12.0))):
-        m = mask()
-        line(m, local(x, y, -45, [(-3.6, -3.2), (0.4, 0.0), (-3.6, 3.2)]), 2.2)
-        chev.append(m)
-    shield = kite(27.0, 5.5, 6.0, 8.0)
+    # 2026-12-27 세라핌 차지: 날개 여섯 (위 · 가운데 · 아래 — 양쪽) 을 편 빛 · 가운데 아래로 남은 빛 꼬리 (위로 날아감) · 반짝임
+    wings_up = lighter(wing(15.0, 12.0, -1, 11.0, 2.0), wing(17.0, 12.0, 1, 11.0, 2.0))
+    wings_mid = lighter(wing(14.5, 16.0, -1, 13.0, -3.0), wing(17.5, 16.0, 1, 13.0, -3.0))
+    wings_low = lighter(wing(15.0, 19.0, -1, 9.0, -8.5), wing(17.0, 19.0, 1, 9.0, -8.5))
+    lines = lighter(wing_lines(14.5, 16.0, -1, 13.0), wing_lines(17.5, 16.0, 1, 13.0))
+    trail = mask()
+    poly(trail, [(14.6, 17.0), (17.4, 17.0), (16.6, 31.0), (15.4, 31.0)])
+    body = mask()
+    disc(body, 16.0, 15.0, 2.6)
     sp = mask()
-    for x, y, r in ((4.0, 16.0, 1.4), (14.0, 28.5, 1.2), (28.5, 16.0, 1.5)):
+    for x, y, r in ((4.0, 28.0, 1.4), (28.0, 28.0, 1.4), (16.0, 3.0, 1.6)):
         star(sp, x, y, r)
-    subject = stack(layer(chev[0], mix(B, DARK, 0.25), mix(B, DARK, 0.45)), layer(chev[1], mix(B, WHITE, 0.25), B), layer(chev[2], WHITE, mix(B, WHITE, 0.4)),
-                    layer(shield, WHITE, A, WHITE, mix(A, DARK, 0.4)), layer(sp, WHITE, A))
-    return finish(subject, [glow(lighter(*chev), B, 1.6, 0.9), glow(shield, A, 1.4, 0.9)], priest_back(A, B))
+    subject = stack(layer(trail, mix(A, WHITE, 0.3), mix(B, DARK, 0.2)), layer(wings_low, mix(B, WHITE, 0.35), B, WHITE, mix(B, DARK, 0.4)),
+                    layer(wings_up, mix(A, WHITE, 0.4), A, WHITE, mix(A, DARK, 0.4)), layer(wings_mid, WHITE, mix(A, WHITE, 0.3), WHITE, mix(A, DARK, 0.35)),
+                    layer(lines, mix(A, DARK, 0.45), mix(A, DARK, 0.6)), layer(body, WHITE, mix(A, WHITE, 0.4)), layer(sp, WHITE, A))
+    return finish(subject, [glow(lighter(wings_up, wings_mid), A, 2.0, 1.0), glow(wings_low, B, 1.4, 0.8), glow(trail, A, 1.4, 0.8)], priest_back(A, B))
 
 
 def priest_hymn(A, B):
-    # 떠오르는 음표 셋 · 아래의 빛 고리 (타원)
-    ring_ = mask()
-    d = ImageDraw.Draw(ring_)
-    d.ellipse([P(3.0, 22.5), P(29.0, 30.5)], outline=255, width=int(1.3 * SS))
-    n1 = note_mask(8.0, 19.0, 0, 1.05)
-    n2 = note_mask(16.0, 14.5, 1, 1.0)
-    n3 = note_mask(23.5, 22.0, 0, 0.85)
+    # 2026-12-27 디바인 서클: 땅의 금빛 법진 (두 겹 타원 · 룬 점) · 하늘에서 내리꽂히는 빛의 창 셋 · 반짝임
+    rings = mask()
+    d = ImageDraw.Draw(rings)
+    d.ellipse([P(2.0, 20.0), P(30.0, 31.0)], outline=255, width=int(1.3 * SS))
+    d.ellipse([P(7.0, 22.5), P(25.0, 28.5)], outline=255, width=int(0.9 * SS))
+    dots = mask()
+    for i in range(8):
+        th = math.radians(i * 45)
+        disc(dots, 16.0 + math.cos(th) * 11.5, 25.5 + math.sin(th) * 4.6, 0.8)
+    spears = mask()
+    for x, top, bot in ((9.0, 3.0, 23.0), (16.0, 0.5, 25.5), (23.0, 4.0, 23.5)):
+        line(spears, [(x, top), (x, bot - 3.0)], 1.2)
+        poly(spears, [(x - 1.6, bot - 4.0), (x + 1.6, bot - 4.0), (x, bot + 0.5)])
     sp = mask()
-    for x, y, r in ((5.0, 6.0, 1.6), (28.0, 5.0, 1.4), (14.0, 26.5, 1.2)):
+    for x, y, r in ((4.0, 6.0, 1.5), (28.0, 10.0, 1.3), (27.0, 2.5, 1.0)):
         star(sp, x, y, r)
-    notes = lighter(n1, n2, n3)
-    subject = stack(layer(ring_, mix(B, WHITE, 0.3), B), layer(notes, WHITE, mix(A, WHITE, 0.2), WHITE, mix(B, DARK, 0.3)), layer(sp, WHITE, A))
-    return finish(subject, [glow(notes, B, 1.0, 0.3), glow(ring_, B, 1.2, 0.7)], priest_back(A, B))
+    subject = stack(layer(rings, mix(A, WHITE, 0.25), A), layer(dots, WHITE, A), layer(spears, WHITE, mix(A, WHITE, 0.4), WHITE, mix(A, DARK, 0.3)), layer(sp, WHITE, A))
+    return finish(subject, [glow(rings, A, 1.6, 0.9), glow(spears, A, 1.6, 1.0), glow(dots, B, 1.0, 0.8)], priest_back(A, B))
 
 
 def priest_stigma(A, B):
@@ -381,19 +395,31 @@ def priest_stigma(A, B):
 
 
 def priest_ult(A, B):
-    # 큰 종 (흔들림) · 양옆 소리 물결 · 위의 새벽빛 반짝임
-    body, lip, clap = bell_mask(16.0, 3.5, 16.0, 21.0, -10)
-    waves = mask()
-    for r, w in ((3.2, 1.1), (6.0, 1.0)):
-        crescent(waves, 6.5, 21.0, r, w, 140, 220, taper=False)
-        crescent(waves, 25.5, 21.0, r, w, -40, 40, taper=False)
+    # 2026-12-27 아크엔젤 디센트: 날개 여섯을 편 빛의 대천사 (머리 위 고리 · 흰 옷 · 오른손에 위로 든 빛의 창) · 아래로 내리는 빛 · 반짝임
+    w_up = lighter(wing(14.0, 13.0, -1, 12.5, 3.0), wing(18.0, 13.0, 1, 12.5, 3.0))
+    w_mid = lighter(wing(13.5, 15.5, -1, 14.0, -2.0), wing(18.5, 15.5, 1, 14.0, -2.0))
+    w_low = lighter(wing(14.0, 18.0, -1, 10.0, -7.0), wing(18.0, 18.0, 1, 10.0, -7.0))
+    robe = mask()
+    poly(robe, [(13.4, 13.0), (18.6, 13.0), (20.5, 27.0), (11.5, 27.0)])
+    head = mask()
+    disc(head, 16.0, 10.0, 2.4)
+    halo = mask()
+    d = ImageDraw.Draw(halo)
+    d.ellipse([P(12.4, 5.0), P(19.6, 7.4)], outline=255, width=int(0.9 * SS))
+    spear = mask()
+    line(spear, [(23.5, 30.0), (23.5, 4.0)], 1.0)
+    poly(spear, [(22.0, 5.0), (25.0, 5.0), (23.5, 0.5)])
+    light = mask()
+    poly(light, [(12.0, 27.0), (20.0, 27.0), (24.0, 32.0), (8.0, 32.0)])
     sp = mask()
-    for x, y, r in ((5.0, 6.0, 2.0), (27.0, 5.0, 1.6), (24.0, 13.0, 1.2), (8.0, 13.0, 1.2)):
+    for x, y, r in ((4.0, 4.0, 1.5), (28.5, 26.0, 1.3), (4.5, 28.0, 1.2)):
         star(sp, x, y, r)
-    subject = stack(layer(waves, WHITE, mix(A, WHITE, 0.3)), layer(sp, WHITE, A),
-                    layer(body, mix((255, 214, 110), WHITE, 0.2), (214, 150, 50), WHITE, (120, 80, 30), axis=(0.6, 0.8)), layer(lip, WHITE, (255, 230, 150)),
-                    layer(clap, (255, 230, 150), (160, 110, 40)))
-    return finish(subject, [glow(body, A, 2.4, 1.0), glow(waves, A, 1.2, 0.8)], priest_back(A, B))
+    subject = stack(layer(light, mix(A, WHITE, 0.5), mix(A, DARK, 0.1)), layer(w_low, mix(B, WHITE, 0.4), B, WHITE, mix(B, DARK, 0.4)),
+                    layer(w_up, WHITE, mix(A, WHITE, 0.3), WHITE, mix(A, DARK, 0.4)), layer(w_mid, WHITE, mix(A, WHITE, 0.5), WHITE, mix(A, DARK, 0.35)),
+                    layer(robe, WHITE, mix(A, WHITE, 0.55), WHITE, mix(A, DARK, 0.3)), layer(head, WHITE, mix(A, WHITE, 0.6)), layer(halo, WHITE, A),
+                    layer(spear, WHITE, A, WHITE, mix(A, DARK, 0.3)), layer(sp, WHITE, A))
+    return finish(subject, [glow(lighter(w_up, w_mid, w_low), A, 2.2, 1.0), glow(robe, A, 1.6, 0.9), glow(spear, A, 1.4, 1.0), glow(light, A, 2.0, 0.8)],
+                  priest_back(A, B))
 
 
 # ------------------------------------------------------------ 수호기사 (빛: 강철 파랑 → 흰빛)

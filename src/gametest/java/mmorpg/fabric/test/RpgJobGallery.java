@@ -63,8 +63,8 @@ public final class RpgJobGallery implements FabricClientGameTest {
      */
     /** 3인칭 사진을 앞 카메라로 찍는 스킬 (과녁 사이를 지나감) */
     private static final java.util.Set<String> FRONT_3P = java.util.Set.of("lancer_vault", "reaper_wraith", "priest_step");
-    /** 0.30.0 피해가 없는 스킬 (회복 · 보호막 · 성흔 — 써졌는지만 확인) */
-    private static final java.util.Set<String> NO_DAMAGE = java.util.Set.of("priest_heal", "priest_step", "priest_stigma", "saint_accord", "saint_veil");
+    /** 0.30.0 피해가 없는 스킬 (써졌는지만 확인) — 2026-12-27 사제 · 세인트 배틀 힐러로 모두 피해 (없음) */
+    private static final java.util.Set<String> NO_DAMAGE = java.util.Set.of();
     /** 순간 이동이 끝난 뒤 (4틱) 뒤로 돌아 찍는 스킬 — 잔영: 과녁 너머로 간 뒤 분신 · 끌려간 과녁을 1인칭 · 3인칭 뒤 카메라로 (앞 카메라는 몸이 분신을 가림) */
     private static final java.util.Set<String> TURN_AFTER = java.util.Set.of("assassin_shade");
 
@@ -145,12 +145,14 @@ public final class RpgJobGallery implements FabricClientGameTest {
         new Case(3, new int[] {4, 6, 16}, new int[] {6, 16}, 30, true),
         new Case(4, new int[] {8, 14, 22, 24, 32, 42, 52, 62, 66}, new int[] {16, 24, 52, 63}, 86, false),
     };
+    // 2026-12-27 사제 배틀 힐러: 홀리 스마이트 (6 기둥 → 16 터짐) · 세라핌 차지 (0 ~ 6 날아감 → 6 길이 터짐) · 디바인 서클 (10 ~ 80 창 → 90 빛 기둥) · 배틀 프레이어 (태세 →
+    // 평타 = 빛의 창 셋) · 아크엔젤 디센트 (0 ~ 18 대천사 강림 → 24 ~ 94 창 비 → 96 내리꽂기 → 106 폭발 → 112 흩어짐)
     private static final Case[] CASES_PR = {
-        new Case(0, new int[] {2, 8}, new int[] {3, 8}, 14, false),
-        new Case(1, new int[] {1, 3, 6, 12}, new int[] {2, 8}, 16, false),
-        new Case(2, new int[] {4, 20, 40, 60}, new int[] {10, 40}, 76, false),
-        new Case(3, new int[] {3, 10, 20}, new int[] {6, 20}, 24, false),
-        new Case(4, new int[] {6, 12, 16, 18, 32, 48, 52}, new int[] {16, 32, 50}, 60, false),
+        new Case(0, new int[] {3, 6, 9, 16, 20}, new int[] {6, 16}, 26, false),
+        new Case(1, new int[] {1, 3, 6, 10}, new int[] {2, 6}, 18, false),
+        new Case(2, new int[] {4, 10, 30, 60, 90, 94}, new int[] {10, 50, 90}, 100, false),
+        new Case(3, new int[] {4, 16}, new int[] {6, 16}, 24, true, false, 4),
+        new Case(4, new int[] {6, 14, 22, 34, 64, 96, 104, 108, 116}, new int[] {14, 34, 104, 108}, 124, false),
     };
     private static final Case[] CASES_GU = {
         new Case(0, new int[] {1, 3, 8}, new int[] {2, 8}, 14, false),
@@ -376,12 +378,14 @@ public final class RpgJobGallery implements FabricClientGameTest {
      * (녹아내림 → 10 · 20 · 30 · 40 웅덩이 → 40 솟구침) · 블러드 노바 (10 · 20 · 30 빨아들임 → 40 터짐) · 애시본 (태세 — 불기둥 셋) · 블러드 뱅큇 (10 · 30 · 50 고동 →
      * 62 잔치 → 70 건배 · 터짐)
      */
+    // 2026-12-27 세인트 배틀 힐러: 페탈 블레이드 (4 · 14 꽃잎 칼날) · 블로섬 블링크 (0 흩어짐 · 1 떠난 자리 꽃 → 6 다시 핌 → 10 닿은 자리 꽃) · 로즈 가든 (10 ~ 80 가시덩굴 →
+    // 90 정원이 핌) · 버터플라이 댄스 (태세 → 평타가 맞으면 나비) · 엘리시움 블룸 (20 ~ 90 꽃비 → 102 꽃씨 개화)
     private static final Case[] CASES_SA = {
-        new Case(0, new int[] {2, 6, 9, 12, 16}, new int[] {6, 12}, 24, false),
-        new Case(1, new int[] {1, 3, 4, 8, 14}, new int[] {3, 8}, 22, false),
-        new Case(2, new int[] {2, 8, 16, 24, 32, 40, 48, 52}, new int[] {8, 24, 40}, 60, false),
-        new Case(3, new int[] {4, 16}, new int[] {6, 16}, 24, true),
-        new Case(4, new int[] {4, 10, 20, 40, 60, 76, 80, 84, 92}, new int[] {20, 60, 80, 90}, 104, false),
+        new Case(0, new int[] {2, 4, 8, 14, 18}, new int[] {4, 14}, 24, false),
+        new Case(1, new int[] {1, 3, 6, 10, 14}, new int[] {3, 10}, 20, false),
+        new Case(2, new int[] {4, 10, 30, 60, 90, 94}, new int[] {10, 50, 90}, 100, false),
+        new Case(3, new int[] {4, 16}, new int[] {6, 16}, 24, true, false, 8),
+        new Case(4, new int[] {4, 12, 20, 40, 70, 98, 102, 106}, new int[] {20, 70, 102, 106}, 114, false),
     };
     /**
      * 2026-12-23 워록 리메이크: 생귄 레인 (0 ~ 8 등 뒤 창 부채 → 10 부터 10틱마다 꽂힘 — 앞 5초) · 크림슨 크로스 (0 ~ 6 양옆 피의 검 → 10 X 자 교차 → 17 부서짐) · 블러드

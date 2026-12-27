@@ -135,12 +135,14 @@ public final class JobTraits14 {
         // 2026-11-28 피의 대가 (워록 · 다크 나이트): 잃은 체력만큼 주는 피해 + · 2026-12-23 워록 블러드 윙 (가하는 피해 + amp)
         java.util.function.ToDoubleFunction<ServerPlayer> dm = mmorpg.fabric.RpgCombat.dealtMult;
         mmorpg.fabric.RpgCombat.dealtMult = p -> dm.applyAsDouble(p) * bloodPrice(p) * wingsMult(p);
-        // 2026-12-26 워록은 홀 평타 흡혈 없음 (trait scepterSteal 0 — 흡혈은 블러드 체인 · 피의 창세록만, 사용자 "… 특히 워록")
+        // 2026-12-26 워록은 홀 평타 흡혈 없음 (trait scepterSteal 0 — 흡혈은 블러드 체인 · 피의 창세록만, 사용자 "… 특히 워록") · 2026-12-27 사제 · 세인트도
+        // (홀 평타는 은총으로 아군을 살림 — PriestLine): 특성에 scepterSteal 이 있는 직업은 그 값
         java.util.function.ToDoubleFunction<ServerPlayer> ss = mmorpg.fabric.WeaponTraits.stealScale;
         mmorpg.fabric.WeaponTraits.stealScale = p -> {
-            Jobs.Job j = jobIf(p, WK);
-            return j == null ? ss.applyAsDouble(p) : trait(j, "scepterSteal", 1);
+            Jobs.Job j = JobSystem.job(p);
+            return j == null || j.trait() == null || !j.trait().def().has("scepterSteal") ? ss.applyAsDouble(p) : trait(j, "scepterSteal", 1);
         };
+        PriestLine.init(); // 2026-12-27 사제 · 세인트 배틀 힐러 (홀 빛 탄 · 은총 · 신앙 · 축복 · 꽃씨 · 나비) · 워록 평타 없음
         // 2026-12-23 피의 창세록: 모든 피해 흡혈 (평타 · 직업 스킬 · 룬 — 들어간 피해 × steal)
         DamageNumbers.HitHook hit = DamageNumbers.hitHook;
         DamageNumbers.hitHook = (a, v, d, c) -> {
@@ -180,6 +182,7 @@ public final class JobTraits14 {
         BONDS.values().removeIf(s -> s.equals(sp.getUUID()));
         BLOOM.remove(sp.getUUID());
         WarlockSkills.endAll(sp);
+        PriestLine.reset(sp);
     }
 
     static void forget(UUID id) {
@@ -188,6 +191,7 @@ public final class JobTraits14 {
         BONDS.remove(id);
         VEILS.remove(id);
         BLOOM.remove(id);
+        PriestLine.forget(id);
     }
 
     static void lifeEnded(UUID id) {
@@ -200,6 +204,7 @@ public final class JobTraits14 {
         BONDS.remove(id);
         VEILS.remove(id);
         BLOOM.remove(id);
+        PriestLine.lifeEnded(id);
     }
 
     static Vec3 chest(ServerPlayer p) {
@@ -386,7 +391,7 @@ public final class JobTraits14 {
         JobFx14.bloom(level, chest(p), 0.7, 4, 3, 0.5, false, JobFx.hide1p(p).with("vel", RuneKit.bodyVel(p)), PETAL, PETAL_CORE);
         JobFx14.bloom(level, V.add(p.getEyePosition(), p.getViewVector(1F), 2.4), 0.4, 4, 3, 0.5, false, JobFx.only1p(p), PETAL, PETAL_CORE);
         SkillFx.play(level, "block.amethyst_block.chime", p.position(), 1.8, 0.8);
-        Notify.notify(p, "§d§l에버블룸 §r§7— 쓰러지지 않았습니다", 30);
+        Notify.notify(p, "§d§l엘리시움 블룸 §r§7— 쓰러지지 않았습니다", 30);
     }
 
     // ------------------------------------------------------------ 피의 대가 (워록 · 다크 나이트 — 2026-11-28)
@@ -598,8 +603,9 @@ public final class JobTraits14 {
         return (int) Math.round(lostFrac(sp) * 100);
     }
 
-    /** 태세 연출 (JobTraits.stanceFx — 8틱마다): 소울본드 리본 · 블러드 윙 (WarlockSkills 의 날개가 그림) */
+    /** 태세 연출 (JobTraits.stanceFx — 8틱마다): 2026-12-27 배틀 프레이어 · 버터플라이 댄스 (PriestLine) · 블러드 윙 (WarlockSkills 의 날개가 그림) */
     static boolean stanceFx(ServerPlayer sp, Jobs.Job j, String stance) {
+        if (PriestLine.stanceFx(sp, j, stance)) return true;
         return BOND.equals(stance) || WINGS.equals(stance);
     }
 
@@ -609,6 +615,7 @@ public final class JobTraits14 {
             WarlockSkills.wingsEnded(sp);
             return;
         }
+        PriestLine.stanceEnded(sp, id); // 2026-12-27 배틀 프레이어 날개 · 버터플라이 댄스 나비
         if (!BOND.equals(id)) return;
         BONDS.values().removeIf(s -> s.equals(sp.getUUID()));
         State st = STATES.get(sp.getUUID());
@@ -617,6 +624,7 @@ public final class JobTraits14 {
 
     /** 4틱마다 (JobTraits.tick): 워록 — 핏빛 기운 · 게이지 (잃은 체력) · 피의 창세록 기운 (WarlockSkills.revelTick) */
     static void tick(ServerPlayer sp, Jobs.Job j, long now) {
+        if (PriestLine.line(j)) PriestLine.tick(sp, j, now);
         if (!WK.equals(j.id())) return;
         bloodAura(sp, j, now);
         State st = of(sp);

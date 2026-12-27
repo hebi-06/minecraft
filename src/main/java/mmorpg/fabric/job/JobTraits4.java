@@ -509,12 +509,13 @@ public final class JobTraits4 {
         return j != null && (j.id().equals("priest") || j.id().equals(JobTraits14.SA));
     }
 
-    /** 이번 시전의 위력 배율 (JobSystem): 사제 줄기의 공격 직업 스킬 (배율 합 &gt; 0) 이면 1 + per × 신앙 */
+    /**
+     * 이번 시전의 위력 배율 (JobSystem): 성기사 「심판의 힘」. 2026-12-27 사제 줄기의 신앙은 위력이 아니라 축복 (PriestLine — 가득 찬 채 쓴 공격 스킬의 은총이 아군 모두 ·
+     * 가하는 피해 +)
+     */
     static double castMult(ServerPlayer sp, Jobs.Job j, Jobs.Skill k) {
         if (j != null && "paladin".equals(j.id()) && k != null && k.total() > 0) return empowerReady(sp) ? 1 + trait(j, "empower", 0.2) : 1; // 2026-12-25 「심판의 힘」
-        if (!priestLine(j) || k == null || !(k.total() > 0)) return 1;
-        State st = STATES.get(sp.getUUID());
-        return st == null || st.faith <= 0 ? 1 : 1 + trait(j, "per", 0.1) * st.faith;
+        return 1;
     }
 
     /** 직업 스킬이 나감 (JobSystem): 사제 — 공격 스킬은 신앙을 모두 씀, 회복 · 보호막 스킬은 +1 (손에 작은 십자) */
@@ -529,22 +530,7 @@ public final class JobTraits4 {
             }
             return;
         }
-        if (!priestLine(j) || k == null) return;
-        State st = of(sp);
-        if (k.total() > 0) st.faith = 0;
-        else {
-            int max = j.trait() == null ? 5 : Math.max(1, j.trait().max());
-            if (st.faith < max) {
-                st.faith++;
-                RuneKit.Hand h = RuneKit.handOf(sp);
-                JobFx.healCross(sp.level(), V.up(h.hand(), 0.3), 0.14, j, 0.45, Opt.of("vel", V.add(RuneKit.bodyVel(sp), new Vec3(0, 0.8, 0))));
-                if (st.faith == max) {
-                    JobFx.eyeRing(sp, j, 2.4, 0.7, 0.4);
-                    SkillFx.play(sp.level(), "block.amethyst_block.chime", sp.position(), 1.4, 0.8);
-                }
-            }
-        }
-        JobTraits.sendGauge(sp, false);
+        // 2026-12-27 사제 줄기의 신앙은 PriestLine (직업 스킬이 적을 맞히면 시전마다 +1 · 가득 찬 채 쓴 공격 스킬이 축복으로 모두 씀)
     }
 
     /** 홀 흡혈이 넘침 (WeaponTraits.stealOverflow): 사제 — 둘레 overflowRadius 칸에서 체력 비율이 가장 낮은 아군 (나 제외) 에게 */
@@ -622,7 +608,7 @@ public final class JobTraits4 {
             JobFx.healCross(level, V.up(V.add(pl.getEyePosition(), pl.getViewVector(1F), 2.4), 0.2), 0.55, pr, 0.6, JobFx.only1p(pl));
         }
         SkillFx.play(level, "block.bell.use", c, 1.6, 0.8);
-        Notify.notify(pl, "§e§l새벽의 가호 §r§7— 쓰러지지 않았습니다", 30);
+        Notify.notify(pl, "§e§l대천사의 가호 §r§7— 쓰러지지 않았습니다", 30);
     }
 
     // ------------------------------------------------------------ 수호기사 「반격」

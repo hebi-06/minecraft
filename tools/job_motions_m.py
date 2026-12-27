@@ -8,7 +8,7 @@ import rune_motion_kit as K
 from job_motions_d import first, impacts
 from rune_motion_kit import (A_CHEST, A_PALM, A_PULL, A_SPREAD_DOWN, FP_CHAMBER, FP_CROSS, FP_DOWN, FP_JAB, FP_LOW, FP_PALM, FP_PALM_UP, FP_PUSH_OUT,
                              FP_SPREAD_UP, FPW_ACROSS, FPW_DOWN, FPW_FWD, FPW_LOW, FPW_SKY, FPW_SPREAD, FPW_UP, LEGS_FIGHT, LEGS_WIDE, RA_UPRIGHT, P, L, arm,
-                             bent, fpl, fpw, keyp, nudge, off_bare, use_skill)
+                             bent, fpl, fpw, keyp, nudge, off_bare, strike, use_skill)
 
 Motion = K.Motion
 
@@ -30,36 +30,11 @@ FPL_SINK = nudge(FP_LOW, (0.0, -0.45, 0.0))  # 왼팔도 화면 밖 아래
 
 # ------------------------------------------------------------ 세인트 (홀 — 금빛 · 연둣빛 꽃)
 
-# 하트 어코드 (효과: 0 ~ 6 발밑에 연꽃 두 겹 · 가슴으로 빛이 모임 → 6 아군들의 가슴을 빛줄기로 이어 체력 비율을 고르게 → 12 모두 회복 · 머리 위 꽃 · 땅의 빛 고리)
-ACC_GATHER = P(body=[10, 0, 0], head=[14, 0], ra=bent([0.15, -0.55, 0.75], 105, (-0.3, 1, 0.15)), la=L(A_CHEST), rl=[4, 0, 3], ll=[-4, 0, -3], rk=14, lk=14,
-               root=[-0.06, 0.0])  # 고개를 숙이고 홀을 가슴 앞에 세워 든 채 왼 주먹을 가슴에 얹음 (빛을 모음)
-ACC_OPEN = P(body=[-8, 0, 0], head=[-10, 0], ra=arm([0.85, 0.3, 0.35], 8, [0.45, 0.85, 0.2]), la=arm([-0.85, 0.3, 0.35], 8), **LEGS_WIDE)  # 두 팔을 옆으로 활짝
-ACC_PROCLAIM = P(body=[-12, 0, 0], head=[-26, 0], ra=arm([0.18, 0.97, 0.12], 4, [0.06, 1, 0.04]), la=L(A_CHEST), rl=[0, 0, 8], ll=[0, 0, -8], rk=4, lk=4,
-                 root=[0.04, 0.0])  # 발끝으로 서며 홀을 하늘로 곧게 치켜들고 왼 주먹은 가슴에
-m = Motion("saint_accord", 18, "하트 어코드 — 고개를 숙여 홀을 가슴 앞에 세우고 왼 주먹을 가슴에 얹어 빛을 모았다가, 두 팔을 옆으로 활짝 펼쳐 아군들의 가슴을 잇고, "
-           "발끝으로 서며 홀을 하늘로 곧게 치켜들어 넘치는 빛을 내림", fade=(0.03, 0.1))
-off_bare(m)
-keyp(m, 1.4, ACC_GATHER, "out3")
-keyp(m, 4.6, P(ACC_GATHER, body=[12, 0, 0], head=[18, 0], rk=18, lk=18, root=[-0.08, 0.0]))
-keyp(m, 6.0, ACC_OPEN, "out3")
-keyp(m, 9.6, P(ACC_OPEN, body=[-10, 0, 0], head=[-14, 0]))
-keyp(m, 12.0, ACC_PROCLAIM, "out3")
-keyp(m, 14.6, P(ACC_PROCLAIM, body=[-10, 0, 0], head=[-22, 0]))
-keyp(m, 17.6, READY_SA, "inout")
-fpw(m, 1.4, FPW_CHEST, "out3")
-fpw(m, 4.6, FPW_CHEST, dp=(0.0, -0.03, 0.03))
-fpw(m, 6.0, FPW_SPREAD, "out3")
-fpw(m, 9.6, FPW_SPREAD)
-fpw(m, 12.0, FPW_SKY, "out3")
-fpw(m, 14.6, FPW_SKY)
-fpw(m, 17.6, FPW_LOW)
-fpl(m, 1.4, FPL_HEART, "out3")
-fpl(m, 4.6, FPL_HEART)
-fpl(m, 6.0, FP_PUSH_OUT, "out3")
-fpl(m, 9.6, FP_PUSH_OUT)
-fpl(m, 12.0, FPL_HEART, "out3")
-fpl(m, 14.6, FPL_HEART)
-fpl(m, 17.0, FP_LOW)
+# 2026-12-27 페탈 블레이드 (효과: 4 · 14 에 꽃잎 초승달 칼날이 앞으로 — 홀을 두 번 휘두름)
+m = Motion("saint_accord", 20, "페탈 블레이드 — 홀을 오른쪽에서 왼쪽으로 크게 휘둘러 꽃잎 칼날을 날리고 (4), 되돌려 한 번 더 휘둘러 (14) 둘째 칼날을 날림", fade=(0.03, 0.1))
+strike(m, "slash_h", 1.0, 4.0)
+strike(m, "skill_slash", 10.5, 14.0)
+keyp(m, 19.4, READY_SA, "inout")
 use_skill(m, "saint_accord")
 
 # 페탈 베일 (효과: 0 ~ 3 홀 끝에서 꽃잎이 흘러 겨눈 아군 (없으면 나) 에게 → 4 꽃잎 보호막 · 빨라짐)

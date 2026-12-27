@@ -2921,41 +2921,52 @@ def sparkles(pts):
     return m
 
 
+def blossom_pts(m, cx, cy, r, rot=0.0):
+    """다섯 꽃잎 벚꽃 (가운데 cx, cy · 반지름 r)"""
+    for i in range(5):
+        petal(m, cx, cy, r, r * 0.95, -90 + rot + i * 72)
+    return m
+
+
 def saint_accord(A, B):
-    # 하트 어코드: 아래의 금빛 연꽃 (세 겹) 에서 피어난 큰 빛의 심장 · 양옆 아군의 작은 심장 둘과 빛줄기로 이어짐 (체력을 고르게 나눔) · 반짝임
-    back_p, side_p, mid_p = mask(), mask(), mask()
-    for ang in (-160, -20):
-        petal(back_p, 16.0, 30.5, 7.0, 3.4, ang)
-    for ang in (-128, -52):
-        petal(side_p, 16.0, 30.5, 8.0, 3.8, ang)
-    petal(mid_p, 16.0, 30.5, 9.0, 4.4, -90)
-    big = heart_mask(16.0, 13.0, 6.4)
-    small = lighter(heart_mask(5.0, 20.5, 2.9, -14), heart_mask(27.0, 20.5, 2.9, 14))
-    beams = mask()
-    line(beams, [(12.0, 16.0), (6.5, 19.5)], 1.1)
-    line(beams, [(20.0, 16.0), (25.5, 19.5)], 1.1)
-    sp = sparkles(((4.5, 6.0, 2.0), (27.5, 5.0, 1.7), (26.0, 28.0, 1.2), (6.0, 28.5, 1.2)))
-    subject = stack(layer(back_p, mix(A, (150, 110, 40), 0.35), mix(A, (90, 60, 20), 0.6)), layer(side_p, mix(A, WHITE, 0.1), mix(A, (150, 110, 40), 0.5), WHITE, None),
-                    layer(mid_p, WHITE, A, WHITE, None), layer(beams, WHITE, mix(A, WHITE, 0.4)),
-                    layer(small, mix(B, WHITE, 0.45), B, WHITE, mix(B, (0, 0, 0), 0.45)), layer(big, WHITE, A, WHITE, mix(A, (0, 0, 0), 0.45)), layer(sp, WHITE, A))
-    lotus = lighter(back_p, side_p, mid_p)
-    return finish(subject, [glow(big, A, 2.4, 1.0), glow(beams, A, 1.2, 0.9), glow(small, B, 1.4, 0.9), glow(lotus, A, 1.2, 0.6)], saint_back(A, B))
+    # 2026-12-27 페탈 블레이드: 오른쪽 위로 날아가는 꽃잎 초승달 칼날 둘 (벚꽃 띠 — 앞 칼날이 크고 밝음) · 뒤로 흩날리는 꽃잎 · 반짝임
+    blades = []
+    for cx, cy, r, w in ((10.0, 26.0, 13.0, 3.4), (8.0, 28.5, 22.0, 4.2)):
+        m = mask()
+        crescent(m, cx, cy, r, w, -80, 10)
+        blades.append(m)
+    blooms = mask()
+    for t in (0.15, 0.45, 0.75):
+        a = math.radians(-80 + 90 * t)
+        blossom_pts(blooms, 8.0 + math.cos(a) * 22.0, 28.5 + math.sin(a) * 22.0, 2.6, t * 40)
+    petals = mask()
+    petal(petals, 4.0, 10.0, 3.6, 2.2, -150)
+    petal(petals, 14.0, 4.0, 3.2, 2.0, -110)
+    petal(petals, 26.0, 30.0, 3.0, 1.9, 30)
+    sp = sparkles(((27.0, 4.5, 1.8), (4.0, 22.0, 1.2), (20.0, 14.0, 1.0)))
+    subject = stack(layer(blades[0], mix(PETAL_C, WHITE, 0.2), PETAL_LO), layer(blades[1], PETAL_HI, PETAL_C, WHITE, PETAL_LO, axis=(0.6, 0.8)),
+                    layer(blooms, WHITE, PETAL_C, WHITE, PETAL_LO), layer(petals, PETAL_HI, PETAL_C), layer(sp, WHITE, A))
+    return finish(subject, [glow(blades[1], PETAL_C, 2.0, 1.0), glow(blades[0], PETAL_C, 1.4, 0.8), glow(blooms, A, 1.2, 0.8)], saint_back(A, B))
+
 
 def saint_veil(A, B):
-    # 페탈 베일: 가운데 옅은 연둣빛 빛의 방패 (연 모양 — 아군을 감싼 보호막) · 그 둘레를 기울어진 고리로 감아 도는 분홍 꽃잎 여덟 (뒤 넷 · 앞 넷) · 반짝임
+    # 2026-12-27 블로섬 블링크: 왼쪽 아래 흩어지는 꽃 (꽃잎으로 부서짐) → 꽃잎 줄기 → 오른쪽 위에 다시 핀 큰 벚꽃 · 둘레의 옅은 보호막 고리 · 반짝임
     from job_skill_icons_four import kite
-    shield = kite(16.0, 16.0, 12.5, 17.0)
-    inner = kite(16.0, 15.2, 6.5, 9.0)
-    back_p, front_p = mask(), mask()
-    for i in range(8):
-        th = math.radians(i * 45 + 10)
-        x, y = 16.0 + math.cos(th) * 13.0, 16.5 + math.sin(th) * 5.2 - math.cos(th) * 3.0
-        tang = math.degrees(math.atan2(math.cos(th) * 5.2 + math.sin(th) * 3.0, -math.sin(th) * 13.0))
-        petal(front_p if math.sin(th) > 0 else back_p, x, y, 5.6, 2.9, tang)
-    sp = sparkles(((27.0, 4.5, 1.6), (5.0, 5.5, 1.3), (16.0, 2.5, 1.2), (28.0, 28.0, 1.1)))
-    subject = stack(layer(back_p, mix(PETAL_C, (90, 30, 60), 0.35), PETAL_LO), layer(shield, mix(B, WHITE, 0.5), mix(B, (20, 80, 40), 0.35), WHITE, mix(B, (0, 0, 0), 0.4)),
-                    layer(inner, WHITE, mix(B, WHITE, 0.6)), layer(front_p, PETAL_HI, PETAL_C, WHITE, PETAL_LO, axis=(0.6, 0.8)), layer(sp, WHITE, A))
-    return finish(subject, [glow(front_p, PETAL_C, 1.6, 1.0), glow(shield, B, 2.0, 0.9), glow(inner, B, 1.4, 0.8)], saint_back(A, B))
+    shield = kite(22.0, 11.0, 13.0, 16.0)
+    big = blossom_pts(mask(), 22.0, 11.0, 5.4, 10)
+    center = mask()
+    disc(center, 22.0, 11.0, 1.6)
+    broken = mask()
+    for i, (x, y) in enumerate(((5.0, 27.0), (8.0, 24.5), (10.5, 22.0), (13.0, 19.0), (15.5, 16.5))):
+        petal(broken, x, y, 3.4 - i * 0.2, 2.2, -40 + i * 25)
+    stream = mask()
+    line(stream, [(4.0, 29.0), (9.0, 25.0), (14.0, 19.5), (18.0, 15.0)], 0.7)
+    sp = sparkles(((28.5, 26.0, 1.6), (4.0, 5.0, 1.3), (28.0, 2.5, 1.1)))
+    subject = stack(layer(shield, mix(B, WHITE, 0.55), mix(B, (20, 80, 40), 0.35), None, mix(B, (0, 0, 0), 0.4)), layer(stream, mix(PETAL_C, WHITE, 0.4), PETAL_C),
+                    layer(broken, PETAL_HI, PETAL_C, None, PETAL_LO), layer(big, PETAL_HI, PETAL_C, WHITE, PETAL_LO, axis=(0.6, 0.8)), layer(center, WHITE, A),
+                    layer(sp, WHITE, A))
+    return finish(subject, [glow(big, PETAL_C, 2.0, 1.0), glow(shield, B, 1.6, 0.7), glow(broken, PETAL_C, 1.2, 0.8)], saint_back(A, B))
+
 
 def butterfly(cx, cy, s):
     """빛나는 나비 (앞모습 — 위 날개 둘 · 아래 날개 둘 · 몸 · 더듬이), s = 크기 (날개 끝까지 약 7s/7)"""
@@ -2976,23 +2987,32 @@ def butterfly(cx, cy, s):
 
 
 def saint_wing(A, B):
-    # 글리머윙: 오른쪽 위의 빛나는 나비 · 왼쪽 아래에서 적 (금빛) 과 아군 (연둣빛) 을 번갈아 튀어 오른 세 번의 빛 자국 · 튄 자리마다 반짝임
-    up, low, body, spots = butterfly(20.5, 12.0, 9.0)
-    path = mask()
-    hops = []
-    seq = [(2.5, 30.0), (7.5, 27.0), (12.0, 23.5), (16.5, 18.5)]
-    for (x0, y0), (x1, y1) in zip(seq, seq[1:]):
-        mx, my = (x0 + x1) / 2, min(y0, y1) - 3.2
-        arc = [((1 - t) ** 2 * x0 + 2 * (1 - t) * t * mx + t * t * x1, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * my + t * t * y1) for t in [i / 10 for i in range(11)]]
-        line(path, arc, 0.8)
-        hops.append((x1, y1))
-    foe_sp = sparkles(((7.5, 27.0, 2.2), (16.5, 18.5, 1.2)))
-    ally_sp = sparkles(((12.0, 23.5, 2.0), (2.5, 30.0, 1.2)))
-    glints = sparkles(((28.5, 26.0, 1.4), (5.0, 6.0, 1.5), (27.5, 29.5, 1.0)))
-    subject = stack(layer(path, mix(A, WHITE, 0.3), mix(B, WHITE, 0.2)), layer(foe_sp, WHITE, A), layer(ally_sp, WHITE, B), layer(glints, WHITE, A),
-                    layer(low, mix(PETAL_C, WHITE, 0.3), PETAL_C, WHITE, PETAL_LO), layer(up, WHITE, A, WHITE, mix(A, (120, 80, 20), 0.5), axis=(0.4, 1)),
-                    layer(spots, mix(B, WHITE, 0.5), B), layer(body, mix(A, (90, 60, 20), 0.5), mix(A, (40, 24, 8), 0.7)))
-    return finish(subject, [glow(lighter(up, low), A, 2.0, 1.0), glow(path, A, 1.0, 0.8), glow(lighter(foe_sp, ally_sp), B, 1.2, 0.9)], saint_back(A, B))
+    # 2026-12-27 로즈 가든: 땅의 장미 정원 (타원 고리) 에서 솟아 감기는 가시덩굴 둘 · 덩굴 끝과 고리 위의 장미 · 흩날리는 꽃잎
+    ring_ = mask()
+    d = ImageDraw.Draw(ring_)
+    d.ellipse([P(2.0, 21.0), P(30.0, 31.0)], outline=255, width=int(1.2 * SS))
+    vines = mask()
+    tips = []
+    for x0, h, bend, ph in ((8.5, 13.0, 2.6, 0.0), (16.0, 19.0, 3.2, 1.6), (23.5, 11.0, 2.6, 3.0)):
+        pts = [(x0 + bend * math.sin(t * 4.2 + ph) * (0.4 + t), 27.0 - t * h) for t in [i / 14 for i in range(15)]]
+        line(vines, pts, 1.2)
+        for k in range(2, 13, 3):
+            x, y = pts[k]
+            sx = 1 if k % 2 else -1
+            line(vines, [(x, y), (x + sx * 1.7, y - 1.0)], 0.55)
+        tips.append(pts[-1])
+    roses = mask()
+    for (x, y), r in zip(tips, (2.8, 4.0, 2.6)):
+        blossom_pts(roses, x, y, r, 18)
+    for x, y, r in ((4.0, 26.5, 1.8), (28.0, 26.5, 1.8)):
+        blossom_pts(roses, x, y, r, 30)
+    hearts = mask()
+    for (x, y), r in zip(tips, (1.0, 1.4, 0.9)):
+        disc(hearts, x, y, r)
+    sp = sparkles(((4.0, 6.0, 1.5), (28.0, 8.0, 1.3), (27.0, 15.0, 1.0)))
+    subject = stack(layer(ring_, mix(B, WHITE, 0.25), B), layer(vines, mix(B, (30, 90, 40), 0.4), mix(B, (10, 40, 20), 0.6), None, None),
+                    layer(roses, PETAL_HI, PETAL_C, WHITE, PETAL_LO, axis=(0.6, 0.8)), layer(hearts, mix(A, WHITE, 0.4), A), layer(sp, WHITE, A))
+    return finish(subject, [glow(roses, PETAL_C, 1.8, 1.0), glow(ring_, B, 1.4, 0.8), glow(vines, B, 1.0, 0.6)], saint_back(A, B))
 
 
 def lemniscate(cx, cy, a, steps=72):
@@ -3006,20 +3026,20 @@ def lemniscate(cx, cy, a, steps=72):
 
 
 def saint_bond(A, B):
-    # 소울본드: 두 심장 (나 — 금빛 · 아군 — 연둣빛) 을 ∞ 꼴로 감아 잇는 빛의 리본 · 가운데 매듭의 반짝임 · 둘레 꽃잎
-    ribbon = mask()
-    line(ribbon, lemniscate(16.0, 16.5, 14.0), 1.5)
-    h1 = heart_mask(8.6, 16.5, 4.4, -10)
-    h2 = heart_mask(23.4, 16.5, 4.4, 10)
-    knot = sparkles(((16.0, 16.5, 3.2),))
-    petals = mask()
-    petal(petals, 5.0, 5.0, 3.6, 2.2, -40)
-    petal(petals, 27.0, 28.0, 3.6, 2.2, 140)
-    petal(petals, 26.0, 5.5, 3.0, 1.9, -120)
-    sp = sparkles(((5.5, 28.0, 1.4), (16.0, 4.5, 1.2), (16.0, 28.5, 1.2)))
-    subject = stack(layer(petals, PETAL_HI, PETAL_C, None, PETAL_LO), layer(ribbon, WHITE, mix(A, WHITE, 0.35)), layer(h1, WHITE, A, WHITE, mix(A, (0, 0, 0), 0.45)),
-                    layer(h2, mix(B, WHITE, 0.45), B, WHITE, mix(B, (0, 0, 0), 0.45)), layer(knot, WHITE, A), layer(sp, WHITE, A))
-    return finish(subject, [glow(ribbon, A, 1.4, 1.0), glow(h1, A, 1.8, 0.9), glow(h2, B, 1.8, 0.9), glow(knot, A, 1.4, 1.0)], saint_back(A, B))
+    # 2026-12-27 버터플라이 댄스: 둥글게 맴도는 빛의 나비 셋 (금빛 큰 나비 · 꽃잎빛 둘) · 나비가 남긴 빛 고리 · 반짝임
+    orbit = mask()
+    d = ImageDraw.Draw(orbit)
+    d.ellipse([P(3.0, 7.0), P(29.0, 27.0)], outline=255, width=int(0.8 * SS))
+    up1, low1, body1, spots1 = butterfly(16.0, 7.5, 6.2)
+    up2, low2, body2, spots2 = butterfly(6.0, 21.0, 4.6)
+    up3, low3, body3, spots3 = butterfly(26.0, 22.0, 4.6)
+    sp = sparkles(((16.0, 17.0, 2.4), (28.0, 4.0, 1.3), (4.0, 4.5, 1.2), (16.0, 29.0, 1.1)))
+    subject = stack(layer(orbit, mix(A, WHITE, 0.3), mix(B, WHITE, 0.2)), layer(sp, WHITE, A),
+                    layer(lighter(low2, low3), mix(PETAL_C, WHITE, 0.3), PETAL_C, WHITE, PETAL_LO), layer(lighter(up2, up3), PETAL_HI, PETAL_C, WHITE, PETAL_LO),
+                    layer(lighter(body2, body3), mix(A, (90, 60, 20), 0.5), mix(A, (40, 24, 8), 0.7)),
+                    layer(low1, mix(B, WHITE, 0.3), B, WHITE, mix(B, (0, 0, 0), 0.4)), layer(up1, WHITE, A, WHITE, mix(A, (120, 80, 20), 0.5), axis=(0.4, 1)),
+                    layer(spots1, mix(B, WHITE, 0.5), B), layer(body1, mix(A, (90, 60, 20), 0.5), mix(A, (40, 24, 8), 0.7)))
+    return finish(subject, [glow(lighter(up1, low1), A, 2.0, 1.0), glow(lighter(up2, up3, low2, low3), PETAL_C, 1.6, 0.9), glow(orbit, A, 1.0, 0.7)], saint_back(A, B))
 
 
 def saint_ult(A, B):

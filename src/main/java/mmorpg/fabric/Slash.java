@@ -91,15 +91,27 @@ public final class Slash {
         if (mmorpg.fabric.mount.Riding.blocked(sp, "attack")) return; // 탈것에 탄 동안 참격 없음 (피해도 막힘)
         long now = Tasks.now();
         Long last = LAST.get(sp.getUUID());
+        Weapon held = RpgCombat.weaponOf(sp.getMainHandItem());
+        boolean ok = held != null && Combat.isMeleeWeapon(held) && RpgCombat.lackOf(sp, held).isEmpty();
+        // 2026-12-27 바뀐 평타 (job.PriestLine — 사제 · 세인트 홀 빛 탄 · 꽃잎 탄 / 워록 평타 없음): 참격 · 근접 범위 피해 없이 쏨 (몸 동작은 그대로) · 워록은 아무것도
+        int kind = ok ? RpgCombat.basicKindOf(sp, held) : RpgCombat.BASIC_MELEE;
+        LivingEntity aimed = primary instanceof LivingEntity le ? le : null;
         if (last != null && last == now) {
-            SwingArea.primary(sp, primary); // 같은 누름의 공격 패킷 (휘두르기 패킷이 먼저 옴)
+            if (kind != RpgCombat.BASIC_MELEE) RpgCombat.basicOverride.fire(sp, held, aimed); // 같은 누름의 공격 패킷: 쏠 대상을 눌러서 때린 몹으로
+            else SwingArea.primary(sp, primary); // 같은 누름의 공격 패킷 (휘두르기 패킷이 먼저 옴)
             return;
         }
         LAST.put(sp.getUUID(), now);
+        if (kind == RpgCombat.BASIC_NONE) {
+            RpgCombat.basicOverride.fire(sp, held, aimed);
+            return;
+        }
         // 0.38.0 동작: 이 평타의 연타 단계 (가로 → 세로 → 회전 …) — 둘레 사람들에게 몸 동작을 알리고 참격 방향을 맞춤
-        Weapon held = RpgCombat.weaponOf(sp.getMainHandItem());
-        boolean ok = held != null && Combat.isMeleeWeapon(held) && RpgCombat.lackOf(sp, held).isEmpty();
         MotionSystem.Swing m = MotionSystem.swung(sp, ok ? held : null);
+        if (kind == RpgCombat.BASIC_CAST) {
+            RpgCombat.basicOverride.fire(sp, held, aimed);
+            return;
+        }
         swing(sp, m);
         // 0.39.0 참격 범위 피해: 범위 안 다른 적에게 평타 한 번씩 (1틱 뒤)
         if (ok) SwingArea.begin(sp, held, m, primary);

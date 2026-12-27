@@ -2893,144 +2893,124 @@ public final class RpgJobAdvanceTests {
     }
 
     /**
-     * 세인트: 하트 어코드 (6 체력 비율을 고르게 — 많은 쪽은 바로 내려가고 적은 쪽은 12 에 오름 → 12 모두 12% · 신앙 +1) · 페탈 베일 (4 겨눈 아군 보호막 15% · 빠르기 ·
-     * 꽃잎 장막 — 깨지면 터짐 · 신앙 +1) · 글리머윙 (적 8 · 24 · 40 에 1.6 · 1.6 · 2.4 × 신앙, 아군 16 · 32 · 48 에 5%) · 소울본드 (이은 아군이 받는 피해 20% 를 내가 ·
-     * 회복 +40%) · 에버블룸 (정화 · 쓰러지지 않음 · 꽃잎 폭풍 4 × 3 + 꽃 12 × 신앙 → 80 깎인 체력을 되돌림 + 15% — 넘치면 보호막)
+     * 2026-12-27 세인트 배틀 힐러 — 꽃의 성녀 (사용자 "세인트랑 사제 1차 리메이크"): 홀 평타 = 꽃잎 탄 (평타 한 번 · 꽃씨 +1 · 은총 1%) · 페탈 블레이드 (2 × 2 · 꽃씨 +2 ·
+     * 은총 6% · 신앙 +1) · 블로섬 블링크 (7칸 · 떠난 자리 1.2 · 닿은 자리 아군 보호막 12%) · 꽃씨 다섯 → 개화 (위력 × 1.5 · 아군 3%) · 로즈 가든 (0.9 × 8 · 둔화 ·
+     * 끝에 남은 꽃씨 하나당 0.6) · 버터플라이 댄스 (맞으면 나비가 한 번 더 — 평타 50% · 꽃씨 +1) · 엘리시움 블룸 (정화 · 쓰러지지 않음 · 2.5 × 8 → 꽃씨 다섯 2.4 × 5 · 25%)
      */
     @GameTest(environment = ENV_ST, maxTicks = 700)
     public void saintSkills(GameTestHelper h) {
         floor(h);
         ServerPlayer sp = RpgJobTests.jobPlayer(h, "saint", Map.of("int", 50, "vit", 20), 50);
-        RpgJobTests.hold(sp, Weapons.weaponFrom("scepter", 0, "common"));
+        Weapon w = Weapons.weaponFrom("scepter", 0, "common");
+        RpgJobTests.hold(sp, w);
         Jobs.Job j = Jobs.job("saint");
         List<Husk> z = new ArrayList<>();
         ServerPlayer[] ally = {null};
         double[] mark = {0, 0, 0};
         List<RpgJobTests.Step> steps = new ArrayList<>();
-        // 하트 어코드: 나 100% · 앞 4칸 아군 30% → 6 평균 65% (나는 바로 65%) → 12 아군 65% · 모두 +12%
+        // 꽃잎 탄: 평타 한 번 · 꽃씨 +1 · 은총 1%
         steps.add(new RpgJobTests.Step(1, () -> {
             home(h, sp);
             RpgCombat.forceCrit = false;
-            ally[0] = RpgJobTests.allyAt(h, sp, 0, 4);
-            sp.setHealth(sp.getMaxHealth());
-            ally[0].setHealth(ally[0].getMaxHealth() * 0.3F);
-            h.assertTrue(JobSkills.press(sp, 0), "하트 어코드 cast");
-            h.assertTrue(JobTraits4.faith(sp) == 1, "heart accord → faith 1: " + JobTraits4.faith(sp));
-        }));
-        steps.add(new RpgJobTests.Step(8, () -> {
-            h.assertTrue(RpgJobTests.close(ratio(sp), 0.65, 0.015), "accord: the fuller one drops to the average at 6: " + ratio(sp));
-            h.assertTrue(RpgJobTests.close(ratio(ally[0]), 0.3, 0.015), "accord: the light is still flowing to the ally: " + ratio(ally[0]));
-        }));
-        steps.add(new RpgJobTests.Step(6, () -> {
-            h.assertTrue(RpgJobTests.close(ratio(sp), 0.77, 0.015) && RpgJobTests.close(ratio(ally[0]), 0.77, 0.015),
-                    "accord: both at the average + 12%: " + ratio(sp) + " / " + ratio(ally[0]));
-            // 페탈 베일: 앞 4칸의 아군 (겨눔) — 4 에 보호막 15% · 빠르기 · 꽃잎 장막
-            h.assertTrue(JobSkills.press(sp, 1), "페탈 베일 cast");
-            h.assertTrue(JobTraits4.faith(sp) == 2, "petal veil → faith 2: " + JobTraits4.faith(sp));
-        }));
-        steps.add(new RpgJobTests.Step(6, () -> {
-            h.assertTrue(RpgJobTests.close(RpgHealth.shieldOf(ally[0]), RpgHealth.maxOf(ally[0]) * 0.15, 1e-6), "veil shield 15%: " + RpgHealth.shieldOf(ally[0]));
-            h.assertTrue(ally[0].hasEffect(MobEffects.SPEED) && JobTraits14.veiled(ally[0]), "veil: speed · petals wrap the aimed ally");
-            h.assertTrue(RpgHealth.shieldOf(sp) == 0 && !JobTraits14.veiled(sp), "the aimed ally, not me");
-            // 장막이 깨짐 (보호막보다 큰 피해) → 꽃잎이 터지며 장막이 사라짐
-            z.add(dummy(h, 2.0, 4.0));
-            float hp = ally[0].getHealth();
-            ally[0].setHealth(RpgHealth.onLoss(ally[0], ally[0].damageSources().mobAttack(z.get(0)), hp, hp - (float) (RpgHealth.shieldOf(ally[0]) + 2)));
-            h.assertTrue(RpgHealth.shieldOf(ally[0]) <= 0.01, "the veil shield broke: " + RpgHealth.shieldOf(ally[0]));
-        }));
-        steps.add(new RpgJobTests.Step(4, () -> {
-            h.assertTrue(!JobTraits14.veiled(ally[0]), "a broken veil bursts (petals scatter)");
-            for (Husk x : z) x.discard();
-            z.clear();
-            // 글리머윙: 앞 3칸 과녁 → 체력 비율이 가장 낮은 아군 → 과녁 … (8틱마다 여섯 번) — 신앙 2 (+20%) 를 씀
-            home(h, sp);
-            z.add(dummy(h, 0, 3.0));
-            RpgJobTests.clearStrays(h, z.get(0));
-            RpgJobTests.moveAlly(ally[0], sp, -2.0, 3.0);
-            sp.setHealth(sp.getMaxHealth());
+            z.add(dummy(h, 0, 3));
+            ally[0] = RpgJobTests.allyAt(h, sp, 2, 0);
             ally[0].setHealth(ally[0].getMaxHealth() * 0.5F);
             mark[0] = ally[0].getHealth();
-            h.assertTrue(JobSkills.press(sp, 2), "글리머윙 cast");
-            h.assertTrue(JobTraits4.faith(sp) == 0, "an attack skill uses all faith: " + JobTraits4.faith(sp));
+            JobTraits4.setFaith(sp, 0);
+            sp.attack(z.get(0));
         }));
-        steps.add(new RpgJobTests.Step(9, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(2), 1.6) * 1.2;
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "글리머윙 첫 나비 (신앙 2) " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            // 2026-11-17 빛가루: 나비가 앉은 적은 5초 받는 피해 +5% (힐러 — 사용자 "받피 5%로 줄이고")
-            h.assertTrue(Math.abs(mmorpg.fabric.rune.RuneMarks.vulnMult(z.get(0)) - 1.05) < 1e-9, "light dust: taken +5% " + mmorpg.fabric.rune.RuneMarks.vulnMult(z.get(0)));
+        steps.add(new RpgJobTests.Step(8, () -> {
+            double want = RpgJobTests.basic(sp, w) * RpgCombat.basicMult.applyAsDouble(sp, w);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "petal bolt = one basic " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)) == 1, "seed 1: " + mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)));
+            h.assertTrue(RpgJobTests.close(ally[0].getHealth() - mark[0], RpgHealth.maxOf(ally[0]) * 0.01, 0.02), "basic grace 1%: " + (ally[0].getHealth() - mark[0]));
+            mark[1] = TestDummies.dealt(z.get(0));
+            ally[0].setHealth(ally[0].getMaxHealth() * 0.5F);
+            mark[0] = ally[0].getHealth();
+            h.assertTrue(JobSkills.press(sp, 0), "페탈 블레이드 cast");
+        }));
+        // 페탈 블레이드: 4 · 14 에 2 × 2 (꿰뚫음) · 꽃씨 +2 · 은총 6% (칼날마다 3%) · 신앙 +1
+        steps.add(new RpgJobTests.Step(24, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(0), 4.0);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)) - mark[1], want), "페탈 블레이드 " + (TestDummies.dealt(z.get(0)) - mark[1]) + " vs " + want);
             h.assertTrue(RpgJobTests.ruleNumber(h, z.get(0), j), "saint rule-colored number");
-        }));
-        steps.add(new RpgJobTests.Step(32, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(2), 1.6 + (1.6 + 2.4) * 1.05) * 1.2; // 둘째 · 셋째 나비는 빛가루 (+5%) 위에
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "글리머윙 (적에게 셋 — 1.6 · 1.6 · 2.4 · 빛가루) " + TestDummies.dealt(z.get(0)) + " vs " + want);
-        }));
-        steps.add(new RpgJobTests.Step(10, () -> {
-            double got = ally[0].getHealth() - mark[0];
-            h.assertTrue(RpgJobTests.close(got, RpgHealth.maxOf(ally[0]) * 0.15, RpgHealth.maxOf(ally[0]) * 0.02), "글리머윙 heals the ally 5% × 3: " + got);
-            // 소울본드: 앞 4칸 아군 (겨눔) 과 이어짐 — 그 아군이 받는 피해 20% 를 내가 · 신앙 +1
-            home(h, sp);
-            RpgJobTests.moveAlly(ally[0], sp, 0, 4);
-            sp.setHealth(sp.getMaxHealth());
-            ally[0].setHealth(ally[0].getMaxHealth());
-            h.assertTrue(JobSkills.press(sp, 3), "소울본드 cast");
-            h.assertTrue(JobTraits.stanceOn(sp, "saint_bond") && ally[0].getUUID().equals(JobTraits14.bondOf(sp)), "soul bond: stance · tied to the aimed ally");
-            h.assertTrue(JobTraits4.faith(sp) == 1, "soul bond → faith 1: " + JobTraits4.faith(sp));
-            float hs = sp.getHealth();
-            float ha = ally[0].getHealth();
-            ally[0].setHealth(RpgHealth.onLoss(ally[0], ally[0].damageSources().mobAttack(z.get(0)), ha, ha - 10F));
-            h.assertTrue(RpgJobTests.close(ha - ally[0].getHealth(), 8, 0.05) && RpgJobTests.close(hs - sp.getHealth(), 2, 0.05),
-                    "bond: the ally takes 8 and I take 2 — " + (ha - ally[0].getHealth()) + " / " + (hs - sp.getHealth()));
-            // 이어진 동안 직업 스킬 회복 +40%: 둘 다 40% (고르게 할 것 없음) → 하트 어코드 12% × 1.4
-            sp.setHealth(sp.getMaxHealth() * 0.4F);
-            ally[0].setHealth(ally[0].getMaxHealth() * 0.4F);
-            JobSkills.resetCooldowns(sp);
-            h.assertTrue(JobSkills.press(sp, 0), "하트 어코드 cast (bonded)");
+            h.assertTrue(mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)) == 3, "seeds 3: " + mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)));
+            h.assertTrue(RpgJobTests.close(ally[0].getHealth() - mark[0], RpgHealth.maxOf(ally[0]) * 0.06, 0.03), "blade grace 6%: " + (ally[0].getHealth() - mark[0]));
+            h.assertTrue(JobTraits4.faith(sp) == 1, "faith 1: " + JobTraits4.faith(sp));
+            // 블로섬 블링크: 앞으로 7칸 — 떠난 자리 꽃 (과녁 3칸 — 1.2 · 꽃씨 +1) · 닿은 자리 둘레 3칸 아군 보호막 12%
+            mark[1] = TestDummies.dealt(z.get(0));
+            RpgJobTests.moveAlly(ally[0], sp, 1, 7);
+            mark[2] = sp.position().z;
+            h.assertTrue(JobSkills.press(sp, 1), "블로섬 블링크 cast");
         }));
         steps.add(new RpgJobTests.Step(14, () -> {
-            h.assertTrue(RpgJobTests.close(ratio(sp), 0.568, 0.015) && RpgJobTests.close(ratio(ally[0]), 0.568, 0.015),
-                    "bonded heal +40% (12% → 16.8%): " + ratio(sp) + " / " + ratio(ally[0]));
-            JobSystem.setJob(sp, "saint");
-            h.assertTrue(!JobTraits.stanceOn(sp, "saint_bond") && JobTraits14.bondOf(sp) == null, "job reset ends the soul bond");
-            for (Husk x : z) x.discard();
-            z.clear();
-            // 에버블룸: 발밑 둘레 10칸 꽃밭 — 안의 아군 정화 · 쓰러지지 않음 · 깎인 체력을 적어 둠 → 20 · 40 · 60 꽃잎 폭풍 4 → 80 꽃 12 · 되돌림 + 15%
+            h.assertTrue(sp.position().z - mark[2] > 4.5, "blinked ahead: " + (sp.position().z - mark[2]));
+            h.assertTrue(RpgJobTests.close(RpgHealth.shieldOf(ally[0]), RpgHealth.maxOf(ally[0]) * 0.12, 1e-6), "arrival shield 12%: " + RpgHealth.shieldOf(ally[0]));
+            double want = RpgJobTests.expected(sp, j, j.skill(1), 1.2);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)) - mark[1], want), "departure flower 1.2 " + (TestDummies.dealt(z.get(0)) - mark[1]) + " vs " + want);
+            h.assertTrue(mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)) == 4, "seeds 4: " + mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)));
+            // 다섯째 꽃씨 (꽃잎 탄) → 개화: 위력 × 1.5 (마법) · 둘레 10칸 아군 3%
             home(h, sp);
-            z.add(dummy(h, 0, 3.0));
-            RpgJobTests.clearStrays(h, z.get(0));
-            RpgJobTests.moveAlly(ally[0], sp, -2.0, 1.0);
-            sp.setHealth(sp.getMaxHealth());
-            ally[0].setHealth(ally[0].getMaxHealth() * 0.6F);
-            ally[0].addEffect(new MobEffectInstance(MobEffects.POISON, 200, 0));
-            JobTraits4.setFaith(sp, 2);
+            RpgJobTests.moveAlly(ally[0], sp, 2, 0);
+            ally[0].setHealth(ally[0].getMaxHealth() * 0.5F);
+            mark[0] = ally[0].getHealth();
+            mark[1] = TestDummies.dealt(z.get(0));
+            sp.attack(z.get(0));
+        }));
+        steps.add(new RpgJobTests.Step(14, () -> {
+            double want = RpgJobTests.basic(sp, w) * RpgCombat.basicMult.applyAsDouble(sp, w) + RpgJobTests.raw(sp, j, 1.5);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)) - mark[1], want), "fifth seed blooms (basic + power × 1.5) " + (TestDummies.dealt(z.get(0)) - mark[1])
+                    + " vs " + want);
+            h.assertTrue(mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)) == 0, "seeds reset after the bloom");
+            h.assertTrue(ally[0].getHealth() - mark[0] >= RpgHealth.maxOf(ally[0]) * 0.04 - 0.02, "bloom 3% + basic grace 1%: " + (ally[0].getHealth() - mark[0]));
+            // 로즈 가든: 0.9 × 8 (다섯째에 꽃씨가 핌 — 위력 × 1.5) → 90 에 남은 꽃씨 셋 × 0.6 · 둔화
+            z.get(0).discard();
+            home(h, sp);
+            z.set(0, dummy(h, 0, 3));
             JobSkills.resetCooldowns(sp);
-            h.assertTrue(JobSkills.press(sp, 4), "에버블룸 cast");
-            h.assertTrue(!ally[0].hasEffect(MobEffects.POISON), "everbloom cleanses the ally");
-            h.assertTrue(JobTraits14.bloomOn(ally[0]) && JobTraits14.bloomOn(sp), "everbloom: undying on the ally and me");
+            h.assertTrue(JobSkills.press(sp, 2), "로즈 가든 cast");
         }));
-        // 25: 쓰러질 피해 → 체력 1 에서 버팀 (깎인 체력 = 그때 체력 − 1 을 적어 둠)
-        steps.add(new RpgJobTests.Step(25, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(4), 4) * 1.2;
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "에버블룸 첫 꽃잎 폭풍 (신앙 2) " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            float hp = ally[0].getHealth();
-            mark[1] = hp - 1;
-            float next = RpgHealth.onLoss(ally[0], ally[0].damageSources().magic(), hp, hp - 10000F);
-            ally[0].setHealth(next);
-            h.assertTrue(RpgJobTests.close(next, 1, 1e-6), "everbloom: a lethal hit leaves 1 HP (" + next + ")");
+        steps.add(new RpgJobTests.Step(14, () -> h.assertTrue(z.get(0).hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "garden thorns slow")));
+        steps.add(new RpgJobTests.Step(84, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(2), 7.2 + 0.6 * 3) + RpgJobTests.raw(sp, j, 1.5);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "로즈 가든 (0.9 × 8 + bloom + 3 seeds × 0.6) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)) == 0, "garden bloom takes the seeds");
+            // 버터플라이 댄스: 나비 셋 — 꽃잎 탄이 맞으면 쉬는 나비 하나가 그 적을 한 번 더 (평타 50% · 꽃씨 +1)
+            z.get(0).discard();
+            home(h, sp);
+            z.set(0, dummy(h, 0, 3));
+            JobSkills.resetCooldowns(sp);
+            h.assertTrue(JobSkills.press(sp, 3), "버터플라이 댄스 cast");
+            h.assertTrue(JobTraits.stanceOn(sp, "saint_bond") && mmorpg.fabric.job.PriestLine.restingFlies(sp) == 3, "dance: three butterflies rest");
+            sp.attack(z.get(0));
         }));
-        steps.add(new RpgJobTests.Step(53, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(4), 12) * 1.2;
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "에버블룸 꽃잎 폭풍 셋 " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            mark[2] = ally[0].getHealth();
+        steps.add(new RpgJobTests.Step(24, () -> {
+            double one = RpgJobTests.basic(sp, w) * RpgCombat.basicMult.applyAsDouble(sp, w);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), one * 1.5), "bolt + butterfly 50% " + TestDummies.dealt(z.get(0)) + " vs " + one * 1.5);
+            h.assertTrue(mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)) == 2, "bolt + butterfly seeds 2: " + mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)));
+            h.assertTrue(mmorpg.fabric.job.PriestLine.restingFlies(sp) == 2, "one butterfly is away: " + mmorpg.fabric.job.PriestLine.restingFlies(sp));
+            JobTraits.testEndStance(sp);
+            RpgCombat.forceCrit = null;
+            // 엘리시움 블룸: 정화 · 쓰러지지 않음 → 20 ~ 90 꽃비 2.5 × 8 (꽃씨가 피지 않고 다섯까지) → 102 꽃씨 다섯 × 2.4 · 아군 25%
+            z.get(0).discard();
+            home(h, sp);
+            z.set(0, dummy(h, 0, 3));
+            RpgJobTests.moveAlly(ally[0], sp, 2, 1);
+            ally[0].setHealth(ally[0].getMaxHealth() * 0.5F);
+            ally[0].addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 200, 0));
+            JobSkills.resetCooldowns(sp);
+            h.assertTrue(JobSkills.press(sp, 4), "엘리시움 블룸 cast");
+            h.assertTrue(!ally[0].hasEffect(net.minecraft.world.effect.MobEffects.POISON), "elysium cleanses");
+            h.assertTrue(JobTraits14.bloomOn(ally[0]) && JobTraits14.bloomOn(sp), "elysium: undying on the ally and me");
+            ally[0].setHealth(ally[0].getMaxHealth() * 0.5F);
+            mark[0] = ally[0].getHealth();
         }));
-        steps.add(new RpgJobTests.Step(4, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(4), 24) * 1.2;
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "에버블룸 " + TestDummies.dealt(z.get(0)) + " vs " + want);
-            double max = RpgHealth.maxOf(ally[0]);
-            double gain = ally[0].getHealth() - mark[2];
-            double back = Math.min(max - mark[2], mark[1] + max * 0.15);
-            h.assertTrue(RpgJobTests.close(gain, back, max * 0.02), "bloom rewinds the lost HP + 15%: " + gain + " vs " + back);
-            h.assertTrue(RpgJobTests.close(RpgHealth.shieldOf(sp), RpgHealth.maxOf(sp) * 0.15, RpgHealth.maxOf(sp) * 0.01),
-                    "overflowing light: my full-HP heal becomes a shield (15%): " + RpgHealth.shieldOf(sp));
+        steps.add(new RpgJobTests.Step(70, () -> h.assertTrue(mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)) == 5, "seeds gather to five without blooming: "
+                + mmorpg.fabric.job.PriestLine.seeds(sp, z.get(0)))));
+        steps.add(new RpgJobTests.Step(42, () -> {
+            double want = RpgJobTests.expected(sp, j, j.skill(4), 32);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "엘리시움 블룸 (2.5 × 8 + 2.4 × 5) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            h.assertTrue(ally[0].getHealth() - mark[0] >= RpgHealth.maxOf(ally[0]) * 0.25 - 0.01, "elysium heals ≥ 25%: " + (ally[0].getHealth() - mark[0]));
         }));
         RpgJobTests.chain(h, steps, 0, () -> {
             RpgCombat.forceCrit = null;
@@ -3046,7 +3026,7 @@ public final class RpgJobAdvanceTests {
     /**
      * 워록 (2026-12-23 리메이크 — 사용자 "진짜 하이리턴 하이 리스크로 할거고 본인 체력만 갈가 먹어"): 체력 소모 = 지금 체력의 몫 (최대 체력 20% 바닥 — 바닥이면 소모 없이
      * 나감) · 크림슨 크로스 (15% → 10 에 4 × 2) · 블러드 윙 (50% · 태세 — 가하는 피해 × 1.6) · 「피의 갈망」 (체력 10% 미만에 스킬 → 최대 체력 15% 회복 · 35초) ·
-     * 블러드 체인 (25% → 10 ~ 120 0.6 × 12 · 둔화 · 준 피해 5% 흡혈 — 1초에 최대 체력 3% 까지) · 생귄 레인 (소모 없음 → 10 ~ 200 0.5 × 2 씩 20번) · 피의 창세록 (24 에 24 → 흡혈 5% ·
+     * 블러드 체인 (25% → 10 ~ 120 0.6 × 12 · 둔화 · 준 피해 5% 흡혈 — 1초에 최대 체력 3% 까지) · 생귄 레인 (소모 없음 → 10 ~ 200 0.7 × 2 씩 20번 — 2026-12-27 평타 대신) · 피의 창세록 (24 에 24 → 흡혈 5% ·
      * 소모 × 1.5 · 크로스 두 번 교차 · 레인 지금 체력 10%) · 피의 대가 (잃은 체력 1%당 +0.2% · 최대 +15%)
      */
     @GameTest(environment = ENV_WK, maxTicks = 900)
@@ -3143,7 +3123,7 @@ public final class RpgJobAdvanceTests {
             double want = RpgJobTests.expected(sp, j, j.skill(3), 7.2);
             h.assertTrue(RpgJobTests.close(TestDummies.dealt(z.get(0)), want, want * 0.06), "블러드 체인 (0.6 × 12 — 흡혈로 피의 대가가 조금씩 바뀜) "
                     + TestDummies.dealt(z.get(0)) + " vs " + want);
-            // 생귄 레인: 체력 소모 없음 → 10 부터 10틱마다 두 발 (0.5 × 2) — 200 까지 40발 = 20
+            // 생귄 레인: 체력 소모 없음 → 10 부터 10틱마다 두 발 (0.7 × 2 — 2026-12-27 평타 대신 0.5 → 0.7) — 200 까지 40발 = 28
             home(h, sp);
             for (Husk x : z) x.discard();
             z.clear();
@@ -3156,12 +3136,12 @@ public final class RpgJobAdvanceTests {
             h.assertTrue(Math.abs(mark[0] - sp.getHealth()) < 1e-3, "rain: no HP cost");
         }));
         steps.add(new RpgJobTests.Step(12, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(0), 1.0);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "생귄 레인 first pair (0.5 × 2) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            double want = RpgJobTests.expected(sp, j, j.skill(0), 1.4);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "생귄 레인 first pair (0.7 × 2) " + TestDummies.dealt(z.get(0)) + " vs " + want);
         }));
         steps.add(new RpgJobTests.Step(192, () -> {
-            double want = RpgJobTests.expected(sp, j, j.skill(0), 20.0);
-            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "생귄 레인 (0.5 × 40) " + TestDummies.dealt(z.get(0)) + " vs " + want);
+            double want = RpgJobTests.expected(sp, j, j.skill(0), 28.0);
+            h.assertTrue(RpgJobTests.near(TestDummies.dealt(z.get(0)), want), "생귄 레인 (0.7 × 40) " + TestDummies.dealt(z.get(0)) + " vs " + want);
             // 피의 창세록: 소모 없음 → 24 에 둘레 7칸 24 → 15초 동안 흡혈 5% (1초에 최대 체력 3% 까지 — 2026-12-26) · 체력 소모 × 1.5
             home(h, sp);
             for (Husk x : z) x.discard();

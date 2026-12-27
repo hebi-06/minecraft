@@ -130,6 +130,11 @@ public class RpgMount extends BedrockMob implements PlayerRideableJumping {
         INPUTS.put(sp.getUUID(), in);
     }
 
+    /** 2026-12-27 이 사람의 마지막 움직임 입력 (없으면 null — 세라핌 차지 · 블로섬 블링크의 "누르는 쪽") */
+    public static Input lastInput(UUID id) {
+        return INPUTS.get(id);
+    }
+
     public static void forget(UUID id) {
         INPUTS.remove(id);
         DRIVE_FOR_TEST.remove(id);

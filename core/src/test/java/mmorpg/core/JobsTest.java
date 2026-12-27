@@ -846,10 +846,10 @@ public final class JobsTest {
                 "saint totals 4 (2 × 2) · 2.4 (1.2 × 2) · 7.2 (0.9 × 8) · 태세 · 32 (2.5 × 8 + 2.4 × 5)");
         // 2026-12-23 워록 리메이크 (사용자 "진짜 하이리턴 하이 리스크로 할거고 본인 체력만 갈가 먹어" · 차례 "스킬 1이 스킬 3으로 · 스킬 3을 스킬2로"): 부분 합 = 배율 합 —
         // 생귄 레인 0.5 × 40발 (창세록 60발) · 크림슨 크로스 4 × 2 · 블러드 윙 태세 (피해 없음) · 블러드 체인 0.6 × 12 · 피의 창세록 24
-        check(near(wr.num("spear", 0) * wr.num("spears", 0), wr.total()) && near(wr.total(), 24) && near(wr.num("spears", 0) / wr.num("pair", 0) * wr.num("ultPair", 0), 60)
+        check(near(wr.num("spear", 0) * wr.num("spears", 0), wr.total()) && near(wr.total(), 28) && near(wr.num("spears", 0) / wr.num("pair", 0) * wr.num("ultPair", 0), 60)
                 && near(wc.num("slash", 0) * 2, wc.total()) && near(wc.total(), 8) && ww.total() == 0 && near(wh.num("pulse", 0) * wh.num("pulses", 0), wh.total())
                 && near(wh.total(), 7.2) && near(wu.num("burst", 0), wu.total()) && near(wu.total(), 24),
-                "warlock totals 24 (0.6 × 40 — 창세록 60발 · 2026-12-27 평타 대신 0.5 → 0.6) · 8 (4 × 2) · 0 · 7.2 · 24");
+                "warlock totals 28 (0.7 × 40 — 창세록 60발 · 2026-12-27 평타 대신 0.5 → 0.7) · 8 (4 × 2) · 0 · 7.2 · 24");
         // 체력 소모 (지금 체력의 몫 — 최대 체력 20% 바닥): 크로스 15% · 날개 50% · 사슬 25% · 레인은 창세록 동안만 10% · 창세록 동안 × 1.5 (사용자 "비용을 더 크게")
         check(!wr.def().has("cost") && near(wr.num("ultCost", 0), 0.1) && near(wc.num("cost", 0), 0.15) && near(ww.num("cost", 0), 0.5) && near(wh.num("cost", 0), 0.25)
                 && near(wu.num("costUp", 0), 1.5) && near(wu.num("steal", 0), 0.05) && near(wu.num("dur", 0), 300) && near(ww.num("dur", 0), 240)
@@ -859,10 +859,10 @@ public final class JobsTest {
                 "warlock cd 12 · 12 · 30 · 35 (= 70 ÷ 2) · 70");
         // 초당 피해 (직업 스킬 — dps() 는 dpsAdj 를 뺀 값): 2026-12-27 세인트 = 사제 칸 틀 × 1.2 × 사제 dpsAdj 2.5 = 3.0 · 워록 = 2.42 (사제 칸 틀이 0.851 → 2.039 로 커져
         // 5.8 × 0.851 ÷ 2.039 — 워록의 직업 스킬 초당 피해 그대로) (2026-12-23 리메이크 — 마력 직업 · 다크 나이트보다 조금 세게: 사용자 "워록이 좀 더 쎄게")
-        check(near(Jobs.advanceDps(sa), 3.0) && near(Jobs.advanceDps(wk), 2.797) && near(dps(sa) / dps(pr), 3.0, 0.005) && near(dps(wk) / dps(pr), 2.797, 0.005)
+        check(near(Jobs.advanceDps(sa), 3.0) && near(Jobs.advanceDps(wk), 3.169) && near(dps(sa) / dps(pr), 3.0, 0.005) && near(dps(wk) / dps(pr), 3.169, 0.005)
                 && near(Jobs.advanceDps(sa) / Jobs.dpsAdj(pr), 1.2) && wk.trait().def().num("basic") == 0
                 && near(wk.trait().def().numOr("price", 0), 0.2) && near(wk.trait().def().numOr("priceCap", 0), 0.75),
-                "saint × 3.0 (= 1.2 × 사제 2.5) · warlock × 2.797 (예전 5.8 × 0.851 ÷ 2.039 = 2.42 에 레인 24 — 다른 스킬 그대로 · 평타 없음) · 피의 대가 0.2 (75% 까지 — 2026-12-19 7판)");
+                "saint × 3.0 (= 1.2 × 사제 2.5) · warlock × 3.169 (예전 5.8 × 0.851 ÷ 2.039 = 2.42 에 레인 28 — 다른 스킬 그대로 · 평타 없음) · 피의 대가 0.2 (75% 까지 — 2026-12-19 7판)");
         // 7판: 두 직업의 피의 대가는 같은 값이고 최대 +15% (설명 글도 같은 수)
         check(near(wk.trait().def().numOr("price", 0) * wk.trait().def().numOr("priceCap", 0), 0.15)
                 && wk.trait().desc().contains("+0.2%") && wk.trait().desc().contains("최대 +15%")

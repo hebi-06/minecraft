@@ -1386,6 +1386,171 @@ def job_shade_archer_anims():
     }
 
 
+# ================================================================== 빛의 대천사 (2026-12-27 — 사제 아크엔젤 디센트: 사용자 카드 "입체 모델"): 날개 여섯 (위 · 가운데 · 아래 —
+# 흰 깃 · 금빛 깃 끝) · 흰 옷 (금 테 · 앞섶의 금 줄 · 발 대신 빛) · 금빛 가슴판 · 어깨 갑주 · 긴 금발 · 금빛 눈 · 금 이마띠 · 머리 위 빛의 고리 (여덟 마디 — 돎) ·
+# 오른손에 빛의 창 (금 자루 · 빛나는 잎 창날). 키 약 3칸 (창끝 3.5칸 — 크기 1) · 앞 = −Z · 오른쪽 = −X. 스킬은 크기 3.5 로 세움 (job.PriestSkills.ult).
+# 동작: idle (떠 있음 · 날개가 천천히 · 고리가 돎) · descend (1초 — 접힌 날개를 활짝 펴며 커짐) · raise (0.5초 — 끝 자세를 지킴: 창을 머리 위로 치켜듦 — 창끝은 늘 위) ·
+# slam (0.6초 — 더 치켜들었다 0.5초에 앞 땅으로 내리꽂음 = PriestSkills.ANGEL_SLAM_AT 10틱) · vanish (0.6초 — 부풀었다 빛으로 작아지며 솟음)
+
+AG_ROBE = (252, 250, 244)
+AG_ROBE2 = (238, 234, 222)
+AG_GOLD = (240, 198, 92)
+AG_GOLD_DK = (186, 138, 52)
+AG_SKIN = (252, 236, 214)
+AG_HAIR = (255, 232, 160)
+AG_LIGHT = (255, 250, 222)
+AG_FEATHER = (252, 250, 244)
+AG_FEATHER2 = (232, 228, 216)
+AG_EYE = (255, 206, 96)
+# 날개 쌍: 이름 · 뿌리 높이 · 길이 · 펼친 각 (위로 — Z) · 뒤로 젖힘 (Y)
+AG_WINGS = (("U", 33.5, 32, 36.0, 20.0), ("M", 31.0, 38, 6.0, 12.0), ("D", 28.5, 26, -30.0, 18.0))
+
+
+def job_angel():
+    m = Model("job_angel", tex_w=128)
+    robe = Mat(AG_ROBE, "knit", noise=3, edge=0.95, glow=0.15, seed=1701, accent=(230, 224, 206))
+    robe2 = Mat(AG_ROBE2, "knit", noise=3, edge=0.93, glow=0.1, seed=1702, accent=(214, 208, 190))
+    gold = Mat(AG_GOLD, "metal", noise=4, edge=0.92, glow=0.5, seed=1703, accent=AG_GOLD_DK)
+    gold_dk = Mat(AG_GOLD_DK, "metal", noise=4, edge=0.9, seed=1704, accent=(140, 98, 34))
+    skin = Mat(AG_SKIN, "flat", noise=2, edge=0.96, glow=0.2, seed=1705)
+    hair = Mat(AG_HAIR, "knit", noise=6, edge=0.85, glow=0.25, seed=1706, accent=(236, 200, 120))
+    light = Mat(AG_LIGHT, "flat", noise=2, edge=1.0, glow=1.0, seed=1707)
+    feather = Mat(AG_FEATHER, "scales", noise=5, edge=0.86, glow=0.2, seed=1708, accent=(222, 218, 204))
+    feather2 = Mat(AG_FEATHER2, "scales", noise=5, edge=0.84, glow=0.15, seed=1709, accent=(206, 200, 186))
+    eyes = [("north", 1, 3, AG_EYE, 1.0), ("north", 2, 3, AG_LIGHT, 1.0), ("north", 4, 3, AG_LIGHT, 1.0), ("north", 5, 3, AG_EYE, 1.0),
+            ("north", 3, 5, (226, 188, 170))]
+    cross = [("north", 4, 1, AG_LIGHT, 1.0), ("north", 3, 2, AG_LIGHT, 1.0), ("north", 4, 2, AG_LIGHT, 1.0), ("north", 5, 2, AG_LIGHT, 1.0),
+             ("north", 4, 3, AG_LIGHT, 1.0), ("north", 4, 4, AG_LIGHT, 1.0)]
+
+    root = m.bone("root", [0, 0, 0])
+    body = m.bone("body", [0, 22, 0], "root")
+    # 옷자락 (아래가 넓음 — 발 대신 빛) · 금 테 · 앞섶의 금 줄
+    body.box([-6, 0, -3], [12, 2, 6], light)
+    body.box([-7, 2, -4], [14, 10, 8], robe)
+    body.box([-7, 2, -4], [14, 1, 8], gold.with_(seed=1710), inflate=0.15)
+    body.box([-6, 12, -3.5], [12, 10, 7], robe2)
+    body.box([-1, 2, -4.4], [2, 20, 1], gold.with_(seed=1711))
+    # 가슴 · 금빛 가슴판 (빛 십자) · 허리띠 · 어깨 갑주
+    body.box([-5, 22, -3], [10, 12, 6], robe.with_(seed=1712))
+    body.box([-4.5, 26, -3.6], [9, 7, 1], gold.with_(seed=1713), decals=cross)
+    body.box([-5.5, 22, -3.5], [11, 2, 7], gold.with_(seed=1714))
+    body.box([-8, 31, -3], [3, 3, 6], gold.with_(seed=1715), inflate=0.1)
+    body.box([5, 31, -3], [3, 3, 6], gold.with_(seed=1716), inflate=0.1)
+    # 머리: 얼굴 (금빛 눈) · 긴 금발 (뒤로 늘어짐) · 금 이마띠
+    head = m.bone("head", [0, 34, 0], "body")
+    head.box([-1.5, 34, -1.5], [3, 1, 3], skin.with_(seed=1717))
+    head.box([-3.5, 35, -3.5], [7, 7, 7], skin.with_(seed=1718), decals=eyes)
+    head.box([-4, 41, -3.9], [8, 2, 8], hair)
+    head.box([-4, 33, 1.5], [8, 9, 3], hair.with_(seed=1719))
+    head.box([-4.2, 35, -3.2], [1, 6, 5], hair.with_(seed=1720))
+    head.box([3.2, 35, -3.2], [1, 6, 5], hair.with_(seed=1721))
+    head.box([-4, 40, -4.2], [8, 1, 1], gold.with_(seed=1722, glow=0.8))
+    # 빛의 고리 (여덟 마디 — 뒤로 조금 기울어 돎)
+    halo = m.bone("halo", [0, 46, 1], "head", [-14, 0, 0])
+    for i in range(8):
+        seg = m.bone(f"halo{i}", [0, 46, 1], "halo", [0, i * 45, 0])
+        seg.box([-2, 45.5, 5.0], [4, 1, 1], light.with_(seed=1730 + i))
+    # 팔: 넓은 소매 (금 테) · 아래팔 · 손
+    for side, sx in (("R", -1), ("L", 1)):
+        ax = -9 if sx < 0 else 6
+        arm = m.bone("arm" + side, [6.5 * sx, 32, 0], "body")
+        arm.box([ax, 22, -2], [3, 10, 4], robe2.with_(seed=1740 + sx))
+        arm.box([ax, 22, -2], [3, 1, 4], gold.with_(seed=1742 + sx), inflate=0.12)
+        fa = m.bone("forearm" + side, [7.5 * sx, 23, 0], "arm" + side)
+        fx = -8.5 if sx < 0 else 6.5
+        fa.box([fx, 15, -1.5], [2, 8, 3], robe.with_(seed=1744 + sx))
+        fa.box([fx, 13, -1.5], [2, 2, 3], skin.with_(seed=1746 + sx))
+    # 빛의 창 (오른손 — 자루는 손을 지나 위아래로): 금 자루 · 금 고리 · 빛나는 잎 창날 · 창끝 · 밑동
+    sp = m.bone("spear", [-7.5, 14, 0], "forearmR")
+    sp.box([-8, -10, -0.5], [1, 55, 1], gold_dk)
+    for y in (4, 20, 36):
+        sp.box([-8.5, y, -1], [2, 1, 2], gold.with_(seed=1750 + y))
+    sp.box([-10, 45, -1.5], [5, 1, 3], gold.with_(seed=1755))
+    sp.box([-9, 46, -1], [3, 7, 2], light.with_(seed=1756))
+    sp.box([-8.5, 53, -0.5], [2, 3, 1], light.with_(seed=1757))
+    sp.box([-8.5, -12, -1], [2, 2, 2], gold.with_(seed=1758))
+    # 날개 여섯 (등 — 쌍마다 뿌리 · 길이 · 펼친 각): 속 깃 (짧고 넓음) · 가운데 깃 · 끝 깃 셋 (부채꼴 — 금빛 끝)
+    for name, ry, ln, up, back in AG_WINGS:
+        for side, sx in (("R", -1), ("L", 1)):
+            # 베드락 뼈 회전은 X 가 거울 (Z 양수 = +X 쪽 끝이 내려감 — 불사조 summon 과 같음): 위로 펴는 각은 −up × sx
+            w = m.bone(f"wing{name}{side}", [2 * sx, ry, 3], "body", [0, back * sx, -up * sx])
+            x0 = 2 if sx > 0 else -2 - ln
+            w.box([x0 if sx > 0 else -2 - int(ln * 0.5), ry - 4, 3], [int(ln * 0.5), 8, 1], feather2.with_(seed=1760 + int(ry) + sx))
+            w.box([2 + int(ln * 0.3) if sx > 0 else -2 - int(ln * 0.3) - int(ln * 0.45), ry - 5, 3.3], [int(ln * 0.45), 9, 1],
+                  feather.with_(seed=1770 + int(ry) + sx))
+            for q in range(4):
+                px0 = 2 + ln * 0.5
+                fb = m.bone(f"wing{name}{side}f{q}", [px0 * sx, ry, 3.6], f"wing{name}{side}", [0, 0, (4 + q * 12) * sx])
+                flen = int(ln * 0.62) - q * 3
+                xs = px0 if sx > 0 else -px0 - flen
+                fb.box([xs, ry - 1.5, 3.6], [flen, 3, 1], (feather if q % 2 == 0 else feather2).with_(seed=1780 + q + int(ry) + sx))
+                xt = px0 + flen - 3 if sx > 0 else -px0 - flen
+                fb.box([xt, ry - 1.5, 3.55], [3, 3, 1], gold.with_(seed=1790 + q + int(ry) + sx, glow=0.85))
+    return m
+
+
+AG_WING_BONES = [f"wing{n}{s}" for n, *_ in AG_WINGS for s in ("R", "L")]
+
+
+def _ag_flap(amp, speed, phase=0.0):
+    """날개 쌍마다 천천히 날갯짓 (Z — 오른쪽은 반대 부호): 위 쌍이 먼저"""
+    out = {}
+    for i, (name, *_rest) in enumerate(AG_WINGS):
+        e = f"math.sin({LT} * {speed} - {phase + i * 25}) * {amp * (1.0 - i * 0.2)}"
+        out[f"wing{name}L"] = {"rotation": [0, 0, e]}
+        out[f"wing{name}R"] = {"rotation": [0, 0, f"-({e})"]}
+    return out
+
+
+def _ag_wings(z_by_pair, times):
+    """날개 펼침 열쇠: z_by_pair = 쌍마다 [(틱 몫 → 위로 드는 각)] (양수 = 끝이 올라감 — 왼쪽 (+X) 은 Z 음수 · 오른쪽은 양수)"""
+    out = {}
+    for i, (name, *_rest) in enumerate(AG_WINGS):
+        out[f"wing{name}L"] = {"rotation": kf([(t, [0, 0, -z]) for t, z in zip(times, z_by_pair[i])])}
+        out[f"wing{name}R"] = {"rotation": kf([(t, [0, 0, z]) for t, z in zip(times, z_by_pair[i])])}
+    return out
+
+
+def job_angel_anims():
+    bob = f"math.sin({LT} * 90)"
+    idle = {"root": {"position": [0, f"{bob} * 1.0", 0]},
+            "body": {"rotation": [f"math.sin({LT} * 70) * 1.5", 0, f"math.sin({LT} * 55) * 1.2"]},
+            "head": {"rotation": [f"math.sin({LT} * 60) * 2", f"math.sin({LT} * 40) * 4", 0]},
+            "halo": {"rotation": [0, f"{LT} * 60", 0]}}
+    idle.update(_ag_flap(7, 110))
+    return {
+        "idle": {"loop": True, "bones": idle},
+        # 강림 (1초): 접힌 날개 (아래로 모음) 를 0.6초에 활짝 (조금 넘쳤다 돌아옴) · 작게서 커짐 · 고개를 들었다 내림
+        "descend": {"animation_length": 1.0, "bones": dict(_ag_wings([[-70, 12, 0], [-60, 10, 0], [-40, 8, 0]], [0, 0.6, 1.0]), **{
+            "root": {"scale": kf([(0, [0.7, 0.7, 0.7]), (0.6, [1.04, 1.04, 1.04]), (1.0, [1, 1, 1])])},
+            "head": {"rotation": kf([(0, [-20, 0, 0]), (0.6, [6, 0, 0]), (1.0, [0, 0, 0])])},
+            "armL": {"rotation": kf([(0, [0, 0, 0]), (0.6, [-30, 0, 40]), (1.0, [-10, 0, 20])])}})},
+        # 치켜듦 (0.5초 — 끝 자세를 지킴): 오른팔을 머리 위로 (−150) · 창은 반대로 돌려 창끝이 늘 위 · 왼손은 앞으로 펼침 · 날개를 더 폄
+        "raise": {"animation_length": 0.5, "bones": dict(_ag_wings([[0, 10], [0, 8], [0, 6]], [0, 0.5]), **{
+            "armR": {"rotation": kf([(0, [0, 0, 0]), (0.5, [-150, 0, -12])])},
+            "forearmR": {"rotation": kf([(0, [0, 0, 0]), (0.5, [-10, 0, 0])])},
+            "spear": {"rotation": kf([(0, [0, 0, 0]), (0.5, [160, 0, 12])])},
+            "armL": {"rotation": kf([(0, [0, 0, 0]), (0.5, [-60, 0, 35])])},
+            "head": {"rotation": kf([(0, [0, 0, 0]), (0.5, [-12, 0, 0])])}})},
+        # 내리꽂음 (0.6초 — 0.5초에 창끝이 앞 땅에 닿음): 더 치켜들어 (0.25) 앞 아래로 내리꽂음 · 몸 · 고개가 숙여짐 · 날개가 앞으로 덮침
+        "slam": {"animation_length": 0.6, "bones": dict(_ag_wings([[10, 24, -16, -12], [8, 20, -10, -8], [6, 14, -6, -4]], [0, 0.25, 0.5, 0.6]), **{
+            "armR": {"rotation": kf([(0, [-150, 0, -12]), (0.25, [-176, 0, -8]), (0.5, [-46, 0, -6]), (0.6, [-50, 0, -6])])},
+            "forearmR": {"rotation": kf([(0, [-10, 0, 0]), (0.25, [-14, 0, 0]), (0.5, [0, 0, 0]), (0.6, [0, 0, 0])])},
+            "spear": {"rotation": kf([(0, [160, 0, 12]), (0.25, [168, 0, 8]), (0.5, [172, 0, 4]), (0.6, [170, 0, 4])])},
+            "armL": {"rotation": kf([(0, [-60, 0, 35]), (0.25, [-80, 0, 40]), (0.5, [-30, 0, 20]), (0.6, [-30, 0, 20])])},
+            "body": {"rotation": kf([(0, [0, 0, 0]), (0.25, [-8, 0, 0]), (0.5, [16, 0, 0]), (0.6, [14, 0, 0])])},
+            "head": {"rotation": kf([(0, [-12, 0, 0]), (0.25, [-16, 0, 0]), (0.5, [10, 0, 0]), (0.6, [8, 0, 0])])}})},
+        # 흩어짐 (0.6초): 부풀었다 빛으로 작아지며 솟음 · 날개를 크게 한 번
+        "vanish": {"animation_length": 0.6, "bones": dict(_ag_wings([[0, 20, -30], [0, 16, -24], [0, 12, -18]], [0, 0.2, 0.6]), **{
+            "root": {"position": kf([(0, [0, 0, 0]), (0.6, [0, 12, 0])]), "scale": kf([(0, [1, 1, 1]), (0.18, [1.1, 1.1, 1.1]), (0.6, [0.04, 0.04, 0.04])])}})},
+    }
+
+
+R.MOBS["job_angel"] = (job_angel, job_angel_anims, dict(fam="job_angel", health=40, move=0.4, box=[1.0, 3.0], fly=True), "entity_emissive", ["idle"], None)
+R.PREVIEW_POSES["job_angel"] = ((["idle"], 0.0), (["descend"], 0.2), (["descend"], 0.6), (["idle", "raise"], 0.5), (["idle", "slam"], 0.25),
+                                (["idle", "slam"], 0.5), (["vanish"], 0.3))
+
+
 R.MOBS["job_shade_archer"] = (job_shade_archer, job_shade_archer_anims, dict(fam="job_shade_archer", health=40, move=0.4, box=[0.6, 1.8], fly=True),
                               "entity_alphablend", ["idle"], True)
 R.PREVIEW_POSES["job_shade_archer"] = ((["idle"], 0.0), (["idle", "aim"], 0.3), (["idle", "shoot"], 0.12), (["idle", "burst"], 0.08),
@@ -1418,7 +1583,7 @@ R.PREVIEW_POSES["job_tome"] = ((["idle"], 0.0), (["idle", "shut"], 0.0), (["idle
 R.MOBS["job_phoenix"] = (job_phoenix, job_phoenix_anims, dict(fam="job_phoenix", health=40, move=0.4, box=[1.6, 1.6], fly=True), "entity_emissive", ["idle"], None)
 R.PREVIEW_POSES["job_phoenix"] = ((["idle"], 0.0), (["idle", "fly"], 0.1), (["idle", "fly"], 0.3), (["idle", "glide"], 0.0), (["summon"], 0.5),
                                   (["idle", "dive"], 0.25), (["idle", "burst"], 0.12))
-JOB_MOBS = ("job_dragon", "job_bear", "job_reaper", "job_hand", "job_maw", "job_tome", "job_phoenix", "job_shade_archer")
+JOB_MOBS = ("job_dragon", "job_bear", "job_reaper", "job_hand", "job_maw", "job_tome", "job_phoenix", "job_shade_archer", "job_angel")
 
 
 def main():

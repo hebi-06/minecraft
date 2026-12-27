@@ -3639,7 +3639,7 @@ final class VanillaProbe {
             java.util.Map.entry("lancer", "20 22 24 30a3 66"),
             java.util.Map.entry("reaper", "22 34 16 24a3 90"),
             java.util.Map.entry("paladin", "34 28 34 30a3 86"), // 2026-12-25 새 스킬셋 (썬더 콤보 셋째 25 · 러시 내려찍기 14 · 솟구침 18 · 십자가 터짐 62)
-            java.util.Map.entry("priest", "14 16 76 24 60"),
+            java.util.Map.entry("priest", "26 18 100 24a8 124"), // 2026-12-27 배틀 힐러 (스마이트 터짐 16 · 차지 6 · 서클 기둥 90 · 프레이어 빛의 창 셋 · 대천사 폭발 106 → 흩어짐)
             java.util.Map.entry("guardian", "14 16 30 24a3 180"),
             java.util.Map.entry("swordmaster", "28 26 36 26a3 52"),
             java.util.Map.entry("bloodknight", "42 18 46 26a3 52"),
@@ -3659,7 +3659,7 @@ final class VanillaProbe {
             java.util.Map.entry("executioner", "30 24 34 26a3 80"),
             java.util.Map.entry("thunderlord", "28 24 40 24a3 66"),
             java.util.Map.entry("tyrant", "22 24 54 24a3 62"),
-            java.util.Map.entry("saint", "24 22 60 24a3 104"),
+            java.util.Map.entry("saint", "24 20 100 24a12 114"), // 2026-12-27 꽃의 성녀 (칼날 14 · 블링크 10 · 정원이 핌 90 · 나비 · 꽃씨 개화 102)
             java.util.Map.entry("warlock", "110 26 30a3 126 60"), // 2026-12-23 리메이크: 생귄 레인 (10초 중 앞 5초) · 크로스 · 블러드 윙 (태세 — 끝에 평타) · 체인 (120 까지) · 창세록 (왕관 → 24 터짐)
             java.util.Map.entry("yggwarden", "26 22 52 34 186"), // 2026-11-28 이그드라실 워든 (피닉스 가드 자리 — 포트리스 8초 · 무너짐 170 까지)
             java.util.Map.entry("darkknight", "28 22 52 30a3 74")); // 2026-12-26 명계불 집행관 (혼불 16 · 내려찍기 8 · 처형 38 · 단두대 46 → 기사가 흩어짐 66)
@@ -4520,6 +4520,8 @@ final class VanillaProbe {
             for (var e : byFar(sp, foes)) mmorpg.fabric.job.JobTraits4.setJudges(sp, e, 3);
         }
         if (id.equals("priest_hymn") || id.equals("priest_ult") || id.equals("saint_wing") || id.equals("saint_ult")) mmorpg.fabric.job.JobTraits4.setFaith(sp, 3);
+        // 2026-12-27 신앙 5 (축복 — 금빛 고리 · 아군 모두): 홀리 스마이트 · 페탈 블레이드 영상
+        if (id.equals("priest_heal") || id.equals("saint_accord")) mmorpg.fabric.job.JobTraits4.setFaith(sp, 5);
         if (id.equals("guardian_bash")) mmorpg.fabric.job.JobTraits4.setCounter(sp, 30);
         if (id.equals("swordmaster_draw")) mmorpg.fabric.job.JobTraits.setStacks(sp, 3);
         if (id.equals("swordmaster_echo")) mmorpg.fabric.job.JobTraits.setStacks(sp, 8);

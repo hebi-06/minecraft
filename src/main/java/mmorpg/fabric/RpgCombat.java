@@ -260,6 +260,48 @@ public final class RpgCombat {
     /** 0.51.0 근접 무기를 휘두름 (허공 포함 — Slash.once, 들 수 있는 근접 무기만): 워로드 곰의 화신의 발톱 세 줄 */
     public static java.util.function.BiConsumer<ServerPlayer, Weapon> swingHook = (p, w) -> {};
 
+    /** {@link #basicOverride} 의 답: 그대로 (근접 평타) · 대신 쏨 (몸 동작은 하고 참격 · 근접 피해 없음) · 삼킴 (아무것도 없음) */
+    public static final int BASIC_MELEE = 0;
+    public static final int BASIC_CAST = 1;
+    public static final int BASIC_NONE = 2;
+
+    /**
+     * 2026-12-27 근접 무기 평타를 바꾸는 직업 (사용자 "사제랑 각성 둘다 마력챔 … 평타는 중거리" · "워록 평타는 없애고"): 이 사람이 이 근접 무기를 들었을 때 평타가
+     * 무엇인지 ({@link #BASIC_MELEE} · {@link #BASIC_CAST} · {@link #BASIC_NONE} — 쏘지 않고 묻기만, job.PriestLine)
+     */
+    public static java.util.function.ToIntBiFunction<ServerPlayer, Weapon> basicKind = (p, w) -> BASIC_MELEE;
+
+    /**
+     * 2026-12-27 바뀐 평타를 냄 (Slash.once — 휘두른 틱, 평타 사이는 Slash.admit 그대로): BASIC_CAST 면 쏘고 (primary = 눌러서 때린 몹 · 없으면 조준) true
+     */
+    public static BasicCast basicOverride = (sp, w, primary) -> false;
+
+    @FunctionalInterface
+    public interface BasicCast {
+        boolean fire(ServerPlayer sp, Weapon w, LivingEntity primary);
+    }
+
+    /** {@link #basicKind} 를 안전하게 (오류면 그대로) */
+    public static int basicKindOf(ServerPlayer sp, Weapon w) {
+        if (sp == null || w == null) return BASIC_MELEE;
+        try {
+            return basicKind.applyAsInt(sp, w);
+        } catch (RuntimeException e) {
+            Mmorpg.LOG.warn("[mmorpg] basic kind", e);
+            return BASIC_MELEE;
+        }
+    }
+
+    /**
+     * 2026-12-27 쏜 평타 (사제 · 세인트의 홀 빛 탄 · 꽃잎 탄 — job.PriestLine) 가 닿음: 평타 한 번 × ratio (평타 공식 · 치명타 · 더한 몫 · 숫자 · 맞힘 훅 — 활 · 완드의
+     * 명중과 같은 길, 홀은 마법 피해), 근접 평타처럼 몹의 연속 피해 막기 시간 없이. 들어간 뒤의 일 (은총 · 꽃씨) 은 맞힘 훅 (addWeaponHitHook) 이 함
+     */
+    public static void castHit(ServerPlayer sp, LivingEntity target, Weapon w, double ratio) {
+        if (sp == null || target == null || w == null || target.isRemoved() || !target.isAlive()) return;
+        target.damageCooldownTime = 0;
+        rangedHit(sp, target, w, null, ratio);
+    }
+
     /**
      * 0.20.0 맞는 쪽 배율 (심연의 낙인이 넣음 — 1 = 그대로): 플레이어가 준 피해가 이 생명체에 들어갈 때 한 번 곱함 — 바닐라 경로는
      * LivingEntity.hurtServer 앞 (mixin), 보스 엔진은 Bosses.absorb. 공격 쪽 배율 (dealtMult — 세계수의 가호) 과는 곱
@@ -643,6 +685,8 @@ public final class RpgCombat {
             Notify.warn(sp, reqText(sp, w));
             return true;
         }
+        // 2026-12-27 바뀐 평타 (사제 · 세인트 = 홀 빛 탄 — Slash.once 가 이미 쏨 · 워록 = 평타 없음): 바닐라 근접 공격 없음
+        if (basicKindOf(sp, w) != BASIC_MELEE) return true;
         if (w.type().equals("shield")) LAST_BASH.put(sp.getUUID(), Tasks.now());
         // 0.39.0 매번 온전한 피해: 몹의 연속 피해 막기 시간 (10틱 안 두 번째 피해는 차이만) 을 평타에는 없앰 — 평타 사이는 MOTION.interval 로 정함
         if (target instanceof LivingEntity le) le.damageCooldownTime = 0;
