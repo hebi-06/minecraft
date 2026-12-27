@@ -130,7 +130,8 @@ public final class VanillaCosmetics {
     /**
      * 2026-12-27 사람의 몸 방향 · 걸음 — 클라이언트의 LivingEntity.tick · tickHeadTurn 과 같은 셈을 서버 틱마다 (등 장식이 따라감): 서버의 yBodyRot · walkAnimation 은
      * 사람에게 맞지 않음 (서버는 연결 틱에서 지난 자리를 지금 자리로 맞춘 뒤 몸을 셈 → 움직이는 쪽으로 돌지 않고 고개에서 50° 안에만 끌려감 — 첫 3인칭 사진 CI 52085837183
-     * 에서 내 날개가 몸과 비스듬히 돌아 있었음). 움직이면 움직이는 쪽 (뒤로 걸으면 그 반대) · 휘두르면 고개 쪽으로 틱마다 0.3 · 고개에서 50° 넘게 벌어지지 않음. 클라이언트처럼
+     * 에서 내 날개가 몸과 비스듬히 돌아 있었음). 움직이면 움직이는 쪽 (뒤로 걸으면 그 반대) 으로 틱마다 0.3 · 고개에서 50° 넘게 벌어지지 않음 (휘두를 때 고개 쪽으로 도는 것은 뺌 — 서버가
+     * 휘두름을 알 길이 마땅치 않음). 클라이언트처럼
      * 접속 · 되살아남 · 차원 바뀜 (클라이언트가 사람을 새로 만듦) 에서 0 부터, 순간이동 (틱에 2칸 넘게) 은 움직임으로 치지 않음 — 서 있는 동안의 몸 (고개와 50° 안의 어디) 까지
      * 클라이언트와 같게
      */
@@ -163,7 +164,6 @@ public final class VanillaCosmetics {
             target = (float) Math.toDegrees(Math.atan2(-dx, dz));
             if (Math.abs(Mth.wrapDegrees(target - look)) > 95F) target += 180F; // 뒤로 걸으면 몸은 앞
         }
-        if (sp.getAttackAnim(0F) > 0F) target = look; // 휘두르면 고개 쪽
         b.yaw += Mth.wrapDegrees(target - b.yaw) * 0.3F;
         float gap = Mth.wrapDegrees(look - b.yaw);
         if (gap > 50F) b.yaw += gap - 50F;

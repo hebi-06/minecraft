@@ -213,6 +213,7 @@ public final class RpgCosmeticTests {
                     int mb = m & 255;
                     boolean alphaMark = ma == 254 || (ma < 254 && (ma & 7) == 1);
                     h.assertTrue(alphaMark && (mr & 7) == 3 && (mg & 7) == 4 && (mb & 7) == 5, "marked " + Integer.toHexString(c) + " -> " + Integer.toHexString(m));
+                    h.assertTrue(mmorpg.fabric.vanilla.SelfRig.isMarked(m), "isMarked " + Integer.toHexString(m));
                     // 가장 가까운 값 — 끝 (0 · 255 곁) 에서만 5 (예: 파랑 0 → 5)
                     h.assertTrue(ma > 0 && Math.abs(ma - a) <= 4 && Math.abs(mr - r) <= 5 && Math.abs(mg - g) <= 5 && Math.abs(mb - b) <= 5,
                             "close " + Integer.toHexString(c) + " -> " + Integer.toHexString(m));
@@ -220,8 +221,56 @@ public final class RpgCosmeticTests {
             }
         }
         h.assertTrue(mmorpg.fabric.vanilla.SelfRig.markPixel(0x00123456) == 0x00123456, "transparent texel untouched");
+        // 표시가 아닌 칸: 알파 255 · 알파 0 · 알파 아래 비트 다름 · 색 비트 하나 다름
+        for (int c : new int[] {0xFF0B0C0D, 0x000B0C0D, 0x800B0C0D, 0xFE0B0C0C, 0xF90A0C0D}) {
+            h.assertTrue(!mmorpg.fabric.vanilla.SelfRig.isMarked(c), "not marked " + Integer.toHexString(c));
+        }
+        h.assertTrue(mmorpg.fabric.vanilla.SelfRig.isMarked(0xFE0B0C0D) && mmorpg.fabric.vanilla.SelfRig.isMarked(0x810B0C0D), "marked samples");
         Set<String> worn = mmorpg.fabric.vfx.Vfx.wornModels();
         h.assertTrue(worn.contains("rpg:vfx/blood_wing") && worn.stream().anyMatch(x -> x.startsWith("rpg:vfx/shard_crown")), "worn models " + worn);
+        h.succeed();
+    }
+
+    /**
+     * 2026-12-27 우리 아이템 그림에 우연히 내 화면 표시와 같은 칸이 없음: 있으면 손에 든 아이템 (1인칭 — 카메라 3.2칸 안) 에서 그 칸이 빠져 보임 (리소스 팩 셰이더
+     * item.fsh 가 버림). 실패하면 python3 tools/self_mark_guard.py 로 고침 (그 칸의 파랑을 하나 내림)
+     */
+    @GameTest(environment = ENV, maxTicks = 20)
+    public void noAccidentalSelfMarks(GameTestHelper h) {
+        List<String> bad = new java.util.ArrayList<>();
+        int files = 0;
+        var mod = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(mmorpg.fabric.Mmorpg.MOD_ID).orElseThrow();
+        for (java.nio.file.Path root : mod.getRootPaths()) {
+            for (String sub : new String[] {"assets/rpg/textures/item", "assets/rpg/textures/block"}) {
+                java.nio.file.Path dir = root.resolve(sub);
+                if (!java.nio.file.Files.isDirectory(dir)) continue;
+                List<java.nio.file.Path> pngs;
+                try (java.util.stream.Stream<java.nio.file.Path> st = java.nio.file.Files.walk(dir)) {
+                    pngs = st.filter(x -> x.toString().endsWith(".png") && !x.toString().contains("/self/")).toList();
+                } catch (java.io.IOException e) {
+                    h.assertTrue(false, "list " + dir + ": " + e);
+                    return;
+                }
+                for (java.nio.file.Path p : pngs) {
+                    java.awt.image.BufferedImage img;
+                    try (java.io.InputStream in = java.nio.file.Files.newInputStream(p)) {
+                        img = javax.imageio.ImageIO.read(in);
+                    } catch (java.io.IOException e) {
+                        h.assertTrue(false, "read " + p + ": " + e);
+                        return;
+                    }
+                    if (img == null) continue;
+                    files++;
+                    int n = 0;
+                    for (int y = 0; y < img.getHeight(); y++) {
+                        for (int x = 0; x < img.getWidth(); x++) if (mmorpg.fabric.vanilla.SelfRig.isMarked(img.getRGB(x, y))) n++;
+                    }
+                    if (n > 0) bad.add(dir.relativize(p) + " " + n);
+                }
+            }
+        }
+        h.assertTrue(files > 1000, "item textures read " + files);
+        h.assertTrue(bad.isEmpty(), "accidental self marks (python3 tools/self_mark_guard.py): " + bad);
         h.succeed();
     }
 

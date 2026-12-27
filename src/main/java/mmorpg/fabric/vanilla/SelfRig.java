@@ -230,6 +230,13 @@ public final class SelfRig {
         return na << 24 | r << 16 | g << 8 | b;
     }
 
+    /** 2026-12-27 이 칸 (ARGB) 이 내 화면 표시인지 — item.fsh 의 rpgSelfNear 와 같은 셈 (카메라 3.2칸 안이면 셰이더가 버림) */
+    public static boolean isMarked(int c) {
+        int a = c >>> 24;
+        boolean alphaMark = a == 254 || (a > 0 && a < 254 && (a & 7) == 1);
+        return alphaMark && ((c >> 16) & 7) == 3 && ((c >> 8) & 7) == 4 && (c & 7) == 5;
+    }
+
     /** 0 ~ 255 의 v 에 가장 가까운, 아래 세 비트가 low 인 값 */
     static int nearLow(int v, int low) {
         int best = (v & 0xF8) | low;
