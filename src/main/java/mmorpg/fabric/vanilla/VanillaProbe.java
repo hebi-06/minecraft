@@ -2753,7 +2753,7 @@ final class VanillaProbe {
             p.closeContainer();
             p.teleportTo(level, p.getX(), p.getY(), p.getZ(), java.util.Set.of(), p.getYRot(), 18F, true);
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, mmorpg.fabric.leisure.LeisureItems.rod(1));
-            net.minecraft.world.entity.projectile.FishingHook hook = net.minecraft.world.entity.EntityType.FISHING_BOBBER.create(level,
+            net.minecraft.world.entity.projectile.FishingHook hook = net.minecraft.world.entity.EntityTypes.FISHING_BOBBER.create(level,
                     net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             if (hook == null) {
                 check("leisure: fishing hook", false);
