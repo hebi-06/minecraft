@@ -566,10 +566,10 @@ final class TheaterScenesGuide {
     static int fishing(Stage st, List<Cutscene.Shot> shots, List<Cutscene.Line> lines) {
         st.room();
         st.floor(Blocks.MOSS_BLOCK.defaultBlockState(), -6, 0, -3, 4, 2);
-        // 물 (반투명 파란 판 — 블록 표시는 물을 그리지 않음)
+        // 물 (반투명 파란 판 — 블록 표시는 물을 그리지 않음). 윗면 0.02 — 방의 검은 바닥 (윗면 −0.02) 보다 낮으면 가려져 안 보였음 (CI 52110808162 영상).
+        // 검은 바닥이 비쳐 깊은 물빛 (이동 장면의 바다와 같음)
         BlockState water = st("light_blue_stained_glass", Blocks.GLASS);
-        for (int x = 0; x < 6; x += 2) for (int z = -3; z < 4; z += 2) st.block(water, x + 1, -0.3, z + 1, 2, 0.26, 2);
-        st.block(st("blue_concrete", Blocks.LAPIS_BLOCK), 3, -0.9, 0.5, 6, 0.5, 7);
+        for (int x = 0; x < 6; x += 2) for (int z = -3; z < 4; z += 2) st.block(water, x + 1, -0.2, z + 1, 2, 0.22, 2);
         double mx = -0.5, mz = 0.4;
         RigActor me = st.me("rpg:leisure/rod_wood", mx, 0, mz, yawTo(mx, mz, 4, mz));
         // 던짐 → 찌

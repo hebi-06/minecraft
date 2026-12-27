@@ -37,7 +37,11 @@ public final class CatchReveal {
         Vec3 look = sp.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0, look.z);
         flat = flat.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : flat.normalize();
-        return sp.getEyePosition().add(flat.scale(2.6)).add(0, -0.35, 0);
+        // 2026-12-27 찌를 내려다보며 낚으면 (보통 15 ~ 30도) 눈높이에 띄운 물고기 · 이름이 화면 위로 잘렸음 — 보는 높이를 따라 내려 화면 가운데에
+        // (발밑에 묻히지 않게 0.75 까지만)
+        double pitch = Math.toRadians(Math.max(0, Math.min(60, sp.getXRot())));
+        double drop = Math.min(0.75, 2.6 * Math.tan(pitch));
+        return sp.getEyePosition().add(flat.scale(2.6)).add(0, -0.25 - drop, 0);
     }
 
     static Quaternionf facing(Vec3 from, Vec3 to, double spinDeg) {
@@ -84,7 +88,7 @@ public final class CatchReveal {
             level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 6 + gi * 2, 0.3, 0.3, 0.3, 0.03);
             SkillFx.playFor(sp, gi >= 4 ? "ui.toast.challenge_complete" : gi >= 2 ? "entity.player.levelup" : "entity.experience_orb.pickup", gi >= 4 ? 1.0 : 1.4, 0.7);
             if (gi >= 2 || legend) pillar(level, hook, grade, legend);
-            label(level, at.add(0, 0.55 + finalScale * 0.35, 0), id, size, fresh, record, perfect, col, HOLD + SUCK);
+            label(level, at.add(0, 0.45 + finalScale * 0.3, 0), id, size, fresh, record, perfect, col, HOLD + SUCK);
         });
         // 둥실
         fx.each(LEAP + 2, LEAP + HOLD, 4, age -> {
@@ -138,7 +142,7 @@ public final class CatchReveal {
         t.setBackground(0x66000000);
         t.setShadow(true);
         t.setViewRange(0.6F);
-        t.setScale(new org.joml.Vector3f(0.8F, 0.8F, 0.8F));
+        t.setScale(new org.joml.Vector3f(0.7F, 0.7F, 0.7F));
         h.addElement(t);
         ChunkAttachment.ofTicking(h, level, at);
         Tasks.later(ticks, h::destroy);
