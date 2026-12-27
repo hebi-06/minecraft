@@ -87,6 +87,7 @@ final class VanillaCosmeticPage {
             lore.add("");
             if (worn) lore.add("§a입는 중 §7— 누르면 벗기");
             else if (owned) lore.add("§e누르면 입기");
+            else if (mmorpg.fabric.cosmetic.CosmeticDefs.rewardOf(d.id()) != null) lore.add("§b보상 §7— " + mmorpg.fabric.cosmetic.CosmeticDefs.rewardOf(d.id())); // 2026-12-27
             else if (armed) lore.add("§c한 번 더 누르면 §6골드 " + d.price() + " §c으로 사기");
             else lore.add("§6골드 " + d.price() + " §7— 두 번 눌러 사기 (사면 바로 입음)");
             ItemStack icon = VanillaGui.icon(Mmorpg.rpg((owned ? "cosmetic_" : "vcosdim/") + d.id()), "§f" + d.name(), lore);

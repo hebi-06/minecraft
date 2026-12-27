@@ -226,6 +226,7 @@ public final class RuneSmith {
         }
         if (count == 0) return null;
         sp.getInventory().setChanged();
+        mmorpg.fabric.quest.Pathfinder.mark(sp, "grind"); // 2026-12-27 길라잡이 「룬 갈아보기」
         for (int left = shards; left > 0; left -= 64) Inv.give(sp, createShardItem(Math.min(64, left)));
         return new Ground(count, shards, top, first);
     }

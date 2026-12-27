@@ -105,8 +105,10 @@ public final class RpgSkillKeyTests {
         RpgPlayers.setStat(sp, "dex", 40);
         h.assertTrue(StatTrees.pick(sp, "dex", 1, 1) == null && "lightning_sprint".equals(CommonSkills.equipped(sp)), "라이트닝 스프린트 열림");
         CommonSkills.resetCooldown(sp);
+        RpgJobTests.hold(sp, Weapons.weaponFrom("sword", 0, "common")); // 2026-12-27 스킬은 무기를 든 때만
         List<RpgJobTests.Step> steps = new ArrayList<>();
         int[] n0 = new int[1];
+        int[] m0 = new int[1];
         steps.add(new RpgJobTests.Step(1, () -> {
             n0[0] = SkillKeys.pressedCount(sp);
             SkillKeys.onInput(sp, true);
@@ -133,6 +135,19 @@ public final class RpgSkillKeyTests {
         steps.add(new RpgJobTests.Step(8, () -> {
             SkillKeys.onInput(sp, true); // 첫 켜짐에서 9틱 — 느림
             h.assertTrue(SkillKeys.pressedCount(sp) == n0[0] + 1, "0.3초 넘으면 아님");
+            SkillKeys.onInput(sp, false);
+        }));
+        // 2026-12-27 사용자 "무기를 안들고 쉬프트쉬프트를 누르면 탈것을 타게 해줘": 맨손 Shift 두 번 = 탈것 (스킬 아님)
+        steps.add(new RpgJobTests.Step(10, () -> {
+            RpgJobTests.hold(sp, null);
+            m0[0] = SkillKeys.mountCalls;
+            SkillKeys.onInput(sp, true);
+        }));
+        steps.add(new RpgJobTests.Step(2, () -> SkillKeys.onInput(sp, false)));
+        steps.add(new RpgJobTests.Step(2, () -> {
+            SkillKeys.onInput(sp, true);
+            h.assertTrue(SkillKeys.mountCalls == m0[0] + 1 && SkillKeys.pressedCount(sp) == n0[0] + 1, "맨손 Shift 두 번 = 탈것 부르기 (스킬 키로 세지 않음)");
+            h.assertTrue(!mmorpg.fabric.job.JobSystem.armed(sp), "맨손 = 무기 안 듦");
             SkillKeys.onInput(sp, false);
         }));
         RpgJobTests.chain(h, steps, 0, () -> {

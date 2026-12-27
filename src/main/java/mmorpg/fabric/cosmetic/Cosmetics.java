@@ -118,6 +118,8 @@ public final class Cosmetics {
         if (d == null) return "§c없는 장식입니다";
         State s = state(sp);
         if (s.owned().contains(id)) return "§7이미 가진 장식입니다: §f" + d.name();
+        String reward = CosmeticDefs.rewardOf(id); // 2026-12-27 도감 · 전설 물고기 보상 (사지 못함)
+        if (reward != null) return "§7보상으로만 얻는 장식입니다: §f" + d.name() + " §8(" + reward + ")";
         long money = Wallet.total(sp, Economy.Kind.GOLD);
         if (money < d.price()) return "§c골드가 모자랍니다 §7(" + d.name() + " " + d.price() + " · 가진 것 " + money + ")";
         if (d.price() > 0 && !Wallet.pay(sp, Economy.Kind.GOLD, d.price())) return "§c골드를 낼 수 없습니다";
@@ -137,6 +139,7 @@ public final class Cosmetics {
         State s = state(sp);
         if (!s.owned().contains(id)) return "§c아직 가지지 않은 장식입니다: §f" + d.name() + " §7(골드 " + d.price() + ")";
         Look next = apply(s.look(), d);
+        mmorpg.fabric.quest.Pathfinder.mark(sp, "cosmetic"); // 2026-12-27 길라잡이 「꾸미기 해보기」
         if (next.equals(s.look())) return null;
         save(sp, new State(s.owned(), next));
         broadcast(sp);

@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  * 퀘스트 연출 (quest.js sparkle · celebrateFx · broadcast · pathFx · legendFx · finaleFx · royalFx): 큰 글자 (Notify.title) +
  * 눈앞 빛기둥 · 마법진 섬광 · 폭발 · 발밑 충격파 (애드온 파티클 그대로 — SkillFx) + 모두에게 알림.
  */
-final class QuestFx {
+public final class QuestFx {
     private QuestFx() {}
 
     private static final Rules R = Rules.get();
@@ -34,7 +34,7 @@ final class QuestFx {
     private static final double[] FINALE = {1.0, 0.82, 0.35};
 
     /** 머리 위 반짝임 (베드락 바닐라 파티클 이름) */
-    static void sparkle(ServerPlayer sp, String id) {
+    public static void sparkle(ServerPlayer sp, String id) {
         Vec3 h = sp.getEyePosition();
         SkillFx.vanilla(sp.level(), id, new Vec3(h.x, h.y + 0.2, h.z));
     }

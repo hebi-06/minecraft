@@ -730,6 +730,19 @@ DICONS = {
     "q_trash": [(4, 1, 4, 1, "#b8c0d4"), (1, 2, 10, 1, "#b8c0d4"), (2, 3, 8, 8, "#8a93ad"), (4, 5, 1, 4, "#5a6280"), (7, 5, 1, 4, "#5a6280")],
     "q_help": [(2, 1, 8, 10, "#6fa8ff"), (3, 10, 7, 1, "#e6e9f2"), (2, 1, 1, 10, "#3f6fc0"), (5, 3, 2, 1, "#ffffff"), (7, 4, 1, 2, "#ffffff"),
                (6, 6, 1, 1, "#ffffff"), (6, 8, 1, 1, "#ffffff")],
+    # 2026-12-27 길라잡이 (이정표 — 기둥 · 화살 판 둘)
+    "path": [(5, 1, 2, 11, "#8a5a32"), (1, 2, 8, 3, "#f0dca0"), (9, 3, 1, 1, "#f0dca0"), (3, 6, 8, 3, "#e8c27a"), (2, 7, 1, 1, "#e8c27a"),
+             (2, 3, 5, 1, "#a8743f"), (5, 7, 5, 1, "#8a5a32"), (4, 11, 4, 1, "#5a3a1f")],
+    # 2026-12-27 도감 탭 (물고기 · 채집 · 표류물 · 요리 · 보상)
+    "dex_fish": [(3, 4, 6, 4, "#6fb8f0"), (2, 5, 1, 2, "#6fb8f0"), (9, 3, 1, 6, "#4f8fd0"), (10, 2, 1, 2, "#4f8fd0"), (10, 8, 1, 2, "#4f8fd0"),
+                 (4, 3, 4, 1, "#9fd6ff"), (4, 8, 4, 1, "#3f6fc0"), (3, 5, 1, 1, "#14181f")],
+    "dex_gather": [(5, 6, 2, 5, "#5a8a3a"), (2, 2, 4, 4, "#5fc06a"), (6, 1, 4, 4, "#7fe09a"), (3, 3, 2, 2, "#9ff0b0"), (7, 2, 2, 2, "#c0ffd0"),
+                   (4, 6, 1, 1, "#5fc06a"), (7, 5, 1, 1, "#5fc06a")],
+    "dex_drift": [(4, 1, 4, 2, "#c9945c"), (3, 3, 6, 8, "#9fe0f0"), (4, 4, 4, 6, "#d8f6ff"), (5, 6, 2, 2, "#e8c27a"), (3, 10, 6, 1, "#6fb8d0")],
+    "dex_food": [(1, 6, 10, 1, "#e8c27a"), (2, 7, 8, 3, "#c9945c"), (3, 10, 6, 1, "#a8743f"), (3, 2, 1, 3, "#e6e9f2"), (6, 1, 1, 4, "#e6e9f2"),
+                 (9, 2, 1, 3, "#e6e9f2"), (3, 5, 6, 1, "#ff9a5a")],
+    "dex_reward": [(3, 1, 6, 5, "#ffd34a"), (1, 2, 2, 2, "#ffd34a"), (9, 2, 2, 2, "#ffd34a"), (5, 6, 2, 2, "#e8b030"), (3, 8, 6, 2, "#c98a20"),
+                   (4, 2, 2, 2, "#fff0a0")],
 }
 
 
@@ -830,11 +843,17 @@ def menu_home():
         cx = (x0 + x1 + 1) // 2
         c.text(cx + 1, y0 + 34, name, fl, (8, 9, 14), center=True)
         c.text(cx, y0 + 33, name, fl, WHITE, center=True)
-    # 가운데 세로 장식 (칸 4 · 줄 2 ~ 4)
+    # 가운데 세로 장식 (칸 4 · 줄 2 ~ 4) — 2026-12-27 가운데 (줄 3) 는 도감 단추 (물고기 그림 — VanillaDexPage)
+    # 2026-12-27 줄 2 = 길라잡이 (이정표) · 줄 3 = 도감 (물고기) — 사이 · 아래는 금 줄
     xm = mid_x(4)
     for y in range(cell_y(2) + 3, cell_y(5) - 3):
+        if cell_y(2) - 1 <= y <= cell_y(3) + 18:
+            continue
         c.put(xm, y, GOLD_DK if (y // 2) % 2 else GOLD_LO)
-    gem(c, xm - 2, mid_y(3) - 2, big=True)
+    for (row, ic) in ((2, "path"), (3, "dex_fish")):
+        x, y = cell_x(4), cell_y(row)
+        flat_button(c, x + 1, y + 1, x + 16, y + 16, "gold")
+        dicon(c, ic, x + 3, y + 3, mono=PANEL)
     # 빠른 단추 (줄 5 · 칸 0 ~ 8 — 그림만, 이름은 마우스를 올리면)
     for i, key in enumerate(QUICK_ROW):
         x, y = cell_x(i), cell_y(5)
@@ -1536,6 +1555,55 @@ def menu_relic():
     return c.final()
 
 
+DEX_TABS = (("dex_fish", 2), ("dex_gather", 3), ("dex_drift", 4), ("dex_food", 5), ("dex_reward", 6))   # 2026-12-27 도감 탭 (줄 0 · 칸)
+
+
+def menu_dex():
+    """2026-12-27 도감 (VanillaDexPage): 줄 0 = 돌아가기 · 탭 다섯 (물고기 · 채집 · 표류물 · 요리 · 보상 — 칸 2 ~ 6) · 닫기, 줄 1 ~ 5 = 칸 아홉씩 (섬 줄 —
+    칸 0 섬 표 · 칸 1 ~ 6 항목 · 칸 8 섬 보상), 아래 판 줄 6 ~ 8 = 같은 칸 (가방 자리 — 메뉴가 그림), 줄 9 = 앞 · 뒤 쪽 · 정보 · 모두 받기.
+    섬 표 칸 (칸 0) 은 섬 색 띠를 Java 가 아이콘으로 · 보상 칸 (칸 8) 은 금 테"""
+    c = frame(None, inv=True, tabs=False)
+    page_head(c)
+    for key, col in DEX_TABS:
+        x0, x1 = cell_x(col) + 1, cell_x(col) + 16
+        flat_button(c, x0, cell_y(0) + 1, x1, cell_y(0) + 16, None)
+        dicon(c, key, x0 + 2, cell_y(0) + 3)
+    for r in range(1, 6):
+        for col in range(9):
+            if col == 7:
+                continue
+            slot(c, col, r)
+        thin_frame(c, cell_x(8) - 1, cell_y(r) - 1, cell_x(8) + 17, cell_y(r) + 17, PANEL_LO, edge=GOLD_LO, r=1)
+        slot(c, 8, r)
+    for r in range(6, 9):
+        thin_frame(c, cell_x(8) - 1, cell_y(r) - 1, cell_x(8) + 17, cell_y(r) + 17, PANEL_LO, edge=GOLD_LO, r=1)
+        slot(c, 8, r)
+    # 줄 9: 앞 쪽 (0) · 정보 (4) · 모두 받기 (6) · 뒤 쪽 (8)
+    for (col, key, tint) in ((0, "left", (90, 90, 120)), (4, "info", (60, 100, 150)), (6, "gift", (150, 120, 60)), (8, "right", (90, 90, 120))):
+        button(c, cell_x(col) + 1, cell_y(9) + 1, cell_x(col) + 16, cell_y(9) + 16, tint=tint)
+        icon(c, art.QUICK[key], cell_x(col) + 3, cell_y(9) + 3, GOLD_HI)
+    return c.final()
+
+
+def menu_path():
+    """2026-12-27 길라잡이 (VanillaPathPage): 줄 0 = 돌아가기 · 닫기 (제목은 Java), 줄 1 ~ 8 = 단계 한 줄씩 (긴 판 — 칸 0 상태 둥근 받침 · 칸 1 ~ 5 이름 띠 (글자는 Java) ·
+    칸 6 ~ 7 보상 칸 · 칸 8 받기 단추 테), 줄 9 = 앞 쪽 · 정보 · 모두 받기 · 뒤 쪽"""
+    c = frame(None, inv=False, tabs=False)
+    page_head(c)
+    for r in range(1, 9):
+        y0, y1 = cell_y(r) - 1, cell_y(r) + 17
+        thin_frame(c, cell_x(0) - 2, y0, cell_x(8) + 18, y1, (18, 20, 36), edge=GOLD_DK, r=2)
+        slot(c, 0, r)
+        c.rect(cell_x(1) + 1, cell_y(r) + 2, cell_x(5) + 16, cell_y(r) + 15, (12, 13, 24))
+        for col in (6, 7):
+            slot(c, col, r)
+        flat_button(c, cell_x(8) + 1, cell_y(r) + 1, cell_x(8) + 16, cell_y(r) + 16, None)
+    for (col, key, tint) in ((0, "left", (90, 90, 120)), (4, "info", (60, 100, 150)), (6, "gift", (150, 120, 60)), (8, "right", (90, 90, 120))):
+        button(c, cell_x(col) + 1, cell_y(9) + 1, cell_x(col) + 16, cell_y(9) + 16, tint=tint)
+        icon(c, art.QUICK[key], cell_x(col) + 3, cell_y(9) + 3, GOLD_HI)
+    return c.final()
+
+
 STORAGE_COLS = (0, 2, 4, 6, 8)   # 상자 다섯 (칸 c — 판은 그 칸 가운데로 너비 24, 줄 1 ~ 3)
 
 
@@ -2061,7 +2129,7 @@ PAGES = [("menu_home", menu_home), ("menu_stats", menu_stats), ("menu_equip", me
         [("talk_n%d" % n, (lambda n=n: talk_page(False, n))) for n in range(1, 5)] + \
         [("talk_w%s%d_%s" % (fn, n, ab), (lambda n=n, f=(fn == "f"), k=k: talk_half(f, n, k))) for fn in ("f", "n") for n in range(1, 5)
          for k, ab in ((0, "a"), (1, "b"))] + \
-        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage), ("quest_board", board_page)] + \
+        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage), ("quest_board", board_page), ("menu_dex", menu_dex), ("menu_path", menu_path)] + \
         [("wing_%d" % n, (lambda n=n: wing_page(n))) for n in range(1, 7)]
 
 

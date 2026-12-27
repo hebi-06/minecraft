@@ -325,6 +325,7 @@ public final class WorldMap {
                 continue;
             }
             FieldWaystones.travelTo(sp, c.dest(), c.yaw(), c.place());
+            mmorpg.fabric.quest.Pathfinder.mark(sp, "travel"); // 2026-12-27 길라잡이 「이동 지점 써보기」
             mmorpg.fabric.Tasks.later(6, () -> {
                 if (!sp.isRemoved()) Notify.title(sp, "§f" + c.title(), "§7" + c.place(), 6, 40, 14);
             });

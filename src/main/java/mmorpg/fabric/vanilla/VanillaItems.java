@@ -76,6 +76,15 @@ final class VanillaItems {
         public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack, PacketContext ctx, HolderLookup.Provider lookup) {
             Item item = stack.getItem();
             if (item instanceof RpgWeaponItem w && w.getUseDuration(stack, null) > 0) out.set(DataComponents.CONSUMABLE, HOLD);
+            // 2026-12-27 요리 (leisure — 먹는 음식): 바닐라 클라이언트도 먹는 동작 · 소리 (먹기 끝은 서버가 정함 — 버프)
+            if (item instanceof mmorpg.fabric.leisure.LeisureItem) {
+                var cons = stack.get(DataComponents.CONSUMABLE);
+                if (cons != null) out.set(DataComponents.CONSUMABLE, cons);
+                var food = stack.get(DataComponents.FOOD);
+                if (food != null) out.set(DataComponents.FOOD, food);
+                Boolean glint = stack.get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
+                if (glint != null) out.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, glint);
+            }
             // 쿨타임 묶음을 진짜 아이템의 것으로 (종이 묶음이 아니라 — 서버의 룬 · 무기 쿨타임 덮개가 이 아이템에 그려지게, 모드 클라이언트와 같음)
             UseCooldown real = stack.get(DataComponents.USE_COOLDOWN);
             out.set(DataComponents.USE_COOLDOWN, new UseCooldown(real != null ? real.seconds() : 0.01F,

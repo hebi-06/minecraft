@@ -336,6 +336,7 @@ public final class GachaSystem {
             for (Gacha.Pull p : r.pulls()) pending.add(p.id());
             RuneData.setPending(sp, pending);
         }
+        mmorpg.fabric.quest.Pathfinder.mark(sp, "gacha"); // 2026-12-27 길라잡이 「룬 뽑기 해보기」
         return new Drawn(null, d, r.pulls(), List.copyOf(fresh), r.counter(), ++seq);
     }
 

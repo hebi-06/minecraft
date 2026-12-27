@@ -412,6 +412,7 @@ public final class QuestBoard {
         if (sp == null || !isBoard(q) || !Quests.statusOf(sp, q).equals("ready")) return false;
         if (!Quests.finish(sp, q, QuestRewards.rewardFor(sp, q))) return false;
         startCooldown(sp, q);
+        Pathfinder.mark(sp, "board"); // 2026-12-27 길라잡이 「의뢰 하나 끝내기」
         return true;
     }
 

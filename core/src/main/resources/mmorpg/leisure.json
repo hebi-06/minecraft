@@ -1,0 +1,3123 @@
+{
+ "_doc": "tools/leisure_data.py 가 만듦 — 손으로 고치지 말고 스크립트를 고쳐 다시",
+ "grades": [
+  "common",
+  "rare",
+  "noble",
+  "hero",
+  "transcend"
+ ],
+ "gradeRules": {
+  "common": {
+   "weight": 62,
+   "fishXp": 5,
+   "gatherXp": 4,
+   "sell": 1,
+   "gatherSell": 1,
+   "speed": 0.55,
+   "change": 0.025,
+   "gain": 0.0085,
+   "drain": 0.0055
+  },
+  "rare": {
+   "weight": 24,
+   "fishXp": 12,
+   "gatherXp": 10,
+   "sell": 3,
+   "gatherSell": 2,
+   "speed": 0.8,
+   "change": 0.032,
+   "gain": 0.0078,
+   "drain": 0.0062
+  },
+  "noble": {
+   "weight": 9.5,
+   "fishXp": 30,
+   "gatherXp": 24,
+   "sell": 8,
+   "gatherSell": 5,
+   "speed": 1.1,
+   "change": 0.04,
+   "gain": 0.0072,
+   "drain": 0.007
+  },
+  "hero": {
+   "weight": 3.8,
+   "fishXp": 70,
+   "gatherXp": 55,
+   "sell": 20,
+   "gatherSell": 12,
+   "speed": 1.65,
+   "change": 0.056,
+   "gain": 0.0066,
+   "drain": 0.0082
+  },
+  "transcend": {
+   "weight": 0.7,
+   "fishXp": 160,
+   "gatherXp": 120,
+   "sell": 60,
+   "gatherSell": 30,
+   "speed": 2.15,
+   "change": 0.068,
+   "gain": 0.006,
+   "drain": 0.0095
+  }
+ },
+ "behavior": {
+  "calm": {
+   "speed": 0.85,
+   "change": 0.8,
+   "jump": 0.25
+  },
+  "dart": {
+   "speed": 1.0,
+   "change": 1.0,
+   "jump": 0.75
+  },
+  "drift": {
+   "speed": 0.9,
+   "change": 0.7,
+   "jump": 0.35
+  },
+  "wild": {
+   "speed": 1.15,
+   "change": 1.3,
+   "jump": 0.65
+  },
+  "legend": {
+   "speed": 1.35,
+   "change": 1.5,
+   "jump": 0.9
+  }
+ },
+ "regions": [
+  {
+   "id": "midgard",
+   "name": "마을 섬",
+   "level": 1,
+   "color": "7FD36E"
+  },
+  {
+   "id": "harvest",
+   "name": "농장 섬",
+   "level": 5,
+   "color": "E7C24A"
+  },
+  {
+   "id": "sands",
+   "name": "사막 섬",
+   "level": 15,
+   "color": "E8B36A"
+  },
+  {
+   "id": "tides",
+   "name": "바다 섬",
+   "level": 22,
+   "color": "4FB6E8"
+  },
+  {
+   "id": "thunder",
+   "name": "번개 나라 섬",
+   "level": 25,
+   "color": "F2D547"
+  },
+  {
+   "id": "snowcrown",
+   "name": "눈꽃성 섬",
+   "level": 32,
+   "color": "A8DFFF"
+  },
+  {
+   "id": "frost",
+   "name": "북쪽 섬",
+   "level": 35,
+   "color": "CFE8F5"
+  },
+  {
+   "id": "shieldwall",
+   "name": "불 나라 섬",
+   "level": 45,
+   "color": "F06A3A"
+  },
+  {
+   "id": "muspel",
+   "name": "무스펠 섬",
+   "level": 50,
+   "color": "FF8A2A"
+  },
+  {
+   "id": "cape",
+   "name": "균열 곶",
+   "level": 52,
+   "color": "9A7AD8"
+  },
+  {
+   "id": "rift",
+   "name": "공허 섬",
+   "level": 56,
+   "color": "B05CFF"
+  },
+  {
+   "id": "sage",
+   "name": "바위 나라 섬",
+   "level": 58,
+   "color": "C9A27A"
+  }
+ ],
+ "fish": [
+  {
+   "id": "midgard_crucian",
+   "name": "붕어",
+   "grade": "common",
+   "region": "midgard",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    10,
+    30
+   ],
+   "behavior": "calm",
+   "shape": "round",
+   "colors": [
+    "8C8A3E",
+    "D8CE8A",
+    "6E6A2C",
+    "5E5C24"
+   ],
+   "pattern": "scales",
+   "lore": "어느 연못에나 사는 물고기. 낚시는 여기서부터."
+  },
+  {
+   "id": "midgard_scad",
+   "name": "전갱이",
+   "grade": "common",
+   "region": "midgard",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    15,
+    35
+   ],
+   "behavior": "calm",
+   "shape": "long",
+   "colors": [
+    "6F8FB0",
+    "DDE6EE",
+    "4E6A88",
+    "C9D6E4"
+   ],
+   "pattern": "line",
+   "lore": "항구 물살을 따라 떼로 다닌다."
+  },
+  {
+   "id": "midgard_rainbow_trout",
+   "name": "무지개송어",
+   "grade": "rare",
+   "region": "midgard",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    30,
+    65
+   ],
+   "behavior": "dart",
+   "shape": "long",
+   "colors": [
+    "7F9A6A",
+    "F1E2C8",
+    "5F7A4E",
+    "E87A8E"
+   ],
+   "pattern": "stripe",
+   "lore": "옆구리의 분홍 띠가 햇빛에 번진다."
+  },
+  {
+   "id": "midgard_leaf_carp",
+   "name": "세계수 잎잉어",
+   "grade": "noble",
+   "region": "midgard",
+   "water": "fresh",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    40,
+    85
+   ],
+   "behavior": "drift",
+   "shape": "round",
+   "colors": [
+    "5FA24A",
+    "E8E6A0",
+    "3E7A30",
+    "C8E05A"
+   ],
+   "pattern": "leaf",
+   "lore": "비늘에 잎맥 무늬가 있다. 세계수 그늘에서 자란다고."
+  },
+  {
+   "id": "midgard_moon_sweetfish",
+   "name": "달빛 은어",
+   "grade": "hero",
+   "region": "midgard",
+   "water": "fresh",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    20,
+    40
+   ],
+   "behavior": "dart",
+   "shape": "long",
+   "colors": [
+    "B8C4D8",
+    "F4F6FF",
+    "8C9AB8",
+    "FFFFFF"
+   ],
+   "pattern": "glow",
+   "lore": "달이 뜨면 물 위로 은빛 길을 낸다."
+  },
+  {
+   "id": "midgard_dew_koi",
+   "name": "세계수 이슬 잉어",
+   "grade": "transcend",
+   "region": "midgard",
+   "water": "fresh",
+   "time": "any",
+   "weather": "rain",
+   "size": [
+    60,
+    110
+   ],
+   "behavior": "wild",
+   "shape": "round",
+   "colors": [
+    "E8F8EE",
+    "FFFFFF",
+    "9AE0B0",
+    "6FD3A0"
+   ],
+   "pattern": "glow",
+   "lore": "비 오는 날 세계수 잎에서 떨어진 이슬이 물고기가 되었다는 이야기가 있다."
+  },
+  {
+   "id": "harvest_loach",
+   "name": "미꾸라지",
+   "grade": "common",
+   "region": "harvest",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    8,
+    20
+   ],
+   "behavior": "drift",
+   "shape": "eel",
+   "colors": [
+    "8A6A44",
+    "C8A878",
+    "6A4E30",
+    "5A3E22"
+   ],
+   "pattern": "spots",
+   "lore": "논두렁 진흙 속에서 꼬물거린다."
+  },
+  {
+   "id": "harvest_catfish",
+   "name": "메기",
+   "grade": "common",
+   "region": "harvest",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    30,
+    90
+   ],
+   "behavior": "calm",
+   "shape": "whisker",
+   "colors": [
+    "5A5E62",
+    "B8B4A8",
+    "3E4246",
+    "2E3236"
+   ],
+   "pattern": "none",
+   "lore": "수염으로 물 바닥을 더듬는다."
+  },
+  {
+   "id": "harvest_golden_carp",
+   "name": "황금 잉어",
+   "grade": "rare",
+   "region": "harvest",
+   "water": "fresh",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    35,
+    70
+   ],
+   "behavior": "calm",
+   "shape": "round",
+   "colors": [
+    "E8B23A",
+    "FFE6A0",
+    "C08A1E",
+    "FFD866"
+   ],
+   "pattern": "scales",
+   "lore": "풍년이 들면 강에 금빛이 돈다고 한다."
+  },
+  {
+   "id": "harvest_moon_trout",
+   "name": "수확달 송어",
+   "grade": "noble",
+   "region": "harvest",
+   "water": "fresh",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    35,
+    75
+   ],
+   "behavior": "dart",
+   "shape": "long",
+   "colors": [
+    "D88A3A",
+    "F8DDB0",
+    "A8602A",
+    "FFB060"
+   ],
+   "pattern": "stripe",
+   "lore": "수확의 달이 뜨는 밤에만 강을 거슬러 오른다."
+  },
+  {
+   "id": "harvest_pumpkin_snakehead",
+   "name": "호박등 가물치",
+   "grade": "hero",
+   "region": "harvest",
+   "water": "fresh",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    50,
+    100
+   ],
+   "behavior": "wild",
+   "shape": "long",
+   "colors": [
+    "2E2A24",
+    "6E5A40",
+    "1E1A16",
+    "FF9A2E"
+   ],
+   "pattern": "lantern",
+   "lore": "몸의 무늬가 호박등처럼 빛난다. 허수아비 킹의 짚 냄새를 좋아한다."
+  },
+  {
+   "id": "harvest_gullinbursti",
+   "name": "굴린부르스티 잉어",
+   "grade": "transcend",
+   "region": "harvest",
+   "water": "fresh",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    70,
+    130
+   ],
+   "behavior": "wild",
+   "shape": "round",
+   "colors": [
+    "F2C04A",
+    "FFF0B0",
+    "D89A20",
+    "FFE070"
+   ],
+   "pattern": "bristle",
+   "lore": "프레이르의 황금 멧돼지처럼 등에 금빛 갈기가 솟아 있다."
+  },
+  {
+   "id": "sands_sand_loach",
+   "name": "모래 미꾸리",
+   "grade": "common",
+   "region": "sands",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    10,
+    25
+   ],
+   "behavior": "drift",
+   "shape": "eel",
+   "colors": [
+    "C8A870",
+    "EAD8A8",
+    "A8885A",
+    "9A7A4A"
+   ],
+   "pattern": "spots",
+   "lore": "오아시스 바닥 모래 속에 숨는다."
+  },
+  {
+   "id": "sands_boxfish",
+   "name": "사막 거북복",
+   "grade": "common",
+   "region": "sands",
+   "water": "sea",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    15,
+    35
+   ],
+   "behavior": "calm",
+   "shape": "box",
+   "colors": [
+    "E8C84A",
+    "FFF0A8",
+    "C8A428",
+    "3E3A2E"
+   ],
+   "pattern": "dots",
+   "lore": "단단한 껍데기 덕에 모래 폭풍에도 끄떡없다."
+  },
+  {
+   "id": "sands_oasis_guppy",
+   "name": "오아시스 구피",
+   "grade": "rare",
+   "region": "sands",
+   "water": "fresh",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    4,
+    9
+   ],
+   "behavior": "dart",
+   "shape": "small",
+   "colors": [
+    "4AC8C0",
+    "D8F8F0",
+    "2AA0E0",
+    "FF7AA8"
+   ],
+   "pattern": "tail",
+   "lore": "꼬리가 작은 깃발처럼 펄럭인다."
+  },
+  {
+   "id": "sands_mirage_fish",
+   "name": "신기루 물고기",
+   "grade": "noble",
+   "region": "sands",
+   "water": "fresh",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    25,
+    50
+   ],
+   "behavior": "wild",
+   "shape": "long",
+   "colors": [
+    "E8E0D0",
+    "FFFFFF",
+    "C8B8A0",
+    "F8C8A0"
+   ],
+   "pattern": "shimmer",
+   "lore": "잡기 전까지 진짜인지 아무도 모른다."
+  },
+  {
+   "id": "sands_sand_eel",
+   "name": "모래뱀 장어",
+   "grade": "hero",
+   "region": "sands",
+   "water": "sea",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    80,
+    180
+   ],
+   "behavior": "drift",
+   "shape": "eel",
+   "colors": [
+    "B8905A",
+    "E8D0A0",
+    "8A6A3A",
+    "5A4228"
+   ],
+   "pattern": "diamond",
+   "lore": "밤바다 모래톱을 뱀처럼 미끄러진다."
+  },
+  {
+   "id": "sands_sun_koi",
+   "name": "태양 비늘 잉어",
+   "grade": "transcend",
+   "region": "sands",
+   "water": "fresh",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    60,
+    120
+   ],
+   "behavior": "wild",
+   "shape": "round",
+   "colors": [
+    "FF9A2A",
+    "FFE8A0",
+    "E86A10",
+    "FFD040"
+   ],
+   "pattern": "glow",
+   "lore": "한낮의 해를 비늘마다 하나씩 담았다."
+  },
+  {
+   "id": "tides_mackerel",
+   "name": "고등어",
+   "grade": "common",
+   "region": "tides",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    25,
+    45
+   ],
+   "behavior": "dart",
+   "shape": "long",
+   "colors": [
+    "3A6A9A",
+    "E0E8F0",
+    "2A4E78",
+    "1A2E48"
+   ],
+   "pattern": "wave",
+   "lore": "등의 물결무늬가 파도를 닮았다."
+  },
+  {
+   "id": "tides_red_seabream",
+   "name": "참돔",
+   "grade": "common",
+   "region": "tides",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    30,
+    70
+   ],
+   "behavior": "calm",
+   "shape": "round",
+   "colors": [
+    "E87A7A",
+    "FFE0D8",
+    "C85A5A",
+    "6AC8F0"
+   ],
+   "pattern": "dots",
+   "lore": "잔칫상에 오르는 붉은 도미."
+  },
+  {
+   "id": "tides_pufferfish",
+   "name": "복어",
+   "grade": "rare",
+   "region": "tides",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    15,
+    40
+   ],
+   "behavior": "drift",
+   "shape": "puffer",
+   "colors": [
+    "C8A85A",
+    "F8F0D0",
+    "A0843A",
+    "4A3A22"
+   ],
+   "pattern": "spots",
+   "lore": "놀라면 공처럼 부푼다. 함부로 먹지 말 것."
+  },
+  {
+   "id": "tides_sea_knight",
+   "name": "해마 기사",
+   "grade": "noble",
+   "region": "tides",
+   "water": "sea",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    10,
+    30
+   ],
+   "behavior": "calm",
+   "shape": "seahorse",
+   "colors": [
+    "F08A4A",
+    "FFD0A0",
+    "C8602A",
+    "FFE070"
+   ],
+   "pattern": "rings",
+   "lore": "꼬리를 창처럼 세우고 산호 성을 지킨다."
+  },
+  {
+   "id": "tides_kraken_spawn",
+   "name": "크라켄 새끼",
+   "grade": "hero",
+   "region": "tides",
+   "water": "sea",
+   "time": "any",
+   "weather": "rain",
+   "size": [
+    40,
+    90
+   ],
+   "behavior": "wild",
+   "shape": "squid",
+   "colors": [
+    "A84A6A",
+    "F0B0C8",
+    "7A2A4A",
+    "FFD0E0"
+   ],
+   "pattern": "suckers",
+   "lore": "비가 오면 수면 가까이 올라온다. 어미는 근처에 없길."
+  },
+  {
+   "id": "tides_ran_ray",
+   "name": "란의 진주 가오리",
+   "grade": "transcend",
+   "region": "tides",
+   "water": "sea",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    120,
+    300
+   ],
+   "behavior": "wild",
+   "shape": "ray",
+   "colors": [
+    "2A4A9A",
+    "C8D8F8",
+    "1A2E6A",
+    "F8F8FF"
+   ],
+   "pattern": "pearls",
+   "lore": "바다의 여신 란의 그물에서 빠져나왔다는 가오리. 등에 진주가 박혀 있다."
+  },
+  {
+   "id": "thunder_snail",
+   "name": "논우렁이",
+   "grade": "common",
+   "region": "thunder",
+   "water": "paddy",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    3,
+    8
+   ],
+   "behavior": "calm",
+   "shape": "snail",
+   "colors": [
+    "4A5A3A",
+    "A8B088",
+    "2E3A24",
+    "C8C098"
+   ],
+   "pattern": "spiral",
+   "lore": "벼 사이를 느릿느릿 기어 다닌다."
+  },
+  {
+   "id": "thunder_sweetfish",
+   "name": "은어",
+   "grade": "common",
+   "region": "thunder",
+   "water": "fresh",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    15,
+    30
+   ],
+   "behavior": "dart",
+   "shape": "long",
+   "colors": [
+    "8A9A6A",
+    "E8ECD8",
+    "6A7A4A",
+    "F8E070"
+   ],
+   "pattern": "line",
+   "lore": "맑은 물에서만 산다. 수박 냄새가 난다고."
+  },
+  {
+   "id": "thunder_koi",
+   "name": "비단잉어",
+   "grade": "rare",
+   "region": "thunder",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    40,
+    80
+   ],
+   "behavior": "calm",
+   "shape": "round",
+   "colors": [
+    "F8F4EE",
+    "FFFFFF",
+    "E8E0D8",
+    "E84A3A"
+   ],
+   "pattern": "koi",
+   "lore": "흰 몸에 붉은 무늬. 사당 연못의 자랑."
+  },
+  {
+   "id": "thunder_kappa_catfish",
+   "name": "갓파 메기",
+   "grade": "noble",
+   "region": "thunder",
+   "water": "fresh",
+   "time": "any",
+   "weather": "rain",
+   "size": [
+    40,
+    90
+   ],
+   "behavior": "drift",
+   "shape": "whisker",
+   "colors": [
+    "5A8A4A",
+    "C8D8A0",
+    "3A6A2E",
+    "A8C8D8"
+   ],
+   "pattern": "dish",
+   "lore": "머리에 접시 같은 무늬가 있다. 오이를 미끼로 쓰면 좋다는 소문."
+  },
+  {
+   "id": "thunder_bolt_catfish",
+   "name": "벼락 메기",
+   "grade": "hero",
+   "region": "thunder",
+   "water": "fresh",
+   "time": "any",
+   "weather": "thunder",
+   "size": [
+    50,
+    110
+   ],
+   "behavior": "wild",
+   "shape": "whisker",
+   "colors": [
+    "3A3E5A",
+    "A8A8C8",
+    "2A2E48",
+    "FFE04A"
+   ],
+   "pattern": "bolt",
+   "lore": "천둥이 치는 밤에만 물 위로 오른다. 몸에서 찌릿한 소리가 난다."
+  },
+  {
+   "id": "thunder_dragon_carp",
+   "name": "등용 잉어",
+   "grade": "transcend",
+   "region": "thunder",
+   "water": "fall",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    80,
+    150
+   ],
+   "behavior": "wild",
+   "shape": "dragon",
+   "colors": [
+    "E8B84A",
+    "FFF0C0",
+    "3AA0E0",
+    "FFE070"
+   ],
+   "pattern": "glow",
+   "lore": "폭포를 거슬러 오르면 용이 된다는 잉어. 수염이 벌써 자랐다."
+  },
+  {
+   "id": "snow_ice_trout",
+   "name": "얼음 송어",
+   "grade": "common",
+   "region": "snowcrown",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    25,
+    50
+   ],
+   "behavior": "calm",
+   "shape": "long",
+   "colors": [
+    "8AB8D8",
+    "E8F4FF",
+    "6A98B8",
+    "C8E8FF"
+   ],
+   "pattern": "dots",
+   "lore": "차가운 호수에서도 꼬리를 힘차게 친다."
+  },
+  {
+   "id": "snow_snowflake_jelly",
+   "name": "눈송이 해파리",
+   "grade": "common",
+   "region": "snowcrown",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    10,
+    30
+   ],
+   "behavior": "drift",
+   "shape": "jelly",
+   "colors": [
+    "D8ECFF",
+    "FFFFFF",
+    "A8D0F0",
+    "FFFFFF"
+   ],
+   "pattern": "flake",
+   "lore": "눈송이처럼 물에 떠다닌다. 쏘이면 차갑다."
+  },
+  {
+   "id": "snow_crystal_smelt",
+   "name": "수정 빙어",
+   "grade": "rare",
+   "region": "snowcrown",
+   "water": "fresh",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    10,
+    20
+   ],
+   "behavior": "dart",
+   "shape": "small",
+   "colors": [
+    "D8F0FF",
+    "FFFFFF",
+    "A8D8F8",
+    "88C8F0"
+   ],
+   "pattern": "clear",
+   "lore": "몸이 비쳐 뼈가 보인다."
+  },
+  {
+   "id": "snow_frostflower_carp",
+   "name": "서리꽃 잉어",
+   "grade": "noble",
+   "region": "snowcrown",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    40,
+    80
+   ],
+   "behavior": "calm",
+   "shape": "round",
+   "colors": [
+    "F0F8FF",
+    "FFFFFF",
+    "C8E0F8",
+    "6AA8E8"
+   ],
+   "pattern": "flower",
+   "lore": "흰 몸에 푸른 서리꽃이 피었다."
+  },
+  {
+   "id": "snow_mirror_fish",
+   "name": "얼음 거울고기",
+   "grade": "hero",
+   "region": "snowcrown",
+   "water": "fresh",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    30,
+    60
+   ],
+   "behavior": "wild",
+   "shape": "flat",
+   "colors": [
+    "C8D8E8",
+    "FFFFFF",
+    "98A8C0",
+    "E8F8FF"
+   ],
+   "pattern": "mirror",
+   "lore": "비늘이 거울처럼 매끈하다. 들여다보면 다른 하늘이 비친다는 말이 있다."
+  },
+  {
+   "id": "snow_queen_tear",
+   "name": "얼음 여왕의 눈물",
+   "grade": "transcend",
+   "region": "snowcrown",
+   "water": "fresh",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    15,
+    30
+   ],
+   "behavior": "wild",
+   "shape": "drop",
+   "colors": [
+    "A8E0FF",
+    "FFFFFF",
+    "6AC0FF",
+    "E8FBFF"
+   ],
+   "pattern": "glow",
+   "lore": "얼음 여왕이 단 한 번 흘린 눈물이 호수에 떨어져 물고기가 되었다고 한다."
+  },
+  {
+   "id": "frost_smelt",
+   "name": "빙어",
+   "grade": "common",
+   "region": "frost",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    8,
+    15
+   ],
+   "behavior": "dart",
+   "shape": "small",
+   "colors": [
+    "B8C8D0",
+    "F0F8FF",
+    "98A8B0",
+    "E8F0F8"
+   ],
+   "pattern": "clear",
+   "lore": "얼음 구멍 아래 반짝이는 작은 물고기."
+  },
+  {
+   "id": "frost_cod",
+   "name": "대구",
+   "grade": "common",
+   "region": "frost",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    40,
+    100
+   ],
+   "behavior": "calm",
+   "shape": "long",
+   "colors": [
+    "8A7A60",
+    "E0D8C8",
+    "6A5A42",
+    "5A4A34"
+   ],
+   "pattern": "spots",
+   "lore": "입이 커서 뭐든 삼킨다."
+  },
+  {
+   "id": "frost_arctic_char",
+   "name": "북극 곤들매기",
+   "grade": "rare",
+   "region": "frost",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    30,
+    70
+   ],
+   "behavior": "dart",
+   "shape": "long",
+   "colors": [
+    "5A6A5A",
+    "F07A4A",
+    "3E4A3E",
+    "F8E0C8"
+   ],
+   "pattern": "dots",
+   "lore": "배가 노을처럼 붉다."
+  },
+  {
+   "id": "frost_aurora_salmon",
+   "name": "오로라 연어",
+   "grade": "noble",
+   "region": "frost",
+   "water": "fresh",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    50,
+    100
+   ],
+   "behavior": "wild",
+   "shape": "long",
+   "colors": [
+    "4AC8A0",
+    "E8FFF4",
+    "B05CE8",
+    "8AF0C8"
+   ],
+   "pattern": "aurora",
+   "lore": "북쪽 하늘의 빛을 몸에 두르고 강을 오른다."
+  },
+  {
+   "id": "frost_icefang_pike",
+   "name": "얼음 이빨 강꼬치",
+   "grade": "hero",
+   "region": "frost",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    60,
+    130
+   ],
+   "behavior": "wild",
+   "shape": "pike",
+   "colors": [
+    "6A8AA8",
+    "D8E8F8",
+    "4A6A88",
+    "F8FFFF"
+   ],
+   "pattern": "stripe",
+   "lore": "이빨이 얼음 송곳처럼 날카롭다. 손가락 조심."
+  },
+  {
+   "id": "frost_njord_star",
+   "name": "니외르드의 바다별",
+   "grade": "transcend",
+   "region": "frost",
+   "water": "sea",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    30,
+    60
+   ],
+   "behavior": "wild",
+   "shape": "star",
+   "colors": [
+    "3AD8D0",
+    "E8FFFF",
+    "1AA0A8",
+    "FFF8C0"
+   ],
+   "pattern": "glow",
+   "lore": "바다의 신 니외르드가 스카디에게 보낸 선물이라는 이야기가 전해진다."
+  },
+  {
+   "id": "shield_ember_minnow",
+   "name": "불씨 피라미",
+   "grade": "common",
+   "region": "shieldwall",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    8,
+    18
+   ],
+   "behavior": "dart",
+   "shape": "small",
+   "colors": [
+    "E86A2A",
+    "FFD0A0",
+    "C84A1A",
+    "FFE070"
+   ],
+   "pattern": "line",
+   "lore": "작지만 꼬리 끝이 불씨처럼 빛난다."
+  },
+  {
+   "id": "shield_red_rockfish",
+   "name": "붉은 쏨뱅이",
+   "grade": "common",
+   "region": "shieldwall",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    20,
+    40
+   ],
+   "behavior": "calm",
+   "shape": "spiky",
+   "colors": [
+    "C83A2A",
+    "F8B0A0",
+    "A02A1A",
+    "6A1A12"
+   ],
+   "pattern": "spots",
+   "lore": "가시가 많으니 장갑을 끼고 잡을 것."
+  },
+  {
+   "id": "shield_war_drum",
+   "name": "전쟁북 민어",
+   "grade": "rare",
+   "region": "shieldwall",
+   "water": "sea",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    50,
+    110
+   ],
+   "behavior": "calm",
+   "shape": "long",
+   "colors": [
+    "A8784A",
+    "E8D0A8",
+    "7A5430",
+    "D8A050"
+   ],
+   "pattern": "line",
+   "lore": "물속에서 북소리 같은 울음을 낸다."
+  },
+  {
+   "id": "shield_shield_boxfish",
+   "name": "방패 거북복",
+   "grade": "noble",
+   "region": "shieldwall",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    25,
+    50
+   ],
+   "behavior": "drift",
+   "shape": "box",
+   "colors": [
+    "B8683A",
+    "F0C890",
+    "3A2A2E",
+    "E8B050"
+   ],
+   "pattern": "shield",
+   "lore": "등껍질에 방패 성벽의 문양이 새겨져 있다."
+  },
+  {
+   "id": "shield_volcano_eel",
+   "name": "화산 장어",
+   "grade": "hero",
+   "region": "shieldwall",
+   "water": "sea",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    80,
+    160
+   ],
+   "behavior": "wild",
+   "shape": "eel",
+   "colors": [
+    "2A2226",
+    "5A3A2E",
+    "1A1418",
+    "FF7A2A"
+   ],
+   "pattern": "cracks",
+   "lore": "갈라진 무늬 사이로 용암빛이 흐른다."
+  },
+  {
+   "id": "shield_fortia_sword",
+   "name": "포르티아의 불꽃 칼고기",
+   "grade": "transcend",
+   "region": "shieldwall",
+   "water": "sea",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    150,
+    320
+   ],
+   "behavior": "wild",
+   "shape": "sword",
+   "colors": [
+    "C82A2A",
+    "FFD0A0",
+    "8A1A1A",
+    "FFC040"
+   ],
+   "pattern": "glow",
+   "lore": "전쟁의 신이 던진 창이 바다에 떨어져 물고기가 되었다고 한다."
+  },
+  {
+   "id": "muspel_ash_goby",
+   "name": "잿빛 망둑",
+   "grade": "common",
+   "region": "muspel",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    8,
+    20
+   ],
+   "behavior": "drift",
+   "shape": "small",
+   "colors": [
+    "7A7470",
+    "C8C0B8",
+    "5A5450",
+    "3A3430"
+   ],
+   "pattern": "spots",
+   "lore": "화산재가 내려앉은 바다 바닥에 붙어 산다."
+  },
+  {
+   "id": "muspel_fire_salamander",
+   "name": "화염 도롱뇽",
+   "grade": "common",
+   "region": "muspel",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    15,
+    35
+   ],
+   "behavior": "calm",
+   "shape": "salamander",
+   "colors": [
+    "C8321E",
+    "FF9A5A",
+    "2A1A16",
+    "FFD040"
+   ],
+   "pattern": "spots",
+   "lore": "뜨거운 샘에서 헤엄친다. 물고기는 아니지만 도감에는 있다."
+  },
+  {
+   "id": "muspel_obsidian_crab",
+   "name": "흑요석 게",
+   "grade": "rare",
+   "region": "muspel",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    10,
+    30
+   ],
+   "behavior": "drift",
+   "shape": "crab",
+   "colors": [
+    "2A2430",
+    "6A5A70",
+    "1A141E",
+    "FF8A3A"
+   ],
+   "pattern": "cracks",
+   "lore": "껍데기가 흑요석처럼 반질거린다."
+  },
+  {
+   "id": "muspel_char_carp",
+   "name": "숯 잉어",
+   "grade": "noble",
+   "region": "muspel",
+   "water": "fresh",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    40,
+    80
+   ],
+   "behavior": "calm",
+   "shape": "round",
+   "colors": [
+    "3A3434",
+    "8A7A70",
+    "2A2424",
+    "FF6A2A"
+   ],
+   "pattern": "ember",
+   "lore": "숯처럼 검은 비늘 사이로 불씨가 붉다."
+  },
+  {
+   "id": "muspel_surtr_eel",
+   "name": "수르트의 불꽃 장어",
+   "grade": "hero",
+   "region": "muspel",
+   "water": "sea",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    100,
+    200
+   ],
+   "behavior": "wild",
+   "shape": "eel",
+   "colors": [
+    "E84A1A",
+    "FFC070",
+    "A02A0A",
+    "FFE860"
+   ],
+   "pattern": "flame",
+   "lore": "불꽃 거인의 칼끝에서 떨어진 불꽃이 바다에서 헤엄친다."
+  },
+  {
+   "id": "muspel_giant_heart",
+   "name": "불꽃 거인의 심장어",
+   "grade": "transcend",
+   "region": "muspel",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    60,
+    120
+   ],
+   "behavior": "wild",
+   "shape": "round",
+   "colors": [
+    "5A1A12",
+    "FF8A3A",
+    "3A0E0A",
+    "FFE070"
+   ],
+   "pattern": "core",
+   "lore": "가슴 속에서 작은 해가 뛴다."
+  },
+  {
+   "id": "cape_rift_anchovy",
+   "name": "균열 멸치",
+   "grade": "common",
+   "region": "cape",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    5,
+    12
+   ],
+   "behavior": "dart",
+   "shape": "small",
+   "colors": [
+    "5A6070",
+    "C8CCD8",
+    "3A4050",
+    "8A7AD8"
+   ],
+   "pattern": "line",
+   "lore": "균열 빛을 따라 몰려다닌다."
+  },
+  {
+   "id": "cape_black_rockfish",
+   "name": "검은 우럭",
+   "grade": "common",
+   "region": "cape",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    25,
+    50
+   ],
+   "behavior": "calm",
+   "shape": "spiky",
+   "colors": [
+    "2E2E38",
+    "7A7A88",
+    "1A1A22",
+    "5A5A6A"
+   ],
+   "pattern": "spots",
+   "lore": "곶 바위틈에서 꼼짝 않고 기다린다."
+  },
+  {
+   "id": "cape_crack_eel",
+   "name": "틈새 뱀장어",
+   "grade": "rare",
+   "region": "cape",
+   "water": "sea",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    60,
+    120
+   ],
+   "behavior": "drift",
+   "shape": "eel",
+   "colors": [
+    "1E1A26",
+    "5A4A70",
+    "120E18",
+    "B07AFF"
+   ],
+   "pattern": "seam",
+   "lore": "몸을 따라 보랏빛 금이 나 있다."
+  },
+  {
+   "id": "cape_void_jelly",
+   "name": "공허 해파리",
+   "grade": "noble",
+   "region": "cape",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    20,
+    50
+   ],
+   "behavior": "drift",
+   "shape": "jelly",
+   "colors": [
+    "6A3AA8",
+    "E0C8FF",
+    "4A2280",
+    "FFFFFF"
+   ],
+   "pattern": "glow",
+   "lore": "속이 텅 빈 것처럼 보인다. 들여다보면 어지럽다."
+  },
+  {
+   "id": "cape_king_crab",
+   "name": "선왕의 투구게",
+   "grade": "hero",
+   "region": "cape",
+   "water": "sea",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    30,
+    70
+   ],
+   "behavior": "calm",
+   "shape": "crab",
+   "colors": [
+    "6A7080",
+    "C8CCD8",
+    "4A5060",
+    "E8C050"
+   ],
+   "pattern": "crown",
+   "lore": "등딱지가 투구를 닮았다. 테두리에 금빛 줄이 있다."
+  },
+  {
+   "id": "cape_abyss_fish",
+   "name": "대균열 심연어",
+   "grade": "transcend",
+   "region": "cape",
+   "water": "sea",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    100,
+    250
+   ],
+   "behavior": "wild",
+   "shape": "angler",
+   "colors": [
+    "1A1424",
+    "4A3A6A",
+    "0E0A16",
+    "C8A0FF"
+   ],
+   "pattern": "lure",
+   "lore": "대균열 아래 가장 깊은 곳에서 올라왔다. 이마의 빛을 보면 안 된다."
+  },
+  {
+   "id": "rift_eyeless",
+   "name": "눈 없는 물고기",
+   "grade": "common",
+   "region": "rift",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    10,
+    25
+   ],
+   "behavior": "calm",
+   "shape": "long",
+   "colors": [
+    "D8B8C0",
+    "F8E8EC",
+    "B898A0",
+    "E8C8D0"
+   ],
+   "pattern": "none",
+   "lore": "빛이 없는 물에서 눈을 잃었다."
+  },
+  {
+   "id": "rift_void_minnow",
+   "name": "공허 피라미",
+   "grade": "common",
+   "region": "rift",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    6,
+    14
+   ],
+   "behavior": "dart",
+   "shape": "small",
+   "colors": [
+    "3A2A4A",
+    "8A7AA0",
+    "2A1E36",
+    "B05CFF"
+   ],
+   "pattern": "line",
+   "lore": "작고 재빠르다. 꼬리에 공허 빛이 남는다."
+  },
+  {
+   "id": "rift_lantern_fish",
+   "name": "망자의 등불고기",
+   "grade": "rare",
+   "region": "rift",
+   "water": "fresh",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    15,
+    35
+   ],
+   "behavior": "drift",
+   "shape": "angler",
+   "colors": [
+    "4A6A8A",
+    "B8D8F0",
+    "2A4A6A",
+    "9AF0FF"
+   ],
+   "pattern": "lure",
+   "lore": "굘 강에서 망자의 길을 비춘다고 한다."
+  },
+  {
+   "id": "rift_star_ray",
+   "name": "별빛 가오리",
+   "grade": "noble",
+   "region": "rift",
+   "water": "sea",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    80,
+    200
+   ],
+   "behavior": "calm",
+   "shape": "ray",
+   "colors": [
+    "1E2A4A",
+    "8A9AC8",
+    "121A34",
+    "FFF8C0"
+   ],
+   "pattern": "stars",
+   "lore": "등에 별자리가 떠 있다. 이 하늘의 별은 아니다."
+  },
+  {
+   "id": "rift_fungus_jelly",
+   "name": "수정 버섯 해파리",
+   "grade": "hero",
+   "region": "rift",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    20,
+    50
+   ],
+   "behavior": "wild",
+   "shape": "jelly",
+   "colors": [
+    "E87AD8",
+    "FFE0F8",
+    "6AE0F0",
+    "FFFFFF"
+   ],
+   "pattern": "glow",
+   "lore": "수정 버섯 숲 아래 웅덩이에서 피어난다."
+  },
+  {
+   "id": "rift_hel_half",
+   "name": "헬의 반쪽고기",
+   "grade": "transcend",
+   "region": "rift",
+   "water": "fresh",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    50,
+    100
+   ],
+   "behavior": "wild",
+   "shape": "half",
+   "colors": [
+    "8AB8C8",
+    "E8F4F8",
+    "2A3A44",
+    "F8F8F0"
+   ],
+   "pattern": "half",
+   "lore": "반은 살아 있고 반은 뼈다. 헬이 굘 강에 풀어 둔 것이라는 말이 있다."
+  },
+  {
+   "id": "sage_crayfish",
+   "name": "바위틈 가재",
+   "grade": "common",
+   "region": "sage",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    8,
+    20
+   ],
+   "behavior": "calm",
+   "shape": "crayfish",
+   "colors": [
+    "A85A3A",
+    "E8B898",
+    "7A3A22",
+    "5A2A18"
+   ],
+   "pattern": "segments",
+   "lore": "집게를 들고 바위틈에서 버틴다."
+  },
+  {
+   "id": "sage_stone_flounder",
+   "name": "돌가자미",
+   "grade": "common",
+   "region": "sage",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    25,
+    50
+   ],
+   "behavior": "drift",
+   "shape": "flat",
+   "colors": [
+    "8A8478",
+    "C8C0B0",
+    "6A6458",
+    "5A544A"
+   ],
+   "pattern": "stone",
+   "lore": "돌바닥과 똑같아 보인다."
+  },
+  {
+   "id": "sage_weightless",
+   "name": "무게 없는 물고기",
+   "grade": "rare",
+   "region": "sage",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    15,
+    35
+   ],
+   "behavior": "drift",
+   "shape": "round",
+   "colors": [
+    "E8E4D8",
+    "FFFFFF",
+    "C8C0B0",
+    "A8D8F0"
+   ],
+   "pattern": "bubbles",
+   "lore": "건져 올리면 손 위에서 떠오른다."
+  },
+  {
+   "id": "sage_scale_bream",
+   "name": "저울 비늘 도미",
+   "grade": "noble",
+   "region": "sage",
+   "water": "sea",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    40,
+    80
+   ],
+   "behavior": "calm",
+   "shape": "round",
+   "colors": [
+    "B8904A",
+    "F0D8A0",
+    "8A6A30",
+    "E8C050"
+   ],
+   "pattern": "balance",
+   "lore": "비늘 하나하나가 같은 무게라고 한다."
+  },
+  {
+   "id": "sage_tablet_ray",
+   "name": "규율의 석판 가오리",
+   "grade": "hero",
+   "region": "sage",
+   "water": "sea",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    100,
+    220
+   ],
+   "behavior": "wild",
+   "shape": "ray",
+   "colors": [
+    "5A5E6A",
+    "B8BCC8",
+    "3A3E48",
+    "E8D8A0"
+   ],
+   "pattern": "runes",
+   "lore": "등에 새겨진 줄글은 아직 아무도 읽지 못했다."
+  },
+  {
+   "id": "sage_fossil_fish",
+   "name": "첫 말의 화석어",
+   "grade": "transcend",
+   "region": "sage",
+   "water": "fresh",
+   "time": "any",
+   "weather": "any",
+   "size": [
+    60,
+    120
+   ],
+   "behavior": "wild",
+   "shape": "round",
+   "colors": [
+    "C89A4A",
+    "F8E0A8",
+    "8A6A2A",
+    "FFF0B0"
+   ],
+   "pattern": "runes",
+   "lore": "몸에 첫 말이 새겨진 살아 있는 화석."
+  },
+  {
+   "id": "legend_andvari",
+   "name": "안드바리",
+   "grade": "transcend",
+   "region": "legend",
+   "water": "fall",
+   "time": "day",
+   "weather": "any",
+   "size": [
+    90,
+    150
+   ],
+   "behavior": "legend",
+   "shape": "pike",
+   "colors": [
+    "E8B83A",
+    "FFF0B0",
+    "C08A1A",
+    "FFFFFF"
+   ],
+   "pattern": "glow",
+   "lore": "폭포 밑에 사는 황금 강꼬치. 본디 난쟁이였다고 한다. 반지만은 절대 내주지 않는다.",
+   "legend": true
+  },
+  {
+   "id": "legend_loki_salmon",
+   "name": "로키 연어",
+   "grade": "transcend",
+   "region": "legend",
+   "water": "fall",
+   "time": "night",
+   "weather": "any",
+   "size": [
+    80,
+    140
+   ],
+   "behavior": "legend",
+   "shape": "long",
+   "colors": [
+    "3A8A4A",
+    "E8F0C8",
+    "1E5A2E",
+    "E8C050"
+   ],
+   "pattern": "glow",
+   "lore": "폭포 밑으로 숨은 장난꾸러기 연어. 꼬리가 가는 것은 누군가 꽉 붙잡았던 탓이라고.",
+   "legend": true
+  }
+ ],
+ "drifts": [
+  {
+   "id": "drift_olive_crown",
+   "name": "올리브 가지 화관",
+   "grade": "common",
+   "lore": "바다 건너 어딘가의 승리자에게 씌운 관. 잎이 아직 푸르다."
+  },
+  {
+   "id": "drift_ogham_stick",
+   "name": "오검 문자 막대",
+   "grade": "common",
+   "lore": "줄을 그어 새긴 글자. 이 섬의 어떤 글과도 닮지 않았다."
+  },
+  {
+   "id": "drift_amphora",
+   "name": "금 간 항아리",
+   "grade": "common",
+   "lore": "검은 그림이 그려진 항아리. 포도주 냄새가 희미하게 난다."
+  },
+  {
+   "id": "drift_star_map",
+   "name": "병 속 별 지도",
+   "grade": "common",
+   "lore": "별자리가 이 하늘과 조금씩 어긋나 있다."
+  },
+  {
+   "id": "drift_lyre_string",
+   "name": "부서진 리라 줄",
+   "grade": "rare",
+   "lore": "튕기면 저승까지 들릴 것 같은 소리가 난다고 한다."
+  },
+  {
+   "id": "drift_mistletoe",
+   "name": "겨우살이 가지",
+   "grade": "rare",
+   "lore": "작은 가지 하나. 어느 신도 이것에게만은 맹세를 받지 못했다."
+  },
+  {
+   "id": "drift_owl_coin",
+   "name": "올빼미 은화",
+   "grade": "rare",
+   "lore": "한 면에 올빼미가 새겨진 동전. 지혜의 여신의 새라고 한다."
+  },
+  {
+   "id": "drift_golden_fleece",
+   "name": "금양모 한 올",
+   "grade": "noble",
+   "lore": "햇빛 아래서 실처럼 빛나는 양털 한 가닥."
+  },
+  {
+   "id": "drift_cauldron_shard",
+   "name": "큰 솥 조각",
+   "grade": "noble",
+   "lore": "아무리 퍼도 줄지 않는 솥의 조각이라고 한다."
+  },
+  {
+   "id": "drift_stone_scale",
+   "name": "돌이 된 비늘",
+   "grade": "hero",
+   "lore": "만지면 손끝이 잠깐 굳는다."
+  },
+  {
+   "id": "drift_light_shard",
+   "name": "빛의 검 부스러기",
+   "grade": "hero",
+   "lore": "어떤 칼에서 떨어진 빛. 아직 따뜻하다."
+  },
+  {
+   "id": "drift_wall_shard",
+   "name": "바다 끝 벽 조각",
+   "grade": "transcend",
+   "lore": "섬 바깥 바다 끝에서 떠내려온 매끈한 조각. 아무것도 비치지 않는다."
+  }
+ ],
+ "gather": [
+  {
+   "id": "midgard_leaf",
+   "name": "세계수 잎",
+   "grade": "common",
+   "region": "midgard",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "5FA24A",
+    "A8D86A",
+    "3E7A30"
+   ],
+   "lore": "세계수 아래 떨어진 잎. 약초꾼들이 늘 찾는다."
+  },
+  {
+   "id": "midgard_meadow_honey",
+   "name": "들꽃 꿀",
+   "grade": "common",
+   "region": "midgard",
+   "kind": "flower",
+   "time": "any",
+   "colors": [
+    "F2C84A",
+    "FFF0A0",
+    "E87AA8"
+   ],
+   "lore": "들꽃에 고인 달콤한 꿀."
+  },
+  {
+   "id": "midgard_dew_mushroom",
+   "name": "이슬 버섯",
+   "grade": "rare",
+   "region": "midgard",
+   "kind": "mushroom",
+   "time": "any",
+   "colors": [
+    "E8E0F0",
+    "FFFFFF",
+    "A898C8"
+   ],
+   "lore": "아침 이슬을 머금은 흰 버섯."
+  },
+  {
+   "id": "midgard_tree_sap",
+   "name": "세계수 수액",
+   "grade": "noble",
+   "region": "midgard",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "E8B84A",
+    "FFE8A0",
+    "A87A2A"
+   ],
+   "lore": "세계수 껍질에서 흘러나온 금빛 방울."
+  },
+  {
+   "id": "harvest_mint",
+   "name": "들 박하",
+   "grade": "common",
+   "region": "harvest",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "6AC86A",
+    "C8F0A8",
+    "3E8A3E"
+   ],
+   "lore": "밭둑에 자라는 향긋한 풀."
+  },
+  {
+   "id": "harvest_sunseed",
+   "name": "해바라기 씨",
+   "grade": "common",
+   "region": "harvest",
+   "kind": "flower",
+   "time": "day",
+   "colors": [
+    "F2C030",
+    "FFE890",
+    "6A4A20"
+   ],
+   "lore": "해를 따라 돌던 꽃이 남긴 씨앗."
+  },
+  {
+   "id": "harvest_golden_wheat",
+   "name": "황금 밀 이삭",
+   "grade": "rare",
+   "region": "harvest",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "E8C04A",
+    "FFF0A8",
+    "B88A2A"
+   ],
+   "lore": "풍년의 이삭. 빵이 유난히 잘 부푼다."
+  },
+  {
+   "id": "harvest_firefly",
+   "name": "반딧불이",
+   "grade": "noble",
+   "region": "harvest",
+   "kind": "bug",
+   "time": "night",
+   "colors": [
+    "E8F04A",
+    "FFFFC0",
+    "6A7A2A"
+   ],
+   "lore": "밤 밭둑에 떠다니는 작은 빛."
+  },
+  {
+   "id": "sands_wormwood",
+   "name": "사막 쑥",
+   "grade": "common",
+   "region": "sands",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "A8B888",
+    "E0E8C8",
+    "6A7A50"
+   ],
+   "lore": "모래바람에도 꺾이지 않는 쑥."
+  },
+  {
+   "id": "sands_quartz",
+   "name": "모래 수정",
+   "grade": "common",
+   "region": "sands",
+   "kind": "crystal",
+   "time": "any",
+   "colors": [
+    "F0E0C0",
+    "FFFFFF",
+    "C8A878"
+   ],
+   "lore": "모래 속에서 반짝이는 작은 수정."
+  },
+  {
+   "id": "sands_cactus_flower",
+   "name": "선인장꽃",
+   "grade": "rare",
+   "region": "sands",
+   "kind": "flower",
+   "time": "day",
+   "colors": [
+    "F07AA8",
+    "FFD0E0",
+    "4A8A4A"
+   ],
+   "lore": "가시 끝에 피는 분홍 꽃."
+  },
+  {
+   "id": "sands_sun_beetle",
+   "name": "태양 풍뎅이",
+   "grade": "noble",
+   "region": "sands",
+   "kind": "bug",
+   "time": "day",
+   "colors": [
+    "E8A82A",
+    "FFE070",
+    "6A3A1A"
+   ],
+   "lore": "등딱지에 작은 해가 떠 있다."
+  },
+  {
+   "id": "tides_kelp",
+   "name": "바다 다시마",
+   "grade": "common",
+   "region": "tides",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "4A7A3A",
+    "8AB86A",
+    "2A4A22"
+   ],
+   "lore": "파도에 밀려온 긴 다시마."
+  },
+  {
+   "id": "tides_conch",
+   "name": "소라 껍데기",
+   "grade": "common",
+   "region": "tides",
+   "kind": "shell",
+   "time": "any",
+   "colors": [
+    "E8C8A8",
+    "FFF0E0",
+    "B88A6A"
+   ],
+   "lore": "귀에 대면 파도 소리가 난다."
+  },
+  {
+   "id": "tides_pearl_clam",
+   "name": "진주 조개",
+   "grade": "rare",
+   "region": "tides",
+   "kind": "shell",
+   "time": "any",
+   "colors": [
+    "D8D0E0",
+    "FFFFFF",
+    "9A8AB0"
+   ],
+   "lore": "운이 좋으면 진주가 들어 있다."
+  },
+  {
+   "id": "tides_starfish",
+   "name": "별 불가사리",
+   "grade": "noble",
+   "region": "tides",
+   "kind": "shell",
+   "time": "night",
+   "colors": [
+    "F08A4A",
+    "FFD0A0",
+    "C85A2A"
+   ],
+   "lore": "밤 바닷가에 떨어진 별."
+  },
+  {
+   "id": "thunder_rice",
+   "name": "벼 이삭",
+   "grade": "common",
+   "region": "thunder",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "D8C87A",
+    "F8F0C0",
+    "8A7A3A"
+   ],
+   "lore": "번개 나라 논의 벼."
+  },
+  {
+   "id": "thunder_bamboo",
+   "name": "죽순",
+   "grade": "common",
+   "region": "thunder",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "8AB84A",
+    "D8F0A0",
+    "5A7A2A"
+   ],
+   "lore": "비 온 뒤 쑥쑥 자란다."
+  },
+  {
+   "id": "thunder_bolt_ear",
+   "name": "벼락 이삭",
+   "grade": "rare",
+   "region": "thunder",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "F2D547",
+    "FFFFC0",
+    "8A7A2A"
+   ],
+   "lore": "벼락 맞은 자리에서만 자라는 금빛 이삭."
+  },
+  {
+   "id": "thunder_spark_firefly",
+   "name": "번개 반딧불",
+   "grade": "noble",
+   "region": "thunder",
+   "kind": "bug",
+   "time": "night",
+   "colors": [
+    "8AD8FF",
+    "FFFFFF",
+    "3A6AA8"
+   ],
+   "lore": "깜박일 때마다 작은 번개가 튄다."
+  },
+  {
+   "id": "snow_crystal_flake",
+   "name": "눈꽃 결정",
+   "grade": "common",
+   "region": "snowcrown",
+   "kind": "crystal",
+   "time": "any",
+   "colors": [
+    "D8F0FF",
+    "FFFFFF",
+    "8AC8F0"
+   ],
+   "lore": "녹지 않는 눈송이."
+  },
+  {
+   "id": "snow_ice_mint",
+   "name": "얼음 박하",
+   "grade": "common",
+   "region": "snowcrown",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "8AD8C8",
+    "E8FFF8",
+    "4A9A8A"
+   ],
+   "lore": "입에 넣으면 숨결이 하얗게 언다."
+  },
+  {
+   "id": "snow_blue_ice",
+   "name": "푸른 얼음 수정",
+   "grade": "rare",
+   "region": "snowcrown",
+   "kind": "crystal",
+   "time": "any",
+   "colors": [
+    "6AB8F8",
+    "D8F0FF",
+    "3A78C8"
+   ],
+   "lore": "궁전 얼음과 같은 푸른 수정."
+  },
+  {
+   "id": "snow_queen_rose",
+   "name": "얼음 여왕의 장미",
+   "grade": "noble",
+   "region": "snowcrown",
+   "kind": "flower",
+   "time": "any",
+   "colors": [
+    "A8D8FF",
+    "FFFFFF",
+    "5A98D8"
+   ],
+   "lore": "얼음으로 된 장미. 꺾어도 시들지 않는다."
+  },
+  {
+   "id": "frost_moss",
+   "name": "서리 이끼",
+   "grade": "common",
+   "region": "frost",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "8AA8A0",
+    "D8E8E0",
+    "4A6A62"
+   ],
+   "lore": "바위에 붙은 차가운 이끼."
+  },
+  {
+   "id": "frost_iron",
+   "name": "철광석",
+   "grade": "common",
+   "region": "frost",
+   "kind": "ore",
+   "time": "any",
+   "colors": [
+    "8A8A90",
+    "D8C8B8",
+    "5A5A62"
+   ],
+   "lore": "대장장이들이 반기는 광석."
+  },
+  {
+   "id": "frost_flower",
+   "name": "서리꽃",
+   "grade": "rare",
+   "region": "frost",
+   "kind": "flower",
+   "time": "any",
+   "colors": [
+    "C8E8FF",
+    "FFFFFF",
+    "6AA0D8"
+   ],
+   "lore": "서리 내린 아침에만 피는 꽃."
+  },
+  {
+   "id": "frost_aurora_moth",
+   "name": "오로라 나방",
+   "grade": "noble",
+   "region": "frost",
+   "kind": "bug",
+   "time": "night",
+   "colors": [
+    "6AE8C0",
+    "E8FFF8",
+    "A85CE8"
+   ],
+   "lore": "날개에 북쪽 하늘의 빛이 흐른다."
+  },
+  {
+   "id": "shield_chili",
+   "name": "화염 고추",
+   "grade": "common",
+   "region": "shieldwall",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "E83A2A",
+    "FF9A6A",
+    "3A8A2A"
+   ],
+   "lore": "한 입이면 입에서 불이 난다."
+  },
+  {
+   "id": "shield_red_iron",
+   "name": "붉은 철광",
+   "grade": "common",
+   "region": "shieldwall",
+   "kind": "ore",
+   "time": "any",
+   "colors": [
+    "A84A3A",
+    "E8A890",
+    "6A2A22"
+   ],
+   "lore": "방패 성벽을 쌓은 붉은 돌."
+  },
+  {
+   "id": "shield_blade_flower",
+   "name": "칼꽃",
+   "grade": "rare",
+   "region": "shieldwall",
+   "kind": "flower",
+   "time": "any",
+   "colors": [
+    "E8E0E8",
+    "FFFFFF",
+    "C83A3A"
+   ],
+   "lore": "꽃잎이 칼날처럼 곧다."
+  },
+  {
+   "id": "shield_fire_moth",
+   "name": "불나방",
+   "grade": "noble",
+   "region": "shieldwall",
+   "kind": "bug",
+   "time": "night",
+   "colors": [
+    "FF8A2A",
+    "FFE070",
+    "8A2A1A"
+   ],
+   "lore": "불빛을 향해 날아드는 붉은 나방."
+  },
+  {
+   "id": "muspel_firestone",
+   "name": "화염석",
+   "grade": "common",
+   "region": "muspel",
+   "kind": "ore",
+   "time": "any",
+   "colors": [
+    "E8602A",
+    "FFC070",
+    "6A2A1A"
+   ],
+   "lore": "손에 쥐면 따뜻하다."
+  },
+  {
+   "id": "muspel_ash_mushroom",
+   "name": "재 버섯",
+   "grade": "common",
+   "region": "muspel",
+   "kind": "mushroom",
+   "time": "any",
+   "colors": [
+    "8A8078",
+    "D8D0C8",
+    "4A4440"
+   ],
+   "lore": "화산재 위에서 자라는 회색 버섯."
+  },
+  {
+   "id": "muspel_obsidian",
+   "name": "흑요석 조각",
+   "grade": "rare",
+   "region": "muspel",
+   "kind": "crystal",
+   "time": "any",
+   "colors": [
+    "3A2A4A",
+    "8A7AA8",
+    "1A1424"
+   ],
+   "lore": "깨진 면이 칼처럼 날카롭다."
+  },
+  {
+   "id": "muspel_lava_flower",
+   "name": "용암꽃",
+   "grade": "noble",
+   "region": "muspel",
+   "kind": "flower",
+   "time": "any",
+   "colors": [
+    "FF6A1A",
+    "FFE070",
+    "8A1A0A"
+   ],
+   "lore": "용암 곁에서만 피는 불꽃 같은 꽃."
+  },
+  {
+   "id": "cape_rift_weed",
+   "name": "균열 해초",
+   "grade": "common",
+   "region": "cape",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "4A3A6A",
+    "9A8AC8",
+    "2A2240"
+   ],
+   "lore": "균열 물살에 보랏빛으로 물든 해초."
+  },
+  {
+   "id": "cape_black_sand",
+   "name": "검은 모래",
+   "grade": "common",
+   "region": "cape",
+   "kind": "ore",
+   "time": "any",
+   "colors": [
+    "3A3640",
+    "8A8494",
+    "1E1A24"
+   ],
+   "lore": "균열 곶의 검은 모래. 자석처럼 쇠에 붙는다."
+  },
+  {
+   "id": "cape_void_pearl",
+   "name": "공허 진주",
+   "grade": "rare",
+   "region": "cape",
+   "kind": "shell",
+   "time": "any",
+   "colors": [
+    "8A5AC8",
+    "E8D8FF",
+    "4A2A80"
+   ],
+   "lore": "속이 비친다. 안에서 무언가 움직인다."
+  },
+  {
+   "id": "cape_king_plate",
+   "name": "선왕의 갑옷 조각",
+   "grade": "noble",
+   "region": "cape",
+   "kind": "ore",
+   "time": "day",
+   "colors": [
+    "8A90A0",
+    "E8E8F0",
+    "C8A040"
+   ],
+   "lore": "30년 전 원정대의 갑옷 조각. 금빛 문양이 남아 있다."
+  },
+  {
+   "id": "rift_crystal_mushroom",
+   "name": "수정 버섯",
+   "grade": "common",
+   "region": "rift",
+   "kind": "mushroom",
+   "time": "any",
+   "colors": [
+    "E87AD8",
+    "FFE0F8",
+    "8A3A9A"
+   ],
+   "lore": "수정 버섯 숲의 작은 버섯."
+  },
+  {
+   "id": "rift_void_crystal",
+   "name": "공허 수정",
+   "grade": "common",
+   "region": "rift",
+   "kind": "crystal",
+   "time": "any",
+   "colors": [
+    "9A5AE8",
+    "E8D0FF",
+    "4A2A8A"
+   ],
+   "lore": "공허의 빛이 굳은 수정."
+  },
+  {
+   "id": "rift_star_moss",
+   "name": "별빛 이끼",
+   "grade": "rare",
+   "region": "rift",
+   "kind": "herb",
+   "time": "night",
+   "colors": [
+    "4A6AC8",
+    "D8E8FF",
+    "1E2A6A"
+   ],
+   "lore": "밤이면 이끼 사이로 별이 뜬다."
+  },
+  {
+   "id": "rift_dead_flower",
+   "name": "망자의 꽃",
+   "grade": "noble",
+   "region": "rift",
+   "kind": "flower",
+   "time": "any",
+   "colors": [
+    "D8E8F0",
+    "FFFFFF",
+    "6A8AA8"
+   ],
+   "lore": "굘 강가에 핀 흰 꽃. 꺾으면 서늘하다."
+  },
+  {
+   "id": "sage_light_stone",
+   "name": "무게 없는 돌",
+   "grade": "common",
+   "region": "sage",
+   "kind": "ore",
+   "time": "any",
+   "colors": [
+    "D8D0C0",
+    "FFFFFF",
+    "8A8478"
+   ],
+   "lore": "손을 놓으면 천천히 떠오른다."
+  },
+  {
+   "id": "sage_rock_moss",
+   "name": "바위 이끼",
+   "grade": "common",
+   "region": "sage",
+   "kind": "herb",
+   "time": "any",
+   "colors": [
+    "7A8A5A",
+    "C8D8A0",
+    "4A5A32"
+   ],
+   "lore": "저울대 그늘에 자란 이끼."
+  },
+  {
+   "id": "sage_scale_crystal",
+   "name": "저울 수정",
+   "grade": "rare",
+   "region": "sage",
+   "kind": "crystal",
+   "time": "any",
+   "colors": [
+    "E8C86A",
+    "FFF0C0",
+    "A8883A"
+   ],
+   "lore": "언제나 수평으로 놓이는 수정."
+  },
+  {
+   "id": "sage_word_tablet",
+   "name": "첫 말 석판 조각",
+   "grade": "noble",
+   "region": "sage",
+   "kind": "ore",
+   "time": "any",
+   "colors": [
+    "8A8E9A",
+    "D8DCE8",
+    "C8A050"
+   ],
+   "lore": "첫 말이 새겨진 석판의 조각. 글자가 손끝에 따뜻하다."
+  }
+ ],
+ "foods": [
+  {
+   "id": "food_grilled_fish",
+   "name": "생선구이",
+   "grade": "common",
+   "needs": [
+    {
+     "fish": "common",
+     "n": 1
+    },
+    {
+     "kind": "herb",
+     "n": 1
+    }
+   ],
+   "buff": {
+    "hpPct": 3
+   },
+   "lore": "소금만 쳐도 맛있다."
+  },
+  {
+   "id": "food_fish_soup",
+   "name": "맑은 생선국",
+   "grade": "common",
+   "needs": [
+    {
+     "fish": "common",
+     "n": 2
+    }
+   ],
+   "buff": {
+    "def": 2
+   },
+   "lore": "속이 든든해진다."
+  },
+  {
+   "id": "food_mushroom_stew",
+   "name": "버섯 스튜",
+   "grade": "rare",
+   "needs": [
+    {
+     "kind": "mushroom",
+     "n": 2
+    },
+    {
+     "fish": "common",
+     "n": 1
+    }
+   ],
+   "buff": {
+    "def": 3,
+    "hpPct": 2
+   },
+   "lore": "버섯 향이 진한 스튜."
+  },
+  {
+   "id": "food_spicy_stew",
+   "name": "매운탕",
+   "grade": "rare",
+   "needs": [
+    {
+     "fish": "common",
+     "n": 2
+    },
+    {
+     "gather": "shield_chili",
+     "n": 1
+    }
+   ],
+   "buff": {
+    "atk": 3
+   },
+   "lore": "땀이 나는 만큼 힘이 난다."
+  },
+  {
+   "id": "food_sashimi",
+   "name": "모둠 회",
+   "grade": "rare",
+   "needs": [
+    {
+     "fish": "rare",
+     "water": "sea",
+     "n": 1
+    },
+    {
+     "kind": "herb",
+     "n": 1
+    }
+   ],
+   "buff": {
+    "critDmg": 6
+   },
+   "lore": "신선한 바다 물고기를 얇게 떴다."
+  },
+  {
+   "id": "food_honey_salmon",
+   "name": "꿀 바른 연어",
+   "grade": "noble",
+   "needs": [
+    {
+     "fish": "noble",
+     "n": 1
+    },
+    {
+     "kind": "flower",
+     "n": 2
+    }
+   ],
+   "buff": {
+    "speed": 5
+   },
+   "lore": "달콤한 꿀에 구운 물고기."
+  },
+  {
+   "id": "food_seafood_pot",
+   "name": "해물 냄비",
+   "grade": "noble",
+   "needs": [
+    {
+     "kind": "shell",
+     "n": 2
+    },
+    {
+     "fish": "common",
+     "water": "sea",
+     "n": 2
+    }
+   ],
+   "buff": {
+    "hpPct": 6
+   },
+   "lore": "조개와 물고기를 한 냄비에."
+  },
+  {
+   "id": "food_frost_salad",
+   "name": "서리 냉채",
+   "grade": "noble",
+   "needs": [
+    {
+     "gather": "snow_ice_mint",
+     "n": 1
+    },
+    {
+     "fish": "noble",
+     "n": 1
+    }
+   ],
+   "buff": {
+    "cdr": 4
+   },
+   "lore": "머리가 맑아지는 차가운 냉채."
+  },
+  {
+   "id": "food_lava_skewer",
+   "name": "화산 꼬치",
+   "grade": "hero",
+   "needs": [
+    {
+     "fish": "common",
+     "regions": [
+      "shieldwall",
+      "muspel"
+     ],
+     "n": 2
+    },
+    {
+     "gather": "muspel_firestone",
+     "n": 1
+    }
+   ],
+   "buff": {
+    "atk": 5
+   },
+   "lore": "화염석에 구워 불맛이 난다."
+  },
+  {
+   "id": "food_thunder_bowl",
+   "name": "뇌전 덮밥",
+   "grade": "hero",
+   "needs": [
+    {
+     "gather": "thunder_rice",
+     "n": 2
+    },
+    {
+     "fish": "hero",
+     "n": 1
+    }
+   ],
+   "buff": {
+    "crit": 3
+   },
+   "lore": "한 숟갈마다 찌릿하다."
+  },
+  {
+   "id": "food_star_platter",
+   "name": "별빛 정식",
+   "grade": "hero",
+   "needs": [
+    {
+     "gather": "rift_star_moss",
+     "n": 1
+    },
+    {
+     "fish": "common",
+     "regions": [
+      "rift",
+      "cape"
+     ],
+     "n": 2
+    }
+   ],
+   "buff": {
+    "rune": 6
+   },
+   "lore": "별빛 이끼를 곁들인 공허 물고기 정식."
+  },
+  {
+   "id": "food_world_feast",
+   "name": "세계수 만찬",
+   "grade": "transcend",
+   "needs": [
+    {
+     "fish": "transcend",
+     "n": 1
+    },
+    {
+     "gather": "midgard_tree_sap",
+     "n": 1
+    },
+    {
+     "kind": "flower",
+     "n": 2
+    }
+   ],
+   "buff": {
+    "atk": 4,
+    "hpPct": 5,
+    "speed": 3
+   },
+   "lore": "세계수 아래에서 차린 잔치 한 상."
+  }
+ ],
+ "rods": [
+  {
+   "id": "rod_wood",
+   "name": "나무 낚싯대",
+   "grade": "common",
+   "zone": 1.0,
+   "wait": 1.0,
+   "luck": 0,
+   "silver": 0,
+   "level": 1,
+   "gold": 0,
+   "dex": 0
+  },
+  {
+   "id": "rod_silver",
+   "name": "은 낚싯대",
+   "grade": "rare",
+   "zone": 1.12,
+   "wait": 0.85,
+   "luck": 5,
+   "silver": 30,
+   "level": 15,
+   "gold": 0,
+   "dex": 0
+  },
+  {
+   "id": "rod_gold",
+   "name": "금 낚싯대",
+   "grade": "noble",
+   "zone": 1.25,
+   "wait": 0.75,
+   "luck": 10,
+   "silver": 30,
+   "level": 30,
+   "gold": 0,
+   "dex": 10
+  },
+  {
+   "id": "rod_rune",
+   "name": "룬 낚싯대",
+   "grade": "hero",
+   "zone": 1.4,
+   "wait": 0.65,
+   "luck": 18,
+   "silver": 30,
+   "level": 45,
+   "gold": 0,
+   "dex": 25
+  },
+  {
+   "id": "rod_worldtree",
+   "name": "세계수 낚싯대",
+   "grade": "transcend",
+   "zone": 1.55,
+   "wait": 0.55,
+   "luck": 25,
+   "silver": 0,
+   "level": 1,
+   "gold": 15,
+   "dex": 45
+  }
+ ],
+ "dex": {
+  "fish": [
+   {
+    "at": 10,
+    "title": "title_angler_novice",
+    "gold": 2
+   },
+   {
+    "at": 25,
+    "stats": {
+     "hpPct": 1
+    },
+    "items": [
+     [
+      "rpg:enhance_stone",
+      10
+     ]
+    ]
+   },
+   {
+    "at": 40,
+    "title": "title_angler_wave",
+    "stats": {
+     "atk": 1
+    }
+   },
+   {
+    "at": 55,
+    "stats": {
+     "critDmg": 2
+    },
+    "gold": 5
+   },
+   {
+    "at": 74,
+    "title": "title_angler_king",
+    "aura": "aura_tide",
+    "stats": {
+     "atk": 1
+    },
+    "gold": 20
+   }
+  ],
+  "gather": [
+   {
+    "at": 12,
+    "title": "title_gatherer",
+    "gold": 2
+   },
+   {
+    "at": 24,
+    "stats": {
+     "def": 1
+    },
+    "items": [
+     [
+      "rpg:enhance_stone",
+      10
+     ]
+    ]
+   },
+   {
+    "at": 36,
+    "stats": {
+     "speed": 2
+    },
+    "gold": 5
+   },
+   {
+    "at": 48,
+    "title": "title_earth_hand",
+    "aura": "aura_meadow",
+    "stats": {
+     "hpPct": 2
+    },
+    "gold": 20
+   }
+  ],
+  "drift": [
+   {
+    "at": 6,
+    "title": "title_drift_collector",
+    "gold": 3
+   },
+   {
+    "at": 12,
+    "title": "title_other_sky",
+    "stats": {
+     "rune": 2
+    },
+    "gold": 10
+   }
+  ],
+  "food": [
+   {
+    "at": 6,
+    "title": "title_cook",
+    "gold": 3
+   },
+   {
+    "at": 12,
+    "title": "title_worldtree_chef",
+    "stats": {
+     "hpPct": 1
+    },
+    "gold": 10
+   }
+  ],
+  "island": {
+   "gold": 2,
+   "silver": 60
+  },
+  "legend": {
+   "legend_andvari": "title_andvari_ring",
+   "legend_loki_salmon": "title_loki_catcher"
+  }
+ },
+ "mastery": {
+  "max": 30,
+  "base": 15,
+  "exp": 1.5,
+  "fish": {
+   "zonePerLevel": 0.01,
+   "luckPerLevel": 0.6,
+   "gates": {
+    "hero": 5,
+    "transcend": 12,
+    "legend": 20
+   }
+  },
+  "gather": {
+   "speedPerLevel": 0.015,
+   "doublePerLevel": 1.0,
+   "glowPerLevel": 0.2
+  }
+ },
+ "gauge": {
+  "length": 100,
+  "zone": 24,
+  "push": 0.42,
+  "fall": 0.34,
+  "maxSpeed": 2.6,
+  "damp": 0.94,
+  "bounce": 0.3,
+  "start": 0.3,
+  "driftGrade": {
+   "common": 0.05,
+   "rare": 0.08,
+   "noble": 0.11,
+   "hero": 0.14,
+   "transcend": 0.17
+  }
+ },
+ "bite": {
+  "min": 100,
+  "max": 360,
+  "school": 0.4,
+  "rain": 0.8,
+  "nibble": 40,
+  "driftChance": {
+   "sea": 6,
+   "fresh": 3,
+   "paddy": 2,
+   "fall": 3
+  }
+ },
+ "gatherRules": {
+  "perIsland": 34,
+  "respawn": 6000,
+  "time": {
+   "common": 30,
+   "rare": 40,
+   "noble": 50,
+   "hero": 60,
+   "transcend": 70
+  },
+  "glow": 7,
+  "glowYield": 3,
+  "kindWeight": {
+   "herb": 4,
+   "flower": 3,
+   "ore": 3,
+   "crystal": 2,
+   "shell": 3,
+   "bug": 2,
+   "mushroom": 2
+  },
+  "gradeWeight": {
+   "common": 70,
+   "rare": 22,
+   "noble": 8
+  }
+ },
+ "food": {
+  "duration": 24000
+ }
+}

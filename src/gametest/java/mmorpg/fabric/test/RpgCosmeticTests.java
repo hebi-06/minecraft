@@ -75,7 +75,8 @@ public final class RpgCosmeticTests {
             h.assertTrue(res("/assets/mmorpg/textures/particle/fx/" + fx + ".png") && text("/assets/mmorpg/particles/fx.json").contains("mmorpg:fx/" + fx), fx + " particle");
         }
         for (CosmeticDefs.Def d : all.values()) {
-            h.assertTrue(d.price() > 0 && !d.name().isEmpty(), "price/name " + d.id());
+            // 2026-12-27 도감 · 전설 물고기 보상 장식은 값 없음 (사지 못함 — CosmeticDefs.rewardOf)
+            h.assertTrue((d.price() > 0 || CosmeticDefs.rewardOf(d.id()) != null) && !d.name().isEmpty(), "price/name " + d.id());
             h.assertTrue(res("/assets/rpg/items/cosmetic_" + d.id() + ".json"), "icon item definition " + d.id());
             h.assertTrue(res("/assets/rpg/textures/item/cosmetic/" + d.id() + ".png"), "icon texture " + d.id());
             switch (d.slot()) {

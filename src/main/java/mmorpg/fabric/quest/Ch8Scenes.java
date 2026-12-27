@@ -149,6 +149,11 @@ public final class Ch8Scenes {
         return "§5[틈] §7틈이 너를 밀어낸다 §8· §f헬: \"등불 없이는 삼켜진다. 아직이다.\"";
     }
 
+    /** 2026-12-27 8장을 마쳤는지 (낚시 — 로키 연어가 폭포 밑에 나옴) */
+    public static boolean chapterDone(ServerPlayer p) {
+        return p != null && status(p, 6).equals("done");
+    }
+
     /** 주간 레이드를 열었는지 (8장 끝 · 운영자) */
     static boolean raidOpen(ServerPlayer p) {
         return status(p, 6).equals("done") || Arena.canManage(p);

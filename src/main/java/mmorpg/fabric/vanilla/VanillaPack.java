@@ -199,6 +199,7 @@ final class VanillaPack {
             mapFonts(builder, dir.resolve("map"), gson);
             hudFonts(builder, dir.resolve("hud"), rows, numRows, nums.get("space").getAsInt(), gson);
             partyFonts(builder, dir.resolve("party"), rows, numRows, nums.get("space").getAsInt(), gson);
+            fishFonts(builder, dir.resolve("fish"), rows, gson); // 2026-12-27 낚시 게이지 · 채집 막대 (VanillaFishHud)
             int big = bigRunes(builder, root);
             Mmorpg.LOG.info("[vanilla] gui backgrounds {}, line fonts {} + {}, tiles {}, icons {}, big runes {}", VanillaGui.Bg.values().length,
                     VanillaGui.LINES.length, VanillaGui.NUM_LINES.length, VanillaMenu.TILES.size(), spriteModels(builder, dir.resolve("icons"), "vui", true), big);
@@ -322,6 +323,27 @@ final class VanillaPack {
         }
         for (int d : VanillaPartyHud.NUM_D) {
             builder.addStringData("assets/" + Mmorpg.NS + "/font/party_n" + d + ".json", gson.toJson(providers(withMoves(lineFont("num.png", numRows, d, numSpace)))));
+        }
+    }
+
+    /**
+     * 2026-12-27 낚시 손맛 게이지 · 채집 막대 · 입질 (VanillaFishHud — tools/fish_hud.py): 그림 rpg:gui/fish/*.png · 글꼴 rpg:fish (fish.json 의 제공자 그대로),
+     * 글자 글꼴 rpg:fish_t&lt;d&gt; (줄 글꼴과 같은 글자판). 셰이더 (shaders/core/text.vsh rpgFishGauge) 가 화면 가운데 조준점 아래로 옮김
+     */
+    private static void fishFonts(eu.pb4.polymer.resourcepack.api.ResourcePackBuilder builder, Path dir, com.google.gson.JsonArray rows, com.google.gson.Gson gson)
+            throws IOException {
+        Path meta = dir.resolve("fish.json");
+        if (!Files.exists(meta)) return;
+        try (var files = Files.list(dir)) {
+            for (Path png : (Iterable<Path>) files::iterator) {
+                String name = png.getFileName().toString();
+                if (name.endsWith(".png")) builder.addData("assets/" + Mmorpg.NS + "/textures/gui/fish/" + name, Files.readAllBytes(png));
+            }
+        }
+        com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(Files.readString(meta, StandardCharsets.UTF_8)).getAsJsonObject();
+        builder.addStringData("assets/" + Mmorpg.NS + "/font/fish.json", gson.toJson(providers(withMoves(o.getAsJsonArray("providers")))));
+        for (int d : VanillaFishHud.TEXT_D) {
+            builder.addStringData("assets/" + Mmorpg.NS + "/font/fish_t" + d + ".json", gson.toJson(providers(withMoves(lineFont("text.png", rows, d, 4)))));
         }
     }
 

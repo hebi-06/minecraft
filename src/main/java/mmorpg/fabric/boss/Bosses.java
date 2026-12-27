@@ -1187,6 +1187,7 @@ public final class Bosses {
      * 보상 한 사람분 (아이템, 경험치) → 받은 것 글자. v2.12.0: ticketAdv = 고급 룬 뽑기권, 모듈 bonusLoot(enc) = 더 주는 것 {키: 개수} — 굴린 수에 더함
      */
     static List<String> reward(Enc enc, ServerPlayer p) {
+        mmorpg.fabric.quest.Pathfinder.mark(p, "boss"); // 2026-12-27 길라잡이 「보스 쓰러뜨리기」
         Obj L = enc.def.objOrNull("loot");
         if (L == null) L = BossKit.obj();
         Map<String, Double> bonus = null;

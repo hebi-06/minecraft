@@ -114,7 +114,7 @@ public final class Npcs {
         boolean tool = player.getItemInHand(hand).is(GearItems.NPC_TOOL);
         // 2026-12-23 항구 뱃사공 (사용자 "항구에서 npc한테 말을 걸어도 아무것도 안하고"): 섬을 준비할 때 세운 뱃사공은 RPG NPC 표 (태그) 를 받지 못해 누름이
         // 그냥 지나갔음 (CI 51260504446 — rpg false). 표가 없어도 뱃사공으로 받고, 처음 누를 때 표를 붙임
-        boolean ferryKey = NpcData.key(npc).startsWith("ferry_");
+        boolean ferryKey = NpcData.key(npc).startsWith("ferry_") || NpcData.key(npc).startsWith(mmorpg.fabric.leisure.Fisher.KEY);
         if (!tool && ferryKey && !NpcData.isRpgNpc(npc) && !level.isClientSide()) NpcData.refresh(npc, 0);
         if (!tool && !NpcData.isRpgNpc(npc) && !ferryKey) return InteractionResult.PASS;
         if (!tool && player.isCreative() && player.isShiftKeyDown()) return InteractionResult.PASS;
@@ -148,6 +148,13 @@ public final class Npcs {
                 } catch (RuntimeException e) {
                     mmorpg.fabric.Mmorpg.LOG.warn("[npc] ferry map for {}", sp.getName().getString(), e);
                 }
+            });
+            return InteractionResult.SUCCESS;
+        }
+        // 2026-12-27 항구 어부 (낚싯대 · 팔기 · 요리 · 도감 — leisure.Fisher)
+        if (NpcData.key(npc).startsWith(mmorpg.fabric.leisure.Fisher.KEY)) {
+            Tasks.later(1, () -> {
+                if (!sp.isRemoved() && npc.isAlive() && !Forms.isOpen(sp)) mmorpg.fabric.leisure.Fisher.talk(sp, npc);
             });
             return InteractionResult.SUCCESS;
         }

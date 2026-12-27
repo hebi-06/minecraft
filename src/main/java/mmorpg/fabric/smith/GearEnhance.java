@@ -322,6 +322,7 @@ public final class GearEnhance {
         }
         boolean guard = useScroll && c.down();
         String short0 = EnhanceWindow.shortage(sp, c, guard);
+        if (short0 == null) mmorpg.fabric.quest.Pathfinder.mark(sp, "enhance"); // 2026-12-27 길라잡이 「강화 해보기」
         if (short0 != null) {
             done.accept(short0);
             return;

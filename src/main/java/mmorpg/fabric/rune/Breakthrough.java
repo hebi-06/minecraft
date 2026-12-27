@@ -350,6 +350,7 @@ public final class Breakthrough {
         setAt(sp, mat.slot(), ItemStack.EMPTY);
         setAt(sp, t.slot(), ItemStack.EMPTY);
         setAt(sp, m.slot(), keep);
+        mmorpg.fabric.quest.Pathfinder.mark(sp, "breakthrough"); // 2026-12-27 길라잡이 「룬 돌파해보기」
         return null;
     }
 

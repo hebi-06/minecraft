@@ -96,6 +96,8 @@ public final class SkillKeys {
         long shiftDownAt = -1000;
         /** 첫 켜짐 뒤 다른 Shift 키를 씀 (Shift 두 번이 아님) */
         boolean shiftUsed;
+        /** 2026-12-27 첫 켜짐 때 탈것에 타 있었음 (그 웅크림은 내리기 — 두 번째 켜짐으로 탈것을 다시 부르지 않음) */
+        boolean shiftWasRiding;
         /** 시험: 이 사람이 마지막으로 누른 키 · 누른 수 */
         Key last;
         int count;
@@ -209,6 +211,10 @@ public final class SkillKeys {
         if (sp == null || k == null || sp.isRemoved() || sp.isSpectator() || !sp.isAlive()) return false;
         String what = bound(sp, k);
         if (what.isEmpty()) return false;
+        if (!armed(sp)) { // 2026-12-27 무기를 들어야 스킬
+            Notify.notify(sp, "§7스킬은 §f장착한 무기§7를 들어야 씁니다 §8(핫바 9번 칸 · 무기 없이 Shift 두 번 = 탈것)", 30);
+            return true;
+        }
         pressed++;
         lastKey = k;
         Input in = input(sp);
@@ -246,7 +252,13 @@ public final class SkillKeys {
      * 스킬로 먹혀 캐릭터 지우기가 안 됐음)
      */
     static boolean busy(ServerPlayer sp) {
-        return sp != null && (mmorpg.fabric.vanilla.Cutscene.watching(sp) || mmorpg.fabric.quest.BookScene.active(sp) || mmorpg.fabric.quest.CharSelectScene.active(sp));
+        return sp != null && (mmorpg.fabric.vanilla.Cutscene.watching(sp) || mmorpg.fabric.quest.BookScene.active(sp) || mmorpg.fabric.quest.CharSelectScene.active(sp)
+                || mmorpg.fabric.leisure.Fishing.reeling(sp)); // 2026-12-27 낚시 손맛 (Shift 를 누르고 떼는 게임 — Shift 두 번 · 스킬로 세지 않음)
+    }
+
+    /** 2026-12-27 무기를 들었는지 (JobSystem.armed — 장착한 무기 칸을 든 때만 스킬 키가 스킬) */
+    static boolean armed(ServerPlayer sp) {
+        return JobSystem.armed(sp);
     }
 
     /** 우클릭 · Shift + 우클릭 (무기의 아이템 사용 — RpgWeaponItem.use, 주 손): 끼운 스킬이 있으면 true (누르고 있는 동안 다시 온 것은 쓰지 않음) */
@@ -276,7 +288,7 @@ public final class SkillKeys {
     }
 
     private static boolean shiftLeft(ServerPlayer sp) {
-        if (sp == null || busy(sp) || !sp.isShiftKeyDown() || !has(sp, Key.SHIFT_LMB)) return false;
+        if (sp == null || busy(sp) || !sp.isShiftKeyDown() || !has(sp, Key.SHIFT_LMB) || !armed(sp)) return false;
         Input in = input(sp);
         long now = Tasks.now();
         in.shiftUsed = true;
@@ -295,7 +307,7 @@ public final class SkillKeys {
     public static boolean onDrop(ServerPlayer sp, boolean all) {
         if (busy(sp)) return false;
         Key k = sp.isShiftKeyDown() || all ? Key.SHIFT_Q : Key.Q;
-        if (!has(sp, k)) return false;
+        if (!has(sp, k) || !armed(sp)) return false; // 2026-12-27 무기를 들지 않았으면 바닐라 버리기 그대로
         if (k == Key.SHIFT_Q) input(sp).shiftUsed = true;
         // 클라이언트는 보내기 전에 손 칸을 비움 → 진짜 칸을 다시 보냄 (모드 없는 클라이언트의 무기 그림 · 1인칭 동작 이름은 Polymer 가 받는 사람마다 바꿈)
         int slot = sp.getInventory().getSelectedSlot();
@@ -319,11 +331,27 @@ public final class SkillKeys {
         long now = Tasks.now();
         if (now - in.shiftDownAt <= DOUBLE_GAP && !in.shiftUsed) {
             in.shiftDownAt = -1000;
+            if (!armed(sp)) {
+                // 2026-12-27 사용자 "무기를 안들고 쉬프트쉬프트를 누르면 탈것을 타게 해줘": 부르기 (탄 채 처음 누른 Shift 는 내리기라 다시 부르지 않음)
+                if (!in.shiftWasRiding) mount(sp);
+                return;
+            }
             if (has(sp, Key.SHIFT2)) press(sp, Key.SHIFT2, true);
             return;
         }
         in.shiftDownAt = now;
         in.shiftUsed = false;
+        in.shiftWasRiding = sp.isPassenger();
+    }
+
+    /** 2026-12-27 무기 없이 Shift 두 번: 탈것 부르기 (이미 불렀으면 돌려보내기 — 메뉴의 탈것 단추와 같음). 시험이 셈 */
+    public static int mountCalls;
+
+    static void mount(ServerPlayer sp) {
+        if (sp == null) return;
+        mountCalls++;
+        if (sp.isSpectator() || !sp.isAlive() || !mmorpg.fabric.RpgHealth.isRpgMode(sp)) return;
+        mmorpg.fabric.mount.Mounts.toggle(sp);
     }
 
     /** Shift + F (메뉴) 등 다른 Shift 키를 씀 — 그 웅크림은 Shift 두 번으로 세지 않음 */

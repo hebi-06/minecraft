@@ -29,6 +29,8 @@
 2026-12-24 (튜토리얼 연출 「대장간」 — 군나르가 망치질을 보여 줌 · 대화창 얼굴):
 - gunnar    대장장이 군나르 (한마당) — 짙은 적갈색 짧은 머리 · 땋은 큰 수염 · 그을린 얼굴 · 걷어 올린 소매 · 가죽 앞치마 · 두꺼운 가죽 장갑
 
+2026-12-27: fisher (항구 어부 — 노란 비옷 · 장화)
+
 게임: textures/entity/god/<이름>.png (NPC 스킨 — FieldSetup.mainNpc · 연출 배우 RigActor).
 python3 tools/story_skins.py [--preview 그림.png]
 """
@@ -607,7 +609,40 @@ def gunnar():
     return f.save("gunnar")
 
 
-ALL = [nopsae, ine, lara, hanui, sig, clerk, father, bran, eivind, olaf, ragnar, bjorn, skadi, vis, severin, mare, nurit, yongwang, hallgrim, niva, volva, gunnar]
+def fisher():
+    """2026-12-27 항구 어부 (낚시 · 요리 · 도감 — leisure.Fisher): 볕에 그은 얼굴 · 잿빛 짧은 수염 · 노란 비옷 모자 (뒤가 길게) · 노란 비옷 (짙은 단추) ·
+    걷은 팔 · 짙은 초록 장화"""
+    f = Folk(False, 331)
+    f.face("#b8805c", "#8a8a86", "#3a4a5a", style="short", beard="#9a9a94", brow="#6a6a66", mouth="#7a4a3a", cheeks="#c88a6a")
+    f.body("#e8c030", "#3a4458", "#2a4a2a", belt="#5a4a20", collar="#f0d860", sleeves="#e8c030", hands="#b8805c")
+    # 비옷 단추 · 여밈 줄
+    for y in range(1, 11):
+        f.paint("body", "front", 3, y, "#c89a20", noise=2)
+    for y in (2, 5, 8):
+        f.paint("body", "front", 4, y, "#2a2a30", noise=1)
+    # 걷은 소매 (팔뚝 살색) · 소매 끝 접힘
+    for arm in ("rarm", "larm"):
+        f.part(arm, "#b8805c", faces=("front", "back", "left", "right"), rows=range(7, 10))
+        f.part(arm, "#c89a20", faces=("front", "back", "left", "right"), rows=[6])
+    # 장화 (무릎까지 짙은 초록)
+    for leg in ("rleg", "lleg"):
+        f.part(leg, "#2e5a2e", faces=("front", "back", "left", "right"), rows=range(5, 12))
+        f.part(leg, "#447a44", faces=("front", "back", "left", "right"), rows=[5])
+    # 노란 비옷 모자 (챙 · 뒤로 긴 자락)
+    hat(f, "#f0c838", rows=2, band="#d0a020")
+    for y in range(2, 5):
+        for x in range(8):
+            f.paint("head", "back", x, y, "#e8c030", layer=1)
+    for y in (2, 3):
+        f.paint("head", "left", 6, y, "#e8c030", layer=1)
+        f.paint("head", "left", 7, y, "#e8c030", layer=1)
+        f.paint("head", "right", 0, y, "#e8c030", layer=1)
+        f.paint("head", "right", 1, y, "#e8c030", layer=1)
+    return f.save("fisher")
+
+
+ALL = [nopsae, ine, lara, hanui, sig, clerk, father, bran, eivind, olaf, ragnar, bjorn, skadi, vis, severin, mare, nurit, yongwang, hallgrim, niva, volva, gunnar,
+       fisher]
 
 
 def main():

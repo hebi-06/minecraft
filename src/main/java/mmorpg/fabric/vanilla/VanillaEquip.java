@@ -72,7 +72,7 @@ public final class VanillaEquip {
             g.set(5, 3, locked ? VanillaGui.blank("§7무기 §8(비어 있음)", List.of("§7가방의 무기를 누르면 낌", "§8낀 무기는 핫바 9번 칸에 고정"))
                     : VanillaGui.blank("§7손에 든 것 없음", List.of("§7핫바에서 무기를 고르면 여기 보임")), null);
         } else {
-            g.set(5, 3, main.copy(), locked ? VanillaMenu.MenuGui.left(() -> {
+            g.set(5, 3, VanillaCosmetics.markEquipped(main.copy()), locked ? VanillaMenu.MenuGui.left(() -> { // 2026-12-27 장착한 무기 = 스킨
                 if (mmorpg.fabric.gear.Equipment.unequip(sp)) g.refresh();
             }) : null);
             int n = WeaponEnhance.of(main);

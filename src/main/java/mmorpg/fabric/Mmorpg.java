@@ -86,6 +86,7 @@ public final class Mmorpg implements ModInitializer {
         mmorpg.fabric.container.ContainerTools.init(); // 0.23.0 상자 정렬 · 모두 넣기 · 같은 종류 넣기 (상자 창 오른쪽 단추)
         // 0.43.0 아티팩트 판 (신화 유물 열 · 3 × 3 이웃 연결 · 패시브 — 다른 체계의 훅 (가호 · 낙인 · 직업) 을 감싸므로 맨 뒤)
         mmorpg.fabric.relic.RelicSystem.init();
+        mmorpg.fabric.leisure.LeisureSystem.init(); // 2026-12-27 낚시 (게이지 손맛) · 채집 (반짝이는 지점) · 도감 (보상) · 전설 물고기 · 요리 · 어부 — VanillaSupport 보다 먼저 (아이템)
         RpgPlayers.init();
         RpgCommands.init();
         // 2026-11-07 1번: 모드 없는 클라이언트에 보내는 것만 바닐라 것으로 (Polymer — 모든 등록 뒤 · 레지스트리가 얼기 전)

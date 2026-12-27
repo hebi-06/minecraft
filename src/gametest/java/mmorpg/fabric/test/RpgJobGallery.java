@@ -599,8 +599,8 @@ public final class RpgJobGallery implements FabricClientGameTest {
         ctx.getInput().pressKey(options -> options.keyHotbarSlots[4]);
         ctx.waitTicks(10);
         shot(ctx, "job_hud_nosword");
-        // 0.51.5: 맨손이어도 직업 스킬 (무기 없이)
-        check(ctx.computeOnClient(mc -> ClientJobBar.lock(0).isEmpty()), "bare hand keeps job skills open ('" + ctx.computeOnClient(mc -> ClientJobBar.lock(0)) + "')");
+        // 2026-12-27 사용자 "무기를 들어야 직업 스킬이 사용되게 다시 수정하고": 맨손이면 잠김 ("무기")
+        check(ctx.computeOnClient(mc -> ClientJobBar.lock(0).equals("무기")), "bare hand locks job skills ('" + ctx.computeOnClient(mc -> ClientJobBar.lock(0)) + "')");
         ctx.getInput().pressKey(options -> options.keyHotbarSlots[0]);
         ctx.waitTicks(10);
         // 스킬 칸 창의 직업 줄 (칸 설명)

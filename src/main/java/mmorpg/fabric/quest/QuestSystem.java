@@ -27,6 +27,7 @@ public final class QuestSystem {
         BoardWindow.init(); // 2026-12-24 의뢰 게시판 창
         QuestBoard.init(); // 2026-12-24 섬마다 의뢰 게시판 (이동 지점 곁)
         Guide.init(); // 2026-12-24 처음 안내 (직업을 고른 뒤 — 장비 · 장신구 · 아티팩트)
+        Pathfinder.init(); // 2026-12-27 길라잡이 (뉴비 단계 — 하나씩 깨면 골드 · 실버 · 뽑기권 · 마지막은 2차 전직)
         HelpBook.init(); // 2026-12-24 그림 안내서 (/안내서 · 메뉴 「안내서」)
         GuideQuests.init(); // 2026-12-24 대장간 튜토리얼 퀘스트
         Theater.init(); // 2026-12-24 튜토리얼 연출 무대 (글 대신 보여 주는 장면 — TheaterScenes · /연출)

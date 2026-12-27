@@ -49,6 +49,8 @@ public final class CosmeticDefs {
 
     private static Map<String, Slot> slots;
     private static Map<String, Def> defs;
+    /** 2026-12-27 보상으로만 얻는 장식 (cosmetics.json "reward" — 도감 · 전설 물고기): id → 얻는 곳 글 (사지 못함) */
+    private static Map<String, String> rewards = Map.of();
 
     /** 모든 장식 (키 → 장식, 파일 순서) */
     public static synchronized Map<String, Def> all() {
@@ -60,6 +62,12 @@ public final class CosmeticDefs {
     public static synchronized Map<String, Slot> slots() {
         if (slots == null) load();
         return Collections.unmodifiableMap(slots);
+    }
+
+    /** 2026-12-27 보상으로만 얻는 장식이면 얻는 곳 글 (아니면 null — 골드로 삼) */
+    public static String rewardOf(String id) {
+        all();
+        return id == null ? null : rewards.get(id);
     }
 
     public static Def get(String id) {
@@ -137,6 +145,11 @@ public final class CosmeticDefs {
                     aura, strOrNull(o.get("title")), Boolean.TRUE.equals(o.get("hideHelmet")),
                     o.get("nameLift") instanceof Number n ? n.doubleValue() : 0, Boolean.TRUE.equals(o.get("translucent")), dust));
         }
+        Map<String, String> rw = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> e : items.entrySet()) {
+            if (e.getValue() instanceof Map<?, ?> raw && raw.get("reward") != null && out.containsKey(e.getKey())) rw.put(e.getKey(), String.valueOf(raw.get("reward")));
+        }
+        rewards = Map.copyOf(rw);
         slots = s;
         defs = out;
     }

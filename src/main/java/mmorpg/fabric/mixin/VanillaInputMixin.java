@@ -58,6 +58,7 @@ public abstract class VanillaInputMixin {
     @Inject(method = "handlePlayerInput", at = @At("TAIL"))
     private void mmorpg$input(net.minecraft.network.protocol.game.ServerboundPlayerInputPacket packet, CallbackInfo ci) {
         if (!mmorpg$serverThread()) return;
+        mmorpg.fabric.leisure.Fishing.onInput(this.player, packet.input().shift()); // 2026-12-27 낚시 손맛 게이지 (Shift 누름 · 뗌)
         mmorpg.fabric.job.SkillKeys.onInput(this.player, packet.input().shift());
         // 2026-12-24 탈것: 모드 없는 클라이언트가 탄 탈것은 서버가 이 키로 몲 (RpgMount.getRiddenInput)
         mmorpg.fabric.mob.RpgMount.onInput(this.player, packet.input());

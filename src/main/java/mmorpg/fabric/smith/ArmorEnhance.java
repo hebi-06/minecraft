@@ -221,6 +221,7 @@ public final class ArmorEnhance {
             done.accept(short0);
             return;
         }
+        mmorpg.fabric.quest.Pathfinder.mark(sp, "enhance"); // 2026-12-27 길라잡이 「강화 해보기」
         EnhanceWindow.hammerFx(sp, ArmorGear.gradeIndex(e.worn().grade()));
         Forms.busy(sp, EnhanceWindow.ANIM_TICKS + 2);
         Tasks.later(EnhanceWindow.ANIM_TICKS, () -> {

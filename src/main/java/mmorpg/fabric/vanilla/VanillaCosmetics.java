@@ -450,7 +450,7 @@ public final class VanillaCosmetics {
             Look own = LOOKS.get(receiver.getUUID());
             // 2026-11-13 뼈 몸 · 내 모션 보기 (hideOwnHands): 3인칭 손에서만 빈 그림 (뼈 몸이 무기를 듦) — 1인칭은 그대로 (스킨이면 스킨)
             if (stack.getItem() instanceof RpgWeaponItem && OWN_HIDDEN.contains(receiver.getUUID())) {
-                String skin = own == null ? null : own.weaponSkin(weaponType(stack.getItem()));
+                String skin = own == null || !skinned(stack) ? null : own.weaponSkin(weaponType(stack.getItem()));
                 weaponLook(out, stack.getItem(), "hide3p", skin, fp);
                 return;
             }
@@ -460,7 +460,7 @@ public final class VanillaCosmetics {
         if (!view.person()) return;
         Item item = stack.getItem();
         if (item instanceof RpgWeaponItem) {
-            weaponLook(out, item, "", view.look().weaponSkin(weaponType(item)), fp);
+            weaponLook(out, item, "", skinned(stack) ? view.look().weaponSkin(weaponType(item)) : null, fp);
             VanillaFirstPerson.noSwing(out, stack); // 2026-11-18 1인칭 모션 시범: 바닐라 휘두르기 끔 (시범을 켰을 때만)
             return;
         }
@@ -565,6 +565,80 @@ public final class VanillaCosmetics {
         };
     }
 
+    // ------------------------------------------------------------ 2026-12-27 스킨은 장착한 무기에만
+
+    /**
+     * 2026-12-27 사용자 "꾸미기 무기가 착용한 무기만 스킨이 껴지고 착용하지 않거나 왼손에 착용한 무기는 스킨이 적용되지 않게": 무기 스킨은 이 표가 붙은 (보내는 사본의
+     * custom_data) 무기에만 — 장착한 무기 칸 (핫바 9번 — 가방 칸 · 메뉴가 비춘 칸 · 장비 쪽 무기 칸), 다른 사람 · 마네킹이 손에 든 장착 무기. 가방의 다른 칸 · 왼손 ·
+     * 상자 · 창고 · 땅의 무기는 표가 없어 원래 모습. 서버의 진짜 아이템에는 붙이지 않음 (보내는 패킷의 사본 · 창의 그림 사본만)
+     */
+    public static final String EQUIPPED = "rpg_equipped";
+    /** 시험이 끌 수 있음 (false = 예전처럼 모든 무기에 스킨) */
+    public static volatile boolean EQUIPPED_ONLY = true;
+
+    /** 장착 표를 붙인 사본 (무기가 아니면 그대로) */
+    public static ItemStack markEquipped(ItemStack st) {
+        if (st == null || !(st.getItem() instanceof RpgWeaponItem)) return st;
+        ItemStack c = st.copy();
+        net.minecraft.nbt.CompoundTag tag = c.has(DataComponents.CUSTOM_DATA) ? c.get(DataComponents.CUSTOM_DATA).copyTag() : new net.minecraft.nbt.CompoundTag();
+        tag.putBoolean(EQUIPPED, true);
+        c.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        return c;
+    }
+
+    /** 이 무기에 스킨을 입히는지 (장착 표가 있거나 규칙을 끔) */
+    static boolean skinned(ItemStack st) {
+        if (!EQUIPPED_ONLY) return true;
+        net.minecraft.world.item.component.CustomData d = st == null ? null : st.get(DataComponents.CUSTOM_DATA);
+        return d != null && d.copyTag().getBooleanOr(EQUIPPED, false);
+    }
+
+    /** 이 사람의 장착한 무기 칸 (가방 번호 — 장비 칸 규칙이면 9번 칸, 아니면 든 칸) */
+    public static int equippedIndex(ServerPlayer sp) {
+        return mmorpg.fabric.gear.Equipment.locked(sp) ? mmorpg.fabric.gear.Equipment.SLOT : sp.getInventory().getSelectedSlot();
+    }
+
+    /** 이 사람이 손에 든 것이 장착한 무기인지 (다른 사람에게 보이는 손 — 장비 칸 규칙이면 9번 칸을 든 때만) */
+    static boolean holdsEquipped(Entity e) {
+        return !(e instanceof ServerPlayer p) || mmorpg.fabric.gear.Equipment.holdingEquipped(p);
+    }
+
+    /**
+     * 보내기 전 (VanillaPackets): 내 가방의 장착한 무기 칸으로 가는 한 칸 패킷이면 장착 표를 붙인 사본으로 (아니면 그대로). 메뉴 칸 번호 → 가방 칸은 그 창의 칸으로 찾음
+     */
+    static Packet<?> markSlot(ServerPlayer sp, Packet<?> packet) {
+        if (!VanillaClients.isVanilla(sp)) return packet;
+        if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket p) {
+            if (p.slot() != equippedIndex(sp) || !(p.contents().getItem() instanceof RpgWeaponItem)) return packet;
+            return new net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket(p.slot(), markEquipped(p.contents()));
+        }
+        if (packet instanceof net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket p) {
+            if (!(p.getItem().getItem() instanceof RpgWeaponItem)) return packet;
+            net.minecraft.world.inventory.AbstractContainerMenu menu = p.getContainerId() == 0 ? sp.inventoryMenu
+                    : sp.containerMenu != null && sp.containerMenu.containerId == p.getContainerId() ? sp.containerMenu : null;
+            if (menu == null || p.getSlot() < 0 || p.getSlot() >= menu.slots.size()) return packet;
+            net.minecraft.world.inventory.Slot slot = menu.slots.get(p.getSlot());
+            if (slot.container != sp.getInventory() || slot.getContainerSlot() != equippedIndex(sp)) return packet;
+            return new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(p.getContainerId(), p.getStateId(), p.getSlot(), markEquipped(p.getItem()));
+        }
+        return packet;
+    }
+
+    /** 보낸 뒤 (VanillaPackets.after): 창 전체 내용이 갔으면 (표 없음) 장착한 무기 칸만 표를 붙여 다시 보냄 */
+    static void afterContent(ServerPlayer sp, net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket packet) {
+        if (!EQUIPPED_ONLY || sp == null || !VanillaClients.isVanilla(sp)) return;
+        int idx = equippedIndex(sp);
+        ItemStack st = sp.getInventory().getItem(idx);
+        if (!(st.getItem() instanceof RpgWeaponItem)) return;
+        net.minecraft.world.inventory.AbstractContainerMenu menu = sp.containerMenu != null ? sp.containerMenu : sp.inventoryMenu;
+        for (int i = 0; i < menu.slots.size(); i++) {
+            net.minecraft.world.inventory.Slot slot = menu.slots.get(i);
+            if (slot.container != sp.getInventory() || slot.getContainerSlot() != idx) continue;
+            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(menu.containerId, menu.getStateId(), i, markEquipped(st)));
+            return;
+        }
+    }
+
     /**
      * 2026-11-14 효과의 무기 모델 (모드 없는 클라이언트 — Fx3d item:&lt;무기&gt;, vfx.PBridge.Solid): 종이 + 그 무기의 아이템 모델 (rpg:&lt;무기&gt; — 손에 든 것과 같은 모델) ·
      * 주인 (owner) 의 무기 스킨 (모드 클라이언트 FxModels 와 같게). 없는 아이템이면 null
@@ -626,7 +700,10 @@ public final class VanillaCosmetics {
         OVERRIDE.set(new View(look, invisible, person));
         try {
             for (Pair<EquipmentSlot, ItemStack> s : p.getSlots()) {
-                out.add(Pair.of(s.getFirst(), slotStack(receiver, s.getFirst(), s.getSecond(), look, invisible, person, lookup)));
+                ItemStack st = s.getSecond();
+                // 2026-12-27 스킨은 장착한 무기에만: 손 (주 손) 이 장착한 무기일 때 표 (마네킹 · NPC 는 늘), 왼손은 표 없음
+                if (s.getFirst() == EquipmentSlot.MAINHAND && holdsEquipped(e)) st = markEquipped(st);
+                out.add(Pair.of(s.getFirst(), slotStack(receiver, s.getFirst(), st, look, invisible, person, lookup)));
             }
         } finally {
             OVERRIDE.remove();

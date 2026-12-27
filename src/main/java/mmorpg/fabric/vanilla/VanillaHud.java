@@ -239,12 +239,15 @@ public final class VanillaHud {
         int expFill = Math.round(EXPL_W * prog);
         String expPct = maxed ? "MAX" : String.format(java.util.Locale.ROOT, "%.1f%%", Math.floor(prog * 1000) / 10.0);
         key.append("|x").append(expFill).append(expPct);
+        // 2026-12-27 낚시 손맛 게이지 · 채집 막대 · 입질 (화면 가운데 — VanillaFishHud · 셰이더 rpgFishGauge)
+        VanillaFishHud.Frame fish = VanillaFishHud.frame(sp);
+        if (fish != null) key.append("|f").append(fish.key());
         String k = key.toString();
         if (!force && k.equals(st.key) && now - st.sent < KEEP) return null;
         st.key = k;
         st.sent = now;
         return new ClientboundSetActionBarTextPacket(build(fill, trailW, absorbW, warn, hpText, maxText, armor, level, points, mode, runes, jobs, msg, party,
-                expFill, maxed ? EXP_MAX : EXP_GOLD, expPct));
+                expFill, maxed ? EXP_MAX : EXP_GOLD, expPct, fish));
     }
 
     /**
@@ -312,7 +315,7 @@ public final class VanillaHud {
                 }
                 int[] cd = cover(sp, mmorpg.fabric.job.CommonSkills.CD_PREFIX + id, now);
                 int edge = flash(sp, mmorpg.fabric.job.CommonSkills.CD_PREFIX + id, cd, elementEdge(k.stat()), now);
-                out[i] = new Slot("job:" + commonIcon(id), edge, riding ? DIM : WHITE, cd[0], cd[1]);
+                out[i] = new Slot("job:" + commonIcon(id), edge, riding || !mmorpg.fabric.job.JobSystem.armed(sp) ? DIM : WHITE, cd[0], cd[1]); // 2026-12-27 맨손이면 흐리게
                 continue;
             }
             JobSkills.Skill s = what.isEmpty() ? null : JobSkills.skill(sp, what.charAt(1) - '1');
@@ -327,7 +330,9 @@ public final class VanillaHud {
             }
             String lock = s.lock(sp);
             boolean locked = lock != null && !lock.isEmpty();
-            int[] cd = locked ? new int[]{0, 0} : cover(sp, JobSkills.CD_PREFIX + s.id(), now);
+            // 2026-12-27 잠깐 막힘 (맨손 · 마을) 은 재사용 대기 덮개를 그대로 보임
+            boolean brief = mmorpg.fabric.job.JobSystem.WEAPON.equals(lock) || mmorpg.fabric.job.JobSystem.TOWN.equals(lock);
+            int[] cd = locked && !brief ? new int[]{0, 0} : cover(sp, JobSkills.CD_PREFIX + s.id(), now);
             int edge = locked ? color : flash(sp, JobSkills.CD_PREFIX + s.id(), cd, color, now);
             out[i] = new Slot("job:" + VanillaInput.iconId(s.id()), edge, locked || riding ? DIM : WHITE, cd[0], cd[1]);
         }
@@ -400,11 +405,12 @@ public final class VanillaHud {
     /** HUD 글자 (가운데 기준 자리 → + W / 2) + 알림 글자 */
     static Component build(int fill, int trailW, int absorbW, boolean warn, String hpText, String maxText, int armor, int level, int points,
                            VanillaInput.Mode mode, Slot[] runes, Slot[] jobs, String msg) {
-        return build(fill, trailW, absorbW, warn, hpText, maxText, armor, level, points, mode, runes, jobs, msg, List.of(), -1, 0, "");
+        return build(fill, trailW, absorbW, warn, hpText, maxText, armor, level, points, mode, runes, jobs, msg, List.of(), -1, 0, "", null);
     }
 
     static Component build(int fill, int trailW, int absorbW, boolean warn, String hpText, String maxText, int armor, int level, int points,
-                           VanillaInput.Mode mode, Slot[] runes, Slot[] jobs, String msg, List<VanillaPartyHud.Frame> party, int expFill, int expRgb, String expPct) {
+                           VanillaInput.Mode mode, Slot[] runes, Slot[] jobs, String msg, List<VanillaPartyHud.Frame> party, int expFill, int expRgb, String expPct,
+                           VanillaFishHud.Frame fish) {
         String m = drawableKeep(msg);
         int base = VanillaGui.width(m) / 2;
         Line l = new Line();
@@ -459,6 +465,8 @@ public final class VanillaHud {
         VanillaPartyHud.draw(l, base, party);
         // 2026-12-24 경험치 줄 (가운데에서 아주 오른쪽 — 셰이더가 화면 맨 아래 전체 너비로)
         expLine(l, base, expFill, expRgb);
+        // 2026-12-27 낚시 게이지 · 채집 막대 (가운데에서 더 오른쪽 — 셰이더가 화면 가운데 조준점 아래로)
+        if (fish != null) VanillaFishHud.draw(l, base, fish);
         // 알림 줄 (처음 자리부터 — 가운데 맞춤)
         l.move(0);
         if (!m.isEmpty()) l.text(textFont(MSG_D), 0, m, WHITE);

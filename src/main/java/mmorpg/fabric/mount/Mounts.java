@@ -331,6 +331,7 @@ public final class Mounts {
         // 못 태우면 tick 이 GRACE 동안 다시 해 보고, 그래도 안 되면 치움
         if (sp.startRiding(e, true, true) && e.hasPassenger(sp)) a.seated = true;
         sync(sp);
+        mmorpg.fabric.quest.Pathfinder.mark(sp, "mount"); // 2026-12-27 길라잡이 「탈것 타보기」
         return true;
     }
 

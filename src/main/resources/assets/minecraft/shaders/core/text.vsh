@@ -70,11 +70,27 @@ vec3 rpgExpLine(vec3 p) {
     float ry = p.y - (guiH - 72.0);
     return vec3(local / 256.0 * guiW, guiH - 4.0 + ry, p.z);
 }
+
+// RPG BEGIN fishing gauge (2026-12-27, server side: mmorpg.fabric.vanilla.VanillaFishHud)
+// The fishing gauge, the gathering bar and the bite mark are glyphs of the action bar drawn even further
+// right of the screen centre:  x = floor(gui width / 2) + 6000 + local  (-200 <= local <= 200).
+// They move to the screen centre, just below the crosshair: x = floor(gui width / 2) + local and
+// y = floor(gui height / 2) + 14 + (y inside the action bar line - the glyph ascent places the rows).
+vec3 rpgFishGauge(vec3 p) {
+    if (ProjMat[3][3] != 1.0 || ProjMat[0][0] <= 0.0) return p;
+    float guiW = ceil(2.0 / ProjMat[0][0] - 0.01);
+    float guiH = ceil(2.0 / abs(ProjMat[1][1]) - 0.01);
+    float u = p.x - floor(guiW * 0.5);
+    if (u < 5700.0 || u > 6300.0) return p;
+    float local = u - 6000.0;
+    float ry = p.y - (guiH - 72.0);
+    return vec3(floor(guiW * 0.5) + local, floor(guiH * 0.5) + 14.0 + ry, p.z);
+}
 // RPG END
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-    gl_Position = ProjMat * ModelViewMat * vec4(rpgExpLine(rpgPartyFrame(Position)), 1.0); // RPG
+    gl_Position = ProjMat * ModelViewMat * vec4(rpgFishGauge(rpgExpLine(rpgPartyFrame(Position))), 1.0); // RPG
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
     sphericalVertexDistance = fog_spherical_distance(Position);

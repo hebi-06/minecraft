@@ -180,6 +180,15 @@ public final class QuestTracker {
             }
             if (others.size() > 2) rows.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.MORE, "외 " + (others.size() - 2) + "개 · 퀘스트 목록"));
         }
+        // 2026-12-27 길라잡이 (뉴비 단계 — 맨 아래 줄 · 늘 보이게 자리를 남김): 「길라잡이 · 단계 이름」 · 오른쪽 n/21 또는 「받기!」
+        String[] pf = Pathfinder.panel(sp);
+        if (pf != null) {
+            int max0 = VanillaQuestPanel.slots();
+            while (!rows.isEmpty() && rows.size() > max0 - 2) rows.remove(rows.size() - 1);
+            if (rows.isEmpty()) head = "길라잡이";
+            else rows.add(VanillaQuestPanel.Row.of(VanillaQuestPanel.Kind.GAP, ""));
+            rows.add(new VanillaQuestPanel.Row(VanillaQuestPanel.Kind.OTHER, VanillaQuestPanel.fit(pf[0], VanillaQuestPanel.otherWidth()), 0, 0, pf[1]));
+        }
         // 2026-12-24 처음 안내 (Guide — 장비 · 장신구 · 아티팩트): 맨 위에 「튜토리얼 n/3 · 이름」 · 어디서 · 무엇을 (판 머리도 「튜토리얼」)
         List<String> guide = Guide.panel(sp);
         if (!guide.isEmpty()) {

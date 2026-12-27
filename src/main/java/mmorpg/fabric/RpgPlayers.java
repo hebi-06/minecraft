@@ -148,6 +148,7 @@ public final class RpgPlayers {
             return 0;
         }
         update(sp, d.withStat(key, d.stat(key) + n).withPoint(d.point() - n));
+        mmorpg.fabric.quest.Pathfinder.mark(sp, "stat"); // 2026-12-27 길라잡이 「스탯 찍기」
         Notify.sound(sp, SoundEvents.PLAYER_LEVELUP, 0.6F, 1.6F);
         Fx.statUp(sp);
         return n;

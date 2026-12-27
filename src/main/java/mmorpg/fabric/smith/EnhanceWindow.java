@@ -398,6 +398,7 @@ public final class EnhanceWindow {
             done.accept(short0);
             return;
         }
+        mmorpg.fabric.quest.Pathfinder.mark(sp, "enhance"); // 2026-12-27 길라잡이 「강화 해보기」
         hammerFx(sp, e);
         Forms.busy(sp, ANIM_TICKS + 2);
         Tasks.later(ANIM_TICKS, () -> {

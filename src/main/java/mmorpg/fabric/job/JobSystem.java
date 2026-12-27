@@ -316,12 +316,26 @@ public final class JobSystem {
         if (RpgCombat.reqLevelOf(sp) < need) return need + "렙";
         // 2026-12-21 기억의 조각 (메인 이야기 — 칸 i 는 기억 i + 1 까지)
         if (!mmorpg.fabric.quest.Memories.has(sp, k.slot())) return "기억 " + (k.slot() + 1);
+        // 2026-12-27 사용자 "무기를 들어야 직업 스킬이 사용되게 다시 수정하고": 장착한 무기 (모드 없는 클라이언트 — 핫바 9번 칸) 를 든 때만
+        if (!armed(sp)) return WEAPON;
         if (townLocked(sp)) return TOWN;
         return "";
     }
 
     /** 마을 안 잠김 사유 */
     public static final String TOWN = "마을";
+    /** 2026-12-27 무기를 들지 않음 (잠깐 막힘 — 칸은 깨어 있음) */
+    public static final String WEAPON = "무기";
+
+    /**
+     * 2026-12-27 스킬을 쓸 수 있게 무기를 들었는지: 손에 RPG 무기 · 장착한 무기 칸 (모드 없는 클라이언트 · 생존 · 모험 — 핫바 9번 칸, gear.Equipment — 직업 무기만
+     * 장착됨). 무기 없이 Shift 두 번은 탈것 (SkillKeys.onInput)
+     */
+    public static boolean armed(ServerPlayer sp) {
+        if (sp == null) return false;
+        if (!(sp.getMainHandItem().getItem() instanceof mmorpg.fabric.RpgWeaponItem)) return false;
+        return mmorpg.fabric.gear.Equipment.holdingEquipped(sp);
+    }
 
     /**
      * 2026-12-24 직업 스킬이 하나씩 깨어남 (사용자 "직업 스킬 직업으로 전직하자 마자 다 세팅하지 않고 하나씩 풀릴때 마다 직업 스킬 하나씩 추가하기"): 레벨 · 기억으로
@@ -334,7 +348,7 @@ public final class JobSystem {
     public static boolean awake(ServerPlayer sp, JobSkills.Skill s) {
         if (s == null) return false;
         String lock = s.lock(sp);
-        return lock == null || lock.isEmpty() || TOWN.equals(lock);
+        return lock == null || lock.isEmpty() || TOWN.equals(lock) || WEAPON.equals(lock);
     }
 
     static void checkAwake(ServerPlayer sp) {

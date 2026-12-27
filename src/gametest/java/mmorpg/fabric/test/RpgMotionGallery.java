@@ -619,6 +619,7 @@ public final class RpgMotionGallery implements FabricClientGameTest {
         int me = ctx.computeOnClient(mc -> mc.player.getId());
         Vec3 p0 = ctx.computeOnClient(mc -> mc.player.position());
         int n0 = server.computeOnServer(s -> mmorpg.fabric.job.SkillKeys.pressedCount(player(s)));
+        int m0 = server.computeOnServer(s -> mmorpg.fabric.job.SkillKeys.mountCalls);
         // 웅크림은 키가 눌린 채 틱을 넘겨야 움직임 입력 패킷에 실림 (pressKey 는 같은 틱에 누르고 뗌 — 서버에 닿지 않음): 켜짐 0 · 꺼짐 2 · 켜짐 4 · 꺼짐 6
         ctx.getInput().holdKey(o -> o.keyShift);
         ctx.waitTicks(2);
@@ -629,8 +630,9 @@ public final class RpgMotionGallery implements FabricClientGameTest {
         ctx.getInput().releaseKey(o -> o.keyShift);
         ctx.waitTicks(4);
         check(!"roll".equals(ctx.computeOnClient(mc -> ClientMotions.current(me))), "no roll (removed — shift twice is a skill key)");
-        check(server.computeOnServer(s -> mmorpg.fabric.job.SkillKeys.lastKey(player(s)) == mmorpg.fabric.job.SkillKeys.Key.SHIFT2
-                && mmorpg.fabric.job.SkillKeys.pressedCount(player(s)) == n0 + 1), "shift twice = skill key ss on the server");
+        // 2026-12-27 무기를 들면 스킬 키 ⇧⇧, 맨손이면 탈것 부르기
+        check(server.computeOnServer(s -> (mmorpg.fabric.job.SkillKeys.lastKey(player(s)) == mmorpg.fabric.job.SkillKeys.Key.SHIFT2
+                && mmorpg.fabric.job.SkillKeys.pressedCount(player(s)) == n0 + 1) || mmorpg.fabric.job.SkillKeys.mountCalls == m0 + 1), "shift twice = skill key ss (armed) or mount (bare hand) on the server");
         Vec3 p1 = ctx.computeOnClient(mc -> mc.player.position());
         check(p1.distanceTo(p0) < 0.5, "did not roll forward " + String.format("%.2f", p1.distanceTo(p0)));
         ctx.waitTicks(10);

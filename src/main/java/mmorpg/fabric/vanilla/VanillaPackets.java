@@ -135,21 +135,22 @@ public final class VanillaPackets {
         if (arm != null) return arm;
         if (packet instanceof ClientboundContainerSetSlotPacket p) {
             int i = p.getSlot() - MENU_HOTBAR;
-            if (p.getContainerId() != 0 || i < 0 || i >= VanillaInput.HOTBAR) return packet;
+            if (p.getContainerId() != 0 || i < 0 || i >= VanillaInput.HOTBAR) return VanillaCosmetics.markSlot(sp, packet); // 2026-12-27 스킨은 장착한 무기에만
             ItemStack fake = VanillaInput.fake(sp, i);
-            return fake == null ? packet : new ClientboundContainerSetSlotPacket(p.getContainerId(), p.getStateId(), p.getSlot(), fake);
+            return fake == null ? VanillaCosmetics.markSlot(sp, packet) : new ClientboundContainerSetSlotPacket(p.getContainerId(), p.getStateId(), p.getSlot(), fake);
         }
         if (packet instanceof ClientboundSetPlayerInventoryPacket p) {
             if (p.slot() < 0 || p.slot() >= VanillaInput.HOTBAR) return packet;
             ItemStack fake = VanillaInput.fake(sp, p.slot());
-            return fake == null ? packet : new ClientboundSetPlayerInventoryPacket(p.slot(), fake);
+            return fake == null ? VanillaCosmetics.markSlot(sp, packet) : new ClientboundSetPlayerInventoryPacket(p.slot(), fake);
         }
         return packet;
     }
 
     /** 보낸 뒤 (TAIL): 가방 전체 내용이 갔으면 스킬 모드 핫바 그림을 다시 덮음 (인벤토리 메뉴일 때만 — 상자 등 창이 열리면 VanillaInput 이 일반으로) */
     public static void after(ServerPlayer sp, Packet<?> packet) {
-        if (!(packet instanceof ClientboundContainerSetContentPacket) || sp == null) return;
+        if (!(packet instanceof ClientboundContainerSetContentPacket content) || sp == null) return;
+        VanillaCosmetics.afterContent(sp, content); // 2026-12-27 장착한 무기 칸만 스킨 표를 붙여 다시
         FpArms.after(sp, packet); // 2026-12-18 1인칭 맨팔: 가방 전체가 갔으면 왼손 칸의 팔 아이템을 다시 덮음
         Cutscene.afterHands(sp, packet); // 2026-12-19 연출: 손 칸을 다시 가림
         if (VanillaInput.mode(sp) == VanillaInput.Mode.NORMAL || sp.containerMenu != sp.inventoryMenu) return;

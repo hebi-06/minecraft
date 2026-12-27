@@ -221,9 +221,10 @@ public final class RpgJobTests {
             h.assertTrue(JobSkills.cooldownLeft(sp, "swordsman_flash") == 0, "no cooldown when locked");
             sp.setExperienceLevels(40);
             RpgPlayers.update(sp, RpgData.of(sp).withLvmax(40));
-            // 2026-12-23 직업 스킬은 무기와 상관없음: 맨손 · 도끼도 칸이 열림 (도끼 평타는 막힘 — 해당하는 무기가 아님)
+            // 2026-12-27 사용자 "무기를 들어야 직업 스킬이 사용되게 다시 수정하고": 맨손은 잠김 ("무기") · 도끼 (장착 무기) 는 칸이 열림 (도끼 평타는 막힘 — 해당하는 무기가 아님)
             hold(sp, null);
-            h.assertTrue(JobSkills.skill(sp, 0).lock(sp).isEmpty(), "bare hand: open " + JobSkills.skill(sp, 0).lock(sp));
+            h.assertTrue(JobSkills.skill(sp, 0).lock(sp).equals(JobSystem.WEAPON), "bare hand: locked " + JobSkills.skill(sp, 0).lock(sp));
+            h.assertFalse(JobSkills.press(sp, 0), "bare hand: no cast");
             hold(sp, Weapons.weaponFrom("axe", 0, "common"));
             h.assertTrue(JobSkills.skill(sp, 0).lock(sp).isEmpty(), "axe: skill open " + JobSkills.skill(sp, 0).lock(sp));
             h.assertTrue(!RpgCombat.lackOf(sp, Weapons.weaponFrom("axe", 0, "common")).isEmpty(), "axe: swordsman cannot attack with it");

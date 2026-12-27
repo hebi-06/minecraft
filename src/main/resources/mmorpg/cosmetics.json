@@ -174,6 +174,19 @@
     "title_light_guardian": {"slot": "title", "name": "빛의 수호자", "price": 18, "title": "§e§l☀ 빛의 수호자 ☀", "color": [1.0, 0.9, 0.3],
       "desc": ["§7빛으로 동료를 지키는 자"]},
     "title_dark_lord": {"slot": "title", "name": "어둠의 군주", "price": 18, "title": "§5§l☾ 어둠의 군주 ☾", "color": [0.55, 0.2, 0.8],
-      "desc": ["§7그림자를 거느린 자"]}
+      "desc": ["§7그림자를 거느린 자"]},
+    "title_angler_novice": {"slot": "title", "name": "초보 낚시꾼", "title": "§b≈ 초보 낚시꾼 ≈", "color": [0.5, 0.85, 1.0], "desc": ["§7첫 물고기의 손맛을 아는 사람"], "reward": "도감 — 물고기 10", "price": 0},
+    "title_angler_wave": {"slot": "title", "name": "물결 사냥꾼", "title": "§3≈ 물결 사냥꾼 ≈", "color": [0.3, 0.75, 0.9], "desc": ["§7물결만 봐도 무엇이 사는지 안다"], "reward": "도감 — 물고기 40", "price": 0},
+    "title_angler_king": {"slot": "title", "name": "대어왕", "title": "§c§l♒ 대어왕 ♒", "color": [1.0, 0.35, 0.3], "desc": ["§7모든 물고기를 낚은 사람"], "reward": "도감 — 물고기 74 (전부)", "price": 0},
+    "title_gatherer": {"slot": "title", "name": "약초꾼", "title": "§a❦ 약초꾼 ❦", "color": [0.5, 0.95, 0.5], "desc": ["§7풀 한 포기도 그냥 지나치지 않는다"], "reward": "도감 — 채집 12", "price": 0},
+    "title_earth_hand": {"slot": "title", "name": "대지의 손", "title": "§6§l❦ 대지의 손 ❦", "color": [0.95, 0.75, 0.3], "desc": ["§7모든 섬의 땅이 내준 것을 모은 사람"], "reward": "도감 — 채집 48 (전부)", "price": 0},
+    "title_drift_collector": {"slot": "title", "name": "표류물 수집가", "title": "§e⚓ 표류물 수집가 ⚓", "color": [1.0, 0.86, 0.4], "desc": ["§7바다가 가져온 것을 모은다"], "reward": "도감 — 표류물 6", "price": 0},
+    "title_other_sky": {"slot": "title", "name": "다른 하늘을 본 자", "title": "§d§l✧ 다른 하늘을 본 자 ✧", "color": [0.85, 0.55, 1.0], "desc": ["§7바다 너머에 무엇이 있는지 짐작하는 사람"], "reward": "도감 — 표류물 12 (전부)", "price": 0},
+    "title_cook": {"slot": "title", "name": "요리사", "title": "§6♨ 요리사 ♨", "color": [1.0, 0.7, 0.35], "desc": ["§7잡은 것을 맛있게 만드는 사람"], "reward": "도감 — 요리 6", "price": 0},
+    "title_worldtree_chef": {"slot": "title", "name": "세계수 주방장", "title": "§a§l♨ 세계수 주방장 ♨", "color": [0.55, 1.0, 0.55], "desc": ["§7모든 요리를 해 본 사람"], "reward": "도감 — 요리 12 (전부)", "price": 0},
+    "title_andvari_ring": {"slot": "title", "name": "안드바리의 반지", "title": "§6§l◎ 안드바리의 반지 ◎", "color": [1.0, 0.8, 0.25], "desc": ["§7폭포 밑 황금 강꼬치를 낚은 사람"], "reward": "전설 물고기 — 안드바리", "price": 0},
+    "title_loki_catcher": {"slot": "title", "name": "로키를 낚은 자", "title": "§2§l♆ 로키를 낚은 자 ♆", "color": [0.35, 0.8, 0.45], "desc": ["§7장난꾸러기 연어를 끝내 붙잡은 사람"], "reward": "전설 물고기 — 로키 연어", "price": 0},
+    "aura_tide": {"slot": "aura", "name": "물결 오라", "color": [0.4, 0.8, 1.0], "desc": ["§7몸 둘레를 물방울이 돎"], "reward": "도감 — 물고기 74 (전부)", "aura": {"kind": "orbit", "rate": 16, "colors": [[0.45, 0.85, 1.0], [0.85, 0.97, 1.0], [0.3, 0.65, 0.95]]}, "price": 0},
+    "aura_meadow": {"slot": "aura", "name": "들꽃 오라", "color": [1.0, 0.9, 0.45], "desc": ["§7발밑에서 들꽃잎이 날림"], "reward": "도감 — 채집 48 (전부)", "aura": {"kind": "petals", "rate": 9, "colors": [[1.0, 0.92, 0.5], [0.75, 1.0, 0.55], [1.0, 1.0, 0.92]]}, "price": 0}
   }
 }

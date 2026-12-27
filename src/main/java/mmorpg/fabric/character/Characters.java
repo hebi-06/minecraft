@@ -580,6 +580,8 @@ public final class Characters {
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, sp.registryAccess());
         encode(o, "storage", mmorpg.fabric.storage.StorageData.TYPE, sp, ops);
         encode(o, "friends", mmorpg.fabric.social.Friends.TYPE, sp, ops);
+        encode(o, "leisure", mmorpg.fabric.leisure.LeisureData.TYPE, sp, ops); // 2026-12-27 도감 · 낚시 · 채집 숙련 (계정에 하나)
+        encode(o, "pathfinder", mmorpg.fabric.quest.Pathfinder.TYPE, sp, ops); // 2026-12-27 길라잡이 (새 캐릭터로 보상을 다시 받지 않게)
         String cos = Props.get(sp, mmorpg.fabric.cosmetic.Cosmetics.DATA);
         if (cos != null) o.addProperty("cosmetics", cos);
         JsonArray seen = new JsonArray();
@@ -613,6 +615,8 @@ public final class Characters {
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, sp.registryAccess());
         decode(o, "storage", mmorpg.fabric.storage.StorageData.TYPE, sp, ops);
         decode(o, "friends", mmorpg.fabric.social.Friends.TYPE, sp, ops);
+        decode(o, "leisure", mmorpg.fabric.leisure.LeisureData.TYPE, sp, ops);
+        decode(o, "pathfinder", mmorpg.fabric.quest.Pathfinder.TYPE, sp, ops);
         if (o.has("cosmetics")) Props.set(sp, mmorpg.fabric.cosmetic.Cosmetics.DATA, o.get("cosmetics").getAsString());
         if (o.has("seen")) for (JsonElement e : o.getAsJsonArray("seen")) sp.addTag(e.getAsString());
     }

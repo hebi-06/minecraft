@@ -42,6 +42,14 @@ public final class TheaterScenes {
     public static final String TRAVEL = "travel";
     public static final String BOSS = "boss";
     public static final String MARKET = "market";
+    // 2026-12-27 (사용자 "탈거 튜토리얼하고 꾸미기랑 3인칭 모습 보이게 하는법, 룬 갈기 룬 끼우기 튜토리얼도 … 낚시랑 채집 튜토리얼도" · "룬 뽑기도 넣어") — TheaterScenesGuide
+    public static final String MOUNT = "mount";
+    public static final String COSMETIC = "cosmetic";
+    public static final String GRIND = "grind";
+    public static final String SOCKET = "socket";
+    public static final String GACHA = "gacha";
+    public static final String FISHING = "fishing";
+    public static final String GATHER = "gather";
     public static final List<String> ALL = List.of(SMITH, EQUIP, RELIC, PEOPLE, RUNES, RUNESMITH, STATS, BOARD, TRAVEL, BOSS, MARKET);
     /** /연출 이름 (한글 · 영어 id) */
     static final String[][] NAMES = {{"대장간", SMITH}, {"장비", EQUIP}, {"아티팩트", RELIC}, {"사람", PEOPLE}, {"룬", RUNES}, {"룬술사", RUNESMITH}, {"스탯", STATS},

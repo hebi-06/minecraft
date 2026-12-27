@@ -38,11 +38,11 @@ import java.util.function.Consumer;
 public final class VanillaMenu {
     private VanillaMenu() {}
 
-    public enum Page { HOME, STATS, EQUIP, SKILLS, TREE, GACHA, COSMETIC, MAP, RELIC, STORAGE }
+    public enum Page { HOME, STATS, EQUIP, SKILLS, TREE, GACHA, COSMETIC, MAP, RELIC, STORAGE, DEX, PATH }
 
     /** 위 탭 없는 전용 창 (뽑기 · 꾸미기 · 지도 · 아티팩트 판 · 창고 고르기 — 줄 0 에 돌아가기 · 닫기) */
     static boolean ownWindow(Page p) {
-        return p == Page.GACHA || p == Page.COSMETIC || p == Page.MAP || p == Page.RELIC || p == Page.STORAGE;
+        return p == Page.GACHA || p == Page.COSMETIC || p == Page.MAP || p == Page.RELIC || p == Page.STORAGE || p == Page.DEX || p == Page.PATH;
     }
 
     /** 홈 타일 그림 (VanillaPack 이 rpg:vtile/&lt;이름&gt; 아이템 모델로 — 게임 아이템 그림, 칸 밖까지 1.5배) */
@@ -78,6 +78,7 @@ public final class VanillaMenu {
     /** 메뉴를 그 쪽으로 엶 (이미 열려 있으면 그 자리에서 쪽만 바꿈) */
     public static void open(ServerPlayer sp, Page page) {
         if (sp == null || sp.isRemoved()) return;
+        mmorpg.fabric.quest.Pathfinder.mark(sp, "menu"); // 2026-12-27 길라잡이 「메뉴 열기」
         // 2026-12-24 (3) 처음 여는 기능이면 연출 먼저 (끝나면 그 쪽으로)
         String scene = sceneOf(page);
         if (scene != null && mmorpg.fabric.quest.TheaterScenes.firstThen(sp, scene, () -> open(sp, page))) return;
@@ -174,6 +175,11 @@ public final class VanillaMenu {
         /** 창고 고르기 쪽: 사려고 한 번 누른 상자 (0 = 없음) · 그때 (틱) */
         int storeArm;
         long storeArmAt;
+        /** 도감 쪽 (2026-12-27): 보는 탭 (fish · gather · drift · food · reward — null = 물고기) · 쪽 */
+        String dexTab;
+        int dexPage;
+        /** 길라잡이 쪽 (2026-12-27): 보는 쪽 (-1 = 지금 단계가 있는 쪽) */
+        int pathPage = -1;
         /** 가방 자리에 비춘 가방 (진짜 가방과 다르면 다시 비춤) */
         private final ItemStack[] mirrored = new ItemStack[36];
         private int ticks;
@@ -186,7 +192,7 @@ public final class VanillaMenu {
 
         /** 이 쪽이 가방 자리에 진짜 가방을 비추는지 (스탯 트리는 그 자리를 단추판으로, 뽑기 확인 창은 어둡게 덮음) */
         boolean showsBag() {
-            return page != Page.TREE && page != Page.MAP && !(page == Page.GACHA && gachaConfirm > 0);
+            return page != Page.TREE && page != Page.MAP && page != Page.DEX && page != Page.PATH && !(page == Page.GACHA && gachaConfirm > 0);
         }
 
         void show(Page p) {
@@ -199,6 +205,7 @@ public final class VanillaMenu {
                 gachaConfirm = 0;
                 cosArm = null;
                 storeArm = 0;
+                pathPage = -1;
                 SkillFx.playFor(sp, "ui.button.click", 1.7, 0.3);
             }
             page = p;
@@ -219,6 +226,8 @@ public final class VanillaMenu {
                 case MAP -> VanillaGui.Bg.MAP;
                 case RELIC -> VanillaGui.Bg.RELIC;
                 case STORAGE -> VanillaGui.Bg.STORAGE;
+                case DEX -> VanillaGui.Bg.DEX;
+                case PATH -> VanillaGui.Bg.PATH;
             };
             // 2026-12-24 넓은 테 (사용자 "창 테두리만 넓게" — 날개 대신): 지도 말고는 그림이 창 양옆으로 MENU_RIM 칸씩 넓음 (tools/vanilla_gui.py frame)
             VanillaGui.Title t = page == Page.MAP ? new VanillaGui.Title().background(bg)
@@ -238,6 +247,8 @@ public final class VanillaMenu {
                     case MAP -> VanillaWorldMap.render(this, t);
                     case RELIC -> VanillaRelicPage.render(this, t);
                     case STORAGE -> VanillaStoragePage.render(this, t);
+                    case DEX -> VanillaDexPage.render(this, t);
+                    case PATH -> VanillaPathPage.render(this, t);
                 }
                 // 2026-12-24 (2) 날개는 뺌 (사용자 "shift +f 창 저렇게 만들라는거 아닌데 더 정신 없어서 졌음" · 카드 "창 테두리만 넓게")
                 return null;
@@ -265,13 +276,16 @@ public final class VanillaMenu {
             ItemStack st = inv.getItem(s);
             mirrored[s] = st.copy();
             int slot = s;
-            setSlot(invIndex(s), new SimpleGuiElement(st.copy(), (ix, type, a, g) -> bagClick(slot, type)));
+            // 2026-12-27 스킨은 장착한 무기 (9번 칸) 에만 — 비춘 가방 칸도 같게
+            ItemStack shown = s == VanillaCosmetics.equippedIndex(sp) ? VanillaCosmetics.markEquipped(st.copy()) : st.copy();
+            setSlot(invIndex(s), new SimpleGuiElement(shown, (ix, type, a, g) -> bagClick(slot, type)));
         }
 
         /** 비춘 가방 칸 하나를 빛나게 (고른 룬 — 스킬 쪽) */
         void markBag(int slot) {
             if (slot < 0 || slot >= 36) return;
             ItemStack st = sp.getInventory().getItem(slot).copy();
+            if (slot == VanillaCosmetics.equippedIndex(sp)) st = VanillaCosmetics.markEquipped(st);
             st.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
             setSlot(invIndex(slot), new SimpleGuiElement(st, (ix, type, a, g) -> bagClick(slot, type)));
         }
@@ -355,7 +369,20 @@ public final class VanillaMenu {
                     () -> closeThen(p -> mmorpg.fabric.quest.TheaterScenes.firstOr(p, mmorpg.fabric.quest.TheaterScenes.MARKET, () -> RpgNet.statAction(p, "market"))));
             tile(7, 2, "gacha", "§d뽑기", "§7룬 뽑기 전용 창 (1회 · " + mmorpg.core.Gacha.multi() + "회)", () -> show(Page.GACHA));
             ItemStack mid = VanillaTalk.hidden(VanillaGui.blank(" ", List.of()));
-            for (int r = 2; r <= 4; r++) set(r, 4, mid, null);
+            set(4, 4, mid, null);
+            // 2026-12-27 길라잡이 (사용자 "무엇을 할지 모르는 뉴비들을 위한 것") — 지금 할 일 · 받을 보상
+            mmorpg.core.Pathfinder.Step pst = mmorpg.fabric.quest.Pathfinder.current(sp);
+            boolean pReady = mmorpg.fabric.quest.Pathfinder.ready(sp);
+            set(2, 4, VanillaGui.blank("§e길라잡이", pst == null ? List.of("§a모든 단계를 마쳤습니다!", "", "§e눌러서 열기")
+                    : List.of("§7지금: §f" + pst.name() + " §8(" + (mmorpg.fabric.quest.Pathfinder.currentIndex(sp) + 1) + "/" + mmorpg.core.Pathfinder.size() + ")",
+                            "§8" + pst.where(), pReady ? "§e보상을 받을 수 있어요!" : "§7보상: §f" + mmorpg.core.Pathfinder.rewardText(pst), "", "§e눌러서 열기")),
+                    left(() -> show(Page.PATH)));
+            if (pReady) t.glyph(VanillaGui.cellX(4), 2, "ring", 0xFFE070);
+            // 2026-12-27 가운데 = 도감 (낚시 · 채집 · 표류물 · 요리 — 사용자 "낚시랑 채집 컨텐츠 만들고 싶음 도감 컨텐츠도")
+            int dexClaim = mmorpg.fabric.leisure.LeisureDex.claimable(sp).size();
+            set(3, 4, VanillaGui.blank("§b도감", List.of("§7물고기 · 채집물 · 표류물 · 요리 모음", "§7모은 수 보상 (칭호 · 영구 스탯 · 골드)",
+                    dexClaim > 0 ? "§e받을 수 있는 보상 " + dexClaim + "개" : "§8낚싯대는 항구의 어부에게서", "", "§e눌러서 열기")), left(() -> show(Page.DEX)));
+            if (dexClaim > 0) t.glyph(VanillaGui.cellX(4), 3, "ring", 0xFFE070);
 
             quick(0, "§e퀘스트", "§7받은 퀘스트 · 진행 · 이야기 일지", p -> RpgNet.statAction(p, "quest"));
             // 2026-12-23 사용자 "창고 늘리는것도 안되고 있고" — 모드 없는 클라이언트는 상자 고르기 · 사기를 명령어로만 했음 → 창고 고르기 창

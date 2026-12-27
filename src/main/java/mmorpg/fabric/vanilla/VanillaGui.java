@@ -83,6 +83,10 @@ public final class VanillaGui {
         TRAVEL_SHIELDWALL("travel/travel_shieldwall"), TRAVEL_SNOWCROWN("travel/travel_snowcrown"), TRAVEL_CAPE("travel/travel_cape"),
         /** 2026-12-23 아티팩트 판 (VanillaRelicPage — 3 × 3 판 · 스탯 줄 · 패시브) · 창고 고르기 (VanillaStoragePage — 상자 다섯 · 사기) */
         RELIC("menu_relic"), STORAGE("menu_storage"),
+        /** 2026-12-27 도감 (VanillaDexPage — 탭 다섯 · 섬 줄 · 보상 칸 · 아래 판까지 칸) */
+        DEX("menu_dex"),
+        /** 2026-12-27 길라잡이 (VanillaPathPage — 단계 한 줄씩 · 보상 칸 · 받기 단추) */
+        PATH("menu_path"),
         /** 2026-12-24 의뢰 게시판 (quest.BoardWindow — 나무 테 · 코르크판 · 자세히 상자 · 단추 다섯) */
         BOARD("quest_board"),
         /**
