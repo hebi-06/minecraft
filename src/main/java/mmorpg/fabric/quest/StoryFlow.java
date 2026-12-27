@@ -50,6 +50,9 @@ public final class StoryFlow {
     static final Map<UUID, Long> JOINED = new HashMap<>();
 
     public static void init() {
+        // 2026-12-27 서장 튜토리얼 둘 (「모험가 수첩」 · 「섬과 섬 사이」) 은 끝나면 다음 단계를 바로 받음 (높새 앞 — 다시 말을 걸지 않게)
+        CHAIN.add(StoryQuests.stepId("c0", 3));
+        CHAIN.add(StoryQuests.stepId("c0", 4));
         CHAIN.add(StoryQuests.stepId("c1", 8));
         CHAIN.add(StoryQuests.stepId("c1", 9));
         CHAIN.add(StoryQuests.stepId("c3", 10));

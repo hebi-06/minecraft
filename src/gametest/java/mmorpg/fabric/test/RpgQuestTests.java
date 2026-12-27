@@ -443,7 +443,7 @@ public final class RpgQuestTests {
             advance(h, sp, "확인");
             h.assertTrue(status(sp, s2).equals("done"), "c0_02 done");
             String s3 = StoryQuests.stepId("c0", 3);
-            advance(h, sp, "장터 심부름");
+            advance(h, sp, "모험가 수첩"); // 2026-12-27 심부름 대신 튜토리얼 장면 (시험 플레이어는 장면 없이 2틱 뒤 채움)
             advance(h, sp, "수락하기");
             h.assertTrue(status(sp, s3).equals("active"), "c0_03 active");
             if (Forms.pending(sp)) pick(h, sp, "대화 끝내기");

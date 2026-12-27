@@ -85,7 +85,8 @@ public final class GuideQuests {
             else if (!TheaterScenes.play(sp, TheaterScenes.SMITH, () -> smithyAfter(sp))) HelpBook.open(sp, "smith");
         });
         // 2026-12-24 (3) 서장 「첫 룬」 (에이빈드에게 첫 룬을 받음) 뒤: 연출 「룬 · 직업 스킬」 — 다음 걸음 「룬을 손에」 (스킬 칸에 끼우고 F → 숫자 키) 를 먼저 보여 줌
-        if (q.id.equals(StoryQuests.id("c0", 2))) whenFree(sp, 0, () -> {
+        // 2026-12-27 단계 번호 고침: id("c0", 2) 는 「할아버지의 이야기」 였음 (길드 등록 바로 뒤에 룬 장면이 먼저 나옴) — 「첫 룬」 은 5
+        if (q.id.equals(StoryQuests.stepId("c0", 5))) whenFree(sp, 0, () -> {
             if (!TheaterScenes.seen(sp, TheaterScenes.RUNES) && TheaterScenes.auto(sp)) TheaterScenes.play(sp, TheaterScenes.RUNES, null);
         });
         String king = StoryQuests.bossStep("scarecrow_king");

@@ -101,6 +101,8 @@ public final class StoryScenes {
     /** 단계를 받음 */
     static void accepted(ServerPlayer p, Quest q) {
         String id = q.id;
+        if (id.equals(StoryQuests.stepId("c0", 3))) tutor(p, id, 0, TheaterScenes.BOARD, TheaterScenes.MARKET);
+        else if (id.equals(StoryQuests.stepId("c0", 4))) tutor(p, id, 0, TheaterScenes.TRAVEL, TheaterScenes.STATS);
         if (id.equals(StoryQuests.stepId("c1", 10))) {
             // 풀린 힘: 둘레에서 남은 허수아비 떼가 일어섬 (연출 뒤)
             Tasks.later(30, () -> startWave(p, q, "scarecrow", p.position(), 8, 4, 9));
@@ -136,6 +138,16 @@ public final class StoryScenes {
 
     static void check(ServerPlayer p) {
         if (busy(p) || PLAYING.containsKey(p.getUUID())) return;
+        // 2026-12-27 서장 튜토리얼 단계가 받은 채로 비어 있으면 (예전 심부름 단계를 받아 둔 사람 · 받을 때 틀지 못함) 다시 틂
+        Long tAt = TUTORING.get(p.getUUID());
+        if (tAt == null || Tasks.now() - tAt > 900) for (int n = 3; n <= 4; n++) {
+            String id = StoryQuests.stepId("c0", n);
+            if (status(p, id).equals("active")) {
+                if (n == 3) tutor(p, id, 0, TheaterScenes.BOARD, TheaterScenes.MARKET);
+                else tutor(p, id, 0, TheaterScenes.TRAVEL, TheaterScenes.STATS);
+                return;
+            }
+        }
         for (Map.Entry<String, Spot> e : SPOTS.entrySet()) {
             if (!status(p, e.getKey()).equals("active")) continue;
             Vec3 at = mark(e.getValue().mark());
@@ -149,6 +161,40 @@ public final class StoryScenes {
             }
             arrive(p, q);
             return;
+        }
+    }
+
+    /** 2026-12-27 튜토리얼 장면을 트는 중인 사람 → 마지막으로 이어 간 틱 (서장 「모험가 수첩」 · 「섬과 섬 사이」 — 45초 넘게 멈췄으면 (나갔다 들어옴) 다시 틂) */
+    static final Map<UUID, Long> TUTORING = new HashMap<>();
+
+    /**
+     * 2026-12-27 서장 튜토리얼 단계 (사용자 "쓸대없이 빵 돌리기 이런거 하지 말고 그냥 튜토리얼 보여주고 이런거 있다 이정도면"): 높새 앞에서 장면들을 차례로 틂
+     * (이미 본 장면은 건너뜀 · 처음 보는 장면은 끝까지) → 다 끝나면 단계를 채움 (auto — 저절로 끝 · 다음 단계를 받음). 장면을 틀 수 없는 사람 (시험 서버 · 가짜
+     * 플레이어 · 머리 없는 창) 은 2틱 뒤 바로 채움. 싸우는 중 · 다른 연출 · 창이 열린 동안은 1초마다 다시 (1분 넘으면 채움)
+     */
+    static void tutor(ServerPlayer p, String questId, int waited, String... scenes) {
+        tutorFrom(p, questId, scenes, 0, waited);
+    }
+
+    private static void tutorFrom(ServerPlayer p, String questId, String[] scenes, int from, int waited) {
+        if (p.isRemoved() || !status(p, questId).equals("active")) {
+            TUTORING.remove(p.getUUID());
+            return;
+        }
+        TUTORING.put(p.getUUID(), Tasks.now());
+        int i = from;
+        while (i < scenes.length && TheaterScenes.seen(p, scenes[i])) i++;
+        boolean test = TheaterScenes.TESTS || mmorpg.fabric.ui.Forms.HEADLESS.contains(p.getUUID()) || "test-mock-player".equals(p.getName().getString());
+        if (i >= scenes.length || test || waited > 1200) {
+            Tasks.later(2, () -> {
+                TUTORING.remove(p.getUUID());
+                if (!p.isRemoved() && status(p, questId).equals("active")) Quests.sceneStep(p, questId, 1);
+            });
+            return;
+        }
+        int at = i;
+        if (!TheaterScenes.calm(p) || !TheaterScenes.play(p, scenes[at], () -> Tasks.later(6, () -> tutorFrom(p, questId, scenes, at + 1, 0)))) {
+            Tasks.later(20, () -> tutorFrom(p, questId, scenes, at, waited + 20));
         }
     }
 
