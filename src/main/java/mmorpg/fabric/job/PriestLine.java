@@ -689,7 +689,7 @@ public final class PriestLine {
     }
 
     /** 엘리시움 블룸 동안: 꽃씨가 다섯이어도 피지 않고 모임 */
-    static void holdBlooms(ServerPlayer sp, boolean on) {
+    public static void holdBlooms(ServerPlayer sp, boolean on) {
         if (on) HOLD.add(sp.getUUID());
         else HOLD.remove(sp.getUUID());
     }
