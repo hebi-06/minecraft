@@ -293,7 +293,13 @@ final class SaintSkills {
                 if (!RuneKit.sameLife(sp, life)) return;
                 ServerLevel level = sp.level();
                 JobFx14.lotus(level, V.up(c, 0.06), r, 3, 3, 1.1, true, Opt.of("alpha", 0.75, "fade", 0.08, "spin", tt * 1.5), PETAL, PETAL_CORE);
-                JobFx.ring(level, V.up(c, 0.07), r, j, (tt / 20) % 2 == 1, 1.1, Opt.of("alpha", 0.55));
+                // 2026-12-27 정원 둘레: 칠한 꽃잎 고리 (분홍 · 초록이 섞여 흙빛으로 보였음 — CI 52068577361) 대신 1초마다 가장자리까지 퍼지는 분홍 물결 · 가장자리 장미 다섯
+                // (작게 시작해 퍼짐 — 큰 그림은 가까운 1인칭 눈앞 거름에 걸려 쓴 사람에게 안 보임)
+                RuneKit.novaRing(level, c, r * 0.55, 0.82, PETAL, PETAL_CORE, Opt.of("life", 1.0, "alpha", 0.75, "fade", 0.45));
+                for (int q = 0; q < 5; q++) {
+                    double a = (q + (tt / 20) * 0.5) * JobTraits14.TAU / 5;
+                    rose(level, V.up(PriestLine.ground(level, V.add(c, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.95)), 0.5), 0.6, 1.0, Opt.empty());
+                }
             });
         }
         SkillFx.play(level0, "block.azalea_leaves.place", c, 0.8, 1.0);
