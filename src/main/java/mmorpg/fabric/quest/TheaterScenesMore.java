@@ -295,11 +295,11 @@ final class TheaterScenesMore {
         List<Prop> normal = new ArrayList<>(List.of(bar.icon("rpg:loot_scarecrow", 0, 12), bar.icon("rpg:gold_coin", 1, 13), bar.icon("rpg:artifact_ring_common", 3, 14)));
         bar.icon(SWORD, 8, 15);
         double ky = bar.y + 0.5, kz = bar.z + 0.02;
-        // F → 룬 모드: 1 ~ 8 칸이 룬 그림으로
+        // F → 룬 모드: 1 ~ 6 칸이 룬 그림으로 (룬 칸 여섯 — SkillBar.SIZE)
         key(st, "key_f", bar.cx(4), ky, kz, 2.6, 46, 56, 70);
         for (Prop p : normal) p.hide(56, 3);
         String[] runes = {"rpg:rune_firestorm_noble", "rpg:rune_icelance_common", "rpg:rune_lightningstrike_rare", "rpg:rune_tidalwave_hero", "rpg:rune_blade_hero",
-                "rpg:rune_storm_rare", "rpg:rune_frostburst_noble", "rpg:rune_meteor_transcend"};
+                "rpg:rune_meteor_transcend"};
         for (int i = 0; i < runes.length; i++) {
             Prop r = bar.icon(runes[i], i, 58 + 2 * i);
             r.hide(178, 4);
@@ -437,7 +437,7 @@ final class TheaterScenesMore {
 
         lines.add(new Cutscene.Line(2, 44, null, "§b§l룬 · 직업 스킬\n§fF 한 번이면 룬 모드"));
         lines.add(new Cutscene.Line(44, 78, "브란", "F 를 누르면 핫바가 룬으로!"));
-        lines.add(new Cutscene.Line(78, 116, "브란", "숫자 1 ~ 8 = 룬 스킬"));
+        lines.add(new Cutscene.Line(78, 116, "브란", "숫자 1 ~ 6 = 룬 스킬"));
         lines.add(new Cutscene.Line(116, 166, "브란", "쓰고 나면 칸에 남은 초가 보인다"));
         lines.add(new Cutscene.Line(166, 198, "브란", "F 를 한 번 더 — 일반 모드"));
         lines.add(new Cutscene.Line(198, 270, "브란", "직업 스킬은 우클릭 · Q 같은 키로"));

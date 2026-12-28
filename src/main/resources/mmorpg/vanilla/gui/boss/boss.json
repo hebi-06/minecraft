@@ -1,0 +1,219 @@
+{
+ "_": "tools/vanilla_boss_gui.py 가 만듦 — 보스 도전 창 (VanillaBossPage) 의 보스 그림 글자",
+ "fonts": {
+  "boss_pt": [
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/scarecrow_king.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/scorpions.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/kraken.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/great_worm.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/laeta.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/jormungandr.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/nidhogg.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/skoll_hati.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/ymir.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/fortia.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/surtr.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/void_knight.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/hel.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/loki.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
+   }
+  ]
+ },
+ "glyphs": {
+  "scarecrow_king": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "scorpions": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "kraken": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "great_worm": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "laeta": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "jormungandr": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "nidhogg": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "skoll_hati": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "ymir": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "fortia": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "surtr": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "void_knight": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "hel": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "loki": {
+   "font": "rpg:boss_pt",
+   "char": "",
+   "adv": 83,
+   "x": 8
+  }
+ }
+}

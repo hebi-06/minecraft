@@ -348,7 +348,7 @@ final class TheaterScenesGuide {
         int fin = p6 + 40;
         Prop kf = key(st, "key_f", -0.9, 0.62, 0.5, 2.4, fin, fin + 10, SOCKET_LEN - 4);
         key(st, "key_1", 0.0, 0.62, 0.5, 2.4, fin + 12, fin + 22, SOCKET_LEN - 4);
-        Prop nums = st.text("§f숫자 키 1 ~ 8", 0.9, 0.62, 0.5, 0);
+        Prop nums = st.text("§f숫자 키 1 ~ 6", 0.9, 0.62, 0.5, 0);
         nums.show(fin + 14, 5, 0.6);
         st.on(fin + 24, () -> bran.play("st_cheer", 1F));
         cur.hide(fin, 4);
@@ -360,12 +360,12 @@ final class TheaterScenesGuide {
         shots.add(shot(st, v(-0.4, 2.2, 3.4), v(-0.5, 2.25, 3.2), v(-0.6, 2.2, -0.6), v(-0.6, 2.2, -0.6), fin - (p3 - 6)));
         shots.add(shot(st, v(0.2, 1.9, 4.6), v(0.4, 1.8, 4.8), v(-0.3, 1.2, 0.0), v(-0.3, 1.1, 0.0), end - fin));
 
-        lines.add(new Cutscene.Line(2, 44, null, "§b§l룬 끼우기\n§f메뉴 「스킬」 의 룬 칸 여덟"));
+        lines.add(new Cutscene.Line(2, 44, null, "§b§l룬 끼우기\n§f메뉴 「스킬」 의 룬 칸 여섯"));
         lines.add(new Cutscene.Line(44, t1, "브란", "Shift + F → 「스킬」"));
         lines.add(new Cutscene.Line(t1, p3 - 6, "브란", "가방의 룬을 누르고 → 빈 룬 칸을 누르면 끼움"));
         lines.add(new Cutscene.Line(p3 - 6, p5 - 6, "브란", "룬 칸 → 가방 룬을 누르면 서로 바꿈"));
         lines.add(new Cutscene.Line(p5 - 6, fin, "브란", "룬 칸을 고르고 「빼기」 → 가방으로"));
-        lines.add(new Cutscene.Line(fin, end, "브란", "끼운 룬은 F → 숫자 키 1 ~ 8 로 쓴다"));
+        lines.add(new Cutscene.Line(fin, end, "브란", "끼운 룬은 F → 숫자 키 1 ~ 6 으로 쓴다"));
         return end;
     }
 

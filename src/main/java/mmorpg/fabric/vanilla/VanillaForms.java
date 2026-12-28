@@ -75,6 +75,7 @@ public final class VanillaForms {
 
     static void init() {
         VanillaTalk.init();
+        mmorpg.fabric.boss.Bosses.challengeWindow = VanillaBossPage::open; // 2026-12-28 보스 도전 창 (그림 창)
         mmorpg.fabric.RpgLeave.register((handler, server) -> {
             CHESTS.remove(handler.player.getUUID());
             DIALOGS.remove(handler.player.getUUID());

@@ -2762,7 +2762,7 @@ final class VanillaProbe {
         d.fishXp = 180;
         d.loki = 1;
         d.save(p);
-        int frames = 300;
+        int frames = 480;
         int f0 = 60;
         Tasks.later(f0 - 4, () -> {
             if (p.isRemoved()) return;
@@ -2784,12 +2784,31 @@ final class VanillaProbe {
             VanillaMenu.MenuGui g = VanillaMenu.current(p);
             check("uipages: people page", g != null && g.page == VanillaMenu.Page.PEOPLE);
         });
-        // 큰 머리 모델 맞추기: 자리 옮김 없는 머리를 칸 (8, 4) 에 (영상 끝 무렵)
-        Tasks.later(f0 + 250, () -> {
-            VanillaMenu.MenuGui g = VanillaMenu.current(p);
-            if (g != null && g.page == VanillaMenu.Page.PEOPLE) VanillaPeoplePage.probeRaw(g);
+        // 2026-12-28 보스 도전 창 (그림 창 — 초월 · 일반 · 레이드 · 신): 멀리 떨어진 자리의 제단 (데이터만) 으로 묻기 → 닫으면 -1
+        String[] bosses = {"surtr", "scarecrow_king", "loki", "laeta"};
+        List<mmorpg.fabric.boss.Arena.Altar> altars = new ArrayList<>();
+        for (int i = 0; i < bosses.length; i++) {
+            String key = bosses[i];
+            int n = i;
+            Tasks.later(f0 + 240 + 55 * i, () -> {
+                if (p.isRemoved()) return;
+                mmorpg.fabric.boss.Arena.Altar a = mmorpg.fabric.boss.Arena.addAltar(key, mmorpg.fabric.npc.NpcData.dimId(p.level()),
+                        p.blockPosition().offset(3000 + 40 * n, 0, 3000));
+                altars.add(a);
+                a.built = true;
+                a.cooldownUntil = 0;
+                int[] picked = {-9};
+                mmorpg.fabric.boss.Bosses.askChallenge(p, a, mmorpg.fabric.boss.Arena.BOSSES.obj(key), sel -> picked[0] = sel);
+                VanillaMenu.MenuGui g = VanillaMenu.current(p);
+                check("uipages: boss page " + key, g != null && g.page == VanillaMenu.Page.BOSS && g.bossAsk != null && VanillaBossPage.hasPortrait(key)
+                        && picked[0] == -9);
+            });
+        }
+
+        Tasks.later(f0 + frames - 10, () -> {
+            p.closeContainer();
+            for (mmorpg.fabric.boss.Arena.Altar a : altars) mmorpg.fabric.boss.Arena.removeAltar(a);
         });
-        Tasks.later(f0 + frames - 10, p::closeContainer);
         Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
     }
 

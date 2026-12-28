@@ -98,6 +98,11 @@ public final class RaidWeekly {
     }
 
     /** 도전 창의 레이드 줄 (아니면 "") */
+    /** 2026-12-28 레이드에 들어갈 파티 최소 인원 (그림 도전 창) */
+    public static int minPlayers() {
+        return (int) raid().numOr("minPlayers", 3);
+    }
+
     public static String menuLine(Obj def) {
         if (!isRaid(def)) return "";
         int need = (int) raid().numOr("minPlayers", 3);

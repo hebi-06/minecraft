@@ -88,7 +88,7 @@ public final class VanillaGui {
         /** 2026-12-27 길라잡이 (VanillaPathPage — 단계 한 줄씩 · 보상 칸 · 받기 단추) */
         PATH("menu_path"),
         /** 2026-12-28 낚시터 (VanillaFishPage — 탭 다섯 · 물결 띠 · 칸 줄 2 ~ 5) · 사람 창 (VanillaPeoplePage — 초상 · 장비 · 스탯 · 큰 단추 넷) */
-        FISH("menu_fish"), PEOPLE("menu_people"),
+        FISH("menu_fish"), PEOPLE("menu_people"), BOSS("menu_boss"),
         /** 2026-12-24 의뢰 게시판 (quest.BoardWindow — 나무 테 · 코르크판 · 자세히 상자 · 단추 다섯) */
         BOARD("quest_board"),
         /**

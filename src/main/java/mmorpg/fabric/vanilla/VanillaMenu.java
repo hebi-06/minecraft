@@ -38,12 +38,12 @@ import java.util.function.Consumer;
 public final class VanillaMenu {
     private VanillaMenu() {}
 
-    public enum Page { HOME, STATS, EQUIP, SKILLS, TREE, GACHA, COSMETIC, MAP, RELIC, STORAGE, DEX, PATH, FISH, PEOPLE }
+    public enum Page { HOME, STATS, EQUIP, SKILLS, TREE, GACHA, COSMETIC, MAP, RELIC, STORAGE, DEX, PATH, FISH, PEOPLE, BOSS }
 
     /** 위 탭 없는 전용 창 (뽑기 · 꾸미기 · 지도 · 아티팩트 판 · 창고 고르기 — 줄 0 에 돌아가기 · 닫기) */
     static boolean ownWindow(Page p) {
         return p == Page.GACHA || p == Page.COSMETIC || p == Page.MAP || p == Page.RELIC || p == Page.STORAGE || p == Page.DEX || p == Page.PATH || p == Page.FISH
-                || p == Page.PEOPLE;
+                || p == Page.PEOPLE || p == Page.BOSS;
     }
 
     /** 홈 타일 그림 (VanillaPack 이 rpg:vtile/&lt;이름&gt; 아이템 모델로 — 게임 아이템 그림, 칸 밖까지 1.5배) */
@@ -106,6 +106,25 @@ public final class VanillaMenu {
         if (g == null) return;
         g.fishTab = tab;
         g.refresh();
+    }
+
+    /** 2026-12-28 보스 도전 창 (Bosses.askChallenge → VanillaBossPage.open — 모드 없는 클라이언트). 열려 있던 메뉴는 그 창으로 */
+    static void openBoss(ServerPlayer sp, VanillaBossPage.Ask ask) {
+        if (sp == null || sp.isRemoved()) return;
+        MenuGui g = OPEN.get(sp.getUUID());
+        if (g != null && g.isOpen()) {
+            g.dropBoss();
+            g.bossAsk = ask;
+            g.show(Page.BOSS);
+            return;
+        }
+        g = new MenuGui(sp);
+        OPEN.put(sp.getUUID(), g);
+        g.page = Page.BOSS;
+        g.bossAsk = ask;
+        g.refresh();
+        g.open();
+        SkillFx.playFor(sp, "block.respawn_anchor.charge", 0.7, 0.35);
     }
 
     /** 2026-12-28 사람 창 (다른 플레이어 Shift + 우클릭 · 친구 목록) */
@@ -212,6 +231,8 @@ public final class VanillaMenu {
         /** 2026-12-28 낚시터 탭 (rod · sell · cook · net — null = 낚싯대) · 사람 창의 그 사람 */
         String fishTab;
         java.util.UUID peopleId;
+        /** 2026-12-28 보스 도전 창: 기다리는 도전 (고르거나 닫으면 한 번만 — dropBoss) */
+        VanillaBossPage.Ask bossAsk;
         /** 가방 자리에 비춘 가방 (진짜 가방과 다르면 다시 비춤) */
         private final ItemStack[] mirrored = new ItemStack[36];
         private int ticks;
@@ -224,10 +245,19 @@ public final class VanillaMenu {
 
         /** 이 쪽이 가방 자리에 진짜 가방을 비추는지 (스탯 트리는 그 자리를 단추판으로, 뽑기 확인 창은 어둡게 덮음) */
         boolean showsBag() {
-            return page != Page.TREE && page != Page.MAP && page != Page.DEX && page != Page.PATH && page != Page.PEOPLE && !(page == Page.GACHA && gachaConfirm > 0);
+            return page != Page.TREE && page != Page.MAP && page != Page.DEX && page != Page.PATH && page != Page.PEOPLE && page != Page.BOSS
+                    && !(page == Page.GACHA && gachaConfirm > 0);
+        }
+
+        /** 보스 도전 창을 떠남 (닫기 · 다른 쪽): 기다리던 도전은 -1 (한 번만) */
+        void dropBoss() {
+            VanillaBossPage.Ask a = bossAsk;
+            bossAsk = null;
+            if (a != null) a.fire(-1);
         }
 
         void show(Page p) {
+            if (p != page && page == Page.BOSS) dropBoss();
             // 2026-12-24 (3) 처음 여는 기능 쪽: 연출 먼저 (메뉴를 닫고 — 끝나면 그 쪽으로 다시)
             String scene = p != page ? sceneOf(p) : null;
             if (scene != null && mmorpg.fabric.quest.TheaterScenes.firstThen(sp, scene, () -> VanillaMenu.open(sp, p))) return;
@@ -262,6 +292,7 @@ public final class VanillaMenu {
                 case PATH -> VanillaGui.Bg.PATH;
                 case FISH -> VanillaGui.Bg.FISH;
                 case PEOPLE -> VanillaGui.Bg.PEOPLE;
+                case BOSS -> VanillaGui.Bg.BOSS;
             };
             // 2026-12-24 넓은 테 (사용자 "창 테두리만 넓게" — 날개 대신): 지도 말고는 그림이 창 양옆으로 MENU_RIM 칸씩 넓음 (tools/vanilla_gui.py frame)
             VanillaGui.Title t = page == Page.MAP ? new VanillaGui.Title().background(bg)
@@ -285,6 +316,7 @@ public final class VanillaMenu {
                     case PATH -> VanillaPathPage.render(this, t);
                     case FISH -> VanillaFishPage.render(this, t);
                     case PEOPLE -> VanillaPeoplePage.render(this, t);
+                    case BOSS -> VanillaBossPage.render(this, t);
                 }
                 // 2026-12-24 (2) 날개는 뺌 (사용자 "shift +f 창 저렇게 만들라는거 아닌데 더 정신 없어서 졌음" · 카드 "창 테두리만 넓게")
                 return null;
@@ -485,6 +517,7 @@ public final class VanillaMenu {
         @Override
         public void onPlayerClose(boolean success) {
             OPEN.remove(sp.getUUID(), this);
+            dropBoss();
         }
     }
 }

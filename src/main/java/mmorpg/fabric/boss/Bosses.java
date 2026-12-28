@@ -2150,7 +2150,7 @@ public final class Bosses {
             BossKit.notify(player, "§7" + def.str("name") + "에게 다시 도전하기까지 §f" + fmtTime(left) + " §8(재사용 대기는 사람마다)", 60);
             return;
         }
-        challengeMenu(player, a, def).show(player, sel -> {
+        askChallenge(player, a, def, sel -> {
             if (sel != 0 || encs.containsKey(a) || !Arena.altars().contains(a) || !a.built) return;
             if (waitOf(player, a) > 0) return;
             summon(a, player);
@@ -2189,6 +2189,85 @@ public final class Bosses {
 
     /** 도전 창 (레벨 · 권장 인원 · 규칙 · 보상 · 재사용 대기) */
     static MenuForm challengeMenu(ServerPlayer player, Arena.Altar a, Obj def) {
+        return new MenuForm("§l" + def.str("name") + "에게 도전", challengeBody(player, a, def)).button("§4도전").button("취소");
+    }
+
+    /**
+     * 2026-12-28 도전 창 묻기 (사용자 "보스 진행 또는 포기 창도 바꾸자 UI 로"): 모드 없는 클라이언트는 그림 창 (challengeWindow — vanilla.VanillaBossPage),
+     * 그 밖 (모드 클라이언트 · 시험 Forms.HEADLESS) 은 예전 글 창. onSel = 0 도전 · 1 취소 · -1 닫음 (한 번만)
+     */
+    public static void askChallenge(ServerPlayer player, Arena.Altar a, Obj def, java.util.function.IntConsumer onSel) {
+        boolean shown = false;
+        try {
+            shown = challengeWindow.open(player, a, def, onSel);
+        } catch (RuntimeException e) {
+            LOG.warn("[mmorpg] boss challenge window", e);
+        }
+        if (!shown) challengeMenu(player, a, def).show(player, onSel);
+    }
+
+    /** 그림 도전 창 (열었으면 true — VanillaForms.init 이 넣음) */
+    public interface ChallengeWindow {
+        boolean open(ServerPlayer player, Arena.Altar a, Obj def, java.util.function.IntConsumer onSel);
+    }
+
+    public static ChallengeWindow challengeWindow = (p, a, d, s) -> false;
+
+    /** 2026-12-28 그림 도전 창의 보상 칸 하나: kind = gold · silver · xp · ticket · ticket_adv · item (item = 아이템 id) · cube */
+    public record ChallengeLoot(String kind, String item, String name, int lo, int hi) {}
+
+    /**
+     * 2026-12-28 그림 도전 창 (VanillaBossPage) 에 그릴 것: key = 그림 키 (이야기 갈래면 갈래 키 — 그림이 없으면 altarKey), 권장 인원 (짧게 — "3~4"),
+     * 제한 시간 (분 — 0 = 없음), 다시 도전 (짧게 · 길게), 보상 칸, detail = 예전 창의 글 줄 (초상에 마우스를 올리면)
+     */
+    public record Challenge(String key, String altarKey, String name, String title, int level, boolean transcend, boolean raid, boolean field,
+                            String recommend, String recommendShort, int limitMin, boolean world, String again, String againShort,
+                            List<ChallengeLoot> loot, List<String> detail) {}
+
+    public static Challenge challengeInfo(ServerPlayer player, Arena.Altar a, Obj def) {
+        String key = keyFor(player, a);
+        boolean transcend = "transcend".equals(def.strOrNull("tier"));
+        boolean raid = RaidWeekly.isRaid(def);
+        String rec = transcend ? "초월 장비를 갖춘 4명 파티" : def.strOr("party", "3~4명 파티 (혼자서는 사실상 어려움)");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+\\s*~\\s*\\d+|\\d+)\\s*명").matcher(rec);
+        String recShort = raid ? RaidWeekly.minPlayers() + "~" + mmorpg.fabric.party.Parties.max() : m.find() ? m.group(1).replace(" ", "") : "?";
+        long lim = BossClock.limitOf(def);
+        int limMin = lim <= 0 ? 0 : (int) Math.round(lim / 1200.0);
+        int cdMin = (int) Math.round(def.numOr("cooldown", 600) / 60);
+        String again = raid ? "주 1회 보상 (레이드)" : "잡은 뒤 " + cdMin + "분 (사람마다)";
+        String againShort = raid ? "주1회" : cdMin >= 60 && cdMin % 60 == 0 ? (cdMin / 60) + "시간" : cdMin + "분";
+        List<ChallengeLoot> loot = new ArrayList<>();
+        Obj L = def.objOrNull("loot");
+        int[] gold = Economy.bossGold(key); // 보상과 같은 키 (Bosses.reward — enc.key)
+        if (gold[1] > 0) loot.add(new ChallengeLoot("gold", null, "골드", gold[0], gold[1]));
+        if (L != null) {
+            addLoot(loot, L, "emerald", "silver", null, Inv.CURRENCY_NAME.replaceAll("§.", ""));
+            double xp = L.numOr("xp", 0);
+            if (xp > 0) loot.add(new ChallengeLoot("xp", null, "경험치", (int) Math.round(xp), (int) Math.round(xp)));
+            addLoot(loot, L, "ticket", "ticket", null, "룬 뽑기권");
+            addLoot(loot, L, "ticketAdv", "ticket_adv", null, "고급 룬 뽑기권");
+            addLoot(loot, L, "cubes", "cube", null, "장비 큐브");
+            Obj mats = R.obj("BOSS_MATERIALS");
+            for (String k : R.strings("BOSS_MATERIAL_ORDER")) addLoot(loot, L, k, "item", mats.obj(k).str("item"), mats.obj(k).str("name"));
+            Obj rm = R.obj("RAID_MATERIALS");
+            for (String k : List.of("stone", "bright", "scroll", "ore")) addLoot(loot, L, k, "item", rm.obj(k).str("item"), rm.obj(k).str("name"));
+        }
+        List<String> detail = new ArrayList<>(List.of(challengeBody(player, a, def).split("\n")));
+        return new Challenge(key, a.key, def.str("name"), def.strOr("title", ""), (int) def.num("level"), transcend, raid, a.field, rec, recShort, limMin,
+                def.truthy("world"), again, againShort, loot, detail);
+    }
+
+    private static void addLoot(List<ChallengeLoot> out, Obj L, String field, String kind, String item, String name) {
+        List<Double> r = L.numbersOrNull(field);
+        if (r == null || r.size() < 2) return; // rollRange 와 같게 (셋째 수 = 덤 +1 확률)
+        int lo = (int) Math.round(r.get(0));
+        int hi = (int) Math.round(r.get(1)) + (r.size() > 2 && r.get(2) > 0 ? 1 : 0);
+        if (hi <= 0) return;
+        out.add(new ChallengeLoot(kind, item, name, Math.max(0, lo), hi));
+    }
+
+    /** 도전 창의 글 (예전 창 · 그림 창 초상 설명) */
+    static String challengeBody(ServerPlayer player, Arena.Altar a, Obj def) {
         Obj loot = def.objOrNull("loot");
         Obj mats = R.obj("BOSS_MATERIALS");
         // 보스 재료 (v2.0.0): 이 보스가 주는 것만 (0.33.0: 모두 아직 쓰는 곳이 없는 재료 future 면 "준비 중")
@@ -2252,7 +2331,7 @@ public final class Bosses {
                 + "\n\n§7보상: 실버 · §6골드§7 · 경험치 · 룬 뽑기권" + (transcend ? " · 고급 룬 뽑기권" : "") + " · 강화 재료" + cubeNote(loot) + matNote
                 + (RaidWeekly.isRaid(def) ? RaidWeekly.menuLine(def)
                         : "\n§7잡은 사람은 " + Js.str(Js.round(def.numOr("cooldown", 600) / 60)) + "분 동안 다시 도전할 수 없습니다 §8(사람마다)");
-        return new MenuForm("§l" + def.str("name") + "에게 도전", body).button("§4도전").button("취소");
+        return body;
     }
 
     /** 제단 관리 창 (웅크린 운영자 · 크리에이티브): 필드 (다시) 짓기 · 재사용 대기 없애기 · 보스 초기화 · 닫기 */

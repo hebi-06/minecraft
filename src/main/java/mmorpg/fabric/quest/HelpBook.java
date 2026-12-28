@@ -63,7 +63,7 @@ public final class HelpBook {
                     "§7뽑기는 메뉴 → 「뽑기」",
                     "")),
             new Page("runes", "룬 · 직업 스킬", VanillaGui.Bg.BOOK_RUNES, List.of(
-                    "§fF §7= 룬 모드 · §f1 ~ 8 §7룬 스킬",
+                    "§fF §7= 룬 모드 · §f1 ~ " + mmorpg.fabric.rune.SkillBar.SIZE + " §7룬 스킬",
                     "§7쓰고 나면 칸에 남은 초",
                     "§7직업 스킬 = §f우클릭 · Q §7등",
                     "§7메뉴 → 「스킬」에서 끼워요",

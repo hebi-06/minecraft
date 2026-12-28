@@ -203,14 +203,14 @@ final class VanillaPack {
             }
             // 2026-12-28 사람 창의 큰 머리 (rpg:vtile/head — 플레이어 머리 특수 모델: 프로필 컴포넌트의 스킨, 초상 판 가운데에 크게 · 칸 밖까지).
             // 특수 머리 모델의 가운데는 아이템 원점에서 (−8, −12, −8) 픽셀 (CI 52257665839 영상 — [15,30,0] · 자리 옮김 [0,12] · 3배가 왼쪽 31 · 아래 19) →
-            // 얼굴이 보이게 [15,210,0] · 3배에서 가운데로 오게 자리 옮김 (−32.8, 37). head_raw = 자리 옮김 없음 (시험 영상에서 맞추기)
-            headModel(builder, "head", "[-32.8,37,0]");
-            headModel(builder, "head_raw", "[0,0,0]");
+            // 얼굴이 보이게 [15,210,0] · 3배에서 초상 판 가운데로 오게 자리 옮김 (−32.8, 31 — CI 52260333258 영상: 37 이면 판 위 테에 닿음)
+            headModel(builder, "head", "[-32.8,31,0]");
             glyphFonts(builder, dir, gson);
             // 2026-12-23 이동 창 핀 (rpg:vui/pin_<종류> — tools/vanilla_travel.py)
             spriteModels(builder, dir.resolve("pins"), "vui", false);
             cineFonts(builder, dir.resolve("cine"), gson);
             mapFonts(builder, dir.resolve("map"), gson);
+            folderFonts(builder, dir.resolve("boss"), "boss", gson); // 2026-12-28 보스 도전 창의 보스 그림 (VanillaBossPage — tools/vanilla_boss_gui.py)
             hudFonts(builder, dir.resolve("hud"), rows, numRows, nums.get("space").getAsInt(), gson);
             partyFonts(builder, dir.resolve("party"), rows, numRows, nums.get("space").getAsInt(), gson);
             fishFonts(builder, dir.resolve("fish"), rows, gson); // 2026-12-27 낚시 게이지 · 채집 막대 (VanillaFishHud)
@@ -423,6 +423,22 @@ final class VanillaPack {
                 if (name.endsWith(".png") && !name.equals("map_bg.png")) {
                     builder.addData("assets/" + Mmorpg.NS + "/textures/gui/map/" + name, Files.readAllBytes(png));
                 }
+            }
+        }
+        com.google.gson.JsonObject fonts = com.google.gson.JsonParser.parseString(Files.readString(meta, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("fonts");
+        for (String f : fonts.keySet()) {
+            builder.addStringData("assets/" + Mmorpg.NS + "/font/" + f + ".json", gson.toJson(providers(fonts.getAsJsonArray(f))));
+        }
+    }
+
+    /** 2026-12-28 그림 폴더 (dir/*.png → rpg:gui/&lt;name&gt;/*.png) + 글꼴 (dir/&lt;name&gt;.json 의 fonts — 제공자 목록 그대로) */
+    private static void folderFonts(eu.pb4.polymer.resourcepack.api.ResourcePackBuilder builder, Path dir, String name, com.google.gson.Gson gson) throws IOException {
+        Path meta = dir.resolve(name + ".json");
+        if (!Files.exists(meta)) return;
+        try (var files = Files.list(dir)) {
+            for (Path png : (Iterable<Path>) files::iterator) {
+                String f = png.getFileName().toString();
+                if (f.endsWith(".png")) builder.addData("assets/" + Mmorpg.NS + "/textures/gui/" + name + "/" + f, Files.readAllBytes(png));
             }
         }
         com.google.gson.JsonObject fonts = com.google.gson.JsonParser.parseString(Files.readString(meta, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("fonts");

@@ -717,6 +717,17 @@ DICONS = {
                (5, 5, 2, 1, "#ffffff"), (7, 7, 3, 1, "#ffd34a"), (8, 8, 1, 3, "#a0703a"), (2, 7, 3, 1, "#ffd34a"), (3, 8, 1, 3, "#a0703a")],
     "p_trade": [(1, 3, 8, 2, "#5fc06a"), (8, 1, 1, 6, "#5fc06a"), (9, 2, 1, 4, "#5fc06a"), (10, 3, 1, 2, "#5fc06a"), (3, 7, 8, 2, "#ffd34a"),
                 (3, 5, 1, 6, "#ffd34a"), (2, 6, 1, 4, "#ffd34a"), (1, 7, 1, 2, "#ffd34a")],
+    # 2026-12-28 보스 도전 창 (VanillaBossPage): 레벨 (별) · 제한 시간 (모래시계) · 재사용 (돌아가는 화살표 시계) · 취소 (X)
+    "b_lv": [(5, 0, 2, 2, "#ffd34a"), (4, 2, 4, 1, "#ffd34a"), (0, 3, 12, 2, "#ffd34a"), (2, 5, 8, 2, "#ffd34a"), (3, 7, 6, 1, "#ffd34a"),
+             (2, 8, 3, 2, "#e8b33a"), (7, 8, 3, 2, "#e8b33a"), (1, 10, 2, 1, "#e8b33a"), (9, 10, 2, 1, "#e8b33a"), (5, 3, 2, 3, "#fff4c0")],
+    "b_time": [(2, 0, 8, 1, "#c8945a"), (2, 11, 8, 1, "#c8945a"), (2, 1, 1, 10, "#8a5a2a"), (9, 1, 1, 10, "#8a5a2a"),
+               (3, 1, 6, 1, "#c8cede"), (3, 2, 6, 1, "#ffd34a"), (4, 3, 4, 1, "#ffd34a"), (5, 4, 2, 1, "#ffd34a"), (5, 5, 2, 2, "#e8b33a"),
+               (5, 7, 2, 1, "#c8cede"), (4, 8, 4, 1, "#c8cede"), (3, 9, 6, 1, "#ffd34a"), (3, 10, 6, 1, "#e8b33a")],
+    "b_cd": [(4, 0, 4, 1, "#6fd0e0"), (2, 1, 2, 1, "#6fd0e0"), (8, 1, 2, 1, "#6fd0e0"), (1, 2, 1, 2, "#6fd0e0"), (0, 4, 1, 4, "#6fd0e0"),
+             (1, 8, 1, 2, "#6fd0e0"), (2, 10, 2, 1, "#6fd0e0"), (8, 10, 2, 1, "#6fd0e0"), (4, 11, 4, 1, "#6fd0e0"), (10, 8, 1, 2, "#6fd0e0"),
+             (11, 4, 1, 4, "#6fd0e0"), (9, 0, 3, 1, "#c8f4ff"), (11, 1, 1, 2, "#c8f4ff"), (5, 3, 2, 4, "#e8edf7"), (7, 6, 2, 2, "#e8edf7")],
+    "b_back": [(1, 1, 3, 2, "#e8edf7"), (3, 3, 2, 2, "#e8edf7"), (5, 5, 2, 2, "#ffffff"), (7, 7, 2, 2, "#e8edf7"), (8, 9, 3, 2, "#e8edf7"),
+               (8, 1, 3, 2, "#e8edf7"), (7, 3, 2, 2, "#e8edf7"), (3, 7, 2, 2, "#e8edf7"), (1, 9, 3, 2, "#e8edf7")],
     "tab_home": [(5, 1, 2, 1, "#c8cede"), (4, 2, 4, 1, "#c8cede"), (3, 3, 6, 1, "#c8cede"), (2, 4, 8, 1, "#c8cede"), (1, 5, 10, 1, "#c8cede"),
                  (2, 6, 8, 5, "#c8cede"), (5, 8, 2, 3, "#5a6280")],
     "tab_stats": [(1, 7, 2, 4, "#e05a4a"), (4, 5, 2, 6, "#ffd34a"), (7, 3, 2, 8, "#5fc06a"), (10, 1, 2, 10, "#6fa8ff"), (0, 11, 12, 1, "#8a93ad")],
@@ -1066,12 +1077,13 @@ def keycap(c, col, row, tint=None):
 
 
 def menu_skills():
-    """2026-11-18 축복의 길 (스킬 키 여섯 — SkillKeys): 룬 줄 (줄 1 · 칸 0 ~ 7 — 아래 숫자 1 ~ 8) · 빼기 (칸 8 — 아래 화살표),
+    """2026-11-18 축복의 길 (스킬 키 여섯 — SkillKeys): 룬 줄 (줄 1 · 칸 0 ~ 5 — 아래 숫자 1 ~ 6: 룬 칸 SkillBar.SIZE 6 — 2026-12-28 사용자
+    "룬칸 6칸인데 8칸까지 착용되는거 처럼 보임" → 아래 스킬 키 여섯과 같은 칸 0 ~ 5) · 빼기 (칸 8 — 아래 화살표),
     스킬 키 줄 (줄 3 · 칸 0 ~ 5 — 아래 키 이름 우 · ⇧우 · ⇧좌 · ⇧⇧ · Q · ⇧Q, Shift 와 함께인 키는 금빛) · 도움말 (칸 8),
     가진 스킬 줄 (줄 5 · 칸 0 ~ 8 — 직업 스킬 다섯 + 연 공용 스킬, 위에 가는 줄). 글자 없음 (사용자 "글자를 최대한 줄여서" — 이름 · 쓰는 법은 칸 설명)"""
     c = frame("skills")
     f7 = font("Galmuri7.ttf", 8)
-    for i in range(8):
+    for i in range(RUNE_SLOTS):
         keycap(c, i, 1, tint=(34, 58, 74))
         c.text(mid_x(i) - 1, cell_y(2), str(i + 1), f7, (150, 220, 230), center=True)
     # 빼기 (가방으로 — 아래 화살표: 바로 위 닫기 X 와 헷갈리지 않게)
@@ -1089,6 +1101,9 @@ def menu_skills():
         slot(c, i, 5)
     return c.final()
 
+
+# 룬 칸 수 (SkillBar.SIZE)
+RUNE_SLOTS = 6
 
 # 스킬 키 여섯 이름 (SkillKeys.Key 차례 — 우클릭 · Shift + 우클릭 · Shift + 좌클릭 · Shift 두 번 · Q · Shift + Q)
 SKILL_KEY_LABELS = ["우", "⇧우", "⇧좌", "⇧⇧", "Q", "⇧Q"]
@@ -1708,6 +1723,40 @@ def menu_people():
     return c.final()
 
 
+BOSS_CHIPS = ("b_lv", "p_party", "b_time", "b_cd")   # 2026-12-28 보스 도전 창 줄 1 · 칸 5 ~ 8 (레벨 · 권장 인원 · 제한 시간 · 재사용)
+BOSS_BTNS = (("p_duel", 0, 4, (165, 48, 42)), ("b_back", 5, 8, (78, 82, 104)))   # 도전 (칸 0 ~ 4) · 취소 (칸 5 ~ 8) — 줄 6 ~ 7
+
+
+def menu_boss():
+    """2026-12-28 보스 도전 창 (VanillaBossPage — 사용자 "보스 진행 또는 포기 창도 바꾸자 UI 로"): 줄 0 = 이름 (Java) · 닫기 (칸 8),
+    왼쪽 초상 판 (금 테 4 ~ 93 · 32 ~ 127 — 안쪽 (8, 36) 부터 82 × 88 은 보스 그림 글자 rpg:boss_pt — tools/vanilla_boss_gui.py), 오른쪽 판 (칸 5 ~ 8):
+    줄 1 그림 넷 (BOSS_CHIPS) + 줄 2 값 띠 (Java 글자), 줄 3 ~ 4 보상 칸 여덟, 줄 5 파티 칸 넷, 아래 큰 단추 둘 (BOSS_BTNS — 줄 6 ~ 7) + 이름 띠 (줄 8)"""
+    c = frame(None, inv=False, tabs=False)
+    thin_frame(c, 3, 15, MW - 4, 130, PANEL_HI, edge=GOLD_LO, r=2, glow=(40, 60, 70, GLOW, 0.4))
+    button(c, cell_x(8) + 1, cell_y(0) + 1, cell_x(8) + 16, cell_y(0) + 16, tint=(150, 50, 50))
+    icon(c, art.QUICK["close"], cell_x(8) + 3, cell_y(0) + 3, GOLD_HI)
+    gold_frame(c, 4, 32, 93, 127, (14, 15, 26))
+    thin_frame(c, cell_x(5) - 2, cell_y(1) - 3, cell_x(8) + 20, cell_y(5) + 20, PANEL_LO, edge=GOLD_DK, r=2)
+    for i, key in enumerate(BOSS_CHIPS):
+        col = 5 + i
+        slot(c, col, 1)
+        dicon(c, key, cell_x(col) + 3, cell_y(1) + 3)
+    c.rect(cell_x(5), cell_y(2) + 2, cell_x(8) + 17, cell_y(2) + 15, (12, 13, 24))
+    c.rect(cell_x(5) + 1, cell_y(3) - 2, cell_x(8) + 16, cell_y(3) - 2, GOLD_DK)
+    for r in (3, 4):
+        for col in range(5, 9):
+            slot(c, col, r)
+    c.rect(cell_x(5) + 1, cell_y(5) - 1, cell_x(8) + 16, cell_y(5) - 1, (60, 52, 90))
+    for col in range(5, 9):
+        slot(c, col, 5)
+    for key, c0, c1, tint in BOSS_BTNS:
+        bx0, by0, bx1, by1 = cell_x(c0) + 1, cell_y(6) + 1, cell_x(c1) + 16, cell_y(7) + 16
+        button(c, bx0, by0, bx1, by1, tint=tint)
+        dicon(c, key, (bx0 + bx1 + 1) // 2 - 12, (by0 + by1 + 1) // 2 - 12, scale=2)
+        c.rect(bx0, cell_y(8) + 2, bx1, cell_y(8) + 15, (12, 13, 24))
+    return c.final()
+
+
 STORAGE_COLS = (0, 2, 4, 6, 8)   # 상자 다섯 (칸 c — 판은 그 칸 가운데로 너비 24, 줄 1 ~ 3)
 
 
@@ -2233,7 +2282,7 @@ PAGES = [("menu_home", menu_home), ("menu_stats", menu_stats), ("menu_equip", me
         [("talk_n%d" % n, (lambda n=n: talk_page(False, n))) for n in range(1, 5)] + \
         [("talk_w%s%d_%s" % (fn, n, ab), (lambda n=n, f=(fn == "f"), k=k: talk_half(f, n, k))) for fn in ("f", "n") for n in range(1, 5)
          for k, ab in ((0, "a"), (1, "b"))] + \
-        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage), ("quest_board", board_page), ("menu_dex", menu_dex), ("menu_path", menu_path), ("menu_fish", menu_fish), ("menu_people", menu_people)] + \
+        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage), ("quest_board", board_page), ("menu_dex", menu_dex), ("menu_path", menu_path), ("menu_fish", menu_fish), ("menu_people", menu_people), ("menu_boss", menu_boss)] + \
         [("wing_%d" % n, (lambda n=n: wing_page(n))) for n in range(1, 7)]
 
 

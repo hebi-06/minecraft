@@ -177,6 +177,41 @@ public final class RpgBossTests {
         RpgGearTests.done(h, op);
     }
 
+    /**
+     * 2026-12-28 그림 도전 창 (VanillaBossPage) 의 내용: 보스 필드가 있는 보스 모두 (갈래 포함) — 이름 · 레벨 · 권장 인원 (짧게) · 다시 도전 ·
+     * 보상 칸 (골드 · 룬 뽑기권 …) · 예전 창의 글 · 보스 그림 (갈래는 기본 키 그림)
+     */
+    @GameTest(environment = "mmorpg:boss", maxTicks = 40)
+    public void challengeWindowInfo(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer sp = RpgGearTests.player(h);
+        List<Arena.Altar> made = new ArrayList<>();
+        try {
+            int i = 0;
+            for (String key : List.of("scarecrow_king", "scorpions", "kraken", "great_worm", "laeta", "jormungandr", "nidhogg", "skoll_hati", "ymir",
+                    "fortia", "surtr", "surtr_wall", "void_knight", "void_knight_pass", "hel", "loki")) {
+                Arena.Altar a = Arena.addAltar(key, NpcData.dimId(level), new BlockPos(-70_000 + 40 * i++, 120, 70_000));
+                made.add(a);
+                a.built = true;
+                Bosses.Challenge c = Bosses.challengeInfo(sp, a, Arena.BOSSES.obj(key));
+                h.assertTrue(c.name() != null && !c.name().isEmpty() && c.level() > 0, key + " name/level " + c.name() + " " + c.level());
+                h.assertTrue(!c.recommendShort().equals("?") && !c.againShort().isEmpty(), key + " short " + c.recommendShort() + " " + c.againShort());
+                h.assertTrue(c.loot().stream().anyMatch(l -> l.kind().equals("ticket") || l.kind().equals("ticket_adv")), key + " loot " + c.loot());
+                h.assertTrue(c.detail().size() > 2 && String.join("\n", c.detail()).contains("보상"), key + " detail " + c.detail());
+                h.assertTrue(mmorpg.fabric.vanilla.VanillaBossPage.hasPortrait(c.key()) || mmorpg.fabric.vanilla.VanillaBossPage.hasPortrait(c.altarKey()),
+                        key + " portrait");
+            }
+            Bosses.Challenge s = Bosses.challengeInfo(sp, made.get(10), Arena.BOSSES.obj("surtr"));
+            h.assertTrue(s.transcend() && !s.raid() && s.recommendShort().equals("4"), "surtr transcend 4 " + s.recommendShort());
+            Bosses.Challenge l = Bosses.challengeInfo(sp, made.get(15), Arena.BOSSES.obj("loki"));
+            h.assertTrue(l.raid() && l.againShort().equals("주1회"), "loki raid weekly " + l.againShort());
+            LOG.info("[boss-test] OK challenge window info for 16 bosses (portraits · loot · short values)");
+        } finally {
+            for (Arena.Altar a : made) Arena.removeAltar(a);
+        }
+        RpgGearTests.done(h, sp);
+    }
+
     /** 제단 누르기 → 도전 창 → 도전 → 소환진 3초 → 보스 (체력 = 설정 2500 · 이름 · 무리 태그) · 싸우는 중 누르면 체력 알림 */
     @GameTest(environment = "mmorpg:boss", maxTicks = 200)
     public void altarChallengeSummons(GameTestHelper h) {

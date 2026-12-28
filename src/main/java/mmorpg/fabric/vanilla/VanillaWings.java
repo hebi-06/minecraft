@@ -230,7 +230,7 @@ public final class VanillaWings {
         List<Line> out = new ArrayList<>();
         out.add(key("F", "스킬 모드"));
         out.add(Line.text("일반 → 룬 → 직업", VanillaGui.MUTED));
-        out.add(key("1 ~ 8", "룬 (룬 모드)"));
+        out.add(key("1 ~ " + mmorpg.fabric.rune.SkillBar.SIZE, "룬 (룬 모드)"));
         out.add(Line.text("직업 스킬 키", VanillaGui.GOLD));
         out.add(Line.text("우 · ⇧우 · ⇧좌", VanillaGui.CREAM));
         out.add(Line.text("⇧⇧ · Q · ⇧Q", VanillaGui.CREAM));

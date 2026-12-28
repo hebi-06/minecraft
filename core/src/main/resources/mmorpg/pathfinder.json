@@ -13,7 +13,7 @@
      "reward": {"silver": 150, "gold": 1}},
     {"id": "socket", "name": "룬 끼우기", "where": "Shift + F → 스킬", "how": "가방의 룬을 누르면 룬 칸에", "check": "socket", "scene": "socket", "level": 4,
      "reward": {"silver": 150}},
-    {"id": "rune", "name": "룬 스킬 써보기", "where": "F → 숫자 키 1 ~ 8", "how": "F 로 룬 모드 · 숫자로 룬 스킬", "check": "mark", "scene": "runes", "level": 4,
+    {"id": "rune", "name": "룬 스킬 써보기", "where": "F → 숫자 키 1 ~ 6", "how": "F 로 룬 모드 · 숫자로 룬 스킬", "check": "mark", "scene": "runes", "level": 4,
      "reward": {"ticket": 1}},
     {"id": "stat", "name": "스탯 찍기", "where": "Shift + F → 스탯", "how": "「+」 1점 · Shift 와 함께 5점", "check": "stat", "scene": "stats", "level": 5,
      "reward": {"silver": 150, "gold": 1}},

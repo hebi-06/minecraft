@@ -40,8 +40,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * 왼손 바꾸기는 메뉴 장비 쪽의 우클릭 · 가방 화면에서 아이템에 마우스를 올리고 F</li>
  * <li>스킬 모드 동안 든 칸은 9번 (들고 있던 무기를 9번 칸과 바꿔 둠 — 나올 때 되돌림): 숫자 키는 지금 든 칸을 다시 누르면 아무것도 보내지 않으므로,
  * 1 ~ 8 이 모두 "칸 바뀜" 을 보내도록 든 칸을 스킬 키가 아닌 9번에 둠. 칸 바뀜이 오면 그 칸의 스킬을 쓰고 든 칸을 9번으로 되돌림</li>
- * <li>룬 스킬: 숫자 1 ~ 8 = 스킬 칸 1 ~ 8 ({@link SkillBar#cast})</li>
- * <li>룬 모드 동안 핫바 1 ~ 8 칸에는 룬 그림이 보임 (VanillaPackets 가 보내는 가방 내용을 바꿈 — 서버의 가방은 그대로) +
+ * <li>룬 스킬: 숫자 1 ~ 6 = 룬 칸 1 ~ 6 ({@link SkillBar#cast} — 7 · 8 은 빈 칸)</li>
+ * <li>룬 모드 동안 핫바 1 ~ 6 칸에는 룬 그림이 보임 (VanillaPackets 가 보내는 가방 내용을 바꿈 — 서버의 가방은 그대로) +
  * 재사용 대기는 바닐라 아이템 쿨타임 덮개 (룬 아이템 쿨타임 묶음)</li>
  * <li>일반으로 돌아가는 때: F 두 번째 · 가방을 누름 (누른 것은 하지 않음 — 진짜 칸이 다시 보임) · 상자 등 창이 열림 · 죽음 · 나감 · 생존 · 모험이 아님</li>
  * <li>직업 · 공용 스킬은 모드와 상관없이 스킬 키 (SkillKeys — 9번 칸에 옮긴 무기를 든 채 그대로)</li>
@@ -197,7 +197,7 @@ public final class VanillaInput {
         sendHotbar(sp);
     }
 
-    /** 핫바 9칸을 클라이언트에 (스킬 모드면 1 ~ 8 칸은 스킬 그림, 아니면 진짜) */
+    /** 핫바 9칸을 클라이언트에 (스킬 모드면 1 ~ 6 칸은 룬 그림 · 7 · 8 은 빈 칸, 아니면 진짜) */
     static void sendHotbar(ServerPlayer sp) {
         if (sp == null || sp.connection == null || sp.isRemoved()) return;
         Inventory inv = sp.getInventory();
@@ -214,7 +214,7 @@ public final class VanillaInput {
     private static void say(ServerPlayer sp, Mode m) {
         switch (m) {
             case RUNE -> {
-                Notify.notify(sp, "§b◆ 룬 스킬 §8| §f숫자 1 ~ 8 §7룬 · §fF §7일반으로", 50);
+                Notify.notify(sp, "§b◆ 룬 스킬 §8| §f숫자 1 ~ " + SkillBar.SIZE + " §7룬 · §fF §7일반으로", 50);
                 Notify.sound(sp, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F, 1.4F);
             }
             default -> {
@@ -338,11 +338,11 @@ public final class VanillaInput {
                 "§f좌클릭 §7: 평타 (활 · 완드도 좌클릭으로 쏨)",
                 "§f우클릭 · Shift + 우클릭 · Shift + 좌클릭 · Shift 두 번 · Q · Shift + Q §7: 스킬 키 여섯 — 직업 스킬 다섯 + 공용 스킬 하나",
                 "§7키마다 끼울 스킬은 §f메뉴 → 스킬 §7에서 바꿉니다 (처음: 우 1 · ⇧좌 2 · ⇧우 3 · Q 4 · ⇧Q 5 · ⇧⇧ 공용)",
-                "§fF §7: §b룬 모드 §7(숫자 1 ~ 8 = 룬) — 한 번 더 누르면 돌아옴, 룬 모드에서도 스킬 키는 그대로",
+                "§fF §7: §b룬 모드 §7(숫자 1 ~ " + SkillBar.SIZE + " = 룬) — 한 번 더 누르면 돌아옴, 룬 모드에서도 스킬 키는 그대로",
                 "§7룬 모드 동안 핫바에 룬 그림이 보이고, 들고 있던 무기는 9번 칸에 있습니다",
                 "§fShift + F §7: 메뉴 §7(스탯 · 스킬 세팅 · 장비 · 장터 · 뽑기 · 퀘스트 · 창고 · 탈것)",
                 "§7왼손 바꾸기: 메뉴 장비 쪽에서 가방의 아이템 우클릭 · 가방 화면에서 아이템에 마우스를 올리고 F",
-                "§7숫자 키가 멀면 §f옵션 → 조작 → 키 설정 §7의 §f핫바 칸 1 ~ 8 §7을 다른 키로 바꿔 쓰세요 (예: R Z V B …)",
+                "§7숫자 키가 멀면 §f옵션 → 조작 → 키 설정 §7의 §f핫바 칸 1 ~ " + SkillBar.SIZE + " §7을 다른 키로 바꿔 쓰세요 (예: R Z V B …)",
                 "§c룬 모드에서 마우스 휠을 굴리면 1번 · 8번 룬이 나갑니다"}) {
             sp.sendSystemMessage(Component.literal(line));
         }

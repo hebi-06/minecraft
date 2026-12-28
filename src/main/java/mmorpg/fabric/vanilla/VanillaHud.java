@@ -39,7 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <ul>
  * <li>체력 (하트 줄 자리): 하트 · 체력 막대 ("196 / 316") · 25% 아래 빨간 테 깜박임 · 맞으면 깎인 부분이 잠깐 남았다가 줄어듦 · 흡수 (노란 줄)</li>
  * <li>배지 (배고픔 줄 자리): 방어 · Lv · 남은 스탯 포인트</li>
- * <li>스킬 칸 (핫바 양옆 — 액션바는 화면 가운데 기준이라 오른쪽 끝에 붙일 수 없음): 오른쪽 룬 1 ~ 8 (4 × 2), 왼쪽 스킬 키 여섯 (3 + 3 — 2026-11-18
+ * <li>스킬 칸 (핫바 양옆 — 액션바는 화면 가운데 기준이라 오른쪽 끝에 붙일 수 없음): 오른쪽 룬 1 ~ 6 (3 × 2), 왼쪽 스킬 키 여섯 (3 + 3 — 2026-11-18
  * 축복의 길 SkillKeys: 위 우 · ⇧우 · ⇧좌, 아래 ⇧⇧ · Q · ⇧Q — 키에 끼운 직업 스킬 · 공용 스킬).
  * 칸마다 모드 그림 (칸 틀 · 등급 / 직업 · 원소 색 테 · 키 상자 — 룬은 번호, 스킬 키는 키 그림: 마우스 · Q · 금빛 화살표 = Shift) · 룬 · 스킬 그림 · 재사용 대기
  * (위에서 덮는 어두운 덮개 + 남은 초 — 아래쪽 가운데 테두리 숫자, 마지막 1초는 노랑).
@@ -453,9 +453,9 @@ public final class VanillaHud {
             l.glyph(FONT, qx, "point", WHITE);
             l.text(textFont(BADGE_D), qx + 17, "+" + points, YELLOW);
         }
-        // 스킬 칸: 오른쪽 룬 1 ~ 8 (4 × 2) · 왼쪽 스킬 키 여섯 (위 우 · ⇧우 · ⇧좌, 아래 ⇧⇧ · Q · ⇧Q)
+        // 스킬 칸: 오른쪽 룬 1 ~ 6 (3 × 2 — 2026-12-28 룬 칸 여섯: 왼쪽 스킬 키 여섯과 같은 모양) · 왼쪽 스킬 키 여섯 (위 우 · ⇧우 · ⇧좌, 아래 ⇧⇧ · Q · ⇧Q)
         for (int i = 0; i < runes.length; i++) {
-            slot(l, base + RUNE_X + (i % 4) * PITCH, i / 4, String.valueOf(i + 1), runes[i], false, mode == VanillaInput.Mode.RUNE);
+            slot(l, base + RUNE_X + (i % 3) * PITCH, i / 3, String.valueOf(i + 1), runes[i], false, mode == VanillaInput.Mode.RUNE);
         }
         mmorpg.fabric.job.SkillKeys.Key[] keys = mmorpg.fabric.job.SkillKeys.Key.values();
         for (int i = 0; i < jobs.length; i++) {

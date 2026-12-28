@@ -143,7 +143,7 @@ final class VanillaPeoplePage {
         int[] rgb = {0xF06E6E, magic ? 0x6EDCE6 : 0xFFD678, 0xC8CEDE, 0xFFE070, 0xFFD678};
         for (int i = 0; i < 5; i++) {
             g.set(3, 4 + i, VanillaGui.ui(icon[i], name[i], statLine), null);
-            String v = VanillaGui.fit(value[i], 22);
+            String v = VanillaGui.fit(value[i], i == 4 ? 28 : 22); // 마지막 칸 (전투력) 은 오른쪽이 비어 조금 더 넓게
             int vw = VanillaGui.width(v);
             t.text(VanillaGui.cellX(4 + i) + Math.max(0, (18 - vw) / 2), VanillaGui.rowLine(4), v, rgb[i]);
         }
@@ -170,11 +170,5 @@ final class VanillaPeoplePage {
         st.set(DataComponents.PROFILE, ResolvableProfile.createUnresolved(target.getGameProfile().name()));
         st.set(DataComponents.ITEM_MODEL, Mmorpg.rpg(model));
         return st;
-    }
-
-    /** 시험 영상: 자리 옮김 없는 큰 머리 (rpg:vtile/head_raw) 를 칸 (8, 4) 에 — 모델 자리 맞추기 */
-    static void probeRaw(VanillaMenu.MenuGui g) {
-        ServerPlayer t = target(g);
-        if (t != null) g.set(8, 4, head(t, "vtile/head_raw"), null);
     }
 }

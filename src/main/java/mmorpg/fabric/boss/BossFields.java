@@ -132,7 +132,7 @@ public final class BossFields {
         })) {
             return;
         }
-        Bosses.challengeMenu(p, a, def).show(p, sel -> {
+        Bosses.askChallenge(p, a, def, sel -> {
             if (sel != 0) {
                 BossKit.notify(p, "§7다시 도전하려면 원 밖으로 나갔다가 들어오세요", 60);
                 return;
