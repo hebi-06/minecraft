@@ -136,7 +136,7 @@ public final class RpgDuelTests {
         h.runAfterDelay(COUNTDOWN + 2, () -> {
             String k1 = DuelPrep.barKey(a.getUUID());
             h.assertTrue(k1 != null && !k1.isEmpty() && DuelPrep.barKey(b.getUUID()) != null, "opponent bars " + k1);
-            hurt(h, b, h.getLevel().damageSources().playerAttack(a), 500F);
+            hurt(h, b, h.getLevel().damageSources().playerAttack(a), 60F); // × PVP.mult — 시험 플레이어 체력 20 안에서 (쓰러지면 결투가 끝남)
             h.runAfterDelay(4, () -> {
                 String k2 = DuelPrep.barKey(a.getUUID());
                 h.assertTrue(k2 != null && !k2.equals(k1), "bar follows the opponent's hp " + k1 + " -> " + k2);
