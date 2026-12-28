@@ -265,6 +265,10 @@ SPRITES += _jobvfx_icons.sprites()
 from jobvfx import runesign as _jobvfx_runesign  # noqa: E402
 
 SPRITES += _jobvfx_runesign.sprites()
+# 2026-12-28 속이는 자의 기록 연출 강화 (로키의 무대 — 진홍 벨벳 막 · 반쪽 가면, 원래 색): tools/jobvfx/stage.py
+from jobvfx import stage as _jobvfx_stage  # noqa: E402
+
+SPRITES += _jobvfx_stage.sprites()
 # 2026-12-26 필드 보스 덧붙임 (사용자 "다른 보스도 광역으로 때리는 기믹 모션 같은것들 넣어줘" — 싸움터 연출): 달 · 까마귀 … (tools/jobvfx/bossmore.py — 처음부터 도트)
 from jobvfx import bossmore as _jobvfx_bossmore  # noqa: E402
 

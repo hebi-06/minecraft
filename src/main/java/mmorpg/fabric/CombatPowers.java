@@ -99,6 +99,34 @@ public final class CombatPowers {
         return new Sheet(CombatPower.of(forCp), spec, w, enh, usable, weaponAttack, statAttack, atkPct, s, flatAttack);
     }
 
+    /**
+     * 2026-12-28 스킬 피해의 바탕 (core SkillBase — 사용자 "공격력•마력 기준으로 하자"): 장착한 무기 (핫바 9번 — 총 스펙과 같음) 의 공격력 · 마력 (마법 직업 · 마법
+     * 평타) 에서 스탯 트리 공격력 · 마력 % 를 뺀 것 (그 % 는 룬 · 직업 스킬이 맞을 때 예전처럼 곱함 — 두 번 곱하지 않게). 총 스펙의 공격력과 같은 식 (sheet) —
+     * 무기 · 강화 · 깡 공격력 · 스탯 · 성장 곡선. 무기가 없거나 요구 조건이 모자라면 NaN (예전 위력 — 맨손)
+     */
+    public static double skillBase(ServerPlayer sp) {
+        RpgData d = RpgData.of(sp);
+        ItemStack main = mmorpg.fabric.gear.Equipment.weaponStack(sp);
+        Weapon w = RpgCombat.weaponOf(main);
+        if (w == null) return Double.NaN;
+        StatSheet s = StatSheet.of(d.str(), d.dex(), d.intel(), d.vit(), d.point(), d.lvmax(), sp.experienceLevel, RpgStats.bonusNoWeapon(sp), 0)
+                .withTree(mmorpg.fabric.stattree.StatTrees.allTotals(sp)).withJob(mmorpg.fabric.job.JobSystem.jobOf(sp));
+        if (!s.usable(w)) return Double.NaN;
+        int enh = mmorpg.fabric.gear.WeaponEnhance.of(main);
+        double flat = Math.max(0, RpgCombat.flatAtk.applyAsDouble(sp));
+        mmorpg.core.Jobs.Job job = mmorpg.core.Jobs.job(s.job());
+        boolean magic = mmorpg.core.StatRoles.isMagicBasic(w, job);
+        double growth = mmorpg.core.StatRoles.growth(job, s.lvmax());
+        if (magic && mmorpg.core.MagicWeapons.is(w)) {
+            double intTotal = Stats.get(s.eff(), "int") + mmorpg.core.MagicWeapons.weaponInt(w, enh);
+            return mmorpg.core.MagicWeapons.damage(w, intTotal) * (1 + flat / Math.max(1, w.damage())) * mmorpg.core.StatRoles.magicMult() * growth;
+        }
+        double weaponAttack = StatSheet.baseAttack(w, enh);
+        double flatAttack = flat > 0 ? weaponAttack * flat / Math.max(1, w.damage()) : 0;
+        double statAttack = (weaponAttack + flatAttack) * s.scaleSum(w, s.eff());
+        return (weaponAttack + flatAttack + statAttack) * (magic ? mmorpg.core.StatRoles.magicMult() : 1) * growth;
+    }
+
     /** 맨손 몫 (치명 기대까지 — 성장 곡선 전) 과 그때의 배율 (스탯 · 공격력 % · 치명 기대) */
     record Best(double bare, double mult) {}
 

@@ -258,6 +258,14 @@ public final class RpgEndgameBalanceProbe {
     }
 
     /** 줄 이름 (job · 방향을 바꾼 줄은 job_back · job_front) */
+    static double r3(double v) {
+        return Math.round(v * 1000) / 1000.0;
+    }
+
+    static double r4(double v) {
+        return Math.round(v * 10000) / 10000.0;
+    }
+
     static String label(Lane l) {
         return l.pose.isEmpty() ? l.job : l.job + "_" + l.pose;
     }
@@ -278,6 +286,12 @@ public final class RpgEndgameBalanceProbe {
                 LV, label(l), l.build.key(), l.w.id(), l.pts[0], l.pts[1], l.pts[2], l.pts[3], r1(crit * 100), r2(critMult), r2(RpgCombat.skillCritExpected(sp)),
                 r1(gear.getOrDefault("atk", 0.0)), r1(gear.getOrDefault("matk", 0.0)), r1(other), r1(job), r1(rune), r1(all), l.basics, java.util.Arrays.toString(l.casts),
                 l.runeCasts, r1(sp.getMaxHealth()), RpgJobBalanceProbe.r3(StatRoles.growth(j, LV)), l.error == null ? "-" : l.error);
+        // 2026-12-28 스킬 바탕 맞춤 값 재기 (core SkillBase — 공격력 · 마력 바탕): 예전 위력 ÷ 바탕 (장착한 무기의 공격력 · 마력, 스탯 트리 % 전)
+        double base = mmorpg.fabric.CombatPowers.skillBase(sp);
+        double runeOld = mmorpg.fabric.rune.RuneCast.legacyPower(sp, "freyr");
+        double jobOld = mmorpg.fabric.job.JobSystem.legacyPower(sp, j);
+        LOG.info("[skill-base] lv={} job={} build={} base={} runeOld={} jobOld={} runeK={} jobK={} runeNow={} jobNow={}", LV, label(l), l.build.key(), r3(base), r3(runeOld),
+                r3(jobOld), r4(runeOld / base), r4(jobOld / base), r3(mmorpg.fabric.rune.RuneCast.power(sp, "freyr")), r3(mmorpg.fabric.job.JobSystem.power(sp, j)));
         steal(l, secs);
         return all > 0 ? null : label(l) + "/" + l.build.key() + " no damage";
     }

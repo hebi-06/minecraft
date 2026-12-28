@@ -134,7 +134,17 @@ public final class RuneCast {
 
     /** 룬 위력 P (runePower — 실제 스탯: 찍은 스탯 + 룬 버프) */
     public static double power(ServerPlayer sp, String family) {
-        // 2026-12-24 직업 6 : 룬 4 (사용자 "룬 너프" · "룬을 비중을 내리고 직업 스킬의 비중을 늘리기" — core SkillShare.RUNE, 툴팁 RuneTip 도 같은 배율)
+        // 2026-12-28 공격력 · 마력 바탕 (core SkillBase — 사용자 "공격력•마력 기준으로 하자"): 장착한 무기의 공격력 · 마력 (스탯 트리 % 전) × 룬 맞춤 값.
+        // 무기가 없거나 요구 조건이 모자라면 예전 위력 (레벨 비례 — 맨손)
+        if (mmorpg.core.SkillBase.enabled()) {
+            double base = mmorpg.fabric.CombatPowers.skillBase(sp);
+            if (base > 0) return base * mmorpg.core.SkillBase.rune();
+        }
+        return legacyPower(sp, family);
+    }
+
+    /** 예전 룬 위력 (레벨 비례 × 룬 몫 — 2026-12-24 직업 6 : 룬 4, core SkillShare.RUNE): 맨손 · 맞춤 값 재기 (RpgEndgameBalanceProbe [skill-base]) */
+    public static double legacyPower(ServerPlayer sp, String family) {
         return basePower(sp, family) * mmorpg.core.SkillShare.RUNE;
     }
 

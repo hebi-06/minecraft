@@ -290,7 +290,17 @@ public final class JobSystem {
 
     /** 직업 위력 P (지속 보정 전 — 유효 스탯 · 최고 레벨) */
     public static double power(ServerPlayer sp, Jobs.Job j) {
-        // 2026-12-24 직업 6 : 룬 4 (사용자 "룬을 비중을 내리고 직업 스킬의 비중을 늘리기" — core SkillShare.JOB). 회복 · 보호막은 최대 체력 비례라 그대로
+        // 2026-12-28 공격력 · 마력 바탕 (core SkillBase — 사용자 "공격력•마력 기준으로 하자"): 장착한 무기의 공격력 · 마력 (스탯 트리 % 전) × 직업 맞춤 값.
+        // 무기가 없거나 요구 조건이 모자라면 예전 위력 (직업 계수 스탯)
+        if (mmorpg.core.SkillBase.enabled() && j != null) {
+            double base = mmorpg.fabric.CombatPowers.skillBase(sp);
+            if (base > 0) return base * mmorpg.core.SkillBase.job(j.id());
+        }
+        return legacyPower(sp, j);
+    }
+
+    /** 예전 직업 위력 (직업 계수 스탯 × 직업 몫 — 2026-12-24 직업 6 : 룬 4, core SkillShare.JOB). 회복 · 보호막은 최대 체력 비례라 그대로 */
+    public static double legacyPower(ServerPlayer sp, Jobs.Job j) {
         return basePower(sp, j) * mmorpg.core.SkillShare.JOB;
     }
 

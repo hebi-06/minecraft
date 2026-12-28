@@ -1,0 +1,38 @@
+package mmorpg.core;
+
+/**
+ * 2026-12-28 스킬 피해의 바탕 = 공격력 · 마력 (사용자 "룬 스킬 설명란을 이런식으로 하고 싶음 … 피해량: 95%×연타 수 + 마무리" · 카드 "딜 계산도 평타 기준으로" →
+ * "아니다 공격력•마력 기준으로 하자 거기에 치명타는 부수적인걸로 공격력•마력 현재 기준 100%에서 조절해서 룬 딜 표시하는걸로 돌파하면 높아지고"):
+ * 룬 · 직업 스킬의 위력 P = 바탕 (장착한 무기의 공격력 · 마력 — 총 스펙의 그 숫자에서 스탯 트리 % 를 뺀 것, fabric CombatPowers.skillBase) × 맞춤 값.
+ * 맞춤 값 = 예전 위력 (룬 = 레벨 비례 · 직업 = 직업 계수 스탯) ÷ 바탕 을 60렙 기준 빌드에서 잰 것 (RpgEndgameBalanceProbe 의 [skill-base] 줄) — 그래서
+ * 기준 빌드의 딜은 예전 그대로, 무기 · 강화 · 깡 공격력이 오르면 룬 · 직업 스킬도 같이 오름. 스탯 트리 공격력 · 마력 % 는 예전처럼 맞을 때 곱함.
+ * 설명의 피해량 % = 맞춤 값 × 배율 × 피해 배율 (유틸 · 시간 보정 · 돌파 계수 · 강화) × 100 — 공격력 · 마력 100% 기준 (치명타는 따로).
+ * 무기를 장착하지 않았거나 요구 조건이 모자라면 예전 위력 (맨손 — 레벨 비례). 값: rules_more.json SKILL_BASE (없으면 꺼짐 — 대조 시험 · 예전 그대로).
+ */
+public final class SkillBase {
+    private SkillBase() {}
+
+    private static final Obj CFG = Rules.get().root().objOrNull("SKILL_BASE");
+
+    /** 켜졌는지 (맞춤 값이 들어간 뒤) */
+    public static boolean enabled() {
+        return CFG != null && CFG.truthy("enabled");
+    }
+
+    /** 룬 맞춤 값 (모든 룬 · 모든 직업이 같음 — 설명의 % 가 사람마다 같게) */
+    public static double rune() {
+        return CFG == null ? 1 : CFG.numOr("rune", 1);
+    }
+
+    /** 직업 스킬 맞춤 값 (직업마다 — 기준 빌드의 직업 스킬 딜이 예전 그대로) */
+    public static double job(String jobId) {
+        if (CFG == null || jobId == null) return 1;
+        Obj jobs = CFG.objOrNull("jobs");
+        return jobs == null ? CFG.numOr("jobDefault", 1) : jobs.numOr(jobId, CFG.numOr("jobDefault", 1));
+    }
+
+    /** 배율 m (위력 P 의 몇 배) → 설명의 % (공격력 · 마력 100% 기준 — 둥글게) */
+    public static long pct(double k, double m) {
+        return Math.round(k * m * 100);
+    }
+}

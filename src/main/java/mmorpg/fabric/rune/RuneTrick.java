@@ -31,10 +31,11 @@ import net.minecraft.world.phys.Vec3;
  * </ol>
  * 무속성 (흰 숫자 — 치명타는 규칙대로) · 흔들림 없음. 값: rules_more.json RUNES.trick.transcend (0돌 2.5 × 8 + 14 = 34) · rune_break.json trickRecord.
  * <p>
- * 2026-12-28 연출 강화 (사용자 "로키 룬 리메이크" → 카드 "따로 두고 연출만 강화" — 피해 · 때 · 범위는 그대로): 칠한 묶음 el_illusion (PhantomFx.runeLib
- * trick → 환영 — 분홍 참격 · 터짐 · 고리가 칠한 그림으로). 붉은 먼지 기둥 대신 진홍 벨벳 막 (el_illusion_curtain — 둘레에 세워 땅에서 솟음 · 주름이 일렁임 ·
- * 마지막에 땅으로 내려감 = 막이 내림), 균열 그림 대신 로키의 반쪽 가면 (el_illusion_lmask — 나타남 · 숨 쉼 · 할퀼 때 가운데로 달려듦 · 금 · 깨짐),
- * 할큄마다 가운데에 큰 X 자국 (el_illusion_xslash), 무대 위 조명 (el_circus_spot), 깨질 때 거울 조각 (el_illusion_shard) · 큰 터짐 (el_illusion_boom).
+ * 2026-12-28 연출 강화 (사용자 "로키 룬 리메이크" → 카드 "따로 두고 연출만 강화" — 피해 · 때 · 범위는 그대로): 칠한 묶음 el_shadow (PhantomFx.runeLib
+ * trick → 그림자 — 검보라 · 자홍: 분홍 참격 · 터짐 · 고리가 칠한 그림으로 · 환영 묶음은 청록이 섞여 로키 빛과 어긋났음). 붉은 먼지 기둥 대신 진홍 벨벳 막
+ * (lk_curtain — 시전자 반대쪽 반원에 세워 땅에서 솟음 · 주름이 일렁임 · 마지막에 땅으로 내려감 = 막이 내림), 균열 그림 대신 로키의 반쪽 가면 (lk_lmask —
+ * 나타남 · 숨 쉼 · 할퀼 때 가운데로 달려듦 · 금 · 깨짐), 할큄마다 가운데에 큰 X 자국 (el_shadow_xslash), 무대 위 조명 (el_circus_spot), 깨질 때 조각
+ * (el_shadow_shard) · 큰 터짐 (el_shadow_boom).
  * 먼지 (바닐라 dust) 는 모두 뺌.
  */
 final class RuneTrick {
@@ -46,15 +47,16 @@ final class RuneTrick {
     static final double[] VIOLET = {0.58, 0.28, 1.0};
     static final double[] RED = {0.86, 0.1, 0.2};
     /** 칠한 그림판 (환영 묶음 · 서커스 조명) */
-    static final String CURTAIN = "el_illusion_curtain";
-    static final String MASK = "el_illusion_lmask";
-    static final String XSLASH = "el_illusion_xslash";
-    static final String SHARD = "el_illusion_shard";
-    static final String BOOM = "el_illusion_boom";
-    static final String FLASH = "el_illusion_flash";
+    static final String CURTAIN = "lk_curtain";
+    static final String MASK = "lk_lmask";
+    static final String XSLASH = "el_shadow_xslash";
+    static final String SHARD = "el_shadow_shard";
+    static final String BOOM = "el_shadow_boom";
+    static final String FLASH = "el_shadow_flash";
     static final String SPOT = "el_circus_spot";
-    /** 막 수 (둘레) · 가면 크기 (칸) */
-    static final int PANELS = 14;
+    /** 막 수 (시전자 반대쪽 반원 — 무대 뒤 막: 둘레를 다 두르면 시전자 · 카메라 쪽 시야를 막았음, CI 52200272110) · 벌린 각 · 가면 크기 (칸) */
+    static final int PANELS = 7;
+    static final double PANEL_ARC = Math.toRadians(170);
     static final double MASK_SIZE = 2.0;
     /** 가면 수 · 높이 (칸) */
     static final int MASKS = 4;
@@ -95,13 +97,15 @@ final class RuneTrick {
         VfxKit.ring(fx, c, R, PINK, 0, crushAt);
         SkillFx.play(level, "entity.illusioner.prepare_mirror", c, 0.9, 1.0);
         SkillFx.play(level, "block.wool.place", c, 0.6, 1.0);
-        // 거짓의 막 (2026-12-28 칠한 그림): 둘레에 진홍 벨벳 막 PANELS 장 (안 · 밖 두 면) — 땅속에서 솟아 (10틱) 주름이 일렁이고 마지막에 땅으로 내려감
-        double panelW = 2 * Math.PI * (R + 0.6) / PANELS * 1.04;
+        // 거짓의 막 (2026-12-28 칠한 그림): 시전자 반대쪽 반원에 진홍 벨벳 막 PANELS 장 (안 · 밖 두 면 — 무대 뒤 막) — 땅속에서 솟아 (10틱) 주름이 일렁이고
+        // 마지막에 땅으로 내려감 (막이 내림)
+        double panelW = (R + 0.6) * PANEL_ARC / PANELS * 1.06;
+        double farA = V.len(toMe) > 1e-3 ? Math.atan2(-toMe.z, -toMe.x) : 0;
         double panelH = panelW / Math.max(0.2, Vfx.hasSheet(CURTAIN) ? Vfx.sheet(CURTAIN).aspect() : 0.49);
         java.util.List<Vfx.Sprite> curtain = new ArrayList<>();
         if (Vfx.hasSheet(CURTAIN)) {
             for (int i = 0; i < PANELS; i++) {
-                double a = Math.PI * 2 * (i + 0.5) / PANELS;
+                double a = farA - PANEL_ARC / 2 + PANEL_ARC * (i + 0.5) / PANELS;
                 Vec3 p = new Vec3(c.x + Math.cos(a) * (R + 0.6), c.y, c.z + Math.sin(a) * (R + 0.6));
                 org.joml.Quaternionf q = Vfx.look(V.flat(V.sub(c, p)), V.UP);
                 for (int side = 0; side < 2; side++) {
