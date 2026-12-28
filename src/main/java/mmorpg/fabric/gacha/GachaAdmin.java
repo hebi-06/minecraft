@@ -127,7 +127,8 @@ public final class GachaAdmin {
     /** 그려 보여 주고, 누르면 그 일을 한 뒤 다시 그림 (닫기 · 창을 닫으면 끝) */
     static void show(ServerPlayer sp) {
         Draft dr = STATE.get(sp.getUUID());
-        if (dr == null || !GachaSystem.isAdmin(sp)) return;
+        // 판 (Draft) 은 운영자 명령 (requires op) 으로만 생김 — 콘솔의 execute as 로 연 창도 열리게 플레이어 권한은 다시 보지 않음
+        if (dr == null) return;
         Built b = build(sp, dr);
         b.form().show(sp, sel -> {
             Runnable r = sel < 0 ? null : b.act().get(sel);
