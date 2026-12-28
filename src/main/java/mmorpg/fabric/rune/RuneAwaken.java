@@ -656,13 +656,13 @@ public final class RuneAwaken {
                 int fall = 8;
                 Vec3 from = V.up(V.add(g, V.turnY(c.face, k * 47.0), -6), 14);
                 Vec3 d = V.unit(V.sub(g, from));
-                double len = V.len(V.sub(g, from));
+                double dist = V.len(V.sub(g, from));
                 RuneInt.meteorRock(level, from, V.up(g, 0.5), d, fall, 2.1);
-                RuneBoost.aura(level, "meteor", V.add(from, d, -0.6), Opt.of("dir", d, "speed", (len - 0.6) / (fall / 20.0), "size", 1.6, "life", fall / 20.0,
+                RuneBoost.aura(level, "meteor", V.add(from, d, -0.6), Opt.of("dir", d, "speed", (dist - 0.6) / (fall / 20.0), "size", 1.6, "life", fall / 20.0,
                         "frames", 4.0, "fps", 12.0, "loop", true), RuneKit.FIRE[0], 1.35, 0.5);
                 for (int t = 0; t < fall; t += 2) {
                     final int tt = t;
-                    RuneKit.later(t, () -> AwakenArt.embers(level, "dragon", V.add(from, d, len * tt / fall), 3, 0.5, 0.3, 10));
+                    RuneKit.later(t, () -> AwakenArt.embers(level, "dragon", V.add(from, d, dist * tt / fall), 3, 0.5, 0.3, 10));
                 }
                 return fall;
             }
