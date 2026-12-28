@@ -45,14 +45,14 @@ final class VanillaPeoplePage {
         String jobName = job == null ? "직업 없음" : job.name();
         boolean friend = !self && Friends.isFriend(sp, target.getUUID());
         boolean party = mmorpg.fabric.party.Parties.inParty(target.getUUID());
-        VanillaMenu.title(t, name + (friend ? "  ♥" : ""));
+        VanillaMenu.title(t, name + "  Lv." + target.experienceLevel + (friend ? "  ♥" : ""));
         // 초상 (가운데 칸 (2, 1) 의 큰 머리) · 이름판 (줄 4)
         List<String> who = new ArrayList<>();
         who.add("§eLv." + target.experienceLevel + " §f" + jobName);
         if (friend) who.add("§c♥ 친구");
         if (party) who.add("§7파티 중");
         g.set(2, 1, VanillaGui.named(head(target), "§f" + name, who), null);
-        String plate = "Lv." + target.experienceLevel + " " + jobName;
+        String plate = jobName;
         int pw = VanillaGui.width(VanillaGui.fit(plate, 3 * 18 + 2));
         t.text(VanillaGui.cellX(0) + Math.max(0, (3 * 18 + 2 - pw) / 2), VanillaGui.rowLine(4), VanillaGui.fit(plate, 3 * 18 + 2), VanillaGui.GOLD);
         // 장비: 줄 1 = 갑옷 넷 · 무기, 줄 2 = 장신구 다섯
@@ -71,13 +71,14 @@ final class VanillaPeoplePage {
         // 스탯 그림 (줄 3) · 값 (줄 4 띠)
         stats(g, t, target);
         // 큰 단추 넷 (줄 6 ~ 7 · 두 칸씩) · 이름 (줄 8)
-        String[] label = {friend ? "친구 끊기" : "친구 신청", "파티 초대", "결투 신청", "거래 신청"};
+        String[] label = {friend ? "끊기" : "친구", "파티", "결투", "거래"};
         String[] tip = {friend ? "§7친구 목록에서 뺌" : "§7받으면 친구 목록 · 접속 알림", "§7함께 사냥 · 보스 (경험치 · 보상 나눔)", "§7하늘 결투장에서 1 : 1",
                 "§7아이템 · 실버를 주고받음"};
         for (int i = 0; i < 4; i++) {
             int k = i;
             boolean off = self;
-            ItemStack b = VanillaGui.blank((off ? "§8" : i == 0 && friend ? "§c" : "§f") + label[i], List.of(tip[i], "", off ? "§8나 자신" : "§e눌러서"));
+            String[] full = {friend ? "친구 끊기" : "친구 신청", "파티 초대", "결투 신청", "거래 신청"};
+            ItemStack b = VanillaGui.blank((off ? "§8" : i == 0 && friend ? "§c" : "§f") + full[i], List.of(tip[i], "", off ? "§8나 자신" : "§e눌러서"));
             for (int r = 6; r <= 7; r++) {
                 for (int c = BTN_COL[i]; c <= BTN_COL[i] + 1; c++) {
                     g.set(r, c, b, VanillaMenu.MenuGui.left(() -> act(g, k, friend)));
@@ -142,7 +143,7 @@ final class VanillaPeoplePage {
         int[] rgb = {0xF06E6E, magic ? 0x6EDCE6 : 0xFFD678, 0xC8CEDE, 0xFFE070, 0xFFD678};
         for (int i = 0; i < 5; i++) {
             g.set(3, 4 + i, VanillaGui.ui(icon[i], name[i], statLine), null);
-            String v = VanillaGui.fit(value[i], 18);
+            String v = VanillaGui.fit(value[i], 22);
             int vw = VanillaGui.width(v);
             t.text(VanillaGui.cellX(4 + i) + Math.max(0, (18 - vw) / 2), VanillaGui.rowLine(4), v, rgb[i]);
         }
@@ -161,9 +162,19 @@ final class VanillaPeoplePage {
 
     /** 큰 머리 (플레이어 머리 + 프로필 — rpg:vtile/head) */
     static ItemStack head(ServerPlayer target) {
+        return head(target, HEAD_MODEL);
+    }
+
+    static ItemStack head(ServerPlayer target, String model) {
         ItemStack st = new ItemStack(Items.PLAYER_HEAD);
         st.set(DataComponents.PROFILE, ResolvableProfile.createUnresolved(target.getGameProfile().name()));
-        st.set(DataComponents.ITEM_MODEL, Mmorpg.rpg(HEAD_MODEL));
+        st.set(DataComponents.ITEM_MODEL, Mmorpg.rpg(model));
         return st;
+    }
+
+    /** 시험 영상: 자리 옮김 없는 큰 머리 (rpg:vtile/head_raw) 를 칸 (8, 4) 에 — 모델 자리 맞추기 */
+    static void probeRaw(VanillaMenu.MenuGui g) {
+        ServerPlayer t = target(g);
+        if (t != null) g.set(8, 4, head(t, "vtile/head_raw"), null);
     }
 }

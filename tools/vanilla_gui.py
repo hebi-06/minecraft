@@ -1695,6 +1695,9 @@ def menu_people():
     for r in (1, 2, 3):
         for col in range(4, 9):
             slot(c, col, r)
+    # 빈 장비 칸의 그림자 (갑옷 넷 · 무기 — 메뉴 장비 쪽과 같은 그림)
+    for col, key in ((4, "helmet"), (5, "chest"), (6, "legs"), (7, "boots"), (8, "sword")):
+        icon(c, art.GHOST[key], cell_x(col) + 3, cell_y(1) + 3, (54, 58, 92))
     c.rect(cell_x(4), cell_y(4) + 2, cell_x(8) + 17, cell_y(4) + 15, (12, 13, 24))
     # 큰 단추 넷 (줄 6 ~ 7) · 이름 띠 (줄 8)
     for key, col, tint in PEOPLE_BTNS:

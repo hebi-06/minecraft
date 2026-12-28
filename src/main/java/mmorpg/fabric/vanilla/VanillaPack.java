@@ -98,6 +98,15 @@ final class VanillaPack {
      * 숫자 글꼴 rpg:gn&lt;d&gt;), 자리 옮김 (rpg:gui_space), 칸 그림 (icons → rpg:vui/&lt;이름&gt;), 설명 상자 (tooltip → rpg:tooltip/menu_*),
      * 홈 타일 그림 (rpg:vtile/&lt;이름&gt; — 아이템 모델의 gui 자리 옮김 · 크기로 타일 왼쪽 그림 자리 가운데에 크게).
      */
+    /** 2026-12-28 큰 머리 모델 (플레이어 머리 특수 모델 · 칸 밖까지) — 얼굴 쪽 [15,210,0] · 3배 · 자리 옮김 tr */
+    private static void headModel(eu.pb4.polymer.resourcepack.api.ResourcePackBuilder builder, String name, String tr) {
+        builder.addStringData("assets/" + Mmorpg.NS + "/models/item/vtile/" + name + ".json",
+                "{\"parent\":\"minecraft:item/template_skull\",\"display\":{\"gui\":{\"rotation\":[15,210,0],\"translation\":" + tr + ",\"scale\":[3,3,3]}}}");
+        builder.addStringData("assets/" + Mmorpg.NS + "/items/vtile/" + name + ".json",
+                "{\"model\":{\"type\":\"minecraft:special\",\"base\":\"" + Mmorpg.NS + ":item/vtile/" + name + "\",\"model\":{\"type\":\"minecraft:player_head\"}},"
+                        + "\"oversized_in_gui\":true}");
+    }
+
     private static void guiFonts(eu.pb4.polymer.resourcepack.api.ResourcePackBuilder builder, Path root) {
         Path dir = root.resolve("mmorpg").resolve("vanilla").resolve("gui");
         if (!Files.isDirectory(dir)) return;
@@ -192,12 +201,11 @@ final class VanillaPack {
                 builder.addStringData("assets/" + Mmorpg.NS + "/items/vtile/" + e.getKey() + ".json",
                         "{\"model\":{\"type\":\"minecraft:model\",\"model\":\"" + model + "\"},\"oversized_in_gui\":true}");
             }
-            // 2026-12-28 사람 창의 큰 머리 (rpg:vtile/head — 플레이어 머리 특수 모델: 프로필 컴포넌트의 스킨, 초상 판 가운데에 크게 · 칸 밖까지)
-            builder.addStringData("assets/" + Mmorpg.NS + "/models/item/vtile/head.json",
-                    "{\"parent\":\"minecraft:item/template_skull\",\"display\":{\"gui\":{\"rotation\":[15,30,0],\"translation\":[0,12,0],\"scale\":[3,3,3]}}}");
-            builder.addStringData("assets/" + Mmorpg.NS + "/items/vtile/head.json",
-                    "{\"model\":{\"type\":\"minecraft:special\",\"base\":\"" + Mmorpg.NS + ":item/vtile/head\",\"model\":{\"type\":\"minecraft:player_head\"}},"
-                            + "\"oversized_in_gui\":true}");
+            // 2026-12-28 사람 창의 큰 머리 (rpg:vtile/head — 플레이어 머리 특수 모델: 프로필 컴포넌트의 스킨, 초상 판 가운데에 크게 · 칸 밖까지).
+            // 특수 머리 모델의 가운데는 아이템 원점에서 (−8, −12, −8) 픽셀 (CI 52257665839 영상 — [15,30,0] · 자리 옮김 [0,12] · 3배가 왼쪽 31 · 아래 19) →
+            // 얼굴이 보이게 [15,210,0] · 3배에서 가운데로 오게 자리 옮김 (−32.8, 37). head_raw = 자리 옮김 없음 (시험 영상에서 맞추기)
+            headModel(builder, "head", "[-32.8,37,0]");
+            headModel(builder, "head_raw", "[0,0,0]");
             glyphFonts(builder, dir, gson);
             // 2026-12-23 이동 창 핀 (rpg:vui/pin_<종류> — tools/vanilla_travel.py)
             spriteModels(builder, dir.resolve("pins"), "vui", false);

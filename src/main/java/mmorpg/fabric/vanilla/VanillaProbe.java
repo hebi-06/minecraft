@@ -2784,6 +2784,11 @@ final class VanillaProbe {
             VanillaMenu.MenuGui g = VanillaMenu.current(p);
             check("uipages: people page", g != null && g.page == VanillaMenu.Page.PEOPLE);
         });
+        // 큰 머리 모델 맞추기: 자리 옮김 없는 머리를 칸 (8, 4) 에 (영상 끝 무렵)
+        Tasks.later(f0 + 250, () -> {
+            VanillaMenu.MenuGui g = VanillaMenu.current(p);
+            if (g != null && g.page == VanillaMenu.Page.PEOPLE) VanillaPeoplePage.probeRaw(g);
+        });
         Tasks.later(f0 + frames - 10, p::closeContainer);
         Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
     }
