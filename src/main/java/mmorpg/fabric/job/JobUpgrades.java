@@ -608,7 +608,8 @@ public final class JobUpgrades {
         int lv = level(sp, k.id());
         // 2026-12-28 직업 스킬 설명 새 형식 (core JobTip — 분류 · 설명 · 쿨타임 · 피해량 % · 추가 옵션 · 강화 별): 펼친 판으로 만들고 상자 창이 보는 사람의 펼침
         // 상태로 접음 (Shift + 우클릭 — mmorpg.fabric.ui.TipToggle)
-        List<String> out = new ArrayList<>(mmorpg.core.JobTip.lines(j, k, lv, true));
+        double tipK = JobSystem.tipK(sp, j); // 0.51.9 보는 사람의 맞춤 값
+        List<String> out = new ArrayList<>(mmorpg.core.JobTip.lines(j, k, lv, true, tipK));
         out.add("");
         Need n = need(sp, k);
         if (n.max()) {
@@ -617,8 +618,8 @@ public final class JobUpgrades {
         }
         out.add("§e다음 +" + n.step().to() + " §8(" + n.step().level() + "렙)");
         for (String l : Jobs.upLines(k, lv, n.step().to())) out.add("§7" + l);
-        String dmgNow = mmorpg.core.JobTip.damageText(j, k, lv);
-        if (dmgNow != null) out.add("§7피해량 §f" + dmgNow + " §7→ §a" + mmorpg.core.JobTip.damageText(j, k, n.step().to()));
+        String dmgNow = mmorpg.core.JobTip.damageText(j, k, lv, tipK);
+        if (dmgNow != null) out.add("§7피해량 §f" + dmgNow + " §7→ §a" + mmorpg.core.JobTip.damageText(j, k, n.step().to(), tipK));
         out.add(mark(n.levelOk()) + " §7" + n.step().level() + "렙 §8(지금 " + n.myLevel() + ")");
         out.add(mark(n.goldOk()) + " §6골드 " + n.step().gold() + " §8(보유 " + Economy.fmt(n.gold()) + ")");
         for (Have h : n.items()) out.add(mark(h.ok()) + " " + h.mat().code() + h.mat().name() + " §7×" + h.need().count() + " §8(보유 " + h.have() + ")");

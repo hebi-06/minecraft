@@ -53,7 +53,8 @@ public final class RuneItem extends Item {
         mmorpg.fabric.StatSheet s = mmorpg.fabric.StatSheet.of(sp);
         boolean magicJob = mmorpg.core.StatRoles.isMagicJob(mmorpg.core.Jobs.job(s.job()));
         // 2026-12-28 직업 (피해량 % 의 룬 맞춤 값 — core SkillBase)
-        return new RuneTip.Viewer(s.eff(), 1 + (s.tree(magicJob ? "matk" : "atk") + s.tree("rune")) / 100, sp.getMaxHealth(), s.job());
+        // 0.51.9 룬 맞춤 값 = 이 사람의 예전 위력 ÷ 지금 바탕 (설명 % × 지금 공격력 = 한 타)
+        return new RuneTip.Viewer(s.eff(), 1 + (s.tree(magicJob ? "matk" : "atk") + s.tree("rune")) / 100, sp.getMaxHealth(), s.job(), RuneCast.tipK(sp));
     }
 
     public RuneItem(Runes.Rune rune, Item.Properties properties) {

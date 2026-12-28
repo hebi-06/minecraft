@@ -30,9 +30,13 @@ public final class RuneTip {
      * @param runeMult 스탯 트리 배수 (1 + (공격력 % + 룬 피해 %) / 100 — 서버 StatTrees.runeMult 와 같음)
      * @param maxHp    최대 체력 (회복 · 보호막 숫자 — 0 이하 · NaN 이면 비율로)
      */
-    public record Viewer(Map<String, Double> stats, double runeMult, double maxHp, String job) {
+    public record Viewer(Map<String, Double> stats, double runeMult, double maxHp, String job, double runeK) {
         public Viewer(Map<String, Double> stats, double runeMult, double maxHp) {
-            this(stats, runeMult, maxHp, null);
+            this(stats, runeMult, maxHp, null, Double.NaN);
+        }
+
+        public Viewer(Map<String, Double> stats, double runeMult, double maxHp, String job) {
+            this(stats, runeMult, maxHp, job, Double.NaN);
         }
     }
 
@@ -60,7 +64,7 @@ public final class RuneTip {
     public static final String BASIS_SELF = "숫자: 지금 내 스탯 기준";
 
     /** 계산에 쓰는 값: 룬 · 단계 · 단계의 정의 · 돌파 계수 전 위력 (스탯 트리 포함 — 모르면 NaN) · 최대 체력 · 회복 배율 · 적용 스탯 (가호 룬 — 모르면 NaN) */
-    private record Ctx(Runes.Rune r, int lv, Obj d, String fn, double pBase, double maxHp, double scale, double applied, String job) {
+    private record Ctx(Runes.Rune r, int lv, Obj d, String fn, double pBase, double maxHp, double scale, double applied, String job, double runeK) {
         boolean body() {
             return r.family().equals(BODY.str("family"));
         }
@@ -129,6 +133,8 @@ public final class RuneTip {
 
     /** 이 사람 (직업) 의 룬 맞춤 값 — 공격력 · 마력 100% 기준의 % 로 바꾸는 값 (core SkillBase, 꺼졌으면 1) */
     static double pctK(Ctx c) {
+        // 0.51.9: 보는 사람의 맞춤 값 (예전 위력 ÷ 지금 바탕 — 피해는 예전 그대로라 % × 지금 공격력 = 한 타) 이 있으면 그것, 없으면 표 (기준 빌드)
+        if (Double.isFinite(c.runeK()) && c.runeK() > 0) return c.runeK();
         return SkillBase.enabled() ? SkillBase.rune(c.job()) : 1;
     }
 
@@ -254,7 +260,7 @@ public final class RuneTip {
             applied = Runes.runeStat(viewer.stats(), r.family()).value();
             if (viewer.maxHp() > 0) maxHp = viewer.maxHp();
         }
-        return new Ctx(r, lv, d, d.strOrNull("fn"), pBase, maxHp, scale, applied, viewer == null ? null : viewer.job());
+        return new Ctx(r, lv, d, d.strOrNull("fn"), pBase, maxHp, scale, applied, viewer == null ? null : viewer.job(), viewer == null ? Double.NaN : viewer.runeK());
     }
 
     /** 예전 자세한 툴팁 (재사용 · 나눔 · 보정 · 흐름 · 효과 · 계수 · 초월 단계 · 기준 · 조작 — 시험이 계산을 확인하는 데 씀) */
@@ -273,7 +279,7 @@ public final class RuneTip {
             applied = Runes.runeStat(viewer.stats(), r.family()).value();
             if (viewer.maxHp() > 0) maxHp = viewer.maxHp();
         }
-        Ctx c = new Ctx(r, lv, d, d.strOrNull("fn"), pBase, maxHp, scale, applied, viewer == null ? null : viewer.job());
+        Ctx c = new Ctx(r, lv, d, d.strOrNull("fn"), pBase, maxHp, scale, applied, viewer == null ? null : viewer.job(), viewer == null ? Double.NaN : viewer.runeK());
         List<String> out = new ArrayList<>();
         out.addAll(head(r));
         out.add("§r" + L + d.text("desc"));

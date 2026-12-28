@@ -351,7 +351,7 @@ public final class VanillaSkillBar {
         // 2026-12-28 직업 스킬 설명 새 형식 (core JobTip — 분류 · 쿨타임 · 피해량 % · 추가 옵션 · 강화 별)
         mmorpg.core.Jobs.Job job = mmorpg.fabric.job.JobSystem.job(sp);
         mmorpg.core.Jobs.Skill core = job == null ? null : job.skill(i);
-        if (core != null) lore.addAll(mmorpg.core.JobTip.lines(job, core, s.up(sp), mmorpg.fabric.ui.TipToggle.open(sp)));
+        if (core != null) lore.addAll(mmorpg.core.JobTip.lines(job, core, s.up(sp), mmorpg.fabric.ui.TipToggle.open(sp), mmorpg.fabric.job.JobSystem.tipK(sp, job)));
         else lore.add("§d직업 스킬 " + (i + 1) + "번");
         String lock = s.lock(sp);
         if (lock != null && !lock.isEmpty()) lore.add("§c" + JobSkills.lockText(lock));

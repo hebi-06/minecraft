@@ -19,6 +19,15 @@ public final class SkillBase {
         return CFG != null && CFG.truthy("enabled");
     }
 
+    /**
+     * 2026-12-28 0.51.9 피해도 이 바탕으로 낼지 (rules_more.json SKILL_BASE.damage — 기본 꺼짐). 0.51.8 은 피해까지 바탕 × 맞춤 값이었는데, 맞춤 값을 60렙
+     * 최종 무기 (레바테인) 에서 재서 보통 장비로는 룬 · 직업 스킬이 예전의 20 ~ 60% 로 떨어졌음 (레벨별 잼 [balance-job]) → 사용자 "딜만 같으면 됐음
+     * 밸런스만 맞으면 됨": 피해는 예전 위력 그대로, 설명의 % 만 그 사람의 지금 공격력 · 마력 기준 (보는 사람의 맞춤 값 = 예전 위력 ÷ 바탕 — fabric 이 넘김)
+     */
+    public static boolean damage() {
+        return CFG != null && CFG.truthy("damage");
+    }
+
     /** 룬 맞춤 값 (직업마다 — 마력 무기의 마력은 물리 공격력보다 훨씬 커서 한 값이면 매지션 룬이 2.5배, 직업이 없으면 default) */
     public static double rune(String jobId) {
         if (CFG == null) return 1;

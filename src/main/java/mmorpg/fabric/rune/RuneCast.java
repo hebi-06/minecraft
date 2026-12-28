@@ -136,7 +136,7 @@ public final class RuneCast {
     public static double power(ServerPlayer sp, String family) {
         // 2026-12-28 공격력 · 마력 바탕 (core SkillBase — 사용자 "공격력•마력 기준으로 하자"): 장착한 무기의 공격력 · 마력 (스탯 트리 % 전) × 룬 맞춤 값.
         // 무기가 없거나 요구 조건이 모자라면 예전 위력 (레벨 비례 — 맨손)
-        if (mmorpg.core.SkillBase.enabled()) {
+        if (mmorpg.core.SkillBase.enabled() && mmorpg.core.SkillBase.damage()) { // 0.51.9: 피해는 예전 위력 (damage 꺼짐 — 설명 % 만 공격력 기준)
             double base = mmorpg.fabric.CombatPowers.skillBase(sp);
             if (base > 0) return base * mmorpg.core.SkillBase.rune(mmorpg.fabric.job.JobSystem.jobOf(sp));
         }
@@ -144,6 +144,17 @@ public final class RuneCast {
     }
 
     /** 예전 룬 위력 (레벨 비례 × 룬 몫 — 2026-12-24 직업 6 : 룬 4, core SkillShare.RUNE): 맨손 · 맞춤 값 재기 (RpgEndgameBalanceProbe [skill-base]) */
+    /**
+     * 0.51.9 설명의 룬 맞춤 값 (그 사람의 예전 위력 ÷ 지금 바탕 — 피해는 예전 그대로라 설명 % × 지금 보이는 공격력 = 한 타). 바탕이 없으면 (무기 없음 ·
+     * 못 쓰는 무기) NaN → 설명은 표 (기준 빌드) 값
+     */
+    public static double tipK(ServerPlayer sp) {
+        double base = mmorpg.fabric.CombatPowers.skillBase(sp);
+        if (!(base > 0)) return Double.NaN;
+        if (mmorpg.core.SkillBase.damage()) return mmorpg.core.SkillBase.rune(mmorpg.fabric.job.JobSystem.jobOf(sp));
+        return legacyPower(sp, null) / base;
+    }
+
     public static double legacyPower(ServerPlayer sp, String family) {
         return basePower(sp, family) * mmorpg.core.SkillShare.RUNE;
     }

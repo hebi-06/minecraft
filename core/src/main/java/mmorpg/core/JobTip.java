@@ -183,19 +183,25 @@ public final class JobTip {
     }
 
     /** 배율 m → "N%" (공격력 · 마력 100% 기준 — 직업 맞춤 값 · 피해 배율 · 강화 계수까지) */
-    static String pct(Jobs.Job j, Jobs.Skill k, int up, double m) {
-        double kk = SkillBase.enabled() ? SkillBase.job(j == null ? null : j.id()) : 1;
+    static String pct(Jobs.Job j, Jobs.Skill k, int up, double m, double jobK) {
+        // 0.51.9: 보는 사람의 맞춤 값 (예전 위력 ÷ 지금 바탕) 이 있으면 그것, 없으면 표 (기준 빌드)
+        double kk = Double.isFinite(jobK) && jobK > 0 ? jobK : SkillBase.enabled() ? SkillBase.job(j == null ? null : j.id()) : 1;
         return SkillBase.pct(kk, m * Jobs.damageScale(k) * Jobs.upMult(up)) + "%";
     }
 
     /** 피해량 글 ("95%×8 + 300%") — 피해가 없으면 null */
     public static String damageText(Jobs.Job j, Jobs.Skill k, int up) {
+        return damageText(j, k, up, Double.NaN);
+    }
+
+    /** jobK = 보는 사람의 맞춤 값 (NaN 이면 표) */
+    public static String damageText(Jobs.Job j, Jobs.Skill k, int up, double jobK) {
         List<double[]> ps = parts(k);
         if (ps.isEmpty()) return null;
         StringBuilder b = new StringBuilder();
         for (double[] p : ps) {
             if (b.length() > 0) b.append(" + ");
-            b.append(pct(j, k, up, p[0]));
+            b.append(pct(j, k, up, p[0], jobK));
             if (p[1] > 1) b.append("×").append(Js.str(p[1]));
         }
         return b.toString();
@@ -213,6 +219,11 @@ public final class JobTip {
      * 설명 줄 (§ 색 코드). up = 강화 단계, expanded = 펼침 (Shift + 우클릭 — fabric TipToggle), extra = 펼친 줄 끝에 덧붙일 줄 (잠김 · 재사용 대기 …).
      */
     public static List<String> lines(Jobs.Job j, Jobs.Skill k, int up, boolean expanded) {
+        return lines(j, k, up, expanded, Double.NaN);
+    }
+
+    /** jobK = 보는 사람의 맞춤 값 (예전 위력 ÷ 지금 바탕 — fabric JobSystem.tipK, NaN 이면 표) */
+    public static List<String> lines(Jobs.Job j, Jobs.Skill k, int up, boolean expanded, double jobK) {
         List<String> out = new ArrayList<>();
         if (k == null) return out;
         out.add(L + "분류: " + N + "직업 스킬 " + D + "· " + N + (j == null ? "" : j.name()) + D + " · " + L + Jobs.slotRole(k));
@@ -220,7 +231,7 @@ public final class JobTip {
         if (!desc.isEmpty() && !desc.endsWith(".") && !desc.endsWith("!") && !desc.endsWith("?")) desc += ".";
         List<String> sentence = new ArrayList<>();
         if (!desc.isEmpty()) sentence.add(desc);
-        String dmg = damageText(j, k, up);
+        String dmg = damageText(j, k, up, jobK);
         if (dmg != null) sentence.add(elementWord(k) + L + " 피해를 입힌다.");
         for (String l : RuneTip.wrap(sentence, LINE_MAX)) out.add(L + l);
         out.add("");
