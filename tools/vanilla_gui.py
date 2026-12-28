@@ -266,7 +266,7 @@ def big_sheet(font_path):
     return sheet, lines, widths
 
 
-NUM_CHARS = "0123456789+-%./:,×k"
+NUM_CHARS = "0123456789+-%./:,×k~분명주회"   # 2026-12-28 보스 도전 창 값 (3~4 · 10분 · 주1회 — 갈무리9 로는 칸보다 넓음)
 
 
 def num_sheet(font_path):

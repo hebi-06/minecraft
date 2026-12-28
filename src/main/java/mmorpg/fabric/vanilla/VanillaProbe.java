@@ -2764,11 +2764,11 @@ final class VanillaProbe {
             say(p, "film vanilla_scene_runebar " + frames);
             Tasks.later(3, () -> censusWatch("vanilla_scene_runebar", frames));
         });
-        Tasks.later(f0 + 10, () -> say(p, "key f"));
-        String[] keys = {"1", "2", "3"};
-        for (int i = 0; i < keys.length; i++) {
-            String k = keys[i];
-            Tasks.later(f0 + 40 + 30 * i, () -> say(p, "key " + k));
+        // 영상을 찍는 동안 클라이언트는 키 신호를 받지 않음 (CI 52268815595 — 끝난 뒤에 눌림) → 서버에서 같은 처리 (F = onSwapKey · 숫자 = onSlot)
+        Tasks.later(f0 + 10, () -> VanillaInput.onSwapKey(p));
+        for (int i = 0; i < 3; i++) {
+            int slot = i;
+            Tasks.later(f0 + 40 + 30 * i, () -> VanillaInput.onSlot(p, slot));
         }
         Tasks.later(f0 + 140, () -> {
             check("runebar: rune mode", VanillaInput.mode(p) == VanillaInput.Mode.RUNE);
@@ -2780,7 +2780,7 @@ final class VanillaProbe {
             log("runebar: runes on cooldown " + on);
             check("runebar: three runes cooling down", on == 3);
         });
-        Tasks.later(f0 + frames - 10, () -> say(p, "key f"));
+        Tasks.later(f0 + frames - 10, () -> VanillaInput.exit(p, false));
         Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
     }
 

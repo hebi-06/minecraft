@@ -149,9 +149,8 @@ public final class VanillaBossPage {
         int[] rgb = {0xFFD678, 0x8CE6A0, 0xFF8A7A, 0x8CDCF0};
         for (int i = 0; i < 4; i++) {
             g.set(1, 5 + i, VanillaGui.blank(name[i], lore.get(i)), null);
-            String v = VanillaGui.fit(value[i], 24);
-            int vw = VanillaGui.width(v);
-            t.text(VanillaGui.cellX(5 + i) + (18 - vw) / 2, VanillaGui.rowLine(2), v, rgb[i]);
+            // 작은 숫자판 (갈무리7 — 3~4 · 10분 · 주1회 도 칸 너비 18 안에: 갈무리9 로는 넓어 옆 값과 붙음 — CI 52266017362 영상)
+            t.numCenter(VanillaGui.cellX(5 + i) + 9, VanillaGui.rowLine(2), value[i], rgb[i]);
         }
         // 보상 (줄 3 ~ 4 · 여덟 칸 — 넘치면 마지막 칸에 나머지를 모아)
         List<ItemStack> loot = lootIcons(sp, c);
