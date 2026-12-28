@@ -132,7 +132,7 @@ public final class WeaponConceptsTest {
                     in &= s.value() >= Math.max(0.1, range[0]) - 1e-9 && s.value() <= Math.max(0.1, range[1]) + 1e-9 && stats.has(s.kind());
                     fam |= ArmorGear.family(WeaponConcepts.mainStat(c, w.type())).contains(s.kind());
                 }
-                if (subs.size() != WeaponConcepts.subCount(c.grade()) || kinds.size() != subs.size() || !in || fam) {
+                if (subs.size() != WeaponConcepts.subCount(c.grade()) || !in || fam) { // 2026-12-28 같은 부옵션이 여러 줄 나올 수 있음
                     check(false, id + " sub roll " + subs);
                     break;
                 }

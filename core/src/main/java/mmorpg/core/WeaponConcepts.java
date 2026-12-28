@@ -282,7 +282,7 @@ public final class WeaponConcepts {
         return new double[] {ArmorGear.round1(r.get(0) * m), ArmorGear.round1(r.get(1) * m)};
     }
 
-    /** 부옵션을 굴림 (등급 수만큼 · 서로 겹치지 않음 · 주옵션과 같은 갈래는 빼고 · 0.1 단위 최소 0.1) — 예전 조합 무기는 빈 목록 */
+    /** 부옵션을 굴림 (등급 수만큼 · 2026-12-28 부터 같은 부옵션이 여러 줄 나올 수 있음 · 주옵션과 같은 갈래는 빼고 · 0.1 단위 최소 0.1) — 예전 조합 무기는 빈 목록 */
     public static List<ArmorGear.Sub> rollSubs(Weapon w, DoubleSupplier rng) {
         List<ArmorGear.Sub> out = new ArrayList<>();
         Concept c = of(w);
@@ -291,7 +291,8 @@ public final class WeaponConcepts {
         List<String> pool = subKinds(w.type());
         pool.removeAll(ArmorGear.family(mainStat(c, w.type())));
         for (int i = 0; i < n && !pool.isEmpty(); i++) {
-            String k = pool.remove(Math.min(pool.size() - 1, (int) Math.floor(rng.getAsDouble() * pool.size())));
+            // 2026-12-28 같은 부옵션이 여러 줄 나올 수 있음 (갑옷과 같음 — 값은 반으로 쪼갬: rules_more WEAPON_CONCEPTS.subs)
+            String k = pool.get(Math.min(pool.size() - 1, (int) Math.floor(rng.getAsDouble() * pool.size())));
             double[] r = subRange(k, w.level());
             out.add(new ArmorGear.Sub(k, Math.max(0.1, ArmorGear.round1(r[0] + (r[1] - r[0]) * rng.getAsDouble()))));
         }

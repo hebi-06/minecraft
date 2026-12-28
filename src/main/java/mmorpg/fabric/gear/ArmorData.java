@@ -41,7 +41,7 @@ public final class ArmorData {
 
         static final Codec<ArmorGear.Sub> SUB = RecordCodecBuilder.create(i -> i.group(Codec.STRING.fieldOf("k").forGetter(ArmorGear.Sub::kind),
                 Codec.DOUBLE.fieldOf("v").forGetter(ArmorGear.Sub::value)).apply(i, ArmorGear.Sub::new));
-        /** 2026-12-23 부옵션 판 sv (WeaponData 와 같음 — 예전 아이템은 읽을 때 부옵션 값 ×2) */
+        /** 부옵션 판 sv (WeaponData 와 같음 — 예전 아이템은 읽을 때 부옵션 값 × {@link #subScale}: 1판 ×1 · 2판 ×0.5) */
         public static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.STRING.optionalFieldOf("grade", "common").forGetter(Data::grade),
                 SUB.listOf().optionalFieldOf("subs", List.of()).forGetter(Data::subs), Codec.INT.optionalFieldOf("enh", 0).forGetter(Data::enh),
                 Codec.BOOL.optionalFieldOf("nogold", false).forGetter(Data::noGold), Codec.BOOL.optionalFieldOf("fixed", false).forGetter(Data::fixed),
@@ -64,14 +64,27 @@ public final class ArmorData {
 
     public static DataComponentType<Data> TYPE;
 
-    /** 2026-12-23 부옵션 판: 2 = 부옵션 ×2 뒤 (사용자 "부옵션에 있는 수치도 더 줘도 될듯" · 카드 부옵 ×2 · 주옵 ×1.2) */
-    public static final int SUB_VERSION = 2;
+    /**
+     * 부옵션 판: 2 = 2026-12-23 부옵션 ×2 뒤 (사용자 "부옵션에 있는 수치도 더 줘도 될듯" · 카드 부옵 ×2 · 주옵 ×1.2), 3 = 2026-12-28 같은 부옵션이 여러 줄 나오게 하며
+     * 값을 반으로 쪼갬 (사용자 "그러면 너무 높아지잖아 쪼개 … 살짝 약해졌으니깐 그거는 어쩔수 없다 그냥 받아들이자" — rules_more subs 범위 ×0.5)
+     */
+    public static final int SUB_VERSION = 3;
 
-    /** 예전 판 (sv 1) 의 부옵션을 지금 판으로 (값 ×2 — 0.1 단위). 지금 판이면 그대로 */
+    /** 그 판의 부옵션 값을 지금 판으로 옮기는 배수 (1판 ×2 → ×0.5 = ×1 · 2판 ×0.5 · 3판 ×1) */
+    public static double subScale(int sv) {
+        double k = 1;
+        if (sv < 2) k *= 2;
+        if (sv < 3) k *= 0.5;
+        return k;
+    }
+
+    /** 예전 판의 부옵션을 지금 판으로 (값 × {@link #subScale} — 0.1 단위 · 최소 0.1). 지금 판이면 그대로 */
     public static List<ArmorGear.Sub> upgradeSubs(List<ArmorGear.Sub> subs, int sv) {
         if (sv >= SUB_VERSION || subs == null || subs.isEmpty()) return subs;
+        double k = subScale(sv);
+        if (k == 1) return subs;
         List<ArmorGear.Sub> out = new java.util.ArrayList<>(subs.size());
-        for (ArmorGear.Sub s : subs) out.add(new ArmorGear.Sub(s.kind(), ArmorGear.round1(s.value() * 2)));
+        for (ArmorGear.Sub s : subs) out.add(new ArmorGear.Sub(s.kind(), Math.max(0.1, ArmorGear.round1(s.value() * k))));
         return List.copyOf(out);
     }
 

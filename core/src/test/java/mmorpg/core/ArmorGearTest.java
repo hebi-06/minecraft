@@ -178,9 +178,16 @@ public final class ArmorGearTest {
                     double[] r = ArmorGear.subRange(s.kind(), i.level());
                     if (s.value() < Math.max(0.1, r[0]) - 1e-9 || s.value() > Math.max(0.1, r[1]) + 1e-9) inRange = false;
                 }
-                check(subs.size() == ArmorGear.subCount(g) && kinds.size() == subs.size() && inRange, g + " " + i.key() + " subs " + subs);
+                check(subs.size() == ArmorGear.subCount(g) && inRange, g + " " + i.key() + " subs " + subs);
             }
         }
+        // 2026-12-28 같은 부옵션이 여러 줄 (줄마다 풀에서 다시 뽑음) · 값은 반 (치명타 피해 40렙 [1.75 → 1.8, 2.6])
+        double[] same = {0.3, 0.5, 0.3, 0.9, 0.3, 0.1, 0.3, 0.7};
+        int[] si = {0};
+        List<ArmorGear.Sub> twice = ArmorGear.rollSubs(40, "transcend", () -> same[si[0]++ % same.length]);
+        check(twice.size() == 4 && twice.stream().map(ArmorGear.Sub::kind).distinct().count() == 1, "same sub on every line " + twice);
+        double[] cd40 = ArmorGear.subRange("critDmg", 40);
+        check(near(cd40[0], 1.8, 1e-9) && near(cd40[1], 2.6, 1e-9), "critDmg 40 halved " + cd40[0] + " " + cd40[1]);
         check(ArmorGear.subCount("common") == 0 && ArmorGear.subCount("rare") == 1 && ArmorGear.subCount("noble") == 2 && ArmorGear.subCount("hero") == 3
                 && ArmorGear.subCount("transcend") == 4, "sub counts 0 1 2 3 4");
         check(ArmorGear.subKinds().size() >= 13, "sub pool " + ArmorGear.subKinds());

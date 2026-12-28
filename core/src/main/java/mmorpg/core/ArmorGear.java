@@ -19,7 +19,8 @@ import java.util.function.DoubleSupplier;
  *   <li>아이템 = 섬 × 컨셉 25 × 부위 넷 (1,200) — {@code rpg:armor_<섬>_<컨셉>_<부위>}. 세트 (섬 · 컨셉) 의 등급은 정해져 있음 — 큐브 · 상점은 그 등급으로만 줌.
  *       부옵션 · 강화 단계는 아이템마다 ({@link Worn} — 등급도 아이템에 적혀 있음: 셈은 적힌 등급으로).</li>
  *   <li>주옵션 = 컨셉의 한 벌 기준값 (40렙 일반) × 섬 레벨 배율 × 등급 배율 × 부위 몫 × (1 + 강화 배율), 0.1 단위.</li>
- *   <li>부옵션 = 모든 갑옷이 같은 풀에서 등급 수만큼 (한 부위 안에서 겹치지 않음), 값은 범위 안 무작위 × 섬 레벨 배율 (주옵션과 같은 배율 · 등급과 상관없음).</li>
+ *   <li>부옵션 = 모든 갑옷이 같은 풀에서 등급 수만큼 (2026-12-28 부터 같은 부옵션이 여러 줄 나올 수 있음 — 값은 반으로 쪼갬), 값은 범위 안 무작위 × 섬 레벨 배율
+ *       (주옵션과 같은 배율 · 등급과 상관없음).</li>
  *   <li>방어력 (모든 컨셉 같음) = 섬 레벨의 한 벌 값 × 부위 몫 × (1 + 등급 순번 × gradeStep), 입은 것 (합 + 방어력 깡) × (1 + 방어력 % 합),
  *       받는 피해 감소 = 방어력 ÷ (방어력 + k), 최대 max.</li>
  *   <li>초월: 컨셉마다 특수 능력 하나 (부위마다 — 같은 능력 부위끼리 더해짐). 새 컨셉 열다섯의 능력 글은 규칙의 틀 (ability.text — {@link #fill}).</li>
@@ -389,7 +390,7 @@ public final class ArmorGear {
         return (p >= 100 ? " §6(" : " §8(") + p + "%)";
     }
 
-    /** 부옵션을 굴림 (등급 수만큼 — 한 부위 안에서 겹치지 않음, 0.1 단위 · 최소 0.1) */
+    /** 부옵션을 굴림 (등급 수만큼 — 2026-12-28 부터 같은 부옵션이 여러 줄 나올 수 있음, 0.1 단위 · 최소 0.1) */
     public static List<Sub> rollSubs(double level, String grade, DoubleSupplier rng) {
         return rollSubs(level, grade, null, rng);
     }
@@ -418,7 +419,9 @@ public final class ArmorGear {
         pool.removeAll(family(exclude));
         List<Sub> out = new ArrayList<>();
         for (int i = 0; i < n && !pool.isEmpty(); i++) {
-            String k = pool.remove(Math.min(pool.size() - 1, (int) Math.floor(rng.getAsDouble() * pool.size())));
+            // 2026-12-28 같은 부옵션이 여러 줄 나올 수 있음 (사용자 "치명타 피해가 하나 있으면 다른 부옵션에는 치명타 피해가 안나오는거 같던데 나오게 해줘" —
+            // 줄마다 풀에서 다시 뽑음, 값은 반으로 쪼갬: rules_more ARMOR_GEAR.subs)
+            String k = pool.get(Math.min(pool.size() - 1, (int) Math.floor(rng.getAsDouble() * pool.size())));
             double[] r = subRange(k, level);
             out.add(new Sub(k, Math.max(0.1, round1(r[0] + (r[1] - r[0]) * rng.getAsDouble()))));
         }

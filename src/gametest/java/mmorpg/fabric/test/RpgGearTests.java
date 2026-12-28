@@ -197,6 +197,38 @@ public final class RpgGearTests {
      * 부위마다 기본 방어력 × 1.48, 강화하면 그 덤이 오름 (+10 = × 1.52). 같은 섬 · 같은 등급의 다른 세트보다 방어력이 높음. 마을 섬 (0렙) 상점은 일반 세트가
      * 여섯 (끝 칸 = 깡 세트 「대장간 무쇠」 — 설명에 "깡 방어 (주옵션 없음)")
      */
+    /**
+     * 2026-12-28 부옵션 판 3 (사용자 "치명타 피해가 하나 있으면 다른 부옵션에는 치명타 피해가 안나오는거 같던데 나오게 해줘 … 쪼개"): 저장된 예전 아이템은 읽을 때
+     * 2판 ×0.5 · 1판 (sv 없음) ×1 (×2 → ×0.5), 3판은 그대로 · 다시 쓰면 sv 3. 굴림에는 같은 부옵션이 여러 줄 나옴
+     */
+    @GameTest(maxTicks = 20)
+    public void subVersionSplit(GameTestHelper h) {
+        com.mojang.serialization.JsonOps ops = com.mojang.serialization.JsonOps.INSTANCE;
+        ArmorData.Data a2 = ArmorData.Data.CODEC.parse(ops, com.google.gson.JsonParser.parseString(
+                "{\"grade\":\"hero\",\"subs\":[{\"k\":\"crit\",\"v\":4.0},{\"k\":\"aspd\",\"v\":0.1}],\"sv\":2}")).getOrThrow();
+        h.assertTrue(a2.subs().equals(List.of(new ArmorGear.Sub("crit", 2.0), new ArmorGear.Sub("aspd", 0.1))), "armor v2 halved (min 0.1) " + a2.subs());
+        ArmorData.Data a1 = ArmorData.Data.CODEC.parse(ops, com.google.gson.JsonParser.parseString(
+                "{\"grade\":\"hero\",\"subs\":[{\"k\":\"crit\",\"v\":2.0}]}")).getOrThrow();
+        h.assertTrue(a1.subs().equals(List.of(new ArmorGear.Sub("crit", 2.0))), "armor v1 x2 x0.5 " + a1.subs());
+        ArmorData.Data a3 = ArmorData.Data.CODEC.parse(ops, com.google.gson.JsonParser.parseString(
+                "{\"grade\":\"hero\",\"subs\":[{\"k\":\"crit\",\"v\":3.3}],\"sv\":3}")).getOrThrow();
+        h.assertTrue(a3.subs().equals(List.of(new ArmorGear.Sub("crit", 3.3))), "armor v3 kept " + a3.subs());
+        int sv = ArmorData.Data.CODEC.encodeStart(ops, a2).getOrThrow().getAsJsonObject().get("sv").getAsInt();
+        h.assertTrue(sv == 3 && ArmorData.SUB_VERSION == 3, "written as v3 " + sv);
+        mmorpg.fabric.gear.WeaponData.Data w2 = mmorpg.fabric.gear.WeaponData.Data.CODEC.parse(ops, com.google.gson.JsonParser.parseString(
+                "{\"subs\":[{\"k\":\"critDmg\",\"v\":6.0},{\"k\":\"critDmg\",\"v\":5.0}],\"sv\":2}")).getOrThrow();
+        h.assertTrue(w2.subs().equals(List.of(new ArmorGear.Sub("critDmg", 3.0), new ArmorGear.Sub("critDmg", 2.5))), "weapon v2 halved " + w2.subs());
+        java.util.Random rnd = new java.util.Random(7);
+        ArmorGear.Def chest = mmorpg.fabric.shop.ArmorShop.pieces(ArmorGear.island("frost"), "hp").get(1);
+        boolean dup = false;
+        for (int n = 0; n < 400 && !dup; n++) {
+            List<ArmorGear.Sub> subs = ArmorGear.rollSubs(chest, "transcend", rnd::nextDouble);
+            dup = subs.stream().map(ArmorGear.Sub::kind).distinct().count() < subs.size();
+        }
+        h.assertTrue(dup, "same sub can roll twice");
+        h.succeed();
+    }
+
     @GameTest(maxTicks = 20)
     public void rawArmorSet(GameTestHelper h) {
         ServerPlayer sp = player(h);
