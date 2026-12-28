@@ -167,7 +167,6 @@ public final class VanillaInput {
         STATES.put(sp.getUUID(), st);
         sp.connection.send(new ClientboundSetHeldSlotPacket(inv.getSelectedSlot()));
         refresh(sp);
-        slotCooldowns(sp);
         say(sp);
     }
 
@@ -261,8 +260,6 @@ public final class VanillaInput {
         if (i == sp.getInventory().getSelectedSlot()) return null;
         try {
             ItemStack out = i < SkillBar.SIZE ? SkillBar.get(sp, i).copy() : ItemStack.EMPTY;
-            // 2026-12-28 칸마다 쿨타임 묶음 (slotGroup — 덮개: 쓰면 가득 차서 줄어듦, 엔더진주처럼)
-            if (!out.isEmpty()) out.set(DataComponents.USE_COOLDOWN, new net.minecraft.world.item.component.UseCooldown(0.01F, java.util.Optional.of(slotGroup(i))));
             // 2026-12-24 남은 초 (사용자 "인벤창에서도 숫자랑 쿨타임 표시해주기" → 카드 "룬 모드 핫바 칸"): 재사용 대기 동안 칸 오른쪽 아래에 남은 초 (아이템 수 —
             // 2초부터, 덮개는 바닐라 쿨타임 그대로). 보여 주는 그림일 뿐 서버의 칸은 그대로
             int sec = out.isEmpty() ? 0 : secondsShown(sp, out);
@@ -314,34 +311,6 @@ public final class VanillaInput {
                 : name.startsWith(mmorpg.fabric.job.CommonSkills.CD_PREFIX) ? commonGroup(name.substring(mmorpg.fabric.job.CommonSkills.CD_PREFIX.length()))
                 : Identifier.tryParse(name);
         if (group != null) sp.connection.send(new ClientboundCooldownPacket(group, Math.max(0, left)));
-        if (!name.startsWith(JobSkills.CD_PREFIX) && !name.startsWith(mmorpg.fabric.job.CommonSkills.CD_PREFIX)) {
-            for (int i = 0; i < SkillBar.SIZE && i < HOTBAR; i++) {
-                mmorpg.core.Runes.Rune r = mmorpg.fabric.rune.RuneItems.runeOf(SkillBar.get(sp, i));
-                if (r != null && r.id().equals(name)) slotCooldown(sp, i, left);
-            }
-        }
-    }
-
-    /**
-     * 2026-12-28 룬 모드 핫바 칸 i 의 쿨타임 묶음 (사용자 "엔더진주 던지면 템창에서 먼가 올라오고 그게 내려가야 작동하듯이" — 룬 아이템 id 묶음으로는
-     * 핫바 덮개가 보이지 않았음 CI 52271012653): 칸마다 따로 — 룬을 쓰면 그 칸에 가득 차서 줄어듦
-     */
-    static Identifier slotGroup(int i) {
-        return Mmorpg.id("runebar/" + i);
-    }
-
-    /** 칸 i 의 덮개를 left 틱으로 (보내는 때부터 가득 → 줄어듦 · 0 = 지움) */
-    static void slotCooldown(ServerPlayer sp, int i, int left) {
-        if (sp == null || sp.isRemoved() || sp.connection == null) return;
-        sp.connection.send(new ClientboundCooldownPacket(slotGroup(i), Math.max(0, left)));
-    }
-
-    /** 칸마다 지금 남은 틱으로 (룬 모드에 들어갈 때 · 룬 칸이 바뀔 때) */
-    static void slotCooldowns(ServerPlayer sp) {
-        for (int i = 0; i < SkillBar.SIZE && i < HOTBAR; i++) {
-            mmorpg.core.Runes.Rune r = mmorpg.fabric.rune.RuneItems.runeOf(SkillBar.get(sp, i));
-            slotCooldown(sp, i, r == null ? 0 : (int) Math.max(0, mmorpg.fabric.rune.RuneCast.cooldownLeft(sp, r)));
-        }
     }
 
     /** 2026-11-18 공용 스킬의 바닐라 쿨타임 묶음 (메뉴 스킬 쪽 그림의 덮개) */
@@ -351,9 +320,7 @@ public final class VanillaInput {
 
     /** 스킬 칸이 바뀜 (SkillBarNet.sendBar) — 룬 스킬 모드면 핫바 그림을 다시 */
     public static void onBar(ServerPlayer sp) {
-        if (mode(sp) != Mode.RUNE) return;
-        refresh(sp);
-        slotCooldowns(sp);
+        if (mode(sp) == Mode.RUNE) refresh(sp);
     }
 
     // ------------------------------------------------------------ 안내

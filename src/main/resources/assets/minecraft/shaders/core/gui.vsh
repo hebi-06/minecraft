@@ -17,6 +17,9 @@ layout(location = 0) out vec4 vertexColor;
 // 2026-12-18: the band is widened to the offhand slot on either side of the hotbar (items at 101..117 from the
 // centre). First-person bare arms are drawn by a short-lived item in the offhand slot that runs on its own
 // cooldown clock, so its overlay would flash beside the hotbar on every skill.
+// 2026-12-28 (user: rune hotbar cooldown should rise and fall like an ender pearl): only hotbar slot 9 (the
+// equipped weapon - its rect spans 72..88 right of the centre) and the offhand slots (101..117 either side) are
+// hidden now. Slots 1..8 keep the vanilla cover again: rune mode shows the runes there, and pearls / food too.
 // Menus and every other GUI fill are untouched. Only an orthographic projection (the GUI)
 // is touched. Comments stay ASCII: some GL drivers reject non-ASCII bytes even inside comments.
 bool rpgHotbarCooldown(vec3 p, vec4 c) {
@@ -24,7 +27,10 @@ bool rpgHotbarCooldown(vec3 p, vec4 c) {
     if (c.r < 0.99 || c.g < 0.99 || c.b < 0.99 || c.a < 0.45 || c.a > 0.55) return false;
     float guiW = ceil(2.0 / ProjMat[0][0] - 0.01);
     float guiH = ceil(2.0 / abs(ProjMat[1][1]) - 0.01);
-    return abs(p.x - guiW * 0.5) <= 120.5 && p.y >= guiH - 22.5 && p.y <= guiH + 0.5;
+    float dx = p.x - guiW * 0.5;
+    bool weapon = dx >= 70.5 && dx <= 89.5;
+    bool offhand = abs(dx) >= 99.5 && abs(dx) <= 120.5;
+    return (weapon || offhand) && p.y >= guiH - 22.5 && p.y <= guiH + 0.5;
 }
 // RPG END
 

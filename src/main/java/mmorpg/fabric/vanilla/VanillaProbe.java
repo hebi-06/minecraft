@@ -2779,12 +2779,14 @@ final class VanillaProbe {
             }
             log("runebar: runes on cooldown " + on);
             check("runebar: three runes cooling down", on == 3);
-            // 받는 쪽 (바닐라 클라이언트) 이 받는 핫바 칸 1 의 쿨타임 묶음 = 칸 묶음 (VanillaInput.slotGroup)
+            // 받는 쪽 (바닐라 클라이언트) 이 받는 핫바 칸 2 의 쿨타임 묶음 = 그 룬 id (서버가 쓸 때 보내는 쿨타임 묶음과 같음 — 덮개는 셰이더 gui.vsh 가
+            // 9번 칸 · 왼손 칸만 숨김: 2026-12-28 예전에는 핫바 전체를 숨겨 룬 덮개가 안 보였음)
             ItemStack fake = VanillaInput.fake(p, 1);
             ItemStack seen = fake == null ? ItemStack.EMPTY : eu.pb4.polymer.core.api.item.PolymerItemUtils.getPolymerItemStack(fake, p.getPacketContext(), p.registryAccess());
             net.minecraft.world.item.component.UseCooldown uc = seen.get(net.minecraft.core.component.DataComponents.USE_COOLDOWN);
+            mmorpg.core.Runes.Rune r2 = mmorpg.fabric.rune.RuneItems.runeOf(mmorpg.fabric.rune.SkillBar.get(p, 1));
             log("runebar: client slot 2 item " + seen.getItem() + " cooldown group " + (uc == null ? "none" : uc.cooldownGroup()));
-            check("runebar: hotbar slot keeps the slot cooldown group", uc != null && uc.cooldownGroup().map(VanillaInput.slotGroup(1)::equals).orElse(false));
+            check("runebar: hotbar slot cooldown group is the rune id", uc != null && r2 != null && uc.cooldownGroup().map(g -> g.toString().equals(r2.id())).orElse(false));
         });
         Tasks.later(f0 + frames - 10, () -> VanillaInput.exit(p, false));
         Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
