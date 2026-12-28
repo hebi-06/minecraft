@@ -2655,6 +2655,10 @@ final class VanillaProbe {
             uiPagesFilm(p, step);
             return;
         }
+        if (which.equals("runebar")) {
+            runeBarFilm(p, step);
+            return;
+        }
         if (which.equals("tutorial_path")) {
             tutorialPathFilm(p, step);
             return;
@@ -2741,6 +2745,45 @@ final class VanillaProbe {
      * 2026-12-28 낚시터 창 · 사람 창 (scene:uipages — films/vanilla_scene_uipages · 사용자 "낚시터도 UI새로 만들고 사람한테 shift 우클릭해서 나오는 창도 UI
      * 만들고"): 낚시터 탭 넷 (낚싯대 · 팔기 · 요리 · 그물) → 사람 창 (나를 그 사람으로 — 초상 · 장비 · 스탯 · 큰 단추)
      */
+    /**
+     * 2026-12-28 룬 칸 (HUD 오른쪽 3 × 2 — 직업 스킬 칸과 같은 모양) · 룬 모드 핫바의 쿨타임 덮개 (사용자 "엔더진주 던지면 템창에서 먼가 올라오고 그게
+     * 내려가야 작동하듯이"): F → 숫자 1 · 2 · 3 (진짜 키) → 핫바 칸 덮개 · HUD 칸 덮개가 줄어드는 것
+     */
+    private static void runeBarFilm(ServerPlayer p, int step) {
+        MinecraftServer server = p.level().getServer();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        prepareSkills(p);
+        int frames = 300;
+        int f0 = 60;
+        Tasks.later(f0 - 4, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film vanilla_scene_runebar " + frames);
+            Tasks.later(3, () -> censusWatch("vanilla_scene_runebar", frames));
+        });
+        Tasks.later(f0 + 10, () -> say(p, "key f"));
+        String[] keys = {"1", "2", "3"};
+        for (int i = 0; i < keys.length; i++) {
+            String k = keys[i];
+            Tasks.later(f0 + 40 + 30 * i, () -> say(p, "key " + k));
+        }
+        Tasks.later(f0 + 140, () -> {
+            check("runebar: rune mode", VanillaInput.mode(p) == VanillaInput.Mode.RUNE);
+            int on = 0;
+            for (int i = 0; i < 3; i++) {
+                mmorpg.core.Runes.Rune r = mmorpg.fabric.rune.RuneItems.runeOf(mmorpg.fabric.rune.SkillBar.get(p, i));
+                if (r != null && mmorpg.fabric.rune.RuneCast.cooldownLeft(p, r) > 0) on++;
+            }
+            log("runebar: runes on cooldown " + on);
+            check("runebar: three runes cooling down", on == 3);
+        });
+        Tasks.later(f0 + frames - 10, () -> say(p, "key f"));
+        Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
+    }
+
     private static void uiPagesFilm(ServerPlayer p, int step) {
         MinecraftServer server = p.level().getServer();
         run(server, "tick rate 20");
