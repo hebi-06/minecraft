@@ -50,9 +50,13 @@ public final class QuestTalk {
     /** 이 NPC 와의 대화 선택지 (순서: 보고 · 전달 → 메인 → 왕실 · 전설 → 만든 퀘스트 → 반복 의뢰 → 일거리) */
     static List<Option> dialogOptions(ServerPlayer sp, String key, int lv, boolean smith, boolean runesmith) {
         List<Option> opts = new ArrayList<>();
+        // 2026-12-28 주는 NPC 와 찾아갈 NPC 가 같은 이야기 퀘스트 (튜토리얼 「대장간 찾아가기」 — 군나르가 주고 군나르에게 감, 멀리서 저절로 받음) 도 완료 보고
+        // (사용자 "대장장이한테 말거는 퀘스트 안깨짐" — 예전에는 주는 NPC 가 같으면 빼서 「진행 중」 만 보였음)
         for (Quest q : Quests.talkTargetsOf(key)) {
             Quest.Entry e = Quests.stateOf(sp).get(q.id);
-            if (!q.giver.equals(key) && e != null && e.active()) opts.add(new Option("deliver", q, QuestText.titleOf(q, "§a") + " §7(전달)", DialogForm.READY));
+            if (e == null || !e.active()) continue;
+            boolean own = q.giver.equals(key);
+            opts.add(new Option("deliver", q, QuestText.titleOf(q, "§a") + (own ? " §7(완료 보고)" : " §7(전달)"), DialogForm.READY));
         }
         // 2026-12-21 이 NPC 에게 보고하는 퀘스트 (주는 NPC 가 아닌 — turnTo)
         for (Quest q : Quests.turnTosOf(key)) {
@@ -63,7 +67,7 @@ public final class QuestTalk {
             if (s.equals("ready") && !Quests.reportTo(q).equals(key)) opts.add(new Option("progress", q, QuestText.titleOf(q, "§f") + " §7(진행 중)", DialogForm.ACTIVE));
             else if (s.equals("ready")) opts.add(new Option("turnin", q, QuestText.titleOf(q, "§a") + " §7(완료 보고)", DialogForm.READY));
             else if (s.equals("available")) opts.add(new Option("offer", q, QuestText.titleOf(q, "§e"), DialogForm.NEW));
-            else if (s.equals("active")) opts.add(new Option("progress", q, QuestText.titleOf(q, "§f") + " §7(진행 중)", DialogForm.ACTIVE));
+            else if (s.equals("active") && !(q.type.equals("talk") && q.target.equals(key))) opts.add(new Option("progress", q, QuestText.titleOf(q, "§f") + " §7(진행 중)", DialogForm.ACTIVE));
             // 메인 · 왕실 · 전설 · 나라 의뢰: 레벨만 모자란 다음 이야기는 필요한 레벨과 함께 보여 줌
             else if (s.equals("locked") && (q.main || q.side.equals("royal") || q.side.equals("legend") || q.side.equals(SideQuests.NATION))
                     && Quests.lockReason(sp, q).equals("level")) {

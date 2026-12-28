@@ -581,6 +581,18 @@ public final class RpgQuestTests {
         Quest b = Quests.getQuest(mmorpg.fabric.quest.GuideQuests.FORGE);
         h.assertTrue(a != null && a.type.equals("talk") && a.target.equals("main_9") && b != null && b.type.equals("scene") && b.count == 1, "guide quest defs");
         h.assertTrue(QuestText.titleOf(a, "").contains("튜토리얼"), "tagged " + QuestText.titleOf(a, ""));
+        // 2026-12-28 사용자 "대장장이한테 말거는 퀘스트 안깨짐": 군나르가 주고 군나르에게 가는 퀘스트 — 말을 걸면 완료 보고가 보이고 끝남 (예전에는 「진행 중」 만)
+        mmorpg.fabric.quest.GuideQuests.startSmithy(sp);
+        h.assertTrue(Quests.statusOf(sp, a).equals("active"), "smithy accepted " + Quests.statusOf(sp, a));
+        Mannequin gunnar = mainNpc(h, "main_9", new Vec3(1.5, 2, 2.5));
+        QuestTalk.talkLoop(sp, gunnar, null);
+        nextPages(sp);
+        h.assertTrue(choices(sp).stream().anyMatch(c -> c.contains("대장간 찾아가기") && c.contains("완료 보고")) && choices(sp).stream().noneMatch(c -> c.contains("진행 중")),
+                "turn-in offered " + choices(sp));
+        pick(h, sp, "대장간 찾아가기");
+        h.assertTrue(Quests.statusOf(sp, a).equals("done"), "smithy done by talking " + Quests.statusOf(sp, a));
+        Forms.close(sp);
+        gunnar.discard();
         mmorpg.fabric.quest.GuideQuests.startForge(sp);
         h.assertTrue(Quests.statusOf(sp, b).equals("active"), "forge accepted " + Quests.statusOf(sp, b));
         int money = Inv.money(sp);
