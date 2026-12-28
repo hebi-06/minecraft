@@ -38,13 +38,29 @@ public final class JobTip {
             if (key.startsWith("_")) continue;
             Double v = numOf(d, key);
             if (v == null || !(v > 0)) continue;
-            String countKey = numOf(d, key + "s") != null ? key + "s" : key.equals("mult") && numOf(d, "hits") != null ? "hits" : null;
+            String countKey = numOf(d, key + "s") != null ? key + "s" : numOf(d, key + "es") != null ? key + "es"
+                    : key.equals("mult") && numOf(d, "hits") != null ? "hits" : null;
             if (countKey == null) continue;
             double n = numOf(d, countKey);
             if (n >= 2 && n == Math.floor(n) && n <= 40) {
                 terms.add(new double[] {v, n});
+                // 2026-12-28 물결 · 차례 (thrust × thrusts × waves — 창술사 궁극기)
+                for (String w : ROUNDS) {
+                    Double r = numOf(d, w);
+                    if (r != null && r >= 2 && r == Math.floor(r) && n * r <= 60) terms.add(new double[] {v, n * r});
+                }
                 paired.add(key);
                 paired.add(countKey);
+            }
+        }
+        // 1-2) 값 · 셈 낱말 짝 (venom × ticks · petal × volleys — 이름이 달라도 셈 낱말이면)
+        for (String c : COUNTS) {
+            Double n = numOf(d, c);
+            if (n == null || n < 2 || n != Math.floor(n) || n > 40 || paired.contains(c)) continue;
+            for (String key : d.keys()) {
+                if (key.equals(c) || paired.contains(key) || !valueKey(d, key, false)) continue;
+                Double v = numOf(d, key);
+                if (v != null && v > 0 && v * n <= total + 1e-9) terms.add(new double[] {v, n});
             }
         }
         // 2) 숫자 목록 (hits · beats · slashes · beam …): 같은 값끼리 묶음
@@ -61,24 +77,80 @@ public final class JobTip {
             }
             paired.add(key);
         }
-        // 3) 남은 숫자 하나 (마무리 · 폭발 · 일섬 …)
+        // 3) 남은 숫자 하나 (마무리 · 폭발 · 일섬 …) — 시각 · 거리 키 (…At · …Range …) 는 빼고, 제 시각 키 (pull · pullAt) 가 있으면 피해
         for (String key : d.keys()) {
-            if (key.startsWith("_") || paired.contains(key) || NON.contains(key)) continue;
+            if (paired.contains(key) || !valueKey(d, key, false)) continue;
             Double v = numOf(d, key);
             if (v != null && v > 0 && v <= total + 1e-9) terms.add(new double[] {v, 1});
         }
         // 합이 total 과 맞는 묶음 (작은 것부터 — 다섯 항까지)
-        int n = Math.min(terms.size(), 14);
-        for (int size = 1; size <= Math.min(5, n); size++) {
-            List<double[]> hit = pick(terms.subList(0, n), size, 0, total, new ArrayList<>());
-            if (hit != null) {
-                List<double[]> out = new ArrayList<>(hit);
-                out.sort((a, b) -> Boolean.compare(a[1] <= 1, b[1] <= 1)); // 연타 먼저 · 한 방 (마무리) 뒤
-                return out;
-            }
+        List<double[]> hit = search(terms, total);
+        if (hit != null) return tidy(hit);
+        // 둘째 판: 보통 피해가 아닌 이름이어도 소수인 값 (arcmage_chain 의 first 1.4 — 첫 번개) 을 넣어 봄
+        List<double[]> loose = new ArrayList<>(terms);
+        for (String key : d.keys()) {
+            if (paired.contains(key) || valueKey(d, key, false) || !valueKey(d, key, true)) continue;
+            Double v = numOf(d, key);
+            if (v != null && v > 0 && v <= total + 1e-9) loose.add(new double[] {v, 1});
+        }
+        hit = search(loose, total);
+        if (hit != null) return tidy(hit);
+        // 2026-12-28 한 값의 정수 배 (폭발 1.2 → 합 2.4 = 두 번)
+        for (String key : d.keys()) {
+            // 셈 낱말 (volleys · hits · slashes … — s 로 끝남) 은 값이 아님
+            if (!valueKey(d, key, false) || key.endsWith("s")) continue;
+            Double v = numOf(d, key);
+            if (v == null || !(v > 0) || v >= total) continue;
+            double times = total / v;
+            if (Math.abs(times - Math.round(times)) < 1e-9 && Math.round(times) >= 2 && Math.round(times) <= 12) return List.of(new double[] {v, Math.round(times)});
         }
         return List.of(new double[] {total, 1});
     }
+
+    /** 합이 total 과 맞는 묶음 (작은 것부터 — 다섯 항까지) */
+    static List<double[]> search(List<double[]> terms, double total) {
+        int n = Math.min(terms.size(), 18);
+        for (int size = 1; size <= Math.min(5, n); size++) {
+            List<double[]> hit = pick(terms.subList(0, n), size, 0, total, new ArrayList<>());
+            if (hit != null) return hit;
+        }
+        return null;
+    }
+
+    /**
+     * 피해 값이 될 수 있는 키인지: 시각 · 거리 · 시간 꼬리 (…At · …For · …Range · …Radius · …Ticks · …Width · …Delay · …Up · …Max · …Min) 는 아님,
+     * 제 시각 키가 있으면 (pull + pullAt · after + afterAt) 피해, NON 이름은 loose 일 때만 소수 값 (틱 · 칸 셈은 보통 정수)
+     */
+    static boolean valueKey(Obj d, String key, boolean loose) {
+        if (key.startsWith("_") || COUNTS.contains(key) || ROUNDS.contains(key) || NEVER.contains(key)) return false;
+        for (String tail : TAILS) if (key.endsWith(tail) && key.length() > tail.length()) return false;
+        if (d.has(key + "At")) return true;
+        if (!NON.contains(key)) return true;
+        Double v = numOf(d, key);
+        return loose && v != null && v != Math.floor(v) && !key.equals("radius") && !key.equals("range") && !key.equals("width");
+    }
+
+    /** 피해 합 · 재사용 · 시간 · 칸 — 어느 판에서도 값이 아님 */
+    static final Set<String> NEVER = Set.of("total", "cd", "t", "w", "unlock", "slot", "radius", "range", "width", "dist", "reach", "speed", "dur", "duration", "life");
+
+    static final List<String> TAILS = List.of("At", "For", "Range", "Radius", "Ticks", "Width", "Delay", "Up", "Max", "Min", "Height", "Every");
+
+    /** 같은 한 타 값끼리 합치고 (81%×4 + 81% + 81% → 81%×6) 연타 먼저 · 한 방 (마무리) 뒤 */
+    static List<double[]> tidy(List<double[]> hit) {
+        List<double[]> out = new ArrayList<>();
+        for (double[] h : hit) {
+            double[] same = null;
+            for (double[] o : out) if (Math.abs(o[0] - h[0]) < 1e-9) same = o;
+            if (same != null) same[1] += h[1];
+            else out.add(new double[] {h[0], h[1]});
+        }
+        out.sort((a, b) -> Boolean.compare(a[1] <= 1, b[1] <= 1));
+        return out;
+    }
+
+    /** 셈 낱말 (값 키와 이름이 달라도 몇 번인지) · 물결 · 차례 (짝 전체를 되풀이) */
+    static final Set<String> COUNTS = Set.of("ticks", "volleys", "beats", "pulses");
+    static final Set<String> ROUNDS = Set.of("waves", "rounds");
 
     /** 숫자면 그 값 (아니면 null — 글자 · 목록 · 참거짓) */
     static Double numOf(Obj d, String key) {

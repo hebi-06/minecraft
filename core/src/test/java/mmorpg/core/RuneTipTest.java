@@ -360,6 +360,11 @@ public final class RuneTipTest {
                 }
             }
         }
+        // 2026-12-28 직업 피해 나눔: 시각 키 (burstAt) 를 피해로 잡지 않음 · 셈 낱말 · 물결 · 같은 값 합침
+        check(partsText(Jobs.job("arcmage"), "arcmage_ult").equals("4x7 28x1"), "arcmage_ult parts " + partsText(Jobs.job("arcmage"), "arcmage_ult"));
+        check(partsText(Jobs.job("lancer"), "lancer_ult").equals("1.75x16 30x1"), "lancer_ult parts " + partsText(Jobs.job("lancer"), "lancer_ult"));
+        check(partsText(Jobs.job("bladeranger"), "bladeranger_storm").equals("2.1x6"), "bladeranger_storm parts " + partsText(Jobs.job("bladeranger"), "bladeranger_storm"));
+        check(partsText(Jobs.job("assassin"), "assassin_ult").equals("3x6 20x1"), "assassin_ult parts " + partsText(Jobs.job("assassin"), "assassin_ult"));
         // 돌파하면 % 가 오름 (같은 룬 0 → 6돌) · 프레이의 검 3판: 베기만 × 20 (마무리 없음) → 6돌 × 30
         String f0 = joined(RuneTip.lines(rune("freyr", "transcend"), 0, v));
         String f6 = joined(RuneTip.lines(rune("freyr", "transcend"), 6, v));
@@ -371,7 +376,9 @@ public final class RuneTipTest {
         String sc = joined(RuneTip.lines(spring, 0, v));
         check(sc.contains("✚ 회복 "), "spring compact: " + sc);
         // 2026-12-28 직업 스킬 설명 새 형식 (JobTip): 피해 나눔의 합 = 배율 합 · 피해량 % · 쿨타임 · 접힌 줄 · 강화 별 · 펼치면 더 많은 줄
-        for (Jobs.Job j : Jobs.all()) {
+        List<Jobs.Job> everyJob = new java.util.ArrayList<>(Jobs.all());
+        everyJob.addAll(Jobs.allAdvanced()); // 2026-12-28 2차 직업도
+        for (Jobs.Job j : everyJob) {
             for (Jobs.Skill k : j.skills()) {
                 if (k == null) continue;
                 List<String> jl = plain(JobTip.lines(j, k, 0, false));
@@ -390,5 +397,15 @@ public final class RuneTipTest {
         System.out.println("RuneTipTest: " + ok + " ok, " + BAD.size() + " bad (lines max " + maxLines + " · width max " + maxLen + " · compact max " + compactMax + ")");
         for (int i = 0; i < Math.min(40, BAD.size()); i++) System.out.println("  BAD " + BAD.get(i));
         if (!BAD.isEmpty()) System.exit(1);
+    }
+
+    static String partsText(Jobs.Job j, String id) {
+        for (Jobs.Skill k : j.skills()) {
+            if (k == null || !k.id().equals(id)) continue;
+            StringBuilder b = new StringBuilder();
+            for (double[] p : JobTip.parts(k)) b.append(b.length() == 0 ? "" : " ").append(Js.str(p[0])).append('x').append(Js.str(p[1]));
+            return b.toString();
+        }
+        return "none";
     }
 }
