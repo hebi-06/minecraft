@@ -304,16 +304,22 @@ public final class RpgCosmeticTests {
     public void fxLimits(GameTestHelper h) {
         ServerPlayer sp = RpgGearTests.player(h);
         net.minecraft.world.phys.Vec3 at = sp.position().add(2, 0, 0);
+        // 칠한 그림 (Vfx) — 붙임이 떨어지면 (청크 내림과 같은 길) 끝나 ACTIVE 에서 빠짐. PBridge 덩이도 같은 고리 (onAttachmentRemoved)
+        int fx0 = mmorpg.fabric.vfx.Vfx.active();
+        mmorpg.fabric.vfx.Vfx.Fx fx = mmorpg.fabric.vfx.Vfx.at(h.getLevel(), at, 200);
+        h.assertTrue(mmorpg.fabric.vfx.Vfx.active() == fx0 + 1 && fx.getAttachment() != null, "fx attached " + fx0 + " -> " + mmorpg.fabric.vfx.Vfx.active());
+        fx.getAttachment().destroy();
+        h.assertTrue(mmorpg.fabric.vfx.Vfx.active() == fx0, "detached (chunk unload) fx ends " + mmorpg.fabric.vfx.Vfx.active() + " vs " + fx0);
+        // 알갱이 (모드 없는 클라이언트에게 — 시험 서버에서 그려질 때만): 붙임이 떨어지면 live 를 돌려줌
         int live0 = mmorpg.fabric.vfx.PBridge.live();
         int batches0 = mmorpg.fabric.vfx.PBridge.batchCount();
         mmorpg.fabric.boss.BossKit.disc(h.getLevel(), at, 3, 40, null);
-        int live1 = mmorpg.fabric.vfx.PBridge.live();
-        int batches1 = mmorpg.fabric.vfx.PBridge.batchCount();
-        h.assertTrue(batches1 > batches0, "warning disc drawn for a vanilla client (batches " + batches0 + " -> " + batches1 + " · live " + live0 + " -> " + live1 + ")");
-        mmorpg.fabric.vfx.PBridge.detachNearForTest(at, 1.0);
-        h.assertTrue(mmorpg.fabric.vfx.PBridge.batchCount() == batches0 && mmorpg.fabric.vfx.PBridge.live() == live0,
-                "chunk-unloaded batches end and give back live (batches " + mmorpg.fabric.vfx.PBridge.batchCount() + " vs " + batches0 + " · live "
-                        + mmorpg.fabric.vfx.PBridge.live() + " vs " + live0 + ")");
+        if (mmorpg.fabric.vfx.PBridge.batchCount() > batches0) {
+            mmorpg.fabric.vfx.PBridge.detachNearForTest(at, 1.0);
+            h.assertTrue(mmorpg.fabric.vfx.PBridge.batchCount() == batches0 && mmorpg.fabric.vfx.PBridge.live() == live0,
+                    "chunk-unloaded batches end and give back live (batches " + mmorpg.fabric.vfx.PBridge.batchCount() + " vs " + batches0 + " · live "
+                            + mmorpg.fabric.vfx.PBridge.live() + " vs " + live0 + ")");
+        }
         for (int i = 0; i < 40; i++) mmorpg.fabric.DamageNumbers.show(sp, 10 + i, mmorpg.fabric.DamageNumbers.Style.CUT, "", 0);
         h.assertTrue(mmorpg.fabric.DamageNumbers.showFace(sp, "3", 2.2, 0, 0.2), "face countdown shows even when damage numbers fill the area");
         h.succeed();

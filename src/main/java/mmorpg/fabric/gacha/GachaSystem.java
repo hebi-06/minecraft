@@ -617,8 +617,9 @@ public final class GachaSystem {
         Gacha.Spec cur = activeLimited(server);
         if (cur == null) return "§7열린 한정 뽑기가 없습니다";
         long now = System.currentTimeMillis();
+        // 2026-12-28 끝 = 지금 (같은 밀리초에 열고 닫으면 끝 = 시작 + 1 > 지금 이라 아직 열린 것으로 보였음 — 시험 adminWindow 가 가끔 떨어짐): 시작은 지금 − 1 까지 당김
         Gacha.Spec done = new Gacha.Spec(cur.id(), cur.name(), cur.featured5(), cur.featured4(), cur.rate5(), cur.rate4(), cur.hard(), cur.softStart(),
-                cur.heroEvery(), cur.share(), cur.start(), Math.max(cur.start() + 1, now), cur.price());
+                cur.heroEvery(), cur.share(), Math.min(cur.start(), now - 1), now, cur.price());
         Props.setWorld(server, LIMITED_DATA, Json.stringify(done.toMap()));
         syncAll(server);
         server.getPlayerList().broadcastSystemMessage(Component.literal(BedrockText.toJava(Notify.PREFIX + "§7한정 뽑기 §6" + cur.name()
