@@ -47,8 +47,38 @@ public final class RuneBreak {
      */
     public record Extra(int at, String type, double mult, int after, Map<String, Object> set, String text) {}
 
+    /**
+     * 2026-12-28 돌파 다양화 (사용자 "룬 돌파 한 애들이 너무 똑같은 패턴으로 쎄지고 있다 … 다양하게 쎄지게" — 카드: 룬마다 고유 돌파 · 영웅 · 초월 · 한정 ·
+     * 6돌은 모양이 바뀌는 각성): 단계 (3 · 6돌) 의 모듈 하나. type = 하는 일 (서버 RuneAwaken), share = 그 단계 총 피해 중 이 모듈의 몫 (0 = 유틸 —
+     * 돌파 보상, 피해 값에 셈하지 않음), at = 언제 (hit 맞을 때마다 · cast 쓸 때 · first 처음 맞힌 뒤 · end 룬이 끝날 때), delay = 그 뒤 틱, o = 나머지 값
+     */
+    public record Mod(String type, double share, String at, int delay, Obj o) {
+        /** 맞을 때마다 (본 피해에 비례 — 화상 · 출혈 · 낙인 · 잔상 · 벼락, 유틸은 기절 · 둔화 …) */
+        public boolean onHit() {
+            return "hit".equals(at);
+        }
+
+        /** 한 적이 이 모듈에게 맞는 수 (맞을 때마다 비례하는 모듈은 1 — 피해는 본 타격에 비례) */
+        public int hits() {
+            return switch (type) {
+                case "rain" -> Math.max(1, (int) o.numOr("count", 1));
+                case "nova" -> Math.max(1, (int) o.numOr("waves", 1));
+                case "orbit", "field" -> Math.max(1, (int) Math.floor(o.numOr("ticks", 20) / Math.max(1, o.numOr("every", 20))));
+                case "cross", "clone" -> 2 * Math.max(1, (int) o.numOr("count", 1));
+                default -> 1;
+            };
+        }
+    }
+
+    /** 단계 하나 (3 · 6돌): 이름 (「잔불」) · 풀이 · 모듈 */
+    public record Tier(int at, String name, String text, List<Mod> mods) {}
+
+    /** 룬 효과 fn 하나의 돌파: 그림 묶음 theme (서버 그림), 피해 성장 grow (단계 → 원래 피해 값의 배수 — 예전 범위 · 타수 · 마무리 강화를 갈음), 단계 */
+    public record Awaken(String fn, String theme, Map<Integer, Double> grow, Map<Integer, Tier> tiers) {}
+
     private record Data(int max, double perLevel, List<String> scaleKeys, double grindPerLevel, List<Integer> tiers, Map<Integer, Fx> fx,
-            Map<String, Map<Integer, List<Change>>> transcend, Map<String, Map<Integer, List<Change>>> family, Map<String, Extra> extras) {}
+            Map<String, Map<Integer, List<Change>>> transcend, Map<String, Map<Integer, List<Change>>> family, Map<String, Extra> extras,
+            Map<String, Awaken> awaken) {}
 
     private static final Data DATA = load();
 
@@ -183,11 +213,22 @@ public final class RuneBreak {
      * 돌파 단계의 룬 정의: 원래 정의 + (초월) 이른 단계의 강화 값 + 회복 · 보호막 × 계수. 0돌이면 원래 정의 그대로
      */
     public static Obj def(Runes.Rune r, int level) {
+        return def(r, level, true);
+    }
+
+    /**
+     * 같은 것 — split 이면 (쓸 때) 돌파 모듈의 몫 (share) 만큼 본 피해 값을 덜어냄 (모듈이 그만큼 따로 넣음 — 총 피해 = {@link #total} 그대로).
+     * 순서: 원래 정의 → 피해 성장 grow (피해 값 × 배수) → 초월 단계 값 (그 값으로 — 한정 룬 6돌의 피해 값은 성장 위에 덮음) → 회복 · 보호막 × 계수 → 나눔
+     */
+    private static Obj def(Runes.Rune r, int level, boolean split) {
         int lv = clamp(level);
         Obj base = r.def();
         if (lv == 0) return base;
         Map<String, Object> m = new LinkedHashMap<>();
         for (String k : base.keys()) m.put(k, base.get(k));
+        Awaken aw = awakenOf(r);
+        double g = aw == null ? 1 : growAt(aw, lv);
+        if (g != 1) for (String k : DAMAGE_KEYS) if (m.get(k) instanceof Number n) m.put(k, n.doubleValue() * g);
         if (tiered(r)) {
             for (int t : DATA.tiers()) {
                 if (lv < t) break;
@@ -196,7 +237,105 @@ public final class RuneBreak {
         }
         double coef = coef(lv);
         for (String k : DATA.scaleKeys()) if (m.get(k) instanceof Number n) m.put(k, n.doubleValue() * coef);
-        return new Obj(Collections.unmodifiableMap(m), "RUNES." + r.family() + "." + r.grade() + "@" + lv);
+        double s = split ? share(r, lv) : 0;
+        if (s > 0) for (String k : DAMAGE_KEYS) if (m.get(k) instanceof Number n) m.put(k, n.doubleValue() * (1 - s));
+        return new Obj(Collections.unmodifiableMap(m), "RUNES." + r.family() + "." + r.grade() + "@" + lv + (split ? "" : "+all"));
+    }
+
+    // ------------------------------------------------------------------ 2026-12-28 돌파 다양화 (3돌 특성 · 6돌 각성)
+
+    /** 피해 값 (Runes.runeTotalMult 가 세는 값): 성장 grow · 나눔 share 가 함께 곱함 */
+    public static final List<String> DAMAGE_KEYS = List.of("mult", "crush", "dot", "elemMult", "burstMult", "bonus", "echo");
+
+    /** 룬 효과 fn 의 돌파 (없으면 null) */
+    public static Awaken awaken(String fn) {
+        return fn == null ? null : DATA.awaken().get(fn);
+    }
+
+    /** 돌파 특성 · 각성이 있는 룬 효과 (데이터 순서) */
+    public static List<String> awakenFns() {
+        return List.copyOf(DATA.awaken().keySet());
+    }
+
+    /** 이 룬의 돌파 (영웅 · 초월 (한정 포함) 이고 그 fn 의 돌파가 있으면 — 아니면 null) */
+    public static Awaken awakenOf(Runes.Rune r) {
+        if (r == null || !("hero".equals(r.grade()) || "transcend".equals(r.grade()))) return null;
+        return awaken(r.def().strOrNull("fn"));
+    }
+
+    /** 돌파 특성 · 각성이 있는 룬인지 */
+    public static boolean awakened(Runes.Rune r) {
+        return awakenOf(r) != null;
+    }
+
+    /** level 에서의 피해 성장 (이른 단계 중 가장 높은 것 — 없으면 1) */
+    private static double growAt(Awaken aw, int level) {
+        double g = 1;
+        for (int t : DATA.tiers()) {
+            if (level < t) break;
+            Double v = aw.grow().get(t);
+            if (v != null) g = v;
+        }
+        return g;
+    }
+
+    /** 이 룬의 단계 (3 · 6돌 — 없으면 빈 목록) */
+    public static List<Tier> awakenTiers(Runes.Rune r) {
+        Awaken aw = awakenOf(r);
+        return aw == null ? List.of() : List.copyOf(aw.tiers().values());
+    }
+
+    /** level 에서 켜진 모듈 (낮은 단계부터) */
+    public static List<Mod> mods(Runes.Rune r, int level) {
+        Awaken aw = awakenOf(r);
+        if (aw == null) return List.of();
+        int lv = clamp(level);
+        List<Mod> out = new ArrayList<>();
+        for (Tier t : aw.tiers().values()) if (lv >= t.at()) out.addAll(t.mods());
+        return out;
+    }
+
+    /** level 에서 모듈이 맡는 피해 몫의 합 (본 피해는 1 − 이만큼) */
+    public static double share(Runes.Rune r, int level) {
+        double s = 0;
+        for (Mod m : mods(r, level)) s += m.share();
+        return s;
+    }
+
+    /** level 의 총 피해 배율 (본 피해 + 모듈 — 나누기 전 정의의 Runes.runeTotalMult) */
+    public static double total(Runes.Rune r, int level) {
+        if (clamp(level) == 0) return Runes.runeTotalMult(r.def());
+        return Runes.runeTotalMult(def(r, level, false));
+    }
+
+    /** 나누지 않은 단계의 정의 (총 피해 · 시험) */
+    public static Obj defAll(Runes.Rune r, int level) {
+        return clamp(level) == 0 ? r.def() : def(r, level, false);
+    }
+
+    /**
+     * 모듈 한 타의 배율 (위력 P 에 곱함): 비례 모듈 (맞을 때마다) 은 본 타격 배율 × share ÷ (1 − 모든 share) — 본 타격마다 그만큼 더 (총 피해 그대로),
+     * 나머지는 share × 총 피해 ÷ 한 적이 맞는 수
+     */
+    public static double modMult(Runes.Rune r, int level, Mod m, double hitMult) {
+        if (m.share() <= 0) return 0;
+        if (m.onHit()) {
+            double rest = 1 - share(r, level);
+            return rest > 1e-9 ? hitMult * m.share() / rest : 0;
+        }
+        return m.share() * total(r, level) / m.hits();
+    }
+
+    /** 모듈의 총 피해 배율 (한 적 — 툴팁: 비례 모듈도 share × 총 피해) */
+    public static double modTotal(Runes.Rune r, int level, Mod m) {
+        return m.share() * total(r, level);
+    }
+
+    /** 단계 t 의 피해 몫 합 (그 단계에서 새로 생긴 모듈만) */
+    public static double tierShare(Tier t) {
+        double s = 0;
+        for (Mod m : t.mods()) s += m.share();
+        return s;
     }
 
     /** 돌파 단계의 룬 (정의만 {@link #def} — 0돌이면 r 그대로) */
@@ -272,28 +411,36 @@ public final class RuneBreak {
     }
 
     /**
-     * 초월 룬의 단계 줄: 단계마다 "★3돌 강화 …" + "+ 연출 이름 (풀이)". 이룬 단계는 밝게, 아직이면 어둡게. 초월이 아니면 빈 목록
+     * 단계 줄: 단계마다 "★3돌 특성 「이름」 · 풀이 · (초월) 바뀌는 값" + "+ 연출 이름 (풀이)". 이룬 단계는 밝게, 아직이면 어둡게.
+     * 2026-12-28 돌파 다양화: 영웅 · 초월 · 한정 룬 모두 (돌파가 없는 룬은 빈 목록 — 초월이면 예전처럼 바뀌는 값만)
      */
     public static List<String> tierLines(Runes.Rune r, int level, boolean dark) {
-        if (r == null || !"transcend".equals(r.grade())) return List.of();
+        if (r == null) return List.of();
+        Awaken aw = awakenOf(r);
+        boolean trans = "transcend".equals(r.grade());
+        if (aw == null && !trans) return List.of();
         int lv = clamp(level);
         List<String> out = new ArrayList<>();
         List<String> ts = new ArrayList<>();
         for (int t : DATA.tiers()) ts.add(t + "돌");
-        out.add("§r§6초월 돌파 강화 §8(" + String.join(" · ", ts) + ")");
+        out.add("§r§6" + (aw != null ? "돌파 특성 · 각성" : "초월 돌파 강화") + " §8(" + String.join(" · ", ts) + ")");
         for (int t : DATA.tiers()) {
             boolean on = lv >= t;
             String head = on ? "§r§6" + STAR + t + "돌 " + (dark ? "§0" : "§f") : "§r§8" + STAR_EMPTY + t + "돌 ";
             String cont = on ? "§r" + (dark ? "§0" : "§f") + "     " : "§r§8     ";
-            List<String> lines = wrap(changeTexts(r, t));
-            Extra ex = extra(r.def().str("fn"));
+            List<String> parts = new ArrayList<>();
+            Tier tier = aw == null ? null : aw.tiers().get(t);
+            if (tier != null) parts.addAll(tierParts(tier, true));
+            if (trans) parts.addAll(changeTexts(r, t));
+            List<String> lines = wrap(parts);
+            Extra ex = trans ? extra(r.def().str("fn")) : null;
             if (ex != null && ex.at() == t) lines.add("◆ " + extraText(ex)); // 단계 효과 (한 번 더 …)
             for (int i = 0; i < lines.size(); i++) {
                 String l = lines.get(i);
                 boolean special = l.startsWith("◆");
                 out.add((i == 0 ? head : special ? (on ? "§r§e     " : "§r§8     ") : cont) + l);
             }
-            Fx f = fx(t);
+            Fx f = trans ? fx(t) : null;
             if (f != null) {
                 String fl = (on ? "§r" + (dark ? "§5" : "§d") : "§r§8") + "     + " + f.name() + " (" + f.text() + ")";
                 if (lines.isEmpty()) fl = head + "+ " + f.name() + " (" + f.text() + ")";
@@ -301,6 +448,24 @@ public final class RuneBreak {
             }
         }
         return out;
+    }
+
+    /** 단계 머리 ("특성 「잔불」" · "각성 「유성우」") */
+    public static String tierTitle(Tier t) {
+        return (t.at() >= DATA.max() ? "각성" : "특성") + " 「" + t.name() + "」";
+    }
+
+    /**
+     * 단계 글자 조각: 머리 · 풀이 (+ share 가 있으면 "총 피해의 N%" — withShare). 풀이의 {pct} = 이 단계 모듈 몫 (%)
+     */
+    public static List<String> tierParts(Tier t, boolean withShare) {
+        List<String> parts = new ArrayList<>();
+        parts.add(tierTitle(t));
+        double sh = tierShare(t);
+        String text = t.text().replace("{pct}", Js.str(Math.round(sh * 100)));
+        if (!text.isEmpty()) parts.add(text);
+        if (withShare && sh > 0 && !t.text().contains("{pct}")) parts.add("총 피해의 " + Js.str(Math.round(sh * 100)) + "%");
+        return parts;
     }
 
     /**
@@ -369,8 +534,34 @@ public final class RuneBreak {
             if (so != null) for (String k : so.keys()) set.put(k, so.get(k));
             extras.put(fn, new Extra((int) e.num("at"), e.str("type"), e.numOr("mult", 0), (int) e.numOr("after", 0), Collections.unmodifiableMap(set), e.str("text")));
         }
+        // 2026-12-28 돌파 다양화 (awaken.<fn> — theme · grow · 3 · 6)
+        Map<String, Awaken> aw = new LinkedHashMap<>();
+        Obj ao = root.objOrNull("awaken");
+        if (ao != null) {
+            for (String fn : ao.keys()) {
+                if (fn.startsWith("_")) continue;
+                Obj a = ao.obj(fn);
+                Map<Integer, Double> grow = new TreeMap<>();
+                Obj go = a.objOrNull("grow");
+                if (go != null) for (String k : go.keys()) if (!k.startsWith("_")) grow.put(Integer.parseInt(k), go.num(k));
+                Map<Integer, Tier> ts = new TreeMap<>();
+                for (String k : a.keys()) {
+                    if (k.isEmpty() || !k.chars().allMatch(Character::isDigit)) continue;
+                    Obj t = a.obj(k);
+                    List<Mod> mods = new ArrayList<>();
+                    List<Obj> ml = t.objsOrNull("mods");
+                    if (ml != null) {
+                        for (Obj mo : ml) mods.add(new Mod(mo.str("type"), mo.numOr("share", 0), mo.strOr("at", "end"), (int) mo.numOr("delay", 0), mo));
+                    }
+                    int at = Integer.parseInt(k);
+                    ts.put(at, new Tier(at, t.str("name"), t.strOr("text", ""), List.copyOf(mods)));
+                }
+                aw.put(fn, new Awaken(fn, a.strOr("theme", "lance"), Collections.unmodifiableMap(grow), Collections.unmodifiableMap(ts)));
+            }
+        }
         return new Data((int) root.num("max"), root.num("perLevel"), List.copyOf(scale), root.numOr("grindPerLevel", 1), List.copyOf(tiers),
-                Collections.unmodifiableMap(fx), Collections.unmodifiableMap(tr), Collections.unmodifiableMap(fam), Collections.unmodifiableMap(extras));
+                Collections.unmodifiableMap(fx), Collections.unmodifiableMap(tr), Collections.unmodifiableMap(fam), Collections.unmodifiableMap(extras),
+                Collections.unmodifiableMap(aw));
     }
 
     /** 단계 → 바뀌는 값 ("3" · "6" — "extra" · "_note" 등 숫자가 아닌 키는 건넘) */

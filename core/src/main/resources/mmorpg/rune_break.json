@@ -2,407 +2,949 @@
   "_doc": "룬 돌파 (8단계 — 애드온에는 없음): 같은 룬 둘을 합치면 남는 룬의 돌파 단계 = 남는 룬 + 재료 + 1 (max 까지). 1돌마다 계수 +perLevel (피해 = 위력 P, 회복 · 보호막 = scaleKeys). 초월 룬은 tiers (3 · 6) 에 이르면 transcend[fn][단계] 의 값으로 바뀌고 연출도 바뀜 (fx — 0~2돌은 화면 색 연출 없음). change: key = 룬 정의의 값 (없는 값이면 base = 원래 값을 함께 — 예: 기절 0), to = 바뀐 값, div = 글자에 보일 때 나누는 수 (틱 → 초 20, 비율 → % 0.01), text 의 {from} · {to} = 앞 단계 값 · 바뀐 값. extra (초월 룬 하나에 하나): type echo = at 돌부터 after 틱 뒤 그 룬 효과가 한 번 더 나감 (위력 × mult, 룬 정의에 set 을 덮음 — 지금 겨눈 곳으로), text 의 {mult} = mult × 100. 0.16.0 한정 초월 룬 셋 (만상귀일 · 칠성 강림 · 천공의 눈 · 0.17.0 무간참역 · 0.18.0 대지 가르기): 배율 합 0돌 34 · 3돌 42 · 6돌 55 (처음 설계 32 · 38 ~ 39.2 · 49.4 ~ 50 보다 5 ~ 12% 위, 돌파 계수 ×1.6 전) → 2026-11-18 6돌 53 (사용자 \"53으로\" — 초월 돌파 선 32 · 39 · 50 과 같은 기울기 ×1.56: 한정이 초월보다 0 · 3 · 6돌 모두 +6 ~ 8% — 11-18 둘째 (코드 감사: 루나 엑시큐션 막는 선딜 · 버서커 · 스피릿 킹 기준선) 뒤 가치/초로 +13 ~ 14%, 돌파와 상관없이 일정). 0.16.1: 자바 판 툴팁 (core RuneTip) 은 단계마다 그 단계의 총 피해를 숫자로 — text 의 \"위력 ×{from} → ×{to}\" (총 피해에 든 값) 는 그 숫자로 대신하고, \"위력 ×{to}\" · extra 의 \"위력 {mult}%\" 는 숫자로 바꿈, fx · finale 는 툴팁에 쓰지 않음. 0.19.0 세계수의 가호 (한정 버프 룬 — 피해 없음): 가호 세기의 값 넷 (graceUp · graceCut · gracePer · graceCap) 도 scaleKeys — 가호 = 기본 + min(스탯 합 × gracePer, graceCap) 전체에 돌파 계수가 곱해짐 (0돌 20% · 3돌 26% · 6돌 32% — 40렙 125포인트), 단계는 지속 · 반지름만 바뀜. 0.20.0 심연의 낙인 (적 약화 — 피해 없음): 낙인 값 넷 (brandUp · brandCut · brandPer · brandCap) 도 같은 방식, 단계는 지속 · 반지름 · 사거리. 0.24.0 만년빙하 (얼음 필드 — 다른 한정 룬처럼 배율 합 34 · 42 · 53): 단계는 필드 반지름 · 거대한 얼음 수 · 붕괴 위력 · 빙결 (frost 틱 — 같은 적이 chill 번 맞으면 얼어붙는 시간, 보스는 얼지 않음). 2026-11-28 transcendFamily (계열 → 단계 → change): 같은 fn 을 쓰는 새 룬 (계열 없는 30) 의 단계 값이 옛 룬 (숨김 — 이미 가진 룬은 씀) 과 다를 때 — 같은 key 는 transcend[fn] 의 것을 덮고 없는 key 는 뒤에 붙음 (나머지는 그대로). 2026-11-28 지원 룬 다섯 (피해 없음 — 라이프 볼트 · 워 드럼 · 새크리드 서클 · 발키리 송 · 에덴 블룸): 가하는 피해 buffUp · 받는 피해 buffCut · 공격 속도 haste 도 scaleKeys (회복 heal 처럼 돌파 계수), 이동 속도 (신속 단계) 는 그대로. 2026-11-28 헬헤임의 문 (한정 — 배율 합 34 · 42 · 53, 신급: 재사용 36초 · 한 번의 예산 × 1.125): 단계는 망자의 손 범위 · 횟수 · 위력 · 영혼의 폭풍 위력, 6돌 영혼의 대폭풍 (finale — 피해 없음: 가로 회오리 굵기 1.15배 · 길이 1.1배 · 곁 회오리 둘 (다 자랄 때 양옆 28° — 셋이 부채꼴) · 혼불 1.8배 · 넋 여덟 — 2026-11-29 굘 강의 물결 · 망자의 창 → 망자의 쇄도 · 망자의 군세 → 영혼의 폭풍 → 같은 날 판 4 가로 회오리). 2026-11-29 6돌 표시 넷 (룬 도감 marks — 사용자 \"바꿀것 참고하여 수정\"): 헬헤임의 문 쌍둥이 문 (twin 0.5 — 조준한 곳 양옆에 마주 보는 문 둘, 망자의 손이 두 문에서 번갈아 · 맞은편 문의 손 = 기존 문 × twin, 두 회오리가 가운데서 부딪쳐 터짐 · 곁 회오리 뺌 — 물음 답 \"좌우로 마주 봄\" · \"총합 그대로 나눔\") · 대지 가르기 한 번 더 내려찍음 (again 0.5 — 대검 내려치기를 둘로: 첫째 = crush ÷ 1.5 · 여진 뒤 다시 솟은 대검 = 첫째 × again) · 얼음 여왕의 분노 무너지는 왕관 (빙하의 왕관 기둥이 가운데로 쓰러지며 한 번 더 침 — again 0.5 — 빙하 붕괴를 둘로 → 2026-12-20 얼음 여왕의 창 — 사용자 \"얼음 기둥 기우러지는거 빼고 마지막에 얼음의 창이 꽃혀지는걸로\": 왕관 기둥은 쓰러지지 않고 하늘에서 거대한 얼음의 창이 한가운데에 내리꽂혀 한 번 더 침, 값 그대로) · 세계수의 가호 세계수 개화 (나무 tree 4.2 — 피어날 때 0.72배에서 커짐 · 밝게 빛남 (발광 외곽선 · 빛기둥) · dist 17 · side 8.5, 값 그대로). 총 피해 · 배율 합 (34 · 42 · 53) 은 모두 그대로.",
   "max": 6,
   "perLevel": 0.1,
-  "scaleKeys": ["heal", "shield", "graceUp", "graceCut", "gracePer", "graceCap", "brandUp", "brandCut", "brandPer", "brandCap", "buffUp", "buffCut", "haste"],
+  "scaleKeys": [
+    "heal",
+    "shield",
+    "graceUp",
+    "graceCut",
+    "gracePer",
+    "graceCap",
+    "brandUp",
+    "brandCut",
+    "brandPer",
+    "brandCap",
+    "buffUp",
+    "buffCut",
+    "haste"
+  ],
   "grindPerLevel": 1,
-  "tiers": [3, 6],
+  "tiers": [
+    3,
+    6
+  ],
   "fx": {
-    "3": {"name": "화면 색 연출", "text": "하늘빛 · 번쩍임", "skyTicks": 1, "skyDist": 1, "flashHold": 0, "flashOut": 1, "edge": 0, "awaken": false},
-    "6": {"name": "각성 연출", "text": "짙은 하늘빛 · 테두리 빛", "skyTicks": 1.5, "skyDist": 0.6, "flashHold": 0.08, "flashOut": 1.5, "edge": 1, "awaken": true}
+    "3": {
+      "name": "화면 색 연출",
+      "text": "하늘빛 · 번쩍임",
+      "skyTicks": 1,
+      "skyDist": 1,
+      "flashHold": 0,
+      "flashOut": 1,
+      "edge": 0,
+      "awaken": false
+    },
+    "6": {
+      "name": "각성 연출",
+      "text": "짙은 하늘빛 · 테두리 빛",
+      "skyTicks": 1.5,
+      "skyDist": 0.6,
+      "flashHold": 0.08,
+      "flashOut": 1.5,
+      "edge": 1,
+      "awaken": true
+    }
   },
   "transcend": {
     "heavenFall": {
       "3": [
-        {"key": "mult", "to": 39, "text": "검 위력 ×{from} → ×{to}"},
-        {"key": "radius", "to": 7.5, "text": "검이 꽂히는 범위 {from} → {to}칸"},
-        {"key": "stun", "to": 10, "base": 0, "div": 20, "text": "맞은 적 기절 {to}초"}
+        {
+          "key": "stun",
+          "to": 10,
+          "base": 0,
+          "div": 20,
+          "text": "맞은 적 기절 {to}초"
+        }
       ],
-      "6": [
-        {"key": "radius", "to": 9, "text": "범위 {from} → {to}칸"},
-        {"key": "range", "to": 28, "text": "사거리 {from} → {to}칸"}
-      ],
-      "extra": {"at": 6, "type": "echo", "mult": 0.28, "after": 34, "set": {"delay": 14}, "text": "검이 한 번 더 꽂힘 (겨눈 곳 · 위력 {mult}%)"}
+      "6": []
     },
     "shadowless": {
       "3": [
-        {"key": "maxTargets", "to": 12, "text": "베는 적 {from} → {to}명"},
-        {"key": "freeze", "to": 40, "div": 20, "text": "멈춤 {from} → {to}초"}
+        {
+          "key": "maxTargets",
+          "to": 12,
+          "text": "베는 적 {from} → {to}명"
+        },
+        {
+          "key": "freeze",
+          "to": 40,
+          "div": 20,
+          "text": "멈춤 {from} → {to}초"
+        }
       ],
       "6": [
-        {"key": "mult", "to": 40, "text": "칼자국 폭발 위력 ×{from} → ×{to}"},
-        {"key": "maxTargets", "to": 16, "text": "베는 적 {from} → {to}명"},
-        {"key": "freeze", "to": 60, "div": 20, "text": "멈춤 {from} → {to}초"},
-        {"key": "range", "to": 16, "text": "사거리 {from} → {to}칸"}
+        {
+          "key": "maxTargets",
+          "to": 16,
+          "text": "베는 적 {from} → {to}명"
+        },
+        {
+          "key": "freeze",
+          "to": 60,
+          "div": 20,
+          "text": "멈춤 {from} → {to}초"
+        }
       ]
     },
     "undyingPact": {
       "3": [
-        {"key": "ticks", "to": 200, "div": 20, "text": "맹약 {from} → {to}초 (회복 · 반격도 더)"},
-        {"key": "instantHeal", "to": 0.2, "base": 0, "div": 0.01, "text": "쓸 때 최대 체력 {to}% 회복"}
+        {
+          "key": "ticks",
+          "to": 200,
+          "div": 20,
+          "text": "맹약 {from} → {to}초 (회복 · 반격도 더)"
+        },
+        {
+          "key": "instantHeal",
+          "to": 0.2,
+          "base": 0,
+          "div": 0.01,
+          "text": "쓸 때 최대 체력 {to}% 회복"
+        }
       ],
       "6": [
-        {"key": "ticks", "to": 240, "div": 20, "text": "맹약 {from} → {to}초"},
-        {"key": "radius", "to": 5.5, "text": "반격 범위 {from} → {to}칸"}
+        {
+          "key": "ticks",
+          "to": 240,
+          "div": 20,
+          "text": "맹약 {from} → {to}초"
+        },
+        {
+          "key": "radius",
+          "to": 5.5,
+          "text": "반격 범위 {from} → {to}칸"
+        }
       ]
     },
     "meteor": {
       "3": [
-        {"key": "mult", "to": 33, "text": "운석 위력 ×{from} → ×{to}"},
-        {"key": "radius", "to": 7.5, "text": "운석 범위 {from} → {to}칸"},
-        {"key": "fire", "to": 8, "text": "불붙음 {from} → {to}초"},
-        {"key": "burnZone", "to": 2, "base": 0, "text": "떨어진 자리 3초 불바다 (1초마다 위력 ×{to})"}
+        {
+          "key": "fire",
+          "to": 8,
+          "text": "불붙음 {from} → {to}초"
+        }
       ],
       "6": [
-        {"key": "mult", "to": 44, "text": "운석 위력 ×{from} → ×{to}"},
-        {"key": "radius", "to": 9, "text": "운석 범위 {from} → {to}칸"},
-        {"key": "fire", "to": 12, "text": "불붙음 {from} → {to}초"},
-        {"key": "stun", "to": 20, "base": 0, "div": 20, "text": "맞은 적 기절 {to}초"}
+        {
+          "key": "fire",
+          "to": 12,
+          "text": "불붙음 {from} → {to}초"
+        },
+        {
+          "key": "stun",
+          "to": 20,
+          "base": 0,
+          "div": 20,
+          "text": "맞은 적 기절 {to}초"
+        }
       ]
     },
     "berserker": {
       "_note": "2026-11-18 초월 돌파 기준선 (사용자 \"기준선에 맞춤\" — 32 · 39 · 50): 광폭화 6 → 8 → 10초 (난타 6 → 8 → 10번) 는 그대로, 한 번의 배율 5.33 → 3돌 4.875 · 6돌 5 (합 31.98 → 39 → 50 — 전에는 42.6 · 53.3 = ×1.33 · ×1.67). 받는 피해 감소 · 흡혈의 성장은 돌파 보상 (다른 초월 룬의 기절 · 회복 더하기와 같음)",
       "3": [
-        {"key": "hits", "to": 8, "text": "광폭화 {from} → {to}초"},
-        {"key": "mult", "to": 4.875, "text": ""},
-        {"key": "reduce", "to": 0.3, "div": 0.01, "text": "받는 피해 -{from} → -{to}%"},
-        {"key": "steadfast", "to": 1, "base": 0, "text": "광폭화 동안 밀려나지 않음"}
+        {
+          "key": "reduce",
+          "to": 0.3,
+          "div": 0.01,
+          "text": "받는 피해 -{from} → -{to}%"
+        },
+        {
+          "key": "steadfast",
+          "to": 1,
+          "base": 0,
+          "text": "광폭화 동안 밀려나지 않음"
+        }
       ],
       "6": [
-        {"key": "hits", "to": 10, "text": "광폭화 {from} → {to}초"},
-        {"key": "mult", "to": 5, "text": ""},
-        {"key": "reduce", "to": 0.35, "div": 0.01, "text": "받는 피해 -{from} → -{to}%"},
-        {"key": "radius", "to": 5.5, "text": "난타 범위 {from} → {to}칸"}
+        {
+          "key": "reduce",
+          "to": 0.35,
+          "div": 0.01,
+          "text": "받는 피해 -{from} → -{to}%"
+        }
       ]
     },
     "grandCross": {
       "_note": "2026-11-28 그랜드 크로스 (근접 딜 새 초월 — 가로 · 세로 베기 mult × 2 + 십자 폭발 crush): 합 32 → 39 → 50 (초월 돌파 선) · 3돌 가로 베기 범위 5 → 6칸 · 6돌 십자가 길이 7.5 → 9.5칸",
-      "3": [
-        {"key": "mult", "to": 9.75, "text": ""},
-        {"key": "crush", "to": 19.5, "text": ""},
-        {"key": "radius", "to": 6.0, "text": "가로 베기 범위 {from} → {to}칸"}
-      ],
-      "6": [
-        {"key": "mult", "to": 12.5, "text": ""},
-        {"key": "crush", "to": 25, "text": ""},
-        {"key": "radius", "to": 6.5, "text": "가로 베기 범위 {from} → {to}칸"},
-        {"key": "length", "to": 9.5, "text": "십자가 길이 {from} → {to}칸"}
-      ]
+      "3": [],
+      "6": []
     },
     "edenBloom": {
       "_note": "2026-11-28 에덴 블룸 (지원 새 초월 — 피해 없음: 회복 + 가하는 피해 +): 회복 · 가하는 피해 세기는 돌파 계수 (scaleKeys heal · buffUp — 3돌 ×1.3 · 6돌 ×1.6), 단계는 세계수의 가호처럼 지속 · 반지름 — 가하는 피해 12 → 14 → 16초 · 꽃밭 10 → 12 → 14칸, 6돌 낙원의 개화 (연출)",
       "3": [
-        {"key": "buffTicks", "to": 280, "div": 20, "text": "가하는 피해 지속 {from} → {to}초"},
-        {"key": "radius", "to": 12, "text": "꽃밭 {from} → {to}칸"}
+        {
+          "key": "buffTicks",
+          "to": 280,
+          "div": 20,
+          "text": "가하는 피해 지속 {from} → {to}초"
+        },
+        {
+          "key": "radius",
+          "to": 12,
+          "text": "꽃밭 {from} → {to}칸"
+        }
       ],
       "6": [
-        {"key": "buffTicks", "to": 320, "div": 20, "text": "가하는 피해 지속 {from} → {to}초"},
-        {"key": "radius", "to": 14, "text": "꽃밭 {from} → {to}칸"}
+        {
+          "key": "buffTicks",
+          "to": 320,
+          "div": 20,
+          "text": "가하는 피해 지속 {from} → {to}초"
+        },
+        {
+          "key": "radius",
+          "to": 14,
+          "text": "꽃밭 {from} → {to}칸"
+        }
       ],
-      "extra": {"at": 6, "type": "finale", "text": "낙원의 개화 — 꽃밭에 빛의 꽃비가 내림"}
+      "extra": {
+        "at": 6,
+        "type": "finale",
+        "text": "낙원의 개화 — 꽃밭에 빛의 꽃비가 내림"
+      }
     },
     "heavenBow": {
       "_note": "2026-12-03 스카이 보우 (새 룬 19 의 초월 — 거대한 화살 mult × 5 + 화살비 crush): 합 32 → 39 → 50 (초월 돌파 선) · 3돌 화살비 7 → 8칸 · 6돌 화살비 9칸 · 거대한 화살 3 → 3.5칸 · 6돌 쌍둥이 활 (finale — 하늘의 활이 하나 더 · 화살비가 두 겹, 피해는 그대로)",
-      "3": [
-        {"key": "mult", "to": 4.875, "text": ""},
-        {"key": "crush", "to": 14.625, "text": ""},
-        {"key": "rainRadius", "to": 8, "text": "화살비 범위 {from} → {to}칸"}
-      ],
-      "6": [
-        {"key": "mult", "to": 6.25, "text": ""},
-        {"key": "crush", "to": 18.75, "text": ""},
-        {"key": "rainRadius", "to": 9, "text": "화살비 범위 {from} → {to}칸"},
-        {"key": "radius", "to": 3.5, "text": "거대한 화살 범위 {from} → {to}칸"}
-      ],
-      "extra": {"at": 6, "type": "finale", "text": "쌍둥이 활 — 하늘의 활이 둘 · 화살비가 두 겹"}
+      "3": [],
+      "6": []
     },
     "rageSlam": {
       "_note": "2026-11-28 새 버서커 (사용자 메모 \"처음에 한번 크게 내려치고 그 이후에는 버프만\" — 한 방 + 광폭화, 옛 광전사의 혼 berserker 의 난타는 숨긴 옛 룬에 그대로): 한 방 배율 32 → 39 → 50 (초월 돌파 선 그대로) · 광폭화 6 → 8 → 10초 (옛 룬과 같음) · 받는 피해 −18 → −27 → −31% (옛 룬 −20 · −30 · −35 × 쿨 32 ÷ 기준 36 — 11-28 transcendFamily 에 있던 것) · 3돌 광폭화 동안 밀려나지 않음 · 6돌 내려찍기 범위 4.5 → 5.5칸. 흡혈 상한 (heal — scaleKeys) 은 0돌 1초 1.8% × 돌파 계수",
       "3": [
-        {"key": "ticks", "to": 160, "div": 20, "text": "광폭화 {from} → {to}초"},
-        {"key": "mult", "to": 39, "text": ""},
-        {"key": "reduce", "to": 0.27, "div": 0.01, "text": "받는 피해 -{from} → -{to}%"},
-        {"key": "steadfast", "to": 1, "base": 0, "text": "광폭화 동안 밀려나지 않음"}
+        {
+          "key": "ticks",
+          "to": 160,
+          "div": 20,
+          "text": "광폭화 {from} → {to}초"
+        },
+        {
+          "key": "reduce",
+          "to": 0.27,
+          "div": 0.01,
+          "text": "받는 피해 -{from} → -{to}%"
+        },
+        {
+          "key": "steadfast",
+          "to": 1,
+          "base": 0,
+          "text": "광폭화 동안 밀려나지 않음"
+        }
       ],
       "6": [
-        {"key": "ticks", "to": 200, "div": 20, "text": "광폭화 {from} → {to}초"},
-        {"key": "mult", "to": 50, "text": ""},
-        {"key": "reduce", "to": 0.31, "div": 0.01, "text": "받는 피해 -{from} → -{to}%"},
-        {"key": "radius", "to": 5.5, "text": "내려찍기 범위 {from} → {to}칸"}
+        {
+          "key": "ticks",
+          "to": 200,
+          "div": 20,
+          "text": "광폭화 {from} → {to}초"
+        },
+        {
+          "key": "reduce",
+          "to": 0.31,
+          "div": 0.01,
+          "text": "받는 피해 -{from} → -{to}%"
+        }
       ]
     },
     "skyBow": {
       "3": [
-        {"key": "targets", "to": 7, "text": "화살 {from} → {to}발"},
-        {"key": "splash", "to": 2.5, "text": "폭발 {from} → {to}칸"}
+        {
+          "key": "targets",
+          "to": 7,
+          "text": "화살 {from} → {to}발"
+        }
       ],
       "6": [
-        {"key": "targets", "to": 10, "text": "화살 {from} → {to}발"},
-        {"key": "splash", "to": 3, "text": "폭발 {from} → {to}칸"},
-        {"key": "range", "to": 20, "text": "사거리 {from} → {to}칸"}
+        {
+          "key": "targets",
+          "to": 10,
+          "text": "화살 {from} → {to}발"
+        }
       ]
     },
     "archangel": {
       "3": [
-        {"key": "hits", "to": 10, "text": "강림 {from} → {to}초"},
-        {"key": "cap", "to": 0.3, "div": 0.01, "text": "보호막 최대 {from} → {to}%"},
-        {"key": "allySpeed", "to": 1, "base": 0, "text": "강림 동안 나 · 아군 이동 속도 I"}
+        {
+          "key": "hits",
+          "to": 10,
+          "text": "강림 {from} → {to}초"
+        },
+        {
+          "key": "cap",
+          "to": 0.3,
+          "div": 0.01,
+          "text": "보호막 최대 {from} → {to}%"
+        },
+        {
+          "key": "allySpeed",
+          "to": 1,
+          "base": 0,
+          "text": "강림 동안 나 · 아군 이동 속도 I"
+        }
       ],
       "6": [
-        {"key": "hits", "to": 12, "text": "강림 {from} → {to}초"},
-        {"key": "cap", "to": 0.35, "div": 0.01, "text": "보호막 최대 {from} → {to}%"},
-        {"key": "radius", "to": 7.5, "text": "빛의 범위 {from} → {to}칸"},
-        {"key": "allyRadius", "to": 10, "text": "아군 {from} → {to}칸"}
+        {
+          "key": "hits",
+          "to": 12,
+          "text": "강림 {from} → {to}초"
+        },
+        {
+          "key": "cap",
+          "to": 0.35,
+          "div": 0.01,
+          "text": "보호막 최대 {from} → {to}%"
+        },
+        {
+          "key": "radius",
+          "to": 7.5,
+          "text": "빛의 범위 {from} → {to}칸"
+        },
+        {
+          "key": "allyRadius",
+          "to": 10,
+          "text": "아군 {from} → {to}칸"
+        }
       ]
     },
     "thunderSpear": {
       "3": [
-        {"key": "chainRange", "to": 8, "text": "연쇄 폭발 {from} → {to}칸"},
-        {"key": "stun", "to": 30, "div": 20, "text": "기절 {from} → {to}초"},
-        {"key": "chainCount", "to": 2, "base": 1, "text": "연쇄 {from} → {to}명"}
+        {
+          "key": "chainRange",
+          "to": 8,
+          "text": "연쇄 폭발 {from} → {to}칸"
+        },
+        {
+          "key": "stun",
+          "to": 30,
+          "div": 20,
+          "text": "기절 {from} → {to}초"
+        },
+        {
+          "key": "chainCount",
+          "to": 2,
+          "base": 1,
+          "text": "연쇄 {from} → {to}명"
+        }
       ],
       "6": [
-        {"key": "chainRange", "to": 10, "text": "연쇄 폭발 {from} → {to}칸"},
-        {"key": "stun", "to": 40, "div": 20, "text": "기절 {from} → {to}초"},
-        {"key": "width", "to": 2.4, "text": "창 폭 {from} → {to}칸"}
+        {
+          "key": "chainRange",
+          "to": 10,
+          "text": "연쇄 폭발 {from} → {to}칸"
+        },
+        {
+          "key": "stun",
+          "to": 40,
+          "div": 20,
+          "text": "기절 {from} → {to}초"
+        }
       ],
-      "extra": {"at": 6, "type": "echo", "mult": 0.6, "after": 30, "set": {"charge": 10}, "text": "창이 한 번 더 날아감 (위력 {mult}%)"}
+      "extra": {
+        "at": 6,
+        "type": "echo",
+        "mult": 0.6,
+        "after": 30,
+        "set": {
+          "charge": 10
+        },
+        "text": "창이 한 번 더 날아감 (위력 {mult}%)"
+      }
     },
     "moonAssassin": {
       "3": [
-        {"key": "mult", "to": 39, "text": "X 베기 위력 ×{from} → ×{to}"},
-        {"key": "splash", "to": 4.5, "text": "X 베기 주위 {from} → {to}칸"},
-        {"key": "stun", "to": 10, "base": 0, "div": 20, "text": "X 베기에 맞은 적 기절 {to}초"}
+        {
+          "key": "stun",
+          "to": 10,
+          "base": 0,
+          "div": 20,
+          "text": "X 베기에 맞은 적 기절 {to}초"
+        }
       ],
-      "6": [
-        {"key": "mult", "to": 50, "text": "X 베기 위력 ×{from} → ×{to}"},
-        {"key": "splash", "to": 6, "text": "X 베기 주위 {from} → {to}칸"},
-        {"key": "range", "to": 20, "text": "표식 사거리 {from} → {to}칸"}
-      ]
+      "6": []
     },
     "heavenSplit": {
       "3": [
-        {"key": "width", "to": 3.4, "text": "검기 폭 {from} → {to}칸"},
-        {"key": "range", "to": 22, "text": "사거리 {from} → {to}칸"},
-        {"key": "knock", "to": 2, "text": "맞은 적을 더 멀리 밀쳐냄"}
+        {
+          "key": "knock",
+          "to": 2,
+          "text": "맞은 적을 더 멀리 밀쳐냄"
+        }
       ],
       "6": [
-        {"key": "mult", "to": 40, "text": "검기 위력 ×{from} → ×{to}"},
-        {"key": "width", "to": 4.4, "text": "검기 폭 {from} → {to}칸"},
-        {"key": "range", "to": 28, "text": "사거리 {from} → {to}칸"},
-        {"key": "stun", "to": 20, "base": 0, "div": 20, "text": "맞은 적 기절 {to}초"}
+        {
+          "key": "stun",
+          "to": 20,
+          "base": 0,
+          "div": 20,
+          "text": "맞은 적 기절 {to}초"
+        }
       ]
     },
     "spellbladeRelease": {
       "3": [
-        {"key": "length", "to": 15, "text": "내려찍기 {from} → {to}칸"},
-        {"key": "cross", "to": 4, "text": "십자 {from} → {to}칸"},
-        {"key": "imbueHits", "to": 2, "base": 0, "text": "마검 부여 평타 +{to}번"}
+        {
+          "key": "cross",
+          "to": 4,
+          "text": "십자 {from} → {to}칸"
+        },
+        {
+          "key": "imbueHits",
+          "to": 2,
+          "base": 0,
+          "text": "마검 부여 평타 +{to}번"
+        }
       ],
       "6": [
-        {"key": "mult", "to": 20, "text": "베기 위력 ×{from} → ×{to}"},
-        {"key": "length", "to": 18, "text": "내려찍기 {from} → {to}칸"},
-        {"key": "cross", "to": 5, "text": "십자 {from} → {to}칸"},
-        {"key": "width", "to": 3.2, "text": "폭 {from} → {to}칸"},
-        {"key": "range", "to": 12, "text": "가로 베기 {from} → {to}칸"},
-        {"key": "stun", "to": 20, "base": 0, "div": 20, "text": "십자 폭발에 맞은 적 기절 {to}초"}
+        {
+          "key": "cross",
+          "to": 5,
+          "text": "십자 {from} → {to}칸"
+        },
+        {
+          "key": "stun",
+          "to": 20,
+          "base": 0,
+          "div": 20,
+          "text": "십자 폭발에 맞은 적 기절 {to}초"
+        }
       ]
     },
     "elementRelease": {
       "3": [
-        {"key": "width", "to": 2.6, "text": "검기 폭 {from} → {to}칸"},
-        {"key": "fire", "to": 8, "text": "불붙음 {from} → {to}초"},
-        {"key": "slowTicks", "to": 80, "div": 20, "text": "얼음 구속 {from} → {to}초"}
+        {
+          "key": "fire",
+          "to": 8,
+          "text": "불붙음 {from} → {to}초"
+        },
+        {
+          "key": "slowTicks",
+          "to": 80,
+          "div": 20,
+          "text": "얼음 구속 {from} → {to}초"
+        }
       ],
       "6": [
-        {"key": "mult", "to": 40, "text": "원소 검기 위력 ×{from} → ×{to}"},
-        {"key": "width", "to": 3.2, "text": "검기 폭 {from} → {to}칸"},
-        {"key": "range", "to": 24, "text": "사거리 {from} → {to}칸"},
-        {"key": "chain", "to": 9, "text": "번개 연쇄 {from} → {to}칸"}
+        {
+          "key": "chain",
+          "to": 9,
+          "text": "번개 연쇄 {from} → {to}칸"
+        }
       ]
     },
     "spiritKing": {
       "_note": "2026-11-18 초월 돌파 기준선 (사용자 \"기준선에 맞춤\" — 32 · 39 · 50): 3돌 정령 공격 5 → 4.25 (합 42 → 39), 6돌에 5 로 (원소 마무리 4.5 · 붕괴 12 와 합 50 그대로)",
-      "3": [
-        {"key": "mult", "to": 4.25, "text": "정령 공격 위력 ×{from} → ×{to}"},
-        {"key": "radius", "to": 7.5, "text": "원소 마무리 범위 {from} → {to}칸"}
-      ],
+      "3": [],
       "6": [
-        {"key": "mult", "to": 5, "text": "정령 공격 위력 ×{from} → ×{to}"},
-        {"key": "elemMult", "to": 4.5, "text": "원소 마무리 위력 ×{from} → ×{to}"},
-        {"key": "burstMult", "to": 12, "text": "원소 붕괴 위력 ×{from} → ×{to}"},
-        {"key": "radius", "to": 9, "text": "원소 마무리 범위 {from} → {to}칸"},
-        {"key": "stun", "to": 30, "div": 20, "text": "원소 붕괴에 맞은 적 기절 {to}초"}
+        {
+          "key": "stun",
+          "to": 30,
+          "div": 20,
+          "text": "원소 붕괴에 맞은 적 기절 {to}초"
+        }
       ]
     },
     "blackHole": {
       "3": [
-        {"key": "pull", "to": 11, "text": "빨아들이는 범위 {from} → {to}칸"},
-        {"key": "radius", "to": 9.5, "text": "붕괴 {from} → {to}칸"},
-        {"key": "slowTicks", "to": 60, "base": 0, "div": 20, "text": "붕괴 뒤 짓눌림 (구속 III) {to}초"},
-        {"key": "slowAmp", "to": 2, "base": 0}
+        {
+          "key": "pull",
+          "to": 11,
+          "text": "빨아들이는 범위 {from} → {to}칸"
+        },
+        {
+          "key": "slowTicks",
+          "to": 60,
+          "base": 0,
+          "div": 20,
+          "text": "붕괴 뒤 짓눌림 (구속 III) {to}초"
+        },
+        {
+          "key": "slowAmp",
+          "to": 2,
+          "base": 0
+        }
       ],
       "6": [
-        {"key": "crush", "to": 28, "text": "붕괴 위력 ×{from} → ×{to}"},
-        {"key": "pull", "to": 13, "text": "빨아들이는 범위 {from} → {to}칸"},
-        {"key": "radius", "to": 11, "text": "붕괴 {from} → {to}칸"},
-        {"key": "hits", "to": 8, "text": "띄워 치기 {from} → {to}번"},
-        {"key": "stun", "to": 30, "base": 0, "div": 20, "text": "붕괴에 맞은 적 기절 {to}초"}
+        {
+          "key": "pull",
+          "to": 13,
+          "text": "빨아들이는 범위 {from} → {to}칸"
+        },
+        {
+          "key": "stun",
+          "to": 30,
+          "base": 0,
+          "div": 20,
+          "text": "붕괴에 맞은 적 기절 {to}초"
+        }
       ]
     },
     "crimsonMoon": {
       "3": [
-        {"key": "radius", "to": 8.5, "text": "핏빛 달빛 {from} → {to}칸"},
-        {"key": "hits", "to": 7, "text": "피의 칼날 {from} → {to}번"},
-        {"key": "dot", "to": 1, "base": 0, "text": "추락 뒤 출혈 위력 ×{to} (1초마다 4번)"},
-        {"key": "dots", "to": 4, "base": 0}
+        {
+          "key": "dot",
+          "to": 1,
+          "base": 0,
+          "text": "추락 뒤 출혈 위력 ×{to} (1초마다 4번)"
+        },
+        {
+          "key": "dots",
+          "to": 4,
+          "base": 0
+        }
       ],
       "6": [
-        {"key": "crush", "to": 22, "text": "추락 위력 ×{from} → ×{to}"},
-        {"key": "radius", "to": 10, "text": "핏빛 달빛 {from} → {to}칸"},
-        {"key": "hits", "to": 8, "text": "피의 칼날 {from} → {to}번"},
-        {"key": "heal", "to": 0.08, "div": 0.01, "text": "흡혈 적마다 {from} → {to}%"}
+        {
+          "key": "heal",
+          "to": 0.08,
+          "div": 0.01,
+          "text": "흡혈 적마다 {from} → {to}%"
+        }
       ]
     },
     "endlessSlash": {
-      "3": [
-        {"key": "radius", "to": 10, "text": "영역 {from} → {to}칸"},
-        {"key": "hits", "to": 12, "text": "영역 베기 {from} → {to}번 (1초 더)"},
-        {"key": "mult", "to": 3.230769230769, "text": "베기 · 일섬 위력 ×{from} → ×{to}"},
-        {"key": "crush", "to": 3.230769230769, "text": ""}
-      ],
+      "3": [],
       "6": [
-        {"key": "radius", "to": 12, "text": "영역 {from} → {to}칸"},
-        {"key": "hits", "to": 14, "text": "영역 베기 {from} → {to}번 (1초 더)"},
-        {"key": "mult", "to": 3.533333333333, "text": "베기 · 일섬 위력 ×{from} → ×{to}"},
-        {"key": "crush", "to": 3.533333333333, "text": ""},
-        {"key": "stun", "to": 20, "base": 0, "div": 20, "text": "일섬에 맞은 적 기절 {to}초"}
+        {
+          "key": "radius",
+          "to": 12,
+          "text": "영역 {from} → {to}칸"
+        },
+        {
+          "key": "hits",
+          "to": 14,
+          "text": "영역 베기 {from} → {to}번 (1초 더)"
+        },
+        {
+          "key": "mult",
+          "to": 3.533333333333,
+          "text": "베기 · 일섬 위력 ×{from} → ×{to}"
+        },
+        {
+          "key": "crush",
+          "to": 3.533333333333,
+          "text": ""
+        },
+        {
+          "key": "stun",
+          "to": 20,
+          "base": 0,
+          "div": 20,
+          "text": "일섬에 맞은 적 기절 {to}초"
+        }
       ],
-      "extra": {"at": 6, "type": "finale", "text": "하늘 가르기 — 일섬 뒤 하늘이 X자로 갈라짐"}
+      "extra": {
+        "at": 6,
+        "type": "finale",
+        "text": "하늘 가르기 — 일섬 뒤 하늘이 X자로 갈라짐"
+      }
     },
     "earthSplitter": {
-      "3": [
-        {"key": "length", "to": 17, "text": "균열 {from} → {to}칸"},
-        {"key": "hits", "to": 7, "text": "갈라진 땅 여진 {from} → {to}번"},
-        {"key": "crush", "to": 21, "text": "대검 내려치기 위력 ×{from} → ×{to}"}
-      ],
+      "3": [],
       "6": [
-        {"key": "length", "to": 20, "text": "균열 {from} → {to}칸"},
-        {"key": "width", "to": 3.5, "div": 0.5, "text": "균열 폭 {from} → {to}칸"},
-        {"key": "hits", "to": 8, "text": "갈라진 땅 여진 {from} → {to}번"},
-        {"key": "mult", "to": 3.25, "text": "여진 위력 ×{from} → ×{to}"},
-        {"key": "crush", "to": 27, "text": "대검 내려치기 위력 ×{from} → ×{to}"},
-        {"key": "stun", "to": 20, "base": 0, "div": 20, "text": "대검에 맞은 적 기절 {to}초"},
-        {"key": "again", "to": 0.5, "base": 0, "text": ""}
+        {
+          "key": "length",
+          "to": 20,
+          "text": "균열 {from} → {to}칸"
+        },
+        {
+          "key": "width",
+          "to": 3.5,
+          "div": 0.5,
+          "text": "균열 폭 {from} → {to}칸"
+        },
+        {
+          "key": "hits",
+          "to": 8,
+          "text": "갈라진 땅 여진 {from} → {to}번"
+        },
+        {
+          "key": "mult",
+          "to": 3.25,
+          "text": "여진 위력 ×{from} → ×{to}"
+        },
+        {
+          "key": "crush",
+          "to": 27,
+          "text": "대검 내려치기 위력 ×{from} → ×{to}"
+        },
+        {
+          "key": "stun",
+          "to": 20,
+          "base": 0,
+          "div": 20,
+          "text": "대검에 맞은 적 기절 {to}초"
+        },
+        {
+          "key": "again",
+          "to": 0.5,
+          "base": 0,
+          "text": ""
+        }
       ],
-      "extra": {"at": 6, "type": "finale", "text": "한 번 더 내려찍음 — 대검이 다시 침 (세기 절반)"}
+      "extra": {
+        "at": 6,
+        "type": "finale",
+        "text": "한 번 더 내려찍음 — 대검이 다시 침 (세기 절반)"
+      }
     },
     "worldTreeGrace": {
       "3": [
-        {"key": "ticks", "to": 280, "div": 20, "text": "지속 {from} → {to}초"},
-        {"key": "radius", "to": 10, "text": "반지름 {from} → {to}칸"}
+        {
+          "key": "ticks",
+          "to": 280,
+          "div": 20,
+          "text": "지속 {from} → {to}초"
+        },
+        {
+          "key": "radius",
+          "to": 10,
+          "text": "반지름 {from} → {to}칸"
+        }
       ],
       "6": [
-        {"key": "ticks", "to": 320, "div": 20, "text": "지속 {from} → {to}초"},
-        {"key": "radius", "to": 12, "text": "반지름 {from} → {to}칸"},
-        {"key": "tree", "to": 4.2},
-        {"key": "dist", "to": 17},
-        {"key": "side", "to": 8.5}
+        {
+          "key": "ticks",
+          "to": 320,
+          "div": 20,
+          "text": "지속 {from} → {to}초"
+        },
+        {
+          "key": "radius",
+          "to": 12,
+          "text": "반지름 {from} → {to}칸"
+        },
+        {
+          "key": "tree",
+          "to": 4.2
+        },
+        {
+          "key": "dist",
+          "to": 17
+        },
+        {
+          "key": "side",
+          "to": 8.5
+        }
       ],
-      "extra": {"at": 6, "type": "finale", "text": "세계수 개화 — 나무가 밝게 빛나며 더 커짐 · 꽃잎 비"}
+      "extra": {
+        "at": 6,
+        "type": "finale",
+        "text": "세계수 개화 — 나무가 밝게 빛나며 더 커짐 · 꽃잎 비"
+      }
     },
     "abyssBrand": {
       "3": [
-        {"key": "ticks", "to": 240, "div": 20, "text": "지속 {from} → {to}초"},
-        {"key": "radius", "to": 7, "text": "반지름 {from} → {to}칸"}
+        {
+          "key": "ticks",
+          "to": 240,
+          "div": 20,
+          "text": "지속 {from} → {to}초"
+        },
+        {
+          "key": "radius",
+          "to": 7,
+          "text": "반지름 {from} → {to}칸"
+        }
       ],
       "6": [
-        {"key": "ticks", "to": 280, "div": 20, "text": "지속 {from} → {to}초"},
-        {"key": "radius", "to": 8, "text": "반지름 {from} → {to}칸"},
-        {"key": "range", "to": 24, "text": "사거리 {from} → {to}칸"}
+        {
+          "key": "ticks",
+          "to": 280,
+          "div": 20,
+          "text": "지속 {from} → {to}초"
+        },
+        {
+          "key": "radius",
+          "to": 8,
+          "text": "반지름 {from} → {to}칸"
+        },
+        {
+          "key": "range",
+          "to": 24,
+          "text": "사거리 {from} → {to}칸"
+        }
       ],
-      "extra": {"at": 6, "type": "finale", "text": "심연의 문 — 낙인 찍힌 적 발밑에 심연이 열림"}
+      "extra": {
+        "at": 6,
+        "type": "finale",
+        "text": "심연의 문 — 낙인 찍힌 적 발밑에 심연이 열림"
+      }
     },
     "glacierField": {
       "3": [
-        {"key": "radius", "to": 7, "text": "얼음 필드 {from} → {to}칸"},
-        {"key": "hits", "to": 10, "text": "거대한 얼음 {from} → {to}번"},
-        {"key": "crush", "to": 12, "text": "빙하 붕괴 위력 ×{from} → ×{to}"},
-        {"key": "frost", "to": 50, "div": 20, "text": "빙결 {from} → {to}초"}
+        {
+          "key": "frost",
+          "to": 50,
+          "div": 20,
+          "text": "빙결 {from} → {to}초"
+        }
       ],
       "6": [
-        {"key": "radius", "to": 8, "text": "얼음 필드 {from} → {to}칸"},
-        {"key": "hits", "to": 12, "text": "거대한 얼음 {from} → {to}번"},
-        {"key": "mult", "to": 3.333333333333, "text": "얼음 위력 ×{from} → ×{to}"},
-        {"key": "crush", "to": 13, "text": "빙하 붕괴 위력 ×{from} → ×{to}"},
-        {"key": "frost", "to": 60, "div": 20, "text": "빙결 {from} → {to}초"},
-        {"key": "again", "to": 0.5, "base": 0, "text": ""}
+        {
+          "key": "radius",
+          "to": 8,
+          "text": "얼음 필드 {from} → {to}칸"
+        },
+        {
+          "key": "hits",
+          "to": 12,
+          "text": "거대한 얼음 {from} → {to}번"
+        },
+        {
+          "key": "mult",
+          "to": 3.333333333333,
+          "text": "얼음 위력 ×{from} → ×{to}"
+        },
+        {
+          "key": "crush",
+          "to": 13,
+          "text": "빙하 붕괴 위력 ×{from} → ×{to}"
+        },
+        {
+          "key": "frost",
+          "to": 60,
+          "div": 20,
+          "text": "빙결 {from} → {to}초"
+        },
+        {
+          "key": "again",
+          "to": 0.5,
+          "base": 0,
+          "text": ""
+        }
       ],
-      "extra": {"at": 6, "type": "finale", "text": "얼음 여왕의 창 — 하늘에서 내리꽂혀 다시 침 (세기 절반)"}
+      "extra": {
+        "at": 6,
+        "type": "finale",
+        "text": "얼음 여왕의 창 — 하늘에서 내리꽂혀 다시 침 (세기 절반)"
+      }
     },
-    "freyrSword": {"3": [{"key": "radius", "to": 5.5, "text": "베는 범위 {from} → {to}칸"}, {"key": "hits", "to": 24, "text": "베기 {from} → {to}번"}, {"key": "mult", "to": 0.975, "text": "베기 위력 ×{from} → ×{to}"}], "6": [{"key": "radius", "to": 6, "text": "베는 범위 {from} → {to}칸"}, {"key": "hits", "to": 30, "text": "베기 {from} → {to}번"}, {"key": "mult", "to": 0.99, "text": "베기 위력 ×{from} → ×{to}"}], "extra": {"at": 6, "type": "finale", "text": "태양의 검 — 베기마다 햇빛 반달이 엇갈려 하나 더"}},
-    "trickRecord": {"3": [{"key": "radius", "to": 7, "text": "거짓의 막 {from} → {to}칸"}, {"key": "hits", "to": 10, "text": "거울 가면의 손톱 {from} → {to}번"}, {"key": "crush", "to": 17, "text": "깨지는 가면 위력 ×{from} → ×{to}"}], "6": [{"key": "radius", "to": 8, "text": "거짓의 막 {from} → {to}칸"}, {"key": "hits", "to": 12, "text": "거울 가면의 손톱 {from} → {to}번"}, {"key": "mult", "to": 2.75, "text": "손톱 위력 ×{from} → ×{to}"}, {"key": "crush", "to": 20, "text": "깨지는 가면 위력 ×{from} → ×{to}"}], "extra": {"at": 6, "type": "finale", "text": "로키의 인사 — 막 뒤에서 거대한 로키가 깊이 인사함"}},
-    "oathRecord": {"3": [{"key": "radius", "to": 7, "text": "결계 {from} → {to}칸"}, {"key": "hits", "to": 10, "text": "결계의 맥동 {from} → {to}번"}, {"key": "crush", "to": 17, "text": "맹세의 파편 위력 ×{from} → ×{to}"}], "6": [{"key": "radius", "to": 8, "text": "결계 {from} → {to}칸"}, {"key": "hits", "to": 12, "text": "결계의 맥동 {from} → {to}번"}, {"key": "mult", "to": 2.75, "text": "맥동 위력 ×{from} → ×{to}"}, {"key": "crush", "to": 20, "text": "맹세의 파편 위력 ×{from} → ×{to}"}], "extra": {"at": 6, "type": "finale", "text": "선왕의 환영 — 거대한 선왕이 함께 칼을 꽂음"}},
-    "helheimGate": {
-      "3": [
-        {"key": "radius", "to": 8, "text": "망자의 손 범위 {from} → {to}칸"},
-        {"key": "hits", "to": 10, "text": "망자의 손 {from} → {to}번"},
-        {"key": "crush", "to": 17, "text": "영혼의 폭풍 위력 ×{from} → ×{to}"}
-      ],
+    "freyrSword": {
+      "3": [],
       "6": [
-        {"key": "radius", "to": 9, "text": "망자의 손 범위 {from} → {to}칸"},
-        {"key": "hits", "to": 12, "text": "망자의 손 {from} → {to}번"},
-        {"key": "mult", "to": 2.75, "text": "망자의 손 위력 ×{from} → ×{to}"},
-        {"key": "crush", "to": 20, "text": "영혼의 폭풍 위력 ×{from} → ×{to}"},
-        {"key": "twin", "to": 0.5, "base": 0, "text": ""}
+        {
+          "key": "radius",
+          "to": 6,
+          "text": "베는 범위 {from} → {to}칸"
+        },
+        {
+          "key": "hits",
+          "to": 30,
+          "text": "베기 {from} → {to}번"
+        },
+        {
+          "key": "mult",
+          "to": 0.99,
+          "text": "베기 위력 ×{from} → ×{to}"
+        }
       ],
-      "extra": {"at": 6, "type": "finale", "text": "쌍둥이 문 — 맞은편 문이 함께 끌어감 (세기 절반)"}
+      "extra": {
+        "at": 6,
+        "type": "finale",
+        "text": "태양의 검 — 베기마다 햇빛 반달이 엇갈려 하나 더"
+      }
+    },
+    "trickRecord": {
+      "3": [],
+      "6": [
+        {
+          "key": "radius",
+          "to": 8,
+          "text": "거짓의 막 {from} → {to}칸"
+        },
+        {
+          "key": "hits",
+          "to": 12,
+          "text": "거울 가면의 손톱 {from} → {to}번"
+        },
+        {
+          "key": "mult",
+          "to": 2.75,
+          "text": "손톱 위력 ×{from} → ×{to}"
+        },
+        {
+          "key": "crush",
+          "to": 20,
+          "text": "깨지는 가면 위력 ×{from} → ×{to}"
+        }
+      ],
+      "extra": {
+        "at": 6,
+        "type": "finale",
+        "text": "로키의 인사 — 막 뒤에서 거대한 로키가 깊이 인사함"
+      }
+    },
+    "oathRecord": {
+      "3": [],
+      "6": [
+        {
+          "key": "radius",
+          "to": 8,
+          "text": "결계 {from} → {to}칸"
+        },
+        {
+          "key": "hits",
+          "to": 12,
+          "text": "결계의 맥동 {from} → {to}번"
+        },
+        {
+          "key": "mult",
+          "to": 2.75,
+          "text": "맥동 위력 ×{from} → ×{to}"
+        },
+        {
+          "key": "crush",
+          "to": 20,
+          "text": "맹세의 파편 위력 ×{from} → ×{to}"
+        }
+      ],
+      "extra": {
+        "at": 6,
+        "type": "finale",
+        "text": "선왕의 환영 — 거대한 선왕이 함께 칼을 꽂음"
+      }
+    },
+    "helheimGate": {
+      "3": [],
+      "6": [
+        {
+          "key": "radius",
+          "to": 9,
+          "text": "망자의 손 범위 {from} → {to}칸"
+        },
+        {
+          "key": "hits",
+          "to": 12,
+          "text": "망자의 손 {from} → {to}번"
+        },
+        {
+          "key": "mult",
+          "to": 2.75,
+          "text": "망자의 손 위력 ×{from} → ×{to}"
+        },
+        {
+          "key": "crush",
+          "to": 20,
+          "text": "영혼의 폭풍 위력 ×{from} → ×{to}"
+        },
+        {
+          "key": "twin",
+          "to": 0.5,
+          "base": 0,
+          "text": ""
+        }
+      ],
+      "extra": {
+        "at": 6,
+        "type": "finale",
+        "text": "쌍둥이 문 — 맞은편 문이 함께 끌어감 (세기 절반)"
+      }
     },
     "awakening": {
       "3": [
-        {"key": "statUp", "to": 0.3, "div": 0.01, "text": "모든 스탯 +{from} → +{to}%"},
-        {"key": "ticks", "to": 360, "div": 20, "text": "각성 {from} → {to}초"},
-        {"key": "steadfast", "to": 1, "base": 0, "text": "각성 동안 밀려나지 않음"}
+        {
+          "key": "statUp",
+          "to": 0.3,
+          "div": 0.01,
+          "text": "모든 스탯 +{from} → +{to}%"
+        },
+        {
+          "key": "ticks",
+          "to": 360,
+          "div": 20,
+          "text": "각성 {from} → {to}초"
+        },
+        {
+          "key": "steadfast",
+          "to": 1,
+          "base": 0,
+          "text": "각성 동안 밀려나지 않음"
+        }
       ],
       "6": [
-        {"key": "statUp", "to": 0.35, "div": 0.01, "text": "모든 스탯 +{from} → +{to}%"},
-        {"key": "ticks", "to": 400, "div": 20, "text": "각성 {from} → {to}초"},
-        {"key": "reduce", "to": 0.35, "div": 0.01, "text": "받는 피해 -{from} → -{to}%"}
+        {
+          "key": "statUp",
+          "to": 0.35,
+          "div": 0.01,
+          "text": "모든 스탯 +{from} → +{to}%"
+        },
+        {
+          "key": "ticks",
+          "to": 400,
+          "div": 20,
+          "text": "각성 {from} → {to}초"
+        },
+        {
+          "key": "reduce",
+          "to": 0.35,
+          "div": 0.01,
+          "text": "받는 피해 -{from} → -{to}%"
+        }
       ]
     },
     "swordGod": {
       "3": [
-        {"key": "hits", "to": 20, "text": "평타 {from} → {to}번"},
-        {"key": "crit", "to": 0.25, "div": 0.01, "text": "치명타 +{from} → +{to}%p"}
+        {
+          "key": "crit",
+          "to": 0.25,
+          "div": 0.01,
+          "text": "치명타 +{from} → +{to}%p"
+        }
       ],
       "6": [
-        {"key": "cross", "to": 0.75, "base": 0, "div": 0.01, "text": "검기가 X자 두 줄 (각 위력 {to}%)"},
-        {"key": "hits", "to": 24, "text": "평타 {from} → {to}번"},
-        {"key": "crit", "to": 0.3, "div": 0.01, "text": "치명타 +{from} → +{to}%p"},
-        {"key": "wave", "to": 14, "text": "검기 {from} → {to}칸"}
+        {
+          "key": "cross",
+          "to": 0.75,
+          "base": 0,
+          "div": 0.01,
+          "text": "검기가 X자 두 줄 (각 위력 {to}%)"
+        },
+        {
+          "key": "crit",
+          "to": 0.3,
+          "div": 0.01,
+          "text": "치명타 +{from} → +{to}%p"
+        },
+        {
+          "key": "wave",
+          "to": 14,
+          "text": "검기 {from} → {to}칸"
+        }
       ]
     },
     "leviathan": {
-      "3": [{"key": "radius", "to": 8.5, "text": "소용돌이 {from} → {to}칸"}, {"key": "hits", "to": 7, "text": "휘감기 {from} → {to}번"}, {"key": "crush", "to": 17, "text": "대해일 위력 ×{from} → ×{to}"}],
-      "6": [{"key": "crush", "to": 26, "text": "대해일 위력 ×{from} → ×{to}"}, {"key": "radius", "to": 10, "text": "소용돌이 {from} → {to}칸"}, {"key": "hits", "to": 8, "text": "휘감기 {from} → {to}번"}]
+      "3": [],
+      "6": []
     },
     "colossus": {
-      "3": [{"key": "radius", "to": 8.5, "text": "대지 {from} → {to}칸"}, {"key": "hits", "to": 5, "text": "주먹 {from} → {to}번"}, {"key": "crush", "to": 21, "text": "대지 붕괴 위력 ×{from} → ×{to}"}],
-      "6": [{"key": "crush", "to": 29, "text": "대지 붕괴 위력 ×{from} → ×{to}"}, {"key": "radius", "to": 10, "text": "대지 {from} → {to}칸"}, {"key": "hits", "to": 6, "text": "주먹 {from} → {to}번"}]
+      "3": [],
+      "6": []
     },
     "heavenFist": {
-      "3": [{"key": "radius", "to": 8, "text": "주먹 비 {from} → {to}칸"}, {"key": "hits", "to": 7, "text": "주먹 {from} → {to}번"}, {"key": "crush", "to": 17, "text": "거대한 주먹 위력 ×{from} → ×{to}"}],
-      "6": [{"key": "crush", "to": 26, "text": "거대한 주먹 위력 ×{from} → ×{to}"}, {"key": "radius", "to": 9.5, "text": "주먹 비 {from} → {to}칸"}, {"key": "hits", "to": 8, "text": "주먹 {from} → {to}번"}]
+      "3": [],
+      "6": []
     },
     "beastKing": {
-      "3": [{"key": "radius", "to": 8.5, "text": "사냥터 {from} → {to}칸"}, {"key": "hits", "to": 7, "text": "할퀴기 {from} → {to}번"}, {"key": "crush", "to": 17, "text": "짓밟기 위력 ×{from} → ×{to}"}],
-      "6": [{"key": "crush", "to": 26, "text": "짓밟기 위력 ×{from} → ×{to}"}, {"key": "radius", "to": 10, "text": "사냥터 {from} → {to}칸"}, {"key": "hits", "to": 8, "text": "할퀴기 {from} → {to}번"}]
+      "3": [],
+      "6": []
     },
     "grandEruption": {
-      "3": [{"key": "radius", "to": 8.5, "text": "분화 범위 {from} → {to}칸"}, {"key": "hits", "to": 7, "text": "화산탄 {from} → {to}번"}, {"key": "dot", "to": 1, "text": "분화 뒤 화상 위력 ×{to} (1초마다 4번)", "base": 0}, {"key": "dots", "to": 4, "base": 0}],
-      "6": [{"key": "crush", "to": 22, "text": "대분화 위력 ×{from} → ×{to}"}, {"key": "radius", "to": 10, "text": "분화 범위 {from} → {to}칸"}, {"key": "hits", "to": 8, "text": "화산탄 {from} → {to}번"}]
+      "3": [
+        {
+          "key": "dot",
+          "to": 1,
+          "text": "분화 뒤 화상 위력 ×{to} (1초마다 4번)",
+          "base": 0
+        },
+        {
+          "key": "dots",
+          "to": 4,
+          "base": 0
+        }
+      ],
+      "6": []
     },
     "warChains": {
-      "3": [{"key": "radius", "to": 8.5, "text": "사슬 {from} → {to}칸"}, {"key": "hits", "to": 7, "text": "조이기 {from} → {to}번"}, {"key": "crush", "to": 17, "text": "철퇴 위력 ×{from} → ×{to}"}],
-      "6": [{"key": "crush", "to": 26, "text": "철퇴 위력 ×{from} → ×{to}"}, {"key": "radius", "to": 10, "text": "사슬 {from} → {to}칸"}, {"key": "hits", "to": 8, "text": "조이기 {from} → {to}번"}]
+      "3": [],
+      "6": []
     }
   },
   "transcendFamily": {
@@ -410,14 +952,1986 @@
     "immortaloath": {
       "_note": "이모탈 오스 맹약 0돌 8 → 7초 (rune_set.py) · 3돌 10 → 9초 · 6돌 12 → 11초 (20틱마다 반격 · 회복 — 1초 단위로 10 × 0.889 = 8.9 · 12 × 0.889 = 10.7 에 가까운 수), 3돌 즉시 회복 20 → 18%. 반격이 9번이 되는 3돌은 한 번의 배율 2.5 → 2.37 (총 피해 7번 × 2.5 → 9번 × 2.37 = ×1.22 — 초월 돌파 선 32 · 39 · 50, 사용자 \"기준선에 맞춤\"), 6돌 2.5 (11번 = ×1.57 ≈ 선 ×1.56)",
       "3": [
-        {"key": "ticks", "to": 180, "div": 20, "text": "맹약 {from} → {to}초 (회복 · 반격도 더)"},
-        {"key": "instantHeal", "to": 0.18, "base": 0, "div": 0.01, "text": "쓸 때 최대 체력 {to}% 회복"},
-        {"key": "mult", "to": 2.37, "text": ""}
+        {
+          "key": "ticks",
+          "to": 180,
+          "div": 20,
+          "text": "맹약 {from} → {to}초 (회복 · 반격도 더)"
+        },
+        {
+          "key": "instantHeal",
+          "to": 0.18,
+          "base": 0,
+          "div": 0.01,
+          "text": "쓸 때 최대 체력 {to}% 회복"
+        },
+        {
+          "key": "mult",
+          "to": 2.37,
+          "text": ""
+        }
       ],
       "6": [
-        {"key": "ticks", "to": 220, "div": 20, "text": "맹약 {from} → {to}초"},
-        {"key": "mult", "to": 2.5, "text": ""}
+        {
+          "key": "ticks",
+          "to": 220,
+          "div": 20,
+          "text": "맹약 {from} → {to}초"
+        },
+        {
+          "key": "mult",
+          "to": 2.5,
+          "text": ""
+        }
       ]
+    }
+  },
+  "awaken": {
+    "_doc": "2026-12-28 돌파 다양화 (사용자 \"룬 돌파 한 애들이 너무 똑같은 패턴으로 쎄지고 있다고 생각하는데 이걸 다양하게 쎄지게 하고 싶음\" — 카드: 룬마다 고유 돌파 · 영웅 · 초월 · 한정 · 6돌은 모양이 바뀌는 각성): 룬 효과 (fn) 마다 3돌 특성 · 6돌 각성. theme = 그림 묶음 (서버 AwakenArt), grow = 단계의 피해 값 배수 (예전 범위 · 타수 · 마무리 강화를 갈음 — 그 단계 총 피해는 예전 그대로), mods = 모듈 (share = 그 단계 총 피해 중 모듈 몫 — 본 피해에서 덜어 모듈이 넣음, 0 = 돌파 보상 유틸). 한정 룬 6돌은 예전 전용 연출 (extra finale) 그대로",
+    "titanSmash": {
+      "theme": "giant",
+      "3": {
+        "name": "땅울림",
+        "text": "맞은 적 둔화 III 2초",
+        "mods": [
+          {
+            "type": "slow",
+            "at": "hit",
+            "ticks": 40,
+            "amp": 2
+          }
+        ]
+      },
+      "6": {
+        "name": "거신의 망치",
+        "text": "착지 뒤 하늘에서 거신의 망치가 떨어짐",
+        "mods": [
+          {
+            "type": "giant",
+            "share": 0.1,
+            "at": "end",
+            "delay": 6,
+            "look": "hammer",
+            "size": 7,
+            "radius": 5
+          }
+        ]
+      }
+    },
+    "javelin": {
+      "theme": "lance",
+      "3": {
+        "name": "빛의 파편",
+        "text": "꽂힌 창빛이 둘레 적 둘에게 튐",
+        "mods": [
+          {
+            "type": "chain",
+            "at": "hit",
+            "count": 2,
+            "range": 5,
+            "pct": 0.35
+          }
+        ]
+      },
+      "6": {
+        "name": "창의 비",
+        "text": "꽂힌 자리에 빛의 창 다섯이 쏟아짐",
+        "mods": [
+          {
+            "type": "rain",
+            "share": 0.1,
+            "at": "first",
+            "delay": 8,
+            "count": 5,
+            "radius": 3.5,
+            "every": 3,
+            "look": "spear",
+            "splash": 2.2
+          }
+        ]
+      }
+    },
+    "shadowFlurry": {
+      "theme": "shadow",
+      "3": {
+        "name": "그림자 걸음",
+        "text": "쓴 뒤 3초 동안 빨라짐",
+        "mods": [
+          {
+            "type": "haste",
+            "at": "cast",
+            "ticks": 60,
+            "amp": 1
+          }
+        ]
+      },
+      "6": {
+        "name": "그림자 분신",
+        "text": "분신 둘이 양옆에서 함께 X 베기",
+        "mods": [
+          {
+            "type": "clone",
+            "share": 0.1,
+            "at": "first",
+            "delay": 6,
+            "count": 2
+          }
+        ]
+      }
+    },
+    "blizzard": {
+      "theme": "frost",
+      "3": {
+        "name": "얼음 조각",
+        "text": "맞은 적 둘레 적에게 얼음 조각이 튐",
+        "mods": [
+          {
+            "type": "shatter",
+            "at": "hit",
+            "radius": 3,
+            "pct": 0.3
+          }
+        ]
+      },
+      "6": {
+        "name": "빙하 낙하",
+        "text": "눈보라 끝에 얼음 창 여섯이 쏟아짐",
+        "mods": [
+          {
+            "type": "rain",
+            "share": 0.1,
+            "at": "end",
+            "delay": 4,
+            "count": 6,
+            "radius": 4.5,
+            "every": 3,
+            "look": "icelance",
+            "splash": 2.4
+          }
+        ]
+      }
+    },
+    "summonSpirits": {
+      "theme": "bear",
+      "3": {
+        "name": "바위 갑옷",
+        "text": "쓸 때 보호막 (최대 체력 6%) 5초",
+        "mods": [
+          {
+            "type": "guard",
+            "at": "cast",
+            "pct": 0.06,
+            "ticks": 100
+          }
+        ]
+      },
+      "6": {
+        "name": "대지의 가시밭",
+        "text": "끝에 둘레 적 모두의 발밑에서 바위 가시",
+        "mods": [
+          {
+            "type": "pillars",
+            "share": 0.1,
+            "at": "end",
+            "delay": 4,
+            "radius": 6,
+            "look": "spike"
+          }
+        ]
+      }
+    },
+    "bulwark": {
+      "theme": "ward",
+      "3": {
+        "name": "수호의 문장",
+        "text": "안의 아군에게 보호막 (최대 체력 5%)",
+        "mods": [
+          {
+            "type": "guard",
+            "at": "cast",
+            "pct": 0.05,
+            "ticks": 100,
+            "allies": 6
+          }
+        ]
+      },
+      "6": {
+        "name": "성채의 방패",
+        "text": "끝에 거대한 방패가 내리찍음",
+        "mods": [
+          {
+            "type": "giant",
+            "share": 0.1,
+            "at": "end",
+            "delay": 2,
+            "look": "aegis",
+            "size": 6,
+            "radius": 5,
+            "on": "self"
+          }
+        ]
+      }
+    },
+    "mortalStrike": {
+      "theme": "exec",
+      "3": {
+        "name": "피의 대가",
+        "text": "준 피해의 3% 만큼 회복",
+        "mods": [
+          {
+            "type": "leech",
+            "at": "hit",
+            "pct": 0.03
+          }
+        ]
+      },
+      "6": {
+        "name": "처형의 X",
+        "text": "상처가 터진 자리에 거대한 X 베기",
+        "mods": [
+          {
+            "type": "cross",
+            "share": 0.1,
+            "at": "first",
+            "delay": 10,
+            "count": 1,
+            "size": 6,
+            "radius": 3
+          }
+        ]
+      }
+    },
+    "valkyrieSong": {
+      "theme": "lance",
+      "3": {
+        "name": "전장의 함성",
+        "text": "둘레 아군 5초 동안 빨라짐",
+        "mods": [
+          {
+            "type": "haste",
+            "at": "cast",
+            "ticks": 100,
+            "amp": 1,
+            "allies": 8
+          }
+        ]
+      },
+      "6": {
+        "name": "발키리 강림",
+        "text": "발키리의 창이 꽂히며 아군 보호막 8%",
+        "mods": [
+          {
+            "type": "giant",
+            "at": "cast",
+            "delay": 6,
+            "look": "spear",
+            "size": 6,
+            "radius": 0,
+            "on": "self"
+          },
+          {
+            "type": "guard",
+            "at": "cast",
+            "pct": 0.08,
+            "ticks": 200,
+            "allies": 8
+          }
+        ]
+      }
+    },
+    "stormCloud": {
+      "theme": "volt",
+      "3": {
+        "name": "연쇄 번개",
+        "text": "벼락이 둘레 적 하나에게 튐",
+        "mods": [
+          {
+            "type": "chain",
+            "at": "hit",
+            "count": 1,
+            "range": 5,
+            "pct": 0.4
+          }
+        ]
+      },
+      "6": {
+        "name": "뇌정",
+        "text": "끝에 하늘을 가르는 거대한 벼락",
+        "mods": [
+          {
+            "type": "sky",
+            "share": 0.1,
+            "at": "end",
+            "delay": 4,
+            "look": "judge",
+            "radius": 5
+          }
+        ]
+      }
+    },
+    "tidalSweep": {
+      "theme": "water",
+      "3": {
+        "name": "물살",
+        "text": "맞은 적을 파도 쪽으로 끌어당김",
+        "mods": [
+          {
+            "type": "pull",
+            "at": "hit",
+            "power": 0.6
+          }
+        ]
+      },
+      "6": {
+        "name": "대소용돌이",
+        "text": "끝에 소용돌이가 적을 빨아들여 터짐",
+        "mods": [
+          {
+            "type": "vortex",
+            "share": 0.1,
+            "at": "end",
+            "delay": 2,
+            "radius": 6,
+            "ticks": 30,
+            "look": "vortex"
+          }
+        ]
+      }
+    },
+    "mendRain": {
+      "theme": "water",
+      "3": {
+        "name": "맑은 빗물",
+        "text": "둘레 아군 재생 5초",
+        "mods": [
+          {
+            "type": "regen",
+            "at": "cast",
+            "ticks": 100,
+            "amp": 0,
+            "allies": 6
+          }
+        ]
+      },
+      "6": {
+        "name": "생명의 연꽃",
+        "text": "끝에 연꽃이 피어 아군 회복 (최대 체력 8%)",
+        "mods": [
+          {
+            "type": "heal",
+            "at": "end",
+            "pct": 0.08,
+            "allies": 7,
+            "look": "lotus"
+          }
+        ]
+      }
+    },
+    "tripleCut": {
+      "theme": "steel",
+      "3": {
+        "name": "질풍 베기",
+        "text": "쓴 뒤 2초 동안 빨라짐",
+        "mods": [
+          {
+            "type": "haste",
+            "at": "cast",
+            "ticks": 40,
+            "amp": 1
+          }
+        ]
+      },
+      "6": {
+        "name": "사단베기",
+        "text": "마지막에 거대한 검기가 앞으로 날아감",
+        "mods": [
+          {
+            "type": "wave",
+            "share": 0.1,
+            "at": "end",
+            "delay": 2,
+            "length": 12,
+            "width": 3,
+            "speed": 30,
+            "look": "slash"
+          }
+        ]
+      }
+    },
+    "snipe": {
+      "theme": "gale",
+      "3": {
+        "name": "다리 저격",
+        "text": "맞은 적 둔화 II 3초",
+        "mods": [
+          {
+            "type": "slow",
+            "at": "hit",
+            "ticks": 60,
+            "amp": 1
+          }
+        ]
+      },
+      "6": {
+        "name": "매의 일격",
+        "text": "맞은 적에게 빛의 매가 내리꽂힘",
+        "mods": [
+          {
+            "type": "giant",
+            "share": 0.1,
+            "at": "first",
+            "delay": 6,
+            "look": "falcon",
+            "size": 4,
+            "radius": 3
+          }
+        ]
+      }
+    },
+    "execute": {
+      "theme": "exec",
+      "3": {
+        "name": "처형인의 위압",
+        "text": "맞은 적 기절 1초",
+        "mods": [
+          {
+            "type": "stun",
+            "at": "hit",
+            "ticks": 20
+          }
+        ]
+      },
+      "6": {
+        "name": "단죄의 도끼",
+        "text": "맞은 적에게 거대한 도끼가 떨어짐",
+        "mods": [
+          {
+            "type": "giant",
+            "share": 0.1,
+            "at": "first",
+            "delay": 8,
+            "look": "axe",
+            "size": 6,
+            "radius": 3
+          }
+        ]
+      }
+    },
+    "bladeStorm": {
+      "theme": "gale",
+      "3": {
+        "name": "질풍",
+        "text": "쓴 뒤 3초 동안 크게 빨라짐",
+        "mods": [
+          {
+            "type": "haste",
+            "at": "cast",
+            "ticks": 60,
+            "amp": 2
+          }
+        ]
+      },
+      "6": {
+        "name": "폭풍의 눈",
+        "text": "3초 동안 회오리 셋이 둘레를 돎",
+        "mods": [
+          {
+            "type": "orbit",
+            "share": 0.1,
+            "at": "cast",
+            "delay": 4,
+            "count": 3,
+            "ticks": 60,
+            "radius": 3.5,
+            "every": 10,
+            "look": "twister"
+          }
+        ]
+      }
+    },
+    "divineSmite": {
+      "theme": "holy",
+      "3": {
+        "name": "심판",
+        "text": "맞은 적 기절 0.75초",
+        "mods": [
+          {
+            "type": "stun",
+            "at": "hit",
+            "ticks": 15
+          }
+        ]
+      },
+      "6": {
+        "name": "빛의 십자",
+        "text": "착지한 자리에서 네 갈래로 빛기둥",
+        "mods": [
+          {
+            "type": "line",
+            "share": 0.1,
+            "at": "first",
+            "delay": 4,
+            "dirs": 4,
+            "length": 7,
+            "count": 4,
+            "every": 2,
+            "look": "pillar"
+          }
+        ]
+      }
+    },
+    "thundercloud": {
+      "theme": "thunder",
+      "3": {
+        "name": "감전",
+        "text": "맞은 적 잠깐 기절 (0.3초)",
+        "mods": [
+          {
+            "type": "stun",
+            "at": "hit",
+            "ticks": 6
+          }
+        ]
+      },
+      "6": {
+        "name": "번개 고리",
+        "text": "끝에 번개 고리가 세 겹 퍼짐",
+        "mods": [
+          {
+            "type": "nova",
+            "share": 0.1,
+            "at": "end",
+            "delay": 2,
+            "waves": 3,
+            "radius": 6,
+            "every": 5
+          }
+        ]
+      }
+    },
+    "orbitBlades": {
+      "theme": "rune",
+      "3": {
+        "name": "결계",
+        "text": "쓸 때 보호막 (최대 체력 5%) 4초",
+        "mods": [
+          {
+            "type": "guard",
+            "at": "cast",
+            "pct": 0.05,
+            "ticks": 80
+          }
+        ]
+      },
+      "6": {
+        "name": "검의 비",
+        "text": "끝에 네 검이 솟았다가 적에게 꽂힘",
+        "mods": [
+          {
+            "type": "rain",
+            "share": 0.1,
+            "at": "end",
+            "delay": 2,
+            "count": 4,
+            "radius": 4,
+            "every": 4,
+            "look": "sword",
+            "splash": 2.4,
+            "on": "self"
+          }
+        ]
+      }
+    },
+    "triElement": {
+      "theme": "element",
+      "3": {
+        "name": "원소 공명",
+        "text": "맞은 원소가 둘레 적 하나에게 튐",
+        "mods": [
+          {
+            "type": "chain",
+            "at": "hit",
+            "count": 1,
+            "range": 5,
+            "pct": 0.4
+          }
+        ]
+      },
+      "6": {
+        "name": "삼원소 기둥",
+        "text": "불 · 얼음 · 번개 기둥이 솟아 터짐",
+        "mods": [
+          {
+            "type": "pillars",
+            "share": 0.1,
+            "at": "end",
+            "delay": 4,
+            "radius": 3,
+            "pattern": "tri"
+          }
+        ]
+      }
+    },
+    "gravityReverse": {
+      "theme": "tyrant",
+      "3": {
+        "name": "중력 족쇄",
+        "text": "맞은 적 1.5초 묶음",
+        "mods": [
+          {
+            "type": "root",
+            "at": "hit",
+            "ticks": 30
+          }
+        ]
+      },
+      "6": {
+        "name": "중력 붕괴",
+        "text": "끝에 작은 블랙홀이 빨아들여 터짐",
+        "mods": [
+          {
+            "type": "vortex",
+            "share": 0.1,
+            "at": "end",
+            "delay": 2,
+            "radius": 5,
+            "ticks": 24,
+            "look": "galaxy"
+          }
+        ]
+      }
+    },
+    "bloodBrand": {
+      "theme": "blood",
+      "3": {
+        "name": "피의 갈증",
+        "text": "준 피해의 3% 만큼 회복",
+        "mods": [
+          {
+            "type": "leech",
+            "at": "hit",
+            "pct": 0.03
+          }
+        ]
+      },
+      "6": {
+        "name": "핏빛 초승달",
+        "text": "거대한 핏빛 초승달이 앞으로 날아감",
+        "mods": [
+          {
+            "type": "wave",
+            "share": 0.1,
+            "at": "first",
+            "delay": 6,
+            "length": 12,
+            "width": 4,
+            "speed": 24,
+            "look": "moon"
+          }
+        ]
+      }
+    },
+    "tidalWave": {
+      "theme": "water",
+      "3": {
+        "name": "물보라",
+        "text": "맞은 적 둔화 II 2초",
+        "mods": [
+          {
+            "type": "slow",
+            "at": "hit",
+            "ticks": 40,
+            "amp": 1
+          }
+        ]
+      },
+      "6": {
+        "name": "간헐천",
+        "text": "앞으로 물기둥 다섯이 차례로 솟음",
+        "mods": [
+          {
+            "type": "line",
+            "share": 0.1,
+            "at": "cast",
+            "delay": 12,
+            "dirs": 1,
+            "length": 12,
+            "count": 5,
+            "every": 3,
+            "look": "geyser"
+          }
+        ]
+      }
+    },
+    "golemSummon": {
+      "theme": "bear",
+      "3": {
+        "name": "돌가죽",
+        "text": "쓸 때 보호막 (최대 체력 6%) 5초",
+        "mods": [
+          {
+            "type": "guard",
+            "at": "cast",
+            "pct": 0.06,
+            "ticks": 100
+          }
+        ]
+      },
+      "6": {
+        "name": "골렘의 포효",
+        "text": "끝에 땅의 충격파가 두 겹 퍼짐",
+        "mods": [
+          {
+            "type": "nova",
+            "share": 0.1,
+            "at": "end",
+            "delay": 2,
+            "waves": 2,
+            "radius": 5,
+            "every": 6
+          }
+        ]
+      }
+    },
+    "hundredFists": {
+      "theme": "gold",
+      "3": {
+        "name": "기의 흐름",
+        "text": "쓴 뒤 3초 동안 빨라짐",
+        "mods": [
+          {
+            "type": "haste",
+            "at": "cast",
+            "ticks": 60,
+            "amp": 1
+          }
+        ]
+      },
+      "6": {
+        "name": "백열 폭풍",
+        "text": "끝에 기의 고리가 세 겹 퍼짐",
+        "mods": [
+          {
+            "type": "nova",
+            "share": 0.1,
+            "at": "end",
+            "delay": 2,
+            "waves": 3,
+            "radius": 5,
+            "every": 4
+          }
+        ]
+      }
+    },
+    "wolfPack": {
+      "theme": "rage",
+      "3": {
+        "name": "무리의 울음",
+        "text": "맞은 적 기절 0.5초",
+        "mods": [
+          {
+            "type": "stun",
+            "at": "hit",
+            "ticks": 10
+          }
+        ]
+      },
+      "6": {
+        "name": "달의 늑대",
+        "text": "거대한 영혼 늑대가 덮침",
+        "mods": [
+          {
+            "type": "giant",
+            "share": 0.1,
+            "at": "end",
+            "delay": 2,
+            "look": "wolf",
+            "size": 5,
+            "radius": 3.5
+          }
+        ]
+      }
+    },
+    "magmaField": {
+      "theme": "dragon",
+      "3": {
+        "name": "녹은 땅",
+        "text": "맞은 적 둔화 III 2초",
+        "mods": [
+          {
+            "type": "slow",
+            "at": "hit",
+            "ticks": 40,
+            "amp": 2
+          }
+        ]
+      },
+      "6": {
+        "name": "화산탄",
+        "text": "용암 땅 위로 화산탄 다섯이 쏟아짐",
+        "mods": [
+          {
+            "type": "rain",
+            "share": 0.1,
+            "at": "end",
+            "delay": 2,
+            "count": 5,
+            "radius": 4.5,
+            "every": 4,
+            "look": "comet",
+            "splash": 2.4
+          }
+        ]
+      }
+    },
+    "arenaDomain": {
+      "theme": "ward",
+      "3": {
+        "name": "투기장의 함성",
+        "text": "쓸 때 보호막 (최대 체력 5%) 4초",
+        "mods": [
+          {
+            "type": "guard",
+            "at": "cast",
+            "pct": 0.05,
+            "ticks": 80
+          }
+        ]
+      },
+      "6": {
+        "name": "검투사의 심판",
+        "text": "끝에 거대한 검이 투기장 가운데 꽂힘",
+        "mods": [
+          {
+            "type": "giant",
+            "share": 0.1,
+            "at": "end",
+            "delay": 2,
+            "look": "sword",
+            "size": 7,
+            "radius": 6,
+            "on": "self"
+          }
+        ]
+      }
+    },
+    "warGod": {
+      "theme": "rage",
+      "3": {
+        "name": "투지",
+        "text": "쓸 때 나쁜 효과를 모두 씻음",
+        "mods": [
+          {
+            "type": "cleanse",
+            "at": "cast"
+          }
+        ]
+      },
+      "6": {
+        "name": "투신 현현",
+        "text": "등 뒤에 투신이 나타나 둘레를 밀쳐냄",
+        "mods": [
+          {
+            "type": "nova",
+            "at": "cast",
+            "delay": 4,
+            "waves": 1,
+            "radius": 5,
+            "knock": 1.2,
+            "stun": 10,
+            "look": "aura",
+            "on": "self"
+          }
+        ]
+      }
+    },
+    "bloodBlade": {
+      "theme": "blood",
+      "3": {
+        "name": "피의 서약",
+        "text": "쓴 뒤 3초 동안 빨라짐",
+        "mods": [
+          {
+            "type": "haste",
+            "at": "cast",
+            "ticks": 60,
+            "amp": 1
+          }
+        ]
+      },
+      "6": {
+        "name": "혈검 결계",
+        "text": "핏빛 검 셋이 6초 동안 둘레를 돎",
+        "mods": [
+          {
+            "type": "orbit",
+            "share": 0.1,
+            "at": "cast",
+            "delay": 4,
+            "count": 3,
+            "ticks": 120,
+            "radius": 2.6,
+            "every": 20,
+            "look": "sword"
+          }
+        ]
+      }
+    },
+    "heavenFall": {
+      "theme": "lance",
+      "grow": {
+        "3": 1.21875,
+        "6": 1.56
+      },
+      "3": {
+        "name": "잔향",
+        "text": "꽂힌 자리에 검빛 잔상이 한 번 더 벰",
+        "mods": [
+          {
+            "type": "after",
+            "share": 0.1,
+            "at": "hit",
+            "wait": 8,
+            "look": "xslash"
+          }
+        ]
+      },
+      "6": {
+        "name": "천검우",
+        "text": "큰 검 뒤로 작은 검 여섯이 쏟아짐",
+        "mods": [
+          {
+            "type": "rain",
+            "share": 0.2,
+            "at": "first",
+            "delay": 6,
+            "count": 6,
+            "radius": 5,
+            "every": 3,
+            "look": "sword",
+            "splash": 2.6
+          }
+        ]
+      }
+    },
+    "rageSlam": {
+      "theme": "blood",
+      "grow": {
+        "3": 1.21875,
+        "6": 1.5625
+      },
+      "3": {
+        "name": "피의 광기",
+        "text": "준 피해의 3% 만큼 회복",
+        "mods": [
+          {
+            "type": "leech",
+            "at": "hit",
+            "pct": 0.03
+          }
+        ]
+      },
+      "6": {
+        "name": "학살의 회전",
+        "text": "3초 동안 핏빛 도끼 둘이 둘레를 돎",
+        "mods": [
+          {
+            "type": "orbit",
+            "share": 0.2,
+            "at": "first",
+            "delay": 4,
+            "count": 2,
+            "ticks": 60,
+            "radius": 3.5,
+            "every": 10,
+            "look": "axe"
+          }
+        ]
+      }
+    },
+    "moonAssassin": {
+      "theme": "shadow",
+      "grow": {
+        "3": 1.21875,
+        "6": 1.5625
+      },
+      "3": {
+        "name": "월광 낙인",
+        "text": "맞은 적에게 달빛 낙인 — 1.5초 뒤 터짐",
+        "mods": [
+          {
+            "type": "brand",
+            "share": 0.1,
+            "at": "hit",
+            "wait": 30,
+            "look": "moon"
+          }
+        ]
+      },
+      "6": {
+        "name": "초승달 난무",
+        "text": "초승달 둘이 X 자로 두 번 벰",
+        "mods": [
+          {
+            "type": "cross",
+            "share": 0.2,
+            "at": "first",
+            "delay": 10,
+            "count": 2,
+            "size": 6,
+            "radius": 3
+          }
+        ]
+      }
+    },
+    "meteor": {
+      "theme": "dragon",
+      "grow": {
+        "3": 1.21875,
+        "6": 1.5625
+      },
+      "3": {
+        "name": "잔불",
+        "text": "맞은 적이 3초 동안 불탐",
+        "mods": [
+          {
+            "type": "dot",
+            "share": 0.1,
+            "at": "hit",
+            "look": "burn",
+            "n": 3,
+            "every": 20
+          }
+        ]
+      },
+      "6": {
+        "name": "유성우",
+        "text": "큰 운석 뒤로 작은 운석 여섯이 쏟아짐",
+        "mods": [
+          {
+            "type": "rain",
+            "share": 0.2,
+            "at": "first",
+            "delay": 6,
+            "count": 6,
+            "radius": 5,
+            "every": 4,
+            "look": "comet",
+            "splash": 2.6
+          }
+        ]
+      }
+    },
+    "spiritKing": {
+      "theme": "element",
+      "grow": {
+        "3": 1.21875,
+        "6": 1.5625
+      },
+      "3": {
+        "name": "정령의 가호",
+        "text": "쓸 때 보호막 (최대 체력 6%) 5초",
+        "mods": [
+          {
+            "type": "guard",
+            "at": "cast",
+            "pct": 0.06,
+            "ticks": 100
+          }
+        ]
+      },
+      "6": {
+        "name": "사원소 기둥",
+        "text": "네 원소의 기둥이 솟아 한데 터짐",
+        "mods": [
+          {
+            "type": "pillars",
+            "share": 0.2,
+            "at": "end",
+            "delay": 4,
+            "radius": 3.5,
+            "pattern": "quad"
+          }
+        ]
+      }
+    },
+    "undyingPact": {
+      "theme": "soul",
+      "3": {
+        "name": "불굴",
+        "text": "쓸 때 나쁜 효과를 모두 씻음",
+        "mods": [
+          {
+            "type": "cleanse",
+            "at": "cast"
+          }
+        ]
+      },
+      "6": {
+        "name": "망령 군단",
+        "text": "망령 셋이 맹약 동안 둘레를 돎",
+        "mods": [
+          {
+            "type": "orbit",
+            "share": 0.2,
+            "at": "cast",
+            "delay": 6,
+            "count": 3,
+            "ticks": 120,
+            "radius": 3,
+            "every": 20,
+            "look": "soul"
+          }
+        ]
+      }
+    },
+    "grandCross": {
+      "theme": "holy",
+      "grow": {
+        "3": 1.21875,
+        "6": 1.5625
+      },
+      "3": {
+        "name": "성흔",
+        "text": "맞은 적에게 성흔 — 1.2초 뒤 터짐",
+        "mods": [
+          {
+            "type": "brand",
+            "share": 0.1,
+            "at": "hit",
+            "wait": 24,
+            "look": "stigma"
+          }
+        ]
+      },
+      "6": {
+        "name": "천상의 십자가",
+        "text": "하늘에서 거대한 빛의 십자가가 내리꽂힘",
+        "mods": [
+          {
+            "type": "giant",
+            "share": 0.2,
+            "at": "first",
+            "delay": 8,
+            "look": "cross",
+            "size": 8,
+            "radius": 5
+          }
+        ]
+      }
+    },
+    "edenBloom": {
+      "theme": "petal",
+      "3": {
+        "name": "꽃가루",
+        "text": "꽃밭의 아군 5초 동안 빨라짐",
+        "mods": [
+          {
+            "type": "haste",
+            "at": "cast",
+            "ticks": 100,
+            "amp": 0,
+            "allies": 10
+          }
+        ]
+      },
+      "6": {
+        "name": "낙원의 개화",
+        "text": "꽃비가 내리며 아군 보호막 (최대 체력 6%)",
+        "mods": [
+          {
+            "type": "guard",
+            "at": "cast",
+            "pct": 0.06,
+            "ticks": 200,
+            "allies": 10
+          }
+        ]
+      }
+    },
+    "heavenBow": {
+      "theme": "lance",
+      "grow": {
+        "3": 1.21875,
+        "6": 1.5625
+      },
+      "3": {
+        "name": "표적",
+        "text": "맞은 적 둔화 II 2초",
+        "mods": [
+          {
+            "type": "slow",
+            "at": "hit",
+            "ticks": 40,
+            "amp": 1
+          }
+        ]
+      },
+      "6": {
+        "name": "쌍둥이 활",
+        "text": "둘째 활이 빛의 화살 여덟을 더 쏟음",
+        "mods": [
+          {
+            "type": "rain",
+            "share": 0.2,
+            "at": "end",
+            "delay": 2,
+            "count": 8,
+            "radius": 6,
+            "every": 3,
+            "look": "arrow",
+            "splash": 2.2
+          }
+        ]
+      }
+    },
+    "heavenSplit": {
+      "theme": "steel",
+      "grow": {
+        "6": 1.25
+      },
+      "3": {
+        "name": "검압",
+        "text": "맞은 적이 솟구침",
+        "mods": [
+          {
+            "type": "lift",
+            "at": "hit",
+            "power": 0.6
+          }
+        ]
+      },
+      "6": {
+        "name": "천지양단",
+        "text": "검기가 지난 자리에 거대한 X 베기",
+        "mods": [
+          {
+            "type": "cross",
+            "share": 0.15,
+            "at": "first",
+            "delay": 8,
+            "count": 1,
+            "size": 8,
+            "radius": 3.5
+          }
+        ]
+      }
+    },
+    "skyBow": {
+      "theme": "gale",
+      "3": {
+        "name": "꿰뚫는 화살",
+        "text": "화살이 둘레 적 하나에게 튐",
+        "mods": [
+          {
+            "type": "chain",
+            "at": "hit",
+            "count": 1,
+            "range": 5,
+            "pct": 0.35
+          }
+        ]
+      },
+      "6": {
+        "name": "별똥 화살",
+        "text": "거대한 빛의 화살이 하늘에서 떨어짐",
+        "mods": [
+          {
+            "type": "giant",
+            "share": 0.1,
+            "at": "end",
+            "delay": 2,
+            "look": "arrow",
+            "size": 6,
+            "radius": 3.5
+          }
+        ]
+      }
+    },
+    "berserker": {
+      "theme": "rage",
+      "grow": {
+        "3": 1.219512195122,
+        "6": 1.563477173233
+      },
+      "3": {
+        "name": "광기의 포효",
+        "text": "맞은 적 기절 0.5초",
+        "mods": [
+          {
+            "type": "stun",
+            "at": "hit",
+            "ticks": 10
+          }
+        ]
+      },
+      "6": {
+        "name": "피의 회오리",
+        "text": "광폭화 동안 발밑에 피의 회오리",
+        "mods": [
+          {
+            "type": "field",
+            "share": 0.2,
+            "at": "cast",
+            "delay": 4,
+            "radius": 4.5,
+            "ticks": 100,
+            "every": 20,
+            "look": "twister",
+            "follow": true
+          }
+        ]
+      }
+    },
+    "shadowless": {
+      "theme": "shadow",
+      "grow": {
+        "6": 1.25
+      },
+      "3": {
+        "name": "그림자 걸음",
+        "text": "쓴 뒤 3초 동안 빨라짐",
+        "mods": [
+          {
+            "type": "haste",
+            "at": "cast",
+            "ticks": 60,
+            "amp": 1
+          }
+        ]
+      },
+      "6": {
+        "name": "무영천참",
+        "text": "칼자국이 터진 뒤 거대한 X 베기",
+        "mods": [
+          {
+            "type": "cross",
+            "share": 0.15,
+            "at": "end",
+            "delay": 4,
+            "count": 1,
+            "size": 9,
+            "radius": 4
+          }
+        ]
+      }
+    },
+    "archangel": {
+      "theme": "holy",
+      "3": {
+        "name": "빛의 낙인",
+        "text": "맞은 적에게 빛의 낙인 — 1초 뒤 터짐",
+        "mods": [
+          {
+            "type": "brand",
+            "share": 0.1,
+            "at": "hit",
+            "wait": 20,
+            "look": "stigma"
+          }
+        ]
+      },
+      "6": {
+        "name": "대천사의 심판",
+        "text": "빛의 창 여섯이 적에게 쏟아짐",
+        "mods": [
+          {
+            "type": "rain",
+            "share": 0.2,
+            "at": "first",
+            "delay": 10,
+            "count": 6,
+            "radius": 6,
+            "every": 4,
+            "look": "spear",
+            "splash": 2.4,
+            "on": "self"
+          }
+        ]
+      }
+    },
+    "thunderSpear": {
+      "theme": "thunder",
+      "3": {
+        "name": "뇌전 연쇄",
+        "text": ""
+      },
+      "6": {
+        "name": "쌍뇌창",
+        "text": ""
+      }
+    },
+    "spellbladeRelease": {
+      "theme": "rune",
+      "grow": {
+        "6": 1.25
+      },
+      "3": {
+        "name": "마력 약화",
+        "text": "맞은 적 둔화 II 2초",
+        "mods": [
+          {
+            "type": "slow",
+            "at": "hit",
+            "ticks": 40,
+            "amp": 1
+          }
+        ]
+      },
+      "6": {
+        "name": "아홉 룬의 검",
+        "text": "룬 아홉이 돌고 룬의 기둥이 내리꽂힘",
+        "mods": [
+          {
+            "type": "sky",
+            "share": 0.15,
+            "at": "end",
+            "delay": 2,
+            "look": "rune",
+            "radius": 4.5
+          }
+        ]
+      }
+    },
+    "elementRelease": {
+      "theme": "element",
+      "grow": {
+        "6": 1.25
+      },
+      "3": {
+        "name": "원소 반응",
+        "text": ""
+      },
+      "6": {
+        "name": "원소 폭풍",
+        "text": "세 원소의 고리가 차례로 퍼짐",
+        "mods": [
+          {
+            "type": "nova",
+            "share": 0.15,
+            "at": "end",
+            "delay": 2,
+            "waves": 3,
+            "radius": 6,
+            "every": 5,
+            "look": "element3"
+          }
+        ]
+      }
+    },
+    "blackHole": {
+      "theme": "tyrant",
+      "grow": {
+        "6": 1.375
+      },
+      "3": {
+        "name": "사건의 지평선",
+        "text": ""
+      },
+      "6": {
+        "name": "초신성",
+        "text": "붕괴한 뒤 초신성이 두 겹 터짐",
+        "mods": [
+          {
+            "type": "nova",
+            "share": 0.2,
+            "at": "end",
+            "delay": 2,
+            "waves": 2,
+            "radius": 8,
+            "every": 6,
+            "look": "galaxy"
+          }
+        ]
+      }
+    },
+    "crimsonMoon": {
+      "theme": "blood",
+      "grow": {
+        "3": 1.09375,
+        "6": 1.4375
+      },
+      "3": {
+        "name": "출혈",
+        "text": ""
+      },
+      "6": {
+        "name": "쌍월",
+        "text": "둘째 핏빛 달이 떨어짐",
+        "mods": [
+          {
+            "type": "giant",
+            "share": 0.2,
+            "at": "end",
+            "delay": 2,
+            "look": "moon",
+            "size": 7,
+            "radius": 5
+          }
+        ]
+      }
+    },
+    "leviathan": {
+      "theme": "water",
+      "grow": {
+        "3": 1.1875,
+        "6": 1.5625
+      },
+      "3": {
+        "name": "해류",
+        "text": "맞은 적을 가운데로 끌어당김",
+        "mods": [
+          {
+            "type": "pull",
+            "at": "hit",
+            "power": 0.5
+          }
+        ]
+      },
+      "6": {
+        "name": "대해수",
+        "text": "둘레 적 모두의 발밑에서 물기둥이 솟음",
+        "mods": [
+          {
+            "type": "pillars",
+            "share": 0.2,
+            "at": "end",
+            "delay": 2,
+            "radius": 7,
+            "look": "geyser"
+          }
+        ]
+      }
+    },
+    "colossus": {
+      "theme": "bear",
+      "grow": {
+        "3": 1.203125,
+        "6": 1.5625
+      },
+      "3": {
+        "name": "대지 진동",
+        "text": "맞은 적이 솟구침",
+        "mods": [
+          {
+            "type": "lift",
+            "at": "hit",
+            "power": 0.6
+          }
+        ]
+      },
+      "6": {
+        "name": "대지 붕괴",
+        "text": "네 갈래로 땅이 갈라지며 가시가 솟음",
+        "mods": [
+          {
+            "type": "line",
+            "share": 0.2,
+            "at": "end",
+            "delay": 2,
+            "dirs": 4,
+            "length": 8,
+            "count": 4,
+            "every": 2,
+            "look": "spike"
+          }
+        ]
+      }
+    },
+    "heavenFist": {
+      "theme": "gold",
+      "grow": {
+        "3": 1.1875,
+        "6": 1.5625
+      },
+      "3": {
+        "name": "기공 폭발",
+        "text": "맞은 적에게 기가 맺힘 — 1초 뒤 터짐",
+        "mods": [
+          {
+            "type": "brand",
+            "share": 0.1,
+            "at": "hit",
+            "wait": 20,
+            "look": "ring"
+          }
+        ]
+      },
+      "6": {
+        "name": "천수",
+        "text": "하늘에서 거대한 손바닥이 내리찍음",
+        "mods": [
+          {
+            "type": "giant",
+            "share": 0.2,
+            "at": "end",
+            "delay": 2,
+            "look": "palm",
+            "size": 9,
+            "radius": 5
+          }
+        ]
+      }
+    },
+    "beastKing": {
+      "theme": "grove",
+      "grow": {
+        "3": 1.1875,
+        "6": 1.5625
+      },
+      "3": {
+        "name": "사냥감의 피",
+        "text": "맞은 적 출혈 3초",
+        "mods": [
+          {
+            "type": "dot",
+            "share": 0.1,
+            "at": "hit",
+            "look": "bleed",
+            "n": 3,
+            "every": 20
+          }
+        ]
+      },
+      "6": {
+        "name": "야수의 군림",
+        "text": "영혼 늑대 무리가 앞으로 내달림",
+        "mods": [
+          {
+            "type": "line",
+            "share": 0.2,
+            "at": "end",
+            "delay": 2,
+            "dirs": 1,
+            "length": 12,
+            "count": 4,
+            "every": 3,
+            "look": "wolf",
+            "on": "self"
+          }
+        ]
+      }
+    },
+    "grandEruption": {
+      "theme": "dragon",
+      "grow": {
+        "3": 1.09375,
+        "6": 1.4375
+      },
+      "3": {
+        "name": "화상",
+        "text": ""
+      },
+      "6": {
+        "name": "화산 고리",
+        "text": "불기둥 여덟이 고리로 솟아 한데 터짐",
+        "mods": [
+          {
+            "type": "pillars",
+            "share": 0.2,
+            "at": "end",
+            "delay": 2,
+            "radius": 5,
+            "pattern": "ring",
+            "count": 8
+          }
+        ]
+      }
+    },
+    "warChains": {
+      "theme": "ward",
+      "grow": {
+        "3": 1.1875,
+        "6": 1.5625
+      },
+      "3": {
+        "name": "끌어당기는 사슬",
+        "text": "맞은 적을 가운데로 끌어당김",
+        "mods": [
+          {
+            "type": "pull",
+            "at": "hit",
+            "power": 0.7
+          }
+        ]
+      },
+      "6": {
+        "name": "철퇴의 비",
+        "text": "거대한 철퇴 셋이 떨어짐",
+        "mods": [
+          {
+            "type": "rain",
+            "share": 0.2,
+            "at": "end",
+            "delay": 2,
+            "count": 3,
+            "radius": 3.5,
+            "every": 6,
+            "look": "maul",
+            "splash": 3.2
+          }
+        ]
+      }
+    },
+    "awakening": {
+      "theme": "gold",
+      "grow": {
+        "6": 1.25
+      },
+      "3": {
+        "name": "초월의 기운",
+        "text": ""
+      },
+      "6": {
+        "name": "초인의 오라",
+        "text": "각성 동안 2초마다 기의 충격파",
+        "mods": [
+          {
+            "type": "field",
+            "share": 0.2,
+            "at": "cast",
+            "delay": 40,
+            "radius": 4,
+            "ticks": 200,
+            "every": 40,
+            "look": "ring",
+            "follow": true
+          }
+        ]
+      }
+    },
+    "swordGod": {
+      "theme": "steel",
+      "grow": {
+        "3": 1.25,
+        "6": 1.5
+      },
+      "3": {
+        "name": "검의 굶주림",
+        "text": "준 피해의 2% 만큼 회복",
+        "mods": [
+          {
+            "type": "leech",
+            "at": "hit",
+            "pct": 0.02
+          }
+        ]
+      },
+      "6": {
+        "name": "만검",
+        "text": "검신 동안 검 넷이 둘레를 돎",
+        "mods": [
+          {
+            "type": "orbit",
+            "share": 0.15,
+            "at": "cast",
+            "delay": 4,
+            "count": 4,
+            "ticks": 200,
+            "radius": 2.2,
+            "every": 20,
+            "look": "sword"
+          }
+        ]
+      }
+    },
+    "endlessSlash": {
+      "theme": "blood",
+      "grow": {
+        "3": 1.235294117647
+      },
+      "3": {
+        "name": "베인 자리",
+        "text": "벤 자리에 잔상이 한 번 더 벰",
+        "mods": [
+          {
+            "type": "after",
+            "share": 0.1,
+            "at": "hit",
+            "wait": 8,
+            "look": "slash"
+          }
+        ]
+      },
+      "6": {
+        "name": "하늘 가르기",
+        "text": "일섬 뒤 하늘이 X자로 갈라짐"
+      }
+    },
+    "earthSplitter": {
+      "theme": "bear",
+      "grow": {
+        "3": 1.235294117647
+      },
+      "3": {
+        "name": "여진",
+        "text": "맞은 적이 솟구침",
+        "mods": [
+          {
+            "type": "lift",
+            "at": "hit",
+            "power": 0.5
+          }
+        ]
+      },
+      "6": {
+        "name": "한 번 더 내려찍음",
+        "text": "대검이 다시 침 (세기 절반)"
+      }
+    },
+    "worldTreeGrace": {
+      "theme": "grove",
+      "3": {
+        "name": "새싹",
+        "text": "둘레 아군 재생 5초",
+        "mods": [
+          {
+            "type": "regen",
+            "at": "cast",
+            "ticks": 100,
+            "amp": 0,
+            "allies": 10
+          }
+        ]
+      },
+      "6": {
+        "name": "세계수 개화",
+        "text": "나무가 밝게 빛나며 더 커짐 · 꽃잎 비"
+      }
+    },
+    "abyssBrand": {
+      "theme": "abyss",
+      "3": {
+        "name": "심연의 손아귀",
+        "text": "둘레 적 1.5초 묶음",
+        "mods": [
+          {
+            "type": "bind",
+            "at": "cast",
+            "radius": 7,
+            "ticks": 30,
+            "on": "aim"
+          }
+        ]
+      },
+      "6": {
+        "name": "심연의 문",
+        "text": "낙인 찍힌 적 발밑에 심연이 열림"
+      }
+    },
+    "glacierField": {
+      "theme": "frost",
+      "grow": {
+        "3": 1.235294117647
+      },
+      "3": {
+        "name": "서리 결정",
+        "text": "맞은 적이 3초 동안 얼어붙는 피해",
+        "mods": [
+          {
+            "type": "dot",
+            "share": 0.1,
+            "at": "hit",
+            "look": "frost",
+            "n": 3,
+            "every": 20
+          }
+        ]
+      },
+      "6": {
+        "name": "얼음 여왕의 창",
+        "text": "하늘에서 내리꽂혀 다시 침 (세기 절반)"
+      }
+    },
+    "helheimGate": {
+      "theme": "hel",
+      "grow": {
+        "3": 1.235294117647
+      },
+      "3": {
+        "name": "영혼 수확",
+        "text": "준 피해의 3% 만큼 회복",
+        "mods": [
+          {
+            "type": "leech",
+            "at": "hit",
+            "pct": 0.03
+          }
+        ]
+      },
+      "6": {
+        "name": "쌍둥이 문",
+        "text": "맞은편 문이 함께 끌어감 (세기 절반)"
+      }
+    },
+    "oathRecord": {
+      "theme": "frost",
+      "grow": {
+        "3": 1.235294117647
+      },
+      "3": {
+        "name": "맹세의 방패",
+        "text": "쓸 때 보호막 (최대 체력 6%) 5초",
+        "mods": [
+          {
+            "type": "guard",
+            "at": "cast",
+            "pct": 0.06,
+            "ticks": 100
+          }
+        ]
+      },
+      "6": {
+        "name": "선왕의 환영",
+        "text": "거대한 선왕이 함께 칼을 꽂음"
+      }
+    },
+    "trickRecord": {
+      "theme": "illusion",
+      "grow": {
+        "3": 1.235294117647
+      },
+      "3": {
+        "name": "거울 파편",
+        "text": "맞은 적에게 거울 표식 — 1.2초 뒤 터짐",
+        "mods": [
+          {
+            "type": "brand",
+            "share": 0.1,
+            "at": "hit",
+            "wait": 24,
+            "look": "mirror"
+          }
+        ]
+      },
+      "6": {
+        "name": "로키의 인사",
+        "text": "막 뒤에서 거대한 로키가 깊이 인사함"
+      }
+    },
+    "freyrSword": {
+      "theme": "lance",
+      "grow": {
+        "3": 1.238095238095
+      },
+      "3": {
+        "name": "태양의 열기",
+        "text": "맞은 적이 3초 동안 불탐",
+        "mods": [
+          {
+            "type": "dot",
+            "share": 0.1,
+            "at": "hit",
+            "look": "burn",
+            "n": 3,
+            "every": 20
+          }
+        ]
+      },
+      "6": {
+        "name": "태양의 검",
+        "text": "베기마다 햇빛 반달이 엇갈려 하나 더"
+      }
     }
   }
 }

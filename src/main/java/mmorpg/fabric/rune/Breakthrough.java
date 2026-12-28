@@ -58,6 +58,7 @@ public final class Breakthrough {
 
     /** RuneSystem.init */
     static void init() {
+        RuneAwaken.init();
         RuneSystem.onForget(id -> {
             String p = id + "|";
             CAST.keySet().removeIf(k -> k.startsWith(p));
@@ -124,6 +125,7 @@ public final class Breakthrough {
 
     /** 룬이 나간 뒤 (RuneCast — P = 그 룬의 위력): 6돌 초월 룬이면 금빛 각성, 단계 효과가 켜졌으면 (천붕 · 뇌신의 창 6돌) 한 번 더 */
     static void onCast(ServerPlayer sp, Runes.Rune r, int level, double P) {
+        RuneAwaken.onCast(sp, r, level, P); // 2026-12-28 돌파 다양화: 3돌 특성 · 6돌 각성 (영웅 · 초월 · 한정)
         if (!RuneBreak.tiered(r)) return;
         RuneBreak.Fx fx = RuneBreak.fx(RuneBreak.fxTier(level));
         if (fx != null && fx.awaken()) awakenFx(sp);
@@ -412,7 +414,7 @@ public final class Breakthrough {
 
     /** 초월 룬이 from → to 로 3 · 6돌을 넘었으면 10틱 뒤 그 단계를 열어 보임 (0 → 6 이면 6만) */
     static void tierLater(ServerPlayer sp, Runes.Rune r, int from, int to) {
-        if (r == null || !RuneBreak.tiered(r)) return;
+        if (r == null || !(RuneBreak.tiered(r) || RuneBreak.awakened(r))) return; // 2026-12-28 영웅 룬도 3돌 특성 · 6돌 각성
         int crossed = 0; // 이번에 넘은 가장 높은 단계 (0 → 6 이면 6만 보여 줌)
         for (int t : RuneBreak.tiers()) if (from < t && to >= t) crossed = t;
         int tier = crossed;
@@ -427,24 +429,35 @@ public final class Breakthrough {
         ServerLevel level = sp.level();
         Vec3 c = sp.position();
         String fn = r.def().str("fn");
-        Obj u = RuneKit.ultOf(fn);
-        RuneBreak.Fx fx = RuneBreak.fx(tier);
-        String fog = u.strOrNull("fog");
-        if (fog == null && u.listOrNull("fogs") != null && !u.list("fogs").isEmpty()) fog = (String) u.list("fogs").get(0);
-        if (fx != null) Ult.setSky(sp, fog, (int) Math.round(70 * fx.skyTicks()), fx.skyDist(), fx.edge());
-        List<Object> flash = u.listOrNull("flash");
-        if (flash != null) Ult.flash(level, c, Kit.rgb(flash), Opt.of("radius", 0.1, "time", new double[] {0.04, fx != null ? fx.flashHold() : 0, 0.5}), sp);
+        boolean trans = RuneBreak.tiered(r);
+        RuneBreak.Fx fx = trans ? RuneBreak.fx(tier) : null;
+        if (trans) {
+            Obj u = RuneKit.ultOf(fn);
+            String fog = u.strOrNull("fog");
+            if (fog == null && u.listOrNull("fogs") != null && !u.list("fogs").isEmpty()) fog = (String) u.list("fogs").get(0);
+            if (fx != null) Ult.setSky(sp, fog, (int) Math.round(70 * fx.skyTicks()), fx.skyDist(), fx.edge());
+            List<Object> flash = u.listOrNull("flash");
+            if (flash != null) Ult.flash(level, c, Kit.rgb(flash), Opt.of("radius", 0.1, "time", new double[] {0.04, fx != null ? fx.flashHold() : 0, 0.5}), sp);
+        }
         boolean six = tier >= RuneBreak.max();
-        double[] glow = six ? GOLD : RuneKit.RUNE_GRADE_FX.get("transcend");
+        double[] glow = six ? GOLD : RuneKit.RUNE_GRADE_FX.get(trans ? "transcend" : "hero");
+        if (glow == null) glow = GOLD;
         RuneKit.domainSigil(level, c, six ? 3.6 : 2.8, "holy", glow, RuneKit.WHITE, Opt.of("life", 1.6, "spinRate", 40.0, "grow", 0.3, "alpha", 0.85));
         RuneKit.godRays(sp, level, c, 5, six ? 6 : 4, glow, RuneKit.WHITE, Opt.of("h", 14.0, "life", 1.0));
         SkillFx.vanilla(level, "minecraft:totem_particle", V.up(c, 1.2));
         SkillFx.play(level, "beacon.activate", c, six ? 1.3 : 1.0, 0.9);
         SkillFx.play(level, six ? "random.totem" : "random.levelup", c, 1.0, 0.6);
-        String name = fx != null ? fx.name() : "";
-        Notify.title(sp, "§6§l초월 돌파 " + tier + "돌", "§d" + r.def().str("name") + " §f· " + name, 5, 50, 15);
-        List<String> ch = RuneBreak.changeTexts(r, tier);
-        Notify.say(sp, "§6초월 돌파 " + tier + "돌 §f" + r.def().str("name") + " §7— " + String.join(" · ", ch) + (fx != null ? " §d+ " + fx.name() + " (" + fx.text() + ")" : ""));
+        // 2026-12-28 돌파 다양화: 제목 = 이 룬의 3돌 특성 · 6돌 각성 이름 (풀이는 채팅)
+        RuneBreak.Tier at = null;
+        for (RuneBreak.Tier t : RuneBreak.awakenTiers(r)) if (t.at() == tier) at = t;
+        String head = (trans ? "§6§l초월 돌파 " : "§6§l돌파 ") + tier + "돌";
+        String sub = at != null ? "§d" + r.def().str("name") + " §f· §e" + RuneBreak.tierTitle(at) : "§d" + r.def().str("name") + " §f· " + (fx != null ? fx.name() : "");
+        Notify.title(sp, head, sub, 5, 50, 15);
+        List<String> parts = new java.util.ArrayList<>();
+        if (at != null) parts.addAll(RuneBreak.tierParts(at, true));
+        if (trans) parts.addAll(RuneBreak.changeTexts(r, tier));
+        Notify.say(sp, (trans ? "§6초월 돌파 " : "§6돌파 ") + tier + "돌 §f" + r.def().str("name") + " §7— " + String.join(" · ", parts)
+                + (fx != null ? " §d+ " + fx.name() + " (" + fx.text() + ")" : ""));
     }
 
     /** 6돌 초월 룬을 쓸 때: 발밑 금빛 성광 문양 · 충격 고리 · 머리 위 빛기둥 · 몸의 금빛 기운 · 1인칭 고리 + "★6 각성" */

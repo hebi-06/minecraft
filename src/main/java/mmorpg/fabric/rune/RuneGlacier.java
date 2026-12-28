@@ -296,7 +296,9 @@ final class RuneGlacier {
         int hits = (int) k.num("hits");
         int chill = Math.max(1, (int) k.numOr("chill", 3));
         int frost = (int) k.numOr("frost", 40);
-        double shatter = Runes.bossShatter(k, Runes.utilCost(r)); // 2026-11-18 보스의 빙결 차례에 더하는 배율 (0 = 없음)
+        // 2026-11-18 보스의 빙결 차례에 더하는 배율 (0 = 없음) — 2026-12-28 돌파 특성 몫을 덜기 전 정의로 (파쇄 = 빙결 유틸의 값, 총 피해 기준 그대로)
+        Runes.Rune whole = Runes.parseRune(r.id());
+        double shatter = Runes.bossShatter(whole == null ? k : mmorpg.core.RuneBreak.defAll(whole, Breakthrough.castLevel(sp, FN)), Runes.utilCost(r));
         int lastHit = charge + (hits - 1) * gap;
         int crushAt = lastHit + (int) k.numOr("finish", 14);
         int breakAt = crushAt + SHATTER;

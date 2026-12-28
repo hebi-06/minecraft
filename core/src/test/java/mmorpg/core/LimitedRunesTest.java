@@ -187,20 +187,21 @@ public final class LimitedRunesTest {
         for (int i = 0; i < fams.length; i++) {
             Runes.Rune r = Runes.parseRune(Runes.runeId(fams[i], "transcend"));
             check(RuneBreak.tiered(r), fams[i] + " tiered");
-            near(Runes.runeTotalMult(RuneBreak.def(r, 0)), totals[i][0], fams[i] + " 0 total");
-            near(Runes.runeTotalMult(RuneBreak.def(r, 3)), totals[i][1], fams[i] + " 3 total");
-            near(Runes.runeTotalMult(RuneBreak.def(r, 6)), totals[i][2], fams[i] + " 6 total");
+            // 2026-12-28 돌파 다양화: 총 피해 (본 피해 + 3돌 특성) 는 그대로 — 예전 3돌 범위 · 타수 · 마무리 강화는 피해 성장 grow 로
+            near(RuneBreak.total(r, 0), totals[i][0], fams[i] + " 0 total");
+            near(RuneBreak.total(r, 3), totals[i][1], fams[i] + " 3 total");
+            near(RuneBreak.total(r, 6), totals[i][2], fams[i] + " 6 total");
             // 2026-11-17 무간참역: 0 · 3 · 6돌 모두 마무리 일섬 = 한 번의 베기 (같은 피해)
             if (fams[i].equals("endless")) for (int lv : new int[] {0, 3, 6}) check(Runes.evenFinish(RuneBreak.def(r, lv)), "endless " + lv + " even finish");
             for (int lv = 0; lv <= 6; lv++) {
-                double cur = Runes.runeTotalMult(RuneBreak.def(r, lv));
+                double cur = RuneBreak.total(r, lv);
                 double was = first[i][lv < 3 ? 0 : lv < 6 ? 1 : 2];
                 check(cur >= was * 1.05 - 1e-9 && cur <= was * 1.12 + 1e-9, fams[i] + " " + lv + "돌 +" + Math.round((cur / was - 1) * 1000) / 10.0 + "% (5 ~ 12%)");
             }
             RuneBreak.Extra fin = RuneBreak.extra(fns[i]);
             check(fin != null && "finale".equals(fin.type()) && fin.at() == 6, fams[i] + " 6 finale (no echo)");
             check(RuneBreak.extraFor(r, 5) == null && RuneBreak.extraFor(r, 6) == fin, fams[i] + " finale from 6");
-            near(Runes.runeTotalMult(RuneBreak.echoDef(r, 6)), totals[i][2], fams[i] + " finale adds no damage");
+            near(Runes.runeTotalMult(RuneBreak.echoDef(r, 6)), Runes.runeTotalMult(RuneBreak.def(r, 6)), fams[i] + " finale adds no damage");
             for (String l : RuneBreak.tierLines(r, 6, false)) check(l.replaceAll("§.", "").length() <= 40, fams[i] + " tier line short: " + l);
         }
 
@@ -208,9 +209,10 @@ public final class LimitedRunesTest {
         Runes.Rune gla = Runes.parseRune("rpg:rune_glacier_transcend");
         check(gla != null, "glacier rune");
         if (gla != null) {
-            double[][] at = {{6, 8, 40, 10}, {7, 10, 50, 12}, {8, 12, 60, 13}};
+            // 2026-12-28 돌파 다양화: 3돌은 필드 · 얼음 수 그대로 (빙결만 — 피해는 성장 42/34), 6돌은 전용 연출의 값 그대로
+            double[][] at = {{6, 8, 40, 10}, {6, 8, 50, 10 * 42.0 / 34}, {8, 12, 60, 13}};
             for (int i = 0; i < 3; i++) {
-                Obj d = RuneBreak.def(gla, i * 3);
+                Obj d = RuneBreak.defAll(gla, i * 3);
                 near(d.num("radius"), at[i][0], "glacier radius " + i * 3);
                 near(d.num("hits"), at[i][1], "glacier hits " + i * 3);
                 near(d.num("frost"), at[i][2], "glacier frost " + i * 3);
@@ -218,7 +220,7 @@ public final class LimitedRunesTest {
                 near(d.num("chill"), 3, "glacier chill " + i * 3);
                 near(d.num("range"), 20, "glacier range " + i * 3);
             }
-            check(RuneBreak.changeTexts(gla, 3).contains("빙결 2 → 2.5초") && RuneBreak.changeTexts(gla, 6).contains("얼음 필드 7 → 8칸"), "glacier change texts "
+            check(RuneBreak.changeTexts(gla, 3).contains("빙결 2 → 2.5초") && RuneBreak.changeTexts(gla, 6).contains("얼음 필드 6 → 8칸"), "glacier change texts "
                     + RuneBreak.changeTexts(gla, 6));
         }
 
@@ -228,9 +230,9 @@ public final class LimitedRunesTest {
         Runes.Rune hel = Runes.parseRune("rpg:rune_helheim_transcend");
         check(hel != null, "helheim rune");
         if (hel != null) {
-            double[][] at = {{7, 10, 2.5, 8, 14}, {8, 10, 2.5, 10, 17}, {9, 10, 2.75, 12, 20}};
+            double[][] at = {{7, 10, 2.5, 8, 14}, {7, 10, 2.5 * 42.0 / 34, 8, 14 * 42.0 / 34}, {9, 10, 2.75, 12, 20}}; // 2026-12-28 3돌 = 성장 42/34
             for (int i = 0; i < 3; i++) {
-                Obj d = RuneBreak.def(hel, i * 3);
+                Obj d = RuneBreak.defAll(hel, i * 3);
                 near(d.num("radius"), at[i][0], "helheim radius " + i * 3);
                 near(d.num("gap"), at[i][1], "helheim gap " + i * 3);
                 near(d.num("mult"), at[i][2], "helheim hands " + i * 3);
@@ -250,7 +252,7 @@ public final class LimitedRunesTest {
             String lore = plain(Runes.runeLore(hel, false));
             check(lore.contains("(2.5×8 + 14)") && lore.contains("재사용 36초") && lore.contains("헬헤임의 문이 솟아 열림") && lore.contains("망자의 손이 적을 붙잡아 문 앞으로 끌어감")
                     && lore.contains("영혼의 폭풍이 불어 나와 붙잡힌 적을 휩쓺") && !lore.contains("굘 강") && !lore.contains("쇄도") && lore.contains("보스는 끌려가지 않는 대신 피해 +25%"), "helheim lore: " + lore);
-            check(RuneBreak.changeTexts(hel, 3).contains("망자의 손 8 → 10번") && RuneBreak.changeTexts(hel, 6).contains("영혼의 폭풍 위력 ×17 → ×20"),
+            check(RuneBreak.changeTexts(hel, 3).isEmpty() && RuneBreak.changeTexts(hel, 6).contains("영혼의 폭풍 위력 ×14 → ×20"),
                     "helheim change texts " + RuneBreak.changeTexts(hel, 6));
             RuneBreak.Extra fin = RuneBreak.extra("helheimGate");
             // 2026-11-29 6돌 쌍둥이 문 (사용자 룬 도감 표시 · 물음 답 "좌우로 마주 봄" · "총합 그대로 나눔"): 맞은편 문의 손 = 기존 문 × 0.5, 손 합 그대로 (2.75 × 12 = 33)
@@ -278,7 +280,7 @@ public final class LimitedRunesTest {
             double[] sp = Runes.againSplit(d6);
             near(sp[0] + sp[1], d6.num("crush"), fa[0] + " 6 split sum = crush");
             near(sp[1], sp[0] * 0.5, fa[0] + " 6 second = first × 0.5");
-            near(Runes.runeTotalMult(d6), 53, fa[0] + " 6 total 53");
+            near(RuneBreak.total(ar, 6), 53, fa[0] + " 6 total 53");
             List<String> t6 = RuneTip.detail(ar, 6, null).stream().map(x -> x.replaceAll("§.", "")).toList();
             List<String> t0 = RuneTip.detail(ar, 0, null).stream().map(x -> x.replaceAll("§.", "")).toList();
             check(t6.stream().anyMatch(l -> l.contains(fa[1])) && t0.stream().anyMatch(l -> l.contains(fa[2])) && t0.stream().noneMatch(l -> l.contains(fa[1] + " ")),

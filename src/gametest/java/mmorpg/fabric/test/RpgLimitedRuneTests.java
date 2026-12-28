@@ -174,7 +174,9 @@ public final class RpgLimitedRuneTests {
                 h.assertTrue(Math.abs(dealt - total * P) < 1e-2 * P, family + " " + breakLevel + " dealt " + dealt + " vs " + total + " × " + P);
                 double[] last = lastOf(sp, r.def().str("fn"));
                 h.assertTrue(last != null && (int) last[1] == hits, family + " hits " + (last == null ? "none" : (int) last[1]) + " vs " + hits);
-                h.assertTrue(last != null && Math.abs(last[0] - dealt) < 1e-2 * P, family + " recorded sum " + (last == null ? 0 : last[0]));
+                // 2026-12-28 돌파 다양화: 기록은 본 타격만 (3돌 특성의 몫은 RuneAwaken 이 따로 — 과녁의 피해 = 총 피해)
+                double main = Runes.runeTotalMult(RuneBreak.def(r, breakLevel)) * P;
+                h.assertTrue(last != null && Math.abs(last[0] - main) < 1e-2 * P, family + " recorded sum " + (last == null ? 0 : last[0]) + " vs main " + main);
                 h.getLevel().getServer().getPlayerList().remove(sp);
                 h.succeed();
             });

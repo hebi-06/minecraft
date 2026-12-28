@@ -57,6 +57,7 @@
       "mmorpg.fabric.test.RpgSupportRuneTests",
       "mmorpg.fabric.test.RpgPairRuneTests",
       "mmorpg.fabric.test.RpgRuneTimingTests",
+      "mmorpg.fabric.test.RpgRuneAwakenTests",
       "mmorpg.fabric.test.RpgJobTimingTests",
       "mmorpg.fabric.test.RpgEconomyTests",
       "mmorpg.fabric.test.RpgStorageTests",

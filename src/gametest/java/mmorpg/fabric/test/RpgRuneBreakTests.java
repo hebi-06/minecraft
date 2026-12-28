@@ -190,30 +190,22 @@ public final class RpgRuneBreakTests {
             long waited = h.getTick() - waitFrom;
             Runes.Rune fall = rune("str", "transcend");
             RuneCast.resetCooldowns(sp);
+            // 2026-12-28 돌파 다양화: 천붕 6돌 = 큰 검 (본 피해 70%) → 3돌 「잔향」 잔상 (10% — 8틱 뒤) · 6돌 「천검우」 작은 검 여섯 (20%) — 한 적의 총 피해 = 39 × 1.28 (예전 한 번 더 28% 와 같음)
+            double P = RuneCast.power(sp, "str") * RuneBreak.coef(6) * Runes.damageScale(fall);
+            double total = RuneBreak.total(fall, 6);
+            int mods0 = mmorpg.fabric.rune.RuneAwaken.moduleHits;
             h.assertTrue(RuneCast.castRune(sp, fall, false, 6), "heavenFall 6 cast");
-            RuneBreak.Extra ex = RuneBreak.extraFor(fall, 6);
             int first = (int) RuneBreak.def(fall, 6).num("delay");
-            int second = ex.after() + (int) RuneBreak.echoDef(fall, 6).num("delay");
             double[] d1 = {0};
             h.runAfterDelay(first + 4, () -> {
                 d1[0] = TestDummies.dealt(z);
-                h.assertTrue(d1[0] > 0, "first sword hit " + d1[0]);
-                h.assertTrue(Breakthrough.castLevel(sp, "heavenFall") == 6, "cast level 6");
+                h.assertTrue(Math.abs(d1[0] - total * 0.7 * P) < 1e-2 * P, "first sword = 70% of the total: " + d1[0] + " vs " + total * 0.7 * P);
+                h.assertTrue(Breakthrough.castLevel(sp, "heavenFall") == 6 && mmorpg.fabric.rune.RuneAwaken.castLevel(sp, "heavenFall") == 6, "cast level 6");
             });
-            // 진단 (두 번째 검이 0 일 때 실패 글에 붙임): 몹이 돌기까지 기다린 틱, 틱마다 과녁의 받은 피해 · 무적 시간 · 몹 틱 수 · 몹이 도는지 · 지금 겨눈 대상
-            StringBuilder trace = new StringBuilder(" waited " + waited);
-            for (int t = first + 2; t <= second + 6; t += 2) {
-                final int tt = t;
-                h.runAfterDelay(t, () -> trace.append(String.format(java.util.Locale.ROOT, " [t%d dealt %.1f cd %d hurt %d tick %d ticking %b tmpInv %b aim %s yaw %.0f pitch %.0f]",
-                        tt, TestDummies.dealt(z), z.damageCooldownTime, z.hurtTime, z.tickCount, TestWait.entitiesTick(h.getLevel(), z.position()),
-                        z.isTemporarilyInvulnerable(), mmorpg.fabric.RpgCombat.aimTarget(sp, 28, 12).target() == z ? "husk" : String.valueOf(mmorpg.fabric.RpgCombat.aimTarget(sp, 28, 12).target()),
-                        sp.getYRot(), sp.getXRot())));
-            }
-            // 두 번째 검: 떨어질 틱 + 4 부터 들어올 때까지 (최대 30틱 더 — 무적 시간으로 밀리면) 기다려 봄
-            h.runAfterDelay(second + 4, () -> TestWait.await(h, () -> TestDummies.dealt(z) - d1[0] > 0, 30, () -> {
-                double d2 = TestDummies.dealt(z) - d1[0];
-                h.assertTrue(Math.abs(d2 - d1[0] * ex.mult()) < 1e-3 * Math.max(1, d1[0]), "second sword = " + Math.round(ex.mult() * 100) + "% of the first: " + d2 + " vs " + d1[0]
-                        + (d2 > 0 ? "" : " — trace" + trace));
+            h.runAfterDelay(first + 44, () -> TestWait.await(h, () -> TestDummies.dealt(z) > total * P * 0.995, 40, () -> {
+                double all = TestDummies.dealt(z);
+                h.assertTrue(Math.abs(all - total * P) < 2e-2 * P, "sword + afterimage + six small swords = the total: " + all + " vs " + total * P);
+                h.assertTrue(mmorpg.fabric.rune.RuneAwaken.moduleHits - mods0 >= 7, "module hits " + (mmorpg.fabric.rune.RuneAwaken.moduleHits - mods0));
                 // 메테오 6돌: 맞은 적 기절 (구속 X · 1초) — 5돌은 기절 없음
                 z.removeAllEffects();
                 Runes.Rune met = rune("int", "transcend");

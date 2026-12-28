@@ -82,7 +82,7 @@ public final class RpgPairRuneTests {
             sp.lookAt(EntityAnchorArgument.Anchor.EYES, z.getEyePosition());
             h.assertTrue(Math.abs(RuneCast.applied(sp, family).value() - 180) < 1e-6, family + " applied = 120 + 120 × 0.5: " + RuneCast.applied(sp, family).value());
             double P = RuneCast.power(sp, family) * RuneBreak.coef(breakLevel) * Runes.damageScale(r); // 0.49.0 피해 배율 (유틸 값 · 시간 보정)
-            double total = Runes.runeTotalMult(RuneBreak.def(r, breakLevel));
+            double total = RuneBreak.total(r, breakLevel); // 2026-12-28 돌파 다양화: 본 피해 + 특성 · 각성 모듈
             h.assertTrue(RuneCast.castRune(sp, r, false, breakLevel), family + " " + grade + " cast");
             h.runAfterDelay(wait, () -> {
                 double dealt = TestDummies.dealt(z);
@@ -219,9 +219,9 @@ public final class RpgPairRuneTests {
         cast(h, "hunter", "transcend", 0, 98);
     }
 
-    @GameTest(environment = "mmorpg:pr_hunter_t6", maxTicks = 160)
+    @GameTest(environment = "mmorpg:pr_hunter_t6", maxTicks = 200)
     public void hunterTranscendSixStars(GameTestHelper h) {
-        cast(h, "hunter", "transcend", 6, 120);
+        cast(h, "hunter", "transcend", 6, 160); // 2026-12-28 3돌 「사냥감의 피」 출혈 (3초) 까지
     }
 
     // ------------------------------------------------------------ 화산 (힘 + 마력)

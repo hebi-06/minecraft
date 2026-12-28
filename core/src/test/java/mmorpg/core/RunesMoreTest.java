@@ -119,20 +119,19 @@ public final class RunesMoreTest {
         check(Runes.drawCount() == 59, "draw count 59 " + Runes.drawCount());
         check(Rules.get().obj("RUNE").obj("color").has("reaper"), "reaper color");
 
-        // 적월 강림 돌파
+        // 적월 강림 돌파 (2026-12-28 돌파 다양화: 예전 범위 · 타수 · 마무리 강화는 피해 성장 grow 로 — 3돌 출혈 · 6돌 흡혈은 그대로, 6돌 각성 「쌍월」 20%)
         Runes.Rune cm = Runes.parseRune("rpg:rune_reaper_transcend");
-        check(RuneBreak.tiered(cm), "crimson moon tiered");
+        check(RuneBreak.tiered(cm) && RuneBreak.awakened(cm), "crimson moon tiered");
         Obj d3 = RuneBreak.def(cm, 3);
-        near(d3.num("radius"), 8.5, "3: radius");
-        near(d3.num("hits"), 7, "3: hits");
+        near(d3.num("radius"), 7, "3: radius as before");
+        near(d3.num("hits"), 6, "3: hits as before");
         near(d3.num("dot"), 1, "3: bleed");
         near(d3.num("dots"), 4, "3: bleed count");
+        near(RuneBreak.total(cm, 3), 39, "3: total 39");
         Obj d6 = RuneBreak.def(cm, 6);
-        near(d6.num("crush"), 22, "6: crush");
-        near(d6.num("radius"), 10, "6: radius");
-        near(d6.num("hits"), 8, "6: hits");
         near(d6.num("heal"), 0.08 * RuneBreak.coef(6), "6: lifesteal × coef");
-        near(Runes.runeTotalMult(d6), 3 * 8 + 22 + 1 * 4, "6: total");
+        near(RuneBreak.total(cm, 6), 50, "6: total 50");
+        near(Runes.runeTotalMult(d6), 50 * 0.8, "6: main 80% (쌍월 20%)");
         check(cm.def().numOrNull("dot") == null, "no bleed at 0");
 
         // 0.25.0 두 스탯 계열 여섯 (사용자: "룬에 마력+체력, 체력+힘, 민첩+힘 등 다양한 스탯 연계" → 조합마다 새 계열 · 보조 × 0.5)
@@ -176,16 +175,19 @@ public final class RunesMoreTest {
             }
             Runes.Rune ult = Runes.parseRune(Runes.runeId(fam, "transcend"));
             check(RuneBreak.tiered(ult), fam + " transcend tiered");
-            double t3 = Runes.runeTotalMult(RuneBreak.def(ult, 3));
-            double t6 = Runes.runeTotalMult(RuneBreak.def(ult, 6));
+            double t3 = RuneBreak.total(ult, 3);
+            double t6 = RuneBreak.total(ult, 6);
             check(t3 >= 38 && t3 <= 39.5 && Math.abs(t6 - 50) < 1e-9, fam + " transcend totals 3 · 6 = " + t3 + " · " + t6);
-            check(RuneBreak.def(ult, 6).num("radius") > ult.def().num("radius"), fam + " 6 radius grows");
+            // 2026-12-28 돌파 다양화: 범위는 그대로 (예전에는 6돌에 범위가 커졌음 — 각성 모듈이 모양을 바꿈)
+            near(RuneBreak.def(ult, 6).num("radius"), ult.def().num("radius"), fam + " 6 radius as before");
+            check(!RuneBreak.awakenTiers(ult).get(1).mods().isEmpty(), fam + " 6 awakening module");
         }
         check(pairSet.equals(java.util.Set.of("int+vit", "vit+int", "dex+str", "dex+vit", "str+int", "vit+dex")), "six missing pairs " + pairSet);
         check(Runes.dotName("volcano", Runes.parseRune("rpg:rune_volcano_common").def()).equals("화상") && Runes.dotName("reaper", cm.def()).equals("출혈")
                 && Runes.dotName("assassin", stars.def()).equals("중독"), "dot names");
-        double ge3 = Runes.runeTotalMult(RuneBreak.def(Runes.parseRune("rpg:rune_volcano_transcend"), 3));
-        near(ge3, 3 * 7 + 14 + 1 * 4, "grand eruption 3: burn after the blast");
+        Obj ge3 = RuneBreak.def(Runes.parseRune("rpg:rune_volcano_transcend"), 3);
+        near(ge3.num("dot"), 1, "grand eruption 3: burn after the blast");
+        near(RuneBreak.total(Runes.parseRune("rpg:rune_volcano_transcend"), 3), 39, "grand eruption 3 total 39");
 
         System.out.println("RunesMoreTest: " + ok + " ok, " + BAD.size() + " bad");
         for (String b : BAD) System.out.println("  BAD " + b);

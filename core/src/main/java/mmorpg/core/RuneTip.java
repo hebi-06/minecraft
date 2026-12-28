@@ -116,8 +116,17 @@ public final class RuneTip {
             out.addAll(more(c));
         } else out.add("§r" + MORE_CLOSED);
         out.add("");
+        String on = activeTiers(c);
+        if (on != null) out.add(on); // 2026-12-28 이룬 특성 · 각성 (돌파 별 줄 바로 위)
         out.add(breakLine(c.lv()));
         return out;
+    }
+
+    /** 2026-12-28 이룬 돌파 특성 · 각성 이름 한 줄 ("§6특성 「잔불」 · 각성 「유성우」" — 3돌 전이면 null) */
+    static String activeTiers(Ctx c) {
+        List<String> names = new ArrayList<>();
+        for (RuneBreak.Tier t : RuneBreak.awakenTiers(c.r())) if (c.lv() >= t.at()) names.add(RuneBreak.tierTitle(t));
+        return names.isEmpty() ? null : "§r§6" + String.join(D + " · §6", names);
     }
 
     /** 분류 글: "룬 · 초월 · 한정" (계열 룬은 "사신 룬") */
@@ -148,8 +157,25 @@ public final class RuneTip {
         return pctOf(c, m) + (n > 1 ? "×" + Js.str(n) : "");
     }
 
-    /** 피해량 글: 연타 × 타 수 + 마무리 (+) — 지속 피해는 (지속), 평타 강화는 평타마다 */
+    /** 피해량 글: 연타 × 타 수 + 마무리 (+) — 지속 피해는 (지속), 평타 강화는 평타마다. 2026-12-28 돌파 특성 · 각성의 피해는 끝에 "+ N% (돌파)" */
     static String damageText(Ctx c) {
+        String main = mainDamageText(c);
+        double mod = modDamage(c);
+        return mod > 0 ? main + " + " + pctOf(c, mod) + L + " (돌파)" + N : main;
+    }
+
+    /** 2026-12-28 돌파 특성 · 각성 모듈이 넣는 피해 배율 (한 적 — 지금 단계, 없으면 0) */
+    static double modDamage(Ctx c) {
+        double s = RuneBreak.share(c.r(), c.lv());
+        return s > 0 ? s * RuneBreak.total(c.r(), c.lv()) : 0;
+    }
+
+    /** 2026-12-28 총 피해 배율 (본 피해 + 돌파 모듈) */
+    static double fullTotal(Ctx c) {
+        return Runes.runeTotalMult(c.d()) + modDamage(c);
+    }
+
+    private static String mainDamageText(Ctx c) {
         Obj d = c.d();
         String fn = c.fn() == null ? "" : c.fn();
         if (c.strike()) {
@@ -223,7 +249,7 @@ public final class RuneTip {
             if (d.truthy("heal")) out.add("§r§a✚ " + L + "맞히면 회복 " + N + "§l" + hp(c, d.num("heal")));
             return out;
         }
-        double total = Runes.runeTotalMult(d);
+        double total = fullTotal(c);
         if (c.body()) {
             if (total > 0) out.add("§r§c⚔ " + L + "충격파 " + N + "§l" + dmg(c, total));
             if (d.truthy("heal")) out.add("§r§a✚ " + L + "회복 " + N + "§l" + hp(c, d.num("heal")) + "§r" + L + " · " + sec(d.numOr("pulse", 20)) + "마다");
@@ -304,7 +330,7 @@ public final class RuneTip {
 
     /** 피해 숫자가 있는 룬인지 (총 피해 · 평타 강화 · 충격파) */
     private static boolean dealsDamage(Ctx c) {
-        return c.strike() || Runes.runeTotalMult(c.d()) > 0;
+        return c.strike() || fullTotal(c) > 0;
     }
 
     // ------------------------------------------------------------------ 머리 · 숫자
@@ -395,12 +421,17 @@ public final class RuneTip {
     private static List<String> damage(Ctx c) {
         Obj d = c.d();
         List<String> out = new ArrayList<>();
-        double total = c.strike() ? 0 : Runes.runeTotalMult(d);
+        double total = c.strike() ? 0 : fullTotal(c);
         if (c.body()) {
             // 신체 강화 초월: 쓸 때 충격파
             if (total > 0) out.add("§r§c⚔ " + L + "쓸 때 충격파 " + N + "§l" + dmg(c, total) + "§r" + L + " (반지름 " + d.text("radius") + "칸)");
         } else if (total > 0) {
-            List<String> parts = breakdown(c);
+            List<String> parts = new ArrayList<>(breakdown(c));
+            double mod = modDamage(c);
+            if (mod > 0) {
+                if (parts.isEmpty()) parts.add("본 피해 " + dmg(c, total - mod));
+                parts.add("돌파 " + dmg(c, mod));
+            }
             String line = "§r§c⚔ " + L + "총 피해 " + N + "§l" + dmg(c, total);
             String inline = line + "§r" + L + " (" + String.join(" + ", parts) + ")";
             if (parts.isEmpty()) {
@@ -824,24 +855,35 @@ public final class RuneTip {
 
     private static List<String> tiers(Ctx c) {
         Runes.Rune r = c.r();
-        if (!RuneBreak.tiered(r)) return List.of();
+        boolean trans = RuneBreak.tiered(r);
+        RuneBreak.Awaken aw = RuneBreak.awakenOf(r);
+        if (!trans && aw == null) return List.of();
         String fn = r.def().str("fn");
         List<String> out = new ArrayList<>();
         StringJoiner ts = new StringJoiner(" · ");
         for (int t : RuneBreak.tiers()) ts.add(t + "돌");
-        out.add("§r§6초월 돌파 " + D + "(" + ts + ")");
+        out.add("§r§6" + (aw != null ? "돌파 특성 · 각성 " : "초월 돌파 ") + D + "(" + ts + ")");
         Map<String, Double> cur = new LinkedHashMap<>();
         for (int t : RuneBreak.tiers()) {
             boolean on = c.lv() >= t;
             String body = on ? N : L;
             String num = on ? "§e" : N;
-            Obj dt = RuneBreak.def(r, t);
+            Obj dt = RuneBreak.defAll(r, t);
             double tot = c.strike() || c.body() ? 0 : Runes.runeTotalMult(dt);
             List<String> parts = new ArrayList<>();
-            if (tot > 0) parts.add("총 피해 " + num + dmg(c, tot, t) + body);
+            // 2026-12-28 돌파 다양화: 단계 이름 · 풀이 · 모듈 피해 (그 단계 총 피해의 몫)
+            RuneBreak.Tier tier = aw == null ? null : aw.tiers().get(t);
+            if (tier != null) {
+                // 이름 · 모듈 피해만 (풀이는 게임의 펼친 줄 — RuneBreak.tierLines: 이 자세한 줄은 계산 확인용이라 22줄 안)
+                parts.add((on ? "§6" : "") + RuneBreak.tierTitle(tier) + body);
+                double sh = RuneBreak.tierShare(tier);
+                double base = c.strike() ? strikeTotal(dt) : Runes.runeTotalMult(dt);
+                if (sh > 0 && base > 0) parts.add("피해 " + num + dmg(c, sh * base, t) + body);
+            }
+            if (tot > 0 && trans) parts.add("총 피해 " + num + dmg(c, tot, t) + body);
             if (Runes.isGrace(dt)) parts.add("가호 " + num + graceText(dt, c.applied(), t) + body);
             if (Runes.isBrand(dt)) parts.add("낙인 " + num + brandText(dt, c.applied(), t) + body);
-            for (RuneBreak.Change ch : RuneBreak.changes(r, t)) {
+            for (RuneBreak.Change ch : trans ? RuneBreak.changes(r, t) : List.<RuneBreak.Change>of()) {
                 String txt = ch.text();
                 if (txt == null || txt.isEmpty()) continue;
                 Double from = cur.containsKey(ch.key()) ? cur.get(ch.key()) : r.def().numOrNull(ch.key());
@@ -853,8 +895,8 @@ public final class RuneTip {
                 txt = txt.replace("{from}", from == null ? "?" : n(from / ch.div())).replace("{to}", n(ch.to() / ch.div())).replace("위력", "피해");
                 parts.add(txt);
             }
-            for (RuneBreak.Change ch : RuneBreak.changes(r, t)) cur.put(ch.key(), ch.to());
-            RuneBreak.Extra ex = RuneBreak.extra(fn);
+            if (trans) for (RuneBreak.Change ch : RuneBreak.changes(r, t)) cur.put(ch.key(), ch.to());
+            RuneBreak.Extra ex = trans ? RuneBreak.extra(fn) : null;
             if (ex != null && ex.at() == t && "echo".equals(ex.type())) {
                 parts.add("◆ " + ex.text().replace("위력 {mult}%", num + dmg(c, tot * ex.mult(), t) + body));
             }
@@ -872,6 +914,11 @@ public final class RuneTip {
             }
         }
         return out;
+    }
+
+    /** 평타 강화 룬의 총 배율 (평타마다 bonus × hits) */
+    private static double strikeTotal(Obj d) {
+        return d.numOr("bonus", 0) * d.numOr("hits", 1);
     }
 
     /** 단계의 가호 세기 ("26%" — 가하는 피해 · 받는 피해가 다르면 "+26% · -24%", 스탯을 모르면 돌파 계수 "×1.3") */

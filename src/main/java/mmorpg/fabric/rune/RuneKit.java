@@ -162,7 +162,9 @@ public final class RuneKit {
         RuneBoost.mark(target); // 0.50.0 계열의 맞은 자리 (룬을 쓰는 동안 — Tasks.tag)
         mmorpg.fabric.job.ElementSystem.onHit(sp, target); // 2026-11-07 원소 룬이면 원소를 묻힘 (다른 원소가 묻은 적이면 반응)
         float after = target.isRemoved() ? 0 : target.getHealth();
-        return before > after ? before - after : dmg;
+        double dealt = before > after ? before - after : dmg;
+        RuneAwaken.onHit(sp, target, P, mult, dealt); // 2026-12-28 돌파 다양화: 3돌 특성 (화상 · 낙인 · 잔상 · 유틸) · 처음 맞힌 뒤의 각성
+        return dealt;
     }
 
     public static double runeHit(ServerPlayer sp, LivingEntity target, double P, double mult, String stat) {

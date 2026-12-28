@@ -75,136 +75,180 @@ public final class RuneBreakTest {
         check(f3 != null && f3.edge() == 0 && !f3.awaken() && f3.skyTicks() == 1 && f3.skyDist() == 1, "fx 3 = the plain sky + flash");
         check(f6 != null && f6.edge() > 0 && f6.awaken() && f6.skyTicks() > 1 && f6.skyDist() < 1 && f6.flashHold() > 0, "fx 6 = deeper, edge glow, awaken");
 
-        // 초월 20종 (자바 덧붙임 사신 · 0.16.0 한정 셋 포함) 모두 3 · 6돌 강화 (값은 원래 정의에 있는 것 · 커짐 · 6돌 ≥ 3돌)
+        // 2026-12-28 돌파 다양화 (사용자 "룬 돌파 한 애들이 너무 똑같은 패턴으로 쎄지고 있다 … 다양하게 쎄지게" — 룬마다 고유 3돌 특성 · 6돌 각성):
+        // 영웅 · 초월 · 한정 룬 모두 돌파가 있고, 단계의 총 피해는 예전 그대로 (모듈이 본 피해에서 덜어 넣음), 본 피해는 단계가 올라도 거의 줄지 않음
+        Set<String> known = Set.of("dot", "brand", "after", "bolt", "stun", "slow", "root", "lift", "pull", "leech", "chain", "shatter", "guard", "haste", "cleanse",
+                "regen", "heal", "bind", "rain", "nova", "vortex", "giant", "cross", "line", "orbit", "pillars", "field", "sky", "clone", "wave");
+        Set<String> damageTypes = Set.of("dot", "brand", "after", "bolt", "rain", "nova", "vortex", "giant", "cross", "line", "orbit", "pillars", "field", "sky", "clone",
+                "wave");
+        Set<String> hitTypes = Set.of("dot", "brand", "after", "bolt", "stun", "slow", "root", "lift", "pull", "leech", "chain", "shatter");
         Set<String> fns = new HashSet<>();
+        Set<String> traitTypes = new HashSet<>();
+        Set<String> awakenTypes = new HashSet<>();
+        Set<String> names6 = new HashSet<>();
+        int inScope = 0;
+        for (String fam : Runes.ALL_FAMILIES) {
+            for (String g : List.of("hero", "transcend")) {
+                Runes.Rune t = rune(fam, g);
+                if (t == null) continue;
+                inScope++;
+                String fn = t.def().str("fn");
+                check(RuneBreak.awakened(t), fam + " " + g + " " + fn + " has a breakthrough");
+                if (!RuneBreak.awakened(t)) continue;
+                List<RuneBreak.Tier> ts = RuneBreak.awakenTiers(t);
+                check(ts.size() == 2 && ts.get(0).at() == 3 && ts.get(1).at() == 6, fn + " tiers 3 · 6");
+                if (fns.add(fn)) {
+                    for (RuneBreak.Tier tier : ts) {
+                        check(!tier.name().isEmpty() && tier.name().length() <= 10, fn + " " + tier.at() + " name " + tier.name());
+                        boolean said = !tier.text().isEmpty() || !RuneBreak.changeTexts(t, tier.at()).isEmpty()
+                                || (RuneBreak.extra(fn) != null && RuneBreak.extra(fn).at() == tier.at());
+                        check(said, fn + " " + tier.at() + " says what it does");
+                        check(!tier.text().contains("{") || tier.text().contains("{pct}"), fn + " text " + tier.text());
+                        if (tier.at() == 6) check(names6.add(tier.name()), fn + " awakening name unique " + tier.name());
+                        for (RuneBreak.Mod m : tier.mods()) {
+                            check(known.contains(m.type()), fn + " module type " + m.type());
+                            check(m.share() >= 0 && m.share() <= 0.3 + 1e-9, fn + " share " + m.share());
+                            check(m.share() == 0 || damageTypes.contains(m.type()), fn + " " + m.type() + ": share only for damage modules");
+                            check(!m.onHit() || hitTypes.contains(m.type()), fn + " " + m.type() + " on hit");
+                            check(Set.of("hit", "cast", "first", "end").contains(m.at()), fn + " at " + m.at());
+                            check(m.hits() >= 1, fn + " hits");
+                            (tier.at() == 3 ? traitTypes : awakenTypes).add(m.type());
+                        }
+                    }
+                }
+                // 총 피해: 0 ≤ 3 ≤ 6, 본 피해 + 모듈 = 총 피해, 본 피해는 단계가 올라도 거의 그대로 (모듈은 성장 몫에서)
+                double t0 = RuneBreak.total(t, 0), t3 = RuneBreak.total(t, 3), t6 = RuneBreak.total(t, 6);
+                check(t3 >= t0 - 1e-9 && t6 >= t3 - 1e-9, fn + " totals grow " + t0 + " " + t3 + " " + t6);
+                for (int lv = 0; lv <= 6; lv++) {
+                    double s = RuneBreak.share(t, lv);
+                    check(s <= 0.35 + 1e-9, fn + " share " + lv + " " + s);
+                    near(Runes.runeTotalMult(RuneBreak.def(t, lv)) + s * RuneBreak.total(t, lv), RuneBreak.total(t, lv), fn + " split " + lv);
+                    for (RuneBreak.Mod m : RuneBreak.mods(t, lv)) {
+                        if (m.share() > 0 && !m.onHit()) near(RuneBreak.modMult(t, lv, m, 0) * m.hits(), m.share() * RuneBreak.total(t, lv), fn + " module mult " + lv);
+                    }
+                }
+                if (t0 > 0) {
+                    double main2 = t0 * RuneBreak.coef(2), main3 = RuneBreak.total(t, 3) * (1 - RuneBreak.share(t, 3)) * RuneBreak.coef(3);
+                    double main5 = RuneBreak.total(t, 5) * (1 - RuneBreak.share(t, 5)) * RuneBreak.coef(5);
+                    double main6 = t6 * (1 - RuneBreak.share(t, 6)) * RuneBreak.coef(6);
+                    check(main3 >= main2 - 1e-6, fn + " main 3 ≥ 2: " + main3 + " vs " + main2);
+                    check(main6 >= main5 * 0.95, fn + " main 6 ≈≥ 5: " + main6 + " vs " + main5);
+                }
+                if ("hero".equals(g)) {
+                    near(t3, t0, fn + " hero 3 total as before");
+                    near(t6, t0, fn + " hero 6 total as before");
+                    check(RuneBreak.share(t, 3) == 0, fn + " hero 3: utility trait");
+                }
+                check(RuneBreak.tierLines(t, 0, false).size() >= 3, fn + " tier lines");
+                for (String l : RuneBreak.tierLines(t, 6, false)) check(plain(l).length() <= 40, fn + " line short: " + plain(l));
+                for (int tier : RuneBreak.tiers()) {
+                    for (String x : RuneBreak.changeTexts(t, tier)) check(!x.contains("{") && !x.contains("?"), fn + " text filled: " + x);
+                    // 예전의 똑같은 강화 (범위 · 타수 · 마무리 · 사거리 · 폭 · 길이) 는 피해 성장으로 — 한정 룬 6돌 (전용 연출) · 지원 룬만 남음
+                    boolean keep = Runes.LIMITED_ORDER.contains(fam) && tier == 6 || Set.of("undyingPact", "edenBloom", "archangel", "awakening", "worldTreeGrace",
+                            "abyssBrand").contains(fn);
+                    if (!keep) for (RuneBreak.Change c : RuneBreak.changes(t, tier)) {
+                        check(!Set.of("mult", "radius", "range", "hits", "crush", "length", "width", "splash", "rainRadius").contains(c.key()),
+                                fn + " " + tier + " no generic " + c.key());
+                    }
+                }
+            }
+        }
+        check(inScope == 75, "75 hero · transcend · limited runes " + inScope);
+        check(fns.equals(new HashSet<>(RuneBreak.awakenFns())), "awaken fns = the in-scope runes " + RuneBreak.awakenFns().size());
+        check(traitTypes.size() >= 14, "3 tier: many kinds " + traitTypes);
+        check(awakenTypes.size() >= 14, "6 tier: many shapes " + awakenTypes);
+        check(!RuneBreak.awakened(common) && !RuneBreak.awakened(rune("str", "rare")) && !RuneBreak.awakened(rune("int", "noble")), "not below hero");
+        check(!RuneBreak.tiered(common) && !RuneBreak.tiered(rune("int", "hero")), "only transcend is tiered (screen color)");
         for (String fam : Runes.ALL_FAMILIES) {
             Runes.Rune t = rune(fam, "transcend");
-            check(t != null || Runes.isSet(fam), fam + " transcend"); // 2026-11-17 새 룬은 등급 하나씩
-            if (t == null) continue;
-            String fn = t.def().str("fn");
-            fns.add(fn);
-            check(RuneBreak.tiered(t), fn + " tiered");
-            for (int tier : RuneBreak.tiers()) {
-                List<RuneBreak.Change> cs = RuneBreak.changes(t, tier); // 2026-11-28 계열의 덮어쓰기 (transcendFamily) 까지
-                check(!cs.isEmpty(), fn + " " + tier + " has changes");
-                check(!RuneBreak.changeTexts(t, tier).isEmpty(), fn + " " + tier + " has text");
-                for (RuneBreak.Change c : cs) {
-                    Double base = t.def().numOrNull(c.key());
-                    check(base != null || c.base() != null, fn + " " + tier + " key " + c.key() + " is in the rune (or has a base)");
-                    check(base == null || c.base() == null, fn + " " + tier + " key " + c.key() + ": base only for new keys");
-                    double from = base != null ? base : c.base() != null ? c.base() : Double.NaN;
-                    // 2026-11-18 버서커 (초월 돌파 기준선 — 사용자 "기준선에 맞춤"): 광폭화가 길어지는 (hits) 단계의 한 번의 배율은 작아질 수 있음 — 그 단계의 합은 커짐
-                    int prev = tier == 3 ? 0 : 3;
-                    // 2026-11-28 이모탈 오스 (맹약 — 반격 수 = ticks ÷ pulse) 도 같음
-                    boolean longer = "mult".equals(c.key()) && cs.stream().anyMatch(o -> "hits".equals(o.key()) || "ticks".equals(o.key()))
-                            && Runes.runeTotalMult(RuneBreak.def(t, tier)) > Runes.runeTotalMult(RuneBreak.def(t, prev)) + 1e-9;
-                    check(c.to() > from || longer, fn + " " + tier + " " + c.key() + " grows " + from + " → " + c.to());
-                    check(c.div() > 0, fn + " div");
-                }
-                for (String s : RuneBreak.changeTexts(t, tier)) check(!s.contains("{") && !s.contains("?"), fn + " text filled: " + s);
-            }
-            for (RuneBreak.Change c6 : RuneBreak.changes(t, 6)) {
-                for (RuneBreak.Change c3 : RuneBreak.changes(t, 3)) {
-                    if (c3.key().equals(c6.key())) check(c6.to() > c3.to(), fn + " " + c6.key() + " 6 > 3");
-                }
-            }
-            check(RuneBreak.tierLines(t, 0, false).size() >= 4, fn + " tier lines");
-            for (String l : RuneBreak.tierLines(t, 6, false)) check(plain(l).length() <= 40, fn + " line short: " + plain(l));
+            if (t != null) check(RuneBreak.tiered(t), fam + " transcend tiered");
         }
-        check(fns.equals(new HashSet<>(RuneBreak.tieredFns())), "tiered fns = the transcend runes " + RuneBreak.tieredFns());
-        check(!RuneBreak.tiered(common) && !RuneBreak.tiered(rune("int", "hero")), "only transcend is tiered");
 
-        // 단계별 정의
+        // 단계별 정의 — 메테오: 3돌 총 39 (예전 33 + 불바다 6) · 6돌 50 (44 + 6), 범위는 그대로 6칸, 불붙음 · 기절은 그대로
         check(RuneBreak.def(meteor, 0) == meteor.def() && RuneBreak.leveled(meteor, 0) == meteor, "0 = original");
-        near(RuneBreak.def(meteor, 2).num("radius"), 6, "meteor 2: radius 6");
-        near(RuneBreak.def(meteor, 3).num("radius"), 7.5, "meteor 3: radius 7.5");
+        near(RuneBreak.total(meteor, 3), 39, "meteor 3 total 39");
+        near(RuneBreak.total(meteor, 6), 50, "meteor 6 total 50");
+        near(RuneBreak.def(meteor, 3).num("mult"), 39 * 0.9, "meteor 3 main 90% (잔불 10%)");
+        near(RuneBreak.def(meteor, 6).num("mult"), 50 * 0.7, "meteor 6 main 70% (잔불 10% · 유성우 20%)");
+        near(RuneBreak.def(meteor, 6).num("radius"), 6, "meteor 6: radius as before (no generic growth)");
         near(RuneBreak.def(meteor, 3).num("fire"), 8, "meteor 3: fire 8");
-        near(RuneBreak.def(meteor, 5).num("lift"), 0.9, "meteor 5: lift 0.9");
-        near(RuneBreak.def(meteor, 6).num("radius"), 9, "meteor 6: radius 9");
         near(RuneBreak.def(meteor, 6).num("fire"), 12, "meteor 6: fire 12");
-        near(RuneBreak.def(meteor, 6).num("lift"), 0.9, "meteor 6: lift stays 0.9 (2026-11-17 도감 메모 — 6돌 '더 높이 띄움' 뺌)");
-        // 2026-11-17 초월 돌파 피해 줄 (3돌 ×1.22 · 6돌 ×1.56 — 한정 룬이 5 ~ 12% 위): 메테오 3돌 33 (+ 불바다 2 × 3초 = 39) · 6돌 44 (+ 6 = 50)
-        near(RuneBreak.def(meteor, 3).num("mult"), 33, "meteor 3 mult 33 (+ burn zone 2 × 3s = 39)");
+        near(RuneBreak.def(meteor, 6).num("stun"), 20, "meteor 6 stun 20 ticks");
+        check(RuneBreak.def(meteor, 5).numOrNull("stun") == null, "meteor 5: no stun");
+        check(RuneBreak.def(meteor, 6).numOrNull("burnZone") == null, "meteor: burn zone became the 3 trait");
+        near(RuneBreak.def(meteor, 5).num("lift"), 0.9, "meteor 5: lift 0.9");
         check(RuneBreak.def(meteor, 6).str("fn").equals("meteor") && RuneBreak.def(meteor, 6).str("name").equals("메테오"), "other keys kept");
+        check(RuneBreak.changeTexts(meteor, 3).equals(List.of("불붙음 5 → 8초")), "meteor 3 text " + RuneBreak.changeTexts(meteor, 3));
+        check(RuneBreak.changeTexts(meteor, 6).equals(List.of("불붙음 8 → 12초", "맞은 적 기절 1초")), "meteor 6 text " + RuneBreak.changeTexts(meteor, 6));
+        RuneBreak.Tier m3 = RuneBreak.awakenTiers(meteor).get(0), m6 = RuneBreak.awakenTiers(meteor).get(1);
+        check(m3.name().equals("잔불") && m3.mods().get(0).type().equals("dot") && m3.mods().get(0).onHit(), "meteor 3 = 잔불 (burn on hit)");
+        check(m6.name().equals("유성우") && m6.mods().get(0).type().equals("rain") && m6.mods().get(0).hits() == 6, "meteor 6 = 유성우 (six meteors)");
+        near(RuneBreak.modMult(meteor, 6, m6.mods().get(0), 0), 0.2 * 50 / 6, "meteor 6: each small meteor");
+        near(RuneBreak.modMult(meteor, 6, m3.mods().get(0), 7), 7 * 0.1 / 0.7, "meteor 6: burn per hit = hit × 10% ÷ 70%");
+        near(RuneBreak.modTotal(meteor, 6, m3.mods().get(0)), 5, "meteor 6: burn total 10% of 50");
         Runes.Rune angel = rune("holy", "transcend");
         near(RuneBreak.def(angel, 6).num("heal"), 0.03 * 1.6, "archangel 6 heal × 1.6");
         near(RuneBreak.def(angel, 6).num("shield"), 0.04 * 1.6, "archangel 6 shield × 1.6");
         near(RuneBreak.def(angel, 6).num("cap"), 0.35, "archangel 6 cap (not scaled)");
-        near(RuneBreak.def(angel, 3).num("hits"), 10, "archangel 3 hits 10");
+        near(RuneBreak.def(angel, 3).num("hits"), 10, "archangel 3 hits 10 (support keeps its steps)");
         Runes.Rune spring = rune("vit", "rare");
         near(RuneBreak.def(spring, 4).num("heal"), 0.14 * 1.4, "lifeSpring 4 heal × 1.4");
         Runes.Rune slam = rune("str", "rare");
-        check(RuneBreak.def(slam, 6).keys().equals(slam.def().keys()), "non-transcend: same keys");
+        check(RuneBreak.def(slam, 6).keys().equals(slam.def().keys()), "non-awakened: same keys");
         for (String k : slam.def().keys()) {
-            if (slam.def().get(k) instanceof Number n) near(RuneBreak.def(slam, 6).num(k), n.doubleValue(), "non-transcend " + k + " kept");
+            if (slam.def().get(k) instanceof Number n) near(RuneBreak.def(slam, 6).num(k), n.doubleValue(), "non-awakened " + k + " kept");
         }
+        // 영웅: 3돌 유틸 (피해 그대로) · 6돌 각성 10% (본 피해 90%)
+        Runes.Rune titan = rune("str", "hero");
+        near(RuneBreak.def(titan, 3).num("mult"), titan.def().num("mult"), "hero 3: main as is");
+        near(RuneBreak.def(titan, 6).num("mult"), titan.def().num("mult") * 0.9, "hero 6: main 90%");
+        check(RuneBreak.awakenTiers(titan).get(1).name().equals("거신의 망치"), "titan 6 = 거신의 망치");
         Runes.Rune lv = RuneBreak.leveled(meteor, 3);
         check(lv != meteor && lv.id().equals(meteor.id()) && lv.grade().equals("transcend") && lv.cd() == meteor.cd(), "leveled keeps the id · grade · cd");
-        near(Runes.runeTotalMult(RuneBreak.def(rune("vit", "transcend"), 3)), 2.5 * 10, "undying 3: 10 pulses");
+        near(RuneBreak.total(rune("vit", "transcend"), 3), 2.5 * 10, "undying 3: 10 pulses");
 
-        // 6돌 더 세게 (위력 계수)
-        near(RuneBreak.def(meteor, 6).num("mult"), 44, "meteor 6: mult 44 (+ burn zone 6 = 50)");
-        near(RuneBreak.def(meteor, 5).num("mult"), 33, "meteor 5: mult 33 (the 3 tier)");
-        near(RuneBreak.def(rune("gravity", "transcend"), 6).num("crush"), 28, "blackHole 6: crush 28");
-        near(RuneBreak.def(rune("spellblade", "transcend"), 6).num("mult"), 20, "spellblade 6: mult 20");
-        near(Runes.runeTotalMult(RuneBreak.def(meteor, 6)), 44, "meteor 6 lore total 44");
-
-        // 새로 붙는 값 (base): 메테오 6돌 기절 0 → 1초, 뇌신의 창 3돌 연쇄 1 → 2명
-        near(RuneBreak.def(meteor, 6).num("stun"), 20, "meteor 6 stun 20 ticks");
-        check(RuneBreak.def(meteor, 5).numOrNull("stun") == null, "meteor 5: no stun");
-        check(RuneBreak.changeTexts(meteor, 6).contains("맞은 적 기절 1초"), "meteor stun text " + RuneBreak.changeTexts(meteor, 6));
-        near(RuneBreak.def(rune("storm", "transcend"), 3).num("chainCount"), 2, "thunderSpear 3 chains 2");
-        check(RuneBreak.changeTexts(rune("storm", "transcend"), 3).contains("연쇄 1 → 2명"), "chain text " + RuneBreak.changeTexts(rune("storm", "transcend"), 3));
-
-        // 단계 효과 (extra): 천붕 · 뇌신의 창 — 한 번 더 (echo)
+        // 천붕: 예전 6돌 한 번 더 (28%) 는 각성 「천검우」 (검 여섯 — 총 피해 39 × 1.28 그대로) 로
         Runes.Rune fall = rune("str", "transcend");
         Runes.Rune spear = rune("storm", "transcend");
-        int extras = 0;
-        int finales = 0;
-        for (String fam : Runes.ALL_FAMILIES) {
-            Runes.Rune t = rune(fam, "transcend");
-            if (t == null || Runes.isSet(fam)) continue; // 2026-11-17 새 룬 (등급 하나씩 — 초월 여섯은 옛 동작의 돌파를 그대로 씀)
-            RuneBreak.Extra ex = RuneBreak.extra(t.def().str("fn"));
-            if (ex == null) continue;
-            String fn = t.def().str("fn");
-            if ("finale".equals(ex.type())) {
-                // 0.16.0 한정 초월 룬의 6돌 전용 연출 (피해 없음)
-                finales++;
-                check(ex.at() == 6 && ex.mult() == 0 && ex.after() == 0 && ex.set().isEmpty(), fn + " finale at 6 · no damage");
-                check(!ex.text().isEmpty() && !RuneBreak.extraText(ex).contains("{"), fn + " finale text");
-                check(RuneBreak.tierLines(t, 6, false).stream().anyMatch(l -> l.contains("◆ " + ex.text())), fn + " finale line");
-                continue;
-            }
-            extras++;
-            check("echo".equals(ex.type()), fn + " extra type " + ex.type());
-            check(RuneBreak.tiers().contains(ex.at()), fn + " extra at a tier " + ex.at());
-            check(ex.mult() > 0 && ex.mult() <= 1 && ex.after() > 0, fn + " extra mult / after");
-            for (String k : ex.set().keySet()) check(t.def().numOrNull(k) != null, fn + " echo set key " + k + " is in the rune");
-            check(!RuneBreak.extraText(ex).contains("{"), fn + " extra text " + RuneBreak.extraText(ex));
-            check(RuneBreak.extraFor(t, ex.at() - 1) == null && RuneBreak.extraFor(t, ex.at()) == ex, fn + " extra from " + ex.at());
-        }
-        check(extras == 2, "two echo runes " + extras);
-        check(finales == Runes.LIMITED_ORDER.size(), "a finale for each limited rune " + finales);
-        check(RuneBreak.extraFor(rune("str", "hero"), 6) == null, "not for hero");
-        RuneBreak.Extra fx6 = RuneBreak.extraFor(fall, 6);
-        // 2026-11-17 초월 돌파 피해 줄: 스카이폴 (천붕) 3돌 검 위력 39 · 6돌 한 번 더 28% (39 × 1.28 ≈ 50)
-        check(fx6 != null && Math.abs(fx6.mult() - 0.28) < 1e-9 && fx6.after() == 34, "heavenFall echo 28% after 34");
-        near(RuneBreak.def(fall, 3).num("mult"), 39, "heavenFall 3 mult 39");
-        near(RuneBreak.echoDef(fall, 6).num("delay"), 14, "heavenFall echo delay 14");
-        near(RuneBreak.echoDef(fall, 6).num("radius"), 9, "heavenFall echo keeps the 6 radius");
+        check(RuneBreak.extra("heavenFall") == null && RuneBreak.extraFor(fall, 6) == null, "heavenFall: no echo now");
+        near(RuneBreak.total(fall, 3), 39, "heavenFall 3 total 39");
+        near(RuneBreak.total(fall, 6), 39 * 1.28, "heavenFall 6 total 39 × 1.28");
+        check(RuneBreak.awakenTiers(fall).get(1).name().equals("천검우"), "heavenFall 6 = 천검우");
+        // 뇌신의 창: 6돌 한 번 더 (echo) 는 그대로 — 각성 「쌍뇌창」
+        RuneBreak.Extra se = RuneBreak.extraFor(spear, 6);
+        check(se != null && "echo".equals(se.type()) && Math.abs(se.mult() - 0.6) < 1e-9 && RuneBreak.extraFor(spear, 5) == null, "thunderSpear echo kept");
         near(RuneBreak.echoDef(spear, 6).num("charge"), 10, "thunderSpear echo charge 10");
-        check(RuneBreak.echoDef(meteor, 6) == RuneBreak.def(meteor, 6) || RuneBreak.echoDef(meteor, 6).num("mult") == 44, "no echo: plain def");
-        check(RuneBreak.extraText(fx6).equals("검이 한 번 더 꽂힘 (겨눈 곳 · 위력 28%)"), "echo text " + RuneBreak.extraText(fx6));
-        List<String> fallLines = RuneBreak.tierLines(fall, 6, false).stream().map(RuneBreakTest::plain).toList();
-        check(fallLines.stream().anyMatch(s -> s.trim().equals("◆ 검이 한 번 더 꽂힘 (겨눈 곳 · 위력 28%)")), "extra line in the 6 tier " + fallLines);
-        check(RuneBreak.tierLines(fall, 3, false).stream().anyMatch(s -> s.startsWith("§r§8     ◆")), "extra line dark below 6");
+        check(RuneBreak.awakenTiers(spear).get(1).name().equals("쌍뇌창"), "thunderSpear 6 = 쌍뇌창");
+        near(RuneBreak.def(spear, 3).num("chainCount"), 2, "thunderSpear 3 chains 2");
+        check(RuneBreak.changeTexts(spear, 3).contains("연쇄 1 → 2명"), "chain text " + RuneBreak.changeTexts(spear, 3));
+        List<String> spearLines = RuneBreak.tierLines(spear, 6, false).stream().map(RuneBreakTest::plain).toList();
+        check(spearLines.stream().anyMatch(x -> x.trim().startsWith("◆ ")), "echo line in the 6 tier " + spearLines);
+        check(RuneBreak.echoDef(meteor, 6) == RuneBreak.def(meteor, 6) || RuneBreak.echoDef(meteor, 6).num("mult") == RuneBreak.def(meteor, 6).num("mult"),
+                "no echo: plain def");
+        // 한정 룬: 6돌 전용 연출 (finale) 그대로 — 그 이름이 각성 이름
+        int finales = 0;
+        for (String fam : Runes.LIMITED_ORDER) {
+            Runes.Rune t = rune(fam, "transcend");
+            RuneBreak.Extra ex = RuneBreak.extra(t.def().str("fn"));
+            check(ex != null && "finale".equals(ex.type()), fam + " finale kept");
+            if (ex == null) continue;
+            finales++;
+            check(ex.at() == 6 && ex.mult() == 0 && ex.after() == 0 && ex.set().isEmpty(), fam + " finale at 6 · no damage");
+            check(ex.text().startsWith(RuneBreak.awakenTiers(t).get(1).name()), fam + " awakening name = finale name");
+            near(RuneBreak.total(t, 3), Runes.runeTotalMult(t.def()) == 0 ? 0 : RuneBreak.total(t, 3), fam + " 3 total");
+        }
+        check(finales == Runes.LIMITED_ORDER.size(), "a finale for each limited rune " + finales);
+        Runes.Rune endless = rune("endless", "transcend");
+        near(RuneBreak.total(endless, 3), 42, "endless 3 total 42 (as before)");
+        near(RuneBreak.total(endless, 6), 53, "endless 6 total 53 (as before)");
+        near(RuneBreak.def(endless, 3).num("hits"), 10, "endless 3: hits as base (no generic growth)");
+        near(RuneBreak.def(endless, 6).num("hits"), 14, "endless 6: the finale's own values");
+        check(RuneBreak.extraFor(rune("str", "hero"), 6) == null, "no extra for hero");
 
         // 글자
         check(RuneBreak.stars(2).equals("★★☆☆☆☆") && RuneBreak.stars(6).equals("★★★★★★"), "stars " + RuneBreak.stars(2));
         check(RuneBreak.tag(0).isEmpty() && RuneBreak.tag(3).equals("[3돌]"), "tag " + RuneBreak.tag(3));
-        check(RuneBreak.changeTexts(meteor, 3).equals(List.of("운석 위력 ×32 → ×33", "운석 범위 6 → 7.5칸", "불붙음 5 → 8초", "떨어진 자리 3초 불바다 (1초마다 위력 ×2)")),
-                "meteor 3 text " + RuneBreak.changeTexts(meteor, 3));
-        // 3돌 새 효과 (base): 각성 · 광전사 밀려나지 않음, 맹약 즉시 회복, 블랙홀 짓눌림
+        // 3돌 새 효과 (base — 지원 룬은 예전 단계 그대로): 각성 · 광전사 밀려나지 않음, 맹약 즉시 회복, 블랙홀 짓눌림
         near(RuneBreak.def(rune("body", "transcend"), 3).num("steadfast"), 1, "awakening 3 steadfast");
         check(RuneBreak.def(rune("body", "transcend"), 2).numOrNull("steadfast") == null, "awakening 2 no steadfast");
         near(RuneBreak.def(rune("vit", "transcend"), 3).num("instantHeal"), 0.2, "undying 3 instant heal");
@@ -215,41 +259,29 @@ public final class RuneBreakTest {
         check(Runes.runeLore(RuneBreak.leveled(rune("body", "transcend"), 3), false).stream().anyMatch(l -> plain(l).contains("밀려나지 않음")),
                 "awakening 3 lore shows steadfast");
         near(RuneBreak.def(rune("strike", "transcend"), 6).num("cross"), 0.75, "swordGod 6 cross");
-        check(RuneBreak.changeTexts(meteor, 6).equals(List.of("운석 위력 ×33 → ×44", "운석 범위 7.5 → 9칸", "불붙음 8 → 12초", "맞은 적 기절 1초")),
-                "meteor 6 text " + RuneBreak.changeTexts(meteor, 6));
         check(RuneBreak.changeTexts(rune("axe", "transcend"), 3).contains("받는 피해 -25 → -30%"), "berserker % " + RuneBreak.changeTexts(rune("axe", "transcend"), 3));
         check(RuneBreak.changeTexts(rune("dex", "transcend"), 3).contains("멈춤 1.5 → 2초"), "shadowless sec " + RuneBreak.changeTexts(rune("dex", "transcend"), 3));
-        // 12단계: 정령왕 강림 (spiritKing — 정령 공격 · 원소 마무리 넷 · 원소 붕괴, 합 ×32 → 3돌 ×39 → 6돌 ×50 — 2026-11-18 초월 돌파 기준선 32 · 39 · 50, 전 3돌 ×42)
+        // 정령왕 강림: 합 32 · 39 · 50 (기준선 그대로 — 예전 정령 공격 · 붕괴 강화는 피해 성장으로), 6돌 붕괴 기절은 그대로
         Runes.Rune king = rune("spirit", "transcend");
         check(king.def().str("fn").equals("spiritKing") && king.def().str("name").equals("정령왕 강림"), "spirit transcend = 정령왕 강림 " + king.def().str("name"));
-        check(RuneBreak.changeTexts(king, 3).contains("정령 공격 위력 ×2.5 → ×4.25") && RuneBreak.changeTexts(king, 3).contains("원소 마무리 범위 6 → 7.5칸"),
-                "spirit king 3 " + RuneBreak.changeTexts(king, 3));
-        check(RuneBreak.changeTexts(king, 6).contains("원소 붕괴 위력 ×8 → ×12") && RuneBreak.changeTexts(king, 6).contains("원소 붕괴에 맞은 적 기절 1.5초")
-                && RuneBreak.changeTexts(king, 6).contains("정령 공격 위력 ×4.25 → ×5"),
-                "spirit king 6 " + RuneBreak.changeTexts(king, 6));
+        check(RuneBreak.changeTexts(king, 6).contains("원소 붕괴에 맞은 적 기절 1.5초"), "spirit king 6 stun " + RuneBreak.changeTexts(king, 6));
         near(Runes.runeTotalMult(king.def()), 32, "spirit king total 32");
-        near(Runes.runeTotalMult(RuneBreak.def(king, 3)), 39, "spirit king 3 total 39");
-        near(Runes.runeTotalMult(RuneBreak.def(king, 6)), 50, "spirit king 6 total 50");
-        near(RuneBreak.def(king, 6).num("mult"), 5, "spirit king 6 spirit power 5");
-        // 2026-11-18 버서커 (광전사의 혼 berserker — 광폭화 6 → 8 → 10초는 그대로, 한 번의 배율 5.33 → 4.875 · 5): 합 31.98 → 39 → 50 (전 42.6 · 53.3)
+        near(RuneBreak.total(king, 3), 39, "spirit king 3 total 39");
+        near(RuneBreak.total(king, 6), 50, "spirit king 6 total 50");
+        near(RuneBreak.def(king, 6).num("hits"), 4, "spirit king: one attack per spirit at every tier");
         Runes.Rune bers = rune("axe", "transcend");
-        near(Runes.runeTotalMult(RuneBreak.def(bers, 3)), 39, "berserker 3 total 39");
-        near(Runes.runeTotalMult(RuneBreak.def(bers, 6)), 50, "berserker 6 total 50");
-        check(RuneBreak.changeTexts(bers, 3).stream().noneMatch(t -> t.contains("위력")) && RuneBreak.changeTexts(bers, 3).contains("광폭화 6 → 8초"),
-                "berserker 3: per-hit power hidden (총 피해 숫자로) " + RuneBreak.changeTexts(bers, 3));
+        near(RuneBreak.total(bers, 3), 39, "berserker 3 total 39");
+        near(RuneBreak.total(bers, 6), 50, "berserker 6 total 50");
+        check(RuneBreak.changeTexts(bers, 3).stream().noneMatch(x -> x.contains("위력")), "berserker 3: no per-hit power text " + RuneBreak.changeTexts(bers, 3));
         Runes.Rune bersNew = rune("berserker", "transcend");
-        // 2026-11-28 새 버서커 rageSlam (한 방 + 광폭화 — rune_break.json transcend.rageSlam): 한 방 배율 32 → 39 → 50 (초월 돌파 선) · 광폭화 6 → 8 → 10초
         near(Runes.runeTotalMult(bersNew.def()), 32, "new berserker 0 total 32 (one slam)");
-        near(Runes.runeTotalMult(RuneBreak.def(bersNew, 3)), 39, "new berserker 3 total 39");
-        near(Runes.runeTotalMult(RuneBreak.def(bersNew, 6)), 50, "new berserker 6 total 50");
+        near(RuneBreak.total(bersNew, 3), 39, "new berserker 3 total 39");
+        near(RuneBreak.total(bersNew, 6), 50, "new berserker 6 total 50");
         check(RuneBreak.changeTexts(bersNew, 3).equals(List.of("광폭화 6 → 8초", "받는 피해 -18 → -27%", "광폭화 동안 밀려나지 않음")),
                 "new berserker 3 text " + RuneBreak.changeTexts(bersNew, 3));
-        check(RuneBreak.changeTexts(bersNew, 6).equals(List.of("광폭화 8 → 10초", "받는 피해 -27 → -31%", "내려찍기 범위 4.5 → 5.5칸")),
-                "new berserker 6 text " + RuneBreak.changeTexts(bersNew, 6));
-        near(Runes.runeTotalMult(RuneBreak.def(rune("spiritking", "transcend"), 3)), 39, "new spirit king 3 total 39");
-        // 2026-11-28 쿨 32초 < 초월 기준 36초인 새 룬 둘 (사용자 "너가 말한대로 하자" — 지키는 유틸 × 쿨 ÷ 기준 0.889 을 돌파 단계에도, rune_break.json
-        // transcendFamily): 이모탈 오스 맹약 7 · 9 · 11초 (3돌 즉시 회복 18% · 반격 한 번 2.37 — 초월 돌파 선) · 버서커 받는 피해 −18 · −27 · −31%. 옛 룬 (vit · axe) 은 그대로
-        // 같은 날 버서커는 새 동작 rageSlam 이 되어 단계 값이 transcend.rageSlam 에 — 계열 덮어쓰기는 이모탈 오스만
+        check(RuneBreak.changeTexts(bersNew, 6).equals(List.of("광폭화 8 → 10초", "받는 피해 -27 → -31%")), "new berserker 6 text " + RuneBreak.changeTexts(bersNew, 6));
+        near(RuneBreak.total(rune("spiritking", "transcend"), 3), 39, "new spirit king 3 total 39");
+        // 2026-11-28 계열의 덮어쓰기 (transcendFamily — 지원 룬 이모탈 오스는 예전 단계 그대로)
         check(RuneBreak.familyOverrides().equals(List.of("immortaloath")), "family overrides " + RuneBreak.familyOverrides());
         for (String f : RuneBreak.familyOverrides()) check(RuneBreak.tiered(rune(f, "transcend")) && Runes.isSet(f), f + ": a tiered set rune");
         Runes.Rune oath = rune("immortaloath", "transcend");
@@ -259,43 +291,39 @@ public final class RuneBreakTest {
         near(RuneBreak.def(oath, 6).num("radius"), 5.5, "immortal oath 6: radius from the fn table");
         double oath0 = Runes.runeTotalMult(oath.def());
         near(oath0, 2.5 * 7, "immortal oath 0: 7 pulses");
-        check(Math.abs(Runes.runeTotalMult(RuneBreak.def(oath, 3)) / oath0 - 39 / 32.0) < 0.01, "immortal oath 3 on the line " + Runes.runeTotalMult(RuneBreak.def(oath, 3)) / oath0);
-        check(Math.abs(Runes.runeTotalMult(RuneBreak.def(oath, 6)) / oath0 - 50 / 32.0) < 0.02, "immortal oath 6 on the line " + Runes.runeTotalMult(RuneBreak.def(oath, 6)) / oath0);
+        check(Math.abs(RuneBreak.total(oath, 3) / oath0 - 39 / 32.0) < 0.01, "immortal oath 3 on the line " + RuneBreak.total(oath, 3) / oath0);
+        check(Math.abs(RuneBreak.total(oath, 6) / oath0 - 50 / 32.0) < 0.02, "immortal oath 6 on the line " + RuneBreak.total(oath, 6) / oath0);
         check(RuneBreak.changeTexts(oath, 3).equals(List.of("맹약 7 → 9초 (회복 · 반격도 더)", "쓸 때 최대 체력 18% 회복")), "immortal oath 3 text " + RuneBreak.changeTexts(oath, 3));
-        check(RuneBreak.changeTexts(oath, 6).equals(List.of("맹약 9 → 11초", "반격 범위 4 → 5.5칸")), "immortal oath 6 text " + RuneBreak.changeTexts(oath, 6));
         check(RuneBreak.changeTexts(rune("vit", "transcend"), 3).contains("맹약 8 → 10초 (회복 · 반격도 더)"), "old undying 3 text kept " + RuneBreak.changeTexts(rune("vit", "transcend"), 3));
-        near(Runes.runeTotalMult(RuneBreak.def(rune("vit", "transcend"), 6)), 2.5 * 12, "old undying 6: 12 pulses");
+        near(RuneBreak.total(rune("vit", "transcend"), 6), 2.5 * 12, "old undying 6: 12 pulses");
         near(RuneBreak.def(bersNew, 3).num("reduce"), 0.27, "new berserker 3: −27%");
         near(RuneBreak.def(bersNew, 6).num("reduce"), 0.31, "new berserker 6: −31%");
         near(RuneBreak.def(bersNew, 6).num("ticks"), 200, "new berserker 6: rage 10s");
-        near(RuneBreak.def(bersNew, 6).num("radius"), 5.5, "new berserker 6: slam radius 5.5");
+        near(RuneBreak.def(bersNew, 6).num("radius"), 4.5, "new berserker 6: slam radius as before");
         check(RuneBreak.def(bersNew, 6).numOrNull("hits") == null, "new berserker 6: still one slam");
         near(RuneBreak.def(bersNew, 6).num("heal"), 0.018 * 1.6, "new berserker 6: lifesteal 1.8% × coef");
-        check(RuneBreak.changeTexts(bersNew, 3).contains("받는 피해 -18 → -27%") && RuneBreak.changeTexts(bersNew, 6).contains("받는 피해 -27 → -31%"),
-                "new berserker % " + RuneBreak.changeTexts(bersNew, 3) + " " + RuneBreak.changeTexts(bersNew, 6));
         near(RuneBreak.def(bers, 6).num("reduce"), 0.35, "old berserker 6: −35% kept");
-        near(RuneBreak.def(king, 6).num("hits"), 4, "spirit king: one attack per spirit at every tier (hits on one target stay 10 ticks apart)");
-        check(RuneBreak.changeTexts(rune("str", "transcend"), 6).contains("사거리 22 → 28칸"), "heavenFall 6 range from base");
         check(plain(RuneBreak.summaryLine(3, false)).equals("돌파 ★★★☆☆☆ 3/6 · 계수 ×1.3"), "summary " + plain(RuneBreak.summaryLine(3, false)));
         check(plain(RuneBreak.summaryLine(0, false)).contains("0/6") && plain(RuneBreak.summaryLine(0, false)).contains("+10%"), "summary 0");
 
         List<String> lore = RuneBreak.lore(meteor, 3, false);
         List<String> plainLore = lore.stream().map(RuneBreakTest::plain).toList();
         check(plainLore.get(1).startsWith("돌파 ★★★☆☆☆ 3/6"), "summary right after the head: " + plainLore.get(1));
-        check(plainLore.stream().anyMatch(s -> s.startsWith("★3돌 운석 위력 ×32 → ×33")), "3 line " + plainLore);
-        check(lore.stream().anyMatch(s -> s.startsWith("§r§8☆6돌")), "6 not reached: dark");
-        check(plainLore.stream().anyMatch(s -> s.contains("+ 화면 색 연출")), "fx 3 line");
+        check(plainLore.stream().anyMatch(x -> x.startsWith("★3돌 특성 「잔불」")), "3 line " + plainLore);
+        check(plainLore.stream().anyMatch(x -> x.startsWith("돌파 특성 · 각성")), "tier head " + plainLore);
+        check(lore.stream().anyMatch(x -> x.startsWith("§r§8☆6돌 각성 「유성우」")), "6 not reached: dark");
+        check(plainLore.stream().anyMatch(x -> x.contains("+ 화면 색 연출")), "fx 3 line");
         check(plainLore.get(plainLore.size() - 1).startsWith("누르면 사용") && plainLore.get(plainLore.size() - 2).startsWith("터치:"), "control lines last");
-        check(plainLore.stream().anyMatch(s -> s.contains("룬술사 '돌파'")), "where to merge");
+        check(plainLore.stream().anyMatch(x -> x.contains("룬술사 '돌파'")), "where to merge");
         List<String> six = RuneBreak.lore(meteor, 6, false).stream().map(RuneBreakTest::plain).toList();
-        check(six.stream().noneMatch(s -> s.contains("룬술사 '돌파'")), "6: no merge hint");
-        check(six.stream().anyMatch(s -> s.startsWith("★6돌")), "6 reached");
+        check(six.stream().noneMatch(x -> x.contains("룬술사 '돌파'")), "6: no merge hint");
+        check(six.stream().anyMatch(x -> x.startsWith("★6돌 각성 「유성우」")), "6 reached");
+        List<String> heroLore = RuneBreak.lore(titan, 0, false).stream().map(RuneBreakTest::plain).toList();
+        check(heroLore.stream().anyMatch(x -> x.startsWith("☆3돌 특성 「땅울림」")) && heroLore.stream().noneMatch(x -> x.contains("화면 색 연출")), "hero lore " + heroLore);
         List<String> c0 = RuneBreak.lore(common, 0, false).stream().map(RuneBreakTest::plain).toList();
-        check(c0.get(1).startsWith("돌파 ☆☆☆☆☆☆ 0/6") && c0.stream().noneMatch(s -> s.contains("3돌")), "common 0 lore " + c0);
-        List<String> undying = RuneBreak.lore(rune("vit", "transcend"), 3, false).stream().map(RuneBreakTest::plain).toList();
-        check(undying.stream().anyMatch(s -> s.contains("위력×25")), "undying 3 damage total in lore " + undying);
+        check(c0.get(1).startsWith("돌파 ☆☆☆☆☆☆ 0/6") && c0.stream().noneMatch(x -> x.contains("3돌")), "common 0 lore " + c0);
         List<String> spring4 = RuneBreak.lore(spring, 4, false).stream().map(RuneBreakTest::plain).toList();
-        check(spring4.stream().anyMatch(s -> s.contains("회복 최대 체력 20%")), "lifeSpring 4 heal 14% × 1.4 ≈ 20% " + spring4);
+        check(spring4.stream().anyMatch(x -> x.contains("회복 최대 체력 20%")), "lifeSpring 4 heal 14% × 1.4 ≈ 20% " + spring4);
 
         System.out.println("RuneBreakTest: " + ok + " ok, " + BAD.size() + " failed");
         for (String b : BAD) System.out.println("  FAIL " + b);

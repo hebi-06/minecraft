@@ -263,6 +263,7 @@ public final class RuneCast {
         double P = power(sp, r.family()) * (plan == null ? 1 : plan.mult()) * mmorpg.core.RuneBreak.coef(lv) * Runes.damageScale(r);
         BooleanSupplier run = () -> {
             Breakthrough.noteCast(sp, r, lv); // 콤보로 늦게 나가도 이 단계
+            RuneAwaken.begin(sp, r, lv, P); // 2026-12-28 돌파 다양화: 쓰는 동안 바로 맞는 타격도 3돌 특성 · 처음 맞힌 뒤의 각성을 받게
             boolean ok;
             int own = RuneKit.enter(sp); // 0.48.2 참격 판의 1인칭 나눔 (Tasks.later · SkillFx.every 가 이어 줌)
             String tg = Tasks.tag(lookFamily(r) + ":" + r.grade()); // 0.50.0 계열의 맞은 자리 · 아래 등급 그림 후광 (RuneBoost) — 2026-11-17 새 룬은 look (옛 동작의 그림 묶음)

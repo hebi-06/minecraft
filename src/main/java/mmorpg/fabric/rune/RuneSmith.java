@@ -480,9 +480,14 @@ public final class RuneSmith {
         lore.add("§r§7계수 " + RuneBreak.coefText(m.target().level()) + " → §f" + RuneBreak.coefText(m.result()));
         lore.add("§r§e" + RuneBreak.stars(m.result()));
         for (int t : RuneBreak.tiers()) {
-            if (!RuneBreak.tiered(r) || m.target().level() >= t || m.result() < t) continue;
-            lore.add("§r§6★" + t + "돌 강화: §f" + String.join(" · ", RuneBreak.changeTexts(r, t)));
-            RuneBreak.Fx fx = RuneBreak.fx(t);
+            boolean trans = RuneBreak.tiered(r);
+            if (!(trans || RuneBreak.awakened(r)) || m.target().level() >= t || m.result() < t) continue;
+            // 2026-12-28 돌파 다양화: 그 단계의 특성 · 각성 (이름 · 풀이) + (초월) 바뀌는 값
+            List<String> parts = new ArrayList<>();
+            for (RuneBreak.Tier tt : RuneBreak.awakenTiers(r)) if (tt.at() == t) parts.addAll(RuneBreak.tierParts(tt, true));
+            if (trans) parts.addAll(RuneBreak.changeTexts(r, t));
+            lore.add("§r§6★" + t + "돌: §f" + String.join(" · ", parts));
+            RuneBreak.Fx fx = trans ? RuneBreak.fx(t) : null;
             if (fx != null) lore.add("§r§d+ " + fx.name() + " (" + fx.text() + ")");
         }
         return lore;
