@@ -618,6 +618,8 @@ public final class RuneAwaken {
         int every = Math.max(1, (int) o.numOr("every", 3));
         double splash = o.numOr("splash", 2.4);
         String look = o.strOr("look", "sword");
+        // 길이: 창은 가늘어 길게 (2026-12-28 영상: 3.4칸 빛의 창이 멀리서 막대처럼 보였음)
+        double len = o.numOr("size", "comet".equals(look) ? 3.0 : "spear".equals(look) ? 5.0 : 3.4);
         double per = RuneBreak.modMult(c.base, c.lv, m, 0);
         Vec3 g0 = ground(level, at);
         AwakenArt.ring(level, c.theme, g0, R, 6, n * every + 10);
@@ -628,7 +630,7 @@ public final class RuneAwaken {
             final int k = i;
             later(c, i * every, () -> {
                 Vec3 g = ground(level, pickPoint(c, at, R, k));
-                int fall = drop(c, look, g, 3.0 + (look.equals("comet") ? 0 : 0.4), k);
+                int fall = drop(c, look, g, len, k);
                 later(c, fall, () -> {
                     rainImpact(c, look, g, splash);
                     for (LivingEntity e : foes(c, g, splash)) hit(c, e, per);
@@ -844,9 +846,26 @@ public final class RuneAwaken {
                 if (!AwakenArt.flyer(level, "steel", "falcon", from, V.up(g, 1.4), 2.6, 4.2, fall, 2, false)) fallBlade(c, "arrow", g, size, V.rightOf(f), fall);
             }
             case "wolf" -> {
-                Vec3 from = V.up(V.add(c.sp.position(), V.rightOf(f), 1.5), 1.6);
-                if (!AwakenArt.flyer(level, "rage", "wolf", from, V.up(g, size * 0.3), size * 0.7, size * 1.25, fall, 2, V.dot(V.rightOf(c.face), f) < 0))
-                    AwakenArt.boom(level, c.theme, g, R * 0.5);
+                // 늑대 무리와 같은 3D 영혼 늑대를 크게 — 달려와 덮쳐 묾 (2026-12-28 영상: 그린 늑대는 주황 불빛이라 초록 영혼 늑대 무리와 어긋났음)
+                Vec3 st = ground(level, V.add(V.add(c.sp.position(), V.rightOf(f), 1.6), f, -1.0));
+                Vec3 to = V.flat(V.sub(g, st)).lengthSqr() > 1e-4 ? V.unit(V.flat(V.sub(g, st))) : f;
+                RuneMob w = RuneMob.spawn(RuneMob.WOLF, level, st, to, fall + 40, Math.max(2.2, size * 0.5), true);
+                if (w != null) {
+                    Vec3 land = V.add(g, to, -Math.max(1.0, size * 0.3));
+                    w.anim("walk");
+                    w.moveTo(V.lerp(st, land, 0.55), fall - 3, 0.0, RuneMob.LINEAR, true);
+                    AwakenArt.ring(level, c.theme, st, size * 0.4, 3, 8);
+                    sound(level, "entity.wolf.growl", st, 1.0, 0.6);
+                    later(c, fall - 3, () -> {
+                        if (!w.alive()) return;
+                        w.moveTo(land, 3, size * 0.25, RuneMob.LINEAR, true);
+                        w.anim("pounce");
+                        sound(level, "entity.wolf.growl", land, 1.0, 0.8);
+                    });
+                    later(c, fall + 10, () -> w.leave("howl", 22));
+                    later(c, fall + 12, () -> sound(level, "entity.wolf.howl", land, 1.0, 0.8));
+                } else if (!AwakenArt.flyer(level, "rage", "wolf", V.up(st, 1.6), V.up(g, size * 0.3), size * 0.7, size * 1.25, fall, 2,
+                        V.dot(V.rightOf(c.face), f) < 0)) AwakenArt.boom(level, c.theme, g, R * 0.5);
             }
             case "moon" -> {
                 Vfx.Fx fx = AwakenArt.tiled(level, "blood", "moon", V.up(g, 12), size, null, 0, 2);
@@ -1110,8 +1129,9 @@ public final class RuneAwaken {
             later(c, "ring".equals(pattern) ? i * 2 : i * 3, () -> {
                 if ("dragon".equals(th)) AwakenArt.flame(level, th, p, 4.5);
                 else if ("bear".equals(th)) RuneKit.rockSpike(c.sp, level, p, 1.6, AwakenArt.glow(th), Opt.of("life", 1.0));
-                else AwakenArt.pillar(level, th, p, 5.5);
-                AwakenArt.boomSmall(level, th, V.up(p, 0.5), 1.0);
+                else AwakenArt.pillar(level, th, p, 8.0);
+                AwakenArt.boomSmall(level, th, V.up(p, 0.5), 1.4);
+                if (!"dragon".equals(th)) AwakenArt.shock(level, th, p, 3.0);
                 RuneKit.zap(level, V.up(p, 2.5), V.up(g, 1.2), AwakenArt.glow(th), AwakenArt.core(th));
                 if (k == 0) sound(level, "block.amethyst_block.resonate", g, 0.8, 0.9);
             });
