@@ -205,11 +205,12 @@ public final class RpgGearTests {
     public void subVersionSplit(GameTestHelper h) {
         com.mojang.serialization.JsonOps ops = com.mojang.serialization.JsonOps.INSTANCE;
         ArmorData.Data a2 = ArmorData.Data.CODEC.parse(ops, com.google.gson.JsonParser.parseString(
-                "{\"grade\":\"hero\",\"subs\":[{\"k\":\"crit\",\"v\":4.0},{\"k\":\"aspd\",\"v\":0.1}],\"sv\":2}")).getOrThrow();
-        h.assertTrue(a2.subs().equals(List.of(new ArmorGear.Sub("crit", 2.0), new ArmorGear.Sub("aspd", 0.1))), "armor v2 halved (min 0.1) " + a2.subs());
+                "{\"grade\":\"hero\",\"subs\":[{\"k\":\"critDmg\",\"v\":4.0},{\"k\":\"aspd\",\"v\":0.1},{\"k\":\"crit\",\"v\":4.0}],\"sv\":2}")).getOrThrow();
+        h.assertTrue(a2.subs().equals(List.of(new ArmorGear.Sub("critDmg", 2.0), new ArmorGear.Sub("aspd", 0.1), new ArmorGear.Sub("crit", 3.0))),
+                "armor v2 halved (min 0.1 · crit x0.75) " + a2.subs());
         ArmorData.Data a1 = ArmorData.Data.CODEC.parse(ops, com.google.gson.JsonParser.parseString(
-                "{\"grade\":\"hero\",\"subs\":[{\"k\":\"crit\",\"v\":2.0}]}")).getOrThrow();
-        h.assertTrue(a1.subs().equals(List.of(new ArmorGear.Sub("crit", 2.0))), "armor v1 x2 x0.5 " + a1.subs());
+                "{\"grade\":\"hero\",\"subs\":[{\"k\":\"critDmg\",\"v\":2.0}]}")).getOrThrow();
+        h.assertTrue(a1.subs().equals(List.of(new ArmorGear.Sub("critDmg", 2.0))), "armor v1 x2 x0.5 " + a1.subs());
         ArmorData.Data a3 = ArmorData.Data.CODEC.parse(ops, com.google.gson.JsonParser.parseString(
                 "{\"grade\":\"hero\",\"subs\":[{\"k\":\"crit\",\"v\":3.3}],\"sv\":3}")).getOrThrow();
         h.assertTrue(a3.subs().equals(List.of(new ArmorGear.Sub("crit", 3.3))), "armor v3 kept " + a3.subs());

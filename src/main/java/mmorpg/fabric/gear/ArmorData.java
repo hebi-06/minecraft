@@ -41,7 +41,7 @@ public final class ArmorData {
 
         static final Codec<ArmorGear.Sub> SUB = RecordCodecBuilder.create(i -> i.group(Codec.STRING.fieldOf("k").forGetter(ArmorGear.Sub::kind),
                 Codec.DOUBLE.fieldOf("v").forGetter(ArmorGear.Sub::value)).apply(i, ArmorGear.Sub::new));
-        /** 부옵션 판 sv (WeaponData 와 같음 — 예전 아이템은 읽을 때 부옵션 값 × {@link #subScale}: 1판 ×1 · 2판 ×0.5) */
+        /** 부옵션 판 sv (WeaponData 와 같음 — 예전 아이템은 읽을 때 부옵션 값 × {@link #subScale}: 2판 ×0.5 · 치명타 확률 ×0.75) */
         public static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.STRING.optionalFieldOf("grade", "common").forGetter(Data::grade),
                 SUB.listOf().optionalFieldOf("subs", List.of()).forGetter(Data::subs), Codec.INT.optionalFieldOf("enh", 0).forGetter(Data::enh),
                 Codec.BOOL.optionalFieldOf("nogold", false).forGetter(Data::noGold), Codec.BOOL.optionalFieldOf("fixed", false).forGetter(Data::fixed),
@@ -70,21 +70,25 @@ public final class ArmorData {
      */
     public static final int SUB_VERSION = 3;
 
-    /** 그 판의 부옵션 값을 지금 판으로 옮기는 배수 (1판 ×2 → ×0.5 = ×1 · 2판 ×0.5 · 3판 ×1) */
-    public static double subScale(int sv) {
+    /**
+     * 그 판의 부옵션 값을 지금 판으로 옮기는 배수: 1판 ×2 (12-23), 3판으로 ×0.5 — 치명타 확률만 ×0.75 (12-28 끝 장비 잼에서 파괴 세팅만 크게 깎여서 —
+     * rules_more ARMOR_GEAR · WEAPON_CONCEPTS subs 와 같은 배수)
+     */
+    public static double subScale(int sv, String kind) {
         double k = 1;
         if (sv < 2) k *= 2;
-        if (sv < 3) k *= 0.5;
+        if (sv < 3) k *= "crit".equals(kind) ? 0.75 : 0.5;
         return k;
     }
 
     /** 예전 판의 부옵션을 지금 판으로 (값 × {@link #subScale} — 0.1 단위 · 최소 0.1). 지금 판이면 그대로 */
     public static List<ArmorGear.Sub> upgradeSubs(List<ArmorGear.Sub> subs, int sv) {
         if (sv >= SUB_VERSION || subs == null || subs.isEmpty()) return subs;
-        double k = subScale(sv);
-        if (k == 1) return subs;
         List<ArmorGear.Sub> out = new java.util.ArrayList<>(subs.size());
-        for (ArmorGear.Sub s : subs) out.add(new ArmorGear.Sub(s.kind(), Math.max(0.1, ArmorGear.round1(s.value() * k))));
+        for (ArmorGear.Sub s : subs) {
+            double k = subScale(sv, s.kind());
+            out.add(k == 1 ? s : new ArmorGear.Sub(s.kind(), Math.max(0.1, ArmorGear.round1(s.value() * k))));
+        }
         return List.copyOf(out);
     }
 

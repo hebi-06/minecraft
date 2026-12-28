@@ -419,8 +419,9 @@ public final class ArmorGearTest {
         check(ArmorGear.concept("aspd").set() == 42 && ArmorGear.ability("aspd", "aspd") == 10, "aspd 42 · 10");
         // 2026-12-23 마법 계열 10판 (사용자 "가하는 피해 증가, 룬 피해 증가, 마력 % 증가 이런식에 특수 효과가 여러개" · 고름 "마법 계열 다섯의 효과를 다르게"):
         // 마력 「마력 해방」 마력 % 6 · 룬 「룬 공명」 룬 피해 2.5 (쌓임 3) · 원소 「원소 폭주」 가하는 피해 3 — 다섯이 모두 다른 것을 올림
-        check(ArmorGear.concept("int").set() == 24 && ArmorGear.concept("int").stat().equals("matk") && ArmorGear.ability("int", "matk") == 6 && ArmorGear.ability("int", "dealt") == 0,
-                "int matk 24 · special matk 6 (10판)");
+        // 2026-12-28 마력 주옵션 24 → 18.6 (부옵션을 쪼갠 뒤 물리 · 마력 세팅이 비슷하게 깎이게 — 사용자 "고르게 맞추기")
+        check(ArmorGear.concept("int").set() == 18.6 && ArmorGear.concept("int").stat().equals("matk") && ArmorGear.ability("int", "matk") == 6
+                && ArmorGear.ability("int", "dealt") == 0, "int matk 18.6 · special matk 6 (10판)");
         check(ArmorGear.abilityText("int", 4).equals("스킬을 쓰면 6초 동안 마력이 24% 오릅니다.")
                 && ArmorGear.abilityText("rune", 2).equals("스킬을 쓸 때마다 6초 동안 룬 피해가 5% 오르며, 3번까지 쌓입니다.")
                 && ArmorGear.abilityText("elem", 4).equals("원소 반응을 일으키면 6초 동안 가하는 피해가 12% 오릅니다."),
