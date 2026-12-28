@@ -12,7 +12,6 @@ import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.V;
 import mmorpg.fabric.vfx.Vfx;
 import mmorpg.fabric.vfx.VfxKit;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,6 +30,12 @@ import net.minecraft.world.phys.Vec3;
  * <li>6돌 「로키의 인사」 (피해 없음): 막 뒤에서 거대한 로키 (거울 모습) 가 나타나 깊이 인사 → 파편 때 분홍 빛으로 흩어짐</li>
  * </ol>
  * 무속성 (흰 숫자 — 치명타는 규칙대로) · 흔들림 없음. 값: rules_more.json RUNES.trick.transcend (0돌 2.5 × 8 + 14 = 34) · rune_break.json trickRecord.
+ * <p>
+ * 2026-12-28 연출 강화 (사용자 "로키 룬 리메이크" → 카드 "따로 두고 연출만 강화" — 피해 · 때 · 범위는 그대로): 칠한 묶음 el_illusion (PhantomFx.runeLib
+ * trick → 환영 — 분홍 참격 · 터짐 · 고리가 칠한 그림으로). 붉은 먼지 기둥 대신 진홍 벨벳 막 (el_illusion_curtain — 둘레에 세워 땅에서 솟음 · 주름이 일렁임 ·
+ * 마지막에 땅으로 내려감 = 막이 내림), 균열 그림 대신 로키의 반쪽 가면 (el_illusion_lmask — 나타남 · 숨 쉼 · 할퀼 때 가운데로 달려듦 · 금 · 깨짐),
+ * 할큄마다 가운데에 큰 X 자국 (el_illusion_xslash), 무대 위 조명 (el_circus_spot), 깨질 때 거울 조각 (el_illusion_shard) · 큰 터짐 (el_illusion_boom).
+ * 먼지 (바닐라 dust) 는 모두 뺌.
  */
 final class RuneTrick {
     private RuneTrick() {}
@@ -40,9 +45,17 @@ final class RuneTrick {
     static final double[] CORE = {1.0, 0.9, 0.97};
     static final double[] VIOLET = {0.58, 0.28, 1.0};
     static final double[] RED = {0.86, 0.1, 0.2};
-    static final DustParticleOptions CURTAIN = new DustParticleOptions(0xB00D28, 1.25F);
-    static final DustParticleOptions FRINGE = new DustParticleOptions(0xFFD36B, 1.1F);
-    static final DustParticleOptions PINK_DUST = new DustParticleOptions(0xFF5CC8, 1.3F);
+    /** 칠한 그림판 (환영 묶음 · 서커스 조명) */
+    static final String CURTAIN = "el_illusion_curtain";
+    static final String MASK = "el_illusion_lmask";
+    static final String XSLASH = "el_illusion_xslash";
+    static final String SHARD = "el_illusion_shard";
+    static final String BOOM = "el_illusion_boom";
+    static final String FLASH = "el_illusion_flash";
+    static final String SPOT = "el_circus_spot";
+    /** 막 수 (둘레) · 가면 크기 (칸) */
+    static final int PANELS = 14;
+    static final double MASK_SIZE = 2.0;
     /** 가면 수 · 높이 (칸) */
     static final int MASKS = 4;
     static final double MASK_Y = 2.6;
@@ -82,21 +95,34 @@ final class RuneTrick {
         VfxKit.ring(fx, c, R, PINK, 0, crushAt);
         SkillFx.play(level, "entity.illusioner.prepare_mirror", c, 0.9, 1.0);
         SkillFx.play(level, "block.wool.place", c, 0.6, 1.0);
-        // 거짓의 막 (2026-12-27): 둘레에 세로 주름 (막의 골) — 막이 바닥에서 솟아 6칸까지 (예전엔 높이를 무작위로 흩뿌려 영상에서 붉은 점이 화면 곳곳에 튀었음 —
-        // CI 51981964027). 골 24 개 · 안 · 밖 번갈아 (주름) · 0.7칸 간격 세로 줄 · 위 끝은 금빛 술
-        for (int t = 0; t < crushAt; t += 4) {
-            int tt = t;
-            RuneKit.later(tt, () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
-                double h = Math.min(6.0, 0.8 + tt * 0.3);
-                for (int i = 0; i < 24; i++) {
-                    double a = Math.PI * 2 * i / 24;
-                    double rr = R + (i % 2 == 0 ? 0.45 : 0.85);
-                    double x = c.x + Math.cos(a) * rr;
-                    double z = c.z + Math.sin(a) * rr;
-                    for (double y = 0.2; y <= h; y += 0.7) level.sendParticles(CURTAIN, x, c.y + y, z, 1, 0, 0, 0, 0);
-                    if (i % 2 == 0) level.sendParticles(FRINGE, x, c.y + h + 0.15, z, 1, 0, 0, 0, 0);
+        // 거짓의 막 (2026-12-28 칠한 그림): 둘레에 진홍 벨벳 막 PANELS 장 (안 · 밖 두 면) — 땅속에서 솟아 (10틱) 주름이 일렁이고 마지막에 땅으로 내려감
+        double panelW = 2 * Math.PI * (R + 0.6) / PANELS * 1.04;
+        double panelH = panelW / Math.max(0.2, Vfx.hasSheet(CURTAIN) ? Vfx.sheet(CURTAIN).aspect() : 0.49);
+        java.util.List<Vfx.Sprite> curtain = new ArrayList<>();
+        if (Vfx.hasSheet(CURTAIN)) {
+            for (int i = 0; i < PANELS; i++) {
+                double a = Math.PI * 2 * (i + 0.5) / PANELS;
+                Vec3 p = new Vec3(c.x + Math.cos(a) * (R + 0.6), c.y, c.z + Math.sin(a) * (R + 0.6));
+                org.joml.Quaternionf q = Vfx.look(V.flat(V.sub(c, p)), V.UP);
+                for (int side = 0; side < 2; side++) {
+                    Vfx.Sprite cs = fx.sprite(CURTAIN, V.up(p, -panelH * 0.55)).fixed(q).size(panelH);
+                    if (side == 1) cs.mirror();
+                    Vec3 up = V.up(p, panelH * 0.5 - 0.05);
+                    int rise = 10 + (i % 3);
+                    fx.on(1 + i % 3, () -> cs.to(up, panelH, rise));
+                    cs.play(2 + i % 4, 0, 2, 8, true);
+                    curtain.add(cs);
                 }
+            }
+        }
+        // 무대 위 조명 (서커스 조명 — 위에서 내리비추는 빛 원뿔 · 바닥 웅덩이)
+        if (Vfx.hasSheet(SPOT)) {
+            double spotH = 10.0;
+            RuneKit.later(Math.max(1, charge - 8), () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                Vfx.Fx sf = Vfx.at(level, V.up(c, spotH * 0.5 - 0.3), crushAt - charge + 14);
+                sf.sprite(SPOT, V.up(c, spotH * 0.5 - 0.3)).vertical().size(spotH).alpha(0.85).play(0, 0, Vfx.sheet(SPOT).frames(), 3, true)
+                        .fade(crushAt - charge + 6, 6);
             });
         }
 
@@ -106,23 +132,22 @@ final class RuneTrick {
             double a = a0 + i * Math.PI * 2 / MASKS;
             masks.add(new Vec3(c.x + Math.cos(a) * (R - 0.6), c.y + MASK_Y, c.z + Math.sin(a) * (R - 0.6)));
         }
+        Vfx.Sprite[] faces = new Vfx.Sprite[MASKS];
         for (int i = 0; i < MASKS; i++) {
             Vec3 m = masks.get(i);
-            Vec3 in = V.flat(V.sub(c, m));
             int at = 2 + i * 3;
+            int ii = i;
             RuneKit.later(at, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 level.sendParticles(ParticleTypes.REVERSE_PORTAL, m.x, m.y, m.z, 16, 0.3, 0.4, 0.3, 0.05);
                 SkillFx.play(level, "entity.illusioner.mirror_move", m, 1.2, 0.6);
+                if (!Vfx.hasSheet(MASK)) return;
+                // 가면: 0 나타남 → 1 · 2 숨 쉼 (되풀이) — 할퀼 때 3 · 끝에 4 (금) · 5 (깨짐)
+                Vfx.Sprite face = fx.sprite(MASK, m).size(MASK_SIZE * 0.4).frame(0);
+                faces[ii] = face;
+                RuneKit.later(1, () -> face.to(m, MASK_SIZE, 4));
+                face.play(fx.age() + 5, 1, 2, 6, true);
             });
-            for (int t = at; t < crushAt; t += 6) {
-                int tt = t;
-                RuneKit.later(t, () -> {
-                    if (!RuneKit.sameLife(sp, life)) return;
-                    double breathe = 1.0 + 0.12 * Math.sin(tt * 0.4);
-                    RuneKit.rfx2(level, "rift", m, Opt.of("dir", in, "size", 1.3 * breathe, "life", 0.35, "alpha", 0.9, "fade", 0.4), PINK, CORE);
-                });
-            }
         }
 
         // ---- 할큄 (charge 부터 gap 틱마다 — 가면이 차례로): 공허 손톱 · 안의 적 · 끌어당김 · 둔화
@@ -135,7 +160,15 @@ final class RuneTrick {
                 Vec3 in = V.flat(V.sub(c, m));
                 Vec3 mid = V.up(V.add(m, in, R * 0.45), -0.8);
                 SkillFx.arc(level, mid, in, Opt.of("shape", "heavy", "flip", idx % 2 == 0, "size", R * 0.9, "life", 0.3, "speed", 0.0, "spin", idx % 2 == 0 ? 50 : -50,
-                        "color", VIOLET, "aura", PINK));
+                        "color", PINK, "aura", VIOLET));
+                // 2026-12-28 가면이 가운데로 달려들어 할퀴고 돌아감 · 가운데 큰 X 자국 (엇갈림을 번갈아)
+                Vfx.Sprite face = faces[idx % MASKS];
+                if (face != null) {
+                    face.frame(3);
+                    face.to(V.add(m, V.unit(in), 1.4), MASK_SIZE * 1.15, 2);
+                    RuneKit.later(3, () -> face.to(m, MASK_SIZE, 4));
+                }
+                xslash(level, sp, V.up(c, 1.3), R * 1.05, idx % 2 == 0 ? 20 : -20);
                 RuneKit.novaRing(level, c, R * 0.2, 3.0, PINK, CORE, Opt.of("life", 0.35, "alpha", 0.8));
                 VfxKit.sparks(fx, V.up(c, 0.8), PINK, 6, 1.8, 0);
                 SkillFx.play(level, "entity.phantom.bite", c, 0.9 + idx * 0.04, 0.9);
@@ -176,8 +209,9 @@ final class RuneTrick {
                 BedrockMob g = giant[0];
                 if (g == null || g.isRemoved()) return;
                 Vec3 b = g.position();
-                level.sendParticles(PINK_DUST, b.x, b.y + 12, b.z, 160, 3, 9, 3, 0);
+                level.sendParticles(ParticleTypes.REVERSE_PORTAL, b.x, b.y + 12, b.z, 220, 3, 9, 3, 0.3);
                 level.sendParticles(ParticleTypes.END_ROD, b.x, b.y + 12, b.z, 40, 2, 8, 2, 0.06);
+                once(level, FLASH, V.up(b, 12), 12, null);
                 g.discard();
             });
         }
@@ -185,7 +219,11 @@ final class RuneTrick {
         // ---- 깨지는 가면 (crushAt): 가면들이 한꺼번에 깨지며 공허 파편
         RuneKit.later(crushAt - 4, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
-            for (Vec3 m : masks) RuneKit.rfx2(level, "rift", m, Opt.of("dir", V.flat(V.sub(c, m)), "size", 2.0, "life", 0.25, "alpha", 1.0, "fade", 0.2), PINK, CORE);
+            for (Vfx.Sprite face : faces) {
+                if (face == null) continue;
+                face.frame(4);
+                face.size(MASK_SIZE * 1.1);
+            }
             SkillFx.play(level, "block.amethyst_block.resonate", c, 1.6, 1.4);
         });
         RuneKit.later(crushAt, () -> {
@@ -201,10 +239,23 @@ final class RuneTrick {
             VfxKit.burst(fx, V.up(c, 1.2), 4.2, PINK, 1);
             RuneKit.skyFlare(level, mid, 12, PINK, CORE, Opt.of("life", 0.7));
             RuneKit.novaRing(level, c, 1.0, R * 2.0, CORE, PINK, Opt.of("life", 0.7));
-            RuneKit.novaRing(level, c, 0.8, R * 1.3, VIOLET, CORE, Opt.of("life", 0.5));
-            for (Vec3 m : masks) {
-                level.sendParticles(PINK_DUST, m.x, m.y, m.z, 30, 0.5, 0.5, 0.5, 0);
+            RuneKit.novaRing(level, c, 0.8, R * 1.3, PINK, CORE, Opt.of("life", 0.5));
+            tiledOnce(level, BOOM, mid, R * 1.2, null, farEye(mid));
+            once(level, FLASH, mid, R * 0.9, farEye(mid));
+            // 가면이 깨져 거울 조각 · 막이 땅으로 내려감 (막이 내림)
+            for (int i = 0; i < MASKS; i++) {
+                Vec3 m = masks.get(i);
+                Vfx.Sprite face = faces[i];
+                if (face != null) {
+                    face.frame(5);
+                    face.fade(fx.age(), 5);
+                }
+                once(level, SHARD, m, 2.6, null);
                 level.sendParticles(ParticleTypes.REVERSE_PORTAL, m.x, m.y, m.z, 30, 0.4, 0.4, 0.4, 0.15);
+            }
+            for (int i = 0; i < curtain.size(); i++) {
+                Vfx.Sprite cs = curtain.get(i);
+                cs.to(V.up(cs.pos(), -panelH - 0.5), panelH, 6 + (i / 2) % 3);
             }
             level.sendParticles(ParticleTypes.END_ROD, mid.x, mid.y, mid.z, 40, 1.4, 1.6, 1.4, 0.12);
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y + 0.5, c.z, 160, R * 0.4, 0.4, R * 0.4, 0.2);
@@ -215,5 +266,52 @@ final class RuneTrick {
         });
         RuneLimited.saveTally(sp, FN, tally, crushAt + 4);
         return true;
+    }
+
+    // ------------------------------------------------------------ 2026-12-28 칠한 그림 (환영 묶음)
+
+    /** 가운데 큰 X 자국 (2 × 2 조각 · 카메라를 봄 · 1틱마다 칸) — 눈이 가까운 사람 (1인칭) 에게는 보내지 않음 */
+    static void xslash(ServerLevel level, ServerPlayer sp, Vec3 at, double size, double roll) {
+        if (!Vfx.hasSheet(XSLASH + "_00")) return;
+        int frames = Vfx.sheet(XSLASH + "_00").frames();
+        Vfx.Fx fx = Vfx.at(level, at, frames + 4, farEye(at));
+        double t = size / 2;
+        for (int rr = 0; rr < 2; rr++) {
+            for (int cc = 0; cc < 2; cc++) {
+                Vfx.Sprite s = fx.sprite(XSLASH + "_" + rr + cc, at);
+                s.roll(roll, 0);
+                s.size(t).offset((cc - 0.5) * t, (0.5 - rr) * t);
+                s.play(0, 0, frames, 1, false);
+            }
+        }
+    }
+
+    /** 2 × 2 조각 그림 한 번 (이름_rc · q null = 카메라를 봄) */
+    static void tiledOnce(ServerLevel level, String base, Vec3 at, double size, org.joml.Quaternionf q, java.util.function.Predicate<ServerPlayer> who) {
+        if (!Vfx.hasSheet(base + "_00")) return;
+        int frames = Vfx.sheet(base + "_00").frames();
+        Vfx.Fx fx = who == null ? Vfx.at(level, at, frames + 4) : Vfx.at(level, at, frames + 4, who);
+        double t = size / 2;
+        for (int rr = 0; rr < 2; rr++) {
+            for (int cc = 0; cc < 2; cc++) {
+                Vfx.Sprite s = fx.sprite(base + "_" + rr + cc, at);
+                if (q != null) s.fixed(q);
+                s.size(t).offset((cc - 0.5) * t, (0.5 - rr) * t);
+                s.play(0, 0, frames, 1, false);
+            }
+        }
+    }
+
+    /** 한 장 그림 한 번 (카메라를 봄 · 1틱마다 칸) */
+    static void once(ServerLevel level, String sheet, Vec3 at, double size, java.util.function.Predicate<ServerPlayer> who) {
+        if (!Vfx.hasSheet(sheet)) return;
+        int frames = Vfx.sheet(sheet).frames();
+        Vfx.Fx fx = who == null ? Vfx.at(level, at, frames + 4) : Vfx.at(level, at, frames + 4, who);
+        fx.sprite(sheet, at).size(size).play(0, 0, frames, 1, false);
+    }
+
+    /** 눈이 at 에서 2.2칸 밖인 사람만 (1인칭 화면을 덮지 않게) */
+    static java.util.function.Predicate<ServerPlayer> farEye(Vec3 at) {
+        return p -> p.getEyePosition().distanceTo(at) > 2.2;
     }
 }

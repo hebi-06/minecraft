@@ -1082,3 +1082,6 @@ VIEWS_OF = {"phantom_sword": [(1.0, 0.25, 0.0001), (1.0, 0.45, -0.7)], "phantom_
 
 # 2026-11-28 한정 룬 헬헤임의 문의 3D 물체 (tools/vfx_hel.py — 이 모듈의 셰이더를 씀: 끝에서 불러 BUILD · VIEWS_OF 에 더함)
 import vfx_hel  # noqa: E402,F401
+
+# 2026-12-28 한정 룬 프레이의 검의 3D 검 (tools/vfx_freyr.py — 같은 셰이더)
+import vfx_freyr  # noqa: E402,F401

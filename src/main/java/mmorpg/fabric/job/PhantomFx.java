@@ -2137,6 +2137,8 @@ final class PhantomFx {
             case "abyss" -> ABYSS; // 2026-11-17 폭군 → 심연 (더 어둡게 — 도감 메모)
             case "glacier" -> FROST;
             case "helheim" -> HEL; // 2026-11-28 헬헤임의 문
+            case "trick" -> ILLUSION; // 2026-12-28 속이는 자의 기록 연출 강화 (환영 — 분홍 · 거울 · 깨지는 거울)
+            case "freyr" -> GOLD; // 2026-12-28 프레이의 검 (금빛 — 한 바퀴 베기 · X 베기 · 터짐)
             case "storm" -> VOLT; // 2026-12-03 새 룬 번개 다섯 (그림 묶음 계열 storm — RuneVolt)
             case "tide" -> WATER; // 2026-12-03 새 룬 물 넷 (그림 묶음 계열 tide — RuneWater · 숨긴 옛 해류 룬도 이 묶음)
             case "strike" -> STEEL; // 2026-12-03 새 룬 쏘고 던지는 다섯 (그림 묶음 계열 strike = 검사의 은빛 달빛 — RuneSky · 숨긴 옛 일격 룬도 이 묶음)

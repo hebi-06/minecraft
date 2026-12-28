@@ -416,8 +416,44 @@ def frames_trick():
     return out
 
 
+def frames_freyr():
+    """프레이의 검: 둘레의 금빛 참격 셋이 돎 (120° — 셋이 같은 꼴이라 한 돌이 끝 = 처음) · 햇빛 홈을 따라 빛이 칼끝으로 오름 · 에메랄드 반짝 · 코등이 빛살이 번쩍 ·
+    칼끝 반짝"""
+    layers = R.freyr_layers()
+    cvs = [covs(l[0]) for l in layers]
+    spin, blade, fuller, grip, guard, gem, pommel = range(7)
+    out = []
+    for i in range(N):
+        t = i / N
+        img = STONE.copy()
+        for j, (l, cv) in enumerate(zip(layers, cvs)):
+            if j == spin:
+                cv = covs(R.freyr_spin(120.0 * t))
+            img = comp(img, cv, *l[1:])
+        # 햇빛 홈을 따라 빛이 칼끝으로 (0.08 ~ 0.4)
+        f = (t - 0.08) / 0.32
+        if 0 <= f <= 1:
+            img = lighten(img, along((16.0, 17.6), (16.0, 4.0), f, 0.18) * cvs[fuller][1] * 1.1, (255, 240, 180))
+            img = add_glow(img, along((16.0, 17.6), (16.0, 4.0), f, 0.2) * cvs[blade][2] * 0.6, (255, 210, 110))
+        # 에메랄드 반짝 (0.48)
+        k = bump(t, 0.48, 0.08)
+        if k > 0:
+            img = add_glow(img, cvs[gem][2] * k * 1.6, (120, 255, 170))
+        # 코등이 빛살 번쩍 (0.6)
+        k = bump(t, 0.6, 0.08)
+        if k > 0:
+            img = add_glow(img, cvs[guard][2] * (1 - cvs[guard][1]) * k * 1.4, (255, 220, 120))
+        # 칼끝 반짝 (0.8)
+        k = bump(t, 0.8, 0.06)
+        if k > 0:
+            img = add_glow(img, cross(16.0, 3.8, 2.6, k), (255, 248, 210))
+        out.append(common(img, t))
+    return out
+
+
 FRAMES = {"endless": frames_endless, "terra": frames_terra, "yggdrasil": frames_yggdrasil, "abyss": frames_abyss, "glacier": frames_glacier,
-          "helheim": frames_helheim, "oath": frames_oath, "trick": frames_trick}
+          "helheim": frames_helheim, "oath": frames_oath, "trick": frames_trick,
+          "freyr": frames_freyr}
 
 STONE = None
 

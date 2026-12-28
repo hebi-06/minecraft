@@ -632,6 +632,21 @@ public final class RpgLimitedRuneTests {
     }
 
     /**
+     * 2026-12-28 프레이의 검 (0돌 — 재사용 20초): 과녁 하나에 한 바퀴 1.4 × 10 (10틱부터 10틱마다 — 몸 둘레를 도는 검) + 여름의 일격 4.9 (116틱) = 18.9 × P
+     * (한정 초당 값 × 20초), 타격 11
+     */
+    @GameTest(environment = "mmorpg:lr_freyr", maxTicks = 220)
+    public void freyrSword(GameTestHelper h) {
+        cast(h, "freyr", 0, EVEN, 1.4 * 10 + 4.9, 11, 140, false);
+    }
+
+    /** 프레이의 검 6돌: 한 바퀴 1.55 × 14 + 여름의 일격 8 = 29.7 × P (156틱), 타격 15 · 태양의 검 (피해 없음) */
+    @GameTest(environment = "mmorpg:lr_freyr6", maxTicks = 280)
+    public void freyrSwordSixStars(GameTestHelper h) {
+        cast(h, "freyr", 6, EVEN, 1.55 * 14 + 8, 15, 180, false);
+    }
+
+    /**
      * 헬헤임의 문 끌어감 · 붙잡음 (0돌): 조준한 과녁 (2.5칸 앞) 은 첫 손 (27틱) 에 묶이고 (구속 XI) 문 쪽 (뒤 — 남쪽 +z) 으로 끌려감, 다음 손까지 계속 묶임 · 더
      * 끌려가 문지방 앞 (0.6칸 안) 에 붙잡힘 · 시전 기록 끌려간 적 1 · 손이 떠 있음 (3D 물체). 범위 밖 (가운데에서 12.5칸) 과녁은 맞지도 끌리지도 않음. 문이 닫히는
      * 물결 (112틱) 뒤 묶음이 풀림

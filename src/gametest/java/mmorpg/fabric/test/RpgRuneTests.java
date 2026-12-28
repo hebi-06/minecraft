@@ -152,15 +152,15 @@ public final class RpgRuneTests {
     @GameTest(maxTicks = 40)
     public void runeSignFlashes(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        h.assertTrue(mmorpg.fabric.vfx.Vfx.hasSheet("rn_sign") && mmorpg.fabric.vfx.Vfx.sheet("rn_sign").frames() == 67 * RuneSign.FRAMES,
-                "sheet rn_sign 67 runes (룬 59 + 한정 8 — 2026-11-28 근접 딜 · 지원 다섯씩 · 헬헤임의 문 · 2026-12-03 번개 다섯 · 물 넷 · 쏘고 던지는 다섯 · 힘 · 체력 · 지원 다섯 · 2026-12-19 선왕의 기록 · 2026-12-27 속이는 자의 기록) × "
+        h.assertTrue(mmorpg.fabric.vfx.Vfx.hasSheet("rn_sign") && mmorpg.fabric.vfx.Vfx.sheet("rn_sign").frames() == 68 * RuneSign.FRAMES,
+                "sheet rn_sign 68 runes (룬 59 + 한정 9 — 2026-12-28 프레이의 검 · 2026-11-28 근접 딜 · 지원 다섯씩 · 헬헤임의 문 · 2026-12-03 번개 다섯 · 물 넷 · 쏘고 던지는 다섯 · 힘 · 체력 · 지원 다섯 · 2026-12-19 선왕의 기록 · 2026-12-27 속이는 자의 기록) × "
                         + RuneSign.FRAMES);
         h.assertTrue(RuneSign.cellOf("earthbreaker") == 0 && RuneSign.cellOf("sparkchain") == 8 && RuneSign.cellOf("tidelash") == 9
                 && RuneSign.cellOf("piercingarrow") == 10 && RuneSign.cellOf("falcondive") == 21 && RuneSign.cellOf("uppercrash") == 23 && RuneSign.cellOf("crescentglaive") == 35
                 && RuneSign.cellOf("bouldertoss") == 36 && RuneSign.cellOf("chainhook") == 37 && RuneSign.cellOf("waterveil") == 38
                 && RuneSign.cellOf("stormcloud") == 47 && RuneSign.cellOf("tidalwave") == 48 && RuneSign.cellOf("healingrain") == 49 && RuneSign.cellOf("immortaloath") == 55
                 && RuneSign.cellOf("grandcross") == 56 && RuneSign.cellOf("edenbloom") == 57 && RuneSign.cellOf("skybow") == 58 && RuneSign.cellOf("endless") == 59
-                && RuneSign.cellOf("glacier") == 63 && RuneSign.cellOf("helheim") == 64 && RuneSign.cellOf("oath") == 65 && RuneSign.cellOf("trick") == 66 && RuneSign.cellOf("str") == -1,
+                && RuneSign.cellOf("glacier") == 63 && RuneSign.cellOf("helheim") == 64 && RuneSign.cellOf("oath") == 65 && RuneSign.cellOf("trick") == 66 && RuneSign.cellOf("freyr") == 67 && RuneSign.cellOf("str") == -1,
                 "cells " + RuneSign.cellOf("earthbreaker") + " " + RuneSign.cellOf("glacier"));
         boolean[] target = {false};
         RuneCast.register("mmorpgSignRune", (p, r, P, k) -> target[0]);

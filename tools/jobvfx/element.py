@@ -1892,6 +1892,9 @@ def sets_for(S):
         # 2026-11-16 분신 (예전 rfx_shade — 같은 틀 · 거울 유리 몸): tools/jobvfx/clone.py
         from . import clone
         out += [(p + "shade", lambda: clone.frames(S), True)]
+        # 2026-12-28 속이는 자의 기록 연출 강화: 로키의 무대 — 진홍 벨벳 막 · 반쪽 가면 (tools/jobvfx/stage.py)
+        from . import stage
+        out += stage.sprites()
     if S.kind == "circus":
         # 2026-11-16 피에로 (서커스): 공용 그림을 서커스 빛으로 + 한 바퀴 베기 · 일섬 + 대표 그림 (tools/jobvfx/circus.py — 색종이 · 풍선 동물 · 불꽃놀이 · 조명)
         from . import circus, beast

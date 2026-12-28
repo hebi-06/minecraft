@@ -484,9 +484,34 @@ def trick_layers():
             (claw, (255, 236, 160), (230, 170, 70), (80, 40, 10))]
 
 
+def freyr_spin(phi=0.0):
+    """프레이의 검 둘레를 도는 금빛 참격 셋 (초승달 꼬리 — 굵은 머리에서 가늘게): phi 도 돌림 (움직이는 아이콘이 120° 돌이로 돌림)"""
+    return lambda g: union(*[arc_band(16.0, 15.0, 9.4, a0 + phi, a0 + phi + 74, 1.9, 0.35, g * 0.6) for a0 in (196.0, 316.0, 76.0)])
+
+
+def freyr_layers():
+    """2026-12-28 프레이의 검 (스스로 싸우는 신의 검 — 몸 둘레를 도는 연속 참격): 칼끝이 위로 선 따스한 은빛 넓은 날 (가운데 햇빛 홈) · 해 원반 코등이 (빛살) ·
+    에메랄드 · 초록 손잡이 · 금 자루 끝 + 둘레를 도는 금빛 참격 셋"""
+    blade = lambda g: poly([(14.6, 6.4), (16.0, 3.4), (17.4, 6.4), (17.4, 18.4), (14.6, 18.4)], g)
+    fuller = lambda g: seg(16.0, 6.6, 16.0, 17.6, 0.34 + g * 0.34)
+    guard = lambda g: union(disc(16.0, 19.6, 1.9 + g * 0.6), seg(10.4, 19.6, 21.6, 19.6, 0.75 + g * 0.5), seg(13.4, 18.2, 12.0, 16.6, 0.5 + g * 0.4),
+                            seg(18.6, 18.2, 20.0, 16.6, 0.5 + g * 0.4))
+    gem = lambda g: disc(16.0, 19.6, 0.75 + g * 0.4)
+    grip = lambda g: seg(16.0, 21.6, 16.0, 25.0, 0.72 + g * 0.45)
+    pommel = lambda g: disc(16.0, 26.0, 1.05 + g * 0.5)
+    return [(freyr_spin(), (255, 248, 214), (255, 196, 70), (110, 58, 8)),
+            (blade, (252, 250, 238), (216, 202, 160), (58, 48, 28)),
+            (fuller, (255, 255, 240), (255, 210, 100), (140, 80, 10)),
+            (grip, (120, 190, 106), (52, 124, 58), (14, 40, 16)),
+            (guard, (255, 238, 156), (222, 172, 62), (82, 46, 8)),
+            (gem, (206, 255, 224), (60, 204, 112), (8, 66, 28)),
+            (pommel, (255, 238, 156), (222, 172, 62), (82, 46, 8))]
+
+
 # 2026-11-11 만상 · 칠성 · 천공 (arcana · dipper · skyeye) 을 뺌 — 그 문양 함수 (arcana_layers · dipper_layers · skyeye_layers) 는 남겨 둠 (쓰지 않음)
 LIMITED_GLYPHS = {"endless": endless_layers, "terra": terra_layers, "yggdrasil": yggdrasil_layers, "abyss": abyss_layers, "glacier": glacier_layers,
-                  "helheim": helheim_layers, "oath": oath_layers, "trick": trick_layers}
+                  "helheim": helheim_layers, "oath": oath_layers, "trick": trick_layers,
+                  "freyr": freyr_layers}
 
 
 # ------------------------------------------------------------ 0.25.0 두 스탯 계열 여섯 (층 문양 — 다섯 등급 같은 문양)
