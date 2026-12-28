@@ -67,6 +67,24 @@ public final class FieldResolve {
                 }
             }
         }
+        // 성채 마을 성벽 (FieldBurg.Ring — 먼저 놓고 거점 설계가 덮음): 성벽 안쪽 집 (가운데가 성벽에서 6칸 넘게 안) 이 성벽을 뚫지 않게 — 성벽에 걸쳐 선
+        // 본성 · 문 (가운데가 성벽 줄 ±6) 은 일부러 덮으므로 그대로 (거점 집의 비우는 상자가 성벽에 2 ~ 6칸 구멍을 냈음)
+        for (int ri = 0; ri < pieces.size(); ri++) {
+            if (!(pieces.get(ri) instanceof FieldBurg.Ring ring)) continue;
+            int cx = ring.p.cx();
+            int cz = ring.p.cz();
+            int R = ring.p.R();
+            for (List<Integer> idx : fam.values()) {
+                for (int i : idx) {
+                    if (i <= ri) continue;
+                    FieldBuild.Piece p = pieces.get(i);
+                    if (p.maxX() < ring.minX() || p.minX() > ring.maxX() || p.maxZ() < ring.minZ() || p.minZ() > ring.maxZ()) continue;
+                    double d = Math.hypot((p.minX() + p.maxX()) / 2.0 - cx, (p.minZ() + p.maxZ()) / 2.0 - cz);
+                    if (d >= R - 6) continue;
+                    guard(t, col, ring, p, masks.computeIfAbsent(i, k -> new HashSet<>()));
+                }
+            }
+        }
         // 강 다리 (맨 앞 조각) 도 뒤에 오는 마을 집이 뚫지 않게 (작은 마을 hamlet_farm 집이 다리 끝 문 기둥을 지웠음)
         for (int bi = 0; bi < pieces.size(); bi++) {
             if (!(pieces.get(bi) instanceof FieldBuild.Bridge br)) continue;
@@ -112,6 +130,27 @@ public final class FieldResolve {
                     if (b.maxX() < a.minX() || b.minX() > a.maxX() || b.maxZ() < a.minZ() || b.minZ() > a.maxZ()) continue;
                     Set<Long> hit = new HashSet<>();
                     guard(t, col, a, b, hit);
+                    bad += hit.size();
+                }
+            }
+        }
+        // 성벽 · 다리 (위와 같은 규칙)
+        for (int ri = 0; ri < copy.size(); ri++) {
+            FieldBuild.Piece r = copy.get(ri);
+            boolean ring = r instanceof FieldBurg.Ring;
+            if (!ring && !(r instanceof FieldBuild.Bridge)) continue;
+            for (List<Integer> idx : fam.values()) {
+                for (int i : idx) {
+                    if (i <= ri) continue;
+                    FieldBuild.Piece p = copy.get(i);
+                    if (p.maxX() < r.minX() || p.minX() > r.maxX() || p.maxZ() < r.minZ() || p.minZ() > r.maxZ()) continue;
+                    if (ring) {
+                        FieldBurg.Ring rg = (FieldBurg.Ring) r;
+                        double d = Math.hypot((p.minX() + p.maxX()) / 2.0 - rg.p.cx(), (p.minZ() + p.maxZ()) / 2.0 - rg.p.cz());
+                        if (d >= rg.p.R() - 6) continue;
+                    }
+                    Set<Long> hit = new HashSet<>();
+                    guard(t, col, r, p, hit);
                     bad += hit.size();
                 }
             }
