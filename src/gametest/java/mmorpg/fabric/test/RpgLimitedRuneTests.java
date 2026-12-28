@@ -632,18 +632,18 @@ public final class RpgLimitedRuneTests {
     }
 
     /**
-     * 2026-12-28 프레이의 검 (0돌 — 재사용 20초): 과녁 하나에 한 바퀴 1.4 × 10 (10틱부터 10틱마다 — 몸 둘레를 도는 검) + 여름의 일격 4.9 (116틱) = 18.9 × P
-     * (한정 초당 값 × 20초), 타격 11
+     * 2026-12-28 프레이의 검 (0돌 — 재사용 20초 · 3판 사용자 "20번 베는데 더 빠르게" · 내리꽂기 삭제): 과녁 하나에 베기 0.945 × 20 (10틱부터 4틱마다 — 몹 무적 시간 없이
+     * RuneLimited.hitNow, 마지막 86틱) = 18.9 × P (한정 초당 값 × 20초), 타격 20
      */
     @GameTest(environment = "mmorpg:lr_freyr", maxTicks = 220)
     public void freyrSword(GameTestHelper h) {
-        cast(h, "freyr", 0, EVEN, 1.4 * 10 + 4.9, 11, 140, false);
+        cast(h, "freyr", 0, EVEN, 0.945 * 20, 20, 110, false);
     }
 
-    /** 프레이의 검 6돌: 한 바퀴 1.55 × 14 + 여름의 일격 8 = 29.7 × P (156틱), 타격 15 · 태양의 검 (피해 없음) */
+    /** 프레이의 검 6돌: 베기 0.99 × 30 = 29.7 × P (마지막 126틱), 타격 30 · 태양의 검 (피해 없음 — 엇갈린 햇빛 반달) */
     @GameTest(environment = "mmorpg:lr_freyr6", maxTicks = 280)
     public void freyrSwordSixStars(GameTestHelper h) {
-        cast(h, "freyr", 6, EVEN, 1.55 * 14 + 8, 15, 180, false);
+        cast(h, "freyr", 6, EVEN, 0.99 * 30, 30, 150, false);
     }
 
     /**

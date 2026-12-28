@@ -360,10 +360,10 @@ public final class RuneTipTest {
                 }
             }
         }
-        // 돌파하면 % 가 오름 (같은 룬 0 → 6돌) · 프레이의 검: 연타 × 10 + 마무리
+        // 돌파하면 % 가 오름 (같은 룬 0 → 6돌) · 프레이의 검 3판: 베기만 × 20 (마무리 없음) → 6돌 × 30
         String f0 = joined(RuneTip.lines(rune("freyr", "transcend"), 0, v));
         String f6 = joined(RuneTip.lines(rune("freyr", "transcend"), 6, v));
-        check(f0.contains("×10 + ") && f6.contains("×14 + ") && !f0.equals(f6), "freyr damage 0 · 6: " + f0 + " | " + f6);
+        check(f0.contains("×20") && !f0.contains("×20 + ") && f6.contains("×30") && !f0.equals(f6), "freyr damage 0 · 6: " + f0 + " | " + f6);
         check(f0.contains("무 속성") && f0.contains("쿨타임: 20s"), "freyr element · cd: " + f0);
         // 보스 추가피해량 (헬헤임의 문 — 보스는 끌려가지 않음)
         String hg = joined(RuneTip.lines(rune("helheim", "transcend"), 0, v));

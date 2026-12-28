@@ -21,12 +21,13 @@ import org.joml.Quaternionf;
  * 카드 컨셉 "프레이의 검 — 스스로 싸우는 신의 검이 내 주위를 돌며 연속으로 벰" · "12초 너무 짧은거 같은데 20초로 하자"):
  * <ol>
  * <li>쓸 때: 머리 위 하늘에서 햇빛 기둥과 함께 신의 검 (3D — tools/vfx_freyr.py freyr_sword · 금빛 외곽 빛) 이 칼끝을 아래로 나타나 둘레로 내려옴</li>
- * <li>charge 틱부터 gap 틱마다 (hits 번): 검이 몸 둘레 다른 자리 (앞 · 뒤 · 옆) 에서 가로 · 세로 · 대각선으로 번갈아 휘두름 (방향도 왔다 갔다 — 2026-12-28 2판
- *     사용자 "너무 가로로만 베는데"). 베기마다 둘레 radius 칸 적 모두 mult (흰 기울임 숫자) · 그 면의 큰 금빛 반달 (칠한 묶음 ak) · 둘레에 작은 반달 둘 · 맞은 적에 X 베기</li>
- * <li>마지막 바퀴 + finish 틱: 검이 앞 하늘로 솟았다 칼끝부터 땅에 내리꽂힘 → 햇빛 폭발 · 땅 충격파 · 금 — 둘레 적 모두 crush (굵은 흰 숫자 !)</li>
- * <li>6돌 「태양의 검」 (피해 없음): 내리꽂기 때 앞 하늘에서 거대한 프레이의 검이 함께 내려와 땅에 꽂히고 햇빛이 터짐</li>
+ * <li>charge 틱부터 gap 틱마다 (hits 번): 검이 몸 둘레를 오가며 가로 · 세로 · 대각선으로 번갈아 휘두름 (방향도 왔다 갔다 — 2판 사용자 "너무 가로로만 베는데").
+ *     베기마다 둘레 radius 칸 적 모두 mult (흰 기울임 숫자 — 몹 무적 시간 없이: RuneLimited.hitNow) · 그 면의 큰 금빛 반달 (칠한 묶음 ak) · 작은 반달 · X 베기</li>
+ * <li>마지막 베기는 앞에서 올려 벰 → 검이 그대로 하늘로 돌아가며 사라짐 (3판 사용자 "마지막에 검 내려꽃는건 하지말자 그냥 베기만 여러번하고 들어가기 하자 ·
+ *     10번 너무 적다 20번 베는데 더 빠르게" — 내리꽂기 · 마무리 피해 삭제, 10틱마다 10번 → 4틱마다 20번)</li>
+ * <li>6돌 「태양의 검」 (피해 없음): 베기마다 햇빛 반달이 엇갈려 하나 더 (X) · 5번마다 머리 위 햇빛 · 돌아갈 때 하늘에 해가 터짐</li>
  * </ol>
- * 무속성 · 흔들림 없음. 값: rules_more.json RUNES.freyr.transcend (0돌 1.4 × 10 + 4.9 = 18.9 — 한정 초당 값 × 20초) · rune_break.json freyrSword.
+ * 무속성 · 흔들림 없음. 값: rules_more.json RUNES.freyr.transcend (0돌 0.945 × 20 = 18.9 — 한정 초당 값 × 20초) · rune_break.json freyrSword.
  */
 final class RuneFreyr {
     private RuneFreyr() {}
@@ -40,25 +41,23 @@ final class RuneFreyr {
     static final int OUTLINE = 0xFFD24E;
     /** 칠한 그림 묶음 (아스널 킹의 금빛 — 한 바퀴 베기 · X 베기 · 터짐 · 충격파 · 금 · 섬광) */
     static final String LIB = "ak";
-    /** 검 길이 (칸 — 자루 끝에서 칼끝) · 쥔 곳의 몸에서 거리 · 도는 높이 */
+    /** 검 길이 (칸 — 자루 끝에서 칼끝) */
     static final double LEN = 3.4;
-    static final double HILT_R = 1.5;
-    static final double ORBIT_Y = 1.0;
-    /** 6돌 거대한 검 길이 · 앞 거리 */
-    static final double GIANT_LEN = 12.0;
-    static final double GIANT_AHEAD = 9.0;
     /** 1인칭 눈에서 이만큼 안의 칠한 그림은 그 사람에게 보내지 않음 */
     static final double NEAR_EYE = 2.2;
-    /** 2판 베기: 휘두르는 축의 높이 · 몸에서 축까지 (앞 베기는 1인칭 눈을 피해 더 앞) · 축에서 칼자루까지 · 반쪽 각 · 휘두르는 틱 */
+    /** 베기: 휘두르는 축의 높이 · 몸에서 축까지 (앞일수록 1인칭 눈을 피해 더 앞 — 옆 · 뒤는 SIDE_PUSH) · 축에서 칼자루까지 · 반쪽 각 · 휘두르는 틱 */
     static final double CUT_Y = 1.15;
     static final double FRONT_PUSH = 1.4;
     static final double SIDE_PUSH = 0.6;
     static final double REACH = 0.8;
     static final double HALF = 75;
-    static final int SWING_TICKS = 5;
-    /** 베기 차례 (보는 쪽 기준 자리 · 면의 기울기 — 0 가로 · 90 세로 · ±45 대각선): 앞 가로 → 앞 세로 → 오른쪽 대각선 → 왼쪽 대각선 → 뒤 가로 → 앞 올려 베기 … */
-    static final double[] CUT_YAW = {0, 0, 70, -70, 180, 0, 135, -45, 0, 180, 100, -100, 30, -150, 0, 180};
-    static final double[] CUT_TILT = {0, 90, 45, -45, 0, -90, -45, 45, 0, 90, 30, -30, 60, -60, 90, 0};
+    static final int SWING_TICKS = 2;
+    /**
+     * 베기 차례 (3판 — 20번, 4틱마다라 다음 자리가 너무 멀지 않게 몸 둘레를 흘러감): 보는 쪽 기준 자리 yaw · 면의 기울기 tilt (0 가로 · 90 세로 · ±45 대각선).
+     * 앞 가로 → 앞 세로 → 오른쪽 앞 대각선 → 오른쪽 … 뒤 … 왼쪽 … 앞 (넘으면 되풀이 — 3돌 24번 · 6돌 30번). 마지막 베기는 늘 앞에서 올려 벰
+     */
+    static final double[] CUT_YAW = {0, 0, 50, 100, 100, 150, 180, -150, -100, -100, -50, 0, 0, 70, 140, -140, -70, 0, 0, 0};
+    static final double[] CUT_TILT = {0, 90, 45, -45, 90, 0, 60, -60, 90, 0, 45, -45, 90, 30, -30, 90, 0, 60, -60, 0};
 
     /** 베기 하나: 보는 쪽에서 돌린 자리 yaw (도) · 면 기울기 tilt (도) · 거꾸로 (왔다 갔다) */
     record Cut(double yaw, double tilt, boolean reverse) {
@@ -68,6 +67,11 @@ final class RuneFreyr {
             f = V.len(f) > 1e-6 ? V.unit(f) : new Vec3(0, 0, 1);
             double r = Math.toRadians(yaw);
             return new Vec3(f.x * Math.cos(r) - f.z * Math.sin(r), 0, f.x * Math.sin(r) + f.z * Math.cos(r));
+        }
+
+        /** 몸에서 축까지 (앞일수록 멀리 — 1인칭 눈을 피함) */
+        double push() {
+            return SIDE_PUSH + (FRONT_PUSH - SIDE_PUSH) * Math.max(0, Math.cos(Math.toRadians(yaw)));
         }
 
         /** 면 안의 둘째 축 (자리 쪽과 직교 — 가로면 옆, 세로면 위) */
@@ -101,8 +105,9 @@ final class RuneFreyr {
         }
     }
 
-    /** i 번째 베기 (차례를 되풀이 · 방향은 번갈아) */
-    static Cut cut(int i) {
+    /** i 번째 베기 (차례를 되풀이 · 방향은 번갈아) — 마지막 (hits − 1) 은 앞에서 올려 베기 (그대로 하늘로 돌아감) */
+    static Cut cut(int i, int hits) {
+        if (i == hits - 1) return new Cut(0, 90, false);
         int k = Math.floorMod(i, CUT_YAW.length);
         return new Cut(CUT_YAW[k], CUT_TILT[k], i % 2 == 1);
     }
@@ -117,13 +122,12 @@ final class RuneFreyr {
         boolean fin = RuneLimited.finale(sp, r);
         double R = k.num("radius");
         int charge = (int) k.num("charge");
-        int gap = Math.max(10, (int) k.num("gap"));
+        int gap = Math.max(SWING_TICKS + 2, (int) k.num("gap"));
         int hits = (int) k.num("hits");
         double mult = k.num("mult");
-        double crush = k.num("crush");
         int lastHit = charge + (hits - 1) * gap;
-        int crushAt = lastHit + (int) k.numOr("finish", 16);
-        int endAt = crushAt + 16;
+        int backAt = lastHit + SWING_TICKS + 1;
+        int endAt = backAt + 12;
         RuneLimited.Tally tally = new RuneLimited.Tally();
         Vec3 c0 = sp.position();
         Vec3 f0 = Kit.facingOf(sp);
@@ -144,8 +148,7 @@ final class RuneFreyr {
         SkillFx.play(level, "block.beacon.activate", c0, 1.4, 1.2);
         SkillFx.play(level, "item.trident.riptide_2", c0, 1.3, 0.9);
 
-        // 2026-12-28 2판 (사용자 "너무 가로로만 베는데 세로가로 대각선 이런식으로 왔다 갔다하면서 베게"): 돌기 대신 베기마다 몸 둘레 다른 자리 (앞 · 뒤 · 옆) 에서
-        // 가로 · 세로 · 대각선으로 번갈아 휘두름 (방향도 왔다 갔다) — 칼자루는 몸 가까이 (앞 베기는 1인칭 눈을 피해 조금 앞), 칼끝이 그 면 안에서 150° 를 그음
+        // 검의 움직임: 베기마다 그 자리의 시작 자세로 옮겨 (1틱) → SWING_TICKS 틱에 150° 휘두름 (처음은 하늘에서 charge 틱에 걸쳐 내려옴)
         boolean[] done = {false};
         Runnable retire = () -> {
             if (done[0]) return;
@@ -156,24 +159,22 @@ final class RuneFreyr {
             level.sendParticles(ParticleTypes.WAX_ON, h.x, h.y + 0.6, h.z, 24, 0.4, 0.6, 0.4, 0.3);
             fx.on(fx.age() + 7, blade::remove);
         };
-        int orbitEnd = lastHit + 3;
         for (int i = 0; i < hits; i++) {
             int hitAt = charge + i * gap;
             int from = hitAt - SWING_TICKS / 2;
-            Cut cut = cut(i);
+            Cut cut = cut(i, hits);
             RuneSwords.Frame frame = new RuneSwords.Frame() {
                 public Vec3 pivot() {
                     Vec3 f = Kit.facingOf(sp);
-                    return V.up(V.add(sp.position(), cut.out(f), cut.yaw() == 0 ? FRONT_PUSH : SIDE_PUSH), CUT_Y);
+                    return V.up(V.add(sp.position(), cut.out(f), cut.push()), CUT_Y);
                 }
 
                 public Vec3 fwd() {
                     return Kit.facingOf(sp);
                 }
             };
-            // 다음 베기의 시작 자세로 옮겨 감 (처음은 하늘에서 내려옴 — charge 틱에 걸쳐)
-            int moveAt = i == 0 ? 3 : from - 4;
-            int moveTicks = i == 0 ? Math.max(2, from - 3) : 4;
+            int moveAt = i == 0 ? 3 : from - 1;
+            int moveTicks = i == 0 ? Math.max(2, from - 3) : 1;
             fx.on(moveAt, () -> {
                 if (done[0]) return;
                 Vec3 f = frame.fwd();
@@ -181,17 +182,13 @@ final class RuneFreyr {
                 blade.pose(V.add(frame.pivot(), d, REACH), d, cut.face(f), moveTicks);
             });
             RuneSwords.swing(blade, from, SWING_TICKS, frame, REACH, (f, a) -> cut.dir(f, a), cut::face, cut.a0(), -cut.a0(), "out");
-            if (i % 2 == 0) fx.on(from + 2, () -> {
-                Vec3 tip = blade.tip();
-                level.sendParticles(ParticleTypes.WAX_ON, tip.x, tip.y, tip.z, 6, 0.3, 0.3, 0.3, 0.08);
-            });
         }
 
-        // ---- 베기마다 (hits 번): 그 면의 금빛 참격 (칠한 묶음 ak — 큰 반달 · 둘레에 작은 반달 둘) · 둘레의 적 · X 베기
+        // ---- 베기마다 (hits 번): 그 면의 금빛 참격 (칠한 묶음 ak — 큰 반달 · 둘레에 작은 반달 하나) · 둘레의 적 · X 베기 (한 번 걸러)
         for (int i = 0; i < hits; i++) {
             int at = charge + i * gap;
             int idx = i;
-            Cut cut = cut(i);
+            Cut cut = cut(i, hits);
             RuneKit.later(at, () -> {
                 if (!RuneKit.sameLife(sp, life)) {
                     retire.run();
@@ -200,123 +197,58 @@ final class RuneFreyr {
                 Vec3 c = sp.position();
                 Vec3 f = Kit.facingOf(sp);
                 Vec3 o = cut.out(f);
-                Vec3 mid = V.up(V.add(c, o, (cut.yaw() == 0 ? FRONT_PUSH : SIDE_PUSH) + REACH + 1.4), CUT_Y);
+                Vec3 mid = V.up(V.add(c, o, cut.push() + REACH + 1.4), CUT_Y);
                 if (RuneKit.camDist(sp, mid) >= 2.4) {
-                    RuneKit.arc(level, mid, o, Opt.of("shape", "heavy", "flip", cut.reverse(), "size", 3.8, "life", 0.24, "speed", 0.0, "spin", cut.spin(),
+                    RuneKit.arc(level, mid, o, Opt.of("shape", "heavy", "flip", cut.reverse(), "size", 3.8, "life", 0.22, "speed", 0.0, "spin", cut.spin(),
                             "color", GOLD, "aura", CORE));
+                    // 6돌 태양의 검: 햇빛 반달이 엇갈려 하나 더 (X)
+                    if (fin) RuneKit.arc(level, mid, o, Opt.of("shape", "thin", "flip", !cut.reverse(), "size", 4.4, "life", 0.24, "speed", 0.0, "spin", cut.spin() + 90,
+                            "color", SUN, "aura", CORE));
                 }
-                for (int q = 0; q < 2; q++) {
-                    Cut extra = cut(idx * 3 + q + 5);
-                    Vec3 eo = extra.out(f);
-                    Vec3 p = V.up(V.add(c, eo, R * (0.45 + 0.2 * Kit.rand())), 0.6 + Kit.rand() * 1.2);
-                    if (RuneKit.camDist(sp, p) < 3.0) continue;
-                    RuneKit.arc(level, p, eo, Opt.of("shape", q == 0 ? "arc" : "thin", "flip", extra.reverse(), "size", 2.2 + Kit.rand() * 0.6, "life", 0.2, "speed", 0.0,
-                            "spin", extra.spin(), "color", GOLD, "aura", CORE));
+                Cut extra = cut(idx * 3 + 5, Integer.MAX_VALUE);
+                Vec3 eo = extra.out(f);
+                Vec3 p = V.up(V.add(c, eo, R * (0.45 + 0.2 * Kit.rand())), 0.6 + Kit.rand() * 1.2);
+                if (RuneKit.camDist(sp, p) >= 3.0) {
+                    RuneKit.arc(level, p, eo, Opt.of("shape", idx % 2 == 0 ? "arc" : "thin", "flip", extra.reverse(), "size", 2.2 + Kit.rand() * 0.6, "life", 0.2,
+                            "speed", 0.0, "spin", extra.spin(), "color", GOLD, "aura", CORE));
                 }
-                if (idx % 3 == 0) RuneKit.novaRing(level, V.up(c, 0.06), R * 0.3, R * 0.75, GOLD, CORE, Opt.of("life", 0.3, "alpha", 0.55));
-                SkillFx.play(level, "entity.player.attack.sweep", c, 0.9, 0.85 + 0.03 * idx);
-                SkillFx.play(level, "item.trident.throw", c, 0.6, 1.3 + 0.02 * idx);
-                if (idx % 3 == 0) SkillFx.play(level, "block.amethyst_block.chime", c, 1.0, 1.4);
+                if (idx % 4 == 0) RuneKit.novaRing(level, V.up(c, 0.06), R * 0.3, R * 0.75, GOLD, CORE, Opt.of("life", 0.3, "alpha", 0.55));
+                if (fin && idx % 5 == 4) RuneKit.skyFlare(level, V.up(c, 4.2), 3.0, SUN, CORE, Opt.of("life", 0.4));
+                SkillFx.play(level, "entity.player.attack.sweep", c, 0.8, 0.85 + 0.015 * idx);
+                if (idx % 2 == 0) SkillFx.play(level, "item.trident.throw", c, 0.5, 1.3 + 0.01 * idx);
+                if (idx % 4 == 0) SkillFx.play(level, "block.amethyst_block.chime", c, 1.0, 1.4);
                 for (LivingEntity e : Kit.around(sp, c, R + 0.5, 4)) {
-                    RuneLimited.hit(sp, life, e, P, mult, DamageNumbers.Style.CUT, tally, x -> {
+                    RuneLimited.hitNow(sp, life, e, P, mult, DamageNumbers.Style.CUT, tally, x -> {
                         Vec3 b = RuneLimited.body(x);
-                        tiled(level, LIB + "_xslash", b, 1.9, null, cut.spin() + Kit.rand() * 30, 1, farEye(b));
-                        level.sendParticles(ParticleTypes.WAX_ON, b.x, b.y, b.z, 5, 0.25, 0.3, 0.25, 0.25);
+                        if (idx % 2 == 0) tiled(level, LIB + "_xslash", b, 1.9, null, cut.spin() + Kit.rand() * 30, 1, farEye(b));
+                        level.sendParticles(ParticleTypes.WAX_ON, b.x, b.y, b.z, 4, 0.25, 0.3, 0.25, 0.25);
                     });
                 }
             });
         }
 
-        // ---- 마무리: 앞 하늘로 솟음 → 칼끝부터 내리꽂힘 → 햇빛 폭발
-        Vec3[] impact = {c0};
-        fx.on(orbitEnd + 1, () -> {
-            if (done[0] || !RuneKit.sameLife(sp, life)) {
-                retire.run();
-                return;
-            }
-            Vec3 c = sp.position();
-            Vec3 f = Kit.facingOf(sp);
-            impact[0] = V.add(c, f, 2.2);
-            blade.pose(V.up(impact[0], 6.4), V.DOWN, f, 6);
-            level.sendParticles(ParticleTypes.WAX_ON, impact[0].x, impact[0].y + 6.0, impact[0].z, 30, 0.5, 0.8, 0.5, 0.3);
-            SkillFx.play(level, "item.trident.riptide_3", c, 1.0, 1.2);
-        });
-        fx.on(crushAt - 3, () -> {
-            if (done[0]) return;
-            Vec3 g = impact[0];
-            Vec3 f = Kit.facingOf(sp);
-            blade.pose(V.up(g, blade.reach() - 0.55), V.DOWN, f, 3);
-            RuneKit.later(1, () -> level.sendParticles(ParticleTypes.END_ROD, g.x, g.y + 2.5, g.z, 10, 0.1, 1.6, 0.1, 0.01));
-        });
-        RuneKit.later(crushAt, () -> {
-            if (!RuneKit.sameLife(sp, life)) {
-                retire.run();
-                return;
-            }
-            Vec3 c = sp.position();
-            Vec3 g = impact[0];
-            for (LivingEntity e : Kit.around(sp, c, R + 0.5, 4)) {
-                RuneLimited.hit(sp, life, e, P, crush, DamageNumbers.Style.ISSEOM, tally, null);
-            }
-            tiled(level, LIB + "_boom", V.up(g, 1.4), 5.2, null, 0, 1, farEye(V.up(g, 1.4)));
-            tiled(level, LIB + "_shock", V.up(g, 0.05), R * 2.4, Vfx.flat(Kit.rand() * 360), 0, 1, null);
-            tiled(level, LIB + "_crack", V.up(g, 0.04), R * 1.5, Vfx.flat(Kit.rand() * 360), 0, 2, null);
-            sprite(level, LIB + "_flash", V.up(g, 1.6), 4.0, 0, 1, farEye(V.up(g, 1.6)));
-            RuneKit.novaRing(level, V.up(c, 0.08), 1.0, R * 2.0, GOLD, CORE, Opt.of("life", 0.7));
-            RuneKit.skyFlare(level, V.up(g, 2.2), 8, SUN, CORE, Opt.of("life", 0.7));
-            RuneKit.glowCrack(level, g, R * 0.95, GOLD, CORE, Opt.of("life", 1.6, "fade", 0.5, "v", 1.0));
-            RuneKit.later(2, () -> RuneKit.ultFlashFor(sp, level, g, FN, "flash", Opt.empty()));
-            level.sendParticles(ParticleTypes.WAX_ON, g.x, g.y + 1.0, g.z, 90, R * 0.35, 0.8, R * 0.35, 0.6);
-            level.sendParticles(ParticleTypes.END_ROD, g.x, g.y + 1.2, g.z, 26, 0.8, 1.4, 0.8, 0.14);
-            level.sendParticles(ParticleTypes.FIREWORK, g.x, g.y + 0.6, g.z, 30, 1.2, 0.3, 1.2, 0.18);
-            SkillFx.play(level, "block.bell.use", g, 1.0, 1.3);
-            SkillFx.play(level, "entity.generic.explode", g, 0.7, 1.5);
-            SkillFx.play(level, "block.beacon.power_select", g, 1.2, 1.4);
-        });
-        // 꽂힌 검이 잠시 남았다가 햇빛 가루로 흩어짐
-        fx.on(crushAt + 12, () -> {
+        // ---- 다 베면 (마지막 올려 베기 그대로): 검이 하늘로 돌아가며 작아져 사라짐 (내리꽂기 · 마무리 피해 없음)
+        fx.on(backAt, () -> {
             if (done[0]) return;
             done[0] = true;
-            Vec3 h = blade.hilt();
-            blade.grow(0.05, 4);
-            level.sendParticles(ParticleTypes.WAX_ON, h.x, h.y, h.z, 36, 0.3, 1.0, 0.3, 0.35);
-            fx.on(crushAt + 17, blade::remove);
+            Vec3 c = sp.position();
+            Vec3 f = Kit.facingOf(sp);
+            Vec3 sky = V.up(V.add(c, V.flat(f), 0.8), 9.0);
+            blade.pose(sky, V.UP, f, 8);
+            blade.grow(0.15, 8);
+            level.sendParticles(ParticleTypes.WAX_ON, c.x, c.y + 3.0, c.z, 30, 0.5, 1.6, 0.5, 0.3);
+            level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 3.5, c.z, 12, 0.2, 2.0, 0.2, 0.05);
+            SkillFx.play(level, "item.trident.riptide_3", c, 0.9, 1.4);
+            fx.on(backAt + 7, () -> {
+                sprite(level, LIB + "_flash", sky, fin ? 4.6 : 3.0, 0, 1, null);
+                RuneKit.skyFlare(level, sky, fin ? 9 : 4, SUN, CORE, Opt.of("life", fin ? 0.8 : 0.5));
+                if (fin) RuneKit.novaRing(level, V.up(c, 0.08), 1.0, R * 1.6, GOLD, CORE, Opt.of("life", 0.6, "alpha", 0.8));
+                RuneKit.ultFlashFor(sp, level, sky, FN, "flash", Opt.empty());
+                SkillFx.play(level, "block.beacon.power_select", c, 1.0, 1.6);
+            });
+            fx.on(backAt + 9, blade::remove);
         });
-
-        // ---- 6돌 태양의 검: 앞 하늘에서 거대한 프레이의 검이 내려와 꽂힘 (피해 없음)
-        if (fin) {
-            Vec3 fw = V.flat(f0);
-            Vec3 gp = V.add(c0, V.len(fw) > 1e-3 ? V.unit(fw) : new Vec3(0, 0, 1), GIANT_AHEAD);
-            RuneSwords.Blade[] giant = new RuneSwords.Blade[1];
-            fx.on(Math.max(1, crushAt - 16), () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
-                giant[0] = RuneSwords.phantom(fx, MODEL, V.up(gp, 30), V.DOWN, fw, GIANT_LEN, 0.3, GOLD, CORE);
-                giant[0].prop.outline(OUTLINE);
-                giant[0].grow(1, 6);
-                RuneKit.skyFlare(level, V.up(gp, 26), 14, SUN, CORE, Opt.of("life", 0.9));
-                SkillFx.play(level, "block.beacon.activate", gp, 2.0, 0.6);
-            });
-            fx.on(Math.max(2, crushAt - 10), () -> {
-                if (giant[0] != null) giant[0].pose(V.up(gp, giant[0].reach() - 2.5), V.DOWN, fw, 10);
-            });
-            fx.on(crushAt, () -> {
-                if (giant[0] == null) return;
-                tiled(level, LIB + "_shock", V.up(gp, 0.06), 16, Vfx.flat(Kit.rand() * 360), 0, 1, null);
-                tiled(level, LIB + "_boom", V.up(gp, 2.5), 10, null, 0, 1, null);
-                RuneKit.novaRing(level, V.up(gp, 0.1), 2.0, 14, GOLD, CORE, Opt.of("life", 0.9));
-                RuneKit.skyFlare(level, V.up(gp, 6), 16, SUN, CORE, Opt.of("life", 1.0));
-                level.sendParticles(ParticleTypes.END_ROD, gp.x, gp.y + 6, gp.z, 60, 1.2, 5.0, 1.2, 0.08);
-                level.sendParticles(ParticleTypes.WAX_ON, gp.x, gp.y + 3, gp.z, 120, 2.5, 2.0, 2.5, 0.8);
-                SkillFx.play(level, "item.trident.thunder", gp, 0.8, 1.4);
-            });
-            fx.on(crushAt + 20, () -> {
-                if (giant[0] == null) return;
-                giant[0].grow(0.05, 6);
-                level.sendParticles(ParticleTypes.WAX_ON, gp.x, gp.y + 8, gp.z, 140, 1.5, 6.0, 1.5, 0.5);
-                fx.on(crushAt + 27, giant[0]::remove);
-            });
-        }
-        RuneLimited.saveTally(sp, FN, tally, crushAt + 4);
+        RuneLimited.saveTally(sp, FN, tally, lastHit + 4);
         return true;
     }
 

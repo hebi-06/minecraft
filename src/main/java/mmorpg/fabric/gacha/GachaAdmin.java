@@ -213,7 +213,7 @@ public final class GachaAdmin {
             f.set(END, Slot.of(Icon.item(UiIcons.of("deny")), "§c지금 끝내기").lore("§7열린 한정 뽑기 §f" + cur.name() + "§7 를 바로 닫음", "§8(가진 한정 룬 뽑기권은 다음 한정 뽑기에 씀)",
                     "", "§c누르면 바로 끝남"));
             act.put(END, () -> {
-                String why = GachaSystem.closeLimited(sp);
+                String why = GachaSystem.closeLimited(sp.level().getServer()); // 창 자체가 운영자 명령으로만 열림
                 load(sp, dr);
                 dr.note = why == null ? "§7한정 뽑기를 끝냈습니다" : why;
                 show(sp);

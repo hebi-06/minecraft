@@ -721,6 +721,27 @@ public final class Kit {
         return true;
     }
 
+    /**
+     * 2026-12-28 몹 무적 시간 없이 한 번 (빠른 연타 룬 — 프레이의 검 4틱마다): 그 적의 무적 시간 · 피해 기록 (HURT_TICKS · SKILL_LANDED) 을 되돌려
+     * 다른 공격 (내 다른 스킬 · 파티원) 의 차례를 바꾸지 않음 (ElementSystem.hitNow 와 같은 방식)
+     */
+    public static double iframeFree(ServerPlayer sp, LivingEntity e, java.util.function.DoubleSupplier hit) {
+        int cd = e.damageCooldownTime;
+        Long hurt = HURT_TICKS.get(e.getUUID());
+        String k = key(e, sp);
+        Long landed = SKILL_LANDED.get(k);
+        e.damageCooldownTime = 0;
+        try {
+            return hit.getAsDouble();
+        } finally {
+            if (!e.isRemoved()) e.damageCooldownTime = Math.max(cd, 0);
+            if (hurt == null) HURT_TICKS.remove(e.getUUID());
+            else HURT_TICKS.put(e.getUUID(), hurt);
+            if (landed == null) SKILL_LANDED.remove(k);
+            else SKILL_LANDED.put(k, landed);
+        }
+    }
+
     /** 이 공격자의 스킬 · 룬 피해가 target 에 마지막으로 들어간 틱 (없으면 -1000) */
     public static long skillLandedAt(Entity target, Entity attacker) {
         return SKILL_LANDED.getOrDefault(key(target, attacker), -1000L);

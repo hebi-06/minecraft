@@ -43,6 +43,25 @@ final class RuneLimited {
         });
     }
 
+    /**
+     * 2026-12-28 빠른 연타 한 번 (프레이의 검 — 4틱마다, 사용자 "20번 베는데 더 빠르게"): 몹 무적 시간 (10틱) 을 기다리지 않고 바로 (Kit.iframeFree — 다른
+     * 공격의 차례는 그대로). 플레이어 (대련) 는 보통 길 (hit — 무적 시간을 지킴)
+     */
+    static void hitNow(ServerPlayer sp, String life, LivingEntity e, double P, double mult, DamageNumbers.Style style, Tally t, Consumer<LivingEntity> then) {
+        if (!(mult > 0)) return;
+        if (e instanceof net.minecraft.world.entity.player.Player) {
+            hit(sp, life, e, P, mult, style, t, then);
+            return;
+        }
+        if (!RuneKit.sameLife(sp, life) || !Kit.canHit(sp, e)) return;
+        double d = Kit.iframeFree(sp, e, () -> RuneKit.runeHit(sp, e, P, mult, "int", Kit.Cause.MAGIC, style));
+        if (d > 0) {
+            t.sum += d;
+            t.hits++;
+            if (then != null) then.accept(e);
+        }
+    }
+
     /** 이번 시전의 피해 합 · 타격 수를 delay 틱 뒤 (마지막 타격이 들어간 뒤) 기록 — 시험용, 화면에는 띄우지 않음 (0.20.1) */
     static void saveTally(ServerPlayer sp, String fn, Tally t, int delay) {
         RuneKit.later(delay, () -> LAST.put(sp.getUUID() + "|" + fn, new double[] {t.sum, t.hits}));
