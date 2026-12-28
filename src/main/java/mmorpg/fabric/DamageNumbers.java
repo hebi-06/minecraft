@@ -44,6 +44,12 @@ public final class DamageNumbers {
     private static final int MAX_TEXTS = 30;
     /** 내 눈앞 글자 (회복) 는 남의 숫자가 많아도 몇 개 더 */
     private static final int SELF_EXTRA = 6;
+    /**
+     * 2026-12-28 한도는 둘레 LOCAL_R 칸 안에서만 셈 (사용자 "보스 … 눈앞 카운트 숫자 … 싸움 중간부터 안 나옴" — 예전에는 서버 전체 30개라 여러 곳의 싸움 ·
+     * 연타 숫자가 서로 막았고 보스 카운트 · 눈앞 글자도 막혔음) · 서버 전체는 GLOBAL_MAX 까지
+     */
+    private static final double LOCAL_R = 24;
+    private static final int GLOBAL_MAX = 240;
     private static final int LIFE = 18;
 
     /** 숫자 모양 (fx.js TEXT_STYLE) + 글자 크기 (자바: 치명타 · 스킬은 크게) */
@@ -216,7 +222,7 @@ public final class DamageNumbers {
     /** 규칙 색 숫자 하나 (모양의 크기 · 앞뒤 글자 · 굵기 — 스킬 모양은 굵게) */
     public static void showColor(LivingEntity victim, double amount, Style style, int rgb, String mark, double lift) {
         if (!Rules.get().obj("CONFIG").truthy("DAMAGE_TEXT")) return;
-        if (ACTIVE.size() >= MAX_TEXTS) return;
+        if (full(victim.level(), victim.position(), 0)) return;
         if (!(victim.level() instanceof ServerLevel level) || victim.isRemoved()) return;
         Vec3 at = anchor.apply(victim);
         Vec3 head = at != null ? at : victim.getEyePosition();
@@ -247,6 +253,8 @@ public final class DamageNumbers {
         double y;
         final double z;
         final float scale;
+        /** 2026-12-28 눈앞 글자 (보스 카운트 · 상태) — 자리가 모자라면 피해 숫자를 먼저 거둠 */
+        boolean priority;
         /** 떠 있는 틱 (LIFE) */
         int life = LIFE;
         int t;
@@ -268,6 +276,39 @@ public final class DamageNumbers {
     }
 
     private static final List<Text> ACTIVE = new ArrayList<>();
+
+    /** 2026-12-28 그 자리 둘레 (LOCAL_R 칸) 에 떠 있는 글자 수가 한도 (MAX_TEXTS + extra) 에 닿았거나 서버 전체가 GLOBAL_MAX 인지 */
+    static boolean full(net.minecraft.world.level.Level level, Vec3 at, int extra) {
+        if (ACTIVE.size() >= GLOBAL_MAX) return true;
+        int n = 0;
+        double r2 = LOCAL_R * LOCAL_R;
+        for (Text a : ACTIVE) {
+            if (a.e.isRemoved() || a.e.level() != level) continue;
+            double dx = a.x - at.x;
+            double dz = a.z - at.z;
+            if (dx * dx + dz * dz <= r2 && ++n >= MAX_TEXTS + extra) return true;
+        }
+        return false;
+    }
+
+    /** 2026-12-28 눈앞 글자 자리 만들기: 차 있으면 둘레 (없으면 서버 전체) 의 가장 오래된 피해 숫자 (눈앞 글자 아님) 하나를 거둠 */
+    static void makeRoom(net.minecraft.world.level.Level level, Vec3 at) {
+        if (!full(level, at, SELF_EXTRA)) return;
+        double r2 = LOCAL_R * LOCAL_R;
+        Text oldest = null;
+        for (Text a : ACTIVE) {
+            if (a.priority || a.e.isRemoved()) continue;
+            boolean near = a.e.level() == level && (a.x - at.x) * (a.x - at.x) + (a.z - at.z) * (a.z - at.z) <= r2;
+            if (near || ACTIVE.size() >= GLOBAL_MAX) {
+                oldest = a;
+                break;
+            }
+        }
+        if (oldest != null) {
+            oldest.e.discard();
+            ACTIVE.remove(oldest);
+        }
+    }
 
     static void init() {
         ServerTickEvents.END_SERVER_TICK.register(server -> tick());
@@ -438,7 +479,7 @@ public final class DamageNumbers {
      */
     public static void showGradient(LivingEntity victim, double amount, Style style, int[] grad, String mark, double lift) {
         if (!Rules.get().obj("CONFIG").truthy("DAMAGE_TEXT") || grad == null || grad.length < 2) return;
-        if (ACTIVE.size() >= MAX_TEXTS) return;
+        if (full(victim.level(), victim.position(), 0)) return;
         if (!(victim.level() instanceof ServerLevel level) || victim.isRemoved()) return;
         Vec3 at = anchor.apply(victim);
         Vec3 head = at != null ? at : victim.getEyePosition();
@@ -452,7 +493,7 @@ public final class DamageNumbers {
      */
     public static void showLabel(LivingEntity victim, String text, int[] grad, float scale, double lift) {
         if (!Rules.get().obj("CONFIG").truthy("DAMAGE_TEXT") || grad == null || grad.length < 2 || text == null) return;
-        if (ACTIVE.size() >= MAX_TEXTS) return;
+        if (full(victim.level(), victim.position(), 0)) return;
         if (!(victim.level() instanceof ServerLevel level) || victim.isRemoved()) return;
         Vec3 at = anchor.apply(victim);
         Vec3 head = at != null ? at : victim.getEyePosition();
@@ -500,7 +541,7 @@ public final class DamageNumbers {
     public static void show(LivingEntity victim, double amount, Style style, String mark, double lift) {
         if (!Rules.get().obj("CONFIG").truthy("DAMAGE_TEXT")) return;
         boolean self = style == Style.HEAL && victim instanceof Player;
-        if (ACTIVE.size() >= MAX_TEXTS + (self ? SELF_EXTRA : 0)) return;
+        if (full(victim.level(), victim.position(), self ? SELF_EXTRA : 0)) return;
         if (!(victim.level() instanceof ServerLevel level) || victim.isRemoved()) return;
         Vec3 at = anchor.apply(victim);
         Vec3 head = at != null ? at : victim.getEyePosition();
@@ -529,8 +570,8 @@ public final class DamageNumbers {
      * 플레이어 눈앞에 떠오르는 글자 (fx.js showFaceText: "속박!" · "-3 피의 대가" 등). 보는 방향 수평으로 dist 칸 앞,
      * 오른쪽으로 side 칸, 눈 높이에서 up 칸
      */
-    public static void showFace(ServerPlayer sp, String text, double dist, double side, double up) {
-        if (!Rules.get().obj("CONFIG").truthy("DAMAGE_TEXT") || ACTIVE.size() >= MAX_TEXTS + SELF_EXTRA || sp.isRemoved()) return;
+    public static boolean showFace(ServerPlayer sp, String text, double dist, double side, double up) {
+        if (!Rules.get().obj("CONFIG").truthy("DAMAGE_TEXT") || sp.isRemoved()) return false;
         Vec3 h = sp.getEyePosition();
         Vec3 v = sp.getViewVector(1F);
         double hz = Math.hypot(v.x, v.z);
@@ -538,12 +579,17 @@ public final class DamageNumbers {
         double fx = v.x / hz;
         double fz = v.z / hz;
         Vec3 pos = new Vec3(h.x + fx * dist - fz * side, h.y + up, h.z + fz * dist + fx * side);
-        spawn(sp.level(), pos, BedrockText.toJava(text), 1.25F);
+        // 2026-12-28 눈앞 글자 (보스 카운트 · 상태) 는 먼저: 둘레가 차 있으면 가장 오래된 피해 숫자를 거두고 띄움
+        makeRoom(sp.level(), pos);
+        Text a = spawnText(sp.level(), pos, Component.literal(BedrockText.toJava(text)), 1.25F, POP);
+        if (a == null) return false;
+        a.priority = true;
+        return true;
     }
 
     /** 그 자리에서 떠오르는 글자 (fx.js showTextAt: "+3 경험치" 등) */
     public static void showAt(ServerLevel level, Vec3 at, String text) {
-        if (ACTIVE.size() >= MAX_TEXTS) return;
+        if (full(level, at, 0)) return;
         RandomSource r = level.getRandom();
         spawn(level, new Vec3(at.x + (r.nextDouble() - 0.5) * 0.4, at.y, at.z + (r.nextDouble() - 0.5) * 0.4), BedrockText.toJava(text), 1.25F);
     }

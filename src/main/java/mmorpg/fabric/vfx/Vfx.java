@@ -427,6 +427,12 @@ public final class Vfx {
             if (self != null) self.destroy();
         }
 
+        /** 2026-12-28 붙은 청크가 내려가면 (Polymer 가 붙임만 떼고 틱을 멈춤) 끝냄 — ACTIVE 에 남아 MAX_FX 자리를 차지하다 살아 있는 효과를 밀어내던 것 */
+        @Override
+        protected void onAttachmentRemoved(eu.pb4.polymer.virtualentity.api.attachment.HolderAttachment oldAttachment) {
+            if (!ended) end();
+        }
+
         @Override
         public boolean startWatching(net.minecraft.server.network.ServerGamePacketListenerImpl player) {
             if (viewers != null && !viewers.test(player.getPlayer())) return false;

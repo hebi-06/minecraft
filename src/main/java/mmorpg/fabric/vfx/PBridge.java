@@ -61,6 +61,17 @@ public final class PBridge {
     }
     /** 떠 있는 글자 표시 수 (넘으면 새 알갱이는 버림) */
     static final int MAX_LIVE = 420;
+    /**
+     * 2026-12-28 보스 바닥 예고 (rpg:tele_disc · rpg:tele_fill) 의 한도 — 꾸밈 알갱이 (MAX_LIVE) 에 막히지 않게 따로 (사용자 "보스 … 바닥 예고 … 싸움 중간부터
+     * 안 나옴": 스킬 알갱이가 MAX_LIVE 를 채우면 예고까지 버려졌음)
+     */
+    static final int MAX_LIVE_WARN = 1000;
+
+    /** 보스 바닥 예고 알갱이인지 */
+    static boolean warn(Def d) {
+        return d != null && ("rpg:tele_disc".equals(d.id) || "rpg:tele_fill".equals(d.id));
+    }
+
     /** 한 번에 뿜는 알갱이 (instant 수 · 계속 뿜는 발생기의 살아 있는 수) */
     static final int MAX_BATCH = 14;
     /** 이보다 작은 알갱이 (반 크기 칸) 는 바닐라 가루 파티클 */
@@ -95,6 +106,19 @@ public final class PBridge {
         ACTIVE.clear();
         SOLO.clear();
         live = 0;
+    }
+
+    /** 2026-12-28 시험용: 떠 있는 덩이 수 · 모든 덩이의 청크가 내려간 것처럼 (붙임만 뗌 — Polymer 청크 내림과 같은 길) */
+    public static int batchCount() {
+        return ACTIVE.size();
+    }
+
+    public static void detachNearForTest(Vec3 at, double r) {
+        for (Batch b : new ArrayList<>(ACTIVE)) {
+            if (b.origin.distanceToSqr(at) > r * r) continue;
+            var a = b.getAttachment();
+            if (a != null) a.destroy();
+        }
     }
 
     /** 떠 있는 글자 표시 수 (시험용) */
@@ -216,7 +240,7 @@ public final class PBridge {
                     dust(level, who, p);
                     continue;
                 }
-                if (live >= MAX_LIVE) {
+                if (live >= (warn(d) ? MAX_LIVE_WARN : MAX_LIVE)) {
                     dropped++;
                     continue;
                 }
@@ -480,6 +504,15 @@ public final class PBridge {
             ACTIVE.remove(this);
             destroy();
         }
+
+        /**
+         * 2026-12-28 붙은 청크가 내려가면 Polymer 가 붙임만 떼고 틱을 멈춤 (WorldChunkMixin.onChunkUnload → ChunkAttachment.destroy) — 그대로 두면 이 덩이의
+         * 알갱이가 live 에 영영 남아 (스킬을 쓰고 순간이동 · 포탈 · 사망 등) 쌓이다 MAX_LIVE 에 닿으면 모든 알갱이 · 보스 예고가 버려졌음 → 끝냄
+         */
+        @Override
+        protected void onAttachmentRemoved(eu.pb4.polymer.virtualentity.api.attachment.HolderAttachment oldAttachment) {
+            if (!ended) end();
+        }
     }
 
     /** 계속 뿜는 발생기 (client AddonEmitter 와 같음 — 살아 있는 수는 MAX_BATCH 까지) */
@@ -515,7 +548,7 @@ public final class PBridge {
                     dust(b.level, b.viewers, p);
                     continue;
                 }
-                if (live >= MAX_LIVE) {
+                if (live >= (warn(d) ? MAX_LIVE_WARN : MAX_LIVE)) {
                     dropped++;
                     continue;
                 }

@@ -295,4 +295,27 @@ public final class RpgCosmeticTests {
         h.assertTrue(root.getChild("장식").getChild("숨기기") == null, "/장식 숨기기 gone (2026-11-11)");
         RpgGearTests.done(h, sp);
     }
+
+    /**
+     * 2026-12-28 사용자 "보스 … 바닥 예고 · 눈앞 카운트 숫자가 싸움 중간부터 안 나옴": (1) 청크가 내려가 붙임이 떨어진 알갱이 덩이는 끝나 live 를 돌려줌 (예전에는
+     * 영영 남아 MAX_LIVE 에 닿으면 모든 알갱이 · 보스 예고가 버려짐) (2) 둘레가 피해 숫자로 차 있어도 눈앞 글자 (보스 카운트) 는 뜸 (예전 한도는 서버 전체 30)
+     */
+    @GameTest(environment = ENV, maxTicks = 20)
+    public void fxLimits(GameTestHelper h) {
+        ServerPlayer sp = RpgGearTests.player(h);
+        net.minecraft.world.phys.Vec3 at = sp.position().add(2, 0, 0);
+        int live0 = mmorpg.fabric.vfx.PBridge.live();
+        int batches0 = mmorpg.fabric.vfx.PBridge.batchCount();
+        mmorpg.fabric.boss.BossKit.disc(h.getLevel(), at, 3, 40, null);
+        int live1 = mmorpg.fabric.vfx.PBridge.live();
+        int batches1 = mmorpg.fabric.vfx.PBridge.batchCount();
+        h.assertTrue(batches1 > batches0, "warning disc drawn for a vanilla client (batches " + batches0 + " -> " + batches1 + " · live " + live0 + " -> " + live1 + ")");
+        mmorpg.fabric.vfx.PBridge.detachNearForTest(at, 1.0);
+        h.assertTrue(mmorpg.fabric.vfx.PBridge.batchCount() == batches0 && mmorpg.fabric.vfx.PBridge.live() == live0,
+                "chunk-unloaded batches end and give back live (batches " + mmorpg.fabric.vfx.PBridge.batchCount() + " vs " + batches0 + " · live "
+                        + mmorpg.fabric.vfx.PBridge.live() + " vs " + live0 + ")");
+        for (int i = 0; i < 40; i++) mmorpg.fabric.DamageNumbers.show(sp, 10 + i, mmorpg.fabric.DamageNumbers.Style.CUT, "", 0);
+        h.assertTrue(mmorpg.fabric.DamageNumbers.showFace(sp, "3", 2.2, 0, 0.2), "face countdown shows even when damage numbers fill the area");
+        h.succeed();
+    }
 }
