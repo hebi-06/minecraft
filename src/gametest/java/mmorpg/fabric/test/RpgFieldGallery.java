@@ -352,6 +352,14 @@ public final class RpgFieldGallery implements FabricClientGameTest {
             out.add(new Shot(cmp[1], s.x() + r * 0.7, g + r * 0.75, s.z() + r * 1.25, s.x(), g + 4, s.z()));
             if (cmp[0].equals("farm_camp")) out.add(new Shot("ft_07_farm_street", s.x() + 2, g + 2.6, s.z() + 36, s.x() + 2, g + 7, s.z() + 80));
         }
+        // 2026-12-28 집끼리 뚫렸던 곳 (사용자 "맵 겹쳐서 또 건물 뚫린거 몇개 있더라" — core FieldResolve): 한마당 줄집 둘 · 농장 거점 줄집 · 북쪽 거점 긴 집
+        int[][] fix = {{40, -82, 14, 10, 12}, {-72, 44, 13, -12, 12}, {1191, -590, 13, 12, 12}, {327, -1816, 14, 12, 14}};
+        String[] fixName = {"ft_36_fix_capital_east", "ft_37_fix_capital_west", "ft_38_fix_farm_rows", "ft_39_fix_north_rows"};
+        for (int i = 0; i < fix.length; i++) {
+            int[] f = fix[i];
+            double g = t.surfaceAt(f[0], f[1]);
+            out.add(new Shot(fixName[i], f[0] + f[2], g + f[4], f[1] + f[3], f[0], g + 5, f[1]));
+        }
         // 사냥터 사진은 only=fieldh (부락 — huntShots)
         return out;
     }

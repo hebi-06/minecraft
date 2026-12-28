@@ -84,6 +84,8 @@ public final class FieldBuild {
         FieldCape.build(t, out, marks);
         // 2026-12-21 새 메인 이야기 서장 ~ 4장 자리표 (NPC 33 ~ 51 · 이야기 자리 — 블록 없음)
         FieldStory.build(t, out, marks);
+        // 2026-12-28 같은 마을 · 거점 집끼리 벽 · 지붕을 뚫지 않게 (사용자 "맵 겹쳐서 또 건물 뚫린거 몇개 있더라") — 뒤 집이 앞 집 블록 자리를 놓지 않음
+        FieldResolve.resolve(t, out);
         return new Built(List.copyOf(out), List.copyOf(marks));
     }
 

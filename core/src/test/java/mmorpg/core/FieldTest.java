@@ -157,6 +157,9 @@ public final class FieldTest {
         t.sample(plan.spawnX, plan.spawnZ, c);
         check(c.land() && !c.hasWater() && c.island.id().equals("midgard"), "spawn on the village island");
         helGate();
+        // 2026-12-28 같은 마을 · 거점 집끼리 벽 · 지붕을 뚫지 않음 (사용자 "맵 겹쳐서 또 건물 뚫린거 몇개 있더라" — FieldResolve): 고친 뒤 남은 칸 0
+        int left = mmorpg.core.field.FieldResolve.leftover(t, FieldBuild.pieces(t));
+        check(left == 0, "houses of one town / camp do not cut each other: " + left + " voxels");
         // 속도: 한 청크 (256칸) 어림
         long t0 = System.nanoTime();
         int sx = (int) plan.island("harvest").x() - 500;

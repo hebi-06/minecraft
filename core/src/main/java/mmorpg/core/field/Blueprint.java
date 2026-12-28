@@ -449,10 +449,20 @@ public final class Blueprint {
         final int maxX;
         final int minZ;
         final int maxZ;
+        /**
+         * 2026-12-28 놓지 않는 칸 (FieldResolve — 같은 마을 · 거점의 앞 건물 블록 자리: 뒤 건물의 공기 · 블록이 앞 건물 벽 · 지붕을 뚫지 않게).
+         * 칸 키 = {@link #voxel}. null = 없음
+         */
+        final java.util.Set<Long> mask;
 
         Ops(String name, List<Box> boxes) {
+            this(name, boxes, null);
+        }
+
+        Ops(String name, List<Box> boxes, java.util.Set<Long> mask) {
             this.name = name;
             this.boxes = boxes;
+            this.mask = mask == null || mask.isEmpty() ? null : mask;
             int a = Integer.MAX_VALUE;
             int b = Integer.MIN_VALUE;
             int c = Integer.MAX_VALUE;
@@ -477,6 +487,24 @@ public final class Blueprint {
             return boxes;
         }
 
+        /** 놓지 않는 칸 수 (시험) */
+        public int masked() {
+            return mask == null ? 0 : mask.size();
+        }
+
+        /** 이 칸들을 빼고 놓는 같은 조각 */
+        Ops withMask(java.util.Set<Long> more) {
+            if (more == null || more.isEmpty()) return this;
+            java.util.Set<Long> m = new java.util.HashSet<>(more);
+            if (mask != null) m.addAll(mask);
+            return new Ops(name, boxes, m);
+        }
+
+        /** 칸 키 (x · y · z — 각 21비트) */
+        static long voxel(int x, int y, int z) {
+            return ((long) (x & 0x1FFFFF) << 42) | ((long) (y & 0x1FFFFF) << 21) | (z & 0x1FFFFF);
+        }
+
         @Override
         public int minX() {
             return minX;
@@ -499,6 +527,12 @@ public final class Blueprint {
 
         @Override
         public void column(int x, int z, FieldTerrain.Column ground, FieldBuild.Out out) {
+            if (mask != null) {
+                FieldBuild.Out real = out;
+                out = (y, blk) -> {
+                    if (!mask.contains(voxel(x, y, z))) real.set(y, blk);
+                };
+            }
             for (Box b : boxes) {
                 if (x < b.x1() || x > b.x2() || z < b.z1() || z > b.z2()) continue;
                 String block = b.block();
