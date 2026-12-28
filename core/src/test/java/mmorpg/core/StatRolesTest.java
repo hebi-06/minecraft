@@ -125,7 +125,12 @@ public final class StatRolesTest {
         // 수호기사 줄 · 다른 2차는 그대로)
         check(near(StatRoles.baseGrowth(wa, 20), 0.97) && near(StatRoles.baseGrowth(wa, 40), 0.95) && near(StatRoles.baseGrowth(wa, 60), 0.95)
                 && near(StatRoles.baseGrowth(wa, 30), 0.96) && near(StatRoles.baseGrowth(wa, 1), 0.97) && near(StatRoles.baseGrowth(wa, 99), 0.95), "warrior growth (6판)");
-        check(near(StatRoles.baseGrowth(ar, 60), 1.14) && near(StatRoles.baseGrowth(mg, 20), 0.87) && near(StatRoles.baseGrowth(mg, 60), 1.39)
+        // 2026-12-29 13판 (사용자 "약한 애들 살짝식 버프"): 궁수 줄 60렙 1.14 → 1.25 (50렙 1.085 그대로 — 점을 더함) · 아스널 킹은 줄을 물려받음 ·
+        // 블레이드 레인저 제 표 1.18 · 자이언트 슬레이어 제 표 0.976 (40렙 아래는 줄과 같은 0.95)
+        check(near(StatRoles.baseGrowth(ar, 50), 1.085) && near(StatRoles.baseGrowth(Jobs.job("arsenalking"), 60), 1.25) && near(StatRoles.baseGrowth(Jobs.job("bladeranger"), 60), 1.18)
+                && near(StatRoles.baseGrowth(Jobs.job("bladeranger"), 50), 1.085) && near(StatRoles.baseGrowth(Jobs.job("giantslayer"), 60), 0.976)
+                && near(StatRoles.baseGrowth(Jobs.job("giantslayer"), 50), 0.95), "13판 archer line · blade ranger · giant slayer");
+        check(near(StatRoles.baseGrowth(ar, 60), 1.25) && near(StatRoles.baseGrowth(mg, 20), 0.87) && near(StatRoles.baseGrowth(mg, 60), 1.39)
                 && near(StatRoles.baseGrowth(Jobs.job("necromancer"), 50), (1.01 + 1.39) / 2) && near(StatRoles.baseGrowth(Jobs.job("giantslayer"), 40), 0.95)
                 && near(StatRoles.baseGrowth(Jobs.job("frostraider"), 60), 0.95), "archer · mage growth (2nd = 1st line)");
         // 10판 (2026-12-25 사용자 "치명세팅으로 맞춰 초월 방어구 초월 무기 기준으로" — 60렙 초월 장비 잼): 워록 ×0.78 · 다크 나이트 ×1.5 · 아크메이지 제 표 ×0.83.
@@ -136,7 +141,7 @@ public final class StatRolesTest {
         check(near(StatRoles.baseGrowth(wl, 50), 0.78) && near(StatRoles.baseGrowth(wl, 60), 0.895) && near(StatRoles.baseGrowth(wl, 55), (0.78 + 0.895) / 2) && near(StatRoles.baseGrowth(wl, 40), 0.78)
                 && near(StatRoles.baseGrowth(dk, 50), 1.22) && near(StatRoles.baseGrowth(dk, 60), 1.14) && near(StatRoles.baseGrowth(dk, 99), 1.14)
                 && near(StatRoles.baseGrowth(Jobs.job("bloodknight"), 50), 1.14) && near(StatRoles.baseGrowth(Jobs.job("bloodknight"), 60), 1.13)
-                && near(StatRoles.baseGrowth(Jobs.job("swordsman"), 60), 1)
+                && near(StatRoles.baseGrowth(Jobs.job("swordsman"), 60), 1.025) && near(StatRoles.baseGrowth(Jobs.job("swordsman"), 50), 1)
                 && near(StatRoles.baseGrowth(Jobs.job("arcmage"), 50), 1.0) && near(StatRoles.baseGrowth(Jobs.job("arcmage"), 60), 1.15), "warlock · darkknight · arcmage growth (10판 — own table)");
         // 6판은 올리기만 함: 전사 줄은 어느 레벨에서도 5판 (0.97 · 0.86 · 0.80) 아래가 아님 (워록은 10판에서 내림 — 초월 장비 잼)
         for (int lv = 1; lv <= 60; lv++) {
@@ -150,12 +155,12 @@ public final class StatRolesTest {
         // 2026-12-25 팔라딘 (브루저 — 전사와 같게): 제 표 (20렙 0.85 → 40렙 1.04 → 60렙 0.99 · 후반 지향 — 새 스킬셋 초월 잼 전사의 1.09 → 0.98) · 썬더로드는 제 표 (60렙 0.93 — 팔라딘 표를 물려받지 않음) · 타이런트 (숨김) 는 팔라딘 표
         Jobs.Job pal = Jobs.job("paladin");
         check(near(StatRoles.baseGrowth(pal, 10), 0.85) && near(StatRoles.baseGrowth(pal, 25), 0.9) && near(StatRoles.baseGrowth(pal, 40), 1.04) && near(StatRoles.baseGrowth(pal, 50), 1.015)
-                && near(StatRoles.baseGrowth(pal, 60), 0.99) && near(StatRoles.baseGrowth(Jobs.job("thunderlord"), 60), 0.93) && near(StatRoles.baseGrowth(Jobs.job("thunderlord"), 50), 1.0)
+                && near(StatRoles.baseGrowth(pal, 60), 0.99) && near(StatRoles.baseGrowth(Jobs.job("thunderlord"), 60), 0.95) && near(StatRoles.baseGrowth(Jobs.job("thunderlord"), 50), 1.0)
                 && near(StatRoles.baseGrowth(Jobs.job("tyrant"), 60), 0.99) && near(StatRoles.baseGrowth(dk, 60), 1.14) && "후반 지향".equals(StatRoles.growthText(pal)), "paladin · thunderlord growth");
         for (Jobs.Job j : every) {
             String line = j.advanced() ? j.base() : j.id();
-            if (List.of("warlock", "darkknight", "swordmaster", "pierrot", "arcmage", "thunderlord", "bloodknight", "saint", "priest").contains(j.id())) {
-                check(StatRoles.growthText(j) == null, j.id() + " growth has no text (6판 · 8판 · 2026-12-25 썬더로드 · 12판)");
+            if (List.of("warlock", "darkknight", "swordmaster", "pierrot", "arcmage", "thunderlord", "bloodknight", "saint", "priest", "swordsman").contains(j.id())) {
+                check(StatRoles.growthText(j) == null, j.id() + " growth has no text (6판 · 8판 · 2026-12-25 썬더로드 · 12판 · 13판 검사)");
                 continue;
             }
             if (!List.of("warrior", "archer", "mage", "paladin").contains(line)) check(near(StatRoles.baseGrowth(j, 40), 1) && near(StatRoles.baseGrowth(j, 60), 1) && StatRoles.growthText(j) == null,
