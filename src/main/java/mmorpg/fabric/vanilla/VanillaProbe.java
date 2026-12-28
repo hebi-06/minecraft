@@ -2779,6 +2779,12 @@ final class VanillaProbe {
             }
             log("runebar: runes on cooldown " + on);
             check("runebar: three runes cooling down", on == 3);
+            // 받는 쪽 (바닐라 클라이언트) 이 받는 핫바 칸 1 의 쿨타임 묶음 = 칸 묶음 (VanillaInput.slotGroup)
+            ItemStack fake = VanillaInput.fake(p, 1);
+            ItemStack seen = fake == null ? ItemStack.EMPTY : eu.pb4.polymer.core.api.item.PolymerItemUtils.getPolymerItemStack(fake, p.getPacketContext(), p.registryAccess());
+            net.minecraft.world.item.component.UseCooldown uc = seen.get(net.minecraft.core.component.DataComponents.USE_COOLDOWN);
+            log("runebar: client slot 2 item " + seen.getItem() + " cooldown group " + (uc == null ? "none" : uc.cooldownGroup()));
+            check("runebar: hotbar slot keeps the slot cooldown group", uc != null && uc.cooldownGroup().map(VanillaInput.slotGroup(1)::equals).orElse(false));
         });
         Tasks.later(f0 + frames - 10, () -> VanillaInput.exit(p, false));
         Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
