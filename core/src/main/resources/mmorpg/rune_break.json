@@ -1012,7 +1012,7 @@
             "at": "end",
             "delay": 6,
             "look": "hammer",
-            "size": 7,
+            "size": 8,
             "radius": 5
           }
         ]
@@ -1322,7 +1322,8 @@
             "at": "end",
             "pct": 0.08,
             "allies": 7,
-            "look": "lotus"
+            "look": "lotus",
+            "after": 180
           }
         ]
       }
@@ -1978,7 +1979,7 @@
             "at": "first",
             "delay": 10,
             "count": 2,
-            "size": 6,
+            "size": 7,
             "radius": 3
           }
         ]

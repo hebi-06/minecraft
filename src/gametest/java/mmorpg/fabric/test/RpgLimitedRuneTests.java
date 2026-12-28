@@ -469,10 +469,10 @@ public final class RpgLimitedRuneTests {
         cast(h, "glacier", 0, EVEN, 3 * 8 + 10, 9, 150, false);
     }
 
-    @GameTest(environment = "mmorpg:lr_glacier6", maxTicks = 300)
+    @GameTest(environment = "mmorpg:lr_glacier6", maxTicks = 380)
     public void glacierFieldSixStars(GameTestHelper h) {
         // 2026-11-18 얼음 3.5 → 3.33 (합 53) · 2026-11-29 6돌 무너지는 왕관 (빙하 붕괴 13 = 첫째 8.67 + 왕관이 쓰러지며 둘째 4.33 — 붕괴 42틱 뒤 · 2026-12-20 얼음 여왕의 창이 내리꽂힐 때, 같은 틱): 타격 13 → 14, 합 그대로
-        cast(h, "glacier", 6, EVEN, 40.0 / 12 * 12 + 13, 14, 250, false);
+        cast(h, "glacier", 6, EVEN, 40.0 / 12 * 12 + 13, 14, 320, false); // 2026-12-28 3돌 「서리 결정」 (3초 나눠) 까지
     }
 
     /**
@@ -645,7 +645,7 @@ public final class RpgLimitedRuneTests {
     /** 프레이의 검 6돌: 베기 0.99 × 30 = 29.7 × P (마지막 126틱), 타격 30 · 태양의 검 (피해 없음 — 엇갈린 햇빛 반달) */
     @GameTest(environment = "mmorpg:lr_freyr6", maxTicks = 280)
     public void freyrSwordSixStars(GameTestHelper h) {
-        cast(h, "freyr", 6, EVEN, 0.99 * 30, 30, 150, false);
+        cast(h, "freyr", 6, EVEN, 0.99 * 30, 30, 220, false); // 2026-12-28 3돌 「태양의 열기」 화상 (3초 나눠) 까지
     }
 
     /**

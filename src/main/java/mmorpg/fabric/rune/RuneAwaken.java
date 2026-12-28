@@ -470,7 +470,7 @@ public final class RuneAwaken {
         Vec3 head = V.up(e.getEyePosition(), 0.7);
         String look = m.o().strOr("look", "ring");
         boolean drawn = switch (look) {
-            case "moon" -> AwakenArt.tiled(level, "blood", "moon", head, 1.4, null, 0, Math.max(1, wait / 8)) != null;
+            case "moon" -> AwakenArt.tiled(level, "shadow", "eclipse", head, 1.5, null, 0, Math.max(1, wait / 8)) != null;
             case "stigma" -> AwakenArt.sprite(level, "holy", "stigma", head, 1.3, false, 0, 2, wait, true);
             case "mirror" -> AwakenArt.sprite(level, "illusion", "mirror", head, 1.4, false, 0, 2, wait, true);
             default -> false;
@@ -652,10 +652,19 @@ public final class RuneAwaken {
         Vec3 side = V.rightOf(c.face);
         switch (look) {
             case "comet" -> {
-                Vec3 from = V.up(V.add(g, V.turnY(c.face, k * 47.0), -5), 13);
-                RuneInt.meteorRock(level, from, V.up(g, 0.4), V.unit(V.sub(g, from)), 7, 1.5);
-                AwakenArt.sprite(level, "dragon", "comet", V.lerp(from, g, 0.5), 3.0, false, 0, 1, 0, false);
-                return 7;
+                // 작은 운석: 비스듬히 떨어지는 3D 바위 + 메테오와 같은 불꼬리 (가는 쪽을 보는 그림 — 2026-12-28 영상: 카메라를 보는 꼬리 그림은 가로로 누워 보였음)
+                int fall = 8;
+                Vec3 from = V.up(V.add(g, V.turnY(c.face, k * 47.0), -6), 14);
+                Vec3 d = V.unit(V.sub(g, from));
+                double len = V.len(V.sub(g, from));
+                RuneInt.meteorRock(level, from, V.up(g, 0.5), d, fall, 2.1);
+                RuneBoost.aura(level, "meteor", V.add(from, d, -0.6), Opt.of("dir", d, "speed", (len - 0.6) / (fall / 20.0), "size", 1.6, "life", fall / 20.0,
+                        "frames", 4.0, "fps", 12.0, "loop", true), RuneKit.FIRE[0], 1.35, 0.5);
+                for (int t = 0; t < fall; t += 2) {
+                    final int tt = t;
+                    RuneKit.later(t, () -> AwakenArt.embers(level, "dragon", V.add(from, d, len * tt / fall), 3, 0.5, 0.3, 10));
+                }
+                return fall;
             }
             case "maul" -> {
                 fallBlade(c, "maul", g, len + 0.8, side, 7);
@@ -675,7 +684,9 @@ public final class RuneAwaken {
         Vfx.Fx fx = RuneProps.fx(level, top, ticks + 26);
         RuneSwords.Blade b = blade(fx, look, top, V.DOWN, face, len, c.glow, c.core);
         double reach = b.reach() / Math.max(1e-6, b.k) * 1.0;
-        Vec3 end = V.up(g, reach * 0.62);
+        // 날 (검 · 창 · 화살) 은 땅에 박히고 (끝 30%), 머리 (망치 · 도끼) 는 땅에 닿음 (2026-12-28 영상: 망치 머리가 땅속에 묻혀 자루만 보였음)
+        boolean blunt = "maul".equals(look) || "hammer".equals(look) || "axe".equals(look);
+        Vec3 end = V.up(g, reach * (blunt ? 0.97 : 0.7));
         fx.on(1, () -> {
             b.grow(1, 2);
             b.pose(end, V.DOWN, face, ticks - 1);
@@ -834,21 +845,28 @@ public final class RuneAwaken {
             }
             case "wolf" -> {
                 Vec3 from = V.up(V.add(c.sp.position(), V.rightOf(f), 1.5), 1.6);
-                if (!AwakenArt.flyer(level, "rage", "wolf", from, V.up(g, 1.4), size * 0.6, size, fall, 2, V.dot(V.rightOf(c.face), f) < 0)) AwakenArt.boom(level, c.theme, g,
-                        R * 0.5);
+                if (!AwakenArt.flyer(level, "rage", "wolf", from, V.up(g, size * 0.3), size * 0.7, size * 1.25, fall, 2, V.dot(V.rightOf(c.face), f) < 0))
+                    AwakenArt.boom(level, c.theme, g, R * 0.5);
             }
             case "moon" -> {
                 Vfx.Fx fx = AwakenArt.tiled(level, "blood", "moon", V.up(g, 12), size, null, 0, 2);
                 if (fx != null) fx.shift(new Vec3(0, -11, 0), fall);
             }
             case "palm" -> {
-                Vfx.Fx fx = RuneProps.fx(level, V.up(g, 12), fall + 14);
+                // 하늘에서 비스듬히 내리찍는 거대한 손바닥 (손바닥 면이 아래 앞 — 2026-12-28 영상: 아래만 보면 뒤 카메라에 납작한 판으로 보였음)
+                Vfx.Fx fx = RuneProps.fx(level, V.up(g, 12), fall + 16);
                 double s = size * 1.15 / (26.4 / 16.0);
-                Quaternionf q = RuneProps.facing(V.DOWN, f);
-                Vfx.Group hand = RuneProps.shape(fx, RuneProps.PALM, V.up(g, 12), q, s * 0.4, c.glow, c.core);
-                fx.on(1, () -> hand.to(V.up(g, size * 0.35), null, s, fall - 1));
-                fx.on(fall + 6, () -> hand.size(s * 0.1, 6));
-                fx.on(fall + 13, hand::remove);
+                Vec3 push = V.unit(V.add(V.DOWN, f, 0.75));
+                Quaternionf q = RuneProps.facing(push, V.unit(V.add(f, V.UP, 0.75)));
+                Vec3 top = V.add(V.up(g, 12), f, -4);
+                Vfx.Group hand = RuneProps.shape(fx, RuneProps.PALM, top, q, s * 0.35, c.glow, c.core);
+                fx.on(1, () -> hand.to(V.up(V.add(g, f, -size * 0.18), size * 0.22), null, s, fall - 1));
+                fx.on(fall + 7, () -> hand.size(s * 0.1, 7));
+                fx.on(fall + 15, hand::remove);
+                for (int t = 2; t < fall; t += 2) {
+                    final double k = t / (double) fall;
+                    RuneKit.later(t, () -> AwakenArt.embers(level, c.theme, V.lerp(top, V.up(g, 1), k), 4, 0.9, 0.32, 10));
+                }
             }
             case "cross" -> {
                 Vfx.Fx fx = RuneProps.fx(level, V.up(g, 14), fall + 22);
@@ -904,7 +922,15 @@ public final class RuneAwaken {
             final int jj = j;
             later(c, j * 9, () -> {
                 Vec3 cc = V.up(alive(c, c.last) ? c.last.position() : at, 1.2);
-                AwakenArt.xslash(level, c.theme, cc, size, jj * 45 + Kit.rand() * 12);
+                AwakenArt.xslash(level, c.theme, cc, size * 1.3, jj * 45 + Kit.rand() * 12);
+                // 엇갈린 두 초승달 (보는 쪽에 선 면 — 한 X 에 두 줄기, 2026-12-28 영상: X 그림만으로는 가늘게 보였음)
+                Vec3 view = V.unit(V.flat(V.sub(cc, c.sp.position())).lengthSqr() > 1e-4 ? V.flat(V.sub(cc, c.sp.position())) : c.face);
+                Vec3 right = V.rightOf(view);
+                double tilt = jj * 45;
+                Vec3 a1 = V.unit(V.add(V.scale(V.UP, Math.cos(Math.toRadians(45 + tilt))), right, Math.sin(Math.toRadians(45 + tilt))));
+                Vec3 a2 = V.unit(V.add(V.scale(V.UP, Math.cos(Math.toRadians(-45 + tilt))), right, Math.sin(Math.toRadians(-45 + tilt))));
+                AwakenArt.slash(level, c.theme, cc, a1, V.cross(view, a1), size * 0.45);
+                later(c, 3, () -> AwakenArt.slash(level, c.theme, cc, a2, V.cross(a2, view), size * 0.45));
                 AwakenArt.ring(level, c.theme, ground(level, cc), R, 3, 6);
                 sound(level, "entity.player.attack.sweep", cc, 0.8 + jj * 0.2, 1.0);
                 for (int s = 0; s < 2; s++) {

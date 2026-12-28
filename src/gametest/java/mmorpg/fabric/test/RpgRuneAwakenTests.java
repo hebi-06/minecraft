@@ -101,25 +101,34 @@ public final class RpgRuneAwakenTests {
         return P * total * (1 + echo);
     }
 
-    private static void probe(GameTestHelper h, String grade) {
+    /** 이 등급의 돌파가 있는 룬 (한정 · 무기 전용 빼고 — 계열 차례) 중 part 번째 반 (0 · 1) */
+    private static List<Runes.Rune> runesOf(String grade, int part) {
+        List<Runes.Rune> all = new ArrayList<>();
+        for (String f : Runes.ALL_FAMILIES) {
+            if (Runes.LIMITED_ORDER.contains(f) || Runes.weaponOnly(f) != null) continue;
+            Runes.Rune r = Runes.parseRune(Runes.runeId(f, grade));
+            if (r != null && RuneBreak.awakened(r)) all.add(r);
+        }
+        int half = (all.size() + 1) / 2;
+        return part == 0 ? all.subList(0, half) : all.subList(half, all.size());
+    }
+
+    private static void probe(GameTestHelper h, String grade, int part) {
         for (int x = 0; x < 10; x++) for (int z = 0; z < 10; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
         ServerPlayer sp = player(h);
         sp.setExperienceLevels(40);
         RpgPlayers.checkLevelUp(sp);
         for (String s : new String[] {"str", "dex", "vit", "int"}) RpgPlayers.setStat(sp, s, 120);
         Probe p = new Probe();
-        for (String f : Runes.familiesOf(grade)) {
-            Runes.Rune r = Runes.parseRune(Runes.runeId(f, grade));
-            if (r != null && RuneBreak.awakened(r) && Runes.weaponOnly(f) == null) p.runes.add(r);
-        }
-        h.assertTrue(p.runes.size() >= 15, grade + " runes " + p.runes.size());
+        p.runes.addAll(runesOf(grade, part));
+        h.assertTrue(p.runes.size() >= 8, grade + " runes " + p.runes.size());
         h.succeedWhen(() -> {
             long now = h.getTick();
             if (now < 3) throw h.assertionException("loading");
             if (!p.measuring) {
                 if (p.idx >= p.runes.size()) {
                     h.getLevel().getServer().getPlayerList().remove(sp);
-                    h.assertTrue(p.failures.isEmpty(), grade + " awaken: " + String.join(" / ", p.failures));
+                    h.assertTrue(p.failures.isEmpty(), grade + " " + part + " awaken: " + String.join(" / ", p.failures));
                     return;
                 }
                 Runes.Rune r = p.runes.get(p.idx);
@@ -188,13 +197,23 @@ public final class RpgRuneAwakenTests {
         });
     }
 
-    @GameTest(environment = "mmorpg:aw_set_hero", maxTicks = 12000)
-    public void awakenSetHero(GameTestHelper h) {
-        probe(h, "hero");
+    @GameTest(environment = "mmorpg:aw_hero_a", maxTicks = 14000)
+    public void awakenHeroA(GameTestHelper h) {
+        probe(h, "hero", 0);
     }
 
-    @GameTest(environment = "mmorpg:aw_set_transcend", maxTicks = 12000)
-    public void awakenSetTranscend(GameTestHelper h) {
-        probe(h, "transcend");
+    @GameTest(environment = "mmorpg:aw_hero_b", maxTicks = 14000)
+    public void awakenHeroB(GameTestHelper h) {
+        probe(h, "hero", 1);
+    }
+
+    @GameTest(environment = "mmorpg:aw_transcend_a", maxTicks = 14000)
+    public void awakenTranscendA(GameTestHelper h) {
+        probe(h, "transcend", 0);
+    }
+
+    @GameTest(environment = "mmorpg:aw_transcend_b", maxTicks = 14000)
+    public void awakenTranscendB(GameTestHelper h) {
+        probe(h, "transcend", 1);
     }
 }

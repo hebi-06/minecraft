@@ -442,7 +442,7 @@ final class TheaterScenesGuide {
         ba.scale(fl, 3, 0.8, Ease.OUT).scale(fl + 3, 6, 0.6, Ease.SMOOTH).spin(fl, fl + 40, 6);
         Prop star = st.text("§e§l★ 1돌", cx, 2.4, cz, 0);
         star.show(fl + 2, 5, 0.9).hide(fl + 44, 4);
-        Prop coef = card(st, "§f같은 룬 둘 → §e1돌 §7(계수 +) · 최대 6돌\n§8겹친 룬 모두 돌파 · 갈기도 한 번에", cx, 0.95, cz + 1.2);
+        Prop coef = card(st, "§f같은 룬 둘 → §e1돌 §7(계수 +) · 최대 6돌\n§6영웅 이상: 3돌 특성 · 6돌 각성\n§8겹친 룬 모두 돌파 · 갈기도 한 번에", cx, 0.95, cz + 1.2);
         coef.show(fl + 6, 6, 0.5).hide(fl + 48, 4);
         ba.hide(fl + 46, 4);
         // 조각 → 뽑기권
@@ -472,7 +472,7 @@ final class TheaterScenesGuide {
         lines.add(new Cutscene.Line(44, push, "에이빈드", "안 쓰는 룬은 이리 다오"));
         lines.add(new Cutscene.Line(push, brk + 2, "에이빈드", "기운을 세 번 밀어 넣으면…"));
         lines.add(new Cutscene.Line(brk + 2, br, "에이빈드", "룬 조각! 겹친 룬은 한 번에 모두 갈 수 있다"));
-        lines.add(new Cutscene.Line(br, tk, "에이빈드", "같은 룬 둘을 합치면 돌파 — 더 세진다"));
+        lines.add(new Cutscene.Line(br, tk, "에이빈드", "같은 룬 둘을 합치면 돌파 — 3돌 · 6돌엔 룬마다 새 힘이"));
         lines.add(new Cutscene.Line(tk, end, "에이빈드", "조각을 모으면 룬 뽑기권!"));
         return end;
     }
