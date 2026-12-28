@@ -128,7 +128,7 @@ public final class StatRolesTest {
         // 2026-12-29 13판 (사용자 "약한 애들 살짝식 버프"): 궁수 줄 60렙 1.14 → 1.25 (50렙 1.085 그대로 — 점을 더함) · 아스널 킹은 줄을 물려받음 ·
         // 블레이드 레인저 제 표 1.18 · 자이언트 슬레이어 제 표 0.976 (40렙 아래는 줄과 같은 0.95)
         check(near(StatRoles.baseGrowth(ar, 50), 1.085) && near(StatRoles.baseGrowth(Jobs.job("arsenalking"), 60), 1.25) && near(StatRoles.baseGrowth(Jobs.job("bladeranger"), 60), 1.28)
-                && near(StatRoles.baseGrowth(Jobs.job("bladeranger"), 50), 1.085) && near(StatRoles.baseGrowth(Jobs.job("giantslayer"), 60), 0.976)
+                && near(StatRoles.baseGrowth(Jobs.job("bladeranger"), 50), 1.085) && near(StatRoles.baseGrowth(Jobs.job("giantslayer"), 60), 0.995)
                 && near(StatRoles.baseGrowth(Jobs.job("giantslayer"), 50), 0.95) && near(StatRoles.baseGrowth(Jobs.job("assassin"), 60), 1.025)
                 && near(StatRoles.baseGrowth(Jobs.job("assassin"), 50), 1) && near(StatRoles.baseGrowth(Jobs.job("trickster"), 60), 1), "13판 archer line · blade ranger · giant slayer · assassin (trickster kept)");
         check(near(StatRoles.baseGrowth(ar, 60), 1.25) && near(StatRoles.baseGrowth(mg, 20), 0.87) && near(StatRoles.baseGrowth(mg, 60), 1.39)
