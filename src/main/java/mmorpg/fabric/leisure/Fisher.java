@@ -109,6 +109,12 @@ public final class Fisher {
     public static void talk(ServerPlayer sp, Mannequin npc) {
         if (npc != null) mmorpg.fabric.npc.Portraits.speaking(sp, npc);
         LeisureTutorial.metFisher(sp);
+        // 2026-12-28 낚시터 창 (사용자 "낚시터도 UI새로 만들고" — 그림 창 VanillaFishPage: 낚싯대 · 팔기 · 요리 · 그물 · 도감 탭)
+        mmorpg.fabric.vanilla.VanillaMenu.openFish(sp, null);
+    }
+
+    /** 예전 단추 목록 창 (쓰지 않음 — 낚시터 창으로 바뀜) */
+    static void talkList(ServerPlayer sp) {
         LeisureData d = LeisureData.of(sp);
         int fish = Leisure.count("fish", d.found.keySet());
         String body = "§7\"바다든 강이든, 물이 있는 곳엔 물고기가 있지. 찌가 쑥 잠기면 우클릭! 그다음은 손맛이야.\"\n"
@@ -137,7 +143,12 @@ public final class Fisher {
         });
     }
 
-    static void giveFreeRod(ServerPlayer sp) {
+    /** 2026-12-28 처음 한 번 무료 낚싯대를 받을 수 있는지 (낚시터 창 — VanillaFishPage) */
+    public static boolean freeRodAvailable(ServerPlayer sp) {
+        return !sp.entityTags().contains(FREE_TAG);
+    }
+
+    public static void giveFreeRod(ServerPlayer sp) {
         sp.addTag(FREE_TAG);
         mmorpg.fabric.ui.Inv.give(sp, LeisureItems.rod(0));
         Notify.say(sp, "§b[어부] §f\"자, 받아. 물가에서 우클릭으로 던지고, 찌가 잠기면 다시 우클릭이야.\"");
@@ -162,7 +173,7 @@ public final class Fisher {
         });
     }
 
-    static String buyRod(ServerPlayer sp, Leisure.Rod r) {
+    public static String buyRod(ServerPlayer sp, Leisure.Rod r) {
         LeisureData d = LeisureData.of(sp);
         int fish = Leisure.count("fish", d.found.keySet());
         if (r.dex() > fish) {
@@ -188,13 +199,13 @@ public final class Fisher {
     }
 
     /** 팔 수 있는 것의 값 (전설 · 요리 · 그물 빼고) */
-    static long sellValue(ServerPlayer sp) {
+    public static long sellValue(ServerPlayer sp) {
         long total = 0;
         for (int i = 0; i < 36; i++) total += price(sp.getInventory().getItem(i));
         return total;
     }
 
-    static long price(ItemStack st) {
+    public static long price(ItemStack st) {
         String id = LeisureItem.idOf(st);
         if (id == null) return 0;
         Leisure.Fish f = Leisure.fishById(id);
@@ -207,29 +218,51 @@ public final class Fisher {
     }
 
     static void sell(ServerPlayer sp) {
+        sellWhere(sp, st -> true);
+    }
+
+    /** 2026-12-28 팔 수 있는 것 모두 (낚시터 창 「모두 팔기」) — 받은 실버 (0 = 팔 것 없음) */
+    public static long sellAll(ServerPlayer sp) {
+        return sellWhere(sp, st -> true);
+    }
+
+    /** 2026-12-28 그 종류 (아이템 id) 를 모두 팖 — 받은 실버 */
+    public static long sellKind(ServerPlayer sp, String id) {
+        return sellWhere(sp, st -> id.equals(LeisureItem.idOf(st)));
+    }
+
+    /** 2026-12-28 가방 칸 하나 (0 ~ 35) 를 팖 — 받은 실버 */
+    public static long sellSlot(ServerPlayer sp, int slot) {
+        if (slot < 0 || slot >= 36) return 0;
+        ItemStack target = sp.getInventory().getItem(slot);
+        return sellWhere(sp, st -> st == target);
+    }
+
+    static long sellWhere(ServerPlayer sp, java.util.function.Predicate<ItemStack> which) {
         long total = 0;
         int n = 0;
         for (int i = 0; i < 36; i++) {
             ItemStack st = sp.getInventory().getItem(i);
             long p = price(st);
-            if (p <= 0) continue;
+            if (p <= 0 || !which.test(st)) continue;
             total += p;
             n += st.getCount();
             sp.getInventory().setItem(i, ItemStack.EMPTY);
         }
         if (total <= 0) {
             Notify.notify(sp, "§7팔 물고기 · 채집물이 없습니다 §8(전설 물고기 · 요리는 팔지 않음)", 60);
-            return;
+            return 0;
         }
         Wallet.give(sp, Economy.Kind.SILVER, total);
         Notify.say(sp, "§b[어부] §f" + n + "개를 팔았습니다 §8· §f+" + VanillaNum.commas(total) + " 실버");
         SkillFx.playFor(sp, "entity.experience_orb.pickup", 1.1, 0.8);
+        return total;
     }
 
     // ------------------------------------------------------------ 요리
 
     /** 가방의 우리 아이템 수 (id → 수) */
-    static Map<String, Integer> stock(ServerPlayer sp) {
+    public static Map<String, Integer> stock(ServerPlayer sp) {
         Map<String, Integer> out = new LinkedHashMap<>();
         for (int i = 0; i < 36; i++) {
             ItemStack st = sp.getInventory().getItem(i);
@@ -239,7 +272,13 @@ public final class Fisher {
         return out;
     }
 
+    /** 요리 (/요리 · 낚시터 창의 요리 탭) */
     public static void cook(ServerPlayer sp) {
+        mmorpg.fabric.vanilla.VanillaMenu.openFish(sp, "cook");
+    }
+
+    /** 예전 요리 목록 창 (쓰지 않음) */
+    static void cookList(ServerPlayer sp) {
         Map<String, Integer> have = stock(sp);
         LeisureData d = LeisureData.of(sp);
         List<Leisure.Food> list = new ArrayList<>(Leisure.foods());
@@ -292,9 +331,19 @@ public final class Fisher {
 
     // ------------------------------------------------------------ 로키의 그물
 
-    static final String[][] NET_COST = {{"cape_rift_weed", "5"}, {"rift_void_crystal", "3"}};
+    public static final String[][] NET_COST = {{"cape_rift_weed", "5"}, {"rift_void_crystal", "3"}};
+
+    /** 그물 값 (실버) */
+    public static long netSilver() {
+        return mmorpg.core.SilverScale.amount(40, 52);
+    }
 
     static void net(ServerPlayer sp) {
+        makeNet(sp);
+    }
+
+    /** 2026-12-28 로키의 그물 만들기 (낚시터 창) — 만들었으면 true */
+    public static boolean makeNet(ServerPlayer sp) {
         Map<String, Integer> have = stock(sp);
         List<String> miss = new ArrayList<>();
         for (String[] c : NET_COST) {
@@ -302,19 +351,20 @@ public final class Fisher {
             int got = have.getOrDefault(c[0], 0);
             if (got < need) miss.add(Leisure.entryName(c[0]) + " " + got + "/" + need);
         }
-        long silver = mmorpg.core.SilverScale.amount(40, 52);
+        long silver = netSilver();
         if (!miss.isEmpty()) {
             Notify.notify(sp, "§c그물 재료가 모자랍니다 §7— " + String.join(" · ", miss) + " §8+ " + VanillaNum.commas(silver) + " 실버", 100);
-            return;
+            return false;
         }
         if (!Wallet.pay(sp, Economy.Kind.SILVER, silver)) {
             Notify.notify(sp, "§c실버가 모자랍니다 §7(" + VanillaNum.commas(silver) + ")", 80);
-            return;
+            return false;
         }
         for (String[] c : NET_COST) take(sp, c[0], Integer.parseInt(c[1]));
         mmorpg.fabric.ui.Inv.give(sp, LeisureItems.stack(LeisureItems.NET, 1));
         Notify.say(sp, "§b[어부] §f\"그물이다. 장난꾸러기 연어도 이번엔 못 빠져나갈걸.\" §8(폭포 밑 · 밤)");
         SkillFx.playFor(sp, "block.wool.place", 0.8, 0.9);
+        return true;
     }
 
     /** 실버 숫자 (쉼표) */

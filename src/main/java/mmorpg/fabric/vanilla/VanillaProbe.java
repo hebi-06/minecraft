@@ -2651,6 +2651,10 @@ final class VanillaProbe {
             leisureFilm(p, step);
             return;
         }
+        if (which.equals("uipages")) {
+            uiPagesFilm(p, step);
+            return;
+        }
         if (which.equals("tutorial_path")) {
             tutorialPathFilm(p, step);
             return;
@@ -2730,6 +2734,57 @@ final class VanillaProbe {
             mmorpg.fabric.quest.QuestTracker.update(p);
         });
         Tasks.later(f0 + 175, p::closeContainer);
+        Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
+    }
+
+    /**
+     * 2026-12-28 낚시터 창 · 사람 창 (scene:uipages — films/vanilla_scene_uipages · 사용자 "낚시터도 UI새로 만들고 사람한테 shift 우클릭해서 나오는 창도 UI
+     * 만들고"): 낚시터 탭 넷 (낚싯대 · 팔기 · 요리 · 그물) → 사람 창 (나를 그 사람으로 — 초상 · 장비 · 스탯 · 큰 단추)
+     */
+    private static void uiPagesFilm(ServerPlayer p, int step) {
+        MinecraftServer server = p.level().getServer();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        mmorpg.fabric.leisure.LeisureData.reset(p);
+        mmorpg.fabric.leisure.LeisureData d = mmorpg.fabric.leisure.LeisureData.of(p);
+        int k = 0;
+        for (mmorpg.core.Leisure.Fish f : mmorpg.core.Leisure.fish()) {
+            if (k++ < 9) {
+                d.record(f.id(), 1, (f.minSize() + f.maxSize()) / 2);
+                if (k <= 6) p.getInventory().add(mmorpg.fabric.leisure.LeisureItems.stack(f.id(), 1 + k));
+            }
+        }
+        for (mmorpg.core.Leisure.Gather g : mmorpg.core.Leisure.gather()) {
+            if (g.region().equals("midgard")) p.getInventory().add(mmorpg.fabric.leisure.LeisureItems.stack(g.id(), 3));
+        }
+        d.fishXp = 180;
+        d.loki = 1;
+        d.save(p);
+        int frames = 300;
+        int f0 = 60;
+        Tasks.later(f0 - 4, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film vanilla_scene_uipages " + frames);
+            Tasks.later(3, () -> censusWatch("vanilla_scene_uipages", frames));
+        });
+        String[] tabs = {"rod", "sell", "cook", "net"};
+        for (int i = 0; i < tabs.length; i++) {
+            String tab = tabs[i];
+            Tasks.later(f0 + 45 * i, () -> {
+                VanillaMenu.openFish(p, tab);
+                VanillaMenu.MenuGui g = VanillaMenu.current(p);
+                check("uipages: fish page " + tab, g != null && g.page == VanillaMenu.Page.FISH && tab.equals(g.fishTab));
+            });
+        }
+        Tasks.later(f0 + 190, () -> {
+            VanillaMenu.openPeople(p, p);
+            VanillaMenu.MenuGui g = VanillaMenu.current(p);
+            check("uipages: people page", g != null && g.page == VanillaMenu.Page.PEOPLE);
+        });
+        Tasks.later(f0 + frames - 10, p::closeContainer);
         Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
     }
 
@@ -2857,10 +2912,12 @@ final class VanillaProbe {
             mmorpg.fabric.npc.GodNpcs.dressSkin(npc, "rpg:entity/god/fisher", false);
             Tasks.later(10, () -> {
                 mmorpg.fabric.leisure.Fisher.talk(p, npc);
-                check("leisure: fisher dialog opens", mmorpg.fabric.ui.Forms.isOpen(p));
+                VanillaMenu.MenuGui fg = VanillaMenu.current(p);
+                check("leisure: fisher window opens", fg != null && fg.page == VanillaMenu.Page.FISH);
             });
             Tasks.later(frames - 432 + 20, () -> {
                 mmorpg.fabric.ui.Forms.close(p);
+                p.closeContainer();
                 npc.discard();
             });
         });

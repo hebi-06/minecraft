@@ -698,6 +698,25 @@ def frame(active, inv=True, tb=35, merge=PANEL_HI, tabs=True):
 # ------------------------------------------------------------------ 그림 (2026-12-24 시안 Final-Menu 의 그림 단추 — 12 × 12 칸, (x, y, 너비, 높이, 색))
 
 DICONS = {
+    # 2026-12-28 낚시터 (VanillaFishPage) · 사람 창 (VanillaPeoplePage) — 사용자 "낚시터도 UI새로 만들고 사람한테 shift 우클릭해서 나오는 창도 UI 만들고"
+    "f_rod": [(1, 10, 2, 1, "#8a5a2a"), (2, 9, 2, 1, "#a0703a"), (3, 8, 2, 1, "#a0703a"), (4, 7, 2, 1, "#b8844a"), (5, 6, 2, 1, "#b8844a"),
+              (6, 5, 2, 1, "#c8945a"), (7, 4, 2, 1, "#c8945a"), (8, 3, 2, 1, "#d8a46a"), (9, 2, 2, 1, "#d8a46a"), (2, 8, 2, 2, "#8a93ad"),
+              (10, 3, 1, 5, "#dfe6f2"), (9, 8, 3, 2, "#e05a4a"), (9, 10, 3, 1, "#ffffff")],
+    "f_sell": [(2, 9, 8, 2, "#8a93ad"), (2, 8, 8, 1, "#c8cede"), (3, 6, 8, 2, "#8a93ad"), (3, 5, 8, 1, "#e8edf7"), (2, 3, 8, 2, "#8a93ad"),
+               (2, 2, 8, 1, "#c8cede"), (10, 0, 1, 3, "#ffd34a"), (9, 1, 3, 1, "#ffd34a")],
+    "f_cook": [(4, 0, 1, 3, "#e8edf7"), (7, 1, 1, 3, "#e8edf7"), (1, 4, 10, 1, "#c8cede"), (2, 5, 8, 5, "#8a93ad"), (0, 5, 1, 2, "#c8cede"),
+               (11, 5, 1, 2, "#c8cede"), (3, 6, 6, 1, "#5a6280"), (3, 11, 6, 1, "#f0a65e"), (4, 10, 4, 1, "#ffd34a")],
+    "f_net": [(2, 1, 1, 10, "#6fb3c0"), (5, 1, 1, 10, "#6fb3c0"), (8, 1, 1, 10, "#6fb3c0"), (1, 2, 9, 1, "#9fd6e0"), (1, 5, 9, 1, "#9fd6e0"),
+              (1, 8, 9, 1, "#9fd6e0"), (10, 0, 2, 2, "#e05a4a")],
+    "p_friend": [(2, 2, 3, 2, "#e05a4a"), (7, 2, 3, 2, "#e05a4a"), (1, 3, 10, 3, "#e05a4a"), (2, 6, 8, 2, "#e05a4a"), (3, 8, 6, 1, "#e05a4a"),
+                 (4, 9, 4, 1, "#e05a4a"), (5, 10, 2, 1, "#e05a4a"), (3, 3, 1, 1, "#ffb0a6"), (2, 4, 1, 1, "#ffb0a6")],
+    "p_party": [(2, 1, 3, 3, "#6fa8ff"), (7, 1, 3, 3, "#6fd0a0"), (1, 5, 5, 6, "#6fa8ff"), (6, 5, 5, 6, "#6fd0a0"), (3, 2, 1, 1, "#c8e0ff"),
+                (8, 2, 1, 1, "#c8f0d8")],
+    "p_duel": [(1, 1, 2, 1, "#dfe6f2"), (2, 2, 2, 1, "#dfe6f2"), (3, 3, 2, 1, "#dfe6f2"), (4, 4, 2, 1, "#dfe6f2"), (6, 6, 2, 1, "#dfe6f2"),
+               (9, 1, 2, 1, "#dfe6f2"), (8, 2, 2, 1, "#dfe6f2"), (7, 3, 2, 1, "#dfe6f2"), (6, 4, 2, 1, "#dfe6f2"), (4, 6, 2, 1, "#dfe6f2"),
+               (5, 5, 2, 1, "#ffffff"), (7, 7, 3, 1, "#ffd34a"), (8, 8, 1, 3, "#a0703a"), (2, 7, 3, 1, "#ffd34a"), (3, 8, 1, 3, "#a0703a")],
+    "p_trade": [(1, 3, 8, 2, "#5fc06a"), (8, 1, 1, 6, "#5fc06a"), (9, 2, 1, 4, "#5fc06a"), (10, 3, 1, 2, "#5fc06a"), (3, 7, 8, 2, "#ffd34a"),
+                (3, 5, 1, 6, "#ffd34a"), (2, 6, 1, 4, "#ffd34a"), (1, 7, 1, 2, "#ffd34a")],
     "tab_home": [(5, 1, 2, 1, "#c8cede"), (4, 2, 4, 1, "#c8cede"), (3, 3, 6, 1, "#c8cede"), (2, 4, 8, 1, "#c8cede"), (1, 5, 10, 1, "#c8cede"),
                  (2, 6, 8, 5, "#c8cede"), (5, 8, 2, 3, "#5a6280")],
     "tab_stats": [(1, 7, 2, 4, "#e05a4a"), (4, 5, 2, 6, "#ffd34a"), (7, 3, 2, 8, "#5fc06a"), (10, 1, 2, 10, "#6fa8ff"), (0, 11, 12, 1, "#8a93ad")],
@@ -1604,6 +1623,88 @@ def menu_path():
     return c.final()
 
 
+FISH_TABS = (("f_rod", 2), ("f_sell", 3), ("f_cook", 4), ("f_net", 5), ("dex_fish", 6))   # 2026-12-28 낚시터 탭 (줄 0 · 칸)
+WATER = (22, 52, 78)
+WATER_HI = (60, 120, 160)
+WATER_LO = (14, 32, 52)
+
+
+def water_band(c, x0, y0, x1, y1):
+    """물결 띠 (짙은 바다 · 물결 줄 둘 · 반짝임)"""
+    c.rect(x0, y0, x1, y1, OUTLINE)
+    c.rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, WATER)
+    c.rect(x0 + 1, y1 - 4, x1 - 1, y1 - 1, WATER_LO)
+    for k, yy in enumerate((y0 + 5, y0 + 11)):
+        for x in range(x0 + 2, x1 - 1):
+            if ((x + 6 * k) // 3) % 4 == 0:
+                c.rect(x, yy - (1 if (x // 3) % 2 else 0), x, yy - (1 if (x // 3) % 2 else 0), WATER_HI)
+    for x in range(x0 + 7, x1 - 4, 23):
+        c.rect(x, y0 + 3, x + 1, y0 + 3, (190, 226, 240))
+
+
+def menu_fish():
+    """2026-12-28 낚시터 (VanillaFishPage — 어부): 줄 0 = 돌아가기 · 탭 다섯 (낚싯대 · 팔기 · 요리 · 그물 · 도감 — 칸 2 ~ 6) · 닫기,
+    줄 1 = 물결 띠 (칸 0 ~ 2 숙련 · 도감 배지 · 칸 3 ~ 5 찌와 물고기 그림 · 칸 7 ~ 8 실버 · 골드), 줄 2 ~ 5 = 탭마다 칸 (Java),
+    아래 판 = 가방 (팔기 탭에서 누르면 그 묶음을 팖)"""
+    c = frame(None, inv=True, tabs=False)
+    page_head(c)
+    for key, col in FISH_TABS:
+        x0, x1 = cell_x(col) + 1, cell_x(col) + 16
+        flat_button(c, x0, cell_y(0) + 1, x1, cell_y(0) + 16, None)
+        dicon(c, key, x0 + 2, cell_y(0) + 3)
+    water_band(c, cell_x(0) - 3, cell_y(1) - 2, cell_x(8) + 20, cell_y(1) + 19)
+    for col in (0, 1, 2, 7, 8):
+        slot(c, col, 1)
+    # 찌 · 낚싯줄 · 물고기 그림자 (칸 3 ~ 5 — 그림만)
+    bx = mid_x(4)
+    c.rect(bx, cell_y(1) - 1, bx, cell_y(1) + 7, (223, 230, 242))
+    c.rect(bx - 2, cell_y(1) + 7, bx + 2, cell_y(1) + 9, (224, 90, 74))
+    c.rect(bx - 2, cell_y(1) + 10, bx + 2, cell_y(1) + 10, (255, 255, 255))
+    ring(c, bx, cell_y(1) + 10, 5, 6, (120, 190, 220), 0.7)
+    fx, fy = cell_x(3) + 2, cell_y(1) + 12
+    c.rect(fx + 2, fy, fx + 9, fy + 2, (10, 24, 40))
+    c.rect(fx + 10, fy - 1, fx + 11, fy + 3, (10, 24, 40))
+    c.rect(fx + 1, fy + 1, fx + 1, fy + 1, (10, 24, 40))
+    for r in range(2, 6):
+        for col in range(9):
+            slot(c, col, r)
+    return c.final()
+
+
+PEOPLE_BTNS = (("p_friend", 0, (150, 60, 70)), ("p_party", 2, (60, 100, 150)), ("p_duel", 5, (150, 70, 50)), ("p_trade", 7, (150, 120, 60)))
+
+
+def menu_people():
+    """2026-12-28 사람 창 (VanillaPeoplePage — 다른 플레이어 Shift + 우클릭): 줄 0 = 닫기 (제목 = 이름 · Lv · 직업 — Java),
+    왼쪽 초상 판 (칸 0 ~ 2 · 줄 1 ~ 4 — 가운데 칸 (2, 1) 의 큰 머리 · 아래 이름판), 오른쪽 장비 판 (칸 4 ~ 8 · 줄 1 ~ 2 — 갑옷 넷 · 무기 / 장신구 다섯),
+    스탯 판 (칸 4 ~ 8 · 줄 3 ~ 4 — 체력 · 공격력 · 방어 · 치명 · 전투력 그림 칸), 아래 큰 단추 넷 (줄 6 ~ 7 · 두 칸씩 — 친구 · 파티 · 결투 · 거래, 이름은 줄 8)"""
+    c = frame(None, inv=False, tabs=False)
+    thin_frame(c, 3, 15, MW - 4, 126, PANEL_HI, edge=GOLD_LO, r=2, glow=(40, 60, 70, GLOW, 0.4))
+    button(c, cell_x(8) + 1, cell_y(0) + 1, cell_x(8) + 16, cell_y(0) + 16, tint=(150, 50, 50))
+    icon(c, art.QUICK["close"], cell_x(8) + 3, cell_y(0) + 3, GOLD_HI)
+    # 초상 판
+    x0, y0, x1, y1 = cell_x(0) - 3, cell_y(1) - 3, cell_x(2) + 20, cell_y(4) + 20
+    gold_frame(c, x0, y0, x1, y1, (16, 18, 34))
+    glow(c, (x0 + x1) // 2, cell_y(2) + 8, 30, (90, 110, 170), 0.55, box=(x0 + 2, y0 + 2, x1 - 2, cell_y(4) - 2))
+    ring(c, (x0 + x1) // 2, cell_y(3) + 12, 16, 17, GOLD_LO, 0.5)
+    c.rect(x0 + 3, cell_y(4) - 1, x1 - 3, cell_y(4) + 17, (12, 13, 24))
+    c.rect(x0 + 3, cell_y(4) - 1, x1 - 3, cell_y(4) - 1, GOLD_DK)
+    # 장비 판 (줄 1 ~ 2 칸) · 스탯 판 (줄 3 그림 칸 · 줄 4 값 띠)
+    for (ra, rb) in ((1, 2), (3, 4)):
+        thin_frame(c, cell_x(4) - 3, cell_y(ra) - 3, cell_x(8) + 20, cell_y(rb) + 20, PANEL_LO, edge=GOLD_DK, r=2)
+    for r in (1, 2, 3):
+        for col in range(4, 9):
+            slot(c, col, r)
+    c.rect(cell_x(4), cell_y(4) + 2, cell_x(8) + 17, cell_y(4) + 15, (12, 13, 24))
+    # 큰 단추 넷 (줄 6 ~ 7) · 이름 띠 (줄 8)
+    for key, col, tint in PEOPLE_BTNS:
+        bx0, by0, bx1, by1 = cell_x(col) + 1, cell_y(6) + 1, cell_x(col + 1) + 16, cell_y(7) + 16
+        button(c, bx0, by0, bx1, by1, tint=tint)
+        dicon(c, key, (bx0 + bx1 + 1) // 2 - 12, (by0 + by1 + 1) // 2 - 12, scale=2)
+        c.rect(bx0, cell_y(8) + 2, bx1, cell_y(8) + 15, (12, 13, 24))
+    return c.final()
+
+
 STORAGE_COLS = (0, 2, 4, 6, 8)   # 상자 다섯 (칸 c — 판은 그 칸 가운데로 너비 24, 줄 1 ~ 3)
 
 
@@ -2129,7 +2230,7 @@ PAGES = [("menu_home", menu_home), ("menu_stats", menu_stats), ("menu_equip", me
         [("talk_n%d" % n, (lambda n=n: talk_page(False, n))) for n in range(1, 5)] + \
         [("talk_w%s%d_%s" % (fn, n, ab), (lambda n=n, f=(fn == "f"), k=k: talk_half(f, n, k))) for fn in ("f", "n") for n in range(1, 5)
          for k, ab in ((0, "a"), (1, "b"))] + \
-        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage), ("quest_board", board_page), ("menu_dex", menu_dex), ("menu_path", menu_path)] + \
+        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage), ("quest_board", board_page), ("menu_dex", menu_dex), ("menu_path", menu_path), ("menu_fish", menu_fish), ("menu_people", menu_people)] + \
         [("wing_%d" % n, (lambda n=n: wing_page(n))) for n in range(1, 7)]
 
 

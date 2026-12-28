@@ -30,7 +30,7 @@ public final class Social {
         });
     }
 
-    static String nameOf(ServerPlayer p) {
+    public static String nameOf(ServerPlayer p) {
         return p.getPlainTextName();
     }
 

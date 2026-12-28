@@ -56,6 +56,12 @@ public final class PlayerMenu {
     /** 그 사람 창 */
     public static void open(ServerPlayer sp, ServerPlayer target) {
         sp.addTag(SEEN_TAG);
+        // 2026-12-28 사람 창 (사용자 "사람한테 shift 우클릭해서 나오는 창도 UI 만들고" — 그림 창 VanillaPeoplePage: 초상 · 장비 · 스탯 · 큰 단추 넷)
+        mmorpg.fabric.vanilla.VanillaMenu.openPeople(sp, target);
+    }
+
+    /** 예전 단추 목록 창 (쓰지 않음 — 사람 창으로 바뀜) */
+    static void openList(ServerPlayer sp, ServerPlayer target) {
         String name = Social.nameOf(target);
         boolean friend = Friends.isFriend(sp, target.getUUID());
         mmorpg.core.Jobs.Job job = mmorpg.fabric.job.JobSystem.job(target);

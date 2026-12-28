@@ -192,6 +192,12 @@ final class VanillaPack {
                 builder.addStringData("assets/" + Mmorpg.NS + "/items/vtile/" + e.getKey() + ".json",
                         "{\"model\":{\"type\":\"minecraft:model\",\"model\":\"" + model + "\"},\"oversized_in_gui\":true}");
             }
+            // 2026-12-28 사람 창의 큰 머리 (rpg:vtile/head — 플레이어 머리 특수 모델: 프로필 컴포넌트의 스킨, 초상 판 가운데에 크게 · 칸 밖까지)
+            builder.addStringData("assets/" + Mmorpg.NS + "/models/item/vtile/head.json",
+                    "{\"parent\":\"minecraft:item/template_skull\",\"display\":{\"gui\":{\"rotation\":[15,30,0],\"translation\":[0,12,0],\"scale\":[3,3,3]}}}");
+            builder.addStringData("assets/" + Mmorpg.NS + "/items/vtile/head.json",
+                    "{\"model\":{\"type\":\"minecraft:special\",\"base\":\"" + Mmorpg.NS + ":item/vtile/head\",\"model\":{\"type\":\"minecraft:player_head\"}},"
+                            + "\"oversized_in_gui\":true}");
             glyphFonts(builder, dir, gson);
             // 2026-12-23 이동 창 핀 (rpg:vui/pin_<종류> — tools/vanilla_travel.py)
             spriteModels(builder, dir.resolve("pins"), "vui", false);
