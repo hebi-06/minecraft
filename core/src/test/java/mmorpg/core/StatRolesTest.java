@@ -127,9 +127,10 @@ public final class StatRolesTest {
                 && near(StatRoles.baseGrowth(wa, 30), 0.96) && near(StatRoles.baseGrowth(wa, 1), 0.97) && near(StatRoles.baseGrowth(wa, 99), 0.95), "warrior growth (6판)");
         // 2026-12-29 13판 (사용자 "약한 애들 살짝식 버프"): 궁수 줄 60렙 1.14 → 1.25 (50렙 1.085 그대로 — 점을 더함) · 아스널 킹은 줄을 물려받음 ·
         // 블레이드 레인저 제 표 1.18 · 자이언트 슬레이어 제 표 0.976 (40렙 아래는 줄과 같은 0.95)
-        check(near(StatRoles.baseGrowth(ar, 50), 1.085) && near(StatRoles.baseGrowth(Jobs.job("arsenalking"), 60), 1.25) && near(StatRoles.baseGrowth(Jobs.job("bladeranger"), 60), 1.18)
+        check(near(StatRoles.baseGrowth(ar, 50), 1.085) && near(StatRoles.baseGrowth(Jobs.job("arsenalking"), 60), 1.25) && near(StatRoles.baseGrowth(Jobs.job("bladeranger"), 60), 1.28)
                 && near(StatRoles.baseGrowth(Jobs.job("bladeranger"), 50), 1.085) && near(StatRoles.baseGrowth(Jobs.job("giantslayer"), 60), 0.976)
-                && near(StatRoles.baseGrowth(Jobs.job("giantslayer"), 50), 0.95), "13판 archer line · blade ranger · giant slayer");
+                && near(StatRoles.baseGrowth(Jobs.job("giantslayer"), 50), 0.95) && near(StatRoles.baseGrowth(Jobs.job("assassin"), 60), 1.025)
+                && near(StatRoles.baseGrowth(Jobs.job("assassin"), 50), 1) && near(StatRoles.baseGrowth(Jobs.job("trickster"), 60), 1), "13판 archer line · blade ranger · giant slayer · assassin (trickster kept)");
         check(near(StatRoles.baseGrowth(ar, 60), 1.25) && near(StatRoles.baseGrowth(mg, 20), 0.87) && near(StatRoles.baseGrowth(mg, 60), 1.39)
                 && near(StatRoles.baseGrowth(Jobs.job("necromancer"), 50), (1.01 + 1.39) / 2) && near(StatRoles.baseGrowth(Jobs.job("giantslayer"), 40), 0.95)
                 && near(StatRoles.baseGrowth(Jobs.job("frostraider"), 60), 0.95), "archer · mage growth (2nd = 1st line)");
@@ -159,7 +160,7 @@ public final class StatRolesTest {
                 && near(StatRoles.baseGrowth(Jobs.job("tyrant"), 60), 0.99) && near(StatRoles.baseGrowth(dk, 60), 1.14) && "후반 지향".equals(StatRoles.growthText(pal)), "paladin · thunderlord growth");
         for (Jobs.Job j : every) {
             String line = j.advanced() ? j.base() : j.id();
-            if (List.of("warlock", "darkknight", "swordmaster", "pierrot", "arcmage", "thunderlord", "bloodknight", "saint", "priest", "swordsman").contains(j.id())) {
+            if (List.of("warlock", "darkknight", "swordmaster", "pierrot", "arcmage", "thunderlord", "bloodknight", "saint", "priest", "swordsman", "assassin", "trickster").contains(j.id())) {
                 check(StatRoles.growthText(j) == null, j.id() + " growth has no text (6판 · 8판 · 2026-12-25 썬더로드 · 12판 · 13판 검사)");
                 continue;
             }
