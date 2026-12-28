@@ -132,6 +132,29 @@ public final class RuneCast {
         SkillBarNet.cooldown(sp, "*", 0, 0);
     }
 
+    /** 2026-12-29 결투 (duel.DuelPrep): 이 사람의 룬 재사용 대기 {룬 id: [끝 틱, 0]} */
+    public static Map<String, long[]> snapshot(ServerPlayer sp) {
+        String p = sp.getUUID() + "|";
+        Map<String, long[]> out = new HashMap<>();
+        for (Map.Entry<String, Long> e : COOLDOWNS.entrySet()) if (e.getKey().startsWith(p)) out.put(e.getKey().substring(p.length()), new long[] {e.getValue(), 0});
+        return out;
+    }
+
+    /** 2026-12-29 결투가 끝나 돌아갈 때: 적어 둔 룬 재사용 대기로 되돌림 (결투 동안 쓴 것은 지움 — 가방 쓸기 · 스킬 칸 덮개도) */
+    public static void restore(ServerPlayer sp, Map<String, long[]> snap) {
+        resetCooldowns(sp);
+        if (snap == null) return;
+        String p = sp.getUUID() + "|";
+        long now = Tasks.now();
+        for (Map.Entry<String, long[]> e : snap.entrySet()) {
+            long left = e.getValue()[0] - now;
+            if (left <= 0) continue;
+            COOLDOWNS.put(p + e.getKey(), e.getValue()[0]);
+            sp.getCooldowns().addCooldown(Identifier.parse(e.getKey()), (int) left);
+            SkillBarNet.cooldown(sp, e.getKey(), (int) left, (int) left + 1); // left < total — 다시 쓴 것으로 보지 않게
+        }
+    }
+
     /** 룬 위력 P (runePower — 실제 스탯: 찍은 스탯 + 룬 버프) */
     public static double power(ServerPlayer sp, String family) {
         // 2026-12-28 공격력 · 마력 바탕 (core SkillBase — 사용자 "공격력•마력 기준으로 하자"): 장착한 무기의 공격력 · 마력 (스탯 트리 % 전) × 룬 맞춤 값.

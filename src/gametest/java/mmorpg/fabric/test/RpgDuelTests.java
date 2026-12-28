@@ -1,10 +1,13 @@
 package mmorpg.fabric.test;
 
 import mmorpg.core.Rules;
+import mmorpg.core.Runes;
 import mmorpg.fabric.RpgCombat;
 import mmorpg.fabric.RpgHealth;
+import mmorpg.fabric.duel.DuelPrep;
 import mmorpg.fabric.duel.DuelSystem;
 import mmorpg.fabric.duel.Duels;
+import mmorpg.fabric.rune.RuneCast;
 import mmorpg.fabric.rune.RuneKit;
 import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.ui.FormNet;
@@ -30,6 +33,7 @@ public final class RpgDuelTests {
     static final String ENV = "mmorpg:duel";
     static final String ENV_END = "mmorpg:duel_end";
     static final String ENV_ASK = "mmorpg:duel_ask";
+    static final String ENV_PREP = "mmorpg:duel_prep";
     static final double MULT = Rules.get().obj("PVP").num("mult");
     static final int COUNTDOWN = (int) Rules.get().obj("PVP").num("countdownTicks");
     static final double TAKEN = Rules.get().obj("CONFIG").num("DAMAGE_TAKEN_SCALE");
@@ -106,6 +110,44 @@ public final class RpgDuelTests {
                 h.assertTrue(b.isAlive() && b.getHealth() >= 0.999F, "grace after defeat " + b.getHealth());
                 RpgHealth.healFull(b);
                 bye(h, a, b, c);
+                h.succeed();
+            });
+        });
+    }
+
+    /**
+     * 2026-12-29 결투 준비 (DuelPrep — 사용자 "pvp 시작하면 자동으로 힐되고 쿨타임 초기화 시키고 상대방 hp도 뜨게 해주삼"): 시작하면 체력 가득 · 룬 재사용 대기 없음 ·
+     * 상대 체력 막대, 상대 체력이 줄면 막대도 바뀜, 끝나면 막대를 떼고 결투 전 체력 비율 · 재사용 대기로 (결투 동안 흐른 만큼 줄어 있음)
+     */
+    @GameTest(environment = ENV_PREP, maxTicks = 200)
+    public void prepHealResetAndRestore(GameTestHelper h) {
+        ServerPlayer a = player(h);
+        ServerPlayer b = player(h);
+        Runes.Rune r = Runes.parseRune(Runes.runeId("str", "common"));
+        h.assertTrue(r != null, "rune");
+        RuneCast.startCooldown(a, r);
+        long cd0 = RuneCast.cooldownLeft(a, r);
+        a.setHealth(a.getMaxHealth() * 0.4F);
+        float ratio0 = a.getHealth() / a.getMaxHealth();
+        startDuel(h, a, b);
+        h.assertTrue(a.getHealth() >= a.getMaxHealth() - 1e-3, "healed at start " + a.getHealth() + " / " + a.getMaxHealth());
+        h.assertTrue(RuneCast.cooldownLeft(a, r) == 0, "rune cooldown reset " + RuneCast.cooldownLeft(a, r));
+        h.assertTrue(DuelPrep.saved(a.getUUID()) && DuelPrep.saved(b.getUUID()), "pre-duel state saved");
+        h.runAfterDelay(COUNTDOWN + 2, () -> {
+            String k1 = DuelPrep.barKey(a.getUUID());
+            h.assertTrue(k1 != null && !k1.isEmpty() && DuelPrep.barKey(b.getUUID()) != null, "opponent bars " + k1);
+            hurt(h, b, h.getLevel().damageSources().playerAttack(a), 500F);
+            h.runAfterDelay(4, () -> {
+                String k2 = DuelPrep.barKey(a.getUUID());
+                h.assertTrue(k2 != null && !k2.equals(k1), "bar follows the opponent's hp " + k1 + " -> " + k2);
+                DuelSystem.pvpCommand(a, "끝");
+                h.assertTrue(DuelPrep.barKey(a.getUUID()) == null && DuelPrep.barKey(b.getUUID()) == null, "bars removed");
+                h.assertTrue(Math.abs(a.getHealth() / a.getMaxHealth() - ratio0) < 0.01, "hp restored " + a.getHealth() / a.getMaxHealth() + " vs " + ratio0);
+                long left = RuneCast.cooldownLeft(a, r);
+                long spent = COUNTDOWN + 6;
+                h.assertTrue(cd0 <= spent + 10 || (left > 0 && left <= cd0 - spent + 3), "rune cooldown restored " + left + " (was " + cd0 + ", " + spent + " ticks ago)");
+                h.assertTrue(!DuelPrep.saved(a.getUUID()) && !DuelPrep.saved(b.getUUID()), "saved state used up");
+                bye(h, a, b);
                 h.succeed();
             });
         });

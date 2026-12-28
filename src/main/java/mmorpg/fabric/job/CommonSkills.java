@@ -197,6 +197,28 @@ public final class CommonSkills {
         TOTAL.remove(sp.getUUID());
     }
 
+    /** 2026-12-29 결투 (duel.DuelPrep): 재사용 대기 [끝 틱, 전체 틱] (없으면 null) */
+    public static long[] snapshot(ServerPlayer sp) {
+        Long r = READY.get(sp.getUUID());
+        Integer t = TOTAL.get(sp.getUUID());
+        return r == null ? null : new long[] {r, t == null ? 0 : t};
+    }
+
+    /** 2026-12-29 결투: 재사용 대기를 snap 으로 (null = 지움) — 끼운 스킬 칸 덮개도 */
+    public static void restore(ServerPlayer sp, long[] snap) {
+        resetCooldown(sp);
+        String id = equipped(sp);
+        long left = snap == null ? 0 : snap[0] - Tasks.now();
+        if (left <= 0) {
+            if (id != null) SkillBarNet.cooldown(sp, CD_PREFIX + id, 0, 0);
+            return;
+        }
+        int total = (int) Math.max(left + 1, snap[1]);
+        READY.put(sp.getUUID(), snap[0]);
+        TOTAL.put(sp.getUUID(), total);
+        if (id != null) SkillBarNet.cooldown(sp, CD_PREFIX + id, (int) left, total);
+    }
+
     /** 끼운 공용 스킬을 씀 (키 · /stattree cast) — 썼으면 true */
     public static boolean press(ServerPlayer sp) {
         if (sp == null || sp.isRemoved() || !sp.isAlive()) return false;

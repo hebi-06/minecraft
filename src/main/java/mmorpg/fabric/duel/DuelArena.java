@@ -138,28 +138,35 @@ public final class DuelArena {
             p.fallDistance = 0;
             Notify.sound(p, SoundEvents.ENDERMAN_TELEPORT, 0.7F, 1.2F);
             level.sendParticles(ParticleTypes.END_ROD, x, c.getY() + 1.2, c.getZ() + 0.5, 30, 0.4, 0.8, 0.4, 0.05);
-            Notify.say(p, "§6⚔ 하늘 결투장 §7— 결투가 끝나면 원래 자리로 돌아갑니다");
+            Notify.say(p, "§6⚔ 하늘 결투장 §7— 체력 · 재사용 대기 초기화 · 결투가 끝나면 원래 자리 · 결투 전 체력으로 돌아갑니다");
             side = 1;
         }
         return true;
     }
 
-    /** 결투 끝 (DuelSystem.endDuel): 두 사람을 BACK_DELAY 뒤 원래 자리로, 결투장 비움 */
-    static void leave(MinecraftServer s, UUID a, UUID b) {
+    /**
+     * 결투 끝 (DuelSystem.endDuel): 두 사람을 BACK_DELAY 뒤 원래 자리로 (2026-12-29 그때 결투 전 체력 · 재사용 대기로 — DuelPrep.restore), 결투장 비움.
+     * 결투장에서 한 결투면 true (아니면 부른 쪽이 바로 되돌림)
+     */
+    static boolean leave(MinecraftServer s, UUID a, UUID b) {
         Integer k = SLOT_OF.get(a);
         if (k == null) k = SLOT_OF.get(b);
-        if (k == null) return;
+        if (k == null) return false;
         int slot = k;
         Tasks.later(BACK_DELAY, () -> {
             for (UUID id : new UUID[] {a, b}) {
                 ServerPlayer p = s == null ? null : s.getPlayerList().getPlayer(id);
-                if (p != null && !Duels.inDuel(id)) sendBack(p);
+                if (p != null && !Duels.inDuel(id)) {
+                    sendBack(p);
+                    DuelPrep.restore(p);
+                }
             }
             synchronized (DuelArena.class) {
                 UUID[] use = USE[slot];
                 if (use != null && (use[0].equals(a) || use[0].equals(b))) USE[slot] = null;
             }
         });
+        return true;
     }
 
     /** 원래 자리로 (없으면 세계 시작 자리) */

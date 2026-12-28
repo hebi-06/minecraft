@@ -224,12 +224,41 @@ public final class JobSkills {
         SkillBarNet.cooldown(sp, CD_PREFIX + skillId, 0, total);
     }
 
-    /** 시험용: 이 사람의 직업 스킬 재사용 대기를 모두 지움 */
+    /** 이 사람의 직업 스킬 재사용 대기를 모두 지움 (시험 · 직업 바꿈 · 2026-12-29 결투 시작 — 스킬 칸 덮개도 걷음) */
     public static void resetCooldowns(ServerPlayer sp) {
         String p = sp.getUUID() + "|";
+        java.util.List<String> shown = new java.util.ArrayList<>();
+        for (String k : COOLDOWNS.keySet()) if (k.startsWith(p)) shown.add(k.substring(p.length()));
         COOLDOWNS.keySet().removeIf(k -> k.startsWith(p));
         TOTALS.keySet().removeIf(k -> k.startsWith(p));
         JobRecast.clear(sp); // 0.51.0 다시 쓰기 창도
+        for (String id : shown) SkillBarNet.cooldown(sp, CD_PREFIX + id, 0, 0);
+    }
+
+    /** 2026-12-29 결투 (duel.DuelPrep): 이 사람의 재사용 대기 {스킬 id: [끝 틱, 전체 틱]} */
+    public static Map<String, long[]> snapshot(ServerPlayer sp) {
+        String p = sp.getUUID() + "|";
+        Map<String, long[]> out = new HashMap<>();
+        for (Map.Entry<String, Long> e : COOLDOWNS.entrySet()) {
+            if (e.getKey().startsWith(p)) out.put(e.getKey().substring(p.length()), new long[] {e.getValue(), TOTALS.getOrDefault(e.getKey(), 0)});
+        }
+        return out;
+    }
+
+    /** 2026-12-29 결투가 끝나 돌아갈 때: 적어 둔 재사용 대기로 되돌림 (결투 동안 쓴 것은 지움 · 덮개도 — 끝난 것은 빼고) */
+    public static void restore(ServerPlayer sp, Map<String, long[]> snap) {
+        resetCooldowns(sp);
+        if (snap == null) return;
+        String p = sp.getUUID() + "|";
+        long now = Tasks.now();
+        for (Map.Entry<String, long[]> e : snap.entrySet()) {
+            long left = e.getValue()[0] - now;
+            if (left <= 0) continue;
+            int total = (int) Math.max(left + 1, e.getValue()[1]); // left < total — 다시 쓴 것으로 보지 않게 (SkillBarNet.skillHook)
+            COOLDOWNS.put(p + e.getKey(), e.getValue()[0]);
+            TOTALS.put(p + e.getKey(), total);
+            SkillBarNet.cooldown(sp, CD_PREFIX + e.getKey(), (int) left, total);
+        }
     }
 
     /**

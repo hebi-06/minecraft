@@ -163,6 +163,7 @@ public final class DuelSystem {
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             long now = Tasks.now();
             if (now % 10 == 0) tick(s);
+            if (now % 2 == 0) DuelPrep.barTick(s); // 2026-12-29 상대 체력 막대
             if (now % MARK_EVERY == 0) markTick(s);
         });
         ServerLifecycleEvents.SERVER_STARTED.register(s -> {
@@ -171,6 +172,7 @@ public final class DuelSystem {
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
             Duels.clearAll();
+            DuelPrep.clearAll();
             REQUESTS.clear();
             OUTGOING.clear();
             REFUSED.clear();
@@ -548,12 +550,19 @@ public final class DuelSystem {
         GRACE_UNTIL.remove(b.getUUID());
         long start = Tasks.now() + COUNTDOWN;
         int token = Duels.set(a, b, start);
+        // 2026-12-29 결투 전 상태를 적어 두고 (끝나면 되돌림) · 체력 가득 · 재사용 대기 초기화 · 상대 체력 막대 (DuelPrep)
+        DuelPrep.save(a);
+        DuelPrep.save(b);
         DuelArena.enter(a, b); // 2026-12-24 하늘 결투장으로 (필드 세계 — 빈 결투장이 없으면 그 자리)
+        DuelPrep.refresh(a);
+        DuelPrep.refresh(b);
+        DuelPrep.showBar(a);
+        DuelPrep.showBar(b);
         int pct = (int) Math.round((1 - MULT) * 100);
         int secs = Math.max(1, Math.round(COUNTDOWN / 20F));
         for (ServerPlayer[] po : new ServerPlayer[][] {{a, b}, {b, a}}) {
             say(po[0], "§6⚔ " + nameOf(po[1]) + " 님과 결투! §7" + secs + "초 뒤 시작 · 받는 피해 " + pct + "% 감소 · "
-                    + (LETHAL ? "쓰러지면 짐 (죽음)" : "쓰러지면 짐 (체력 1로 남음)") + " · 끝내기 /pvp 끝");
+                    + (LETHAL ? "쓰러지면 짐 (죽음)" : "쓰러지면 짐 (체력 1로 남음)") + " · 체력 · 재사용 대기 초기화 (끝나면 결투 전으로) · 끝내기 /pvp 끝");
         }
         UUID ia = a.getUUID();
         UUID ib = b.getUUID();
@@ -575,6 +584,9 @@ public final class DuelSystem {
             if (!same(ia, token)) return;
             ServerPlayer pa = player(s, ia);
             ServerPlayer pb = player(s, ib);
+            // 2026-12-29 시작할 때 한 번 더 (3 2 1 동안 쓴 스킬 · 자기 체력을 쓰는 스킬도 가득히 시작)
+            DuelPrep.refresh(pa);
+            DuelPrep.refresh(pb);
             if (pa != null) startCue(pa, nb);
             if (pb != null) startCue(pb, na);
         });
@@ -593,9 +605,15 @@ public final class DuelSystem {
         Duels.Duel d = Duels.clear(id);
         if (d == null) return false;
         MinecraftServer s = server;
-        DuelArena.leave(s, id, d.partner()); // 2026-12-24 결투장에서 3초 뒤 원래 자리로
+        DuelPrep.hideBar(id);
+        DuelPrep.hideBar(d.partner());
+        boolean arena = DuelArena.leave(s, id, d.partner()); // 2026-12-24 결투장에서 3초 뒤 원래 자리로 (2026-12-29 그때 결투 전 체력 · 재사용 대기로)
         ServerPlayer me = player(s, id);
         ServerPlayer other = player(s, d.partner());
+        if (!arena) { // 그 자리에서 한 결투 (결투장이 없는 세계 · 빈 결투장 없음): 바로 결투 전으로
+            DuelPrep.restore(me);
+            DuelPrep.restore(other);
+        }
         String myName = me != null ? nameOf(me) : name != null ? name : "상대";
         long now = Tasks.now();
         switch (reason) {
@@ -866,6 +884,7 @@ public final class DuelSystem {
         GRACE_UNTIL.remove(id);
         LAST_ASK.remove(id);
         LOST_AT.remove(id);
+        DuelPrep.restore(sp); // 2026-12-29 결투 중에 나가면 결투 전 체력 · 재사용 대기로 저장되게
         endDuel(id, "left", name);
     }
 

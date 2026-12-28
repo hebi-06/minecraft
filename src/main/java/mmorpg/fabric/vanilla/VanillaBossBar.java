@@ -139,7 +139,7 @@ public final class VanillaBossBar {
         // 남은 체력 (가운데) · 남은 줄 수 (오른쪽) — 흰 숫자에 어두운 테두리 1칸 (좌우 · 위아래 — 헬처럼 밝은 줄 색에서도 보이게)
         String hpText = l.pct() ? BossBarView.percent(hp, max) : BossBarView.hp(mmorpg.core.Units.hp(hp)); // 2026-12-23 보이는 단위 ×250 (core Units)
         int hx = -(VanillaGui.numWidth(hpText) - 1) / 2;
-        String xs = l.pct() ? null : BossBarView.times(s.remaining());
+        String xs = l.pct() || l.lines() <= 1 ? null : BossBarView.times(s.remaining()); // 2026-12-29 한 줄 막대 (결투 상대) 는 ×줄 없음
         int xx = xs == null ? 0 : m.innerX + m.innerW - 3 - (VanillaGui.numWidth(xs) - 1);
         for (int dx : new int[]{-1, 1}) {
             line.text(m.num, hx + dx, hpText, OUTLINE, 0);

@@ -42,6 +42,9 @@ public final class FieldFog {
         FieldTerrain t = FieldWorld.terrain();
         for (ServerPlayer sp : level.players()) {
             if (sp.isSpectator() || sp.isCreative() || !sp.isAlive()) continue;
+            // 2026-12-29 하늘 결투장 (바다 위 — 해안에서 수천 칸) 은 안개로 되돌리지 않음: 결투장에 옮긴 뒤 0.5초 안에 이 안개가 마지막으로 디딘 땅 (결투를 신청한 자리) 으로
+            // 되돌려 결투가 늘 그 자리에서 벌어졌음 (사용자 "결투장으로 가지게 하라고 했는데 아직도 결투 신청한 장소에서 싸움")
+            if (mmorpg.fabric.duel.DuelArena.inArena(sp)) continue;
             check(sp, level, t);
         }
     }
