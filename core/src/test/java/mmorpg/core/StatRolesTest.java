@@ -140,7 +140,7 @@ public final class StatRolesTest {
         // 12판 (2026-12-27 사용자 "블러드 나이트 … 소드 마스터 보다 5% 정도 더 쎼게 · 다크나이트도 썬더로드보다 5%정도 더 쎼게 · 워록이 한 5% 더 쎼게" — 워록은 아크메이지와):
         // 워록 0.78 · 0.895 · 다크 나이트 1.22 · 1.14 · 블러드 나이트 새 표 1.14 · 1.13 · 사제 60렙 1.03 · 세인트 0.97 (평균이 올라 0.80 · 0.94 에 다시 맞춤)
         check(near(StatRoles.baseGrowth(wl, 50), 0.78) && near(StatRoles.baseGrowth(wl, 60), 0.895) && near(StatRoles.baseGrowth(wl, 55), (0.78 + 0.895) / 2) && near(StatRoles.baseGrowth(wl, 40), 0.78)
-                && near(StatRoles.baseGrowth(dk, 50), 1.22) && near(StatRoles.baseGrowth(dk, 60), 1.17) && near(StatRoles.baseGrowth(dk, 99), 1.17)
+                && near(StatRoles.baseGrowth(dk, 50), 1.22) && near(StatRoles.baseGrowth(dk, 60), 1.2) && near(StatRoles.baseGrowth(dk, 99), 1.2)
                 && near(StatRoles.baseGrowth(Jobs.job("bloodknight"), 50), 1.14) && near(StatRoles.baseGrowth(Jobs.job("bloodknight"), 60), 1.13)
                 && near(StatRoles.baseGrowth(Jobs.job("swordsman"), 60), 1.025) && near(StatRoles.baseGrowth(Jobs.job("swordsman"), 50), 1)
                 && near(StatRoles.baseGrowth(Jobs.job("arcmage"), 50), 1.0) && near(StatRoles.baseGrowth(Jobs.job("arcmage"), 60), 1.15), "warlock · darkknight · arcmage growth (10판 — own table)");
@@ -156,8 +156,8 @@ public final class StatRolesTest {
         // 2026-12-25 팔라딘 (브루저 — 전사와 같게): 제 표 (20렙 0.85 → 40렙 1.04 → 60렙 0.99 · 후반 지향 — 새 스킬셋 초월 잼 전사의 1.09 → 0.98) · 썬더로드는 제 표 (60렙 0.93 — 팔라딘 표를 물려받지 않음) · 타이런트 (숨김) 는 팔라딘 표
         Jobs.Job pal = Jobs.job("paladin");
         check(near(StatRoles.baseGrowth(pal, 10), 0.85) && near(StatRoles.baseGrowth(pal, 25), 0.9) && near(StatRoles.baseGrowth(pal, 40), 1.04) && near(StatRoles.baseGrowth(pal, 50), 1.015)
-                && near(StatRoles.baseGrowth(pal, 60), 0.99) && near(StatRoles.baseGrowth(Jobs.job("thunderlord"), 60), 0.95) && near(StatRoles.baseGrowth(Jobs.job("thunderlord"), 50), 1.0)
-                && near(StatRoles.baseGrowth(Jobs.job("tyrant"), 60), 0.99) && near(StatRoles.baseGrowth(dk, 60), 1.17) && "후반 지향".equals(StatRoles.growthText(pal)), "paladin · thunderlord growth");
+                && near(StatRoles.baseGrowth(pal, 60), 0.99) && near(StatRoles.baseGrowth(Jobs.job("thunderlord"), 60), 0.975) && near(StatRoles.baseGrowth(Jobs.job("thunderlord"), 50), 1.0)
+                && near(StatRoles.baseGrowth(Jobs.job("tyrant"), 60), 0.99) && near(StatRoles.baseGrowth(dk, 60), 1.2) && "후반 지향".equals(StatRoles.growthText(pal)), "paladin · thunderlord growth");
         for (Jobs.Job j : every) {
             String line = j.advanced() ? j.base() : j.id();
             if (List.of("warlock", "darkknight", "swordmaster", "pierrot", "arcmage", "thunderlord", "bloodknight", "saint", "priest", "swordsman", "assassin", "trickster").contains(j.id())) {
