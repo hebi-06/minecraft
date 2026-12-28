@@ -49,10 +49,11 @@ public final class RuneItem extends Item {
     }
 
     /** 서버의 그 사람 스탯 (클라이언트 viewer 와 같은 식 — 룬 위력은 레벨 비례 · % = 직업의 공격력 / 마력 % + 룬 피해 %) */
-    static RuneTip.Viewer serverViewer(ServerPlayer sp) {
+    public static RuneTip.Viewer serverViewer(ServerPlayer sp) {
         mmorpg.fabric.StatSheet s = mmorpg.fabric.StatSheet.of(sp);
         boolean magicJob = mmorpg.core.StatRoles.isMagicJob(mmorpg.core.Jobs.job(s.job()));
-        return new RuneTip.Viewer(s.eff(), 1 + (s.tree(magicJob ? "matk" : "atk") + s.tree("rune")) / 100, sp.getMaxHealth());
+        // 2026-12-28 직업 (피해량 % 의 룬 맞춤 값 — core SkillBase)
+        return new RuneTip.Viewer(s.eff(), 1 + (s.tree(magicJob ? "matk" : "atk") + s.tree("rune")) / 100, sp.getMaxHealth(), s.job());
     }
 
     public RuneItem(Runes.Rune rune, Item.Properties properties) {
@@ -83,8 +84,10 @@ public final class RuneItem extends Item {
         // 2026-12-24 룬의 피해 · 회복 숫자 = 보는 사람 레벨의 단위 (core Units)
         RuneTip.Viewer vv = v;
         ServerPlayer who = SENDING.get();
-        List<String> lines = who != null ? mmorpg.fabric.UnitLevels.at(who, () -> RuneTip.lines(rune, Breakthrough.of(stack), vv))
-                : RuneTip.lines(rune, Breakthrough.of(stack), vv);
+        // 2026-12-28 새 형식 · 펼침 (Shift + 우클릭 — mmorpg.fabric.ui.TipToggle)
+        boolean open = mmorpg.fabric.ui.TipToggle.open(who);
+        List<String> lines = who != null ? mmorpg.fabric.UnitLevels.at(who, () -> RuneTip.lines(rune, Breakthrough.of(stack), vv, open))
+                : RuneTip.lines(rune, Breakthrough.of(stack), vv, false);
         for (String line : lines) tooltip.accept(Component.literal(BedrockText.toJava(line)));
         for (String line : RuneTrade.tipLines(stack)) tooltip.accept(Component.literal(BedrockText.toJava(line))); // 2026-12-23 남은 거래
     }

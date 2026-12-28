@@ -138,7 +138,7 @@ public final class RuneCast {
         // 무기가 없거나 요구 조건이 모자라면 예전 위력 (레벨 비례 — 맨손)
         if (mmorpg.core.SkillBase.enabled()) {
             double base = mmorpg.fabric.CombatPowers.skillBase(sp);
-            if (base > 0) return base * mmorpg.core.SkillBase.rune();
+            if (base > 0) return base * mmorpg.core.SkillBase.rune(mmorpg.fabric.job.JobSystem.jobOf(sp));
         }
         return legacyPower(sp, family);
     }

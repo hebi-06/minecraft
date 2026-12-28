@@ -328,8 +328,9 @@ public final class RuneTipTest {
         // 대조 시험 함수는 그대로 (애드온 문구)
         check(String.join("\n", Runes.runeLore(meteor, false)).contains("위력×32"), "runeLore unchanged");
 
-        // 2026-12-22 간단 툴팁 (사용자 "간단한 설명하고 딜하고 돌파 표시만"): 설명 · 딜 숫자 · 돌파 별, 보정 · 재사용 · 계수 · 조작 · 괄호 풀이 없음
-        String[] noise = {"재사용", "유틸", "시간 보정", "범위 보정", "포함", "적용 =", "레벨 비례", "등급 상한", "숫자:", "우클릭", "위력", "("};
+        // 2026-12-28 새 형식 (사용자 스크린샷 · "피해량: 95%×연타 수 + 마무리" · "공격력•마력 현재 기준 100%에서 … 돌파하면 높아지고" · 보스 추가피해량 · 접고 펼치기):
+        // 분류 · 설명 (+ 속성 문장) · 쿨타임 · 피해량 (공격력 · 마력 100% 기준 %) · 추가 옵션 (접힘) · 돌파 별
+        String[] noise = {"재사용", "유틸", "시간 보정", "범위 보정", "적용 =", "레벨 비례", "등급 상한", "숫자:", "우클릭:", "위력", "⚔"};
         int compactMax = 0;
         for (String fam : Runes.ALL_FAMILIES) {
             for (String g : Runes.GRADE_ORDER) {
@@ -341,25 +342,50 @@ public final class RuneTipTest {
                     String all = String.join("\n", p);
                     String id = r.id() + "@" + lv + " compact";
                     compactMax = Math.max(compactMax, ls.size());
-                    check(ls.size() >= 2 && ls.size() <= 6, id + " lines " + ls.size() + ": " + all);
-                    check(p.get(0).equals(RuneBreak.def(r, lv).text("desc")) || all.startsWith(RuneBreak.def(r, lv).text("desc").substring(0, 4)), id + " desc first: " + p.get(0));
+                    check(ls.size() >= 7 && ls.size() <= 14, id + " lines " + ls.size() + ": " + all);
+                    check(p.get(0).startsWith("분류: ") && p.get(0).contains(r.gradeName()), id + " category first: " + p.get(0));
+                    check(all.contains(RuneBreak.def(r, lv).text("desc").strip()), id + " desc: " + all);
+                    check(all.contains("\n쿨타임: " + Js.str(Math.round(r.cd() * 10) / 10.0) + "s"), id + " cooldown: " + all);
+                    check(all.contains(plain(List.of(RuneTip.MORE_CLOSED)).get(0)), id + " more (closed): " + all);
                     check(p.get(p.size() - 1).startsWith("돌파 " + RuneBreak.stars(lv) + " " + lv + "/" + RuneBreak.max()), id + " break last: " + p.get(p.size() - 1));
-                    String nums = String.join("\n", p.subList(1, p.size())); // 설명 (데이터 그대로 — 괄호가 들 수 있음) 밖의 줄
-                    for (String w : noise) check(!nums.contains(w) && !(w.equals("(") ? false : p.get(0).contains(w) && !w.equals("포함")), id + " no '" + w + "': " + all);
-                    boolean strike = fam.equals(Rules.get().obj("RUNE_STRIKE").str("family"));
-                    boolean body = fam.equals(Rules.get().obj("RUNE_BODY").str("family"));
+                    for (String w : noise) check(!all.contains(w), id + " no '" + w + "': " + all);
                     double total = Runes.runeTotalMult(RuneBreak.def(r, lv));
-                    if (!strike && !body && total > 0) {
-                        double P = Runes.runePower(even, fam) * treeMult * Runes.damageScale(r);
-                        check(all.contains("⚔ 총 피해 " + RuneTip.fmt(P * RuneBreak.coef(lv) * total * SkillShare.RUNE)), id + " total " + all);
+                    boolean strike = fam.equals(Rules.get().obj("RUNE_STRIKE").str("family"));
+                    if (total > 0 || strike) {
+                        check(all.contains("피해량: ") && all.contains("%") && all.contains("속성") && all.contains("피해를 입힌다."), id + " damage line: " + all);
                     }
+                    // 펼치면: 접힌 줄 대신 펼친 줄 + 더 많은 줄
+                    List<String> open = plain(RuneTip.lines(r, lv, v, true));
+                    check(String.join("\n", open).contains(plain(List.of(RuneTip.MORE_OPEN)).get(0)) && open.size() >= p.size(), id + " expanded: " + open);
                 }
             }
         }
-        String mc = joined(RuneTip.lines(meteor, 0, v));
-        check(mc.contains("⚔ 총 피해 ") && !mc.contains("시간 보정") && !mc.contains("유틸"), "meteor compact: " + mc);
+        // 돌파하면 % 가 오름 (같은 룬 0 → 6돌) · 프레이의 검: 연타 × 10 + 마무리
+        String f0 = joined(RuneTip.lines(rune("freyr", "transcend"), 0, v));
+        String f6 = joined(RuneTip.lines(rune("freyr", "transcend"), 6, v));
+        check(f0.contains("×10 + ") && f6.contains("×14 + ") && !f0.equals(f6), "freyr damage 0 · 6: " + f0 + " | " + f6);
+        check(f0.contains("무 속성") && f0.contains("쿨타임: 20s"), "freyr element · cd: " + f0);
+        // 보스 추가피해량 (헬헤임의 문 — 보스는 끌려가지 않음)
+        String hg = joined(RuneTip.lines(rune("helheim", "transcend"), 0, v));
+        check(hg.contains("보스 추가피해량: +") && hg.contains("보스에게 추가 피해를 입힌다."), "helheim boss bonus: " + hg);
         String sc = joined(RuneTip.lines(spring, 0, v));
-        check(sc.contains("✚ 회복 ") && !sc.substring(sc.indexOf('\n') + 1).contains("("), "spring compact: " + sc);
+        check(sc.contains("✚ 회복 "), "spring compact: " + sc);
+        // 2026-12-28 직업 스킬 설명 새 형식 (JobTip): 피해 나눔의 합 = 배율 합 · 피해량 % · 쿨타임 · 접힌 줄 · 강화 별 · 펼치면 더 많은 줄
+        for (Jobs.Job j : Jobs.all()) {
+            for (Jobs.Skill k : j.skills()) {
+                if (k == null) continue;
+                List<String> jl = plain(JobTip.lines(j, k, 0, false));
+                String ja = String.join("\n", jl);
+                check(jl.get(0).startsWith("분류: 직업 스킬") && ja.contains("쿨타임: ") && ja.contains(plain(List.of(RuneTip.MORE_CLOSED)).get(0))
+                        && jl.get(jl.size() - 1).contains("+0"), k.id() + " job tip: " + ja);
+                check(JobTip.lines(j, k, 2, true).size() >= jl.size(), k.id() + " job tip expanded");
+                if (k.total() > 0) {
+                    double sum = 0;
+                    for (double[] part : JobTip.parts(k)) sum += part[0] * part[1];
+                    check(Math.abs(sum - k.total()) < 1e-6 && ja.contains("피해량: ") && ja.contains("%"), k.id() + " job parts " + sum + " vs " + k.total() + ": " + ja);
+                }
+            }
+        }
 
         System.out.println("RuneTipTest: " + ok + " ok, " + BAD.size() + " bad (lines max " + maxLines + " · width max " + maxLen + " · compact max " + compactMax + ")");
         for (int i = 0; i < Math.min(40, BAD.size()); i++) System.out.println("  BAD " + BAD.get(i));

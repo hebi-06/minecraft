@@ -191,10 +191,18 @@ public final class VanillaForms {
             if (s.empty()) continue;
             boolean clickable = s.kind() != Slot.DECO && s.kind() != Slot.BIG;
             int index = i;
-            GuiElement.ClickCallback cb = clickable ? (idx, click, action, g) -> {
-                if (CHESTS.get(uuid) == gui && gui.formId == id) Forms.answerVanilla(sp, id, index, List.of());
+            // 2026-12-28 펼친 줄이 든 설명 (스킬 설명 — mmorpg.fabric.ui.TipToggle): Shift + 우클릭 = 펼침 ↔ 접음 (다시 그림 — 고르지 않음)
+            boolean more = mmorpg.fabric.ui.TipToggle.hasMore(s.lore());
+            GuiElement.ClickCallback cb = clickable || more ? (idx, click, action, g) -> {
+                if (CHESTS.get(uuid) != gui || gui.formId != id) return;
+                if (more && click.shift && click.isRight) {
+                    mmorpg.fabric.ui.TipToggle.toggle(sp);
+                    chest(sp, c);
+                    return;
+                }
+                if (clickable) Forms.answerVanilla(sp, id, index, List.of());
             } : GuiElement.EMPTY_CALLBACK;
-            gui.setSlot(i, new SimpleGuiElement(icon(s), cb));
+            gui.setSlot(i, new SimpleGuiElement(icon(s, sp), cb));
         }
         if (!c.body().isEmpty()) {
             int at = -1;
@@ -212,6 +220,13 @@ public final class VanillaForms {
     }
 
     /** 칸의 그림: 아이템 (Polymer 가 종이 + 모델로 바꿈) 또는 창 그림 (rpg:vui/&lt;그림&gt; 모델) + 이름 · 설명 · 수 */
+    /** 칸 그림 — 보는 사람의 펼침 상태로 설명을 접음 (2026-12-28 TipToggle) */
+    private static ItemStack icon(FormNet.SlotData s, ServerPlayer sp) {
+        if (!mmorpg.fabric.ui.TipToggle.hasMore(s.lore())) return icon(s);
+        List<String> lore = mmorpg.fabric.ui.TipToggle.view(s.lore(), mmorpg.fabric.ui.TipToggle.open(sp));
+        return icon(new FormNet.SlotData(s.empty(), s.icon(), s.name(), lore, s.kind(), s.num()));
+    }
+
     private static ItemStack icon(FormNet.SlotData s) {
         ItemStack st;
         if (!s.icon().item().isEmpty()) {

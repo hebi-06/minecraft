@@ -19,9 +19,17 @@ public final class SkillBase {
         return CFG != null && CFG.truthy("enabled");
     }
 
-    /** 룬 맞춤 값 (모든 룬 · 모든 직업이 같음 — 설명의 % 가 사람마다 같게) */
+    /** 룬 맞춤 값 (직업마다 — 마력 무기의 마력은 물리 공격력보다 훨씬 커서 한 값이면 매지션 룬이 2.5배, 직업이 없으면 default) */
+    public static double rune(String jobId) {
+        if (CFG == null) return 1;
+        Obj runes = CFG.objOrNull("runes");
+        double def = CFG.numOr("runeDefault", 1);
+        return runes == null || jobId == null || jobId.isEmpty() ? def : runes.numOr(jobId, def);
+    }
+
+    /** 직업을 모를 때의 룬 맞춤 값 (설명 — 보는 사람이 없을 때) */
     public static double rune() {
-        return CFG == null ? 1 : CFG.numOr("rune", 1);
+        return rune(null);
     }
 
     /** 직업 스킬 맞춤 값 (직업마다 — 기준 빌드의 직업 스킬 딜이 예전 그대로) */

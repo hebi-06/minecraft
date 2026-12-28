@@ -30,7 +30,11 @@ public final class RuneTip {
      * @param runeMult 스탯 트리 배수 (1 + (공격력 % + 룬 피해 %) / 100 — 서버 StatTrees.runeMult 와 같음)
      * @param maxHp    최대 체력 (회복 · 보호막 숫자 — 0 이하 · NaN 이면 비율로)
      */
-    public record Viewer(Map<String, Double> stats, double runeMult, double maxHp) {}
+    public record Viewer(Map<String, Double> stats, double runeMult, double maxHp, String job) {
+        public Viewer(Map<String, Double> stats, double runeMult, double maxHp) {
+            this(stats, runeMult, maxHp, null);
+        }
+    }
 
     private static final Rules R = Rules.get();
     private static final Obj RUNE = R.obj("RUNE");
@@ -56,7 +60,7 @@ public final class RuneTip {
     public static final String BASIS_SELF = "숫자: 지금 내 스탯 기준";
 
     /** 계산에 쓰는 값: 룬 · 단계 · 단계의 정의 · 돌파 계수 전 위력 (스탯 트리 포함 — 모르면 NaN) · 최대 체력 · 회복 배율 · 적용 스탯 (가호 룬 — 모르면 NaN) */
-    private record Ctx(Runes.Rune r, int lv, Obj d, String fn, double pBase, double maxHp, double scale, double applied) {
+    private record Ctx(Runes.Rune r, int lv, Obj d, String fn, double pBase, double maxHp, double scale, double applied, String job) {
         boolean body() {
             return r.family().equals(BODY.str("family"));
         }
@@ -73,11 +77,124 @@ public final class RuneTip {
      * 예전 자세한 줄은 {@link #detail}
      */
     public static List<String> lines(Runes.Rune r, int level, Viewer viewer) {
+        return lines(r, level, viewer, false);
+    }
+
+    /** 2026-12-28 접은 · 펼친 줄 (Shift + 우클릭 — 서버가 보는 사람의 상태로 고름, fabric TipToggle) */
+    public static final String MORE_CLOSED = "§8▶ 추가 옵션 §7쉬프트 우클릭으로 펼치기";
+    public static final String MORE_OPEN = "§e▼ 추가 옵션 §8(쉬프트 우클릭으로 접기)";
+
+    /**
+     * 2026-12-28 새 형식 (사용자 스크린샷 "룬 스킬 설명란을 이런식으로" · "피해량: 95%×연타 수 + (마무리 딜은 +로)" · "공격력•마력 현재 기준 100%에서 조절해서 …
+     * 돌파하면 높아지고" · "보스 추가 피해 있으면 설명에 있다고 하고 아래에 보스 추가피해량"): 분류 · 설명 (+ 속성 · 보스 추가 피해 문장) · 쿨타임 · 피해량 (공격력 · 마력
+     * 100% 기준 — core SkillBase 맞춤 값 × 배율 × 피해 배율 × 돌파 계수, 치명타는 따로) · 보스 추가피해량 · 회복 · 보호막 · 추가 옵션 (펼치면 흐름 · 효과 · 돌파 단계) ·
+     * 돌파 별
+     */
+    public static List<String> lines(Runes.Rune r, int level, Viewer viewer, boolean expanded) {
         Ctx c = ctx(r, level, viewer);
         List<String> out = new ArrayList<>();
-        for (String l : wrap(List.of(c.d().text("desc")), LINE_MAX)) out.add("§r" + L + l);
-        out.addAll(compact(c));
+        out.add("§r" + L + "분류: " + N + category(r));
+        boolean dmg = dealsDamage(c);
+        String boss = bossText(c);
+        String desc = c.d().text("desc").strip();
+        if (!desc.isEmpty() && !desc.endsWith(".") && !desc.endsWith("!") && !desc.endsWith("?")) desc += ".";
+        List<String> sentence = new ArrayList<>(List.of(desc));
+        if (dmg) sentence.add(elementWord(r) + L + " 피해를 입힌다." + (boss != null ? " 보스에게 추가 피해를 입힌다." : ""));
+        for (String l : wrap(sentence, LINE_MAX)) out.add("§r" + L + l);
+        out.add("");
+        out.add("§r" + L + "쿨타임: " + N + Js.str(Math.round(r.cd() * 10) / 10.0) + "s");
+        if (dmg) out.add("§r" + L + "피해량: " + N + damageText(c));
+        if (boss != null) out.add("§r" + L + "보스 추가피해량: " + N + boss);
+        for (String l : support(c)) out.add(stripNote(l));
+        out.add("");
+        if (expanded) {
+            out.add("§r" + MORE_OPEN);
+            out.addAll(more(c));
+        } else out.add("§r" + MORE_CLOSED);
+        out.add("");
         out.add(breakLine(c.lv()));
+        return out;
+    }
+
+    /** 분류 글: "룬 · 초월 · 한정" (계열 룬은 "사신 룬") */
+    static String category(Runes.Rune r) {
+        return Runes.kindLabel(r) + " §8· " + r.gradeColor() + r.gradeName() + (Runes.limited(r.family()) ? " §8· §d한정" : "");
+    }
+
+    /** 속성 낱말 ("§c불 속성" · 무속성이면 "§f무 속성") */
+    static String elementWord(Runes.Rune r) {
+        String label = Elements.label(Runes.element(r));
+        return label == null ? N + "무 속성" : label + " 속성";
+    }
+
+    /** 이 사람 (직업) 의 룬 맞춤 값 — 공격력 · 마력 100% 기준의 % 로 바꾸는 값 (core SkillBase, 꺼졌으면 1) */
+    static double pctK(Ctx c) {
+        return SkillBase.enabled() ? SkillBase.rune(c.job()) : 1;
+    }
+
+    /** 배율 m → "N%" (공격력 · 마력 100% 기준 — 피해 배율 · 돌파 계수까지) */
+    static String pctOf(Ctx c, double m) {
+        return SkillBase.pct(pctK(c), m * Runes.damageScale(c.r()) * RuneBreak.coef(c.lv())) + "%";
+    }
+
+    /** 한 번에 N 타 ("140%×10") — 한 타면 "140%" */
+    static String times(Ctx c, double m, double n) {
+        return pctOf(c, m) + (n > 1 ? "×" + Js.str(n) : "");
+    }
+
+    /** 피해량 글: 연타 × 타 수 + 마무리 (+) — 지속 피해는 (지속), 평타 강화는 평타마다 */
+    static String damageText(Ctx c) {
+        Obj d = c.d();
+        String fn = c.fn() == null ? "" : c.fn();
+        if (c.strike()) {
+            if (d.truthy("bonus")) return "평타마다 +" + times(c, d.num("bonus"), d.numOr("hits", 1));
+            if (d.truthy("echo")) return "근접 평타마다 +" + pctOf(c, d.num("echo"));
+            return "평타마다";
+        }
+        if (c.body()) return "충격파 " + pctOf(c, Runes.runeTotalMult(d));
+        if ("flurry".equals(fn)) return times(c, d.numOr("echo", 0), RUNE_STRIKE_ECHO);
+        if (!d.truthy("mult")) return pctOf(c, Runes.runeTotalMult(d));
+        double mult = d.num("mult");
+        StringBuilder b = new StringBuilder();
+        if ("bulwark".equals(fn) || "undyingPact".equals(fn)) {
+            b.append(times(c, mult, Math.floor(d.numOr("ticks", 0) / Math.max(1, d.numOr("pulse", 20)))));
+            return b.toString();
+        }
+        b.append(times(c, mult, d.numOr("hits", 1)));
+        if ("spiritKing".equals(fn)) {
+            if (d.truthy("elemMult")) b.append(" + ").append(times(c, d.num("elemMult"), 4));
+            if (d.truthy("burstMult")) b.append(" + ").append(pctOf(c, d.num("burstMult")));
+            return b.toString();
+        }
+        if (d.truthy("dot")) b.append(" + ").append(times(c, d.num("dot"), d.numOr("dots", 0))).append(L).append(" (지속)").append(N);
+        if (d.truthy("crush")) b.append(" + ").append(pctOf(c, d.num("crush")));
+        return b.toString();
+    }
+
+    private static final double RUNE_STRIKE_ECHO = R.root().has("RUNE_STRIKE") ? R.obj("RUNE_STRIKE").numOr("echoHits", 1) : 1;
+
+    /** 보스 추가피해량 (보스는 끌려가지 · 얼지 않는 대신 — 헬헤임의 문 모든 타격 +N% · 만년빙하 빙결 차례마다 +N%), 없으면 null */
+    static String bossText(Ctx c) {
+        Obj d = c.d();
+        double util = Runes.utilCost(c.r());
+        double bm = Runes.bossUtilMult(d, util);
+        if (bm > 1 + 1e-9) return "+" + Math.round((bm - 1) * 100) + "% " + L + "(모든 타격)";
+        double sh = Runes.bossShatter(d, util);
+        if (sh > 0) return "+" + pctOf(c, sh) + " " + L + "(빙결 차례마다)";
+        return null;
+    }
+
+    /** 펼친 줄: 흐름 · 효과 · 돌파 단계 (초월 3 · 6돌 — 바뀌는 것) */
+    static List<String> more(Ctx c) {
+        List<String> out = new ArrayList<>();
+        for (String l : flow(c)) out.add(stripNote(l));
+        for (String l : effects(c)) out.add(stripNote(l));
+        List<String> tiers = RuneBreak.tierLines(c.r(), c.lv(), false);
+        if (!tiers.isEmpty()) {
+            out.add("");
+            out.addAll(tiers);
+        }
+        if (out.isEmpty()) out.add("§r" + D + "(더 볼 것 없음)");
         return out;
     }
 
@@ -137,7 +254,7 @@ public final class RuneTip {
             applied = Runes.runeStat(viewer.stats(), r.family()).value();
             if (viewer.maxHp() > 0) maxHp = viewer.maxHp();
         }
-        return new Ctx(r, lv, d, d.strOrNull("fn"), pBase, maxHp, scale, applied);
+        return new Ctx(r, lv, d, d.strOrNull("fn"), pBase, maxHp, scale, applied, viewer == null ? null : viewer.job());
     }
 
     /** 예전 자세한 툴팁 (재사용 · 나눔 · 보정 · 흐름 · 효과 · 계수 · 초월 단계 · 기준 · 조작 — 시험이 계산을 확인하는 데 씀) */
@@ -156,7 +273,7 @@ public final class RuneTip {
             applied = Runes.runeStat(viewer.stats(), r.family()).value();
             if (viewer.maxHp() > 0) maxHp = viewer.maxHp();
         }
-        Ctx c = new Ctx(r, lv, d, d.strOrNull("fn"), pBase, maxHp, scale, applied);
+        Ctx c = new Ctx(r, lv, d, d.strOrNull("fn"), pBase, maxHp, scale, applied, viewer == null ? null : viewer.job());
         List<String> out = new ArrayList<>();
         out.addAll(head(r));
         out.add("§r" + L + d.text("desc"));

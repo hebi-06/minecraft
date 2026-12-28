@@ -273,4 +273,66 @@ public final class RpgGachaTests {
             RpgGearTests.done(h, sp);
         });
     }
+
+    /**
+     * 2026-12-28 /룬뽑기관리 (운영자 — 클라이언트 없이 창 흐름): 첫 쪽 단추 → 초월 픽업 (한정 룬이 앞 — 프레이의 검 넣기) → 이름 · 수치 입력창 → 저장 (새 한정 뽑기 —
+     * 이름 · 픽업 · 몫 · 천장 · 값 · 기간) → 지금 끝내기 → 한정 룬 뽑기권 10장. 운영자가 아니면 명령어가 없음
+     */
+    @GameTest(environment = "mmorpg:gacha_admin", maxTicks = 40)
+    public void adminWindow(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        MinecraftServer server = h.getLevel().getServer();
+        Props.setWorld(server, GachaSystem.LIMITED_DATA, null);
+        mmorpg.fabric.ui.Forms.HEADLESS.add(sp.getUUID());
+        try {
+            var op = sp.createCommandSourceStack().withPermission(LevelBasedPermissionSet.OWNER);
+            server.getCommands().performPrefixedCommand(op, "룬뽑기관리");
+            mmorpg.fabric.ui.FormNet.ChestPayload home = chest(sp);
+            h.assertTrue(home != null && home.slots().size() == 54, "admin window opens a 6-row chest");
+            h.assertTrue(name(home, mmorpg.fabric.gacha.GachaAdmin.PICK5).contains("초월 픽업") && name(home, mmorpg.fabric.gacha.GachaAdmin.SAVE).contains("저장")
+                    && name(home, mmorpg.fabric.gacha.GachaAdmin.NUMBERS).contains("수치"), "home buttons");
+            mmorpg.fabric.ui.Forms.answer(sp, mmorpg.fabric.gacha.GachaAdmin.PICK5, null);
+            int at = mmorpg.fabric.gacha.GachaAdmin.choices("transcend").indexOf("freyr");
+            h.assertTrue(at >= 0 && at < mmorpg.fabric.gacha.GachaAdmin.GRID && name(chest(sp), at).contains("프레이의 검"), "freyr tile " + at);
+            mmorpg.fabric.ui.Forms.answer(sp, at, null);
+            h.assertTrue(name(chest(sp), at).contains("✔"), "picked mark");
+            mmorpg.fabric.ui.Forms.answer(sp, mmorpg.fabric.gacha.GachaAdmin.BACK, null);
+            mmorpg.fabric.ui.Forms.answer(sp, mmorpg.fabric.gacha.GachaAdmin.NAME, null);
+            mmorpg.fabric.ui.Forms.answer(sp, 0, List.of("시험 픽업"));
+            mmorpg.fabric.ui.Forms.answer(sp, mmorpg.fabric.gacha.GachaAdmin.NUMBERS, null);
+            mmorpg.fabric.ui.Forms.answer(sp, 0, List.of("60", "0.8", "6", "80", "20", "7"));
+            Map<String, Object> dm = mmorpg.fabric.gacha.GachaAdmin.draftMap(sp);
+            h.assertTrue("시험 픽업".equals(dm.get("name")) && List.of("freyr").equals(dm.get("featured5")) && Math.abs(((Number) dm.get("share")).doubleValue() - 60) < 1e-9
+                    && ((Number) dm.get("hard")).intValue() == 80 && ((Number) dm.get("price")).intValue() == 20 && ((Number) dm.get("days")).intValue() == 7, "draft " + dm);
+            mmorpg.fabric.ui.Forms.answer(sp, mmorpg.fabric.gacha.GachaAdmin.SAVE, null);
+            Gacha.Spec s = GachaSystem.activeLimited(server);
+            h.assertTrue(s != null && s.name().equals("시험 픽업") && s.featured5().equals(List.of("freyr")) && Math.abs(s.share() - 60) < 1e-9 && s.hard() == 80
+                    && s.price() == 20 && Math.abs(s.rate5() - 0.8) < 1e-9 && Math.abs((s.end() - s.start()) / 86_400_000.0 - 7) < 1e-6, "saved " + (s == null ? "none" : s.toMap()));
+            h.assertTrue(name(chest(sp), mmorpg.fabric.gacha.GachaAdmin.END).contains("끝내기"), "end button while open");
+            mmorpg.fabric.ui.Forms.answer(sp, mmorpg.fabric.gacha.GachaAdmin.END, null);
+            h.assertTrue(GachaSystem.activeLimited(server) == null, "closed");
+            mmorpg.fabric.ui.Forms.answer(sp, mmorpg.fabric.gacha.GachaAdmin.TICKETS, null);
+            int tickets = 0;
+            for (int i = 0; i < sp.getInventory().getContainerSize(); i++) {
+                ItemStack st = sp.getInventory().getItem(i);
+                if (BuiltInRegistries.ITEM.getKey(st.getItem()).toString().equals("rpg:limited_rune_ticket")) tickets += st.getCount();
+            }
+            h.assertTrue(tickets == 10, "limited tickets " + tickets);
+            mmorpg.fabric.ui.Forms.answer(sp, -1, null);
+            var root = server.getCommands().getDispatcher().getRoot();
+            h.assertTrue(root.getChild("룬뽑기관리") != null && !root.getChild("룬뽑기관리").canUse(sp.createCommandSourceStack()), "op only");
+        } finally {
+            mmorpg.fabric.ui.Forms.HEADLESS.remove(sp.getUUID());
+            Props.setWorld(server, GachaSystem.LIMITED_DATA, null);
+        }
+        RpgGearTests.done(h, sp);
+    }
+
+    private static mmorpg.fabric.ui.FormNet.ChestPayload chest(ServerPlayer sp) {
+        return mmorpg.fabric.ui.Forms.last(sp) instanceof mmorpg.fabric.ui.FormNet.ChestPayload c ? c : null;
+    }
+
+    private static String name(mmorpg.fabric.ui.FormNet.ChestPayload c, int i) {
+        return c == null || i < 0 || i >= c.slots().size() || c.slots().get(i).empty() ? "" : mmorpg.fabric.BedrockText.plain(c.slots().get(i).name());
+    }
 }

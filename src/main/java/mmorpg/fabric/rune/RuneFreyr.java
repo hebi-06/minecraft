@@ -21,8 +21,8 @@ import org.joml.Quaternionf;
  * 카드 컨셉 "프레이의 검 — 스스로 싸우는 신의 검이 내 주위를 돌며 연속으로 벰" · "12초 너무 짧은거 같은데 20초로 하자"):
  * <ol>
  * <li>쓸 때: 머리 위 하늘에서 햇빛 기둥과 함께 신의 검 (3D — tools/vfx_freyr.py freyr_sword · 금빛 외곽 빛) 이 칼끝을 아래로 나타나 둘레로 내려옴</li>
- * <li>charge 틱부터: 검이 칼끝을 바깥으로 눕혀 시전자 둘레를 돎 (gap 틱에 한 바퀴 — 몸을 따라감). 한 바퀴마다 (hits 번) 둘레 radius 칸 적 모두 mult
- *     (흰 기울임 숫자) · 금빛 한 바퀴 베기 (칠한 묶음 ak — spin) · 둘레에 초승달 참격 셋 · 맞은 적에 X 베기</li>
+ * <li>charge 틱부터 gap 틱마다 (hits 번): 검이 몸 둘레 다른 자리 (앞 · 뒤 · 옆) 에서 가로 · 세로 · 대각선으로 번갈아 휘두름 (방향도 왔다 갔다 — 2026-12-28 2판
+ *     사용자 "너무 가로로만 베는데"). 베기마다 둘레 radius 칸 적 모두 mult (흰 기울임 숫자) · 그 면의 큰 금빛 반달 (칠한 묶음 ak) · 둘레에 작은 반달 둘 · 맞은 적에 X 베기</li>
  * <li>마지막 바퀴 + finish 틱: 검이 앞 하늘로 솟았다 칼끝부터 땅에 내리꽂힘 → 햇빛 폭발 · 땅 충격파 · 금 — 둘레 적 모두 crush (굵은 흰 숫자 !)</li>
  * <li>6돌 「태양의 검」 (피해 없음): 내리꽂기 때 앞 하늘에서 거대한 프레이의 검이 함께 내려와 땅에 꽂히고 햇빛이 터짐</li>
  * </ol>
@@ -49,6 +49,63 @@ final class RuneFreyr {
     static final double GIANT_AHEAD = 9.0;
     /** 1인칭 눈에서 이만큼 안의 칠한 그림은 그 사람에게 보내지 않음 */
     static final double NEAR_EYE = 2.2;
+    /** 2판 베기: 휘두르는 축의 높이 · 몸에서 축까지 (앞 베기는 1인칭 눈을 피해 더 앞) · 축에서 칼자루까지 · 반쪽 각 · 휘두르는 틱 */
+    static final double CUT_Y = 1.15;
+    static final double FRONT_PUSH = 1.4;
+    static final double SIDE_PUSH = 0.6;
+    static final double REACH = 0.8;
+    static final double HALF = 75;
+    static final int SWING_TICKS = 5;
+    /** 베기 차례 (보는 쪽 기준 자리 · 면의 기울기 — 0 가로 · 90 세로 · ±45 대각선): 앞 가로 → 앞 세로 → 오른쪽 대각선 → 왼쪽 대각선 → 뒤 가로 → 앞 올려 베기 … */
+    static final double[] CUT_YAW = {0, 0, 70, -70, 180, 0, 135, -45, 0, 180, 100, -100, 30, -150, 0, 180};
+    static final double[] CUT_TILT = {0, 90, 45, -45, 0, -90, -45, 45, 0, 90, 30, -30, 60, -60, 90, 0};
+
+    /** 베기 하나: 보는 쪽에서 돌린 자리 yaw (도) · 면 기울기 tilt (도) · 거꾸로 (왔다 갔다) */
+    record Cut(double yaw, double tilt, boolean reverse) {
+        /** 그 자리 쪽 (수평) */
+        Vec3 out(Vec3 fwd) {
+            Vec3 f = V.flat(fwd);
+            f = V.len(f) > 1e-6 ? V.unit(f) : new Vec3(0, 0, 1);
+            double r = Math.toRadians(yaw);
+            return new Vec3(f.x * Math.cos(r) - f.z * Math.sin(r), 0, f.x * Math.sin(r) + f.z * Math.cos(r));
+        }
+
+        /** 면 안의 둘째 축 (자리 쪽과 직교 — 가로면 옆, 세로면 위) */
+        Vec3 axis(Vec3 fwd) {
+            Vec3 o = out(fwd);
+            Vec3 side = new Vec3(-o.z, 0, o.x);
+            double t = Math.toRadians(tilt);
+            return V.unit(V.add(V.scale(side, Math.cos(t)), V.scale(V.UP, Math.sin(t))));
+        }
+
+        /** 칼끝 방향 (a 도 — 0 = 자리 쪽 · ±HALF 가 휘두름의 양 끝) */
+        Vec3 dir(Vec3 fwd, double a) {
+            double r = Math.toRadians(a);
+            Vec3 d = V.add(V.scale(out(fwd), Math.cos(r)), V.scale(axis(fwd), Math.sin(r)));
+            // 칼끝이 땅을 파고들지 않게 (아래로 많이 가면 조금 들어 올림)
+            return d.y < -0.55 ? V.unit(new Vec3(d.x, -0.55, d.z)) : V.unit(d);
+        }
+
+        /** 넓은 면 (면의 법선 — 날이 휘두르는 쪽으로 앞장섬) */
+        Vec3 face(Vec3 fwd) {
+            return V.unit(V.cross(out(fwd), axis(fwd)));
+        }
+
+        double a0() {
+            return reverse ? HALF : -HALF;
+        }
+
+        /** 그 면의 반달 그림 기울기 (RuneKit.arc spin — 0 누움 · 90 섬) */
+        double spin() {
+            return reverse ? -tilt : tilt;
+        }
+    }
+
+    /** i 번째 베기 (차례를 되풀이 · 방향은 번갈아) */
+    static Cut cut(int i) {
+        int k = Math.floorMod(i, CUT_YAW.length);
+        return new Cut(CUT_YAW[k], CUT_TILT[k], i % 2 == 1);
+    }
 
     static void register() {
         RuneCast.register(FN, RuneFreyr::cast);
@@ -72,8 +129,6 @@ final class RuneFreyr {
         Vec3 f0 = Kit.facingOf(sp);
         RuneKit.ultSkyFor(sp, level, c0, FN, endAt + 20, null);
         RuneKit.selfCue(sp, GOLD, CORE, true);
-        double th0 = Math.atan2(f0.z, f0.x) + Math.PI * 0.5; // 오른쪽에서 시작
-        double omega = Math.PI * 2 / gap; // 한 바퀴 = gap 틱 (위에서 보아 시계 방향)
 
         Vfx.Fx fx = RuneProps.fx(level, c0, endAt + 12);
         // ---- 쓸 때: 머리 위 햇빛 기둥 · 검이 칼끝을 아래로 나타남
@@ -89,8 +144,8 @@ final class RuneFreyr {
         SkillFx.play(level, "block.beacon.activate", c0, 1.4, 1.2);
         SkillFx.play(level, "item.trident.riptide_2", c0, 1.3, 0.9);
 
-        // 몸을 따라감 (표시 엔티티는 1틱 늦게 따라오므로 움직인 만큼 앞당김 — RuneSwords.orbit 과 같음)
-        Vec3[] last = {c0};
+        // 2026-12-28 2판 (사용자 "너무 가로로만 베는데 세로가로 대각선 이런식으로 왔다 갔다하면서 베게"): 돌기 대신 베기마다 몸 둘레 다른 자리 (앞 · 뒤 · 옆) 에서
+        // 가로 · 세로 · 대각선으로 번갈아 휘두름 (방향도 왔다 갔다) — 칼자루는 몸 가까이 (앞 베기는 1인칭 눈을 피해 조금 앞), 칼끝이 그 면 안에서 150° 를 그음
         boolean[] done = {false};
         Runnable retire = () -> {
             if (done[0]) return;
@@ -101,66 +156,71 @@ final class RuneFreyr {
             level.sendParticles(ParticleTypes.WAX_ON, h.x, h.y + 0.6, h.z, 24, 0.4, 0.6, 0.4, 0.3);
             fx.on(fx.age() + 7, blade::remove);
         };
-        int orbitEnd = lastHit + 2;
-        fx.each(1, orbitEnd, 1, t -> {
-            if (done[0]) return;
-            if (!RuneKit.sameLife(sp, life)) {
-                retire.run();
-                return;
-            }
-            Vec3 c = sp.position();
-            Vec3 lead = V.sub(c, last[0]);
-            last[0] = c;
-            if (V.len(lead) > 2) lead = Vec3.ZERO; // 순간 이동
-            Vec3 cc = V.add(c, lead);
-            double th = th0 + omega * (t - charge);
-            Vec3 out = new Vec3(Math.cos(th), 0, Math.sin(th));
-            if (t < charge) {
-                // 내려옴: 머리 위 (칼끝 아래) → 첫 자리 (칼끝 바깥) — charge 틱에 걸쳐
-                double u = t / (double) charge;
-                double e = u * u * (3 - 2 * u);
-                Vec3 hiltTop = V.up(cc, 6.2 - 0.8 * e);
-                Vec3 hiltRing = V.up(V.add(cc, out, HILT_R), ORBIT_Y);
-                Vec3 h = V.add(V.scale(hiltTop, 1 - e), V.scale(hiltRing, e));
-                Vec3 d = V.unit(V.add(V.scale(V.DOWN, 1 - e), V.scale(out, e + 1e-3)));
-                blade.pose(h, d, e < 0.5 ? f0 : V.UP, 1);
-                return;
-            }
-            // 돎: 칼끝은 바깥 (조금 앞으로 기울여 날이 앞장섬) · 넓은 면은 위 · 위아래로 조금 일렁임
-            Vec3 tan = new Vec3(-Math.sin(th), 0, Math.cos(th));
-            Vec3 d = V.unit(V.add(out, tan, 0.18));
-            double bob = 0.12 * Math.sin(t * 0.7);
-            blade.pose(V.up(V.add(cc, out, HILT_R), ORBIT_Y + bob), d, V.UP, 1);
-            if (t % 2 == 0) {
-                Vec3 tip = blade.tip();
-                level.sendParticles(ParticleTypes.WAX_ON, tip.x, tip.y, tip.z, 2, 0.15, 0.1, 0.15, 0.05);
-            }
-        });
+        int orbitEnd = lastHit + 3;
+        for (int i = 0; i < hits; i++) {
+            int hitAt = charge + i * gap;
+            int from = hitAt - SWING_TICKS / 2;
+            Cut cut = cut(i);
+            RuneSwords.Frame frame = new RuneSwords.Frame() {
+                public Vec3 pivot() {
+                    Vec3 f = Kit.facingOf(sp);
+                    return V.up(V.add(sp.position(), cut.out(f), cut.yaw() == 0 ? FRONT_PUSH : SIDE_PUSH), CUT_Y);
+                }
 
-        // ---- 한 바퀴마다 (hits 번): 둘레의 적 · 금빛 한 바퀴 베기 · 초승달 셋 · X 베기
+                public Vec3 fwd() {
+                    return Kit.facingOf(sp);
+                }
+            };
+            // 다음 베기의 시작 자세로 옮겨 감 (처음은 하늘에서 내려옴 — charge 틱에 걸쳐)
+            int moveAt = i == 0 ? 3 : from - 4;
+            int moveTicks = i == 0 ? Math.max(2, from - 3) : 4;
+            fx.on(moveAt, () -> {
+                if (done[0]) return;
+                Vec3 f = frame.fwd();
+                Vec3 d = cut.dir(f, cut.a0());
+                blade.pose(V.add(frame.pivot(), d, REACH), d, cut.face(f), moveTicks);
+            });
+            RuneSwords.swing(blade, from, SWING_TICKS, frame, REACH, (f, a) -> cut.dir(f, a), cut::face, cut.a0(), -cut.a0(), "out");
+            if (i % 2 == 0) fx.on(from + 2, () -> {
+                Vec3 tip = blade.tip();
+                level.sendParticles(ParticleTypes.WAX_ON, tip.x, tip.y, tip.z, 6, 0.3, 0.3, 0.3, 0.08);
+            });
+        }
+
+        // ---- 베기마다 (hits 번): 그 면의 금빛 참격 (칠한 묶음 ak — 큰 반달 · 둘레에 작은 반달 둘) · 둘레의 적 · X 베기
         for (int i = 0; i < hits; i++) {
             int at = charge + i * gap;
             int idx = i;
+            Cut cut = cut(i);
             RuneKit.later(at, () -> {
-                if (!RuneKit.sameLife(sp, life)) return;
-                Vec3 c = sp.position();
-                spin(level, V.up(c, 0.6), R, idx % 2 == 1);
-                for (int q = 0; q < 3; q++) {
-                    double a = th0 + omega * (idx * gap) + Math.PI * 2 * q / 3 + Kit.rand() * 0.6;
-                    Vec3 o = new Vec3(Math.cos(a), 0, Math.sin(a));
-                    Vec3 p = V.up(V.add(c, o, R * 0.62), 0.7 + Kit.rand() * 0.9);
-                    if (RuneKit.camDist(sp, p) < 3.0) continue;
-                    RuneKit.arc(level, p, o, Opt.of("shape", q == 0 ? "heavy" : "arc", "flip", (idx + q) % 2 == 0, "size", 2.2 + Kit.rand() * 0.6, "life", 0.22,
-                            "speed", 0.0, "spin", (Kit.rand() - 0.5) * 40, "color", GOLD, "aura", CORE));
+                if (!RuneKit.sameLife(sp, life)) {
+                    retire.run();
+                    return;
                 }
-                RuneKit.novaRing(level, V.up(c, 0.06), R * 0.3, R * 0.75, GOLD, CORE, Opt.of("life", 0.3, "alpha", 0.6));
+                Vec3 c = sp.position();
+                Vec3 f = Kit.facingOf(sp);
+                Vec3 o = cut.out(f);
+                Vec3 mid = V.up(V.add(c, o, (cut.yaw() == 0 ? FRONT_PUSH : SIDE_PUSH) + REACH + 1.4), CUT_Y);
+                if (RuneKit.camDist(sp, mid) >= 2.4) {
+                    RuneKit.arc(level, mid, o, Opt.of("shape", "heavy", "flip", cut.reverse(), "size", 3.8, "life", 0.24, "speed", 0.0, "spin", cut.spin(),
+                            "color", GOLD, "aura", CORE));
+                }
+                for (int q = 0; q < 2; q++) {
+                    Cut extra = cut(idx * 3 + q + 5);
+                    Vec3 eo = extra.out(f);
+                    Vec3 p = V.up(V.add(c, eo, R * (0.45 + 0.2 * Kit.rand())), 0.6 + Kit.rand() * 1.2);
+                    if (RuneKit.camDist(sp, p) < 3.0) continue;
+                    RuneKit.arc(level, p, eo, Opt.of("shape", q == 0 ? "arc" : "thin", "flip", extra.reverse(), "size", 2.2 + Kit.rand() * 0.6, "life", 0.2, "speed", 0.0,
+                            "spin", extra.spin(), "color", GOLD, "aura", CORE));
+                }
+                if (idx % 3 == 0) RuneKit.novaRing(level, V.up(c, 0.06), R * 0.3, R * 0.75, GOLD, CORE, Opt.of("life", 0.3, "alpha", 0.55));
                 SkillFx.play(level, "entity.player.attack.sweep", c, 0.9, 0.85 + 0.03 * idx);
                 SkillFx.play(level, "item.trident.throw", c, 0.6, 1.3 + 0.02 * idx);
                 if (idx % 3 == 0) SkillFx.play(level, "block.amethyst_block.chime", c, 1.0, 1.4);
                 for (LivingEntity e : Kit.around(sp, c, R + 0.5, 4)) {
                     RuneLimited.hit(sp, life, e, P, mult, DamageNumbers.Style.CUT, tally, x -> {
                         Vec3 b = RuneLimited.body(x);
-                        tiled(level, LIB + "_xslash", b, 1.9, null, Kit.rand() * 360, 1, farEye(b));
+                        tiled(level, LIB + "_xslash", b, 1.9, null, cut.spin() + Kit.rand() * 30, 1, farEye(b));
                         level.sendParticles(ParticleTypes.WAX_ON, b.x, b.y, b.z, 5, 0.25, 0.3, 0.25, 0.25);
                     });
                 }

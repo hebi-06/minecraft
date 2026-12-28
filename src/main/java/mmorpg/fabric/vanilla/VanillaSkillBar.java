@@ -105,7 +105,9 @@ public final class VanillaSkillBar {
                 VanillaGui.cooldownGroup(st));
         if (picked) icon.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         long left = RuneCast.cooldownLeft(sp, r);
-        List<String> lore = new ArrayList<>();
+        // 2026-12-28 룬 설명 새 형식 (core RuneTip — 분류 · 쿨타임 · 피해량 % · 추가 옵션) 을 위에, 칸 안내는 아래
+        List<String> lore = new ArrayList<>(mmorpg.core.RuneTip.lines(r, mmorpg.fabric.rune.Breakthrough.of(st), mmorpg.fabric.rune.RuneItem.serverViewer(sp),
+                mmorpg.fabric.ui.TipToggle.open(sp)));
         lore.add("§7" + (i + 1) + "번 칸 §8· §7룬 모드 (F) 에서 숫자 " + (i + 1));
         if (left > 0) lore.add("§c재사용 대기 " + String.format(Locale.ROOT, "%.1f", left / 20.0) + "초");
         lore.add(picked ? "§e골랐음 §7— 다른 칸 · 가방 룬을 누르면 옮김 · 바꿈" : pick != null ? "§e누르면 여기로 (서로 바꿈)" : "§a누르면 고름 §8· §7우클릭 §c빼기");
@@ -114,6 +116,7 @@ public final class VanillaSkillBar {
 
     private static void clickBar(VanillaMenu.MenuGui g, int i, ClickType type) {
         ServerPlayer sp = g.sp;
+        if (tipToggle(g, type)) return;
         // 2026-12-24 우클릭 = 바로 빼기 (사용자 "룬도 아티팩트처럼 룬 창에서 우클릭으로 빼고 좌클릭으로 넣게")
         if (type.isRight) {
             if (!SkillBar.get(sp, i).isEmpty()) {
@@ -145,6 +148,7 @@ public final class VanillaSkillBar {
      * (있던 룬은 이 가방 칸으로), 없으면 첫 빈 칸에 바로 넣음. 칸이 다 찼으면 이 룬을 고름 (다음에 누른 룬 칸과 바꿈)
      */
     static void inventoryClick(VanillaMenu.MenuGui g, int slot, ClickType type) {
+        if (tipToggle(g, type)) return;
         if (!type.isLeft) return;
         ServerPlayer sp = g.sp;
         if (RuneItems.runeOf(sp.getInventory().getItem(slot)) == null) return;
@@ -221,6 +225,7 @@ public final class VanillaSkillBar {
 
     private static void clickKey(VanillaMenu.MenuGui g, SkillKeys.Key k, ClickType type) {
         ServerPlayer sp = g.sp;
+        if (tipToggle(g, type)) return;
         g.skillPick = null;
         String what = SkillKeys.bound(sp, k);
         String pick = g.keyPick;
@@ -247,6 +252,14 @@ public final class VanillaSkillBar {
             g.keyPick = null;
         }
         g.refresh();
+    }
+
+    /** 2026-12-28 Shift + 우클릭 = 스킬 설명 펼침 ↔ 접음 (mmorpg.fabric.ui.TipToggle — 다른 일은 하지 않음) */
+    private static boolean tipToggle(VanillaMenu.MenuGui g, ClickType type) {
+        if (!type.shift || !type.isRight) return false;
+        mmorpg.fabric.ui.TipToggle.toggle(g.sp);
+        g.refresh();
+        return true;
     }
 
     /** 끼우기 (공용 스킬은 그것을 끼운 공용 스킬로 정하고 공용 자리를 이 키로) */
@@ -276,6 +289,7 @@ public final class VanillaSkillBar {
         lore.add(picked ? "§e골랐음 §7— 위 키 칸을 누르면 끼움" : "§a누르면 고름 §7(그다음 위 키 칸)");
         if (picked) icon.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         g.set(OWN_ROW, i, VanillaGui.named(icon, (picked ? "§e▶ " : "") + ownName(sp, own), lore), (ix, type, a, gg) -> {
+            if (tipToggle(g, type)) return;
             if (!type.isLeft) return;
             g.skillPick = null;
             g.keyPick = picked ? null : own;
@@ -334,7 +348,11 @@ public final class VanillaSkillBar {
         int i = own.charAt(1) - '1';
         JobSkills.Skill s = JobSkills.skill(sp, i);
         if (s == null) return lore;
-        lore.add("§d직업 스킬 " + (i + 1) + "번");
+        // 2026-12-28 직업 스킬 설명 새 형식 (core JobTip — 분류 · 쿨타임 · 피해량 % · 추가 옵션 · 강화 별)
+        mmorpg.core.Jobs.Job job = mmorpg.fabric.job.JobSystem.job(sp);
+        mmorpg.core.Jobs.Skill core = job == null ? null : job.skill(i);
+        if (core != null) lore.addAll(mmorpg.core.JobTip.lines(job, core, s.up(sp), mmorpg.fabric.ui.TipToggle.open(sp)));
+        else lore.add("§d직업 스킬 " + (i + 1) + "번");
         String lock = s.lock(sp);
         if (lock != null && !lock.isEmpty()) lore.add("§c" + JobSkills.lockText(lock));
         long left = JobSkills.cooldownLeft(sp, s);

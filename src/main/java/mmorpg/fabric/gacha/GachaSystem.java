@@ -133,6 +133,7 @@ public final class GachaSystem {
         });
         RpgNet.onStatAction("gacha", sp -> open(sp, ""));
         GachaCommands.init();
+        GachaAdmin.init(); // 2026-12-28 /룬뽑기관리 (운영자 — 한정 뽑기 관리 창)
     }
 
     // ------------------------------------------------------------ 뽑기 종류

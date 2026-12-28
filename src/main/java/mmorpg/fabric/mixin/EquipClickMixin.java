@@ -22,6 +22,12 @@ public abstract class EquipClickMixin {
         if (player instanceof ServerPlayer sp && Equipment.blocksClick((AbstractContainerMenu) (Object) this, sp, slotId, button, input)) ci.cancel();
     }
 
+    /** 2026-12-28 스킬 설명 펼치기 (mmorpg.fabric.ui.TipToggle): 룬을 Shift + 우클릭 = 펼침 ↔ 접음 (옮기지 않음) */
+    @Inject(method = "clicked", at = @At("HEAD"), cancellable = true)
+    private void mmorpg$tipToggle(int slotId, int button, ContainerInput input, Player player, CallbackInfo ci) {
+        if (player instanceof ServerPlayer sp && mmorpg.fabric.ui.TipToggle.onClick((AbstractContainerMenu) (Object) this, sp, slotId, button, input)) ci.cancel();
+    }
+
     /** 2026-12-24 창고 (캐릭터끼리 같이 씀): 다른 캐릭터의 룬을 꺼내면 거래 1회 (남은 거래가 없으면 막음 — character.Characters.storageClick) */
     @Inject(method = "clicked", at = @At("HEAD"), cancellable = true)
     private void mmorpg$storageRune(int slotId, int button, ContainerInput input, Player player, CallbackInfo ci) {

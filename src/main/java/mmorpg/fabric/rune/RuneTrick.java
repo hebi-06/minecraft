@@ -133,7 +133,9 @@ final class RuneTrick {
         // ---- 거울 가면 넷: 둘레에서 하나씩 떠올라 가운데를 봄 (분홍 틈 — 숨 쉬듯)
         List<Vec3> masks = new ArrayList<>();
         for (int i = 0; i < MASKS; i++) {
-            double a = a0 + i * Math.PI * 2 / MASKS;
+            // 2026-12-28 가면도 막처럼 시전자 반대쪽 반원 (앞쪽 가면이 카메라 · 1인칭 앞에서 과녁을 가렸음, CI 52202871417)
+            double a = Math.atan2(-toMe.z, -toMe.x) + Math.toRadians(-72 + 48 * i);
+            if (V.len(toMe) <= 1e-3) a = a0 + i * Math.PI * 2 / MASKS;
             masks.add(new Vec3(c.x + Math.cos(a) * (R - 0.6), c.y + MASK_Y, c.z + Math.sin(a) * (R - 0.6)));
         }
         Vfx.Sprite[] faces = new Vfx.Sprite[MASKS];

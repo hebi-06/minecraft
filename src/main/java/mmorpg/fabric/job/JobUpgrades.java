@@ -605,14 +605,10 @@ public final class JobUpgrades {
 
     /** 스킬 칸 설명: 칸 · 역할 · 재사용 대기, 단계 별, 지금 (계수 · 값 · 피해), 다음 단계 (바뀌는 것 · 필요한 레벨 · 골드 · 재료 ✔ ✘), 누르면 */
     static List<String> skillLore(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
-        List<String> out = new ArrayList<>();
         int lv = level(sp, k.id());
-        out.add("§8⇧" + JobTrainer.KEYS.charAt(Math.max(0, Math.min(4, k.slot()))) + " · " + Jobs.slotRole(k) + " · " + Js.str(k.cd()) + "초");
-        out.add("§6" + Jobs.upStars(lv) + " §e+" + lv + " §8/ " + Jobs.upMax());
-        out.add("§7지금: §f" + String.join(" §8· §f", Jobs.upNow(k, lv)));
-        if (k.total() > 0) out.add("§7⚔ 과녁 하나 §f" + Economy.fmt(Math.round(Jobs.totalDamage(k, P) * Jobs.upMult(lv))) + " §8(지금 스탯)");
-        String note = Jobs.scaleNote(k); // 0.50.0 유틸 · 시간 · 직업 맞춤
-        if (note != null) out.add("§8" + note);
+        // 2026-12-28 직업 스킬 설명 새 형식 (core JobTip — 분류 · 설명 · 쿨타임 · 피해량 % · 추가 옵션 · 강화 별): 펼친 판으로 만들고 상자 창이 보는 사람의 펼침
+        // 상태로 접음 (Shift + 우클릭 — mmorpg.fabric.ui.TipToggle)
+        List<String> out = new ArrayList<>(mmorpg.core.JobTip.lines(j, k, lv, true));
         out.add("");
         Need n = need(sp, k);
         if (n.max()) {
@@ -621,10 +617,8 @@ public final class JobUpgrades {
         }
         out.add("§e다음 +" + n.step().to() + " §8(" + n.step().level() + "렙)");
         for (String l : Jobs.upLines(k, lv, n.step().to())) out.add("§7" + l);
-        if (k.total() > 0) {
-            out.add("§7⚔ §f" + Economy.fmt(Math.round(Jobs.totalDamage(k, P) * Jobs.upMult(lv))) + " §7→ §a"
-                    + Economy.fmt(Math.round(Jobs.totalDamage(k, P) * Jobs.upMult(n.step().to()))));
-        }
+        String dmgNow = mmorpg.core.JobTip.damageText(j, k, lv);
+        if (dmgNow != null) out.add("§7피해량 §f" + dmgNow + " §7→ §a" + mmorpg.core.JobTip.damageText(j, k, n.step().to()));
         out.add(mark(n.levelOk()) + " §7" + n.step().level() + "렙 §8(지금 " + n.myLevel() + ")");
         out.add(mark(n.goldOk()) + " §6골드 " + n.step().gold() + " §8(보유 " + Economy.fmt(n.gold()) + ")");
         for (Have h : n.items()) out.add(mark(h.ok()) + " " + h.mat().code() + h.mat().name() + " §7×" + h.need().count() + " §8(보유 " + h.have() + ")");
