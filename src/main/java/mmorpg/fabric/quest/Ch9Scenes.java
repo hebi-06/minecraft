@@ -831,8 +831,8 @@ public final class Ch9Scenes {
                 new Cutscene.Shot(base.add(-22, 22, 60), base.add(-16, 26, 48), base.add(0, 6, 0), base.add(0, -4, 24), 120),
                 // 5 라라 가까이
                 new Cutscene.Shot(L.add(0.5, 1.7, 3.0), L.add(0.3, 1.65, 2.4), L.add(0, 1.6, 0), L.add(0, 1.6, 0), 100),
-                // 6 라라 곁 낮게 — 돌아선 라라 너머 하늘의 눈 (북서쪽 — 기둥 금줄 · 도리이에 가리지 않게)
-                new Cutscene.Shot(L.add(1.6, 1.0, 2.6), L.add(1.3, 1.1, 2.3), L.add(0, 2.2, 0), E, 80),
+                // 6 마당 서쪽 (기둥 · 히비키 이름표 · 석등을 비켜) 에서 올려다본 하늘의 눈
+                new Cutscene.Shot(base.add(-6, 1.6, 2.5), base.add(-5.6, 1.4, 2.0), E.add(0, -10, 0), E, 80),
                 // 7 라라 (다시 이쪽)
                 Cutscene.Shot.hold(L.add(0.4, 1.7, 2.6), L.add(0, 1.6, 0), FINALE - 600));
         List<Cutscene.Line> lines = List.of(
