@@ -28,7 +28,7 @@ from weapon_job_kit import _hx, _rgba, _steps, flow, glass, grad, lv, metal, pul
 
 HULL = metal("hull", "#070d14", "#111e28", "#1e3442", "#345769", "#6799a4")  # 검푸른 껍데기 (등 · 고리 · 뼈대)
 ABYSS = grad("abyss", 14, "#031019", "#05222f", "#083c50", "#0c5f76", "#14889c", "#2bb7c0", "#74e4de", emit=4)  # 청록 판 (움직이지 않음 — 12장짜리 그림은 테 · 눈 · 빛 줄에만: tools/weapon_cards.py)
-RIM = grad("rim", 7, "#2cc4c8", "#6fe8e0", "#b8fbf0", "#f4fffc", emit=13, sheen=1, edge=False)  # 밝은 테 (날)
+RIM = grad("rim", 7, "#2cc4c8", "#6fe8e0", "#aef9ee", "#dcfff8", emit=13, edge=False)  # 밝은 테 (날 — 맨 끝도 흰색까지 가지 않음: 게임의 그늘에서 잿빛으로 보였음)
 GLOW = flow("glow", "#0a6b80", "#16b2c0", "#54ecdf", "#b6fff2", "#ffffff", lam=18, down=True, noise=0.15)  # 눈으로 빨려 드는 빛
 VEIN = flow("vein", "#0a6b80", "#12a0b0", "#36d6d0", "#8df6ea", lam=16, down=True, noise=0.12)  # 굽은 날의 빛 줄 (흰빛까지 가지 않음 — 계단진 줄이 점선처럼 보이지 않게)
 SPOT = pulse("spot", "#0c7c8e", "#1fc0c8", "#7cf6e8", "#e6fffa", lo=0.2)  # 심해어의 빛점
@@ -670,6 +670,8 @@ DESIGNS = {"sword": sword, "dagger": dagger, "axe": axe, "lance": lance, "scythe
 ICON = np.concatenate([_hx("#0b141c", "#16242f", "#2a4555", "#52808e"), _steps(9, "#04161f", "#083c50", "#0c5f76", "#14889c", "#2bb7c0", "#74e4de"), _hx("#b8fbf0", "#f4fffc"),
                        _hx("#2e1f52", "#4a357c", "#6b50a6", "#9274cc"), _hx("#cf9d92", "#f3cfba"), _hx("#9f9368", "#f0e8cc"), _hx("#0a0306", "#8a2f05", "#d86410", "#ff9a2c", "#ffcb5e")])
 TINT = (52, 170, 190)
+NOTES = {"sword": "등지느러미 큰칼", "dagger": "크라켄 부리", "axe": "부서지는 파도", "lance": "삼지창", "scythe": "아귀와 등불", "hammer": "가라앉은 닻",
+         "shield": "노려보는 눈", "bow": "두 촉수", "wand": "촉수 갈고리와 진주", "scepter": "왕관 해파리"}  # 시안 장의 글 (tools/weapon_sheet.py)
 
 
 def icon(model, frame, design):

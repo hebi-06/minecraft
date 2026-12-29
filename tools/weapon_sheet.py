@@ -44,7 +44,7 @@ def card(model, frame, w, h, wtype, name, sub, tint, big=False):
     fit = min((w - 44) / im.width, (h - 40) / im.height)
     s = max(2.0, s * fit)
     im = cut(model, frame, yaw, pitch, roll, s)
-    x, y = (w - im.width) // 2 + (12 if wtype not in POSE else 0), (h - im.height) // 2 + 6
+    x, y = (w - im.width) // 2 + (12 if wtype not in POSE else 44), (h - im.height) // 2 + 6  # (서 있는 방패 · 활은 글자를 피해 오른쪽으로)
     glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     glow.alpha_composite(im, (max(0, x), max(0, y)))
     g = glow.filter(ImageFilter.GaussianBlur(9 if not big else 14))

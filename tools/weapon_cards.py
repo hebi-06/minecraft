@@ -22,8 +22,12 @@ import weapon_laevateinn as L  # noqa: E402
 from weapon_laevateinn import CS, FACE_AXIS, FACES, FRAMES, GX, OX, OY, OZ, XS  # noqa: E402
 
 QX = 2  # 두께를 묶는 칸 (XS = 0.125 단위) → 0.25
-COST = {False: 420, True: 130}  # 면 하나를 줄이려고 더 써도 되는 빈 그림 칸 (한 장짜리 · 12장짜리)
-SIZES = [(32, 32), (64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512)]
+COSTS = {False: (700, 420, 300, 220, 160, 110, 70), True: (200, 120, 70, 40, 20)}  # 면 하나를 줄이려고 더 써도 되는 빈 그림 칸 (한 장짜리 · 12장짜리) — 차례로 해 보고 고름
+# 고르는 셈 (바이트): 면 하나 = 1인칭 프레임 잎 1,800 × 4 (힙) · 그림 칸 하나 = (GPU 4 + 메모리 4 × 장 수) × 2 (그림 + 내 화면용 사본 SelfRig).
+# 힙이 가장 모자라므로 (런처 기본 2 GB) 면의 무게를 두 배로
+FACE_BYTES = 2 * 1800 * 4
+TEXEL_BYTES = {False: 16, True: 2 * (4 + 4 * FRAMES)}
+SIZES = [(16, 16), (32, 16), (32, 32), (64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512)]
 
 
 def emit_class(e):
@@ -117,8 +121,8 @@ def _boxes(mask, cost):
     return boxes
 
 
-def cards(v):
-    """묶은 칸 판 → (카드들, 면마다 보이는 칸 {면: 참 거짓 판}, 칸마다 kind 번호)"""
+def cards(v, costs):
+    """묶은 칸 판 → (카드들, 면마다 보이는 칸 {면: 참 거짓 판}, 칸마다 kind 번호). costs = {움직임: 빈 칸 값}, 없는 쪽은 건너뜀"""
     kinds, key = {}, [0]
     for m in v.mats[1:]:
         k = (emit_class(m.emit), bool(m.alpha), bool(m.anim))
@@ -136,10 +140,12 @@ def cards(v):
         for i in np.nonzero(ex.any(axis=other))[0].tolist():
             E, K = np.take(ex, i, axis=axis), np.take(kind, i, axis=axis)
             for (em, al, an), kid in kinds.items():
+                if an not in costs:
+                    continue
                 s = E & (K == kid)
                 if not s.any():
                     continue
-                cost = COST[an]
+                cost = costs[an]
                 if axis == 0:
                     x = (i + (1 if sg > 0 else 0) - OX) * XS
                     for y0, y1, z0, z1 in _boxes(s, cost):
@@ -235,10 +241,31 @@ def _image(strip):
     return img
 
 
+def choose(v):
+    """빈 칸 값을 바꿔 가며 카드로 나눠 보고 (면 × FACE_BYTES + 그림판 칸 × TEXEL_BYTES) 가 가장 작은 것 → cards 와 같은 꼴"""
+    out, seen, kind = [], None, None
+    for anim, tries in COSTS.items():
+        best = None
+        for cost in tries:
+            cs, seen, kind = cards(v, {anim: cost})
+            if not cs:
+                break
+            sizes = {}
+            for c in cs:  # (좌우 같은 그림은 build 에서 하나로 — 여기서는 크기만: 옆얼굴은 절반)
+                sizes[(c.tw, c.th, c.face in ("west", "east"), tuple(c.lo[1:]))] = (c.tw, c.th)
+            W, H, _ = _pack(list(sizes.values()))
+            score = len(cs) * FACE_BYTES + W * H * TEXEL_BYTES[anim]
+            if best is None or score < best[0]:
+                best = (score, cs)
+        if best:
+            out += best[1]
+    return out, seen, kind
+
+
 def build(design, name, credit):
     """Design → (모델 JSON, {"0": 그림, "1": 12장 띠}, mcmeta, 통계)"""
     v = coarse(design.vox)
-    cs, seen, kind = cards(v)
+    cs, seen, kind = choose(v)
     lo, hi = design.bounds()
     k, C0, display = L.hand_display(design, lo, hi)
     tiles = []  # [움직임, 그림 (장 × 세로 × 가로 × 4)]
