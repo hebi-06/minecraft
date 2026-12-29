@@ -98,6 +98,8 @@ public final class TowerRun {
         ServerBossEvent row;
         String barKey = "";
         final List<Display> shows = new ArrayList<>();
+        /** 무대 청크를 붙잡은 이름 (Ticking — 몬스터가 있는 청크가 내려가지 않게) */
+        String area;
 
         Run(UUID id, String charKey, int slot, Snap snap) {
             this.id = id;
@@ -203,6 +205,7 @@ public final class TowerRun {
     static void startFloor(Run r, ServerPlayer sp) {
         ServerLevel level = TowerArena.level(sp.level().getServer());
         r.spec = Tower.floor(r.floor);
+        if (r.area == null) r.area = mmorpg.fabric.boss.Ticking.holdArea(level, TowerArena.mid(r.slot), TowerArena.R + 6, "tw");
         TowerArena.build(level, r.slot, r.spec.theme());
         clearArea(level, r.slot);
         dropShows(r);
@@ -558,6 +561,8 @@ public final class TowerRun {
         hideBars(r);
         dropMobs(r);
         dropShows(r);
+        mmorpg.fabric.boss.Ticking.releaseArea(r.area);
+        r.area = null;
         if (sp == null || sp.isRemoved()) return;
         sp.removeEffect(MobEffects.LEVITATION);
         Snap s = r.snap;

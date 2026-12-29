@@ -176,28 +176,26 @@ public final class RpgTowerTests {
                 "overall order " + all);
         h.assertTrue(TowerSystem.board("job:swordsman").size() == 2 && TowerSystem.board("job:swordmaster").size() == 1
                 && TowerSystem.board("job:bloodknight").get(0).key().equals("b") && TowerSystem.board("job:warlock").get(0).key().equals(me), "job · advance boards");
-        // 정산
+        // 정산 (들어와 있는 캐릭터는 바로 받음 — 나간 캐릭터는 받을 보상)
+        var adv = Icon.itemById(MainQuests.rewardItemId("ticket_adv"));
+        var tk = Icon.itemById(MainQuests.rewardItemId("ticket"));
+        int adv0 = Inv.count(sp, adv), tk0 = Inv.count(sp, tk);
         TowerSystem.testWeekEnd(now - 1);
         h.assertTrue(TowerSystem.settleNow(s), "settled");
-        List<Map<String, Object>> mine = TowerSystem.testPending(me);
-        String cos = mine.isEmpty() ? "" : String.valueOf(mine.get(0).get("cos"));
-        h.assertTrue(mine.size() == 1 && cos.contains("title_tower_peak") && cos.contains("aura_tower") && cos.contains("title_tower_priest") && cos.contains("title_tower_warlock"),
-                "my rewards " + mine);
-        h.assertTrue(((Number) mine.get(0).get("adv")).intValue() == 3 + 1 && ((Number) mine.get(0).get("ticket")).intValue() == 2, "my tickets " + mine);
-        String bc = String.valueOf(TowerSystem.testPending("b").get(0).get("cos"));
-        h.assertTrue(bc.contains("title_tower_conqueror") && bc.contains("title_tower_swordsman") && bc.contains("title_tower_bloodknight"), "B rewards " + bc);
+        h.assertTrue(Cosmetics.owns(sp, "title_tower_peak") && Cosmetics.owns(sp, "aura_tower") && Cosmetics.owns(sp, "title_tower_priest")
+                && Cosmetics.owns(sp, "title_tower_warlock") && !Cosmetics.owns(sp, "title_tower_conqueror"), "my cosmetics (online → given)");
+        h.assertTrue(Inv.count(sp, adv) - adv0 == 3 + 1 && Inv.count(sp, tk) - tk0 == 2, "my tickets " + (Inv.count(sp, adv) - adv0) + " " + (Inv.count(sp, tk) - tk0));
+        h.assertTrue(TowerSystem.testPending(me).isEmpty(), "nothing left pending for me");
+        List<Map<String, Object>> bp = TowerSystem.testPending("b");
+        String bc = bp.isEmpty() ? "" : String.valueOf(bp.get(0).get("cos"));
+        h.assertTrue(bp.size() == 1 && bc.contains("title_tower_conqueror") && bc.contains("title_tower_swordsman") && bc.contains("title_tower_bloodknight")
+                && ((Number) bp.get(0).get("adv")).intValue() == 2 + 1 && ((Number) bp.get(0).get("ticket")).intValue() == 2, "B rewards (offline → pending) " + bp);
+        String ac = String.valueOf(TowerSystem.testPending("a").get(0).get("cos"));
+        h.assertTrue(ac.contains("title_tower_conqueror") && ac.contains("title_tower_swordmaster") && !ac.contains("title_tower_swordsman"), "A rewards " + ac);
         h.assertTrue(TowerSystem.testPending("d").isEmpty(), "below min floor → nothing");
         h.assertTrue(TowerSystem.board("all").isEmpty() && TowerSystem.testFloor(me) == 0, "week cleared");
         h.assertTrue(!TowerSystem.lastTop("all").isEmpty() && "Me".equals(TowerSystem.lastTop("all").get(0).get(0)), "last week top " + TowerSystem.lastTop("all"));
         h.assertTrue(TowerSystem.testWeekEndNow() > now, "next week end ahead");
-        // 받기 (들어와 있는 캐릭터)
-        var adv = Icon.itemById(MainQuests.rewardItemId("ticket_adv"));
-        var tk = Icon.itemById(MainQuests.rewardItemId("ticket"));
-        int adv0 = Inv.count(sp, adv), tk0 = Inv.count(sp, tk);
-        TowerSystem.testDeliver(sp);
-        h.assertTrue(Cosmetics.owns(sp, "title_tower_peak") && Cosmetics.owns(sp, "aura_tower") && Cosmetics.owns(sp, "title_tower_warlock"), "cosmetics given");
-        h.assertTrue(Inv.count(sp, adv) - adv0 == 4 && Inv.count(sp, tk) - tk0 == 2, "tickets given " + (Inv.count(sp, adv) - adv0) + " " + (Inv.count(sp, tk) - tk0));
-        h.assertTrue(TowerSystem.testPending(me).isEmpty(), "pending taken");
         // 층 보상 (10층 · 5층)
         h.assertTrue(Tower.floorReward(10).ticket() == 1 && Tower.floorReward(5).gold() == 2, "floor rewards");
         bye(h, sp);
