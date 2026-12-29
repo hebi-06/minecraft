@@ -89,6 +89,9 @@ public final class RpgHealth {
     public static BiConsumer<ServerPlayer, Double> shieldAbsorbed = (p, a) -> {};
     /** 쓰러지지 않는 상태인지 (불사의 맹약 룬) · 그것으로 버텼을 때 (다음 틱에) */
     public static Predicate<ServerPlayer> undying = p -> false;
+    /** 2026-12-29 무한의 탑 (tower.TowerRun): 쓰러질 피해를 막을지 (체력 1 로 남음) · 막은 뒤 (다음 틱 — 층 실패) */
+    public static java.util.function.BiPredicate<ServerPlayer, DamageSource> rescue = (p, s) -> false;
+    public static BiConsumer<ServerPlayer, DamageSource> rescued = (p, s) -> {};
     public static Consumer<ServerPlayer> undyingSaved = p -> {};
     /**
      * 0.19.0 버프의 받는 피해 감소 (세계수의 가호 — 0 = 없음): 룬 · 스킬 감소 (Guards) 와는 가장 센 것 하나 (Guards 끼리처럼), 방패 감소와는 곱함.
@@ -493,6 +496,11 @@ public final class RpgHealth {
             next = Math.min(health, 1); // 결투 상대에게 쓰러짐 (죽을 피해): 죽지 않고 체력 1 (그보다 적었으면 그대로) 로 남음 → 결투에서 짐
             Tasks.later(1, () -> {
                 if (!sp.isRemoved()) duel.lost(sp, source);
+            });
+        } else if (next <= 0 && rescue.test(sp, source)) {
+            next = Math.min(health, 1); // 2026-12-29 무한의 탑: 쓰러지지 않고 체력 1 → 층 실패 (다음 틱)
+            Tasks.later(1, () -> {
+                if (!sp.isRemoved()) rescued.accept(sp, source);
             });
         }
         // 다른 플레이어가 준 피해: 맞은 사람 머리 위에 빨간 숫자 (fx.js player)

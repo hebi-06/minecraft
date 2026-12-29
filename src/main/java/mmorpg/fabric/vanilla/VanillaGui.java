@@ -111,7 +111,9 @@ public final class VanillaGui {
         BOOK_INDEX("book/book_index"), BOOK_SMITH("book/book_smith"), BOOK_SMITH_MORE("book/book_smith_more"), BOOK_RUNESMITH("book/book_runesmith"),
         BOOK_RUNES("book/book_runes"), BOOK_EQUIP("book/book_equip"), BOOK_RELIC("book/book_relic"), BOOK_STATS("book/book_stats"),
         BOOK_BOARD("book/book_board"), BOOK_TRAVEL("book/book_travel"), BOOK_BOSS("book/book_boss"), BOOK_PEOPLE("book/book_people"),
-        BOOK_MARKET("book/book_market");
+        BOOK_MARKET("book/book_market"),
+        /** 2026-12-29 무한의 탑 창 (VanillaTowerPage — 탭 아홉 · 2차 탭 · 순위 줄 여섯 · 단추 다섯) */
+        TOWER("menu_tower");
 
         public final String file;
 

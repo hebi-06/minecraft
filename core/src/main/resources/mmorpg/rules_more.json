@@ -2646,5 +2646,38 @@
     "offlineKeepTicks": 6000,
     "contrib": {"overheal": 0.5, "shieldGrant": 0.5, "minPlayers": 2},
     "reward": {"pool": 0.3, "mvpSilver": 0.5, "mvpGold": 0.5}
+  },
+  "TOWER": {
+    "_comment": "2026-12-29 무한의 탑 (core Tower · fabric tower — 사용자 \"무한의 탑부터 하자 무한의 탑 순위표 직업별로\" · 카드 혼자만 · 이어서 오르기 (같은 층이면 그 층을 깬 시간) · 매주 초기화 · 전체 · 전투력 순위 + \"2차 직업별로도 또 나눠\" · \"보상으로 스킨이나 칭호 뽑기권을 줄거임\"). 층 n 의 몬스터 레벨 = level.start + level.step × (n − 1) (cap 까지) — 모두에게 같은 층 (정해진 몬스터 · 수). cap 에 닿은 뒤 층마다 체력 × beyond.hp · 공격 × beyond.atk (beyond.from 레벨 위 정예를 돌려 씀). 수문장 = guard.every 층마다 (큰 수문장 guard.big — 체력 hp 배 (정예는 eliteHp) × bigHp · 공격 atk 배 · 크기 scale). 제한 시간 time (초). 정예 = 공허 몬스터 · eliteFrom 레벨 위 (적게 · 단단하게). exclude = 땅속 몬스터 (탑 바닥 밑으로 숨음). 무대 = dim 의 origin 부터 x 로 gap 칸마다 slots 곳 (한 사람에 한 곳). 보상: floorRewards (그 주 처음 깬 층 — every 층마다 · 위 줄 먼저), rankRewards (초기화 때 그 주 순위 — all 전체 · base 1차 직업 · adv 2차 직업, to 등까지 · 겹쳐 받음 · rewardMinFloor 층 아래는 없음 · cos 의 {job} = 직업 id). 순위 = 그 주 가장 높이 깬 층 → 그 층을 깬 시간 (짧을수록) → 먼저 깬 사람.",
+    "minLevel": 10,
+    "dim": "minecraft:the_end",
+    "origin": [-480, 160, -720],
+    "gap": 96,
+    "slots": 10,
+    "level": {"start": 5, "step": 2.5, "cap": 58},
+    "eliteFrom": 40,
+    "exclude": ["worm_larva", "void_borer"],
+    "waves": [[3, 1], [3, 2]],
+    "eliteWaves": [[2, 0], [1, 1]],
+    "beyond": {"hp": 1.12, "atk": 1.06, "from": 52, "waves": [[2, 0], [1, 1], [0, 2]]},
+    "guard": {"every": 5, "big": 10, "hp": 12, "eliteHp": 5, "bigHp": 1.5, "atk": 1.4, "scale": 1.8, "bigScale": 2.2, "adds": 2},
+    "time": {"floor": 180, "guard": 240},
+    "reset": {"day": "MONDAY", "hour": 6, "zone": "Asia/Seoul"},
+    "themes": [
+      {"key": "dawn", "name": "새벽 회랑", "glow": [1.0, 0.84, 0.45], "core": [1.0, 0.97, 0.85]},
+      {"key": "frost", "name": "서리 회랑", "glow": [0.55, 0.85, 1.0], "core": [0.92, 0.98, 1.0]},
+      {"key": "ember", "name": "불꽃 회랑", "glow": [1.0, 0.45, 0.15], "core": [1.0, 0.86, 0.5]},
+      {"key": "storm", "name": "번개 회랑", "glow": [1.0, 0.9, 0.3], "core": [1.0, 1.0, 0.85]},
+      {"key": "stone", "name": "대지 회랑", "glow": [0.86, 0.68, 0.36], "core": [1.0, 0.92, 0.7]},
+      {"key": "tide", "name": "샘의 회랑", "glow": [0.3, 0.9, 0.8], "core": [0.85, 1.0, 0.96]},
+      {"key": "void", "name": "공허 회랑", "glow": [0.7, 0.36, 1.0], "core": [1.0, 0.75, 1.0]}
+    ],
+    "floorRewards": [{"every": 10, "gold": 4, "ticket": 1}, {"every": 5, "gold": 2}],
+    "rewardMinFloor": 10,
+    "rankRewards": {
+      "all": [{"to": 1, "adv": 3, "cos": ["title_tower_peak", "aura_tower"]}, {"to": 3, "adv": 2, "cos": ["title_tower_conqueror"]}, {"to": 10, "adv": 1, "ticket": 2}, {"to": 30, "ticket": 2}],
+      "base": [{"to": 1, "adv": 1, "cos": ["title_tower_{job}"]}, {"to": 3, "ticket": 2}, {"to": 10, "ticket": 1}],
+      "adv": [{"to": 1, "ticket": 2, "cos": ["title_tower_{job}"]}, {"to": 3, "ticket": 1}]
+    }
   }
 }

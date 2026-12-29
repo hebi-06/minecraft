@@ -72,6 +72,7 @@ final class VanillaCosmeticPage {
 
         // 줄 2 ~ 4: 그 칸의 장식
         List<CosmeticDefs.Def> defs = CosmeticDefs.of(tab, null);
+        if ("title".equals(tab)) defs = titles(sp, st, defs);
         for (int idx = 0; idx < Math.min(27, defs.size()); idx++) {
             CosmeticDefs.Def d = defs.get(idx);
             int r = 2 + idx / 9, c = idx % 9;
@@ -119,6 +120,28 @@ final class VanillaCosmeticPage {
                 "§7무기 스킨은 무기 종류마다 하나 · 손에 든 모습만",
                 "§7갑옷은 보이지 않음 (막는 수치 · 효과는 그대로)",
                 "§7산 장식은 계속 가짐 (죽어도 그대로)")), null);
+    }
+
+    /**
+     * 2026-12-29 칭호 칸 (무한의 탑 칭호 23 — 27칸을 넘음): 무한의 탑 직업 칭호는 가진 것 · 내 직업 (1차 · 2차) 것만, 가진 것 → 살 수 있는 것 → 보상 (아직) 차례
+     */
+    static List<CosmeticDefs.Def> titles(ServerPlayer sp, Cosmetics.State st, List<CosmeticDefs.Def> defs) {
+        java.util.Set<String> mine = new java.util.HashSet<>();
+        mmorpg.core.Jobs.Job j = mmorpg.fabric.job.JobSystem.job(sp);
+        if (j != null) {
+            mine.add("title_tower_" + j.id());
+            if (j.advanced()) mine.add("title_tower_" + j.base());
+        }
+        List<CosmeticDefs.Def> owned = new ArrayList<>(), buy = new ArrayList<>(), reward = new ArrayList<>();
+        for (CosmeticDefs.Def d : defs) {
+            boolean have = st.owned().contains(d.id());
+            boolean towerJob = d.id().startsWith("title_tower_") && !d.id().equals("title_tower_peak") && !d.id().equals("title_tower_conqueror");
+            if (towerJob && !have && !mine.contains(d.id())) continue;
+            (have ? owned : CosmeticDefs.rewardOf(d.id()) != null ? reward : buy).add(d);
+        }
+        owned.addAll(buy);
+        owned.addAll(reward);
+        return owned;
     }
 
     /** 장식 칸 누름: 입은 것 = 벗기, 가진 것 = 입기, 아직 = 첫 번째는 표시 · 두 번째 (5초 안) 는 사기 */

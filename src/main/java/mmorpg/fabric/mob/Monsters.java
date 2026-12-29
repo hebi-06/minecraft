@@ -769,6 +769,11 @@ public final class Monsters {
      */
     public static boolean monsterHit(RpgMonster m, Kind k, ServerPlayer target, double amount) {
         if (!(amount > 0) || !(target.level() instanceof ServerLevel level) || target.isRemoved()) return false;
+        try {
+            amount *= Math.max(0, hitMult.applyAsDouble(m)); // 2026-12-29 무한의 탑: 층마다 공격 배율
+        } catch (RuntimeException e) {
+            Mmorpg.LOG.warn("[mmorpg] monster hit mult", e);
+        }
         boolean ok = target.hurtServer(level, m.damageSources().mobAttack(m), (float) amount);
         if (!ok) return false;
         if (k.onHit() != null) {
@@ -1098,7 +1103,7 @@ public final class Monsters {
         float max = m.getMaxHealth();
         m.labelHp = hp;
         m.labelMax = max;
-        setLabel(m, monsterLabel(k, hp, max));
+        setLabel(m, tagged(m, monsterLabel(k, hp, max)));
     }
 
     // ------------------------------------------------------------ 9단계 특성: 니세 깡충 · 멧돼지 돌진 · 웜 유충 매복 · 서리 늑대 무리
@@ -1450,6 +1455,7 @@ public final class Monsters {
             }
         }
         // 잡은 플레이어에게 경험치 (최고 레벨이 xpUntil 이상이면 0) + 전리품. 불에 타 죽으면 10초 안에 마지막으로 때린 사람
+        if (noLoot.test(e)) return; // 2026-12-29 무한의 탑 몬스터: 경험치 · 전리품 없음 (보상은 층마다)
         try {
             ServerPlayer killer = Loot.killCredit(e, source);
             Loot.lootOnDeath(e, k.key(), killer, k.height());
@@ -1519,6 +1525,22 @@ public final class Monsters {
 
     /** 2026-12-10 갑옷 「재물」: 몬스터가 떨어뜨리는 실버 수 배율 (잡은 사람 — 1 = 그대로) */
     public static java.util.function.ToDoubleFunction<ServerPlayer> silverMult = p -> 1;
+
+    /** 2026-12-29 무한의 탑 (tower.TowerRun): 몬스터가 주는 피해 배율 (1 = 그대로) · 경험치 · 전리품을 주지 않는 몬스터 · 이름표 앞 글자 (없으면 null) */
+    public static java.util.function.ToDoubleFunction<RpgMonster> hitMult = m -> 1;
+    public static java.util.function.Predicate<Entity> noLoot = e -> false;
+    public static java.util.function.Function<Entity, String> labelTag = e -> null;
+
+    /** 이름표 앞 글자 (무한의 탑 수문장 「[수문장]」 — 없으면 그대로) */
+    static String tagged(RpgMonster m, String label) {
+        String t;
+        try {
+            t = labelTag.apply(m);
+        } catch (RuntimeException e) {
+            t = null;
+        }
+        return t == null || label == null ? label : t + label;
+    }
 
     /** 실버 수 × 배율 (소수 몫은 그 확률로 하나 더 — 배율이 1 이면 난수를 쓰지 않음 · 한 묶음 64 까지) */
     static int silverCount(int n, ServerPlayer killer) {
@@ -1682,7 +1704,7 @@ public final class Monsters {
         if (hp != m.labelHp || max != m.labelMax || !labelOk || m.labelText == null) {
             m.labelHp = hp;
             m.labelMax = max;
-            setLabel(m, monsterLabel(k, hp, max));
+            setLabel(m, tagged(m, monsterLabel(k, hp, max)));
         }
     }
 

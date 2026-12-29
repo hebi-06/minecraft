@@ -2663,6 +2663,10 @@ final class VanillaProbe {
             tutorialPathFilm(p, step);
             return;
         }
+        if (which.equals("tower")) {
+            towerFilm(p, step);
+            return;
+        }
         if (!mmorpg.fabric.field.FieldWorld.isField(level)) {
             check("film scene " + which + ": field world", false);
             Tasks.later(2, () -> film(p, step + 1));
@@ -2713,6 +2717,112 @@ final class VanillaProbe {
      * 걸음 안내 (큰 글자 · 채팅 · 오른쪽 판) → 메뉴 홈 (제목 줄 「▶ 가운데 이정표」 · 이정표 고리) → 길라잡이 창을 열면 해냄 (✔). 끝나기 전에 걸음을 되돌려
      * 튜토리얼 끝 · 대장간 퀘스트가 이어지지 않게
      */
+    /**
+     * 2026-12-29 무한의 탑 (scene:tower — 섬 맵 세계 · films/vanilla_scene_tower): 한마당 광장 남쪽 탑의 문 · 순위 게시판 → 문으로 들어서면 탑 창 (전체 · 전투력 · 직업 ·
+     * 2차 탭) → 도전 (10층 큰 수문장 — 새벽 회랑) → 깸 · 빛기둥 → 11층 (서리 회랑 — 무대를 테마로 다시 지음) → 깸 → 나가기 발판 → 광장으로
+     */
+    private static void towerFilm(ServerPlayer p, int step) {
+        ServerLevel level = p.level();
+        MinecraftServer server = level.getServer();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        if (!mmorpg.fabric.field.FieldWorld.isField(level)) {
+            check("film scene tower: field world", false);
+            Tasks.later(2, () -> film(p, step + 1));
+            return;
+        }
+        if (mmorpg.fabric.job.JobSystem.jobOf(p).isEmpty()) mmorpg.fabric.job.JobSystem.setJob(p, "swordsman");
+        if (mmorpg.fabric.RpgData.of(p).lvmax() < 60) {
+            p.setExperienceLevels(60);
+            mmorpg.fabric.RpgPlayers.update(p, mmorpg.fabric.RpgData.of(p).withLvmax(60));
+        }
+        mmorpg.fabric.RpgHealth.healFull(p);
+        // 순위표가 비지 않게 (이번 주 기록 · 전투력)
+        String[][] fake = {{"t_f1", "라그나", "warrior", "giantslayer", "31"}, {"t_f2", "하늬바람", "priest", "warlock", "28"}, {"t_f3", "서리꽃", "mage", "arcmage", "27"},
+            {"t_f4", "검은달", "assassin", "pierrot", "24"}, {"t_f5", "볏단", "paladin", "thunderlord", "22"}, {"t_f6", "모래바람", "archer", "arsenalking", "19"},
+            {"t_f7", "은빛칼", "swordsman", "bloodknight", "17"}, {"t_f8", "작은별", "swordsman", "", "12"}};
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < fake.length; i++) {
+            String[] f = fake[i];
+            mmorpg.fabric.tower.TowerSystem.testRecord(f[0], f[1], f[2], f[3], Integer.parseInt(f[4]), 60_000 + 7_131L * i, now - 100_000 + i);
+            mmorpg.fabric.tower.TowerSystem.testCp(f[0], f[1], f[2], f[3], 18_000 - 1_300L * i);
+        }
+        mmorpg.fabric.tower.TowerSystem.testSetFloor(p, 9, 74_250);
+        Vec3 gate = mmorpg.fabric.tower.TowerSystem.gate();
+        if (gate == null) {
+            check("tower: gate position", false);
+            Tasks.later(2, () -> film(p, step + 1));
+            return;
+        }
+        Vec3 view = gate.add(9.5, 0, -8.5);
+        level.getChunk(BlockPos.containing(view));
+        p.teleportTo(level, view.x, view.y, view.z, java.util.Set.of(), 0F, -4F, true);
+        Tasks.later(10, () -> check("tower: gate · board built", mmorpg.fabric.tower.TowerSystem.testGate(level)));
+        int frames = 900;
+        int f0 = 80;
+        Tasks.later(f0 - 4, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film vanilla_scene_tower " + frames);
+            Tasks.later(3, () -> censusWatch("vanilla_scene_tower", frames));
+        });
+        Tasks.later(f0 + 20, () -> check("tower: board text lists the top", mmorpg.fabric.tower.TowerSystem.gateInfo().contains("라그나")));
+        // 문으로 들어섬 → 창
+        Tasks.later(f0 + 60, () -> p.teleportTo(level, gate.x, gate.y, gate.z - 0.2, java.util.Set.of(), 180F, 0F, true));
+        Tasks.later(f0 + 80, () -> {
+            VanillaMenu.MenuGui g = VanillaMenu.current(p);
+            if (g == null || g.page != VanillaMenu.Page.TOWER) mmorpg.fabric.tower.TowerSystem.open(p);
+            g = VanillaMenu.current(p);
+            check("tower: walking into the gate opens the tower window", g != null && g.page == VanillaMenu.Page.TOWER);
+        });
+        String[][] tabs = {{"cp", null}, {"job:swordsman", "swordsman"}, {"job:warlock", "priest"}, {"all", null}};
+        for (int i = 0; i < tabs.length; i++) {
+            String[] tb = tabs[i];
+            Tasks.later(f0 + 120 + 40 * i, () -> {
+                VanillaMenu.MenuGui g = VanillaMenu.current(p);
+                if (g == null) return;
+                g.towerBoard = tb[0];
+                g.towerJob = tb[1];
+                g.towerPage = 0;
+                g.refresh();
+            });
+        }
+        // 도전 (10층 — 큰 수문장)
+        Tasks.later(f0 + 290, () -> {
+            mmorpg.fabric.ui.Forms.close(p);
+            p.closeContainer();
+            String why = mmorpg.fabric.tower.TowerRun.enter(p);
+            check("tower: enter floor 10 (" + why + ")", why == null && mmorpg.fabric.tower.TowerRun.state(p).startsWith("intro 10 "));
+        });
+        Tasks.later(f0 + 380, () -> check("tower: guard fight " + mmorpg.fabric.tower.TowerRun.state(p), mmorpg.fabric.tower.TowerRun.state(p).startsWith("fight 10")
+                && !mmorpg.fabric.tower.TowerRun.mobs(p).isEmpty()));
+        Tasks.later(f0 + 470, () -> mmorpg.fabric.tower.TowerSystem.testKillAll(p));
+        Tasks.later(f0 + 490, () -> check("tower: floor 10 cleared " + mmorpg.fabric.tower.TowerRun.state(p), mmorpg.fabric.tower.TowerRun.state(p).startsWith("clear 10")));
+        Tasks.later(f0 + 540, () -> {
+            Vec3 mid = mmorpg.fabric.tower.TowerSystem.testMid(0);
+            p.teleportTo(p.level(), mid.x, mid.y, mid.z + 0.2, java.util.Set.of(), 180F, -10F, true);
+        });
+        Tasks.later(f0 + 600, () -> {
+            check("tower: ascended to floor 11 " + mmorpg.fabric.tower.TowerRun.state(p), mmorpg.fabric.tower.TowerRun.state(p).contains(" 11 "));
+            check("tower: floor rebuilt in the frost theme (" + mmorpg.fabric.tower.TowerSystem.testMarker(0) + ")",
+                    mmorpg.fabric.tower.TowerSystem.testMarker(0).contains("light_blue_concrete"));
+        });
+        Tasks.later(f0 + 720, () -> {
+            int n = 0;
+            while (mmorpg.fabric.tower.TowerRun.state(p).startsWith("fight 11") && n++ < 3) mmorpg.fabric.tower.TowerSystem.testKillAll(p);
+        });
+        Tasks.later(f0 + 760, () -> mmorpg.fabric.tower.TowerSystem.testKillAll(p));
+        Tasks.later(f0 + 800, () -> {
+            check("tower: floor 11 cleared " + mmorpg.fabric.tower.TowerRun.state(p), mmorpg.fabric.tower.TowerRun.state(p).startsWith("clear 11"));
+            Vec3 ex = mmorpg.fabric.tower.TowerSystem.testExit(0);
+            p.teleportTo(p.level(), ex.x, ex.y, ex.z, java.util.Set.of(), 0F, 0F, true);
+        });
+        Tasks.later(f0 + 860, () -> check("tower: left by the exit pad → plaza", !mmorpg.fabric.tower.TowerRun.inRun(p) && p.level() == level));
+        Tasks.later(f0 + frames + 40, () -> film(p, step + 1));
+    }
+
     private static void tutorialPathFilm(ServerPlayer p, int step) {
         ServerLevel level = p.level();
         MinecraftServer server = level.getServer();

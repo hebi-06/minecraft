@@ -773,6 +773,9 @@ DICONS = {
                  (9, 2, 1, 3, "#e6e9f2"), (3, 5, 6, 1, "#ff9a5a")],
     "dex_reward": [(3, 1, 6, 5, "#ffd34a"), (1, 2, 2, 2, "#ffd34a"), (9, 2, 2, 2, "#ffd34a"), (5, 6, 2, 2, "#e8b030"), (3, 8, 6, 2, "#c98a20"),
                    (4, 2, 2, 2, "#fff0a0")],
+    # 2026-12-29 무한의 탑 (홈 단추 rpg:vui/tower · 창 도전 단추): 뾰족 탑 · 금 띠 · 창 · 문
+    "tower": [(5, 0, 2, 1, "#fff0a0"), (5, 1, 2, 2, "#c9a6ff"), (4, 3, 4, 3, "#8f6ad8"), (5, 4, 2, 1, "#ffe070"), (2, 5, 8, 1, "#e8c27a"),
+              (3, 6, 6, 4, "#6f4fb8"), (4, 6, 1, 4, "#9d7ee6"), (5, 8, 2, 2, "#232838"), (2, 10, 8, 2, "#3a2f5a")],
 }
 
 
@@ -1657,6 +1660,35 @@ def water_band(c, x0, y0, x1, y1):
         c.rect(x, y0 + 3, x + 1, y0 + 3, (190, 226, 240))
 
 
+def menu_tower():
+    """2026-12-29 무한의 탑 (VanillaTowerPage): 줄 0 = 돌아가기 · 닫기 (제목은 Java), 줄 1 = 순위표 탭 아홉 (긴 판 — 전체 · 전투력 · 1차 직업 일곱, 그림은 Java 아이템),
+    줄 2 = 이름 띠 (칸 0 ~ 1) · 2차 탭 셋 (칸 2 ~ 4) · 남은 시간 띠 (칸 5 ~ 8), 줄 3 ~ 8 = 순위 줄 여섯 (칸 0 등 받침 · 칸 1 머리 · 칸 2 ~ 8 글 띠 — 글자는 Java),
+    줄 9 = 앞 쪽 · 내 기록 · 도전 (탑) · 보상 · 뒤 쪽"""
+    c = frame(None, inv=False, tabs=False)
+    page_head(c)
+    thin_frame(c, cell_x(0) - 3, cell_y(1) - 3, cell_x(8) + 20, cell_y(1) + 20, PANEL_LO, edge=GOLD_DK, r=2, glow=(88, cell_y(1) + 8, 70, GLOW, 0.3))
+    for col in range(9):
+        slot(c, col, 1)
+    c.rect(cell_x(1) + 19, cell_y(1) + 2, cell_x(1) + 19, cell_y(1) + 15, GOLD_DK)
+    for (a, b) in ((0, 1), (5, 8)):
+        c.rect(cell_x(a) + 1, cell_y(2) + 2, cell_x(b) + 16, cell_y(2) + 15, (12, 13, 24))
+        c.rect(cell_x(a) + 1, cell_y(2) + 15, cell_x(b) + 16, cell_y(2) + 15, GOLD_DK)
+    for col in (2, 3, 4):
+        slot(c, col, 2)
+    for r in range(3, 9):
+        y0, y1 = cell_y(r) - 1, cell_y(r) + 17
+        thin_frame(c, cell_x(0) - 2, y0, cell_x(8) + 18, y1, (18, 20, 36), edge=GOLD_DK, r=2)
+        slot(c, 0, r)
+        slot(c, 1, r)
+        c.rect(cell_x(2) + 1, cell_y(r) + 2, cell_x(8) + 16, cell_y(r) + 15, (12, 13, 24))
+    for (col, key, tint) in ((0, "left", (90, 90, 120)), (2, "info", (60, 120, 90)), (6, "gift", (150, 120, 60)), (8, "right", (90, 90, 120))):
+        button(c, cell_x(col) + 1, cell_y(9) + 1, cell_x(col) + 16, cell_y(9) + 16, tint=tint)
+        icon(c, art.QUICK[key], cell_x(col) + 3, cell_y(9) + 3, GOLD_HI)
+    button(c, cell_x(4) + 1, cell_y(9) + 1, cell_x(4) + 16, cell_y(9) + 16, tint=(120, 70, 170))
+    dicon(c, "tower", cell_x(4) + 3, cell_y(9) + 3)
+    return c.final()
+
+
 def menu_fish():
     """2026-12-28 낚시터 (VanillaFishPage — 어부): 줄 0 = 돌아가기 · 탭 다섯 (낚싯대 · 팔기 · 요리 · 그물 · 도감 — 칸 2 ~ 6) · 닫기,
     줄 1 = 물결 띠 (칸 0 ~ 2 숙련 · 도감 배지 · 칸 3 ~ 5 찌와 물고기 그림 · 칸 7 ~ 8 실버 · 골드), 줄 2 ~ 5 = 탭마다 칸 (Java),
@@ -1878,6 +1910,11 @@ def item_icons():
         for x in range(16):
             pane.putpixel((x, y), (24, 26, 44, 255) if (x + y) % 4 == 0 else (15, 16, 28, 255))
     out["pane"] = pane
+    # 2026-12-29 홈 무한의 탑 단추 (rpg:vui/tower — 길라잡이 · 도감처럼 금 단추 위 어두운 탑)
+    tc = Canvas(16, 16, 0)
+    flat_button(tc, 0, 0, 15, 15, "gold")
+    dicon(tc, "tower", 2, 2, mono=PANEL)
+    out["tower"] = tc.img.crop((0, 0, 16, 16))
     for key in ("info", "sum", "reset", "help", "history", "gift"):  # 단추 그림 (12 × 12 → 16 × 16 가운데)
         im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
         im.alpha_composite(art.art(art.QUICK[key], one=GOLD_HI), (2, 2))
@@ -2282,7 +2319,7 @@ PAGES = [("menu_home", menu_home), ("menu_stats", menu_stats), ("menu_equip", me
         [("talk_n%d" % n, (lambda n=n: talk_page(False, n))) for n in range(1, 5)] + \
         [("talk_w%s%d_%s" % (fn, n, ab), (lambda n=n, f=(fn == "f"), k=k: talk_half(f, n, k))) for fn in ("f", "n") for n in range(1, 5)
          for k, ab in ((0, "a"), (1, "b"))] + \
-        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage), ("quest_board", board_page), ("menu_dex", menu_dex), ("menu_path", menu_path), ("menu_fish", menu_fish), ("menu_people", menu_people), ("menu_boss", menu_boss)] + \
+        [("quest_log", quest_page), ("menu_relic", menu_relic), ("menu_storage", menu_storage), ("quest_board", board_page), ("menu_dex", menu_dex), ("menu_path", menu_path), ("menu_fish", menu_fish), ("menu_people", menu_people), ("menu_boss", menu_boss), ("menu_tower", menu_tower)] + \
         [("wing_%d" % n, (lambda n=n: wing_page(n))) for n in range(1, 7)]
 
 

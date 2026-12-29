@@ -71,6 +71,7 @@ public final class Mmorpg implements ModInitializer {
         mmorpg.fabric.boss.Bosses.init(); // 보스 엔진 (제단 누르기 · 소환 · 싸움 · 보상) · 보스 모듈 · /boss
         mmorpg.fabric.boss.RaidWeekly.init(); // 2026-12-27 주간 레이드 (파티 3명 이상 · 주 1회 보상 · 한정 룬)
         mmorpg.fabric.boss.LokiStage.init(); // 2026-12-27 로키의 공허 속 마술 무대 (엔드 · 대균열 틈으로 들어감 · 빛 문으로 돌아옴)
+        mmorpg.fabric.tower.TowerSystem.init(); // 2026-12-29 무한의 탑 (혼자 · 이어서 오르기 · 매주 순위 · 전체 · 전투력 · 1차 · 2차 직업별 · 한마당 탑의 문 · 순위 게시판)
         mmorpg.fabric.smith.Smith.init();
         mmorpg.fabric.rune.RuneSmith.init();
         mmorpg.fabric.quest.QuestSystem.init();

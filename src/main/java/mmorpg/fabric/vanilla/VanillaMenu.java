@@ -38,12 +38,12 @@ import java.util.function.Consumer;
 public final class VanillaMenu {
     private VanillaMenu() {}
 
-    public enum Page { HOME, STATS, EQUIP, SKILLS, TREE, GACHA, COSMETIC, MAP, RELIC, STORAGE, DEX, PATH, FISH, PEOPLE, BOSS }
+    public enum Page { HOME, STATS, EQUIP, SKILLS, TREE, GACHA, COSMETIC, MAP, RELIC, STORAGE, DEX, PATH, FISH, PEOPLE, BOSS, TOWER }
 
     /** 위 탭 없는 전용 창 (뽑기 · 꾸미기 · 지도 · 아티팩트 판 · 창고 고르기 — 줄 0 에 돌아가기 · 닫기) */
     static boolean ownWindow(Page p) {
         return p == Page.GACHA || p == Page.COSMETIC || p == Page.MAP || p == Page.RELIC || p == Page.STORAGE || p == Page.DEX || p == Page.PATH || p == Page.FISH
-                || p == Page.PEOPLE || p == Page.BOSS;
+                || p == Page.PEOPLE || p == Page.BOSS || p == Page.TOWER;
     }
 
     /** 홈 타일 그림 (VanillaPack 이 rpg:vtile/&lt;이름&gt; 아이템 모델로 — 게임 아이템 그림, 칸 밖까지 1.5배) */
@@ -125,6 +125,20 @@ public final class VanillaMenu {
         g.refresh();
         g.open();
         SkillFx.playFor(sp, "block.respawn_anchor.charge", 0.7, 0.35);
+    }
+
+    /** 2026-12-29 무한의 탑 창 (탑의 문 · /탑 · 홈 단추) — tab = 순위표 키 (null 이면 그대로 · 처음은 전체) */
+    public static void openTower(ServerPlayer sp, String tab) {
+        if (sp == null || sp.isRemoved()) return;
+        open(sp, Page.TOWER);
+        MenuGui g = current(sp);
+        if (g == null) return;
+        if (tab != null) {
+            g.towerBoard = tab;
+            g.towerJob = null;
+            g.towerPage = 0;
+        }
+        g.refresh();
     }
 
     /** 2026-12-28 사람 창 (다른 플레이어 Shift + 우클릭 · 친구 목록) */
@@ -233,6 +247,10 @@ public final class VanillaMenu {
         java.util.UUID peopleId;
         /** 2026-12-28 보스 도전 창: 기다리는 도전 (고르거나 닫으면 한 번만 — dropBoss) */
         VanillaBossPage.Ask bossAsk;
+        /** 2026-12-29 무한의 탑 창: 보는 순위표 (all · cp · job:&lt;id&gt;) · 고른 1차 직업 (2차 탭) · 쪽 */
+        String towerBoard;
+        String towerJob;
+        int towerPage;
         /** 가방 자리에 비춘 가방 (진짜 가방과 다르면 다시 비춤) */
         private final ItemStack[] mirrored = new ItemStack[36];
         private int ticks;
@@ -245,7 +263,7 @@ public final class VanillaMenu {
 
         /** 이 쪽이 가방 자리에 진짜 가방을 비추는지 (스탯 트리는 그 자리를 단추판으로, 뽑기 확인 창은 어둡게 덮음) */
         boolean showsBag() {
-            return page != Page.TREE && page != Page.MAP && page != Page.DEX && page != Page.PATH && page != Page.PEOPLE && page != Page.BOSS
+            return page != Page.TREE && page != Page.MAP && page != Page.DEX && page != Page.PATH && page != Page.PEOPLE && page != Page.BOSS && page != Page.TOWER
                     && !(page == Page.GACHA && gachaConfirm > 0);
         }
 
@@ -293,6 +311,7 @@ public final class VanillaMenu {
                 case FISH -> VanillaGui.Bg.FISH;
                 case PEOPLE -> VanillaGui.Bg.PEOPLE;
                 case BOSS -> VanillaGui.Bg.BOSS;
+                case TOWER -> VanillaGui.Bg.TOWER;
             };
             // 2026-12-24 넓은 테 (사용자 "창 테두리만 넓게" — 날개 대신): 지도 말고는 그림이 창 양옆으로 MENU_RIM 칸씩 넓음 (tools/vanilla_gui.py frame)
             VanillaGui.Title t = page == Page.MAP ? new VanillaGui.Title().background(bg)
@@ -317,6 +336,7 @@ public final class VanillaMenu {
                     case FISH -> VanillaFishPage.render(this, t);
                     case PEOPLE -> VanillaPeoplePage.render(this, t);
                     case BOSS -> VanillaBossPage.render(this, t);
+                    case TOWER -> VanillaTowerPage.render(this, t);
                 }
                 // 2026-12-24 (2) 날개는 뺌 (사용자 "shift +f 창 저렇게 만들라는거 아닌데 더 정신 없어서 졌음" · 카드 "창 테두리만 넓게")
                 return null;
@@ -444,8 +464,11 @@ public final class VanillaMenu {
             tile(5, 2, "market", "§6장터", "§7다른 사람이 올린 물건을 사고 팖",
                     () -> closeThen(p -> mmorpg.fabric.quest.TheaterScenes.firstOr(p, mmorpg.fabric.quest.TheaterScenes.MARKET, () -> RpgNet.statAction(p, "market"))));
             tile(7, 2, "gacha", "§d뽑기", "§7룬 뽑기 전용 창 (1회 · " + mmorpg.core.Gacha.multi() + "회)", () -> show(Page.GACHA));
-            ItemStack mid = VanillaTalk.hidden(VanillaGui.blank(" ", List.of()));
-            set(4, 4, mid, null);
+            // 2026-12-29 가운데 아래 = 무한의 탑 (사용자 "무한의 탑부터 하자") — 탑 그림 단추 (rpg:vui/tower)
+            int[] tw = mmorpg.fabric.tower.TowerSystem.mine(sp);
+            set(4, 4, VanillaGui.ui("tower", "§d무한의 탑", List.of("§7혼자 오르는 탑 · 직업별 · 2차 직업별 · 전체 · 전투력 순위",
+                    tw[0] > 0 ? "§7이번 주 §e" + tw[0] + "층 §f" + mmorpg.core.Tower.clock(tw[1]) : "§7이번 주 기록 없음 · 1층부터",
+                    "§8" + mmorpg.core.Tower.resetText() + " 초기화 · 한마당 광장 남쪽 「탑의 문」", "", "§e눌러서 열기")), left(() -> show(Page.TOWER)));
             // 2026-12-27 길라잡이 (사용자 "무엇을 할지 모르는 뉴비들을 위한 것") — 지금 할 일 · 받을 보상
             mmorpg.core.Pathfinder.Step pst = mmorpg.fabric.quest.Pathfinder.current(sp);
             boolean pReady = mmorpg.fabric.quest.Pathfinder.ready(sp);
