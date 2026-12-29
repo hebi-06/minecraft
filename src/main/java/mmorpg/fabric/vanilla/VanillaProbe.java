@@ -2676,7 +2676,9 @@ final class VanillaProbe {
         p.onUpdateAbilities();
         // 먼저 그 자리 둘레 땅을 불러옴 (섬 맵 청크가 생김) · 2026-12-19 6장 (ch6_phantom · ch6_messenger — Ch6Scenes)
         // 2026-12-27 8장 (ch8_curtain · ch8_faces — 엔드의 무대 · ch8_watchers — 틈 앞)
-        int len = which.startsWith("ch8_") ? mmorpg.fabric.quest.Ch8Scenes.film(p, which) : which.startsWith("ch7_") ? mmorpg.fabric.quest.Ch7Scenes.film(p, which)
+        // 2026-12-29 9장 (ch9_empty — 산허리 논 · ch9_swallow · ch9_finale — 벼락받이 사당 마당)
+        int len = which.startsWith("ch9_") ? mmorpg.fabric.quest.Ch9Scenes.film(p, which) : which.startsWith("ch8_") ? mmorpg.fabric.quest.Ch8Scenes.film(p, which)
+                : which.startsWith("ch7_") ? mmorpg.fabric.quest.Ch7Scenes.film(p, which)
                 : which.startsWith("ch6_") ? mmorpg.fabric.quest.Ch6Scenes.film(p, which) : mmorpg.fabric.quest.Ch5Scenes.film(p, which);
         if (len <= 0) {
             check("film scene " + which, false);

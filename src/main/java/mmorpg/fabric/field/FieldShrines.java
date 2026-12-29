@@ -30,6 +30,8 @@ public final class FieldShrines {
     private static volatile List<Vec3> bolts;
     private static long next;
     private static int clock;
+    /** 2026-12-29 9장 9-3 · 9-4: 이 사람이 둘레에 있으면 밤 벼락을 쉼 (기둥 위 틈이 벼락을 먹는 중 — quest.Ch9Scenes) */
+    public static java.util.function.Predicate<ServerPlayer> hush = p -> false;
 
     static void init() {
         ServerTickEvents.END_SERVER_TICK.register(FieldShrines::tick);
@@ -59,12 +61,16 @@ public final class FieldShrines {
         if (now < next) return;
         boolean any = false;
         for (Vec3 at : bolts()) {
+            boolean near = false;
+            boolean quiet = false;
             for (ServerPlayer sp : level.players()) {
                 if (sp.position().distanceToSqr(at) > NEAR * NEAR) continue;
-                strike(level, at);
-                any = true;
-                break;
+                near = true;
+                if (hush.test(sp)) quiet = true;
             }
+            if (!near || quiet) continue;
+            strike(level, at);
+            any = true;
         }
         if (any) next = now + GAP_MIN + (long) (Math.random() * (GAP_MAX - GAP_MIN));
     }

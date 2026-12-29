@@ -96,6 +96,13 @@ public final class FieldStory {
             ground(t, marks, "story_camp", frost.x(), frost.z() - 204 * fk, "south");
             ground(t, marks, "story_pass", frost.x() + 70 * fk, frost.z() - 300 * fk, "north");
         }
+        // ---------------------------------------------------------------- 번개 나라 섬 (9장 「빈 이삭」)
+        // 2026-12-29 산허리 물 논 (사당 길 서쪽 26칸 · 사당에서 남쪽 154칸 — 지형 표본에서 물 논이 가장 넓고 평평한 단, 숲 · 길 · 마을 밖): 공허 굴착자가 솟는 곳
+        FieldPlan.Island thunder = plan.island("thunder");
+        if (thunder != null) {
+            double tk = thunder.radius() / 360.0;
+            ground(t, marks, "ch9_paddy", thunder.x() - 26 * tk, thunder.z() + 146 * tk, "north");
+        }
     }
 
     static Blueprint.Mark find(List<Blueprint.Mark> marks, String id) {

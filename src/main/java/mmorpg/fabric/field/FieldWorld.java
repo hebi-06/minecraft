@@ -47,6 +47,7 @@ public final class FieldWorld {
         mmorpg.fabric.quest.Ch6Scenes.init(); // 2026-12-19 6장 자리 연출 (「틈을 여는 헬」 · 「망자의 전갈」 — 망루 · 북문)
         mmorpg.fabric.quest.Ch7Scenes.init(); // 2026-12-20 7장 (걀라르 다리 물결 · 뿔피리 문 · 이야기 헬 갈래 · 등을 맞댐 · 30년 만의 인사)
         mmorpg.fabric.quest.Ch8Scenes.init(); // 2026-12-27 8장 아버지 (틈 너머 무대 · 막이 오른다 · 아는 얼굴들 · 이야기 로키 · 보는 이들 · 주간 레이드 열기)
+        mmorpg.fabric.quest.Ch9Scenes.init(); // 2026-12-29 9장 빈 이삭 (산허리 논 · 사당의 밤 · 라라와 넘치는 벼락)
         mmorpg.fabric.quest.StoryFlow.init(); // 2026-12-21 새 메인 이야기 서장 ~ 4장 (처음 들어옴 · 저절로 끝 · 기억 · 자리 연출 — 6 · 7장 자리 훅을 이어 부름)
         FireShields.init(); // 2026-12-19 5-6 무너진 성벽 줄을 그 사람에게만 다시 채움
     }

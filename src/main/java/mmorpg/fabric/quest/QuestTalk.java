@@ -623,6 +623,9 @@ public final class QuestTalk {
         // 올라프: 4장 「뿌리」 (니드호그) 뒤 — 마른 밭 한가운데 새싹
         if (key.equals("main_13") && done(sp, StoryQuests.stepId("c4", 8))) return "밭 한가운데 새싹이 돋았소! 내 눈으로 봤소. 그날 세계수 잎도 멈췄다더군.";
         if (key.equals("main_1") && Quests.mainFinished(sp)) return "북쪽 바람이 네 얼굴에 묻었구나. …시그리드 왕녀님은 잘 계시냐?";
+        // 2026-12-29 9장 「빈 이삭」: 장터의 이네 · 라라 (9장을 받은 뒤 · 마친 뒤)
+        String ch9 = Ch9Scenes.storyGreet(sp, key);
+        if (ch9 != null) return ch9;
         String[] g = STORY_GREET.get(key);
         if (g == null) return null;
         if (g[2].isEmpty()) return g[0];

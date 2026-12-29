@@ -1010,16 +1010,57 @@ public final class RpgQuestTests {
         RpgGearTests.done(h, sp);
     }
 
+    /**
+     * 2026-12-29 9장 「빈 이삭」 (사용자 "간단하게 다음장 만들고 있자" · 카드 "번개 나라 빈 이삭"): 1단계는 8장 끝 (보는 이들) 뒤 · 60렙 · 장터의 이네 → 고헤이 (말 걸기) ·
+     * 자리 목표 셋 (산허리 논 굴착자 6 → 사당의 히비키에게 보고 · 사당의 밤 해파리 6 · 라라와 거수 4 → 본전의 도도로키에게 보고) · 5단계 = 끝 (도도로키 → 이네).
+     * 이네 · 라라의 장터 인사가 9장을 받은 뒤 바뀜 · 고헤이 · 히비키 · 도도로키는 9장을 시작하면 9장 인사
+     */
+    @GameTest(maxTicks = 40)
+    public void ch9StoryGate(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        Quest q1 = Quests.getQuest(SideQuests.nationId("ch9", 1));
+        h.assertTrue(q1 != null && q1.requires.equals(SideQuests.nationId("ch8", 6)) && q1.minLevel == 60 && q1.giver.equals("main_34") && q1.type.equals("talk")
+                && q1.target.equals("main_17"), "9-1 after 보는 이들 · 60 · 이네 → 고헤이");
+        h.assertTrue(status(sp, q1.id).equals("locked"), "fresh player: locked (" + status(sp, q1.id) + ")");
+        String[] turn = {null, "main_18", null, "main_19"};
+        int[] counts = {6, 6, 4};
+        for (int s = 2; s <= 4; s++) {
+            Quest q = Quests.getQuest(SideQuests.nationId("ch9", s));
+            h.assertTrue(q != null && q.type.equals("scene") && q.count == counts[s - 2] && !q.targetName.isEmpty(), "9-" + s + " scene goal " + (q == null ? null : q.count));
+            String want = turn[s - 1];
+            h.assertTrue(want == null ? q.turnTo.isEmpty() && Quests.reportTo(q).equals(q.giver) : Quests.reportTo(q).equals(want), "9-" + s + " report to " + Quests.reportTo(q));
+        }
+        Quest q5 = Quests.getQuest(SideQuests.nationId("ch9", 5));
+        h.assertTrue(q5 != null && q5.finale && q5.giver.equals("main_19") && q5.target.equals("main_34") && q5.done.contains("9장 끝"), "9-5 도도로키 → 이네 · 끝");
+        // 장터 인사: 9장을 받기 전 = 서장 인사 · 받은 뒤 = 9장 인사 · 9-4 를 마치면 라라가 다시 넘치게
+        String ineBefore = QuestTalk.mainGreeting(sp, "main_34");
+        String laraBefore = QuestTalk.mainGreeting(sp, "main_35");
+        h.assertTrue(SideQuests.nationOfNpc("main_17", sp).id().equals("thunder"), "Kohei greets with nation lines before chapter 9");
+        Quests.stateOf(sp).put(q1.id, new Quest.Entry("a", 0, 0));
+        h.assertTrue(SideQuests.nationOfNpc("main_17", sp).id().equals("ch9") && SideQuests.nationOfNpc("main_19", sp).id().equals("ch9"), "thunder NPCs greet with chapter 9 lines after 9-1");
+        String laraDuring = QuestTalk.mainGreeting(sp, "main_35");
+        h.assertTrue(!laraDuring.equals(laraBefore) && laraDuring.contains("광주리") && !QuestTalk.mainGreeting(sp, "main_34").equals(ineBefore), "market greetings change in chapter 9 (" + laraDuring + ")");
+        Quest q4 = Quests.getQuest(SideQuests.nationId("ch9", 4));
+        Quests.stateOf(sp).put(q4.id, new Quest.Entry("d", 0, 1));
+        h.assertTrue(QuestTalk.mainGreeting(sp, "main_35").contains("여섯 개"), "Lara overflows again after 9-4");
+        Quests.stateOf(sp).remove(q4.id);
+        Quests.stateOf(sp).remove(q1.id);
+        // 섬 맵 밖 (시험 세계): 길 안내 자리 없음 · 물결 없음
+        h.assertTrue(Quests.scenePlace.apply(sp, Quests.getQuest(SideQuests.nationId("ch9", 2))) == null, "no scene place outside the field world");
+        org.slf4j.LoggerFactory.getLogger("mmorpg-quest-test").info("[quest-test] OK ch9: after 보는 이들 · talk 이네 → 고헤이 · scenes 6/6/4 · report to Hibiki / Dodoroki · market greetings");
+        h.succeed();
+    }
+
     @GameTest(maxTicks = 60)
     public void nationQuests(GameTestHelper h) {
         ServerPlayer sp = player(h);
         long count = Quests.sideQuests().stream().filter(q -> q.side.equals(SideQuests.NATION)).count();
         // 2026-12-19 번개 나라 10단계 「벼락맞이」 (신의 시험 이나에) — 번개 10 + 바위 9 + 5장 9 + 6장 6 (메인 이야기 — 같은 틀 · 6장 첫 단계는 5장 끝 뒤)
-        // 2026-12-20 + 7장 7 (첫 단계는 6장 끝 뒤) · 2026-12-27 + 8장 6 (첫 단계는 7장 끝 뒤)
-        h.assertTrue(count == 47 && SideQuests.NATIONS.size() == 6, "nation quests " + count);
+        // 2026-12-20 + 7장 7 (첫 단계는 6장 끝 뒤) · 2026-12-27 + 8장 6 (첫 단계는 7장 끝 뒤) · 2026-12-29 + 9장 5 (첫 단계는 8장 끝 뒤)
+        h.assertTrue(count == 52 && SideQuests.NATIONS.size() == 7, "nation quests " + count);
         for (SideQuests.Nation n : SideQuests.NATIONS) {
             String prev = n.id().equals("ch5") ? StoryQuests.finalId() : n.id().equals("ch6") ? SideQuests.nationId("ch5", 9) : n.id().equals("ch7") ? SideQuests.nationId("ch6", 6)
-                    : n.id().equals("ch8") ? SideQuests.nationId("ch7", 7) : "";
+                    : n.id().equals("ch8") ? SideQuests.nationId("ch7", 7) : n.id().equals("ch9") ? SideQuests.nationId("ch8", 6) : "";
             int lv = 0;
             int finales = 0;
             for (int i = 1; i <= n.steps().size(); i++) {
@@ -1121,8 +1162,8 @@ public final class RpgQuestTests {
         int boardN = 0;
         for (QuestBoard.Board b : QuestBoard.boards()) boardN += b.quests().size();
         long innN = Quests.sideQuests().stream().filter(q -> q.side.equals("repeat")).count();
-        h.assertTrue(boardN == 54 && innN == 0 && Quests.sideQuests().size() == 80 - 27 + 54 + 2 + 6, // + 대장간 튜토리얼 둘 (GuideQuests) · 2026-12-27 8장 6단계
-                "side count (2026-12-19 번개 나라 10단계 · 5장 9단계 · 6장 6단계 · 2026-12-20 7장 7단계 · 2026-12-27 8장 6단계 · 게시판 54 · 여관 반복 0) " + Quests.sideQuests().size()
+        h.assertTrue(boardN == 54 && innN == 0 && Quests.sideQuests().size() == 80 - 27 + 54 + 2 + 6 + 5, // + 대장간 튜토리얼 둘 (GuideQuests) · 2026-12-27 8장 6단계 · 2026-12-29 9장 5단계
+                "side count (2026-12-19 번개 나라 10단계 · 5장 9단계 · 6장 6단계 · 2026-12-20 7장 7단계 · 2026-12-27 8장 6단계 · 2026-12-29 9장 5단계 · 게시판 54 · 여관 반복 0) " + Quests.sideQuests().size()
                         + " board " + boardN + " inn " + innN);
         h.assertTrue(Quests.allQuests().get(0).id.equals(StoryQuests.stepId("c0", 1)), "order");
         // 9단계 새 몬스터도 레벨 순서로 추천 (2렙 → 니세 Lv.4, 37렙 → 서리 거인 Lv.39)
