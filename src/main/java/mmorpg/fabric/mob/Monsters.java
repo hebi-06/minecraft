@@ -1531,6 +1531,13 @@ public final class Monsters {
     public static java.util.function.Predicate<Entity> noLoot = e -> false;
     public static java.util.function.Function<Entity, String> labelTag = e -> null;
 
+    /** 이름표를 지금 다시 씀 — 앞 글자 (labelTag) 를 바꾼 뒤 (무한의 탑 수문장: 맞기 전에도 「[수문장]」) */
+    public static void refreshLabel(RpgMonster m) {
+        Kind k = kindOf(m);
+        if (k == null || m.isRemoved() || m.labelText == null || VoidMonsters.phased(m) || m.buried()) return;
+        relabel(m, k);
+    }
+
     /** 이름표 앞 글자 (무한의 탑 수문장 「[수문장]」 — 없으면 그대로) */
     static String tagged(RpgMonster m, String label) {
         String t;

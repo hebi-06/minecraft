@@ -445,7 +445,10 @@ public final class TowerRun {
             if (sc != null) sc.setBaseValue(guardScale(sc.getBaseValue(), scale));
         }
         ATK.put(m.getUUID(), r.spec.atkMult() * atkX);
-        if (guard) GUARDS.put(m.getUUID(), true);
+        if (guard) {
+            GUARDS.put(m.getUUID(), true);
+            Monsters.refreshLabel(m); // 맞기 전에도 「[수문장]」
+        }
         Monsters.Kind k = Monsters.kindOf(m);
         if (k != null && !k.traits().isVoid()) {
             Tower.Theme th = r.spec.themeOf();
