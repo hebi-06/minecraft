@@ -797,7 +797,7 @@ public final class Ch9Scenes {
         // 5 돌아서서 — "봤지?!"
         Tasks.later(424, () -> lara.play("cast_up", 0.8F));
         // 6 하늘의 눈 하나 (사당 뒤 위 — 라라가 돌아서서 올려다봄)
-        Vec3 E = C.add(-14, 18, -12);
+        Vec3 E = C.add(-10, 8, -8);
         float toEye = BossKit.yawTo(L, E);
         Tasks.later(522, () -> {
             if (r.ended) return;
@@ -810,7 +810,7 @@ public final class Ch9Scenes {
                 if (r.ended) return;
                 double open = tt < 540 ? (tt - 528) / 12.0 : tt > 588 ? Math.max(0, (604 - tt) / 16.0) : 1.0;
                 Vec3 cam = Cutscene.camOf(p);
-                Ch8Scenes.eye(p, E, cam != null ? cam : p.getEyePosition(), 1.4, open);
+                Ch8Scenes.eye(p, E, cam != null ? cam : p.getEyePosition(), 2.4, open);
             });
         }
         Tasks.later(530, () -> SkillFx.playFor(p, "block.amethyst_block.resonate", 0.6F, 0.7));
@@ -824,15 +824,15 @@ public final class Ch9Scenes {
                 // 1 라라 앞 (두 손을 하늘로)
                 new Cutscene.Shot(L.add(0.6, 1.75, 3.6), L.add(0.4, 1.7, 2.8), L.add(0, 1.5, 0), L.add(0, 1.9, 0), 90),
                 // 2 마당 남쪽에서 큰 도리이 사이로 — 본전 곁에서 솟는 이나에의 몸
-                new Cutscene.Shot(base.add(7, 3.5, 17), base.add(5, 5, 14), base.add(BODY_SIDE * 0.4, 8, -20), bodyTop, 120),
+                new Cutscene.Shot(base.add(7, 3.5, 17), base.add(5, 5, 14), base.add(BODY_SIDE * 0.4, 8, -20), lerpV(bodyTop, B, 0.45), 120),
                 // 3 틈 곁 (큰 북 · 큰 벼락)
                 new Cutscene.Shot(C.add(10, -3, 8), C.add(8, -2, 6.5), C, C.add(0, -2, 0), 90),
                 // 4 산허리 위 높이서 사당과 비탈 (번지는 금빛 벼락)
                 new Cutscene.Shot(base.add(-22, 22, 60), base.add(-16, 26, 48), base.add(0, 6, 0), base.add(0, -4, 24), 120),
                 // 5 라라 가까이
                 new Cutscene.Shot(L.add(0.5, 1.7, 3.0), L.add(0.3, 1.65, 2.4), L.add(0, 1.6, 0), L.add(0, 1.6, 0), 100),
-                // 6 낮게 뒤에서 (너의 어깨 너머) — 돌아선 라라 너머 하늘의 눈 (기둥 금줄에 가리지 않게 북서쪽)
-                new Cutscene.Shot(base.add(3, 1.5, 9.5), base.add(2.6, 1.7, 9), lerpV(L.add(0, 2.5, 0), E, 0.6), E, 80),
+                // 6 라라 곁 낮게 — 돌아선 라라 너머 하늘의 눈 (북서쪽 — 기둥 금줄 · 도리이에 가리지 않게)
+                new Cutscene.Shot(L.add(1.6, 1.0, 2.6), L.add(1.3, 1.1, 2.3), L.add(0, 2.2, 0), E, 80),
                 // 7 라라 (다시 이쪽)
                 Cutscene.Shot.hold(L.add(0.4, 1.7, 2.6), L.add(0, 1.6, 0), FINALE - 600));
         List<Cutscene.Line> lines = List.of(
