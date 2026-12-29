@@ -27,7 +27,7 @@ COSTS = {False: (700, 420, 300, 220, 160, 110, 70), True: (200, 120, 70, 40, 20)
 # 힙이 가장 모자라므로 (런처 기본 2 GB) 면의 무게를 두 배로
 FACE_BYTES = 2 * 1800 * 4
 TEXEL_BYTES = {False: 16, True: 2 * (4 + 4 * FRAMES)}
-SIZES = [(16, 16), (32, 16), (32, 32), (64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512)]
+WIDTHS = (16, 32, 48, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512)  # 그림 판의 폭 — 높이는 16 의 배수 (아이템 그림 모음은 2의 거듭제곱이 아니어도 됨)
 
 
 def emit_class(e):
@@ -188,28 +188,58 @@ def paint(v, c, seen, kind):
     return np.rint(out).reshape(len(out), c.th, c.tw, 4)
 
 
-def _pack(rects):
-    order = sorted(range(len(rects)), key=lambda i: (-rects[i][1], -rects[i][0], i))
-    for W, H in SIZES:
-        shelves, pos, ok = [], [None] * len(rects), True  # 선반 (y, 높이, 쓴 폭) — 들어갈 자리가 있는 첫 선반에
-        top = 0
-        for i in order:
-            w, h = rects[i]
-            for s in shelves:
-                if h <= s[1] and s[2] + w + 1 <= W + 1:
-                    pos[i] = (s[2], s[0])
-                    s[2] += w + 1
-                    break
+def _skyline(rects, order, W, limit):
+    """왼쪽 아래부터 채우기 (윤곽선 — (x, y, 폭) 들): 폭 W 에 다 넣었을 때의 높이와 자리. limit 보다 높아지면 None"""
+    sky, pos, top = [(0, 0, W + 1)], [None] * len(rects), 0
+    for i in order:
+        w, h = rects[i][0] + 1, rects[i][1] + 1
+        best = None
+        for a in range(len(sky)):
+            x, y = sky[a][0], 0
+            if x + w > W + 1:
+                break
+            b, left = a, w
+            while left > 0:
+                y = max(y, sky[b][1])
+                left -= sky[b][2]
+                b += 1
+            if best is None or (y, x) < best[:2]:
+                best = (y, x, a)
+        if best is None or best[0] + h - 1 > limit:
+            return None
+        y, x, a = best
+        pos[i] = (x, y)
+        top = max(top, y + h - 1)
+        out, end = sky[:a] + [(x, y + h, w)], x + w
+        for (sx, sy, sw) in sky[a:]:
+            if sx + sw > end:
+                q = max(sx, end)
+                out.append((q, sy, sx + sw - q))
+        sky = []
+        for seg in out:
+            if sky and sky[-1][1] == seg[1]:
+                sky[-1] = (sky[-1][0], seg[1], sky[-1][2] + seg[2])
             else:
-                if w > W or top + h > H:
-                    ok = False
-                    break
-                shelves.append([top, h, w + 1])
-                pos[i] = (0, top)
-                top += h + 1
-        if ok:
-            return W, H, pos
-    raise SystemExit("그림 판에 들어가지 않음 (카드 %d)" % len(rects))
+                sky.append(seg)
+    return top, pos
+
+
+def _pack(rects):
+    """사각형들을 가장 작은 판에 (2026-12-30 — 전에는 2의 거듭제곱 판이라 넷 가운데 하나가 빈자리였음). 칸 사이는 한 칸 띔"""
+    order = sorted(range(len(rects)), key=lambda i: (-rects[i][1], -rects[i][0], i))
+    best = None
+    for W in WIDTHS:
+        if max(r[0] for r in rects) > W:
+            continue
+        got = _skyline(rects, order, W, 512 if best is None else min(512, best[0] * best[1] // W))
+        if got is None:
+            continue
+        H = max(16, (got[0] + 15) // 16 * 16)
+        if best is None or (W * H, abs(W - H)) < (best[0] * best[1], abs(best[0] - best[1])):
+            best = (W, H, got[1])
+    if best is None:
+        raise SystemExit("그림 판에 들어가지 않음 (카드 %d)" % len(rects))
+    return best
 
 
 def _bleed(strip):

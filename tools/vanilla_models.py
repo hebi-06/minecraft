@@ -10,10 +10,13 @@
 
 만드는 것 (src/main/resources — 손으로 고치지 않음):
 - assets/rpg/models/item/vmob/<모델>/<뼈>.json — 뼈의 상자 (텍스처 #0 = 그 모델의 첫 텍스처)
-- assets/rpg/models/item/vmob/<모델>/<뼈>_glow.json — 빛나는 칸 겹 (같은 상자 0.02 픽셀 부풀림 · light_emission 15 · _emissive 텍스처) — 빛나는 텍스처만
+- assets/rpg/models/item/vmob/<모델>/<뼈>_glow.json — 빛나는 칸 겹 (같은 상자 0.02 픽셀 부풀림 · light_emission 15 · _glow 텍스처) — 빛나는 텍스처만.
+  2026-12-30 면마다 빛나는 칸이 든 만큼만 잘라 얇은 판으로 (GlowSheet) — 아래 _glow.png 와 짝
 - assets/rpg/models/item/vmob/<모델>/<텍스처>/<뼈>[_glow].json — 텍스처가 여럿인 엔티티의 다른 텍스처 (parent + 텍스처만)
 - assets/rpg/items/vmob/... — 아이템 정의 (위 모델 하나씩)
-- assets/rpg/textures/item/vmob/<텍스처>.png (+ _emissive.png) — assets/mmorpg/textures/entity 의 것을 아이템 그림 모음 (atlas) 안으로 복사
+- assets/rpg/textures/item/vmob/<텍스처>.png — assets/mmorpg/textures/entity 의 것을 아이템 그림 모음 (atlas) 안으로 복사
+- assets/rpg/textures/item/vmob/<모델>_glow.png (다른 텍스처는 <모델>_<텍스처>_glow.png) — 빛나는 칸만 모은 작은 판. 전에는 _emissive 텍스처를 통째로 복사해서
+  아이템 그림 모음 (8192 × 4096 = 33.5 M 칸) 의 7.1 M 칸을 차지했는데 그 97% 가 빈 칸이었음 (무기 디자인이 늘며 모음이 넘칠 뻔함)
 - mmorpg/vanilla_models.json — 서버용 목록 (모델마다 뼈 → 모델 경로 · k · c0 · 빛 겹, 텍스처 경로 → 이름)
 
   python3 tools/vanilla_models.py           # 만들기
@@ -164,17 +167,15 @@ def fit(cubes):
     return k, c0
 
 
-def elements(cubes, k, c0, tw, th, glow_mask=None, inflate=0.0, light=0):
+def elements(cubes, k, c0, tw, th):
     su, sv = 16.0 / tw, 16.0 / th
     els = []
     for f, t, faces, rot in cubes:
-        mf = k * (f - inflate) + c0
-        mt = k * (t + inflate) + c0
+        mf = k * f + c0
+        mt = k * t + c0
         assert np.all(mf >= EXTENT_MIN - 1e-6) and np.all(mt <= EXTENT_MAX + 1e-6), (mf, mt)
         fs = {}
         for name, (u, v, w, h) in faces.items():
-            if glow_mask is not None and not glow_mask(u, v, w, h):
-                continue
             fs[name] = {"uv": [round(u * su, 5), round(v * sv, 5), round((u + w) * su, 5), round((v + h) * sv, 5)], "texture": "#0"}
         if not fs:
             continue
@@ -182,25 +183,8 @@ def elements(cubes, k, c0, tw, th, glow_mask=None, inflate=0.0, light=0):
         if rot is not None:
             axis, ang, piv = rot
             el["rotation"] = {"origin": [round(float(x), 4) for x in k * piv + c0], "axis": axis, "angle": ang, "rescale": False}
-        if light:
-            el["light_emission"] = light
         els.append(el)
     return els
-
-
-def glow_checker(img, tw, th):
-    """면 사각형 안에 빛나는 픽셀 (알파 > 0) 이 있는지 — _emissive 텍스처"""
-    a = np.array(img.convert("RGBA"))[:, :, 3]
-    H, W = a.shape
-    sx, sy = W / tw, H / th
-
-    def has(u, v, w, h):
-        x0, x1 = sorted((u * sx, (u + w) * sx))
-        y0, y1 = sorted((v * sy, (v + h) * sy))
-        x0, y0 = max(0, int(math.floor(x0))), max(0, int(math.floor(y0)))
-        x1, y1 = min(W, int(math.ceil(x1))), min(H, int(math.ceil(y1)))
-        return x1 > x0 and y1 > y0 and bool((a[y0:y1, x0:x1] > 0).any())
-    return has
 
 
 def glow_area(img, tw, th):
@@ -216,6 +200,116 @@ def glow_area(img, tw, th):
         x1, y1 = min(W, int(math.ceil(x1))), min(H, int(math.ceil(y1)))
         return 0 if x1 <= x0 or y1 <= y0 else int(a[y0:y1, x0:x1].sum() / (sx * sy))
     return area
+
+
+class GlowSheet:
+    """한 모델의 빛나는 칸만 모은 판: 면 사각형마다 빛나는 칸의 테두리만큼 잘라 (모든 텍스처의 합집합 — 다른 텍스처도 같은 UV 를 씀) 빈틈없이 다시 놓음"""
+
+    def __init__(self, imgs, tw, th):
+        self.imgs = {t: np.array(im.convert("RGBA")) for t, im in imgs.items()}
+        shapes = {a.shape for a in self.imgs.values()}
+        assert len(shapes) == 1, shapes
+        self.H, self.W = next(iter(shapes))[:2]
+        self.sx, self.sy = self.W / tw, self.H / th
+        self.lit = np.any([a[:, :, 3] > 0 for a in self.imgs.values()], axis=0)
+        self.tiles = {}  # 픽셀 사각형 → 판 위 자리 (pack 뒤)
+
+    def cut(self, u, v, w, h):
+        """면 UV → (가로 비율 구간, 세로 비율 구간, 픽셀 사각형) 또는 None (빛나는 칸 없음)"""
+        if abs(w) < 1e-9 or abs(h) < 1e-9:
+            return None
+        x0, x1 = sorted((u * self.sx, (u + w) * self.sx))
+        y0, y1 = sorted((v * self.sy, (v + h) * self.sy))
+        a, b = max(0, int(math.floor(x0 + 1e-6))), max(0, int(math.floor(y0 + 1e-6)))
+        c, d = min(self.W, int(math.ceil(x1 - 1e-6))), min(self.H, int(math.ceil(y1 - 1e-6)))
+        if c <= a or d <= b:
+            return None
+        ys, xs = np.nonzero(self.lit[b:d, a:c])
+        if len(ys) == 0:
+            return None
+        px = (a + int(xs.min()), b + int(ys.min()), a + int(xs.max()) + 1, b + int(ys.max()) + 1)
+        s = sorted((min(1.0, max(0.0, (q / self.sx - u) / w)) for q in (px[0], px[2])))
+        t = sorted((min(1.0, max(0.0, (q / self.sy - v) / h)) for q in (px[1], px[3])))
+        self.tiles.setdefault(px, None)
+        return s, t, px
+
+    def pack(self):
+        order = sorted(self.tiles, key=lambda p: (p[1] - p[3], p[0] - p[2], p))
+        best = None
+        for W in (16, 32, 48, 64, 96, 128, 192, 256, 384, 512):
+            pos, x, y, row = {}, 0, 0, 0
+            for p in order:
+                w, h = p[2] - p[0], p[3] - p[1]
+                if w > W:
+                    pos = None
+                    break
+                if x + w > W:
+                    x, y, row = 0, y + row + 1, 0
+                pos[p] = (x, y)
+                x += w + 1
+                row = max(row, h)
+            if pos is None:
+                continue
+            H = (y + row + 15) // 16 * 16
+            if best is None or (W * H, abs(W - H)) < (best[0] * best[1], abs(best[0] - best[1])):
+                best = (W, H, pos)
+        self.w, self.h, self.tiles = best
+
+    def image(self, t):
+        out = np.zeros((self.h, self.w, 4), np.uint8)
+        for (a, b, c, d), (x, y) in self.tiles.items():
+            out[y:y + d - b, x:x + c - a] = self.imgs[t][b:d, a:c]
+        out[out[:, :, 3] == 0] = 0
+        return Image.fromarray(out, "RGBA")
+
+    def uv(self, u, v, w, h, s, t, px):
+        """잘린 면의 자바 UV (0 ~ 16)"""
+        x, y = self.tiles[px]
+        q = [(x + (u + s[i] * w) * self.sx - px[0]) * 16.0 / self.w for i in (0, 1)]
+        r = [(y + (v + t[i] * h) * self.sy - px[1]) * 16.0 / self.h for i in (0, 1)]
+        return [round(q[0], 5), round(r[0], 5), round(q[1], 5), round(r[1], 5)]
+
+
+def glow_cuts(cubes, sheet):
+    """상자마다 빛나는 면 [(상자 번호, 면 이름, UV, 자른 것)]"""
+    out = []
+    for i, (_, _, faces, _) in enumerate(cubes):
+        for name, (u, v, w, h) in faces.items():
+            c = sheet.cut(u, v, w, h)
+            if c is not None:
+                out.append((i, name, (u, v, w, h), c))
+    return out
+
+
+def glow_elements(cubes, cuts, k, c0, sheet, inflate, light):
+    """빛나는 면마다 잘린 만큼의 얇은 판 (면의 가로 · 세로가 가는 쪽은 자바 FaceBakery — tools/weapon_laevateinn.face_points 와 같음)"""
+    els = []
+    for i, name, rect, (s, t, px) in cuts:
+        f, to, _, rot = cubes[i]
+        lo, hi = k * (f - inflate) + c0, k * (to + inflate) + c0
+        a, b = lo.copy(), hi.copy()
+        d = hi - lo
+        if name in ("north", "south", "up", "down"):  # 가로 = x
+            a[0], b[0] = (hi[0] - s[1] * d[0], hi[0] - s[0] * d[0]) if name == "north" else (lo[0] + s[0] * d[0], lo[0] + s[1] * d[0])
+        else:  # 가로 = z
+            a[2], b[2] = (hi[2] - s[1] * d[2], hi[2] - s[0] * d[2]) if name == "east" else (lo[2] + s[0] * d[2], lo[2] + s[1] * d[2])
+        if name == "up":
+            a[2], b[2] = lo[2] + t[0] * d[2], lo[2] + t[1] * d[2]
+        elif name == "down":
+            a[2], b[2] = hi[2] - t[1] * d[2], hi[2] - t[0] * d[2]
+        else:
+            a[1], b[1] = hi[1] - t[1] * d[1], hi[1] - t[0] * d[1]
+        axis, top = {"west": (0, False), "east": (0, True), "down": (1, False), "up": (1, True), "north": (2, False), "south": (2, True)}[name]
+        a[axis] = b[axis] = hi[axis] if top else lo[axis]
+        assert np.all(a >= EXTENT_MIN - 1e-6) and np.all(b <= EXTENT_MAX + 1e-6), (a, b)
+        el = {"from": [round(float(x), 4) for x in a], "to": [round(float(x), 4) for x in b],
+              "faces": {name: {"uv": sheet.uv(*rect, s, t, px), "texture": "#0"}}}
+        if rot is not None:
+            ax, ang, piv = rot
+            el["rotation"] = {"origin": [round(float(x), 4) for x in k * piv + c0], "axis": ax, "angle": ang, "rescale": False}
+        el["light_emission"] = light
+        els.append(el)
+    return els
 
 
 def write_json(path, obj):
@@ -254,9 +348,8 @@ def main():
                 shutil.rmtree(d)
 
     manifest = {"models": {}, "textures": {}}
-    n_models = n_bones = n_glow = n_cubes = 0
+    n_models = n_bones = n_glow = n_cubes = glow_px = 0
     used_tex = set()
-    skip_glow = set()
     for gid, geo in sorted(models.items()):
         texs = tex_of.get(gid)
         if not texs:
@@ -270,14 +363,14 @@ def main():
         # 2026-12-26 vanilla_glow_base (pc_bosses vglow_base — 이미르): 다른 텍스처 (균열 셋) 도 기본 텍스처의 빛 겹을 씀 — 아이템 그림 모음 (8192 × 4096) 에
         # 상태마다 빛 텍스처를 넣지 않음 (모드 클라이언트는 상태 빛 텍스처를 그대로 씀)
         glow_base = bool(desc.get("vanilla_glow_base"))
-        if glow_base:
-            skip_glow.update(texs[1:])
         for t in texs:
             if glow_base and t != texs[0]:
                 continue
             gp = os.path.join(TEX_SRC, t + "_emissive.png")
             if t in emissive and os.path.exists(gp):
                 glow_imgs[t] = Image.open(gp)
+        sheet = GlowSheet(glow_imgs, tw, th) if glow_imgs else None
+        glow_jobs = []
         fold = dict(desc.get("vanilla_fold") or {})
         by_name = {b["name"]: b for b in geo["bones"]}
         kids = {}
@@ -316,18 +409,11 @@ def main():
                 tot = max(sum(ar(u, v, w, h) for _, _, faces, _ in cubes for (u, v, w, h) in faces.values()) for ar in areas)
                 small = tot < gmin
             if glow_imgs and not small:
-                masks = [glow_checker(img, tw, th) for img in glow_imgs.values()]
-                gels = elements(cubes, k, c0, tw, th, glow_mask=lambda u, v, w, h: any(m(u, v, w, h) for m in masks),
-                                inflate=GLOW_INFLATE / max(k, 1e-6), light=15)
-                if gels:
+                cuts = glow_cuts(cubes, sheet)
+                if cuts:
                     glow = True
                     n_glow += 1
-                    if not args.check:
-                        gt = base_tex if base_tex in glow_imgs else next(iter(glow_imgs))
-                        write_json(os.path.join(OUT_MODELS, rel + "_glow.json"),
-                                   {"textures": {"0": f"rpg:item/vmob/{tex_slug(gt)}_emissive", "particle": f"rpg:item/vmob/{tex_slug(gt)}_emissive"},
-                                    "elements": gels})
-                        item_def(os.path.join(OUT_ITEMS, rel + "_glow.json"), f"rpg:item/vmob/{rel}_glow")
+                    glow_jobs.append((bn, cubes, cuts, k, c0))
             # 다른 텍스처
             if not args.check:
                 for t in texs[1:]:
@@ -335,13 +421,30 @@ def main():
                     write_json(os.path.join(OUT_MODELS, f"{mp}/{ts}/{bn}.json"),
                                {"parent": f"rpg:item/vmob/{rel}", "textures": {"0": f"rpg:item/vmob/{ts}", "particle": f"rpg:item/vmob/{ts}"}})
                     item_def(os.path.join(OUT_ITEMS, f"{mp}/{ts}/{bn}.json"), f"rpg:item/vmob/{mp}/{ts}/{bn}")
-                    if glow:
-                        g = f"rpg:item/vmob/{ts}_emissive" if t in glow_imgs else f"rpg:item/vmob/{tex_slug(base_tex)}_emissive"
-                        write_json(os.path.join(OUT_MODELS, f"{mp}/{ts}/{bn}_glow.json"),
-                                   {"parent": f"rpg:item/vmob/{rel}_glow", "textures": {"0": g, "particle": g}})
-                        item_def(os.path.join(OUT_ITEMS, f"{mp}/{ts}/{bn}_glow.json"), f"rpg:item/vmob/{mp}/{ts}/{bn}_glow")
             bones_out[b["name"]] = {"model": bn, "k": round(k, 6), "c0": [round(float(x), 5) for x in c0], "glow": glow}
             n_bones += 1
+        if glow_jobs:
+            sheet.pack()
+            first = texs[0] if texs[0] in glow_imgs else next(iter(glow_imgs))
+
+            def glow_name(t):
+                return f"{mp}_glow" if t == first else f"{mp}_{tex_slug(t)}_glow"
+            glow_px += sheet.w * sheet.h * len(glow_imgs)
+            if not args.check:
+                os.makedirs(OUT_TEX, exist_ok=True)
+                for t in glow_imgs:
+                    sheet.image(t).save(os.path.join(OUT_TEX, glow_name(t) + ".png"), optimize=True)
+                for bn, cubes, cuts, k, c0 in glow_jobs:
+                    g = f"rpg:item/vmob/{glow_name(first)}"
+                    write_json(os.path.join(OUT_MODELS, f"{mp}/{bn}_glow.json"),
+                               {"textures": {"0": g, "particle": g}, "elements": glow_elements(cubes, cuts, k, c0, sheet, GLOW_INFLATE / max(k, 1e-6), 15)})
+                    item_def(os.path.join(OUT_ITEMS, f"{mp}/{bn}_glow.json"), f"rpg:item/vmob/{mp}/{bn}_glow")
+                    for t in texs[1:]:
+                        ts = tex_slug(t)
+                        g = f"rpg:item/vmob/{glow_name(t if t in glow_imgs else first)}"
+                        write_json(os.path.join(OUT_MODELS, f"{mp}/{ts}/{bn}_glow.json"),
+                                   {"parent": f"rpg:item/vmob/{mp}/{bn}_glow", "textures": {"0": g, "particle": g}})
+                        item_def(os.path.join(OUT_ITEMS, f"{mp}/{ts}/{bn}_glow.json"), f"rpg:item/vmob/{mp}/{ts}/{bn}_glow")
         for t in texs:
             used_tex.add(t)
         manifest["models"][gid] = {"path": mp, "textures": [tex_slug(t) for t in texs], "bones": bones_out, **({"fold": fold} if fold else {})}
@@ -355,13 +458,10 @@ def main():
         src = os.path.join(TEX_SRC, t + ".png")
         os.makedirs(OUT_TEX, exist_ok=True)
         shutil.copy(src, os.path.join(OUT_TEX, ts + ".png"))
-        gp = os.path.join(TEX_SRC, t + "_emissive.png")
-        if t in emissive and os.path.exists(gp) and t not in skip_glow:
-            shutil.copy(gp, os.path.join(OUT_TEX, ts + "_emissive.png"))
 
     if not args.check:
         write_json(OUT_MANIFEST, manifest)
-    print(f"models {n_models}, bones {n_bones} (glow {n_glow}), cubes {n_cubes}, textures {len(used_tex)}")
+    print(f"models {n_models}, bones {n_bones} (glow {n_glow}), cubes {n_cubes}, textures {len(used_tex)}, glow sheets {glow_px / 1e6:.2f} Mpx")
 
 
 if __name__ == "__main__":

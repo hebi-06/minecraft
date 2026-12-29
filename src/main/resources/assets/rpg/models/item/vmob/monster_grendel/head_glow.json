@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/monsters_grendel_emissive","particle":"rpg:item/vmob/monsters_grendel_emissive"},"elements":[{"from":[4.48,3.98,4.48],"to":[11.52,11.02,11.52],"faces":{"north":{"uv":[9.375,1.75,10.25,3.5],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/monster_grendel_glow","particle":"rpg:item/vmob/monster_grendel_glow"},"elements":[{"from":[5.4857,6.9971,4.48],"to":[10.5143,8.0029,4.48],"faces":{"north":{"uv":[0.0,0.0,5.0,1.0],"texture":"#0"}},"light_emission":15}]}

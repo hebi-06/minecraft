@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/monsters_boar_emissive","particle":"rpg:item/vmob/monsters_boar_emissive"},"elements":[{"from":[3.98,4.48,5.98],"to":[12.02,11.52,13.02],"faces":{"north":{"uv":[11.125,1.75,12.125,3.5],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/monster_boar_glow","particle":"rpg:item/vmob/monster_boar_glow"},"elements":[{"from":[4.985,9.5086,5.98],"to":[11.015,10.5143,5.98],"faces":{"north":{"uv":[0.0,0.0,6.0,1.0],"texture":"#0"}},"light_emission":15}]}

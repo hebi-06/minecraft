@@ -157,7 +157,7 @@ public final class RpgCosmeticTests {
                 h.assertTrue(m.get("display") instanceof Map<?, ?> disp && disp.containsKey("firstperson_righthand") && disp.containsKey("thirdperson_righthand"), "hand pose " + design);
             }
         }
-        h.assertTrue(own.containsAll(List.of("laevateinn", "abyss")), "own designs " + own);
+        h.assertTrue(own.containsAll(List.of("laevateinn", "abyss", "worldtree", "starsteel", "rune", "gold")), "own designs " + own);
         h.succeed();
     }
 
@@ -333,6 +333,57 @@ public final class RpgCosmeticTests {
         }
         h.assertTrue(files > 1000, "item textures read " + files);
         h.assertTrue(bad.isEmpty(), "accidental self marks (python3 tools/self_mark_guard.py): " + bad);
+        h.succeed();
+    }
+
+    /**
+     * 2026-12-30 모드 없는 클라이언트의 아이템 그림 모음 (items 판) 이 8192 × 4096 안에 남는지. 넘치면 판이 두 배 (그림 메모리 134 → 268 MB) 가 됨.
+     * 우리 그림 (움직이는 그림은 한 장) + 내 화면 사본 (SelfRig — 손 모델 · 장식) + 바닐라 아이템 그림 (약 0.4 M 칸). 실패하면: 안 쓰는 그림 · 빈자리가 큰 그림부터 (tools/vanilla_models.py 의
+     * GlowSheet 처럼 쓰는 칸만 모으기)
+     */
+    @GameTest(environment = ENV, maxTicks = 20)
+    public void itemAtlasRoom(GameTestHelper h) {
+        long texels = 400_000;
+        int files = 0;
+        var mod = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(mmorpg.fabric.Mmorpg.MOD_ID).orElseThrow();
+        for (java.nio.file.Path root : mod.getRootPaths()) {
+            java.nio.file.Path dir = root.resolve("assets/rpg/textures/item");
+            if (!java.nio.file.Files.isDirectory(dir)) continue;
+            List<java.nio.file.Path> pngs;
+            try (java.util.stream.Stream<java.nio.file.Path> st = java.nio.file.Files.walk(dir)) {
+                pngs = st.filter(x -> x.toString().endsWith(".png")).toList();
+            } catch (java.io.IOException e) {
+                h.assertTrue(false, "list " + dir + ": " + e);
+                return;
+            }
+            for (java.nio.file.Path p : pngs) {
+                long area;
+                try (java.io.DataInputStream in = new java.io.DataInputStream(java.nio.file.Files.newInputStream(p))) {
+                    in.skipNBytes(16);  // PNG 머리 8 + IHDR 길이 · 이름 8
+                    int w = in.readInt(), hh = in.readInt();
+                    java.nio.file.Path meta = p.resolveSibling(p.getFileName() + ".mcmeta");
+                    if (java.nio.file.Files.exists(meta)) {  // 움직이는 그림: 한 장만 판에 들어감
+                        Map<String, Object> m = Json.parseObject(java.nio.file.Files.readString(meta));
+                        if (m.get("animation") instanceof Map<?, ?> a) {
+                            int fw = a.get("width") instanceof Number n ? n.intValue() : 0, fh = a.get("height") instanceof Number n ? n.intValue() : 0;
+                            if (fw == 0 && fh == 0) fw = fh = Math.min(w, hh);
+                            w = fw == 0 ? w : fw;
+                            hh = fh == 0 ? hh : fh;
+                        }
+                    }
+                    area = (long) w * hh;
+                } catch (java.io.IOException e) {
+                    h.assertTrue(false, "read " + p + ": " + e);
+                    return;
+                }
+                files++;
+                String rel = dir.relativize(p).toString().replace('\\', '/');
+                texels += rel.startsWith("model/") || rel.startsWith("vcos/") ? 2 * area : area;
+            }
+        }
+        long room = 8192L * 4096L;
+        h.assertTrue(files > 1000, "item textures " + files);
+        h.assertTrue(texels < room * 92 / 100, "item atlas " + texels / 1000 + "k of " + room / 1000 + "k texels (" + files + " textures) — 8192 × 8192 로 커짐");
         h.succeed();
     }
 

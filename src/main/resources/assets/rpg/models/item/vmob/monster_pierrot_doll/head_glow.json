@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/allies_pierrot_doll_emissive","particle":"rpg:item/vmob/allies_pierrot_doll_emissive"},"elements":[{"from":[4.48,3.48,4.88],"to":[11.52,10.52,11.92],"faces":{"north":{"uv":[2.375,1.75,3.25,3.5],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/monster_pierrot_doll_glow","particle":"rpg:item/vmob/monster_pierrot_doll_glow"},"elements":[{"from":[5.4857,7.5029,4.88],"to":[10.5143,8.5086,4.88],"faces":{"north":{"uv":[13.5,13.5,16.0,14.0],"texture":"#0"}},"light_emission":15}]}
