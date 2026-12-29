@@ -498,8 +498,11 @@ public final class TowerRun {
         TowerSystem.boardDirty();
     }
 
-    /** 빛기둥 반지름 — 속이 빈 원통 (들어선 사람 눈앞에 빛 알갱이가 겹쳐 화면을 덮지 않게) · 들어섬 판정은 그 안쪽 */
-    static final double TUBE = 1.5, STEP_IN = 1.2;
+    /**
+     * 빛기둥 반지름 — 속이 빈 두 겹 나선 (가운데에 선 사람의 눈에서 2.6칸 밖 — 1.5칸이면 빛 알갱이 하나가 화면에 손톱만 하게 보였음 · 2026-12-29 영상) ·
+     * 들어섬 판정은 그 안쪽
+     */
+    static final double TUBE = 2.6, STEP_IN = 1.8;
 
     static void cleared(Run r, ServerPlayer sp, ServerLevel level, long now) {
         Vec3 mid = TowerArena.mid(r.slot);

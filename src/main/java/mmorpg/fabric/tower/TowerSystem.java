@@ -413,8 +413,9 @@ public final class TowerSystem {
                 Display.BillboardConstraints.CENTER, false);
         if (gateText != null) GATE.add(gateText);
         // 게시판 글자: 판 앞 (북쪽 — 광장 쪽) 을 보게
-        boardText = FxDisplays.text(lv, b.add(0, 1.45, -0.13), Component.empty(),
-                FxDisplays.of(Vec3.ZERO, new Quaternionf().rotateY((float) Math.PI), 0.42), Integer.MAX_VALUE / 4, 0x00000000, Display.BillboardConstraints.FIXED, false);
+        // 글자는 아래 끝이 자리 — 판 (1.35 ~ 3.95) 가운데쯤을 채우게 (0.42 면 판의 1/3 만 채웠음 · 2026-12-29 영상)
+        boardText = FxDisplays.text(lv, b.add(0, 1.75, -0.13), Component.empty(),
+                FxDisplays.of(Vec3.ZERO, new Quaternionf().rotateY((float) Math.PI), 0.8), Integer.MAX_VALUE / 4, 0x00000000, Display.BillboardConstraints.FIXED, false);
         if (boardText != null) {
             boardText.setLineWidth(360);
             GATE.add(boardText);
