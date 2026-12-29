@@ -2659,8 +2659,10 @@ final class VanillaProbe {
             runeBarFilm(p, step);
             return;
         }
-        if (which.equals("skins") || which.equals("skins_fp")) {
-            jobSkinFilm(p, step, which.equals("skins_fp"));
+        if (which.startsWith("skins")) { // skins · skins_fp (14 모두) · skins_<종류> · skins_fp_<종류> (그 종류만 — 맨 앞은 스킨 없는 레바테인)
+            boolean fp = which.startsWith("skins_fp");
+            String type = which.substring(fp ? 8 : 5);
+            jobSkinFilm(p, step, fp, type.isEmpty() ? null : type.substring(1), which);
             return;
         }
         if (which.equals("tutorial_path")) {
@@ -2878,7 +2880,7 @@ final class VanillaProbe {
      * 2026-12-29 2차 직업 무기 스킨 14 (skin_&lt;직업&gt;): 3인칭 (scene:skins — 사진기는 그대로 · 사람이 한 바퀴 돎) · 1인칭 (scene:skins_fp — 들고 있다가 평타 한 번, 끝에 꾸미기 창
      * 무기 칸 두 쪽). 사진기는 영상을 찍는 동안 카메라 명령을 받지 않아 둘로 나눔
      */
-    private static void jobSkinFilm(ServerPlayer p, int step, boolean fp) {
+    private static void jobSkinFilm(ServerPlayer p, int step, boolean fp, String type, String which) {
         ServerLevel level = p.level();
         MinecraftServer server = level.getServer();
         run(server, "tick rate 20");
@@ -2890,11 +2892,12 @@ final class VanillaProbe {
         run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 4");
         mmorpg.fabric.RpgHealth.healFull(p);
         List<mmorpg.fabric.cosmetic.CosmeticDefs.Def> skins = new ArrayList<>();
-        for (var d : mmorpg.fabric.cosmetic.CosmeticDefs.of("weapon", null)) if (d.id().startsWith("skin_")) skins.add(d);
-        check("skins: 14 job weapon skins", skins.size() == 14);
-        String name = fp ? "vanilla_scene_skins_fp" : "vanilla_scene_skins";
-        int per = fp ? SKIN_FP : SKIN_TURN;
-        int page = fp ? 70 : 0;
+        if (type != null) skins.add(null); // 스킨 없는 무기
+        for (var d : mmorpg.fabric.cosmetic.CosmeticDefs.of("weapon", type)) if (d.id().startsWith("skin_")) skins.add(d);
+        check("skins: job weapon skins " + skins.size(), type == null ? skins.size() == 14 : skins.size() >= 2);
+        String name = "vanilla_scene_" + which;
+        int per = type != null ? 46 : fp ? SKIN_FP : SKIN_TURN;
+        int page = fp && type == null ? 70 : 0;
         int frames = per * skins.size() + page;
         List<net.minecraft.world.entity.LivingEntity> foes = new ArrayList<>();
         if (fp) {
@@ -2920,7 +2923,12 @@ final class VanillaProbe {
         }
         java.util.function.IntConsumer wear = i -> {
             var d = skins.get(i);
-            Item it = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg(d.weapon() + "_laevateinn_l40"));
+            Item it = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg((d == null ? type : d.weapon()) + "_laevateinn_l40"));
+            if (d == null) {
+                mmorpg.fabric.cosmetic.Cosmetics.clear(p, "weapon", null);
+                equipHeld(p, new ItemStack(it));
+                return;
+            }
             mmorpg.fabric.cosmetic.Cosmetics.give(p, d.id());
             String why = mmorpg.fabric.cosmetic.Cosmetics.equip(p, d.id());
             equipHeld(p, new ItemStack(it));
@@ -2936,6 +2944,7 @@ final class VanillaProbe {
             int marked = 0;
             if (r instanceof net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket c) for (ItemStack s : c.items()) if (!s.isEmpty() && VanillaCosmetics.skinned(s)) marked++;
             check("skins: whole inventory packet carries the skin mark on one weapon (" + marked + ")", marked == 1);
+            if (type != null && "dagger".equals(type)) check("skins: dagger hold arm shown", FpArms.holdsDagger(p));
         });
         Tasks.later(f0 - 4, () -> {
             if (p.isRemoved()) return;
@@ -2949,10 +2958,12 @@ final class VanillaProbe {
             Tasks.later(at + 9, () -> p.inventoryMenu.sendAllDataToRemote()); // 스탯이 바뀐 때처럼 가방 전체를 다시 (번쩍이지 않는지)
             Tasks.later(at + 19, () -> p.inventoryMenu.sendAllDataToRemote());
             if (fp) {
-                Tasks.later(at + 11, () -> {
-                    var e = nearest(p.position(), foes);
-                    if (!p.isRemoved() && e != null) p.attack(e);
-                });
+                for (int hit : type != null ? new int[] {14, 29} : new int[] {11}) {
+                    Tasks.later(at + hit, () -> {
+                        var e = nearest(p.position(), foes);
+                        if (!p.isRemoved() && e != null) p.attack(e);
+                    });
+                }
             } else {
                 for (int q = 0; q < per; q++) {
                     float yaw = 360F * q / per;
@@ -2962,7 +2973,7 @@ final class VanillaProbe {
                 }
             }
         }
-        if (fp) {
+        if (page > 0) {
             int at = f0 + per * skins.size() + 4;
             Tasks.later(at, () -> {
                 mmorpg.fabric.job.JobSystem.setJob(p, "warlock");

@@ -23,17 +23,17 @@ public final class ReverseGrip {
     }
 
     /** 뒤로 잡은 무기 끝의 각 (도 — 팔을 내린 채 앞에서 위로, 앞으로 잡으면 30): 뒤로 잡은 채 하는 동작의 "tilt" */
-    public static final float TILT = 130F;
+    public static final float TILT = 160F;
     /** 3인칭 손잡이 · 돌리는 축 (오른팔 공간 — 왼팔은 x 를 뒤집음) */
     public static final Vector3f GRIP = new Vector3f(-0.0625F, 0.5625F, 0.0F);
-    public static final Vector3f AXIS = new Vector3f(0.0F, -0.98481F, -0.17365F);
+    public static final Vector3f AXIS = new Vector3f(0.0F, -0.99619F, 0.08716F);
     /** 1인칭 손잡이 (손 자리 기준 — 화면 공간 칸 · 오른손): 쉴 때 (뒤로) · 앞으로 세워 든 자세 */
-    public static final Vector3f FP_GRIP = new Vector3f(0.32F, 0.34F, -0.42F);
+    public static final Vector3f FP_GRIP = new Vector3f(0.27F, 0.32F, -0.44F);
     public static final Vector3f FP_GRIP_FORWARD = new Vector3f(0.14335F, -0.00216F, -0.40516F);
     /** 1인칭: 앞으로 세워 든 자세의 손잡이 − 쉴 때의 손잡이 */
     public static final Vector3f FP_SHIFT = new Vector3f(FP_GRIP_FORWARD).sub(FP_GRIP);
     /** 1인칭: 쉬는 자세 (뒤로) → 앞으로 세워 든 자세 (오른손) */
-    public static final Quaternionf FP_C = new Quaternionf(-0.17997F, 0.07455F, -0.97018F, 0.14426F).normalize();
+    public static final Quaternionf FP_C = new Quaternionf(-0.14813F, 0.16848F, -0.94251F, 0.24766F).normalize();
 
     /** 3인칭: 무게 u (0 = 뒤로 · 1 = 앞으로) 만큼 고쳐 잡는 회전 — 오른팔은 날이 몸 바깥 (오른쪽) 으로 돌아 나가고 왼팔은 거울 */
     public static Quaternionf turn(boolean right, float u, Quaternionf out) {

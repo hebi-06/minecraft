@@ -24,9 +24,9 @@ public final class WeaponFxData {
             10.0F, 0.313F, 0.15F, -0.8F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0x53FFBC});
     private static final Spec BOW_TRANSCEND_LV0 = new Spec("bow_transcend_lv0", 1.14362F, -0.34003F, -1.95433F, -0.06278F, 0.61859F, -0.00825F,
             10.0F, 0.45F, 0.15F, 0.8F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0xA0C1FF});
-    private static final Spec DAGGER_HERO_LV0 = new Spec("dagger_hero_lv0", 0.73919F, -0.63261F, -1.34458F, -0.0625F, 0.19143F, 0.35895F,
+    private static final Spec DAGGER_HERO_LV0 = new Spec("dagger_hero_lv0", 0.60149F, -0.57256F, -1.4348F, -0.0625F, 0.42062F, 0.49639F,
             10.0F, 0.156F, 0.15F, 0.4F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0xB97AFF});
-    private static final Spec DAGGER_TRANSCEND_LV0 = new Spec("dagger_transcend_lv0", 0.70307F, -0.7487F, -1.38656F, -0.0625F, -0.16051F, 0.67876F,
+    private static final Spec DAGGER_TRANSCEND_LV0 = new Spec("dagger_transcend_lv0", 0.54204F, -0.66949F, -1.49491F, -0.0625F, 0.27574F, 0.94933F,
             10.0F, 0.375F, 0.15F, 0.4F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0xFFCC59});
     private static final Spec GREATSWORD_SKIN_ABYSS = new Spec("greatsword_skin_abyss", 0.72335F, 0.37279F, -1.60019F, -0.0625F, 0.81613F, -1.43839F,
             10.0F, 0.42F, 0.15F, 0.7F, 1.0F, 0.9F, 0.05F, "generic_0", new float[] {}, new int[] {0x9E8FFF});

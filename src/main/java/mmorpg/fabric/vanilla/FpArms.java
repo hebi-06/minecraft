@@ -134,9 +134,11 @@ public final class FpArms {
     static final String REST_NAME = "_rest";
     /**
      * 팔꿈치 쪽 끝 (카메라 공간 — 화면 오른쪽 아래 귀퉁이 밖, 깊이 0.9): 쥔 팔은 손바닥에서 이쪽으로 뻗음. 처음 (CI 50992096913) 은 바닐라 어깨
-     * (0.49, −0.83, −0.53) 로 뻗어 팔이 눈앞을 지나 통나무처럼 크게 보였음 — 바닐라 맨팔처럼 아래에서 거의 곧게 올라오도록 더 멀고 오른쪽으로
+     * (0.49, −0.83, −0.53) 로 뻗어 팔이 눈앞을 지나 통나무처럼 크게 보였음 — 바닐라 맨팔처럼 아래에서 거의 곧게 올라오도록 더 멀고 오른쪽으로.
+     * 2026-12-29 (0.95, −0.76, −0.90) → 더 오른쪽 (사용자 "저거 단검 너무 팔 뒷꿈치로 가있다"): 팔이 바로 아래에서 올라오면 아래로 내려온 날이 팔뚝에 겹쳐 손이 아니라
+     * 팔꿈치 쪽에 달린 것처럼 보였음 → 오른쪽 아래에서 비스듬히 올라와 날과 거의 직각으로 쥠
      */
-    static final Vector3f ANCHOR = new Vector3f(0.95F, -0.76F, -0.90F);
+    static final Vector3f ANCHOR = new Vector3f(1.30F, -0.73F, -0.86F);
     /**
      * 팔꿈치 쪽 끝이 손을 따라가는 몫 (옆 · 앞뒤 — 높이는 그대로 두어 늘 화면 밖): 0 이면 베기 때 손이 왼쪽으로 가며 팔이 화면을 가로질러 길게 늘어났음
      * (CI 50997176887) — 팔 전체가 함께 휘둘러지게
@@ -168,6 +170,8 @@ public final class FpArms {
         Vector3f d = new Vector3f(grip).sub(anchor);
         float len = d.length();
         d.div(len);
+        // 2026-12-29 손이 앞으로 뻗는 동작 (찌르기 · 질주 · 던지기) 에서 팔꿈치 쪽 잘린 끝이 오른쪽 아래에 보이면 화면 밖까지 더 늘임
+        for (int i = 0; i < 60 && endShown(grip, d, len); i++) len += 0.05F;
         Quaternionf r = new Quaternionf().rotationTo(axis, d).mul(qv);
         if (r.w < 0) r.set(-r.x, -r.y, -r.z, -r.w);
         float sy = Math.max(HOLD_THICK, len / PALM_TO_TOP * 1.04F);
@@ -179,6 +183,18 @@ public final class FpArms {
                 .append(f4(r.x)).append(',').append(f4(r.y)).append(',').append(f4(r.z)).append(',').append(f4(r.w)).append("],\"scale\":[").append(f4(HOLD_THICK)).append(',')
                 .append(f4(sy)).append(',').append(f4(HOLD_THICK)).append("],\"right_rotation\":[0,0,1,0]}");
         return b.toString();
+    }
+
+    /** 1인칭 손 시야 (세로 70°) 의 위아래 반 · 옆 반 (21:9 화면까지) — 깊이 1 에서 */
+    private static final float VIEW_Y = 0.7002F, VIEW_X = 1.634F;
+    /** 팔 굵기의 반 (대각선 — 4 × 4 px) */
+    private static final float HOLD_HALF = 0.177F;
+
+    /** 손바닥에서 len 만큼 간 팔 끝 (팔꿈치 쪽) 이 화면 안에 걸리는지 */
+    static boolean endShown(Vector3f grip, Vector3f d, float len) {
+        float z = -(grip.z - d.z * len);
+        if (z <= 0.05F) return false;
+        return Math.abs(grip.x - d.x * len) - HOLD_HALF < z * VIEW_X && Math.abs(grip.y - d.y * len) - HOLD_HALF < z * VIEW_Y;
     }
 
     private static String f4(float v) {
