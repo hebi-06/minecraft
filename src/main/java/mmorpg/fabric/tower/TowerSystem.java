@@ -75,6 +75,8 @@ public final class TowerSystem {
     /** 탑 창을 여는 곳 (vanilla.VanillaMenu 가 끼움 — 없으면 채팅 요약) */
     public static java.util.function.BiConsumer<ServerPlayer, String> openWindow = (p, tab) -> mmorpg.fabric.vanilla.VanillaMenu.openTower(p, tab);
     private static boolean boardDirty = true;
+    /** 문 안 (가까이) 에 누가 서 있음 — 문 빛 알갱이를 쉼 */
+    private static boolean gateBusy;
     private static MinecraftServer server;
     public static int settles, delivered;
 
@@ -337,8 +339,8 @@ public final class TowerSystem {
             if (!near && !GATE.isEmpty()) dropGate();
         }
         if (GATE.isEmpty() || gateAt == null) return;
-        // 빛 · 도는 수정
-        if (now % 8 == 0) {
+        // 빛 · 도는 수정 (문 안에 누가 서 있으면 쉼 — 보라 알갱이가 눈앞을 덮지 않게)
+        if (now % 8 == 0 && !gateBusy) {
             lv.sendParticles(ParticleTypes.PORTAL, gateAt.x, gateAt.y + 2.0, gateAt.z, 10, 0.55, 1.2, 0.05, 0.25);
             lv.sendParticles(ParticleTypes.END_ROD, gateAt.x, gateAt.y + 5.2, gateAt.z, 1, 0.5, 0.3, 0.5, 0.01);
         }
@@ -352,8 +354,10 @@ public final class TowerSystem {
         }
         // 문으로 들어섬 → 탑 창
         if (now % 5 == 0) {
+            boolean busy = false;
             for (ServerPlayer p : lv.players()) {
                 double dx = Math.abs(p.getX() - gateAt.x), dz = Math.abs(p.getZ() - gateAt.z), dy = p.getY() - gateAt.y;
+                if (dx <= 1.8 && dz <= 1.8 && dy > -1 && dy < 3) busy = true;
                 boolean in = dx <= 1.1 && dz <= 0.9 && dy > -0.6 && dy < 2.5;
                 boolean away = dx > 3 || dz > 3;
                 if (in && !NEAR.contains(p.getUUID()) && !p.isSpectator() && !mmorpg.fabric.ui.Forms.isOpen(p)) {
@@ -363,6 +367,7 @@ public final class TowerSystem {
                     open(p);
                 } else if (away) NEAR.remove(p.getUUID());
             }
+            gateBusy = busy;
         }
     }
 

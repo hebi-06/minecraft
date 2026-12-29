@@ -144,6 +144,19 @@ public final class TowerRun {
         return out;
     }
 
+    /** 시험: 그 사람 도전의 수문장 (없으면 null) */
+    public static RpgMonster guard(ServerPlayer p) {
+        Run r = p == null ? null : RUNS.get(p.getUUID());
+        return r == null ? null : r.guard;
+    }
+
+    /** 수문장 크기 = 제 크기 × 배율 (넘으면 GUARD_SCALE_MAX — 분동 골렘 1.7 × 2.2 = 3.74 · 키 9칸) */
+    public static final double GUARD_SCALE_MAX = 4.0;
+
+    public static double guardScale(double own, double mult) {
+        return Math.max(own, Math.min(GUARD_SCALE_MAX, own * mult));
+    }
+
     // ------------------------------------------------------------ 들어가기
 
     /** 도전할 수 있는지 (안 되면 까닭) */
@@ -427,8 +440,9 @@ public final class TowerRun {
             m.setHealth(m.getMaxHealth());
         }
         if (scale > 1.001) {
+            // 몬스터 제 크기 (규칙 scale — 분동 골렘 1.7 …) 에 곱함 — 같은 종류 졸개보다 늘 크게 · 천장 (14칸) 아래로
             AttributeInstance sc = m.getAttribute(Attributes.SCALE);
-            if (sc != null) sc.setBaseValue(scale);
+            if (sc != null) sc.setBaseValue(guardScale(sc.getBaseValue(), scale));
         }
         ATK.put(m.getUUID(), r.spec.atkMult() * atkX);
         if (guard) GUARDS.put(m.getUUID(), true);
@@ -481,11 +495,19 @@ public final class TowerRun {
         TowerSystem.boardDirty();
     }
 
+    /** 빛기둥 반지름 — 속이 빈 원통 (들어선 사람 눈앞에 빛 알갱이가 겹쳐 화면을 덮지 않게) · 들어섬 판정은 그 안쪽 */
+    static final double TUBE = 1.5, STEP_IN = 1.2;
+
     static void cleared(Run r, ServerPlayer sp, ServerLevel level, long now) {
         Vec3 mid = TowerArena.mid(r.slot);
         Tower.Theme th = r.spec.themeOf();
-        if (now % 4 == 0) {
-            for (int h = 0; h < 6; h++) level.sendParticles(ParticleTypes.END_ROD, mid.x, mid.y + h * 2.0, mid.z, 3, 0.25, 0.9, 0.25, 0.01);
+        if (now % 3 == 0) {
+            double a0 = now * 0.23;
+            for (int i = 0; i < 8; i++) {
+                double a = a0 + i * Math.PI / 4;
+                double h = 0.2 + Math.floorMod(now * 7 + i * 23, 90) / 10.0;
+                level.sendParticles(ParticleTypes.END_ROD, mid.x + Math.cos(a) * TUBE, mid.y + h, mid.z + Math.sin(a) * TUBE, 0, 0, 1, 0, 0.07);
+            }
         }
         if (now % 30 == 0) RuneKit.novaRing(level, mid.add(0, 0.05, 0), 0.4, 2.2, th.glow(), th.core(), Opt.of("life", 0.8));
         if (now % 10 == 0) {
@@ -493,7 +515,7 @@ public final class TowerRun {
             level.sendParticles(ParticleTypes.WAX_OFF, ex.x, ex.y + 0.1, ex.z, 4, 0.8, 0.05, 0.2, 0.01);
         }
         if (now - r.phaseAt < 20) return;
-        if (Math.hypot(sp.getX() - mid.x, sp.getZ() - mid.z) <= 1.7) {
+        if (Math.hypot(sp.getX() - mid.x, sp.getZ() - mid.z) <= STEP_IN) {
             ascend(r, sp, level, now);
             return;
         }
@@ -513,8 +535,10 @@ public final class TowerRun {
         r.phase = Phase.ASCEND;
         r.phaseAt = now;
         dropShows(r);
-        sp.addEffect(new MobEffectInstance(MobEffects.LEVITATION, ASCEND, 2, false, false));
         Vec3 mid = TowerArena.mid(r.slot);
+        // 기둥 한가운데로 (둘레 빛이 고르게 감싸게)
+        sp.teleportTo(level, mid.x, sp.getY(), mid.z, java.util.Set.of(), sp.getYRot(), sp.getXRot(), false);
+        sp.addEffect(new MobEffectInstance(MobEffects.LEVITATION, ASCEND, 2, false, false));
         Tower.Theme th = r.spec.themeOf();
         RuneKit.novaRing(level, mid.add(0, 0.1, 0), 0.6, 5, th.glow(), th.core(), Opt.of("life", 0.6));
         SkillFx.playFor(sp, "block.beacon.power_select", 1.3, 0.8);
@@ -523,7 +547,14 @@ public final class TowerRun {
 
     static void ascending(Run r, ServerPlayer sp, ServerLevel level, long now) {
         Vec3 p = sp.position();
-        if (now % 2 == 0) level.sendParticles(ParticleTypes.END_ROD, p.x, p.y + 0.4, p.z, 6, 0.5, 0.3, 0.5, 0.06);
+        // 발 아래 둘레에서 아래로 흘러내리는 빛 (오르는 느낌 — 눈높이에는 안 생김)
+        if (now % 2 == 0) {
+            double a0 = now * 0.37;
+            for (int i = 0; i < 6; i++) {
+                double a = a0 + i * Math.PI / 3;
+                level.sendParticles(ParticleTypes.END_ROD, p.x + Math.cos(a) * 1.7, p.y - 0.3, p.z + Math.sin(a) * 1.7, 0, 0, -1, 0, 0.14);
+            }
+        }
         if (now - r.phaseAt < ASCEND) return;
         sp.removeEffect(MobEffects.LEVITATION);
         r.floor++;

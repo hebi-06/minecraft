@@ -130,16 +130,23 @@ public final class RpgTowerTests {
         h.assertTrue(f.guard() && f.big() && f.beyond(), "30 = big guard beyond cap");
         h.runAfterDelay(3, () -> {
             List<RpgMonster> mobs = TowerRun.mobs(sp);
-            RpgMonster guard = null;
-            for (RpgMonster m : mobs) {
-                var sc = m.getAttribute(Attributes.SCALE);
-                if (sc != null && sc.getBaseValue() > 1.5) guard = m;
-            }
-            h.assertTrue(guard != null && mobs.size() == 1 + f.waves().get(0).stream().mapToInt(Tower.Spawn::count).sum(), "guard + adds " + mobs.size());
+            RpgMonster guard = TowerRun.guard(sp);
+            h.assertTrue(guard != null && mobs.contains(guard) && mobs.size() == 1 + f.waves().get(0).stream().mapToInt(Tower.Spawn::count).sum(),
+                    "guard + adds " + mobs.size() + " guard " + guard);
             Monsters.Kind k = Monsters.kindOf(guard);
+            h.assertTrue(k != null && k.key().equals(f.guardKey()), "guard kind " + (k == null ? null : k.key()) + " want " + f.guardKey());
             double want = k.hp() * f.hpMult() * f.guardHp();
-            h.assertTrue(k.key().equals(f.guardKey()) && Math.abs(guard.getMaxHealth() - want) / want < 0.01, "guard hp " + guard.getMaxHealth() + " want " + want);
-            h.assertTrue(Math.abs(guard.getAttribute(Attributes.SCALE).getBaseValue() - f.guardScale()) < 1e-6, "guard scale");
+            h.assertTrue(Math.abs(guard.getMaxHealth() - want) / want < 0.01, "guard hp " + guard.getMaxHealth() + " want " + want);
+            // 크기: 제 크기 × 배율 — 같은 종류 졸개보다 큼
+            double sc = guard.getAttribute(Attributes.SCALE).getBaseValue();
+            h.assertTrue(Math.abs(sc - TowerRun.guardScale(k.scale(), f.guardScale())) < 1e-6 && sc > k.scale() * 1.2, "guard scale " + sc + " own " + k.scale());
+            for (RpgMonster m : mobs) {
+                if (m == guard) continue;
+                Monsters.Kind mk = Monsters.kindOf(m);
+                double ms = m.getAttribute(Attributes.SCALE).getBaseValue();
+                h.assertTrue(mk != null && ms < sc && m.getMaxHealth() < guard.getMaxHealth(),
+                        "add " + (mk == null ? null : mk.key()) + " smaller (" + ms + ") · weaker than the guard");
+            }
             double atk = Monsters.hitMult.applyAsDouble(guard);
             h.assertTrue(Math.abs(atk - f.atkMult() * f.guardAtk()) < 1e-6, "guard attack mult " + atk);
             RpgMonster g = guard;

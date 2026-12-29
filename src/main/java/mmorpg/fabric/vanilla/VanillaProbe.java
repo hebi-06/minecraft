@@ -2756,12 +2756,18 @@ final class VanillaProbe {
             Tasks.later(2, () -> film(p, step + 1));
             return;
         }
-        Vec3 view = gate.add(9.5, 0, -8.5);
-        level.getChunk(BlockPos.containing(view));
-        p.teleportTo(level, view.x, view.y, view.z, java.util.Set.of(), 0F, -4F, true);
-        Tasks.later(10, () -> check("tower: gate · board built", mmorpg.fabric.tower.TowerSystem.testGate(level)));
         int frames = 900;
         int f0 = 80;
+        // 문 앞 (광장 쪽 — 북에서 남을 봄) → 게시판 앞 → 문으로
+        Vec3 view = gate.add(2.0, 0, -7.5);
+        level.getChunk(BlockPos.containing(view));
+        p.teleportTo(level, view.x, view.y, view.z, java.util.Set.of(), 15F, -12F, true);
+        Vec3 boardAt = mmorpg.fabric.tower.TowerSystem.board();
+        if (boardAt != null) {
+            Vec3 bv = boardAt.add(-1.2, 0, -4.6);
+            Tasks.later(f0 + 35, () -> p.teleportTo(level, bv.x, bv.y, bv.z, java.util.Set.of(), -14F, -6F, true));
+        }
+        Tasks.later(10, () -> check("tower: gate · board built", mmorpg.fabric.tower.TowerSystem.testGate(level)));
         Tasks.later(f0 - 4, () -> {
             if (p.isRemoved()) return;
             run(server, "tick rate " + JOB_FILM_RATE);
