@@ -9,7 +9,7 @@ import java.util.Map;
  *   <li>fpGrip · fpTip: 1인칭 카메라 공간 (블록 — 오른쪽 +x · 위 +y · 앞 -z), 오른손 · 동작 없음</li>
  * </ul>
  * 왼손은 x 를 뒤집음. 무기 ID 의 디자인은 종류 · 등급 (보통 = 종류_lv0, 나머지 = 종류_등급_lv0) — BladeTrails.designOf.
- * 2026-12-17 모양부터 새로 그린 컨셉 (레바테인) 은 &lt;종류&gt;_c_&lt;컨셉&gt; — BladeTrails.bladeOf 가 먼저 찾음.
+ * 2026-12-17 모양부터 새로 그린 컨셉 (레바테인 · 심해 …) 은 &lt;종류&gt;_c_&lt;컨셉&gt; — BladeTrails.bladeOf 가 먼저 찾음.
  */
 public final class WeaponBlades {
     private WeaponBlades() {}
@@ -19,6 +19,8 @@ public final class WeaponBlades {
 
     /** 디자인 → 손잡이 · 무기 끝 */
     public static final Map<String, Blade> BY_DESIGN = Map.ofEntries(
+            Map.entry("axe_c_abyss", new Blade(-0.0625F, 0.5625F, 0.0F, -0.09375F, 0.15341F, -3.08357F,
+                    0.82563F, -0.61929F, -1.37518F, 0.35393F, 0.86417F, -2.45822F)),
             Map.entry("axe_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.07812F, -0.61663F, -1.91731F,
                     0.82563F, -0.61929F, -1.37518F, 0.65275F, 0.81159F, -1.73538F)),
             Map.entry("axe_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.03858F, 0.04949F, -0.88856F,
@@ -37,6 +39,8 @@ public final class WeaponBlades {
                     0.82563F, -0.61929F, -1.37518F, 0.70775F, 0.28714F, -1.57108F)),
             Map.entry("axe_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.09391F, -0.32592F, -1.53879F,
                     0.82563F, -0.61929F, -1.37518F, 0.70574F, 0.62755F, -1.63633F)),
+            Map.entry("dagger_c_abyss", new Blade(-0.0625F, 0.5625F, 0.0F, -0.10938F, 0.40725F, 1.34023F,
+                    0.83F, -0.2F, -1.16F, 0.37541F, -0.86946F, -1.87525F)),
             Map.entry("dagger_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.10938F, 0.53011F, 1.18541F,
                     0.83F, -0.2F, -1.16F, 0.4569F, -0.73659F, -1.84867F)),
             Map.entry("dagger_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.07588F, 0.49448F, 0.7963F,
@@ -61,6 +65,8 @@ public final class WeaponBlades {
                     0.82563F, -0.61929F, -1.37518F, 0.59574F, 1.42486F, -1.84568F)),
             Map.entry("greatsword_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.04075F, -0.92854F, -2.61985F,
                     0.82563F, -0.61929F, -1.37518F, 0.59574F, 1.42486F, -1.84568F)),
+            Map.entry("hammer_c_abyss", new Blade(-0.0625F, 0.5625F, 0.0F, -0.08594F, -0.46038F, -1.64667F,
+                    0.82563F, -0.61929F, -1.37518F, 0.70666F, 0.31305F, -1.61222F)),
             Map.entry("hammer_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.07812F, -0.21038F, -1.21366F,
                     0.82563F, -0.61929F, -1.37518F, 0.71723F, 0.20847F, -1.59535F)),
             Map.entry("hammer_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.01496F, -0.11739F, -1.27269F,
@@ -79,6 +85,8 @@ public final class WeaponBlades {
                     0.82563F, -0.61929F, -1.37518F, 0.65992F, 0.56754F, -1.66735F)),
             Map.entry("hammer_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.14567F, 0.15681F, -0.95301F,
                     0.82563F, -0.61929F, -1.37518F, 0.78089F, 0.10231F, -1.63047F)),
+            Map.entry("lance_c_abyss", new Blade(-0.0625F, 0.5625F, 0.0F, -0.10156F, -1.42913F, -3.3246F,
+                    0.82563F, -0.61929F, -1.37518F, 0.62035F, 1.10319F, -1.78673F)),
             Map.entry("lance_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.09375F, -1.21038F, -2.94571F,
                     0.82563F, -0.61929F, -1.37518F, 0.6122F, 1.17356F, -1.80788F)),
             Map.entry("lance_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.03508F, -0.73896F, -2.30904F,
@@ -93,6 +101,8 @@ public final class WeaponBlades {
                     0.82563F, -0.61929F, -1.37518F, 0.62828F, 1.0757F, -1.76738F)),
             Map.entry("lance_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.05043F, -0.88065F, -2.51258F,
                     0.82563F, -0.61929F, -1.37518F, 0.62334F, 1.40403F, -1.84175F)),
+            Map.entry("scepter_c_abyss", new Blade(-0.0625F, 0.5625F, 0.0F, -0.08594F, -0.91462F, -2.68345F,
+                    0.82563F, -0.61929F, -1.37518F, 0.63181F, 0.92284F, -1.72381F)),
             Map.entry("scepter_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.09375F, -0.92812F, -2.58184F,
                     0.82563F, -0.61929F, -1.37518F, 0.65199F, 0.99646F, -1.75824F)),
             Map.entry("scepter_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.0459F, -0.13069F, -1.74764F,
@@ -111,6 +121,8 @@ public final class WeaponBlades {
                     0.82563F, -0.61929F, -1.37518F, 0.50398F, 1.01764F, -1.69073F)),
             Map.entry("scepter_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.02991F, -0.59058F, -2.06236F,
                     0.82563F, -0.61929F, -1.37518F, 0.63974F, 1.32282F, -1.85274F)),
+            Map.entry("scythe_c_abyss", new Blade(-0.0625F, 0.5625F, 0.0F, -0.10156F, -1.00224F, -3.21022F,
+                    0.82563F, -0.61929F, -1.37518F, 0.50896F, 1.0996F, -2.07001F)),
             Map.entry("scythe_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.07813F, -1.02288F, -2.62095F,
                     0.82563F, -0.61929F, -1.37518F, 0.62656F, 1.09542F, -1.79543F)),
             Map.entry("scythe_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.039F, -0.44975F, -1.89428F,
@@ -125,6 +137,8 @@ public final class WeaponBlades {
                     0.82563F, -0.61929F, -1.37518F, 0.63957F, 0.96111F, -1.74399F)),
             Map.entry("scythe_transcend_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, 0.01656F, -0.94361F, -1.98751F,
                     0.82563F, -0.61929F, -1.37518F, 0.78027F, 1.16401F, -1.58667F)),
+            Map.entry("sword_c_abyss", new Blade(-0.0625F, 0.5625F, 0.0F, -0.09375F, -1.03349F, -3.26434F,
+                    0.82563F, -0.61929F, -1.37518F, 0.57391F, 1.10154F, -1.90922F)),
             Map.entry("sword_c_laevateinn", new Blade(-0.0625F, 0.5625F, 0.0F, -0.09375F, -1.34988F, -2.93734F,
                     0.82563F, -0.61929F, -1.37518F, 0.65842F, 1.09372F, -1.69814F)),
             Map.entry("sword_hero_lv0", new Blade(-0.0625F, 0.5625F, 0.0F, -0.04641F, -0.23652F, -1.45911F,

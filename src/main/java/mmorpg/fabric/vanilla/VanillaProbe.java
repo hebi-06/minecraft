@@ -2665,6 +2665,11 @@ final class VanillaProbe {
             jobSkinFilm(p, step, fp, type.isEmpty() ? null : type.substring(1), which);
             return;
         }
+        if (which.startsWith("concept")) { // concept_<컨셉> (3인칭 한 바퀴 · 끝에 밤) · conceptfp_<컨셉> (1인칭 — 들고 있다가 평타 두 번)
+            boolean fp = which.startsWith("conceptfp_");
+            conceptFilm(p, step, fp, which.substring(which.indexOf('_') + 1), which);
+            return;
+        }
         if (which.equals("tutorial_path")) {
             tutorialPathFilm(p, step);
             return;
@@ -2995,6 +3000,107 @@ final class VanillaProbe {
                 mmorpg.fabric.cosmetic.Cosmetics.clear(p, "weapon", null);
             });
         } else Tasks.later(f0 + frames + 2, () -> mmorpg.fabric.cosmetic.Cosmetics.clear(p, "weapon", null));
+        Tasks.later(f0 + frames + 24, () -> film(p, step + 1));
+    }
+
+    /** 컨셉 무기 영상: 종류 하나의 장 수 (3인칭 = 한 바퀴 · 1인칭 = 쉬다가 평타 두 번) · 밤 장면의 장 수 */
+    static final int CONCEPT_TURN = 36, CONCEPT_FP = 40, CONCEPT_NIGHT = 24;
+
+    /**
+     * 2026-12-29 모양부터 새로 그린 컨셉 무기 (사용자 "무기 디자인 새로 하나 씩 뽑자" — 심해부터): 그 컨셉의 종류를 차례로 들고
+     * 3인칭 (scene:concept_&lt;컨셉&gt; — 사진기는 그대로 · 사람이 한 바퀴 돎, 끝에 밤 셋) · 1인칭 (scene:conceptfp_&lt;컨셉&gt; — 들고 있다가 평타 두 번 · 활 · 완드는 쏨)
+     */
+    private static void conceptFilm(ServerPlayer p, int step, boolean fp, String key, String which) {
+        ServerLevel level = p.level();
+        MinecraftServer server = level.getServer();
+        run(server, "tick rate 20");
+        run(server, "time set noon");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        p.closeContainer();
+        mmorpg.core.WeaponConcepts.Concept concept = mmorpg.core.WeaponConcepts.get(key);
+        check("concept film: " + key, concept != null);
+        if (concept == null) {
+            Tasks.later(2, () -> film(p, step + 1));
+            return;
+        }
+        mmorpg.fabric.cosmetic.Cosmetics.clear(p, "weapon", null);
+        int y = p.getBlockY();
+        run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 4");
+        mmorpg.fabric.RpgHealth.healFull(p);
+        List<String> types = mmorpg.core.WeaponConcepts.types(concept);
+        int weaponLevel = concept.levels().get(concept.levels().size() - 1);
+        List<String> night = fp ? List.of() : List.of("sword", "shield", "scythe");
+        int per = fp ? CONCEPT_FP : CONCEPT_TURN;
+        int frames = per * types.size() + CONCEPT_NIGHT * night.size();
+        List<net.minecraft.world.entity.LivingEntity> foes = new ArrayList<>();
+        if (fp) {
+            net.minecraft.world.entity.Entity e = Monsters.spawnAt(level, "draugr", new Vec3(0.5, y, 4.2), 180F);
+            if (e instanceof net.minecraft.world.entity.Mob m) {
+                m.setNoAi(true);
+                m.addTag(Monsters.FILM_TARGET_TAG);
+                var hp = m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                if (hp != null) hp.setBaseValue(2_000_000);
+                m.setHealth(m.getMaxHealth());
+                foes.add(m);
+            }
+            SPAWNED.add(e);
+            if (VanillaRig.selfView(p)) VanillaRig.selfView(p, false);
+            mmorpg.fabric.vfx.PBridge.thirdPerson(p, false);
+            mmorpg.fabric.vfx.PBridge.filmCamOff(p);
+            say(p, "cam off");
+            say(p, "cam first");
+        } else {
+            mmorpg.fabric.vfx.PBridge.thirdPerson(p, true);
+            say(p, "cam film 0 5.4 1.9 1.05 0 0");
+            mmorpg.fabric.vfx.PBridge.filmCam(p, 0, 5.4, 1.9, 1.05, 0, 0);
+        }
+        java.util.function.Consumer<String> hold = t -> {
+            Item it = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg(mmorpg.core.WeaponConcepts.id(t, key, weaponLevel).replace("rpg:", "")));
+            check("concept film: " + t + " " + key, it instanceof RpgWeaponItem && (t + "_c_" + key).equals(FpFrames.designOf(it)));
+            equipHeld(p, new ItemStack(it));
+        };
+        hold.accept(types.get(0));
+        int f0 = 40;
+        Tasks.later(f0 - 4, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film vanilla_scene_" + which + " " + frames);
+        });
+        for (int i = 0; i < types.size() + night.size(); i++) {
+            boolean dark = i >= types.size();
+            String t = dark ? night.get(i - types.size()) : types.get(i);
+            int at = dark ? f0 + per * types.size() + CONCEPT_NIGHT * (i - types.size()) : f0 + per * i;
+            int n = dark ? CONCEPT_NIGHT : per;
+            if (i > 0) Tasks.later(at, () -> hold.accept(t));
+            if (i == types.size()) Tasks.later(at, () -> run(server, "time set midnight"));
+            if (fp) {
+                boolean ranged = t.equals("bow") || t.equals("wand");
+                for (int hit : new int[] {14, 26}) {
+                    Tasks.later(at + hit, () -> {
+                        if (p.isRemoved()) return;
+                        if (ranged) {
+                            p.gameMode.useItem(p, p.level(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND);
+                            Tasks.later(1, () -> {
+                                if (!p.isRemoved() && p.isUsingItem()) p.releaseUsingItem();
+                            });
+                            return;
+                        }
+                        var e = nearest(p.position(), foes);
+                        if (e != null) p.attack(e);
+                    });
+                }
+            } else {
+                for (int q = 0; q < n; q++) {
+                    float yaw = 360F * q / n;
+                    Tasks.later(at + q, () -> {
+                        if (!p.isRemoved()) p.teleportTo(level, 0.5, y, 0.5, java.util.Set.of(), yaw, 4F, true);
+                    });
+                }
+            }
+        }
+        Tasks.later(f0 + frames + 2, () -> run(server, "time set noon"));
         Tasks.later(f0 + frames + 24, () -> film(p, step + 1));
     }
 

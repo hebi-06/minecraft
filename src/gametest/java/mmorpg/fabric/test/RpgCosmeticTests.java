@@ -132,6 +132,35 @@ public final class RpgCosmeticTests {
         RpgGearTests.done(h, sp);
     }
 
+    /**
+     * 2026-12-29 컨셉 무기의 손 모델 (사용자 "무기 디자인 새로 하나 씩 뽑자"): 컨셉 × 종류마다 모델 · 그림이 있고, 모양부터 새로 그린 것 (레바테인 · 심해 …) 은 손 자세를 갖고
+     * 면 수가 정해 둔 수 안 (모드 없는 클라이언트의 힙 = 1인칭 프레임 잎 × 면 수 — claude/first-person-frames.md), 움직이는 그림 (_a) 에는 .mcmeta
+     */
+    @GameTest(environment = ENV, maxTicks = 20)
+    public void conceptWeaponDesigns(GameTestHelper h) {
+        Set<String> own = new java.util.TreeSet<>();
+        for (mmorpg.core.WeaponConcepts.Concept c : mmorpg.core.WeaponConcepts.all()) {
+            for (String type : mmorpg.core.WeaponConcepts.types(c)) {
+                String design = type + "_c_" + c.key();
+                Map<String, Object> m = Json.parseObject(text("/assets/rpg/models/item/model/" + design + ".json"));
+                h.assertTrue(m.get("textures") instanceof Map<?, ?> tex && tex.containsKey("0"), "hand model " + design);
+                for (Object t : ((Map<?, ?>) m.get("textures")).values()) {
+                    String path = "/assets/rpg/textures/" + String.valueOf(t).replace("rpg:", "") + ".png";
+                    h.assertTrue(res(path), "texture " + path);
+                    if (path.endsWith("_a.png")) h.assertTrue(res(path + ".mcmeta"), "moving texture " + path);
+                }
+                if (!(m.get("elements") instanceof List<?> els)) continue;
+                own.add(c.key());
+                int faces = 0;
+                for (Object e : els) faces += ((Map<?, ?>) ((Map<?, ?>) e).get("faces")).size();
+                h.assertTrue(faces >= 60 && faces <= ("laevateinn".equals(c.key()) ? 700 : 420), "face budget " + design + " " + faces);
+                h.assertTrue(m.get("display") instanceof Map<?, ?> disp && disp.containsKey("firstperson_righthand") && disp.containsKey("thirdperson_righthand"), "hand pose " + design);
+            }
+        }
+        h.assertTrue(own.containsAll(List.of("laevateinn", "abyss")), "own designs " + own);
+        h.succeed();
+    }
+
     /** 무기 종류 → 디자인 이름 앞 (완드 = staff — 무기 디자인 이름과 같게: 1인칭 세워 들기 · 아이콘 방향이 이름으로 정해짐) */
     static String designPrefix(String type) {
         return ("wand".equals(type) ? "staff" : type) + "_";

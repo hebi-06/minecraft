@@ -7,7 +7,7 @@
 - 1인칭: 카메라 공간 (블록 — 오른쪽 +x · 위 +y · 앞 -z, 오른손 · 동작 없음 · 손 시야 70) 의 손잡이 · 무기 끝
 - 2026-12-17 뒤로 잡는 무기 (단검 — weapon_models.REVERSE): 뒤로 잡은 쉬는 자세의 자리. 동작 중 앞으로 고쳐 잡는 몫은 클라이언트가 ReverseGrip 으로 계산
 근접 무기 디자인 (칼 · 단검 · 도끼 · 마검 · 전투 망치 · 창 · 홀 · 낫 — 방패 · 활 · 완드는 빼고) 과 그 무기 스킨 (cosmetics.json).
-- 2026-12-17 모양부터 새로 그린 컨셉 (STYLES — 레바테인: tools/weapon_laevateinn.py) 은 <종류>_c_<컨셉> 으로 따로 적음. 전에는 그 등급의 예전 디자인
+- 2026-12-17 모양부터 새로 그린 컨셉 (STYLES — 레바테인: tools/weapon_laevateinn.py · 2026-12-29 심해: tools/weapon_c_abyss.py …) 은 <종류>_c_<컨셉> 으로 따로 적음. 전에는 그 등급의 예전 디자인
   (초월 = <종류>_transcend_lv0) 자리를 그대로 써서 궤적이 날과 어긋났음 (레바테인 검: 날 끝 3.5칸 · 궤적 2.4칸, 단검: 날 끝 1.3칸 · 궤적 2칸)
 클라이언트 BladeTrails 가 동작 자세 (MotionPoses) 로 손잡이 → 무기 끝을 옮겨 칼이 지나간 길을 그림.
 
@@ -23,6 +23,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import geo_tex  # noqa: E402
+import weapon_concept_art  # noqa: E402
 import weapon_job_skins  # noqa: E402
 import weapon_laevateinn  # noqa: E402
 import weapon_models as wm  # noqa: E402
@@ -30,8 +31,8 @@ import weapon_models as wm  # noqa: E402
 ROOT = wm.ROOT
 OUT = os.path.join(ROOT, "src", "client", "java", "mmorpg", "fabric", "client", "motion", "WeaponBlades.java")
 MELEE = ("sword_", "dagger_", "axe_", "greatsword_", "hammer_", "lance_", "scepter_", "scythe_")
-# 모양부터 새로 그린 컨셉 (컨셉 키 → 종류마다 디자인을 만드는 함수들 — tools/weapon_concept_art.py 의 STYLES 와 같은 것)
-STYLES = {"laevateinn": weapon_laevateinn.DESIGNS}
+# 모양부터 새로 그린 컨셉 (컨셉 키 → 종류마다 디자인을 만드는 함수들)
+STYLES = weapon_concept_art.STYLES
 
 
 def corners(f, t):
@@ -174,7 +175,7 @@ import java.util.Map;
  *   <li>fpGrip · fpTip: 1인칭 카메라 공간 (블록 — 오른쪽 +x · 위 +y · 앞 -z), 오른손 · 동작 없음</li>
  * </ul>
  * 왼손은 x 를 뒤집음. 무기 ID 의 디자인은 종류 · 등급 (보통 = 종류_lv0, 나머지 = 종류_등급_lv0) — BladeTrails.designOf.
- * 2026-12-17 모양부터 새로 그린 컨셉 (레바테인) 은 &lt;종류&gt;_c_&lt;컨셉&gt; — BladeTrails.bladeOf 가 먼저 찾음.
+ * 2026-12-17 모양부터 새로 그린 컨셉 (레바테인 · 심해 …) 은 &lt;종류&gt;_c_&lt;컨셉&gt; — BladeTrails.bladeOf 가 먼저 찾음.
  */
 public final class WeaponBlades {{
     private WeaponBlades() {{}}

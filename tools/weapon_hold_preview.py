@@ -51,8 +51,7 @@ def face_quad(f, t, face):
 
 
 def quads(model, img):
-    """모델 → [(꼭짓점 4 × 3 (0 ~ 16 칸), 법선, 그림 조각 (h × w × 4), 빛남)]"""
-    H, W = img.shape[:2]
+    """모델 → [(꼭짓점 4 × 3 (0 ~ 16 칸), 법선, 그림 조각 (h × w × 4), 빛남)]. img = 그림 하나 또는 {"#0": 그림, "#1": 그림} (tools/weapon_cards.py)"""
     out = []
     for e in model["elements"]:
         f, t = np.array(e["from"], float), np.array(e["to"], float)
@@ -64,8 +63,10 @@ def quads(model, img):
             P = np.array(face_quad(f, t, face), float)
             P = (P - o) @ R.T + o
             u0, v0, u1, v1 = fd["uv"]
+            sheet = img[fd["texture"]] if isinstance(img, dict) else img
+            H, W = sheet.shape[:2]
             a, b, c, d = int(round(u0 * W / 16)), int(round(v0 * H / 16)), int(round(u1 * W / 16)), int(round(v1 * H / 16))
-            tex = img[min(b, d):max(b, d), min(a, c):max(a, c)]
+            tex = sheet[min(b, d):max(b, d), min(a, c):max(a, c)]
             if c < a:
                 tex = tex[:, ::-1]
             if d < b:
@@ -128,7 +129,7 @@ def draw(qs, W, H, fov, bg, light=((0.2, 1.0, -0.7), (-0.2, 1.0, 0.7)), dark=1.0
             dep[y0:y1, x0:x1][ok] = tt[ok]
 
     for q in qs:
-        if q[2].shape[2] == 4 and (q[2][..., 3] < 250).any():
+        if q[2].shape[2] == 4 and ((q[2][..., 3] < 250) & (q[2][..., 3] > 10)).any():  # 비치는 칸만 뒤에 섞음 (구멍 = 알파 0 은 그냥 버림)
             late.append(q)
         else:
             fill(*q, False)
@@ -197,7 +198,7 @@ def third_person(qs, model, yaw=205.0, W=300, H=300, bg=(150, 190, 255), dist=4.
 
 
 def tile(model, img, title=None):
-    qs = quads(model, np.asarray(img, float))
+    qs = quads(model, {k: np.asarray(v, float) for k, v in img.items()} if isinstance(img, dict) else np.asarray(img, float))
     fp = first_person(qs, model)
     views = [third_person(qs, model, yaw=y, W=w, dist=5.4) for y, w in ((262.0, 460), (200.0, 300))]
     w = fp.width + sum(v.width for v in views) + 6 * 4

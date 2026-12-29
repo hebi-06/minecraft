@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""칸 판 무기의 면 줄이기 (2026-12-29) — 같은 평면 · 같은 방향의 면을 **구멍 뚫린 그림 한 장** 으로 묶음 (보이는 모습은 그대로).
+
+까닭: 모드 없는 클라이언트는 무기 디자인마다 1인칭 동작 프레임 (잎 1,500 ~ 2,000) 이 저마다 면 목록을 가진다 (claude/first-person-frames.md 「메모리」) —
+  힙 = 잎 × (약 250 바이트 + 면 수 × 4). 면 1,000 개짜리 디자인 하나가 약 7.6 MB 라, 컨셉 27 × 종류 10 을 이 굵기로 그리면 런처 기본 2 GB 를 넘는다.
+방식: 상자로 묶는 대신 (weapon_laevateinn.build), 평면마다 보이는 칸 면을 그림의 칸으로 옮긴다 — 빈 칸은 알파 0. 면 수가 "모양이 꺾이는 평면의 수" 만큼만 남는다
+  (심해 열 종류: 평균 1,000 → 270). 두께는 0.25 단위로 묶고 (QX), 빛 세기는 세 단 (emit_class) 으로 나눈다.
+  움직이는 칸 (눈 · 흐르는 빛 · 테) 만 12장짜리 그림 (<이름>_a) 으로, 나머지는 한 장짜리 그림 (<이름>) 으로 — 열두 배 큰 그림 메모리를 움직이는 칸에만 쓴다.
+돌린 상자 (보석 · 활시위) 는 상자 그대로.
+
+  model, images, mcmeta, stats = build(design, "sword_c_abyss", "글")    # images = {"0": 그림, "1": 12장 띠 또는 없음}
+"""
+import math
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import weapon_laevateinn as L  # noqa: E402
+from weapon_laevateinn import CS, FACE_AXIS, FACES, FRAMES, GX, OX, OY, OZ, XS  # noqa: E402
+
+QX = 2  # 두께를 묶는 칸 (XS = 0.125 단위) → 0.25
+COST = {False: 420, True: 130}  # 면 하나를 줄이려고 더 써도 되는 빈 그림 칸 (한 장짜리 · 12장짜리)
+SIZES = [(32, 32), (64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512)]
+
+
+def emit_class(e):
+    """빛 세기 (0 ~ 15) → 세 단"""
+    return 0 if e < 5 else 6 if e < 10 else 14
+
+
+def coarse(v):
+    """두께를 QX 칸씩 묶은 칸 판 (반 넘게 찬 묶음 = 참, 재질 = 바깥쪽 칸의 것)"""
+    out, aux = np.zeros_like(v.m), np.zeros_like(v.a)
+    n = GX // 2 // QX
+    for s in range(-n, n):
+        i0 = OX + s * QX
+        blk, ax = v.m[i0:i0 + QX], v.a[i0:i0 + QX]
+        on = (blk > 0).sum(axis=0) * 2 >= QX
+        mm, aa = np.zeros(blk.shape[1:], v.m.dtype), np.zeros(blk.shape[1:], v.a.dtype)
+        for k in (range(QX - 1, -1, -1) if s >= 0 else range(QX)):
+            take = (mm == 0) & (blk[k] > 0)
+            mm[take] = blk[k][take]
+            aa[take] = ax[k][take]
+        out[i0:i0 + QX] = np.where(on, mm, 0)
+        aux[i0:i0 + QX] = np.where(on, aa, 0)
+    w = L.Vox()
+    w.m, w.a, w.mats, w._ids = out, aux, v.mats, v._ids
+    return w
+
+
+class Card:
+    """평면 한 장: 면 방향 · 상자 (한 축은 두께 0) · 그림 칸 수 · 빛 · 비침 · 움직임 · 그 카드가 그리는 칸 (kind 번호)"""
+    __slots__ = ("face", "lo", "hi", "tw", "th", "emit", "alpha", "anim", "kind", "rot")
+
+    def __init__(self, face, lo, hi, tw, th, emit, alpha, anim, kind):
+        self.face, self.lo, self.hi, self.tw, self.th = face, np.array(lo, float), np.array(hi, float), int(tw), int(th)
+        self.emit, self.alpha, self.anim, self.kind, self.rot = emit, alpha, anim, kind, None
+
+
+def _runs(vs, lo, hi, cost):
+    """한 줄로 놓인 칸들 (차례 vs · 줄마다 두께 구간 lo ~ hi) 을 카드로 나눔: 면 수 × cost + 그림 칸이 가장 작게"""
+    n = len(vs)
+    best, cut = [0.0] + [1e18] * n, [0] * (n + 1)
+    for j in range(1, n + 1):
+        a, b = 10 ** 9, -10 ** 9
+        for k in range(j - 1, -1, -1):
+            a, b = min(a, lo[k]), max(b, hi[k])
+            c = best[k] + cost + (b - a) * (vs[j - 1] - vs[k] + 1)
+            if c < best[j]:
+                best[j], cut[j] = c, k
+    out, j = [], n
+    while j > 0:
+        out.append((cut[j], j))
+        j = cut[j]
+    return out[::-1]
+
+
+def _boxes(mask, cost):
+    """옆얼굴 평면의 칸들 → 직사각형 카드 [(y0, y1, z0, z1)]: 이어진 덩어리에서 시작해 합치는 편이 싸면 합침"""
+    left = set(zip(*[a.tolist() for a in np.nonzero(mask)]))
+    boxes = []
+    while left:
+        seed = left.pop()
+        todo, y0, y1, z0, z1 = [seed], seed[0], seed[0], seed[1], seed[1]
+        while todo:
+            y, z = todo.pop()
+            y0, y1, z0, z1 = min(y0, y), max(y1, y), min(z0, z), max(z1, z)
+            for dy in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    c = (y + dy, z + dz)
+                    if c in left:
+                        left.discard(c)
+                        todo.append(c)
+        boxes.append((y0, y1 + 1, z0, z1 + 1))
+    boxes.sort()
+
+    def area(b):
+        return (b[1] - b[0]) * (b[3] - b[2])
+
+    while len(boxes) > 1:
+        gain, pick = 0, None
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                a, b = boxes[i], boxes[j]
+                m = (min(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), max(a[3], b[3]))
+                g = cost + area(a) + area(b) - area(m)
+                if g > gain:
+                    gain, pick = g, (i, j, m)
+        if pick is None:
+            break
+        i, j, m = pick
+        boxes = [b for k, b in enumerate(boxes) if k not in (i, j)] + [m]
+        boxes.sort()
+    return boxes
+
+
+def cards(v):
+    """묶은 칸 판 → (카드들, 면마다 보이는 칸 {면: 참 거짓 판}, 칸마다 kind 번호)"""
+    kinds, key = {}, [0]
+    for m in v.mats[1:]:
+        k = (emit_class(m.emit), bool(m.alpha), bool(m.anim))
+        key.append(kinds.setdefault(k, len(kinds) + 1))
+    kind = np.array(key, np.int16)[v.m]
+    alpha = np.array([False] + [bool(m.alpha) for m in v.mats[1:]])[v.m]
+    occ = v.m > 0
+    solid = occ & ~alpha
+    out, seen = [], {}
+    for face, (axis, sg) in FACE_AXIS.items():
+        nb, nbo = np.roll(solid, -sg, axis=axis), np.roll(occ, -sg, axis=axis)
+        ex = occ & ~nb & ~(alpha & nbo)
+        seen[face] = ex
+        other = tuple(a for a in (0, 1, 2) if a != axis)
+        for i in np.nonzero(ex.any(axis=other))[0].tolist():
+            E, K = np.take(ex, i, axis=axis), np.take(kind, i, axis=axis)
+            for (em, al, an), kid in kinds.items():
+                s = E & (K == kid)
+                if not s.any():
+                    continue
+                cost = COST[an]
+                if axis == 0:
+                    x = (i + (1 if sg > 0 else 0) - OX) * XS
+                    for y0, y1, z0, z1 in _boxes(s, cost):
+                        out.append(Card(face, [x, (y0 - OY) * CS, (z0 - OZ) * CS], [x, (y1 - OY) * CS, (z1 - OZ) * CS], z1 - z0, y1 - y0, em, al, an, kid))
+                else:
+                    xs, vs = np.nonzero(s)
+                    uv = np.unique(vs)
+                    lo = [int(xs[vs == q].min()) // QX for q in uv]
+                    hi = [int(xs[vs == q].max()) // QX + 1 for q in uv]
+                    for a, b in _runs(uv.tolist(), lo, hi, cost):
+                        x0, x1 = min(lo[a:b]), max(hi[a:b])
+                        fx = [(x0 * QX - OX) * XS, (x1 * QX - OX) * XS]
+                        q0, q1 = int(uv[a]), int(uv[b - 1]) + 1
+                        if axis == 1:
+                            y = (i + (1 if sg > 0 else 0) - OY) * CS
+                            out.append(Card(face, [fx[0], y, (q0 - OZ) * CS], [fx[1], y, (q1 - OZ) * CS], x1 - x0, q1 - q0, em, al, an, kid))
+                        else:
+                            z = (i + (1 if sg > 0 else 0) - OZ) * CS
+                            out.append(Card(face, [fx[0], (q0 - OY) * CS, z], [fx[1], (q1 - OY) * CS, z], x1 - x0, q1 - q0, em, al, an, kid))
+    return out, seen, kind
+
+
+def paint(v, c, seen, kind):
+    """카드의 그림 (장 × 세로 × 가로 × 4) — 그 카드의 칸이 아닌 곳은 알파 0"""
+    jj, ii = np.meshgrid(np.arange(c.th), np.arange(c.tw), indexing="ij")
+    P = L.face_points(c, c.face, (ii + 0.5) / c.tw, (jj + 0.5) / c.th)
+    axis, sign = FACE_AXIS[c.face]
+    Q = P.copy()
+    Q[:, axis] -= sign * (XS / 2 if axis == 0 else CS / 2)
+    ix = np.floor(Q[:, 0] / XS + 1e-6).astype(np.int64) + OX
+    iy = np.floor(Q[:, 1] / CS + 1e-6).astype(np.int64) + OY
+    iz = np.floor(Q[:, 2] / CS + 1e-6).astype(np.int64) + OZ
+    on = seen[c.face][ix, iy, iz] & (kind[ix, iy, iz] == c.kind)
+    out = np.zeros((FRAMES if c.anim else 1, c.th * c.tw, 4))
+    mid = v.m[ix, iy, iz]
+    for f in range(len(out)):
+        for i in np.unique(mid[on]):
+            sel = on & (mid == i)
+            out[f, sel] = np.clip(v.mats[i].fn(L.Cells(v, ix[sel], iy[sel], iz[sel], c.face, f)), 0, 255)
+    return np.rint(out).reshape(len(out), c.th, c.tw, 4)
+
+
+def _pack(rects):
+    order = sorted(range(len(rects)), key=lambda i: (-rects[i][1], -rects[i][0], i))
+    for W, H in SIZES:
+        shelves, pos, ok = [], [None] * len(rects), True  # 선반 (y, 높이, 쓴 폭) — 들어갈 자리가 있는 첫 선반에
+        top = 0
+        for i in order:
+            w, h = rects[i]
+            for s in shelves:
+                if h <= s[1] and s[2] + w + 1 <= W + 1:
+                    pos[i] = (s[2], s[0])
+                    s[2] += w + 1
+                    break
+            else:
+                if w > W or top + h > H:
+                    ok = False
+                    break
+                shelves.append([top, h, w + 1])
+                pos[i] = (0, top)
+                top += h + 1
+        if ok:
+            return W, H, pos
+    raise SystemExit("그림 판에 들어가지 않음 (카드 %d)" % len(rects))
+
+
+def _bleed(strip):
+    """빈 칸에 옆 칸 색을 번지게 (알파는 0 그대로 — 밉맵 · 가장자리)"""
+    on = (strip[..., 3] > 0).any(axis=0)
+    filled = on.copy()
+    for _ in range(2):
+        grow = filled.copy()
+        for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+            src = np.roll(filled, (dy, dx), axis=(0, 1))
+            take = src & ~grow
+            if take.any():
+                strip[:, take, :3] = np.roll(strip, (dy, dx), axis=(1, 2))[:, take, :3]
+                grow |= take
+        filled = grow
+    return strip
+
+
+def _image(strip):
+    """장 × 세로 × 가로 × 4 → 그림 (색이 256 안이면 색표 그림 — 색은 그대로)"""
+    n, h, w, _ = strip.shape
+    a = np.clip(np.rint(strip), 0, 255).astype(np.uint8).reshape(n * h, w, 4)
+    a[a[..., 3] == 0] = np.where((a[a[..., 3] == 0][:, :3].sum(axis=1) == 0)[:, None], 0, a[a[..., 3] == 0])
+    uniq, inv = np.unique(a.reshape(-1, 4), axis=0, return_inverse=True)
+    if len(uniq) > 256:
+        return Image.fromarray(a, "RGBA")
+    img = Image.fromarray(inv.reshape(n * h, w).astype(np.uint8), "P")
+    img.putpalette(uniq.reshape(-1).tolist(), "RGBA")
+    return img
+
+
+def build(design, name, credit):
+    """Design → (모델 JSON, {"0": 그림, "1": 12장 띠}, mcmeta, 통계)"""
+    v = coarse(design.vox)
+    cs, seen, kind = cards(v)
+    lo, hi = design.bounds()
+    k, C0, display = L.hand_display(design, lo, hi)
+    tiles = []  # [움직임, 그림 (장 × 세로 × 가로 × 4)]
+    refs = []  # 요소마다: (상자 lo, hi, 돌림, 이름, 빛, [(면, 그림 번호, 가로 뒤집음)], 비침)
+    index = {}
+
+    def tile(arr, anim):
+        """같은 그림 (가로로 뒤집은 것도) 은 한 번만"""
+        key = (anim, arr.shape, arr.tobytes())
+        if key in index:
+            return index[key]
+        flip = arr[:, :, ::-1]
+        index[key] = (len(tiles), False)
+        index.setdefault((anim, flip.shape, flip.tobytes()), (len(tiles), True))
+        tiles.append((anim, arr))
+        return index[key]
+
+    for c in cs:
+        t, fl = tile(paint(v, c, seen, kind), c.anim)
+        refs.append((c.lo, c.hi, None, None, c.emit, [(c.face, t, fl)], c.alpha))
+    for p in design.parts:  # 따로 놓은 상자 (돌린 보석 · 활시위 · 빛살)
+        dens = p.attrs.get("D", 1.0 / CS)
+        fs = []
+        for face in p.attrs.get("faces", FACES):
+            du, dv = L.face_dims(p, face)
+            tw, th = max(1, min(240, int(math.ceil(du * dens - 0.26)))), max(1, min(240, int(math.ceil(dv * dens - 0.26))))
+            jj, ii = np.meshgrid(np.arange(th), np.arange(tw), indexing="ij")
+            Qb = L.face_points(p, face, (ii + 0.5) / tw, (jj + 0.5) / th)
+            Q = (Qb - p.lo) / np.maximum(p.hi - p.lo, 1e-9)
+            P = (Qb - np.array(p.rot[2], float)) @ p.matrix().T + np.array(p.rot[2], float) if p.rot else Qb
+            anim = not p.attrs.get("static")
+            arr = np.stack([np.clip(p.mat(L.Ctx(p, face, P, Q, np.ravel(ii), np.ravel(jj), tw, th, f)), 0, 255).reshape(th, tw, 4) for f in range(FRAMES if anim else 1)])
+            arr = np.rint(arr)
+            if anim and (arr == arr[:1]).all():
+                anim, arr = False, arr[:1]
+            t, fl = tile(arr, anim)
+            fs.append((face, t, fl))
+        refs.append((p.lo, p.hi, p.rot, p.name, emit_class(p.emit), fs, bool(p.attrs.get("alpha"))))
+    images, place, sizes = {}, {}, {}
+    for anim, slot in ((False, "0"), (True, "1")):
+        ids = [i for i, (a, _) in enumerate(tiles) if a == anim]
+        if not ids:
+            continue
+        W, H, pos = _pack([(tiles[i][1].shape[2], tiles[i][1].shape[1]) for i in ids])
+        strip = np.zeros((FRAMES if anim else 1, H, W, 4))
+        for i, (px, py) in zip(ids, pos):
+            arr = tiles[i][1]
+            strip[:, py:py + arr.shape[1], px:px + arr.shape[2]] = arr
+            place[i] = (slot, px, py, arr.shape[2], arr.shape[1])
+        images[slot] = _image(_bleed(strip))
+        sizes[slot] = (W, H)
+    if "0" not in images:  # (움직이는 칸만 있는 디자인은 없지만 — 그림 0 은 늘 있어야 함)
+        raise SystemExit("한 장짜리 그림이 없음: " + name)
+    elements = []
+    for lo_, hi_, rot, nm, em, fs, al in [r for r in refs if not r[6]] + [r for r in refs if r[6]]:
+        el = {"name": nm} if nm else {}
+        el["from"] = [round(float(q), 4) for q in k * np.array(lo_) + C0]
+        el["to"] = [round(float(q), 4) for q in k * np.array(hi_) + C0]
+        if rot:
+            el["rotation"] = {"origin": [round(float(q), 4) for q in k * np.array(rot[2], float) + C0], "axis": rot[0], "angle": float(rot[1]), "rescale": False}
+        el["faces"] = {}
+        for face, t, fl in fs:
+            slot, px, py, tw, th = place[t]
+            W, H = sizes[slot]
+            u0, u1 = px * 16.0 / W, (px + tw) * 16.0 / W
+            if fl:
+                u0, u1 = u1, u0
+            el["faces"][face] = {"uv": [round(u0, 5), round(py * 16.0 / H, 5), round(u1, 5), round((py + th) * 16.0 / H, 5)], "texture": "#" + slot}
+        if em:
+            el["light_emission"] = em
+        elements.append(el)
+    tex = {"0": "rpg:item/model/" + name}
+    if "1" in images:
+        tex["1"] = "rpg:item/model/" + name + "_a"
+    tex["particle"] = tex["0"]
+    model = {"credit": credit, "textures": tex, "elements": elements, "display": display}
+    mcmeta = None
+    if "1" in images:
+        W, H = sizes["1"]
+        mcmeta = {"animation": {"width": W, "height": H, "frametime": L.FRAMETIME, "interpolate": True, "frames": list(range(FRAMES))}}
+    stats = {"elements": len(elements), "faces": sum(len(e["faces"]) for e in elements), "static": sizes.get("0"), "anim": sizes.get("1"), "k": round(k, 4)}
+    return model, images, mcmeta, stats
+
+
+def textures(images, frame=0):
+    """미리 보기용: {"#0": 배열, "#1": 그 장의 배열}"""
+    out = {}
+    for slot, img in images.items():
+        a = np.asarray(img.convert("RGBA"))
+        if slot == "1":
+            h = a.shape[0] // FRAMES
+            a = a[h * frame:h * (frame + 1)]
+        out["#" + slot] = a
+    return out

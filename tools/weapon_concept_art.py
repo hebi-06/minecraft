@@ -5,6 +5,7 @@
 모양은 그 종류 · 그 등급의 예전 디자인 그대로이고 색만 컨셉 색 (rules_more.json WEAPON_CONCEPTS.concepts.<키>.rgb).
 
   python3 tools/weapon_concept_art.py                  # 만듦 — weapon_models.py 를 돌렸으면 그 뒤에 다시 돌림 (그 도구가 models/item/model · textures/item/model 을 비움)
+  python3 tools/weapon_concept_art.py --only abyss     # 그 컨셉만 (새 디자인을 넣을 때 — 다른 파일은 건드리지 않음)
   python3 tools/weapon_concept_art.py --check          # 다시 만들어도 지금 파일과 같은지 (다르면 종료 코드 1)
   python3 tools/weapon_concept_art.py --preview out.png  # 컨셉 (줄) × 종류 (칸) 아이콘 표
 
@@ -15,8 +16,9 @@
   models/item/<종류>_<컨셉>.json                       아이콘 모델
   items/<종류>_<컨셉>_l<레벨>.json                      아이템 정의 (가방 · 땅 · 액자 = 아이콘, 손 = 입체 모델) — 레벨 단계마다 같은 그림
 
-모양부터 새로 그린 컨셉 (STYLES — 지금은 레바테인, 2026-12-12 사용자 "칠하지만 말고 새로 디자인 하라는 뜻인데"): 자식 모델 · 색 바꾸기 대신
-tools/weapon_laevateinn.py 가 만든 통째 모델 · 텍스처 · 아이콘 (그 종류의 초월 디자인에서는 손 자세만 빌림).
+모양부터 새로 그린 컨셉 (STYLES — 레바테인, 2026-12-12 사용자 "칠하지만 말고 새로 디자인 하라는 뜻인데" · 2026-12-29 "무기 디자인 새로 하나 씩 뽑자" 부터
+컨셉마다 하나씩 tools/weapon_c_<컨셉>.py): 자식 모델 · 색 바꾸기 대신 그 도구가 만든 통째 모델 · 텍스처 · 아이콘 (그 종류의 초월 디자인에서는 손 자세만 빌림).
+2026-12-29 부터의 디자인 (CARDS) 은 면을 줄여 구움 (tools/weapon_cards.py — 그림 둘: <이름>.png 한 장짜리 · <이름>_a.png 움직이는 칸).
 
 색 바꾸기: 칸마다 재질을 나눔 — 색이 있는 칸 (날의 빛 · 보석 · 장식) 은 밝기를 컨셉 색 띠 (어두운 색 → 본색 → 밝은 색) 로, 쇠 (채도 낮은 칸) 는 밝기는 두고
 컨셉 색을 조금 섞고, 나무 · 가죽 · 아주 어두운 칸은 그대로. 알파는 그대로.
@@ -37,6 +39,8 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import weapon_c_abyss  # noqa: E402
+import weapon_cards  # noqa: E402
 import weapon_laevateinn  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,7 +52,8 @@ RULES = os.path.join(ROOT, "core", "src", "main", "resources", "mmorpg")
 DESIGNS = {}
 
 # 모양부터 새로 그린 컨셉 (컨셉 키 → 종류마다 디자인을 만드는 함수들) — 2026-12-12 레바테인 (tools/weapon_laevateinn.py)
-STYLES = {"laevateinn": weapon_laevateinn.DESIGNS}
+STYLES = {"laevateinn": weapon_laevateinn.DESIGNS, "abyss": weapon_c_abyss.DESIGNS}
+CARDS = {"abyss": weapon_c_abyss}  # 면을 줄여 굽는 컨셉 (2026-12-29 부터) → 그 도구 (icon — 그 컨셉의 색으로 찍는 아이콘)
 
 
 def rules():
@@ -140,11 +145,38 @@ def item_definition(icon_model, hand_model):
                       "fallback": {"type": "minecraft:model", "model": hand_model}}}
 
 
-def build(assets, report=None):
+def build_cards(assets, wtype, key, c, design):
+    """2026-12-29 부터의 새 디자인: 모델 (면 카드) · 그림 둘 · 아이콘"""
+    import weapon_job_skins  # (self_mark_guard 표시와 우연히 같은 색을 피함)
+    name = "%s_c_%s" % (wtype, key)
+    model, images, mcmeta, stats = weapon_cards.build(
+        design, name, "MMO RPG — %s %s (tools/%s.py 가 만듦, 손으로 고치지 않음)" % (c["name"], wtype, CARDS[key].__name__))
+    tex = os.path.join(assets, "textures", "item", "model", name)
+    os.makedirs(os.path.dirname(tex), exist_ok=True)
+    for f in (tex + ".png.mcmeta", tex + "_a.png", tex + "_a.png.mcmeta"):  # (자리표의 움직이는 그림 표가 남지 않게)
+        if os.path.exists(f):
+            os.remove(f)
+    weapon_job_skins.unmark(images["0"]).save(tex + ".png", optimize=True)
+    if "1" in images:
+        weapon_job_skins.unmark(images["1"]).save(tex + "_a.png", optimize=True)
+        write_json(tex + "_a.png.mcmeta", mcmeta)
+    model_path = os.path.join(assets, "models", "item", "model", name + ".json")
+    os.makedirs(os.path.dirname(model_path), exist_ok=True)
+    with open(model_path, "w", encoding="utf-8") as f:
+        json.dump(model, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
+    whole, strip, _, _ = weapon_laevateinn.build(design)
+    print("%-22s 면 %4d · 그림 %s + %s" % (name, stats["faces"], stats["static"], stats["anim"]))
+    return weapon_job_skins.unmark(CARDS[key].icon(whole, weapon_laevateinn.frames_of(whole, strip)[0], design))
+
+
+def build(assets, report=None, only=None):
     meta = json.load(open(os.path.join(ART, "designs.json"), encoding="utf-8"))
     src_assets = ASSETS  # 부모 모델 · 원본 텍스처는 늘 진짜 자리에서 읽음
     n_items = n_designs = 0
     for wtype, key, c, levels in concept_weapons():
+        if only and key not in only:
+            continue
         name = "%s_%s" % (wtype, key)
         real = DESIGNS.get(name)
         if real:
@@ -160,7 +192,9 @@ def build(assets, report=None):
             out_tex = os.path.join(assets, "textures", "item", "model", out_name + ".png")
             os.makedirs(os.path.dirname(out_tex), exist_ok=True)
             icon_src = Image.open(os.path.join(ART, design + ".icon.png"))  # (아이템마다 놓인 아이콘과 같은 그림)
-            if key in STYLES:
+            if key in CARDS:
+                icon = build_cards(assets, wtype, key, c, STYLES[key][wtype]())
+            elif key in STYLES:
                 # 새 디자인 (모양부터 새로): 통째 모델 · 텍스처 · 모델에서 찍은 아이콘
                 new_design = STYLES[key][wtype]()
                 model, strip, mcmeta, _ = weapon_laevateinn.build(new_design)
@@ -216,12 +250,13 @@ def same_file(a, b):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--only", nargs="+", help="컨셉 키 — 그 컨셉만")
     ap.add_argument("--preview")
     args = ap.parse_args()
     if args.check:
         tmp = tempfile.mkdtemp(prefix="wconcept")
         try:
-            build(tmp)
+            build(tmp, only=args.only)
             bad = []
             for rel, f in sorted(files_of(tmp).items()):
                 cur = os.path.join(ASSETS, rel)
@@ -235,8 +270,8 @@ def main():
             shutil.rmtree(tmp, ignore_errors=True)
         return
     report = []
-    n_designs, n_items = build(ASSETS, report)
-    print("자리표 디자인 %d · 아이템 정의 %d" % (n_designs, n_items))
+    n_designs, n_items = build(ASSETS, report, args.only)
+    print("디자인 %d · 아이템 정의 %d" % (n_designs, n_items))
     if args.preview:
         keys = []
         types = []
