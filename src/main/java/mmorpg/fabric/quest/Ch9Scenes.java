@@ -90,6 +90,7 @@ public final class Ch9Scenes {
         RigActor body;
         /** 이나에의 몸: 솟기 시작하는 자리 (땅속) · 솟기 시작한 틱 · 가라앉기 시작한 틱 (0 = 아직) */
         Vec3 bodyFrom;
+        float bodyYaw;
         long bodyT0;
         long bodySink;
         /** 「넘치는 벼락」 이 끝남 (건너뛰어도 — 늦게 오는 장면 일을 멈춤) */
@@ -168,7 +169,7 @@ public final class Ch9Scenes {
         return BossKit.random();
     }
 
-    /** 마당 바닥 (기둥 밑 — 발 높이) · 틈 (기둥 꼭대기 위) · 라라가 서는 곳 (기둥 남서쪽 — 히비키 곁을 비켜) */
+    /** 마당 바닥 (기둥 밑 — 발 높이) · 틈 (기둥 꼭대기 위) · 라라가 서는 곳 (기둥 앞 — 석등 둘 사이 · 히비키 곁을 비켜) */
     static Vec3 yard() {
         Vec3 b = mark("bolt");
         return b == null ? null : b.subtract(0, PILLAR, 0);
@@ -180,7 +181,7 @@ public final class Ch9Scenes {
     }
 
     static Vec3 laraAt(Vec3 base) {
-        return base.add(-2.5, 0, 4.2);
+        return base.add(-0.8, 0, 4.0);
     }
 
     /** 물 논 한가운데 (자리표는 남쪽 두렁 위 — 사당 쪽으로 6칸) */
@@ -518,11 +519,11 @@ public final class Ch9Scenes {
     }
 
     /** 이나에의 몸 (사당 뒤에서 솟음 — 금빛 한 색 · 등의 북 고리째 · 그 사람에게만) */
-    static RigActor spawnBody(ServerPlayer p, Vec3 at) {
+    static RigActor spawnBody(ServerPlayer p, Vec3 at, float yaw) {
         GodNpcs.God g = GodNpcs.get("laeta");
         RigActor.Look look = new RigActor.Look("/assets/rpg/textures/entity/god/laeta.png", true, "rpg:god/laeta_head", "rpg:god/laeta_bachi", "rpg:god/laeta_masu")
                 .withProps(g != null ? g.props() : List.of()).light(BODY_LIGHT);
-        RigActor a = RigActor.spawnFor(p.level(), at, 0F, look, p.getUUID());
+        RigActor a = RigActor.spawnFor(p.level(), at, yaw, look, p.getUUID());
         a.scaleTo(2F);
         return a;
     }
@@ -543,15 +544,15 @@ public final class Ch9Scenes {
         }
         double breath = Math.sin(now * 0.05) * 0.15 * e;
         r.body.scaleTo((float) (2 + (BODY_SCALE - 2) * e + breath));
-        r.body.moveTo(r.bodyFrom.add(0, BODY_RISE * e, 0), 0F);
+        r.body.moveTo(r.bodyFrom.add(0, BODY_RISE * e, 0), r.bodyYaw);
         if (now % 6 == 0 && k >= 1 && r.bodySink == 0) {
             Vec3 at = r.body.position();
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + BODY_SCALE * 1.2, at.z, 4, BODY_SCALE * 0.4, BODY_SCALE * 0.6, BODY_SCALE * 0.4, 0.05);
         }
     }
 
-    /** 몸이 솟는 높이 (땅속 → 발이 마당보다 조금 아래 — 사당 뒤는 산이 내려감) · 사당 뒤 거리 */
-    static final double BODY_RISE = 12, BODY_BACK = 36;
+    /** 몸이 솟는 높이 (땅속 → 발이 마당보다 조금 아래 — 사당 뒤는 산이 내려감) · 기둥에서 북쪽 · 서쪽으로 (본전 지붕에 가리지 않게 — 2026-12-29 영상) */
+    static final double BODY_RISE = 12, BODY_BACK = 26, BODY_SIDE = -20;
 
     // ------------------------------------------------------------ 「빈 이삭」 (9-2)
 
@@ -668,13 +669,13 @@ public final class Ch9Scenes {
         }
         List<Cutscene.Shot> shots = List.of(
                 // 1 기둥 밑 (남쪽 — 큰 도리이 안쪽) 에서 기둥 꼭대기를 올려다봄
-                new Cutscene.Shot(base.add(1.5, 1.6, 9), base.add(1.0, 1.8, 7), base.add(0, 14, 0), B, 110),
+                new Cutscene.Shot(base.add(-1.0, 1.6, 9), base.add(-0.6, 1.8, 7.2), base.add(0, 14, 0), B, 110),
                 // 2 기둥 꼭대기 옆 높이 — 벼락이 틈에서 끊김
                 new Cutscene.Shot(B.add(11, 2, 7), B.add(9, 4, 5.5), B.add(0, 4, 0), C, 90),
                 // 3 틈 가까이
                 new Cutscene.Shot(C.add(5, -1.5, 5), C.add(4, -1, 3.6), C, C, 100),
-                // 4 마당 동쪽 (벚나무 사이) — 틈에서 남쪽 마당으로 내려오는 해파리
-                new Cutscene.Shot(base.add(6.5, 2.6, 1.5), base.add(5.5, 2.2, 0.5), C, base.add(-3, 3, 8), SWALLOW - 300));
+                // 4 마당 동쪽 높이 (벚나무 사이) — 틈에서 남쪽 마당으로 내려오는 해파리
+                new Cutscene.Shot(base.add(8.5, 5.5, 2.5), base.add(7.5, 4.5, 1.5), C, base.add(-2, 2, 9), SWALLOW - 300));
         List<Cutscene.Line> lines = List.of(
                 new Cutscene.Line(20, 104, "히비키", "곧 떨어질 거예요. …보세요."),
                 new Cutscene.Line(212, 296, "히비키", "벼락이… 먹혔어요."),
@@ -724,24 +725,31 @@ public final class Ch9Scenes {
                 level.sendParticles(ParticleTypes.WAX_ON, h.x, h.y, h.z, 4, 0.5, 0.5, 0.5, 0.04);
             });
         }
-        // 2 사당 뒤에서 솟는 이나에의 몸
-        Vec3 bodyAt = base.add(0, -BODY_RISE - 4, -BODY_BACK);
+        // 2 사당 뒤 (본전 북서쪽 — 지붕에 가리지 않게) 에서 솟는 이나에의 몸 · 마당을 봄
+        Vec3 bodyAt = base.add(BODY_SIDE, -BODY_RISE - 4, -BODY_BACK);
+        Vec3 bodyTop = base.add(BODY_SIDE, 16, -BODY_BACK);
+        float bodyYaw = BossKit.yawTo(bodyAt, base);
         Tasks.later(90, () -> {
             if (p.isRemoved() || r.ended) return;
-            r.body = spawnBody(p, bodyAt);
+            r.body = spawnBody(p, bodyAt, bodyYaw);
             r.bodyFrom = bodyAt;
+            r.bodyYaw = bodyYaw;
             r.bodyT0 = Tasks.now();
             r.bodySink = 0;
-            BossKit.play(level, "block.respawn_anchor.charge", base.add(0, 8, -BODY_BACK), 0.5, 2.0);
-            BossKit.play(level, "entity.lightning_bolt.thunder", base.add(0, 20, -BODY_BACK), 0.5, 1.0);
+            BossKit.play(level, "block.respawn_anchor.charge", bodyTop.add(0, -8, 0), 0.5, 2.0);
+            BossKit.play(level, "entity.lightning_bolt.thunder", bodyTop, 0.5, 1.0);
+        });
+        // 틈은 부서질 때까지 그대로 (연출 동안은 살피기가 쉬므로 여기서)
+        for (int t = 0; t < 270; t += 20) Tasks.later(t, () -> {
+            if (!r.ended) crackFx(level, C, 1.0);
         });
         // 3 큰 북 셋 → 틈에 내리꽂히는 큰 벼락 (틈이 부서짐)
         for (int i = 0; i < 3; i++) {
             int ii = i;
             Tasks.later(214 + i * 18, () -> {
                 if (r.body != null && r.body.alive()) r.body.pulse(1 + (ii * 3) % 8, 1F);
-                BossKit.play(level, "block.note_block.basedrum", base.add(0, 10, -BODY_BACK), 0.5, 3.0);
-                BossKit.play(level, "entity.lightning_bolt.thunder", base.add(0, 20, -BODY_BACK), 1.6, 0.6);
+                BossKit.play(level, "block.note_block.basedrum", bodyTop.add(0, -6, 0), 0.5, 3.0);
+                BossKit.play(level, "entity.lightning_bolt.thunder", bodyTop, 1.6, 0.6);
             });
         }
         Tasks.later(270, () -> {
@@ -789,11 +797,12 @@ public final class Ch9Scenes {
         // 5 돌아서서 — "봤지?!"
         Tasks.later(424, () -> lara.play("cast_up", 0.8F));
         // 6 하늘의 눈 하나 (사당 뒤 위 — 라라가 돌아서서 올려다봄)
-        Vec3 E = C.add(0, 20, -16);
+        Vec3 E = C.add(-14, 18, -12);
+        float toEye = BossKit.yawTo(L, E);
         Tasks.later(522, () -> {
             if (r.ended) return;
-            lara.moveTo(L, 180F);
-            lara.look(0F, -38F);
+            lara.moveTo(L, toEye);
+            lara.look(0F, -40F);
         });
         for (int t = 528; t < 604; t += 3) {
             int tt = t;
@@ -814,16 +823,16 @@ public final class Ch9Scenes {
         List<Cutscene.Shot> shots = List.of(
                 // 1 라라 앞 (두 손을 하늘로)
                 new Cutscene.Shot(L.add(0.6, 1.75, 3.6), L.add(0.4, 1.7, 2.8), L.add(0, 1.5, 0), L.add(0, 1.9, 0), 90),
-                // 2 마당 남쪽에서 사당 지붕 너머 — 솟는 이나에의 몸
-                new Cutscene.Shot(base.add(7, 3.5, 17), base.add(5, 5, 14), base.add(0, 8, -24), base.add(0, 16, -BODY_BACK), 120),
+                // 2 마당 남쪽에서 큰 도리이 사이로 — 본전 곁에서 솟는 이나에의 몸
+                new Cutscene.Shot(base.add(7, 3.5, 17), base.add(5, 5, 14), base.add(BODY_SIDE * 0.4, 8, -20), bodyTop, 120),
                 // 3 틈 곁 (큰 북 · 큰 벼락)
                 new Cutscene.Shot(C.add(10, -3, 8), C.add(8, -2, 6.5), C, C.add(0, -2, 0), 90),
                 // 4 산허리 위 높이서 사당과 비탈 (번지는 금빛 벼락)
                 new Cutscene.Shot(base.add(-22, 22, 60), base.add(-16, 26, 48), base.add(0, 6, 0), base.add(0, -4, 24), 120),
                 // 5 라라 가까이
                 new Cutscene.Shot(L.add(0.5, 1.7, 3.0), L.add(0.3, 1.65, 2.4), L.add(0, 1.6, 0), L.add(0, 1.6, 0), 100),
-                // 6 낮게 뒤에서 (너의 어깨 너머) — 돌아선 라라 너머 하늘의 눈
-                new Cutscene.Shot(base.add(2.2, 1.5, 9.8), base.add(1.8, 1.7, 9.2), L.add(0, 2.5, 0), E, 80),
+                // 6 낮게 뒤에서 (너의 어깨 너머) — 돌아선 라라 너머 하늘의 눈 (기둥 금줄에 가리지 않게 북서쪽)
+                new Cutscene.Shot(base.add(3, 1.5, 9.5), base.add(2.6, 1.7, 9), lerpV(L.add(0, 2.5, 0), E, 0.6), E, 80),
                 // 7 라라 (다시 이쪽)
                 Cutscene.Shot.hold(L.add(0.4, 1.7, 2.6), L.add(0, 1.6, 0), FINALE - 600));
         List<Cutscene.Line> lines = List.of(
