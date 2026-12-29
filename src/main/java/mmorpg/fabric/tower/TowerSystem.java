@@ -389,8 +389,8 @@ public final class TowerSystem {
             piece(lv, g, Blocks.AMETHYST_CLUSTER.defaultBlockState(), 0.6, 0.6, 0.6, sgn * 1.35, 4.72, 0);
         }
         piece(lv, g, Blocks.OBSIDIAN.defaultBlockState(), 3.5, 0.6, 0.9, 0, 4.55, 0);
-        piece(lv, g, Blocks.PURPLE_STAINED_GLASS.defaultBlockState(), 2.0, 4.2, 0.1, 0, 0.3, 0);
-        piece(lv, g, Blocks.MAGENTA_STAINED_GLASS.defaultBlockState(), 1.5, 3.6, 0.06, 0, 0.55, 0.06);
+        piece(lv, g, mmorpg.fabric.quest.Theater.state("purple_stained_glass", Blocks.GLASS), 2.0, 4.2, 0.1, 0, 0.3, 0);
+        piece(lv, g, mmorpg.fabric.quest.Theater.state("magenta_stained_glass", Blocks.GLASS), 1.5, 3.6, 0.06, 0, 0.55, 0.06);
         Display.BlockDisplay sp = FxDisplays.block(lv, g.add(0, 5.9, 0), Blocks.AMETHYST_BLOCK.defaultBlockState(),
                 FxDisplays.of(new Vec3(-0.35, -0.35, -0.35), new Quaternionf().rotateY((float) (Math.PI / 4)).rotateX(0.62F), 0.7), Integer.MAX_VALUE / 4,
                 FxDisplays.light(15, 15));
@@ -402,7 +402,7 @@ public final class TowerSystem {
         piece(lv, b, Blocks.DARK_OAK_LOG.defaultBlockState(), 0.3, 1.4, 0.3, -1.6, 0, 0);
         piece(lv, b, Blocks.DARK_OAK_LOG.defaultBlockState(), 0.3, 1.4, 0.3, 1.6, 0, 0);
         piece(lv, b, Blocks.DARK_OAK_PLANKS.defaultBlockState(), 3.8, 2.9, 0.22, 0, 1.2, 0.08);
-        piece(lv, b, Blocks.BLACK_CONCRETE.defaultBlockState(), 3.5, 2.6, 0.06, 0, 1.35, -0.06);
+        piece(lv, b, mmorpg.fabric.quest.Theater.state("black_concrete", Blocks.POLISHED_BLACKSTONE), 3.5, 2.6, 0.06, 0, 1.35, -0.06);
         piece(lv, b, Blocks.GOLD_BLOCK.defaultBlockState(), 3.9, 0.12, 0.3, 0, 4.1, 0.05);
         gateText = FxDisplays.text(lv, g.add(0, 6.6, 0), Component.empty(), FxDisplays.of(Vec3.ZERO, new Quaternionf(), 1.0), Integer.MAX_VALUE / 4, 0x50000000,
                 Display.BillboardConstraints.CENTER, false);

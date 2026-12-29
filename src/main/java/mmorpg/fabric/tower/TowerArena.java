@@ -102,40 +102,45 @@ final class TowerArena {
 
     /** 테마 블록: 바닥 둘 · 고리 · 강조 · 테 · 테 위 반 블록 · 받침 위 · 깊은 받침 · 기둥 · 기둥 머리 · 등 · 표식 */
     record Palette(BlockState a, BlockState b, BlockState ring, BlockState accent, BlockState rim, BlockState rimTop, BlockState under, BlockState deep,
-            BlockState pillar, BlockState cap, BlockState lamp, Block marker) {}
+            BlockState pillar, BlockState cap, BlockState lamp, BlockState marker) {}
 
     static BlockState d(Block b) {
         return b.defaultBlockState();
+    }
+
+    /** 26.3 에는 색 블록 · 구리 블록 필드가 없음 (Blocks.WHITE_CONCRETE · WAXED_CUT_COPPER) → 이름으로 (없으면 fallback) */
+    static BlockState n(String id, Block fallback) {
+        return mmorpg.fabric.quest.Theater.state(id, fallback);
     }
 
     static final Palette[] PALETTES = {
         // 새벽 회랑 (시작 — 흰 석영 · 금)
         new Palette(d(Blocks.SMOOTH_QUARTZ), d(Blocks.QUARTZ_BRICKS), d(Blocks.CHISELED_QUARTZ_BLOCK), d(Blocks.GOLD_BLOCK), d(Blocks.POLISHED_BLACKSTONE_BRICKS),
                 d(Blocks.POLISHED_BLACKSTONE_BRICK_SLAB), d(Blocks.POLISHED_DEEPSLATE), d(Blocks.DEEPSLATE_BRICKS), d(Blocks.QUARTZ_PILLAR), d(Blocks.CHISELED_QUARTZ_BLOCK),
-                d(Blocks.LANTERN), Blocks.WHITE_CONCRETE),
+                d(Blocks.LANTERN), n("white_concrete", Blocks.STONE)),
         // 서리 회랑 (니바리아 — 다진 얼음 · 푸른 얼음 · 눈)
         new Palette(d(Blocks.PACKED_ICE), d(Blocks.SNOW_BLOCK), d(Blocks.BLUE_ICE), d(Blocks.SEA_LANTERN), d(Blocks.CALCITE), d(Blocks.SMOOTH_QUARTZ_SLAB),
-                d(Blocks.PACKED_ICE), d(Blocks.BLUE_ICE), d(Blocks.PACKED_ICE), d(Blocks.CALCITE), d(Blocks.SOUL_LANTERN), Blocks.LIGHT_BLUE_CONCRETE),
+                d(Blocks.PACKED_ICE), d(Blocks.BLUE_ICE), d(Blocks.PACKED_ICE), d(Blocks.CALCITE), d(Blocks.SOUL_LANTERN), n("light_blue_concrete", Blocks.STONE)),
         // 불꽃 회랑 (포르티아 — 검은돌 · 마그마 · 금 박힌 검은돌)
         new Palette(d(Blocks.POLISHED_BLACKSTONE), d(Blocks.BLACKSTONE), d(Blocks.MAGMA_BLOCK), d(Blocks.SHROOMLIGHT), d(Blocks.GILDED_BLACKSTONE),
                 d(Blocks.POLISHED_BLACKSTONE_SLAB), d(Blocks.BLACKSTONE), d(Blocks.BASALT), d(Blocks.POLISHED_BASALT), d(Blocks.RED_NETHER_BRICKS),
-                d(Blocks.LANTERN), Blocks.ORANGE_CONCRETE),
+                d(Blocks.LANTERN), n("orange_concrete", Blocks.STONE)),
         // 번개 회랑 (라에타 — 구리 · 금 · 노란 유약)
-        new Palette(d(Blocks.WAXED_CUT_COPPER), d(Blocks.WAXED_EXPOSED_CUT_COPPER), d(Blocks.YELLOW_GLAZED_TERRACOTTA), d(Blocks.GOLD_BLOCK),
-                d(Blocks.WAXED_OXIDIZED_CUT_COPPER), d(Blocks.WAXED_CUT_COPPER_SLAB), d(Blocks.WAXED_COPPER_BLOCK), d(Blocks.POLISHED_DEEPSLATE),
-                d(Blocks.WAXED_COPPER_BLOCK), d(Blocks.GOLD_BLOCK), d(Blocks.LANTERN), Blocks.YELLOW_CONCRETE),
+        new Palette(n("waxed_cut_copper", Blocks.STONE_BRICKS), n("waxed_exposed_cut_copper", Blocks.STONE_BRICKS), n("yellow_glazed_terracotta", Blocks.GOLD_BLOCK), d(Blocks.GOLD_BLOCK),
+                n("waxed_oxidized_cut_copper", Blocks.STONE_BRICKS), n("waxed_cut_copper_slab", Blocks.SMOOTH_STONE_SLAB), n("waxed_copper_block", Blocks.STONE_BRICKS), d(Blocks.POLISHED_DEEPSLATE),
+                n("waxed_copper_block", Blocks.STONE_BRICKS), d(Blocks.GOLD_BLOCK), d(Blocks.LANTERN), n("yellow_concrete", Blocks.STONE)),
         // 대지 회랑 (그라비스 — 심층암 타일 · 진흙 벽돌 · 응회암)
         new Palette(d(Blocks.DEEPSLATE_TILES), d(Blocks.MUD_BRICKS), d(Blocks.TUFF_BRICKS), d(Blocks.OCHRE_FROGLIGHT), d(Blocks.POLISHED_TUFF),
                 d(Blocks.TUFF_BRICK_SLAB), d(Blocks.PACKED_MUD), d(Blocks.DEEPSLATE), d(Blocks.TUFF_BRICKS), d(Blocks.CHISELED_TUFF), d(Blocks.LANTERN),
-                Blocks.BROWN_CONCRETE),
+                n("brown_concrete", Blocks.STONE)),
         // 샘의 회랑 (생명의 신 — 프리즈머린 · 바다 랜턴)
         new Palette(d(Blocks.PRISMARINE_BRICKS), d(Blocks.PRISMARINE), d(Blocks.DARK_PRISMARINE), d(Blocks.SEA_LANTERN), d(Blocks.DARK_PRISMARINE),
                 d(Blocks.DARK_PRISMARINE_SLAB), d(Blocks.PRISMARINE), d(Blocks.DARK_PRISMARINE), d(Blocks.PRISMARINE_BRICKS), d(Blocks.SEA_LANTERN),
-                d(Blocks.SOUL_LANTERN), Blocks.CYAN_CONCRETE),
+                d(Blocks.SOUL_LANTERN), n("cyan_concrete", Blocks.STONE)),
         // 공허 회랑 (흑요석 · 우는 흑요석 · 퍼퍼 · 자수정)
         new Palette(d(Blocks.OBSIDIAN), d(Blocks.END_STONE_BRICKS), d(Blocks.CRYING_OBSIDIAN), d(Blocks.AMETHYST_BLOCK), d(Blocks.PURPUR_BLOCK),
                 d(Blocks.PURPUR_SLAB), d(Blocks.OBSIDIAN), d(Blocks.CRYING_OBSIDIAN), d(Blocks.PURPUR_PILLAR), d(Blocks.AMETHYST_BLOCK), d(Blocks.SOUL_LANTERN),
-                Blocks.PURPLE_CONCRETE)
+                n("purple_concrete", Blocks.STONE))
     };
 
     static Palette palette(int theme) {
@@ -153,7 +158,7 @@ final class TowerArena {
         }
         Palette p = palette(theme);
         BlockPos mark = c.below(2);
-        if (level.getBlockState(mark).is(p.marker()) && level.getBlockState(c.below(3)).is(Blocks.REINFORCED_DEEPSLATE)) return false;
+        if (level.getBlockState(mark).is(p.marker().getBlock()) && level.getBlockState(c.below(3)).is(Blocks.REINFORCED_DEEPSLATE)) return false;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int dx = -reach; dx <= reach; dx++) {
             for (int dz = -reach; dz <= reach; dz++) {
@@ -204,7 +209,7 @@ final class TowerArena {
             set(level, m, c.getX() + (int) Math.round(Math.cos(a) * 13), c.getY() + 3, c.getZ() + (int) Math.round(Math.sin(a) * 13), Blocks.LIGHT.defaultBlockState());
         }
         set(level, m, c.getX(), c.getY() + 6, c.getZ(), Blocks.LIGHT.defaultBlockState());
-        set(level, m, mark.getX(), mark.getY(), mark.getZ(), p.marker().defaultBlockState());
+        set(level, m, mark.getX(), mark.getY(), mark.getZ(), p.marker());
         set(level, m, c.getX(), c.getY() - 3, c.getZ(), Blocks.REINFORCED_DEEPSLATE.defaultBlockState());
         return true;
     }
