@@ -217,7 +217,7 @@ final class VanillaTowerPage {
         List<String> p = new ArrayList<>();
         for (String c : rw.cosmetics()) {
             var d = mmorpg.fabric.cosmetic.CosmeticDefs.get(c);
-            if (d != null) p.add((d.slot().equals("title") ? "칭호 「" : "오라 「") + d.name() + "」");
+            if (d != null) p.add((d.slot().equals("title") ? "칭호 「" : d.slot().equals("weapon") ? "무기 스킨 「" : "오라 「") + d.name() + "」");
         }
         if (rw.adv() > 0) p.add("한정 뽑기권 " + rw.adv());
         if (rw.ticket() > 0) p.add("상시 뽑기권 " + rw.ticket());

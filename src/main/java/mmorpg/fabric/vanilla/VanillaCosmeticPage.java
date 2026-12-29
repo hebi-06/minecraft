@@ -65,6 +65,7 @@ final class VanillaCosmeticPage {
                 if (key.equals(g.cosTab)) return;
                 g.cosTab = key;
                 g.cosArm = null;
+                g.cosPage = 0;
                 SkillFx.playFor(sp, "ui.button.click", 1.6, 0.3);
                 g.refresh();
             }));
@@ -73,8 +74,13 @@ final class VanillaCosmeticPage {
         // 줄 2 ~ 4: 그 칸의 장식
         List<CosmeticDefs.Def> defs = CosmeticDefs.of(tab, null);
         if ("title".equals(tab)) defs = titles(sp, st, defs);
-        for (int idx = 0; idx < Math.min(27, defs.size()); idx++) {
-            CosmeticDefs.Def d = defs.get(idx);
+        if ("weapon".equals(tab)) defs = weapons(sp, defs);
+        // 2026-12-29 27칸을 넘으면 쪽 (무기 스킨 76 — 전에는 앞의 27개만 보였음)
+        int pages = Math.max(1, (defs.size() + PER_PAGE - 1) / PER_PAGE);
+        g.cosPage = Math.max(0, Math.min(pages - 1, g.cosPage));
+        int from = g.cosPage * PER_PAGE;
+        for (int idx = 0; idx < Math.min(PER_PAGE, defs.size() - from); idx++) {
+            CosmeticDefs.Def d = defs.get(from + idx);
             int r = 2 + idx / 9, c = idx % 9;
             boolean owned = st.owned().contains(d.id());
             boolean worn = worn(look, d);
@@ -94,6 +100,14 @@ final class VanillaCosmeticPage {
             ItemStack icon = VanillaGui.icon(Mmorpg.rpg((owned ? "cosmetic_" : "vcosdim/") + d.id()), "§f" + d.name(), lore);
             if (worn) icon.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
             g.set(r, c, icon, VanillaMenu.MenuGui.left(() -> click(g, d)));
+        }
+
+        if (pages > 1) {
+            String at = (g.cosPage + 1) + " / " + pages;
+            t.center(VanillaGui.cellX(3) + 8, VanillaGui.rowLine(5), at, VanillaGui.CREAM);
+            List<String> tip = List.of("§7" + at + " 쪽");
+            g.set(5, 2, VanillaGui.ui("page_left", g.cosPage > 0 ? "§f앞 쪽" : "§8앞 쪽", tip), VanillaMenu.MenuGui.left(() -> turn(g, -1)));
+            g.set(5, 4, VanillaGui.ui("page_right", g.cosPage < pages - 1 ? "§f뒤 쪽" : "§8뒤 쪽", tip), VanillaMenu.MenuGui.left(() -> turn(g, 1)));
         }
 
         // 줄 5: 단추
@@ -120,6 +134,30 @@ final class VanillaCosmeticPage {
                 "§7무기 스킨은 무기 종류마다 하나 · 손에 든 모습만",
                 "§7갑옷은 보이지 않음 (막는 수치 · 효과는 그대로)",
                 "§7산 장식은 계속 가짐 (죽어도 그대로)")), null);
+    }
+
+    /** 한 쪽의 장식 수 (줄 2 ~ 4) */
+    static final int PER_PAGE = 27;
+
+    private static void turn(VanillaMenu.MenuGui g, int by) {
+        g.cosPage += by;
+        g.cosArm = null;
+        SkillFx.playFor(g.sp, "ui.button.click", 1.6, 0.3);
+        g.refresh();
+    }
+
+    /** 2026-12-29 무기 칸: 2차 직업 스킨 (skin_&lt;직업&gt; — 내 직업 것 먼저) → 그 밖 (파일 차례) */
+    static List<CosmeticDefs.Def> weapons(ServerPlayer sp, List<CosmeticDefs.Def> defs) {
+        mmorpg.core.Jobs.Job me = mmorpg.fabric.job.JobSystem.job(sp);
+        List<CosmeticDefs.Def> mine = new ArrayList<>(), jobs = new ArrayList<>(), rest = new ArrayList<>();
+        for (CosmeticDefs.Def d : defs) {
+            mmorpg.core.Jobs.Job j = d.id().startsWith("skin_") ? mmorpg.core.Jobs.job(d.id().substring(5)) : null;
+            if (j == null) rest.add(d);
+            else (me != null && (j.id().equals(me.id()) || !me.advanced() && me.id().equals(j.base())) ? mine : jobs).add(d);
+        }
+        mine.addAll(jobs);
+        mine.addAll(rest);
+        return mine;
     }
 
     /**

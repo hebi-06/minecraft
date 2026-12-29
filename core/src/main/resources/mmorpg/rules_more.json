@@ -2648,7 +2648,7 @@
     "reward": {"pool": 0.3, "mvpSilver": 0.5, "mvpGold": 0.5}
   },
   "TOWER": {
-    "_comment": "2026-12-29 무한의 탑 (core Tower · fabric tower — 사용자 \"무한의 탑부터 하자 무한의 탑 순위표 직업별로\" · 카드 혼자만 · 이어서 오르기 (같은 층이면 그 층을 깬 시간) · 매주 초기화 · 전체 · 전투력 순위 + \"2차 직업별로도 또 나눠\" · \"보상으로 스킨이나 칭호 뽑기권을 줄거임\"). 층 n 의 몬스터 레벨 = level.start + level.step × (n − 1) (cap 까지) — 모두에게 같은 층 (정해진 몬스터 · 수). cap 에 닿은 뒤 층마다 체력 × beyond.hp · 공격 × beyond.atk (beyond.from 레벨 위 정예를 돌려 씀). 수문장 = guard.every 층마다 (큰 수문장 guard.big — 체력 hp 배 (정예는 eliteHp) × bigHp · 공격 atk 배 · 크기 scale). 제한 시간 time (초). 정예 = 공허 몬스터 · eliteFrom 레벨 위 (적게 · 단단하게). exclude = 땅속 몬스터 (탑 바닥 밑으로 숨음). 무대 = dim 의 origin 부터 x 로 gap 칸마다 slots 곳 (한 사람에 한 곳). 보상: floorRewards (그 주 처음 깬 층 — every 층마다 · 위 줄 먼저), rankRewards (초기화 때 그 주 순위 — all 전체 · base 1차 직업 · adv 2차 직업, to 등까지 · 겹쳐 받음 · rewardMinFloor 층 아래는 없음 · cos 의 {job} = 직업 id). 순위 = 그 주 가장 높이 깬 층 → 그 층을 깬 시간 (짧을수록) → 먼저 깬 사람.",
+    "_comment": "2026-12-29 무한의 탑 (core Tower · fabric tower — 사용자 \"무한의 탑부터 하자 무한의 탑 순위표 직업별로\" · 카드 혼자만 · 이어서 오르기 (같은 층이면 그 층을 깬 시간) · 매주 초기화 · 전체 · 전투력 순위 + \"2차 직업별로도 또 나눠\" · \"보상으로 스킨이나 칭호 뽑기권을 줄거임\"). 층 n 의 몬스터 레벨 = level.start + level.step × (n − 1) (cap 까지) — 모두에게 같은 층 (정해진 몬스터 · 수). cap 에 닿은 뒤 층마다 체력 × beyond.hp · 공격 × beyond.atk (beyond.from 레벨 위 정예를 돌려 씀). 수문장 = guard.every 층마다 (큰 수문장 guard.big — 체력 hp 배 (정예는 eliteHp) × bigHp · 공격 atk 배 · 크기 scale). 제한 시간 time (초). 정예 = 공허 몬스터 · eliteFrom 레벨 위 (적게 · 단단하게). exclude = 땅속 몬스터 (탑 바닥 밑으로 숨음). 무대 = dim 의 origin 부터 x 로 gap 칸마다 slots 곳 (한 사람에 한 곳). 보상: floorRewards (그 주 처음 깬 층 — every 층마다 · 위 줄 먼저), rankRewards (초기화 때 그 주 순위 — all 전체 · base 1차 직업 · adv 2차 직업, to 등까지 · 겹쳐 받음 · rewardMinFloor 층 아래는 없음 · cos 의 {job} = 직업 id · skin_{job} = 2차 직업 무기 스킨). 순위 = 그 주 가장 높이 깬 층 → 그 층을 깬 시간 (짧을수록) → 먼저 깬 사람.",
     "minLevel": 10,
     "dim": "minecraft:the_end",
     "origin": [-480, 160, -720],
@@ -2677,7 +2677,7 @@
     "rankRewards": {
       "all": [{"to": 1, "adv": 3, "cos": ["title_tower_peak", "aura_tower"]}, {"to": 3, "adv": 2, "cos": ["title_tower_conqueror"]}, {"to": 10, "adv": 1, "ticket": 2}, {"to": 30, "ticket": 2}],
       "base": [{"to": 1, "adv": 1, "cos": ["title_tower_{job}"]}, {"to": 3, "ticket": 2}, {"to": 10, "ticket": 1}],
-      "adv": [{"to": 1, "ticket": 2, "cos": ["title_tower_{job}"]}, {"to": 3, "ticket": 1}]
+      "adv": [{"to": 1, "ticket": 2, "cos": ["skin_{job}", "title_tower_{job}"]}, {"to": 3, "ticket": 1}]
     }
   }
 }

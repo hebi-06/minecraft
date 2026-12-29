@@ -190,7 +190,7 @@ public final class RpgTowerTests {
         TowerSystem.testWeekEnd(now - 1);
         h.assertTrue(TowerSystem.settleNow(s), "settled");
         h.assertTrue(Cosmetics.owns(sp, "title_tower_peak") && Cosmetics.owns(sp, "aura_tower") && Cosmetics.owns(sp, "title_tower_priest")
-                && Cosmetics.owns(sp, "title_tower_warlock") && !Cosmetics.owns(sp, "title_tower_conqueror"), "my cosmetics (online → given)");
+                && Cosmetics.owns(sp, "title_tower_warlock") && Cosmetics.owns(sp, "skin_warlock") && !Cosmetics.owns(sp, "title_tower_conqueror"), "my cosmetics (online → given)");
         h.assertTrue(Inv.count(sp, adv) - adv0 == 3 + 1 && Inv.count(sp, tk) - tk0 == 2, "my tickets " + (Inv.count(sp, adv) - adv0) + " " + (Inv.count(sp, tk) - tk0));
         h.assertTrue(TowerSystem.testPending(me).isEmpty(), "nothing left pending for me");
         List<Map<String, Object>> bp = TowerSystem.testPending("b");

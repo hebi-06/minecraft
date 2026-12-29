@@ -5,6 +5,7 @@
   python3 tools/cosmetic_art.py --samples    # 없는 임시 견본 원본을 만든 뒤 위와 같이 (있는 원본 — 바꿔 넣은 디자인 — 은 그대로)
   python3 tools/cosmetic_art.py --samples --force   # 임시 견본 원본을 모두 다시 (바꿔 넣은 디자인도 덮어씀)
   (무기 스킨을 더하거나 바꾼 뒤) python3 tools/weapon_models.py   # 무기 스킨 디자인 → 손에 든 3D 모델 · 빛 알갱이 (WeaponFxData.BY_SKIN)
+  (2차 직업 무기 스킨 skin_<직업>) python3 tools/weapon_job_skins.py   # 모델 · 움직이는 그림 (weapon_models.py · weapon_concept_art.py 뒤에), 아이콘은 이 도구가
 
 원본 (tools/cosmetic_art — 클로드 디자인에서 만든 것으로 바꿀 때는 같은 이름으로 넣고 다시 돌리면 됨):
 - <model>.geo.json + <model>.png   베드락 모델 (뿌리 뼈 head · body · rightArm · leftArm · rightLeg · leftLeg — 갑옷 모델과 같음, 상자 회전 없이 뼈 회전만)
@@ -1232,6 +1233,18 @@ def weapon_icon(design):
     raise SystemExit(f"무기 스킨 디자인 {design} 의 아이콘을 그릴 수 없음 (.java.json 도 .icon.png 도 없음)")
 
 
+_JOB_SKINS = None
+
+
+def job_skins():
+    """2차 직업 무기 스킨의 디자인 이름 → 직업 id"""
+    global _JOB_SKINS
+    if _JOB_SKINS is None:
+        import weapon_job_skins
+        _JOB_SKINS = weapon_job_skins.designs()
+    return _JOB_SKINS
+
+
 ICON_VIEW = {"helmet": (-28, 12), "chest": (-24, 6), "legs": (-24, 6), "boots": (-24, 10), "head": (-28, 14), "back": (150, 8)}
 
 
@@ -1254,7 +1267,11 @@ def build(defs):
         icon = Image.open(icon_src).convert("RGBA") if os.path.exists(icon_src) else None
         if slot == "weapon":
             design = it["design"]
-            if not os.path.exists(os.path.join(WEAPON_ART, f"{design}.geo.json")):
+            job = job_skins().get(design)  # 2026-12-29 2차 직업 무기 스킨 (모양부터 새로 — tools/weapon_job_skins.py)
+            if job:
+                import weapon_job_skins
+                icon = icon or weapon_job_skins.icon_of(job)
+            elif not os.path.exists(os.path.join(WEAPON_ART, f"{design}.geo.json")):
                 raise SystemExit(f"{iid}: 무기 디자인 tools/weapon_art/{design}.geo.json 이 없음 (--samples 또는 디자인 넣기)")
             if icon is None:
                 icon = weapon_icon(design)

@@ -1823,18 +1823,18 @@ final class VanillaProbe {
             case 171 -> {
                 VanillaMenu.MenuGui g = VanillaMenu.current(p);
                 check("cosmetic page opens", g != null && g.page == VanillaMenu.Page.COSMETIC);
-                say(p, "hover 18");
+                say(p, "hover " + weaponSkinSlot(p, "sakura_sword"));
                 say(p, "shot 20_cosmetic");
                 next(p, 172, 15);
             }
             case 172 -> {
-                say(p, "slot 18"); // 벚꽃 검: 첫 번째 누름 = 사기 확인
+                say(p, "slot " + weaponSkinSlot(p, "sakura_sword")); // 벚꽃 검: 첫 번째 누름 = 사기 확인 (2026-12-29 2차 직업 스킨 14 가 앞에 — 칸은 차례에서 찾음)
                 next(p, 173, 8);
             }
             case 173 -> {
                 VanillaMenu.MenuGui g = VanillaMenu.current(p);
                 check("first click arms purchase", g != null && "sakura_sword".equals(g.cosArm));
-                say(p, "slot 18"); // 두 번째 누름 = 사기 (바로 입음)
+                say(p, "slot " + weaponSkinSlot(p, "sakura_sword")); // 두 번째 누름 = 사기 (바로 입음)
                 next(p, 174, 10);
             }
             case 174 -> {
@@ -2659,6 +2659,10 @@ final class VanillaProbe {
             runeBarFilm(p, step);
             return;
         }
+        if (which.equals("skins") || which.equals("skins_fp")) {
+            jobSkinFilm(p, step, which.equals("skins_fp"));
+            return;
+        }
         if (which.equals("tutorial_path")) {
             tutorialPathFilm(p, step);
             return;
@@ -2867,6 +2871,111 @@ final class VanillaProbe {
      * 2026-12-28 룬 칸 (HUD 오른쪽 3 × 2 — 직업 스킬 칸과 같은 모양) · 룬 모드 핫바의 쿨타임 덮개 (사용자 "엔더진주 던지면 템창에서 먼가 올라오고 그게
      * 내려가야 작동하듯이"): F → 숫자 1 · 2 · 3 (진짜 키) → 핫바 칸 덮개 · HUD 칸 덮개가 줄어드는 것
      */
+    /** 2차 직업 무기 스킨 영상: 스킨 하나의 장 수 (3인칭 = 한 바퀴 · 1인칭 = 쉬다가 한 번 휘두름) */
+    static final int SKIN_TURN = 32, SKIN_FP = 28;
+
+    /**
+     * 2026-12-29 2차 직업 무기 스킨 14 (skin_&lt;직업&gt;): 3인칭 (scene:skins — 사진기는 그대로 · 사람이 한 바퀴 돎) · 1인칭 (scene:skins_fp — 들고 있다가 평타 한 번, 끝에 꾸미기 창
+     * 무기 칸 두 쪽). 사진기는 영상을 찍는 동안 카메라 명령을 받지 않아 둘로 나눔
+     */
+    private static void jobSkinFilm(ServerPlayer p, int step, boolean fp) {
+        ServerLevel level = p.level();
+        MinecraftServer server = level.getServer();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        p.closeContainer();
+        int y = p.getBlockY();
+        run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 4");
+        mmorpg.fabric.RpgHealth.healFull(p);
+        List<mmorpg.fabric.cosmetic.CosmeticDefs.Def> skins = new ArrayList<>();
+        for (var d : mmorpg.fabric.cosmetic.CosmeticDefs.of("weapon", null)) if (d.id().startsWith("skin_")) skins.add(d);
+        check("skins: 14 job weapon skins", skins.size() == 14);
+        String name = fp ? "vanilla_scene_skins_fp" : "vanilla_scene_skins";
+        int per = fp ? SKIN_FP : SKIN_TURN;
+        int page = fp ? 70 : 0;
+        int frames = per * skins.size() + page;
+        List<net.minecraft.world.entity.LivingEntity> foes = new ArrayList<>();
+        if (fp) {
+            net.minecraft.world.entity.Entity e = Monsters.spawnAt(level, "draugr", new Vec3(0.5, y, 4.2), 180F);
+            if (e instanceof net.minecraft.world.entity.Mob m) {
+                m.setNoAi(true);
+                m.addTag(Monsters.FILM_TARGET_TAG);
+                var hp = m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                if (hp != null) hp.setBaseValue(2_000_000);
+                m.setHealth(m.getMaxHealth());
+                foes.add(m);
+            }
+            SPAWNED.add(e);
+            if (VanillaRig.selfView(p)) VanillaRig.selfView(p, false);
+            mmorpg.fabric.vfx.PBridge.thirdPerson(p, false);
+            mmorpg.fabric.vfx.PBridge.filmCamOff(p);
+            say(p, "cam off");
+            say(p, "cam first");
+        } else {
+            mmorpg.fabric.vfx.PBridge.thirdPerson(p, true);
+            say(p, "cam film 0 5.4 1.9 1.05 0 0");
+            mmorpg.fabric.vfx.PBridge.filmCam(p, 0, 5.4, 1.9, 1.05, 0, 0);
+        }
+        java.util.function.IntConsumer wear = i -> {
+            var d = skins.get(i);
+            Item it = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg(d.weapon() + "_laevateinn_l40"));
+            mmorpg.fabric.cosmetic.Cosmetics.give(p, d.id());
+            String why = mmorpg.fabric.cosmetic.Cosmetics.equip(p, d.id());
+            equipHeld(p, new ItemStack(it));
+            check("skins: wear " + d.id() + (why == null ? "" : " " + why), why == null && d.id().equals(VanillaCosmetics.lookOf(p).weaponSkin(d.weapon())) && FpFrames.hasDesign(d.design()));
+        };
+        wear.accept(0);
+        int f0 = 40;
+        Tasks.later(f0 - 4, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film " + name + " " + frames);
+        });
+        for (int i = 0; i < skins.size(); i++) {
+            int k = i;
+            int at = f0 + per * i;
+            if (i > 0) Tasks.later(at, () -> wear.accept(k));
+            if (fp) {
+                Tasks.later(at + 11, () -> {
+                    var e = nearest(p.position(), foes);
+                    if (!p.isRemoved() && e != null) p.attack(e);
+                });
+            } else {
+                for (int q = 0; q < per; q++) {
+                    float yaw = 360F * q / per;
+                    Tasks.later(at + q, () -> {
+                        if (!p.isRemoved()) p.teleportTo(level, 0.5, y, 0.5, java.util.Set.of(), yaw, 4F, true);
+                    });
+                }
+            }
+        }
+        if (fp) {
+            int at = f0 + per * skins.size() + 4;
+            Tasks.later(at, () -> {
+                mmorpg.fabric.job.JobSystem.setJob(p, "warlock");
+                VanillaMenu.open(p, VanillaMenu.Page.COSMETIC);
+                VanillaMenu.MenuGui g = VanillaMenu.current(p);
+                check("skins: cosmetic page (weapon tab)", g != null && g.page == VanillaMenu.Page.COSMETIC && "weapon".equals(g.cosTab));
+                List<mmorpg.fabric.cosmetic.CosmeticDefs.Def> list = VanillaCosmeticPage.weapons(p, mmorpg.fabric.cosmetic.CosmeticDefs.of("weapon", null));
+                check("skins: my job's skin first " + list.get(0).id(), list.get(0).id().equals("skin_warlock") && list.subList(0, 14).stream().allMatch(d -> d.id().startsWith("skin_")));
+            });
+            Tasks.later(at + 34, () -> {
+                VanillaMenu.MenuGui g = VanillaMenu.current(p);
+                if (g == null) return;
+                g.cosPage = 1;
+                g.refresh();
+                check("skins: second page", g.cosPage == 1);
+            });
+            Tasks.later(at + 60, () -> {
+                p.closeContainer();
+                mmorpg.fabric.cosmetic.Cosmetics.clear(p, "weapon", null);
+            });
+        } else Tasks.later(f0 + frames + 2, () -> mmorpg.fabric.cosmetic.Cosmetics.clear(p, "weapon", null));
+        Tasks.later(f0 + frames + 24, () -> film(p, step + 1));
+    }
+
     private static void runeBarFilm(ServerPlayer p, int step) {
         MinecraftServer server = p.level().getServer();
         run(server, "tick rate 20");
@@ -5090,6 +5199,14 @@ final class VanillaProbe {
         var e = nearest(p.position(), foes);
         if (e == null) return;
         p.attack(e); // 평타 동작 · 참격은 Slash.onAttack (PlayerMixin) 이 둘레에 알림
+    }
+
+    /** 꾸미기 창 무기 칸 첫 쪽에서 그 스킨이 놓인 칸 (줄 2 ~ 4 — VanillaCosmeticPage.weapons 차례) */
+    private static int weaponSkinSlot(ServerPlayer p, String id) {
+        List<mmorpg.fabric.cosmetic.CosmeticDefs.Def> list = VanillaCosmeticPage.weapons(p, mmorpg.fabric.cosmetic.CosmeticDefs.of("weapon", null));
+        for (int i = 0; i < Math.min(list.size(), VanillaCosmeticPage.PER_PAGE); i++) if (list.get(i).id().equals(id)) return 18 + i;
+        check("weapon skin on the first page " + id, false);
+        return 18;
     }
 
     /** 2026-12-23 장비 칸: 무기를 무기 칸 (핫바 9번) 에 넣고 그 칸을 듦 (모드 없는 클라이언트는 장착한 무기만 씀) — 예전 손 칸 (setItemInHand) 자리 */

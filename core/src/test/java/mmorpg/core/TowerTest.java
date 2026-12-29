@@ -132,6 +132,8 @@ public final class TowerTest {
         Tower.Reward job = Tower.rankReward("base", 1, 30, "priest");
         check(job.cosmetics().contains("title_tower_priest"), "job title " + job);
         check(Tower.rankReward("adv", 1, 30, "warlock").cosmetics().contains("title_tower_warlock"), "advance title");
+        check(Tower.rankReward("adv", 1, 30, "warlock").cosmetics().contains("skin_warlock") && !Tower.rankReward("adv", 2, 30, "warlock").cosmetics().contains("skin_warlock")
+                && Tower.rankReward("base", 1, 30, "priest").cosmetics().stream().noneMatch(c -> c.startsWith("skin_")), "advance skin (1st of the 2nd job board only)");
         check(Tower.rankReward("adv", 4, 30, "warlock").empty() && Tower.rewardedRanks("adv") == 3, "advance table end");
         Tower.Reward sum = top.plus(job);
         check(sum.adv() == top.adv() + job.adv() && sum.cosmetics().size() == 3, "rewards stack " + sum);

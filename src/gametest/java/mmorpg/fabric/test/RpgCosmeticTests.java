@@ -100,6 +100,37 @@ public final class RpgCosmeticTests {
         h.succeed();
     }
 
+    /**
+     * 2026-12-29 2차 직업 무기 스킨 (사용자 "각 2차 직업에 컨셉에 맞게 무기 스킨을 만들어주자"): 켜진 2차 직업마다 하나 (skin_&lt;직업&gt;) — 그 직업의 무기 종류 · 모양부터 새로 그린
+     * 모델 · 움직이는 그림 · 손 자세 · 1인칭 프레임 디자인, 살 수 없음 (무한의 탑 보상). 숨긴 직업 (마검사 줄 …) 의 것은 없음
+     */
+    @GameTest(environment = ENV, maxTicks = 20)
+    public void jobWeaponSkins(GameTestHelper h) {
+        int n = 0;
+        Set<String> names = new java.util.HashSet<>();
+        for (mmorpg.core.Jobs.Job j : mmorpg.core.Jobs.all()) {
+            CosmeticDefs.Def d = CosmeticDefs.get("skin_" + j.id());
+            if (!j.advanced() || mmorpg.core.Jobs.hidden(j.id())) {
+                h.assertTrue(d == null, "no skin for " + j.id());
+                continue;
+            }
+            n++;
+            h.assertTrue(d != null && "weapon".equals(d.slot()) && d.weapon().equals(j.weapons().get(0)), "job skin " + j.id() + " " + d);
+            h.assertTrue(d.design().equals(designPrefix(d.weapon()) + "skin_" + j.id()) && names.add(d.name()), "design · name " + d.design() + " " + d.name());
+            h.assertTrue(d.price() == 0 && CosmeticDefs.rewardOf(d.id()) != null && CosmeticDefs.rewardOf(d.id()).contains(j.name()), "reward only " + d.id());
+            Map<String, Object> m = Json.parseObject(text("/assets/rpg/models/item/model/" + d.design() + ".json"));
+            h.assertTrue(m.get("elements") instanceof List<?> els && els.size() >= 40 && els.size() <= 420, "own shape " + d.design());
+            h.assertTrue(m.get("display") instanceof Map<?, ?> disp && disp.containsKey("firstperson_righthand") && disp.containsKey("thirdperson_righthand"), "hand pose " + d.design());
+            h.assertTrue(res("/assets/rpg/textures/item/model/" + d.design() + ".png.mcmeta"), "moving light " + d.design());
+        }
+        h.assertTrue(n == 14, "14 job skins " + n);
+        ServerPlayer sp = player(h, 50);
+        h.assertTrue(Cosmetics.buy(sp, "skin_saint") != null && !Cosmetics.owns(sp, "skin_saint"), "cannot buy a job skin");
+        h.assertTrue(Cosmetics.give(sp, "skin_saint") && Cosmetics.equip(sp, "skin_saint") == null && "skin_saint".equals(Cosmetics.look(sp).weaponSkin("sword")),
+                "worn on every weapon " + Cosmetics.look(sp));
+        RpgGearTests.done(h, sp);
+    }
+
     /** 무기 종류 → 디자인 이름 앞 (완드 = staff — 무기 디자인 이름과 같게: 1인칭 세워 들기 · 아이콘 방향이 이름으로 정해짐) */
     static String designPrefix(String type) {
         return ("wand".equals(type) ? "staff" : type) + "_";

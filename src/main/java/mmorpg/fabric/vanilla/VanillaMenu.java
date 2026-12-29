@@ -229,6 +229,8 @@ public final class VanillaMenu {
         String cosTab = "weapon";
         String cosArm;
         long cosArmAt;
+        /** 2026-12-29 꾸미기 쪽: 보는 쪽 (27칸씩) */
+        int cosPage;
         int treeSel = -1;
         int treeTop = -1;
         long treeArm;

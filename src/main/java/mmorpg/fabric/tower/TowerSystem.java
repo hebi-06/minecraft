@@ -211,7 +211,7 @@ public final class TowerSystem {
             var def = CosmeticDefs.get(id);
             if (def == null) continue;
             boolean fresh = Cosmetics.give(sp, id);
-            got.add((def.slot().equals("title") ? "§e칭호 " : "§d오라 ") + "「" + def.name() + "」" + (fresh ? "" : " §8(이미 가짐)"));
+            got.add((def.slot().equals("title") ? "§e칭호 " : def.slot().equals("weapon") ? "§c무기 스킨 " : "§d오라 ") + "「" + def.name() + "」" + (fresh ? "" : " §8(이미 가짐)"));
         }
         if (got.isEmpty()) return;
         Notify.say(sp, head + " §8· " + String.join(" §8· ", got));

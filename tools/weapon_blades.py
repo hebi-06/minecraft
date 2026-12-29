@@ -23,6 +23,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import geo_tex  # noqa: E402
+import weapon_job_skins  # noqa: E402
 import weapon_laevateinn  # noqa: E402
 import weapon_models as wm  # noqa: E402
 
@@ -140,6 +141,11 @@ def main(argv):
             design = f"{wtype}_c_{key}"
             if design.startswith(MELEE):
                 data[design] = style_blade(wtype, make, meta["designs"], prev.get(design))
+    for job, make in sorted(weapon_job_skins.SKINS.items()):  # 2026-12-29 2차 직업 무기 스킨 (모양부터 새로)
+        d = make()
+        design = weapon_job_skins.name_of(job, d)
+        if design.startswith(MELEE):
+            data[design] = style_blade(d.wtype, make, meta["designs"], prev.get(design))
     data = dict(sorted(data.items()))
     if "--json" in argv:
         out = argv[argv.index("--json") + 1]
