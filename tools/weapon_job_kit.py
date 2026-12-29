@@ -99,9 +99,9 @@ def glass(name, n, *cols, emit=8, a0=150, a1=235, sheen=2):
 
 
 def gem_mat(*cols, beat=False, still=False):
-    """돌린 상자 (보석) 의 재질: 테는 짙고 안쪽으로 갈수록 밝음 · 맥동"""
-    c0 = _hx(*cols)
-    n = len(c0)
+    """돌린 상자의 재질 — 깎은 보석: 짙은 테 · 빛 받는 위 두 면과 그늘진 아래 두 면 · 가운데 넓은 면 · 작은 흰 점. 맥동은 한 단만
+    (2026-12-29 게임 화면: 안쪽이 모두 흰빛이면 햇빛 아래에서 텅 빈 네모로 보였음)"""
+    c0 = _steps(9, *cols)
 
     def fn(ctx):
         f = ctx.frame
@@ -111,14 +111,28 @@ def gem_mat(*cols, beat=False, still=False):
             k = 2.0 * min(1.0, math.exp(-((f - 2.0) ** 2) / 1.2) + 0.75 * math.exp(-((f - 5.0) ** 2) / 1.2)) - 1.0
         else:
             k = math.sin(TAU * f / FRAMES)
+        up = 1 if k > 0.25 else -1 if k < -0.6 else 0
+        if ctx.face not in ("west", "east"):  # 두께 면: 위를 보는 둘은 밝고 아래 둘은 어둡게, 양 모서리는 테
+            base = {"up": 3, "north": 4, "south": 1, "down": 2}[ctx.face]
+            rim = (ctx.ii == 0) | (ctx.ii == ctx.tw - 1)
+            return _rgba(c0[np.clip(np.where(rim & (ctx.tw > 2), base - 1, base) + up, 0, 8)])
+        u, w = 2 * ctx.Q[:, 2] - 1, 2 * ctx.Q[:, 1] - 1  # 상자 안 자리 (+z · +y — 돌리면 -z 는 위 앞, +y 는 위 뒤)
+        au, aw = np.abs(u), np.abs(w)
+        facet = np.where(aw >= au, np.where(w > 0, 1, 3), np.where(u < 0, 0, 2))
         ring = np.minimum(np.minimum(ctx.ii, ctx.tw - 1 - ctx.ii), np.minimum(ctx.jj, ctx.th - 1 - ctx.jj))
-        idx = 1 + ring + (1 if k > 0.25 else 0) - (1 if k < -0.6 else 0)
-        # 왼쪽 위 = 빛 받는 모서리
-        lit = (ring == 0) & ((ctx.ii == 0) | (ctx.jj == 0))
-        idx = np.where(lit, idx + 1, idx)
-        if ctx.tw < 3 or ctx.th < 3:
-            idx = np.full(ctx.n, n - 2 + (1 if k > 0.25 else 0))
-        return _rgba(c0[np.clip(idx, 0, n - 1)])
+        idx = np.array([5, 4, 1, 2])[facet] + up
+        idx = np.where(ring == 0, np.array([3, 2, 0, 1])[facet], idx)
+        n = min(ctx.tw, ctx.th)
+        table = np.maximum(au, aw) < (0.46 if n >= 6 else 0.6)
+        idx = np.where(table, 4 + up, idx)
+        # 흰 점 = 가운데 면의 위 모서리 (+y · -z), 맞은편에는 옅은 점
+        glint = np.abs(u + 0.24) + np.abs(w - 0.24)
+        far = np.abs(u - 0.3) + np.abs(w + 0.3)
+        idx = np.where(glint <= glint.min() + 1e-6, 8, idx)
+        if n >= 6:
+            idx = np.where((glint > glint.min() + 1e-6) & (glint < 2.6 / n) & table, 7, idx)
+            idx = np.where(far <= far.min() + 1e-6, 6, idx)
+        return _rgba(c0[np.clip(idx, 0, 8)])
 
     return fn
 
@@ -137,8 +151,8 @@ def line_mat(*cols, lam=9.0):
 # ------------------------------------------------------------ 모양
 
 
-def gem(d, y, z, r, t, mat, x=0.0, emit=15, name="gem", dens=3.2, squash=1.0):
-    """(y, z) 평면에서 45° 돌린 네모 보석 (꼭짓점까지 r · 두께 2t). squash 는 쓰지 않는 자리 (한 축만 돌릴 수 있음)"""
+def gem(d, y, z, r, t, mat, x=0.0, emit=15, name="gem", dens=2.0):
+    """(y, z) 평면에서 45° 돌린 네모 보석 (꼭짓점까지 r · 두께 2t)"""
     s = r / math.sqrt(2)
     d.box(x - t, x + t, y - s, y + s, z - s, z + s, mat, emit, rot=("x", 45.0, (x, y, z)), name=name, D=dens)
 
@@ -392,3 +406,19 @@ def mini_sword(d, y, z, ang, base, length, w, t, blade, guard=None, gw=None, emi
         put(base + length - tip + i, base + length - tip + i + 1, max(0.35, w / 2.0 * (1 - (i + 0.6) / (tip + 0.2))), t * 0.8, blade, emit, "mini_tip")
     if guard:
         put(base - 1.0, base, (gw or w + 2) / 2.0, t + 0.2, guard, 4, "mini_guard")
+
+
+def ray(d, y, z, ang, base, length, w, t, cols, steps=5, emit=14, name="ray", x=0.0):
+    """(y, z) 에서 앞 (-z) 으로 뻗는 빛살: 밑이 넓고 끝이 뾰족한 창끝 — 마디마다 좁아지고 밝아짐 (ang > 0 이면 끝이 위로)"""
+    c = _steps(steps, *cols)
+    rot = ("x", float(ang), (x, y, z)) if ang else None
+    for i in range(steps):
+        a0, a1 = base + length * i / steps, base + length * (i + 1) / steps
+        hw = w / 2.0 * (1.0 - i / float(steps)) + 0.12
+        tt = max(0.2, t * (1.0 - 0.6 * i / steps))
+
+        def fn(ctx, i=i):
+            low = 1 if ctx.face in ("down", "south") else 0
+            return _rgba(np.repeat(c[max(0, i - low)][None, :], ctx.n, axis=0))
+
+        d.box(x - tt, x + tt, y - hw, y + hw, z - a1, z - a0, fn, emit, rot=rot, name=name, static=True)

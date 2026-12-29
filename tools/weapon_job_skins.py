@@ -97,7 +97,7 @@ def swordmaster():
         "BBB...........",
     ]
     K.stamp2(v, 19, wing, {"t": (FEA, 0.5, 8), "f": (FEA, 1.0, 5), "e": (FEA, 1.0, 2), "B": (GOLD, 1.5)})
-    G = gem_mat("#8a5a10", "#ffb72e", "#ffe07a", "#fff6cc", "#ffffff")
+    G = gem_mat("#7a4a0a", "#e8981c", "#ffc544", "#ffe79a", "#ffffff")
     L.fill(v, [(4.4, 0), (8.5, 4.1), (12.6, 0), (8.5, -4.1)], 1.625, NAVY)
     gem(d, 8.5, 0, 3.1, 2.0, G)
     K.grip(v, -4, 4, NAVY, GOLD, GOLD)
@@ -353,7 +353,7 @@ def arcmage():
     STAR = grad("star", 8, "#ffb52e", "#ffd35a", "#ffeca4", "#fffbe6", "#ffffff", emit=15, edge=False)
     THREAD = grad("thread", 6, "#7a5410", "#b9851f", "#eabb48", "#ffe590", emit=10, edge=False)
     FAINT = grad("faint", 6, "#4a68d8", "#7f9bf4", "#c4d2ff", "#ffffff", emit=10, edge=False)
-    G = gem_mat("#ffb52e", "#ffe07a", "#fffbe6", "#ffffff", "#ffffff")
+    G = gem_mat("#a8690e", "#f7a826", "#ffd05a", "#fff0b4", "#ffffff")
     K.haft(v, -13, 22, NAVY, GOLD, rings=(-13, -6, 5, 18), wrap=None)
     for y in (-3, 0, 3):
         v.rect(y, y + 1, -1, 1, 1.125, GOLD)
@@ -385,12 +385,13 @@ def arcmage():
     # 별자리: 국자의 네 별 (옅은 별빛 실로 이음)
     nodes = [(5, -7), (4, 5), (-6, 6), (-7, -4)]
     for p, q in zip(nodes, nodes[1:] + nodes[:1]):
-        for y, z in K.line_cells(p, q)[1:-1]:
-            v.put(yc + y, z, 0.375, FAINT, 2)
+        for i, (y, z) in enumerate(K.line_cells(p, q)[2:-2]):
+            if i % 2 == 0:  # 점선 (굵은 줄이면 창살처럼 보였음)
+                v.put(yc + y, z, 0.375, FAINT, 1)
     for y, z in nodes:
-        v.put(yc + y, z, 0.75, STAR, 7)
+        v.put(yc + y, z, 0.75, STAR, 6)
         for dy, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            v.put(yc + y + dy, z + dz, 0.5, FAINT, 5)
+            v.put(yc + y + dy, z + dz, 0.5, FAINT, 2)
     # 금빛 고리 + 마디
     K.ring_yz(v, yc, 0, 11.7, 9.7, lambda a, u, y, z: (GOLD, 1.0))
     for i in range(8):
@@ -541,7 +542,7 @@ def limb_cells(pts, hw):
 
 
 def arsenalking():
-    """아스널 게이트 — 왕의 보물 활. 줌통 앞에 열린 황금 문에서 보물 칼 다섯이 부챗살로 뻗어 나온다. 두 팔은 테를 두른 황금 판에 붉은 보석, 팔 끝은 왕관"""
+    """아스널 게이트 — 왕의 보물 활. 활 앞에 열린 황금 문 다섯에서 보물 칼이 나란히 튀어나온다. 두 팔은 테를 두른 황금 판에 붉은 보석, 팔 끝은 왕관"""
     d = L.Design("bow", "bow_transcend_lv0", "아스널 게이트")
     d.icon_upright = True
     v = d.vox
@@ -549,7 +550,7 @@ def arsenalking():
     RIM = grad("rim", 6, "#ffe07c", "#fff2bc", "#ffffff", emit=12, edge=False)
     DARK = metal("darkgold", "#2c1804", "#573409", "#875712", "#ba8223", "#e6b04a")
     RED = grad("red", 6, "#4a0610", "#8a0f1e", "#c01c30", "#ee4350", emit=2)
-    GATE = pulse("gate", "#b9770f", "#efae2e", "#ffd95e", "#fff3b8", "#ffffff", lo=0.5)
+    GATE = pulse("gate", "#a86a0c", "#dc9a20", "#fbc53e", "#ffe07c", "#fff0b4", lo=0.4)
     RIP = flow("ripple", "#c5861d", "#f6bf44", "#ffe58a", "#fffbe0", lam=7, noise=0.1)
     up, dn = limb_cells([(2.0, -1.8), (6.5, -5.4), (12.0, -6.4), (17.0, -3.8), (20.6, 1.4), (23.0, 6.4)], [1.7, 2.7, 3.0, 2.6, 1.9, 0.9])
     for cells, sg in ((up, 1), (dn, -1)):
@@ -585,29 +586,18 @@ def arsenalking():
         v.rect(y, y + 1, -3, -1, 1.0, RED, 3)
     for y in (-5, 4):
         v.rect(y, y + 1, -4, 0, 1.125, DARK)
-    # 황금 문 (빛의 고리 + 일렁이는 안쪽)
-    yc, zc = 0, -8
-    for i in range(-5, 5):
-        for j in range(-5, 5):
-            r = math.hypot(i + 0.5, j + 0.5)
-            if r < 3.7:
-                v.put(yc + i, zc + j, 0.375, RIP, 0)
-            elif r < 5.0:
-                v.put(yc + i, zc + j, 0.875, GATE, int(6 * (math.atan2(j + 0.5, i + 0.5) / math.pi + 1)))
-    v.rect(-1, 1, -4, -3, 1.0, DARK)
-    # 문에서 뻗어 나오는 보물 칼 다섯
+    # 황금 문 다섯 (세운 빛 고리 두 겹 — 쏘는 쪽을 봄) 마다 보물 칼이 앞으로 나란히 튀어나옴: 가운데가 가장 크고 위아래로 작아짐
+    # (2026-12-29 게임 화면: 부챗살로 뻗으면 꽃잎처럼 보였음)
     B1 = K.blade_mat(("#ffe9a0", "#ffffff"), ("#c5861d", "#efb53a", "#ffe07c"), ("#fff2bc", "#ffffff"))
-    B2 = K.blade_mat(("#dfe8f6", "#ffffff"), ("#8fa0bd", "#c6d2e6", "#f4f8ff"), ("#ff5560", "#ffc2b8"))
+    B2 = K.blade_mat(("#c9d6ea", "#ffffff"), ("#7f93b4", "#b4c4dd", "#eef4ff"), ("#ff5560", "#ffc2b8"))
     B3 = K.blade_mat(("#ffcf6a", "#fff2bc"), ("#8a0f1e", "#c01c30", "#ff5a60"), ("#ffe9a0", "#ffffff"))
     GU = K.flat_mat("#8e5a10", "#efb53a", "#ffe07c")
-    for ang, n, w, m, t in ((0, 11.0, 3.0, B1, 0.625), (28, 9.5, 3.0, B2, 0.5), (-28, 9.5, 3.0, B2, 0.5)):
-        K.mini_sword(d, 0.0, -8.0, ang, 6.5, n, w, t, m, GU, 5.0, horiz=True, tip=3)
-    K.mini_sword(d, 0.0, -8.0, -33, 6.5, 8.0, 2.4, 0.375, B3, GU, 4.2, tip=2)
-    rot = ("x", 33.0, (0.0, 0.0, -8.0))  # 맨 아래 칼: 아래로 놓은 상자를 앞으로 기울임
-    d.box(-0.375, 0.375, -12.5, -6.5, -9.2, -6.8, B3, 10, rot=rot, name="mini")
-    d.box(-0.3, 0.3, -13.5, -12.5, -8.75, -7.25, B3, 10, rot=rot, name="mini_tip")
-    d.box(-0.3, 0.3, -14.5, -13.5, -8.35, -7.65, B3, 10, rot=rot, name="mini_tip")
-    d.box(-0.575, 0.575, -6.5, -5.5, -10.1, -5.9, GU, 4, rot=rot, name="mini_guard")
+    for y, z, r, n, w, m, t in ((0, -7, 4.6, 17.0, 3.4, B1, 0.75), (10, -11, 3.3, 11.0, 2.6, B2, 0.5), (-10, -11, 3.3, 11.0, 2.6, B2, 0.5),
+                                (17, -8, 2.5, 7.5, 2.0, B3, 0.4), (-17, -8, 2.5, 7.5, 2.0, B3, 0.4)):
+        K.ring_xy(v, y, r, r - 1.1, GATE, aux=lambda i: (2 * i) % 12, z0=z, z1=z + 1)
+        K.ring_xy(v, y, 0.62 * r, 0.62 * r - 0.5, RIP, aux=1, z0=z - 1, z1=z)
+        v.rect(y - 1, y + 1, z, z + 4, 0.875, DARK)  # 문을 활에 잇는 칼자루
+        K.mini_sword(d, y, z, 0, 2.0, n, w, t, m, GU, w + 2.4, horiz=True, tip=4)
     d.fp_scale = None
     return d
 
@@ -677,10 +667,9 @@ def bladeranger():
                 v.put(yc + i, zc + j, 1.0, BLACK)
             elif r < 4.7:
                 v.put(yc + i, zc + j, 0.75, CORONA, int(6 * (a / math.pi + 1)))
-    # 일식 둘레의 칼 (빛무리)
-    BL = K.blade_mat(("#ffe3b4", "#ffffff"), ("#c23c04", "#ff6a14", "#ffb25a"))
-    for ang in (0, 36, -36):
-        K.mini_sword(d, 0.0, -9.0, ang, 6.0, 5.0 if ang else 6.5, 2.0, 0.375, BL, None, horiz=True, tip=2, emit=13)
+    # 일식 둘레의 칼끝 같은 빛살 다섯 (밑이 넓고 끝이 뾰족)
+    for ang, n, w in ((0, 9.5, 3.0), (30, 5.0, 2.2), (-30, 5.0, 2.2), (58, 7.5, 2.6), (-58, 7.5, 2.6)):
+        K.ray(d, 0.0, -9.0, ang, 4.2, n, w, 0.5, ("#c23c04", "#ff6a14", "#ff9a3a", "#ffd08a", "#fff4dc"))
     v.rect(-1, 1, -5, -3, 1.0, STEEL, 5)
     d.fp_scale = None
     return d
@@ -738,18 +727,20 @@ def trickster():
         "..DDDDDDDDDD..",
         "....DDDDDD....",
     ], {"D": (DARK, 1.0), "m": (MARK, 0.75, 2)})
-    M = gem_mat("#a01690", "#f23cc4", "#ffc4f2", "#ffffff", "#ffffff")
+    M = gem_mat("#6a0e62", "#c824a4", "#f857d2", "#ffb8f0", "#ffffff")
     gem(d, 4.6, 0.0, 2.2, 1.35, M, name="hand_mirror")
     K.grip(v, -4, 3, DARK, MARK, DARK, t=0.625)
-    # 반쪽 가면 (흰 반 · 보라 반)
-    v.stamp(-5, -3, [
-        ".WWDD.",
-        "WWWDDD",
-        "WKWDKD",
-        "WWWDDD",
-        ".WWDD.",
-        "..WD..",
-    ], {"W": (MASK, 0.875, 5), "D": (DARK, 0.875), "K": (MARK, 0.75)})
+    # 반쪽 가면 (흰 반 = 웃음 · 보라 반 = 눈물) — 단검은 뒤로 쥐므로 자루 끝이 위: 이마가 바깥 (아래 줄) 으로 가게 거꾸로 그림
+    v.stamp(-4, -4, [
+        "...WD...",
+        "..KKMM..",
+        ".KWWDDM.",
+        "WWWWDDMD",
+        "KWWKMDDM",
+        "WKKWDMMD",
+        ".WWWDDD.",
+        "..WWDD..",
+    ], {"W": (MASK, 0.875, 6), "D": (DARK, 0.875, 1), "K": (DARK, 0.75), "M": (MARK, 0.75, 3)})
     d.fp_scale = 0.7
     return d
 
@@ -793,7 +784,7 @@ def pierrot():
     ], {"g": (GOLD, 1.125), "R": (RED, 0.875, 5), "K": (BLK, 0.875), "C": (CRE, 1.375, 6)})
     for y, z in ((3, -5), (3, 4), (2, -4), (2, 3), (2, -2), (2, 1)):
         v.put(y, z, 1.375, CRE, 5)
-    G = gem_mat("#9a6710", "#ffd55e", "#fff0b0", "#ffffff", "#ffffff")
+    G = gem_mat("#8a560c", "#eeaa2e", "#ffd45c", "#fff0b4", "#ffffff")
     gem(d, 4.6, 0, 1.7, 1.35, G, name="star")
     K.grip(v, -4, 3, BLK, RED, GOLD, t=0.625, n=6)
     # 깜짝 상자 (빨강 · 크림 반반 · 금 모서리 · 별)
@@ -803,6 +794,11 @@ def pierrot():
     for ang in (0.0, 45.0):
         t = 2.0 if ang else 2.12
         d.box(-t, t, -7.5, -5.5, -1.0, 1.0, G, 14, rot=("x", ang, (0.0, -6.5, 0.0)) if ang else None, name="box_star", D=2.4)
+    DR, DC = K.flat_mat("#8a0f22", "#c41e34", "#ee3e4c"), K.flat_mat("#d2b06a", "#f2dc9c", "#fff3d0")
+    for z, m in ((2.0, DR), (-2.0, DC)):  # 앞뒤 면의 마름모 · 밑면의 별
+        d.box(-0.95, 0.95, -7.45, -5.55, z - 0.14, z + 0.14, m, 2, rot=("z", 45.0, (0.0, -6.5, z)), name="box_diamond", static=True)
+    d.box(-1.1, 1.1, -9.14, -9.0, -1.1, 1.1, G, 12, name="box_lid", D=2.4)
+    d.box(-1.1, 1.1, -9.18, -9.0, -1.1, 1.1, G, 12, rot=("y", 45.0, (0.0, -9.0, 0.0)), name="box_lid", D=2.4)
     # 색종이
     for i, (y, z) in enumerate(((19, 1), (15, -7), (12, 7), (9, -8), (17, 5), (21, -3))):
         v.put(y, z, 0.375, CONF[i % 3], (5 * i) % 12)
@@ -856,7 +852,7 @@ def thunderlord():
                 v.put(14 + i, j, T + 0.625, GOLD)
             elif r < 5.9 and ray:
                 v.put(14 + i, j, T + 0.375, DAWN, lv(1 - (r - 3.9) / 2.0, 3, 7))
-    gem(d, 14, 0, 3.4, T + 1.0, gem_mat("#c07a14", "#ffc545", "#ffe48a", "#fffbe6", "#ffffff"), name="sun")
+    gem(d, 14, 0, 3.4, T + 1.0, gem_mat("#8a4e08", "#f79a1a", "#ffc544", "#ffeca0", "#ffffff"), name="sun")
     # 머리 위의 새벽 빛살
     v.rect(20, 22, -4, 4, 2.0, GOLD)
     v.rect(22, 23, -3, 3, 1.75, DAWN, 4)
@@ -924,20 +920,40 @@ def face_paint(v, y, z, mat, aux, depth=0.25):
         v.a[a:b, L.OY + y, L.OZ + z] = aux
 
 
+BELL_SKULL = [  # 위에서 아래 (12 칸 폭 — 화난 눈: 안쪽이 낮음)
+    "...BBBBBB...",
+    "..BBBBBBBB..",
+    ".BBBBBBBBBB.",
+    "BBBBBBBBBBBB",
+    "BKKDBBBBDKKB",
+    "BKKKDBBDKKKB",
+    "BKEEKDDKEEKB",
+    "BDKEKDDKEKDB",
+    ".BDDDKKDDDB.",
+    "..BBBKKBBB..",
+    "..DTDTTDTD..",
+    "...TKTTKT...",
+    "...T.TT.T...",
+]
+
+
 def darkknight():
-    """라스트 벨 — 명계의 종. 옆으로 누운 큰 무쇠 종이 망치 머리 (벌어진 종 입이 타격면 — 안에서 명계불이 비치고 뼈로 된 혀가 보임). 종 옆면의 해골 눈과 낙인 셋이 푸르게 타고,
-    뒤에는 단두대 날, 자루에는 사슬이 감겨 늘어짐"""
+    """라스트 벨 — 명계의 종. 옆으로 누운 큰 무쇠 종: 입이 뒤로 벌어져 속의 명계불과 뼈로 된 혀가 보이고 (1인칭에서 가장 가까이 보이는 곳), 옆면에는 눈이 타는 해골.
+    앞은 단두대 날 (타격면) 에 낙인 셋, 자루에는 사슬이 감겨 늘어짐.
+    그릴 때는 종 입이 -z — 끝에서 판을 z 로 뒤집음 (2026-12-29 게임 화면: 입이 앞을 보면 1인칭에서 종인 줄 몰랐음)"""
     d = L.Design("hammer", "hammer_transcend_lv0", "라스트 벨")
     v = d.vox
     IRON = grad("iron", 14, "#070b13", "#101a2a", "#1c2d46", "#2c4566", "#42648c", "#6a8fb8", "#a4c4e4", emit=2)
     TRIM = metal("trim", "#1f2c42", "#3d5474", "#6583a8", "#9dbcdc", "#dcecfb")
-    GHOST = flow("ghost", "#1c5cb4", "#3f9ae8", "#86d0fc", "#ccf0ff", "#ffffff", lam=11, noise=0.15)
-    EYE = pulse("eye", "#3f9ae8", "#86d0fc", "#ccf0ff", "#ffffff", lo=0.8)
+    GHOST = flow("ghost", "#0f3c86", "#1f6fd0", "#4fb0f6", "#9adcff", "#e6f8ff", lam=11, noise=0.2)
+    WALL = grad("wall", 6, "#0c1f42", "#174a94", "#2f86d8", "#7cc8fa", emit=8, edge=False)
+    EYE = pulse("eye", "#1f6fd0", "#4fb0f6", "#8ad6ff", "#c4eeff", lo=0.6)
     EDGE = grad("edge", 7, "#4c9fe4", "#94d6fc", "#dcf5ff", "#ffffff", emit=13, edge=False)
     STEEL = grad("steel", 10, "#131c2b", "#22324a", "#385272", "#587a9f", "#8aabcc", emit=2, sheen=2)
-    BONE = grad("bone", 9, "#6c7684", "#a0abb8", "#d2dae2", "#f4f8fb", "#ffffff", emit=5, edge=False)
+    BONE = grad("bone", 9, "#46505e", "#717d8c", "#9fabb9", "#c8d1db", "#e8eef4", emit=3, edge=False)
+    HOLE = metal("hole", "#020409", "#050a14", "#08101f", "#0d1930", "#142442")
     CH = metal("chain", "#0f1520", "#223048", "#3f5674", "#6a88ae", "#a6c2e0")
-    BRAND = gem_mat("#1c5cb4", "#3f9ae8", "#a4e0ff", "#f2fcff", "#ffffff")
+    BRAND = gem_mat("#0f3c86", "#2f8ae4", "#86d0fc", "#e6f8ff", "#ffffff")
     K.haft(v, -14, 10, IRON, TRIM, rings=(-14, -6, 5), wrap=None)
     v.rect(-14, 10, -1, 1, 1.0, IRON, 2)
     for y in range(-5, 5):
@@ -949,41 +965,48 @@ def darkknight():
     KX = 0.66
 
     def half_x(R, dy):
-        return max(0.5, round(KX * math.sqrt(max(0.0, R * R - dy * dy)) * 2) / 2)
+        return max(1.0, float(round(KX * math.sqrt(max(0.0, R * R - dy * dy)))))
 
     for z, R in prof.items():
+        Ri = R - (1.5 if z <= -11 else 1.9)  # 종 속 (입에서 다섯 칸 깊이)
         for i in range(-12, 12):
             dy = i + 0.5
             if abs(dy) >= R:
                 continue
             y, x = yc + i, half_x(R, dy)
-            if z in (4, -9) or z <= -12:
+            if z in (4, -10) or z <= -12:
                 v.put(y, z, x + (0.25 if z > -12 else 0.0), TRIM)
             else:
                 v.put(y, z, x, IRON, lv(0.52 + 0.40 * dy / R + 0.012 * (-z), 2, 12))
-            Ri = 11.1 - 1.8
-            if z <= -12 and abs(dy) < Ri:
-                v.clear(y, z, -half_x(Ri, dy), half_x(Ri, dy))
-            if z == -11 and abs(dy) < Ri:
-                v.put(y, z, 0, GHOST, 1 if abs(dy) < 4 else 0, x0=-half_x(Ri, dy), x1=half_x(Ri, dy))
-    v.rect(12, 16, -14, -11, 1.5, BONE, 6)  # 종의 혀 (해골 주먹)
-    v.rect(11, 17, -15, -13, 2.0, BONE, 7)
-    # 낙인 셋 (종 어깨 — 양옆으로 비치는 마름모)
-    for i, y in enumerate((18.5, 14.0, 9.5)):
-        gem(d, y, 2.0, 1.6, half_x(6.9, y - 14.0) + 0.5, BRAND, name="brand")
-    # 해골 (종 옆면에 돋움)
-    for r, line in enumerate(["..BBBBBB..", ".BBBBBBBB.", "BBBBBBBBBB", "BBBBBBBBBB", "BEEBBBBEEB", "BEEEBBEEEB", "BBEEBBEEBB", ".BBBKKBBB.", "..BBKKBB..", "..BKBBKB..", "..BKBBKB.."]):
+            if z <= -9 and abs(dy) < Ri:
+                hi = half_x(Ri, dy)
+                if x - hi >= 0.5 and z >= -10:  # 속벽 (깊은 두 칸): 명계불에 물듦
+                    w = 2 if z == -10 else 4
+                    v.put(y, z, 0, WALL, w, x0=hi, x1=hi + 0.25)
+                    v.put(y, z, 0, WALL, w, x0=-hi - 0.25, x1=-hi)
+                v.clear(y, z, -hi, hi)
+            if z == -8 and abs(dy) < R - 1.4:
+                hi = half_x(R - 1.4, dy)
+                v.put(y, z, 0, GHOST, 1 if abs(dy) < 3 else 0, x0=-hi, x1=hi)
+    # 종의 혀 (뼈 주먹) · 입 밖으로 새는 명계불
+    v.rect(13, 15, -13, -8, 0.875, BONE, 4)
+    v.stamp(16, -16, [".BBB", "BBBB", "BBBB", ".BBB"], {"B": (BONE, 1.75, 6)})
+    for y, z, n in ((6, -14, 2), (7, -14, 1), (21, -14, 2), (20, -14, 1), (10, -14, 1), (18, -14, 1)):
+        v.rect(y, y + 1, z - n + 1, z + 1, 0.5, GHOST, 1)
+    # 해골 (종 옆면에 돋움 — 종의 벌어지는 결을 따라감)
+    for r, line in enumerate(BELL_SKULL):
         for c, ch in enumerate(line):
             if ch == ".":
                 continue
-            y, z = 19 - r, -10 + c
-            hx = half_x(prof[max(-13, min(7, z))], y + 0.5 - yc)
-            hx = max(hx, half_x(prof[-5], 3.0))
-            up = {"B": 0.75, "K": 0.125, "E": 0.375}[ch]
+            y, z = 20 - r, -8 + c
+            hx = round(KX * prof[z] * 2) / 2
+            low = min(hx, half_x(prof[z], y + 0.5 - yc)) - 0.5
+            m, up, n = {"B": (BONE, 0.875, lv(0.95 - 0.055 * r + 0.10 * (c > 6), 2, 8)), "D": (BONE, 0.5, 2), "T": (BONE, 0.75, 7), "K": (HOLE, 0.125, 0),
+                        "E": (EYE, 0.25, 0)}[ch]
             for sg in (-1, 1):
-                x0, x1 = (hx - 1.0, hx + up) if sg > 0 else (-hx - up, -hx + 1.0)
-                v.put(y, z, 0, {"B": BONE, "K": IRON, "E": EYE}[ch], lv(1 - r / 11.0 + 0.12 * (c < 5), 2, 8) if ch == "B" else 0, x0=x0, x1=x1)
-    # 뒤의 단두대 날 (작고 곧게)
+                x0, x1 = (low, hx + up) if sg > 0 else (-hx - up, -low)
+                v.put(y, z, 0, m, n, x0=x0, x1=x1)
+    # 단두대 날 (작고 곧게)
     blade = L.main_part(L.raster([(21.0, 6.0), (24.5, 11.0), (25.5, 15.4), (14.0, 17.0), (4.4, 15.8), (1.0, 13.0), (6.0, 9.0), (8.0, 6.0)]))
     for y, zs in L.spans(blade).items():
         for z in zs:
@@ -993,14 +1016,15 @@ def darkknight():
                 v.put(y, z, 0.25 + 0.125 * j, EDGE, lv(g, 2, 6) - 2 * j)
             else:
                 v.put(y, z, 0.5 if j < 4 else 0.75, STEEL, lv(1.0 - (j - 2) / 8.0, 1, 9))
-    for y in (10, 18):
-        v.rect(y - 1, y + 1, 8, 10, 1.0, TRIM)
     # 종 고리 (꼭대기) · 자루 끝 · 사슬
     v.rect(20, 24, -2, 2, 1.25, TRIM)
     v.stamp(27, -3, [".TTTT.", "TT..TT", "TT..TT", "TT..TT"], {"T": (TRIM, 0.75)})
     v.stamp(-15, -2, ["TTTT", "TEET", "TEET", ".TT."], {"T": (TRIM, 1.0), "E": (EYE, 1.0, 0)})
     K.chain(v, -19, 0, 3, CH, GHOST)
     K.chain(v, 3, -12, 3, CH, GHOST)
+    v.m, v.a = v.m[:, :, ::-1].copy(), v.a[:, :, ::-1].copy()  # 앞뒤 뒤집기 (z → -z)
+    for y in (8.0, 14.0, 20.0):  # 낙인 셋 (단두날에 박힘)
+        gem(d, y, -10.5, 1.7, 1.1, BRAND, name="brand")
     d.fp_scale = 0.52
     return d
 
@@ -1071,7 +1095,7 @@ def saint():
             else:
                 v.put(y, z, 1.125 if inner else 0.5, RAY if inner else TIP, 1 if inner else lv((y - 23) / 30.0, 1, 5))
     L.fill(v, [(23.6, 0), (28.5, 4.9), (33.4, 0), (28.5, -4.9)], 1.5, GOLD)
-    gem(d, 28.5, 0, 3.8, 2.1, gem_mat("#d8921c", "#ffc73c", "#ffe89a", "#fffdf0", "#ffffff"), name="heart")
+    gem(d, 28.5, 0, 3.8, 2.1, gem_mat("#9a5c0c", "#f7ab26", "#ffd260", "#fff2bc", "#ffffff"), name="heart")
     # 누운 빛고리
     K.ring_xz(v, 43, 7.4, 5.9, HALO, aux=lambda z: (z * 2) % 12)
     d.fp_scale = 0.53
@@ -1150,7 +1174,7 @@ def warlock():
             for zz in zs:
                 v.put(47 + q, zz, 0, CROWN, lv((q + 1) / n, 2, 8), x0=cx - (0.5 if q < n - 1 else 0.25), x1=cx + (0.5 if q < n - 1 else 0.25))
     for x, z in ((0.0, 5.3), (0.0, -5.3)):
-        gem(d, 46, z, 1.2, 0.75, gem_mat("#96001e", "#ff4a62", "#ffd0c8", "#ffffff"), x=x, name="crown_gem")
+        gem(d, 46, z, 1.2, 0.75, gem_mat("#6a0016", "#d81e3c", "#ff6272", "#ffd0c8", "#ffffff"), x=x, name="crown_gem")
     d.fp_scale = 0.52
     return d
 

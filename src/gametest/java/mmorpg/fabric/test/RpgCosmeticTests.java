@@ -108,9 +108,10 @@ public final class RpgCosmeticTests {
     public void jobWeaponSkins(GameTestHelper h) {
         int n = 0;
         Set<String> names = new java.util.HashSet<>();
-        for (mmorpg.core.Jobs.Job j : mmorpg.core.Jobs.all()) {
+        for (mmorpg.core.Jobs.Job j : mmorpg.core.Jobs.all()) h.assertTrue(CosmeticDefs.get("skin_" + j.id()) == null, "no skin for a first-tier job " + j.id());
+        for (mmorpg.core.Jobs.Job j : mmorpg.core.Jobs.allAdvanced()) {
             CosmeticDefs.Def d = CosmeticDefs.get("skin_" + j.id());
-            if (!j.advanced() || mmorpg.core.Jobs.hidden(j.id())) {
+            if (mmorpg.core.Jobs.hidden(j.id())) {
                 h.assertTrue(d == null, "no skin for " + j.id());
                 continue;
             }

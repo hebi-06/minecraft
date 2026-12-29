@@ -624,19 +624,16 @@ public final class VanillaCosmetics {
         return packet;
     }
 
-    /** 보낸 뒤 (VanillaPackets.after): 창 전체 내용이 갔으면 (표 없음) 장착한 무기 칸만 표를 붙여 다시 보냄 */
-    static void afterContent(ServerPlayer sp, net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket packet) {
-        if (!EQUIPPED_ONLY || sp == null || !VanillaClients.isVanilla(sp)) return;
-        int idx = equippedIndex(sp);
-        ItemStack st = sp.getInventory().getItem(idx);
-        if (!(st.getItem() instanceof RpgWeaponItem)) return;
-        net.minecraft.world.inventory.AbstractContainerMenu menu = sp.containerMenu != null ? sp.containerMenu : sp.inventoryMenu;
-        for (int i = 0; i < menu.slots.size(); i++) {
-            net.minecraft.world.inventory.Slot slot = menu.slots.get(i);
-            if (slot.container != sp.getInventory() || slot.getContainerSlot() != idx) continue;
-            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(menu.containerId, menu.getStateId(), i, markEquipped(st)));
-            return;
-        }
+    /**
+     * 창 전체 내용 (가방 화면이 아닌 창 — VanillaPackets.content) 에서 장착한 무기가 놓인 칸: 뒤에서부터 같은 아이템 (내 핫바는 늘 맨 뒤 · 메뉴가 이미 표를 붙인 사본은 같지
+     * 않음). 없으면 -1
+     */
+    static int equippedIn(ServerPlayer sp, List<ItemStack> items) {
+        if (!EQUIPPED_ONLY || sp == null || !VanillaClients.isVanilla(sp)) return -1;
+        ItemStack st = sp.getInventory().getItem(equippedIndex(sp));
+        if (!(st.getItem() instanceof RpgWeaponItem)) return -1;
+        for (int i = items.size() - 1; i >= 0; i--) if (ItemStack.matches(items.get(i), st)) return i;
+        return -1;
     }
 
     /**

@@ -29,7 +29,8 @@ import java.util.List;
  * <li>체력: RPG 최대 체력 (수백) 그대로면 바닐라는 하트를 여러 줄로 그림 → 자기 체력 · 최대 체력을 하트 10칸 (20) 비율로 (체력 패킷 · 자기 엔티티의 체력 데이터 ·
  * 최대 체력 속성). 서버의 체력은 그대로 — 보이는 것만</li>
  * <li>2026-11-08 액션바 글자 → HUD 와 합침 (VanillaHud — 체력 막대 · 배지 + 알림 줄)</li>
- * <li>스킬 모드 핫바 (VanillaInput): 핫바 1 ~ 8 칸으로 가는 아이템을 그 모드의 스킬 그림으로 (칸 하나 · 가방 전체 — 전체는 보낸 뒤 그림을 다시 덮음)</li>
+ * <li>스킬 모드 핫바 (VanillaInput): 핫바 1 ~ 8 칸으로 가는 아이템을 그 모드의 스킬 그림으로 (칸 하나 · 가방 전체 — 전체도 보내기 전에 그 칸을 바꿈 ({@link #content}), 보낸 뒤 한
+ * 번 더 덮음)</li>
  * <li>2026-12-18 1인칭 맨팔 (FpArms): 스킬 동작 동안 왼손 칸으로 가는 아이템을 팔 아이템으로 (칸 하나 · 가방 전체 — 전체는 보낸 뒤 다시 덮음)</li>
  * </ul>
  * 다른 사람에게 가는 같은 패킷 객체는 고치지 않음 (새 패킷을 만듦).
@@ -127,6 +128,7 @@ public final class VanillaPackets {
             }
             return packet;
         }
+        if (packet instanceof ClientboundContainerSetContentPacket p) return content(sp, p);
         // 2026-12-19 연출 (Cutscene): 보는 동안 핫바 · 왼손 칸은 빈 그림 (1인칭 손이 화면 구석에 그려지지 않게)
         Packet<?> cutHand = Cutscene.guardHands(sp, packet);
         if (cutHand != null) return cutHand;
@@ -147,10 +149,33 @@ public final class VanillaPackets {
         return packet;
     }
 
+    /**
+     * 2026-12-29 가방 · 창 전체: 칸 하나씩 보낼 때와 같은 그림을 처음부터 넣음 (장착한 무기의 스킨 표 · 스킬 모드 핫바 · 맨팔 · 연출의 손 가림). 전에는 전체를 보낸 뒤 그 칸만 다시
+     * 덮어서, 두 패킷이 클라이언트의 두 장에 나뉘어 닿으면 한 장 동안 원래 무기가 번쩍였음 (스탯이 바뀔 때마다 가방 전체를 다시 보냄 — RuneSystem.tipTick)
+     */
+    private static Packet<?> content(ServerPlayer sp, ClientboundContainerSetContentPacket p) {
+        List<ItemStack> items = p.items();
+        List<ItemStack> out = null;
+        if (p.containerId() == 0) {
+            for (int i = MENU_HOTBAR; i < Math.min(items.size(), MENU_HOTBAR + VanillaInput.HOTBAR + 1); i++) { // 핫바 아홉 칸 + 왼손
+                ClientboundContainerSetSlotPacket one = new ClientboundContainerSetSlotPacket(0, p.stateId(), i, items.get(i));
+                if (!(rewrite(sp, one) instanceof ClientboundContainerSetSlotPacket q) || q == one) continue;
+                if (out == null) out = new ArrayList<>(items);
+                out.set(i, q.getItem());
+            }
+        } else {
+            int i = VanillaCosmetics.equippedIn(sp, items);
+            if (i >= 0) {
+                out = new ArrayList<>(items);
+                out.set(i, VanillaCosmetics.markEquipped(items.get(i)));
+            }
+        }
+        return out == null ? p : new ClientboundContainerSetContentPacket(p.containerId(), p.stateId(), out, p.carriedItem());
+    }
+
     /** 보낸 뒤 (TAIL): 가방 전체 내용이 갔으면 스킬 모드 핫바 그림을 다시 덮음 (인벤토리 메뉴일 때만 — 상자 등 창이 열리면 VanillaInput 이 일반으로) */
     public static void after(ServerPlayer sp, Packet<?> packet) {
-        if (!(packet instanceof ClientboundContainerSetContentPacket content) || sp == null) return;
-        VanillaCosmetics.afterContent(sp, content); // 2026-12-27 장착한 무기 칸만 스킨 표를 붙여 다시
+        if (!(packet instanceof ClientboundContainerSetContentPacket) || sp == null) return;
         FpArms.after(sp, packet); // 2026-12-18 1인칭 맨팔: 가방 전체가 갔으면 왼손 칸의 팔 아이템을 다시 덮음
         Cutscene.afterHands(sp, packet); // 2026-12-19 연출: 손 칸을 다시 가림
         if (VanillaInput.mode(sp) == VanillaInput.Mode.NORMAL || sp.containerMenu != sp.inventoryMenu) return;

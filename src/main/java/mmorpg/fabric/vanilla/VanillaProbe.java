@@ -2928,6 +2928,15 @@ final class VanillaProbe {
         };
         wear.accept(0);
         int f0 = 40;
+        Tasks.later(20, () -> {
+            // 가방 전체를 다시 보낼 때도 처음부터 스킨 (전에는 그 뒤 칸 하나로 덮어 한 장 번쩍였음)
+            List<ItemStack> all = new ArrayList<>();
+            for (var s : p.inventoryMenu.slots) all.add(s.getItem().copy());
+            var r = VanillaPackets.rewrite(p, new net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket(0, p.inventoryMenu.getStateId(), all, ItemStack.EMPTY));
+            int marked = 0;
+            if (r instanceof net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket c) for (ItemStack s : c.items()) if (!s.isEmpty() && VanillaCosmetics.skinned(s)) marked++;
+            check("skins: whole inventory packet carries the skin mark on one weapon (" + marked + ")", marked == 1);
+        });
         Tasks.later(f0 - 4, () -> {
             if (p.isRemoved()) return;
             run(server, "tick rate " + JOB_FILM_RATE);
@@ -2937,6 +2946,8 @@ final class VanillaProbe {
             int k = i;
             int at = f0 + per * i;
             if (i > 0) Tasks.later(at, () -> wear.accept(k));
+            Tasks.later(at + 9, () -> p.inventoryMenu.sendAllDataToRemote()); // 스탯이 바뀐 때처럼 가방 전체를 다시 (번쩍이지 않는지)
+            Tasks.later(at + 19, () -> p.inventoryMenu.sendAllDataToRemote());
             if (fp) {
                 Tasks.later(at + 11, () -> {
                     var e = nearest(p.position(), foes);
