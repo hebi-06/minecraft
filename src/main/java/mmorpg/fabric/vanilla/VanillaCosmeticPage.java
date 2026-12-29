@@ -104,10 +104,10 @@ final class VanillaCosmeticPage {
 
         if (pages > 1) {
             String at = (g.cosPage + 1) + " / " + pages;
-            t.center(VanillaGui.cellX(3) + 8, VanillaGui.rowLine(5), at, VanillaGui.CREAM);
+            t.center(VanillaGui.cellX(3) + 17, VanillaGui.rowLine(5), at, VanillaGui.CREAM); // 단추 (칸 2 · 5) 사이 두 칸 가운데
             List<String> tip = List.of("§7" + at + " 쪽");
             g.set(5, 2, VanillaGui.ui("page_left", g.cosPage > 0 ? "§f앞 쪽" : "§8앞 쪽", tip), VanillaMenu.MenuGui.left(() -> turn(g, -1)));
-            g.set(5, 4, VanillaGui.ui("page_right", g.cosPage < pages - 1 ? "§f뒤 쪽" : "§8뒤 쪽", tip), VanillaMenu.MenuGui.left(() -> turn(g, 1)));
+            g.set(5, 5, VanillaGui.ui("page_right", g.cosPage < pages - 1 ? "§f뒤 쪽" : "§8뒤 쪽", tip), VanillaMenu.MenuGui.left(() -> turn(g, 1)));
         }
 
         // 줄 5: 단추
