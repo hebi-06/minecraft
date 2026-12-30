@@ -3091,14 +3091,11 @@ final class VanillaProbe {
                 for (int hit : new int[] {14, 26}) {
                     Tasks.later(at + hit, () -> {
                         if (p.isRemoved()) return;
-                        if (ranged) {
-                            p.gameMode.useItem(p, p.level(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND);
-                            Tasks.later(1, () -> {
-                                if (!p.isRemoved() && p.isUsingItem()) p.releaseUsingItem();
-                            });
+                        var e = nearest(p.position(), foes);
+                        if (ranged) { // 2026-12-30 우클릭은 모드 없는 클라이언트의 스킬 키라 쏘지 않았음 (활 · 완드가 가만히 찍힘) → 평타를 바로 쏨
+                            mmorpg.fabric.RpgCombat.fireRanged(p, p.getMainHandItem(), mmorpg.core.Weapons.conceptWeapon(t, key, weaponLevel), e);
                             return;
                         }
-                        var e = nearest(p.position(), foes);
                         if (e != null) p.attack(e);
                     });
                 }
@@ -3199,12 +3196,8 @@ final class VanillaProbe {
                     if (p.isRemoved() || foes.isEmpty()) return;
                     halo[n] |= mmorpg.fabric.gear.WeaponPowers.haloOpen(p);
                     log(which + ": " + t + " before hit " + (hit + 1) + " berries " + mmorpg.fabric.gear.WeaponPowers.berries(p));
-                    if (t.equals("bow")) {
-                        p.gameMode.useItem(p, p.level(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND);
-                        Tasks.later(1, () -> {
-                            if (!p.isRemoved() && p.isUsingItem()) p.releaseUsingItem();
-                        });
-                    } else p.attack(foes.get(0));
+                    if (t.equals("bow")) mmorpg.fabric.RpgCombat.fireRanged(p, p.getMainHandItem(), mmorpg.core.Weapons.conceptWeapon("bow", key, weaponLevel), foes.get(0));
+                    else p.attack(foes.get(0));
                 });
             }
             Tasks.later(at + per - 4, () -> {

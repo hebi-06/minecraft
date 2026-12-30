@@ -20,7 +20,6 @@ import mmorpg.fabric.rune.RuneSwords;
 import mmorpg.fabric.skill.Kit;
 import mmorpg.fabric.skill.SkillFx;
 import mmorpg.fabric.skill.V;
-import mmorpg.fabric.vfx.BlockFx;
 import mmorpg.fabric.vfx.Vfx;
 import mmorpg.fabric.vfx.VfxKit;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -42,7 +41,7 @@ import org.joml.Quaternionf;
  * 와 무관하게 평타 · 직업 스킬 · 룬 모두 맺는다. (레바테인 「종말의 불꽃」 은 고귀로 내려가며 없어짐 — 특수 능력은 초월만)
  *
  * <p>연출 (3D 효과 엔진 — 모드가 없어도 보임 · tools/vfx_mistil.py 의 모델): 등 뒤에 부서진 후광이 열려 천천히 돌고 열매가 한 알씩 맺힘 · 한 음씩 올라가는 소리 → 창이
- * 나갈 때 맞은 적 앞에 커다란 후광이 열리고, 오른쪽 어깨 위에서 흰 가지 창이 솟아 후광 한가운데를 꿰뚫고 금빛 줄을 그으며 날아감 → 후광은 산산이 부서짐. 화면 흔들림 없음.
+ * 나갈 때 맞은 적 앞에 커다란 후광이 열리고, 오른쪽 어깨 위에서 흰 가지 창이 솟아 후광 한가운데를 꿰뚫고 금빛 일섬을 그으며 날아감 → 후광은 조각조각 부서져 튐. 화면 흔들림 없음.
  */
 public final class WeaponPowers {
     private WeaponPowers() {}
@@ -73,9 +72,15 @@ public final class WeaponPowers {
     private static final double[] SPEAR_MID = {8, 8, 8};
     private static final double SPEAR_LEN = 47.5;
     /** 창의 길이 (칸) · 창이 맞은 적에 닿는 틱 · 끝에 닿는 틱 */
-    private static final double SPEAR_BLOCKS = 4.6;
+    private static final double SPEAR_BLOCKS = 6.0;
     static final int HIT_AT = 5;
-    private static final int END_AT = 10;
+    private static final int END_AT = 11;
+    /** 부서진 후광의 조각 셋 (바깥쪽 +y): 가운데 (모델 픽셀) · 고리의 굵은 곳 반지름 (픽셀) */
+    private static final String SHARD = "rpg:vfx/mistil_shard_";
+    private static final double[][] SHARD_MID = {{8, 7, 8}, {8, 7, 8}, {8, 8, 7.5}};
+    private static final double HALO_R = 17;
+    /** 칠한 금빛 그림 묶음 (아스널 킹 — 일섬 · 섬광 · 충격 고리) */
+    private static final String LIB = "ak";
 
     /** ArmorSystem.init */
     static void init() {
@@ -266,8 +271,9 @@ public final class WeaponPowers {
             int t0 = fx.age();
             fx.on(t0 + 2, () -> {
                 fx.ref(sp.position());
-                p.to(at(sp.position(), Kit.facingOf(sp)), rot(f, roll + 120), scale(0.02), 3);
-                BlockFx.shards(lv, at(sp.position(), Kit.facingOf(sp)), 6, 1.4, 0.2, GOLD, 9);
+                Vec3 c = at(sp.position(), Kit.facingOf(sp));
+                p.to(c, rot(f, roll + 120), scale(0.02), 3);
+                VfxKit.sparks(Vfx.at(lv, c, 14), c, GOLD, 12, 1.6, 0);
             });
             fx.on(t0 + 6, this::drop);
         }
@@ -349,70 +355,109 @@ public final class WeaponPowers {
         });
     }
 
-    /** 꿰뚫린 자리: 금빛 터짐 · 흰 불티 */
+    /** 꿰뚫린 자리: 금빛 섬광 · 흰 불티 */
     private static void stab(ServerLevel level, Vec3 at, double size, int delay) {
         Vfx.Fx fx = Vfx.at(level, at, 20 + delay);
-        VfxKit.burst(fx, at, size, GOLD, delay);
+        fx.on(delay, () -> flash(fx, at, size));
         VfxKit.sparks(fx, at, CORE, 7, 1.5, delay);
+    }
+
+    /** 칠한 금빛 섬광 (네 갈래 빛 — 카메라를 봄) */
+    private static void flash(Vfx.Fx fx, Vec3 at, double size) {
+        if (!Vfx.hasSheet(LIB + "_flash")) return;
+        fx.sprite(LIB + "_flash", at).size(size).roll(Kit.rand() * 30 - 15, 0).play(fx.age(), 0, 8, 1, false);
+    }
+
+    /** 칠한 금빛 충격 고리: 창이 날아가는 쪽 (dir) 을 보고 퍼짐 (앞뒤 두 장) */
+    private static void shock(Vfx.Fx fx, Vec3 at, Vec3 dir, Vec3 up, double size) {
+        if (!Vfx.hasSheet(LIB + "_shock_s")) return;
+        for (int k = 0; k < 2; k++) {
+            Vec3 z = V.scale(dir, k == 0 ? 1 : -1);
+            fx.sprite(LIB + "_shock_s", at).fixed(Vfx.basis(V.unit(V.cross(up, z)), up, z)).size(size).play(fx.age(), 0, 10, 1, false);
+        }
+    }
+
+    /** 칠한 금빛 일섬 (a → b): 그어짐 → 머묾 → 부풀어 터짐. 위 · 아래 · 양옆을 보는 네 장이라 어디서 봐도 줄로 보임 */
+    private static void cut(Vfx.Fx fx, Vec3 a, Vec3 b, Vec3 up) {
+        Vec3 d = V.sub(b, a);
+        double len = V.len(d);
+        if (len < 0.5 || !Vfx.hasSheet(LIB + "_cut")) return;
+        Vec3 x = V.unit(d);
+        Vec3 side = V.unit(V.cross(x, up));
+        for (Vec3 n : new Vec3[] {up, V.scale(up, -1), side, V.scale(side, -1)}) {
+            fx.sprite(LIB + "_cut", V.lerp(a, b, 0.5)).fixed(Vfx.basis(x, V.unit(V.cross(n, x)), n)).squash(1, 0.55).size(len / 0.94).play(fx.age(), 0, 8, 1, false);
+        }
+    }
+
+    /** 후광이 부서짐: 고리 자리에서 조각 아홉이 바깥 · 창이 날아가는 쪽으로 튀며 돌다가 떨어져 사라짐 */
+    private static void shatter(Vfx.Fx fx, Vec3 c, Vec3 dir, Vec3 up, double s) {
+        int n = 9;
+        double r = HALO_R / 16 * s;
+        int t0 = fx.age();
+        for (int i = 0; i < n; i++) {
+            double a = i * 360.0 / n;
+            Vec3 out = RuneSwords.rot(up, dir, a);
+            Vec3 at = V.add(c, out, r);
+            double[] mid = SHARD_MID[i % 3];
+            double push = r * (0.7 + Kit.rand() * 0.6), fwd = 0.6 + Kit.rand() * 1.6;
+            Vec3 axis = V.unit(new Vec3(Kit.rand() - 0.5, Kit.rand() - 0.5, Kit.rand() - 0.5));
+            Quaternionf q0 = face(dir, up, a);
+            Vfx.Prop p = fx.prop(SHARD + (i % 3 + 1), at, q -> q.grip(mid[0], mid[1], mid[2]).bright().to(at, q0, s, 0));
+            fx.on(t0 + 1, () -> p.to(V.add(V.add(at, out, push), dir, fwd), tumble(q0, axis, 80), s, 3));
+            fx.on(t0 + 4, () -> p.to(V.up(V.add(V.add(at, out, push * 1.7), dir, fwd * 1.9), -0.8 - Kit.rand()), tumble(q0, axis, 220), s * 0.12, 9));
+            fx.on(t0 + 14, p::remove);
+        }
+    }
+
+    private static Quaternionf tumble(Quaternionf q, Vec3 axis, double deg) {
+        return new Quaternionf().rotateAxis((float) Math.toRadians(deg), (float) axis.x, (float) axis.y, (float) axis.z).mul(q);
     }
 
     private static void pierceFx(ServerPlayer sp, ServerLevel level, LivingEntity victim, Vec3[] line) {
         Vec3 body = line[1], end = line[2], dir = line[3];
         Vec3 right = V.rightOf(V.len(V.flat(dir)) > 0.1 ? V.unit(V.flat(dir)) : Kit.facingOf(sp));
-        Vec3 up = V.unit(V.cross(right, dir));
-        if (up.y < 0) up = V.scale(up, -1);
-        Vec3 upF = up;
+        Vec3 up0 = V.unit(V.cross(right, dir));
+        Vec3 up = up0.y < 0 ? V.scale(up0, -1) : up0;
         Vfx.Fx fx = Vfx.at(level, body, END_AT + 26);
 
-        // 맞은 적 앞에 열리는 커다란 후광 (고리의 앞뒤 = 창이 날아가는 쪽) → 꿰뚫리면 활짝 부풀어 부서짐
+        // 맞은 적 앞에 열리는 커다란 후광 (고리의 앞뒤 = 창이 날아가는 쪽) → 꿰뚫리면 산산이 부서짐
         double w = Math.max(0.5, victim.getBbWidth());
         double d = Math.max(2.8, Math.min(6.0, Math.max(victim.getBbHeight(), w) * 1.25));
         Vec3 gate = V.add(body, dir, -Math.min(V.len(V.sub(body, line[0])) * 0.6, w * 0.5 + 0.7));
         double gs = RuneProps.scaleFor(d, HALO_D);
-        Vfx.Prop ring = fx.prop(HALO + 5, gate, q -> q.grip(HALO_MID[0], HALO_MID[1], HALO_MID[2]).bright().outline(OUTLINE).to(gate, face(dir, upF, -100), gs * 0.08, 0));
-        fx.on(1, () -> ring.to(gate, face(dir, upF, 0), gs * 1.08, 3));
+        Vfx.Prop ring = fx.prop(HALO + 5, gate, q -> q.grip(HALO_MID[0], HALO_MID[1], HALO_MID[2]).bright().outline(OUTLINE).to(gate, face(dir, up, -100), gs * 0.08, 0));
+        fx.on(1, () -> ring.to(gate, face(dir, up, 0), gs * 1.08, 3));
         fx.on(HIT_AT, () -> {
-            ring.to(V.add(gate, dir, 0.5), face(dir, upF, 70), gs * 1.5, 3);
-            BlockFx.shards(level, gate, 14, d * 0.85, 0.34, GOLD, 13);
-            BlockFx.shards(level, gate, 8, d * 0.6, 0.22, CORE, 11);
+            ring.remove();
+            shatter(fx, gate, dir, up, gs * 1.08);
         });
-        fx.on(HIT_AT + 3, () -> ring.to(V.add(gate, dir, 0.9), face(dir, upF, 110), gs * 0.02, 3));
-        fx.on(HIT_AT + 7, ring::remove);
 
-        // 흰 가지 창: 어깨 위에서 솟아 뒤로 당겨졌다가 → 맞은 적 → 줄의 끝 (돌며 날아감)
-        Vec3 p0 = V.add(V.add(V.add(line[0], right, 0.95), upF, 1.0), dir, -0.3);
-        Vec3 back = V.add(p0, dir, -1.0);
+        // 흰 가지 창: 어깨 위에서 솟아 뒤로 당겨졌다가 → 맞은 적 → 줄의 끝 (넓은 면이 오른쪽 위를 보고 천천히 돌며 날아감)
+        Vec3 p0 = V.add(V.add(V.add(line[0], right, 1.15), up, 1.15), dir, -0.3);
+        Vec3 back = V.add(p0, dir, -1.2);
         Vec3 aim = V.unit(V.sub(body, back));
+        Vec3 broad = V.unit(V.add(V.scale(right, 0.7), up, 0.7));
         double ss = RuneProps.scaleFor(SPEAR_BLOCKS, SPEAR_LEN);
-        Vfx.Prop spear = fx.prop(SPEAR, p0, q -> q.grip(SPEAR_MID[0], SPEAR_MID[1], SPEAR_MID[2]).bright().outline(OUTLINE).to(p0, shaft(aim, upF, 0), ss * 0.12, 0));
-        fx.on(1, () -> spear.to(back, shaft(aim, upF, 60), ss, 2));
-        fx.on(3, () -> spear.to(V.add(body, dir, -0.4), shaft(aim, upF, 170), ss, HIT_AT - 3));
-        fx.on(HIT_AT, () -> spear.to(V.lerp(body, end, 0.5), shaft(dir, upF, 290), ss, 2));
-        fx.on(HIT_AT + 2, () -> spear.to(end, shaft(dir, upF, 420), ss, END_AT - HIT_AT - 2));
-        fx.on(END_AT + 4, () -> spear.to(V.add(end, dir, 0.6), shaft(dir, upF, 470), ss * 0.04, 5));
+        Vfx.Prop spear = fx.prop(SPEAR, p0, q -> q.grip(SPEAR_MID[0], SPEAR_MID[1], SPEAR_MID[2]).bright().outline(OUTLINE).to(p0, shaft(aim, broad, -40), ss * 0.12, 0));
+        fx.on(1, () -> spear.to(back, shaft(aim, broad, 0), ss, 2));
+        fx.on(3, () -> spear.to(V.add(body, dir, -0.4), shaft(aim, broad, 20), ss, HIT_AT - 3));
+        fx.on(HIT_AT, () -> spear.to(V.lerp(body, end, 0.45), shaft(dir, broad, 50), ss, 3));
+        fx.on(HIT_AT + 3, () -> spear.to(end, shaft(dir, broad, 80), ss, END_AT - HIT_AT - 3));
+        fx.on(END_AT + 4, () -> spear.to(V.add(end, dir, 0.6), shaft(dir, broad, 110), ss * 0.04, 5));
         fx.on(END_AT + 10, spear::remove);
 
-        // 금빛 줄 (굵은 금 + 흰 심) — 창이 지나간 자리
-        fx.on(3, () -> {
-            BlockFx.beam(level, back, body, 0.16, GOLD, 9, OUTLINE);
-            BlockFx.beam(level, back, body, 0.07, CORE, 7);
-        });
-        fx.on(HIT_AT + 1, () -> {
-            BlockFx.beam(level, body, end, 0.22, GOLD, 13, OUTLINE);
-            BlockFx.beam(level, body, end, 0.09, CORE, 10);
-        });
-
-        // 꿰뚫는 순간의 빛 · 끝의 빛
+        // 꿰뚫는 순간: 금빛 섬광 · 충격 고리 · 창이 지나갈 줄에 일섬
         fx.on(HIT_AT, () -> {
-            VfxKit.glow(fx, body, 3.2, CORE, 0.5, 7);
-            VfxKit.burst(fx, body, 2.6, GOLD, 0);
-            VfxKit.burst(fx, V.add(body, dir, 0.8), 1.7, CORE, 1);
+            flash(fx, body, Math.min(5.0, 2.6 + w));
+            shock(fx, V.add(body, dir, 0.4), dir, up, d * 1.15);
+            cut(fx, V.add(body, dir, 0.3), V.add(end, dir, 1.2), up);
             VfxKit.sparks(fx, body, GOLD, 16, 2.4, 0);
             VfxKit.sparks(fx, V.add(body, dir, 1.4), CORE, 10, 1.8, 1);
         });
+        fx.on(END_AT, () -> shock(fx, end, dir, up, 3.0));
         fx.on(END_AT + 4, () -> {
-            VfxKit.burst(fx, end, 1.9, GOLD, 2);
-            VfxKit.sparks(fx, end, AMBER, 10, 1.8, 2);
+            flash(fx, end, 2.4);
+            VfxKit.sparks(fx, end, AMBER, 10, 1.8, 1);
         });
         SkillFx.play(level, "block.amethyst_block.resonate", gate, 1.4, 0.9);
         fx.on(2, () -> SkillFx.play(level, "item.trident.throw", back, 0.7, 1.0));

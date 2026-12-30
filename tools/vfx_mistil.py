@@ -3,6 +3,7 @@
 
 - mistil_spear: 날아가는 흰 가지 창 (끝 +y · 넓은 면 ±x) — 쥔 곳 · 길이는 찍어 주는 값을 gear.WeaponPowers 에 적음
 - mistil_halo_1 ~ 5: 등 뒤에 열리는 부서진 후광 (고리의 앞뒤 ±x · 위 +y) — 겨우살이 열매가 1 ~ 5알 맺힘 (다섯 모델이 그림 한 장을 같이 씀)
+- mistil_shard_1 ~ 3: 후광이 부서질 때 날아가는 고리 조각 (바깥쪽 +y — 고리의 38도 몫, 빛살 자리만 다름)
 
   python3 tools/vfx_mistil.py                    # 모델 · 그림 · 아이템 정의
   python3 tools/vfx_mistil.py --preview out.png
@@ -58,6 +59,13 @@ def halo():
     return d
 
 
+def shard(start):
+    d = design("lance", "부서진 후광 조각")
+    M.HALO = K.grad("mhalos", 10, "#c87c0c", "#ffb424", "#ffdc68", "#fff6c4", "#ffffff", emit=14)
+    M.halo(d.vox, -17, 0, 17.0, 3.6, rays=15, ray=7.0, start=start, gaps=(), x=1.25, long=2, base=2.0, only=lambda a: a <= 19 or a >= 341)
+    return d
+
+
 def bake(name, d, assets, drop=None):
     """모델 · 그림을 item/vfx 에 (weapon_cards 는 item/model 이름으로 만듦 → 바꿈). 돌려주는 값 = (모델, 그림들, 움직임 표, 손 자리 · 배율)"""
     model, images, mcmeta, stats = weapon_cards.build(d, name, "MMO RPG — %s (tools/vfx_mistil.py 가 만듦, 손으로 고치지 않음)" % d.title)
@@ -89,7 +97,7 @@ def install(assets):
             images["1"].save(p + "_a.png", optimize=True)
             write_json(p + "_a.png.mcmeta", mcmeta)
 
-    for name, make in (("mistil_spear", spear), ("mistil_halo", halo)):
+    for name, make in (("mistil_spear", spear), ("mistil_halo", halo), ("mistil_shard_1", lambda: shard(0)), ("mistil_shard_2", lambda: shard(12)), ("mistil_shard_3", lambda: shard(-10))):
         d = make()
         model, images, mcmeta, stats, (k, C0, lo, hi) = bake(name, d, assets)
         pics(name, images, mcmeta)
@@ -106,7 +114,7 @@ def install(assets):
 
 def preview(out):
     tiles = []
-    for make in (spear, halo):
+    for make in (spear, halo, lambda: shard(0), lambda: shard(12), lambda: shard(-10)):
         model, img, _, st = L.build(make())
         fr = L.frames_of(model, img)
         for yaw, pitch in ((90, 0), (55, 20)):
