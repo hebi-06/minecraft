@@ -40,17 +40,31 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import weapon_c_abyss  # noqa: E402
+import weapon_c_bamboo  # noqa: E402
 import weapon_c_bluesteel  # noqa: E402
+import weapon_c_coral  # noqa: E402
+import weapon_c_field  # noqa: E402
 import weapon_c_flame  # noqa: E402
 import weapon_c_frost  # noqa: E402
 import weapon_c_gold  # noqa: E402
+import weapon_c_granite  # noqa: E402
+import weapon_c_ice  # noqa: E402
+import weapon_c_iron  # noqa: E402
+import weapon_c_lava  # noqa: E402
+import weapon_c_redsand  # noqa: E402
+import weapon_c_riftstone  # noqa: E402
 import weapon_c_rune  # noqa: E402
 import weapon_c_scorpion  # noqa: E402
 import weapon_c_snowflake  # noqa: E402
 import weapon_c_starsteel  # noqa: E402
+import weapon_c_steel  # noqa: E402
 import weapon_c_thunder  # noqa: E402
 import weapon_c_tide  # noqa: E402
+import weapon_c_trainee  # noqa: E402
 import weapon_c_void  # noqa: E402
+import weapon_c_voidstone  # noqa: E402
+import weapon_c_volcanic  # noqa: E402
+import weapon_c_wolfbone  # noqa: E402
 import weapon_c_worldtree  # noqa: E402
 import weapon_cards  # noqa: E402
 import weapon_laevateinn  # noqa: E402
@@ -68,6 +82,10 @@ CARDS = {
     "abyss": weapon_c_abyss, "worldtree": weapon_c_worldtree, "starsteel": weapon_c_starsteel, "rune": weapon_c_rune, "gold": weapon_c_gold,
     "bluesteel": weapon_c_bluesteel, "scorpion": weapon_c_scorpion, "tide": weapon_c_tide, "thunder": weapon_c_thunder,
     "frost": weapon_c_frost, "snowflake": weapon_c_snowflake, "flame": weapon_c_flame, "void": weapon_c_void,
+    "trainee": weapon_c_trainee, "iron": weapon_c_iron, "field": weapon_c_field, "redsand": weapon_c_redsand,
+    "coral": weapon_c_coral, "bamboo": weapon_c_bamboo, "steel": weapon_c_steel, "wolfbone": weapon_c_wolfbone,
+    "ice": weapon_c_ice, "volcanic": weapon_c_volcanic, "lava": weapon_c_lava,
+    "riftstone": weapon_c_riftstone, "voidstone": weapon_c_voidstone, "granite": weapon_c_granite,
 }
 # (CARDS = 면을 줄여 굽는 컨셉 (2026-12-29 부터) → 그 도구 (DESIGNS · icon — 그 컨셉의 색으로 찍는 아이콘))
 STYLES = {"laevateinn": weapon_laevateinn.DESIGNS, **{k: m.DESIGNS for k, m in CARDS.items()}}

@@ -261,6 +261,53 @@ def zs(z, sg):
     return z if sg > 0 else -1 - z
 
 
+# ------------------------------------------------------------ 일반 컨셉의 뼈대 (2026-12-30) — 면이 적은 표준 자루 · 덩이 · 손잡이
+
+POLE = {"axe": (-11, 37, (-7, 7)), "lance": (-17, 28, (-7, 7)), "scythe": (-21, 42, (-8, 8)), "hammer": (-13, 13, (-5, 5)), "wand": (-13, 24, (-5, 5)), "scepter": (-11, 27, (-8, 8))}
+
+
+def pole(v, k, wtype, top=None, rings=None, knob=None, t=1.0):
+    """그 종류의 표준 자루: 감개 · 감개 위아래 고리 · 자루 끝 마디 (knob = 재질)"""
+    y0, y1, w = POLE[wtype]
+    y1 = y1 if top is None else top
+    haft(v, k, y0, y1, rings=(w[0] - 1, w[1]) if rings is None else rings, wrap=w, t=t)
+    v.rect(y0 - 3, y0, -2, 2, t + 0.25, knob or k.dark)
+    v.rect(y0 - 4, y0 - 3, -1, 1, t, knob or k.dark)
+
+
+def hilt(v, k, y0=-6, y1=3, knob=None, t=0.75):
+    """검의 손잡이 + 네모난 자루 끝"""
+    grip(v, k, y0, y1, t)
+    v.rect(y0 - 4, y0, -2, 2, t + 0.375, knob or k.dark)
+    v.rect(y0 - 5, y0 - 4, -1, 1, t + 0.125, knob or k.dark)
+
+
+def hold(v, mat, bar):
+    """방패의 손잡이와 받침"""
+    v.rect(-3, 3, -1, 1, 0.0, mat, x0=-0.5, x1=0.5)
+    for y in (-4, 3):
+        v.rect(y, y + 1, -1, 1, 0.0, bar, x0=-0.5, x1=1.0)
+
+
+def string(d, a, b, emit=2):
+    """활시위 (빛나지 않는 실)"""
+    d.box(-0.125, 0.125, -30.5, 30.5, 5.75, 6.05, K.flat_mat(a, b), emit, name="string", faces=("west", "east", "north", "south"))
+
+
+def limb(sg, pts=((3.0, -3.4), (9.0, -7.6), (16.0, -7.8), (22.0, -3.8), (27.0, 2.4), (32.0, 6.4)), hws=(2.7, 3.3, 3.1, 2.5, 1.8, 0.5)):
+    """활의 한 팔 (sg = 1 위 · -1 아래) → (꺾은선, K.band 칸). 등 (앞) 쪽 = u * sg > 0"""
+    p = [(y * sg, z) for y, z in pts]
+    return p, K.band(p, list(hws))
+
+
+def block(v, y0, y1, z0, z1, x, mat, aux=0, cut=0.75, ends=0.0):
+    """두꺼운 덩이 (망치 머리): 위아래 줄은 cut 만큼 얇게 깎고 양 끝 한 칸은 ends 만큼. aux = 단 또는 (y, z) → 단"""
+    for y in range(y0, y1):
+        for z in range(z0, z1):
+            xx = x - (cut if y in (y0, y1 - 1) else 0.0) - (ends if z in (z0, z1 - 1) else 0.0)
+            v.put(y, z, xx, mat, aux(y, z) if callable(aux) else aux)
+
+
 # ------------------------------------------------------------ 아이콘 · 보기
 
 
