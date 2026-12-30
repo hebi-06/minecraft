@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/monster_job_maw_glow","particle":"rpg:item/vmob/monster_job_maw_glow"},"elements":[{"from":[6.48,10.02,6.98],"to":[9.52,10.02,9.02],"faces":{"up":{"uv":[6.5,11.75,5.0,11.25],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/monster_job_maw_glow","particle":"rpg:item/vmob/monster_job_maw_glow"},"elements":[{"from":[6.48,10.02,6.98],"to":[9.52,10.02,9.02],"faces":{"up":{"uv":[6.6,13.0,6.0,11.0],"texture":"#0"}},"light_emission":15}]}

@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/monster_rune_gnome_glow","particle":"rpg:item/vmob/monster_rune_gnome_glow"},"elements":[{"from":[5.4857,8.0,5.23],"to":[10.5143,9.0067,5.23],"faces":{"north":{"uv":[6.0,9.66667,11.0,10.0],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/monster_rune_gnome_glow","particle":"rpg:item/vmob/monster_rune_gnome_glow"},"elements":[{"from":[5.4857,8.0,5.23],"to":[10.5143,9.0067,5.23],"faces":{"north":{"uv":[5.0,8.0,10.0,8.5],"texture":"#0"}},"light_emission":15}]}

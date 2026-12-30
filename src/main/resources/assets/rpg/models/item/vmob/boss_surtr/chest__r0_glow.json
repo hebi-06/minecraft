@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/boss_surtr_glow","particle":"rpg:item/vmob/boss_surtr_glow"},"elements":[{"from":[1.985,11.02,1.4827],"to":[5.995,11.02,14.5173],"faces":{"up":{"uv":[8.0,11.38889,7.5,11.02778],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/boss_surtr_glow","particle":"rpg:item/vmob/boss_surtr_glow"},"elements":[{"from":[1.985,11.02,1.4827],"to":[5.995,11.02,14.5173],"faces":{"up":{"uv":[16.0,12.75,15.928571,9.5],"texture":"#0"}},"light_emission":15}]}

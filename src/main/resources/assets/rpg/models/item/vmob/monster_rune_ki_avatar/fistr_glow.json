@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/monster_rune_ki_avatar_glow","particle":"rpg:item/vmob/monster_rune_ki_avatar_glow"},"elements":[{"from":[6.488,5.48,6.9933],"to":[9.512,5.48,10.0133],"faces":{"down":{"uv":[8.0,12.25,7.25,13.0],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/monster_rune_ki_avatar_glow","particle":"rpg:item/vmob/monster_rune_ki_avatar_glow"},"elements":[{"from":[6.488,5.48,6.9933],"to":[9.512,5.48,10.0133],"faces":{"down":{"uv":[9.6,13.5,9.0,15.0],"texture":"#0"}},"light_emission":15}]}

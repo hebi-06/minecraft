@@ -168,6 +168,99 @@ def fan(v, k, root, tips, web, t=0.25, dip=0.42, ray=0.625, nweb=6):
                 v.put(y, z, ray - 0.2 * g, k.dark if g < 0.35 else k.plate, 0 if g < 0.35 else lv(g, 5, k.np - 2))
 
 
+# ------------------------------------------------------------ 희귀 컨셉부터 같이 쓰는 모양 (2026-12-30) — 재질을 인자로 받음
+
+
+def facets(v, cells, p0, p1, plate, rim=None, t=0.875, light=(6, 12), dark=(1, 6), edge=None, bevel=0.25, rlo=1, nr=7, flip=False, over=True):
+    """깎은 조각: 능선 p0 → p1 을 사이에 두고 위 · 앞 (날) 을 보는 면은 밝고 반대쪽은 어두움. edge(y, z) 인 가장자리 = 밝은 날 (None = 모두)"""
+    S = poly_cells(cells) if isinstance(cells, list) else set(cells)
+    p0, p1 = np.array(p0, float), np.array(p1, float)
+    n = float(np.hypot(*(p1 - p0)))
+    u = (p1 - p0) / n
+    m = np.array([-u[1], u[0]])
+    if (m[0] - m[1] < 0) != flip:
+        m = -m
+    for (y, z), k in sorted(K.edge_dist(S).items()):
+        if not over and v.has(y, z):
+            continue
+        c = np.array([y + 0.5, z + 0.5]) - p0
+        s, q = float(c @ u) / n, float(c @ m)
+        if rim and k == 0 and (edge is None or edge(y, z)):
+            v.put(y, z, 0.25, rim, lv(s, rlo, nr - 1))
+        else:
+            v.put(y, z, t - (bevel if k == 0 else 0.0), plate, lv(s, *(light if q >= 0 else dark)))
+    return S
+
+
+def bent(v, cells, inner, plate, rim, t=0.875, light=(6, 12), dark=(1, 7), split=0.0, vein=None, line=(0.1, 0.75), back=None, tip=0.7, bevel=0.25, nr=7):
+    """굽은 날 (K.band 의 칸): inner 부호 쪽 = 밝은 면과 날, 바깥 = 어두운 면 (back = 등 가장자리의 재질), 그 사이 능선에 vein"""
+    dist = K.edge_dist(set(cells))
+    for (y, z), (g, u) in sorted(cells.items()):
+        w = u * inner
+        if dist[(y, z)] == 0 and (w > 0 or g > tip):
+            v.put(y, z, 0.25, rim, lv(g, 1, nr - 1))
+        elif dist[(y, z)] == 0 and back:
+            v.put(y, z, t, back)
+        else:
+            v.put(y, z, t - (bevel if dist[(y, z)] == 0 else 0), plate, lv(g, *(light if w > split else dark)))
+    if vein:
+        for (y, z), (g, u) in cells.items():
+            if line[0] < g < line[1] and dist[(y, z)] > 1 and split - 0.2 <= u * inner < split + 0.02:
+                v.paint(y, z, vein, 0)
+    return dist
+
+
+def tri(y, z, ang, n, w):
+    """(y, z) 에서 ang 도 (0 = 끝 쪽 · 90 = 등 쪽 · -90 = 날 쪽) 로 뻗는 뾰족한 세모 (길이 n · 밑변 w) 의 꼭짓점"""
+    a = math.radians(ang)
+    u, m = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+    return [(y + m[0] * w / 2, z + m[1] * w / 2), (y + u[0] * n * 0.4 + m[0] * w * 0.32, z + u[1] * n * 0.4 + m[1] * w * 0.32), (y + u[0] * n, z + u[1] * n),
+            (y + u[0] * n * 0.4 - m[0] * w * 0.32, z + u[1] * n * 0.4 - m[1] * w * 0.32), (y - m[0] * w / 2, z - m[1] * w / 2)]
+
+
+def spike(v, y, z, ang, n, w, plate, rim, t=0.625, light=(6, 12), dark=(2, 7), over=True, nr=7):
+    """깎은 가시 하나 (tri 꼴)"""
+    a = math.radians(ang)
+    return facets(v, tri(y, z, ang, n, w), (y, z), (y + math.cos(a) * n, z + math.sin(a) * n), plate, rim, t, light, dark, bevel=0.0, nr=nr, over=over,
+                  edge=lambda yy, zz: math.hypot(yy + 0.5 - y, zz + 0.5 - z) > n * 0.45)
+
+
+def along(pts, g, side=0.0):
+    """꺾은선을 g (0 ~ 1) 만큼 따라간 자리와 나아가는 방향 (도 — 0 = 끝 쪽 · 90 = 등 쪽). side = 왼쪽 (K.band 의 u 가 양수인 쪽) 으로 비킨 칸 수"""
+    segs = list(zip(pts[:-1], pts[1:]))
+    lens = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in segs]
+    s = g * sum(lens)
+    for (a, b), n in zip(segs, lens):
+        if s <= n or (a, b) == segs[-1]:
+            q = s / n
+            u = ((b[0] - a[0]) / n, (b[1] - a[1]) / n)
+            return a[0] + (b[0] - a[0]) * q + u[1] * side, a[1] + (b[1] - a[1]) * q - u[0] * side, math.degrees(math.atan2(u[1], u[0]))
+        s -= n
+
+
+def octo(v, y, h, R, mat, aux=0, inner=None):
+    """누운 여덟모 판 (h 줄): 두께 쪽은 한 칸씩 끊어 면 수를 줄임. inner 가 있으면 고리"""
+    n = int(math.ceil(R))
+    for z in range(-n, n):
+        w = abs(z + 0.5)
+        x = min(R, R * 1.42 - w)
+        if w >= R or x <= 0:
+            continue
+        x = max(1.0, round(x))
+        xi = 0 if inner is None else max(0, round(min(inner, inner * 1.42 - w))) if w < inner else 0
+        for yy in range(y, y + h):
+            if xi:
+                v.put(yy, z, 0, mat, aux, x0=xi, x1=x)
+                v.put(yy, z, 0, mat, aux, x0=-x, x1=-xi)
+            else:
+                v.put(yy, z, x, mat, aux)
+
+
+def zs(z, sg):
+    """오른쪽 (+z) 칸 번호 → sg 쪽 칸 번호 (가운데 선 대칭)"""
+    return z if sg > 0 else -1 - z
+
+
 # ------------------------------------------------------------ 아이콘 · 보기
 
 

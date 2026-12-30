@@ -387,6 +387,38 @@ class Design:
         return pts.min(axis=0), pts.max(axis=0)
 
 
+def lift(d, clear=2.5):
+    """방패 판을 팔에서 떼어 놓음 (2026-12-30): 3인칭의 팔은 x ±2 (겉옷 ±2.25) · y -1~11 · z ±2 를 차지해서, 그 자리의 판 앞면이 이보다 얕으면
+    팔이 판을 뚫고 어른거림 → 모자란 만큼 판 · 보석을 앞으로 밀고 손잡이 받침을 늘임"""
+    v = d.vox
+    lo = OX + int(round(0.5 / XS))
+    count = (v.m[lo:] != 0).sum(axis=(1, 2))
+    back = lo + int(np.nonzero(count > 40)[0][0])  # 판의 뒷면 (그 앞은 손잡이 · 받침뿐)
+    front = 99.0
+    for y in range(-2, 12):
+        for z in range(-3, 3):
+            k = np.nonzero(v.m[:, OY + y, OZ + z])[0]
+            f = (k.max() + 1 - OX) * XS if len(k) else 99.0
+            for p in d.parts:  # 45° 로 돌린 보석이 덮은 칸
+                c, r = (p.lo + p.hi) / 2.0, (p.hi[1] - p.lo[1]) * 0.7071
+                if abs(y + 0.5 - c[1]) + abs(z + 0.5 - c[2]) <= r - 0.8:
+                    f = max(f, float(p.hi[0]))
+            front = min(front, f)
+    n = int(math.ceil((clear - front) / XS - 1e-6))
+    if n <= 0:
+        return d
+    for g in (v.m, v.a):
+        old = g.copy()
+        g[back + n:] = old[back:GX - n]
+        g[back:back + n] = old[back - 1]
+    for p in d.parts:
+        if p.lo[0] >= (back - OX) * XS - 1e-6:
+            p.lo[0] += n * XS
+            p.hi[0] += n * XS
+    d._all = None
+    return d
+
+
 # ------------------------------------------------------------ 색 · 재질 (식은 쇠 · 금 = 몇 단의 명암, 붉은 판 · 달아오르는 쇠 · 밝은 테 = 칸마다 적은 그라데이션 단)
 
 
@@ -1558,7 +1590,7 @@ def shield():
     for y in (-4, 3):
         v.rect(y, y + 1, -1, 1, 0.0, M_IRON, x0=-0.5, x1=xb)
     d.fp_scale = 0.68
-    return d
+    return lift(d)
 
 
 # ---- 활

@@ -359,7 +359,7 @@ def shield():
     v.rect(-3, 3, -1, 1, 0.0, WOOD, x0=-0.5, x1=0.5)
     for y in (-4, 3):
         v.rect(y, y + 1, -1, 1, 0.0, BARK, x0=-0.5, x1=xb)
-    return d
+    return L.lift(d)
 
 
 def bow():

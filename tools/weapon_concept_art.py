@@ -40,9 +40,17 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import weapon_c_abyss  # noqa: E402
+import weapon_c_bluesteel  # noqa: E402
+import weapon_c_flame  # noqa: E402
+import weapon_c_frost  # noqa: E402
 import weapon_c_gold  # noqa: E402
 import weapon_c_rune  # noqa: E402
+import weapon_c_scorpion  # noqa: E402
+import weapon_c_snowflake  # noqa: E402
 import weapon_c_starsteel  # noqa: E402
+import weapon_c_thunder  # noqa: E402
+import weapon_c_tide  # noqa: E402
+import weapon_c_void  # noqa: E402
 import weapon_c_worldtree  # noqa: E402
 import weapon_cards  # noqa: E402
 import weapon_laevateinn  # noqa: E402
@@ -56,7 +64,11 @@ RULES = os.path.join(ROOT, "core", "src", "main", "resources", "mmorpg")
 DESIGNS = {}
 
 # 모양부터 새로 그린 컨셉 (컨셉 키 → 종류마다 디자인을 만드는 함수들) — 2026-12-12 레바테인 (tools/weapon_laevateinn.py)
-CARDS = {"abyss": weapon_c_abyss, "worldtree": weapon_c_worldtree, "starsteel": weapon_c_starsteel, "rune": weapon_c_rune, "gold": weapon_c_gold}
+CARDS = {
+    "abyss": weapon_c_abyss, "worldtree": weapon_c_worldtree, "starsteel": weapon_c_starsteel, "rune": weapon_c_rune, "gold": weapon_c_gold,
+    "bluesteel": weapon_c_bluesteel, "scorpion": weapon_c_scorpion, "tide": weapon_c_tide, "thunder": weapon_c_thunder,
+    "frost": weapon_c_frost, "snowflake": weapon_c_snowflake, "flame": weapon_c_flame, "void": weapon_c_void,
+}
 # (CARDS = 면을 줄여 굽는 컨셉 (2026-12-29 부터) → 그 도구 (DESIGNS · icon — 그 컨셉의 색으로 찍는 아이콘))
 STYLES = {"laevateinn": weapon_laevateinn.DESIGNS, **{k: m.DESIGNS for k, m in CARDS.items()}}
 

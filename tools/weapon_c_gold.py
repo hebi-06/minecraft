@@ -480,7 +480,7 @@ def shield():
     v.rect(-3, 3, -1, 1, 0.0, VELVET, 4, x0=-0.5, x1=0.5)
     for y in (-4, 3):
         v.rect(y, y + 1, -1, 1, 0.0, DARKG, x0=-0.5, x1=1.0)
-    return d
+    return L.lift(d)
 
 
 def bow():

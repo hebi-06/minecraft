@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/monster_job_dragon_glow","particle":"rpg:item/vmob/monster_job_dragon_glow"},"elements":[{"from":[7.23,8.52,10.98],"to":[8.27,8.52,15.02],"faces":{"up":{"uv":[15.0,9.90476,14.0,9.71429],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/monster_job_dragon_glow","particle":"rpg:item/vmob/monster_job_dragon_glow"},"elements":[{"from":[7.23,8.52,10.98],"to":[8.27,8.52,15.02],"faces":{"up":{"uv":[13.307692,11.0,13.230769,7.0],"texture":"#0"}},"light_emission":15}]}

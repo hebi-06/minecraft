@@ -157,7 +157,8 @@ public final class RpgCosmeticTests {
                 h.assertTrue(m.get("display") instanceof Map<?, ?> disp && disp.containsKey("firstperson_righthand") && disp.containsKey("thirdperson_righthand"), "hand pose " + design);
             }
         }
-        h.assertTrue(own.containsAll(List.of("laevateinn", "abyss", "worldtree", "starsteel", "rune", "gold")), "own designs " + own);
+        h.assertTrue(own.containsAll(List.of("laevateinn", "abyss", "worldtree", "starsteel", "rune", "gold",
+                "bluesteel", "scorpion", "tide", "thunder", "frost", "snowflake", "flame", "void")), "own designs " + own);
         h.succeed();
     }
 
@@ -338,12 +339,15 @@ public final class RpgCosmeticTests {
 
     /**
      * 2026-12-30 모드 없는 클라이언트의 아이템 그림 모음 (items 판) 이 8192 × 4096 안에 남는지. 넘치면 판이 두 배 (그림 메모리 134 → 268 MB) 가 됨.
-     * 우리 그림 (움직이는 그림은 한 장) + 내 화면 사본 (SelfRig — 손 모델 · 장식) + 바닐라 아이템 그림 (약 0.4 M 칸). 실패하면: 안 쓰는 그림 · 빈자리가 큰 그림부터 (tools/vanilla_models.py 의
-     * GlowSheet 처럼 쓰는 칸만 모으기)
+     * 우리 그림 (움직이는 그림은 한 장) + 내 화면 사본 (SelfRig — 손 모델 · 장식) + 바닐라 아이템 그림 (16 칸 1300 장쯤) 을 바닐라와 같은 방법 (AtlasRoom) 으로 채워 봄 —
+     * 넓이만으로는 모름 (무기 그림이 많으면 80% 에서도 넘침). 실패하면: python3 tools/tex_compact.py (몹 · 이펙트 그림을 쓰는 칸만 모음), 그다음 빈자리가 큰 그림부터
      */
     @GameTest(environment = ENV, maxTicks = 20)
     public void itemAtlasRoom(GameTestHelper h) {
-        long texels = 400_000;
+        List<int[]> sizes = new java.util.ArrayList<>();
+        for (int i = 0; i < 1300; i++) sizes.add(new int[]{16, 16});
+        for (int i = 0; i < 18; i++) sizes.add(new int[]{64, 64});
+        long texels = 0;
         int files = 0;
         var mod = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(mmorpg.fabric.Mmorpg.MOD_ID).orElseThrow();
         for (java.nio.file.Path root : mod.getRootPaths()) {
@@ -357,7 +361,7 @@ public final class RpgCosmeticTests {
                 return;
             }
             for (java.nio.file.Path p : pngs) {
-                long area;
+                int[] size;
                 try (java.io.DataInputStream in = new java.io.DataInputStream(java.nio.file.Files.newInputStream(p))) {
                     in.skipNBytes(16);  // PNG 머리 8 + IHDR 길이 · 이름 8
                     int w = in.readInt(), hh = in.readInt();
@@ -371,20 +375,91 @@ public final class RpgCosmeticTests {
                             hh = fh == 0 ? hh : fh;
                         }
                     }
-                    area = (long) w * hh;
+                    size = new int[]{w, hh};
                 } catch (java.io.IOException e) {
                     h.assertTrue(false, "read " + p + ": " + e);
                     return;
                 }
                 files++;
                 String rel = dir.relativize(p).toString().replace('\\', '/');
-                texels += rel.startsWith("model/") || rel.startsWith("vcos/") ? 2 * area : area;
+                sizes.add(size);
+                if (rel.startsWith("model/") || rel.startsWith("vcos/")) sizes.add(size);
             }
         }
-        long room = 8192L * 4096L;
+        for (int[] z : sizes) texels += (long) z[0] * z[1];
         h.assertTrue(files > 1000, "item textures " + files);
-        h.assertTrue(texels < room * 92 / 100, "item atlas " + texels / 1000 + "k of " + room / 1000 + "k texels (" + files + " textures) — 8192 × 8192 로 커짐");
+        int[] board = AtlasRoom.stitch(sizes);
+        h.assertTrue((long) board[0] * board[1] <= 8192L * 4096L,
+                "item atlas " + board[0] + " x " + board[1] + " (" + texels / 1000 + "k texels, " + files + " textures) - run tools/tex_compact.py");
         h.succeed();
+    }
+
+    /** 바닐라 Stitcher 흉내: 높은 그림부터 빈자리에 넣고, 안 들어가면 판을 2의 거듭제곱으로 넓힘 (tools 쪽 셈과 같은 판 크기가 나오는 것을 진짜 클라이언트 기록 "Created: 8192x4096" 과 견줌) */
+    static final class AtlasRoom {
+        final int x, y, w, h;
+        boolean full;
+        List<AtlasRoom> subs;
+
+        AtlasRoom(int x, int y, int w, int h) {
+            this.x = x;
+            this.y = y;
+            this.w = w;
+            this.h = h;
+        }
+
+        boolean add(int a, int b) {
+            if (full || a > w || b > h) return false;
+            if (a == w && b == h && subs == null) return full = true;
+            if (subs == null) {
+                subs = new java.util.ArrayList<>(3);
+                subs.add(new AtlasRoom(x, y, a, b));
+                int right = w - a, down = h - b;
+                if (right > 0 && down > 0) {
+                    if (Math.max(h, right) >= Math.max(w, down)) {
+                        subs.add(new AtlasRoom(x, y + b, a, down));
+                        subs.add(new AtlasRoom(x + a, y, right, h));
+                    } else {
+                        subs.add(new AtlasRoom(x + a, y, right, b));
+                        subs.add(new AtlasRoom(x, y + b, w, down));
+                    }
+                } else if (right == 0) subs.add(new AtlasRoom(x, y + b, a, down));
+                else subs.add(new AtlasRoom(x + a, y, right, b));
+            }
+            for (AtlasRoom r : subs) if (r.add(a, b)) return true;
+            return false;
+        }
+
+        static int[] stitch(List<int[]> sizes) {
+            List<int[]> todo = new java.util.ArrayList<>(sizes);
+            todo.sort((p, q) -> p[1] != q[1] ? q[1] - p[1] : q[0] - p[0]);
+            List<AtlasRoom> rooms = new java.util.ArrayList<>();
+            int bx = 0, by = 0, max = 16384;
+            for (int[] z : todo) {
+                boolean in = false;
+                for (AtlasRoom r : rooms) if (in = r.add(z[0], z[1])) break;
+                if (in) continue;
+                int i = pot(bx), j = pot(by), k = pot(bx + z[0]), l = pot(by + z[1]);
+                boolean wide = k <= max && i != k, tall = l <= max && j != l;
+                AtlasRoom r;
+                if (wide != tall ? wide : k <= max && i <= j) {
+                    if (by == 0) by = l;
+                    r = new AtlasRoom(bx, 0, k - bx, by);
+                    bx = k;
+                } else {
+                    r = new AtlasRoom(0, by, bx, l - by);
+                    by = l;
+                }
+                r.add(z[0], z[1]);
+                rooms.add(r);
+            }
+            return new int[]{pot(bx), pot(by)};
+        }
+
+        static int pot(int n) {
+            int p = 1;
+            while (p < n) p *= 2;
+            return p;
+        }
     }
 
     @GameTest(environment = ENV, maxTicks = 20)

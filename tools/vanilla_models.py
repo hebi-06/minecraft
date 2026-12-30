@@ -35,6 +35,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import geo_tex  # noqa: E402
+import tex_compact  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "src", "main", "resources")
@@ -462,6 +463,8 @@ def main():
     if not args.check:
         write_json(OUT_MANIFEST, manifest)
     print(f"models {n_models}, bones {n_bones} (glow {n_glow}), cubes {n_cubes}, textures {len(used_tex)}, glow sheets {glow_px / 1e6:.2f} Mpx")
+    if not args.check:
+        tex_compact.compact(("vmob",))  # 몸 그림도 쓰는 칸만 (2026-12-30 — 몹 그림 절반이 빈자리였음)
 
 
 if __name__ == "__main__":

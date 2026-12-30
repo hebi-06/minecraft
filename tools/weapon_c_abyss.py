@@ -545,7 +545,7 @@ def shield():
     for y in (-4, 3):
         v.rect(y, y + 1, -1, 1, 0.0, HULL, x0=-0.5, x1=xb)
     d.fp_scale = 0.66
-    return d
+    return L.lift(d)
 
 
 # ------------------------------------------------------------ 활
