@@ -4,6 +4,7 @@
   git show origin/ci-logs:films/vanilla_scene_concept_abyss.mp4 > tp.mp4 (… conceptfp … > fp.mp4)
   python3 tools/weapon_film.py tp.mp4 fp.mp4 weapon_c_abyss 심해 out.mp4
   (컨셉 여러 개는 네 값씩 이어 적고 맨 끝에 out.mp4 — 한 편으로 이음)
+  초월의 특수 능력 (scene:power_<컨셉> · scene:powerfp_<컨셉>) 을 앞에 붙이기: --power power.mp4 powerfp.mp4 "맹세하지 않은 가지" 를 맨 앞에
 종류 차례 · 장 수는 VanillaProbe.conceptFilm 과 같음 (CONCEPT_TURN 36 · CONCEPT_FP 40 · CONCEPT_NIGHT 24 — 밤 = 검 · 방패 · 낫).
 """
 import importlib
@@ -20,15 +21,21 @@ import weapon_sheet as S  # noqa: E402
 
 ORDER = ["sword", "dagger", "axe", "shield", "bow", "wand", "lance", "scythe", "hammer", "scepter"]
 TURN, FP, NIGHT = 36, 40, 24
+POWER = (13 * 6 + 34, ("sword", "greatsword", "bow"))  # VanillaProbe.powerFilm: 무기 하나의 장 수 · 차례
 LAG = {"tp": 4, "fp": 8}  # 사진기가 서버보다 앞서 시작하는 장 수 (무기가 바뀌는 장이 이름표와 맞게)
 W, H = 1080, 1500
 
 
-def main(args, out):
-    """args = [(3인칭 영상, 1인칭 영상, 도구 이름, 컨셉 이름) …]"""
+def order(module):
+    """종류 차례 (마검이 있는 컨셉은 완드 다음 — core WeaponConcepts.types)"""
+    return ORDER[:6] + ["greatsword"] + ORDER[6:] if "greatsword" in importlib.import_module(module).DESIGNS else ORDER
+
+
+def main(args, out, power=None):
+    """args = [(3인칭 영상, 1인칭 영상, 도구 이름, 컨셉 이름) …] · power = (3인칭, 1인칭, 능력 이름)"""
     with tempfile.TemporaryDirectory(prefix="wfilm") as d:
         os.makedirs(os.path.join(d, "out"))
-        n = 0
+        n = one(d, 0, power[0], power[1], args[0][2], args[0][3], power[2]) if power else 0
         for tp_mp4, fp_mp4, module, concept in args:
             n = one(d, n, tp_mp4, fp_mp4, module, concept)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", "16" if len(args) > 1 else "12", "-i", os.path.join(d, "out", "%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p",
@@ -37,7 +44,7 @@ def main(args, out):
         print(out, n, "장", os.path.getsize(out) // 1024, "KB")
 
 
-def one(d, n, tp_mp4, fp_mp4, module, concept):
+def one(d, n, tp_mp4, fp_mp4, module, concept, power=None):
     m = importlib.import_module(module)
     tint = tuple(int(c * 0.6 + 255 * 0.4) for c in getattr(m, "TINT", (120, 200, 210)))
     notes = getattr(m, "NOTES", {})
@@ -64,18 +71,28 @@ def one(d, n, tp_mp4, fp_mp4, module, concept):
         c.save(os.path.join(d, "out", "%04d.png" % n))
         n += 1
 
-    for k, t in enumerate(ORDER):
+    if power:  # 특수 능력: 3인칭은 사람과 줄지은 적이 다 보이게
+        per, kinds = POWER
+        for k, t in enumerate(kinds):
+            for q in range(per):
+                put(shot("tp", k * per + q, (380, 190, 1640, 1065)), shot("fp", k * per + q, (365, 0, 1920, 1080)), "「%s」" % power, "%s %s" % (concept, S.TYPE[t]))
+        return n
+    kinds = order(module)
+    for k, t in enumerate(kinds):
         for q in range(TURN):
             put(shot("tp", k * TURN + q, (330, 190, 1590, 1065)), shot("fp", k * FP + q, (365, 0, 1920, 1080)), "%s %s" % (concept, S.TYPE[t]), notes.get(t, ""))
     for j, t in enumerate(("sword", "shield", "scythe")):
         for q in range(NIGHT):
-            i = len(ORDER) * TURN + j * NIGHT + q
+            i = len(kinds) * TURN + j * NIGHT + q
             put(shot("tp", i, (330, 190, 1590, 1065)), shot("tp", i, (520, 330, 1420, 955)), "%s %s" % (concept, S.TYPE[t]), "밤에 본 모습")
     return n
 
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    pw = None
+    if a[:1] == ["--power"]:
+        pw, a = tuple(a[1:4]), a[4:]
     if len(a) % 4 != 1 or len(a) < 5:
         raise SystemExit(__doc__)
-    main([tuple(a[i:i + 4]) for i in range(0, len(a) - 1, 4)], a[-1])
+    main([tuple(a[i:i + 4]) for i in range(0, len(a) - 1, 4)], a[-1], pw)

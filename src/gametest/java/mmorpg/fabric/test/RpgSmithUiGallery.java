@@ -225,12 +225,31 @@ public final class RpgSmithUiGallery implements FabricClientGameTest {
                 int shown = ctx.computeOnClient(mc -> ClientSmith.lastView().entries().isEmpty() ? 0 : ClientSmith.lastView().entries().get(0).variants().size());
                 check(shown == 10, "all ten weapon types reach the client (" + shown + ")");
             }
+            if (now == 2) {
+                // 고귀 쪽의 레바테인 (2026-12-30 초월에서 내려옴 — 종류 열하나 · 주옵션 · 부옵션 · 재료 여섯)
+                String laeKey = ctx.computeOnClient(mc -> {
+                    for (mmorpg.fabric.smith.SmithNet.Entry e : ClientSmith.lastView().entries()) if (e.name().contains("레바테인")) return e.key();
+                    return "";
+                });
+                check(!laeKey.isEmpty(), "laevateinn on the noble page");
+                if (!laeKey.isEmpty()) click(ctx, conn, s -> s.rowCenter(laeKey));
+                away(ctx);
+                shot(ctx, "sm_craft_laevateinn");
+                int shown = ctx.computeOnClient(mc -> {
+                    for (mmorpg.fabric.smith.SmithNet.Entry e : ClientSmith.lastView().entries()) if (e.key().equals(laeKey)) return e.variants().size();
+                    return 0;
+                });
+                check(shown == 11, "all eleven laevateinn types reach the client (" + shown + ")");
+            }
             if (now == salvagePage - 1) {
-                // 초월 쪽: 레바테인 (종류 열하나 · 주옵션 · 부옵션 · 특수 능력 · 재료 여섯)
+                // 초월 쪽: 재료가 아직 정해지지 않은 미스틸테인 자물쇠 줄 하나 (누를 수 없음)
                 away(ctx);
                 shot(ctx, "sm_craft_transcend");
-                int shown = ctx.computeOnClient(mc -> ClientSmith.lastView().entries().isEmpty() ? 0 : ClientSmith.lastView().entries().get(0).variants().size());
-                check(shown == 11, "all eleven laevateinn types reach the client (" + shown + ")");
+                String soon = ctx.computeOnClient(mc -> {
+                    var es = ClientSmith.lastView().entries();
+                    return es.size() + " " + (es.isEmpty() ? "" : es.get(0).key() + " " + es.get(0).can());
+                });
+                check(soon.equals("1 soon:mistilteinn false"), "transcend page: one locked mistilteinn row (" + soon + ")");
             }
         }
         check(ctx.computeOnClient(mc -> ClientSmith.lastView().page()) == salvagePage, "salvage page");
@@ -263,7 +282,7 @@ public final class RpgSmithUiGallery implements FabricClientGameTest {
             }
             return ClientSmith.lastView().page() + " " + sb;
         });
-        check(weaponRows.startsWith(salvagePage + " ") && weaponRows.contains("s:30[무기|+2|]") && weaponRows.contains("s:31[|+4|confirm]") && weaponRows.contains("s:32[|+38|confirm]"),
+        check(weaponRows.startsWith(salvagePage + " ") && weaponRows.contains("s:30[무기|+2|]") && weaponRows.contains("s:31[|+4|confirm]") && weaponRows.contains("s:32[|+5|confirm]"),
                 "weapon rows on the salvage page (" + weaponRows + ")");
         away(ctx);
         shot(ctx, "sm_salvage_weapons");
