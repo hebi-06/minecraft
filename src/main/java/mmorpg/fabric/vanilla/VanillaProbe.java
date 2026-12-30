@@ -3031,6 +3031,12 @@ final class VanillaProbe {
         mmorpg.fabric.RpgHealth.healFull(p);
         List<String> types = mmorpg.core.WeaponConcepts.types(concept);
         int weaponLevel = concept.levels().get(concept.levels().size() - 1);
+        // 2026-12-30 앞 영상의 직업이 남으면 ("해당하는 무기가 아닙니다") · 레벨이 모자라면 (공허 = 50렙) 평타가 바닐라 휘두르기로 나감
+        if (!mmorpg.fabric.job.JobSystem.jobOf(p).isEmpty()) mmorpg.fabric.job.JobSystem.setJob(p, "");
+        if (p.experienceLevel < weaponLevel) {
+            p.setExperienceLevels(weaponLevel);
+            mmorpg.fabric.RpgPlayers.checkLevelUp(p);
+        }
         List<String> night = fp ? List.of() : List.of("sword", "shield", "scythe");
         int per = fp ? CONCEPT_FP : CONCEPT_TURN;
         int frames = per * types.size() + CONCEPT_NIGHT * night.size();
