@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/boss_great_worm_glow","particle":"rpg:item/vmob/boss_great_worm_glow"},"elements":[{"from":[5.6717,14.47,9.35],"to":[10.5633,14.47,11.338],"faces":{"up":{"uv":[5.5,11.857143,3.0,11.571429],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/boss_great_worm_glow","particle":"rpg:item/vmob/boss_great_worm_glow"},"elements":[{"from":[5.6717,14.47,9.35],"to":[10.5633,14.47,11.338],"faces":{"up":{"uv":[7.142857,15.5,6.428571,14.5],"texture":"#0"}},"light_emission":15}]}

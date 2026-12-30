@@ -2,7 +2,7 @@
   "animation": {
     "frametime": 2,
     "interpolate": true,
-    "width": 48,
-    "height": 112
+    "width": 96,
+    "height": 64
   }
 }

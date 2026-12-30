@@ -11,8 +11,8 @@
 돌릴 때: 이 묶음의 그림을 만드는 도구 (vfx_*.py · rune_props.py · wyrd_props.py · boss_barrier.py …) 를 다시 돌린 뒤 한 번. vanilla_models.py 는 끝에서 저절로 부름.
 (그 도구들은 자기 그림과 모델을 함께 쓰므로 안 돌려도 모습은 맞고 자리만 더 차지함 — 넘치면 게임 시험 itemAtlasRoom 이 잡음)
 
-방법: 같은 면을 나눠 쓰는 그림들 (색만 다른 변형) 은 한 묶음 — 같은 자리로 옮김. 면마다 uv 가 덮는 칸 네모를 모으고, 겹치는 네모는 합치고, 가장 작은 판에 채워 넣음
-(tools/weapon_cards.py 의 _skyline). 칸 · 장 (움직이는 그림) 은 그대로 복사, uv 는 칸 단위로 옮기기만 함.
+방법: 같은 면을 나눠 쓰는 그림들 (색만 다른 변형) 은 한 묶음 — 같은 자리로 옮김. 면마다 uv 가 덮는 칸 네모를 모으고, 겹치는 네모는 합치고, 높이가 가지런한 판에 채워 넣음
+(fit · tools/weapon_cards.py 의 _skyline). 칸 · 장 (움직이는 그림) 은 그대로 복사, uv 는 칸 단위로 옮기기만 함.
 """
 import argparse
 import io
@@ -34,7 +34,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RPG = os.path.join("src", "main", "resources", "assets", "rpg")
 GROUPS = ("vmob", "vfx", "fx3d", "theater")
 SNAP = 0.06  # 칸 경계에서 이만큼 안이면 경계로 봄 (uv 를 셋째 자리까지만 적은 모델이 있음)
-KEEP = 0.93  # 새 판이 옛 판의 이 비율보다 작지 않으면 그대로 둠
+KEEP = 0.93  # 높이가 이미 가지런한 그림은 새 판이 옛 판의 이 비율보다 작을 때만 다시 짬
+SMALL = 7000  # 쓰는 칸이 이보다 적으면 작은 그림
+HEIGHTS = (16, 32, 64, 128, 256, 512, 1024)
 
 
 # ------------------------------------------------------------ 읽기 (작업 폴더 또는 커밋)
@@ -175,22 +177,27 @@ def merge(rects):
 
 
 def fit(rects):
-    """네모들을 가장 작은 판에 (붙여서 — 아이템 판은 밉맵이 없어 옆 칸이 번지지 않음) → (W, H, 자리)"""
-    size = [(r[2] - r[0] - 1, r[3] - r[1] - 1) for r in rects]  # (_skyline 은 한 칸씩 띄움 → 한 칸 작게 주고 붙임)
+    """네모들을 정한 높이의 판에 (붙여서 — 아이템 판은 밉맵이 없어 옆 칸이 번지지 않음) → (W, H, 자리)
+
+    높이를 가지런히 (작은 그림 16 · 32 · 64, 큰 그림 128 · 256): 바닐라는 높은 그림부터 줄지어 채우므로 높이가 제각각이면 줄마다 빈자리가 남음 — 같은 넓이라도
+    무기 컨셉 (열 자루) 이 여덟 개 더 들어가던 것이 스물넷까지 (2026-12-30 AtlasRoom 셈). 거의 같은 넓이면 낮은 쪽."""
+    size = [(r[3] - r[1] - 1, r[2] - r[0] - 1) for r in rects]  # 뒤집어서 (세로, 가로) — _skyline 은 폭을 정하고 높이를 구함. 한 칸씩 띄우므로 한 칸 작게 주고 붙임
     order = sorted(range(len(size)), key=lambda i: (-size[i][1], -size[i][0], i))
-    need = sum((w + 1) * (h + 1) for w, h in size)
-    best = None
-    for W in sorted({w for w in range(16, 1025, 16)}):
-        if max(w for w, _ in size) + 1 > W or need > W * 1024:
-            continue
-        limit = 1024 if best is None else min(1024, best[0] * best[1] // W)
-        got = weapon_cards._skyline(size, order, W - 1, limit)
-        if got is None:
-            continue
-        H = max(16, (got[0] + 1 + 15) // 16 * 16)
-        if best is None or (W * H, abs(W - H)) < (best[0] * best[1], abs(best[0] - best[1])):
-            best = (W, H, got[1])
-    return best
+    need = sum((h + 1) * (w + 1) for h, w in size)
+    for heights in ((16, 32, 64) if need < SMALL else (), (128, 256), (512, 1024)):
+        got = []
+        for H in heights:
+            if max(h for h, _ in size) + 1 > H:
+                continue
+            r = weapon_cards._skyline(size, order, H - 1, 4096)
+            if r is not None:
+                W = max(16, (r[0] + 1 + 15) // 16 * 16)
+                got.append((W * H, H, W, r[1]))
+        if got:
+            least = min(g[0] for g in got)
+            _, H, W, pos = min((g for g in got if g[0] <= least * 1.06), key=lambda g: (g[1], g[0]))
+            return W, H, [(x, y) for y, x in pos]
+    return None
 
 
 def groups_of(pack, dirs):
@@ -251,7 +258,7 @@ def compact(dirs=GROUPS, quiet=False):
         rects, home = merge([f[2] for f in faces])
         got = fit(rects)
         before += W * H * len(texs)
-        if got is None or got[0] * got[1] > KEEP * W * H:
+        if got is None or (got[0], got[1]) == (W, H) or got[0] * got[1] > (KEEP if H in HEIGHTS else 1.25) * W * H:
             after += W * H * len(texs)
             continue
         nw, nh, pos = got

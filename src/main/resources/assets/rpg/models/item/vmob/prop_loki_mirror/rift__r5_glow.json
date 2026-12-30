@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/prop_loki_mirror_glow","particle":"rpg:item/vmob/prop_loki_mirror_glow"},"elements":[{"from":[6.68,8.17,-3.02],"to":[9.32,8.17,19.02],"faces":{"up":{"uv":[5.25,3.666667,4.5,0.0],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/prop_loki_mirror_glow","particle":"rpg:item/vmob/prop_loki_mirror_glow"},"elements":[{"from":[6.68,8.17,-3.02],"to":[9.32,8.17,19.02],"faces":{"up":{"uv":[9.571429,5.5,9.142857,0.0],"texture":"#0"}},"light_emission":15}]}
