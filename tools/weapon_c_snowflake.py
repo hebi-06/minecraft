@@ -224,17 +224,15 @@ def shield():
             up = (y + 0.5 - cy) / 40.0 + 0.5
             if q > 13.3:
                 v.put(y, z, 0, RIM, lv(up, 1, 6), x0=xb, x1=1.75)
-            elif q > 11.4:
-                v.put(y, z, 0, CRYST, lv(up, 5, 12) - (1 if z > 0 else 0), x0=xb, x1=2.25)
-            elif q > 10.4:
-                v.put(y, z, 0, SILVER, 0, x0=xb, x1=2.0)
+            elif q > 12.2:
+                v.put(y, z, 0, CRYST, lv(up, 4, 11) - (1 if z > 0 else 0), x0=xb, x1=2.25)
             else:
                 v.put(y, z, 0, SILK, 0, x0=xb, x1=1.75)
 
-    def put(y, z, layer, m, a):
-        v.put(y, z, 0, m, a, x0=xb, x1=2.25 + 0.25 * layer)
+    def put(y, z, layer, m, a):  # 줄기는 하얗게, 곁가지는 푸르게 (같은 색이면 게임 화면에서 미로처럼 엉켜 보임)
+        v.put(y, z, 0, CRYST if layer == 0 else m, 6 if layer == 0 else a, x0=xb, x1=2.25 + 0.25 * layer)
     tmp = []
-    flake(lambda y, z, layer, m, a: tmp.append((y, z, layer, m, a)), 0, 0, 13.4, rot=0, hw=1.15, twigs=((0.4, 0.36), (0.68, 0.26)), hub=0.3, lo=8)
+    flake(lambda y, z, layer, m, a: tmp.append((y, z, layer, m, a)), 0, 0, 12.6, rot=0, hw=1.3, twigs=((0.52, 0.36),), hub=0.22, lo=8)
     done = {}
     for y, z, layer, m, a in tmp:
         done[(y, z)] = (layer, m, a)
@@ -243,7 +241,7 @@ def shield():
             c = done.get((int(math.floor((y + 0.5 - cy) / 1.22)), z))
             if c:
                 put(y, z, *c)
-    K.gem(d, cy, 0, 4.0, 0.75, SAPH, x=2.875, name="saph")
+    K.gem(d, cy, 0, 3.4, 0.75, SAPH, x=2.875, name="saph")
     v.rect(-3, 3, -1, 1, 0.0, SILK, x0=-0.5, x1=0.5)
     for y in (-4, 3):
         v.rect(y, y + 1, -1, 1, 0.0, SILVER, x0=-0.5, x1=1.0)
