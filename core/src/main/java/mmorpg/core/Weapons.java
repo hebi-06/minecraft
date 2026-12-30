@@ -271,6 +271,17 @@ public final class Weapons {
     }
 
     private static Obj resolveSlash(String key, int depth) {
+        int at = key.indexOf('@');
+        if (at > 0) {
+            // 2026-12-30 제 참격 색이 있는 컨셉 ("sword@mistilteinn" — WEAPON_CONCEPTS.concepts.<컨셉>.slash): 그 종류의 모양에 색만
+            Obj colors = WeaponConcepts.slash(key.substring(at + 1));
+            if (colors == null) return null;
+            Obj type = resolveSlash(key.substring(0, at), depth + 1);
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            if (type != null) for (String k : type.keys()) m.put(k, type.get(k));
+            for (String k : colors.keys()) m.put(k, colors.get(k));
+            return new Obj(java.util.Collections.unmodifiableMap(m), "SLASH." + key);
+        }
         Obj own = R.obj("SLASH").objOrNull(key);
         if (own == null || !own.has("base") || depth >= 8) return own;
         Obj base = resolveSlash(own.str("base"), depth + 1);
@@ -287,7 +298,10 @@ public final class Weapons {
      */
     public static Weapon currentWeapon(Weapon w) {
         if (w != null && w.concept() == null && WeaponConcepts.enabled()) {
-            Weapon c = current(w.type(), w.level(), w.grade().id());
+            // 2026-12-30 예전 초월 무기는 새 초월 (미스틸테인) 이 아니라 레바테인 (이제 고귀) 으로 (WEAPON_CONCEPTS.legacyCells)
+            WeaponConcepts.Concept lc = WeaponConcepts.legacyCell(w.grade().id());
+            Weapon c = lc != null && WeaponConcepts.hasType(lc, w.type()) ? conceptWeapon(w.type(), lc.key(), WeaponConcepts.tier(lc, w.level()))
+                    : current(w.type(), w.level(), w.grade().id());
             if (c != null) return c;
         }
         if (w == null || !w.legacy()) return w;
@@ -364,7 +378,8 @@ public final class Weapons {
         return new Weapon(WeaponConcepts.id(p.type(), c.key(), p.level()), b.type(), b.level(), b.gradeIndex(), b.grade(), b.typeDef(), b.stat(), b.req(), b.reqs(),
                 b.scaling(), "textures/items/rpg/" + p.type() + "/" + key, title,
                 g.color() + title + "§r§7 [" + p.level() + "렙]", g.dark() + title + "§r§8 [" + p.level() + "렙]",
-                b.typeLabel(), b.look(), false, null, damage, b.critChance(), b.critMult(), b.passive(), b.block(), c.key());
+                b.typeLabel(), WeaponConcepts.slash(c.key()) == null ? b.look() : p.type() + "@" + c.key(), // 2026-12-30 컨셉이 제 참격 색을 가지면 그것
+                false, null, damage, b.critChance(), b.critMult(), b.passive(), b.block(), c.key());
     }
 
     /** 컨셉 무기 (그 컨셉에 그 종류 · 레벨 단계가 없으면 null) */
@@ -683,7 +698,9 @@ public final class Weapons {
         if (w != null && w.concept() != null) {
             // 2026-12-11 컨셉 무기: 같은 종류 · 레벨 · 등급의 예전 조합이 오르는 값 그대로, 같은 컨셉의 다음 레벨 단계로 (그 단계가 없는 컨셉은 오르지 않음)
             WeaponConcepts.Concept c = WeaponConcepts.get(w.concept());
-            Weapon old = weaponFrom(w.type(), w.level(), w.grade().id());
+            // 2026-12-30 레바테인 (고귀) 은 등급이 아니라 컨셉으로 초월 값을 씀 (WEAPON_LEVEL_UP.concepts)
+            String grade = c != null && levelUpConcept(c.key()) ? LEVEL_UP.strOr("grade", "transcend") : w.grade().id();
+            Weapon old = weaponFrom(w.type(), w.level(), grade);
             SmithStep s = old == null ? null : nextLevelOf(old);
             if (c == null || s == null || !c.levels().contains(s.to().level())) return null;
             Weapon to = conceptWeapon(w.type(), c.key(), s.to().level());
@@ -711,6 +728,25 @@ public final class Weapons {
         Obj it = cost.objOrNull("items");
         if (it != null) for (String id : it.keys()) items.put(id, (int) it.num(id));
         return new SmithStep(to, 0, 0, cost.numOr("gold", 0), java.util.Collections.unmodifiableMap(items));
+    }
+
+    /** 2026-12-30 등급과 상관없이 WEAPON_LEVEL_UP 값으로 오르는 컨셉인지 (레바테인) */
+    public static boolean levelUpConcept(String concept) {
+        List<Object> list = LEVEL_UP == null ? null : LEVEL_UP.listOrNull("concepts");
+        return list != null && list.contains(concept);
+    }
+
+    /** 2026-12-30 WEAPON_LEVEL_UP 로 오르는 무기를 부르는 말: 컨셉이 정해져 있으면 그 이름 ("레바테인"), 아니면 "초월 무기" */
+    public static String levelUpName() {
+        List<Object> list = LEVEL_UP == null ? null : LEVEL_UP.listOrNull("concepts");
+        List<String> names = new ArrayList<>();
+        if (list != null) {
+            for (Object o : list) {
+                WeaponConcepts.Concept c = WeaponConcepts.get(String.valueOf(o));
+                if (c != null) names.add(c.name());
+            }
+        }
+        return names.isEmpty() ? "초월 무기" : String.join(" · ", names);
     }
 
     /** 0.36.0: 초월 무기 레벨 올리기 규칙이 있는지 (rules_more.json — 순수 규칙에는 없음) */

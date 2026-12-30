@@ -91,7 +91,7 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
             ctx.waitTicks(10);
             for (String s : List.of("str", "dex", "int", "vit")) server.runCommand("execute as @a run rpg set " + s + " 150");
             holds(ctx, server);
-            laevateinn(ctx, server);
+            mistilteinn(ctx, server);
             inventory(ctx, server);
             basics(ctx, server);
             king(ctx, server, false);
@@ -125,45 +125,46 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
     }
 
     /**
-     * 2026-12-12 레바테인의 모습 (검은 날 · 붉게 달아오른 결 — 사용자 "레바테인 컨셉의 디자인 이런 느낌으로 할거임"): 종류 열하나를 손에 든 모습 (1인칭 · 3인칭 앞 · 뒤 · 거치대가 든 옆모습) →
-     * 밤에 든 모습 (결이 어두운 곳에서도 빛남) → 가방 아이콘 · 설명 → 「종말의 불꽃」 폭발 (불씨를 가득 채우고 한 대 — 검붉은 불 · 검은 날 조각, 1인칭 · 3인칭)
+     * 초월 무기의 모습 (2026-12-12 레바테인 → 2026-12-30 새 초월 미스틸테인 — 흰 가지 · 금빛 피 · 부서진 후광): 종류 열하나를 손에 든 모습 (1인칭 · 3인칭 앞 · 뒤 · 거치대가 든 옆모습) →
+     * 밤에 든 모습 → 가방 아이콘 · 설명 → 「맹세하지 않은 가지」 (열매를 가득 채우고 한 대 — 등 뒤의 후광 · 흰 가지 창이 줄지은 적을 꿰뚫음, 1인칭 · 3인칭)
      */
-    private void laevateinn(ClientGameTestContext ctx, TestServerContext server) {
+    private void mistilteinn(ClientGameTestContext ctx, TestServerContext server) {
+        server.runCommand("xp set @a 60 levels"); // (요구 레벨 60 — 특수 능력)
         String[] types = {"sword", "greatsword", "dagger", "axe", "lance", "scythe", "hammer", "bow", "shield", "wand", "scepter"};
         server.runCommand("tp @a 0.5 -60 0.5 0 10");
         ctx.getInput().pressKey(options -> options.keyHotbarSlots[0]);
         for (String type : types) {
-            server.runCommand("item replace entity @a hotbar.0 with rpg:" + type + "_laevateinn_l40");
+            server.runCommand("item replace entity @a hotbar.0 with rpg:" + type + "_mistilteinn_l60");
             ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
             ctx.waitTicks(18); // (바꿔 든 손이 다 올라온 뒤 — 10틱이면 가끔 올라오는 중에 찍힘: CI 48957094931 의 단검)
-            ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_" + type).withSize(960, 540));
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_mist_" + type).withSize(960, 540));
             ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
             ctx.waitTicks(10);
-            ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_" + type + "_3p").withSize(960, 540));
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_mist_" + type + "_3p").withSize(960, 540));
             // 뒤에서 (3인칭으로 놀 때 보이는 쪽)
             ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
             ctx.waitTicks(6);
-            ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_" + type + "_back").withSize(960, 540));
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_mist_" + type + "_back").withSize(960, 540));
         }
         // 옆에서 본 모습 (2026-12-13 사용자가 준 다른 서버의 3인칭 사진처럼 — 남이 든 무기의 넓은 면): 팔 달린 갑옷 거치대가 들고, 여섯 칸 앞에서 옆을 봄
         server.runCommand("item replace entity @a hotbar.0 with minecraft:air");
         server.runCommand("tp @a 0.5 -60 0.5 0 -5");
-        server.runCommand("summon minecraft:armor_stand 0.5 -60 6.5 {ShowArms:1b,NoGravity:1b,NoBasePlate:1b,Rotation:[90f,0f],Tags:[\"wm_lae_stand\"]}");
+        server.runCommand("summon minecraft:armor_stand 0.5 -60 6.5 {ShowArms:1b,NoGravity:1b,NoBasePlate:1b,Rotation:[90f,0f],Tags:[\"wm_mist_stand\"]}");
         ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
         for (String type : types) {
-            server.runCommand("item replace entity @e[tag=wm_lae_stand,limit=1] weapon.mainhand with rpg:" + type + "_laevateinn_l40");
+            server.runCommand("item replace entity @e[tag=wm_mist_stand,limit=1] weapon.mainhand with rpg:" + type + "_mistilteinn_l60");
             ctx.waitTicks(8);
-            ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_" + type + "_side").withSize(960, 540));
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_mist_" + type + "_side").withSize(960, 540));
         }
         // 2026-12-17 모든 단검을 뒤로 잡음 (사용자 "뒤로 들게 하자는거는 모든 단검을 뒤로 들게 하자는가임"): 다른 등급의 단검 (컨셉 자리표 · 예전 디자인) 도
         // 거치대가 든 옆모습 → 내가 든 1인칭 · 3인칭 뒤
         String[] daggers = {"dagger_iron_l10", "dagger_bluesteel_l20", "dagger_gold_l20", "dagger_abyss_l40", "dagger_l40_transcend"};
         for (String id : daggers) {
-            server.runCommand("item replace entity @e[tag=wm_lae_stand,limit=1] weapon.mainhand with rpg:" + id);
+            server.runCommand("item replace entity @e[tag=wm_mist_stand,limit=1] weapon.mainhand with rpg:" + id);
             ctx.waitTicks(8);
             ctx.takeScreenshot(TestScreenshotOptions.of("wm_dagger_" + id + "_side").withSize(960, 540));
         }
-        server.runCommand("kill @e[tag=wm_lae_stand]");
+        server.runCommand("kill @e[tag=wm_mist_stand]");
         server.runCommand("tp @a 0.5 -60 0.5 0 10");
         for (String id : daggers) {
             server.runCommand("item replace entity @a hotbar.0 with rpg:" + id);
@@ -178,55 +179,55 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
         // 밤: 검 · 마검 (결이 빛남)
         server.runCommand("time set 18000");
         for (String type : new String[] {"sword", "greatsword"}) {
-            server.runCommand("item replace entity @a hotbar.0 with rpg:" + type + "_laevateinn_l40");
+            server.runCommand("item replace entity @a hotbar.0 with rpg:" + type + "_mistilteinn_l60");
             ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
             ctx.waitTicks(20);
-            ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_night_" + type).withSize(960, 540));
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_mist_night_" + type).withSize(960, 540));
             ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
             ctx.waitTicks(10);
-            ctx.takeScreenshot(TestScreenshotOptions.of("wm_lae_night_" + type + "_3p").withSize(960, 540));
+            ctx.takeScreenshot(TestScreenshotOptions.of("wm_mist_night_" + type + "_3p").withSize(960, 540));
         }
         server.runCommand("time set 6000");
         ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
         // 가방: 열하나의 아이콘 (핫바 아홉 + 가방 둘) · 검의 설명
         for (int i = 0; i < types.length; i++) {
             String target = i < 9 ? "hotbar." + i : "inventory." + (i - 9);
-            server.runCommand("item replace entity @a " + target + " with rpg:" + types[i] + "_laevateinn_l40");
+            server.runCommand("item replace entity @a " + target + " with rpg:" + types[i] + "_mistilteinn_l60");
         }
         ctx.waitTicks(10);
         ctx.getInput().pressKey(options -> options.keyInventory);
         try {
             ctx.waitFor(mc -> mc.gui.screen() instanceof InventoryScreen, 40);
             ctx.waitTicks(5);
-            ctx.takeScreenshot("wm_lae_inventory");
+            ctx.takeScreenshot("wm_mist_inventory");
             hover(ctx, sc -> new int[] {(sc.width - 176) / 2 + 8 + 8, (sc.height - 166) / 2 + 142 + 8});
-            ctx.takeScreenshot("wm_lae_tooltip");
+            ctx.takeScreenshot("wm_mist_tooltip");
         } catch (AssertionError | RuntimeException e) {
-            failures.add("inventory did not open (laevateinn)");
+            failures.add("inventory did not open (mistilteinn)");
         }
         ctx.setScreen(() -> null);
         ctx.waitTicks(5);
         server.runCommand("clear @a");
-        // 「종말의 불꽃」: 불씨를 가득 채우고 한 대 → 폭발 (맞은 적 둘레의 적도 맞음)
+        // 「맹세하지 않은 가지」: 열매를 가득 채우고 한 대 → 흰 가지 창 (맞은 적 뒤에 늘어선 적도 꿰뚫음)
         for (boolean third : new boolean[] {false, true}) {
             server.runCommand("tp @a 0.5 -60 0.5 0 10");
-            server.runCommand("item replace entity @a hotbar.0 with rpg:sword_laevateinn_l40");
+            server.runCommand("item replace entity @a hotbar.0 with rpg:sword_mistilteinn_l60");
             server.runOnServer(s -> {
                 ServerPlayer sp = player(s);
                 clearHusks(sp);
                 RpgHealth.healFull(sp);
-                spawnHusks(sp.level(), new Vec3[] {new Vec3(0.5, -60, 3.1), new Vec3(2.0, -60, 3.4), new Vec3(-1.2, -60, 3.6)});
+                spawnHusks(sp.level(), new Vec3[] {new Vec3(0.5, -60, 3.1), new Vec3(0.9, -60, 6.6), new Vec3(0.1, -60, 9.8)});
                 RpgCombat.forceCrit = false;
             });
             ctx.getInput().pressKey(options -> options.keyHotbarSlots[0]);
             ctx.runOnClient(mc -> mc.options.setCameraType(third ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON));
             ctx.waitTicks(25); // 공격 쿨타임이 다 참
-            server.runOnServer(s -> mmorpg.fabric.gear.WeaponPowers.setEmbers(player(s), 5, 200));
+            server.runOnServer(s -> mmorpg.fabric.gear.WeaponPowers.setBerries(player(s), 5, 200));
             ctx.runOnClient(mc -> mc.player.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(0.5, -60 + 1.3, 3.1)));
             ctx.waitTicks(2);
             long t0 = serverNow(server);
             ctx.getInput().pressKey(options -> options.keyAttack);
-            String tag = "wm_lae_burst" + (third ? "_3p" : "");
+            String tag = "wm_mist_pierce" + (third ? "_3p" : "");
             waitServer(ctx, server, t0 + 3);
             ctx.takeScreenshot(TestScreenshotOptions.of(tag + "_t3").withSize(1280, 720));
             waitServer(ctx, server, t0 + 6);
@@ -237,22 +238,22 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
                 ServerPlayer sp = player(s);
                 double main = 0;
                 double side = 0;
-                for (Husk h : sp.level().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(12), h -> true)) {
+                for (Husk h : sp.level().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(16), h -> true)) {
                     if (Math.abs(h.getZ() - 3.1) < 0.2) main += TestDummies.dealt(h);
                     else side += TestDummies.dealt(h);
                 }
                 RpgCombat.forceCrit = null;
-                return new double[] {main, side, mmorpg.fabric.gear.WeaponPowers.embers(sp)};
+                return new double[] {main, side, mmorpg.fabric.gear.WeaponPowers.berries(sp)};
             });
-            LOG.info("[weapons12-gallery] laevateinn burst {} main={} side={} embers={}", third ? "3p" : "1p", fmt(dealt[0]), fmt(dealt[1]), fmt(dealt[2]));
-            if (!(dealt[0] > 0)) failures.add("laevateinn hit did not land" + (third ? " (3p)" : ""));
-            if (!(dealt[1] > 0)) failures.add("laevateinn burst did not reach the husks around" + (third ? " (3p)" : ""));
-            // (불씨는 여기서 보지 않음 — 검의 한 번 휘두름이 과녁 셋을 틱을 나눠 맞혀서 폭발 뒤의 타격이 다음 불씨 하나를 쌓는다: 폭발이 불씨를 다 쓰는 것은
-            // 서버 시험 laevateinnEmbersBurst 가 봄)
-            if (dealt[2] > 1) failures.add("more than one ember right after the burst: " + dealt[2]);
+            LOG.info("[weapons12-gallery] mistilteinn spear {} main={} behind={} berries={}", third ? "3p" : "1p", fmt(dealt[0]), fmt(dealt[1]), fmt(dealt[2]));
+            if (!(dealt[0] > 0)) failures.add("mistilteinn hit did not land" + (third ? " (3p)" : ""));
+            if (!(dealt[1] > 0)) failures.add("mistilteinn spear did not reach the husks behind" + (third ? " (3p)" : ""));
+            // (열매는 여기서 0 인지 보지 않음 — 검의 한 번 휘두름이 과녁을 틱을 나눠 맞히면 창 뒤의 타격이 다음 열매 하나를 맺음: 서버 시험 mistilteinnBranchPierces 가 봄)
+            if (dealt[2] > 1) failures.add("more than one berry right after the spear: " + dealt[2]);
         }
         server.runOnServer(s -> clearHusks(player(s)));
         server.runCommand("clear @a");
+        server.runCommand("xp set @a 40 levels");
         ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
     }
 
@@ -281,12 +282,11 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
         int inv = 15 + 3 - 9; // 홀 영웅 40 = 18번째 (0부터) → 가방 칸 9
         hover(ctx, sc -> new int[] {(sc.width - 176) / 2 + 8 + 18 * (inv % 9) + 8, (sc.height - 166) / 2 + 84 + 18 * (inv / 9) + 8});
         ctx.takeScreenshot("wm_tooltip_scepter");
-        // 2026-12-11 무기 컨셉의 설명 (가방 마지막 줄 — 주옵션 · 부옵션 · 특수 능력 / 깡공): 레바테인 검 (초월 40 — 부옵션 넷) · 서리 검 (희귀 30 — 하나) · 강철 검 (일반 40 — 깡공)
+        // 2026-12-11 무기 컨셉의 설명 (가방 마지막 줄 — 주옵션 · 부옵션 · 특수 능력 / 깡공): 레바테인 검 (고귀 40 — 부옵션 둘) · 서리 검 (희귀 30 — 하나) · 강철 검 (일반 40 — 깡공)
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
             net.minecraft.world.item.ItemStack lae = new net.minecraft.world.item.ItemStack(mmorpg.fabric.RpgItems.byId("rpg:sword_laevateinn_l40"));
-            mmorpg.fabric.gear.WeaponData.set(lae, List.of(new mmorpg.core.ArmorGear.Sub("crit", 0.8), new mmorpg.core.ArmorGear.Sub("critDmg", 2.6),
-                    new mmorpg.core.ArmorGear.Sub("boss", 1.2), new mmorpg.core.ArmorGear.Sub("aspd", 1.3)));
+            mmorpg.fabric.gear.WeaponData.set(lae, List.of(new mmorpg.core.ArmorGear.Sub("crit", 0.8), new mmorpg.core.ArmorGear.Sub("critDmg", 2.6)));
             net.minecraft.world.item.ItemStack frost = new net.minecraft.world.item.ItemStack(mmorpg.fabric.RpgItems.byId("rpg:sword_frost_l30"));
             mmorpg.fabric.gear.WeaponData.set(frost, List.of(new mmorpg.core.ArmorGear.Sub("rune", 1.4)));
             net.minecraft.world.item.ItemStack steel = new net.minecraft.world.item.ItemStack(mmorpg.fabric.RpgItems.byId("rpg:sword_steel_l40"));
@@ -436,14 +436,14 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
         server.runOnServer(s -> Forms.answer(player(s), 9, null));
         ctx.waitTicks(10);
         ctx.takeScreenshot("wm_craft_confirm");
-        // 초월 쪽의 레바테인 (종류 열하나 · 아랫글에 주옵션 · 부옵션 · 특수 능력)
+        // 고귀 쪽의 레바테인 (다섯째 칸 — 종류 열하나 · 아랫글에 주옵션 · 부옵션). 초월 쪽은 자물쇠 칸뿐 (미스틸테인 — 재료 미정)
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
             Forms.close(sp);
-            Smith.openCraftPage(sp, 4);
+            Smith.openCraftPage(sp, 2);
         });
         ctx.waitTicks(8);
-        server.runOnServer(s -> Forms.answer(player(s), 9, null));
+        server.runOnServer(s -> Forms.answer(player(s), 13, null));
         ctx.waitTicks(10);
         ctx.takeScreenshot("wm_craft_types_laevateinn");
         server.runOnServer(s -> Forms.close(player(s)));

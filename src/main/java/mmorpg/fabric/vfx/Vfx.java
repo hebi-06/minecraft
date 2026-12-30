@@ -223,7 +223,8 @@ public final class Vfx {
     }
 
     /** 몸에 붙는 효과의 소품 (아이템 정의) · 조각 물체 (vfx_shapes.json) — {@link #worn} 으로 띄우는 것은 여기 있어야 주인에게 사본이 감 */
-    static final List<String> WORN_ITEMS = List.of("rpg:vfx/blood_wing");
+    static final List<String> WORN_ITEMS = List.of("rpg:vfx/blood_wing", "rpg:vfx/mistil_halo_1", "rpg:vfx/mistil_halo_2", "rpg:vfx/mistil_halo_3",
+            "rpg:vfx/mistil_halo_4", "rpg:vfx/mistil_halo_5");
     static final List<String> WORN_SHAPES = List.of("blood_crown");
 
     /** 0 ~ 1 색 → RGB 정수 */
@@ -419,6 +420,11 @@ public final class Vfx {
             return new Vector3f((float) (at.x - r.x), (float) (at.y - r.y - wornBy.getBbHeight()), (float) (at.z - r.z));
         }
 
+        /** 끝났는지 (수명 · 자리가 모자라 밀려남 — 오래 붙어 있는 효과가 다시 띄울 때를 앎) */
+        public boolean ended() {
+            return ended;
+        }
+
         public void end() {
             if (ended) return;
             ended = true;
@@ -595,6 +601,15 @@ public final class Vfx {
             for (double[] col : colors) c.add(rgb(col));
             ItemStack stack = e.getItem().copy();
             stack.set(DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(List.of(), List.of(), List.of(), c));
+            e.setItem(stack);
+            if (me != null) me.setItem(mmorpg.fabric.vanilla.SelfRig.mark(stack));
+            return this;
+        }
+
+        /** 2026-12-30 같은 자리에서 다른 모델로 (미스틸테인 등 뒤 후광 — 열매가 하나씩 맺힌 모델 다섯, 엔티티는 그대로) */
+        public Prop look(String itemModel) {
+            ItemStack stack = e.getItem().copy();
+            stack.set(DataComponents.ITEM_MODEL, Identifier.parse(itemModel));
             e.setItem(stack);
             if (me != null) me.setItem(mmorpg.fabric.vanilla.SelfRig.mark(stack));
             return this;

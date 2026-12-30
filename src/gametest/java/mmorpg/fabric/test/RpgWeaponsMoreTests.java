@@ -216,14 +216,14 @@ public final class RpgWeaponsMoreTests {
     @GameTest(environment = ENV, maxTicks = 20)
     public void nobleCraftNeedsOnlyDrops(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        // 2026-12-11 무기 컨셉: 쪽 = 일반 · 희귀 · 고귀 · 영웅 · 초월 · 장비 분해 · 장신구. 고귀 쪽 = 황금 10 · 20렙 (새 무기 넷 — 예전 제작법) · 룬 30렙 · 별철 40렙 (열 종류)
+        // 2026-12-11 무기 컨셉: 쪽 = 일반 · 희귀 · 고귀 · 영웅 · 초월 · 장비 분해 · 장신구. 고귀 쪽 = 황금 10 · 20렙 (새 무기 넷 — 예전 제작법) · 룬 30렙 · 별철 40렙 (열 종류) · 2026-12-30 레바테인 50렙 (열한 종류)
         List<Smith.Recipe> all = Smith.craftRecipes();
         List<Smith.Group> noble = Smith.craftGroups(all, 2);
         // 2026-12-24 황금 10 · 20렙은 열 종류 모두 제작 (메인 퀘스트 보상에서 뺌 — 창 · 낫 · 망치 · 홀은 예전 제작법, 나머지 여섯은 새 제작법)
-        h.assertTrue(noble.size() == 4 && noble.get(0).concept().equals("gold") && noble.get(0).level() == 10 && noble.get(0).recipes().size() == 10
+        h.assertTrue(noble.size() == 5 && noble.get(4).concept().equals("laevateinn") && noble.get(4).level() == 50 && noble.get(4).recipes().size() == 11 && noble.get(0).concept().equals("gold") && noble.get(0).level() == 10 && noble.get(0).recipes().size() == 10
                 && noble.get(1).concept().equals("gold") && noble.get(1).level() == 20 && noble.get(1).recipes().size() == 10
                 && noble.get(2).concept().equals("rune") && noble.get(2).recipes().size() == 10
-                && noble.get(2).sameMats() && noble.get(3).concept().equals("starsteel"), "noble page: gold 10 · gold 20 · rune · starsteel (" + noble.size() + " — gold 10 " + (noble.isEmpty() ? 0 : noble.get(0).recipes().size()) + ")");
+                && noble.get(2).sameMats() && noble.get(3).concept().equals("starsteel"), "noble page: gold 10 · gold 20 · rune · starsteel · laevateinn (" + noble.size() + " — gold 10 " + (noble.isEmpty() ? 0 : noble.get(0).recipes().size()) + ")");
         List<Smith.Group> hero = Smith.craftGroups(all, 3);
         // 예전 제작법 여덟 + 예전에 없던 종류 둘씩 (심해 활 · 방패, 세계수 검 · 방패 — WEAPON_CONCEPTS.craft 의 types) = 열 종류 모두, 종류 차례 그대로
         h.assertTrue(hero.size() == 2 && hero.get(0).recipes().size() == 10 && hero.get(1).recipes().size() == 10 && hero.get(0).recipes().get(0).w().type().equals("sword")
@@ -234,8 +234,8 @@ public final class RpgWeaponsMoreTests {
         List<Smith.Group> common = Smith.craftGroups(all, 0);
         h.assertTrue(common.size() == 13 && common.get(0).concept().equals("trainee") && common.get(11).concept().equals("granite") && common.get(11).level() == 50
                 && common.get(12).concept().equals("granite") && common.get(12).level() == 55 && common.get(12).recipes().size() == 10 && common.get(12).sameMats()
-                && Smith.craftGroups(all, 1).size() == 7 && Smith.craftGroups(all, 4).size() == 1
-                && Smith.craftGroups(all, 4).get(0).recipes().size() == 11, "common 13 (granite 50 · 55 last) · rare 7 · transcend 1 (laevateinn — eleven types): " + common.size());
+                && Smith.craftGroups(all, 1).size() == 7 && Smith.craftGroups(all, 4).isEmpty(), "common 13 (granite 50 · 55 last) · rare 7 · transcend 0 (mistilteinn: no recipe yet): "
+                        + common.size());
         h.assertTrue(Smith.nextCraftPage(all, 0) == 1 && Smith.nextCraftPage(all, 1) == 2 && Smith.nextCraftPage(all, 2) == 3 && Smith.nextCraftPage(all, 3) == 4
                 && Smith.nextCraftPage(all, 4) == 5 && Smith.salvagePage(5) && Smith.nextCraftPage(all, 5) == 6 && Smith.artifactPage(6) && Smith.nextCraftPage(all, 6) == 0,
                 "page cycle common → rare → noble → hero → transcend → salvage → artifacts → common");

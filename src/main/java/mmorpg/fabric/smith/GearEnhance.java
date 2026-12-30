@@ -218,7 +218,7 @@ public final class GearEnhance {
         int br = Inv.count(sp, EnhanceWindow.itemOf(EnhanceWindow.BRIGHT));
         int sc = Inv.count(sp, EnhanceWindow.itemOf(EnhanceWindow.SCROLL));
         ChestForm form = new ChestForm("대장장이 §8· §7장신구 · 아티팩트 강화", ROWS);
-        form.set(TAB_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 올리기로").lore("§7영웅 · 초월 무기 레벨 제한 올리기 창"));
+        form.set(TAB_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 올리기로").lore("§7영웅 무기 · " + mmorpg.core.Weapons.levelUpName() + " 레벨 제한 올리기 창"));
         form.set(WEAPON_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6무기 강화로").lore("§7가진 RPG 무기 강화 창"));
         form.set(STONE_SLOT, Slot.of(EnhanceWindow.STONE.str("icon"), EnhanceWindow.STONE.str("color") + "보유 " + EnhanceWindow.STONE.str("name") + " §f" + st).count(st));
         form.set(BRIGHT_SLOT, Slot.of(EnhanceWindow.BRIGHT.str("icon"), EnhanceWindow.BRIGHT.str("color") + "보유 " + EnhanceWindow.BRIGHT.str("name") + " §f" + br).count(br));
@@ -229,7 +229,7 @@ public final class GearEnhance {
                 .deco());
         form.set(SCROLL_SLOT, Slot.of(EnhanceWindow.SCROLL.str("icon"), EnhanceWindow.SCROLL.str("color") + "보유 " + EnhanceWindow.SCROLL.str("name") + " §f" + sc).count(sc));
         if (ArmorEnhance.enabled()) form.set(ARMOR_TAB_SLOT, ArmorEnhance.tabSlot());
-        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅·초월 무기 만들기", "§7안 쓰는 갑옷 · 장비 큐브 분해 (골드)",
+        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅 무기 · " + mmorpg.core.Weapons.levelUpName() + " 만들기", "§7안 쓰는 갑옷 · 장비 큐브 분해 (골드)",
                 "§7전리품 · 보스 재료로 장신구 만들기"));
         int count = 0;
         for (int i = FIRST; i < lay.at().length; i++) {

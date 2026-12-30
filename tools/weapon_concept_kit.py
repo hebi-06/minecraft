@@ -16,7 +16,7 @@ import weapon_laevateinn as L  # noqa: E402
 from weapon_job_kit import _hx, _rgba, _steps, flow, glass, grad, lv, metal, pulse  # noqa: E402,F401
 
 NEAR = ((1, 0), (-1, 0), (0, 1), (0, -1))
-FP = {"sword": 0.5, "dagger": 0.8, "axe": 0.6, "lance": 0.46, "scythe": 0.52, "hammer": 0.5, "shield": 0.66, "bow": None, "wand": 0.62, "scepter": 0.52}  # 1인칭 크기
+FP = {"sword": 0.5, "greatsword": 0.46, "dagger": 0.8, "axe": 0.6, "lance": 0.46, "scythe": 0.52, "hammer": 0.5, "shield": 0.66, "bow": None, "wand": 0.62, "scepter": 0.52}  # 1인칭 크기
 PARENT = {"wand": "staff"}
 
 

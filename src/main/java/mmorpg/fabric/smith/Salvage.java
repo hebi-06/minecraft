@@ -288,7 +288,7 @@ public final class Salvage {
                 : Slot.of("textures/items/hopper", "§6일반 · 희귀 한꺼번에 §f" + bulk.size() + "개").lore("§r§6골드 +" + goldSum(bulk), "§r§8강화한 갑옷 · 고귀 이상 · 큐브는 빼고",
                         "§r§e누르면 확인 창").count(bulk.size()));
         if (CubeAuto.enabled()) form.set(AUTO_SLOT, autoSlot(sp));
-        form.set(Smith.CRAFT_TAB_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 올리기로").lore("§7영웅 · 초월 무기 레벨 제한 올리기 창"));
+        form.set(Smith.CRAFT_TAB_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 올리기로").lore("§7영웅 무기 · " + mmorpg.core.Weapons.levelUpName() + " 레벨 제한 올리기 창"));
         for (int i = 0; i < list.size() && i < MAX_LIST; i++) {
             Entry e = list.get(i);
             Slot s = Slot.of(e.item(), e.name()).lore(lore(e));

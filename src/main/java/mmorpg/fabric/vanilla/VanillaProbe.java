@@ -1330,7 +1330,7 @@ final class VanillaProbe {
             case 4817 -> {
                 List<ItemStack> swords = laevateinn(p);
                 check("gear box: a click gives a rolled laevateinn sword · the box stays open", swords.size() == gearSwords + 1
-                        && mmorpg.fabric.gear.WeaponData.subs(swords.get(swords.size() - 1)).size() == 4 && mmorpg.fabric.ui.Forms.pending(p));
+                        && mmorpg.fabric.gear.WeaponData.subs(swords.get(swords.size() - 1)).size() == 2 && mmorpg.fabric.ui.Forms.pending(p)); // 2026-12-30 고귀 — 부옵션 둘
                 say(p, "slot " + mmorpg.fabric.gear.GearAdmin.BACK); // 컨셉 → 무기
                 next(p, 4818, 12);
             }
@@ -2670,6 +2670,11 @@ final class VanillaProbe {
             conceptFilm(p, step, fp, which.substring(which.indexOf('_') + 1), which);
             return;
         }
+        if (which.startsWith("power")) { // power_<컨셉> (3인칭) · powerfp_<컨셉> (1인칭): 초월 무기의 특수 능력 (열매 다섯 → 흰 가지 창)
+            boolean fp = which.startsWith("powerfp_");
+            powerFilm(p, step, fp, which.substring(which.indexOf('_') + 1), which);
+            return;
+        }
         if (which.equals("tutorial_path")) {
             tutorialPathFilm(p, step);
             return;
@@ -3107,6 +3112,108 @@ final class VanillaProbe {
             }
         }
         Tasks.later(f0 + frames + 2, () -> run(server, "time set noon"));
+        Tasks.later(f0 + frames + 24, () -> film(p, step + 1));
+    }
+
+    /** 특수 능력 영상: 무기마다 타격 사이 틱 · 타격 수 (열매 다섯 + 창) · 끝의 틈 */
+    static final int POWER_GAP = 13, POWER_HITS = 6, POWER_REST = 34;
+
+    /**
+     * 2026-12-30 초월 무기의 특수 능력 (gear.WeaponPowers — 미스틸테인 「맹세하지 않은 가지」): 줄지어 선 망자 넷 앞에서 검 · 마검 · 활로 여섯 번씩 — 다섯 번에 열매가 가득
+     * (등 뒤의 후광) · 여섯 번째에 흰 가지 창이 넷을 꿰뚫음. scene:power_&lt;컨셉&gt; (3인칭 — 뒤 옆) · scene:powerfp_&lt;컨셉&gt; (1인칭)
+     */
+    private static void powerFilm(ServerPlayer p, int step, boolean fp, String key, String which) {
+        ServerLevel level = p.level();
+        MinecraftServer server = level.getServer();
+        run(server, "tick rate 20");
+        run(server, "time set noon");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        p.closeContainer();
+        mmorpg.core.WeaponConcepts.Concept concept = mmorpg.core.WeaponConcepts.get(key);
+        check("power film: " + key, mmorpg.core.WeaponConcepts.special(concept) != null);
+        if (mmorpg.core.WeaponConcepts.special(concept) == null) {
+            Tasks.later(2, () -> film(p, step + 1));
+            return;
+        }
+        mmorpg.fabric.cosmetic.Cosmetics.clear(p, "weapon", null);
+        int y = p.getBlockY();
+        run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 4");
+        mmorpg.fabric.RpgHealth.healFull(p);
+        int weaponLevel = concept.levels().get(concept.levels().size() - 1);
+        if (!mmorpg.fabric.job.JobSystem.jobOf(p).isEmpty()) mmorpg.fabric.job.JobSystem.setJob(p, "");
+        if (p.experienceLevel < weaponLevel) {
+            p.setExperienceLevels(weaponLevel);
+            mmorpg.fabric.RpgPlayers.checkLevelUp(p);
+        }
+        List<net.minecraft.world.entity.LivingEntity> foes = new ArrayList<>();
+        for (double[] at : new double[][] {{0.5, 3.6}, {1.0, 6.4}, {0.1, 9.2}, {0.7, 12.4}}) {
+            net.minecraft.world.entity.Entity e = Monsters.spawnAt(level, "draugr", new Vec3(at[0], y, at[1]), 180F);
+            if (e instanceof net.minecraft.world.entity.Mob m) {
+                m.setNoAi(true);
+                m.addTag(Monsters.FILM_TARGET_TAG);
+                var hp = m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                if (hp != null) hp.setBaseValue(2_000_000);
+                m.setHealth(m.getMaxHealth());
+                foes.add(m);
+            }
+            SPAWNED.add(e);
+        }
+        if (fp) {
+            if (VanillaRig.selfView(p)) VanillaRig.selfView(p, false);
+            mmorpg.fabric.vfx.PBridge.thirdPerson(p, false);
+            mmorpg.fabric.vfx.PBridge.filmCamOff(p);
+            say(p, "cam off");
+            say(p, "cam first");
+        } else {
+            mmorpg.fabric.vfx.PBridge.thirdPerson(p, true);
+            say(p, "cam film 128 6.6 2.9 1.2 3.0 0");
+            mmorpg.fabric.vfx.PBridge.filmCam(p, 128, 6.6, 2.9, 1.2, 3.0, 0);
+        }
+        List<String> types = List.of("sword", "greatsword", "bow");
+        java.util.function.Consumer<String> hold = t -> equipHeld(p, new ItemStack(BuiltInRegistries.ITEM.getValue(Mmorpg.rpg(mmorpg.core.WeaponConcepts.id(t, key, weaponLevel)
+                .replace("rpg:", "")))));
+        hold.accept(types.get(0));
+        int per = POWER_GAP * POWER_HITS + POWER_REST;
+        int frames = per * types.size();
+        int f0 = 40;
+        double[] far0 = new double[types.size()];
+        boolean[] halo = new boolean[types.size()];
+        Tasks.later(f0 - 4, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film vanilla_scene_" + which + " " + frames);
+        });
+        for (int i = 0; i < types.size(); i++) {
+            String t = types.get(i);
+            int n = i;
+            int at = f0 + per * i;
+            if (i > 0) Tasks.later(at, () -> hold.accept(t));
+            Tasks.later(at + 2, () -> {
+                if (!foes.isEmpty()) far0[n] = foes.get(foes.size() - 1).getHealth();
+            });
+            for (int q = 0; q < POWER_HITS; q++) {
+                int hit = q;
+                Tasks.later(at + 12 + POWER_GAP * q, () -> {
+                    if (p.isRemoved() || foes.isEmpty()) return;
+                    halo[n] |= mmorpg.fabric.gear.WeaponPowers.haloOpen(p);
+                    log(which + ": " + t + " before hit " + (hit + 1) + " berries " + mmorpg.fabric.gear.WeaponPowers.berries(p));
+                    if (t.equals("bow")) {
+                        p.gameMode.useItem(p, p.level(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND);
+                        Tasks.later(1, () -> {
+                            if (!p.isRemoved() && p.isUsingItem()) p.releaseUsingItem();
+                        });
+                    } else p.attack(foes.get(0));
+                });
+            }
+            Tasks.later(at + per - 4, () -> {
+                double lost = foes.isEmpty() ? 0 : far0[n] - foes.get(foes.size() - 1).getHealth();
+                log(which + ": " + t + " the farthest foe lost " + lost);
+                check(which + ": " + t + " halo behind the back", halo[n]);
+                check(which + ": " + t + " the spear reaches the farthest foe", lost > 0);
+            });
+        }
         Tasks.later(f0 + frames + 24, () -> film(p, step + 1));
     }
 

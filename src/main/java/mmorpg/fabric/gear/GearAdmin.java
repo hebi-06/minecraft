@@ -374,7 +374,7 @@ public final class GearAdmin {
 
     static void home(ChestForm f, Map<Integer, Runnable> act, State st) {
         int weapons = WeaponConcepts.allIds().size();
-        f.set(HOME_WEAPONS, Slot.of(look(weaponSample("sword", "laevateinn", -1)), "§6§l무기").lore("§7컨셉 " + WeaponConcepts.all().size() + "가지 · " + weapons + "자루",
+        f.set(HOME_WEAPONS, Slot.of(look(weaponSample("sword", "mistilteinn", -1)), "§6§l무기").lore("§7컨셉 " + WeaponConcepts.all().size() + "가지 · " + weapons + "자루",
                 "§8컨셉 → 종류 × 레벨", "", "§e▶ 누르면 컨셉 고르기"));
         act.put(HOME_WEAPONS, () -> st.page = Page.WEAPONS);
         f.set(HOME_ARMOR, Slot.of(look(armorSample()), "§b§l갑옷").lore("§7섬 " + ArmorGear.islands().size() + "곳 · " + GearItems.armor().size() + "부위",

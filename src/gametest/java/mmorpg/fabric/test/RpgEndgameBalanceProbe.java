@@ -36,7 +36,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * 2026-12-25 끝 장비 직업 밸런스 (사용자 "근접 애들은 치명타 빌드를 타면 쎄져서 마력을 저렇게 만든건데 … 치명세팅으로 맞춰 초월 방어구 초월 무기 기준으로"): 60렙에서
- * 모든 직업을 초월 장비로 — 무기 = 레바테인 60렙 (직업 무기 종류 · +0 · 부옵 넷), 갑옷 = 초월 네 부위 (부옵 넷씩), 부옵 값은 모두 범위의 가운데 (50%).
+ * 모든 직업을 초월 장비로 — 무기 = 미스틸테인 60렙 (직업 무기 종류 · +0 · 부옵 넷 — 2026-12-30 레바테인이 고귀로 내려가 새 초월로), 갑옷 = 초월 네 부위 (부옵 넷씩), 부옵 값은 모두 범위의 가운데 (50%).
  * <ul>
  * <li>물리 직업 (탱커 · 다크 나이트 포함) — 치명 세팅 둘 다 잼: <b>파괴</b> (공허 섬 「검은 별」 치명타 피해 + 부위마다 치명 확률 · 공격력 % · 깡 공격력 · 재사용) ·
  * <b>치명</b> (균열 곶 「균열 감시안」 치명 확률 + 부위마다 치명 피해 · 공격력 % · 깡 공격력 · 재사용). 무기 부옵: 치명 확률 · 치명 피해 · 직업 스킬 · 재사용</li>
@@ -69,6 +69,11 @@ public final class RpgEndgameBalanceProbe {
      * 나를 보는 자리 (front — 늘 앞에서 침) 로 한 번씩 더 (보통 줄은 과녁이 처음 방향 그대로 — 순간 이동 스킬 뒤에는 앞뒤가 섞임)
      */
     static final List<String> POSED = List.of("trickster", "pierrot");
+    /**
+     * 2026-12-30 레바테인 (고귀 60렙 — 부옵 둘 · 특수 능력 없음) 을 든 같은 직업 (사용자 "레바테인 … 고귀등급으로 하향": 새 초월 재료가 정해지기 전에는 이게 가장 센 무기 →
+     * 초월 (미스틸테인) 줄과 견줌). 부옵 = 그 세팅의 앞 둘
+     */
+    static final List<String> NOBLE_JOBS = List.of("swordsman", "warrior", "paladin", "archer", "assassin", "mage", "priest", "warlock");
 
     /** 세팅: 갑옷 섬 · 컨셉 · 부위 부옵 · 무기 부옵 */
     record Build(String key, String island, String concept, List<String> armorSubs, List<String> weaponSubs) {}
@@ -80,7 +85,7 @@ public final class RpgEndgameBalanceProbe {
     static final class Lane {
         String job;
         Build build;
-        /** 2026-12-27 과녁 방향 ("" = 처음 그대로 · back = 늘 등을 보임 · front = 늘 나를 봄) */
+        /** 2026-12-27 과녁 방향 ("" = 처음 그대로 · back = 늘 등을 보임 · front = 늘 나를 봄 · 2026-12-30 noble = 고귀 레바테인을 든 줄) */
         String pose = "";
         ServerPlayer sp;
         Husk z;
@@ -116,12 +121,14 @@ public final class RpgEndgameBalanceProbe {
                 for (String j : CRIT_JOBS) todo.add(new Object[] {j, CRIT});
                 for (String j : MAGIC) todo.add(new Object[] {j, MAGIC_B});
                 for (String j : POSED) for (String pose : List.of("back", "front")) todo.add(new Object[] {j, CRIT_DMG, pose});
+                for (String j : NOBLE_JOBS) todo.add(new Object[] {j, MAGIC.contains(j) ? MAGIC_B : CRIT_DMG, "noble"});
                 for (int i = 0; i < todo.size(); i++) {
                     String job = (String) todo.get(i)[0];
                     Build b = (Build) todo.get(i)[1];
                     try {
-                        Lane l = setup(h, i, job, b);
-                        if (todo.get(i).length > 2) l.pose = (String) todo.get(i)[2];
+                        String pose = todo.get(i).length > 2 ? (String) todo.get(i)[2] : "";
+                        Lane l = setup(h, i, job, b, pose.equals("noble") ? "laevateinn" : "mistilteinn");
+                        l.pose = pose;
                         lanes.add(l);
                     } catch (RuntimeException e) {
                         LOG.warn("[balance-end] setup {} {} failed", job, b.key(), e);
@@ -152,7 +159,7 @@ public final class RpgEndgameBalanceProbe {
         return ArmorGear.round1(r[0] + (r[1] - r[0]) * ROLL);
     }
 
-    static Lane setup(GameTestHelper h, int i, String job, Build b) {
+    static Lane setup(GameTestHelper h, int i, String job, Build b, String concept) {
         Lane l = new Lane();
         l.job = job;
         l.build = b;
@@ -178,10 +185,12 @@ public final class RpgEndgameBalanceProbe {
         Jobs.Job j = Jobs.job(job);
         Jobs.Job base = j.advanced() ? Jobs.job(j.base()) : j;
         String type = !j.weapons().isEmpty() ? j.weapons().get(0) : base.weapons().get(0);
-        l.w = Weapons.conceptWeapon(type, "laevateinn", LV);
+        l.w = Weapons.conceptWeapon(type, concept, LV);
         ItemStack ws = new ItemStack(RpgItems.byId(l.w.id()));
         List<ArmorGear.Sub> wsubs = new ArrayList<>();
-        for (String kind : b.weaponSubs()) wsubs.add(new ArmorGear.Sub(kind, mid(WeaponConcepts.subRange(kind, LV))));
+        for (String kind : b.weaponSubs().subList(0, Math.min(b.weaponSubs().size(), WeaponConcepts.subCount(l.w.grade().id())))) {
+            wsubs.add(new ArmorGear.Sub(kind, mid(WeaponConcepts.subRange(kind, LV))));
+        }
         WeaponData.set(ws, wsubs);
         sp.setItemInHand(InteractionHand.MAIN_HAND, ws);
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -220,7 +229,7 @@ public final class RpgEndgameBalanceProbe {
                 sp.setDeltaMovement(Vec3.ZERO);
             }
             RpgBalanceProbe.face(sp, l.z);
-            if (!l.pose.isEmpty()) turn(l);
+            if (!l.pose.isEmpty() && !l.pose.equals("noble")) turn(l);
             if (k % 20 == 0) mmorpg.fabric.RpgHealth.healFull(sp);
             for (int i = 0; i < 5; i++) {
                 var s = JobSystem.job(sp) == null ? null : JobSystem.job(sp).skill(i);

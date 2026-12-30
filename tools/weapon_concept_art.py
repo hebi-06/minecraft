@@ -51,6 +51,7 @@ import weapon_c_granite  # noqa: E402
 import weapon_c_ice  # noqa: E402
 import weapon_c_iron  # noqa: E402
 import weapon_c_lava  # noqa: E402
+import weapon_c_mistilteinn  # noqa: E402
 import weapon_c_redsand  # noqa: E402
 import weapon_c_riftstone  # noqa: E402
 import weapon_c_rune  # noqa: E402
@@ -86,6 +87,7 @@ CARDS = {
     "coral": weapon_c_coral, "bamboo": weapon_c_bamboo, "steel": weapon_c_steel, "wolfbone": weapon_c_wolfbone,
     "ice": weapon_c_ice, "volcanic": weapon_c_volcanic, "lava": weapon_c_lava,
     "riftstone": weapon_c_riftstone, "voidstone": weapon_c_voidstone, "granite": weapon_c_granite,
+    "mistilteinn": weapon_c_mistilteinn,
 }
 # (CARDS = 면을 줄여 굽는 컨셉 (2026-12-29 부터) → 그 도구 (DESIGNS · icon — 그 컨셉의 색으로 찍는 아이콘))
 STYLES = {"laevateinn": weapon_laevateinn.DESIGNS, **{k: m.DESIGNS for k, m in CARDS.items()}}
@@ -220,6 +222,8 @@ def build(assets, report=None, only=None):
             icon = icon_src
         else:
             design, old_id = base_design(meta, wtype, c["grade"])
+            if design is None:  # 마검은 예전 초월 디자인뿐 (2026-12-30 레바테인이 고귀로)
+                design, old_id = base_design(meta, wtype, "transcend")
             if design is None:
                 raise SystemExit("그 종류 · 등급의 디자인이 없음: %s %s" % (wtype, c["grade"]))
             tex = os.path.join(src_assets, "textures", "item", "model", design + ".png")

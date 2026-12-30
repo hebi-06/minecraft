@@ -994,7 +994,7 @@ public final class RpgGearTests {
     @GameTest(maxTicks = 20)
     public void oldWeaponsBecomeConceptWeapons(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        h.assertTrue(RpgItems.CONCEPT_WEAPONS.size() == 505 && RpgItems.WEAPONS.size() == 275 && RpgItems.byId("rpg:sword_frost_l30") != null, "concept weapons registered "
+        h.assertTrue(RpgItems.CONCEPT_WEAPONS.size() == 516 && RpgItems.WEAPONS.size() == 275 && RpgItems.byId("rpg:sword_frost_l30") != null, "concept weapons registered "
                 + RpgItems.CONCEPT_WEAPONS.size());
         ItemStack hero = new ItemStack(RpgItems.byId("rpg:sword_l40_hero"));
         WeaponEnhance.write(hero, 7);
@@ -1018,8 +1018,9 @@ public final class RpgGearTests {
         h.assertTrue(n == 3, "three weapons changed " + n);
         h.assertTrue(a.is(RpgItems.byId("rpg:sword_abyss_l40")) && WeaponEnhance.of(a) == 7 && mmorpg.fabric.gear.WeaponData.subs(a).size() == 3, "hero sword → abyss +7 with three subs "
                 + a + " " + mmorpg.fabric.gear.WeaponData.subs(a));
-        h.assertTrue(b.is(RpgItems.byId("rpg:wand_laevateinn_l55")) && mmorpg.fabric.gear.WeaponData.subs(b).size() == 4
-                && mmorpg.fabric.gear.WeaponData.subs(b).stream().noneMatch(x -> x.kind().equals("atk") || x.kind().equals("matk")), "transcend wand → laevateinn (no power sub — the main option) "
+        // 2026-12-30 예전 초월 → 레바테인 (고귀 — 부옵션 둘)
+        h.assertTrue(b.is(RpgItems.byId("rpg:wand_laevateinn_l55")) && mmorpg.fabric.gear.WeaponData.subs(b).size() == 2
+                && mmorpg.fabric.gear.WeaponData.subs(b).stream().noneMatch(x -> x.kind().equals("atk") || x.kind().equals("matk")), "transcend wand → noble laevateinn (no power sub — the main option) "
                         + mmorpg.fabric.gear.WeaponData.subs(b));
         h.assertTrue(c.is(RpgItems.byId("rpg:dagger_iron_l10")) && mmorpg.fabric.gear.WeaponData.rolled(c) && mmorpg.fabric.gear.WeaponData.subs(c).isEmpty(), "common dagger → iron");
         h.assertTrue(sp.getInventory().getItem(6) == frost && !mmorpg.fabric.gear.WeaponData.rolled(frost), "concept weapon untouched");
@@ -1082,7 +1083,7 @@ public final class RpgGearTests {
         sp.setItemInHand(InteractionHand.MAIN_HAND, lae);
         ArmorSystem.armorTick(sp);
         double laeMain = mmorpg.core.WeaponConcepts.mainValue(mmorpg.core.WeaponConcepts.get("laevateinn"), 40);
-        h.assertTrue(laeMain > 14 && Math.abs(ArmorSystem.total(sp, "atk") - laeMain) < 1e-6 && ArmorSystem.total(sp, "matk") == 0, "laevateinn sword: attack "
+        h.assertTrue(laeMain > 12 && Math.abs(ArmorSystem.total(sp, "atk") - laeMain) < 1e-6 && ArmorSystem.total(sp, "matk") == 0, "laevateinn sword: attack "
                 + laeMain + "% " + ArmorSystem.totals(sp));
         ItemStack wand = new ItemStack(RpgItems.byId("rpg:wand_laevateinn_l40"));
         mmorpg.fabric.gear.WeaponData.set(wand, List.of());
@@ -1111,59 +1112,116 @@ public final class RpgGearTests {
     }
 
     /**
-     * 2026-12-11 레바테인 「종말의 불꽃」 (사용자 "초월급은 특수 능력이 존재함" — WeaponPowers · rules_more WEAPON_CONCEPTS.special): 레바테인을 들고 적을 맞히면 불씨가
-     * 쌓임 (한 틱의 여러 타격은 하나 · 최대 5), 가득 찬 뒤의 타격이 폭발해 둘레 3칸의 적 (맞은 적도) 에게 그 타격 피해의 50% 를 불 피해로 (불이 묻음), 멀리 있는 적은 그대로.
-     * 폭발 피해는 불씨를 쌓지 않음 · 다른 무기 · 요구 레벨이 모자란 레바테인은 쌓지 않음
+     * 2026-12-30 미스틸테인 「맹세하지 않은 가지」 (사용자 카드 "미스틸테인 — 하얀 가지 날에 금빛 열매, 방어를 뚫고 꿰뚫음" — WeaponPowers · rules_more
+     * WEAPON_CONCEPTS.special): 미스틸테인을 들고 적을 맞히면 열매가 맺힘 (한 틱의 여러 타격은 하나 · 최대 5 · 등 뒤에 후광), 가득 찬 뒤의 타격이 흰 가지 창을 불러 맞은 적과
+     * 그 뒤에 늘어선 적에게 그 타격 피해의 50% (무속성), 줄에서 벗어난 적은 그대로. 창의 피해는 열매를 맺지 않음 · 다른 무기 (특수 능력이 없어진 레바테인) · 요구 레벨이 모자란
+     * 미스틸테인은 맺지 않음
      */
     @GameTest(maxTicks = 60)
-    public void laevateinnEmbersBurst(GameTestHelper h) {
+    public void mistilteinnBranchPierces(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        sp.setExperienceLevels(45);
+        sp.setExperienceLevels(55);
         wearNothing(sp);
         Husk a = TestDummies.make(h.spawnWithNoFreeWill(EntityTypes.HUSK, 1.5F, 2F, 3.5F));
-        Husk b = TestDummies.make(h.spawnWithNoFreeWill(EntityTypes.HUSK, 3.5F, 2F, 3.5F));
-        Husk far = TestDummies.make(h.spawnWithNoFreeWill(EntityTypes.HUSK, 6.5F, 2F, 3.5F));
-        b.addTag(mmorpg.fabric.job.ElementSystem.TEST_ELEMENTS);
-        // 다른 무기 · 요구 레벨이 모자란 레바테인 (50렙): 쌓이지 않음
-        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RpgItems.byId("rpg:sword_abyss_l40")));
-        mmorpg.fabric.DamageNumbers.hitHook.hit(sp, a, 10, false);
+        Husk b = TestDummies.make(h.spawnWithNoFreeWill(EntityTypes.HUSK, 1.5F, 2F, 6.5F));
+        Husk side = TestDummies.make(h.spawnWithNoFreeWill(EntityTypes.HUSK, 5.5F, 2F, 4.5F));
+        a.addTag(mmorpg.fabric.job.ElementSystem.TEST_ELEMENTS);
+        // 고귀로 내려간 레바테인 · 요구 레벨이 모자란 미스틸테인 (60렙): 맺히지 않음
         sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RpgItems.byId("rpg:sword_laevateinn_l50")));
         mmorpg.fabric.DamageNumbers.hitHook.hit(sp, a, 10, false);
-        h.assertTrue(mmorpg.fabric.gear.WeaponPowers.embers(sp) == 0, "no embers without a usable laevateinn " + mmorpg.fabric.gear.WeaponPowers.embers(sp));
-        // 레바테인 (40렙): 한 틱의 세 타격 = 불씨 하나. 부옵션은 정해 둠 (일반 몬스터 피해 +10% — 2026-12-12 폭발에 공격 쪽 배율이 한 번 더 곱해지지 않는지:
-        // 굴린 부옵션에 일반 몬스터 피해가 끼면 폭발이 100 이 아니라 101.x 가 되어 이 시험이 가끔 실패했음)
-        ItemStack lae = new ItemStack(RpgItems.byId("rpg:sword_laevateinn_l40"));
-        mmorpg.fabric.gear.WeaponData.set(lae, List.of(new ArmorGear.Sub("mob", 10.0)));
-        sp.setItemInHand(InteractionHand.MAIN_HAND, lae);
+        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RpgItems.byId("rpg:sword_mistilteinn_l60")));
+        mmorpg.fabric.DamageNumbers.hitHook.hit(sp, a, 10, false);
+        h.assertTrue(mmorpg.fabric.gear.WeaponPowers.berries(sp) == 0 && !mmorpg.fabric.gear.WeaponPowers.haloOpen(sp), "no berries without a usable mistilteinn "
+                + mmorpg.fabric.gear.WeaponPowers.berries(sp));
+        // 미스틸테인 (60렙): 한 틱의 세 타격 = 열매 하나. 부옵션은 정해 둠 (일반 몬스터 피해 +10% — 2026-12-12 창에 공격 쪽 배율이 한 번 더 곱해지지 않는지:
+        // 굴린 부옵션에 일반 몬스터 피해가 끼면 100 이 아니라 101.x 가 되어 이 시험이 가끔 실패했음)
+        sp.setExperienceLevels(60);
+        ItemStack mist = new ItemStack(RpgItems.byId("rpg:sword_mistilteinn_l60"));
+        mmorpg.fabric.gear.WeaponData.set(mist, List.of(new ArmorGear.Sub("mob", 10.0)));
+        sp.setItemInHand(InteractionHand.MAIN_HAND, mist);
         ArmorSystem.armorTick(sp);
         h.assertTrue(Math.abs(ArmorSystem.total(sp, "mob") - 10.0) < 1e-6 && Math.abs(ArmorSystem.foeMult(sp, a) - 1.1) < 1e-6, "held sword: monster damage +10% " + ArmorSystem.totals(sp));
         for (int i = 0; i < 3; i++) mmorpg.fabric.DamageNumbers.hitHook.hit(sp, a, 10, false);
-        h.assertTrue(mmorpg.fabric.gear.WeaponPowers.embers(sp) == 1, "three hits in one tick make one ember " + mmorpg.fabric.gear.WeaponPowers.embers(sp));
+        h.assertTrue(mmorpg.fabric.gear.WeaponPowers.berries(sp) == 1 && mmorpg.fabric.gear.WeaponPowers.haloOpen(sp), "three hits in one tick make one berry (halo open) "
+                + mmorpg.fabric.gear.WeaponPowers.berries(sp));
+        // 줄: 맞은 적 뒤로 12칸 · 눕힌 줄
+        Vec3[] line = mmorpg.fabric.gear.WeaponPowers.pierceLine(sp, a, 12);
+        h.assertTrue(Math.abs(line[3].y) < 1e-9 && Math.abs(line[2].distanceTo(line[1]) - 12) < 1e-6 && line[0].distanceTo(line[1]) < 2.1, "level line, 12 blocks behind the victim");
         h.runAfterDelay(2, () -> {
             mmorpg.fabric.DamageNumbers.hitHook.hit(sp, a, 10, false);
-            h.assertTrue(mmorpg.fabric.gear.WeaponPowers.embers(sp) == 2, "the next tick's hit adds one " + mmorpg.fabric.gear.WeaponPowers.embers(sp));
-            // 가득 참 (5) → 다음 타격 (피해 200) 이 폭발: 둘레 3칸 (a · b) 에 100 씩, 6.5 의 과녁은 5칸 밖
-            mmorpg.fabric.gear.WeaponPowers.setEmbers(sp, 5, 200);
+            h.assertTrue(mmorpg.fabric.gear.WeaponPowers.berries(sp) == 2, "the next tick's hit adds one " + mmorpg.fabric.gear.WeaponPowers.berries(sp));
+            // 가득 참 (5) → 다음 타격 (피해 200) 이 창을 부름: 맞은 적 a 와 그 뒤 b 에 100 씩, 옆으로 4칸 벗어난 과녁은 그대로
+            mmorpg.fabric.gear.WeaponPowers.setBerries(sp, 5, 200);
             double a0 = TestDummies.dealtBy(a);
             double b0 = TestDummies.dealtBy(b);
-            double f0 = TestDummies.dealtBy(far);
+            double s0 = TestDummies.dealtBy(side);
             mmorpg.fabric.DamageNumbers.hitHook.hit(sp, a, 200, false);
-            h.assertTrue(mmorpg.fabric.gear.WeaponPowers.embers(sp) == 0, "the burst spends the embers " + mmorpg.fabric.gear.WeaponPowers.embers(sp));
-            h.runAfterDelay(4, () -> {
+            h.assertTrue(mmorpg.fabric.gear.WeaponPowers.berries(sp) == 0 && !mmorpg.fabric.gear.WeaponPowers.haloOpen(sp), "the spear spends the berries " + mmorpg.fabric.gear.WeaponPowers.berries(sp));
+            h.runAfterDelay(9, () -> {
                 double da = TestDummies.dealtBy(a) - a0;
                 double db = TestDummies.dealtBy(b) - b0;
-                double df = TestDummies.dealtBy(far) - f0;
-                h.assertTrue(Math.abs(da - 100) < 0.5 && Math.abs(db - 100) < 0.5 && df == 0, "burst deals half of the hit around (monster damage % not applied twice): " + da + " · "
-                        + db + " · far " + df);
-                h.assertTrue("fire".equals(mmorpg.fabric.job.ElementSystem.auraOf(b)), "the burst is fire damage (fire sticks): " + mmorpg.fabric.job.ElementSystem.auraOf(b));
-                h.assertTrue(mmorpg.fabric.gear.WeaponPowers.embers(sp) == 0, "burst damage makes no ember " + mmorpg.fabric.gear.WeaponPowers.embers(sp));
+                double ds = TestDummies.dealtBy(side) - s0;
+                h.assertTrue(Math.abs(da - 100) < 0.5 && Math.abs(db - 100) < 0.5 && ds == 0, "the spear deals half of the hit along the line (monster damage % not applied twice): "
+                        + da + " · " + db + " · side " + ds);
+                h.assertTrue(mmorpg.fabric.job.ElementSystem.auraOf(a) == null || mmorpg.fabric.job.ElementSystem.auraOf(a).isEmpty(), "no element: " + mmorpg.fabric.job.ElementSystem.auraOf(a));
+                h.assertTrue(mmorpg.fabric.gear.WeaponPowers.berries(sp) == 0, "spear damage makes no berry " + mmorpg.fabric.gear.WeaponPowers.berries(sp));
                 a.discard();
                 b.discard();
-                far.discard();
+                side.discard();
                 sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                done(h, sp); // 묻은 불은 과녁이 사라지면 다음 틱에 지워짐 (ElementSystem.tick — testClear 는 같이 도는 다른 시험의 원소까지 지우므로 쓰지 않음)
+                done(h, sp);
             });
         });
+    }
+
+    /**
+     * 2026-12-30 레바테인 초월 → 고귀 (사용자 "레바테인 너무 만들기 쉬운거 같음 고귀등급으로 하향시키고 초월등급은 다른걸로 만들거임" · 카드 "이미 가진 사람 건 → 같이
+     * 고귀로 내림"): 접속 때 한 번 가방 · 엔더 상자 · 창고의 레바테인 부옵션을 좋은 두 줄만 (강화 · 분해 표시 그대로), 줄이 적은 것은 그대로, 두 번째부터는 하지 않음.
+     * 장터에서 온 것은 가방에 들어올 때
+     */
+    @GameTest(maxTicks = 20)
+    public void laevateinnBecomesNoble(GameTestHelper h) {
+        ServerPlayer sp = player(h);
+        java.util.function.BiFunction<String, Double, ArmorGear.Sub> sub = (kind, k) -> new ArmorGear.Sub(kind, mmorpg.core.WeaponConcepts.subRange(kind, 60)[1] * k);
+        List<ArmorGear.Sub> four = List.of(sub.apply("crit", 0.5), sub.apply("critDmg", 1.0), sub.apply("rune", 0.6), sub.apply("boss", 0.9));
+        java.util.function.Supplier<ItemStack> make = () -> {
+            ItemStack st = new ItemStack(RpgItems.byId("rpg:sword_laevateinn_l60"));
+            WeaponEnhance.write(st, 7);
+            mmorpg.fabric.gear.WeaponData.set(st, four);
+            return st;
+        };
+        Weapon w = Weapons.conceptWeapon("sword", "laevateinn", 60);
+        h.assertTrue(w.grade().id().equals("noble") && Weapons.conceptWeapon("sword", "mistilteinn", 60).grade().id().equals("transcend"), "grades: laevateinn noble · mistilteinn transcend");
+        sp.getInventory().setItem(3, make.get());
+        ItemStack one = new ItemStack(RpgItems.byId("rpg:bow_laevateinn_l40"));
+        mmorpg.fabric.gear.WeaponData.set(one, List.of(sub.apply("aspd", 0.4)));
+        sp.getInventory().setItem(4, one);
+        ItemStack abyss = new ItemStack(RpgItems.byId("rpg:sword_abyss_l40"));
+        mmorpg.fabric.gear.WeaponData.set(abyss, four.subList(0, 3));
+        sp.getInventory().setItem(5, abyss);
+        sp.getEnderChestInventory().setItem(0, make.get());
+        mmorpg.fabric.storage.StorageData store = mmorpg.fabric.storage.StorageData.of(sp);
+        store.page(0).set(8, make.get());
+        sp.removeTag("mmorpg.lae_noble"); // (들어올 때 이미 한 번 정리한 것으로 적힘)
+        int n = mmorpg.fabric.gear.WeaponConvert.demoteAll(sp);
+        List<ArmorGear.Sub> best = List.of(four.get(1), four.get(3));
+        for (ItemStack st : List.of(sp.getInventory().getItem(3), sp.getEnderChestInventory().getItem(0), store.page(0).get(8))) {
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(st).size() == 2 && mmorpg.fabric.gear.WeaponData.subs(st).get(0).kind().equals("critDmg")
+                    && mmorpg.fabric.gear.WeaponData.subs(st).get(1).kind().equals("boss") && WeaponEnhance.of(st) == 7, "the two best lines stay · +7: " + mmorpg.fabric.gear.WeaponData.subs(st)
+                            + " want " + best);
+        }
+        h.assertTrue(n == 4 && mmorpg.fabric.gear.WeaponData.subs(sp.getInventory().getItem(4)).size() == 1 && mmorpg.fabric.gear.WeaponData.subs(sp.getInventory().getItem(5)).size() == 3,
+                "one-line bow · hero sword untouched, four laevateinn found: " + n);
+        sp.getInventory().setItem(6, make.get());
+        h.assertTrue(mmorpg.fabric.gear.WeaponConvert.demoteAll(sp) == 0 && mmorpg.fabric.gear.WeaponData.subs(sp.getInventory().getItem(6)).size() == 4, "only once per character");
+        sp.getInventory().setItem(6, ItemStack.EMPTY);
+        sp.getInventory().setItem(3, ItemStack.EMPTY);
+        Inv.give(sp, make.get());
+        ItemStack got = ItemStack.EMPTY;
+        for (int i = 0; i < 36; i++) if (sp.getInventory().getItem(i).is(RpgItems.byId("rpg:sword_laevateinn_l60"))) got = sp.getInventory().getItem(i);
+        h.assertTrue(!got.isEmpty() && mmorpg.fabric.gear.WeaponData.subs(got).size() == 2, "a received one is trimmed too " + mmorpg.fabric.gear.WeaponData.subs(got));
+        store.page(0).set(8, ItemStack.EMPTY);
+        done(h, sp);
     }
 
     /**
@@ -1314,7 +1372,7 @@ public final class RpgGearTests {
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.levelTabSlot("laevateinn", 55), null);
             h.assertTrue(st.level == 55 && slotName(chestOf(sp), cell).contains("Lv.55"), "level tab → 55 " + slotName(chestOf(sp), cell));
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.levelTabSlot("laevateinn", 60), null);
-            // 모든 컨셉: 레벨 단추 (위 줄) · 종류 칸 (셋째 줄부터) 이 내용 칸 (0 ~ 7 열 · 6줄) 안에 서로 다른 칸으로 (보통 10종 · 레바테인 11종 · 푸른 강철 7레벨)
+            // 모든 컨셉: 레벨 단추 (위 줄) · 종류 칸 (셋째 줄부터) 이 내용 칸 (0 ~ 7 열 · 6줄) 안에 서로 다른 칸으로 (보통 10종 · 레바테인 · 미스틸테인 11종 · 푸른 강철 7레벨)
             for (mmorpg.core.WeaponConcepts.Concept c : mmorpg.core.WeaponConcepts.all()) {
                 java.util.Set<Integer> cells = new java.util.HashSet<>();
                 for (int lv : c.levels()) {
@@ -1334,8 +1392,8 @@ public final class RpgGearTests {
             Forms.answer(sp, cell, null);
             h.assertTrue(Forms.pending(sp) && chestOf(sp) != null, "the box stays open after taking");
             java.util.List<ItemStack> got = all(sp, lae);
-            h.assertTrue(got.size() == 1 && mmorpg.fabric.gear.WeaponData.subs(got.get(0)).size() == 4 && WeaponEnhance.of(got.get(0)) == 0,
-                    "random: a transcend weapon rolls four subs " + got);
+            h.assertTrue(got.size() == 1 && mmorpg.fabric.gear.WeaponData.subs(got.get(0)).size() == 2 && WeaponEnhance.of(got.get(0)) == 0,
+                    "random: a noble weapon rolls two subs " + got);
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.MODE, null); // 최대치
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.ENH, null); // +5
             h.assertTrue(slotName(chestOf(sp), mmorpg.fabric.gear.GearAdmin.MODE).contains("최대치") && slotName(chestOf(sp), mmorpg.fabric.gear.GearAdmin.ENH).contains("+5"),
@@ -1343,9 +1401,9 @@ public final class RpgGearTests {
             Forms.answer(sp, cell, null);
             got = all(sp, lae);
             ItemStack maxed = got.size() == 2 ? got.get(1) : ItemStack.EMPTY;
-            boolean allMax = mmorpg.fabric.gear.WeaponData.subs(maxed).size() == 4;
+            boolean allMax = mmorpg.fabric.gear.WeaponData.subs(maxed).size() == 2;
             for (ArmorGear.Sub s : mmorpg.fabric.gear.WeaponData.subs(maxed)) allMax &= s.value() == mmorpg.core.WeaponConcepts.subRange(s.kind(), 60)[1];
-            h.assertTrue(allMax && WeaponEnhance.of(maxed) == 5, "max: four subs at the level max · +5 " + mmorpg.fabric.gear.WeaponData.subs(maxed));
+            h.assertTrue(allMax && WeaponEnhance.of(maxed) == 5, "max: two subs at the level max · +5 " + mmorpg.fabric.gear.WeaponData.subs(maxed));
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.MODE, null); // 없음
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.ENH, null); // +10
             Forms.answer(sp, cell, null);
@@ -1488,11 +1546,11 @@ public final class RpgGearTests {
             for (int i = 0; i < 8; i++) commands.performPrefixedCommand(op, "부옵션 추가 공격력 1");
             h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == mmorpg.fabric.gear.GearAdmin.MAX_LINES, "at most eight lines");
             commands.performPrefixedCommand(op, "부옵션 굴리기");
-            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == 4, "reroll by the grade count");
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == 2, "reroll by the grade count");
             // 권한 없는 사람은 못 씀
             commands.performPrefixedCommand(sp.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.ALL), "부옵션 비우기");
             commands.performPrefixedCommand(sp.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.ALL), "장비꺼내기");
-            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == 4 && !Forms.pending(sp), "players without permission cannot use either command");
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == 2 && !Forms.pending(sp), "players without permission cannot use either command");
             // 갑옷 (손) — 비우면 부옵션 칸 없음 (fixed) · % 이름
             ItemStack chest = all(sp, GearItems.armorItem(ArmorGear.def("frost", set, "chest"))).get(0).copy();
             inv.setItem(0, chest);

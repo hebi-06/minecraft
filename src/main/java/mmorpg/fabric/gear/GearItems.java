@@ -212,7 +212,7 @@ public final class GearItems {
         if (uses.getOrDefault("hero", 0) > 0) parts.add("영웅 " + uses.get("hero"));
         if (uses.getOrDefault("transcend", 0) > 0) parts.add("초월 " + uses.get("transcend"));
         if (!parts.isEmpty()) lines.add("§r§6" + (uses.getOrDefault("noble", 0) > 0 ? "무기 제작 재료: " : "보스 무기 재료: ") + String.join(" · ", parts));
-        // 0.36.0 대장장이: 초월 무기 레벨 올리기 (WEAPON_LEVEL_UP — 올린 뒤 레벨) · 공허의 갑옷 제작 (VOID_ARMOR)
+        // 0.36.0 대장장이: 초월 무기 (2026-12-30 부터 레바테인) 레벨 올리기 (WEAPON_LEVEL_UP — 올린 뒤 레벨) · 공허의 갑옷 제작 (VOID_ARMOR)
         String item = d.str("item");
         Obj up = R.root().objOrNull("WEAPON_LEVEL_UP");
         if (up != null) {
@@ -222,7 +222,7 @@ public final class GearItems {
                 Obj items = lv.startsWith("_") ? null : cost.obj(lv).objOrNull("items");
                 if (items != null && items.has(item)) to.add(Js.str(Double.parseDouble(lv) + up.num("step")));
             }
-            if (!to.isEmpty()) lines.add("§r§5초월 무기 레벨 올리기: " + String.join(" · ", to) + "렙");
+            if (!to.isEmpty()) lines.add("§r§5" + mmorpg.core.Weapons.levelUpName() + " 레벨 올리기: " + String.join(" · ", to) + "렙");
         }
         // (2026-12-11 갑옷 제작이 없어져 "갑옷 제작 재료" 줄을 뺌 — 갑옷은 장비 큐브에서)
         String art = artifactUse(item);

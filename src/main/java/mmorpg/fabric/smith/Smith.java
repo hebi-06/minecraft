@@ -279,12 +279,12 @@ public final class Smith {
         // 보유 개수는 그림 위 숫자로 (장식 칸은 숫자가 안 보여서 일반 칸으로, 누르면 새로 그림)
         form.set(EMERALD_SLOT, Shop.balanceSlot(sp));
         form.set(INFO_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 제한 올리기").lore(transcend
-                ? new String[] {"§7영웅 무기: 30 → 35 → 40렙", "§8  (실버 + 별철 광석)", "§7초월 무기: 40 → 45 → 50 → 55 → 60렙", "§8  (골드 + 공허 재료)", "§7기본 성능·요구 레벨·스탯이",
+                ? new String[] {"§7영웅 무기: 30 → 35 → 40렙", "§8  (실버 + 별철 광석)", "§7" + Weapons.levelUpName() + ": 40 → 45 → 50 → 55 → 60렙", "§8  (골드 + 공허 재료)", "§7기본 성능·요구 레벨·스탯이",
                         "§7올린 레벨 기준이 됩니다"}
                 : new String[] {"§7영웅 무기: 30 → 35 → 40렙", "§7기본 성능·요구 레벨·스탯이", "§7올린 레벨 기준이 됩니다"}).deco());
         if (transcend) form.set(GOLD_SLOT, JobUpgrades.goldSlot(sp));
         form.set(ORE_SLOT, oreSlot(sp));
-        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅·초월 무기 만들기", "§7안 쓰는 갑옷 · 장비 큐브 분해 (골드)",
+        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅 무기 · " + mmorpg.core.Weapons.levelUpName() + " 만들기", "§7안 쓰는 갑옷 · 장비 큐브 분해 (골드)",
                 "§7전리품 · 보스 재료로 장신구 만들기"));
         for (int i = 0; i < list.size(); i++) {
             Raise e = list.get(i);
@@ -302,12 +302,12 @@ public final class Smith {
         }
         form.fillEmpty();
         List<String> lines = new ArrayList<>();
-        if (list.isEmpty()) lines.add("§8올릴 수 있는 무기가 없습니다. §0(30·35렙 영웅 · 40 ~ 55렙 초월 무기)§r");
+        if (list.isEmpty()) lines.add("§8올릴 수 있는 무기가 없습니다. §0(30·35렙 영웅 · 40 ~ 55렙 " + Weapons.levelUpName() + ")§r");
         else lines.add("§8무기 칸을 누르면 확인 창이 열립니다.§r");
         Obj cost = SMITH.obj("cost");
         lines.add("§8영웅 30→35렙 §0" + costText(cost.obj("30").num("emerald"), cost.obj("30").num("ore")) + "§r");
         lines.add("§8      35→40렙 §0" + costText(cost.obj("35").num("emerald"), cost.obj("35").num("ore")) + "§r");
-        if (transcend) lines.add("§8초월 40→60렙: 골드 + 공허 재료 §0(무기 칸 설명)§r");
+        if (transcend) lines.add("§8" + Weapons.levelUpName() + " 40→60렙: 골드 + 공허 재료 §0(무기 칸 설명)§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));
         return form;
@@ -456,7 +456,7 @@ public final class Smith {
     public static final List<CraftPage> CRAFT_PAGES = craftPages();
 
     private static List<CraftPage> craftPages() {
-        // 2026-12-11 무기 컨셉: 등급마다 한 쪽 (일반 · 희귀 = 섬 몬스터 전리품의 주옵션 컨셉, 고귀 = 황금 · 룬 · 별철, 영웅 = 심해 · 세계수, 초월 = 레바테인)
+        // 2026-12-11 무기 컨셉: 등급마다 한 쪽 (일반 · 희귀 = 섬 몬스터 전리품의 주옵션 컨셉, 고귀 = 황금 · 룬 · 별철, 레바테인, 영웅 = 심해 · 세계수, 초월 = 미스틸테인 — 재료 미정 (soon))
         List<CraftPage> out = new ArrayList<>(List.of(new CraftPage("common", "일반"), new CraftPage("rare", "희귀"), new CraftPage("noble", "고귀"),
                 new CraftPage("hero", "영웅"), new CraftPage("transcend", "초월")));
         if (Salvage.enabled()) out.add(new CraftPage(SALVAGE_PAGE, Salvage.pageLabel()));
@@ -495,9 +495,28 @@ public final class Smith {
     public static int nextCraftPage(List<Recipe> list, int page) {
         for (int i = 1; i <= CRAFT_PAGES.size(); i++) {
             int p = (Math.max(0, page) + i) % CRAFT_PAGES.size();
-            if (gearPage(p) || !craftPage(list, p).isEmpty()) return p;
+            if (gearPage(p) || !craftPage(list, p).isEmpty() || !soon(p).isEmpty()) return p;
         }
         return Math.max(0, page);
+    }
+
+    /** 2026-12-30 이 쪽의 아직 만들 수 없는 컨셉 (재료 미정 — 자물쇠 칸으로만 보임) */
+    static List<mmorpg.core.WeaponConcepts.Soon> soon(int page) {
+        return page < 0 || page >= CRAFT_PAGES.size() || gearPage(page) ? List.of() : mmorpg.core.WeaponConcepts.soon(CRAFT_PAGES.get(page).grade());
+    }
+
+    /** 2026-12-30 보여 줄 견본: 오른손 무기와 같은 종류가 있으면 그것, 아니면 첫 종류 */
+    static Weapon soonSample(ServerPlayer sp, mmorpg.core.WeaponConcepts.Soon s) {
+        List<String> types = mmorpg.core.WeaponConcepts.types(s.concept());
+        Weapon held = sp == null ? null : RpgCombat.weaponOf(sp.getMainHandItem());
+        String type = held != null && types.contains(held.type()) ? held.type() : types.isEmpty() ? null : types.get(0);
+        return type == null ? null : Weapons.conceptWeapon(type, s.concept().key(), s.level());
+    }
+
+    /** 보스 재료가 드는 제작법인지 (2026-12-30 — 등급이 아니라 재료로: 레바테인은 고귀지만 수르트 재료) */
+    static boolean bossRecipe(Recipe e) {
+        for (Mat m : e.mats()) if (m.kind().equals("boss")) return true;
+        return false;
     }
 
     /** 이 쪽에 보스 재료가 드는지 (고귀 쪽은 몬스터 전리품 + 실버만, 장비 분해 · 아티팩트 쪽은 무기가 아님) */
@@ -703,16 +722,18 @@ public final class Smith {
         CraftPage p = page >= 0 && page < CRAFT_PAGES.size() ? CRAFT_PAGES.get(page) : CRAFT_PAGES.get(0);
         CraftPage other = CRAFT_PAGES.get(nextPage >= 0 && nextPage < CRAFT_PAGES.size() ? nextPage : 0);
         boolean boss = bossPage(page);
+        // 2026-12-30 고귀 쪽의 레바테인은 보스 재료도 듦 (등급으로는 보스 쪽이 아님)
+        boolean someBoss = !boss && groups.stream().anyMatch(g -> g.recipes().stream().anyMatch(Smith::bossRecipe));
         String otherText = other.label() + (gearPage(nextPage) ? " 보기" : " 무기 보기");
         ChestForm form = new ChestForm("대장장이 §8· §7무기 제작 §8· §7" + p.label());
         form.set(TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7+1 ~ +10 무기 강화 창"));
         form.set(EMERALD_SLOT, Shop.balanceSlot(sp));
         // 2026-12-11 그린 칼 문장 (예전 금 · 다이아 칼 이름은 그린 아이콘이 없어 "?" 로 보였음 — 바닐라 아이템 그림은 쓰지 않음)
         form.set(CRAFT_INFO_SLOT, Slot.of("textures/items/iron_sword", "§6무기 제작 §7· §f" + p.label())
-                .lore("§e누르면 " + otherText, boss ? "§7보스 재료와 몬스터 전리품으로" : "§7섬 몬스터 전리품과 " + Inv.CURRENCY_NAME + "로", "§7컨셉 무기를 만듭니다 (강화 +0).",
+                .lore("§e누르면 " + otherText, boss ? "§7보스 재료와 몬스터 전리품으로" : someBoss ? "§7몬스터 전리품 (일부는 보스 재료) 으로" : "§7섬 몬스터 전리품과 " + Inv.CURRENCY_NAME + "로", "§7컨셉 무기를 만듭니다 (강화 +0).",
                         "§7컨셉마다 주옵션이 다르고,", "§7부옵션은 만들 때 굴립니다.", "§7깡공 무기 (철 · 강철 · 푸른 강철 …) 는", "§7무기 상점에서 팝니다."));
         form.set(ORE_SLOT, oreSlot(sp));
-        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 올리기로").lore("§7영웅 · 초월 무기 레벨 제한 올리기 창"));
+        form.set(CRAFT_TAB_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 올리기로").lore("§7영웅 무기 · " + mmorpg.core.Weapons.levelUpName() + " 레벨 제한 올리기 창"));
         for (int i = 0; i < groups.size() && i < GROUP_MAX; i++) {
             Group g = groups.get(i);
             Recipe e = g.sample(sp);
@@ -727,10 +748,25 @@ public final class Smith {
             String name = (c == null ? g.concept() : c.name()) + " 무기";
             form.set(GROUP_FIRST + i, Slot.of(Shop.weaponItem(e.w()), e.w().grade().color() + name + "§r§7 [" + g.level() + "렙]").lore(lore));
         }
+        // 2026-12-30 재료가 아직 정해지지 않은 컨셉 (새 초월 미스틸테인): 보기만 하는 칸 — 눌러도 아무 일 없음
+        List<mmorpg.core.WeaponConcepts.Soon> soon = soon(page);
+        for (int i = 0; i < soon.size() && groups.size() + i < GROUP_MAX; i++) {
+            mmorpg.core.WeaponConcepts.Soon s = soon.get(i);
+            Weapon w = soonSample(sp, s);
+            if (w == null) continue;
+            List<String> lore = new ArrayList<>();
+            lore.add("§r§7" + w.grade().name() + " · " + s.level() + "렙 · 종류 " + mmorpg.core.WeaponConcepts.types(s.concept()).size() + "가지");
+            if (!s.concept().desc().isEmpty()) lore.add("§r§8" + s.concept().desc());
+            lore.addAll(mmorpg.core.WeaponConcepts.lore(w, null, false));
+            lore.add("§r§c" + s.mats());
+            if (!s.where().isEmpty()) lore.add("§r§8" + s.where());
+            form.set(GROUP_FIRST + groups.size() + i, Slot.of(Shop.weaponItem(w), w.grade().color() + s.concept().name() + " 무기§r§7 [" + s.level() + "렙]").lore(lore));
+        }
         form.fillEmpty();
         List<String> lines = new ArrayList<>();
-        lines.add(groups.isEmpty() ? "§8이 등급에는 만들 수 있는 무기가 없습니다.§r" : "§8컨셉 칸을 누르면 무기 종류를 고릅니다. 윗줄 가운데 칸: " + other.label() + " 쪽.§r");
-        lines.add(boss ? "§8재료: 보스 재료 + 몬스터 전리품 (칸 설명).§r" : "§8재료: 섬 몬스터 전리품 + " + Inv.CURRENCY_NAME + " (칸 설명).§r");
+        lines.add(groups.isEmpty() && !soon.isEmpty() ? "§8" + soon.get(0).concept().name() + ": 만드는 재료가 아직 알려지지 않았습니다.§r"
+                : groups.isEmpty() ? "§8이 등급에는 만들 수 있는 무기가 없습니다.§r" : "§8컨셉 칸을 누르면 무기 종류를 고릅니다. 윗줄 가운데 칸: " + other.label() + " 쪽.§r");
+        if (!groups.isEmpty()) lines.add(boss || someBoss ? "§8재료: 보스 재료 + 몬스터 전리품 (칸 설명).§r" : "§8재료: 섬 몬스터 전리품 + " + Inv.CURRENCY_NAME + " (칸 설명).§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));
         return form;
@@ -782,7 +818,7 @@ public final class Smith {
 
     /** 보스 무기 제작 확인 창 (confirmCraft). 결과 문구를 done 으로 (취소면 "") */
     private static void confirmCraft(ServerPlayer sp, Recipe e, Consumer<String> done) {
-        ChestForm form = new ChestForm(bossGrade(e.grade()) ? "보스 무기 제작" : "무기 제작");
+        ChestForm form = new ChestForm(bossRecipe(e) ? "보스 무기 제작" : "무기 제작");
         form.set(11, Slot.of(Icon.sprite("icon_check"), "§a만들기"));
         form.set(13, Slot.of(Shop.weaponItem(e.w()), e.w().name()).lore(Weapons.weaponTip(e.w())));
         form.set(15, Slot.of(Icon.sprite("icon_cross"), "§c취소"));
@@ -838,7 +874,7 @@ public final class Smith {
         String quality = q == null ? "" : " §7· 품질 " + (q >= 1 ? "§6" : q >= 0.8 ? "§e" : "§f") + Math.round(q * 100) + "%";
         if (!quiet) {
             forgeFx(sp, 0.9, 0.9, 1.2, 0.6, 8);
-            Notify.notify(sp, "§6" + (bossGrade(e.grade()) ? "보스 무기 제작: " : "무기 제작: ") + e.w().name() + quality + Weapons.levelNote(e.w(), RpgCombat.reqLevelOf(sp)), 60);
+            Notify.notify(sp, "§6" + (bossRecipe(e) ? "보스 무기 제작: " : "무기 제작: ") + e.w().name() + quality + Weapons.levelNote(e.w(), RpgCombat.reqLevelOf(sp)), 60);
         }
         return "§2완료: " + e.w().darkName() + " §8(" + statLine(e.w()) + (q == null ? "" : " · 품질 " + Math.round(q * 100) + "%") + ")§r";
     }

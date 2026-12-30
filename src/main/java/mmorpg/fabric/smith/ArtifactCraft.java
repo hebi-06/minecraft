@@ -157,7 +157,7 @@ public final class ArtifactCraft {
                 .lore("§e누르면 " + nextLabel + " 보기", "§7반지 · 목걸이 · 귀걸이 · 팔찌를", "§7등급마다 (일반 ~ 초월) 만듭니다", "§7같은 등급이면 재료가 같음",
                         "§7끼기: 장신구 창 (I 키)"));
         form.set(GOLD_SLOT, JobUpgrades.goldSlot(sp));
-        form.set(Smith.CRAFT_TAB_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 올리기로").lore("§7영웅 · 초월 무기 레벨 제한 올리기 창"));
+        form.set(Smith.CRAFT_TAB_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 올리기로").lore("§7영웅 무기 · " + mmorpg.core.Weapons.levelUpName() + " 레벨 제한 올리기 창"));
         double lv = RpgCombat.reqLevelOf(sp);
         List<String> types = Artifacts.types();
         for (int r = 0; r < types.size(); r++) {

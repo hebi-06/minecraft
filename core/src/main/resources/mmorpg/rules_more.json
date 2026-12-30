@@ -169,6 +169,8 @@
   "RUNE_BASE_MAX_LEVEL": 40,
   "WEAPON_LEVEL_UP": {
     "_comment": "0.36.0 초월 무기 레벨 올리기 (대장장이 레벨 올리기 창 — 영웅 30 → 35 → 40 과 같은 창): 칸의 무기를 다음 레벨 무기로 바꿈 (강화 단계 · 모루 이름은 그대로), 그 레벨이 돼야 씀 (렙제). 바뀌는 것: 기본 피해 (LEVEL_DAMAGE) · 요구 스탯 (레벨 + 등급 4) × 2.5 — 45렙 123 · 50렙 135 · 55렙 148 · 60렙 160. 치명타 · 치명타 배율은 critLevel (40) 값 그대로 (단검 · 활 · 낫 · 창만 크게 오르지 않게). cost[지금 레벨] = 골드 + 재료 (아이템 ID → 수): 45 · 50렙은 공허 몬스터 전리품, 55렙은 + 공허 기사 재료, 60렙은 + 헬 재료",
+    "_concepts": "2026-12-30 레바테인이 고귀로 내려가서 등급이 아니라 컨셉으로도 정함: 이 컨셉은 등급과 상관없이 cost 값으로 오름 (40 → 60). 새 초월 미스틸테인은 처음부터 60렙",
+    "concepts": ["laevateinn"],
     "grade": "transcend",
     "step": 5,
     "max": 60,
@@ -262,14 +264,16 @@
     "_subs10": "2026-12-28 같은 부옵션이 여러 줄 (사용자 \"치명타 피해가 하나 있으면 다른 부옵션에는 치명타 피해가 안나오는거 같던데 나오게 해줘 … 그러면 너무 높아지잖아 쪼개 … 살짝 약해졌으니깐 그거는 어쩔수 없다 그냥 받아들이자\"): 줄마다 풀에서 다시 뽑고 (겹칠 수 있음), 모든 범위를 반으로 (같은 부옵션 두 줄 = 예전 한 줄) — 치명타 확률만 ×0.75 (끝 장비 잼에서 치명 확률을 부옵으로 챙기는 파괴 세팅이 −25% 로 혼자 크게 깎여서 — 사용자 카드 \"고르게 맞추기\" · 치명 확률은 95% 상한이 있어 겹쳐도 끝이 있음). 예전 아이템은 읽을 때 부옵션 값 × 0.5 (치명타 확률 × 0.75 — ArmorData.SUB_VERSION 3)",
     "subs": {"power": [1, 2.25], "atkFlat": [0.6, 1.35], "crit": [3.38, 6], "critDmg": [1.75, 3.15], "aspd": [0.75, 1.5], "cdr": [0.6, 1.5], "rune": [0.9, 2.25], "basic": [0.9, 2.25], "skill": [0.9, 2.25], "boss": [0.6, 1.5], "mob": [0.6, 1.5]},
     "typeNames": {"sword": "검", "dagger": "단검", "axe": "도끼", "shield": "방패", "bow": "활", "wand": "완드", "greatsword": "마검", "lance": "창", "scythe": "낫", "hammer": "망치", "scepter": "홀"},
-    "typeOnly": {"greatsword": ["laevateinn"]},
+    "typeOnly": {"greatsword": ["laevateinn", "mistilteinn"]},
     "cells": {
       "common": {"0": "iron", "5": "iron", "10": "iron", "15": "steel", "20": "steel", "30": "steel", "40": "steel", "50": "granite", "55": "granite"},
       "rare": {"0": "bluesteel", "5": "bluesteel", "10": "bluesteel", "15": "bluesteel", "20": "bluesteel", "30": "bluesteel", "40": "bluesteel"},
       "noble": {"0": "gold", "5": "gold", "10": "gold", "15": "gold", "20": "gold", "30": "rune", "40": "starsteel"},
       "hero": {"30": "abyss", "35": "abyss", "40": "abyss"},
-      "transcend": {"40": "laevateinn", "45": "laevateinn", "50": "laevateinn", "55": "laevateinn", "60": "laevateinn"}
+      "transcend": {"60": "mistilteinn"}
     },
+    "_legacyCells": "2026-12-30 레바테인 초월 → 고귀 (사용자 \"레바테인 너무 만들기 쉬운거 같음 고귀등급으로 하향시키고 초월등급은 다른걸로 만들거임\" · 카드 \"이미 가진 사람 건 → 같이 고귀로 내림\"): 예전 조합의 초월 무기 (rpg:<종류>_l<레벨>_transcend — 접속 때 바뀌는 것 · 퀘스트 보상) 는 새 초월이 아니라 레바테인 (고귀) 이 됨. cells 의 초월 = 새 초월 미스틸테인 (명령어 · 견본)",
+    "legacyCells": {"transcend": "laevateinn"},
     "_craft": "제작법 (대장장이 — 주옵션 컨셉 · 별철 · 레바테인): 그 컨셉의 모든 종류가 같은 재료 (모양은 CRAFT_MORE 와 같음 — mat · count · also = 보스 재료, drops = 몬스터 전리품, emerald = 실버, ore = 별철 광석). 깡공 컨셉 (철 · 강철 · 화강암 · 푸른 강철) 은 무기 상점, 황금 10 · 20렙도 제작 (2026-12-24 — 예전 메인 퀘스트 보상). craftCells = 예전 제작법 (BOSS_CRAFT · CRAFT_MORE — 종류마다 재료가 다름) 이 만드는 컨셉: 적지 않은 칸은 cells 의 컨셉 (영웅 30 → 심해 · 고귀 10 · 20 → 황금), 초월 40렙 제작법 (니드호그 · 스콜과 하티 · 이미르 재료) 은 세계수 (영웅 40렙) 를 만듦 — 레바테인은 레바테인 조각으로만",
     "craftCells": {"transcend": {"40": "worldtree"}},
     "craft": [
@@ -306,13 +310,15 @@
       {"concept": "worldtree", "level": 40, "types": ["shield"], "mat": "ymir_bone", "count": 10, "also": [["ygg_root", 5], ["worm_heart", 4]], "drops": [["frost_giant", 12], ["frost_wolf", 8]], "emerald": 128, "ore": 4},
       {"concept": "laevateinn", "level": 50, "mat": "laevateinn_shard", "count": 10, "also": [["muspel_heart", 4]], "drops": [["void_stalker", 12], ["void_jelly", 8]], "emerald": 256, "ore": 6}
     ],
+    "_soon": "2026-12-30 아직 만들 수 없는 컨셉 (사용자 \"레이드 보스를 더 추가할거라서 아직 재료는 미정\"): 대장장이 그 등급 쪽에 자물쇠 칸으로 보이기만 함 (level = 보여 줄 무기의 레벨 · mats 재료 줄 · where 얻는 곳 줄). 재료가 정해지면 craft 에 제작법을 넣고 여기서 지움",
+    "soon": {"mistilteinn": {"level": 60, "mats": "재료: 아직 알려지지 않음", "where": "앞으로 열릴 레이드 보스에게서"}},
     "_salvage": "2026-12-12 무기 분해 (사용자 '골드 벌리게 해도 상관 없음 오히려 바라던거임'): 대장장이 장비 분해에서 컨셉 무기 → 골드 = gold[등급] × levelScale (레벨 사이는 잇고 반올림 — 0 이면 분해 목록에 없음: 20렙 아래 일반 무기). 등급 값은 갑옷 표 (ARMOR_GEAR.salvage) 와 같고 레벨 배율만 낮은 레벨이 더 낮음 — 전리품만으로 만드는 무기 가운데 가장 싼 길 (황금 창 · 낫 · 망치 10렙: 전리품 12 + 32실버 = 재료 값 44실버) 이 골드 1 = 퀘스트가 주는 골드 비율 (실버 40 ~ 50 당 1 — ECONOMY.repeatGoldPer · mainGoldPer) 과 같은 수준이 되게 맞춤 (core WeaponConceptsTest 가 봄). 상점에서 산 무기 · 예전 무기에서 바뀐 무기는 골드 없음 (WeaponData noGold)",
     "salvage": {"gold": {"common": 1, "rare": 2, "noble": 4, "hero": 10, "transcend": 30}, "levelScale": {"0": 0.2, "20": 0.5, "40": 1, "60": 1.5}},
     "special": {
-      "laevateinn": {"name": "종말의 불꽃", "stacks": 5, "secs": 6, "burst": 50, "radius": 3, "element": "fire",
-        "text": "적을 맞힐 때마다 불씨가 하나씩 쌓입니다 (최대 {stacks} · {secs}초). 불씨가 가득 차면 다음 타격이 폭발해 둘레 {radius}칸의 적에게 그 타격 피해의 {burst}% 를 불 피해로 줍니다."}
+      "mistilteinn": {"name": "맹세하지 않은 가지", "stacks": 5, "secs": 6, "burst": 50, "length": 12, "width": 1.5, "element": "",
+        "text": "적을 맞힐 때마다 겨우살이 열매가 하나씩 맺힙니다 (최대 {stacks} · {secs}초). 열매가 가득 맺히면 다음 타격에 흰 가지 창이 날아가 앞으로 {length}칸에 늘어선 적을 모두 꿰뚫고 그 타격 피해의 {burst}% 를 줍니다."}
     },
-    "order": ["trainee", "iron", "field", "redsand", "coral", "bamboo", "steel", "wolfbone", "ice", "volcanic", "lava", "riftstone", "voidstone", "granite", "bluesteel", "scorpion", "tide", "thunder", "frost", "snowflake", "flame", "void", "gold", "rune", "starsteel", "abyss", "worldtree", "laevateinn"],
+    "order": ["trainee", "iron", "field", "redsand", "coral", "bamboo", "steel", "wolfbone", "ice", "volcanic", "lava", "riftstone", "voidstone", "granite", "bluesteel", "scorpion", "tide", "thunder", "frost", "snowflake", "flame", "void", "gold", "rune", "starsteel", "laevateinn", "abyss", "worldtree", "mistilteinn"],
     "concepts": {
       "trainee": {"name": "수련생", "grade": "common", "levels": [0], "main": {"stat": "exp", "value": 12}, "rgb": [176, 138, 92], "desc": "마을 섬 수련장의 연습 무기"},
       "iron": {"name": "철", "grade": "common", "levels": [0, 5, 10], "raw": true, "rgb": [170, 174, 182], "desc": "꾸밈없는 쇠 무기"},
@@ -341,7 +347,10 @@
       "starsteel": {"name": "별철", "grade": "noble", "levels": [40], "raw": true, "rgb": [196, 206, 230], "desc": "별철 광석을 벼린 무기"},
       "abyss": {"name": "심해", "grade": "hero", "levels": [30, 35, 40], "main": {"stat": "steal", "value": 2.4}, "rgb": [24, 96, 140], "desc": "크라켄과 거대 웜의 힘이 깃든 무기"},
       "worldtree": {"name": "세계수", "grade": "hero", "levels": [40], "main": {"stat": "boss", "value": 7.2}, "rgb": [96, 170, 84], "desc": "세계수 뿌리와 거인의 힘이 깃든 무기"},
-      "laevateinn": {"name": "레바테인", "grade": "transcend", "levels": [40, 45, 50, 55, 60], "main": {"stat": "power", "value": 9.6}, "rgb": [232, 40, 28], "desc": "수르트의 불꽃 검 레바테인의 조각으로 벼린 무기"}
+      "laevateinn": {"name": "레바테인", "grade": "noble", "levels": [40, 45, 50, 55, 60], "main": {"stat": "power", "value": 9.6}, "rgb": [232, 40, 28], "desc": "수르트의 불꽃 검 레바테인의 조각으로 벼린 무기",
+        "_slash": "2026-12-30 고귀로 내려가면 초월 무기의 붉은 참격 (LOOK) 을 잃어서 컨셉이 제 참격 색을 가짐 — 종류와 상관없이 검은 날 · 붉은 결의 색", "slash": {"glow": [1, 0.34, 0.16], "core": [1, 0.84, 0.6], "aura": [0.8, 0.1, 0.12], "crit": [[1, 0.55, 0.18], [1, 0.93, 0.75]]}},
+      "mistilteinn": {"name": "미스틸테인", "grade": "transcend", "levels": [60], "main": {"stat": "power", "value": 9.6}, "rgb": [255, 214, 110], "desc": "빛의 신을 꿰뚫은 겨우살이 가지로 벼린 무기",
+        "slash": {"glow": [1, 0.8, 0.32], "core": [1, 0.98, 0.88], "aura": [1, 0.93, 0.66], "crit": [[1, 0.62, 0.12], [1, 1, 0.9]]}}
     }
   },
   "SHOP": {
@@ -1031,10 +1040,10 @@
   "BOSS_MATERIAL_ORDER": ["kraken_ink", "kraken_eye", "worm_fang", "worm_heart", "ygg_branch", "ygg_root", "skoll_fang", "hati_mane", "ymir_heart", "ymir_bone", "muspel_heart", "laevateinn_shard", "void_heart", "rift_shard", "hel_claw", "dead_mist", "loki_mask", "puppet_thread"],
   "BOSS_MATERIALS": {
     "_comment": "0.33.0 공허 기사 재료 (사용자 \"이번엔 보스 재료만\" — 제작 · 직업 스킬 강화에는 아직 쓰지 않음: 공허 레이드까지 들어간 뒤 한 번에, 0.31.0 · 0.32.0 과 같은 방침)",
-    "void_heart": {"item": "rpg:void_heart", "name": "공허의 심장", "color": "§5", "boss": "void_knight", "icon": "textures/items/rpg/void_heart", "lore": ["§r§7공허 기사가 주는 보스 재료", "§r§7갑옷 속에서 아직도 뛰는 보랏빛 심장", "§r§8초월 무기 55렙 올리기 재료 §7(대장장이)"]},
-    "rift_shard": {"item": "rpg:rift_shard", "name": "균열 대검 조각", "color": "§d", "boss": "void_knight", "icon": "textures/items/rpg/rift_shard", "lore": ["§r§7공허 기사가 주는 보스 재료", "§r§7차원을 가르던 대검의 부서진 조각", "§r§8초월 무기 55렙 올리기 재료 §7(대장장이)"]},
-    "hel_claw": {"item": "rpg:hel_claw", "name": "헬의 손톱", "color": "§f", "boss": "hel", "icon": "textures/items/rpg/hel_claw", "lore": ["§r§7헬이 주는 보스 재료", "§r§7망자를 거두던 검은 손의 창백한 손톱", "§r§8초월 무기 60렙 올리기 재료 §7(대장장이)"]},
-    "dead_mist": {"item": "rpg:dead_mist", "name": "망자의 안개", "color": "§b", "boss": "hel", "icon": "textures/items/rpg/dead_mist", "lore": ["§r§7헬이 주는 보스 재료", "§r§7헬헤임의 차가운 안개를 담은 병 — 속에서 얼굴이 맴돎", "§r§8초월 무기 60렙 올리기 재료 §7(대장장이)"]},
+    "void_heart": {"item": "rpg:void_heart", "name": "공허의 심장", "color": "§5", "boss": "void_knight", "icon": "textures/items/rpg/void_heart", "lore": ["§r§7공허 기사가 주는 보스 재료", "§r§7갑옷 속에서 아직도 뛰는 보랏빛 심장", "§r§8레바테인 55렙 올리기 재료 §7(대장장이)"]},
+    "rift_shard": {"item": "rpg:rift_shard", "name": "균열 대검 조각", "color": "§d", "boss": "void_knight", "icon": "textures/items/rpg/rift_shard", "lore": ["§r§7공허 기사가 주는 보스 재료", "§r§7차원을 가르던 대검의 부서진 조각", "§r§8레바테인 55렙 올리기 재료 §7(대장장이)"]},
+    "hel_claw": {"item": "rpg:hel_claw", "name": "헬의 손톱", "color": "§f", "boss": "hel", "icon": "textures/items/rpg/hel_claw", "lore": ["§r§7헬이 주는 보스 재료", "§r§7망자를 거두던 검은 손의 창백한 손톱", "§r§8레바테인 60렙 올리기 재료 §7(대장장이)"]},
+    "dead_mist": {"item": "rpg:dead_mist", "name": "망자의 안개", "color": "§b", "boss": "hel", "icon": "textures/items/rpg/dead_mist", "lore": ["§r§7헬이 주는 보스 재료", "§r§7헬헤임의 차가운 안개를 담은 병 — 속에서 얼굴이 맴돎", "§r§8레바테인 60렙 올리기 재료 §7(대장장이)"]},
     "_muspel": "0.37.0 수르트 재료 (전에는 '초월 장비 재료 (준비 중)' — future): 초월 아티팩트 재료 (ARTIFACTS.cost.transcend). 쓰는 곳 줄은 GearItems.bossLore 가 붙임",
     "muspel_heart": {"item": "rpg:muspel_heart", "name": "무스펠의 불꽃 심장", "color": "§c", "boss": "surtr", "tier": "transcend", "icon": "textures/items/rpg/muspel_heart", "lore": ["§r§7수르트가 주는 초월 보스 재료", "§r§7꺼지지 않는 거인의 불꽃 심장"]},
     "laevateinn_shard": {"item": "rpg:laevateinn_shard", "name": "레바테인 조각", "color": "§6", "boss": "surtr", "tier": "transcend", "icon": "textures/items/rpg/laevateinn_shard", "lore": ["§r§7수르트가 주는 초월 보스 재료", "§r§7불꽃 검 레바테인의 부서진 조각"]},

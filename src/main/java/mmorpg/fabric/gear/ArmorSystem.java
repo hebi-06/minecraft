@@ -94,7 +94,7 @@ public final class ArmorSystem {
         ArmorPowers.init();
         GearCubes.init();
         CubeAuto.init(); // 2026-12-12 큐브 자동분해 단계 (화면 아래 표시 + 키 · 장비 분해 창 · /자동분해)
-        WeaponPowers.init(); // 2026-12-11 무기 컨셉: 초월 컨셉 무기의 특수 능력 (레바테인 「종말의 불꽃」)
+        WeaponPowers.init(); // 2026-12-11 무기 컨셉: 초월 컨셉 무기의 특수 능력 (2026-12-30 미스틸테인 「맹세하지 않은 가지」)
         Equipment.init(); // 2026-12-23 장비 칸 (무기 = 핫바 9번 · 무기 · 갑옷은 메뉴 장비 쪽에서만 — 모드 없는 클라이언트)
         GearAdmin.init(); // 2026-12-23 운영자 장비 꺼내기 창 (/장비꺼내기) · 부옵션 명령어 (/부옵션)
     }

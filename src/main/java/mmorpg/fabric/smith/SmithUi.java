@@ -850,6 +850,22 @@ public final class SmithUi {
                     shown.w().grade().name() + " " + g.level() + "렙 §8· §7종류 " + g.recipes().size() + "가지", "", "", List.copyOf(lines), -1, List.of(),
                     "§7강화 +0 으로 만듦 · 부옵션은 만들 때 굴림", -1, "만들기", any, any ? "" : "§c재료 부족", List.copyOf(variants)));
         }
+        // 2026-12-30 재료가 아직 정해지지 않은 컨셉 (새 초월 미스틸테인): 보기만 하는 칸
+        for (mmorpg.core.WeaponConcepts.Soon s : Smith.soon(page)) {
+            Weapon w = Smith.soonSample(sp, s);
+            if (w == null) continue;
+            List<String> lines = new ArrayList<>();
+            String stat = mmorpg.core.WeaponConcepts.mainStat(s.concept(), w.type());
+            if (stat != null) lines.add("§6주옵션 §e◆ " + mmorpg.core.ArmorGear.line(stat, mmorpg.core.WeaponConcepts.mainValue(s.concept(), w.level())));
+            mmorpg.core.Obj special = mmorpg.core.WeaponConcepts.special(s.concept());
+            if (special != null) lines.add("§c특수 능력 「" + special.strOr("name", s.concept().name()) + "」");
+            lines.add("§c" + s.mats());
+            if (!s.where().isEmpty()) lines.add("§8" + s.where());
+            if (!s.concept().desc().isEmpty()) lines.add("§8" + s.concept().desc());
+            out.add(new SmithNet.Entry("soon:" + s.concept().key(), Shop.weaponItem(w), "§r" + w.grade().color() + s.concept().name() + " 무기", "", 1, "",
+                    w.grade().name() + " " + s.level() + "렙 §8· §7종류 " + mmorpg.core.WeaponConcepts.types(s.concept()).size() + "가지", "", "", List.copyOf(lines), -1, List.of(),
+                    "§7아직 만들 수 없음", -1, "만들기", false, "§c재료가 아직 알려지지 않음", List.of()));
+        }
         return out;
     }
 

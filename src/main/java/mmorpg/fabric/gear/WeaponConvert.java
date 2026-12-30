@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * 2026-12-11 무기 컨셉: 예전 조합 무기 (rpg:&lt;종류&gt;_l&lt;레벨&gt;_&lt;등급&gt; — 철검 · 발뭉 · 그람 …) 를 같은 종류 · 같은 등급 · 같은 레벨의 컨셉 무기로 바꿈
- * (core Weapons.currentWeapon — 일반 → 철 · 강철, 희귀 → 푸른 강철, 고귀 → 황금 · 룬 · 별철, 영웅 → 심해, 초월 → 레바테인).
+ * (core Weapons.currentWeapon — 일반 → 철 · 강철, 희귀 → 푸른 강철, 고귀 → 황금 · 룬 · 별철, 영웅 → 심해, 초월 → 레바테인 (2026-12-30 부터 고귀)).
  * <ul>
  * <li>강화 단계 · 이름표 · 시험용 표시 같은 구성 요소는 그대로, 부옵션은 그 등급 수만큼 새로 굴림. 기본 공격력은 같거나 높음 (깡공 컨셉 +8%).
  * <li>2026-12-12 바뀐 무기는 장비 분해에서 골드를 주지 않음 (WeaponData noGold — 예전에 실버로 산 무기가 한꺼번에 골드가 되지 않게).
@@ -37,7 +37,77 @@ public final class WeaponConvert {
             ServerPlayer sp = handler.player;
             int n = convertAll(sp, sp.getInventory()) + convertAll(sp, sp.getEnderChestInventory()) + convertStorage(sp);
             if (n > 0) Notify.say(sp, "§6[무기] §f예전 무기 " + n + "자루가 새 컨셉 무기로 바뀌었습니다. §7원래 모양은 무기 스킨으로 받았습니다 (꾸미기 창).");
+            demoteAll(sp);
         });
+    }
+
+    // ------------------------------------------------------------ 등급이 내려간 컨셉 (2026-12-30 레바테인: 초월 → 고귀)
+
+    /**
+     * 등급이 내려간 컨셉 (사용자 "레바테인 너무 만들기 쉬운거 같음 고귀등급으로 하향시키고 초월등급은 다른걸로 만들거임" · 카드 "이미 가진 사람 건 → 같이 고귀로 내림"):
+     * 등급 · 공격력 · 주옵션 · 특수 능력은 규칙 (컨셉의 등급) 이 바꾸고, 여기서는 아이템에 적힌 부옵션을 그 등급의 줄 수로 줄임
+     */
+    static final java.util.Set<String> DEMOTED = java.util.Set.of("laevateinn");
+    /** 접속 때 한 번 정리한 캐릭터 (엔티티 태그 — 저장됨). 그 뒤 운영자가 /부옵션 으로 늘린 것은 그대로 */
+    static final String DEMOTE_TAG = "mmorpg.lae_noble";
+
+    /**
+     * 내려간 등급보다 부옵션 줄이 많은 레바테인이면 좋은 줄만 남김 (값 ÷ 그 부옵션의 최대가 큰 것부터 등급 수만큼 · 적힌 차례 그대로). 강화 · 품질 · 분해 골드 표시는 그대로.
+     * 바꿨으면 true
+     */
+    public static boolean demote(ItemStack stack) {
+        Weapon w = WeaponData.concept(stack);
+        if (w == null || !DEMOTED.contains(w.concept())) return false;
+        java.util.List<mmorpg.core.ArmorGear.Sub> subs = WeaponData.subsOrNull(stack);
+        int n = WeaponConcepts.subCount(w.grade().id());
+        if (subs == null || subs.size() <= n) return false;
+        java.util.List<Integer> order = new java.util.ArrayList<>();
+        for (int i = 0; i < subs.size(); i++) order.add(i);
+        order.sort(java.util.Comparator.<Integer>comparingDouble(i -> -worth(subs.get(i), w.level())).thenComparingInt(i -> i));
+        java.util.List<Integer> keep = new java.util.ArrayList<>(order.subList(0, n));
+        java.util.Collections.sort(keep);
+        java.util.List<mmorpg.core.ArmorGear.Sub> out = new java.util.ArrayList<>();
+        for (int i : keep) out.add(subs.get(i));
+        WeaponData.set(stack, out);
+        return true;
+    }
+
+    /** 부옵션 한 줄이 얼마나 잘 굴렀는지 (값 ÷ 그 레벨의 최대) */
+    private static double worth(mmorpg.core.ArmorGear.Sub s, double level) {
+        double[] r = WeaponConcepts.subRange(s.kind(), level);
+        return r[1] > 0 ? s.value() / r[1] : 0;
+    }
+
+    /** 접속 때 (캐릭터마다 한 번): 가방 · 엔더 상자 · 창고의 레바테인을 정리하고 알림 — 가진 레바테인 수 */
+    public static int demoteAll(ServerPlayer sp) {
+        if (sp.entityTags().contains(DEMOTE_TAG)) return 0;
+        sp.addTag(DEMOTE_TAG);
+        int n = demoteIn(sp.getInventory()) + demoteIn(sp.getEnderChestInventory());
+        try {
+            mmorpg.fabric.storage.StorageData d = mmorpg.fabric.storage.StorageData.TYPE == null ? null : sp.getAttached(mmorpg.fabric.storage.StorageData.TYPE);
+            if (d != null) for (int p = 0; p < d.pageCount(); p++) for (ItemStack s : d.page(p)) n += demoteOne(s);
+        } catch (RuntimeException e) {
+            mmorpg.fabric.Mmorpg.LOG.warn("[mmorpg] weapon demote (storage)", e);
+        }
+        if (n > 0) {
+            Notify.say(sp, "§6[무기] §f레바테인이 §d고귀§f 등급으로 바뀌었습니다. §7공격력과 옵션이 고귀에 맞게 줄고, 부옵션은 좋은 두 줄만 남습니다.");
+            Notify.say(sp, "§7버리지 마세요 — 앞으로 나올 초월 무기 §e미스틸테인§7의 재료로 쓸 예정입니다.");
+        }
+        return n;
+    }
+
+    private static int demoteIn(Container c) {
+        int n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) n += demoteOne(c.getItem(i));
+        return n;
+    }
+
+    /** 레바테인이면 1 (정리할 것이 있으면 정리) */
+    private static int demoteOne(ItemStack s) {
+        Weapon w = WeaponData.concept(s);
+        if (w == null || !DEMOTED.contains(w.concept())) return 0;
+        demote(s);
+        return 1;
     }
 
     /** 예전 조합 무기면 바뀔 컨셉 무기 (아니면 null) */

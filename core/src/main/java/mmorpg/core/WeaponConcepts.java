@@ -13,6 +13,7 @@ import java.util.regex.Pattern;
  *
  * <p>사용자: "무기는 다 같은 컨셉으로 … 레바테인 조각으로 만든 무기는 다 레바테인인데 디자인만 단검이고 디자인만 활이고 … 서리 검, 서리 단검 …
  * 무기도 등급에 따라 부옵션이 존재하고 초월급은 특수 능력 … 초월 1 · 영웅 2 · 고귀 3 · 희귀 8 · 일반 14" ·
+ * 2026-12-30 "레바테인 너무 만들기 쉬운거 같음 고귀등급으로 하향시키고 초월등급은 다른걸로 만들거임" → 고귀 4 (레바테인) · 초월 1 (미스틸테인).
  * "각 무기도 주옵션도 있음, 주옵션은 그 무기의 컨셉을 나타내는거임 그리고 주 옵션과 별개로 기본 공격력은 있음 … 주옵션없고 깡공만 높은 무기".
  *
  * <ul>
@@ -99,7 +100,7 @@ public final class WeaponConcepts {
         return out;
     }
 
-    /** 이 컨셉에 있는 무기 종류 ({@link Weapons#allTypes} 차례 — typeOnly 의 종류는 적힌 컨셉에만: 마검 = 레바테인) */
+    /** 이 컨셉에 있는 무기 종류 ({@link Weapons#allTypes} 차례 — typeOnly 의 종류는 적힌 컨셉에만: 마검 = 레바테인 · 미스틸테인) */
     public static List<String> types(Concept c) {
         List<String> out = new ArrayList<>();
         if (c == null) return out;
@@ -185,6 +186,33 @@ public final class WeaponConcepts {
             }
         }
         return get(best != null ? best : lowest);
+    }
+
+    /**
+     * 2026-12-30 예전 조합 무기가 바뀌는 컨셉을 따로 정한 등급 (legacyCells — 초월 → 레바테인: 새 초월 미스틸테인을 그냥 받지 않게). 없으면 null ({@link #cell} 을 씀)
+     */
+    public static Concept legacyCell(String grade) {
+        Obj m = CFG == null ? null : CFG.objOrNull("legacyCells");
+        String key = m == null ? null : m.strOrNull(grade);
+        return key == null ? null : get(key);
+    }
+
+    /** 2026-12-30 아직 만들 수 없는 컨셉 (soon — 재료가 정해지지 않음): 대장장이 창에 자물쇠 칸으로만 보임. level = 보여 줄 무기의 레벨, mats · where = 글 두 줄 */
+    public record Soon(Concept concept, int level, String mats, String where) {}
+
+    /** 그 등급의 아직 만들 수 없는 컨셉 (제작법이 생기면 규칙에서 지움) */
+    public static List<Soon> soon(String grade) {
+        List<Soon> out = new ArrayList<>();
+        Obj m = CFG == null ? null : CFG.objOrNull("soon");
+        if (m == null) return out;
+        for (String k : m.keys()) {
+            Concept c = get(k);
+            Obj o = m.objOrNull(k);
+            if (c != null && o != null && c.grade().equals(grade)) {
+                out.add(new Soon(c, (int) o.numOr("level", c.maxLevel()), o.strOr("mats", "재료: 아직 알려지지 않음"), o.strOr("where", "")));
+            }
+        }
+        return out;
     }
 
     /** 그 컨셉의 레벨 단계 가운데 level 이하에서 가장 높은 것 (모두 더 높으면 가장 낮은 단계) */
@@ -340,6 +368,12 @@ public final class WeaponConcepts {
     }
 
     // ------------------------------------------------------------------ 특수 능력 (초월)
+
+    /** 2026-12-30 컨셉의 평타 참격 색 (concepts.&lt;컨셉&gt;.slash — glow · core · aura · crit, 없으면 null = 종류 · 등급의 모양 그대로) */
+    public static Obj slash(String concept) {
+        Obj all = CFG == null || concept == null ? null : CFG.obj("concepts").objOrNull(concept);
+        return all == null ? null : all.objOrNull("slash");
+    }
 
     /** 컨셉의 특수 능력 규칙 (special — 없으면 null) */
     public static Obj special(Concept c) {
