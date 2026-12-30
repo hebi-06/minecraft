@@ -432,18 +432,18 @@ public final class WeaponPowers {
             shatter(fx, gate, dir, up, gs * 1.08);
         });
 
-        // 흰 가지 창: 어깨 위에서 솟아 뒤로 당겨졌다가 → 맞은 적 → 줄의 끝 (넓은 면이 오른쪽 위를 보고 천천히 돌며 날아감)
+        // 흰 가지 창: 어깨 위에서 솟아 뒤로 당겨졌다가 → 맞은 적 → 줄의 끝. 넓은 면이 옆 (내 쪽 면은 조금 위) 을 봄 — 위를 보게 두면 1인칭에 그늘진 밑면이 보여 잿빛이었음
         Vec3 p0 = V.add(V.add(V.add(line[0], right, 1.15), up, 1.15), dir, -0.3);
         Vec3 back = V.add(p0, dir, -1.2);
         Vec3 aim = V.unit(V.sub(body, back));
-        Vec3 broad = V.unit(V.add(V.scale(right, 0.7), up, 0.7));
+        Vec3 broad = V.unit(V.add(right, up, -0.3));
         double ss = RuneProps.scaleFor(SPEAR_BLOCKS, SPEAR_LEN);
-        Vfx.Prop spear = fx.prop(SPEAR, p0, q -> q.grip(SPEAR_MID[0], SPEAR_MID[1], SPEAR_MID[2]).bright().outline(OUTLINE).to(p0, shaft(aim, broad, -40), ss * 0.12, 0));
+        Vfx.Prop spear = fx.prop(SPEAR, p0, q -> q.grip(SPEAR_MID[0], SPEAR_MID[1], SPEAR_MID[2]).bright().outline(OUTLINE).to(p0, shaft(aim, broad, -30), ss * 0.12, 0));
         fx.on(1, () -> spear.to(back, shaft(aim, broad, 0), ss, 2));
-        fx.on(3, () -> spear.to(V.add(body, dir, -0.4), shaft(aim, broad, 20), ss, HIT_AT - 3));
-        fx.on(HIT_AT, () -> spear.to(V.lerp(body, end, 0.45), shaft(dir, broad, 50), ss, 3));
-        fx.on(HIT_AT + 3, () -> spear.to(end, shaft(dir, broad, 80), ss, END_AT - HIT_AT - 3));
-        fx.on(END_AT + 4, () -> spear.to(V.add(end, dir, 0.6), shaft(dir, broad, 110), ss * 0.04, 5));
+        fx.on(3, () -> spear.to(V.add(body, dir, -0.4), shaft(aim, broad, 5), ss, HIT_AT - 3));
+        fx.on(HIT_AT, () -> spear.to(V.lerp(body, end, 0.45), shaft(dir, broad, 25), ss, 3));
+        fx.on(HIT_AT + 3, () -> spear.to(end, shaft(dir, broad, 50), ss, END_AT - HIT_AT - 3));
+        fx.on(END_AT + 4, () -> spear.to(V.add(end, dir, 0.6), shaft(dir, broad, 80), ss * 0.04, 5));
         fx.on(END_AT + 10, spear::remove);
 
         // 꿰뚫는 순간: 금빛 섬광 · 충격 고리 · 창이 지나갈 줄에 일섬

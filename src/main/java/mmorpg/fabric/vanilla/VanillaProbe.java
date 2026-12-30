@@ -3189,6 +3189,7 @@ final class VanillaProbe {
             if (i > 0) Tasks.later(at, () -> hold.accept(t));
             Tasks.later(at + 2, () -> {
                 if (!foes.isEmpty()) far0[n] = foes.get(foes.size() - 1).getHealth();
+                if (t.equals("bow")) mmorpg.fabric.gear.WeaponPowers.setBerries(p, 4, 600); // (활은 느려서 여섯 번에 다 못 채움)
             });
             for (int q = 0; q < POWER_HITS; q++) {
                 int hit = q;
