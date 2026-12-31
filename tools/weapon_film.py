@@ -78,7 +78,7 @@ def one(d, n, tp_mp4, fp_mp4, module, concept, power=None):
         for cut in power[1].split(","):
             t, a, b, k = cut.split(":")
             for q in range(int(k)):
-                put(raw("tp", int(a) + q, (430, 260, 1510, 1010)), raw("fp", int(b) + q, (365, 0, 1920, 1080)), "「%s」" % power[0], "%s %s" % (concept, S.TYPE[t]))
+                put(raw("tp", int(a) + q, (600, 180, 1680, 930)), raw("fp", int(b) + q, (365, 0, 1920, 1080)), "「%s」" % power[0], "%s %s" % (concept, S.TYPE[t]))
         return n
     kinds = order(module)
     for k, t in enumerate(kinds):

@@ -37,7 +37,7 @@ def spear():
         C.spike(v, y, sg * 2.6, sg * 150, n, 7.0, GOLD if gold else BRANCH, RIM, 1.125, light=(7, 11) if gold else (9, 13), dark=(4, 8) if gold else (6, 9))
     thorn(v, half, t=1.75, g0=0.62, drips=(2, -9, 0, -16, -4, 1), n=2)
     for sg in (1, -1):  # 뒤로 젖힌 날개 한 쌍 (2026-12-31 — 잎 자리)
-        wing(d, 11.0, sg * 1.5, sg, 1.0, turn=6, t=1.375, skip=1, sec=1, cov=2, w=4.0, down=True)
+        wing(d, 6.0, sg * 1.5, sg, 1.15, turn=8, t=1.375, down=True)
     for y, z in ((12, 0), (30, 0), (2, 0)):
         pearl(d, y, z, 2.8 if y == 12 else 2.2, 2.5)
     return d

@@ -147,16 +147,18 @@ SEC = ((0.62, 100, 7.5), (0.3, 112, 6.0))  # 뼈에 달린 둘째 깃 (뼈의 �
 COV = ((36, 11.0), (54, 9.0), (74, 7.0))  # 큰 깃 뿌리를 덮는 덮깃
 
 
+WING = 0.6  # 날개 크기 (2026-12-31 사용자 "날개가 너무 큰데" — 처음 크기의 0.6배, 후광 폭을 넘지 않게)
 SIMPLE = False  # 아이콘을 그릴 때만 참: 깃을 굵은 셋으로 (32칸 그림에서 여섯이면 흰 덩어리로 뭉개짐)
 
 
-def wing(d, y, z, sg, size=1.0, turn=0.0, t=1.25, x=0.0, skip=0, sec=2, cov=3, down=False, w=3.6, orb=2.3, front=None):
+def wing(d, y, z, sg, size=1.0, turn=0.0, t=1.25, x=0.0, skip=1, sec=1, cov=2, down=False, w=4.6, orb=2.6):
     """흰 깃털 날개: 어깨 (y, z) 에서 sg 쪽 (+z · -z) 으로 치켜든다. turn = 덜 치켜듦 (도), skip = 맨 아래 큰 깃을 몇 장 뺌, down = 위아래를 뒤집음.
-    손목 자리를 돌려줌. front = 앞면만 보이는 것 (방패 — 뒤로 두께를 주지 않음)"""
+    손목 자리를 돌려줌"""
     def A(a):
         a = a + turn
         return sg * (180.0 - a if down else a)
 
+    size *= WING
     low = sg * (-1 if down else 1)
     wy, wz = polar(y, z, A(ARM[0]), ARM[1] * size)
     if SIMPLE:
@@ -290,7 +292,7 @@ def sword():
     wrap(v, 13, 2, lambda y: at(half, y), rise=7.0, w=4.4)
     halo(v, 22, 0, 14.0, 2.8, rays=12, ray=5.4, shard=(18, 44, 3.4), gaps=((212, 226),))
     for sg in (1, -1):
-        wing(d, 5.5, sg * 2.0, sg, 0.86, w=3.8)
+        wing(d, 5.5, sg * 2.0, sg, 0.88, turn=28)
     v.rect(3, 12, -3, 3, 1.75, DARK)
     v.rect(11, 12, -4, 4, 2.0, GOLD, 8)
     pearl(d, 7.5, 0, 4.2, 2.9)
@@ -329,7 +331,7 @@ def greatsword():
         pearl(d, 40, sg * 7.6, 1.9, 2.5)
     pearl(d, 63, 0, 2.6, 1.5)
     for sg in (1, -1):
-        wing(d, 7.0, sg * 3.0, sg, 0.9, t=1.5, w=3.8)
+        wing(d, 7.0, sg * 3.0, sg, 0.96, turn=26, t=1.5)
     collar(v, 3, 13, 4, 2.0)
     pearl(d, 8, 0, 4.4, 3.0)
     C.grip(v, LOOK, -10, 3)
@@ -347,7 +349,7 @@ def dagger():
     halo(v, -1.5, -1, 9.0, 2.2, rays=12, ray=3.6, gaps=(), start=15, only=lambda a: 196 <= a <= 344, x=0.875, base=1.4)
     curve(v, [(5.0, 0.0), (10.0, 1.2), (15.0, 0.0), (19.4, -3.8), (22.2, -9.0), (22.6, -15.4)], [3.4, 4.6, 4.2, 3.2, 2.0, 0.4], 1, 1.125, g0=0.56)
     C.spike(v, 11, 3.4, 58, 8, 3.8, BRANCH, RIM, 0.875, light=(9, 13), dark=(6, 9), over=False)
-    wing(d, 3.6, 1.5, 1, 0.66, turn=6, t=1.0, skip=1, sec=1, cov=2, w=3.8)
+    wing(d, 3.6, 1.5, 1, 0.74, turn=12, t=1.0, skip=2)
     v.rect(2, 7, -3, 3, 1.25, DARK)
     v.rect(6, 7, -4, 4, 1.375, GOLD, 8)
     pearl(d, 4.4, 0, 2.8, 1.875)
@@ -397,8 +399,8 @@ def axe():
         for z in range(13, 24):
             if v.has(y, z) and z >= 15 + (y * 7) % 4:
                 v.paint(y, z, GOLD, lv((z - 13) / 10.0, 7, 11))
-    wing(d, 28.0, 2.0, 1, 0.88, turn=-4, t=1.5, skip=1)
-    wing(d, 19.0, 2.0, 1, 0.64, turn=2, t=1.375, skip=1, sec=1, cov=2, down=True, w=3.8)
+    wing(d, 28.0, 2.0, 1, 0.94, turn=6, t=1.5)
+    wing(d, 19.0, 2.0, 1, 0.72, turn=10, t=1.375, skip=2, sec=0, down=True)
     collar(v, 15, 32, 3, 2.375)
     pearl(d, 23.5, 0, 5.0, 3.375)
     pearl(d, 40.6, 0, 2.6, 1.75)
@@ -417,7 +419,7 @@ def lance():
     thorn(v, half, t=1.625, g0=0.5, drips=(2, -8, 0, -14, -3), n=2)
     halo(v, 55, 0, 13.0, 3.0, rays=10, ray=5.4, start=18, gaps=((116, 130),), x=1.25)
     for sg in (1, -1):
-        wing(d, 22.0, sg * 1.5, sg, 0.8, t=1.5, w=3.8)
+        wing(d, 22.0, sg * 1.5, sg, 0.84, turn=24, t=1.5)
     collar(v, 20, 30, 3, 1.875)
     pearl(d, 25, 0, 4.0, 2.75)
     pearl(d, 55, 0, 3.2, 2.25)
@@ -436,7 +438,7 @@ def scythe():
         y, z, a = C.along(pts, g, side=-side)
         twig(v, y, z, a - da, n, 3.2, 1.0)
     curve(v, pts, [4.6, 5.6, 5.2, 4.2, 2.9, 0.4], 1, 1.5, g0=0.58)
-    wing(d, 40.0, 2.0, 1, 1.12, turn=4, t=1.625)
+    wing(d, 40.0, 2.0, 1, 1.1, turn=12, t=1.625)
     collar(v, 33, 48, 3, 2.25)
     pearl(d, 41, 0, 5.0, 3.375)
     y, z, _ = C.along(pts, 0.5, side=5.0)
@@ -468,7 +470,7 @@ def hammer():
                 v.put(y, zz, (5.75 if k > 1 else 5.0) + (0.25 if z == 11 else 0) - (0.5 if z == 16 else 0), m, a)
     halo(v, 30, 0, 14.6, 3.0, rays=12, ray=6.0, start=0, gaps=((38, 47),), only=lambda a: a <= 84 or a >= 276, x=1.5)
     for sg in (1, -1):
-        wing(d, 31.0, sg * 4.0, sg, 0.8, turn=4, t=1.875, sec=0, w=4.0)
+        wing(d, 31.0, sg * 5.0, sg, 0.92, turn=16, t=1.875, sec=0)
     C.spike(v, 30, 0, 0, 13, 6.4, BRANCH, RIM, 2.0, light=(10, 13), dark=(6, 9))
     collar(v, 5, 10, 3, 2.5)
     pearl(d, cy, 0, 5.2, 6.25)
@@ -481,7 +483,6 @@ def hammer():
 def shield():
     """방패 — 꿰뚫린 방벽. 검푸른 판 한가운데를 흰 가지가 아래에서 위로 꿰뚫어 금빛 끝이 솟았고, 박힌 자리에 부서진 후광이 걸려 있다"""
     d = design("shield", "미스틸테인 방패")
-    d.fp_scale = 0.56  # 날개 끝이 1인칭 조준점을 가리지 않게 (다른 방패 0.66)
     v = d.vox
     out = [(16.0, 0.0), (21.6, -8.0), (18.0, -14.0), (1.0, -14.0), (-11.0, -9.0), (-21.0, 0.0), (-11.0, 9.0), (1.0, 14.0), (18.0, 14.0), (21.6, 8.0)]
     dist = K.edge_dist(C.poly_cells(out))
@@ -514,7 +515,7 @@ def shield():
                 if h < 1 and abs(a - k * 30) * math.pi / 180 * q < 1.8 * (1 - h) + 0.3:
                     v.put(y, z, 0, HALO, lv(h, 5, 9), x0=1.0, x1=3.75 - 0.5 * h)
     for sg in (1, -1):  # 판 위로 펼친 날개 한 쌍
-        wing(d, -4.0, sg * 2.0, sg, 0.72, turn=0, t=0.75, x=3.9, skip=1, w=3.8)
+        wing(d, -4.0, sg * 2.0, sg, 0.84, turn=10, t=0.75, x=3.9)
     half = [(-19.0, 0.8), (-10.0, 2.6), (4.0, 3.4), (15.0, 4.4), (21.0, 3.2), (30.0, 0.4)]  # 꿰뚫은 가지
     S = C.poly_cells([(y, -w) for y, w in half] + [(y, w) for y, w in reversed(half)])
     for (y, z), k in sorted(K.edge_dist(S).items()):
@@ -559,7 +560,7 @@ def bow():
                 v.put(y, z, 1.125, GOLD, lv(g, 6, 11) - (0 if w > 0 else 2))
             else:
                 v.put(y, z, 1.375 - (0.25 if k == 0 else 0), BRANCH, lv(g, 11, 13) if w > 0 else lv(g, 5, 9))
-        wing(d, sg * 9.0, -8.0, -1, 0.8, t=1.5, skip=1, sec=0, down=sg < 0)
+        wing(d, sg * 9.0, -8.0, -1, 0.86, turn=6, t=1.5, sec=0, down=sg < 0)
         pearl(d, *C.along(p, 0.62, side=0)[:2], 1.9, 1.75)
     C.string(d, "#ffc83c", "#fff6cc", 13)
     v.rect(-6, 6, -9, -1, 1.75, DARK)
@@ -582,7 +583,7 @@ def wand():
         curve(v, pts, [2.6, 3.0, 2.9, 2.5, 1.9, 0.4], sg, 1.5, g0=0.6, groove=False)
         y, z, a = C.along(pts, 0.5, side=-2.4 * sg)
         twig(v, y, z, a + 44 * sg, 10, 3.0, 1.0)
-        wing(d, 22.5, sg * 2.0, sg, 0.78, turn=10, t=1.75, skip=1, w=3.8)
+        wing(d, 22.5, sg * 2.0, sg, 0.84, turn=30, t=1.75)
     halo(v, 42, 0, 17.0, 2.6, rays=12, ray=5.0, start=15, shard=(20, 46, 3.0), gaps=((204, 216),), x=0.875)
     K.gem(d, 42, 0, 7.4, 4.0, PEARL, emit=15, name="pearl")
     for sg in (1, -1):
@@ -606,7 +607,7 @@ def scepter():
     halo(v, 40, 0, 13.6, 3.0, rays=8, ray=6.4, start=22.5, gaps=(), x=1.5, long=1, base=2.2)
     K.ring_xz(v, 39, 10.6, 8.4, HALO, lambda z: lv(0.5 + z / 24.0, 3, 8), h=3)  # 누운 후광
     for sg in (1, -1):
-        wing(d, 24.0, sg * 2.0, sg, 0.8, turn=2, t=1.75, w=3.8)
+        wing(d, 24.0, sg * 2.0, sg, 0.84, turn=26, t=1.75)
     collar(v, 22, 28, 3, 2.25)
     pearl(d, 25, 0, 3.0, 3.0)
     pearl(d, 40.5, 0, 5.4, 3.5)
