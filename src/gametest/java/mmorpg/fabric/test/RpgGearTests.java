@@ -1390,10 +1390,11 @@ public final class RpgGearTests {
                 h.assertTrue(kinds >= 6, "weapon kinds " + c.key() + " " + kinds);
             }
             mmorpg.fabric.RpgWeaponItem lae = RpgItems.byId(mmorpg.core.WeaponConcepts.id("sword", "laevateinn", 60));
+            int rolls = mmorpg.core.WeaponConcepts.subCount(lae.weapon().grade().id()); // 그 등급의 부옵션 수 (레바테인 = 영웅 셋)
             Forms.answer(sp, cell, null);
             h.assertTrue(Forms.pending(sp) && chestOf(sp) != null, "the box stays open after taking");
             java.util.List<ItemStack> got = all(sp, lae);
-            h.assertTrue(got.size() == 1 && mmorpg.fabric.gear.WeaponData.subs(got.get(0)).size() == 3 && WeaponEnhance.of(got.get(0)) == 0,
+            h.assertTrue(got.size() == 1 && mmorpg.fabric.gear.WeaponData.subs(got.get(0)).size() == rolls && rolls == 3 && WeaponEnhance.of(got.get(0)) == 0,
                     "random: a hero weapon rolls three subs " + got);
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.MODE, null); // 최대치
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.ENH, null); // +5
@@ -1402,7 +1403,7 @@ public final class RpgGearTests {
             Forms.answer(sp, cell, null);
             got = all(sp, lae);
             ItemStack maxed = got.size() == 2 ? got.get(1) : ItemStack.EMPTY;
-            boolean allMax = mmorpg.fabric.gear.WeaponData.subs(maxed).size() == 3;
+            boolean allMax = mmorpg.fabric.gear.WeaponData.subs(maxed).size() == rolls;
             for (ArmorGear.Sub s : mmorpg.fabric.gear.WeaponData.subs(maxed)) allMax &= s.value() == mmorpg.core.WeaponConcepts.subRange(s.kind(), 60)[1];
             h.assertTrue(allMax && WeaponEnhance.of(maxed) == 5, "max: three subs at the level max · +5 " + mmorpg.fabric.gear.WeaponData.subs(maxed));
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.MODE, null); // 없음
@@ -1547,11 +1548,11 @@ public final class RpgGearTests {
             for (int i = 0; i < 8; i++) commands.performPrefixedCommand(op, "부옵션 추가 공격력 1");
             h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == mmorpg.fabric.gear.GearAdmin.MAX_LINES, "at most eight lines");
             commands.performPrefixedCommand(op, "부옵션 굴리기");
-            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == 2, "reroll by the grade count");
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == rolls, "reroll by the grade count");
             // 권한 없는 사람은 못 씀
             commands.performPrefixedCommand(sp.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.ALL), "부옵션 비우기");
             commands.performPrefixedCommand(sp.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.ALL), "장비꺼내기");
-            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == 2 && !Forms.pending(sp), "players without permission cannot use either command");
+            h.assertTrue(mmorpg.fabric.gear.WeaponData.subs(inv.getItem(0)).size() == rolls && !Forms.pending(sp), "players without permission cannot use either command");
             // 갑옷 (손) — 비우면 부옵션 칸 없음 (fixed) · % 이름
             ItemStack chest = all(sp, GearItems.armorItem(ArmorGear.def("frost", set, "chest"))).get(0).copy();
             inv.setItem(0, chest);
