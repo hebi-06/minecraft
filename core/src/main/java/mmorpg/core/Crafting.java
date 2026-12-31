@@ -32,13 +32,15 @@ public final class Crafting {
      * <li>예전 제작법 (RECIPES — 종류마다 재료가 다름) 은 {@link WeaponConcepts#craftTarget} 의 컨셉 무기를 만듦 (영웅 30 → 심해, 초월 40 → 세계수, 고귀 → 황금).
      * <li>컨셉 제작법 (WEAPON_CONCEPTS.craft) 은 그 컨셉의 모든 종류에 같은 재료 ({@code types} 가 있으면 그 종류만 — 예전 제작법에 없던 종류를 채움).
      * </ul>
+     * 2026-12-31 지금 고를 수 있는 직업의 무기만 ({@link Jobs#weaponTypes} — 숨긴 직업의 방패 · 마검 · 창 · 낫 은 제작 창에도 재료 설명에도 없음).
      * 컨셉 규칙이 없으면 (순수 규칙) RECIPES 그대로.
      */
     public static List<Obj> conceptRecipes() {
         if (!WeaponConcepts.enabled()) return RECIPES;
         List<Obj> all = new ArrayList<>();
+        List<String> use = Jobs.weaponTypes();
         for (Obj r : RECIPES) {
-            Weapon w = WeaponConcepts.craftTarget(r.str("type"), r.str("grade"), r.num("level"));
+            Weapon w = use.contains(r.str("type")) ? WeaponConcepts.craftTarget(r.str("type"), r.str("grade"), r.num("level")) : null;
             if (w != null) all.add(forWeapon(r, w));
         }
         for (Obj r : WeaponConcepts.craftRules()) {
@@ -46,7 +48,7 @@ public final class Crafting {
             if (c == null) continue;
             // types 가 있으면 그 종류만 (예전 보스 무기 제작법에 없던 종류를 채우는 줄 — 심해 활 · 방패, 세계수 검 · 방패)
             List<Object> only = r.has("types") ? r.list("types") : null;
-            for (String t : WeaponConcepts.types(c)) {
+            for (String t : WeaponConcepts.shownTypes(c)) {
                 if (only != null && !only.contains(t)) continue;
                 Weapon w = Weapons.conceptWeapon(t, c.key(), (int) r.num("level"));
                 if (w != null) all.add(forWeapon(r, w));

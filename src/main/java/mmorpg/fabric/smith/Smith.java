@@ -507,7 +507,7 @@ public final class Smith {
 
     /** 2026-12-30 보여 줄 견본: 오른손 무기와 같은 종류가 있으면 그것, 아니면 첫 종류 */
     static Weapon soonSample(ServerPlayer sp, mmorpg.core.WeaponConcepts.Soon s) {
-        List<String> types = mmorpg.core.WeaponConcepts.types(s.concept());
+        List<String> types = mmorpg.core.WeaponConcepts.shownTypes(s.concept());
         Weapon held = sp == null ? null : RpgCombat.weaponOf(sp.getMainHandItem());
         String type = held != null && types.contains(held.type()) ? held.type() : types.isEmpty() ? null : types.get(0);
         return type == null ? null : Weapons.conceptWeapon(type, s.concept().key(), s.level());
@@ -755,7 +755,7 @@ public final class Smith {
             Weapon w = soonSample(sp, s);
             if (w == null) continue;
             List<String> lore = new ArrayList<>();
-            lore.add("§r§7" + w.grade().name() + " · " + s.level() + "렙 · 종류 " + mmorpg.core.WeaponConcepts.types(s.concept()).size() + "가지");
+            lore.add("§r§7" + w.grade().name() + " · " + s.level() + "렙 · 종류 " + mmorpg.core.WeaponConcepts.shownTypes(s.concept()).size() + "가지");
             if (!s.concept().desc().isEmpty()) lore.add("§r§8" + s.concept().desc());
             lore.addAll(mmorpg.core.WeaponConcepts.lore(w, null, false));
             lore.add("§r§c" + s.mats());

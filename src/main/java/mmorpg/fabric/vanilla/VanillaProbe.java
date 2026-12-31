@@ -2659,6 +2659,10 @@ final class VanillaProbe {
             runeBarFilm(p, step);
             return;
         }
+        if (which.equals("weaponui")) {
+            weaponUiFilm(p, step);
+            return;
+        }
         if (which.startsWith("skins")) { // skins · skins_fp (14 모두) · skins_<종류> · skins_fp_<종류> (그 종류만 — 맨 앞은 스킨 없는 레바테인)
             boolean fp = which.startsWith("skins_fp");
             String type = which.substring(fp ? 8 : 5);
@@ -3252,6 +3256,61 @@ final class VanillaProbe {
         });
         Tasks.later(f0 + frames - 10, () -> VanillaInput.exit(p, false));
         Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
+    }
+
+    /**
+     * 2026-12-31 무기가 나오는 창 (scene:weaponui — films/vanilla_scene_weaponui): 무기 상점 → 대장장이 영웅 쪽 → 레바테인 종류 고르기 → 「무기 익히기」 가 빌려주는 여섯 자루
+     * (핫바 — 망치를 듦). 상점 · 제작에 고를 수 있는 직업의 무기 일곱만 나오는지 (방패 · 마검 · 창 · 낫 없음)
+     */
+    private static void weaponUiFilm(ServerPlayer p, int step) {
+        MinecraftServer server = p.level().getServer();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        int frames = 340;
+        int f0 = 60;
+        Tasks.later(f0 - 4, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film vanilla_scene_weaponui " + frames);
+            Tasks.later(3, () -> censusWatch("vanilla_scene_weaponui", frames));
+        });
+        Tasks.later(f0 + 4, () -> mmorpg.fabric.shop.Store.openStore(p, 20, "weapons"));
+        Tasks.later(f0 + 60, () -> weaponsInWindow(p, "shop", 14));
+        Tasks.later(f0 + 84, () -> {
+            mmorpg.fabric.ui.Forms.close(p);
+            mmorpg.fabric.smith.Smith.openCraftPage(p, 3);
+        });
+        Tasks.later(f0 + 150, () -> mmorpg.fabric.ui.Forms.answer(p, 11, null)); // 영웅 쪽 셋째 칸 = 레바테인
+        Tasks.later(f0 + 200, () -> weaponsInWindow(p, "laevateinn types", 7));
+        ItemStack[] keep = new ItemStack[9];
+        Tasks.later(f0 + 226, () -> {
+            mmorpg.fabric.ui.Forms.close(p);
+            List<String> lent = mmorpg.fabric.quest.MainQuests.TRIAL_ORDER;
+            check("weaponui: the trial lends " + lent, lent.equals(List.of("sword", "dagger", "axe", "hammer", "bow", "wand")));
+            for (int i = 0; i < 9; i++) keep[i] = p.getInventory().getItem(i).copy();
+            for (int i = 0; i < 9; i++) p.getInventory().setItem(i, i < lent.size() ? mmorpg.fabric.quest.QuestRewards.trialItem(lent.get(i)) : ItemStack.EMPTY);
+            p.getInventory().setItem(8, mmorpg.fabric.quest.QuestRewards.trialItem("hammer"));
+            p.getInventory().setSelectedSlot(8);
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(8));
+        });
+        Tasks.later(f0 + frames - 4, () -> {
+            for (int i = 0; i < 9; i++) if (keep[i] != null) p.getInventory().setItem(i, keep[i]);
+        });
+        Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
+    }
+
+    /** 열린 상자 창의 무기 칸: 수가 맞고 모두 고를 수 있는 직업의 무기인지 */
+    private static void weaponsInWindow(ServerPlayer p, String what, int want) {
+        List<String> use = mmorpg.core.Jobs.weaponTypes();
+        List<String> seen = new ArrayList<>();
+        for (net.minecraft.world.inventory.Slot s : p.containerMenu.slots) {
+            if (s.container == p.getInventory()) continue;
+            mmorpg.core.Weapon w = mmorpg.fabric.RpgCombat.weaponOf(s.getItem());
+            if (w != null) seen.add(w.type());
+        }
+        check("weaponui: " + what + " " + seen, seen.size() == want && use.containsAll(seen));
     }
 
     private static void uiPagesFilm(ServerPlayer p, int step) {

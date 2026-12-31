@@ -172,6 +172,16 @@ public final class RpgQuestTests {
         return n;
     }
 
+    /** 가방에 있는 시험용 무기의 종류 */
+    private static java.util.Set<String> trialTypes(ServerPlayer sp) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (int i = 0; i < Inv.SIZE; i++) {
+            Weapon w = QuestRewards.isTrial(Inv.get(sp, i)) ? RpgCombat.weaponOf(Inv.get(sp, i)) : null;
+            if (w != null) out.add(w.type());
+        }
+        return out;
+    }
+
     private static String status(ServerPlayer sp, String id) {
         return Quests.statusOf(sp, Quests.getQuest(id));
     }
@@ -472,8 +482,24 @@ public final class RpgQuestTests {
             RpgCombat.forceCrit = null;
             Quest.Entry e = Quests.stateOf(sp).get(trial);
             h.assertTrue(e.t != null && e.t.contains("sword") && e.n == 1, "sword tried " + e.t + " dealt " + TestDummies.dealt(target));
-            for (String type : List.of("dagger", "axe", "shield", "bow", "wand")) Quests.onWeaponHit(sp, target, Weapons.weaponFrom(type, 0, "common"));
-            h.assertTrue(status(sp, trial).equals("ready"), "trial ready " + e.t);
+            // 2026-12-31 빌려주는 무기: 방패 자리에 팔라딘의 망치 (사용자 "초반에 무기 체험하는거 아직 방패 들어가 있음 팔라딘 무기인 망치로 수정")
+            h.assertTrue(trialTypes(sp).equals(java.util.Set.of("sword", "dagger", "axe", "hammer", "bow", "wand")), "trial weapon types " + trialTypes(sp));
+            Quests.onWeaponHit(sp, target, Weapons.weaponFrom("shield", 0, "common"));
+            h.assertTrue(e.t.size() == 1, "a shield does not count " + e.t);
+            // 이미 받아 둔 사람: 시험용 방패는 그 자리에서 망치로, 방패로 맞혀 둔 것은 망치로
+            int hammerSlot = -1;
+            for (int i = 0; i < Inv.SIZE; i++) {
+                Weapon w = QuestRewards.isTrial(Inv.get(sp, i)) ? RpgCombat.weaponOf(Inv.get(sp, i)) : null;
+                if (w != null && w.type().equals("hammer")) hammerSlot = i;
+            }
+            Inv.set(sp, hammerSlot, QuestRewards.trialItem("shield"));
+            e.t.add("shield");
+            Quests.questTick(sp);
+            Weapon swapped = RpgCombat.weaponOf(Inv.get(sp, hammerSlot));
+            h.assertTrue(swapped != null && swapped.type().equals("hammer") && trialCount(sp) == 6 && e.t.equals(List.of("sword", "hammer")) && e.n == 2,
+                    "old trial shield → hammer " + swapped + " " + e.t);
+            for (String type : List.of("dagger", "axe", "hammer", "bow", "wand")) Quests.onWeaponHit(sp, target, Weapons.weaponFrom(type, 0, "common"));
+            h.assertTrue(status(sp, trial).equals("ready") && e.t.size() == 6, "trial ready " + e.t);
             // 4. 보고 → 나의 무기 (칼의 길) → 다음 단계 (하늬) 를 바로 받음
             QuestTalk.talkLoop(sp, bran, null);
             advance(h, sp, "완료 보고");

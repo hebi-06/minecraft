@@ -35,6 +35,11 @@ public final class MainQuests {
     public static final String MAIN_PREFIX = "mq_";
     /** 무기의 길 순서 (= 무기 종류 순서) */
     public static final List<String> PATH_ORDER = List.copyOf(R.strings("TYPE_ORDER"));
+    /**
+     * 2026-12-31 서장 「무기 익히기」 에서 빌려주는 무기: 길 여섯의 방패 자리에 망치 (사용자 "초반에 무기 체험하는거 아직 방패 들어가 있음 팔라딘 무기인 망치로 수정" —
+     * 방패를 쓰던 수호기사는 숨김). 칼 · 단검 · 도끼 · 망치 · 활 · 완드
+     */
+    public static final List<String> TRIAL_ORDER = PATH_ORDER.stream().map(t -> t.equals("shield") ? "hammer" : t).toList();
 
     // ------------------------------------------------------------ NPC
 

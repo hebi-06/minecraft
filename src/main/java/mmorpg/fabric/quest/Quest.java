@@ -590,7 +590,7 @@ public final class Quest {
         n.give = new ArrayList<>();
         JsonElement give = q.get("give");
         if (give != null && give.isJsonArray()) {
-            for (JsonElement t : give.getAsJsonArray()) if (isString(t) && MainQuests.PATH_ORDER.contains(t.getAsString())) n.give.add(t.getAsString());
+            for (JsonElement t : give.getAsJsonArray()) if (isString(t) && MainQuests.TRIAL_ORDER.contains(t.getAsString())) n.give.add(t.getAsString());
         }
         JsonObject doneBy = objOf(q.get("doneBy"));
         if (doneBy != null) {

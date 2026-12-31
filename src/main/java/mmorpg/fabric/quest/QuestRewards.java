@@ -352,6 +352,20 @@ public final class QuestRewards {
         }
     }
 
+    /** 2026-12-31 가진 시험용 무기 가운데 from 종류를 그 자리에서 to 종류로 (왼손에 든 것은 가방으로) */
+    static void swapTrial(ServerPlayer sp, String from, String to) {
+        for (int i = 0; i < Inv.SIZE; i++) if (trialOf(Inv.get(sp, i), from)) Inv.set(sp, i, trialItem(to));
+        if (trialOf(sp.getOffhandItem(), from)) {
+            sp.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+            Inv.give(sp, trialItem(to));
+        }
+    }
+
+    private static boolean trialOf(ItemStack it, String type) {
+        Weapon w = isTrial(it) ? RpgCombat.weaponOf(it) : null;
+        return w != null && type.equals(w.type());
+    }
+
     /** 시험용 무기를 모두 돌려받음 (가방 · 왼손). 돌려받은 수 */
     public static int takeBackTrials(ServerPlayer sp) {
         int n = 0;

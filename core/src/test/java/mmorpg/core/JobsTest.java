@@ -181,6 +181,9 @@ public final class JobsTest {
             if (j.rune() != null) check(Runes.ALL_FAMILIES.contains(j.rune()), j.id() + " rune family " + j.rune());
         }
         check(firstWeapons.size() == 11 && firstWeapons.containsAll(Weapons.allTypes()), "every weapon type has a job " + firstWeapons);
+        // 2026-12-31 상점 · 대장장이에 나오는 무기 = 고를 수 있는 직업의 무기 (숨긴 수호기사 · 마검사 · 창술사 · 사신의 방패 · 마검 · 창 · 낫 없음)
+        check(Jobs.weaponTypes().equals(List.of("sword", "dagger", "axe", "bow", "wand", "hammer", "scepter")), "weapon types in use " + Jobs.weaponTypes());
+        for (String id : Jobs.visibleOrder()) check(Jobs.weaponTypes().containsAll(Jobs.job(id).weapons()), id + " finds its weapon in the shop");
         check(Jobs.find("검사").id().equals("swordsman") && Jobs.find("spellblade").name().equals("마검사") && Jobs.find("없음") == null && Jobs.job("") == null, "find");
         check(Jobs.job("spellblade").usesWeapon("sword") && Jobs.job("spellblade").usesWeapon("greatsword") && !Jobs.job("swordsman").usesWeapon("greatsword"), "weapons");
         // 2026-12-05 스탯 역할: 적용 스탯 글 = 마력 (마법) / 힘 (물리)

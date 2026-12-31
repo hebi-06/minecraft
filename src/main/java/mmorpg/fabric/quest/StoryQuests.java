@@ -256,10 +256,10 @@ public final class StoryQuests {
                 .pay(3);
         s("c0").goal(3, "main_2", "try", "", 6)
                 .text("무기 익히기",
-                        "볼바 할멈이 보냈냐? 들판에 나가려면 휘두르는 법부터.||칼, 단검, 도끼, 방패, 활, 완드. 여섯 자루를 빌려주마.|"
+                        "볼바 할멈이 보냈냐? 들판에 나가려면 휘두르는 법부터.||칼, 단검, 도끼, 망치, 활, 완드. 여섯 자루를 빌려주마.|"
                                 + "허수아비는 맞아도 안 운다. 하나씩 들고 실컷 쳐라.",
                         "아직 안 써 본 무기가 있군. 여섯 자루 모두 한 번씩 맞혀 봐라!",
-                        "어떠냐, 손맛이 다 다르지?||활과 완드는 누르면 쏘고, 방패는 들고 웅크리면 앞을 막는다. 기억해 둬라.")
+                        "어떠냐, 손맛이 다 다르지?||활과 완드는 누르면 쏘고, 망치는 맞은 놈 둘레까지 뒤흔든다. 기억해 둬라.")
                 .pay(3).xp(1);
         // 2026-12-24 무기 대신 직업을 고름 (사용자 "초반 스토리 중에 무기 고르는거 있던데 그거부터 직업을 고르게 할거임" — QuestTalk.choosePick)
         s("c0").goal(3, "main_2", "choose", "", 1)
@@ -668,7 +668,7 @@ public final class StoryQuests {
                     Obj b = BOSSES.objOrNull(st.what);
                     J.put(q, "type", "boss", "target", st.what, "targetName", b != null ? b.str("name") : st.what);
                 }
-                case "try" -> J.put(q, "type", "try", "count", MainQuests.PATH_ORDER.size(), "give", new ArrayList<>(MainQuests.PATH_ORDER));
+                case "try" -> J.put(q, "type", "try", "count", MainQuests.TRIAL_ORDER.size(), "give", new ArrayList<>(MainQuests.TRIAL_ORDER));
                 case "choose" -> J.put(q, "type", "choose", "doneBy", new LinkedHashMap<>(CHOSEN));
                 case "runes" -> J.put(q, "type", "runes", "targetName", "룬 " + st.count + "개를 스킬 칸에", "count", st.count);
                 case "job" -> J.put(q, "type", "job", "targetName", "첫 전직", "count", 1);

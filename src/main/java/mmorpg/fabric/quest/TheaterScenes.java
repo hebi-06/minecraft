@@ -310,7 +310,7 @@ public final class TheaterScenes {
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH), 3.4, 0, -2.2, 0.9, 0.9, 0.9);
         st.block(Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP), 3.5, 0, -3.45, 0.95, 0.95, 0.95);
         // 벽에 건 무기 (여기서 만드는 것)
-        String[] rack = {"rpg:axe_gold_l10", "rpg:sword_gold_l10", "rpg:bow_gold_l10", "rpg:shield_gold_l10"};
+        String[] rack = {"rpg:axe_gold_l10", "rpg:sword_gold_l10", "rpg:bow_gold_l10", "rpg:hammer_gold_l10"}; // 2026-12-31 방패 → 망치
         for (int i = 0; i < rack.length; i++) st.item(rack[i], -0.9 + i * 0.75, 2.55, -3.92, 0.75).light(Theater.SET_LIGHT);
         // 모루 (긴 쪽이 카메라와 나란히)
         st.block(Blocks.ANVIL.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST), 0, 0, 0, 1, 1, 1);

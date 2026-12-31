@@ -216,25 +216,27 @@ public final class RpgWeaponsMoreTests {
     @GameTest(environment = ENV, maxTicks = 20)
     public void nobleCraftNeedsOnlyDrops(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        // 2026-12-11 무기 컨셉: 쪽 = 일반 · 희귀 · 고귀 · 영웅 · 초월 · 장비 분해 · 장신구. 고귀 쪽 = 황금 10 · 20렙 (새 무기 넷 — 예전 제작법) · 룬 30렙 · 별철 40렙 (열 종류). 2026-12-31 레바테인 50렙 (열하나) 은 영웅 쪽 셋째
+        // 2026-12-11 무기 컨셉: 쪽 = 일반 · 희귀 · 고귀 · 영웅 · 초월 · 장비 분해 · 장신구. 고귀 쪽 = 황금 10 · 20렙 (새 무기 넷 — 예전 제작법) · 룬 30렙 · 별철 40렙. 2026-12-31 레바테인 50렙은 영웅 쪽 셋째 · 종류는 모두 고를 수 있는 직업의 무기 일곱 (Jobs.weaponTypes — 방패 · 마검 · 창 · 낫 없음)
         List<Smith.Recipe> all = Smith.craftRecipes();
         List<Smith.Group> noble = Smith.craftGroups(all, 2);
-        // 2026-12-24 황금 10 · 20렙은 열 종류 모두 제작 (메인 퀘스트 보상에서 뺌 — 창 · 낫 · 망치 · 홀은 예전 제작법, 나머지 여섯은 새 제작법)
-        h.assertTrue(noble.size() == 4 && noble.get(0).concept().equals("gold") && noble.get(0).level() == 10 && noble.get(0).recipes().size() == 10
-                && noble.get(1).concept().equals("gold") && noble.get(1).level() == 20 && noble.get(1).recipes().size() == 10
-                && noble.get(2).concept().equals("rune") && noble.get(2).recipes().size() == 10
+        // 2026-12-24 황금 10 · 20렙은 모든 종류 제작 (메인 퀘스트 보상에서 뺌 — 망치 · 홀은 예전 제작법, 나머지 다섯은 새 제작법)
+        List<String> use = mmorpg.core.Jobs.weaponTypes();
+        h.assertTrue(use.size() == 7 && all.stream().allMatch(x -> use.contains(x.w().type())), "only weapons of the jobs that can be chosen " + use);
+        h.assertTrue(noble.size() == 4 && noble.get(0).concept().equals("gold") && noble.get(0).level() == 10 && noble.get(0).recipes().size() == 7
+                && noble.get(1).concept().equals("gold") && noble.get(1).level() == 20 && noble.get(1).recipes().size() == 7
+                && noble.get(2).concept().equals("rune") && noble.get(2).recipes().size() == 7
                 && noble.get(2).sameMats() && noble.get(3).concept().equals("starsteel"), "noble page: gold 10 · gold 20 · rune · starsteel (" + noble.size() + " — gold 10 " + (noble.isEmpty() ? 0 : noble.get(0).recipes().size()) + ")");
         List<Smith.Group> hero = Smith.craftGroups(all, 3);
-        // 예전 제작법 여덟 + 예전에 없던 종류 둘씩 (심해 활 · 방패, 세계수 검 · 방패 — WEAPON_CONCEPTS.craft 의 types) = 열 종류 모두, 종류 차례 그대로
-        h.assertTrue(hero.size() == 3 && hero.get(2).concept().equals("laevateinn") && hero.get(2).level() == 50 && hero.get(2).recipes().size() == 11
-                && hero.get(0).recipes().size() == 10 && hero.get(1).recipes().size() == 10 && hero.get(0).recipes().get(0).w().type().equals("sword")
-                && hero.get(0).recipes().get(3).w().type().equals("shield") && hero.get(0).recipes().get(4).w().type().equals("bow")
-                && hero.get(1).recipes().get(0).w().id().equals("rpg:sword_worldtree_l40"), "hero page: abyss 10 · worldtree 10 · laevateinn 11 (old boss recipes + the four missing types) "
+        // 예전 제작법 + 예전에 없던 종류 (심해 활, 세계수 검 — WEAPON_CONCEPTS.craft 의 types) = 일곱 종류 모두, 종류 차례 그대로
+        h.assertTrue(hero.size() == 3 && hero.get(2).concept().equals("laevateinn") && hero.get(2).level() == 50 && hero.get(2).recipes().size() == 7
+                && hero.get(0).recipes().size() == 7 && hero.get(1).recipes().size() == 7
+                && hero.get(0).recipes().stream().map(x -> x.w().type()).toList().equals(use)
+                && hero.get(1).recipes().get(0).w().id().equals("rpg:sword_worldtree_l40"), "hero page: abyss · worldtree · laevateinn in all seven types "
                         + hero.get(0).recipes().size() + " / " + hero.get(1).recipes().size());
         // 일반 쪽 = 주옵션 컨셉 열하나 + 화강암 50 · 55렙 (깡공 — 상점 레벨 밖이라 제작) = 열셋, 컨셉 차례 (화강암이 끝)
         List<Smith.Group> common = Smith.craftGroups(all, 0);
         h.assertTrue(common.size() == 13 && common.get(0).concept().equals("trainee") && common.get(11).concept().equals("granite") && common.get(11).level() == 50
-                && common.get(12).concept().equals("granite") && common.get(12).level() == 55 && common.get(12).recipes().size() == 10 && common.get(12).sameMats()
+                && common.get(12).concept().equals("granite") && common.get(12).level() == 55 && common.get(12).recipes().size() == 7 && common.get(12).sameMats()
                 && Smith.craftGroups(all, 1).size() == 7 && Smith.craftGroups(all, 4).isEmpty(), "common 13 (granite 50 · 55 last) · rare 7 · transcend 0 (mistilteinn: no recipe yet): "
                         + common.size());
         h.assertTrue(Smith.nextCraftPage(all, 0) == 1 && Smith.nextCraftPage(all, 1) == 2 && Smith.nextCraftPage(all, 2) == 3 && Smith.nextCraftPage(all, 3) == 4
@@ -253,46 +255,43 @@ public final class RpgWeaponsMoreTests {
     }
 
     /**
-     * 무기 상점 둘째 쪽 (12단계 보강): 쪽 넘김 칸 → 새 무기 4종 일반 · 희귀 (10렙 — 값 · 칸) → 창 사기 (실버 · 창) → 같은 쪽으로 돌아옴 → 다시 넘기면
-     * 기본 무기 쪽
+     * 무기 상점 (2026-12-31 사용자 "대장간이나 상점에 쓰지 않는 직업들 없애주고"): 고를 수 있는 직업의 무기 일곱이 한 쪽에 (일반 · 희귀 10렙 — 값 · 칸, 쪽 넘김 없음 ·
+     * 방패 · 마검 · 창 · 낫 없음) → 망치 사기 (실버 · 망치) → 상점으로 돌아옴
      */
     @GameTest(environment = ENV, maxTicks = 20)
-    public void shopSellsNewWeapons(GameTestHelper h) {
+    public void shopSellsWeaponsInUse(GameTestHelper h) {
         ServerPlayer sp = player(h);
         mmorpg.fabric.ui.Forms.HEADLESS.add(sp.getUUID());
         try {
             mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, 64);
             mmorpg.fabric.shop.Store.openStore(sp, 10, "weapons");
             mmorpg.fabric.ui.FormNet.ChestPayload c = shopChest(sp);
-            h.assertTrue(c != null && c.title().contains("무기 상점") && !c.title().contains("새 무기"), "shop opens on the basic page");
-            h.assertTrue(c.slots().get(mmorpg.fabric.shop.Shop.PAGE_TAB).name().contains("새 무기"), "page tab " + c.slots().get(mmorpg.fabric.shop.Shop.PAGE_TAB).name());
-            h.assertTrue(mmorpg.fabric.ui.Forms.answer(sp, mmorpg.fabric.shop.Shop.PAGE_TAB, null), "turn the page");
-            c = shopChest(sp);
-            h.assertTrue(c != null && c.title().contains("새 무기"), "new weapons page " + (c == null ? null : c.title()));
-            List<String> types = mmorpg.fabric.shop.Shop.pageTypes(1);
-            h.assertTrue(types.equals(Weapons.moreTypes()), "page 2 types " + types);
+            List<String> types = mmorpg.fabric.shop.Shop.pageTypes(0);
+            h.assertTrue(c != null && c.title().contains("무기 상점") && mmorpg.fabric.shop.Shop.pages() == 1
+                    && types.equals(List.of("sword", "dagger", "axe", "bow", "wand", "hammer", "scepter")), "one shop page with the seven types in use " + types);
+            h.assertTrue(!c.slots().get(mmorpg.fabric.shop.Shop.PAGE_TAB).name().contains("무기 보기"), "no page tab " + c.slots().get(mmorpg.fabric.shop.Shop.PAGE_TAB).name());
             for (int r = 0; r < 2; r++) {
                 for (int i = 0; i < types.size(); i++) {
                     Weapon w = Weapons.current(types.get(i), 10, r == 0 ? "common" : "rare"); // (2026-12-11 상점 = 그 칸의 컨셉 무기)
-                    int slot = mmorpg.fabric.shop.Shop.firstSlot(r, 1) + i;
-                    h.assertTrue(w != null && c.slots().get(slot).num() == (int) Weapons.shopPrice(w) && c.slots().get(slot).kind() == mmorpg.fabric.ui.Slot.PRICE,
+                    int slot = mmorpg.fabric.shop.Shop.firstSlot(r) + i;
+                    h.assertTrue(w != null && slot / 9 == r + 1 && c.slots().get(slot).num() == (int) Weapons.shopPrice(w) && c.slots().get(slot).kind() == mmorpg.fabric.ui.Slot.PRICE,
                             types.get(i) + " row " + r + " slot " + slot + " price " + c.slots().get(slot).num());
                 }
             }
-            Weapon lance = Weapons.current("lance", 10, "common");
-            int price = (int) Weapons.shopPrice(lance);
-            mmorpg.fabric.ui.Forms.answer(sp, mmorpg.fabric.shop.Shop.firstSlot(0, 1), null);
+            for (var slot : c.slots()) {
+                Weapon w = RpgCombat.weaponOf(slot.icon().item());
+                h.assertTrue(w == null || types.contains(w.type()), "a hidden job's weapon in the shop: " + slot.name());
+            }
+            Weapon hammer = Weapons.current("hammer", 10, "common");
+            int price = (int) Weapons.shopPrice(hammer);
+            mmorpg.fabric.ui.Forms.answer(sp, mmorpg.fabric.shop.Shop.firstSlot(0) + types.indexOf("hammer"), null);
             c = shopChest(sp);
             h.assertTrue(c != null && c.title().contains("구매 확인"), "confirm window");
             mmorpg.fabric.ui.Forms.answer(sp, 11, null);
-            h.assertTrue(RpgGearTests.countIn(sp, RpgItems.byId(lance.id())) == 1, "got the lance");
+            h.assertTrue(RpgGearTests.countIn(sp, RpgItems.byId(hammer.id())) == 1, "got the hammer");
             h.assertTrue(mmorpg.fabric.ui.Inv.money(sp) == 64 - price, "paid " + mmorpg.fabric.ui.Inv.money(sp));
             c = shopChest(sp);
-            h.assertTrue(c != null && c.title().contains("새 무기") && c.body().contains("구매 완료"), "back to the new weapons page");
-            mmorpg.fabric.ui.Forms.answer(sp, mmorpg.fabric.shop.Shop.PAGE_TAB, null);
-            c = shopChest(sp);
-            h.assertTrue(c != null && !c.title().contains("새 무기") && c.slots().get(11).num() == (int) Weapons.shopPrice(Weapons.weaponFrom("sword", 10, "common")),
-                    "back to the basic page");
+            h.assertTrue(c != null && c.title().contains("무기 상점") && c.body().contains("구매 완료"), "back to the shop");
             mmorpg.fabric.ui.Forms.answer(sp, -1, null);
             h.assertFalse(mmorpg.fabric.ui.Forms.pending(sp), "closed");
         } finally {

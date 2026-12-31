@@ -134,7 +134,10 @@ public final class ShopUi {
 
         @Override
         public List<String> pages(ServerPlayer sp, Workshop.Session s) {
-            return s.tab.equals(WEAPONS) && Shop.pages() > 1 ? List.of("기본 무기", "새 무기") : List.of();
+            if (!s.tab.equals(WEAPONS) || Shop.pages() < 2) return List.of(); // 2026-12-31 지금 쓰는 무기 일곱은 한 쪽
+            List<String> out = new ArrayList<>();
+            for (int i = 1; i <= Shop.pages(); i++) out.add("무기 " + i);
+            return out;
         }
 
         @Override
@@ -202,7 +205,7 @@ public final class ShopUi {
 
     // ------------------------------------------------------------ 목록
 
-    /** 무기 탭 (쪽 — 0 기본 6종 · 1 새 무기 4종): 판매 등급 (일반 · 희귀) 마다 묶음 */
+    /** 무기 탭 (지금 고를 수 있는 직업의 무기 — Shop.pageTypes): 판매 등급 (일반 · 희귀) 마다 묶음 */
     static List<SmithNet.Entry> weaponEntries(ServerPlayer sp, int level, int page) {
         List<SmithNet.Entry> out = new ArrayList<>();
         long bal = Inv.money(sp);

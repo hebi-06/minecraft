@@ -264,15 +264,20 @@ public final class WeaponConceptsTest {
             if (rc.str("grade").equals("transcend") && !rc.str("type").equals("greatsword")) oldTranscend++;
             if (rc.str("grade").equals("noble")) oldNoble++;
         }
-        // 예전 제작법 (영웅 8 · 초월 8 · 고귀 8) + 예전에 없던 종류를 채운 넷 (심해 활 · 방패, 세계수 검 · 방패 — WEAPON_CONCEPTS.craft 의 types) = 심해 · 세계수는 열 종류 모두
-        // 2026-12-24 황금 10 · 20렙 제작 (예전 메인 퀘스트 보상 — 고귀 제작법이 없던 여섯 종류 × 둘)
-        check(per.getOrDefault("abyss", 0) == oldHero + 2 && per.getOrDefault("worldtree", 0) == oldTranscend + 2 && per.getOrDefault("gold", 0) == oldNoble + 12 && oldHero == 8
+        // 예전 제작법 (영웅 8 · 초월 8 · 고귀 8 — 황금 10 · 20렙) + 예전에 없던 종류를 채운 제작법 (심해 활, 세계수 검, 황금 여섯 종류 …)
+        // 2026-12-31 제작은 고를 수 있는 직업의 무기 일곱만 (Jobs.weaponTypes — 숨긴 직업의 방패 · 마검 · 창 · 낫 은 없음)
+        List<String> use = Jobs.weaponTypes();
+        int n = use.size();
+        check(n == 7 && per.getOrDefault("abyss", 0) == n && per.getOrDefault("worldtree", 0) == n && per.getOrDefault("gold", 0) == n * 2 && oldHero == 8
                 && oldTranscend == 8 && oldNoble == 8, "old recipes make abyss · worldtree · gold " + per);
-        for (String t : WeaponConcepts.types(WeaponConcepts.get("abyss"))) {
+        for (String t : use) {
             check(made.contains("rpg:" + t + "_abyss_l30") && made.contains("rpg:" + t + "_worldtree_l40"), "abyss · worldtree can be crafted as " + t);
         }
+        for (Obj rc : recipes) check(use.contains(rc.str("type")), "no recipe for a hidden job's weapon " + rc.str("type"));
+        check(WeaponConcepts.shownTypes(WeaponConcepts.get("mistilteinn")).equals(use) && WeaponConcepts.types(WeaponConcepts.get("mistilteinn")).size() == 11,
+                "shown types are the ones in use, the items of all types stay");
         for (Obj rc : recipes) check(!rc.has("types") && !rc.has("_types"), "recipe carries no rule-only keys " + rc);
-        check(per.getOrDefault("laevateinn", 0) == 11 && per.getOrDefault("frost", 0) == 10 && per.getOrDefault("starsteel", 0) == 10, "concept recipes cover every type " + per);
+        check(per.getOrDefault("laevateinn", 0) == n && per.getOrDefault("frost", 0) == n && per.getOrDefault("starsteel", 0) == n, "concept recipes cover every type in use " + per);
         for (WeaponConcepts.Concept c : all) {
             // 깡공 가운데 상점 레벨 (0 ~ 40) 의 일반 · 희귀 (철 · 강철 · 푸른 강철) 만 상점 — 별철 (고귀) · 화강암 (50 · 55렙: 상점이 없는 레벨) 은 제작
             boolean shop = c.raw() && !c.key().equals("starsteel") && !c.key().equals("granite");
@@ -283,8 +288,9 @@ public final class WeaponConceptsTest {
         }
         // 2026-12-11 얻을 곳이 없는 컨셉 무기가 없음: 상점 (상점 레벨의 일반 · 희귀 칸) · 제작 · 레벨 올리기로 닿지 않는 것은 예전 무기가 바뀐 것 · 퀘스트 보상뿐
         // (황금 0 · 5 · 15 = 예전 고귀, 레바테인 40 · 45렙 = 예전 초월 — 2026-12-24 황금 10 · 20 은 제작)
+        // 2026-12-31 숨긴 직업의 무기 (방패 · 마검 · 창 · 낫) 는 상점에도 제작에도 없음 — 여기서는 쓰는 종류만 봄
         Set<String> reach = new HashSet<>(made);
-        for (String type : Weapons.allTypes()) {
+        for (String type : use) {
             for (double shopLv : new double[] {0, 5, 10, 15, 20, 30, 40}) {
                 for (String g : List.of("common", "rare")) {
                     Weapon sw = Weapons.isValidWeapon(shopLv, g, type) ? Weapons.current(type, shopLv, g) : null;
@@ -304,7 +310,7 @@ public final class WeaponConceptsTest {
         Set<String> noSource = new java.util.TreeSet<>();
         for (String id : WeaponConcepts.allIds()) {
             WeaponConcepts.Parsed pp = WeaponConcepts.parse(id);
-            if (!reach.contains(id)) noSource.add(pp.concept() + "@" + pp.level());
+            if (use.contains(pp.type()) && !reach.contains(id)) noSource.add(pp.concept() + "@" + pp.level());
         }
         check(noSource.equals(Set.of("gold@0", "gold@5", "gold@15", "laevateinn@40", "laevateinn@45", "mistilteinn@60")),
                 "only converted · quest weapons have no shop / craft / raise source " + noSource);
@@ -313,7 +319,7 @@ public final class WeaponConceptsTest {
                 && WeaponConcepts.craftTarget("lance", "noble", 20).id().equals("rpg:lance_gold_l20"), "old recipe targets");
         check(Crafting.craftUseLines("boss", "laevateinn_shard").equals(List.of("§r§f레바테인 무기 §7영웅 " + SilverScale.mats(10))), "shard use line " + Crafting.craftUseLines("boss", "laevateinn_shard"));
         List<String> wolf = Crafting.craftUseLines("drop", "frost_wolf");
-        check(wolf.contains("§r§f서리 무기 §7희귀 " + SilverScale.mats(12)) && wolf.contains("§r§f늑대뼈 무기 §7일반 " + SilverScale.mats(8)) && wolf.stream().anyMatch(l -> l.contains("세계수")), "frost wolf loot uses " + wolf);
+        check(wolf.contains("§r§f서리 무기 §7희귀 " + SilverScale.mats(12)) && wolf.contains("§r§f늑대뼈 무기 §7일반 " + SilverScale.mats(8)) && wolf.stream().noneMatch(l -> l.contains(" 창 ")), "frost wolf loot uses " + wolf);
         List<String> ink = Crafting.craftUseLines("boss", "kraken_ink");
         check(ink.contains("§r§f심해 단검 §7영웅 " + SilverScale.mats(8)) && ink.stream().noneMatch(l -> l.contains("무기 §7")), "kraken ink uses (per weapon) " + ink);
 

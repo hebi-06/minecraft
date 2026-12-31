@@ -279,7 +279,7 @@ public final class QuestTalk {
             Quest.Entry e = Quests.stateOf(sp).get(q.id);
             List<String> tried = e != null && e.t != null ? e.t : List.of();
             List<String> left = new ArrayList<>();
-            for (String t : MainQuests.PATH_ORDER) if (!tried.contains(t)) left.add(TYPES.obj(t).str("name"));
+            for (String t : MainQuests.TRIAL_ORDER) if (!tried.contains(t)) left.add(TYPES.obj(t).str("name"));
             if (!left.isEmpty()) extra.add("§7남은 무기: §f" + String.join(", ", left));
         }
         if (q.type.equals("boss")) extra.add("§7보스 제단을 눌러 불러냅니다");

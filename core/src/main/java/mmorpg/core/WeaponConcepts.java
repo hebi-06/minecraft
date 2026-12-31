@@ -112,6 +112,11 @@ public final class WeaponConcepts {
         return out;
     }
 
+    /** 2026-12-31 대장장이에 나오는 종류: 이 컨셉의 종류 가운데 지금 고를 수 있는 직업의 무기 ({@link Jobs#weaponTypes}) */
+    public static List<String> shownTypes(Concept c) {
+        return types(c).stream().filter(Jobs.weaponTypes()::contains).toList();
+    }
+
     public static boolean hasType(Concept c, String type) {
         return types(c).contains(type);
     }

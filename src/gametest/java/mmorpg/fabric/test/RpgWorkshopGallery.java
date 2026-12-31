@@ -48,7 +48,7 @@ import org.slf4j.LoggerFactory;
  * <ul>
  *   <li>룬술사 NPC (바로 동쪽에 마법 부여대) 우클릭 → 새 창 (룬 공방 패널) · 하나뿐인 룬 갈기 (두 번 누름 — 경고) → 동작 (기운 세 번 · 깨짐) · 결과,
  *       돌파 탭 (두 룬이 부딪혀 합침) · 뽑기권 탭 (5장 고르기 · 조각이 모여 뽑기권), 창을 닫고 세상에서 본 룬 다루기 (떠오르는 룬 · 마법진)</li>
- *   <li>상인 NPC 우클릭 → 새 창 (가게 패널 — 계산대 뒤 상인) · 쪽 (새 무기) · 무기 사기 (계산대에 올림 · 건넴) · 갑옷 (부위 · 한 벌) · 전리품 팔기
+ *   <li>상인 NPC 우클릭 → 새 창 (가게 패널 — 계산대 뒤 상인) · 무기 사기 (계산대에 올림 · 건넴) · 갑옷 (부위 · 한 벌) · 전리품 팔기
  *       (10개 · 은화를 셈) · 모두 팔기, 세상에서 본 건넴 (물건이 사는 사람 쪽으로)</li>
  * </ul>
  */
@@ -284,12 +284,9 @@ public final class RpgWorkshopGallery implements FabricClientGameTest {
         away(ctx);
         ctx.waitTicks(10);
         shot(ctx, "sw_open");
-        if (!Weapons.moreTypes().isEmpty()) {
-            click(ctx, conn, s -> s.pageCenter(true));
-            away(ctx);
-            shot(ctx, "sw_page2");
-            click(ctx, conn, s -> s.pageCenter(false));
-        }
+        // 2026-12-31 고를 수 있는 직업의 무기 일곱 × 일반 · 희귀 (한 목록 — 예전 「새 무기」 쪽은 없음)
+        int rows = ctx.computeOnClient(mc -> ClientSmith.lastView().pages().isEmpty() ? ClientSmith.lastView().entries().size() : -1);
+        check(rows == 14, "seven weapon types × two grades in one list (" + rows + ")");
         // 2026-12-11 무기 컨셉: 상점은 그 칸의 컨셉 무기 (Weapons.current — 희귀 10렙 칼 = 푸른 강철 검) 를 팜
         String sword = "w:" + Weapons.current("sword", 10, "rare").id();
         row(ctx, conn, sword);

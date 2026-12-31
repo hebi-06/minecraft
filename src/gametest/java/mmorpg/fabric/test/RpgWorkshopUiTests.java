@@ -210,7 +210,7 @@ public final class RpgWorkshopUiTests {
 
     // ------------------------------------------------------------ 상인
 
-    /** 무기: 상인 창 (탭 셋 · 쪽) · 10렙 일반 칼 사기 (shop_hand — 실버는 끝에) · 새 무기 쪽 */
+    /** 무기: 상인 창 (탭 셋 · 쪽 없음) · 10렙 일반 칼 사기 (shop_hand — 실버는 끝에) · 2026-12-31 고를 수 있는 직업의 무기 일곱이 한 목록에 */
     @GameTest(maxTicks = 60)
     public void shopBuyWeapon(GameTestHelper h) {
         ServerPlayer sp = forced(h);
@@ -222,8 +222,9 @@ public final class RpgWorkshopUiTests {
         h.assertTrue(v != null && v.kind().equals("shop") && v.role().equals("상인") && v.tabs().equals(List.of(ShopUi.WEAPONS, ShopUi.ARMOR, ShopUi.SELL))
                 && v.tab().equals(ShopUi.WEAPONS), "shop window " + v);
         h.assertTrue(Forms.last(sp) == null, "no chest window");
-        boolean more = !Weapons.moreTypes().isEmpty();
-        h.assertTrue(more ? v.pages().size() == 2 : v.pages().isEmpty(), "pages " + v.pages());
+        h.assertTrue(v.pages().isEmpty() && v.entries().size() == mmorpg.core.Jobs.weaponTypes().size() * 2, "one list: seven types × two grades " + v.pages() + " " + v.entries().size());
+        for (String t : List.of("hammer", "scepter")) h.assertTrue(entry(v, "w:" + Weapons.current(t, 10, "common").id()) != null, t + " in the same list");
+        for (String t : List.of("shield", "lance", "scythe")) h.assertTrue(entry(v, "w:" + Weapons.current(t, 10, "common").id()) == null, t + " is not sold");
         SmithNet.Entry e = entry(v, "w:" + w.id());
         h.assertTrue(e != null && e.can() && e.costs().size() == 1 && e.costs().get(0).need() == price && e.costs().get(0).have() == price + 7 && !e.group().isEmpty(),
                 "sword row " + e);
@@ -238,13 +239,6 @@ public final class RpgWorkshopUiTests {
             h.assertTrue(r.kind().equals("done") && r.title().contains("구매"), "result " + r);
             SmithNet.Entry again = entry(lastView(sp), "w:" + w.id());
             h.assertTrue(again != null && !again.can() && again.state() == 1 && again.note().contains("더 필요"), "now short " + again);
-            if (more) {
-                Workshop.action(sp, "page", "", 1, 0);
-                SmithNet.ViewPayload v2 = lastView(sp);
-                String t = Weapons.moreTypes().get(0);
-                boolean found = v2.page() == 1 && v2.entries().stream().anyMatch(x -> x.key().equals("w:" + Weapons.current(t, 10, "common").id()));
-                h.assertTrue(found, "new weapons page");
-            }
             finish(h, sp);
         });
     }

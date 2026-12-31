@@ -50,7 +50,7 @@ import org.slf4j.LoggerFactory;
  *   <li>가방 아이콘 · 설명 (궁니르 · 에이르의 홀) — wm_inventory · wm_tooltip_&lt;종류&gt;</li>
  *   <li>기본 공격 (고귀 20렙 — 창 찌르기 · 낫 넓게 베기 · 망치 내려찍기 · 홀 성스러운 일격, 옆 과녁에 번진 숫자) — wm_basic_&lt;종류&gt;[_3p]_t3 · t6</li>
  *   <li>정령왕 강림 (스킬 칸 1번의 키) — wm_king_&lt;틱&gt;[_3p]</li>
- *   <li>대장장이 제작 창 (고귀 · 영웅 · 초월 쪽) — wm_craft_&lt;등급&gt;, 무기 상점 (기본 쪽 → 새 무기 쪽) — wm_shop_page1 · 2</li>
+ *   <li>대장장이 제작 창 (고귀 · 영웅 · 초월 쪽) — wm_craft_&lt;등급&gt;, 무기 상점 (무기 일곱 · 망치 설명) — wm_shop · wm_shop_tooltip</li>
  * </ol>
  * 정령왕 강림이 써졌는지 · 들어간 피해를 로그 (weapons12-gallery) 로, 써지지 않았거나 피해가 0 이면 마지막에 실패. (무기 스킬 사진은 2026-11-16 무기 스킬과 함께 지움)
  */
@@ -436,7 +436,7 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
         server.runOnServer(s -> Forms.answer(player(s), 9, null));
         ctx.waitTicks(10);
         ctx.takeScreenshot("wm_craft_confirm");
-        // 영웅 쪽의 레바테인 (셋째 칸 — 종류 열하나 · 아랫글에 주옵션 · 부옵션). 초월 쪽은 자물쇠 칸뿐 (미스틸테인 — 재료 미정)
+        // 영웅 쪽의 레바테인 (셋째 칸 — 종류 일곱 · 아랫글에 주옵션 · 부옵션). 초월 쪽은 자물쇠 칸뿐 (미스틸테인 — 재료 미정)
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
             Forms.close(sp);
@@ -451,36 +451,31 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
         ctx.waitTicks(5);
     }
 
-    // ------------------------------------------------------------ 무기 상점 (기본 쪽 → 새 무기 쪽)
+    // ------------------------------------------------------------ 무기 상점 (2026-12-31 고를 수 있는 직업의 무기 일곱 — 한 쪽)
 
     private void shop(ClientGameTestContext ctx, TestServerContext server) {
         server.runCommand("give @a minecraft:emerald 64");
-        mmorpg.fabric.shop.ShopUi.legacy = true; // 0.45.0: 예전 상자 창의 새 무기 쪽을 찍음
+        mmorpg.fabric.shop.ShopUi.legacy = true; // 0.45.0: 예전 상자 창 (모드 없는 사람이 보는 창과 같은 칸)
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
             Forms.close(sp);
             mmorpg.fabric.shop.Store.openStore(sp, 20, "weapons");
         });
-        if (!waitShop(ctx, false)) failures.add("shop did not open");
-        ctx.takeScreenshot("wm_shop_page1");
-        // 쪽 넘김 칸을 실제 마우스로 누름 (윗줄 왼쪽 셋째 칸)
-        clickSlot(ctx, mmorpg.fabric.shop.Shop.PAGE_TAB);
-        if (!waitShop(ctx, true)) failures.add("shop page 2 not shown");
-        ctx.takeScreenshot("wm_shop_page2");
-        // 새 무기 칸 하나 (희귀 전투 망치) 에 마우스를 올려 설명
-        hoverSlot(ctx, mmorpg.fabric.shop.Shop.firstSlot(1, 1) + 2);
-        ctx.takeScreenshot("wm_shop_page2_tooltip");
+        if (!waitShop(ctx)) failures.add("shop did not open");
+        ctx.takeScreenshot("wm_shop");
+        // 희귀 망치 칸에 마우스를 올려 설명
+        hoverSlot(ctx, mmorpg.fabric.shop.Shop.firstSlot(1) + mmorpg.fabric.shop.Shop.pageTypes(0).indexOf("hammer"));
+        ctx.takeScreenshot("wm_shop_tooltip");
         mmorpg.fabric.shop.ShopUi.legacy = false;
         server.runOnServer(s -> Forms.close(player(s)));
         ctx.setScreen(() -> null);
         ctx.waitTicks(5);
     }
 
-    /** 무기 상점 창 (newPage = 새 무기 쪽) 이 열릴 때까지 */
-    private static boolean waitShop(ClientGameTestContext ctx, boolean newPage) {
+    /** 무기 상점 창이 열릴 때까지 */
+    private static boolean waitShop(ClientGameTestContext ctx) {
         try {
-            ctx.waitFor(mc -> mc.gui.screen() instanceof mmorpg.fabric.client.form.ChestFormScreen c && c.form().title().contains("무기 상점")
-                    && c.form().title().contains("새 무기") == newPage, 100);
+            ctx.waitFor(mc -> mc.gui.screen() instanceof mmorpg.fabric.client.form.ChestFormScreen c && c.form().title().contains("무기 상점"), 100);
             ctx.waitTicks(3);
             return true;
         } catch (AssertionError | RuntimeException e) {
@@ -488,17 +483,7 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
         }
     }
 
-    /** 상자 창의 칸을 실제 마우스로 누름 (칸 자리는 ChestFormScreen.slotCenter — 창 픽셀로 바꿈) */
-    private static void clickSlot(ClientGameTestContext ctx, int slot) {
-        if (slot < 0) return;
-        double[] p = slotPixel(ctx, slot);
-        if (p == null) return;
-        ctx.getInput().setCursorPos(p[0], p[1]);
-        ctx.waitTicks(2);
-        ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
-        ctx.waitTicks(3);
-    }
-
+    /** 상자 창의 칸에 실제 마우스를 올림 (칸 자리는 ChestFormScreen.slotCenter — 창 픽셀로 바꿈) */
     private static void hoverSlot(ClientGameTestContext ctx, int slot) {
         double[] p = slotPixel(ctx, slot);
         if (p == null) return;

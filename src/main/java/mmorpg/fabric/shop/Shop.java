@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import mmorpg.core.Grade;
+import mmorpg.core.Jobs;
 import mmorpg.core.Js;
 import mmorpg.core.Obj;
 import mmorpg.core.Rules;
@@ -27,9 +28,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 무기 상점 (shop.js, 상자 모양 9 × 3 — 구매에 스탯 · 레벨 제한 없음): 윗줄 가운데 보유 실버 (0.21.0 — 예전 에메랄드), 둘째 줄 첫 판매 등급 (일반) 6종, 셋째 줄 둘째 판매 등급 (희귀) 6종.
+ * 무기 상점 (shop.js, 상자 모양 9 × 3 — 구매에 스탯 · 레벨 제한 없음): 윗줄 가운데 보유 실버 (0.21.0 — 예전 에메랄드), 둘째 줄 첫 판매 등급 (일반), 셋째 줄 둘째 판매 등급 (희귀).
  * 칸을 누르면 구매 확인 창. 윗줄 오른쪽 셋째 칸 = 전리품 팔기 (갑옷 상점에도 같은 자리), 오른쪽 끝 = 갑옷 상점.
- * 12단계: 윗줄 왼쪽 셋째 칸 (PAGE_TAB) = 쪽 넘김 — 둘째 쪽은 새 무기 4종 (창 · 낫 · 전투 망치 · 성스러운 홀) 의 일반 · 희귀 (한 줄 9칸에 10종이 다 들어가지 않음).
+ * 2026-12-31 (사용자 "대장간이나 상점에 쓰지 않는 직업들 없애주고"): 지금 고를 수 있는 직업의 무기만 (core Jobs.weaponTypes — 칼 · 단검 · 도끼 · 활 · 완드 · 망치 · 홀 일곱이
+ * 한 줄에 다 들어감 → 예전 「새 무기」 쪽은 없어짐). 숨긴 직업이 돌아와 일곱이 넘으면 윗줄 왼쪽 셋째 칸 (PAGE_TAB) 이 다시 쪽을 넘김.
  * 흐름 (애드온 async 고리) 은 받을 일 (콜백) 로: 다음 창을 열거나 next.accept(다음 창 이름 · null = 끝).
  */
 public final class Shop {
@@ -44,8 +46,10 @@ public final class Shop {
     /** 전리품 팔기 창으로 (무기 · 갑옷 상점 같은 자리) */
     public static final int SELL_TAB = 6;
     static final int ARMOR_TAB = 8;
-    /** 쪽 넘김 (12단계 — 기본 무기 6종 ↔ 새 무기 4종) */
+    /** 쪽 넘김 (무기 종류가 한 줄 — PER_PAGE — 를 넘을 때만) */
     public static final int PAGE_TAB = 2;
+    /** 한 쪽의 무기 종류 수 (등급 그림 · 빈 칸 다음의 일곱 칸) */
+    public static final int PER_PAGE = 7;
     private static final int[][] ROWS = {{9, 11}, {18, 20}};
 
     // ------------------------------------------------------------ 공통
@@ -80,19 +84,21 @@ public final class Shop {
         return it == null ? ItemStack.EMPTY : new ItemStack(it);
     }
 
-    /** 쪽의 무기 종류: 0 = 기본 6종 (TYPE_ORDER), 1 = 12단계 새 무기 4종 (TYPE_ORDER_MORE — 없으면 쪽 넘김도 없음) */
+    /** 쪽의 무기 종류: 지금 고를 수 있는 직업의 무기 (Jobs.weaponTypes) 를 PER_PAGE 씩 */
     public static List<String> pageTypes(int page) {
-        return page == 1 ? Weapons.moreTypes() : R.strings("TYPE_ORDER");
+        List<String> all = Jobs.weaponTypes();
+        int from = Math.min(all.size(), Math.max(0, page) * PER_PAGE);
+        return all.subList(from, Math.min(all.size(), from + PER_PAGE));
     }
 
-    /** 쪽 수 (새 무기가 없으면 1) */
-    static int pages() {
-        return Weapons.moreTypes().isEmpty() ? 1 : 2;
+    /** 쪽 수 */
+    public static int pages() {
+        return Math.max(1, (Jobs.weaponTypes().size() + PER_PAGE - 1) / PER_PAGE);
     }
 
-    /** 줄 r 의 첫 무기 칸 — 둘째 쪽 (4종) 은 가운데로 한 칸 */
-    public static int firstSlot(int r, int page) {
-        return ROWS[r][1] + (page == 1 ? 1 : 0);
+    /** 줄 r 의 첫 무기 칸 */
+    public static int firstSlot(int r) {
+        return ROWS[r][1];
     }
 
     private static List<List<Weapon>> levelWeapons(int level, int page) {
@@ -108,16 +114,14 @@ public final class Shop {
         return out;
     }
 
-    /** 쪽 넘김 칸: 다른 쪽의 첫 무기 그림 · 종류 이름 */
+    /** 쪽 넘김 칸: 다음 쪽의 첫 무기 그림 · 종류 이름 */
     private static Slot pageTabSlot(int level, int page) {
-        int other = 1 - page;
-        List<String> types = pageTypes(other);
+        List<String> types = pageTypes((page + 1) % pages());
         List<String> names = new ArrayList<>();
         for (String t : types) names.add(R.obj("TYPES").obj(t).str("name"));
         Weapon sample = types.isEmpty() ? null : Weapons.current(types.get(0), level, "common");
         ItemStack icon = sample != null ? weaponItem(sample) : mmorpg.fabric.ui.UiIcons.of("sword_emblem");
-        String title = other == 1 ? "§e새 무기 보기 §7→" : "§e← 기본 무기 보기";
-        return Slot.of(icon, title).lore("§7" + String.join(" · ", names), "§8일반 · 희귀 " + level + "렙");
+        return Slot.of(icon, "§e다른 무기 보기 §7→").lore("§7" + String.join(" · ", names), "§8일반 · 희귀 " + level + "렙");
     }
 
     // ------------------------------------------------------------ 무기 상점
@@ -125,7 +129,7 @@ public final class Shop {
     private record Built(ChestForm form, Map<Integer, Weapon> bySlot) {}
 
     private static Built buildShop(ServerPlayer sp, int level, String message, int page) {
-        ChestForm form = new ChestForm("무기 상점 §8· §7" + level + "렙" + (page == 1 ? " §8· §7새 무기" : ""));
+        ChestForm form = new ChestForm("무기 상점 §8· §7" + level + "렙" + (pages() > 1 ? " §8· §7" + (page + 1) + "쪽" : ""));
         form.set(BALANCE_SLOT, balanceSlot(sp));
         Map<Integer, Weapon> bySlot = new HashMap<>();
         List<List<Weapon>> rows = levelWeapons(level, page);
@@ -140,8 +144,8 @@ public final class Shop {
                 int price = (int) Weapons.shopPrice(w);
                 List<String> lore = new ArrayList<>(Weapons.weaponTip(w));
                 lore.add("§r§a가격: " + price + " " + Inv.CURRENCY_NAME);
-                form.set(firstSlot(r, page) + i, Slot.of(weaponItem(w), w.name()).price(price).lore(lore));
-                bySlot.put(firstSlot(r, page) + i, w);
+                form.set(firstSlot(r) + i, Slot.of(weaponItem(w), w.name()).price(price).lore(lore));
+                bySlot.put(firstSlot(r) + i, w);
             }
         }
         form.set(ARMOR_TAB, Slot.of(mmorpg.fabric.ui.UiIcons.of("armor_emblem"), "§b갑옷 상점으로").lore("§7힘·민첩·체력·힘+체력·마력 갑옷"));
@@ -149,7 +153,7 @@ public final class Shop {
         if (pages() > 1) form.set(PAGE_TAB, pageTabSlot(level, page));
         form.fillEmpty();
         List<String> lines = new ArrayList<>(List.of("§8칸을 누르면 구매 창이 열립니다. 칸의 초록 숫자는 가격입니다.§r"));
-        if (pages() > 1) lines.add(page == 0 ? "§8윗줄 왼쪽 무기 칸: 새 무기 (창 · 낫 · 전투 망치 · 성스러운 홀)§r" : "§8윗줄 왼쪽 무기 칸: 기본 무기 (칼 · 단검 · 도끼 · 방패 · 활 · 완드)§r");
+        if (pages() > 1) lines.add("§8윗줄 왼쪽 무기 칸: 다른 무기§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));
         return new Built(form, bySlot);
@@ -228,7 +232,7 @@ public final class Shop {
             else if (sel == SELL_TAB) next.accept("sell");
             else if (sel == PAGE_TAB && pages() > 1) {
                 SkillFx.playFor(sp, "item.book.page_turn", 1, 0.8);
-                shopStep(sp, level, "", guard + 1, next, 1 - page);
+                shopStep(sp, level, "", guard + 1, next, (page + 1) % pages());
             } else {
                 Weapon w = b.bySlot().get(sel);
                 if (w == null) shopStep(sp, level, "", guard + 1, next, page);

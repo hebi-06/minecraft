@@ -863,7 +863,7 @@ public final class SmithUi {
             if (!s.where().isEmpty()) lines.add("§8" + s.where());
             if (!s.concept().desc().isEmpty()) lines.add("§8" + s.concept().desc());
             out.add(new SmithNet.Entry("soon:" + s.concept().key(), Shop.weaponItem(w), "§r" + w.grade().color() + s.concept().name() + " 무기", "", 1, "",
-                    w.grade().name() + " " + s.level() + "렙 §8· §7종류 " + mmorpg.core.WeaponConcepts.types(s.concept()).size() + "가지", "", "", List.copyOf(lines), -1, List.of(),
+                    w.grade().name() + " " + s.level() + "렙 §8· §7종류 " + mmorpg.core.WeaponConcepts.shownTypes(s.concept()).size() + "가지", "", "", List.copyOf(lines), -1, List.of(),
                     "§7아직 만들 수 없음", -1, "만들기", false, "§c재료가 아직 알려지지 않음", List.of()));
         }
         return out;

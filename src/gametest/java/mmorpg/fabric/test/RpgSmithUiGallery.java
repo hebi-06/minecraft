@@ -219,14 +219,14 @@ public final class RpgSmithUiGallery implements FabricClientGameTest {
             click(ctx, conn, s -> s.pageCenter(true));
             int now = ctx.computeOnClient(mc -> ClientSmith.lastView().page());
             if (now == 0) {
-                // 일반 쪽: 컨셉 줄 · 종류 버튼 두 줄 (열 종류)
+                // 일반 쪽: 컨셉 줄 · 종류 버튼 (고를 수 있는 직업의 무기 일곱)
                 away(ctx);
                 shot(ctx, "sm_craft_weapons");
                 int shown = ctx.computeOnClient(mc -> ClientSmith.lastView().entries().isEmpty() ? 0 : ClientSmith.lastView().entries().get(0).variants().size());
-                check(shown == 10, "all ten weapon types reach the client (" + shown + ")");
+                check(shown == 7, "all seven weapon types reach the client (" + shown + ")");
             }
             if (now == 3) {
-                // 영웅 쪽의 레바테인 (2026-12-31 초월에서 내려옴 — 종류 열하나 · 주옵션 · 부옵션 · 재료 여섯)
+                // 영웅 쪽의 레바테인 (2026-12-31 초월에서 내려옴 — 종류 일곱 · 주옵션 · 부옵션 · 재료 여섯)
                 String laeKey = ctx.computeOnClient(mc -> {
                     for (mmorpg.fabric.smith.SmithNet.Entry e : ClientSmith.lastView().entries()) if (e.name().contains("레바테인")) return e.key();
                     return "";
@@ -239,7 +239,7 @@ public final class RpgSmithUiGallery implements FabricClientGameTest {
                     for (mmorpg.fabric.smith.SmithNet.Entry e : ClientSmith.lastView().entries()) if (e.key().equals(laeKey)) return e.variants().size();
                     return 0;
                 });
-                check(shown == 11, "all eleven laevateinn types reach the client (" + shown + ")");
+                check(shown == 7, "all seven laevateinn types reach the client (" + shown + ")");
             }
             if (now == salvagePage - 1) {
                 // 초월 쪽: 재료가 아직 정해지지 않은 미스틸테인 자물쇠 줄 하나 (누를 수 없음)

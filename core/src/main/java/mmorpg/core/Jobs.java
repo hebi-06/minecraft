@@ -203,6 +203,25 @@ public final class Jobs {
         return advancedOf(baseId).stream().filter(a -> !hidden(a.id())).toList();
     }
 
+    private static List<String> weaponTypes;
+
+    /**
+     * 2026-12-31 지금 고를 수 있는 직업 (숨긴 직업 빼고 — 1차와 그 2차) 이 쓰는 무기 종류, 종류 차례 (칼 · 단검 · 도끼 · 활 · 완드 · 망치 · 홀). 사용자 "대장간이나 상점에
+     * 쓰지 않는 직업들 없애주고": 무기 상점 · 대장장이 제작은 이 종류만 (숨긴 수호기사 · 마검사 · 창술사 · 사신의 방패 · 마검 · 창 · 낫 은 없음). 아이템 · 규칙은 그대로 —
+     * jobs.json 의 hidden 에서 빼면 그 직업의 무기도 저절로 돌아옴
+     */
+    public static List<String> weaponTypes() {
+        if (weaponTypes == null) {
+            List<String> used = new ArrayList<>();
+            for (String id : visibleOrder()) {
+                used.addAll(job(id).weapons());
+                for (Job a : visibleAdvancedOf(id)) used.addAll(a.weapons());
+            }
+            weaponTypes = Weapons.allTypes().stream().filter(used::contains).toList();
+        }
+        return weaponTypes;
+    }
+
     /** 모든 직업 (순서대로) */
     public static List<Job> all() {
         return List.copyOf(DATA.jobs().values());
