@@ -456,7 +456,7 @@ public final class Smith {
     public static final List<CraftPage> CRAFT_PAGES = craftPages();
 
     private static List<CraftPage> craftPages() {
-        // 2026-12-11 무기 컨셉: 등급마다 한 쪽 (일반 · 희귀 = 섬 몬스터 전리품의 주옵션 컨셉, 고귀 = 황금 · 룬 · 별철, 레바테인, 영웅 = 심해 · 세계수, 초월 = 미스틸테인 — 재료 미정 (soon))
+        // 2026-12-11 무기 컨셉: 등급마다 한 쪽 (일반 · 희귀 = 섬 몬스터 전리품의 주옵션 컨셉, 고귀 = 황금 · 룬 · 별철, 영웅 = 심해 · 세계수 · 레바테인, 초월 = 미스틸테인 — 재료 미정 (soon))
         List<CraftPage> out = new ArrayList<>(List.of(new CraftPage("common", "일반"), new CraftPage("rare", "희귀"), new CraftPage("noble", "고귀"),
                 new CraftPage("hero", "영웅"), new CraftPage("transcend", "초월")));
         if (Salvage.enabled()) out.add(new CraftPage(SALVAGE_PAGE, Salvage.pageLabel()));
@@ -513,7 +513,7 @@ public final class Smith {
         return type == null ? null : Weapons.conceptWeapon(type, s.concept().key(), s.level());
     }
 
-    /** 보스 재료가 드는 제작법인지 (2026-12-30 — 등급이 아니라 재료로: 레바테인은 고귀지만 수르트 재료) */
+    /** 보스 재료가 드는 제작법인지 (2026-12-30 — 등급이 아니라 재료로) */
     static boolean bossRecipe(Recipe e) {
         for (Mat m : e.mats()) if (m.kind().equals("boss")) return true;
         return false;
@@ -722,7 +722,7 @@ public final class Smith {
         CraftPage p = page >= 0 && page < CRAFT_PAGES.size() ? CRAFT_PAGES.get(page) : CRAFT_PAGES.get(0);
         CraftPage other = CRAFT_PAGES.get(nextPage >= 0 && nextPage < CRAFT_PAGES.size() ? nextPage : 0);
         boolean boss = bossPage(page);
-        // 2026-12-30 고귀 쪽의 레바테인은 보스 재료도 듦 (등급으로는 보스 쪽이 아님)
+        // 2026-12-30 보스 재료가 드는 컨셉이 섞인 쪽 (등급으로는 보스 쪽이 아님 — 지금은 없음)
         boolean someBoss = !boss && groups.stream().anyMatch(g -> g.recipes().stream().anyMatch(Smith::bossRecipe));
         String otherText = other.label() + (gearPage(nextPage) ? " 보기" : " 무기 보기");
         ChestForm form = new ChestForm("대장장이 §8· §7무기 제작 §8· §7" + p.label());

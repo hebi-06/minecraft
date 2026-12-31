@@ -282,11 +282,11 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
         int inv = 15 + 3 - 9; // 홀 영웅 40 = 18번째 (0부터) → 가방 칸 9
         hover(ctx, sc -> new int[] {(sc.width - 176) / 2 + 8 + 18 * (inv % 9) + 8, (sc.height - 166) / 2 + 84 + 18 * (inv / 9) + 8});
         ctx.takeScreenshot("wm_tooltip_scepter");
-        // 2026-12-11 무기 컨셉의 설명 (가방 마지막 줄 — 주옵션 · 부옵션 · 특수 능력 / 깡공): 레바테인 검 (고귀 40 — 부옵션 둘) · 서리 검 (희귀 30 — 하나) · 강철 검 (일반 40 — 깡공)
+        // 2026-12-11 무기 컨셉의 설명 (가방 마지막 줄 — 주옵션 · 부옵션 · 특수 능력 / 깡공): 레바테인 검 (영웅 40 — 부옵션 셋) · 서리 검 (희귀 30 — 하나) · 강철 검 (일반 40 — 깡공)
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
             net.minecraft.world.item.ItemStack lae = new net.minecraft.world.item.ItemStack(mmorpg.fabric.RpgItems.byId("rpg:sword_laevateinn_l40"));
-            mmorpg.fabric.gear.WeaponData.set(lae, List.of(new mmorpg.core.ArmorGear.Sub("crit", 0.8), new mmorpg.core.ArmorGear.Sub("critDmg", 2.6)));
+            mmorpg.fabric.gear.WeaponData.set(lae, List.of(new mmorpg.core.ArmorGear.Sub("crit", 4.8), new mmorpg.core.ArmorGear.Sub("critDmg", 2.6), new mmorpg.core.ArmorGear.Sub("boss", 1.2)));
             net.minecraft.world.item.ItemStack frost = new net.minecraft.world.item.ItemStack(mmorpg.fabric.RpgItems.byId("rpg:sword_frost_l30"));
             mmorpg.fabric.gear.WeaponData.set(frost, List.of(new mmorpg.core.ArmorGear.Sub("rune", 1.4)));
             net.minecraft.world.item.ItemStack steel = new net.minecraft.world.item.ItemStack(mmorpg.fabric.RpgItems.byId("rpg:sword_steel_l40"));
@@ -436,14 +436,14 @@ public final class RpgWeaponsMoreGallery implements FabricClientGameTest {
         server.runOnServer(s -> Forms.answer(player(s), 9, null));
         ctx.waitTicks(10);
         ctx.takeScreenshot("wm_craft_confirm");
-        // 고귀 쪽의 레바테인 (다섯째 칸 — 종류 열하나 · 아랫글에 주옵션 · 부옵션). 초월 쪽은 자물쇠 칸뿐 (미스틸테인 — 재료 미정)
+        // 영웅 쪽의 레바테인 (셋째 칸 — 종류 열하나 · 아랫글에 주옵션 · 부옵션). 초월 쪽은 자물쇠 칸뿐 (미스틸테인 — 재료 미정)
         server.runOnServer(s -> {
             ServerPlayer sp = player(s);
             Forms.close(sp);
-            Smith.openCraftPage(sp, 2);
+            Smith.openCraftPage(sp, 3);
         });
         ctx.waitTicks(8);
-        server.runOnServer(s -> Forms.answer(player(s), 13, null));
+        server.runOnServer(s -> Forms.answer(player(s), 11, null));
         ctx.waitTicks(10);
         ctx.takeScreenshot("wm_craft_types_laevateinn");
         server.runOnServer(s -> Forms.close(player(s)));

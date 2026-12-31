@@ -1330,7 +1330,7 @@ final class VanillaProbe {
             case 4817 -> {
                 List<ItemStack> swords = laevateinn(p);
                 check("gear box: a click gives a rolled laevateinn sword · the box stays open", swords.size() == gearSwords + 1
-                        && mmorpg.fabric.gear.WeaponData.subs(swords.get(swords.size() - 1)).size() == 2 && mmorpg.fabric.ui.Forms.pending(p)); // 2026-12-30 고귀 — 부옵션 둘
+                        && mmorpg.fabric.gear.WeaponData.subs(swords.get(swords.size() - 1)).size() == 3 && mmorpg.fabric.ui.Forms.pending(p)); // 2026-12-31 영웅 — 부옵션 셋
                 say(p, "slot " + mmorpg.fabric.gear.GearAdmin.BACK); // 컨셉 → 무기
                 next(p, 4818, 12);
             }

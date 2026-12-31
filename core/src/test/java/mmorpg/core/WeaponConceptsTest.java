@@ -12,7 +12,7 @@ import java.util.Set;
  * 2026-12-11 무기 컨셉 (rules_more.json WEAPON_CONCEPTS — {@link WeaponConcepts} · {@link Weapons} 의 컨셉 무기). JUnit 없이 main (check-core.sh).
  * 하나라도 틀리면 종료 코드 1.
  * <ul>
- * <li>컨셉 29 = 일반 14 · 희귀 8 · 고귀 4 (2026-12-30 레바테인이 초월에서 내려옴) · 영웅 2 · 초월 1 (미스틸테인) (사용자), 이름 · 키 겹침 없음, 깡공 (주옵션 없음) 다섯</li>
+ * <li>컨셉 29 = 일반 14 · 희귀 8 · 고귀 3 · 영웅 3 (2026-12-31 레바테인이 초월에서 내려옴) · 초월 1 (미스틸테인) (사용자), 이름 · 키 겹침 없음, 깡공 (주옵션 없음) 다섯</li>
  * <li>아이템 ID 가 읽힘 · 종류 (마검은 레바테인 · 미스틸테인만) · 레벨 단계 · 이름 ("서리 검") · 예전 ID 와 겹치지 않음</li>
  * <li>기본 공격력 = 같은 종류 · 레벨 · 등급의 예전 조합과 같음 (깡공은 × 1.08), 치명타 배율 · 방패 값 · 평타 모양 그대로</li>
  * <li>주옵션: 스탯이 갑옷 스탯 표에 있음 · power 는 종류에 따라 공격력 % / 마력 % · 값이 레벨 · 등급으로 커짐</li>
@@ -41,7 +41,7 @@ public final class WeaponConceptsTest {
         check(WeaponConcepts.enabled(), "WEAPON_CONCEPTS rules present");
         List<WeaponConcepts.Concept> all = WeaponConcepts.all();
         check(all.size() == 29 && WeaponConcepts.keys().size() == 29, "29 concepts " + all.size());
-        Map<String, Integer> want = Map.of("common", 14, "rare", 8, "noble", 4, "hero", 2, "transcend", 1);
+        Map<String, Integer> want = Map.of("common", 14, "rare", 8, "noble", 3, "hero", 3, "transcend", 1);
         for (Map.Entry<String, Integer> e : want.entrySet()) {
             check(WeaponConcepts.ofGrade(e.getKey()).size() == e.getValue(), e.getKey() + " concepts " + WeaponConcepts.ofGrade(e.getKey()).size());
         }
@@ -62,7 +62,7 @@ public final class WeaponConceptsTest {
         }
         check(names.size() == 29, "concept names differ " + names.size());
         check(raws == 5, "five raw concepts (iron · steel · granite · bluesteel · starsteel) " + raws);
-        check(WeaponConcepts.get("laevateinn").grade().equals("noble") && WeaponConcepts.get("frost").name().equals("서리"), "user's examples: 레바테인 (2026-12-30 고귀) · 서리");
+        check(WeaponConcepts.get("laevateinn").grade().equals("hero") && WeaponConcepts.get("frost").name().equals("서리"), "user's examples: 레바테인 (2026-12-31 영웅) · 서리");
         check(WeaponConcepts.get("mistilteinn").grade().equals("transcend") && WeaponConcepts.get("mistilteinn").levels().equals(List.of(60)), "the new transcend concept: 미스틸테인 60");
 
         // 아이템 ID · 종류 · 이름
@@ -109,8 +109,8 @@ public final class WeaponConceptsTest {
         WeaponConcepts.Concept lae = WeaponConcepts.get("laevateinn");
         WeaponConcepts.Concept mist = WeaponConcepts.get("mistilteinn");
         check(near(WeaponConcepts.mainValue(mist, 60), 21.8, 1e-9), "transcend 60 main " + WeaponConcepts.mainValue(mist, 60));
-        check(near(WeaponConcepts.mainValue(lae, 40), 12.5, 1e-9) && near(WeaponConcepts.mainValue(lae, 60), 16.2, 1e-9)
-                && WeaponConcepts.mainValue(lae, 50) > WeaponConcepts.mainValue(lae, 45), "noble laevateinn main grows with the level " + WeaponConcepts.mainValue(lae, 40) + " → "
+        check(near(WeaponConcepts.mainValue(lae, 40), 14.4, 1e-9) && near(WeaponConcepts.mainValue(lae, 60), 18.7, 1e-9)
+                && WeaponConcepts.mainValue(lae, 50) > WeaponConcepts.mainValue(lae, 45), "hero laevateinn main grows with the level " + WeaponConcepts.mainValue(lae, 40) + " → "
                         + WeaponConcepts.mainValue(lae, 60));
         check(near(WeaponConcepts.levelMult(0), 0.5, 1e-9) && near(WeaponConcepts.levelMult(30), 0.85, 1e-9) && near(WeaponConcepts.levelMult(60), 1.3, 1e-9), "level curve");
 
@@ -161,9 +161,9 @@ public final class WeaponConceptsTest {
                     Weapon old = Weapons.weaponFrom(type, lv, g.id());
                     Weapon now = Weapons.currentWeapon(old);
                     if (g.id().equals("transcend")) {
-                        // 2026-12-30 예전 초월은 새 초월이 아니라 레바테인 (고귀 — 같은 레벨) 으로, 그 칸의 지금 무기 (명령어 · 견본) 는 미스틸테인 60
-                        check(now != null && "laevateinn".equals(now.concept()) && now.type().equals(type) && now.level() == old.level() && now.grade().id().equals("noble"),
-                                old.id() + " → noble laevateinn " + (now == null ? null : now.id()));
+                        // 2026-12-30 예전 초월은 새 초월이 아니라 레바테인 (영웅 — 같은 레벨) 으로, 그 칸의 지금 무기 (명령어 · 견본) 는 미스틸테인 60
+                        check(now != null && "laevateinn".equals(now.concept()) && now.type().equals(type) && now.level() == old.level() && now.grade().id().equals("hero"),
+                                old.id() + " → hero laevateinn " + (now == null ? null : now.id()));
                         check(Weapons.current(type, lv, "transcend") != null && Weapons.current(type, lv, "transcend").id().equals("rpg:" + type + "_mistilteinn_l60"),
                                 "the transcend cell is mistilteinn " + type + " " + lv);
                         if (now != null) mapped.merge(now.concept(), 1, Integer::sum);
@@ -237,7 +237,7 @@ public final class WeaponConceptsTest {
         check(lore.contains("특수 능력") && lore.contains("맹세하지 않은 가지") && lore.contains("12칸") && lore.contains("50%") && lore.contains("공격력 · 마력 +21.8%")
                 && lore.contains("얻을 때 4개 굴림"), "mistilteinn lore " + lore);
         String laeInfo = String.join("\n", Weapons.weaponInfo(Weapons.conceptWeapon("sword", "laevateinn", 60)));
-        check(!laeInfo.contains("특수 능력") && laeInfo.contains("공격력 · 마력 +16.2%") && laeInfo.contains("얻을 때 2개 굴림"), "noble laevateinn lore: two subs, no ability " + laeInfo);
+        check(!laeInfo.contains("특수 능력") && laeInfo.contains("공격력 · 마력 +18.7%") && laeInfo.contains("얻을 때 3개 굴림"), "hero laevateinn lore: three subs, no ability " + laeInfo);
         String dark = String.join("\n", Weapons.weaponInfo(frost, true, 0));
         check(dark.contains("§r§8주옵션: §0재사용 대기 감소 +4.7%") && !dark.contains("§e") && !dark.contains("§f"), "dark lore " + dark);
         check(String.join("\n", Weapons.weaponInfo(Weapons.weaponFrom("sword", 30, "rare"))).contains("주옵션") == false, "old weapon lore has no concept lines");
@@ -311,7 +311,7 @@ public final class WeaponConceptsTest {
         check(WeaponConcepts.craftTarget("axe", "transcend", 40).id().equals("rpg:axe_worldtree_l40") && WeaponConcepts.craftTarget("sword", "hero", 30).id().equals(
                 "rpg:sword_abyss_l30") && WeaponConcepts.craftTarget("greatsword", "transcend", 40) == null
                 && WeaponConcepts.craftTarget("lance", "noble", 20).id().equals("rpg:lance_gold_l20"), "old recipe targets");
-        check(Crafting.craftUseLines("boss", "laevateinn_shard").equals(List.of("§r§f레바테인 무기 §7고귀 " + SilverScale.mats(10))), "shard use line " + Crafting.craftUseLines("boss", "laevateinn_shard"));
+        check(Crafting.craftUseLines("boss", "laevateinn_shard").equals(List.of("§r§f레바테인 무기 §7영웅 " + SilverScale.mats(10))), "shard use line " + Crafting.craftUseLines("boss", "laevateinn_shard"));
         List<String> wolf = Crafting.craftUseLines("drop", "frost_wolf");
         check(wolf.contains("§r§f서리 무기 §7희귀 " + SilverScale.mats(12)) && wolf.contains("§r§f늑대뼈 무기 §7일반 " + SilverScale.mats(8)) && wolf.stream().anyMatch(l -> l.contains("세계수")), "frost wolf loot uses " + wolf);
         List<String> ink = Crafting.craftUseLines("boss", "kraken_ink");
@@ -366,7 +366,7 @@ public final class WeaponConceptsTest {
         check(gold.get("noble@0") == 1 && gold.get("noble@10") == 1 && gold.get("noble@15") == 2 && gold.get("noble@20") == 2 && gold.get("noble@30") == 3
                 && gold.get("noble@40") == 4, "noble gold 1 ~ 4 " + gold);
         check(gold.get("hero@30") == 8 && gold.get("hero@35") == 9 && gold.get("hero@40") == 10, "hero gold 8 ~ 10 " + gold);
-        check(gold.get("noble@50") == 5 && gold.get("noble@60") == 6, "noble laevateinn gold 4 ~ 6 " + gold);
+        check(gold.get("hero@50") == 13 && gold.get("hero@60") == 15 && !gold.containsKey("noble@50"), "hero laevateinn gold 10 ~ 15 " + gold);
         check(gold.get("transcend@60") == 45, "transcend gold 45 " + gold);
         check(WeaponConcepts.salvageGold(Weapons.parseWeapon("rpg:sword_l40_transcend")) == 0 && WeaponConcepts.salvageGold(null) == 0, "old combination weapons give no gold");
         // 가장 싼 골드 길: 전리품만으로 만드는 무기 (보스 재료 없음) 마다 재료 값 (전리품 판매가 + 실버) ÷ 골드 — 퀘스트가 주는 골드 비율 (실버 40 ~ 50 당 1) 보다

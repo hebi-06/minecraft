@@ -222,7 +222,7 @@ def build(assets, report=None, only=None):
             icon = icon_src
         else:
             design, old_id = base_design(meta, wtype, c["grade"])
-            if design is None:  # 마검은 예전 초월 디자인뿐 (2026-12-30 레바테인이 고귀로)
+            if design is None:  # 마검은 예전 초월 디자인뿐 (2026-12-30 레바테인이 초월에서 내려감)
                 design, old_id = base_design(meta, wtype, "transcend")
             if design is None:
                 raise SystemExit("그 종류 · 등급의 디자인이 없음: %s %s" % (wtype, c["grade"]))

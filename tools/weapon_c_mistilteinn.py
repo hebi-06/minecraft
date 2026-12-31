@@ -3,8 +3,9 @@
 
 디자인 — 「빛의 신을 꿰뚫은 가지」: 세상 모든 것이 빛의 신을 해치지 않겠다고 맹세했지만 겨우살이만 맹세하지 않았다. 그 가지가 신을 꿰뚫었고, 무기가 됐다.
   · **흰 겨우살이 가지** (깎은 상앗빛 날 · 거꾸로 선 가시) · 끝에서 흘러내린 **신의 금빛 피** (녹은 금이 흐르며 스며듦) · 부서진 **후광** (금빛 고리와 빛살 — 가지가 그 한가운데를 꿰뚫음) ·
-    진주 열매 · 잎 한 쌍 · 끊어진 **맹세의 사슬** 과 열린 자물쇠.
-  종류마다 후광이 다른 자리: 검 = 날 밑동 · 마검 = 두 갈래 날 뒤 · 창 = 끝 가까이 꿰인 고리 · 도끼 = 깨진 후광이 그대로 날 · 낫 = 등 뒤 반쪽 · 망치 = 머리 위로 떠오름 ·
+    진주 열매 · **흰 깃털 날개** (금테 · 어깨뼈와 손목의 진주) · 끊어진 **맹세의 사슬** 과 열린 자물쇠.
+    (2026-12-31 사용자: "원시부족 느낌 나는데 좀 더 신적인 느낌이 났으면 함" · "나뭇잎만 마음에 안듬" → 잎을 모두 날개로. 날개만 곧은 돌린 상자로 그려 계단이 없음)
+  종류마다 후광이 다른 자리: 검 = 날 밑동 · 마검 = 두 갈래 날 뒤 · 창 = 끝 가까이 꿰인 고리 · 도끼 = 깨진 후광이 그대로 날 · 낫 = 없음 (등 뒤 자리는 날개) · 망치 = 머리 위로 떠오름 ·
   방패 = 판에 박힘 · 활 = 줌통 앞 · 완드 = 신의 눈물 둘레 · 홀 = 엇갈린 두 고리 · 단검 = 손가락 지킴이.
 방식 · 규칙은 weapon_c_abyss.py 와 같음 (굵은 칸 · 밝은 테 · 그라데이션). 움직이는 것 = 흘러내리는 금 · 진주의 맥동 · 후광의 윤.
 
@@ -26,8 +27,10 @@ BLOOD = flow("mblood", "#d07a08", "#f8a818", "#ffce48", "#ffeb9c", "#fffbe4", em
 GOLD = grad("mgold", 12, "#a85400", "#e88c08", "#ffb81c", "#ffdc50", "#fff4a8", emit=12)
 HALO = grad("mhalo", 10, "#c87c0c", "#ffb424", "#ffdc68", "#fff6c4", "#ffffff", emit=14, sheen=2)
 PEARL = K.gem_mat("#c08a30", "#f0cc78", "#fff0c4", "#ffffff", "#ffffff")
-LEAF = grad("mleaf", 10, "#0c3428", "#1a6248", "#3c9c6c", "#8ad49c", "#d8f8d0", emit=3)
-LRIM = grad("mlrim", 5, "#a0e8a8", "#e4ffd8", emit=12, edge=False)
+ENAMEL = grad("mleaf", 10, "#0c3428", "#1a6248", "#3c9c6c", "#8ad49c", "#d8f8d0", emit=3)  # 방패 판의 검푸른 칠
+PLUME = _steps(12, "#5f78cf", "#94abee", "#c9d8fd", "#f3f7ff", "#ffffff", "#ffffff")  # 깃 (뿌리의 푸른 그늘 → 흰빛)
+GILT = _steps(6, "#c27a10", "#f2ac28", "#ffd45c", "#ffee9c")  # 깃 아래 가장자리의 금테
+BONE = _steps(12, "#b06408", "#eea21c", "#ffd048", "#ffee9c", "#fffbe0")  # 날개 뼈
 CHAIN = metal("mchain", "#7a4408", "#b87414", "#f0ac2c", "#ffd868", "#fff4c0", emit=8)
 DARK = metal("mdark", "#0a120e", "#14241c", "#223a2e", "#385846", "#5c8268")
 HIDE = metal("mhide", "#0a1812", "#12281e", "#1e4030", "#305e48", "#528a6c")
@@ -112,24 +115,75 @@ def wrap(v, y0, turns, half, rise=8.0, w=4.0, x=2.5):
                     v.put(y, z, 0, m, a, x0=min(0.5 * face, bulge * face), x1=max(0.5 * face, bulge * face))
 
 
-def leaf(v, y, z, ang, n, w, t=0.75, over=True):
-    """겨우살이 잎: 두툼하고 길쭉한 잎 (끝이 각지게 뭉툭) — 잎맥 한 줄 · 위 면은 밝고 아래 면은 짙음"""
+def polar(y, z, ang, r):
     a = math.radians(ang)
-    u, m = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
-    P = lambda s, q: (y + u[0] * s + m[0] * q, z + u[1] * s + m[1] * q)  # noqa: E731
-    S = C.poly_cells([P(0, -w * 0.16), P(n * 0.45, -w * 0.46), P(n * 0.86, -w * 0.42), P(n, -w * 0.12), P(n, w * 0.12), P(n * 0.86, w * 0.42), P(n * 0.45, w * 0.46), P(0, w * 0.16)])
-    flip = 1 if m[0] >= 0 else -1
-    for (yy, zz), k in sorted(K.edge_dist(S).items()):
-        if not over and v.has(yy, zz):
-            continue
-        dy, dz = yy + 0.5 - y, zz + 0.5 - z
-        s, q = (dy * u[0] + dz * u[1]) / n, (dy * m[0] + dz * m[1]) * flip
-        if k == 0 and s > 0.2:
-            v.put(yy, zz, t - 0.375, LRIM, lv(s, 1, 4) - (0 if q > 0 else 1))
-        elif abs(q) < 0.5:
-            v.put(yy, zz, t + 0.125, LEAF, 9)
-        else:
-            v.put(yy, zz, t, LEAF, lv(s, 4, 8) if q > 0 else lv(s, 1, 5))
+    return y + math.cos(a) * r, z + math.sin(a) * r
+
+
+def quill(d, y, z, ang, n, w, t, low, x=0.0, g0=0.35, line=0.95):
+    """깃 하나 (돌린 상자 둘 — 곧은 몸 + 45° 돌린 네모 끝): 뿌리는 푸른 그늘, 끝으로 흰빛, 아래 가장자리에 금테. low = 아래쪽이 +z 로 도는 쪽이면 1 · 아니면 -1"""
+    a = math.radians(ang)
+    u, m = (math.cos(a), math.sin(a)), (-math.sin(a) * low, math.cos(a) * low)
+    N, G = len(PLUME), len(GILT)
+
+    def fn(ctx):
+        dy, dz = ctx.P[:, 1] - y, ctx.P[:, 2] - z
+        s, q = dy * u[0] + dz * u[1], dy * m[0] + dz * m[1]
+        v = g0 + (1.0 - g0) * np.clip(s / (n * 0.8), 0, 1) - 0.1 * (q > 0.05 * w) - (0 if ctx.face in ("west", "east") else 0.08)
+        out = PLUME[np.clip(np.rint(v * (N - 1)).astype(int), 0, N - 1)].copy()
+        rim = (np.where(s < n, w / 2 - q, w / 2 - np.abs(q) - (s - n)) < line) & (q > -0.2)
+        out[rim] = GILT[np.clip(np.rint((0.15 + 0.85 * np.clip(s / n, 0, 1)) * (G - 1)).astype(int), 0, G - 1)][rim]
+        return K._rgba(out)
+
+    d.box(x - t, x + t, y, y + n, z - w / 2, z + w / 2, fn, 14, rot=("x", float(ang), (x, y, z)), name="quill", static=True, faces=("west", "east", "north", "south"))
+    yy, zz = polar(y, z, ang, n)
+    h = w / math.sqrt(2) / 2
+    d.box(x - t + 0.03, x + t - 0.03, yy - h, yy + h, zz - h, zz + h, fn, 14, rot=("x", ang + 45.0, (x, yy, zz)), name="quill", static=True, faces=("west", "east", "up", "north"))
+
+
+ARM = (56.0, 11.0)  # 날개 뼈 (각 · 길이): 어깨 → 손목
+PRIM = ((22, 26.0), (33, 24.0), (45, 20.5), (58, 16.0), (72, 12.0), (87, 8.5))  # 손목에서 펼치는 큰 깃 (각 · 길이)
+SEC = ((0.62, 100, 7.5), (0.3, 112, 6.0))  # 뼈에 달린 둘째 깃 (뼈의 자리 · 각 · 길이)
+COV = ((36, 11.0), (54, 9.0), (74, 7.0))  # 큰 깃 뿌리를 덮는 덮깃
+
+
+SIMPLE = False  # 아이콘을 그릴 때만 참: 깃을 굵은 셋으로 (32칸 그림에서 여섯이면 흰 덩어리로 뭉개짐)
+
+
+def wing(d, y, z, sg, size=1.0, turn=0.0, t=1.25, x=0.0, skip=0, sec=2, cov=3, down=False, w=3.6, orb=2.3, front=None):
+    """흰 깃털 날개: 어깨 (y, z) 에서 sg 쪽 (+z · -z) 으로 치켜든다. turn = 덜 치켜듦 (도), skip = 맨 아래 큰 깃을 몇 장 뺌, down = 위아래를 뒤집음.
+    손목 자리를 돌려줌. front = 앞면만 보이는 것 (방패 — 뒤로 두께를 주지 않음)"""
+    def A(a):
+        a = a + turn
+        return sg * (180.0 - a if down else a)
+
+    low = sg * (-1 if down else 1)
+    wy, wz = polar(y, z, A(ARM[0]), ARM[1] * size)
+    if SIMPLE:
+        for i, (a, n) in enumerate(((24, 25.0), (50, 20.0), (80, 12.0))):
+            quill(d, wy, wz, A(a), n * size, 7.4 * size, t - 0.2 * i, low, x, line=2.6 * size)
+        d.box(x - t - 0.8, x + t + 0.8, y, y + ARM[1] * size, z - 1.8, z + 1.8, lambda ctx: K._rgba(np.repeat(BONE[7][None, :], ctx.n, axis=0)), 13, rot=("x", float(A(ARM[0])), (x, y, z)), name="bone", static=True)
+        return wy, wz
+    w = max(2.5, w * size)
+    prim = PRIM[:len(PRIM) - skip]
+    for i, (a, n) in enumerate(prim):
+        quill(d, wy, wz, A(a), n * size, w - 0.1 * i, t - 0.1 * i, low, x)
+    for i, (q, a, n) in enumerate(SEC[:sec]):
+        sy, sz = polar(y, z, A(ARM[0]), ARM[1] * size * q)
+        quill(d, sy, sz, A(a), n * size, w - 0.3, t - 0.1 * (len(prim) + i), low, x)
+    for i, (a, n) in enumerate(COV[:cov]):
+        quill(d, wy, wz, A(a), n * size, max(2.3, w - 0.3), t + 0.55 - 0.1 * i, low, x, 0.45)
+    n, b = ARM[1] * size, max(2.2, 3.0 * size)
+
+    def bone(ctx):
+        q = (ctx.P[:, 1] - y) * -math.sin(math.radians(A(ARM[0]))) * low + (ctx.P[:, 2] - z) * math.cos(math.radians(A(ARM[0]))) * low
+        v = 0.45 + 0.5 * ctx.Q[:, 1] - 0.24 * (q > 0) - (0 if ctx.face in ("west", "east") else 0.06)
+        return K._rgba(BONE[np.clip(np.rint(v * 11).astype(int), 0, 11)])
+
+    d.box(x - t - 0.8, x + t + 0.8, y, y + n + 1.0, z - b / 2, z + b / 2, bone, 13, rot=("x", float(A(ARM[0])), (x, y, z)), name="bone", static=True, faces=("west", "east", "north", "south", "up"))
+    if orb:
+        pearl(d, wy, wz, orb * (0.4 + 0.6 * size), t + 1.25, x=x)
+    return wy, wz
 
 
 def pearl(d, y, z, r, t, x=0.0, phase=0):
@@ -236,13 +290,10 @@ def sword():
     wrap(v, 13, 2, lambda y: at(half, y), rise=7.0, w=4.4)
     halo(v, 22, 0, 14.0, 2.8, rays=12, ray=5.4, shard=(18, 44, 3.4), gaps=((212, 226),))
     for sg in (1, -1):
-        leaf(v, 6, sg * 2, sg * 72, 14, 6.4, 1.25)
-        leaf(v, 5, sg * 2, sg * 112, 9, 5.0, 1.0)
+        wing(d, 5.5, sg * 2.0, sg, 0.86, w=3.8)
     v.rect(3, 12, -3, 3, 1.75, DARK)
     v.rect(11, 12, -4, 4, 2.0, GOLD, 8)
-    pearl(d, 7.5, 0, 4.2, 2.75)
-    pearl(d, 12.6, -5.2, 2.2, 1.75)
-    pearl(d, 12.0, 5.4, 2.2, 1.75)
+    pearl(d, 7.5, 0, 4.2, 2.9)
     C.grip(v, LOOK, -6, 3)
     v.rect(-8, -6, -2, 2, 1.125, GOLD, 8)
     pearl(d, -10.4, 0, 2.8, 1.75)
@@ -278,8 +329,7 @@ def greatsword():
         pearl(d, 40, sg * 7.6, 1.9, 2.5)
     pearl(d, 63, 0, 2.6, 1.5)
     for sg in (1, -1):
-        leaf(v, 8, sg * 3, sg * 66, 15, 6.6, 1.375)
-        leaf(v, 6, sg * 3, sg * 104, 11, 5.4, 1.125)
+        wing(d, 7.0, sg * 3.0, sg, 0.9, t=1.5, w=3.8)
     collar(v, 3, 13, 4, 2.0)
     pearl(d, 8, 0, 4.4, 3.0)
     C.grip(v, LOOK, -10, 3)
@@ -297,9 +347,7 @@ def dagger():
     halo(v, -1.5, -1, 9.0, 2.2, rays=12, ray=3.6, gaps=(), start=15, only=lambda a: 196 <= a <= 344, x=0.875, base=1.4)
     curve(v, [(5.0, 0.0), (10.0, 1.2), (15.0, 0.0), (19.4, -3.8), (22.2, -9.0), (22.6, -15.4)], [3.4, 4.6, 4.2, 3.2, 2.0, 0.4], 1, 1.125, g0=0.56)
     C.spike(v, 11, 3.4, 58, 8, 3.8, BRANCH, RIM, 0.875, light=(9, 13), dark=(6, 9), over=False)
-    leaf(v, 5, 2, 62, 11, 5.4, 1.0)
-    leaf(v, 4, 2, 108, 7, 4.2, 0.875)
-    leaf(v, 5, -2, -66, 8, 4.6, 1.0)
+    wing(d, 3.6, 1.5, 1, 0.66, turn=6, t=1.0, skip=1, sec=1, cov=2, w=3.8)
     v.rect(2, 7, -3, 3, 1.25, DARK)
     v.rect(6, 7, -4, 4, 1.375, GOLD, 8)
     pearl(d, 4.4, 0, 2.8, 1.875)
@@ -349,8 +397,8 @@ def axe():
         for z in range(13, 24):
             if v.has(y, z) and z >= 15 + (y * 7) % 4:
                 v.paint(y, z, GOLD, lv((z - 13) / 10.0, 7, 11))
-    leaf(v, 30, 3, 36, 12, 5.8, 1.25, over=False)
-    leaf(v, 17, 3, 144, 12, 5.8, 1.25, over=False)
+    wing(d, 28.0, 2.0, 1, 0.88, turn=-4, t=1.5, skip=1)
+    wing(d, 19.0, 2.0, 1, 0.64, turn=2, t=1.375, skip=1, sec=1, cov=2, down=True, w=3.8)
     collar(v, 15, 32, 3, 2.375)
     pearl(d, 23.5, 0, 5.0, 3.375)
     pearl(d, 40.6, 0, 2.6, 1.75)
@@ -369,8 +417,7 @@ def lance():
     thorn(v, half, t=1.625, g0=0.5, drips=(2, -8, 0, -14, -3), n=2)
     halo(v, 55, 0, 13.0, 3.0, rays=10, ray=5.4, start=18, gaps=((116, 130),), x=1.25)
     for sg in (1, -1):
-        leaf(v, 24, sg * 2, sg * 60, 13, 6.0, 1.25, over=False)
-        leaf(v, 22, sg * 2, sg * 116, 10, 5.0, 1.0, over=False)
+        wing(d, 22.0, sg * 1.5, sg, 0.8, t=1.5, w=3.8)
     collar(v, 20, 30, 3, 1.875)
     pearl(d, 25, 0, 4.0, 2.75)
     pearl(d, 55, 0, 3.2, 2.25)
@@ -380,7 +427,7 @@ def lance():
 
 
 def scythe():
-    """낫 — 굽은 흰 가지. 등에서 곁가지가 갈라지고, 이음새에 부서진 후광이 걸려 있다"""
+    """낫 — 굽은 흰 가지. 등에서 곁가지가 갈라지고, 이음새 뒤로 흰 날개 하나가 치솟는다"""
     d = design("scythe", "미스틸테인 낫")
     v = d.vox
     shaft(v, "scythe")
@@ -389,9 +436,7 @@ def scythe():
         y, z, a = C.along(pts, g, side=-side)
         twig(v, y, z, a - da, n, 3.2, 1.0)
     curve(v, pts, [4.6, 5.6, 5.2, 4.2, 2.9, 0.4], 1, 1.5, g0=0.58)
-    halo(v, 41, 1, 15.0, 3.0, rays=12, ray=5.6, start=30, gaps=((128, 138),), only=lambda a: 22 <= a <= 158, x=1.375)
-    leaf(v, 46, 3, 58, 11, 5.8, 1.5)
-    leaf(v, 36, 3, 122, 11, 5.8, 1.5)
+    wing(d, 40.0, 2.0, 1, 1.12, turn=4, t=1.625)
     collar(v, 33, 48, 3, 2.25)
     pearl(d, 41, 0, 5.0, 3.375)
     y, z, _ = C.along(pts, 0.5, side=5.0)
@@ -423,7 +468,7 @@ def hammer():
                 v.put(y, zz, (5.75 if k > 1 else 5.0) + (0.25 if z == 11 else 0) - (0.5 if z == 16 else 0), m, a)
     halo(v, 30, 0, 14.6, 3.0, rays=12, ray=6.0, start=0, gaps=((38, 47),), only=lambda a: a <= 84 or a >= 276, x=1.5)
     for sg in (1, -1):
-        leaf(v, 31, sg * 2, sg * 52, 11, 5.6, 2.0)
+        wing(d, 31.0, sg * 4.0, sg, 0.8, turn=4, t=1.875, sec=0, w=4.0)
     C.spike(v, 30, 0, 0, 13, 6.4, BRANCH, RIM, 2.0, light=(10, 13), dark=(6, 9))
     collar(v, 5, 10, 3, 2.5)
     pearl(d, cy, 0, 5.2, 6.25)
@@ -449,7 +494,7 @@ def shield():
         elif k == 2:
             m = (DARK, 0, 1.75)
         else:
-            m = (LEAF, lv(g, 1, 4) + (1 if lit else 0), 2.0)
+            m = (ENAMEL, lv(g, 1, 4) + (1 if lit else 0), 2.0)
         v.put(y, z, 0, m[0], m[1], x0=1.0, x1=1.0 + m[2])
     cy, r = 5.0, 9.8  # 걸린 후광 (빛살은 판 안에서 끝남)
     for y in range(-12, 24):
@@ -467,15 +512,8 @@ def shield():
                 h = (q - r) / (3.8 if k % 2 == 0 else 2.0)
                 if h < 1 and abs(a - k * 30) * math.pi / 180 * q < 1.8 * (1 - h) + 0.3:
                     v.put(y, z, 0, HALO, lv(h, 5, 9), x0=1.0, x1=3.75 - 0.5 * h)
-    for sg in (1, -1):  # 잎 한 쌍 (판 위)
-        a = math.radians(sg * 112)
-        u, m = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
-        P = lambda s, q: (-6 + u[0] * s + m[0] * q, sg * 1.5 + u[1] * s + m[1] * q)  # noqa: E731
-        S = C.poly_cells([P(0, -1.0), P(5, -2.9), P(9.4, -2.6), P(11, -0.6), P(11, 0.6), P(9.4, 2.6), P(5, 2.9), P(0, 1.0)])
-        for (y, z), k in K.edge_dist(S).items():
-            q = (y + 6.5) * m[0] + (z + 0.5 - sg * 1.5) * m[1]
-            if dist.get((y, z), 0) > 0:
-                v.put(y, z, 0, LRIM if k == 0 else LEAF, 3 if k == 0 else 9 if abs(q) < 0.5 else 7 if q * sg < 0 else 5, x0=1.0, x1=4.25 if k == 0 else 4.625)
+    for sg in (1, -1):  # 판 위로 펼친 날개 한 쌍
+        wing(d, -5.0, sg * 2.0, sg, 0.82, turn=6, t=0.75, x=3.9, skip=1, w=3.8)
     half = [(-19.0, 0.8), (-10.0, 2.6), (4.0, 3.4), (15.0, 4.4), (21.0, 3.2), (30.0, 0.4)]  # 꿰뚫은 가지
     S = C.poly_cells([(y, -w) for y, w in half] + [(y, w) for y, w in reversed(half)])
     for (y, z), k in sorted(K.edge_dist(S).items()):
@@ -501,7 +539,7 @@ def shield():
 
 
 def bow():
-    """활 — 갈라진 흰 가지. 앞쪽에 떠오르는 해 (반쪽 후광), 시위는 신의 빛"""
+    """활 — 갈라진 흰 가지. 앞쪽에 떠오르는 해 (반쪽 후광) 와 그 위아래로 펼친 날개, 시위는 신의 빛"""
     d = design("bow", "미스틸테인 활")
     v = d.vox
     halo(v, 0, -2, 14.0, 2.8, rays=12, ray=5.6, start=30, gaps=((302, 311),), only=lambda a: 214 <= a <= 326, x=1.125)
@@ -520,10 +558,7 @@ def bow():
                 v.put(y, z, 1.125, GOLD, lv(g, 6, 11) - (0 if w > 0 else 2))
             else:
                 v.put(y, z, 1.375 - (0.25 if k == 0 else 0), BRANCH, lv(g, 11, 13) if w > 0 else lv(g, 5, 9))
-        y, z, a = C.along(p, 0.5, side=2.6 * sg)
-        C.spike(v, y, z, a - 64 * sg, 11, 6.4, BRANCH, RIM, 0.875, light=(9, 13), dark=(6, 9), over=False)
-        y, z, a = C.along(p, 0.3, side=-2.6 * sg)
-        leaf(v, y, z, a + 34 * sg, 9, 4.6, 0.875, over=False)
+        wing(d, sg * 9.0, -8.0, -1, 0.8, t=1.5, skip=1, sec=0, down=sg < 0)
         pearl(d, *C.along(p, 0.62, side=0)[:2], 1.9, 1.75)
     C.string(d, "#ffc83c", "#fff6cc", 13)
     v.rect(-6, 6, -9, -1, 1.75, DARK)
@@ -546,8 +581,7 @@ def wand():
         curve(v, pts, [2.6, 3.0, 2.9, 2.5, 1.9, 0.4], sg, 1.5, g0=0.6, groove=False)
         y, z, a = C.along(pts, 0.5, side=-2.4 * sg)
         twig(v, y, z, a + 44 * sg, 10, 3.0, 1.0)
-        leaf(v, 27, sg * 2, sg * 84, 13, 5.8, 1.25, over=False)
-        leaf(v, 24, sg * 2, sg * 122, 9, 4.8, 1.0, over=False)
+        wing(d, 22.5, sg * 2.0, sg, 0.78, turn=10, t=1.75, skip=1, w=3.8)
     halo(v, 42, 0, 17.0, 2.6, rays=12, ray=5.0, start=15, shard=(20, 46, 3.0), gaps=((204, 216),), x=0.875)
     K.gem(d, 42, 0, 7.4, 4.0, PEARL, emit=15, name="pearl")
     for sg in (1, -1):
@@ -571,8 +605,7 @@ def scepter():
     halo(v, 40, 0, 13.6, 3.0, rays=8, ray=6.4, start=22.5, gaps=(), x=1.5, long=1, base=2.2)
     K.ring_xz(v, 39, 10.6, 8.4, HALO, lambda z: lv(0.5 + z / 24.0, 3, 8), h=3)  # 누운 후광
     for sg in (1, -1):
-        leaf(v, 27, sg * 2, sg * 58, 13, 5.8, 1.375, over=False)
-        leaf(v, 25, sg * 2, sg * 112, 9, 4.8, 1.125, over=False)
+        wing(d, 24.0, sg * 2.0, sg, 0.8, turn=2, t=1.75, w=3.8)
     collar(v, 22, 28, 3, 2.25)
     pearl(d, 25, 0, 3.0, 3.0)
     pearl(d, 40.5, 0, 5.4, 3.5)
@@ -586,7 +619,20 @@ DESIGNS = {"sword": sword, "dagger": dagger, "axe": axe, "lance": lance, "scythe
 TINT = (255, 224, 140)
 NOTES = {"sword": "빛의 신을 꿰뚫은 가지", "dagger": "겨우살이 가시", "axe": "깨진 후광 날", "lance": "맹세하지 않은 가지", "scythe": "굽은 흰 가지", "hammer": "해를 박은 통나무",
          "shield": "꿰뚫린 방벽", "bow": "떠오르는 해", "wand": "신의 눈물", "scepter": "꿰뚫린 후광", "greatsword": "두 갈래 가지"}
-icon = C.icon_maker(np.concatenate([_hx("#0a120e", "#223a2e"), _steps(6, "#5a4a30", "#dcc998", "#fffaec"), _steps(6, "#8a4a04", "#ffb828", "#fff8d0"), _steps(4, "#1a6248", "#3c9c6c", "#d8f8d0"), _hx("#ffffff")]))
+_icon = C.icon_maker(np.concatenate([_hx("#0a120e", "#223a2e"), _steps(6, "#5a4a30", "#dcc998", "#fffaec"), _steps(6, "#8a4a04", "#ffb828", "#fff8d0"), _steps(3, "#1a6248", "#3c9c6c"), _hx("#a9bdf4", "#dbe6ff", "#ffffff")]))
+
+
+def icon(model, frame, d):
+    """아이콘은 깃을 굵은 셋으로 그린 모델에서"""
+    global SIMPLE
+    SIMPLE = True
+    try:
+        d2 = DESIGNS[d.wtype]()
+        m2, img, _, _ = L.build(d2)
+        return _icon(m2, L.frames_of(m2, img)[0], d2)
+    finally:
+        SIMPLE = False
+
 
 if __name__ == "__main__":
     C.main(DESIGNS, icon)

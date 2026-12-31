@@ -216,19 +216,20 @@ public final class RpgWeaponsMoreTests {
     @GameTest(environment = ENV, maxTicks = 20)
     public void nobleCraftNeedsOnlyDrops(GameTestHelper h) {
         ServerPlayer sp = player(h);
-        // 2026-12-11 무기 컨셉: 쪽 = 일반 · 희귀 · 고귀 · 영웅 · 초월 · 장비 분해 · 장신구. 고귀 쪽 = 황금 10 · 20렙 (새 무기 넷 — 예전 제작법) · 룬 30렙 · 별철 40렙 (열 종류) · 2026-12-30 레바테인 50렙 (열한 종류)
+        // 2026-12-11 무기 컨셉: 쪽 = 일반 · 희귀 · 고귀 · 영웅 · 초월 · 장비 분해 · 장신구. 고귀 쪽 = 황금 10 · 20렙 (새 무기 넷 — 예전 제작법) · 룬 30렙 · 별철 40렙 (열 종류). 2026-12-31 레바테인 50렙 (열하나) 은 영웅 쪽 셋째
         List<Smith.Recipe> all = Smith.craftRecipes();
         List<Smith.Group> noble = Smith.craftGroups(all, 2);
         // 2026-12-24 황금 10 · 20렙은 열 종류 모두 제작 (메인 퀘스트 보상에서 뺌 — 창 · 낫 · 망치 · 홀은 예전 제작법, 나머지 여섯은 새 제작법)
-        h.assertTrue(noble.size() == 5 && noble.get(4).concept().equals("laevateinn") && noble.get(4).level() == 50 && noble.get(4).recipes().size() == 11 && noble.get(0).concept().equals("gold") && noble.get(0).level() == 10 && noble.get(0).recipes().size() == 10
+        h.assertTrue(noble.size() == 4 && noble.get(0).concept().equals("gold") && noble.get(0).level() == 10 && noble.get(0).recipes().size() == 10
                 && noble.get(1).concept().equals("gold") && noble.get(1).level() == 20 && noble.get(1).recipes().size() == 10
                 && noble.get(2).concept().equals("rune") && noble.get(2).recipes().size() == 10
-                && noble.get(2).sameMats() && noble.get(3).concept().equals("starsteel"), "noble page: gold 10 · gold 20 · rune · starsteel · laevateinn (" + noble.size() + " — gold 10 " + (noble.isEmpty() ? 0 : noble.get(0).recipes().size()) + ")");
+                && noble.get(2).sameMats() && noble.get(3).concept().equals("starsteel"), "noble page: gold 10 · gold 20 · rune · starsteel (" + noble.size() + " — gold 10 " + (noble.isEmpty() ? 0 : noble.get(0).recipes().size()) + ")");
         List<Smith.Group> hero = Smith.craftGroups(all, 3);
         // 예전 제작법 여덟 + 예전에 없던 종류 둘씩 (심해 활 · 방패, 세계수 검 · 방패 — WEAPON_CONCEPTS.craft 의 types) = 열 종류 모두, 종류 차례 그대로
-        h.assertTrue(hero.size() == 2 && hero.get(0).recipes().size() == 10 && hero.get(1).recipes().size() == 10 && hero.get(0).recipes().get(0).w().type().equals("sword")
+        h.assertTrue(hero.size() == 3 && hero.get(2).concept().equals("laevateinn") && hero.get(2).level() == 50 && hero.get(2).recipes().size() == 11
+                && hero.get(0).recipes().size() == 10 && hero.get(1).recipes().size() == 10 && hero.get(0).recipes().get(0).w().type().equals("sword")
                 && hero.get(0).recipes().get(3).w().type().equals("shield") && hero.get(0).recipes().get(4).w().type().equals("bow")
-                && hero.get(1).recipes().get(0).w().id().equals("rpg:sword_worldtree_l40"), "hero page: abyss 10 · worldtree 10 (old boss recipes + the four missing types) "
+                && hero.get(1).recipes().get(0).w().id().equals("rpg:sword_worldtree_l40"), "hero page: abyss 10 · worldtree 10 · laevateinn 11 (old boss recipes + the four missing types) "
                         + hero.get(0).recipes().size() + " / " + hero.get(1).recipes().size());
         // 일반 쪽 = 주옵션 컨셉 열하나 + 화강암 50 · 55렙 (깡공 — 상점 레벨 밖이라 제작) = 열셋, 컨셉 차례 (화강암이 끝)
         List<Smith.Group> common = Smith.craftGroups(all, 0);

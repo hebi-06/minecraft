@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """미스틸테인 특수 능력 「맹세하지 않은 가지」 의 3D 그림 (2026-12-30) — 무기 (weapon_c_mistilteinn) 와 같은 재질 · 같은 굽기 (weapon_cards — 면 카드).
 
-- mistil_spear: 날아가는 흰 가지 창 (끝 +y · 넓은 면 ±x) — 쥔 곳 · 길이는 찍어 주는 값을 gear.WeaponPowers 에 적음
+- mistil_spear: 날개 달린 흰 가지 창 (끝 +y · 넓은 면 ±x) — 쥔 곳 · 길이는 찍어 주는 값을 gear.WeaponPowers 에 적음
 - mistil_halo_1 ~ 5: 등 뒤에 열리는 부서진 후광 (고리의 앞뒤 ±x · 위 +y) — 겨우살이 열매가 1 ~ 5알 맺힘 (다섯 모델이 그림 한 장을 같이 씀)
 - mistil_shard_1 ~ 3: 후광이 부서질 때 날아가는 고리 조각 (바깥쪽 +y — 고리의 38도 몫, 빛살 자리만 다름)
 
@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import weapon_c_mistilteinn as M  # noqa: E402
 import weapon_cards  # noqa: E402
 import weapon_job_skins  # noqa: E402
-from weapon_c_mistilteinn import BRANCH, C, GOLD, K, L, RIM, design, leaf, pearl, thorn, twig  # noqa: E402
+from weapon_c_mistilteinn import BRANCH, C, GOLD, K, L, RIM, design, pearl, thorn, wing  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "rpg")
@@ -36,10 +36,8 @@ def spear():
         gold = y > 40
         C.spike(v, y, sg * 2.6, sg * 150, n, 7.0, GOLD if gold else BRANCH, RIM, 1.125, light=(7, 11) if gold else (9, 13), dark=(4, 8) if gold else (6, 9))
     thorn(v, half, t=1.75, g0=0.62, drips=(2, -9, 0, -16, -4, 1), n=2)
-    for y, sg, a, n in ((-6, 1, 38, 13), (-12, -1, 34, 11), (8, -1, 40, 12)):  # 갈라진 곁가지
-        twig(v, y, sg * 1.6, sg * a, n, 3.2, 1.0, gold=0.7)
-    for y, sg, a in ((12, 1, 62), (12, -1, 62), (-2, 1, 118), (2, -1, 118)):
-        leaf(v, y, sg * 2, sg * a, 11, 5.4, 1.125, over=False)
+    for sg in (1, -1):  # 뒤로 젖힌 날개 한 쌍 (2026-12-31 — 잎 자리)
+        wing(d, 11.0, sg * 1.5, sg, 1.0, turn=6, t=1.375, skip=1, sec=1, cov=2, w=4.0, down=True)
     for y, z in ((12, 0), (30, 0), (2, 0)):
         pearl(d, y, z, 2.8 if y == 12 else 2.2, 2.5)
     return d

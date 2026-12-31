@@ -225,13 +225,13 @@ public final class RpgSmithUiGallery implements FabricClientGameTest {
                 int shown = ctx.computeOnClient(mc -> ClientSmith.lastView().entries().isEmpty() ? 0 : ClientSmith.lastView().entries().get(0).variants().size());
                 check(shown == 10, "all ten weapon types reach the client (" + shown + ")");
             }
-            if (now == 2) {
-                // 고귀 쪽의 레바테인 (2026-12-30 초월에서 내려옴 — 종류 열하나 · 주옵션 · 부옵션 · 재료 여섯)
+            if (now == 3) {
+                // 영웅 쪽의 레바테인 (2026-12-31 초월에서 내려옴 — 종류 열하나 · 주옵션 · 부옵션 · 재료 여섯)
                 String laeKey = ctx.computeOnClient(mc -> {
                     for (mmorpg.fabric.smith.SmithNet.Entry e : ClientSmith.lastView().entries()) if (e.name().contains("레바테인")) return e.key();
                     return "";
                 });
-                check(!laeKey.isEmpty(), "laevateinn on the noble page");
+                check(!laeKey.isEmpty(), "laevateinn on the hero page");
                 if (!laeKey.isEmpty()) click(ctx, conn, s -> s.rowCenter(laeKey));
                 away(ctx);
                 shot(ctx, "sm_craft_laevateinn");
@@ -282,7 +282,7 @@ public final class RpgSmithUiGallery implements FabricClientGameTest {
             }
             return ClientSmith.lastView().page() + " " + sb;
         });
-        check(weaponRows.startsWith(salvagePage + " ") && weaponRows.contains("s:30[무기|+2|]") && weaponRows.contains("s:31[|+4|confirm]") && weaponRows.contains("s:32[|+5|confirm]"),
+        check(weaponRows.startsWith(salvagePage + " ") && weaponRows.contains("s:30[무기|+2|]") && weaponRows.contains("s:31[|+4|confirm]") && weaponRows.contains("s:32[|+13|confirm]"),
                 "weapon rows on the salvage page (" + weaponRows + ")");
         away(ctx);
         shot(ctx, "sm_salvage_weapons");

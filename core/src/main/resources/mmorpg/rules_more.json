@@ -169,7 +169,7 @@
   "RUNE_BASE_MAX_LEVEL": 40,
   "WEAPON_LEVEL_UP": {
     "_comment": "0.36.0 초월 무기 레벨 올리기 (대장장이 레벨 올리기 창 — 영웅 30 → 35 → 40 과 같은 창): 칸의 무기를 다음 레벨 무기로 바꿈 (강화 단계 · 모루 이름은 그대로), 그 레벨이 돼야 씀 (렙제). 바뀌는 것: 기본 피해 (LEVEL_DAMAGE) · 요구 스탯 (레벨 + 등급 4) × 2.5 — 45렙 123 · 50렙 135 · 55렙 148 · 60렙 160. 치명타 · 치명타 배율은 critLevel (40) 값 그대로 (단검 · 활 · 낫 · 창만 크게 오르지 않게). cost[지금 레벨] = 골드 + 재료 (아이템 ID → 수): 45 · 50렙은 공허 몬스터 전리품, 55렙은 + 공허 기사 재료, 60렙은 + 헬 재료",
-    "_concepts": "2026-12-30 레바테인이 고귀로 내려가서 등급이 아니라 컨셉으로도 정함: 이 컨셉은 등급과 상관없이 cost 값으로 오름 (40 → 60). 새 초월 미스틸테인은 처음부터 60렙",
+    "_concepts": "2026-12-30 레바테인이 초월에서 내려가서 (지금 영웅) 등급이 아니라 컨셉으로도 정함: 이 컨셉은 등급과 상관없이 cost 값으로 오름 (40 → 60). 새 초월 미스틸테인은 처음부터 60렙",
     "concepts": ["laevateinn"],
     "grade": "transcend",
     "step": 5,
@@ -272,7 +272,7 @@
       "hero": {"30": "abyss", "35": "abyss", "40": "abyss"},
       "transcend": {"60": "mistilteinn"}
     },
-    "_legacyCells": "2026-12-30 레바테인 초월 → 고귀 (사용자 \"레바테인 너무 만들기 쉬운거 같음 고귀등급으로 하향시키고 초월등급은 다른걸로 만들거임\" · 카드 \"이미 가진 사람 건 → 같이 고귀로 내림\"): 예전 조합의 초월 무기 (rpg:<종류>_l<레벨>_transcend — 접속 때 바뀌는 것 · 퀘스트 보상) 는 새 초월이 아니라 레바테인 (고귀) 이 됨. cells 의 초월 = 새 초월 미스틸테인 (명령어 · 견본)",
+    "_legacyCells": "2026-12-30 레바테인 초월 → 고귀 → 12-31 영웅 (2026-12-31 사용자 \"고귀 등급이 원래 부옵 2개인가? … 그럼 부옵 3개 아닌가\" → \"영웅으로 바꿔\" — 초월 바로 아래 등급) (사용자 \"레바테인 너무 만들기 쉬운거 같음 고귀등급으로 하향시키고 초월등급은 다른걸로 만들거임\" · 카드 \"이미 가진 사람 건 → 같이 고귀로 내림\"): 예전 조합의 초월 무기 (rpg:<종류>_l<레벨>_transcend — 접속 때 바뀌는 것 · 퀘스트 보상) 는 새 초월이 아니라 레바테인 (영웅) 이 됨. cells 의 초월 = 새 초월 미스틸테인 (명령어 · 견본)",
     "legacyCells": {"transcend": "laevateinn"},
     "_craft": "제작법 (대장장이 — 주옵션 컨셉 · 별철 · 레바테인): 그 컨셉의 모든 종류가 같은 재료 (모양은 CRAFT_MORE 와 같음 — mat · count · also = 보스 재료, drops = 몬스터 전리품, emerald = 실버, ore = 별철 광석). 깡공 컨셉 (철 · 강철 · 화강암 · 푸른 강철) 은 무기 상점, 황금 10 · 20렙도 제작 (2026-12-24 — 예전 메인 퀘스트 보상). craftCells = 예전 제작법 (BOSS_CRAFT · CRAFT_MORE — 종류마다 재료가 다름) 이 만드는 컨셉: 적지 않은 칸은 cells 의 컨셉 (영웅 30 → 심해 · 고귀 10 · 20 → 황금), 초월 40렙 제작법 (니드호그 · 스콜과 하티 · 이미르 재료) 은 세계수 (영웅 40렙) 를 만듦 — 레바테인은 레바테인 조각으로만",
     "craftCells": {"transcend": {"40": "worldtree"}},
@@ -318,7 +318,7 @@
       "mistilteinn": {"name": "맹세하지 않은 가지", "stacks": 5, "secs": 6, "burst": 50, "length": 12, "width": 1.5, "element": "",
         "text": "적을 맞힐 때마다 겨우살이 열매가 하나씩 맺힙니다 (최대 {stacks} · {secs}초). 열매가 가득 맺히면 다음 타격에 흰 가지 창이 날아가 맞은 적과 그 뒤 {length}칸에 늘어선 적을 모두 꿰뚫고 그 타격 피해의 {burst}% 를 줍니다."}
     },
-    "order": ["trainee", "iron", "field", "redsand", "coral", "bamboo", "steel", "wolfbone", "ice", "volcanic", "lava", "riftstone", "voidstone", "granite", "bluesteel", "scorpion", "tide", "thunder", "frost", "snowflake", "flame", "void", "gold", "rune", "starsteel", "laevateinn", "abyss", "worldtree", "mistilteinn"],
+    "order": ["trainee", "iron", "field", "redsand", "coral", "bamboo", "steel", "wolfbone", "ice", "volcanic", "lava", "riftstone", "voidstone", "granite", "bluesteel", "scorpion", "tide", "thunder", "frost", "snowflake", "flame", "void", "gold", "rune", "starsteel", "abyss", "worldtree", "laevateinn", "mistilteinn"],
     "concepts": {
       "trainee": {"name": "수련생", "grade": "common", "levels": [0], "main": {"stat": "exp", "value": 12}, "rgb": [176, 138, 92], "desc": "마을 섬 수련장의 연습 무기"},
       "iron": {"name": "철", "grade": "common", "levels": [0, 5, 10], "raw": true, "rgb": [170, 174, 182], "desc": "꾸밈없는 쇠 무기"},
@@ -347,8 +347,8 @@
       "starsteel": {"name": "별철", "grade": "noble", "levels": [40], "raw": true, "rgb": [196, 206, 230], "desc": "별철 광석을 벼린 무기"},
       "abyss": {"name": "심해", "grade": "hero", "levels": [30, 35, 40], "main": {"stat": "steal", "value": 2.4}, "rgb": [24, 96, 140], "desc": "크라켄과 거대 웜의 힘이 깃든 무기"},
       "worldtree": {"name": "세계수", "grade": "hero", "levels": [40], "main": {"stat": "boss", "value": 7.2}, "rgb": [96, 170, 84], "desc": "세계수 뿌리와 거인의 힘이 깃든 무기"},
-      "laevateinn": {"name": "레바테인", "grade": "noble", "levels": [40, 45, 50, 55, 60], "main": {"stat": "power", "value": 9.6}, "rgb": [232, 40, 28], "desc": "수르트의 불꽃 검 레바테인의 조각으로 벼린 무기",
-        "_slash": "2026-12-30 고귀로 내려가면 초월 무기의 붉은 참격 (LOOK) 을 잃어서 컨셉이 제 참격 색을 가짐 — 종류와 상관없이 검은 날 · 붉은 결의 색", "slash": {"glow": [1, 0.34, 0.16], "core": [1, 0.84, 0.6], "aura": [0.8, 0.1, 0.12], "crit": [[1, 0.55, 0.18], [1, 0.93, 0.75]]}},
+      "laevateinn": {"name": "레바테인", "grade": "hero", "levels": [40, 45, 50, 55, 60], "main": {"stat": "power", "value": 9.6}, "rgb": [232, 40, 28], "desc": "수르트의 불꽃 검 레바테인의 조각으로 벼린 무기",
+        "_slash": "2026-12-30 등급이 내려가면 초월 무기의 붉은 참격 (LOOK) 을 잃어서 컨셉이 제 참격 색을 가짐 — 종류와 상관없이 검은 날 · 붉은 결의 색", "slash": {"glow": [1, 0.34, 0.16], "core": [1, 0.84, 0.6], "aura": [0.8, 0.1, 0.12], "crit": [[1, 0.55, 0.18], [1, 0.93, 0.75]]}},
       "mistilteinn": {"name": "미스틸테인", "grade": "transcend", "levels": [60], "main": {"stat": "power", "value": 9.6}, "rgb": [255, 214, 110], "desc": "빛의 신을 꿰뚫은 겨우살이 가지로 벼린 무기",
         "slash": {"glow": [1, 0.8, 0.32], "core": [1, 0.98, 0.88], "aura": [1, 0.93, 0.66], "crit": [[1, 0.62, 0.12], [1, 1, 0.9]]}}
     }

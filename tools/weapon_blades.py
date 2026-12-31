@@ -102,7 +102,8 @@ def style_blade(wtype, make, metas, prev=None):
     dm = metas[d.parent]
     fp_meta = dict(dm["fp"], scale=[d.fp_scale] * 3) if d.fp_scale else dm["fp"]
     geo = json.load(open(os.path.join(wm.ART, d.parent + ".geo.json"), encoding="utf-8"))["minecraft:geometry"][0]
-    mpts = [k * np.array(q, float) + C0 for p in d.all_parts() for q in p.corners()]
+    # 2026-12-31 날개 (미스틸테인 — quill · bone) 는 베는 곳이 아니라 뺌: 도끼 · 낫 · 망치의 궤적 끝이 날개 끝으로 튀지 않게
+    mpts = [k * np.array(q, float) + C0 for p in d.all_parts() if p.name not in ("quill", "bone") for q in p.corners()]
     # 이름 앞부분이 세워 들기 · 날 방향 · 뒤로 잡기를 정함 (weapon_models.UPRIGHT · REVERSE — hand_display 와 같은 이름)
     return placed(d.parent.split("_")[0] + "_laevateinn_lv0", geo, fp_meta, k, C0, mpts, prev)
 

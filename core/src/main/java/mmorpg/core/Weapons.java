@@ -298,7 +298,7 @@ public final class Weapons {
      */
     public static Weapon currentWeapon(Weapon w) {
         if (w != null && w.concept() == null && WeaponConcepts.enabled()) {
-            // 2026-12-30 예전 초월 무기는 새 초월 (미스틸테인) 이 아니라 레바테인 (이제 고귀) 으로 (WEAPON_CONCEPTS.legacyCells)
+            // 2026-12-30 예전 초월 무기는 새 초월 (미스틸테인) 이 아니라 레바테인 (이제 영웅) 으로 (WEAPON_CONCEPTS.legacyCells)
             WeaponConcepts.Concept lc = WeaponConcepts.legacyCell(w.grade().id());
             Weapon c = lc != null && WeaponConcepts.hasType(lc, w.type()) ? conceptWeapon(w.type(), lc.key(), WeaponConcepts.tier(lc, w.level()))
                     : current(w.type(), w.level(), w.grade().id());
@@ -698,7 +698,7 @@ public final class Weapons {
         if (w != null && w.concept() != null) {
             // 2026-12-11 컨셉 무기: 같은 종류 · 레벨 · 등급의 예전 조합이 오르는 값 그대로, 같은 컨셉의 다음 레벨 단계로 (그 단계가 없는 컨셉은 오르지 않음)
             WeaponConcepts.Concept c = WeaponConcepts.get(w.concept());
-            // 2026-12-30 레바테인 (고귀) 은 등급이 아니라 컨셉으로 초월 값을 씀 (WEAPON_LEVEL_UP.concepts)
+            // 2026-12-30 레바테인 (영웅) 은 등급이 아니라 컨셉으로 초월 값을 씀 (WEAPON_LEVEL_UP.concepts)
             String grade = c != null && levelUpConcept(c.key()) ? LEVEL_UP.strOr("grade", "transcend") : w.grade().id();
             Weapon old = weaponFrom(w.type(), w.level(), grade);
             SmithStep s = old == null ? null : nextLevelOf(old);

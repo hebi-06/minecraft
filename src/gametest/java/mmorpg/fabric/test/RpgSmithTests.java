@@ -423,7 +423,7 @@ public final class RpgSmithTests {
     /**
      * 2026-12-12 무기 분해 (사용자 "골드 벌리게 해도 상관 없음 오히려 바라던거임"): 가방의 컨셉 무기가 장비 분해 목록에 (골드 = WeaponConcepts.salvageGold) —
      * 상점에서 산 무기 · 예전 무기에서 바뀐 무기 · 시험용 무기 · 낮은 레벨의 일반 무기는 아님, 한꺼번에 분해에는 들지 않음. 가방의 일반 무기 = 바로 분해 →
-     * 핫바에 둔 희귀 무기 = 확인 창 (취소면 그대로) → 강화한 고귀 무기 = 확인 창 (강화 +3) → 레바테인 (고귀) = 확인 창. 큐브 자동분해 단계 칸: 누를 때마다 한 단계
+     * 핫바에 둔 희귀 무기 = 확인 창 (취소면 그대로) → 강화한 고귀 무기 = 확인 창 (강화 +3) → 레바테인 (영웅) = 확인 창. 큐브 자동분해 단계 칸: 누를 때마다 한 단계
      */
     @GameTest(maxTicks = 40)
     public void salvageWeapons(GameTestHelper h) {
@@ -436,7 +436,7 @@ public final class RpgSmithTests {
         Weapon trainee = Weapons.conceptWeapon("sword", "trainee", 0);
         Weapon steel = Weapons.conceptWeapon("sword", "steel", 20);
         h.assertTrue(mmorpg.core.WeaponConcepts.salvageGold(frost) == 2 && mmorpg.core.WeaponConcepts.salvageGold(bamboo) == 1 && mmorpg.core.WeaponConcepts.salvageGold(star) == 4
-                && mmorpg.core.WeaponConcepts.salvageGold(lae) == 5 && mmorpg.core.WeaponConcepts.salvageGold(trainee) == 0, "weapon gold by grade · level");
+                && mmorpg.core.WeaponConcepts.salvageGold(lae) == 13 && mmorpg.core.WeaponConcepts.salvageGold(trainee) == 0, "weapon gold by grade · level");
         // 가방: 0 (핫바) 서리 검 · 9 대나무 단검 · 10 별철 도끼 +3 · 11 상점에서 산 강철 검 · 12 예전 초월 검에서 바뀐 레바테인 · 13 시험용 검 · 14 수련생 검 (0렙) · 15 레바테인 마검
         ItemStack frostItem = mmorpg.fabric.gear.WeaponData.fresh(mmorpg.fabric.shop.Shop.weaponItem(frost));
         sp.getInventory().setItem(0, frostItem);
@@ -456,7 +456,7 @@ public final class RpgSmithTests {
                 "a made weapon gives gold");
         h.assertTrue(mmorpg.fabric.gear.WeaponData.noGold(bought) && mmorpg.fabric.gear.WeaponData.rolled(bought) && Salvage.goldOf(bought) == 0, "a shop weapon gives no gold");
         h.assertTrue(converted != null && mmorpg.fabric.gear.WeaponData.concept(converted) != null && "laevateinn".equals(mmorpg.fabric.gear.WeaponData.concept(converted).concept())
-                && mmorpg.fabric.gear.WeaponData.noGold(converted) && mmorpg.fabric.gear.WeaponData.subs(converted).size() == 2 && Salvage.goldOf(converted) == 0,
+                && mmorpg.fabric.gear.WeaponData.noGold(converted) && mmorpg.fabric.gear.WeaponData.subs(converted).size() == 3 && Salvage.goldOf(converted) == 0,
                 "a converted old weapon gives no gold");
         h.assertTrue(!trial.isEmpty() && Salvage.goldOf(trial) == 0 && Salvage.goldOf(sp.getInventory().getItem(14)) == 0, "trial · low level common weapons give no gold");
         String boughtTip = tooltip(bought);
@@ -482,7 +482,7 @@ public final class RpgSmithTests {
         h.assertTrue(list.size() == 4 && list.get(0).slot() == 0 && list.get(1).slot() == 9 && list.get(2).slot() == 10 && list.get(3).slot() == 15 && Salvage.bulk(sp).isEmpty(),
                 "four weapons to salvage, none in bulk: " + list.size());
         h.assertTrue(list.get(0).precious() && list.get(0).preciousWhy().contains("핫바") && !list.get(1).precious() && list.get(2).preciousWhy().contains("강화 +3")
-                && list.get(3).preciousWhy().contains("고귀") && list.get(0).isWeapon() && list.get(2).enh() == 3 && list.get(3).gold() == 5, "which ones ask first");
+                && list.get(3).preciousWhy().contains("영웅") && list.get(0).isWeapon() && list.get(2).enh() == 3 && list.get(3).gold() == 13, "which ones ask first");
         Smith.smithLoop(sp, "salvage", null);
         FormNet.ChestPayload c = chest(sp);
         h.assertTrue(c != null && c.title().contains("장비 분해") && c.slots().get(Salvage.FIRST).icon().item().is(RpgItems.byId(frost.id()))
@@ -509,11 +509,11 @@ public final class RpgSmithTests {
         h.assertTrue(chest(sp) != null && chest(sp).body().contains("강화 +3") && chest(sp).body().contains("무기"), "enhanced weapon confirm: " + body(sp));
         Forms.answer(sp, 11, null);
         h.assertTrue(RpgGearTests.gold(sp) == 7 && sp.getInventory().getItem(10).isEmpty(), "noble axe → gold " + RpgGearTests.gold(sp));
-        // 레바테인 (2026-12-30 고귀): 강화하지 않았어도 고귀 이상은 확인 창
+        // 레바테인 (2026-12-31 영웅): 강화하지 않았어도 고귀 이상은 확인 창
         Forms.answer(sp, Salvage.FIRST, null);
-        h.assertTrue(chest(sp) != null && chest(sp).title().equals("장비 분해") && chest(sp).slots().get(13).icon().item().is(RpgItems.byId(lae.id())), "laevateinn (noble) confirm window");
+        h.assertTrue(chest(sp) != null && chest(sp).title().equals("장비 분해") && chest(sp).slots().get(13).icon().item().is(RpgItems.byId(lae.id())), "laevateinn (hero) confirm window");
         Forms.answer(sp, 11, null);
-        h.assertTrue(body(sp).contains("완료") && RpgGearTests.gold(sp) == 12 && Salvage.entries(sp).isEmpty(), "laevateinn → gold " + RpgGearTests.gold(sp));
+        h.assertTrue(body(sp).contains("완료") && RpgGearTests.gold(sp) == 20 && Salvage.entries(sp).isEmpty(), "laevateinn → gold " + RpgGearTests.gold(sp));
         // 남은 것: 상점 · 바뀐 것 · 시험용 · 수련생
         h.assertTrue(!sp.getInventory().getItem(11).isEmpty() && !sp.getInventory().getItem(12).isEmpty() && !sp.getInventory().getItem(13).isEmpty()
                 && !sp.getInventory().getItem(14).isEmpty(), "no-gold weapons untouched");
@@ -606,8 +606,8 @@ public final class RpgSmithTests {
         int page = -1;
         for (int p = 0; p < Smith.CRAFT_PAGES.size(); p++) if (Smith.CRAFT_PAGES.get(p).grade().equals("hero")) page = p;
         List<Smith.Group> groups = Smith.craftGroups(Smith.craftRecipes(), page);
-        h.assertTrue(page == 3 && groups.size() == 2 && groups.get(0).concept().equals("abyss") && groups.get(0).level() == 30 && groups.get(1).concept().equals("worldtree")
-                && groups.get(1).level() == 40 && !groups.get(0).sameMats(), "hero page: abyss 30 · worldtree 40 (" + groups.size() + ")");
+        h.assertTrue(page == 3 && groups.size() == 3 && groups.get(2).concept().equals("laevateinn") && groups.get(2).level() == 50 && groups.get(0).concept().equals("abyss") && groups.get(0).level() == 30 && groups.get(1).concept().equals("worldtree")
+                && groups.get(1).level() == 40 && !groups.get(0).sameMats(), "hero page: abyss 30 · worldtree 40 · laevateinn 50 (" + groups.size() + ")");
         Smith.Recipe r = groups.get(0).recipes().get(0);
         for (Smith.Mat m : r.mats()) sp.getInventory().add(new ItemStack(m.item(), m.count()));
         mmorpg.fabric.economy.Wallet.set(sp, mmorpg.core.Economy.Kind.SILVER, r.emerald() + 5);

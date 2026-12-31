@@ -153,7 +153,7 @@ public final class RpgCosmeticTests {
                 own.add(c.key());
                 int faces = 0;
                 for (Object e : els) faces += ((Map<?, ?>) ((Map<?, ?>) e).get("faces")).size();
-                h.assertTrue(faces >= 40 && faces <= ("laevateinn".equals(c.key()) ? 700 : "mistilteinn".equals(c.key()) ? 460 : 420), "face budget " + design + " " + faces);
+                h.assertTrue(faces >= 40 && faces <= ("laevateinn".equals(c.key()) ? 700 : "mistilteinn".equals(c.key()) ? 600 : 420), "face budget " + design + " " + faces);
                 h.assertTrue(m.get("display") instanceof Map<?, ?> disp && disp.containsKey("firstperson_righthand") && disp.containsKey("thirdperson_righthand"), "hand pose " + design);
             }
         }
