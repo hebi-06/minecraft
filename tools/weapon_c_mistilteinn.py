@@ -481,6 +481,7 @@ def hammer():
 def shield():
     """방패 — 꿰뚫린 방벽. 검푸른 판 한가운데를 흰 가지가 아래에서 위로 꿰뚫어 금빛 끝이 솟았고, 박힌 자리에 부서진 후광이 걸려 있다"""
     d = design("shield", "미스틸테인 방패")
+    d.fp_scale = 0.56  # 날개 끝이 1인칭 조준점을 가리지 않게 (다른 방패 0.66)
     v = d.vox
     out = [(16.0, 0.0), (21.6, -8.0), (18.0, -14.0), (1.0, -14.0), (-11.0, -9.0), (-21.0, 0.0), (-11.0, 9.0), (1.0, 14.0), (18.0, 14.0), (21.6, 8.0)]
     dist = K.edge_dist(C.poly_cells(out))
@@ -513,7 +514,7 @@ def shield():
                 if h < 1 and abs(a - k * 30) * math.pi / 180 * q < 1.8 * (1 - h) + 0.3:
                     v.put(y, z, 0, HALO, lv(h, 5, 9), x0=1.0, x1=3.75 - 0.5 * h)
     for sg in (1, -1):  # 판 위로 펼친 날개 한 쌍
-        wing(d, -5.0, sg * 2.0, sg, 0.82, turn=6, t=0.75, x=3.9, skip=1, w=3.8)
+        wing(d, -4.0, sg * 2.0, sg, 0.72, turn=0, t=0.75, x=3.9, skip=1, w=3.8)
     half = [(-19.0, 0.8), (-10.0, 2.6), (4.0, 3.4), (15.0, 4.4), (21.0, 3.2), (30.0, 0.4)]  # 꿰뚫은 가지
     S = C.poly_cells([(y, -w) for y, w in half] + [(y, w) for y, w in reversed(half)])
     for (y, z), k in sorted(K.edge_dist(S).items()):
