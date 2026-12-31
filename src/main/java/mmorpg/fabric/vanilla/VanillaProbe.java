@@ -3259,8 +3259,8 @@ final class VanillaProbe {
     }
 
     /**
-     * 2026-12-31 무기가 나오는 창 (scene:weaponui — films/vanilla_scene_weaponui): 무기 상점 → 대장장이 영웅 쪽 → 레바테인 종류 고르기 → 「무기 익히기」 가 빌려주는 여섯 자루
-     * (핫바 — 망치를 듦). 상점 · 제작에 고를 수 있는 직업의 무기 일곱만 나오는지 (방패 · 마검 · 창 · 낫 없음)
+     * 2026-12-31 무기가 나오는 창 (scene:weaponui — films/vanilla_scene_weaponui): 무기 상점 → 대장장이 영웅 쪽 → 레바테인 종류 고르기 → 「무기 익히기」 를 건네는
+     * 조교의 말 (빌려줄 무기 이름) → 빌려주는 일곱 자루 (핫바 — 홀을 듦). 상점 · 제작에 고를 수 있는 직업의 무기 일곱만 나오는지 (방패 · 마검 · 창 · 낫 없음)
      */
     private static void weaponUiFilm(ServerPlayer p, int step) {
         MinecraftServer server = p.level().getServer();
@@ -3268,7 +3268,7 @@ final class VanillaProbe {
         mmorpg.fabric.rune.RuneKit.filmReset(p);
         mmorpg.fabric.ui.Forms.close(p);
         Cutscene.skip(p);
-        int frames = 340;
+        int frames = 420;
         int f0 = 60;
         Tasks.later(f0 - 4, () -> {
             if (p.isRemoved()) return;
@@ -3284,14 +3284,22 @@ final class VanillaProbe {
         });
         Tasks.later(f0 + 150, () -> mmorpg.fabric.ui.Forms.answer(p, 11, null)); // 영웅 쪽 셋째 칸 = 레바테인
         Tasks.later(f0 + 200, () -> weaponsInWindow(p, "laevateinn types", 7));
-        ItemStack[] keep = new ItemStack[9];
         Tasks.later(f0 + 226, () -> {
             mmorpg.fabric.ui.Forms.close(p);
+            // 조교의 말 마지막 장 (빌려줄 무기 이름 + 목표 · 수락하기 — QuestTalk.offerFlow 와 같은 모양)
+            mmorpg.fabric.quest.Quest q = mmorpg.fabric.quest.Quests.getQuest(mmorpg.fabric.quest.StoryQuests.stepId("c0", 8));
+            List<String> pages = mmorpg.fabric.ui.DialogForm.toPages(q.offer);
+            new mmorpg.fabric.ui.DialogForm("훈련 조교 브란", pages.get(pages.size() - 1) + "\n\n§e§l" + q.title + "§r\n§7목표: §f" + mmorpg.fabric.quest.QuestText.objectiveText(q))
+                    .choice("§a수락하기", mmorpg.fabric.ui.DialogForm.OK).choice("§7다음에 할게요", mmorpg.fabric.ui.DialogForm.BYE).show(p, sel -> {});
+        });
+        ItemStack[] keep = new ItemStack[9];
+        Tasks.later(f0 + 306, () -> {
+            mmorpg.fabric.ui.Forms.close(p);
             List<String> lent = mmorpg.fabric.quest.MainQuests.TRIAL_ORDER;
-            check("weaponui: the trial lends " + lent, lent.equals(List.of("sword", "dagger", "axe", "hammer", "bow", "wand")));
+            check("weaponui: the trial lends " + lent, lent.equals(mmorpg.core.Jobs.weaponTypes()) && lent.size() == 7);
             for (int i = 0; i < 9; i++) keep[i] = p.getInventory().getItem(i).copy();
             for (int i = 0; i < 9; i++) p.getInventory().setItem(i, i < lent.size() ? mmorpg.fabric.quest.QuestRewards.trialItem(lent.get(i)) : ItemStack.EMPTY);
-            p.getInventory().setItem(8, mmorpg.fabric.quest.QuestRewards.trialItem("hammer"));
+            p.getInventory().setItem(8, mmorpg.fabric.quest.QuestRewards.trialItem("scepter"));
             p.getInventory().setSelectedSlot(8);
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(8));
         });

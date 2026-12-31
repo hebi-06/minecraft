@@ -226,19 +226,19 @@ public final class RpgNavTests {
             Quests.forgetQuestPlayer(sp.getUUID());
             Quests.pinQuest(sp, trial);
             Quests.NavGoal g = Quests.navGoal(sp);
-            h.assertTrue(g != null && g.why().equals("try") && g.main() && g.count() == 6, "try goal " + g);
+            h.assertTrue(g != null && g.why().equals("try") && g.main() && g.count() == 7, "try goal " + g);
             Nav.Target t = Nav.resolve(sp, g);
             h.assertTrue(t != null && t.kind().equals("dummy") && t.id().equals(d.getUUID().toString()) && t.at().distanceTo(d.position()) < 1e-6, "dummy target " + t);
             // 허수아비는 3칸 앞 (남쪽) — 4칸 넘게 물러나서 화살표
             Vec3 at = d.position();
             sp.snapTo(at.x, at.y, at.z - 4.3, 0F, 0F);
             NavNet.NavPayload hud = tick(sp);
-            h.assertTrue(hud.visible() && hud.frame() == 1 && hud.mode() == NavNet.NavPayload.ARROW && plain(hud).equals("무기 시험 0/6"), "try hud " + plain(hud) + " " + hud);
+            h.assertTrue(hud.visible() && hud.frame() == 1 && hud.mode() == NavNet.NavPayload.ARROW && plain(hud).equals("무기 시험 0/7"), "try hud " + plain(hud) + " " + hud);
             h.assertTrue(NavMath.sectorOf(sp.getViewVector(1F), sp.position(), new Vec3(hud.x(), hud.y(), hud.z())) == 0, "dummy straight ahead");
             // 1칸 앞으로 가면 도착
             sp.snapTo(at.x, at.y, at.z - 1, 0F, 0F);
             hud = tickOnly(sp);
-            h.assertTrue(hud.mode() == NavNet.NavPayload.HERE && plain(hud).equals("무기 시험 0/6 · 훈련용 허수아비"), "dummy arrived " + plain(hud));
+            h.assertTrue(hud.mode() == NavNet.NavPayload.HERE && plain(hud).equals("무기 시험 0/7 · 훈련용 허수아비"), "dummy arrived " + plain(hud));
         } finally {
             if (d != null) Dummy.removeDummy(d);
         }

@@ -871,7 +871,7 @@ public final class Quests {
         return true;
     }
 
-    /** RPG 무기로 몹을 맞힘 (평타 · 활 · 완드 피해가 실제로 들어감 — RpgCombat 훅) → 무기 시험 (빌려주는 여섯 종류만 — MainQuests.TRIAL_ORDER) */
+    /** RPG 무기로 몹을 맞힘 (평타 · 활 · 완드 피해가 실제로 들어감 — RpgCombat 훅) → 무기 시험 (빌려주는 종류만 — MainQuests.TRIAL_ORDER) */
     public static void onWeaponHit(ServerPlayer sp, LivingEntity victim, Weapon w) {
         if (w == null || w.type() == null || sp == null || sp.isRemoved()) return;
         if (victim == null || victim.isRemoved() || victim instanceof Player || NpcData.isNpcEntity(victim) || victim.entityTags().contains(NpcData.TAG)) return;
@@ -923,7 +923,7 @@ public final class Quests {
             Quest.Entry e = en.getValue();
             if (!e.active()) continue;
             Quest q = getQuest(en.getKey());
-            if (q != null && q.type.equals("try")) changed |= trialShieldToHammer(sp, e);
+            if (q != null && q.type.equals("try")) changed |= refreshTrial(sp, q, e);
             if (q == null || (!q.type.equals("collect") && !q.type.equals("level") && !q.type.equals("runes") && !q.type.equals("job"))) continue;
             boolean ready = isReady(sp, q);
             boolean noted = e.r != null && e.r != 0;
@@ -940,18 +940,26 @@ public final class Quests {
         mainTick(sp);
     }
 
+    /** 체험 무기를 지금 목록에 맞춘 캐릭터 (엔티티 태그 — 저장됨). 빌려주는 무기를 또 바꾸면 이름도 바꿈 */
+    public static final String TRIAL_TAG = "mmorpg.trial_weapons7";
+
     /**
-     * 2026-12-31 무기 체험의 방패 → 망치: 「무기 익히기」 를 이미 받아 둔 사람의 시험용 방패를 망치로 바꿔 주고 (안 그러면 망치가 없어 끝낼 수 없음), 방패로 맞혀 둔 것은
-     * 망치로 맞힌 것으로. 기록이 바뀌었으면 true
+     * 2026-12-31 빌려주는 무기가 바뀜 (방패 → 망치 · 홀을 더함): 「무기 익히기」 를 이미 받아 둔 사람의 시험용 방패를 망치로, 없는 것 (홀) 은 빌려줌 (안 그러면 끝낼 수 없음).
+     * 방패로 맞혀 둔 것은 망치로 맞힌 것으로, 예전 여섯을 다 맞혀 둔 사람은 홀도 맞힌 것으로 (그대로 보고할 수 있게). 캐릭터마다 한 번 — 받은 것을 창고에 넣어도 또 주지
+     * 않음. 기록이 바뀌었으면 true
      */
-    private static boolean trialShieldToHammer(ServerPlayer sp, Quest.Entry e) {
+    private static boolean refreshTrial(ServerPlayer sp, Quest q, Quest.Entry e) {
+        if (!sp.addTag(TRIAL_TAG)) return false;
         QuestRewards.swapTrial(sp, "shield", "hammer");
-        int i = e.t == null ? -1 : e.t.indexOf("shield");
-        if (i < 0) return false;
-        if (e.t.contains("hammer")) e.t.remove(i);
-        else e.t.set(i, "hammer");
+        QuestRewards.giveTrialWeapons(sp, q.give);
+        if (e.t == null) return false;
+        List<String> before = List.copyOf(e.t);
+        int i = e.t.indexOf("shield");
+        if (i >= 0 && e.t.contains("hammer")) e.t.remove(i);
+        else if (i >= 0) e.t.set(i, "hammer");
+        if (e.t.size() == q.count - 1 && !e.t.contains("scepter")) e.t.add("scepter");
         e.n = e.t.size();
-        return true;
+        return !e.t.equals(before);
     }
 
     /** 다음 메인 퀘스트를 받을 수 있게 되면 (레벨이 오르는 등) 한 번 알림. 그 NPC 를 세운 적이 없으면 알리지 않음 */

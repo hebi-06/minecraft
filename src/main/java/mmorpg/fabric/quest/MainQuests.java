@@ -9,8 +9,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import mmorpg.core.Jobs;
 import mmorpg.core.Obj;
 import mmorpg.core.Rules;
+import mmorpg.core.Weapons;
 
 /**
  * 메인 퀘스트: 2026-12-21 새 메인 이야기 서장 ~ 4장 (StoryQuests — ID "mq_c&lt;장&gt;_&lt;NN&gt;", 길과 상관없는 한 줄) · NPC 정의 · 무기의 길 · 보상 도우미.
@@ -36,10 +38,17 @@ public final class MainQuests {
     /** 무기의 길 순서 (= 무기 종류 순서) */
     public static final List<String> PATH_ORDER = List.copyOf(R.strings("TYPE_ORDER"));
     /**
-     * 2026-12-31 서장 「무기 익히기」 에서 빌려주는 무기: 길 여섯의 방패 자리에 망치 (사용자 "초반에 무기 체험하는거 아직 방패 들어가 있음 팔라딘 무기인 망치로 수정" —
-     * 방패를 쓰던 수호기사는 숨김). 칼 · 단검 · 도끼 · 망치 · 활 · 완드
+     * 서장 「무기 익히기」 에서 빌려주는 무기 = 지금 고를 수 있는 직업의 무기 (Jobs.weaponTypes — 칼 · 단검 · 도끼 · 활 · 완드 · 망치 · 홀). 2026-12-31 사용자 "초반에 무기
+     * 체험하는거 아직 방패 들어가 있음 팔라딘 무기인 망치로 수정" → "홀도 넣어서 일곱 자루로 할까?" "ㅇㅇ 넣어". 직업 목록에서 저절로 나와서 직업을 숨기거나 되살리면 체험
+     * 무기 · 조교의 대사 · 목표 수도 함께 바뀜 (0렙 무기가 없는 종류 — 마검 — 는 뺌)
      */
-    public static final List<String> TRIAL_ORDER = PATH_ORDER.stream().map(t -> t.equals("shield") ? "hammer" : t).toList();
+    public static final List<String> TRIAL_ORDER = Jobs.weaponTypes().stream().filter(t -> Weapons.current(t, 0, "common") != null).toList();
+
+    /** 조교가 부르는 무기 이름 ("전투 망치" → "망치" · "성스러운 홀" → "홀") */
+    static String trialName(String type) {
+        String name = R.obj("TYPES").obj(type).str("name");
+        return name.substring(name.lastIndexOf(' ') + 1);
+    }
 
     // ------------------------------------------------------------ NPC
 
