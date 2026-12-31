@@ -1393,8 +1393,8 @@ public final class RpgGearTests {
             Forms.answer(sp, cell, null);
             h.assertTrue(Forms.pending(sp) && chestOf(sp) != null, "the box stays open after taking");
             java.util.List<ItemStack> got = all(sp, lae);
-            h.assertTrue(got.size() == 1 && mmorpg.fabric.gear.WeaponData.subs(got.get(0)).size() == 2 && WeaponEnhance.of(got.get(0)) == 0,
-                    "random: a noble weapon rolls two subs " + got);
+            h.assertTrue(got.size() == 1 && mmorpg.fabric.gear.WeaponData.subs(got.get(0)).size() == 3 && WeaponEnhance.of(got.get(0)) == 0,
+                    "random: a hero weapon rolls three subs " + got);
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.MODE, null); // 최대치
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.ENH, null); // +5
             h.assertTrue(slotName(chestOf(sp), mmorpg.fabric.gear.GearAdmin.MODE).contains("최대치") && slotName(chestOf(sp), mmorpg.fabric.gear.GearAdmin.ENH).contains("+5"),
@@ -1402,9 +1402,9 @@ public final class RpgGearTests {
             Forms.answer(sp, cell, null);
             got = all(sp, lae);
             ItemStack maxed = got.size() == 2 ? got.get(1) : ItemStack.EMPTY;
-            boolean allMax = mmorpg.fabric.gear.WeaponData.subs(maxed).size() == 2;
+            boolean allMax = mmorpg.fabric.gear.WeaponData.subs(maxed).size() == 3;
             for (ArmorGear.Sub s : mmorpg.fabric.gear.WeaponData.subs(maxed)) allMax &= s.value() == mmorpg.core.WeaponConcepts.subRange(s.kind(), 60)[1];
-            h.assertTrue(allMax && WeaponEnhance.of(maxed) == 5, "max: two subs at the level max · +5 " + mmorpg.fabric.gear.WeaponData.subs(maxed));
+            h.assertTrue(allMax && WeaponEnhance.of(maxed) == 5, "max: three subs at the level max · +5 " + mmorpg.fabric.gear.WeaponData.subs(maxed));
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.MODE, null); // 없음
             Forms.answer(sp, mmorpg.fabric.gear.GearAdmin.ENH, null); // +10
             Forms.answer(sp, cell, null);
