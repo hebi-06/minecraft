@@ -152,7 +152,7 @@ public final class Shop {
         form.set(SELL_TAB, sellTabSlot(sp));
         if (pages() > 1) form.set(PAGE_TAB, pageTabSlot(level, page));
         form.fillEmpty();
-        List<String> lines = new ArrayList<>(List.of("§8칸을 누르면 구매 창이 열립니다. 칸의 초록 숫자는 가격입니다.§r"));
+        List<String> lines = new ArrayList<>(List.of("§8칸에 마우스를 올리면 가격이 보이고, 누르면 구매 창이 열립니다.§r"));
         if (pages() > 1) lines.add("§8윗줄 왼쪽 무기 칸: 다른 무기§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));
