@@ -17,6 +17,8 @@ import mmorpg.fabric.RpgPlayers;
 import mmorpg.fabric.Slash;
 import mmorpg.fabric.SwingArea;
 import mmorpg.fabric.Tasks;
+import mmorpg.fabric.cosmetic.CosmeticDefs;
+import mmorpg.fabric.cosmetic.Cosmetics;
 import mmorpg.fabric.job.JobSystem;
 import mmorpg.fabric.job.JobTraits;
 import mmorpg.fabric.motion.MotionNet;
@@ -733,9 +735,9 @@ public final class RpgMotionTests {
 
     /**
      * 참격 판의 색: 전직 전 · 1차 검사 = 든 무기의 색 (무기를 바꾸면 바뀜), 소드마스터 = 몸통 소드마스터 색 · 날 끝 든 무기의 색 (무기를 바꾸면 날 끝만), 블러드 나이트 = 몸통이
-     * 다른 색, 날 세우기 (평타 강화 룬) 동안 = 몸통만 그 색 · 날 끝은 무기 색, 도끼 (땅 충격까지) · 망치도
+     * 다른 색, 날 세우기 (평타 강화 룬) 동안 = 몸통만 그 색 · 날 끝은 무기 색, 도끼 (땅 충격까지) · 망치도. 무기 스킨을 꼈으면 무기 색 = 스킨의 색
      */
-    @GameTest(environment = ENV, maxTicks = 80)
+    @GameTest(environment = ENV, maxTicks = 100)
     public void slashColorsFollowJobAndWeapon(GameTestHelper h) {
         floor(h);
         ServerPlayer sp = player(h);
@@ -783,6 +785,26 @@ public final class RpgMotionTests {
             List<Object> plain = Weapons.slashStyle("sword").list("glow");
             h.assertTrue(BasicSlash.lastGlow[0] == ((Number) plain.get(0)).doubleValue() && BasicSlash.lastGlow[1] == ((Number) plain.get(1)).doubleValue(),
                     "legacy weapon keeps the type's color " + rgb(BasicSlash.lastGlow));
+        });
+        // 무기 스킨을 꼈으면 보이는 스킨의 색 (2차 직업이면 날 끝에)
+        h.runAfterDelay(after + 8L, () -> {
+            for (var d : CosmeticDefs.of("weapon", null)) {
+                SlashColors.Paint p = SlashColors.skin(d.id(), d.color());
+                h.assertTrue(p != null && Math.max(p.edge()[0], Math.max(p.edge()[1], p.edge()[2])) > 0.95, "skin " + d.id() + " has a color with a bright edge");
+            }
+            wear(sp, "swordsman", "sword", "bamboo");
+            Cosmetics.give(sp, "sakura_sword");
+            h.assertTrue(Cosmetics.equip(sp, "sakura_sword") == null, "skin on");
+            sp.attack(a);
+            h.assertTrue(same(BasicSlash.lastGlow, CosmeticDefs.get("sakura_sword").color()), "skin: the visible weapon's color " + rgb(BasicSlash.lastGlow));
+        });
+        h.runAfterDelay(after + 12L, () -> {
+            wear(sp, "darkknight", "hammer", "gold");
+            sp.attack(a);
+            SlashColors.Paint p = SlashColors.skin("sakura_sword", CosmeticDefs.get("sakura_sword").color());
+            h.assertTrue(same(BasicSlash.lastGlow, SlashColors.job("darkknight")) && same(BasicSlash.lastCore, p.edge()), "skin + second job: the edge follows the skin "
+                    + rgb(BasicSlash.lastCore));
+            Cosmetics.clear(sp, "weapon", null);
             JobSystem.setJob(sp, "");
             done(h, sp);
         });

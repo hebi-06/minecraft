@@ -157,7 +157,15 @@ public final class Slash {
      * 각성이나 반전의 컨셉 색에 맞게" · "아니면 착용한 무기에 따라 색이 비뀌게" → 카드 "섞기": 2차 직업 = 몸통 직업 색 · 날 끝 무기 색, 그 전에는 든 무기의 색
      */
     static Obj styleOf(ServerPlayer sp, Weapon w) {
-        return SlashColors.style(w, jobIdOf(sp));
+        return SlashColors.style(w, paintOf(sp, w), jobIdOf(sp));
+    }
+
+    /** 든 무기의 색: 무기 스킨을 꼈으면 보이는 스킨의 색, 아니면 무기 컨셉의 색 (예전 조합 무기는 null — 무기 종류의 색) */
+    private static SlashColors.Paint paintOf(ServerPlayer sp, Weapon w) {
+        String skin = mmorpg.fabric.cosmetic.Cosmetics.look(sp).weaponSkin(w.type());
+        mmorpg.fabric.cosmetic.CosmeticDefs.Def d = skin == null ? null : mmorpg.fabric.cosmetic.CosmeticDefs.get(skin);
+        SlashColors.Paint p = d == null ? null : SlashColors.skin(d.id(), d.color());
+        return p != null ? p : SlashColors.weapon(w.concept());
     }
 
     private static String jobIdOf(ServerPlayer sp) {
@@ -167,7 +175,7 @@ public final class Slash {
 
     /** 이 사람의 평타 색 (SlashColors — 정할 색이 없으면 null): 사제 줄기의 빛 탄 꼬리처럼 모양이 따로인 평타 */
     public static SlashColors.Tint tintOf(ServerPlayer sp, Weapon w) {
-        return w == null ? null : SlashColors.of(w.concept(), jobIdOf(sp));
+        return w == null ? null : SlashColors.mix(paintOf(sp, w), jobIdOf(sp));
     }
 
     /**

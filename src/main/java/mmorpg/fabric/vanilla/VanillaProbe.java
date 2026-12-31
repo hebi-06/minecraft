@@ -3125,13 +3125,13 @@ final class VanillaProbe {
     static final int[] TINT_HITS = {6, 17, 28};
     /** 활 · 완드는 두 번 (완드는 시전 10틱 뒤에 나감 — 공속 1.6배의 재사용 대기 20틱) */
     static final int[] TINT_BOW = {6, 28}, TINT_WAND = {1, 22};
-    /** 평타 색 영상의 차림 {직업 ("" = 없음), 무기 종류, 컨셉}: 앞 = 2차 전직 전 (든 무기의 색) · 뒤 = 2차 직업 (몸통 직업 색 · 날 끝 든 무기의 색) */
+    /** 평타 색 영상의 차림 {직업 ("" = 없음), 무기 종류, 컨셉 (, 무기 스킨)}: 앞 = 2차 전직 전 (든 무기의 색) · 뒤 = 2차 직업 (몸통 직업 색 · 날 끝 든 무기의 색) */
     static final String[][] TINT_LOOKS = {{"", "sword", "bamboo"}, {"", "sword", "flame"}, {"", "sword", "void"}, {"", "axe", "tide"}, {"", "dagger", "coral"},
             {"", "hammer", "gold"}, {"", "bow", "frost"}, {"", "wand", "rune"}, {"priest", "scepter", "abyss"}, {"swordmaster", "sword", "frost"},
             {"swordmaster", "sword", "laevateinn"}, {"bloodknight", "sword", "thunder"}, {"giantslayer", "axe", "gold"}, {"frostraider", "axe", "laevateinn"},
             {"thunderlord", "hammer", "bluesteel"}, {"darkknight", "hammer", "mistilteinn"}, {"arcmage", "wand", "gold"}, {"necromancer", "wand", "void"},
             {"arsenalking", "bow", "worldtree"}, {"bladeranger", "bow", "abyss"}, {"trickster", "dagger", "mistilteinn"}, {"pierrot", "dagger", "rune"},
-            {"saint", "scepter", "laevateinn"}};
+            {"saint", "scepter", "laevateinn"}, {"", "sword", "iron", "sakura_sword"}, {"darkknight", "hammer", "steel", "skin_darkknight"}};
 
     /**
      * 2027-01-01 평타 색 (core SlashColors — 사용자 "직업 평타색도 2차 전직으로 각성이나 반전의 컨셉 색에 맞게" · "착용한 무기에 따라 색이 비뀌게" · 카드 "섞기"): 차림마다 평타 세 번.
@@ -3184,6 +3184,11 @@ final class VanillaProbe {
             String[] k = TINT_LOOKS[i];
             mmorpg.fabric.rune.RuneKit.filmReset(p);
             mmorpg.fabric.job.JobSystem.setJob(p, k[0]);
+            mmorpg.fabric.cosmetic.Cosmetics.clear(p, "weapon", null);
+            if (k.length > 3) {
+                mmorpg.fabric.cosmetic.Cosmetics.give(p, k[3]);
+                mmorpg.fabric.cosmetic.Cosmetics.equip(p, k[3]);
+            }
             List<Integer> lv = mmorpg.core.WeaponConcepts.get(k[2]).levels();
             Item it = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg(mmorpg.core.WeaponConcepts.id(k[1], k[2], lv.get(lv.size() - 1)).replace("rpg:", "")));
             check("slash color: " + String.join(" ", k), it instanceof RpgWeaponItem && k[0].equals(mmorpg.fabric.job.JobSystem.jobOf(p)));
@@ -3214,7 +3219,8 @@ final class VanillaProbe {
                     if (shot) mmorpg.fabric.RpgCombat.fireRanged(p, p.getMainHandItem(), mmorpg.fabric.RpgCombat.weaponOf(p.getMainHandItem()), e);
                     else p.attack(e);
                     if (hit != 0 || far) return;
-                    mmorpg.core.SlashColors.Tint t = mmorpg.core.SlashColors.of(look[2], look[0]);
+                    mmorpg.core.SlashColors.Tint t = look.length > 3 ? mmorpg.core.SlashColors.mix(mmorpg.core.SlashColors.skin(look[3],
+                            mmorpg.fabric.cosmetic.CosmeticDefs.get(look[3]).color()), look[0]) : mmorpg.core.SlashColors.of(look[2], look[0]);
                     check("slash color shown: " + String.join(" ", look), t != null && java.util.Arrays.equals(t.body(), mmorpg.fabric.BasicSlash.lastGlow)
                             && java.util.Arrays.equals(t.core(), mmorpg.fabric.BasicSlash.lastCore));
                 });
@@ -3222,6 +3228,7 @@ final class VanillaProbe {
         }
         Tasks.later(f0 + frames + 2, () -> {
             mmorpg.fabric.job.JobSystem.setJob(p, "");
+            mmorpg.fabric.cosmetic.Cosmetics.clear(p, "weapon", null);
             mmorpg.fabric.RpgPlayers.setStat(p, "dex", 150);
         });
         Tasks.later(f0 + frames + 24, () -> film(p, step + 1));

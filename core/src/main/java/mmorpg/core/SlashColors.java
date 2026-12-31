@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <li>2차 직업: 몸통 = 직업 색 (jobs) · 날 끝 = 든 무기의 색 (weapons.edge)
  * <li>2차 전직 전 (직업 없음 · 1차): 몸통 = 든 무기의 색 (weapons.glow) · 날 끝 = 그 색을 희게 (white — 컨셉의 slash 에 core 가 있으면 그것)
  * <li>몸통과 날 끝이 가까운 색이면 날 끝을 희게 ({@link #edgeOn} — 금빛 직업이 황금 칼을 들어도 날이 보이게)
+ * <li>무기 스킨을 꼈으면 무기 색 = 보이는 스킨의 색 ({@link #skin} — 손에 보이는 무기와 날 끝이 다른 색이 되지 않게)
  * </ul>
  * 색만 정함 — 모양 · 크기는 무기 종류 그대로 ({@link Weapons#slashStyle}). 예전에는 무기 종류마다 한 색 (칼은 누구나 하늘색).
  */
@@ -33,7 +34,18 @@ public final class SlashColors {
      */
     public record Tint(double[] body, double[] core, double[] edge, boolean job) {}
 
+    /**
+     * 무기 (컨셉 · 스킨) 하나의 색
+     *
+     * @param key  컨셉 이름 · "skin:" + 스킨 이름
+     * @param glow 몸통 (2차 전직 전)
+     * @param edge 날 끝 (몸통이 직업 색 · 평타 강화 모습일 때)
+     * @param core 날 끝 (몸통이 이 무기 색일 때)
+     */
+    public record Paint(String key, double[] glow, double[] edge, double[] core) {}
+
     private static final Obj CFG = Rules.get().root().objOrNull("SLASH_COLOR");
+    private static final Map<String, Optional<Paint>> PAINTS = new ConcurrentHashMap<>();
     private static final Map<String, Optional<Tint>> TINTS = new ConcurrentHashMap<>();
     private static final Map<String, Obj> STYLES = new ConcurrentHashMap<>();
 
@@ -57,20 +69,56 @@ public final class SlashColors {
         return enabled() && id != null ? rgb(CFG.obj("jobs"), id) : null;
     }
 
-    private static Obj weapon(String concept) {
-        return enabled() && concept != null ? CFG.obj("weapons").objOrNull(concept) : null;
+    /** 이 무기 컨셉의 색 (예전 조합 무기 = null · 색이 없는 컨셉이면 null) */
+    public static Paint weapon(String concept) {
+        if (!enabled() || concept == null) return null;
+        return PAINTS.computeIfAbsent(concept, k -> {
+            Obj w = CFG.obj("weapons").objOrNull(k);
+            if (w == null) return Optional.empty();
+            double[] glow = rgb(w, "glow");
+            Obj own = WeaponConcepts.slash(k);
+            double[] core = own == null ? null : rgb(own, "core");
+            return Optional.of(new Paint(k, glow, rgb(w, "edge"), core == null ? whiten(glow, CFG.num("white")) : core));
+        }).orElse(null);
+    }
+
+    /**
+     * 무기 스킨의 색: 예전 등급 디자인 스킨 (classic_&lt;종류&gt;_&lt;등급&gt;) 은 그 그림의 색 — 보통 ~ 고귀는 classic 표의 컨셉 (쇠 · 푸른 강철 · 황금), 영웅 · 초월은 그 무기의 모양 색
+     * (LOOK → SLASH — 그람 · 발뭉 …), 나머지는 스킨의 목록 색 color (0 ~ 1)
+     */
+    public static Paint skin(String id, double[] color) {
+        if (!enabled() || id == null) return null;
+        return PAINTS.computeIfAbsent("skin:" + id, k -> {
+            double[] glow = color;
+            double[] core = null;
+            String[] p = id.split("_");
+            if (p.length == 3 && p[0].equals("classic")) {
+                Paint same = weapon(CFG.obj("classic").strOrNull(p[2]));
+                if (same != null) return Optional.of(new Paint(k, same.glow(), same.edge(), same.core()));
+                Obj look = Rules.get().obj("LOOK").objOrNull(p[1] + "_" + p[2]);
+                Obj style = look == null ? null : Weapons.slashStyle(look.strOrNull("slash"));
+                if (style != null && style.has("glow")) {
+                    glow = rgb(style, "glow");
+                    core = rgb(style, "core");
+                }
+            }
+            if (glow == null) return Optional.empty();
+            double top = Math.max(0.01, Math.max(glow[0], Math.max(glow[1], glow[2])));
+            double[] edge = whiten(new double[] {glow[0] / top, glow[1] / top, glow[2] / top}, 0.25);
+            return Optional.of(new Paint(k, glow, edge, core == null ? whiten(glow, CFG.num("white")) : core));
+        }).orElse(null);
     }
 
     /** 이 무기 컨셉의 몸통 색 (2차 전직 전 — 없으면 null) */
     public static double[] glow(String concept) {
-        Obj w = weapon(concept);
-        return w == null ? null : rgb(w, "glow");
+        Paint p = weapon(concept);
+        return p == null ? null : p.glow();
     }
 
     /** 이 무기 컨셉의 날 끝 색 (2차 직업 · 평타 강화 모습 — 없으면 null) */
     public static double[] edge(String concept) {
-        Obj w = weapon(concept);
-        return w == null ? null : rgb(w, "edge");
+        Paint p = weapon(concept);
+        return p == null ? null : p.edge();
     }
 
     /**
@@ -100,31 +148,36 @@ public final class SlashColors {
 
     /** 무기 컨셉 concept (없으면 null) 를 든 직업 job (id — 없으면 null) 의 평타 색. 정할 색이 없으면 null (무기 종류의 색 그대로) */
     public static Tint of(String concept, String job) {
-        if (!enabled()) return null;
-        double[] j = job(job);
-        return TINTS.computeIfAbsent(concept + "|" + (j == null ? "" : job), k -> Optional.ofNullable(make(concept, j))).orElse(null);
+        return mix(weapon(concept), job);
     }
 
-    private static Tint make(String concept, double[] job) {
-        double[] edge = edge(concept);
-        if (job != null) return new Tint(job, edge == null ? whiten(job, CFG.num("white")) : edgeOn(job, edge), edge, true);
-        double[] glow = glow(concept);
-        if (glow == null) return null;
-        Obj own = WeaponConcepts.slash(concept);
-        double[] core = own == null ? null : rgb(own, "core");
-        return new Tint(glow, core == null ? whiten(glow, CFG.num("white")) : core, edge, false);
+    /** 같은 것 — 무기 색 p ({@link #weapon} · {@link #skin} — 없으면 null) */
+    public static Tint mix(Paint p, String job) {
+        double[] j = job(job);
+        if (p == null && j == null) return null;
+        return TINTS.computeIfAbsent((p == null ? "" : p.key()) + "|" + (j == null ? "" : job), k -> Optional.of(make(p, j))).orElse(null);
+    }
+
+    private static Tint make(Paint p, double[] job) {
+        if (job == null) return new Tint(p.glow(), p.core(), p.edge(), false);
+        return p == null ? new Tint(job, whiten(job, CFG.num("white")), null, true) : new Tint(job, edgeOn(job, p.edge()), p.edge(), true);
     }
 
     /**
-     * 무기 w 의 평타 모양 (Weapons.slashStyle — 무기 모양 · 종류) 에 {@link #of} 의 색을 입힌 것: glow 몸통 · core 날 끝 · edge 무기 색 (있으면),
+     * 무기 w 의 평타 모양 (Weapons.slashStyle — 무기 모양 · 종류) 에 {@link #mix} 의 색을 입힌 것: glow 몸통 · core 날 끝 · edge 무기 색 (있으면),
      * 2차 직업이면 등급 기운 (aura) 도 직업 색. 색이 없으면 모양 그대로 (모양이 없는 종류 — 활 · 완드 — 는 null)
      */
     public static Obj style(Weapon w, String job) {
+        return style(w, weapon(w.concept()), job);
+    }
+
+    /** 같은 것 — 무기 색 p (스킨을 꼈으면 스킨의 색) */
+    public static Obj style(Weapon w, Paint p, String job) {
         String key = w.look() != null ? w.look() : w.type();
         Obj base = Weapons.slashStyle(key);
-        Tint t = base == null ? null : of(w.concept(), job);
+        Tint t = base == null ? null : mix(p, job);
         if (t == null) return base;
-        return STYLES.computeIfAbsent(key + "|" + w.concept() + "|" + (t.job() ? job : ""), k -> {
+        return STYLES.computeIfAbsent(key + "|" + (p == null ? "" : p.key()) + "|" + (t.job() ? job : ""), k -> {
             Map<String, Object> m = new LinkedHashMap<>();
             for (String b : base.keys()) m.put(b, base.get(b));
             m.put("glow", list(t.body()));

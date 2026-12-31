@@ -12,6 +12,7 @@ import java.util.Set;
  * <li>표: 2차 직업 모두 · 무기 컨셉 모두에 색이 있음 (다른 이름은 없음) · 1차 직업은 없음</li>
  * <li>2차 전직 전 = 든 무기의 색 (날 끝은 희게 — 레바테인 · 미스틸테인은 컨셉의 core), 2차 직업 = 몸통 직업 색 · 날 끝 무기 색</li>
  * <li>어느 직업이 어느 무기를 들어도 날 끝이 밝고 몸통과 구별됨 · 모양 (폭 · 길이 · 삶) 은 무기 종류 그대로</li>
+ * <li>무기 스킨: 스킨의 목록 색 · 예전 등급 디자인 스킨은 그림의 색 (쇠 · 푸른 강철 · 황금 · 그람 …)</li>
  * </ul>
  * 하나라도 틀리면 종료 코드 1.
  */
@@ -30,6 +31,7 @@ public final class SlashColorsTest {
         table();
         mixing();
         styles();
+        skins();
         System.out.println("SlashColorsTest: " + ok + " ok, " + BAD.size() + " bad");
         for (String b : BAD) System.out.println("  FAIL " + b);
         if (!BAD.isEmpty()) System.exit(1);
@@ -138,5 +140,31 @@ public final class SlashColorsTest {
         check(SlashColors.style(old, null) == Weapons.slashStyle("sword") && SlashColors.style(old, "bloodknight").list("glow").get(0).equals(SlashColors.job("bloodknight")[0]),
                 "legacy sword style");
         check(Jobs.allAdvanced().size() == SlashColors.jobs().size() && Jobs.allAdvanced().stream().allMatch(Jobs.Job::advanced), "second jobs counted");
+    }
+
+    static void skins() {
+        double[] pink = {1, 0.62, 0.78};
+        SlashColors.Paint sakura = SlashColors.skin("sakura_sword", pink);
+        check(sakura != null && Arrays.equals(sakura.glow(), pink) && max(sakura.edge()) > 0.95, "skin color");
+        SlashColors.Tint t = SlashColors.mix(sakura, "darkknight");
+        check(t.job() && Arrays.equals(t.body(), SlashColors.job("darkknight")) && Arrays.equals(t.core(), sakura.edge()), "second job + skin: the edge follows the skin");
+        check(Arrays.equals(SlashColors.mix(sakura, null).body(), pink), "first job + skin: the skin's color");
+        Weapon w = Weapons.conceptWeapon("sword", "bamboo", 20);
+        check(SlashColors.style(w, sakura, null).list("glow").equals(List.of(1.0, 0.62, 0.78)) && !SlashColors.style(w, sakura, null).equals(SlashColors.style(w, null)),
+                "skin style on a bamboo sword");
+        for (String type : Weapons.allTypes()) {
+            for (String[] g : new String[][] {{"common", "iron"}, {"rare", "bluesteel"}, {"noble", "gold"}}) {
+                SlashColors.Paint p = SlashColors.skin("classic_" + type + "_" + g[0], new double[] {0.1, 0.1, 0.1});
+                check(p != null && Arrays.equals(p.glow(), SlashColors.glow(g[1])) && Arrays.equals(p.edge(), SlashColors.edge(g[1])), "classic " + type + " " + g[0]);
+            }
+            for (String g : new String[] {"hero", "transcend"}) {
+                if (Weapons.weaponFrom(type, 40, g) == null) continue;
+                SlashColors.Paint p = SlashColors.skin("classic_" + type + "_" + g, new double[] {0.1, 0.1, 0.1});
+                Obj st = Weapons.slashStyle(Weapons.weaponFrom(type, 40, g).look());
+                check(p != null && st != null && Math.abs(p.glow()[0] - ((Number) st.list("glow").get(0)).doubleValue()) < 1e-9 && max(p.edge()) > 0.95,
+                        "classic " + type + " " + g + " = the design's color");
+            }
+        }
+        check(SlashColors.skin(null, pink) == null, "no skin");
     }
 }
