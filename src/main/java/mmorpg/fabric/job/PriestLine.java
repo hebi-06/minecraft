@@ -291,6 +291,7 @@ public final class PriestLine {
             JobFx.bolt(level, from, to, j, BOLT_SPEED, 0.3, Opt.of("alpha", 0.95));
             JobFx.burst(level, from, 0.28, GOLD, DAWN, 0.18, JobFx.hide1p(sp).with("vel", RuneKit.bodyVel(sp)));
         }
+        tail(sp, w, from, to, dist / BOLT_SPEED);
         SkillFx.play(level, saint ? "block.cherry_leaves.place" : "block.amethyst_block.chime", from, saint ? 1.5 : 1.7 + Kit.rand() * 0.2, saint ? 0.55 : 0.4);
         RuneKit.later(ticks, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
@@ -300,6 +301,15 @@ public final class PriestLine {
                 boltImpact(level, at, saint, Kit.bodyPad(e), RuneKit.entVel(e));
             } else boltImpact(level, to, saint, 0, Vec3.ZERO);
         });
+    }
+
+    /**
+     * 2027-01-01 탄 뒤로 남는 빛 꼬리 (평타 색 — SlashColors · 카드 "섞기"): 세인트 = 몸통 직업 색 · 심지 든 무기의 색, 사제 (1차) = 든 무기의 색. 꽃 · 빛 탄 그림은 칠한 그림
+     * (색을 바꿀 수 없음 — 직업 컨셉 그대로) 이라 무기 색은 이 꼬리에 (참격 판과 같은 그림체 — PhantomArcher.trail2d)
+     */
+    private static void tail(ServerPlayer sp, Weapon w, Vec3 from, Vec3 to, double travel) {
+        mmorpg.core.SlashColors.Tint t = mmorpg.fabric.Slash.tintOf(sp, w);
+        if (t != null) PhantomArcher.trail2d(sp.level(), from, to, travel, 0.2, t.body(), t.core());
     }
 
     /** 꽃잎 탄: 도는 꽃 (분홍 · 크림 속) 하나가 날아가며 꽃잎이 뒤로 흩날림 */
@@ -359,6 +369,7 @@ public final class PriestLine {
             double len = Math.max(1, Kit.rayDist(level, eye, dir, reach) - 0.1);
             Vec3 end = V.add(eye, dir, len);
             JobFx.spearFly(level, from, end, j, 40, 0.55, Opt.of("alpha", s == 0 ? 1.0 : 0.85));
+            tail(sp, w, from, end, V.len(V.sub(end, from)) / 40.0);
             for (Kit.LineHit lh : Kit.lineHits(sp, eye, dir, len, 0.6)) {
                 LivingEntity e = lh.e();
                 if (!struck.add(e.getUUID())) continue;

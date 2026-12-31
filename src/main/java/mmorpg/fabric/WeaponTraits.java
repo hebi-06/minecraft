@@ -100,7 +100,7 @@ public final class WeaponTraits {
         ServerLevel level = sp.level();
         double[] rr = sweepOf(sp, w, sweep);
         double amount = dealt * rr[1];
-        Obj style = Slash.styleOf(w);
+        Obj style = Slash.styleOf(sp, w);
         double[] glow = style != null && style.has("glow") ? Kit.rgb(style.get("glow")) : new double[] {0.66, 0.5, 1};
         for (LivingEntity e : sweepTargets(sp, victim, sweep, rr[0])) {
             if (!Kit.applySkillDamage(sp, e, amount, crit, Kit.Cause.ATTACK, crit ? DamageNumbers.Style.CRIT : DamageNumbers.Style.NORMAL)) continue;
@@ -144,7 +144,7 @@ public final class WeaponTraits {
         ServerLevel level = sp.level();
         double[] rr = spinOf(sp, w, sweep);
         double amount = dealt * rr[1];
-        Obj style = Slash.styleOf(w);
+        Obj style = Slash.styleOf(sp, w);
         double[] glow = style != null && style.has("glow") ? Kit.rgb(style.get("glow")) : new double[] {0.9, 0.9, 1};
         for (LivingEntity e : spinTargets(sp, victim, rr[0])) {
             if (!Kit.applySkillDamage(sp, e, amount, crit, Kit.Cause.ATTACK, crit ? DamageNumbers.Style.CRIT : DamageNumbers.Style.NORMAL)) continue;

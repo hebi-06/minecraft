@@ -917,11 +917,11 @@ public final class RpgCombat {
         Shot shot = arrowShot(path.length());
         Fx.sound(level, head, SoundEvents.ARROW_SHOOT, 1.1, 0.8);
         int ticks = Math.max(1, (int) Math.round(shot.life() * 20));
-        double[][] prevLook = Fx.pushLook(mmorpg.fabric.motion.SwingLook.shotColors(sp, w)); // 0.41.0 평타 강화 모습 (화살 색)
+        Fx.ShotTint prevLook = Fx.pushTint(Slash.shotTint(sp, w)); // 0.41.0 평타 강화 모습 (화살 색)
         try {
             Fx.arrowFx(level, path, shot, w);
         } finally {
-            Fx.popLook(prevLook);
+            Fx.popTint(prevLook);
         }
         if (target != null) {
             LivingEntity t = target;
@@ -960,11 +960,11 @@ public final class RpgCombat {
         Path path = arrowPath(head, dir, Math.max(0.5, len - 0.3));
         Shot shot = arrowShot(path.length());
         Fx.sound(sp.level(), head, SoundEvents.ARROW_SHOOT, 1.3, 0.6);
-        double[][] prevLook = Fx.pushLook(mmorpg.fabric.motion.SwingLook.shotColors(sp, w)); // 0.41.0 평타 강화 모습
+        Fx.ShotTint prevLook = Fx.pushTint(Slash.shotTint(sp, w)); // 0.41.0 평타 강화 모습
         try {
             Fx.arrowFx(sp.level(), path, shot, w);
         } finally {
-            Fx.popLook(prevLook);
+            Fx.popTint(prevLook);
         }
         int ticks = Math.max(1, (int) Math.round(shot.life() * 20));
         Tasks.later(ticks, () -> landExtra(sp, target, w, path, 2, ratio));
@@ -1025,7 +1025,7 @@ public final class RpgCombat {
         if (sp.isRemoved() || target.isRemoved() || !target.isAlive()) return;
         ServerLevel level = sp.level();
         // 0.41.0 평타 강화 모습: 맞기 전에 색을 정함 (마지막 번이면 맞은 뒤 평타 강화가 끝나도 맞은 자리는 그 색)
-        double[][] look = mmorpg.fabric.motion.SwingLook.shotColors(sp, w);
+        Fx.ShotTint look = Slash.shotTint(sp, w);
         double dmg = w.damage() * powerOf(sp, w) * basicMultOf(sp, w) * rangedMultOf(sp, w, target) * (ratio > 0 ? ratio : 1); // 0.28.0 직업 특성 (궁수 호흡) · 0.51.0 난사
         boolean crit = rollCrit(sp, w, target);
         if (crit) dmg *= critMultOf(sp, w);
@@ -1039,7 +1039,7 @@ public final class RpgCombat {
             return;
         }
         if (bonusHitting) return; // 2026-11-07 늑대 정령의 물어뜯기: 맞은 자리 그림 · 소리는 늑대가
-        double[][] prevLook = Fx.pushLook(look);
+        Fx.ShotTint prevLook = Fx.pushTint(look);
         try {
             // 2026-11-26 사용자 "피격시 나오는 이펙트를 지워" (평타): 맞은 자리 그림 (활 불꽃 · 완드 번쩍임 · 바닐라 crit) 은 Slash.hitFx 가 켜졌을 때만 — 소리는 그대로
             if (path != null) {
@@ -1051,7 +1051,7 @@ public final class RpgCombat {
                 Fx.sound(level, at, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6, 0.5);
             }
         } finally {
-            Fx.popLook(prevLook);
+            Fx.popTint(prevLook);
         }
     }
 
@@ -1080,11 +1080,11 @@ public final class RpgCombat {
             return;
         }
         Vec3[] c = circleAt(sp);
-        double[][] prevLook = Fx.pushLook(mmorpg.fabric.motion.SwingLook.shotColors(sp, cast.w())); // 0.41.0 평타 강화 모습 (마법진 색)
+        Fx.ShotTint prevLook = Fx.pushTint(Slash.shotTint(sp, cast.w())); // 0.41.0 평타 강화 모습 (마법진 색)
         try {
             Fx.magicCircle(sp.level(), c[0], cast.w(), cast.spin() + t * WAND.obj("circle").num("spinPerTick"), (t + 1) / castTicks);
         } finally {
-            Fx.popLook(prevLook);
+            Fx.popTint(prevLook);
         }
         Tasks.later(1, () -> castStep(sp, cast));
     }
@@ -1117,12 +1117,12 @@ public final class RpgCombat {
         dir = dist > 1e-6 ? dir.scale(1 / dist) : sp.getViewVector(1F);
         Vec3 end = aim;
         if (pierce > 0) end = head.add(dir.scale(Math.max(dist, mmorpg.fabric.skill.Kit.rayDist(level, head, dir, range))));
-        double[][] prevLook = Fx.pushLook(mmorpg.fabric.motion.SwingLook.shotColors(sp, cast.w())); // 0.41.0 평타 강화 모습 (광선 색)
+        Fx.ShotTint prevLook = Fx.pushTint(Slash.shotTint(sp, cast.w())); // 0.41.0 평타 강화 모습 (광선 색)
         try {
             Fx.circleFlash(level, from, cast.w(), cast.spin() + WAND.num("castTicks") * WAND.obj("circle").num("spinPerTick"));
             Fx.wandBeam(level, from, end, cast.w());
         } finally {
-            Fx.popLook(prevLook);
+            Fx.popTint(prevLook);
         }
         Fx.sound(level, head, SoundEvents.EVOKER_CAST_SPELL, 1.5, 0.6);
         if (target != null) rangedHit(sp, target, cast.w(), null);

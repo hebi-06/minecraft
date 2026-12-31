@@ -43,7 +43,7 @@ jar --create --file core/build/mmorpg-core.jar -C "$out/main" .
 javac --release 21 -encoding UTF-8 -Xlint:all -Werror -cp "$out/main" -d "$out/test" @"$out/test-sources.txt"
 cp -r core/src/test/resources/. "$out/test/"
 
-echo "[4/4] ParityTest · MolangTest · StatTreeTest · RuneBreakTest · MonstersMoreTest · WeaponsMoreTest · ArmorMoreTest · ArmorGearTest · RunesMoreTest · GachaTest · LimitedRunesTest · RuneTipTest · RuneScaleTest · RuneLoadoutTest · EconomyTest · SilverScaleTest · StorageTest · JobsTest · ArtifactsTest · MotionsTest · RelicsTest · ElementsTest · FieldTest · CombatPowerTest · StatRolesTest · BossBarViewTest · LeisureTest · PathfinderTest · TowerTest"
+echo "[4/4] ParityTest · MolangTest · StatTreeTest · RuneBreakTest · MonstersMoreTest · WeaponsMoreTest · ArmorMoreTest · ArmorGearTest · RunesMoreTest · GachaTest · LimitedRunesTest · RuneTipTest · RuneScaleTest · RuneLoadoutTest · EconomyTest · SilverScaleTest · StorageTest · JobsTest · ArtifactsTest · MotionsTest · RelicsTest · ElementsTest · FieldTest · CombatPowerTest · StatRolesTest · BossBarViewTest · LeisureTest · PathfinderTest · TowerTest · SlashColorsTest"
 # 대조 시험은 애드온 config.js 그대로의 규칙으로 (자바 전용 덧붙임 rules_more.json 없이 — Rules.PURE)
 java -Dstdout.encoding=UTF-8 -Dmmorpg.pureRules=true -cp "$out/main:$out/test" mmorpg.core.ParityTest
 # 애드온 파티클 Molang 식 (tools/molang_cases.py 가 따로 짠 계산기로 푼 답) 과 자바 Molang
@@ -103,5 +103,7 @@ java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.LeisureTest
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.PathfinderTest
 # 2026-12-29 무한의 탑 (rules_more TOWER — 층 · 수문장 · 배율 · 테마 · 순위 (층 → 시간) · 월요일 06:00 초기화 · 층 · 순위 보상)
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.TowerTest
+# 2027-01-01 평타 색 (rules_more SLASH_COLOR — 2차 직업 22 · 무기 컨셉 29 · 몸통 직업 색 + 날 끝 무기 색 · 날이 묻히지 않음)
+java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.SlashColorsTest
 # 2026-12-22 보스 체력바 (BossBarView — 클로드 디자인 「보스 몹 PC」: 줄 나누기 · 채움 · 색 번갈아 · 다음 줄 · 체력 · 시간 글자 · 이름)
 java -Dstdout.encoding=UTF-8 -cp "$out/main:$out/test" mmorpg.core.BossBarViewTest

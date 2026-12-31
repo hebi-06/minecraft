@@ -2674,6 +2674,10 @@ final class VanillaProbe {
             conceptFilm(p, step, fp, which.substring(which.indexOf('_') + 1), which);
             return;
         }
+        if (which.startsWith("slashcolor")) { // slashcolor (3인칭) · slashcolorfp (1인칭): 평타 색 — 무기마다 (2차 전직 전) → 2차 직업마다
+            slashColorFilm(p, step, which.endsWith("fp"), which);
+            return;
+        }
         if (which.startsWith("power")) { // power_<컨셉> (3인칭) · powerfp_<컨셉> (1인칭): 초월 무기의 특수 능력 (열매 다섯 → 흰 가지 창)
             boolean fp = which.startsWith("powerfp_");
             powerFilm(p, step, fp, which.substring(which.indexOf('_') + 1), which);
@@ -3113,6 +3117,113 @@ final class VanillaProbe {
             }
         }
         Tasks.later(f0 + frames + 2, () -> run(server, "time set noon"));
+        Tasks.later(f0 + frames + 24, () -> film(p, step + 1));
+    }
+
+    /** 평타 색 영상: 한 차림 (직업 · 무기) 의 장 수 · 때리는 틱 */
+    static final int TINT_LOOK = 42;
+    static final int[] TINT_HITS = {6, 17, 28};
+    /** 활 · 완드는 두 번 (완드는 시전 10틱 뒤에 나감 — 공속 1.6배의 재사용 대기 20틱) */
+    static final int[] TINT_BOW = {6, 28}, TINT_WAND = {1, 22};
+    /** 평타 색 영상의 차림 {직업 ("" = 없음), 무기 종류, 컨셉}: 앞 = 2차 전직 전 (든 무기의 색) · 뒤 = 2차 직업 (몸통 직업 색 · 날 끝 든 무기의 색) */
+    static final String[][] TINT_LOOKS = {{"", "sword", "bamboo"}, {"", "sword", "flame"}, {"", "sword", "void"}, {"", "axe", "tide"}, {"", "dagger", "coral"},
+            {"", "hammer", "gold"}, {"", "bow", "frost"}, {"", "wand", "rune"}, {"priest", "scepter", "abyss"}, {"swordmaster", "sword", "frost"},
+            {"swordmaster", "sword", "laevateinn"}, {"bloodknight", "sword", "thunder"}, {"giantslayer", "axe", "gold"}, {"frostraider", "axe", "laevateinn"},
+            {"thunderlord", "hammer", "bluesteel"}, {"darkknight", "hammer", "mistilteinn"}, {"arcmage", "wand", "gold"}, {"necromancer", "wand", "void"},
+            {"arsenalking", "bow", "worldtree"}, {"bladeranger", "bow", "abyss"}, {"trickster", "dagger", "mistilteinn"}, {"pierrot", "dagger", "rune"},
+            {"saint", "scepter", "laevateinn"}};
+
+    /**
+     * 2027-01-01 평타 색 (core SlashColors — 사용자 "직업 평타색도 2차 전직으로 각성이나 반전의 컨셉 색에 맞게" · "착용한 무기에 따라 색이 비뀌게" · 카드 "섞기"): 차림마다 평타 세 번.
+     * scene:slashcolor (3인칭 — 평타 영상과 같은 사진기) · scene:slashcolorfp (1인칭). 휘두를 때마다 그 차림의 색이 나갔는지 확인
+     */
+    private static void slashColorFilm(ServerPlayer p, int step, boolean fp, String which) {
+        ServerLevel level = p.level();
+        MinecraftServer server = level.getServer();
+        run(server, "tick rate 20");
+        run(server, "time set noon");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        p.closeContainer();
+        mmorpg.fabric.cosmetic.Cosmetics.clear(p, "weapon", null);
+        int y = p.getBlockY();
+        run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 " + (fp ? 4 : 10));
+        if (p.experienceLevel < 60) {
+            p.setExperienceLevels(60);
+            mmorpg.fabric.RpgPlayers.checkLevelUp(p);
+        }
+        mmorpg.fabric.RpgPlayers.setStat(p, "dex", 60); // 공속 1.6배
+        // 가까운 과녁 (근접 · 앞 3.2칸) 과 먼 과녁 (활 · 완드 · 홀 — 왼쪽 앞: 날아가는 빛이 옆으로 보이게)
+        List<net.minecraft.world.entity.LivingEntity> foes = new ArrayList<>();
+        for (double[] t : new double[][] {{0.5, 3.4}, {3.4, 7.4}}) {
+            net.minecraft.world.entity.Entity e = Monsters.spawnAt(level, "draugr", new Vec3(t[0], y, t[1]), 180F);
+            if (e instanceof net.minecraft.world.entity.Mob m) {
+                m.setNoAi(true);
+                m.addTag(Monsters.FILM_TARGET_TAG);
+                var hp = m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                if (hp != null) hp.setBaseValue(9_000_000);
+                m.setHealth(m.getMaxHealth());
+                foes.add(m);
+            }
+            SPAWNED.add(e);
+        }
+        if (fp) {
+            if (VanillaRig.selfView(p)) VanillaRig.selfView(p, false);
+            mmorpg.fabric.vfx.PBridge.thirdPerson(p, false);
+            mmorpg.fabric.vfx.PBridge.filmCamOff(p);
+            say(p, "cam off");
+            say(p, "cam first");
+        } else {
+            mmorpg.fabric.vfx.PBridge.thirdPerson(p, true);
+            if (!VanillaRig.selfView(p)) VanillaRig.selfView(p, true);
+            say(p, "cam film 125 6.00 2.10 1.00 2.5 1.00");
+            mmorpg.fabric.vfx.PBridge.filmCam(p, 125, 6.0, 2.1, 1.0, 2.5, 1.0);
+        }
+        java.util.function.IntConsumer wear = i -> {
+            String[] k = TINT_LOOKS[i];
+            mmorpg.fabric.rune.RuneKit.filmReset(p);
+            mmorpg.fabric.job.JobSystem.setJob(p, k[0]);
+            List<Integer> lv = mmorpg.core.WeaponConcepts.get(k[2]).levels();
+            Item it = BuiltInRegistries.ITEM.getValue(Mmorpg.rpg(mmorpg.core.WeaponConcepts.id(k[1], k[2], lv.get(lv.size() - 1)).replace("rpg:", "")));
+            check("slash color: " + String.join(" ", k), it instanceof RpgWeaponItem && k[0].equals(mmorpg.fabric.job.JobSystem.jobOf(p)));
+            equipHeld(p, new ItemStack(it));
+            mmorpg.fabric.RpgHealth.healFull(p);
+        };
+        wear.accept(0);
+        int f0 = 40;
+        int frames = TINT_LOOK * TINT_LOOKS.length;
+        Tasks.later(f0 - 4, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film vanilla_scene_" + which + " " + frames);
+        });
+        for (int i = 0; i < TINT_LOOKS.length; i++) {
+            int k = i;
+            String[] look = TINT_LOOKS[i];
+            int at = f0 + TINT_LOOK * i;
+            if (i > 0) Tasks.later(at, () -> wear.accept(k));
+            boolean shot = look[1].equals("bow") || look[1].equals("wand");
+            boolean far = shot || look[1].equals("scepter");
+            int[] hits = look[1].equals("bow") ? TINT_BOW : look[1].equals("wand") ? TINT_WAND : TINT_HITS;
+            for (int q = 0; q < hits.length; q++) {
+                int hit = q;
+                Tasks.later(at + hits[q], () -> {
+                    if (p.isRemoved() || foes.size() < 2) return;
+                    var e = foes.get(far ? 1 : 0);
+                    if (shot) mmorpg.fabric.RpgCombat.fireRanged(p, p.getMainHandItem(), mmorpg.fabric.RpgCombat.weaponOf(p.getMainHandItem()), e);
+                    else p.attack(e);
+                    if (hit != 0 || far) return;
+                    mmorpg.core.SlashColors.Tint t = mmorpg.core.SlashColors.of(look[2], look[0]);
+                    check("slash color shown: " + String.join(" ", look), t != null && java.util.Arrays.equals(t.body(), mmorpg.fabric.BasicSlash.lastGlow)
+                            && java.util.Arrays.equals(t.core(), mmorpg.fabric.BasicSlash.lastCore));
+                });
+            }
+        }
+        Tasks.later(f0 + frames + 2, () -> {
+            mmorpg.fabric.job.JobSystem.setJob(p, "");
+            mmorpg.fabric.RpgPlayers.setStat(p, "dex", 150);
+        });
         Tasks.later(f0 + frames + 24, () -> film(p, step + 1));
     }
 

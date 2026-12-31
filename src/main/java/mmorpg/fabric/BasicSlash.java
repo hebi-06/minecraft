@@ -44,6 +44,9 @@ public final class BasicSlash {
     /** 시험 (2026-11-27 세로 베기): 둘레 사람 판의 면 방향 · 1인칭 판 가운데의 눈앞 가운데 줄에서 옆 거리 (칸 — 오른쪽 +, 볼록한 왼쪽을 메움) */
     public static Vec3 lastFace = Vec3.ZERO;
     public static double lastFpCenterSide;
+    /** 시험 (2027-01-01 평타 색 — SlashColors): 마지막 휘두름의 몸통 · 날 끝 색 */
+    public static double[] lastGlow = {0, 0, 0};
+    public static double[] lastCore = {0, 0, 0};
     /** 시험 (2026-11-27): 마지막 휘두름의 평타 강화 모습 배율 (판 반지름에 곱한 값 — 없으면 1) */
     public static double lastLookScale = 1;
     /** 2026-11-27 평타 강화 모습 동안 판도 키움 (끄면 예전 — 영상 견주기 runepre:) */
@@ -62,7 +65,8 @@ public final class BasicSlash {
     }
 
     /**
-     * 휘두름 (Slash.swing — 요구 조건을 맞춘 근접 무기의 궤적 평타): 동작의 판들. style = 무기 참격 모습 (SLASH · 평타 강화 모습 — glow 빛깔 · core 날 빛)
+     * 휘두름 (Slash.swing — 요구 조건을 맞춘 근접 무기의 궤적 평타): 동작의 판들. style = 참격 모습 (Slash.styleOf — 2차 직업 = glow 직업 색 · core 든 무기의 색, 그 전 = 든
+     * 무기의 색 · 평타 강화 모습 — glow 빛깔 · core 날 빛)
      */
     public static void swing(ServerPlayer sp, Weapon w, Obj style, String motion) {
         swing(sp, w, style, motion, false);
@@ -80,6 +84,8 @@ public final class BasicSlash {
         double base = reach != null ? reach : c.numOr("defaultReach", 2.4);
         double[] glow = color(style, "glow", new double[] {0.8, 0.9, 1});
         double[] core = style != null && style.has("core") ? color(style, "core", glow) : whiten(glow, c.numOr("coreWhite", 0.72));
+        lastGlow = glow;
+        lastCore = core;
         List<Object> thickTypes = c.listOrNull("thick");
         boolean thick = thickTypes != null && thickTypes.contains(w.type());
         List<Obj> specs = c.obj("motions").objsOrNull(motion);

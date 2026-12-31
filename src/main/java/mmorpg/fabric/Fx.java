@@ -89,29 +89,47 @@ public final class Fx {
         return new double[] {((Number) c.get(0)).doubleValue(), ((Number) c.get(1)).doubleValue(), ((Number) c.get(2)).doubleValue()};
     }
 
-    /**
-     * 원거리 평타 색 {빛, 심지 (없으면 null)} (0.12.8): 영웅 · 초월 무기는 무기 모양 (LOOK → SLASH) 의 glow · core — 무기 디자인 색,
-     * 그 밖에는 등급 색 (cfg = BOW · WAND 의 color)
-     */
-    static double[][] shotColors(Obj cfg, Weapon w) {
-        if (lookColors != null) return lookColors; // 0.41.0 평타 강화 모습
-        Obj s = w.look() == null ? null : Weapons.slashStyle(w.look());
-        if (s == null || !s.has("glow")) return new double[][] {gradeRgb(cfg, w.gradeIndex()), null};
-        return new double[][] {rgbOf(s, "glow"), s.has("core") ? rgbOf(s, "core") : null};
+    /** 활 · 완드 평타의 색: 빛 (빛줄기 · 마법진) · 심지 (가운데 밝은 줄 — 없으면 null) · rich = 완드 광선에 빛 방울까지 (영웅 · 초월 · 평타 강화 모습) */
+    record ShotTint(double[] glow, double[] core, boolean rich) {}
+
+    /** 빛 방울까지 그리는 무기 (영웅 · 초월) */
+    static boolean rich(Weapon w) {
+        return w.gradeIndex() >= 3;
     }
 
-    /** 0.41.0 평타 강화 모습 (평타 강화 룬이 걸린 활 · 완드 평타 — SwingLook.shotColors): 이 값이 있는 동안 shotColors 대신 이 색 {빛, 심지} */
-    private static double[][] lookColors;
+    /**
+     * 원거리 평타 색: 쏘는 사람 · 무기의 색 ({@link Slash#shotTint} — {@link #pushTint}). 그것이 없으면 (색이 없는 예전 무기) 영웅 · 초월은 무기 모양 (LOOK → SLASH) 의
+     * glow · core (0.12.8), 그 밖에는 등급 색 (cfg = BOW · WAND 의 color)
+     */
+    static ShotTint shotTint(Obj cfg, Weapon w) {
+        if (tint != null) return tint;
+        Obj s = w.look() == null ? null : Weapons.slashStyle(w.look());
+        if (s == null || !s.has("glow")) return new ShotTint(gradeRgb(cfg, w.gradeIndex()), null, false);
+        double[] core = s.has("core") ? rgbOf(s, "core") : null;
+        return new ShotTint(rgbOf(s, "glow"), core, core != null);
+    }
 
-    /** 0.41.0 이제부터 그리는 활 · 완드 평타의 색을 cs 로 (null = 무기 · 등급 색) — 돌려준 앞 값으로 {@link #popLook} (try/finally). 서버 스레드 하나라 정적 값으로 충분 */
-    static double[][] pushLook(double[][] cs) {
-        double[][] prev = lookColors;
-        lookColors = cs;
+    /** 지금 그리는 활 · 완드 평타의 색 (쏘는 사람마다 — 2차 직업 · 무기 · 평타 강화 모습) */
+    private static ShotTint tint;
+
+    /** 0.41.0 이제부터 그리는 활 · 완드 평타의 색을 t 로 (null = 무기 · 등급 색) — 돌려준 앞 값으로 {@link #popTint} (try/finally). 서버 스레드 하나라 정적 값으로 충분 */
+    static ShotTint pushTint(ShotTint t) {
+        ShotTint prev = tint;
+        tint = t;
         return prev;
     }
 
-    static void popLook(double[][] prev) {
-        lookColors = prev;
+    static void popTint(ShotTint prev) {
+        tint = prev;
+    }
+
+    /** 시험 (2027-01-01): 마지막 활 화살 · 완드 광선의 색 */
+    public static double[] lastShotGlow;
+    public static double[] lastShotCore;
+
+    private static void note(ShotTint t) {
+        lastShotGlow = t.glow();
+        lastShotCore = t.core();
     }
 
     /** 이펙트 하나를 그 자리 둘레 (늘 보이게) 에 보냄 */
@@ -178,15 +196,16 @@ public final class Fx {
      * 빛줄기 앞끝이 수명이 끝날 때 조준점에 닿음 (RpgCombat.arrowShot).
      */
     static void arrowFx(ServerLevel level, RpgCombat.Path path, RpgCombat.Shot shot, Weapon w) {
-        double[][] cs = shotColors(BOW, w);
-        double[] c = cs[0];
+        ShotTint cs = shotTint(BOW, w);
+        note(cs);
+        double[] c = cs.glow();
         Vec3 d = path.dir();
         float thick = (float) (SHOT_THICK * (shot.half() / SHOT_HALF));
         fxBasic(level, path.from().add(d.scale(shot.half())), new FxOptions(FxOptions.ARROW_SHOT, -1, d, (float) shot.speed(), (float) shot.half(), thick,
                 (float) shot.life(), 0F, 0F, 0F, 1F, argb(c, 1)));
-        // 영웅 · 초월: 빛줄기 가운데 흰 심지 한 줄 (뒤에 보냄 — 위에 그려짐)
-        if (cs[1] != null) fxBasic(level, path.from().add(d.scale(shot.half())), new FxOptions(FxOptions.ARROW_SHOT, -1, d, (float) shot.speed(),
-                (float) (shot.half() * 0.9), thick * 0.38F, (float) shot.life(), 0F, 0F, 0F, 1F, argb(cs[1], 1)));
+        // 빛줄기 가운데 심지 한 줄 (뒤에 보냄 — 위에 그려짐): 0.12.8 영웅 · 초월, 2027-01-01 부터 모든 무기 (2차 직업이면 든 무기의 색)
+        if (cs.core() != null) fxBasic(level, path.from().add(d.scale(shot.half())), new FxOptions(FxOptions.ARROW_SHOT, -1, d, (float) shot.speed(),
+                (float) (shot.half() * 0.9), thick * 0.38F, (float) shot.life(), 0F, 0F, 0F, 1F, argb(cs.core(), 1)));
         for (double s = SEG_GAP / 2; s <= path.length() - 0.1; s += SEG_GAP) {
             double delay = shot.speed() > 0 ? Math.max(0, (s - shot.half()) / shot.speed()) : 0;
             fxBasic(level, path.from().add(d.scale(s)), new FxOptions(FxOptions.ARROW_TRAIL, -1, d, 0F, (float) SEG_HALF, (float) SEG_THICK,
@@ -196,10 +215,10 @@ public final class Fx {
 
     /** 맞은 자리: 커지며 사라지는 번쩍임 + 쏜 쪽으로 튀는 불꽃 8개 */
     static void arrowImpact(ServerLevel level, Vec3 at, Vec3 dir, Weapon w) {
-        double[][] cs = shotColors(BOW, w);
-        double[] c = cs[0];
+        ShotTint cs = shotTint(BOW, w);
+        double[] c = cs.glow();
         fx(level, at, new FxOptions(FxOptions.ARROW_SPARK, -1, dir, 0F, 0.45F, 0F, 0.15F, 0F, 1.6F, 0F, 1F, argb(c, 0.95)));
-        if (cs[1] != null) fx(level, at, new FxOptions(FxOptions.ARROW_SPARK, -1, dir, 0F, 0.22F, 0F, 0.12F, 0F, 1.4F, 0F, 1F, argb(cs[1], 1)));
+        if (cs.core() != null) fx(level, at, new FxOptions(FxOptions.ARROW_SPARK, -1, dir, 0F, 0.22F, 0F, 0.12F, 0F, 1.4F, 0F, 1F, argb(cs.core(), 1)));
         Vec3 u = dir.cross(Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
         Vec3 v = u.cross(dir);
         for (int k = 0; k < 8; k++) {
@@ -219,18 +238,18 @@ public final class Fx {
     static void magicCircle(ServerLevel level, Vec3 at, Weapon w, double spinDeg, double progress) {
         Obj circle = WAND.obj("circle");
         fxBasic(level, at, new FxOptions(FxOptions.MAGIC_CIRCLE, -1, Vec3.ZERO, 0F, (float) circleSize(w.gradeIndex()), 0F, 0.1F, 0F, 0F, (float) spinDeg,
-                (float) progress, argb(shotColors(WAND, w)[0], circle.num("alpha"))));
+                (float) progress, argb(shotTint(WAND, w).glow(), circle.num("alpha"))));
     }
 
     /** 다 그려진 마법진이 1.35배로 커지며 사라짐 */
     static void circleFlash(ServerLevel level, Vec3 at, Weapon w, double spinDeg) {
         Obj circle = WAND.obj("circle");
-        double[][] cs = shotColors(WAND, w);
+        ShotTint cs = shotTint(WAND, w);
         fxBasic(level, at, new FxOptions(FxOptions.MAGIC_FLASH, -1, Vec3.ZERO, 0F, (float) circleSize(w.gradeIndex()), 0F, (float) circle.num("flashLife"), 0F, 0F,
-                (float) spinDeg, 1F, argb(cs[0], 1)));
-        // 영웅 · 초월: 가운데 심지 빛 (작게 번쩍)
-        if (cs[1] != null) fxBasic(level, at, new FxOptions(FxOptions.ARROW_SPARK, -1, Vec3.ZERO, 0F, (float) (circleSize(w.gradeIndex()) * 0.55), 0F, 0.2F, 0F, 2.2F,
-                0F, 1F, argb(cs[1], 0.9)));
+                (float) spinDeg, 1F, argb(cs.glow(), 1)));
+        // 가운데 심지 빛 (작게 번쩍): 0.12.8 영웅 · 초월, 2027-01-01 부터 모든 무기 (2차 직업이면 든 무기의 색)
+        if (cs.core() != null) fxBasic(level, at, new FxOptions(FxOptions.ARROW_SPARK, -1, Vec3.ZERO, 0F, (float) (circleSize(w.gradeIndex()) * 0.55), 0F, 0.2F, 0F, 2.2F,
+                0F, 1F, argb(cs.core(), 0.9)));
     }
 
     /** 완드 궤적 파티클 (WAND.trail — 베드락 이름을 자바 파티클로) */
@@ -244,48 +263,51 @@ public final class Fx {
         };
     }
 
+    /**
+     * 완드 광선: 몸통 = 활의 지나간 자리와 같은 선 조각이 한꺼번에 켜져 가늘어지며 사라짐 (2026-11-26 사용자 "마크 파티클은 최소한으로" — 일반 ~ 고귀 완드의 바닐라 궤적
+     * 대신) · 심지 = 광선 전체에 가는 밝은 줄 하나 (2027-01-01 카드 "섞기" — 2차 직업이면 든 무기의 색). 영웅 · 초월 (0.12.8) 은 0.4칸마다 빛 방울까지
+     */
     static void wandBeam(ServerLevel level, Vec3 from, Vec3 to, Weapon w) {
-        double[][] cs = shotColors(WAND, w);
+        ShotTint cs = shotTint(WAND, w);
+        note(cs);
         Vec3 d = to.subtract(from);
         double len = d.length();
         Vec3 u = len > 1e-6 ? d.scale(1 / len) : Vec3.ZERO;
-        if (cs[1] == null) {
-            // 2026-11-26 사용자 "마크 파티클은 최소한으로" (평타): 일반 ~ 고귀 완드의 바닐라 궤적 (end_rod · 혼불 · 마녀 · 불꽃 · 레드스톤 가루) 대신
-            // 영웅 · 초월과 같은 무기 색 빛줄기 조각만 (빛 방울 없이 — 모드 없는 클라이언트는 애드온 그림 글자 표시, fxBasic)
-            for (double s = 0.6; s <= len - 0.1; s += SEG_GAP) {
-                fxBasic(level, from.add(u.scale(s)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) SEG_HALF, 0.07F, 0.4F, 0F, 0F, 0F, 1F, argb(cs[0], 0.8)));
-            }
-            return;
+        boolean rich = cs.rich();
+        for (double s = 0.6; s <= len - 0.1; s += SEG_GAP) {
+            fxBasic(level, from.add(u.scale(s)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) SEG_HALF, rich ? 0.08F : 0.07F, rich ? 0.45F : 0.4F, 0F, 0F, 0F,
+                    1F, argb(cs.glow(), rich ? 0.85 : 0.8)));
         }
-        // 영웅 · 초월 (0.12.8): 무기 색 빛줄기 — 활의 지나간 자리와 같은 선 조각이 한꺼번에 켜져 가늘어지며 사라짐 (옆에서 보이는 줄기) +
+        // 심지 (뒤에 보냄 — 위에 그려짐): 활의 빛줄기 그림을 광선 길이로 늘여 가만히 (글자 표시 하나)
+        if (cs.core() != null && len > 1) fxBasic(level, from.add(u.scale(len / 2)), new FxOptions(FxOptions.ARROW_SHOT, -1, u, 0F, (float) (len / 2), 0.055F, 0.35F,
+                0F, 0F, 0F, 1F, argb(cs.core(), 1)));
+        if (!rich) return;
         // 바닐라 궤적 자리 (0.4칸마다) 에 빛 방울 (보는 쪽을 향함 — 1인칭 앞으로 곧게 뻗어도 보임), 셋에 하나는 심지 색 · 조금씩 위로 떠오름
         Vec3[] b = basis(u);
-        for (double s = 0.6; s <= len - 0.1; s += SEG_GAP) {
-            fxBasic(level, from.add(u.scale(s)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) SEG_HALF, 0.08F, 0.45F, 0F, 0F, 0F, 1F, argb(cs[0], 0.85)));
-        }
         int i = 0;
         for (double s = 0.8; s <= len; s += 0.4, i++) {
             Vec3 drift = b[1].scale(0.8).add(b[0].scale(i % 2 == 0 ? 0.5 : -0.5)).normalize();
             // 모드 없는 클라이언트는 둘에 하나만 (글자 표시 수 — 빛 방울은 0.4칸마다)
             fxBasic(level, from.add(u.scale(s)), new FxOptions(FxOptions.ARROW_SPARK, -1, drift, 0.5F, 0.15F, 0F, 0.6F, 0F, 0.3F, 0F, 1F,
-                    argb(i % 3 == 2 ? cs[1] : cs[0], 0.95)), i % 2 == 0);
+                    argb(i % 3 == 2 && cs.core() != null ? cs.core() : cs.glow(), 0.95)), i % 2 == 0);
         }
     }
 
     static void wandImpact(ServerLevel level, Vec3 at, Weapon w) {
         level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 10, 0.2, 0.2, 0.2, 0.3);
-        double[][] cs = shotColors(WAND, w);
-        if (cs[1] == null) {
+        ShotTint cs = shotTint(WAND, w);
+        if (!cs.rich()) {
             level.sendParticles(wandTrail(w.gradeIndex()), at.x, at.y, at.z, 6, 0.15, 0.15, 0.15, 0.02);
             return;
         }
         // 영웅 · 초월: 무기 색 번쩍임 (빛 + 심지) + 사방으로 튀는 불꽃 6개 (빛 · 심지 색 번갈아)
-        fx(level, at, new FxOptions(FxOptions.ARROW_SPARK, -1, Vec3.ZERO, 0F, 0.45F, 0F, 0.18F, 0F, 1.6F, 0F, 1F, argb(cs[0], 0.95)));
-        fx(level, at, new FxOptions(FxOptions.ARROW_SPARK, -1, Vec3.ZERO, 0F, 0.22F, 0F, 0.14F, 0F, 1.4F, 0F, 1F, argb(cs[1], 1)));
+        fx(level, at, new FxOptions(FxOptions.ARROW_SPARK, -1, Vec3.ZERO, 0F, 0.45F, 0F, 0.18F, 0F, 1.6F, 0F, 1F, argb(cs.glow(), 0.95)));
+        double[] in = cs.core() != null ? cs.core() : cs.glow();
+        fx(level, at, new FxOptions(FxOptions.ARROW_SPARK, -1, Vec3.ZERO, 0F, 0.22F, 0F, 0.14F, 0F, 1.4F, 0F, 1F, argb(in, 1)));
         for (int k = 0; k < 6; k++) {
             double a = k * Math.PI / 3;
             Vec3 dir = new Vec3(Math.cos(a), k % 2 == 0 ? 0.6 : -0.2, Math.sin(a)).normalize();
-            fx(level, at, new FxOptions(FxOptions.ARROW_SPARK, -1, dir, 4F, 0.1F, 0F, 0.28F, 0F, 0F, 0F, 1F, argb(k % 2 == 0 ? cs[0] : cs[1], 0.9)));
+            fx(level, at, new FxOptions(FxOptions.ARROW_SPARK, -1, dir, 4F, 0.1F, 0F, 0.28F, 0F, 0F, 0F, 1F, argb(k % 2 == 0 ? cs.glow() : in, 0.9)));
         }
     }
 
