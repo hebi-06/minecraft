@@ -515,6 +515,12 @@ final class VanillaPack {
         return o;
     }
 
+    /**
+     * 2026-12-31 창 그림은 1인칭 손에 안 보임: 창이 가방 · 핫바 자리까지 쓰면 클라이언트는 제가 든 핫바 칸의 그림을 손에 든 것으로 그림 — 1번 칸을 든 채 NPC 와 말하면 「다음에
+     * 할게요」 의 빨간 X 가 화면 오른쪽에 크게 보였음 (무기를 받기 전의 서장 내내). 3인칭 손은 그대로 둠 — 연출 배우 (RigActor) 가 그 자리를 씀
+     */
+    private static final String NOT_IN_HAND = "{\"firstperson_righthand\":{\"scale\":[0,0,0]},\"firstperson_lefthand\":{\"scale\":[0,0,0]}}";
+
     private static int spriteModels(eu.pb4.polymer.resourcepack.api.ResourcePackBuilder builder, Path dir, String prefix, boolean locked) {
         if (!Files.isDirectory(dir)) return 0;
         int n = 0;
@@ -528,7 +534,7 @@ final class VanillaPack {
                 if (pngSide(bytes) > 64) continue; // 창 바탕 (9 칸 늘림 그림 — 아이콘 아님)
                 builder.addData("assets/" + Mmorpg.NS + "/textures/item/" + prefix + "/" + id + ".png", bytes);
                 builder.addStringData("assets/" + Mmorpg.NS + "/models/item/" + prefix + "/" + id + ".json",
-                        "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"" + model + "\"}}");
+                        "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"" + model + "\"},\"display\":" + NOT_IN_HAND + "}");
                 builder.addStringData("assets/" + Mmorpg.NS + "/items/" + prefix + "/" + id + ".json",
                         "{\"model\":{\"type\":\"minecraft:model\",\"model\":\"" + model + "\"}}");
                 if (locked) {
