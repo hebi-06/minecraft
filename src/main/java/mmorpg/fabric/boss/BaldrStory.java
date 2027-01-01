@@ -86,9 +86,9 @@ public final class BaldrStory {
         Vec3 face = helAt.add(0, HelActors.HEAD, 0);
         List<Cutscene.Shot> shots = List.of(
                 // 1 전당을 위에서 훑으며 해 문으로
-                new Cutscene.Shot(c.add(34, 30, 52), c.add(12, 20, 40), c.add(0, 4, 0), c.add(0, 14, -36), 104),
-                // 2 공허가 먹은 쪽의 부서진 기둥
-                new Cutscene.Shot(c.add(-8, 9, 10), c.add(-16, 8, 2), c.add(-36, 10, -14), c.add(-40, 12, -22), 84),
+                new Cutscene.Shot(c.add(20, 36, 36), c.add(6, 15, 37), c.add(0, 0, -6), c.add(0, 15, -38), 104),
+                // 2 공허가 먹은 쪽 (북동) 의 부서진 기둥 · 떠 있는 덩어리
+                new Cutscene.Shot(c.add(4, 7, 14), c.add(12, 6, 6), c.add(38, 10, -12), c.add(42, 13, -20), 84),
                 // 3 돌아보는 헬
                 new Cutscene.Shot(helAt.add(-2.2, 4.4, 4.6), helAt.add(-1.6, 4.5, 3.8), face.add(0, -0.3, 0), face.add(0, -0.1, 0), ASK - 188));
         List<Cutscene.Line> lines = List.of(
