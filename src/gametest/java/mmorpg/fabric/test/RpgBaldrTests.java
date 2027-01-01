@@ -192,6 +192,9 @@ public final class RpgBaldrTests {
         int ph2 = t[0];
         h.runAfterDelay(ph2, () -> {
             calm(enc);
+            // 한 방이 아무리 커도 페이즈를 건너뛰지 않음
+            Bosses.Hurt big = Bosses.module(KEY).hurt(enc, p1, enc.boss.getMaxHealth() * 2, null);
+            h.assertTrue(big != null && enc.boss.getHealth() - big.amount() >= enc.boss.getMaxHealth() * 0.49, "one blow cannot skip a phase " + big);
             enc.boss.setHealth(enc.boss.getMaxHealth() * 0.59F);
             Bosses.module(KEY).afterHurt(enc, p1, 1, enc.boss.getHealth());
             h.assertTrue(BossBaldr.mem(enc).pending == 2, "60% → eclipse pending");

@@ -1235,6 +1235,9 @@ public final class BossBaldr implements BossModule {
             mark = STAG_MARK;
         }
         if (now < m.shieldUntil) a *= 1 - m.shield;
+        // 페이즈를 건너뛰지 않게: 협동 기믹 동안 (다음 페이즈가 미뤄진 동안) 은 그 페이즈의 바닥 체력 밑으로 내려가지 않음
+        double floor = m.phase == 1 ? u.def.obj("phase2").num("at") - 0.1 : m.phase == 2 ? u.def.obj("phase3").num("at") - 0.08 : 0;
+        if (floor > 0 && ok(u.boss)) a = Math.min(a, Math.max(0, u.boss.getHealth() - u.boss.getMaxHealth() * floor));
         // 마지막 일격: 체력 1 에서 멈추고 끝 연출 (끝나면 처치)
         if (ok(u.boss) && u.boss.getHealth() - a <= 1) {
             double left = u.boss.getHealth() - 1;
