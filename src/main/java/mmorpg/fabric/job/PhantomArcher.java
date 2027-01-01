@@ -610,7 +610,7 @@ public final class PhantomArcher {
         // 2026-11-15 1인칭: 눈앞 0.5칸 별은 평타마다 화면을 덮음 → 1.6칸 앞 · 작게. 2027-01-01 별은 든 무기의 색 (평타 색 — SlashColors), 칼 뒤의 빛 꼬리도 (Fx.arrowFx 가 그림)
         if (RuneKit.fxQuota("phantomShotGlint", 6)) {
             mmorpg.core.SlashColors.Paint p = mmorpg.fabric.Slash.paintOf(sp, w);
-            spark2d(level, V.add(from, d, 1.6), 0.6, p == null ? accent(j) : p.glow(), p == null ? mmorpg.fabric.vfx.BlockFx.hot(accent(j)) : p.core());
+            spark2d(level, V.add(from, d, 1.6), 0.3, p == null ? accent(j) : p.glow(), p == null ? mmorpg.fabric.vfx.BlockFx.hot(accent(j)) : p.core());
         }
         SkillFx.play(level, "item.trident.throw", from, 1.5 + Kit.rand() * 0.2, 0.3);
     }
