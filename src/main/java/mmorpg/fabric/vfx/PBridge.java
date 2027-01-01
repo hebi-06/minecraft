@@ -561,25 +561,6 @@ public final class PBridge {
 
     // ------------------------------------------------------------ 알갱이 하나 (글자 표시)
 
-    /** 선 조각 띄우기: 한 겹 (칸) · 가장 많이 (겹) · 이번 틱에 만든 선 조각 수 */
-    private static final float LIFT_STEP = 0.002F;
-    private static final int LIFT_MAX = 24;
-    private static long liftTick = -1;
-    private static int liftSeq;
-
-    /**
-     * 같은 틱에 나중에 만든 선 조각일수록 보는 눈 쪽으로 조금 (2mm 씩) 띄움 (2027-01-01): 몸통 선 위에 심지 선처럼 한 줄에 겹친 선은 모두 같은 면이라 앞뒤가 그때그때
-     * 뒤바뀌어 심지가 군데군데 사라지거나 톱니로 자글거렸음. 눈과 선이 놓인 면 안에서만 옮기므로 보는 자리는 그대로
-     */
-    private static float liftOf(ServerLevel level) {
-        long now = level.getGameTime();
-        if (now != liftTick) {
-            liftTick = now;
-            liftSeq = 0;
-        }
-        return Math.min(liftSeq++, LIFT_MAX) * LIFT_STEP;
-    }
-
     static final class Part {
         final Batch batch;
         PSim sim;
@@ -594,13 +575,10 @@ public final class PBridge {
         int opacity = -1;
         Display.BillboardConstraints mode;
         Vec3 pos;
-        /** 선 조각을 보는 눈 쪽으로 띄우는 거리 (칸) — {@link #liftOf} */
-        final float lift;
 
         Part(Batch batch, PSim sim) {
             this.batch = batch;
             this.sim = sim;
-            this.lift = sim.d.facing == PDefs.LOOKAT_DIRECTION ? liftOf(batch.level) : 0F;
             this.e = new TextDisplayElement();
             e.setBackground(0);
             e.setDefaultBackground(false);
@@ -698,7 +676,7 @@ public final class PBridge {
             // 글자 가운데 맞춤 (글줄 너비 = advance — 그림 너비보다 1 단위쯤 넓음)
             double gw = PDefs.glyphH * sh.aspect();
             float cx = (float) ((sh.adv() - gw) / 2 * TEXT_UNIT * sx);
-            Vector3f tr = q.transform(new Vector3f(cx, 0, lift));
+            Vector3f tr = q.transform(new Vector3f(cx, 0, 0));
             e.setInterpolationDuration(wasHidden ? 0 : dur);
             e.setTranslation(tr);
             e.setLeftRotation(q);

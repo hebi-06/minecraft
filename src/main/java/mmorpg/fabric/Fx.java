@@ -183,16 +183,27 @@ public final class Fx {
 
     // ------------------------------------------------------------ 활 (combat.js arrowFx · arrowImpactFx)
 
-    /** 빛줄기 모양 (combat.js SHOT): 반 길이 · 반 두께 · 지나간 자리 선 조각 간격 · 반 길이 · 반 두께 · 사라지는 시간 */
+    /** 빛줄기 모양 (combat.js SHOT): 반 길이 · 반 두께 */
     static final double SHOT_HALF = 1.1;
     static final double SHOT_THICK = 0.2;
-    static final double SEG_GAP = 0.5;
-    static final double SEG_HALF = 0.3;
-    static final double SEG_THICK = 0.08;
-    static final double SEG_FADE = 0.4;
 
     /**
-     * 화살 연출 (쏘는 순간 한 번에): 날아가는 빛줄기 + 빛줄기 가운데가 지나가는 순간 켜져 가늘어지며 사라지는 선 조각.
+     * 빛 꼬리 한 줄 (2027-01-01 활 · 완드 평타의 지나간 자리): 몸통 · 심지가 한 그림인 잔상 줄기 판 (streak_trail — 사제 줄기의 빛 탄 · 팬텀 아처의 칼과 같은 그림체). 머리가
+     * from → to 로 나아가고 꼬리부터 천천히 거둬짐, width = 가장 넓은 곳의 너비 (칸), phase = 움직임을 그만큼 (0 ~ 1) 지난 데서 시작.
+     * 예전에는 반 칸짜리 선 조각을 길이만큼 (한 발에 수십 개) 늘어놓아 이음매가 보였고, 심지 줄을 따로 얹으면 클라이언트가 먼 그림부터 그려 몸통과 앞뒤가 뒤바뀌었음
+     */
+    private static void streak(ServerLevel level, Vec3 from, Vec3 to, double life, double phase, double width, ShotTint cs) {
+        Vec3 d = to.subtract(from);
+        double len = d.length();
+        if (len < 0.25) return;
+        double[] core = cs.core() != null ? cs.core() : mmorpg.core.SlashColors.whiten(cs.glow(), 0.72);
+        Fx3d.spawn(level, "streak_trail", from, mmorpg.fabric.skill.Opt.of("dir", d.scale(1 / len), "faceCam", 1.0, "roll", 0.0, "scale", len, "life", life, "grow", 0.0, "anim",
+                "play", "animPhase", phase, "animSpeed", (1 - phase) / life, "fadeIn", 0.0, "fadeOut", life * 0.3, "glowAlpha", 0.0, "color", cs.glow(), "glow", core, "alpha", 0.92,
+                "shine", 0.1, "stretch", new Vec3(width / (0.17 * len), 1, 1)));
+    }
+
+    /**
+     * 화살 연출 (쏘는 순간 한 번에): 날아가는 빛줄기 + 그 뒤에 남는 빛 꼬리 ({@link #streak}).
      * 빛줄기 앞끝이 수명이 끝날 때 조준점에 닿음 (RpgCombat.arrowShot).
      */
     static void arrowFx(ServerLevel level, RpgCombat.Path path, RpgCombat.Shot shot, Weapon w) {
@@ -206,18 +217,8 @@ public final class Fx {
         // 빛줄기 가운데 심지 한 줄 (뒤에 보냄 — 위에 그려짐): 0.12.8 영웅 · 초월, 2027-01-01 부터 모든 무기
         if (cs.core() != null) fxBasic(level, path.from().add(d.scale(shot.half())), new FxOptions(FxOptions.ARROW_SHOT, -1, d, (float) shot.speed(),
                 (float) (shot.half() * 0.9), thick * 0.38F, (float) shot.life(), 0F, 0F, 0F, 1F, argb(cs.core(), 1)));
-        for (double s = SEG_GAP / 2; s <= path.length() - 0.1; s += SEG_GAP) {
-            double delay = shot.speed() > 0 ? Math.max(0, (s - shot.half()) / shot.speed()) : 0;
-            fxBasic(level, path.from().add(d.scale(s)), new FxOptions(FxOptions.ARROW_TRAIL, -1, d, 0F, (float) SEG_HALF, (float) SEG_THICK,
-                    (float) (delay + SEG_FADE), (float) delay, 0F, 0F, 1F, argb(c, 0.9)));
-        }
-        // 2027-01-01 지나간 자리의 심지: 날아가는 빛줄기는 2 ~ 4틱이면 지나가 그 심지가 눈에 남지 않음 → 선 조각 위에 같은 그림을
-        // 길게 늘인 가는 줄 하나 (반쯤 날아갔을 때 켜져 선 조각과 함께 가늘어지며 사라짐)
-        if (cs.core() != null && path.length() > 1) {
-            double delay = shot.life() * 0.5;
-            fxBasic(level, path.from().add(d.scale(path.length() / 2)), new FxOptions(FxOptions.ARROW_TRAIL, -1, d, 0F, (float) (path.length() / 2), (float) (SEG_THICK * 0.45),
-                    (float) (delay + SEG_FADE), (float) delay, 0F, 0F, 1F, argb(cs.core(), 1)));
-        }
+        // 머리는 life 의 4할 동안 나아감 (빛줄기와 함께)
+        streak(level, path.from().add(d.scale(Math.min(0.6, path.length() * 0.3))), path.from().add(d.scale(path.length())), Math.max(0.6, shot.life() / 0.4), 0, 0.24, cs);
     }
 
     /** 맞은 자리: 커지며 사라지는 번쩍임 + 쏜 쪽으로 튀는 불꽃 8개 */
@@ -271,8 +272,7 @@ public final class Fx {
     }
 
     /**
-     * 완드 광선: 몸통 = 활의 지나간 자리와 같은 선 조각이 한꺼번에 켜져 가늘어지며 사라짐 (2026-11-26 사용자 "마크 파티클은 최소한으로" — 일반 ~ 고귀 완드의 바닐라 궤적
-     * 대신) · 심지 = 광선 전체에 가는 밝은 줄 하나 (2027-01-01 부터 모든 무기). 영웅 · 초월 (0.12.8) 은 0.4칸마다 빛 방울까지
+     * 완드 광선: 마법진에서 대상까지 빛 꼬리 한 줄 ({@link #streak} — 쏘자마자 닿으므로 머리가 거의 다 나아간 데서 시작). 영웅 · 초월 (0.12.8) 은 0.4칸마다 빛 방울까지
      */
     static void wandBeam(ServerLevel level, Vec3 from, Vec3 to, Weapon w) {
         ShotTint cs = shotTint(WAND, w);
@@ -280,22 +280,8 @@ public final class Fx {
         Vec3 d = to.subtract(from);
         double len = d.length();
         Vec3 u = len > 1e-6 ? d.scale(1 / len) : Vec3.ZERO;
-        boolean rich = cs.rich();
-        // 2027-01-01 굵기 0.07 · 0.08 → 0.2 (활의 빛줄기와 같음 — 심지 둘레로 몸통 색이 보이게. 0.12 는 심지의 번진 빛에 덮여 흐렸음).
-        // 반 칸짜리 조각 대신 1.8칸쯤 되는 조각을 3할씩 겹침: 조각 끝이 흐려 이음매마다 번진 빛이 끊겨 하늘에 옅은 네모 줄로 보였음 (조각 수도 셋 중 하나)
-        double span = len - 0.2;
-        if (span > 0.5) {
-            int n = Math.max(1, (int) Math.round((span / 1.8 - 1) / 0.7 + 1));
-            double piece = span / (1 + 0.7 * (n - 1));
-            for (int k = 0; k < n; k++) {
-                fxBasic(level, from.add(u.scale(0.2 + (0.7 * k + 0.5) * piece)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) (piece / 2), 0.2F,
-                        rich ? 0.45F : 0.4F, 0F, 0F, 0F, 1F, argb(cs.glow(), rich ? 0.9 : 0.85)));
-            }
-        }
-        // 심지 (뒤에 보냄 — 위에 그려짐): 같은 선 조각 하나를 광선 길이로 늘임 (글자 표시 하나 — 몸통과 함께 가늘어지며 사라짐)
-        if (cs.core() != null && len > 1) fxBasic(level, from.add(u.scale(len / 2)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) (len / 2), 0.045F,
-                rich ? 0.45F : 0.4F, 0F, 0F, 0F, 1F, argb(cs.core(), 1)));
-        if (!rich) return;
+        streak(level, from, to, 0.55, 0.2, 0.3, cs);
+        if (!cs.rich()) return;
         // 바닐라 궤적 자리 (0.4칸마다) 에 빛 방울 (보는 쪽을 향함 — 1인칭 앞으로 곧게 뻗어도 보임), 셋에 하나는 심지 색 · 조금씩 위로 떠오름
         Vec3[] b = basis(u);
         int i = 0;
