@@ -788,10 +788,12 @@ public final class RpgMotionTests {
                 SlashColors.Paint p = SlashColors.skin(d.id(), d.color());
                 h.assertTrue(p != null && Math.max(p.edge()[0], Math.max(p.edge()[1], p.edge()[2])) > 0.95, "skin " + d.id() + " has a color with a bright edge");
             }
-            wear(sp, "darkknight", "sword", "bamboo");
+            wear(sp, "swordmaster", "sword", "bamboo");
             Cosmetics.give(sp, "sakura_sword");
             h.assertTrue(Cosmetics.equip(sp, "sakura_sword") == null, "skin on");
+            int n0 = BasicSlash.spawned;
             sp.attack(a);
+            h.assertTrue(BasicSlash.spawned > n0, "swing with a skin drew a card");
             h.assertTrue(same(BasicSlash.lastGlow, CosmeticDefs.get("sakura_sword").color()), "skin: the visible weapon's color " + rgb(BasicSlash.lastGlow));
             Cosmetics.clear(sp, "weapon", null);
             JobSystem.setJob(sp, "");
