@@ -249,7 +249,12 @@ public final class LokiStage {
         }
         Long last = CHOOSING.get(p.getUUID());
         if (last != null && now - last < 600) return;
-        CHOOSING.put(p.getUUID(), now);
+        ask(p, open);
+    }
+
+    /** 고르는 창 (영상도 부름) */
+    public static void ask(ServerPlayer p, List<String> open) {
+        CHOOSING.put(p.getUUID(), Tasks.now());
         mmorpg.fabric.ui.ChestForm form = new mmorpg.fabric.ui.ChestForm("대균열 틈 §8· §7어디로 들어갈까");
         int[] at = open.size() == 2 ? new int[] {11, 15} : new int[] {10, 13, 16};
         for (int i = 0; i < open.size() && i < at.length; i++) form.set(at[i], hallSlot(p, open.get(i)));

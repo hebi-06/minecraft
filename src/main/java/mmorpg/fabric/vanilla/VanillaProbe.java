@@ -2702,6 +2702,10 @@ final class VanillaProbe {
             towerFilm(p, step);
             return;
         }
+        if (which.equals("raidui")) {
+            raidUiFilm(p, step);
+            return;
+        }
         if (which.startsWith("raid_")) {
             raidFilm(p, step, which.substring(5), 0);
             return;
@@ -3446,6 +3450,58 @@ final class VanillaProbe {
         });
         Tasks.later(f0 + frames - 4, () -> {
             for (int i = 0; i < 9; i++) if (keep[i] != null) p.getInventory().setItem(i, keep[i]);
+        });
+        Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
+    }
+
+    /**
+     * 2027-01-01 레이드 창들 (scene:raidui — films/vanilla_scene_raidui): 대장장이 강화 창 (가운데 칸 = 부옵션 다시 뽑기) → 장비 고르기 → 줄 고르기 → 지금 것 ↔ 새 것 → 적음 →
+     * 초월 쪽 (미스틸테인 제작법) → 대균열 틈의 고르는 창 (거짓의 무대 / 빛이 꺼진 전당)
+     */
+    private static void raidUiFilm(ServerPlayer p, int step) {
+        MinecraftServer server = p.level().getServer();
+        run(server, "tick rate 20");
+        mmorpg.fabric.rune.RuneKit.filmReset(p);
+        mmorpg.fabric.ui.Forms.close(p);
+        Cutscene.skip(p);
+        int frames = 560;
+        int f0 = 60;
+        ItemStack[] keep = new ItemStack[9];
+        for (int i = 0; i < 9; i++) keep[i] = p.getInventory().getItem(i).copy();
+        ItemStack blade = new ItemStack(mmorpg.fabric.RpgItems.byId("rpg:sword_laevateinn_l60"));
+        mmorpg.fabric.gear.WeaponData.fresh(blade);
+        p.getInventory().setItem(0, blade);
+        p.getInventory().setItem(1, new ItemStack(mmorpg.fabric.gear.SubReroll.mat(), 5));
+        for (String[] m : new String[][] {{"rpg:baldr_twig", "7"}, {"rpg:sun_shard", "12"}, {"rpg:laevateinn_shard", "20"}, {"rpg:loki_mask", "6"}, {"rpg:puppet_thread", "2"}}) {
+            p.getInventory().add(new ItemStack(mmorpg.fabric.ui.Icon.itemById(m[0]), Integer.parseInt(m[1])));
+        }
+        Tasks.later(f0 - 4, () -> {
+            if (p.isRemoved()) return;
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film vanilla_scene_raidui " + frames);
+            Tasks.later(3, () -> censusWatch("vanilla_scene_raidui", frames));
+        });
+        Tasks.later(f0 + 4, () -> mmorpg.fabric.smith.Smith.openSmith(p, "enhance"));
+        Tasks.later(f0 + 60, () -> mmorpg.fabric.ui.Forms.answer(p, 5, null));
+        Tasks.later(f0 + 120, () -> mmorpg.fabric.ui.Forms.answer(p, 9, null));
+        Tasks.later(f0 + 180, () -> mmorpg.fabric.ui.Forms.answer(p, 11, null));
+        Tasks.later(f0 + 250, () -> mmorpg.fabric.ui.Forms.answer(p, 15, null));
+        Tasks.later(f0 + 300, () -> {
+            check("raidui: sub re-roll used a thread", mmorpg.fabric.gear.SubReroll.rolled > 0 && mmorpg.fabric.ui.Inv.count(p, mmorpg.fabric.gear.SubReroll.mat()) == 4);
+            mmorpg.fabric.ui.Forms.close(p);
+            mmorpg.fabric.smith.Smith.openCraftPage(p, 4);
+        });
+        Tasks.later(f0 + 370, () -> mmorpg.fabric.ui.Forms.answer(p, 9, null));
+        Tasks.later(f0 + 440, () -> {
+            mmorpg.fabric.ui.Forms.close(p);
+            mmorpg.fabric.boss.BossCooldowns.start(p, "loki", 3 * 86400);
+            mmorpg.fabric.boss.LokiStage.ask(p, mmorpg.fabric.boss.LokiStage.halls());
+        });
+        Tasks.later(f0 + frames - 6, () -> {
+            mmorpg.fabric.ui.Forms.close(p);
+            mmorpg.fabric.boss.BossCooldowns.clear(p, null);
+            p.getInventory().clearContent();
+            for (int i = 0; i < 9; i++) p.getInventory().setItem(i, keep[i]);
         });
         Tasks.later(f0 + frames + 30, () -> film(p, step + 1));
     }
@@ -4434,7 +4490,7 @@ final class VanillaProbe {
             String c = id.equals("hodr") ? "88 32.0 18.0 8.0 24.0 0.2" : "150 " + cam;
             if (c.equals(last[0]) || p.isRemoved()) return;
             last[0] = c;
-            say(p, "cam film " + c);
+            say(p, "now cam film " + c);
             double[] v = java.util.Arrays.stream(c.split(" ")).mapToDouble(Double::parseDouble).toArray();
             mmorpg.fabric.vfx.PBridge.filmCam(p, v[0], v[1], v[2], v[3], v[4], v[5]);
         };
@@ -4474,38 +4530,53 @@ final class VanillaProbe {
         p.onUpdateAbilities();
         mmorpg.fabric.RpgHealth.healFull(p);
         mmorpg.fabric.boss.BossCooldowns.clear(p, null);
-        p.removeTag("rpg.baldr_ask");
+        if (mmorpg.fabric.job.JobSystem.jobOf(p).isEmpty()) mmorpg.fabric.job.JobSystem.setJob(p, "swordsman");
+        Cutscene.skip(p); // 새 사람의 이야기 연출이 돌고 있으면
+        p.addTag("rpg.baldr_ask"); // 도착 연출은 카메라를 맞춘 뒤 바로 틂
+        // 원에 들어섰을 때의 도전 창이 화면을 덮지 않게 (부르기 직전에 되돌림)
+        var sealed0 = mmorpg.fabric.boss.BossFields.sealed;
+        mmorpg.fabric.boss.BossFields.sealed = (q, b) -> q == p || sealed0.test(q, b);
         check("film raid " + key + ": arrived", mmorpg.fabric.boss.LokiStage.travel(p, al, key) == al);
         mmorpg.fabric.vfx.PBridge.thirdPerson(p, true);
         if (!VanillaRig.selfView(p)) VanillaRig.selfView(p, true);
-        Tasks.later(6, () -> {
+        mmorpg.core.Obj fcam = mmorpg.fabric.boss.Arena.BOSSES.obj(key).obj("filmCam");
+        Vec3 c = mmorpg.fabric.boss.Arena.arenaCenter(al);
+        String cam = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f %.1f %.2f", fcam.num("far"), fcam.num("up"), fcam.num("look"), fcam.num("back"), 0.2);
+        Tasks.later(20, () -> {
+            Cutscene.skip(p);
+            mmorpg.fabric.ui.Forms.close(p);
+            run(server, String.format(java.util.Locale.ROOT, "execute in %s run tp %s %.2f %d %.2f 180 8", al.dim, NAME, c.x, al.y, c.z + fcam.num("back")));
+        });
+        // 땅이 다 보일 때까지 조금 기다린 뒤 카메라 → 찍기 (영상이 도는 동안은 사진기가 다른 신호를 미룸)
+        Tasks.later(90, () -> {
+            say(p, "cam film 150 " + cam);
+            mmorpg.fabric.vfx.PBridge.filmCam(p, 150, fcam.num("far"), fcam.num("up"), fcam.num("look"), fcam.num("back"), 0.2);
+        });
+        int s0 = 100;
+        Tasks.later(s0, () -> {
             run(server, "tick rate " + JOB_FILM_RATE);
             say(p, "film " + name + " " + frames);
             log("film start tick " + Tasks.now() + " " + name);
         });
-        Tasks.later(9, () -> censusWatch(name, frames));
-        for (int t = 20; t < frames; t += 20) Tasks.later(t, () -> {
+        Tasks.later(s0 + 3, () -> censusWatch(name, frames));
+        for (int t = 20; t < frames; t += 20) Tasks.later(s0 + t, () -> {
             if (!p.isRemoved()) mmorpg.fabric.RpgHealth.healFull(p);
         });
-        int f0 = 12 + mmorpg.fabric.boss.BaldrStory.ASK + 20;
-        mmorpg.core.Obj fcam = mmorpg.fabric.boss.Arena.BOSSES.obj(key).obj("filmCam");
-        Tasks.later(f0, () -> {
-            if (p.isRemoved()) return;
-            Vec3 c = mmorpg.fabric.boss.Arena.arenaCenter(al);
-            run(server, String.format(java.util.Locale.ROOT, "execute in %s run tp %s %.2f %d %.2f 180 8", al.dim, NAME, c.x, al.y, c.z + fcam.num("back")));
+        Tasks.later(s0 + 8, () -> {
+            Cutscene.skip(p);
+            mmorpg.fabric.boss.BaldrStory.ask(p, al);
         });
-        Tasks.later(f0 + 6, () -> {
+        Tasks.later(s0 + 8 + mmorpg.fabric.boss.BaldrStory.ASK + 16, () -> {
             if (p.isRemoved()) return;
-            String cam = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f %.1f %.2f", fcam.num("far"), fcam.num("up"), fcam.num("look"), fcam.num("back"), 0.2);
             baldrCams(p, cam);
-            mmorpg.fabric.boss.BossBaldr.demoCam.accept("");
             mmorpg.fabric.boss.Bosses.filmDemo = true;
             mmorpg.fabric.boss.BossBaldr.demoList = mmorpg.fabric.boss.BossBaldr.DEMO_RAID;
             mmorpg.fabric.boss.BossIntro.FORCE.add(p.getUUID());
+            mmorpg.fabric.boss.BossFields.sealed = sealed0;
             mmorpg.fabric.boss.Bosses.Enc enc = mmorpg.fabric.boss.Bosses.summon(al, p);
             check("film raid summon " + key, enc != null);
         });
-        Tasks.later(frames + 20, () -> {
+        Tasks.later(s0 + frames + 20, () -> {
             mmorpg.fabric.boss.Bosses.filmDemo = false;
             mmorpg.fabric.boss.BossBaldr.demoList = null;
             mmorpg.fabric.boss.BossBaldr.demoCam = id -> {};

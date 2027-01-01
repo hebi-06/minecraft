@@ -107,9 +107,22 @@ public final class Probe implements ClientModInitializer {
     }
 
     /** 바로 실행하는 신호 (메인 스레드 — 채팅 패킷 처리 중) */
+    /** 모드 영상 (RpgFilm) 과 같은 카메라: 처음 몸 자리 · 보는 쪽 기준 — 옆 뒤 높이에서 몸 앞을 봄 (3인칭이라 몸이 그려짐) */
+    private static void camFilm(Minecraft mc, String args) {
+        String[] a = args.trim().split(" ");
+        double yaw = Math.toRadians(mc.player.getYRot());
+        filmCam = new double[] {Math.toRadians(Double.parseDouble(a[0])), Double.parseDouble(a[1]), Double.parseDouble(a[2]),
+                Double.parseDouble(a[3]), Double.parseDouble(a[4]), Double.parseDouble(a[5]), mc.player.getX(), mc.player.getY(), mc.player.getZ(),
+                -Math.sin(yaw), Math.cos(yaw)};
+    }
+
     private static void now(String cmd) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.gameMode == null) return;
+        if (cmd.startsWith("cam film ")) { // 2027-01-01 영상 중에 카메라 자리를 옮김 (발드르 「눈먼 형제」 — 옆에서)
+            camFilm(mc, cmd.substring(9));
+            return;
+        }
         net.minecraft.world.item.ItemStack held = mc.player.getMainHandItem();
         boolean cd = mc.player.getCooldowns().isOnCooldown(held);
         float pct = mc.player.getCooldowns().getCooldownPercent(held, 0F);
@@ -343,12 +356,7 @@ public final class Probe implements ClientModInitializer {
             pendingInv = cmd.substring(4);
             wait = 20;
         } else if (cmd.startsWith("cam film ") && mc.player != null) {
-            // 모드 영상 (RpgFilm) 과 같은 카메라: 처음 몸 자리 · 보는 쪽 기준 — 옆 뒤 높이에서 몸 앞을 봄 (3인칭이라 몸이 그려짐)
-            String[] a = cmd.substring(9).trim().split(" ");
-            double yaw = Math.toRadians(mc.player.getYRot());
-            filmCam = new double[] {Math.toRadians(Double.parseDouble(a[0])), Double.parseDouble(a[1]), Double.parseDouble(a[2]),
-                    Double.parseDouble(a[3]), Double.parseDouble(a[4]), Double.parseDouble(a[5]), mc.player.getX(), mc.player.getY(), mc.player.getZ(),
-                    -Math.sin(yaw), Math.cos(yaw)};
+            camFilm(mc, cmd.substring(9));
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
             mc.gui.toastManager().clear(); // 접속 때의 알림 (채팅 확인 불가 등) 이 영상 첫 장을 가리지 않게

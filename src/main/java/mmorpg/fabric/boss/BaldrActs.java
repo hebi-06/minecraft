@@ -389,7 +389,8 @@ public final class BaldrActs {
         int time = (int) K.num("time");
         r.until = now + time;
         Vec3 f = feetOf(u);
-        double ang = Bosses.filmDemo ? angOf(dirTo(f, ts.get(0).position())) + 0.25 : random() * TAU;
+        // 영상: 봉인을 오른쪽 옆에 (카메라 앞을 가리지 않게 · 동료 몫의 자리는 그 사이)
+        double ang = Bosses.filmDemo ? angOf(dirTo(f, ts.get(0).position())) - 1.15 : random() * TAU;
         r.seal = ahead(u.center, dirOf(ang), K.num("ring"));
         r.art = LokiActs.group(u.dim, up(r.seal, -10), ang + Math.PI, 1.0, sealParts(), time + 40);
         LokiActs.glide(r.art, r.seal, 12);
@@ -400,7 +401,7 @@ public final class BaldrActs {
             Display.TextDisplay t = label(u.dim, ts.get(i).position().add(0, 3, 0), NUM[i % NUM.length], 5, time + 40);
             if (t != null) r.tags.put(id, t);
         }
-        if (Bosses.filmDemo && ts.size() == 1) r.ghosts.add(ahead(u.center, dirOf(ang), 22));
+        if (Bosses.filmDemo && ts.size() == 1) r.ghosts.add(r.seal.add(ts.get(0).position()).scale(0.5).add(0, u.center.y - (r.seal.y + ts.get(0).getY()) / 2, 0));
         for (int i = 0; i <= ts.size() + r.ghosts.size(); i++) r.beams.add(Chunky.beam(u.dim, up(f, 15), up(f, 15.1), 0.05, false, time + 40));
         a.mirror = r;
         u.api.anim(u, "call", null, BossBaldr.ATK, "0");

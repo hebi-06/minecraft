@@ -34,7 +34,7 @@ public final class Chunky {
     }
 
     static BlockState white() {
-        return st("white_concrete", Blocks.QUARTZ_BLOCK);
+        return st("snow_block", Blocks.QUARTZ_BLOCK); // 흰 콘크리트는 회색으로 보임 (207) → 눈 블록 (249)
     }
 
     static BlockState dark() {
