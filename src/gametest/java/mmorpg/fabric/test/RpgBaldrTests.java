@@ -107,7 +107,7 @@ public final class RpgBaldrTests {
         h.assertTrue(mist == mmorpg.core.Jobs.weaponTypes().size(), "mistilteinn can be forged " + mist);
         for (Smith.Recipe e : Smith.craftRecipes()) {
             if (!"mistilteinn".equals(e.w().concept())) continue;
-            h.assertTrue(e.mats().size() == 5 && e.mats().get(0).itemId().equals("rpg:baldr_twig") && e.mats().get(0).count() == 12, "recipe " + e.mats());
+            h.assertTrue(e.mats().size() == 5 && e.mats().get(0).itemId().equals("rpg:baldr_twig") && e.mats().get(0).count() == mmorpg.core.SilverScale.mats(6), "recipe " + e.mats()); // 시험 서버는 배율 끔 (게임에서는 2배 = 12)
         }
         // 칭호: 처음 잡은 사람에게 한 번 · 한정 룬은 로키만
         ServerPlayer a = player(h);
