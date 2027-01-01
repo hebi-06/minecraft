@@ -293,8 +293,8 @@ public final class Fx {
             }
         }
         // 심지 (뒤에 보냄 — 위에 그려짐): 같은 선 조각 하나를 광선 길이로 늘임 (글자 표시 하나 — 몸통과 함께 가늘어지며 사라짐)
-        // 마법진 앞 0.9칸은 몸통만 (눈앞에서는 같은 면에 겹친 두 줄이 자글거렸음)
-        double lead = Math.min(0.9, len * 0.25);
+        // 마법진 앞 반 칸은 몸통만: 손에서는 직업 색으로 나가 무기 색 심지가 드러남
+        double lead = Math.min(0.5, len * 0.25);
         if (cs.core() != null && len > 1) fxBasic(level, from.add(u.scale((lead + len) / 2)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) ((len - lead) / 2), 0.045F,
                 rich ? 0.45F : 0.4F, 0F, 0F, 0F, 1F, argb(cs.core(), 1)));
         if (!rich) return;
