@@ -3,8 +3,8 @@
  "name": "수르트",
  "title": "무스펠헤임의 불의 거인",
  "scale": 3.2,
- "tw": 512,
- "th": 512,
+ "tw": 128,
+ "th": 256,
  "bounds": {
   "lo": [
    -62.3,
@@ -555,5 +555,7 @@
    "loop": null,
    "from": "new"
   }
- }
+ },
+ "cubes": 73,
+ "chunky": true
 }

@@ -3,8 +3,8 @@
  "name": "거대 사막 전갈",
  "title": "사막의 군주",
  "scale": 1.4,
- "tw": 512,
- "th": 512,
+ "tw": 64,
+ "th": 128,
  "bounds": {
   "lo": [
    -62.08,
@@ -530,5 +530,7 @@
    "loop": null,
    "from": "alias:roar"
   }
- }
+ },
+ "cubes": 74,
+ "chunky": true
 }

@@ -1,1 +1,0 @@
-{"textures":{"0":"rpg:item/vmob/prop_loki_mirror_glow","particle":"rpg:item/vmob/prop_loki_mirror_glow"},"elements":[{"from":[6.48,8.17,-6.02],"to":[9.52,8.17,22.02],"faces":{"up":{"uv":[9.0,14.5,8.571429,7.5],"texture":"#0"}},"light_emission":15}]}

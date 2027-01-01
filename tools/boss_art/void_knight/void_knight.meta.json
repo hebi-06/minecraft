@@ -3,8 +3,8 @@
  "name": "공허의 기사",
  "title": "균열을 걷는 자",
  "scale": 1.6,
- "tw": 512,
- "th": 256,
+ "tw": 128,
+ "th": 128,
  "bounds": {
   "lo": [
    -27.06,
@@ -642,5 +642,7 @@
    "loop": null,
    "from": "alias:back"
   }
- }
+ },
+ "cubes": 56,
+ "chunky": true
 }

@@ -3,7 +3,7 @@
  "name": "이미르",
  "title": "설산의 태초 거인",
  "scale": 1.4,
- "tw": 1024,
+ "tw": 64,
  "th": 128,
  "bounds": {
   "lo": [
@@ -376,5 +376,7 @@
    "loop": true,
    "from": "canvas"
   }
- }
+ },
+ "cubes": 55,
+ "chunky": true
 }

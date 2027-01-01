@@ -3,8 +3,8 @@
  "name": "초거대 바위 전갈",
  "title": "산맥의 파괴자",
  "scale": 1.9,
- "tw": 512,
- "th": 512,
+ "tw": 64,
+ "th": 128,
  "bounds": {
   "lo": [
    -62.08,
@@ -530,5 +530,7 @@
    "loop": null,
    "from": "alias:roar"
   }
- }
+ },
+ "cubes": 74,
+ "chunky": true
 }

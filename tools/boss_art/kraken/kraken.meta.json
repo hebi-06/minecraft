@@ -3,8 +3,8 @@
  "name": "크라켄",
  "title": "심해의 재앙",
  "scale": 1.6,
- "tw": 1024,
- "th": 1024,
+ "tw": 128,
+ "th": 128,
  "bounds": {
   "lo": [
    -163.21,
@@ -1832,5 +1832,7 @@
    "loop": null,
    "from": "alias:roar"
   }
- }
+ },
+ "cubes": 98,
+ "chunky": true
 }

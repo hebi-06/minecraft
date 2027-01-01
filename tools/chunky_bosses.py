@@ -769,8 +769,7 @@ VARM = ("#2c2038", "#21172b", PINK, "#150e1d")
 MASKW = ("#fffaf2", "#efe6da", "#c9bba9", "#a99a88")
 
 
-@boss("loki", 3.2, px=2)
-def loki(K, B):
+def LOKI(K, B):
     coat = lambda s, **k: block(TAIL, s, **k)                      # noqa: E731
     mag = lambda s: block(MAG, s, line=False)                      # noqa: E731
     void = lambda s, **k: block(VARM, s, glow_line=True, **k)      # noqa: E731
@@ -848,9 +847,101 @@ def loki(K, B):
         B("rift", [x, 0.1, z], [w, 0.5, d], lit(PINK, "#c2338c") if w != 16 else lit("#1b0f24", "#6d1849"))
 
 
+@boss("loki", 3.2, px=2)
+def loki(K, B):
+    LOKI(K, B)
+
+
 def rnd_(s, j, face):
     v = math.sin(s * 12.9898 + j * 78.233 + len(face) * 37.719 + ord(face[0]) * 4.581) * 43758.5453
     return v - math.floor(v)
+
+
+# ==================================================================== 딸린 소품 (tools/pc_bosses.py PROPS 의 art · 웜 유충은 tools/larva_art.py 가 들판 몬스터로도 옮김)
+@boss("loki_mirror", 3.2, px=2)
+def loki_mirror(K, B):
+    LOKI(K, B)
+    K.mirror()
+
+
+@boss("great_pumpkin", 2.0, px=2.5)
+def great_pumpkin(K, B):
+    face = {"Y": (FIRE_EYE, 1), "o": (PUMP[3], 0)}
+    B("pumpkin", [-15, 2.5, -12.5], [30, 22.5, 25], grooves(PUMP, 4, 3))
+    B("pumpkin", [-12.5, 0, -15], [25, 27.5, 30], stamp(grooves(PUMP, 3, 1), PUMPKIN_FACE, face, dy=0))
+    B("pumpkin", [-5, 27, -5], [10, 2.5, 10], block(("#7fa35a", "#668947", "#3f5a2b", "#30451f"), 2, flat=True))
+    B("pumpkin", [-2.5, 29, -2.5], [5, 6, 5], grooves(WOOD, 2, 3))
+
+
+@boss("kraken_tentacle", 0.6, px=5)
+def kraken_tentacle(K, B):
+    z = [K.B[f"seg{k}"]["pivot"][2] for k in range(1, 13)] + [-177]
+    for k, w in {1: 27.5, 3: 25, 5: 20, 7: 15, 9: 10, 10: 8.5, 11: 7.5}.items():
+        z1 = z[9] if k == 9 else z[10] if k == 10 else max(z[k + 1] if k + 1 < 12 else -178, -178)
+        h = max(7.5, w * 0.8)
+        B(f"seg{k}", [-w / 2, -h / 2, z1 - 2], [w, h, z[k - 1] - z1 + 4], split(block(SEA, 40 + k, line=w > 12), block(SUCK, 50 + k, line=False), 1))
+    for k in (1, 3):
+        w = (27.5, 25)[k // 2]
+        B(f"seg{k}", [-w / 2 + 2.5, w * 0.4 - 2.5, z[k + 1] + 5], [w - 5, 7.5, 22.5], block(ABYSS, 60, line=False) if k == 3 else block(CORAL, 61, flat=True))
+
+
+def serpent_bits(husk=False):
+    """요르문간드의 몸 재질 (허물이면 빛바랜 색): (몸 · 등판 · 지느러미)"""
+    if husk:
+        pale, belly = ("#d3e6d8", "#b9d1c2", "#8aa89a", "#73907f"), ("#efe8cf", "#dcd3b4", "#b3a882", "#968c69")
+        return (lambda s: split(block(pale, s), block(belly, s, line=False), 2)), (lambda s: block(("#a9c4b5", "#93b0a0", "#6d8b7b", "#5b7768"), s, line=False)), block(("#e6f5ec", "#d2e8db", "#a7c6b6", "#93b2a2"), 9, flat=True)
+    return (lambda s: split(block(TEAL, s), block(BELLY, s, line=False), 2)), (lambda s: block(("#17595c", "#114a4d", "#0a3134", "#072528"), s, line=False)), lit(FIN[1], FIN[0])
+
+
+@boss("jorm_ring", 1.0, px=4)
+def jorm_ring(K, B):
+    skin, deep, fin = serpent_bits()
+    for k in range(36):
+        B(f"s{k}", [-31, 0, -356], [62, 28, 24], skin(k % 7))
+        if k % 2:
+            B(f"s{k}", [-8, 25, -347], [16, 12, 6], fin)
+        else:
+            B(f"s{k}", [-20, 22, -358], [40, 8, 28], deep(k % 5))
+
+
+@boss("jorm_skin", 0.7, px=6)
+def jorm_skin(K, B):
+    skin, deep, fin = serpent_bits(True)
+    z = [K.B[f"k{k}"]["pivot"][2] for k in range(1, 8)] + [69]
+    for k in range(1, 8):
+        w = 30 - 1.4 * (k - 1)
+        B(f"k{k}", [-w / 2, 0, z[k - 1] - 2], [w, w * 0.94, z[k] - z[k - 1] + 3], skin(10 + k))
+        if k % 2:
+            B(f"k{k}", [-3, w * 0.94 - 3, z[k - 1] + 3], [6, 12, 14], fin)
+        else:
+            B(f"k{k}", [-w / 2 - 1.5, w * 0.94 - 6, z[k - 1] + 3], [w + 3, 9, 13], deep(k))
+
+
+@boss("surtr_core", 1.0, ("", "fist", "crown"), px=2.5)
+def surtr_core(K, B):
+    hotc = lit(["#ffb52e", "#ff5a3c", "#ffe066"], ["#fff0a0", "#ffb09a", "#ffffff"])
+    B("core", [-7.5, 16.5, -7.5], [15, 15, 15], hotc, r=[0, 45, 0], p=[0, 24, 0])
+    B("core", [-5, 11.5, -5], [10, 25, 10], hotc)
+    for x, z in ((-10, -2.5), (5, -2.5), (-2.5, -10), (-2.5, 5)):
+        B("core", [x, 14, z], [5, 20, 5], block(IRON, 1, flat=True))
+    for y in (9, 34):
+        B("core", [-7.5, y, -7.5], [15, 5, 15], block(GOLD, 2, flat=True))
+
+
+@boss("worm_larva", 1.2, px=2)
+def worm_larva(K, B):
+    shell = lambda s: block(SHELL, s, line=False)                  # noqa: E731
+    flesh = lambda s: block(FLESH, s, line=False)                  # noqa: E731
+    horn = lambda s: block(("#5b4632", "#4a3828", "#33261a", "#271c13"), s, flat=True)   # noqa: E731
+    B("base", [-4, 0, 0], [8, 4, 14], flesh(1))
+    B("base", [-3, 0, 13], [6, 3, 5], horn(2))
+    B("seg1", [-8, 3, -8], [16, 5, 16], shell(3))
+    B("seg2", [-5, 7, -5], [10, 7, 10], flesh(4))
+    B("seg3", [-7, 12.5, -7], [14, 6, 14], shell(5))
+    B("head", [-6, 18, -6], [12, 11, 12], stamp(shell(6), "Y....Y\n......", {"Y": ("#ffb13d", 1)}, dy=-1))
+    B("head", [-4, 18.5, -7], [8, 7, 2], lit("#ff9a3c", "#c2451f"))
+    for n, o, sz in (("jawTop", [-3, 22.5, -11], [6, 3, 6]), ("jawBottom", [-3, 16.5, -11], [6, 3, 6]), ("jawRight", [3.5, 18, -11], [3, 6, 6]), ("jawLeft", [-6.5, 18, -11], [3, 6, 6])):
+        B(n, o, sz, horn(7))
 
 
 def main():

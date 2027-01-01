@@ -252,6 +252,16 @@ class Boss:
         self.cubes.append({"bone": bone, "o": [float(v) for v in o], "s": [float(v) for v in s], "r": [float(v) for v in r] if r and any(r) else None,
                            "p": [float(v) for v in (p or [o[i] + s[i] / 2 for i in range(3)])], "faces": faces})
 
+    def mirror(self):
+        """좌우를 뒤집음 (거울 분신 — 뼈는 이미 뒤집힌 뼈대를 가져온 뒤, 상자만 본래 모습대로 그리고 부름)"""
+        for c in self.cubes:
+            c["o"][0], c["p"][0] = -(c["o"][0] + c["s"][0]), -c["p"][0]
+            if c["r"]:
+                c["r"] = [c["r"][0], -c["r"][1], -c["r"][2]]
+            F = {f: [(a[:, ::-1].copy(), g[:, ::-1].copy()) for a, g in got] for f, got in c["faces"].items()}
+            F["right"], F["left"] = F["left"], F["right"]
+            c["faces"] = F
+
     # ---- 동작: bones = {뼈: {"r": 열쇠, "p": 열쇠, "s": 열쇠}} (열쇠 시각은 초). loop = False · True · "hold"
     def anim(self, name, length, bones, loop=False, override=True):
         out = {}

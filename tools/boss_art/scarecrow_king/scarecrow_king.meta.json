@@ -3,8 +3,8 @@
  "name": "허수아비 킹",
  "title": "밤의 들판을 다스리는 수확의 왕",
  "scale": 1.4,
- "tw": 512,
- "th": 256,
+ "tw": 64,
+ "th": 128,
  "bounds": {
   "lo": [
    -23.99,
@@ -488,5 +488,7 @@
    "loop": null,
    "from": "alias:harvest"
   }
- }
+ },
+ "cubes": 71,
+ "chunky": true
 }

@@ -3,8 +3,8 @@
  "name": "거대 웜",
  "title": "대지의 포식자",
  "scale": 1.6,
- "tw": 1024,
- "th": 512,
+ "tw": 128,
+ "th": 128,
  "bounds": {
   "lo": [
    -55.25,
@@ -541,5 +541,7 @@
    "loop": true,
    "from": "new"
   }
- }
+ },
+ "cubes": 57,
+ "chunky": true
 }

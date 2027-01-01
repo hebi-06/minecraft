@@ -1,1 +1,0 @@
-{"textures":{"0":"rpg:item/vmob/boss_surtr_glow","particle":"rpg:item/vmob/boss_surtr_glow"},"elements":[{"from":[1.985,11.02,1.4827],"to":[5.995,11.02,14.5173],"faces":{"up":{"uv":[15.433333,9.125,15.3,7.5],"texture":"#0"}},"light_emission":15}]}

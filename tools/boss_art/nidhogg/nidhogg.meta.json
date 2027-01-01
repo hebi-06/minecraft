@@ -3,8 +3,8 @@
  "name": "니드호그",
  "title": "세계수 뿌리를 갉아먹는 흑룡",
  "scale": 1.6,
- "tw": 512,
- "th": 512,
+ "tw": 64,
+ "th": 128,
  "bounds": {
   "lo": [
    -115.92,
@@ -706,5 +706,7 @@
    "loop": null,
    "from": "new"
   }
- }
+ },
+ "cubes": 79,
+ "chunky": true
 }
