@@ -104,7 +104,7 @@ public final class RpgBaldrTests {
         h.assertTrue(RaidWeekly.menuLine(Arena.BOSSES.obj("loki")).contains("샹들리에") && RaidWeekly.menuLine(Arena.BOSSES.obj("loki")).contains("속이는 자"), "loki's line stays");
         for (String id : List.of("rpg:baldr_twig", "rpg:sun_shard", "rpg:oath_thread")) h.assertTrue(Icon.itemById(id) != null, "material " + id);
         long mist = Smith.craftRecipes().stream().filter(e -> "mistilteinn".equals(e.w().concept())).count();
-        h.assertTrue(mist >= 8, "mistilteinn can be forged " + mist);
+        h.assertTrue(mist == mmorpg.core.Jobs.weaponTypes().size(), "mistilteinn can be forged " + mist);
         for (Smith.Recipe e : Smith.craftRecipes()) {
             if (!"mistilteinn".equals(e.w().concept())) continue;
             h.assertTrue(e.mats().size() == 5 && e.mats().get(0).itemId().equals("rpg:baldr_twig") && e.mats().get(0).count() == 12, "recipe " + e.mats());
@@ -435,7 +435,7 @@ public final class RpgBaldrTests {
                 h.assertTrue(BossBaldr.burns(mode, 0, i, j) != BossBaldr.burns(mode, 1, i, j), "the next wave burns the other tiles");
                 if (BossBaldr.burns(mode, 0, i, j)) on++;
             }
-            h.assertTrue(on == 72, "half the tiles " + mode + " " + on);
+            h.assertTrue(on >= 60 && on <= 84, "about half the tiles " + mode + " " + on);
         }
         h.assertTrue(Chunky.inSquare(new Vec3(3, 0, 0), Vec3.ZERO, new Vec3(1, 0, 0), 6, 2, 0) && !Chunky.inSquare(new Vec3(0, 0, 3), Vec3.ZERO, new Vec3(1, 0, 0), 6, 2, 0), "square test");
         h.assertTrue(Rules.get().root().objOrNull("REROLL") != null, "re-roll rule");

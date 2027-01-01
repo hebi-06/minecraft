@@ -356,6 +356,43 @@ public final class BossBaldr implements BossModule {
         return Math.floorMod(k + w, 2) == 0;
     }
 
+    static final Vec3 EAST = new Vec3(1, 0, 0);
+
+    /** 이어진 칸 덩어리: 가운데 · 동서 길이 · 남북 길이 */
+    record Rect(Vec3 at, double lx, double lz) {}
+
+    /** w 번째에 터지는 칸을 네모 덩어리로 묶음 (동서로 늘린 뒤 남북으로) */
+    static List<Rect> rects(Bosses.Unit u, int mode, int w) {
+        Set<Long> left = new java.util.LinkedHashSet<>();
+        List<int[]> all = new ArrayList<>();
+        for (int[] c : cells(u)) {
+            if (!burns(mode, w, c[0], c[1])) continue;
+            left.add(key(c[0], c[1]));
+            all.add(c);
+        }
+        all.sort(java.util.Comparator.<int[]>comparingInt(c -> c[1]).thenComparingInt(c -> c[0]));
+        double T = tile(u);
+        List<Rect> out = new ArrayList<>();
+        for (int[] c : all) {
+            if (!left.contains(key(c[0], c[1]))) continue;
+            int i1 = c[0];
+            while (left.contains(key(i1 + 1, c[1]))) i1++;
+            int j1 = c[1];
+            grow:
+            while (true) {
+                for (int i = c[0]; i <= i1; i++) if (!left.contains(key(i, j1 + 1))) break grow;
+                j1++;
+            }
+            for (int i = c[0]; i <= i1; i++) for (int j = c[1]; j <= j1; j++) left.remove(key(i, j));
+            out.add(new Rect(new Vec3(u.center.x + (c[0] + i1 + 1) * T / 2, u.center.y, u.center.z + (c[1] + j1 + 1) * T / 2), (i1 - c[0] + 1) * T, (j1 - c[1] + 1) * T));
+        }
+        return out;
+    }
+
+    private static long key(int i, int j) {
+        return ((long) i << 32) ^ (j & 0xFFFFFFFFL);
+    }
+
     public static boolean tiles(Bosses.Unit u, long now, List<ServerPlayer> list) {
         M m = mem(u);
         int mode = rnd(0, 4);
@@ -376,11 +413,18 @@ public final class BossBaldr implements BossModule {
             int boom = hit + w * gap;
             int show = w == 0 ? 1 : boom - gap;
             steps.add(step(show, (x, n) -> {
-                for (int[] c : cells(x)) if (burns(mode, ww, c[0], c[1])) Chunky.square(x.dim, cell(x, c[0], c[1]), new Vec3(1, 0, 0), tile(x), tile(x), boom - show, night(x));
+                // 이어진 칸은 한 덩어리로 (표시 수를 줄임 — 바둑판만 칸마다)
+                for (Rect r : rects(x, mode, ww)) {
+                    if (mode == 0) Chunky.plate(x.dim, r.at(), EAST, r.lx(), r.lz(), boom - show, night(x));
+                    else Chunky.square(x.dim, r.at(), EAST, r.lx(), r.lz(), boom - show, night(x));
+                }
                 play(x.dim, snd(x, "tile"), x.center, 0.6 + ww * 0.15, 2);
             }));
             steps.add(step(boom, (x, n) -> {
-                for (int[] c : cells(x)) if (burns(mode, ww, c[0], c[1])) Chunky.pillar(x.dim, cell(x, c[0], c[1]), new Vec3(1, 0, 0), tile(x) - 0.4, tile(x) - 0.4, 3.6, night(x));
+                for (Rect r : rects(x, mode, ww)) {
+                    if (mode == 0) Chunky.slab(x.dim, r.at(), EAST, r.lx() - 0.4, r.lz() - 0.4, 3.6, night(x));
+                    else Chunky.pillar(x.dim, r.at(), EAST, r.lx() - 0.4, r.lz() - 0.4, 3.6, night(x));
+                }
                 for (ServerPlayer p : targets(x)) {
                     int[] c = cellOf(x, p.position());
                     if (!burns(mode, ww, c[0], c[1])) continue;
@@ -832,16 +876,16 @@ public final class BossBaldr implements BossModule {
             for (int i = 0; i < Math.min(n, pool.size()); i++) {
                 int[] c = pool.get(i);
                 Vec3 at = cell(u, c[0], c[1]);
-                Chunky.square(u.dim, at, new Vec3(1, 0, 0), T, T, wu, true);
+                Chunky.plate(u.dim, at, EAST, T, T, wu, true);
                 List<Display.BlockDisplay> art = new ArrayList<>();
                 Dark k = new Dark(c[0], c[1], at, now + wu, now + wu + ticks, art);
                 m.dark.add(k);
                 Tasks.later(wu, () -> {
                     if (!live(u, m) || m.ending) return;
                     org.joml.Quaternionf q = new org.joml.Quaternionf();
-                    art.add(Chunky.put(u.dim, at, Chunky.night(), new Vec3(0, 0.05, 0), T, 0.06, T, q, ticks, 15));
-                    art.add(Chunky.put(u.dim, at, Chunky.dark(), new Vec3(0, 0.09, 0), T - 0.9, 0.06, T - 0.9, q, ticks, 0));
-                    Chunky.debris(u.dim, at, 2, 4, Chunky.white(), Chunky.deep());
+                    // 꺼진 칸: 검은 판 (둘레의 줄은 바닥 그대로) — 표시 하나
+                    art.add(Chunky.put(u.dim, at, Chunky.dark(), new Vec3(0, 0.07, 0), T - 1.0, 0.1, T - 1.0, q, ticks, 0));
+                    u.dim.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.4, at.z, 10, T * 0.3, 0.2, T * 0.3, 0.05);
                 });
             }
             Tasks.later(wu, () -> play(u.dim, "block.deepslate.break", u.center, 0.5, 2));

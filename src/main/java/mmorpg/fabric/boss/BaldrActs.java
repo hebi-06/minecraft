@@ -696,7 +696,9 @@ public final class BaldrActs {
         int time = (int) K.num("time");
         Vec3 f = feetOf(u);
         h.dir = Bosses.filmDemo ? dirOf(angOf(dirTo(f, ts.get(0).position())) + 0.9) : dirOf(random() * TAU);
+        // 미는 자리 (배 뒤) 가 싸움 원 안에 오는 가장 먼 거리에서 시작 (보스가 가운데에서 걸어 나와 있으면 그만큼 가까이)
         h.s = K.num("from");
+        while (h.s > K.num("to") + 6 && hdist(zoneAt(u, h, K), u.center) > arenaRadius(u) - 4) h.s -= 0.5;
         h.until = now + time;
         h.nextSpark = now + 50;
         Vec3 at = ahead(f, h.dir, h.s);

@@ -102,6 +102,7 @@ public final class SubReroll {
         if (t == null || !enabled()) return null;
         List<ArmorGear.Sub> old = t.subs();
         if (old.isEmpty() || line >= old.size()) return null;
+        if (Inv.count(sp, mat()) < cost(line < 0)) return null; // Inv.remove 는 모자라도 있는 만큼 가져가므로 먼저 셈
         List<ArmorGear.Sub> fresh = roll(t);
         if (fresh.isEmpty() || !Inv.remove(sp, mat(), cost(line < 0))) return null;
         rolled++;

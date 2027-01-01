@@ -1500,7 +1500,7 @@
         "oath": {"name": "맹세 깨기", "phase": 1, "time": 320, "ring": 21, "hits": 8, "window": 90, "fail": 1700, "heal": 0.03, "shield": 0.5, "shieldTicks": 200, "stagger": 150, "bonus": 0.4},
         "mirror": {"name": "빛 잇기", "phase": 1, "time": 300, "ring": 31, "link": 13.5, "hold": 60, "fail": 1700, "stagger": 130, "bonus": 0.35},
         "noon": {"name": "정오의 심판", "phase": 1, "time": 170, "ring": 15, "pillars": 4, "left": 2, "max": 2, "depth": 9, "width": 4.4, "damage": 3000, "stagger": 50, "bonus": 0.2},
-        "ship": {"name": "장례선", "phase": 1, "time": 360, "from": 31, "to": 8, "push": 0.042, "max": 4, "zone": [6, 6], "fail": 1800, "stagger": 150, "bonus": 0.45, "cut": 0.012},
+        "ship": {"name": "장례선", "phase": 1, "time": 360, "from": 26, "to": 8, "push": 0.036, "max": 4, "zone": [6, 6], "fail": 1800, "stagger": 150, "bonus": 0.45, "cut": 0.012},
         "hodr": {"name": "눈먼 형제", "phase": 2, "throws": 3, "aim": 70, "lock": 14, "ring": 32, "width": 2.4, "damage": 2600, "leave": 900, "stagger": 160, "bonus": 0.5},
         "rings": {"name": "드라우프니르", "phase": 2, "waves": 2, "travel": 150, "gap": 40, "from": 33, "to": 7, "catch": 2.3, "hot": 130, "burn": 1600, "slip": 620, "heal": 0.02, "stagger": 60, "bonus": 0.2}
       },

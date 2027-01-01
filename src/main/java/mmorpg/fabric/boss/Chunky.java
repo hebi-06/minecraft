@@ -90,6 +90,14 @@ public final class Chunky {
         then(in, 2, box(new Vec3(0, 0.07 + j, 0), len - rim * 2, 0.06, w - rim * 2, q), ticks - 2);
     }
 
+    /** 작은 네모 예고 (표시 하나 — 한꺼번에 많이 깔 때): 안쪽에서 차오르는 판 하나 */
+    public static void plate(ServerLevel l, Vec3 c, Vec3 dir, double len, double w, int ticks, boolean night) {
+        Quaternionf q = yaw(dir);
+        double y = 0.06 + random() * 0.012;
+        Display.BlockDisplay in = put(l, c, night ? night() : gold(), new Vec3(0, y, 0), len * 0.3, 0.06, w * 0.3, q, ticks + 1, 15);
+        then(in, 2, box(new Vec3(0, y, 0), len - 0.9, 0.06, w - 0.9, q), ticks - 2);
+    }
+
     /** 그 네모 안인지 (가로) */
     public static boolean inSquare(Vec3 p, Vec3 c, Vec3 dir, double len, double w, double pad) {
         double dx = p.x - c.x;
@@ -110,6 +118,14 @@ public final class Chunky {
         Display.BlockDisplay k = put(l, c, white(), new Vec3(0, 0.1, 0), len * 0.5, 0.2, w * 0.5, q, 14, 15);
         then(k, 1, box(new Vec3(0, h * 0.62, 0), len * 0.46, h * 1.24, w * 0.46, q), 3);
         then(k, 5, box(new Vec3(0, h * 0.8, 0), 0.05, h * 1.6, 0.05, q), 6);
+    }
+
+    /** 기둥 하나 (표시 하나 — 한꺼번에 많이 세울 때) */
+    public static void slab(ServerLevel l, Vec3 c, Vec3 dir, double len, double w, double h, boolean night) {
+        Quaternionf q = yaw(dir);
+        Display.BlockDisplay d = put(l, c, random() < 0.3 ? white() : night ? night() : gold(), new Vec3(0, 0.1, 0), len * 0.9, 0.2, w * 0.9, q, 15, 15);
+        then(d, 1, box(new Vec3(0, h / 2, 0), len * 0.86, h, w * 0.86, q), 3);
+        then(d, 5, box(new Vec3(0, h * 0.6, 0), len * 0.2, h * 1.2, w * 0.05, q), 6);
     }
 
     /** 파편 덩어리 n 개가 튀어 올랐다 떨어지며 작아짐 */

@@ -99,8 +99,11 @@ public final class Ch8Scenes {
     public static int watchers;
     static final Set<UUID> FILMING = new HashSet<>();
 
+    private static final String BALDR_NEWS = "rpg.baldr_news";
+
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(Ch8Scenes::tick);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Tasks.later(160, () -> baldrNews(handler.player)));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> died(entity));
         LokiStage.canEnter = Ch8Scenes::canEnter;
         LokiStage.refuseText = Ch8Scenes::refuse;
@@ -724,6 +727,17 @@ public final class Ch8Scenes {
         p.sendSystemMessage(net.minecraft.network.chat.Component.literal(mmorpg.fabric.BedrockText.toJava(
                 "§d[주간 레이드] §f헬: \"공허는 먹은 것을 버리지 않는다. 아버지의 잔상이 또 막을 올리겠지. 그땐 혼자 오지 마라.\"\n"
                         + "§7대균열 틈 밑으로 들어가 무대 위 원에서 도전 §8· §7파티 3~4명 · 주 1회 보상 (" + RaidWeekly.resetText() + " 초기화) · 한정 룬 「속이는 자의 기록」")));
+        Tasks.later(120, () -> baldrNews(p));
+    }
+
+    /** 2027-01-01 둘째 레이드 알림 (레이드를 연 사람에게 한 번 — 8장을 마친 뒤 · 이미 마친 사람은 접속 때) */
+    static void baldrNews(ServerPlayer p) {
+        if (p == null || p.isRemoved() || !status(p, 6).equals("done") || p.entityTags().contains(BALDR_NEWS)) return;
+        p.addTag(BALDR_NEWS);
+        Notify.title(p, "§6[주간 레이드] 빛이 꺼진 전당", "§7대균열 틈이 한 곳을 더 비춘다 — 파티 3명 이상", 10, 80, 20);
+        p.sendSystemMessage(net.minecraft.network.chat.Component.literal(mmorpg.fabric.BedrockText.toJava(
+                "§6[주간 레이드] §f헬: \"잠들지 못하는 빛이 하나 있다. 틈으로 와라. 그 아이에게 죽음을 돌려줘야 한다.\"\n"
+                        + "§7대균열 틈 밑에서 §6빛이 꺼진 전당§7을 고르면 됨 §8· §7주 1회 보상 · 미스틸테인 재료 · 부옵션을 다시 뽑는 실")));
     }
 
     // ------------------------------------------------------------ 영상
