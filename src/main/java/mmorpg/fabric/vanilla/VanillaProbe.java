@@ -4503,7 +4503,9 @@ final class VanillaProbe {
      * 2027-01-01 주간 레이드를 진짜 자리에서 (scene:raid_baldr — 섬 맵 세계 · films/vanilla_scene_raid_baldr): 엔드의 전당이 다 지어지기를 기다려 틈으로 간 것처럼 도착 →
      * 「헬의 부탁」 → 싸움 원에서 부름 → BossBaldr.DEMO_RAID 차례 → 「새벽」 (보상까지)
      */
-    private static void raidFilm(ServerPlayer p, int step, String key, int waited) {
+    private static void raidFilm(ServerPlayer p, int step, String film, int waited) {
+        boolean acts = film.endsWith("_acts"); // 도착 · 끝 연출 없이 협동 기믹만
+        String key = acts ? film.substring(0, film.length() - 5) : film;
         if (p.isRemoved()) return;
         MinecraftServer server = p.level().getServer();
         if (waited == 0) {
@@ -4514,7 +4516,7 @@ final class VanillaProbe {
         }
         List<mmorpg.fabric.boss.Arena.Altar> st = mmorpg.fabric.boss.LokiStage.stages(key, true);
         if (st.isEmpty()) {
-            if (waited < 9000) Tasks.later(40, () -> raidFilm(p, step, key, waited + 40));
+            if (waited < 9000) Tasks.later(40, () -> raidFilm(p, step, film, waited + 40));
             else {
                 check("film raid " + key + ": hall built", false);
                 film(p, step + 1);
@@ -4523,8 +4525,8 @@ final class VanillaProbe {
         }
         log("film raid " + key + " hall built after " + waited + " ticks");
         mmorpg.fabric.boss.Arena.Altar al = st.get(0);
-        String name = "vanilla_scene_raid_" + key;
-        int frames = RAID_FRAMES;
+        String name = "vanilla_scene_raid_" + film;
+        int frames = acts ? 2150 : RAID_FRAMES;
         p.getAbilities().flying = false;
         p.getAbilities().mayfly = false;
         p.onUpdateAbilities();
@@ -4562,15 +4564,15 @@ final class VanillaProbe {
         for (int t = 20; t < frames; t += 20) Tasks.later(s0 + t, () -> {
             if (!p.isRemoved()) mmorpg.fabric.RpgHealth.healFull(p);
         });
-        Tasks.later(s0 + 8, () -> {
+        if (!acts) Tasks.later(s0 + 8, () -> {
             Cutscene.skip(p);
             mmorpg.fabric.boss.BaldrStory.ask(p, al);
         });
-        Tasks.later(s0 + 8 + mmorpg.fabric.boss.BaldrStory.ASK + 16, () -> {
+        Tasks.later(s0 + 8 + (acts ? 0 : mmorpg.fabric.boss.BaldrStory.ASK + 16), () -> {
             if (p.isRemoved()) return;
             baldrCams(p, cam);
             mmorpg.fabric.boss.Bosses.filmDemo = true;
-            mmorpg.fabric.boss.BossBaldr.demoList = mmorpg.fabric.boss.BossBaldr.DEMO_RAID;
+            mmorpg.fabric.boss.BossBaldr.demoList = acts ? mmorpg.fabric.boss.BossBaldr.DEMO_RAID_ACTS : mmorpg.fabric.boss.BossBaldr.DEMO_RAID;
             mmorpg.fabric.boss.BossIntro.FORCE.add(p.getUUID());
             mmorpg.fabric.boss.BossFields.sealed = sealed0;
             mmorpg.fabric.boss.Bosses.Enc enc = mmorpg.fabric.boss.Bosses.summon(al, p);
@@ -4582,7 +4584,7 @@ final class VanillaProbe {
             mmorpg.fabric.boss.BossBaldr.demoCam = id -> {};
             mmorpg.fabric.boss.BossIntro.FORCE.remove(p.getUUID());
             mmorpg.fabric.boss.Bosses.Enc enc = mmorpg.fabric.boss.Bosses.encounterAt(al);
-            check("film raid " + key + ": dawn reached", mmorpg.fabric.boss.BaldrStory.finales > 0);
+            if (!acts) check("film raid " + key + ": dawn reached", mmorpg.fabric.boss.BaldrStory.finales > 0);
             if (enc != null) mmorpg.fabric.boss.Bosses.endEncounter(enc, "manual");
             run(server, "tick rate 20");
             mmorpg.fabric.boss.LokiStage.goBack(p);

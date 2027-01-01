@@ -1059,6 +1059,8 @@ public final class BossBaldr implements BossModule {
 
     /** 영상 scene:raid_baldr (엔드의 전당에서 처음부터 끝까지) */
     public static final List<String> DEMO_RAID = List.of("slam", "tiles", "rays", "oath", "ship", "awaken", "sweep", "pull", "nightfall", "slam", "finale");
+    /** 영상 scene:raid_baldr_acts: 나머지 협동 넷 (빛 잇기 · 정오의 심판 · 눈먼 형제 · 드라우프니르) 과 눈 · 손 */
+    public static final List<String> DEMO_RAID_ACTS = List.of("sweep", "mirror", "noon", "gaze", "awaken", "hodr", "hands", "rings");
 
     static boolean demoPick(Bosses.Unit u, M m, long now, List<ServerPlayer> list) {
         if (now < m.nextAttack || u.cast != null || BaldrActs.coopActive(u)) return false;
