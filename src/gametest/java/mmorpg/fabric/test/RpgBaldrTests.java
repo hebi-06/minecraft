@@ -20,6 +20,7 @@ import mmorpg.fabric.boss.Bosses;
 import mmorpg.fabric.boss.Chunky;
 import mmorpg.fabric.boss.LokiStage;
 import mmorpg.fabric.boss.RaidWeekly;
+import mmorpg.fabric.boss.StageLight;
 import mmorpg.fabric.cosmetic.Cosmetics;
 import mmorpg.fabric.gear.SubReroll;
 import mmorpg.fabric.gear.WeaponData;
