@@ -482,9 +482,9 @@ public final class RpgSmithTests {
         // 2027-01-01 레바테인은 골드가 없어도 (예전 무기에서 바뀐 것) 조각을 돌려줌 — 미스틸테인 재료
         h.assertTrue(list.size() == 5 && list.get(0).slot() == 0 && list.get(1).slot() == 9 && list.get(2).slot() == 10 && list.get(3).slot() == 12 && list.get(4).slot() == 15
                 && Salvage.bulk(sp).isEmpty(), "five weapons to salvage, none in bulk: " + list.size());
-        net.minecraft.world.item.Item shard = RpgItems.byId("rpg:laevateinn_shard");
+        net.minecraft.world.item.Item shard = mmorpg.fabric.ui.Icon.itemById("rpg:laevateinn_shard");
         int per = mmorpg.core.SilverScale.mats(10);
-        h.assertTrue(list.get(3).gold() == 0 && list.get(3).back() != null && list.get(3).back().count() == per && list.get(0).back() == null, "a converted laevateinn gives shards only");
+        h.assertTrue(shard != null && list.get(3).gold() == 0 && list.get(3).back() != null && list.get(3).back().count() == per && list.get(0).back() == null, "a converted laevateinn gives shards only");
         h.assertTrue(list.get(0).precious() && list.get(0).preciousWhy().contains("핫바") && !list.get(1).precious() && list.get(2).preciousWhy().contains("강화 +3")
                 && list.get(4).preciousWhy().contains("영웅") && list.get(0).isWeapon() && list.get(2).enh() == 3 && list.get(4).gold() == 13, "which ones ask first");
         Smith.smithLoop(sp, "salvage", null);
