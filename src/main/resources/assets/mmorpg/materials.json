@@ -253,5 +253,20 @@
     "name": "§d꼭두각시 줄§r§7 (보스 재료)",
     "glint": true,
     "stack": 64
+  },
+  "rpg:baldr_twig": {
+    "name": "§e빛을 꿰뚫은 가지§r§7 (보스 재료)",
+    "glint": true,
+    "stack": 64
+  },
+  "rpg:sun_shard": {
+    "name": "§6꺼진 해 조각§r§7 (보스 재료)",
+    "glint": true,
+    "stack": 64
+  },
+  "rpg:oath_thread": {
+    "name": "§e맹세의 금실§r§7 (보스 재료)",
+    "glint": true,
+    "stack": 64
   }
 }

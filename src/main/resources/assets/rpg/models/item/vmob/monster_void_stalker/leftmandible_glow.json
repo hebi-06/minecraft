@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/monster_void_stalker_glow","particle":"rpg:item/vmob/monster_void_stalker_glow"},"elements":[{"from":[8.0,7.48,4.98],"to":[9.02,8.52,4.98],"faces":{"north":{"uv":[11.0,14.5,11.5,15.0],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/monster_void_stalker_glow","particle":"rpg:item/vmob/monster_void_stalker_glow"},"elements":[{"from":[8.0,7.48,4.98],"to":[9.02,8.52,4.98],"faces":{"north":{"uv":[15.75,7.0,16.0,8.0],"texture":"#0"}},"light_emission":15}]}

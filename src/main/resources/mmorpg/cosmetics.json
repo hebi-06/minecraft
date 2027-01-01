@@ -203,6 +203,7 @@
     "title_loki_catcher": {"slot": "title", "name": "로키를 낚은 자", "title": "§2§l♆ 로키를 낚은 자 ♆", "color": [0.35, 0.8, 0.45], "desc": ["§7장난꾸러기 연어를 끝내 붙잡은 사람"], "reward": "전설 물고기 — 로키 연어", "price": 0},
     "aura_tide": {"slot": "aura", "name": "물결 오라", "color": [0.4, 0.8, 1.0], "desc": ["§7몸 둘레를 물방울이 돎"], "reward": "도감 — 물고기 74 (전부)", "aura": {"kind": "orbit", "rate": 16, "colors": [[0.45, 0.85, 1.0], [0.85, 0.97, 1.0], [0.3, 0.65, 0.95]]}, "price": 0},
     "aura_meadow": {"slot": "aura", "name": "들꽃 오라", "color": [1.0, 0.9, 0.45], "desc": ["§7발밑에서 들꽃잎이 날림"], "reward": "도감 — 채집 48 (전부)", "aura": {"kind": "petals", "rate": 9, "colors": [[1.0, 0.92, 0.5], [0.75, 1.0, 0.55], [1.0, 1.0, 0.92]]}, "price": 0},
+    "title_dawn": {"slot": "title", "name": "새벽을 부른 자", "title": "§e§l☀ 새벽을 부른 자 ☀", "color": [1.0, 0.84, 0.36], "desc": ["§7잠들지 못하던 빛의 신을 재운 사람"], "reward": "주간 레이드 — 발드르 처치", "price": 0},
     "title_tower_peak": {"slot": "title", "name": "탑의 정점", "title": "§c§l♛ 탑의 정점 ♛", "color": [1.0, 0.3, 0.3], "desc": ["§7무한의 탑 주간 전체 순위 1위"], "reward": "무한의 탑 — 주간 전체 1위", "price": 0},
     "title_tower_conqueror": {"slot": "title", "name": "탑의 정복자", "title": "§6§l✦ 탑의 정복자 ✦", "color": [1.0, 0.76, 0.2], "desc": ["§7무한의 탑 주간 전체 순위 2 · 3위"], "reward": "무한의 탑 — 주간 전체 2~3위", "price": 0},
     "title_tower_swordsman": {"slot": "title", "name": "검사의 정점", "title": "§f§l⚔ 검사의 정점 ⚔", "color": [0.84, 0.9, 1.0], "desc": ["§7무한의 탑 주간 검사 순위 1위 (직업)"], "reward": "무한의 탑 — 주간 검사 1위", "price": 0},

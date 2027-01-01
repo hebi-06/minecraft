@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/monster_job_bear_glow","particle":"rpg:item/vmob/monster_job_bear_glow"},"elements":[{"from":[7.4933,7.4933,6.98],"to":[8.5067,8.5067,6.98],"faces":{"north":{"uv":[15.833333,3.0,16.0,4.0],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/monster_job_bear_glow","particle":"rpg:item/vmob/monster_job_bear_glow"},"elements":[{"from":[7.4933,7.4933,6.98],"to":[8.5067,8.5067,6.98],"faces":{"north":{"uv":[15.666667,14.0,15.833333,15.0],"texture":"#0"}},"light_emission":15}]}

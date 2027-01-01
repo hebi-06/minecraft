@@ -85,6 +85,12 @@ PC = {
     #   깨진 가면 2페이즈 idle2 (rpg:phase). 맞을 때 동작 (hurt) 은 없음 — 번쩍임만. 동작 이름 · 타격 시각은 BossLoki 와 같음
     "loki": {"java": "BossLoki.java",
              "animate": [{"idle": "1 - q.property('rpg:phase')"}, {"idle2": "q.property('rpg:phase')"}, {"walk": "q.property('rpg:gait')"}]},
+    # 2027-01-01 발드르 (주간 레이드 — 큰 덩어리 모델 tools/chunky_baldr.py): 걷기 walk (rpg:gait) · 2페이즈 온몸이 먹힌 텍스처 rage + 부서진 후광이 도는 겹 idle2 (rpg:phase).
+    #   끝 연출 (BaldrStory) 의 die · freed 는 need 로
+    "baldr": {"java": "BossBaldr.java",
+              "animate": ["idle", {"idle2": "q.property('rpg:phase')"}, {"walk": "q.property('rpg:gait')"}],
+              "textures": ["rage"],
+              "need": ["slam", "sweep", "tiles", "rays", "gaze", "call", "pull", "flick", "guard", "unguard", "stagger", "rise", "awaken", "nightfall", "eclipse", "spawn", "die", "freed"]},
 }
 
 SNAP_PX = 0.75

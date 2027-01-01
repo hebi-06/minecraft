@@ -3101,6 +3101,233 @@ public final class ArenaThemes {
         return new Plan(stages, f);
     }
 
+    // ------------------------------------------------------------ 발드르: 빛이 꺼진 전당
+
+    /** 전당 바닥 한 칸의 너비 (BOSSES.baldr.tile 과 같음 — 싸움의 바닥 무늬가 이 줄에 맞음) */
+    static final int HALL_TILE = 6;
+
+    /**
+     * 2027-01-01 발드르 (주간 레이드 — 사용자 사진 「타이탄 크래그」 느낌의 큰 덩어리): 엔드 차원 빈 공허에 떠 있는 네모난 흰 전당. 잔무늬 없이 납작한 색 블록 · 큰 덩어리만.
+     * <ul>
+     * <li>바닥: 한 변 6칸의 바둑판 (흰 석영 · 밝은 돌) · 사이마다 금 줄 한 칸 · 줄이 만나는 곳마다 황토빛 개구리불. 북동쪽은 공허가 먹은 칸 (보랏빛 흙 · 검은 돌 · 보라 줄 · 별빛 점) —
+     *     싸움 원 밖의 먹힌 칸은 군데군데 사라짐. 기초는 네모난 계단으로 좁아짐</li>
+     * <li>둘레의 네모 기둥 열: 굽 · 몸통 5×5 · 금 띠 둘 · 머리. 공허 쪽 기둥은 부러지고 위 토막이 떠 있음</li>
+     * <li>북쪽 「해 문」: 마름모 고리 (반지름 20 · 두께 4) — 서쪽 반은 금, 동쪽 반은 먹혀 끊어짐 · 뿔 셋 · 가운데 검은 마름모 (꺼진 해). 발드르의 후광과 같은 모양, 끝 연출의 해가 이 너머로 떠오름</li>
+     * <li>남쪽 들어오는 길 (너비 13 · dz 42 ~ 59): 도착 자리 (0, 0, 48) · 돌아가는 빛 문 (0, 0, 54)</li>
+     * <li>공허 쪽 하늘에 떠 있는 부서진 덩어리들</li>
+     * </ul>
+     */
+    private static Plan sunHall(Ctx a) {
+        final int R = a.R;
+        final int T = HALL_TILE;
+        final String WHITE = "minecraft:smooth_quartz", GOLD = "minecraft:gold_block", OCHRE = "minecraft:yellow_terracotta",
+                LAMP = "minecraft:ochre_froglight", VOID_A = "minecraft:blue_terracotta", VOID_B = "minecraft:black_concrete", LINE_V = "minecraft:purple_concrete",
+                STAR = "minecraft:pearlescent_froglight", UNDER = "minecraft:light_gray_concrete",
+                // 바닥은 흰 몸 · 금빛 예고가 도드라지게 가라앉은 보랏빛 회색
+                TILE_A = "minecraft:light_blue_terracotta", TILE_B = "minecraft:cyan_terracotta";
+        // 칸 (ti, tj) 가운데 (제단 기준)
+        java.util.function.IntUnaryOperator mid = t -> t * T + T / 2;
+        // 공허가 먹은 칸 (북동쪽)
+        java.util.function.BiPredicate<Integer, Integer> eaten = (ti, tj) -> {
+            double v = mid.applyAsInt(ti) * 0.84 - mid.applyAsInt(tj) * 0.54 + (hash(a, ti, tj, 31) - 0.5) * 13;
+            return v > 15;
+        };
+        // 전당의 칸 (여덟모) — 싸움 원 밖의 먹힌 칸은 군데군데 사라짐 · 남쪽은 들어오는 길
+        java.util.function.BiPredicate<Integer, Integer> has = (ti, tj) -> {
+            int cx = mid.applyAsInt(ti);
+            int cz = mid.applyAsInt(tj);
+            double r = hypot(cx, cz);
+            if (Math.abs(cx) <= T && cz > 0 && cz < 58) return true;
+            if (Math.max(Math.abs(cx), Math.abs(cz)) > 46 || Math.abs(cx) + Math.abs(cz) > 66) return false;
+            return r <= R + 5 || !eaten.test(ti, tj) || hash(a, ti, tj, 32) < 0.42;
+        };
+        // 바닥 한 칸 (없으면 null)
+        java.util.function.BiFunction<Integer, Integer, String> floorAt = (dx, dz) -> {
+            int ti = Math.floorDiv(dx, T);
+            int tj = Math.floorDiv(dz, T);
+            int lx = Math.floorMod(dx, T);
+            int lz = Math.floorMod(dz, T);
+            boolean in = has.test(ti, tj);
+            if (!in && lx == 0) in = has.test(ti - 1, tj) || lz == 0 && (has.test(ti, tj - 1) || has.test(ti - 1, tj - 1));
+            if (!in && lz == 0) in = has.test(ti, tj - 1);
+            if (!in) return null;
+            boolean dark = eaten.test(ti, tj);
+            if (lx == 0 && lz == 0) return dark ? (hash(a, dx, dz, 33) < 0.35 ? STAR : LINE_V) : LAMP;
+            if (lx == 0 || lz == 0) {
+                // 경계의 줄: 어느 한쪽이라도 먹히지 않았으면 금
+                boolean other = lx == 0 ? eaten.test(ti - 1, tj) : eaten.test(ti, tj - 1);
+                return dark && other ? LINE_V : OCHRE;
+            }
+            if (dark) return hash(a, dx, dz, 34) < 0.035 ? STAR : Math.floorMod(ti + tj, 2) == 0 ? VOID_A : VOID_B;
+            return Math.floorMod(ti + tj, 2) == 0 ? TILE_A : TILE_B;
+        };
+        // 기초: 칸이 가운데에서 멀수록 얕은 네모 계단
+        java.util.function.BiFunction<Integer, Integer, Integer> depth = (dx, dz) -> {
+            int k = (int) Math.floor(Math.max(Math.abs(dx), Math.abs(dz)) / (double) T);
+            int base = 3 + Math.max(0, 7 - k) * 3;
+            return dz > 46 ? 3 : base;
+        };
+        List<Layer> clear = new ArrayList<>();
+        Paint air = p("minecraft:air");
+        for (int dy = 0; dy <= a.H; dy++) clear.add(new Layer(dy, (dx, dz, r, deg) -> r <= R + 1 ? air : null));
+        List<Layer> base = new ArrayList<>();
+        for (int dy = -25; dy <= -2; dy++) {
+            int d = dy;
+            base.add(new Layer(dy, (dx, dz, r, deg) -> {
+                if (floorAt.apply(dx, dz) == null || -d > 1 + depth.apply(dx, dz)) return null;
+                boolean dark = eaten.test(Math.floorDiv(dx, T), Math.floorDiv(dz, T));
+                if (dark) return p(hash(a, dx, dz, d) < 0.03 ? STAR : d % 3 == 0 ? VOID_B : VOID_A);
+                return p(d == -2 ? OCHRE : d >= -4 ? WHITE : UNDER);
+            }));
+        }
+        List<Layer> floor = List.of(new Layer(-1, (dx, dz, r, deg) -> {
+            String b = floorAt.apply(dx, dz);
+            return b == null ? null : p(b);
+        }));
+        List<Put> big = new ArrayList<>();
+        // 기둥 열 (서쪽부터 돌아가며 — 북쪽 해 문 앞은 비움)
+        List<Spot> posts = new ArrayList<>();
+        for (int k = 0; k < 12; k++) {
+            double deg = 15 + 30 * k;
+            if (Math.abs(deg - 270) < 20) continue;
+            Spot s = polar(R + 9, deg);
+            int cx = mid.applyAsInt(Math.floorDiv(s.dx, T));
+            int cz = mid.applyAsInt(Math.floorDiv(s.dz, T));
+            posts.add(new Spot(cx, cz));
+            hallColumn(a, big, cx, cz, eaten.test(Math.floorDiv(cx, T), Math.floorDiv(cz, T)), k);
+        }
+        sunGate(a, big);
+        // 들어오는 길: 금 테 난간 덩어리 · 빛 문
+        for (int dz = 44; dz <= 58; dz += 7) {
+            for (int sx : new int[] {-1, 1}) {
+                for (int ox = 0; ox <= 1; ox++) {
+                    for (int oz = 0; oz <= 1; oz++) {
+                        big.add(put(sx * 5 + (sx > 0 ? ox : -ox), 0, dz + oz, GOLD));
+                        big.add(put(sx * 5 + (sx > 0 ? ox : -ox), 1, dz + oz, LAMP));
+                    }
+                }
+            }
+        }
+        for (int sx : new int[] {-4, 4}) {
+            for (int ox = -1; ox <= 1; ox++) {
+                for (int oz = -1; oz <= 1; oz++) {
+                    if (Math.abs(sx + ox) <= 2) continue;
+                    for (int dy = 0; dy <= 7; dy++) big.add(put(sx + ox, dy, 54 + oz, dy == 0 || dy == 5 ? GOLD : WHITE));
+                }
+            }
+        }
+        for (int dx = -5; dx <= 5; dx++) for (int oz = -1; oz <= 1; oz++) for (int dy = 8; dy <= 9; dy++) big.add(put(dx, dy, 54 + oz, dy == 8 ? GOLD : WHITE));
+        for (int dy = 8; dy <= 9; dy++) big.add(put(0, dy, 53, LAMP));
+        // 공허 쪽 하늘의 부서진 덩어리
+        int[][] shards = {{52, 6, -22, 7}, {58, 16, -6, 5}, {50, 24, -38, 6}, {57, -4, 8, 6}, {44, 34, -48, 5}, {60, 28, -26, 4}, {34, 42, -56, 5}, {54, 12, 20, 4}, {47, -9, -44, 8}, {61, 4, -40, 5}};
+        for (int i = 0; i < shards.length; i++) {
+            int[] q = shards[i];
+            boolean wasHall = i % 2 == 0;
+            for (int ox = 0; ox < q[3]; ox++) {
+                for (int oy = 0; oy < q[3]; oy++) {
+                    for (int oz = 0; oz < q[3]; oz++) {
+                        boolean edge = ox == 0 || oy == 0 || oz == 0 || ox == q[3] - 1 || oy == q[3] - 1 || oz == q[3] - 1;
+                        if (!edge) continue;
+                        String b = wasHall && oy == q[3] - 1 ? (ox == 0 || oz == 0 ? GOLD : WHITE) : hash(a, ox + i * 9, oy * 7 + oz, 35) < 0.04 ? STAR : oy == q[3] / 2 ? LINE_V : i % 3 == 0 ? VOID_B : VOID_A;
+                        big.add(put(q[0] + ox, q[1] + oy, q[2] + oz, b));
+                    }
+                }
+            }
+        }
+        List<Stage> stages = List.of(
+                new Stage("땅 고르기", clear, List.of(), "dig.stone"),
+                new Stage("떠 있는 기초", base, List.of(), "dig.deepslate"),
+                new Stage("바닥", floor, List.of(), "block.amethyst_block.break"),
+                new Stage("기둥 · 해 문", List.of(), big, "block.beacon.activate"));
+        Feat f = new Feat(List.of(), List.of(), List.of(new Spot(0, R + 2)), posts, List.of(), List.of(), T, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+        return new Plan(stages, f);
+    }
+
+    /** 네모 기둥 하나 (굽 7×7 · 몸통 5×5 · 금 띠 · 머리 7×7 — broken 은 공허가 먹은 부러진 기둥: 위 토막이 비껴 떠 있음) */
+    private static void hallColumn(Ctx a, List<Put> out, int cx, int cz, boolean broken, int k) {
+        int H = broken ? 8 + (int) (hash(a, cx, cz, 41) * 9) : 26;
+        for (int ox = -3; ox <= 3; ox++) {
+            for (int oz = -3; oz <= 3; oz++) {
+                boolean shaft = Math.abs(ox) <= 2 && Math.abs(oz) <= 2;
+                out.add(put(cx + ox, 0, cz + oz, broken ? "minecraft:black_concrete" : "minecraft:smooth_quartz"));
+                out.add(put(cx + ox, 1, cz + oz, broken ? "minecraft:purple_concrete" : "minecraft:gold_block"));
+                if (!broken) {
+                    for (int dy = H + 1; dy <= H + 3; dy++) out.add(put(cx + ox, dy, cz + oz, dy == H + 1 ? "minecraft:gold_block" : "minecraft:smooth_quartz"));
+                }
+                if (!shaft) continue;
+                boolean skin = Math.abs(ox) == 2 || Math.abs(oz) == 2;
+                if (!skin) continue;
+                for (int dy = 2; dy <= H; dy++) {
+                    // 부러진 꼭대기는 들쭉날쭉
+                    if (broken && dy > H - 3 && hash(a, cx + ox, cz + oz, 42) < (dy - H + 3) * 0.33) continue;
+                    out.add(put(cx + ox, dy, cz + oz, shaftBlock(a, ox, dy, oz, broken, k)));
+                }
+            }
+        }
+        if (!broken) return;
+        // 비껴 떠 있는 위 토막
+        int sx = cx + 2;
+        int sz = cz - 1;
+        int y0 = H + 5;
+        for (int ox = -2; ox <= 2; ox++) {
+            for (int oz = -2; oz <= 2; oz++) {
+                for (int dy = y0; dy <= y0 + 6; dy++) {
+                    if (Math.abs(ox) < 2 && Math.abs(oz) < 2 && dy != y0 && dy != y0 + 6) continue;
+                    out.add(put(sx + ox, dy, sz + oz, shaftBlock(a, ox, dy, oz, k % 2 == 0, k)));
+                }
+            }
+        }
+    }
+
+    private static String shaftBlock(Ctx a, int ox, int dy, int oz, boolean dark, int k) {
+        boolean band = dy % 9 == 8;
+        boolean lamp = band && (ox == 0 || oz == 0);
+        if (dark) return lamp ? "minecraft:pearlescent_froglight" : band ? "minecraft:purple_concrete" : dy % 9 < 4 ? "minecraft:black_concrete" : "minecraft:blue_terracotta";
+        return lamp ? "minecraft:ochre_froglight" : band ? "minecraft:gold_block" : dy % 9 == 0 || dy % 9 == 7 ? "minecraft:calcite" : "minecraft:smooth_quartz";
+    }
+
+    /** 해 문 (dz −49 ~ −46): 마름모 고리 · 뿔 셋 · 가운데 꺼진 해 · 받침 */
+    private static void sunGate(Ctx a, List<Put> out) {
+        final int CY = 25;
+        for (int dx = -30; dx <= 30; dx++) {
+            for (int dy = 0; dy <= CY + 30; dy++) {
+                int m = Math.abs(dx) + Math.abs(dy - CY);
+                boolean east = dx > 1;
+                String b = null;
+                if (m >= 16 && m <= 20) {
+                    // 동쪽 반: 먹혀 끊어진 고리
+                    boolean gap = east && (Math.abs(dy - CY - 9) <= 1 || Math.abs(dy - CY + 11) <= 2 || dy == CY + 2);
+                    if (gap) continue;
+                    b = east ? (m == 16 ? "minecraft:pearlescent_froglight" : m == 20 ? "minecraft:magenta_concrete" : hash(a, dx, dy, 51) < 0.06 ? "minecraft:pearlescent_froglight" : "minecraft:purple_concrete")
+                            : m == 16 ? "minecraft:ochre_froglight" : m == 20 ? "minecraft:yellow_terracotta" : "minecraft:gold_block";
+                } else if (m <= 8) {
+                    b = m == 8 ? (dx < 0 ? "minecraft:gold_block" : "minecraft:magenta_concrete") : m <= 1 ? "minecraft:ochre_froglight" : "minecraft:black_concrete";
+                } else if (Math.abs(dy - CY) <= 1 && dx <= -20 && dx >= -27) {
+                    b = dx == -27 ? "minecraft:ochre_froglight" : "minecraft:gold_block";
+                } else if (Math.abs(dx) <= 1 && dy >= CY + 20 && dy <= CY + 27) {
+                    b = dy == CY + 27 ? "minecraft:ochre_froglight" : "minecraft:gold_block";
+                } else if (Math.abs(dy - CY) <= 1 && dx >= 23 && dx <= 28) {
+                    b = "minecraft:blue_terracotta";
+                }
+                if (b == null) continue;
+                int z0 = m <= 8 ? -48 : -49;
+                int z1 = m <= 8 ? -47 : -46;
+                for (int dz = z0; dz <= z1; dz++) out.add(put(dx, dy, dz, b));
+            }
+        }
+        // 받침 (계단 셋)
+        for (int k = 0; k < 3; k++) {
+            int w = 11 - k * 3;
+            int d = 4 - k;
+            for (int dx = -w; dx <= w; dx++) {
+                for (int dz = -48 - d; dz <= -47 + d; dz++) {
+                    if (k < 2 && Math.abs(dx) < w - 3 && dz > -48 - d + 1 && dz < -47 + d - 1) continue;
+                    for (int dy = k * 2; dy <= k * 2 + 1; dy++) out.add(put(dx, dy, dz, dy % 2 == 1 ? "minecraft:smooth_quartz" : dx > 3 ? "minecraft:blue_terracotta" : "minecraft:calcite"));
+                }
+            }
+        }
+    }
+
     // ------------------------------------------------------------ 설계 고르기 · 작업 목록
 
     /** 테마 이름 (설정 BOSSES.<키>.arena.theme) → 설계 */
@@ -3122,6 +3349,7 @@ public final class ArenaThemes {
             case "inae" -> inae(a);
             case "fortia" -> fortia(a);
             case "void_stage" -> voidStage(a);
+            case "sun_hall" -> sunHall(a);
             default -> null;
         };
     }

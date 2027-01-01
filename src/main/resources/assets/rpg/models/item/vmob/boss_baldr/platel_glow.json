@@ -1,0 +1,1 @@
+{"textures":{"0":"rpg:item/vmob/boss_baldr_glow","particle":"rpg:item/vmob/boss_baldr_glow"},"elements":[{"from":[9.02,5.99,3.98],"to":[9.02,12.02,12.02],"faces":{"east":{"uv":[11.0,14.75,12.333333,15.5],"texture":"#0"}},"light_emission":15},{"from":[6.98,3.98,3.98],"to":[6.98,8.0,12.02],"faces":{"west":{"uv":[11.0,15.5,12.333333,16.0],"texture":"#0"}},"light_emission":15}]}

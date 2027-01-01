@@ -125,6 +125,7 @@ public final class Bosses {
             new BossLaeta(),
             new BossFortia(),
             new BossLoki(), // 2026-12-27 주간 레이드 로키 (파티 3명 이상 · 주 1회 — RaidWeekly · 공허 속 마술 무대 LokiStage)
+            new BossBaldr(), // 2027-01-01 주간 레이드 발드르 (빛이 꺼진 전당 — 미스틸테인 재료 · 부옵션 다시 뽑기 실)
             new BossLoki("loki_story")); // 8장 8-5 「아버지」 (같은 싸움 · 약하게 · 헬과 함께 — LokiStory)
 
     /**

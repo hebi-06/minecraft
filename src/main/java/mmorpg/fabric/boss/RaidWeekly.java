@@ -107,14 +107,42 @@ public final class RaidWeekly {
         if (!isRaid(def)) return "";
         int need = (int) raid().numOr("minPlayers", 3);
         return "\n§d§l[주간 레이드]§r §f파티 " + need + "~" + Parties.max() + "명만 도전 §7(혼자 · 둘은 불가) §8· §f주 1회 보상 §7(" + resetText() + " 초기화)"
-                + "\n§7협동 기믹: 무대 조명 · 샹들리에 · 상자 톱질 · 겨우살이 · 짝 가면 · 시긴의 그릇 · 그물 · 막간극 — 함께 움직여야 버팁니다"
-                + "\n§7보상을 받은 주에는 다른 파티를 도울 수만 있습니다 §8(보상 없음) §8· §d한정 룬 「속이는 자의 기록」 " + Math.round(raid().numOr("runeChance", 0.2) * 100) + "%";
+                + "\n§7협동 기믹: " + gimmicks(def) + " — 함께 움직여야 버팁니다"
+                + "\n§7보상을 받은 주에는 다른 파티를 도울 수만 있습니다 §8(보상 없음)"
+                + (raid().strOr("runeBoss", "loki").equals(keyOf(def)) ? " §8· §d한정 룬 「속이는 자의 기록」 " + Math.round(raid().numOr("runeChance", 0.2) * 100) + "%"
+                        : " §8· §e미스틸테인 재료 §8· §6부옵션을 다시 뽑는 실");
     }
 
-    /** 처치 훅: 레이드 보스를 잡아 보상을 받은 사람마다 runeChance 로 한정 룬 */
+    /** 그 레이드의 협동 기믹 이름들 (RAID.gimmicks.&lt;보스 키&gt;) */
+    static String gimmicks(Obj def) {
+        Obj g = raid().objOrNull("gimmicks");
+        String k = keyOf(def);
+        return g == null || k == null ? "" : g.strOr(k, "");
+    }
+
+    /** 레이드 보스 설정 → 키 (RAID.bosses — 이름으로) */
+    static String keyOf(Obj def) {
+        for (String k : raid().strings("bosses")) {
+            Obj o = BossKit.BOSSES.objOrNull(k);
+            if (o != null && o.str("name").equals(def.str("name"))) return k;
+        }
+        return null;
+    }
+
+    /** 처치 훅: 레이드 보스를 잡아 보상을 받은 사람마다 — 첫 처치의 칭호 (RAID.titles) · runeBoss 는 runeChance 로 한정 룬 */
     static void onKill(String key, List<ServerPlayer> who) {
         Obj def = BossKit.BOSSES.objOrNull(key);
         if (!isRaid(def) || who == null) return;
+        Obj titles = raid().objOrNull("titles");
+        String title = titles == null ? null : titles.strOrNull(key);
+        if (title != null) {
+            for (ServerPlayer p : who) {
+                if (p == null || p.isRemoved() || !mmorpg.fabric.cosmetic.Cosmetics.give(p, title)) continue;
+                String name = mmorpg.fabric.cosmetic.CosmeticDefs.get(title).name();
+                p.sendSystemMessage(Component.literal(BedrockText.toJava("§d[주간 레이드] §f칭호 §e「" + name + "」§f을 얻었습니다! §8(Shift + F → 꾸미기 → 칭호)")));
+            }
+        }
+        if (!key.equals(raid().strOr("runeBoss", "loki"))) return;
         double chance = raid().numOr("runeChance", 0.2);
         String id = raid().strOr("rune", "rpg:rune_trick_transcend");
         List<String> lucky = new ArrayList<>();

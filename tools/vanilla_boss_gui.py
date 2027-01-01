@@ -39,7 +39,7 @@ RENDER = 900          # 줄이기 전 그림 크기 (px — 부드럽게 줄임)
 
 # 도전 창이 뜨는 보스 (제단 · 보스 필드) — 갈래 (surtr_wall · void_knight_pass · hel_story · loki_story) 는 Java 가 기본 키 그림으로
 ORDER = ["scarecrow_king", "scorpions", "kraken", "great_worm", "laeta", "jormungandr", "nidhogg", "skoll_hati", "ymir", "fortia", "surtr",
-         "void_knight", "hel", "loki"]
+         "void_knight", "hel", "loki", "baldr"]
 MODELS = {"scorpions": ["desert_scorpion", "rock_scorpion"]}
 GODS = {"laeta", "fortia"}
 # 보는 쪽 (몸이 +Z 를 봄 — 오른쪽 앞 위에서) · 긴 몸 (뱀 · 웜) 은 조금 더 옆에서

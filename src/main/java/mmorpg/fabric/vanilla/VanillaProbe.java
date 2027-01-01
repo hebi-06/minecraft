@@ -2224,8 +2224,8 @@ final class VanillaProbe {
                     mmorpg.core.Obj bdef = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key);
                     FILM_FRAMES.add(mmorpg.fabric.boss.Bosses.isTrial(bdef) ? TRIAL_FRAMES : key.equals("surtr_wall") ? WALL_FRAMES
                             : key.equals("void_knight_pass") ? KNIGHT_FRAMES : key.equals("hel_story") ? HEL_STORY_FRAMES : key.equals("hel") ? HEL_DEMO_FRAMES
-                            : key.equals("hel:more") ? HEL_MORE_FRAMES : key.equals("loki:more") ? LOKI_MORE_FRAMES : key.endsWith(":more") ? MORE_FRAMES
-                            : key.equals("loki") ? LOKI_FRAMES
+                            : key.equals("hel:more") ? HEL_MORE_FRAMES : key.equals("loki:more") ? LOKI_MORE_FRAMES : key.equals("baldr:more") ? BALDR_MORE_FRAMES : key.endsWith(":more") ? MORE_FRAMES
+                            : key.equals("loki") ? LOKI_FRAMES : key.equals("baldr") ? BALDR_FRAMES
                             : key.equals("loki_story") ? LOKI_STORY_FRAMES : BOSS_FRAMES);
                     continue;
                 }
@@ -2629,6 +2629,9 @@ final class VanillaProbe {
     /** 2026-12-27 로키 3판 boss:loki:more (막간극 → 깨진 가면 → 새 패턴 · 협동 → 라그나로크 — BossLoki.DEMO_MORE) */
     static final int LOKI_MORE_FRAMES = 2800;
     static final int LOKI_STORY_FRAMES = 2000;
+    /** 2027-01-01 발드르 레이드 영상 (BossBaldr.DEMO — 1페이즈 · 협동 넷) · boss:baldr:more (일식 → 한밤 → 새벽 — DEMO_MORE) */
+    static final int BALDR_FRAMES = 2500;
+    static final int BALDR_MORE_FRAMES = 2700;
     /** 이야기 로키 영상: 체력 절반으로 (「멈칫」) · 쓰러뜨림 (「…헬.」) 틱 (부른 뒤) */
     static final int LOKI_HALF_AT = 520;
     static final int LOKI_KILL_AT = 1180;
@@ -3499,7 +3502,7 @@ final class VanillaProbe {
             check("uipages: people page", g != null && g.page == VanillaMenu.Page.PEOPLE);
         });
         // 2026-12-28 보스 도전 창 (그림 창 — 초월 · 일반 · 레이드 · 신): 멀리 떨어진 자리의 제단 (데이터만) 으로 묻기 → 닫으면 -1
-        String[] bosses = {"surtr", "scarecrow_king", "loki", "laeta"};
+        String[] bosses = {"surtr", "scarecrow_king", "loki", "baldr", "laeta"};
         List<mmorpg.fabric.boss.Arena.Altar> altars = new ArrayList<>();
         for (int i = 0; i < bosses.length; i++) {
             String key = bosses[i];
@@ -4198,7 +4201,8 @@ final class VanillaProbe {
         // 2026-12-26 boss:hel:more — 헬 덧붙임 차례 (BossHel.DEMO_MORE) · 영상 이름 vanilla_boss_hel_more
         boolean more = a.length > 2 && a[2].equals("more");
         mmorpg.fabric.boss.BossHel.demoMore = more;
-        mmorpg.fabric.boss.BossMore.demo = more && !key.equals("hel") && !key.equals("loki") ? key : null; // 2026-12-26 다른 보스 덧붙임 차례
+        mmorpg.fabric.boss.BossMore.demo = more && !key.equals("hel") && !key.equals("loki") && !key.equals("baldr") ? key : null; // 2026-12-26 다른 보스 덧붙임 차례
+        mmorpg.fabric.boss.BossBaldr.demoMore = more && key.equals("baldr"); // 2027-01-01 발드르 2 · 3페이즈 차례
         mmorpg.fabric.boss.BossLoki.demoMore = more && key.equals("loki"); // 2026-12-27 로키 3판 2 · 3페이즈 차례 (BossLoki.DEMO_MORE)
         if (mmorpg.fabric.boss.Bosses.module(key) == null || mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key) == null) {
             check("film boss " + entry, false);

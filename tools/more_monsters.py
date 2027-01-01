@@ -268,6 +268,10 @@ def main():
     import loki  # noqa: E402
 
     loki.main()
+    # 2027-01-01 발드르 (주간 레이드 — tools/baldr.py · 모델은 tools/chunky_baldr.py)
+    import baldr  # noqa: E402
+
+    baldr.main()
     # 2026-12-04 일반 보스 PC 모델 (디자인 캔버스 — tools/boss_art · tools/pc_anims)
     import pc_bosses  # noqa: E402
 

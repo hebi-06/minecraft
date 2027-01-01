@@ -262,5 +262,7 @@
   "entity.rpg.prop_loki_face": "아는 얼굴",
   "entity.rpg.prop_loki_string": "꼭두각시 줄",
   "block.rpg.altar_loki": "Loki Altar (Weekly Raid)",
-  "block.rpg.altar_loki_story": "Loki Altar (Story)"
+  "block.rpg.altar_loki_story": "Loki Altar (Story)",
+  "entity.rpg.boss_baldr": "발드르",
+  "block.rpg.altar_baldr": "발드르 제단 (주간 레이드)"
 }

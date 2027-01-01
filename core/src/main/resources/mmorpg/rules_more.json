@@ -1026,7 +1026,7 @@
     "marketMax": 10,
     "marketMinPrice": 1,
     "marketMaxPrice": 1000000,
-    "bossGold": {"scarecrow_king": [1, 2], "scorpions": [2, 3], "kraken": [2, 3], "great_worm": [2, 3], "laeta": [3, 3], "jormungandr": [3, 4], "nidhogg": [4, 5], "skoll_hati": [4, 5], "ymir": [5, 6], "fortia": [5, 7], "surtr": [6, 8], "void_knight": [8, 10], "hel": [10, 12], "loki": [16, 20], "loki_story": [6, 8]},
+    "bossGold": {"scarecrow_king": [1, 2], "scorpions": [2, 3], "kraken": [2, 3], "great_worm": [2, 3], "laeta": [3, 3], "jormungandr": [3, 4], "nidhogg": [4, 5], "skoll_hati": [4, 5], "ymir": [5, 6], "fortia": [5, 7], "surtr": [6, 8], "void_knight": [8, 10], "hel": [10, 12], "loki": [16, 20], "loki_story": [6, 8], "baldr": [18, 22]},
     "repeatGoldPer": 40,
     "mainGoldPer": 50,
     "bossStepGold": 2,
@@ -1034,10 +1034,10 @@
     "emeraldExchange": true,
     "dropReturn": true
   },
-  "ALL_BOSS_ORDER": ["scarecrow_king", "scorpions", "kraken", "great_worm", "laeta", "jormungandr", "nidhogg", "skoll_hati", "ymir", "fortia", "surtr", "void_knight", "hel", "loki"],
+  "ALL_BOSS_ORDER": ["scarecrow_king", "scorpions", "kraken", "great_worm", "laeta", "jormungandr", "nidhogg", "skoll_hati", "ymir", "fortia", "surtr", "void_knight", "hel", "loki", "baldr"],
   "_GOD_BOSS_ORDER": "2026-12-19 신의 시험 (사용자 \"스토리에 속성 신이랑 싸우는 갓도 넣고 싶음 스토리 보스로 번개랑 불만 플레이어랑 싸우게 하고 싶은네\" · 고른 것 \"시험 맞짱\" · \"사람 크기 + 거대한 형상\"): 원소신이 성지에서 힘의 일부로 겨루는 스토리 보스 — 쓰러뜨리는 것이 아니라 인정받음 (BOSSES.<키>.trial). 운영 안내 글 (MainNpcs) 은 공허 보스 줄 대신 제 줄에. claude/god-bosses.md",
   "GOD_BOSS_ORDER": ["laeta", "fortia"],
-  "BOSS_MATERIAL_ORDER": ["kraken_ink", "kraken_eye", "worm_fang", "worm_heart", "ygg_branch", "ygg_root", "skoll_fang", "hati_mane", "ymir_heart", "ymir_bone", "muspel_heart", "laevateinn_shard", "void_heart", "rift_shard", "hel_claw", "dead_mist", "loki_mask", "puppet_thread"],
+  "BOSS_MATERIAL_ORDER": ["kraken_ink", "kraken_eye", "worm_fang", "worm_heart", "ygg_branch", "ygg_root", "skoll_fang", "hati_mane", "ymir_heart", "ymir_bone", "muspel_heart", "laevateinn_shard", "void_heart", "rift_shard", "hel_claw", "dead_mist", "loki_mask", "puppet_thread", "baldr_twig", "sun_shard", "oath_thread"],
   "BOSS_MATERIALS": {
     "_comment": "0.33.0 공허 기사 재료 (사용자 \"이번엔 보스 재료만\" — 제작 · 직업 스킬 강화에는 아직 쓰지 않음: 공허 레이드까지 들어간 뒤 한 번에, 0.31.0 · 0.32.0 과 같은 방침)",
     "void_heart": {"item": "rpg:void_heart", "name": "공허의 심장", "color": "§5", "boss": "void_knight", "icon": "textures/items/rpg/void_heart", "lore": ["§r§7공허 기사가 주는 보스 재료", "§r§7갑옷 속에서 아직도 뛰는 보랏빛 심장", "§r§8레바테인 55렙 올리기 재료 §7(대장장이)"]},
@@ -1062,6 +1062,31 @@
       "boss": "loki",
       "icon": "textures/items/rpg/puppet_thread",
       "lore": ["§r§7로키가 주는 보스 재료 §8(주간 레이드)", "§r§7무대 위 모두를 움직이던 분홍 빛 실", "§r§8쓰는 곳은 준비 중"]
+    },
+    "_baldr": "2027-01-01 발드르 재료: 가지 · 해 조각 = 미스틸테인 (WEAPON_CONCEPTS.craft) · 맹세의 금실 = 부옵션 다시 뽑기 (REROLL)",
+    "baldr_twig": {
+      "item": "rpg:baldr_twig",
+      "name": "빛을 꿰뚫은 가지",
+      "color": "§e",
+      "boss": "baldr",
+      "icon": "textures/items/rpg/baldr_twig",
+      "lore": ["§r§7발드르가 주는 보스 재료 §8(주간 레이드)", "§r§7신의 가슴에서 뽑아낸 흰 겨우살이 가지", "§r§8초월 무기 미스틸테인 제작 재료 §7(대장장이)"]
+    },
+    "sun_shard": {
+      "item": "rpg:sun_shard",
+      "name": "꺼진 해 조각",
+      "color": "§6",
+      "boss": "baldr",
+      "icon": "textures/items/rpg/sun_shard",
+      "lore": ["§r§7발드르가 주는 보스 재료 §8(주간 레이드)", "§r§7반은 금빛으로, 반은 밤하늘로 물든 후광 조각", "§r§8초월 무기 미스틸테인 제작 재료 §7(대장장이)"]
+    },
+    "oath_thread": {
+      "item": "rpg:oath_thread",
+      "name": "맹세의 금실",
+      "color": "§e",
+      "boss": "baldr",
+      "icon": "textures/items/rpg/oath_thread",
+      "lore": ["§r§7발드르가 주는 재료 §8(주간 레이드)", "§r§7끊어진 맹세에서 풀려나온 금빛 실", "§r§8장비의 부옵션을 다시 뽑는 재료 §7(대장장이)"]
     }
   },
   "BOSSES": {
@@ -1431,6 +1456,51 @@
       "enrage": {"limit": 24000},
       "hel": {"every": 340, "first": 200, "hold": 100, "bonus": 0.2, "hesitate": 60},
       "loot": {"cubes": [5, 6], "emerald": [40, 50], "xp": 200, "ticket": [1, 1, 0.5], "ticketAdv": [1, 1, 0.2], "stone": [8, 10], "bright": [1, 1, 0.3], "scroll": [1, 1, 0.3], "ore": [3, 4], "loki_mask": [1, 1, 0.2], "puppet_thread": [1, 1, 0.2]}
+    },
+    "baldr": {
+      "_comment": "2027-01-01 주간 레이드 「빛이 꺼진 전당」 (사용자 \"새레이드부터 만들자\" · 모습 \"이런 사진 느낌으로\" = 큰 덩어리 · 난이도 \"조금 더 어렵게\" · 추가 보상 부옵션 다시 뽑기 재료 · 칭호 — claude/baldr-raid.md): 공허가 죽음을 먹어 버린 빛의 신 (모델 · 동작 tools/chunky_baldr.py — 배율 6.6 = 1px 0.41블록 · 키 약 28칸). 엔드 차원 빈 공허의 흰 전당 (테마 sun_hall · fabric boss.BaldrStage — 대균열 틈에서 고름). 파티 3명 이상 · 주 1회 (RAID). 패턴 시각은 동작과 같음 (hit = 타격 틱 · length = 동작 길이). 바닥은 tile 칸 (한 변 6) 바둑판 — 해바닥 · 꺼진 바닥이 이 칸을 씀. 체력 2,000,000 = 로키의 1.18배, 피해 · 기믹 실패는 로키의 1.06 ~ 1.1배",
+      "name": "발드르",
+      "title": "빛을 잃은 신",
+      "tier": "raid",
+      "level": 60,
+      "hp": 2000000,
+      "scale": 6.6,
+      "box": [1.2, 3.5],
+      "textHeight": 30, "filmCam": {"up": 16, "look": 12},
+      "speed": 0,
+      "cooldown": 1,
+      "board": true,
+      "recommend": "3~4명 (파티)",
+      "party": "파티 3~4명 (혼자 · 둘은 도전할 수 없음) · 주 1회 보상",
+      "color": [1.0, 0.8, 0.34],
+      "arrive": {"ticks": 72},
+      "stationary": {"y": 0},
+      "arena": {"theme": "sun_hall", "radius": 36, "height": 60, "tick": true, "margin": 28},
+      "tile": 6,
+      "drive": {"turn": 4, "keep": 7, "walk": 0.11, "far": 17.0},
+      "gap": [20, 32],
+      "slam": {"name": "해 내려치기", "every": 150, "reach": 24, "ahead": 15, "half": 6.5, "hit": 30, "length": 56, "damage": 800, "wave": {"steps": 5, "gap": 3, "half": 2.6, "damage": 720}},
+      "sweep": {"name": "쓸어내기", "every": 190, "first": 140, "reach": 20, "cone": 200, "hit": 26, "length": 52, "damage": 780},
+      "tiles": {"name": "해바닥", "every": 300, "first": 220, "hit": 30, "length": 50, "waves": [2, 3, 4], "gap": [32, 27, 23], "damage": 860},
+      "rays": {"name": "칼날 햇살", "every": 340, "first": 320, "hit": 24, "length": 52, "count": 8, "volleys": [2, 3, 3], "gap": 22, "width": 3.6, "fly": 9, "damage": 800},
+      "gaze": {"name": "일식의 눈", "every": 420, "first": 460, "from": 24, "to": 76, "length": 88, "turn": 1.25, "width": 3.4, "tick": 5, "damage": 260},
+      "far": {"name": "해 조각", "look": "spike", "from": 24, "every": [220, 280], "first": 300, "count": 3, "windup": 34, "radius": 3.6, "damage": 800},
+      "phase2": {"at": 0.6, "cd": 0.84, "gap": [15, 25], "awaken": 84, "burst": 40},
+      "hands": {"name": "공허 손", "every": 380, "first": 120, "hit": 22, "length": 44, "waves": 3, "gap": 24, "windup": 26, "half": 2.7, "damage": 940, "root": 18},
+      "pull": {"name": "삼키는 해", "every": 620, "first": 320, "from": 20, "to": 76, "hit": 80, "length": 96, "force": 0.085, "radius": 14, "damage": 1700},
+      "phase3": {"at": 0.25, "cd": 0.7, "gap": [11, 20], "intro": 76, "hit": 40, "dark": {"every": 200, "windup": 44, "ticks": 150, "share": 0.4, "tick": 10, "damage": 330}},
+      "enrage": {"limit": 14400, "warn": [7200, 2400, 1200, 600], "every": 100, "windup": 70},
+      "coop": {
+        "rotate": {"first": 420, "gap": [470, 410, 350]},
+        "oath": {"name": "맹세 깨기", "phase": 1, "time": 320, "ring": 21, "hits": 8, "window": 90, "fail": 1700, "heal": 0.03, "shield": 0.5, "shieldTicks": 200, "stagger": 150, "bonus": 0.4},
+        "mirror": {"name": "빛 잇기", "phase": 1, "time": 300, "ring": 31, "link": 13.5, "hold": 60, "fail": 1700, "stagger": 130, "bonus": 0.35},
+        "noon": {"name": "정오의 심판", "phase": 1, "time": 170, "ring": 15, "pillars": 4, "left": 2, "max": 2, "depth": 9, "width": 4.4, "damage": 3000, "stagger": 50, "bonus": 0.2},
+        "ship": {"name": "장례선", "phase": 1, "time": 360, "from": 31, "to": 8, "push": 0.042, "max": 4, "zone": [6, 6], "fail": 1800, "stagger": 150, "bonus": 0.45, "cut": 0.012},
+        "hodr": {"name": "눈먼 형제", "phase": 2, "throws": 3, "aim": 70, "lock": 14, "ring": 32, "width": 2.4, "damage": 2600, "leave": 900, "stagger": 160, "bonus": 0.5},
+        "rings": {"name": "드라우프니르", "phase": 2, "waves": 2, "travel": 150, "gap": 40, "from": 33, "to": 7, "catch": 2.3, "hot": 130, "burn": 1600, "slip": 620, "heal": 0.02, "stagger": 60, "bonus": 0.2}
+      },
+      "sounds": {"summon": "block.end_portal.spawn", "roar": "entity.warden.roar", "swing": "entity.iron_golem.attack", "hit": "item.mace.smash_ground_heavy", "stone": "block.stone.place", "light": "block.beacon.activate", "dark": "block.beacon.deactivate", "ray": "item.trident.throw", "beam": "block.beacon.ambient", "tile": "block.amethyst_block.chime", "void": "entity.warden.sonic_charge", "break": "block.glass.break", "tick": "block.note_block.basedrum", "bell": "block.bell.resonate", "death": "entity.iron_golem.death"},
+      "loot": {"cubes": [15, 18], "emerald": [170, 220], "xp": 440, "ticket": [4, 5, 0.6], "ticketAdv": [2, 2, 0.5], "stone": [26, 30], "bright": [4, 5, 0.5], "scroll": [3, 3, 0.5], "ore": [12, 14], "baldr_twig": [3, 4, 0.3], "sun_shard": [3, 4, 0.3], "oath_thread": [2, 3, 0.4]}
     }
   },
   "BOSS": {
@@ -1607,7 +1677,8 @@
         "void_knight": [["hero", 1], ["transcend", 0.5]],
         "hel": [["transcend", 1], ["transcend", 0.3]],
         "loki": [["transcend", 1], ["transcend", 0.6], ["transcend", 0.3]],
-        "loki_story": [["transcend", 1]]
+        "loki_story": [["transcend", 1]],
+        "baldr": [["transcend", 1], ["transcend", 0.8], ["transcend", 0.4]]
       }
     }
   },
@@ -2277,18 +2348,21 @@
     "_comment": "2026-12-24 파티별 보스 체력 (사용자 피드백 '파티별 보스 체력 개선' · 카드 '한 명마다 +100%'): 체력 = 혼자 기준 × (1 + perPlayer × (인원 − 1)), 월드 보스는 partySize 인원 기준 체력이라 (인원 몫) / (설정 인원 몫). 인원 = 결계가 닫힐 때 참가자 (fabric Bosses.partyHp)",
     "perPlayer": 1,
     "maxPlayers": 8,
-    "partySize": {"void_knight": 4, "hel": 6, "loki": 4}
+    "partySize": {"void_knight": 4, "hel": 6, "loki": 4, "baldr": 4}
   },
   "RAID": {
     "_comment": "2026-12-27 주간 레이드 (fabric boss.RaidWeekly — 사용자 \"주에 한번씩만 잡을수 있음\" · \"혼자서 절대 못깨고\"): bosses 의 보스는 도전할 때 파티 minPlayers 명 이상이 싸움 원 안에 있어야 하고 (도전한 사람은 이번 주 보상이 남아 있어야), 처치해 보상을 받으면 다음 초기화 (reset — 요일 · 시 · 시간대) 까지 그 사람의 보상이 잠김 (BossCooldowns — 잠긴 사람도 도울 수는 있음 · 보상 없음). 처치한 사람마다 runeChance 확률로 한정 룬 rune. 무대 (stages — 엔드 차원 dim 의 제단 자리 · fabric boss.LokiStage), entry = 무대 가운데에서 객석 뒤 도착 자리 · 돌아가는 빛 문까지 (남쪽 칸).",
-    "bosses": ["loki"],
+    "bosses": ["loki", "baldr"],
     "minPlayers": 3,
     "reset": {"day": "MONDAY", "hour": 6, "zone": "Asia/Seoul"},
     "runeChance": 0.2,
-    "rune": "rpg:rune_trick_transcend",
+    "rune": "rpg:rune_trick_transcend", "runeBoss": "loki", "titles": {"baldr": "title_dawn"},
     "dim": "minecraft:the_end",
     "stages": [[0, 120, 720], [624, 120, -360], [-624, 120, -360]],
-    "entry": {"back": 56, "exit": 60, "y": 5}
+    "entry": {"back": 56, "exit": 60, "y": 5},
+    "_halls": "2027-01-01 둘째 레이드 (fabric boss.BaldrStage): 자리 셋 (로키 무대와 60° 어긋난 자리 — 서로 720칸) · 도착 · 빛 문. gimmicks = 도전 창 줄",
+    "halls": {"baldr": {"stages": [[0, 120, -720], [-624, 120, 360], [624, 120, 360]], "entry": {"back": 48, "exit": 54, "y": 0}}},
+    "gimmicks": {"loki": "무대 조명 · 샹들리에 · 상자 톱질 · 겨우살이 · 짝 가면 · 시긴의 그릇 · 그물 · 막간극", "baldr": "맹세 깨기 · 빛 잇기 · 정오의 심판 · 장례선 · 눈먼 형제 · 드라우프니르"}
   },
   "MAGIC_WEAPON": {
     "_comment": "2026-12-23 완드 · 홀 = 마력 +N (사용자 '완드에 공격력 말고 마력 깡스탯으로 바꾸자 홀도 똑같이 하고' · 카드 '마력 스탯에 더함'): core MagicWeapons. 마법 평타 = 마력 합 × (그 레벨 일반 무기 공격력 × 1포인트당 %), N = 공격력 배율 × (1/p + 기준 마력) − 기준 마력, 기준 마력 = 무기 레벨 × refPerLevel (60렙 스탯 180 — 예전 피해와 같은 자리)",

@@ -127,6 +127,15 @@
     "chars": [
      ""
     ]
+   },
+   {
+    "type": "bitmap",
+    "file": "rpg:gui/boss/baldr.png",
+    "height": 88,
+    "ascent": -23,
+    "chars": [
+     ""
+    ]
    }
   ]
  },
@@ -212,6 +221,12 @@
   "loki": {
    "font": "rpg:boss_pt",
    "char": "",
+   "adv": 83,
+   "x": 8
+  },
+  "baldr": {
+   "font": "rpg:boss_pt",
+   "char": "",
    "adv": 83,
    "x": 8
   }
