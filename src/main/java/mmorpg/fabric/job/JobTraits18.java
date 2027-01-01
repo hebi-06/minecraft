@@ -255,7 +255,7 @@ public final class JobTraits18 {
         SkillFx.play(sp.level(), "mace.smash_air", sp.position(), 0.7, 0.5);
     }
 
-    /** 평타 강화 모습 (거대화 하나 이상): 참격 범위 × (1 + swing × 거대화) — 판 · 피해 범위가 같은 배율 (BasicSlash · SwingArea) */
+    /** 평타 강화 모습 (거대화 하나 이상): 참격 범위 × (1 + swing × 거대화) — 판 · 피해 범위가 같은 배율 (BasicSlash · SwingArea). 2027-01-01 색은 든 무기의 것 (모습에 색이 없음) */
     private static void look(ServerPlayer sp, java.util.List<SwingLook.Active> out) {
         Jobs.Job j = jobIf(sp);
         State st = j == null ? null : STATES.get(sp.getUUID());

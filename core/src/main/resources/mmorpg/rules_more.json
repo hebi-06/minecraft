@@ -1639,7 +1639,8 @@
       "swordsman_mirror": {"name": "명경지수", "scale": 1.2, "glow": [0.92, 0.98, 1.0], "aura": [0.35, 0.85, 1.0], "weapons": ["sword"]},
       "reaper_avatar": {"name": "사신 현신", "scale": 1.0, "range": 6.75, "glow": [0.22, 0.96, 0.86], "aura": [0.08, 0.5, 0.52], "weapons": ["scythe"]},
       "soulreaper_scythe": {"name": "스펙트럴 사이스", "scale": 1.3, "range": 6.75, "glow": [0.3, 0.85, 1.0], "aura": [0.1, 0.22, 0.5], "weapons": ["scythe"]},
-      "giantslayer_giant": {"name": "거대화", "scale": 2.0, "glow": [1.0, 0.32, 0.22], "aura": [0.8, 0.9, 1.0], "weapons": ["axe"]},
+      "_giant": "2027-01-01 거대화는 색이 없음 (평타 색 = 든 무기의 색 — 싸우는 내내 켜져 있어 늘 붉게만 보였음), 범위만",
+      "giantslayer_giant": {"name": "거대화", "scale": 2.0, "weapons": ["axe"]},
       "elementalblade_tide": {"name": "프로스트타이드", "scale": 1.0, "glow": [0.3, 0.62, 1.0], "aura": [0.86, 0.97, 1.0], "weapons": ["sword", "greatsword"]},
       "swordmaster_blood": {"name": "용의 피", "scale": 1.15, "glow": [1.0, 0.55, 0.16], "aura": [1.0, 0.86, 0.42], "weapons": ["sword"]},
       "bloodknight_frenzy": {"name": "광란", "scale": 1.2, "glow": [1.0, 0.12, 0.16], "aura": [0.5, 0.0, 0.05], "weapons": ["sword"]}

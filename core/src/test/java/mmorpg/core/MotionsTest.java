@@ -311,8 +311,9 @@ public final class MotionsTest {
                 Map.entry("elementalblade_tide", 1.0), Map.entry("swordmaster_blood", 1.15), Map.entry("bloodknight_frenzy", 1.2), Map.entry("soulreaper_scythe", 1.3));
         for (Map.Entry<String, Double> e : scales.entrySet()) {
             SwingLooks.Look l = SwingLooks.of(e.getKey());
-            check(l != null && Math.abs(l.scale() - e.getValue()) < 1e-9 && l.glow() != null && l.aura() != null && SwingLooks.pack(l.glow()) != 0,
-                    "look " + e.getKey() + " " + l);
+            // 2027-01-01 거대화는 싸우는 내내 켜져 있어 색 없이 범위만 (평타 색 = 든 무기의 색)
+            boolean color = l != null && l.glow() != null && l.aura() != null && SwingLooks.pack(l.glow()) != 0;
+            check(l != null && Math.abs(l.scale() - e.getValue()) < 1e-9 && color != e.getKey().equals("giantslayer_giant"), "look " + e.getKey() + " " + l);
         }
         check(SwingLooks.keys().size() == scales.size(), "look keys " + SwingLooks.keys());
         SwingLooks.Look av = SwingLooks.of("reaper_avatar");

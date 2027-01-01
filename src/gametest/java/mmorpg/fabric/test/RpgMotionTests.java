@@ -782,8 +782,19 @@ public final class RpgMotionTests {
             h.assertTrue(BasicSlash.lastGlow[0] == ((Number) plain.get(0)).doubleValue() && BasicSlash.lastGlow[1] == ((Number) plain.get(1)).doubleValue(),
                     "legacy weapon keeps the type's color " + rgb(BasicSlash.lastGlow));
         });
-        // 무기 스킨을 꼈으면 보이는 스킨의 색
+        // 거대화 (자이언트 슬레이어 — 싸우는 내내 켜짐): 범위만 넓어지고 색은 든 무기의 것
         h.runAfterDelay(after + 8L, () -> {
+            wear(sp, "giantslayer", "axe", "gold");
+            sp.attack(a);
+        });
+        h.runAfterDelay(after + 12L, () -> {
+            h.assertTrue("giantslayer_giant".equals(SwingLook.testKey(sp)), "giant after an axe hit " + SwingLook.testKey(sp));
+            int n0 = BasicSlash.spawned;
+            sp.attack(a);
+            h.assertTrue(BasicSlash.spawned > n0 && same(BasicSlash.lastGlow, SlashColors.weapon("gold").glow()), "giant: still the weapon's color " + rgb(BasicSlash.lastGlow));
+        });
+        // 무기 스킨을 꼈으면 보이는 스킨의 색
+        h.runAfterDelay(after + 16L, () -> {
             for (var d : CosmeticDefs.of("weapon", null)) {
                 SlashColors.Paint p = SlashColors.skin(d.id(), d.color());
                 h.assertTrue(p != null && Math.max(p.edge()[0], Math.max(p.edge()[1], p.edge()[2])) > 0.95, "skin " + d.id() + " has a color with a bright edge");

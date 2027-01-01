@@ -86,6 +86,7 @@ public final class SlashColorsTest {
     static void looks() {
         for (String look : SwingLooks.keys()) {
             double[] body = SwingLooks.of(look).glow();
+            if (body == null) continue; // 거대화: 범위만 (색은 든 무기의 것)
             for (String c : WeaponConcepts.keys()) {
                 double[] e = SlashColors.edgeOn(body, SlashColors.weapon(c));
                 check(dist(body, e) >= (look.equals("swordsman_mirror") ? 0.03 : 0.34) && max(e) >= 0.9, look + " " + c + " edge on the look's body " + dist(body, e));
