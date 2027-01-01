@@ -211,6 +211,13 @@ public final class Fx {
             fxBasic(level, path.from().add(d.scale(s)), new FxOptions(FxOptions.ARROW_TRAIL, -1, d, 0F, (float) SEG_HALF, (float) SEG_THICK,
                     (float) (delay + SEG_FADE), (float) delay, 0F, 0F, 1F, argb(c, 0.9)));
         }
+        // 2027-01-01 지나간 자리의 심지 (카드 "섞기" — 2차 직업이면 든 무기의 색): 날아가는 빛줄기는 2 ~ 4틱이면 지나가 그 심지가 눈에 남지 않음 → 선 조각 위에 같은 그림을
+        // 길게 늘인 가는 줄 하나 (반쯤 날아갔을 때 켜져 선 조각과 함께 가늘어지며 사라짐)
+        if (cs.core() != null && path.length() > 1) {
+            double delay = shot.life() * 0.5;
+            fxBasic(level, path.from().add(d.scale(path.length() / 2)), new FxOptions(FxOptions.ARROW_TRAIL, -1, d, 0F, (float) (path.length() / 2), (float) (SEG_THICK * 0.45),
+                    (float) (delay + SEG_FADE), (float) delay, 0F, 0F, 1F, argb(cs.core(), 1)));
+        }
     }
 
     /** 맞은 자리: 커지며 사라지는 번쩍임 + 쏜 쪽으로 튀는 불꽃 8개 */

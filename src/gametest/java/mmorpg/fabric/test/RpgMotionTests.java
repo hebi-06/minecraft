@@ -26,6 +26,7 @@ import mmorpg.fabric.motion.MotionSystem;
 import mmorpg.fabric.motion.SwingLook;
 import mmorpg.fabric.rune.RuneCast;
 import mmorpg.fabric.rune.RuneStrike;
+import mmorpg.fabric.vanilla.VanillaCosmetics;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -797,6 +798,10 @@ public final class RpgMotionTests {
             h.assertTrue(Cosmetics.equip(sp, "sakura_sword") == null, "skin on");
             sp.attack(a);
             h.assertTrue(same(BasicSlash.lastGlow, CosmeticDefs.get("sakura_sword").color()), "skin: the visible weapon's color " + rgb(BasicSlash.lastGlow));
+            // 싸우는 동안 남에게 보이는 몸 (뼈 몸) 의 주 손도 스킨을 든 모습 — 왼손은 원래 무기
+            String main = VanillaCosmetics.testHandModel(sp, sp.getMainHandItem(), true);
+            String off = VanillaCosmetics.testHandModel(sp, sp.getMainHandItem(), false);
+            h.assertTrue(main.endsWith("/sword_skin_sakura") && !off.equals(main), "the fighting body holds the skin: main " + main + " · off " + off);
         });
         h.runAfterDelay(after + 12L, () -> {
             wear(sp, "darkknight", "hammer", "gold");

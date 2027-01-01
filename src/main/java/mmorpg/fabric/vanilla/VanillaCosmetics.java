@@ -367,10 +367,12 @@ public final class VanillaCosmetics {
 
     /**
      * 2026-11-13 뼈 몸 (VanillaRig) 의 손에 드는 아이템: 그 사람의 모습 (무기 스킨) 으로 바꾼 바닐라 아이템 (보는 사람마다 다시 바꾸지 않음 — 받는 사람의 모습이
-     * 아니라 든 사람의 것)
+     * 아니라 든 사람의 것). 2027-01-01 주 손 (main) 에 장착한 무기를 들었으면 장착 표를 붙임 — 2026-12-27 스킨을 장착한 무기에만 입힌 뒤로 표가 없어, 싸우는 동안
+     * (뼈 몸) 남에게는 스킨 없는 무기가 보였음 (평타 색 영상 CI 53056635487)
      */
-    static ItemStack handStack(ServerPlayer owner, ItemStack st) {
+    static ItemStack handStack(ServerPlayer owner, ItemStack st, boolean main) {
         if (st.isEmpty()) return ItemStack.EMPTY;
+        if (main && holdsEquipped(owner)) st = markEquipped(st);
         if (!VanillaSupport.ours(BuiltInRegistries.ITEM.getKey(st.getItem()))) return st.copy();
         Look own = LOOKS.get(owner.getUUID());
         OVERRIDE.set(new View(own == null ? Look.EMPTY : own, false, true));
@@ -379,6 +381,17 @@ public final class VanillaCosmetics {
         } finally {
             OVERRIDE.remove();
         }
+    }
+
+    /** 뼈 몸의 주 손 무기에 입힌 스킨 ("" = 없음) — 스킨을 바꾸거나 벗으면 손에 든 그림을 다시 보내게 */
+    static String handSkin(ServerPlayer owner) {
+        String s = holdsEquipped(owner) ? lookOf(owner).weaponSkin("") : null;
+        return s == null ? "" : s;
+    }
+
+    /** 시험: 이 사람의 뼈 몸이 손에 든 st 의 아이템 모델 (스킨이면 스킨의 디자인) */
+    public static String testHandModel(ServerPlayer owner, ItemStack st, boolean main) {
+        return String.valueOf(handStack(owner, st, main).get(DataComponents.ITEM_MODEL));
     }
 
     /** 2026-11-13 뼈 몸 (VanillaRig) 의 머리 장식: 그 사람의 머리 장식 (투구 칸에 그리던 것 — 없으면 빈 것) */

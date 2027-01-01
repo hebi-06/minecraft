@@ -3127,11 +3127,12 @@ final class VanillaProbe {
     static final int[] TINT_BOW = {6, 28}, TINT_WAND = {1, 22};
     /** 평타 색 영상의 차림 {직업 ("" = 없음), 무기 종류, 컨셉 (, 무기 스킨)}: 앞 = 2차 전직 전 (든 무기의 색) · 뒤 = 2차 직업 (몸통 직업 색 · 날 끝 든 무기의 색) */
     static final String[][] TINT_LOOKS = {{"", "sword", "bamboo"}, {"", "sword", "flame"}, {"", "sword", "void"}, {"", "axe", "tide"}, {"", "dagger", "coral"},
-            {"", "hammer", "gold"}, {"", "bow", "frost"}, {"", "wand", "rune"}, {"priest", "scepter", "abyss"}, {"swordmaster", "sword", "frost"},
+            {"", "hammer", "gold"}, {"", "bow", "frost"}, {"", "wand", "rune"}, {"swordmaster", "sword", "frost"},
             {"swordmaster", "sword", "laevateinn"}, {"bloodknight", "sword", "thunder"}, {"giantslayer", "axe", "gold"}, {"frostraider", "axe", "laevateinn"},
             {"thunderlord", "hammer", "bluesteel"}, {"darkknight", "hammer", "mistilteinn"}, {"arcmage", "wand", "gold"}, {"necromancer", "wand", "void"},
             {"arsenalking", "bow", "worldtree"}, {"bladeranger", "bow", "abyss"}, {"trickster", "dagger", "mistilteinn"}, {"pierrot", "dagger", "rune"},
-            {"saint", "scepter", "laevateinn"}, {"", "sword", "iron", "sakura_sword"}, {"darkknight", "hammer", "steel", "skin_darkknight"}};
+            {"", "sword", "iron", "sakura_sword"}, {"darkknight", "hammer", "steel", "skin_darkknight"}, {"priest", "scepter", "abyss"},
+            {"saint", "scepter", "laevateinn"}};
 
     /**
      * 2027-01-01 평타 색 (core SlashColors — 사용자 "직업 평타색도 2차 전직으로 각성이나 반전의 컨셉 색에 맞게" · "착용한 무기에 따라 색이 비뀌게" · 카드 "섞기"): 차림마다 평타 세 번.
@@ -3177,8 +3178,9 @@ final class VanillaProbe {
         } else {
             mmorpg.fabric.vfx.PBridge.thirdPerson(p, true);
             if (!VanillaRig.selfView(p)) VanillaRig.selfView(p, true);
-            say(p, "cam film 125 6.00 2.10 1.00 2.5 1.00");
-            mmorpg.fabric.vfx.PBridge.filmCam(p, 125, 6.0, 2.1, 1.0, 2.5, 1.0);
+            // 평타 영상보다 높이 (가로 베기의 누운 판이 넓은 면으로 보이게)
+            say(p, "cam film 125 5.40 4.20 0.90 1.6 1.00");
+            mmorpg.fabric.vfx.PBridge.filmCam(p, 125, 5.4, 4.2, 0.9, 1.6, 1.0);
         }
         java.util.function.IntConsumer wear = i -> {
             String[] k = TINT_LOOKS[i];
@@ -3218,6 +3220,12 @@ final class VanillaProbe {
                     var e = foes.get(far ? 1 : 0);
                     if (shot) mmorpg.fabric.RpgCombat.fireRanged(p, p.getMainHandItem(), mmorpg.fabric.RpgCombat.weaponOf(p.getMainHandItem()), e);
                     else p.attack(e);
+                    if (look.length > 3 && hit == 1) {
+                        // 싸우는 동안 남에게 보이는 몸도 스킨을 든 모습
+                        String model = VanillaCosmetics.testHandModel(p, p.getMainHandItem(), true);
+                        check("slash color: fighting body holds the skin " + model, model.endsWith("/" + mmorpg.fabric.cosmetic.CosmeticDefs.get(look[3]).design())
+                                && !VanillaCosmetics.testHandModel(p, p.getMainHandItem(), false).equals(model));
+                    }
                     if (hit != 0 || far) return;
                     mmorpg.core.SlashColors.Tint t = look.length > 3 ? mmorpg.core.SlashColors.mix(mmorpg.core.SlashColors.skin(look[3],
                             mmorpg.fabric.cosmetic.CosmeticDefs.get(look[3]).color()), look[0]) : mmorpg.core.SlashColors.of(look[2], look[0]);

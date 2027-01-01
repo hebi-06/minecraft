@@ -846,9 +846,10 @@ public final class VanillaRig {
                 }
             }
             ItemStack want = prop != null ? propStack(prop) : bare ? ItemStack.EMPTY : st;
-            String key = prop != null ? "prop:" + prop : bare || want.isEmpty() ? "" : String.valueOf(System.identityHashCode(want.getItem())) + ":" + want.getComponents().hashCode();
+            String key = prop != null ? "prop:" + prop : bare || want.isEmpty() ? "" : String.valueOf(System.identityHashCode(want.getItem())) + ":" + want.getComponents().hashCode()
+                    + (mainHand ? ":" + VanillaCosmetics.handSkin(sp) : "");
             if (!key.equals(mainHand ? lastMainKey : lastOffKey)) {
-                ItemStack shownStack = want.isEmpty() ? ItemStack.EMPTY : prop != null ? want : VanillaCosmetics.handStack(sp, want);
+                ItemStack shownStack = want.isEmpty() ? ItemStack.EMPTY : prop != null ? want : VanillaCosmetics.handStack(sp, want, mainHand);
                 e.setItem(shownStack);
                 if (me != null) me.setItem(SelfRig.mark(shownStack));
                 if (mainHand) lastMainKey = key;
