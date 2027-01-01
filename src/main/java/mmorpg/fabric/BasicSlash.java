@@ -65,8 +65,8 @@ public final class BasicSlash {
     }
 
     /**
-     * 휘두름 (Slash.swing — 요구 조건을 맞춘 근접 무기의 궤적 평타): 동작의 판들. style = 참격 모습 (Slash.styleOf — 2차 직업 = glow 직업 색 · core 든 무기의 색, 그 전 = 든
-     * 무기의 색 · 평타 강화 모습 — glow 빛깔 · core 날 빛)
+     * 휘두름 (Slash.swing — 요구 조건을 맞춘 근접 무기의 궤적 평타): 동작의 판들. style = 참격 모습 (Slash.styleOf — 든 무기의 색 · 평타 강화 모습: glow 빛깔 · core
+     * 날 빛)
      */
     public static void swing(ServerPlayer sp, Weapon w, Obj style, String motion) {
         swing(sp, w, style, motion, false);

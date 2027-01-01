@@ -33,7 +33,7 @@ import mmorpg.fabric.motion.MotionSystem;
  * - 영웅 · 초월은 참격 안쪽에 금빛 · 붉은빛 기운, 요구 조건이 모자라면 회색으로 작게 (피해 없음)
  * - 0.12.8: 영웅 · 초월 무기 21종은 무기마다 디자인 색의 모양 (rules_more LOOK → SLASH, base = 바탕 모양 — Weapons.slashStyle):
  *   빛 glow · 심지 core · 기운 aura (등급 기운 대신) · 치명타 crit [빛, 심지] (칼 · 단검 · 낫 · 마검 · 창) · critColor (방패 · 홀)
- * - 2027-01-01 색: 2차 직업 = 몸통 직업 색 · 날 끝 든 무기의 색, 2차 전직 전 = 든 무기의 색 (core SlashColors — rules_more SLASH_COLOR). 모양 · 크기는 그대로
+ * - 2027-01-01 색 = 든 무기의 색 (core SlashColors — rules_more SLASH_COLOR, 직업과 상관없음). 모양 · 크기는 그대로
  * - 도끼 · 방패로 맞히면 화면이 살짝 흔들림 (애드온 camerashake — 모드가 있는 클라이언트에 RpgNet.shake)
  * - 연출만 (피해는 평타 판정 그대로)
  */
@@ -153,41 +153,35 @@ public final class Slash {
     }
 
     /**
-     * 이 사람이 무기 w 로 휘두르는 평타의 모양: 모양 · 크기는 무기 종류 (0.12.8 부터 영웅 · 초월은 무기 모양), 색은 2027-01-01 SlashColors — 사용자 "직업 평타색도 2차 전직으로
-     * 각성이나 반전의 컨셉 색에 맞게" · "아니면 착용한 무기에 따라 색이 비뀌게" → 카드 "섞기": 2차 직업 = 몸통 직업 색 · 날 끝 무기 색, 그 전에는 든 무기의 색
+     * 이 사람이 무기 w 로 휘두르는 평타의 모양: 모양 · 크기는 무기 종류 (0.12.8 부터 영웅 · 초월은 무기 모양), 색은 2027-01-01 든 무기의 색 (SlashColors — 사용자 "그냥 무기 색에
+     * 따라서 바뀌게 해야겠다")
      */
     static Obj styleOf(ServerPlayer sp, Weapon w) {
-        return SlashColors.style(w, paintOf(sp, w), jobIdOf(sp));
+        return SlashColors.style(w, paintOf(sp, w));
     }
 
-    /** 든 무기의 색: 무기 스킨을 꼈으면 보이는 스킨의 색, 아니면 무기 컨셉의 색 (예전 조합 무기는 null — 무기 종류의 색) */
-    private static SlashColors.Paint paintOf(ServerPlayer sp, Weapon w) {
+    /**
+     * 이 사람이 든 무기의 평타 색: 무기 스킨을 꼈으면 보이는 스킨의 색, 아니면 무기 컨셉의 색 (예전 조합 무기는 null — 무기 종류의 색). 사제 줄기의 빛 탄 꼬리처럼 모양이 따로인
+     * 평타도 이것을 씀
+     */
+    public static SlashColors.Paint paintOf(ServerPlayer sp, Weapon w) {
+        if (w == null) return null;
         String skin = mmorpg.fabric.vanilla.VanillaCosmetics.weaponSkin(sp, w.type());
         mmorpg.fabric.cosmetic.CosmeticDefs.Def d = skin == null ? null : mmorpg.fabric.cosmetic.CosmeticDefs.get(skin);
         SlashColors.Paint p = d == null ? null : SlashColors.skin(d.id(), d.color());
         return p != null ? p : SlashColors.weapon(w.concept());
     }
 
-    private static String jobIdOf(ServerPlayer sp) {
-        mmorpg.core.Jobs.Job j = mmorpg.fabric.job.JobSystem.job(sp);
-        return j == null ? null : j.id();
-    }
-
-    /** 이 사람의 평타 색 (SlashColors — 정할 색이 없으면 null): 사제 줄기의 빛 탄 꼬리처럼 모양이 따로인 평타 */
-    public static SlashColors.Tint tintOf(ServerPlayer sp, Weapon w) {
-        return w == null ? null : SlashColors.mix(paintOf(sp, w), jobIdOf(sp));
-    }
-
     /**
-     * 이 사람이 쏘는 활 · 완드 평타의 색 (몸통 = 빛줄기 · 마법진, 심지 = 날 끝): 평타 강화 룬이 걸렸으면 몸통만 그 색, 아니면 {@link #tintOf} (없으면 null — 예전 무기 ·
+     * 이 사람이 쏘는 활 · 완드 평타의 색 (몸통 = 빛줄기 · 마법진, 심지 = 날 끝): 평타 강화 룬이 걸렸으면 몸통만 그 색, 아니면 {@link #paintOf} (없으면 null — 예전 무기 ·
      * 등급 색 {@link Fx#shotTint}). rich = 완드 광선의 빛 방울 (영웅 · 초월 · 평타 강화 모습 — 예전 그대로)
      */
     static Fx.ShotTint shotTint(ServerPlayer sp, Weapon w) {
         double[][] look = mmorpg.fabric.motion.SwingLook.shotColors(sp, w);
-        SlashColors.Tint t = tintOf(sp, w);
-        double[] edge = look == null ? null : SlashColors.edgeFor(t, look[0]);
+        SlashColors.Paint p = paintOf(sp, w);
+        double[] edge = look == null ? null : SlashColors.edgeOn(look[0], p);
         if (look != null) return new Fx.ShotTint(look[0], edge == null ? look[1] : edge, true);
-        return t == null ? null : new Fx.ShotTint(t.body(), t.core(), Fx.rich(w));
+        return p == null ? null : new Fx.ShotTint(p.glow(), p.core(), Fx.rich(w));
     }
 
     /** 치명타 색 {빛, 심지}: 무기 모양의 crit (0.12.8 — 영웅 · 초월 무기 디자인 색) 이 있으면 그것, 없으면 종류의 기본 색 */
@@ -325,7 +319,7 @@ public final class Slash {
         if (!SLASH.truthy("enabled")) return;
         Weapon w = RpgCombat.weaponOf(sp.getMainHandItem());
         if (w == null || !Combat.isMeleeWeapon(w)) return;
-        Obj style = mmorpg.fabric.motion.SwingLook.styleFor(sp, w, styleOf(sp, w), tintOf(sp, w)); // 0.41.0 평타 강화 모습 (창 찌르기 · 방패 밀치기 색)
+        Obj style = mmorpg.fabric.motion.SwingLook.styleFor(sp, w, styleOf(sp, w), paintOf(sp, w)); // 0.41.0 평타 강화 모습 (창 찌르기 · 방패 밀치기 색)
         if (style == null) return;
         boolean ok = RpgCombat.lackOf(sp, w).isEmpty();
         String motion = m != null ? m.motion() : "";
@@ -495,7 +489,7 @@ public final class Slash {
     public static void hit(ServerPlayer attacker, LivingEntity victim, Weapon w, boolean crit) {
         if (!SLASH.truthy("enabled") || !Combat.isMeleeWeapon(w) || victim.isRemoved()) return;
         if (!(victim.level() instanceof ServerLevel level)) return;
-        Obj style = mmorpg.fabric.motion.SwingLook.styleFor(attacker, w, styleOf(attacker, w), tintOf(attacker, w)); // 0.41.0 평타 강화 모습 (맞힘 · 치명타 색)
+        Obj style = mmorpg.fabric.motion.SwingLook.styleFor(attacker, w, styleOf(attacker, w), paintOf(attacker, w)); // 0.41.0 평타 강화 모습 (맞힘 · 치명타 색)
         Vec3 head = victim.getEyePosition();
         Vec3 mid = new Vec3(head.x, head.y - 0.45, head.z);
         Vec3 dir = attacker.getViewVector(1F);

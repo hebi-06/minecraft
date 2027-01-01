@@ -203,7 +203,7 @@ public final class Fx {
         float thick = (float) (SHOT_THICK * (shot.half() / SHOT_HALF));
         fxBasic(level, path.from().add(d.scale(shot.half())), new FxOptions(FxOptions.ARROW_SHOT, -1, d, (float) shot.speed(), (float) shot.half(), thick,
                 (float) shot.life(), 0F, 0F, 0F, 1F, argb(c, 1)));
-        // 빛줄기 가운데 심지 한 줄 (뒤에 보냄 — 위에 그려짐): 0.12.8 영웅 · 초월, 2027-01-01 부터 모든 무기 (2차 직업이면 든 무기의 색)
+        // 빛줄기 가운데 심지 한 줄 (뒤에 보냄 — 위에 그려짐): 0.12.8 영웅 · 초월, 2027-01-01 부터 모든 무기
         if (cs.core() != null) fxBasic(level, path.from().add(d.scale(shot.half())), new FxOptions(FxOptions.ARROW_SHOT, -1, d, (float) shot.speed(),
                 (float) (shot.half() * 0.9), thick * 0.38F, (float) shot.life(), 0F, 0F, 0F, 1F, argb(cs.core(), 1)));
         for (double s = SEG_GAP / 2; s <= path.length() - 0.1; s += SEG_GAP) {
@@ -211,7 +211,7 @@ public final class Fx {
             fxBasic(level, path.from().add(d.scale(s)), new FxOptions(FxOptions.ARROW_TRAIL, -1, d, 0F, (float) SEG_HALF, (float) SEG_THICK,
                     (float) (delay + SEG_FADE), (float) delay, 0F, 0F, 1F, argb(c, 0.9)));
         }
-        // 2027-01-01 지나간 자리의 심지 (카드 "섞기" — 2차 직업이면 든 무기의 색): 날아가는 빛줄기는 2 ~ 4틱이면 지나가 그 심지가 눈에 남지 않음 → 선 조각 위에 같은 그림을
+        // 2027-01-01 지나간 자리의 심지: 날아가는 빛줄기는 2 ~ 4틱이면 지나가 그 심지가 눈에 남지 않음 → 선 조각 위에 같은 그림을
         // 길게 늘인 가는 줄 하나 (반쯤 날아갔을 때 켜져 선 조각과 함께 가늘어지며 사라짐)
         if (cs.core() != null && path.length() > 1) {
             double delay = shot.life() * 0.5;
@@ -254,7 +254,7 @@ public final class Fx {
         ShotTint cs = shotTint(WAND, w);
         fxBasic(level, at, new FxOptions(FxOptions.MAGIC_FLASH, -1, Vec3.ZERO, 0F, (float) circleSize(w.gradeIndex()), 0F, (float) circle.num("flashLife"), 0F, 0F,
                 (float) spinDeg, 1F, argb(cs.glow(), 1)));
-        // 가운데 심지 빛 (작게 번쩍): 0.12.8 영웅 · 초월, 2027-01-01 부터 모든 무기 (2차 직업이면 든 무기의 색)
+        // 가운데 심지 빛 (작게 번쩍): 0.12.8 영웅 · 초월, 2027-01-01 부터 모든 무기
         if (cs.core() != null) fxBasic(level, at, new FxOptions(FxOptions.ARROW_SPARK, -1, Vec3.ZERO, 0F, (float) (circleSize(w.gradeIndex()) * 0.55), 0F, 0.2F, 0F, 2.2F,
                 0F, 1F, argb(cs.core(), 0.9)));
     }
@@ -272,7 +272,7 @@ public final class Fx {
 
     /**
      * 완드 광선: 몸통 = 활의 지나간 자리와 같은 선 조각이 한꺼번에 켜져 가늘어지며 사라짐 (2026-11-26 사용자 "마크 파티클은 최소한으로" — 일반 ~ 고귀 완드의 바닐라 궤적
-     * 대신) · 심지 = 광선 전체에 가는 밝은 줄 하나 (2027-01-01 카드 "섞기" — 2차 직업이면 든 무기의 색). 영웅 · 초월 (0.12.8) 은 0.4칸마다 빛 방울까지
+     * 대신) · 심지 = 광선 전체에 가는 밝은 줄 하나 (2027-01-01 부터 모든 무기). 영웅 · 초월 (0.12.8) 은 0.4칸마다 빛 방울까지
      */
     static void wandBeam(ServerLevel level, Vec3 from, Vec3 to, Weapon w) {
         ShotTint cs = shotTint(WAND, w);
@@ -281,7 +281,7 @@ public final class Fx {
         double len = d.length();
         Vec3 u = len > 1e-6 ? d.scale(1 / len) : Vec3.ZERO;
         boolean rich = cs.rich();
-        // 2027-01-01 굵기 0.07 · 0.08 → 0.2 (활의 빛줄기와 같음 — 심지 둘레로 몸통 색이 보이게. 0.12 는 심지의 번진 빛에 덮여 무기 색 줄 하나로 보였음).
+        // 2027-01-01 굵기 0.07 · 0.08 → 0.2 (활의 빛줄기와 같음 — 심지 둘레로 몸통 색이 보이게. 0.12 는 심지의 번진 빛에 덮여 흐렸음).
         // 반 칸짜리 조각 대신 1.8칸쯤 되는 조각을 3할씩 겹침: 조각 끝이 흐려 이음매마다 번진 빛이 끊겨 하늘에 옅은 네모 줄로 보였음 (조각 수도 셋 중 하나)
         double span = len - 0.2;
         if (span > 0.5) {
@@ -293,9 +293,7 @@ public final class Fx {
             }
         }
         // 심지 (뒤에 보냄 — 위에 그려짐): 같은 선 조각 하나를 광선 길이로 늘임 (글자 표시 하나 — 몸통과 함께 가늘어지며 사라짐)
-        // 마법진 앞 반 칸은 몸통만: 손에서는 직업 색으로 나가 무기 색 심지가 드러남
-        double lead = Math.min(0.5, len * 0.25);
-        if (cs.core() != null && len > 1) fxBasic(level, from.add(u.scale((lead + len) / 2)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) ((len - lead) / 2), 0.045F,
+        if (cs.core() != null && len > 1) fxBasic(level, from.add(u.scale(len / 2)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) (len / 2), 0.045F,
                 rich ? 0.45F : 0.4F, 0F, 0F, 0F, 1F, argb(cs.core(), 1)));
         if (!rich) return;
         // 바닐라 궤적 자리 (0.4칸마다) 에 빛 방울 (보는 쪽을 향함 — 1인칭 앞으로 곧게 뻗어도 보임), 셋에 하나는 심지 색 · 조금씩 위로 떠오름

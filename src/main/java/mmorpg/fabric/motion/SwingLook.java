@@ -114,17 +114,17 @@ public final class SwingLook {
 
     /**
      * 서버가 그리는 근접 평타 연출의 모양 (Slash — 참격 판 · 창 찌르기 · 방패 밀치기 · 맞힘 · 치명타): 모습이 있으면 빛 · 심지 · 치명타 색을 모습 색으로 바꾼 복사본
-     * (lookAura = 등급과 상관없는 바깥 기운), 없으면 style 그대로. 2027-01-01 날 끝 (심지) 은 든 무기의 색 그대로 (tint — SlashColors, 카드 "섞기": 날 끝은 늘
-     * 무기 색 — 거대화처럼 거의 늘 켜진 모습에서도 무기가 보이게)
+     * (lookAura = 등급과 상관없는 바깥 기운), 없으면 style 그대로. 2027-01-01 날 끝 (심지) 은 든 무기의 색 그대로 (arm — SlashColors: 거대화처럼 거의 늘 켜진
+     * 모습에서도 무기 색이 보이게)
      */
-    public static Obj styleFor(ServerPlayer sp, Weapon w, Obj style, mmorpg.core.SlashColors.Tint tint) {
+    public static Obj styleFor(ServerPlayer sp, Weapon w, Obj style, mmorpg.core.SlashColors.Paint arm) {
         if (style == null || sp == null || w == null) return style;
         Active a = current(sp, w);
         if (a == null || a.look().glow() == null) return style;
         Map<String, Object> m = new LinkedHashMap<>();
         for (String k : style.keys()) m.put(k, style.get(k));
         double[] glow = a.look().glow();
-        double[] edge = mmorpg.core.SlashColors.edgeFor(tint, glow);
+        double[] edge = mmorpg.core.SlashColors.edgeOn(glow, arm);
         double[] core = edge != null ? edge : whiten(glow, 0.8);
         m.put("glow", list(glow));
         m.put("core", list(core));

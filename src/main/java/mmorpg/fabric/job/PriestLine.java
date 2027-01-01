@@ -304,12 +304,11 @@ public final class PriestLine {
     }
 
     /**
-     * 2027-01-01 탄 뒤로 남는 빛 꼬리 (평타 색 — SlashColors · 카드 "섞기"): 세인트 = 몸통 직업 색 · 심지 든 무기의 색, 사제 (1차) = 든 무기의 색. 꽃 · 빛 탄 그림은 칠한 그림
-     * (색을 바꿀 수 없음 — 직업 컨셉 그대로) 이라 무기 색은 이 꼬리에 (참격 판과 같은 그림체 — PhantomArcher.trail2d)
+     * 2027-01-01 탄 뒤로 남는 빛 꼬리 (평타 색 = 든 무기의 색 — SlashColors). 꽃 · 빛 탄 그림은 칠한 그림 (색을 바꿀 수 없음 — 직업 컨셉 그대로) 이라 무기 색은 이 꼬리에 (참격 판과 같은 그림체 — PhantomArcher.trail2d)
      */
     private static void tail(ServerPlayer sp, Weapon w, Vec3 from, Vec3 to, double travel) {
-        mmorpg.core.SlashColors.Tint t = mmorpg.fabric.Slash.tintOf(sp, w);
-        if (t != null) PhantomArcher.trail2d(sp.level(), from, to, travel, 0.2, t.body(), t.core());
+        mmorpg.core.SlashColors.Paint p = mmorpg.fabric.Slash.paintOf(sp, w);
+        if (p != null) PhantomArcher.trail2d(sp.level(), from, to, travel, 0.2, p.glow(), p.core());
     }
 
     /** 꽃잎 탄: 도는 꽃 (분홍 · 크림 속) 하나가 날아가며 꽃잎이 뒤로 흩날림 */

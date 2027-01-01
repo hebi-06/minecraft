@@ -3133,7 +3133,7 @@ final class VanillaProbe {
     static final int[] TINT_HITS = {6, 17, 28};
     /** 활 · 완드는 두 번 (완드는 시전 10틱 뒤에 나감 — 공속 1.6배의 재사용 대기 20틱) */
     static final int[] TINT_BOW = {6, 28}, TINT_WAND = {1, 22};
-    /** 평타 색 영상의 차림 {직업 ("" = 없음), 무기 종류, 컨셉 (, 무기 스킨)}: 앞 = 2차 전직 전 (든 무기의 색) · 뒤 = 2차 직업 (몸통 직업 색 · 날 끝 든 무기의 색) */
+    /** 평타 색 영상의 차림 {직업 ("" = 없음), 무기 종류, 컨셉 (, 무기 스킨)} — 직업이 있어도 색은 든 무기의 것 */
     static final String[][] TINT_LOOKS = {{"", "sword", "bamboo"}, {"", "sword", "flame"}, {"", "sword", "void"}, {"", "axe", "tide"}, {"", "dagger", "coral"},
             {"", "hammer", "gold"}, {"", "bow", "frost"}, {"", "wand", "rune"}, {"swordmaster", "sword", "frost"},
             {"swordmaster", "sword", "laevateinn"}, {"bloodknight", "sword", "thunder"}, {"giantslayer", "axe", "gold"}, {"frostraider", "axe", "laevateinn"},
@@ -3143,7 +3143,7 @@ final class VanillaProbe {
             {"saint", "scepter", "laevateinn"}};
 
     /**
-     * 2027-01-01 평타 색 (core SlashColors — 사용자 "직업 평타색도 2차 전직으로 각성이나 반전의 컨셉 색에 맞게" · "착용한 무기에 따라 색이 비뀌게" · 카드 "섞기"): 차림마다 평타 세 번.
+     * 2027-01-01 평타 색 = 든 무기의 색 (core SlashColors — 사용자 "그냥 무기 색에 따라서 바뀌게 해야겠다"): 차림마다 평타 세 번.
      * scene:slashcolor (3인칭 — 평타 영상과 같은 사진기) · scene:slashcolorfp (1인칭). 휘두를 때마다 그 차림의 색이 나갔는지 확인
      */
     private static void slashColorFilm(ServerPlayer p, int step, boolean fp, String which) {
@@ -3235,10 +3235,10 @@ final class VanillaProbe {
                                 && !VanillaCosmetics.testHandModel(p, p.getMainHandItem(), false).equals(model));
                     }
                     if (hit != 0 || far) return;
-                    mmorpg.core.SlashColors.Tint t = look.length > 3 ? mmorpg.core.SlashColors.mix(mmorpg.core.SlashColors.skin(look[3],
-                            mmorpg.fabric.cosmetic.CosmeticDefs.get(look[3]).color()), look[0]) : mmorpg.core.SlashColors.of(look[2], look[0]);
-                    check("slash color shown: " + String.join(" ", look), t != null && java.util.Arrays.equals(t.body(), mmorpg.fabric.BasicSlash.lastGlow)
-                            && java.util.Arrays.equals(t.core(), mmorpg.fabric.BasicSlash.lastCore));
+                    mmorpg.core.SlashColors.Paint want = look.length > 3 ? mmorpg.core.SlashColors.skin(look[3], mmorpg.fabric.cosmetic.CosmeticDefs.get(look[3]).color())
+                            : mmorpg.core.SlashColors.weapon(look[2]);
+                    check("slash color shown: " + String.join(" ", look), want != null && java.util.Arrays.equals(want.glow(), mmorpg.fabric.BasicSlash.lastGlow)
+                            && java.util.Arrays.equals(want.core(), mmorpg.fabric.BasicSlash.lastCore));
                 });
             }
         }

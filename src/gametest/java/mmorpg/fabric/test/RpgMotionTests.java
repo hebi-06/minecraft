@@ -53,7 +53,7 @@ import net.minecraft.world.phys.Vec3;
  * 0.42.0 창 연타: 찌르기 (앞 줄 4칸) → 가로 휘두르기 (앞 160° · 궤적이 닿는 곳).
  * 0.41.0 평타 강화 모습: 평타 강화 룬 · 직업 평타 태세가 범위를 넓힘 (날 세우기 × 1.15 · 사신 현신 5칸), '평타 N번' 은 휘두를 때마다 1번 (마지막 번의 범위 적도),
  * 가르기 부채꼴은 같은 휘두르기에 맞은 적을 다시 베지 않음, 평타 알림에 모습, 활 · 완드 색은 평타 강화 룬만.
- * 2027-01-01 평타 색 (SlashColors): 2차 전직 전 = 든 무기의 색, 2차 직업 = 몸통 직업 색 · 날 끝 든 무기의 색, 평타 강화 모습 = 몸통만 그 색 — 참격 판 · 활 · 완드.
+ * 2027-01-01 평타 색 (SlashColors) = 든 무기의 색 (직업과 상관없음 · 스킨을 꼈으면 스킨의 색), 평타 강화 모습 = 몸통만 그 색 — 참격 판 · 활 · 완드.
  */
 public final class RpgMotionTests {
     static final String ENV = "mmorpg:motion";
@@ -715,7 +715,7 @@ public final class RpgMotionTests {
         });
     }
 
-    // ------------------------------------------------------------ 2027-01-01 평타 색 (SlashColors — 카드 "섞기")
+    // ------------------------------------------------------------ 2027-01-01 평타 색 = 든 무기의 색 (SlashColors)
 
     /** 그 컨셉 무기 (가장 높은 단계) 를 든 직업 job ("" = 없음) */
     private static Weapon wear(ServerPlayer sp, String job, String type, String concept) {
@@ -734,11 +734,11 @@ public final class RpgMotionTests {
     }
 
     /**
-     * 참격 판의 색: 전직 전 · 1차 검사 = 든 무기의 색 (무기를 바꾸면 바뀜), 소드마스터 = 몸통 소드마스터 색 · 날 끝 든 무기의 색 (무기를 바꾸면 날 끝만), 블러드 나이트 = 몸통이
-     * 다른 색, 날 세우기 (평타 강화 룬) 동안 = 몸통만 그 색 · 날 끝은 무기 색, 도끼 (땅 충격까지) · 망치도. 무기 스킨을 꼈으면 무기 색 = 스킨의 색
+     * 참격 판의 색 = 든 무기의 색: 무기를 바꾸면 바뀌고, 직업 (1차 · 2차) 은 바꾸지 않음 — 칼 · 도끼 (땅 충격까지) · 망치 · 단검. 날 세우기 (평타 강화 룬) 동안 = 몸통만 그 색 ·
+     * 날 끝은 무기 색. 무기 스킨을 꼈으면 스킨의 색
      */
     @GameTest(environment = ENV, maxTicks = 100)
-    public void slashColorsFollowJobAndWeapon(GameTestHelper h) {
+    public void slashColorsFollowTheWeapon(GameTestHelper h) {
         floor(h);
         ServerPlayer sp = player(h);
         Husk a = dummy(h, 1.5, 2, 3.5);
@@ -747,7 +747,6 @@ public final class RpgMotionTests {
                 new String[] {"swordmaster", "sword", "tide"}, new String[] {"bloodknight", "sword", "tide"}, new String[] {"frostraider", "axe", "laevateinn"},
                 new String[] {"darkknight", "hammer", "mistilteinn"}, new String[] {"trickster", "dagger", "rune"});
         double[][] glow = new double[looks.size()][];
-        double[][] core = new double[looks.size()][];
         for (int i = 0; i < looks.size(); i++) {
             int k = i;
             String[] l = looks.get(i);
@@ -756,77 +755,65 @@ public final class RpgMotionTests {
                 int n0 = BasicSlash.spawned;
                 sp.attack(a);
                 glow[k] = BasicSlash.lastGlow;
-                core[k] = BasicSlash.lastCore;
                 h.assertTrue(BasicSlash.spawned > n0, String.join(" ", l) + " swing drew a card");
-                boolean second = SlashColors.job(l[0]) != null;
-                h.assertTrue(same(glow[k], second ? SlashColors.job(l[0]) : SlashColors.glow(l[2])), String.join(" ", l) + " body " + rgb(glow[k]));
-                h.assertTrue(same(core[k], SlashColors.of(l[2], l[0]).core()), String.join(" ", l) + " edge " + rgb(core[k]));
-                if (second) h.assertTrue(same(core[k], SlashColors.edge(l[2])), String.join(" ", l) + " edge = the weapon's color " + rgb(core[k]));
+                SlashColors.Paint p = SlashColors.weapon(l[2]);
+                h.assertTrue(same(glow[k], p.glow()) && same(BasicSlash.lastCore, p.core()), String.join(" ", l) + " = the weapon's color " + rgb(glow[k]) + " "
+                        + rgb(BasicSlash.lastCore));
             });
         }
         int after = 2 + 4 * looks.size();
         h.runAfterDelay(after, () -> {
-            h.assertTrue(!same(glow[0], glow[1]), "no second job: another weapon → another color");
-            h.assertTrue(same(glow[2], glow[3]) && !same(core[2], core[3]), "sword master: same body, the edge follows the weapon");
-            h.assertTrue(same(core[3], core[4]) && !same(glow[3], glow[4]), "same weapon: same edge, the body follows the job");
+            h.assertTrue(!same(glow[0], glow[1]) && !same(glow[2], glow[3]), "another weapon → another color");
+            h.assertTrue(same(glow[0], glow[2]) && same(glow[3], glow[4]), "same weapon → same color whatever the job");
             // 평타 강화 룬: 몸통만 그 색
             wear(sp, "swordmaster", "sword", "tide");
             h.assertTrue(RuneCast.castRune(sp, Runes.parseRune("rpg:rune_strike_common"), false), "cast 날 세우기");
             sp.attack(a);
-            h.assertTrue(same(BasicSlash.lastGlow, SwingLooks.of("edgeHone").glow()) && same(BasicSlash.lastCore, SlashColors.edge("tide")),
+            h.assertTrue(same(BasicSlash.lastGlow, SwingLooks.of("edgeHone").glow()) && same(BasicSlash.lastCore, SlashColors.edgeOn(SwingLooks.of("edgeHone").glow(), SlashColors.weapon("tide"))),
                     "strike rune: body = the rune's color, edge = the weapon's " + rgb(BasicSlash.lastGlow) + " " + rgb(BasicSlash.lastCore));
             RuneStrike.testClear(sp);
         });
         h.runAfterDelay(after + 4L, () -> {
-            // 예전 조합 무기 (컨셉 없음): 1차까지는 무기 종류의 색 그대로
-            JobSystem.setJob(sp, "swordsman");
+            // 예전 조합 무기 (컨셉 없음): 무기 종류의 색 그대로
+            JobSystem.setJob(sp, "bloodknight");
             hold(sp, Weapons.weaponFrom("sword", 20, "rare"));
             sp.attack(a);
             List<Object> plain = Weapons.slashStyle("sword").list("glow");
             h.assertTrue(BasicSlash.lastGlow[0] == ((Number) plain.get(0)).doubleValue() && BasicSlash.lastGlow[1] == ((Number) plain.get(1)).doubleValue(),
                     "legacy weapon keeps the type's color " + rgb(BasicSlash.lastGlow));
         });
-        // 무기 스킨을 꼈으면 보이는 스킨의 색 (2차 직업이면 날 끝에)
+        // 무기 스킨을 꼈으면 보이는 스킨의 색
         h.runAfterDelay(after + 8L, () -> {
             for (var d : CosmeticDefs.of("weapon", null)) {
                 SlashColors.Paint p = SlashColors.skin(d.id(), d.color());
                 h.assertTrue(p != null && Math.max(p.edge()[0], Math.max(p.edge()[1], p.edge()[2])) > 0.95, "skin " + d.id() + " has a color with a bright edge");
             }
-            wear(sp, "swordsman", "sword", "bamboo");
+            wear(sp, "darkknight", "sword", "bamboo");
             Cosmetics.give(sp, "sakura_sword");
             h.assertTrue(Cosmetics.equip(sp, "sakura_sword") == null, "skin on");
             sp.attack(a);
             h.assertTrue(same(BasicSlash.lastGlow, CosmeticDefs.get("sakura_sword").color()), "skin: the visible weapon's color " + rgb(BasicSlash.lastGlow));
-        });
-        h.runAfterDelay(after + 12L, () -> {
-            wear(sp, "darkknight", "hammer", "gold");
-            sp.attack(a);
-            SlashColors.Paint p = SlashColors.skin("sakura_sword", CosmeticDefs.get("sakura_sword").color());
-            h.assertTrue(same(BasicSlash.lastGlow, SlashColors.job("darkknight")) && same(BasicSlash.lastCore, p.edge()), "skin + second job: the edge follows the skin "
-                    + rgb(BasicSlash.lastCore));
             Cosmetics.clear(sp, "weapon", null);
             JobSystem.setJob(sp, "");
             done(h, sp);
         });
     }
 
-    /** 활 · 완드 평타의 색: 전직 전 = 든 무기의 색, 아스널 킹 · 네크로맨서 = 빛줄기 (광선) 직업 색 · 심지 든 무기의 색, 평타 강화 룬이면 빛줄기만 그 색 */
+    /** 활 · 완드 평타의 색 = 든 무기의 색 (직업과 상관없음), 평타 강화 룬이면 빛줄기만 그 색 */
     @GameTest(environment = ENV, maxTicks = 120)
-    public void shotColorsFollowJobAndWeapon(GameTestHelper h) {
+    public void shotColorsFollowTheWeapon(GameTestHelper h) {
         floor(h);
         ServerPlayer sp = player(h);
         Husk a = dummy(h, 1.5, 2, 6.0);
         h.runAfterDelay(2, () -> {
             Weapon w = wear(sp, "archer", "bow", "frost");
             RpgCombat.fireRanged(sp, sp.getMainHandItem(), w, a);
-            h.assertTrue(same(Fx.lastShotGlow, SlashColors.glow("frost")) && same(Fx.lastShotCore, SlashColors.of("frost", null).core()), "bow, first job: the weapon's color "
-                    + rgb(Fx.lastShotGlow));
+            h.assertTrue(shotIs("frost"), "bow, first job: the weapon's color " + rgb(Fx.lastShotGlow));
         });
         h.runAfterDelay(28, () -> {
-            Weapon w = wear(sp, "arsenalking", "bow", "frost");
+            Weapon w = wear(sp, "arsenalking", "bow", "worldtree");
             RpgCombat.fireRanged(sp, sp.getMainHandItem(), w, a);
-            h.assertTrue(same(Fx.lastShotGlow, SlashColors.job("arsenalking")) && same(Fx.lastShotCore, SlashColors.edge("frost")), "bow, second job: job color with the weapon's core "
-                    + rgb(Fx.lastShotGlow) + " " + rgb(Fx.lastShotCore));
+            h.assertTrue(shotIs("worldtree"), "bow, second job: the weapon's color " + rgb(Fx.lastShotGlow) + " " + rgb(Fx.lastShotCore));
         });
         h.runAfterDelay(54, () -> {
             Weapon w = wear(sp, "necromancer", "wand", "void");
@@ -835,8 +822,7 @@ public final class RpgMotionTests {
             h.assertTrue(Fx.lastShotGlow == null, "the wand casts first");
         });
         h.runAfterDelay(74, () -> {
-            h.assertTrue(same(Fx.lastShotGlow, SlashColors.job("necromancer")) && same(Fx.lastShotCore, SlashColors.edge("void")), "wand beam: job color with the weapon's core "
-                    + rgb(Fx.lastShotGlow) + " " + rgb(Fx.lastShotCore));
+            h.assertTrue(shotIs("void"), "wand beam: the weapon's color " + rgb(Fx.lastShotGlow) + " " + rgb(Fx.lastShotCore));
             Weapon w = wear(sp, "arsenalking", "bow", "frost");
             h.assertTrue(RuneCast.castRune(sp, Runes.parseRune("rpg:rune_strike_noble"), false), "cast 가르기 (bow)");
             RpgCombat.fireRanged(sp, sp.getMainHandItem(), w, a);
@@ -846,6 +832,11 @@ public final class RpgMotionTests {
             JobSystem.setJob(sp, "");
             done(h, sp);
         });
+    }
+
+    private static boolean shotIs(String concept) {
+        SlashColors.Paint p = SlashColors.weapon(concept);
+        return same(Fx.lastShotGlow, p.glow()) && same(Fx.lastShotCore, p.core());
     }
 
     // ------------------------------------------------------------ 구르기
