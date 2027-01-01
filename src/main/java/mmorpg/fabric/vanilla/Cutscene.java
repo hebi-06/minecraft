@@ -329,6 +329,12 @@ public final class Cutscene {
             r.band.addPlayer(p);
             p.connection.send(new ClientboundClearTitlesPacket(true));
             p.connection.send(new ClientboundSetActionBarTextPacket(r.bar));
+            // 2027-01-01 옆의 퀘스트 판도 바로 숨김 (1초마다 보는 것을 기다리면 첫 장면에 1초 남짓 남아 있었음)
+            try {
+                mmorpg.fabric.quest.QuestTracker.update(p);
+            } catch (RuntimeException e) {
+                Mmorpg.LOG.warn("[cutscene] quest panel", e);
+            }
         }
         return r;
     }

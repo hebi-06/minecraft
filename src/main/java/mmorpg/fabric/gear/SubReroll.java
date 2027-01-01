@@ -204,7 +204,7 @@ public final class SubReroll {
         // 오른쪽 글: 줄 번호 (칸 차례) · 드는 실 — 마우스를 올리지 않아도 보이게
         StringBuilder text = new StringBuilder("§8금실 §0" + n + "개§r");
         for (int i = 0; i < subs.size() && i < at.length; i++) text.append("\n§6").append(i + 1).append(" §0").append(plain(subs.get(i))).append("§r");
-        text.append("\n§8한 줄 ").append(cost(false)).append(" · 별 = 모두 ").append(cost(true)).append("§r");
+        text.append("\n§8한 줄 ").append(cost(false)).append(" · 모두 ").append(cost(true)).append("§r");
         form.body(text.toString());
         form.show(sp, sel -> {
             int line = -2;
