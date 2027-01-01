@@ -71,6 +71,11 @@ public final class Salvage {
             return weapon != null;
         }
 
+        /** 2027-01-01 골드와 함께 돌려받는 재료 (레바테인 → 레바테인 조각 — 미스틸테인 재료, 없으면 null) */
+        public WeaponConcepts.Back back() {
+            return weapon == null ? null : WeaponConcepts.salvageBack(weapon);
+        }
+
         /** 2026-12-23 등급 큐브의 등급 (예전 큐브 · 큐브가 아니면 null) */
         public String cubeGrade() {
             return cube != null && item.getItem() instanceof GearCubeItem c ? c.grade() : null;
@@ -151,12 +156,30 @@ public final class Salvage {
         return w == null ? 0 : ArmorGear.salvageGold(w.def(), w.grade());
     }
 
+    /** 분해하면 재료를 돌려주는 무기인지 (골드가 없는 것 — 예전 무기에서 바뀐 레바테인 — 도, 시험용은 아님) */
+    static boolean givesBack(ItemStack stack) {
+        Weapon w = stack == null || stack.isEmpty() || !enabled() ? null : WeaponData.concept(stack);
+        return w != null && WeaponConcepts.salvageBack(w) != null && !QuestRewards.isTrial(stack);
+    }
+
+    /** 받는 것 한 줄: "골드 +13 · 레바테인 조각 +20" (gold = 골드 색 · mat = 재료 색) */
+    static String gain(Entry e, String gold, String mat) {
+        WeaponConcepts.Back b = e.back();
+        String g = e.gold() > 0 || b == null ? gold + "골드 +" + e.gold() : "";
+        return b == null ? g : g + (g.isEmpty() ? "" : " §7· ") + mat + matName(b.mat()) + " +" + b.count();
+    }
+
+    private static String matName(String key) {
+        mmorpg.core.Obj m = Smith.BOSS_MATERIALS.objOrNull(key);
+        return m == null ? key : m.str("name");
+    }
+
     /** 가방 칸 slot (0 ~ 35) 의 분해할 것 (아니면 null) */
     public static Entry entryAt(ServerPlayer sp, int slot) {
         if (sp == null || slot < 0 || slot >= Inv.SIZE) return null;
         ItemStack s = Inv.get(sp, slot);
         int gold = goldOf(s);
-        if (gold <= 0) return null;
+        if (gold <= 0 && !givesBack(s)) return null;
         if (s.getItem() instanceof GearCubeItem c) return new Entry(slot, s.copy(), null, c.island(), null, gold);
         Weapon weapon = WeaponData.concept(s);
         if (weapon != null) return new Entry(slot, s.copy(), null, null, weapon, gold);
@@ -201,8 +224,16 @@ public final class Salvage {
         long gold = (long) e.gold() * n;
         now.shrink(n);
         if (now.isEmpty()) Inv.set(sp, e.slot(), ItemStack.EMPTY);
-        Wallet.give(sp, Economy.Kind.GOLD, gold);
+        if (gold > 0) Wallet.give(sp, Economy.Kind.GOLD, gold);
         lastGold = gold;
+        WeaponConcepts.Back back = e.back();
+        if (back != null) {
+            mmorpg.core.Obj m = Smith.BOSS_MATERIALS.objOrNull(back.mat());
+            net.minecraft.world.item.Item it = m == null ? null : Icon.itemById(m.str("item"));
+            for (int left = it == null ? 0 : back.count(); left > 0; left -= 64) Inv.give(sp, new ItemStack(it, Math.min(64, left)));
+            if (!quiet) fx(sp, e);
+            return "§2완료: " + e.darkName() + " §8→ " + gain(e, "§6", "§4") + "§r";
+        }
         String what = e.isCube() ? ArmorGear.cubeName(e.cube(), e.cubeGrade()) + (n > 1 ? " ×" + n : "") : e.darkName();
         if (!quiet) fx(sp, gold);
         return "§2완료: " + what + " §8→ §6골드 +" + Economy.fmt(gold) + "§r";
@@ -232,6 +263,13 @@ public final class Salvage {
     /** 시험용: 마지막 분해로 받은 골드 */
     public static volatile long lastGold;
 
+    /** 재료도 돌려받는 분해의 연출 */
+    private static void fx(ServerPlayer sp, Entry e) {
+        Smith.forgeFx(sp, 1.3, 0.7, 1.5, 0.3, 3);
+        SkillFx.playFor(sp, "random.orb", 1.2, 0.8);
+        Notify.notify(sp, "§6장비 분해: " + gain(e, "", "§e"), 60);
+    }
+
     /** 분해 연출: 모루 소리 · 불똥 + 금화 소리 · 화면 하단 알림 */
     private static void fx(ServerPlayer sp, long gold) {
         Smith.forgeFx(sp, 1.3, 0.7, 1.5, 0.3, 3);
@@ -258,7 +296,7 @@ public final class Salvage {
             if (stat != null) out.add("§r§e  ◆ " + ArmorGear.line(stat, WeaponConcepts.mainValue(c, w.level())));
             else if (c != null) out.add("§r§e  ◆ 깡공 §8(주옵션 없음)");
             for (ArmorGear.Sub s : WeaponData.subs(e.item())) out.add("§r§8  · §7" + ArmorGear.statName(s.kind()) + " §f" + ArmorGear.fmt(s.kind(), s.value()));
-            out.add("§r§6분해: 골드 +" + e.gold());
+            out.add("§r§6분해: " + gain(e, "", "§e"));
             out.add(e.precious() ? "§r§e누르면 확인 창 §8(" + e.preciousWhy() + ")" : "§r§e누르면 바로 분해");
         } else {
             ArmorGear.Worn w = e.worn();
@@ -370,11 +408,11 @@ public final class Salvage {
             return;
         }
         ChestForm form = new ChestForm("장비 분해");
-        form.set(11, Slot.of(Icon.sprite("icon_check"), "§a분해 §6(골드 +" + e.gold() + ")"));
+        form.set(11, Slot.of(Icon.sprite("icon_check"), "§a분해 §6(" + gain(e, "", "§e") + "§6)"));
         form.set(13, Slot.of(e.item(), e.name()).lore(lore(e)));
         form.set(15, Slot.of(Icon.sprite("icon_cross"), "§c취소"));
         form.fillEmpty();
-        form.body(e.darkName() + "§r\n§8분해하면 되돌릴 수 없습니다 — 받는 골드: §0" + e.gold() + "§r"
+        form.body(e.darkName() + "§r\n§8분해하면 되돌릴 수 없습니다 — 받는 것: " + gain(e, "§0", "§0").replace("§7·", "§8·") + "§r"
                 + (e.enh() > 0 ? "\n§4강화 +" + e.enh() + " 한 " + (e.isWeapon() ? "무기" : "갑옷") + "입니다 (강화 재료는 돌려받지 못함)§r" : "")
                 + (e.isWeapon() && e.inHotbar() ? "\n§4핫바에 둔 무기입니다 — 쓰는 무기가 아닌지 확인하세요§r" : "") + "\n§8왼쪽 초록 칸: 분해 · 오른쪽 빨간 칸: 취소§r");
         form.show(sp, s -> done.accept(s == 11 ? run(sp, e, 1, false) : ""));

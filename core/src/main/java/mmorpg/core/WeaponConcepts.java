@@ -372,6 +372,19 @@ public final class WeaponConcepts {
         return base <= 0 ? 0 : (int) Math.max(0, Math.round(base * ArmorGear.curve(s.obj("levelScale"), w.level())));
     }
 
+    /** 분해하면 돌려받는 재료: 보스 재료 키 · 수 */
+    public record Back(String mat, int count) {}
+
+    /** 2027-01-01 이 무기를 분해하면 골드와 함께 돌려받는 재료 (salvage.back.&lt;컨셉&gt; — 레바테인 = 미스틸테인에 드는 조각, 없으면 null) */
+    public static Back salvageBack(Weapon w) {
+        Obj s = salvage();
+        Concept c = of(w);
+        Obj b = s == null || c == null ? null : s.objOrNull("back");
+        b = b == null ? null : b.objOrNull(c.key());
+        int n = b == null ? 0 : SilverScale.mats(b.num("count"));
+        return n <= 0 ? null : new Back(b.str("mat"), n);
+    }
+
     // ------------------------------------------------------------------ 특수 능력 (초월)
 
     /** 2026-12-30 컨셉의 평타 참격 색 (concepts.&lt;컨셉&gt;.slash — glow · core · aura · crit, 없으면 null = 종류 · 등급의 모양 그대로) */

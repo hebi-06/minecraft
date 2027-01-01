@@ -62,7 +62,7 @@ public final class Smith {
     private static final Obj CONFIG = R.obj("CONFIG");
     private static final Obj SMITH = R.obj("SMITH");
     private static final Obj BOSSES = R.obj("BOSSES");
-    private static final Obj BOSS_MATERIALS = R.obj("BOSS_MATERIALS");
+    static final Obj BOSS_MATERIALS = R.obj("BOSS_MATERIALS");
     private static final Obj MONSTER_DROPS = R.obj("MONSTER_DROPS");
     private static final Obj MONSTERS = R.obj("MONSTERS");
     private static final String ORE_NAME = SMITH.str("oreName");

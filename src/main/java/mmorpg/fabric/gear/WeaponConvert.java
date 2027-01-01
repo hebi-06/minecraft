@@ -91,7 +91,9 @@ public final class WeaponConvert {
         }
         if (n > 0) {
             Notify.say(sp, "§6[무기] §f레바테인이 §6영웅§f 등급으로 바뀌었습니다. §7공격력과 옵션이 영웅에 맞게 줄고, 부옵션은 좋은 세 줄만 남습니다.");
-            Notify.say(sp, "§7버리지 마세요 — 앞으로 나올 초월 무기 §e미스틸테인§7의 재료로 쓸 예정입니다.");
+            mmorpg.core.WeaponConcepts.Back b = mmorpg.core.WeaponConcepts.salvageBack(mmorpg.core.Weapons.conceptWeapon("sword", "laevateinn", 60));
+            Notify.say(sp, b == null ? "§7버리지 마세요 — 초월 무기 §e미스틸테인§7의 재료가 됩니다."
+                    : "§7버리지 마세요 — 대장간에서 분해하면 §6레바테인 조각 " + b.count() + "개§7가 나오고, 새 초월 무기 §e미스틸테인§7의 재료가 됩니다.");
         }
         return n;
     }

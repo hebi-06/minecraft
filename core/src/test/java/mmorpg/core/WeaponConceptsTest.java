@@ -113,6 +113,15 @@ public final class WeaponConceptsTest {
                 && WeaponConcepts.mainValue(lae, 50) > WeaponConcepts.mainValue(lae, 45), "hero laevateinn main grows with the level " + WeaponConcepts.mainValue(lae, 40) + " → "
                         + WeaponConcepts.mainValue(lae, 60));
         check(near(WeaponConcepts.levelMult(0), 0.5, 1e-9) && near(WeaponConcepts.levelMult(30), 0.85, 1e-9) && near(WeaponConcepts.levelMult(60), 1.3, 1e-9), "level curve");
+        // 2027-01-01 레바테인 한 자루를 분해한 조각 = 미스틸테인 한 자루에 드는 조각 (영웅으로 내릴 때 한 약속)
+        int need = 0;
+        for (Obj rec : Crafting.conceptRecipes()) {
+            if (!"mistilteinn".equals(rec.strOr("concept", "")) || !"sword".equals(rec.str("type"))) continue;
+            for (Crafting.Material m : Crafting.craftMaterials(rec)) if (m.key().equals("laevateinn_shard")) need += (int) m.count();
+        }
+        WeaponConcepts.Back back = WeaponConcepts.salvageBack(Weapons.conceptWeapon("sword", "laevateinn", 60));
+        check(back != null && back.mat().equals("laevateinn_shard") && need > 0 && back.count() == need, "one laevateinn breaks into the shards one mistilteinn needs: " + back + " / " + need);
+        check(WeaponConcepts.salvageBack(Weapons.conceptWeapon("sword", "frost", 30)) == null, "other weapons give no material back");
 
         // 부옵션
         Random rnd = new Random(7);
