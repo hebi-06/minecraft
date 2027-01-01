@@ -281,10 +281,16 @@ public final class Fx {
         double len = d.length();
         Vec3 u = len > 1e-6 ? d.scale(1 / len) : Vec3.ZERO;
         boolean rich = cs.rich();
-        for (double s = 0.6; s <= len - 0.1; s += SEG_GAP) {
-            // 2027-01-01 굵기 0.07 · 0.08 → 0.2 (활의 빛줄기와 같음 — 심지 둘레로 몸통 색이 보이게. 0.12 는 심지의 번진 빛에 덮여 무기 색 줄 하나로 보였음)
-            fxBasic(level, from.add(u.scale(s)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) SEG_HALF, 0.2F, rich ? 0.45F : 0.4F, 0F, 0F, 0F, 1F,
-                    argb(cs.glow(), rich ? 0.9 : 0.85)));
+        // 2027-01-01 굵기 0.07 · 0.08 → 0.2 (활의 빛줄기와 같음 — 심지 둘레로 몸통 색이 보이게. 0.12 는 심지의 번진 빛에 덮여 무기 색 줄 하나로 보였음).
+        // 반 칸짜리 조각 대신 1.8칸쯤 되는 조각을 3할씩 겹침: 조각 끝이 흐려 이음매마다 번진 빛이 끊겨 하늘에 옅은 네모 줄로 보였음 (조각 수도 셋 중 하나)
+        double span = len - 0.2;
+        if (span > 0.5) {
+            int n = Math.max(1, (int) Math.round((span / 1.8 - 1) / 0.7 + 1));
+            double piece = span / (1 + 0.7 * (n - 1));
+            for (int k = 0; k < n; k++) {
+                fxBasic(level, from.add(u.scale(0.2 + (0.7 * k + 0.5) * piece)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) (piece / 2), 0.2F,
+                        rich ? 0.45F : 0.4F, 0F, 0F, 0F, 1F, argb(cs.glow(), rich ? 0.9 : 0.85)));
+            }
         }
         // 심지 (뒤에 보냄 — 위에 그려짐): 같은 선 조각 하나를 광선 길이로 늘임 (글자 표시 하나 — 몸통과 함께 가늘어지며 사라짐)
         // 마법진 앞 0.9칸은 몸통만 (눈앞에서는 같은 면에 겹친 두 줄이 자글거렸음)
