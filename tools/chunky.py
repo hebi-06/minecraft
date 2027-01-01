@@ -5,6 +5,8 @@
 좌표 (캔버스와 같음): 앞 = -z, 오른쪽 = +x (보는 사람에게는 왼쪽), y 위 · px. 상자 회전은 한 축 · 22.5° 의 배수만 (자바 아이템 모델에 그대로 — 아니면 pc_bosses 가 자식 뼈로 뺌).
 내보내기: tools/boss_art/<키>/ 에 geo · animation · png · glow · meta (tools/pc_boss_export.mjs 와 같은 모양) → tools/pc_bosses.py 가 게임 자원으로.
 상태 텍스처 (variants): 같은 상자 · 같은 칸 배치에 그림만 다름 (칠하기 함수의 v — 0 = 기본).
+굵기 (px): 한 칸이 모델 몇 px 인지 (작은 배율의 보스도 칸이 0.2 ~ 0.4블록이 되게). 상자 크기는 px 의 배수가 좋음.
+있는 보스를 다시 그릴 때 (tools/chunky_bosses.py): Boss.load 로 뼈대를 그대로 가져와 상자만 새로 (동작 파일은 건드리지 않음).
 """
 import json
 import math
@@ -31,11 +33,11 @@ def rnd(i, j, k, s):
 class Face:
     """면 하나의 칸들: x · y (칸) · w · h · X Y Z (모델 좌표) · edge (가장자리까지 칸) · face · v (상태 텍스처 번호)"""
 
-    def __init__(self, face, size, o, v):
+    def __init__(self, face, size, o, v, px=1):
         ua, va, wa, ud, vd, sg = PL[face]
         pw, ph = size[ua], size[va]
         self.face, self.v, self.size = face, v, size
-        self.w, self.h = max(1, math.ceil(pw - 1e-6)), max(1, math.ceil(ph - 1e-6))
+        self.w, self.h = (max(1, math.ceil(a - 1e-6) if px == 1 else round(a / px)) for a in (pw, ph))
         self.y, self.x = np.mgrid[0:self.h, 0:self.w].astype(float)
         u, w = (self.x + 0.5) / self.w, (self.y + 0.5) / self.h
         if face in ("top", "bottom"):
@@ -113,6 +115,64 @@ def block(pal, seed=0, line=True, flat=False, stars=None, glow_line=False, rim=T
     return f
 
 
+def grooves(pal, every=3, seed=0):
+    """세로 골 (호박 · 나무 · 널빤지): pal = (밝은, 보통, 골, 아랫줄)"""
+    def f(q):
+        L, M, K, D = (hx(c) for c in pal)
+        x = q.x if q.side else q.x
+        band = np.floor(x / every)
+        c = np.where((rnd(band, band * 0, band * 0 + seed + FACES.index(q.face), 5) > 0.5)[..., None], L, M)
+        c = np.where(((x % every == every - 1) & (x < q.w - 1))[..., None], K, c)
+        if q.side and q.h >= 3:
+            c = np.where((q.y == q.h - 1)[..., None], D, c)
+        return c, np.zeros((q.h, q.w))
+    return f
+
+
+def stamp(base, rows, legend, face="front", dx=0, dy=0, only=None):
+    """면 하나에 글자 그림을 얹음 (보는 사람 쪽에서 본 그대로). legend = {글자: (색, 빛나는지)} · 색은 상태마다 [c0, c1] 도 됨 · '.' = 밑 그림. 가운데 맞춤 + dx · dy (칸)"""
+    rows = [r for r in (rows.strip("\n").split("\n") if isinstance(rows, str) else rows)]
+
+    def f(q):
+        c, g = base(q)
+        c, g = np.array(np.broadcast_to(c, (q.h, q.w, 3)), float), np.array(np.broadcast_to(np.asarray(g, float), (q.h, q.w)), float)
+        if q.face not in ((face,) if isinstance(face, str) else face) or (only is not None and q.v != only):
+            return c, g
+        H, W = len(rows), max(len(r) for r in rows)
+        y0, x0 = (q.h - H) // 2 + dy, (q.w - W) // 2 + dx
+        for j, r in enumerate(rows):
+            for i, ch in enumerate(r):
+                if ch in legend and 0 <= y0 + j < q.h and 0 <= x0 + i < q.w:
+                    col, gl = legend[ch]
+                    c[y0 + j, x0 + i], g[y0 + j, x0 + i] = hx(col[q.v] if isinstance(col, list) else col), float(gl[q.v] if isinstance(gl, list) else gl)
+        return c, g
+    return f
+
+
+def edge(base, color, sides, glow=1.0, faces=None):
+    """가장자리 한 줄 (칼날 · 빛나는 테): sides = 면 → 'l' · 'r' · 't' · 'b' 글자들"""
+    def f(q):
+        c, g = base(q)
+        c, g = np.array(np.broadcast_to(c, (q.h, q.w, 3)), float), np.array(np.broadcast_to(np.asarray(g, float), (q.h, q.w)), float)
+        for k in sides.get(q.face, ""):
+            m = {"l": q.x == 0, "r": q.x == q.w - 1, "t": q.y == 0, "b": q.y == q.h - 1}.get(k, np.ones_like(q.x, bool))
+            col = color[q.v] if isinstance(color, list) else color
+            gl = glow[q.v] if isinstance(glow, list) else glow
+            c, g = np.where(m[..., None], hx(col), c), np.where(m, gl, g)
+        return c, g
+    return f
+
+
+def split(top, low, k):
+    """옆면 아래 k 줄과 밑면은 low (배), 나머지는 top"""
+    def f(q):
+        ca, ga = top(q)
+        cb, gb = low(q)
+        m = (q.y >= q.h - k) if q.side else np.full((q.h, q.w), q.face == "bottom")
+        return np.where(m[..., None], cb, ca), np.where(m, gb, ga)
+    return f
+
+
 def pick(*paints):
     """상태 텍스처마다 다른 칠하기"""
     return lambda q: paints[min(q.v, len(paints) - 1)](q)
@@ -156,9 +216,21 @@ def at(ks, t):
 
 
 class Boss:
-    def __init__(self, key, scale, variants=("",)):
-        self.key, self.scale, self.variants = key, scale, variants
+    def __init__(self, key, scale, variants=("",), px=1):
+        self.key, self.scale, self.variants, self.px = key, scale, variants, px
         self.bones, self.B, self.cubes, self.anims = [], {}, [], {}
+        self.kept = False  # 있는 뼈대 (동작 파일을 그대로 둠)
+
+    @classmethod
+    def load(cls, key, scale, variants=("",), px=1, root=None):
+        """있는 보스의 뼈대 (tools/boss_art/<키>/<키>.geo.json 의 이름 · 부모 · 피벗 · 쉬는 회전) 를 그대로 가져옴 — 상자만 새로 그림"""
+        root = root or os.path.join(os.path.dirname(os.path.abspath(__file__)), "boss_art")
+        K = cls(key, scale, variants, px)
+        K.kept = True
+        for b in json.load(open(os.path.join(root, key, f"{key}.geo.json"), encoding="utf-8"))["minecraft:geometry"][0]["bones"]:
+            p = b["pivot"]
+            K.bone(b["name"], b.get("parent"), [-p[0] + 0.0, p[1], p[2]], b.get("rotation"))
+        return K
 
     def bone(self, name, parent, pivot, rot=None):
         b = {"name": name, "parent": parent, "pivot": [float(v) for v in pivot], "rot": [float(v) for v in rot] if rot else None}
@@ -171,7 +243,7 @@ class Boss:
         for f in FACES:
             got = []
             for v in range(len(self.variants)):
-                q = Face(f, s, o, v)
+                q = Face(f, s, o, v, self.px)
                 c, g = paint(q)
                 got.append((np.clip(np.broadcast_to(c, (q.h, q.w, 3)), 0, 1).copy(), np.broadcast_to(np.asarray(g, float), (q.h, q.w)).copy()))
             faces[f] = got
@@ -269,15 +341,21 @@ class Boss:
         d = os.path.join(root, self.key)
         os.makedirs(d, exist_ok=True)
         json.dump(geo, open(os.path.join(d, f"{self.key}.geo.json"), "w"), ensure_ascii=False, indent=1)
-        json.dump({"format_version": "1.8.0", "animations": {f"animation.rpg.{self.key}.{k}": a for k, a in self.anims.items()}},
-                  open(os.path.join(d, f"{self.key}.animation.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+        meta = os.path.join(d, f"{self.key}.meta.json")
+        if self.kept:
+            old = json.load(open(meta, encoding="utf-8")) if os.path.exists(meta) else {"id": self.key}
+            json.dump({**old, "tw": tw, "th": th, "cubes": len(self.cubes), "chunky": True}, open(meta, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        else:
+            json.dump({"format_version": "1.8.0", "animations": {f"animation.rpg.{self.key}.{k}": a for k, a in self.anims.items()}},
+                      open(os.path.join(d, f"{self.key}.animation.json"), "w"), ensure_ascii=False, separators=(",", ":"))
         for v, (col, glow) in zip(self.variants, sheets):
             n = self.key + (f"_{v}" if v else "")
             col.save(os.path.join(d, f"{n}.png"))
             glow.save(os.path.join(d, f"{n}_glow.png"))
-        json.dump({"id": self.key, "scale": self.scale, "tw": tw, "th": th, "cubes": len(self.cubes), "bones": [{"name": b["name"], "parent": b["parent"], "pivot": b["pivot"],
-                   "rot": b["rot"]} for b in self.bones], "anims": {k: a.get("animation_length") for k, a in self.anims.items()}},
-                  open(os.path.join(d, f"{self.key}.meta.json"), "w"), ensure_ascii=False, indent=1)
+        if not self.kept:
+            json.dump({"id": self.key, "scale": self.scale, "tw": tw, "th": th, "cubes": len(self.cubes), "bones": [{"name": b["name"], "parent": b["parent"], "pivot": b["pivot"],
+                       "rot": b["rot"]} for b in self.bones], "anims": {k: a.get("animation_length") for k, a in self.anims.items()}},
+                      open(meta, "w"), ensure_ascii=False, indent=1)
         print(f"{self.key}: 뼈 {len(self.bones)} 상자 {len(self.cubes)} 판 {tw}x{th} 상태 {self.variants} 동작 {len(self.anims)}")
         return tw, th, uv, sheets
 
