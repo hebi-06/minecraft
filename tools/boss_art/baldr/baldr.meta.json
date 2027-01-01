@@ -1,0 +1,463 @@
+{
+ "id": "baldr",
+ "scale": 6.6,
+ "tw": 128,
+ "th": 256,
+ "cubes": 98,
+ "bones": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "chest",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    26.0,
+    0.0
+   ],
+   "rot": [
+    6.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "rightLeg",
+   "parent": "body",
+   "pivot": [
+    6.0,
+    19.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "rightShin",
+   "parent": "rightLeg",
+   "pivot": [
+    6.5,
+    14.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "leftLeg",
+   "parent": "body",
+   "pivot": [
+    -6.0,
+    19.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "leftShin",
+   "parent": "leftLeg",
+   "pivot": [
+    -6.5,
+    14.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "plateF",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    21.0,
+    -6.0
+   ],
+   "rot": [
+    -8.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "plateR",
+   "parent": "body",
+   "pivot": [
+    9.0,
+    21.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    12.0
+   ]
+  },
+  {
+   "name": "plateL",
+   "parent": "body",
+   "pivot": [
+    -9.0,
+    21.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -12.0
+   ]
+  },
+  {
+   "name": "heart",
+   "parent": "chest",
+   "pivot": [
+    0.0,
+    34.0,
+    -8.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "branch",
+   "parent": "chest",
+   "pivot": [
+    0.0,
+    34.0,
+    -8.0
+   ],
+   "rot": [
+    14.0,
+    -50.0,
+    0.0
+   ]
+  },
+  {
+   "name": "rightArm",
+   "parent": "chest",
+   "pivot": [
+    13.0,
+    38.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    12.0
+   ]
+  },
+  {
+   "name": "rightFore",
+   "parent": "rightArm",
+   "pivot": [
+    17.5,
+    24.0,
+    0.0
+   ],
+   "rot": [
+    -28.0,
+    0.0,
+    -6.0
+   ]
+  },
+  {
+   "name": "rightHand",
+   "parent": "rightFore",
+   "pivot": [
+    17.5,
+    6.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "leftArm",
+   "parent": "chest",
+   "pivot": [
+    -13.0,
+    38.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -16.0
+   ]
+  },
+  {
+   "name": "shardA",
+   "parent": "leftArm",
+   "pivot": [
+    -20.0,
+    45.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    14.0,
+    16.0
+   ]
+  },
+  {
+   "name": "shardB",
+   "parent": "leftArm",
+   "pivot": [
+    -29.0,
+    40.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    12.0
+   ]
+  },
+  {
+   "name": "shardC",
+   "parent": "leftArm",
+   "pivot": [
+    -22.0,
+    49.0,
+    0.0
+   ],
+   "rot": [
+    10.0,
+    30.0,
+    0.0
+   ]
+  },
+  {
+   "name": "leftFore",
+   "parent": "leftArm",
+   "pivot": [
+    -17.5,
+    24.0,
+    0.0
+   ],
+   "rot": [
+    -34.0,
+    0.0,
+    8.0
+   ]
+  },
+  {
+   "name": "leftHand",
+   "parent": "leftFore",
+   "pivot": [
+    -17.5,
+    7.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "leftThumb",
+   "parent": "leftHand",
+   "pivot": [
+    -12.0,
+    7.0,
+    -3.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "head",
+   "parent": "chest",
+   "pivot": [
+    0.0,
+    44.0,
+    -1.0
+   ],
+   "rot": [
+    -8.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "eye",
+   "parent": "head",
+   "pivot": [
+    0.0,
+    52.0,
+    -6.5
+   ],
+   "rot": null
+  },
+  {
+   "name": "halo",
+   "parent": "chest",
+   "pivot": [
+    0.0,
+    50.0,
+    9.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "bar0a",
+   "parent": "halo",
+   "pivot": [
+    14.566399692442879,
+    55.23259018078045,
+    9.7
+   ],
+   "rot": null
+  },
+  {
+   "name": "bar0b",
+   "parent": "halo",
+   "pivot": [
+    5.232590180780452,
+    64.56639969244287,
+    9.7
+   ],
+   "rot": null
+  },
+  {
+   "name": "bar1a",
+   "parent": "halo",
+   "pivot": [
+    -6.293250352560273,
+    65.6270598642227,
+    9.7
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -7.0
+   ]
+  },
+  {
+   "name": "bar1b",
+   "parent": "halo",
+   "pivot": [
+    -17.041273426595794,
+    57.70746391493337,
+    8.1
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    10.0
+   ]
+  },
+  {
+   "name": "bar2a",
+   "parent": "halo",
+   "pivot": [
+    -15.627059864222703,
+    43.70674964743972,
+    9.7
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -7.0
+   ]
+  },
+  {
+   "name": "bar2b",
+   "parent": "halo",
+   "pivot": [
+    -7.707463914933371,
+    32.958726573404206,
+    8.1
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    10.0
+   ]
+  },
+  {
+   "name": "bar3a",
+   "parent": "halo",
+   "pivot": [
+    5.232590180780449,
+    35.43360030755712,
+    9.7
+   ],
+   "rot": null
+  },
+  {
+   "name": "bar3b",
+   "parent": "halo",
+   "pivot": [
+    14.566399692442879,
+    44.767409819219544,
+    9.7
+   ],
+   "rot": null
+  },
+  {
+   "name": "cornerU",
+   "parent": "halo",
+   "pivot": [
+    1.2733877417534179e-15,
+    70.79599999999999,
+    9.5
+   ],
+   "rot": null
+  },
+  {
+   "name": "cornerR",
+   "parent": "halo",
+   "pivot": [
+    20.796,
+    50.0,
+    9.5
+   ],
+   "rot": null
+  },
+  {
+   "name": "cornerL",
+   "parent": "halo",
+   "pivot": [
+    -23.796,
+    50.0,
+    9.5
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    18.0
+   ]
+  },
+  {
+   "name": "cornerD",
+   "parent": "halo",
+   "pivot": [
+    -3.8201632252602534e-15,
+    29.204,
+    9.5
+   ],
+   "rot": null
+  }
+ ],
+ "anims": {
+  "idle": null,
+  "idle2": null,
+  "walk": null,
+  "slam": 2.8,
+  "sweep": 2.6,
+  "tiles": 2.5,
+  "rays": 2.6,
+  "gaze": 4.4,
+  "call": 2.2,
+  "pull": 4.8,
+  "flick": 1.6,
+  "guard": 0.8,
+  "stagger": 1.0,
+  "rise": 0.9,
+  "unguard": 0.5,
+  "awaken": 4.2,
+  "nightfall": 3.8,
+  "eclipse": 3.0,
+  "spawn": 3.6,
+  "die": 5.0
+ }
+}

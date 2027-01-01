@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""큰 덩어리 보스 그리기 도구 (2027-01-01 — 사용자 사진 「타이탄 크래그」 · "먼가 보스들이 다 고퀄로 할려다 보니 저퀄이 되고 있는거 같아서 이런 사진 느낌으로"):
+큰 상자 몇십 개 · 굵은 픽셀 (1칸 = 배율 / 16 블록) · 납작한 색 두세 톤 + 한 칸 굵기의 네모난 이음줄 · 어두운 관절. 얼룩 · 디더 · 굽기 그늘은 쓰지 않음 (그늘은 게임의 면 밝기).
+
+좌표 (캔버스와 같음): 앞 = -z, 오른쪽 = +x (보는 사람에게는 왼쪽), y 위 · px. 상자 회전은 한 축 · 22.5° 의 배수만 (자바 아이템 모델에 그대로 — 아니면 pc_bosses 가 자식 뼈로 뺌).
+내보내기: tools/boss_art/<키>/ 에 geo · animation · png · glow · meta (tools/pc_boss_export.mjs 와 같은 모양) → tools/pc_bosses.py 가 게임 자원으로.
+상태 텍스처 (variants): 같은 상자 · 같은 칸 배치에 그림만 다름 (칠하기 함수의 v — 0 = 기본).
+"""
+import json
+import math
+import os
+
+import numpy as np
+from PIL import Image
+
+FACES = ("right", "front", "left", "back", "top", "bottom")
+# 면 → (u 축, v 축, 법선 축, u 부호, v 부호, 법선 부호): 앞면 칸 0 = +x 쪽, 오른면 칸 0 = 뒤, 윗면 윗줄 = 뒤
+PL = {"right": (2, 1, 0, -1, -1, 1), "left": (2, 1, 0, 1, -1, -1), "top": (0, 2, 1, 1, 1, 1), "bottom": (0, 2, 1, 1, -1, -1), "back": (0, 1, 2, 1, -1, 1), "front": (0, 1, 2, -1, -1, -1)}
+
+
+def hx(h):
+    h = h.lstrip("#")
+    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
+
+
+def rnd(i, j, k, s):
+    v = np.sin(i * 12.9898 + j * 78.233 + k * 37.719 + s * 4.581) * 43758.5453
+    return v - np.floor(v)
+
+
+class Face:
+    """면 하나의 칸들: x · y (칸) · w · h · X Y Z (모델 좌표) · edge (가장자리까지 칸) · face · v (상태 텍스처 번호)"""
+
+    def __init__(self, face, size, o, v):
+        ua, va, wa, ud, vd, sg = PL[face]
+        pw, ph = size[ua], size[va]
+        self.face, self.v, self.size = face, v, size
+        self.w, self.h = max(1, math.ceil(pw - 1e-6)), max(1, math.ceil(ph - 1e-6))
+        self.y, self.x = np.mgrid[0:self.h, 0:self.w].astype(float)
+        u, w = (self.x + 0.5) / self.w, (self.y + 0.5) / self.h
+        if face in ("top", "bottom"):
+            u, w = 1 - u, 1 - w
+        p = [None] * 3
+        p[ua], p[va] = (u - 0.5) * pw * ud, (w - 0.5) * ph * vd
+        p[wa] = np.full_like(u, size[wa] / 2 * sg)
+        self.X, self.Y, self.Z = (p[i] + o[i] + size[i] / 2 for i in range(3))
+        self.edge = np.minimum(np.minimum(self.x, self.w - 1 - self.x), np.minimum(self.y, self.h - 1 - self.y))
+        self.side = face not in ("top", "bottom")
+
+    def fill(self, c):
+        return np.tile(hx(c) if isinstance(c, str) else c, (self.h, self.w, 1))
+
+
+# ------------------------------------------------------------------ 재질
+
+def seams(w, h, seed, den=4.6):
+    """굵은 이음줄: 가로줄 (4 ~ 5칸마다) + 띠마다 엇갈린 세로줄 + 꺾인 토막 → (줄 마스크, 판 번호)"""
+    m = np.zeros((h, w), bool)
+    pid = np.zeros((h, w), int)
+
+    def r(a, b=0.0):
+        return float(rnd(a * 1.0, b * 1.0, seed * 1.0, 3))
+    n = max(0, round(h / den) - 1)
+    ys = [int(round((i + 1) * h / (n + 1) + (r(i, 1) - .5) * 1.6)) for i in range(n)]
+    b = [-1] + ys + [h]
+    for i in range(len(b) - 1):
+        y0, y1 = b[i] + 1, b[i + 1]
+        k = max(0, round(w / 7.5 + (r(i, 2) - .5) * 0.9) - (0 if w > 7 else 1))
+        xs = sorted({int(round((j + 1) * w / (k + 1) + (r(i, 3 + j) - .5) * 3.2 + (1.4 if i % 2 else -1.4))) for j in range(k)})
+        xs = [x for x in xs if 2 <= x <= w - 3]
+        for x in xs:
+            m[y0:y1, x] = True
+        for j, (xa, xb) in enumerate(zip([-1] + xs, xs + [w])):
+            pid[y0:y1, xa + 1:xb] = i * 7 + j + 1
+        if xs and y1 - y0 >= 4 and r(i, 9) > 0.35:
+            x = xs[0]
+            yy = y0 + 1 + int(r(i, 8) * (y1 - y0 - 2))
+            d = 1 if r(i, 7) > .5 else -1
+            m[yy, max(0, min(x, x + d * 2)):max(x, x + d * 2) + 1] = True
+    for i, y in enumerate(ys):
+        if 0 < y < h:
+            m[y] = True
+            g = int(r(i, 11) * w)
+            m[y, g:g + (2 if w > 8 else 0)] = False
+    return m, pid
+
+
+def block(pal, seed=0, line=True, flat=False, stars=None, glow_line=False, rim=True):
+    """덩어리 재질. pal = (밝은 판, 보통 판, 이음줄, 아랫줄) — 상태 텍스처마다 다르면 [pal0, pal1]. stars = 별 (밝은 한 칸) 색. 칠하기 함수를 돌려줌"""
+    def f(q):
+        p = pal[q.v] if isinstance(pal, list) else pal
+        st = stars[q.v] if isinstance(stars, list) else stars
+        gl = glow_line[q.v] if isinstance(glow_line, list) else glow_line
+        L, M, K, D = (hx(c) for c in p)
+        h, w = q.h, q.w
+        c, g = np.tile(M, (h, w, 1)), np.zeros((h, w))
+        fs = seed * 11 + 1 + FACES.index(q.face)
+        if line and w >= 4 and h >= 4 and not flat:
+            m, pid = seams(w, h, fs)
+            c = np.where((rnd(pid * 1.0, pid * 0.0, pid * 0.0 + fs, 5) > 0.45)[..., None], L, M)
+            c = np.where(m[..., None], K, c)
+            if gl:
+                g = np.where(m, 1.0, 0.0)
+        elif w * h > 6:
+            c = np.where((rnd(np.floor(q.x / 3), np.floor(q.y / 2), q.x * 0 + fs, 5) > 0.62)[..., None], L, c)
+        if rim and h >= 3 and q.side:
+            c = np.where((q.y == 0)[..., None], L * 0.85 + 0.15, c)
+            c = np.where((q.y == h - 1)[..., None], D if flat else c * 0.80, c)
+        if st:
+            s = (rnd(q.x, q.y, q.x * 0 + fs, 9) > 0.965) & (q.edge > 0)
+            c, g = np.where(s[..., None], hx(st), c), np.where(s, 1.0, g)
+        return c, g
+    return f
+
+
+def pick(*paints):
+    """상태 텍스처마다 다른 칠하기"""
+    return lambda q: paints[min(q.v, len(paints) - 1)](q)
+
+
+def lit(c, rim=None):
+    """스스로 빛나는 납작한 색 (rim = 가장자리 색). 색은 상태마다 [c0, c1] 도 됨"""
+    def f(q):
+        a = c[q.v] if isinstance(c, list) else c
+        b = rim[q.v] if isinstance(rim, list) else rim
+        col = np.where(((q.edge == 0) & (q.w > 2) & (q.h > 2))[..., None], hx(b or a), hx(a))
+        return col, np.ones((q.h, q.w))
+    return f
+
+
+def plain(c, top=None):
+    """한 색 + 밝은 윗줄"""
+    return lambda q: (np.where(((q.y == 0) if q.side else (q.y < 0))[..., None], hx(top or c), hx(c)), np.zeros((q.h, q.w)))
+
+
+# ------------------------------------------------------------------ 동작 곡선 (캔버스 pc-kit.js 의 이음과 같음)
+EASE = {
+    "lin": lambda u: u, "in": lambda u: u ** 3, "out": lambda u: 1 - (1 - u) ** 3, "io": lambda u: 0.5 - 0.5 * math.cos(math.pi * u), "hit": lambda u: u * u,
+    "snap": lambda u: 1 - (1 - u) ** 5, "back": lambda u: 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2, "hold": lambda u: 0.0 if u < 1 else 1.0,
+}
+
+
+def at(ks, t):
+    """열쇠 [(시각, 값, 이음)] 의 t 초 값 — 이음은 앞 열쇠에서 이 열쇠로 오는 모양"""
+    if len(ks) == 1 or t <= ks[0][0]:
+        return list(ks[0][1])
+    k = 0
+    while k < len(ks) - 2 and t > ks[k + 1][0]:
+        k += 1
+    t0, a = ks[k][0], ks[k][1]
+    t1, b = ks[k + 1][0], ks[k + 1][1]
+    e = ks[k + 1][2] if len(ks[k + 1]) > 2 else "io"
+    u = min(1.0, max(0.0, (t - t0) / (t1 - t0))) if t1 > t0 else 1.0
+    f = EASE[e](u)
+    return [x + (y - x) * f for x, y in zip(a, b)]
+
+
+class Boss:
+    def __init__(self, key, scale, variants=("",)):
+        self.key, self.scale, self.variants = key, scale, variants
+        self.bones, self.B, self.cubes, self.anims = [], {}, [], {}
+
+    def bone(self, name, parent, pivot, rot=None):
+        b = {"name": name, "parent": parent, "pivot": [float(v) for v in pivot], "rot": [float(v) for v in rot] if rot else None}
+        self.bones.append(b)
+        self.B[name] = b
+        return name
+
+    def box(self, bone, o, s, paint, r=None, p=None):
+        faces = {}
+        for f in FACES:
+            got = []
+            for v in range(len(self.variants)):
+                q = Face(f, s, o, v)
+                c, g = paint(q)
+                got.append((np.clip(np.broadcast_to(c, (q.h, q.w, 3)), 0, 1).copy(), np.broadcast_to(np.asarray(g, float), (q.h, q.w)).copy()))
+            faces[f] = got
+        if r:
+            assert sum(1 for v in r if v) <= 1 and all(abs(v / 22.5 - round(v / 22.5)) < 1e-6 and abs(v) <= 45 for v in r), f"{bone} {o}: 상자 회전은 한 축 · 22.5° 배수 {r}"
+        self.cubes.append({"bone": bone, "o": [float(v) for v in o], "s": [float(v) for v in s], "r": [float(v) for v in r] if r and any(r) else None,
+                           "p": [float(v) for v in (p or [o[i] + s[i] / 2 for i in range(3)])], "faces": faces})
+
+    # ---- 동작: bones = {뼈: {"r": 열쇠, "p": 열쇠, "s": 열쇠}} (열쇠 시각은 초). loop = False · True · "hold"
+    def anim(self, name, length, bones, loop=False, override=True):
+        out = {}
+        n = round(length / 0.05)
+        for bn, ch in bones.items():
+            if bn not in self.B:
+                raise SystemExit(f"{self.key}.{name}: 없는 뼈 {bn}")
+            d = {}
+            for k, full in (("r", "rotation"), ("p", "position"), ("s", "scale")):
+                if k in ch:
+                    d[full] = {f"{min(length, i * 0.05):.2f}": [round(v, 3) + 0.0 for v in at(ch[k], min(length, i * 0.05))] for i in range(n + 1)}
+            out[bn] = d
+        a = {"animation_length": length, "bones": out}
+        if loop:
+            a["loop"] = True if loop is True else "hold_on_last_frame"
+        if override:
+            a["override_previous_animation"] = True
+        self.anims[name] = a
+
+    def expr(self, name, bones, loop=True):
+        """식으로 쓰는 반복 동작 (q.life_time 은 초)"""
+        self.anims[name] = {"loop": loop, "bones": {b: {{"r": "rotation", "p": "position", "s": "scale"}[k]: v for k, v in ch.items()} for b, ch in bones.items()}}
+
+    # ---- 판 짜기 · 내보내기
+    def pack(self):
+        uniq, key = {}, {}
+        for ci, c in enumerate(self.cubes):
+            for f, got in c["faces"].items():
+                h, w = got[0][1].shape
+                k = (w, h) + tuple((a * 255).astype("uint8").tobytes() + (g * 255).astype("uint8").tobytes() for a, g in got)
+                key[(ci, f)] = k
+                uniq.setdefault(k, (w, h))
+        items = sorted(uniq.items(), key=lambda kv: (-kv[1][1], -kv[1][0]))
+        best = None
+        for tw in (64, 128, 256, 512, 1024):
+            if any(w > tw for _, (w, h) in items):
+                continue
+            sky, pos = np.zeros(tw, int), {}
+            for k, (w, h) in items:
+                m = np.lib.stride_tricks.sliding_window_view(sky, w).max(1)
+                x = int(m.argmin())
+                pos[k] = (x, int(m[x]))
+                sky[x:x + w] = int(m[x]) + h
+            th = 32
+            while th < sky.max():
+                th *= 2
+            if best is None or (tw * th, abs(math.log2(tw / th))) < (best[0] * best[1], abs(math.log2(best[0] / best[1]))):
+                best = (tw, th, pos)
+        tw, th, pos = best
+        sheets = []
+        for v in range(len(self.variants)):
+            col, glow = np.zeros((th, tw, 4)), np.zeros((th, tw, 4))
+            for ci, c in enumerate(self.cubes):
+                for f, got in c["faces"].items():
+                    a, g = got[v]
+                    x, y = pos[key[(ci, f)]]
+                    h, w = g.shape
+                    col[y:y + h, x:x + w, :3], col[y:y + h, x:x + w, 3] = a, 1
+                    glow[y:y + h, x:x + w, :3] = np.where((g > 0.5)[..., None], a, 0)
+                    glow[y:y + h, x:x + w, 3] = g > 0.5
+            sheets.append((Image.fromarray((col * 255 + 0.5).astype("uint8")), Image.fromarray((glow * 255 + 0.5).astype("uint8"))))
+        uv = {k: [*pos[key[k]], self.cubes[k[0]]["faces"][k[1]][0][1].shape[1], self.cubes[k[0]]["faces"][k[1]][0][1].shape[0]] for k in key}
+        return tw, th, uv, sheets
+
+    def export(self, root):
+        tw, th, uv, sheets = self.pack()
+        by = {}
+
+        def r3(v):
+            return round(v, 3) + 0.0
+        for ci, c in enumerate(self.cubes):
+            F = {f: uv[(ci, f)] for f in FACES}
+            (rw, rh), (fw, fh), (ww, wh) = F["right"][2:], F["front"][2:], F["top"][2:]
+            cube = {"origin": [r3(-(c["o"][0] + c["s"][0])), r3(c["o"][1]), r3(c["o"][2])], "size": c["s"], "uv": {
+                "east": {"uv": F["right"][:2], "uv_size": [rw, rh]}, "north": {"uv": F["front"][:2], "uv_size": [fw, fh]}, "west": {"uv": F["left"][:2], "uv_size": [rw, rh]},
+                "south": {"uv": F["back"][:2], "uv_size": [fw, fh]}, "up": {"uv": [F["top"][0] + ww, F["top"][1] + wh], "uv_size": [-ww, -wh]},
+                "down": {"uv": [F["bottom"][0] + ww, F["bottom"][1]], "uv_size": [-ww, wh]}}}
+            if c["r"]:
+                cube["pivot"] = [r3(-c["p"][0]), r3(c["p"][1]), r3(c["p"][2])]
+                cube["rotation"] = c["r"]
+            by.setdefault(c["bone"], []).append(cube)
+        geo = {"format_version": "1.16.0", "minecraft:geometry": [{
+            "description": {"identifier": f"geometry.rpg.{self.key}", "texture_width": tw, "texture_height": th, "visible_bounds_width": 16, "visible_bounds_height": 10,
+                            "visible_bounds_offset": [0, 3, 0]},
+            "bones": [{"name": b["name"], **({"parent": b["parent"]} if b["parent"] else {}), "pivot": [r3(-b["pivot"][0]), b["pivot"][1], b["pivot"][2]],
+                       **({"rotation": b["rot"]} if b["rot"] else {}), "cubes": by.get(b["name"], [])} for b in self.bones]}]}
+        d = os.path.join(root, self.key)
+        os.makedirs(d, exist_ok=True)
+        json.dump(geo, open(os.path.join(d, f"{self.key}.geo.json"), "w"), ensure_ascii=False, indent=1)
+        json.dump({"format_version": "1.8.0", "animations": {f"animation.rpg.{self.key}.{k}": a for k, a in self.anims.items()}},
+                  open(os.path.join(d, f"{self.key}.animation.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+        for v, (col, glow) in zip(self.variants, sheets):
+            n = self.key + (f"_{v}" if v else "")
+            col.save(os.path.join(d, f"{n}.png"))
+            glow.save(os.path.join(d, f"{n}_glow.png"))
+        json.dump({"id": self.key, "scale": self.scale, "tw": tw, "th": th, "cubes": len(self.cubes), "bones": [{"name": b["name"], "parent": b["parent"], "pivot": b["pivot"],
+                   "rot": b["rot"]} for b in self.bones], "anims": {k: a.get("animation_length") for k, a in self.anims.items()}},
+                  open(os.path.join(d, f"{self.key}.meta.json"), "w"), ensure_ascii=False, indent=1)
+        print(f"{self.key}: 뼈 {len(self.bones)} 상자 {len(self.cubes)} 판 {tw}x{th} 상태 {self.variants} 동작 {len(self.anims)}")
+        return tw, th, uv, sheets
+
+    def preview(self, d, name, v=0):
+        """미리보기용 (캔버스 좌표 그대로): <name>.json · png · _glow.png"""
+        tw, th, uv, sheets = self.pack()
+        os.makedirs(d, exist_ok=True)
+        sheets[v][0].save(f"{d}/{name}.png")
+        sheets[v][1].save(f"{d}/{name}_glow.png")
+        json.dump({"tw": tw, "th": th, "scale": self.scale, "bones": self.bones, "cubes": [{"bone": c["bone"], "o": c["o"], "s": c["s"], "r": c["r"], "p": c["p"], "blend": False,
+                   "uv": {f: uv[(ci, f)] for f in FACES}} for ci, c in enumerate(self.cubes)]}, open(f"{d}/{name}.json", "w"))
+
+    def pose(self, name, t, base=None):
+        """동작의 t 초 자세 {뼈: {r, p, s}} (열쇠 동작만)"""
+        out = {k: dict(v) for k, v in (base or {}).items()}
+        a = self.anims[name]
+        for bn, ch in a["bones"].items():
+            d = {}
+            for full, k in (("rotation", "r"), ("position", "p"), ("scale", "s")):
+                if full in ch and isinstance(ch[full], dict):
+                    ks = sorted((float(x), val) for x, val in ch[full].items())
+                    d[k] = at([(x, val, "lin") for x, val in ks], t)
+            out[bn] = d
+        return out
