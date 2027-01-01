@@ -283,7 +283,7 @@ public final class WeaponConceptsTest {
             boolean shop = c.raw() && !c.key().equals("starsteel") && !c.key().equals("granite");
             // 2026-12-30 재료가 아직 정해지지 않은 컨셉 (미스틸테인) 은 제작법도 상점도 없고 대장장이 창에 자물쇠 칸으로만
             boolean soon = WeaponConcepts.soon(c.grade()).stream().anyMatch(x -> x.concept().key().equals(c.key()));
-            check(soon == c.key().equals("mistilteinn"), c.key() + " not craftable yet " + soon);
+            check(!soon, c.key() + " not craftable yet"); // 2027-01-01 미스틸테인도 발드르 재료로 열림
             check((shop || soon) == !per.containsKey(c.key()), c.key() + (soon ? " has no recipe yet" : shop ? " is sold (no recipe)" : " can be crafted"));
         }
         // 2026-12-11 얻을 곳이 없는 컨셉 무기가 없음: 상점 (상점 레벨의 일반 · 희귀 칸) · 제작 · 레벨 올리기로 닿지 않는 것은 예전 무기가 바뀐 것 · 퀘스트 보상뿐
@@ -312,12 +312,13 @@ public final class WeaponConceptsTest {
             WeaponConcepts.Parsed pp = WeaponConcepts.parse(id);
             if (use.contains(pp.type()) && !reach.contains(id)) noSource.add(pp.concept() + "@" + pp.level());
         }
-        check(noSource.equals(Set.of("gold@0", "gold@5", "gold@15", "laevateinn@40", "laevateinn@45", "mistilteinn@60")),
+        check(noSource.equals(Set.of("gold@0", "gold@5", "gold@15", "laevateinn@40", "laevateinn@45")),
                 "only converted · quest weapons have no shop / craft / raise source " + noSource);
         check(WeaponConcepts.craftTarget("axe", "transcend", 40).id().equals("rpg:axe_worldtree_l40") && WeaponConcepts.craftTarget("sword", "hero", 30).id().equals(
                 "rpg:sword_abyss_l30") && WeaponConcepts.craftTarget("greatsword", "transcend", 40) == null
                 && WeaponConcepts.craftTarget("lance", "noble", 20).id().equals("rpg:lance_gold_l20"), "old recipe targets");
-        check(Crafting.craftUseLines("boss", "laevateinn_shard").equals(List.of("§r§f레바테인 무기 §7영웅 " + SilverScale.mats(10))), "shard use line " + Crafting.craftUseLines("boss", "laevateinn_shard"));
+        check(Crafting.craftUseLines("boss", "laevateinn_shard").equals(List.of("§r§f레바테인 무기 §7영웅 " + SilverScale.mats(10), "§r§f미스틸테인 무기 §7초월 "
+                + SilverScale.mats(10))) && Crafting.craftUseLines("boss", "baldr_twig").equals(List.of("§r§f미스틸테인 무기 §7초월 12")), "shard use line " + Crafting.craftUseLines("boss", "laevateinn_shard"));
         List<String> wolf = Crafting.craftUseLines("drop", "frost_wolf");
         check(wolf.contains("§r§f서리 무기 §7희귀 " + SilverScale.mats(12)) && wolf.contains("§r§f늑대뼈 무기 §7일반 " + SilverScale.mats(8)) && wolf.stream().noneMatch(l -> l.contains(" 창 ")), "frost wolf loot uses " + wolf);
         List<String> ink = Crafting.craftUseLines("boss", "kraken_ink");

@@ -35,10 +35,10 @@ public final class QuestTalk {
     /** NPC 대화창 한 장에 보이는 퀘스트 수 */
     static final int TALK_PAGE = 3;
     private static final Map<String, Integer> KIND_ORDER = Map.ofEntries(Map.entry("deliver", 0), Map.entry("turnin", 0), Map.entry("offer", 1), Map.entry("progress", 2),
-            Map.entry("wait", 2), Map.entry("more", 3), Map.entry("smith", 4), Map.entry("enhance", 4), Map.entry("craft", 4), Map.entry("artifact", 4), Map.entry("salvage", 4), Map.entry("shop", 4), Map.entry("armor", 4),
+            Map.entry("wait", 2), Map.entry("more", 3), Map.entry("smith", 4), Map.entry("enhance", 4), Map.entry("craft", 4), Map.entry("artifact", 4), Map.entry("salvage", 4), Map.entry("reroll", 4), Map.entry("shop", 4), Map.entry("armor", 4),
             Map.entry("runesmith", 4), Map.entry("job", 4), Map.entry("jobup", 4), Map.entry("bye", 5));
     /** 대화창의 일거리 칸 (퀘스트가 아닌 것 — 0.27.0 직업 교관 job) */
-    private static final Set<String> SERVICE = Set.of("shop", "armor", "smith", "enhance", "craft", "artifact", "salvage", "runesmith", "job", "jobup", "bye");
+    private static final Set<String> SERVICE = Set.of("shop", "armor", "smith", "enhance", "craft", "artifact", "salvage", "reroll", "runesmith", "job", "jobup", "bye");
 
     /** 대화창 선택지 하나 (kind: deliver · turnin · offer · progress · wait · more · 일거리) */
     record Option(String kind, Quest q, String text, Icon icon) {}
@@ -84,6 +84,10 @@ public final class QuestTalk {
         }
         // 2026-12-11 장비 분해 바로 가기 (제작 창의 장비 분해 쪽 — 안 쓰는 갑옷 · 장비 큐브를 골드로)
         if (smith && Smith.salvagePageIndex() >= 0) opts.add(new Option("salvage", null, "§6장비 분해 §7(갑옷 · 큐브 → 골드)", Icon.item(mmorpg.fabric.economy.EconomyItems.GOLD_COIN)));
+        // 2027-01-01 부옵션 다시 뽑기 (맹세의 금실을 가진 사람에게만 — 창은 무기 강화 창의 칸으로도)
+        if (smith && mmorpg.fabric.gear.SubReroll.enabled() && mmorpg.fabric.ui.Inv.count(sp, mmorpg.fabric.gear.SubReroll.mat()) > 0) {
+            opts.add(new Option("reroll", null, "§6부옵션 다시 뽑기 §7(맹세의 금실)", Icon.item(mmorpg.fabric.gear.SubReroll.mat())));
+        }
         if (lv >= 0) opts.add(new Option("shop", null, "§b무기 상점 보기", DialogForm.SHOP));
         if (lv >= 0) opts.add(new Option("armor", null, "§b갑옷 상점 보기", Icon.of("textures/items/iron_chestplate")));
         if (runesmith) opts.add(new Option("runesmith", null, "§d룬 갈기 · 돌파 · 뽑기권", Icon.of(R.obj("RUNE_SMITH").str("shardIcon"))));
@@ -226,7 +230,7 @@ public final class QuestTalk {
                     step(t);
                 }
                 case "shop", "armor" -> Store.storeLoop(sp, t.npc, lv, o.kind().equals("armor") ? "armor" : "weapons", t.done);
-                case "smith", "enhance", "craft", "artifact", "salvage" -> Smith.smithLoop(sp, t.npc, o.kind(), t.done);
+                case "smith", "enhance", "craft", "artifact", "salvage", "reroll" -> Smith.smithLoop(sp, t.npc, o.kind(), t.done);
                 case "runesmith" -> RuneSmith.runesmithLoop(sp, t.npc, "grind", t.done);
                 case "job" -> mmorpg.fabric.job.JobTrainer.open(sp, t.done); // 0.27.0 전직 · 직업 바꾸기 창
                 case "jobup" -> mmorpg.fabric.job.JobUpgrades.open(sp, t.done); // 0.31.0 직업 스킬 강화 창

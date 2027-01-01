@@ -74,6 +74,8 @@ public final class EnhanceWindow {
     static final int BRIGHT_SLOT = 3;
     static final int INFO_SLOT = 4;
     static final int SCROLL_SLOT = 6;
+    /** 2027-01-01 부옵션 다시 뽑기 (gear.SubReroll — 발드르의 맹세의 금실) */
+    static final int REROLL_SLOT = 5;
     static final int FIRST = 9;
     static final int MAX_LIST = 18;
 
@@ -171,6 +173,7 @@ public final class EnhanceWindow {
             form.set(GEAR_TAB_SLOT, Slot.of(Icon.item(GearEnhance.icon()), "§d장신구 · 아티팩트 강화로").lore("§7낀 장신구 · 판의 아티팩트 · 가방의 것", "§7옵션 · 스탯 줄 +4 ~ +50%"));
         }
         if (ArmorEnhance.enabled()) form.set(ARMOR_TAB_SLOT, ArmorEnhance.tabSlot());
+        if (mmorpg.fabric.gear.SubReroll.enabled()) form.set(REROLL_SLOT, mmorpg.fabric.gear.SubReroll.tabSlot(sp));
         form.set(STONE_SLOT, Slot.of(STONE.str("icon"), STONE.str("color") + "보유 " + STONE.str("name") + " §f" + st).count(st));
         form.set(BRIGHT_SLOT, Slot.of(BRIGHT.str("icon"), BRIGHT.str("color") + "보유 " + BRIGHT.str("name") + " §f" + br).count(br));
         form.set(INFO_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화 §f(+1 ~ +" + MAX + ")")
@@ -490,6 +493,7 @@ public final class EnhanceWindow {
             else if (sel == CRAFT_TAB_SLOT) next.accept("craft");
             else if (sel == GEAR_TAB_SLOT && Enhance.gearEnabled()) GearEnhance.step(sp, "", guard + 1, next);
             else if (sel == ARMOR_TAB_SLOT && ArmorEnhance.enabled()) ArmorEnhance.step(sp, "", guard + 1, next);
+            else if (sel == REROLL_SLOT && mmorpg.fabric.gear.SubReroll.enabled()) mmorpg.fabric.gear.SubReroll.step(sp, "", 0, next);
             else {
                 int i = sel - FIRST;
                 Entry e = i >= 0 && i < list.size() ? list.get(i) : null;

@@ -308,10 +308,11 @@
       {"concept": "abyss", "level": 30, "types": ["shield"], "mat": "worm_heart", "count": 8, "also": [["kraken_eye", 4]], "drops": [["skeljaskrimsli", 10], ["crab", 6]], "emerald": 64, "ore": 2},
       {"concept": "worldtree", "level": 40, "types": ["sword"], "mat": "ygg_branch", "count": 10, "also": [["ymir_bone", 5], ["worm_fang", 4]], "drops": [["frost_giant", 12], ["troll", 8]], "emerald": 128, "ore": 4},
       {"concept": "worldtree", "level": 40, "types": ["shield"], "mat": "ymir_bone", "count": 10, "also": [["ygg_root", 5], ["worm_heart", 4]], "drops": [["frost_giant", 12], ["frost_wolf", 8]], "emerald": 128, "ore": 4},
-      {"concept": "laevateinn", "level": 50, "mat": "laevateinn_shard", "count": 10, "also": [["muspel_heart", 4]], "drops": [["void_stalker", 12], ["void_jelly", 8]], "emerald": 256, "ore": 6}
+      {"concept": "laevateinn", "level": 50, "mat": "laevateinn_shard", "count": 10, "also": [["muspel_heart", 4]], "drops": [["void_stalker", 12], ["void_jelly", 8]], "emerald": 256, "ore": 6},
+      {"_mist": "2027-01-01 미스틸테인 (초월 60렙): 발드르 재료 + 레바테인 한 자루 몫의 조각 + 로키 재료 (주간 레이드 둘을 다 돌아야 — 발드르 한 번에 가지 · 해 조각 3.3개쯤 → 넉 주 · 재료 수는 SilverScale craftMats 로 2배가 됨: 가지 12 · 해 조각 12 · 레바테인 조각 20 · 가면 6 · 줄 6)", "concept": "mistilteinn", "level": 60, "mat": "baldr_twig", "count": 6, "also": [["sun_shard", 6], ["laevateinn_shard", 10], ["loki_mask", 3], ["puppet_thread", 3]], "emerald": 272, "ore": 8}
     ],
-    "_soon": "2026-12-30 아직 만들 수 없는 컨셉 (사용자 \"레이드 보스를 더 추가할거라서 아직 재료는 미정\"): 대장장이 그 등급 쪽에 자물쇠 칸으로 보이기만 함 (level = 보여 줄 무기의 레벨 · mats 재료 줄 · where 얻는 곳 줄). 재료가 정해지면 craft 에 제작법을 넣고 여기서 지움",
-    "soon": {"mistilteinn": {"level": 60, "mats": "재료: 아직 알려지지 않음", "where": "앞으로 열릴 레이드 보스에게서"}},
+    "_soon": "2026-12-30 아직 만들 수 없는 컨셉 (사용자 \"레이드 보스를 더 추가할거라서 아직 재료는 미정\"): 대장장이 그 등급 쪽에 자물쇠 칸으로 보이기만 함 (level = 보여 줄 무기의 레벨 · mats 재료 줄 · where 얻는 곳 줄). 재료가 정해지면 craft 에 제작법을 넣고 여기서 지움 — 2027-01-01 미스틸테인은 발드르 재료로 열려 지금은 비어 있음",
+    "soon": {},
     "_salvage": "2026-12-12 무기 분해 (사용자 '골드 벌리게 해도 상관 없음 오히려 바라던거임'): 대장장이 장비 분해에서 컨셉 무기 → 골드 = gold[등급] × levelScale (레벨 사이는 잇고 반올림 — 0 이면 분해 목록에 없음: 20렙 아래 일반 무기). 등급 값은 갑옷 표 (ARMOR_GEAR.salvage) 와 같고 레벨 배율만 낮은 레벨이 더 낮음 — 전리품만으로 만드는 무기 가운데 가장 싼 길 (황금 창 · 낫 · 망치 10렙: 전리품 12 + 32실버 = 재료 값 44실버) 이 골드 1 = 퀘스트가 주는 골드 비율 (실버 40 ~ 50 당 1 — ECONOMY.repeatGoldPer · mainGoldPer) 과 같은 수준이 되게 맞춤 (core WeaponConceptsTest 가 봄). 상점에서 산 무기 · 예전 무기에서 바뀐 무기는 골드 없음 (WeaponData noGold)",
     "salvage": {"gold": {"common": 1, "rare": 2, "noble": 4, "hero": 10, "transcend": 30}, "levelScale": {"0": 0.2, "20": 0.5, "40": 1, "60": 1.5}},
     "special": {
@@ -1037,6 +1038,10 @@
   "ALL_BOSS_ORDER": ["scarecrow_king", "scorpions", "kraken", "great_worm", "laeta", "jormungandr", "nidhogg", "skoll_hati", "ymir", "fortia", "surtr", "void_knight", "hel", "loki", "baldr"],
   "_GOD_BOSS_ORDER": "2026-12-19 신의 시험 (사용자 \"스토리에 속성 신이랑 싸우는 갓도 넣고 싶음 스토리 보스로 번개랑 불만 플레이어랑 싸우게 하고 싶은네\" · 고른 것 \"시험 맞짱\" · \"사람 크기 + 거대한 형상\"): 원소신이 성지에서 힘의 일부로 겨루는 스토리 보스 — 쓰러뜨리는 것이 아니라 인정받음 (BOSSES.<키>.trial). 운영 안내 글 (MainNpcs) 은 공허 보스 줄 대신 제 줄에. claude/god-bosses.md",
   "GOD_BOSS_ORDER": ["laeta", "fortia"],
+  "REROLL": {
+    "_comment": "2027-01-01 부옵션 다시 뽑기 (사용자 \"부옵션 다시 뽑기 재료\" — fabric smith.SubReroll · 대장장이 창): 재료 mat (발드르의 맹세의 금실). 한 줄만 (one 개) 또는 모두 (all 개) 다시 굴린 뒤, 지금 것과 새 것 가운데 고름 (재료는 굴릴 때 씀)",
+    "mat": "oath_thread", "one": 1, "all": 2
+  },
   "BOSS_MATERIAL_ORDER": ["kraken_ink", "kraken_eye", "worm_fang", "worm_heart", "ygg_branch", "ygg_root", "skoll_fang", "hati_mane", "ymir_heart", "ymir_bone", "muspel_heart", "laevateinn_shard", "void_heart", "rift_shard", "hel_claw", "dead_mist", "loki_mask", "puppet_thread", "baldr_twig", "sun_shard", "oath_thread"],
   "BOSS_MATERIALS": {
     "_comment": "0.33.0 공허 기사 재료 (사용자 \"이번엔 보스 재료만\" — 제작 · 직업 스킬 강화에는 아직 쓰지 않음: 공허 레이드까지 들어간 뒤 한 번에, 0.31.0 · 0.32.0 과 같은 방침)",
@@ -1053,7 +1058,7 @@
       "color": "§d",
       "boss": "loki",
       "icon": "textures/items/rpg/loki_mask",
-      "lore": ["§r§7로키가 주는 보스 재료 §8(주간 레이드)", "§r§7웃음과 분노가 반씩 새겨진 가면의 조각", "§r§8쓰는 곳은 준비 중"]
+      "lore": ["§r§7로키가 주는 보스 재료 §8(주간 레이드)", "§r§7웃음과 분노가 반씩 새겨진 가면의 조각", "§r§6대장장이 보스 무기 제작:"]
     },
     "puppet_thread": {
       "item": "rpg:puppet_thread",
@@ -1061,7 +1066,7 @@
       "color": "§d",
       "boss": "loki",
       "icon": "textures/items/rpg/puppet_thread",
-      "lore": ["§r§7로키가 주는 보스 재료 §8(주간 레이드)", "§r§7무대 위 모두를 움직이던 분홍 빛 실", "§r§8쓰는 곳은 준비 중"]
+      "lore": ["§r§7로키가 주는 보스 재료 §8(주간 레이드)", "§r§7무대 위 모두를 움직이던 분홍 빛 실", "§r§6대장장이 보스 무기 제작:"]
     },
     "_baldr": "2027-01-01 발드르 재료: 가지 · 해 조각 = 미스틸테인 (WEAPON_CONCEPTS.craft) · 맹세의 금실 = 부옵션 다시 뽑기 (REROLL)",
     "baldr_twig": {
@@ -1070,7 +1075,7 @@
       "color": "§e",
       "boss": "baldr",
       "icon": "textures/items/rpg/baldr_twig",
-      "lore": ["§r§7발드르가 주는 보스 재료 §8(주간 레이드)", "§r§7신의 가슴에서 뽑아낸 흰 겨우살이 가지", "§r§8초월 무기 미스틸테인 제작 재료 §7(대장장이)"]
+      "lore": ["§r§7발드르가 주는 보스 재료 §8(주간 레이드)", "§r§7신의 가슴에서 뽑아낸 흰 겨우살이 가지", "§r§6대장장이 보스 무기 제작:"]
     },
     "sun_shard": {
       "item": "rpg:sun_shard",
@@ -1078,7 +1083,7 @@
       "color": "§6",
       "boss": "baldr",
       "icon": "textures/items/rpg/sun_shard",
-      "lore": ["§r§7발드르가 주는 보스 재료 §8(주간 레이드)", "§r§7반은 금빛으로, 반은 밤하늘로 물든 후광 조각", "§r§8초월 무기 미스틸테인 제작 재료 §7(대장장이)"]
+      "lore": ["§r§7발드르가 주는 보스 재료 §8(주간 레이드)", "§r§7반은 금빛으로, 반은 밤하늘로 물든 후광 조각", "§r§6대장장이 보스 무기 제작:"]
     },
     "oath_thread": {
       "item": "rpg:oath_thread",

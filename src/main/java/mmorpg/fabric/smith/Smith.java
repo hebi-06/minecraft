@@ -149,6 +149,7 @@ public final class Smith {
             case "craft" -> craftLoop(sp, n -> go(sp, n, i + 1, done));
             case "artifact" -> craftStep(sp, "", Math.max(0, artifactPageIndex()), 0, n -> go(sp, n, i + 1, done)); // 0.37.0 아티팩트 쪽부터
             case "salvage" -> craftStep(sp, "", Math.max(0, salvagePageIndex()), 0, n -> go(sp, n, i + 1, done)); // 2026-12-11 장비 분해 쪽부터
+            case "reroll" -> mmorpg.fabric.gear.SubReroll.step(sp, "", 0, n -> go(sp, n, i + 1, done)); // 2027-01-01 부옵션 다시 뽑기
             default -> raiseLoop(sp, n -> go(sp, n, i + 1, done));
         }
     }

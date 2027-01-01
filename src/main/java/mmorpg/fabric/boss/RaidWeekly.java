@@ -122,7 +122,8 @@ public final class RaidWeekly {
 
     /** 레이드 보스 설정 → 키 (RAID.bosses — 이름으로) */
     static String keyOf(Obj def) {
-        for (String k : raid().strings("bosses")) {
+        for (Object x : raid().list("bosses")) {
+            String k = String.valueOf(x);
             Obj o = BossKit.BOSSES.objOrNull(k);
             if (o != null && o.str("name").equals(def.str("name"))) return k;
         }
@@ -130,7 +131,7 @@ public final class RaidWeekly {
     }
 
     /** 처치 훅: 레이드 보스를 잡아 보상을 받은 사람마다 — 첫 처치의 칭호 (RAID.titles) · runeBoss 는 runeChance 로 한정 룬 */
-    static void onKill(String key, List<ServerPlayer> who) {
+    public static void onKill(String key, List<ServerPlayer> who) {
         Obj def = BossKit.BOSSES.objOrNull(key);
         if (!isRaid(def) || who == null) return;
         Obj titles = raid().objOrNull("titles");

@@ -189,7 +189,7 @@ public final class RpgBossTests {
         try {
             int i = 0;
             for (String key : List.of("scarecrow_king", "scorpions", "kraken", "great_worm", "laeta", "jormungandr", "nidhogg", "skoll_hati", "ymir",
-                    "fortia", "surtr", "surtr_wall", "void_knight", "void_knight_pass", "hel", "loki")) {
+                    "fortia", "surtr", "surtr_wall", "void_knight", "void_knight_pass", "hel", "loki", "baldr")) {
                 Arena.Altar a = Arena.addAltar(key, NpcData.dimId(level), new BlockPos(-70_000 + 40 * i++, 120, 70_000));
                 made.add(a);
                 a.built = true;
