@@ -282,12 +282,14 @@ public final class Fx {
         Vec3 u = len > 1e-6 ? d.scale(1 / len) : Vec3.ZERO;
         boolean rich = cs.rich();
         for (double s = 0.6; s <= len - 0.1; s += SEG_GAP) {
-            // 2027-01-01 굵기 0.07 · 0.08 → 0.12 (심지 둘레로 몸통 색이 보이게)
-            fxBasic(level, from.add(u.scale(s)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) SEG_HALF, 0.12F, rich ? 0.45F : 0.4F, 0F, 0F, 0F, 1F,
+            // 2027-01-01 굵기 0.07 · 0.08 → 0.2 (활의 빛줄기와 같음 — 심지 둘레로 몸통 색이 보이게. 0.12 는 심지의 번진 빛에 덮여 무기 색 줄 하나로 보였음)
+            fxBasic(level, from.add(u.scale(s)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) SEG_HALF, 0.2F, rich ? 0.45F : 0.4F, 0F, 0F, 0F, 1F,
                     argb(cs.glow(), rich ? 0.9 : 0.85)));
         }
         // 심지 (뒤에 보냄 — 위에 그려짐): 같은 선 조각 하나를 광선 길이로 늘임 (글자 표시 하나 — 몸통과 함께 가늘어지며 사라짐)
-        if (cs.core() != null && len > 1) fxBasic(level, from.add(u.scale(len / 2)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) (len / 2), 0.045F,
+        // 마법진 앞 0.9칸은 몸통만 (눈앞에서는 같은 면에 겹친 두 줄이 자글거렸음)
+        double lead = Math.min(0.9, len * 0.25);
+        if (cs.core() != null && len > 1) fxBasic(level, from.add(u.scale((lead + len) / 2)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) ((len - lead) / 2), 0.045F,
                 rich ? 0.45F : 0.4F, 0F, 0F, 0F, 1F, argb(cs.core(), 1)));
         if (!rich) return;
         // 바닐라 궤적 자리 (0.4칸마다) 에 빛 방울 (보는 쪽을 향함 — 1인칭 앞으로 곧게 뻗어도 보임), 셋에 하나는 심지 색 · 조금씩 위로 떠오름
