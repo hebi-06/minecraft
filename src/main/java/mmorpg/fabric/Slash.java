@@ -162,7 +162,7 @@ public final class Slash {
 
     /** 든 무기의 색: 무기 스킨을 꼈으면 보이는 스킨의 색, 아니면 무기 컨셉의 색 (예전 조합 무기는 null — 무기 종류의 색) */
     private static SlashColors.Paint paintOf(ServerPlayer sp, Weapon w) {
-        String skin = mmorpg.fabric.cosmetic.Cosmetics.look(sp).weaponSkin(w.type());
+        String skin = mmorpg.fabric.vanilla.VanillaCosmetics.weaponSkin(sp, w.type());
         mmorpg.fabric.cosmetic.CosmeticDefs.Def d = skin == null ? null : mmorpg.fabric.cosmetic.CosmeticDefs.get(skin);
         SlashColors.Paint p = d == null ? null : SlashColors.skin(d.id(), d.color());
         return p != null ? p : SlashColors.weapon(w.concept());

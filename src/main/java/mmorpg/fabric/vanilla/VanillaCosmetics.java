@@ -299,6 +299,11 @@ public final class VanillaCosmetics {
         return l == null ? Look.EMPTY : l;
     }
 
+    /** 이 사람이 든 type 무기에 보이는 스킨 (없으면 null) — 기억해 둔 모습에서 (Cosmetics.look 은 부를 때마다 기록을 새로 읽음 — 평타마다 부르는 곳은 이것) */
+    public static String weaponSkin(ServerPlayer sp, String type) {
+        return lookOf(sp).weaponSkin(type);
+    }
+
     /** 장식이 바뀜 (Cosmetics.broadcast · 들어옴 · 다시 살아남): 모습을 새로 읽고 보이는 것을 다시 보냄 — 서버 스레드 */
     public static void changed(ServerPlayer sp) {
         if (sp == null || sp.isRemoved()) return;
