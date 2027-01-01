@@ -494,7 +494,7 @@ public final class Bosses {
         encs.put(a, enc);
         // 2026-12-23 입장 연출이 있으면 이름 큰 글자는 연출의 제목 카드로 (같은 이름이 두 번 뜨지 않게)
         if (!BossIntro.enabled(enc)) title(enc, "§6§l" + def.str("name"), "§7" + def.strOr("title", "") + " §8· §fLv." + Js.str(def.num("level")) + " §8· §7권장 " + def.strOr("recommend", "3~4명"));
-        say(enc, "§6[보스] §f" + (by != null ? by.getName().getString() : "누군가") + "님이 §6" + def.str("name") + "§f을(를) 깨웠습니다!");
+        say(enc, "§6[보스] §f" + (by != null ? by.getName().getString() : "누군가") + "님이 §6" + def.str("name") + "§f" + mmorpg.fabric.tree.WorldTree.josa(def.str("name"), "을", "를") + " 깨웠습니다!");
         sound(enc, snd(enc, "summon"), enc.center, 0.8, 1);
         return enc;
     }

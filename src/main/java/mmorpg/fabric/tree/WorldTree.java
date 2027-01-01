@@ -240,7 +240,7 @@ public final class WorldTree {
     }
 
     /** 받침이 있으면 a (이), 없으면 b (가) */
-    static String josa(String word, String a, String b) {
+    public static String josa(String word, String a, String b) {
         int c = word.charAt(word.length() - 1) - 0xac00;
         return c >= 0 && c < 11172 && c % 28 != 0 ? a : b;
     }

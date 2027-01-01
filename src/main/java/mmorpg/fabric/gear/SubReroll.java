@@ -201,6 +201,11 @@ public final class SubReroll {
         form.set(22, Slot.of("textures/items/nether_star", "§6모든 줄 다시 뽑기").lore("§7재료: §e" + matName() + " §f" + n + "/" + cost(true),
                 n >= cost(true) ? "§a누르면 바로 굴립니다" : "§c재료 부족"));
         form.fillEmpty();
+        // 오른쪽 글: 줄 번호 (칸 차례) · 드는 실 — 마우스를 올리지 않아도 보이게
+        StringBuilder text = new StringBuilder("§8금실 §0" + n + "개§r");
+        for (int i = 0; i < subs.size() && i < at.length; i++) text.append("\n§6").append(i + 1).append(" §0").append(plain(subs.get(i))).append("§r");
+        text.append("\n§8한 줄 ").append(cost(false)).append(" · 별 = 모두 ").append(cost(true)).append("§r");
+        form.body(text.toString());
         form.show(sp, sel -> {
             int line = -2;
             if (sel == 22) line = -1;
@@ -225,6 +230,21 @@ public final class SubReroll {
             sp.level().sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.4, sp.getZ(), 14, 0.5, 0.5, 0.5, 0.04);
             compare(sp, e, subs, fresh, back);
         });
+    }
+
+    /** 오른쪽 글에 적는 한 줄 (굴린 정도는 빼고) */
+    private static String plain(ArmorGear.Sub s) {
+        return ArmorGear.statName(s.kind()) + " " + ArmorGear.fmt(s.kind(), s.value());
+    }
+
+    /** 달라진 줄만 (지금 · 새 것) */
+    private static String changed(List<ArmorGear.Sub> subs, List<ArmorGear.Sub> other, String color) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < subs.size(); i++) {
+            if (i < other.size() && other.get(i).equals(subs.get(i))) continue;
+            out.append("\n").append(color).append(plain(subs.get(i))).append("§r");
+        }
+        return out.toString();
     }
 
     static List<String> lines(GearAdmin.Target t, List<ArmorGear.Sub> subs, List<ArmorGear.Sub> other) {
@@ -252,6 +272,7 @@ public final class SubReroll {
         form.set(13, Slot.of(new ItemStack(mat()), "§8닫으면 지금 것 그대로").deco());
         form.set(15, Slot.of(e.item(), "§a새 것").lore(b));
         form.fillEmpty();
+        form.body("§8지금 (왼쪽)§r" + changed(old, fresh, "§0") + "\n§2새 것 (오른쪽)§r" + changed(fresh, old, "§2"));
         form.show(sp, sel -> {
             if (sel != 15) {
                 back.accept("§8지금 부옵션을 그대로 두었습니다.§r");

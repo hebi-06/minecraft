@@ -257,8 +257,15 @@ public final class LokiStage {
         CHOOSING.put(p.getUUID(), Tasks.now());
         mmorpg.fabric.ui.ChestForm form = new mmorpg.fabric.ui.ChestForm("대균열 틈 §8· §7어디로 들어갈까");
         int[] at = open.size() == 2 ? new int[] {11, 15} : new int[] {10, 13, 16};
-        for (int i = 0; i < open.size() && i < at.length; i++) form.set(at[i], hallSlot(p, open.get(i)));
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < open.size() && i < at.length; i++) {
+            String key = open.get(i);
+            form.set(at[i], hallSlot(p, key));
+            text.append(text.isEmpty() ? "" : "\n").append(KEY.equals(key) ? "§5" : "§6").append(hallName(key)).append("§r\n§0").append(BossKit.BOSSES.obj(key).str("name"))
+                    .append(BossCooldowns.leftSec(p, key) > 0 ? " §8보상 받음" : " §2보상 있음").append("§r");
+        }
         form.fillEmpty();
+        form.body(text + "\n§8파티 " + RaidWeekly.minPlayers() + "~" + Parties.max() + "명§r\n§8주 1회 보상§r");
         form.show(p, sel -> {
             CHOOSING.put(p.getUUID(), Tasks.now() - 560); // 2초 동안은 다시 띄우지 않음
             for (int i = 0; i < open.size() && i < at.length; i++) {
