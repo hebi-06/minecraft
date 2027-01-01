@@ -28,6 +28,7 @@ public final class SlashColorsTest {
     }
 
     public static void main(String[] args) {
+        firstAsked();
         table();
         looks();
         styles();
@@ -47,6 +48,19 @@ public final class SlashColorsTest {
 
     private static double min(double[] c) {
         return Math.min(c[0], Math.min(c[1], c[2]));
+    }
+
+    /** 아무 무기 색도 묻지 않은 채 스킨의 색부터 물어도 됨 (맨 먼저 부름 — 스킨의 색을 셈하다가 같은 표에 무기 색을 적어 "Recursive update" 로 평타가 터졌음) */
+    static void firstAsked() {
+        for (String type : Weapons.allTypes()) {
+            for (String g : new String[] {"common", "rare", "noble"}) {
+                try {
+                    check(SlashColors.skin("classic_" + type + "_" + g, null) != null, "classic " + type + " " + g + " asked first");
+                } catch (IllegalStateException e) {
+                    check(false, "classic " + type + " " + g + " asked first: " + e.getMessage());
+                }
+            }
+        }
     }
 
     static void table() {

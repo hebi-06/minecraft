@@ -66,25 +66,30 @@ public final class SlashColors {
      */
     public static Paint skin(String id, double[] color) {
         if (!enabled() || id == null) return null;
-        return PAINTS.computeIfAbsent("skin:" + id, k -> {
-            double[] glow = color;
-            double[] core = null;
-            String[] p = id.split("_");
-            if (p.length == 3 && p[0].equals("classic")) {
-                Paint same = weapon(CFG.obj("classic").strOrNull(p[2]));
-                if (same != null) return Optional.of(new Paint(k, same.glow(), same.core(), same.edge()));
-                Obj look = Rules.get().obj("LOOK").objOrNull(p[1] + "_" + p[2]);
-                Obj style = look == null ? null : Weapons.slashStyle(look.strOrNull("slash"));
-                if (style != null && style.has("glow")) {
-                    glow = rgb(style, "glow");
-                    core = rgb(style, "core");
-                }
+        String key = "skin:" + id;
+        Optional<Paint> p = PAINTS.get(key);
+        if (p == null) PAINTS.put(key, p = Optional.ofNullable(skinPaint(key, id, color))); // computeIfAbsent 안에서는 weapon() 이 같은 표를 고칠 수 없음
+        return p.orElse(null);
+    }
+
+    private static Paint skinPaint(String key, String id, double[] color) {
+        double[] glow = color;
+        double[] core = null;
+        String[] p = id.split("_");
+        if (p.length == 3 && p[0].equals("classic")) {
+            Paint same = weapon(CFG.obj("classic").strOrNull(p[2]));
+            if (same != null) return new Paint(key, same.glow(), same.core(), same.edge());
+            Obj look = Rules.get().obj("LOOK").objOrNull(p[1] + "_" + p[2]);
+            Obj style = look == null ? null : Weapons.slashStyle(look.strOrNull("slash"));
+            if (style != null && style.has("glow")) {
+                glow = rgb(style, "glow");
+                core = rgb(style, "core");
             }
-            if (glow == null) return Optional.empty();
-            double top = Math.max(0.01, Math.max(glow[0], Math.max(glow[1], glow[2])));
-            double[] edge = whiten(new double[] {glow[0] / top, glow[1] / top, glow[2] / top}, 0.25);
-            return Optional.of(new Paint(k, glow, core == null ? whiten(glow, CFG.num("white")) : core, edge));
-        }).orElse(null);
+        }
+        if (glow == null) return null;
+        double top = Math.max(0.01, Math.max(glow[0], Math.max(glow[1], glow[2])));
+        double[] edge = whiten(new double[] {glow[0] / top, glow[1] / top, glow[2] / top}, 0.25);
+        return new Paint(key, glow, core == null ? whiten(glow, CFG.num("white")) : core, edge);
     }
 
     /**
