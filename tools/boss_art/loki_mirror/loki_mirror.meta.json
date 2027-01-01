@@ -3,8 +3,8 @@
  "name": "로키 — 거울 분신",
  "title": "가면 무도회의 가짜 (좌우가 뒤집힌 거울 모습)",
  "scale": 3.2,
- "tw": 128,
- "th": 128,
+ "tw": 512,
+ "th": 256,
  "bounds": {
   "lo": [
    -35.67,
@@ -766,7 +766,5 @@
    "loop": "hold_on_last_frame",
    "from": "canvas"
   }
- },
- "cubes": 86,
- "chunky": true
+ }
 }

@@ -1,0 +1,1 @@
+{"textures":{"0":"rpg:item/vmob/boss_loki_glow","particle":"rpg:item/vmob/boss_loki_glow"},"elements":[{"from":[6.98,8.17,-0.02],"to":[9.02,8.17,16.02],"faces":{"up":{"uv":[11.857143,9.25,11.571429,5.25],"texture":"#0"}},"light_emission":15}]}

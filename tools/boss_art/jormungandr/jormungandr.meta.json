@@ -3,8 +3,8 @@
  "name": "요르문간드",
  "title": "바다를 두른 세계뱀",
  "scale": 1.6,
- "tw": 64,
- "th": 64,
+ "tw": 512,
+ "th": 1024,
  "bounds": {
   "lo": [
    -32.63,
@@ -600,7 +600,5 @@
    "loop": null,
    "from": "new"
   }
- },
- "cubes": 64,
- "chunky": true
+ }
 }

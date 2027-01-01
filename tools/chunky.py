@@ -6,7 +6,7 @@
 내보내기: tools/boss_art/<키>/ 에 geo · animation · png · glow · meta (tools/pc_boss_export.mjs 와 같은 모양) → tools/pc_bosses.py 가 게임 자원으로.
 상태 텍스처 (variants): 같은 상자 · 같은 칸 배치에 그림만 다름 (칠하기 함수의 v — 0 = 기본).
 굵기 (px): 한 칸이 모델 몇 px 인지 (작은 배율의 보스도 칸이 0.2 ~ 0.4블록이 되게). 상자 크기는 px 의 배수가 좋음.
-있는 보스를 다시 그릴 때 (tools/chunky_bosses.py): Boss.load 로 뼈대를 그대로 가져와 상자만 새로 (동작 파일은 건드리지 않음).
+있는 보스를 다시 그릴 때 (열두 보스를 이렇게 그렸다가 사용자가 되돌림 2027-01-02 — 그 그림 도구는 커밋 9c4974d6 의 tools/chunky_bosses.py): Boss.load 로 뼈대를 그대로 가져와 상자만 새로 (동작 파일은 건드리지 않음).
 """
 import json
 import math

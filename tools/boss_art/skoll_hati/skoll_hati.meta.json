@@ -3,8 +3,8 @@
  "name": "스콜과 하티",
  "title": "해와 달을 쫓는 쌍두 늑대",
  "scale": 1.6,
- "tw": 128,
- "th": 32,
+ "tw": 512,
+ "th": 512,
  "bounds": {
   "lo": [
    -37.4,
@@ -570,7 +570,5 @@
    "loop": true,
    "from": "new"
   }
- },
- "cubes": 67,
- "chunky": true
+ }
 }

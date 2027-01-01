@@ -44,7 +44,8 @@ PC = {
     "kraken": {"java": "BossKraken.java", "animate": ["idle", "hurt"],
                # 휘감기 팔 늘이기 (서버가 대상 거리에 맞춤 — 동작 grab 의 rightArm1 크기)
                "props": {"rpg:reach": {"type": "float", "range": [0.5, 2.0], "default": 1.0, "client_sync": True}},
-               "vfold": {f"{side}Arm{n}_{k}": f"{side}Arm{n}_{k - 1}" for side in ("right", "left") for n in (1, 2, 3, 4) for k in (2, 4, 6, 8, 10, 12)}},
+               "vfold": {f"{side}Arm{n}_{k}": f"{side}Arm{n}_{k - 1}" for side in ("right", "left") for n in (1, 2, 3, 4) for k in (2, 4, 6, 8, 10, 12)},
+               "vglow_min": 40},
     # 거대 웜: 굴에 박혀 움직이지 않음 (걷기 없음)
     "great_worm": {"java": "BossWorm.java", "animate": ["idle", "hurt"]},
     # 요르문간드: 해자를 헤엄쳐 돎 (모듈이 옮김). 똬리 꼬리를 곧게 · 머리가 원점 (tools/pc_anims/jormungandr.mjs bones), 늘 slither (rpg:tail · rpg:curve · rpg:sink)
@@ -130,7 +131,7 @@ PROPS = {
     "rpg:prop_kraken_tentacle": {"name": "크라켄의 촉수", "base": "rpg:prop_kraken_tentacle", "scale": 0.6, "box": [3.333, 10.0], "health": 380,
                                  "art": "kraken_tentacle", "animate": ["idle"], "need": ["rise", "idle", "coil", "whip", "sink", "die"],
                                  "render": "controller.render.rpg_boss",
-                                 "vfold": {f"seg{k}": f"seg{k - 1}" for k in (2, 4, 6, 8, 10, 12)}},
+                                 "vfold": {f"seg{k}": f"seg{k - 1}" for k in (2, 4, 6, 8, 10, 12)}, "vglow_min": 40},
     # 2026-12-21 수르트 부위의 핵 (사용자 "패턴하고 연출에서도 모댈 바꾸고"): 예전 애드온 핵 → 새 수르트 재질의 결정 · 쇠 갈비 (tools/pc_anims/surtr.mjs props).
     #   부위마다 텍스처 (렌더 컨트롤러 Array.part — 이름은 예전과 같음): sword = 밑 그림 · fist · crown = 상태 텍스처
     "rpg:prop_surtr_core": {"name": "수르트의 핵", "base": "rpg:prop_surtr_core", "scale": 1.0, "box": [0.2, 0.2], "health": 5000,
