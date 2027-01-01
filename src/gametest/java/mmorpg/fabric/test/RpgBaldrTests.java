@@ -445,4 +445,50 @@ public final class RpgBaldrTests {
         LOG.info("[baldr-test] OK sun hall ({} blocks beyond the circle · grid of {})", far, tile);
         h.succeed();
     }
+
+    /** 무대의 빛: 빛 계산이 사라진 청크 (어두운 기둥) 를 찾아 다시 밝힘 */
+    @GameTest(maxTicks = 400)
+    public void stageLightIsRepaired(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = new BlockPos(43_008 - 3, 200, 41_003); // 청크 경계 (43,008) 에서 서쪽으로 셋째 칸
+        Vec3 c = Vec3.atCenterOf(at);
+        String hold = mmorpg.fabric.boss.Ticking.holdArea(level, c, 20, "t");
+        boolean[] did = new boolean[3];
+        long[] mark = new long[1];
+        h.onEachTick(() -> {
+            if (did[2] || !mmorpg.fabric.boss.Ticking.areaLoaded(level, c, 20)) return;
+            long now = h.getTick();
+            if (!did[0]) {
+                did[0] = true;
+                mark[0] = now;
+                level.setBlock(at, net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState(), 2);
+                return;
+            }
+            if (now == mark[0] + 30) {
+                h.assertTrue(StageLight.dark(level, c, 20, 180, 220).isEmpty() && level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at.east(5)) == 10, "lit "
+                        + level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at.east(5)));
+                // 두 청크의 빛을 지움 (내려간 청크가 빛 계산을 잃은 것처럼)
+                for (BlockPos p : List.of(at, at.east(8))) {
+                    level.getChunkSource().getLightEngine().queueSectionData(net.minecraft.world.level.LightLayer.BLOCK, net.minecraft.core.SectionPos.of(p),
+                            new net.minecraft.world.level.chunk.DataLayer());
+                }
+            }
+            if (now == mark[0] + 70) {
+                int n = StageLight.repair(level, c, 20, 180, 220);
+                h.assertTrue(n > 0 && level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at.east()) < 14, "the lost light is found " + n);
+            }
+            if (now == mark[0] + 110) StageLight.repair(level, c, 20, 180, 220);
+            if (now == mark[0] + 150) {
+                int left = StageLight.dark(level, c, 20, 180, 220).size();
+                int near = level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at.east());
+                int across = level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at.east(5));
+                level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                mmorpg.fabric.boss.Ticking.releaseArea(hold);
+                did[2] = true;
+                h.assertTrue(left == 0 && near == 14 && across == 10, "light is back: " + near + " · " + across + ", " + left + " dark spots left");
+                LOG.info("[baldr-test] OK stage light repaired");
+                h.succeed();
+            }
+        });
+    }
 }

@@ -76,12 +76,14 @@ public final class ArenaBuild {
     static void init() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             buildTick();
+            StageLight.tick();
             // 명령어 (/fill 등) 로 제단이 없어진 경우: 10초마다 불러온 곳의 제단 블록을 확인해 목록에서 뺌
             if (server.getTickCount() % 200 == 0) checkAltarBlocks();
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             JOBS.clear();
             LAST_ERRORS.clear();
+            StageLight.clear();
         });
     }
 
@@ -191,7 +193,7 @@ public final class ArenaBuild {
             }
             if (job.si >= job.stages.size()) {
                 JOBS.remove(a);
-                Ticking.releaseArea(job.area);
+                StageLight.settle(a, job.level, job.area); // 2027-01-01 빛 계산이 끝날 때까지 더 붙잡은 뒤 놓음
                 a.built = true;
                 Arena.saveAltars();
                 LAST_ERRORS.put(a, job.errors);

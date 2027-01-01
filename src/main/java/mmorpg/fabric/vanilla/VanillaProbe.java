@@ -4564,6 +4564,9 @@ final class VanillaProbe {
         for (int t = 20; t < frames; t += 20) Tasks.later(s0 + t, () -> {
             if (!p.isRemoved()) mmorpg.fabric.RpgHealth.healFull(p);
         });
+        log("film raid " + film + " dark spots on arrival " + mmorpg.fabric.boss.StageLight.darkCount(al));
+        Tasks.later(s0 + 400, () -> check("film raid " + film + ": the hall is lit (" + mmorpg.fabric.boss.StageLight.darkCount(al) + " dark spots, "
+                + mmorpg.fabric.boss.StageLight.repaired + " recomputed)", mmorpg.fabric.boss.StageLight.darkCount(al) == 0));
         if (!acts) Tasks.later(s0 + 8, () -> {
             Cutscene.skip(p);
             mmorpg.fabric.boss.BaldrStory.ask(p, al);

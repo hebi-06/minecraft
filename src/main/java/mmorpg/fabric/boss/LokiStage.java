@@ -210,6 +210,7 @@ public final class LokiStage {
         p.resetFallDistance();
         COOL.put(p.getUUID(), Tasks.now());
         travels++;
+        StageLight.arrived(to);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1, at.z, 60, 0.6, 1.0, 0.6, 0.08);
         SkillFx.playFor(p, "block.portal.travel", 1.6, 0.3);
         boolean loki = KEY.equals(to.key);
