@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <ul>
  * <li>2차 직업: 몸통 = 직업 색 (jobs) · 날 끝 = 든 무기의 색 (weapons.edge)
  * <li>2차 전직 전 (직업 없음 · 1차): 몸통 = 든 무기의 색 (weapons.glow) · 날 끝 = 그 색을 희게 (white — 컨셉의 slash 에 core 가 있으면 그것)
- * <li>몸통과 날 끝이 가까운 색이면 날 끝을 희게 ({@link #edgeOn} — 금빛 직업이 황금 칼을 들어도 날이 보이게)
+ * <li>몸통과 날 끝이 가까운 색이면 무기의 본색이나 흰 날로 ({@link #edgeOn} — 금빛 직업이 황금 칼을 들어도 날이 보이게)
  * <li>무기 스킨을 꼈으면 무기 색 = 보이는 스킨의 색 ({@link #skin} — 손에 보이는 무기와 날 끝이 다른 색이 되지 않게)
  * </ul>
  * 색만 정함 — 모양 · 크기는 무기 종류 그대로 ({@link Weapons#slashStyle}). 예전에는 무기 종류마다 한 색 (칼은 누구나 하늘색).
@@ -29,10 +29,10 @@ public final class SlashColors {
      *
      * @param body 몸통 (참격 띠 · 빛줄기 · 마법진 · 땅 충격)
      * @param core 날 끝 (칼날의 밝은 줄 · 빛줄기의 심지)
-     * @param edge 든 무기의 날 끝 색 그대로 — 평타 강화 모습이 몸통 색을 바꿔도 날 끝에 씀 (색이 없는 무기면 null)
+     * @param arm  든 무기의 색 — 평타 강화 모습이 몸통 색을 바꿔도 날 끝에 씀 (색이 없는 무기면 null)
      * @param job  몸통이 2차 직업 색인지
      */
-    public record Tint(double[] body, double[] core, double[] edge, boolean job) {}
+    public record Tint(double[] body, double[] core, Paint arm, boolean job) {}
 
     /**
      * 무기 (컨셉 · 스킨) 하나의 색
@@ -122,13 +122,19 @@ public final class SlashColors {
     }
 
     /**
-     * 몸통 body 위에 그릴 날 끝: edge 그대로, 두 색이 near 보다 가까우면 nearWhite 만큼부터 near 보다 떨어질 때까지 희게 (날이 몸통에 묻히지 않게). 몸통이 흰빛이라 희게 해도
-     * 떨어지지 않으면 (명경지수) 그 가운데 가장 떨어진 색
+     * 몸통 body 위에 그릴 날 끝: 무기의 날 끝 색 edge 그대로. 두 색이 near 보다 가까우면 (날이 몸통에 묻힘) — 무기의 본색 glow 가 몸통과 다른 빛깔 (색상각 hue 도 넘게 ·
+     * 밝기 bright 이상) 이면 그 색 (금빛 소드마스터 + 레바테인 = 붉은 날), 아니면 nearWhite 만큼부터 near 보다 떨어질 때까지 희게 (소드마스터 + 황금 = 흰 날). 몸통이
+     * 흰빛이라 희게 해도 떨어지지 않으면 (명경지수) 그 가운데 가장 떨어진 색
      */
-    public static double[] edgeOn(double[] body, double[] edge) {
+    public static double[] edgeOn(double[] body, Paint arm) {
         double near = CFG.num("near");
-        double[] best = edge;
+        double[] edge = arm.edge();
         double far = distance(body, edge);
+        if (far >= near) return edge;
+        double[] deep = arm.glow();
+        double turn = Math.abs(hue(body) - hue(deep));
+        if (distance(body, deep) >= near && Math.min(turn, 360 - turn) > CFG.num("hue") && Math.max(deep[0], Math.max(deep[1], deep[2])) >= CFG.num("bright")) return deep;
+        double[] best = edge;
         for (double t = CFG.num("nearWhite"); far < near && t < 0.95; t += 0.1) {
             double[] c = whiten(edge, t);
             double d = distance(body, c);
@@ -138,6 +144,15 @@ public final class SlashColors {
             }
         }
         return best;
+    }
+
+    /** 색상각 (0 ~ 360 — 회색은 0) */
+    private static double hue(double[] c) {
+        double max = Math.max(c[0], Math.max(c[1], c[2]));
+        double d = max - Math.min(c[0], Math.min(c[1], c[2]));
+        if (d < 1e-6) return 0;
+        double h = max == c[0] ? (c[1] - c[2]) / d : max == c[1] ? 2 + (c[2] - c[0]) / d : 4 + (c[0] - c[1]) / d;
+        return (h * 60 + 360) % 360;
     }
 
     private static double distance(double[] a, double[] b) {
@@ -159,12 +174,12 @@ public final class SlashColors {
     }
 
     private static Tint make(Paint p, double[] job) {
-        if (job == null) return new Tint(p.glow(), p.core(), p.edge(), false);
-        return p == null ? new Tint(job, whiten(job, CFG.num("white")), null, true) : new Tint(job, edgeOn(job, p.edge()), p.edge(), true);
+        if (job == null) return new Tint(p.glow(), p.core(), p, false);
+        return p == null ? new Tint(job, whiten(job, CFG.num("white")), null, true) : new Tint(job, edgeOn(job, p), p, true);
     }
 
     /**
-     * 무기 w 의 평타 모양 (Weapons.slashStyle — 무기 모양 · 종류) 에 {@link #mix} 의 색을 입힌 것: glow 몸통 · core 날 끝 · edge 무기 색 (있으면),
+     * 무기 w 의 평타 모양 (Weapons.slashStyle — 무기 모양 · 종류) 에 {@link #mix} 의 색을 입힌 것: glow 몸통 · core 날 끝,
      * 2차 직업이면 등급 기운 (aura) 도 직업 색. 색이 없으면 모양 그대로 (모양이 없는 종류 — 활 · 완드 — 는 null)
      */
     public static Obj style(Weapon w, String job) {
@@ -182,10 +197,14 @@ public final class SlashColors {
             for (String b : base.keys()) m.put(b, base.get(b));
             m.put("glow", list(t.body()));
             m.put("core", list(t.core()));
-            if (t.edge() != null) m.put("edge", list(t.edge()));
             if (t.job() && m.containsKey("aura")) m.put("aura", list(t.body()));
             return new Obj(Collections.unmodifiableMap(m), "SLASH_COLOR." + k);
         });
+    }
+
+    /** 몸통 색만 body 로 바꾼 평타의 날 끝 (평타 강화 모습 — 무기 색이 없으면 null) */
+    public static double[] edgeFor(Tint t, double[] body) {
+        return t == null || t.arm() == null ? null : edgeOn(body, t.arm());
     }
 
     /** 색 c 를 흰색 쪽으로 t (0 ~ 1) 만큼 */

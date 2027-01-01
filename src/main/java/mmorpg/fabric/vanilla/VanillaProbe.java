@@ -1840,6 +1840,14 @@ final class VanillaProbe {
             case 174 -> {
                 check("bought and wearing sword skin", mmorpg.fabric.cosmetic.Cosmetics.owns(p, "sakura_sword")
                         && "sakura_sword".equals(VanillaCosmetics.lookOf(p).weaponSkin("sword")));
+                // 2027-01-01 싸우는 동안 남에게 보이는 몸 (뼈 몸) 도 장착한 무기의 스킨을 듦 (디자인은 리소스 팩이 있는 이 환경에서만 — 게임 시험에는 없음)
+                int sel = p.getInventory().getSelectedSlot();
+                p.getInventory().setSelectedSlot(mmorpg.fabric.gear.Equipment.SLOT);
+                ItemStack worn = new ItemStack(BuiltInRegistries.ITEM.getValue(Mmorpg.rpg("sword_bamboo_l20")));
+                String main = VanillaCosmetics.testHandModel(p, worn, true);
+                String off = VanillaCosmetics.testHandModel(p, worn, false);
+                p.getInventory().setSelectedSlot(sel);
+                check("fighting body holds the sword skin: main " + main + " · off " + off, main.endsWith("/sword_skin_sakura") && !off.equals(main));
                 for (String id : List.of("crown", "angel_wings", "star_aura", "title_hero")) {
                     mmorpg.fabric.cosmetic.Cosmetics.give(p, id);
                     mmorpg.fabric.cosmetic.Cosmetics.equip(p, id);

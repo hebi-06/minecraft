@@ -29,11 +29,22 @@ def white(c, t):
     return [x + (1 - x) * t for x in c]
 
 
-def edge_on(body, edge):
-    """core SlashColors.edgeOn: 몸통과 가까운 색이면 떨어질 때까지 날 끝을 희게"""
+def hue(c):
+    import colorsys
+    return colorsys.rgb_to_hsv(*c)[0] * 360
+
+
+def edge_on(body, arm):
+    """core SlashColors.edgeOn: 몸통과 가까운 색이면 무기의 본색 (다른 빛깔일 때) 이나 떨어질 때까지 흰 날"""
     def dist(c):
         return sum((a - b) ** 2 for a, b in zip(body, c)) ** 0.5
 
+    edge, deep = arm["edge"], arm["glow"]
+    if dist(edge) >= SC["near"]:
+        return list(edge)
+    turn = abs(hue(body) - hue(deep))
+    if dist(deep) >= SC["near"] and min(turn, 360 - turn) > SC["hue"] and max(deep) >= SC["bright"]:
+        return list(deep)
     best, t = list(edge), SC["nearWhite"]
     while dist(best) < SC["near"] and t < 0.95:
         c = white(edge, t)
@@ -48,7 +59,7 @@ def tint(concept, job):
     w = SC["weapons"].get(concept)
     j = SC["jobs"].get(job) if job else None
     if j:
-        return j, edge_on(j, w["edge"]) if w else white(j, SC["white"])
+        return j, edge_on(j, w) if w else white(j, SC["white"])
     own = CONCEPTS[concept].get("slash") or {}
     return w["glow"], own.get("core") or white(w["glow"], SC["white"])
 

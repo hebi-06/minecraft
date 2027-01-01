@@ -45,6 +45,10 @@ public final class SlashColorsTest {
         return Math.max(c[0], Math.max(c[1], c[2]));
     }
 
+    private static double min(double[] c) {
+        return Math.min(c[0], Math.min(c[1], c[2]));
+    }
+
     /** 1차 직업 · 2차 직업 모두 (숨긴 직업도 — 다시 켜도 색이 있게) */
     private static List<Jobs.Job> jobs() {
         List<Jobs.Job> out = new ArrayList<>(Jobs.all());
@@ -91,23 +95,27 @@ public final class SlashColorsTest {
                 if (m == null) continue;
                 // 날 끝: 무기 색 그대로, 몸통과 가까우면 희게 — 어느 쪽이든 몸통에서 떨어지고 밝음
                 check(Arrays.equals(m.core(), SlashColors.edge(c)) || dist(m.body(), SlashColors.edge(c)) < 0.34, c + " " + j.id() + " edge = weapon color");
-                check(dist(m.body(), m.core()) >= 0.34 && max(m.core()) > 0.95, c + " " + j.id() + " edge stands out " + dist(m.body(), m.core()));
+                check(dist(m.body(), m.core()) >= 0.34 && max(m.core()) >= 0.9, c + " " + j.id() + " edge stands out " + dist(m.body(), m.core()));
             }
         }
         // 색이 없는 무기 (예전 조합): 직업 색이 있으면 직업 색 · 흰 날, 없으면 정하지 않음 (무기 종류의 색)
         SlashColors.Tint legacy = SlashColors.of(null, "bloodknight");
-        check(legacy != null && legacy.edge() == null && Arrays.equals(legacy.body(), SlashColors.job("bloodknight")) && max(legacy.core()) > 0.9, "legacy weapon + second job");
+        check(legacy != null && legacy.arm() == null && Arrays.equals(legacy.body(), SlashColors.job("bloodknight")) && max(legacy.core()) > 0.9, "legacy weapon + second job");
         check(SlashColors.of(null, null) == null && SlashColors.of(null, "swordsman") == null, "legacy weapon, no second job → type color");
         // 날 끝이 묻히지 않게: 금빛 직업 + 황금 무기
-        double[] e = SlashColors.edgeOn(new double[] {1, 0.76, 0.24}, SlashColors.edge("gold"));
+        double[] gold = SlashColors.job("swordmaster");
+        double[] e = SlashColors.edgeOn(gold, SlashColors.weapon("gold"));
         check(!Arrays.equals(e, SlashColors.edge("gold")) && e[2] > SlashColors.edge("gold")[2], "near color → whiter edge");
-        double[] blue = SlashColors.edge("bluesteel");
-        check(SlashColors.edgeOn(new double[] {1, 0.76, 0.24}, blue) == blue, "far color → edge as it is");
+        check(SlashColors.edgeOn(gold, SlashColors.weapon("bluesteel")) == SlashColors.edge("bluesteel"), "far color → edge as it is");
+        // 금빛 소드마스터 + 레바테인: 주황 날 끝은 금빛에 묻히므로 레바테인의 본색 (붉은 날) — 같은 푸른 빛끼리 (프로스트 레이더 + 물결) 는 희게
+        check(SlashColors.edgeOn(gold, SlashColors.weapon("laevateinn")) == SlashColors.glow("laevateinn"), "near edge, other hue → the weapon's own color");
+        double[] ice = SlashColors.edgeOn(SlashColors.job("frostraider"), SlashColors.weapon("tide"));
+        check(!Arrays.equals(ice, SlashColors.glow("tide")) && min(ice) > min(SlashColors.edge("tide")), "same hue → whiter");
         // 평타 강화 모습 (몸통만 그 색): 어느 모습 · 어느 무기든 날 끝이 몸통과 떨어짐 (흰빛 모습 명경지수는 무기 색 그대로가 가장 멂)
         for (String look : SwingLooks.keys()) {
             double[] body = SwingLooks.of(look).glow();
             for (String c : WeaponConcepts.keys()) {
-                double d = dist(body, SlashColors.edgeOn(body, SlashColors.edge(c)));
+                double d = dist(body, SlashColors.edgeOn(body, SlashColors.weapon(c)));
                 check(d >= (look.equals("swordsman_mirror") ? 0.03 : 0.34), look + " " + c + " edge on the look's body " + d);
             }
         }
@@ -129,8 +137,8 @@ public final class SlashColorsTest {
                     boolean shape = true;
                     for (String key : base.keys()) if (!Set.of("glow", "core", "aura").contains(key)) shape &= Objects.equals(base.get(key), st.get(key));
                     check(shape, w.id() + " " + job + " keeps its shape");
-                    check(st.list("glow").equals(List.of(t.body()[0], t.body()[1], t.body()[2])) && st.list("core").equals(List.of(t.core()[0], t.core()[1], t.core()[2]))
-                            && st.has("edge"), w.id() + " " + job + " colors");
+                    check(st.list("glow").equals(List.of(t.body()[0], t.body()[1], t.body()[2])) && st.list("core").equals(List.of(t.core()[0], t.core()[1], t.core()[2])),
+                            w.id() + " " + job + " colors");
                     check(SlashColors.style(w, job) == st, w.id() + " cached");
                 }
             }

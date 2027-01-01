@@ -185,7 +185,8 @@ public final class Slash {
     static Fx.ShotTint shotTint(ServerPlayer sp, Weapon w) {
         double[][] look = mmorpg.fabric.motion.SwingLook.shotColors(sp, w);
         SlashColors.Tint t = tintOf(sp, w);
-        if (look != null) return new Fx.ShotTint(look[0], t == null || t.edge() == null ? look[1] : SlashColors.edgeOn(look[0], t.edge()), true);
+        double[] edge = look == null ? null : SlashColors.edgeFor(t, look[0]);
+        if (look != null) return new Fx.ShotTint(look[0], edge == null ? look[1] : edge, true);
         return t == null ? null : new Fx.ShotTint(t.body(), t.core(), Fx.rich(w));
     }
 
@@ -324,7 +325,7 @@ public final class Slash {
         if (!SLASH.truthy("enabled")) return;
         Weapon w = RpgCombat.weaponOf(sp.getMainHandItem());
         if (w == null || !Combat.isMeleeWeapon(w)) return;
-        Obj style = mmorpg.fabric.motion.SwingLook.styleFor(sp, w, styleOf(sp, w)); // 0.41.0 평타 강화 모습 (창 찌르기 · 방패 밀치기 색)
+        Obj style = mmorpg.fabric.motion.SwingLook.styleFor(sp, w, styleOf(sp, w), tintOf(sp, w)); // 0.41.0 평타 강화 모습 (창 찌르기 · 방패 밀치기 색)
         if (style == null) return;
         boolean ok = RpgCombat.lackOf(sp, w).isEmpty();
         String motion = m != null ? m.motion() : "";
@@ -494,7 +495,7 @@ public final class Slash {
     public static void hit(ServerPlayer attacker, LivingEntity victim, Weapon w, boolean crit) {
         if (!SLASH.truthy("enabled") || !Combat.isMeleeWeapon(w) || victim.isRemoved()) return;
         if (!(victim.level() instanceof ServerLevel level)) return;
-        Obj style = mmorpg.fabric.motion.SwingLook.styleFor(attacker, w, styleOf(attacker, w)); // 0.41.0 평타 강화 모습 (맞힘 · 치명타 색)
+        Obj style = mmorpg.fabric.motion.SwingLook.styleFor(attacker, w, styleOf(attacker, w), tintOf(attacker, w)); // 0.41.0 평타 강화 모습 (맞힘 · 치명타 색)
         Vec3 head = victim.getEyePosition();
         Vec3 mid = new Vec3(head.x, head.y - 0.45, head.z);
         Vec3 dir = attacker.getViewVector(1F);

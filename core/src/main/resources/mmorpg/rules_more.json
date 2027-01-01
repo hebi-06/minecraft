@@ -2361,11 +2361,13 @@
     "families": ["earthbreaker", "galerush", "crosscut", "shadowstrike", "aurochs", "brutalcleave", "uppercrash", "fissureslam", "fortress", "phantomthrust", "thundercleave", "chainhook", "titanhammer", "shadowblitz", "mortalstrike", "berserker", "lunaexec", "grandcross", "dex", "assassin", "axe", "spellblade", "monk", "gladiator", "terra", "endless", "boomerangaxe", "piercingarrow", "chainarrow", "bladefan", "thundervolley", "crescentglaive", "bouldertoss", "runejavelin", "skyfall", "skybow", "bow", "str", "bladehail", "reaper", "strike"]
   },
   "SLASH_COLOR": {
-    "_comment": "2027-01-01 평타 색 (사용자 \"직업 평타색도 2차 전직으로 각성이나 반전의 컨셉 색에 맞게 수정해줘\" · \"아니면 착용한 무기에 따라 색이 비뀌게\" → 카드 \"섞기\"): 2차 직업 = 몸통 (glow) 은 직업 색 jobs · 날 끝 (core) 은 든 무기의 edge. 2차 전직 전 (직업 없음 · 1차) = 몸통은 든 무기의 glow · 날 끝은 그 색을 white 만큼 희게 (무기 컨셉의 slash 에 core 가 있으면 그것). 몸통과 날 끝이 near 보다 가까운 색이면 날 끝을 nearWhite 만큼부터 떨어질 때까지 희게 (날이 묻히지 않게). 평타 강화 모습 (SWING_LOOK) 동안은 몸통만 그 색. 모양 · 크기는 무기 종류 그대로 (SLASH), 활 · 완드의 빛줄기 (몸통) · 심지 (날 끝) 도 같음 (core SlashColors). 색을 바꾸면 tools/slash_color_sheet.py 로 표 그림을 봄",
+    "_comment": "2027-01-01 평타 색 (사용자 \"직업 평타색도 2차 전직으로 각성이나 반전의 컨셉 색에 맞게 수정해줘\" · \"아니면 착용한 무기에 따라 색이 비뀌게\" → 카드 \"섞기\"): 2차 직업 = 몸통 (glow) 은 직업 색 jobs · 날 끝 (core) 은 든 무기의 edge. 2차 전직 전 (직업 없음 · 1차) = 몸통은 든 무기의 glow · 날 끝은 그 색을 white 만큼 희게 (무기 컨셉의 slash 에 core 가 있으면 그것). 몸통과 날 끝이 near 보다 가까운 색이면 (날이 묻힘) 무기의 glow 가 몸통과 다른 빛깔 (색상각 hue 도 넘게 · 밝기 bright 이상) 일 때 그 색 (소드마스터 + 레바테인 = 붉은 날), 아니면 nearWhite 만큼부터 떨어질 때까지 희게. 평타 강화 모습 (SWING_LOOK) 동안은 몸통만 그 색. 모양 · 크기는 무기 종류 그대로 (SLASH), 활 · 완드의 빛줄기 (몸통) · 심지 (날 끝) 도 같음 (core SlashColors). 색을 바꾸면 tools/slash_color_sheet.py 로 표 그림을 봄",
     "enabled": true,
     "white": 0.72,
     "near": 0.34,
     "nearWhite": 0.6,
+    "hue": 23.5,
+    "bright": 0.9,
     "_classic": "무기 스킨을 꼈으면 무기 색 = 보이는 스킨의 색 (cosmetics.json 의 color). 예전 등급 디자인 스킨 (classic_<종류>_<등급>) 은 등급마다 이 컨셉의 색, 영웅 · 초월은 그 무기의 모양 색 (LOOK → SLASH)",
     "classic": {"common": "iron", "rare": "bluesteel", "noble": "gold"},
     "jobs": {

@@ -282,12 +282,13 @@ public final class Fx {
         Vec3 u = len > 1e-6 ? d.scale(1 / len) : Vec3.ZERO;
         boolean rich = cs.rich();
         for (double s = 0.6; s <= len - 0.1; s += SEG_GAP) {
-            fxBasic(level, from.add(u.scale(s)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) SEG_HALF, rich ? 0.08F : 0.07F, rich ? 0.45F : 0.4F, 0F, 0F, 0F,
-                    1F, argb(cs.glow(), rich ? 0.85 : 0.8)));
+            // 2027-01-01 굵기 0.07 · 0.08 → 0.12 (심지 둘레로 몸통 색이 보이게)
+            fxBasic(level, from.add(u.scale(s)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) SEG_HALF, 0.12F, rich ? 0.45F : 0.4F, 0F, 0F, 0F, 1F,
+                    argb(cs.glow(), rich ? 0.9 : 0.85)));
         }
-        // 심지 (뒤에 보냄 — 위에 그려짐): 활의 빛줄기 그림을 광선 길이로 늘여 가만히 (글자 표시 하나)
-        if (cs.core() != null && len > 1) fxBasic(level, from.add(u.scale(len / 2)), new FxOptions(FxOptions.ARROW_SHOT, -1, u, 0F, (float) (len / 2), 0.055F, 0.35F,
-                0F, 0F, 0F, 1F, argb(cs.core(), 1)));
+        // 심지 (뒤에 보냄 — 위에 그려짐): 같은 선 조각 하나를 광선 길이로 늘임 (글자 표시 하나 — 몸통과 함께 가늘어지며 사라짐)
+        if (cs.core() != null && len > 1) fxBasic(level, from.add(u.scale(len / 2)), new FxOptions(FxOptions.ARROW_TRAIL, -1, u, 0F, (float) (len / 2), 0.045F,
+                rich ? 0.45F : 0.4F, 0F, 0F, 0F, 1F, argb(cs.core(), 1)));
         if (!rich) return;
         // 바닐라 궤적 자리 (0.4칸마다) 에 빛 방울 (보는 쪽을 향함 — 1인칭 앞으로 곧게 뻗어도 보임), 셋에 하나는 심지 색 · 조금씩 위로 떠오름
         Vec3[] b = basis(u);
