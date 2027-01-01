@@ -13,7 +13,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from chunky import Boss, block, edge, grooves, hx, lit, pick, plain, split, stamp  # noqa: E402
+from chunky import Boss, block, edge, grooves, hx, lit, pick, plain, slits, split, stamp  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GOLD = ("#ffdc70", "#eab03e", "#c4842a", "#9a5f22")
@@ -26,6 +26,7 @@ def boss(key, scale, variants=("",), px=3):
         def make():
             K = Boss.load(key, scale, variants, px)
             f(K, K.box)
+            K.settle()
             return K
         BOSSES[key] = make
         return make
@@ -143,7 +144,7 @@ def scarecrow_king(K, B):
     for z in (-60, -24, 15, 36):
         B("scythe", [10.5, 44.5, z], [6, 6, 4.5], gold(61))
     B("scythe", [9.75, 43.75, -93], [7.5, 9, 12], gold(62))
-    scythe_blade(B, "scythe", 13.5, 42, -54, 54, ((0, 24, 21), (22.5, 22.5, 18), (45, 22.5, 15), (67.5, 21, 10.5), (90, 15, 6)), block(STEEL, 63, line=False), "#ffa02c")
+    scythe_blade(B, "scythe", 13.5, 42, -54, 54, ((0, 24, 21), (22.5, 22.5, 18), (45, 22.5, 15), (67.5, 24, 10.5), (90, 21, 7.5)), block(STEEL, 63, line=False), "#ffa02c")
 
 
 # ==================================================================== 전갈 둘 — 등판 세 장 · 큰 집게 · 굵은 꼬리 마디 · 독주머니. 사막 = 주황 등판 + 모래빛 + 연두 독 / 바위 = 현무암 + 용암 이음줄
@@ -270,7 +271,7 @@ DIRT = ("#7d6650", "#695441", "#45362a", "#35291f")
 @boss("great_worm", 1.0, px=5)
 def great_worm(K, B):
     shell = lambda s, **k: block(SHELL, s, **k)                    # noqa: E731
-    flesh = lambda s, **k: block(FLESH, s, glow_line=True, **k)    # noqa: E731
+    flesh = lambda s: slits(FLESH, 4, seed=s)                      # noqa: E731
     dirt = lambda s: block(DIRT, s, line=False)                    # noqa: E731
     horn = lambda s: block(("#5b4632", "#4a3828", "#33261a", "#271c13"), s, flat=True)   # noqa: E731
     B("base", [-42.5, -2.5, -42.5], [85, 5, 85], block(DIRT, 1))
@@ -306,7 +307,7 @@ def great_worm(K, B):
         bx(-17.5, 210, 16, 35, 25, 12.5, shell(42 + (sg > 0) + ax, line=False))
         bx(-12.5, 232.5, 19, 25, 17.5, 11, shell(46))
         bx(-5, 247.5, 21, 10, 15, 8, block(("#fff6df", "#f0e0bd", "#c9b084", "#a88f64"), 47, flat=True))
-        bx(-15, 215, 13, 30, 20, 4, flesh(44, line=False))
+        bx(-15, 215, 13, 30, 20, 4, block(FLESH, 44, line=False))
     petal("front", 2, -1)
     petal("back", 2, 1)
     petal("right", 0, 1)
@@ -381,7 +382,8 @@ def nidhogg(K, B):
     B("body", [-17.5, 37.5, -7.5], [35, 37.5, 27.5], skin(2, 3))
     B("body", [-20, 35, 17.5], [40, 42.5, 25], skin(3, 3))
     B("body", [-27.5, 57.5, -40], [55, 17.5, 25], sc(4, line=False))
-    B("body", [-10, 42.5, -49], [20, 20, 7.5], stamp(dark(5), ".Y.\nYYY\n.Y.", {"Y": (RED, 1)}))
+    B("body", [-12.5, 37.5, -49], [25, 25, 7.5], dark(5))
+    B("body", [-7.5, 42.5, -52.5], [15, 15, 7.5], lit(RED, "#a62c4f"))
     for z, h in ((-37.5, 15), (-12.5, 12.5), (12.5, 12.5)):
         B("body", [-5, 75 if z == -12.5 else 77.5, z], [10, h, 15], dark(6))
     for i, (z0, z1, w) in enumerate(((-62, -38, 32.5), (-82, -60, 29), (-100, -80, 26), (-116, -98, 23))):
@@ -446,7 +448,7 @@ def skoll_hati(K, B):
     su, sg_ = [SUNF, SUNF, SUNF_OFF], [1, 1, 0]
     frost = lambda s, **k: block(FROST, s, **k)                    # noqa: E731
     lines = ("#453a40", "#352c32", "#ff7a1f", "#171216")
-    ash = lambda s, **k: block([lines, lines, ASH], s, glow_line=[True, True, False], **k)   # noqa: E731
+    ash = lambda s, **k: block([lines, lines, ASH], s, glow_line=[True, True, False], rows=True, **k)   # noqa: E731
     ashp = lambda s: block(ASH, s, line=False)                     # noqa: E731
     bone = lambda s: block(BONE, s, flat=True)                     # noqa: E731
 
@@ -755,10 +757,11 @@ def void_knight(K, B):
     B("sword", [14.5, 39, -5], [3, 3, 19], dk(30))
     B("sword", [13.5, 38, 13], [5, 5, 4], gold(31))
     B("sword", [13, 29.5, -9], [6, 22, 5], gold(32))
-    steel = block(("#f2f4ff", "#d5daf0", "#9aa3c8", "#838cb2"), 33, line=False)
+    steel = block(("#f2f4ff", "#dfe3f8", "#9aa3c8", "#838cb2"), 33, line=False)
+    core = lambda q: (lambda c, g, m: (np.where(m[..., None], hx("#f6f0ff"), c), np.where(m, 1.0, g)))(*steel(q), (q.y == q.h // 2 - (q.h > 4)) & (q.face in ("right", "left")))   # noqa: E731
     ge = {"right": "b", "left": "b", "bottom": "lrtb"}
-    for i, (z, L, h) in enumerate(((-30, 22, 11), (-48, 19, 9), (-60, 13, 5))):
-        B("sword", [14.5 - 0.1 * i, 40.5 - h / 2, z], [3 + 0.2 * i, h, L], edge(steel, VGLOW, ge))
+    for i, (z, L, h) in enumerate(((-30, 22, 12), (-48, 19, 10), (-60, 13, 6))):
+        B("sword", [14.5 - 0.1 * i, 40.5 - h / 2, z], [3 + 0.2 * i, h, L], edge(core, VGLOW, ge))
 
 
 # ==================================================================== 로키 — 연미복의 마술사. 반은 흰 가면 · 반은 공허가 드러난 얼굴, 금관 조각과 떠 있는 분홍 결정, 오른팔 = 공허의 갈고리, 왼손의 뱀 지팡이

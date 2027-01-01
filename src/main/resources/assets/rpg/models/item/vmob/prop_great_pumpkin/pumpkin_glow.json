@@ -1,1 +1,1 @@
-{"textures":{"0":"rpg:item/vmob/prop_great_pumpkin_glow","particle":"rpg:item/vmob/prop_great_pumpkin_glow"},"elements":[{"from":[-4.52,-4.5127,-7.02],"to":[20.52,15.5164,-7.02],"faces":{"north":{"uv":[0.0,0.0,10.0,8.0],"texture":"#0"}},"light_emission":15}]}
+{"textures":{"0":"rpg:item/vmob/prop_great_pumpkin_glow","particle":"rpg:item/vmob/prop_great_pumpkin_glow"},"elements":[{"from":[-4.52,-4.5127,-7.02],"to":[20.52,15.5164,-7.02],"faces":{"north":{"uv":[0.0,0.0,10.0,8.0],"texture":"#0","tintindex":0}},"light_emission":15}]}

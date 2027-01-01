@@ -48,6 +48,13 @@ void main() {
     cylindricalVertexDistance = fog_cylindrical_distance(Position);
     #endif
     vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, Normal, Color);
+    // RPG BEGIN glow layer (2027-01-02): faces tinted FD FE FB are the glowing texels of the big block bosses
+    // (tools/vanilla_models.py GLOW_TINT). They keep most of their own colour on every side instead of going dark
+    // on the sides turned away from the two fixed lights, so eyes, lava seams and crystals look lit from any angle.
+    if (ivec3(round(Color.rgb * 255.0)) == ivec3(253, 254, 251)) {
+        vertexColor = vec4(mix(vec3(1.0), vertexColor.rgb, 0.25), Color.a);
+    }
+    // RPG END
     #ifndef OIT_ALPHA_ONLY
     lightMapColor = sample_lightmap(Sampler2, UV2);
     overlayColor = texelFetch(Sampler1, UV1, 0);

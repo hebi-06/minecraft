@@ -355,6 +355,7 @@ def animations(K):
 
 def main():
     K = model()
+    K.settle()
     animations(K)
     if "--preview" in sys.argv:
         d = sys.argv[sys.argv.index("--preview") + 1]

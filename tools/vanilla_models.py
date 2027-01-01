@@ -282,7 +282,7 @@ def glow_cuts(cubes, sheet):
     return out
 
 
-def glow_elements(cubes, cuts, k, c0, sheet, inflate, light):
+def glow_elements(cubes, cuts, k, c0, sheet, inflate, light, flat=False):
     """빛나는 면마다 잘린 만큼의 얇은 판 (면의 가로 · 세로가 가는 쪽은 자바 FaceBakery — tools/weapon_laevateinn.face_points 와 같음)"""
     els = []
     for i, name, rect, (s, t, px) in cuts:
@@ -304,7 +304,7 @@ def glow_elements(cubes, cuts, k, c0, sheet, inflate, light):
         a[axis] = b[axis] = hi[axis] if top else lo[axis]
         assert np.all(a >= EXTENT_MIN - 1e-6) and np.all(b <= EXTENT_MAX + 1e-6), (a, b)
         el = {"from": [round(float(x), 4) for x in a], "to": [round(float(x), 4) for x in b],
-              "faces": {name: {"uv": sheet.uv(*rect, s, t, px), "texture": "#0"}}}
+              "faces": {name: {"uv": sheet.uv(*rect, s, t, px), "texture": "#0", **({"tintindex": 0} if flat else {})}}}
         if rot is not None:
             ax, ang, piv = rot
             el["rotation"] = {"origin": [round(float(x), 4) for x in k * piv + c0], "axis": ax, "angle": ang, "rescale": False}
@@ -320,8 +320,12 @@ def write_json(path, obj):
         fh.write("\n")
 
 
-def item_def(path, model_id):
-    write_json(path, {"model": {"type": "minecraft:model", "model": model_id}})
+# 빛 겹을 어느 쪽에서 봐도 제 색으로 (2027-01-02 큰 덩어리 보스 — description.vanilla_glow_flat): 면에 이 색 (흰색과 거의 같음) 을 물들이면 shaders/core/item.vsh 가 방향 그늘을 약하게 함
+GLOW_TINT = 0xFDFEFB
+
+
+def item_def(path, model_id, flat=False):
+    write_json(path, {"model": {"type": "minecraft:model", "model": model_id, **({"tints": [{"type": "minecraft:constant", "value": GLOW_TINT}]} if flat else {})}})
 
 
 def main():
@@ -364,6 +368,7 @@ def main():
         # 2026-12-26 vanilla_glow_base (pc_bosses vglow_base — 이미르): 다른 텍스처 (균열 셋) 도 기본 텍스처의 빛 겹을 씀 — 아이템 그림 모음 (8192 × 4096) 에
         # 상태마다 빛 텍스처를 넣지 않음 (모드 클라이언트는 상태 빛 텍스처를 그대로 씀)
         glow_base = bool(desc.get("vanilla_glow_base"))
+        flat = bool(desc.get("vanilla_glow_flat"))
         for t in texs:
             if glow_base and t != texs[0]:
                 continue
@@ -438,14 +443,14 @@ def main():
                 for bn, cubes, cuts, k, c0 in glow_jobs:
                     g = f"rpg:item/vmob/{glow_name(first)}"
                     write_json(os.path.join(OUT_MODELS, f"{mp}/{bn}_glow.json"),
-                               {"textures": {"0": g, "particle": g}, "elements": glow_elements(cubes, cuts, k, c0, sheet, GLOW_INFLATE / max(k, 1e-6), 15)})
-                    item_def(os.path.join(OUT_ITEMS, f"{mp}/{bn}_glow.json"), f"rpg:item/vmob/{mp}/{bn}_glow")
+                               {"textures": {"0": g, "particle": g}, "elements": glow_elements(cubes, cuts, k, c0, sheet, GLOW_INFLATE / max(k, 1e-6), 15, flat)})
+                    item_def(os.path.join(OUT_ITEMS, f"{mp}/{bn}_glow.json"), f"rpg:item/vmob/{mp}/{bn}_glow", flat)
                     for t in texs[1:]:
                         ts = tex_slug(t)
                         g = f"rpg:item/vmob/{glow_name(t if t in glow_imgs else first)}"
                         write_json(os.path.join(OUT_MODELS, f"{mp}/{ts}/{bn}_glow.json"),
                                    {"parent": f"rpg:item/vmob/{mp}/{bn}_glow", "textures": {"0": g, "particle": g}})
-                        item_def(os.path.join(OUT_ITEMS, f"{mp}/{ts}/{bn}_glow.json"), f"rpg:item/vmob/{mp}/{ts}/{bn}_glow")
+                        item_def(os.path.join(OUT_ITEMS, f"{mp}/{ts}/{bn}_glow.json"), f"rpg:item/vmob/{mp}/{ts}/{bn}_glow", flat)
         for t in texs:
             used_tex.add(t)
         manifest["models"][gid] = {"path": mp, "textures": [tex_slug(t) for t in texs], "bones": bones_out, **({"fold": fold} if fold else {})}

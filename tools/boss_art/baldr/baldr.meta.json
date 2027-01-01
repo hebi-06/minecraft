@@ -4,6 +4,7 @@
  "tw": 128,
  "th": 256,
  "cubes": 98,
+ "chunky": true,
  "bones": [
   {
    "name": "body",

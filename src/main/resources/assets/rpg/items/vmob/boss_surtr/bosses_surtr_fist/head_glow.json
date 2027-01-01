@@ -1,1 +1,1 @@
-{"model":{"type":"minecraft:model","model":"rpg:item/vmob/boss_surtr/bosses_surtr_fist/head_glow"}}
+{"model":{"type":"minecraft:model","model":"rpg:item/vmob/boss_surtr/bosses_surtr_fist/head_glow","tints":[{"type":"minecraft:constant","value":16645883}]}}

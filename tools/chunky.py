@@ -55,7 +55,7 @@ class Face:
 
 # ------------------------------------------------------------------ 재질
 
-def seams(w, h, seed, den=4.6):
+def seams(w, h, seed, den=4.6, rows=False):
     """굵은 이음줄: 가로줄 (4 ~ 5칸마다) + 띠마다 엇갈린 세로줄 + 꺾인 토막 → (줄 마스크, 판 번호)"""
     m = np.zeros((h, w), bool)
     pid = np.zeros((h, w), int)
@@ -67,7 +67,7 @@ def seams(w, h, seed, den=4.6):
     b = [-1] + ys + [h]
     for i in range(len(b) - 1):
         y0, y1 = b[i] + 1, b[i + 1]
-        k = max(0, round(w / 7.5 + (r(i, 2) - .5) * 0.9) - (0 if w > 7 else 1))
+        k = 0 if rows else max(0, round(w / 7.5 + (r(i, 2) - .5) * 0.9) - (0 if w > 7 else 1))
         xs = sorted({int(round((j + 1) * w / (k + 1) + (r(i, 3 + j) - .5) * 3.2 + (1.4 if i % 2 else -1.4))) for j in range(k)})
         xs = [x for x in xs if 2 <= x <= w - 3]
         for x in xs:
@@ -83,12 +83,13 @@ def seams(w, h, seed, den=4.6):
         if 0 < y < h:
             m[y] = True
             g = int(r(i, 11) * w)
-            m[y, g:g + (2 if w > 8 else 0)] = False
+            m[y, g:g + (2 if w > 8 and not rows else 0)] = False
     return m, pid
 
 
-def block(pal, seed=0, line=True, flat=False, stars=None, glow_line=False, rim=True):
-    """덩어리 재질. pal = (밝은 판, 보통 판, 이음줄, 아랫줄) — 상태 텍스처마다 다르면 [pal0, pal1]. stars = 별 (밝은 한 칸) 색. 칠하기 함수를 돌려줌"""
+def block(pal, seed=0, line=True, flat=False, stars=None, glow_line=False, rim=True, rows=False):
+    """덩어리 재질. pal = (밝은 판, 보통 판, 이음줄, 아랫줄) — 상태 텍스처마다 다르면 [pal0, pal1]. stars = 별 (밝은 한 칸) 색. rows = 가로줄만 (빛나는 이음줄이 F · T 같은 글자로
+    보이지 않게 — 갈비뼈처럼). 칠하기 함수를 돌려줌"""
     def f(q):
         p = pal[q.v] if isinstance(pal, list) else pal
         st = stars[q.v] if isinstance(stars, list) else stars
@@ -98,7 +99,7 @@ def block(pal, seed=0, line=True, flat=False, stars=None, glow_line=False, rim=T
         c, g = np.tile(M, (h, w, 1)), np.zeros((h, w))
         fs = seed * 11 + 1 + FACES.index(q.face)
         if line and w >= 4 and h >= 4 and not flat:
-            m, pid = seams(w, h, fs)
+            m, pid = seams(w, h, fs, rows=rows)
             c = np.where((rnd(pid * 1.0, pid * 0.0, pid * 0.0 + fs, 5) > 0.45)[..., None], L, M)
             c = np.where(m[..., None], K, c)
             if gl:
@@ -126,6 +127,19 @@ def grooves(pal, every=3, seed=0):
         if q.side and q.h >= 3:
             c = np.where((q.y == q.h - 1)[..., None], D, c)
         return c, np.zeros((q.h, q.w))
+    return f
+
+
+def slits(pal, every=4, glow=True, seed=0):
+    """같은 사이의 빛나는 세로 틈 (아가미처럼): pal = (밝은, 보통, 빛나는 틈, 아랫줄)"""
+    def f(q):
+        L, M, K, D = (hx(c) for c in pal)
+        off = (q.w - 1) % every // 2
+        band = np.floor((q.x - off + every) / every)
+        c = np.where((rnd(band, band * 0, band * 0 + seed + FACES.index(q.face), 5) > 0.5)[..., None], L, M)
+        m = ((q.x - off) % every == 0) & (q.x > 0) & (q.x < q.w - 1) & q.side
+        c = np.where(m[..., None], K, c)
+        return c, np.where(m & glow, 1.0, 0.0)
     return f
 
 
@@ -262,6 +276,134 @@ class Boss:
             F["right"], F["left"] = F["left"], F["right"]
             c["faces"] = F
 
+    def flicker(self, eps=0.05, least=3.0):
+        """같은 평면에 같은 쪽을 보는 면이 겹친 곳 (게임에서 깜빡임) 을 찾음 → [(상자 번호 a, 면 a, 상자 번호 b, 면 b, 겹친 넓이 px²)]. 다른 상자 속에 숨은 곳 · 같은 색끼리는 뺌.
+        뼈가 다르면 쉬는 회전이 같은 (없는) 것끼리만 봄"""
+        def turn(c, p, n=False):
+            if not c["r"]:
+                return p
+            ax = next(i for i, v in enumerate(c["r"]) if v)
+            t = math.radians(c["r"][ax])
+            o = np.zeros(3) if n else np.array(c["p"])
+            q, i, j = np.array(p, float) - o, (ax + 1) % 3, (ax + 2) % 3
+            r = q.copy()
+            r[..., i], r[..., j] = q[..., i] * math.cos(t) - q[..., j] * math.sin(t), q[..., i] * math.sin(t) + q[..., j] * math.cos(t)
+            return r + o
+
+        def back(c, p):
+            return turn({**c, "r": [-v for v in c["r"]]}, p) if c["r"] else np.array(p, float)
+
+        def rest(b):
+            out = []
+            while b:
+                if self.B[b]["rot"] and any(self.B[b]["rot"]):
+                    out.append((b, tuple(self.B[b]["rot"])))
+                b = self.B[b]["parent"]
+            return tuple(out)
+        L = []
+        for ci, c in enumerate(self.cubes):
+            o, s = np.array(c["o"]), np.array(c["s"])
+            for f in FACES:
+                ua, va, wa, _, _, sg = PL[f]
+                P = np.tile(o, (4, 1))
+                for k, (a, b) in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
+                    P[k, ua] += a * s[ua]
+                    P[k, va] += b * s[va]
+                if sg > 0:
+                    P[:, wa] += s[wa]
+                n = np.zeros(3)
+                n[wa] = sg
+                n = turn(c, n, True)
+                P = turn(c, P)
+                L.append((ci, f, n, float(n @ P[0]), P))
+        R = [rest(c["bone"]) for c in self.cubes]
+
+        def clip(A, Bp, n):
+            """볼록 다각형 A 를 Bp 로 자름 (같은 평면)"""
+            out = [np.array(p) for p in A]
+            m = Bp.mean(0)
+            for i in range(len(Bp)):
+                a, b = Bp[i], Bp[(i + 1) % len(Bp)]
+                e = np.cross(n, b - a)
+                if (m - a) @ e < 0:
+                    e = -e
+                e /= max(1e-9, np.linalg.norm(e))
+                src, out = out, []
+                for j in range(len(src)):
+                    p, q = src[j], src[(j + 1) % len(src)]
+                    dp, dq = (p - a) @ e, (q - a) @ e
+                    if dp >= 0:
+                        out.append(p)
+                    if (dp >= 0) != (dq >= 0):
+                        out.append(p + (q - p) * dp / (dp - dq))
+                if len(out) < 3:
+                    return None
+            return np.array(out)
+
+        def color(ci, f, p):
+            c = self.cubes[ci]
+            q = back(c, p) - np.array(c["o"]) - np.array(c["s"]) / 2
+            ua, va, _, ud, vd, _ = PL[f]
+            img = c["faces"][f][0][0]
+            h, w = img.shape[:2]
+            u, v = q[ua] * ud / c["s"][ua] + .5, q[va] * vd / c["s"][va] + .5
+            if f in ("top", "bottom"):
+                u, v = 1 - u, 1 - v
+            return img[min(h - 1, max(0, int(v * h))), min(w - 1, max(0, int(u * w)))]
+        bad = []
+        for i in range(len(L)):
+            ci, fi, ni, di, Pi = L[i]
+            for j in range(i + 1, len(L)):
+                cj, fj, nj, dj, Pj = L[j]
+                if ci == cj or abs(di - dj) > eps or ni @ nj < 0.9999 or (self.cubes[ci]["bone"] != self.cubes[cj]["bone"] and R[ci] != R[cj]):
+                    continue
+                C = clip(Pi, Pj, ni)
+                if C is None:
+                    continue
+                area = 0.5 * np.linalg.norm(sum(np.cross(C[k] - C[0], C[k + 1] - C[0]) for k in range(1, len(C) - 1)))
+                if area < least:
+                    continue
+                m = C.mean(0)
+                seen = 0
+                T = [m + (q - m) * t for q in C for t in (0.0, 0.45, 0.9)]
+                for p in T:
+                    x = p + ni * 0.12
+                    hid = False
+                    for ck, c in enumerate(self.cubes):
+                        if ck in (ci, cj) or (c["bone"] != self.cubes[ci]["bone"] and R[ck] != R[ci]):
+                            continue
+                        y = back(c, x) - np.array(c["o"])
+                        if np.all(y > 0) and np.all(y < np.array(c["s"])):
+                            hid = True
+                            break
+                    if not hid and np.abs(color(ci, fi, p) - color(cj, fj, p)).max() > 0.05:
+                        seen += 1
+                if seen * 6 >= len(T):
+                    bad.append((ci, fi, cj, fj, round(float(area), 1)))
+        return bad
+
+    def settle(self, blocks=0.0125):
+        """겹친 면마다 작은 상자 쪽을 0.0125블록 내밀어 깜빡임을 없앰 (그림 · 회전 중심은 그대로 — 눈에는 안 보이는 차이). 돌려줌 = 내민 면 수"""
+        d, n = blocks * 16 / self.scale, 0
+        for _ in range(16):
+            bad = self.flicker(eps=d * 0.6)
+            if not bad:
+                return n
+            done = set()
+            for a, fa, b, fb, _ in bad:
+                va, vb = (float(np.prod(self.cubes[i]["s"])) for i in (a, b))
+                i, f = (a, fa) if va < vb * 0.999 else (b, fb)
+                if (i, f) in done:
+                    continue
+                done.add((i, f))
+                c, (_, _, w, _, _, sg) = self.cubes[i], PL[f]
+                c["s"][w] += d
+                if sg < 0:
+                    c["o"][w] -= d
+                n += 1
+        print(f"!! {self.key}: 겹친 면이 남음 {[(self.cubes[a]['bone'], fa, self.cubes[b]['bone'], fb) for a, fa, b, fb, _ in bad][:6]}")
+        return n
+
     # ---- 동작: bones = {뼈: {"r": 열쇠, "p": 열쇠, "s": 열쇠}} (열쇠 시각은 초). loop = False · True · "hold"
     def anim(self, name, length, bones, loop=False, override=True):
         out = {}
@@ -363,7 +505,7 @@ class Boss:
             col.save(os.path.join(d, f"{n}.png"))
             glow.save(os.path.join(d, f"{n}_glow.png"))
         if not self.kept:
-            json.dump({"id": self.key, "scale": self.scale, "tw": tw, "th": th, "cubes": len(self.cubes), "bones": [{"name": b["name"], "parent": b["parent"], "pivot": b["pivot"],
+            json.dump({"id": self.key, "scale": self.scale, "tw": tw, "th": th, "cubes": len(self.cubes), "chunky": True, "bones": [{"name": b["name"], "parent": b["parent"], "pivot": b["pivot"],
                        "rot": b["rot"]} for b in self.bones], "anims": {k: a.get("animation_length") for k, a in self.anims.items()}},
                       open(meta, "w"), ensure_ascii=False, indent=1)
         print(f"{self.key}: 뼈 {len(self.bones)} 상자 {len(self.cubes)} 판 {tw}x{th} 상태 {self.variants} 동작 {len(self.anims)}")

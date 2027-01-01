@@ -320,8 +320,8 @@ public final class VanillaModels {
                 "rpg:story_hel_phantom", new net.minecraft.util.Brightness(7, 15),
                 "rpg:story_dead_hand", new net.minecraft.util.Brightness(8, 15),
                 // 2026-12-27 로키 (공허 속 마술 무대 — 엔드: 하늘 빛이 없어 조명 블록 곁만 밝음) · 가면 무도회의 거울 분신
-                "rpg:boss_loki", new net.minecraft.util.Brightness(9, 15),
-                "rpg:prop_loki_mirror", new net.minecraft.util.Brightness(9, 15),
+                "rpg:boss_loki", new net.minecraft.util.Brightness(12, 15), // 2027-01-02 큰 덩어리 그림 (납작한 짙은 보라) 이라 9 → 12
+                "rpg:prop_loki_mirror", new net.minecraft.util.Brightness(12, 15),
                 // 2027-01-01 발드르 (빛이 꺼진 전당 — 엔드): 흰 돌판 · 금이 회보라 · 갈색으로 죽어 보여서 (CI 53136669937 영상) 기둥과 같은 밝기로
                 "rpg:boss_baldr", new net.minecraft.util.Brightness(13, 15));
 
