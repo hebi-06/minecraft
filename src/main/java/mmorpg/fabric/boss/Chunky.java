@@ -172,8 +172,13 @@ public final class Chunky {
 
     /** from → to 로 ticks 동안 날아가는 칼날 햇살 (높이 h) */
     public static void blade(ServerLevel l, Vec3 from, Vec3 to, double h, int ticks, boolean night) {
+        blade(l, from, to, h, ticks, night, 1.0);
+    }
+
+    /** k = 크기 배 */
+    public static void blade(ServerLevel l, Vec3 from, Vec3 to, double h, int ticks, boolean night, double k) {
         double yaw = Math.atan2(to.z - from.z, to.x - from.x);
-        LokiActs.Group g = LokiActs.group(l, new Vec3(from.x, from.y + h, from.z), yaw, 1.0, bladeParts(night), ticks + 12);
+        LokiActs.Group g = LokiActs.group(l, new Vec3(from.x, from.y + h, from.z), yaw, k, bladeParts(night), ticks + 12);
         Tasks.later(1, () -> LokiActs.glide(g, new Vec3(to.x, to.y + h, to.z), ticks));
         Tasks.later(ticks + 2, () -> LokiActs.burst(g, 1.6, 1.4, 6));
     }

@@ -26,7 +26,7 @@ import org.joml.Quaternionf;
  * <ul>
  * <li>「헬의 부탁」 (전당에 처음 온 사람 한 번 — {@link #arrived}): 빛이 꺼진 전당을 훑고, 곁에 선 헬이 부탁함 — 공허가 그 아이의 죽음을 먹어 버려 끝나지 못한다</li>
  * <li>「새벽」 (마지막 일격 — {@link #finale}): 체력 1 에서 멈추고 무릎을 꿇음 · 후광이 떨어짐 → 헬이 걸어와 가슴의 가지를 뽑음 → 몸에서 공허가 벗겨져 흰 돌 · 금빛이 돌아옴 →
- *     해 문 너머로 해가 떠오름 → 빛으로 흩어짐 → 처치 (보상)</li>
+ *     해 문의 꺼진 해 앞으로 새 해가 떠올라 고리를 채움 → 빛으로 흩어짐 → 처치 (보상)</li>
  * </ul>
  */
 public final class BaldrStory {
@@ -133,7 +133,7 @@ public final class BaldrStory {
             play(level, "block.anvil.land", f, 0.5, 2);
         });
         // 헬이 걸어옴 (발 앞 8칸까지) → 손을 뻗어 가지를 뽑음 (140)
-        Vec3 from = ahead(f, dir, 24);
+        Vec3 from = ahead(f, dir, 25).add(side.scale(-9));
         Vec3 meet = ahead(f, dir, 11.5);
         m.hel = HelActors.hel(level, false, from, dir.scale(-1), FINALE + 40);
         HelActors.anim(m.hel, "hold_rec");
@@ -171,7 +171,7 @@ public final class BaldrStory {
             play(level, "block.beacon.activate", f, 0.9, 2);
             for (ServerPlayer p : who(enc)) SkillFx.playFor(p, "block.bell.resonate", 1.2, 1);
         });
-        // 해가 떠오름 (해 문 너머 — 네모난 해 셋 겹) · 햇살 줄기
+        // 해가 떠오름 (해 문의 고리 안 — 네모난 해 셋 겹) · 햇살 줄기
         Tasks.later(196, () -> sunrise(m, level, c));
         // 빛으로 흩어짐 (316)
         Tasks.later(316, () -> {
@@ -206,13 +206,14 @@ public final class BaldrStory {
                 // 1 무너지는 발드르 (앞 옆 멀리서 낮게)
                 new Cutscene.Shot(ahead(f, dir, 30).add(side.scale(15)).add(0, 5, 0), ahead(f, dir, 26).add(side.scale(13)).add(0, 6, 0), up(f, 12), up(f, 8), 60),
                 // 2 걸어오는 헬의 등 너머 (거대한 몸이 앞에)
-                new Cutscene.Shot(from.add(dir.scale(7)).add(side.scale(2.6)).add(0, 3.6, 0), meet.add(dir.scale(9)).add(side.scale(2.8)).add(0, 4.0, 0), up(f, 8), up(f, 9), 66),
-                // 3 옆에서: 가지가 뽑힘
-                new Cutscene.Shot(ahead(f, dir, 8).add(side.scale(17)).add(0, 8, 0), ahead(f, dir, 8).add(side.scale(15)).add(0, 8, 0), ahead(f, dir, 7).add(0, 8, 0), ahead(f, dir, 7).add(0, 8, 0), 52),
+                new Cutscene.Shot(from.add(dir.scale(6)).add(side.scale(1.0)).add(0, 3.6, 0), meet.add(dir.scale(9)).add(side.scale(2.8)).add(0, 4.0, 0), up(f, 8), up(f, 9), 66),
+                // 3 두 팔 사이 정면 낮게: 헬의 머리 위로 가지가 뽑힘 (옆에서는 큰 팔이 가림 — CI 53128612641)
+                new Cutscene.Shot(ahead(f, dir, 24).add(side.scale(-5)).add(0, 4.4, 0), ahead(f, dir, 21.5).add(side.scale(-4)).add(0, 5.0, 0), ahead(f, dir, 7).add(0, 7.2, 0),
+                        ahead(f, dir, 7).add(0, 7.6, 0), 52),
                 // 4 공허가 벗겨진 얼굴 (아래에서 올려다봄 · 천천히 물러남)
                 new Cutscene.Shot(head.add(dir.scale(11)).add(side.scale(-6)).add(0, -7, 0), head.add(dir.scale(16)).add(side.scale(-9)).add(0, -8, 0), head.add(0, -1, 0), head.add(0, 1, 0), 60),
-                // 5 떠오르는 해 · 전당 (뒤로 크게 물러남)
-                new Cutscene.Shot(c.add(-6, 7, 34), c.add(-10, 15, 58), c.add(0, 12, -20), c.add(0, 16, -36), FINALE - 238));
+                // 5 해 문에 차오르는 해 (앞으로 떠오르며 — 남쪽 기둥 · 빛 문에 가리지 않게 z 41 까지만)
+                new Cutscene.Shot(c.add(0, 8, 33), c.add(0, 25, 41), c.add(0, 11, -10), c.add(0, 19, -44), FINALE - 238));
         List<Cutscene.Line> lines = List.of(
                 new Cutscene.Line(64, 122, "헬", "이제 됐다. 그 가지는 내가 뽑으마."),
                 new Cutscene.Line(208, 262, "발드르", "…따뜻하군. 잊고 있었다."),
@@ -224,25 +225,31 @@ public final class BaldrStory {
         return m.hel != null && m.hel.alive();
     }
 
-    /** 해 문 너머로 떠오르는 네모난 해 (세 겹) · 전당으로 쏟아지는 햇살 줄기 */
+    /** 해 문 고리의 가운데 높이 (ArenaThemes.sunGate) */
+    static final double GATE_Y = 25.5;
+
+    /** 해 문의 고리 안으로 떠오르는 네모난 해 (세 겹 — 꺼진 해 앞) · 전당으로 쏟아지는 햇살 줄기 */
     static void sunrise(M m, ServerLevel level, Vec3 c) {
-        Vec3 at = c.add(0, 0, -62);
-        int life = FINALE - 196 + 60;
+        Vec3 at = c.add(0, 0, -44.6);
+        int life = FINALE - 196 + 320;
         Quaternionf q = new Quaternionf().rotateZ(0.785F);
-        double[][] size = {{16, 3.0}, {20, 2.4}, {25, 1.6}};
+        // 한 변 · 두께 (고리 안쪽 반지름 16 — 마름모로 세운 한 변 19 는 반지름 13.4)
+        double[][] size = {{12.6, 2.4}, {16, 1.6}, {19, 0.8}};
         for (int i = 0; i < 3; i++) {
-            Display.BlockDisplay d = Chunky.put(level, at, i == 0 ? Chunky.white() : i == 1 ? Chunky.gold() : Chunky.goldRim(), new Vec3(0, -16, 0), size[i][0], size[i][0], size[i][1], q, life, 15);
+            Display.BlockDisplay d = Chunky.put(level, at, i == 0 ? Chunky.white() : i == 1 ? Chunky.gold() : Chunky.goldRim(), new Vec3(0, -15, 0), size[i][0], size[i][0], size[i][1], q, life, 15);
             if (d == null) continue;
             d.setViewRange(6F);
             m.sun.add(d);
-            Chunky.then(d, 1, Chunky.box(new Vec3(0, 24, 0), size[i][0], size[i][0], size[i][1], q), 110);
+            Chunky.then(d, 1, Chunky.box(new Vec3(0, GATE_Y, 0), size[i][0], size[i][0], size[i][1], q), 110);
         }
         for (int i = 0; i < 7; i++) {
             int k = i;
             Tasks.later(24 + i * 8, () -> {
                 double x = (k - 3) * 9.0;
-                Chunky.Beam b = Chunky.beam(level, c.add(x * 0.6, 26, -50), c.add(x, 0.3, 26 - Math.abs(k - 3) * 5), 0.06, false, life - 30 - k * 8);
-                Tasks.later(1, () -> b.aim(c.add(x * 0.6, 26, -50), c.add(x, 0.3, 26 - Math.abs(k - 3) * 5), 1.5, 14));
+                Vec3 a = c.add(x * 0.25, GATE_Y, -43);
+                Vec3 z = c.add(x * 1.25, 0.3, 14 - Math.abs(k - 3) * 6);
+                Chunky.Beam b = Chunky.beam(level, a, a.add(z.subtract(a).scale(0.1)), 0.06, false, life - 30 - k * 8);
+                Tasks.later(1, () -> b.aim(a, z, 1.1, 14));
                 m.rays.add(b);
             });
         }
@@ -259,13 +266,14 @@ public final class BaldrStory {
         LokiActs.Group b = m.branch;
         if (b != null) LokiActs.remove(b);
         m.branch = null;
-        // 해는 조금 더 떠 있다가 사그라짐 (스스로 — life)
         for (Chunky.Beam r : m.rays) r.remove();
         m.rays.clear();
-        for (Display.BlockDisplay d : m.sun) {
-            if (d == null || d.isRemoved()) continue;
-            FxDisplays.move(d, Chunky.box(new Vec3(0, 24, 0), 0.05, 0.05, 0.05, new Quaternionf()), 40);
-        }
+        // 해는 보상을 받는 동안 (10초) 더 떠 있다가 사그라짐
+        List<Display.BlockDisplay> sun = new ArrayList<>(m.sun);
         m.sun.clear();
+        Tasks.later(200, () -> {
+            for (Display.BlockDisplay d : sun) if (d != null && !d.isRemoved()) FxDisplays.move(d, Chunky.box(new Vec3(0, GATE_Y, 0), 0.05, 0.05, 0.05, new Quaternionf()), 40);
+        });
+        Tasks.later(244, () -> sun.forEach(FxDisplays::remove));
     }
 }

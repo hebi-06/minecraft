@@ -2631,7 +2631,7 @@ final class VanillaProbe {
     static final int LOKI_STORY_FRAMES = 2000;
     /** 2027-01-01 발드르 레이드 영상 (BossBaldr.DEMO — 1페이즈 · 협동 넷) · boss:baldr:more (일식 → 한밤 → 새벽 — DEMO_MORE) */
     static final int BALDR_FRAMES = 2500;
-    static final int BALDR_MORE_FRAMES = 2700;
+    static final int BALDR_MORE_FRAMES = 2150;
     /** 이야기 로키 영상: 체력 절반으로 (「멈칫」) · 쓰러뜨림 (「…헬.」) 틱 (부른 뒤) */
     static final int LOKI_HALF_AT = 520;
     static final int LOKI_KILL_AT = 1180;
@@ -2700,6 +2700,10 @@ final class VanillaProbe {
         }
         if (which.equals("tower")) {
             towerFilm(p, step);
+            return;
+        }
+        if (which.startsWith("raid_")) {
+            raidFilm(p, step, which.substring(5), 0);
             return;
         }
         if (!mmorpg.fabric.field.FieldWorld.isField(level)) {
@@ -4344,7 +4348,10 @@ final class VanillaProbe {
         // 2026-12-19 신의 시험: 가장자리 북 받침 (반지름 R − 2) 이 카메라 앞을 가리지 않게 사람을 더 안쪽에 · 카메라를 가깝게
         boolean trial = mmorpg.fabric.boss.Bosses.isTrial(mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key));
         // 2026-12-23 필드 넓히기 뒤: 카메라 (사람 뒤 11칸) 가 결계 벽 (반지름 R) 안에 오게 R × 0.55 → 0.4
-        double dz = trial ? Math.min(7, R * 0.35) : Math.min(14, R * 0.4);
+        // 2027-01-01 filmCam.back: 사람을 이만큼 떨어뜨림 · far: 카메라 거리 (큰 덩어리 보스 — 발밑의 예고까지 한 화면에)
+        mmorpg.core.Obj fcam = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key) == null ? null : mmorpg.fabric.boss.Arena.BOSSES.obj(key).objOrNull("filmCam");
+        double dz0 = trial ? Math.min(7, R * 0.35) : Math.min(14, R * 0.4);
+        double dz = fcam != null ? fcam.numOr("back", dz0) : dz0;
         // 2026-12-19 포르티아: 사람 크기 신은 카메라를 더 가깝고 낮게 (멀면 화면에서 작음)
         // 2026-12-26 아주 큰 보스 (수르트 키 약 33칸): 카메라를 높이 · 조금 멀리 · 몸 가운데를 보게 (CI 51941232250 수르트 영상이 거의 다리만 보였음)
         mmorpg.core.Obj bdef = mmorpg.fabric.boss.Arena.BOSSES.objOrNull(key);
@@ -4354,8 +4361,7 @@ final class VanillaProbe {
         double camLook0 = 4.0 + big * 0.45;
         double camUp0 = trial ? 4.6 : 6.5 + big * 0.65;
         // 2026-12-27 보스별 영상 카메라 덮어쓰기 (BOSSES.키.filmCam {dist · up · look}): 로키 (모델 키 약 28칸 — 상자 22칸보다 큼) 영상이 허리 아래만 보였음 (CI 51975211486)
-        mmorpg.core.Obj fcam = bdef == null ? null : bdef.objOrNull("filmCam");
-        double camDist = fcam != null ? Math.min(camDist0, fcam.numOr("dist", camDist0)) : camDist0;
+        double camDist = fcam == null ? camDist0 : fcam.has("far") ? fcam.num("far") : Math.min(camDist0, fcam.numOr("dist", camDist0));
         double camUp = fcam != null ? fcam.numOr("up", camUp0) : camUp0;
         double camLook = fcam != null ? fcam.numOr("look", camLook0) : camLook0;
         p.getAbilities().flying = false;
@@ -4373,6 +4379,7 @@ final class VanillaProbe {
             say(p, "cam film 150 " + cam);
             mmorpg.fabric.vfx.PBridge.filmCam(p, 150, camDist, camUp, camLook, dz, 0.2);
             mmorpg.fabric.boss.Bosses.filmDemo = true; // 2026-12-19 신의 시험: 패턴 · 페이즈를 차례로 (다른 보스는 쓰지 않음)
+            if (key.equals("baldr")) baldrCams(p, cam);
             mmorpg.fabric.boss.BossIntro.FORCE.add(p.getUUID()); // 2026-12-23 보스 입장 연출도 찍음 (시험 서버는 기본으로 꺼 둠)
             // 2026-12-24 필드 싸움처럼 결계가 닫힘 (결계 벽 — BossFields.Barrier 도 찍음): 필드 제단으로 바꾸고 도전 (신의 시험은 그대로 부름)
             mmorpg.fabric.boss.Bosses.Enc locked = null;
@@ -4411,11 +4418,104 @@ final class VanillaProbe {
                 mmorpg.fabric.boss.Bosses.filmDemo = false;
                 mmorpg.fabric.boss.BossHel.demoMore = false;
                 mmorpg.fabric.boss.BossMore.demo = null;
+                mmorpg.fabric.boss.BossBaldr.demoCam = id -> {};
                 mmorpg.fabric.boss.BossIntro.FORCE.remove(p.getUUID());
                 if (enc != null && mmorpg.fabric.boss.Bosses.encounterAt(al) == enc) mmorpg.fabric.boss.Bosses.endEncounter(enc, "manual");
                 mmorpg.fabric.boss.Arena.removeAltar(al);
                 film(p, step + 1);
             });
+        });
+    }
+
+    /** 2027-01-01 발드르 영상: 「눈먼 형제」 (회드 · 보스 · 사람이 한 줄) 만 옆에서, 나머지는 사람 뒤에서 (cam = 거리 높이 보는높이 앞 따라감) */
+    private static void baldrCams(ServerPlayer p, String cam) {
+        String[] last = {""};
+        mmorpg.fabric.boss.BossBaldr.demoCam = id -> {
+            String c = id.equals("hodr") ? "88 32.0 18.0 8.0 24.0 0.2" : "150 " + cam;
+            if (c.equals(last[0]) || p.isRemoved()) return;
+            last[0] = c;
+            say(p, "cam film " + c);
+            double[] v = java.util.Arrays.stream(c.split(" ")).mapToDouble(Double::parseDouble).toArray();
+            mmorpg.fabric.vfx.PBridge.filmCam(p, v[0], v[1], v[2], v[3], v[4], v[5]);
+        };
+    }
+
+    /** 2027-01-01 레이드 전당 영상의 장 수 (도착 연출 15초 + 등장 + 싸움 + 「새벽」) */
+    static final int RAID_FRAMES = 2420;
+
+    /**
+     * 2027-01-01 주간 레이드를 진짜 자리에서 (scene:raid_baldr — 섬 맵 세계 · films/vanilla_scene_raid_baldr): 엔드의 전당이 다 지어지기를 기다려 틈으로 간 것처럼 도착 →
+     * 「헬의 부탁」 → 싸움 원에서 부름 → BossBaldr.DEMO_RAID 차례 → 「새벽」 (보상까지)
+     */
+    private static void raidFilm(ServerPlayer p, int step, String key, int waited) {
+        if (p.isRemoved()) return;
+        MinecraftServer server = p.level().getServer();
+        if (waited == 0) {
+            run(server, "tick rate 20");
+            mmorpg.fabric.rune.RuneKit.filmReset(p);
+            mmorpg.fabric.ui.Forms.close(p);
+            clearStrays(server);
+        }
+        List<mmorpg.fabric.boss.Arena.Altar> st = mmorpg.fabric.boss.LokiStage.stages(key, true);
+        if (st.isEmpty()) {
+            if (waited < 9000) Tasks.later(40, () -> raidFilm(p, step, key, waited + 40));
+            else {
+                check("film raid " + key + ": hall built", false);
+                film(p, step + 1);
+            }
+            return;
+        }
+        log("film raid " + key + " hall built after " + waited + " ticks");
+        mmorpg.fabric.boss.Arena.Altar al = st.get(0);
+        String name = "vanilla_scene_raid_" + key;
+        int frames = RAID_FRAMES;
+        p.getAbilities().flying = false;
+        p.getAbilities().mayfly = false;
+        p.onUpdateAbilities();
+        mmorpg.fabric.RpgHealth.healFull(p);
+        mmorpg.fabric.boss.BossCooldowns.clear(p, null);
+        p.removeTag("rpg.baldr_ask");
+        check("film raid " + key + ": arrived", mmorpg.fabric.boss.LokiStage.travel(p, al, key) == al);
+        mmorpg.fabric.vfx.PBridge.thirdPerson(p, true);
+        if (!VanillaRig.selfView(p)) VanillaRig.selfView(p, true);
+        Tasks.later(6, () -> {
+            run(server, "tick rate " + JOB_FILM_RATE);
+            say(p, "film " + name + " " + frames);
+            log("film start tick " + Tasks.now() + " " + name);
+        });
+        Tasks.later(9, () -> censusWatch(name, frames));
+        for (int t = 20; t < frames; t += 20) Tasks.later(t, () -> {
+            if (!p.isRemoved()) mmorpg.fabric.RpgHealth.healFull(p);
+        });
+        int f0 = 12 + mmorpg.fabric.boss.BaldrStory.ASK + 20;
+        mmorpg.core.Obj fcam = mmorpg.fabric.boss.Arena.BOSSES.obj(key).obj("filmCam");
+        Tasks.later(f0, () -> {
+            if (p.isRemoved()) return;
+            Vec3 c = mmorpg.fabric.boss.Arena.arenaCenter(al);
+            run(server, String.format(java.util.Locale.ROOT, "execute in %s run tp %s %.2f %d %.2f 180 8", al.dim, NAME, c.x, al.y, c.z + fcam.num("back")));
+        });
+        Tasks.later(f0 + 6, () -> {
+            if (p.isRemoved()) return;
+            String cam = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f %.1f %.2f", fcam.num("far"), fcam.num("up"), fcam.num("look"), fcam.num("back"), 0.2);
+            baldrCams(p, cam);
+            mmorpg.fabric.boss.BossBaldr.demoCam.accept("");
+            mmorpg.fabric.boss.Bosses.filmDemo = true;
+            mmorpg.fabric.boss.BossBaldr.demoList = mmorpg.fabric.boss.BossBaldr.DEMO_RAID;
+            mmorpg.fabric.boss.BossIntro.FORCE.add(p.getUUID());
+            mmorpg.fabric.boss.Bosses.Enc enc = mmorpg.fabric.boss.Bosses.summon(al, p);
+            check("film raid summon " + key, enc != null);
+        });
+        Tasks.later(frames + 20, () -> {
+            mmorpg.fabric.boss.Bosses.filmDemo = false;
+            mmorpg.fabric.boss.BossBaldr.demoList = null;
+            mmorpg.fabric.boss.BossBaldr.demoCam = id -> {};
+            mmorpg.fabric.boss.BossIntro.FORCE.remove(p.getUUID());
+            mmorpg.fabric.boss.Bosses.Enc enc = mmorpg.fabric.boss.Bosses.encounterAt(al);
+            check("film raid " + key + ": dawn reached", mmorpg.fabric.boss.BaldrStory.finales > 0);
+            if (enc != null) mmorpg.fabric.boss.Bosses.endEncounter(enc, "manual");
+            run(server, "tick rate 20");
+            mmorpg.fabric.boss.LokiStage.goBack(p);
+            Tasks.later(40, () -> film(p, step + 1));
         });
     }
 

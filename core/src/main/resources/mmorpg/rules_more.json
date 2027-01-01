@@ -1471,7 +1471,7 @@
       "hp": 2000000,
       "scale": 6.6,
       "box": [1.2, 3.5],
-      "textHeight": 30, "filmCam": {"up": 16, "look": 12},
+      "textHeight": 30, "filmCam": {"up": 13, "look": 9, "far": 17, "back": 21},
       "speed": 0,
       "cooldown": 1,
       "board": true,

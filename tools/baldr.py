@@ -156,6 +156,8 @@ def main():
     ents = vk.load(ent_path)
     beh = loki.behavior(b)
     beh["components"]["minecraft:type_family"] = {"family": ["rpg_boss", KEY, "mob", "void"]}
+    # 머리 (높이 21 ~ 28칸) 안에 이름표 글자가 박혀 보임 (CI 53128612641) — 이름은 보스 막대에 있으므로 늘 보이는 이름표를 끔
+    beh["components"]["minecraft:nameable"] = {"always_show": False, "allow_name_tag_renaming": False}
     ents[EID] = beh
     vk.write_json(ent_path, ents)
     rend_path = os.path.join(MM, "bedrock", "entities.json")

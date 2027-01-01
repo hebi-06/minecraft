@@ -1,8 +1,6 @@
 package mmorpg.fabric.boss;
 
 import static mmorpg.fabric.boss.BossKit.bossHit;
-import static mmorpg.fabric.boss.BossKit.disc;
-import static mmorpg.fabric.boss.BossKit.fanMarks;
 import static mmorpg.fabric.boss.BossKit.fighters;
 import static mmorpg.fabric.boss.BossKit.hdist;
 import static mmorpg.fabric.boss.BossKit.inFan;
@@ -68,10 +66,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BossBaldr implements BossModule {
     public static final String KEY = "baldr";
-    public static final double[] GOLD = {1.0, 0.8, 0.3};
-    public static final double[] LIGHT = {1.0, 0.97, 0.86};
-    public static final double[] VIOLET = {0.62, 0.34, 1.0};
-    public static final double[] PALE = {0.9, 0.82, 1.0};
     static final String ATK = BossLoki.ATK;
     static final double DEG = Math.PI / 180;
     static final double TAU = Math.PI * 2;
@@ -87,6 +81,9 @@ public final class BossBaldr implements BossModule {
     public static String forceNext;
     /** 영상 boss:baldr:more (2 · 3페이즈 차례) */
     public static volatile boolean demoMore;
+    /** 영상 (scene:raid_baldr): 이 차례로 (null 이면 DEMO · DEMO_MORE) · 차례가 바뀔 때마다 부름 (카메라) */
+    public static volatile List<String> demoList;
+    public static volatile java.util.function.Consumer<String> demoCam = id -> {};
 
     @Override
     public String key() {
@@ -125,8 +122,9 @@ public final class BossBaldr implements BossModule {
         public ArrayDeque<String> demo;
         public Vec3 filmHome;
         public Gaze gaze;
-        /** 끌어당김 (삼키는 해): 끝 틱 · 그림 */
+        /** 끌어당김 (삼키는 해): 끝 틱 · 머리 위의 검은 해 */
         public long pullUntil;
+        final List<Display.BlockDisplay> pullArt = new ArrayList<>();
         /** 해바닥의 지난 모양 */
         public int lastMode = -1;
         /** 꺼진 칸 (3페이즈) */
@@ -296,7 +294,7 @@ public final class BossBaldr implements BossModule {
         m.bonus = Math.max(was ? m.bonus : 0, bonus);
         u.cast = null;
         endGaze(m);
-        m.pullUntil = 0;
+        endPull(m);
         if (!m.kneeling) u.api.anim(u, "stagger", null, ATK, "0");
         m.kneeling = true;
         Vec3 f = feetOf(u);
@@ -361,15 +359,18 @@ public final class BossBaldr implements BossModule {
     /** 이어진 칸 덩어리: 가운데 · 동서 길이 · 남북 길이 */
     record Rect(Vec3 at, double lx, double lz) {}
 
-    /** w 번째에 터지는 칸을 네모 덩어리로 묶음 (동서로 늘린 뒤 남북으로) */
+    /** w 번째에 터지는 칸을 네모 덩어리로 묶음 */
     static List<Rect> rects(Bosses.Unit u, int mode, int w) {
-        Set<Long> left = new java.util.LinkedHashSet<>();
         List<int[]> all = new ArrayList<>();
-        for (int[] c : cells(u)) {
-            if (!burns(mode, w, c[0], c[1])) continue;
-            left.add(key(c[0], c[1]));
-            all.add(c);
-        }
+        for (int[] c : cells(u)) if (burns(mode, w, c[0], c[1])) all.add(c);
+        return rects(u, all);
+    }
+
+    /** 칸들을 이어진 네모 덩어리로 묶음 (동서로 늘린 뒤 남북으로) */
+    static List<Rect> rects(Bosses.Unit u, List<int[]> cells) {
+        Set<Long> left = new java.util.LinkedHashSet<>();
+        List<int[]> all = new ArrayList<>(cells);
+        for (int[] c : all) left.add(key(c[0], c[1]));
         all.sort(java.util.Comparator.<int[]>comparingInt(c -> c[1]).thenComparingInt(c -> c[0]));
         double T = tile(u);
         List<Rect> out = new ArrayList<>();
@@ -421,10 +422,7 @@ public final class BossBaldr implements BossModule {
                 play(x.dim, snd(x, "tile"), x.center, 0.6 + ww * 0.15, 2);
             }));
             steps.add(step(boom, (x, n) -> {
-                for (Rect r : rects(x, mode, ww)) {
-                    if (mode == 0) Chunky.slab(x.dim, r.at(), EAST, r.lx() - 0.4, r.lz() - 0.4, 3.6, night(x));
-                    else Chunky.pillar(x.dim, r.at(), EAST, r.lx() - 0.4, r.lz() - 0.4, 3.6, night(x));
-                }
+                for (int[] c : cells(x)) if (burns(mode, ww, c[0], c[1])) Chunky.pillar(x.dim, cell(x, c[0], c[1]), EAST, tile(x) - 0.4, tile(x) - 0.4, 3.6, night(x));
                 for (ServerPlayer p : targets(x)) {
                     int[] c = cellOf(x, p.position());
                     if (!burns(mode, ww, c[0], c[1])) continue;
@@ -523,26 +521,36 @@ public final class BossBaldr implements BossModule {
         double cone = d.num("cone");
         int hit = (int) d.num("hit");
         mem(u).body.want = angOf(dir);
-        fanMarks(u.dim, me, dir, R, cone, hit, VIOLET, 2);
+        // 앞 반원에 드는 바닥 칸이 통째로 물듦 (칸 위에 서 있으면 맞음) · 왼쪽에서 오른쪽으로 차례로 솟음
+        List<int[]> area = new ArrayList<>();
+        for (int[] c : cells(u)) if (inFan(cell(u, c[0], c[1]), me, dir, R, cone, 1.2)) area.add(c);
+        area.sort(java.util.Comparator.comparingDouble(c -> -side(me, dir, cell(u, c[0], c[1]))));
+        Set<Long> on = new HashSet<>();
+        for (int[] c : area) on.add(key(c[0], c[1]));
+        for (Rect r : rects(u, area)) Chunky.square(u.dim, r.at(), EAST, r.lx(), r.lz(), hit, true);
         u.api.anim(u, "sweep", null, ATK, "0");
         sound(u, snd(u, "void"), up(me, 10), 1.4, 1.2);
         u.api.cast(u, "sweep", (int) d.num("length"), step(hit, (x, n) -> {
             Vec3 side = rightOf(dir);
             for (ServerPlayer p : targets(x)) {
-                if (!inFan(p.position(), me, dir, R, cone, 0.5)) continue;
+                int[] pc = cellOf(x, p.position());
+                if (!on.contains(key(pc[0], pc[1]))) continue;
                 double[] kk = knockIn(x, p, side.x * 1.0 + dir.x * 0.3, side.z * 1.0 + dir.z * 0.3);
                 bossHit(x, p, d.num("damage"), Opt.of("directional", true, "knock", knock(kk[0], kk[1], 0.4)));
             }
-            // 손톱 자리: 왼쪽에서 오른쪽으로 차례로 솟는 보라 덩어리
-            for (int i = 0; i <= 8; i++) {
-                double a = angOf(dir) - cone * DEG / 2 + cone * DEG * i / 8;
-                Vec3 q = ahead(me, dirOf(a), R * 0.78);
-                Tasks.later(1 + i / 2, () -> Chunky.pillar(x.dim, q, dirOf(a), 2.2, 4.6, 3.4, true));
+            for (int i = 0; i < area.size(); i++) {
+                int[] c = area.get(i);
+                Tasks.later(1 + i * 6 / Math.max(1, area.size()), () -> Chunky.pillar(x.dim, cell(x, c[0], c[1]), EAST, tile(x) - 0.4, tile(x) - 0.4, 4.4, true));
             }
             sound(x, snd(x, "hit"), ahead(me, dir, R * 0.6), 0.9, 1.4);
             play(x.dim, "entity.player.attack.sweep", ahead(me, dir, R * 0.6), 0.5, 2);
         }));
         return true;
+    }
+
+    /** 몸의 왼쪽 (+) · 오른쪽 (−) 으로 얼마나 벗어났는지 */
+    static double side(Vec3 me, Vec3 dir, Vec3 p) {
+        return (p.x - me.x) * dir.z - (p.z - me.z) * dir.x;
     }
 
     // ------------------------------------------------------------ 칼날 햇살
@@ -575,7 +583,12 @@ public final class BossBaldr implements BossModule {
             steps.add(step(boom, (x, n) -> {
                 for (int k = 0; k < count; k++) {
                     Vec3 dd = dirOf(off + k * TAU / count);
-                    Chunky.blade(x.dim, ahead(me, dd, 5), ahead(me, dd, R), 1.6, fly, nt);
+                    Chunky.blade(x.dim, ahead(me, dd, 5), ahead(me, dd, R), 2.2, fly, nt, 1.7);
+                    // 칼날이 지나간 자리마다 솟음
+                    for (int i = 0; i < 4; i++) {
+                        Vec3 q = ahead(me, dd, 10 + i * 7);
+                        Tasks.later(2 + i * 2, () -> Chunky.slab(x.dim, q, dd, 4.6, w * 0.85, 4.4, nt));
+                    }
                 }
                 sound(x, snd(x, "ray"), me, 0.6, 2);
                 play(x.dim, snd(x, "break"), me, 0.6, 1);
@@ -727,41 +740,60 @@ public final class BossBaldr implements BossModule {
         Vec3 f = feetOf(u);
         double R = d.num("radius");
         int hit = (int) d.num("hit");
-        disc(u.dim, f, R, hit, VIOLET);
-        BossMore.boldRing(u.dim, f, R, hit, VIOLET, 1.0);
+        Vec3 face = faceOf(u);
+        Chunky.square(u.dim, f, face, R * 2, R * 2, hit, true);
         // 머리 위의 검은 해 (네모) — 커지다가 내려침과 함께 떨어져 터짐
         Vec3 top = up(f, 33);
-        Display.BlockDisplay sun = Chunky.put(u.dim, top, Chunky.dark(), Vec3.ZERO, 1, 1, 1, new org.joml.Quaternionf(), hit + 10, 15);
-        Display.BlockDisplay rim = Chunky.put(u.dim, top, Chunky.nightRim(), Vec3.ZERO, 0.6, 1.2, 1.2, new org.joml.Quaternionf(), hit + 10, 15);
+        Display.BlockDisplay sun = Chunky.put(u.dim, top, Chunky.dark(), Vec3.ZERO, 1, 1, 1, new org.joml.Quaternionf(), hit + 6, 15);
+        Display.BlockDisplay rim = Chunky.put(u.dim, top, Chunky.nightRim(), Vec3.ZERO, 0.6, 1.2, 1.2, new org.joml.Quaternionf(), hit + 6, 15);
         org.joml.Quaternionf q = new org.joml.Quaternionf().rotateY(0.785F).rotateX(0.6F);
-        Chunky.then(sun, 4, Chunky.box(Vec3.ZERO, 8.6, 8.6, 8.6, q), 50);
-        Chunky.then(rim, 4, Chunky.box(Vec3.ZERO, 7.4, 9.8, 9.8, q), 50);
-        Chunky.then(sun, hit - 5, Chunky.box(new Vec3(0, -32, 0), 9, 2, 9, q), 5);
-        Chunky.then(rim, hit - 5, Chunky.box(new Vec3(0, -32, 0), 10, 1.4, 10, q), 5);
+        org.joml.Quaternionf flat = Chunky.yaw(face);
+        Chunky.then(sun, 4, Chunky.box(Vec3.ZERO, 9.6, 9.6, 9.6, q), 50);
+        Chunky.then(rim, 4, Chunky.box(Vec3.ZERO, 8.2, 11, 11, q), 50);
+        Chunky.then(sun, hit - 5, Chunky.box(new Vec3(0, -32, 0), 12, 3, 12, flat), 5);
+        Chunky.then(rim, hit - 5, Chunky.box(new Vec3(0, -32.4, 0), 14, 2.2, 14, flat), 5);
+        m.pullArt.add(sun);
+        m.pullArt.add(rim);
         m.pullUntil = now + (long) d.num("to");
         u.api.anim(u, "pull", null, ATK, "0");
         sound(u, "entity.warden.sonic_charge", top, 0.5, 2);
         u.api.cast(u, "pull", (int) d.num("length"), step(hit, (x, n) -> {
             mem(x).pullUntil = 0;
+            mem(x).pullArt.clear();
             for (ServerPlayer p : targets(x)) {
-                if (hdist(p.position(), f) > R + 0.3) continue;
+                if (!Chunky.inSquare(p.position(), f, face, R * 2, R * 2, 0.3)) continue;
                 Vec3 away = dirTo(f, p.position());
                 double[] kk = knockIn(x, p, away.x * 1.3, away.z * 1.3);
                 bossHit(x, p, d.num("damage"), Opt.of("noSource", true, "knock", knock(kk[0], kk[1], 0.6)));
             }
             Chunky.wave(x.dim, up(f, 0.1), 3, R, 8, true);
             Chunky.debris(x.dim, f, 26, 12, Chunky.dark(), Chunky.night(), Chunky.nightRim());
-            for (int i = 0; i < 8; i++) Chunky.pillar(x.dim, ahead(f, dirOf(TAU * i / 8), R * 0.7), dirOf(TAU * i / 8), 4, 4, 7, true);
+            double a0 = angOf(face);
+            for (int i = 0; i < 8; i++) {
+                // 네모의 네 귀퉁이 · 네 변
+                double k = i % 2 == 0 ? 0.72 : 0.72 * Math.sqrt(2);
+                Chunky.pillar(x.dim, ahead(f, dirOf(a0 + TAU * i / 8), R * k), face, 6, 6, i % 2 == 0 ? 8 : 6, true);
+            }
             sound(x, snd(x, "hit"), f, 0.5, 2);
             play(x.dim, "entity.warden.sonic_boom", f, 0.6, 1.4);
         }));
         return true;
     }
 
+    static void endPull(M m) {
+        m.pullUntil = 0;
+        for (Display.BlockDisplay d : m.pullArt) FxDisplays.remove(d);
+        m.pullArt.clear();
+    }
+
     static void pullTick(Bosses.Unit u, long now) {
         M m = mem(u);
         Obj d = u.def.obj("pull");
-        if (m.pullUntil <= now || u.cast == null || !"pull".equals(u.cast.id)) return;
+        if (u.cast == null || !"pull".equals(u.cast.id)) {
+            endPull(m); // 끊겼음 (빈틈 · 페이즈) — 머리 위의 검은 해를 거둠
+            return;
+        }
+        if (m.pullUntil <= now) return;
         long from = m.pullUntil - (long) (d.num("to") - d.num("from"));
         if (now < from) return;
         Vec3 f = feetOf(u);
@@ -957,7 +989,7 @@ public final class BossBaldr implements BossModule {
         M m = mem(u);
         if (m == null) return;
         endGaze(m);
-        m.pullUntil = 0;
+        endPull(m);
         for (Dark k : m.dark) for (Display.BlockDisplay d : k.art()) FxDisplays.remove(d);
         m.dark.clear();
         m.darkNext = NEVER;
@@ -1025,6 +1057,9 @@ public final class BossBaldr implements BossModule {
     public static final List<String> DEMO = List.of("slam", "tiles", "oath", "sweep", "rays", "mirror", "gaze", "noon", "slam", "ship");
     public static final List<String> DEMO_MORE = List.of("awaken", "hands", "hodr", "pull", "rings", "tiles", "nightfall", "slam", "rays", "finale");
 
+    /** 영상 scene:raid_baldr (엔드의 전당에서 처음부터 끝까지) */
+    public static final List<String> DEMO_RAID = List.of("slam", "tiles", "rays", "oath", "ship", "awaken", "sweep", "pull", "nightfall", "slam", "finale");
+
     static boolean demoPick(Bosses.Unit u, M m, long now, List<ServerPlayer> list) {
         if (now < m.nextAttack || u.cast != null || BaldrActs.coopActive(u)) return false;
         if (m.filmHome == null) {
@@ -1041,6 +1076,7 @@ public final class BossBaldr implements BossModule {
         boolean ok = forced(u, id, now, list);
         mmorpg.fabric.Mmorpg.LOG.info("[vanilla-probe] baldr demo {} {} tick {}", id, ok, now);
         if (ok) BaldrActs.demo(u, id);
+        if (ok) demoCam.accept(id);
         m.nextAttack = (u.cast != null ? u.cast.until : now) + 34;
         return ok;
     }
@@ -1132,7 +1168,7 @@ public final class BossBaldr implements BossModule {
         bodyTick(enc);
         BaldrActs.start(enc, m, now);
         if (Bosses.filmDemo) {
-            m.demo = new ArrayDeque<>(demoMore ? DEMO_MORE : DEMO);
+            m.demo = new ArrayDeque<>(demoList != null ? demoList : demoMore ? DEMO_MORE : DEMO);
             if (demoMore && ok(enc.boss)) enc.boss.setHealth(enc.boss.getMaxHealth() * 0.6F);
         }
         // 등장: 바닥에서 솟아 웅크린 채 후광이 모이고 눈이 켜짐 (무적)
@@ -1180,8 +1216,9 @@ public final class BossBaldr implements BossModule {
         if (now % 6 == 0) {
             u.dim.sendParticles(m.phase >= 2 ? ParticleTypes.REVERSE_PORTAL : ParticleTypes.END_ROD, f.x, f.y + 14, f.z, m.phase >= 2 ? 6 : 2, 4, 6, 4, 0.01);
         }
-        if (now < m.shieldUntil && now % 10 == 0) BossMore.boldRing(u.dim, f, 6, 12, GOLD, 1.0);
-        if (m.kneeling && now % 10 == 0) BossMore.boldRing(u.dim, f, 7, 12, LIGHT, 1.0);
+        // 네모 테: 방패 = 몸에 붙은 금 테 · 빈틈 = 바깥으로 퍼지는 테
+        if (now < m.shieldUntil && now % 12 == 0) Chunky.wave(u.dim, up(f, 0.1), 5.5, 6, 10, false);
+        if (m.kneeling && now % 16 == 0) Chunky.wave(u.dim, up(f, 0.1), 6.5, 10, 12, false);
     }
 
     @Override
