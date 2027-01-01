@@ -380,19 +380,32 @@ class Boss:
                         seen += 1
                 if seen * 6 >= len(T):
                     bad.append((ci, fi, cj, fj, round(float(area), 1)))
+        # 경첩: 동작은 거의 앞뒤 (x 축) 로 꺾으므로, 이어진 두 뼈에서 같은 x 에 있는 옆면은 꺾여도 늘 같은 평면 (턱과 머리의 이빨 · 팔꿈치 · 무릎) — 꺾이면 닿을 만큼 가까우면 겹친 것으로
+        for i in range(len(L)):
+            ci, fi, ni, di, Pi = L[i]
+            if abs(ni[0]) < 0.9999:
+                continue
+            for j in range(i + 1, len(L)):
+                cj, fj, nj, dj, Pj = L[j]
+                a, b = self.cubes[ci]["bone"], self.cubes[cj]["bone"]
+                if a == b or ni[0] * nj[0] < 0 or abs(di - dj) > eps or R[ci] != R[cj] or not (self.B[a]["parent"] == b or self.B[b]["parent"] == a or self.B[a]["parent"] == self.B[b]["parent"]):
+                    continue
+                ma, mb = Pi.mean(0)[1:], Pj.mean(0)[1:]
+                if np.linalg.norm(ma - mb) < (np.linalg.norm(Pi[0] - Pi[2]) + np.linalg.norm(Pj[0] - Pj[2])) / 2 * 0.9:
+                    bad.append((ci, fi, cj, fj, 0.0))
         return bad
 
     def settle(self, blocks=0.0125):
         """겹친 면마다 작은 상자 쪽을 0.0125블록 내밀어 깜빡임을 없앰 (그림 · 회전 중심은 그대로 — 눈에는 안 보이는 차이). 돌려줌 = 내민 면 수"""
         d, n = blocks * 16 / self.scale, 0
+        vol = [float(np.prod(c["s"])) for c in self.cubes]   # 처음 크기로 (내밀면서 순서가 뒤집히지 않게)
         for _ in range(16):
             bad = self.flicker(eps=d * 0.6)
             if not bad:
                 return n
             done = set()
             for a, fa, b, fb, _ in bad:
-                va, vb = (float(np.prod(self.cubes[i]["s"])) for i in (a, b))
-                i, f = (a, fa) if va < vb * 0.999 else (b, fb)
+                i, f = (a, fa) if vol[a] < vol[b] * 0.999 else (b, fb)
                 if (i, f) in done:
                     continue
                 done.add((i, f))
