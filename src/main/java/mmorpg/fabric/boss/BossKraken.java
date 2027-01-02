@@ -1217,7 +1217,7 @@ public final class BossKraken implements BossModule {
             return;
         }
         if (g.held == null || g.released) return;
-        if (g.held.isRemoved() || !g.held.isAlive()) {
+        if (!BossKit.standing(g.held)) {
             g.held = null;
             return;
         }

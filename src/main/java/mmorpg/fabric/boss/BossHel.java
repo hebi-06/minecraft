@@ -962,7 +962,7 @@ public final class BossHel implements BossModule {
                 Vec3 h = handOf(x);
                 Vec3 to = new Vec3(apex.x + Math.cos(mem(x).body.yaw) * 1.4, apex.y, apex.z + Math.sin(mem(x).body.yaw) * 1.4);
                 for (ServerPlayer p : caught) {
-                    if (p.isRemoved() || !p.isAlive()) continue;
+                    if (!BossKit.standing(p)) continue;
                     double dx = to.x - p.getX();
                     double dz = to.z - p.getZ();
                     double L = Math.hypot(dx, dz);

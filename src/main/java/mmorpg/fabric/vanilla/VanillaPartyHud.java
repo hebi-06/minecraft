@@ -72,7 +72,7 @@ public final class VanillaPartyHud {
             if (out.size() >= 3) break;
             ServerPlayer p = s.getPlayerList().getPlayer(id);
             boolean off = p == null || p.isRemoved() || party.offline(id);
-            boolean dead = !off && (p.isDeadOrDying() || !p.isAlive());
+            boolean dead = !off && (p.isDeadOrDying() || !p.isAlive() || mmorpg.fabric.boss.BossGraves.isDown(p)); // 2027-01-02 보스전에서 쓰러져 관전 중
             float max = off ? 1 : Math.max(1F, p.getMaxHealth());
             double ratio = off || dead ? 0 : Math.max(0, Math.min(1, p.getHealth() / max));
             double shield = off || dead ? 0 : Math.max(0, Math.min(1, RpgHealth.shieldOf(p) / max));

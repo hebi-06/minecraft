@@ -24,6 +24,7 @@ public abstract class ServerGamePacketListenerMixin {
     @Inject(method = "handlePunch", at = @At("TAIL"))
     private void mmorpg$punch(ServerboundPunchPacket packet, CallbackInfo ci) {
         // 2026-11-18 축복의 길: Shift + 좌클릭 스킬 키 (SkillKeys) · 활 · 완드는 좌클릭으로 쏨 (우클릭은 스킬 키) — 아니면 근접 평타 참격
+        if (mmorpg.fabric.boss.BossGraves.click(this.player)) return; // 2027-01-02 보스전에서 쓰러져 관전 중: 좌클릭 = 동료 시점
         if (mmorpg.fabric.job.SkillKeys.onPunch(this.player)) return;
         if (mmorpg.fabric.RpgCombat.punchRanged(this.player)) return;
         Slash.onPunch(this.player);
@@ -33,10 +34,30 @@ public abstract class ServerGamePacketListenerMixin {
     private void mmorpg$attackGate(ServerboundAttackPacket packet, CallbackInfo ci) {
         ServerPlayer p = this.player;
         if (p == null || Thread.currentThread() != p.level().getServer().getRunningThread()) return;
+        if (mmorpg.fabric.boss.BossGraves.click(p)) {
+            ci.cancel();
+            return;
+        }
         if (mmorpg.fabric.job.SkillKeys.onAttack(p)) { // 웅크린 채 몹을 누름 = Shift + 좌클릭 스킬 (평타 대신)
             ci.cancel();
             return;
         }
         if (!Slash.admit(p, true)) ci.cancel();
+    }
+
+    /** 2027-01-02 보스전에서 쓰러져 관전 중 (boss.BossGraves): 엔티티를 누름 = 동료 시점 (아무 엔티티의 눈으로 들어가지 않게) */
+    @Inject(method = "handleSpectatorAction", at = @At("HEAD"), cancellable = true)
+    private void mmorpg$spectate(net.minecraft.network.protocol.game.ServerboundSpectatorActionPacket packet, CallbackInfo ci) {
+        ServerPlayer p = this.player;
+        if (p == null || Thread.currentThread() != p.level().getServer().getRunningThread()) return;
+        if (mmorpg.fabric.boss.BossGraves.click(p)) ci.cancel();
+    }
+
+    /** 2027-01-02 같은 것 — 관전 창의 "플레이어에게 순간이동" 을 막음 (싸움터를 떠나 아무에게나 가지 않게) */
+    @Inject(method = "handleTeleportToEntityPacket", at = @At("HEAD"), cancellable = true)
+    private void mmorpg$spectatorTeleport(net.minecraft.network.protocol.game.ServerboundTeleportToEntityPacket packet, CallbackInfo ci) {
+        ServerPlayer p = this.player;
+        if (p == null || Thread.currentThread() != p.level().getServer().getRunningThread()) return;
+        if (mmorpg.fabric.boss.BossGraves.isDown(p)) ci.cancel();
     }
 }

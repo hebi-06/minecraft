@@ -253,6 +253,7 @@ public final class SkillKeys {
      */
     static boolean busy(ServerPlayer sp) {
         return sp != null && (mmorpg.fabric.vanilla.Cutscene.watching(sp) || mmorpg.fabric.quest.BookScene.active(sp) || mmorpg.fabric.quest.CharSelectScene.active(sp)
+                || mmorpg.fabric.boss.BossGraves.isDown(sp) // 2027-01-02 보스전에서 쓰러져 관전 중
                 || mmorpg.fabric.leisure.Fishing.reeling(sp)); // 2026-12-27 낚시 손맛 (Shift 를 누르고 떼는 게임 — Shift 두 번 · 스킬로 세지 않음)
     }
 

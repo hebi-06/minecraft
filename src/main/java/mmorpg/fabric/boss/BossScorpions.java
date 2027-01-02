@@ -983,7 +983,7 @@ public final class BossScorpions implements BossModule {
         if (m == null || m.stone.isEmpty()) return;
         for (Map.Entry<UUID, Stone> e : new ArrayList<>(m.stone.entrySet())) {
             Stone s = e.getValue();
-            if (now >= s.until() || s.p().isRemoved()) {
+            if (now >= s.until() || !BossKit.standing(s.p())) {
                 m.stone.remove(e.getKey());
                 continue;
             }

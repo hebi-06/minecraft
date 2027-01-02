@@ -740,7 +740,7 @@ public final class BossLoki implements BossModule {
         for (int t = 0; t < ticks; t += 2) {
             Tasks.later(t, () -> {
                 ServerPlayer p = u.dim.getServer().getPlayerList().getPlayer(id);
-                if (p == null || p.isRemoved()) return;
+                if (!BossKit.standing(p)) return;
                 FxDisplays.glide(eye, p.position().add(0, 3.0, 0), 1);
                 u.dim.sendParticles(PINK_DUST, p.getX(), p.getY() + 2.6, p.getZ(), 2, 0.18, 0.05, 0.18, 0);
             });

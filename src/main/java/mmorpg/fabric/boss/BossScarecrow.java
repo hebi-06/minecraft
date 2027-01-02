@@ -719,7 +719,7 @@ public final class BossScarecrow implements BossModule {
                             if (hit.contains(p.getUUID()) || Math.abs(p.getY() - at.y) > 2.5 || Math.hypot(p.getX() - at.x, p.getZ() - at.z) > width) continue;
                             hit.add(p.getUUID());
                             bossHit(e, p, damage, Opt.of("cause", "fire"));
-                            if (!p.isRemoved()) p.igniteForSeconds((float) burn);
+                            if (BossKit.standing(p)) p.igniteForSeconds((float) burn);
                         }
                     }
                 }

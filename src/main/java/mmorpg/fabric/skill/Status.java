@@ -132,6 +132,7 @@ public final class Status {
         if (sp == null || sp.isRemoved() || !sp.isAlive() || sp.isDeadOrDying()) return false;
         net.minecraft.world.level.GameType gm = sp.gameMode.getGameModeForPlayer();
         if (gm == net.minecraft.world.level.GameType.CREATIVE || gm == net.minecraft.world.level.GameType.SPECTATOR) return false;
+        if (mmorpg.fabric.boss.BossGraves.safe(sp)) return false; // 2027-01-02 묘비에서 막 일어난 사람 (맞지 않는 3초)
         int totems = totems(sp);
         java.util.function.Predicate<ServerPlayer> undying = mmorpg.fabric.RpgHealth.undying;
         mmorpg.fabric.RpgHealth.undying = p -> p != sp && undying.test(p);
@@ -140,7 +141,7 @@ public final class Status {
             net.minecraft.world.damagesource.DamageSource src = attacker != null && !attacker.isRemoved()
                     ? level.damageSources().indirectMagic(attacker, attacker) : level.damageSources().magic();
             sp.hurtServer(level, src, 1.0e9F); // 2026-12-24 레벨 계수 (60렙 체력 수만 · 감소 뒤에도 넘게 — 예전 100000)
-            if (!sp.isRemoved() && sp.isAlive() && !sp.isDeadOrDying() && totems(sp) >= totems) sp.kill(level);
+            if (!sp.isRemoved() && sp.isAlive() && !sp.isDeadOrDying() && !mmorpg.fabric.boss.BossGraves.isDown(sp) && totems(sp) >= totems) sp.kill(level);
         } finally {
             mmorpg.fabric.RpgHealth.undying = undying;
         }

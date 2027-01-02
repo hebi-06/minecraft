@@ -1181,8 +1181,8 @@ public final class BossJormungandr implements BossModule {
                 e.p = back;
             }
             ServerPlayer p = e.p;
-            if (p.isDeadOrDying()) {
-                it.remove(); // 죽은 사람은 다시 태어난 곳까지 쫓지 않음
+            if (p.isDeadOrDying() || p.isSpectator()) {
+                it.remove(); // 죽은 사람은 다시 태어난 곳까지 쫓지 않음 · 쓰러져 관전 중인 사람 (BossGraves) 도
                 continue;
             }
             if (!okTarget(p)) continue;

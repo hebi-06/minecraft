@@ -297,6 +297,9 @@ public final class Bosses {
         public int partyN;
         /** 2026-12-26 덧붙인 광역 기믹 · 싸움터 (BossMore — 없는 보스는 null) */
         public BossMore.State more;
+        /** 2027-01-02 묘비 · 부활 (BossGraves): 이 싸움에서 쓴 부활 수 · 모두 쓰러져 싸움이 끝나는 틱 (0 = 아님) */
+        public int revives;
+        public long wipeAt;
     }
 
     /** 날아가는 원거리 견제: 던진 마리 · 떨어질 자리 · 떨어지는 틱 · 모양 */
@@ -1109,11 +1112,12 @@ public final class Bosses {
         Ticking.releaseArea(enc.area);
         enc.area = null;
         encs.remove(enc.a, enc);
+        BossGraves.ended(enc); // 2027-01-02 쓰러져 있던 사람은 쓰러진 자리에서 일어남 (싸움터 블록이 되돌아온 뒤)
     }
 
     /**
      * 초기화 (보상 없음, 재사용 대기 없음): 보스는 제단으로 돌아감. why = "empty" (싸우는 사람 없음) · "manual" (/boss reset · 관리 창) · "lost" (보스가 사라짐) ·
-     * "removed" (제단이 없어짐) · "error"
+     * "removed" (제단이 없어짐) · "error" · "wipe" (모두 쓰러짐 — BossGraves)
      */
     public static void endEncounter(Enc enc, String why) {
         if (enc == null || encs.get(enc.a) != enc) return;
@@ -1132,7 +1136,8 @@ public final class Bosses {
             }
         }
         if (!why.equals("error") && !why.equals("removed")) {
-            say(enc, "§7[보스] " + enc.def.str("name") + "이(가) 제단으로 돌아갔습니다 " + (why.equals("empty") ? "(필드에 싸우는 사람이 없음)" : ""));
+            say(enc, (why.equals("wipe") ? "§c[보스] §7모두 쓰러져 " : "§7[보스] ") + enc.def.str("name") + "이(가) 제단으로 돌아갔습니다 "
+                    + (why.equals("empty") ? "(필드에 싸우는 사람이 없음)" : ""));
         }
         cleanup(enc);
     }
@@ -1316,6 +1321,7 @@ public final class Bosses {
     private static void bossDied(Enc enc, ServerPlayer lastHitter, Unit lastUnit) {
         if ("dead".equals(enc.state)) return;
         enc.state = "dead";
+        BossGraves.won(enc); // 2027-01-02 쓰러져 있던 사람도 일어나 마지막 연출 · 보상을 함께
         BedrockMob b = (lastUnit != null ? lastUnit : enc.units.get(0)).boss;
         // 모듈이 쓰러지는 자리를 정리 (v2.3.0 니드호그: 날다가 쓰러지면 땅에 내려놓음)
         try {
@@ -2085,6 +2091,7 @@ public final class Bosses {
             }
         }
         BossKit.cleanOwn(now);
+        BossGraves.tick(now);
         BossFields.tick(now);
     }
 
@@ -2511,6 +2518,7 @@ public final class Bosses {
         addBossKillHook(QuestSystem::onBossKilled);
         ServerTickEvents.END_SERVER_TICK.register(server -> tick());
         BossSky.init();
+        BossGraves.init();
         // 디스크에서 불러온 보스 · 소품 중 싸움이 없는 것 (청크가 내려가 싸움이 끝난 뒤 남은 것 · 서버를 다시 켬) 은 들이지 않음
         ServerEntityEvents.ALLOW_LOAD.register((entity, level, reason, fromDisk) -> !(fromDisk && isStray(entity)));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !block(entity, source));

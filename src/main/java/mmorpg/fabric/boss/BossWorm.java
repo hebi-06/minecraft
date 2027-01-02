@@ -1224,7 +1224,7 @@ public final class BossWorm implements BossModule {
         if (m == null) return;
         m.acidAt.clear();
         for (ServerPlayer p : targets) {
-            if (p.isRemoved()) continue;
+            if (!BossKit.standing(p)) continue;
             Vec3 at = floorAt(u, p.getX(), p.getZ());
             m.acidAt.add(at);
             disc(u.dim, at, d.num("radius"), 24, ACID);

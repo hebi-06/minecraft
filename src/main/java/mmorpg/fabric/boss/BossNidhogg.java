@@ -695,7 +695,7 @@ public final class BossNidhogg implements BossModule {
             int t0 = k * gap;
             steps.add(step(t0, (x, n) -> {
                 Vec3 at = new Vec3(target.getX(), groundUnder(target, x.center.y), target.getZ());
-                if (target.isRemoved() || !target.isAlive()) at = spots.isEmpty() ? bodyOf(x) : spots.get(spots.size() - 1);
+                if (!BossKit.standing(target)) at = spots.isEmpty() ? bodyOf(x) : spots.get(spots.size() - 1);
                 spots.add(at);
                 mem(x).body.want = angOf(dirTo(bodyOf(x), at));
                 disc(x.dim, at, radius, lead + fly, PURPLE);

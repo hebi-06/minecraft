@@ -608,7 +608,7 @@ public final class MoreSurtr implements BossMore.Add {
             BossMore.later(u, fly, (x, nn) -> {
                 orb.remove();
                 K.flying--;
-                if (p.isRemoved() || !p.isAlive()) return;
+                if (!BossKit.standing(p)) return;
                 land(x, s, K, p, Tasks.now() + time);
             });
         }

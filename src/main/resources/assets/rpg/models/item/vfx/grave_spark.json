@@ -1,0 +1,81 @@
+{
+ "credit": "tools/vfx_blocky.py — 켜진 룬석의 빛줄기 (2027-01-02 — 빛은 서버가 물들임)",
+ "textures": {
+  "0": "rpg:item/vfx/grave_spark",
+  "particle": "rpg:item/vfx/grave_spark"
+ },
+ "elements": [
+  {
+   "name": "beam",
+   "from": [
+    4.5,
+    0.0,
+    7.98
+   ],
+   "to": [
+    11.5,
+    20.0,
+    8.02
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.25,
+      0.25,
+      2.75,
+      7.25
+     ],
+     "texture": "#0",
+     "tintindex": 0
+    },
+    "south": {
+     "uv": [
+      3.25,
+      0.25,
+      5.75,
+      7.25
+     ],
+     "texture": "#0",
+     "tintindex": 0
+    }
+   },
+   "light_emission": 15
+  },
+  {
+   "name": "beam",
+   "from": [
+    7.98,
+    0.0,
+    4.5
+   ],
+   "to": [
+    8.02,
+    20.0,
+    11.5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      6.25,
+      0.25,
+      8.75,
+      7.25
+     ],
+     "texture": "#0",
+     "tintindex": 0
+    },
+    "west": {
+     "uv": [
+      9.25,
+      0.25,
+      11.75,
+      7.25
+     ],
+     "texture": "#0",
+     "tintindex": 0
+    }
+   },
+   "light_emission": 15
+  }
+ ]
+}

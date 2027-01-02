@@ -38,6 +38,7 @@
       "mmorpg.fabric.test.RpgLokiTests",
       "mmorpg.fabric.test.RpgBaldrTests",
       "mmorpg.fabric.test.RpgBossMoreTests",
+      "mmorpg.fabric.test.RpgGraveTests",
       "mmorpg.fabric.test.RpgLaetaTests",
       "mmorpg.fabric.test.RpgFortiaTests",
       "mmorpg.fabric.test.RpgTreeTests",

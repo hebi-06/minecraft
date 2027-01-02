@@ -156,7 +156,7 @@ public final class LokiActs {
     static ServerPlayer player(Bosses.Unit u, UUID id) {
         if (id == null) return null;
         ServerPlayer p = u.dim.getServer().getPlayerList().getPlayer(id);
-        return p == null || p.isRemoved() || !p.isAlive() ? null : p;
+        return BossKit.standing(p) ? p : null;
     }
 
     /** 협동에 필요한 사람 수 (둘 — 영상은 찍는 사람 하나라 하나: 동료 몫은 demo* 가 저절로) */

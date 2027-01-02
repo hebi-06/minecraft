@@ -39,7 +39,8 @@ import org.joml.Vector3f;
  * <ul>
  * <li>원 안쪽 (반지름 = 설정 arena.radius) 에 들어가면 도전 창 ("안쪽 들어가면 도전창 뜨게") — 취소하면 원 밖으로 나갔다 들어올 때 다시.</li>
  * <li>도전 → 소환 (BOSS.summonDelay) 동안 결계가 닫힘, 닫힐 때 원 안에 있던 사람만 참가 ("시작 때 있던 사람만").</li>
- * <li>싸우는 동안: 참가자가 아닌 사람은 원에 들어올 수 없음 (밖으로 밀림), 참가자는 걸어서 나갈 수 없음 (안으로 밀림) — 죽거나 순간이동으로 나간 참가자는 끝날
+ * <li>싸우는 동안: 참가자가 아닌 사람은 원에 들어올 수 없음 (밖으로 밀림), 참가자는 걸어서 나갈 수 없음 (안으로 밀림) — 쓰러진 참가자는 관전 (2027-01-02
+ * {@link BossGraves}), 순간이동으로 나간 참가자는 끝날
  * 때까지 다시 못 들어옴. 접속이 끊긴 참가자는 자리가 남음.</li>
  * <li>끝나면 (처치 · 전멸 · 초기화) 결계가 풀림 (싸움이 없어짐).</li>
  * <li>파티 (2026-12-04 wip 와 합침): {@link #startRule} = Parties.startRule — 접속한 파티원이 모두 원 안에 있어야 도전 ("파티 다 들어와야 가능").
@@ -218,6 +219,12 @@ public final class BossFields {
         }
     }
 
+    /** 2027-01-02 원 안에서 일어난 사람 (BossGraves.ended): 이미 안에 있던 것으로 — 도전 창이 바로 뜨지 않게 (나갔다 들어오면 뜸) */
+    static void settle(Arena.Altar a, UUID id) {
+        inside.computeIfAbsent(a, k -> new HashSet<>()).add(id);
+        asked.put(id, Tasks.now());
+    }
+
     private static void tickField(Arena.Altar a, ServerLevel level, long now) {
         Bosses.Enc enc = Bosses.encounterAt(a);
         Arena.Size size = Arena.arenaSize(a);
@@ -253,7 +260,7 @@ public final class BossFields {
         // 나간 참가자 (죽음 · 순간이동 · 다른 세계): 자리를 뺌 — 끊긴 사람은 그대로
         for (UUID u : new ArrayList<>(enc.locked)) {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(u);
-            if (p == null) continue;
+            if (p == null || BossGraves.isDown(p)) continue; // 2027-01-02 쓰러져 관전 중인 사람의 자리는 남음 (BossGraves)
             boolean away = p.level() != level || !p.isAlive() || p.isSpectator() || Math.hypot(p.getX() - c.x, p.getZ() - c.z) > R + 6
                     || p.getY() < a.y - 8 || p.getY() > a.y + size.height() + 8;
             if (away) {

@@ -593,7 +593,7 @@ public final class MoreVoidKnight implements BossMore.Add {
             BossMore.later(u, fly, (x, nn) -> {
                 orb.remove();
                 P.flying--;
-                if (p.isRemoved() || !p.isAlive()) return;
+                if (!BossKit.standing(p)) return;
                 Brand B = new Brand(p);
                 B.until = Tasks.now() + time;
                 B.mark = P.fx.sprite("bm_voidmark", new Vec3(p.getX(), p.getY() + 2.3, p.getZ())).size(0.8).play(P.fx.age(), 0, 2, 6, true);

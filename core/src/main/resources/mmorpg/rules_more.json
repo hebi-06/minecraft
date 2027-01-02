@@ -2356,6 +2356,16 @@
     "maxPlayers": 8,
     "partySize": {"void_knight": 4, "hel": 6, "loki": 4, "baldr": 4}
   },
+  "BOSS_REVIVE": {
+    "_comment": "2027-01-02 보스전 묘비 · 부활 (fabric boss.BossGraves — 사용자 \"보스전에서 죽으면 관전하게 해줬으면 하는디 죽은 위치에 묘비 뜨고 거기에 10초 서 있으면 부활되게 부활 횟수는 파티당 2회\" · \"다 죽고 실패하면 죽은 위치 그대로 있게\"): seconds = 묘비 곁에 서 있을 초, perParty = 한 싸움의 부활 수, radius = 묘비 둘레 (칸), drain = 벗어나면 도로 줄어드는 빠르기 (1 = 찬 빠르기), hp = 일어날 때의 체력 몫, guard = 일어난 뒤 맞지 않는 초, wipe = 모두 쓰러진 뒤 싸움이 끝나고 제자리에서 일어나기까지 초 (체력은 가득)",
+    "seconds": 10,
+    "perParty": 2,
+    "radius": 2.5,
+    "drain": 1,
+    "hp": 0.5,
+    "guard": 3,
+    "wipe": 3
+  },
   "RAID": {
     "_comment": "2026-12-27 주간 레이드 (fabric boss.RaidWeekly — 사용자 \"주에 한번씩만 잡을수 있음\" · \"혼자서 절대 못깨고\"): bosses 의 보스는 도전할 때 파티 minPlayers 명 이상이 싸움 원 안에 있어야 하고 (도전한 사람은 이번 주 보상이 남아 있어야), 처치해 보상을 받으면 다음 초기화 (reset — 요일 · 시 · 시간대) 까지 그 사람의 보상이 잠김 (BossCooldowns — 잠긴 사람도 도울 수는 있음 · 보상 없음). 처치한 사람마다 runeChance 확률로 한정 룬 rune. 무대 (stages — 엔드 차원 dim 의 제단 자리 · fabric boss.LokiStage), entry = 무대 가운데에서 객석 뒤 도착 자리 · 돌아가는 빛 문까지 (남쪽 칸).",
     "bosses": ["loki", "baldr"],
