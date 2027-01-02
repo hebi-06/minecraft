@@ -233,12 +233,12 @@ public final class RpgNavTests {
             Vec3 at = d.position();
             sp.snapTo(at.x, at.y, at.z - 4.3, 0F, 0F);
             NavNet.NavPayload hud = tick(sp);
-            h.assertTrue(hud.visible() && hud.frame() == 1 && hud.mode() == NavNet.NavPayload.ARROW && plain(hud).equals("무기 시험 0/7"), "try hud " + plain(hud) + " " + hud);
+            h.assertTrue(hud.visible() && hud.frame() == 1 && hud.mode() == NavNet.NavPayload.ARROW && plain(hud).equals("무기 시험 0/8"), "try hud " + plain(hud) + " " + hud);
             h.assertTrue(NavMath.sectorOf(sp.getViewVector(1F), sp.position(), new Vec3(hud.x(), hud.y(), hud.z())) == 0, "dummy straight ahead");
             // 1칸 앞으로 가면 도착
             sp.snapTo(at.x, at.y, at.z - 1, 0F, 0F);
             hud = tickOnly(sp);
-            h.assertTrue(hud.mode() == NavNet.NavPayload.HERE && plain(hud).equals("무기 시험 0/7 · 훈련용 허수아비"), "dummy arrived " + plain(hud));
+            h.assertTrue(hud.mode() == NavNet.NavPayload.HERE && plain(hud).equals("무기 시험 0/8 · 훈련용 허수아비"), "dummy arrived " + plain(hud));
         } finally {
             if (d != null) Dummy.removeDummy(d);
         }

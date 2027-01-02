@@ -162,7 +162,7 @@ public final class RpgSmithUiTests {
             if (Smith.salvagePage(pg) || Smith.artifactPage(pg)) continue;
             for (Smith.Group g : Smith.craftGroups(Smith.craftRecipes(), pg)) most = Math.max(most, g.recipes().size());
         }
-        h.assertTrue(most == 7 && most <= mmorpg.fabric.smith.SmithNet.MAX_VARIANTS, "every weapon type reaches the client: " + most + " ≤ " + mmorpg.fabric.smith.SmithNet.MAX_VARIANTS);
+        h.assertTrue(most == 8 && most <= mmorpg.fabric.smith.SmithNet.MAX_VARIANTS, "every weapon type reaches the client: " + most + " ≤ " + mmorpg.fabric.smith.SmithNet.MAX_VARIANTS);
         int salvage = Smith.salvagePageIndex();
         SmithUi.action(sp, "page", "", salvage, 0);
         v = lastView(sp);

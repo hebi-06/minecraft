@@ -294,7 +294,7 @@ public final class RpgJobTimingTests {
     }
 
     /** 2027-01-02 정령술사 반전 스피릿 브롤러 (정령으로 변해 육탄전 — 동화는 쓸 때마다 바뀌므로 첫 스킬의 위력으로 셈) */
-    @GameTest(environment = "mmorpg:jt_sb", maxTicks = 2600)
+    @GameTest(environment = "mmorpg:jt_sbr", maxTicks = 2600)
     public void timingSpiritbrawler(GameTestHelper h) {
         probe(h, "spiritbrawler");
     }

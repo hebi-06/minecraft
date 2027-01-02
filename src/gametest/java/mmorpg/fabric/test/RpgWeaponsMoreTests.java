@@ -236,7 +236,7 @@ public final class RpgWeaponsMoreTests {
         // 일반 쪽 = 주옵션 컨셉 열하나 + 화강암 50 · 55렙 (깡공 — 상점 레벨 밖이라 제작) = 열셋, 컨셉 차례 (화강암이 끝)
         List<Smith.Group> common = Smith.craftGroups(all, 0);
         h.assertTrue(common.size() == 13 && common.get(0).concept().equals("trainee") && common.get(11).concept().equals("granite") && common.get(11).level() == 50
-                && common.get(12).concept().equals("granite") && common.get(12).level() == 55 && common.get(12).recipes().size() == 7 && common.get(12).sameMats()
+                && common.get(12).concept().equals("granite") && common.get(12).level() == 55 && common.get(12).recipes().size() == 8 && common.get(12).sameMats()
                 && Smith.craftGroups(all, 1).size() == 7 && Smith.craftGroups(all, 4).size() == 1
                 && Smith.craftGroups(all, 4).get(0).concept().equals("mistilteinn") && Smith.craftGroups(all, 4).get(0).sameMats(), "common 13 (granite 50 · 55 last) · rare 7 · transcend 1 (mistilteinn — 2027-01-01 발드르 재료): "
                         + common.size());

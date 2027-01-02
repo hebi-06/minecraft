@@ -233,6 +233,41 @@ public final class VanillaModels {
         return h != null && h.contains(viewer.getUUID());
     }
 
+    /**
+     * 2027-01-02 변신한 몸을 쓴 사람 (모드 없는 클라이언트) 에게는 표시한 사본으로 (스피릿 브롤러 — 정령의 몸): 카메라 3.2칸 안의 칸은 리소스 팩 셰이더가 버려 ({@link SelfRig}) 1인칭
+     * 화면을 가리지 않고, 3인칭 (F5) 에서는 그대로 보임. 다른 사람은 본래 그림. 표시한 사본이 없는 종류면 그냥 숨김
+     */
+    public static void selfView(Entity mob, ServerPlayer viewer) {
+        if (mob == null || viewer == null || !VanillaClients.isVanilla(viewer)) return;
+        hideFrom(mob, viewer);
+        Look look = LOOKS.get(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString());
+        if (!(mob instanceof BedrockMob b) || look == null || !SELF_TYPES.contains(look.id) || mob.isRemoved()) return;
+        MobModel m = new MobModel(b, look, viewer.getUUID());
+        EntityAttachment.ofTicking(m, mob);
+        m.attached = true;
+        if (m.getWatchingPlayers().isEmpty()) return;
+        ClientboundSetPassengersPacket mount = new ClientboundSetPassengersPacket(mob);
+        for (ServerGamePacketListenerImpl c : new ArrayList<>(m.getWatchingPlayers())) c.send(mount);
+    }
+
+    /** 내 화면용 (표시한) 사본을 만들 종류 — 사람이 변신하는 몸 */
+    private static final java.util.Set<String> SELF_TYPES = java.util.Set.of("rpg:brawler_fire", "rpg:brawler_water", "rpg:brawler_bolt", "rpg:brawler_ice", "rpg:brawler_rock");
+
+    /** {@link #selfView} 가 쓰는 뼈 아이템 정의 (rpg:&lt;경로&gt;) — SelfRig 가 팩에 사본을 만듦 */
+    static List<String> selfItems() {
+        List<String> out = new ArrayList<>();
+        for (String id : SELF_TYPES) {
+            Look l = LOOKS.get(id);
+            if (l == null) continue;
+            for (int i = 0; i < l.model.length; i++) {
+                if (l.model[i] == null) continue;
+                out.add("vmob/" + l.path + "/" + l.model[i]);
+                if (l.glow[i]) out.add("vmob/" + l.path + "/" + l.model[i] + "_glow");
+            }
+        }
+        return out;
+    }
+
     static void attach(BedrockMob mob) {
         if (MODELS.containsKey(mob)) return;
         Look look = LOOKS.get(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString());
@@ -266,10 +301,17 @@ public final class VanillaModels {
         private final boolean quick;
         /** 엔티티에 붙음 (EntityAttachment 등록 뒤 — 태우는 패킷에 뼈 번호가 실림) */
         boolean attached;
+        /** 2027-01-02 이 사람의 화면에만 (표시한 그림 — {@link #selfView}), 아니면 null */
+        private final java.util.UUID self;
 
         MobModel(BedrockMob mob, Look look) {
+            this(mob, look, null);
+        }
+
+        MobModel(BedrockMob mob, Look look, java.util.UUID self) {
             this.mob = mob;
             this.look = look;
+            this.self = self;
             int n = look.geo.bones.size();
             bones = new ItemDisplayElement[n];
             glows = new ItemDisplayElement[n];
@@ -281,13 +323,13 @@ public final class VanillaModels {
             float h = 0F;
             for (int i = 0; i < n; i++) {
                 if (look.model[i] == null) continue;
-                bones[i] = element(look.stack(i, variant, false), w, h);
+                bones[i] = element(stack(i, false), w, h);
                 shown[i] = true;
-                if (look.glow[i]) glows[i] = element(look.stack(i, variant, true), w, h);
+                if (look.glow[i]) glows[i] = element(stack(i, true), w, h);
             }
             // 2026-11-13 아군 몹 (TyrfingWarrior — 맞지 않음 · 조준에도 잡히지 않음) 은 맞는 칸이 없음: 드라군 변신의 용은 시전자 몸을 감싸 조준 · 평타를 가로막았음
             boolean ally = mob instanceof mmorpg.fabric.mob.TyrfingWarrior;
-            hit = ally ? null : InteractionElement.redirect(mob);
+            hit = ally || self != null ? null : InteractionElement.redirect(mob);
             // 2026-11-13 룬 스킬 몹도 1틱마다 (그림자 분신 · 기의 화신의 0.2초 주먹 비 — 2틱마다 보면 0 · 0.1초만 보여 주먹이 늘 거둔 자세로 멈춰 보임)
             String typeId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString();
             // 2026-12-20 7장 이야기 배우 (헬 · 환영 헬 · 망자의 손) 도 — 연출의 느린 손짓 · 버티는 떨림
@@ -334,6 +376,12 @@ public final class VanillaModels {
                 // 2027-01-01 발드르 (빛이 꺼진 전당 — 엔드): 흰 돌판 · 금이 회보라 · 갈색으로 죽어 보여서 (CI 53136669937 영상) 기둥과 같은 밝기로
                 "rpg:boss_baldr", new net.minecraft.util.Brightness(13, 15));
 
+        /** 뼈 i 의 아이템 (내 화면용이면 표시한 사본) */
+        private ItemStack stack(int i, boolean glowLayer) {
+            ItemStack s = look.stack(i, variant, glowLayer);
+            return self == null ? s : SelfRig.mark(s);
+        }
+
         private ItemDisplayElement element(ItemStack stack, float w, float h) {
             ItemDisplayElement e = new ItemDisplayElement(stack);
             e.setInterpolationDuration(every);
@@ -369,7 +417,7 @@ public final class VanillaModels {
         @Override
         public boolean startWatching(ServerGamePacketListenerImpl player) {
             if (VanillaClients.isModded(player.getPlayer())) return false;
-            if (hiddenFrom(mob, player.getPlayer())) return false; // 변신 몹 — 쓴 사람의 1인칭 화면을 가리지 않게
+            if (self != null ? !self.equals(player.getPlayer().getUUID()) : hiddenFrom(mob, player.getPlayer())) return false; // 변신 몹 — 쓴 사람의 1인칭 화면을 가리지 않게
             if (!super.startWatching(player)) return false;
             AttributeInstance size = mob.getAttribute(Attributes.SCALE);
             if (size != null) player.send(new ClientboundUpdateAttributesPacket(mob.getId(), List.of(size)));
@@ -497,8 +545,8 @@ public final class VanillaModels {
                 if (bones[i] == null) continue;
                 boolean show = !hidden && (vis == null || vis[i]);
                 if (retexture || show != shown[i]) {
-                    bones[i].setItem(show ? L.stack(i, variant, false) : ItemStack.EMPTY);
-                    if (glows[i] != null) glows[i].setItem(show ? L.stack(i, variant, true) : ItemStack.EMPTY);
+                    bones[i].setItem(show ? stack(i, false) : ItemStack.EMPTY);
+                    if (glows[i] != null) glows[i].setItem(show ? stack(i, true) : ItemStack.EMPTY);
                     shown[i] = show;
                 }
                 if (!show) continue;

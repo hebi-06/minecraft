@@ -110,6 +110,8 @@ public final class SelfRig {
             Identifier id = Identifier.tryParse(m);
             if (id != null && Mmorpg.NS.equals(id.getNamespace())) definition(job, id.getPath());
         }
+        // 2027-01-02 변신한 몸 (스피릿 브롤러 — 정령의 몸, VanillaModels.selfView)
+        for (String p : VanillaModels.selfItems()) definition(job, p);
         Mmorpg.LOG.info("[vanilla] self rig (first-person hidden): {} definitions, {} models, {} textures in {} ms", definitions, models, textures,
                 (System.nanoTime() - t0) / 1_000_000);
     }

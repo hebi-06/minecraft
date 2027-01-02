@@ -25,7 +25,8 @@ import net.minecraft.world.phys.Vec3;
  * 사람은 사라지고 (투명 · 손에 든 책도 — {@link DragonForm#conceal}) 그 자리에 그 스킬 속성의 정령의 몸 (rpg:brawler_fire · water · bolt · ice · rock — 3D 몹, tools/spirit_mobs.py) 이
  * 서서 주먹으로 싸움. 다른 속성의 스킬을 이어 쓰면 빛이 터지며 그 속성의 몸으로 갈아입음. 스킬이 끝나고 {@link #LINGER} 틱 뒤 사람으로, 그 사이 평타 · 룬을 쓰면 바로 사람으로.
  *
- * <p>드래곤 변신 ({@link DragonForm}) 과 같은 틀 — 몸 자리 보간 (3틱) 만큼 앞당겨 놓음. 1인칭에서 내지른 주먹이 보이게 몸은 눈보다 {@link #BEHIND} 칸 뒤에 섬.
+ * <p>드래곤 변신 ({@link DragonForm}) 과 같은 틀 — 몸 자리 보간 (3틱) 만큼 앞당겨 놓음. 내 1인칭에서는 몸이 셰이더에서 사라지고 (RuneMob.selfView — 눈앞을 가리지 않게, 영상
+ * 53291396133 에서 어깨 · 팔이 화면의 반을 덮었음) 그 속성의 커다란 두 주먹 (vanilla.FpArms.spirit — {@link #fists}) 이 스킬에 맞춰 싸움. 3인칭 · 다른 사람에게는 몸 그대로.
  */
 final class SpiritForm {
     private SpiritForm() {}
@@ -36,8 +37,6 @@ final class SpiritForm {
     static final int LINGER = 12;
     private static final int LEAD = 3;
     private static final int MAX_LIFE = 1200;
-    /** 사람 자리에서 몸까지 (보는 쪽 뒤로 · 크기 1 칸): 1인칭 눈이 정령의 얼굴 앞 — 팔 · 주먹이 화면에 들어옴 */
-    private static final double BEHIND = 0.42;
     private static final double[] GROW = {0.3, 0.7, 1.1, 1.0};
 
     /** 스킬 하나의 변신 (begin 이 돌려줌 — 다음 스킬이 이어 쓰면 그 스킬의 것) */
@@ -54,8 +53,6 @@ final class SpiritForm {
         long faceUntil;
         Vec3 last;
         double scale = SCALE;
-        /** 거인 (궁극기): 사람이 떠 있어도 몸은 이 땅 높이에 섬 (NaN = 사람 발) */
-        double groundY = Double.NaN;
         /** 몸을 빛 속에 감춤 (번쩍 사라졌다 나타남 — 그 틱까지) */
         long gone;
 
@@ -116,7 +113,6 @@ final class SpiritForm {
             f.busy = true;
             f.endAt = now + Math.max(1, maxTicks);
             f.face = null;
-            f.groundY = Double.NaN;
             Use u = new Use(f.id);
             if (!el.equals(f.el)) swap(sp, u, el);
             DragonForm.conceal(sp);
@@ -125,8 +121,9 @@ final class SpiritForm {
         }
         if (f != null) finish(sp, f, false, 0);
         ServerLevel level = sp.level();
-        RuneMob m = RuneMob.spawn(body(el), level, stand(sp.position(), Kit.facingOf(sp), SCALE), Kit.facingOf(sp), MAX_LIFE, SCALE * GROW[0], true);
+        RuneMob m = RuneMob.spawn(body(el), level, sp.position(), Kit.facingOf(sp), MAX_LIFE, SCALE * GROW[0], true);
         if (m == null) return null;
+        m.selfView(sp);
         Form nf = new Form(m, el, life);
         nf.id = ++ids;
         nf.endAt = now + Math.max(1, maxTicks);
@@ -161,6 +158,7 @@ final class SpiritForm {
         RuneMob old = f.m;
         RuneMob m = RuneMob.spawn(body(el), old.level(), old.pos(), old.forward(), MAX_LIFE, old.scale(), true);
         if (m == null) return;
+        m.selfView(sp);
         f.m = m;
         f.el = el;
         old.discard();
@@ -191,11 +189,16 @@ final class SpiritForm {
         f.faceUntil = Tasks.now() + Math.max(1, ticks);
     }
 
-    /** 몸 크기를 ticks 틱에 걸쳐 scale 로 (groundY = 사람이 떠 있어도 몸이 설 땅 높이 · NaN = 사람 발) */
-    static void grow(ServerPlayer sp, Use u, double scale, int ticks, double groundY) {
-        if (!owns(sp, u)) return;
-        FORMS.get(sp.getUUID()).groundY = groundY;
+    /** 몸 크기를 ticks 틱에 걸쳐 scale 로 */
+    static void grow(ServerPlayer sp, Use u, double scale, int ticks) {
         resize(sp, u, scale, ticks);
+    }
+
+    /**
+     * 내 1인칭의 정령 주먹 (key = 스킬 — tools/spirit_fp.py 의 정의, 이 변신의 남는 틈까지 · null = 그리지 않음: 거인은 그 팔이 그대로 보임). 사람으로 돌아가면 치움
+     */
+    static void fists(ServerPlayer sp, Use u, String key) {
+        if (owns(sp, u)) mmorpg.fabric.vanilla.FpArms.spirit(sp, key);
     }
 
     private static void resize(ServerPlayer sp, Use u, double scale, int ticks) {
@@ -228,9 +231,7 @@ final class SpiritForm {
         Form f = FORMS.get(sp.getUUID());
         double s = f != null && f.m.alive() ? f.scale : SCALE;
         Vec3 dir = f != null && f.face != null && Tasks.now() < f.faceUntil ? f.face : Kit.facingOf(sp);
-        double y = f != null && !Double.isNaN(f.groundY) ? f.groundY : sp.getY();
-        Vec3 o = new Vec3(sp.getX(), y, sp.getZ());
-        return V.up(V.add(V.add(o, dir, (fwd - BEHIND) * s), V.rightOf(dir), right * s), up * s);
+        return V.up(V.add(V.add(sp.position(), dir, fwd * s), V.rightOf(dir), right * s), up * s);
     }
 
     /** 이 스킬이 끝남: after 틱 뒤 사람으로 (그 사이 다음 직업 스킬이면 정령 그대로) */
@@ -278,16 +279,12 @@ final class SpiritForm {
             } else m.discard();
         }
         if (sp == null) return;
+        mmorpg.fabric.vanilla.FpArms.spiritStop(sp);
         Runnable show = () -> {
             if (!FORMS.containsKey(sp.getUUID())) DragonForm.reveal(sp);
         };
         if (reveal <= 0) show.run();
         else Tasks.later(reveal, show);
-    }
-
-    /** 사람 발 p 에서 몸이 설 자리 */
-    private static Vec3 stand(Vec3 p, Vec3 dir, double scale) {
-        return V.add(p, dir, -BEHIND * scale);
     }
 
     private static void tick() {
@@ -314,8 +311,7 @@ final class SpiritForm {
             }
             f.last = cur;
             Vec3 dir = f.face != null && now < f.faceUntil ? f.face : Kit.facingOf(sp);
-            if (!Double.isNaN(f.groundY)) p = new Vec3(p.x, f.groundY, p.z);
-            f.m.place(stand(p, dir, f.scale));
+            f.m.place(p);
             f.m.face(dir);
             MobEffectInstance inv = sp.getEffect(MobEffects.INVISIBILITY);
             if (inv == null || (!inv.isInfiniteDuration() && inv.getDuration() < 120)) DragonForm.conceal(sp);

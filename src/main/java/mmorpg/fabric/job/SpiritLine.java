@@ -617,6 +617,11 @@ public final class SpiritLine {
         return out;
     }
 
+    /** 시험: 지금 변신한 몸의 속성 (스피릿 브롤러 — 사람이면 "") */
+    public static String formOf(ServerPlayer sp) {
+        return SpiritForm.element(sp);
+    }
+
     /** 시험: 곁의 정령의 자리 */
     public static List<Vec3> palSpots(ServerPlayer sp) {
         State st = STATES.get(sp.getUUID());

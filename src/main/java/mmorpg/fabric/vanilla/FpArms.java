@@ -578,6 +578,7 @@ public final class FpArms {
      * 쿨타임이 없으면 쉬는 자세의 쥔 팔). 아니면 맨팔 (motion = 제 프레임을 보여 주는 동작, 아니면 null)
      */
     static void play(ServerPlayer sp, String motion, String shown, int ticks) {
+        if (SPIRIT.contains(sp.getUUID())) return; // 정령으로 변한 동안은 정령의 주먹 그대로
         if (shown != null && holdsDagger(sp) && DAGGER_DEFS.contains(shown)) {
             UUID id = sp.getUUID();
             SEQ.merge(id, 1, Integer::sum); // 앞서 맨팔 동작이 걸어 둔 되돌리기를 무름
@@ -646,6 +647,49 @@ public final class FpArms {
         });
     }
 
+    // ------------------------------------------------------------ 2027-01-02 정령의 주먹 (스피릿 브롤러)
+
+    /** 정령으로 변한 사람 (그 동안 사람의 맨팔 동작은 그리지 않음) */
+    private static final Set<UUID> SPIRIT = ConcurrentHashMap.newKeySet();
+    /** 정령 주먹의 정의 (rpg:fparm/sp/&lt;이름&gt;) → 프레임 수 (틱) — tools/spirit_fp.py 가 쓴 것과 같아야 함 (시험 RpgJobTests 가 봄) */
+    public static final Map<String, Integer> SPIRIT_TICKS = Map.of("knuckle", 36, "tackle", 33, "crusher", 40, "barrage", 60);
+    /** 시험 · 영상 기록 */
+    public static int spiritPlayed;
+
+    /**
+     * 정령으로 변한 동안의 1인칭 두 주먹: 왼손 칸에 정의 rpg:fparm/sp/&lt;key&gt; (tools/spirit_fp.py — 그 속성의 커다란 주먹이 스킬의 틱에 맞춰 싸움) 를 그 프레임 수만큼의 틱 동안.
+     * key = null 이면 아무것도 그리지 않음 (거인 — 정령의 몸이 그대로 보임). {@link #spiritStop} 까지 사람의 팔은 나오지 않음. 몸은 내 1인칭에서 사라져 있음 (VanillaModels.selfView)
+     */
+    public static void spirit(ServerPlayer sp, String key) {
+        if (!enabled || sp == null || sp.isRemoved() || sp.connection == null || !VanillaClients.isVanilla(sp)) return;
+        UUID id = sp.getUUID();
+        SPIRIT.add(id);
+        int seq = SEQ.merge(id, 1, Integer::sum);
+        int ticks = key == null ? 0 : SPIRIT_TICKS.getOrDefault(key, 0);
+        if (ticks <= 0 || sp.getMainArm() != HumanoidArm.RIGHT) {
+            stop(sp);
+            return;
+        }
+        ItemStack st = new ItemStack(Items.PAPER);
+        st.set(DataComponents.ITEM_MODEL, Mmorpg.rpg(DIR + "/sp/" + key));
+        st.set(DataComponents.USE_COOLDOWN, new UseCooldown(0.01F, Optional.of(GROUP)));
+        st.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, it.unimi.dsi.fastutil.objects.ReferenceSortedSets.emptySet()));
+        SHOWN.put(id, st);
+        sp.connection.send(new ClientboundSetPlayerInventoryPacket(Inventory.SLOT_OFFHAND, st));
+        sp.connection.send(new ClientboundCooldownPacket(GROUP, ticks));
+        spiritPlayed++;
+        Tasks.later(ticks + 1, () -> {
+            if (SEQ.getOrDefault(id, 0) == seq) stop(sp);
+        });
+    }
+
+    /** 사람으로 돌아옴: 정령의 주먹을 치우고 사람의 팔 동작을 다시 받음 */
+    public static void spiritStop(ServerPlayer sp) {
+        if (sp == null || !SPIRIT.remove(sp.getUUID())) return;
+        SEQ.merge(sp.getUUID(), 1, Integer::sum);
+        stop(sp);
+    }
+
     /** 보이던 팔을 치움: 진짜 왼손 칸을 다시 보냄 */
     static void stop(ServerPlayer sp) {
         DAGGER.remove(sp.getUUID());
@@ -655,6 +699,7 @@ public final class FpArms {
     }
 
     static void forget(UUID id) {
+        SPIRIT.remove(id);
         SEQ.remove(id);
         SHOWN.remove(id);
         DAGGER.remove(id);

@@ -107,6 +107,11 @@ public final class RuneMob {
         mmorpg.fabric.vanilla.VanillaModels.hideFrom(x, viewer);
     }
 
+    /** 2027-01-02 이 몹은 viewer 가 변신한 몸: 그 사람의 1인칭에서는 사라지고 3인칭 · 다른 사람에게는 보임 (vanilla.VanillaModels.selfView) */
+    public void selfView(net.minecraft.server.level.ServerPlayer viewer) {
+        mmorpg.fabric.vanilla.VanillaModels.selfView(x, viewer);
+    }
+
     public boolean alive() {
         return !x.isRemoved() && !leaving;
     }

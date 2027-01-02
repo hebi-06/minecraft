@@ -2129,6 +2129,13 @@ final class VanillaProbe {
                     FILM_FRAMES.add(POP_FRAMES);
                     continue;
                 }
+                if (k.startsWith("jobf5:")) {
+                    // 2027-01-02 쓴 사람의 3인칭 (F5 — 변신한 내 몸이 내 화면에 보이는지): films/vanilla_jobf5_<스킬 id>
+                    int before = FILM_RUNES.size();
+                    jobList(k.substring(6));
+                    for (int f = before; f < FILM_RUNES.size(); f++) FILM_RUNES.set(f, FILM_RUNES.get(f) + ":f5");
+                    continue;
+                }
                 if (k.startsWith("jobfp:")) {
                     // 2026-11-14 1인칭 화면 (곰 · 용 변신 — 쓴 사람의 눈): job:<…> 과 같고 사진기 카메라를 끔 (films/vanilla_jobfp_<스킬 id>)
                     int before = FILM_RUNES.size();
@@ -5306,14 +5313,14 @@ final class VanillaProbe {
             case "spiritist_ult" -> new double[] {14.0, 4.4, 4.2, 0.4};
             case "elementalist_ninetail" -> new double[] {8.0, 2.8, 1.9, 0.8};
             case "elementalist_coil" -> new double[] {8.0, 2.8, 1.4, 0.7};
-            case "elementalist_storm" -> new double[] {12.0, 3.8, 3.8, 0.4};
-            case "elementalist_stampede" -> new double[] {10.0, 3.6, 1.8, 0.6};
-            case "elementalist_ult" -> new double[] {15.0, 4.8, 4.0, 0.4};
+            case "elementalist_storm" -> new double[] {11.5, 3.2, 3.2, 0.5};
+            case "elementalist_stampede" -> new double[] {9.0, 3.2, 1.7, 0.7};
+            case "elementalist_ult" -> new double[] {13.0, 3.6, 3.2, 0.9};
             case "spiritbrawler_knuckle" -> new double[] {6.5, 2.2, 1.3, 0.9};
             case "spiritbrawler_tackle" -> new double[] {8.0, 2.8, 1.3, 0.7};
             case "spiritbrawler_crusher" -> new double[] {9.5, 3.4, 2.4, 0.6};
             case "spiritbrawler_barrage" -> new double[] {6.5, 2.2, 1.3, 0.9};
-            case "spiritbrawler_ult" -> new double[] {13.0, 4.2, 3.6, 0.4};
+            case "spiritbrawler_ult" -> new double[] {10.5, 2.8, 2.8, 0.6};
             default -> new double[] {6.0, 2.1, 1.0, 1.0};
         };
     }
@@ -5368,8 +5375,9 @@ final class VanillaProbe {
         // 2026-11-15 시범 (팬텀 버스트 — 사용자 "너가 추천한거 다 넣어서 시범으로"): 해 질 녘 (빛 효과가 어두운 땅 · 노을 하늘에 또렷), 다른 영상은 한낮.
         // 2판: 찍기 30틱 전에 (1판은 찍기 시작과 같은 틱이라 첫 세 장이 한낮이었음)
         run(server, id.equals("archer_burst") ? "time set 12850" : "time set noon");
-        boolean fp = a.length > 3 && a[3].equals("fp");
-        String name = (fp ? "vanilla_jobfp_" : "vanilla_job_") + id;
+        boolean f5 = a.length > 3 && a[3].equals("f5");
+        boolean fp = f5 || a.length > 3 && a[3].equals("fp");
+        String name = (f5 ? "vanilla_jobf5_" : fp ? "vanilla_jobfp_" : "vanilla_job_") + id;
         int[] time = pop ? new int[] {POP_FRAMES - 11, 0, 3} : jobTime(j.id(), slot);
         if (fp) {
             // 1인칭: 쓴 사람의 눈 (사진기 카메라 끔 — 눈앞 그림도 보임). 2026-11-14 내 뼈 몸 보기는 끔 (기본값)
@@ -5377,7 +5385,7 @@ final class VanillaProbe {
             mmorpg.fabric.vfx.PBridge.thirdPerson(p, false);
             mmorpg.fabric.vfx.PBridge.filmCamOff(p);
             say(p, "cam off");
-            say(p, "cam first");
+            say(p, f5 ? "cam back" : "cam first");
         } else {
             mmorpg.fabric.vfx.PBridge.thirdPerson(p, true);
             if (!VanillaRig.selfView(p)) VanillaRig.selfView(p, true);

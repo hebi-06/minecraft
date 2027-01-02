@@ -60,7 +60,8 @@ final class ElementalistSkills {
         double scale = 2.1;
         Vec3 f = Kit.facingOf(sp);
         Vec3 r = V.rightOf(f);
-        Vec3 at = SpiritFx.ground(level, V.add(V.add(sp.position(), r, 2.5), f, 1.9));
+        // 1인칭 화면의 오른쪽 앞 (거리 약 6칸 — 부채처럼 편 꼬리까지 들어옴, 눈앞을 덮지 않게)
+        Vec3 at = SpiritFx.ground(level, V.add(V.add(sp.position(), r, 4.1), f, 4.3));
         RuneMob m = SpiritLine.call(sp, "spirit_ninetail", SpiritFx.FIRE, at, V.sub(t.position(), at), scale, pounceAt + 40);
         SpiritFx.appear(level, SpiritFx.FIRE, at, 3.0);
         PhantomFx.pillar(level, PhantomFx.DRAGONL, at, 6.5, 1);
@@ -112,6 +113,8 @@ final class ElementalistSkills {
                     if (e != null && !e.isRemoved()) last[0] = e.position();
                     Vec3 d = V.sub(from, last[0]);
                     Vec3 u = Math.hypot(d.x, d.z) < 0.3 ? V.scale(f, -1) : V.unit(V.flat(d));
+                    // 바로 앞의 적이면 적 너머 쪽에 내려앉음 (커다란 몸이 내 눈앞을 덮지 않게)
+                    if (V.hdist(last[0], sp.position()) < 5) u = V.unit(V.add(u, f, 0.9));
                     return SpiritFx.ground(level, V.add(last[0], u, 2.5 + (e == null ? 0 : Kit.bodyPad(e))));
                 }, 8, 2.6, RuneMob.LINEAR, false);
                 m.face(V.sub(last[0], from));
@@ -155,8 +158,28 @@ final class ElementalistSkills {
         RuneMob m = SpiritLine.call(sp, "spirit_serpent", SpiritFx.WATER, V.up(o, 0.2), Kit.facingOf(sp), scale, surgeAt + ticks + 60);
         if (m != null) {
             m.hold("coil");
-            m.follow(() -> V.up(sp.position(), 0.35), null, 1.0, surgeAt);
+            m.follow(() -> V.up(sp.position(), 0.35), null, 1.0, surgeAt + 2);
         }
+        // 머리는 뿌리 앞 6.05칸 × 크기 — 몸이 내 오른쪽을 스치며 풀려 나가 머리가 사거리 끝까지. 몹의 자리는 클라이언트가 3틱 늦게 따라가므로 3틱 먼저 새 몸으로 내보냄
+        // (똬리 튼 몸을 그 자리로 옮기면 길게 펴진 몸이 등 뒤로 순간 이동해 보였음 — 영상 53291396133)
+        double head = 6.05 * scale;
+        RuneMob[] dash = {null};
+        RuneKit.later(Math.max(1, surgeAt - 3), () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            Vec3 c = sp.position();
+            Vec3 f = Kit.facingOf(sp);
+            Vec3 r = V.rightOf(f);
+            double L = Math.max(3, Math.min(len, Kit.rayDist(level, V.up(c, 1.1), f, len) + 0.5));
+            RuneMob d = RuneMob.spawn("rpg:spirit_serpent", level, V.up(V.add(V.add(c, f, 0.4 - head), r, 1.3), 0.6), f, ticks + 80, scale, true);
+            dash[0] = d;
+            if (d == null) return;
+            d.hold("swim");
+            d.moveTo(V.up(V.add(V.add(c, f, L - head), r, 0.25), 0.75), ticks, 0, RuneMob.LINEAR, false);
+        });
+        RuneKit.later(surgeAt, () -> {
+            if (m != null && m.alive()) m.leave("vanish", 5);
+            WaterArt.splash(level, sp.position(), 3.0, 0.45, PhantomFx.hide1p(sp));
+        });
         WaterArt.vortex(level, o, 2.1, surgeAt + 2, 320, 0.9);
         WaterArt.splash(level, o, 2.4, 0.5, PhantomFx.hide1p(sp));
         SkillFx.play(level, "item.trident.riptide_2", o, 1.1, 0.9);
@@ -175,15 +198,6 @@ final class ElementalistSkills {
             Vec3 f = Kit.facingOf(sp);
             Vec3 r = V.rightOf(f);
             double L = Math.max(3, Math.min(len, Kit.rayDist(level, V.up(c, 1.1), f, len) + 0.5));
-            // 머리는 뿌리 앞 6.05칸 × 크기 — 몸이 내 오른쪽을 스치며 풀려 나가 머리가 사거리 끝까지
-            double head = 6.05 * scale;
-            if (m != null && m.alive()) {
-                m.still();
-                m.hold("swim");
-                m.face(f);
-                m.place(V.up(V.add(V.add(c, f, 1.5 - head), r, 1.15), 0.75));
-                m.moveTo(V.up(V.add(c, f, L - head), 0.75), ticks, 0, RuneMob.LINEAR, false);
-            }
             double speed = L / (ticks / 20.0);
             WaterArt.wave(level, "wall", SpiritFx.ground(level, V.add(c, f, 1.2)), V.scale(f, -1), 2.1, 1.35, 3, 3, 2, true, ticks, V.scale(f, speed), 0.9, null);
             WaterArt.shock(level, c, 5.0, 1, null);
@@ -207,7 +221,7 @@ final class ElementalistSkills {
                 });
             }
         });
-        RuneKit.later(surgeAt + ticks + 3, () -> SpiritLine.stay(sp, SpiritFx.WATER, "spirit_serpent", m, life));
+        RuneKit.later(surgeAt + ticks + 3, () -> SpiritLine.stay(sp, SpiritFx.WATER, "spirit_serpent", dash[0], life));
         return true;
     }
 
@@ -229,12 +243,13 @@ final class ElementalistSkills {
         int bolts = Math.max(1, (int) k.num("bolts", 6));
         int diveAt = Math.max(first + gap * (bolts - 1) + 10, (int) k.num("diveAt", 72));
         double scale = 2.9;
-        double lift = 5.2;
+        double lift = 4.1;
+        Vec3 f0 = Kit.facingOf(sp);
         long t0 = Tasks.now();
         double a0 = Kit.rand() * Math.PI * 2;
         java.util.function.Function<Double, Vec3> orbit = q -> {
             double a = a0 + q * 0.11;
-            return V.up(V.add(c, new Vec3(Math.cos(a), 0, Math.sin(a)), 3.1), lift + Math.sin(q * 0.16) * 0.5);
+            return V.up(V.add(V.add(c, f0, 1.6), new Vec3(Math.cos(a), 0, Math.sin(a)), 4.6), lift + Math.sin(q * 0.16) * 0.5); // 넓고 낮게 — 1인칭 하늘에도 보이게
         };
         Vec3 start = orbit.apply(0.0);
         RuneMob m = SpiritLine.call(sp, "spirit_bird", SpiritFx.THUNDER, start, V.rightOf(V.unit(V.flat(V.sub(c, start)))), scale, diveAt + 60);
@@ -250,21 +265,30 @@ final class ElementalistSkills {
         SkillFx.play(level, "item.trident.thunder", c, 0.9, 1.0);
         for (int i = 0; i < bolts; i++) {
             int n = i;
+            // 벼락 그림은 길잡이 (2 ~ 3틱) 뒤에 땅을 때리므로 그만큼 먼저 — 맞는 틱에 굵은 줄기가 땅에 닿음
+            RuneKit.later(Math.max(1, first + gap * i - 3), () -> {
+                if (!RuneKit.sameLife(sp, life)) return;
+                int q = 0;
+                for (LivingEntity e : Kit.around(sp, c, R, 4)) if (q++ < 4) RuneArt.thunder(level, SpiritFx.ground(level, e.position()), 11, 0.42, Opt.empty());
+                for (int w = 0; w < 3; w++) {
+                    Vec3 g = SpiritFx.around(level, c, R * (0.5 + Kit.rand() * 0.5), (w * 120 + n * 47) % 360 + Kit.rand() * 40);
+                    RuneArt.thunder(level, g, 9 + Kit.rand() * 3, 0.42, Opt.empty());
+                    RuneKit.later(3, () -> {
+                        RuneArt.crack(level, g, 2.0, null);
+                        RuneArt.volt(level, V.up(g, 0.08), 1.5, 0.35, Opt.empty());
+                    });
+                }
+                if (n % 2 == 1) RuneArt.volt(level, V.up(c, 0.1), R * 0.9, 0.6, Opt.empty());
+            });
             RuneKit.later(first + gap * i, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
-                List<LivingEntity> list = Kit.around(sp, c, R, 4);
                 int q = 0;
-                for (LivingEntity e : list) {
-                    if (q++ < 4) RuneArt.thunder(level, SpiritFx.ground(level, e.position()), lift + 1.5, 0.36, Opt.empty());
-                    JobKit.strike(sp, e, tj, P, k.num("bolt", 1.4), true, false, life, 0, x -> SpiritFx.hit(sp, e, tj, SpiritFx.THUNDER, 0.85));
+                for (LivingEntity e : Kit.around(sp, c, R, 4)) {
+                    // 새의 몸에서 적에게 뻗는 번개 줄기
+                    if (q++ < 3 && m != null && m.alive()) RuneArt.arc(level, V.up(m.pos(), 1.0), Kit.bodyPoint(e), 0.25, Opt.of("flash", 1.0));
+                    JobKit.strike(sp, e, tj, P, k.num("bolt", 1.4), true, false, life, 0, x -> SpiritFx.hit(sp, e, tj, SpiritFx.THUNDER, 1.0));
                 }
-                for (int w = 0; w < 2; w++) {
-                    Vec3 g = SpiritFx.around(level, c, R * (0.45 + Kit.rand() * 0.5), Kit.rand() * 360);
-                    RuneArt.thunder(level, g, lift + 1.5, 0.36, Opt.empty());
-                    RuneArt.crack(level, g, 1.7, null);
-                    RuneArt.volt(level, V.up(g, 0.08), 1.2, 0.35, Opt.empty());
-                }
-                if (m != null && m.alive()) RuneArt.flash(level, V.up(m.pos(), 1.2), 2.6, null);
+                if (m != null && m.alive()) RuneArt.flash(level, V.up(m.pos(), 1.2), 2.8, null);
                 SkillFx.play(level, "entity.lightning_bolt.impact", c, 1.1 + n * 0.05, 0.9);
                 if (n % 2 == 0) SkillFx.play(level, "entity.phantom.flap", c, 0.7, 1.0);
             });
@@ -284,10 +308,14 @@ final class ElementalistSkills {
             m.moveTo(V.up(c, 0.5), 6, 0, RuneMob.IN, false);
             SkillFx.play(level, "entity.phantom.swoop", c, 1.0, 1.3);
         });
+        RuneKit.later(diveAt - 3, () -> {
+            if (!RuneKit.sameLife(sp, life)) return;
+            RuneArt.thunder(level, c, 13, 0.5, Opt.empty());
+            for (int i = 0; i < 6; i++) RuneArt.thunder(level, SpiritFx.around(level, c, R * 0.78, i * 60 + 20), 10, 0.45, Opt.empty());
+        });
         RuneKit.later(diveAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             SpiritFx.boom(level, SpiritFx.THUNDER, c, R * 0.95);
-            for (int i = 0; i < 6; i++) RuneArt.thunder(level, SpiritFx.around(level, c, R * 0.72, i * 60 + 20), 8, 0.42, Opt.empty());
             SkillFx.play(level, "entity.lightning_bolt.thunder", c, 1.3, 0.9);
             for (LivingEntity e : Kit.around(sp, c, R, 4)) {
                 JobKit.strike(sp, e, tj, P, k.num("dive", 4.2), true, false, life, 0, x -> SpiritFx.hit(sp, e, tj, SpiritFx.THUNDER, 1.7));
@@ -353,6 +381,18 @@ final class ElementalistSkills {
                         s.leave("vanish", 7);
                     });
                 }
+                // 지나간 길: 서리가 깔리고 양옆으로 얼음이 솟음
+                for (double s = 2.0; s < len; s += 2.6) {
+                    double ss = s;
+                    int when = (int) Math.round((back + s) / pace);
+                    RuneKit.later(when, () -> {
+                        Vec3 g = SpiritFx.ground(level, V.add(o, f, ss));
+                        PhantomFx.crackS(level, PhantomFx.FROST, V.add(g, r, (Kit.rand() - 0.5) * width * 0.6), 2.4);
+                        int sd = ((int) Math.round(ss / 2.6) + ww) % 2 == 0 ? 1 : -1;
+                        RuneProps.iceSpike(level, SpiritFx.ground(level, V.add(g, r, sd * (width * 0.5 + 0.3 + Kit.rand() * 0.5))), 0.9 + Kit.rand() * 0.8, 14, Kit.rand() * 360);
+                        IceFx.snow(level, V.up(g, 0.6), 6, width * 0.35, 0.4, 0.06);
+                    });
+                }
                 SkillFx.play(level, "entity.horse.gallop", sp.position(), 0.9 + ww * 0.08, 1.4);
                 SkillFx.play(level, "entity.ravager.step", sp.position(), 1.1, 1.0);
                 for (Kit.LineHit h : Kit.lineHits(sp, V.up(o, 1.1), f, len, width / 2)) {
@@ -416,8 +456,9 @@ final class ElementalistSkills {
     // ------------------------------------------------------------ 프라이멀 키메라 (다섯)
 
     /**
-     * 프라이멀 키메라: 조준한 곳 (range 칸) 곁에서 다섯 정령이 소용돌이치며 하나로 합쳐져 태초의 짐승이 됨 → roarAt 틱에 포효 (roar — 둘레 roarRadius 칸) → first 틱부터 gap 틱마다 다섯
-     * 속성의 숨결을 차례로 뿜음 (breath × breaths — 앞 breathRange 칸 · cone 도, 속성마다 원소를 묻혀 반응이 이어짐) → stompAt 틱에 온몸으로 내리찍음 (stomp — 둘레 radius 칸 · stun 틱)
+     * 프라이멀 키메라: 조준한 곳 (range 칸) 오른쪽 너머에서 다섯 정령이 소용돌이치며 하나로 합쳐져 태초의 짐승이 됨 → roarAt 틱에 포효 (roar — 조준한 곳 둘레 roarRadius 칸) → first 틱부터
+     * gap 틱마다 다섯 속성의 숨결을 차례로 뿜음 (breath × breaths — 짐승 앞 breathRange 칸 · cone 도와 조준한 곳 둘레 5칸, 속성마다 원소를 묻혀 반응이 이어짐) → stompAt 틱에 뛰어들어
+     * 온몸으로 내리찍음 (stomp — 둘레 radius 칸 · stun 틱)
      */
     static boolean ult(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         ServerLevel level = sp.level();
@@ -432,9 +473,14 @@ final class ElementalistSkills {
         double R = k.num("radius", 8);
         double scale = 3.0;
         Vec3 f = Kit.facingOf(sp);
-        // 짐승은 조준한 곳 너머 비스듬히 서서 이쪽을 봄 — 앞발 (뿌리 앞 1.39칸 × 크기) 이 조준한 곳에 떨어지게
-        Vec3 dir = V.turnY(V.scale(f, -1), 32);
-        Vec3 g = new Vec3(c.x - dir.x * 1.39 * scale, c.y, c.z - dir.z * 1.39 * scale);
+        // 짐승은 오른쪽 너머에서 비스듬히 (내 쪽으로 30도 튼 옆모습 — 1인칭에 온몸이 들어옴) 숨결을 왼쪽으로 가로질러 뿜고, 끝에 뛰어들어 앞발 (뿌리 앞 1.39칸 × 크기) 로 조준한 곳을 찍음.
+        // 바로 앞을 겨눠도 그림은 5.5칸 앞에서 (커다란 머리가 내 눈앞을 덮지 않게 — 영상 53291396133), 맞는 자리는 겨눈 곳
+        Vec3 r = V.rightOf(f);
+        Vec3 mid = V.hdist(c, sp.position()) >= 5.5 ? c : SpiritFx.ground(level, V.add(new Vec3(sp.getX(), c.y, sp.getZ()), f, 5.5));
+        Vec3 dir = V.unit(V.add(V.scale(r, -0.87), f, -0.5));
+        double far = Math.max(1.39 * scale, Math.min(7.8, Kit.rayDist(level, V.up(mid, 1.6), V.scale(dir, -1), 9.0) - 1.2));
+        Vec3 g = SpiritFx.ground(level, V.add(mid, dir, -far));
+        Vec3 pounce = SpiritFx.ground(level, V.add(mid, dir, -1.39 * scale));
         int fuse = Math.max(10, roarAt - 9);
         // 다섯 정령이 둘레를 돌며 모여듦 (나선)
         for (int i = 0; i < ORDER.size(); i++) {
@@ -499,11 +545,12 @@ final class ElementalistSkills {
             PhantomFx.ringFacing(level, PhantomFx.REAP, mouth, 2.6, dir, 5, 2, null, 0.95);
             RuneKit.later(3, () -> PhantomFx.ringFacing(level, PhantomFx.REAP, V.add(mouth, dir, 1.0), 3.8, dir, 6, 2, null, 0.8));
             PhantomFx.shock(level, PhantomFx.REAP, g, rr * 2.4, 1);
+            PhantomFx.shock(level, PhantomFx.REAP, mid, rr * 2.0, 1);
             PhantomFx.dust(level, PhantomFx.REAP, g, 4.5);
-            for (LivingEntity e : Kit.around(sp, g, rr, 5)) {
+            for (LivingEntity e : Kit.around(sp, c, rr, 5)) {
                 JobKit.strike(sp, e, j, P, k.num("roar", 12), true, false, life, 0, x -> {
                     JobImpact.hit(sp, e, j, 1.4);
-                    if (JobKit.pushable(e)) RuneKit.knock(e, V.sub(e.position(), g), 0.3, 0.3);
+                    if (JobKit.pushable(e)) RuneKit.knock(e, dir, 0.3, 0.3);
                 });
             }
         });
@@ -525,7 +572,9 @@ final class ElementalistSkills {
                 if (!RuneKit.sameLife(sp, life)) return;
                 Jobs.Job ej = SpiritFx.tint(j, el);
                 ElementSystem.with(el, () -> {
-                    for (LivingEntity e : RuneKit.coneAround(sp, g, dir, reach, cone)) {
+                    java.util.Set<LivingEntity> prey = new java.util.LinkedHashSet<>(Kit.around(sp, c, 5, 5));
+                    prey.addAll(RuneKit.coneAround(sp, g, dir, reach, cone));
+                    for (LivingEntity e : prey) {
                         JobKit.strike(sp, e, ej, P, k.num("breath", 3.2), true, false, life, 0, x -> SpiritFx.hit(sp, e, ej, el, 1.2));
                     }
                 });
@@ -537,13 +586,16 @@ final class ElementalistSkills {
             if (beast[0] != null) beast[0].anim("stomp");
             if (RuneKit.sameLife(sp, life)) SkillFx.play(level, "entity.ravager.roar", g, 0.45, 1.5);
         });
+        RuneKit.later(stompAt - 12, () -> {
+            if (beast[0] != null && beast[0].alive()) beast[0].moveTo(pounce, 9, 1.6, RuneMob.LINEAR, false); // 뛰어듦 (클라이언트의 자리 보간 3틱 앞서)
+        });
         RuneKit.later(stompAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
-            PhantomFx.boom(level, PhantomFx.REAP, V.up(c, 0.5), R * 0.75, null);
-            PhantomFx.crackS(level, PhantomFx.BEAR, c, R * 1.3);
+            PhantomFx.boom(level, PhantomFx.REAP, V.up(mid, 0.5), R * 0.75, null);
+            PhantomFx.crackS(level, PhantomFx.BEAR, mid, R * 1.3);
             for (int i = 0; i < ORDER.size(); i++) {
                 String el = ORDER.get(i);
-                Vec3 p = SpiritFx.around(level, c, R * 0.62, i * 72 + 18);
+                Vec3 p = SpiritFx.around(level, mid, R * 0.62, i * 72 + 18);
                 RuneKit.later(i, () -> SpiritFx.boom(level, el, p, 2.6));
             }
             SkillFx.play(level, "item.mace.smash_ground_heavy", c, 0.5, 1.7);

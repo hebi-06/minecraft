@@ -3,7 +3,7 @@
  "scale": 1.0,
  "tw": 64,
  "th": 128,
- "cubes": 30,
+ "cubes": 32,
  "chunky": true,
  "bones": [
   {
