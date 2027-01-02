@@ -61,16 +61,18 @@ final class SpiritistSkills {
     }
 
     /**
-     * 커다란 정령이 1인칭에 보일 자리: c 가 min 칸보다 가까우면 보는 쪽에서 왼쪽 deg 도 · min 칸 떨어진 땅 (왼쪽이 막혔으면 오른쪽, 둘 다 막혔으면 앞 — clear). 바로 앞에 모인 적 너머에 서면
-     * 적의 머리 · 이름표에 가려 안 보였음 (영상 CI 53317743716)
+     * 커다란 정령이 1인칭에 보일 자리: c 가 min 칸보다 가까우면 보는 쪽에서 왼쪽 deg 도 · min 칸 떨어진 땅 (왼쪽이 막혔으면 오른쪽, 좁으면 3/4 거리로, 다 막혔으면 앞 — clear). 바로 앞에 모인 적
+     * 너머에 서면 적의 머리 · 이름표에 가려 안 보였음 (영상 CI 53317743716)
      */
     static Vec3 beside(ServerPlayer sp, Vec3 c, double min, double deg) {
         if (V.hdist(c, sp.position()) >= min) return c;
         Vec3 f = Kit.facingOf(sp);
-        for (int side = -1; side <= 1; side += 2) {
-            Vec3 d = V.turnY(f, side * deg);
-            if (Kit.rayDist(sp.level(), V.up(sp.position(), 1.8), d, min + 1.6) < min + 1.5) continue;
-            return SpiritFx.ground(sp.level(), V.add(new Vec3(sp.getX(), c.y, sp.getZ()), d, min));
+        for (double far : new double[] {min, min * 0.75}) {
+            for (int side = -1; side <= 1; side += 2) {
+                Vec3 d = V.turnY(f, side * deg);
+                if (Kit.rayDist(sp.level(), V.up(sp.position(), 1.8), d, far + 1.6) < far + 1.5) continue;
+                return SpiritFx.ground(sp.level(), V.add(new Vec3(sp.getX(), c.y, sp.getZ()), d, far));
+            }
         }
         return clear(sp, c, min);
     }
@@ -293,7 +295,7 @@ final class SpiritistSkills {
         long t0 = Tasks.now();
         double a0 = Kit.rand() * Math.PI * 2;
         Vec3 eye = clear(sp, V.add(c, f0, 1.6), 7.2);
-        Vec3 hit = beside(sp, c, 6.4, 28);
+        Vec3 hit = beside(sp, c, 7.2, 32);
         java.util.function.Function<Double, Vec3> orbit = q -> {
             double a = a0 + q * 0.11;
             return V.up(V.add(eye, new Vec3(Math.cos(a), 0, Math.sin(a)), 4.2), lift + Math.sin(q * 0.16) * 0.5); // 넓고 낮게 — 1인칭 하늘에도 보이게

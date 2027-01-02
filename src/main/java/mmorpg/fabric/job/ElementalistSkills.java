@@ -536,14 +536,14 @@ final class ElementalistSkills {
         Vec3 r = V.rightOf(f);
         // 바로 앞을 겨눠도 커다란 몸은 5.5칸 앞에 (1인칭 눈을 덮지 않게), 맞는 자리는 겨눈 곳
         Vec3 mid = SpiritistSkills.clear(sp, c, 5.5);
-        // 불구름 자리: 멀리 쓰면 적들 너머 머리 위로, 가까이 (9칸 안) 쓰면 내 왼쪽 앞 10칸에 낮게 (너머에서는 모인 적의 머리 · 이름표에 가려 1인칭에서 꼬리만 보였음 — 영상 CI 53313908756 ·
+        // 불구름 자리: 멀리 쓰면 적들 너머 머리 위로, 가까이 (9칸 안) 쓰면 내 왼쪽 앞 12.5칸 땅 위에 (너머에서는 모인 적의 머리 · 이름표에 가려 1인칭에서 꼬리만 보였음 — 영상 CI 53313908756 ·
         // 53317743716). 나와 적 사이를 마주 봄
         Vec3 dir = V.unit(V.add(V.scale(f, -1), r, 0.22));
         double far = Math.max(1.5, Math.min(3.6, Kit.rayDist(level, V.up(mid, 2.4), f, 6.0) - 2.2));
         double roof = Kit.rayDist(level, V.up(mid, 1.0), V.UP, 24) + 1.0; // 천장까지
         boolean close = V.hdist(c, sp.position()) < 9;
-        double high = Math.max(0.6, Math.min(close ? 1.1 : 2.7, roof - 6.6));
-        Vec3 seat = V.up(close ? SpiritistSkills.beside(sp, c, 10, 34) : new Vec3(mid.x + f.x * far - r.x * 0.9, mid.y, mid.z + f.z * far - r.z * 0.9), high);
+        double high = Math.max(0.3, Math.min(close ? 0.3 : 2.7, roof - 6.6));
+        Vec3 seat = V.up(close ? SpiritistSkills.beside(sp, c, 12.5, 35) : new Vec3(mid.x + f.x * far - r.x * 0.9, mid.y, mid.z + f.z * far - r.z * 0.9), high);
         Vec3 look = SpiritistSkills.between(sp, c, seat);
         double drop = Math.max(5, Math.min(14, roof - 2));
         // 하늘의 문: 위에 누운 불 고리 둘 · 땅의 소환진 · 빨려 오르는 불티
@@ -614,7 +614,7 @@ final class ElementalistSkills {
             SkillFx.play(level, "item.trident.riptide_2", mid, 0.8, 1.0);
             if (fox[0] == null || !fox[0].alive()) return;
             fox[0].face(look);
-            fox[0].moveTo(seat, 6, 1.2, RuneMob.OUT, false);
+            fox[0].moveTo(seat, 6, close ? 2.6 : 1.2, RuneMob.OUT, false);
         });
         RuneKit.later(seatAt + 3, () -> {
             if (fox[0] == null || !fox[0].alive() || !RuneKit.sameLife(sp, life)) return;
