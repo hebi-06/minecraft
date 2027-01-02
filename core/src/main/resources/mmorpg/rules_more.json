@@ -1013,7 +1013,7 @@
     "_subs9": "2026-12-23 치명 너프 · 깡 · % 올림 (사용자 \"치명타 빌드 너프 및 마력 깡스탯과 공격력 깡스탯 및 % 늘릴예정\"): 치명타 확률 [0.3, 0.6] → [4, 7] · 치명타 피해 [1, 2] → [3.5, 5.2] (치명은 부옵션으로 챙기는 것 — 55렙 치확 5.5 ~ 9.6%p · 치피 4.8 ~ 7.2%), 공격력 % [0.4, 1] → [0.6, 1.4] (주옵션 ≫ 부옵션 경계 — 신발 주옵 1.7배) · 깡 공격력 [0.2, 0.5] → [0.5, 1.2] (마력 직업은 마력 % · 마법 평타 깡). 치명 둘은 주옵 ≫ 부옵 경계 예외 (부옵션으로 챙기는 스탯)",
     "_subs10": "2026-12-28 같은 부옵션이 여러 줄 (사용자 \"치명타 피해가 하나 있으면 다른 부옵션에는 치명타 피해가 안나오는거 같던데 나오게 해줘 … 그러면 너무 높아지잖아 쪼개 … 살짝 약해졌으니깐 그거는 어쩔수 없다 그냥 받아들이자\"): 줄마다 풀에서 다시 뽑고 (겹칠 수 있음), 모든 범위를 반으로 (같은 부옵션 두 줄 = 예전 한 줄) — 치명타 확률만 ×0.75 (끝 장비 잼에서 치명 확률을 부옵으로 챙기는 파괴 세팅이 −25% 로 혼자 크게 깎여서 — 사용자 카드 \"고르게 맞추기\" · 치명 확률은 95% 상한이 있어 겹쳐도 끝이 있음). 예전 아이템은 읽을 때 부옵션 값 × 0.5 (치명타 확률 × 0.75 — ArmorData.SUB_VERSION 3)",
     "subs": {"exp": [0.6, 1.25], "drop": [1, 2], "raid": [0.6, 1.25], "crit": [3, 5.25], "critDmg": [1.75, 2.6], "aspd": [0.25, 0.5], "atk": [0.3, 0.7], "atkFlat": [0.25, 0.6], "def": [1.5, 4], "defPct": [0.4, 0.8], "hp": [0.75, 1.5], "hpPct": [0.4, 1], "speed": [0.25, 0.75], "cdr": [0.2, 0.5], "rune": [0.3, 0.75]},
-    "enhance": {"rate": [0.95, 0.9, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35, 0.25, 0.15], "rateAfter": 0.13, "rateStep": 0.02, "rateMin": 0.05, "stone": [1, 1, 2, 2, 3, 3, 4, 4, 5, 6], "bright": [0, 0, 0, 0, 0, 1, 1, 2, 2, 3], "bonus": [0, 0.03, 0.06, 0.09, 0.13, 0.17, 0.22, 0.28, 0.35, 0.43, 0.52], "bonusStep": 0.08, "gradeCost": {"common": 1, "rare": 1, "noble": 1.5, "hero": 2, "transcend": 2.5}, "announceFrom": 10},
+    "enhance": {"rate": [0.95, 0.9, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35, 0.25, 0.15], "rateMul": 0.85, "rateMin": 0.001, "stone": [1, 1, 2, 2, 3, 3, 4, 4, 5, 6], "bright": [0, 0, 0, 0, 0, 1, 1, 2, 2, 3], "bonus": [0, 0.03, 0.06, 0.09, 0.13, 0.17, 0.22, 0.28, 0.35, 0.43, 0.52], "bonusStep": 0.08, "gradeCost": {"common": 1, "rare": 1, "noble": 1.5, "hero": 2, "transcend": 2.5}, "announceFrom": 10},
     "drop": {"chance": 0.01, "grades": {"common": 62, "rare": 25, "noble": 9, "hero": 3.5, "transcend": 0.5}, "announceFrom": "hero"},
     "_cube": "autoSalvage (2026-12-12 사용자 '큐브 자동분해 … 한번 누르면 일반등급이하 분해 한번 더 누르면 희귀 등급 이하 분해 이런식으로 쭉쭉' · 단계는 영웅 이하까지): 큐브 자동분해로 고를 수 있는 가장 높은 등급 — 단계 0 = 꺼짐, 1 = 일반 이하 … (그 위 등급은 어떤 단계에서도 가방으로). 없으면 자동분해 없음",
     "cube": {"name": "장비 큐브", "multi": 10, "openTicks": 26, "autoSalvage": "hero"},
@@ -1585,6 +1585,16 @@
       "hero": {"gold": 3, "items": {"rpg:loot_troll": 12, "rpg:loot_frost_giant": 12, "rpg:ymir_bone": 1}},
       "transcend": {"gold": 6, "items": {"rpg:loot_void_leaper": 15, "rpg:loot_void_stalker": 15, "rpg:laevateinn_shard": 2, "rpg:muspel_heart": 1}}
     }
+  },
+  "ENHANCE_AFTER": {
+    "_comment": "2027-01-02 강화 제한 없음 (사용자 \"강화의 제한선을 안둘래 대신 강화가 높아질수록 실패 확률도 높아짐 성공 확률은 희박해지고\") — 무기 · 장신구 · 아티팩트 강화가 +10 (rules.json ENHANCE.max) 을 넘어 끝없이. +11 부터 성공 확률 = +10 의 15% × rateMul 을 단계마다 (12.8 → +15 6.7 → +20 3 → +30 0.6% · rateMin 아래로는 안 내려감), 재료는 단계마다 강화석 +stone · 빛나는 강화석 +bright (올림), 무기 피해 +bonus 씩 · 장신구 옵션 · 아티팩트 줄 +gear 씩 (Claude). 실패하면 한 단계 하락 (+6 부터 — 수호 주문서로 방지) 은 그대로. cap = 저장할 수 있는 끝 (사실상 없음). 갑옷은 ARMOR_GEAR.enhance 의 rateMul · rateMin 이 같은 값.",
+    "rateMul": 0.85,
+    "rateMin": 0.001,
+    "bonus": 0.08,
+    "gear": 0.05,
+    "stone": 1,
+    "bright": 0.5,
+    "cap": 999
   },
   "ENHANCE_GEAR": {
     "_comment": "0.43.0 장신구 · 아티팩트 강화 (사용자: \"아티팩트랑 장신구도 강화가 가능함\") — 대장장이 강화 창의 \"장신구 · 아티팩트\" 탭 (가방 · 낀 장신구 칸 · 아티팩트 판 칸). 단계 · 성공 확률 · 재료 · 실패 하락 · 수호 주문서 · 알림은 무기 강화 (rules.json ENHANCE) 그대로 — 재료 × costScale (올림). 효과: 장신구 옵션 둘 · 아티팩트 스탯 줄 × (1 + bonus[단계]) — 아티팩트 패시브는 강화와 무관 (연결 단계만). 아이템 구성 요소는 무기와 같은 mmorpg:enhance (0 ~ 10).",
@@ -2628,8 +2638,8 @@
       "spellblade_ult": "jb_spellblade_ult", "spellblade_ult:slash0": "jb_spellblade_ult_slash0", "spellblade_ult:slash1": "jb_spellblade_ult_slash1", "spellblade_ult:slash2": "jb_spellblade_ult_slash2",
       "spellblade_ult:thrust": "jb_spellblade_ult_thrust", "mage_bolts": "jb_mage_bolts", "mage_phase": "jb_mage_phase", "mage_orb": "jb_mage_orb",
       "mage_overload": "jb_mage_overload", "mage_overload:split": "jb_mage_overload_split", "mage_ult": "jb_mage_ult", "mage_ult:close": "jb_mage_ult_close",
-      "mage_ult:wave": "jb_mage_ult_wave", "spiritist_fox": "jb_spiritist_fox", "spiritist_wing": "jb_spiritist_wing", "spiritist_tide": "jb_spiritist_tide",
-      "spiritist_tide:slam": "jb_spiritist_tide_slam", "spiritist_horn": "jb_spiritist_horn", "spiritist_horn:back": "jb_spiritist_horn_back", "spiritist_ult": "jb_spiritist_ult",
+      "mage_ult:wave": "jb_mage_ult_wave", "spiritist_fox": "jb_spiritist_fox", "elementalist_wing": "jb_elementalist_wing", "elementalist_tide": "jb_elementalist_tide",
+      "elementalist_tide:slam": "jb_elementalist_tide_slam", "spiritist_horn": "jb_spiritist_horn", "spiritist_horn:back": "jb_spiritist_horn_back", "spiritist_ult": "jb_spiritist_ult",
       "spiritist_ult:slam": "jb_spiritist_ult_slam", "archer_volley": "jb_archer_volley", "archer_cross": "jb_archer_cross", "archer_blades": "jb_archer_blades",
       "archer_burst": "jb_archer_burst", "archer_ult": "jb_archer_ult", "archer_ult:final": "jb_archer_ult_final", "assassin_bloom": "jb_assassin_bloom",
       "assassin_shade": "jb_assassin_shade", "assassin_daggers": "jb_assassin_daggers", "assassin_veil": "jb_assassin_veil", "assassin_ult": "jb_assassin_ult_slash0",
@@ -2653,10 +2663,10 @@
       "arcmage_chain": "jb_arcmage_chain", "arcmage_halo": "jb_arcmage_halo", "arcmage_halo:catch": "jb_arcmage_halo_catch", "arcmage_vortex": "jb_arcmage_vortex",
       "arcmage_orbit": "jb_arcmage_orbit", "arcmage_ult": "jb_arcmage_ult", "arcmage_ult:burst": "jb_arcmage_ult_burst", "necromancer_call": "jb_necromancer_call",
       "necromancer_call:raise": "jb_necromancer_call_raise", "necromancer_yard": "jb_necromancer_yard", "necromancer_mist": "jb_necromancer_mist", "necromancer_blight": "jb_necromancer_blight",
-      "necromancer_ult": "jb_necromancer_ult", "necromancer_ult:drop": "jb_necromancer_ult_drop", "necromancer_ult:final": "jb_necromancer_ult_final", "elementalist_ninetail": "jb_elementalist_ninetail",
-      "elementalist_ninetail:pounce": "jb_elementalist_ninetail_pounce", "elementalist_coil": "jb_elementalist_coil", "elementalist_storm": "jb_elementalist_storm", "elementalist_storm:dive": "jb_elementalist_storm_dive",
+      "necromancer_ult": "jb_necromancer_ult", "necromancer_ult:drop": "jb_necromancer_ult_drop", "necromancer_ult:final": "jb_necromancer_ult_final", "elementalist_tritail": "jb_elementalist_tritail",
+      "elementalist_tritail:pounce": "jb_elementalist_tritail_pounce", "spiritist_coil": "jb_spiritist_coil", "spiritist_storm": "jb_spiritist_storm", "spiritist_storm:dive": "jb_spiritist_storm_dive",
       "elementalist_stampede": "jb_elementalist_stampede", "elementalist_stampede:horn": "jb_elementalist_stampede_horn", "elementalist_ult": "jb_elementalist_ult", "elementalist_ult:breath": "jb_elementalist_ult_breath",
-      "elementalist_ult:stomp": "jb_elementalist_ult_stomp", "spiritbrawler_knuckle": "jb_spiritbrawler_knuckle", "spiritbrawler_tackle": "jb_spiritbrawler_tackle", "spiritbrawler_crusher": "jb_spiritbrawler_crusher",
+      "elementalist_ult:stomp": "jb_elementalist_ult_stomp", "spiritbrawler_claw": "jb_spiritbrawler_claw", "spiritbrawler_dive": "jb_spiritbrawler_dive", "spiritbrawler_press": "jb_spiritbrawler_press",
       "spiritbrawler_barrage": "jb_spiritbrawler_barrage", "spiritbrawler_ult": "jb_spiritbrawler_ult", "arsenalking_volley": "jb_sniper_mark", "arsenalking_chain": "jb_sniper_snare",
       "arsenalking_rain": "jb_sniper_trick", "arsenalking_judge": "jb_sniper_heart", "arsenalking_ult": "jb_sniper_ult", "bladeranger_twin": "jb_trickster_twin",
       "bladeranger_boomerang": "jb_trickster_dash", "bladeranger_storm": "jb_necromancer_yard", "bladeranger_storm:air": "jb_trickster_twin", "bladeranger_storm:slam": "jb_dragoon_jump_dive",
@@ -2801,10 +2811,10 @@
       "jb_darkknight_crunch", "jb_darkknight_lunge", "jb_darkknight_feast", "jb_darkknight_feast_leap", "jb_darkknight_frenzy", "jb_darkknight_ult",
       "jb_darkknight_ult_chop", "jb_giantslayer_cleave", "jb_giantslayer_leap", "jb_giantslayer_sweep", "jb_giantslayer_heart", "jb_giantslayer_ult",
       "jb_yggwarden_grasp", "jb_yggwarden_ram", "jb_yggwarden_thorns", "jb_yggwarden_bark", "jb_yggwarden_ult", "jb_yggwarden_ult_fall",
-      "jb_spiritist_fox", "jb_spiritist_wing", "jb_spiritist_tide", "jb_spiritist_tide_slam", "jb_spiritist_horn", "jb_spiritist_horn_back",
-      "jb_spiritist_ult", "jb_spiritist_ult_slam", "jb_elementalist_ninetail", "jb_elementalist_ninetail_pounce", "jb_elementalist_coil", "jb_elementalist_storm",
-      "jb_elementalist_storm_dive", "jb_elementalist_stampede", "jb_elementalist_stampede_horn", "jb_elementalist_ult", "jb_elementalist_ult_breath", "jb_elementalist_ult_stomp",
-      "jb_spiritbrawler_knuckle", "jb_spiritbrawler_tackle", "jb_spiritbrawler_crusher", "jb_spiritbrawler_barrage", "jb_spiritbrawler_ult"
+      "jb_spiritist_fox", "jb_elementalist_wing", "jb_elementalist_tide", "jb_elementalist_tide_slam", "jb_spiritist_horn", "jb_spiritist_horn_back",
+      "jb_spiritist_ult", "jb_spiritist_ult_slam", "jb_elementalist_tritail", "jb_elementalist_tritail_pounce", "jb_spiritist_coil", "jb_spiritist_storm",
+      "jb_spiritist_storm_dive", "jb_elementalist_stampede", "jb_elementalist_stampede_horn", "jb_elementalist_ult", "jb_elementalist_ult_breath", "jb_elementalist_ult_stomp",
+      "jb_spiritbrawler_claw", "jb_spiritbrawler_dive", "jb_spiritbrawler_press", "jb_spiritbrawler_barrage", "jb_spiritbrawler_ult"
     ]
   },
   "PARTY": {

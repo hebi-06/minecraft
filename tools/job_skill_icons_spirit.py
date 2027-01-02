@@ -153,31 +153,57 @@ FRONT = (0.62, 0.34, 1.0)
 SIDE = (1.0, 0.2, 0.25)
 
 
+def head(key, names, t, bones=("head",)):
+    """그 자세에서 얼굴 (뼈 bones) 의 가운데 (칸)"""
+    import copy
+    geo, tex, an = model(key)
+    geo = copy.deepcopy(geo)
+    for b in geo["minecraft:geometry"][0]["bones"]:
+        if b["name"] not in bones:
+            b["cubes"] = []
+    rot, pos, scl = BP.pose(an, names, t, {"life_time": 0.4, "anim_time": t, "modified_distance_moved": 0.0, "modified_move_speed": 0.0})
+    P = np.array([p for q in BP.quads(geo, tex, rot, pos, scl, 1.0) for p in q[0]])
+    return (P.min(0) + P.max(0)) / 2
+
+
+def face(key, names, t, view, span, off=(0, 0, 0), flip=False):
+    """얼굴을 가운데에"""
+    return shot(key, names, t, view, head(key, names, t) + np.array(off, float), span, flip)
+
+
+def claws(el, x=0.0, y=0.0):
+    """발톱 자국 셋"""
+    m = mask()
+    for i in (-1, 0, 1):
+        crescent(m, 9 + x + i * 5.6, 15 + y + i * 1.4, 15, 2.6 - abs(i) * 0.5, -48, 42)
+    o, c, d = EL[el]
+    return [layer(m, WHITE, mix(c, o, 0.5), WHITE, o)]
+
+
 def icons():
     S = {}
-    # 1차 정령술사
-    S["spiritist_fox"] = make("fire", fl(4, 20, 9) + fl(28, 20, 9), [shot("spirit_fox", ["idle"], 0, FRONT, (-0.02, 0.9, 1.0), 1.62)], spark(28, 27, 2.6))
-    S["spiritist_wing"] = make("thunder", [], [shot("spirit_bird", ["idle", "glide"], 0.1, (0.16, -0.05, 1.0), (0, 0.78, 0.1), 2.9)],
-                               bolt([(6, 19), (9, 23), (6, 25), (9, 31)], 1.5) + bolt([(26, 19), (23, 23), (26, 25), (23, 31)], 1.5))
-    S["spiritist_tide"] = make("water", [], [shot("spirit_serpent", ["strike"], 0.4, (1.0, 0.08, 0.62), (0, 3.95, 2.0), 2.75, True)], wave(28, 1.3) + drop(28, 19, 1.6) + drop(24, 24, 1.2))
-    S["spiritist_horn"] = make("ice", [], [shot("spirit_stag", ["idle"], 0, FRONT, (0.02, 2.12, 0.8), 1.75)], spike(5, 31.5, 9, 5, -1) + spike(27, 31.5, 10, 5, 1) + spark(27, 5, 2.4))
-    S["spiritist_ult"] = make("rock", rock(4, 9, 3.2, 20) + rock(28, 8, 2.8, 50), [shot("spirit_bear", ["idle", "roar"], 0.3, (0.45, 0.2, 1.0), (0, 1.26, 0.9), 1.9)], rock(6, 28, 3.4) + rock(26, 28, 3.8, 30))
-    # 각성 엘리멘탈리스트
-    S["elementalist_ninetail"] = make("fire", [], [shot("spirit_ninetail", ["idle"], 0, (0.25, 0.18, 1.0), (0, 1.42, 0), 2.95)], fl(4, 31, 8) + fl(28, 31, 8) + spark(5, 5, 2.2))
-    S["elementalist_coil"] = make("water", ring_l("water"), [shot("spirit_serpent", ["coil"], 0.3, (0.1, 1.1, 1.0), (0, 0.42, 0), 2.9)], drop(4.5, 7, 1.6) + drop(28, 27, 1.5))
-    S["elementalist_storm"] = make("thunder", bolt([(16, 15), (12, 21), (18, 23), (13, 31.5)], 3.0), [shot("spirit_bird", ["idle", "fly"], 0.0, (0.2, 0.05, 1.0), (0, 1.25, 0.1), 3.0)],
-                                   bolt([(4, 18), (7, 22), (4, 24), (6, 30)], 1.4) + bolt([(28, 18), (25, 22), (28, 24), (26, 30)], 1.4))
-    S["elementalist_stampede"] = make("ice", [dim(shot("spirit_stag", ["idle", "gallop"], 0.0, (1.0, 0.16, 0.5), (0, 1.5, 1.0), 4.0), 0.55)],
-                                      [shot("spirit_stag", ["idle", "gallop"], 0.0, (1.0, 0.16, 0.5), (0, 1.45, -0.1), 3.4)], spike(4, 31.5, 6, 4) + spike(28, 31.5, 7, 4))
-    S["elementalist_ult"] = make("multi", [], [shot("spirit_chimera", ["idle", "roar"], 0.3, (0.35, 0.16, 1.0), (0, 1.75, 0.6), 3.0)], [])
-    # 반전 스피릿 브롤러
-    S["spiritbrawler_knuckle"] = make("fire", fl(5, 31, 12) + fl(27, 31, 12), [shot("brawler_fire", ["idle", "upper"], 0.25, (0.3, 0.02, 1.0), (0.05, 1.9, 0.1), 2.75)], [])
-    S["spiritbrawler_tackle"] = make("thunder", bolt([(1, 9), (8, 9), (6, 12), (13, 12)], 1.4) + bolt([(1, 20), (7, 20), (5, 23), (12, 23)], 1.4),
-                                     [shot("brawler_bolt", ["idle", "ram"], 0.2, (1.0, 0.16, 0.55), (0, 1.05, 0.35), 2.7)], spark(28, 10, 2.8))
-    S["spiritbrawler_crusher"] = make("rock", [], [shot("brawler_rock", ["idle", "leap"], 0.3, (0.3, 0.02, 1.0), (0, 1.75, 0.2), 2.9)], rock(4, 28, 3.4) + rock(28, 28, 3.6, 40) + rock(16, 30, 2.6, 10))
-    S["spiritbrawler_barrage"] = make("ice", [], [shot("brawler_ice", ["idle", "barrage"], 0.0, (0.35, 0.1, 1.0), (0.0, 1.5, 0.3), 2.5)], arc(16, 16, 15, 2.4, 200, 262, "ice") + arc(16, 16, 15, 2.4, 20, 82, "ice")
-                                      + spark(27, 6, 2.6))
-    S["spiritbrawler_ult"] = make("multi", fives(), [shot("brawler_fire", ["idle", "impact"], 0.28, (0.25, 0.04, 1.0), (0, 1.7, 0), 2.9)], [])
+    # 1차 정령술사 (중위 정령의 얼굴)
+    S["spiritist_fox"] = make("fire", fl(3, 21, 9) + fl(29, 21, 9), [face("spirit_fox", ["idle"], 0, (0.5, 0.2, 1.0), 1.5, (0, -0.02, 0))], spark(28, 27, 2.6))
+    S["spiritist_coil"] = make("water", ring_l("water"), [face("spirit_serpent", ["idle"], 0, (0.5, 0.1, 1.0), 1.75, (0, 0.04, -0.1))], wave(28.5, 1.2) + drop(4.5, 7, 1.6))
+    S["spiritist_storm"] = make("thunder", bolt([(4, 2), (7, 8), (3, 10), (6, 17)], 1.6) + bolt([(28, 2), (25, 8), (29, 10), (26, 17)], 1.6), [shot("spirit_bird", ["idle", "fly"], 0.0, (0.3, 0.1, 1.0), (0, 0.84, 0.1), 2.15)],
+                                bolt([(5, 20), (8, 24), (5, 26), (8, 31.5)], 1.5) + bolt([(27, 20), (24, 24), (27, 26), (24, 31.5)], 1.5))
+    S["spiritist_horn"] = make("ice", [], [face("spirit_stag", ["idle"], 0, (0.5, 0.16, 1.0), 1.62, (0, -0.02, 0))], spike(4, 31.5, 9, 5, -1) + spike(28, 31.5, 10, 5, 1) + spark(28, 5, 2.4))
+    S["spiritist_ult"] = make("rock", rock(3, 9, 3.2, 20) + rock(29, 8, 2.8, 50), [face("spirit_bear", ["idle"], 0, (0.42, 0.14, 1.0), 1.75, (0, -0.05, 0))], rock(5, 29, 3.2) + rock(27, 29, 3.4, 30))
+    # 각성 엘리멘탈리스트 (고위 정령의 온몸 · 최고위 정령)
+    S["elementalist_tritail"] = make("fire", [], [shot("spirit_fox3", ["idle"], 0, (1.0, 0.16, 0.75), (0, 0.9, -0.1), 2.35)], fl(4, 31, 7) + spark(5, 5, 2.2))
+    S["elementalist_wing"] = make("thunder", [], [shot("spirit_thunderbird", ["idle", "glide"], 0.2, (0.16, 0.08, 1.0), (0, 0.98, 0.1), 2.85)],
+                                  bolt([(6, 21), (9, 25), (6, 27), (8, 31.5)], 1.5) + bolt([(26, 21), (23, 25), (26, 27), (24, 31.5)], 1.5))
+    S["elementalist_tide"] = make("water", [], [face("spirit_leviathan", ["smash"], 0.0, (0.85, 0.06, 0.8), 2.5, (0, -0.34, -0.3))], wave(28, 1.3) + drop(28, 19, 1.6) + drop(25, 24, 1.2))
+    S["elementalist_stampede"] = make("ice", [dim(shot("spirit_elk", ["idle", "gallop"], 0.0, (1.0, 0.12, 0.5), (0, 1.2, 1.1), 3.1), 0.55)],
+                                      [shot("spirit_elk", ["idle", "gallop"], 0.0, (1.0, 0.12, 0.5), (0, 1.18, 0.05), 2.75)], spike(4, 31.5, 6, 4) + spike(28, 31.5, 7, 4))
+    S["elementalist_ult"] = make("fire", fl(3, 31, 15) + fl(29, 31, 15), [shot("spirit_ninetail", ["idle", "howl"], 0.0, (0.2, 0.1, 1.0), (0, 1.08, 0), 2.3)], spark(4, 5, 2.4) + spark(28, 4, 2.0), 1.15)
+    # 반전 스피릿 브롤러 (고위 정령으로 변해 싸움)
+    S["spiritbrawler_claw"] = make("fire", [], [face("spirit_fox3", ["idle", "claw_l"], 0.1, (0.1, 0.06, 1.0), 1.75, (0.2, -0.1, 0))], claws("fire", 6.5, 2))
+    S["spiritbrawler_dive"] = make("thunder", bolt([(0.5, 6), (8, 6), (6, 9), (13, 9)], 1.4) + bolt([(0.5, 25), (7, 25), (5, 28), (12, 28)], 1.4),
+                                   [shot("spirit_thunderbird", ["idle", "drill"], 0.0, (1.0, 0.1, 0.9), (0, 0.78, 0.15), 2.3)], spark(28, 27, 2.8) + spark(25, 4, 2.0))
+    S["spiritbrawler_press"] = make("rock", [], [shot("spirit_bear", ["idle", "leap"], 0.3, (0.16, -0.16, 1.0), (0, 1.16, 0), 2.6)], rock(4, 29, 3.2) + rock(28, 29, 3.4, 40) + rock(16, 31, 2.4, 10))
+    S["spiritbrawler_barrage"] = make("ice", [], [shot("spirit_elk", ["idle", "box"], 0.0, (0.5, 0.04, 1.0), (0.05, 1.72, 0.2), 2.9)], arc(16, 16, 15, 2.4, 200, 262, "ice") + arc(16, 16, 15, 2.4, 20, 82, "ice") + spark(27, 6, 2.6))
+    S["spiritbrawler_ult"] = make("multi", [], [shot("spirit_bear", ["idle", "rear"], 0.6, (0.14, 0.02, 1.0), (0, 1.32, 0), 2.7)], fives())
     return S
 
 
@@ -201,7 +227,7 @@ def fives():
     for i, el in enumerate(("fire", "water", "thunder", "ice", "rock")):
         a = math.radians(-90 + i * 72)
         m = mask()
-        disc(m, 16 + math.cos(a) * 12.4, 16 + math.sin(a) * 12.4, 2.6)
+        disc(m, 16 + math.cos(a) * 13.2, 16.4 + math.sin(a) * 13.2, 2.3)
         o, c, d = EL[el]
         out.append(layer(m, c, o, WHITE, d))
     return out

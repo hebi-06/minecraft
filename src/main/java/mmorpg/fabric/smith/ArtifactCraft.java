@@ -150,7 +150,7 @@ public final class ArtifactCraft {
     /** 아티팩트 쪽 (Smith.craftStep 이 보여 줌 — 윗줄은 다른 쪽과 같음: 0 강화로 · 4 다음 쪽 · 8 레벨 올리기로) */
     static ChestForm pageForm(ServerPlayer sp, String message, String title, String nextLabel) {
         ChestForm form = new ChestForm(title, ROWS);
-        form.set(Smith.TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7+1 ~ +10 무기 강화 창"));
+        form.set(Smith.TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7무기 · 갑옷 · 장신구 강화 창"));
         form.set(SILVER_SLOT, Shop.balanceSlot(sp));
         Artifacts.Art sample = Artifacts.art("ring", "hero");
         form.set(Smith.CRAFT_INFO_SLOT, Slot.of(Icon.item(item(sample)), "§d장신구 제작")

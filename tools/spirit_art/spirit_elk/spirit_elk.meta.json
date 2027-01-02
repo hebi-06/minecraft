@@ -1,0 +1,109 @@
+{
+ "id": "spirit_elk",
+ "scale": 1.0,
+ "tw": 64,
+ "th": 128,
+ "cubes": 46,
+ "chunky": true,
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "body",
+   "parent": "root",
+   "pivot": [
+    0.0,
+    10.0,
+    3.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "neck",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    12.0,
+    -3.5
+   ],
+   "rot": null
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [
+    0.0,
+    15.5,
+    -5.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "legFR",
+   "parent": "body",
+   "pivot": [
+    2.8,
+    8.0,
+    -3.4
+   ],
+   "rot": null
+  },
+  {
+   "name": "legFL",
+   "parent": "body",
+   "pivot": [
+    -2.8,
+    8.0,
+    -3.4
+   ],
+   "rot": null
+  },
+  {
+   "name": "legBR",
+   "parent": "body",
+   "pivot": [
+    2.8,
+    8.0,
+    7.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "legBL",
+   "parent": "body",
+   "pivot": [
+    -2.8,
+    8.0,
+    7.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    13.0,
+    8.6
+   ],
+   "rot": null
+  }
+ ],
+ "anims": {
+  "idle": null,
+  "gallop": 0.3,
+  "gore": 0.55,
+  "box": 0.2,
+  "stomp": 0.6,
+  "summon": 0.35,
+  "vanish": 0.4
+ }
+}

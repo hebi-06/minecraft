@@ -1231,35 +1231,40 @@ public final class JobsTest {
             for (Jobs.Skill k : j.skills()) l.add(k.id());
             ids.add(l);
         }
-        check(ids.get(0).equals(List.of("spiritist_fox", "spiritist_wing", "spiritist_tide", "spiritist_horn", "spiritist_ult"))
-                && ids.get(1).equals(List.of("elementalist_ninetail", "elementalist_coil", "elementalist_storm", "elementalist_stampede", "elementalist_ult"))
-                && ids.get(2).equals(List.of("spiritbrawler_knuckle", "spiritbrawler_tackle", "spiritbrawler_crusher", "spiritbrawler_barrage", "spiritbrawler_ult")), "spiritist line skill ids " + ids);
-        // 속성: 1차 = 다섯 스킬이 다섯 속성 하나씩, 2차 = 넷이 서로 다르고 궁극기는 모두 (multi)
-        check(Jobs.element(si.skill(0)).equals("fire") && Jobs.element(si.skill(1)).equals("thunder") && Jobs.element(si.skill(2)).equals("water") && Jobs.element(si.skill(3)).equals("ice")
+        check(ids.get(0).equals(List.of("spiritist_fox", "spiritist_coil", "spiritist_storm", "spiritist_horn", "spiritist_ult"))
+                && ids.get(1).equals(List.of("elementalist_tritail", "elementalist_wing", "elementalist_tide", "elementalist_stampede", "elementalist_ult"))
+                && ids.get(2).equals(List.of("spiritbrawler_claw", "spiritbrawler_dive", "spiritbrawler_press", "spiritbrawler_barrage", "spiritbrawler_ult")), "spiritist line skill ids " + ids);
+        // 속성: 1차 = 다섯 스킬이 다섯 속성 하나씩, 2차 = 넷이 서로 다르고 궁극기는 각성 = 화염의 최고위 정령 (사용자) · 반전 = 모두 (multi)
+        check(Jobs.element(si.skill(0)).equals("fire") && Jobs.element(si.skill(1)).equals("water") && Jobs.element(si.skill(2)).equals("thunder") && Jobs.element(si.skill(3)).equals("ice")
                 && Jobs.element(si.skill(4)).equals("rock"), "spiritist elements");
         for (Jobs.Job j : List.of(el, sb)) {
             Set<String> seen = new HashSet<>();
             for (int i = 0; i < 4; i++) check(seen.add(Jobs.element(j.skill(i))), j.id() + " element differs in slot " + i);
-            check("multi".equals(Jobs.element(j.skill(4))), j.id() + " ult is multi");
         }
-        Jobs.Skill fx = si.skill(0), wg = si.skill(1), td = si.skill(2), hn = si.skill(3), br = si.skill(4);
-        check(near(fx.num("bite", 0) + fx.num("flare", 0) * fx.num("flares", 0), 7) && near(wg.num("strike", 0), 4.2)
-                && near(td.num("tug", 0) * td.num("tugs", 0) + td.num("slam", 0), 12.6) && near(hn.num("pass", 0) + hn.num("gore", 0), 16.8)
+        check("fire".equals(Jobs.element(el.skill(4))) && "multi".equals(Jobs.element(sb.skill(4))), "advance ult elements");
+        // 사용자 "정령 등급을 하위 정령, 중위 정령, 고위 정령, 최고위 정령으로 … 설명도 저런걸로": 설명에 등급이 있음
+        for (int i = 0; i < 4; i++) {
+            check(si.skill(i).def().str("desc").contains("중위") && el.skill(i).def().str("desc").contains("고위") && sb.skill(i).def().str("desc").contains("고위"), "spirit ranks in the texts " + i);
+        }
+        check(el.skill(4).def().str("desc").contains("최고위"), "the highest spirit in the awakened ult");
+        Jobs.Skill fx = si.skill(0), cl = si.skill(1), st = si.skill(2), hn = si.skill(3), br = si.skill(4);
+        check(near(fx.num("bite", 0) + fx.num("flare", 0) * fx.num("flares", 0), 7) && near(cl.num("surge", 0), 4.2)
+                && near(st.num("bolt", 0) * st.num("bolts", 0) + st.num("dive", 0), 12.6) && near(hn.num("pass", 0) + hn.num("gore", 0), 16.8)
                 && near(br.num("emerge", 0) + br.num("slam", 0) + br.num("spike", 0), 56), "spiritist totals 7 · 4.2 · 12.6 · 16.8 · 56");
-        check(fx.num("flareAt", 0) - fx.num("biteAt", 0) >= 10 && td.num("gap", 0) >= 10 && td.num("slamAt", 0) - td.num("first", 0) - (td.num("tugs", 0) - 1) * td.num("gap", 0) >= 10
+        check(fx.num("flareAt", 0) - fx.num("biteAt", 0) >= 10 && st.num("gap", 0) >= 10 && st.num("diveAt", 0) - st.num("first", 0) - (st.num("bolts", 0) - 1) * st.num("gap", 0) >= 10
                 && hn.num("backAt", 0) - hn.num("startAt", 0) - hn.num("runTicks", 0) >= 0 && br.num("slamAt", 0) - br.num("emergeAt", 0) >= 10
                 && br.num("spikeAt", 0) - br.num("slamAt", 0) >= 10, "spiritist i-frame spacing");
-        check(near(fx.num("biteAt", 0), fx.num("w", 0)) && near(fx.num("flareAt", 0), fx.num("t", 0)) && near(td.num("first", 0), td.num("w", 0)) && near(td.num("slamAt", 0), td.num("t", 0))
+        check(near(fx.num("biteAt", 0), fx.num("w", 0)) && near(fx.num("flareAt", 0), fx.num("t", 0)) && near(st.num("first", 0), st.num("w", 0)) && near(st.num("diveAt", 0), st.num("t", 0))
                 && near(br.num("emergeAt", 0), br.num("w", 0)) && near(br.num("spikeAt", 0), br.num("t", 0)), "spiritist w · t");
-        Jobs.Skill nt = el.skill(0), cl = el.skill(1), st = el.skill(2), sp = el.skill(3), ch = el.skill(4);
-        check(near(nt.num("flare", 0) * nt.num("flares", 0) + nt.num("pounce", 0), 7) && near(nt.num("flares", 0), 9) && near(cl.num("surge", 0), 4.2)
-                && near(st.num("bolt", 0) * st.num("bolts", 0) + st.num("dive", 0), 12.6) && near(sp.num("herd", 0) * sp.num("herds", 0) + sp.num("horn", 0), 16.8)
-                && near(ch.num("roar", 0) + ch.num("breath", 0) * ch.num("breaths", 0) + ch.num("stomp", 0), 56) && near(ch.num("breaths", 0), 5), "elementalist totals 7 · 4.2 · 12.6 · 16.8 · 56");
-        check(nt.num("pounceAt", 0) - nt.num("flareAt", 0) >= 10 && st.num("gap", 0) >= 10 && st.num("diveAt", 0) - st.num("first", 0) - (st.num("bolts", 0) - 1) * st.num("gap", 0) >= 10
+        Jobs.Skill nt = el.skill(0), wg = el.skill(1), td = el.skill(2), sp = el.skill(3), ch = el.skill(4);
+        check(near(nt.num("flare", 0) * nt.num("flares", 0) + nt.num("pounce", 0), 7) && near(nt.num("flares", 0), 9) && near(wg.num("strike", 0), 4.2)
+                && near(td.num("tug", 0) * td.num("tugs", 0) + td.num("slam", 0), 12.6) && near(sp.num("herd", 0) * sp.num("herds", 0) + sp.num("horn", 0), 16.8)
+                && near(ch.num("land", 0) + ch.num("foxfire", 0) * ch.num("volleys", 0) + ch.num("crash", 0), 56) && near(ch.num("volleys", 0), 5), "elementalist totals 7 · 4.2 · 12.6 · 16.8 · 56");
+        check(nt.num("pounceAt", 0) - nt.num("flareAt", 0) >= 10 && td.num("gap", 0) >= 10 && td.num("slamAt", 0) - td.num("first", 0) - (td.num("tugs", 0) - 1) * td.num("gap", 0) >= 10
                 && sp.num("gap", 0) >= 10 && sp.num("hornAt", 0) - sp.num("first", 0) - (sp.num("herds", 0) - 1) * sp.num("gap", 0) >= 10 && ch.num("gap", 0) >= 10
-                && ch.num("first", 0) - ch.num("roarAt", 0) >= 10 && ch.num("stompAt", 0) - ch.num("first", 0) - (ch.num("breaths", 0) - 1) * ch.num("gap", 0) >= 10, "elementalist i-frame spacing");
-        check(near(nt.num("flareAt", 0), nt.num("w", 0)) && near(nt.num("pounceAt", 0), nt.num("t", 0)) && near(st.num("first", 0), st.num("w", 0)) && near(st.num("diveAt", 0), st.num("t", 0))
-                && near(ch.num("roarAt", 0), ch.num("w", 0)) && near(ch.num("stompAt", 0), ch.num("t", 0)), "elementalist w · t");
+                && ch.num("first", 0) - ch.num("landAt", 0) >= 10 && ch.num("crashAt", 0) - ch.num("first", 0) - (ch.num("volleys", 0) - 1) * ch.num("gap", 0) >= 10, "elementalist i-frame spacing");
+        check(near(nt.num("flareAt", 0), nt.num("w", 0)) && near(nt.num("pounceAt", 0), nt.num("t", 0)) && near(td.num("first", 0), td.num("w", 0)) && near(td.num("slamAt", 0), td.num("t", 0))
+                && near(ch.num("landAt", 0), ch.num("w", 0)) && near(ch.num("crashAt", 0), ch.num("t", 0)), "elementalist w · t");
         Jobs.Skill kn = sb.skill(0), tk = sb.skill(1), cr = sb.skill(2), bg = sb.skill(3), pn = sb.skill(4);
         check(near(kn.num("jab", 0) * kn.num("jabs", 0) + kn.num("upper", 0), 7) && near(tk.num("ram", 0) + tk.num("kick", 0), 4.2) && near(cr.num("slam", 0) + cr.num("quake", 0), 12.6)
                 && near(bg.num("punch", 0) * bg.num("punches", 0) + bg.num("palm", 0), 16.8) && near(pn.num("blow", 0) * pn.num("blows", 0) + pn.num("final", 0), 56),

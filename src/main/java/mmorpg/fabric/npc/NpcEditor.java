@@ -375,7 +375,7 @@ public final class NpcEditor {
         for (double l : LEVELS) opts.add(Js.str(l) + "렙 무기 상점 (갑옷 · 전리품 팔기)");
         new ModalForm("상점·대장장이·룬술사·교관 설정")
                 .dropdown("lv", "이 NPC를 누르면 여는 상점", opts, lv >= 0 ? LEVELS.indexOf((double) lv) + 1 : 0)
-                .toggle("smith", "대장장이 §7(무기 강화 +1~+10 · 무기 레벨 영웅 30→40 · 초월 40→60렙 · 제작)", NpcData.isSmith(npc))
+                .toggle("smith", "대장장이 §7(무기 강화 · 무기 레벨 영웅 30→40 · 초월 40→60렙 · 제작)", NpcData.isSmith(npc))
                 .toggle("runesmith", "룬술사 §7(룬 갈기 → 룬 조각 → 룬 뽑기권 · 같은 룬 돌파)", NpcData.isRunesmith(npc))
                 .toggle("job", "직업 교관 §7(10렙 전직 · 직업 바꾸기 — 0.27.0)", NpcData.isJobTrainer(npc))
                 .submit("저장")

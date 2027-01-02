@@ -276,7 +276,7 @@ public final class Smith {
     private static ChestForm raiseForm(ServerPlayer sp, List<Raise> list, String message) {
         boolean transcend = Weapons.transcendLevelUp();
         ChestForm form = new ChestForm("대장장이 §8· §7무기 레벨 올리기");
-        form.set(TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7+1 ~ +10 무기 강화 창"));
+        form.set(TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7무기 · 갑옷 · 장신구 강화 창"));
         // 보유 개수는 그림 위 숫자로 (장식 칸은 숫자가 안 보여서 일반 칸으로, 누르면 새로 그림)
         form.set(EMERALD_SLOT, Shop.balanceSlot(sp));
         form.set(INFO_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 제한 올리기").lore(transcend
@@ -727,7 +727,7 @@ public final class Smith {
         boolean someBoss = !boss && groups.stream().anyMatch(g -> g.recipes().stream().anyMatch(Smith::bossRecipe));
         String otherText = other.label() + (gearPage(nextPage) ? " 보기" : " 무기 보기");
         ChestForm form = new ChestForm("대장장이 §8· §7무기 제작 §8· §7" + p.label());
-        form.set(TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7+1 ~ +10 무기 강화 창"));
+        form.set(TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7무기 · 갑옷 · 장신구 강화 창"));
         form.set(EMERALD_SLOT, Shop.balanceSlot(sp));
         // 2026-12-11 그린 칼 문장 (예전 금 · 다이아 칼 이름은 그린 아이콘이 없어 "?" 로 보였음 — 바닐라 아이템 그림은 쓰지 않음)
         form.set(CRAFT_INFO_SLOT, Slot.of("textures/items/iron_sword", "§6무기 제작 §7· §f" + p.label())

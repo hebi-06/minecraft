@@ -251,7 +251,7 @@ public final class VanillaModels {
     }
 
     /** 내 화면용 (표시한) 사본을 만들 종류 — 사람이 변신하는 몸 */
-    private static final java.util.Set<String> SELF_TYPES = java.util.Set.of("rpg:brawler_fire", "rpg:brawler_water", "rpg:brawler_bolt", "rpg:brawler_ice", "rpg:brawler_rock");
+    private static final java.util.Set<String> SELF_TYPES = java.util.Set.of("rpg:spirit_fox3", "rpg:spirit_leviathan", "rpg:spirit_thunderbird", "rpg:spirit_elk", "rpg:spirit_bear");
 
     /** {@link #selfView} 가 쓰는 뼈 아이템 정의 (rpg:&lt;경로&gt;) — SelfRig 가 팩에 사본을 만듦 */
     static List<String> selfItems() {
@@ -364,7 +364,7 @@ public final class VanillaModels {
 
         /** 2027-01-02 정령술사의 정령 (동물 정령 · 태초의 짐승 · 정령의 몸): 스스로 빛나는 몸 — 땅속에서 솟을 때 · 어두운 굴에서도 또렷하게 (영상: 물뱀이 솟는 첫 칸이 새까맸음) */
         static final java.util.Set<String> SPIRITS = java.util.Set.of("rpg:spirit_fox", "rpg:spirit_serpent", "rpg:spirit_bird", "rpg:spirit_stag", "rpg:spirit_bear",
-                "rpg:spirit_ninetail", "rpg:spirit_chimera", "rpg:brawler_fire", "rpg:brawler_bolt", "rpg:brawler_rock", "rpg:brawler_ice", "rpg:brawler_water");
+                "rpg:spirit_ninetail", "rpg:spirit_fox3", "rpg:spirit_leviathan", "rpg:spirit_thunderbird", "rpg:spirit_elk");
         static final net.minecraft.util.Brightness SPIRIT_LIGHT = new net.minecraft.util.Brightness(12, 15);
         static final Map<String, net.minecraft.util.Brightness> STORY_LIGHT = Map.of(
                 "rpg:story_hel", new net.minecraft.util.Brightness(10, 15),

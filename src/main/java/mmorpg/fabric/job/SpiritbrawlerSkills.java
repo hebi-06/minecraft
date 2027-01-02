@@ -23,31 +23,31 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 2027-01-02 정령술사 반전 스피릿 브롤러 (사용자 "2차 반전에 창술사 반전인 드라군 같은 컨셉으로 정령으로 변해서 육탄전하는 컨셉" · 카드 "속성을 바꿔 입는 정령"): 1차를 거꾸로 — 정령을 부르지
- * 않고 온몸에 두르고 ({@link SpiritForm}) 주먹으로 싸움: 블레이즈 너클 (불 — 원투 · 어퍼컷) · 볼트 태클 (번개 — 들이받고 등 뒤에서 돌려차기) · 마운틴 크러셔 (바위 — 뛰어올라 두 주먹)
- * · 프로즌 배러지 (얼음 — 연타 · 손바닥) · 펜타 임팩트 (거인이 되어 네 속성 → 다섯을 한 주먹에). 다른 속성을 이어 쓸수록 동화 ({@link SpiritLine#sync}). 변신하지 못하면 사람 그대로 같은
- * 숫자 · 그림. 내 1인칭에는 그 속성의 커다란 두 주먹 ({@link SpiritForm#fists}), 날아가는 주먹 소품은 남에게만.
+ * 2027-01-02 정령술사 반전 스피릿 브롤러 (사용자 "2차 반전에 창술사 반전인 드라군 같은 컨셉으로 정령으로 변해서 육탄전하는 컨셉" · 카드 "속성을 바꿔 입는 정령" · "스킬 쓸 때만" · 2판 "정령 동물들로 바뀌어서
+ * 싸우는건데 이상한 건담이 있어서 별로임"): 정령을 부르지 않고 그 속성의 고위 정령 동물로 변해 ({@link SpiritForm}) 싸움 — 블레이즈 클로 (불여우 — 앞발 할퀴기 둘 · 공중제비 꼬리 불기둥) · 볼트 다이브
+ * (썬더버드 — 팽이처럼 돌며 들이받고 등 뒤에서 날개로 후려침) · 마운틴 프레스 (바위곰 — 뛰어올라 배로 깔아뭉갬) · 프로즌 배러지 (큰뿔사슴 — 발굽 연타 · 뿔 들이받기) · 펜타 임팩트 (거대한 다섯 동물이 차례로).
+ * 다른 속성을 이어 쓸수록 동화 ({@link SpiritLine#sync}). 내 1인칭에는 그 동물의 커다란 앞발 · 날개 · 발굽 ({@link SpiritForm#fists}), 날아가는 앞발 소품은 남에게만.
  */
 final class SpiritbrawlerSkills {
     private SpiritbrawlerSkills() {}
 
     static void register() {
         SpiritForm.init();
-        JobSystem.register("spiritbrawler_knuckle", SpiritbrawlerSkills::knuckle);
-        JobSystem.register("spiritbrawler_tackle", SpiritbrawlerSkills::tackle);
-        JobSystem.register("spiritbrawler_crusher", SpiritbrawlerSkills::crusher);
+        JobSystem.register("spiritbrawler_claw", SpiritbrawlerSkills::claw);
+        JobSystem.register("spiritbrawler_dive", SpiritbrawlerSkills::dive);
+        JobSystem.register("spiritbrawler_press", SpiritbrawlerSkills::press);
         JobSystem.register("spiritbrawler_barrage", SpiritbrawlerSkills::barrage);
         JobSystem.register("spiritbrawler_ult", SpiritbrawlerSkills::ult);
     }
 
-    // ------------------------------------------------------------ 정령의 주먹 (3D — tools/spirit_fp.py 의 소품, 모두 그 빛으로 물듦)
+    // ------------------------------------------------------------ 정령의 앞발 (3D — tools/spirit_fp.py 의 소품, 모두 그 빛으로 물듦)
 
-    private static final String SPIRIT_FIST = "rpg:vfx/spirit_fist";
+    private static final String SPIRIT_PAW = "rpg:vfx/spirit_paw";
 
     /**
-     * 주먹 하나가 from 에서 dir 로 len 칸 내질러졌다가 (2틱) 조금 더 밀리며 사라짐 · 크기 size 칸 · 빛 glow · core. roll = 손등이 눕는 각 (도) · who = 보는 사람 (null = 모두)
+     * 앞발 하나가 from 에서 dir 로 len 칸 내질러졌다가 (2틱) 조금 더 밀리며 사라짐 · 크기 size 칸 · 빛 glow · core. roll = 손등이 눕는 각 (도) · who = 보는 사람 (null = 모두)
      */
-    static void fistFx(ServerLevel level, Vec3 from, Vec3 dir, double len, double size, double roll, double[] glow, double[] core,
+    static void pawFx(ServerLevel level, Vec3 from, Vec3 dir, double len, double size, double roll, double[] glow, double[] core,
             java.util.function.Predicate<ServerPlayer> who) {
         Vec3 d = V.unit(dir);
         Vec3 side = V.cross(V.UP, d);
@@ -58,17 +58,32 @@ final class SpiritbrawlerSkills {
         Vec3 s2 = V.add(V.scale(side, Math.cos(a)), up, Math.sin(a));
         double s = RuneProps.scaleFor(size, RuneProps.FIST_H);
         Vfx.Fx fx = who == null ? Vfx.at(level, from, 9) : Vfx.at(level, from, 9, who);
-        Vfx.Prop p = RuneProps.prop(fx, SPIRIT_FIST, from, RuneProps.FIST_FACE, RuneProps.along(V.scale(d, -1), s2), s * 0.5, glow, core);
+        Vfx.Prop p = RuneProps.prop(fx, SPIRIT_PAW, from, RuneProps.FIST_FACE, RuneProps.along(V.scale(d, -1), s2), s * 0.5, glow, core);
         fx.on(1, () -> p.to(V.add(from, d, len), null, s, 2));
         fx.on(4, () -> p.to(V.add(from, d, len + 0.35), null, s * 0.12, 3));
         fx.on(7, p::remove);
+    }
+
+    /** 발톱 자국 셋 (나란한 초승달 — 가운데 c · 앞 f · side 쪽 위에서 반대쪽 아래로) */
+    static void clawMarks(ServerLevel level, PhantomFx.Lib L, Vec3 c, Vec3 f, int side, double r) {
+        Vec3 right = V.rightOf(f);
+        Vec3 sweep = V.unit(V.add(V.scale(right, -side), V.UP, -0.9));
+        Vec3 apart = V.unit(V.add(V.scale(right, side * 0.9), V.UP, -1));
+        for (int i = -1; i <= 1; i++) PhantomFx.slash(level, L, V.add(V.add(c, apart, i * 0.42), f, -0.55), f, sweep, r * (i == 0 ? 1.0 : 0.86));
+    }
+
+    /** 얼음 발굽 하나가 from 에서 dir 로 len 칸 내질러짐: 서리 알갱이 꼬리 · 끝에 얼음 조각 (who = 보는 사람 — 내 1인칭은 커다란 발굽이 따로) */
+    private static void hoofFx(ServerLevel level, Vec3 from, Vec3 dir, double len, java.util.function.Predicate<ServerPlayer> who) {
+        Vec3 to = V.add(from, dir, len);
+        JobFx.spell(level, 1, from, to, 0.9, 0.16, SpiritFx.glow(SpiritFx.ICE), SpiritFx.core(SpiritFx.ICE));
+        RuneKit.later(2, () -> PhantomFx.flash(level, PhantomFx.FROST, to, 1.1, who));
     }
 
     /** 몇 번째 평타인지 (왼손 · 오른손) */
     private static int swings;
 
     /**
-     * 마법책 평타 = 책에서 튀어나오는 정령의 주먹 (SpiritLine.fire 가 부름 — 무기 색): 겨눈 쪽으로 trait reach 칸을 내질러 닿는 적마다 평타 × fist. 직업 스킬 뒤의 남은 변신은 바로 풀림
+     * 마법책 평타 = 책에서 튀어나오는 정령의 앞발 (SpiritLine.fire 가 부름 — 무기 색): 겨눈 쪽으로 trait reach 칸을 내질러 닿는 적마다 평타 × fist. 직업 스킬 뒤의 남은 변신은 바로 풀림
      */
     static void basic(ServerPlayer sp, Jobs.Job j, Weapon w, LivingEntity primary, String life) {
         ServerLevel level = sp.level();
@@ -83,7 +98,7 @@ final class SpiritbrawlerSkills {
         Vec3 r = V.rightOf(V.flat(look));
         Vec3 from = V.add(V.up(V.add(eye, look, 0.75), -0.42), r, 0.34 * side);
         Vec3 to = V.add(V.up(eye, -0.2), look, len * 0.82);
-        fistFx(level, from, V.sub(to, from), Math.max(0.8, V.len(V.sub(to, from))), 1.25, side * 18, c[0], c[1], null);
+        pawFx(level, from, V.sub(to, from), Math.max(0.8, V.len(V.sub(to, from))), 1.25, side * 18, c[0], c[1], null);
         PhantomArcher.trail2d(level, from, to, 0.1, 0.5, c[0], c[1]);
         SkillFx.play(level, "entity.player.attack.strong", from, 1.1 + Kit.rand() * 0.15, 0.8);
         SkillFx.play(level, "item.book.page_turn", from, 1.2, 0.4);
@@ -118,12 +133,12 @@ final class SpiritbrawlerSkills {
         return true;
     }
 
-    // ------------------------------------------------------------ 블레이즈 너클 (불)
+    // ------------------------------------------------------------ 블레이즈 클로 (불여우)
 
     /**
-     * 블레이즈 너클: 불의 정령으로 변해 step 칸까지 파고들며 jabAt 틱에 원투 (jab × jabs — 앞 range 칸 · arc 도) → 몸을 낮췄다가 upperAt 틱에 불기둥과 함께 어퍼컷 (upper · 띄움 lift)
+     * 블레이즈 클로: 불여우로 변해 step 칸까지 파고들며 jabAt 틱에 앞발로 할큄 (jab × jabs — 앞 range 칸 · arc 도) → 웅크렸다가 upperAt 틱에 공중제비를 돌며 꼬리의 불기둥으로 쳐올림 (upper · 띄움 lift)
      */
-    static boolean knuckle(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
+    static boolean claw(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         ServerLevel level = sp.level();
         String life = RuneKit.lifeToken(sp);
         Jobs.Job fj = SpiritFx.tint(j, SpiritFx.FIRE);
@@ -134,25 +149,26 @@ final class SpiritbrawlerSkills {
         double arc = k.num("arc", 110);
         SpiritLine.sync(sp, j, SpiritFx.FIRE, upperAt + 6);
         SpiritForm.Use u = SpiritForm.begin(sp, SpiritFx.FIRE, upperAt + 30);
-        SpiritForm.fists(sp, u, "knuckle");
-        var others = u == null ? null : PhantomFx.hide1p(sp);
+        SpiritForm.fists(sp, u, "claw");
         Vec3 f0 = Kit.facingOf(sp);
         double near = nearest(sp, f0, range + k.num("step", 2.5), 70);
         double step = Math.max(0, Math.min(k.num("step", 2.5), near < 0 ? 1.6 : near - 1.5));
         if (!Status.isRooted(sp) && !Kit.ridingAny(sp) && step > 0.15) JobMove.run(sp, JobMove.to(0, jabAt - 1, JobMove.ahead(sp, step, 0), JobMove.OUT));
         SkillFx.play(level, "item.firecharge.use", sp.position(), 0.9, 0.9);
-        RuneKit.later(jabAt - 2, () -> SpiritForm.anim(sp, u, "jab_r"));
-        RuneKit.later(jabAt + 2, () -> SpiritForm.anim(sp, u, "jab_l"));
+        RuneKit.later(jabAt - 2, () -> SpiritForm.anim(sp, u, "claw_r"));
+        RuneKit.later(jabAt + 2, () -> SpiritForm.anim(sp, u, "claw_l"));
         for (int i = 0; i < 2; i++) {
             int side = i == 0 ? 1 : -1;
             RuneKit.later(jabAt - 1 + i * 4, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 Vec3 f = Kit.facingOf(sp);
-                Vec3 from = SpiritForm.at(sp, 1.2, 0.35 * side, 1.35);
-                fistFx(level, from, f, 2.2, 1.15, side * 14, SpiritFx.glow(SpiritFx.FIRE), SpiritFx.core(SpiritFx.FIRE), others);
-                SpiritFx.shot(level, SpiritFx.FIRE, from, V.add(from, f, 2.6), 3, 0.7);
+                Vec3 from = SpiritForm.at(sp, 1.2, 0.45 * side, 1.3);
+                clawMarks(level, PhantomFx.DRAGONL, V.up(V.add(sp.position(), f, 1.9), 1.15), f, side, 1.7);
+                SpiritFx.shot(level, SpiritFx.FIRE, from, V.add(from, f, 2.6), 3, 0.6);
                 SkillFx.play(level, "entity.player.attack.strong", from, 1.0 + side * 0.1, 1.0);
+                SkillFx.play(level, "entity.player.attack.sweep", from, 1.3 + side * 0.1, 0.8);
                 SkillFx.play(level, "entity.blaze.shoot", from, 1.4, 0.5);
+                if (side > 0) SkillFx.play(level, "entity.fox.aggro", from, 0.9, 0.9);
             });
         }
         RuneKit.later(jabAt, () -> {
@@ -166,10 +182,10 @@ final class SpiritbrawlerSkills {
                 });
             }
         });
-        // 낮췄다가 (upper 는 튼 뒤 4틱이 정점) 불기둥과 함께 솟구침
-        RuneKit.later(upperAt - 4, () -> {
+        // 웅크렸다가 (flip 은 튼 뒤 6틱에 꼬리가 눈앞을 쓸어 올림) 불기둥과 함께 뒤로 공중제비
+        RuneKit.later(upperAt - 6, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
-            SpiritForm.anim(sp, u, "upper");
+            SpiritForm.anim(sp, u, "flip");
             PhantomFx.ring(level, PhantomFx.DRAGONL, SpiritFx.ground(level, V.add(sp.position(), Kit.facingOf(sp), 1.6)), 1.6, 3, 2);
             SkillFx.play(level, "entity.blaze.ambient", sp.position(), 0.7, 0.8);
         });
@@ -177,7 +193,12 @@ final class SpiritbrawlerSkills {
             if (!RuneKit.sameLife(sp, life)) return;
             Vec3 f = Kit.facingOf(sp);
             Vec3 g = SpiritFx.ground(level, V.add(sp.position(), f, 2.1));
-            fistFx(level, V.up(V.add(sp.position(), f, 1.7), 0.5), V.add(V.UP, f, 0.18), 2.9, 1.7, 0, SpiritFx.glow(SpiritFx.FIRE), SpiritFx.core(SpiritFx.FIRE), others);
+            // 꼬리 셋이 아래에서 위로 쓸어 올리는 불 (세워진 초승달 셋)
+            for (int i = -1; i <= 1; i++) {
+                Vec3 d = V.turnY(f, i * 20);
+                PhantomFx.slash(level, PhantomFx.DRAGONL, V.up(V.add(sp.position(), d, 0.7), 1.3), d, V.UP, 2.5);
+            }
+            SkillFx.play(level, "entity.fox.screech", sp.position(), 1.1, 0.9);
             PhantomFx.pillar(level, PhantomFx.DRAGONL, g, 7.0, 1, PhantomFx.hide1p(sp));
             for (int i = -2; i <= 2; i++) {
                 Vec3 p = SpiritFx.ground(level, V.add(sp.position(), V.turnY(f, i * 24), 2.6));
@@ -197,13 +218,13 @@ final class SpiritbrawlerSkills {
         return true;
     }
 
-    // ------------------------------------------------------------ 볼트 태클 (번개)
+    // ------------------------------------------------------------ 볼트 다이브 (썬더버드)
 
     /**
-     * 볼트 태클: 번개의 정령으로 변해 startAt 틱부터 ramTicks 틱 동안 앞 dist 칸 (벽 앞까지) 을 들이받고 지나감 (ram — 폭 width 의 적마다 한 번) → 맨 먼저 받은 적의 등 뒤에서 번쩍
-     * 나타나 kickAt 틱에 돌려차기 (kick — 앞 부채꼴 · 밀쳐냄 knock). 받은 적이 없으면 그 자리에서 참. 묶였거나 타고 있으면 쓰지 않음
+     * 볼트 다이브: 썬더버드로 변해 startAt 틱부터 ramTicks 틱 동안 앞 dist 칸 (벽 앞까지) 을 들이받고 지나감 (ram — 폭 width 의 적마다 한 번) → 맨 먼저 받은 적의 등 뒤에서 번쩍
+     * 나타나 kickAt 틱에 날개로 후려침 (kick — 앞 부채꼴 · 밀쳐냄 knock). 받은 적이 없으면 그 자리에서 참. 묶였거나 타고 있으면 쓰지 않음
      */
-    static boolean tackle(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
+    static boolean dive(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         if (stuck(sp, k)) return false;
         ServerLevel level = sp.level();
         String life = RuneKit.lifeToken(sp);
@@ -217,9 +238,10 @@ final class SpiritbrawlerSkills {
         double dist = Math.max(1.0, RuneKit.dashDistance(sp, f, k.num("dist", 9), 0.3, 1.5));
         SpiritLine.sync(sp, j, SpiritFx.THUNDER, kickAt + 6);
         SpiritForm.Use u = SpiritForm.begin(sp, SpiritFx.THUNDER, kickAt + 30);
-        SpiritForm.fists(sp, u, "tackle");
-        RuneKit.later(1, () -> SpiritForm.hold(sp, u, "ram"));
+        SpiritForm.fists(sp, u, "dive");
+        RuneKit.later(1, () -> SpiritForm.hold(sp, u, "drill"));
         SkillFx.play(level, "item.trident.thunder", o, 1.7, 0.6);
+        SkillFx.play(level, "entity.parrot.fly", o, 0.5, 1.2);
         JobMove.run(sp, JobMove.to(startAt, startAt + ram, JobMove.landAhead(sp, dist, o.y), JobMove.LINEAR));
         RuneKit.later(startAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
@@ -270,13 +292,16 @@ final class SpiritbrawlerSkills {
                     SkillFx.play(level, "entity.enderman.teleport", spot, 1.7, 0.7);
                 }
             }
-            RuneKit.later(2, () -> SpiritForm.anim(sp, u, "kick"));
+            RuneKit.later(2, () -> {
+                SpiritForm.hold(sp, u, "glide");
+                SpiritForm.anim(sp, u, "wingslash");
+            });
         });
         RuneKit.later(kickAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             Vec3 ff = Kit.facingOf(sp);
             Vec3 c = sp.position();
-            PhantomFx.slash(level, PhantomFx.VOLT, V.up(c, 1.15), ff, V.scale(V.rightOf(ff), -1), 2.7);
+            for (int i = -1; i <= 1; i += 2) PhantomFx.slash(level, PhantomFx.VOLT, V.up(c, 1.15 + i * 0.28), ff, V.scale(V.rightOf(ff), -1), 3.0);
             RuneArt.volt(level, V.up(SpiritFx.ground(level, V.add(c, ff, 1.5)), 0.1), 2.2, 0.4, Opt.empty());
             SkillFx.play(level, "entity.player.attack.sweep", c, 0.8, 1.0);
             SkillFx.play(level, "entity.player.attack.knockback", c, 0.7, 1.0);
@@ -294,13 +319,13 @@ final class SpiritbrawlerSkills {
         return true;
     }
 
-    // ------------------------------------------------------------ 마운틴 크러셔 (바위)
+    // ------------------------------------------------------------ 마운틴 프레스 (바위곰)
 
     /**
-     * 마운틴 크러셔: 바위의 정령으로 변해 leapHeight 칸 뛰어올라 조준한 곳 (range 칸 — 없으면 앞 fallback 칸) 을 slamAt 틱에 두 주먹으로 내리찍음 (slam — 둘레 radius 칸 · stun 틱
+     * 마운틴 프레스: 바위곰으로 변해 leapHeight 칸 뛰어올라 조준한 곳 (range 칸 — 없으면 앞 fallback 칸) 을 slamAt 틱에 배로 깔아뭉갬 (slam — 둘레 radius 칸 · stun 틱
      * 기절) → quakeAt 틱에 여진이 둘레 quakeRadius 칸으로 번지며 바위가 솟음 (quake). 묶였거나 타고 있으면 쓰지 않음
      */
-    static boolean crusher(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
+    static boolean press(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         if (stuck(sp, k)) return false;
         ServerLevel level = sp.level();
         String life = RuneKit.lifeToken(sp);
@@ -313,7 +338,7 @@ final class SpiritbrawlerSkills {
         Vec3 land = DragoonSkills.aimSpot(sp, k.num("range", 9), k.num("fallback", 3), 6);
         SpiritLine.sync(sp, j, SpiritFx.ROCK, quakeAt + 6);
         SpiritForm.Use u = SpiritForm.begin(sp, SpiritFx.ROCK, quakeAt + 30);
-        SpiritForm.fists(sp, u, "crusher");
+        SpiritForm.fists(sp, u, "press");
         RuneKit.later(1, () -> SpiritForm.hold(sp, u, "leap"));
         JobMove.run(sp, JobMove.hop(2, slamAt - 1, JobMove.at(land), JobMove.hopPeak(sp, o, land, k.num("leapHeight", 5))));
         RuneKit.later(2, () -> {
@@ -323,7 +348,7 @@ final class SpiritbrawlerSkills {
             SkillFx.play(level, "item.mace.smash_ground", o, 0.8, 1.0);
         });
         PhantomFx.ring(level, PhantomFx.BEAR, land, R, 6, slamAt - 8);
-        RuneKit.later(slamAt - 2, () -> SpiritForm.anim(sp, u, "hammer"));
+        RuneKit.later(slamAt - 2, () -> SpiritForm.anim(sp, u, "flop"));
         RuneKit.later(slamAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             Vec3 f = Kit.facingOf(sp);
@@ -332,7 +357,8 @@ final class SpiritbrawlerSkills {
             SpiritFx.boom(level, SpiritFx.ROCK, g, R * 0.9);
             PhantomFx.shock(level, PhantomFx.BEAR, c, R * 2.2, 1);
             EarthFx.boulders(level, g, f, 8, 1.0, R * 0.7, 0.3, 0.65, 3.6, SpiritFx.glow(SpiritFx.ROCK));
-            SkillFx.play(level, "entity.iron_golem.attack", g, 0.5, 1.2);
+            SkillFx.play(level, "entity.polar_bear.warning", g, 0.6, 1.2);
+            PhantomFx.dust(level, PhantomFx.BEAR, c, R * 0.9);
             for (LivingEntity e : Kit.around(sp, c, R, 3.5)) {
                 JobKit.strike(sp, e, rj, P, k.num("slam", 8.4), true, false, life, 0, x -> {
                     SpiritFx.hit(sp, e, rj, SpiritFx.ROCK, 1.8);
@@ -369,11 +395,11 @@ final class SpiritbrawlerSkills {
         return true;
     }
 
-    // ------------------------------------------------------------ 프로즌 배러지 (얼음)
+    // ------------------------------------------------------------ 프로즌 배러지 (큰뿔사슴)
 
     /**
-     * 프로즌 배러지: 얼음의 정령으로 변해 first 틱부터 앞 range 칸 · arc 도에 주먹을 쏟아부음 (punch × punches — gap 틱마다 네 대씩 숫자 네 줄) → 마지막 연타에 얼려 (freeze 틱) palmAt
-     * 틱에 손바닥으로 깨부숨 (palm)
+     * 프로즌 배러지: 큰뿔사슴으로 변해 first 틱부터 앞 range 칸 · arc 도에 발굽을 쏟아부음 (punch × punches — gap 틱마다 네 대씩 숫자 네 줄) → 마지막 연타에 얼려 (freeze 틱) palmAt
+     * 틱에 뿔로 들이받아 깨부숨 (palm)
      */
     static boolean barrage(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         ServerLevel level = sp.level();
@@ -394,9 +420,9 @@ final class SpiritbrawlerSkills {
         Vec3 f0 = Kit.facingOf(sp);
         double near = nearest(sp, f0, range + 1.5, 70);
         if (!Status.isRooted(sp) && !Kit.ridingAny(sp) && near > 2.2) JobMove.run(sp, JobMove.to(0, first - 1, JobMove.ahead(sp, Math.min(1.8, near - 1.8), 0), JobMove.OUT));
-        RuneKit.later(Math.max(0, first - 3), () -> SpiritForm.hold(sp, u, "barrage"));
+        RuneKit.later(Math.max(0, first - 3), () -> SpiritForm.hold(sp, u, "box"));
         SkillFx.play(level, "block.glass.break", sp.position(), 1.4, 0.6);
-        // 주먹이 번갈아 쏟아짐 (2틱마다 하나)
+        // 발굽이 번갈아 쏟아짐 (2틱마다 하나)
         for (int t = first - 2; t <= lastAt + 6; t += 2) {
             int n = t / 2;
             RuneKit.later(t, () -> {
@@ -405,7 +431,7 @@ final class SpiritbrawlerSkills {
                 int side = n % 2 == 0 ? 1 : -1;
                 Vec3 from = SpiritForm.at(sp, 1.0, side * (0.45 + Kit.rand() * 0.35), 1.0 + Kit.rand() * 0.75);
                 Vec3 d = V.turnY(f, (Kit.rand() - 0.5) * 26);
-                fistFx(level, from, d, 2.4 + Kit.rand() * 0.9, 0.95, side * 20, SpiritFx.glow(SpiritFx.ICE), SpiritFx.core(SpiritFx.ICE), others);
+                hoofFx(level, from, d, 2.2 + Kit.rand() * 0.8, others);
                 if (n % 2 == 0) {
                     IceFx.shards(level, V.add(from, d, 2.5), 5, 0.3, 0.3, 0.14);
                     SkillFx.play(level, "entity.player.attack.strong", from, 1.3 + Kit.rand() * 0.2, 0.6);
@@ -433,20 +459,18 @@ final class SpiritbrawlerSkills {
                 }
             });
         }
-        // 손바닥 (palm 은 튼 뒤 5틱에 닿음)
-        RuneKit.later(palmAt - 5, () -> {
-            SpiritForm.anim(sp, u, "palm");
-            if (RuneKit.sameLife(sp, life)) SkillFx.play(level, "item.trident.riptide_1", sp.position(), 0.8, 0.7);
+        // 뿔로 들이받음 (gore 는 튼 뒤 4틱에 닿고 받아 올림)
+        RuneKit.later(palmAt - 4, () -> {
+            SpiritForm.anim(sp, u, "gore");
+            if (!RuneKit.sameLife(sp, life)) return;
+            SkillFx.play(level, "item.trident.riptide_1", sp.position(), 0.8, 0.7);
+            SkillFx.play(level, "entity.horse.angry", sp.position(), 0.8, 1.1);
         });
         RuneKit.later(palmAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             Vec3 f = Kit.facingOf(sp);
-            Vec3 at = SpiritForm.at(sp, 1.3, 0.1, 1.3);
-            Vfx.Fx fx = RuneProps.fx(level, at, 14);
-            Vfx.Group hand = RuneProps.shape(fx, RuneProps.PALM, at, RuneProps.facing(f, V.UP), 0.35, SpiritFx.glow(SpiritFx.ICE), SpiritFx.core(SpiritFx.ICE));
-            fx.on(1, () -> hand.to(V.add(at, f, 2.9), null, 1.15, 3));
-            fx.on(6, () -> hand.to(V.add(at, f, 3.5), null, 0.2, 4));
-            fx.on(10, hand::remove);
+            for (int i = -1; i <= 1; i += 2) PhantomFx.slash(level, PhantomFx.FROST, V.up(V.add(sp.position(), f, 0.9), 1.2), V.turnY(f, i * 24), V.UP, 2.3);
+            SkillFx.play(level, "entity.goat.ram_impact", sp.position(), 0.7, 1.3);
             Vec3 g = SpiritFx.ground(level, V.add(sp.position(), f, 2.6));
             SpiritFx.boom(level, SpiritFx.ICE, g, 2.8);
             for (int i = -2; i <= 2; i++) {
@@ -468,16 +492,13 @@ final class SpiritbrawlerSkills {
 
     // ------------------------------------------------------------ 펜타 임팩트 (다섯)
 
-    /** 거인이 내려치는 차례 (동작 · 그 동작이 닿는 틱) — 마지막은 다섯을 모은 바위의 몸 */
-    private static final String[][] BLOWS = {{SpiritFx.FIRE, "hammer", "2"}, {SpiritFx.WATER, "palm", "5"}, {SpiritFx.THUNDER, "kick", "4"}, {SpiritFx.ICE, "hammer", "2"}};
-    private static final double GIANT = 2.7;
-    /** 거인은 내 뒤에 섬 (칸): 다리가 1인칭 눈앞을 가리지 않고, 위에서 떨어지는 두 팔 · 주먹이 눈앞 3칸에 보임 */
-    private static final double GIANT_BACK = 1.1;
+    /** 거대한 동물이 내려치는 차례 (속성 · 동작 · 그 동작이 닿는 틱) — 마지막은 다섯을 모은 바위곰 */
+    private static final String[][] BLOWS = {{SpiritFx.FIRE, "pounce", "5"}, {SpiritFx.WATER, "smash", "7"}, {SpiritFx.THUNDER, "slam", "4"}, {SpiritFx.ICE, "stomp", "5"}};
 
     /**
-     * 펜타 임팩트: 정령의 거인이 되어 (걸어 다닐 수 있음 — 거인이 따라 걸음) first 틱부터 gap 틱마다 불 · 물 · 번개 · 얼음으로 몸을 바꿔 가며 내려침 (blow × blows — 둘레 radius 칸 ·
-     * 속성마다 원소를 묻혀 반응이 이어짐) → 다섯 속성을 한 주먹에 모아 finalAt 틱에 대지를 박살 냄 (final — 둘레 finalRadius 칸 · stun 틱 기절). 1인칭은 땅에 선 내 눈앞으로 거인의 두
-     * 팔이 위에서 떨어짐 (처음에는 거인의 얼굴 높이로 떠올랐으나 낮은 천장 · 어지러움 · 팔이 눈앞을 덮어 뺌)
+     * 펜타 임팩트: 고위 정령의 거대한 몸이 되어 (걸어 다닐 수 있음 — 몸이 따라 걸음) first 틱부터 gap 틱마다 불여우 · 레비아탄 · 썬더버드 · 큰뿔사슴으로 바뀌어 가며 내려침 (blow × blows — 둘레
+     * radius 칸, 속성마다 원소를 묻혀 반응이 이어짐) → 산만 한 바위곰이 되어 일어서서 다섯 속성을 두 앞발에 모아 finalAt 틱에 대지를 박살 냄 (final — 둘레 finalRadius 칸 · stun 틱 기절). 내
+     * 1인칭에는 그 동물의 거대한 앞발 · 날개 · 발굽이 위에서 떨어짐 (레비아탄은 내 머리 위로 솟아 앞으로 덮치는 몸 그대로)
      */
     static boolean ult(ServerPlayer sp, Jobs.Job j, Jobs.Skill k, double P) {
         ServerLevel level = sp.level();
@@ -490,9 +511,9 @@ final class SpiritbrawlerSkills {
         double fr = k.num("finalRadius", 8);
         Vec3 c = SpiritFx.ground(level, sp.position());
         SpiritLine.sync(sp, j, "multi", finalAt + 8);
-        SpiritForm.Use u = SpiritForm.begin(sp, SpiritFx.FIRE, finalAt + 40, GIANT_BACK);
-        SpiritForm.grow(sp, u, GIANT, 8);
-        SpiritForm.fists(sp, u, "ult"); // 처음에 두 주먹을 하늘로 · 끝에 한 주먹에 모음 — 그 사이는 거인의 팔이 그대로 보임
+        SpiritForm.Use u = SpiritForm.begin(sp, SpiritFx.FIRE, finalAt + 40, true);
+        SpiritForm.grow(sp, u, 1, 8);
+        SpiritForm.fists(sp, u, "ult");
         PhantomFx.shock(level, PhantomFx.REAP, c, 8, 1);
         PhantomFx.dust(level, PhantomFx.REAP, c, 4.5);
         SkillFx.play(level, "block.beacon.activate", c, 0.9, 1.3);
@@ -504,14 +525,13 @@ final class SpiritbrawlerSkills {
             int at = first + gap * i;
             int ii = i;
             Jobs.Job ej = SpiritFx.tint(j, el);
-            if (i > 0) RuneKit.later(at - 8, () -> SpiritForm.swap(sp, u, el));
-            if (anim.equals("hammer")) RuneKit.later(at - 7, () -> SpiritForm.hold(sp, u, "leap"));
+            if (i > 0) RuneKit.later(at - 7, () -> SpiritForm.swap(sp, u, el));
             RuneKit.later(at - lead, () -> SpiritForm.anim(sp, u, anim));
             RuneKit.later(at, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 Vec3 f = Kit.facingOf(sp);
                 Vec3 c1 = SpiritFx.ground(level, sp.position());
-                Vec3 g = SpiritFx.ground(level, V.add(c1, f, 3.2)); // 거인의 주먹이 떨어지는 자리
+                Vec3 g = SpiritFx.ground(level, V.add(c1, f, 3.2)); // 거대한 앞발이 떨어지는 자리
                 SpiritFx.boom(level, el, g, R * 0.7);
                 PhantomFx.shock(level, SpiritFx.lib(el), c1, R * 2.1, 1);
                 for (int q = 0; q < 4; q++) {
@@ -526,12 +546,13 @@ final class SpiritbrawlerSkills {
                 });
             });
         }
-        // 다섯 속성을 한 주먹에: 둘레에서 다섯 빛이 오른 주먹으로 빨려 듦
+        // 다섯 속성을 두 앞발에: 둘레에서 다섯 빛이 일어선 곰의 앞발로 빨려 듦
         int chargeAt = first + gap * (blows - 1) + 7;
         RuneKit.later(chargeAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             SpiritForm.swap(sp, u, SpiritFx.ROCK);
-            SpiritForm.hold(sp, u, "charge");
+            SpiritForm.hold(sp, u, "rear");
+            SkillFx.play(level, "entity.polar_bear.warning", c, 0.5, 1.6);
             SkillFx.play(level, "block.respawn_anchor.charge", c, 0.7, 1.4);
             SkillFx.play(level, "block.amethyst_block.resonate", c, 0.6, 1.6);
         });
@@ -540,14 +561,17 @@ final class SpiritbrawlerSkills {
             RuneKit.later(t, () -> {
                 if (!RuneKit.sameLife(sp, life)) return;
                 String el = SpiritFx.ALL.get(n % 5);
-                Vec3 fist = SpiritForm.at(sp, 0.5, 0.75, 2.1);
+                Vec3 fist = SpiritForm.at(sp, 0.3, n % 2 == 0 ? 0.6 : -0.6, 2.0);
                 Vec3 from = V.up(SpiritFx.around(level, sp.position(), 4.6, n * 72 * 2 + 20), 0.5 + (n % 3) * 0.8);
                 SpiritFx.shot(level, el, from, fist, 4, 0.75);
                 RuneKit.later(4, () -> PhantomFx.flash(level, SpiritFx.lib(el), fist, 2.2, PhantomFx.hide1p(sp)));
                 SkillFx.play(level, "block.amethyst_block.chime", fist, 0.8 + n * 0.12, 1.0);
             });
         }
-        RuneKit.later(finalAt - 9, () -> SpiritForm.anim(sp, u, "impact"));
+        RuneKit.later(finalAt - 5, () -> {
+            SpiritForm.hold(sp, u, "slam");
+            if (RuneKit.sameLife(sp, life)) SkillFx.play(level, "entity.ravager.attack", sp.position(), 0.5, 1.4);
+        });
         RuneKit.later(finalAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             Vec3 f = Kit.facingOf(sp);
@@ -573,7 +597,7 @@ final class SpiritbrawlerSkills {
             }
         });
         RuneKit.later(finalAt + 10, () -> {
-            SpiritForm.grow(sp, u, SpiritForm.SCALE, 5);
+            SpiritForm.grow(sp, u, 0, 5);
             SpiritForm.end(sp, u, SpiritForm.LINGER);
         });
         return true;

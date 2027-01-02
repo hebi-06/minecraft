@@ -71,8 +71,8 @@ public class TyrfingWarrior extends BedrockMob {
     /** 2026-11-12 직업 스킬의 3D 몹 (tools/job_mobs_art.py — 움직임은 rune.RuneMob 을 쓰는 스킬): 드라군의 붉은 용 · 2026-11-13 워로드의 곰의 혼 · 망령 사신 */
     public static final java.util.Set<String> JOB_MOBS = java.util.Set.of("rpg:job_dragon", "rpg:job_bear", "rpg:job_reaper", "rpg:job_hand", "rpg:job_maw", "rpg:job_tome", "rpg:job_phoenix", "rpg:job_shade_archer", "rpg:job_angel",
             // 2027-01-02 정령술사 줄 (tools/spirit_mobs.py — job.SpiritLine): 동물 정령 · 태초의 짐승 · 정령의 몸 (반전 변신)
-            "rpg:spirit_fox", "rpg:spirit_serpent", "rpg:spirit_bird", "rpg:spirit_stag", "rpg:spirit_bear", "rpg:spirit_ninetail", "rpg:spirit_chimera", "rpg:brawler_fire",
-            "rpg:brawler_bolt", "rpg:brawler_rock", "rpg:brawler_ice", "rpg:brawler_water");
+            "rpg:spirit_fox", "rpg:spirit_serpent", "rpg:spirit_bird", "rpg:spirit_stag", "rpg:spirit_bear", "rpg:spirit_ninetail", "rpg:spirit_fox3",
+            "rpg:spirit_leviathan", "rpg:spirit_thunderbird", "rpg:spirit_elk");
 
     /**
      * 2026-12-20 7장 이야기 배우 (tools/ch7_actors.py · tools/story_mobs_art.py — 움직임은 rune.RuneMob 을 쓰는 연출 · 대균열 틈): 진짜 헬 · 환영 헬 (보스 헬

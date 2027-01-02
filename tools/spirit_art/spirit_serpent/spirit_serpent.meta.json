@@ -1,9 +1,9 @@
 {
  "id": "spirit_serpent",
  "scale": 1.0,
- "tw": 64,
+ "tw": 128,
  "th": 128,
- "cubes": 33,
+ "cubes": 50,
  "chunky": true,
  "bones": [
   {
@@ -142,7 +142,7 @@
    "pivot": [
     0.0,
     5.0,
-    -84.0
+    -83.0
    ],
    "rot": null
   },
@@ -151,8 +151,8 @@
    "parent": "head",
    "pivot": [
     0.0,
-    3.0,
-    -87.0
+    2.6,
+    -86.0
    ],
    "rot": null
   }
@@ -161,6 +161,7 @@
   "idle": null,
   "coil": 0.8,
   "strike": 0.8,
+  "smash": 0.7,
   "swim": 0.5,
   "summon": 0.35,
   "vanish": 0.45

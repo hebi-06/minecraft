@@ -2,8 +2,8 @@
  "id": "spirit_stag",
  "scale": 1.0,
  "tw": 64,
- "th": 64,
- "cubes": 33,
+ "th": 128,
+ "cubes": 30,
  "chunky": true,
  "bones": [
   {
@@ -21,8 +21,8 @@
    "parent": "root",
    "pivot": [
     0.0,
-    14.0,
-    4.0
+    10.0,
+    3.0
    ],
    "rot": null
   },
@@ -31,36 +31,28 @@
    "parent": "body",
    "pivot": [
     0.0,
-    18.0,
-    -8.0
+    12.0,
+    -3.5
    ],
-   "rot": [
-    -28.0,
-    0.0,
-    0.0
-   ]
+   "rot": null
   },
   {
    "name": "head",
    "parent": "neck",
    "pivot": [
     0.0,
-    26.0,
-    -10.0
+    15.5,
+    -5.0
    ],
-   "rot": [
-    28.0,
-    0.0,
-    0.0
-   ]
+   "rot": null
   },
   {
    "name": "legFR",
    "parent": "body",
    "pivot": [
-    2.6,
-    12.0,
-    -6.5
+    2.8,
+    8.0,
+    -3.4
    ],
    "rot": null
   },
@@ -68,9 +60,9 @@
    "name": "legFL",
    "parent": "body",
    "pivot": [
-    -2.6,
-    12.0,
-    -6.5
+    -2.8,
+    8.0,
+    -3.4
    ],
    "rot": null
   },
@@ -78,8 +70,8 @@
    "name": "legBR",
    "parent": "body",
    "pivot": [
-    2.6,
-    12.0,
+    2.8,
+    8.0,
     7.0
    ],
    "rot": null
@@ -88,8 +80,8 @@
    "name": "legBL",
    "parent": "body",
    "pivot": [
-    -2.6,
-    12.0,
+    -2.8,
+    8.0,
     7.0
    ],
    "rot": null
@@ -99,8 +91,8 @@
    "parent": "body",
    "pivot": [
     0.0,
-    18.0,
-    10.0
+    13.0,
+    8.6
    ],
    "rot": null
   }
@@ -109,6 +101,8 @@
   "idle": null,
   "gallop": 0.3,
   "gore": 0.55,
+  "box": 0.2,
+  "stomp": 0.6,
   "summon": 0.35,
   "vanish": 0.4
  }

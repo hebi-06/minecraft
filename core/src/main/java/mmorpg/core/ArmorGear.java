@@ -726,7 +726,7 @@ public final class ArmorGear {
             br = bright.get(n);
         } else {
             int over = n - last;
-            r = Math.max(e.num("rateMin"), round2(e.num("rateAfter") - e.num("rateStep") * (over - 1)));
+            r = Enhance.rateAfter(rate.get(last), over, e.num("rateMul"), e.num("rateMin")); // 2027-01-02 무기와 같은 셈 (단계마다 희박해짐)
             st = stone.get(last) + over;
             br = bright.get(last) + Math.ceil(over / 2.0);
         }

@@ -19,7 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 무기 강화 단계 (+1 ~ +10, enhance.js · weapons.js ENHANCE_PROP): 아이템 구성 요소 mmorpg:enhance (저장 · 클라이언트에도 — 이름 "+N" · 설명).
+ * 무기 강화 단계 (+1 부터 — 2027-01-02 제한 없음, 저장할 수 있는 끝 Enhance.CAP · enhance.js · weapons.js ENHANCE_PROP): 아이템 구성 요소 mmorpg:enhance (저장 · 클라이언트에도 — 이름 "+N" · 설명).
  * 피해 배율 (combat.js heldEnhance): 손에 든 그 무기의 단계, 아니면 6초 안에 들었던 같은 무기의 단계 (쏜 화살 · 스킬 파도가 날아가는 동안 바꿔 들어도).
  */
 public final class WeaponEnhance {
@@ -36,7 +36,7 @@ public final class WeaponEnhance {
     /** Mmorpg.onInitialize (아이템보다 먼저) */
     public static void init() {
         ENHANCE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Mmorpg.id("enhance"),
-                DataComponentType.<Integer>builder().persistent(Codec.intRange(0, 10)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+                DataComponentType.<Integer>builder().persistent(Codec.intRange(0, 9999)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
         // 손에 든 무기의 단계를 4틱마다 적어 둠 (main.js heldTick)
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (Tasks.now() % 4 != 0) return;
@@ -53,12 +53,12 @@ public final class WeaponEnhance {
     public static int of(ItemStack stack) {
         if (stack == null || stack.isEmpty() || ENHANCE == null) return 0;
         Integer v = stack.get(ENHANCE);
-        return v == null || v <= 0 ? 0 : Math.min(10, v);
+        return v == null || v <= 0 ? 0 : Math.min(mmorpg.core.Enhance.CAP, v);
     }
 
     /** 강화 단계를 적음 (0 이면 지움 — weapons.js writeEnhance: 이름 · 설명은 아이템이 단계로 그림) */
     public static void write(ItemStack stack, int n) {
-        if (n > 0) stack.set(ENHANCE, Math.min(10, n));
+        if (n > 0) stack.set(ENHANCE, Math.min(mmorpg.core.Enhance.CAP, n));
         else stack.remove(ENHANCE);
     }
 

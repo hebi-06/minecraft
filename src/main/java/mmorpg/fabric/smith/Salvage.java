@@ -317,7 +317,7 @@ public final class Salvage {
         ChestForm form = new ChestForm(title);
         List<Entry> list = entries(sp);
         List<Entry> bulk = bulk(sp);
-        form.set(Smith.TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7+1 ~ +10 무기 강화 창"));
+        form.set(Smith.TAB_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7무기 · 갑옷 · 장신구 강화 창"));
         form.set(GOLD_SLOT, JobUpgrades.goldSlot(sp));
         form.set(Smith.CRAFT_INFO_SLOT, Slot.of("textures/items/anvil", "§6장비 분해 §7· §f무기 · 갑옷 · 장비 큐브 → 골드").lore("§e누르면 " + nextLabel + " 보기",
                 "§7안 쓰는 무기 · 갑옷 · 장비 큐브를 골드로 바꿉니다", "§7골드 = 등급 값 × 레벨 배율", "§8상점에서 산 것 · 예전 장비 · 낮은 레벨의 일반 무기는 나오지 않음"));

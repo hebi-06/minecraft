@@ -224,8 +224,8 @@ public final class ArmorGearTest {
         ArmorGear.EnhCost c40 = ArmorGear.enhanceCost(40, "transcend");
         check(near(c0.rate(), 0.95, 1e-9) && c0.stone() == 1 && c0.bright() == 0, "+1 cost " + c0);
         check(near(c9.rate(), 0.15, 1e-9) && c9.stone() == 6 && c9.bright() == 3, "+10 cost " + c9);
-        check(near(c10.rate(), 0.13, 1e-9) && c10.stone() == 7 && c10.bright() == 4, "+11 cost " + c10);
-        check(near(c14.rate(), 0.05, 1e-9) && near(c40.rate(), 0.05, 1e-9) && c40.stone() > c14.stone(), "rate floor 5% " + c14 + " " + c40);
+        check(near(c10.rate(), 0.128, 1e-9) && c10.stone() == 7 && c10.bright() == 4, "+11 cost " + c10);
+        check(near(c14.rate(), 0.067, 1e-9) && near(c40.rate(), 0.001, 1e-9) && c40.stone() > c14.stone(), "rates fade to 0.1% " + c14 + " " + c40); // 2027-01-02 단계마다 × 0.85
         check(ArmorGear.enhanceCost(0, "transcend").stone() == 3 && ArmorGear.enhanceCost(9, "transcend").bright() == 8, "transcend ×2.5 (ceil)");
         check(near(ArmorGear.enhanceBonus(10), 0.52, 1e-9) && near(ArmorGear.enhanceBonus(11), 0.6, 1e-9) && near(ArmorGear.enhanceBonus(20), 1.32, 1e-9)
                 && ArmorGear.enhanceBonus(100) > ArmorGear.enhanceBonus(99), "enhance bonus " + ArmorGear.enhanceBonus(11) + " " + ArmorGear.enhanceBonus(20));

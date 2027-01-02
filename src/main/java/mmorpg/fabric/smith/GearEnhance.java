@@ -31,7 +31,7 @@ import net.minecraft.world.item.ItemStack;
  * <ul>
  *   <li>성공 확률 · 강화석 · 빛나는 강화석 · 등급 배수 · +6 부터 실패하면 한 단계 하락 · 수호 주문서 · +7 이상 성공 서버 알림은 무기와 같음
  *   (Enhance.gearCost — 재료 × ENHANCE_GEAR.costScale)</li>
- *   <li>효과: 장신구 옵션 · 아티팩트 스탯 줄 × (1 + ENHANCE_GEAR.bonus[n]) (+10 = × 1.5). 아티팩트 패시브는 그대로</li>
+ *   <li>효과: 장신구 옵션 · 아티팩트 스탯 줄 × (1 + ENHANCE_GEAR.bonus[n]) (+10 = × 1.5, 그 뒤 단계마다 +0.05 — 2027-01-02 제한 없음). 아티팩트 패시브는 그대로</li>
  *   <li>고르는 곳: 판의 아티팩트 · 낀 장신구 (둘 다 빼지 않고 그 자리에서) · 가방의 장신구 · 아티팩트</li>
  *   <li>강화 단계는 무기와 같은 아이템 구성 요소 (WeaponEnhance — 이름 "+N" · 설명은 아이템 쪽이 그림)</li>
  * </ul>
@@ -222,8 +222,8 @@ public final class GearEnhance {
         form.set(WEAPON_TAB_SLOT, Slot.of("textures/items/iron_sword", "§6무기 강화로").lore("§7가진 RPG 무기 강화 창"));
         form.set(STONE_SLOT, Slot.of(EnhanceWindow.STONE.str("icon"), EnhanceWindow.STONE.str("color") + "보유 " + EnhanceWindow.STONE.str("name") + " §f" + st).count(st));
         form.set(BRIGHT_SLOT, Slot.of(EnhanceWindow.BRIGHT.str("icon"), EnhanceWindow.BRIGHT.str("color") + "보유 " + EnhanceWindow.BRIGHT.str("name") + " §f" + br).count(br));
-        form.set(INFO_SLOT, Slot.of(Icon.item(icon()), "§d장신구 · 아티팩트 강화 §f(+1 ~ +" + MAX + ")")
-                .lore("§7장신구 옵션 · 아티팩트 스탯 줄이 오릅니다", "§7+" + MAX + "이면 × " + mmorpg.core.Js.str(1 + Enhance.gearBonus(MAX)) + " (아티팩트 패시브는 그대로)",
+        form.set(INFO_SLOT, Slot.of(Icon.item(icon()), "§d장신구 · 아티팩트 강화 §f(" + EnhanceWindow.range() + ")")
+                .lore("§7장신구 옵션 · 아티팩트 스탯 줄이 오릅니다", "§7+10이면 × " + mmorpg.core.Js.str(1 + Enhance.gearBonus(10)) + " (아티팩트 패시브는 그대로)", "§7+11부터 성공 확률이 점점 희박해집니다",
                         "§7+" + EnhanceWindow.DOWN_FROM + "부터 실패하면 한 단계 하락", "§7" + EnhanceWindow.SCROLL.str("name") + "가 있으면 하락 방지",
                         "§7+" + EnhanceWindow.ANNOUNCE_FROM + " 이상 성공은 서버 전체 알림")
                 .deco());
@@ -261,7 +261,7 @@ public final class GearEnhance {
         lines.add("§8줄 순서: " + String.join(" → ", rows) + " §0(빼지 않고 그 자리에서 강화)§r");
         if (count == 0) lines.add("§8강화할 장신구 · 아티팩트가 없습니다.§r");
         else lines.add("§8칸을 누르면 확인 창이 열립니다.§r");
-        lines.add("§8성공 확률 · 재료 · 하락은 무기와 같음 · 효과 +" + MAX + " §0× " + mmorpg.core.Js.str(1 + Enhance.gearBonus(MAX)) + "§r");
+        lines.add("§8성공 확률 · 재료 · 하락은 무기와 같음 · 제한 없음 · 효과 +10 §0× " + mmorpg.core.Js.str(1 + Enhance.gearBonus(10)) + "§r");
         if (lay.hidden() > 0) lines.add("§8가방에 " + lay.hidden() + "개 더 있음 (낀 것 · 앞의 것부터 보임)§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));

@@ -100,14 +100,36 @@ public final class RelicsTest {
         check(Enhance.gearEnabled(), "gear enhance on");
         near(Enhance.gearBonus(0), 0, "gear +0");
         near(Enhance.gearBonus(10), 0.5, "gear +10");
-        near(Enhance.gearBonus(99), 0.5, "gear clamp");
+        // 2027-01-02 제한 없는 강화 (사용자 "강화의 제한선을 안둘래 대신 강화가 높아질수록 실패 확률도 높아짐 성공 확률은 희박해지고")
+        near(Enhance.gearBonus(11), 0.55, "gear +11");
+        near(Enhance.gearBonus(20), 1.0, "gear +20");
+        check(Enhance.endless() && Enhance.CAP >= 999, "no limit " + Enhance.CAP);
+        near(Enhance.enhanceBonus(10), 0.52, "weapon +10");
+        near(Enhance.enhanceBonus(11), 0.6, "weapon +11");
+        near(Enhance.enhanceBonus(20), 1.32, "weapon +20 = armor");
+        near(Enhance.enhanceBonus(20), ArmorGear.enhanceBonus(20), "weapon bonus = armor bonus");
+        near(Enhance.enhanceCost(9, "common").rate(), 0.15, "+10 15%");
+        near(Enhance.enhanceCost(10, "common").rate(), 0.128, "+11 12.8%");
+        near(Enhance.enhanceCost(14, "common").rate(), 0.067, "+15 6.7%");
+        near(Enhance.enhanceCost(19, "common").rate(), 0.03, "+20 3%");
+        near(Enhance.enhanceCost(29, "common").rate(), 0.006, "+30 0.6%");
+        near(Enhance.enhanceCost(200, "common").rate(), 0.001, "floor 0.1%");
+        check(Enhance.enhanceCost(10.5, "common") == null && Enhance.enhanceCost(Enhance.CAP, "common") == null, "no half steps, nothing past the cap");
+        for (int n = 1; n < 60; n++) {
+            Enhance.Cost a = Enhance.enhanceCost(n - 1, "transcend");
+            Enhance.Cost b = Enhance.enhanceCost(n, "transcend");
+            check(b.rate() <= a.rate() && b.stone() >= a.stone() && b.bright() >= a.bright() && Enhance.enhanceBonus(n) > Enhance.enhanceBonus(n - 1), "rarer · dearer · stronger every step " + n + " " + b);
+            near(ArmorGear.enhanceCost(n, "transcend").rate(), b.rate(), "armor rate = weapon rate " + n);
+        }
+        check(Enhance.enhanceCost(10, "common").stone() == 7 && Enhance.enhanceCost(10, "common").bright() == 4 && Enhance.enhanceCost(10, "common").down(), "+11 cost " + Enhance.enhanceCost(10, "common"));
+        check(Enhance.enhanceOf(37) == 37 && Enhance.enhanceOf(-1) == 0, "stored level kept");
         for (int n = 1; n <= 10; n++) check(Enhance.gearBonus(n) > Enhance.gearBonus(n - 1), "gear rises " + n);
         for (int n = 0; n < 10; n++) {
             Enhance.Cost a = Enhance.gearCost(n, "hero");
             Enhance.Cost b = Enhance.enhanceCost(n, "hero");
             check(a != null && a.rate() == b.rate() && a.stone() == b.stone() && a.bright() == b.bright() && a.down() == b.down(), "gear cost = weapon " + n);
         }
-        check(Enhance.gearCost(10, "hero") == null, "no +11");
+        check(Enhance.gearCost(10, "hero").rate() == Enhance.enhanceCost(10, "hero").rate(), "+11 too");
         // ---------------------------------------------------------------- 패시브
         for (String k : order) {
             Relics.Passive p = Relics.type(k).passive();

@@ -2,8 +2,8 @@
  "id": "spirit_bird",
  "scale": 1.0,
  "tw": 64,
- "th": 64,
- "cubes": 29,
+ "th": 128,
+ "cubes": 34,
  "chunky": true,
  "bones": [
   {
@@ -21,7 +21,7 @@
    "parent": "root",
    "pivot": [
     0.0,
-    10.0,
+    8.0,
     0.0
    ],
    "rot": null
@@ -31,8 +31,8 @@
    "parent": "body",
    "pivot": [
     0.0,
-    12.0,
-    -6.0
+    11.0,
+    -2.0
    ],
    "rot": null
   },
@@ -40,9 +40,9 @@
    "name": "wingR",
    "parent": "body",
    "pivot": [
-    4.0,
-    12.0,
-    -2.0
+    5.0,
+    9.5,
+    0.0
    ],
    "rot": null
   },
@@ -50,9 +50,9 @@
    "name": "wingR2",
    "parent": "wingR",
    "pivot": [
-    14.0,
-    12.0,
-    -2.0
+    12.5,
+    9.5,
+    0.0
    ],
    "rot": null
   },
@@ -60,9 +60,9 @@
    "name": "wingL",
    "parent": "body",
    "pivot": [
-    -4.0,
-    12.0,
-    -2.0
+    -5.0,
+    9.5,
+    0.0
    ],
    "rot": null
   },
@@ -70,9 +70,9 @@
    "name": "wingL2",
    "parent": "wingL",
    "pivot": [
-    -14.0,
-    12.0,
-    -2.0
+    -12.5,
+    9.5,
+    0.0
    ],
    "rot": null
   },
@@ -81,7 +81,7 @@
    "parent": "body",
    "pivot": [
     0.0,
-    10.0,
+    8.0,
     7.0
    ],
    "rot": null
@@ -91,8 +91,8 @@
    "parent": "body",
    "pivot": [
     0.0,
-    7.0,
-    2.0
+    4.0,
+    1.0
    ],
    "rot": null
   }
@@ -103,6 +103,9 @@
   "glide": 0.4,
   "dive": 0.35,
   "cry": 0.6,
+  "drill": 0.3,
+  "wingslash": 0.5,
+  "slam": 0.55,
   "summon": 0.35,
   "vanish": 0.4
  }

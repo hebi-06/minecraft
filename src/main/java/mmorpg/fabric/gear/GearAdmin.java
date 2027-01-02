@@ -58,7 +58,7 @@ import net.minecraft.world.item.component.CustomModelData;
  * <li>{@code /장비꺼내기 [대상]} ({@code /gearbox}) — 상자 창 (6줄, 오른쪽 끝 열 = 단추): 무기 (컨셉 → 레벨 단추 · 그 레벨의 종류 10 ~ 11) · 갑옷 (섬 → 등급 × 세트 → 부위 · 세트 전부)
  *     · 룬 (위 줄 갈래 단추 — 일반 · 희귀 · 고귀 · 영웅 · 초월 · 한정, 그 갈래의 룬) · 장신구 (반지 · 목걸이 · 귀걸이 · 팔찌 — ArtifactItem, 등급 × 종류) · 아티팩트 (신화 유물 — RelicItem,
  *     등급 × 종류, 다섯 종류씩 두 쪽) — 2026-12-23 사용자 "룬하고 무기랑 아티팩트 장신구도". 칸을 누르면 받는 사람의 가방으로 (창은 그대로 — 여러 개 연달아).
- *     단추: 부옵션 (무작위 · 최대치 · 없음 — 무기 · 갑옷) · 강화 (+0 · +5 · +10 — 무기 · 갑옷 · 장신구 · 아티팩트).
+ *     단추: 부옵션 (무작위 · 최대치 · 없음 — 무기 · 갑옷) · 강화 (+0 · +5 · +10 · +15 · +20 — 무기 · 갑옷 · 장신구 · 아티팩트).
  * <li>{@code /부옵션} ({@code /subopt}) — 손에 든 무기 · 갑옷 (손이 비었으면 장착한 무기) 의 부옵션 보기 · 추가 · 바꾸기 · 지우기 · 비우기 · 굴리기 · 최대.
  *     종류는 스탯 이름이 있는 옵션 모두 (보통 그 장비에 나오지 않는 것도 — 운영자 마음대로), 값은 −100000 ~ 100000 (0.1 단위), 줄은 여덟까지.
  * </ul>
@@ -90,7 +90,7 @@ public final class GearAdmin {
     public static final int MAX_LINES = 8;
     static final double LIMIT = 100000;
     /** 강화 단추 차례 */
-    static final int[] ENH_STEPS = {0, 5, 10};
+    static final int[] ENH_STEPS = {0, 5, 10, 15, 20};
 
     public static int at(int row, int col) {
         return row * 9 + col;
@@ -325,7 +325,7 @@ public final class GearAdmin {
         mode.add("§e누르면 바꿈");
         f.set(MODE, Slot.of(Icon.item(UiIcons.of("quill_scroll")), "§b부옵션 §f" + st.subs.label).lore(mode));
         act.put(MODE, () -> st.subs = st.subs.next());
-        Slot enh = Slot.of(Icon.item(UiIcons.of("smith_hammer")), "§6강화 §f+" + st.enh).lore("§7받는 장비의 강화 단계 (+0 · +5 · +10)", "", "§e누르면 바꿈");
+        Slot enh = Slot.of(Icon.item(UiIcons.of("smith_hammer")), "§6강화 §f+" + st.enh).lore("§7받는 장비의 강화 단계 (+0 · +5 · +10 · +15 · +20)", "", "§e누르면 바꿈");
         if (st.enh > 1) enh.count(st.enh);
         f.set(ENH, enh);
         act.put(ENH, () -> st.enh = nextEnh(st.enh));
@@ -797,7 +797,7 @@ public final class GearAdmin {
             }
             default -> WeaponData.fresh(st);
         }
-        WeaponEnhance.write(st, Math.max(0, Math.min(10, enh)));
+        WeaponEnhance.write(st, Math.max(0, Math.min(mmorpg.core.Enhance.CAP, enh)));
         return st;
     }
 
@@ -815,7 +815,7 @@ public final class GearAdmin {
     /** 장신구 · 아티팩트 (강화만) */
     static ItemStack makePlain(Item item, int enh) {
         ItemStack st = new ItemStack(item);
-        WeaponEnhance.write(st, Math.max(0, Math.min(10, enh)));
+        WeaponEnhance.write(st, Math.max(0, Math.min(mmorpg.core.Enhance.CAP, enh)));
         return st;
     }
 

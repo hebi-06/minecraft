@@ -51,7 +51,7 @@ public final class HelpBook {
                     "§7품질 0 ~ 100% (높을수록 셈)",
                     "§6무기는 직접 만들어요")),
             new Page("smith_more", "대장간 · 강화 · 레벨 · 분해", VanillaGui.Bg.BOOK_SMITH_MORE, List.of(
-                    "§e1. §f강화 §6+1 ~ +10 §7(실버)",
+                    "§e1. §f강화 §6+1 → 끝없이 §7(강화석)",
                     "§e2. §f레벨 올리기 §7(영웅 · 초월)",
                     "§e3. §f분해 §7— 안 쓰는 것 → §6골드",
                     "§7모두 군나르의 창에서",

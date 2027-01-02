@@ -1,0 +1,218 @@
+{
+ "id": "spirit_fox3",
+ "scale": 1.0,
+ "tw": 64,
+ "th": 128,
+ "cubes": 62,
+ "chunky": true,
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "body",
+   "parent": "root",
+   "pivot": [
+    0.0,
+    7.0,
+    3.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    10.5,
+    -4.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "legFR",
+   "parent": "body",
+   "pivot": [
+    2.5,
+    5.2,
+    -3.2
+   ],
+   "rot": null
+  },
+  {
+   "name": "legFL",
+   "parent": "body",
+   "pivot": [
+    -2.5,
+    5.2,
+    -3.2
+   ],
+   "rot": null
+  },
+  {
+   "name": "legBR",
+   "parent": "body",
+   "pivot": [
+    2.6,
+    5.2,
+    6.2
+   ],
+   "rot": null
+  },
+  {
+   "name": "legBL",
+   "parent": "body",
+   "pivot": [
+    -2.6,
+    5.2,
+    6.2
+   ],
+   "rot": null
+  },
+  {
+   "name": "tail1",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    10.0,
+    7.0
+   ],
+   "rot": [
+    52.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tail2",
+   "parent": "tail1",
+   "pivot": [
+    0.0,
+    10.0,
+    10.5
+   ],
+   "rot": [
+    -14.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tail3",
+   "parent": "tail2",
+   "pivot": [
+    0.0,
+    10.0,
+    17.9
+   ],
+   "rot": [
+    -16.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tailR1",
+   "parent": "body",
+   "pivot": [
+    0.9,
+    9.0,
+    7.0
+   ],
+   "rot": [
+    34.0,
+    34.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tailR2",
+   "parent": "tailR1",
+   "pivot": [
+    0.9,
+    9.0,
+    10.5
+   ],
+   "rot": [
+    -14.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tailR3",
+   "parent": "tailR2",
+   "pivot": [
+    0.9,
+    9.0,
+    17.1
+   ],
+   "rot": [
+    -16.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tailL1",
+   "parent": "body",
+   "pivot": [
+    -0.9,
+    9.0,
+    7.0
+   ],
+   "rot": [
+    34.0,
+    -34.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tailL2",
+   "parent": "tailL1",
+   "pivot": [
+    -0.9,
+    9.0,
+    10.5
+   ],
+   "rot": [
+    -14.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tailL3",
+   "parent": "tailL2",
+   "pivot": [
+    -0.9,
+    9.0,
+    17.1
+   ],
+   "rot": [
+    -16.0,
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "anims": {
+  "idle": null,
+  "run": 0.24,
+  "bite": 0.4,
+  "whip": 0.55,
+  "claw_r": 0.3,
+  "claw_l": 0.3,
+  "flip": 0.65,
+  "pounce": 0.6,
+  "summon": 0.35,
+  "vanish": 0.4
+ }
+}

@@ -143,7 +143,7 @@ public final class SubReroll {
         List<Entry> list = entries(sp);
         int n = Inv.count(sp, mat());
         ChestForm form = new ChestForm("대장장이 §8· §7부옵션 다시 뽑기", ROWS);
-        form.set(0, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7+1 ~ +10 무기 강화 창"));
+        form.set(0, Slot.of("textures/items/nether_star", "§6무기 강화로").lore("§7무기 · 갑옷 · 장신구 강화 창"));
         form.set(4, Slot.of(new ItemStack(mat()), "§e보유 " + matName() + " §f" + n + "개").lore("§7한 줄만 다시: §f" + cost(false) + "개 §8· §7모두 다시: §f" + cost(true) + "개",
                 "§7주간 레이드 §6발드르§7에게서 얻습니다").count(n));
         for (int i = 0; i < list.size(); i++) {

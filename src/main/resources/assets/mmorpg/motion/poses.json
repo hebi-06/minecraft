@@ -13221,7 +13221,7 @@
         {"t": 1.0}
       ]
     },
-    "jb_spiritist_wing": {
+    "jb_elementalist_wing": {
       "ticks": 20, "parts": ["body", "ra", "la", "legs", "head", "root"], "softLegs": true, "fade": [0.03, 0.14], "hands": {"main": "weapon", "off": "fist"},
       "keys": [
         {"t": 0.0},
@@ -13248,7 +13248,7 @@
         {"t": 1.0}
       ]
     },
-    "jb_spiritist_tide": {
+    "jb_elementalist_tide": {
       "ticks": 20, "parts": ["body", "ra", "la", "legs", "head", "root"], "softLegs": true, "fade": [0.03, 0.12], "hands": {"main": "weapon", "off": "fist"}, "impacts": [0.4],
       "keys": [
         {"t": 0.0},
@@ -13277,7 +13277,7 @@
         {"t": 1.0}
       ]
     },
-    "jb_spiritist_tide_slam": {
+    "jb_elementalist_tide_slam": {
       "ticks": 16, "parts": ["body", "ra", "la", "legs", "head", "root"], "softLegs": true, "fade": [0.05, 0.14], "hands": {"main": "weapon", "off": "fist"}, "impacts": [0.375],
       "keys": [
         {"t": 0.0},
@@ -13408,7 +13408,7 @@
         {"t": 1.0}
       ]
     },
-    "jb_elementalist_ninetail": {
+    "jb_elementalist_tritail": {
       "ticks": 24, "parts": ["body", "ra", "la", "legs", "head", "root"], "softLegs": true, "fade": [0.03, 0.08], "hands": {"main": "weapon", "off": "fist"}, "impacts": [0.5],
       "keys": [
         {"t": 0.0},
@@ -13442,7 +13442,7 @@
         {"t": 1.0}
       ]
     },
-    "jb_elementalist_ninetail_pounce": {
+    "jb_elementalist_tritail_pounce": {
       "ticks": 14, "parts": ["body", "ra", "la", "legs", "head", "root"], "softLegs": true, "fade": [0.05, 0.14], "hands": {"main": "weapon", "off": "fist"}, "impacts": [0.4286],
       "keys": [
         {"t": 0.0},
@@ -13466,7 +13466,7 @@
         {"t": 1.0}
       ]
     },
-    "jb_elementalist_coil": {
+    "jb_spiritist_coil": {
       "ticks": 24, "parts": ["body", "ra", "la", "legs", "head", "root"], "softLegs": true, "fade": [0.03, 0.14], "hands": {"main": "weapon", "off": "fist"}, "impacts": [0.625],
       "keys": [
         {"t": 0.0},
@@ -13494,7 +13494,7 @@
         {"t": 1.0}
       ]
     },
-    "jb_elementalist_storm": {
+    "jb_spiritist_storm": {
       "ticks": 20, "parts": ["body", "ra", "la", "legs", "head", "root"], "softLegs": true, "fade": [0.03, 0.14], "hands": {"main": "weapon", "off": "fist"}, "impacts": [0.5],
       "keys": [
         {"t": 0.0},
@@ -13522,7 +13522,7 @@
         {"t": 1.0}
       ]
     },
-    "jb_elementalist_storm_dive": {
+    "jb_spiritist_storm_dive": {
       "ticks": 16, "parts": ["body", "ra", "la", "legs", "head", "root"], "softLegs": true, "fade": [0.05, 0.14], "hands": {"main": "weapon", "off": "fist"}, "impacts": [0.375],
       "keys": [
         {"t": 0.0},
@@ -13687,7 +13687,7 @@
         {"t": 1.0}
       ]
     },
-    "jb_spiritbrawler_knuckle": {
+    "jb_spiritbrawler_claw": {
       "ticks": 22, "parts": ["body", "ra", "la", "legs", "head", "root"], "softLegs": true, "fade": [0.03, 0.14], "hands": {"main": "weapon", "off": "fist"}, "impacts": [0.2273, 0.7727],
       "keys": [
         {"t": 0.0},
@@ -13717,7 +13717,7 @@
         {"t": 1.0}
       ]
     },
-    "jb_spiritbrawler_tackle": {
+    "jb_spiritbrawler_dive": {
       "ticks": 22, "parts": ["body", "ra", "la", "legs", "head", "root"], "softLegs": true, "fade": [0.03, 0.14], "hands": {"main": "weapon", "off": "fist"}, "impacts": [0.2727, 0.8182],
       "keys": [
         {"t": 0.0},
@@ -13741,7 +13741,7 @@
         {"t": 1.0}
       ]
     },
-    "jb_spiritbrawler_crusher": {
+    "jb_spiritbrawler_press": {
       "ticks": 26, "parts": ["body", "ra", "la", "legs", "head", "root"], "softLegs": true, "fade": [0.03, 0.14], "hands": {"main": "weapon", "off": "fist"}, "impacts": [0.6538],
       "keys": [
         {"t": 0.0},

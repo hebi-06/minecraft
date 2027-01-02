@@ -47,8 +47,8 @@ public final class SpiritLine {
     static final String TOME = "tome";
 
     /** 곁의 정령 크기 (모델 배) · 몸 높이 (칸 — 크기 1) */
-    private static final Map<String, Double> PET = Map.of("spirit_fox", 0.62, "spirit_ninetail", 0.55, "spirit_serpent", 0.42, "spirit_bird", 0.42, "spirit_stag", 0.5,
-            "spirit_bear", 0.55);
+    private static final Map<String, Double> PET = Map.of("spirit_fox", 0.58, "spirit_fox3", 0.55, "spirit_serpent", 0.38, "spirit_leviathan", 0.36, "spirit_bird", 0.52,
+            "spirit_thunderbird", 0.42, "spirit_stag", 0.5, "spirit_elk", 0.42, "spirit_bear", 0.5);
     /** 곁의 자리 (오른쪽 · 앞 칸): 1인칭 화면 아래 오른쪽 · 왼쪽 끝에 걸침 · 셋째는 등 뒤 */
     private static final double[][] SLOTS = {{1.55, 1.25}, {-1.6, 1.15}, {0.0, -1.9}};
     /** 이보다 멀어지면 (순간 이동 · 도약) 바로 곁으로 */
@@ -178,7 +178,12 @@ public final class SpiritLine {
 
     /** 몸 높이 (칸) */
     private static double height(Pal p) {
-        return (p.key.equals("spirit_stag") ? 2.6 : p.key.equals("spirit_serpent") ? 0.9 : 1.5) * p.m.scale();
+        double h = switch (p.key) {
+            case "spirit_stag", "spirit_elk" -> 1.9;
+            case "spirit_serpent", "spirit_leviathan" -> 0.8;
+            default -> 1.6;
+        };
+        return h * p.m.scale();
     }
 
     // ------------------------------------------------------------ 마법책 평타 (RpgCombat.basicKind · basicOverride — Slash.once)
@@ -269,14 +274,14 @@ public final class SpiritLine {
 
     // ------------------------------------------------------------ 정령을 부름 · 곁에 둠
 
-    /** 정령의 몹 키 (grand = 각성의 구미호) */
-    static String key(String el, boolean grand) {
+    /** 정령의 몹 키 (high = 고위 정령 — 각성이 부르고 반전이 변하는 몸 · 아니면 중위 정령) */
+    static String key(String el, boolean high) {
         return switch (el) {
-            case SpiritFx.WATER -> "spirit_serpent";
-            case SpiritFx.THUNDER -> "spirit_bird";
-            case SpiritFx.ICE -> "spirit_stag";
+            case SpiritFx.WATER -> high ? "spirit_leviathan" : "spirit_serpent";
+            case SpiritFx.THUNDER -> high ? "spirit_thunderbird" : "spirit_bird";
+            case SpiritFx.ICE -> high ? "spirit_elk" : "spirit_stag";
             case SpiritFx.ROCK -> "spirit_bear";
-            default -> grand ? "spirit_ninetail" : "spirit_fox";
+            default -> high ? "spirit_fox3" : "spirit_fox";
         };
     }
 
@@ -354,8 +359,8 @@ public final class SpiritLine {
         Vec3 at = V.add(V.add(sp.position(), r, o[0]), f, o[1]);
         double bob = Math.sin((Tasks.now() + p.slot * 13) * 0.16);
         return switch (p.key) {
-            case "spirit_bird" -> V.up(V.add(V.add(at, r, Math.signum(o[0]) * 0.45), f, 0.5), 1.45 + bob * 0.12); // 날갯짓이 1인칭 눈앞을 덮지 않게 조금 더 옆 · 앞
-            case "spirit_serpent" -> V.up(V.add(at, f, -1.1), 0.85 + bob * 0.1);
+            case "spirit_bird", "spirit_thunderbird" -> V.up(V.add(V.add(at, r, Math.signum(o[0]) * 0.45), f, 0.5), 1.45 + bob * 0.12); // 날갯짓이 1인칭 눈앞을 덮지 않게 조금 더 옆 · 앞
+            case "spirit_serpent", "spirit_leviathan" -> V.up(V.add(at, f, -1.1), 0.85 + bob * 0.1);
             default -> SpiritFx.ground(sp.level(), at);
         };
     }
@@ -379,9 +384,9 @@ public final class SpiritLine {
     private static void walk(Pal p, boolean on) {
         if (Tasks.now() < p.acting) return;
         String want = switch (p.key) {
-            case "spirit_bird" -> "fly"; // 늘 날갯짓
-            case "spirit_serpent" -> on ? "swim" : "";
-            case "spirit_stag" -> on ? "gallop" : "";
+            case "spirit_bird", "spirit_thunderbird" -> "fly"; // 늘 날갯짓
+            case "spirit_serpent", "spirit_leviathan" -> on ? "swim" : "";
+            case "spirit_stag", "spirit_elk" -> on ? "gallop" : "";
             case "spirit_bear" -> on ? "walk" : "";
             default -> on ? "run" : "";
         };
@@ -394,10 +399,10 @@ public final class SpiritLine {
     /** 곁의 정령의 공격 동작 (틱 수만큼 걸음으로 덮지 않음) */
     private static void act(Pal p) {
         String a = switch (p.key) {
-            case "spirit_bird" -> "cry";
-            case "spirit_stag" -> "gore";
+            case "spirit_bird", "spirit_thunderbird" -> "cry";
+            case "spirit_stag", "spirit_elk" -> "gore";
             case "spirit_bear" -> "swipe";
-            case "spirit_serpent" -> "";
+            case "spirit_serpent", "spirit_leviathan" -> "";
             default -> "whip";
         };
         if (a.isEmpty()) return;
@@ -497,9 +502,9 @@ public final class SpiritLine {
                 p.acting = Tasks.now() + 40;
                 p.m.size(p.m.scale() * 1.5);
                 p.m.hold(switch (p.key) {
-                    case "spirit_bird" -> "glide";
-                    case "spirit_serpent" -> "swim";
-                    case "spirit_stag" -> "gallop";
+                    case "spirit_bird", "spirit_thunderbird" -> "glide";
+                    case "spirit_serpent", "spirit_leviathan" -> "swim";
+                    case "spirit_stag", "spirit_elk" -> "gallop";
                     case "spirit_bear" -> "walk";
                     default -> "run";
                 });

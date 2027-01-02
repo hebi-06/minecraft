@@ -3,7 +3,7 @@
  "scale": 1.0,
  "tw": 128,
  "th": 128,
- "cubes": 36,
+ "cubes": 50,
  "chunky": true,
  "bones": [
   {
@@ -21,8 +21,8 @@
    "parent": "root",
    "pivot": [
     0.0,
-    12.0,
-    8.0
+    8.0,
+    9.0
    ],
    "rot": null
   },
@@ -31,8 +31,8 @@
    "parent": "body",
    "pivot": [
     0.0,
-    19.0,
-    -13.0
+    16.0,
+    -5.0
    ],
    "rot": null
   },
@@ -41,8 +41,8 @@
    "parent": "head",
    "pivot": [
     0.0,
-    12.5,
-    -16.0
+    12.8,
+    -12.0
    ],
    "rot": null
   },
@@ -50,9 +50,9 @@
    "name": "armR",
    "parent": "body",
    "pivot": [
-    6.5,
-    15.0,
-    -9.0
+    6.8,
+    10.0,
+    -4.6
    ],
    "rot": null
   },
@@ -60,9 +60,9 @@
    "name": "armL",
    "parent": "body",
    "pivot": [
-    -6.5,
-    15.0,
-    -9.0
+    -6.8,
+    10.0,
+    -4.6
    ],
    "rot": null
   },
@@ -70,9 +70,9 @@
    "name": "legR",
    "parent": "body",
    "pivot": [
-    5.0,
-    11.0,
-    8.0
+    5.8,
+    7.0,
+    9.5
    ],
    "rot": null
   },
@@ -80,9 +80,19 @@
    "name": "legL",
    "parent": "body",
    "pivot": [
-    -5.0,
-    11.0,
-    8.0
+    -5.8,
+    7.0,
+    9.5
+   ],
+   "rot": null
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    13.0,
+    13.0
    ],
    "rot": null
   }
@@ -94,6 +104,8 @@
   "roar": 0.8,
   "swipe": 0.45,
   "walk": 0.6,
+  "leap": 0.3,
+  "flop": 0.6,
   "summon": 0.45,
   "vanish": 0.5
  }

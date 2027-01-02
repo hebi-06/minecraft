@@ -74,7 +74,7 @@ public final class QuestTalk {
                 opts.add(new Option("wait", q, QuestText.titleOf(q, "§7") + " §8(레벨 " + q.minLevel + ")", Icon.of(Quest.TYPES.get("level").icon())));
             }
         }
-        if (smith) opts.add(new Option("enhance", null, "§6무기 강화 §7(+1~+10)", Icon.of("textures/items/nether_star")));
+        if (smith) opts.add(new Option("enhance", null, "§6무기 강화 §7(+1 부터 끝없이)", Icon.of("textures/items/nether_star")));
         if (smith) opts.add(new Option("smith", null, "§6무기 레벨 올리기 §7(영웅 · 초월)", Icon.of("textures/items/iron_ingot")));
         // 0.36.0 제작 창 바로 가기 (보스 무기 — 창 안에서도 레벨 올리기 창과 오감)
         if (smith) opts.add(new Option("craft", null, "§6보스 무기 제작 §7(영웅 · 초월 · 고귀)", Icon.of("textures/items/iron_sword")));

@@ -1,0 +1,112 @@
+{
+ "id": "spirit_thunderbird",
+ "scale": 1.0,
+ "tw": 64,
+ "th": 128,
+ "cubes": 49,
+ "chunky": true,
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "body",
+   "parent": "root",
+   "pivot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    11.0,
+    -2.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "wingR",
+   "parent": "body",
+   "pivot": [
+    5.0,
+    9.5,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "wingR2",
+   "parent": "wingR",
+   "pivot": [
+    15.875,
+    9.5,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "wingL",
+   "parent": "body",
+   "pivot": [
+    -5.0,
+    9.5,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "wingL2",
+   "parent": "wingL",
+   "pivot": [
+    -15.875,
+    9.5,
+    0.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    8.0,
+    7.0
+   ],
+   "rot": null
+  },
+  {
+   "name": "legs",
+   "parent": "body",
+   "pivot": [
+    0.0,
+    4.0,
+    1.0
+   ],
+   "rot": null
+  }
+ ],
+ "anims": {
+  "idle": null,
+  "fly": 0.5,
+  "glide": 0.4,
+  "dive": 0.35,
+  "cry": 0.6,
+  "drill": 0.3,
+  "wingslash": 0.5,
+  "slam": 0.55,
+  "summon": 0.35,
+  "vanish": 0.4
+ }
+}

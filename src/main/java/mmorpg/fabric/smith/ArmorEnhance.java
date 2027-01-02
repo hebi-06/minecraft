@@ -26,7 +26,7 @@ import net.minecraft.world.item.ItemStack;
  * 2026-12-04 갑옷 강화 (갑옷 개편 — 사용자 "갑옷의 레벨 증가 제한을 없앨거임" → 강화 상한 없음): 대장장이 강화 창의 탭 (장신구 · 아티팩트 강화 창의 윗줄 여덟째 칸).
  * <ul>
  *   <li>고르는 곳: 입은 갑옷 넷 (그 자리에서) · 가방의 갑옷</li>
- *   <li>+1 ~ +10: 성공 확률 · 강화석 · 빛나는 강화석 · 등급 배수는 무기와 같음, +11 부터 확률 13% 에서 단계마다 −2%p (5% 아래로는 안 내려감) · 재료는 끝없이 오름
+ *   <li>+1 ~ +10: 성공 확률 · 강화석 · 빛나는 강화석 · 등급 배수는 무기와 같음, +11 부터 단계마다 확률 × 0.85 (12.8 → +15 6.7 → +20 3% … — 2027-01-02 무기와 같은 셈) · 재료는 끝없이 오름
  *       (core.ArmorGear.enhanceCost)</li>
  *   <li>효과: 주옵션 × (1 + 강화 배율 — +10 × 1.52, 그 뒤 단계마다 +0.08). 부옵션 · 방어력은 그대로</li>
  *   <li>실패해도 단계는 떨어지지 않음 (재료만 씀 — 수호 주문서 없음). +10 부터 성공은 서버 전체 알림</li>
@@ -157,13 +157,13 @@ public final class ArmorEnhance {
         form.set(SMITH_TAB, Slot.of("textures/items/iron_ingot", "§6레벨 올리기로").lore("§7영웅 무기 · " + mmorpg.core.Weapons.levelUpName() + " 레벨 제한 올리기 창"));
         form.set(WEAPON_TAB, Slot.of("textures/items/iron_sword", "§6무기 강화로").lore("§7가진 RPG 무기 강화 창"));
         if (mmorpg.core.Enhance.gearEnabled()) {
-            form.set(GEAR_TAB, Slot.of(Icon.item(GearEnhance.icon()), "§d장신구 · 아티팩트 강화로").lore("§7낀 장신구 · 판의 아티팩트 · 가방의 것", "§7옵션 · 스탯 줄 +4 ~ +50%"));
+            form.set(GEAR_TAB, Slot.of(Icon.item(GearEnhance.icon()), "§d장신구 · 아티팩트 강화로").lore("§7낀 장신구 · 판의 아티팩트 · 가방의 것", "§7옵션 · 스탯 줄이 오름"));
         }
         form.set(STONE_SLOT, Slot.of(EnhanceWindow.STONE.str("icon"), EnhanceWindow.STONE.str("color") + "보유 " + EnhanceWindow.STONE.str("name") + " §f" + st).count(st));
         form.set(BRIGHT_SLOT, Slot.of(EnhanceWindow.BRIGHT.str("icon"), EnhanceWindow.BRIGHT.str("color") + "보유 " + EnhanceWindow.BRIGHT.str("name") + " §f" + br).count(br));
         form.set(INFO_SLOT, Slot.of(Icon.sprite("pane"), "§d갑옷 강화 §f(+1 ~ 끝없이)").lore("§7주옵션이 오릅니다 (부옵션 · 방어력은 그대로)",
                 "§7+10 이면 × " + Js.str(1 + ArmorGear.enhanceBonus(10)) + ", 그 뒤 단계마다 +" + Js.str(ArmorGear.enhanceBonus(11) - ArmorGear.enhanceBonus(10)),
-                "§7+11 부터 성공 확률은 13% 에서 줄어 5% 까지", "§7실패해도 단계는 떨어지지 않음", "§7+" + ArmorGear.enhanceAnnounceFrom() + " 이상 성공은 서버 전체 알림").deco());
+                "§7+11부터 성공 확률이 점점 희박해집니다", "§7실패해도 단계는 떨어지지 않음", "§7+" + ArmorGear.enhanceAnnounceFrom() + " 이상 성공은 서버 전체 알림").deco());
         form.set(CRAFT_TAB, Slot.of("textures/items/iron_sword", "§6보스 무기 제작으로").lore("§7보스 재료로 영웅 무기 · " + mmorpg.core.Weapons.levelUpName() + " 만들기", "§7안 쓰는 갑옷 · 장비 큐브 분해 (골드)"));
         int count = 0;
         for (int i = 0; i < lay.at().length; i++) {

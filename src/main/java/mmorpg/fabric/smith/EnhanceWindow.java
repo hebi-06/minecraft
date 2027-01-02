@@ -33,7 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 무기 강화 (enhance.js, 대장장이): +1 ~ +10.
+ * 무기 강화 (enhance.js, 대장장이): +1 부터 끝없이 (2027-01-02 사용자 "강화의 제한선을 안둘래 대신 강화가 높아질수록 실패 확률도 높아짐 성공 확률은 희박해지고" — +11 부터 단계마다 확률 × 0.85).
  * <ul>
  *   <li>단계마다 성공 확률 · 재료 (rules.json ENHANCE — 강화석, +6 부터 빛나는 강화석, 등급마다 배수 — 규칙 코어 Enhance.enhanceCost)</li>
  *   <li>재료는 망치질 (연출) 이 끝나 결과를 정하는 순간에 받음 → 도중에 나가거나 무기를 옮기면 아무것도 쓰지 않고 취소</li>
@@ -56,8 +56,10 @@ public final class EnhanceWindow {
 
     /** 망치질 연출 틱 (ENHANCE.animTicks — 이 동안 창 없이 연출만) */
     public static final int ANIM_TICKS = (int) ENHANCE.num("animTicks");
-    /** 최대 강화 (ENHANCE.max) */
-    public static final int MAX = (int) Enhance.MAX;
+    /** 저장할 수 있는 끝 (Enhance.CAP = 999 — 사실상 제한 없음, 순수 규칙이면 10) */
+    public static final int MAX = Enhance.CAP;
+    /** 이 단계부터 폭죽 · 알림이 더 큼 (표의 끝 = +10), 이 단계부터 "기적" */
+    private static final int GRAND = (int) Enhance.MAX, MIRACLE = 15;
     static final int DOWN_FROM = (int) ENHANCE.num("downFrom");
     static final int ANNOUNCE_FROM = (int) ENHANCE.num("announceFrom");
 
@@ -95,8 +97,9 @@ public final class EnhanceWindow {
         return Icon.itemById(m.str("item"));
     }
 
+    /** 비율 → % (낮은 확률은 소수 한 자리 — +11 부터 12.8 · 6.7 · 0.6%) */
     static String pct(double x) {
-        return Js.str(Js.round(x * 100)) + "%";
+        return Js.str(Js.round(x * 1000) / 10) + "%";
     }
 
     /** 0.44.1 강화가 반영된 공격력 (무기 공격력 × (1 + 강화 몫) — 무기 설명 · 스탯 창과 같은 값, 소수 한 자리) */
@@ -144,6 +147,17 @@ public final class EnhanceWindow {
         return String.join(" · ", parts);
     }
 
+    /** "+1 부터 끝없이" (순수 규칙이면 "+1 ~ +10") */
+    static String range() {
+        return Enhance.endless() ? "+1 부터 끝없이" : "+1 ~ +" + MAX;
+    }
+
+    /** n 강으로 갈 때의 성공 확률 글 */
+    static String rateText(int n) {
+        Enhance.Cost c = Enhance.enhanceCost(n - 1, "common");
+        return c == null ? "-" : pct(c.rate());
+    }
+
     static String failText(Enhance.Cost c) {
         return c.down() ? "실패하면 한 단계 떨어짐 (수호 주문서로 방지)" : "실패해도 그대로";
     }
@@ -170,14 +184,14 @@ public final class EnhanceWindow {
         ChestForm form = new ChestForm("대장장이 §8· §7무기 강화");
         form.set(TAB_SLOT, Slot.of("textures/items/iron_ingot", "§6레벨 올리기로").lore("§7영웅 무기 · " + mmorpg.core.Weapons.levelUpName() + " 레벨 제한 올리기 창"));
         if (Enhance.gearEnabled()) {
-            form.set(GEAR_TAB_SLOT, Slot.of(Icon.item(GearEnhance.icon()), "§d장신구 · 아티팩트 강화로").lore("§7낀 장신구 · 판의 아티팩트 · 가방의 것", "§7옵션 · 스탯 줄 +4 ~ +50%"));
+            form.set(GEAR_TAB_SLOT, Slot.of(Icon.item(GearEnhance.icon()), "§d장신구 · 아티팩트 강화로").lore("§7낀 장신구 · 판의 아티팩트 · 가방의 것", "§7옵션 · 스탯 줄이 오름"));
         }
         if (ArmorEnhance.enabled()) form.set(ARMOR_TAB_SLOT, ArmorEnhance.tabSlot());
         if (mmorpg.fabric.gear.SubReroll.enabled()) form.set(REROLL_SLOT, mmorpg.fabric.gear.SubReroll.tabSlot(sp));
         form.set(STONE_SLOT, Slot.of(STONE.str("icon"), STONE.str("color") + "보유 " + STONE.str("name") + " §f" + st).count(st));
         form.set(BRIGHT_SLOT, Slot.of(BRIGHT.str("icon"), BRIGHT.str("color") + "보유 " + BRIGHT.str("name") + " §f" + br).count(br));
-        form.set(INFO_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화 §f(+1 ~ +" + MAX + ")")
-                .lore("§7성공하면 무기 피해가 오릅니다", "§7+" + DOWN_FROM + "부터 실패하면 한 단계 하락", "§7" + SCROLL.str("name") + "가 있으면 하락 방지",
+        form.set(INFO_SLOT, Slot.of("textures/items/nether_star", "§6무기 강화 §f(" + range() + ")")
+                .lore("§7성공하면 무기 피해가 오릅니다", "§7+11부터 성공 확률이 점점 희박해집니다", "§7+" + DOWN_FROM + "부터 실패하면 한 단계 하락", "§7" + SCROLL.str("name") + "가 있으면 하락 방지",
                         "§7+" + ANNOUNCE_FROM + " 이상 성공은 서버 전체 알림")
                 .deco());
         form.set(SCROLL_SLOT, Slot.of(SCROLL.str("icon"), SCROLL.str("color") + "보유 " + SCROLL.str("name") + " §f" + sc).count(sc));
@@ -191,8 +205,8 @@ public final class EnhanceWindow {
         List<String> lines = new ArrayList<>();
         if (list.isEmpty()) lines.add("§8강화할 RPG 무기가 없습니다. §0(무기를 가지고 오세요)§r");
         else lines.add("§8무기 칸을 누르면 확인 창이 열립니다.§r");
-        lines.add("§8성공: +1 §095%§8 · +5 §065%§8 · +7 §045%§8 · +10 §015%§r");
-        lines.add("§8+1~+5 실패: 그대로 · +6~+10 실패: §4한 단계 하락§r");
+        lines.add("§8성공: +5 §0" + rateText(5) + "§8 · +10 §0" + rateText(10) + (Enhance.endless() ? "§8 · +15 §0" + rateText(15) + "§8 · +20 §0" + rateText(20) : "") + "§r");
+        lines.add("§8" + (Enhance.endless() ? "제한 없음 · " : "") + "+" + DOWN_FROM + "부터 실패: §4한 단계 하락§r");
         if (message != null && !message.isEmpty()) lines.add(message);
         form.body(String.join("\n", lines));
         return form;
@@ -275,7 +289,8 @@ public final class EnhanceWindow {
     }
 
     /** 성공: 마법진 섬광 · 금빛 폭발 · 고리 · 불꽃 · 바닥 룬 · 토템 반짝이 · 레벨 업 소리 */
-    static void successFx(ServerPlayer sp, int n) {
+    static void successFx(ServerPlayer sp, int level0) {
+        int n = Math.min(20, level0); // 끝없는 강화: 연출 크기 · 소리 높이는 +20 까지만 커짐
         ServerLevel level = sp.level();
         Altar al = altarOf(sp);
         SkillFx.fx(level, "rpg:magic_circle_flash", al.at(), Opt.of("size", 0.9 + n * 0.04, "life", 0.55, "spin", Kit.rand() * 360, "progress", 1.0, "color", GOLD,
@@ -290,22 +305,22 @@ public final class EnhanceWindow {
         SkillFx.play(level, "random.anvil_use", sp.position(), 1.6, 0.5);
     }
 
-    /** 높은 단계 성공: 서버 모두에게 채팅 알림 + 폭죽 소리, 강화한 사람 눈앞 하늘에 폭죽 (최고 강화면 7발, 아니면 4발) */
+    /** 높은 단계 성공: 서버 모두에게 채팅 알림 + 폭죽 소리, 강화한 사람 눈앞 하늘에 폭죽 (+10 부터 7발, 아니면 4발) */
     static void announce(ServerPlayer sp, Weapon w, int n) {
         announce(sp, w.grade().color(), w.grade().name(), w.title(), n);
     }
 
     /** 높은 단계 성공 알림 (등급 색 · 등급 이름 · 이름 — 0.43.0 장신구 · 아티팩트도) */
     static void announce(ServerPlayer sp, String gradeColor, String gradeName, String title, int n) {
-        String top = n >= MAX ? " §d§l(최고 강화!)" : "";
+        String top = n >= MAX ? " §d§l(최고 강화!)" : n >= MIRACLE ? " §d§l(기적의 강화!)" : "";
         MinecraftServer server = sp.level().getServer();
         server.getPlayerList().broadcastSystemMessage(Component.literal(BedrockText.toJava("§6§l[강화] §r§f" + sp.getName().getString() + "님이 " + gradeColor
                 + gradeName + " 등급§r §f[" + title + "] §e§l" + n + "강§r§f을 성공하였습니다!" + top)), false);
         for (ServerPlayer pl : server.getPlayerList().getPlayers()) {
-            SkillFx.playFor(pl, n >= MAX ? "firework.large_blast" : "firework.blast", 1.0, 0.8);
+            SkillFx.playFor(pl, n >= GRAND ? "firework.large_blast" : "firework.blast", 1.0, 0.8);
             if (pl != sp) SkillFx.playFor(pl, "firework.twinkle", 1.2, 0.5);
         }
-        int shots = n >= MAX ? 7 : 4;
+        int shots = n >= GRAND ? 7 : 4;
         // 강화한 사람의 눈앞 하늘 (1인칭 시야 안: 4.5 ~ 5.3칸 앞, 눈높이 +1.5 ~ 2.4칸), 왼쪽 · 오른쪽을 번갈아
         int[] order = shots == 7 ? new int[] {3, 1, 5, 0, 6, 2, 4} : new int[] {1, 2, 0, 3};
         double width = shots == 7 ? 6 : 4.8;
