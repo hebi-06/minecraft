@@ -941,12 +941,12 @@ public final class Quests {
     }
 
     /** 체험 무기를 지금 목록에 맞춘 캐릭터 (엔티티 태그 — 저장됨). 빌려주는 무기를 또 바꾸면 이름도 바꿈 */
-    public static final String TRIAL_TAG = "mmorpg.trial_weapons7";
+    public static final String TRIAL_TAG = "mmorpg.trial_weapons8";
 
     /**
      * 2026-12-31 빌려주는 무기가 바뀜 (방패 → 망치 · 홀을 더함): 「무기 익히기」 를 이미 받아 둔 사람의 시험용 방패를 망치로, 없는 것 (홀) 은 빌려줌 (안 그러면 끝낼 수 없음).
      * 방패로 맞혀 둔 것은 망치로 맞힌 것으로, 예전 여섯을 다 맞혀 둔 사람은 홀도 맞힌 것으로 (그대로 보고할 수 있게). 캐릭터마다 한 번 — 받은 것을 창고에 넣어도 또 주지
-     * 않음. 기록이 바뀌었으면 true
+     * 않음. 기록이 바뀌었으면 true. 2027-01-02 마법책 (정령술사) 을 더함 — 그때까지 다 맞혀 둔 사람은 마법책도 맞힌 것으로
      */
     private static boolean refreshTrial(ServerPlayer sp, Quest q, Quest.Entry e) {
         if (!sp.addTag(TRIAL_TAG)) return false;
@@ -957,7 +957,10 @@ public final class Quests {
         int i = e.t.indexOf("shield");
         if (i >= 0 && e.t.contains("hammer")) e.t.remove(i);
         else if (i >= 0) e.t.set(i, "hammer");
-        if (e.t.size() == q.count - 1 && !e.t.contains("scepter")) e.t.add("scepter");
+        // 예전 목록을 다 맞혀 둔 사람: 나중에 더한 무기 (홀 · 마법책) 만 남았으면 그것도 맞힌 것으로
+        java.util.Set<String> left = new java.util.HashSet<>(q.give);
+        left.removeAll(e.t);
+        if (!left.isEmpty() && java.util.Set.of("scepter", "tome").containsAll(left)) for (String t : q.give) if (left.contains(t)) e.t.add(t);
         e.n = e.t.size();
         return !e.t.equals(before);
     }

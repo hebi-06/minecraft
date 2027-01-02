@@ -35,6 +35,7 @@ import job_motions_l  # noqa: E402,F401 — 0.51.0 2차 직업 (썬더로드 · 
 import job_motions_m  # noqa: E402,F401 — 0.51.0 2차 직업 (세인트 · 워록 — 2026-11-06)
 import job_motions_n  # noqa: E402,F401 — 0.51.0 2차 직업 (다크 나이트 — 2026-11-06 다시 · 피닉스 가드는 2026-11-28 지움)
 import job_motions_o  # noqa: E402,F401 — 2026-11-28 새 각성 (자이언트 슬레이어 · 이그드라실 워든 — 워로드 · 피닉스 가드 자리)
+import job_motions_p  # noqa: E402,F401 — 2027-01-02 정령술사 줄 (정령술사 · 엘리멘탈리스트 · 스피릿 브롤러)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POSES = os.path.join(ROOT, "src/main/resources/assets/mmorpg/motion/poses.json")

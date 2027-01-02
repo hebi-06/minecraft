@@ -68,7 +68,8 @@ public final class JobTrainer {
             Map.entry("elementalblade", "§6"), Map.entry("arcmage", "§9"), Map.entry("necromancer", "§a"),
             Map.entry("arsenalking", "§6"), Map.entry("bladeranger", "§c"), Map.entry("trickster", "§d"), Map.entry("pierrot", "§c"),
             Map.entry("stormlancer", "§b"), Map.entry("dragoon", "§6"), Map.entry("soulreaper", "§b"), Map.entry("executioner", "§6"), Map.entry("thunderlord", "§e"), Map.entry("tyrant", "§5"),
-            Map.entry("saint", "§e"), Map.entry("warlock", "§4"), Map.entry("yggwarden", "§a"), Map.entry("darkknight", "§4"));
+            Map.entry("saint", "§e"), Map.entry("warlock", "§4"), Map.entry("yggwarden", "§a"), Map.entry("darkknight", "§4"),
+            Map.entry("spiritist", "§b"), Map.entry("elementalist", "§d"), Map.entry("spiritbrawler", "§a")); // 2027-01-02 정령술사 줄
     /** 카드 그림 (직업 id → 무기 아이템) */
     private static final Map<String, ItemStack> CARD_ITEMS = new ConcurrentHashMap<>();
 

@@ -134,7 +134,7 @@ public final class ShopUi {
 
         @Override
         public List<String> pages(ServerPlayer sp, Workshop.Session s) {
-            if (!s.tab.equals(WEAPONS) || Shop.pages() < 2) return List.of(); // 2026-12-31 지금 쓰는 무기 일곱은 한 쪽
+            if (!s.tab.equals(WEAPONS) || Shop.pages() < 2) return List.of(); // 2026-12-31 지금 쓰는 무기 (여덟) 는 한 쪽
             List<String> out = new ArrayList<>();
             for (int i = 1; i <= Shop.pages(); i++) out.add("무기 " + i);
             return out;

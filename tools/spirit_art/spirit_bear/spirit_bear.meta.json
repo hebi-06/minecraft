@@ -93,6 +93,7 @@
   "slam": 0.5,
   "roar": 0.8,
   "swipe": 0.45,
+  "walk": 0.6,
   "summon": 0.45,
   "vanish": 0.5
  }

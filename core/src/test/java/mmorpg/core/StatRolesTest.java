@@ -67,7 +67,7 @@ public final class StatRolesTest {
                     check(!String.join("\n", Weapons.weaponInfo(w)).contains("요구 스탯"), id + " no requirement line");
                 }
             }
-            check(StatRoles.isMagicType(t) == List.of("wand", "scepter", "greatsword").contains(t), t + " magic type (no job)");
+            check(StatRoles.isMagicType(t) == List.of("wand", "scepter", "tome", "greatsword").contains(t), t + " magic type (no job)");
         }
         Weapon sword = Weapons.weaponFrom("sword", 40, "transcend");
         Weapon dagger = Weapons.weaponFrom("dagger", 40, "transcend");
@@ -103,10 +103,10 @@ public final class StatRolesTest {
         // 직업 계수 스탯: 탱커 = 체력, 힐러 · 마법 = 마력, 나머지 = 힘 (반전 2차 딜러 — 다크 나이트 · 타이런트 — 도 힘). 2026-12-23 워록 = 마력 (사용자 "워록을 마력기반
         // 직업으로 변경하고 치명타가 안터지게"). 2026-12-25 팔라딘 · 썬더로드 = 힘 (탱커 성기사 → 브루저 — 사용자 "전사랑 비슷한 포지션")
         Set<String> vit = Set.of("guardian", "yggwarden");
-        Set<String> in = Set.of("mage", "arcmage", "necromancer", "priest", "saint", "spellblade", "arcaneblade", "elementalblade", "warlock");
+        Set<String> in = Set.of("mage", "arcmage", "necromancer", "spiritist", "elementalist", "spiritbrawler", "priest", "saint", "spellblade", "arcaneblade", "elementalblade", "warlock");
         List<Jobs.Job> every = new ArrayList<>(Jobs.all());
         every.addAll(Jobs.allAdvanced());
-        check(every.size() == 33, "33 jobs " + every.size());
+        check(every.size() == 36, "36 jobs (2027-01-02 정령술사 줄 셋) " + every.size());
         for (Jobs.Job j : every) {
             String want = vit.contains(j.id()) ? "vit" : in.contains(j.id()) ? "int" : "str";
             check(StatRoles.coefStat(j).equals(want), j.id() + " coef " + StatRoles.coefStat(j) + " (want " + want + ")");
@@ -164,7 +164,11 @@ public final class StatRolesTest {
                 check(StatRoles.growthText(j) == null, j.id() + " growth has no text (6판 · 8판 · 2026-12-25 썬더로드 · 12판 · 13판 검사)");
                 continue;
             }
-            if (!List.of("warrior", "archer", "mage", "paladin").contains(line)) check(near(StatRoles.baseGrowth(j, 40), 1) && near(StatRoles.baseGrowth(j, 60), 1) && StatRoles.growthText(j) == null,
+            if (List.of("elementalist", "spiritbrawler").contains(j.id())) { // 2027-01-02 정령술사 2차: 제 표 (아크메이지처럼 50렙 1)
+                check(near(StatRoles.baseGrowth(j, 50), 1) && StatRoles.growthText(j) == null, j.id() + " own growth");
+                continue;
+            }
+            if (!List.of("warrior", "archer", "mage", "spiritist", "paladin").contains(line)) check(near(StatRoles.baseGrowth(j, 40), 1) && near(StatRoles.baseGrowth(j, 60), 1) && StatRoles.growthText(j) == null,
                     j.id() + " no growth");
         }
         check(StatRoles.baseGrowth(null, 40) == 1, "no job → 1");

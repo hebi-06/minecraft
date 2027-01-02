@@ -112,6 +112,8 @@ public final class RigActor extends ElementHolder {
     private int age;
     /** 몸통 틀 (배우 발 기준 — 블록, 등에 붙이는 소품이 따라감) */
     private Matrix4f bodyFrame = new Matrix4f();
+    /** 2027-01-02 몸 뿌리 (모델 공간) — 떠 있는 마법책의 곧은 각도 (HoverGrip) */
+    private Matrix4f rootM;
 
     private RigActor(ServerLevel level, Vec3 at, float yaw, Look look, VanillaRig.Skin given, java.util.UUID only) {
         this.level = level;
@@ -510,6 +512,7 @@ public final class RigActor extends ElementHolder {
             }
         }
         root.scale(-1F, -1F, 1F).scale(0.9375F).translate(0, -1.501F, 0);
+        rootM = root;
         rootJ.scale(0.9375F).translate(0, 1.501F, 0);
         bodyFrame = new Matrix4f(rootJ).translate(-body.x / 16F, -body.y / 16F, body.z / 16F).rotateZ(body.zRot).rotateY(-body.yRot).rotateX(-body.xRot);
         Matrix4f mh = head.matrix(root, 0);
@@ -616,6 +619,7 @@ public final class RigActor extends ElementHolder {
         // 2026-12-24 3인칭 쉬는 자세 = 바닐라 (무기 모델 display): 동작 중에는 무게만큼 예전 자세로 (VanillaRig.Rig.hand 와 같음 — HoldTilt)
         if (p != null && p.w > 0 && p.has(right ? Pose.RA : Pose.LA) && e.getItem().getItem() instanceof mmorpg.fabric.RpgWeaponItem wi && wi.weapon() != null) {
             mmorpg.fabric.motion.HoldTilt.apply(mm, right, wi.weapon().type(), p.w);
+            if (mmorpg.fabric.motion.HoverGrip.is(wi.weapon().type())) mmorpg.fabric.motion.HoverGrip.apply(mm, rootM, right, p.w); // 2027-01-02 마법책
         }
         mm.rotateX(-PI / 2F).rotateY(PI).translate((right ? 1 : -1) / 16F, 0.125F, -0.625F).rotateY(PI);
         e.setTransformation(mm);

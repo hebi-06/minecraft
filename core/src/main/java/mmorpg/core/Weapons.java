@@ -31,6 +31,13 @@ public final class Weapons {
     private static final Obj SMITH = R.obj("SMITH");
     private static final Obj WAND = R.obj("WAND");
     private static final Obj BOW = R.obj("BOW");
+    /** 2027-01-02 마법책 평타 (자바 전용 — 규칙이 없으면 null) */
+    private static final Obj TOME = R.root().objOrNull("TOME");
+
+    /** 마법책 평타 (정령 탄) 의 사거리 — 글자 */
+    private static String tomeRange() {
+        return TOME == null ? "12" : TOME.text("range");
+    }
     private static final double CRIT_CAP = R.num("CRIT_CAP");
     /**
      * 0.36.0 초월 무기 레벨 올리기 (Java-only — rules_more.json WEAPON_LEVEL_UP, null with pure rules): 40 → 45 → … → 60렙, 값은 골드 + 재료.
@@ -516,6 +523,7 @@ public final class Weapons {
         else lines.add("§r" + L + "공격력 " + V + "§l" + Units.text(atk, Js.str(atk)) + (w.type().equals("wand") ? "§r" + L + " · 마법 피해" : ""));
         if (w.type().equals("wand")) lines.add("§r" + L + "사거리 " + V + WAND.text("range") + "칸");
         if (w.type().equals("bow")) lines.add("§r" + L + "사거리 " + V + BOW.text("range") + "칸");
+        if (w.type().equals("tome")) lines.add("§r" + L + "사거리 " + V + tomeRange() + "칸"); // 2027-01-02 마법책 — 정령 탄
         if (w.type().equals("shield")) lines.add("§r" + L + "피해 감소 " + V + pct(w.passive()) + L + " · 막기 " + V + pct(w.block()));
         if (w.concept() != null) lines.addAll(WeaponConcepts.lore(w, subs, dark, quality));
         if (needsLevel(w)) {
@@ -582,6 +590,7 @@ public final class Weapons {
         }
         if (w.type().equals("bow")) lines.add("§r" + L + "사거리 " + V + BOW.text("range") + "칸" + L + " · 재사용 " + V
                 + Js.str(round1(BOW.num("cooldownTicks") * slow / 20)) + "초" + bySpeed);
+        if (w.type().equals("tome")) lines.add("§r" + L + "사거리 " + V + tomeRange() + "칸" + L + " · 정령 탄");
         if (AttackSpeed.enabled() && Combat.isMeleeWeapon(w)) lines.add("§r" + L + "평타 " + V + Js.str(round1(Motions.attackInterval() / 20.0)) + "초마다"
                 + bySpeed);
         if (StatRoles.enabled()) {

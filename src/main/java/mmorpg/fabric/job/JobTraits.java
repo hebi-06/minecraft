@@ -88,6 +88,7 @@ public final class JobTraits {
         JobTraits14.init(); // 0.51.0 사제 2차 (세인트 넘치는 빛 · 페탈 베일 · 소울본드 · 에버블룸 · 워록 피의 갈망 (체력 소모 바닥 · 낮을 때 회복 · 날개 · 창세록) — 세인트의 신앙은 JobTraits4)
         JobTraits15.init(); // 0.51.0 수호기사 2차 (피닉스 가드 불사조의 재 · 이그니션 · 다크 나이트 탐식 · 언홀리 프렌지 — 피닉스 가드의 반격은 JobTraits4)
         JobTraits13.init(); // 0.51.0 성기사 2차 (썬더로드 갈라지는 벼락 · 썬더헤드 · 빛의 가호 · 타이런트 강탈 · 콜로서스 — 썬더로드의 심판은 JobTraits4)
+        SpiritLine.init(); // 2027-01-02 정령술사 줄 (마법책 정령 탄 · 곁의 정령 · 공명 · 동화 — PriestLine 의 평타 바꿈을 이어 받으므로 JobTraits14 다음)
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             JobTraits3.tickMarks(Tasks.now());
             JobTraits4.tickGlobal(server, Tasks.now());
@@ -138,6 +139,7 @@ public final class JobTraits {
         JobTraits13.reset(sp);
         JobTraits14.reset(sp);
         JobTraits15.reset(sp);
+        SpiritLine.reset(sp);
         String p = sp.getUUID() + "|";
         MARKS.keySet().removeIf(k -> k.startsWith(p));
         sendGauge(sp, true);
@@ -162,6 +164,7 @@ public final class JobTraits {
         JobTraits13.forget(id);
         JobTraits14.forget(id);
         JobTraits15.forget(id);
+        SpiritLine.forget(id);
         JobLeech.forget(id); // 2026-12-26 직업 흡혈 1초 칸
         String p = id + "|";
         MARKS.keySet().removeIf(k -> k.startsWith(p));
@@ -182,6 +185,7 @@ public final class JobTraits {
         JobTraits13.lifeEnded(id);
         JobTraits14.lifeEnded(id);
         JobTraits15.lifeEnded(id);
+        SpiritLine.lifeEnded(id);
         State st = STATES.get(id);
         if (st != null) {
             st.stacks = 0;
@@ -525,6 +529,7 @@ public final class JobTraits {
                 JobTraits12.tick(sp, j, now); // 0.51.0 엑시큐셔너 선고 · 처형할 수 있는 적 해골 · 처형 뒤 이동 속도
                 JobTraits13.tick(sp, j, now); // 0.51.0 썬더헤드 먹구름 · 타이런트 강탈이 사라짐 · 콜로서스 왕관
                 JobTraits14.tick(sp, j, now); // 2026-12-23 워록 게이지 (잃은 체력) · 피의 창세록 기운
+                SpiritLine.tick(sp, j, now); // 2027-01-02 곁의 정령 (끝난 정령이 떠남)
                 JobTraits15.tick(sp, j, now); // 2026-12-26 다크 나이트 낙인 (적 머리 위 청백 해골 · 끝난 낙인 지움) · 피의 대가 기운
             }
             if (st == null || j == null) continue;
@@ -638,6 +643,7 @@ public final class JobTraits {
         else if (j.id().equals(JobTraits13.TY)) value = JobTraits13.gaugeValue(sp, j); // 0.51.0 타이런트 = 빼앗은 힘
         else if (j.id().equals(JobTraits14.WK)) value = JobTraits14.gaugeValue(sp, j); // 2026-12-23 워록 = 잃은 체력 % (피의 대가)
         else if (j.id().equals(JobTraits15.DK)) value = JobTraits15.gaugeValue(sp, j); // 2026-12-26 다크 나이트 = 마지막으로 낙인을 새긴 적의 낙인 (최대 3)
+        else if (SpiritLine.line(j)) value = SpiritLine.gaugeValue(sp, j); // 2027-01-02 정령술사 = 정령이 곁에 남는 초 · 엘리멘탈리스트 = 곁의 정령 수 · 스피릿 브롤러 = 동화
         else if (markJob(j)) { // 마검사 · 0.51.0 룬 스미스 = 그 적의 각인
             if (st != null && st.target != null) {
                 Entity e = sp.level().getEntity(st.target);

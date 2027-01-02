@@ -148,6 +148,26 @@ public final class RuneMob {
         x.playAnimation("animation.rpg.monster." + key + "." + name, null, "0");
     }
 
+    /** 2027-01-02 다른 동작 위에 겹쳐 트는 동작 (layer = 겹의 이름 — 나타나며 커지는 summon 위에 달리기) */
+    public void layer(String layer, String name) {
+        x.playAnimation("animation.rpg.monster." + key + "." + name, layer, null);
+    }
+
+    /** 2027-01-02 튼 동작을 모두 그침 (되풀이 · 끝 자세 — 늘 트는 동작만) */
+    public void still() {
+        x.stopAnimation(null);
+    }
+
+    /** 2027-01-02 지금부터 ticks 틱 더 삶 (스킬이 끝난 정령이 곁에 남음) */
+    public void live(int ticks) {
+        x.maxAge = x.tickCount + Math.max(1, ticks);
+    }
+
+    /** 2027-01-02 곁에 오래 남는 몹으로 (뼈 표시 2틱마다 — 스킬이 부리는 동안은 1틱마다) */
+    public void calm(boolean on) {
+        x.calm = on;
+    }
+
     /** 다른 몹의 동작 이름 그대로 (늑대 정령의 서리 늑대 동작) */
     public void play(String fullName) {
         x.playAnimation(fullName);

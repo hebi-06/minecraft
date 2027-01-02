@@ -120,6 +120,7 @@ public final class JobSystem {
         SaintSkills.register(); // 0.51.0 사제 2차 — 세인트 (2026-11-06)
         WarlockSkills.register(); // 0.51.0 사제 2차 — 워록 (아군에게 체력을 주는 힐러를 뒤집어 팀의 체력을 빼앗아 쓰는 딜러)
         WardenSkills.register(); // 2026-11-28 수호기사 각성 이그드라실 워든 (피닉스 가드 자리)
+        SpiritistSkills.register(); // 2027-01-02 마력 1차 정령술사 (동물 정령 다섯을 불러 싸움)
         DarkknightSkills.register(); // 2026-12-26 팔라딘 2차 — 다크 나이트 (명계불 집행관: 체력을 바쳐 낙인을 새기고 쓰러져 가는 적을 처형)
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (Tasks.now() % 5 != 0) return;

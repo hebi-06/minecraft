@@ -32,7 +32,7 @@ public final class WeaponsMoreTest {
         check(Math.abs(a - b) <= eps, what + " (" + a + " vs " + b + ")");
     }
 
-    private static final List<String> MORE = List.of("lance", "scythe", "hammer", "scepter");
+    private static final List<String> MORE = List.of("lance", "scythe", "hammer", "scepter", "tome"); // 2027-01-02 마법책 (정령술사)
 
     /** 40렙 초월 · 스탯 125 의 찍은 스탯 (주 스탯 89 · 다른 스탯 36, 한 스탯 무기는 그 스탯 125) */
     private static Map<String, Double> build(Weapon w) {
@@ -74,9 +74,10 @@ public final class WeaponsMoreTest {
 
         Map<String, String[]> names = Map.of("lance", new String[] {"황금 기사창", "브륀힐드의 창", "궁니르", "창"}, "scythe",
                 new String[] {"황금 초승달낫", "프레이르의 낫", "노른의 낫", "낫"}, "hammer", new String[] {"황금 전투망치", "마그니의 망치", "묠니르", "전투 망치"}, "scepter",
-                new String[] {"황금 성광홀", "에이르의 홀", "다그의 태양홀", "성스러운 홀"});
+                new String[] {"황금 성광홀", "에이르의 홀", "다그의 태양홀", "성스러운 홀"}, "tome", new String[] {"황금 비전서", "미미르의 비망록", "무녀의 예언서", "마법책"});
         Map<String, String[]> basics = Map.of("lance", new String[] {"철 장창", "푸른 강철창"}, "scythe", new String[] {"철 전투낫", "청강 전투낫"}, "hammer",
-                new String[] {"철 전투망치", "푸른 강철 망치"}, "scepter", new String[] {"견습 사제의 홀", "청수정 성홀"});
+                new String[] {"철 전투망치", "푸른 강철 망치"}, "scepter", new String[] {"견습 사제의 홀", "청수정 성홀"}, "tome",
+                new String[] {"견습 마법책", "청수정 마법책"});
         Map<String, String[]> stats = Map.of("lance", new String[] {"str", "dex"}, "scythe", new String[] {"dex", "int"}, "hammer", new String[] {"str", "vit"},
                 "scepter", new String[] {"int", "vit"});
         Weapon gram = Weapons.weaponFrom("sword", 40, "transcend");
@@ -106,7 +107,8 @@ public final class WeaponsMoreTest {
                 check(Weapons.shopPrice(c) == Weapons.shopPrice(Weapons.weaponFrom("sword", lv, "common"))
                         && Weapons.shopPrice(r) == Weapons.shopPrice(Weapons.weaponFrom("sword", lv, "rare")), type + " " + lv + " shop price = sword");
                 double unit = (lv + 1) * 2.5; // 희귀 (등급 번호 1)
-                check(r.reqs().size() == 2 && Math.abs(r.reqs().get(0).value() + r.reqs().get(1).value() - Math.round(unit)) <= 1
+                if (type.equals("tome")) check(r.reqs().size() == 1 && r.reqs().get(0).stat().equals("int"), "tome " + lv + " one stat (int) " + r.reqs());
+                else check(r.reqs().size() == 2 && Math.abs(r.reqs().get(0).value() + r.reqs().get(1).value() - Math.round(unit)) <= 1
                         && r.reqs().get(0).value() >= r.reqs().get(1).value() * 1.8, type + " " + lv + " rare reqs 2:1 " + r.reqs());
                 check(c.damage() < r.damage(), type + " " + lv + " common < rare damage");
             }
@@ -119,9 +121,10 @@ public final class WeaponsMoreTest {
             check(t40.typeLabel().equals(nm[3]), type + " label " + t40.typeLabel());
             check(t40.id().equals("rpg:" + type + "_l40_transcend"), type + " id " + t40.id());
             // 요구 스탯 · 피해 배율
-            String[] st = stats.get(type);
-            check(t40.reqs().size() == 2 && t40.reqs().get(0).stat().equals(st[0]) && t40.reqs().get(1).stat().equals(st[1]), type + " req stats " + t40.reqs());
-            check(t40.reqs().get(0).value() == 74 && t40.reqs().get(1).value() == 36, type + " 40 transcend reqs 74 + 36 " + t40.reqs());
+            String[] st = type.equals("tome") ? null : stats.get(type); // 2027-01-02 마법책은 마력 하나 (완드처럼)
+            if (st == null) check(t40.reqs().size() == 1 && t40.reqs().get(0).stat().equals("int"), type + " req stats " + t40.reqs());
+            if (st != null) check(t40.reqs().size() == 2 && t40.reqs().get(0).stat().equals(st[0]) && t40.reqs().get(1).stat().equals(st[1]), type + " req stats " + t40.reqs());
+            if (st != null) check(t40.reqs().get(0).value() == 74 && t40.reqs().get(1).value() == 36, type + " 40 transcend reqs 74 + 36 " + t40.reqs());
             if (StatRoles.enabled()) {
                 // 2026-12-05 스탯 역할 2판: 직업 없이 든 평타 = 무기 종류의 스탯 하나 (홀 마력 · 망치 체력 · 창 · 낫 힘) — 1포인트당 무기 종류의 perPoint 또는 계수
                 String ws = StatRoles.weaponStat(type);
@@ -137,7 +140,7 @@ public final class WeaponsMoreTest {
             }
             check(Combat.isMeleeWeapon(t40) && Combat.isMeleeWeapon(n10), type + " melee");
             check(!Weapons.isRangedType(type), type + " not ranged");
-            check(Weapons.isMagicType(type) == type.equals("scepter"), type + " magic skills only for the scepter");
+            check(Weapons.isMagicType(type) == List.of("scepter", "tome").contains(type), type + " magic only for the scepter and the tome");
             // 2026-11-16 무기 스킬 지움 (사용자 "무기 스킬도 빼고 대신 무기 디자인을 늘리건데"): 자바 판은 어느 등급도 스킬이 없음
             check(n10.skills() == null && Weapons.weaponFrom(type, 20, "noble").skills() == null && h30.skills() == null && t40.skills() == null,
                     type + " no weapon skills");
@@ -148,6 +151,7 @@ public final class WeaponsMoreTest {
                 case "lance" -> "찌르기: 사거리";
                 case "scythe" -> "넓게 베기";
                 case "hammer" -> "내려찍기";
+                case "tome" -> "정령 탄";
                 default -> "성스러운 일격";
             };
             check(lore.stream().anyMatch(l -> l.contains(trait)), type + " trait line " + trait);
@@ -173,7 +177,7 @@ public final class WeaponsMoreTest {
                         t + " lore uses attack " + l2);
             }
             // 2026-12-23 완드 · 홀 = 마력 +N (MagicWeapons — 사용자 "완드에 공격력 말고 마력 깡스탯으로 바꾸자 홀도 똑같이"): 공격력 줄 없음 · 마력 1당 피해
-            for (String t : List.of("wand", "scepter")) {
+            for (String t : List.of("wand", "scepter", "tome")) {
                 Weapon mw = Weapons.current(t, 40, "transcend") != null ? Weapons.current(t, 40, "transcend") : Weapons.weaponFrom(t, 40, "transcend");
                 List<String> l3 = Weapons.weaponInfo(mw);
                 check(l3.stream().anyMatch(l -> l.contains("마력 §f+" + MagicWeapons.weaponInt(mw, 0))) && l3.stream().noneMatch(l -> l.contains("공격력"))
@@ -224,8 +228,8 @@ public final class WeaponsMoreTest {
                 check(Crafting.craftMaterials(r).get(0).kind().equals("boss") && r.num("ore") > 0, "hero / transcend: boss material first + ore");
             }
         }
-        check(more == 16, "16 new recipes, got " + more);
-        check(perGrade.get("noble") == 8 && perGrade.get("hero") == 8 && perGrade.get("transcend") == 9, "per page ≤ 9: " + perGrade);
+        check(more == 20, "20 new recipes (2027-01-02 마법책 넷), got " + more);
+        check(perGrade.get("noble") == 10 && perGrade.get("hero") == 9 && perGrade.get("transcend") == 10, "recipes per grade: " + perGrade);
         // 2026-12-26 제작 재료 × craftMats (SilverScale — 8 → 16)
         // 2026-12-31 재료 설명에도 고를 수 있는 직업의 무기만 (망치 · 활 … — 창 · 낫 · 방패 는 없음)
         List<String> fang = Crafting.craftUseLines("boss", "worm_fang");

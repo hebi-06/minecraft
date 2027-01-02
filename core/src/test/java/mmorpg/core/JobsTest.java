@@ -108,7 +108,7 @@ public final class JobsTest {
             check(near(k.total(), 12 * sc) && near(k.cd(), stanceCd(k, 30)) && near(Jobs.paceMult(k), k.cd() / 30) && Jobs.upKeys(k).isEmpty() && !k.def().has("dur"), j.id() + " stance budget " + k.total() + " = 12 × "
                     + sc);
         }
-        check(stanceDamage == 12, "twelve slot-3 damage skills (2026-12-23 워록 리메이크의 블러드 체인 더함 · 2026-11-28 워로드의 베어 스톰프가 빠지고 자이언트 슬레이어는 자이언트 하트 태세 · 2026-11-15 아스널 킹의 킹스 저지먼트 · 블레이드 레인저의 포지 브레이커 · 팬텀 아처의 팬텀 버스트 · 매지션 · 마검사 · 아케인 블레이드 · 아크메이지 · 네크로맨서 · 피에로 · 스톰 랜서 · 드라군 — 2026-11-07 글래디에이터의 액스 그라인더가 요툰 그립 태세로 · 아크메이지의 스펠 서지가 셀레스티얼 오빗으로 · 소울 리퍼의 랜턴 오브 소울즈가 스펙트럴 사이스 태세로) "
+        check(stanceDamage == 15, "fifteen slot-3 damage skills (2027-01-02 정령술사 줄 셋 · 2026-12-23 워록 리메이크의 블러드 체인 더함 · 2026-11-28 워로드의 베어 스톰프가 빠지고 자이언트 슬레이어는 자이언트 하트 태세 · 2026-11-15 아스널 킹의 킹스 저지먼트 · 블레이드 레인저의 포지 브레이커 · 팬텀 아처의 팬텀 버스트 · 매지션 · 마검사 · 아케인 블레이드 · 아크메이지 · 네크로맨서 · 피에로 · 스톰 랜서 · 드라군 — 2026-11-07 글래디에이터의 액스 그라인더가 요툰 그립 태세로 · 아크메이지의 스펠 서지가 셀레스티얼 오빗으로 · 소울 리퍼의 랜턴 오브 소울즈가 스펙트럴 사이스 태세로) "
                 + stanceDamage);
 
         Jobs.Job sw = Jobs.job("swordsman");
@@ -137,22 +137,22 @@ public final class JobsTest {
     }
 
     public static void main(String[] args) {
-        // 모양: 직업 11 (설계 문서 순서) · 무기 11종이 하나씩 (마검사는 칼 · 마검)
+        // 모양: 직업 12 (설계 문서 순서 · 2027-01-02 정령술사는 매지션 다음) · 무기 12종이 하나씩 (마검사는 칼 · 마검)
         // 2026-12-25 팔라딘 (성기사를 브루저로 — 사용자 "전사랑 비슷한 포지션") 은 전사 다음
-        List<String> ids = List.of("swordsman", "warrior", "paladin", "spellblade", "mage", "archer", "assassin", "lancer", "reaper", "priest", "guardian");
-        List<String> names = List.of("검사", "전사", "팔라딘", "마검사", "매지션", "팬텀 아처", "암살자", "창술사", "사신", "사제", "수호기사");
+        List<String> ids = List.of("swordsman", "warrior", "paladin", "spellblade", "mage", "spiritist", "archer", "assassin", "lancer", "reaper", "priest", "guardian");
+        List<String> names = List.of("검사", "전사", "팔라딘", "마검사", "매지션", "정령술사", "팬텀 아처", "암살자", "창술사", "사신", "사제", "수호기사");
         check(Jobs.order().equals(ids), "order " + Jobs.order());
         for (int i = 0; i < ids.size(); i++) check(Jobs.job(ids.get(i)).name().equals(names.get(i)), "name " + ids.get(i));
         // 2026-11-14 숨긴 직업 (jobs.json hidden — 사용자 "직업을 줄이자" · "궁수, 스나이퍼, 배틀아처, 워로드, 피닉스 가드를 없애라고" · "둘 다 숨김"):
         // 1차 숨김이면 2차까지 · 2차만 숨김 (워로드 · 피닉스 가드) — 데이터는 그대로 (order · all · job)
         // 2026-11-15 궁수는 팬텀 아처로 리메이크해 다시 보임 — 옛 2차 (스나이퍼 · 배틀 아처) 만 숨김
         // 2026-12-25 수호기사 (2차 이그드라실 워든까지) · 타이런트 숨김 → 팔라딘 · 썬더로드 · 다크 나이트 (팔라딘의 반전) 보임
-        check(Jobs.visibleOrder().equals(List.of("swordsman", "warrior", "paladin", "mage", "archer", "assassin", "priest")), "visible order " + Jobs.visibleOrder());
+        check(Jobs.visibleOrder().equals(List.of("swordsman", "warrior", "paladin", "mage", "spiritist", "archer", "assassin", "priest")), "visible order " + Jobs.visibleOrder());
         for (String id : List.of("spellblade", "lancer", "reaper", "guardian", "arcaneblade", "elementalblade", "stormlancer", "dragoon", "soulreaper",
                 "executioner", "yggwarden", "tyrant")) check(Jobs.hidden(id) && Jobs.job(id) != null, "hidden " + id);
         // 2026-11-28 워로드 · 피닉스 가드 자리에 새 각성 (사용자 "전사 각성과 수호기사 각성을 추가할거임") — 옛 둘은 지움
         check(Jobs.job("warlord") == null && Jobs.job("phoenix") == null && !Jobs.hiddenIds().contains("warlord") && !Jobs.hiddenIds().contains("phoenix"), "warlord · phoenix gone");
-        for (String id : List.of("swordsman", "swordmaster", "bloodknight", "warrior", "giantslayer", "frostraider", "mage", "arcmage", "necromancer", "assassin",
+        for (String id : List.of("swordsman", "swordmaster", "bloodknight", "warrior", "giantslayer", "frostraider", "mage", "arcmage", "necromancer", "spiritist", "elementalist", "spiritbrawler", "assassin",
                 "trickster", "pierrot", "priest", "saint", "warlock", "paladin", "thunderlord", "darkknight", "archer", "arsenalking", "bladeranger"))
             check(!Jobs.hidden(id), "shown " + id);
         check(!Jobs.hidden("") && !Jobs.hidden(null) && !Jobs.hidden("nope"), "hidden(unknown) false");
@@ -180,9 +180,9 @@ public final class JobsTest {
             }
             if (j.rune() != null) check(Runes.ALL_FAMILIES.contains(j.rune()), j.id() + " rune family " + j.rune());
         }
-        check(firstWeapons.size() == 11 && firstWeapons.containsAll(Weapons.allTypes()), "every weapon type has a job " + firstWeapons);
+        check(firstWeapons.size() == 12 && firstWeapons.containsAll(Weapons.allTypes()), "every weapon type has a job " + firstWeapons);
         // 2026-12-31 상점 · 대장장이에 나오는 무기 = 고를 수 있는 직업의 무기 (숨긴 수호기사 · 마검사 · 창술사 · 사신의 방패 · 마검 · 창 · 낫 없음)
-        check(Jobs.weaponTypes().equals(List.of("sword", "dagger", "axe", "bow", "wand", "hammer", "scepter")), "weapon types in use " + Jobs.weaponTypes());
+        check(Jobs.weaponTypes().equals(List.of("sword", "dagger", "axe", "bow", "wand", "hammer", "scepter", "tome")), "weapon types in use " + Jobs.weaponTypes());
         for (String id : Jobs.visibleOrder()) check(Jobs.weaponTypes().containsAll(Jobs.job(id).weapons()), id + " finds its weapon in the shop");
         check(Jobs.find("검사").id().equals("swordsman") && Jobs.find("spellblade").name().equals("마검사") && Jobs.find("없음") == null && Jobs.job("") == null, "find");
         check(Jobs.job("spellblade").usesWeapon("sword") && Jobs.job("spellblade").usesWeapon("greatsword") && !Jobs.job("swordsman").usesWeapon("greatsword"), "weapons");
@@ -214,8 +214,8 @@ public final class JobsTest {
         Jobs.Job pa = Jobs.job("paladin");
         Jobs.Job pr = Jobs.job("priest");
         Jobs.Job gu = Jobs.job("guardian");
-        check(Jobs.all().stream().allMatch(Jobs.Job::ready) && Jobs.all().size() == 11,
-                "ready: all 11 (0.28.0 검사 · 마검사 · 전사 · 매지션 · 궁수 · 0.29.0 암살자 · 창술사 · 사신 · 0.30.0 성기사 · 사제 · 수호기사)");
+        check(Jobs.all().stream().allMatch(Jobs.Job::ready) && Jobs.all().size() == 12,
+                "ready: all 12 (0.28.0 검사 · 마검사 · 전사 · 매지션 · 궁수 · 0.29.0 암살자 · 창술사 · 사신 · 0.30.0 성기사 · 사제 · 수호기사)");
         Set<String> skillIds = new HashSet<>();
         for (Jobs.Job j : Jobs.all()) {
             for (Jobs.Skill k : j.skills()) check(!k.id().isEmpty() && k.id().startsWith(j.id() + "_") && skillIds.add(k.id()), "unique skill id " + k.id());
@@ -564,12 +564,12 @@ public final class JobsTest {
         Jobs.Job wa = Jobs.job("warrior");
         Jobs.Job wl = Jobs.job("giantslayer"); // 2026-11-28 전사 각성 자이언트 슬레이어 (워로드 자리)
         Jobs.Job fr = Jobs.job("frostraider");
-        check(sm != null && bk != null && wl != null && fr != null && Jobs.allAdvanced().size() == 22 && Jobs.job("lycan") == null && Jobs.job("gladiator") == null,
+        check(sm != null && bk != null && wl != null && fr != null && Jobs.allAdvanced().size() == 24 && Jobs.job("lycan") == null && Jobs.job("gladiator") == null,
                 "advanced jobs " + Jobs.allAdvanced().size());
         if (sm == null || bk == null || wl == null || fr == null) return;
         check(Jobs.advanceLevel() == 50 && near(Jobs.switchSilver(), 600) && near(Jobs.advanceDps(), 1.2), "advance rules (50렙 · 은화 600 · ×1.2)");
         check(Jobs.advancedOf("swordsman").equals(List.of(sm, bk)) && Jobs.advancedOf("warrior").equals(List.of(wl, fr)) && Jobs.advancedOf("spellblade").size() == 2
-                && Jobs.advancedOf("mage").size() == 2 && Jobs.advancedOf("archer").size() == 2 && Jobs.advancedOf("assassin").size() == 2
+                && Jobs.advancedOf("mage").size() == 2 && Jobs.advancedOf("spiritist").size() == 2 && Jobs.advancedOf("archer").size() == 2 && Jobs.advancedOf("assassin").size() == 2
                 && Jobs.advancedOf("lancer").size() == 2 && Jobs.advancedOf("reaper").size() == 2 && Jobs.advancedOf("paladin").size() == 2
                 && Jobs.advancedOf("priest").size() == 2 && Jobs.advancedOf("guardian").size() == 1 && Jobs.advancedOf("nope").isEmpty(),
                 "advancedOf (각성 · 반전 순서 — 2026-12-25 다크 나이트가 팔라딘으로 옮겨 수호기사는 각성 하나)");
@@ -585,7 +585,7 @@ public final class JobsTest {
         check(sm.display().equals("소드마스터") && bk.display().equals("블러드 나이트") && sw.display().equals("검사"), "display 이명(직업명)");
         check(Jobs.pathName("awaken").equals("각성") && Jobs.pathName("invert").equals("반전") && Jobs.pathName("x").isEmpty() && Jobs.paths().equals(List.of("awaken", "invert")),
                 "path names");
-        check(!Jobs.order().contains("swordmaster") && Jobs.all().size() == 11 && !Jobs.all().contains(sm), "advanced jobs are not first jobs");
+        check(!Jobs.order().contains("swordmaster") && Jobs.all().size() == 12 && !Jobs.all().contains(sm), "advanced jobs are not first jobs");
         check(Jobs.find("소드마스터") == sm && Jobs.find("swordmaster") == sm && Jobs.find("시구르드") == null && Jobs.find("bloodknight") == bk
                 && Jobs.find("블러드 나이트") == bk, "find advanced");
         Set<String> ids = new HashSet<>();
@@ -668,6 +668,7 @@ public final class JobsTest {
         warriorAdvance(wa, wl, fr);
         spellbladeAdvance(Jobs.job("spellblade"), Jobs.job("arcaneblade"), Jobs.job("elementalblade"));
         mageAdvance(Jobs.job("mage"), Jobs.job("arcmage"), Jobs.job("necromancer"));
+        spiritistAdvance(Jobs.job("spiritist"), Jobs.job("elementalist"), Jobs.job("spiritbrawler")); // 2027-01-02 정령술사 줄
         archerAdvance(Jobs.job("archer"), Jobs.job("arsenalking"), Jobs.job("bladeranger")); // 2026-11-15 아스널 킹 · 블레이드 레인저 (옛 스나이퍼 · 배틀 아처 대신)
         assassinAdvance(Jobs.job("assassin"), Jobs.job("trickster"), Jobs.job("pierrot"));
         lancerAdvance(Jobs.job("lancer"), Jobs.job("stormlancer"), Jobs.job("dragoon"));
@@ -1214,6 +1215,67 @@ public final class JobsTest {
     }
 
     /**
+     * 2027-01-02 정령술사 줄 (사용자 "새로운 마력 직업 정령술사 추가 할거고 2차 반전에 … 드라군 같은 컨셉으로 정령으로 변해서 육탄전 … 1차랑 각성은 정령을 소환해 공격"):
+     * 1차 정령술사 · 각성 엘리멘탈리스트 · 반전 스피릿 브롤러 — 부분 합 = 배율 합 (매지션과 같은 7 · 4.2 · 12.6 · 16.8 · 56) · 무적 시간 띄움 · t · w · 다섯 스킬의 속성이 모두
+     * 다름 · 특성 (정령 계약 · 정령 공명 · 동화)
+     */
+    static void spiritistAdvance(Jobs.Job si, Jobs.Job el, Jobs.Job sb) {
+        check(si != null && el != null && sb != null, "spiritist line jobs");
+        if (si == null || el == null || sb == null) return;
+        check(Jobs.advance("spiritist", "awaken") == el && Jobs.advance("spiritist", "invert") == sb && Jobs.baseOf(el) == si && Jobs.baseOf(sb) == si, "spiritist advance");
+        check(si.name().equals("정령술사") && el.display().equals("엘리멘탈리스트") && sb.display().equals("스피릿 브롤러") && si.weapons().equals(List.of("tome"))
+                && si.stats().equals(List.of("int")) && StatRoles.isMagicJob(si) && StatRoles.isMagicJob(el) && StatRoles.isMagicJob(sb), "spiritist display · tome · int");
+        List<List<String>> ids = new ArrayList<>();
+        for (Jobs.Job j : List.of(si, el, sb)) {
+            List<String> l = new ArrayList<>();
+            for (Jobs.Skill k : j.skills()) l.add(k.id());
+            ids.add(l);
+        }
+        check(ids.get(0).equals(List.of("spiritist_fox", "spiritist_wing", "spiritist_tide", "spiritist_horn", "spiritist_ult"))
+                && ids.get(1).equals(List.of("elementalist_ninetail", "elementalist_coil", "elementalist_storm", "elementalist_stampede", "elementalist_ult"))
+                && ids.get(2).equals(List.of("spiritbrawler_knuckle", "spiritbrawler_tackle", "spiritbrawler_crusher", "spiritbrawler_barrage", "spiritbrawler_ult")), "spiritist line skill ids " + ids);
+        // 속성: 1차 = 다섯 스킬이 다섯 속성 하나씩, 2차 = 넷이 서로 다르고 궁극기는 모두 (multi)
+        check(Jobs.element(si.skill(0)).equals("fire") && Jobs.element(si.skill(1)).equals("thunder") && Jobs.element(si.skill(2)).equals("water") && Jobs.element(si.skill(3)).equals("ice")
+                && Jobs.element(si.skill(4)).equals("rock"), "spiritist elements");
+        for (Jobs.Job j : List.of(el, sb)) {
+            Set<String> seen = new HashSet<>();
+            for (int i = 0; i < 4; i++) check(seen.add(Jobs.element(j.skill(i))), j.id() + " element differs in slot " + i);
+            check("multi".equals(Jobs.element(j.skill(4))), j.id() + " ult is multi");
+        }
+        Jobs.Skill fx = si.skill(0), wg = si.skill(1), td = si.skill(2), hn = si.skill(3), br = si.skill(4);
+        check(near(fx.num("bite", 0) + fx.num("flare", 0) * fx.num("flares", 0), 7) && near(wg.num("strike", 0), 4.2)
+                && near(td.num("tug", 0) * td.num("tugs", 0) + td.num("slam", 0), 12.6) && near(hn.num("pass", 0) + hn.num("gore", 0), 16.8)
+                && near(br.num("emerge", 0) + br.num("slam", 0) + br.num("spike", 0), 56), "spiritist totals 7 · 4.2 · 12.6 · 16.8 · 56");
+        check(fx.num("flareAt", 0) - fx.num("biteAt", 0) >= 10 && td.num("gap", 0) >= 10 && td.num("slamAt", 0) - td.num("first", 0) - (td.num("tugs", 0) - 1) * td.num("gap", 0) >= 10
+                && hn.num("backAt", 0) - hn.num("startAt", 0) - hn.num("runTicks", 0) >= 0 && br.num("slamAt", 0) - br.num("emergeAt", 0) >= 10
+                && br.num("spikeAt", 0) - br.num("slamAt", 0) >= 10, "spiritist i-frame spacing");
+        check(near(fx.num("biteAt", 0), fx.num("w", 0)) && near(fx.num("flareAt", 0), fx.num("t", 0)) && near(td.num("first", 0), td.num("w", 0)) && near(td.num("slamAt", 0), td.num("t", 0))
+                && near(br.num("emergeAt", 0), br.num("w", 0)) && near(br.num("spikeAt", 0), br.num("t", 0)), "spiritist w · t");
+        Jobs.Skill nt = el.skill(0), cl = el.skill(1), st = el.skill(2), sp = el.skill(3), ch = el.skill(4);
+        check(near(nt.num("flare", 0) * nt.num("flares", 0) + nt.num("pounce", 0), 7) && near(nt.num("flares", 0), 9) && near(cl.num("surge", 0), 4.2)
+                && near(st.num("bolt", 0) * st.num("bolts", 0) + st.num("dive", 0), 12.6) && near(sp.num("herd", 0) * sp.num("herds", 0) + sp.num("horn", 0), 16.8)
+                && near(ch.num("roar", 0) + ch.num("breath", 0) * ch.num("breaths", 0) + ch.num("stomp", 0), 56) && near(ch.num("breaths", 0), 5), "elementalist totals 7 · 4.2 · 12.6 · 16.8 · 56");
+        check(nt.num("pounceAt", 0) - nt.num("flareAt", 0) >= 10 && st.num("gap", 0) >= 10 && st.num("diveAt", 0) - st.num("first", 0) - (st.num("bolts", 0) - 1) * st.num("gap", 0) >= 10
+                && sp.num("gap", 0) >= 10 && sp.num("hornAt", 0) - sp.num("first", 0) - (sp.num("herds", 0) - 1) * sp.num("gap", 0) >= 10 && ch.num("gap", 0) >= 10
+                && ch.num("first", 0) - ch.num("roarAt", 0) >= 10 && ch.num("stompAt", 0) - ch.num("first", 0) - (ch.num("breaths", 0) - 1) * ch.num("gap", 0) >= 10, "elementalist i-frame spacing");
+        check(near(nt.num("flareAt", 0), nt.num("w", 0)) && near(nt.num("pounceAt", 0), nt.num("t", 0)) && near(st.num("first", 0), st.num("w", 0)) && near(st.num("diveAt", 0), st.num("t", 0))
+                && near(ch.num("roarAt", 0), ch.num("w", 0)) && near(ch.num("stompAt", 0), ch.num("t", 0)), "elementalist w · t");
+        Jobs.Skill kn = sb.skill(0), tk = sb.skill(1), cr = sb.skill(2), bg = sb.skill(3), pn = sb.skill(4);
+        check(near(kn.num("jab", 0) * kn.num("jabs", 0) + kn.num("upper", 0), 7) && near(tk.num("ram", 0) + tk.num("kick", 0), 4.2) && near(cr.num("slam", 0) + cr.num("quake", 0), 12.6)
+                && near(bg.num("punch", 0) * bg.num("punches", 0) + bg.num("palm", 0), 16.8) && near(pn.num("blow", 0) * pn.num("blows", 0) + pn.num("final", 0), 56),
+                "spiritbrawler totals 7 · 4.2 · 12.6 · 16.8 · 56");
+        check(kn.num("upperAt", 0) - kn.num("jabAt", 0) >= 10 && tk.num("kickAt", 0) - tk.num("startAt", 0) >= 10 && cr.num("quakeAt", 0) - cr.num("slamAt", 0) >= 10 && bg.num("gap", 0) >= 10
+                && bg.num("palmAt", 0) - bg.num("first", 0) - 2 * bg.num("gap", 0) >= 10 && pn.num("gap", 0) >= 10
+                && pn.num("finalAt", 0) - pn.num("first", 0) - (pn.num("blows", 0) - 1) * pn.num("gap", 0) >= 10, "spiritbrawler i-frame spacing");
+        check(near(kn.num("jabAt", 0), kn.num("w", 0)) && near(kn.num("upperAt", 0), kn.num("t", 0)) && near(tk.num("kickAt", 0), tk.num("t", 0)) && near(cr.num("slamAt", 0), cr.num("w", 0))
+                && near(cr.num("quakeAt", 0), cr.num("t", 0)) && near(bg.num("first", 0), bg.num("w", 0)) && near(bg.num("palmAt", 0), bg.num("t", 0)) && near(pn.num("first", 0), pn.num("w", 0))
+                && near(pn.num("finalAt", 0), pn.num("t", 0)), "spiritbrawler w · t");
+        check(si.trait().name().equals("정령 계약") && near(si.trait().def().num("stay"), 160) && si.trait().max() == 8 && el.trait().name().equals("정령 공명") && el.trait().max() == 3
+                && sb.trait().name().equals("동화") && sb.trait().max() == 5 && near(sb.trait().def().num("per"), 0.05) && near(sb.trait().def().num("guard"), 0.3), "spiritist line traits");
+        check(Jobs.stanceBudget(hn) && Jobs.stanceBudget(sp) && Jobs.stanceBudget(bg), "slot 3 = stance budget");
+    }
+
+    /**
      * 0.51.0 매지션 2차 — 아크메이지 · 네크로맨서 (사용자 "다음 직업표 작업"): 부분 합 = 배율 합 (매지션과 같은 7 · 4.2 · 12.6 · 56) · 무적 시간
      * 띄움 · t · 특성 (주문 연쇄 5 · 별자리 / 망자의 군대 최대 4 · 20초)
      */
@@ -1488,7 +1550,7 @@ public final class JobsTest {
             // 2026-12-27 사제 배틀 힐러: dpsAdj 2.5 (직업 스킬 초당 피해 = 칸 틀 × 2.5) 라 직업 맞춤이 큼
             check(n > 0.9 && n < (j.id().equals("priest") ? 3.5 : 1.6), j.id() + " norm " + n);
         }
-        check(names == 55, "55 skill names " + names);
+        check(names == 60, "60 skill names " + names);
         // 하나씩: 라그나로크 (0.50.0 발할라를 바꿈 — 선딜 6틱: 돌진해 첫 베기 +6% · 지속 44틱 +10% → ×1.166 · 유틸 없음)
         Jobs.Skill ragnarok = sw.skill(4);
         check(ragnarok.name().equals("블레이드 아포칼립스") && Jobs.windupTicks(ragnarok) == 6 && "long".equals(Jobs.timeKind(ragnarok)), "라그나로크 windup · long");
@@ -1537,7 +1599,7 @@ public final class JobsTest {
                 if (k.total() <= 0) check(Jobs.areaKind(k) == null && !k.def().has("a"), k.id() + " no damage → no area");
             }
         }
-        check(singles == 3 && narrows == 21, "area kinds 3 single · 21 narrow (2026-11-15 크로스 팽 · 2026-12-27 홀리 스마이트 · 세라핌 차지): " + singles + " · " + narrows);
+        check(singles == 4 && narrows == 22, "area kinds 4 single · 22 narrow (2027-01-02 폭스 플레어 · 썬더 윙 · 2026-11-15 크로스 팽 · 2026-12-27 홀리 스마이트 · 세라핌 차지): " + singles + " · " + narrows);
         String bolts = Jobs.scaleNote(mg.skill(0));
         check(bolts != null && bolts.contains("단일 +15%"), "별빛 마탄 note " + bolts);
         String claw = Jobs.scaleNote(la.skill(4));

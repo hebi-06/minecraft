@@ -90,6 +90,11 @@ public final class FpPose {
         float w = p.w;
         out.identity().translate(p.fpX * w, p.fpY * w, p.fpZ * w);
         if ("shield".equals(type)) return out;
+        if (HoverGrip.is(type)) { // 2027-01-02 마법책: 떠 있는 책은 동작의 일부만 따라옴 (크게 돌지 않아 책장이 늘 나를 봄)
+            float m = HoverGrip.FP_MOVE * w;
+            return out.identity().translate(p.fpX * m, p.fpY * m, p.fpZ * m).translate(GRIP.x, GRIP.y, GRIP.z)
+                    .rotate(new Quaternionf().slerp(p.fpQ, HoverGrip.FP_TURN * w)).translate(-GRIP.x, -GRIP.y, -GRIP.z);
+        }
         Vector3f g = grip(type);
         Quaternionf q = p.fpQ;
         if (ReverseGrip.is(type)) {

@@ -31,7 +31,8 @@ import net.minecraft.world.phys.Vec3;
  * 무기 상점 (shop.js, 상자 모양 9 × 3 — 구매에 스탯 · 레벨 제한 없음): 윗줄 가운데 보유 실버 (0.21.0 — 예전 에메랄드), 둘째 줄 첫 판매 등급 (일반), 셋째 줄 둘째 판매 등급 (희귀).
  * 칸을 누르면 구매 확인 창. 윗줄 오른쪽 셋째 칸 = 전리품 팔기 (갑옷 상점에도 같은 자리), 오른쪽 끝 = 갑옷 상점.
  * 2026-12-31 (사용자 "대장간이나 상점에 쓰지 않는 직업들 없애주고"): 지금 고를 수 있는 직업의 무기만 (core Jobs.weaponTypes — 칼 · 단검 · 도끼 · 활 · 완드 · 망치 · 홀 일곱이
- * 한 줄에 다 들어감 → 예전 「새 무기」 쪽은 없어짐). 숨긴 직업이 돌아와 일곱이 넘으면 윗줄 왼쪽 셋째 칸 (PAGE_TAB) 이 다시 쪽을 넘김.
+ * 한 줄에 다 들어감 → 예전 「새 무기」 쪽은 없어짐). 2027-01-02 마법책 (정령술사) 까지 여덟 — 등급 그림 바로 옆부터 여덟 칸으로 한 줄 그대로. 여덟이 넘으면 윗줄 왼쪽 셋째
+ * 칸 (PAGE_TAB) 이 다시 쪽을 넘김.
  * 흐름 (애드온 async 고리) 은 받을 일 (콜백) 로: 다음 창을 열거나 next.accept(다음 창 이름 · null = 끝).
  */
 public final class Shop {
@@ -48,9 +49,9 @@ public final class Shop {
     static final int ARMOR_TAB = 8;
     /** 쪽 넘김 (무기 종류가 한 줄 — PER_PAGE — 를 넘을 때만) */
     public static final int PAGE_TAB = 2;
-    /** 한 쪽의 무기 종류 수 (등급 그림 · 빈 칸 다음의 일곱 칸) */
-    public static final int PER_PAGE = 7;
-    private static final int[][] ROWS = {{9, 11}, {18, 20}};
+    /** 한 쪽의 무기 종류 수 (등급 그림 다음의 여덟 칸) */
+    public static final int PER_PAGE = 8;
+    private static final int[][] ROWS = {{9, 10}, {18, 19}};
 
     // ------------------------------------------------------------ 공통
 

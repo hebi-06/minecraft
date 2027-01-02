@@ -222,8 +222,8 @@ public final class RpgWorkshopUiTests {
         h.assertTrue(v != null && v.kind().equals("shop") && v.role().equals("상인") && v.tabs().equals(List.of(ShopUi.WEAPONS, ShopUi.ARMOR, ShopUi.SELL))
                 && v.tab().equals(ShopUi.WEAPONS), "shop window " + v);
         h.assertTrue(Forms.last(sp) == null, "no chest window");
-        h.assertTrue(v.pages().isEmpty() && v.entries().size() == mmorpg.core.Jobs.weaponTypes().size() * 2, "one list: seven types × two grades " + v.pages() + " " + v.entries().size());
-        for (String t : List.of("hammer", "scepter")) h.assertTrue(entry(v, "w:" + Weapons.current(t, 10, "common").id()) != null, t + " in the same list");
+        h.assertTrue(v.pages().isEmpty() && v.entries().size() == mmorpg.core.Jobs.weaponTypes().size() * 2, "one list: eight types × two grades " + v.pages() + " " + v.entries().size());
+        for (String t : List.of("hammer", "scepter", "tome")) h.assertTrue(entry(v, "w:" + Weapons.current(t, 10, "common").id()) != null, t + " in the same list");
         for (String t : List.of("shield", "lance", "scythe")) h.assertTrue(entry(v, "w:" + Weapons.current(t, 10, "common").id()) == null, t + " is not sold");
         SmithNet.Entry e = entry(v, "w:" + w.id());
         h.assertTrue(e != null && e.can() && e.costs().size() == 1 && e.costs().get(0).need() == price && e.costs().get(0).have() == price + 7 && !e.group().isEmpty(),

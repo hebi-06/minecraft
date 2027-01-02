@@ -71,6 +71,7 @@ public final class RpgJobBalanceProbe {
         B.put("giantslayer", new int[][] {{35, 0, 0, 0}, {65, 0, 0, 0}, {90, 5, 0, 0}, {120, 5, 0, 0}, {100, 55, 0, 0}, {105, 80, 0, 0}});
         B.put("frostraider", new int[][] {{35, 0, 0, 0}, {65, 0, 0, 0}, {90, 5, 0, 0}, {120, 5, 0, 0}, {100, 55, 0, 0}, {105, 80, 0, 0}});
         B.put("arcmage", new int[][] {{0, 0, 35, 0}, {0, 0, 65, 0}, {0, 0, 95, 0}, {0, 0, 125, 0}, {0, 0, 155, 0}, {0, 0, 185, 0}});
+        for (String s : new String[] {"spiritist", "elementalist", "spiritbrawler"}) B.put(s, new int[][] {{0, 0, 35, 0}, {0, 0, 65, 0}, {0, 0, 95, 0}, {0, 0, 125, 0}, {0, 0, 155, 0}, {0, 0, 185, 0}}); // 2027-01-02 정령술사 줄
         B.put("necromancer", new int[][] {{0, 0, 35, 0}, {0, 0, 65, 0}, {0, 0, 95, 0}, {0, 0, 125, 0}, {0, 0, 155, 0}, {0, 0, 185, 0}});
         B.put("arsenalking", new int[][] {{35, 0, 0, 0}, {65, 0, 0, 0}, {95, 0, 0, 0}, {125, 0, 0, 0}, {155, 0, 0, 0}, {105, 80, 0, 0}});
         B.put("bladeranger", new int[][] {{35, 0, 0, 0}, {65, 0, 0, 0}, {95, 0, 0, 0}, {125, 0, 0, 0}, {155, 0, 0, 0}, {105, 80, 0, 0}});
@@ -82,7 +83,7 @@ public final class RpgJobBalanceProbe {
         B.put("darkknight", new int[][] {{35, 0, 0, 0}, {65, 0, 0, 0}, {95, 0, 0, 0}, {125, 0, 0, 0}, {135, 0, 20, 0}, {105, 80, 0, 0}});
     }
 
-    static final List<String> FIRST = List.of("swordsman", "warrior", "paladin", "mage", "archer", "assassin", "priest");
+    static final List<String> FIRST = List.of("swordsman", "warrior", "paladin", "mage", "spiritist", "archer", "assassin", "priest");
 
     /** 한 직업의 자리 */
     static final class Lane {

@@ -34,6 +34,8 @@ public class TyrfingWarrior extends BedrockMob {
 
     /** 이 틱 (태어난 뒤) 이 지나면 스스로 사라짐 */
     public int maxAge = 200;
+    /** 2027-01-02 곁에 오래 남는 몹 (정령술사의 계약 정령): 뼈 표시를 보통 몹처럼 2틱마다 (스킬 몹은 1틱마다 — vanilla.VanillaModels) */
+    public boolean calm;
 
     public TyrfingWarrior(EntityType<? extends TyrfingWarrior> type, Level level) {
         super(type, level);
@@ -67,7 +69,10 @@ public class TyrfingWarrior extends BedrockMob {
             "rpg:rune_gnome", "rpg:rune_spirit_king", "rpg:rune_shade", "rpg:rune_shade_dex", "rpg:rune_ki_avatar", "rpg:rune_war_god");
 
     /** 2026-11-12 직업 스킬의 3D 몹 (tools/job_mobs_art.py — 움직임은 rune.RuneMob 을 쓰는 스킬): 드라군의 붉은 용 · 2026-11-13 워로드의 곰의 혼 · 망령 사신 */
-    public static final java.util.Set<String> JOB_MOBS = java.util.Set.of("rpg:job_dragon", "rpg:job_bear", "rpg:job_reaper", "rpg:job_hand", "rpg:job_maw", "rpg:job_tome", "rpg:job_phoenix", "rpg:job_shade_archer", "rpg:job_angel");
+    public static final java.util.Set<String> JOB_MOBS = java.util.Set.of("rpg:job_dragon", "rpg:job_bear", "rpg:job_reaper", "rpg:job_hand", "rpg:job_maw", "rpg:job_tome", "rpg:job_phoenix", "rpg:job_shade_archer", "rpg:job_angel",
+            // 2027-01-02 정령술사 줄 (tools/spirit_mobs.py — job.SpiritLine): 동물 정령 · 태초의 짐승 · 정령의 몸 (반전 변신)
+            "rpg:spirit_fox", "rpg:spirit_serpent", "rpg:spirit_bird", "rpg:spirit_stag", "rpg:spirit_bear", "rpg:spirit_ninetail", "rpg:spirit_chimera", "rpg:brawler_fire",
+            "rpg:brawler_bolt", "rpg:brawler_rock", "rpg:brawler_ice", "rpg:brawler_water");
 
     /**
      * 2026-12-20 7장 이야기 배우 (tools/ch7_actors.py · tools/story_mobs_art.py — 움직임은 rune.RuneMob 을 쓰는 연출 · 대균열 틈): 진짜 헬 · 환영 헬 (보스 헬

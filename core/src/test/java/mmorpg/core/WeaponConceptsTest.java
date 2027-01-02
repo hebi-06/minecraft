@@ -67,7 +67,7 @@ public final class WeaponConceptsTest {
 
         // 아이템 ID · 종류 · 이름
         List<String> ids = WeaponConcepts.allIds();
-        check(new HashSet<>(ids).size() == ids.size() && ids.size() == 516, "516 unique concept weapon ids " + ids.size());
+        check(new HashSet<>(ids).size() == ids.size() && ids.size() == 567, "567 unique concept weapon ids " + ids.size());
         int greatswords = 0;
         for (String id : ids) {
             Weapon w = Weapons.parseWeapon(id);
@@ -277,13 +277,13 @@ public final class WeaponConceptsTest {
         // 2026-12-31 제작은 고를 수 있는 직업의 무기 일곱만 (Jobs.weaponTypes — 숨긴 직업의 방패 · 마검 · 창 · 낫 은 없음)
         List<String> use = Jobs.weaponTypes();
         int n = use.size();
-        check(n == 7 && per.getOrDefault("abyss", 0) == n && per.getOrDefault("worldtree", 0) == n && per.getOrDefault("gold", 0) == n * 2 && oldHero == 8
-                && oldTranscend == 8 && oldNoble == 8, "old recipes make abyss · worldtree · gold " + per);
+        check(n == 8 && per.getOrDefault("abyss", 0) == n && per.getOrDefault("worldtree", 0) == n && per.getOrDefault("gold", 0) == n * 2 && oldHero == 9
+                && oldTranscend == 9 && oldNoble == 10, "old recipes make abyss · worldtree · gold " + per);
         for (String t : use) {
             check(made.contains("rpg:" + t + "_abyss_l30") && made.contains("rpg:" + t + "_worldtree_l40"), "abyss · worldtree can be crafted as " + t);
         }
         for (Obj rc : recipes) check(use.contains(rc.str("type")), "no recipe for a hidden job's weapon " + rc.str("type"));
-        check(WeaponConcepts.shownTypes(WeaponConcepts.get("mistilteinn")).equals(use) && WeaponConcepts.types(WeaponConcepts.get("mistilteinn")).size() == 11,
+        check(WeaponConcepts.shownTypes(WeaponConcepts.get("mistilteinn")).equals(use) && WeaponConcepts.types(WeaponConcepts.get("mistilteinn")).size() == 12,
                 "shown types are the ones in use, the items of all types stay");
         for (Obj rc : recipes) check(!rc.has("types") && !rc.has("_types"), "recipe carries no rule-only keys " + rc);
         check(per.getOrDefault("laevateinn", 0) == n && per.getOrDefault("frost", 0) == n && per.getOrDefault("starsteel", 0) == n, "concept recipes cover every type in use " + per);

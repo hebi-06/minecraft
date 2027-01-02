@@ -221,10 +221,10 @@ public final class RpgWeaponsMoreTests {
         List<Smith.Group> noble = Smith.craftGroups(all, 2);
         // 2026-12-24 황금 10 · 20렙은 모든 종류 제작 (메인 퀘스트 보상에서 뺌 — 망치 · 홀은 예전 제작법, 나머지 다섯은 새 제작법)
         List<String> use = mmorpg.core.Jobs.weaponTypes();
-        h.assertTrue(use.size() == 7 && all.stream().allMatch(x -> use.contains(x.w().type())), "only weapons of the jobs that can be chosen " + use);
-        h.assertTrue(noble.size() == 4 && noble.get(0).concept().equals("gold") && noble.get(0).level() == 10 && noble.get(0).recipes().size() == 7
-                && noble.get(1).concept().equals("gold") && noble.get(1).level() == 20 && noble.get(1).recipes().size() == 7
-                && noble.get(2).concept().equals("rune") && noble.get(2).recipes().size() == 7
+        h.assertTrue(use.size() == 8 && all.stream().allMatch(x -> use.contains(x.w().type())), "only weapons of the jobs that can be chosen " + use);
+        h.assertTrue(noble.size() == 4 && noble.get(0).concept().equals("gold") && noble.get(0).level() == 10 && noble.get(0).recipes().size() == 8
+                && noble.get(1).concept().equals("gold") && noble.get(1).level() == 20 && noble.get(1).recipes().size() == 8
+                && noble.get(2).concept().equals("rune") && noble.get(2).recipes().size() == 8
                 && noble.get(2).sameMats() && noble.get(3).concept().equals("starsteel"), "noble page: gold 10 · gold 20 · rune · starsteel (" + noble.size() + " — gold 10 " + (noble.isEmpty() ? 0 : noble.get(0).recipes().size()) + ")");
         List<Smith.Group> hero = Smith.craftGroups(all, 3);
         // 예전 제작법 + 예전에 없던 종류 (심해 활, 세계수 검 — WEAPON_CONCEPTS.craft 의 types) = 일곱 종류 모두, 종류 차례 그대로
@@ -269,7 +269,7 @@ public final class RpgWeaponsMoreTests {
             mmorpg.fabric.ui.FormNet.ChestPayload c = shopChest(sp);
             List<String> types = mmorpg.fabric.shop.Shop.pageTypes(0);
             h.assertTrue(c != null && c.title().contains("무기 상점") && mmorpg.fabric.shop.Shop.pages() == 1
-                    && types.equals(List.of("sword", "dagger", "axe", "bow", "wand", "hammer", "scepter")), "one shop page with the seven types in use " + types);
+                    && types.equals(List.of("sword", "dagger", "axe", "bow", "wand", "hammer", "scepter", "tome")), "one shop page with the eight types in use " + types);
             h.assertTrue(!c.slots().get(mmorpg.fabric.shop.Shop.PAGE_TAB).name().contains("무기 보기"), "no page tab " + c.slots().get(mmorpg.fabric.shop.Shop.PAGE_TAB).name());
             for (int r = 0; r < 2; r++) {
                 for (int i = 0; i < types.size(); i++) {

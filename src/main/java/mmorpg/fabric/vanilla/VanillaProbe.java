@@ -3054,7 +3054,11 @@ final class VanillaProbe {
      * 2026-12-29 모양부터 새로 그린 컨셉 무기 (사용자 "무기 디자인 새로 하나 씩 뽑자" — 심해부터): 그 컨셉의 종류를 차례로 들고
      * 3인칭 (scene:concept_&lt;컨셉&gt; — 사진기는 그대로 · 사람이 한 바퀴 돎, 끝에 밤 셋) · 1인칭 (scene:conceptfp_&lt;컨셉&gt; — 들고 있다가 평타 두 번 · 활 · 완드는 쏨)
      */
-    private static void conceptFilm(ServerPlayer p, int step, boolean fp, String key, String which) {
+    private static void conceptFilm(ServerPlayer p, int step, boolean fp, String name, String which) {
+        // 2027-01-02 컨셉__종류 (concept_gold__tome) = 그 종류만 (새 무기 종류를 짧게 봄)
+        int dot = name.indexOf("__");
+        String key = dot < 0 ? name : name.substring(0, dot);
+        String onlyType = dot < 0 ? null : name.substring(dot + 2);
         ServerLevel level = p.level();
         MinecraftServer server = level.getServer();
         run(server, "tick rate 20");
@@ -3073,7 +3077,7 @@ final class VanillaProbe {
         int y = p.getBlockY();
         run(server, "tp " + NAME + " 0.5 " + y + " 0.5 0 4");
         mmorpg.fabric.RpgHealth.healFull(p);
-        List<String> types = mmorpg.core.WeaponConcepts.types(concept);
+        List<String> types = onlyType == null ? mmorpg.core.WeaponConcepts.types(concept) : List.of(onlyType);
         int weaponLevel = concept.levels().get(concept.levels().size() - 1);
         // 2026-12-30 앞 영상의 직업이 남으면 ("해당하는 무기가 아닙니다") · 레벨이 모자라면 (공허 = 50렙) 평타가 바닐라 휘두르기로 나감
         if (!mmorpg.fabric.job.JobSystem.jobOf(p).isEmpty()) mmorpg.fabric.job.JobSystem.setJob(p, "");
@@ -3081,7 +3085,7 @@ final class VanillaProbe {
             p.setExperienceLevels(weaponLevel);
             mmorpg.fabric.RpgPlayers.checkLevelUp(p);
         }
-        List<String> night = fp ? List.of() : List.of("sword", "shield", "scythe");
+        List<String> night = fp || onlyType != null ? List.of() : List.of("sword", "shield", "scythe");
         int per = fp ? CONCEPT_FP : CONCEPT_TURN;
         int frames = per * types.size() + CONCEPT_NIGHT * night.size();
         List<net.minecraft.world.entity.LivingEntity> foes = new ArrayList<>();
@@ -3453,7 +3457,7 @@ final class VanillaProbe {
         Tasks.later(f0 + 306, () -> {
             mmorpg.fabric.ui.Forms.close(p);
             List<String> lent = mmorpg.fabric.quest.MainQuests.TRIAL_ORDER;
-            check("weaponui: the trial lends " + lent, lent.equals(mmorpg.core.Jobs.weaponTypes()) && lent.size() == 7);
+            check("weaponui: the trial lends " + lent, lent.equals(mmorpg.core.Jobs.weaponTypes()) && lent.size() == 8);
             for (int i = 0; i < 9; i++) keep[i] = p.getInventory().getItem(i).copy();
             for (int i = 0; i < 9; i++) p.getInventory().setItem(i, i < lent.size() ? mmorpg.fabric.quest.QuestRewards.trialItem(lent.get(i)) : ItemStack.EMPTY);
             p.getInventory().setItem(8, mmorpg.fabric.quest.QuestRewards.trialItem("scepter"));
@@ -5122,6 +5126,7 @@ final class VanillaProbe {
             java.util.Map.entry("elementalblade", "30 22 50 20a4 86"),
             java.util.Map.entry("arcmage", "28 32 82 80 80"),
             java.util.Map.entry("necromancer", "36 80 56 124 90"),
+            java.util.Map.entry("spiritist", "36a10 34a10 58a10 42a10 68a10"), // 2027-01-02 정령술사 (정령이 작아져 곁에 온 뒤 평타 — 곁의 정령이 탄을 쏨)
             java.util.Map.entry("arsenalking", "22 30 66 40 104"), // 2026-11-15 궁수 2차 (옛 스나이퍼 · 배틀 아처 대신)
             java.util.Map.entry("bladeranger", "20 30 40 40 104"), // 2026-11-16 라이징 엣지 (30 내리꽂음) · 블레이드 이클립스 (88 거대한 X)
             java.util.Map.entry("trickster", "40 26 46 24a8 90"), // 2026-12-27 표식 15 — 터뜨린 숫자 열여섯 줄 · 가득 장미 셋까지
@@ -5291,6 +5296,12 @@ final class VanillaProbe {
             // 2026-11-13 직업 도감 메모 손질: 미러 블레이드 · 문라이트 서클 등 뒤 커다란 날개 (1.7 배 — 날개 끝이 머리 위로) · 세이비어 러시 빛의 다리 (몸에서 과녁까지)
             case "swordsman_mirror", "swordsman_moon" -> new double[] {7.5, 2.8, 1.8, 0.8};
             case "guardian_rush" -> new double[] {8.0, 3.0, 1.4, 0.7};
+            // 2027-01-02 정령술사: 정령이 크게 나옴 (새가 낚아챔 · 물뱀이 몸을 세움 · 사슴이 내달림 · 산만 한 곰)
+            case "spiritist_fox" -> new double[] {7.0, 2.4, 1.2, 0.9};
+            case "spiritist_wing" -> new double[] {9.0, 3.0, 2.2, 0.7};
+            case "spiritist_tide" -> new double[] {10.5, 3.6, 2.6, 0.5};
+            case "spiritist_horn" -> new double[] {9.0, 3.2, 1.6, 0.6};
+            case "spiritist_ult" -> new double[] {14.0, 4.4, 4.2, 0.4};
             default -> new double[] {6.0, 2.1, 1.0, 1.0};
         };
     }
@@ -5830,7 +5841,7 @@ final class VanillaProbe {
     /** 1인칭 영상: 활 · 완드 평타 사이 (원거리 재사용 대기보다 넉넉히) */
     private static final int FP_RANGED_GAP = 36;
     /** 1인칭 영상을 찍을 무기 종류 (fp:all) */
-    static final List<String> FP_TYPES = List.of("sword", "greatsword", "scythe", "dagger", "axe", "hammer", "lance", "scepter", "shield", "bow", "wand");
+    static final List<String> FP_TYPES = List.of("sword", "greatsword", "scythe", "dagger", "axe", "hammer", "lance", "scepter", "tome", "shield", "bow", "wand");
 
     private static boolean fpRanged(String type) {
         return type.equals("bow") || type.equals("wand");

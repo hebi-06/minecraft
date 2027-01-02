@@ -390,7 +390,7 @@ public final class VanillaModels {
                 ServerPlayer p = c.getPlayer();
                 best = Math.min(best, p.distanceToSqr(mob));
             }
-            if (quick && best < 32 * 32) return 1;
+            if (quick && best < 32 * 32 && !(mob instanceof mmorpg.fabric.mob.TyrfingWarrior w && w.calm)) return 1;
             return best < 32 * 32 ? 2 : best < 64 * 64 ? 4 : 8;
         }
 

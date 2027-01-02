@@ -440,7 +440,7 @@ public final class GearAdmin {
     }
 
     /** 무기 종류 보이는 차례 (근접 → 방패 → 원거리 · 마법 — 없는 종류는 뺌, 모르는 종류는 끝에) */
-    static final List<String> TYPE_SHOW = List.of("sword", "greatsword", "dagger", "axe", "lance", "scythe", "hammer", "shield", "bow", "wand", "scepter");
+    static final List<String> TYPE_SHOW = List.of("sword", "greatsword", "dagger", "axe", "lance", "scythe", "hammer", "shield", "bow", "wand", "scepter", "tome");
     /** 컨셉 쪽: 위 줄 = 레벨 단추 (고른 것 아래 초록 판), 셋째 줄부터 = 그 레벨의 종류 네 칸씩 (2 ~ 5열 — 끝 줄은 가운데) */
     static final int TYPE_COLS = 4;
     static final int TYPE_ROW0 = 2;

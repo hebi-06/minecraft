@@ -257,6 +257,7 @@ final class VanillaCosmeticPage {
             case "scythe" -> "낫";
             case "hammer" -> "망치";
             case "scepter" -> "홀";
+            case "tome" -> "마법책";
             default -> type;
         };
     }

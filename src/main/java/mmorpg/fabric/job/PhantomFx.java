@@ -150,6 +150,7 @@ final class PhantomFx {
             case "assassin" -> SHADOW;
             case "mage", "arcmage" -> ARCANE;
             case "necromancer" -> SOUL;
+            case "spiritist", "elementalist", "spiritbrawler" -> SpiritFx.libOf(j.color()[0]); // 2027-01-02 정령술사 줄: 물들인 직업 (SpiritFx.tint) 은 그 속성의 묶음 · 아니면 민트빛
             case "trickster" -> ILLUSION; // 2026-11-16 남은 직업 위르드식 (트릭스터 · 피에로 — 그림 도구는 2026-11-15 에 있었음)
             case "pierrot" -> CIRCUS;
             case "warrior" -> RAGE; // 2026-11-16 전사 라인 (tools/jobvfx/beast.py)
@@ -1801,7 +1802,7 @@ final class PhantomFx {
             java.util.Map.entry("jglint", new Paint("flash", 1, BILL, 1, 0.7)));
 
     /** 칠한 직업 (그 직업의 두 빛으로 그린 예전 rfx 를 그 묶음의 칠한 그림으로 — 직업 빛 배열은 jobs.json 을 다시 읽으면 바뀌므로 그때그때 비교) */
-    private static final String[] PAINTED_JOBS = {"mage", "arcmage", "necromancer", "trickster", "pierrot", "warrior", "giantslayer", "frostraider", "spellblade",
+    private static final String[] PAINTED_JOBS = {"mage", "arcmage", "necromancer", "spiritist", "elementalist", "spiritbrawler", "trickster", "pierrot", "warrior", "giantslayer", "frostraider", "spellblade",
             "arcaneblade", "elementalblade", "priest", "saint", "warlock", "guardian", "darkknight", "paladin", "thunderlord", "tyrant", "reaper", "soulreaper",
             "executioner", "lancer", "stormlancer", "dragoon", "yggwarden"};
     /** 스킬이 직업 빛 대신 쓰는 빛 묶음 (같은 배열) → 묶음: 아크메이지 밤빛 · 금서의 세 주문 빛 · 프리즘 레이 다섯 빛 (무지개 대신 비전 광선) · 망자의 연기 */
@@ -2591,6 +2592,11 @@ final class PhantomFx {
             // 2026-12-03 새 룬 물 넷 (WaterArt 의 빛 — 물 채찍 판 · 룬 꼬리표 없이 부른 그림도 물결 묶음)
             for (double[] c : new double[][] {WaterArt.GLOW, WaterArt.CORE, WaterArt.FOAM})
                 m.put(c, WATER);
+            // 2027-01-02 정령술사 줄: 속성마다 그 속성의 묶음 (불 = 용 · 물 = 물결 · 번개 = 전격 · 얼음 = 서리 · 바위 = 곰)
+            for (String el : SpiritFx.ALL) {
+                m.put(SpiritFx.glow(el), SpiritFx.lib(el));
+                m.put(SpiritFx.core(el), SpiritFx.lib(el));
+            }
             palette = m;
         }
         Lib L = palette.get(glow);

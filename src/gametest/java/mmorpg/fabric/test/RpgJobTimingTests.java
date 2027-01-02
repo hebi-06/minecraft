@@ -103,6 +103,7 @@ public final class RpgJobTimingTests {
         JobSystem.setJob(sp, job);
         // 0.51.0 네크로맨서: 망자 (궁극기의 선원) 가 스킬 뒤에도 과녁을 쳐 마지막 피해 틱이 밀리지 않게 — 망자는 움직이되 치지 않음
         if (job.equals("necromancer")) mmorpg.fabric.job.NecroCrew.PASSIVE.add(sp.getUUID());
+        mmorpg.fabric.job.SpiritLine.PASSIVE.add(sp.getUUID()); // 2027-01-02 정령술사 줄: 곁의 정령 · 공명은 치지 않음 (스킬의 타격만)
         Probe p = new Probe();
         for (Jobs.Skill k : j.skills()) if (k.total() > 0) p.skills.add(k);
         h.assertTrue(!p.skills.isEmpty(), job + " damage skills");
@@ -113,6 +114,7 @@ public final class RpgJobTimingTests {
                 if (p.idx >= p.skills.size()) {
                     JobSkills.resetCooldowns(sp);
                     mmorpg.fabric.job.NecroCrew.PASSIVE.remove(sp.getUUID());
+                    mmorpg.fabric.job.SpiritLine.PASSIVE.remove(sp.getUUID());
                     JobSystem.setJob(sp, null);
                     h.getLevel().getServer().getPlayerList().remove(sp);
                     h.assertTrue(p.failures.isEmpty(), job + " timing: " + String.join(" / ", p.failures));
@@ -277,6 +279,12 @@ public final class RpgJobTimingTests {
     @GameTest(environment = "mmorpg:jt_am", maxTicks = 2400)
     public void timingArcmage(GameTestHelper h) {
         probe(h, "arcmage");
+    }
+
+    /** 2027-01-02 마력 1차 정령술사 (불여우 · 번개새 · 물뱀 · 얼음사슴 · 바위곰 — 곁의 정령은 치지 않음) */
+    @GameTest(environment = "mmorpg:jt_si", maxTicks = 2400)
+    public void timingSpiritist(GameTestHelper h) {
+        probe(h, "spiritist");
     }
 
     /** 0.51.0 2차 직업 — 매지션 반전 네크로맨서 (망자가 없어 자리 바꾸기는 뼈 허수아비 · 시체 폭발은 땅 속 망자, 망자는 치지 않음) */

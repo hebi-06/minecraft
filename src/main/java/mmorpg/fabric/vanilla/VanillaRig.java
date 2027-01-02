@@ -28,6 +28,7 @@ import mmorpg.core.Json;
 import mmorpg.fabric.Mmorpg;
 import mmorpg.fabric.Tasks;
 import mmorpg.fabric.motion.HoldTilt;
+import mmorpg.fabric.motion.HoverGrip;
 import mmorpg.fabric.motion.MotionPoses;
 import mmorpg.fabric.motion.Pose;
 import mmorpg.fabric.motion.ReverseGrip;
@@ -355,6 +356,8 @@ public final class VanillaRig {
         private long lastPose = -1;
         /** 꾸미기가 따라갈 몸통 · 머리 틀 (j 공간 — {@link #frames}) */
         Matrix4f bodyJ;
+        /** 2027-01-02 몸 뿌리 (모델 공간) — 떠 있는 마법책의 곧은 각도 (HoverGrip) */
+        private Matrix4f rootM;
         Matrix4f headJ;
 
         Rig(ServerPlayer sp) {
@@ -753,6 +756,7 @@ public final class VanillaRig {
                 }
             }
             root.scale(-1F, -1F, 1F).scale(0.9375F).translate(0, -1.501F, 0);
+            rootM = root;
             rootJ.scale(0.9375F).translate(0, 1.501F, 0);
             // 부위 T(p) · Rz Ry Rx (모델) → j: T(F p) · Rz(z) · Ry(−y) · Rx(−x)
             bodyJ = new Matrix4f(rootJ).translate(-body.x / 16F, -body.y / 16F, body.z / 16F).rotateZ(body.zRot).rotateY(-body.yRot).rotateX(-body.xRot);
@@ -884,6 +888,7 @@ public final class VanillaRig {
             if (mainHand && prop == null && p != null && p.w > 0 && p.has(rightSide ? Pose.RA : Pose.LA)
                     && st.getItem() instanceof mmorpg.fabric.RpgWeaponItem wi && wi.weapon() != null) {
                 HoldTilt.apply(m, rightSide, wi.weapon().type(), p.w);
+                if (HoverGrip.is(wi.weapon().type())) HoverGrip.apply(m, rootM, rightSide, p.w); // 2027-01-02 마법책 (손 앞에 떠 있음 — 팔 각도와 상관없이 곧게)
             }
             m.rotateX(-PI / 2F).rotateY(PI).translate((rightSide ? 1 : -1) / 16F, 0.125F, -0.625F).rotateY(PI);
             e.setTransformation(m);

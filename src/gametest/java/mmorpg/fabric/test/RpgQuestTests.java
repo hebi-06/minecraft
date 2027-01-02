@@ -492,10 +492,11 @@ public final class RpgQuestTests {
             Quest.Entry e = Quests.stateOf(sp).get(trial);
             h.assertTrue(e.t != null && e.t.contains("sword") && e.n == 1, "sword tried " + e.t + " dealt " + TestDummies.dealt(target));
             // 2026-12-31 빌려주는 무기 = 고를 수 있는 직업의 무기 (사용자 "방패 들어가 있음 팔라딘 무기인 망치로 수정" · 홀 "ㅇㅇ 넣어"), 조교의 말도 같은 목록
-            java.util.Set<String> seven = java.util.Set.of("sword", "dagger", "axe", "bow", "wand", "hammer", "scepter");
+            // 2027-01-02 마법책 (정령술사) 까지 여덟
+            java.util.Set<String> eight = java.util.Set.of("sword", "dagger", "axe", "bow", "wand", "hammer", "scepter", "tome");
             Quest tq = Quests.getQuest(trial);
-            h.assertTrue(trialTypes(sp).equals(seven) && tq.count == 7 && java.util.Set.copyOf(tq.give).equals(seven), "trial weapon types " + trialTypes(sp) + " " + tq.give);
-            h.assertTrue(tq.offer.contains("칼, 단검, 도끼, 활, 완드, 망치, 홀. 일곱 자루를 빌려주마.") && tq.progress.contains("일곱 자루 모두"), "the trainer names them " + tq.offer);
+            h.assertTrue(trialTypes(sp).equals(eight) && tq.count == 8 && java.util.Set.copyOf(tq.give).equals(eight), "trial weapon types " + trialTypes(sp) + " " + tq.give);
+            h.assertTrue(tq.offer.contains("칼, 단검, 도끼, 활, 완드, 망치, 홀, 마법책. 여덟 자루를 빌려주마.") && tq.progress.contains("여덟 자루 모두"), "the trainer names them " + tq.offer);
             Quests.onWeaponHit(sp, target, Weapons.weaponFrom("shield", 0, "common"));
             h.assertTrue(e.t.size() == 1, "a shield does not count " + e.t);
             // 예전 여섯 자루로 받아 둔 사람 (방패 · 홀 없음): 시험용 방패는 그 자리에서 망치로 · 홀은 한 번 빌려줌 · 방패로 맞혀 둔 것은 망치로
@@ -505,25 +506,25 @@ public final class RpgQuestTests {
             e.t.add("shield");
             sp.removeTag(Quests.TRIAL_TAG);
             Quests.questTick(sp);
-            h.assertTrue(trialSlot(sp, "hammer") == hammerSlot && trialSlot(sp, "scepter") >= 0 && trialCount(sp) == 7 && e.t.equals(List.of("sword", "hammer")) && e.n == 2,
+            h.assertTrue(trialSlot(sp, "hammer") == hammerSlot && trialSlot(sp, "scepter") >= 0 && trialCount(sp) == 8 && e.t.equals(List.of("sword", "hammer")) && e.n == 2,
                     "old trial: shield → hammer, scepter lent " + trialTypes(sp) + " " + e.t);
             // 캐릭터마다 한 번: 빌린 홀을 치워도 또 주지 않음
             Inv.set(sp, trialSlot(sp, "scepter"), ItemStack.EMPTY);
             Quests.questTick(sp);
-            h.assertTrue(trialCount(sp) == 6 && e.t.size() == 2, "lent only once " + trialTypes(sp));
+            h.assertTrue(trialCount(sp) == 7 && e.t.size() == 2, "lent only once " + trialTypes(sp));
             // 예전 여섯을 다 맞혀 둔 사람은 그대로 보고할 수 있음
             List<String> hits = new ArrayList<>(e.t);
             e.t.clear();
             e.t.addAll(List.of("sword", "dagger", "axe", "shield", "bow", "wand"));
             sp.removeTag(Quests.TRIAL_TAG);
             Quests.questTick(sp);
-            h.assertTrue(e.t.size() == 7 && e.t.containsAll(seven) && status(sp, trial).equals("ready"), "six old hits stay enough " + e.t);
+            h.assertTrue(e.t.size() == 8 && e.t.containsAll(eight) && status(sp, trial).equals("ready"), "six old hits stay enough " + e.t);
             e.t.clear();
             e.t.addAll(hits);
-            for (String type : List.of("dagger", "axe", "hammer", "bow", "wand")) Quests.onWeaponHit(sp, target, Weapons.weaponFrom(type, 0, "common"));
-            h.assertTrue(status(sp, trial).equals("active") && e.t.size() == 6, "the scepter is still missing " + e.t);
+            for (String type : List.of("dagger", "axe", "hammer", "bow", "wand", "tome")) Quests.onWeaponHit(sp, target, Weapons.weaponFrom(type, 0, "common"));
+            h.assertTrue(status(sp, trial).equals("active") && e.t.size() == 7, "the scepter is still missing " + e.t);
             Quests.onWeaponHit(sp, target, Weapons.weaponFrom("scepter", 0, "common"));
-            h.assertTrue(status(sp, trial).equals("ready") && e.t.size() == 7, "trial ready " + e.t);
+            h.assertTrue(status(sp, trial).equals("ready") && e.t.size() == 8, "trial ready " + e.t);
             // 4. 보고 → 나의 무기 (칼의 길) → 다음 단계 (하늬) 를 바로 받음
             QuestTalk.talkLoop(sp, bran, null);
             advance(h, sp, "완료 보고");

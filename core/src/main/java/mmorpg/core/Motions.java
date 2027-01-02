@@ -22,7 +22,7 @@ public final class Motions {
             // 2026-11-26 도끼 가로 휘두르기 (사용자 "도끼는 모션 하나 더 추가하자 너무 밋밋해")
             "axe_sweep",
             // 2026-11-27 활 · 완드 평타 3인칭 (사용자 "활하고 완드는 알아서 만들어봐")
-            "bow_basic", "wand_basic");
+            "bow_basic", "wand_basic", "tome_basic", "tome_basic2");
 
     /**
      * 동작 이름 전부 (poses.json 과 같아야 함 — 시험이 확인): BASE + 0.46.0 룬 동작 (rules_more MOTION.runeMotions — tools/rune_motions.py 가 poses.json 과 함께

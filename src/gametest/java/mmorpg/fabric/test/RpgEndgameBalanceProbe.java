@@ -63,7 +63,7 @@ public final class RpgEndgameBalanceProbe {
             "arsenalking", "bladeranger", "trickster", "pierrot", "thunderlord", "darkknight");
     /** 2026-12-25 「매의 눈」 상향 (치명 피해 +15% × 부위) 을 재는 치명 세팅 — 1차 물리 다섯 */
     static final List<String> CRIT_JOBS = List.of("swordsman", "warrior", "paladin", "archer", "assassin");
-    static final List<String> MAGIC = List.of("mage", "priest", "arcmage", "necromancer", "saint", "warlock");
+    static final List<String> MAGIC = List.of("mage", "priest", "spiritist", "arcmage", "necromancer", "elementalist", "spiritbrawler", "saint", "warlock");
     /**
      * 2026-12-27 고점 · 저점 (사용자 "트릭스터는 고점을 보고 피에로는 저점이 높은 형태로"): 같은 직업을 과녁이 늘 등을 보이는 자리 (back — 늘 등 뒤에서 침) · 늘
      * 나를 보는 자리 (front — 늘 앞에서 침) 로 한 번씩 더 (보통 줄은 과녁이 처음 방향 그대로 — 순간 이동 스킬 뒤에는 앞뒤가 섞임)

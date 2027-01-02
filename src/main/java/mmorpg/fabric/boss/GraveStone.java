@@ -232,7 +232,7 @@ public final class GraveStone extends ElementHolder {
         pose(portrait, f, new Quaternionf(q).rotateY((float) Math.PI), new Vector3f(0.95F, 0.95F, 0.24F), 8, 4, 8);
     }
 
-    /** 무기를 세우는 꼴: 날 끝을 땅에 (검 · 대검 · 단검) · 자루 끝을 땅에 (도끼 · 창 · 낫 · 지팡이 · 활) · 머리를 땅에 (망치) · 비석에 기댐 (방패) */
+    /** 무기를 세우는 꼴: 날 끝을 땅에 (검 · 대검 · 단검) · 자루 끝을 땅에 (도끼 · 창 · 낫 · 지팡이 · 활) · 머리를 땅에 (망치) · 비석에 기댐 (방패 · 마법책) */
     private enum Plant { TIP, BUTT, HEAD, LEAN }
 
     private static Plant plantOf(String design) {
@@ -240,7 +240,7 @@ public final class GraveStone extends ElementHolder {
         return switch (i < 0 ? design : design.substring(0, i)) {
             case "axe", "lance", "scythe", "wand", "staff", "scepter", "bow" -> Plant.BUTT;
             case "hammer" -> Plant.HEAD;
-            case "shield" -> Plant.LEAN;
+            case "shield", "tome" -> Plant.LEAN;
             default -> Plant.TIP;
         };
     }

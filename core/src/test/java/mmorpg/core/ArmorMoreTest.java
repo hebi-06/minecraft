@@ -92,7 +92,7 @@ public final class ArmorMoreTest {
         check(Armor.weaponsFor("str").equals(List.of("sword")), "str → sword " + Armor.weaponsFor("str"));
         check(Armor.weaponsFor("dex").equals(List.of("dagger", "bow")), "dex → dagger · bow " + Armor.weaponsFor("dex"));
         check(Armor.weaponsFor("vit").equals(List.of("shield")), "vit → shield " + Armor.weaponsFor("vit"));
-        check(Armor.weaponsFor("int").equals(List.of("wand")), "int → wand " + Armor.weaponsFor("int"));
+        check(Armor.weaponsFor("int").equals(List.of("wand", "tome")), "int → wand · tome " + Armor.weaponsFor("int"));
         Armor.Piece int40 = Armor.armorFrom("intstr", 40, "transcend", "chest");
         check(int40.reqs().equals(List.of(new Weapons.Req("int", 74), new Weapons.Req("str", 36))), "intstr transcend reqs " + int40.reqs());
 

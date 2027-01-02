@@ -63,9 +63,13 @@ TYPE_MOTIONS = {
     # 약 0.35초 늦게 놓았고 cast 는 광선 (시전 10틱) 보다 약 0.23초 일찍 내질렀음). shoot · cast 는 스킬 대표 동작으로 그대로 구움
     "bow": ["bow_basic", "shoot", "shoot_up", "cast", "dash"],
     "wand": ["wand_basic", "cast", "cast_up", "thrust", "slam", "dash"],
+    # 2027-01-02 마법책 (손 앞에 떠 있음 — 자바 HoverGrip): 평타 둘 + 완드와 같은 스킬 대표
+    "tome": ["tome_basic", "tome_basic2", "cast", "cast_up", "thrust", "slam", "dash"],
 }
 # 평타 바탕으로만 쓰는 동작: 스킬 동작의 닮은 대표 (fp_map.json types) 로는 고르지 않음 — 스킬 프레임은 예전 대표 그대로
-BASIC_ONLY = {"bow_basic", "wand_basic"}
+BASIC_ONLY = {"bow_basic", "wand_basic", "tome_basic", "tome_basic2"}
+# 2027-01-02 떠 있는 마법책이 동작을 따르는 몫 (자바 HoverGrip.FP_MOVE · FP_TURN)
+HOVER_MOVE, HOVER_TURN = 0.42, 0.14
 # 프레임 하나가 맡는 틱 (1 = 틱마다 — 초당 20장). 메모리 예산 (구운 면 = 디자인 면 수 × 프레임 수) 을 보고 정함
 FRAME_STEP = 1
 
@@ -122,7 +126,7 @@ def designs():
     for f in sorted(os.listdir(os.path.join(MODELS, "model"))):
         if f.endswith(".json"):
             d = f[:-5]
-            if type_of(d) in GRIPS or type_of(d) in ("sword", "greatsword", "scythe", "axe", "hammer", "lance", "scepter"):
+            if type_of(d) in GRIPS or type_of(d) in ("sword", "greatsword", "scythe", "axe", "hammer", "lance", "scepter", "tome"):
                 m = json.load(open(os.path.join(MODELS, "model", f), encoding="utf-8"))
                 if "display" in m and m.get("elements"):
                     out.append(d)
@@ -290,6 +294,8 @@ def rot_for(typ, qw):
     """종류마다 1인칭 회전 (MotionRender.firstPerson): 방패는 옮기기만 (겉면이 앞을 봄) · 활은 비틀기 없이 끝 방향만 (가장 작은 회전)"""
     if typ == "shield":
         return np.eye(3)
+    if typ == "tome":  # 떠 있는 책: 조금만 기울어짐
+        return mat(slerp(IDENT, quat(qw), HOVER_TURN))
     if typ == "bow":
         b0 = REST_BLADE / np.linalg.norm(REST_BLADE)
         b1 = qw @ b0
@@ -348,6 +354,8 @@ def frames(design, name):
             continue
         fp, qw = pose_at(keys, fade, u, typ in REVERSE_TYPES)
         q = rot_for(typ, qw)
+        if typ == "tome":
+            fp = fp * HOVER_MOVE
         out.append((q @ R, s, fp + g + q @ (t - g)))
     return out
 
