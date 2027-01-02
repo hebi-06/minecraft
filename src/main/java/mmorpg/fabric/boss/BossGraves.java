@@ -223,6 +223,7 @@ public final class BossGraves {
             for (Down d : new ArrayList<>(DOWN.values())) {
                 ServerPlayer sp = online(d);
                 if (sp != null) gone(sp);
+                if (d.stone != null) d.stone.regrow();
             }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {

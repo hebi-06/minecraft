@@ -8,6 +8,7 @@ import eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,6 +16,7 @@ import mmorpg.core.Json;
 import mmorpg.fabric.DamageNumbers;
 import mmorpg.fabric.Mmorpg;
 import mmorpg.fabric.vfx.Vfx;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -28,7 +30,10 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -37,6 +42,7 @@ import org.joml.Vector3f;
  * 2027-01-02 보스전 묘비의 모습 ({@link BossGraves} — 그림 tools/boss_grave.py): 땅에서 솟는 룬 비석 (가운데 틀에 쓰러진 사람의 얼굴 · 곁에 그 사람의 무기가 꽂힘) ·
  * 이름 · 살릴 수 있는 동안 바닥 고리와 둘레의 룬석 열 · 빛기둥. 동료가 곁에 서면 룬석이 1초에 하나씩 켜지고 (금빛 빛줄기 · 오르는 음) 비석 위에 남은 초.
  * 부활을 다 쓰면 고리 · 룬석 · 빛이 꺼져 가라앉고 비석만 남음. 일어나면 빛과 함께 부서짐. 바닐라 표시 엔티티라 모드 없는 클라이언트도 같음.
+ * 둘레의 밀 · 키 큰 풀은 서 있는 동안 걷어 둠 (고리 · 룬석이 보이게 — 허수아비 킹의 밀밭) · 사라질 때 되돌림.
  */
 public final class GraveStone extends ElementHolder {
     /** 룬석 수 */
@@ -69,8 +75,11 @@ public final class GraveStone extends ElementHolder {
     private final Quaternionf[] turn = new Quaternionf[N];
     private final TextDisplayElement name;
     private final TextDisplayElement count;
-    private final float bladeTip;
+    private final Plant plant;
+    private final float[] bladeSpan;
     private final float bladeSize;
+    /** 묘비가 서 있는 동안 걷어 둔 밀 · 키 큰 풀 */
+    private final Map<BlockPos, BlockState> mown = new LinkedHashMap<>();
 
     private int age;
     private boolean closed;
@@ -98,18 +107,19 @@ public final class GraveStone extends ElementHolder {
         stand(-DEEP);
         addElement(slab);
         addElement(portrait);
-        float tip = 0;
-        float size = 0;
-        if (weapon.isEmpty()) blade = null;
-        else {
-            float[] y = span(weapon);
-            tip = y[1];
-            size = Math.max(0.45F, Math.min(1.05F, 2.0F / Math.max(0.3F, (y[1] - y[0]) / 16F))); // 땅 위로 1.7칸쯤
+        if (weapon.isEmpty()) {
+            blade = null;
+            plant = Plant.TIP;
+            bladeSpan = new float[] {0, 0, 8, 8};
+            bladeSize = 0;
+        } else {
+            plant = plantOf(design(weapon));
+            bladeSpan = SPANS.computeIfAbsent(design(weapon), GraveStone::readSpan);
+            float tall = Math.max(0.3F, (bladeSpan[1] - bladeSpan[0]) / 16F); // 땅 위로 1.7 ~ 2칸 (방패는 1.25칸)
+            bladeSize = Math.max(0.45F, Math.min(1.05F, (plant == Plant.LEAN ? 1.25F : plant == Plant.BUTT ? 2.2F : 2.0F) / tall));
             blade = item(weapon);
             blade.setBrightness(LIT);
         }
-        bladeTip = tip;
-        bladeSize = size;
         name = text(0.85F, 2.02);
         name.setText(Component.literal(who).withStyle(Style.EMPTY.withColor(closed ? 0x9AA2AE : 0xF2F6FB)));
         count = text(2.7F, 2.34);
@@ -145,6 +155,7 @@ public final class GraveStone extends ElementHolder {
     /** 묘비를 세움 (땅에서 솟음) */
     public static GraveStone raise(ServerLevel level, Vec3 at, Vec3 face, ItemStack head, ItemStack weapon, String who, double radius, boolean closed) {
         GraveStone g = new GraveStone(level, at, face, head, weapon, who, radius, closed);
+        g.mow();
         ChunkAttachment.ofTicking(g, level, at);
         return g;
     }
@@ -221,10 +232,36 @@ public final class GraveStone extends ElementHolder {
         pose(portrait, f, new Quaternionf(q).rotateY((float) Math.PI), new Vector3f(0.95F, 0.95F, 0.24F), 8, 4, 8);
     }
 
-    /** 무기: 날 끝이 땅속 0.3칸 · 비석 오른쪽 앞에 비스듬히 (up = 그 위로 뜬 높이) */
+    /** 무기를 세우는 꼴: 날 끝을 땅에 (검 · 대검 · 단검) · 자루 끝을 땅에 (도끼 · 창 · 낫 · 지팡이 · 활) · 머리를 땅에 (망치) · 비석에 기댐 (방패) */
+    private enum Plant { TIP, BUTT, HEAD, LEAN }
+
+    private static Plant plantOf(String design) {
+        int i = design.indexOf('_');
+        return switch (i < 0 ? design : design.substring(0, i)) {
+            case "axe", "lance", "scythe", "wand", "staff", "scepter", "bow" -> Plant.BUTT;
+            case "hammer" -> Plant.HEAD;
+            case "shield" -> Plant.LEAN;
+            default -> Plant.TIP;
+        };
+    }
+
+    /** 무기: 비석 오른쪽 앞에 비스듬히 · 모델의 넓은 옆면 (z 축) 이 앞에서 보이고 날 (−z) 은 비석 바깥쪽으로 (up = 그 위로 뜬 높이) */
     private void stick(float up) {
-        Quaternionf r = new Quaternionf(q).rotateZ((float) Math.toRadians(180 - 9)).rotateX((float) Math.toRadians(7));
-        pose(blade, local(1.22F, -0.30F + up, -0.42F), r, new Vector3f(bladeSize, bladeSize, bladeSize), 8, bladeTip, 8);
+        Quaternionf r = new Quaternionf(q);
+        Vector3f size = new Vector3f(bladeSize, bladeSize, bladeSize);
+        switch (plant) {
+            // 방패: 그림이 있는 앞면 (+x) 을 앞으로, 윗부분을 비석 쪽으로 기댐
+            case LEAN -> pose(blade, local(1.0F, up, -0.66F), r.rotateX(rad(14)).rotateZ(rad(-6)).rotateY(rad(90)), size, 8, bladeSpan[0], 8);
+            case BUTT -> pose(blade, local(1.16F, -0.24F + up, -0.36F), r.rotateZ(rad(-7)).rotateX(rad(5)).rotateY(rad(-90)), size, 8, bladeSpan[0], bladeSpan[2]);
+            case HEAD -> pose(blade, local(1.30F, -0.10F + up, -0.40F), r.rotateZ(rad(-6)).rotateX(rad(4)).rotateY(rad(-90)).rotateZ(rad(180)), size, 8, bladeSpan[1],
+                    bladeSpan[3]);
+            default -> pose(blade, local(1.20F, -0.30F + up, -0.42F), r.rotateZ(rad(-9)).rotateX(rad(6)).rotateY(rad(-90)).rotateZ(rad(180)), size, 8, bladeSpan[1],
+                    bladeSpan[3]);
+        }
+    }
+
+    private static float rad(double deg) {
+        return (float) Math.toRadians(deg);
     }
 
     private void stone(int i, float y) {
@@ -245,34 +282,80 @@ public final class GraveStone extends ElementHolder {
         pose(beam, new Vector3f(0, 0.1F, 0), new Quaternionf(), new Vector3f(w, h, w), 8, 0, 8);
     }
 
-    /** 무기 모델의 아래 · 위 끝 (모델 픽셀 — 손잡이 끝 · 날 끝) */
-    private static float[] span(ItemStack weapon) {
+    private static String design(ItemStack weapon) {
         Identifier id = weapon.get(DataComponents.ITEM_MODEL);
         String path = id == null ? "" : id.getPath();
-        String design = path.substring(path.lastIndexOf('/') + 1);
-        return SPANS.computeIfAbsent(design, GraveStone::readSpan);
+        return path.substring(path.lastIndexOf('/') + 1);
     }
 
+    /** 무기 모델 (모델 픽셀): 아래 · 위 끝 (손잡이 끝 · 날 끝) · 아래 끝과 위 끝에 있는 조각의 z 가운데 (땅에 꽂히는 점) */
     private static final Map<String, float[]> SPANS = new ConcurrentHashMap<>();
 
     private static float[] readSpan(String design) {
         float lo = Float.MAX_VALUE;
         float hi = -Float.MAX_VALUE;
+        List<float[]> parts = new java.util.ArrayList<>(); // 조각마다 {아래, 위, z 처음, z 끝}
         try (InputStream in = GraveStone.class.getResourceAsStream("/assets/rpg/models/item/model/" + design + ".json")) {
             if (in != null && Json.parseObject(new String(in.readAllBytes(), StandardCharsets.UTF_8)).get("elements") instanceof List<?> els) {
                 for (Object o : els) {
-                    if (!(o instanceof Map<?, ?> m)) continue;
-                    for (String k : new String[] {"from", "to"}) {
-                        if (!(m.get(k) instanceof List<?> v) || v.size() < 3 || !(v.get(1) instanceof Number n)) continue;
-                        lo = Math.min(lo, n.floatValue());
-                        hi = Math.max(hi, n.floatValue());
-                    }
+                    if (!(o instanceof Map<?, ?> m) || !(m.get("from") instanceof List<?> f) || !(m.get("to") instanceof List<?> t) || f.size() < 3 || t.size() < 3) continue;
+                    if (!(f.get(1) instanceof Number y0) || !(t.get(1) instanceof Number y1) || !(f.get(2) instanceof Number z0) || !(t.get(2) instanceof Number z1)) continue;
+                    parts.add(new float[] {Math.min(y0.floatValue(), y1.floatValue()), Math.max(y0.floatValue(), y1.floatValue()), Math.min(z0.floatValue(), z1.floatValue()),
+                            Math.max(z0.floatValue(), z1.floatValue())});
+                    lo = Math.min(lo, parts.getLast()[0]);
+                    hi = Math.max(hi, parts.getLast()[1]);
                 }
             }
         } catch (IOException | RuntimeException e) {
             Mmorpg.LOG.warn("[boss-grave] weapon model {}: {}", design, e.toString());
         }
-        return hi > lo ? new float[] {lo, hi} : new float[] {-4, 20};
+        if (hi <= lo) return new float[] {-4, 20, 8, 8};
+        return new float[] {lo, hi, middle(parts, lo, 0), middle(parts, hi, 1)};
+    }
+
+    /** 높이 y 의 끝 2 픽셀에 있는 조각들의 z 가운데 */
+    private static float middle(List<float[]> parts, float y, int side) {
+        float a = Float.MAX_VALUE;
+        float b = -Float.MAX_VALUE;
+        for (float[] p : parts) {
+            if (Math.abs(p[side] - y) > 2) continue;
+            a = Math.min(a, p[2]);
+            b = Math.max(b, p[3]);
+        }
+        return b > a ? (a + b) / 2 : 8;
+    }
+
+    // ------------------------------------------------------------ 둘레의 풀
+
+    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+
+    /** 고리 안의 밀 · 풀 · 꽃을 걷음 (부딪히지 않는 식물만) */
+    private void mow() {
+        int r = (int) Math.ceil(radius + 1);
+        BlockPos c = BlockPos.containing(at.x, at.y + 0.1, at.z);
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (Math.hypot(c.getX() + dx + 0.5 - at.x, c.getZ() + dz + 0.5 - at.z) > radius + 0.9) continue;
+                for (int dy = 2; dy >= -1; dy--) {
+                    BlockPos p = c.offset(dx, dy, dz);
+                    BlockState s = level.getBlockState(p);
+                    if (!(s.getBlock() instanceof VegetationBlock) || !s.getFluidState().isEmpty() || !s.getCollisionShape(level, p).isEmpty()) continue;
+                    mown.put(p, s);
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), QUIET);
+                }
+            }
+        }
+    }
+
+    /** 걷어 둔 풀을 되돌림 (그 사이 다른 것이 놓였으면 그대로 둠) — 사라질 때 · 서버를 끌 때 */
+    void regrow() {
+        for (Map.Entry<BlockPos, BlockState> e : mown.entrySet()) if (level.getBlockState(e.getKey()).isAir()) level.setBlock(e.getKey(), e.getValue(), QUIET);
+        mown.clear();
+    }
+
+    /** 시험: 걷어 둔 풀 */
+    public int mownCount() {
+        return mown.size();
     }
 
     // ------------------------------------------------------------ 살리기
@@ -355,6 +438,7 @@ public final class GraveStone extends ElementHolder {
         if (goneAt >= 0) return;
         goneAt = age;
         bright = light;
+        regrow();
         count.setText(Component.empty());
         name.setText(Component.empty());
         if (light && ring != null && !closed) {
@@ -373,11 +457,11 @@ public final class GraveStone extends ElementHolder {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_TILES.defaultBlockState()), at.x, at.y + 0.9, at.z, 70, 0.35, 0.5, 0.35, 0.12);
             BossKit.play(level, "block.deepslate_tiles.break", at, 0.8, 1.4);
         } else {
-            glide(slab, 14, () -> stand(-DEEP));
-            glide(portrait, 14, () -> stand(-DEEP));
-            sink(12);
+            glide(slab, 9, () -> stand(-DEEP)); // (그 자리에서 일어나는 사람의 눈앞을 오래 가리지 않게)
+            glide(portrait, 9, () -> stand(-DEEP));
+            sink(9);
         }
-        if (blade != null) glide(blade, light ? 6 : 14, () -> stick(light ? 2.2F : -2.6F));
+        if (blade != null) glide(blade, light ? 6 : 9, () -> stick(light ? 2.2F : -2.6F));
     }
 
     public boolean standing() {

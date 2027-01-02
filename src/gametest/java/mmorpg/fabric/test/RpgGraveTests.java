@@ -122,12 +122,15 @@ public final class RpgGraveTests {
             freeze(enc);
             p2.addEffect(new MobEffectInstance(MobEffects.SPEED, 600));
             Vec3 died = p2.position();
+            BlockPos crop = BlockPos.containing(died.x + 1, a.y + 0.1, died.z + 1);
+            level.setBlock(crop, Blocks.WHEAT.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             Status.kill(p2, enc.boss);
             BossGraves.Down d = BossGraves.of(p2.getUUID());
             h.assertTrue(d != null && mode(p2) == GameType.SPECTATOR && !p2.isDeadOrDying() && p2.isAlive(), "no death screen · spectating (" + mode(p2) + ")");
             h.assertTrue(p2.getActiveEffects().isEmpty(), "effects gone like a real death");
             h.assertTrue(BossKit.hdist(d.at(), died) < 0.3 && Math.abs(d.at().y - a.y) < 0.01, "grave where he fell " + d.at() + " / " + died);
             h.assertTrue(d.stone() != null && d.stone().standing() && !d.closed() && BossGraves.left(enc) == 2, "grave up · two revives left");
+            h.assertTrue(d.stone().mownCount() > 0 && level.getBlockState(crop).isAir(), "wheat around the grave cleared while it stands");
             h.assertTrue(Cutscene.watching(p2), "grave scene plays");
             h.assertTrue(BossKit.fighters(enc).contains(p1) && !BossKit.fighters(enc).contains(p2) && enc.wipeAt == 0, "the boss only sees the one standing");
             at(p1, d.at().add(1.6, 0, 0));
@@ -142,6 +145,7 @@ public final class RpgGraveTests {
                     at(p1, d.at().add(0, 0, 2));
                     h.runAfterDelay(Math.round((1 - less) * 200) + 4, () -> {
                         h.assertTrue(up(p2), "revived (" + mode(p2) + ")");
+                        h.assertTrue(level.getBlockState(crop).is(Blocks.WHEAT), "wheat back after the grave is gone");
                         h.assertTrue(BossKit.hdist(p2.position(), died) < 0.5, "at the grave " + p2.position());
                         double hp = p2.getHealth() / p2.getMaxHealth();
                         h.assertTrue(hp > 0.45 && hp < 0.6, "half health " + hp);

@@ -3632,7 +3632,7 @@ final class VanillaProbe {
         });
     }
 
-    /** 2027-01-02 묘비 늘어놓기 (scene:graves): 여섯 개씩 두 줄 — 무기 열두 종이 꽂힌 모습 · 하나는 살리는 중 → 일어남 */
+    /** 2027-01-02 묘비 늘어놓기 (scene:graves): 다섯 개씩 세 줄 — 무기마다 꽂힌 모습 · 가운데 하나는 살리는 중 → 일어남 */
     private static void gravesFilm(ServerPlayer p, int step) {
         ServerLevel level = p.level();
         MinecraftServer server = level.getServer();
@@ -3646,38 +3646,40 @@ final class VanillaProbe {
         p.onUpdateAbilities();
         int y = Math.max(p.getBlockY(), level.getMinY() + 10) + 12;
         BlockPos o = new BlockPos(7000 + step * 300, y, 9000);
-        run(server, String.format(java.util.Locale.ROOT, "tp %s %.1f %.1f %.1f 180 13", NAME, o.getX() + 0.5, y + 2.6, o.getZ() + 11.5));
-        String[] kinds = {"sword", "greatsword", "dagger", "axe", "lance", "hammer", "bow", "wand", "staff", "scythe", "shield", "scepter"};
+        run(server, String.format(java.util.Locale.ROOT, "tp %s %.1f %.1f %.1f 180 10", NAME, o.getX() + 0.5, y + 1.0, o.getZ() + 9.2));
+        String[] ids = {"sword_l40_transcend", "greatsword_l40_transcend", "dagger_l40_transcend", "axe_l40_hero", "lance_l40_transcend",
+                "hammer_l40_transcend", "bow_l40_transcend", "scythe_l40_transcend", "wand_l40_transcend", "shield_l40_transcend",
+                "scepter_l40_transcend", "axe_l40_transcend", "scythe_l40_hero", "sword_l30_hero", "shield_l40_hero"};
         ItemStack head = new ItemStack(net.minecraft.world.item.Items.PLAYER_HEAD);
         head.set(net.minecraft.core.component.DataComponents.PROFILE, net.minecraft.world.item.component.ResolvableProfile.createResolved(p.getGameProfile()));
         Tasks.later(40, () -> {
             stoneField(level, o, 14);
             run(server, "tick rate " + JOB_FILM_RATE);
-            say(p, "film vanilla_scene_graves 170");
+            say(p, "film vanilla_scene_graves 250");
         });
-        for (int row = 0; row < 2; row++) {
+        for (int row = 0; row < 3; row++) {
             int r = row;
-            Tasks.later(44 + row * 90, () -> {
-                mmorpg.fabric.boss.GraveStone[] g = new mmorpg.fabric.boss.GraveStone[6];
-                for (int i = 0; i < 6; i++) {
-                    String kind = kinds[r * 6 + i];
-                    net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Mmorpg.rpg(kind + "_l40_transcend"));
-                    ItemStack w = item == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : VanillaCosmetics.effectStack(Mmorpg.rpg(kind + "_l40_transcend"), p);
-                    check("graves: weapon " + kind, w != null && !w.isEmpty());
-                    g[i] = mmorpg.fabric.boss.GraveStone.raise(level, new Vec3(o.getX() + 0.5 - 8.75 + i * 3.5, y, o.getZ() + 1.5), new Vec3(0, 0, 1), head,
-                            w == null ? ItemStack.EMPTY : w, kind, 1.3, i != 2);
+            Tasks.later(44 + row * 84, () -> {
+                mmorpg.fabric.boss.GraveStone[] g = new mmorpg.fabric.boss.GraveStone[5];
+                for (int i = 0; i < 5; i++) {
+                    String id = ids[r * 5 + i];
+                    net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Mmorpg.rpg(id));
+                    ItemStack w = item == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : VanillaCosmetics.effectStack(Mmorpg.rpg(id), p);
+                    check("graves: weapon " + id, w != null && !w.isEmpty());
+                    g[i] = mmorpg.fabric.boss.GraveStone.raise(level, new Vec3(o.getX() + 0.5 - 7.6 + i * 3.8, y, o.getZ() + 1.5), new Vec3(0, 0, 1), head,
+                            w == null ? ItemStack.EMPTY : w, id.substring(0, id.indexOf('_')), 1.3, i != 2);
                 }
                 for (int t = 30; t <= 62; t++) {
                     double k = (t - 30) / 32.0;
                     Tasks.later(t, () -> g[2].progress(k, (int) Math.ceil((1 - k) * 10), p.position()));
                 }
                 Tasks.later(64, () -> g[2].crumble(true));
-                Tasks.later(74, () -> {
+                Tasks.later(70, () -> {
                     for (mmorpg.fabric.boss.GraveStone s : g) s.crumble(false);
                 });
             });
         }
-        Tasks.later(250, () -> {
+        Tasks.later(330, () -> {
             run(server, "tick rate 20");
             film(p, step + 1);
         });
