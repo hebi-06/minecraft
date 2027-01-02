@@ -471,6 +471,8 @@ final class SpiritbrawlerSkills {
     /** 거인이 내려치는 차례 (동작 · 그 동작이 닿는 틱) — 마지막은 다섯을 모은 바위의 몸 */
     private static final String[][] BLOWS = {{SpiritFx.FIRE, "hammer", "2"}, {SpiritFx.WATER, "palm", "5"}, {SpiritFx.THUNDER, "kick", "4"}, {SpiritFx.ICE, "hammer", "2"}};
     private static final double GIANT = 2.7;
+    /** 거인은 내 뒤에 섬 (칸): 다리가 1인칭 눈앞을 가리지 않고, 위에서 떨어지는 두 팔 · 주먹이 눈앞 3칸에 보임 */
+    private static final double GIANT_BACK = 1.1;
 
     /**
      * 펜타 임팩트: 정령의 거인이 되어 (걸어 다닐 수 있음 — 거인이 따라 걸음) first 틱부터 gap 틱마다 불 · 물 · 번개 · 얼음으로 몸을 바꿔 가며 내려침 (blow × blows — 둘레 radius 칸 ·
@@ -488,9 +490,9 @@ final class SpiritbrawlerSkills {
         double fr = k.num("finalRadius", 8);
         Vec3 c = SpiritFx.ground(level, sp.position());
         SpiritLine.sync(sp, j, "multi", finalAt + 8);
-        SpiritForm.Use u = SpiritForm.begin(sp, SpiritFx.FIRE, finalAt + 40);
+        SpiritForm.Use u = SpiritForm.begin(sp, SpiritFx.FIRE, finalAt + 40, GIANT_BACK);
         SpiritForm.grow(sp, u, GIANT, 8);
-        SpiritForm.fists(sp, u, null);
+        SpiritForm.fists(sp, u, "ult"); // 처음에 두 주먹을 하늘로 · 끝에 한 주먹에 모음 — 그 사이는 거인의 팔이 그대로 보임
         PhantomFx.shock(level, PhantomFx.REAP, c, 8, 1);
         PhantomFx.dust(level, PhantomFx.REAP, c, 4.5);
         SkillFx.play(level, "block.beacon.activate", c, 0.9, 1.3);
@@ -509,7 +511,7 @@ final class SpiritbrawlerSkills {
                 if (!RuneKit.sameLife(sp, life)) return;
                 Vec3 f = Kit.facingOf(sp);
                 Vec3 c1 = SpiritFx.ground(level, sp.position());
-                Vec3 g = SpiritFx.ground(level, V.add(c1, f, 4.0)); // 거인의 주먹이 떨어지는 자리
+                Vec3 g = SpiritFx.ground(level, V.add(c1, f, 3.2)); // 거인의 주먹이 떨어지는 자리
                 SpiritFx.boom(level, el, g, R * 0.7);
                 PhantomFx.shock(level, SpiritFx.lib(el), c1, R * 2.1, 1);
                 for (int q = 0; q < 4; q++) {
@@ -550,7 +552,7 @@ final class SpiritbrawlerSkills {
             if (!RuneKit.sameLife(sp, life)) return;
             Vec3 f = Kit.facingOf(sp);
             Vec3 c1 = SpiritFx.ground(level, sp.position());
-            Vec3 g = SpiritFx.ground(level, V.add(c1, f, 3.8));
+            Vec3 g = SpiritFx.ground(level, V.add(c1, f, 3.4));
             PhantomFx.boom(level, PhantomFx.REAP, V.up(g, 0.5), fr * 0.8, null);
             PhantomFx.crackS(level, PhantomFx.BEAR, g, fr * 1.5);
             for (int i = 0; i < 5; i++) {

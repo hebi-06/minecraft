@@ -53,6 +53,8 @@ final class SpiritForm {
         long faceUntil;
         Vec3 last;
         double scale = SCALE;
+        /** 거인 (궁극기): 몸이 내 뒤 이만큼 (칸) 에 서고 표시하지 않은 그림 — 내 1인칭에도 거인의 두 팔이 머리 위에서 떨어짐 (0 = 보통: 내 자리 · 1인칭에서 사라짐) */
+        double back;
         /** 몸을 빛 속에 감춤 (번쩍 사라졌다 나타남 — 그 틱까지) */
         long gone;
 
@@ -104,6 +106,11 @@ final class SpiritForm {
      * 를 부르지 못했을 때의 안전 끝. 못 세우면 null (사람 그대로)
      */
     static Use begin(ServerPlayer sp, String el, int maxTicks) {
+        return begin(sp, el, maxTicks, 0);
+    }
+
+    /** back > 0 이면 거인 ({@link Form#back}) */
+    static Use begin(ServerPlayer sp, String el, int maxTicks, double back) {
         UUID id = sp.getUUID();
         Form f = FORMS.get(id);
         String life = RuneKit.lifeToken(sp);
@@ -114,17 +121,20 @@ final class SpiritForm {
             f.endAt = now + Math.max(1, maxTicks);
             f.face = null;
             Use u = new Use(f.id);
-            if (!el.equals(f.el)) swap(sp, u, el);
+            boolean other = back > 0 != f.back > 0;
+            f.back = back;
+            if (other || !el.equals(f.el)) wear(sp, f, el);
             DragonForm.conceal(sp);
             if (Math.abs(f.scale - SCALE) > 1e-3) resize(sp, u, SCALE, 3);
             return u;
         }
         if (f != null) finish(sp, f, false, 0);
         ServerLevel level = sp.level();
-        RuneMob m = RuneMob.spawn(body(el), level, sp.position(), Kit.facingOf(sp), MAX_LIFE, SCALE * GROW[0], true);
+        RuneMob m = RuneMob.spawn(body(el), level, V.add(sp.position(), Kit.facingOf(sp), -back), Kit.facingOf(sp), MAX_LIFE, SCALE * GROW[0], true);
         if (m == null) return null;
-        m.selfView(sp);
+        if (back <= 0) m.selfView(sp);
         Form nf = new Form(m, el, life);
+        nf.back = back;
         nf.id = ++ids;
         nf.endAt = now + Math.max(1, maxTicks);
         FORMS.put(id, nf);
@@ -155,14 +165,17 @@ final class SpiritForm {
     static void swap(ServerPlayer sp, Use u, String el) {
         Form f = FORMS.get(sp.getUUID());
         if (f == null || u == null || f.id != u.id() || !f.m.alive() || el.equals(f.el)) return;
+        wear(sp, f, el);
+    }
+
+    private static void wear(ServerPlayer sp, Form f, String el) {
         RuneMob old = f.m;
         RuneMob m = RuneMob.spawn(body(el), old.level(), old.pos(), old.forward(), MAX_LIFE, old.scale(), true);
         if (m == null) return;
-        m.selfView(sp);
+        if (f.back <= 0) m.selfView(sp);
         f.m = m;
         f.el = el;
-        old.discard();
-        m.layer("rise", "summon");
+        Tasks.later(2, old::discard); // 새 몸이 클라이언트에 나타날 때까지 앞의 몸을 둠 (바로 지우면 두세 칸 동안 몸이 없었음 — 영상 53295688069)
         burst(sp, el, Math.min(2.0, f.scale / SCALE));
     }
 
@@ -195,7 +208,7 @@ final class SpiritForm {
     }
 
     /**
-     * 내 1인칭의 정령 주먹 (key = 스킬 — tools/spirit_fp.py 의 정의, 이 변신의 남는 틈까지 · null = 그리지 않음: 거인은 그 팔이 그대로 보임). 사람으로 돌아가면 치움
+     * 내 1인칭의 정령 주먹 (key = 스킬 — tools/spirit_fp.py 의 정의, 이 변신의 남는 틈까지 · null = 그리지 않음). 사람으로 돌아가면 치움
      */
     static void fists(ServerPlayer sp, Use u, String key) {
         if (owns(sp, u)) mmorpg.fabric.vanilla.FpArms.spirit(sp, key);
@@ -231,7 +244,7 @@ final class SpiritForm {
         Form f = FORMS.get(sp.getUUID());
         double s = f != null && f.m.alive() ? f.scale : SCALE;
         Vec3 dir = f != null && f.face != null && Tasks.now() < f.faceUntil ? f.face : Kit.facingOf(sp);
-        return V.up(V.add(V.add(sp.position(), dir, fwd * s), V.rightOf(dir), right * s), up * s);
+        return V.up(V.add(V.add(sp.position(), dir, fwd * s - (f == null ? 0 : f.back)), V.rightOf(dir), right * s), up * s);
     }
 
     /** 이 스킬이 끝남: after 틱 뒤 사람으로 (그 사이 다음 직업 스킬이면 정령 그대로) */
@@ -311,7 +324,7 @@ final class SpiritForm {
             }
             f.last = cur;
             Vec3 dir = f.face != null && now < f.faceUntil ? f.face : Kit.facingOf(sp);
-            f.m.place(p);
+            f.m.place(f.back > 0 ? V.add(p, dir, -f.back) : p);
             f.m.face(dir);
             MobEffectInstance inv = sp.getEffect(MobEffects.INVISIBILITY);
             if (inv == null || (!inv.isInfiniteDuration() && inv.getDuration() < 120)) DragonForm.conceal(sp);

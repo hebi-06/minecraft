@@ -652,13 +652,13 @@ public final class FpArms {
     /** 정령으로 변한 사람 (그 동안 사람의 맨팔 동작은 그리지 않음) */
     private static final Set<UUID> SPIRIT = ConcurrentHashMap.newKeySet();
     /** 정령 주먹의 정의 (rpg:fparm/sp/&lt;이름&gt;) → 프레임 수 (틱) — tools/spirit_fp.py 가 쓴 것과 같아야 함 (시험 RpgJobTests 가 봄) */
-    public static final Map<String, Integer> SPIRIT_TICKS = Map.of("knuckle", 36, "tackle", 33, "crusher", 40, "barrage", 60);
+    public static final Map<String, Integer> SPIRIT_TICKS = Map.of("knuckle", 36, "tackle", 33, "crusher", 40, "barrage", 60, "ult", 90);
     /** 시험 · 영상 기록 */
     public static int spiritPlayed;
 
     /**
      * 정령으로 변한 동안의 1인칭 두 주먹: 왼손 칸에 정의 rpg:fparm/sp/&lt;key&gt; (tools/spirit_fp.py — 그 속성의 커다란 주먹이 스킬의 틱에 맞춰 싸움) 를 그 프레임 수만큼의 틱 동안.
-     * key = null 이면 아무것도 그리지 않음 (거인 — 정령의 몸이 그대로 보임). {@link #spiritStop} 까지 사람의 팔은 나오지 않음. 몸은 내 1인칭에서 사라져 있음 (VanillaModels.selfView)
+     * key = null 이면 아무것도 그리지 않음. {@link #spiritStop} 까지 사람의 팔은 나오지 않음. 몸은 내 1인칭에서 사라져 있음 (VanillaModels.selfView)
      */
     public static void spirit(ServerPlayer sp, String key) {
         if (!enabled || sp == null || sp.isRemoved() || sp.connection == null || !VanillaClients.isVanilla(sp)) return;

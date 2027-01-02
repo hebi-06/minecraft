@@ -5315,12 +5315,12 @@ final class VanillaProbe {
             case "elementalist_coil" -> new double[] {8.0, 2.8, 1.4, 0.7};
             case "elementalist_storm" -> new double[] {11.5, 3.2, 3.2, 0.5};
             case "elementalist_stampede" -> new double[] {9.0, 3.2, 1.7, 0.7};
-            case "elementalist_ult" -> new double[] {13.0, 3.6, 3.2, 0.9};
+            case "elementalist_ult" -> new double[] {8.5, 3.2, 3.0, 1.6, 158};
             case "spiritbrawler_knuckle" -> new double[] {6.5, 2.2, 1.3, 0.9};
             case "spiritbrawler_tackle" -> new double[] {8.0, 2.8, 1.3, 0.7};
             case "spiritbrawler_crusher" -> new double[] {9.5, 3.4, 2.4, 0.6};
             case "spiritbrawler_barrage" -> new double[] {6.5, 2.2, 1.3, 0.9};
-            case "spiritbrawler_ult" -> new double[] {10.5, 2.8, 2.8, 0.6};
+            case "spiritbrawler_ult" -> new double[] {10.0, 2.6, 2.8, 0.5};
             default -> new double[] {6.0, 2.1, 1.0, 1.0};
         };
     }
@@ -5391,8 +5391,9 @@ final class VanillaProbe {
             if (!VanillaRig.selfView(p)) VanillaRig.selfView(p, true);
             double[] cam = jobView(id);
             // 모드 직업 영상 (RpgFilm) 과 같은 카메라: 보는 쪽에서 왼쪽 뒤 125° · 몸 앞 2.5칸을 봄
-            say(p, String.format(java.util.Locale.ROOT, "cam film 125 %.2f %.2f %.2f 2.5 %.2f", cam[0], cam[1], cam[2], cam[3]));
-            mmorpg.fabric.vfx.PBridge.filmCam(p, 125, cam[0], cam[1], cam[2], 2.5, cam[3]);
+            double side = cam.length > 4 ? cam[4] : 125; // 2027-01-02 다섯째 = 보는 쪽에서 왼쪽 뒤 각도 (프라이멀 키메라 — 등 뒤에서)
+            say(p, String.format(java.util.Locale.ROOT, "cam film %.0f %.2f %.2f %.2f 2.5 %.2f", side, cam[0], cam[1], cam[2], cam[3]));
+            mmorpg.fabric.vfx.PBridge.filmCam(p, (int) side, cam[0], cam[1], cam[2], 2.5, cam[3]);
         }
         Tasks.later(30, () -> {
             run(server, "tick rate " + JOB_FILM_RATE);
