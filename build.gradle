@@ -147,6 +147,5 @@ tasks.register('probeClient', net.fabricmc.loom.task.prod.ClientProductionRunTas
     mods.setFrom(tasks.named('probeJar')) // 모드 jar · Fabric API 를 넣지 않음
     runDir.set(layout.projectDirectory.dir('run-probe'))
     programArgs.addAll(['--quickPlayMultiplayer', '127.0.0.1:25565', '--username', 'Probe', '--width', '1920', '--height', '1080']) // 2026-11-15 시범: 1080p 영상
-    if (System.getenv('PROBE_XMX')) jvmArgs.add('-Xmx' + System.getenv('PROBE_XMX')) // 2027-01-02 힙 한도를 걸고 돌려 보기 (vfilm=xmx2g+…)
 }
 

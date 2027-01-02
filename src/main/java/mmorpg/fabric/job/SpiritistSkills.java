@@ -341,17 +341,17 @@ final class SpiritistSkills {
         // 달리는 길은 벽 앞까지 (겨눈 쪽 수평)
         double len = Math.max(4, Math.min(k.num("length", 14), Kit.rayDist(level, V.up(o, 1.1), f, k.num("length", 14)) - 0.6));
         double scale = 1.6;
-        Vec3 from = SpiritFx.ground(level, V.add(V.add(o, r, 1.6), f, -2.6));
+        Vec3 from = SpiritFx.ground(level, V.add(V.add(o, r, 2.5), f, 1.9)); // 오른쪽 앞 (1인칭 화면 오른쪽에서 발을 구르다 달려 나감)
         RuneMob m = SpiritLine.call(sp, "spirit_stag", SpiritFx.ICE, from, f, scale, backAt + back + 60);
         SpiritFx.appear(level, SpiritFx.ICE, from, 2.4);
         SkillFx.play(level, "entity.horse.angry", from, 0.8, 0.9);
-        java.util.function.DoubleFunction<Vec3> path = s -> SpiritFx.ground(level, V.add(V.add(o, r, 1.6 * Math.max(0, 1 - s / 7.0)), f, s));
+        java.util.function.DoubleFunction<Vec3> path = s -> SpiritFx.ground(level, V.add(V.add(o, r, 2.5 * Math.max(0, Math.min(1, 1 - (s - 1.9) / 5.0))), f, s));
         if (m != null) {
             m.hold("gallop");
-            m.moveTo(path.apply(0.6), startAt, 0.35, RuneMob.IN, false);
+            m.moveTo(path.apply(2.3), startAt, 0.3, RuneMob.IN, false);
             RuneKit.later(startAt, () -> {
-                // 두 토막으로 이어 달림 (1인칭 화면 오른쪽을 스쳐 지나 일곱 칸쯤에서 가운데 줄로)
-                m.moveTo(path.apply(7.0), Math.max(1, (int) Math.round(run * 6.4 / len)), 0, RuneMob.LINEAR, false);
+                // 두 토막으로 이어 달림 (1인칭 화면 오른쪽에서 일곱 칸쯤의 가운데 줄로)
+                m.moveTo(path.apply(Math.min(len, 7.0)), Math.max(1, (int) Math.round(run * Math.min(1, 6.4 / len))), 0, RuneMob.LINEAR, false);
             });
             if (len > 7.5) RuneKit.later(startAt + Math.max(1, (int) Math.round(run * 6.4 / len)) + 1, () -> m.moveTo(path.apply(len), Math.max(2,
                     run - (int) Math.round(run * 6.4 / len)), 0, RuneMob.LINEAR, false));
@@ -398,7 +398,7 @@ final class SpiritistSkills {
             SkillFx.play(level, "block.glass.break", g, 0.7, 0.8);
         });
         JobKit.motionLater(sp, k.id() + ":back", backAt - 3, life);
-        // 되돌아오며 들이받음: 그때 길 위의 적 모두 — 뿔 끝 (뿌리 앞 2.2칸) 이 가장 가까운 적에 닿는 곳에서 멈춤 (쓴 사람의 눈앞까지 오지 않게)
+        // 되돌아오며 들이받음: 그때 길 위의 적 모두 — 적을 뚫고 나와 내 오른쪽 앞에서 미끄러져 멈춤 (적 뒤에 멈추면 1인칭에서 사슴이 적에 가려 안 보였음 — 영상 53301171830)
         RuneKit.later(backAt, () -> {
             if (!RuneKit.sameLife(sp, life)) return;
             SkillFx.play(level, "entity.horse.gallop", sp.position(), 1.2, 1.3);
@@ -408,8 +408,18 @@ final class SpiritistSkills {
             int arrive = Math.max(3, (int) Math.round((len - near) / len * back) - 1);
             if (m != null && m.alive()) {
                 m.face(V.scale(f, -1));
-                m.moveTo(path.apply(Math.min(len, Math.max(4.2, near + 2.2))), arrive, 0, RuneMob.LINEAR, false);
-                for (int q = 1; q < arrive; q += 2) {
+                double bend = Math.min(len, 6.9);
+                int far = len - bend < 0.5 ? 0 : Math.max(2, (int) Math.round((len - bend) / len * back));
+                if (far > 0) m.moveTo(path.apply(bend), far, 1.5, RuneMob.LINEAR, false); // 크게 뛰어 적의 머리 위로 보임
+                RuneKit.later(far, () -> {
+                    if (m.alive()) m.moveTo(path.apply(2.9), Math.max(3, back - far + 1), 0.3, RuneMob.OUT, true);
+                });
+                RuneKit.later(back + 2, () -> {
+                    if (!m.alive()) return;
+                    PhantomFx.dust(level, PhantomFx.FROST, SpiritFx.ground(level, m.pos()), 1.8);
+                    m.face(f);
+                });
+                for (int q = 1; q < back; q += 2) {
                     RuneKit.later(q, () -> {
                         if (m.alive()) SpiritFx.trail(level, SpiritFx.ICE, m.pos(), 2.0);
                     });
