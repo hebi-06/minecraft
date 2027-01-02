@@ -103,7 +103,7 @@ public final class HelpBook {
                     "§7파티는 모두 원 안에서",
                     "§6재사용 대기는 사람마다",
                     "§7대기 중엔 도와도 보상 없음",
-                    "")),
+                    "§a묘비 곁에 10초 §7→ 동료 부활")),
             new Page("people", "사람과 함께", VanillaGui.Bg.BOOK_PEOPLE, List.of(
                     "§7사람을 §fShift + 우클릭",
                     "§b친구 · §a파티 · §c결투 · §6거래",
