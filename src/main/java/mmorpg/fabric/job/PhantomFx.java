@@ -453,6 +453,41 @@ final class PhantomFx {
     }
 
     /** 날아가는 작은 그림 (불씨 · 조각): 솟음 → 둥글게 넘어감 → 떨어짐 (세 토막 보간) · 칸은 되풀이 (불씨는 깜박임 · 조각은 구름) */
+    /** 흩날리는 길 하나 (튀어 오름 → 꼭대기 → 떨어짐) */
+    private static Vec3[] flyWay(Vec3 c, double dist, double lift) {
+        double a = Kit.rand() * Math.PI * 2;
+        double up = (0.2 + Kit.rand() * 0.9) * lift;
+        Vec3 d = V.unit(new Vec3(Math.cos(a), up, Math.sin(a)));
+        double dd = dist * (0.5 + Kit.rand() * 0.65);
+        return new Vec3[] {V.add(c, d, dd * 0.55), V.up(V.add(c, V.flat(d), dd * 0.9), dd * 0.3 * up - 0.15), V.up(V.add(c, V.flat(d), dd * 1.12), -dd * 0.4 - 0.4)};
+    }
+
+    /** 1인칭으로 보는 눈들 (c 에서 1.4칸 밖 · r 칸 안 — 더 가까우면 어디로 튀어도 눈앞이라 뺌) */
+    private static java.util.List<Vec3> eyesAround(ServerLevel level, Vec3 c, double r) {
+        java.util.List<Vec3> out = new java.util.ArrayList<>(2);
+        for (ServerPlayer p : level.players()) {
+            Vec3 e = p.getEyePosition();
+            double q = e.distanceToSqr(c);
+            if (q > 1.4 * 1.4 && q < r * r && !PBridge.thirdPersonOf(p)) out.add(e);
+        }
+        return out;
+    }
+
+    /**
+     * 2027-01-02 눈 바로 앞을 지나는 길인지 (영상 53301171830 — 거인 주먹의 물방울이 카메라 앞까지 날아와 화면의 1/4 을 덮음): 길의 두 마디가 눈에서 r 칸 안이면 참
+     */
+    private static boolean nearEye(java.util.List<Vec3> eyes, Vec3[] way, double r) {
+        for (Vec3 e : eyes) {
+            for (int i = 0; i + 1 < way.length; i++) {
+                Vec3 ab = V.sub(way[i + 1], way[i]);
+                double l2 = V.dot(ab, ab);
+                double t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, V.dot(V.sub(e, way[i]), ab) / l2));
+                if (e.distanceToSqr(V.add(way[i], ab, t)) < r * r) return true;
+            }
+        }
+        return false;
+    }
+
     private static void fly(ServerLevel level, Vec3 c, int n, double dist, double size, int life, String sheet, double lift) {
         fly(level, c, n, dist, size, life, sheet, lift, null);
     }
@@ -463,15 +498,14 @@ final class PhantomFx {
         int L = Math.max(8, life);
         Vfx.Fx fx = Vfx.at(level, c, L + 4, who);
         Vfx.Sheet sh = Vfx.sheet(sheet);
+        java.util.List<Vec3> eyes = eyesAround(level, c, dist * 1.3 + 1.5);
         for (int i = 0; i < n; i++) {
-            double a = Kit.rand() * Math.PI * 2;
-            double up = (0.2 + Kit.rand() * 0.9) * lift;
-            Vec3 d = V.unit(new Vec3(Math.cos(a), up, Math.sin(a)));
-            double dd = dist * (0.5 + Kit.rand() * 0.65);
             double sz = size * (0.6 + Kit.rand() * 0.7);
-            Vec3 p1 = V.add(c, d, dd * 0.55);
-            Vec3 p2 = V.up(V.add(c, V.flat(d), dd * 0.9), dd * 0.3 * up - 0.15);
-            Vec3 p3 = V.up(V.add(c, V.flat(d), dd * 1.12), -dd * 0.4 - 0.4);
+            Vec3[] way = flyWay(c, dist, lift);
+            for (int t = 0; t < 5 && nearEye(eyes, way, 1.0 + sz); t++) way = flyWay(c, dist, lift);
+            Vec3 p1 = way[0];
+            Vec3 p2 = way[1];
+            Vec3 p3 = way[2];
             Vfx.Sprite s = fx.sprite(sheet, c);
             s.size(sz * 0.4);
             if (sh.frames() > 1) s.play(0, (int) (Kit.rand() * sh.frames()), sh.frames(), 1 + (int) (Kit.rand() * 2), true);

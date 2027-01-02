@@ -284,7 +284,7 @@ final class SpiritFx {
                     double h = 0.9 + rad * 0.2 + Kit.rand() * 0.6;
                     RuneKit.later(i % 3, () -> RuneProps.iceSpike(level, p, h, 14, Kit.rand() * 360));
                 }
-                IceFx.snow(level, V.up(g, 0.8), 30, rad * 0.5, 0.6, 0.08);
+                IceFx.snow(level, V.up(g, 0.8), 30, Math.min(1.0, rad * 0.35), 0.5, 0.05); // 넓게 뿌리면 1인칭 눈앞의 눈송이가 화면을 덮음
                 SkillFx.play(level, "block.glass.break", g, 0.7, 1.1);
                 SkillFx.play(level, "block.powder_snow.break", g, 0.6, 1.2);
             }

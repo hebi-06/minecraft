@@ -35,6 +35,8 @@ mkfifo in
 # 2026-11-12 VFILM=<룬 목록> (묶음 키 vfilm=str_common+int+… — 계열 또는 계열_등급) · census (묶음 키 vcensus — 모든 룬의 사진 둘 · 파티클 다리 셈)
 # 2026-11-12 직업 스킬도: vfilm=job:dragoon+job:executioner_ult (job:<직업> = 다섯 칸 · job:<스킬 id> = 하나 — films/vanilla_job_<스킬 id>)
 FILMS_FLAG=""
+# 2027-01-02 클라이언트 힙 한도 (vfilm=xmx2g+… — 램을 적게 준 런처로도 접속 · 팩 적용이 되는지): 첫 마디를 떼어 gradle 에 넘김
+case "${VFILM:-}" in xmx*+*) x=${VFILM%%+*}; export PROBE_XMX=${x#xmx}; VFILM=${VFILM#*+}; echo "[vanilla] client heap limit $PROBE_XMX" ;; esac
 if [ -n "${VFILM:-}" ] && [ "${VFILM}" != "false" ]; then FILMS_FLAG="-Dmmorpg.probe.films=${VFILM}"; fi
 (java -Xmx3G -Dmmorpg.probe=true $FILMS_FLAG -jar server.jar nogui < in > out.log 2>&1; echo $? > exit.code) &
 exec 3>in

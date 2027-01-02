@@ -352,7 +352,7 @@ final class ElementalistSkills {
         double back = 3.5;
         double pace = (len + back) / (run + 2.0); // 칸/틱
         PhantomFx.dust(level, PhantomFx.FROST, SpiritFx.ground(level, V.add(o, f, -2.5)), 3.4);
-        IceFx.snow(level, V.up(V.add(o, f, -2.5), 1.0), 30, 1.8, 0.8, 0.05);
+        IceFx.snow(level, V.up(V.add(o, f, -2.5), 1.0), 30, 1.0, 0.8, 0.04);
         SkillFx.play(level, "entity.horse.angry", o, 0.7, 1.2);
         SkillFx.play(level, "block.powder_snow.break", o, 0.5, 1.4);
         for (int w = 0; w < herds; w++) {

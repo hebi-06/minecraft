@@ -198,7 +198,9 @@ final class SpiritistSkills {
                 double s = Math.min(dist + 4.5, dist * (qq + 1.0) / fly + 6.5); // 날아가는 앞쪽에 먼저 떨어짐 (1인칭에서 벼락 사이를 지나가게)
                 double side = (qq / 2) % 2 == 0 ? 1 : -1;
                 Vec3 g = SpiritFx.ground(level, V.add(V.add(start, f, s), r, side * (width * 0.5 + 0.35)));
-                RuneArt.thunder(level, g, 7.5, 0.35, Opt.empty());
+                // 내 1인칭에는 눈앞을 덮어도 거두지 않는 그림으로 따로 (보통 거름은 벼락의 높이로 재어 5.6칸 안이면 거둠 — 지나치는 벼락이 한 틱 만에 사라졌음)
+                RuneArt.thunder(level, g, 7.5, 0.35, Opt.of("view", 1.0, "owner", (double) sp.getId()));
+                RuneArt.thunder(level, g, 7.5, 0.35, Opt.of("view", 2.0, "owner", (double) sp.getId()));
                 RuneArt.volt(level, V.up(g, 0.08), 1.1, 0.35, Opt.empty());
                 RuneArt.crack(level, g, 1.6, null);
                 if (qq % 4 == 0) SkillFx.play(level, "entity.lightning_bolt.impact", g, 1.3, 0.6);
